@@ -26,7 +26,7 @@ pub const DE: Texts = Texts {
     why: [
         item(
             "Einfacher als Python",
-            "15 Schlüsselwörter (Python hat 35) und ein einziger Weg für jede Sache. Keine Klassen, keine Schleifen, keine Veränderung. Keine Kommas, keine Semikolons zu tippen: [1 2 3], f(a b).",
+            "15 Schlüsselwörter (Python hat 35) und ein einziger Weg für jede Sache. Keine Klassen, keine Schleifen, keine Veränderung. Keine Kommas, keine Semikolons zu tippen: [1 2 3] oder f(a b).",
         ),
         item(
             "Rein funktional",
@@ -58,9 +58,9 @@ pub const DE: Texts = Texts {
         habit("x += 1", "y = x + 1", "Werte ändern sich nie: man erzeugt einen neuen."),
         habit("return x", "fn f(x) = x * 2", "Der letzte Ausdruck ist das Ergebnis."),
         habit("null", "Some(x) | None", "Ein Wert, der fehlen kann, ist eine Option."),
-        habit("try / catch", "Ok(x) | Err(e), ?", "Fehler sind Werte, weitergereicht mit ?."),
+        habit("try / catch", "Ok(x) | Err(e)", "Fehler sind Werte, weitergereicht mit ?."),
         habit("class Form", "type Form = Kreis(r) | Rechteck(b h)", "Algebraische Typen und match."),
-        habit("[1, 2, 3]", "[1 2 3]", "Kommas sind freiwillig, wie in REBOL: ein Leerzeichen genügt."),
+        habit("print(x);", "print(x)", "Kein Semikolon und kein Komma, wie in REBOL: eine neue Zeile oder ein Leerzeichen genügt."),
     ],
     install_title: "Rythme installieren",
     install_lead: "Ein einziges Programm, ohne Abhängigkeiten, für Linux, macOS und Windows.",

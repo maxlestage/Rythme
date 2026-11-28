@@ -159,7 +159,7 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 14. Tests are part of the language: `test "name" = assert_eq(actual expected)`, run by `rythme test`.
 15. Several files: `use geometry` (the file `geometry.ry`), then `geometry.area(2)`. Names starting with `_` stay private to their file. No `import`.
 16. Comments start with `#`; `##` above a function or a type documents it.
-17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print x y`. Keep one where the next element starts with `-`, `[`, `(` or `..` and would otherwise continue the one before: `[x, -1]`, `[xs, [0]]`, `[0, ..rest]`. Values are still shown with commas: `print([1 2])` shows `[1, 2]`.
+17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print x y`. Keep one where the next element starts with `-`, `[`, `(` or `..` and would otherwise continue the one before: `[x, -1]`, `[xs, [0]]`, `[0 ..rest]`. Values are still shown with commas: `print([1 2])` shows `[1, 2]`.
 "#;
 
 const SYNTAX: &str = r#"

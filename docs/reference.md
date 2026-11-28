@@ -434,14 +434,15 @@ big = 9223372036854775807
 print(big + 1 big * big)
 fn factorial(n) = if n == 0 then 1 else n * factorial(n - 1)
 print(factorial(25) 2 ** 100)
-print(-(2 ** 64) // 3, -(2 ** 64) % 3, (2 ** 64) / 3)
+huge = 2 ** 64
+print(-huge // 3 huge / 3 -huge % 3)
 print(type_of(2 ** 64) 2 ** 64 - 2 ** 64 + 1)
 ```
 
 ```text
 9223372036854775808 85070591730234615847396907784232501249
 15511210043330985984000000 1267650600228229401496703205376
--6148914691236517206 2 6.148914691236517e18
+-6148914691236517206 6.148914691236517e18 2
 Int 1
 ```
 
@@ -719,12 +720,12 @@ of `x` on the **error output**, then returns `x` unchanged, so it can be put in
 the middle of a pipeline.
 
 ```rythme
-items = ["a", "b"]
-print("text", 42, 2.0, items, {name: "Ada", "full name": "Ada L."}, None, ())
-print(text(items), "{items}", text("plain"))
+items = ["a" "b"]
+print("text" 42 2.0 items {name: "Ada" "full name": "Ada L."} None ())
+print(text(items) "{items}" text("plain"))
 size = debug(items) |> len
 print(size)
-print([print, fn(v) = v, Some, None])
+print([print Some None fn(v) = v])
 ```
 
 ```text
@@ -732,7 +733,7 @@ text 42 2.0 ["a", "b"] {name: "Ada", "full name": "Ada L."} None ()
 ["a", "b"] ["a", "b"] plain
 [debug 15-print.ry:4:8] ["a", "b"]
 2
-[<fn print>, <fn>, <constructor Some>, None]
+[<fn print>, <constructor Some>, None, <fn>]
 ```
 
 ### 2.14 Symbol
@@ -903,7 +904,7 @@ arithmetic operator or `..` cannot directly follow a `|>` step
 
 ```rythme
 fn inc(x) = x + 1
-print(2 + 3 * 4, (2 + 3) * 4)         # 14 20
+print((2 + 3) * 4 2 + 3 * 4)          # 20 14
 print(2 ** 3 ** 2 -2 ** 2 2 ** -1)  # ** groups to the right and before unary -
 print(10 - 3 - 2 7 // 2 * 2)          # left to right
 print(1 + 2 |> inc)                    # |> comes after arithmetic: inc(3)
@@ -914,7 +915,7 @@ print(true or false and false)         # and comes before or
 ```
 
 ```text
-14 20
+20 14
 512 -4 0.5
 5 6
 4
@@ -1258,8 +1259,8 @@ ranges that overlap (W010).
 | `Leaf`, `None` | this constructor without fields |
 | `Circle(p)`, `Rect(p1 p2)` | a variant of this constructor whose fields match the patterns |
 | `[]`, `[p]`, `[p1 p2]` | a list of exactly this length whose elements match |
-| `[p1, ..rest]`, `[p1, ..]`, `[..rest]` | a list of at least this length; `rest` is bound to the remaining elements. `..` must come last |
-| `{name}`, `{name age: p}`, `{"full name": p}`, `{name, ..}` | a record that has at least these fields (it may have others); `{name}` is short for `{name: name}`; a `..` among the fields changes nothing (`{name, ..}` is `{name}`), and `{name, ..others}` is E001: the other fields cannot be given a name; `{}` matches any record |
+| `[p1 ..rest]`, `[p1 ..]`, `[..rest]` | a list of at least this length; `rest` is bound to the remaining elements. `..` must come last |
+| `{name}`, `{name age: p}`, `{"full name": p}`, `{name ..}` | a record that has at least these fields (it may have others); `{name}` is short for `{name: name}`; a `..` among the fields changes nothing (`{name ..}` is `{name}`), and `{name, ..others}` is E001: the other fields cannot be given a name; `{}` matches any record |
 | `p1 \| p2 \| p3` | any of the alternatives; alternatives cannot bind names (E001) |
 | `(p)` | the same as `p` |
 
@@ -1466,11 +1467,11 @@ area = do
   height = 4
   width * height
 end
-print(describe(7), nothing(), area, do 1 + 1 end)
+print(do 1 + 1 end describe(7) nothing() area)
 ```
 
 ```text
-7 is odd () 12 2
+2 7 is odd () 12
 ```
 
 ### 3.12 Anonymous functions
@@ -1533,7 +1534,7 @@ Trailing commas are allowed in both.
 
 ```rythme
 ada = {name: "Ada" born: 1815}
-print({..ada born: 1816} {..ada city: "London"} {born: 0, ..ada})
+print({..ada born: 1816} {..ada city: "London"} {city: "Paris" born: 0 ..ada})
 name = "Grace"
 print({name born: 1906})
 xs = [1 2]
@@ -1541,7 +1542,7 @@ print([0 ..xs 3] xs + [9] 1..5 5..1)
 ```
 
 ```text
-{name: "Ada", born: 1816} {name: "Ada", born: 1815, city: "London"} {born: 1815, name: "Ada"}
+{name: "Ada", born: 1816} {name: "Ada", born: 1815, city: "London"} {city: "Paris", born: 1815, name: "Ada"}
 {name: "Grace", born: 1906}
 [0, 1, 2, 3] [1, 2, 9] [1, 2, 3, 4, 5] []
 ```
@@ -1560,7 +1561,7 @@ the **last argument** of the call, and it is exactly an anonymous function:
 - `do` (or `{`) must be on the line of the call; the block can then go on over
   several lines, up to `end` (or `}`), or stay on one line.
 - The parameters go between bars, separated by commas; they may be patterns
-  (`|[key, value]|`, `|{name, ..}|`, `|Some(x)|`); without parameters, write
+  (`|[key value]|`, `|{name ..}|`, `|Some(x)|`); without parameters, write
   `do ... end` or `{ || ... }`.
 - `{ |x| ... }` is never a record: a record never starts with `|`. A block
   written alone, not after a call, is error E001.
@@ -1635,17 +1636,18 @@ As in Ruby, a **statement** may call a function without parentheses:
   and writes the other readings as what they are: `x - 1`, `xs[0]`.
 
 ```rythme
-fn greet(name, greeting) = print("#{greeting}, #{name}!")
-greet "Ada", "Hello"
-puts "sum:", [1, 2, 3].sum
+fn greet(name greeting) = print("#{greeting}, #{name}!")
+greet "Ada" "Hello"
+puts "sum:" [1 2 3].sum
 puts -1
-puts [1, 2]
+puts [1 2]
 x = 10
-xs = [7, 8]
-puts x -1, xs [0]
-[1, 2].each do |n| puts n * 10 end
-each ["a", "b"] do |s|
-  print s.upcase, s.size
+xs = [7 8]
+puts x -1
+puts xs [0]
+[1 2].each do |n| puts n * 10 end
+each ["a" "b"] do |s|
+  print s.upcase s.size
 end
 ```
 
@@ -1654,7 +1656,8 @@ Hello, Ada!
 sum: 6
 -1
 [1, 2]
-9 7
+9
+7
 10
 20
 A 1
@@ -1766,14 +1769,14 @@ write `puts(v)` to end the call.
 `pattern = expression` gives names to a value, at the top level or in a
 block. The left side is usually a name, but may be any pattern of `match`
 (see [3.10](#310-match-and-patterns)) that takes the value apart: `_`, a list
-pattern (`[a b]`, `[first, ..rest]`, `[first, ..]`), a record pattern
-(`{name born: year}`, `{name, ..}`), a constructor pattern (`Some(v)`) or a
+pattern (`[a b]`, `[first ..rest]`, `[first ..]`), a record pattern
+(`{name born: year}`, `{name ..}`), a constructor pattern (`Some(v)`) or a
 literal. If the value does not match, the program stops with E006 (found
 before running when the kind of the value is certain). The value may start
 on the line after `=`.
 
 As in `match`, `{name, ..others}` is E001: the other fields of a record
-cannot be given a name (write `{name, ..}`, or use `remove`). A guard is not
+cannot be given a name (write `{name ..}`, or use `remove`). A guard is not
 allowed (use `match`), and alternatives (`|`) only inside brackets, where
 they cannot give names: `Some(1 | 2) = x` only checks the value.
 
@@ -1782,7 +1785,7 @@ they cannot give names: `Some(1 | 2) = x` only checks the value.
 {name born: year} = {name: "Ada" born: 1815 city: "London"}
 [head ..tail] = 1..4
 [top ..] = ["x" "y" "z"]
-{city, ..} = {name: "Ada" city: "London"}
+{city ..} = {name: "Ada" city: "London"}
 Some(v) = Some(5)
 print(a b name year head tail top city v)
 [x y] = [1 2 3]
@@ -1801,18 +1804,18 @@ error[E006]: the value List [1, 2, 3] does not match this pattern
 ```
 
 ```rythme
-ada = {name: "Ada", born: 1815}
-{name, ..others} = ada
+ada = {name: "Ada" born: 1815}
+{name ..others} = ada
 ```
 
 ```text
 error[E001]: a record pattern cannot give a name to the other fields
- --> 40b-rest.ry:2:10
+ --> 40b-rest.ry:2:9
   |
-2 | {name, ..others} = ada
-  |          ^^^^^^
+2 | {name ..others} = ada
+  |         ^^^^^^
   |
-  = help: write `{name, ..}` to ignore the other fields; for a record without some fields, use `remove(record "name")`
+  = help: write `{name ..}` to ignore the other fields; for a record without some fields, use `remove(record "name")`
   = more about this error: `rythme explain E001`
 ```
 
@@ -3755,7 +3758,7 @@ data = {user: {name: "Ada" langs: ["fr" "en"]}}
 print(dig(data ["user" "langs" 1]) dig(data ["user" "age"]))
 counts = fold(["a" "b" "a"] {} fn(c w) = update(c w 1 fn(n) = n + 1))
 print(counts merge_with(counts {a: 10 c: 1} fn(x y) = x + y) invert(counts))
-print(select_keys(data.user, ["name"]) map_keys({a: 1} upper))
+print(select_keys({a: 1 b: 2} ["a"]) map_keys({a: 1} upper))
 print(all_ok(map(["1" "2"] parse_int)) all_ok(map(["1" "x"] parse_int)) unwrap_or_else(None fn() = 0))
 d = {year: 2024 month: 1 day: 31}
 print(add_months(d 1) day_of_year(d) format_date(d "%A %d %B %Y") parse_date("29/02/2024" "%d/%m/%Y"))
@@ -3765,7 +3768,7 @@ print(base64_encode("Hi!") url_encode("a b&c") url_decode("caf%C3%A9"))
 ```text
 Some("en") None
 {a: 2, b: 1} {a: 12, b: 1, c: 1} dict(1 => "b", 2 => "a")
-{name: "Ada"} {A: 1}
+{a: 1} {A: 1}
 Ok([1, 2]) Err("\"x\" is not a whole number") 0
 {year: 2024, month: 2, day: 29} 31 Wednesday 31 January 2024 Ok({year: 2024, month: 2, day: 29})
 SGkh a%20b%26c Ok("café")
@@ -3905,7 +3908,7 @@ numbers = [3 1 4 1 5 9 2 6]
 print(map(numbers fn(x) = x * 2))
 print(filter(numbers is_even) fold(numbers 0 fn(acc x) = acc + x) sum(numbers))
 print(sort(numbers) unique(numbers) sort_by(["pear" "fig" "banana"] len))
-print(first(numbers) last([]) get(numbers, -1) take(numbers 3) drop(numbers 6))
+print(first(numbers) last([]) get([3 1 4] -1) take(numbers 3) drop(numbers 6))
 print(find(numbers fn(x) = x > 4) any(numbers fn(x) = x > 8) count(numbers is_odd))
 print(zip([1 2] ["a" "b"]) enumerate(["x" "y"]) group_by(["ant" "bee" "ape"] fn(w) = w[0]))
 print(split("a,b,c" ",") join(["a" "b"] "-") upper("été") replace("2024" "4" "5"))
@@ -3920,7 +3923,7 @@ print(unwrap_or(get([] 0) "default") map(Some(2) fn(x) = x + 1) is_ok(Err("no"))
 [6, 2, 8, 2, 10, 18, 4, 12]
 [4, 2, 6] 31 31
 [1, 1, 2, 3, 4, 5, 6, 9] [3, 1, 4, 5, 9, 2, 6] ["fig", "pear", "banana"]
-Some(3) None Some(6) [3, 1, 4] [2, 6]
+Some(3) None Some(4) [3, 1, 4] [2, 6]
 Some(5) true 5
 [[1, "a"], [2, "b"]] [[0, "x"], [1, "y"]] {a: ["ant", "ape"], b: ["bee"]}
 ["a", "b", "c"] a-b ÉTÉ 2025
@@ -3932,7 +3935,7 @@ default Some(3) false
 ```
 
 ```rythme
-print(gcd(12 18) lcm(4 6) atan(1, -1) text(3.14159 2) text(5 2))
+print(gcd(12 18) lcm(4 6) atan(-1 1) text(3.14159 2) text(5 2))
 print(capitalize("élise") pad_left("7" 3 "0") pad_right("ab" 4 ".") char_code("A") char(66))
 print(is_digit("42") is_letter("été") is_space(" \n") take_while("42 cm" is_digit))
 print(scan([1 2 3] 0 fn(total x) = total + x) set_at([1 2 3] 0 9) insert_at([1 2] 1 7) remove_at([1 2 3] -1))
@@ -3946,7 +3949,7 @@ print(parse_json("[1, 2.5, null, \{\"ok\": true\}]") to_json({name: "Ada" tags: 
 ```
 
 ```text
-6 12 2.356194490192345 3.14 5.00
+6 12 -0.7853981633974483 3.14 5.00
 Élise 007 ab.. 65 B
 true true true 42
 [1, 3, 6] [9, 2, 3] [1, 7, 2] [1, 2]
@@ -4942,7 +4945,7 @@ An empty line repeats `next`, `step`, `finish` or `continue`.
   functions in progress, with how many of them are the same function when it
   calls itself. Places on the same line of the same call pause only once.
   A parameter that every definition writes as a pattern is shown by the
-  pattern of the definition that runs: `total([x, ..rest] = [10, 20], acc =
+  pattern of the definition that runs: `total([x ..rest] = [10, 20], acc =
   0)`.
 - **Tail calls.** A call in tail position takes the place of the frame of its
   caller (see [4.6](#46-recursion-and-tail-calls)): the pause says so, and

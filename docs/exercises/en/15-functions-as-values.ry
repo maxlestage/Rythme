@@ -14,8 +14,8 @@
 #
 # Hints
 #   1. `compose(f g)` gives `fn(x) = ...`.
-#   2. `my_map([x, ..rest] f)` starts with `f(x)`.
-#   3. `my_filter([x, ..rest] f)`: keep x only if `f(x)` is true, then
+#   2. `my_map([x ..rest] f)` starts with `f(x)`.
+#   3. `my_filter([x ..rest] f)`: keep x only if `f(x)` is true, then
 #      continue with rest.
 #
 # Check your work:  rythme exercise check 15-functions-as-values.ry

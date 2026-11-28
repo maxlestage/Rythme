@@ -1,6 +1,6 @@
 # Exercice 30 · Les tests trouvent les bugs  ★★★
 #
-# Un test vérifie un morceau de code : `test "nom" = assert_eq(obtenu,
+# Un test vérifie un morceau de code : `test "nom" = assert_eq(obtenu
 # attendu)`. Quand il échoue, `rythme test` montre les deux valeurs : le bug
 # se trouve quelque part entre elles.
 #

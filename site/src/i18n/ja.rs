@@ -26,7 +26,7 @@ pub const JA: Texts = Texts {
     why: [
         item(
             "Python よりシンプル",
-            "キーワードは 15 個（Python は 35 個）、それぞれのことをする方法は 1 つだけ。クラスもループもミューテーションもありません。カンマもセミコロンも書かなくてかまいません：[1 2 3]、f(a b)。",
+            "キーワードは 15 個（Python は 35 個）、それぞれのことをする方法は 1 つだけ。クラスもループもミューテーションもありません。カンマもセミコロンも書かなくてかまいません：[1 2 3] や f(a b)。",
         ),
         item("純粋関数型", "値は不変、関数も値、if と match はすべて式です。末尾位置の再帰はスタックを使い果たしません。"),
         item(
@@ -55,9 +55,9 @@ pub const JA: Texts = Texts {
         habit("x += 1", "y = x + 1", "値は変わらない：新しい値を作る。"),
         habit("return x", "fn f(x) = x * 2", "最後の式が結果になる。"),
         habit("null", "Some(x) | None", "ないかもしれない値は Option。"),
-        habit("try / catch", "Ok(x) | Err(e), ?", "エラーは値で、? が渡す。"),
+        habit("try / catch", "Ok(x) | Err(e)", "エラーは値で、? が渡す。"),
         habit("class Shape", "type Shape = Circle(r) | Rect(w h)", "代数的データ型と match。"),
-        habit("[1, 2, 3]", "[1 2 3]", "カンマは省略できます。REBOL と同じく、空白 1 つで十分です。"),
+        habit("print(x);", "print(x)", "セミコロンもカンマも不要です。REBOL と同じく、改行か空白で十分です。"),
     ],
     install_title: "Rythme をインストール",
     install_lead: "依存関係のない 1 つのプログラム。Linux、macOS、Windows に対応。",

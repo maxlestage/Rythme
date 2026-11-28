@@ -74,7 +74,7 @@ pub const PACKAGE_COMMANDS: [&str; 6] =
     ["rythme search vectors", "rythme info mathlib", "rythme add mathlib", "rythme add mathlib@1.1", "rythme update", "rythme install"];
 
 /// A `rythme.toml` ready for the index (the manual, 7.7 and 7.11).
-pub const TOML: &str = "name = \"hello\"\nversion = \"0.1.0\"\ndescription = \"Greetings in every language\"\nlicense = \"MIT\"\nrepository = \"https://github.com/someone/hello\"\nkeywords = [\"text\", \"greetings\"]\n\n[dependencies]\nmathlib = { version = \"^1.2.0\" }\ngeometry = { git = \"https://github.com/someone/geometry\", tag = \"v1.0.0\" }\ntools = { path = \"../tools\" }";
+pub const TOML: &str = "name = \"hello\"\nversion = \"0.1.0\"\ndescription = \"Greetings in every language\"\nlicense = \"MIT\"\nrepository = \"https://github.com/someone/hello\"\nkeywords = [\"text\" \"greetings\"]\n\n[dependencies]\nmathlib = { version = \"^1.2.0\" }\ngeometry = { git = \"https://github.com/someone/geometry\", tag = \"v1.0.0\" }\ntools = { path = \"../tools\" }";
 
 /// The ranges of versions, in the order of `Sections::pkg_ranges`.
 pub const RANGES: [&str; 5] = ["^1.2.0", "~0.3.1", "=1.0.0", ">=1.2.0, <1.5.0", "* · 1.*"];
@@ -104,22 +104,22 @@ pub struct Sample {
 pub const WORK_SAMPLES: [Sample; 4] = [
     Sample {
         file: "hours.ry",
-        code: "data = \"name,team,hours\\nAda,core,12\\nAlan,web,7\\nGrace,core,9\\nLinus,web,4\\n\"\n\nfn hours(row) = parse_int(row.hours) |> unwrap_or(0)\n\nmatch csv_records(data, \",\")\n  Ok(rows) ->\n    rows\n      |> group_by(fn(row) = row.team)\n      |> entries\n      |> each(fn([team, people]) = print(team, sum(map(people, hours))))\n  Err(e) -> print_error(e)\nend\n",
+        code: "data = \"name,team,hours\\nAda,core,12\\nAlan,web,7\\nGrace,core,9\\nLinus,web,4\\n\"\n\nfn hours(row) = parse_int(row.hours) |> unwrap_or(0)\n\nmatch csv_records(data \",\")\n  Ok(rows) ->\n    rows\n      |> group_by(fn(row) = row.team)\n      |> entries\n      |> each(fn([team people]) = print(team sum(map(people hours))))\n  Err(e) -> print_error(e)\nend\n",
         output: "core 21\nweb 11",
     },
     Sample {
         file: "latency.ry",
-        code: "body = \"\\{\\\"service\\\": \\\"api\\\", \\\"latency_ms\\\": [120, 95, 310, 88]\\}\"\n\nfn summary(doc) = {\n  service: doc.service,\n  slow: len(filter(doc.latency_ms, fn(ms) = ms > 100)),\n  worst: max(doc.latency_ms),\n}\n\nmatch parse_json(body)\n  Ok(doc) -> print(to_json(summary(doc)))\n  Err(e) -> print_error(e)\nend\n",
+        code: "body = \"\\{\\\"service\\\": \\\"api\\\", \\\"latency_ms\\\": [120, 95, 310, 88]\\}\"\n\nfn summary(doc) = {\n  service: doc.service\n  slow: len(filter(doc.latency_ms fn(ms) = ms > 100))\n  worst: max(doc.latency_ms)\n}\n\nmatch parse_json(body)\n  Ok(doc) -> print(to_json(summary(doc)))\n  Err(e) -> print_error(e)\nend\n",
         output: "{\"service\": \"api\", \"slow\": 2, \"worst\": 310}",
     },
     Sample {
         file: "journal.ry",
-        code: "journal = \"2026-10-30 ERROR db timeout\\n2026-10-30 INFO started\\n2026-10-31 ERROR db timeout\\n2026-10-31 WARN slow disk\\n\"\n\nlines(journal)\n  |> filter(fn(l) = contains(l, \"ERROR\") or contains(l, \"WARN\"))\n  |> map(fn(l) = split(l, \" \") |> drop(1) |> join(\" \"))\n  |> most_common\n  |> each(fn([line, n]) = print(\"{n} × {line}\"))\n",
+        code: "journal = \"2026-10-30 ERROR db timeout\\n2026-10-30 INFO started\\n2026-10-31 ERROR db timeout\\n2026-10-31 WARN slow disk\\n\"\n\nlines(journal)\n  |> filter(fn(l) = contains(l \"ERROR\") or contains(l \"WARN\"))\n  |> map(fn(l) = split(l \" \") |> drop(1) |> join(\" \"))\n  |> most_common\n  |> each(fn([line n]) = print(\"{n} × {line}\"))\n",
         output: "2 × ERROR db timeout\n1 × WARN slow disk",
     },
     Sample {
         file: "greet.ry",
-        code: "fn greet(opts)\n  name = get(opts, \"name\") |> unwrap_or(\"World\")\n  if has(opts, \"loud\") then upper(\"Hello, {name}!\") else \"Hello, {name}!\"\nend\n\n# In a terminal: options(args()), with rythme greet.ry --name=Ada --loud\nmatch options([\"--name=Ada\", \"--loud\"])\n  Ok(opts) -> print(greet(opts))\n  Err(e) -> print_error(e)\nend\n",
+        code: "fn greet(opts)\n  name = get(opts \"name\") |> unwrap_or(\"World\")\n  if has(opts \"loud\") then upper(\"Hello, {name}!\") else \"Hello, {name}!\"\nend\n\n# In a terminal: options(args()), with rythme greet.ry --name=Ada --loud\nmatch options([\"--name=Ada\" \"--loud\"])\n  Ok(opts) -> print(greet(opts))\n  Err(e) -> print_error(e)\nend\n",
         output: "HELLO, ADA!",
     },
 ];
@@ -128,7 +128,7 @@ pub const WORK_SAMPLES: [Sample; 4] = [
 /// playground's test mode.
 pub const CI_SAMPLE: Sample = Sample {
     file: "invoice.ry",
-    code: "fn total(lines) = lines |> map(fn(l) = l.qty * l.price) |> sum\n\ntest \"an empty invoice\" = assert_eq(total([]), 0)\ntest \"two lines\" = assert_eq(total([{qty: 2, price: 5}, {qty: 1, price: 3}]), 13)\n",
+    code: "fn total(lines) = lines |> map(fn(l) = l.qty * l.price) |> sum\n\ntest \"an empty invoice\" = assert_eq(total([]) 0)\ntest \"two lines\" = assert_eq(total([{qty: 2 price: 5} {qty: 1 price: 3}]) 13)\n",
     output: "",
 };
 

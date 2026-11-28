@@ -26,7 +26,7 @@ pub const ZH: Texts = Texts {
     why: [
         item(
             "比 Python 更简单",
-            "15 个关键字（Python 有 35 个），每件事只有一种做法。没有类，没有循环，没有修改。不用写逗号和分号：[1 2 3]、f(a b)。",
+            "15 个关键字（Python 有 35 个），每件事只有一种做法。没有类，没有循环，没有修改。不用写逗号和分号：[1 2 3] 和 f(a b)。",
         ),
         item("纯函数式", "不可变的值，函数也是值，每个 if 和 match 都是表达式。尾递归永远不会耗尽栈。"),
         item(
@@ -52,9 +52,9 @@ pub const ZH: Texts = Texts {
         habit("x += 1", "y = x + 1", "值永远不变：创建一个新的。"),
         habit("return x", "fn f(x) = x * 2", "最后一个表达式就是结果。"),
         habit("null", "Some(x) | None", "可能缺失的值是一个 Option。"),
-        habit("try / catch", "Ok(x) | Err(e), ?", "错误也是值，用 ? 传下去。"),
+        habit("try / catch", "Ok(x) | Err(e)", "错误也是值，用 ? 传下去。"),
         habit("class Shape", "type Shape = Circle(r) | Rect(w h)", "代数类型和 match。"),
-        habit("[1, 2, 3]", "[1 2 3]", "逗号可以省略，和 REBOL 一样：一个空格就够了。"),
+        habit("print(x);", "print(x)", "不用分号也不用逗号，和 REBOL 一样：换行或空格就够了。"),
     ],
     install_title: "安装 Rythme",
     install_lead: "一个程序，没有依赖，支持 Linux、macOS 和 Windows。",

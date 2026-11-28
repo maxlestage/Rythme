@@ -52,7 +52,7 @@ assistants d'IA.
 | 2 | Fonctions | `fn f(x) = ...`, blocs avec `end`, appels, `help(f)` | 02 | |
 | 3 | Choisir | `if ... then ... else`, booléens, `and`/`or`/`not` | 04–06 | |
 | 4 | Récursion | cas de base, définitions par cas `fn fib(0) = 0`, gardes | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
-| 5 | Listes | littéraux, intervalles `1..10`, motifs `[x, ..reste]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
+| 5 | Listes | littéraux, intervalles `1..10`, motifs `[x ..reste]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Fonctions d'ordre supérieur | `map`, `filter`, `fold`, fonctions anonymes, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
 | 7 | Enregistrements | `{nom: ...}`, accès aux champs, `{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | Vos propres types | `type`, constructeurs, `match`, cas oubliés (W002), types écrits dans le code | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
@@ -78,30 +78,31 @@ fonction à écrire sous la forme `fail("à faire")`. En voici un qu'un
 étudiant a complété, avec une erreur classique :
 
 ```rythme
-## Renvoie le plus grand élément d'une liste non vide.
-fn plus_grand(liste) = fold(liste 0 max)
+## La moyenne d'une liste de nombres non vide.
+fn moyenne(liste) = sum(liste) // len(liste)
 
-test "un élément" = assert_eq(plus_grand([7]) 7)
-test "plusieurs" = assert_eq(plus_grand([3 9 2]) 9)
-test "négatifs" = assert_eq(plus_grand([-3, -1, -2]), -1)
+test "un élément" = assert_eq(moyenne([7]) 7)
+test "plusieurs" = assert_eq(moyenne([4 6 8]) 6)
+test "résultat décimal" = assert_eq(moyenne([1 2]) 1.5)
 ```
 
-`rythme test plus_grand.ry` indique ce qui réussit et, pour chaque échec,
+`rythme test moyenne.ry` indique ce qui réussit et, pour chaque échec,
 les valeurs attendue et obtenue :
 
 ```text
 Exécution de 3 test(s)
   ✓ un élément
   ✓ plusieurs
-  ✗ négatifs
+  ✗ résultat décimal
 erreur[E015]: assertion échouée : les valeurs sont différentes
- --> plus_grand.ry:6:19
+ --> moyenne.ry:6:27
   |
-6 | test "négatifs" = assert_eq(plus_grand([-3, -1, -2]), -1)
-  |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+6 | test "résultat décimal" = assert_eq(moyenne([1 2]) 1.5)
+  |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: obtenu :  0
-      attendu : -1
+  = note: obtenu :  1
+      attendu : 1.5
+  = note: les valeurs sont de types différents : Int et Float
   = en savoir plus : `rythme explain E015`
 
 3 test(s) : 2 réussi(s), 1 échoué(s) (1 ms)

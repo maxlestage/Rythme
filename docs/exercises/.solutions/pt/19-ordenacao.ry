@@ -7,8 +7,8 @@ fn inserir([primeiro ..resto] x) = if x <= primeiro then [x primeiro ..resto] el
 fn ordenar_por_insercao(lista) = fold(lista [] inserir)
 
 fn intercalar([] b) = b
-fn intercalar(a, []) = a
-fn intercalar([x ..xs], [y ..ys]) = if x <= y then [x, ..intercalar(xs, [y, ..ys])] else [y ..intercalar([x, ..xs] ys)]
+fn intercalar(a []) = a
+fn intercalar([x ..xs] [y ..ys]) = if x <= y then [x, ..intercalar(xs, [y, ..ys])] else [y ..intercalar([x, ..xs] ys)]
 
 fn ordenar_por_intercalacao(lista) if len(lista) <= 1 = lista
 fn ordenar_por_intercalacao(lista)

@@ -28,7 +28,7 @@ fn outer(a b) = map(a fn(x) = vector_scale(b x))
 rate = 2.0
 
 ## One example: forward, then the errors backwards, then the new weights.
-fn learn(net, [x target])
+fn learn(net [x target])
   layers = forward(net x)
   out_error = vector_mul(vector_sub(layers.output target) slope(layers.output))
   hidden_error = vector_mul(matmul(transpose(net.w2) out_error) slope(layers.hidden))

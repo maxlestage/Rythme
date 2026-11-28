@@ -7,8 +7,8 @@ fn insertar([primero ..resto] x) = if x <= primero then [x primero ..resto] else
 fn ordenar_por_insercion(lista) = fold(lista [] insertar)
 
 fn mezclar([] b) = b
-fn mezclar(a, []) = a
-fn mezclar([x ..xs], [y ..ys]) = if x <= y then [x, ..mezclar(xs, [y, ..ys])] else [y ..mezclar([x, ..xs] ys)]
+fn mezclar(a []) = a
+fn mezclar([x ..xs] [y ..ys]) = if x <= y then [x, ..mezclar(xs, [y, ..ys])] else [y ..mezclar([x, ..xs] ys)]
 
 fn ordenar_por_mezcla(lista) if len(lista) <= 1 = lista
 fn ordenar_por_mezcla(lista)

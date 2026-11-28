@@ -2,7 +2,7 @@
 #
 # To guess the label of a new point, look at the k known examples closest to
 # it, and take the label most of them have. Each example is a record:
-#   {point: [1.0, 2.0], label: "red"}
+#   {point: [1.0 2.0] label: "red"}
 #
 # Statement
 #   - `neighbours(examples point k)`: the k examples nearest to the point,

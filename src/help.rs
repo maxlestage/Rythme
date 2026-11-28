@@ -1608,7 +1608,7 @@ Choosing by shape
   match list
     [] -> "empty"
     [x] -> "one element: {x}"
-    [x, ..rest] -> "{x}, then {len(rest)} more"
+    [x ..rest] -> "{x}, then {len(rest)} more"
   end
 
 Several steps inside an expression
@@ -1686,7 +1686,7 @@ Choisir selon la forme
   match liste
     [] -> "vide"
     [x] -> "un élément : {x}"
-    [x, ..reste] -> "{x}, puis {len(reste)} autres"
+    [x ..reste] -> "{x}, puis {len(reste)} autres"
   end
 
 Plusieurs étapes dans une expression
@@ -1813,7 +1813,7 @@ const LISTS_EN: &str = r#"LISTS
   numbers[0]                     # 3 (the first; -1 is the last)
   len(numbers)                   # 3
   1..5                           # [1, 2, 3, 4, 5]
-  [0, ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
+  [0 ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
   numbers + [9]                  # [3, 1, 2, 9]
 
 Work on the whole list (no loops needed)
@@ -1841,7 +1841,7 @@ Pieces of a list
 Take a list apart with patterns
   match numbers
     [] -> "empty"
-    [first, ..rest] -> "{first}, then {len(rest)} more"
+    [first ..rest] -> "{first}, then {len(rest)} more"
   end
 
 All the functions: rythme help builtins"#;
@@ -1852,7 +1852,7 @@ const LISTS_FR: &str = r#"LISTES
   nombres[0]                     # 3 (le premier ; -1 est le dernier)
   len(nombres)                   # 3
   1..5                           # [1, 2, 3, 4, 5]
-  [0, ..nombres]                 # [0, 3, 1, 2]   (.. insère toute une liste)
+  [0 ..nombres]                 # [0, 3, 1, 2]   (.. insère toute une liste)
   nombres + [9]                  # [3, 1, 2, 9]
 
 Travailler sur toute la liste (pas besoin de boucles)
@@ -1880,7 +1880,7 @@ Des morceaux d'une liste
 Décomposer une liste avec des motifs
   match nombres
     [] -> "vide"
-    [premier, ..reste] -> "{premier}, puis {len(reste)} autres"
+    [premier ..reste] -> "{premier}, puis {len(reste)} autres"
   end
 
 Toutes les fonctions : rythme help builtins"#;
@@ -2657,7 +2657,7 @@ Patterns
   x                              anything, named x
   _                              anything, ignored
   Some(x)   Circle(r)            a constructor and what it contains
-  []   [a, b]   [first, ..rest]  lists, by shape
+  []   [a, b]   [first ..rest]  lists, by shape
   {name, age}                    a record with these fields
   p if condition                 a pattern and a condition (guard)
   a | b                          one pattern or the other
@@ -2686,7 +2686,7 @@ Motifs
   x                              n'importe quoi, nommé x
   _                              n'importe quoi, ignoré
   Some(x)   Cercle(r)            un constructeur et ce qu'il contient
-  []   [a, b]   [premier, ..reste]   des listes, selon leur forme
+  []   [a, b]   [premier ..reste]   des listes, selon leur forme
   {nom, age}                     un enregistrement avec ces champs
   m if condition                 un motif et une condition (garde)
   a | b                          un motif ou l'autre
@@ -3698,7 +3698,7 @@ Right:   fn name(1) = "one"
 
 `rythme check` warns about forgotten cases before running (W002). When the
 kind of the value is certain, it also reports, before running, a case that
-can never fit it: `[first, ..rest]` for a Text, `Circle(r)` for a number."#,
+can never fit it: `[first ..rest]` for a Text, `Circle(r)` for a number."#,
             r#"E006 — Aucun cas ne correspond
 
 Aucun des cas d'un `match` (ou des définitions d'une fonction, ou le motif
@@ -3711,7 +3711,7 @@ Juste :  fn nom(1) = "un"
 
 `rythme check` prévient des cas oubliés avant l'exécution (W002). Quand la
 nature de la valeur est certaine, il signale aussi, avant l'exécution, un cas
-qui ne peut jamais lui convenir : `[premier, ..reste]` pour un Text,
+qui ne peut jamais lui convenir : `[premier ..reste]` pour un Text,
 `Cercle(r)` pour un nombre."#,
         ),
         "E007" => (
@@ -3719,16 +3719,16 @@ qui ne peut jamais lui convenir : `[premier, ..reste]` pour un Text,
 
 Positions in a list or a text go from 0 to length - 1 (and -1 is the last).
 
-Wrong:   [10, 20][2]
-Right:   [10, 20][1]              # 20
+Wrong:   [10 20][2]
+Right:   [10 20][1]               # 20
 Safe:    get([10 20] 2)         # None, never an error"#,
             r#"E007 — Indice hors limites
 
 Les positions dans une liste ou un texte vont de 0 à longueur - 1 (et -1 est
 le dernier).
 
-Faux :   [10, 20][2]
-Juste :  [10, 20][1]              # 20
+Faux :   [10 20][2]
+Juste :  [10 20][1]               # 20
 Sûr :    get([10 20] 2)         # None, jamais d'erreur"#,
         ),
         "E008" => (
@@ -4283,11 +4283,11 @@ case (or a definition of a function) can never be used when:
     one last;
   - a case before it already handles the same values: `1 -> ...` twice;
   - the value can never have this shape: a Text never matches a list
-    pattern like `[first, ..rest]`, a number never matches `Some(x)`;
+    pattern like `[first ..rest]`, a number never matches `Some(x)`;
   - a range is empty: `9..1` holds no number, write `1..9`.
 
   match name                     # `name` is a Text
-    [first, ..] -> first         # W004: a Text is not a list
+    [first ..] -> first         # W004: a Text is not a list
     _ -> "?"
   end
 To look at the characters of a text, use `chars(name)`."#,
@@ -4300,12 +4300,12 @@ quand :
     en dernier ;
   - un cas avant lui traite déjà les mêmes valeurs : `1 -> ...` deux fois ;
   - la valeur ne peut jamais avoir cette forme : un Text ne correspond
-    jamais à un motif de liste comme `[premier, ..reste]`, un nombre jamais
+    jamais à un motif de liste comme `[premier ..reste]`, un nombre jamais
     à `Some(x)` ;
   - un intervalle est vide : `9..1` ne contient aucun nombre, écrivez `1..9`.
 
   match nom                      # `nom` est un Text
-    [premier, ..] -> premier     # W004 : un Text n'est pas une liste
+    [premier ..] -> premier     # W004 : un Text n'est pas une liste
     _ -> "?"
   end
 Pour parcourir les caractères d'un texte, utilisez `chars(nom)`."#,
@@ -4317,16 +4317,16 @@ Pour parcourir les caractères d'un texte, utilisez `chars(nom)`."#,
 of a record. No function has this name, and no record of the file has such a
 field: it is probably a typo.
 
-Wrong:   [1, 2].lenght()
-Right:   [1, 2].len()"#,
+Wrong:   [1 2].lenght()
+Right:   [1 2].len()"#,
             r#"W005 — Fonction inconnue après un point
 
 `valeur.nom(args)` appelle la fonction `nom(valeur args)`, ou le champ `nom`
 d'un enregistrement. Aucune fonction ne porte ce nom, et aucun enregistrement
 du fichier n'a un tel champ : c'est sans doute une faute de frappe.
 
-Faux :   [1, 2].lenght()
-Juste :  [1, 2].len()"#,
+Faux :   [1 2].lenght()
+Juste :  [1 2].len()"#,
         ),
         "W006" => (
             r#"W006 — Comparison always false

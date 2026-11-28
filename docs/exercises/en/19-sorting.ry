@@ -13,9 +13,9 @@
 #     and merges them.
 #
 # Hints
-#   1. `insert([] x)` is `[x]`. For `insert([first, ..rest] x)`: if
+#   1. `insert([] x)` is `[x]`. For `insert([first ..rest] x)`: if
 #      x <= first, x goes in front; otherwise first stays first.
-#   2. `insertion_sort([x, ..rest])` is `insert(insertion_sort(rest) x)`
+#   2. `insertion_sort([x ..rest])` is `insert(insertion_sort(rest) x)`
 #      (or use `fold` with `insert`).
 #   3. `merge` compares the first elements of the two lists: the smaller one
 #      comes first, followed by the merge of what remains.

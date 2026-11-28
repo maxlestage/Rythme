@@ -26,7 +26,7 @@
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
 #   2. `match split(texte ",")` avec les cas `[x y]` et `_`.
 #   3. Pour une liste, utilisez la récursivité : `somme_des_textes([])`
-#      vaut `Ok(0)` ; pour `[t, ..reste]`, prenez le nombre de t et la somme
+#      vaut `Ok(0)` ; pour `[t ..reste]`, prenez le nombre de t et la somme
 #      de reste, les deux avec `?`.
 #   4. `?` s'utilise sur toute fonction qui rend un Result, les vôtres
 #      aussi.

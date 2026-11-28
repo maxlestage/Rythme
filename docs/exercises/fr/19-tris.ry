@@ -13,9 +13,9 @@
 #     moitié, et les fusionne.
 #
 # Indices
-#   1. `inserer([] x)` vaut `[x]`. Pour `inserer([premier, ..reste] x)` :
+#   1. `inserer([] x)` vaut `[x]`. Pour `inserer([premier ..reste] x)` :
 #      si x <= premier, x se place devant ; sinon premier reste en tête.
-#   2. `tri_par_insertion([x, ..reste])` vaut
+#   2. `tri_par_insertion([x ..reste])` vaut
 #      `inserer(tri_par_insertion(reste) x)` (ou utilisez `fold` avec
 #      `inserer`).
 #   3. `fusionner` compare les premiers éléments des deux listes : le plus

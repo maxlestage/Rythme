@@ -47,7 +47,7 @@ fn label(t: &Ty, depth: usize) -> Option<String> {
             None => "List".into(),
         },
         Ty::Dict(k, v) => match (label(k, depth.saturating_sub(1)), label(v, depth.saturating_sub(1))) {
-            (Some(k), Some(v)) if depth > 0 => format!("Dict({k}, {v})"),
+            (Some(k), Some(v)) if depth > 0 => format!("Dict({k} {v})"),
             _ => "Dict".into(),
         },
         Ty::Set(e) => match label(e, depth.saturating_sub(1)).filter(|_| depth > 0) {

@@ -3,7 +3,7 @@
 # Pour deviner l'étiquette d'un nouveau point, on regarde les k exemples
 # connus les plus proches, et on prend l'étiquette que la plupart ont. Chaque
 # exemple est un enregistrement :
-#   {point: [1.0, 2.0], etiquette: "rouge"}
+#   {point: [1.0 2.0] etiquette: "rouge"}
 #
 # Énoncé
 #   - `voisins(exemples point k)` : les k exemples les plus proches du

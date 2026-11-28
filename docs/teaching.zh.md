@@ -21,7 +21,7 @@ Rythme 是为课堂设计的：一门小语言，配上会教人的消息，让�
 | 2 | 函数 | `fn f(x) = ...`、以 `end` 结束的块、调用、`help(f)` | 02 | |
 | 3 | 做选择 | `if ... then ... else`、布尔值、`and`/`or`/`not` | 04–06 | |
 | 4 | 递归 | 基本情况、按情况定义 `fn fib(0) = 0`、守卫 | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
-| 5 | 列表 | 字面量、区间 `1..10`、模式 `[x, ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
+| 5 | 列表 | 字面量、区间 `1..10`、模式 `[x ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | 高阶函数 | `map`、`filter`、`fold`、匿名函数、`\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
 | 7 | 记录 | `{name: ...}`、访问字段、`{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | 自己的类型 | `type`、构造器、`match`、遗漏的情况（W002）、代码中写的类型 | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
@@ -39,29 +39,30 @@ Rythme 是为课堂设计的：一门小语言，配上会教人的消息，让�
 给学生一个已经写好测试的文件，每个要写的函数先写成 `fail("待完成")`。下面是一个学生完成的文件，里面有一个典型的错误：
 
 ```rythme
-## 返回非空列表中最大的元素。
-fn largest(list) = fold(list 0 max)
+## 非空数字列表的平均值。
+fn average(list) = sum(list) // len(list)
 
-test "一个元素" = assert_eq(largest([7]) 7)
-test "多个元素" = assert_eq(largest([3 9 2]) 9)
-test "负数" = assert_eq(largest([-3, -1, -2]), -1)
+test "一个元素" = assert_eq(average([7]) 7)
+test "多个元素" = assert_eq(average([4 6 8]) 6)
+test "小数结果" = assert_eq(average([1 2]) 1.5)
 ```
 
-`rythme test largest.ry` 会报告哪些测试通过，并为每个失败的测试给出期望值和实际值：
+`rythme test average.ry` 会报告哪些测试通过，并为每个失败的测试给出期望值和实际值：
 
 ```text
 正在运行 3 个测试
   ✓ 一个元素
   ✓ 多个元素
-  ✗ 负数
+  ✗ 小数结果
 错误[E015]: 断言失败：两个值不同
- --> largest.ry:6:13
+ --> average.ry:6:15
   |
-6 | test "负数" = assert_eq(largest([-3, -1, -2]), -1)
-  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+6 | test "小数结果" = assert_eq(average([1 2]) 1.5)
+  |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: 实际：0
-      期望：-1
+  = note: 实际：1
+      期望：1.5
+  = note: 两个值的类型不同：Int 和 Float
   = 关于这个错误的更多信息：`rythme explain E015`
 
 3 个测试：2 个通过，1 个失败 (1 ms)

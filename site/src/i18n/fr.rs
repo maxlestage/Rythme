@@ -26,7 +26,7 @@ pub const FR: Texts = Texts {
     why: [
         item(
             "Plus simple que Python",
-            "15 mots-clés (Python en a 35) et une seule façon de faire chaque chose. Pas de classes, pas de boucles, pas de modification. Ni virgules ni points-virgules à poser : [1 2 3], f(a b).",
+            "15 mots-clés (Python en a 35) et une seule façon de faire chaque chose. Pas de classes, pas de boucles, pas de modification. Ni virgules ni points-virgules à poser : [1 2 3] ou f(a b).",
         ),
         item(
             "Purement fonctionnel",
@@ -58,9 +58,9 @@ pub const FR: Texts = Texts {
         habit("x += 1", "y = x + 1", "Les valeurs ne changent pas : on en crée une nouvelle."),
         habit("return x", "fn f(x) = x * 2", "La dernière expression est le résultat."),
         habit("null", "Some(x) | None", "Une valeur qui peut manquer est une Option."),
-        habit("try / catch", "Ok(x) | Err(e), ?", "Les erreurs sont des valeurs, transmises par ?."),
+        habit("try / catch", "Ok(x) | Err(e)", "Les erreurs sont des valeurs, transmises par ?."),
         habit("class Forme", "type Forme = Cercle(r) | Rect(l h)", "Des types algébriques et match."),
-        habit("[1, 2, 3]", "[1 2 3]", "Les virgules sont facultatives, comme en REBOL : un espace suffit."),
+        habit("print(x);", "print(x)", "Ni point-virgule ni virgule, comme en REBOL : une ligne ou un espace suffit."),
     ],
     install_title: "Installer Rythme",
     install_lead: "Un seul programme, sans dépendance, pour Linux, macOS et Windows.",

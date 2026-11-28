@@ -323,7 +323,7 @@ impl Paused<'_> {
 /// The names of the parameters of a function called in the frame `f`:
 /// those of its definitions; for a parameter that every definition writes as
 /// a pattern, the pattern of the definition that runs, as written
-/// (`total([x, ..rest] = [1, 2], acc = 0)`); `arg1`... when it is not known.
+/// (`total([x ..rest] = [1, 2], acc = 0)`); `arg1`... when it is not known.
 fn param_names(def: &FnDef, f: &Frame) -> Vec<String> {
     let running = running_clause(def, f);
     (0..def.arity)
@@ -357,7 +357,7 @@ fn running_clause<'a>(def: &'a FnDef, f: &Frame) -> Option<&'a Clause> {
         .map(|c| &**c)
 }
 
-/// A pattern as written in the code, on one line and short: `[x, ..rest]`.
+/// A pattern as written in the code, on one line and short: `[x ..rest]`.
 fn pattern_text(p: &Pattern) -> Option<String> {
     let file = source::get(p.span.file)?;
     let text = file.text.get(p.span.start as usize..p.span.end as usize)?;

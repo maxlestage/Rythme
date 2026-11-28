@@ -1,7 +1,7 @@
 # Exercice 11 · Démonter une liste  ★★☆
 #
 # Une liste est soit vide, `[]`, soit un premier élément suivi du reste de
-# la liste, `[premier, ..reste]`. Une fonction sur les listes a en général
+# la liste, `[premier ..reste]`. Une fonction sur les listes a en général
 # une définition pour chacun de ces deux cas :
 #   fn compter([]) = 0
 #   fn compter([_ ..reste]) = 1 + compter(reste)
@@ -18,7 +18,7 @@
 #   1. Le total d'une liste vide est 0.
 #   2. Une liste d'un élément, `[x]`, est un bon cas de base pour
 #      `le_plus_grand` et `dernier`.
-#   3. Le plus grand de `[x, ..reste]` est le plus grand entre x et le plus
+#   3. Le plus grand de `[x ..reste]` est le plus grand entre x et le plus
 #      grand de reste.
 #   4. `contient` : une liste vide ne contient rien ; sinon, soit le premier
 #      élément est x, soit x est dans le reste (`or`).

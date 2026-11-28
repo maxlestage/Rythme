@@ -1361,15 +1361,15 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("move it outside of the function or block", "把它移到函数或代码块外面"),
         ("an `async fn` can only be defined at the top level of a file", "`async fn` 只能在文件的最外层定义"),
         ("move it outside of the function or block: its task runs on its own, apart from the values around it", "把它移到函数或代码块外面：它的任务独立运行，与周围的值分开"),
-        ("before `=` comes a name or a pattern, like `[first, ..rest]`, `{{name, ..}}` or `Some(x)`", "`=` 前面是一个名字或一个模式，例如 `[first, ..rest]`、`{{name, ..}}` 或 `Some(x)`"),
+        ("before `=` comes a name or a pattern, like `[first ..rest]`, `{{name ..}}` or `Some(x)`", "`=` 前面是一个名字或一个模式，例如 `[first ..rest]`、`{{name ..}}` 或 `Some(x)`"),
         ("`=`", "`=`"),
         ("values cannot be changed in Rythme", "在 Rythme 中值不能被修改"),
         ("a record pattern cannot give a name to the other fields", "记录模式不能给其他字段命名"),
-        ("write `{{name, ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`", "写 `{{name, ..}}` 来忽略其他字段；如果想要去掉某些字段的记录，请使用 `remove(record \"name\")`"),
+        ("write `{{name ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`", "写 `{{name ..}}` 来忽略其他字段；如果想要去掉某些字段的记录，请使用 `remove(record \"name\")`"),
         ("only a function can have a name that ends with `?`", "只有函数的名字才能以 `?` 结尾"),
         ("define it with `fn`: `fn {s}(x) = ...`; for a value, use a name without `?`", "用 `fn` 定义它：`fn {s}(x) = ...`；如果是值，请使用不带 `?` 的名字"),
         ("invalid `..` in this pattern", "这个模式中的 `..` 无效"),
-        ("`..name` must be last: `[first, ..rest]`", "`..name` 必须放在最后：`[first, ..rest]`"),
+        ("`..name` must be last: `[first ..rest]`", "`..name` 必须放在最后：`[first ..rest]`"),
         ("cannot give a value to this", "不能给这个赋值"),
         ("this is not a name", "这不是一个名字"),
         ("`=` gives a name to a value", "`=` 给一个值起名字"),
@@ -1494,10 +1494,10 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
         ("after `+`, a pattern takes a name or `_`", "在 `+` 后面，模式接受一个名字或 `_`"),
         ("a pattern cannot contain `{{...}}`", "模式中不能包含 `{{...}}`"),
         ("use a guard instead: `s if s == \"...\" -> ...`", "请改用守卫条件：`s if s == \"...\" -> ...`"),
-        ("`..rest` must be the last element: `[first, ..rest]`", "`..rest` 必须是最后一个元素：`[first, ..rest]`"),
+        ("`..rest` must be the last element: `[first ..rest]`", "`..rest` 必须是最后一个元素：`[first ..rest]`"),
         ("`:` and a pattern", "`:` 和一个模式"),
         ("a pattern", "一个模式"),
-        ("patterns look like: `x`, `_`, `0`, `\"text\"`, `:ok`, `Some(x)`, `[first, ..rest]`, `{{name}}`", "模式的样子有：`x`、`_`、`0`、`\"text\"`、`:ok`、`Some(x)`、`[first, ..rest]`、`{{name}}`"),
+        ("patterns look like: `x`, `_`, `0`, `\"text\"`, `:ok`, `Some(x)`, `[first ..rest]`, `{{name}}`", "模式的样子有：`x`、`_`、`0`、`\"text\"`、`:ok`、`Some(x)`、`[first ..rest]`、`{{name}}`"),
         ("the ends of a range in a pattern are whole numbers of 64 bits at most", "模式中范围的两端是最多 64 位的整数"),
         ("too large for a range", "对范围来说太大"),
         ("compare with a guard instead: `n if n >= low and n <= high -> ...`; a range still matches large numbers between its ends, and a decimal end like `1.0e30` works too", "请改用守卫条件比较：`n if n >= low and n <= high -> ...`；范围仍然能匹配两端之间的大数，像 `1.0e30` 这样的小数端点也可以"),
@@ -1945,7 +1945,7 @@ Choosing by shape
   match list
     [] -> "empty"
     [x] -> "one element: {x}"
-    [x, ..rest] -> "{x}, then {len(rest)} more"
+    [x ..rest] -> "{x}, then {len(rest)} more"
   end
 
 Several steps inside an expression
@@ -2022,7 +2022,7 @@ Comments
   match list
     [] -> "empty"
     [x] -> "one element: {x}"
-    [x, ..rest] -> "{x}, then {len(rest)} more"
+    [x ..rest] -> "{x}, then {len(rest)} more"
   end
 
 表达式中的多个步骤
@@ -2149,7 +2149,7 @@ Recursion without limit
   numbers[0]                     # 3 (the first; -1 is the last)
   len(numbers)                   # 3
   1..5                           # [1, 2, 3, 4, 5]
-  [0, ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
+  [0 ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
   numbers + [9]                  # [3, 1, 2, 9]
 
 Work on the whole list (no loops needed)
@@ -2177,7 +2177,7 @@ Pieces of a list
 Take a list apart with patterns
   match numbers
     [] -> "empty"
-    [first, ..rest] -> "{first}, then {len(rest)} more"
+    [first ..rest] -> "{first}, then {len(rest)} more"
   end
 
 All the functions: rythme help builtins"#,
@@ -2187,7 +2187,7 @@ All the functions: rythme help builtins"#,
   numbers[0]                     # 3（第一个；-1 是最后一个）
   len(numbers)                   # 3
   1..5                           # [1, 2, 3, 4, 5]
-  [0, ..numbers]                 # [0, 3, 1, 2]   （.. 插入整个列表）
+  [0 ..numbers]                 # [0, 3, 1, 2]   （.. 插入整个列表）
   numbers + [9]                  # [3, 1, 2, 9]
 
 处理整个列表（不需要循环）
@@ -2215,7 +2215,7 @@ All the functions: rythme help builtins"#,
 用模式拆开列表
   match numbers
     [] -> "empty"
-    [first, ..rest] -> "{first}, then {len(rest)} more"
+    [first ..rest] -> "{first}, then {len(rest)} more"
   end
 
 所有函数：rythme help builtins"#,
@@ -2466,7 +2466,7 @@ Patterns
   x                              anything, named x
   _                              anything, ignored
   Some(x)   Circle(r)            a constructor and what it contains
-  []   [a, b]   [first, ..rest]  lists, by shape
+  []   [a, b]   [first ..rest]  lists, by shape
   {name, age}                    a record with these fields
   p if condition                 a pattern and a condition (guard)
   a | b                          one pattern or the other
@@ -2493,7 +2493,7 @@ Patterns work everywhere a name is given:
   x                              任意值，命名为 x
   _                              任意值，忽略
   Some(x)   Circle(r)            一个构造器及其内容
-  []   [a, b]   [first, ..rest]  列表，按形状匹配
+  []   [a, b]   [first ..rest]  列表，按形状匹配
   {name, age}                    带有这些字段的记录
   p if condition                 一个模式加一个条件（守卫）
   a | b                          这个模式或那个模式
@@ -3812,7 +3812,7 @@ Right:   fn name(1) = "one"
 
 `rythme check` warns about forgotten cases before running (W002). When the
 kind of the value is certain, it also reports, before running, a case that
-can never fit it: `[first, ..rest]` for a Text, `Circle(r)` for a number."#,
+can never fit it: `[first ..rest]` for a Text, `Circle(r)` for a number."#,
             r#"E006 — 没有匹配的情况
 
 `match` 的所有情况（或者函数的所有定义，或者像 `[a b] = list` 这样的定义
@@ -3824,7 +3824,7 @@ can never fit it: `[first, ..rest]` for a Text, `Circle(r)` for a number."#,
          fn name(_) = "another number"
 
 `rythme check` 会在运行之前对遗漏的情况发出警告（W002）。当值的类型确定时，
-它还会在运行之前指出永远无法匹配的情况：对 Text 使用 `[first, ..rest]`，
+它还会在运行之前指出永远无法匹配的情况：对 Text 使用 `[first ..rest]`，
 对数字使用 `Circle(r)`。"#,
         ),
         (
@@ -3832,15 +3832,15 @@ can never fit it: `[first, ..rest]` for a Text, `Circle(r)` for a number."#,
 
 Positions in a list or a text go from 0 to length - 1 (and -1 is the last).
 
-Wrong:   [10, 20][2]
-Right:   [10, 20][1]              # 20
+Wrong:   [10 20][2]
+Right:   [10 20][1]               # 20
 Safe:    get([10 20] 2)         # None, never an error"#,
             r#"E007 — 索引超出范围
 
 列表或文本中的位置是从 0 到长度 - 1（-1 表示最后一个）。
 
-错误：   [10, 20][2]
-正确：   [10, 20][1]              # 20
+错误：   [10 20][2]
+正确：   [10 20][1]               # 20
 安全：   get([10 20] 2)         # None，永远不会出错"#,
         ),
         (
@@ -4327,11 +4327,11 @@ case (or a definition of a function) can never be used when:
     one last;
   - a case before it already handles the same values: `1 -> ...` twice;
   - the value can never have this shape: a Text never matches a list
-    pattern like `[first, ..rest]`, a number never matches `Some(x)`;
+    pattern like `[first ..rest]`, a number never matches `Some(x)`;
   - a range is empty: `9..1` holds no number, write `1..9`.
 
   match name                     # `name` is a Text
-    [first, ..] -> first         # W004: a Text is not a list
+    [first ..] -> first         # W004: a Text is not a list
     _ -> "?"
   end
 To look at the characters of a text, use `chars(name)`."#,
@@ -4341,12 +4341,12 @@ To look at the characters of a text, use `chars(name)`."#,
 函数的一个定义）永远不会被用到：
   - 它前面的某个情况接受一切（`_` 或一个普通名字）：请把那个情况放在最后；
   - 它前面的某个情况已经处理了同样的值：`1 -> ...` 写了两次；
-  - 值永远不可能是这种形状：Text 永远不会匹配 `[first, ..rest]` 这样的
+  - 值永远不可能是这种形状：Text 永远不会匹配 `[first ..rest]` 这样的
     列表模式，数字永远不会匹配 `Some(x)`；
   - 范围是空的：`9..1` 不包含任何数字，请写 `1..9`。
 
   match name                     # `name` 是一个 Text
-    [first, ..] -> first         # W004：Text 不是列表
+    [first ..] -> first         # W004：Text 不是列表
     _ -> "?"
   end
 要查看文本中的字符，请使用 `chars(name)`。"#,
@@ -4358,15 +4358,15 @@ To look at the characters of a text, use `chars(name)`."#,
 of a record. No function has this name, and no record of the file has such a
 field: it is probably a typo.
 
-Wrong:   [1, 2].lenght()
-Right:   [1, 2].len()"#,
+Wrong:   [1 2].lenght()
+Right:   [1 2].len()"#,
             r#"W005 — 点后面是未知的函数
 
 `value.name(args)` 会调用函数 `name(value args)`，或者记录的字段 `name`。
 没有函数叫这个名字，文件中也没有记录有这样的字段：很可能是拼写错误。
 
-错误：   [1, 2].lenght()
-正确：   [1, 2].len()"#,
+错误：   [1 2].lenght()
+正确：   [1 2].len()"#,
         ),
         (
             r#"W006 — Comparison always false
@@ -5824,7 +5824,7 @@ end
             r#"# Exercise 11 · Taking lists apart  ★★☆
 #
 # A list is either empty, `[]`, or a first element followed by the rest of
-# the list, `[first, ..rest]`. A function on lists usually has one
+# the list, `[first ..rest]`. A function on lists usually has one
 # definition for each of these two cases:
 #   fn count_items([]) = 0
 #   fn count_items([_ ..rest]) = 1 + count_items(rest)
@@ -5841,7 +5841,7 @@ end
 #   1. The total of an empty list is 0.
 #   2. A list of one element, `[x]`, is a good base case for `largest` and
 #      `last_one`.
-#   3. The largest of `[x, ..rest]` is the larger of x and of the largest of
+#   3. The largest of `[x ..rest]` is the larger of x and of the largest of
 #      rest.
 #   4. `has_value`: an empty list contains nothing; otherwise, either the
 #      first element is x, or x is in the rest (`or`).
@@ -5889,7 +5889,7 @@ end
             r#"# 练习 11 · 拆开列表  ★★☆
 #
 # 一个列表要么是空的，`[]`，要么是第一个元素后面跟着列表的其余部分，
-# `[first, ..rest]`。处理列表的函数通常为这两种情况各写一个定义：
+# `[first ..rest]`。处理列表的函数通常为这两种情况各写一个定义：
 #   fn count_items([]) = 0
 #   fn count_items([_ ..rest]) = 1 + count_items(rest)
 #
@@ -5903,7 +5903,7 @@ end
 # 提示
 #   1. 空列表的和是 0。
 #   2. 只有一个元素的列表 `[x]` 是 `largest` 和 `last_one` 很好的基本情况。
-#   3. `[x, ..rest]` 中最大的元素，是 x 和 rest 中最大元素两者中较大的那个。
+#   3. `[x ..rest]` 中最大的元素，是 x 和 rest 中最大元素两者中较大的那个。
 #   4. `has_value`：空列表什么都不包含；否则，要么第一个元素就是 x，要么 x
 #      在其余部分中（`or`）。
 #   5. `rythme check` 会对遗漏的情况发出警告（W002），这里是空列表。空列表
@@ -5965,11 +5965,11 @@ end
 #
 # Hints
 #   1. `countdown(0)` is `[0]`.
-#   2. `double_all([x, ..rest])` starts with `x * 2`.
+#   2. `double_all([x ..rest])` starts with `x * 2`.
 #   3. For `reversed`, use an accumulator: `reversed_onto(list done)` moves
 #      the first element of list to the front of done, until list is empty.
-#      `reversed_onto([1 2] [])` → `reversed_onto([2], [1])` →
-#      `reversed_onto([] [2 1])`.
+#      `reversed_onto([1 2 3] [])` → `reversed_onto([2 3] [1])` →
+#      `reversed_onto([3] [2 1])`.
 #
 # Check your work:  rythme exercise check 12-building-lists.ry
 #              or:  rythme test 12-building-lists.ry
@@ -6027,11 +6027,11 @@ end
 #
 # 提示
 #   1. `countdown(0)` 是 `[0]`。
-#   2. `double_all([x, ..rest])` 以 `x * 2` 开头。
+#   2. `double_all([x ..rest])` 以 `x * 2` 开头。
 #   3. 对 `reversed`，使用累加器：`reversed_onto(list done)` 把 list 的第一个
 #      元素移到 done 的前面，直到 list 变空。
-#      `reversed_onto([1 2] [])` → `reversed_onto([2], [1])` →
-#      `reversed_onto([] [2 1])`。
+#      `reversed_onto([1 2 3] [])` → `reversed_onto([2 3] [1])` →
+#      `reversed_onto([3] [2 1])`。
 #
 # 检查你的作业：  rythme exercise check 12-building-lists.ry
 #           或：  rythme test 12-building-lists.ry
@@ -6317,8 +6317,8 @@ test "大于界限的个数" = assert_eq(count_above([3 10 7 12] 5) 3)
 #
 # Hints
 #   1. `compose(f g)` gives `fn(x) = ...`.
-#   2. `my_map([x, ..rest] f)` starts with `f(x)`.
-#   3. `my_filter([x, ..rest] f)`: keep x only if `f(x)` is true, then
+#   2. `my_map([x ..rest] f)` starts with `f(x)`.
+#   3. `my_filter([x ..rest] f)`: keep x only if `f(x)` is true, then
 #      continue with rest.
 #
 # Check your work:  rythme exercise check 15-functions-as-values.ry
@@ -6378,8 +6378,8 @@ end
 #
 # 提示
 #   1. `compose(f g)` 返回 `fn(x) = ...`。
-#   2. `my_map([x, ..rest] f)` 以 `f(x)` 开头。
-#   3. `my_filter([x, ..rest] f)`：只有当 `f(x)` 为 true 时才保留 x，然后
+#   2. `my_map([x ..rest] f)` 以 `f(x)` 开头。
+#   3. `my_filter([x ..rest] f)`：只有当 `f(x)` 为 true 时才保留 x，然后
 #      继续处理 rest。
 #
 # 检查你的作业：  rythme exercise check 15-functions-as-values.ry
@@ -6548,7 +6548,7 @@ end
 #
 # `x |> f(a)` means `f(x a)`: the value on the left becomes the first
 # argument. Steps are read from left to right, in the order they happen:
-#   [3, 1, 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
 # A line that starts with `|>` continues the line before.
 #
 # Statement
@@ -6602,7 +6602,7 @@ end
 #
 # `x |> f(a)` 的意思是 `f(x a)`：左边的值成为第一个参数。各个步骤从左到右
 # 阅读，也就是它们发生的顺序：
-#   [3, 1, 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
 # 以 `|>` 开头的一行接着上一行。
 #
 # 题目
@@ -6762,9 +6762,9 @@ test "标题格式" = assert_eq(title_case("the LORD of the rings") "The Lord Of
 #     and merges them.
 #
 # Hints
-#   1. `insert([] x)` is `[x]`. For `insert([first, ..rest] x)`: if
+#   1. `insert([] x)` is `[x]`. For `insert([first ..rest] x)`: if
 #      x <= first, x goes in front; otherwise first stays first.
-#   2. `insertion_sort([x, ..rest])` is `insert(insertion_sort(rest) x)`
+#   2. `insertion_sort([x ..rest])` is `insert(insertion_sort(rest) x)`
 #      (or use `fold` with `insert`).
 #   3. `merge` compares the first elements of the two lists: the smaller one
 #      comes first, followed by the merge of what remains.
@@ -6819,9 +6819,9 @@ end
 #   - `merge_sort(list)`：把列表切成两半，分别排序，再把它们合并。
 #
 # 提示
-#   1. `insert([] x)` 是 `[x]`。对 `insert([first, ..rest] x)`：如果
+#   1. `insert([] x)` 是 `[x]`。对 `insert([first ..rest] x)`：如果
 #      x <= first，x 放在最前面；否则 first 仍然在最前面。
-#   2. `insertion_sort([x, ..rest])` 是 `insert(insertion_sort(rest) x)`
+#   2. `insertion_sort([x ..rest])` 是 `insert(insertion_sort(rest) x)`
 #      （或者用 `fold` 和 `insert`）。
 #   3. `merge` 比较两个列表的第一个元素：较小的排在前面，后面跟着剩余部分的
 #      合并结果。
@@ -6869,7 +6869,7 @@ end
         (
             r#"# Exercise 20 · Records  ★★☆
 #
-# A record groups named values: `{name: "Ada", born: 1815}`. `ada.name`
+# A record groups named values: `{name: "Ada" born: 1815}`. `ada.name`
 # reads a field. A record never changes: `{..ada born: 1816}` is a new
 # record, a copy of ada with another `born`. A parameter can take a record
 # apart: `fn hello({name}) = "Hello, {name}"`.
@@ -6926,7 +6926,7 @@ end
 "#,
             r#"# 练习 20 · 记录  ★★☆
 #
-# 记录把带名字的值放在一起：`{name: "Ada", born: 1815}`。`ada.name` 读取一个
+# 记录把带名字的值放在一起：`{name: "Ada" born: 1815}`。`ada.name` 读取一个
 # 字段。记录永远不会改变：`{..ada born: 1816}` 是一个新记录，是 ada 的副本，
 # 只是 `born` 不同。参数可以拆开一个记录：
 # `fn hello({name}) = "你好，{name}"`。
@@ -7214,7 +7214,7 @@ test "总面积" = assert_eq(total_area([Rect(2 3) Square(2) Rect(1 1)]) 11)
 #     _ -> "positive"
 #   end
 # Patterns can be numbers, texts, constructors, lists (`[]`, `[x]`,
-# `[x, ..rest]`) or records (`{name}`).
+# `[x ..rest]`) or records (`{name}`).
 #
 # Statement
 #   - `next_light(light)`: the light that comes after: Green, then Orange,
@@ -7227,7 +7227,7 @@ test "总面积" = assert_eq(total_area([Rect(2 3) Square(2) Rect(1 1)]) 11)
 #
 # Hints
 #   1. Each of the three lights is one case of the `match`.
-#   2. `[a b]` matches lists of exactly two elements, `[first, ..]` lists
+#   2. `[a b]` matches lists of exactly two elements, `[first ..]` lists
 #      of at least one element: put the most precise patterns first.
 #   3. `{title last}` matches records that have at least these fields.
 #
@@ -7278,7 +7278,7 @@ end
 #     n if n < 0 -> "负数"
 #     _ -> "正数"
 #   end
-# 模式可以是数、文本、构造器、列表（`[]`、`[x]`、`[x, ..rest]`）或记录
+# 模式可以是数、文本、构造器、列表（`[]`、`[x]`、`[x ..rest]`）或记录
 # （`{name}`）。
 #
 # 题目
@@ -7292,7 +7292,7 @@ end
 #
 # 提示
 #   1. 三种灯各是 `match` 的一种情况。
-#   2. `[a b]` 匹配恰好有两个元素的列表，`[first, ..]` 匹配至少有一个元素的
+#   2. `[a b]` 匹配恰好有两个元素的列表，`[first ..]` 匹配至少有一个元素的
 #      列表：把最精确的模式放在前面。
 #   3. `{title last}` 匹配至少有这些字段的记录。
 #
@@ -7358,7 +7358,7 @@ end
 # Hints
 #   1. `fn size(Leaf) = 0` and `fn size(Node(left _ right)) = ...`.
 #   2. `max(a b)` gives the larger of two numbers.
-#   3. `insert` gives a new tree: `Node(insert(left x), value, right)`
+#   3. `insert` gives a new tree: `Node(insert(left x) value right)`
 #      when x goes to the left.
 #   4. `to_list` of a node is: the list of the left, then the value, then
 #      the list of the right (`+` joins lists).
@@ -7426,7 +7426,7 @@ test "sorting with a tree" = assert_eq([7 2 9 4 1] |> fold(Leaf insert) |> to_li
 #   1. `fn size(Leaf) = 0` 和 `fn size(Node(left _ right)) = ...`。
 #   2. `max(a b)` 给出两个数中较大的那个。
 #   3. `insert` 给出一棵新树：当 x 往左走时，是
-#      `Node(insert(left x), value, right)`。
+#      `Node(insert(left x) value right)`。
 #   4. 一个节点的 `to_list` 是：左边的列表，然后是值，然后是右边的列表
 #      （`+` 连接列表）。
 #
@@ -7622,7 +7622,7 @@ end
 #   1. `find(list f)` gives the first element for which f is true, as an
 #      Option; `map(option f)` applies f to the value inside, if any.
 #   2. `match find_age(people name)` with the cases `Some(age)` and `None`.
-#   3. `match [a, b]` with a case `[Some(x) Some(y)]` and a case `_`.
+#   3. `match [a b]` with a case `[Some(x) Some(y)]` and a case `_`.
 #
 # Check your work:  rythme exercise check 26-option.ry
 #              or:  rythme test 26-option.ry
@@ -7689,7 +7689,7 @@ end
 #   1. `find(list f)` 给出第一个让 f 为 true 的元素，作为 Option；
 #      `map(option f)` 对里面的值（如果有）应用 f。
 #   2. `match find_age(people name)`，情况是 `Some(age)` 和 `None`。
-#   3. `match [a, b]`，一种情况是 `[Some(x) Some(y)]`，另一种是 `_`。
+#   3. `match [a b]`，一种情况是 `[Some(x) Some(y)]`，另一种是 `_`。
 #
 # 检查你的作业：  rythme exercise check 26-option.ry
 #           或：  rythme test 26-option.ry
@@ -7891,7 +7891,7 @@ end
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
 #   2. `match split(text ",")` with the cases `[x y]` and `_`.
 #   3. For a list, use recursion: `sum_of_texts([])` is `Ok(0)`; for
-#      `[t, ..rest]`, take the number of t and the sum of rest, both with
+#      `[t ..rest]`, take the number of t and the sum of rest, both with
 #      `?`.
 #   4. `?` can be used on any function that gives a Result, your own ones
 #      too.
@@ -7956,7 +7956,7 @@ end
 # 提示
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
 #   2. `match split(text ",")`，情况是 `[x y]` 和 `_`。
-#   3. 对列表使用递归：`sum_of_texts([])` 是 `Ok(0)`；对 `[t, ..rest]`，取 t
+#   3. 对列表使用递归：`sum_of_texts([])` 是 `Ok(0)`；对 `[t ..rest]`，取 t
 #      的数和 rest 的和，两者都用 `?`。
 #   4. `?` 可以用于任何返回 Result 的函数，包括你自己写的函数。
 #
@@ -8114,7 +8114,7 @@ test "报告" = assert_eq(report(poem 3) "the: 4\ncat: 2\ndog: 2")
         (
             r#"# Exercise 30 · Tests find bugs  ★★★
 #
-# A test checks one piece of code: `test "name" = assert_eq(actual,
+# A test checks one piece of code: `test "name" = assert_eq(actual
 # expected)`. When it fails, `rythme test` shows the two values: the bug is
 # somewhere between them.
 #
@@ -9379,7 +9379,7 @@ end
 #
 # To guess the label of a new point, look at the k known examples closest to
 # it, and take the label most of them have. Each example is a record:
-#   {point: [1.0, 2.0], label: "red"}
+#   {point: [1.0 2.0] label: "red"}
 #
 # Statement
 #   - `neighbours(examples point k)`: the k examples nearest to the point,
@@ -9434,7 +9434,7 @@ end
 #
 # 要猜一个新点的标签，就看离它最近的 k 个已知样本，取其中大多数样本的标
 # 签。每个样本是一个记录：
-#   {point: [1.0, 2.0], label: "红"}
+#   {point: [1.0 2.0] label: "红"}
 #
 # 题目
 #   - `neighbours(examples point k)`：离该点最近的 k 个样本，从最近的
@@ -9503,7 +9503,7 @@ end
 #     `None` when every move loses.
 #
 # Hints
-#   1. `filter(1..3, ...)` keeps the moves allowed.
+#   1. `filter(1..3 ...)` keeps the moves allowed.
 #   2. `wins(n)`: is there `any` move after which the other player does
 #      not win?
 #   3. `find` gives the first element that fits, as an Option.
@@ -9549,7 +9549,7 @@ end
 #     输，则为 `None`。
 #
 # 提示
-#   1. `filter(1..3, ...)` 保留允许的走法。
+#   1. `filter(1..3 ...)` 保留允许的走法。
 #   2. `wins(n)`：是否存在一种走法（`any`），走完后对手不能获胜？
 #   3. `find` 给出第一个符合条件的元素，作为 Option。
 #

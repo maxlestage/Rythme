@@ -1,6 +1,6 @@
 # Exercise 30 · Tests find bugs  ★★★
 #
-# A test checks one piece of code: `test "name" = assert_eq(actual,
+# A test checks one piece of code: `test "name" = assert_eq(actual
 # expected)`. When it fails, `rythme test` shows the two values: the bug is
 # somewhere between them.
 #

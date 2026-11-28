@@ -1191,21 +1191,20 @@ fn params_of(label: &str) -> Vec<(usize, usize)> {
     out
 }
 
-/// The forms of a signature: a built-in may show several (`random(a b),
+/// The forms of a signature: a built-in may show several (`random(a b) |
 /// random(list)`); a function of the program shows one.
 fn forms_of(label: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut depth = 0usize;
     let mut start = 0;
-    let bytes = label.as_bytes();
     for (i, c) in label.char_indices() {
         match c {
             '(' | '[' | '{' => depth += 1,
             ')' | ']' | '}' => {
                 depth = depth.saturating_sub(1);
-                if c == ')' && depth == 0 && bytes.get(i + 1) == Some(&b',') && bytes.get(i + 2) == Some(&b' ') {
+                if c == ')' && depth == 0 && label[i + 1..].starts_with(" | ") {
                     out.push(label[start..=i].to_string());
-                    start = i + 3;
+                    start = i + 4;
                 }
             }
             _ => {}
@@ -1251,7 +1250,7 @@ pub fn signature_help(cx: &Ctx, a: &Analysis, offset: usize) -> Json {
         }
         _ => return Json::Null,
     };
-    // A built-in may show several forms: `random(a, b), random(list)`.
+    // A built-in may show several forms: `random(a b) | random(list)`.
     let forms = forms_of(&label);
     let given = call.commas + usize::from(call.first_given);
     // The first form with room for the arguments given, else the longest.

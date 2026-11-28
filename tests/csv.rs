@@ -315,7 +315,7 @@ fn help_on_csv_and_random() {
     assert!(r.stdout.starts_with("CSV : LES TABLEAUX DES TABLEURS"), "{}", r.stdout);
     // `random` is a topic and a function: both are shown.
     let r = rythme(&["help", "random"]);
-    assert!(r.stdout.starts_with("RANDOM: CHANCE") && r.stdout.contains("random(a b), random(list)"), "{}", r.stdout);
+    assert!(r.stdout.starts_with("RANDOM: CHANCE") && r.stdout.contains("random(a b) | random(list)"), "{}", r.stdout);
     let r = rythme(&["help", "seed"]);
     assert!(r.stdout.contains("rythme run --seed 42"), "{}", r.stdout);
     let r = rythme(&["help", "random_seed"]);

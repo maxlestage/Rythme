@@ -51,7 +51,7 @@ installing anything, copy an exercise into the playground of the
 | 08 | [The digits of a number](en/08-digits.ry) | recursion on numbers, a helper function | ★★☆ |
 | 09 | [Accumulators and tail calls](en/09-accumulators.ry) | accumulators, tail calls, E014 | ★★☆ |
 | 10 | [Divisors and prime numbers](en/10-divisors.ry) | Euclid, trying candidates | ★★☆ |
-| 11 | [Taking lists apart](en/11-list-patterns.ry) | `[]`, `[x, ..rest]`, forgotten cases (W002) | ★★☆ |
+| 11 | [Taking lists apart](en/11-list-patterns.ry) | `[]`, `[x ..rest]`, forgotten cases (W002) | ★★☆ |
 | 12 | [Building lists](en/12-building-lists.ry) | `[x, ..rest]` to build, values never change | ★★☆ |
 | 13 | [The list functions](en/13-library.ry) | ranges, `map`, `filter`, `sum`, `sort`, `take` | ★★☆ |
 | 14 | [Anonymous functions](en/14-anonymous-functions.ry) | `fn(x) = ...`, `all`, `count` | ★★☆ |

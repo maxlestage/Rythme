@@ -22,11 +22,13 @@ fn find_square(mark) =
   0..height - 1 |> flat_map(fn(r) = 0..width - 1 |> map(fn(c) = [r c])) |> find(fn(p) = at(p) == mark) |> unwrap
 
 ## The squares next to p (up, down, left, right) that are not walls.
-fn neighbours(p) =
-  [[-1 0] [1 0] [0, -1] [0 1]]
-    |> map(fn(step) = zip_with(p step fn(a b) = a + b))
+fn neighbours(p)
+  r = p[0]
+  c = p[1]
+  [[r - 1 c] [r + 1 c] [r c - 1] [r c + 1]]
     |> filter(fn([r c]) = r >= 0 and r < height and c >= 0 and c < width)
     |> filter(fn(p) = at(p) != "#")
+end
 
 ## Breadth first: `queue` holds the squares to visit, in order; `came_from`
 ## says from where each square seen was reached.

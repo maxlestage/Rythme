@@ -13,7 +13,7 @@ examples = [
 fn predict(weights point) = if dot(weights [..point 1]) > 0 then 1 else 0
 
 ## The perceptron rule: no change when right, a step towards the point when wrong.
-fn learn(weights, [point answer]) =
+fn learn(weights [point answer]) =
   vector_add(weights vector_scale([..point 1] 0.1 * (answer - predict(weights point))))
 
 fn mistakes(weights) = count(examples fn([point answer]) = predict(weights point) != answer)

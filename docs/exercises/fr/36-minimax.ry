@@ -16,7 +16,7 @@
 #     ou `None` quand tous les coups perdent.
 #
 # Indices
-#   1. `filter(1..3, ...)` garde les coups permis.
+#   1. `filter(1..3 ...)` garde les coups permis.
 #   2. `gagne(n)` : y a-t-il un coup (`any`) après lequel l'autre joueur ne
 #      gagne pas ?
 #   3. `find` donne le premier élément qui convient, sous forme d'Option.

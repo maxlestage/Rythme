@@ -16,8 +16,8 @@
 #
 # Indices
 #   1. `composer(f g)` rend `fn(x) = ...`.
-#   2. `mon_map([x, ..reste] f)` commence par `f(x)`.
-#   3. `mon_filter([x, ..reste] f)` : gardez x seulement si `f(x)` est
+#   2. `mon_map([x ..reste] f)` commence par `f(x)`.
+#   3. `mon_filter([x ..reste] f)` : gardez x seulement si `f(x)` est
 #      vrai, puis continuez avec reste.
 #
 # Vérifiez votre travail :  rythme exercise check 15-fonctions-valeurs.ry

@@ -26,7 +26,7 @@ pub const ES: Texts = Texts {
     why: [
         item(
             "Más sencillo que Python",
-            "15 palabras clave (Python tiene 35) y una sola manera de hacer cada cosa. Sin clases, sin bucles, sin modificación. Sin comas ni puntos y coma que escribir: [1 2 3], f(a b).",
+            "15 palabras clave (Python tiene 35) y una sola manera de hacer cada cosa. Sin clases, sin bucles, sin modificación. Sin comas ni puntos y coma que escribir: [1 2 3] o f(a b).",
         ),
         item(
             "Puramente funcional",
@@ -58,9 +58,9 @@ pub const ES: Texts = Texts {
         habit("x += 1", "y = x + 1", "Los valores no cambian: se crea uno nuevo."),
         habit("return x", "fn f(x) = x * 2", "La última expresión es el resultado."),
         habit("null", "Some(x) | None", "Un valor que puede faltar es una Option."),
-        habit("try / catch", "Ok(x) | Err(e), ?", "Los errores son valores, transmitidos por ?."),
+        habit("try / catch", "Ok(x) | Err(e)", "Los errores son valores, transmitidos por ?."),
         habit("class Forma", "type Forma = Circulo(r) | Rect(a h)", "Tipos algebraicos y match."),
-        habit("[1, 2, 3]", "[1 2 3]", "Las comas son opcionales, como en REBOL: basta un espacio."),
+        habit("print(x);", "print(x)", "Ni punto y coma ni coma, como en REBOL: basta una línea o un espacio."),
     ],
     install_title: "Instalar Rythme",
     install_lead: "Un solo programa, sin dependencias, para Linux, macOS y Windows.",

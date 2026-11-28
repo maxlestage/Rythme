@@ -14,11 +14,11 @@
 #
 # Indices
 #   1. `a_rebours(0)` vaut `[0]`.
-#   2. `doubler_tout([x, ..reste])` commence par `x * 2`.
+#   2. `doubler_tout([x ..reste])` commence par `x * 2`.
 #   3. Pour `inverser`, utilisez un accumulateur : `inverser_sur(liste fait)`
 #      déplace le premier élément de liste au début de fait, jusqu'à ce que
-#      liste soit vide. `inverser_sur([1 2] [])` → `inverser_sur([2], [1])`
-#      → `inverser_sur([] [2 1])`.
+#      liste soit vide. `inverser_sur([1 2 3] [])` → `inverser_sur([2 3] [1])`
+#      → `inverser_sur([3] [2 1])`.
 #
 # Vérifiez votre travail :  rythme exercise check 12-construire-des-listes.ry
 #                     ou :  rythme test 12-construire-des-listes.ry

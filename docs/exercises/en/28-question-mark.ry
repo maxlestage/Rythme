@@ -24,7 +24,7 @@
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
 #   2. `match split(text ",")` with the cases `[x y]` and `_`.
 #   3. For a list, use recursion: `sum_of_texts([])` is `Ok(0)`; for
-#      `[t, ..rest]`, take the number of t and the sum of rest, both with
+#      `[t ..rest]`, take the number of t and the sum of rest, both with
 #      `?`.
 #   4. `?` can be used on any function that gives a Result, your own ones
 #      too.

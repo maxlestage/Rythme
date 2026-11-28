@@ -27,8 +27,7 @@ fn score(board player) =
         free(board) |> map(fn(i) = score(set_at(board i player) other(player))) |> best(player)
   end
 
-fn best(scores, :x) = max(scores)
-fn best(scores, :o) = min(scores)
+fn best(scores player) = if player == :x then max(scores) else min(scores)
 
 ## The square where `player` plays best.
 fn choose(board player) =
@@ -36,8 +35,10 @@ fn choose(board player) =
     |> map(fn(i) = [i score(set_at(board i player) other(player))])
     |> best_move(player)
 
-fn best_move(moves, :x) = unwrap(first(max_by(moves fn([_ s]) = s)))
-fn best_move(moves, :o) = unwrap(first(min_by(moves fn([_ s]) = s)))
+fn best_move(moves player)
+  pick = if player == :x then max_by else min_by
+  unwrap(first(pick(moves fn([_ s]) = s)))
+end
 
 fn symbol(:x) = "X"
 fn symbol(:o) = "O"

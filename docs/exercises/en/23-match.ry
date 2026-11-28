@@ -8,7 +8,7 @@
 #     _ -> "positive"
 #   end
 # Patterns can be numbers, texts, constructors, lists (`[]`, `[x]`,
-# `[x, ..rest]`) or records (`{name}`).
+# `[x ..rest]`) or records (`{name}`).
 #
 # Statement
 #   - `next_light(light)`: the light that comes after: Green, then Orange,
@@ -21,7 +21,7 @@
 #
 # Hints
 #   1. Each of the three lights is one case of the `match`.
-#   2. `[a b]` matches lists of exactly two elements, `[first, ..]` lists
+#   2. `[a b]` matches lists of exactly two elements, `[first ..]` lists
 #      of at least one element: put the most precise patterns first.
 #   3. `{title last}` matches records that have at least these fields.
 #

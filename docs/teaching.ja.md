@@ -21,7 +21,7 @@ Rythme は教室のために設計されました。小さな言語と教えて�
 | 2 | 関数 | `fn f(x) = ...`、`end` で閉じるブロック、呼び出し、`help(f)` | 02 | |
 | 3 | 選ぶ | `if ... then ... else`、真偽値、`and`/`or`/`not` | 04–06 | |
 | 4 | 再帰 | 基底ケース、ケースごとの定義 `fn fib(0) = 0`、ガード | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
-| 5 | リスト | リテラル、範囲 `1..10`、パターン `[x, ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
+| 5 | リスト | リテラル、範囲 `1..10`、パターン `[x ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | 高階関数 | `map`、`filter`、`fold`、無名関数、`\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
 | 7 | レコード | `{name: ...}`、フィールドへのアクセス、`{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | 独自の型 | `type`、コンストラクター、`match`、忘れたケース（W002）、コードに書く型 | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
@@ -39,29 +39,30 @@ Rythme は教室のために設計されました。小さな言語と教えて�
 テストを書き終えたファイルを学生に渡し、書くべき関数はそれぞれ `fail("未完成")` にしておきます。次は学生が仕上げたもので、よくある誤りがあります：
 
 ```rythme
-## 空でないリストのいちばん大きい要素を返す。
-fn largest(list) = fold(list 0 max)
+## 空でない数のリストの平均を返す。
+fn average(list) = sum(list) // len(list)
 
-test "要素が 1 つ" = assert_eq(largest([7]) 7)
-test "複数の要素" = assert_eq(largest([3 9 2]) 9)
-test "負の数" = assert_eq(largest([-3, -1, -2]), -1)
+test "要素が 1 つ" = assert_eq(average([7]) 7)
+test "複数の要素" = assert_eq(average([4 6 8]) 6)
+test "小数の結果" = assert_eq(average([1 2]) 1.5)
 ```
 
-`rythme test largest.ry` は何が成功したかを伝え、失敗ごとに期待した値と得られた値を示します：
+`rythme test average.ry` は何が成功したかを伝え、失敗ごとに期待した値と得られた値を示します：
 
 ```text
 3 個のテストを実行中
   ✓ 要素が 1 つ
   ✓ 複数の要素
-  ✗ 負の数
+  ✗ 小数の結果
 エラー[E015]: アサーション失敗：値が違う
- --> largest.ry:6:14
+ --> average.ry:6:16
   |
-6 | test "負の数" = assert_eq(largest([-3, -1, -2]), -1)
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+6 | test "小数の結果" = assert_eq(average([1 2]) 1.5)
+  |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: 得られた値：0
-      期待した値：-1
+  = note: 得られた値：1
+      期待した値：1.5
+  = note: 値の型が違う：Int と Float
   = このエラーについて詳しく：`rythme explain E015`
 
 3 個のテスト：成功 2、失敗 1 (1 ms)

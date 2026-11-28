@@ -26,7 +26,7 @@ pub const EN: Texts = Texts {
     why: [
         item(
             "Simpler than Python",
-            "15 keywords (Python has 35) and one way to do each thing. No classes, no loops, no mutation. No commas or semicolons to type: [1 2 3], f(a b).",
+            "15 keywords (Python has 35) and one way to do each thing. No classes, no loops, no mutation. No commas or semicolons to type: [1 2 3] or f(a b).",
         ),
         item(
             "Purely functional",
@@ -58,9 +58,9 @@ pub const EN: Texts = Texts {
         habit("x += 1", "y = x + 1", "Values never change: make a new one."),
         habit("return x", "fn f(x) = x * 2", "The last expression is the result."),
         habit("null", "Some(x) | None", "A value that may be missing is an Option."),
-        habit("try / catch", "Ok(x) | Err(e), ?", "Errors are values, passed on by ?."),
+        habit("try / catch", "Ok(x) | Err(e)", "Errors are values, passed on by ?."),
         habit("class Shape", "type Shape = Circle(r) | Rect(w h)", "Algebraic types and match."),
-        habit("[1, 2, 3]", "[1 2 3]", "Commas are optional, as in REBOL: a space is enough."),
+        habit("print(x);", "print(x)", "No semicolon and no comma, as in REBOL: a new line or a space is enough."),
     ],
     install_title: "Install Rythme",
     install_lead: "One program, no dependency, for Linux, macOS and Windows.",

@@ -21,7 +21,7 @@
 #   1. `find(list f)` gives the first element for which f is true, as an
 #      Option; `map(option f)` applies f to the value inside, if any.
 #   2. `match find_age(people name)` with the cases `Some(age)` and `None`.
-#   3. `match [a, b]` with a case `[Some(x) Some(y)]` and a case `_`.
+#   3. `match [a b]` with a case `[Some(x) Some(y)]` and a case `_`.
 #
 # Check your work:  rythme exercise check 26-option.ry
 #              or:  rythme test 26-option.ry

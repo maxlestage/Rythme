@@ -13,7 +13,7 @@ fn shift(c key) =
   else c
 
 fn encrypt(message key) = chars(message) |> map(fn(c) = shift(c key)) |> join
-fn decrypt(message key) = encrypt(message, -key)
+fn decrypt(message key) = encrypt(message 26 - key)
 
 secret = encrypt("Hello, World!" 3)
 print(secret)

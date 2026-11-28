@@ -51,6 +51,15 @@ either: a new line ends a statement.
   writes.
 - The home page of the site says it (a card, a row of the habits table, the
   guided tour), in the eight languages.
+- `rythme fmt` leaves the comma out between parameters and in patterns
+  where nothing can be indexed or subtracted: `fn learn(net [x target])`,
+  `fn f(x -1)`, `{name ..} = person`.
+- The examples that needed a comma are written another way (a negative
+  number or a list first, a longer list, `[r c - 1]` for a neighbour), in the
+  manual, the examples, the built-in functions, the exercises and the guide
+  for teachers, whose sample is now an average. List patterns are quoted as
+  `[first ..rest]`. A signature with several forms separates them with `|`:
+  `random(a b) | random(list)`.
 - The language server counts an argument written after a space for its
   signature help, and the Tree-sitter grammar reads code without commas.
 

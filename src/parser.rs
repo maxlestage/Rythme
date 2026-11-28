@@ -975,8 +975,8 @@ impl Parser {
                     return d;
                 }
                 d.helps.push(t!(
-                    "before `=` comes a name or a pattern, like `[first, ..rest]`, `{{name, ..}}` or `Some(x)`",
-                    "avant `=` vient un nom ou un motif, comme `[premier, ..reste]`, `{{nom, ..}}` ou `Some(x)`"
+                    "before `=` comes a name or a pattern, like `[first ..rest]`, `{{name ..}}` or `Some(x)`",
+                    "avant `=` vient un nom ou un motif, comme `[premier ..reste]`, `{{nom ..}}` ou `Some(x)`"
                 ));
                 d
             })?;
@@ -1173,7 +1173,7 @@ impl Parser {
     }
 
     /// Does a definition with a bracketed pattern start here: `[first ..] = list`,
-    /// `{name, ..} = person`, `Some(x) = value`?
+    /// `{name ..} = person`, `Some(x) = value`?
     fn pattern_before_eq(&self) -> bool {
         let mut i = self.pos;
         if matches!(self.toks[i].tok, Tok::Ctor(_)) {
@@ -1209,8 +1209,8 @@ impl Parser {
         )
         .at(span)
         .help(t!(
-            "write `{{name, ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`",
-            "écrivez `{{nom, ..}}` pour ignorer les autres champs ; pour un enregistrement sans certains champs, utilisez `remove(enregistrement \"nom\")`"
+            "write `{{name ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`",
+            "écrivez `{{nom ..}}` pour ignorer les autres champs ; pour un enregistrement sans certains champs, utilisez `remove(enregistrement \"nom\")`"
         ))
         .boxed()
     }
@@ -1274,8 +1274,8 @@ impl Parser {
                                     )
                                     .at(x.span)
                                     .help(t!(
-                                        "`..name` must be last: `[first, ..rest]`",
-                                        "`..nom` doit être en dernier : `[premier, ..reste]`"
+                                        "`..name` must be last: `[first ..rest]`",
+                                        "`..nom` doit être en dernier : `[premier ..reste]`"
                                     ))
                                     .boxed())
                                 }
@@ -2329,7 +2329,16 @@ impl Parser {
                 // `fn best(scores, :x)`: without the comma, `scores :x` gives
                 // `scores` the type `x`.
                 let typed = !values && matches!(before, Tok::Ident(_)) && matches!(self.peek(), Tok::Symbol(_));
-                let joins = joins(self.peek()) || typed;
+                // Between parameters, patterns or types, a `[` or a `-` cannot
+                // continue what is before it: nothing is indexed or subtracted there.
+                // Nor does `..` after a name: only a number or a text starts a range (`1..9`).
+                let bound = matches!(before, Tok::Int(_) | Tok::Big(_) | Tok::Float(_) | Tok::Str(_));
+                let joins = match self.peek() {
+                    t if values => joins(t),
+                    Tok::LParen => true,
+                    Tok::DotDot => bound,
+                    _ => false,
+                } || typed;
                 seps.push(Sep { comma: Some(comma.span.start), joins, absorbs, trailing });
                 continue;
             }
@@ -3012,8 +3021,8 @@ impl Parser {
                             if !matches!(p.peek(), Tok::RBracket) {
                                 let mut d = p.unexpected(t!("`]`", "`]`"));
                                 d.helps.push(t!(
-                                    "`..rest` must be the last element: `[first, ..rest]`",
-                                    "`..reste` doit être le dernier élément : `[premier, ..reste]`"
+                                    "`..rest` must be the last element: `[first ..rest]`",
+                                    "`..reste` doit être le dernier élément : `[premier ..reste]`"
                                 ));
                                 return Err(d);
                             }
@@ -3079,8 +3088,8 @@ impl Parser {
             _ => {
                 let mut d = self.unexpected(t!("a pattern", "un motif"));
                 d.helps.push(t!(
-                    "patterns look like: `x`, `_`, `0`, `\"text\"`, `:ok`, `Some(x)`, `[first, ..rest]`, `{{name}}`",
-                    "les motifs ressemblent à : `x`, `_`, `0`, `\"texte\"`, `:ok`, `Some(x)`, `[premier, ..reste]`, `{{nom}}`"
+                    "patterns look like: `x`, `_`, `0`, `\"text\"`, `:ok`, `Some(x)`, `[first ..rest]`, `{{name}}`",
+                    "les motifs ressemblent à : `x`, `_`, `0`, `\"texte\"`, `:ok`, `Some(x)`, `[premier ..reste]`, `{{nom}}`"
                 ));
                 return Err(d);
             }

@@ -8,7 +8,7 @@
 #     _ -> "positif"
 #   end
 # Les motifs peuvent être des nombres, des textes, des constructeurs, des
-# listes (`[]`, `[x]`, `[x, ..reste]`) ou des enregistrements (`{nom}`).
+# listes (`[]`, `[x]`, `[x ..reste]`) ou des enregistrements (`{nom}`).
 #
 # Énoncé
 #   - `feu_suivant(feu)` : le feu qui vient après : Vert, puis Orange, puis
@@ -23,7 +23,7 @@
 #
 # Indices
 #   1. Chacun des trois feux est un cas du `match`.
-#   2. `[a b]` accepte les listes d'exactement deux éléments, `[premier, ..]`
+#   2. `[a b]` accepte les listes d'exactement deux éléments, `[premier ..]`
 #      celles d'au moins un élément : mettez les motifs les plus précis
 #      d'abord.
 #   3. `{titre famille}` accepte les enregistrements qui ont au moins ces

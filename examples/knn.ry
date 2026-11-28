@@ -14,7 +14,7 @@ fruits = [
 columns = transpose(map(fruits fn([w d _]) = [w d]))
 lows = map(columns fn(c) = min(c))
 highs = map(columns fn(c) = max(c))
-fn scaled(features) = zip_with(features zip(lows highs) fn(x, [lo hi]) = (x - lo) / (hi - lo))
+fn scaled(features) = zip_with(features zip(lows highs) fn(x [lo hi]) = (x - lo) / (hi - lo))
 
 examples = map(fruits fn([w d name]) = {features: scaled([w d]) name})
 

@@ -14,7 +14,7 @@
 #     `None` when every move loses.
 #
 # Hints
-#   1. `filter(1..3, ...)` keeps the moves allowed.
+#   1. `filter(1..3 ...)` keeps the moves allowed.
 #   2. `wins(n)`: is there `any` move after which the other player does
 #      not win?
 #   3. `find` gives the first element that fits, as an Option.

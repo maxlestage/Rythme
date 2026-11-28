@@ -47,7 +47,7 @@ assistants.
 | 2 | Functions | `fn f(x) = ...`, blocks with `end`, calling, `help(f)` | 02 | |
 | 3 | Choosing | `if ... then ... else`, booleans, `and`/`or`/`not` | 04–06 | |
 | 4 | Recursion | base case, definitions by case `fn fib(0) = 0`, guards | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
-| 5 | Lists | literals, ranges `1..10`, `[x, ..rest]` patterns | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
+| 5 | Lists | literals, ranges `1..10`, `[x ..rest]` patterns | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Higher-order functions | `map`, `filter`, `fold`, anonymous functions, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
 | 7 | Records | `{name: ...}`, field access, `{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | Your own types | `type`, constructors, `match`, forgotten cases (W002), types written in the code | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
@@ -73,30 +73,31 @@ write as `fail("to do")`. Here is one a student completed, with a classic
 mistake:
 
 ```rythme
-## Returns the largest element of a non-empty list.
-fn largest(list) = fold(list 0 max)
+## The average of a non-empty list of numbers.
+fn average(list) = sum(list) // len(list)
 
-test "one element" = assert_eq(largest([7]) 7)
-test "several" = assert_eq(largest([3 9 2]) 9)
-test "negative" = assert_eq(largest([-3, -1, -2]), -1)
+test "one element" = assert_eq(average([7]) 7)
+test "several" = assert_eq(average([4 6 8]) 6)
+test "a decimal result" = assert_eq(average([1 2]) 1.5)
 ```
 
-`rythme test largest.ry` reports what passes and, for each failure, the
+`rythme test average.ry` reports what passes and, for each failure, the
 expected and obtained values:
 
 ```text
 Running 3 test(s)
   ✓ one element
   ✓ several
-  ✗ negative
+  ✗ a decimal result
 error[E015]: assertion failed: the values are different
- --> largest.ry:6:19
+ --> average.ry:6:27
   |
-6 | test "negative" = assert_eq(largest([-3, -1, -2]), -1)
-  |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+6 | test "a decimal result" = assert_eq(average([1 2]) 1.5)
+  |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: got:      0
-      expected: -1
+  = note: got:      1
+      expected: 1.5
+  = note: the values are of different types: Int and Float
   = more about this error: `rythme explain E015`
 
 3 test(s): 2 passed, 1 failed (1 ms)

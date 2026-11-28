@@ -460,14 +460,15 @@ grand = 9223372036854775807
 print(grand + 1 grand * grand)
 fn factorielle(n) = if n == 0 then 1 else n * factorielle(n - 1)
 print(factorielle(25) 2 ** 100)
-print(-(2 ** 64) // 3, -(2 ** 64) % 3, (2 ** 64) / 3)
+huge = 2 ** 64
+print(-huge // 3 huge / 3 -huge % 3)
 print(type_of(2 ** 64) 2 ** 64 - 2 ** 64 + 1)
 ```
 
 ```text
 9223372036854775808 85070591730234615847396907784232501249
 15511210043330985984000000 1267650600228229401496703205376
--6148914691236517206 2 6.148914691236517e18
+-6148914691236517206 6.148914691236517e18 2
 Int 1
 ```
 
@@ -757,12 +758,12 @@ et la forme code de `x` sur la **sortie d'erreur**, puis renvoie `x` tel
 quel : on peut donc le glisser au milieu d'un enchaînement.
 
 ```rythme
-elements = ["a", "b"]
-print("texte", 42, 2.0, elements, {nom: "Ada", "nom complet": "Ada L."}, None, ())
-print(text(elements), "{elements}", text("simple"))
+elements = ["a" "b"]
+print("texte" 42 2.0 elements {nom: "Ada" "nom complet": "Ada L."} None ())
+print(text(elements) "{elements}" text("simple"))
 taille = debug(elements) |> len
 print(taille)
-print([print, fn(v) = v, Some, None])
+print([print Some None fn(v) = v])
 ```
 
 ```text
@@ -770,7 +771,7 @@ texte 42 2.0 ["a", "b"] {nom: "Ada", "nom complet": "Ada L."} None ()
 ["a", "b"] ["a", "b"] simple
 [debug 15-affichage.ry:4:10] ["a", "b"]
 2
-[<fn print>, <fn>, <constructeur Some>, None]
+[<fn print>, <constructeur Some>, None, <fn>]
 ```
 
 ### 2.14 Symbol
@@ -950,7 +951,7 @@ directement une étape `|>` (`x |> f + 1` ; écrivez `(x |> f) + 1`).
 
 ```rythme
 fn plus1(x) = x + 1
-print(2 + 3 * 4, (2 + 3) * 4)          # 14 20
+print((2 + 3) * 4 2 + 3 * 4)           # 20 14
 print(2 ** 3 ** 2 -2 ** 2 2 ** -1)   # ** se groupe à droite, et avant le - unaire
 print(10 - 3 - 2 7 // 2 * 2)           # de gauche à droite
 print(1 + 2 |> plus1)                   # |> passe après les calculs : plus1(3)
@@ -961,7 +962,7 @@ print(true or false and false)          # and passe avant or
 ```
 
 ```text
-14 20
+20 14
 512 -4 0.5
 5 6
 4
@@ -1316,8 +1317,8 @@ chevauchent (W010).
 | `Feuille`, `None` | ce constructeur sans champs |
 | `Cercle(m)`, `Rect(m1 m2)` | une variante de ce constructeur dont les champs correspondent aux motifs |
 | `[]`, `[m]`, `[m1 m2]` | une liste d'exactement cette longueur dont les éléments correspondent |
-| `[m1, ..reste]`, `[m1, ..]`, `[..reste]` | une liste d'au moins cette longueur ; `reste` désigne les éléments restants. `..` doit venir en dernier |
-| `{nom}`, `{nom age: m}`, `{"nom complet": m}`, `{nom, ..}` | un enregistrement qui a au moins ces champs (il peut en avoir d'autres) ; `{nom}` abrège `{nom: nom}` ; un `..` parmi les champs ne change rien (`{nom, ..}` vaut `{nom}`), et `{nom, ..autres}` est E001 : on ne peut pas donner de nom aux autres champs ; `{}` correspond à n'importe quel enregistrement |
+| `[m1 ..reste]`, `[m1 ..]`, `[..reste]` | une liste d'au moins cette longueur ; `reste` désigne les éléments restants. `..` doit venir en dernier |
+| `{nom}`, `{nom age: m}`, `{"nom complet": m}`, `{nom ..}` | un enregistrement qui a au moins ces champs (il peut en avoir d'autres) ; `{nom}` abrège `{nom: nom}` ; un `..` parmi les champs ne change rien (`{nom ..}` vaut `{nom}`), et `{nom, ..autres}` est E001 : on ne peut pas donner de nom aux autres champs ; `{}` correspond à n'importe quel enregistrement |
 | `m1 \| m2 \| m3` | l'une des possibilités ; elles ne peuvent pas donner de noms (E001) |
 | `(m)` | la même chose que `m` |
 
@@ -1529,11 +1530,11 @@ aire = do
   hauteur = 4
   largeur * hauteur
 end
-print(decrire(7), rien(), aire, do 1 + 1 end)
+print(do 1 + 1 end decrire(7) rien() aire)
 ```
 
 ```text
-7 est impair () 12 2
+2 7 est impair () 12
 ```
 
 ### 3.12 Fonctions anonymes
@@ -1598,7 +1599,7 @@ La virgule finale est permise dans les deux cas.
 
 ```rythme
 ada = {nom: "Ada" naissance: 1815}
-print({..ada naissance: 1816} {..ada ville: "Londres"} {naissance: 0, ..ada})
+print({..ada naissance: 1816} {..ada ville: "Londres"} {ville: "Paris" naissance: 0 ..ada})
 nom = "Grace"
 print({nom naissance: 1906})
 xs = [1 2]
@@ -1606,7 +1607,7 @@ print([0 ..xs 3] xs + [9] 1..5 5..1)
 ```
 
 ```text
-{nom: "Ada", naissance: 1816} {nom: "Ada", naissance: 1815, ville: "Londres"} {naissance: 1815, nom: "Ada"}
+{nom: "Ada", naissance: 1816} {nom: "Ada", naissance: 1815, ville: "Londres"} {ville: "Paris", naissance: 1815, nom: "Ada"}
 {nom: "Grace", naissance: 1906}
 [0, 1, 2, 3] [1, 2, 9] [1, 2, 3, 4, 5] []
 ```
@@ -1626,7 +1627,7 @@ fonction anonyme : `xs.map do |x| x * 2 end` vaut `map(xs fn(x) = x * 2)`.
   continuer sur plusieurs lignes, jusqu'à `end` (ou `}`), ou tenir sur une
   ligne.
 - Les paramètres vont entre deux barres, séparés par des virgules ; ce
-  peuvent être des motifs (`|[cle, valeur]|`, `|{nom, ..}|`, `|Some(x)|`) ;
+  peuvent être des motifs (`|[cle valeur]|`, `|{nom ..}|`, `|Some(x)|`) ;
   sans paramètres, écrivez `do ... end` ou `{ || ... }`.
 - `{ |x| ... }` n'est jamais un enregistrement : un enregistrement ne
   commence jamais par `|`. Un bloc écrit seul, pas après un appel, est
@@ -1707,17 +1708,18 @@ parenthèses : `puts "Bonjour"` est `puts("Bonjour")`, et `print x, y` est
   écrit les autres lectures comme ce qu'elles sont : `x - 1`, `xs[0]`.
 
 ```rythme
-fn saluer(nom, salut) = print("#{salut}, #{nom} !")
-saluer "Ada", "Bonjour"
-puts "somme :", [1, 2, 3].sum
+fn saluer(nom salut) = print("#{salut}, #{nom} !")
+saluer "Ada" "Bonjour"
+puts "somme :" [1 2 3].sum
 puts -1
-puts [1, 2]
+puts [1 2]
 x = 10
-xs = [7, 8]
-puts x -1, xs [0]
-[1, 2].each do |n| puts n * 10 end
-each ["a", "b"] do |s|
-  print s.upcase, s.size
+xs = [7 8]
+puts x -1
+puts xs [0]
+[1 2].each do |n| puts n * 10 end
+each ["a" "b"] do |s|
+  print s.upcase s.size
 end
 ```
 
@@ -1726,7 +1728,8 @@ Bonjour, Ada !
 somme : 6
 -1
 [1, 2]
-9 7
+9
+7
 10
 20
 A 1
@@ -1839,15 +1842,15 @@ virgule : `[fn(v) = puts v 2]` est une seule fonction, qui donne `v` et `2`
 `motif = expression` donne des noms à une valeur, au premier niveau ou dans
 un bloc. La partie gauche est le plus souvent un nom, mais ce peut être
 n'importe quel motif de `match` (voir [3.10](#310-match-et-motifs)) qui
-décompose la valeur : `_`, un motif de liste (`[a b]`, `[premier, ..reste]`,
-`[premier, ..]`), un motif d'enregistrement (`{nom naissance: annee}`,
-`{nom, ..}`), un motif de constructeur (`Some(v)`) ou un littéral. Si la
+décompose la valeur : `_`, un motif de liste (`[a b]`, `[premier ..reste]`,
+`[premier ..]`), un motif d'enregistrement (`{nom naissance: annee}`,
+`{nom ..}`), un motif de constructeur (`Some(v)`) ou un littéral. Si la
 valeur ne correspond pas, le programme s'arrête avec E006 (trouvée avant
 l'exécution quand la nature de la valeur est certaine). La valeur peut
 commencer à la ligne qui suit `=`.
 
 Comme dans `match`, `{nom, ..autres}` est E001 : on ne peut pas donner de
-nom aux autres champs d'un enregistrement (écrivez `{nom, ..}`, ou utilisez
+nom aux autres champs d'un enregistrement (écrivez `{nom ..}`, ou utilisez
 `remove`). Une garde n'est pas permise (utilisez `match`), et les
 possibilités (`|`) seulement à l'intérieur de parenthèses, de crochets ou
 d'accolades, où elles ne peuvent pas donner de noms : `Some(1 | 2) = x` ne fait que vérifier la
@@ -1858,7 +1861,7 @@ valeur.
 {nom naissance: annee} = {nom: "Ada" naissance: 1815 ville: "Londres"}
 [tete ..queue] = 1..4
 [premier ..] = ["x" "y" "z"]
-{ville, ..} = {nom: "Ada" ville: "Londres"}
+{ville ..} = {nom: "Ada" ville: "Londres"}
 Some(v) = Some(5)
 print(a b nom annee tete queue premier ville v)
 [x y] = [1 2 3]
@@ -1877,18 +1880,18 @@ erreur[E006]: la valeur List [1, 2, 3] ne correspond pas à ce motif
 ```
 
 ```rythme
-ada = {nom: "Ada", naissance: 1815}
-{nom, ..autres} = ada
+ada = {nom: "Ada" naissance: 1815}
+{nom ..autres} = ada
 ```
 
 ```text
 erreur[E001]: un motif d'enregistrement ne peut pas nommer les autres champs
- --> 40b-reste.ry:2:9
+ --> 40b-reste.ry:2:8
   |
-2 | {nom, ..autres} = ada
-  |         ^^^^^^
+2 | {nom ..autres} = ada
+  |        ^^^^^^
   |
-  = aide: écrivez `{nom, ..}` pour ignorer les autres champs ; pour un enregistrement sans certains champs, utilisez `remove(enregistrement "nom")`
+  = aide: écrivez `{nom ..}` pour ignorer les autres champs ; pour un enregistrement sans certains champs, utilisez `remove(enregistrement "nom")`
   = en savoir plus : `rythme explain E001`
 ```
 
@@ -3934,7 +3937,7 @@ data = {user: {name: "Ada" langs: ["fr" "en"]}}
 print(dig(data ["user" "langs" 1]) dig(data ["user" "age"]))
 counts = fold(["a" "b" "a"] {} fn(c w) = update(c w 1 fn(n) = n + 1))
 print(counts merge_with(counts {a: 10 c: 1} fn(x y) = x + y) invert(counts))
-print(select_keys(data.user, ["name"]) map_keys({a: 1} upper))
+print(select_keys({a: 1 b: 2} ["a"]) map_keys({a: 1} upper))
 print(all_ok(map(["1" "2"] parse_int)) all_ok(map(["1" "x"] parse_int)) unwrap_or_else(None fn() = 0))
 d = {year: 2024 month: 1 day: 31}
 print(add_months(d 1) day_of_year(d) format_date(d "%A %d %B %Y") parse_date("29/02/2024" "%d/%m/%Y"))
@@ -3944,7 +3947,7 @@ print(base64_encode("Hi!") url_encode("a b&c") url_decode("caf%C3%A9"))
 ```text
 Some("en") None
 {a: 2, b: 1} {a: 12, b: 1, c: 1} dict(1 => "b", 2 => "a")
-{name: "Ada"} {A: 1}
+{a: 1} {A: 1}
 Ok([1, 2]) Err("\"x\" n'est pas un nombre entier") 0
 {year: 2024, month: 2, day: 29} 31 Wednesday 31 January 2024 Ok({year: 2024, month: 2, day: 29})
 SGkh a%20b%26c Ok("café")
@@ -4087,7 +4090,7 @@ nombres = [3 1 4 1 5 9 2 6]
 print(map(nombres fn(x) = x * 2))
 print(filter(nombres is_even) fold(nombres 0 fn(acc x) = acc + x) sum(nombres))
 print(sort(nombres) unique(nombres) sort_by(["poire" "figue" "banane"] len))
-print(first(nombres) last([]) get(nombres, -1) take(nombres 3) drop(nombres 6))
+print(first(nombres) last([]) get([3 1 4] -1) take(nombres 3) drop(nombres 6))
 print(find(nombres fn(x) = x > 4) any(nombres fn(x) = x > 8) count(nombres is_odd))
 print(zip([1 2] ["a" "b"]) enumerate(["x" "y"]) group_by(["ane" "bec" "abeille"] fn(m) = m[0]))
 print(split("a,b,c" ",") join(["a" "b"] "-") upper("été") replace("2024" "4" "5"))
@@ -4102,7 +4105,7 @@ print(unwrap_or(get([] 0) "défaut") map(Some(2) fn(x) = x + 1) is_ok(Err("non")
 [6, 2, 8, 2, 10, 18, 4, 12]
 [4, 2, 6] 31 31
 [1, 1, 2, 3, 4, 5, 6, 9] [3, 1, 4, 5, 9, 2, 6] ["poire", "figue", "banane"]
-Some(3) None Some(6) [3, 1, 4] [2, 6]
+Some(3) None Some(4) [3, 1, 4] [2, 6]
 Some(5) true 5
 [[1, "a"], [2, "b"]] [[0, "x"], [1, "y"]] {a: ["ane", "abeille"], b: ["bec"]}
 ["a", "b", "c"] a-b ÉTÉ 2025
@@ -4114,7 +4117,7 @@ défaut Some(3) false
 ```
 
 ```rythme
-print(gcd(12 18) lcm(4 6) atan(1, -1) text(3.14159 2) text(5 2))
+print(gcd(12 18) lcm(4 6) atan(-1 1) text(3.14159 2) text(5 2))
 print(capitalize("élise") pad_left("7" 3 "0") pad_right("ab" 4 ".") char_code("A") char(66))
 print(is_digit("42") is_letter("été") is_space(" \n") take_while("42 cm" is_digit))
 print(scan([1 2 3] 0 fn(total x) = total + x) set_at([1 2 3] 0 9) insert_at([1 2] 1 7) remove_at([1 2 3] -1))
@@ -4128,7 +4131,7 @@ print(parse_json("[1, 2.5, null, \{\"ok\": true\}]") to_json({nom: "Ada" etiquet
 ```
 
 ```text
-6 12 2.356194490192345 3.14 5.00
+6 12 -0.7853981633974483 3.14 5.00
 Élise 007 ab.. 65 B
 true true true 42
 [1, 3, 6] [9, 2, 3] [1, 7, 2] [1, 2]
@@ -5156,7 +5159,7 @@ Une ligne vide répète `next`, `step`, `finish` ou `continue`.
   même fonction quand elle s'appelle elle-même. Les endroits d'une même
   ligne d'un même appel ne font qu'une pause. Un paramètre que chaque
   définition écrit comme un motif est montré par le motif de la définition
-  qui s'exécute : `total([x, ..rest] = [10, 20], acc = 0)`.
+  qui s'exécute : `total([x ..rest] = [10, 20], acc = 0)`.
 - **Appels terminaux.** Un appel en position terminale prend la place du
   cadre de la fonction qui l'appelle (voir
   [4.6](#46-récursion-et-appels-terminaux)) : la pause le dit, et `where`

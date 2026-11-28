@@ -52,7 +52,7 @@ läuft, und eine Regelung für KI-Assistenten.
 | 2 | Funktionen | `fn f(x) = ...`, Blöcke mit `end`, Aufrufe, `help(f)` | 02 | |
 | 3 | Wählen | `if ... then ... else`, Wahrheitswerte, `and`/`or`/`not` | 04–06 | |
 | 4 | Rekursion | Basisfall, Definitionen nach Fällen `fn fib(0) = 0`, Wächter | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
-| 5 | Listen | Literale, Bereiche `1..10`, Muster `[x, ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
+| 5 | Listen | Literale, Bereiche `1..10`, Muster `[x ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Funktionen höherer Ordnung | `map`, `filter`, `fold`, anonyme Funktionen, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
 | 7 | Records | `{name: ...}`, Zugriff auf Felder, `{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | Eigene Typen | `type`, Konstruktoren, `match`, vergessene Fälle (W002), im Code geschriebene Typen | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
@@ -78,30 +78,31 @@ jede zu schreibende Funktion als `fail("zu tun")`. Hier ist eine, die
 jemand ausgefüllt hat, mit einem klassischen Fehler:
 
 ```rythme
-## Gibt das größte Element einer nicht leeren Liste zurück.
-fn largest(list) = fold(list 0 max)
+## Der Durchschnitt einer nicht leeren Liste von Zahlen.
+fn average(list) = sum(list) // len(list)
 
-test "ein Element" = assert_eq(largest([7]) 7)
-test "mehrere" = assert_eq(largest([3 9 2]) 9)
-test "negativ" = assert_eq(largest([-3, -1, -2]), -1)
+test "ein Element" = assert_eq(average([7]) 7)
+test "mehrere" = assert_eq(average([4 6 8]) 6)
+test "Dezimalergebnis" = assert_eq(average([1 2]) 1.5)
 ```
 
-`rythme test largest.ry` zeigt, was besteht, und für jeden Fehlschlag den
+`rythme test average.ry` zeigt, was besteht, und für jeden Fehlschlag den
 erwarteten und den erhaltenen Wert:
 
 ```text
 3 Test(s) werden ausgeführt
   ✓ ein Element
   ✓ mehrere
-  ✗ negativ
+  ✗ Dezimalergebnis
 Fehler[E015]: Zusicherung fehlgeschlagen: die Werte sind verschieden
- --> largest.ry:6:18
+ --> average.ry:6:26
   |
-6 | test "negativ" = assert_eq(largest([-3, -1, -2]), -1)
-  |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+6 | test "Dezimalergebnis" = assert_eq(average([1 2]) 1.5)
+  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: erhalten: 0
-      erwartet: -1
+  = note: erhalten: 1
+      erwartet: 1.5
+  = note: die Werte haben verschiedene Typen: Int und Float
   = mehr über diesen Fehler: `rythme explain E015`
 
 3 Test(s): 2 bestanden, 1 fehlgeschlagen (1 ms)

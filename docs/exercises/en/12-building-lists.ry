@@ -14,11 +14,11 @@
 #
 # Hints
 #   1. `countdown(0)` is `[0]`.
-#   2. `double_all([x, ..rest])` starts with `x * 2`.
+#   2. `double_all([x ..rest])` starts with `x * 2`.
 #   3. For `reversed`, use an accumulator: `reversed_onto(list done)` moves
 #      the first element of list to the front of done, until list is empty.
-#      `reversed_onto([1 2] [])` → `reversed_onto([2], [1])` →
-#      `reversed_onto([] [2 1])`.
+#      `reversed_onto([1 2 3] [])` → `reversed_onto([2 3] [1])` →
+#      `reversed_onto([3] [2 1])`.
 #
 # Check your work:  rythme exercise check 12-building-lists.ry
 #              or:  rythme test 12-building-lists.ry

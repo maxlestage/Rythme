@@ -1376,15 +1376,15 @@ or move the lines into a function: `Ok(x) -> handle(x)`"#,
         ("move it outside of the function or block", "関数やブロックの外に移す"),
         ("an `async fn` can only be defined at the top level of a file", "`async fn` はファイルの最上位でしか定義できない"),
         ("move it outside of the function or block: its task runs on its own, apart from the values around it", "関数やブロックの外に移す：そのタスクは周りの値から切り離されて単独で動く"),
-        ("before `=` comes a name or a pattern, like `[first, ..rest]`, `{{name, ..}}` or `Some(x)`", "`=` の前には名前かパターンを書く。例：`[first, ..rest]`、`{{name, ..}}`、`Some(x)`"),
+        ("before `=` comes a name or a pattern, like `[first ..rest]`, `{{name ..}}` or `Some(x)`", "`=` の前には名前かパターンを書く。例：`[first ..rest]`、`{{name ..}}`、`Some(x)`"),
         ("`=`", "`=`"),
         ("values cannot be changed in Rythme", "Rythme では値を変更できない"),
         ("a record pattern cannot give a name to the other fields", "レコードのパターンでは残りのフィールドに名前を付けられない"),
-        ("write `{{name, ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`", "残りのフィールドを無視するには `{{name, ..}}` と書く。一部のフィールドを除いたレコードには `remove(record \"name\")` を使う"),
+        ("write `{{name ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`", "残りのフィールドを無視するには `{{name ..}}` と書く。一部のフィールドを除いたレコードには `remove(record \"name\")` を使う"),
         ("only a function can have a name that ends with `?`", "名前が `?` で終わってよいのは関数だけ"),
         ("define it with `fn`: `fn {s}(x) = ...`; for a value, use a name without `?`", "`fn` で定義する：`fn {s}(x) = ...`。値なら `?` なしの名前を使う"),
         ("invalid `..` in this pattern", "このパターンの `..` は無効"),
-        ("`..name` must be last: `[first, ..rest]`", "`..name` は最後に置く：`[first, ..rest]`"),
+        ("`..name` must be last: `[first ..rest]`", "`..name` は最後に置く：`[first ..rest]`"),
         ("cannot give a value to this", "これに値を与えることはできない"),
         ("this is not a name", "これは名前ではない"),
         ("`=` gives a name to a value", "`=` は値に名前を付ける"),
@@ -1509,10 +1509,10 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
         ("after `+`, a pattern takes a name or `_`", "パターンの `+` の後には名前か `_` を置く"),
         ("a pattern cannot contain `{{...}}`", "パターンに `{{...}}` は入れられない"),
         ("use a guard instead: `s if s == \"...\" -> ...`", "代わりにガードを使う：`s if s == \"...\" -> ...`"),
-        ("`..rest` must be the last element: `[first, ..rest]`", "`..rest` は最後の要素にする：`[first, ..rest]`"),
+        ("`..rest` must be the last element: `[first ..rest]`", "`..rest` は最後の要素にする：`[first ..rest]`"),
         ("`:` and a pattern", "`:` とパターン"),
         ("a pattern", "パターン"),
-        ("patterns look like: `x`, `_`, `0`, `\"text\"`, `:ok`, `Some(x)`, `[first, ..rest]`, `{{name}}`", "パターンの例：`x`、`_`、`0`、`\"text\"`、`:ok`、`Some(x)`、`[first, ..rest]`、`{{name}}`"),
+        ("patterns look like: `x`, `_`, `0`, `\"text\"`, `:ok`, `Some(x)`, `[first ..rest]`, `{{name}}`", "パターンの例：`x`、`_`、`0`、`\"text\"`、`:ok`、`Some(x)`、`[first ..rest]`、`{{name}}`"),
         ("the ends of a range in a pattern are whole numbers of 64 bits at most", "パターン中の範囲の両端は 64 ビット以下の整数"),
         ("too large for a range", "範囲には大きすぎる"),
         ("compare with a guard instead: `n if n >= low and n <= high -> ...`; a range still matches large numbers between its ends, and a decimal end like `1.0e30` works too", "代わりにガードで比較する：`n if n >= low and n <= high -> ...`。範囲は両端の間の大きな数にもマッチし、`1.0e30` のような小数の端も使える"),
@@ -1965,7 +1965,7 @@ Choosing by shape
   match list
     [] -> "empty"
     [x] -> "one element: {x}"
-    [x, ..rest] -> "{x}, then {len(rest)} more"
+    [x ..rest] -> "{x}, then {len(rest)} more"
   end
 
 Several steps inside an expression
@@ -2042,7 +2042,7 @@ Comments
   match list
     [] -> "empty"
     [x] -> "one element: {x}"
-    [x, ..rest] -> "{x}, then {len(rest)} more"
+    [x ..rest] -> "{x}, then {len(rest)} more"
   end
 
 式の中の複数のステップ
@@ -2170,7 +2170,7 @@ Recursion without limit
   numbers[0]                     # 3 (the first; -1 is the last)
   len(numbers)                   # 3
   1..5                           # [1, 2, 3, 4, 5]
-  [0, ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
+  [0 ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
   numbers + [9]                  # [3, 1, 2, 9]
 
 Work on the whole list (no loops needed)
@@ -2198,7 +2198,7 @@ Pieces of a list
 Take a list apart with patterns
   match numbers
     [] -> "empty"
-    [first, ..rest] -> "{first}, then {len(rest)} more"
+    [first ..rest] -> "{first}, then {len(rest)} more"
   end
 
 All the functions: rythme help builtins"#,
@@ -2208,7 +2208,7 @@ All the functions: rythme help builtins"#,
   numbers[0]                     # 3（最初の要素。-1 は最後）
   len(numbers)                   # 3
   1..5                           # [1, 2, 3, 4, 5]
-  [0, ..numbers]                 # [0, 3, 1, 2]   （.. はリスト全体を挿入する）
+  [0 ..numbers]                 # [0, 3, 1, 2]   （.. はリスト全体を挿入する）
   numbers + [9]                  # [3, 1, 2, 9]
 
 リスト全体を処理する（ループは要らない）
@@ -2236,7 +2236,7 @@ All the functions: rythme help builtins"#,
 パターンでリストを分解する
   match numbers
     [] -> "empty"
-    [first, ..rest] -> "{first}、ほかに {len(rest)} 個"
+    [first ..rest] -> "{first}、ほかに {len(rest)} 個"
   end
 
 すべての関数：rythme help builtins"#,
@@ -2488,7 +2488,7 @@ Patterns
   x                              anything, named x
   _                              anything, ignored
   Some(x)   Circle(r)            a constructor and what it contains
-  []   [a, b]   [first, ..rest]  lists, by shape
+  []   [a, b]   [first ..rest]  lists, by shape
   {name, age}                    a record with these fields
   p if condition                 a pattern and a condition (guard)
   a | b                          one pattern or the other
@@ -2516,7 +2516,7 @@ Patterns work everywhere a name is given:
   x                              何でもよく、x と名付ける
   _                              何でもよく、無視する
   Some(x)   Circle(r)            コンストラクターとその中身
-  []   [a, b]   [first, ..rest]  形で見るリスト
+  []   [a, b]   [first ..rest]  形で見るリスト
   {name, age}                    これらのフィールドを持つレコード
   p if condition                 パターンと条件（ガード）
   a | b                          どちらかのパターン
@@ -3857,7 +3857,7 @@ Right:   fn name(1) = "one"
 
 `rythme check` warns about forgotten cases before running (W002). When the
 kind of the value is certain, it also reports, before running, a case that
-can never fit it: `[first, ..rest]` for a Text, `Circle(r)` for a number."#,
+can never fit it: `[first ..rest]` for a Text, `Circle(r)` for a number."#,
             r#"E006 — どのケースにもマッチしない
 
 `match` のケース（または関数の定義、`[a b] = list` のような定義の
@@ -3870,22 +3870,22 @@ can never fit it: `[first, ..rest]` for a Text, `Circle(r)` for a number."#,
 
 `rythme check` は忘れたケースを実行前に警告します（W002）。値の種類が
 確実なときは、決して当てはまらないケースも実行前に報告します：Text に
-対する `[first, ..rest]`、数に対する `Circle(r)` など。"#,
+対する `[first ..rest]`、数に対する `Circle(r)` など。"#,
         ),
         (
             r#"E007 — Index out of range
 
 Positions in a list or a text go from 0 to length - 1 (and -1 is the last).
 
-Wrong:   [10, 20][2]
-Right:   [10, 20][1]              # 20
+Wrong:   [10 20][2]
+Right:   [10 20][1]               # 20
 Safe:    get([10 20] 2)         # None, never an error"#,
             r#"E007 — インデックスが範囲外
 
 リストやテキストの位置は 0 から長さ - 1 まで（-1 は最後）です。
 
-誤り：   [10, 20][2]
-正しい： [10, 20][1]              # 20
+誤り：   [10 20][2]
+正しい： [10 20][1]               # 20
 安全：   get([10 20] 2)         # None。決してエラーにならない"#,
         ),
         (
@@ -4385,11 +4385,11 @@ case (or a definition of a function) can never be used when:
     one last;
   - a case before it already handles the same values: `1 -> ...` twice;
   - the value can never have this shape: a Text never matches a list
-    pattern like `[first, ..rest]`, a number never matches `Some(x)`;
+    pattern like `[first ..rest]`, a number never matches `Some(x)`;
   - a range is empty: `9..1` holds no number, write `1..9`.
 
   match name                     # `name` is a Text
-    [first, ..] -> first         # W004: a Text is not a list
+    [first ..] -> first         # W004: a Text is not a list
     _ -> "?"
   end
 To look at the characters of a text, use `chars(name)`."#,
@@ -4400,12 +4400,12 @@ To look at the characters of a text, use `chars(name)`."#,
   - それより前のケースがすべてを受け付ける（`_` やただの名前）：そのケースを
     最後に置く
   - それより前のケースがすでに同じ値を扱っている：`1 -> ...` が 2 回など
-  - 値が決してその形にならない：Text は `[first, ..rest]` のようなリストの
+  - 値が決してその形にならない：Text は `[first ..rest]` のようなリストの
     パターンに決してマッチせず、数は `Some(x)` に決してマッチしない
   - 範囲が空：`9..1` は数を 1 つも含まない。`1..9` と書く
 
   match name                     # `name` は Text
-    [first, ..] -> first         # W004：Text はリストではない
+    [first ..] -> first         # W004：Text はリストではない
     _ -> "?"
   end
 テキストの文字を調べるには `chars(name)` を使います。"#,
@@ -4417,16 +4417,16 @@ To look at the characters of a text, use `chars(name)`."#,
 of a record. No function has this name, and no record of the file has such a
 field: it is probably a typo.
 
-Wrong:   [1, 2].lenght()
-Right:   [1, 2].len()"#,
+Wrong:   [1 2].lenght()
+Right:   [1 2].len()"#,
             r#"W005 — ドットの後の不明な関数
 
 `value.name(args)` は関数 `name(value args)` か、レコードのフィールド `name` を
 呼び出します。この名前の関数はなく、ファイルのどのレコードにもそのような
 フィールドはありません：おそらく打ち間違いです。
 
-誤り：   [1, 2].lenght()
-正しい： [1, 2].len()"#,
+誤り：   [1 2].lenght()
+正しい： [1 2].len()"#,
         ),
         (
             r#"W006 — Comparison always false
@@ -5898,7 +5898,7 @@ end
             r#"# Exercise 11 · Taking lists apart  ★★☆
 #
 # A list is either empty, `[]`, or a first element followed by the rest of
-# the list, `[first, ..rest]`. A function on lists usually has one
+# the list, `[first ..rest]`. A function on lists usually has one
 # definition for each of these two cases:
 #   fn count_items([]) = 0
 #   fn count_items([_ ..rest]) = 1 + count_items(rest)
@@ -5915,7 +5915,7 @@ end
 #   1. The total of an empty list is 0.
 #   2. A list of one element, `[x]`, is a good base case for `largest` and
 #      `last_one`.
-#   3. The largest of `[x, ..rest]` is the larger of x and of the largest of
+#   3. The largest of `[x ..rest]` is the larger of x and of the largest of
 #      rest.
 #   4. `has_value`: an empty list contains nothing; otherwise, either the
 #      first element is x, or x is in the rest (`or`).
@@ -5962,7 +5962,7 @@ end
 "#,
             r#"# 練習問題 11 · リストを分解する  ★★☆
 #
-# リストは空の `[]` か、最初の要素とリストの残りが続く `[first, ..rest]` の
+# リストは空の `[]` か、最初の要素とリストの残りが続く `[first ..rest]` の
 # どちらかです。リストを扱う関数は、普通この 2 つのケースそれぞれに 1 つずつ
 # 定義を持ちます：
 #   fn count_items([]) = 0
@@ -5979,7 +5979,7 @@ end
 #   1. 空のリストの合計は 0 です。
 #   2. 要素が 1 つのリスト `[x]` は、`largest` と `last_one` のよい基底
 #      ケースです。
-#   3. `[x, ..rest]` のいちばん大きい要素は、x と rest のいちばん大きい要素の
+#   3. `[x ..rest]` のいちばん大きい要素は、x と rest のいちばん大きい要素の
 #      うち大きいほうです。
 #   4. `has_value`：空のリストは何も含みません。そうでなければ、最初の要素が
 #      x か、x が残りにあるかです（`or`）。
@@ -6043,11 +6043,11 @@ end
 #
 # Hints
 #   1. `countdown(0)` is `[0]`.
-#   2. `double_all([x, ..rest])` starts with `x * 2`.
+#   2. `double_all([x ..rest])` starts with `x * 2`.
 #   3. For `reversed`, use an accumulator: `reversed_onto(list done)` moves
 #      the first element of list to the front of done, until list is empty.
-#      `reversed_onto([1 2] [])` → `reversed_onto([2], [1])` →
-#      `reversed_onto([] [2 1])`.
+#      `reversed_onto([1 2 3] [])` → `reversed_onto([2 3] [1])` →
+#      `reversed_onto([3] [2 1])`.
 #
 # Check your work:  rythme exercise check 12-building-lists.ry
 #              or:  rythme test 12-building-lists.ry
@@ -6105,11 +6105,11 @@ end
 #
 # ヒント
 #   1. `countdown(0)` は `[0]` です。
-#   2. `double_all([x, ..rest])` は `x * 2` で始まります。
+#   2. `double_all([x ..rest])` は `x * 2` で始まります。
 #   3. `reversed` には累積引数を使います：`reversed_onto(list done)` は、list が
 #      空になるまで、list の最初の要素を done の先頭に移します。
-#      `reversed_onto([1 2] [])` → `reversed_onto([2], [1])` →
-#      `reversed_onto([] [2 1])`。
+#      `reversed_onto([1 2 3] [])` → `reversed_onto([2 3] [1])` →
+#      `reversed_onto([3] [2 1])`。
 #
 # 答えをチェックする：  rythme exercise check 12-building-lists.ry
 #             または：  rythme test 12-building-lists.ry
@@ -6396,8 +6396,8 @@ test "より大きい数の個数" = assert_eq(count_above([3 10 7 12] 5) 3)
 #
 # Hints
 #   1. `compose(f g)` gives `fn(x) = ...`.
-#   2. `my_map([x, ..rest] f)` starts with `f(x)`.
-#   3. `my_filter([x, ..rest] f)`: keep x only if `f(x)` is true, then
+#   2. `my_map([x ..rest] f)` starts with `f(x)`.
+#   3. `my_filter([x ..rest] f)`: keep x only if `f(x)` is true, then
 #      continue with rest.
 #
 # Check your work:  rythme exercise check 15-functions-as-values.ry
@@ -6457,8 +6457,8 @@ end
 #
 # ヒント
 #   1. `compose(f g)` は `fn(x) = ...` を返します。
-#   2. `my_map([x, ..rest] f)` は `f(x)` で始まります。
-#   3. `my_filter([x, ..rest] f)`：`f(x)` が真のときだけ x を残し、rest で
+#   2. `my_map([x ..rest] f)` は `f(x)` で始まります。
+#   3. `my_filter([x ..rest] f)`：`f(x)` が真のときだけ x を残し、rest で
 #      続けます。
 #
 # 答えをチェックする：  rythme exercise check 15-functions-as-values.ry
@@ -6628,7 +6628,7 @@ end
 #
 # `x |> f(a)` means `f(x a)`: the value on the left becomes the first
 # argument. Steps are read from left to right, in the order they happen:
-#   [3, 1, 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
 # A line that starts with `|>` continues the line before.
 #
 # Statement
@@ -6682,7 +6682,7 @@ end
 #
 # `x |> f(a)` は `f(x a)` という意味です：左側の値が最初の引数になります。
 # ステップは、起きる順に左から右へ読みます：
-#   [3, 1, 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
 # `|>` で始まる行は、前の行の続きです。
 #
 # 問題
@@ -6843,9 +6843,9 @@ test "単語の頭を大文字に" = assert_eq(title_case("the LORD of the rings
 #     and merges them.
 #
 # Hints
-#   1. `insert([] x)` is `[x]`. For `insert([first, ..rest] x)`: if
+#   1. `insert([] x)` is `[x]`. For `insert([first ..rest] x)`: if
 #      x <= first, x goes in front; otherwise first stays first.
-#   2. `insertion_sort([x, ..rest])` is `insert(insertion_sort(rest) x)`
+#   2. `insertion_sort([x ..rest])` is `insert(insertion_sort(rest) x)`
 #      (or use `fold` with `insert`).
 #   3. `merge` compares the first elements of the two lists: the smaller one
 #      comes first, followed by the merge of what remains.
@@ -6902,9 +6902,9 @@ end
 #     マージする
 #
 # ヒント
-#   1. `insert([] x)` は `[x]` です。`insert([first, ..rest] x)` では、
+#   1. `insert([] x)` は `[x]` です。`insert([first ..rest] x)` では、
 #      x <= first なら x が前に来て、そうでなければ first が先頭のままです。
-#   2. `insertion_sort([x, ..rest])` は `insert(insertion_sort(rest) x)` です
+#   2. `insertion_sort([x ..rest])` は `insert(insertion_sort(rest) x)` です
 #      （または `fold` と `insert` を使う）。
 #   3. `merge` は 2 つのリストの最初の要素を比べます：小さいほうが先に来て、
 #      その後に残りをマージしたものが続きます。
@@ -6952,7 +6952,7 @@ end
         (
             r#"# Exercise 20 · Records  ★★☆
 #
-# A record groups named values: `{name: "Ada", born: 1815}`. `ada.name`
+# A record groups named values: `{name: "Ada" born: 1815}`. `ada.name`
 # reads a field. A record never changes: `{..ada born: 1816}` is a new
 # record, a copy of ada with another `born`. A parameter can take a record
 # apart: `fn hello({name}) = "Hello, {name}"`.
@@ -7009,7 +7009,7 @@ end
 "#,
             r#"# 練習問題 20 · レコード  ★★☆
 #
-# レコードは名前の付いた値をまとめます：`{name: "Ada", born: 1815}`。
+# レコードは名前の付いた値をまとめます：`{name: "Ada" born: 1815}`。
 # `ada.name` はフィールドを読みます。レコードは決して変わりません：
 # `{..ada born: 1816}` は新しいレコードで、`born` だけが違う ada のコピーです。
 # 引数でレコードを分解することもできます：`fn hello({name}) = "こんにちは、{name}"`。
@@ -7299,7 +7299,7 @@ test "面積の合計" = assert_eq(total_area([Rect(2 3) Square(2) Rect(1 1)]) 1
 #     _ -> "positive"
 #   end
 # Patterns can be numbers, texts, constructors, lists (`[]`, `[x]`,
-# `[x, ..rest]`) or records (`{name}`).
+# `[x ..rest]`) or records (`{name}`).
 #
 # Statement
 #   - `next_light(light)`: the light that comes after: Green, then Orange,
@@ -7312,7 +7312,7 @@ test "面積の合計" = assert_eq(total_area([Rect(2 3) Square(2) Rect(1 1)]) 1
 #
 # Hints
 #   1. Each of the three lights is one case of the `match`.
-#   2. `[a b]` matches lists of exactly two elements, `[first, ..]` lists
+#   2. `[a b]` matches lists of exactly two elements, `[first ..]` lists
 #      of at least one element: put the most precise patterns first.
 #   3. `{title last}` matches records that have at least these fields.
 #
@@ -7364,7 +7364,7 @@ end
 #     _ -> "正"
 #   end
 # パターンには、数、テキスト、コンストラクター、リスト（`[]`、`[x]`、
-# `[x, ..rest]`）、レコード（`{name}`）を使えます。
+# `[x ..rest]`）、レコード（`{name}`）を使えます。
 #
 # 問題
 #   - `next_light(light)`：次の信号。Green、Orange、Red の順で、また Green に戻る
@@ -7376,7 +7376,7 @@ end
 #
 # ヒント
 #   1. 3 つの信号のそれぞれが `match` の 1 つのケースです。
-#   2. `[a b]` はちょうど 2 要素のリストに、`[first, ..]` は 1 要素以上の
+#   2. `[a b]` はちょうど 2 要素のリストに、`[first ..]` は 1 要素以上の
 #      リストにマッチします：より厳密なパターンを先に置きます。
 #   3. `{title last}` は少なくともこれらのフィールドを持つレコードにマッチします。
 #
@@ -7442,7 +7442,7 @@ end
 # Hints
 #   1. `fn size(Leaf) = 0` and `fn size(Node(left _ right)) = ...`.
 #   2. `max(a b)` gives the larger of two numbers.
-#   3. `insert` gives a new tree: `Node(insert(left x), value, right)`
+#   3. `insert` gives a new tree: `Node(insert(left x) value right)`
 #      when x goes to the left.
 #   4. `to_list` of a node is: the list of the left, then the value, then
 #      the list of the right (`+` joins lists).
@@ -7511,7 +7511,7 @@ test "sorting with a tree" = assert_eq([7 2 9 4 1] |> fold(Leaf insert) |> to_li
 #   1. `fn size(Leaf) = 0` と `fn size(Node(left _ right)) = ...`。
 #   2. `max(a b)` は 2 つの数のうち大きいほうを返します。
 #   3. `insert` は新しい木を返します：x が左に行くなら
-#      `Node(insert(left x), value, right)`。
+#      `Node(insert(left x) value right)`。
 #   4. ノードの `to_list` は、左のリスト、値、右のリストの順です
 #      （`+` はリストをつなげます）。
 #
@@ -7708,7 +7708,7 @@ end
 #   1. `find(list f)` gives the first element for which f is true, as an
 #      Option; `map(option f)` applies f to the value inside, if any.
 #   2. `match find_age(people name)` with the cases `Some(age)` and `None`.
-#   3. `match [a, b]` with a case `[Some(x) Some(y)]` and a case `_`.
+#   3. `match [a b]` with a case `[Some(x) Some(y)]` and a case `_`.
 #
 # Check your work:  rythme exercise check 26-option.ry
 #              or:  rythme test 26-option.ry
@@ -7775,7 +7775,7 @@ end
 #   1. `find(list f)` は f が真になる最初の要素を Option で返します。
 #      `map(option f)` は中に値があればそれに f を適用します。
 #   2. `match find_age(people name)` で、ケース `Some(age)` と `None` を書きます。
-#   3. `match [a, b]` で、ケース `[Some(x) Some(y)]` とケース `_` を書きます。
+#   3. `match [a b]` で、ケース `[Some(x) Some(y)]` とケース `_` を書きます。
 #
 # 答えをチェックする：  rythme exercise check 26-option.ry
 #             または：  rythme test 26-option.ry
@@ -7976,7 +7976,7 @@ end
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
 #   2. `match split(text ",")` with the cases `[x y]` and `_`.
 #   3. For a list, use recursion: `sum_of_texts([])` is `Ok(0)`; for
-#      `[t, ..rest]`, take the number of t and the sum of rest, both with
+#      `[t ..rest]`, take the number of t and the sum of rest, both with
 #      `?`.
 #   4. `?` can be used on any function that gives a Result, your own ones
 #      too.
@@ -8042,7 +8042,7 @@ end
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
 #   2. `match split(text ",")` で、ケース `[x y]` と `_` を書きます。
 #   3. リストには再帰を使います：`sum_of_texts([])` は `Ok(0)`。
-#      `[t, ..rest]` なら、t の数と rest の和を、どちらも `?` を付けて取ります。
+#      `[t ..rest]` なら、t の数と rest の和を、どちらも `?` を付けて取ります。
 #   4. `?` は Result を返すどんな関数にも使えます。自分で書いた関数にもです。
 #
 # 答えをチェックする：  rythme exercise check 28-question-mark.ry
@@ -8200,7 +8200,7 @@ test "レポート" = assert_eq(report(poem 3) "the: 4\ncat: 2\ndog: 2")
         (
             r#"# Exercise 30 · Tests find bugs  ★★★
 #
-# A test checks one piece of code: `test "name" = assert_eq(actual,
+# A test checks one piece of code: `test "name" = assert_eq(actual
 # expected)`. When it fails, `rythme test` shows the two values: the bug is
 # somewhere between them.
 #
@@ -8259,7 +8259,7 @@ end
 "#,
             r#"# 練習問題 30 · テストでバグを見つける  ★★★
 #
-# テストはコードの一部をチェックします：`test "name" = assert_eq(actual,
+# テストはコードの一部をチェックします：`test "name" = assert_eq(actual
 # expected)`。失敗すると、`rythme test` は 2 つの値を表示します：バグは
 # その間のどこかにあります。
 #
@@ -9338,7 +9338,7 @@ end
 #
 # To guess the label of a new point, look at the k known examples closest to
 # it, and take the label most of them have. Each example is a record:
-#   {point: [1.0, 2.0], label: "red"}
+#   {point: [1.0 2.0] label: "red"}
 #
 # Statement
 #   - `neighbours(examples point k)`: the k examples nearest to the point,
@@ -9393,7 +9393,7 @@ end
 #
 # 新しい点のラベルを推測するには、それにいちばん近い k 個の既知の例を見て、
 # その多くが持つラベルを選びます。各例はレコードです：
-#   {point: [1.0, 2.0], label: "red"}
+#   {point: [1.0 2.0] label: "red"}
 #
 # 問題
 #   - `neighbours(examples point k)`：点にいちばん近い k 個の例を近い順に
@@ -9461,7 +9461,7 @@ end
 #     `None` when every move loses.
 #
 # Hints
-#   1. `filter(1..3, ...)` keeps the moves allowed.
+#   1. `filter(1..3 ...)` keeps the moves allowed.
 #   2. `wins(n)`: is there `any` move after which the other player does
 #      not win?
 #   3. `find` gives the first element that fits, as an Option.
@@ -9508,7 +9508,7 @@ end
 #     負けるなら `None`
 #
 # ヒント
-#   1. `filter(1..3, ...)` で許される手を残します。
+#   1. `filter(1..3 ...)` で許される手を残します。
 #   2. `wins(n)`：その後で相手が勝てなくなる手が 1 つでも（`any`）あるか？
 #   3. `find` は当てはまる最初の要素を Option で返します。
 #

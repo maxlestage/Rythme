@@ -25,7 +25,7 @@
 #      contenue, s'il y en a une.
 #   2. `match trouver_age(personnes nom)` avec les cas `Some(age)` et
 #      `None`.
-#   3. `match [a, b]` avec un cas `[Some(x) Some(y)]` et un cas `_`.
+#   3. `match [a b]` avec un cas `[Some(x) Some(y)]` et un cas `_`.
 #
 # Vérifiez votre travail :  rythme exercise check 26-option.ry
 #                     ou :  rythme test 26-option.ry

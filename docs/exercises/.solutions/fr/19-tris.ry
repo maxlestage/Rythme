@@ -7,8 +7,8 @@ fn inserer([premier ..reste] x) = if x <= premier then [x premier ..reste] else 
 fn tri_par_insertion(liste) = fold(liste [] inserer)
 
 fn fusionner([] b) = b
-fn fusionner(a, []) = a
-fn fusionner([x ..xs], [y ..ys]) = if x <= y then [x, ..fusionner(xs, [y, ..ys])] else [y ..fusionner([x, ..xs] ys)]
+fn fusionner(a []) = a
+fn fusionner([x ..xs] [y ..ys]) = if x <= y then [x, ..fusionner(xs, [y, ..ys])] else [y ..fusionner([x, ..xs] ys)]
 
 fn tri_fusion(liste) if len(liste) <= 1 = liste
 fn tri_fusion(liste)

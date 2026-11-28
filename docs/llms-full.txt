@@ -22,7 +22,7 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 14. Tests are part of the language: `test "name" = assert_eq(actual expected)`, run by `rythme test`.
 15. Several files: `use geometry` (the file `geometry.ry`), then `geometry.area(2)`. Names starting with `_` stay private to their file. No `import`.
 16. Comments start with `#`; `##` above a function or a type documents it.
-17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print x y`. Keep one where the next element starts with `-`, `[`, `(` or `..` and would otherwise continue the one before: `[x, -1]`, `[xs, [0]]`, `[0, ..rest]`. Values are still shown with commas: `print([1 2])` shows `[1, 2]`.
+17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print x y`. Keep one where the next element starts with `-`, `[`, `(` or `..` and would otherwise continue the one before: `[x, -1]`, `[xs, [0]]`, `[0 ..rest]`. Values are still shown with commas: `print([1 2])` shows `[1, 2]`.
 
 ## The language by example
 
@@ -273,7 +273,7 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `env(name)`: The value of an environment variable of the system, as an Option: `Some(text)`, or `None` if it is not set.
 - `exit(code)`: Stops the program immediately.
 - `time()`: Returns the current time in seconds (a Float), counted from 1 January 1970.
-- `random(a b), random(list)`: random() gives a decimal number between 0 and 1; random(a b) a whole number from a to b (included); random(list) a random element.
+- `random(a b) | random(list)`: random() gives a decimal number between 0 and 1; random(a b) a whole number from a to b (included); random(list) a random element.
 - `random_seed(n)`: Makes the draws of `random` and `shuffle` that follow the same on every run: the same seed (a whole number) gives the same draws, with the same version of Rythme.
 - `await(task)`: The result of a task: the call of an `async fn` starts the function and gives a Task at once; `await` waits until it is done and gives what it returned (an error in the task stops the program here).
 - `await_all(tasks)`: The results of a list of tasks (calls of `async fn`), in the order of the list, once all are done: the tasks run at the same time, so the whole takes about as long as the slowest one.

@@ -50,7 +50,7 @@ como o código roda, e uma política para os assistentes de IA.
 | 2 | Funções | `fn f(x) = ...`, blocos com `end`, chamadas, `help(f)` | 02 | |
 | 3 | Escolher | `if ... then ... else`, booleanos, `and`/`or`/`not` | 04–06 | |
 | 4 | Recursão | caso base, definições por casos `fn fib(0) = 0`, guardas | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
-| 5 | Listas | literais, intervalos `1..10`, padrões `[x, ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
+| 5 | Listas | literais, intervalos `1..10`, padrões `[x ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Funções de ordem superior | `map`, `filter`, `fold`, funções anônimas, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
 | 7 | Registros | `{name: ...}`, acesso aos campos, `{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | Seus próprios tipos | `type`, construtores, `match`, casos esquecidos (W002), tipos escritos no código | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
@@ -76,30 +76,31 @@ escrever na forma `fail("a fazer")`. Aqui está um que um aluno completou,
 com um erro clássico:
 
 ```rythme
-## Devolve o maior elemento de uma lista não vazia.
-fn largest(list) = fold(list 0 max)
+## A média de uma lista de números não vazia.
+fn average(list) = sum(list) // len(list)
 
-test "um elemento" = assert_eq(largest([7]) 7)
-test "vários" = assert_eq(largest([3 9 2]) 9)
-test "negativos" = assert_eq(largest([-3, -1, -2]), -1)
+test "um elemento" = assert_eq(average([7]) 7)
+test "vários" = assert_eq(average([4 6 8]) 6)
+test "resultado decimal" = assert_eq(average([1 2]) 1.5)
 ```
 
-`rythme test largest.ry` mostra o que passa e, para cada falha, os valores
+`rythme test average.ry` mostra o que passa e, para cada falha, os valores
 esperado e obtido:
 
 ```text
 Executando 3 teste(s)
   ✓ um elemento
   ✓ vários
-  ✗ negativos
+  ✗ resultado decimal
 erro[E015]: asserção falhou: os valores são diferentes
- --> largest.ry:6:20
+ --> average.ry:6:28
   |
-6 | test "negativos" = assert_eq(largest([-3, -1, -2]), -1)
-  |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+6 | test "resultado decimal" = assert_eq(average([1 2]) 1.5)
+  |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: obtido:   0
-      esperado: -1
+  = note: obtido:   1
+      esperado: 1.5
+  = note: os valores são de tipos diferentes: Int e Float
   = mais sobre este erro: `rythme explain E015`
 
 3 teste(s): 2 passaram, 1 falharam (1 ms)

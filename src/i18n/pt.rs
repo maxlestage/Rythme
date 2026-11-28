@@ -1361,15 +1361,15 @@ As definições dele são usadas pelo nome `{n}`: `{n}.name`"#,
         ("move it outside of the function or block", "mova-o para fora da função ou do bloco"),
         ("an `async fn` can only be defined at the top level of a file", "uma `async fn` só pode ser definida no nível mais alto de um arquivo"),
         ("move it outside of the function or block: its task runs on its own, apart from the values around it", "mova-a para fora da função ou do bloco: a sua tarefa roda sozinha, separada dos valores ao seu redor"),
-        ("before `=` comes a name or a pattern, like `[first, ..rest]`, `{{name, ..}}` or `Some(x)`", "antes de `=` vem um nome ou um padrão, como `[first, ..rest]`, `{{name, ..}}` ou `Some(x)`"),
+        ("before `=` comes a name or a pattern, like `[first ..rest]`, `{{name ..}}` or `Some(x)`", "antes de `=` vem um nome ou um padrão, como `[first ..rest]`, `{{name ..}}` ou `Some(x)`"),
         ("`=`", "`=`"),
         ("values cannot be changed in Rythme", "os valores não podem ser alterados no Rythme"),
         ("a record pattern cannot give a name to the other fields", "um padrão de registro não pode dar nome aos outros campos"),
-        ("write `{{name, ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`", "escreva `{{name, ..}}` para ignorar os outros campos; para um registro sem alguns campos, use `remove(record \"name\")`"),
+        ("write `{{name ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`", "escreva `{{name ..}}` para ignorar os outros campos; para um registro sem alguns campos, use `remove(record \"name\")`"),
         ("only a function can have a name that ends with `?`", "só uma função pode ter um nome que termina com `?`"),
         ("define it with `fn`: `fn {s}(x) = ...`; for a value, use a name without `?`", "defina-a com `fn`: `fn {s}(x) = ...`; para um valor, use um nome sem `?`"),
         ("invalid `..` in this pattern", "`..` inválido neste padrão"),
-        ("`..name` must be last: `[first, ..rest]`", "`..name` deve vir por último: `[first, ..rest]`"),
+        ("`..name` must be last: `[first ..rest]`", "`..name` deve vir por último: `[first ..rest]`"),
         ("cannot give a value to this", "não é possível dar um valor a isto"),
         ("this is not a name", "isto não é um nome"),
         ("`=` gives a name to a value", "`=` dá um nome a um valor"),
@@ -1494,10 +1494,10 @@ para combinar muitos valores, coloque-os em uma lista: `sum([a b c])`, `join([x 
         ("after `+`, a pattern takes a name or `_`", "depois de `+`, um padrão recebe um nome ou `_`"),
         ("a pattern cannot contain `{{...}}`", "um padrão não pode conter `{{...}}`"),
         ("use a guard instead: `s if s == \"...\" -> ...`", "use uma condição de guarda em vez disso: `s if s == \"...\" -> ...`"),
-        ("`..rest` must be the last element: `[first, ..rest]`", "`..rest` deve ser o último elemento: `[first, ..rest]`"),
+        ("`..rest` must be the last element: `[first ..rest]`", "`..rest` deve ser o último elemento: `[first ..rest]`"),
         ("`:` and a pattern", "`:` e um padrão"),
         ("a pattern", "um padrão"),
-        ("patterns look like: `x`, `_`, `0`, `\"text\"`, `:ok`, `Some(x)`, `[first, ..rest]`, `{{name}}`", "os padrões são assim: `x`, `_`, `0`, `\"text\"`, `:ok`, `Some(x)`, `[first, ..rest]`, `{{name}}`"),
+        ("patterns look like: `x`, `_`, `0`, `\"text\"`, `:ok`, `Some(x)`, `[first ..rest]`, `{{name}}`", "os padrões são assim: `x`, `_`, `0`, `\"text\"`, `:ok`, `Some(x)`, `[first ..rest]`, `{{name}}`"),
         ("the ends of a range in a pattern are whole numbers of 64 bits at most", "as pontas de um intervalo em um padrão são números inteiros de no máximo 64 bits"),
         ("too large for a range", "grande demais para um intervalo"),
         ("compare with a guard instead: `n if n >= low and n <= high -> ...`; a range still matches large numbers between its ends, and a decimal end like `1.0e30` works too", "compare com uma condição de guarda em vez disso: `n if n >= low and n <= high -> ...`; um intervalo ainda corresponde a números grandes entre as suas pontas, e uma ponta decimal como `1.0e30` também funciona"),
@@ -1945,7 +1945,7 @@ Choosing by shape
   match list
     [] -> "empty"
     [x] -> "one element: {x}"
-    [x, ..rest] -> "{x}, then {len(rest)} more"
+    [x ..rest] -> "{x}, then {len(rest)} more"
   end
 
 Several steps inside an expression
@@ -2022,7 +2022,7 @@ Escolher pela forma
   match list
     [] -> "vazia"
     [x] -> "um elemento: {x}"
-    [x, ..rest] -> "{x}, e mais {len(rest)}"
+    [x ..rest] -> "{x}, e mais {len(rest)}"
   end
 
 Várias etapas dentro de uma expressão
@@ -2150,7 +2150,7 @@ Recursão sem limite
   numbers[0]                     # 3 (the first; -1 is the last)
   len(numbers)                   # 3
   1..5                           # [1, 2, 3, 4, 5]
-  [0, ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
+  [0 ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
   numbers + [9]                  # [3, 1, 2, 9]
 
 Work on the whole list (no loops needed)
@@ -2178,7 +2178,7 @@ Pieces of a list
 Take a list apart with patterns
   match numbers
     [] -> "empty"
-    [first, ..rest] -> "{first}, then {len(rest)} more"
+    [first ..rest] -> "{first}, then {len(rest)} more"
   end
 
 All the functions: rythme help builtins"#,
@@ -2188,7 +2188,7 @@ All the functions: rythme help builtins"#,
   numbers[0]                     # 3 (o primeiro; -1 é o último)
   len(numbers)                   # 3
   1..5                           # [1, 2, 3, 4, 5]
-  [0, ..numbers]                 # [0, 3, 1, 2]   (.. insere uma lista inteira)
+  [0 ..numbers]                 # [0, 3, 1, 2]   (.. insere uma lista inteira)
   numbers + [9]                  # [3, 1, 2, 9]
 
 Trabalhe com a lista inteira (sem precisar de laços)
@@ -2216,7 +2216,7 @@ Pedaços de uma lista
 Desmontar uma lista com padrões
   match numbers
     [] -> "empty"
-    [first, ..rest] -> "{first}, then {len(rest)} more"
+    [first ..rest] -> "{first}, then {len(rest)} more"
   end
 
 Todas as funções: rythme help builtins"#,
@@ -2468,7 +2468,7 @@ Patterns
   x                              anything, named x
   _                              anything, ignored
   Some(x)   Circle(r)            a constructor and what it contains
-  []   [a, b]   [first, ..rest]  lists, by shape
+  []   [a, b]   [first ..rest]  lists, by shape
   {name, age}                    a record with these fields
   p if condition                 a pattern and a condition (guard)
   a | b                          one pattern or the other
@@ -2496,7 +2496,7 @@ Padrões
   x                              qualquer coisa, chamada x
   _                              qualquer coisa, ignorada
   Some(x)   Circle(r)            um construtor e o que ele contém
-  []   [a, b]   [first, ..rest]  listas, pela forma
+  []   [a, b]   [first ..rest]  listas, pela forma
   {name, age}                    um registro com estes campos
   p if condition                 um padrão e uma condição (guarda)
   a | b                          um padrão ou o outro
@@ -3840,7 +3840,7 @@ Right:   fn name(1) = "one"
 
 `rythme check` warns about forgotten cases before running (W002). When the
 kind of the value is certain, it also reports, before running, a case that
-can never fit it: `[first, ..rest]` for a Text, `Circle(r)` for a number."#,
+can never fit it: `[first ..rest]` for a Text, `Circle(r)` for a number."#,
             r#"E006 — Nenhum caso corresponde
 
 Nenhum dos casos de um `match` (ou das definições de uma função, ou o padrão de
@@ -3853,22 +3853,22 @@ Certo:   fn name(1) = "one"
 
 `rythme check` avisa sobre casos esquecidos antes de executar (W002). Quando o
 tipo do valor é certo, ele também aponta, antes de executar, um caso que nunca
-pode servir: `[first, ..rest]` para um Text, `Circle(r)` para um número."#,
+pode servir: `[first ..rest]` para um Text, `Circle(r)` para um número."#,
         ),
         (
             r#"E007 — Index out of range
 
 Positions in a list or a text go from 0 to length - 1 (and -1 is the last).
 
-Wrong:   [10, 20][2]
-Right:   [10, 20][1]              # 20
+Wrong:   [10 20][2]
+Right:   [10 20][1]               # 20
 Safe:    get([10 20] 2)         # None, never an error"#,
             r#"E007 — Índice fora do intervalo
 
 As posições em uma lista ou em um texto vão de 0 a comprimento - 1 (e -1 é a última).
 
-Errado:  [10, 20][2]
-Certo:   [10, 20][1]              # 20
+Errado:  [10 20][2]
+Certo:   [10 20][1]               # 20
 Seguro:  get([10 20] 2)         # None, nunca um erro"#,
         ),
         (
@@ -4367,11 +4367,11 @@ case (or a definition of a function) can never be used when:
     one last;
   - a case before it already handles the same values: `1 -> ...` twice;
   - the value can never have this shape: a Text never matches a list
-    pattern like `[first, ..rest]`, a number never matches `Some(x)`;
+    pattern like `[first ..rest]`, a number never matches `Some(x)`;
   - a range is empty: `9..1` holds no number, write `1..9`.
 
   match name                     # `name` is a Text
-    [first, ..] -> first         # W004: a Text is not a list
+    [first ..] -> first         # W004: a Text is not a list
     _ -> "?"
   end
 To look at the characters of a text, use `chars(name)`."#,
@@ -4383,11 +4383,11 @@ caso (ou uma definição de uma função) nunca pode ser usado quando:
     por último;
   - um caso anterior já trata os mesmos valores: `1 -> ...` duas vezes;
   - o valor nunca pode ter essa forma: um Text nunca corresponde a um padrão
-    de lista como `[first, ..rest]`, um número nunca corresponde a `Some(x)`;
+    de lista como `[first ..rest]`, um número nunca corresponde a `Some(x)`;
   - um intervalo está vazio: `9..1` não contém nenhum número, escreva `1..9`.
 
   match name                     # `name` é um Text
-    [first, ..] -> first         # W004: um Text não é uma lista
+    [first ..] -> first         # W004: um Text não é uma lista
     _ -> "?"
   end
 Para olhar os caracteres de um texto, use `chars(name)`."#,
@@ -4399,16 +4399,16 @@ Para olhar os caracteres de um texto, use `chars(name)`."#,
 of a record. No function has this name, and no record of the file has such a
 field: it is probably a typo.
 
-Wrong:   [1, 2].lenght()
-Right:   [1, 2].len()"#,
+Wrong:   [1 2].lenght()
+Right:   [1 2].len()"#,
             r#"W005 — Função desconhecida depois de um ponto
 
 `value.name(args)` chama a função `name(value args)`, ou o campo `name` de um
 registro. Nenhuma função tem este nome, e nenhum registro do arquivo tem esse
 campo: provavelmente é um erro de digitação.
 
-Errado:  [1, 2].lenght()
-Certo:   [1, 2].len()"#,
+Errado:  [1 2].lenght()
+Certo:   [1 2].len()"#,
         ),
         (
             r#"W006 — Comparison always false
@@ -5898,7 +5898,7 @@ end
             r#"# Exercise 11 · Taking lists apart  ★★☆
 #
 # A list is either empty, `[]`, or a first element followed by the rest of
-# the list, `[first, ..rest]`. A function on lists usually has one
+# the list, `[first ..rest]`. A function on lists usually has one
 # definition for each of these two cases:
 #   fn count_items([]) = 0
 #   fn count_items([_ ..rest]) = 1 + count_items(rest)
@@ -5915,7 +5915,7 @@ end
 #   1. The total of an empty list is 0.
 #   2. A list of one element, `[x]`, is a good base case for `largest` and
 #      `last_one`.
-#   3. The largest of `[x, ..rest]` is the larger of x and of the largest of
+#   3. The largest of `[x ..rest]` is the larger of x and of the largest of
 #      rest.
 #   4. `has_value`: an empty list contains nothing; otherwise, either the
 #      first element is x, or x is in the rest (`or`).
@@ -5963,7 +5963,7 @@ end
             r#"# Exercício 11 · Desmontar listas  ★★☆
 #
 # Uma lista é ou vazia, `[]`, ou um primeiro elemento seguido do resto da
-# lista, `[primeiro, ..resto]`. Uma função sobre listas costuma ter uma
+# lista, `[primeiro ..resto]`. Uma função sobre listas costuma ter uma
 # definição para cada um desses dois casos:
 #   fn contar_elementos([]) = 0
 #   fn contar_elementos([_ ..resto]) = 1 + contar_elementos(resto)
@@ -5980,7 +5980,7 @@ end
 #   1. O total de uma lista vazia é 0.
 #   2. Uma lista de um elemento, `[x]`, é um bom caso base para `o_maior` e
 #      `o_ultimo`.
-#   3. O maior de `[x, ..resto]` é o maior entre x e o maior de resto.
+#   3. O maior de `[x ..resto]` é o maior entre x e o maior de resto.
 #   4. `tem_valor`: uma lista vazia não contém nada; senão, ou o primeiro
 #      elemento é x, ou x está no resto (`or`).
 #   5. `rythme check` avisa (W002) sobre um caso esquecido, aqui a lista
@@ -6043,11 +6043,11 @@ end
 #
 # Hints
 #   1. `countdown(0)` is `[0]`.
-#   2. `double_all([x, ..rest])` starts with `x * 2`.
+#   2. `double_all([x ..rest])` starts with `x * 2`.
 #   3. For `reversed`, use an accumulator: `reversed_onto(list done)` moves
 #      the first element of list to the front of done, until list is empty.
-#      `reversed_onto([1 2] [])` → `reversed_onto([2], [1])` →
-#      `reversed_onto([] [2 1])`.
+#      `reversed_onto([1 2 3] [])` → `reversed_onto([2 3] [1])` →
+#      `reversed_onto([3] [2 1])`.
 #
 # Check your work:  rythme exercise check 12-building-lists.ry
 #              or:  rythme test 12-building-lists.ry
@@ -6105,12 +6105,12 @@ end
 #
 # Dicas
 #   1. `contagem_regressiva(0)` é `[0]`.
-#   2. `dobrar_todos([x, ..resto])` começa com `x * 2`.
+#   2. `dobrar_todos([x ..resto])` começa com `x * 2`.
 #   3. Para `invertida`, use um acumulador: `inverter_sobre(lista feito)`
 #      passa o primeiro elemento de lista para a frente de feito, até lista
 #      ficar vazia.
-#      `inverter_sobre([1 2] [])` → `inverter_sobre([2], [1])` →
-#      `inverter_sobre([] [2 1])`.
+#      `inverter_sobre([1 2 3] [])` → `inverter_sobre([2 3] [1])` →
+#      `inverter_sobre([3] [2 1])`.
 #
 # Confira seu trabalho:  rythme exercise check 12-construir-listas.ry
 #                   ou:  rythme test 12-construir-listas.ry
@@ -6403,8 +6403,8 @@ test "quantos acima" = assert_eq(quantos_acima([3 10 7 12] 5) 3)
 #
 # Hints
 #   1. `compose(f g)` gives `fn(x) = ...`.
-#   2. `my_map([x, ..rest] f)` starts with `f(x)`.
-#   3. `my_filter([x, ..rest] f)`: keep x only if `f(x)` is true, then
+#   2. `my_map([x ..rest] f)` starts with `f(x)`.
+#   3. `my_filter([x ..rest] f)`: keep x only if `f(x)` is true, then
 #      continue with rest.
 #
 # Check your work:  rythme exercise check 15-functions-as-values.ry
@@ -6466,8 +6466,8 @@ end
 #
 # Dicas
 #   1. `compor(f g)` dá `fn(x) = ...`.
-#   2. `meu_map([x, ..resto] f)` começa com `f(x)`.
-#   3. `meu_filter([x, ..resto] f)`: mantenha x só se `f(x)` for true, e
+#   2. `meu_map([x ..resto] f)` começa com `f(x)`.
+#   3. `meu_filter([x ..resto] f)`: mantenha x só se `f(x)` for true, e
 #      depois continue com resto.
 #
 # Confira seu trabalho:  rythme exercise check 15-funcoes-como-valores.ry
@@ -6640,7 +6640,7 @@ end
 #
 # `x |> f(a)` means `f(x a)`: the value on the left becomes the first
 # argument. Steps are read from left to right, in the order they happen:
-#   [3, 1, 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
 # A line that starts with `|>` continues the line before.
 #
 # Statement
@@ -6695,7 +6695,7 @@ end
 # `x |> f(a)` significa `f(x a)`: o valor da esquerda vira o primeiro
 # argumento. Os passos são lidos da esquerda para a direita, na ordem em
 # que acontecem:
-#   [3, 1, 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
 # Uma linha que começa com `|>` continua a linha anterior.
 #
 # Enunciado
@@ -6858,9 +6858,9 @@ test "estilo título" = assert_eq(estilo_titulo("o SENHOR dos anéis") "O Senhor
 #     and merges them.
 #
 # Hints
-#   1. `insert([] x)` is `[x]`. For `insert([first, ..rest] x)`: if
+#   1. `insert([] x)` is `[x]`. For `insert([first ..rest] x)`: if
 #      x <= first, x goes in front; otherwise first stays first.
-#   2. `insertion_sort([x, ..rest])` is `insert(insertion_sort(rest) x)`
+#   2. `insertion_sort([x ..rest])` is `insert(insertion_sort(rest) x)`
 #      (or use `fold` with `insert`).
 #   3. `merge` compares the first elements of the two lists: the smaller one
 #      comes first, followed by the merge of what remains.
@@ -6919,9 +6919,9 @@ end
 #     ordena cada metade, e as intercala.
 #
 # Dicas
-#   1. `inserir([] x)` é `[x]`. Para `inserir([primeiro, ..resto] x)`: se
+#   1. `inserir([] x)` é `[x]`. Para `inserir([primeiro ..resto] x)`: se
 #      x <= primeiro, x vai na frente; senão, primeiro continua primeiro.
-#   2. `ordenar_por_insercao([x, ..resto])` é
+#   2. `ordenar_por_insercao([x ..resto])` é
 #      `inserir(ordenar_por_insercao(resto) x)` (ou use `fold` com
 #      `inserir`).
 #   3. `intercalar` compara os primeiros elementos das duas listas: o menor
@@ -6971,7 +6971,7 @@ end
         (
             r#"# Exercise 20 · Records  ★★☆
 #
-# A record groups named values: `{name: "Ada", born: 1815}`. `ada.name`
+# A record groups named values: `{name: "Ada" born: 1815}`. `ada.name`
 # reads a field. A record never changes: `{..ada born: 1816}` is a new
 # record, a copy of ada with another `born`. A parameter can take a record
 # apart: `fn hello({name}) = "Hello, {name}"`.
@@ -7028,7 +7028,7 @@ end
 "#,
             r#"# Exercício 20 · Registros  ★★☆
 #
-# Um registro agrupa valores com nome: `{nome: "Ada", nascimento: 1815}`.
+# Um registro agrupa valores com nome: `{nome: "Ada" nascimento: 1815}`.
 # `ada.nome` lê um campo. Um registro nunca muda: `{..ada nascimento: 1816}`
 # é um registro novo, uma cópia de ada com outro `nascimento`. Um parâmetro
 # pode desmontar um registro: `fn ola({nome}) = "Olá, {nome}"`.
@@ -7321,7 +7321,7 @@ test "área total" = assert_eq(area_total([Retangulo(2 3) Quadrado(2) Retangulo(
 #     _ -> "positive"
 #   end
 # Patterns can be numbers, texts, constructors, lists (`[]`, `[x]`,
-# `[x, ..rest]`) or records (`{name}`).
+# `[x ..rest]`) or records (`{name}`).
 #
 # Statement
 #   - `next_light(light)`: the light that comes after: Green, then Orange,
@@ -7334,7 +7334,7 @@ test "área total" = assert_eq(area_total([Retangulo(2 3) Quadrado(2) Retangulo(
 #
 # Hints
 #   1. Each of the three lights is one case of the `match`.
-#   2. `[a b]` matches lists of exactly two elements, `[first, ..]` lists
+#   2. `[a b]` matches lists of exactly two elements, `[first ..]` lists
 #      of at least one element: put the most precise patterns first.
 #   3. `{title last}` matches records that have at least these fields.
 #
@@ -7387,7 +7387,7 @@ end
 #     _ -> "positivo"
 #   end
 # Os padrões podem ser números, textos, construtores, listas (`[]`, `[x]`,
-# `[x, ..resto]`) ou registros (`{nome}`).
+# `[x ..resto]`) ou registros (`{nome}`).
 #
 # Enunciado
 #   - `proxima_luz(luz)`: a luz que vem depois: Verde, depois Amarelo,
@@ -7401,7 +7401,7 @@ end
 # Dicas
 #   1. Cada uma das três luzes é um caso do `match`.
 #   2. `[a b]` combina com listas de exatamente dois elementos,
-#      `[primeiro, ..]` com listas de pelo menos um elemento: coloque os
+#      `[primeiro ..]` com listas de pelo menos um elemento: coloque os
 #      padrões mais precisos primeiro.
 #   3. `{titulo sobrenome}` combina com os registros que têm pelo menos
 #      esses campos.
@@ -7468,7 +7468,7 @@ end
 # Hints
 #   1. `fn size(Leaf) = 0` and `fn size(Node(left _ right)) = ...`.
 #   2. `max(a b)` gives the larger of two numbers.
-#   3. `insert` gives a new tree: `Node(insert(left x), value, right)`
+#   3. `insert` gives a new tree: `Node(insert(left x) value right)`
 #      when x goes to the left.
 #   4. `to_list` of a node is: the list of the left, then the value, then
 #      the list of the right (`+` joins lists).
@@ -7538,7 +7538,7 @@ test "sorting with a tree" = assert_eq([7 2 9 4 1] |> fold(Leaf insert) |> to_li
 # Dicas
 #   1. `fn tamanho(Folha) = 0` e `fn tamanho(No(esquerda _ direita)) = ...`.
 #   2. `max(a b)` dá o maior de dois números.
-#   3. `inserir` dá uma árvore nova: `No(inserir(esquerda x), valor, direita)`
+#   3. `inserir` dá uma árvore nova: `No(inserir(esquerda x) valor direita)`
 #      quando x vai para a esquerda.
 #   4. `para_lista` de um nó é: a lista da esquerda, depois o valor, depois
 #      a lista da direita (`+` junta listas).
@@ -7739,7 +7739,7 @@ end
 #   1. `find(list f)` gives the first element for which f is true, as an
 #      Option; `map(option f)` applies f to the value inside, if any.
 #   2. `match find_age(people name)` with the cases `Some(age)` and `None`.
-#   3. `match [a, b]` with a case `[Some(x) Some(y)]` and a case `_`.
+#   3. `match [a b]` with a case `[Some(x) Some(y)]` and a case `_`.
 #
 # Check your work:  rythme exercise check 26-option.ry
 #              or:  rythme test 26-option.ry
@@ -7809,7 +7809,7 @@ end
 #      Option; `map(opcao f)` aplica f ao valor de dentro, se houver.
 #   2. `match achar_idade(pessoas nome)` com os casos `Some(idade)` e
 #      `None`.
-#   3. `match [a, b]` com um caso `[Some(x) Some(y)]` e um caso `_`.
+#   3. `match [a b]` com um caso `[Some(x) Some(y)]` e um caso `_`.
 #
 # Confira seu trabalho:  rythme exercise check 26-option.ry
 #                   ou:  rythme test 26-option.ry
@@ -8013,7 +8013,7 @@ end
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
 #   2. `match split(text ",")` with the cases `[x y]` and `_`.
 #   3. For a list, use recursion: `sum_of_texts([])` is `Ok(0)`; for
-#      `[t, ..rest]`, take the number of t and the sum of rest, both with
+#      `[t ..rest]`, take the number of t and the sum of rest, both with
 #      `?`.
 #   4. `?` can be used on any function that gives a Result, your own ones
 #      too.
@@ -8082,7 +8082,7 @@ end
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
 #   2. `match split(texto ",")` com os casos `[x y]` e `_`.
 #   3. Para uma lista, use recursão: `soma_dos_textos([])` é `Ok(0)`; para
-#      `[t, ..resto]`, pegue o número de t e a soma de resto, os dois com
+#      `[t ..resto]`, pegue o número de t e a soma de resto, os dois com
 #      `?`.
 #   4. `?` pode ser usado com qualquer função que dê um Result, inclusive as
 #      suas.
@@ -8245,7 +8245,7 @@ test "relatório" = assert_eq(relatorio(poema 3) "o: 6\ngato: 4\ncão: 2")
         (
             r#"# Exercise 30 · Tests find bugs  ★★★
 #
-# A test checks one piece of code: `test "name" = assert_eq(actual,
+# A test checks one piece of code: `test "name" = assert_eq(actual
 # expected)`. When it fails, `rythme test` shows the two values: the bug is
 # somewhere between them.
 #
@@ -8304,7 +8304,7 @@ end
 "#,
             r#"# Exercício 30 · Os testes encontram bugs  ★★★
 #
-# Um teste verifica um pedaço de código: `test "nome" = assert_eq(obtido,
+# Um teste verifica um pedaço de código: `test "nome" = assert_eq(obtido
 # esperado)`. Quando ele falha, `rythme test` mostra os dois valores: o bug
 # está em algum lugar entre eles.
 #
@@ -9578,7 +9578,7 @@ end
 #
 # To guess the label of a new point, look at the k known examples closest to
 # it, and take the label most of them have. Each example is a record:
-#   {point: [1.0, 2.0], label: "red"}
+#   {point: [1.0 2.0] label: "red"}
 #
 # Statement
 #   - `neighbours(examples point k)`: the k examples nearest to the point,
@@ -9634,7 +9634,7 @@ end
 # Para adivinhar o rótulo de um ponto novo, olhe os k exemplos conhecidos
 # mais próximos, e pegue o rótulo que a maioria tem. Cada exemplo é um
 # registro:
-#   {ponto: [1.0, 2.0], rotulo: "vermelho"}
+#   {ponto: [1.0 2.0] rotulo: "vermelho"}
 #
 # Enunciado
 #   - `vizinhos(exemplos ponto k)`: os k exemplos mais próximos do ponto,
@@ -9704,7 +9704,7 @@ end
 #     `None` when every move loses.
 #
 # Hints
-#   1. `filter(1..3, ...)` keeps the moves allowed.
+#   1. `filter(1..3 ...)` keeps the moves allowed.
 #   2. `wins(n)`: is there `any` move after which the other player does
 #      not win?
 #   3. `find` gives the first element that fits, as an Option.
@@ -9752,7 +9752,7 @@ end
 #     `None` quando todas as jogadas perdem.
 #
 # Dicas
-#   1. `filter(1..3, ...)` fica com as jogadas permitidas.
+#   1. `filter(1..3 ...)` fica com as jogadas permitidas.
 #   2. `ganha(n)`: existe alguma jogada (`any`) depois da qual o outro
 #      jogador não ganha?
 #   3. `find` dá o primeiro elemento que serve, como Option.
