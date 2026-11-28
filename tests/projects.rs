@@ -237,7 +237,7 @@ fn dependencies_from_git_are_installed_locked_and_used() {
         &[
             ("rythme.toml", MATHLIB_TOML),
             ("src/mathlib.ry", "## The version.\nversion = \"one\"\n"),
-            ("src/vectors.ry", "## Adds two vectors.\nfn add(a, b) = {x: a.x + b.x, y: a.y + b.y}\nfn _hidden(x) = x\n"),
+            ("src/vectors.ry", "## Adds two vectors.\nfn add(a b) = {x: a.x + b.x, y: a.y + b.y}\nfn _hidden(x) = x\n"),
         ],
     );
     git(&t.path("mathlib"), &["tag", "v1.0.0"]);
@@ -247,7 +247,7 @@ fn dependencies_from_git_are_installed_locked_and_used() {
             "app/rythme.toml",
             &format!("name = \"app\"\nversion = \"0.1.0\"\n\n[dependencies]\nmathlib = {{ git = \"{url}\", tag = \"v1.0.0\" }}\n"),
         ),
-        ("app/src/main.ry", "use mathlib/vectors\nuse mathlib\nprint(vectors.add({x: 1, y: 2}, {x: 3, y: 4}), mathlib.version)\n"),
+        ("app/src/main.ry", "use mathlib/vectors\nuse mathlib\nprint(vectors.add({x: 1 y: 2} {x: 3 y: 4}) mathlib.version)\n"),
     ]);
     // Not installed yet.
     let r = t.rythme("en", "app", &["run"]);
@@ -334,7 +334,7 @@ fn dependencies_of_dependencies_by_commit_and_from_folders() {
                 "# My app\nname = \"app\"   # its name\nversion = \"0.1.0\"\n\n[dependencies]\nmathlib = {{ git = \"{url}\", tag = \"v1.0.0\" }}\nlocal = {{ path = \"../local\" }}\n"
             ),
         ),
-        ("app/src/main.ry", "use mathlib\nuse local/hello\nprint(mathlib.loud(21), hello.hi())\n"),
+        ("app/src/main.ry", "use mathlib\nuse local/hello\nprint(mathlib.loud(21) hello.hi())\n"),
     ]);
     let r = t.rythme("en", "app", &["install"]);
     ok(&r);
@@ -479,9 +479,9 @@ fn test_at_the_root_runs_every_file_with_tests() {
     t.write(&[
         ("p/rythme.toml", "name = \"p\"\nversion = \"0.1.0\"\n"),
         ("p/src/main.ry", "use p/maths\nprint(maths.double(2))\n"),
-        ("p/src/maths.ry", "fn double(x) = 2 * x\ntest \"inside\" = assert_eq(double(1), 2)\n"),
-        ("p/tests/a_test.ry", "use p/maths\ntest \"a\" = assert_eq(maths.double(2), 4)\n"),
-        ("p/tests/more/b_test.ry", "use p/maths\ntest \"b\" = assert_eq(maths.double(3), 5)\n"),
+        ("p/src/maths.ry", "fn double(x) = 2 * x\ntest \"inside\" = assert_eq(double(1) 2)\n"),
+        ("p/tests/a_test.ry", "use p/maths\ntest \"a\" = assert_eq(maths.double(2) 4)\n"),
+        ("p/tests/more/b_test.ry", "use p/maths\ntest \"b\" = assert_eq(maths.double(3) 5)\n"),
         ("p/tests/helper.ry", "fn nothing() = 0\n"),
     ]);
     let r = t.rythme("en", "p", &["test"]);

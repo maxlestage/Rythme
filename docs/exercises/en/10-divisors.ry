@@ -4,7 +4,7 @@
 # answer is found.
 #
 # Statement
-#   - `my_gcd(a, b)`: the greatest common divisor of two whole numbers
+#   - `my_gcd(a b)`: the greatest common divisor of two whole numbers
 #     ≥ 0, with Euclid's method: the gcd of a and 0 is a, and the gcd of a
 #     and b is the gcd of b and `a % b` (without the built-in `gcd`);
 #   - `is_prime(n)`: is n a prime number (a number ≥ 2 whose only divisors
@@ -13,7 +13,7 @@
 #
 # Hints
 #   1. Euclid's method is already written as two cases: translate it.
-#   2. For `is_prime`, write a helper `no_divisor_from(n, d)` that tries d,
+#   2. For `is_prime`, write a helper `no_divisor_from(n d)` that tries d,
 #      then d + 1... It can stop as soon as `d * d > n`.
 #   3. `next_prime(n)` tries n + 1: if it is prime, that is the answer;
 #      otherwise, the answer is `next_prime(n + 1)`.

@@ -4,14 +4,14 @@
 # la liste, `[premier, ..reste]`. Une fonction sur les listes a en général
 # une définition pour chacun de ces deux cas :
 #   fn compter([]) = 0
-#   fn compter([_, ..reste]) = 1 + compter(reste)
+#   fn compter([_ ..reste]) = 1 + compter(reste)
 #
 # Énoncé
 #   Avec la récursivité, et sans les fonctions intégrées `len`, `sum`,
 #   `max` et `contains` :
 #   - `total(liste)` : la somme des nombres de la liste ;
 #   - `le_plus_grand(liste)` : le plus grand élément d'une liste non vide ;
-#   - `contient(liste, x)` : x est-il un élément de la liste ?
+#   - `contient(liste x)` : x est-il un élément de la liste ?
 #   - `dernier(liste)` : le dernier élément d'une liste non vide.
 #
 # Indices

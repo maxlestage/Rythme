@@ -64,7 +64,7 @@ No new keyword or syntax unless an item says so and nothing simpler works.
 ## Library
 
 - [x] **Dates and times.** `now()`, `today()`, dates as records
-  (`{year, month, day, hour, minute, second}`), ISO 8601 parsing and
+  (`{year month day hour minute second}`), ISO 8601 parsing and
   printing, differences and additions in days/seconds, day of the week;
   UTC plus the local offset when the system gives it; no dependency if
   possible.
@@ -204,7 +204,7 @@ none may break the [stability promise](README.md#stability-promise) of 1.x.
     they would cost nothing until a language uses them.
 - [x] **Types written by hand where they help**: optional, checked by
   `rythme check`, built on the inference that exists; code without them
-  stays as it is. Done: `fn area(w: Int, h: Int) -> Int`, `total: Float =
+  stays as it is. Done: `fn area(w: Int h: Int) -> Int`, `total: Float =
   0.0`, `Circle(radius: Float)`, `do |n: Int|`, with type variables (`a`);
   E027 for a value that surely does not fit or a type that does not exist;
   every 1.0 program keeps its syntax tree (manual 4.10, `rythme help types`).

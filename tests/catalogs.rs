@@ -22,15 +22,15 @@ use rythme::lang::{self, Lang};
 /// Programs with problems: each error and warning the checker, the parser and the
 /// interpreter say, with their notes, helps and suggestions.
 const PROGRAMS: &[&str] = &[
-    "fn add(a, b) = a + b\nprint(add(1))",
-    "print(lenght([1, 2]))",
+    "fn add(a b) = a + b\nprint(add(1))",
+    "print(lenght([1 2]))",
     "x = 1\nx = 2\nprint(x)",
     "print(1 + \"a\")",
-    "print([1, 2][5])",
+    "print([1 2][5])",
     "print(1 / 0)",
     "if x > 0 { print(x) }",
     "print({name: \"Ada\"}.nmae)",
-    "print([1, 2].lenght())",
+    "print([1 2].lenght())",
     "match 3 {\n  1 => print(\"one\")\n}",
     "type Shape = Circle(r) | Square(s)\nfn area(s) = match s {\n  Circle(r) => r * r\n}\nprint(area(Square(2)))",
     "print(int(\"abc\")?)",
@@ -38,9 +38,9 @@ const PROGRAMS: &[&str] = &[
     "print(\"a\" * 3.5)",
     "for x in [1, 2] { print(x) }",
     "print(sqrt(-1))",
-    "print(range(1, 3, 0))",
-    "print(map([1, 2]))",
-    "print(map([1, 2], 3))",
+    "print(range(1 3 0))",
+    "print(map([1 2]))",
+    "print(map([1 2] 3))",
     "x: Int = \"text\"\nprint(x)",
     "print(\"unterminated)",
     "print((1 + 2)",
@@ -50,27 +50,27 @@ const PROGRAMS: &[&str] = &[
     "print(null)",
     "print(Some(1) + 1)",
     "print(head([]))",
-    "print(get({a: 1}, \"b\"))",
-    "print(date(2023, 2, 29))",
+    "print(get({a: 1} \"b\"))",
+    "print(date(2023 2 29))",
     "print(regex(\"(\"))",
     "print(csv_parse(\"a,b\\n1\"))",
     "print(\"abc\"[10])",
     "print(split(\"a b\"))",
-    "print(sort([1, \"a\"]))",
+    "print(sort([1 \"a\"]))",
     "print(json_parse(\"{\"))",
     "print(read_file(\"/no/such/file.txt\"))",
     "use nowhere\nprint(1)",
     "assert(1 == 2)",
     "panic(\"stop\")",
     "fn f(x) =\n  y = x\n  y\nprint(f())",
-    "print([1, 2, 3] |> filter(fn(x) = x))",
+    "print([1 2 3] |> filter(fn(x) = x))",
     "print(1 == \"1\")",
     "{a: 1, a: 2}",
     "print(dict([(1, 2), (3)]))",
 ];
 
 /// Tests that fail, and a file that does not format.
-const TESTS: &str = "fn double(x) = x * 2\n\ntest \"double\" {\n  assert(double(2) == 5)\n  assert_eq(double(3), 7)\n}\n\ntest \"fine\" {\n  assert(true)\n}\n";
+const TESTS: &str = "fn double(x) = x * 2\n\ntest \"double\" {\n  assert(double(2) == 5)\n  assert_eq(double(3) 7)\n}\n\ntest \"fine\" {\n  assert(true)\n}\n";
 
 #[test]
 fn catalogs_registered_while_running_give_the_same_messages() {

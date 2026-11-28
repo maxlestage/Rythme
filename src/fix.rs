@@ -210,8 +210,8 @@ pub fn complete(d: &mut Diagnostic) {
         "E003" if w == "f" && after.starts_with('"') => d.helps.push(f_string_help()),
         "E018" if w == "~" && after.starts_with('=') => d.helps.push(not_equal_help()),
         "E018" if format_spec(text, s).is_some() => d.helps.push(t!(
-            "texts have no format specifiers like `{{x:.2f}}`: write `{{text(x, 2)}}` for 2 decimals, or use `format_number`",
-            "les textes n'ont pas de spécificateurs de format comme `{{x:.2f}}` : écrivez `{{text(x, 2)}}` pour 2 décimales, ou utilisez `format_number`"
+            "texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`",
+            "les textes n'ont pas de spécificateurs de format comme `{{x:.2f}}` : écrivez `{{text(x 2)}}` pour 2 décimales, ou utilisez `format_number`"
         )),
         "E019" if one_line_if(text, s) => d.helps.push(t!(
             "when there is nothing to do otherwise, give the unit value: `if x > 0 then print(x) else ()`",

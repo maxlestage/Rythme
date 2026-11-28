@@ -7,7 +7,7 @@
 #   parse_int("quarante") # Err("\"quarante\" n'est pas un nombre entier")
 #
 # Énoncé
-#   - `division_verifiee(a, b)` : `Ok(a / b)`, ou `Err("division par zéro")` ;
+#   - `division_verifiee(a b)` : `Ok(a / b)`, ou `Err("division par zéro")` ;
 #   - `lire_age(texte)` : l'âge écrit dans le texte, sous forme de Result :
 #     `Err("pas un nombre")` si le texte n'est pas un nombre entier,
 #     `Err("un âge ne peut pas être négatif")` en dessous de 0,
@@ -21,7 +21,7 @@
 # Indices
 #   1. `match parse_int(texte)` avec les cas `Err(_)`, `Ok(n) if n < 0`,
 #      `Ok(n) if n > 150` et `Ok(n)`.
-#   2. `any(chars(code), is_digit)` dit s'il y a un chiffre.
+#   2. `any(chars(code) is_digit)` dit s'il y a un chiffre.
 #
 # Vérifiez votre travail :  rythme exercise check 27-result.ry
 #                     ou :  rythme test 27-result.ry

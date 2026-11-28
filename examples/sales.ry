@@ -19,13 +19,13 @@ print(row("Month" "Amount" "Total"))
 zip(sales totals) |> each(fn([s total]) = print(row(s.month text(s.amount 2) text(total 2))))
 
 best = max_by(sales fn(s) = s.amount)
-print("Best month: {best.month}, {text(best.amount, 2)}")
+print("Best month: {best.month}, {text(best.amount 2)}")
 
 ups = windows(sales 2)
   |> filter(fn([before after]) = after.amount > before.amount)
   |> map(fn([_ after]) = after.month)
 
-print("Better than the month before: {join(ups, ", ")}")
+print("Better than the month before: {join(ups ", ")}")
 
 quarters = chunks(amounts 3) |> map(fn(q) = round(sum(q) 2))
 print(to_json({year: 2026 quarters best: best.month} 2))

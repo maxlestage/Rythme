@@ -10,16 +10,16 @@
 #   - `taille(arbre)` : combien de valeurs l'arbre contient ;
 #   - `total(arbre)` : la somme de ses valeurs ;
 #   - `profondeur(arbre)` : le nombre de niveaux (0 pour une Feuille) ;
-#   - `inserer(arbre, x)` : un arbre de recherche est un arbre où les
+#   - `inserer(arbre x)` : un arbre de recherche est un arbre où les
 #     valeurs à gauche d'un nœud sont plus petites que sa valeur, et les
 #     autres à droite ; donnez l'arbre de recherche avec x ajouté (un
 #     nouveau Noeud à la place d'une Feuille) ;
 #   - `en_liste(arbre)` : les valeurs, de gauche à droite.
 #
 # Indices
-#   1. `fn taille(Feuille) = 0` et `fn taille(Noeud(gauche, _, droite)) = ...`.
-#   2. `max(a, b)` donne le plus grand de deux nombres.
-#   3. `inserer` rend un nouvel arbre : `Noeud(inserer(gauche, x), valeur,
+#   1. `fn taille(Feuille) = 0` et `fn taille(Noeud(gauche _ droite)) = ...`.
+#   2. `max(a b)` donne le plus grand de deux nombres.
+#   3. `inserer` rend un nouvel arbre : `Noeud(inserer(gauche x), valeur,
 #      droite)` quand x va à gauche.
 #   4. `en_liste` d'un nœud, c'est : la liste de gauche, puis la valeur,
 #      puis la liste de droite (`+` colle des listes).

@@ -6,19 +6,19 @@
 #
 # Énoncé
 #   Chaque fonction donne un Bool, et aucune n'a besoin de `if` :
-#   - `est_multiple(n, d)` : n est-il un multiple de d ?
-#   - `est_entre(x, bas, haut)` : x est-il entre bas et haut (inclus) ?
+#   - `est_multiple(n d)` : n est-il un multiple de d ?
+#   - `est_entre(x bas haut)` : x est-il entre bas et haut (inclus) ?
 #   - `est_bissextile(annee)` : une année est bissextile quand c'est un
 #     multiple de 4, sauf les multiples de 100 qui ne sont pas multiples de
 #     400 (2000 est bissextile, 1900 ne l'est pas) ; la bibliothèque l'a
 #     aussi, sous le nom `is_leap_year`, mais ici vous écrivez la règle ;
-#   - `ou_exclusif(a, b)` : exactement l'un des deux, a ou b, est-il vrai ?
+#   - `ou_exclusif(a b)` : exactement l'un des deux, a ou b, est-il vrai ?
 #
 # Indices
 #   1. n est un multiple de d quand le reste `n % d` vaut 0.
 #   2. `x >= bas and x <= haut`
 #   3. Écrivez la règle des années bissextiles avec la première fonction :
-#      `est_multiple(annee, 4) and (...)`.
+#      `est_multiple(annee 4) and (...)`.
 #   4. Deux Bools peuvent aussi se comparer avec `!=`.
 #
 # Vérifiez votre travail :  rythme exercise check 05-logique.ry

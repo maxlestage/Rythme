@@ -62,7 +62,7 @@ fn label(t: &Ty, depth: usize) -> Option<String> {
             if r.fields.len() > 4 || !r.exact {
                 fields.push("…".into());
             }
-            format!("{{{}}}", fields.join(", "))
+            format!("{{{}}}", fields.join(" "))
         }
         Ty::Data(d) => {
             let name = d.name.to_string();

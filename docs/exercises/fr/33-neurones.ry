@@ -4,19 +4,19 @@
 # biais, et passe la somme dans une fonction d'activation comme `sigmoid`,
 # qui donne un nombre entre 0 et 1.
 #   sigmoid(0)                     # 0.5
-#   dot([1, 2], [3, 4])            # 11.0
+#   dot([1 2] [3 4])            # 11.0
 #
 # Énoncé
-#   - `neurone(poids, biais, entrees)` : sigmoid(poids · entrees + biais) ;
-#   - `s_active(poids, biais, entrees)` : true quand le neurone donne 0.5 ou
+#   - `neurone(poids biais entrees)` : sigmoid(poids · entrees + biais) ;
+#   - `s_active(poids biais entrees)` : true quand le neurone donne 0.5 ou
 #     plus ;
-#   - `couche(matrice, biais_de, entrees)` : une couche de neurones, un par
+#   - `couche(matrice biais_de entrees)` : une couche de neurones, un par
 #     ligne de la matrice (ses poids) et par biais : la liste de leurs
 #     sorties.
 #
 # Indices
 #   1. `dot` donne la somme pondérée.
-#   2. `matmul(matrice, entrees)` calcule d'un coup toutes les sommes
+#   2. `matmul(matrice entrees)` calcule d'un coup toutes les sommes
 #      pondérées d'une couche ; `vector_add` ajoute les biais ; `map`
 #      applique `sigmoid`.
 #

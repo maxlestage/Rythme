@@ -1,5 +1,5 @@
-//! Slopes, for teaching how a model learns: `derivative(f, x)` and
-//! `gradient(f, xs)`, computed by central differences:
+//! Slopes, for teaching how a model learns: `derivative(f x)` and
+//! `gradient(f xs)`, computed by central differences:
 //!
 //! ```text
 //! f'(x) ≈ (f(x + h) - f(x - h)) / 2h,    h = 0.00001 × max(1, |x|)

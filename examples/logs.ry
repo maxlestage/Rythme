@@ -19,7 +19,7 @@ print("{len(errors)} errors out of {len(requests)} requests:")
 errors |> each(fn(r) = print("  {r.time} {r.status} {r.path}"))
 
 total = requests |> map(fn(r) = int(r.bytes)) |> sum
-print("Bytes sent: {format_number(total)} ({format_number(total / 1048576, 1, "fr")} Mio)")
+print("Bytes sent: {format_number(total)} ({format_number(total / 1048576 1 "fr")} Mio)")
 
 pages = find_all(server_log "/\\w+[.]html")
 print("Pages: {pages}")

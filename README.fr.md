@@ -385,7 +385,7 @@ et des messages en huit langues. Son contenu est décrit dans
   intégrées, comme `regex`), et affichent exactement la même chose ;
   c'est de l'ordre de Python, loin de Rust compilé. Construire un texte avec
   `+` ou `"{acc}..."` et ajouter à une liste (`push`, `xs + [x]`,
-  `[..xs, x]`) prennent un temps constant par ajout : 100 000 ajouts
+  `[..xs x]`) prennent un temps constant par ajout : 100 000 ajouts
   prennent 0,1 s, au lieu de 23 s (textes) et 150 s (listes) avant. Les
   fonctions locales qui s'appellent entre elles ne créent plus de fermeture
   à chaque appel (deux fois plus rapide).
@@ -396,7 +396,7 @@ et des messages en huit langues. Son contenu est décrit dans
   paramètres de chaque fonction, pour signaler les appels qui échouent à
   coup sûr, et l'éditeur montre ces signatures au survol. Les types peuvent
   aussi être écrits là où ils aident à lire le code, et sont alors vérifiés
-  (`fn aire(l: Int, h: Int) -> Int`, `total: Float = 0.0`, `type Arbre(a) =
+  (`fn aire(l: Int h: Int) -> Int`, `total: Float = 0.0`, `type Arbre(a) =
   Feuille | Noeud(gauche: Arbre(a), valeur: a, droite: Arbre(a))`) ; ils ne
   sont jamais obligatoires (voir `rythme help types`).
 - **Outils.** `rythme fmt` met le code en forme dans le style officiel (voir

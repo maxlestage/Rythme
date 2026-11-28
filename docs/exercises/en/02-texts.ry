@@ -7,8 +7,8 @@
 #   Write the four functions below so that their tests pass:
 #   - `greet(name)` gives "Hello, Ada!" for "Ada";
 #   - `shout(text)` gives the text in uppercase followed by "!";
-#   - `initials(first, last)` gives "A.L." for "Ada" and "Lovelace";
-#   - `introduce(name, age)` gives "Ada is 36 years old.".
+#   - `initials(first last)` gives "A.L." for "Ada" and "Lovelace";
+#   - `introduce(name age)` gives "Ada is 36 years old.".
 #
 # Hints
 #   1. "Hello, {name}!" inserts the value of `name` into the text.

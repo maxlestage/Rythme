@@ -415,7 +415,7 @@ messages in eight languages. What it contains is in
   functions, like `regex`), and print exactly the same; that is in the range
   of Python, far from compiled Rust.
   Building a text with `+` or `"{acc}..."` and adding to a list (`push`,
-  `xs + [x]`, `[..xs, x]`) take constant time per addition: 100 000 of them
+  `xs + [x]`, `[..xs x]`) take constant time per addition: 100 000 of them
   take 0.1 s, instead of 23 s (texts) and 150 s (lists) before. Local
   functions that call each other make no closure per call (twice as fast).
 - **Types.** Values are checked at run time (strongly: no silent
@@ -424,7 +424,7 @@ messages in eight languages. What it contains is in
   infers what the parameters of each function must be, to report the calls
   that always fail, and the editor shows these signatures on hover. Types
   may also be written where they help to read the code, and are then checked
-  (`fn area(w: Int, h: Int) -> Int`, `total: Float = 0.0`, `type Tree(a) =
+  (`fn area(w: Int h: Int) -> Int`, `total: Float = 0.0`, `type Tree(a) =
   Leaf | Node(left: Tree(a), value: a, right: Tree(a))`); they are never
   needed (see `rythme help types`).
 - **Tooling.** `rythme fmt` formats the code in the official style (see

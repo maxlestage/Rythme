@@ -30,7 +30,7 @@ either: a new line ends a statement.
   next element; elsewhere `[n -1]` stays `n - 1`.
 - `rythme fmt` writes code without commas. It keeps one only where the next
   element would continue the one before (`[x, -1]`, `[a, [0]]`,
-  `[0, ..xs]`) or after a call without parentheses, never one after the last
+  `[0, ..xs]`), never one after the last
   element, and it checks the syntax tree as always. Values are still shown
   with commas: `print([1 2])` shows `[1, 2]`.
 - Every example, exercise (and its solutions, in the eight languages),
@@ -41,8 +41,14 @@ either: a new line ends a statement.
 - The messages too: the code an error, a warning or the help of a function
   gives as an example is written without commas (`remove(record "name")`,
   `text(x 2)`), in the eight languages, as is the code quoted in the
-  sentences of the manual and of the exercises. Signatures keep their
-  commas (`map(list, f)`), like the values that are shown.
+  sentences of the manual and of the exercises.
+- Signatures and types are shown without commas too: `map(list f)` in the
+  help, the errors, `rythme doc`, the hover and the signature help of the
+  editors (which still read a signature written with commas), `Result(Int
+  Text)` and `{name: Text age: Int}` for a type, `Rect(_ _)` and `[_ ..]`
+  for a case that is missing. A value that is shown keeps its commas
+  (`[1, 2]`, `Rect(1, 2)`, `set(1, 2)`), as do the fixes `rythme fix`
+  writes.
 - The home page of the site says it (a card, a row of the habits table, the
   guided tour), in the eight languages.
 - The language server counts an argument written after a space for its

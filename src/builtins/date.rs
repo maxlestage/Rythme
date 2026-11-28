@@ -1,4 +1,4 @@
-//! Dates and times: records `{year, month, day}`, with `hour`, `minute`,
+//! Dates and times: records `{year month day}`, with `hour`, `minute`,
 //! `second` and `offset` (minutes ahead of UTC) when needed, in the
 //! Gregorian calendar, from the year 1 to the year 9999. No time zone
 //! database: the local offset comes from the system when it gives one, and

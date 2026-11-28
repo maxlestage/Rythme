@@ -23,10 +23,10 @@
 #
 # Indices
 #   1. Chacun des trois feux est un cas du `match`.
-#   2. `[a, b]` accepte les listes d'exactement deux éléments, `[premier, ..]`
+#   2. `[a b]` accepte les listes d'exactement deux éléments, `[premier, ..]`
 #      celles d'au moins un élément : mettez les motifs les plus précis
 #      d'abord.
-#   3. `{titre, famille}` accepte les enregistrements qui ont au moins ces
+#   3. `{titre famille}` accepte les enregistrements qui ont au moins ces
 #      champs.
 #
 # Vérifiez votre travail :  rythme exercise check 23-match.ry

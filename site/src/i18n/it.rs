@@ -221,7 +221,7 @@ pub const IT: Texts = Texts {
         step(
             "I tipi, quando aiutano",
             "Puoi scrivere i tipi dove aiutano a leggere il codice, e rythme check li controlla prima dell'esecuzione. Albero(a) è un albero di valori di uno stesso tipo.",
-            "type Albero(a) = Foglia | Nodo(sinistra: Albero(a) valore: a destra: Albero(a))\n\nfn inserisci(Foglia x) = Nodo(Foglia x Foglia)\nfn inserisci(Nodo(l v r) x) = if x < v then Nodo(inserisci(l x) v r) else Nodo(l v inserisci(r x))\n\nfn totale(t: Albero(Int)) -> Int = match t\n  Foglia -> 0\n  Nodo(l v r) -> totale(l) + v + totale(r)\nend\n\nprint(totale(fold([5 2 8 1] Foglia inserisci)))\n# totale(Nodo(Foglia, \"due\", Foglia)) viene rifiutato prima di eseguire: E027\n",
+            "type Albero(a) = Foglia | Nodo(sinistra: Albero(a) valore: a destra: Albero(a))\n\nfn inserisci(Foglia x) = Nodo(Foglia x Foglia)\nfn inserisci(Nodo(l v r) x) = if x < v then Nodo(inserisci(l x) v r) else Nodo(l v inserisci(r x))\n\nfn totale(t: Albero(Int)) -> Int = match t\n  Foglia -> 0\n  Nodo(l v r) -> totale(l) + v + totale(r)\nend\n\nprint(totale(fold([5 2 8 1] Foglia inserisci)))\n# totale(Nodo(Foglia \"due\" Foglia)) viene rifiutato prima di eseguire: E027\n",
         ),
     ],
     learn_names: "Le parole chiave e le funzioni predefinite sono in inglese, come in ogni linguaggio diffuso, ma i tuoi nomi possono essere in qualsiasi lingua, accenti compresi: città, età, perché.",

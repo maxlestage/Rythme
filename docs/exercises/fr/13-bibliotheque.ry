@@ -2,8 +2,8 @@
 #
 # La plupart des traitements de listes n'ont pas besoin de récursivité :
 # les fonctions intégrées s'en chargent. `1..5` est la liste
-# [1, 2, 3, 4, 5] ; `map(liste, f)` applique f à chaque élément ;
-# `filter(liste, f)` garde les éléments pour lesquels f donne true ; `sum`,
+# [1, 2, 3, 4, 5] ; `map(liste f)` applique f à chaque élément ;
+# `filter(liste f)` garde les éléments pour lesquels f donne true ; `sum`,
 # `len`, `sort`, `reverse`, `take`... `rythme help lists` les montre.
 #
 # Énoncé
@@ -20,7 +20,7 @@
 #      `map(1..n fn(x) = x * x)` (une fonction anonyme, voir
 #      l'exercice 14).
 #   2. `is_even` (est pair) est une fonction intégrée :
-#      `filter(liste, is_even)`.
+#      `filter(liste is_even)`.
 #   3. `1..0` est la liste vide `[]`.
 #   4. `sort` puis `take`.
 #

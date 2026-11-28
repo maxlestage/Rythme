@@ -16,7 +16,7 @@
 //!
 //! The subset: characters, `.`, `[a-z]` and `[^...]`, `\d \w \s` and their
 //! opposites, `\b`, `^ $`, groups `(...)`, `(?:...)` and `(?<name>...)`,
-//! `|`, `* + ?` and `{n}` `{n,}` `{n,m}` (with `?` after them for the
+//! `|`, `* + ?` and `{n}` `{n}` `{n,m}` (with `?` after them for the
 //! shortest), and `(?i)` at the start to ignore the case.
 
 use std::cell::RefCell;
@@ -271,7 +271,7 @@ impl Parser {
         })
     }
 
-    /// `{n}`, `{n,}` or `{n,m}`, starting at the `{`.
+    /// `{n}`, `{n}` or `{n,m}`, starting at the `{`.
     fn count(&mut self) -> Result<(u32, Option<u32>), RegexError> {
         let open = self.pos;
         let bad = |p: &Parser| {

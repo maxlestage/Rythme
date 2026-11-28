@@ -4,19 +4,19 @@
 # vecteur. Les fonctions intégrées `vector_add`, `vector_sub`,
 # `vector_scale`, `dot` et `norm` travaillent dessus, et donnent toujours
 # des Floats.
-#   vector_sub([5, 5], [1, 2])     # [4.0, 3.0]
-#   norm([3, 4])                   # 5.0
+#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   norm([3 4])                   # 5.0
 #
 # Énoncé
-#   - `distance(a, b)` : la distance entre les points a et b (la longueur
+#   - `distance(a b)` : la distance entre les points a et b (la longueur
 #     du vecteur qui va de l'un à l'autre) ;
-#   - `milieu(a, b)` : le point à mi-chemin entre a et b ;
-#   - `le_plus_proche(points, p)` : le point de la liste le plus proche de p.
+#   - `milieu(a b)` : le point à mi-chemin entre a et b ;
+#   - `le_plus_proche(points p)` : le point de la liste le plus proche de p.
 #
 # Indices
 #   1. `distance` est la `norm` d'une différence.
 #   2. À mi-chemin : additionnez les deux points, puis multipliez par 0.5.
-#   3. `min_by(liste, f)` donne l'élément pour lequel f est le plus petit.
+#   3. `min_by(liste f)` donne l'élément pour lequel f est le plus petit.
 #
 # Vérifiez votre travail :  rythme exercise check 31-vecteurs.ry
 #                     ou :  rythme test 31-vecteurs.ry

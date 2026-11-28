@@ -100,9 +100,9 @@ const PIECES: &[&str] = &[
     "zip(",
     "zip([1], [\"a\"], [true])",
     "format(\"{}\", ",
-    "word_wrap(\"héllo wörld\", 3)",
-    "center(\"日本\", 9, \"·\")",
-    "edit_distance(\"é\", \"👍\")",
+    "word_wrap(\"héllo wörld\" 3)",
+    "center(\"日本\" 9 \"·\")",
+    "edit_distance(\"é\" \"👍\")",
     "snake_case(\"HéllöWörld\")",
     "print(",
     "map",
@@ -118,7 +118,7 @@ const PIECES: &[&str] = &[
     ":ok",
 ];
 
-const SEED: &str = "## Adds one.\nfn add(x: Int) -> Int = x + 1\n\ntype Tree(a) = Leaf | Node(l: Tree(a), v: a, r: Tree(a))\n\nxs = [1, 2, 3] |> map(add)\ns = \"héllo 👍🏽 日本\"\nprint(\"{s} {xs}\")\nmatch xs\n  [a, ..rest] -> print(a)\n  [] -> print(0)\nend\ntest \"add\" = assert_eq(add(1), 2)\n";
+const SEED: &str = "## Adds one.\nfn add(x: Int) -> Int = x + 1\n\ntype Tree(a) = Leaf | Node(l: Tree(a), v: a, r: Tree(a))\n\nxs = [1, 2, 3] |> map(add)\ns = \"héllo 👍🏽 日本\"\nprint(\"{s} {xs}\")\nmatch xs\n  [a, ..rest] -> print(a)\n  [] -> print(0)\nend\ntest \"add\" = assert_eq(add(1) 2)\n";
 
 const ENCODINGS: &[&str] = &["utf-8", "utf-16", "utf-32"];
 

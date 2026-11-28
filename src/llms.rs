@@ -85,7 +85,7 @@ pub fn full() -> String {
 
 fn builtin_section() -> String {
     let mut out = String::from(
-        "\n## Built-in functions\n\nAlways available, no import. `f(x, y)` can also be written `x.f(y)` or `x |> f(y)`. One line each: signature, then what it does. `rythme help NAME` shows the details and an example.\n",
+        "\n## Built-in functions\n\nAlways available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)`. One line each: signature, then what it does. `rythme help NAME` shows the details and an example.\n",
     );
     for cat in Category::ALL {
         out.push_str(&format!("\n### {}\n\n", cat.title()));
@@ -153,9 +153,9 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 8. Texts are written with `"` and put values in with braces: `"total: {x}"`. No f-strings, no `%` or `.format`, and `"a" + 1` is an error: write `"a{1}"` or `"a" + text(1)`.
 9. Logic is written with words: `and`, `or`, `not`. Equality: `==` and `!=` (not `===`, `<>`). Booleans are `true` and `false` (lowercase).
 10. No braces or colons for blocks: a function body, `match`, `do` and blocks given to calls end with `end`.
-11. `value.f(args)` calls `f(value, args)`: `xs.map(f)` is `map(xs, f)`, `"hi".upper()` is `upper("hi")`, `xs.len` is `len(xs)`. Pipes too: `xs |> map(f)`.
+11. `value.f(args)` calls `f(value args)`: `xs.map(f)` is `map(xs f)`, `"hi".upper()` is `upper("hi")`, `xs.len` is `len(xs)`. Pipes too: `xs |> map(f)`.
 12. Choose by shape with `match value ... end` and cases `pattern -> result`.
-13. Records are `{name: "Ada", age: 36}`; read with `p.name`; a changed copy is `{..p age: 37}`. Your own types: `type Shape = Circle(radius) | Rect(w, h)`. No classes, no `self`, no `new`.
+13. Records are `{name: "Ada", age: 36}`; read with `p.name`; a changed copy is `{..p age: 37}`. Your own types: `type Shape = Circle(radius) | Rect(w h)`. No classes, no `self`, no `new`.
 14. Tests are part of the language: `test "name" = assert_eq(actual expected)`, run by `rythme test`.
 15. Several files: `use geometry` (the file `geometry.ry`), then `geometry.area(2)`. Names starting with `_` stay private to their file. No `import`.
 16. Comments start with `#`; `##` above a function or a type documents it.
@@ -247,7 +247,7 @@ item 2
 [3, 2]
 ```
 
-`x |> f(y)` is `f(x, y)`. A block `do |x| ... end` (or `{ |x| ... }`) is a function given as the last argument.
+`x |> f(y)` is `f(x y)`. A block `do |x| ... end` (or `{ |x| ... }`) is a function given as the last argument.
 
 ### Conditions, `match` and patterns
 
@@ -385,11 +385,11 @@ Packages: `rythme search WORDS` finds them in the package index, `rythme add NAM
 
 ### Written types (optional)
 
-`fn area(width: Int height: Int) -> Int = width * height`, `total: Float = 0.0`, `List(Int)` or `[Int]`, `Option(Text)`, `Result(Int, Text)`, `{name: Text}`, `fn(Int) -> Int`. They are never needed; `rythme check` verifies them (E027). A type may take types: `type Tree(a) = Leaf | Node(left: Tree(a), value: a, right: Tree(a))`, then `fn total(t: Tree(Int)) -> Int`; fields keep their names, and a type variable is one lowercase letter (`a`, never `item` or `T`).
+`fn area(width: Int height: Int) -> Int = width * height`, `total: Float = 0.0`, `List(Int)` or `[Int]`, `Option(Text)`, `Result(Int Text)`, `{name: Text}`, `fn(Int) -> Int`. They are never needed; `rythme check` verifies them (E027). A type may take types: `type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))`, then `fn total(t: Tree(Int)) -> Int`; fields keep their names, and a type variable is one lowercase letter (`a`, never `item` or `T`).
 
 ### Input and output
 
-`print(a, b)` (or `puts`) writes a line; `input("prompt")` reads one; `input_lines()` reads all of the standard input; `args()` and `options()` give the command line; `read_file(path)` and `write_file(path, text)` give a `Result`; `exit(code)` stops.
+`print(a b)` (or `puts`) writes a line; `input("prompt")` reads one; `input_lines()` reads all of the standard input; `args()` and `options()` give the command line; `read_file(path)` and `write_file(path text)` give a `Result`; `exit(code)` stops.
 "#;
 
 const MISTAKES: &str = r#"
@@ -424,7 +424,7 @@ const MISTAKES: &str = r#"
 | `s.split(",")` | `split(s ",")` |
 | `d["key"]` on a missing key, `d.get("k", 0)` | `get(d "key")` gives an Option: `unwrap_or(get(d "key") 0)` |
 | `{"a": 1}` as a dictionary with any keys | a record `{a: 1}` for names, or `dict([["a" 1]])` |
-| `class Point: ...` | `type Point = Point(x, y)` or a record `{x: 1, y: 2}` |
+| `class Point: ...` | `type Point = Point(x y)` or a record `{x: 1, y: 2}` |
 | `import math` / `require "x"` | `use math` (a file `math.ry`), then `math.f(...)` |
 | `print("a", end="")` | `print("a")` writes a line; build the text first |
 | `switch x { case 1: ... }` | `match x` with `1 -> ...` cases, then `end` |

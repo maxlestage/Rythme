@@ -6,8 +6,8 @@
 # la fonction (un appel terminal), rien n'attend, et il n'y a pas de limite.
 # Un paramètre de plus, l'accumulateur, porte le résultat construit
 # jusque-là :
-#   fn somme_depuis(0, total) = total
-#   fn somme_depuis(n, total) = somme_depuis(n - 1, total + n)
+#   fn somme_depuis(0 total) = total
+#   fn somme_depuis(n total) = somme_depuis(n - 1 total + n)
 #
 # Énoncé
 #   - `grande_somme(n)` : 1 + 2 + ... + n, qui doit marcher pour
@@ -22,11 +22,11 @@
 # Indices
 #   1. `grande_somme(n)` peut simplement appeler une fonction auxiliaire :
 #      `somme_depuis(n 0)`.
-#   2. `syracuse_depuis(n, etapes)` : quand n vaut 1, la réponse est
+#   2. `syracuse_depuis(n etapes)` : quand n vaut 1, la réponse est
 #      `etapes`.
 #   3. `fib(n) = fib(n - 1) + fib(n - 2)` est juste mais très lent, car il
 #      recalcule sans cesse les mêmes nombres. Portez plutôt les deux
-#      derniers nombres : `fib_depuis(n, a, b)`, où a et b sont deux nombres
+#      derniers nombres : `fib_depuis(n a b)`, où a et b sont deux nombres
 #      de Fibonacci voisins, en commençant par `fib_depuis(n 0 1)`.
 #
 # Vérifiez votre travail :  rythme exercise check 09-accumulateurs.ry

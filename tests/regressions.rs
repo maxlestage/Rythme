@@ -40,25 +40,19 @@ fn sorting_mixed_values_is_an_error_not_a_crash() {
     items[8] = "float(\"nan\")".into();
     fails(&format!("print(sort([{}]))", items.join(", ")), "E005");
     fails(
-        &format!(
-            "print(sort_by([{}], fn(x) = if x == 5 then \"a\" else x))",
-            (0..30).map(|i| i.to_string()).collect::<Vec<_>>().join(", ")
-        ),
+        &format!("print(sort_by([{}] fn(x) = if x == 5 then \"a\" else x))", (0..30).map(|i| i.to_string()).collect::<Vec<_>>().join(", ")),
         "E005",
     );
-    ok(
-        "print(sort([3, 1.5, 2]), sort([[2, 1], [1, 5], [1, 2]]), sort([\"b\", \"a\"]))",
-        "[1.5, 2, 3] [[1, 2], [1, 5], [2, 1]] [\"a\", \"b\"]",
-    );
+    ok("print(sort([3 1.5 2]) sort([[2 1] [1 5] [1 2]]) sort([\"b\" \"a\"]))", "[1.5, 2, 3] [[1, 2], [1, 5], [2, 1]] [\"a\", \"b\"]");
 }
 
 #[test]
 fn very_deep_values_can_be_built_shown_compared_and_freed() {
     ok(
-        "type L = Nil | Cons(head, tail)\nfn build(0, acc) = acc\nfn build(n, acc) = build(n - 1, Cons(n, acc))\nxs = build(300000, Nil)\nys = build(300000, Nil)\nprint(len(text(xs)), xs == ys, len(unique([xs, ys])))",
+        "type L = Nil | Cons(head tail)\nfn build(0 acc) = acc\nfn build(n acc) = build(n - 1 Cons(n acc))\nxs = build(300000 Nil)\nys = build(300000 Nil)\nprint(len(text(xs)) xs == ys len(unique([xs ys])))",
         "4088898 true 1",
     );
-    ok("fn b(0, acc) = acc\nfn b(n, acc) = b(n - 1, [n, acc])\nprint(len(text(b(300000, []))))", "2888897");
+    ok("fn b(0 acc) = acc\nfn b(n acc) = b(n - 1 [n acc])\nprint(len(text(b(300000, []))))", "2888897");
 }
 
 #[test]
@@ -79,7 +73,7 @@ fn a_closed_output_stops_the_program_quietly() {
 
 #[test]
 fn repeating_an_empty_list_a_huge_number_of_times_is_instant() {
-    ok("print(repeat([], 9223372036854775807), len(repeat(\"\", 9223372036854775807)))", "[] 0");
+    ok("print(repeat([] 9223372036854775807) len(repeat(\"\" 9223372036854775807)))", "[] 0");
 }
 
 #[test]
@@ -158,8 +152,8 @@ fn texts_that_grow_without_end_stop_with_an_error_not_out_of_memory() {
     for code in [
         "fn grow(s) = grow(s + s)\nprint(grow(\"ab\"))",
         "fn grow(s) = grow(\"{s}{s}\")\nprint(grow(\"ab\"))",
-        "print(len(join(repeat([repeat(\"x\", 60000000)], 2))))",
-        "print(len(replace(repeat(\"a\", 30000000), \"a\", \"abcd\")))",
+        "print(len(join(repeat([repeat(\"x\" 60000000)] 2))))",
+        "print(len(replace(repeat(\"a\" 30000000) \"a\" \"abcd\")))",
     ] {
         let r = fails(code, "E023");
         assert!(r.stderr.contains("this text would be too large"), "{}", r.stderr);
@@ -177,11 +171,8 @@ fn fail_with_an_empty_message_still_says_something() {
 #[test]
 fn the_negation_of_the_smallest_whole_number_is_exact() {
     ok("print(-(-9223372036854775808))", "9223372036854775808");
-    ok("print(- -9223372036854775808, abs(-9223372036854775808))", "9223372036854775808 9223372036854775808");
-    ok(
-        "x = -9223372036854775808\nprint(-x, -(-x) == x, x // -1, x * -1)",
-        "9223372036854775808 true 9223372036854775808 9223372036854775808",
-    );
+    ok("print(- -9223372036854775808 abs(-9223372036854775808))", "9223372036854775808 9223372036854775808");
+    ok("x = -9223372036854775808\nprint(-x -(-x) == x x // -1 x * -1)", "9223372036854775808 true 9223372036854775808 9223372036854775808");
     ok("print(match -9223372036854775808\n  -9223372036854775808 -> \"min\"\n  _ -> \"other\"\nend)", "min");
 }
 
@@ -196,7 +187,7 @@ fn powers_without_a_value_are_errors() {
 
 #[test]
 fn decimal_remainders_are_exact_and_follow_the_divisor() {
-    ok("print(5.0 % 1e400, -5.0 % 1e400, 1e20 % 3.0, -7.5 % 2.0, 7.5 % -2.0, 5 % 3.0)", "5.0 inf 1.0 0.5 -0.5 2.0");
+    ok("print(5.0 % 1e400 -5.0 % 1e400 1e20 % 3.0 -7.5 % 2.0 7.5 % -2.0 5 % 3.0)", "5.0 inf 1.0 0.5 -0.5 2.0");
 }
 
 #[test]
@@ -207,15 +198,15 @@ fn nan_is_explained_and_rounding_huge_numbers_keeps_them() {
         let r = fails(code, "E022");
         assert!(r.stderr.contains("`nan`"), "{}", r.stderr);
     }
-    ok("print(round(1e307, 2), round(-1.7e308, 1), round(2.345, 2))", "1e307 -1.7e308 2.35");
+    ok("print(round(1e307 2) round(-1.7e308 1) round(2.345 2))", "1e307 -1.7e308 2.35");
 }
 
 #[test]
 fn whole_and_decimal_numbers_compare_exactly() {
-    ok("print(9007199254740993 == 9007199254740992.0, 9007199254740993 > 9007199254740992.0, 1 == 1.0)", "false true true");
+    ok("print(9007199254740993 == 9007199254740992.0 9007199254740993 > 9007199254740992.0 1 == 1.0)", "false true true");
     ok("print(match 9007199254740992.0\n  9007199254740993 -> \"wrong\"\n  _ -> \"right\"\nend)", "right");
     // `sort` follows `<`: [1.0] < [1, 2].
-    ok("print(sort([[1, 2], [1.0]]), [1.0] < [1, 2])", "[[1.0], [1, 2]] true");
+    ok("print(sort([[1 2] [1.0]]) [1.0] < [1 2])", "[[1.0], [1, 2]] true");
 }
 
 #[test]
@@ -233,10 +224,10 @@ fn and_or_check_that_a_call_on_their_right_gives_a_bool() {
 #[test]
 fn values_of_a_type_are_ordered_by_constructor() {
     ok(
-        "print(sort([Some(2), None, Some(1)]), sort([Err(1), Ok(2)]), None < Some(0), max([None, Some(3)]))",
+        "print(sort([Some(2) None Some(1)]) sort([Err(1) Ok(2)]) None < Some(0) max([None Some(3)]))",
         "[None, Some(1), Some(2)] [Ok(2), Err(1)] true Some(3)",
     );
-    ok("type Size = Small | Medium | Large\nprint(sort([Large, Small, Medium]), Small < Large)", "[Small, Medium, Large] true");
+    ok("type Size = Small | Medium | Large\nprint(sort([Large Small Medium]) Small < Large)", "[Small, Medium, Large] true");
 }
 
 #[test]
@@ -255,7 +246,7 @@ fn a_record_pattern_cannot_name_the_other_fields() {
 fn a_test_stopped_by_question_mark_or_ending_with_err_fails() {
     let file = temp_file(
         "tests_q.ry",
-        "test \"q\"\n  x = parse_int(\"abc\")?\n  assert_eq(x, 1)\nend\ntest \"err\" = Err(\"bad\")\ntest \"none\" = None\ntest \"ok\" = assert_eq(1, 1)\n",
+        "test \"q\"\n  x = parse_int(\"abc\")?\n  assert_eq(x 1)\nend\ntest \"err\" = Err(\"bad\")\ntest \"none\" = None\ntest \"ok\" = assert_eq(1 1)\n",
     );
     let r = rythme(&["test", file.to_str().unwrap()]);
     assert_eq!(r.code, 1);
@@ -264,7 +255,7 @@ fn a_test_stopped_by_question_mark_or_ending_with_err_fails() {
 
 #[test]
 fn a_line_starting_with_minus_is_not_silently_dropped() {
-    let r = fails("fn net(gross, tax)\n  result = gross\n    + 100\n    - tax\n  result\nend\nprint(net(1000, 300))", "E024");
+    let r = fails("fn net(gross tax)\n  result = gross\n    + 100\n    - tax\n  result\nend\nprint(net(1000 300))", "E024");
     assert!(r.stderr.contains("starts with `-`"), "{}", r.stderr);
     fails("total = 10\n- 3\nprint(total)", "E024");
     fails("fn f(x)\n  x + 1\n  x\nend", "E024");
@@ -273,18 +264,18 @@ fn a_line_starting_with_minus_is_not_silently_dropped() {
 
 #[test]
 fn question_mark_index_and_field_apply_to_the_result_of_a_pipe_step() {
-    ok("fn parse(s)\n  n = s |> trim |> parse_int?\n  Ok(n * 2)\nend\nprint(parse(\" 21 \"), parse(\"x\") |> is_err)", "Ok(42) true");
+    ok("fn parse(s)\n  n = s |> trim |> parse_int?\n  Ok(n * 2)\nend\nprint(parse(\" 21 \") parse(\"x\") |> is_err)", "Ok(42) true");
     ok("fn f(s) = Ok((s |> trim |> parse_int()?) + 1)\nprint(f(\" 1 \"))", "Ok(2)");
     let r = fails("fn f(s) = Ok(s |> trim |> parse_int()? + 1)", "E001");
     assert!(r.stderr.contains("in parentheses"), "{}", r.stderr);
-    ok("print([3, 1, 2] |> sort()[0], [3, 1, 2] |> sort |> reverse()[0], {a: {b: 7}} |> fn(r) = r.a |> fn(x) = x.b)", "1 3 7");
+    ok("print([3 1 2] |> sort()[0] [3 1 2] |> sort |> reverse()[0] {a: {b: 7}} |> fn(r) = r.a |> fn(x) = x.b)", "1 3 7");
     ok("r = {double: fn(x) = x * 2}\nprint(21 |> r.double)", "42");
 }
 
 #[test]
 fn unique_uses_the_same_equality_as_double_equals() {
     ok(
-        "print(len(unique([fn(x) = x + 1, fn(x) = x * 100])), unique([1, 1.0, 2]), unique([{a: 1, b: 2}, {b: 2, a: 1}]))",
+        "print(len(unique([fn(x) = x + 1 fn(x) = x * 100])) unique([1 1.0 2]) unique([{a: 1 b: 2} {b: 2 a: 1}]))",
         "2 [1, 2] [{a: 1, b: 2}]",
     );
 }
@@ -292,20 +283,20 @@ fn unique_uses_the_same_equality_as_double_equals() {
 #[test]
 fn calls_on_the_right_of_and_or_are_tail_calls() {
     ok(
-        "fn all_pos([]) = true\nfn all_pos([x, ..rest]) = x > 0 and all_pos(rest)\nprint(all_pos(1..300000), all_pos([1, -1, 2]))",
+        "fn all_pos([]) = true\nfn all_pos([x ..rest]) = x > 0 and all_pos(rest)\nprint(all_pos(1..300000) all_pos([1 -1 2]))",
         "true false",
     );
-    ok("fn any_neg([]) = false\nfn any_neg([x, ..rest]) = x < 0 or any_neg(rest)\nprint(any_neg(1..300000))", "false");
+    ok("fn any_neg([]) = false\nfn any_neg([x ..rest]) = x < 0 or any_neg(rest)\nprint(any_neg(1..300000))", "false");
 }
 
 #[test]
 fn whole_number_edge_cases() {
     ok(
-        "print((-9223372036854775807 - 1) % -1, 1 ** 5000000000, 0 ** 5000000000, (-1) ** 5000000001, -9223372036854775808)",
+        "print((-9223372036854775807 - 1) % -1 1 ** 5000000000 0 ** 5000000000 (-1) ** 5000000001 -9223372036854775808)",
         "0 1 0 -1 -9223372036854775808",
     );
     ok(
-        "print(9223372036854775808, -9223372036854775809, 0xFFFFFFFFFFFFFFFF)",
+        "print(9223372036854775808 -9223372036854775809 0xFFFFFFFFFFFFFFFF)",
         "9223372036854775808 -9223372036854775809 18446744073709551615",
     );
     fails(&format!("print({})", "9".repeat(100_001)), "E023");
@@ -316,15 +307,15 @@ fn whole_number_edge_cases() {
 
 #[test]
 fn record_fields_can_be_called_even_when_a_function_has_the_same_name() {
-    ok("calc = {sum: fn(a, b) = a + b}\nprint(calc.sum(1, 2))", "3");
-    ok("fn helper(a) = a\nobj = {helper: fn(a, b) = a * b}\nprint(obj.helper(6, 7), helper(1))", "42 1");
+    ok("calc = {sum: fn(a b) = a + b}\nprint(calc.sum(1 2))", "3");
+    ok("fn helper(a) = a\nobj = {helper: fn(a b) = a * b}\nprint(obj.helper(6 7) helper(1))", "42 1");
 }
 
 #[test]
 fn nested_patterns_count_as_handled() {
     let r = rythme(&["-e", "print(match Some(Some(3))\n  Some(Some(n)) -> n\n  Some(None) -> 0\n  None -> -1\nend)"]);
     assert!(r.stderr.is_empty(), "{}", r.stderr);
-    let r = rythme(&["-e", "print(match Ok([1])\n  Ok([first, ..]) -> first\n  Ok([]) -> 0\n  Err(_) -> -1\nend)"]);
+    let r = rythme(&["-e", "print(match Ok([1])\n  Ok([first ..]) -> first\n  Ok([]) -> 0\n  Err(_) -> -1\nend)"]);
     assert!(r.stderr.is_empty(), "{}", r.stderr);
     let r = warns("print(match Some(Some(3))\n  Some(Some(n)) -> n\n  None -> -1\nend)", "W002");
     assert!(r.stderr.contains("Some(None)"), "{}", r.stderr);
@@ -332,14 +323,14 @@ fn nested_patterns_count_as_handled() {
 
 #[test]
 fn record_and_unit_patterns_do_not_match_everything() {
-    let r = rythme(&["-e", "fn d({name}) = name\nfn d(_) = \"anonymous\"\nprint(d({id: 3}), d(42), d({name: \"Ada\"}))"]);
+    let r = rythme(&["-e", "fn d({name}) = name\nfn d(_) = \"anonymous\"\nprint(d({id: 3}) d(42) d({name: \"Ada\"}))"]);
     assert_eq!(r.stdout.trim(), "anonymous anonymous Ada");
     assert!(r.stderr.is_empty(), "{}", r.stderr);
-    let r = rythme(&["-e", "fn f(x) = match x\n  () -> 0\n  _ -> 1\nend\nprint(f(()), f(1))"]);
+    let r = rythme(&["-e", "fn f(x) = match x\n  () -> 0\n  _ -> 1\nend\nprint(f(()) f(1))"]);
     assert_eq!(r.stdout.trim(), "0 1");
     assert!(r.stderr.is_empty(), "{}", r.stderr);
     // A single-constructor pattern only accepts everything when the value is of its type.
-    let r = rythme(&["-e", "type P = P(a, b)\nfn f(P(a, b)) = a + b\nfn f(_) = 0\nprint(f(P(1, 2)), f(5))"]);
+    let r = rythme(&["-e", "type P = P(a b)\nfn f(P(a b)) = a + b\nfn f(_) = 0\nprint(f(P(1 2)) f(5))"]);
     assert_eq!(r.stdout.trim(), "3 0");
     assert!(r.stderr.is_empty(), "{}", r.stderr);
 }
@@ -369,9 +360,9 @@ fn a_match_can_be_written_on_several_lines_inside_a_text() {
 
 #[test]
 fn definitions_accept_the_patterns_of_match() {
-    ok("[a, ..] = [1, 2]\n{name, ..} = {name: \"Ada\", age: 36}\n[b, .._] = [3]\nprint(a, name, b)", "1 Ada 3");
+    ok("[a, ..] = [1, 2]\n{name, ..} = {name: \"Ada\", age: 36}\n[b, .._] = [3]\nprint(a name b)", "1 Ada 3");
     ok("fn f()\n  [x, ..] = [7, 8]\n  {y, ..} = {y: 9, z: 0}\n  x + y\nend\nprint(f())", "16");
-    ok("[1, x] = [1, 2]\nSome(-1 | 0) = Some(0)\n(z) = 4\nprint(x, z)", "2 4");
+    ok("[1, x] = [1, 2]\nSome(-1 | 0) = Some(0)\n(z) = 4\nprint(x z)", "2 4");
 }
 
 #[test]
@@ -396,25 +387,23 @@ fn the_types_of_rythme_cannot_be_redefined() {
 
 #[test]
 fn local_functions_are_checked_before_running() {
-    let r = rythme(&[
-        "check",
-        temp_file("local.ry", "fn f()\n  fn g(a) = a\n  h = fn(a, b) = a + b\n  g(1, 2) + h(1)\nend\n").to_str().unwrap(),
-    ]);
+    let r =
+        rythme(&["check", temp_file("local.ry", "fn f()\n  fn g(a) = a\n  h = fn(a b) = a + b\n  g(1 2) + h(1)\nend\n").to_str().unwrap()]);
     assert_eq!(r.code, 1);
     assert_eq!(r.stderr.matches("error[E004]").count(), 2, "{}", r.stderr);
 }
 
 #[test]
 fn misspelled_method_names_are_reported_before_running() {
-    ok("print([1, 2].len())", "2");
-    let r = rythme(&["check", temp_file("method.ry", "print([1, 2].lenght())\n").to_str().unwrap()]);
+    ok("print([1 2].len())", "2");
+    let r = rythme(&["check", temp_file("method.ry", "print([1 2].lenght())\n").to_str().unwrap()]);
     assert!(r.stderr.contains("warning[W005]") && r.stderr.contains("`len`"), "{}", r.stderr);
 }
 
 #[test]
 fn question_mark_in_a_guard_returns_from_the_function() {
     ok(
-        "fn g(x) if parse_int(x)? > 0 = Ok(\"pos\")\nfn g(_) = Ok(\"other\")\nprint(g(\"5\"), g(\"-1\"), is_err(g(\"z\")))",
+        "fn g(x) if parse_int(x)? > 0 = Ok(\"pos\")\nfn g(_) = Ok(\"other\")\nprint(g(\"5\") g(\"-1\") is_err(g(\"z\")))",
         "Ok(\"pos\") Ok(\"other\") true",
     );
 }
@@ -429,13 +418,13 @@ fn messages_give_the_right_advice() {
     assert!(r.stderr.contains("x + 1"), "{}", r.stderr);
     let r = fails("fn f(x) => x", "E001");
     assert!(r.stderr.contains("functions use `=`"), "{}", r.stderr);
-    let r = warns("fn f(r)\n  {name, age} = r\n  name\nend\nprint(f({name: 1, age: 2}))", "W001");
+    let r = warns("fn f(r)\n  {name, age} = r\n  name\nend\nprint(f({name: 1 age: 2}))", "W001");
     assert!(r.stderr.contains("age: _age"), "{}", r.stderr);
     let r = fails("type A = X | Y\ntype B = X | Z", "E011");
     assert!(r.stderr.contains("constructor belongs to a single type"), "{}", r.stderr);
     let r = fails("print(match Some(1)\n  Some(x) | Ok(x) -> x\n  _ -> 0\nend)", "E001");
     assert_eq!(r.stderr.matches("error[").count(), 1, "{}", r.stderr);
-    ok("print(type_of(Some), parse_float(\"1_000.5\"), float(\"2_000.5\"))", "Function Ok(1000.5) 2000.5");
+    ok("print(type_of(Some) parse_float(\"1_000.5\") float(\"2_000.5\"))", "Function Ok(1000.5) 2000.5");
 }
 
 #[test]
@@ -593,7 +582,7 @@ fn hints_fit_the_mistake() {
     assert_eq!(r.stderr.matches("`_ -> ...`").count(), 1, "{}", r.stderr);
     let r = fails("x = Some(Some(1))??", "E016");
     assert_eq!(r.stderr.matches("error[E016]").count(), 1, "{}", r.stderr);
-    let r = fails("print(random(1, 2, 3))", "E004");
+    let r = fails("print(random(1 2 3))", "E004");
     assert!(r.stderr.contains("random(list)"), "{}", r.stderr);
 }
 
@@ -666,9 +655,9 @@ fn a_name_defined_further_down_in_a_block_is_explained() {
 #[test]
 fn padding_counts_the_size_of_the_text_like_every_text() {
     // `é` takes 2 bytes: 99 999 999 of them are more than 100 MB.
-    let r = fails("print(len(pad_left(\"a\", 99999999, \"é\")))", "E023");
+    let r = fails("print(len(pad_left(\"a\" 99999999 \"é\")))", "E023");
     assert!(r.stderr.contains("more than 100 MB"), "{}", r.stderr);
-    ok("print(len(pad_left(\"a\", 3, \"é\")))", "3");
+    ok("print(len(pad_left(\"a\" 3 \"é\")))", "3");
 }
 
 #[test]

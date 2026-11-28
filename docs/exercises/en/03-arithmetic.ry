@@ -6,10 +6,10 @@
 #
 # Statement
 #   - `square(x)`: x times x;
-#   - `average(a, b)`: the average of two numbers;
+#   - `average(a b)`: the average of two numbers;
 #   - `fahrenheit(celsius)`: the temperature in degrees Fahrenheit
 #     (multiply by 9, divide by 5, add 32);
-#   - `hypotenuse(a, b)`: the long side of a right triangle whose two other
+#   - `hypotenuse(a b)`: the long side of a right triangle whose two other
 #     sides are a and b (the square root of a² + b²);
 #   - `minutes_and_seconds(total)`: for a number of seconds, a text like
 #     "2 min 5 s" (for 125).

@@ -2,7 +2,7 @@
 #
 # `type` defines a new kind of value, with one constructor for each
 # possible form:
-#   type Pet = Dog(name) | Cat(name, lives) | Fish
+#   type Pet = Dog(name) | Cat(name lives) | Fish
 # A function can have one definition per constructor:
 #   fn sound(Dog(_)) = "woof"
 #

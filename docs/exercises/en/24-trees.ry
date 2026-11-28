@@ -9,16 +9,16 @@
 #   - `size(tree)`: how many values the tree holds;
 #   - `total(tree)`: the sum of its values;
 #   - `depth(tree)`: the number of levels (0 for a Leaf);
-#   - `insert(tree, x)`: a search tree is a tree where the values on the
+#   - `insert(tree x)`: a search tree is a tree where the values on the
 #     left of a node are smaller than its value, and the others on the
 #     right; give the search tree with x added (a new Node in place of a
 #     Leaf);
 #   - `to_list(tree)`: the values, from left to right.
 #
 # Hints
-#   1. `fn size(Leaf) = 0` and `fn size(Node(left, _, right)) = ...`.
-#   2. `max(a, b)` gives the larger of two numbers.
-#   3. `insert` gives a new tree: `Node(insert(left, x), value, right)`
+#   1. `fn size(Leaf) = 0` and `fn size(Node(left _ right)) = ...`.
+#   2. `max(a b)` gives the larger of two numbers.
+#   3. `insert` gives a new tree: `Node(insert(left x), value, right)`
 #      when x goes to the left.
 #   4. `to_list` of a node is: the list of the left, then the value, then
 #      the list of the right (`+` joins lists).

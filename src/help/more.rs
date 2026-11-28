@@ -35,8 +35,8 @@ const LISTS_EN: &str = r##"More functions on lists
   rotate_by([1 2 3] 1)                 # [2, 3, 1]
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
-  permutations(xs)   cartesian_product(xs, ys)   unzip(pairs)   zip(xs, ys, zs)
-  filter_map(xs, f)   chunk_by(xs, f)   unique_by(xs, f)   count_by(xs, f)"##;
+  permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"##;
 
 const LISTS_FR: &str = r##"D'autres fonctions sur les listes
   find_index([3 8 5] is_even)          # Some(1)
@@ -47,8 +47,8 @@ const LISTS_FR: &str = r##"D'autres fonctions sur les listes
   rotate_by([1 2 3] 1)                 # [2, 3, 1]
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
-  permutations(xs)   cartesian_product(xs, ys)   unzip(paires)   zip(xs, ys, zs)
-  filter_map(xs, f)   chunk_by(xs, f)   unique_by(xs, f)   count_by(xs, f)"##;
+  permutations(xs)   cartesian_product(xs ys)   unzip(paires)   zip(xs ys zs)
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"##;
 
 const TEXT_EN: &str = r##"More functions on texts
   format(3.14159 ".2f")         # "3.14"  (the format specs of Python: ">8", ",d", ".1%", "#x"...)
@@ -60,7 +60,7 @@ const TEXT_EN: &str = r##"More functions on texts
   snake_case("helloWorld")       # "hello_world"  (and camel_case, kebab_case)
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(text 40)            # lines of at most 40 characters
-  to_base(255, 16)   from_base("ff", 16)    # "ff" and Ok(255)
+  to_base(255 16)   from_base("ff" 16)    # "ff" and Ok(255)
   edit_distance("kitten" "sitting")        # 3"##;
 
 const TEXT_FR: &str = r##"D'autres fonctions sur les textes
@@ -73,7 +73,7 @@ const TEXT_FR: &str = r##"D'autres fonctions sur les textes
   snake_case("helloWorld")       # "hello_world"  (et camel_case, kebab_case)
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(texte 40)           # des lignes d'au plus 40 caractères
-  to_base(255, 16)   from_base("ff", 16)    # "ff" et Ok(255)
+  to_base(255 16)   from_base("ff" 16)    # "ff" et Ok(255)
   edit_distance("chien" "chine")           # 2"##;
 
 const DICTS_EN: &str = r##"More functions on records and dicts
@@ -82,7 +82,7 @@ const DICTS_EN: &str = r##"More functions on records and dicts
   merge_with(a b fn(x y) = x + y)        # f decides for a key in both
   update(counts "apples" 1 fn(n) = n + 1)  # +1, or 1 when missing
   invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
-  map_keys(r, upper)   symmetric_difference(s, t)   is_disjoint(s, t)"##;
+  map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"##;
 
 const DICTS_FR: &str = r##"D'autres fonctions sur les enregistrements et les dictionnaires
   dig(donnees ["user" "langs" 0])        # Some(...), ou None : tout au fond
@@ -90,7 +90,7 @@ const DICTS_FR: &str = r##"D'autres fonctions sur les enregistrements et les dic
   merge_with(a b fn(x y) = x + y)        # f décide pour une clé présente dans les deux
   update(compte "pommes" 1 fn(n) = n + 1)  # +1, ou 1 quand elle manque
   invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
-  map_keys(r, upper)   symmetric_difference(s, t)   is_disjoint(s, t)"##;
+  map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"##;
 
 const ERRORS_EN: &str = r##"More helpers
   unwrap_or_else(x, fn(e) = ...)   # the default, computed only when it is needed

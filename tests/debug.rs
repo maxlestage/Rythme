@@ -44,15 +44,7 @@ fn session(lang: &str, files: &[(&str, &str)], input: &str) -> (String, i32) {
     (printed, status.code().unwrap_or(-1))
 }
 
-const FACT: &str = "fn fact(0) = 1
-fn fact(n) = n * fact(n - 1)
-
-fn total([], acc) = acc
-fn total([x, ..rest], acc) = total(rest, acc + x)
-
-print(fact(3))
-print(total([1, 2, 3], 0))
-";
+const FACT: &str = "fn fact(0) = 1\nfn fact(n) = n * fact(n - 1)\n\nfn total([] acc) = acc\nfn total([x ..rest] acc) = total(rest acc + x)\n\nprint(fact(3))\nprint(total([1 2 3] 0))\n";
 
 #[track_caller]
 fn has(text: &str, wanted: &[&str]) {
@@ -83,10 +75,10 @@ fn breakpoints_where_print_finish_and_tail_calls() {
             // `finish`: the result, where the function was called.
             "(debug) finish\n`fact` gave 2\n→ main.ry:2  fact(n = 3) · depth 1\n",
             "breakpoint 2 at the start of `total`",
-            "6\n● breakpoint 2: `total` starts\n→ main.ry:5  total([x, ..rest] = [1, 2, 3], acc = 0) · depth 1\n",
+            "6\n● breakpoint 2: `total` starts\n→ main.ry:5  total([x ..rest] = [1, 2, 3], acc = 0) · depth 1\n",
             // A call in tail position takes the place of its caller.
-            "(debug) next\n● breakpoint 2: `total` starts\n→ main.ry:5  total([x, ..rest] = [2, 3], acc = 1) · depth 1\n  (a call in tail position: it took the place of the frame of `total`)\n",
-            "(debug) where\n→ #0 total([x, ..rest] = [2, 3], acc = 1)  main.ry:5 (replaced `total`: tail call)\n  #1 top level  main.ry:8\n",
+            "(debug) next\n● breakpoint 2: `total` starts\n→ main.ry:5  total([x ..rest] = [2, 3], acc = 1) · depth 1\n  (a call in tail position: it took the place of the frame of `total`)\n",
+            "(debug) where\n→ #0 total([x ..rest] = [2, 3], acc = 1)  main.ry:5 (replaced `total`: tail call)\n  #1 top level  main.ry:8\n",
             // An empty line repeats `continue`.
             "total([] = [], acc = 6)",
             "6\nThe program finished. `run` starts it again, `quit` leaves.\n(debug) quit\ndebugger stopped\n",
@@ -97,20 +89,7 @@ fn breakpoints_where_print_finish_and_tail_calls() {
 #[test]
 fn step_into_modules_local_functions_and_blocks() {
     let geometry = "## The area of a square.\nfn area(side)\n  squared = side * side\n  squared\nend\n";
-    let main = "use geometry
-
-fn evens(xs)
-  fn even(0) = true
-  fn even(n) = odd(n - 1)
-  fn odd(0) = false
-  fn odd(n) = even(n - 1)
-  kept = xs |> filter(even)
-  {count: len(kept), area: geometry.area(len(kept))}
-end
-
-r = evens([1, 2])
-print(r)
-";
+    let main = "use geometry\n\nfn evens(xs)\n  fn even(0) = true\n  fn even(n) = odd(n - 1)\n  fn odd(0) = false\n  fn odd(n) = even(n - 1)\n  kept = xs |> filter(even)\n  {count: len(kept), area: geometry.area(len(kept))}\nend\n\nr = evens([1 2])\nprint(r)\n";
     let (out, code) = session(
         "en",
         &[("main.ry", main), ("geometry.ry", geometry)],
@@ -120,7 +99,7 @@ print(r)
     has(
         &out,
         &[
-            "(debug) step\n→ main.ry:12  top level\n  12 | r = evens([1, 2])\n",
+            "(debug) step\n→ main.ry:12  top level\n  12 | r = evens([1 2])\n",
             "(debug) step\n→ main.ry:8  evens(xs = [1, 2]) · depth 1\n  8 |   kept = xs |> filter(even)\n",
             "(debug) step\n→ main.ry:5  even(n = 1) · depth 2\n",
             "(debug) locals\n  n = 1\n",
@@ -142,7 +121,7 @@ print(r)
 
 #[test]
 fn an_error_pauses_where_it_happens() {
-    let main = "fn ratio(a, b)\n  half = b // 2\n  a / (b - half * 2)\nend\nprint(ratio(10, 4))\n";
+    let main = "fn ratio(a b)\n  half = b // 2\n  a / (b - half * 2)\nend\nprint(ratio(10 4))\n";
     let (out, code) = session("en", &[("main.ry", main)], "run\nwhere\nlocals\nprint b % 2\ncontinue\nquit\n");
     assert_eq!(code, 0, "{out}");
     has(
@@ -167,7 +146,7 @@ fn print_only_computes_values() {
     let (out, _) = session(
         "en",
         &[("main.ry", main)],
-        "break f\nrun\nprint print(x)\nprint write_file(\"a.txt\", \"x\")\nprint random()\nprint y\nprint x +\nprint\nx = 2\nprint x\nquit\n",
+        "break f\nrun\nprint print(x)\nprint write_file(\"a.txt\" \"x\")\nprint random()\nprint y\nprint x +\nprint\nx = 2\nprint x\nquit\n",
     );
     has(
         &out,

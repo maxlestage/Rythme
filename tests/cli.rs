@@ -44,14 +44,14 @@ fn help_overview_and_topics() {
         assert!(r.stdout.len() > 100, "topic {topic} is too short");
     }
     let r = rythme(&["help", "map"]);
-    assert!(r.stdout.contains("map(list, f)") && r.stdout.contains("Example"));
+    assert!(r.stdout.contains("map(list f)") && r.stdout.contains("Example"));
     let r = rythme(&["help", "foldl"]);
     assert_eq!(r.code, 2);
     assert!(r.stderr.contains("`fold`"));
     // A Ruby name is the built-in function it names.
     let r = rythme(&["help", "reduce"]);
     assert_eq!(r.code, 0);
-    assert!(r.stdout.contains("the Ruby name of `fold`") && r.stdout.contains("fold(list, start, f)"), "{}", r.stdout);
+    assert!(r.stdout.contains("the Ruby name of `fold`") && r.stdout.contains("fold(list start f)"), "{}", r.stdout);
     let r = rythme(&["help", "fold"]);
     assert!(r.stdout.contains("Same as: `reduce`, `inject`"), "{}", r.stdout);
     let r = rythme(&["help", "ruby"]);
@@ -125,7 +125,7 @@ fn test_command_reports_failures() {
     let dir = std::env::temp_dir().join(format!("rythme-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("t.ry");
-    std::fs::write(&file, "test \"good\" = assert_eq(1 + 1, 2)\ntest \"bad\" = assert_eq(1 + 1, 3)\ntest \"false\" = 1 > 2\n").unwrap();
+    std::fs::write(&file, "test \"good\" = assert_eq(1 + 1 2)\ntest \"bad\" = assert_eq(1 + 1 3)\ntest \"false\" = 1 > 2\n").unwrap();
     let r = rythme(&["test", file.to_str().unwrap()]);
     assert_eq!(r.code, 1);
     assert!(r.stdout.contains("1 passed, 2 failed"), "{}", r.stdout);
@@ -290,9 +290,9 @@ fn programs_from_the_standard_input_and_folders_to_check() {
         let out = child.wait_with_output().unwrap();
         (String::from_utf8_lossy(&out.stdout).into_owned(), out.status.code())
     };
-    assert_eq!(run(&["run", "-", "a", "b"], "print(1 + 1, args())\n"), ("2 [\"a\", \"b\"]\n".into(), Some(0)));
+    assert_eq!(run(&["run", "-", "a", "b"], "print(1 + 1 args())\n"), ("2 [\"a\", \"b\"]\n".into(), Some(0)));
     assert_eq!(run(&["-"], "print(\"stdin\")\n"), ("stdin\n".into(), Some(0)));
-    assert_eq!(run(&["run", "--seed", "3", "-"], "print(random(1, 1000) == random(1, 1000))\n").1, Some(0));
+    assert_eq!(run(&["run", "--seed", "3", "-"], "print(random(1 1000) == random(1 1000))\n").1, Some(0));
     assert_eq!(run(&["run", "-"], "print(nope)\n").1, Some(1));
     // With --format json too: one document, the output kept in it.
     let (doc, code) = run(&["run", "--format", "json", "-", "a"], "print(args())\n");

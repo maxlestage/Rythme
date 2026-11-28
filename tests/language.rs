@@ -7,59 +7,59 @@ use common::{fails, ok, warns};
 #[test]
 fn numbers() {
     ok("print(1 + 2 * 3, (1 + 2) * 3)", "7 9");
-    ok("print(7 / 2, 7 // 2, -7 // 2, 7 % 3, -7 % 3)", "3.5 3 -4 1 2");
-    ok("print(2 ** 10, 2 ** -1, -2 ** 2)", "1024 0.5 -4");
-    ok("print(1_000_000, 0xff, 0b101, 1.5e3)", "1000000 255 5 1500.0");
-    ok("print(0.1 + 0.2, 3.0, 1 + 0.5)", "0.30000000000000004 3.0 1.5");
-    ok("print(1 == 1.0, 2 < 3, \"a\" < \"b\", [1, 2] < [1, 3])", "true true true true");
-    ok("print(abs(-3), min(3, 1, 2), max([4, 8]), floor(2.7), ceil(2.1), round(2.5), sqrt(16))", "3 1 8 2 3 3 4.0");
-    ok("print(int(\"42\"), int(3.9), float(\"2.5\"), text(42) + \"!\")", "42 3 2.5 42!");
+    ok("print(7 / 2 7 // 2 -7 // 2 7 % 3 -7 % 3)", "3.5 3 -4 1 2");
+    ok("print(2 ** 10 2 ** -1 -2 ** 2)", "1024 0.5 -4");
+    ok("print(1_000_000 0xff 0b101 1.5e3)", "1000000 255 5 1500.0");
+    ok("print(0.1 + 0.2 3.0 1 + 0.5)", "0.30000000000000004 3.0 1.5");
+    ok("print(1 == 1.0 2 < 3 \"a\" < \"b\" [1 2] < [1 3])", "true true true true");
+    ok("print(abs(-3) min(3 1 2) max([4 8]) floor(2.7) ceil(2.1) round(2.5) sqrt(16))", "3 1 8 2 3 3 4.0");
+    ok("print(int(\"42\") int(3.9) float(\"2.5\") text(42) + \"!\")", "42 3 2.5 42!");
 }
 
 #[test]
 fn texts() {
     ok("name = \"Ada\"\nprint(\"Hello, {name}! {1 + 1}\")", "Hello, Ada! 2");
     ok("print(\"a\\tb\\n\\{c\\}\")", "a\tb\n{c}");
-    ok("print(len(\"été\"), upper(\"abc\"), trim(\"  x \"), reverse(\"abc\"))", "3 ABC x cba");
-    ok("print(split(\"a,b\", \",\"), join([\"a\", \"b\"], \"-\"), \"hello\"[1], \"hello\"[-1])", "[\"a\", \"b\"] a-b e o");
+    ok("print(len(\"été\") upper(\"abc\") trim(\"  x \") reverse(\"abc\"))", "3 ABC x cba");
+    ok("print(split(\"a,b\" \",\") join([\"a\" \"b\"] \"-\") \"hello\"[1] \"hello\"[-1])", "[\"a\", \"b\"] a-b e o");
     ok("print(\"{[1, \"x\"]}\")", "[1, \"x\"]");
 }
 
 #[test]
 fn lists() {
-    ok("print(1..5, 5..1, [0, ..[1, 2], 3])", "[1, 2, 3, 4, 5] [] [0, 1, 2, 3]");
-    ok("xs = [3, 1, 2]\nprint(xs[0], xs[-1], len(xs), sort(xs), xs)", "3 2 3 [1, 2, 3] [3, 1, 2]");
-    ok("print([1, 2, 3] |> map(fn(x) = x * 2) |> filter(fn(x) = x > 2) |> sum)", "10");
-    ok("print(fold(1..4, 1, fn(acc, x) = acc * x), first([]), last([1, 2]), get([1], 3))", "24 None Some(2) None");
-    ok("print(unique([1, 2, 1]), take([1, 2, 3], 2), drop([1, 2, 3], 2), push([1], 2))", "[1, 2] [1, 2] [3] [1, 2]");
-    ok("print(any([1, 2], is_even), all([1, 2], is_even), count([1, 2, 4], is_even), find([1, 4], is_even))", "true false 2 Some(4)");
+    ok("print(1..5 5..1 [0 ..[1 2] 3])", "[1, 2, 3, 4, 5] [] [0, 1, 2, 3]");
+    ok("xs = [3, 1, 2]\nprint(xs[0] xs[-1] len(xs) sort(xs) xs)", "3 2 3 [1, 2, 3] [3, 1, 2]");
+    ok("print([1 2 3] |> map(fn(x) = x * 2) |> filter(fn(x) = x > 2) |> sum)", "10");
+    ok("print(fold(1..4 1 fn(acc x) = acc * x) first([]) last([1 2]) get([1] 3))", "24 None Some(2) None");
+    ok("print(unique([1 2 1]) take([1 2 3] 2) drop([1 2 3] 2) push([1] 2))", "[1, 2] [1, 2] [3] [1, 2]");
+    ok("print(any([1 2] is_even) all([1 2] is_even) count([1 2 4] is_even) find([1 4] is_even))", "true false 2 Some(4)");
     ok("[1, 2] |> each(fn(x) = print(x))", "1\n2");
 }
 
 #[test]
 fn records() {
-    ok("p = {name: \"Ada\", age: 36}\nprint(p.name, p[\"age\"], {..p, age: 37})", "Ada 36 {name: \"Ada\", age: 37}");
-    ok("{name, age} = {name: \"Ada\", age: 36}\nprint(name, age)", "Ada 36");
-    ok("r = {a: 1}\nprint(keys(put(r, \"b\", 2)), has(r, \"b\"), remove({a: 1, b: 2}, \"a\"))", "[\"a\", \"b\"] false {b: 2}");
-    ok("print({type: 1, \"full name\": 2})", "{type: 1, \"full name\": 2}");
+    ok("p = {name: \"Ada\", age: 36}\nprint(p.name p[\"age\"] {..p age: 37})", "Ada 36 {name: \"Ada\", age: 37}");
+    ok("{name, age} = {name: \"Ada\", age: 36}\nprint(name age)", "Ada 36");
+    ok("r = {a: 1}\nprint(keys(put(r \"b\" 2)) has(r \"b\") remove({a: 1 b: 2} \"a\"))", "[\"a\", \"b\"] false {b: 2}");
+    ok("print({type: 1 \"full name\": 2})", "{type: 1, \"full name\": 2}");
     ok("r = {double: fn(x) = x * 2}\nprint(r.double(21))", "42");
 }
 
 #[test]
 fn functions() {
-    ok("fn add(a, b) = a + b\nprint(add(2, 3))", "5");
+    ok("fn add(a b) = a + b\nprint(add(2 3))", "5");
     ok("fn f(x)\n  y = x + 1\n  y * 2\nend\nprint(f(4))", "10");
     ok("fn fib(0) = 0\nfn fib(1) = 1\nfn fib(n) = fib(n - 1) + fib(n - 2)\nprint(fib(15))", "610");
-    ok("fn sign(n) if n < 0 = \"neg\"\nfn sign(0) = \"zero\"\nfn sign(_) = \"pos\"\nprint(sign(-1), sign(0), sign(1))", "neg zero pos");
+    ok("fn sign(n) if n < 0 = \"neg\"\nfn sign(0) = \"zero\"\nfn sign(_) = \"pos\"\nprint(sign(-1) sign(0) sign(1))", "neg zero pos");
     ok("fn adder(n) = fn(x) = x + n\nadd2 = adder(2)\nprint(add2(40))", "42");
     ok("fn outer(n)\n  fn helper(0) = 0\n  fn helper(k) = k + helper(k - 1)\n  helper(n)\nend\nprint(outer(4))", "10");
-    ok("print(\"  hi \" |> trim |> upper, \"abc\".upper(), [3, 1].sort())", "HI ABC [1, 3]");
+    ok("print(\"  hi \" |> trim |> upper \"abc\".upper() [3 1].sort())", "HI ABC [1, 3]");
     ok("print(10 |> fn(x) = x + 1)", "11");
 }
 
 #[test]
 fn tail_calls_do_not_grow_the_stack() {
-    ok("fn count(0, acc) = acc\nfn count(n, acc) = count(n - 1, acc + 1)\nprint(count(1000000, 0))", "1000000");
+    ok("fn count(0 acc) = acc\nfn count(n acc) = count(n - 1 acc + 1)\nprint(count(1000000 0))", "1000000");
     ok("fn even(0) = true\nfn even(n) = odd(n - 1)\nfn odd(0) = false\nfn odd(n) = even(n - 1)\nprint(even(100001))", "false");
     ok("fn go(n) = if n == 0 then \"done\" else match n\n  _ -> go(n - 1)\nend\nprint(go(500000))", "done");
 }
@@ -74,13 +74,13 @@ fn deep_recursion_is_an_error_not_a_crash() {
 #[test]
 fn patterns() {
     ok(
-        "fn d(x) = match x\n  0 -> \"zero\"\n  1 | 2 -> \"small\"\n  n if n < 0 -> \"neg\"\n  _ -> \"big\"\nend\nprint(map([0, 2, -1, 9], d))",
+        "fn d(x) = match x\n  0 -> \"zero\"\n  1 | 2 -> \"small\"\n  n if n < 0 -> \"neg\"\n  _ -> \"big\"\nend\nprint(map([0 2 -1 9] d))",
         "[\"zero\", \"small\", \"neg\", \"big\"]",
     );
-    ok("fn s([]) = 0\nfn s([x, ..rest]) = x + s(rest)\nprint(s([1, 2, 3]))", "6");
-    ok("[a, b, ..rest] = [1, 2, 3, 4]\nprint(a, b, rest)", "1 2 [3, 4]");
-    ok("fn name({name}) = name\nprint(name({name: \"Ada\", age: 1}))", "Ada");
-    ok("print(match Some([1, 2])\n  Some([x, y]) -> x + y\n  _ -> 0\nend)", "3");
+    ok("fn s([]) = 0\nfn s([x ..rest]) = x + s(rest)\nprint(s([1 2 3]))", "6");
+    ok("[a, b, ..rest] = [1, 2, 3, 4]\nprint(a b rest)", "1 2 [3, 4]");
+    ok("fn name({name}) = name\nprint(name({name: \"Ada\" age: 1}))", "Ada");
+    ok("print(match Some([1, 2])\n  Some([x y]) -> x + y\n  _ -> 0\nend)", "3");
 }
 
 #[test]
@@ -88,20 +88,17 @@ fn patterns_on_ranges_and_texts() {
     let grade = "fn grade(n) = match n\n  90..100 -> \"A\"\n  -10..-1 | 0.0..0.5 -> \"low\"\n  _ -> \"other\"\nend\n";
     // Both ends are included; an Int range matches a Float between its ends, and the other way round.
     ok(
-        &format!("{grade}print([90, 100, 95.5, 100.5, -10, -1, 0, 0.5, 0.6, -0.0, \"90\", [90]] |> map(grade))"),
+        &format!("{grade}print([90 100 95.5 100.5 -10 -1 0 0.5 0.6 -0.0 \"90\" [90]] |> map(grade))"),
         "[\"A\", \"A\", \"A\", \"other\", \"low\", \"low\", \"low\", \"low\", \"other\", \"low\", \"other\", \"other\"]",
     );
-    ok(
-        "fn digit(0..9) = true\nfn digit(_) = false\nprint(digit(0), digit(9), digit(10), digit(-1), digit(4.5))",
-        "true true false false true",
-    );
+    ok("fn digit(0..9) = true\nfn digit(_) = false\nprint(digit(0) digit(9) digit(10) digit(-1) digit(4.5))", "true true false false true");
     ok("print(match 9223372036854775807\n  -9223372036854775808..9223372036854775807 -> \"all\"\n  _ -> \"none\"\nend)", "all");
     ok("print(match 1.0e300\n  0..9223372036854775807 -> \"in\"\n  _ -> \"out\"\nend)", "out");
     ok("print(match [3, 50]\n  [1..9, 10..99] -> \"digit, then two digits\"\n  _ -> \"?\"\nend)", "digit, then two digits");
     // The start of a text; the rest is given a name.
     let polite = "fn polite(\"Mr \" + name) = \"Mister {name}\"\nfn polite(\"Mr\" + _) = \"Mr?\"\nfn polite(other) = other\n";
     ok(
-        &format!("{polite}print(polite(\"Mr Smith\"), polite(\"Mr \"), polite(\"Mrs\"), polite(\"Ms Lee\"), polite(\"\"))"),
+        &format!("{polite}print(polite(\"Mr Smith\") polite(\"Mr \") polite(\"Mrs\") polite(\"Ms Lee\") polite(\"\"))"),
         "Mister Smith Mister  Mr? Ms Lee",
     );
     ok("print(match \"éte\"\n  \"é\" + rest -> rest\n  _ -> \"?\"\nend)", "te");
@@ -119,7 +116,7 @@ fn patterns_on_ranges_and_texts() {
 fn patterns_on_ranges_with_large_numbers_and_blocks() {
     // A large whole number is beyond every Int end, and compared exactly with a Float end.
     let size = "fn size(n) = match n\n  1..9 -> \"digit\"\n  0.0..1.0e40 -> \"in\"\n  _ -> \"out\"\nend\n";
-    ok(&format!("{size}print(size(10 ** 30), size(10 ** 50), size(-(10 ** 30)), size(5))"), "in out out digit");
+    ok(&format!("{size}print(size(10 ** 30) size(10 ** 50) size(-(10 ** 30)) size(5))"), "in out out digit");
     ok("print(match 10 ** 30\n  -9223372036854775808..9223372036854775807 -> \"small\"\n  _ -> \"large\"\nend)", "large");
     let r = fails("print(match 1\n  0..100000000000000000000 -> 1\n  _ -> 2\nend)", "E001");
     assert!(r.stderr.contains("64 bits"), "{}", r.stderr);
@@ -152,20 +149,17 @@ fn patterns_on_ranges_and_texts_badly_written() {
 #[test]
 fn types() {
     ok(
-        "type Shape = Circle(r) | Square(side) | Empty\nfn area(Circle(r)) = 3 * r * r\nfn area(Square(s)) = s * s\nfn area(Empty) = 0\nprint(map([Circle(1), Square(2), Empty], area))",
+        "type Shape = Circle(r) | Square(side) | Empty\nfn area(Circle(r)) = 3 * r * r\nfn area(Square(s)) = s * s\nfn area(Empty) = 0\nprint(map([Circle(1) Square(2) Empty] area))",
         "[3, 4, 0]",
     );
-    ok("type P = P(x, y)\np = P(1, 2)\nprint(p.x, p.y, p, type_of(p))", "1 2 P(1, 2) P");
-    ok("type T = Leaf | Node(l, v, r)\nprint(Node(Leaf, 1, Leaf) == Node(Leaf, 1, Leaf))", "true");
+    ok("type P = P(x y)\np = P(1, 2)\nprint(p.x p.y p type_of(p))", "1 2 P(1, 2) P");
+    ok("type T = Leaf | Node(l v r)\nprint(Node(Leaf 1 Leaf) == Node(Leaf 1 Leaf))", "true");
 }
 
 #[test]
 fn option_result_and_question_mark() {
-    ok(
-        "fn f(a, b)\n  x = parse_int(a)?\n  y = parse_int(b)?\n  Ok(x + y)\nend\nprint(f(\"1\", \"2\"), is_err(f(\"1\", \"z\")))",
-        "Ok(3) true",
-    );
-    ok("print(unwrap_or(None, 0), unwrap(Ok(3)), map(Some(2), fn(x) = x * 10), is_some(Some(1)))", "0 3 Some(20) true");
+    ok("fn f(a b)\n  x = parse_int(a)?\n  y = parse_int(b)?\n  Ok(x + y)\nend\nprint(f(\"1\" \"2\") is_err(f(\"1\" \"z\")))", "Ok(3) true");
+    ok("print(unwrap_or(None 0) unwrap(Ok(3)) map(Some(2) fn(x) = x * 10) is_some(Some(1)))", "0 3 Some(20) true");
     fails("unwrap(None)", "E013");
     fails("x = Some(1)?", "E016");
 }
@@ -192,8 +186,8 @@ fn helpful_errors() {
     ok("print \"hi\"", "hi");
     let r = fails("print {a: 1}", "E001");
     assert!(r.stderr.contains("print(...)"), "{}", r.stderr);
-    fails("fn add(a, b) = a + b\nadd(1)", "E004");
-    fails("len(1, 2)", "E004");
+    fails("fn add(a b) = a + b\nadd(1)", "E004");
+    fails("len(1 2)", "E004");
     let r = fails("print(\"age: \" + 36)", "E005");
     assert!(r.stderr.contains("{x}"), "{}", r.stderr);
     fails("if 1 then 2 else 3", "E005");
@@ -203,7 +197,7 @@ fn helpful_errors() {
     fails("None()", "E009");
     fails("{a: 1}.b", "E010");
     fails("10 ** 100000", "E023");
-    fails("assert_eq(1, 2)", "E015");
+    fails("assert_eq(1 2)", "E015");
     fails("print(\"oops)", "E002");
     fails("x = if true then 1", "E019");
     fails("fn f(x)\n  x", "E020");

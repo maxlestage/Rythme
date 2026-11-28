@@ -221,7 +221,7 @@ pub const PT: Texts = Texts {
         step(
             "Tipos, quando ajudam",
             "Você pode escrever tipos onde eles ajudam a ler o código, e o rythme check os verifica antes de executar. Arvore(a) é uma árvore de valores de um mesmo tipo.",
-            "type Arvore(a) = Folha | No(esquerda: Arvore(a) valor: a direita: Arvore(a))\n\nfn inserir(Folha x) = No(Folha x Folha)\nfn inserir(No(l v r) x) = if x < v then No(inserir(l x) v r) else No(l v inserir(r x))\n\nfn total(t: Arvore(Int)) -> Int = match t\n  Folha -> 0\n  No(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Folha inserir)))\n# total(No(Folha, \"dois\", Folha)) é recusado antes de executar: E027\n",
+            "type Arvore(a) = Folha | No(esquerda: Arvore(a) valor: a direita: Arvore(a))\n\nfn inserir(Folha x) = No(Folha x Folha)\nfn inserir(No(l v r) x) = if x < v then No(inserir(l x) v r) else No(l v inserir(r x))\n\nfn total(t: Arvore(Int)) -> Int = match t\n  Folha -> 0\n  No(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Folha inserir)))\n# total(No(Folha \"dois\" Folha)) é recusado antes de executar: E027\n",
         ),
     ],
     learn_names: "As palavras-chave e as funções embutidas são em inglês, como em todas as linguagens difundidas, mas seus próprios nomes podem ser em português, com acentos: área, média, ação.",

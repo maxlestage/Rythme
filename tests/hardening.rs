@@ -21,23 +21,23 @@ fn quiet(code: &str, expected: &str) {
 /// called: like with `[]`, the checker says nothing about it.
 #[test]
 fn functions_never_called_on_empty_values_are_not_reported() {
-    quiet("print(map_keys({}, len))", "{}");
-    quiet("print(take_while(\"\", len))", "");
-    quiet("print(drop_while(\"\", fn(c) = c + 1))", "");
+    quiet("print(map_keys({} len))", "{}");
+    quiet("print(take_while(\"\" len))", "");
+    quiet("print(drop_while(\"\" fn(c) = c + 1))", "");
     // Records without a name in common: nothing to merge.
-    quiet("print(merge_with({a: 1}, {b: 2}, is_even))", "{a: 1, b: 2}");
+    quiet("print(merge_with({a: 1} {b: 2} is_even))", "{a: 1, b: 2}");
     // The same mistakes are still found when the function is called.
-    fails("print(map_keys({a: 1}, len))", "E005");
-    fails("print(take_while(\"ab\", len))", "E005");
-    fails("print(merge_with({a: 1}, {a: 2}, is_even))", "E004");
+    fails("print(map_keys({a: 1} len))", "E005");
+    fails("print(take_while(\"ab\" len))", "E005");
+    fails("print(merge_with({a: 1} {a: 2} is_even))", "E004");
 }
 
-/// `sum(list, f)` needs numbers from `f`: the checker said "true or false".
+/// `sum(list f)` needs numbers from `f`: the checker said "true or false".
 #[test]
 fn the_function_given_to_sum_must_return_a_number() {
-    let r = fails("print(sum([1, 2], fn(x) = \"a\"))", "E023");
+    let r = fails("print(sum([1 2] fn(x) = \"a\"))", "E023");
     assert!(r.stderr.contains("the function given to `sum` must return a number, but it returned"), "{}", r.stderr);
-    ok("print(sum([1, 2], fn(x) = x * 10))", "30");
+    ok("print(sum([1 2] fn(x) = x * 10))", "30");
 }
 
 // ----- built-in functions: errors, never a crash -------------------------------
@@ -45,18 +45,18 @@ fn the_function_given_to_sum_must_return_a_number() {
 /// `from_base` cut a text inside a character of several bytes.
 #[test]
 fn from_base_with_characters_of_several_bytes() {
-    ok("print(from_base(\"0é\", 16))", "Err(\"\\\"0é\\\" is not a whole number in base 16\")");
-    ok("print(from_base(\"-日本\", 2))", "Err(\"\\\"-日本\\\" is not a whole number in base 2\")");
-    ok("print(from_base(\"0xff\", 16))", "Ok(255)");
+    ok("print(from_base(\"0é\" 16))", "Err(\"\\\"0é\\\" is not a whole number in base 16\")");
+    ok("print(from_base(\"-日本\" 2))", "Err(\"\\\"-日本\\\" is not a whole number in base 2\")");
+    ok("print(from_base(\"0xff\" 16))", "Ok(255)");
 }
 
 /// `zeros(0 n)` made a row of `n` numbers before seeing there are no rows.
 #[test]
 fn zeros_and_ones_with_a_huge_number_of_columns() {
-    fails("print(zeros(0, 10 ** 18))", "E023");
-    fails("print(ones(0, 10 ** 18))", "E023");
-    ok("print(zeros(0, 3))", "[]");
-    ok("print(ones(2, 2))", "[[1.0, 1.0], [1.0, 1.0]]");
+    fails("print(zeros(0 10 ** 18))", "E023");
+    fails("print(ones(0 10 ** 18))", "E023");
+    ok("print(zeros(0 3))", "[]");
+    ok("print(ones(2 2))", "[[1.0, 1.0], [1.0, 1.0]]");
 }
 
 // ----- fixes: each one removes its diagnostic --------------------------------

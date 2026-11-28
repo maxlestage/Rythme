@@ -6,10 +6,10 @@
 #
 # Énoncé
 #   - `carre(x)` : x fois x ;
-#   - `moyenne(a, b)` : la moyenne de deux nombres ;
+#   - `moyenne(a b)` : la moyenne de deux nombres ;
 #   - `fahrenheit(celsius)` : la température en degrés Fahrenheit
 #     (multipliez par 9, divisez par 5, ajoutez 32) ;
-#   - `hypotenuse(a, b)` : le grand côté d'un triangle rectangle dont les
+#   - `hypotenuse(a b)` : le grand côté d'un triangle rectangle dont les
 #     deux autres côtés mesurent a et b (la racine carrée de a² + b²) ;
 #   - `minutes_et_secondes(total)` : pour un nombre de secondes, un texte
 #     comme "2 min 5 s" (pour 125).

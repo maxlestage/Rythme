@@ -35,20 +35,7 @@ impl Drop for Folder {
     }
 }
 
-const GEOMETRY: &str = "\
-## Area of a square.
-fn area(side) = _square(side)
-fn _square(x) = x * x
-type Shape = Circle(radius) | Square(side) | Dot
-fn describe(s) = match s
-  Circle(r) -> \"circle {r}\"
-  Square(c) -> \"square {c}\"
-  Dot -> \"dot\"
-end
-unit = 1
-print(\"geometry runs\")
-test \"area\" = assert_eq(area(3), 9)
-";
+const GEOMETRY: &str = "## Area of a square.\nfn area(side) = _square(side)\nfn _square(x) = x * x\ntype Shape = Circle(radius) | Square(side) | Dot\nfn describe(s) = match s\n  Circle(r) -> \"circle {r}\"\n  Square(c) -> \"square {c}\"\n  Dot -> \"dot\"\nend\nunit = 1\nprint(\"geometry runs\")\ntest \"area\" = assert_eq(area(3) 9)\n";
 
 fn folder(name: &str, main: &str) -> Folder {
     Folder::new(
@@ -82,12 +69,12 @@ fn refused(main: &str, expected: &[&str]) -> String {
 #[test]
 fn definitions_through_the_name_of_the_file() {
     runs(
-        "use geometry\nprint(geometry.area(3), geometry.unit, geometry.Dot)\nprint(geometry.describe(geometry.Circle(2)))\n",
+        "use geometry\nprint(geometry.area(3) geometry.unit geometry.Dot)\nprint(geometry.describe(geometry.Circle(2)))\n",
         "geometry runs\n9 1 Dot\ncircle 2\n",
     );
     // A file in a folder; another name; pipes; patterns; constructors as functions.
     runs(
-        "use shapes/circle\nuse geometry as geo\nprint(circle.perimeter(1), 3 |> geo.area, [1, 2] |> map(geo.area), map([1], geo.Square))\n",
+        "use shapes/circle\nuse geometry as geo\nprint(circle.perimeter(1) 3 |> geo.area [1 2] |> map(geo.area) map([1] geo.Square))\n",
         "geometry runs\n2 9 [1, 4] [Square(1)]\n",
     );
     runs(
@@ -95,7 +82,7 @@ fn definitions_through_the_name_of_the_file() {
         "geometry runs\n40\n",
     );
     // The old form with a name, and the same file twice: it runs once.
-    runs("use \"geometry.ry\" as geo\nuse geometry\nprint(geo.area(2), geometry.area(2))\n", "geometry runs\n4 4\n");
+    runs("use \"geometry.ry\" as geo\nuse geometry\nprint(geo.area(2) geometry.area(2))\n", "geometry runs\n4 4\n");
 }
 
 /// A type of the program and a type of the same name in a file used with a
@@ -104,17 +91,17 @@ fn definitions_through_the_name_of_the_file() {
 #[test]
 fn each_file_keeps_its_own_types() {
     runs(
-        "use geometry\nuse geometry as geo\ntype Shape = Square(side) | Dot\nfn which(s) = match s\n  Square(_) -> \"mine\"\n  geometry.Square(_) -> \"theirs\"\n  _ -> \"other\"\nend\nprint(which(geometry.Square(1)), which(Square(1)), which(geo.Dot), which(Dot))\nprint(geo.Square(1) == geometry.Square(1), [Square(1), geometry.Square(1), Dot, geometry.Dot] |> set |> len)\nprint(geometry.Dot < geometry.Square(1), sort([Square(2), Dot]))\n",
+        "use geometry\nuse geometry as geo\ntype Shape = Square(side) | Dot\nfn which(s) = match s\n  Square(_) -> \"mine\"\n  geometry.Square(_) -> \"theirs\"\n  _ -> \"other\"\nend\nprint(which(geometry.Square(1)) which(Square(1)) which(geo.Dot) which(Dot))\nprint(geo.Square(1) == geometry.Square(1) [Square(1) geometry.Square(1) Dot geometry.Dot] |> set |> len)\nprint(geometry.Dot < geometry.Square(1) sort([Square(2) Dot]))\n",
         "geometry runs\ntheirs mine other other\ntrue 4\nfalse [Square(2), Dot]\n",
     );
     // At the top level, where the checker does not know the values.
     runs(
-        "use geometry\ntype Shape = Square(side)\nfn hide(x) = x\nSquare(n) = hide(Square(5))\nprint(n, hide(Square(1)) == hide(geometry.Square(1)), hide(geometry.Square(1)) == geometry.Square(1))\n",
+        "use geometry\ntype Shape = Square(side)\nfn hide(x) = x\nSquare(n) = hide(Square(5))\nprint(n hide(Square(1)) == hide(geometry.Square(1)) hide(geometry.Square(1)) == geometry.Square(1))\n",
         "geometry runs\n5 false true\n",
     );
     let f = folder(
         "homonyms",
-        "use geometry\ntype Shape = Square(side)\nfn hide(x) = x\nprint(sort([hide(Square(1)), hide(geometry.Square(1))]))\n",
+        "use geometry\ntype Shape = Square(side)\nfn hide(x) = x\nprint(sort([hide(Square(1)) hide(geometry.Square(1))]))\n",
     );
     let r = rythme(&[&f.path("main.ry")]);
     assert!(r.stderr.contains("two different types named `Shape`, defined in two files"), "{}", r.stderr);
@@ -127,7 +114,7 @@ fn each_file_keeps_its_own_types() {
 fn each_file_keeps_its_own_names() {
     // `area` of two files and of the program, and private names that do not meet.
     runs(
-        "use geometry\nuse shapes/circle\nfn area(x) = \"mine\"\nfn _square(x) = \"my square\"\nprint(geometry.area(2), circle.area(2), area(2), _square(2))\n",
+        "use geometry\nuse shapes/circle\nfn area(x) = \"mine\"\nfn _square(x) = \"my square\"\nprint(geometry.area(2) circle.area(2) area(2) _square(2))\n",
         "geometry runs\n4 12 mine my square\n",
     );
     // A file used with a name sees its own definitions, not those of the program.
@@ -135,7 +122,7 @@ fn each_file_keeps_its_own_names() {
         "own",
         &[
             ("lib.ry", "fn twice(x) = helper(x) * 2\nfn helper(x) = x + 1\n"),
-            ("main.ry", "use lib\nfn helper(x) = 100\nprint(lib.twice(1), helper(1))\n"),
+            ("main.ry", "use lib\nfn helper(x) = 100\nprint(lib.twice(1) helper(1))\n"),
         ],
     );
     let r = rythme(&[&f.path("main.ry")]);
@@ -145,7 +132,7 @@ fn each_file_keeps_its_own_names() {
         "quoted",
         &[
             ("lib.ry", "fn twice(x) = _helper(x) * 2\nfn _helper(x) = x + 1\n"),
-            ("main.ry", "use \"lib.ry\"\nfn _helper(x) = 100\nprint(twice(1), _helper(1))\n"),
+            ("main.ry", "use \"lib.ry\"\nfn _helper(x) = 100\nprint(twice(1) _helper(1))\n"),
         ],
     );
     let r = rythme(&[&f.path("main.ry")]);
@@ -164,7 +151,7 @@ fn mistakes_through_a_name_are_found_before_running() {
         &["error[E003]: `_square` is private to the file", "a name starting with `_` can only be used in its own file"],
     );
     refused(
-        "use geometry\nprint(geometry.area(1, 2))\n",
+        "use geometry\nprint(geometry.area(1 2))\n",
         &["error[E004]: `geometry.area` takes 1 argument, but 2 were given", "usage: `geometry.area(side)`"],
     );
     refused("use geometry\nprint(geometry)\n", &["error[E003]: `geometry` is the name of the file", "not a value", "like `geometry.area`"]);
@@ -204,7 +191,7 @@ fn unknown_names_say_which_file_defines_them() {
         "question",
         &[
             ("people.ry", "fn adult?(p) = p.age >= 18\n"),
-            ("main.ry", "use people\nfn adults(list) = list.select(people.adult?)\nprint(people.adult?({age: 3}), adults([{age: 30}]))\n"),
+            ("main.ry", "use people\nfn adults(list) = list.select(people.adult?)\nprint(people.adult?({age: 3}) adults([{age: 30}]))\n"),
         ],
     );
     let r = rythme(&[&f.path("main.ry")]);
@@ -247,7 +234,7 @@ fn two_files_for_one_name() {
             ("b.ry", "fn area(x) = 2\n"),
             ("quoted.ry", "use \"a.ry\"\nuse \"b.ry\"\nprint(area(1))\n"),
             ("named.ry", "use a as lib\nuse b as lib\n"),
-            ("both.ry", "use a\nuse b\nprint(a.area(1), b.area(1))\n"),
+            ("both.ry", "use a\nuse b\nprint(a.area(1) b.area(1))\n"),
         ],
     );
     let r = rythme(&[&f.path("quoted.ry")]);
@@ -265,7 +252,7 @@ fn two_files_for_one_name() {
 
 #[test]
 fn tests_of_used_files_and_the_repl() {
-    let f = folder("tests", "use geometry\ntest \"through the name\" = assert_eq(geometry.area(2), 4)\n");
+    let f = folder("tests", "use geometry\ntest \"through the name\" = assert_eq(geometry.area(2) 4)\n");
     let r = rythme(&["test", &f.path("main.ry")]);
     assert!(r.stdout.contains("2 passed, 0 failed"), "{}{}", r.stdout, r.stderr);
     let out = std::process::Command::new(env!("CARGO_BIN_EXE_rythme"))

@@ -69,7 +69,7 @@ source text ─▶ lexer.rs ─▶ parser.rs ─▶ check.rs ─▶ compile.rs �
   compare instructions with `valgrind --tool=callgrind`): the programs of
   `bench/` print a checksum of their work and their best time.
 - `buffer.rs` holds the memory of texts and lists: a value made by adding at
-  the end of another one (`acc + "x"`, `push(xs, x)`, `[..xs, x]`) is written
+  the end of another one (`acc + "x"`, `push(xs x)`, `[..xs x]`) is written
   in the room left after it, when nothing else was written there, so that
   building a text or a list piece by piece takes constant time per piece.
   Its `unsafe` code relies on one rule: what is written never changes.
@@ -122,7 +122,7 @@ The other languages (Spanish, German, Portuguese, Chinese, Italian and Japanese 
 **catalog**, `src/i18n/<code>.rs`:
 each English text of the program with its translation, compiled into the
 program. Fixed texts that are not formatted (help pages, explanations of
-codes, documentation of functions) go through `lang::pick(en, fr)` instead of
+codes, documentation of functions) go through `lang::pick(en fr)` instead of
 `t!`, and find their translation the same way.
 
 ```rust

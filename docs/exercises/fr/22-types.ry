@@ -2,7 +2,7 @@
 #
 # `type` définit une nouvelle sorte de valeur, avec un constructeur pour
 # chaque forme possible :
-#   type Animal = Chien(nom) | Chat(nom, vies) | Poisson
+#   type Animal = Chien(nom) | Chat(nom vies) | Poisson
 # Une fonction peut avoir une définition par constructeur :
 #   fn cri(Chien(_)) = "ouaf"
 #

@@ -6,23 +6,23 @@
 # Énoncé
 #   - `mots_de(texte)` : les mots du texte, en minuscules, sans la
 #     ponctuation `.`, `,`, `!` et `?` ;
-#   - `frequences(texte)` : une liste de paires `[mot, nombre]`, du mot le
+#   - `frequences(texte)` : une liste de paires `[mot nombre]`, du mot le
 #     plus fréquent au moins fréquent, et dans l'ordre alphabétique pour les
 #     mots qui apparaissent le même nombre de fois ;
 #   - `le_plus_frequent(texte)` : le mot le plus fréquent, sous forme
 #     d'Option (`None` pour un texte sans mots) ;
-#   - `rapport(texte, n)` : les n mots les plus fréquents, un par ligne,
+#   - `rapport(texte n)` : les n mots les plus fréquents, un par ligne,
 #     chacun sous la forme "mot : nombre".
 #
 # Indices
 #   1. `replace` quatre fois (ou `fold` sur la liste [".", ",", "!", "?"]),
 #      puis `lower` et `split`.
 #   2. `group_by(mots fn(m) = m)` donne un enregistrement
-#      `{mot: [mot, mot]}`, et `entries(enregistrement)` la liste de ses
-#      paires `[nom, valeur]`.
+#      `{mot: [mot mot]}`, et `entries(enregistrement)` la liste de ses
+#      paires `[nom valeur]`.
 #   3. `sort_by` est stable : triez d'abord par mot, puis par nombre (le
 #      plus grand d'abord, avec `fn([_ n]) = -n`).
-#   4. `first(liste)` donne une Option, et `map(option, f)` change la valeur
+#   4. `first(liste)` donne une Option, et `map(option f)` change la valeur
 #      contenue.
 #   5. `join(lignes "\n")` met chaque élément sur sa propre ligne.
 #

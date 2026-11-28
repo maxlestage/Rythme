@@ -1,5 +1,5 @@
 //! Memory shared by the texts and the lists built one from another, so that
-//! adding at the end (`acc + "x"`, `push(xs, x)`, `[..xs, x]`) takes constant
+//! adding at the end (`acc + "x"`, `push(xs x)`, `[..xs x]`) takes constant
 //! time on average instead of copying everything each time.
 //!
 //! A buffer holds elements one after the other, and room for more. Each

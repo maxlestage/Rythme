@@ -221,7 +221,7 @@ pub const EN: Texts = Texts {
         step(
             "Types, when they help",
             "Types can be written where they help to read the code, and rythme check verifies them before running. Tree(a) is a tree of values of one type.",
-            "type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))\n\nfn insert(Leaf x) = Node(Leaf x Leaf)\nfn insert(Node(l v r) x) = if x < v then Node(insert(l x) v r) else Node(l v insert(r x))\n\nfn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Leaf insert)))\n# total(Node(Leaf, \"two\", Leaf)) is refused before running: E027\n",
+            "type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))\n\nfn insert(Leaf x) = Node(Leaf x Leaf)\nfn insert(Node(l v r) x) = if x < v then Node(insert(l x) v r) else Node(l v insert(r x))\n\nfn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Leaf insert)))\n# total(Node(Leaf \"two\" Leaf)) is refused before running: E027\n",
         ),
     ],
     learn_names: "Keywords and built-in functions are in English, like in every widespread language, but your own names can be in any language, accents included: prénom, âge, résultat.",

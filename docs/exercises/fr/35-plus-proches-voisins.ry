@@ -6,16 +6,16 @@
 #   {point: [1.0, 2.0], etiquette: "rouge"}
 #
 # Énoncé
-#   - `voisins(exemples, point, k)` : les k exemples les plus proches du
+#   - `voisins(exemples point k)` : les k exemples les plus proches du
 #     point, du plus proche au moins proche ;
 #   - `majorite(etiquettes)` : l'étiquette qui revient le plus souvent (la
 #     première à atteindre ce nombre, dans l'ordre de la liste, en cas
 #     d'égalité) ;
-#   - `classer(exemples, point, k)` : l'étiquette qu'ont la plupart des k
+#   - `classer(exemples point k)` : l'étiquette qu'ont la plupart des k
 #     plus proches voisins.
 #
 # Indices
-#   1. `sort_by` avec la distance (`norm(vector_sub(a, b))`), puis `take`.
+#   1. `sort_by` avec la distance (`norm(vector_sub(a b))`), puis `take`.
 #   2. `count(etiquettes fn(l) = l == etiquette)` compte une étiquette ;
 #      `max_by` garde le premier des plus grands.
 #

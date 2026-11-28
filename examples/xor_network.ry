@@ -44,10 +44,10 @@ fn loss(net) = sum(data fn([x target]) = (forward(net x).output[0] - target[0]) 
 
 ## Rounds over the four examples, showing the error from time to time.
 fn train(net round)
-  if round % 200 == 0 then print("round {pad_left(round, 4)}: error {text(loss(net), 4)}") else ()
+  if round % 200 == 0 then print("round {pad_left(round 4)}: error {text(loss(net) 4)}") else ()
   if round == 600 then net else train(fold(data net learn) round + 1)
 end
 
 net = train(start 0)
 print()
-data |> each(fn([x target]) = print("{x[0]} xor {x[1]} = {target[0]}, the network says {text(forward(net, x).output[0], 3)}"))
+data |> each(fn([x target]) = print("{x[0]} xor {x[1]} = {target[0]}, the network says {text(forward(net x).output[0] 3)}"))

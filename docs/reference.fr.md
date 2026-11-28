@@ -87,7 +87,7 @@ help(aire)
 ```
 
 ```text
-aire(largeur, hauteur)
+aire(largeur hauteur)
   Aire d'un rectangle.
   Un commentaire de documentation peut tenir sur plusieurs lignes.
   définie en 01-commentaires.ry:6:4
@@ -680,7 +680,7 @@ true true false false
   par champ ;
 - les ensembles, élément par élément dans leur ordre, comme des listes ; et
   les dictionnaires de même, comme les listes de leurs paires
-  `[clé, valeur]`. Ce n'est pas l'inclusion : `set([1 2]) < set([1 3])`
+  `[clé valeur]`. Ce n'est pas l'inclusion : `set([1 2]) < set([1 3])`
   vaut `true` (utilisez `is_subset` pour l'inclusion).
 
 Tout le reste (enregistrements, fonctions, valeurs de deux types différents,
@@ -813,7 +813,7 @@ construisent avec les fonctions `dict` et `set`, et s'utilisent avec les
 fonctions de la [bibliothèque standard](#6-bibliothèque-standard).
 
 - `dict()` est le dictionnaire vide ; `dict(paires)` prend une liste de
-  paires `[clé, valeur]` (quand une clé revient plusieurs fois, sa dernière
+  paires `[clé valeur]` (quand une clé revient plusieurs fois, sa dernière
   valeur l'emporte) ; `dict(enregistrement)` prend les noms des champs comme
   clés (des textes).
 - `set()` est l'ensemble vide ; `set(liste)` garde chaque élément une fois.
@@ -834,7 +834,7 @@ fonctions de la [bibliothèque standard](#6-bibliothèque-standard).
   l'affichage, à `keys`, `values`, `entries`, `filter`, `map_values` et
   `to_json`.
 - `dico[clé]` donne la valeur d'une clé, E010 s'il n'y en a pas (voir
-  [3.7](#37-indices)) ; `get(dico, clé)` donne une Option.
+  [3.7](#37-indices)) ; `get(dico clé)` donne une Option.
 - Ce sont des arbres équilibrés persistants : `get`, `has`, `[...]`, `put`,
   `push` et `remove` prennent un temps en O(log n), et un nouveau
   dictionnaire ou ensemble partage presque tout l'ancien au lieu de le
@@ -1052,7 +1052,7 @@ Dans un motif, `1..9` n'est pas une liste mais n'importe quel nombre de 1 à 9
 
 ### 3.5 Appels
 
-`f(a, b)` évalue `f`, puis les arguments de gauche à droite, puis appelle la
+`f(a b)` évalue `f`, puis les arguments de gauche à droite, puis appelle la
 fonction. Une virgule finale est permise, et les retours à la ligne entre les
 parenthèses sont ignorés. Le nombre d'arguments doit être exactement le
 nombre de paramètres (E004 ; certaines fonctions intégrées acceptent un
@@ -1070,11 +1070,11 @@ une fonction, éventuellement suivie de ses autres arguments :
 | Écrit | Signifie |
 |-------|----------|
 | `x \|> f` | `f(x)` |
-| `x \|> f(a, b)` | `f(x, a, b)` |
+| `x \|> f(a b)` | `f(x a b)` |
 | `x \|> e.f` | `e.f(x)` : la fonction rangée dans le champ `f` de `e` |
-| `x \|> v.m(a)` | `v.m(x, a)`, voir [3.8](#38-champs-et-appels-de-méthode) |
+| `x \|> v.m(a)` | `v.m(x a)`, voir [3.8](#38-champs-et-appels-de-méthode) |
 | `x \|> fn(v) = ...` | la fonction anonyme appliquée à `x` |
-| `x \|> f?`, `x \|> f[0]`, `x \|> f(a).nom` | `f(x)?`, `f(x)[0]`, `f(x, a).nom` : ce qui suit l'étape s'applique à son résultat |
+| `x \|> f?`, `x \|> f[0]`, `x \|> f(a).nom` | `f(x)?`, `f(x)[0]`, `f(x a).nom` : ce qui suit l'étape s'applique à son résultat |
 
 Un `.nom` écrit juste après la fonction d'une étape, avant toute parenthèse,
 fait partie de la fonction (`x |> e.f` appelle le champ `f` de `e`) ; écrit
@@ -1125,7 +1125,7 @@ Ok(5) Err("\"deux\" n'est pas un nombre entier")
 | `enregistrement["nom"]` | le champ qui a ce nom | E010 s'il n'existe pas |
 | `dico[clé]` | la valeur de cette clé | E010 si elle n'existe pas |
 
-`get(x, i)` fait la même chose, mais renvoie une Option au lieu d'échouer.
+`get(x i)` fait la même chose, mais renvoie une Option au lieu d'échouer.
 
 ### 3.8 Champs et appels de méthode
 
@@ -1314,10 +1314,10 @@ chevauchent (W010).
 | `true`, `false` | ce Bool |
 | `()` | la valeur unité |
 | `Feuille`, `None` | ce constructeur sans champs |
-| `Cercle(m)`, `Rect(m1, m2)` | une variante de ce constructeur dont les champs correspondent aux motifs |
-| `[]`, `[m]`, `[m1, m2]` | une liste d'exactement cette longueur dont les éléments correspondent |
+| `Cercle(m)`, `Rect(m1 m2)` | une variante de ce constructeur dont les champs correspondent aux motifs |
+| `[]`, `[m]`, `[m1 m2]` | une liste d'exactement cette longueur dont les éléments correspondent |
 | `[m1, ..reste]`, `[m1, ..]`, `[..reste]` | une liste d'au moins cette longueur ; `reste` désigne les éléments restants. `..` doit venir en dernier |
-| `{nom}`, `{nom, age: m}`, `{"nom complet": m}`, `{nom, ..}` | un enregistrement qui a au moins ces champs (il peut en avoir d'autres) ; `{nom}` abrège `{nom: nom}` ; un `..` parmi les champs ne change rien (`{nom, ..}` vaut `{nom}`), et `{nom, ..autres}` est E001 : on ne peut pas donner de nom aux autres champs ; `{}` correspond à n'importe quel enregistrement |
+| `{nom}`, `{nom age: m}`, `{"nom complet": m}`, `{nom, ..}` | un enregistrement qui a au moins ces champs (il peut en avoir d'autres) ; `{nom}` abrège `{nom: nom}` ; un `..` parmi les champs ne change rien (`{nom, ..}` vaut `{nom}`), et `{nom, ..autres}` est E001 : on ne peut pas donner de nom aux autres champs ; `{}` correspond à n'importe quel enregistrement |
 | `m1 \| m2 \| m3` | l'une des possibilités ; elles ne peuvent pas donner de noms (E001) |
 | `(m)` | la même chose que `m` |
 
@@ -1491,10 +1491,10 @@ jeune
 ```
 
 Seul le début d'un texte peut servir de motif : pour sa fin, ou pour des
-bornes qui sont des noms, utilisez une garde (`t if ends_with(t, "!") -> ...`,
+bornes qui sont des noms, utilisez une garde (`t if ends_with(t "!") -> ...`,
 `n if n >= bas -> ...`).
 
-Les motifs servent aussi dans les définitions (`[a, b] = liste`, voir
+Les motifs servent aussi dans les définitions (`[a b] = liste`, voir
 [4.1](#41-noms)) et dans les paramètres des fonctions (voir
 [4.5](#45-fonctions)).
 
@@ -1581,7 +1581,7 @@ print(compte_a_rebours(3))
 
 ### 3.13 Listes et enregistrements
 
-`[a, b, c]` construit une liste. `..xs` entre les crochets insère tous les
+`[a b c]` construit une liste. `..xs` entre les crochets insère tous les
 éléments de la liste `xs`, à n'importe quelle position (`[0 ..xs 9]`) ;
 insérer ainsi une valeur qui n'est pas une liste est E005.
 
@@ -1663,7 +1663,7 @@ Bonjour, Alan !
 
 Comme en Ruby, une **instruction** peut appeler une fonction sans
 parenthèses : `puts "Bonjour"` est `puts("Bonjour")`, et `print x, y` est
-`print(x, y)`.
+`print(x y)`.
 
 - L'instruction commence par un nom (`even?` aussi), suivi sur la même
   ligne du début de son premier argument : un nombre, un texte, un symbole,
@@ -1692,7 +1692,7 @@ parenthèses : `puts "Bonjour"` est `puts("Bonjour")`, et `print x, y` est
   espace (`puts [1 2]`), et un `-` après une espace mais juste avant un
   nombre ou un nom (`puts -1`), commencent les arguments, **sauf si le code
   donne une valeur à ce nom** : avec `=` (`x = 5`, `f = fn(v) = v`,
-  `[a, b] = xs`), comme paramètre d'une fonction ou d'un bloc, ou dans un
+  `[a b] = xs`), comme paramètre d'une fonction ou d'un bloc, ou dans un
   motif de `match` (les noms avant `=` ou `->` sur leur ligne comptent).
   Alors `x -1` est `x - 1` et `xs [0]` est `xs[0]`, comme toujours, dans un
   résultat aussi. Sans
@@ -1788,7 +1788,7 @@ erreur[E005]: impossible d'utiliser `-` avec Function et Int
 ### 3.16 Sans virgules
 
 Comme en REBOL, les virgules entre les éléments d'un crochet peuvent être
-omises : `[1 2 3]` est `[1, 2, 3]`, `f(a b)` est `f(a, b)`, `{nom: "Ada" age:
+omises : `[1 2 3]` est `[1, 2, 3]`, `f(a b)` est `f(a b)`, `{nom: "Ada" age:
 36}` est `{nom: "Ada", age: 36}`, et un appel sans parenthèses accepte
 `print x y`. Cela marche partout où des éléments se suivent : les listes, les
 arguments d'un appel, les enregistrements, les paramètres d'une fonction ou
@@ -1825,9 +1825,10 @@ virgules, un `[`, une `(`, un `-` collé à ce qui suit ou un `..` collé à ce
 qui suit, après une espace, commence l'élément suivant : `[a [0]]` fait deux
 éléments, comme `[a -1]` et `[a ..reste]`, dans un tel crochet. Dans un
 crochet qui se lit avec des virgules, `[n -1]` reste la soustraction `n - 1` :
-écrivez `[n, -1]` pour deux éléments, comme le fait `rythme fmt`. Une virgule
-reste aussi après un appel sans parenthèses, qui prendrait l'élément suivant
-comme un argument de plus (`[fn(v) = puts v, 2]`).
+écrivez `[n, -1]` pour deux éléments, comme le fait `rythme fmt`. Après un
+appel sans parenthèses, ce qui suit est un argument de plus, avec ou sans
+virgule : `[fn(v) = puts v 2]` est une seule fonction, qui donne `v` et `2`
+à `puts` ; écrivez `puts(v)` pour finir l'appel.
 
 ---
 
@@ -1838,8 +1839,8 @@ comme un argument de plus (`[fn(v) = puts v, 2]`).
 `motif = expression` donne des noms à une valeur, au premier niveau ou dans
 un bloc. La partie gauche est le plus souvent un nom, mais ce peut être
 n'importe quel motif de `match` (voir [3.10](#310-match-et-motifs)) qui
-décompose la valeur : `_`, un motif de liste (`[a, b]`, `[premier, ..reste]`,
-`[premier, ..]`), un motif d'enregistrement (`{nom, naissance: annee}`,
+décompose la valeur : `_`, un motif de liste (`[a b]`, `[premier, ..reste]`,
+`[premier, ..]`), un motif d'enregistrement (`{nom naissance: annee}`,
 `{nom, ..}`), un motif de constructeur (`Some(v)`) ou un littéral. Si la
 valeur ne correspond pas, le programme s'arrête avec E006 (trouvée avant
 l'exécution quand la nature de la valeur est certaine). La valeur peut
@@ -2358,9 +2359,9 @@ n'importe où après `test` :
 | `--watch` (`-w`) | lance les tests, puis à nouveau à chaque changement d'un fichier : un fichier testé, un fichier qu'il utilise, ou un fichier `.ry` d'un dossier donné. Les fichiers sont regardés deux fois par seconde ; Ctrl+C arrête |
 | `-- ARGS...` | les mots après `--` sont donnés à `args()` |
 
-**Tests de propriétés.** `check_all(propriete, generateur)` appelle la
+**Tests de propriétés.** `check_all(propriete generateur)` appelle la
 fonction `propriete` avec 100 valeurs fabriquées par `generateur`
-(`check_all(propriete, generateur, cas)` avec un autre nombre, de 1 à
+(`check_all(propriete generateur cas)` avec un autre nombre, de 1 à
 100 000). La propriété est vraie pour une valeur quand elle donne `true`,
 `()`, `Some(...)` ou `Ok(...)` ; elle échoue quand elle donne `false`, `None`
 ou `Err(...)`, ou s'arrête sur une erreur (une autre valeur est E005). Les
@@ -2379,14 +2380,14 @@ lancement, sur chaque machine, essaie les mêmes valeurs ;
 dernier, comme un bloc (voir [3.14](#314-blocs-donnés-aux-appels)) :
 `check_all(ints(0 9)) { |x| x * 0 == 0 }`.
 
-Les générateurs sont des enregistrements, fabriqués par `ints(min, max)`
-(nombres entiers, de -1000 à 1000 sans arguments), `floats(min, max)`
+Les générateurs sont des enregistrements, fabriqués par `ints(min max)`
+(nombres entiers, de -1000 à 1000 sans arguments), `floats(min max)`
 (nombres décimaux), `texts(max_length)` (20 au plus sans argument : lettres,
 chiffres, espaces, ponctuation, accents), `bools()`,
-`lists_of(generateur, max_length)` (10 au plus sans longueur),
+`lists_of(generateur max_length)` (10 au plus sans longueur),
 `one_of(liste)` (une des valeurs ; une valeur qui échoue est remplacée par une
 valeur écrite avant elle) et `records_of({champ: generateur, ...})`, pour
-donner plusieurs valeurs. `sample(generateur, n)` donne `n` valeurs (10 sans
+donner plusieurs valeurs. `sample(generateur n)` donne `n` valeurs (10 sans
 `n`) pour voir ce que fabrique un générateur.
 
 Quand `assert_eq` échoue sur des listes ou des enregistrements, le message dit
@@ -2596,8 +2597,8 @@ change rien.
   résultat (`fn aire(r: Float) -> Float = ...`, avant une condition `if`).
   Un type ne s'écrit jamais dans un cas de `match`.
 - **Les types** : `Int`, `Float`, `Text`, `Bool`, `Unit`, `Symbol` ;
-  `List(Int)` (ou `[Int]`), `Set(Text)`, `Dict(Text, Int)`, `Option(Int)`,
-  `Result(Int, Text)` ; `{nom: Text, age: Int}`, un enregistrement avec au
+  `List(Int)` (ou `[Int]`), `Set(Text)`, `Dict(Text Int)`, `Option(Int)`,
+  `Result(Int Text)` ; `{nom: Text, age: Int}`, un enregistrement avec au
   moins ces champs ; `fn(Int, Int) -> Bool`, une fonction ; les types définis
   avec `type` (`Forme`, et `geometrie.Forme` pour un type de
   `use geometrie`), avec les types qu'ils prennent quand ils ont des
@@ -2612,7 +2613,7 @@ change rien.
   ou ce que son `?` peut renvoyer, une valeur donnée à un bloc dont le
   paramètre a un type. Un nombre entier n'est pas un `Float` (écrivez
   `2.0`). Un type qui n'existe pas, ou qui prend un mauvais nombre de types
-  (`List(Int, Text)`), est aussi E027, avec le nom Rythme de `int`,
+  (`List(Int Text)`), est aussi E027, avec le nom Rythme de `int`,
   `String`, `Array`... Comme partout dans le vérificateur, une valeur dont
   le type n'est pas connu à coup sûr n'est jamais signalée.
 - **Ce qu'il en tire** : dans sa fonction, un paramètre a son type écrit,
@@ -2755,7 +2756,7 @@ erreur[E005]: impossible d'utiliser `+` avec Int et Text
 comme `List` : ses **paramètres**, des variables de type écrites entre
 parenthèses après son nom, servent dans les types de ses champs. Un type
 écrit lui donne alors ses types : `Arbre(Int)` est un `Arbre` dont les
-valeurs sont des Int, `Paire(Text, Int)` une paire d'un Text et d'un Int.
+valeurs sont des Int, `Paire(Text Int)` une paire d'un Text et d'un Int.
 
 - Un paramètre est une lettre minuscule, écrite une fois (sinon E027) ; dans
   un type à paramètres, une variable de type écrite dans un champ est l'un
@@ -2763,14 +2764,14 @@ valeurs sont des Int, `Paire(Text, Int)` une paire d'un Text et d'un Int.
   paramètres, une variable de type dans un champ désigne toujours n'importe
   quel type.
 - Un type à paramètres prend tous ses types ou aucun (`Arbre` seul contient
-  n'importe quoi) ; un autre nombre (`Arbre(Int, Text)`, ou `Forme(Int)` pour
+  n'importe quoi) ; un autre nombre (`Arbre(Int Text)`, ou `Forme(Int)` pour
   un type sans paramètres) est E027.
 - Le vérificateur s'en sert comme de ceux de `List` : une valeur d'un autre
   type (`Noeud(Feuille, "deux", Feuille)` donné pour un `Arbre(Int)`) est
   E027, et le message montre son type, `Arbre(Text)` ; un constructeur tient
   une variable de type à un seul type (`Noeud(Feuille, 1, Noeud(Feuille, "x",
   Feuille))` est E027) ; un appel donne les types trouvés dans ses arguments
-  (`premier_de(Paire(1 "x"))` est un Int) ; dans un cas `Noeud(g, v, d)`
+  (`premier_de(Paire(1 "x"))` est un Int) ; dans un cas `Noeud(g v d)`
   d'un `Arbre(Int)`, `v` est un Int. Cela marche aussi à travers les fichiers
   donnés à `use` (`geometrie.Arbre(Int)`).
 - Les champs gardent leurs noms : `Noeud(gauche: Arbre(a), valeur: a,
@@ -2810,7 +2811,7 @@ help(Noeud)
 
 ```text
 [1, 2, 5, 8] 5
-Noeud(gauche: Arbre(a), valeur: a, droite: Arbre(a))
+Noeud(gauche: Arbre(a) valeur: a droite: Arbre(a))
   Un constructeur du type `Arbre(a)`.
   Un arbre binaire : ses valeurs ont le type `a`.
 ```
@@ -2971,7 +2972,7 @@ Some(8) None
 ### 5.3 Arrêter le programme
 
 - `fail(message)` arrête le programme avec l'erreur E021 et le message.
-- `assert(condition, message)` et `assert_eq(obtenu, attendu)` arrêtent avec
+- `assert(condition message)` et `assert_eq(obtenu attendu)` arrêtent avec
   E015 quand la vérification échoue ; on s'en sert surtout dans les tests.
 - `unwrap(x)` arrête avec E013 sur `None` ou `Err(...)`.
 - `exit(code)` arrête immédiatement avec ce code de sortie (de 0 à 255, E023
@@ -3071,7 +3072,7 @@ fonction (E009), un `assert_eq` qui ne peut jamais réussir (E015), une
 fonction donnée à une fonction intégrée avec un mauvais nombre de paramètres
 (E004). Il prévient aussi des comparaisons toujours fausses ou toujours
 vraies (W006), des tests qui ne peuvent jamais échouer (W007), des résultats
-perdus de fonctions sans effet, comme `push(liste, x)` seul sur sa ligne
+perdus de fonctions sans effet, comme `push(liste x)` seul sur sa ligne
 (W008), et des fonctions affichées au lieu de leur valeur, comme `print(f)`
 (W009). Quand il n'est pas sûr, il ne dit rien : le reste (valeurs dont la
 nature varie, indices hors limites, division par zéro...) est trouvé pendant
@@ -3108,7 +3109,7 @@ erreur[E004]: `aire` attend 2 arguments, mais en a reçu 1
 1 | fn aire(largeur hauteur) = largeur * hauteru
   |    ---- définie ici
   |
-  = aide: utilisation : `aire(largeur, hauteur)`
+  = aide: utilisation : `aire(largeur hauteur)`
   = en savoir plus : `rythme explain E004`
 
 erreur[E003]: nom inconnu `totl`
@@ -3322,7 +3323,7 @@ minuscules.
 | W005 | Fonction inconnue après un point | `valeur.nom(...)` alors qu'aucune fonction ni aucun champ d'enregistrement ne porte ce nom |
 | W006 | Comparaison toujours fausse | `==` ou `!=` entre des valeurs de natures qui ne sont jamais égales (`nombre == "3"`) |
 | W007 | Test qui ne peut jamais échouer | un test qui ne fait que calculer ou afficher une valeur, sans jamais la comparer à ce qui est attendu |
-| W008 | Résultat perdu | une ligne qui ne fait qu'appeler une fonction sans effet, comme `push(liste, x)` : les valeurs ne changent jamais |
+| W008 | Résultat perdu | une ligne qui ne fait qu'appeler une fonction sans effet, comme `push(liste x)` : les valeurs ne changent jamais |
 | W009 | Fonction affichée | une fonction affichée dans un texte ou par `print` (`<fn nom>`) au lieu de ce qu'elle donne |
 | W010 | Intervalles qui se chevauchent | un motif d'intervalle a des nombres en commun avec un intervalle d'un cas ou d'une définition placé avant lui : ils vont toujours au premier |
 | W011 | Indice ou soustraction au lieu d'un appel | `montre [1 2]` ou `montre -1` commence une instruction là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction ([3.15](#315-appels-sans-parenthèses)) |
@@ -3342,8 +3343,8 @@ détail de chaque fonction.
 
 **Conventions.**
 
-- La donnée vient en premier : `map(liste, f)`, `split(texte, separateur)`,
-  `put(enregistrement, nom, valeur)`. C'est ce qui fait marcher `|>` et les
+- La donnée vient en premier : `map(liste f)`, `split(texte separateur)`,
+  `put(enregistrement nom valeur)`. C'est ce qui fait marcher `|>` et les
   appels en style méthode : `liste |> map(f)`, `liste.map(f)`.
 - Les fonctions ne modifient jamais leurs arguments ; elles renvoient de
   nouvelles valeurs.
@@ -3373,64 +3374,64 @@ détail de chaque fonction.
 
 **Bases.** `print(valeurs...)` et `debug(valeur)` (voir
 [2.13](#213-affichage-des-valeurs)), `text(valeur)` (la forme affichée, sous
-forme de texte) et `text(nombre, decimales)` (un nombre avec exactement ce
+forme de texte) et `text(nombre decimales)` (un nombre avec exactement ce
 nombre de décimales, au plus 100 : `text(5 2)` vaut `"5.00"`),
 `input(invite)` (lit une ligne au clavier ; à la fin de l'entrée, l'erreur
 E017), `input_lines()` (toutes les lignes de l'entrée standard jusqu'à sa
-fin, dans un Result : pour `rythme compter.ry < noms.txt`), `type_of(valeur)`, `help(valeur)`, `assert(condition, message)`,
-`assert_eq(obtenu, attendu)`, `fail(message)`, `args()` (les mots donnés
+fin, dans un Result : pour `rythme compter.ry < noms.txt`), `type_of(valeur)`, `help(valeur)`, `assert(condition message)`,
+`assert_eq(obtenu attendu)`, `fail(message)`, `args()` (les mots donnés
 après le nom du fichier sur la ligne de commande), `options()` (les mots de
 `args()` lus comme des options, dans un Result : voir plus bas), `env(nom)` (une variable
 d'environnement, sous forme d'Option), `exit(code)`, `time()` (les secondes
-depuis 1970, un Float), `random()` (un Float dans [0, 1[), `random(a, b)`
+depuis 1970, un Float), `random()` (un Float dans [0, 1[), `random(a b)`
 (un Int de a à b, inclus), `random(liste)` (un élément), `random_seed(n)`
 (les mêmes tirages à chaque lancement : voir *Hasard et graines* plus bas).
 
 **Nombres.** `abs`, `min` et `max` (plusieurs valeurs, ou une liste), `sqrt`,
-`pow(x, n)` (comme `**`), `floor`, `ceil` et `round(x)` (donnent un Int),
-`round(x, chiffres)` (donne un Float), `int(x)` (coupe les décimales ; lit un
+`pow(x n)` (comme `**`), `floor`, `ceil` et `round(x)` (donnent un Int),
+`round(x chiffres)` (donne un Float), `int(x)` (coupe les décimales ; lit un
 texte ; `true` vaut 1), `float(x)`, `sin`, `cos`, `tan`, `asin`, `acos`,
-`atan(x)` et `atan(y, x)` (l'angle du point (x, y), de −π à π), `log(x)` et
-`log(x, base)`, `exp`, `is_even`, `is_odd`, `gcd` et `lcm` (le PGCD et le
+`atan(x)` et `atan(y x)` (l'angle du point (x, y), de −π à π), `log(x)` et
+`log(x base)`, `exp`, `is_even`, `is_odd`, `gcd` et `lcm` (le PGCD et le
 PPCM de deux nombres entiers), et la constante `pi`.
 
 **Texte.** `len`, `upper`, `lower`, `capitalize` (le premier caractère en
 majuscule, ou en casse de titre quand Unicode en donne une : `ǆ` donne `ǅ`,
-`ß` donne `Ss`), `trim`, `pad_left(x, largeur, remplissage)` et `pad_right` (pour
+`ß` donne `Ss`), `trim`, `pad_left(x largeur remplissage)` et `pad_right` (pour
 aligner des colonnes ; le remplissage est une espace par défaut),
-`split(texte)` (aux espaces) et `split(texte, separateur)` (un séparateur
-vide découpe en caractères), `join(liste, separateur)`, `contains`,
-`starts_with`, `ends_with`, `replace(texte, ancien, nouveau)`, `chars`,
-`lines`, `repeat(x, n)`, `char_code(c)` et `char(code)` (un caractère et son
+`split(texte)` (aux espaces) et `split(texte separateur)` (un séparateur
+vide découpe en caractères), `join(liste separateur)`, `contains`,
+`starts_with`, `ends_with`, `replace(texte ancien nouveau)`, `chars`,
+`lines`, `repeat(x n)`, `char_code(c)` et `char(code)` (un caractère et son
 numéro Unicode), `is_digit`, `is_letter` et `is_space` (le texte, non vide,
 n'est-il fait que de tels caractères ?), `parse_int(texte)` et
 `parse_float(texte)` (des Results ; les espaces autour du nombre et les `_`
 sont acceptés), `parse_json(texte)` (un Result : les objets JSON deviennent
 des enregistrements, les tableaux des listes, `null` `None` ; une erreur
-donne la ligne et la colonne) et `to_json(valeur, indentation)` (le texte
+donne la ligne et la colonne) et `to_json(valeur indentation)` (le texte
 JSON d'une valeur, sur une ligne, ou un élément par ligne décalé de
 `indentation` espaces, au plus 16), `trim_start` et `trim_end` (les espaces
 et retours à la ligne d'un seul côté), `words(texte)` (lettres et chiffres,
 avec `'`, `’` ou `-` à l'intérieur d'un mot : `"aujourd'hui"`,
-`"peut-être"`), `equals_ignore_case(a, b)` (majuscules et minuscules
+`"peut-être"`), `equals_ignore_case(a b)` (majuscules et minuscules
 comptent comme égales, `ß` comme `SS`), et
-`format_number(x, decimales, langue)` (milliers séparés, `decimales`
+`format_number(x decimales langue)` (milliers séparés, `decimales`
 décimales si elles sont données, au plus 100, arrondies comme `round` ;
 `langue` vaut `"en"` par défaut : `1,234.5` ; `"fr"` : `1 234,5`, avec une
 espace ordinaire ; `"de"`, `"es"`, `"it"`, `"nl"`, `"pt"` : `1.234,5` ;
 `"fr-CA"` compte comme `"fr"`).
 
 **Regex.** Une regex (expression régulière) est un texte qui décrit des
-morceaux de texte. `matches(texte, regex)` (le texte *entier*
-correspond-il ?), `find_first(texte, regex)` (une Option),
-`find_all(texte, regex)` (chaque correspondance, de gauche à droite, sans
+morceaux de texte. `matches(texte regex)` (le texte *entier*
+correspond-il ?), `find_first(texte regex)` (une Option),
+`find_all(texte regex)` (chaque correspondance, de gauche à droite, sans
 chevauchement ; une correspondance vide juste après la précédente est
-sautée), `captures(texte, regex)` (une Option d'une liste : la
+sautée), `captures(texte regex)` (une Option d'une liste : la
 correspondance entière, puis le texte de chaque groupe, `""` pour un groupe
-qui n'y a pas pris part), `captures_all`, `named_captures(texte, regex)`
+qui n'y a pas pris part), `captures_all`, `named_captures(texte regex)`
 (une Option d'un enregistrement, un champ par groupe `(?<nom>...)` ; E023
-sans groupe nommé), `split_by(texte, regex)` (une correspondance vide ne
-coupe jamais) et `replace_all(texte, regex, nouveau)` (`nouveau` est un
+sans groupe nommé), `split_by(texte regex)` (une correspondance vide ne
+coupe jamais) et `replace_all(texte regex nouveau)` (`nouveau` est un
 texte où `$1`, `$<nom>`, `$0` et `$$` tiennent lieu d'un groupe, d'un groupe
 nommé, de la correspondance entière et d'un `$`, ou une fonction qui reçoit
 chaque correspondance et doit renvoyer un texte). Une regex est faite de
@@ -3443,7 +3444,7 @@ d'un mot, ou non), de `^` et `$` (le début et la fin du texte), de `\n`,
 `\t`, `\r`, d'une barre oblique inverse devant un signe pour le signe
 lui-même (`\.`), d'alternatives `a|b`, de groupes `(...)`, `(?:...)` (sans
 capture) et `(?<nom>...)` (ou `(?P<nom>...)`), des répétitions `*`, `+`,
-`?`, `{n}`, `{n,}` et `{n,m}` (n et m jusqu'à 1000), qui prennent autant
+`?`, `{n}`, `{n}` et `{n,m}` (n et m jusqu'à 1000), qui prennent autant
 qu'elles peuvent, ou aussi peu avec un `?` après elles (`*?`), et de `(?i)`
 au début, pour ignorer la casse. Les règles habituelles choisissent entre
 plusieurs correspondances : la plus à gauche, puis la première
@@ -3463,22 +3464,22 @@ dans une regex arrête le programme avec E026, qui la montre dans la regex ;
 quand la regex est écrite dans l'appel, elle est trouvée avant de lancer le
 programme, à sa place dans le code.
 
-**Listes.** `map`, `filter`, `reject(liste, f)` (les éléments pour lesquels
-f est fausse), `fold(liste, depart, f)`, `scan(liste, depart, f)` (chaque
-résultat intermédiaire de `fold`), `each`, `each_with_index(liste, f)`
-(appelle `f(x, i)`), `sum` (et `sum(liste, f)`, la somme des `f(x)`),
-`product`, `first` et `last` (une Option ; `first(liste, n)` et
-`last(liste, n)` donnent les n premiers ou derniers éléments), `rest`, `get(x, cle)`, `push(liste, x)`,
-`set_at(liste, i, x)`, `insert_at(liste, i, x)` et `remove_at(liste, i)`
+**Listes.** `map`, `filter`, `reject(liste f)` (les éléments pour lesquels
+f est fausse), `fold(liste depart f)`, `scan(liste depart f)` (chaque
+résultat intermédiaire de `fold`), `each`, `each_with_index(liste f)`
+(appelle `f(x i)`), `sum` (et `sum(liste f)`, la somme des `f(x)`),
+`product`, `first` et `last` (une Option ; `first(liste n)` et
+`last(liste n)` donnent les n premiers ou derniers éléments), `rest`, `get(x cle)`, `push(liste x)`,
+`set_at(liste i x)`, `insert_at(liste i x)` et `remove_at(liste i)`
 (les positions négatives partent de la fin), `reverse`, `sort`,
-`sort_by(liste, cle)` (stable), `unique`, `shuffle`, `slice(x, debut, fin)`,
-`take`, `drop`, `take_while(x, f)` et `drop_while(x, f)`, `step_by(x, n)`
-(un élément sur n), `chunks(x, n)` (des morceaux de n éléments) et
-`windows(x, n)` (chaque groupe de n éléments voisins), `zip`, `enumerate`,
+`sort_by(liste cle)` (stable), `unique`, `shuffle`, `slice(x debut fin)`,
+`take`, `drop`, `take_while(x f)` et `drop_while(x f)`, `step_by(x n)`
+(un élément sur n), `chunks(x n)` (des morceaux de n éléments) et
+`windows(x n)` (chaque groupe de n éléments voisins), `zip`, `enumerate`,
 `any`, `all`, `find`, `count` (et `count(liste)`, le nombre d'éléments),
-`index_of`, `min_by(liste, cle)` et
-`max_by(liste, cle)`, `flatten`, `flat_map`, `partition`,
-`group_by(liste, cle)` (un enregistrement dont les noms de champs sont les
+`index_of`, `min_by(liste cle)` et
+`max_by(liste cle)`, `flatten`, `flat_map`, `partition`,
+`group_by(liste cle)` (un enregistrement dont les noms de champs sont les
 clés sous forme de textes), `is_empty`. Beaucoup acceptent aussi des textes
 (`first`, `last`, `rest`, `get`, `reverse`, `slice`, `take`, `drop`,
 `take_while`, `drop_while`, `step_by`, `chunks`, `windows`, `index_of`), des
@@ -3486,26 +3487,26 @@ enregistrements (`len`, `contains`, `get`, `is_empty`) ou des Options et des
 Results (`map`).
 
 **Enregistrements.** `keys`, `values`, `entries` (une liste de
-`[nom, valeur]`) et `from_entries` (l'inverse), `has(enregistrement, nom)`,
-`put(enregistrement, nom, valeur)`, `remove(enregistrement, nom)`,
-`map_values(enregistrement, f)`.
+`[nom valeur]`) et `from_entries` (l'inverse), `has(enregistrement nom)`,
+`put(enregistrement nom valeur)`, `remove(enregistrement nom)`,
+`map_values(enregistrement f)`.
 
 **Dictionnaires et ensembles.** `dict()`, `dict(paires)` et
 `dict(enregistrement)`, `set()` et `set(liste)` les construisent (voir
 [2.15](#215-dict-et-set)). Les fonctions des listes et des enregistrements
-marchent aussi sur eux : `len`, `is_empty`, `get(dico, clé)` (une Option),
-`has(x, clé)` et `contains(x, clé)` (une clé d'un dictionnaire, un élément
-d'un ensemble), `put(dico, clé, valeur)`, `push(ensemble, x)`,
-`remove(x, clé)` (une clé d'un dictionnaire, un élément d'un ensemble),
+marchent aussi sur eux : `len`, `is_empty`, `get(dico clé)` (une Option),
+`has(x clé)` et `contains(x clé)` (une clé d'un dictionnaire, un élément
+d'un ensemble), `put(dico clé valeur)`, `push(ensemble x)`,
+`remove(x clé)` (une clé d'un dictionnaire, un élément d'un ensemble),
 `keys(dico)`, `values(x)` (les valeurs d'un dictionnaire, ou les éléments
 d'un ensemble, sous forme de liste), `entries(dico)` (une liste de
-`[clé, valeur]`), `map_values(dico, f)`, `filter(dico, f)` et `reject(dico, f)`
-(f reçoit chaque clé et sa valeur), `filter(ensemble, f)`,
-`reject(ensemble, f)`, `each(dico, f)` (f reçoit chaque clé et sa valeur),
-`each(ensemble, f)`, `map(ensemble, f)` (l'ensemble des résultats). Puis `union(a, b)` (deux ensembles, ou deux dictionnaires : pour
-une clé des deux, la valeur de `b` l'emporte), `intersection(a, b)` et
-`difference(a, b)` (pour des dictionnaires, les paires de `a` dont la clé
-est, ou n'est pas, dans `b`) et `is_subset(a, b)` (deux ensembles).
+`[clé valeur]`), `map_values(dico f)`, `filter(dico f)` et `reject(dico f)`
+(f reçoit chaque clé et sa valeur), `filter(ensemble f)`,
+`reject(ensemble f)`, `each(dico f)` (f reçoit chaque clé et sa valeur),
+`each(ensemble f)`, `map(ensemble f)` (l'ensemble des résultats). Puis `union(a b)` (deux ensembles, ou deux dictionnaires : pour
+une clé des deux, la valeur de `b` l'emporte), `intersection(a b)` et
+`difference(a b)` (pour des dictionnaires, les paires de `a` dont la clé
+est, ou n'est pas, dans `b`) et `is_subset(a b)` (deux ensembles).
 `to_json` écrit un dictionnaire dont les clés sont toutes des textes, ou
 toutes des symboles, comme un objet JSON, et un ensemble comme un tableau ; `dict(parse_json(texte)?)`
 lit un objet comme un dictionnaire. Les autres fonctions des listes ne les
@@ -3533,20 +3534,20 @@ dict("a" => 3, "b" => 2, "c" => 1) [["a", 3], ["b", 2], ["c", 1]]
 {"a": 3, "b": 2, "c": 1} [1, 2] dict("x" => 1)
 ```
 
-**Option et Result.** `unwrap`, `unwrap_or(x, defaut)`, `is_some`,
-`is_none`, `is_ok`, `is_err`, `and_then(x, f)` (une étape de plus qui peut
-échouer : `f` donne une Option ou un Result), `ok_or(option, erreur)` (une
-Option transformée en Result, prête pour `?`), `map_err(result, f)`, et les
+**Option et Result.** `unwrap`, `unwrap_or(x defaut)`, `is_some`,
+`is_none`, `is_ok`, `is_err`, `and_then(x f)` (une étape de plus qui peut
+échouer : `f` donne une Option ou un Result), `ok_or(option erreur)` (une
+Option transformée en Result, prête pour `?`), `map_err(result f)`, et les
 constructeurs `Some`, `None`, `Ok`, `Err`.
 
 **Fichiers.** `read_file(chemin)` (`Ok(texte)` ou `Err(message)`),
 `read(source)` (pareil pour un fichier, et `http_get` pour une adresse web
 `http://` ou `https://` : un seul mot pour tout endroit d'où vient un texte,
 comme en REBOL),
-`write_file(chemin, valeur)` (écrit la forme affichée en remplaçant le
-contenu : `Ok(())` ou `Err(message)`), `append_file(chemin, valeur)` (ajoute
+`write_file(chemin valeur)` (écrit la forme affichée en remplaçant le
+contenu : `Ok(())` ou `Err(message)`), `append_file(chemin valeur)` (ajoute
 à la fin, en créant le fichier si besoin), `file_exists(chemin)` (un Bool,
-pour un fichier ou un dossier), `file_info(chemin)` (`Ok({is_folder, size})`,
+pour un fichier ou un dossier), `file_info(chemin)` (`Ok({is_folder size})`,
 la taille en octets, 0 pour un dossier), `list_folder(chemin)` (les noms
 contenus dans un dossier, dans l'ordre alphabétique), `create_folder(chemin)`
 (avec les dossiers manquants autour ; `Ok(())` aussi quand il existe déjà),
@@ -3581,35 +3582,35 @@ Dans le playground, toutes les fonctions des fichiers et dossiers et
 `input_lines` donnent `Err("`read_file` n'est pas disponible dans le
 navigateur : ...")`, et `file_exists` vaut toujours `false`.
 
-**Dates et heures.** Une date est un enregistrement `{year, month, day}`,
+**Dates et heures.** Une date est un enregistrement `{year month day}`,
 avec `hour`, `minute` et `second` pour un moment de la journée (un champ
 absent vaut 0), et `offset`, le nombre de minutes d'avance de l'heure sur
 UTC, quand il est connu. Les années vont de 1 à 9999, dans le calendrier
 grégorien (une année bissextile tous les 4 ans, sauf tous les 100 ans, sauf
 tous les 400 ans). `now()` (la date et l'heure locales avec leur `offset` :
 d'après le fuseau horaire du système sous Linux et macOS, du navigateur dans
-le bac à sable, 0 (UTC) ailleurs), `today()` (`{year, month, day}`),
+le bac à sable, 0 (UTC) ailleurs), `today()` (`{year month day}`),
 `parse_date(texte)` (un Result ; ISO 8601 : `"2024-02-29"`, puis si besoin
 `T` ou une espace et une heure `13:05` ou `13:05:00`, une fraction de
 seconde, ignorée, et `Z` ou un décalage `+01:00`, `+0100` ou `+01`),
 `format_date(date)` (le retour en ISO 8601, avec l'heure et le décalage
-quand la date en a), `is_date(valeur)`, `add_days(date, n)` et
-`add_seconds(date, n)` (l'heure et le décalage restent ; `add_seconds` donne
-toujours une heure), `days_between(a, b)` (les jours entiers de a à b,
-arrondis vers zéro) et `seconds_between(a, b)` (les décalages comptent),
+quand la date en a), `is_date(valeur)`, `add_days(date n)` et
+`add_seconds(date n)` (l'heure et le décalage restent ; `add_seconds` donne
+toujours une heure), `days_between(a b)` (les jours entiers de a à b,
+arrondis vers zéro) et `seconds_between(a b)` (les décalages comptent),
 `day_of_week(date)` (de 1 pour lundi à 7 pour dimanche, comme en ISO 8601),
-`days_in_month(annee, mois)`, `is_leap_year(annee)`. Un enregistrement qui
+`days_in_month(annee mois)`, `is_leap_year(annee)`. Un enregistrement qui
 n'est pas une date (un champ inconnu ou absent, un nombre hors limites, un
 30 février) arrête ces fonctions avec E023, qui dit ce qui ne va pas. Un
 décalage est un nombre fixe : il n'y a pas de règles d'heure d'été, donc un
 jour après un moment, c'est la même heure le lendemain.
 
 **CSV.** Les tableaux des tableurs, tels que la RFC 4180 les décrit.
-`csv_parse(texte, separateur)` donne `Ok(lignes)`, chaque ligne une liste de
-textes ; `csv_records(texte, separateur)` lit la première ligne comme les
+`csv_parse(texte separateur)` donne `Ok(lignes)`, chaque ligne une liste de
+textes ; `csv_records(texte separateur)` lit la première ligne comme les
 noms des colonnes et donne `Ok(enregistrements)`, un enregistrement pour
 chaque autre ligne, avec un champ pour chaque colonne, dans leur ordre ;
-`csv_format(lignes, separateur)` écrit des lignes (des listes de champs, ou
+`csv_format(lignes separateur)` écrit des lignes (des listes de champs, ou
 des enregistrements : une première ligne nomme alors leurs champs) en un
 texte, chaque ligne terminée par `\n`. Le séparateur est `","` sauf s'il est
 donné : `";"` pour les tableurs en français, `"\t"` pour les tabulations ;
@@ -3705,10 +3706,10 @@ print(map(1..10 fn(_) = random(1 6)) == des shuffle(["Ada" "Alan" "Grace"]) rand
 true ["Ada", "Grace", "Alan"] face
 ```
 
-**Tests de propriétés.** `check_all(propriete, generateur, cas)`,
-`sample(generateur, n)`, et les générateurs `ints(min, max)`,
-`floats(min, max)`, `texts(max_length)`, `bools()`,
-`lists_of(generateur, max_length)`, `one_of(liste)` et `records_of(champs)`
+**Tests de propriétés.** `check_all(propriete generateur cas)`,
+`sample(generateur n)`, et les générateurs `ints(min max)`,
+`floats(min max)`, `texts(max_length)`, `bools()`,
+`lists_of(generateur max_length)`, `one_of(liste)` et `records_of(champs)`
 (voir [4.8](#48-tests)). Un générateur est un enregistrement comme
 `{generator: "ints", min: 1, max: 6}` ; un générateur mal fait arrête
 `check_all` et `sample` avec E023.
@@ -3719,25 +3720,25 @@ catégorie les prennent telles quelles et donnent de nouvelles listes,
 toujours de Floats (les nombres entiers de toute taille comptent comme des
 nombres). `dot`, `norm`, `vector_add`, `vector_sub` et `vector_mul` (nombre
 par nombre, sur deux vecteurs ou deux matrices de même forme),
-`vector_scale(x, k)`, `zip_with(xs, ys, f)` (une fonction des listes :
-n'importe quelle `f` sur les paires), `matmul(a, b)` (une matrice par une
+`vector_scale(x k)`, `zip_with(xs ys f)` (une fonction des listes :
+n'importe quelle `f` sur les paires), `matmul(a b)` (une matrice par une
 matrice, ou par un vecteur, ce qui donne un vecteur), `transpose`,
-`zeros(n)` et `zeros(lignes, colonnes)`, `ones`, `identity_matrix(n)`,
+`zeros(n)` et `zeros(lignes colonnes)`, `ones`, `identity_matrix(n)`,
 `shape` (la longueur à chaque niveau : `[2, 3]` pour 2 lignes de 3
 nombres) ; `sigmoid`, `tanh`, `relu`, `softmax` ; `stats(xs)` (un
-enregistrement `{count, mean, median, std_dev, min, max}`), `variance` et
-`std_dev` (de toute la population : divisées par n), `percentile(xs, p)`
+enregistrement `{count mean median std_dev min max}`), `variance` et
+`std_dev` (de toute la population : divisées par n), `percentile(xs p)`
 (p de 0 à 100, entre les deux nombres les plus proches en proportion, comme
 les tableurs), `argmax`, `argmin` (la première position du plus grand ou du
 plus petit nombre), `normalize` (de 0.0 pour le plus petit à 1.0 pour le
 plus grand). Les noms `mean`, `median` et `average` sont laissés aux
 programmes, qui les définissent souvent : `stats(xs).mean` et
-`percentile(xs 50)` les donnent. `random_normal(moyenne, ecart)`,
-`random_choice_weighted(xs, poids)` et `train_test_split(xs, part)` (un
+`percentile(xs 50)` les donnent. `random_normal(moyenne ecart)`,
+`random_choice_weighted(xs poids)` et `train_test_split(xs part)` (un
 enregistrement `{train, test}`, après un mélange) suivent `random_seed`
 comme `random`.
 
-`derivative(f, x)` et `gradient(f, xs)` calculent des pentes par
+`derivative(f x)` et `gradient(f xs)` calculent des pentes par
 différences centrées, (f(x + h) − f(x − h)) / 2h avec
 h = 0,00001 × max(1, |x|). La même formule avec 2h estime l'erreur de la
 première, et seuls les chiffres qu'elle et l'arrondi des valeurs de f
@@ -3785,10 +3786,10 @@ erreur[E023]: `vector_add` a besoin de deux valeurs de même forme, mais a reçu
 ```
 
 **Graphiques en texte.** `plot(ys)` dessine les nombres d'une liste aux
-positions 0, 1, 2..., et `plot(xs, ys)` les points (x, y), sur une grille de
+positions 0, 1, 2..., et `plot(xs ys)` les points (x, y), sur une grille de
 50 colonnes et 11 lignes, avec la plus grande valeur, celle du milieu et la
 plus petite sur l'axe vertical et les extrêmes de x en dessous ;
-`histogram(xs, barres)` compte combien de nombres tombent dans chacun des
+`histogram(xs barres)` compte combien de nombres tombent dans chacun des
 `barres` intervalles de même largeur (10 sinon) et dessine une barre
 horizontale pour chacun, en huitièmes de colonne. Les deux donnent un texte,
 à afficher avec `print` : le même dans un terminal, le playground et un
@@ -3822,7 +3823,7 @@ print(plot(map(0..20 fn(i) = 10 / (i + 1))))
       0                                               20
 ```
 
-**Le web.** `http_get(url, en_tetes)` et `http_post(url, corps, en_tetes)`
+**Le web.** `http_get(url en_tetes)` et `http_post(url corps en_tetes)`
 donnent `Ok(texte de la réponse)`, ou `Err(message)` quand il n'y a pas de
 réseau, que l'adresse est fausse, que le serveur répond par un code d'erreur
 (le message commence par lui : `le serveur a répondu 404 : ...`), qu'il ne
@@ -3850,50 +3851,50 @@ Err("une adresse web commence par http:// ou https://, pas \"ftp://example.com/d
 attendent de Ruby, Python et Elixir, ajoutées après la 1.0 (l'inventaire qui
 les a choisies est [`stdlib-audit.md`](stdlib-audit.md), en anglais) :
 
-- texte : `center(x, largeur, remplissage)`, `format(valeur, spec)` (les
+- texte : `center(x largeur remplissage)`, `format(valeur spec)` (les
   spécifications de format de Python :
   `[[remplissage]alignement][signe][#][0][largeur][,|_][.précision][type]`,
   avec les types `d`, `b`, `o`, `x`, `X`, `c`, `e`, `f`, `g`, `%` et `s` ;
   une spécification fausse est E023), `replace_first`,
-  `occurrences(x, élément)` (dans une liste, ou des morceaux d'un texte qui
+  `occurrences(x élément)` (dans une liste, ou des morceaux d'un texte qui
   ne se chevauchent pas), `last_index_of`, `remove_prefix` et
   `remove_suffix`, `capitalize_words`, `snake_case`, `camel_case` et
   `kebab_case` (ils lisent les noms écrits dans chacun de ces styles),
   `swap_case`, `is_upper` et `is_lower`, `bytes` (UTF-8), `split_once` (une
-  Option de `[avant, après]`), `word_wrap(texte, largeur)`, `edit_distance`
+  Option de `[avant après]`), `word_wrap(texte largeur)`, `edit_distance`
   (Levenshtein), `inspect(valeur)` (la forme de code d'une valeur, en texte)
   et `print_error(valeurs...)` (comme `print`, sur la sortie d'erreur) ;
-- nombres : `constrain(x, bas, haut)` (le `clamp` de Ruby, pour toutes les
-  valeurs comparables), `divmod(a, b)` (`[a // b, a % b]`),
-  `binomial(n, k)` (exact), `digits(n, base)` (le plus significatif en
-  premier), `to_base(n, base)` et `from_base(texte, base)` (bases 2 à 36,
+- nombres : `constrain(x bas haut)` (le `clamp` de Ruby, pour toutes les
+  valeurs comparables), `divmod(a b)` (`[a // b a % b]`),
+  `binomial(n k)` (exact), `digits(n base)` (le plus significatif en
+  premier), `to_base(n base)` et `from_base(texte base)` (bases 2 à 36,
   nombres de toute taille ; un Result), `is_positive`, `is_negative`,
   `is_zero`, `is_nan`, `is_finite` ;
-- listes : `find_index`, `update_at(liste, i, f)`, `rotate_by(x, n)`,
+- listes : `find_index`, `update_at(liste i f)`, `rotate_by(x n)`,
   `intersperse`, `interleave`, `tally` (un dictionnaire de comptes),
-  `count_by`, `most_common(liste, n)`, `unique_by`, `sort_desc`,
+  `count_by`, `most_common(liste n)`, `unique_by`, `sort_desc`,
   `sort_by_desc` (stable), `chunk_by` (des suites de voisins de même clé),
   `split_at`, `combinations`, `permutations`, `cartesian_product` (au plus
   10 millions d'éléments en tout, sinon E023), `unzip`,
-  `iterate(départ, n, f)`, `unfold(départ, f)` (f donne
-  `Some([valeur, suivant])` ou `None`) et `filter_map` ; `zip` prend deux
+  `iterate(départ n f)`, `unfold(départ f)` (f donne
+  `Some([valeur suivant])` ou `None`) et `filter_map` ; `zip` prend deux
   listes ou plus ;
-- enregistrements et dictionnaires : `dig(x, chemin)` (une Option, à travers
+- enregistrements et dictionnaires : `dig(x chemin)` (une Option, à travers
   des enregistrements, dictionnaires et listes imbriqués),
-  `merge_with(a, b, f)`, `invert`, `select_keys` et `reject_keys`,
-  `map_keys`, `update(x, clé, défaut, f)` ; ensembles :
+  `merge_with(a b f)`, `invert`, `select_keys` et `reject_keys`,
+  `map_keys`, `update(x clé défaut f)` ; ensembles :
   `symmetric_difference`, `is_disjoint` ;
-- Option et Result : `unwrap_or_else(x, f)` (f ne reçoit rien pour `None`,
-  l'erreur pour `Err(e)`), `expect(x, message)` (E013 avec le message),
+- Option et Result : `unwrap_or_else(x f)` (f ne reçoit rien pour `None`,
+  l'erreur pour `Err(e)`), `expect(x message)` (E013 avec le message),
   `all_ok(liste)` (une liste de Results faite un seul Result) ;
 - dates : `add_months` (le jour reste dans le mois), `day_of_year`, et des
-  motifs pour `format_date(date, motif)` et `parse_date(texte, motif)` :
+  motifs pour `format_date(date motif)` et `parse_date(texte motif)` :
   `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%y`, `%B`/`%b` et `%A`/`%a` (noms en
   anglais, quelle que soit la langue des messages), `%I` et `%p`, `%j`, `%z`
   et `%%` ;
 - le web et les statistiques : `base64_encode`, `base64_decode`,
   `url_encode`, `url_decode` (le décodage donne un Result),
-  `linspace(début, fin, n)`, `correlation` et `covariance`.
+  `linspace(début fin n)`, `correlation` et `covariance`.
 
 ```rythme
 print(format(3.14159 ".2f") format(1234567 ",") format(42 ">6") format(255 "#x") format(0.256 ".1%"))
@@ -3954,7 +3955,7 @@ trouvent dans `Math`, `Array`, `URL`, `URLSearchParams` et `crypto`, ajoutées
 après la 1.0 ([`javascript.md`](javascript.md) passe en revue toute sa
 bibliothèque standard, et `rythme help javascript` la résume) :
 
-- nombres : `cbrt` (les nombres négatifs aussi), `hypot(x, y)` (sans
+- nombres : `cbrt` (les nombres négatifs aussi), `hypot(x y)` (sans
   dépassement), `sinh`, `cosh`, `asinh`, `acosh` et `atanh` (hors de leur
   domaine, E023 comme `asin`) ;
 - listes : `find_last` et `find_last_index` (des Options, comme `find` et
@@ -4164,7 +4165,7 @@ erreur[E005]: `map` attend une liste, un ensemble, une Option ou un Result comme
 3 | print(map(mot upper))
   |           ^^^ mauvaise sorte de valeur
   |
-  = aide: utilisation : `map(list, f)`
+  = aide: utilisation : `map(list f)`
   = aide: un texte n'est pas une liste : `chars(texte)` donne la liste de ses caractères
   = en savoir plus : `rythme explain E005`
 ```
@@ -4816,7 +4817,7 @@ Des formes et leurs aires.
 ### Forme
 
 ~~~rythme
-type Forme = Cercle(rayon) | Rect(largeur, hauteur)
+type Forme = Cercle(rayon) | Rect(largeur hauteur)
 ~~~
 
 Une forme à dessiner.
@@ -5782,13 +5783,13 @@ Remarques :
 | textes imbriqués dans des `{...}` de textes | 32 niveaux | E001 |
 | appels imbriqués (non terminaux) | 917 504 avec `rythme` (un peu moins par des fonctions comme `map`), 600 dans le playground | E014 |
 | étapes de `rythme etapes` : montrées pour chaque expression ; en tout ; profondeur d'une expression en cours d'évaluation | 200 (`--max`) ; 10 000 000 ; 10 000 niveaux, 1 200 dans le playground | — |
-| chiffres de `round(x, chiffres)` | ramenés entre −15 et 15 | — |
-| décimales de `text(x, decimales)` | de 0 à 100 | E023 |
-| indentation de `to_json(valeur, indentation)` | de 0 à 16 espaces | E023 |
+| chiffres de `round(x chiffres)` | ramenés entre −15 et 15 | — |
+| décimales de `text(x decimales)` | de 0 à 100 | E023 |
+| indentation de `to_json(valeur indentation)` | de 0 à 16 espaces | E023 |
 | codes de sortie | de 0 à 255 | E023 |
 
 Les appels terminaux et les fonctions de listes (`map`, `fold`, `sort`...) ne
 comptent pas comme des appels imbriqués, et `parse_json` et `to_json` lisent
 et écrivent des données imbriquées sur des centaines de milliers de niveaux
-(indentées par `to_json(valeur, indentation)`, de telles données seraient
+(indentées par `to_json(valeur indentation)`, de telles données seraient
 trop grandes : E023).

@@ -105,7 +105,7 @@ pub enum ExprKind {
     Record(Vec<RecordItem>),
     Lambda(Rc<FnDef>),
     Call(Box<Expr>, Vec<Expr>),
-    /// `value.name(args)`: calls the field `name` of a record, or `name(value, args)`.
+    /// `value.name(args)`: calls the field `name` of a record, or `name(value args)`.
     Method(Box<Expr>, Sym, Vec<Expr>, Span),
     Field(Box<Expr>, Rc<str>, Span),
     Index(Box<Expr>, Box<Expr>),
@@ -175,7 +175,7 @@ impl FnDef {
         self.clauses.iter().find_map(|c| c.ret.as_ref())
     }
 
-    /// `name(a, b)`, built from the parameters of the first clause; with
+    /// `name(a b)`, built from the parameters of the first clause; with
     /// the types written in the code, if any: `area(w: Int, h: Int) -> Int`.
     pub fn signature(&self) -> String {
         let name = self.name.map(|n| n.name().to_string()).unwrap_or_else(|| "fn".to_string());
@@ -203,8 +203,8 @@ impl FnDef {
             })
             .collect();
         match self.ret_type() {
-            Some(r) => format!("{name}({}) -> {r}", params.join(", ")),
-            None => format!("{name}({})", params.join(", ")),
+            Some(r) => format!("{name}({}) -> {r}", params.join(" ")),
+            None => format!("{name}({})", params.join(" ")),
         }
     }
 }
@@ -265,7 +265,7 @@ impl TypeDef {
             return self.name.to_string();
         }
         let params: Vec<String> = self.params.iter().map(|(p, _)| p.to_string()).collect();
-        format!("{}({})", self.name, params.join(", "))
+        format!("{}({})", self.name, params.join(" "))
     }
 }
 
@@ -305,7 +305,7 @@ impl VariantDef {
                 None => f.to_string(),
             })
             .collect();
-        format!("{}({})", self.name, fields.join(", "))
+        format!("{}({})", self.name, fields.join(" "))
     }
 }
 
@@ -337,7 +337,7 @@ pub enum TypeKind {
 /// As `rythme fmt` writes it: `List(Int)`, `{name: Text}`, `fn(Int) -> Int`.
 impl std::fmt::Display for TypeExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let list = |ts: &[TypeExpr]| ts.iter().map(|t| t.to_string()).collect::<Vec<_>>().join(", ");
+        let list = |ts: &[TypeExpr]| ts.iter().map(|t| t.to_string()).collect::<Vec<_>>().join(" ");
         match &self.kind {
             TypeKind::Named(n, args) if args.is_empty() => write!(f, "{n}"),
             TypeKind::Named(n, args) => write!(f, "{n}({})", list(args)),
@@ -345,7 +345,7 @@ impl std::fmt::Display for TypeExpr {
             TypeKind::List(t) => write!(f, "[{t}]"),
             TypeKind::Record(fields) => {
                 let fs: Vec<String> = fields.iter().map(|(k, t)| format!("{k}: {t}")).collect();
-                write!(f, "{{{}}}", fs.join(", "))
+                write!(f, "{{{}}}", fs.join(" "))
             }
             TypeKind::Func(params, ret) => write!(f, "fn({}) -> {ret}", list(params)),
         }

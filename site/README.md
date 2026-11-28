@@ -408,7 +408,7 @@ same version of Rythme: same draws). Check runs nothing and uses none.
   field (digits only, `inputmode="numeric"`), the dice (*New seed*: a new seed, and
   a run with it) and a hint. Enter in the field runs; Escape or a click elsewhere
   closes it. After a run with a seed, the head of the output says it ("seed 42").
-- **The interpreter.** `rythme_playground::run(code, mode, language, seed)`
+- **The interpreter.** `rythme_playground::run(code mode language seed)`
   (`playground/src/lib.rs`), called by the worker: a whole number from 0 to 2^53, or
   none.
   It seeds `random` (`Interp::seed_random`) and, for the tests, `property_seed`.

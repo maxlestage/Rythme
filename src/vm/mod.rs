@@ -211,7 +211,7 @@ pub enum Op {
         src: Reg,
     },
     /// The fields of `updates[site]` of the record `dst` take the values of
-    /// their registers (`{..r, a: x, b: y}`).
+    /// their registers (`{..r a: x b: y}`).
     RecordSets {
         dst: Reg,
         site: u32,
@@ -477,7 +477,7 @@ pub struct CtorSite {
     pub binds: Box<[Option<Reg>]>,
 }
 
-/// The fields set by `{..r, a: x, b: y}` (`Op::RecordSets`).
+/// The fields set by `{..r a: x b: y}` (`Op::RecordSets`).
 pub struct UpdateSite {
     pub keys: Box<[Rc<str>]>,
     /// The register of the value of the first one; the others follow.

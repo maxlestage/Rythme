@@ -18,7 +18,7 @@ fn report(students)
   print("Best: {best.name}; comments: {students |> map(fn(s) = s.comment) |> reject(is_empty)}")
   print(trim_end(csv_format(results)))
   random_seed(2026)
-  print("Oral exams, in this order: {join(shuffle(map(students, fn(s) = s.name)), ", ")}")
+  print("Oral exams, in this order: {join(shuffle(map(students fn(s) = s.name)) ", ")}")
 end
 
 match csv_records(sheet ";")

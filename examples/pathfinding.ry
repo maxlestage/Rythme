@@ -55,5 +55,5 @@ goal = find_square("G")
 
 match search([start] dict([[start :start]]) goal)
   None -> print("There is no way through.")
-  Some(came_from) -> print("The shortest path takes {len(path_to(came_from, goal)) - 1} steps:\n{draw(path_to(came_from, goal))}")
+  Some(came_from) -> print("The shortest path takes {len(path_to(came_from goal)) - 1} steps:\n{draw(path_to(came_from goal))}")
 end

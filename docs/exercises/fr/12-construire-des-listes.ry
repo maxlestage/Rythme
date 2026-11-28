@@ -8,14 +8,14 @@
 # Énoncé
 #   Avec la récursivité, et sans `map`, `reverse` ni intervalles (`1..n`) :
 #   - `a_rebours(n)` : la liste [n, n - 1, ..., 1, 0] ;
-#   - `repeter(x, n)` : une liste avec n fois la valeur x ;
+#   - `repeter(x n)` : une liste avec n fois la valeur x ;
 #   - `doubler_tout(liste)` : chaque nombre de la liste multiplié par 2 ;
 #   - `inverser(liste)` : les éléments dans l'ordre inverse.
 #
 # Indices
 #   1. `a_rebours(0)` vaut `[0]`.
 #   2. `doubler_tout([x, ..reste])` commence par `x * 2`.
-#   3. Pour `inverser`, utilisez un accumulateur : `inverser_sur(liste, fait)`
+#   3. Pour `inverser`, utilisez un accumulateur : `inverser_sur(liste fait)`
 #      déplace le premier élément de liste au début de fait, jusqu'à ce que
 #      liste soit vide. `inverser_sur([1 2] [])` → `inverser_sur([2], [1])`
 #      → `inverser_sur([] [2 1])`.

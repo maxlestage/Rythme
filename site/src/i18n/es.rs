@@ -221,7 +221,7 @@ pub const ES: Texts = Texts {
         step(
             "Tipos, cuando ayudan",
             "Puedes escribir tipos donde ayudan a leer el código, y rythme check los comprueba antes de ejecutar. Arbol(a) es un árbol de valores de un mismo tipo.",
-            "type Arbol(a) = Hoja | Nodo(izquierda: Arbol(a) valor: a derecha: Arbol(a))\n\nfn insertar(Hoja x) = Nodo(Hoja x Hoja)\nfn insertar(Nodo(l v r) x) = if x < v then Nodo(insertar(l x) v r) else Nodo(l v insertar(r x))\n\nfn total(t: Arbol(Int)) -> Int = match t\n  Hoja -> 0\n  Nodo(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Hoja insertar)))\n# total(Nodo(Hoja, \"dos\", Hoja)) se rechaza antes de ejecutar: E027\n",
+            "type Arbol(a) = Hoja | Nodo(izquierda: Arbol(a) valor: a derecha: Arbol(a))\n\nfn insertar(Hoja x) = Nodo(Hoja x Hoja)\nfn insertar(Nodo(l v r) x) = if x < v then Nodo(insertar(l x) v r) else Nodo(l v insertar(r x))\n\nfn total(t: Arbol(Int)) -> Int = match t\n  Hoja -> 0\n  Nodo(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Hoja insertar)))\n# total(Nodo(Hoja \"dos\" Hoja)) se rechaza antes de ejecutar: E027\n",
         ),
     ],
     learn_names: "Las palabras clave y las funciones integradas están en inglés, como en todos los lenguajes extendidos, pero tus propios nombres pueden estar en español, con tildes y eñes: año, números, canción.",

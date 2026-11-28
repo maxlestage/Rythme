@@ -16,8 +16,8 @@
 #   2. `somme_des_chiffres(472)` vaut `2 + somme_des_chiffres(47)`.
 #   3. Pour `nombre_inverse`, écrivez une fonction auxiliaire avec un
 #      paramètre de plus, le nombre construit jusque-là :
-#      `inverser_depuis(n, construit)`, avec
-#      `inverser_depuis(0, construit) = construit`. Chaque étape déplace le
+#      `inverser_depuis(n construit)`, avec
+#      `inverser_depuis(0 construit) = construit`. Chaque étape déplace le
 #      dernier chiffre de n à la fin de `construit` :
 #      `construit * 10 + n % 10`.
 #

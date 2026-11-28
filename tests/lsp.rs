@@ -360,7 +360,7 @@ fn hover_shows_documentation() {
     assert!(lsp.open(u, text).is_empty());
     // A built-in function: signature, documentation, example.
     let h = hover_text(&lsp.at("textDocument/hover", u, 9, 7));
-    assert!(h.contains("map(list, f)") && h.contains("Example") && h.contains("rythme help map"), "{h}");
+    assert!(h.contains("map(list f)") && h.contains("Example") && h.contains("rythme help map"), "{h}");
     // A function of the file, with its `##` documentation.
     let h = hover_text(&lsp.at("textDocument/hover", u, 9, 20));
     assert!(h.contains("fn double(x)") && h.contains("Doubles a number.\nWorks on Int and Float."), "{h}");
@@ -412,7 +412,7 @@ fn completion_offers_names_in_scope_keywords_and_snippets() {
     }
     assert!(!l.iter().any(|x| x == "z"), "`z` is not visible here");
     let map = items.as_array().iter().find(|i| i.get("label").as_str() == Some("map")).unwrap();
-    assert_eq!(map.get("detail").as_str(), Some("map(list, f)"));
+    assert_eq!(map.get("detail").as_str(), Some("map(list f)"));
     assert!(map.get_path(&["documentation", "value"]).as_str().unwrap().contains("Example"));
     let snippet = items.as_array().iter().find(|i| i.get("label").as_str() == Some("fn … end")).unwrap();
     assert_eq!(snippet.get("insertTextFormat").as_u64(), Some(2));
@@ -435,7 +435,7 @@ fn dicts_and_sets_in_the_editor() {
     let message = diags[0].get("message").as_str().unwrap();
     assert!(message.starts_with("`union` expects a set as argument 2, but got"), "{message}");
     let h = hover_text(&lsp.at("textDocument/hover", u, 1, 8));
-    assert!(h.contains("union(a, b)") && h.contains("rythme help union"), "{h}");
+    assert!(h.contains("union(a b)") && h.contains("rythme help union"), "{h}");
     let l = labels(&lsp.at("textDocument/completion", u, 1, 0));
     for name in ["dict", "set", "union", "intersection", "difference", "is_subset", "ages"] {
         assert!(l.iter().any(|x| x == name), "{name} missing in {l:?}");
@@ -454,7 +454,7 @@ fn completion_works_on_unfinished_code() {
     assert!(l.contains(&"message".to_string()) && l.contains(&"name".to_string()), "{l:?}");
     // Signature help while typing the arguments.
     let sig = lsp.at("textDocument/signatureHelp", u, 2, 11);
-    assert_eq!(sig.get_path(&["signatures"]).as_array()[0].get("label").as_str(), Some("print(value, ...)"));
+    assert_eq!(sig.get_path(&["signatures"]).as_array()[0].get("label").as_str(), Some("print(value ...)"));
     assert_eq!(lsp.stop(), 0);
 }
 
@@ -465,7 +465,7 @@ fn signature_help_counts_the_arguments() {
     lsp.open(u, "## Adds.\nfn add(a, b) = a + b\nx = add(1, \ny = [1, 2] |> map(\n");
     let sig = lsp.at("textDocument/signatureHelp", u, 2, 11);
     let first = &sig.get("signatures").as_array()[0];
-    assert_eq!(first.get("label").as_str(), Some("add(a, b)"));
+    assert_eq!(first.get("label").as_str(), Some("add(a b)"));
     assert_eq!(sig.get("activeParameter").as_u64(), Some(1));
     let params: Vec<(u64, u64)> = first
         .get("parameters")
@@ -473,16 +473,16 @@ fn signature_help_counts_the_arguments() {
         .iter()
         .map(|p| (p.get("label").as_array()[0].as_u64().unwrap(), p.get("label").as_array()[1].as_u64().unwrap()))
         .collect();
-    assert_eq!(params, [(4, 5), (7, 8)]);
+    assert_eq!(params, [(4, 5), (6, 7)]);
     // After `|>`, the list is already the first argument.
     let sig = lsp.at("textDocument/signatureHelp", u, 3, 18);
-    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("map(list, f)"));
+    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("map(list f)"));
     assert_eq!(sig.get("activeParameter").as_u64(), Some(1));
     // A built-in with several forms: one signature each.
     lsp.change(u, 2, "z = random(1, \n");
     let sig = lsp.at("textDocument/signatureHelp", u, 0, 14);
     let labels: Vec<&str> = sig.get("signatures").as_array().iter().filter_map(|s| s.get("label").as_str()).collect();
-    assert_eq!(labels, ["random(a, b)", "random(list)"]);
+    assert_eq!(labels, ["random(a b)", "random(list)"]);
     assert_eq!(sig.get("activeSignature").as_u64(), Some(0));
     assert_eq!(sig.get("activeParameter").as_u64(), Some(1));
     assert_eq!(lsp.stop(), 0);
@@ -507,7 +507,7 @@ fn written_types_in_hover_signature_help_hints_and_problems() {
     let sig = lsp.at("textDocument/signatureHelp", u, 5, 15);
     let first = &sig.get("signatures").as_array()[0];
     let label = first.get("label").as_str().unwrap().to_string();
-    assert_eq!(label, "total(xs: List(Int), start: Int) -> Int");
+    assert_eq!(label, "total(xs: List(Int) start: Int) -> Int");
     let params: Vec<&str> = first
         .get("parameters")
         .as_array()
@@ -544,7 +544,7 @@ fn type_names_are_completed_and_explained() {
     assert!(h.contains("A whole number"), "{h}");
     // On a constructor: its fields with their types, and its type with its parameters.
     let h = hover_text(&lsp.at("textDocument/hover", u, 6, 13));
-    assert!(h.contains("Node(left: Tree(a), value: a, right: Tree(a))") && h.contains("constructor of the type `Tree(a)`"), "{h}");
+    assert!(h.contains("Node(left: Tree(a) value: a right: Tree(a))") && h.contains("constructor of the type `Tree(a)`"), "{h}");
     // Go to definition from a written type.
     let d = lsp.at("textDocument/definition", u, 2, 13);
     assert_eq!(range(&d), (1, 5, 1, 9), "{d}");
@@ -624,21 +624,21 @@ x = 1
 ",
     );
     let sig = lsp.at("textDocument/signatureHelp", u, 1, 7);
-    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("add(a, b)"));
+    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("add(a b)"));
     assert_eq!(sig.get("activeParameter").as_u64(), Some(1));
     // Right after the space that follows the name.
     let sig = lsp.at("textDocument/signatureHelp", u, 2, 10);
-    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("assert_eq(actual, expected)"));
+    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("assert_eq(actual expected)"));
     assert_eq!(sig.get("activeParameter").as_u64(), Some(0));
     // A definition is not a call.
     assert!(lsp.at("textDocument/signatureHelp", u, 3, 4).is_null());
     // In a result: a branch, a case, the body of a function, a block.
     lsp.change(u, 2, "fn add(a, b) = a + b\ny = if x > 0 then add 1, 2 else add 3, \nfn f(v) = assert_eq \n");
     let sig = lsp.at("textDocument/signatureHelp", u, 1, 39);
-    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("add(a, b)"));
+    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("add(a b)"));
     assert_eq!(sig.get("activeParameter").as_u64(), Some(1));
     let sig = lsp.at("textDocument/signatureHelp", u, 2, 20);
-    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("assert_eq(actual, expected)"));
+    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("assert_eq(actual expected)"));
     assert_eq!(lsp.stop(), 0);
 }
 
@@ -729,7 +729,7 @@ fn several_files() {
     // Hover and definition reach the other file.
     let h = hover_text(&lsp.at("textDocument/hover", &mu, 1, 7));
     assert!(h.contains("Area of a rectangle.") && h.contains("geometry.ry"), "{h}");
-    assert!(h.contains("fn area(w: Int|Float, h: Int|Float) -> Int|Float"), "{h}");
+    assert!(h.contains("fn area(w: Int|Float h: Int|Float) -> Int|Float"), "{h}");
     let d = lsp.at("textDocument/definition", &mu, 1, 7);
     assert_eq!(d.get("uri").as_str(), Some(gu.as_str()));
     assert_eq!(range(&d), (1, 3, 1, 7));
@@ -1139,7 +1139,7 @@ fn inlay_hints_show_the_types_the_checker_is_sure_of() {
         (2, 7, ": List(Int)"),
         // The parameter of a function given to `map`: the elements of the list.
         (2, 25, ": Text"),
-        (3, 6, ": {name: Text, age: Int}"),
+        (3, 6, ": {name: Text age: Int}"),
         (4, 13, "→ Text"),
         (5, 9, ": Text"),
         (8, 5, ": Option(Text)"),
@@ -1371,7 +1371,7 @@ fn ruby_style_names_blocks_and_completion_after_a_dot() {
     assert!(diags.is_empty(), "{diags:?}");
     // `xs.sum` calls `sum`; `upcase` is the Ruby name of `upper`.
     let h = hover_text(&lsp.at("textDocument/hover", u, 1, 10));
-    assert!(h.contains("sum(list, f)") && h.contains("`value.sum` reads the field `sum`, or calls `sum(value)`"), "{h}");
+    assert!(h.contains("sum(list f)") && h.contains("`value.sum` reads the field `sum`, or calls `sum(value)`"), "{h}");
     let h = hover_text(&lsp.at("textDocument/hover", u, 1, 22));
     assert!(h.contains("the Ruby name of `upper`") && h.contains("upper(text)"), "{h}");
     // `even?` is one name; `adult?` a function of the file.
@@ -1399,7 +1399,7 @@ fn csv_and_random_seed_in_the_editor() {
     let u = "file:///nowhere/csv.ry";
     lsp.open(u, "rows = csv_parse(\"a;b\", \nrandom_seed(1)\n");
     let sig = lsp.at("textDocument/signatureHelp", u, 0, 24);
-    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("csv_parse(text, separator)"));
+    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("csv_parse(text separator)"));
     assert_eq!(sig.get("activeParameter").as_u64(), Some(1));
     let h = hover_text(&lsp.at("textDocument/hover", u, 1, 3));
     assert!(h.contains("random_seed(n)") && h.contains("the same draws"), "{h}");

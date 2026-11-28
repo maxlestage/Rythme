@@ -28,7 +28,7 @@ fn next_generation(population)
 end
 
 fn evolve(population generation)
-  if generation % 10 == 0 then print("generation {pad_left(generation, 3)}: {max_by(population, fitness)}") else ()
+  if generation % 10 == 0 then print("generation {pad_left(generation 3)}: {max_by(population fitness)}") else ()
   if contains(population target) or generation == 300 then generation else evolve(next_generation(population) generation + 1)
 end
 

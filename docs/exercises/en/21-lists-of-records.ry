@@ -5,7 +5,7 @@
 # on them like on any list.
 #
 # Statement
-#   A student is a record `{name, score, group}` (a score from 0 to 100).
+#   A student is a record `{name score group}` (a score from 0 to 100).
 #   - `names_of_passed(students)`: the names of the students whose score is
 #     at least 50, in the same order;
 #   - `average_score(students)`: the average of the scores;
@@ -16,10 +16,10 @@
 #
 # Hints
 #   1. `filter` then `map(fn(s) = s.name)`.
-#   2. `max_by(list, key)` gives the element whose key is the largest.
+#   2. `max_by(list key)` gives the element whose key is the largest.
 #   3. `sort_by(list fn(s) = -s.score)` sorts from the best score.
-#   4. `group_by(list, key)` gives a record of lists, and
-#      `map_values(record, f)` applies f to each of its values.
+#   4. `group_by(list key)` gives a record of lists, and
+#      `map_values(record f)` applies f to each of its values.
 #
 # Check your work:  rythme exercise check 21-lists-of-records.ry
 #              or:  rythme test 21-lists-of-records.ry

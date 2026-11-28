@@ -112,7 +112,7 @@ fn a_session_runs_checks_tests_and_fixes_code() {
     // run: the output, the input given, the arguments.
     let doc = mcp.call_json(
         "run",
-        &format!(r#"{{"code":{},"stdin":"Ada\n","args":["x"]}}"#, q("name = input(\"\")\nprint(\"hi {name}\", args())\n")),
+        &format!(r#"{{"code":{},"stdin":"Ada\n","args":["x"]}}"#, q("name = input(\"\")\nprint(\"hi {name}\" args())\n")),
     );
     assert_eq!(doc.get("stdout").as_str(), Some("hi Ada [\"x\"]\n"));
     assert_eq!(doc.get("exit_code").as_u64(), Some(0));
@@ -134,7 +134,7 @@ fn a_session_runs_checks_tests_and_fixes_code() {
     assert_eq!(Json::parse(&texts[1]).unwrap().get("ok"), &Json::Bool(true));
 
     // test.
-    let code = q("fn add(a, b) = a + b\ntest \"adds\" = assert_eq(add(1, 2), 3)\ntest \"wrong\" = assert_eq(add(1, 1), 3)\n");
+    let code = q("fn add(a b) = a + b\ntest \"adds\" = assert_eq(add(1 2) 3)\ntest \"wrong\" = assert_eq(add(1 1) 3)\n");
     let doc = mcp.call_json("test", &format!(r#"{{"code":{code}}}"#));
     assert_eq!(doc.get_path(&["summary", "passed"]).as_u64(), Some(1));
     assert_eq!(doc.get_path(&["summary", "failed"]).as_u64(), Some(1));

@@ -136,7 +136,7 @@ fn func_info(def: &FnDef) -> GlobalInfo {
 
 fn ctor_sig(name: Sym, fields: &[Sym]) -> String {
     let f: Vec<String> = fields.iter().map(|f| f.name().to_string()).collect();
-    format!("{name}({})", f.join(", "))
+    format!("{name}({})", f.join(" "))
 }
 
 impl Knowledge {
@@ -933,8 +933,8 @@ impl<'a> Checker<'a> {
                     "un test n'échoue que s'il s'arrête sur une erreur, ou s'il finit par `false`, `None` ou `Err(...)` ;\nrien dans celui-ci ne le peut"
                 ))
                 .help(t!(
-                    "compare the result with what you expect: `assert_eq(actual, expected)`",
-                    "comparez le résultat avec ce que vous attendez : `assert_eq(obtenu, attendu)`"
+                    "compare the result with what you expect: `assert_eq(actual expected)`",
+                    "comparez le résultat avec ce que vous attendez : `assert_eq(obtenu attendu)`"
                 )),
         );
     }
@@ -990,7 +990,7 @@ impl<'a> Checker<'a> {
         for l in scope {
             let name = l.sym.name();
             if l.warn && !l.used && !name.starts_with('_') {
-                // In `{name, age} = person`, renaming `age` would read another field.
+                // In `{name age} = person`, renaming `age` would read another field.
                 let help = if self.field_binds.contains(&l.span) {
                     t!(
                         "remove `{name}` from the pattern, or write `{name}: _{name}` if this is on purpose",
@@ -2281,7 +2281,7 @@ impl<'a> Checker<'a> {
         None
     }
 
-    /// `assert_eq(actual, expected)` with values of kinds that are never equal.
+    /// `assert_eq(actual expected)` with values of kinds that are never equal.
     fn never_equal_assertion(&mut self, exprs: &[&Expr], tys: &[Ty], span: Span) {
         let (a, b) = (tys[0].name(), tys[1].name());
         let mut d = Diagnostic::error(
@@ -2745,8 +2745,8 @@ impl<'a> Checker<'a> {
                             d = crate::fix::guess(d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?")), b.span, k, &best);
                         }
                         self.diags.push(d.help(t!(
-                            "use `get(record, key)` to receive an Option instead",
-                            "utilisez `get(enregistrement, clé)` pour obtenir une Option à la place"
+                            "use `get(record key)` to receive an Option instead",
+                            "utilisez `get(enregistrement clé)` pour obtenir une Option à la place"
                         )));
                         Ty::Never
                     }
@@ -2968,8 +2968,8 @@ impl<'a> Checker<'a> {
             ));
         } else if matches!(op, BinOp::Add | BinOp::Sub) && dict_or_set(lt) && dict_or_set(rt) {
             d = d.help(t!(
-                "to join two sets or two dicts, use `union(a, b)`; to take one away from the other, `difference(a, b)`",
-                "pour réunir deux ensembles ou deux dictionnaires, utilisez `union(a, b)` ; pour retirer l'un de l'autre, `difference(a, b)`"
+                "to join two sets or two dicts, use `union(a b)`; to take one away from the other, `difference(a b)`",
+                "pour réunir deux ensembles ou deux dictionnaires, utilisez `union(a b)` ; pour retirer l'un de l'autre, `difference(a b)`"
             ));
         } else if op == BinOp::Add && (text(lt) || text(rt)) {
             d = d.help(t!(
@@ -2989,11 +2989,11 @@ impl<'a> Checker<'a> {
             }
         } else if op == BinOp::Add && (list(lt) || list(rt)) {
             d = d.help(t!(
-                "to add one element to a list, use `push(list, x)` or `[..list, x]`",
-                "pour ajouter un élément à une liste, utilisez `push(liste, x)` ou `[..liste, x]`"
+                "to add one element to a list, use `push(list x)` or `[..list x]`",
+                "pour ajouter un élément à une liste, utilisez `push(liste x)` ou `[..liste x]`"
             ));
         } else if op == BinOp::Mul && (text(lt) || list(lt)) && num(rt) {
-            d = d.help(t!("to repeat a text or a list, use `repeat(x, n)`", "pour répéter un texte ou une liste, utilisez `repeat(x, n)`"));
+            d = d.help(t!("to repeat a text or a list, use `repeat(x n)`", "pour répéter un texte ou une liste, utilisez `repeat(x n)`"));
         } else if (text(lt) && num(rt)) || (num(lt) && text(rt)) {
             d = d.help(t!(
                 "convert the text to a number first, with `int(t)` or `float(t)`",
@@ -3031,8 +3031,8 @@ impl<'a> Checker<'a> {
         let num = |t: &Ty| t.only(NUMBER);
         if option(lt) || option(rt) {
             d = d.help(t!(
-                "to look inside an Option, use `match`, `unwrap_or(x, default)` or `is_some(x)`",
-                "pour regarder dans une Option, utilisez `match`, `unwrap_or(x, defaut)` ou `is_some(x)`"
+                "to look inside an Option, use `match`, `unwrap_or(x default)` or `is_some(x)`",
+                "pour regarder dans une Option, utilisez `match`, `unwrap_or(x defaut)` ou `is_some(x)`"
             ));
         } else if (text(lt) && num(rt)) || (num(lt) && text(rt)) {
             d = d.help(t!(
@@ -3201,7 +3201,7 @@ impl<'a> Checker<'a> {
                         self.diags.push(d);
                     }
                     Some(meta) if meta.arity != args.len() => {
-                        let blanks = vec!["_"; meta.arity].join(", ");
+                        let blanks = vec!["_"; meta.arity].join(" ");
                         let example = if meta.arity == 0 { name.to_string() } else { format!("{name}({blanks})") };
                         self.diags.push(
                             Diagnostic::error(
@@ -3350,7 +3350,7 @@ impl<'a> Checker<'a> {
 
     /// Can a value of type `t` match the pattern? Only false when surely not.
     /// `precise`: also use which constructors the value may have been built
-    /// with (a `Circle(1.0)` never matches `Rect(w, h)`); otherwise only the
+    /// with (a `Circle(1.0)` never matches `Rect(w h)`); otherwise only the
     /// type matters.
     fn can_match(&self, p: &Pattern, t: &Ty, precise: bool) -> bool {
         match (&p.kind, t) {
@@ -3500,7 +3500,7 @@ impl<'a> Checker<'a> {
                         })
                         .collect();
                     if rows.is_empty() {
-                        out.push(if arity == 0 { v.to_string() } else { format!("{v}({})", vec!["_"; arity].join(", ")) });
+                        out.push(if arity == 0 { v.to_string() } else { format!("{v}({})", vec!["_"; arity].join(" ")) });
                         continue;
                     }
                     if rows.iter().any(|args| args.iter().all(|a| self.irrefutable(a))) {
@@ -3513,7 +3513,7 @@ impl<'a> Checker<'a> {
                         for m in self.missing(&inner).into_iter().take(3) {
                             let mut fields = vec!["_".to_string(); arity];
                             fields[*j] = m;
-                            out.push(format!("{v}({})", fields.join(", ")));
+                            out.push(format!("{v}({})", fields.join(" ")));
                         }
                     }
                 }
@@ -3542,7 +3542,7 @@ impl<'a> Checker<'a> {
                         }
                     }
                 }
-                let shape = |n: usize| format!("[{}]", vec!["_"; n].join(", "));
+                let shape = |n: usize| format!("[{}]", vec!["_"; n].join(" "));
                 let missing: Vec<String> = match min_rest {
                     Some(m) => (0..m).filter(|n| !exact.contains(n)).map(shape).collect(),
                     None => {
@@ -3550,7 +3550,7 @@ impl<'a> Checker<'a> {
                         if k == 0 {
                             vec!["[..]".to_string()]
                         } else {
-                            vec![format!("[{}, ..]", vec!["_"; k].join(", "))]
+                            vec![format!("[{} ..]", vec!["_"; k].join(" "))]
                         }
                     }
                 };

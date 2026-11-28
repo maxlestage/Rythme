@@ -8,7 +8,7 @@
 #   fn decrire(_) = "positif"
 #
 # Énoncé
-#   - `pluriel(n, mot)` : "1 chat" pour 1, mais "0 chats", "2 chats"...
+#   - `pluriel(n mot)` : "1 chat" pour 1, mais "0 chats", "2 chats"...
 #   - `fizzbuzz(n)` : "FizzBuzz" si n est un multiple de 3 et de 5, "Fizz"
 #     pour les autres multiples de 3, "Buzz" pour les autres multiples de 5,
 #     et le nombre sous forme de texte sinon ;
@@ -16,7 +16,7 @@
 #     "semaine" pour tout autre texte.
 #
 # Indices
-#   1. Commencez par le cas particulier : `fn pluriel(1, mot) = ...`, puis
+#   1. Commencez par le cas particulier : `fn pluriel(1 mot) = ...`, puis
 #      le cas général sur la ligne suivante.
 #   2. L'ordre compte : testez "FizzBuzz" avant "Fizz" et "Buzz".
 #   3. `text(15)` vaut "15".

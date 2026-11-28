@@ -508,7 +508,7 @@ impl Gen<'_> {
 
     fn program(&mut self) -> String {
         let mut s = String::from(PREAMBLE);
-        s.push_str("type T = A | B(v) | C(v, w)\ntype Tree = Leaf | Node(l, v, r)\ntype U = D(d: Int) | E(e: List(a), f: T)\n");
+        s.push_str("type T = A | B(v) | C(v w)\ntype Tree = Leaf | Node(l v r)\ntype U = D(d: Int) | E(e: List(a), f: T)\n");
         s.push_str("type W(a) = W0 | W1(w: a, ws: W(a))\n");
         for _ in 0..1 + self.rng.below(6) {
             s.push_str(&self.item());
@@ -587,7 +587,7 @@ const EDGES: &[&str] = &[
     "false",
     "len",
     "fn(v) = v",
-    "fn(a, b) = a",
+    "fn(a b) = a",
     "is_even",
     "xs",
     "s",
@@ -1220,7 +1220,7 @@ fn inputs_found_by_fuzzing() {
         "fail(\"\\n\")",
         // The fixes of `x => ...` and `xs[a:b]` cut a name after a character of several bytes.
         "test \"\\n\" &&é/ ! \"a{}b\" x_1 \"a\" unwrap / ( \"unclosed (👍pow => g 日本 ? type x  1\t",
-        "x = 3\ny = -2.5\nn = 0\nxs = [1, 2, 3]\ns = \"héllo 👍[1, 2, 3\"\nr = {name: \"Ada\", age: 36}\no = Soname: \"Ada\", age: 36}\no = Some(1)\ntype T = A | B(v) | C(v, w)\ntype Tree = Leaf | Node(l, v, r)\ntype U = D(d: Int) | E(e: List(a), f: T)\ntype W(a) = W0 | W1(w: a, ws: W(a))\n[v1, v2] = [-()]\nprint([1, \"a\"])\ntest \"v3\" = unless xs % \"a,b,,c\" then not 2 else o |> text\nv4 = \"b\"[s]\nputs -\"a,b,,c\"\nputs [index_of(\"b\", C(2, \"z\")) |> reverse]\nv5 = match n |> map(fn(v) = v) >= s\n  Err({\"my key\": k}) -> 8\n  {name} -> -1\n  [B(_), ..] -> (if 2.0 then B(1) else xs)\n  B(A | ()) -> \"a {- \"b\"} b\"\nend\n",
+        "x = 3\ny = -2.5\nn = 0\nxs = [1, 2, 3]\ns = \"héllo 👍[1, 2, 3\"\nr = {name: \"Ada\", age: 36}\no = Soname: \"Ada\", age: 36}\no = Some(1)\ntype T = A | B(v) | C(v w)\ntype Tree = Leaf | Node(l v r)\ntype U = D(d: Int) | E(e: List(a), f: T)\ntype W(a) = W0 | W1(w: a, ws: W(a))\n[v1, v2] = [-()]\nprint([1 \"a\"])\ntest \"v3\" = unless xs % \"a,b,,c\" then not 2 else o |> text\nv4 = \"b\"[s]\nputs -\"a,b,,c\"\nputs [index_of(\"b\" C(2 \"z\")) |> reverse]\nv5 = match n |> map(fn(v) = v) >= s\n  Err({\"my key\": k}) -> 8\n  {name} -> -1\n  [B(_), ..] -> (if 2.0 then B(1) else xs)\n  B(A | ()) -> \"a {- \"b\"} b\"\nend\n",
     ] {
         survives(src);
     }
@@ -1349,11 +1349,11 @@ const MORE_EDGES: &[&str] = &[
     "\"ǅungla İstanbul ß ﬁ\"",
     "\"  \\t\\n \"",
     "\"a\\r\\nb\"",
-    "dict([[\"a\", 1], [\"b\", 2]])",
+    "dict([[\"a\" 1] [\"b\" 2]])",
     "dict()",
     "set([1, 2])",
     "set()",
-    "fn(a, b, c) = a",
+    "fn(a b c) = a",
     "fn() = 1",
     "fn(v) = [v]",
     "fn(v) = Some(v)",
@@ -1368,7 +1368,7 @@ const MORE_EDGES: &[&str] = &[
 /// Each edge value, computed once.
 fn edge_values() -> Vec<(String, Value)> {
     let mut it = sandboxed_interp();
-    let prelude = format!("{PREAMBLE}type T = A | B(v) | C(v, w)\ntype Tree = Leaf | Node(l, v, r)\n");
+    let prelude = format!("{PREAMBLE}type T = A | B(v) | C(v w)\ntype Tree = Leaf | Node(l v r)\n");
     let file = source::add("edges.ry", &prelude);
     let items = parser::parse(lexer::lex(&prelude, file).unwrap()).unwrap();
     it.exec_items(&items, Mode::Repl).unwrap();

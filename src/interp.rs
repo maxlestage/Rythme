@@ -996,7 +996,7 @@ fn builtin_arity_error(b: &crate::builtins::Builtin, got: usize, span: Span) -> 
 #[inline(never)]
 fn ctor_arity_error(c: &CtorInfo, got: usize, span: Span) -> Box<Diagnostic> {
     let fields: Vec<String> = c.fields.iter().map(|f| f.name().to_string()).collect();
-    let sig = format!("{}({})", c.name, fields.join(", "));
+    let sig = format!("{}({})", c.name, fields.join(" "));
     arity_error(&c.name.name(), &sig, c.fields.len(), c.fields.len(), got, span, None)
 }
 
@@ -1157,8 +1157,8 @@ fn op_error(op: BinOp, l: &Value, r: &Value, span: Span) -> Box<Diagnostic> {
         d = d.note(note);
     } else if matches!(op, BinOp::Add | BinOp::Sub) && is_dict_or_set(l) && is_dict_or_set(r) {
         d = d.help(t!(
-            "to join two sets or two dicts, use `union(a, b)`; to take one away from the other, `difference(a, b)`",
-            "pour réunir deux ensembles ou deux dictionnaires, utilisez `union(a, b)` ; pour retirer l'un de l'autre, `difference(a, b)`"
+            "to join two sets or two dicts, use `union(a b)`; to take one away from the other, `difference(a b)`",
+            "pour réunir deux ensembles ou deux dictionnaires, utilisez `union(a b)` ; pour retirer l'un de l'autre, `difference(a b)`"
         ));
     } else if op == BinOp::Add && (is_text(l) || is_text(r)) {
         d = d.help(t!(
@@ -1167,11 +1167,11 @@ fn op_error(op: BinOp, l: &Value, r: &Value, span: Span) -> Box<Diagnostic> {
         ));
     } else if op == BinOp::Add && (is_list(l) || is_list(r)) {
         d = d.help(t!(
-            "to add one element to a list, use `push(list, x)` or `[..list, x]`",
-            "pour ajouter un élément à une liste, utilisez `push(liste, x)` ou `[..liste, x]`"
+            "to add one element to a list, use `push(list x)` or `[..list x]`",
+            "pour ajouter un élément à une liste, utilisez `push(liste x)` ou `[..liste x]`"
         ));
     } else if op == BinOp::Mul && (is_text(l) || is_list(l)) && is_num(r) {
-        d = d.help(t!("to repeat a text or a list, use `repeat(x, n)`", "pour répéter un texte ou une liste, utilisez `repeat(x, n)`"));
+        d = d.help(t!("to repeat a text or a list, use `repeat(x n)`", "pour répéter un texte ou une liste, utilisez `repeat(x n)`"));
     } else if (is_text(l) && is_num(r)) || (is_num(l) && is_text(r)) {
         d = d.help(t!(
             "convert the text to a number first, with `int(t)` or `float(t)`",
@@ -1512,8 +1512,8 @@ pub(crate) fn index(o: &Value, i: &Value, span: Span, idx_span: Span) -> Fallibl
             Diagnostic::error("E010", t!("this record has no field `{k}`", "cet enregistrement n'a pas de champ `{k}`"))
                 .at(idx_span)
                 .help(t!(
-                    "use `get(record, key)` to receive an Option instead",
-                    "utilisez `get(enregistrement, clé)` pour obtenir une Option à la place"
+                    "use `get(record key)` to receive an Option instead",
+                    "utilisez `get(enregistrement clé)` pour obtenir une Option à la place"
                 ))
                 .boxed()
         }),
@@ -1551,8 +1551,8 @@ pub(crate) fn index(o: &Value, i: &Value, span: Span, idx_span: Span) -> Fallibl
                     ));
                 }
                 d.help(t!(
-                    "use `get(dict, key)` to receive an Option instead, or `has(dict, key)` to check first",
-                    "utilisez `get(dico, clé)` pour obtenir une Option à la place, ou `has(dico, clé)` pour vérifier d'abord"
+                    "use `get(dict key)` to receive an Option instead, or `has(dict key)` to check first",
+                    "utilisez `get(dico clé)` pour obtenir une Option à la place, ou `has(dico clé)` pour vérifier d'abord"
                 ))
                 .boxed()
             })

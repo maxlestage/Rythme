@@ -4,23 +4,23 @@
 # (sans la fonction intégrée `sort`).
 #
 # Énoncé
-#   - `inserer(triee, x)` : x placé à sa position dans une liste déjà
+#   - `inserer(triee x)` : x placé à sa position dans une liste déjà
 #     triée ;
 #   - `tri_par_insertion(liste)` : trie la liste en insérant chaque
 #     élément, l'un après l'autre, dans une liste triée qui commence vide ;
-#   - `fusionner(a, b)` : une liste triée à partir de deux listes triées ;
+#   - `fusionner(a b)` : une liste triée à partir de deux listes triées ;
 #   - `tri_fusion(liste)` : coupe la liste en deux moitiés, trie chaque
 #     moitié, et les fusionne.
 #
 # Indices
-#   1. `inserer([], x)` vaut `[x]`. Pour `inserer([premier, ..reste], x)` :
+#   1. `inserer([] x)` vaut `[x]`. Pour `inserer([premier, ..reste] x)` :
 #      si x <= premier, x se place devant ; sinon premier reste en tête.
 #   2. `tri_par_insertion([x, ..reste])` vaut
-#      `inserer(tri_par_insertion(reste), x)` (ou utilisez `fold` avec
+#      `inserer(tri_par_insertion(reste) x)` (ou utilisez `fold` avec
 #      `inserer`).
 #   3. `fusionner` compare les premiers éléments des deux listes : le plus
 #      petit vient d'abord, suivi de la fusion de ce qui reste.
-#   4. `take(liste, n)` et `drop(liste, n)` donnent les deux moitiés, avec
+#   4. `take(liste n)` et `drop(liste n)` donnent les deux moitiés, avec
 #      `n = len(liste) // 2`. Une liste de 0 ou 1 élément est déjà triée.
 #
 # Vérifiez votre travail :  rythme exercise check 19-tris.ry

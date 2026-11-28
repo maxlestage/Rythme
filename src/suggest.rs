@@ -331,12 +331,12 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "lisez tout le fichier avec `read_file(chemin)`, puis découpez-le avec `lines(texte)` ; les lignes de l'entrée standard sont `input_lines()`"
         ),
         "merge" | "assign" => t!(
-            "to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a, b)`",
-            "pour fusionner deux enregistrements, écrivez `{{..a, ..b}}` : les champs de `b` remplacent ceux de `a` ; pour deux dictionnaires ou deux ensembles, `union(a, b)`"
+            "to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`",
+            "pour fusionner deux enregistrements, écrivez `{{..a, ..b}}` : les champs de `b` remplacent ceux de `a` ; pour deux dictionnaires ou deux ensembles, `union(a b)`"
         ),
         "get_or" | "getOrDefault" | "get_or_default" | "fetch" => t!(
-            "write `unwrap_or(get(x, key), default)`: the value, or the default if it is missing",
-            "écrivez `unwrap_or(get(x, cle), defaut)` : la valeur, ou la valeur par défaut si elle manque"
+            "write `unwrap_or(get(x key) default)`: the value, or the default if it is missing",
+            "écrivez `unwrap_or(get(x cle) defaut)` : la valeur, ou la valeur par défaut si elle manque"
         ),
         "average" | "mean" | "avg" | "moyenne" => t!(
             "compute the average with `sum(list) / len(list)`",
@@ -372,16 +372,16 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "les fonctions s'écrivent `fn nom(x) = x * 2`, sans paramètres `fn salut() = print(\"salut\")`, et les anonymes `fn(x) = x * 2`"
         ),
         "prin" => t!(
-            "`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `rejoin([a, b])`",
-            "`print` écrit une ligne entière : construisez d'abord le texte, avec `\"{{a}}{{b}}\"` ou `rejoin([a, b])`"
+            "`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `rejoin([a b])`",
+            "`print` écrit une ligne entière : construisez d'abord le texte, avec `\"{{a}}{{b}}\"` ou `rejoin([a b])`"
         ),
         "forever" | "until" | "forall" | "forskip" => t!(
             "Rythme has no loops. Work on the whole list (`each`, `map`, `filter`, `fold`, `1..10`), or write a recursive function. See `rythme help functional`.",
             "Rythme n'a pas de boucles. Travaillez sur toute la liste (`each`, `map`, `filter`, `fold`, `1..10`), ou écrivez une fonction récursive. Voir `rythme help functional`."
         ),
         "attempt" => t!(
-            "errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result, default)` keeps a default",
-            "les erreurs sont des valeurs en Rythme : une opération qui peut échouer donne `Ok(valeur)` ou `Err(message)` ; `unwrap_or(resultat, defaut)` garde une valeur par défaut"
+            "errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default",
+            "les erreurs sont des valeurs en Rythme : une opération qui peut échouer donne `Ok(valeur)` ou `Err(message)` ; `unwrap_or(resultat defaut)` garde une valeur par défaut"
         ),
         "halt" => t!("`exit()` stops the program (`quit` too)", "`exit()` arrête le programme (`quit` aussi)"),
         "make" | "context" | "object" => t!(
@@ -389,8 +389,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "il n'y a pas de `make` : écrivez directement un enregistrement, comme `{{nom: \"Ada\", age: 36}}`, ou une copie changée, `{{..personne, age: 37}}`"
         ),
         "pick" | "second" | "third" => t!(
-            "write `get(list, i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing",
-            "écrivez `get(liste, i)` : une Option, avec des positions comptées à partir de 0 (`get(xs 1)` est le deuxième élément) ; `xs[1]` arrête le programme s'il manque"
+            "write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing",
+            "écrivez `get(liste i)` : une Option, avec des positions comptées à partir de 0 (`get(xs 1)` est le deuxième élément) ; `xs[1]` arrête le programme s'il manque"
         ),
         "what" => t!(
             "`rythme help builtins` lists every built-in function, and `help(f)` explains one",

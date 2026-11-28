@@ -268,7 +268,7 @@ pub(crate) fn unless_at(toks: &[Token], i: usize) -> bool {
 }
 
 /// The names this code gives to values: defined with `=` (`x = 1`,
-/// `[a, b] = xs`, `f = fn(x) = x`), parameters of functions and blocks, and
+/// `[a b] = xs`, `f = fn(x) = x`), parameters of functions and blocks, and
 /// the names of the patterns of `match` (before `->`). The names on a line
 /// before `=` or `->` all count, and those inside texts too: a few more
 /// names than needed, never fewer. A call without parentheses whose first
@@ -490,7 +490,7 @@ pub struct Layout {
     pub brackets: Vec<Bracket>,
 }
 
-/// A list of things separated by commas: `[a, b]`, `f(a, b)`, `{a: 1}`,
+/// A list of things separated by commas: `[a b]`, `f(a b)`, `{a: 1}`,
 /// `print a, b`, `fn f(a b)`, `|a, b|`...
 #[derive(Debug, Clone)]
 pub struct Bracket {
@@ -516,7 +516,7 @@ pub struct Sep {
     /// The element before ends with a call without parentheses, which would
     /// take the next element as one more argument.
     pub absorbs: bool,
-    /// A comma after the last element (`[a, b,]`).
+    /// A comma after the last element (`[a b]`).
     pub trailing: bool,
 }
 
@@ -1172,7 +1172,7 @@ impl Parser {
         r
     }
 
-    /// Does a definition with a bracketed pattern start here: `[first, ..] = list`,
+    /// Does a definition with a bracketed pattern start here: `[first ..] = list`,
     /// `{name, ..} = person`, `Some(x) = value`?
     fn pattern_before_eq(&self) -> bool {
         let mut i = self.pos;
@@ -1197,7 +1197,7 @@ impl Parser {
             }
             i += 1;
         }
-        // `[a, b]: List(Int) = xs`: with its type.
+        // `[a b]: List(Int) = xs`: with its type.
         matches!(self.toks[i + 1].tok, Tok::Eq | Tok::Colon)
     }
 
@@ -1323,8 +1323,8 @@ impl Parser {
                         "les enregistrements ne peuvent pas être modifiés ; construisez-en un nouveau : `nouveau = {{..ancien, {name}: valeur}}`"
                     )),
                     ExprKind::Index(..) => d.help(t!(
-                        "values cannot be changed; build a new one: `set_at(list, i, x)` for a list, `put(record, name, x)` for a record",
-                        "les valeurs ne peuvent pas être modifiées ; construisez-en une nouvelle : `set_at(liste, i, x)` pour une liste, `put(enreg, nom, x)` pour un enregistrement"
+                        "values cannot be changed; build a new one: `set_at(list i x)` for a list, `put(record name x)` for a record",
+                        "les valeurs ne peuvent pas être modifiées ; construisez-en une nouvelle : `set_at(liste i x)` pour une liste, `put(enreg nom x)` pour un enregistrement"
                     )),
                     _ => d.help(t!("to compare two values, use `==`", "pour comparer deux valeurs, utilisez `==`")),
                 };
@@ -2422,8 +2422,8 @@ impl Parser {
         )
         .at(at)
         .help(t!(
-            "split it into several named values or functions;\nto combine many values, put them in a list: `sum([a, b, c])`, `join([x, y, z])`",
-            "découpez-la en plusieurs valeurs ou fonctions nommées ;\npour combiner beaucoup de valeurs, mettez-les dans une liste : `sum([a, b, c])`, `join([x, y, z])`"
+            "split it into several named values or functions;\nto combine many values, put them in a list: `sum([a b c])`, `join([x y z])`",
+            "découpez-la en plusieurs valeurs ou fonctions nommées ;\npour combiner beaucoup de valeurs, mettez-les dans une liste : `sum([a b c])`, `join([x y z])`"
         ))
         .boxed())
     }
@@ -2489,8 +2489,8 @@ impl Parser {
                         return Err(Diagnostic::error("E001", t!("Rythme has no tuples", "Rythme n'a pas de tuples"))
                             .at(c.span)
                             .help(t!(
-                                "group values in a list `[a, b]` or a record `{{x: a, y: b}}`",
-                                "regroupez les valeurs dans une liste `[a, b]` ou un enregistrement `{{x: a, y: b}}`"
+                                "group values in a list `[a b]` or a record `{{x: a, y: b}}`",
+                                "regroupez les valeurs dans une liste `[a b]` ou un enregistrement `{{x: a, y: b}}`"
                             ))
                             .boxed());
                     }
@@ -2857,8 +2857,8 @@ impl Parser {
                     .at(first.span.to(plus.span))
                     .help(prefix_help())
                     .help(t!(
-                        "to look at the end of a text, use a guard: `s if ends_with(s, \"!\") -> ...`",
-                        "pour regarder la fin d'un texte, utilisez une condition : `s if ends_with(s, \"!\") -> ...`"
+                        "to look at the end of a text, use a guard: `s if ends_with(s \"!\") -> ...`",
+                        "pour regarder la fin d'un texte, utilisez une condition : `s if ends_with(s \"!\") -> ...`"
                     ))
                     .boxed());
                 };

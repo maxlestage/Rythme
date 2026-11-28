@@ -6,16 +6,16 @@
 #   add_two = twice(fn(x) = x + 1)      # add_two(5) is 7
 #
 # Statement
-#   - `apply_twice(f, x)`: f applied to x, then f applied to the result;
-#   - `compose(f, g)`: a new function that applies g, then f;
+#   - `apply_twice(f x)`: f applied to x, then f applied to the result;
+#   - `compose(f g)`: a new function that applies g, then f;
 #   - `adder(n)`: a new function that adds n to its argument;
-#   - `my_map(list, f)` and `my_filter(list, f)`: your own versions of
+#   - `my_map(list f)` and `my_filter(list f)`: your own versions of
 #     `map` and `filter`, with recursion.
 #
 # Hints
-#   1. `compose(f, g)` gives `fn(x) = ...`.
-#   2. `my_map([x, ..rest], f)` starts with `f(x)`.
-#   3. `my_filter([x, ..rest], f)`: keep x only if `f(x)` is true, then
+#   1. `compose(f g)` gives `fn(x) = ...`.
+#   2. `my_map([x, ..rest] f)` starts with `f(x)`.
+#   3. `my_filter([x, ..rest] f)`: keep x only if `f(x)` is true, then
 #      continue with rest.
 #
 # Check your work:  rythme exercise check 15-functions-as-values.ry

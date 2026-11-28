@@ -157,10 +157,10 @@ pub fn without_commas(code: &str) -> Option<String> {
 /// y` `print x y`. A comma stays where the next element would otherwise
 /// continue the one before (`[x, -1]`, `[a, [0]]`, `[1, ..xs]`), unless the
 /// bracket is read without commas anyway, because an element there or in a
-/// bracket inside it follows without one: `[[1 2] [3 4]]`. It also stays
-/// after a call without parentheses, which would take the next element as
-/// an argument (`[fn(v) = puts v, 2]`). A comma after the last element always
-/// goes.
+/// bracket inside it follows without one: `[[1 2] [3 4]]`. After a call
+/// without parentheses, what follows is one more argument with or without
+/// a comma (`[fn(v) = puts v 2]` gives `v` and `2` to `puts`). A comma after
+/// the last element always goes.
 fn needless_commas(code: &str) -> Option<Vec<u32>> {
     let (_, layout) = lexer::lex(code, UNSHOWN).and_then(parser::parse_with_layout).ok()?;
     let brackets = &layout.brackets;

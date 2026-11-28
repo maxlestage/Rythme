@@ -202,7 +202,7 @@ fn release_with(t: &Temp, dir: &str, name: &str, version: &str, code: &str, more
         ("rythme.toml", toml.as_str()),
         (&*format!("src/{name}.ry"), &*format!("version = \"{version}\"\n")),
         ("src/vectors.ry", code),
-        ("tests/vectors_test.ry", &*format!("use {name}/vectors\ntest \"add\" = assert_eq(vectors.add(1, 2), 3)\n")),
+        ("tests/vectors_test.ry", &*format!("use {name}/vectors\ntest \"add\" = assert_eq(vectors.add(1 2) 3)\n")),
     ];
     let commit = if t.path(dir).join(".git").exists() { t.commit(dir, &files) } else { t.repo(dir, &files) };
     git(&t.path(dir), &["tag", &format!("v{version}")]);
@@ -218,7 +218,7 @@ fn entry_head(t: &Temp, dir: &str, name: &str, description: &str) -> String {
     )
 }
 
-const ADD: &str = "## Adds two numbers.\nfn add(a, b) = a + b\n";
+const ADD: &str = "## Adds two numbers.\nfn add(a b) = a + b\n";
 
 /// An index in a git repository with the package `mathlib` 1.0.0, used through `file://`.
 fn index_with_mathlib(t: &Temp) -> String {
@@ -231,7 +231,7 @@ fn index_with_mathlib(t: &Temp) -> String {
 
 fn new_app(t: &Temp) {
     ok(&t.rythme("en", "", &["new", "app"]));
-    t.write(&[("app/src/main.ry", "use mathlib/vectors\nuse mathlib\nprint(vectors.add(1, 2), mathlib.version)\n")]);
+    t.write(&[("app/src/main.ry", "use mathlib/vectors\nuse mathlib\nprint(vectors.add(1 2) mathlib.version)\n")]);
 }
 
 #[test]
@@ -308,7 +308,7 @@ fn update_takes_the_newest_version_in_the_range() {
     ok(&t.rythme("en", "app", &["add", "mathlib"]));
     // New versions: 1.1.0 fits ^1.0.0, 2.0.0 does not.
     entry.push_str(&release(&t, "mathlib", "mathlib", "1.1.0", ADD));
-    entry.push_str(&release(&t, "mathlib", "mathlib", "2.0.0", "fn add(a, b) = a * b\n"));
+    entry.push_str(&release(&t, "mathlib", "mathlib", "2.0.0", "fn add(a b) = a * b\n"));
     t.commit("index", &[("packages/mathlib.toml", &entry)]);
     // `rythme install` keeps the version of rythme.lock.
     let r = t.rythme("en", "app", &["install"]);
@@ -489,7 +489,7 @@ fn publish_checks_the_package_then_prints_its_entry() {
             ("rythme.toml", "name = \"shapes\"\nversion = \"0.1.0\"\n"),
             ("src/main.ry", "print(1)\n"),
             ("src/circle.ry", "fn area(r) = 3 * r * r\n"),
-            ("tests/circle_test.ry", "use shapes/circle\ntest \"area\" = assert_eq(circle.area(1), 3)\n"),
+            ("tests/circle_test.ry", "use shapes/circle\ntest \"area\" = assert_eq(circle.area(1) 3)\n"),
         ],
     );
     let r = t.rythme("en", "shapes", &["publish"]);
@@ -516,7 +516,7 @@ fn publish_checks_the_package_then_prints_its_entry() {
     assert!(r.stderr.contains("some changes are not committed") && r.stderr.contains("notes.txt"), "{}", r.stderr);
     std::fs::remove_file(t.path("shapes/notes.txt")).unwrap();
     // Failing tests stop it too.
-    t.write(&[("shapes/tests/circle_test.ry", "use shapes/circle\ntest \"area\" = assert_eq(circle.area(1), 4)\n")]);
+    t.write(&[("shapes/tests/circle_test.ry", "use shapes/circle\ntest \"area\" = assert_eq(circle.area(1) 4)\n")]);
     let r = t.rythme("en", "shapes", &["publish"]);
     assert!(r.stderr.contains("`rythme test` failed"), "{}", r.stderr);
     git(&t.path("shapes"), &["checkout", "--", "tests"]);
@@ -636,14 +636,14 @@ fn packages_of_the_index_use_packages_of_the_index() {
         "mathlib",
         "mathlib",
         "1.0.0",
-        "use tools/vectors as t\nfn add(a, b) = t.add(a, b) * 10\n",
+        "use tools/vectors as t\nfn add(a b) = t.add(a, b) * 10\n",
         "\n[dependencies]\ntools = { version = \"^1.0.0\" }\n",
     );
     let mathlib = format!("{}{lib}", entry_head(&t, "mathlib", "mathlib", "Maths"));
     t.repo("index", &[("packages/tools.toml", &tools), ("packages/mathlib.toml", &mathlib)]);
     t.use_index(&t.url("index"));
     new_app(&t);
-    t.write(&[("app/src/main.ry", "use mathlib/vectors\nprint(vectors.add(1, 2))\n")]);
+    t.write(&[("app/src/main.ry", "use mathlib/vectors\nprint(vectors.add(1 2))\n")]);
     let r = t.rythme("en", "app", &["add", "mathlib"]);
     ok(&r);
     assert!(r.stdout.contains("✓ mathlib 1.0.0") && r.stdout.contains("✓ tools 1.0.0: ^1.0.0 from the index"), "{}", r.stdout);
@@ -651,7 +651,7 @@ fn packages_of_the_index_use_packages_of_the_index() {
     assert_eq!(t.rythme("en", "app", &["run"]).stdout, "30\n");
     ok(&t.rythme("en", "app", &["check"]));
     // A newer tools: the lock of the project keeps 1.0.0 for mathlib, until `rythme update`.
-    tools.push_str(&release(&t, "tools", "tools", "1.1.0", "fn add(a, b) = a + b + 1\n"));
+    tools.push_str(&release(&t, "tools", "tools", "1.1.0", "fn add(a b) = a + b + 1\n"));
     t.commit("index", &[("packages/tools.toml", &tools)]);
     ok(&t.rythme("en", "app", &["install"]));
     assert_eq!(t.rythme("en", "app", &["run"]).stdout, "30\n");

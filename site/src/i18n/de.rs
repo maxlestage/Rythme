@@ -221,7 +221,7 @@ pub const DE: Texts = Texts {
         step(
             "Typen, wo sie helfen",
             "Typen kann man dort hinschreiben, wo sie beim Lesen helfen, und rythme check prüft sie vor dem Ausführen. Baum(a) ist ein Baum aus Werten eines Typs.",
-            "type Baum(a) = Blatt | Knoten(links: Baum(a) wert: a rechts: Baum(a))\n\nfn einfügen(Blatt x) = Knoten(Blatt x Blatt)\nfn einfügen(Knoten(l v r) x) = if x < v then Knoten(einfügen(l x) v r) else Knoten(l v einfügen(r x))\n\nfn summe(t: Baum(Int)) -> Int = match t\n  Blatt -> 0\n  Knoten(l v r) -> summe(l) + v + summe(r)\nend\n\nprint(summe(fold([5 2 8 1] Blatt einfügen)))\n# summe(Knoten(Blatt, \"zwei\", Blatt)) wird vor dem Ausführen abgelehnt: E027\n",
+            "type Baum(a) = Blatt | Knoten(links: Baum(a) wert: a rechts: Baum(a))\n\nfn einfügen(Blatt x) = Knoten(Blatt x Blatt)\nfn einfügen(Knoten(l v r) x) = if x < v then Knoten(einfügen(l x) v r) else Knoten(l v einfügen(r x))\n\nfn summe(t: Baum(Int)) -> Int = match t\n  Blatt -> 0\n  Knoten(l v r) -> summe(l) + v + summe(r)\nend\n\nprint(summe(fold([5 2 8 1] Blatt einfügen)))\n# summe(Knoten(Blatt \"zwei\" Blatt)) wird vor dem Ausführen abgelehnt: E027\n",
         ),
     ],
     learn_names: "Schlüsselwörter und eingebaute Funktionen sind englisch, wie in allen verbreiteten Sprachen, aber deine eigenen Namen dürfen deutsch sein, mit Umlauten und ß: größe, fläche, begrüßen.",

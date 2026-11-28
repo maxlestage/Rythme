@@ -1,4 +1,4 @@
-//! Charts drawn as text: `plot(ys)`, `plot(xs, ys)` and `histogram(xs)`
+//! Charts drawn as text: `plot(ys)`, `plot(xs ys)` and `histogram(xs)`
 //! give a text to `print`, the same in a terminal, in the playground and in
 //! a test. Points are placed on a grid of 50 columns and 11 lines; the
 //! labels of the axes are lined up by their width on the screen (Chinese

@@ -4,14 +4,14 @@
 # the list, `[first, ..rest]`. A function on lists usually has one
 # definition for each of these two cases:
 #   fn count_items([]) = 0
-#   fn count_items([_, ..rest]) = 1 + count_items(rest)
+#   fn count_items([_ ..rest]) = 1 + count_items(rest)
 #
 # Statement
 #   With recursion, and without the built-in functions `len`, `sum`, `max`
 #   and `contains`:
 #   - `total(list)`: the sum of the numbers of the list;
 #   - `largest(list)`: the largest element of a list that is not empty;
-#   - `has_value(list, x)`: is x an element of the list?
+#   - `has_value(list x)`: is x an element of the list?
 #   - `last_one(list)`: the last element of a list that is not empty.
 #
 # Hints

@@ -82,7 +82,7 @@ help(area)
 ```
 
 ```text
-area(width, height)
+area(width height)
   Area of a rectangle.
   A documentation comment can span several lines.
   defined at 01-comments.ry:6:4
@@ -645,7 +645,7 @@ true true false false
   `type Size = Small | Medium | Large`, `Small < Medium < Large`), then field
   by field;
 - sets, element by element in their order, like lists; and dicts the same
-  way, as the lists of their `[key, value]` pairs. This is not inclusion:
+  way, as the lists of their `[key value]` pairs. This is not inclusion:
   `set([1 2]) < set([1 3])` is `true` (use `is_subset` for inclusion).
 
 Anything else (records, functions, values of two different types, a number
@@ -771,7 +771,7 @@ values without repetition. Like every value, they never change. They have no
 syntax of their own: they are built with the functions `dict` and `set`, and
 used with the functions of the [standard library](#6-standard-library).
 
-- `dict()` is the empty dict; `dict(pairs)` takes a list of `[key, value]`
+- `dict()` is the empty dict; `dict(pairs)` takes a list of `[key value]`
   pairs (when a key comes several times, its last value wins);
   `dict(record)` takes the names of the fields as keys (texts).
 - `set()` is the empty set; `set(list)` keeps each element once.
@@ -790,7 +790,7 @@ used with the functions of the [standard library](#6-standard-library).
   printing, by `keys`, `values`, `entries`, `filter`, `map_values` and
   `to_json`.
 - `dict[key]` gives the value of a key, E010 if there is none (see
-  [3.7](#37-indexing)); `get(dict, key)` gives an Option.
+  [3.7](#37-indexing)); `get(dict key)` gives an Option.
 - They are persistent balanced trees: `get`, `has`, `[...]`, `put`, `push`
   and `remove` take a time in O(log n), and a new dict or set shares almost
   all of the old one instead of copying it.
@@ -1004,7 +1004,7 @@ is not a list but any number from 1 to 9 (see [3.10](#310-match-and-patterns)).
 
 ### 3.5 Calls
 
-`f(a, b)` evaluates `f`, then the arguments from left to right, then calls
+`f(a b)` evaluates `f`, then the arguments from left to right, then calls
 the function. A trailing comma is allowed, and new lines inside the
 parentheses are ignored. The number of arguments must be exactly the number
 of parameters (E004; some built-ins accept a range of counts). Calling a value
@@ -1021,11 +1021,11 @@ function, possibly followed by its other arguments:
 | Written | Means |
 |---------|-------|
 | `x \|> f` | `f(x)` |
-| `x \|> f(a, b)` | `f(x, a, b)` |
+| `x \|> f(a b)` | `f(x a b)` |
 | `x \|> r.f` | `r.f(x)`: the function stored in the field `f` of `r` |
-| `x \|> v.m(a)` | `v.m(x, a)`, see [3.8](#38-fields-and-method-calls) |
+| `x \|> v.m(a)` | `v.m(x a)`, see [3.8](#38-fields-and-method-calls) |
 | `x \|> fn(v) = ...` | the anonymous function applied to `x` |
-| `x \|> f?`, `x \|> f[0]`, `x \|> f(a).name` | `f(x)?`, `f(x)[0]`, `f(x, a).name`: what follows the step applies to its result |
+| `x \|> f?`, `x \|> f[0]`, `x \|> f(a).name` | `f(x)?`, `f(x)[0]`, `f(x a).name`: what follows the step applies to its result |
 
 A `.name` written right after the function of a step, before any
 parentheses, belongs to the function (`x |> r.f` calls the field `f` of `r`);
@@ -1075,7 +1075,7 @@ Ok(5) Err("\"two\" is not a whole number")
 | `record["name"]` | the field with this name | E010 if there is none |
 | `dict[key]` | the value of this key | E010 if there is none |
 
-`get(x, i)` does the same but returns an Option instead of failing.
+`get(x i)` does the same but returns an Option instead of failing.
 
 ### 3.8 Fields and method calls
 
@@ -1256,10 +1256,10 @@ ranges that overlap (W010).
 | `true`, `false` | this Bool |
 | `()` | the unit value |
 | `Leaf`, `None` | this constructor without fields |
-| `Circle(p)`, `Rect(p1, p2)` | a variant of this constructor whose fields match the patterns |
-| `[]`, `[p]`, `[p1, p2]` | a list of exactly this length whose elements match |
+| `Circle(p)`, `Rect(p1 p2)` | a variant of this constructor whose fields match the patterns |
+| `[]`, `[p]`, `[p1 p2]` | a list of exactly this length whose elements match |
 | `[p1, ..rest]`, `[p1, ..]`, `[..rest]` | a list of at least this length; `rest` is bound to the remaining elements. `..` must come last |
-| `{name}`, `{name, age: p}`, `{"full name": p}`, `{name, ..}` | a record that has at least these fields (it may have others); `{name}` is short for `{name: name}`; a `..` among the fields changes nothing (`{name, ..}` is `{name}`), and `{name, ..others}` is E001: the other fields cannot be given a name; `{}` matches any record |
+| `{name}`, `{name age: p}`, `{"full name": p}`, `{name, ..}` | a record that has at least these fields (it may have others); `{name}` is short for `{name: name}`; a `..` among the fields changes nothing (`{name, ..}` is `{name}`), and `{name, ..others}` is E001: the other fields cannot be given a name; `{}` matches any record |
 | `p1 \| p2 \| p3` | any of the alternatives; alternatives cannot bind names (E001) |
 | `(p)` | the same as `p` |
 
@@ -1430,10 +1430,10 @@ young
 ```
 
 Only the start of a text can be matched: for its end, or for bounds that are
-names, use a guard (`s if ends_with(s, "!") -> ...`,
+names, use a guard (`s if ends_with(s "!") -> ...`,
 `n if n >= low -> ...`).
 
-Patterns are also used in definitions (`[a, b] = list`, see
+Patterns are also used in definitions (`[a b] = list`, see
 [4.1](#41-names)) and in function parameters (see [4.5](#45-functions)).
 
 ### 3.11 Blocks and `do`
@@ -1517,7 +1517,7 @@ print(countdown(3))
 
 ### 3.13 Lists and records
 
-`[a, b, c]` builds a list. `..xs` inside the brackets inserts all the
+`[a b c]` builds a list. `..xs` inside the brackets inserts all the
 elements of the list `xs`, at any position (`[0 ..xs 9]`); spreading a
 value that is not a list is E005.
 
@@ -1594,7 +1594,7 @@ Hello, Alan!
 ### 3.15 Calls without parentheses
 
 As in Ruby, a **statement** may call a function without parentheses:
-`puts "Hello"` is `puts("Hello")`, and `print x, y` is `print(x, y)`.
+`puts "Hello"` is `puts("Hello")`, and `print x, y` is `print(x y)`.
 
 - The statement starts with a name (`even?` too), followed on the same line
   by the start of its first argument: a number, a text, a symbol, a name, a
@@ -1621,7 +1621,7 @@ As in Ruby, a **statement** may call a function without parentheses:
 - `[` and `-` can be read in two ways. As in Ruby, a `[` after a space
   (`puts [1 2]`), and a `-` after a space but right before a number or a
   name (`puts -1`), start the arguments, **unless the code gives this name a
-  value**: with `=` (`x = 5`, `f = fn(v) = v`, `[a, b] = xs`), as a
+  value**: with `=` (`x = 5`, `f = fn(v) = v`, `[a b] = xs`), as a
   parameter of a function or a block, or in a pattern of `match` (the names
   before `=` or `->` on their line count). Then `x -1` is `x - 1` and
   `xs [0]` is `xs[0]`, as they always were, in a result too. Without a space before
@@ -1715,7 +1715,7 @@ error[E005]: cannot use `-` with Function and Int
 ### 3.16 Without commas
 
 As in REBOL, the commas between the elements of a bracket may be left out:
-`[1 2 3]` is `[1, 2, 3]`, `f(a b)` is `f(a, b)`, `{name: "Ada" age: 36}` is
+`[1 2 3]` is `[1, 2, 3]`, `f(a b)` is `f(a b)`, `{name: "Ada" age: 36}` is
 `{name: "Ada", age: 36}`, and a call without parentheses takes `print x y`.
 It works everywhere elements follow each other: lists, the arguments of a
 call, records, the parameters of a function or a block (`fn area(w h)`,
@@ -1752,9 +1752,10 @@ commas (`[[1 2] [3 4]]` is two lists, not an index). Without commas, a `[`, a
 space, starts the next element: `[a [0]]` is two elements, as are `[a -1]`
 and `[a ..rest]`, in such a bracket. In a bracket that can be read with
 commas, `[n -1]` stays the subtraction `n - 1`: write `[n, -1]` for two
-elements, as `rythme fmt` does. A comma also stays after a call without
-parentheses, which would take the next element as one more argument
-(`[fn(v) = puts v, 2]`).
+elements, as `rythme fmt` does. After a call without
+parentheses, what follows is one more argument, with or without a comma:
+`[fn(v) = puts v 2]` is one function, which gives `v` and `2` to `puts`;
+write `puts(v)` to end the call.
 
 ---
 
@@ -1765,8 +1766,8 @@ parentheses, which would take the next element as one more argument
 `pattern = expression` gives names to a value, at the top level or in a
 block. The left side is usually a name, but may be any pattern of `match`
 (see [3.10](#310-match-and-patterns)) that takes the value apart: `_`, a list
-pattern (`[a, b]`, `[first, ..rest]`, `[first, ..]`), a record pattern
-(`{name, born: year}`, `{name, ..}`), a constructor pattern (`Some(v)`) or a
+pattern (`[a b]`, `[first, ..rest]`, `[first, ..]`), a record pattern
+(`{name born: year}`, `{name, ..}`), a constructor pattern (`Some(v)`) or a
 literal. If the value does not match, the program stops with E006 (found
 before running when the kind of the value is certain). The value may start
 on the line after `=`.
@@ -2261,7 +2262,7 @@ after `test`:
 | `--watch` (`-w`) | runs the tests, then again each time a file changes: a file tested, a file it uses, or a `.ry` file of a folder given. The files are looked at twice a second; Ctrl+C stops |
 | `-- ARGS...` | the words after `--` are given to `args()` |
 
-**Property tests.** `check_all(property, generator)` calls the function
+**Property tests.** `check_all(property generator)` calls the function
 `property` with 100 values made by `generator` (`check_all(property,
 generator, cases)` with another number, from 1 to 100 000). The property
 holds for a value when it gives `true`, `()`, `Some(...)` or `Ok(...)`; it
@@ -2280,13 +2281,13 @@ machine, tries the same values; `rythme test --seed N` tries others. The
 property may also be given last, as a block (see
 [3.14](#314-blocks-given-to-calls)): `check_all(ints(0 9)) { |x| x * 0 == 0 }`.
 
-The generators are records, made by `ints(min, max)` (whole numbers, from
--1000 to 1000 without arguments), `floats(min, max)` (decimal numbers),
+The generators are records, made by `ints(min max)` (whole numbers, from
+-1000 to 1000 without arguments), `floats(min max)` (decimal numbers),
 `texts(max_length)` (20 at most without argument: letters, digits, spaces,
-punctuation, accents), `bools()`, `lists_of(generator, max_length)` (10 at
+punctuation, accents), `bools()`, `lists_of(generator max_length)` (10 at
 most without length), `one_of(list)` (one of the values; a failing value is
 replaced by one written before it) and `records_of({field: generator,
-...})`, to give several values. `sample(generator, n)` gives `n` values (10
+...})`, to give several values. `sample(generator n)` gives `n` values (10
 without `n`) to see what a generator makes.
 
 When `assert_eq` fails on lists or records, the message also says where the
@@ -2483,13 +2484,13 @@ changes nothing.
 
 - **Where**: after a parameter of a function, of an anonymous function or of
   a block (`|x: Int|`); after a name given a value (`total: Float = 0.0`) or
-  a bracketed pattern (`[a, b]: List(Int) = xs`), which then gets its value
+  a bracketed pattern (`[a b]: List(Int) = xs`), which then gets its value
   right away; after a field of a variant (`Circle(radius: Float)`); and after
   the parameters of a function for its result (`fn area(r: Float) -> Float =
   ...`, before an `if` guard). A type is never written in a `match` case.
 - **The types**: `Int`, `Float`, `Text`, `Bool`, `Unit`, `Symbol`;
-  `List(Int)` (or `[Int]`), `Set(Text)`, `Dict(Text, Int)`, `Option(Int)`,
-  `Result(Int, Text)`; `{name: Text, age: Int}`, a record with at least
+  `List(Int)` (or `[Int]`), `Set(Text)`, `Dict(Text Int)`, `Option(Int)`,
+  `Result(Int Text)`; `{name: Text, age: Int}`, a record with at least
   these fields; `fn(Int, Int) -> Bool`, a function; the types defined with
   `type` (`Shape`, and `geometry.Shape` for a type of `use geometry`), with
   the types they take when they have parameters (`Tree(Int)`, below); and
@@ -2502,7 +2503,7 @@ changes nothing.
   the parameter and shows its type), the result of a function or what its
   `?` may give back, a value given to a block whose parameter has a type.
   A whole number is not a `Float` (write `2.0`). A type that does not exist,
-  or that takes a wrong number of types (`List(Int, Text)`), is E027 too,
+  or that takes a wrong number of types (`List(Int Text)`), is E027 too,
   with the Rythme name of `int`, `String`, `Array`... As everywhere in the
   checker, a value whose type is not known for sure is never reported.
 - **What it gives**: inside its function, a parameter has its written type,
@@ -2650,14 +2651,14 @@ Int)` a pair of a Text and an Int.
   (E027: `type Box(a) = Box(value: b)`). In a type without parameters, a
   type variable in a field still means any type.
 - A type with parameters takes all its types or none (`Tree` alone holds
-  anything); another number (`Tree(Int, Text)`, or `Shape(Int)` for a type
+  anything); another number (`Tree(Int Text)`, or `Shape(Int)` for a type
   without parameters) is E027.
 - The checker uses them as it uses those of `List`: a value of another type
   (`Node(Leaf, "two", Leaf)` given for a `Tree(Int)`) is E027, and the
   message shows its type, `Tree(Text)`; a constructor keeps a type variable
   to one type (`Node(Leaf, 1, Node(Leaf, "x", Leaf))` is E027); a call gives
   the types found in its arguments (`first_of(Pair(1 "x"))` is an Int); in a
-  case `Node(l, v, r)` of a `Tree(Int)`, `v` is an Int. This works across
+  case `Node(l v r)` of a `Tree(Int)`, `v` is an Int. This works across
   files given to `use` too (`geometry.Tree(Int)`).
 - The fields keep their names: `Node(left: Tree(a), value: a, right:
   Tree(a))`. A lowercase word alone in a variant is the name of a field, in
@@ -2694,7 +2695,7 @@ help(Node)
 
 ```text
 [1, 2, 5, 8] 5
-Node(left: Tree(a), value: a, right: Tree(a))
+Node(left: Tree(a) value: a right: Tree(a))
   A constructor of the type `Tree(a)`.
   A binary tree: its values have the type `a`.
 ```
@@ -2851,7 +2852,7 @@ Some(8) None
 ### 5.3 Stopping the program
 
 - `fail(message)` stops the program with error E021 and the message.
-- `assert(condition, message)` and `assert_eq(actual, expected)` stop with
+- `assert(condition message)` and `assert_eq(actual expected)` stop with
   E015 when the check fails; they are mostly used in tests.
 - `unwrap(x)` stops with E013 on `None` or `Err(...)`.
 - `exit(code)` stops immediately with this exit code (0 to 255, E023
@@ -2943,7 +2944,7 @@ an Option nor a Result (E016), a value called as a function (E009), an
 function with the wrong number of parameters (E004). It also warns about
 comparisons that are always false or always true (W006), tests that can never
 fail (W007), results of functions without effect that are lost, like
-`push(list, x)` alone on its line (W008), and functions shown instead of
+`push(list x)` alone on its line (W008), and functions shown instead of
 their value, like `print(f)` (W009). When it is not sure, it says nothing:
 the rest (values whose kind varies, indexes out of range, division by
 zero...) is found while running.
@@ -2979,7 +2980,7 @@ error[E004]: `area` takes 2 arguments, but 1 was given
 1 | fn area(width height) = width * heigth
   |    ---- defined here
   |
-  = help: usage: `area(width, height)`
+  = help: usage: `area(width height)`
   = more about this error: `rythme explain E004`
 
 error[E003]: unknown name `totl`
@@ -3189,7 +3190,7 @@ with examples; the code may be written in lowercase.
 | W005 | Unknown function after a dot | `value.name(...)` where no function and no record field has this name |
 | W006 | Comparison always false | `==` or `!=` between values of kinds that are never equal (`count == "3"`) |
 | W007 | Test that can never fail | a test that only computes or shows a value, and never compares it with what is expected |
-| W008 | Result lost | a line that only calls a function without effect, like `push(list, x)`: values never change |
+| W008 | Result lost | a line that only calls a function without effect, like `push(list x)`: values never change |
 | W009 | Function shown | a function shown in a text or printed (`<fn name>`) instead of what it gives |
 | W010 | Ranges that overlap | a range pattern shares numbers with a range of a case or definition before it: they always go to the first one |
 | W011 | Index or subtraction instead of a call | `show [1 2]` or `show -1` starts a statement where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction ([3.15](#315-calls-without-parentheses)) |
@@ -3208,8 +3209,8 @@ reference for the details of each function.
 
 **Conventions.**
 
-- The data comes first: `map(list, f)`, `split(text, separator)`,
-  `put(record, name, value)`. This is what makes `|>` and method-style calls
+- The data comes first: `map(list f)`, `split(text separator)`,
+  `put(record name value)`. This is what makes `|>` and method-style calls
   work: `list |> map(f)`, `list.map(f)`.
 - Functions never change their arguments; they return new values.
 - A function that may find nothing returns an Option; a function that may
@@ -3233,60 +3234,60 @@ reference for the details of each function.
   mistakes are found before running (see [5.5](#55-the-check-before-running)).
 
 **Basics.** `print(values...)` and `debug(value)` (see [2.13](#213-how-values-are-shown)),
-`text(value)` (display form as a text) and `text(number, decimals)` (a number
+`text(value)` (display form as a text) and `text(number decimals)` (a number
 with exactly this many decimals, at most 100: `text(5 2)` is `"5.00"`),
 `input(prompt)` (reads a line from the keyboard; at the end of the input,
 error E017), `input_lines()` (every line of the standard input until its end,
-in a Result: for `rythme count.ry < names.txt`), `type_of(value)`, `help(value)`, `assert(condition, message)`,
-`assert_eq(actual, expected)`, `fail(message)`, `args()` (the words given
+in a Result: for `rythme count.ry < names.txt`), `type_of(value)`, `help(value)`, `assert(condition message)`,
+`assert_eq(actual expected)`, `fail(message)`, `args()` (the words given
 after the file name on the command line), `options()` (the words of
 `args()` read as options, in a Result: see below), `env(name)` (an environment
 variable, as an Option), `exit(code)`, `time()` (seconds since 1970, a
-Float), `random()` (a Float in [0, 1)), `random(a, b)` (an Int from a to b,
+Float), `random()` (a Float in [0, 1)), `random(a b)` (an Int from a to b,
 included), `random(list)` (an element), `random_seed(n)` (the same draws on
 every run: see *Chance and seeds* below).
 
 **Numbers.** `abs`, `min` and `max` (several values, or one list), `sqrt`,
-`pow(x, n)` (same as `**`), `floor`, `ceil` and `round(x)` (give an Int),
-`round(x, digits)` (gives a Float), `int(x)` (cuts the decimals; reads a text;
+`pow(x n)` (same as `**`), `floor`, `ceil` and `round(x)` (give an Int),
+`round(x digits)` (gives a Float), `int(x)` (cuts the decimals; reads a text;
 `true` is 1), `float(x)`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan(x)` and
-`atan(y, x)` (the angle of the point (x, y), from −π to π), `log(x)` and
-`log(x, base)`, `exp`, `is_even`, `is_odd`, `gcd` and `lcm` (of two whole
+`atan(y x)` (the angle of the point (x, y), from −π to π), `log(x)` and
+`log(x base)`, `exp`, `is_even`, `is_odd`, `gcd` and `lcm` (of two whole
 numbers), and the constant `pi`.
 
 **Text.** `len`, `upper`, `lower`, `capitalize` (the first character in
 uppercase, or in titlecase where Unicode has one: `ǆ` gives `ǅ`, `ß` gives
-`Ss`), `trim`, `pad_left(x, width, fill)` and `pad_right` (to line up
+`Ss`), `trim`, `pad_left(x width fill)` and `pad_right` (to line up
 columns; `fill` is a space by default), `split(text)` (at white space) and
-`split(text, separator)` (an empty separator cuts into characters),
-`join(list, separator)`, `contains`, `starts_with`, `ends_with`,
-`replace(text, old, new)`, `chars`, `lines`, `repeat(x, n)`, `char_code(c)`
+`split(text separator)` (an empty separator cuts into characters),
+`join(list separator)`, `contains`, `starts_with`, `ends_with`,
+`replace(text old new)`, `chars`, `lines`, `repeat(x n)`, `char_code(c)`
 and `char(code)` (a character and its Unicode number), `is_digit`,
 `is_letter` and `is_space` (is the text, not empty, made only of such
 characters?), `parse_int(text)` and `parse_float(text)` (Results; spaces
 around the number and `_` are accepted), `parse_json(text)` (a Result: JSON
 objects become records, arrays lists, `null` `None`; an error gives the line
-and the column) and `to_json(value, indent)` (the JSON text of a value, on
+and the column) and `to_json(value indent)` (the JSON text of a value, on
 one line, or one element per line shifted by `indent` spaces, at most 16),
 `trim_start` and `trim_end` (spaces and line breaks of one side only),
 `words(text)` (letters and digits, with `'`, `’` or `-` inside a word:
-`"it's"`, `"well-known"`), `equals_ignore_case(a, b)` (uppercase and
+`"it's"`, `"well-known"`), `equals_ignore_case(a b)` (uppercase and
 lowercase count as equal, `ß` as `SS`), and
-`format_number(x, decimals, language)` (thousands separated, `decimals`
+`format_number(x decimals language)` (thousands separated, `decimals`
 decimals if given, at most 100, rounded like `round`; `language` is `"en"`
 by default: `1,234.5`; `"fr"`: `1 234,5`, with a plain space; `"de"`,
 `"es"`, `"it"`, `"nl"`, `"pt"`: `1.234,5`; `"fr-CA"` counts as `"fr"`).
 
 **Regexes.** A regex (regular expression) is a text that describes pieces
-of text. `matches(text, regex)` (does the *whole* text match?),
-`find_first(text, regex)` (an Option), `find_all(text, regex)` (every
+of text. `matches(text regex)` (does the *whole* text match?),
+`find_first(text regex)` (an Option), `find_all(text regex)` (every
 match, left to right, never overlapping; an empty match right after the
-previous one is skipped), `captures(text, regex)` (an Option of a list: the
+previous one is skipped), `captures(text regex)` (an Option of a list: the
 whole match, then the text of each group, `""` for a group that took no
-part), `captures_all`, `named_captures(text, regex)` (an Option of a record,
+part), `captures_all`, `named_captures(text regex)` (an Option of a record,
 one field per group `(?<name>...)`; E023 without named groups),
-`split_by(text, regex)` (an empty match never cuts) and
-`replace_all(text, regex, new)` (`new` is a text where `$1`, `$<name>`, `$0`
+`split_by(text regex)` (an empty match never cuts) and
+`replace_all(text regex new)` (`new` is a text where `$1`, `$<name>`, `$0`
 and `$$` stand for a group, a named group, the whole match and a `$`, or a
 function given each match, which must return a text). A regex is made of
 characters, `.` (any character but `\n`), classes `[abc]`, `[a-z]`,
@@ -3297,7 +3298,7 @@ space, a tab or a line break), their opposites `\D`, `\W`, `\S`, `\b` and
 the text), `\n`, `\t`, `\r`, a backslash before a sign for the sign itself
 (`\.`), alternatives `a|b`, groups `(...)`, `(?:...)` (without capture) and
 `(?<name>...)` (or `(?P<name>...)`), the repetitions `*`, `+`, `?`, `{n}`,
-`{n,}` and `{n,m}` (n and m up to 1000), which take as much as they can,
+`{n}` and `{n,m}` (n and m up to 1000), which take as much as they can,
 or as little with a `?` after them (`*?`), and `(?i)` at the start, to
 ignore the case. The usual rules choose between several matches: the
 leftmost, then the first alternative, then the longest repetition. Searching
@@ -3315,45 +3316,45 @@ mistake in a regex stops the program with E026, which points to it in the
 regex; when the regex is written in the call, it is found before running,
 at its place in the code.
 
-**Lists.** `map`, `filter`, `reject(list, f)` (the elements for which f is
-false), `fold(list, start, f)`, `scan(list, start, f)` (every intermediate
-result of `fold`), `each`, `each_with_index(list, f)` (calls `f(x, i)`),
-`sum` (and `sum(list, f)`, the sum of `f(x)`), `product`, `first` and `last`
-(an Option; `first(list, n)` and `last(list, n)` give the first or last n
-elements), `rest`, `get(x, key)`, `push(list, x)`, `set_at(list, i, x)`,
-`insert_at(list, i, x)` and `remove_at(list, i)` (negative positions count
-from the end), `reverse`, `sort`, `sort_by(list, key)` (stable), `unique`,
-`shuffle`, `slice(x, start, end)`, `take`, `drop`, `take_while(x, f)` and
-`drop_while(x, f)`, `step_by(x, n)` (one element out of n), `chunks(x, n)`
-(pieces of n elements) and `windows(x, n)` (every group of n neighbouring
+**Lists.** `map`, `filter`, `reject(list f)` (the elements for which f is
+false), `fold(list start f)`, `scan(list start f)` (every intermediate
+result of `fold`), `each`, `each_with_index(list f)` (calls `f(x i)`),
+`sum` (and `sum(list f)`, the sum of `f(x)`), `product`, `first` and `last`
+(an Option; `first(list n)` and `last(list n)` give the first or last n
+elements), `rest`, `get(x key)`, `push(list x)`, `set_at(list i x)`,
+`insert_at(list i x)` and `remove_at(list i)` (negative positions count
+from the end), `reverse`, `sort`, `sort_by(list key)` (stable), `unique`,
+`shuffle`, `slice(x, start, end)`, `take`, `drop`, `take_while(x f)` and
+`drop_while(x f)`, `step_by(x n)` (one element out of n), `chunks(x n)`
+(pieces of n elements) and `windows(x n)` (every group of n neighbouring
 elements), `zip`, `enumerate`, `any`, `all`, `find`, `count` (and
 `count(list)`, the number of elements), `index_of`,
-`min_by(list, key)` and `max_by(list, key)`, `flatten`, `flat_map`,
-`partition`, `group_by(list, key)` (a record whose field names are the keys
+`min_by(list key)` and `max_by(list key)`, `flatten`, `flat_map`,
+`partition`, `group_by(list key)` (a record whose field names are the keys
 as texts), `is_empty`. Many of them also accept texts (`first`, `last`,
 `rest`, `get`, `reverse`, `slice`, `take`, `drop`, `take_while`,
 `drop_while`, `step_by`, `chunks`, `windows`, `index_of`), records (`len`,
 `contains`, `get`, `is_empty`) or Options and Results (`map`).
 
-**Records.** `keys`, `values`, `entries` (a list of `[name, value]`) and
-`from_entries` (the opposite), `has(record, name)`,
-`put(record, name, value)`, `remove(record, name)`, `map_values(record, f)`.
+**Records.** `keys`, `values`, `entries` (a list of `[name value]`) and
+`from_entries` (the opposite), `has(record name)`,
+`put(record name value)`, `remove(record name)`, `map_values(record f)`.
 
 **Dictionaries and sets.** `dict()`, `dict(pairs)` and `dict(record)`,
 `set()` and `set(list)` build them (see [2.15](#215-dict-and-set)). The
 functions of lists and records work on them too: `len`, `is_empty`,
-`get(dict, key)` (an Option), `has(x, key)` and `contains(x, key)` (a key of
-a dict, an element of a set), `put(dict, key, value)`, `push(set, x)`,
-`remove(x, key)` (a key of a dict, an element of a set), `keys(dict)`,
+`get(dict key)` (an Option), `has(x key)` and `contains(x key)` (a key of
+a dict, an element of a set), `put(dict key value)`, `push(set x)`,
+`remove(x key)` (a key of a dict, an element of a set), `keys(dict)`,
 `values(x)` (the values of a dict, or the elements of a set, as a list),
-`entries(dict)` (a list of `[key, value]`), `map_values(dict, f)`,
-`filter(dict, f)` and `reject(dict, f)` (f receives each key and its
-value), `filter(set, f)`, `reject(set, f)`, `each(dict, f)` (f receives each
-key and its value), `each(set, f)`, `map(set, f)` (the set of the
-results). Then `union(a, b)` (two sets, or two
-dicts: for a key in both, the value of `b` wins), `intersection(a, b)` and
-`difference(a, b)` (for dicts, the pairs of `a` whose key is, or is not, in
-`b`) and `is_subset(a, b)` (two sets). `to_json` writes a dict whose keys are
+`entries(dict)` (a list of `[key value]`), `map_values(dict f)`,
+`filter(dict f)` and `reject(dict f)` (f receives each key and its
+value), `filter(set f)`, `reject(set f)`, `each(dict f)` (f receives each
+key and its value), `each(set f)`, `map(set f)` (the set of the
+results). Then `union(a b)` (two sets, or two
+dicts: for a key in both, the value of `b` wins), `intersection(a b)` and
+`difference(a b)` (for dicts, the pairs of `a` whose key is, or is not, in
+`b`) and `is_subset(a b)` (two sets). `to_json` writes a dict whose keys are
 all texts, or all symbols, as a JSON object, and a set as an array; `dict(parse_json(text)?)`
 reads an object as a dict. The other list functions do not take them:
 `values(x)` or `entries(x)` give a list first.
@@ -3380,19 +3381,19 @@ dict("a" => 3, "b" => 2, "c" => 1) [["a", 3], ["b", 2], ["c", 1]]
 {"a": 3, "b": 2, "c": 1} [1, 2] dict("x" => 1)
 ```
 
-**Option and Result.** `unwrap`, `unwrap_or(x, default)`, `is_some`,
-`is_none`, `is_ok`, `is_err`, `and_then(x, f)` (one more step that may fail:
-`f` gives an Option or a Result), `ok_or(option, error)` (an Option made a
-Result, ready for `?`), `map_err(result, f)`, and the constructors `Some`,
+**Option and Result.** `unwrap`, `unwrap_or(x default)`, `is_some`,
+`is_none`, `is_ok`, `is_err`, `and_then(x f)` (one more step that may fail:
+`f` gives an Option or a Result), `ok_or(option error)` (an Option made a
+Result, ready for `?`), `map_err(result f)`, and the constructors `Some`,
 `None`, `Ok`, `Err`.
 
 **Files.** `read_file(path)` (`Ok(text)` or `Err(message)`), `read(source)`
 (the same for a file, and `http_get` for a web address `http://` or
 `https://`: one word for every place a text comes from, as in REBOL),
-`write_file(path, value)` (writes the display form, replacing the content:
-`Ok(())` or `Err(message)`), `append_file(path, value)` (adds at the end,
+`write_file(path value)` (writes the display form, replacing the content:
+`Ok(())` or `Err(message)`), `append_file(path value)` (adds at the end,
 creating the file if needed), `file_exists(path)` (a Bool, for a file or a
-folder), `file_info(path)` (`Ok({is_folder, size})`, the size in bytes, 0 for
+folder), `file_info(path)` (`Ok({is_folder size})`, the size in bytes, 0 for
 a folder), `list_folder(path)` (the names inside a folder, in alphabetical
 order), `create_folder(path)` (with the missing folders around it; `Ok(())`
 also when it already exists), `delete_file(path)` (one file, never a folder).
@@ -3425,33 +3426,33 @@ In the playground, every function of files and folders and `input_lines`
 give `Err("`read_file` is not available in the browser: ...")`, and
 `file_exists` is always `false`.
 
-**Dates and times.** A date is a record `{year, month, day}`, with `hour`,
+**Dates and times.** A date is a record `{year month day}`, with `hour`,
 `minute` and `second` for a moment of the day (a missing one is 0), and
 `offset`, the number of minutes the time is ahead of UTC, when it is known.
 Years go from 1 to 9999, in the Gregorian calendar (leap years every 4
 years, except every 100 years, except every 400 years). `now()` (the local
 date and time with its `offset`: from the time zone of the system on Linux
 and macOS, of the browser in the playground, 0 (UTC) elsewhere), `today()`
-(`{year, month, day}`), `parse_date(text)` (a Result; ISO 8601:
+(`{year month day}`), `parse_date(text)` (a Result; ISO 8601:
 `"2024-02-29"`, then optionally `T` or a space and a time `13:05` or
 `13:05:00`, a fraction of a second, ignored, and `Z` or an offset `+01:00`,
 `+0100` or `+01`), `format_date(date)` (back to ISO 8601, with the time and
-the offset when the date has them), `is_date(value)`, `add_days(date, n)`
-and `add_seconds(date, n)` (the time of day and the offset stay;
-`add_seconds` always gives a time), `days_between(a, b)` (whole days from a
-to b, rounded toward zero) and `seconds_between(a, b)` (offsets count),
+the offset when the date has them), `is_date(value)`, `add_days(date n)`
+and `add_seconds(date n)` (the time of day and the offset stay;
+`add_seconds` always gives a time), `days_between(a b)` (whole days from a
+to b, rounded toward zero) and `seconds_between(a b)` (offsets count),
 `day_of_week(date)` (1 for Monday to 7 for Sunday, as in ISO 8601),
-`days_in_month(year, month)`, `is_leap_year(year)`. A record that is not a
+`days_in_month(year month)`, `is_leap_year(year)`. A record that is not a
 date (an unknown or missing field, a number out of range, a 30 February)
 stops these functions with E023, which says what is wrong. An offset is a
 fixed number: there are no daylight saving rules, so one day after a moment
 is the same time on the next day.
 
 **CSV.** The tables of spreadsheets, as RFC 4180 describes them.
-`csv_parse(text, separator)` gives `Ok(rows)`, each row a list of texts;
-`csv_records(text, separator)` reads the first line as the names of the
+`csv_parse(text separator)` gives `Ok(rows)`, each row a list of texts;
+`csv_records(text separator)` reads the first line as the names of the
 columns and gives `Ok(records)`, one record for each other line, with one
-field for each column, in their order; `csv_format(rows, separator)` writes
+field for each column, in their order; `csv_format(rows separator)` writes
 rows (lists of fields, or records: then a first line names their fields) as
 a text, each row ended by `\n`. The separator is `","` unless given: `";"`
 for spreadsheets in French, `"\t"` for tabs; a separator that is not one
@@ -3541,9 +3542,9 @@ print(map(1..10 fn(_) = random(1 6)) == dice shuffle(["Ada" "Alan" "Grace"]) ran
 true ["Ada", "Grace", "Alan"] tails
 ```
 
-**Property tests.** `check_all(property, generator, cases)`, `sample(generator, n)`,
-and the generators `ints(min, max)`, `floats(min, max)`, `texts(max_length)`,
-`bools()`, `lists_of(generator, max_length)`, `one_of(list)` and
+**Property tests.** `check_all(property generator cases)`, `sample(generator n)`,
+and the generators `ints(min max)`, `floats(min max)`, `texts(max_length)`,
+`bools()`, `lists_of(generator max_length)`, `one_of(list)` and
 `records_of(fields)` (see [4.8](#48-tests)). A generator is a record like
 `{generator: "ints", min: 1, max: 6}`; one that is not well made stops
 `check_all` and `sample` with E023.
@@ -3553,23 +3554,23 @@ of the same length: the functions of this category take them as they are and
 give new lists, always of Floats (whole numbers of any size count as
 numbers). `dot`, `norm`, `vector_add`, `vector_sub` and `vector_mul` (number
 by number, on two vectors or two matrices of the same shape),
-`vector_scale(x, k)`, `zip_with(xs, ys, f)` (a list function: any `f` on the
-pairs), `matmul(a, b)` (a matrix by a matrix, or by a vector, which gives a
-vector), `transpose`, `zeros(n)` and `zeros(rows, columns)`, `ones`,
+`vector_scale(x k)`, `zip_with(xs ys f)` (a list function: any `f` on the
+pairs), `matmul(a b)` (a matrix by a matrix, or by a vector, which gives a
+vector), `transpose`, `zeros(n)` and `zeros(rows columns)`, `ones`,
 `identity_matrix(n)`, `shape` (the length at each level: `[2, 3]` for 2 rows
 of 3 numbers); `sigmoid`, `tanh`, `relu`, `softmax`; `stats(xs)` (a record
-`{count, mean, median, std_dev, min, max}`), `variance` and `std_dev` (of
-the whole population: divided by n), `percentile(xs, p)` (p from 0 to 100,
+`{count mean median std_dev min max}`), `variance` and `std_dev` (of
+the whole population: divided by n), `percentile(xs p)` (p from 0 to 100,
 between the two closest numbers in proportion, as spreadsheets do),
 `argmax`, `argmin` (the first position of the largest or smallest number),
 `normalize` (from 0.0 for the smallest to 1.0 for the largest). The names
 `mean`, `median` and `average` are left to programs, which often define
 them: `stats(xs).mean` and `percentile(xs 50)` give them.
-`random_normal(mean, sd)`, `random_choice_weighted(xs, weights)` and
-`train_test_split(xs, share)` (a record `{train, test}`, after a shuffle)
+`random_normal(mean sd)`, `random_choice_weighted(xs weights)` and
+`train_test_split(xs share)` (a record `{train, test}`, after a shuffle)
 follow `random_seed` like `random`.
 
-`derivative(f, x)` and `gradient(f, xs)` compute slopes by central
+`derivative(f x)` and `gradient(f xs)` compute slopes by central
 differences, (f(x + h) − f(x − h)) / 2h with h = 0.00001 × max(1, |x|). The
 same formula with 2h estimates the error of the first one, and only the
 digits that it and the rounding of the values of f leave sure are kept:
@@ -3615,9 +3616,9 @@ error[E023]: `vector_add` needs two values of the same shape, but got a vector o
 ```
 
 **Charts as text.** `plot(ys)` draws the numbers of a list at the positions
-0, 1, 2..., and `plot(xs, ys)` the points (x, y), on a grid of 50 columns and
+0, 1, 2..., and `plot(xs ys)` the points (x, y), on a grid of 50 columns and
 11 lines, with the largest, middle and smallest values on the vertical axis
-and the extremes of x below; `histogram(xs, bars)` counts how many numbers
+and the extremes of x below; `histogram(xs bars)` counts how many numbers
 fall in each of `bars` intervals of the same width (10 if not given) and
 draws a horizontal bar for each, in eighths of a column. Both give a text, to
 `print`: the same in a terminal, the playground and a test, the same numbers
@@ -3650,7 +3651,7 @@ print(plot(map(0..20 fn(i) = 10 / (i + 1))))
       0                                               20
 ```
 
-**The web.** `http_get(url, headers)` and `http_post(url, body, headers)`
+**The web.** `http_get(url headers)` and `http_post(url body headers)`
 give `Ok(text of the answer)`, or `Err(message)` when there is no network,
 the address is wrong, the server answers with an error status (the message
 starts with it: `the server answered 404: ...`), it does not answer within
@@ -3676,39 +3677,39 @@ Err("a web address starts with http:// or https://, not \"ftp://example.com/data
 from Ruby, Python and Elixir, added after 1.0 (the audit that chose them is
 [`stdlib-audit.md`](stdlib-audit.md)):
 
-- text: `center(x, width, fill)`, `format(value, spec)` (the format specs of
+- text: `center(x width fill)`, `format(value spec)` (the format specs of
   Python: `[[fill]align][sign][#][0][width][,|_][.precision][type]`, with the
   types `d`, `b`, `o`, `x`, `X`, `c`, `e`, `f`, `g`, `%` and `s`; a wrong spec
-  is E023), `replace_first`, `occurrences(x, item)` (in a list, or pieces of
+  is E023), `replace_first`, `occurrences(x item)` (in a list, or pieces of
   a text that do not overlap), `last_index_of`, `remove_prefix` and
   `remove_suffix`, `capitalize_words`, `snake_case`, `camel_case` and
   `kebab_case` (they read names written in any of these styles),
   `swap_case`, `is_upper` and `is_lower`, `bytes` (UTF-8), `split_once`
-  (an Option of `[before, after]`), `word_wrap(text, width)`,
+  (an Option of `[before after]`), `word_wrap(text width)`,
   `edit_distance` (Levenshtein), `inspect(value)` (the code form of a value,
   as a text) and `print_error(values...)` (like `print`, on the error output);
-- numbers: `constrain(x, low, high)` (Ruby's `clamp`, for any values that
-  compare), `divmod(a, b)` (`[a // b, a % b]`), `binomial(n, k)` (exact),
-  `digits(n, base)` (the most significant first), `to_base(n, base)` and
-  `from_base(text, base)` (bases 2 to 36, numbers of any size; a Result),
+- numbers: `constrain(x low high)` (Ruby's `clamp`, for any values that
+  compare), `divmod(a b)` (`[a // b a % b]`), `binomial(n k)` (exact),
+  `digits(n base)` (the most significant first), `to_base(n base)` and
+  `from_base(text base)` (bases 2 to 36, numbers of any size; a Result),
   `is_positive`, `is_negative`, `is_zero`, `is_nan`, `is_finite`;
-- lists: `find_index`, `update_at(list, i, f)`, `rotate_by(x, n)`,
+- lists: `find_index`, `update_at(list i f)`, `rotate_by(x n)`,
   `intersperse`, `interleave`, `tally` (a dict of counts), `count_by`,
-  `most_common(list, n)`, `unique_by`, `sort_desc`, `sort_by_desc` (stable),
+  `most_common(list n)`, `unique_by`, `sort_desc`, `sort_by_desc` (stable),
   `chunk_by` (runs of neighbours with the same key), `split_at`,
   `combinations`, `permutations`, `cartesian_product` (at most 10 million
-  elements in all, else E023), `unzip`, `iterate(start, n, f)`,
-  `unfold(start, f)` (f gives `Some([value, next])` or `None`) and
+  elements in all, else E023), `unzip`, `iterate(start n f)`,
+  `unfold(start f)` (f gives `Some([value next])` or `None`) and
   `filter_map`; `zip` takes two lists or more;
-- records and dicts: `dig(x, path)` (an Option, through nested records,
-  dicts and lists), `merge_with(a, b, f)`, `invert`, `select_keys` and
-  `reject_keys`, `map_keys`, `update(x, key, default, f)`; sets:
+- records and dicts: `dig(x path)` (an Option, through nested records,
+  dicts and lists), `merge_with(a b f)`, `invert`, `select_keys` and
+  `reject_keys`, `map_keys`, `update(x key default f)`; sets:
   `symmetric_difference`, `is_disjoint`;
-- Option and Result: `unwrap_or_else(x, f)` (f receives nothing for `None`,
-  the error for `Err(e)`), `expect(x, message)` (E013 with the message),
+- Option and Result: `unwrap_or_else(x f)` (f receives nothing for `None`,
+  the error for `Err(e)`), `expect(x message)` (E013 with the message),
   `all_ok(list)` (a list of Results made one Result);
 - dates: `add_months` (the day is kept within the month), `day_of_year`, and
-  patterns for `format_date(date, pattern)` and `parse_date(text, pattern)`:
+  patterns for `format_date(date pattern)` and `parse_date(text pattern)`:
   `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%y`, `%B`/`%b` and `%A`/`%a` (names in
   English, whatever the language of the messages), `%I` and `%p`, `%j`, `%z`
   and `%%`;
@@ -3775,7 +3776,7 @@ in `Math`, `Array`, `URL`, `URLSearchParams` and `crypto`, added after 1.0
 ([`javascript.md`](javascript.md) goes through its whole standard library,
 and `rythme help javascript` sums it up):
 
-- numbers: `cbrt` (negative numbers too), `hypot(x, y)` (without
+- numbers: `cbrt` (negative numbers too), `hypot(x y)` (without
   overflow), `sinh`, `cosh`, `asinh`, `acosh` and `atanh` (outside their
   domain, E023 like `asin`);
 - lists: `find_last` and `find_last_index` (Options, like `find` and
@@ -3982,7 +3983,7 @@ error[E005]: `map` expects a list, a set, an Option or a Result as argument 1, b
 3 | print(map(word upper))
   |           ^^^^ wrong kind of value
   |
-  = help: usage: `map(list, f)`
+  = help: usage: `map(list f)`
   = help: a text is not a list: `chars(text)` gives the list of its characters
   = more about this error: `rythme explain E005`
 ```
@@ -4616,7 +4617,7 @@ Shapes and their areas.
 ### Shape
 
 ~~~rythme
-type Shape = Circle(radius) | Rect(width, height)
+type Shape = Circle(radius) | Rect(width height)
 ~~~
 
 A shape to draw.
@@ -5540,12 +5541,12 @@ Notes:
 | texts nested in `{...}` of texts | 32 levels | E001 |
 | nested (non-tail) calls | 917 504 with `rythme` (a little fewer through functions like `map`), 600 in the playground | E014 |
 | steps of `rythme steps`: shown for each expression; in all; depth of an expression being evaluated | 200 (`--max`); 10 000 000; 10 000 levels, 1 200 in the playground | — |
-| digits of `round(x, digits)` | clamped to −15...15 | — |
-| decimals of `text(x, decimals)` | 0 to 100 | E023 |
-| indentation of `to_json(value, indent)` | 0 to 16 spaces | E023 |
+| digits of `round(x digits)` | clamped to −15...15 | — |
+| decimals of `text(x decimals)` | 0 to 100 | E023 |
+| indentation of `to_json(value indent)` | 0 to 16 spaces | E023 |
 | exit codes | 0 to 255 | E023 |
 
 Tail calls and the list functions (`map`, `fold`, `sort`...) do not count as
 nested calls, and `parse_json` and `to_json` read and write data nested
-hundreds of thousands of levels deep (indented with `to_json(value, indent)`,
+hundreds of thousands of levels deep (indented with `to_json(value indent)`,
 such data would be too large: E023).

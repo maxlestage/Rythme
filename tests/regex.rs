@@ -352,7 +352,7 @@ fn finding_every_match_is_not_quadratic() {
     // Generous: about 0.1 s in a release build, and 30 s per regex before.
     assert!(start.elapsed() < Duration::from_secs(20), "took {:?}", start.elapsed());
     ok(
-        "a = repeat(\"a\", 40000)\nprint(len(find_all(a, \"a*b|a\")), len(split_by(a, \"a*b|a\")), len(replace_all(a, \"a*b|a\", \"\")))",
+        "a = repeat(\"a\" 40000)\nprint(len(find_all(a \"a*b|a\")) len(split_by(a \"a*b|a\")) len(replace_all(a \"a*b|a\" \"\")))",
         "40000 40001 0",
     );
 }
@@ -370,7 +370,7 @@ fn no_regex_takes_forever() {
         assert_eq!(re.find_at(&text, 0), None, "{pattern}");
     }
     assert!(start.elapsed() < Duration::from_secs(60), "took {:?}", start.elapsed());
-    ok("print(matches(repeat(\"a\", 5000), \"(a*)*b\"), len(find_all(repeat(\"ab\", 5000), \"(a|b)+?\")))", "false 10000");
+    ok("print(matches(repeat(\"a\" 5000) \"(a*)*b\") len(find_all(repeat(\"ab\" 5000) \"(a|b)+?\")))", "false 10000");
 }
 
 /// A search goes straight to the characters that can start a match, and
@@ -399,7 +399,7 @@ fn searches_that_skip_ahead_see_every_character() {
     let re = Regex::new("(a|é)+$").unwrap();
     assert_eq!(re.find_at(&long, 0), Some(vec![Some((0, long.len())), Some((long.len() - 2, long.len()))]));
     ok(
-        "print(find_all(\"Ça ça ÇA\", \"(?i)ça\"), split_by(\"a—b–c\", \"[—–]\"), replace_all(\"Straße\", \"ß|s\", \"_\"))",
+        "print(find_all(\"Ça ça ÇA\" \"(?i)ça\") split_by(\"a—b–c\" \"[—–]\") replace_all(\"Straße\" \"ß|s\" \"_\"))",
         "[\"Ça\", \"ça\", \"ÇA\"] [\"a\", \"b\", \"c\"] Stra_e",
     );
 }
@@ -409,63 +409,63 @@ fn searches_that_skip_ahead_see_every_character() {
 #[test]
 fn searching_with_regexes() {
     ok(
-        "print(matches(\"2024\", \"[0-9]+\"), matches(\"2024!\", \"[0-9]+\"), matches(\"ab\", \"a|ab\"), matches(\"\", \"x*\"))",
+        "print(matches(\"2024\" \"[0-9]+\") matches(\"2024!\" \"[0-9]+\") matches(\"ab\" \"a|ab\") matches(\"\" \"x*\"))",
         "true false true true",
     );
-    ok("print(find_first(\"tel: 06 12\", \"[0-9]+\"), find_first(\"none\", \"[0-9]\"))", "Some(\"06\") None");
+    ok("print(find_first(\"tel: 06 12\" \"[0-9]+\") find_first(\"none\" \"[0-9]\"))", "Some(\"06\") None");
     ok(
-        "print(find_all(\"3 cats, 12 dogs\", \"[0-9]+\"), find_all(\"\", \"a\"), find_all(\"baaa\", \"a*\"))",
+        "print(find_all(\"3 cats, 12 dogs\" \"[0-9]+\") find_all(\"\" \"a\") find_all(\"baaa\" \"a*\"))",
         "[\"3\", \"12\"] [] [\"\", \"aaa\"]",
     );
-    ok("print(find_all(\"x<b>y</b>\", \"<.+?>\"), find_all(\"x<b>y</b>\", \"<.+>\"))", "[\"<b>\", \"</b>\"] [\"<b>y</b>\"]");
+    ok("print(find_all(\"x<b>y</b>\" \"<.+?>\") find_all(\"x<b>y</b>\" \"<.+>\"))", "[\"<b>\", \"</b>\"] [\"<b>y</b>\"]");
     // Unicode: letters with accents are letters, and the case is ignored with (?i).
     ok(
-        "print(find_all(\"Été, déjà-vu 42\", \"\\\\w+\"), matches(\"ÉTÉ\", \"(?i)été\"), find_all(\"Ab aB\", \"(?i)ab\"))",
+        "print(find_all(\"Été, déjà-vu 42\" \"\\\\w+\") matches(\"ÉTÉ\" \"(?i)été\") find_all(\"Ab aB\" \"(?i)ab\"))",
         "[\"Été\", \"déjà\", \"vu\", \"42\"] true [\"Ab\", \"aB\"]",
     );
     ok(
-        "print(find_all(\"😀a😀\", \".\"), find_all(\"a\\nb\", \".\"), find_all(\"a b\\tc\", \"\\\\S\"))",
+        "print(find_all(\"😀a😀\" \".\") find_all(\"a\\nb\" \".\") find_all(\"a b\\tc\" \"\\\\S\"))",
         "[\"😀\", \"a\", \"😀\"] [\"a\", \"b\"] [\"a\", \"b\", \"c\"]",
     );
     ok(
-        "print(find_all(\"a.b.c\", \"[.]\"), find_all(\"a.b\", \"\\\\.\"), find_all(\"(x)\", \"[()]\"), find_all(\"1\\{2\\}\", \"[\\{]\"))",
+        "print(find_all(\"a.b.c\" \"[.]\") find_all(\"a.b\" \"\\\\.\") find_all(\"(x)\" \"[()]\") find_all(\"1\\{2\\}\" \"[\\{]\"))",
         "[\".\", \".\"] [\".\"] [\"(\", \")\"] [\"\\{\"]",
     );
     ok(
-        "print(find_all(\"cat concat cats\", \"\\\\bcat\\\\b\"), matches(\"aaa\", \"a\\{3\\}\"), matches(\"aaaa\", \"a\\{2,3\\}\"))",
+        "print(find_all(\"cat concat cats\" \"\\\\bcat\\\\b\") matches(\"aaa\" \"a\\{3\\}\") matches(\"aaaa\" \"a\\{2,3\\}\"))",
         "[\"cat\"] true false",
     );
-    ok("print(find_all(\"a]b-c\", \"[]-]\"), find_all(\"x^y\", \"[x^]\"))", "[\"]\", \"-\"] [\"x\", \"^\"]");
+    ok("print(find_all(\"a]b-c\" \"[]-]\") find_all(\"x^y\" \"[x^]\"))", "[\"]\", \"-\"] [\"x\", \"^\"]");
 }
 
 #[test]
 fn groups_and_captures() {
-    ok("print(captures(\"2024-02-29\", \"([0-9]+)-([0-9]+)\"))", "Some([\"2024-02\", \"2024\", \"02\"])");
-    ok("print(captures(\"ab\", \"(x)|(a)b\"), captures(\"zz\", \"(a)\"))", "Some([\"ab\", \"\", \"a\"]) None");
-    ok("print(captures_all(\"a=1, b=2\", \"(\\\\w)=(\\\\d)\"))", "[[\"a=1\", \"a\", \"1\"], [\"b=2\", \"b\", \"2\"]]");
-    ok("print(named_captures(\"on 2024-02\", \"(?<year>[0-9]+)-(?<month>[0-9]+)\"))", "Some({year: \"2024\", month: \"02\"})");
-    ok("print(named_captures(\"x\", \"(?P<n>[0-9])\"), named_captures(\"1\", \"(?:a)|(?<n>[0-9])\"))", "None Some({n: \"1\"})");
-    fails("named_captures(\"x\", \"([0-9])\")", "E023");
+    ok("print(captures(\"2024-02-29\" \"([0-9]+)-([0-9]+)\"))", "Some([\"2024-02\", \"2024\", \"02\"])");
+    ok("print(captures(\"ab\" \"(x)|(a)b\") captures(\"zz\" \"(a)\"))", "Some([\"ab\", \"\", \"a\"]) None");
+    ok("print(captures_all(\"a=1, b=2\" \"(\\\\w)=(\\\\d)\"))", "[[\"a=1\", \"a\", \"1\"], [\"b=2\", \"b\", \"2\"]]");
+    ok("print(named_captures(\"on 2024-02\" \"(?<year>[0-9]+)-(?<month>[0-9]+)\"))", "Some({year: \"2024\", month: \"02\"})");
+    ok("print(named_captures(\"x\" \"(?P<n>[0-9])\") named_captures(\"1\" \"(?:a)|(?<n>[0-9])\"))", "None Some({n: \"1\"})");
+    fails("named_captures(\"x\" \"([0-9])\")", "E023");
     // The checker knows the fields.
-    ok("d = unwrap(named_captures(\"1-2\", \"(?<a>.)-(?<b>.)\"))\nprint(d.a + d.b)", "12");
+    ok("d = unwrap(named_captures(\"1-2\" \"(?<a>.)-(?<b>.)\"))\nprint(d.a + d.b)", "12");
 }
 
 #[test]
 fn splitting_and_replacing() {
     ok(
-        "print(split_by(\"a, b;c\", \"[,;] *\"), split_by(\"abc\", \"x*\"), split_by(\"\", \",\"), split_by(\",a,\", \",\"))",
+        "print(split_by(\"a, b;c\" \"[,;] *\") split_by(\"abc\" \"x*\") split_by(\"\" \",\") split_by(\",a,\" \",\"))",
         "[\"a\", \"b\", \"c\"] [\"abc\"] [\"\"] [\"\", \"a\", \"\"]",
     );
-    ok("print(replace_all(\"29/02/2024\", \"(\\\\d+)/(\\\\d+)/(\\\\d+)\", \"$3-$2-$1\"))", "2024-02-29");
-    ok("print(replace_all(\"a cat\", \"\\\\b\\\\w\", upper), replace_all(\"abc\", \"x*\", \"-\"), replace_all(\"a1\", \"[0-9]\", \"$$$0\"))", "A Cat -a-b-c- a$1");
+    ok("print(replace_all(\"29/02/2024\" \"(\\\\d+)/(\\\\d+)/(\\\\d+)\" \"$3-$2-$1\"))", "2024-02-29");
     ok(
-        "print(replace_all(\"2024-02\", \"(?<y>\\\\d+)-(?<m>\\\\d+)\", \"$<m>/$<y>\"), replace_all(\"ab\", \"(x)?b\", \"[$1]\"))",
-        "02/2024 a[]",
+        "print(replace_all(\"a cat\" \"\\\\b\\\\w\" upper) replace_all(\"abc\" \"x*\" \"-\") replace_all(\"a1\" \"[0-9]\" \"$$$0\"))",
+        "A Cat -a-b-c- a$1",
     );
-    ok("print(replace_all(\"1 2 3\", \"[0-9]\", fn(n) = text(int(n) * 2)))", "2 4 6");
-    let r = fails("replace_all(\"1 2\", \"[0-9]\", fn(n) = int(n))", "E005");
+    ok("print(replace_all(\"2024-02\" \"(?<y>\\\\d+)-(?<m>\\\\d+)\" \"$<m>/$<y>\") replace_all(\"ab\" \"(x)?b\" \"[$1]\"))", "02/2024 a[]");
+    ok("print(replace_all(\"1 2 3\" \"[0-9]\" fn(n) = text(int(n) * 2)))", "2 4 6");
+    let r = fails("replace_all(\"1 2\" \"[0-9]\" fn(n) = int(n))", "E005");
     assert!(r.stderr.contains("must return a text"), "{}", r.stderr);
-    fails("replace_all(\"a\", \"a\", 5)", "E005");
+    fails("replace_all(\"a\" \"a\" 5)", "E005");
 }
 
 /// A mistake in a regex shows where it is: in the code when the regex is
@@ -500,23 +500,23 @@ fn mistakes_in_regexes_are_shown() {
         assert_eq!((e.at, e.len), (at, len), "{pattern}: {}", e.message);
     }
     // Before running, at its place in the code.
-    let r = fails("print(matches(\"AB-12\", \"[A-Z]+-([0-9]+\"))", "E026");
-    assert!(r.stderr.contains("1:32") && r.stderr.contains("^ opened here"), "{}", r.stderr);
-    let r = fails("print(replace_all(\"a\", \"(a)\", \"$2\"))", "E026");
+    let r = fails("print(matches(\"AB-12\" \"[A-Z]+-([0-9]+\"))", "E026");
+    assert!(r.stderr.contains("1:31") && r.stderr.contains("^ opened here"), "{}", r.stderr);
+    let r = fails("print(replace_all(\"a\" \"(a)\" \"$2\"))", "E026");
     assert!(r.stderr.contains("there is no group 2: the regex has 1 group") && r.stderr.contains("^^ no such group"), "{}", r.stderr);
     // An escape before it: the place is still right.
-    let r = fails("print(matches(\"a\", \"\\\\d\\\\q\"))", "E026");
-    assert!(r.stderr.contains("1:24") && r.stderr.contains("^^^ unknown"), "{}", r.stderr);
+    let r = fails("print(matches(\"a\" \"\\\\d\\\\q\"))", "E026");
+    assert!(r.stderr.contains("1:23") && r.stderr.contains("^^^ unknown"), "{}", r.stderr);
     // While running: in the regex.
-    let r = fails("p = \"a[b\" + \"\"\nprint(find_all(\"x\", p))", "E026");
+    let r = fails("p = \"a[b\" + \"\"\nprint(find_all(\"x\" p))", "E026");
     assert!(r.stderr.contains("here in the regex:\n        a[b\n         ^"), "{}", r.stderr);
-    let r = fails("r = \"$x\" + \"\"\nprint(replace_all(\"x\", \"x\", r))", "E026");
+    let r = fails("r = \"$x\" + \"\"\nprint(replace_all(\"x\" \"x\" r))", "E026");
     assert!(r.stderr.contains("here in the replacement:"), "{}", r.stderr);
     // `\d` written with one backslash.
     let r = fails("find_all(\"a1\", \"\\d\")", "E018");
     assert!(r.stderr.contains("in a regex, write the backslash twice"), "{}", r.stderr);
     // In French.
-    let r = common::rythme_lang("fr", &["-e", "matches(\"a\", \"(a\")"]);
+    let r = common::rythme_lang("fr", &["-e", "matches(\"a\" \"(a\")"]);
     assert!(r.stderr.contains("regex invalide : cette `(` n'est jamais fermée"), "{}", r.stderr);
 }
 
@@ -525,46 +525,46 @@ fn mistakes_in_regexes_are_shown() {
 #[test]
 fn numbers_written_for_people() {
     ok(
-        "print(format_number(1234567), format_number(-1234567), format_number(999), format_number(1000), format_number(0))",
+        "print(format_number(1234567) format_number(-1234567) format_number(999) format_number(1000) format_number(0))",
         "1,234,567 -1,234,567 999 1,000 0",
     );
     ok(
-        "print(format_number(1234.5, 2), format_number(1234.5678, 2, \"fr\"), format_number(1234567.891, 1, \"de\"), format_number(5, 2, \"fr-CA\"))",
+        "print(format_number(1234.5 2) format_number(1234.5678 2 \"fr\") format_number(1234567.891 1 \"de\") format_number(5 2 \"fr-CA\"))",
         "1,234.50 1 234,57 1.234.567,9 5,00",
     );
     ok(
-        "print(format_number(1234.5), format_number(-0.001, 2), format_number(1e300), format_number(-9223372036854775807 - 1))",
+        "print(format_number(1234.5) format_number(-0.001 2) format_number(1e300) format_number(-9223372036854775807 - 1))",
         "1,234.5 0.00 1e300 -9,223,372,036,854,775,808",
     );
-    ok("print(pad_left(format_number(1234.5, 2), 10))", "  1,234.50");
+    ok("print(pad_left(format_number(1234.5 2) 10))", "  1,234.50");
     // Whole numbers beyond 64 bits, exactly.
-    ok("print(format_number(10 ** 20), format_number(-(2 ** 64), 1, \"fr\"))", "100,000,000,000,000,000,000 -18 446 744 073 709 551 616,0");
+    ok("print(format_number(10 ** 20) format_number(-(2 ** 64) 1 \"fr\"))", "100,000,000,000,000,000,000 -18 446 744 073 709 551 616,0");
     // The Ruby names, and the text tools as methods with blocks.
     ok(
-        "print(\"  hi  \".lstrip + \"|\", \"  hi  \".rstrip + \"|\", \"Été\".casecmp?(\"éTÉ\"), \"a cat\".replace_all(\"\\\\w+\") { |w| w.upcase })",
+        "print(\"  hi  \".lstrip + \"|\" \"  hi  \".rstrip + \"|\" \"Été\".casecmp?(\"éTÉ\") \"a cat\".replace_all(\"\\\\w+\") { |w| w.upcase })",
         "hi  |   hi| true A CAT",
     );
     fails("format_number(\"12\")", "E005");
-    fails("format_number(12, 1.5)", "E005");
+    fails("format_number(12 1.5)", "E005");
     fails("format_number(12, -1)", "E023");
-    fails("format_number(12, 101)", "E023");
-    let r = fails("format_number(12, 0, \"xx\")", "E023");
+    fails("format_number(12 101)", "E023");
+    let r = fails("format_number(12 0 \"xx\")", "E023");
     assert!(r.stderr.contains("\"fr\" (1 234,5)"), "{}", r.stderr);
 }
 
 #[test]
 fn trimming_words_and_case() {
-    ok("print(\"[{trim_start(\"  a b \\n\")}]\", \"[{trim_end(\"\\t a b  \")}]\", \"[{trim_start(\"\")}]\")", "[a b \n] [\t a b] []");
+    ok("print(\"[{trim_start(\"  a b \\n\")}]\" \"[{trim_end(\"\\t a b  \")}]\" \"[{trim_start(\"\")}]\")", "[a b \n] [\t a b] []");
     ok(
-        "print(words(\"Hello, world! It's me — aujourd'hui, well-known 42.\"), words(\"\"), words(\" -- \"), words(\"e\\u{301}t\\u{e9}\"))",
+        "print(words(\"Hello, world! It's me — aujourd'hui, well-known 42.\") words(\"\") words(\" -- \") words(\"e\\u{301}t\\u{e9}\"))",
         "[\"Hello\", \"world\", \"It's\", \"me\", \"aujourd'hui\", \"well-known\", \"42\"] [] [] [\"e\u{301}té\"]",
     );
     ok("print(words(\"a- b 'c' d’e\"))", "[\"a\", \"b\", \"c\", \"d’e\"]");
     ok(
-        "print(equals_ignore_case(\"Été\", \"éTÉ\"), equals_ignore_case(\"Straße\", \"STRASSE\"), equals_ignore_case(\"a\", \"b\"), equals_ignore_case(\"\", \"\"))",
+        "print(equals_ignore_case(\"Été\" \"éTÉ\") equals_ignore_case(\"Straße\" \"STRASSE\") equals_ignore_case(\"a\" \"b\") equals_ignore_case(\"\" \"\"))",
         "true true false true",
     );
-    fails("equals_ignore_case(\"a\", 1)", "E005");
+    fails("equals_ignore_case(\"a\" 1)", "E005");
     fails("words(5)", "E005");
 }
 
@@ -573,7 +573,7 @@ fn the_checker_knows_the_text_tools() {
     let dir = std::env::temp_dir().join(format!("rythme-regex-check-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for code in
-        ["trim_start(5)", "matches(\"a\", 1)", "find_all([1], \"a\")", "replace_all(\"a\", \"a\", 5)", "format_number(\"1\")", "words(1)"]
+        ["trim_start(5)", "matches(\"a\" 1)", "find_all([1] \"a\")", "replace_all(\"a\" \"a\" 5)", "format_number(\"1\")", "words(1)"]
     {
         let file = dir.join("check.ry");
         std::fs::write(&file, format!("fn f() = {code}\n")).unwrap();
@@ -581,6 +581,6 @@ fn the_checker_knows_the_text_tools() {
         assert!(r.code != 0 && r.stderr.contains("E005"), "{code}: {}{}", r.stdout, r.stderr);
     }
     let _ = std::fs::remove_dir_all(&dir);
-    let r = fails("find_first([1, 2], \"a\")", "E005");
-    assert!(r.stderr.contains("for a list, use `find(list, f)`"), "{}", r.stderr);
+    let r = fails("find_first([1 2] \"a\")", "E005");
+    assert!(r.stderr.contains("for a list, use `find(list f)`"), "{}", r.stderr);
 }

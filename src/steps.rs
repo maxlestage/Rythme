@@ -146,7 +146,7 @@ enum St {
 #[derive(Clone)]
 enum Look {
     Plain,
-    /// `x.name(args)`, calling `name(x, args)`.
+    /// `x.name(args)`, calling `name(x args)`.
     Method(Sym),
     /// `record.name(args)`, calling the function in the field `name`.
     Field(Value, Sym),

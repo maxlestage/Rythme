@@ -8,14 +8,14 @@
 # Statement
 #   With recursion, and without `map`, `reverse` or ranges (`1..n`):
 #   - `countdown(n)`: the list [n, n - 1, ..., 1, 0];
-#   - `repeat_value(x, n)`: a list with n times the value x;
+#   - `repeat_value(x n)`: a list with n times the value x;
 #   - `double_all(list)`: each number of the list doubled;
 #   - `reversed(list)`: the elements in the opposite order.
 #
 # Hints
 #   1. `countdown(0)` is `[0]`.
 #   2. `double_all([x, ..rest])` starts with `x * 2`.
-#   3. For `reversed`, use an accumulator: `reversed_onto(list, done)` moves
+#   3. For `reversed`, use an accumulator: `reversed_onto(list done)` moves
 #      the first element of list to the front of done, until list is empty.
 #      `reversed_onto([1 2] [])` → `reversed_onto([2], [1])` →
 #      `reversed_onto([] [2 1])`.

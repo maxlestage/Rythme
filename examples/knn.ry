@@ -33,4 +33,4 @@ right = count(parts.test fn(e) = classify(parts.train e.features 3) == e.name)
 print("On {len(parts.test)} unseen fruits: {right} right")
 
 for_sale = [[155 7.1] [205 8.6] [72 5.1] [120 6.5]]
-for_sale |> each(fn([w d]) = print("{w} g, {d} cm: {classify(examples, scaled([w, d]), 3)}"))
+for_sale |> each(fn([w d]) = print("{w} g, {d} cm: {classify(examples scaled([w d]) 3)}"))

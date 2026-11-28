@@ -30,4 +30,4 @@ quote = "Programs must be written for people to read, and only incidentally for 
 hidden = encrypt(quote 11)
 print(hidden)
 key = guess_key(hidden)
-print("The key is probably {key}: {decrypt(hidden, key)}")
+print("The key is probably {key}: {decrypt(hidden key)}")

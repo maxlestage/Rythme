@@ -9,7 +9,7 @@
 #   end
 #
 # Statement
-#   - `add_texts(a, b)`: the sum of the two numbers written in a and b,
+#   - `add_texts(a b)`: the sum of the two numbers written in a and b,
 #     as `Ok(sum)`, or the error of `parse_int`;
 #   - `parse_point(text)`: for "3,4", `Ok({x: 3, y: 4})`; the error
 #     `Err("expected x,y")` if the text does not have exactly two parts
@@ -17,12 +17,12 @@
 #     not a number;
 #   - `sum_of_texts(texts)`: the sum of the numbers written in a list of
 #     texts, or the first error;
-#   - `ratio_of_texts(a, b)`: a / b for two numbers written in texts, or the
+#   - `ratio_of_texts(a b)`: a / b for two numbers written in texts, or the
 #     first error, with `Err("division by zero")` when b is 0.
 #
 # Hints
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
-#   2. `match split(text, ",")` with the cases `[x, y]` and `_`.
+#   2. `match split(text ",")` with the cases `[x y]` and `_`.
 #   3. For a list, use recursion: `sum_of_texts([])` is `Ok(0)`; for
 #      `[t, ..rest]`, take the number of t and the sum of rest, both with
 #      `?`.

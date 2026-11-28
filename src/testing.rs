@@ -135,8 +135,8 @@ pub fn run_test(driver: &mut Driver, test: &TestCase) -> TestResult {
     let failure = match outcome {
         Ok(Value::Bool(false)) => {
             Some(Diagnostic::error("E015", t!("the test returned `false`", "le test a renvoyé `false`")).at(test.span).help(t!(
-                "use `assert_eq(actual, expected)` to see the values",
-                "utilisez `assert_eq(obtenu, attendu)` pour voir les valeurs"
+                "use `assert_eq(actual expected)` to see the values",
+                "utilisez `assert_eq(obtenu attendu)` pour voir les valeurs"
             )))
         }
         // `Err(...)` or `None`: a `?` stopped the test, or the test gave a failure value.

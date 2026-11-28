@@ -224,7 +224,7 @@ fn large_whole_numbers_symbols_and_blocks() {
 
 #[test]
 fn recursion_on_lists_and_definitions() {
-    let code = "fn total([]) = 0\nfn total([x, ..rest]) = x + total(rest)\nsum3 = total([1, 2, 3])\nprint(sum3 * 2)\n";
+    let code = "fn total([]) = 0\nfn total([x ..rest]) = x + total(rest)\nsum3 = total([1 2 3])\nprint(sum3 * 2)\n";
     let path = program("lists", code);
     let r = rythme(&["steps", path.to_str().unwrap()]);
     assert_eq!(r.code, 0, "{}", r.stderr);
@@ -236,14 +236,14 @@ fn recursion_on_lists_and_definitions() {
 
 #[test]
 fn tail_calls_closures_and_question_marks() {
-    let code = r#"fn count(n, acc) = if n == 0 then acc else count(n - 1, acc + n)
+    let code = r#"fn count(n acc) = if n == 0 then acc else count(n - 1 acc + n)
 fn adder(n) = fn(x) = x + n
 fn half(n) = if n % 2 == 0 then Ok(n // 2) else Err("odd")
 fn quarter(n)
   h = half(n)?
   half(h)
 end
-count(3, 0)
+count(3 0)
 adder(10)(5)
 quarter(6)
 "#;
@@ -354,10 +354,10 @@ fn unknown_options_and_mistakes_in_the_expression() {
 /// The steps are written like `rythme fmt` writes code.
 #[test]
 fn steps_are_written_in_the_style_of_the_formatter() {
-    let code = r#"type Shape = Circle(radius) | Rect(width, height)
+    let code = r#"type Shape = Circle(radius) | Rect(width height)
 fn area(s) = match s
   Circle(r) -> 3 * r * r
-  Rect(w, h) -> w * h
+  Rect(w h) -> w * h
 end
 fn describe(n)
   kind = if n % 2 == 0 then "even" else "odd"
@@ -366,7 +366,7 @@ end
 fn check(n) = n > 0 and n < 10 or n == -1
 fn power(x) = -x ** 2 + (x - 1) * 3 // 2
 shapes = [Circle(1), Rect(2, 3)]
-print(shapes |> map(area) |> sum, describe(area(Rect(1, 3))))
+print(shapes |> map(area) |> sum describe(area(Rect(1 3))))
 {name: "Ada", "full name": [1, ..[2, 3]], ok: check(-1), p: power(-2)}
 do
   a = power(2)

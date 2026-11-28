@@ -157,7 +157,7 @@ fn built_in_functions_do_what_the_checker_says() {
                 checked += 1;
             }
         }
-        // Used as a value (`map(xs, len)`), the function gives what it gives when called.
+        // Used as a value (`map(xs len)`), the function gives what it gives when called.
         let value = builtin_value(b);
         if (b.min..=b.max).contains(&1) {
             for v in &values {
@@ -184,25 +184,7 @@ struct Gen {
     fns: Vec<(String, usize)>,
 }
 
-const HEADER: &str = "type T = A(x) | B
-type Pair = Pair(left, right)
-fn id(x) = x
-fn twice(x) = x + x
-fn wrap(x) = [x]
-fn pick(c, a, b) = if c then a else b
-fn first_or(xs, d) = unwrap_or(first(xs), d)
-fn size([]) = 0
-fn size([_, ..rest]) = 1 + size(rest)
-fn parsed(t)
-  n = parse_int(t)?
-  Ok(n + 1)
-end
-fn kind(A(_)) = \"a\"
-fn kind(B) = \"b\"
-fn fact(0) = 1
-fn fact(n) = n * fact(n - 1)
-fn swap(Pair(l, r)) = Pair(r, l)
-";
+const HEADER: &str = "type T = A(x) | B\ntype Pair = Pair(left right)\nfn id(x) = x\nfn twice(x) = x + x\nfn wrap(x) = [x]\nfn pick(c a b) = if c then a else b\nfn first_or(xs d) = unwrap_or(first(xs) d)\nfn size([]) = 0\nfn size([_ ..rest]) = 1 + size(rest)\nfn parsed(t)\n  n = parse_int(t)?\n  Ok(n + 1)\nend\nfn kind(A(_)) = \"a\"\nfn kind(B) = \"b\"\nfn fact(0) = 1\nfn fact(n) = n * fact(n - 1)\nfn swap(Pair(l r)) = Pair(r l)\n";
 
 /// Built-in functions to call, with their number of arguments.
 const CALLS: &[(&str, usize)] = &[
@@ -389,7 +371,7 @@ impl Gen {
                 }
             }
             22 => {
-                let pats = ["[h, ..t]", "[]", "Some(h)", "None", "Ok(h)", "A(h)", "B", "{a}", "1", "\"a\"", "true", "Pair(h, t)"];
+                let pats = ["[h, ..t]", "[]", "Some(h)", "None", "Ok(h)", "A(h)", "B", "{a}", "1", "\"a\"", "true", "Pair(h t)"];
                 let p1 = self.pick(&pats);
                 let p2 = self.pick(&pats);
                 let names = ["h", "t", "a"];
@@ -409,7 +391,7 @@ impl Gen {
                 _ => format!("get({}, \"{}\")", self.expr(d, locals), self.pick(&["a", "b", "z"])),
             },
             29 => {
-                let pats = ["Some([h, ..t])", "Pair(A(h), t)", "{a: [h, ..t]}", "Ok(Some(h))", "[Some(h), ..t]", "Err(h)", "[[h], t]"];
+                let pats = ["Some([h ..t])", "Pair(A(h) t)", "{a: [h, ..t]}", "Ok(Some(h))", "[Some(h), ..t]", "Err(h)", "[[h], t]"];
                 let p1 = self.pick(&pats);
                 let p2 = self.pick(&pats);
                 let names = ["h", "t"];
@@ -477,7 +459,7 @@ fn generated_programs() {
         // Functions with any body, recursive or not (their code does not run every time).
         if !g.straight {
             let body = g.expr(2, &["p", "q"]);
-            code.push_str(&format!("fn h0(p, q) = {body}\n"));
+            code.push_str(&format!("fn h0(p q) = {body}\n"));
             let body = g.expr(2, &["p"]);
             code.push_str(&format!("fn h1(p)\n  w = ({body})?\n  Ok(w)\nend\n"));
             let body = g.expr(2, &["p"]);
@@ -490,7 +472,7 @@ fn generated_programs() {
         if g.straight {
             let first = code.lines().count() + 1;
             let body = g.expr(2, &["p", "q"]);
-            code.push_str(&format!("fn s0(p, q) = {body}\n"));
+            code.push_str(&format!("fn s0(p q) = {body}\n"));
             bodies.push(("s0(".into(), first..=code.lines().count()));
             let first = code.lines().count() + 1;
             let (a, b) = (g.expr(2, &["p"]), g.expr(2, &["p", "w"]));
@@ -622,7 +604,7 @@ fn failing_calls() {
                 }
                 _ => format!(" = {}", g.expr(3, &locals)),
             };
-            let head = format!("fn f({first}, q){guard}");
+            let head = format!("fn f({first} q){guard}");
             code.push_str(&format!("{head}{body}\n"));
         }
         let mut arg = || if g.below(3) == 0 { g.pick(&args).to_string() } else { g.literal() };
@@ -665,7 +647,7 @@ fn warnings_are_true() {
     let know = Knowledge::from_interp(&Interp::new());
     let header_lines = HEADER.lines().count();
     let programs: u64 = std::env::var("RYTHME_TYPE_PROGRAMS").ok().and_then(|n| n.parse().ok()).unwrap_or(400) * 2;
-    let pats = ["[h, ..t]", "[]", "Some(h)", "None", "Ok(h)", "A(h)", "B", "{a}", "1", "\"a\"", "true", "Pair(h, t)", "h", "()"];
+    let pats = ["[h, ..t]", "[]", "Some(h)", "None", "Ok(h)", "A(h)", "B", "{a}", "1", "\"a\"", "true", "Pair(h t)", "h", "()"];
     let (mut comparisons, mut cases) = (0, 0);
     for seed in 1..=programs {
         let mut g = Gen { state: seed.wrapping_mul(0x2545_F491_4F6C_DD1D) | 1, vars: Vec::new(), straight: true, fns: Vec::new() };
@@ -735,47 +717,47 @@ fn errors_found_before_running_are_those_of_the_run_time() {
         "x = 5.a",
         "x = len(5)",
         "x = upper(3)",
-        "x = map(5, text)",
-        "x = split(\"a\", 1)",
+        "x = map(5 text)",
+        "x = split(\"a\" 1)",
         "x = [..5]",
         "x = None < Ok(1)",
-        "x = map(\"abc\", upper)",
-        "x = filter({a: 1}, fn(v) = true)",
-        "x = put([1, 2], 0, 5)",
-        "x = remove([1, 2], 0)",
-        "x = flat_map({a: 1}, fn(v) = [v])",
-        "x = gcd(12, 1.5)",
-        "x = pad_left(\"7\", \"3\")",
-        "x = text(\"a\", 2)",
-        "x = map_err([1], upper)",
-        "x = ok_or(\"a\", \"e\")",
-        "x = [1] != {a: 1} and len([1, 2]) < [1]",
-        "x = has([1, 2], \"a\")",
-        "x = min_by(\"ab\", len)",
-        "x = set_at({a: 1}, 0, 1)",
-        "x = and_then([1], fn(v) = Some(v))",
-        "x = take_while(5, is_odd)",
-        "x = pad_left(1, 2, 3)",
-        "x = to_json(1, \"a\")",
-        "x = fold([1], 0, fn(a) = a)",
-        "x = map([1], fn(a, b) = a)",
+        "x = map(\"abc\" upper)",
+        "x = filter({a: 1} fn(v) = true)",
+        "x = put([1 2] 0 5)",
+        "x = remove([1 2] 0)",
+        "x = flat_map({a: 1} fn(v) = [v])",
+        "x = gcd(12 1.5)",
+        "x = pad_left(\"7\" \"3\")",
+        "x = text(\"a\" 2)",
+        "x = map_err([1] upper)",
+        "x = ok_or(\"a\" \"e\")",
+        "x = [1] != {a: 1} and len([1 2]) < [1]",
+        "x = has([1 2] \"a\")",
+        "x = min_by(\"ab\" len)",
+        "x = set_at({a: 1} 0 1)",
+        "x = and_then([1] fn(v) = Some(v))",
+        "x = take_while(5 is_odd)",
+        "x = pad_left(1 2 3)",
+        "x = to_json(1 \"a\")",
+        "x = fold([1] 0 fn(a) = a)",
+        "x = map([1] fn(a b) = a)",
         "type T = A(v) | B\nx = A(1).w",
         "fn f() = 5?\nx = f()",
         "x = match \"abc\"\n  [h, ..t] -> 1\nend",
         "[a, b] = 5",
         "fn f(0) = 1\nx = f(\"a\")",
-        "fn f(a) = a\nx = f(1, 2)",
+        "fn f(a) = a\nx = f(1 2)",
         // Calls that always fail, from what the function does with its parameters.
         "fn area(side) = side * side\nx = area(\"big\")",
         "fn shout(t) = upper(t) + \"!\"\nx = shout(5)",
         "fn double(x) = x * 2\nfn quad(x) = double(double(x))\nx = quad(\"a\")",
         "fn first_name(p) = p.name\nx = first_name(5)",
-        "fn total(xs) = fold(xs, 0, fn(a, b) = a + b)\nx = total(\"abc\")",
-        "fn pick(c, a, b) = if c then a else b\nx = pick(1, 2, 3)",
+        "fn total(xs) = fold(xs 0 fn(a b) = a + b)\nx = total(\"abc\")",
+        "fn pick(c a b) = if c then a else b\nx = pick(1 2 3)",
         "fn count(xs) = match xs\n  [] -> 0\n  [_, ..rest] -> 1 + count(rest)\nend\nx = count(\"ab\")",
         "fn sign(n) if n < 0 = -1\nfn sign(n) = 1\nx = sign(\"a\")",
         "fn add_one(x) = x + 1\nfn add_two(x) = add_one(add_one(x))\nx = add_two(\"a\")",
-        "fn get_or(o, d) = o?\nx = get_or(5, 0)",
+        "fn get_or(o d) = o?\nx = get_or(5 0)",
         "fn shout(t) = t.upper()\nx = shout(5)",
         "fn f(x)\n  print(\"start\")\n  -x\nend\nx = f(\"a\")",
     ];

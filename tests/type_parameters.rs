@@ -32,7 +32,7 @@ fn temp_file(name: &str, content: &str) -> std::path::PathBuf {
     path
 }
 
-const TREE: &str = "type Tree(a) = Leaf | Node(left: Tree(a), value: a, right: Tree(a))\n";
+const TREE: &str = "type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))\n";
 
 /// `rythme check` reports E027 with these texts, without running the program.
 #[track_caller]
@@ -61,12 +61,12 @@ fn runs(code: &str, printed: &str) {
 
 #[test]
 fn the_parameters_of_a_type_are_read_after_its_name() {
-    let items = parse("type Pair(a, b) = Pair(first: a, second: b)\ntype Shape = Dot\n");
+    let items = parse("type Pair(a b) = Pair(first: a, second: b)\ntype Shape = Dot\n");
     let Item::Type(pair) = &items[0] else { panic!() };
     let params: Vec<String> = pair.params.iter().map(|(p, _)| p.to_string()).collect();
     assert_eq!(params, ["a", "b"]);
-    assert_eq!(pair.header(), "Pair(a, b)");
-    assert_eq!(pair.variants[0].signature(), "Pair(first: a, second: b)");
+    assert_eq!(pair.header(), "Pair(a b)");
+    assert_eq!(pair.variants[0].signature(), "Pair(first: a second: b)");
     let Item::Type(shape) = &items[1] else { panic!() };
     assert!(shape.params.is_empty());
     assert_eq!(shape.header(), "Shape");
@@ -74,7 +74,7 @@ fn the_parameters_of_a_type_are_read_after_its_name() {
     assert!(!format!("{items:?}").contains("params: []"));
     assert!(format!("{items:?}").contains("params: [(`a`"));
     // On several lines, and with a written type of the program.
-    let items = parse("type Many(a, b) =\n  | One(x: a)\n  | Two(x: a, y: List(b))\nfn f(m: Many(Int, Tree(Text))) = m\n");
+    let items = parse("type Many(a b) =\n  | One(x: a)\n  | Two(x: a, y: List(b))\nfn f(m: Many(Int Tree(Text))) = m\n");
     let Item::Type(many) = &items[0] else { panic!() };
     assert_eq!(many.variants.len(), 2);
 }
@@ -88,7 +88,7 @@ fn mistakes_in_the_parameters_are_explained() {
     let e = parse_error("type Box(1) = Box(x)");
     assert!(e.contains("expected a type variable"), "{e}");
     // A field is named first, even in a type with parameters.
-    let e = parse_error("type Tree(a) = Leaf | Node(Tree(a), a, Tree(a))");
+    let e = parse_error("type Tree(a) = Leaf | Node(Tree(a) a Tree(a))");
     assert!(e.contains("write its name first: `Circle(radius: Float)`"), "{e}");
 }
 
@@ -107,9 +107,9 @@ fn the_formatter_writes_the_parameters_like_the_types_a_type_takes() {
 #[test]
 fn parameters_change_nothing_when_the_program_runs() {
     let typed = format!(
-        "{TREE}fn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l, v, r) -> total(l) + v + total(r)\nend\nt: Tree(Int) = Node(Node(Leaf, 1, Leaf), 2, Leaf)\nprint(total(t), t.value, t)\n"
+        "{TREE}fn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\nt: Tree(Int) = Node(Node(Leaf, 1, Leaf), 2, Leaf)\nprint(total(t) t.value t)\n"
     );
-    let plain = "type Tree = Leaf | Node(left, value, right)\nfn total(t) = match t\n  Leaf -> 0\n  Node(l, v, r) -> total(l) + v + total(r)\nend\nt = Node(Node(Leaf, 1, Leaf), 2, Leaf)\nprint(total(t), t.value, t)\n";
+    let plain = "type Tree = Leaf | Node(left value right)\nfn total(t) = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\nt = Node(Node(Leaf, 1, Leaf), 2, Leaf)\nprint(total(t) t.value t)\n";
     let printed = "3 2 Node(Node(Leaf, 1, Leaf), 2, Leaf)\n";
     runs(&typed, printed);
     runs(plain, printed);
@@ -119,15 +119,15 @@ fn parameters_change_nothing_when_the_program_runs() {
 
 #[test]
 fn values_of_another_type_of_contents_are_reported() {
-    let total = format!("{TREE}fn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l, v, r) -> total(l) + v + total(r)\nend\n");
+    let total = format!("{TREE}fn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\n");
     let e = finds(
-        &format!("{total}print(total(Node(Leaf, \"two\", Leaf)))"),
+        &format!("{total}print(total(Node(Leaf \"two\" Leaf)))"),
         &["`total` expects `Tree(Int)` for `t`, but receives a value of type Tree(Text)", "the type written for `t`"],
     );
     assert!(!e.contains("ran"));
     finds(
-        "type Pair(a, b) = Pair(first: a, second: b)\np: Pair(Int, Text) = Pair(1, 2)",
-        &["`p` is written `Pair(Int, Text)`, but its value is a value of type Pair(Int, Int)"],
+        "type Pair(a b) = Pair(first: a, second: b)\np: Pair(Int Text) = Pair(1, 2)",
+        &["`p` is written `Pair(Int Text)`, but its value is a value of type Pair(Int Int)"],
     );
     finds(
         &format!("{TREE}fn leaf() -> Tree(Int) = Node(Leaf, 2.5, Leaf)\nprint(leaf())"),
@@ -143,7 +143,7 @@ fn values_of_another_type_of_contents_are_reported() {
         "check",
         temp_file(
             "fields.ry",
-            &format!("{TREE}fn f(t: Tree(Int)) = match t\n  Leaf -> \"\"\n  Node(_, v, _) -> v + \"!\"\nend\nprint(f(Leaf))\n"),
+            &format!("{TREE}fn f(t: Tree(Int)) = match t\n  Leaf -> \"\"\n  Node(_ v _) -> v + \"!\"\nend\nprint(f(Leaf))\n"),
         )
         .to_str()
         .unwrap(),
@@ -155,34 +155,31 @@ fn values_of_another_type_of_contents_are_reported() {
 #[test]
 fn what_a_call_gives_follows_the_types_of_the_contents() {
     finds(
-        "type Pair(a, b) = Pair(first: a, second: b)\nfn first_of(p: Pair(a, b)) -> a = p.first\nn: Text = first_of(Pair(1, \"x\"))\nprint(n)",
+        "type Pair(a b) = Pair(first: a, second: b)\nfn first_of(p: Pair(a b)) -> a = p.first\nn: Text = first_of(Pair(1 \"x\"))\nprint(n)",
         &["`n` is written `Text`, but its value is a value of type Int"],
     );
-    let e = rythme(&["check", temp_file("root.ry", &format!("{TREE}fn root(t: Tree(a)) -> Option(a) = match t\n  Leaf -> None\n  Node(_, v, _) -> Some(v)\nend\nprint(unwrap(root(Node(Leaf, 3, Leaf))) + \"!\")\n")).to_str().unwrap()]).stderr;
+    let e = rythme(&["check", temp_file("root.ry", &format!("{TREE}fn root(t: Tree(a)) -> Option(a) = match t\n  Leaf -> None\n  Node(_ v _) -> Some(v)\nend\nprint(unwrap(root(Node(Leaf 3 Leaf))) + \"!\")\n")).to_str().unwrap()]).stderr;
     assert!(e.contains("error[E005]") && e.contains("Int + Text"), "{e}");
     runs(
-        &format!("{TREE}type Pair(a, b) = Pair(first: a, second: b)\nfn first_of(p: Pair(a, b)) -> a = p.first\nfn depth(t: Tree(a)) -> Int = match t\n  Leaf -> 0\n  Node(l, _, r) -> 1 + max(depth(l), depth(r))\nend\nprint(first_of(Pair(1, \"x\")) + 1, first_of(Pair(\"a\", 2)) + \"b\", depth(Node(Leaf, \"x\", Node(Leaf, \"y\", Leaf))))\n"),
+        &format!("{TREE}type Pair(a b) = Pair(first: a, second: b)\nfn first_of(p: Pair(a b)) -> a = p.first\nfn depth(t: Tree(a)) -> Int = match t\n  Leaf -> 0\n  Node(l _ r) -> 1 + max(depth(l) depth(r))\nend\nprint(first_of(Pair(1 \"x\")) + 1 first_of(Pair(\"a\" 2)) + \"b\" depth(Node(Leaf \"x\" Node(Leaf \"y\" Leaf))))\n"),
         "2 ab 2\n",
     );
 }
 
 #[test]
 fn types_that_take_a_wrong_number_of_types_are_reported() {
-    finds(&format!("{TREE}fn f(t: Tree(Int, Text)) = t\nprint(f(Leaf))"), &["`Tree` takes one type: `Tree(Int)`"]);
+    finds(&format!("{TREE}fn f(t: Tree(Int Text)) = t\nprint(f(Leaf))"), &["`Tree` takes one type: `Tree(Int)`"]);
     finds(
-        "type Pair(a, b) = Pair(first: a, second: b)\nfn f(p: Pair(Int)) = p\nprint(f(Pair(1, 2)))",
-        &["`Pair` takes two types: `Pair(Int, Text)`"],
+        "type Pair(a b) = Pair(first: a, second: b)\nfn f(p: Pair(Int)) = p\nprint(f(Pair(1 2)))",
+        &["`Pair` takes two types: `Pair(Int Text)`"],
     );
-    finds(
-        "type T3(a, b, c) = T3(x: a, y: b, z: c)\nfn f(t: T3(Int)) = t\nprint(f(T3(1, 2, 3)))",
-        &["`T3` takes 3 types: `T3(Int, Text, Bool)`"],
-    );
+    finds("type T3(a b c) = T3(x: a, y: b, z: c)\nfn f(t: T3(Int)) = t\nprint(f(T3(1 2 3)))", &["`T3` takes 3 types: `T3(Int Text Bool)`"]);
     finds(
         "type Shape = Dot\nfn f(s: Shape(Int)) = s\nprint(f(Dot))",
         &["`Shape` takes no type between parentheses", "write `Shape` alone"],
     );
     // Alone, like `List`, a type with parameters holds anything.
-    runs(&format!("{TREE}fn size(t: Tree) -> Int = match t\n  Leaf -> 0\n  Node(l, _, r) -> size(l) + 1 + size(r)\nend\nprint(size(Node(Leaf, \"a\", Leaf)))\n"), "1\n");
+    runs(&format!("{TREE}fn size(t: Tree) -> Int = match t\n  Leaf -> 0\n  Node(l _ r) -> size(l) + 1 + size(r)\nend\nprint(size(Node(Leaf \"a\" Leaf)))\n"), "1\n");
 }
 
 #[test]
@@ -191,10 +188,10 @@ fn the_parameters_of_a_type_are_checked() {
         "type Box(item) = Box(value: item)\nprint(Box(1))",
         &["`item` cannot be a type variable: a type variable is one lowercase letter", "write one letter, like `i`"],
     );
-    finds("type Two(a, a) = Two(x: a)\nprint(Two(1))", &["the type variable `a` appears twice in `Two`"]);
+    finds("type Two(a a) = Two(x: a)\nprint(Two(1))", &["the type variable `a` appears twice in `Two`"]);
     finds(
         "type Box(a) = Box(value: b)\nprint(Box(1))",
-        &["`b` is not a parameter of `Box`", "not among `Box(a)`", "`type Box(a, b) = ...`"],
+        &["`b` is not a parameter of `Box`", "not among `Box(a)`", "`type Box(a b) = ...`"],
     );
     // Without parameters, a type variable in a field still means any type.
     runs("type Old = Old(x: List(a))\nprint(Old([1]))\n", "Old([1])\n");
@@ -204,10 +201,10 @@ fn the_parameters_of_a_type_are_checked() {
 fn types_with_parameters_of_used_files_are_checked_too() {
     let trees = temp_file(
         "trees.ry",
-        &format!("{TREE}fn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l, v, r) -> total(l) + v + total(r)\nend\n"),
+        &format!("{TREE}fn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\n"),
     );
     let dir = trees.parent().unwrap();
-    std::fs::write(dir.join("main.ry"), "use trees\n\ntype Shape = Dot\n\nprint(trees.total(trees.Node(trees.Leaf, \"x\", trees.Leaf)))\nfn bad(t: trees.Tree(Text, Int)) = t\nx: trees.Tree(Shape) = trees.Node(trees.Leaf, Dot, trees.Leaf)\ny: trees.Tree(Shape) = trees.Node(trees.Leaf, 1, trees.Leaf)\n").unwrap();
+    std::fs::write(dir.join("main.ry"), "use trees\n\ntype Shape = Dot\n\nprint(trees.total(trees.Node(trees.Leaf \"x\" trees.Leaf)))\nfn bad(t: trees.Tree(Text Int)) = t\nx: trees.Tree(Shape) = trees.Node(trees.Leaf, Dot, trees.Leaf)\ny: trees.Tree(Shape) = trees.Node(trees.Leaf, 1, trees.Leaf)\n").unwrap();
     let r = rythme(&["check", dir.join("main.ry").to_str().unwrap()]);
     assert!(
         r.stderr.contains("`trees.total` expects `trees.Tree(Int)` for `t`, but receives a value of type trees.Tree(Text)"),
@@ -217,7 +214,7 @@ fn types_with_parameters_of_used_files_are_checked_too() {
     assert!(r.stderr.contains("`trees.Tree` takes one type: `trees.Tree(Int)`"), "{}", r.stderr);
     assert!(r.stderr.contains("`y` is written `trees.Tree(Shape)`"), "{}", r.stderr);
     assert_eq!(r.stderr.matches("error[").count(), 3, "{}", r.stderr);
-    std::fs::write(dir.join("plain.ry"), "use \"trees.ry\"\n\nprint(total(Node(Leaf, 2, Leaf)))\nprint(total(Node(Leaf, 2.5, Leaf)))\n")
+    std::fs::write(dir.join("plain.ry"), "use \"trees.ry\"\n\nprint(total(Node(Leaf 2 Leaf)))\nprint(total(Node(Leaf 2.5 Leaf)))\n")
         .unwrap();
     let r = rythme(&["check", dir.join("plain.ry").to_str().unwrap()]);
     assert!(r.stderr.contains("`total` expects `Tree(Int)` for `t`, but receives a value of type Tree(Float)"), "{}", r.stderr);
@@ -237,7 +234,7 @@ fn the_repl_accepts_the_types_of_its_earlier_lines() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let input = format!("{TREE}fn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l, v, r) -> total(l) + v + total(r)\nend\ntotal(Node(Leaf, 21, Leaf))\n:quit\n");
+    let input = format!("{TREE}fn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\ntotal(Node(Leaf 21 Leaf))\n:quit\n");
     child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
     let out = child.wait_with_output().unwrap();
     let (stdout, stderr) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
@@ -246,7 +243,7 @@ fn the_repl_accepts_the_types_of_its_earlier_lines() {
 
 #[test]
 fn messages_in_every_language() {
-    let file = temp_file("lang.ry", &format!("{TREE}fn f(t: Tree(Int, Text)) = t\nprint(f(Leaf))\n"));
+    let file = temp_file("lang.ry", &format!("{TREE}fn f(t: Tree(Int Text)) = t\nprint(f(Leaf))\n"));
     let fr = rythme_lang("fr", &["check", file.to_str().unwrap()]).stderr;
     assert!(fr.contains("`Tree` prend un seul type : `Tree(Int)`"), "{fr}");
     let file = temp_file("lang.ry", "type Box(a) = Box(value: b)\nprint(Box(1))\n");
@@ -261,11 +258,11 @@ fn messages_in_every_language() {
 #[test]
 fn help_shows_the_types_of_the_fields_of_a_constructor() {
     let file =
-        temp_file("help.ry", &format!("{TREE}type Shape = Circle(radius: Float) | Rect(w, h)\nhelp(Node)\nhelp(Circle)\nhelp(Rect)\n"));
+        temp_file("help.ry", &format!("{TREE}type Shape = Circle(radius: Float) | Rect(w h)\nhelp(Node)\nhelp(Circle)\nhelp(Rect)\n"));
     let r = rythme(&[file.to_str().unwrap()]);
     assert_eq!(
         r.stdout,
-        "Node(left: Tree(a), value: a, right: Tree(a))\n  A constructor of the type `Tree(a)`.\nCircle(radius: Float)\n  A constructor of the type `Shape`.\nRect(w, h)\n  A constructor of the type `Shape`.\n",
+        "Node(left: Tree(a) value: a right: Tree(a))\n  A constructor of the type `Tree(a)`.\nCircle(radius: Float)\n  A constructor of the type `Shape`.\nRect(w h)\n  A constructor of the type `Shape`.\n",
         "{}",
         r.stderr
     );
@@ -280,5 +277,5 @@ fn help_shows_the_types_of_the_fields_of_a_constructor() {
 fn rythme_doc_shows_the_parameters() {
     let file = temp_file("trees.ry", &format!("## A tree.\n{TREE}"));
     let r = rythme(&["doc", file.to_str().unwrap()]);
-    assert!(r.stdout.contains("type Tree(a) = Leaf | Node(left: Tree(a), value: a, right: Tree(a))"), "{}", r.stdout);
+    assert!(r.stdout.contains("type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))"), "{}", r.stdout);
 }

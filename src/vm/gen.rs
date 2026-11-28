@@ -555,7 +555,7 @@ impl Gen {
         }
     }
 
-    /// `[a, ..xs, b]`
+    /// `[a ..xs b]`
     fn list(&mut self, items: &[Item], dst: Reg, span: Span) {
         if items.iter().all(|it| matches!(it, Item::One(_))) {
             // Values written in the code: one list, made once.
@@ -582,7 +582,7 @@ impl Gen {
             return;
         }
         let (rest, head) = match items {
-            // `[..xs, x]`: added after `xs`, in the room it has when it can.
+            // `[..xs x]`: added after `xs`, in the room it has when it can.
             [Item::Spread(first), rest @ ..] if !rest.is_empty() => {
                 let src = self.operand(first);
                 self.emit(Op::ListFrom { dst, src }, first.span);
@@ -613,7 +613,7 @@ impl Gen {
         }
     }
 
-    /// `{a: x, b: y}`: different names and no `..`.
+    /// `{a: x b: y}`: different names and no `..`.
     fn new_record(&mut self, shape: &Rc<Shape>, values: &[Node], dst: Reg, span: Span) {
         if values.iter().all(|x| matches!(x.kind, Kind::Const(_))) {
             let vals = values
@@ -635,9 +635,9 @@ impl Gen {
         self.emit(Op::Record { dst, shape, first }, span);
     }
 
-    /// `{..r, a: x}`, or names given twice.
+    /// `{..r a: x}`, or names given twice.
     fn record(&mut self, items: &[Field], dst: Reg, span: Span) {
-        // `{..r, a: x, b: y}`: a copy of `r`, then the fields, set at once.
+        // `{..r a: x b: y}`: a copy of `r`, then the fields, set at once.
         if let [Field::Spread(from), rest @ ..] = items {
             if !rest.is_empty() && rest.iter().all(|it| matches!(it, Field::Field(..))) {
                 let src = self.operand(from);

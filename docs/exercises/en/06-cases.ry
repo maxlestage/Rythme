@@ -8,7 +8,7 @@
 #   fn describe(_) = "positive"
 #
 # Statement
-#   - `plural(n, word)`: "1 cat" for 1, but "0 cats", "2 cats"...
+#   - `plural(n word)`: "1 cat" for 1, but "0 cats", "2 cats"...
 #   - `fizzbuzz(n)`: "FizzBuzz" if n is a multiple of 3 and of 5, "Fizz"
 #     for the other multiples of 3, "Buzz" for the other multiples of 5,
 #     and the number as a text otherwise;
@@ -16,7 +16,7 @@
 #     for any other text.
 #
 # Hints
-#   1. Start with the special case: `fn plural(1, word) = ...`, then the
+#   1. Start with the special case: `fn plural(1 word) = ...`, then the
 #      general case on the next line.
 #   2. The order matters: test "FizzBuzz" before "Fizz" and "Buzz".
 #   3. `text(15)` is "15".

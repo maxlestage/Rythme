@@ -6,17 +6,17 @@
 # apart: `fn hello({name}) = "Hello, {name}"`.
 #
 # Statement
-#   A person is a record `{name, born}`; a point is a record `{x, y}`.
-#   - `age_in(person, year)`: the age of the person at the end of the year;
+#   A person is a record `{name born}`; a point is a record `{x y}`.
+#   - `age_in(person year)`: the age of the person at the end of the year;
 #   - `label(person)`: a text like "Ada (1815)";
-#   - `renamed(person, name)`: the same person with another name;
-#   - `moved(point, dx, dy)`: the point moved by dx horizontally and dy
+#   - `renamed(person name)`: the same person with another name;
+#   - `moved(point dx dy)`: the point moved by dx horizontally and dy
 #     vertically;
-#   - `distance(a, b)`: the distance between two points.
+#   - `distance(a b)`: the distance between two points.
 #
 # Hints
 #   1. `person.born`, or a parameter `{born}`.
-#   2. `{..person, name: name}`, which can be written `{..person, name}`.
+#   2. `{..person name: name}`, which can be written `{..person name}`.
 #   3. The distance is the square root of (xb - xa)² + (yb - ya)².
 #
 # Check your work:  rythme exercise check 20-records.ry

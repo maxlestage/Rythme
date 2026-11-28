@@ -1,9 +1,9 @@
 # Exercice 16 · Réduire une liste à une valeur  ★★☆
 #
-# `fold(liste, depart, f)` combine tous les éléments en une valeur : il
-# commence par `depart`, puis calcule `f(resultat, element)` pour chaque
+# `fold(liste depart f)` combine tous les éléments en une valeur : il
+# commence par `depart`, puis calcule `f(resultat element)` pour chaque
 # élément.
-#   fold([1, 2, 3], 0, fn(total, x) = total + x)     # 6
+#   fold([1 2 3] 0 fn(total x) = total + x)     # 6
 #
 # Énoncé
 #   Avec `fold`, et sans récursivité :
@@ -12,7 +12,7 @@
 #     plusieurs ont la même longueur ; "" pour une liste vide) ;
 #   - `en_nombre(chiffres)` : le nombre écrit avec ces chiffres ([1, 2, 3]
 #     donne 123) ;
-#   - `compter_si(liste, f)` : combien d'éléments donnent true avec f (sans
+#   - `compter_si(liste f)` : combien d'éléments donnent true avec f (sans
 #     `count` ni `filter`).
 #
 # Indices

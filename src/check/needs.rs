@@ -154,7 +154,7 @@ impl fmt::Display for Signature {
                 None => n.clone(),
             })
             .collect();
-        write!(f, "fn {}({})", self.name, params.join(", "))?;
+        write!(f, "fn {}({})", self.name, params.join(" "))?;
         if let Some(r) = &self.ret {
             write!(f, " -> {r}")?;
         }

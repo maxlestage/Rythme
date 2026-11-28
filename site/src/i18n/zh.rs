@@ -215,7 +215,7 @@ pub const ZH: Texts = Texts {
         step(
             "需要时写上类型",
             "可以在有助于阅读代码的地方写上类型，rythme check 会在运行前检查它们。Tree(a) 是由同一种类型的值组成的树。",
-            "type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))\n\nfn insert(Leaf x) = Node(Leaf x Leaf)\nfn insert(Node(l v r) x) = if x < v then Node(insert(l x) v r) else Node(l v insert(r x))\n\nfn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Leaf insert)))\n# total(Node(Leaf, \"two\", Leaf)) 在运行前就会被拒绝: E027\n",
+            "type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))\n\nfn insert(Leaf x) = Node(Leaf x Leaf)\nfn insert(Node(l v r) x) = if x < v then Node(insert(l x) v r) else Node(l v insert(r x))\n\nfn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Leaf insert)))\n# total(Node(Leaf \"two\" Leaf)) 在运行前就会被拒绝: E027\n",
         ),
     ],
     learn_names: "关键字和内置函数用英文，和所有流行的语言一样，但你自己起的名字可以用中文：名字、出生、结果。",

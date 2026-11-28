@@ -7,7 +7,7 @@
 # Énoncé
 #   Sans utiliser les fonctions intégrées `abs`, `min` et `max` :
 #   - `valeur_absolue(n)` : n sans son signe (`valeur_absolue(-5)` vaut 5) ;
-#   - `plus_grand(a, b)` : le plus grand de deux nombres ;
+#   - `plus_grand(a b)` : le plus grand de deux nombres ;
 #   - `mention(note)` : pour une note de 0 à 20, "très bien" à partir de
 #     16, "bien" à partir de 14, "assez bien" à partir de 12, "passable" à
 #     partir de 10, et "insuffisant" en dessous de 10 ;

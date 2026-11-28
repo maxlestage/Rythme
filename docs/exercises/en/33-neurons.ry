@@ -4,17 +4,17 @@
 # passes the sum through an activation function such as `sigmoid`, which
 # gives a number between 0 and 1.
 #   sigmoid(0)                     # 0.5
-#   dot([1, 2], [3, 4])            # 11.0
+#   dot([1 2] [3 4])            # 11.0
 #
 # Statement
-#   - `neuron(weights, bias, inputs)`: sigmoid(weights · inputs + bias);
-#   - `fires(weights, bias, inputs)`: true when the neuron gives 0.5 or more;
-#   - `layer(matrix, biases, inputs)`: a layer of neurons, one per row of the
+#   - `neuron(weights bias inputs)`: sigmoid(weights · inputs + bias);
+#   - `fires(weights bias inputs)`: true when the neuron gives 0.5 or more;
+#   - `layer(matrix biases inputs)`: a layer of neurons, one per row of the
 #     matrix (its weights) and per bias: the list of their outputs.
 #
 # Hints
 #   1. `dot` gives the weighted sum.
-#   2. `matmul(matrix, inputs)` computes every weighted sum of a layer at
+#   2. `matmul(matrix inputs)` computes every weighted sum of a layer at
 #      once; `vector_add` adds the biases; `map` applies `sigmoid`.
 #
 # Check your work:  rythme exercise check 33-neurons.ry

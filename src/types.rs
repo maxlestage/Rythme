@@ -526,7 +526,7 @@ fn error_of(d: &DataTy) -> Ty {
     d.fields_of("Err", 1).and_then(|f| f.into_iter().next()).unwrap_or(Ty::Never)
 }
 
-/// `and_then(x, f)`: `None` and `Err(e)` stay as they are; `Some(v)` and
+/// `and_then(x f)`: `None` and `Err(e)` stay as they are; `Some(v)` and
 /// `Ok(v)` give `f(v)`, which must be of the same kind (`ret`), else the call fails.
 fn chained(d: &DataTy, ret: &Ty) -> Ty {
     let given = if d.payload() == Ty::Never || ret.never(d.kind()) {
@@ -539,7 +539,7 @@ fn chained(d: &DataTy, ret: &Ty) -> Ty {
     d.failure().join(&given)
 }
 
-/// A date: `{year, month, day}`, with `hour`, `minute` and `second` when
+/// A date: `{year month day}`, with `hour`, `minute` and `second` when
 /// `timed`; `exact` for `now()` and `today()`, which have no other field
 /// (`now()` also has `offset`).
 fn date_ty(timed: bool, exact: bool) -> Ty {
@@ -1055,7 +1055,7 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
             "dict" => {
                 need(a, 0, Expected::Pairs)?;
                 match arg(0) {
-                    // A list of `[key, value]` pairs.
+                    // A list of `[key value]` pairs.
                     Ty::List(p) => {
                         let x = p.elem();
                         Ty::dict(x.clone(), x)
@@ -1426,7 +1426,7 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
     }
 }
 
-/// A function given to a built-in function (`map(list, f)`): how it is called.
+/// A function given to a built-in function (`map(list f)`): how it is called.
 pub struct Callback {
     /// The types of the values it receives.
     pub params: Vec<Ty>,
@@ -1503,7 +1503,7 @@ pub fn callback(name: &str, index: usize, a: &[Ty]) -> Option<Callback> {
     Some(Callback { params, returns })
 }
 
-/// The type of a built-in function used as a value (`map(list, len)`).
+/// The type of a built-in function used as a value (`map(list len)`).
 pub fn builtin_value(b: &Builtin) -> Ty {
     let mut ret = Ty::Never;
     for n in b.min..=b.max.min(b.min + 2) {

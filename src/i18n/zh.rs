@@ -256,18 +256,18 @@ their opposites \D, \W, \S, \B, \n, \t, and `\` before a sign for the sign itsel
         ("a record is not a list: `entries(record)`, `keys(record)` or `values(record)` give one", "记录不是列表：`entries(record)`、`keys(record)` 或 `values(record)` 会给出一个列表"),
         ("a dict is not a list: `entries(dict)`, `keys(dict)` or `values(dict)` give one", "字典不是列表：`entries(dict)`、`keys(dict)` 或 `values(dict)` 会给出一个列表"),
         ("a set is not a list: `values(set)` gives the list of its elements, in order", "集合不是列表：`values(set)` 会按顺序给出它的元素列表"),
-        ("to change the values of a dict, use `map_values(dict, f)`", "要改变字典的值，请使用 `map_values(dict, f)`"),
+        ("to change the values of a dict, use `map_values(dict f)`", "要改变字典的值，请使用 `map_values(dict f)`"),
         ("for a list, use `{cousin}`", "对于列表，请使用 `{cousin}`"),
         ("to read a date from a text like \"2024-02-29\", use `parse_date(text)`", "要从 \"2024-02-29\" 这样的文本中读取日期，请使用 `parse_date(text)`"),
-        ("for a list, use `find(list, f)`", "对于列表，请使用 `find(list, f)`"),
-        ("for an Option or a Result, use `and_then(x, f)`", "对于 Option 或 Result，请使用 `and_then(x, f)`"),
+        ("for a list, use `find(list f)`", "对于列表，请使用 `find(list f)`"),
+        ("for an Option or a Result, use `and_then(x f)`", "对于 Option 或 Result，请使用 `and_then(x f)`"),
         ("the function given to `{f}` must return a list, but it returned {got}", "传给 `{f}` 的函数必须返回列表，但它返回了 {got}"),
         ("the function given to `{f}` must return a text, but it returned {got}", "传给 `{f}` 的函数必须返回文本，但它返回了 {got}"),
         ("to make a text of any value, use `text(x)`", "要把任意值变成文本，请使用 `text(x)`"),
         ("an Option (Some or None)", "Option（Some 或 None）"),
         ("a Result (Ok or Err)", "Result（Ok 或 Err）"),
         ("the function given to `{f}` must return {expected}, but it returned {got}", "传给 `{f}` 的函数必须返回{expected}，但它返回了 {got}"),
-        ("to change the value inside without another check, use `map(x, f)`", "如果只想改变里面的值而不再检查，请使用 `map(x, f)`"),
+        ("to change the value inside without another check, use `map(x f)`", "如果只想改变里面的值而不再检查，请使用 `map(x f)`"),
         ("the function given to `{f}` must return true or false, but it returned {got}", "传给 `{f}` 的函数必须返回 true 或 false，但它返回了 {got}"),
         ("the number {n} is too large for `{f}`", "数字 {n} 对 `{f}` 来说太大了"),
         ("{digits} digits", "{digits} 位"),
@@ -325,7 +325,7 @@ expected: {expected}"#,
         ("an exit code goes from 0 to 255, not {code}", "退出码必须在 0 到 255 之间，不能是 {code}"),
         ("the program stopped with exit({code})", "程序以 exit({code}) 停止"),
         ("cannot pick a random element in an empty list", "不能从空列表中随机选取元素"),
-        ("random({lo}, {hi}): the minimum is larger than the maximum", "random({lo}, {hi})：最小值大于最大值"),
+        ("random({lo} {hi}): the minimum is larger than the maximum", "random({lo} {hi})：最小值大于最大值"),
         ("`{name}` of an empty list", "空列表的 `{name}`"),
         ("`{name}` cannot compare {} and {}", "`{name}` 无法比较 {} 和 {}"),
         ("cannot take the square root of a negative number ({x})", "不能对负数（{x}）开平方根"),
@@ -386,9 +386,9 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("`from_entries` needs a list of [name, value] pairs, but it contains {}", "`from_entries` 需要一个由 [名字, 值] 对组成的列表，但其中包含 {}"),
         ("each pair is a list of two elements whose name is a text, like [\"age\", 36]", "每一对都是包含两个元素的列表，其中名字是文本，例如 [\"age\", 36]"),
         ("`unwrap` found `None`: there is no value", "`unwrap` 遇到了 `None`：没有值"),
-        ("handle the missing value with `match`, or give a default: `unwrap_or(x, default)`", "用 `match` 处理缺失的值，或者给一个默认值：`unwrap_or(x, default)`"),
+        ("handle the missing value with `match`, or give a default: `unwrap_or(x default)`", "用 `match` 处理缺失的值，或者给一个默认值：`unwrap_or(x default)`"),
         ("`unwrap` found an error: {}", "`unwrap` 遇到了一个错误：{}"),
-        ("handle the error with `match`, pass it on with `?`, or give a default: `unwrap_or(x, default)`", "用 `match` 处理这个错误，用 `?` 把它传递出去，或者给一个默认值：`unwrap_or(x, default)`"),
+        ("handle the error with `match`, pass it on with `?`, or give a default: `unwrap_or(x default)`", "用 `match` 处理这个错误，用 `?` 把它传递出去，或者给一个默认值：`unwrap_or(x default)`"),
         // src/check/needs.rs
         ("`{name}` stops with this error, every time", "`{name}` 每次都会因这个错误而停止"),
         ("here", "这里"),
@@ -439,7 +439,7 @@ nothing in this one can"#,
             r#"测试只有在因错误而停止，或者以 `false`、`None` 或 `Err(...)` 结束时才会失败；
 这个测试里没有任何东西能做到这一点"#,
         ),
-        ("compare the result with what you expect: `assert_eq(actual, expected)`", "把结果和你期望的值进行比较：`assert_eq(actual, expected)`"),
+        ("compare the result with what you expect: `assert_eq(actual expected)`", "把结果和你期望的值进行比较：`assert_eq(actual expected)`"),
         ("remove `{name}` from the pattern, or write `{name}: _{name}` if this is on purpose", "把 `{name}` 从模式中去掉，或者如果是故意的，写成 `{name}: _{name}`"),
         ("remove it, or name it `_{name}` if this is on purpose", "去掉它，或者如果是故意的，把它命名为 `_{name}`"),
         ("`{name}` is never used", "`{name}` 从未被使用"),
@@ -548,7 +548,7 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
         ("the name of a field must be a text, but got {}", "字段名必须是文本，但得到的是 {}"),
         ("read a field with `record[\"name\"]` or `record.name`", "用 `record[\"name\"]` 或 `record.name` 读取字段"),
         ("this record has no field `{k}`", "这个记录没有字段 `{k}`"),
-        ("use `get(record, key)` to receive an Option instead", "如果想得到 Option，请使用 `get(record, key)`"),
+        ("use `get(record key)` to receive an Option instead", "如果想得到 Option，请使用 `get(record key)`"),
         ("{} and {}", "{} 和 {}"),
         ("a range needs whole numbers, but got {got}", "范围需要整数，但得到的是 {got}"),
         ("example: `1..10` is the list of the numbers from 1 to 10", "例如：`1..10` 是从 1 到 10 的数字列表"),
@@ -562,20 +562,20 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
         ("cannot use `{sym}` with {ln}", "不能对 {ln} 使用 `{sym}`"),
         ("cannot use `{sym}` with {rn}", "不能对 {rn} 使用 `{sym}`"),
         ("`{name} -x` subtracts here; to call `{name}`, write `{name}(-x)` (a call without parentheses starts a statement or a result, such as a branch of `if` or the body after the `=` of a function, and its name is not given a value with `=` or as a parameter)", "`{name} -x` 在这里表示减法；要调用 `{name}`，请写 `{name}(-x)`（不带括号的调用出现在语句或结果的开头，例如 `if` 的分支或函数 `=` 后面的函数体，而且它的名字没有通过 `=` 或作为参数获得值）"),
-        ("to join two sets or two dicts, use `union(a, b)`; to take one away from the other, `difference(a, b)`", "要合并两个集合或两个字典，请使用 `union(a, b)`；要从一个中去掉另一个，请使用 `difference(a, b)`"),
+        ("to join two sets or two dicts, use `union(a b)`; to take one away from the other, `difference(a b)`", "要合并两个集合或两个字典，请使用 `union(a b)`；要从一个中去掉另一个，请使用 `difference(a b)`"),
         (
             r#"to build a text with a value inside, use braces: "total: {{x}}"
 or convert the value first: text(x)"#,
             r#"要构造一个包含值的文本，请使用花括号："total: {{x}}"
 或者先转换这个值：text(x)"#,
         ),
-        ("to add one element to a list, use `push(list, x)` or `[..list, x]`", "要向列表添加一个元素，请使用 `push(list, x)` 或 `[..list, x]`"),
-        ("to repeat a text or a list, use `repeat(x, n)`", "要重复一个文本或列表，请使用 `repeat(x, n)`"),
+        ("to add one element to a list, use `push(list x)` or `[..list x]`", "要向列表添加一个元素，请使用 `push(list x)` 或 `[..list x]`"),
+        ("to repeat a text or a list, use `repeat(x n)`", "要重复一个文本或列表，请使用 `repeat(x n)`"),
         ("convert the text to a number first, with `int(t)` or `float(t)`", "请先用 `int(t)` 或 `float(t)` 把文本转换成数字"),
         ("only values of the same kind can be compared", "只有同一种类的值才能比较"),
         ("this comparison is always false: {ln} and {rn} are never equal", "这个比较总是为假：{ln} 和 {rn} 永远不相等"),
         ("this comparison is always true: {ln} and {rn} are never equal", "这个比较总是为真：{ln} 和 {rn} 永远不相等"),
-        ("to look inside an Option, use `match`, `unwrap_or(x, default)` or `is_some(x)`", "要查看 Option 里面的内容，请使用 `match`、`unwrap_or(x, default)` 或 `is_some(x)`"),
+        ("to look inside an Option, use `match`, `unwrap_or(x default)` or `is_some(x)`", "要查看 Option 里面的内容，请使用 `match`、`unwrap_or(x default)` 或 `is_some(x)`"),
         ("Rythme never converts values silently: convert one side first, with `text(x)` or `int(t)`", "Rythme 从不悄悄地转换值：请先用 `text(x)` 或 `int(t)` 转换其中一边"),
         ("this case can never be reached", "这个情况永远不会被执行到"),
         ("this case already handles everything", "这个情况已经处理了所有值"),
@@ -996,7 +996,7 @@ Details and example for one function: rythme help NAME (or help(NAME) in code)
 "#,
         ),
         (
-            r#"help(x) explains x: a function (help(map)), a topic (help("lists")), or a value (help([1, 2])).
+            r#"help(x) explains x: a function (help(map)), a topic (help("lists")), or a value (help([1 2])).
 Topics: start, syntax, functions, lists, text, records, types, match, errors, functional, tests, modules, builtins."#,
             r#"help(x) 解释 x：一个函数（help(map)）、一个主题（help("lists")）或一个值（help([1, 2])）。
 主题：start、syntax、functions、lists、text、records、types、match、errors、functional、tests、modules、builtins。"#,
@@ -1107,7 +1107,7 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("the text has {len} character(s)", "文本有 {len} 个字符"),
         ("the list has {} element(s)", "列表有 {} 个元素"),
         ("this dict has no key {}", "这个字典没有键 {}"),
-        ("use `get(dict, key)` to receive an Option instead, or `has(dict, key)` to check first", "如果想得到 Option，请使用 `get(dict, key)`；或者先用 `has(dict, key)` 检查"),
+        ("use `get(dict key)` to receive an Option instead, or `has(dict key)` to check first", "如果想得到 Option，请使用 `get(dict key)`；或者先用 `has(dict key)` 检查"),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` 不是 Rythme 的运算符"),
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "范围写作 `1..10`（包括 10），在列表中写作 `[first, ..rest]`"),
@@ -1375,7 +1375,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("`=` gives a name to a value", "`=` 给一个值起名字"),
         ("to define a function, write `fn name(x) = ...`", "要定义函数，请写 `fn name(x) = ...`"),
         ("records cannot be changed; build a new one: `new = {{..old, {name}: value}}`", "记录不能被修改；请创建一个新的：`new = {{..old, {name}: value}}`"),
-        ("values cannot be changed; build a new one: `set_at(list, i, x)` for a list, `put(record, name, x)` for a record", "值不能被修改；请创建一个新的：列表用 `set_at(list, i, x)`，记录用 `put(record, name, x)`"),
+        ("values cannot be changed; build a new one: `set_at(list i x)` for a list, `put(record name x)` for a record", "值不能被修改；请创建一个新的：列表用 `set_at(list i x)`，记录用 `put(record name x)`"),
         ("a function name", "函数名"),
         ("`(` and the parameters", "`(` 和参数"),
         ("even without parameters, write the parentheses: `fn greet() = print(\"hi\")`", "即使没有参数，也要写括号：`fn greet() = print(\"hi\")`"),
@@ -1437,12 +1437,12 @@ for a function as a value, write `fn(x) = x * 2`"#,
         ("this expression is too long or nested too deeply (more than {MAX_DEPTH} levels)", "这个表达式太长或嵌套太深（超过 {MAX_DEPTH} 层）"),
         (
             r#"split it into several named values or functions;
-to combine many values, put them in a list: `sum([a, b, c])`, `join([x, y, z])`"#,
+to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
             r#"把它拆成几个有名字的值或函数；
-要组合许多值，请把它们放进列表：`sum([a, b, c])`、`join([x, y, z])`"#,
+要组合许多值，请把它们放进列表：`sum([a b c])`、`join([x y z])`"#,
         ),
         ("Rythme has no tuples", "Rythme 没有元组"),
-        ("group values in a list `[a, b]` or a record `{{x: a, y: b}}`", "把值放进列表 `[a, b]` 或记录 `{{x: a, y: b}}` 中"),
+        ("group values in a list `[a b]` or a record `{{x: a, y: b}}`", "把值放进列表 `[a b]` 或记录 `{{x: a, y: b}}` 中"),
         ("`)`", "`)`"),
         ("a named function cannot be used inside an expression", "有名字的函数不能在表达式内部使用"),
         ("define it on its own line, or use an anonymous function: `fn(x) = x * 2`", "把它定义在单独的一行，或者使用匿名函数：`fn(x) = x * 2`"),
@@ -1490,7 +1490,7 @@ to combine many values, put them in a list: `sum([a, b, c])`, `join([x, y, z])`"
         ("a `match` needs at least one case", "`match` 至少需要一种情况"),
         ("a number after `..`", "`..` 后面的数字"),
         ("only a text can come before `+` in a pattern", "在模式中，`+` 前面只能是文本"),
-        ("to look at the end of a text, use a guard: `s if ends_with(s, \"!\") -> ...`", "要查看文本的结尾，请使用守卫条件：`s if ends_with(s, \"!\") -> ...`"),
+        ("to look at the end of a text, use a guard: `s if ends_with(s \"!\") -> ...`", "要查看文本的结尾，请使用守卫条件：`s if ends_with(s \"!\") -> ...`"),
         ("after `+`, a pattern takes a name or `_`", "在 `+` 后面，模式接受一个名字或 `_`"),
         ("a pattern cannot contain `{{...}}`", "模式中不能包含 `{{...}}`"),
         ("use a guard instead: `s if s == \"...\" -> ...`", "请改用守卫条件：`s if s == \"...\" -> ...`"),
@@ -1716,8 +1716,8 @@ example: rythme steps fibonacci.ry "fib(4)""#,
         ("use the operator `%` for the remainder: `7 % 3` is 1", "求余数请使用运算符 `%`：`7 % 3` 等于 1"),
         ("to put values in a text, use braces: \"total: {{x}}\"; to write a number with 2 decimals: `text(x 2)`", "要把值放进文本，请使用花括号：\"total: {{x}}\"；要把数字写成 2 位小数：`text(x 2)`"),
         ("read the whole file with `read_file(path)`, then cut it with `lines(text)`; the lines of the standard input are `input_lines()`", "用 `read_file(path)` 读取整个文件，再用 `lines(text)` 切分；标准输入的各行是 `input_lines()`"),
-        ("to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a, b)`", "要合并两个记录，请写 `{{..a, ..b}}`：`b` 的字段会替换 `a` 的字段；对于两个字典或两个集合，请用 `union(a, b)`"),
-        ("write `unwrap_or(get(x, key), default)`: the value, or the default if it is missing", "请写 `unwrap_or(get(x, key), default)`：得到这个值，如果缺失则得到默认值"),
+        ("to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`", "要合并两个记录，请写 `{{..a, ..b}}`：`b` 的字段会替换 `a` 的字段；对于两个字典或两个集合，请用 `union(a b)`"),
+        ("write `unwrap_or(get(x key) default)`: the value, or the default if it is missing", "请写 `unwrap_or(get(x key) default)`：得到这个值，如果缺失则得到默认值"),
         ("compute the average with `sum(list) / len(list)`", "用 `sum(list) / len(list)` 计算平均值"),
         ("`n.times do |i| ... end` is written `(0..n - 1).each do |i| ... end`", "`n.times do |i| ... end` 写作 `(0..n - 1).each do |i| ... end`"),
         ("to use another file, write `use other_file`, then `other_file.name`", "要使用另一个文件，请写 `use other_file`，然后 `other_file.name`"),
@@ -1781,7 +1781,7 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
         // src/testing.rs
         (".", "."),
         ("the test returned `false`", "测试返回了 `false`"),
-        ("use `assert_eq(actual, expected)` to see the values", "用 `assert_eq(actual, expected)` 查看这些值"),
+        ("use `assert_eq(actual expected)` to see the values", "用 `assert_eq(actual expected)` 查看这些值"),
         ("the test ended with {}", "测试以 {} 结束"),
         ("a test passes when it ends without error, and its value is not `false`, `Err(...)` or `None`", "测试在没有错误地结束、并且它的值不是 `false`、`Err(...)` 或 `None` 时通过"),
         (
@@ -1914,8 +1914,8 @@ Names
 Operators
   + - * /   // (whole division)   % (remainder)   ** (power)
   == != < <= > >=   and   or   not
-  x |> f(y)                      same as f(x, y): steps from left to right
-  x.f(y)                         also the same as f(x, y)
+  x |> f(y)                      same as f(x y): steps from left to right
+  x.f(y)                         also the same as f(x y)
   x.f                            the field f of x; if x has none, f(x): xs.sum
   xs                             a chain may go on, each line starting with .
     .select(even?)
@@ -1931,7 +1931,7 @@ Functions
   fn adult?(p) = p.age >= 18     a name may end with ? (see rythme help ruby)
 
 Blocks: a function given as the last argument of a call
-  xs.map do |x| x * 2 end        same as map(xs, fn(x) = x * 2)
+  xs.map do |x| x * 2 end        same as map(xs fn(x) = x * 2)
   xs.each do |x|                 on several lines, finished by `end`
     print(x)
   end
@@ -1991,8 +1991,8 @@ Comments
 运算符
   + - * /   //（整数除法）   %（余数）   **（幂）
   == != < <= > >=   and   or   not
-  x |> f(y)                      等同于 f(x, y)：从左到右的步骤
-  x.f(y)                         也等同于 f(x, y)
+  x |> f(y)                      等同于 f(x y)：从左到右的步骤
+  x.f(y)                         也等同于 f(x y)
   x.f                            x 的字段 f；如果 x 没有这个字段，则是 f(x)：xs.sum
   xs                             链式调用可以继续，每行以 . 开头
     .select(even?)
@@ -2008,7 +2008,7 @@ Comments
   fn adult?(p) = p.age >= 18     名字可以以 ? 结尾（参见 rythme help ruby）
 
 代码块：作为调用的最后一个参数传入的函数
-  xs.map do |x| x * 2 end        等同于 map(xs, fn(x) = x * 2)
+  xs.map do |x| x * 2 end        等同于 map(xs fn(x) = x * 2)
   xs.each do |x|                 写在多行，以 `end` 结束
     print(x)
   end
@@ -2077,7 +2077,7 @@ Functions are values
 
 Pipes read from left to right
   "  Hello  " |> trim |> upper   # "HELLO"
-  x |> f(a, b)    means    f(x, a, b)
+  x |> f(a b)    means    f(x a b)
 
 Method style
   "hello".upper()                # same as upper("hello")
@@ -2124,7 +2124,7 @@ Recursion without limit
 
 管道从左往右读
   "  Hello  " |> trim |> upper   # "HELLO"
-  x |> f(a, b)    表示    f(x, a, b)
+  x |> f(a b)    表示    f(x a b)
 
 方法风格
   "hello".upper()                # 等同于 upper("hello")
@@ -2292,7 +2292,7 @@ Take apart
   fn greet({name}) = "Hello {name}"
 
 Useful functions
-  keys(ada)   values(ada)   has(ada, "name")   get(ada, "x")   put(ada, "x", 1)
+  keys(ada)   values(ada)   has(ada "name")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["name", "Ada"], ["born", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2321,7 +2321,7 @@ JSON, the format of data on the web
   fn greet({name}) = "Hello {name}"
 
 有用的函数
-  keys(ada)   values(ada)   has(ada, "name")   get(ada, "x")   put(ada, "x", 1)
+  keys(ada)   values(ada)   has(ada "name")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["name", "Ada"], ["born", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2351,7 +2351,7 @@ functions: numbers, texts, lists, records... They are kept in order.
 Dicts never change: functions give a new one, quickly (in O(log n))
   put(ages "Bob" 20)           # added (or replaced)
   remove(ages "Ada")            # without this key
-  has(ages, "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
   ages.each do |name age| print(name age) end   # reject and select too
@@ -2359,9 +2359,9 @@ Dicts never change: functions give a new one, quickly (in O(log n))
 
 A set holds values without repetition, in order.
   s = set([3 1 3])             # set(1, 3)
-  has(s, 3)   push(s, 5)   remove(s, 1)   len(s)   values(s)   # values: a list
-  union(a, b)   intersection(a, b)   difference(a, b)   is_subset(a, b)
-  filter(s, is_odd)   map(s, fn(x) = x * 10)
+  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
+  union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
+  filter(s is_odd)   map(s fn(x) = x * 10)
 
 Dicts and sets compare with == and <, and print as dict(k => v, ...) and
 set(a, b, ...). `to_json` writes a dict whose keys are all texts (or all symbols) as an
@@ -2380,7 +2380,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
 字典永远不会改变：函数会很快地给出一个新字典（O(log n)）
   put(ages "Bob" 20)           # 添加（或替换）
   remove(ages "Ada")            # 去掉这个键
-  has(ages, "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f 接收键和值
   ages.each do |name age| print(name age) end   # reject 和 select 也一样
@@ -2388,9 +2388,9 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
 
 集合保存不重复的值，并保持顺序。
   s = set([3 1 3])             # set(1, 3)
-  has(s, 3)   push(s, 5)   remove(s, 1)   len(s)   values(s)   # values：一个列表
-  union(a, b)   intersection(a, b)   difference(a, b)   is_subset(a, b)
-  filter(s, is_odd)   map(s, fn(x) = x * 10)
+  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values：一个列表
+  union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
+  filter(s is_odd)   map(s fn(x) = x * 10)
 
 字典和集合可以用 == 和 < 比较，打印出来是 dict(k => v, ...) 和 set(a, b, ...)。
 `to_json` 会把键全是文本（或全是符号）的字典写成对象，把集合写成数组；
@@ -2408,7 +2408,7 @@ A type lists the possible shapes of a value:
 Handle each shape with match
   fn area(shape) = match shape
     Circle(r) -> pi * r * r
-    Rect(w, h) -> w * h
+    Rect(w h) -> w * h
     Empty -> 0
   end
 
@@ -2432,7 +2432,7 @@ A type can contain itself (trees...):
 用 match 处理每种形状
   fn area(shape) = match shape
     Circle(r) -> pi * r * r
-    Rect(w, h) -> w * h
+    Rect(w h) -> w * h
     Empty -> 0
   end
 
@@ -2512,13 +2512,13 @@ Ok(value) or Err(message). You cannot forget to handle them.
 
   fn divide(a b) = if b == 0 then Err("division by zero") else Ok(a / b)
 
-  match divide(10, 2)
+  match divide(10 2)
     Ok(x) -> print("result: {x}")
     Err(e) -> print("error: {e}")
   end
 
 The ? operator: take the value, or stop and pass the error on
-  fn average(a, b)
+  fn average(a b)
     x = parse_float(a)?          # if this is Err(...), average returns it
     y = parse_float(b)?
     Ok((x + y) / 2)
@@ -2541,13 +2541,13 @@ Rythme 没有 null，也没有异常。可能缺失的值是 Option：Some(value
 
   fn divide(a b) = if b == 0 then Err("division by zero") else Ok(a / b)
 
-  match divide(10, 2)
+  match divide(10 2)
     Ok(x) -> print("result: {x}")
     Err(e) -> print("error: {e}")
   end
 
 ? 运算符：取出值，或者停下来把错误传递出去
-  fn average(a, b)
+  fn average(a b)
     x = parse_float(a)?          # 如果这是 Err(...)，average 就返回它
     y = parse_float(b)?
     Ok((x + y) / 2)
@@ -2572,12 +2572,12 @@ but programs become easier to read, test and trust: a function always gives
 the same result for the same arguments.
 
 Instead of a loop that prints:       1..5 |> each(fn(i) = print(i))
-Instead of a loop that transforms:   map(list, f)
-Instead of a loop that selects:      filter(list, f)
-Instead of a loop that accumulates:  fold(list, start, f)   or sum, product
-Instead of running totals:           scan(list, start, f)
+Instead of a loop that transforms:   map(list f)
+Instead of a loop that selects:      filter(list f)
+Instead of a loop that accumulates:  fold(list start f)   or sum, product
+Instead of running totals:           scan(list start f)
 Instead of a loop that searches:     find, any, all, index_of, min_by, max_by
-Instead of "break":                  take_while(list, f)
+Instead of "break":                  take_while(list f)
 Instead of "while":                  a recursive function
 
   # Python:  total = 0
@@ -2586,7 +2586,7 @@ Instead of "while":                  a recursive function
 
   # A "while" loop as a recursive function:
   fn collatz(1 steps) = steps
-  fn collatz(n, steps) =
+  fn collatz(n steps) =
     if n % 2 == 0 then collatz(n // 2 steps + 1) else collatz(3 * n + 1 steps + 1)
   collatz(27 0)                 # 111
 
@@ -2600,12 +2600,12 @@ Instead of changing a value, make a new one:
 更容易阅读、测试和信任：同样的参数，函数总是给出同样的结果。
 
 代替打印的循环：          1..5 |> each(fn(i) = print(i))
-代替转换的循环：          map(list, f)
-代替筛选的循环：          filter(list, f)
-代替累加的循环：          fold(list, start, f)   或 sum、product
-代替累计和：              scan(list, start, f)
+代替转换的循环：          map(list f)
+代替筛选的循环：          filter(list f)
+代替累加的循环：          fold(list start f)   或 sum、product
+代替累计和：              scan(list start f)
 代替查找的循环：          find, any, all, index_of, min_by, max_by
-代替 "break"：            take_while(list, f)
+代替 "break"：            take_while(list f)
 代替 "while"：            递归函数
 
   # Python:  total = 0
@@ -2614,7 +2614,7 @@ Instead of changing a value, make a new one:
 
   # 用递归函数实现 "while" 循环：
   fn collatz(1 steps) = steps
-  fn collatz(n, steps) =
+  fn collatz(n steps) =
     if n % 2 == 0 then collatz(n // 2 steps + 1) else collatz(3 * n + 1 steps + 1)
   collatz(27 0)                 # 111
 
@@ -2653,8 +2653,8 @@ Property tests: check that something holds for many values
   test "reversing twice gives the list back" =
     check_all(fn(l) = reverse(reverse(l)) == l lists_of(ints()))
 
-Generators: ints(min, max), floats(min, max), texts(max_length), bools(),
-lists_of(generator, max_length), one_of(list), records_of({x: ints(), y: texts()}).
+Generators: ints(min max), floats(min max), texts(max_length), bools(),
+lists_of(generator max_length), one_of(list), records_of({x: ints() y: texts()}).
 `sample(generator)` shows what one gives. When a value makes the property
 false, it is simplified (shrinking) and shown with the seed that made it: the
 same values come back on every run, and `--seed N` tries others
@@ -2688,7 +2688,7 @@ same values come back on every run, and `--seed N` tries others
     check_all(fn(l) = reverse(reverse(l)) == l lists_of(ints()))
 
 生成器：ints(min, max)、floats(min, max)、texts(max_length)、bools()、
-lists_of(generator, max_length)、one_of(list)、records_of({x: ints(), y: texts()})。
+lists_of(generator max_length)、one_of(list)、records_of({x: ints(), y: texts()})。
 `sample(generator)` 会显示一个生成器给出的值。当某个值让性质不成立时，它会被
 简化（shrinking），并和产生它的种子一起显示：每次运行都会得到同样的值，
 `--seed N` 会尝试其他值（`--seed random` 随机选一个）。"#,
@@ -3398,13 +3398,13 @@ What is different
   no classes      records {name: "Ada"} and types: type Shape = Circle(r) | Square(s)
   no loops        each, map, select, reduce, or a function that calls itself
   case/when       match value ... end, one case per line: pattern -> result
-  hashes          dict([[:ada, 36]]) (keys of any kind, symbols too), or
+  hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
                   records {name: "Ada", age: 36}
 
 Calls without parentheses
   A statement that starts with a name, followed on its line by the start of
   a value (a number, a text, a symbol, a name, a constructor, not, if,
-  match, fn), is a call: print x, y is print(x, y). A do block after the
+  match, fn), is a call: print x, y is print(x y). A do block after the
   arguments is given to the call: each xs do |x| ... end. Like Ruby, a [ or
   a - after a space, without a space after the -, starts the arguments too
   (puts [1, 2], puts -1), except when the code gives the name a value (with
@@ -3426,7 +3426,7 @@ Calls without parentheses
 How x.name works
   x.name reads the field `name` of a record; when x has no such field, it
   calls the function `name` with x: xs.sum is sum(xs), xs.first(2) is
-  first(xs, 2). A chain may go on over several lines, each starting with `.`.
+  first(xs 2). A chain may go on over several lines, each starting with `.`.
 
 When ? is part of a name
   even?(4), xs.include?(3), fn adult?(p): right after a name, before `(`.
@@ -3478,13 +3478,13 @@ Rythme 读起来像 Ruby，但它的值永远不会改变：没有修改，没�
   没有类          记录 {name: "Ada"} 和类型：type Shape = Circle(r) | Square(s)
   没有循环        each、map、select、reduce，或者调用自身的函数
   case/when       match value ... end，每行一种情况：模式 -> 结果
-  哈希            dict([[:ada, 36]])（任何种类的键，包括符号），或者
+  哈希            dict([[:ada 36]])（任何种类的键，包括符号），或者
                   记录 {name: "Ada", age: 36}
 
 不带括号的调用
   如果一条语句以一个名字开头，同一行后面跟着一个值的开头（数字、文本、符号、
   名字、构造器、not、if、match、fn），它就是一次调用：print x, y 就是
-  print(x, y)。参数后面的 do 代码块会传给这次调用：each xs do |x| ... end。
+  print(x y)。参数后面的 do 代码块会传给这次调用：each xs do |x| ... end。
   和 Ruby 一样，空格后面的 [ 或 -（- 后面没有空格）也会开始参数
   （puts [1, 2]、puts -1），除非代码给这个名字赋了值（用 =、作为参数或在
   模式中）：这时 x -1 就是 x - 1，xs [0] 就是 xs[0]，和以前一样。
@@ -3503,7 +3503,7 @@ Rythme 读起来像 Ruby，但它的值永远不会改变：没有修改，没�
 
 x.name 是怎么工作的
   x.name 读取记录的字段 `name`；如果 x 没有这个字段，就用 x 调用函数 `name`：
-  xs.sum 就是 sum(xs)，xs.first(2) 就是 first(xs, 2)。链式调用可以跨越
+  xs.sum 就是 sum(xs)，xs.first(2) 就是 first(xs 2)。链式调用可以跨越
   多行，每行以 `.` 开头。
 
 什么时候 ? 是名字的一部分
@@ -3542,46 +3542,46 @@ The language
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
-  a?.b?.c                        dig(a, ["b", "c"])
+  a?.b?.c                        dig(a ["b" "c"])
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
                                  type Shape = Circle(r) | Square(s)
   for, while                     each, map, filter, fold, or recursion
-  x += 1, push, pop, sort()      new values: total2 = total + 1, push(xs, x)
+  x += 1, push, pop, sort()      new values: total2 = total + 1, push(xs x)
 
 Methods are functions
-  xs.map(f) is map(xs, f), and both are written in Rythme: x.name(...)
+  xs.map(f) is map(xs f), and both are written in Rythme: x.name(...)
   calls the function `name` with x first. Its names are in snake_case, and a
   JavaScript name gives the Rythme one: findLast says "did you mean
   `find_last`?". The most used:
 
   Math.floor, ceil, round, trunc floor, ceil, round, int
   Math.max(...xs), Math.min      max(xs), min(xs)
-  Math.random()                  random(), random(1, 6), random_seed(n)
-  Math.atan2(y, x), Math.log2(x) atan(y, x), log(x, 2)
+  Math.random()                  random(), random(1 6), random_seed(n)
+  Math.atan2(y, x), Math.log2(x) atan(y x), log(x 2)
   parseInt, parseFloat           parse_int, parse_float (a Result, never NaN)
-  n.toFixed(2)                   text(n, 2)
+  n.toFixed(2)                   text(n 2)
   s.length, a.length             len(s), len(a)
   s.toUpperCase(), s.trim()      upper(s), trim(s)
   s.includes(x), startsWith      contains, starts_with
-  s.padStart(3, "0")             pad_left(s, 3, "0")
+  s.padStart(3, "0")             pad_left(s 3 "0")
   s.replace, s.replaceAll        replace_first, replace
-  s.split(","), a.join(", ")     split(s, ","), join(a, ", ")
+  s.split(","), a.join(", ")     split(s ","), join(a ", ")
   a.find, findIndex, findLast    find, find_index, find_last (an Option)
   a.some(f), a.every(f)          any, all
-  a.reduce(f, init)              fold(a, init, f)
+  a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
   a.at(-1)                       get(a, -1) (an Option), last(a)
   Object.keys, values, entries   keys, values, entries
-  new Map(), get, set            dict(), get(d, k), put(d, k, v)
-  new Set(a), s.has(x)           set(a), has(s, x)
+  new Map(), get, set            dict(), get(d k), put(d k v)
+  new Set(a), s.has(x)           set(a), has(s x)
   JSON.parse, JSON.stringify     parse_json (a Result), to_json
   new URL(s)                     parse_url(s) (a Result)
   new URLSearchParams(s)         parse_query(s), format_query(record)
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
-  fetch(url)                     http_get(url), http_post(url, body)
+  fetch(url)                     http_get(url), http_post(url body)
   console.log, console.error     print, print_error
 
 The whole standard library of JavaScript, with what is absent on purpose
@@ -3616,46 +3616,46 @@ Rythme 看起来像没有陷阱的现代 JavaScript：每个值都是永远不�
   async function, await          async fn, await（任务在其他核心上运行）
   Promise.all(ps)                await_all(tasks)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
-  a?.b?.c                        dig(a, ["b", "c"])
+  a?.b?.c                        dig(a ["b" "c"])
   import { f } from "./geo.js"   use geo，然后 geo.f(x)
   class, new, this               记录 {name: "Ada"} 和类型：
                                  type Shape = Circle(r) | Square(s)
   for, while                     each, map, filter, fold 或递归
-  x += 1, push, pop, sort()      新的值：total2 = total + 1, push(xs, x)
+  x += 1, push, pop, sort()      新的值：total2 = total + 1, push(xs x)
 
 方法就是函数
-  xs.map(f) 就是 map(xs, f)，两种写法在 Rythme 中都可以：x.name(...) 以 x
+  xs.map(f) 就是 map(xs f)，两种写法在 Rythme 中都可以：x.name(...) 以 x
   作为第一个参数调用函数 `name`。Rythme 的名字用 snake_case，JavaScript 的
   名字会引出 Rythme 的名字：写 findLast 会得到“你是想写 `find_last` 吗？”。
   最常用的：
 
   Math.floor, ceil, round, trunc floor, ceil, round, int
   Math.max(...xs), Math.min      max(xs), min(xs)
-  Math.random()                  random(), random(1, 6), random_seed(n)
-  Math.atan2(y, x), Math.log2(x) atan(y, x), log(x, 2)
+  Math.random()                  random(), random(1 6), random_seed(n)
+  Math.atan2(y, x), Math.log2(x) atan(y x), log(x 2)
   parseInt, parseFloat           parse_int, parse_float（一个 Result，没有 NaN）
-  n.toFixed(2)                   text(n, 2)
+  n.toFixed(2)                   text(n 2)
   s.length, a.length             len(s), len(a)
   s.toUpperCase(), s.trim()      upper(s), trim(s)
   s.includes(x), startsWith      contains, starts_with
-  s.padStart(3, "0")             pad_left(s, 3, "0")
+  s.padStart(3, "0")             pad_left(s 3 "0")
   s.replace, s.replaceAll        replace_first, replace
-  s.split(","), a.join(", ")     split(s, ","), join(a, ", ")
+  s.split(","), a.join(", ")     split(s ","), join(a ", ")
   a.find, findIndex, findLast    find, find_index, find_last（一个 Option）
   a.some(f), a.every(f)          any, all
-  a.reduce(f, init)              fold(a, init, f)
+  a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
   a.at(-1)                       get(a, -1)（一个 Option）, last(a)
   Object.keys, values, entries   keys, values, entries
-  new Map(), get, set            dict(), get(d, k), put(d, k, v)
-  new Set(a), s.has(x)           set(a), has(s, x)
+  new Map(), get, set            dict(), get(d k), put(d k v)
+  new Set(a), s.has(x)           set(a), has(s x)
   JSON.parse, JSON.stringify     parse_json（一个 Result）, to_json
   new URL(s)                     parse_url(s)（一个 Result）
   new URLSearchParams(s)         parse_query(s), format_query(record)
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
-  fetch(url)                     http_get(url), http_post(url, body)
+  fetch(url)                     http_get(url), http_post(url body)
   console.log, console.error     print, print_error
 
 JavaScript 的整个标准库，以及哪些是故意没有的、为什么：见 Rythme 源代码中
@@ -3712,8 +3712,8 @@ used. Inside a function, the parameters and the names defined above are
 visible, and local functions written one right after the other see each
 other; at the top level, all functions are visible everywhere.
 
-Wrong:   print(lenght([1, 2]))
-Right:   print(len([1, 2]))
+Wrong:   print(lenght([1 2]))
+Right:   print(len([1 2]))
 
 Rythme suggests the closest existing name when there is one, and the file
 that defines it when it is another file of the folder:
@@ -3729,8 +3729,8 @@ A name starting with `_` is private to its file: other files cannot use it."#,
 一个接一个写在一起的局部函数也能互相看到；在最外层，所有函数在任何地方
 都可见。
 
-错误：   print(lenght([1, 2]))
-正确：   print(len([1, 2]))
+错误：   print(lenght([1 2]))
+正确：   print(len([1 2]))
 
 如果有最接近的已有名字，Rythme 会建议它；如果名字定义在同一文件夹的另一个
 文件中，Rythme 会告诉你是哪个文件：
@@ -3746,9 +3746,9 @@ A name starting with `_` is private to its file: other files cannot use it."#,
 The function is called with more or fewer values than it takes. Remember that
 with `|>`, the value on the left is the first argument.
 
-Wrong:   fn add(a, b) = a + b
+Wrong:   fn add(a b) = a + b
          add(1)
-Right:   add(1, 2)
+Right:   add(1 2)
 Also right:  1 |> add(2)
 
 `rythme help NAME` shows how to call a built-in function."#,
@@ -3757,9 +3757,9 @@ Also right:  1 |> add(2)
 调用函数时给的值比它需要的多或少。请记住，使用 `|>` 时，左边的值是第一个
 参数。
 
-错误：   fn add(a, b) = a + b
+错误：   fn add(a b) = a + b
          add(1)
-正确：   add(1, 2)
+正确：   add(1 2)
 也正确：  1 |> add(2)
 
 `rythme help NAME` 会显示如何调用一个内置函数。"#,
@@ -3803,7 +3803,7 @@ the calls that give a function what it cannot use: `area("big")` when
             r#"E006 — No case matches
 
 None of the cases of a `match` (or of the definitions of a function, or the
-pattern of a definition like `[a, b] = list`) accepts this value.
+pattern of a definition like `[a b] = list`) accepts this value.
 
 Wrong:   fn name(1) = "one"
          name(2)
@@ -3815,7 +3815,7 @@ kind of the value is certain, it also reports, before running, a case that
 can never fit it: `[first, ..rest]` for a Text, `Circle(r)` for a number."#,
             r#"E006 — 没有匹配的情况
 
-`match` 的所有情况（或者函数的所有定义，或者像 `[a, b] = list` 这样的定义
+`match` 的所有情况（或者函数的所有定义，或者像 `[a b] = list` 这样的定义
 中的模式）都不接受这个值。
 
 错误：   fn name(1) = "one"
@@ -3834,14 +3834,14 @@ Positions in a list or a text go from 0 to length - 1 (and -1 is the last).
 
 Wrong:   [10, 20][2]
 Right:   [10, 20][1]              # 20
-Safe:    get([10, 20], 2)         # None, never an error"#,
+Safe:    get([10 20] 2)         # None, never an error"#,
             r#"E007 — 索引超出范围
 
 列表或文本中的位置是从 0 到长度 - 1（-1 表示最后一个）。
 
 错误：   [10, 20][2]
 正确：   [10, 20][1]              # 20
-安全：   get([10, 20], 2)         # None，永远不会出错"#,
+安全：   get([10 20] 2)         # None，永远不会出错"#,
         ),
         (
             r#"E008 — Division by zero
@@ -3883,7 +3883,7 @@ has no such key (`dict[key]`).
 
 Wrong:   {name: "Ada"}.nmae
 Right:   {name: "Ada"}.name
-Safe:    get(record, "name")     # an Option, never an error
+Safe:    get(record "name")     # an Option, never an error
          get(dict key)          # the same for a dict
 
 When the fields of the record are certain, `rythme check` finds this mistake
@@ -3894,7 +3894,7 @@ before the program runs, and suggests the closest field."#,
 
 错误：   {name: "Ada"}.nmae
 正确：   {name: "Ada"}.name
-安全：   get(record, "name")     # 一个 Option，永远不会出错
+安全：   get(record "name")     # 一个 Option，永远不会出错
          get(dict key)          # 字典也一样
 
 当记录的字段确定时，`rythme check` 会在程序运行之前发现这个错误，并建议
@@ -3968,21 +3968,21 @@ E023: it is usually a calculation that grows without end."#,
 `unwrap(x)` takes the value out of Some(...) or Ok(...), and stops the
 program on None or Err(...). Handle the missing case instead:
 
-  match get(list, 5)
+  match get(list 5)
     Some(x) -> x
     None -> 0
   end
-or simply:  unwrap_or(get(list, 5), 0)"#,
+or simply:  unwrap_or(get(list 5) 0)"#,
             r#"E013 — unwrap 没有找到值
 
 `unwrap(x)` 从 Some(...) 或 Ok(...) 中取出值，遇到 None 或 Err(...) 时
 会停止程序。请改为处理值缺失的情况：
 
-  match get(list, 5)
+  match get(list 5)
     Some(x) -> x
     None -> 0
   end
-或者简单地写：  unwrap_or(get(list, 5), 0)"#,
+或者简单地写：  unwrap_or(get(list 5) 0)"#,
         ),
         (
             r#"E014 — Too many nested calls
@@ -3994,9 +3994,9 @@ have no limit.
 
 Limited:     fn sum([]) = 0
              fn sum([x ..rest]) = x + sum(rest)       # + happens after
-No limit:    fn sum([], acc) = acc
+No limit:    fn sum([] acc) = acc
              fn sum([x ..rest] acc) = sum(rest acc + x)
-Simplest:    sum(list)  or  fold(list, 0, fn(a, x) = a + x)"#,
+Simplest:    sum(list)  or  fold(list 0 fn(a x) = a + x)"#,
             r#"E014 — 嵌套调用太多
 
 一个函数调用自己（或其他函数）的次数太多，一直没有结束。要么它永远到达不了
@@ -4005,36 +4005,36 @@ Simplest:    sum(list)  or  fold(list, 0, fn(a, x) = a + x)"#,
 
 有限制：     fn sum([]) = 0
              fn sum([x ..rest]) = x + sum(rest)       # + 在调用之后进行
-无限制：     fn sum([], acc) = acc
+无限制：     fn sum([] acc) = acc
              fn sum([x ..rest] acc) = sum(rest acc + x)
-最简单：     sum(list)  或  fold(list, 0, fn(a, x) = a + x)"#,
+最简单：     sum(list)  或  fold(list 0 fn(a x) = a + x)"#,
         ),
         (
             r#"E015 — Assertion failed
 
-`assert(condition)` or `assert_eq(actual, expected)` found that something is
+`assert(condition)` or `assert_eq(actual expected)` found that something is
 not as expected. In a test, this means the test fails: the message shows the
 values to compare.
 
 `rythme check` finds before running an `assert_eq` that can never pass,
 because its two values are of kinds that are never equal:
-Wrong:   assert_eq(parse_int("3"), 3)      # a Result is never an Int
-Right:   assert_eq(parse_int("3"), Ok(3))
+Wrong:   assert_eq(parse_int("3") 3)      # a Result is never an Int
+Right:   assert_eq(parse_int("3") Ok(3))
 
-`check_all(property, generator)` reports E015 too when a value makes the
+`check_all(property generator)` reports E015 too when a value makes the
 property false: it shows the simplest value found, and the seed that gave it
 (the same values come back on every run; `rythme test --seed N` tries others)."#,
             r#"E015 — 断言失败
 
-`assert(condition)` 或 `assert_eq(actual, expected)` 发现有东西和期望的
+`assert(condition)` 或 `assert_eq(actual expected)` 发现有东西和期望的
 不一样。在测试中，这意味着测试失败：消息会显示要比较的值。
 
 `rythme check` 会在运行之前发现永远不可能通过的 `assert_eq`，因为它的两个值
 属于永远不会相等的类型：
-错误：   assert_eq(parse_int("3"), 3)      # Result 永远不是 Int
-正确：   assert_eq(parse_int("3"), Ok(3))
+错误：   assert_eq(parse_int("3") 3)      # Result 永远不是 Int
+正确：   assert_eq(parse_int("3") Ok(3))
 
-当某个值让性质不成立时，`check_all(property, generator)` 也会报告 E015：
+当某个值让性质不成立时，`check_all(property generator)` 也会报告 E015：
 它会显示找到的最简单的值，以及产生它的种子（每次运行都会得到同样的值；
 `rythme test --seed N` 会尝试其他值）。"#,
         ),
@@ -4045,7 +4045,7 @@ property false: it shows the simplest value found, and the seed that gave it
 the current function return it immediately. So it only works inside a
 function, on an Option or a Result.
 
-  fn total(a, b)
+  fn total(a b)
     x = parse_int(a)?
     y = parse_int(b)?
     Ok(x + y)
@@ -4055,7 +4055,7 @@ function, on an Option or a Result.
 `x?` 从 Some(...) 或 Ok(...) 中取出值；遇到 None 或 Err(...) 时，它会让当前
 函数立即返回这个值。所以它只能在函数内部、对 Option 或 Result 使用。
 
-  fn total(a, b)
+  fn total(a b)
     x = parse_int(a)?
     y = parse_int(b)?
     Ok(x + y)
@@ -4247,12 +4247,12 @@ A regex (a regular expression, given to `matches`, `find_all`, `split_by`,
 `replace_all`...) breaks one of its rules, or the replacement of
 `replace_all` uses a group that does not exist. The message shows where.
 
-Wrong:   find_all(text, "([0-9]+")       # the `(` is never closed
-Right:   find_all(text, "([0-9]+)")
-Wrong:   split_by(text, "*")             # `*` repeats nothing
-Right:   split_by(text, "[*]")           # the sign * itself, in brackets
-Wrong:   replace_all(date, "(\\d+)-(\\d+)", "$3")    # only 2 groups
-Right:   replace_all(date, "(\\d+)-(\\d+)", "$2/$1")
+Wrong:   find_all(text "([0-9]+")       # the `(` is never closed
+Right:   find_all(text "([0-9]+)")
+Wrong:   split_by(text "*")             # `*` repeats nothing
+Right:   split_by(text "[*]")           # the sign * itself, in brackets
+Wrong:   replace_all(date "(\\d+)-(\\d+)" "$3")    # only 2 groups
+Right:   replace_all(date "(\\d+)-(\\d+)" "$2/$1")
 
 In a Rythme text, a backslash is written twice ("\\d") and braces are
 written \{ and \} ("[0-9]\{4\}"). `rythme help regex` shows everything a
@@ -4264,12 +4264,12 @@ the mistake before running."#,
 regex）违反了它的某条规则，或者 `replace_all` 的替换文本使用了不存在的分组。
 消息会显示问题在哪里。
 
-错误：   find_all(text, "([0-9]+")       # `(` 一直没有闭合
-正确：   find_all(text, "([0-9]+)")
-错误：   split_by(text, "*")             # `*` 没有可重复的内容
-正确：   split_by(text, "[*]")           # 符号 * 本身，放在方括号里
-错误：   replace_all(date, "(\\d+)-(\\d+)", "$3")    # 只有 2 个分组
-正确：   replace_all(date, "(\\d+)-(\\d+)", "$2/$1")
+错误：   find_all(text "([0-9]+")       # `(` 一直没有闭合
+正确：   find_all(text "([0-9]+)")
+错误：   split_by(text "*")             # `*` 没有可重复的内容
+正确：   split_by(text "[*]")           # 符号 * 本身，放在方括号里
+错误：   replace_all(date "(\\d+)-(\\d+)" "$3")    # 只有 2 个分组
+正确：   replace_all(date "(\\d+)-(\\d+)" "$2/$1")
 
 在 Rythme 文本中，反斜杠要写两次（"\\d"），花括号要写成 \{ 和 \}
 （"[0-9]\{4\}"）。`rythme help regex` 列出了正则表达式能表达的一切。
@@ -4354,7 +4354,7 @@ To look at the characters of a text, use `chars(name)`."#,
         (
             r#"W005 — Unknown function after a dot
 
-`value.name(args)` calls the function `name(value, args)`, or the field `name`
+`value.name(args)` calls the function `name(value args)`, or the field `name`
 of a record. No function has this name, and no record of the file has such a
 field: it is probably a typo.
 
@@ -4362,7 +4362,7 @@ Wrong:   [1, 2].lenght()
 Right:   [1, 2].len()"#,
             r#"W005 — 点后面是未知的函数
 
-`value.name(args)` 会调用函数 `name(value, args)`，或者记录的字段 `name`。
+`value.name(args)` 会调用函数 `name(value args)`，或者记录的字段 `name`。
 没有函数叫这个名字，文件中也没有记录有这样的字段：很可能是拼写错误。
 
 错误：   [1, 2].lenght()
@@ -4378,9 +4378,9 @@ compared as if it were outside.
 
 Wrong:   if count == "3" then ...            (a number and a text)
 Right:   if count == 3 then ...
-Wrong:   get(scores, "ada") == 19            (an Option and a number)
-Right:   get(scores, "ada") == Some(19)
-Right:   unwrap_or(get(scores, "ada"), 0) == 19"#,
+Wrong:   get(scores "ada") == 19            (an Option and a number)
+Right:   get(scores "ada") == Some(19)
+Right:   unwrap_or(get(scores "ada") 0) == 19"#,
             r#"W006 — 比较总是为假
 
 不同种类的值永远不相等：Rythme 从不悄悄地转换它们。当 `x` 是数字时，
@@ -4389,9 +4389,9 @@ Right:   unwrap_or(get(scores, "ada"), 0) == 19"#,
 
 错误：   if count == "3" then ...            （一个数字和一个文本）
 正确：   if count == 3 then ...
-错误：   get(scores, "ada") == 19            （一个 Option 和一个数字）
-正确：   get(scores, "ada") == Some(19)
-正确：   unwrap_or(get(scores, "ada"), 0) == 19"#,
+错误：   get(scores "ada") == 19            （一个 Option 和一个数字）
+正确：   get(scores "ada") == Some(19)
+正确：   unwrap_or(get(scores "ada") 0) == 19"#,
         ),
         (
             r#"W007 — Test that can never fail
@@ -4401,20 +4401,20 @@ A test fails only when it stops with an error, or when it ends with `false`,
 functions that never stop, and never compares it with what is expected,
 can never fail: it checks nothing.
 
-Wrong:   test "length" = len([1, 2])
-Wrong:   test "length" = print(len([1, 2]))
-Right:   test "length" = assert_eq(len([1, 2]), 2)
-Right:   test "length" = len([1, 2]) == 2"#,
+Wrong:   test "length" = len([1 2])
+Wrong:   test "length" = print(len([1 2]))
+Right:   test "length" = assert_eq(len([1 2]) 2)
+Right:   test "length" = len([1 2]) == 2"#,
             r#"W007 — 永远不会失败的测试
 
 测试只有在因错误而停止，或者以 `false`、`None` 或 `Err(...)` 结束时才会失败。
 如果一个测试只是用永远不会停止的函数计算或打印一个值，却从不把它和期望值
 比较，它就永远不会失败：它什么也没有检查。
 
-错误：   test "length" = len([1, 2])
-错误：   test "length" = print(len([1, 2]))
-正确：   test "length" = assert_eq(len([1, 2]), 2)
-正确：   test "length" = len([1, 2]) == 2"#,
+错误：   test "length" = len([1 2])
+错误：   test "length" = print(len([1 2]))
+正确：   test "length" = assert_eq(len([1 2]) 2)
+正确：   test "length" = len([1 2]) == 2"#,
         ),
         (
             r#"W008 — Result lost
@@ -4423,8 +4423,8 @@ Values never change in Rythme: `push(list 4)` does not add 4 to `list`, it
 gives a new list. A line that only calls such a function, and does nothing
 with what it gives, does nothing at all.
 
-Wrong:   push(numbers, 4)               # `numbers` is unchanged
-Right:   more = push(numbers, 4)
+Wrong:   push(numbers 4)               # `numbers` is unchanged
+Right:   more = push(numbers 4)
 Wrong:   name.upper()
 Right:   print(name.upper())"#,
             r#"W008 — 结果丢失了
@@ -4433,8 +4433,8 @@ Right:   print(name.upper())"#,
 给出一个新列表。如果一行只调用这样的函数，却不使用它给出的结果，这一行就
 什么也没做。
 
-错误：   push(numbers, 4)               # `numbers` 没有改变
-正确：   more = push(numbers, 4)
+错误：   push(numbers 4)               # `numbers` 没有改变
+正确：   more = push(numbers 4)
 错误：   name.upper()
 正确：   print(name.upper())"#,
         ),
@@ -4502,7 +4502,7 @@ parameter of another function.
 Wrong:   fn show(xs) = print(xs)
          fn twice(show) = show * 2
          show [1 2]                  # W011: an index of the function
-Right:   show([1, 2])
+Right:   show([1 2])
 Or give the parameter another name: fn twice(n) = n * 2"#,
             r#"W011 — 索引或减法，而不是调用
 
@@ -4514,7 +4514,7 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
 错误：   fn show(xs) = print(xs)
          fn twice(show) = show * 2
          show [1 2]                  # W011：对函数取索引
-正确：   show([1, 2])
+正确：   show([1 2])
 或者给参数换个名字：fn twice(n) = n * 2"#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "定义一个函数：`fn name(x) = expression`，或者把函数体写在后面几行，并以 `end` 结束。没有名字的 `fn(x) = x * 2` 是匿名函数。"),
@@ -4549,7 +4549,7 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("The value of an environment variable of the system, as an Option: `Some(text)`, or `None` if it is not set.", "系统中某个环境变量的值，作为 Option：`Some(text)`，如果没有设置则为 `None`。"),
         ("Stops the program immediately. The code (0 by default) tells the system if everything went well (0) or not; Rythme itself exits with 1 after an error in the program (see `rythme help system`).", "立即停止程序。代码（默认为 0）告诉系统一切是否正常（0）；程序中出错后，Rythme 本身以 1 退出（参见 `rythme help system`）。"),
         ("Returns the current time in seconds (a Float), counted from 1 January 1970. Subtract two times to measure a duration.", "返回当前时间，以秒为单位（一个 Float），从 1970 年 1 月 1 日开始计算。把两个时间相减可以测量时长。"),
-        ("random() gives a decimal number between 0 and 1; random(a, b) a whole number from a to b (included); random(list) a random element.", "random() 给出 0 到 1 之间的小数；random(a, b) 给出从 a 到 b（包括两端）的整数；random(list) 给出一个随机元素。"),
+        ("random() gives a decimal number between 0 and 1; random(a b) a whole number from a to b (included); random(list) a random element.", "random() 给出 0 到 1 之间的小数；random(a, b) 给出从 a 到 b（包括两端）的整数；random(list) 给出一个随机元素。"),
         ("Absolute value: the number without its sign.", "绝对值：去掉符号的数。"),
         ("The smallest of the values, or of the elements of a list.", "这些值中，或者列表的元素中最小的一个。"),
         ("The largest of the values, or of the elements of a list.", "这些值中，或者列表的元素中最大的一个。"),
@@ -4612,7 +4612,7 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("Replaces every piece that matches the regex. `new` is a text, where `$1` stands for the text of group 1 (`$<name>` for a named group, `$0` for the whole piece, `$$` for a `$`), or a function that receives each piece and gives its replacement.", "替换每个匹配正则表达式的片段。`new` 是一个文本，其中 `$1` 表示第 1 个分组的文本（`$<name>` 表示命名分组，`$0` 表示整个片段，`$$` 表示一个 `$`），或者是一个函数，它接收每个片段并给出替换后的内容。"),
         ("Applies the function f to each element and returns the list of the results. Also works on Option and Result, and on a set (giving the set of the results).", "对每个元素应用函数 f，返回结果组成的列表。也适用于 Option 和 Result，以及集合（得到结果组成的集合）。"),
         ("Keeps only the elements for which f returns true. Also works on a set, and on a dict, where f receives each key and its value.", "只保留让 f 返回 true 的元素。也适用于集合，以及字典（这时 f 接收每个键和它的值）。"),
-        ("Combines all the elements into one value: starts with `start`, then computes f(result, element) for each element.", "把所有元素合并成一个值：从 `start` 开始，然后对每个元素计算 f(result, element)。"),
+        ("Combines all the elements into one value: starts with `start`, then computes f(result element) for each element.", "把所有元素合并成一个值：从 `start` 开始，然后对每个元素计算 f(result element)。"),
         ("Like fold, but gives the list of every intermediate result: running totals, for example.", "和 fold 一样，但给出每个中间结果组成的列表：例如累计和。"),
         ("Calls f on each element, for its effect (like printing). Returns (). Also works on a set, and on a dict, where f receives each key and its value.", "对每个元素调用 f，为了它的效果（比如打印）。返回 ()。也适用于集合，以及字典（这时 f 接收每个键和它的值）。"),
         ("The sum of the numbers of a list; with f, the sum of f(x) for each element.", "列表中数字的和；带 f 时，是每个元素的 f(x) 的和。"),
@@ -4644,7 +4644,7 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("The first element for which f is true, as an Option.", "第一个让 f 为真的元素，作为 Option。"),
         ("How many elements make f true; without f, how many elements there are.", "有多少个元素让 f 为真；不带 f 时，是元素的个数。"),
         ("The elements for which f is false: the opposite of `filter`. Also works on a set and on a dict, like `filter`.", "让 f 为假的元素：`filter` 的反面。和 `filter` 一样，也适用于集合和字典。"),
-        ("Calls f(element, position) for each element, in order (positions start at 0). For effects, like `print`.", "按顺序对每个元素调用 f(element, position)（位置从 0 开始）。用于产生效果，比如 `print`。"),
+        ("Calls f(element position) for each element, in order (positions start at 0). For effects, like `print`.", "按顺序对每个元素调用 f(element position)（位置从 0 开始）。用于产生效果，比如 `print`。"),
         ("The position of an element in a list (or of a piece of text in a text), as an Option.", "元素在列表中的位置（或一段文本在文本中的位置），作为 Option。"),
         ("The element for which the function `key` gives the smallest value (the first one if there are several).", "函数 `key` 给出最小值的元素（如果有多个，取第一个）。"),
         ("The element for which the function `key` gives the largest value (the first one if there are several).", "函数 `key` 给出最大值的元素（如果有多个，取第一个）。"),
@@ -4680,7 +4680,7 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("Writes a text in a file (replacing its content): `Ok(())` or `Err(message)`.", "把文本写入文件（替换原有内容）：`Ok(())` 或 `Err(message)`。"),
         ("Adds a text at the end of a file, creating the file if needed: `Ok(())` or `Err(message)`.", "在文件末尾添加文本，需要时创建文件：`Ok(())` 或 `Err(message)`。"),
         ("Does this file (or folder) exist? Always `false` in the browser.", "这个文件（或文件夹）存在吗？在浏览器中总是 `false`。"),
-        ("What is known about a file or a folder: `Ok({is_folder, size})`, with its size in bytes (0 for a folder), or `Err(message)` if it does not exist or cannot be read.", "关于文件或文件夹的信息：`Ok({is_folder, size})`，大小以字节为单位（文件夹为 0），如果不存在或无法读取则为 `Err(message)`。"),
+        ("What is known about a file or a folder: `Ok({is_folder size})`, with its size in bytes (0 for a folder), or `Err(message)` if it does not exist or cannot be read.", "关于文件或文件夹的信息：`Ok({is_folder size})`，大小以字节为单位（文件夹为 0），如果不存在或无法读取则为 `Err(message)`。"),
         ("The names of the files and folders inside a folder, in alphabetical order: `Ok(list of texts)`, or `Err(message)`. `list_folder(\".\")` lists the current folder.", "文件夹中的文件和文件夹的名字，按字母顺序排列：`Ok(list of texts)` 或 `Err(message)`。`list_folder(\".\")` 列出当前文件夹。"),
         ("Creates a folder, and the folders around it that are missing: `Ok(())`, also when it already exists, or `Err(message)`.", "创建一个文件夹，以及缺少的上级文件夹：`Ok(())`（已经存在时也是），或 `Err(message)`。"),
         ("Deletes one file (never a folder: that is an error): `Ok(())` or `Err(message)`. A deleted file cannot be brought back.", "删除一个文件（从不删除文件夹：那是错误）：`Ok(())` 或 `Err(message)`。删除的文件无法恢复。"),
@@ -4810,8 +4810,8 @@ test "总结" = assert_eq(summary "一周有 604800 秒。")
 #   Write the four functions below so that their tests pass:
 #   - `greet(name)` gives "Hello, Ada!" for "Ada";
 #   - `shout(text)` gives the text in uppercase followed by "!";
-#   - `initials(first, last)` gives "A.L." for "Ada" and "Lovelace";
-#   - `introduce(name, age)` gives "Ada is 36 years old.".
+#   - `initials(first last)` gives "A.L." for "Ada" and "Lovelace";
+#   - `introduce(name age)` gives "Ada is 36 years old.".
 #
 # Hints
 #   1. "Hello, {name}!" inserts the value of `name` into the text.
@@ -4861,8 +4861,8 @@ test "introduce" = assert_eq(introduce("Ada" 36) "Ada is 36 years old.")
 #   写出下面的四个函数，让它们的测试通过：
 #   - `greet(name)` 对 "Ada" 返回 "你好，Ada！"；
 #   - `shout(text)` 返回大写的文本，后面跟着 "!"；
-#   - `initials(first, last)` 对 "Ada" 和 "Lovelace" 返回 "A.L."；
-#   - `introduce(name, age)` 返回 "Ada 今年 36 岁。"。
+#   - `initials(first last)` 对 "Ada" 和 "Lovelace" 返回 "A.L."；
+#   - `introduce(name age)` 返回 "Ada 今年 36 岁。"。
 #
 # 提示
 #   1. "你好，{name}！" 把 `name` 的值插入文本中。
@@ -4914,10 +4914,10 @@ test "介绍" = assert_eq(introduce("Ada" 36) "Ada 今年 36 岁。")
 #
 # Statement
 #   - `square(x)`: x times x;
-#   - `average(a, b)`: the average of two numbers;
+#   - `average(a b)`: the average of two numbers;
 #   - `fahrenheit(celsius)`: the temperature in degrees Fahrenheit
 #     (multiply by 9, divide by 5, add 32);
-#   - `hypotenuse(a, b)`: the long side of a right triangle whose two other
+#   - `hypotenuse(a b)`: the long side of a right triangle whose two other
 #     sides are a and b (the square root of a² + b²);
 #   - `minutes_and_seconds(total)`: for a number of seconds, a text like
 #     "2 min 5 s" (for 125).
@@ -4978,9 +4978,9 @@ end
 #
 # 题目
 #   - `square(x)`：x 乘以 x；
-#   - `average(a, b)`：两个数的平均值；
+#   - `average(a b)`：两个数的平均值；
 #   - `fahrenheit(celsius)`：华氏温度（乘以 9，除以 5，再加 32）；
-#   - `hypotenuse(a, b)`：直角三角形的斜边，另外两条边是 a 和 b
+#   - `hypotenuse(a b)`：直角三角形的斜边，另外两条边是 a 和 b
 #     （a² + b² 的平方根）；
 #   - `minutes_and_seconds(total)`：对一个秒数，给出类似 "2 分 5 秒" 的
 #     文本（对 125）。
@@ -5044,7 +5044,7 @@ end
 # Statement
 #   Without using the built-in functions `abs`, `min` and `max`:
 #   - `absolute(n)`: n without its sign (`absolute(-5)` is 5);
-#   - `larger(a, b)`: the larger of two numbers;
+#   - `larger(a b)`: the larger of two numbers;
 #   - `grade(score)`: for a score from 0 to 100, "A" from 90, "B" from 80,
 #     "C" from 70, "D" from 60, and "F" below 60;
 #   - `ticket_price(age)`: 0 under 4 years, 5 under 12, 12 from 65, and 10
@@ -5106,7 +5106,7 @@ end
 # 题目
 #   不使用内置函数 `abs`、`min` 和 `max`：
 #   - `absolute(n)`：去掉符号的 n（`absolute(-5)` 是 5）；
-#   - `larger(a, b)`：两个数中较大的那个；
+#   - `larger(a b)`：两个数中较大的那个；
 #   - `grade(score)`：对 0 到 100 的分数，90 及以上是 "A"，80 及以上是
 #     "B"，70 及以上是 "C"，60 及以上是 "D"，低于 60 是 "F"；
 #   - `ticket_price(age)`：4 岁以下 0，12 岁以下 5，65 岁及以上 12，其他
@@ -5169,19 +5169,19 @@ end
 #
 # Statement
 #   Each function gives a Bool, and none of them needs `if`:
-#   - `is_multiple(n, d)`: is n a multiple of d?
-#   - `is_between(x, low, high)`: is x from low to high (both included)?
+#   - `is_multiple(n d)`: is n a multiple of d?
+#   - `is_between(x low high)`: is x from low to high (both included)?
 #   - `is_leap(year)`: a year is a leap year when it is a multiple of
 #     4, except the multiples of 100 that are not multiples of 400 (2000 is
 #     a leap year, 1900 is not); the library has it too, as
 #     `is_leap_year`, but here you write the rule yourself;
-#   - `exclusive_or(a, b)`: is exactly one of a and b true?
+#   - `exclusive_or(a b)`: is exactly one of a and b true?
 #
 # Hints
 #   1. n is a multiple of d when the remainder `n % d` is 0.
 #   2. `x >= low and x <= high`
 #   3. Write the rule for leap years with the first function:
-#      `is_multiple(year, 4) and (...)`.
+#      `is_multiple(year 4) and (...)`.
 #   4. Two Bools can be compared with `!=` too.
 #
 # Check your work:  rythme exercise check 05-logic.ry
@@ -5232,17 +5232,17 @@ end
 #
 # 题目
 #   每个函数都返回一个 Bool，而且都不需要 `if`：
-#   - `is_multiple(n, d)`：n 是 d 的倍数吗？
-#   - `is_between(x, low, high)`：x 是否在 low 和 high 之间（两端都包括）？
+#   - `is_multiple(n d)`：n 是 d 的倍数吗？
+#   - `is_between(x low high)`：x 是否在 low 和 high 之间（两端都包括）？
 #   - `is_leap(year)`：一个年份是闰年，当它是 4 的倍数，但不是 100 的倍数，
 #     除非它也是 400 的倍数（2000 年是闰年，1900 年不是）；标准库里也有
 #     `is_leap_year`，但这里你要自己写出这条规则；
-#   - `exclusive_or(a, b)`：a 和 b 中是否恰好有一个为真？
+#   - `exclusive_or(a b)`：a 和 b 中是否恰好有一个为真？
 #
 # 提示
 #   1. 当余数 `n % d` 为 0 时，n 是 d 的倍数。
 #   2. `x >= low and x <= high`
-#   3. 用第一个函数写出闰年的规则：`is_multiple(year, 4) and (...)`。
+#   3. 用第一个函数写出闰年的规则：`is_multiple(year 4) and (...)`。
 #   4. 两个 Bool 也可以用 `!=` 比较。
 #
 # 检查你的作业：  rythme exercise check 05-logic.ry
@@ -5299,7 +5299,7 @@ end
 #   fn describe(_) = "positive"
 #
 # Statement
-#   - `plural(n, word)`: "1 cat" for 1, but "0 cats", "2 cats"...
+#   - `plural(n word)`: "1 cat" for 1, but "0 cats", "2 cats"...
 #   - `fizzbuzz(n)`: "FizzBuzz" if n is a multiple of 3 and of 5, "Fizz"
 #     for the other multiples of 3, "Buzz" for the other multiples of 5,
 #     and the number as a text otherwise;
@@ -5307,7 +5307,7 @@ end
 #     for any other text.
 #
 # Hints
-#   1. Start with the special case: `fn plural(1, word) = ...`, then the
+#   1. Start with the special case: `fn plural(1 word) = ...`, then the
 #      general case on the next line.
 #   2. The order matters: test "FizzBuzz" before "Fizz" and "Buzz".
 #   3. `text(15)` is "15".
@@ -5355,7 +5355,7 @@ end
 #   fn describe(_) = "正数"
 #
 # 题目
-#   - `plural(n, word)`：英语的复数：1 给出 "1 cat"，而 0 和 2 给出
+#   - `plural(n word)`：英语的复数：1 给出 "1 cat"，而 0 和 2 给出
 #     "0 cats"、"2 cats"……
 #   - `fizzbuzz(n)`：如果 n 同时是 3 和 5 的倍数，给出 "FizzBuzz"；其他 3
 #     的倍数给出 "Fizz"；其他 5 的倍数给出 "Buzz"；否则给出数字的文本；
@@ -5363,7 +5363,7 @@ end
 #     给出 "工作日"。
 #
 # 提示
-#   1. 从特殊情况开始：`fn plural(1, word) = ...`，然后在下一行写一般情况。
+#   1. 从特殊情况开始：`fn plural(1 word) = ...`，然后在下一行写一般情况。
 #   2. 顺序很重要：先检查 "FizzBuzz"，再检查 "Fizz" 和 "Buzz"。
 #   3. `text(15)` 是 "15"。
 #   4. `_` 接受任何值，通常是最后一种情况。
@@ -5415,11 +5415,11 @@ end
 # Statement
 #   - `factorial(n)`: 1 × 2 × ... × n, and `factorial(0)` is 1;
 #   - `sum_to(n)`: 1 + 2 + ... + n, and `sum_to(0)` is 0;
-#   - `power(x, n)`: x to the power n, for n ≥ 0, without `**` or `pow`.
+#   - `power(x n)`: x to the power n, for n ≥ 0, without `**` or `pow`.
 #
 # Hints
 #   1. `factorial(5)` is `5 * factorial(4)`.
-#   2. What is `power(x 0)`? And `power(x, n)` compared with
+#   2. What is `power(x 0)`? And `power(x n)` compared with
 #      `power(x n - 1)`?
 #   3. A function that never reaches its base case stops with error E014:
 #      check that n gets smaller at each call.
@@ -5466,11 +5466,11 @@ end
 # 题目
 #   - `factorial(n)`：1 × 2 × ... × n，`factorial(0)` 是 1；
 #   - `sum_to(n)`：1 + 2 + ... + n，`sum_to(0)` 是 0；
-#   - `power(x, n)`：x 的 n 次方，n ≥ 0，不使用 `**` 或 `pow`。
+#   - `power(x n)`：x 的 n 次方，n ≥ 0，不使用 `**` 或 `pow`。
 #
 # 提示
 #   1. `factorial(5)` 是 `5 * factorial(4)`。
-#   2. `power(x 0)` 是多少？`power(x, n)` 和 `power(x n - 1)` 有什么关系？
+#   2. `power(x 0)` 是多少？`power(x n)` 和 `power(x n - 1)` 有什么关系？
 #   3. 一个永远到不了基本情况的函数会以错误 E014 停止：检查 n 是否在每次
 #      调用时变小。
 #
@@ -5525,8 +5525,8 @@ end
 #   1. A number below 10 has a single digit: that is the base case.
 #   2. `digit_sum(472)` is `2 + digit_sum(47)`.
 #   3. For `reverse_number`, write a helper with one more parameter, the
-#      number built so far: `reverse_from(n, built)`, with
-#      `reverse_from(0, built) = built`. Each step moves the last digit of n
+#      number built so far: `reverse_from(n built)`, with
+#      `reverse_from(0 built) = built`. Each step moves the last digit of n
 #      to the end of `built`: `built * 10 + n % 10`.
 #
 # Check your work:  rythme exercise check 08-digits.ry
@@ -5574,8 +5574,8 @@ end
 #   1. 小于 10 的数只有一位数字：这就是基本情况。
 #   2. `digit_sum(472)` 是 `2 + digit_sum(47)`。
 #   3. 对 `reverse_number`，写一个多一个参数的辅助函数，这个参数是到目前为止
-#      构造出的数：`reverse_from(n, built)`，并且
-#      `reverse_from(0, built) = built`。每一步把 n 的最后一位移到 `built`
+#      构造出的数：`reverse_from(n built)`，并且
+#      `reverse_from(0 built) = built`。每一步把 n 的最后一位移到 `built`
 #      的末尾：`built * 10 + n % 10`。
 #
 # 检查你的作业：  rythme exercise check 08-digits.ry
@@ -5618,8 +5618,8 @@ end
 # the recursive call is the very last thing the function does (a tail
 # call), nothing waits, and there is no limit. An extra parameter, the
 # accumulator, carries the result built so far:
-#   fn sum_from(0, total) = total
-#   fn sum_from(n, total) = sum_from(n - 1, total + n)
+#   fn sum_from(0 total) = total
+#   fn sum_from(n total) = sum_from(n - 1 total + n)
 #
 # Statement
 #   - `big_sum(n)`: 1 + 2 + ... + n, which must work for n = 1000000;
@@ -5631,10 +5631,10 @@ end
 #
 # Hints
 #   1. `big_sum(n)` can simply call a helper: `sum_from(n 0)`.
-#   2. `collatz_from(n, steps)`: when n is 1, the answer is `steps`.
+#   2. `collatz_from(n steps)`: when n is 1, the answer is `steps`.
 #   3. `fib(n) = fib(n - 1) + fib(n - 2)` is correct but very slow, because
 #      it computes the same numbers again and again. Carry the two last
-#      numbers instead: `fib_from(n, a, b)`, where a and b are two
+#      numbers instead: `fib_from(n a b)`, where a and b are two
 #      neighbouring Fibonacci numbers, starting with `fib_from(n 0 1)`.
 #
 # Check your work:  rythme exercise check 09-accumulators.ry
@@ -5670,8 +5670,8 @@ end
 # E014（"嵌套调用太多"）停止。当递归调用是函数做的最后一件事（尾调用）
 # 时，没有什么需要等待，也就没有限制。一个额外的参数，即累加器，携带到目前
 # 为止构造出的结果：
-#   fn sum_from(0, total) = total
-#   fn sum_from(n, total) = sum_from(n - 1, total + n)
+#   fn sum_from(0 total) = total
+#   fn sum_from(n total) = sum_from(n - 1 total + n)
 #
 # 题目
 #   - `big_sum(n)`：1 + 2 + ... + n，对 n = 1000000 也必须能工作；
@@ -5683,9 +5683,9 @@ end
 #
 # 提示
 #   1. `big_sum(n)` 可以直接调用一个辅助函数：`sum_from(n 0)`。
-#   2. `collatz_from(n, steps)`：当 n 是 1 时，答案就是 `steps`。
+#   2. `collatz_from(n steps)`：当 n 是 1 时，答案就是 `steps`。
 #   3. `fib(n) = fib(n - 1) + fib(n - 2)` 是对的，但非常慢，因为它一次又一次
-#      地计算相同的数。改为携带最后两个数：`fib_from(n, a, b)`，其中 a 和 b
+#      地计算相同的数。改为携带最后两个数：`fib_from(n a b)`，其中 a 和 b
 #      是两个相邻的斐波那契数，从 `fib_from(n 0 1)` 开始。
 #
 # 检查你的作业：  rythme exercise check 09-accumulators.ry
@@ -5724,7 +5724,7 @@ end
 # answer is found.
 #
 # Statement
-#   - `my_gcd(a, b)`: the greatest common divisor of two whole numbers
+#   - `my_gcd(a b)`: the greatest common divisor of two whole numbers
 #     ≥ 0, with Euclid's method: the gcd of a and 0 is a, and the gcd of a
 #     and b is the gcd of b and `a % b` (without the built-in `gcd`);
 #   - `is_prime(n)`: is n a prime number (a number ≥ 2 whose only divisors
@@ -5733,7 +5733,7 @@ end
 #
 # Hints
 #   1. Euclid's method is already written as two cases: translate it.
-#   2. For `is_prime`, write a helper `no_divisor_from(n, d)` that tries d,
+#   2. For `is_prime`, write a helper `no_divisor_from(n d)` that tries d,
 #      then d + 1... It can stop as soon as `d * d > n`.
 #   3. `next_prime(n)` tries n + 1: if it is prime, that is the answer;
 #      otherwise, the answer is `next_prime(n + 1)`.
@@ -5774,7 +5774,7 @@ end
 # 递归也可以一个接一个地尝试每个候选者，直到找到答案。
 #
 # 题目
-#   - `my_gcd(a, b)`：两个 ≥ 0 的整数的最大公因数，用欧几里得算法：a 和 0 的
+#   - `my_gcd(a b)`：两个 ≥ 0 的整数的最大公因数，用欧几里得算法：a 和 0 的
 #     最大公因数是 a，a 和 b 的最大公因数是 b 和 `a % b` 的最大公因数（不使用
 #     内置函数 `gcd`）；
 #   - `is_prime(n)`：n 是质数吗（一个 ≥ 2 的数，它的因数只有 1 和它自己）？
@@ -5782,7 +5782,7 @@ end
 #
 # 提示
 #   1. 欧几里得算法已经写成了两种情况：把它翻译成代码。
-#   2. 对 `is_prime`，写一个辅助函数 `no_divisor_from(n, d)`，它尝试 d，
+#   2. 对 `is_prime`，写一个辅助函数 `no_divisor_from(n d)`，它尝试 d，
 #      然后 d + 1……一旦 `d * d > n` 就可以停下。
 #   3. `next_prime(n)` 尝试 n + 1：如果它是质数，这就是答案；否则答案是
 #      `next_prime(n + 1)`。
@@ -5827,14 +5827,14 @@ end
 # the list, `[first, ..rest]`. A function on lists usually has one
 # definition for each of these two cases:
 #   fn count_items([]) = 0
-#   fn count_items([_, ..rest]) = 1 + count_items(rest)
+#   fn count_items([_ ..rest]) = 1 + count_items(rest)
 #
 # Statement
 #   With recursion, and without the built-in functions `len`, `sum`, `max`
 #   and `contains`:
 #   - `total(list)`: the sum of the numbers of the list;
 #   - `largest(list)`: the largest element of a list that is not empty;
-#   - `has_value(list, x)`: is x an element of the list?
+#   - `has_value(list x)`: is x an element of the list?
 #   - `last_one(list)`: the last element of a list that is not empty.
 #
 # Hints
@@ -5891,13 +5891,13 @@ end
 # 一个列表要么是空的，`[]`，要么是第一个元素后面跟着列表的其余部分，
 # `[first, ..rest]`。处理列表的函数通常为这两种情况各写一个定义：
 #   fn count_items([]) = 0
-#   fn count_items([_, ..rest]) = 1 + count_items(rest)
+#   fn count_items([_ ..rest]) = 1 + count_items(rest)
 #
 # 题目
 #   使用递归，不使用内置函数 `len`、`sum`、`max` 和 `contains`：
 #   - `total(list)`：列表中所有数的和；
 #   - `largest(list)`：非空列表中最大的元素；
-#   - `has_value(list, x)`：x 是列表中的元素吗？
+#   - `has_value(list x)`：x 是列表中的元素吗？
 #   - `last_one(list)`：非空列表的最后一个元素。
 #
 # 提示
@@ -5959,14 +5959,14 @@ end
 # Statement
 #   With recursion, and without `map`, `reverse` or ranges (`1..n`):
 #   - `countdown(n)`: the list [n, n - 1, ..., 1, 0];
-#   - `repeat_value(x, n)`: a list with n times the value x;
+#   - `repeat_value(x n)`: a list with n times the value x;
 #   - `double_all(list)`: each number of the list doubled;
 #   - `reversed(list)`: the elements in the opposite order.
 #
 # Hints
 #   1. `countdown(0)` is `[0]`.
 #   2. `double_all([x, ..rest])` starts with `x * 2`.
-#   3. For `reversed`, use an accumulator: `reversed_onto(list, done)` moves
+#   3. For `reversed`, use an accumulator: `reversed_onto(list done)` moves
 #      the first element of list to the front of done, until list is empty.
 #      `reversed_onto([1 2] [])` → `reversed_onto([2], [1])` →
 #      `reversed_onto([] [2 1])`.
@@ -6021,14 +6021,14 @@ end
 # 题目
 #   使用递归，不使用 `map`、`reverse` 或范围（`1..n`）：
 #   - `countdown(n)`：列表 [n, n - 1, ..., 1, 0]；
-#   - `repeat_value(x, n)`：包含 n 个值 x 的列表；
+#   - `repeat_value(x n)`：包含 n 个值 x 的列表；
 #   - `double_all(list)`：列表中的每个数都乘以 2；
 #   - `reversed(list)`：元素顺序倒过来。
 #
 # 提示
 #   1. `countdown(0)` 是 `[0]`。
 #   2. `double_all([x, ..rest])` 以 `x * 2` 开头。
-#   3. 对 `reversed`，使用累加器：`reversed_onto(list, done)` 把 list 的第一个
+#   3. 对 `reversed`，使用累加器：`reversed_onto(list done)` 把 list 的第一个
 #      元素移到 done 的前面，直到 list 变空。
 #      `reversed_onto([1 2] [])` → `reversed_onto([2], [1])` →
 #      `reversed_onto([] [2 1])`。
@@ -6079,8 +6079,8 @@ end
             r#"# Exercise 13 · The list functions  ★★☆
 #
 # Most work on lists needs no recursion: the built-in functions do it.
-# `1..5` is the list [1, 2, 3, 4, 5]; `map(list, f)` applies f to each
-# element; `filter(list, f)` keeps the elements for which f gives true;
+# `1..5` is the list [1, 2, 3, 4, 5]; `map(list f)` applies f to each
+# element; `filter(list f)` keeps the elements for which f gives true;
 # `sum`, `len`, `sort`, `reverse`, `take`... `rythme help lists` shows them.
 #
 # Statement
@@ -6094,7 +6094,7 @@ end
 # Hints
 #   1. `map(1..n square)` with a function `square` written by you, or
 #      `map(1..n fn(x) = x * x)` (an anonymous function, see exercise 14).
-#   2. `is_even` is a built-in function: `filter(list, is_even)`.
+#   2. `is_even` is a built-in function: `filter(list is_even)`.
 #   3. `1..0` is the empty list `[]`.
 #   4. `sort` then `take`.
 #
@@ -6138,7 +6138,7 @@ end
             r#"# 练习 13 · 列表函数  ★★☆
 #
 # 处理列表的大部分工作不需要递归：内置函数就能完成。`1..5` 是列表
-# [1, 2, 3, 4, 5]；`map(list, f)` 对每个元素应用 f；`filter(list, f)` 保留
+# [1, 2, 3, 4, 5]；`map(list f)` 对每个元素应用 f；`filter(list f)` 保留
 # 让 f 返回 true 的元素；还有 `sum`、`len`、`sort`、`reverse`、
 # `take`……`rythme help lists` 会列出它们。
 #
@@ -6152,7 +6152,7 @@ end
 # 提示
 #   1. `map(1..n square)`，其中 `square` 是你自己写的函数，或者
 #      `map(1..n fn(x) = x * x)`（一个匿名函数，见练习 14）。
-#   2. `is_even` 是一个内置函数：`filter(list, is_even)`。
+#   2. `is_even` 是一个内置函数：`filter(list is_even)`。
 #   3. `1..0` 是空列表 `[]`。
 #   4. 先 `sort`，再 `take`。
 #
@@ -6200,20 +6200,20 @@ end
 #
 # `fn(x) = x * 2` is a function without a name, written right where it is
 # needed. It can use the names around it:
-#   fn add_to_all(list, n) = map(list, fn(x) = x + n)
+#   fn add_to_all(list n) = map(list fn(x) = x + n)
 #
 # Statement
-#   - `with_tax(prices, percent)`: each price increased by `percent` %;
-#   - `long_words(words, n)`: the words that have more than n characters;
+#   - `with_tax(prices percent)`: each price increased by `percent` %;
+#   - `long_words(words n)`: the words that have more than n characters;
 #   - `lengths(words)`: the length of each word;
 #   - `all_positive(list)`: are all the numbers greater than 0?
-#   - `count_above(list, limit)`: how many numbers are greater than limit.
+#   - `count_above(list limit)`: how many numbers are greater than limit.
 #
 # Hints
 #   1. A price p increased by 20 % is `p + p * 20 / 100`.
 #   2. `len("word")` is 4.
-#   3. `all(list, f)` is true when f gives true for every element, and
-#      `count(list, f)` counts the elements for which f gives true.
+#   3. `all(list f)` is true when f gives true for every element, and
+#      `count(list f)` counts the elements for which f gives true.
 #
 # Check your work:  rythme exercise check 14-anonymous-functions.ry
 #              or:  rythme test 14-anonymous-functions.ry
@@ -6251,20 +6251,20 @@ test "count above" = assert_eq(count_above([3 10 7 12] 5) 3)
 #
 # `fn(x) = x * 2` 是一个没有名字的函数，直接写在需要它的地方。它可以使用
 # 周围的名字：
-#   fn add_to_all(list, n) = map(list, fn(x) = x + n)
+#   fn add_to_all(list n) = map(list fn(x) = x + n)
 #
 # 题目
-#   - `with_tax(prices, percent)`：每个价格增加 `percent` %；
-#   - `long_words(words, n)`：超过 n 个字符的词；
+#   - `with_tax(prices percent)`：每个价格增加 `percent` %；
+#   - `long_words(words n)`：超过 n 个字符的词；
 #   - `lengths(words)`：每个词的长度；
 #   - `all_positive(list)`：所有的数都大于 0 吗？
-#   - `count_above(list, limit)`：有多少个数大于 limit。
+#   - `count_above(list limit)`：有多少个数大于 limit。
 #
 # 提示
 #   1. 价格 p 增加 20 % 是 `p + p * 20 / 100`。
 #   2. `len("函数式")` 是 3。
-#   3. 当 f 对每个元素都返回 true 时，`all(list, f)` 为 true；
-#      `count(list, f)` 计算让 f 返回 true 的元素个数。
+#   3. 当 f 对每个元素都返回 true 时，`all(list f)` 为 true；
+#      `count(list f)` 计算让 f 返回 true 的元素个数。
 #
 # 检查你的作业：  rythme exercise check 14-anonymous-functions.ry
 #           或：  rythme test 14-anonymous-functions.ry
@@ -6309,16 +6309,16 @@ test "大于界限的个数" = assert_eq(count_above([3 10 7 12] 5) 3)
 #   add_two = twice(fn(x) = x + 1)      # add_two(5) is 7
 #
 # Statement
-#   - `apply_twice(f, x)`: f applied to x, then f applied to the result;
-#   - `compose(f, g)`: a new function that applies g, then f;
+#   - `apply_twice(f x)`: f applied to x, then f applied to the result;
+#   - `compose(f g)`: a new function that applies g, then f;
 #   - `adder(n)`: a new function that adds n to its argument;
-#   - `my_map(list, f)` and `my_filter(list, f)`: your own versions of
+#   - `my_map(list f)` and `my_filter(list f)`: your own versions of
 #     `map` and `filter`, with recursion.
 #
 # Hints
-#   1. `compose(f, g)` gives `fn(x) = ...`.
-#   2. `my_map([x, ..rest], f)` starts with `f(x)`.
-#   3. `my_filter([x, ..rest], f)`: keep x only if `f(x)` is true, then
+#   1. `compose(f g)` gives `fn(x) = ...`.
+#   2. `my_map([x, ..rest] f)` starts with `f(x)`.
+#   3. `my_filter([x, ..rest] f)`: keep x only if `f(x)` is true, then
 #      continue with rest.
 #
 # Check your work:  rythme exercise check 15-functions-as-values.ry
@@ -6370,16 +6370,16 @@ end
 #   add_two = twice(fn(x) = x + 1)      # add_two(5) 是 7
 #
 # 题目
-#   - `apply_twice(f, x)`：把 f 应用到 x，再把 f 应用到结果上；
-#   - `compose(f, g)`：一个新函数，先应用 g，再应用 f；
+#   - `apply_twice(f x)`：把 f 应用到 x，再把 f 应用到结果上；
+#   - `compose(f g)`：一个新函数，先应用 g，再应用 f；
 #   - `adder(n)`：一个新函数，把 n 加到它的参数上；
-#   - `my_map(list, f)` 和 `my_filter(list, f)`：你自己用递归写的 `map` 和
+#   - `my_map(list f)` 和 `my_filter(list f)`：你自己用递归写的 `map` 和
 #     `filter`。
 #
 # 提示
-#   1. `compose(f, g)` 返回 `fn(x) = ...`。
-#   2. `my_map([x, ..rest], f)` 以 `f(x)` 开头。
-#   3. `my_filter([x, ..rest], f)`：只有当 `f(x)` 为 true 时才保留 x，然后
+#   1. `compose(f g)` 返回 `fn(x) = ...`。
+#   2. `my_map([x, ..rest] f)` 以 `f(x)` 开头。
+#   3. `my_filter([x, ..rest] f)`：只有当 `f(x)` 为 true 时才保留 x，然后
 #      继续处理 rest。
 #
 # 检查你的作业：  rythme exercise check 15-functions-as-values.ry
@@ -6429,9 +6429,9 @@ end
         (
             r#"# Exercise 16 · Folding a list into one value  ★★☆
 #
-# `fold(list, start, f)` combines all the elements into one value: it
-# starts with `start`, then computes `f(result, element)` for each element.
-#   fold([1, 2, 3], 0, fn(total, x) = total + x)     # 6
+# `fold(list start f)` combines all the elements into one value: it
+# starts with `start`, then computes `f(result element)` for each element.
+#   fold([1 2 3] 0 fn(total x) = total + x)     # 6
 #
 # Statement
 #   With `fold`, and without recursion:
@@ -6440,7 +6440,7 @@ end
 #     have the same length; "" for an empty list);
 #   - `to_number(digits)`: the number written with these digits
 #     ([1, 2, 3] gives 123);
-#   - `count_where(list, f)`: how many elements give true with f (without
+#   - `count_where(list f)`: how many elements give true with f (without
 #     `count` or `filter`).
 #
 # Hints
@@ -6487,9 +6487,9 @@ end
 "#,
             r#"# 练习 16 · 把列表折叠成一个值  ★★☆
 #
-# `fold(list, start, f)` 把所有元素合并成一个值：它从 `start` 开始，然后对
-# 每个元素计算 `f(result, element)`。
-#   fold([1, 2, 3], 0, fn(total, x) = total + x)     # 6
+# `fold(list start f)` 把所有元素合并成一个值：它从 `start` 开始，然后对
+# 每个元素计算 `f(result element)`。
+#   fold([1 2 3] 0 fn(total x) = total + x)     # 6
 #
 # 题目
 #   使用 `fold`，不使用递归：
@@ -6497,7 +6497,7 @@ end
 #   - `longest_word(words)`：最长的词（如果几个词一样长，取第一个；空列表
 #     为 ""）；
 #   - `to_number(digits)`：用这些数字写成的数（[1, 2, 3] 得到 123）；
-#   - `count_where(list, f)`：有多少个元素让 f 返回 true（不使用 `count`
+#   - `count_where(list f)`：有多少个元素让 f 返回 true（不使用 `count`
 #     或 `filter`）。
 #
 # 提示
@@ -6546,7 +6546,7 @@ end
         (
             r#"# Exercise 17 · Pipelines  ★★☆
 #
-# `x |> f(a)` means `f(x, a)`: the value on the left becomes the first
+# `x |> f(a)` means `f(x a)`: the value on the left becomes the first
 # argument. Steps are read from left to right, in the order they happen:
 #   [3, 1, 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
 # A line that starts with `|>` continues the line before.
@@ -6600,7 +6600,7 @@ end
 "#,
             r#"# 练习 17 · 管道  ★★☆
 #
-# `x |> f(a)` 的意思是 `f(x, a)`：左边的值成为第一个参数。各个步骤从左到右
+# `x |> f(a)` 的意思是 `f(x a)`：左边的值成为第一个参数。各个步骤从左到右
 # 阅读，也就是它们发生的顺序：
 #   [3, 1, 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
 # 以 `|>` 开头的一行接着上一行。
@@ -6753,22 +6753,22 @@ test "标题格式" = assert_eq(title_case("the LORD of the rings") "The Lord Of
 # built-in `sort`).
 #
 # Statement
-#   - `insert(sorted, x)`: x placed at its position in a list that is
+#   - `insert(sorted x)`: x placed at its position in a list that is
 #     already sorted;
 #   - `insertion_sort(list)`: sorts the list by inserting each element, one
 #     after the other, into a sorted list that starts empty;
-#   - `merge(a, b)`: one sorted list from two sorted lists;
+#   - `merge(a b)`: one sorted list from two sorted lists;
 #   - `merge_sort(list)`: cuts the list in two halves, sorts each half,
 #     and merges them.
 #
 # Hints
-#   1. `insert([], x)` is `[x]`. For `insert([first, ..rest], x)`: if
+#   1. `insert([] x)` is `[x]`. For `insert([first, ..rest] x)`: if
 #      x <= first, x goes in front; otherwise first stays first.
-#   2. `insertion_sort([x, ..rest])` is `insert(insertion_sort(rest), x)`
+#   2. `insertion_sort([x, ..rest])` is `insert(insertion_sort(rest) x)`
 #      (or use `fold` with `insert`).
 #   3. `merge` compares the first elements of the two lists: the smaller one
 #      comes first, followed by the merge of what remains.
-#   4. `take(list, n)` and `drop(list, n)` give the two halves, with
+#   4. `take(list n)` and `drop(list n)` give the two halves, with
 #      `n = len(list) // 2`. A list of 0 or 1 element is already sorted.
 #
 # Check your work:  rythme exercise check 19-sorting.ry
@@ -6812,20 +6812,20 @@ end
 # 两种经典的列表排序方法，用递归来写（不使用内置函数 `sort`）。
 #
 # 题目
-#   - `insert(sorted, x)`：把 x 放到一个已经排好序的列表中它应在的位置；
+#   - `insert(sorted x)`：把 x 放到一个已经排好序的列表中它应在的位置；
 #   - `insertion_sort(list)`：从一个空的有序列表开始，把每个元素一个接一个地
 #     插入进去，从而给列表排序；
-#   - `merge(a, b)`：把两个有序列表合并成一个有序列表；
+#   - `merge(a b)`：把两个有序列表合并成一个有序列表；
 #   - `merge_sort(list)`：把列表切成两半，分别排序，再把它们合并。
 #
 # 提示
-#   1. `insert([], x)` 是 `[x]`。对 `insert([first, ..rest], x)`：如果
+#   1. `insert([] x)` 是 `[x]`。对 `insert([first, ..rest] x)`：如果
 #      x <= first，x 放在最前面；否则 first 仍然在最前面。
-#   2. `insertion_sort([x, ..rest])` 是 `insert(insertion_sort(rest), x)`
+#   2. `insertion_sort([x, ..rest])` 是 `insert(insertion_sort(rest) x)`
 #      （或者用 `fold` 和 `insert`）。
 #   3. `merge` 比较两个列表的第一个元素：较小的排在前面，后面跟着剩余部分的
 #      合并结果。
-#   4. `take(list, n)` 和 `drop(list, n)` 给出两半，其中
+#   4. `take(list n)` 和 `drop(list n)` 给出两半，其中
 #      `n = len(list) // 2`。只有 0 个或 1 个元素的列表已经是有序的。
 #
 # 检查你的作业：  rythme exercise check 19-sorting.ry
@@ -6875,17 +6875,17 @@ end
 # apart: `fn hello({name}) = "Hello, {name}"`.
 #
 # Statement
-#   A person is a record `{name, born}`; a point is a record `{x, y}`.
-#   - `age_in(person, year)`: the age of the person at the end of the year;
+#   A person is a record `{name born}`; a point is a record `{x y}`.
+#   - `age_in(person year)`: the age of the person at the end of the year;
 #   - `label(person)`: a text like "Ada (1815)";
-#   - `renamed(person, name)`: the same person with another name;
-#   - `moved(point, dx, dy)`: the point moved by dx horizontally and dy
+#   - `renamed(person name)`: the same person with another name;
+#   - `moved(point dx dy)`: the point moved by dx horizontally and dy
 #     vertically;
-#   - `distance(a, b)`: the distance between two points.
+#   - `distance(a b)`: the distance between two points.
 #
 # Hints
 #   1. `person.born`, or a parameter `{born}`.
-#   2. `{..person, name: name}`, which can be written `{..person, name}`.
+#   2. `{..person name: name}`, which can be written `{..person name}`.
 #   3. The distance is the square root of (xb - xa)² + (yb - ya)².
 #
 # Check your work:  rythme exercise check 20-records.ry
@@ -6932,16 +6932,16 @@ end
 # `fn hello({name}) = "你好，{name}"`。
 #
 # 题目
-#   一个人是一个记录 `{name, born}`；一个点是一个记录 `{x, y}`。
-#   - `age_in(person, year)`：这个人在该年年底的年龄；
+#   一个人是一个记录 `{name born}`；一个点是一个记录 `{x y}`。
+#   - `age_in(person year)`：这个人在该年年底的年龄；
 #   - `label(person)`：类似 "Ada (1815)" 的文本；
-#   - `renamed(person, name)`：同一个人，换了一个名字；
-#   - `moved(point, dx, dy)`：把点水平移动 dx、垂直移动 dy；
-#   - `distance(a, b)`：两点之间的距离。
+#   - `renamed(person name)`：同一个人，换了一个名字；
+#   - `moved(point dx dy)`：把点水平移动 dx、垂直移动 dy；
+#   - `distance(a b)`：两点之间的距离。
 #
 # 提示
 #   1. `person.born`，或者一个参数 `{born}`。
-#   2. `{..person, name: name}`，也可以写成 `{..person, name}`。
+#   2. `{..person name: name}`，也可以写成 `{..person name}`。
 #   3. 距离是 (xb - xa)² + (yb - ya)² 的平方根。
 #
 # 检查你的作业：  rythme exercise check 20-records.ry
@@ -6990,7 +6990,7 @@ end
 # on them like on any list.
 #
 # Statement
-#   A student is a record `{name, score, group}` (a score from 0 to 100).
+#   A student is a record `{name score group}` (a score from 0 to 100).
 #   - `names_of_passed(students)`: the names of the students whose score is
 #     at least 50, in the same order;
 #   - `average_score(students)`: the average of the scores;
@@ -7001,10 +7001,10 @@ end
 #
 # Hints
 #   1. `filter` then `map(fn(s) = s.name)`.
-#   2. `max_by(list, key)` gives the element whose key is the largest.
+#   2. `max_by(list key)` gives the element whose key is the largest.
 #   3. `sort_by(list fn(s) = -s.score)` sorts from the best score.
-#   4. `group_by(list, key)` gives a record of lists, and
-#      `map_values(record, f)` applies f to each of its values.
+#   4. `group_by(list key)` gives a record of lists, and
+#      `map_values(record f)` applies f to each of its values.
 #
 # Check your work:  rythme exercise check 21-lists-of-records.ry
 #              or:  rythme test 21-lists-of-records.ry
@@ -7046,7 +7046,7 @@ test "group sizes" = assert_eq(group_sizes(classroom) {A: 3 B: 2})
 # 列表一样。
 #
 # 题目
-#   一个学生是一个记录 `{name, score, group}`（分数从 0 到 100）。
+#   一个学生是一个记录 `{name score group}`（分数从 0 到 100）。
 #   - `names_of_passed(students)`：分数至少为 50 的学生的名字，保持原来的
 #     顺序；
 #   - `average_score(students)`：分数的平均值；
@@ -7057,10 +7057,10 @@ test "group sizes" = assert_eq(group_sizes(classroom) {A: 3 B: 2})
 #
 # 提示
 #   1. 先 `filter`，再 `map(fn(s) = s.name)`。
-#   2. `max_by(list, key)` 给出键最大的元素。
+#   2. `max_by(list key)` 给出键最大的元素。
 #   3. `sort_by(list fn(s) = -s.score)` 从最高分开始排序。
-#   4. `group_by(list, key)` 给出一个由列表组成的记录，
-#      `map_values(record, f)` 对它的每个值应用 f。
+#   4. `group_by(list key)` 给出一个由列表组成的记录，
+#      `map_values(record f)` 对它的每个值应用 f。
 #
 # 检查你的作业：  rythme exercise check 21-lists-of-records.ry
 #           或：  rythme test 21-lists-of-records.ry
@@ -7102,7 +7102,7 @@ test "各组人数" = assert_eq(group_sizes(classroom) {A: 3 B: 2})
 #
 # `type` defines a new kind of value, with one constructor for each
 # possible form:
-#   type Pet = Dog(name) | Cat(name, lives) | Fish
+#   type Pet = Dog(name) | Cat(name lives) | Fish
 # A function can have one definition per constructor:
 #   fn sound(Dog(_)) = "woof"
 #
@@ -7154,7 +7154,7 @@ test "total area" = assert_eq(total_area([Rect(2 3) Square(2) Rect(1 1)]) 11)
             r#"# 练习 22 · 你自己的类型  ★★☆
 #
 # `type` 定义一种新的值，每种可能的形式都有一个构造器：
-#   type Pet = Dog(name) | Cat(name, lives) | Fish
+#   type Pet = Dog(name) | Cat(name lives) | Fish
 # 函数可以为每个构造器写一个定义：
 #   fn sound(Dog(_)) = "汪"
 #
@@ -7227,9 +7227,9 @@ test "总面积" = assert_eq(total_area([Rect(2 3) Square(2) Rect(1 1)]) 11)
 #
 # Hints
 #   1. Each of the three lights is one case of the `match`.
-#   2. `[a, b]` matches lists of exactly two elements, `[first, ..]` lists
+#   2. `[a b]` matches lists of exactly two elements, `[first, ..]` lists
 #      of at least one element: put the most precise patterns first.
-#   3. `{title, last}` matches records that have at least these fields.
+#   3. `{title last}` matches records that have at least these fields.
 #
 # Check your work:  rythme exercise check 23-match.ry
 #              or:  rythme test 23-match.ry
@@ -7292,9 +7292,9 @@ end
 #
 # 提示
 #   1. 三种灯各是 `match` 的一种情况。
-#   2. `[a, b]` 匹配恰好有两个元素的列表，`[first, ..]` 匹配至少有一个元素的
+#   2. `[a b]` 匹配恰好有两个元素的列表，`[first, ..]` 匹配至少有一个元素的
 #      列表：把最精确的模式放在前面。
-#   3. `{title, last}` 匹配至少有这些字段的记录。
+#   3. `{title last}` 匹配至少有这些字段的记录。
 #
 # 检查你的作业：  rythme exercise check 23-match.ry
 #           或：  rythme test 23-match.ry
@@ -7349,16 +7349,16 @@ end
 #   - `size(tree)`: how many values the tree holds;
 #   - `total(tree)`: the sum of its values;
 #   - `depth(tree)`: the number of levels (0 for a Leaf);
-#   - `insert(tree, x)`: a search tree is a tree where the values on the
+#   - `insert(tree x)`: a search tree is a tree where the values on the
 #     left of a node are smaller than its value, and the others on the
 #     right; give the search tree with x added (a new Node in place of a
 #     Leaf);
 #   - `to_list(tree)`: the values, from left to right.
 #
 # Hints
-#   1. `fn size(Leaf) = 0` and `fn size(Node(left, _, right)) = ...`.
-#   2. `max(a, b)` gives the larger of two numbers.
-#   3. `insert` gives a new tree: `Node(insert(left, x), value, right)`
+#   1. `fn size(Leaf) = 0` and `fn size(Node(left _ right)) = ...`.
+#   2. `max(a b)` gives the larger of two numbers.
+#   3. `insert` gives a new tree: `Node(insert(left x), value, right)`
 #      when x goes to the left.
 #   4. `to_list` of a node is: the list of the left, then the value, then
 #      the list of the right (`+` joins lists).
@@ -7418,15 +7418,15 @@ test "sorting with a tree" = assert_eq([7 2 9 4 1] |> fold(Leaf insert) |> to_li
 #   - `size(tree)`：树中有多少个值；
 #   - `total(tree)`：它的值之和；
 #   - `depth(tree)`：层数（Leaf 为 0）；
-#   - `insert(tree, x)`：搜索树是这样一种树：节点左边的值都比它的值小，其余的
+#   - `insert(tree x)`：搜索树是这样一种树：节点左边的值都比它的值小，其余的
 #     在右边；给出加入 x 之后的搜索树（用一个新的 Node 代替一个 Leaf）；
 #   - `to_list(tree)`：从左到右的所有值。
 #
 # 提示
-#   1. `fn size(Leaf) = 0` 和 `fn size(Node(left, _, right)) = ...`。
-#   2. `max(a, b)` 给出两个数中较大的那个。
+#   1. `fn size(Leaf) = 0` 和 `fn size(Node(left _ right)) = ...`。
+#   2. `max(a b)` 给出两个数中较大的那个。
 #   3. `insert` 给出一棵新树：当 x 往左走时，是
-#      `Node(insert(left, x), value, right)`。
+#      `Node(insert(left x), value, right)`。
 #   4. 一个节点的 `to_list` 是：左边的列表，然后是值，然后是右边的列表
 #      （`+` 连接列表）。
 #
@@ -7603,26 +7603,26 @@ end
 #
 # Rythme has no `null`. A function that may find nothing returns an Option:
 # `Some(value)` when there is a value, `None` otherwise. `match` handles
-# both cases, and `unwrap_or(option, default)` gives the value or a default.
+# both cases, and `unwrap_or(option default)` gives the value or a default.
 #   fn first_of([]) = None
-#   fn first_of([x, ..]) = Some(x)
+#   fn first_of([x ..]) = Some(x)
 #
 # Statement
-#   - `safe_divide(a, b)`: `Some(a / b)`, or `None` when b is 0;
-#   - `find_age(people, name)`: the age of the person with this name, as an
-#     Option (people is a list of records `{name, age}`);
-#   - `age_or_unknown(people, name)`: a text, "36" for a known person and
+#   - `safe_divide(a b)`: `Some(a / b)`, or `None` when b is 0;
+#   - `find_age(people name)`: the age of the person with this name, as an
+#     Option (people is a list of records `{name age}`);
+#   - `age_or_unknown(people name)`: a text, "36" for a known person and
 #     "unknown" otherwise;
 #   - `first_long_word(words)`: the first word with more than 5
 #     characters, as an Option;
-#   - `add_options(a, b)`: `Some(x + y)` when a is `Some(x)` and b is
+#   - `add_options(a b)`: `Some(x + y)` when a is `Some(x)` and b is
 #     `Some(y)`, `None` otherwise.
 #
 # Hints
-#   1. `find(list, f)` gives the first element for which f is true, as an
-#      Option; `map(option, f)` applies f to the value inside, if any.
-#   2. `match find_age(people, name)` with the cases `Some(age)` and `None`.
-#   3. `match [a, b]` with a case `[Some(x), Some(y)]` and a case `_`.
+#   1. `find(list f)` gives the first element for which f is true, as an
+#      Option; `map(option f)` applies f to the value inside, if any.
+#   2. `match find_age(people name)` with the cases `Some(age)` and `None`.
+#   3. `match [a, b]` with a case `[Some(x) Some(y)]` and a case `_`.
 #
 # Check your work:  rythme exercise check 26-option.ry
 #              or:  rythme test 26-option.ry
@@ -7671,25 +7671,25 @@ end
 #
 # Rythme 没有 `null`。一个可能什么也找不到的函数返回一个 Option：有值时是
 # `Some(value)`，否则是 `None`。`match` 处理这两种情况，
-# `unwrap_or(option, default)` 给出值或者一个默认值。
+# `unwrap_or(option default)` 给出值或者一个默认值。
 #   fn first_of([]) = None
-#   fn first_of([x, ..]) = Some(x)
+#   fn first_of([x ..]) = Some(x)
 #
 # 题目
-#   - `safe_divide(a, b)`：`Some(a / b)`，当 b 为 0 时是 `None`；
-#   - `find_age(people, name)`：叫这个名字的人的年龄，作为 Option（people 是
-#     由记录 `{name, age}` 组成的列表）；
-#   - `age_or_unknown(people, name)`：一个文本，已知的人给出 "36"，否则给出
+#   - `safe_divide(a b)`：`Some(a / b)`，当 b 为 0 时是 `None`；
+#   - `find_age(people name)`：叫这个名字的人的年龄，作为 Option（people 是
+#     由记录 `{name age}` 组成的列表）；
+#   - `age_or_unknown(people name)`：一个文本，已知的人给出 "36"，否则给出
 #     "未知"；
 #   - `first_long_word(words)`：第一个超过 5 个字符的词，作为 Option；
-#   - `add_options(a, b)`：当 a 是 `Some(x)` 且 b 是 `Some(y)` 时给出
+#   - `add_options(a b)`：当 a 是 `Some(x)` 且 b 是 `Some(y)` 时给出
 #     `Some(x + y)`，否则给出 `None`。
 #
 # 提示
-#   1. `find(list, f)` 给出第一个让 f 为 true 的元素，作为 Option；
-#      `map(option, f)` 对里面的值（如果有）应用 f。
-#   2. `match find_age(people, name)`，情况是 `Some(age)` 和 `None`。
-#   3. `match [a, b]`，一种情况是 `[Some(x), Some(y)]`，另一种是 `_`。
+#   1. `find(list f)` 给出第一个让 f 为 true 的元素，作为 Option；
+#      `map(option f)` 对里面的值（如果有）应用 f。
+#   2. `match find_age(people name)`，情况是 `Some(age)` 和 `None`。
+#   3. `match [a, b]`，一种情况是 `[Some(x) Some(y)]`，另一种是 `_`。
 #
 # 检查你的作业：  rythme exercise check 26-option.ry
 #           或：  rythme test 26-option.ry
@@ -7746,7 +7746,7 @@ end
 #   parse_int("forty")    # Err("\"forty\" is not a whole number")
 #
 # Statement
-#   - `checked_divide(a, b)`: `Ok(a / b)`, or `Err("division by zero")`;
+#   - `checked_divide(a b)`: `Ok(a / b)`, or `Err("division by zero")`;
 #   - `parse_age(text)`: the age written in the text, as a Result:
 #     `Err("not a number")` if the text is not a whole number,
 #     `Err("an age cannot be negative")` below 0,
@@ -7760,7 +7760,7 @@ end
 # Hints
 #   1. `match parse_int(text)` with the cases `Err(_)`, `Ok(n) if n < 0`,
 #      `Ok(n) if n > 150` and `Ok(n)`.
-#   2. `any(chars(code), is_digit)` tells whether there is a digit.
+#   2. `any(chars(code) is_digit)` tells whether there is a digit.
 #
 # Check your work:  rythme exercise check 27-result.ry
 #              or:  rythme test 27-result.ry
@@ -7809,7 +7809,7 @@ end
 #   parse_int("四十")     # Err("\"四十\" is not a whole number")
 #
 # 题目
-#   - `checked_divide(a, b)`：`Ok(a / b)`，或者 `Err("除以零")`；
+#   - `checked_divide(a b)`：`Ok(a / b)`，或者 `Err("除以零")`；
 #   - `parse_age(text)`：文本中写的年龄，作为 Result：如果文本不是整数，给出
 #     `Err("不是数字")`；小于 0 给出 `Err("年龄不能是负数")`；大于 150 给出
 #     `Err("年龄太大")`；否则给出 `Ok(age)`；
@@ -7822,7 +7822,7 @@ end
 # 提示
 #   1. `match parse_int(text)`，情况是 `Err(_)`、`Ok(n) if n < 0`、
 #      `Ok(n) if n > 150` 和 `Ok(n)`。
-#   2. `any(chars(code), is_digit)` 判断是否有数字。
+#   2. `any(chars(code) is_digit)` 判断是否有数字。
 #
 # 检查你的作业：  rythme exercise check 27-result.ry
 #           或：  rythme test 27-result.ry
@@ -7876,7 +7876,7 @@ end
 #   end
 #
 # Statement
-#   - `add_texts(a, b)`: the sum of the two numbers written in a and b,
+#   - `add_texts(a b)`: the sum of the two numbers written in a and b,
 #     as `Ok(sum)`, or the error of `parse_int`;
 #   - `parse_point(text)`: for "3,4", `Ok({x: 3, y: 4})`; the error
 #     `Err("expected x,y")` if the text does not have exactly two parts
@@ -7884,12 +7884,12 @@ end
 #     not a number;
 #   - `sum_of_texts(texts)`: the sum of the numbers written in a list of
 #     texts, or the first error;
-#   - `ratio_of_texts(a, b)`: a / b for two numbers written in texts, or the
+#   - `ratio_of_texts(a b)`: a / b for two numbers written in texts, or the
 #     first error, with `Err("division by zero")` when b is 0.
 #
 # Hints
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
-#   2. `match split(text, ",")` with the cases `[x, y]` and `_`.
+#   2. `match split(text ",")` with the cases `[x y]` and `_`.
 #   3. For a list, use recursion: `sum_of_texts([])` is `Ok(0)`; for
 #      `[t, ..rest]`, take the number of t and the sum of rest, both with
 #      `?`.
@@ -7944,18 +7944,18 @@ end
 #   end
 #
 # 题目
-#   - `add_texts(a, b)`：写在 a 和 b 中的两个数之和，作为 `Ok(sum)`，或者
+#   - `add_texts(a b)`：写在 a 和 b 中的两个数之和，作为 `Ok(sum)`，或者
 #     `parse_int` 的错误；
 #   - `parse_point(text)`：对 "3,4" 给出 `Ok({x: 3, y: 4})`；如果文本不是
 #     恰好由一个逗号分成两部分，给出错误 `Err("应为 x,y")`；如果某部分不是
 #     数字，给出 `parse_int` 的错误；
 #   - `sum_of_texts(texts)`：写在一个文本列表中的数之和，或者第一个错误；
-#   - `ratio_of_texts(a, b)`：写在文本中的两个数的 a / b，或者第一个错误，当
+#   - `ratio_of_texts(a b)`：写在文本中的两个数的 a / b，或者第一个错误，当
 #     b 为 0 时给出 `Err("除以零")`。
 #
 # 提示
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
-#   2. `match split(text, ",")`，情况是 `[x, y]` 和 `_`。
+#   2. `match split(text ",")`，情况是 `[x y]` 和 `_`。
 #   3. 对列表使用递归：`sum_of_texts([])` 是 `Ok(0)`；对 `[t, ..rest]`，取 t
 #      的数和 rest 的和，两者都用 `?`。
 #   4. `?` 可以用于任何返回 Result 的函数，包括你自己写的函数。
@@ -8008,22 +8008,22 @@ end
 # Statement
 #   - `words_of(text)`: the words of the text, in lowercase, without the
 #     punctuation `.`, `,`, `!` and `?`;
-#   - `frequencies(text)`: a list of `[word, count]` pairs, from the most
+#   - `frequencies(text)`: a list of `[word count]` pairs, from the most
 #     frequent word to the least frequent, and in alphabetical order for
 #     words that appear the same number of times;
 #   - `most_frequent(text)`: the most frequent word, as an Option (`None`
 #     for a text without words);
-#   - `report(text, n)`: the n most frequent words, one per line, each as
+#   - `report(text n)`: the n most frequent words, one per line, each as
 #     "word: count".
 #
 # Hints
 #   1. `replace` four times (or `fold` over the list [".", ",", "!", "?"]),
 #      then `lower` and `split`.
-#   2. `group_by(words fn(w) = w)` gives a record `{word: [word, word]}`,
-#      and `entries(record)` the list of its `[name, value]` pairs.
+#   2. `group_by(words fn(w) = w)` gives a record `{word: [word word]}`,
+#      and `entries(record)` the list of its `[name value]` pairs.
 #   3. `sort_by` is stable: sort by word first, then by count (the largest
 #      first, with `fn([_ n]) = -n`).
-#   4. `first(list)` gives an Option, and `map(option, f)` changes the value
+#   4. `first(list)` gives an Option, and `map(option f)` changes the value
 #      inside.
 #   5. `join(lines "\n")` puts each element on its own line.
 #
@@ -8063,21 +8063,21 @@ test "report" = assert_eq(report(poem 3) "the: 4\ncat: 2\ndog: 2")
 #
 # 题目
 #   - `words_of(text)`：文本中的单词，小写，去掉标点 `.`、`,`、`!` 和 `?`；
-#   - `frequencies(text)`：由 `[word, count]` 对组成的列表，从出现最多的单词
+#   - `frequencies(text)`：由 `[word count]` 对组成的列表，从出现最多的单词
 #     到出现最少的单词，出现次数相同的单词按字母顺序排列；
 #   - `most_frequent(text)`：出现最多的单词，作为 Option（没有单词的文本给出
 #     `None`）；
-#   - `report(text, n)`：出现最多的 n 个单词，每行一个，每个写成
+#   - `report(text n)`：出现最多的 n 个单词，每行一个，每个写成
 #     "word: count"。
 #
 # 提示
 #   1. 用四次 `replace`（或者对列表 [".", ",", "!", "?"] 用 `fold`），然后
 #      `lower` 和 `split`。
-#   2. `group_by(words fn(w) = w)` 给出一个记录 `{word: [word, word]}`，
-#      `entries(record)` 给出它的 `[name, value]` 对的列表。
+#   2. `group_by(words fn(w) = w)` 给出一个记录 `{word: [word word]}`，
+#      `entries(record)` 给出它的 `[name value]` 对的列表。
 #   3. `sort_by` 是稳定的：先按单词排序，再按次数排序（大的在前，用
 #      `fn([_ n]) = -n`）。
-#   4. `first(list)` 给出一个 Option，`map(option, f)` 改变里面的值。
+#   4. `first(list)` 给出一个 Option，`map(option f)` 改变里面的值。
 #   5. `join(lines "\n")` 把每个元素放在单独的一行。
 #
 # 检查你的作业：  rythme exercise check 29-word-counts.ry
@@ -8125,7 +8125,7 @@ test "报告" = assert_eq(report(poem 3) "the: 4\ncat: 2\ndog: 2")
 #   3. Then write a test of your own for `clamp`, at the end of the file:
 #      what should `clamp(5 5 5)` give?
 #
-#   - `clamp(x, low, high)`: x brought back between low and high;
+#   - `clamp(x low high)`: x brought back between low and high;
 #   - `median(list)`: the middle value of the sorted list, or the average of
 #     the two middle values when the list has an even length;
 #   - `count_words(text)`: how many words the text has.
@@ -8183,7 +8183,7 @@ end
 #   3. 然后在文件末尾为 `clamp` 写一个你自己的测试：`clamp(5 5 5)` 应该
 #      给出什么？
 #
-#   - `clamp(x, low, high)`：把 x 限制在 low 和 high 之间；
+#   - `clamp(x low high)`：把 x 限制在 low 和 high 之间；
 #   - `median(list)`：排好序的列表中间的值，当列表长度是偶数时，取中间两个值
 #     的平均值；
 #   - `count_words(text)`：文本有多少个单词。
@@ -8270,7 +8270,7 @@ Every spreadsheet (LibreOffice, Excel, Google Sheets...) opens and saves it.
 
 With files
   match read_file("grades.csv").and_then(csv_records)
-    Ok(rows) -> print(len(rows), "students")
+    Ok(rows) -> print(len(rows) "students")
     Err(e) -> print("Error: {e}")
   end
   write_file("copy.csv" csv_format(rows))
@@ -8283,7 +8283,7 @@ The rules (RFC 4180)
   Empty lines are skipped; spaces are kept as they are in the file.
   Every field is a text: parse_int(r.age) or parse_float(r.price) give numbers.
   csv_records: the first line names the columns, which become the fields of
-  the records (r.name; get(r, "first name") for a name with spaces); every
+  the records (r.name; get(r "first name") for a name with spaces); every
   line must have as many fields as the header.
 
 Another separator: the last argument
@@ -8305,7 +8305,7 @@ CSV 文本就是一个表格：每行文本是表格的一行，字段用逗号�
 
 使用文件
   match read_file("grades.csv").and_then(csv_records)
-    Ok(rows) -> print(len(rows), "students")
+    Ok(rows) -> print(len(rows) "students")
     Err(e) -> print("Error: {e}")
   end
   write_file("copy.csv" csv_format(rows))
@@ -8317,7 +8317,7 @@ CSV 文本就是一个表格：每行文本是表格的一行，字段用逗号�
   空行会被跳过；空格保持文件中的原样。
   每个字段都是文本：parse_int(r.age) 或 parse_float(r.price) 得到数字。
   csv_records：第一行给出列名，列名成为记录的字段（r.name；名字带空格时用
-  get(r, "first name")）；每一行的字段数必须和表头相同。
+  get(r "first name")）；每一行的字段数必须和表头相同。
 
 另一个分隔符：最后一个参数
   ";"（法语等语言的电子表格，那里逗号用作小数点）、"\t"（制表符）、"|"……
@@ -8592,14 +8592,14 @@ is reported where it is given. The type must also exist.
 
 Wrong:   total: Float = 0              # 0 is an Int
 Right:   total: Float = 0.0
-Wrong:   fn area(w: Int, h: Int) -> Int = w * h
+Wrong:   fn area(w: Int h: Int) -> Int = w * h
          area(2 "3")                  # "3" is a Text
-Right:   area(2, 3)
+Right:   area(2 3)
 Wrong:   fn label(n: Int) -> Text = n  # gives an Int
 Right:   fn label(n: Int) -> Text = text(n)
 Wrong:   fn twice(x: int) = x * 2      # type names start with an uppercase letter
 Right:   fn twice(x: Int) = x * 2
-Wrong:   fn depth(t: Tree(Int, Text))  # type Tree(a) takes one type
+Wrong:   fn depth(t: Tree(Int Text))  # type Tree(a) takes one type
 Right:   fn depth(t: Tree(Int))
 
 Written types are optional: removing one never changes what a program does.
@@ -8611,14 +8611,14 @@ More: `rythme help types`."#,
 
 错误：   total: Float = 0              # 0 是 Int
 正确：   total: Float = 0.0
-错误：   fn area(w: Int, h: Int) -> Int = w * h
+错误：   fn area(w: Int h: Int) -> Int = w * h
          area(2 "3")                  # "3" 是 Text
-正确：   area(2, 3)
+正确：   area(2 3)
 错误：   fn label(n: Int) -> Text = n  # 返回的是 Int
 正确：   fn label(n: Int) -> Text = text(n)
 错误：   fn twice(x: int) = x * 2      # 类型名以大写字母开头
 正确：   fn twice(x: Int) = x * 2
-错误：   fn depth(t: Tree(Int, Text))  # type Tree(a) 只接受一个类型
+错误：   fn depth(t: Tree(Int Text))  # type Tree(a) 只接受一个类型
 正确：   fn depth(t: Tree(Int))
 
 写出的类型是可选的：去掉一个类型，永远不会改变程序的行为。
@@ -8636,8 +8636,8 @@ to read the code; `rythme check` then verifies them (E027):
 
 The types
   Int  Float  Text  Bool  Unit  Symbol
-  List(Int) or [Int]   Set(Text)   Dict(Text, Int)
-  Option(Int)   Result(Int, Text)
+  List(Int) or [Int]   Set(Text)   Dict(Text Int)
+  Option(Int)   Result(Int Text)
   {name: Text, age: Int}       a record with at least these fields
   fn(Int, Int) -> Int          a function
   Shape                        a type defined with `type` (geometry.Shape
@@ -8657,7 +8657,7 @@ Types with parameters: a type can take types, like List(Int)
 
   fn depth(t: Tree(a)) -> Int = ...      a Tree of anything
   fn total(t: Tree(Int)) -> Int = ...    a Tree of whole numbers
-  total(Node(Leaf, "two", Leaf))         E027: this is a Tree(Text)
+  total(Node(Leaf "two" Leaf))         E027: this is a Tree(Text)
 
 A type variable is one letter: a lowercase word, like `int` or `string`, is
 taken for a type named as in another language, and `rythme check` gives its
@@ -8676,8 +8676,8 @@ Rythme 会自己推断类型。你也可以在有助于阅读代码的地方把�
 
 类型
   Int  Float  Text  Bool  Unit  Symbol
-  List(Int) 或 [Int]   Set(Text)   Dict(Text, Int)
-  Option(Int)   Result(Int, Text)
+  List(Int) 或 [Int]   Set(Text)   Dict(Text Int)
+  Option(Int)   Result(Int Text)
   {name: Text, age: Int}       至少有这些字段的记录
   fn(Int, Int) -> Int          一个函数
   Shape                        用 `type` 定义的类型（`use geometry` 中的类型
@@ -8697,7 +8697,7 @@ Rythme 会自己推断类型。你也可以在有助于阅读代码的地方把�
 
   fn depth(t: Tree(a)) -> Int = ...      任意内容的 Tree
   fn total(t: Tree(Int)) -> Int = ...    整数的 Tree
-  total(Node(Leaf, "two", Leaf))         E027：这是一个 Tree(Text)
+  total(Node(Leaf "two" Leaf))         E027：这是一个 Tree(Text)
 
 类型变量是一个字母：像 `int` 或 `string` 这样的小写单词，会被当作按其他
 语言命名的类型，`rythme check` 会给出它在 Rythme 中的名字。
@@ -8758,7 +8758,7 @@ Cursor 等：见手册第 7.10 节。"#,
         ("a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)", "取列表或文本的一部分要用函数：`slice(xs 1 3)`、`drop(xs 1)`（去掉第一个）、`take(xs 2)`（前两个）"),
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "记录的字段用 `:` 写：`{{{field}: value}}`"),
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme 没有命名参数（`name=value`）：按顺序给出值，比如 `round(x 2)`（`rythme help NAME` 会显示顺序）"),
-        ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x, 2)}}` for 2 decimals, or use `format_number`", "文本没有 `{{x:.2f}}` 这样的格式说明符：保留两位小数写 `{{text(x, 2)}}`，或者用 `format_number`"),
+        ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`", "文本没有 `{{x:.2f}}` 这样的格式说明符：保留两位小数写 `{{text(x 2)}}`，或者用 `format_number`"),
         ("when there is nothing to do otherwise, give the unit value: `if x > 0 then print(x) else ()`", "如果否则时什么也不用做，就给出单元值：`if x > 0 then print(x) else ()`"),
         ("here: `new_{w} = ...`, then use `new_{w}`; to repeat a step, use `fold`, `map` or a recursive function", "这里写：`new_{w} = ...`，然后使用 `new_{w}`；要重复一个步骤，用 `fold`、`map` 或递归函数"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "数字相关的函数是内置的：直接写 `sqrt(x)`、`abs(x)`、`floor(x)`、`pi`……不需要 `Math.`"),
@@ -9004,19 +9004,19 @@ Cursor 等：见手册第 7.10 节。"#,
 # In machine learning, an example is a list of numbers: a vector. The
 # built-in functions `vector_add`, `vector_sub`, `vector_scale`, `dot` and
 # `norm` work on them, and always give Floats.
-#   vector_sub([5, 5], [1, 2])     # [4.0, 3.0]
-#   norm([3, 4])                   # 5.0
+#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   norm([3 4])                   # 5.0
 #
 # Statement
-#   - `distance(a, b)`: the distance between the points a and b (the length
+#   - `distance(a b)`: the distance between the points a and b (the length
 #     of the vector from one to the other);
-#   - `midpoint(a, b)`: the point halfway between a and b;
-#   - `closest(points, p)`: the point of the list nearest to p.
+#   - `midpoint(a b)`: the point halfway between a and b;
+#   - `closest(points p)`: the point of the list nearest to p.
 #
 # Hints
 #   1. `distance` is the `norm` of a difference.
 #   2. Halfway: add the two points, then scale by 0.5.
-#   3. `min_by(list, f)` gives the element for which f is the smallest.
+#   3. `min_by(list f)` gives the element for which f is the smallest.
 #
 # Check your work:  rythme exercise check 31-vectors.ry
 #              or:  rythme test 31-vectors.ry
@@ -9049,19 +9049,19 @@ end
 # 在机器学习中，一个样本就是一个数字列表：一个向量。内置函数
 # `vector_add`、`vector_sub`、`vector_scale`、`dot` 和 `norm` 处理向量，
 # 结果总是 Float。
-#   vector_sub([5, 5], [1, 2])     # [4.0, 3.0]
-#   norm([3, 4])                   # 5.0
+#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   norm([3 4])                   # 5.0
 #
 # 题目
-#   - `distance(a, b)`：点 a 和点 b 之间的距离（从一个点到另一个点的向量
+#   - `distance(a b)`：点 a 和点 b 之间的距离（从一个点到另一个点的向量
 #     的长度）；
-#   - `midpoint(a, b)`：a 和 b 正中间的点；
-#   - `closest(points, p)`：列表中离 p 最近的点。
+#   - `midpoint(a b)`：a 和 b 正中间的点；
+#   - `closest(points p)`：列表中离 p 最近的点。
 #
 # 提示
 #   1. `distance` 就是差的 `norm`。
 #   2. 正中间：把两个点相加，再乘以 0.5。
-#   3. `min_by(list, f)` 给出使 f 最小的元素。
+#   3. `min_by(list f)` 给出使 f 最小的元素。
 #
 # 检查你的作业：  rythme exercise check 31-vectors.ry
 #           或：  rythme test 31-vectors.ry
@@ -9096,21 +9096,21 @@ end
 #
 # Before learning from data, look at it. `stats(xs)` gives a record with the
 # count, the mean, the median, the standard deviation, the min and the max:
-#   stats([2, 4, 4, 4, 5, 5, 7, 9]).mean       # 5.0
-#   stats([2, 4, 4, 4, 5, 5, 7, 9]).std_dev    # 2.0
+#   stats([2 4 4 4 5 5 7 9]).mean       # 5.0
+#   stats([2 4 4 4 5 5 7 9]).std_dev    # 2.0
 #
 # Statement
 #   - `standardize(xs)`: each number becomes its distance to the mean,
 #     counted in standard deviations: (x - mean) / std_dev;
 #   - `outliers(xs)`: the numbers more than 2 standard deviations away from
 #     the mean, in their order;
-#   - `accuracy(predictions, answers)`: the share (from 0.0 to 1.0) of the
+#   - `accuracy(predictions answers)`: the share (from 0.0 to 1.0) of the
 #     predictions equal to the answer at the same position.
 #
 # Hints
 #   1. Compute `stats(xs)` once, give it a name, then `map`.
 #   2. `abs` gives the distance whatever the side.
-#   3. `zip(a, b)` pairs the elements; `count` counts those that are right.
+#   3. `zip(a b)` pairs the elements; `count` counts those that are right.
 #
 # Check your work:  rythme exercise check 32-statistics.ry
 #              or:  rythme test 32-statistics.ry
@@ -9141,20 +9141,20 @@ end
 #
 # 从数据中学习之前，先看看数据。`stats(xs)` 给出一个记录，包含个数、平均
 # 值、中位数、标准差、最小值和最大值：
-#   stats([2, 4, 4, 4, 5, 5, 7, 9]).mean       # 5.0
-#   stats([2, 4, 4, 4, 5, 5, 7, 9]).std_dev    # 2.0
+#   stats([2 4 4 4 5 5 7 9]).mean       # 5.0
+#   stats([2 4 4 4 5 5 7 9]).std_dev    # 2.0
 #
 # 题目
 #   - `standardize(xs)`：每个数变成它到平均值的距离，以标准差为单位：
 #     (x - 平均值) / 标准差；
 #   - `outliers(xs)`：离平均值超过 2 个标准差的数，保持原来的顺序；
-#   - `accuracy(predictions, answers)`：预测与同一位置的答案相等的比例
+#   - `accuracy(predictions answers)`：预测与同一位置的答案相等的比例
 #     （从 0.0 到 1.0）。
 #
 # 提示
 #   1. 只计算一次 `stats(xs)`，给它起个名字，然后用 `map`。
 #   2. `abs` 给出距离，不管在哪一边。
-#   3. `zip(a, b)` 把元素配成对；`count` 数出正确的个数。
+#   3. `zip(a b)` 把元素配成对；`count` 数出正确的个数。
 #
 # 检查你的作业：  rythme exercise check 32-statistics.ry
 #           或：  rythme test 32-statistics.ry
@@ -9190,17 +9190,17 @@ end
 # passes the sum through an activation function such as `sigmoid`, which
 # gives a number between 0 and 1.
 #   sigmoid(0)                     # 0.5
-#   dot([1, 2], [3, 4])            # 11.0
+#   dot([1 2] [3 4])            # 11.0
 #
 # Statement
-#   - `neuron(weights, bias, inputs)`: sigmoid(weights · inputs + bias);
-#   - `fires(weights, bias, inputs)`: true when the neuron gives 0.5 or more;
-#   - `layer(matrix, biases, inputs)`: a layer of neurons, one per row of the
+#   - `neuron(weights bias inputs)`: sigmoid(weights · inputs + bias);
+#   - `fires(weights bias inputs)`: true when the neuron gives 0.5 or more;
+#   - `layer(matrix biases inputs)`: a layer of neurons, one per row of the
 #     matrix (its weights) and per bias: the list of their outputs.
 #
 # Hints
 #   1. `dot` gives the weighted sum.
-#   2. `matmul(matrix, inputs)` computes every weighted sum of a layer at
+#   2. `matmul(matrix inputs)` computes every weighted sum of a layer at
 #      once; `vector_add` adds the biases; `map` applies `sigmoid`.
 #
 # Check your work:  rythme exercise check 33-neurons.ry
@@ -9235,17 +9235,17 @@ end
 # 神经元把每个输入乘以一个权重，加上偏置后求和，再把和送入激活函数，例如
 # `sigmoid`，它给出 0 到 1 之间的数。
 #   sigmoid(0)                     # 0.5
-#   dot([1, 2], [3, 4])            # 11.0
+#   dot([1 2] [3 4])            # 11.0
 #
 # 题目
-#   - `neuron(weights, bias, inputs)`：sigmoid(weights · inputs + bias)；
-#   - `fires(weights, bias, inputs)`：神经元给出 0.5 或更大时为 true；
-#   - `layer(matrix, biases, inputs)`：一层神经元，矩阵的每一行（它的权重）
+#   - `neuron(weights bias inputs)`：sigmoid(weights · inputs + bias)；
+#   - `fires(weights bias inputs)`：神经元给出 0.5 或更大时为 true；
+#   - `layer(matrix biases inputs)`：一层神经元，矩阵的每一行（它的权重）
 #     和每个偏置对应一个神经元：给出它们的输出列表。
 #
 # 提示
 #   1. `dot` 给出加权和。
-#   2. `matmul(matrix, inputs)` 一次算出一层的所有加权和；`vector_add` 加上
+#   2. `matmul(matrix inputs)` 一次算出一层的所有加权和；`vector_add` 加上
 #      偏置；`map` 应用 `sigmoid`。
 #
 # 检查你的作业：  rythme exercise check 33-neurons.ry
@@ -9282,14 +9282,14 @@ end
 #
 # A model learns by making its error smaller: it follows the slope of the
 # error downwards, one small step at a time. That is gradient descent.
-#   derivative(fn(x) = x * x, 3)                      # 6.0, the slope at 3
-#   gradient(fn([x, y]) = x * x + y * y, [1, 2])      # [2.0, 4.0]
+#   derivative(fn(x) = x * x 3)                      # 6.0, the slope at 3
+#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0, 4.0]
 #
 # Statement
-#   - `step(f, x, rate)`: one step down from x: x - rate × (slope of f at x);
-#   - `descend(f, x, rate, steps)`: that many steps from x, one after the
+#   - `step(f x rate)`: one step down from x: x - rate × (slope of f at x);
+#   - `descend(f x rate steps)`: that many steps from x, one after the
 #     other; the point reached;
-#   - `descend_all(f, xs, rate, steps)`: the same with several numbers: each
+#   - `descend_all(f xs rate steps)`: the same with several numbers: each
 #     step is xs - rate × (gradient of f at xs).
 #
 # Hints
@@ -9329,14 +9329,14 @@ end
 #
 # 模型通过让误差变小来学习：它沿着误差的斜坡往下走，每次走一小步。这就是
 # 梯度下降。
-#   derivative(fn(x) = x * x, 3)                      # 6.0，在 3 处的斜率
-#   gradient(fn([x, y]) = x * x + y * y, [1, 2])      # [2.0, 4.0]
+#   derivative(fn(x) = x * x 3)                      # 6.0，在 3 处的斜率
+#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0, 4.0]
 #
 # 题目
-#   - `step(f, x, rate)`：从 x 往下走一步：x - rate × (f 在 x 处的斜率)；
-#   - `descend(f, x, rate, steps)`：从 x 出发一步接一步地走这么多步；给出
+#   - `step(f x rate)`：从 x 往下走一步：x - rate × (f 在 x 处的斜率)；
+#   - `descend(f x rate steps)`：从 x 出发一步接一步地走这么多步；给出
 #     到达的点；
-#   - `descend_all(f, xs, rate, steps)`：多个数时也一样：每一步得到
+#   - `descend_all(f xs rate steps)`：多个数时也一样：每一步得到
 #     xs - rate × (f 在 xs 处的梯度)。
 #
 # 提示
@@ -9382,15 +9382,15 @@ end
 #   {point: [1.0, 2.0], label: "red"}
 #
 # Statement
-#   - `neighbours(examples, point, k)`: the k examples nearest to the point,
+#   - `neighbours(examples point k)`: the k examples nearest to the point,
 #     from the nearest;
 #   - `majority(labels)`: the label that comes most often (the first one to
 #     reach that count, in the order of the list, when several tie);
-#   - `classify(examples, point, k)`: the label most of the k nearest
+#   - `classify(examples point k)`: the label most of the k nearest
 #     neighbours have.
 #
 # Hints
-#   1. `sort_by` with the distance (`norm(vector_sub(a, b))`), then `take`.
+#   1. `sort_by` with the distance (`norm(vector_sub(a b))`), then `take`.
 #   2. `count(labels fn(l) = l == label)` counts one label; `max_by` keeps
 #      the first of the largest.
 #
@@ -9437,14 +9437,14 @@ end
 #   {point: [1.0, 2.0], label: "红"}
 #
 # 题目
-#   - `neighbours(examples, point, k)`：离该点最近的 k 个样本，从最近的
+#   - `neighbours(examples point k)`：离该点最近的 k 个样本，从最近的
 #     开始；
 #   - `majority(labels)`：出现最多的标签（并列时，按列表顺序取最先达到这个
 #     次数的标签）；
-#   - `classify(examples, point, k)`：k 个最近邻中大多数的标签。
+#   - `classify(examples point k)`：k 个最近邻中大多数的标签。
 #
 # 提示
-#   1. 用 `sort_by` 按距离排序（`norm(vector_sub(a, b))`），然后 `take`。
+#   1. 用 `sort_by` 按距离排序（`norm(vector_sub(a b))`），然后 `take`。
 #   2. `count(labels fn(l) = l == label)` 数出一个标签的次数；`max_by`
 #      保留最大者中的第一个。
 #
@@ -9591,10 +9591,10 @@ These functions never change them: they give new lists, always of Floats.
 Vectors and matrices
   dot([1 2] [3 4])            # 11.0
   norm([3 4])                   # 5.0, the length
-  vector_add(a, b)  vector_sub(a, b)  vector_mul(a, b)   # number by number
+  vector_add(a b)  vector_sub(a b)  vector_mul(a b)   # number by number
   vector_scale([1 2] 3)        # [3.0, 6.0]
-  matmul(m, n)  matmul(m, v)     # product of matrices, or matrix by vector
-  transpose(m)  shape(m)  zeros(2, 3)  ones(2)  identity_matrix(3)
+  matmul(m n)  matmul(m v)     # product of matrices, or matrix by vector
+  transpose(m)  shape(m)  zeros(2 3)  ones(2)  identity_matrix(3)
   zip_with(xs ys f)            # f on the pairs, for anything else
 
 Neurons
@@ -9602,11 +9602,11 @@ Neurons
 
 Statistics
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs, 90)  argmax(xs)  argmin(xs)
+  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # from 0.0 (smallest) to 1.0 (largest)
 
 Chance, the same on every run after random_seed(n)
-  random_normal(0, 1)  random_choice_weighted(xs, weights)
+  random_normal(0 1)  random_choice_weighted(xs weights)
   train_test_split(examples 0.8)    # {train, test}
 
 Slopes, for gradient descent (central differences, about 9 digits)
@@ -9614,10 +9614,10 @@ Slopes, for gradient descent (central differences, about 9 digits)
   gradient(fn([x y]) = x * x + y [2 5])   # [4.0, 1.0]
 
 Charts as text
-  print(plot(losses))  print(plot(xs, ys))  print(histogram(heights))
+  print(plot(losses))  print(plot(xs ys))  print(histogram(heights))
 
 The web and language models
-  http_get(url)  http_post(url, body, headers)   # Ok(text) or Err(message)
+  http_get(url)  http_post(url body headers)   # Ok(text) or Err(message)
   Keep API keys out of the code: env("API_KEY").
 
 A mistake of shape names both shapes ("cannot multiply a 2×3 matrix by a
@@ -9632,10 +9632,10 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
 向量和矩阵
   dot([1 2] [3 4])            # 11.0
   norm([3 4])                   # 5.0，长度
-  vector_add(a, b)  vector_sub(a, b)  vector_mul(a, b)   # 逐个数字计算
+  vector_add(a b)  vector_sub(a b)  vector_mul(a b)   # 逐个数字计算
   vector_scale([1 2] 3)        # [3.0, 6.0]
-  matmul(m, n)  matmul(m, v)     # 矩阵乘积，或矩阵乘向量
-  transpose(m)  shape(m)  zeros(2, 3)  ones(2)  identity_matrix(3)
+  matmul(m n)  matmul(m v)     # 矩阵乘积，或矩阵乘向量
+  transpose(m)  shape(m)  zeros(2 3)  ones(2)  identity_matrix(3)
   zip_with(xs ys f)            # 对每一对调用 f，用于其他一切运算
 
 神经元
@@ -9643,11 +9643,11 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
 
 统计
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs, 90)  argmax(xs)  argmin(xs)
+  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # 从 0.0（最小）到 1.0（最大）
 
 随机，在 random_seed(n) 之后每次运行都相同
-  random_normal(0, 1)  random_choice_weighted(xs, weights)
+  random_normal(0 1)  random_choice_weighted(xs weights)
   train_test_split(examples 0.8)    # {train, test}
 
 斜率，用于梯度下降（中心差分，约 9 位有效数字）
@@ -9655,10 +9655,10 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
   gradient(fn([x y]) = x * x + y [2 5])   # [4.0, 1.0]
 
 文本图表
-  print(plot(losses))  print(plot(xs, ys))  print(histogram(heights))
+  print(plot(losses))  print(plot(xs ys))  print(histogram(heights))
 
 网络与语言模型
-  http_get(url)  http_post(url, body, headers)   # Ok(文本) 或 Err(消息)
+  http_get(url)  http_post(url body headers)   # Ok(文本) 或 Err(消息)
   不要把 API 密钥写进代码：用 env("API_KEY")。
 
 形状错误会同时给出两个形状（“无法将一个 2×3 矩阵乘以一个 2×2 矩阵”）。
@@ -9668,7 +9668,7 @@ knn、naive_bayes、markov、tictactoe、pathfinding 和 genetic；练习 31 到
         ),
         // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, src/parser.rs
         ("the type variable `{name}` appears twice in `{ty}`", "类型变量 `{name}` 在 `{ty}` 中出现了两次"),
-        ("give each one its own letter: `type Pair(a, b)`", "给每个类型变量一个自己的字母：`type Pair(a, b)`"),
+        ("give each one its own letter: `type Pair(a b)`", "给每个类型变量一个自己的字母：`type Pair(a b)`"),
         ("`{name}` cannot be a type variable: a type variable is one lowercase letter", "`{name}` 不能作为类型变量：类型变量是一个小写字母"),
         ("write one letter, like `{letter}`, here and in the fields", "写一个字母，比如 `{letter}`，这里和字段中都要改"),
         ("`{v}` is not a parameter of `{ty}`", "`{v}` 不是 `{ty}` 的参数"),
@@ -9959,7 +9959,7 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
         ("`{f}` would give {count} lists: too many (at most {MAX_COMBINED} elements in all)", "`{f}` 会得到 {count} 个列表：太多了（总共最多 {MAX_COMBINED} 个元素）"),
         ("the number of combinations grows very fast: try with a shorter list, or fewer elements in each one", "组合的数量增长得非常快：试试更短的列表，或者每个组合里更少的元素"),
         ("`unzip` needs a list of lists, but its element {k} is {}", "`unzip` 需要一个由列表组成的列表，但它的第 {k} 个元素是 {}"),
-        ("the function given to `unfold` must return `Some([value, next])` or `None`, but it returned Some({})", "传给 `unfold` 的函数必须返回 `Some([值, 下一个])` 或 `None`，但它返回了 Some({})"),
+        ("the function given to `unfold` must return `Some([value next])` or `None`, but it returned Some({})", "传给 `unfold` 的函数必须返回 `Some([值 下一个])` 或 `None`，但它返回了 Some({})"),
         ("`{f}` needs at least two numbers in each list", "`{f}` 需要每个列表至少有两个数"),
         ("`correlation` needs numbers that vary: one of the lists has all its numbers equal", "`correlation` 需要会变化的数：其中一个列表的所有数都相等"),
         ("`{f}` cannot compare {} and {}", "`{f}` 无法比较 {} 和 {}"),
@@ -9989,18 +9989,18 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
         ("`{f}`: the text to look for is empty", "`{f}`：要查找的文本是空的"),
         ("`{f}` cannot replace an empty text", "`{f}` 不能替换空文本"),
         ("`edit_distance` compares texts of at most {MAX_DISTANCE_WORK} pairs of characters, not {} by {}", "`edit_distance` 比较的文本最多有 {MAX_DISTANCE_WORK} 对字符，而不是 {} 乘 {}"),
-        ("to count a piece of text in a text, use `occurrences(text, piece)`", "要统计一段文本在文本中出现的次数，请使用 `occurrences(text, piece)`"),
-        ("to count the elements equal to a value, use `occurrences(list, x)`", "要统计等于某个值的元素个数，请使用 `occurrences(list, x)`"),
+        ("to count a piece of text in a text, use `occurrences(text piece)`", "要统计一段文本在文本中出现的次数，请使用 `occurrences(text piece)`"),
+        ("to count the elements equal to a value, use `occurrences(list x)`", "要统计等于某个值的元素个数，请使用 `occurrences(list x)`"),
         ("the value comes first, then the spec: `format(42 \"05\")`; to put values in a text, use braces", "先写值，再写格式说明：`format(42 \"05\")`；要把值放进文本里，请使用花括号"),
         ("return `Some(x)` to keep x, or `None` to leave the element out", "返回 `Some(x)` 来保留 x，返回 `None` 来跳过这个元素"),
-        ("return `Some([value, next])` to go on, or `None` to stop", "返回 `Some([值, 下一个])` 继续，返回 `None` 停止"),
+        ("return `Some([value next])` to go on, or `None` to stop", "返回 `Some([值 下一个])` 继续，返回 `None` 停止"),
         ("Pairs the elements of two lists (or more: one element of each list in every group): [[a1, b1], [a2, b2], ...]. It stops at the end of the shortest list.", "把两个（或更多）列表的元素配对（每组里每个列表各一个元素）：[[a1, b1], [a2, b2], ...]。在最短的列表结束时停止。"),
         (r#"Reads a date written as ISO 8601 ("2024-02-29", "2024-02-29T13:05:00", with `Z` or an offset like `+01:00` if needed): `Ok(date)`, or `Err(message)` if it is not a valid date. With a pattern like "%d/%m/%Y" (the directives of `format_date`), reads a date written that way."#, r#"读取按 ISO 8601 书写的日期（"2024-02-29"、"2024-02-29T13:05:00"，需要时可带 `Z` 或像 `+01:00` 这样的时差）：`Ok(date)`，如果不是有效日期则为 `Err(message)`。给出像 "%d/%m/%Y" 这样的模式（即 `format_date` 的指令）时，读取按这种方式书写的日期。"#),
         ("Writes a date as ISO 8601: \"2024-02-29\", with the time if the date has one, and `Z` or the offset if it has one. With a pattern, writes it the way `strftime` does: %Y year, %m month, %d day, %H hour, %M minute, %S second, %y year in two digits, %B and %b the month, %A and %a the day of the week (in English), %I and %p the 12-hour clock, %j the day of the year, %z the offset, %% a %.", "按 ISO 8601 写出日期：\"2024-02-29\"，如果日期有时间则带上时间，如果有时差则带上 `Z` 或时差。给出模式时，像 `strftime` 那样写出：%Y 年，%m 月，%d 日，%H 时，%M 分，%S 秒，%y 两位数的年，%B 和 %b 月份，%A 和 %a 星期几（英文），%I 和 %p 12 小时制，%j 一年中的第几天，%z 时差，%% 一个 %。"),
         ("The text that shows a value the way the REPL and `debug` show it: a text between quotes, with its special characters written as escapes. `text` gives a text as it is.", "按 REPL 和 `debug` 的方式显示一个值的文本：文本放在引号里，特殊字符写成转义序列。`text` 则原样给出文本。"),
         ("Shows values on the error output (stderr), separated by spaces, then goes to the next line: for messages that must not mix with the results of a program, which go to the standard output.", "在错误输出（stderr）上显示值，用空格分隔，然后换行：用于不应和程序结果混在一起的消息，程序结果写到标准输出。"),
         ("The value kept between two bounds: `low` if it is below, `high` if it is above, itself otherwise. For numbers, texts... any values that can be compared.", "把值限制在两个边界之间：小于下界时为 `low`，大于上界时为 `high`，否则为它本身。适用于数、文本……任何可以比较的值。"),
-        ("The whole quotient and the remainder of a division at once: `[a // b, a % b]`.", "同时给出除法的整数商和余数：`[a // b, a % b]`。"),
+        ("The whole quotient and the remainder of a division at once: `[a // b a % b]`.", "同时给出除法的整数商和余数：`[a // b a % b]`。"),
         ("The binomial coefficient \"n choose k\": the number of ways to choose k elements among n, exact even when it is very large.", "二项式系数“从 n 个中选 k 个”：从 n 个元素中选出 k 个的方法数，即使非常大也是精确的。"),
         ("The digits of a whole number (0 or more), the most significant first, in base 10 or in the base given (from 2 to 36).", "整数（大于或等于 0）的各位数字，最高位在前，使用十进制或给定的进制（2 到 36）。"),
         ("Writes a whole number in a base from 2 to 36, with the digits 0 to 9 then the letters a to z.", "用 2 到 36 之间的进制写出整数，使用数字 0 到 9，然后是字母 a 到 z。"),
@@ -10025,7 +10025,7 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
         ("Has the text letters, all of them in uppercase? (The other characters do not count.)", "文本有字母并且全部是大写吗？（其他字符不算。）"),
         ("Has the text letters, all of them in lowercase? (The other characters do not count.)", "文本有字母并且全部是小写吗？（其他字符不算。）"),
         ("The bytes of a text in UTF-8, as whole numbers from 0 to 255: an accented letter takes two of them, an emoji four.", "文本的 UTF-8 字节，用 0 到 255 的整数表示：一个带重音的字母占两个字节，一个表情符号占四个。"),
-        ("Cuts a text in two at the first separator: `Some([before, after])`, or `None` if the separator is not there. For lines like `key=value`.", "在第一个分隔符处把文本切成两段：`Some([前, 后])`，如果没有分隔符则为 `None`。用于像 `key=value` 这样的行。"),
+        ("Cuts a text in two at the first separator: `Some([before after])`, or `None` if the separator is not there. For lines like `key=value`.", "在第一个分隔符处把文本切成两段：`Some([前 后])`，如果没有分隔符则为 `None`。用于像 `key=value` 这样的行。"),
         ("Cuts the lines of a text between words so that none is longer than `width` characters (a longer word stays whole on its own line).", "在单词之间折行，使每行不超过 `width` 个字符（更长的单词独占一行，保持完整）。"),
         ("The edit distance (Levenshtein) between two texts: the fewest characters to add, remove or replace to go from one to the other. For spelling checkers, and to find the closest word.", "两个文本之间的编辑距离（Levenshtein）：从一个变成另一个最少需要添加、删除或替换的字符数。用于拼写检查，以及找出最接近的单词。"),
         ("The position of the first element for which f is true: `Some(position)`, or `None` if there is none.", "第一个使 f 为真的元素的位置：`Some(position)`，如果没有则为 `None`。"),
@@ -10035,7 +10035,7 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
         ("The elements of two lists taken in turn, one from each; what is left of the longer list comes at the end.", "轮流从两个列表中各取一个元素；较长列表剩下的元素放在最后。"),
         ("Counts how many times each value is in a list: a dict from each value to its count (like Python's `Counter`).", "统计每个值在列表中出现的次数：从每个值到它的次数的字典（就像 Python 的 `Counter`）。"),
         ("Counts the elements by the key that f gives them: a dict from each key to how many elements have it.", "按 f 给出的键统计元素：从每个键到具有该键的元素个数的字典。"),
-        ("The values that come most often, with their counts: a list of `[value, count]` pairs, the most frequent first (on a tie, the one seen first). With n, only the first n.", "出现最频繁的值及其次数：由 `[值, 次数]` 组成的列表，最频繁的在前（次数相同时，先出现的在前）。给出 n 时，只取前 n 个。"),
+        ("The values that come most often, with their counts: a list of `[value count]` pairs, the most frequent first (on a tie, the one seen first). With n, only the first n.", "出现最频繁的值及其次数：由 `[值 次数]` 组成的列表，最频繁的在前（次数相同时，先出现的在前）。给出 n 时，只取前 n 个。"),
         ("The list without the elements whose key (given by f) was already seen: the first element of each key stays.", "去掉键（由 f 给出）已经出现过的元素后的列表：每个键保留第一个元素。"),
         ("The list sorted from the largest to the smallest.", "从大到小排序的列表。"),
         ("The list sorted by the key that the function gives, from the largest key to the smallest; elements with the same key keep their order.", "按函数给出的键排序的列表，键从大到小；键相同的元素保持原来的顺序。"),
@@ -10046,7 +10046,7 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
         ("Every way to take one element of each list: the cartesian product.", "从每个列表各取一个元素的所有方式：笛卡尔积。"),
         ("The opposite of `zip`: a list of pairs (or of lists of the same length) becomes the list of the first elements, the list of the second ones...", "`zip` 的反操作：由数对（或等长列表）组成的列表变成第一个元素组成的列表、第二个元素组成的列表……"),
         ("A list of n values: `start`, then f(start), then f of that... For sequences where each value comes from the one before.", "由 n 个值组成的列表：`start`，然后 f(start)，再然后对它应用 f……用于每个值都由前一个值得到的数列。"),
-        ("Builds a list from a starting state: f receives the state and gives `Some([value, next state])` to add a value and go on, or `None` to stop.", "从一个初始状态构造列表：f 接收状态，返回 `Some([值, 下一个状态])` 表示添加一个值并继续，返回 `None` 表示停止。"),
+        ("Builds a list from a starting state: f receives the state and gives `Some([value, next state])` to add a value and go on, or `None` to stop.", "从一个初始状态构造列表：f 接收状态，返回 `Some([值 下一个状态])` 表示添加一个值并继续，返回 `None` 表示停止。"),
         ("Applies f to each element and keeps the values of the `Some(...)` it gives, leaving out the `None`: filtering and transforming at once.", "对每个元素应用 f，保留它返回的 `Some(...)` 里的值，丢掉 `None`：同时完成过滤和转换。"),
         ("The value found by following a path of keys into records, dicts and lists nested in one another (names of fields, keys, positions): `Some(value)`, or `None` as soon as one is missing. For data read with `parse_json`.", "沿着一串键（字段名、键、位置）深入嵌套的记录、字典和列表找到的值：`Some(值)`，一旦缺少某个键就为 `None`。适用于用 `parse_json` 读取的数据。"),
         ("Merges two records or two dicts; for a key in both, f receives the two values and gives the one kept.", "合并两个记录或两个字典；对于两边都有的键，f 接收两个值并返回要保留的那个。"),
@@ -10081,7 +10081,7 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
         ("Waits `seconds` seconds (0.5 for half a second), then the program goes on: between two requests to a web service, or to show something step by step.", "等待 `seconds` 秒（0.5 是半秒），然后程序继续运行：用在两次请求网络服务之间，或者用来一步一步地展示内容。"),
         ("A new random identifier (UUID version 4): a text of 36 characters, to name the records of a database or files. Its numbers come from `random` (`random_seed` makes them repeatable): it is not for secrets.", "一个新的随机标识符（UUID 第 4 版）：一个 36 个字符的文本，用来给数据库的记录或文件命名。它的数字来自 `random`（`random_seed` 让它们可以重现）：它不能用于机密。"),
         ("The SHA-256 digest of a text (of its UTF-8 bytes), in 64 hexadecimal digits: to check that a text or a file did not change. Not for passwords, which need a slow hash.", "文本（它的 UTF-8 字节）的 SHA-256 摘要，由 64 个十六进制数字组成：用来检查文本或文件有没有改变。不能用于密码，密码需要慢速的哈希。"),
-        ("Cuts a web address into its parts: `Ok({scheme, user, password, host, port, path, query, fragment})`, or `Err(message)` if it is not a web address. The parts are texts as written, still encoded (empty when absent: `url_decode` decodes them, `parse_query` reads the query), except `port`, an `Option`; the scheme and the host are in lower case.", "把网址拆成各个部分：`Ok({scheme, user, password, host, port, path, query, fragment})`；如果不是网址，则为 `Err(message)`。各部分都是按原样写的文本，仍然是编码过的（缺少时为空：`url_decode` 可以解码它们，`parse_query` 可以读取查询部分），只有 `port` 是 `Option`；协议和主机名都是小写。"),
+        ("Cuts a web address into its parts: `Ok({scheme user password host port path query fragment})`, or `Err(message)` if it is not a web address. The parts are texts as written, still encoded (empty when absent: `url_decode` decodes them, `parse_query` reads the query), except `port`, an `Option`; the scheme and the host are in lower case.", "把网址拆成各个部分：`Ok({scheme user password host port path query fragment})`；如果不是网址，则为 `Err(message)`。各部分都是按原样写的文本，仍然是编码过的（缺少时为空：`url_decode` 可以解码它们，`parse_query` 可以读取查询部分），只有 `port` 是 `Option`；协议和主机名都是小写。"),
         ("Reads the query of a web address (what follows the `?`, like `q=caf%C3%A9&page=2`) into a dict of texts, decoded (`+` is a space). A name given several times keeps its last value. Never fails: what cannot be decoded stays as it is.", "把网址的查询部分（`?` 后面的内容，比如 `q=caf%C3%A9&page=2`）读成一个由文本组成的字典，并且已经解码（`+` 是空格）。同一个名字出现多次时保留最后一个值。从不失败：无法解码的部分保持原样。"),
         ("Writes a record or a dict as the query of a web address: `name=value` joined by `&`, encoded like `url_encode`. A value that is not a text is shown as `print` shows it; a list gives the name once for each element.", "把记录或字典写成网址的查询部分：用 `&` 连接的 `name=value`，编码方式和 `url_encode` 一样。不是文本的值按 `print` 显示它的方式写出；列表会为每个元素各写一次名字。"),
         (r#"More functions on lists
@@ -10093,8 +10093,8 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
   rotate_by([1 2 3] 1)                 # [2, 3, 1]
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
-  permutations(xs)   cartesian_product(xs, ys)   unzip(pairs)   zip(xs, ys, zs)
-  filter_map(xs, f)   chunk_by(xs, f)   unique_by(xs, f)   count_by(xs, f)"#, r#"列表的更多函数
+  permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"#, r#"列表的更多函数
   find_index([3 8 5] is_even)          # Some(1)
   sort_desc([3 1 2])                    # [3, 2, 1]（带键时用 sort_by_desc）
   tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
@@ -10103,8 +10103,8 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
   rotate_by([1 2 3] 1)                 # [2, 3, 1]
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
-  permutations(xs)   cartesian_product(xs, ys)   unzip(pairs)   zip(xs, ys, zs)
-  filter_map(xs, f)   chunk_by(xs, f)   unique_by(xs, f)   count_by(xs, f)"#),
+  permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"#),
         (r##"More functions on texts
   format(3.14159 ".2f")         # "3.14"  (the format specs of Python: ">8", ",d", ".1%", "#x"...)
   center("hi" 6 "*")           # "**hi**"
@@ -10115,7 +10115,7 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
   snake_case("helloWorld")       # "hello_world"  (and camel_case, kebab_case)
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(text 40)            # lines of at most 40 characters
-  to_base(255, 16)   from_base("ff", 16)    # "ff" and Ok(255)
+  to_base(255 16)   from_base("ff" 16)    # "ff" and Ok(255)
   edit_distance("kitten" "sitting")        # 3"##, r##"文本的更多函数
   format(3.14159 ".2f")         # "3.14"（Python 的格式说明：">8"、",d"、".1%"、"#x"……）
   center("hi" 6 "*")           # "**hi**"
@@ -10126,7 +10126,7 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
   snake_case("helloWorld")       # "hello_world"（还有 camel_case、kebab_case）
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(text 40)            # 每行最多 40 个字符
-  to_base(255, 16)   from_base("ff", 16)    # "ff" 和 Ok(255)
+  to_base(255 16)   from_base("ff" 16)    # "ff" 和 Ok(255)
   edit_distance("kitten" "sitting")        # 3"##),
         (r#"More functions on records and dicts
   dig(data ["user" "langs" 0])           # Some(...), or None: deep inside
@@ -10134,13 +10134,13 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
   merge_with(a b fn(x y) = x + y)        # f decides for a key in both
   update(counts "apples" 1 fn(n) = n + 1)  # +1, or 1 when missing
   invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
-  map_keys(r, upper)   symmetric_difference(s, t)   is_disjoint(s, t)"#, r#"记录和字典的更多函数
+  map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"#, r#"记录和字典的更多函数
   dig(data ["user" "langs" 0])           # Some(...) 或 None：深入内部
   select_keys(person ["name" "age"])      # 只保留这些键（reject_keys：去掉它们）
   merge_with(a b fn(x y) = x + y)        # 两边都有的键由 f 决定
   update(counts "apples" 1 fn(n) = n + 1)  # 加 1，缺少时为 1
   invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
-  map_keys(r, upper)   symmetric_difference(s, t)   is_disjoint(s, t)"#),
+  map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"#),
         (r#"More helpers
   unwrap_or_else(x, fn(e) = ...)   # the default, computed only when it is needed
   expect(x "a config file")       # like unwrap, with your message if it fails
@@ -10376,12 +10376,12 @@ Same as: {} (its REBOL names)"#, r#"
         ("to give `{name}` a value, write `{name} = ...`: `{name}: value` is how REBOL writes it, but in Rythme a `:` after a name starts its type, as in `total: Int = 10`", r#"要给 `{name}` 一个值，写 `{name} = ...`：`{name}: 值` 是 REBOL 的写法，但在 Rythme 中，名字后面的 `:` 开始它的类型，比如 `total: Int = 10`"#),
         ("`either condition [a] [b]` is written `if condition then a else b`", r#"`either 条件 [a] [b]` 写作 `if 条件 then a else b`"#),
         ("functions are written `fn name(x) = x * 2`, without parameters `fn hello() = print(\"hi\")`, and anonymous ones `fn(x) = x * 2`", r#"函数写作 `fn name(x) = x * 2`，没有参数时写 `fn hello() = print("hi")`，匿名函数写 `fn(x) = x * 2`"#),
-        ("`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `rejoin([a, b])`", r#"`print` 写出一整行：先构造文本，用 `"{{a}}{{b}}"` 或 `rejoin([a, b])`"#),
+        ("`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `rejoin([a b])`", r#"`print` 写出一整行：先构造文本，用 `"{{a}}{{b}}"` 或 `rejoin([a b])`"#),
         ("Rythme has no loops. Work on the whole list (`each`, `map`, `filter`, `fold`, `1..10`), or write a recursive function. See `rythme help functional`.", r#"Rythme 没有循环。处理整个列表（`each`、`map`、`filter`、`fold`、`1..10`），或者写一个递归函数。见 `rythme help functional`。"#),
-        ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result, default)` keeps a default", r#"在 Rythme 中错误是值：可能失败的操作给出 `Ok(值)` 或 `Err(消息)`；`unwrap_or(结果, 默认值)` 保留一个默认值"#),
+        ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default", r#"在 Rythme 中错误是值：可能失败的操作给出 `Ok(值)` 或 `Err(消息)`；`unwrap_or(结果 默认值)` 保留一个默认值"#),
         ("`exit()` stops the program (`quit` too)", r#"`exit()` 停止程序（`quit` 也可以）"#),
         ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"没有 `make`：直接写一个记录，比如 `{{name: "Ada", age: 36}}`，或者一个修改过的副本，`{{..person, age: 37}}`"#),
-        ("write `get(list, i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"写 `get(list, i)`：一个 Option，位置从 0 开始数（`get(xs 1)` 是第二个元素）；如果缺少，`xs[1]` 会停止程序"#),
+        ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"写 `get(list i)`：一个 Option，位置从 0 开始数（`get(xs 1)` 是第二个元素）；如果缺少，`xs[1]` 会停止程序"#),
         ("`rythme help builtins` lists every built-in function, and `help(f)` explains one", r#"`rythme help builtins` 列出所有内置函数，`help(f)` 解释其中一个"#),
         (r#"COMING FROM REBOL
 
@@ -10427,8 +10427,8 @@ What is written differently
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada", age: 36}
-  append xs 4                   push(xs, 4): a new list, xs stays as it was
-  pick xs 2                     get(xs, 1): an Option, positions from 0
+  append xs 4                   push(xs 4): a new list, xs stays as it was
+  pick xs 2                     get(xs 1): an Option, positions from 0
   attempt [...], try            Ok(x) or Err(message), and ? to pass it on
   switch, case                  match value ... end, one case per line
   parse                         split, find_all, captures: regular
@@ -10478,8 +10478,8 @@ REBOL 名字，完全相同的函数（见 rythme help builtins）
   f a b                         f(a b)，或在行首写 f a b
   ; 注释                        # 注释
   obj/field, make object! [...] obj.field，以及记录 {name: "Ada", age: 36}
-  append xs 4                   push(xs, 4)：一个新列表，xs 保持不变
-  pick xs 2                     get(xs, 1)：一个 Option，位置从 0 开始
+  append xs 4                   push(xs 4)：一个新列表，xs 保持不变
+  pick xs 2                     get(xs 1)：一个 Option，位置从 0 开始
   attempt [...], try            Ok(x) 或 Err(消息)，用 ? 传递下去
   switch, case                  match 值 ... end，每行一个情况
   parse                         split、find_all、captures：正则表达式

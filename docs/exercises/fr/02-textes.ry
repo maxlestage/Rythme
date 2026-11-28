@@ -7,8 +7,8 @@
 #   Écrivez les quatre fonctions ci-dessous pour que leurs tests passent :
 #   - `saluer(nom)` donne "Bonjour, Ada !" pour "Ada" ;
 #   - `crier(texte)` donne le texte en majuscules suivi de " !" ;
-#   - `initiales(prenom, nom)` donne "A.L." pour "Ada" et "Lovelace" ;
-#   - `presenter(nom, age)` donne "Ada a 36 ans.".
+#   - `initiales(prenom nom)` donne "A.L." pour "Ada" et "Lovelace" ;
+#   - `presenter(nom age)` donne "Ada a 36 ans.".
 #
 # Indices
 #   1. "Bonjour, {nom} !" insère la valeur de `nom` dans le texte.

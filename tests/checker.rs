@@ -54,7 +54,7 @@ fn operators_used_with_the_wrong_kinds_of_values() {
     finds("print(1 + [2])", "E005", "cannot use `+` with Int and List");
     finds("print(-\"a\")", "E005", "cannot use `-` on Text \"a\"");
     finds("print(not 3)", "E005", "a condition must be `true` or `false`, but this is Int 3");
-    finds("print(\"ab\" * 2)", "E005", "repeat(x, n)");
+    finds("print(\"ab\" * 2)", "E005", "repeat(x n)");
     finds("print({a: 1} < {a: 2})", "E005", "cannot use `<` with Record and Record");
     finds("print(true + 1)", "E005", "cannot use `+` with Bool and Int");
     finds("print(len([1]) and true)", "E005", "a condition must be");
@@ -81,22 +81,22 @@ fn conditions_that_are_not_true_or_false() {
 fn built_in_functions_given_the_wrong_kind_of_value() {
     finds("print(len(5))", "E005", "`len` expects a text, a list, a record, a dict or a set as argument 1, but got Int 5");
     finds("print(upper(3))", "E005", "`upper` expects a text as argument 1");
-    finds("print(map(5, fn(x) = x))", "E005", "`map` expects a list, a set, an Option or a Result as argument 1");
-    finds("print(map([1], 5))", "E005", "`map` expects a function as argument 2");
+    finds("print(map(5 fn(x) = x))", "E005", "`map` expects a list, a set, an Option or a Result as argument 1");
+    finds("print(map([1] 5))", "E005", "`map` expects a function as argument 2");
     finds("print(\"a,b\".split(1))", "E005", "`split` expects a text as argument 2");
     finds("n = 3\nprint(n |> upper)", "E005", "`upper` expects a text as argument 1, but got a value of type Int");
     finds("print(unwrap(3))", "E005", "an Option or a Result");
-    finds("print([1, 2] |> filter(fn(x) = x * 2))", "E005", "the function given to `filter` must return true or false");
-    finds("print(fold([1, 2], 0, fn(x) = x))", "E004", "`fold` gives 2 argument(s) to this function, but it takes 1");
-    finds("print(pow(\"2\", 3))", "E005", "cannot use `**` with Text and Int");
+    finds("print([1 2] |> filter(fn(x) = x * 2))", "E005", "the function given to `filter` must return true or false");
+    finds("print(fold([1 2] 0 fn(x) = x))", "E004", "`fold` gives 2 argument(s) to this function, but it takes 1");
+    finds("print(pow(\"2\" 3))", "E005", "cannot use `**` with Text and Int");
 }
 
 #[test]
 fn values_that_are_not_functions() {
     finds("x = 5\nprint(x(1))", "E009", "`x` is not a function");
     finds("r = {a: 1}\nprint(r.a(2))", "E009", "the field `a` is not a function");
-    finds("double = fn(x) = x * 2\nprint(double(1, 2))", "E004", "`double` takes 1 argument, but 2 were given");
-    finds("print((fn(a, b) = a + b)(1))", "E004", "takes 2 arguments, but 1 was given");
+    finds("double = fn(x) = x * 2\nprint(double(1 2))", "E004", "`double` takes 1 argument, but 2 were given");
+    finds("print((fn(a b) = a + b)(1))", "E004", "takes 2 arguments, but 1 was given");
 }
 
 #[test]
@@ -104,12 +104,12 @@ fn fields_that_records_and_constructors_do_not_have() {
     let e = finds("ada = {name: \"Ada\", born: 1815}\nprint(ada.nmae)", "E010", "this record has no field `nmae`");
     assert!(e.contains("did you mean `name`?") && e.contains("its fields are: `name`, `born`"), "{e}");
     finds("older = {..{name: \"Ada\"}, age: 36}\nprint(older.agee)", "E010", "did you mean `age`?");
-    finds("print([{a: 1}, {a: 2}] |> map(fn(r) = r.b))", "E010", "this record has no field `b`");
+    finds("print([{a: 1} {a: 2}] |> map(fn(r) = r.b))", "E010", "this record has no field `b`");
     finds("print({a: 1}[\"b\"])", "E010", "this record has no field `b`");
-    let e = finds("type Shape = Circle(radius) | Rect(width, height)\nprint(Circle(1.0).raduis)", "E010", "`Circle` has no field `raduis`");
+    let e = finds("type Shape = Circle(radius) | Rect(width height)\nprint(Circle(1.0).raduis)", "E010", "`Circle` has no field `raduis`");
     assert!(e.contains("did you mean `radius`?"), "{e}");
     finds(
-        "type Shape = Circle(radius) | Rect(width, height)\nfn make(n) = if n > 0 then Circle(n) else Rect(n, n)\nprint(make(1).depth)",
+        "type Shape = Circle(radius) | Rect(width height)\nfn make(n) = if n > 0 then Circle(n) else Rect(n n)\nprint(make(1).depth)",
         "E010",
         "no variant of `Shape` has a field `depth`",
     );
@@ -119,10 +119,10 @@ fn fields_that_records_and_constructors_do_not_have() {
 #[test]
 fn patterns_that_never_match_the_value() {
     finds("print(match \"abc\"\n  [x, ..rest] -> x\nend)", "E006", "no case of this `match` handles Text \"abc\"");
-    finds("[a, b] = 5\nprint(a, b)", "E006", "the value Int 5 does not match this pattern");
-    finds("print([1, 2] |> map(fn([a, b]) = a + b))", "E006", "this function receives a value of type Int");
+    finds("[a, b] = 5\nprint(a b)", "E006", "the value Int 5 does not match this pattern");
+    finds("print([1 2] |> map(fn([a b]) = a + b))", "E006", "this function receives a value of type Int");
     let e = finds(
-        "type Shape = Circle(r) | Rect(w, h)\nfn area(Circle(r)) = r * r\nfn area(Rect(w, h)) = w * h\nprint(area(5))",
+        "type Shape = Circle(r) | Rect(w h)\nfn area(Circle(r)) = r * r\nfn area(Rect(w h)) = w * h\nprint(area(5))",
         "E006",
         "no definition of `area` accepts these arguments: area(5)",
     );
@@ -152,7 +152,7 @@ fn several_mistakes_are_reported_at_once() {
 fn comparisons_that_are_always_false() {
     warns("x = 1\nprint(x == \"1\")", "W006", "this comparison is always false: Int and Text are never equal");
     warns("x = len(\"ab\")\nprint(x != \"2\")", "W006", "this comparison is always true");
-    warns("scores = {ada: 19}\nprint(get(scores, \"ada\") == 19)", "W006", "to look inside an Option");
+    warns("scores = {ada: 19}\nprint(get(scores \"ada\") == 19)", "W006", "to look inside an Option");
     warns("n = 0\nprint(n == None)", "W006", "Int and Option are never equal");
 }
 
@@ -164,7 +164,7 @@ fn cases_handled_twice() {
         "this case already handles these values",
     );
     warns("fn f(0) = 1\nfn f(0) = 2\nfn f(_) = 3\nprint(f(0))", "W004", "this definition already accepts these arguments");
-    warns("fn f([x, ..]) = x\nfn f([a, b]) = a + b\nfn f(_) = 0\nprint(f([1]))", "W004", "can never be used");
+    warns("fn f([x ..]) = x\nfn f([a b]) = a + b\nfn f(_) = 0\nprint(f([1]))", "W004", "can never be used");
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn ranges_in_patterns() {
     quiet(&m("  1..9 if x > 3 -> \"big digit\"\n  1..9 -> \"digit\""));
     quiet(&m("  3..3 -> \"three\"\n  0..2 | 4..9 -> \"digit\""));
     quiet(&m("  0..4 -> \"a\"\n  5..9 -> \"b\"\n  4.5 -> \"between\"\n  4.1..4.9 -> \"between\""));
-    quiet("fn f(1..5, 1) = 1\nfn f(1..5, 2) = 2\nfn f(_, _) = 3\nprint(f(1, 2))");
+    quiet("fn f(1..5 1) = 1\nfn f(1..5 2) = 2\nfn f(_ _) = 3\nprint(f(1 2))");
     quiet("fn f(1..5) = 1\nfn f(n) if n < 0 = 2\nfn f(_) = 3\nprint(f(1))");
     quiet("print(match [1, 2]\n  [0..1, _] -> 1\n  [_, 0..5] -> 2\n  _ -> 3\nend)");
 }
@@ -222,23 +222,23 @@ fn texts_that_start_with_a_text() {
 fn tests_that_check_nothing() {
     let file = temp_file(
         "empty_tests.ry",
-        "test \"length\" = len([1, 2])\ntest \"shown\"\n  print(upper(\"total\"))\nend\ntest \"good\" = assert_eq(sum([1, 2]), 3)\n",
+        "test \"length\" = len([1 2])\ntest \"shown\"\n  print(upper(\"total\"))\nend\ntest \"good\" = assert_eq(sum([1 2]) 3)\n",
     );
     let r = rythme(&["check", file.to_str().unwrap()]);
     assert_eq!(r.code, 0, "{}", r.stderr);
     assert_eq!(r.stderr.matches("warning[W007]").count(), 2, "{}", r.stderr);
     // These fail when something in them stops with an error.
-    quiet("test \"parse\" = unwrap(parse_int(\"4\"))\ntest \"index\" = [1, 2][1]\ntest \"sum\" = sum([1, 2])\ntest \"read\" = len(unwrap(read_file(\"x.ry\")))\nfn double(x) = x * 2\ntest \"user\" = double(2)");
+    quiet("test \"parse\" = unwrap(parse_int(\"4\"))\ntest \"index\" = [1, 2][1]\ntest \"sum\" = sum([1 2])\ntest \"read\" = len(unwrap(read_file(\"x.ry\")))\nfn double(x) = x * 2\ntest \"user\" = double(2)");
 }
 
 #[test]
 fn results_of_functions_without_effect_that_are_lost() {
-    warns("numbers = [1, 2]\npush(numbers, 4)\nprint(numbers)", "W008", "the result of `push` is lost");
+    warns("numbers = [1, 2]\npush(numbers 4)\nprint(numbers)", "W008", "the result of `push` is lost");
     warns("numbers = [3, 1]\nnumbers.reverse()\nprint(numbers)", "W008", "`reverse(x)` gives a new value");
     warns("fn f(name)\n  name |> upper\n  name\nend\nprint(f(\"a\"))", "W008", "the result of `upper` is lost");
     // The last line gives the value; effects, and conversions that may stop the program, are not lost.
-    quiet("fn add(xs) = push(xs, 4)\nfn f(xs)\n  print(len(xs))\n  push(xs, 1)\nend\nprint(add([1]), f([2]))");
-    quiet("xs = [1, 2]\nxs |> map(fn(x) = print(x))\nunwrap(first(xs))\nint(\"42\")\neach(xs, fn(x) = push([x], x))\nprint(sort(xs))");
+    quiet("fn add(xs) = push(xs 4)\nfn f(xs)\n  print(len(xs))\n  push(xs 1)\nend\nprint(add([1]) f([2]))");
+    quiet("xs = [1, 2]\nxs |> map(fn(x) = print(x))\nunwrap(first(xs))\nint(\"42\")\neach(xs fn(x) = push([x] x))\nprint(sort(xs))");
     // These stop the program on a bad value: a line may call them only for that.
     quiet("x = 4\nsqrt(x)\nsum([x])\nsort([x])\nmin([x])\nprint(x)");
 }
@@ -264,27 +264,27 @@ fn a_call_on_the_right_of_and_or_must_give_a_bool() {
     finds("print(true and len(\"ab\"))", "E005", "a condition must be `true` or `false`, but this is a value of type Int");
     finds("fn describe(x) = \"small\"\nfn check(x) = x > 0 or describe(x)\nprint(check(0))", "E005", "a condition must be");
     // When what it gives is not known, it is checked while running.
-    quiet("fn both(a, f) = a and f()\nprint(both(true, fn() = true), both(false, fn() = 5))");
+    quiet("fn both(a f) = a and f()\nprint(both(true fn() = true) both(false fn() = 5))");
 }
 
 #[test]
 fn values_of_one_type_are_ordered_by_constructor() {
-    quiet("print(None < Some(0), sort([Some(2), None]), max([None, Some(3)]), sort([Err(1), Ok(2)]), Ok(5) < Err(1))");
-    quiet("type Size = Small | Medium | Large\nfn biggest(xs) = max(xs)\nprint(Small < Large, sort([Large, Small]), biggest([Medium, Small]))");
-    quiet("print(1 < 1.5, 9007199254740993 > 9007199254740992.0, [1.0] < [1, 2], min(2, 1.5))");
+    quiet("print(None < Some(0) sort([Some(2) None]) max([None Some(3)]) sort([Err(1) Ok(2)]) Ok(5) < Err(1))");
+    quiet("type Size = Small | Medium | Large\nfn biggest(xs) = max(xs)\nprint(Small < Large sort([Large Small]) biggest([Medium Small]))");
+    quiet("print(1 < 1.5 9007199254740993 > 9007199254740992.0 [1.0] < [1 2] min(2 1.5))");
 }
 
 #[test]
 fn functions_that_are_never_called_are_not_checked_against_their_caller() {
-    quiet("print(map(None, fn(a, b) = a), filter([], fn(x) = 1), fold([], 0, fn(x) = x))");
-    finds("print(map(Some(1), fn(a, b) = a))", "E004", "`map` gives 1 argument(s) to this function, but it takes 2");
+    quiet("print(map(None fn(a b) = a) filter([] fn(x) = 1) fold([] 0 fn(x) = x))");
+    finds("print(map(Some(1) fn(a b) = a))", "E004", "`map` gives 1 argument(s) to this function, but it takes 2");
 }
 
 #[test]
 fn a_value_hiding_a_built_in_is_the_built_in_until_its_line_runs() {
     let r = rythme(&[
         "-e",
-        "fn label(x) = text(x)\na = label(1)\ntext = \"hello\"\nfn c() = [1, 2].len()\nb = c()\nlen = 3\nprint(a, b, text, len)",
+        "fn label(x) = text(x)\na = label(1)\ntext = \"hello\"\nfn c() = [1, 2].len()\nb = c()\nlen = 3\nprint(a b text len)",
     ]);
     assert_eq!(r.stdout.trim(), "1 2 hello 3", "{}", r.stderr);
     assert!(!r.stderr.contains("error"), "{}", r.stderr);
@@ -292,7 +292,7 @@ fn a_value_hiding_a_built_in_is_the_built_in_until_its_line_runs() {
 
 #[test]
 fn a_record_that_may_have_more_fields_may_hold_the_function_called() {
-    quiet("fn f(x) = x\nr = put({a: 1}, \"f\", fn(x) = x + 1)\nprint(r.f(1), f(2))");
+    quiet("fn f(x) = x\nr = put({a: 1} \"f\" fn(x) = x + 1)\nprint(r.f(1) f(2))");
 }
 
 /// Runs lines in the interactive mode; returns everything it printed.
@@ -346,17 +346,17 @@ fn constructors_defined_again_in_the_interactive_mode_belong_to_their_last_type(
 
 #[test]
 fn assertions_that_can_never_pass() {
-    let e = finds("test \"parse\" = assert_eq(parse_int(\"3\"), 3)", "E015", "this assertion always fails: Result and Int are never equal");
+    let e = finds("test \"parse\" = assert_eq(parse_int(\"3\") 3)", "E015", "this assertion always fails: Result and Int are never equal");
     assert!(e.contains("Ok(3)"), "{e}");
-    finds("test \"t\" = assert_eq(len(\"ab\"), \"2\")", "E015", "Int and Text are never equal");
-    quiet("test \"numbers\" = assert_eq(1, 1.0)\ntest \"same\" = assert_eq(parse_int(\"3\"), Ok(3))\nfn f(x) = x\ntest \"any\" = assert_eq(f(1), 1)");
+    finds("test \"t\" = assert_eq(len(\"ab\") \"2\")", "E015", "Int and Text are never equal");
+    quiet("test \"numbers\" = assert_eq(1 1.0)\ntest \"same\" = assert_eq(parse_int(\"3\") Ok(3))\nfn f(x) = x\ntest \"any\" = assert_eq(f(1) 1)");
 }
 
 #[test]
 fn functions_shown_instead_of_their_value() {
     warns("fn greeting() = \"hello\"\nprint(\"{greeting}!\")", "W009", "call it: `greeting()`");
     warns("print(len)", "W009", "this shows a function, not a value");
-    quiet("fn greeting() = \"hello\"\nprint(\"{greeting()}!\", greeting())\nhelp(greeting)");
+    quiet("fn greeting() = \"hello\"\nprint(\"{greeting()}!\" greeting())\nhelp(greeting)");
 }
 
 #[test]
@@ -377,30 +377,30 @@ fn every_new_code_is_explained_in_both_languages() {
 
 #[test]
 fn names_that_hide_others_have_their_own_type() {
-    quiet("x = 5\nfn shout(x) = upper(x) + \"!\"\nprint(shout(\"hey\"), x + 1)");
-    quiet("x = 5\ny = do\n  x = \"inner\"\n  x + \"!\"\nend\nprint(y, x * 2)");
+    quiet("x = 5\nfn shout(x) = upper(x) + \"!\"\nprint(shout(\"hey\") x + 1)");
+    quiet("x = 5\ny = do\n  x = \"inner\"\n  x + \"!\"\nend\nprint(y x * 2)");
     quiet("fn f()\n  len = fn(t) = 0\n  len(5)\nend\nprint(f())");
     quiet("fn f(len) = len(3)\nprint(f(fn(n) = n + 1))");
     // A function of the program that hides a built-in one is not checked like it.
-    let r = rythme(&["-e", "fn upper(n) = n * 2\nprint(upper(21), 3.upper())"]);
+    let r = rythme(&["-e", "fn upper(n) = n * 2\nprint(upper(21) 3.upper())"]);
     assert_eq!(r.stdout.trim(), "42 6", "{}", r.stderr);
     assert!(r.stderr.contains("W003") && !r.stderr.contains("error"), "{}", r.stderr);
 }
 
 #[test]
 fn parameters_and_closures_stay_unknown() {
-    quiet("fn id(x) = x\nprint(id(1) + 1, id(\"a\") + \"b\", id([1]) + [2])");
-    quiet("fn adder(n) = fn(v) = v + n\nadd = adder(2)\nprint(add(40), adder(\"a\")(\"b\"))");
-    quiet("fn describe(v) = if type_of(v) == \"Int\" then v + 1 else v\nprint(describe(1), describe(\"a\"))");
-    quiet("fn first_or(xs, d) = unwrap_or(first(xs), d)\nprint(first_or([1], 0) + 1, first_or([], \"x\") + \"y\")");
+    quiet("fn id(x) = x\nprint(id(1) + 1 id(\"a\") + \"b\" id([1]) + [2])");
+    quiet("fn adder(n) = fn(v) = v + n\nadd = adder(2)\nprint(add(40) adder(\"a\")(\"b\"))");
+    quiet("fn describe(v) = if type_of(v) == \"Int\" then v + 1 else v\nprint(describe(1) describe(\"a\"))");
+    quiet("fn first_or(xs d) = unwrap_or(first(xs) d)\nprint(first_or([1] 0) + 1 first_or([] \"x\") + \"y\")");
 }
 
 #[test]
 fn recursive_functions_get_their_types() {
     quiet("fn fact(0) = 1\nfn fact(n) = n * fact(n - 1)\nprint(fact(5) + 0.5)");
     quiet("fn even(0) = true\nfn even(n) = odd(n - 1)\nfn odd(0) = false\nfn odd(n) = even(n - 1)\nprint(even(10) and odd(3))");
-    quiet("fn countdown(0, acc) = acc\nfn countdown(n, acc) = countdown(n - 1, acc + 1)\nprint(countdown(10, 0) + 1)");
-    quiet("fn wrap(0) = []\nfn wrap(n) = [wrap(n - 1)]\nprint(wrap(3), len(wrap(2)))");
+    quiet("fn countdown(0 acc) = acc\nfn countdown(n acc) = countdown(n - 1 acc + 1)\nprint(countdown(10 0) + 1)");
+    quiet("fn wrap(0) = []\nfn wrap(n) = [wrap(n - 1)]\nprint(wrap(3) len(wrap(2)))");
     finds("fn fact(0) = 1\nfn fact(n) = n * fact(n - 1)\nprint(fact(3) + \"!\")", "E005", "cannot use `+` with Int/Float and Text");
 }
 
@@ -416,14 +416,14 @@ fn calls_that_always_fail_from_what_functions_do_with_their_parameters() {
     finds("fn double(x) = x * 2\nfn quad(x) = double(double(x))\nprint(quad(\"a\"))", "E005", "cannot use `*` with Text and Int");
     finds("fn name_of(p) = p.name\nprint(name_of(3))", "E010", "Int 3 has no fields");
     // Ruby style: `t.upcase` calls `upcase(t)` (the Ruby name of `upper`) when `t` has no such field.
-    quiet("fn shout(t) = t.upcase + \"!\"\nprint(shout(\"hi\"), shout({upcase: \"HO\"}))");
+    quiet("fn shout(t) = t.upcase + \"!\"\nprint(shout(\"hi\") shout({upcase: \"HO\"}))");
     finds("fn shout(t) = t.upcase\nprint(shout(3))", "E005", "`upper` expects a text as argument 1, but got Int 3");
     finds("fn total(xs) = xs.sum { |x| x * 2 }\nprint(total(\"abc\"))", "E005", "`sum` expects a list as argument 1");
     // Symbols in patterns: the parameter must be one.
     finds("fn name(:ok) = \"fine\"\nfn name(:error) = \"bad\"\nprint(name(1))", "E006", "name(1)");
-    quiet("fn name(:ok) = \"fine\"\nfn name(_) = \"bad\"\nprint(name(:ok), name(1), [10 ** 20].sum { |x| x * 2 })");
-    finds("fn twice(f, x) = f(f(x))\nprint(twice(3, 4))", "E009", "`f` is not a function");
-    finds("fn count([]) = 0\nfn count([_, ..rest]) = 1 + count(rest)\nfn size(xs) = count(xs)\nprint(size(\"ab\"))", "E006", "count");
+    quiet("fn name(:ok) = \"fine\"\nfn name(_) = \"bad\"\nprint(name(:ok) name(1) [10 ** 20].sum { |x| x * 2 })");
+    finds("fn twice(f x) = f(f(x))\nprint(twice(3 4))", "E009", "`f` is not a function");
+    finds("fn count([]) = 0\nfn count([_ ..rest]) = 1 + count(rest)\nfn size(xs) = count(xs)\nprint(size(\"ab\"))", "E006", "count");
     finds("fn sign(n) if n < 0 = -1\nfn sign(_) = 1\nprint(sign(\"a\"))", "E005", "cannot use `<` with Text and Int");
     finds("fn main()\n  fn half(n) = n / 2\n  print(half(\"x\"))\nend\nmain()", "E005", "cannot use `/` with Text and Int");
     finds(
@@ -431,36 +431,38 @@ fn calls_that_always_fail_from_what_functions_do_with_their_parameters() {
         "E005",
         "a condition must be `true` or `false`, but this is Int 0",
     );
-    finds("fn total(xs) = fold(xs, 0, fn(a, b) = a + b)\nprint(total(\"abc\"))", "E005", "`fold` expects a list");
+    finds("fn total(xs) = fold(xs 0 fn(a b) = a + b)\nprint(total(\"abc\"))", "E005", "`fold` expects a list");
 }
 
 #[test]
 fn calls_that_may_work_are_not_reported() {
     // Polymorphic functions, and functions never called.
-    quiet("fn twice(x) = x + x\nfn area(side) = side * side\nprint(twice(1), twice(\"a\"), twice([1]))");
-    quiet("fn apply(f, x) = f(x)\nprint(apply(len, \"ab\"), apply(fn(v) = v * 2, 3), apply(Some, 1))");
+    quiet("fn twice(x) = x + x\nfn area(side) = side * side\nprint(twice(1) twice(\"a\") twice([1]))");
+    quiet("fn apply(f x) = f(x)\nprint(apply(len \"ab\") apply(fn(v) = v * 2 3) apply(Some 1))");
     // Recursion, and definitions by pattern.
-    quiet("fn size([]) = 0\nfn size([_, ..r]) = 1 + size(r)\nfn sum_to(0) = 0\nfn sum_to(n) = n + sum_to(n - 1)\nprint(size([1, 2]), sum_to(3))");
-    quiet("fn describe(0) = \"zero\"\nfn describe(\"\") = \"empty\"\nfn describe(x) = \"other\"\nprint(describe(true), describe([1]))");
-    quiet("fn first_or([x, ..], _) = x * 2\nfn first_or(_, d) = d\nprint(first_or(\"ab\", 0), first_or([1], 0))");
+    quiet(
+        "fn size([]) = 0\nfn size([_ ..r]) = 1 + size(r)\nfn sum_to(0) = 0\nfn sum_to(n) = n + sum_to(n - 1)\nprint(size([1 2]) sum_to(3))",
+    );
+    quiet("fn describe(0) = \"zero\"\nfn describe(\"\") = \"empty\"\nfn describe(x) = \"other\"\nprint(describe(true) describe([1]))");
+    quiet("fn first_or([x ..] _) = x * 2\nfn first_or(_ d) = d\nprint(first_or(\"ab\" 0) first_or([1] 0))");
     // Guards: a definition after a guard runs when the guard is false.
-    quiet("fn sign(n) if n < 0 = \"neg\"\nfn sign(n) if n > 0 = \"pos\"\nfn sign(_) = \"zero\"\nprint(sign(1), sign(0))");
-    quiet("fn f([x, ..]) if x > 0 = x\nfn f(_) = 0\nprint(f(\"text\"), f([2]))");
+    quiet("fn sign(n) if n < 0 = \"neg\"\nfn sign(n) if n > 0 = \"pos\"\nfn sign(_) = \"zero\"\nprint(sign(1) sign(0))");
+    quiet("fn f([x ..]) if x > 0 = x\nfn f(_) = 0\nprint(f(\"text\") f([2]))");
     // A way that leaves early: `?`, `and`, `or`, `if`, `match`.
-    quiet("fn f(o, x)\n  v = o?\n  Some(v + x)\nend\nprint(f(None, \"a\"))");
-    quiet("fn f(ok, x) = ok and x > 0\nfn g(ok, x) = ok or len(x) > 0\nprint(f(false, \"a\"), g(true, 5))");
-    quiet("fn f(c, x) = if c then x * 2 else 0\nprint(f(false, \"a\"))");
-    quiet("fn f(v) = match v\n  [a, ..] -> a + 1\n  _ -> 0\nend\nprint(f(\"text\"), f([1]))");
+    quiet("fn f(o x)\n  v = o?\n  Some(v + x)\nend\nprint(f(None \"a\"))");
+    quiet("fn f(ok x) = ok and x > 0\nfn g(ok x) = ok or len(x) > 0\nprint(f(false \"a\") g(true 5))");
+    quiet("fn f(c x) = if c then x * 2 else 0\nprint(f(false \"a\"))");
+    quiet("fn f(v) = match v\n  [a, ..] -> a + 1\n  _ -> 0\nend\nprint(f(\"text\") f([1]))");
     // The program may end without an error before the operation.
-    quiet("fn finish(code, rest)\n  exit(code)\n  rest * 2\nend\nfinish(0, \"a\")");
+    quiet("fn finish(code rest)\n  exit(code)\n  rest * 2\nend\nfinish(0 \"a\")");
     quiet("fn bye() = exit(0)\nfn f(x)\n  bye()\n  x * 2\nend\nf(\"a\")");
-    quiet("fn f(x)\n  each([1], fn(v) = exit(0))\n  x * 2\nend\nf(\"a\")");
-    quiet("fn f(g, x)\n  g()\n  x * 2\nend\nf(fn() = exit(0), \"a\")");
+    quiet("fn f(x)\n  each([1] fn(v) = exit(0))\n  x * 2\nend\nf(\"a\")");
+    quiet("fn f(g x)\n  g()\n  x * 2\nend\nf(fn() = exit(0) \"a\")");
     // Fields: records, and values built with a constructor that has them.
-    quiet("type Circle = Circle(radius)\nfn r(c) = c.radius\nfn v(o) = o.value\nprint(r(Circle(2)), r({radius: 3}), v(Some(1)))");
+    quiet("type Circle = Circle(radius)\nfn r(c) = c.radius\nfn v(o) = o.value\nprint(r(Circle(2)) r({radius: 3}) v(Some(1)))");
     quiet("fn call_it(r) = r.go(1)\nprint(call_it({go: fn(v) = v + 1}))");
     // `[...]` on a dict, with a key of any kind.
-    quiet("fn by_name(d) = d[\"k\"]\nfn by_number(d) = d[1]\nfn by_symbol(d) = d[:a]\nprint(by_name({k: 1}), by_name(dict([[\"k\", 2]])), by_number(dict([[1, 3]])), by_symbol(dict([[:a, 4]])))");
+    quiet("fn by_name(d) = d[\"k\"]\nfn by_number(d) = d[1]\nfn by_symbol(d) = d[:a]\nprint(by_name({k: 1}) by_name(dict([[\"k\" 2]])) by_number(dict([[1 3]])) by_symbol(dict([[:a 4]])))");
 }
 
 /// The programs of the repository (examples, benchmarks, exercises and
@@ -491,36 +493,34 @@ fn no_call_of_the_programs_of_the_repository_is_said_to_always_fail() {
 
 #[test]
 fn records_and_their_updates() {
-    quiet("ada = {name: \"Ada\"}\nolder = {..ada, born: 1815}\nprint(older.born + 1, older.name)");
-    quiet("fn with_age(r) = {..r, age: 36}\nprint(with_age({}).age, with_age({name: 1}).name)");
-    quiet("p = put({name: \"Ada\"}, \"city\", \"London\")\nprint(p.city, p.name)");
-    quiet("r = {double: fn(x) = x * 2, sum: fn(a, b) = a + b}\nprint(r.double(21), r.sum(1, 2), 21 |> r.double)");
-    quiet("g = group_by([1, 2, 3], fn(x) = if is_even(x) then \"even\" else \"odd\")\nprint(g.even, g.odd)");
-    quiet("rs = [{a: 1}, {a: 2, b: 3}]\nprint(map(rs, fn(r) = r.a), get(rs[1], \"b\"))");
+    quiet("ada = {name: \"Ada\"}\nolder = {..ada, born: 1815}\nprint(older.born + 1 older.name)");
+    quiet("fn with_age(r) = {..r, age: 36}\nprint(with_age({}).age with_age({name: 1}).name)");
+    quiet("p = put({name: \"Ada\"} \"city\" \"London\")\nprint(p.city p.name)");
+    quiet("r = {double: fn(x) = x * 2, sum: fn(a b) = a + b}\nprint(r.double(21) r.sum(1 2) 21 |> r.double)");
+    quiet("g = group_by([1 2 3] fn(x) = if is_even(x) then \"even\" else \"odd\")\nprint(g.even g.odd)");
+    quiet("rs = [{a: 1}, {a: 2, b: 3}]\nprint(map(rs fn(r) = r.a) get(rs[1] \"b\"))");
 }
 
 #[test]
 fn values_whose_kind_varies_are_not_reported() {
     quiet("x = if len(\"ab\") > 1 then 1 else \"one\"\nprint(if type_of(x) == \"Int\" then x + 1 else x + \"!\")");
-    quiet("mixed = [1, \"a\", true]\nprint(map(mixed, fn(m) = type_of(m)))");
-    quiet(
-        "fn show(v) = match v\n  [a, ..] -> \"list {a}\"\n  \"\" -> \"empty\"\n  n -> \"{n}\"\nend\nprint(show([1]), show(\"\"), show(3))",
-    );
-    quiet("print(1 == 1.0, 2 < 2.5, \"a\" < \"b\", [1, 2] < [1, 3], Some(1) == None, 1 == \"1\")");
+    quiet("mixed = [1, \"a\", true]\nprint(map(mixed fn(m) = type_of(m)))");
+    quiet("fn show(v) = match v\n  [a, ..] -> \"list {a}\"\n  \"\" -> \"empty\"\n  n -> \"{n}\"\nend\nprint(show([1]) show(\"\") show(3))");
+    quiet("print(1 == 1.0 2 < 2.5 \"a\" < \"b\" [1 2] < [1 3] Some(1) == None 1 == \"1\")");
 }
 
 #[test]
 fn options_results_and_question_marks() {
-    quiet("fn add(a, b)\n  x = parse_int(a)?\n  y = parse_int(b)?\n  Ok(x + y)\nend\nprint(add(\"1\", \"2\"), unwrap_or(add(\"x\", \"2\"), 0) + 1)");
-    quiet("o = get({a: 1}, \"a\")\nprint(o == Some(1), o != None, is_some(o), map(o, fn(v) = v + 1))");
-    quiet("print(match first([1, 2])\n  Some(v) -> v + 1\n  None -> 0\nend)");
+    quiet("fn add(a b)\n  x = parse_int(a)?\n  y = parse_int(b)?\n  Ok(x + y)\nend\nprint(add(\"1\" \"2\") unwrap_or(add(\"x\" \"2\") 0) + 1)");
+    quiet("o = get({a: 1} \"a\")\nprint(o == Some(1) o != None is_some(o) map(o fn(v) = v + 1))");
+    quiet("print(match first([1 2])\n  Some(v) -> v + 1\n  None -> 0\nend)");
     quiet("fn g(x) if parse_int(x)? > 0 = Ok(\"pos\")\nfn g(_) = Ok(\"other\")\nprint(g(\"5\"))");
 }
 
 #[test]
 fn single_constructor_types_and_unit() {
-    quiet("type P = P(a, b)\nfn first_of(P(a, _)) = a\nfn first_of(_) = 0\nprint(first_of(P(1, 2)), first_of(7))");
-    quiet("type P = P(a, b)\nprint(match P(1, 2)\n  P(a, b) -> a + b\nend)");
+    quiet("type P = P(a b)\nfn first_of(P(a _)) = a\nfn first_of(_) = 0\nprint(first_of(P(1 2)) first_of(7))");
+    quiet("type P = P(a b)\nprint(match P(1, 2)\n  P(a b) -> a + b\nend)");
     warns("print(match ()\n  () -> 0\n  _ -> 1\nend)", "W004", "this case already handles everything");
 }
 
@@ -529,7 +529,7 @@ fn values_of_used_files_are_known_but_not_what_their_functions_give() {
     let dir = temp_file("lib.ry", "fn triple(x) = x * 3\norigin = {x: 0, y: 0}\nfn upper(t) = t\nloud = fn(t) = text(t)\n");
     let dir = dir.parent().unwrap();
     // `text` is defined again by the program: `loud` then gives what it gives.
-    let main = "use \"lib.ry\"\nfn text(n) = n\nprint(triple(2), upper(3), loud(5) + 1, origin.x + origin.y)\n";
+    let main = "use \"lib.ry\"\nfn text(n) = n\nprint(triple(2) upper(3) loud(5) + 1 origin.x + origin.y)\n";
     std::fs::write(dir.join("main.ry"), main).unwrap();
     let r = rythme(&[dir.join("main.ry").to_str().unwrap()]);
     assert_eq!(r.stdout.trim(), "6 3 6 0", "{}", r.stderr);
@@ -578,7 +578,7 @@ fn the_interactive_mode_checks_the_last_definition_of_a_function() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let file = temp_file("again.ry", "fn k(\"a\") = 1\nx = 2\nfn k(_) = 0\nprint(k(5), k(\"a\"))\n");
+    let file = temp_file("again.ry", "fn k(\"a\") = 1\nx = 2\nfn k(_) = 0\nprint(k(5) k(\"a\"))\n");
     let input = format!(":load {}\nfn m(\"a\") = 1; y = 2; fn m(_) = 0; m(7)\n:quit\n", file.display());
     child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
     let out = child.wait_with_output().unwrap();

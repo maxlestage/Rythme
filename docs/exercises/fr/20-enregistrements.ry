@@ -7,18 +7,18 @@
 # peut démonter un enregistrement : `fn bonjour({nom}) = "Bonjour {nom}"`.
 #
 # Énoncé
-#   Une personne est un enregistrement `{nom, naissance}` ; un point est un
-#   enregistrement `{x, y}`.
-#   - `age_en(personne, annee)` : l'âge de la personne à la fin de l'année ;
+#   Une personne est un enregistrement `{nom naissance}` ; un point est un
+#   enregistrement `{x y}`.
+#   - `age_en(personne annee)` : l'âge de la personne à la fin de l'année ;
 #   - `etiquette(personne)` : un texte comme "Ada (1815)" ;
-#   - `renommee(personne, nom)` : la même personne avec un autre nom ;
-#   - `deplace(point, dx, dy)` : le point déplacé de dx horizontalement et
+#   - `renommee(personne nom)` : la même personne avec un autre nom ;
+#   - `deplace(point dx dy)` : le point déplacé de dx horizontalement et
 #     de dy verticalement ;
-#   - `distance(a, b)` : la distance entre deux points.
+#   - `distance(a b)` : la distance entre deux points.
 #
 # Indices
 #   1. `personne.naissance`, ou un paramètre `{naissance}`.
-#   2. `{..personne, nom: nom}`, qui peut s'écrire `{..personne, nom}`.
+#   2. `{..personne nom: nom}`, qui peut s'écrire `{..personne nom}`.
 #   3. La distance est la racine carrée de (xb - xa)² + (yb - ya)².
 #
 # Vérifiez votre travail :  rythme exercise check 20-enregistrements.ry

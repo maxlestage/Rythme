@@ -286,7 +286,7 @@ fn type_markdown(name: &str) -> String {
         ),
         "Set" => ("Set(Text)", t!("A set of values of this type: `set([1 2])`.", "Un ensemble de valeurs de ce type : `set([1 2])`.")),
         "Dict" => (
-            "Dict(Text, Int)",
+            "Dict(Text Int)",
             t!(
                 "A dictionary: keys of the first type, values of the second.",
                 "Un dictionnaire : des clés du premier type, des valeurs du second."
@@ -297,7 +297,7 @@ fn type_markdown(name: &str) -> String {
             t!("`Some(value)` or `None`: a value that may be missing.", "`Some(valeur)` ou `None` : une valeur qui peut manquer."),
         ),
         "Result" => (
-            "Result(Int, Text)",
+            "Result(Int Text)",
             t!(
                 "`Ok(value)` or `Err(error)`: the result of what may fail.",
                 "`Ok(valeur)` ou `Err(erreur)` : le résultat de ce qui peut échouer."
@@ -1133,7 +1133,9 @@ fn use_completion(cx: &Ctx, a: &Analysis, offset: usize, quote: Option<usize>) -
 
 // ----- signature help -----------------------------------------------------
 
-/// The parameters of a signature like `map(list, f)`, as byte ranges of the label.
+/// The parameters of a signature like `map(list f)`, as byte ranges of the
+/// label. A space separates them (a comma too, as signatures were written),
+/// except inside a written type: `xs: List(Int)`, `f: fn(Int) -> Int`.
 fn params_of(label: &str) -> Vec<(usize, usize)> {
     let Some(open) = label.find('(') else { return Vec::new() };
     // The `)` that closes it: written types have brackets too (`xs: List(Int)`).
@@ -1153,33 +1155,44 @@ fn params_of(label: &str) -> Vec<(usize, usize)> {
         }
     }
     let Some(close) = close else { return Vec::new() };
-    if close <= open + 1 {
-        return Vec::new();
-    }
-    let mut out = Vec::new();
-    let mut start = open + 1;
+    // The words between spaces and commas outside of brackets.
+    let mut words: Vec<(usize, usize)> = Vec::new();
+    let mut start = None;
     let mut depth = 0usize;
     for (i, c) in label[open + 1..close].char_indices() {
+        let at = open + 1 + i;
         match c {
             '(' | '[' | '{' => depth += 1,
             ')' | ']' | '}' => depth = depth.saturating_sub(1),
-            ',' if depth == 0 => {
-                out.push((start, open + 1 + i));
-                start = open + 1 + i + 1;
-                while label[start..].starts_with(' ') {
-                    start += 1;
-                }
-            }
             _ => {}
         }
+        if depth == 0 && (c == ' ' || c == ',') {
+            if let Some(s) = start.take() {
+                words.push((s, at));
+            }
+        } else if start.is_none() {
+            start = Some(at);
+        }
     }
-    out.push((start, close));
+    if let Some(s) = start {
+        words.push((s, close));
+    }
+    // `name:` goes with its type, and `->` with both of its sides.
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    let mut joins = false;
+    for (s, e) in words {
+        let word = &label[s..e];
+        match out.last_mut() {
+            Some(last) if joins || word == "->" => last.1 = e,
+            _ => out.push((s, e)),
+        }
+        joins = word.ends_with(':') || word == "->";
+    }
     out
 }
 
-/// The forms of a signature: a built-in may show several (`random(a, b),
-/// random(list)`); a function of the program shows one, whose written types
-/// may hold `), ` too (`f(xs: List(Int), n: Int)`).
+/// The forms of a signature: a built-in may show several (`random(a b),
+/// random(list)`); a function of the program shows one.
 fn forms_of(label: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut depth = 0usize;
@@ -1486,12 +1499,12 @@ mod tests {
 
     #[test]
     fn parameters_of_a_signature() {
-        let label = "map(list, f)";
-        let p: Vec<&str> = params_of(label).into_iter().map(|(s, e)| &label[s..e]).collect();
-        assert_eq!(p, ["list", "f"]);
-        let label = "print(value, ...)";
-        let p: Vec<&str> = params_of(label).into_iter().map(|(s, e)| &label[s..e]).collect();
-        assert_eq!(p, ["value", "..."]);
+        let params = |label: &'static str| -> Vec<&'static str> { params_of(label).into_iter().map(|(s, e)| &label[s..e]).collect() };
+        assert_eq!(params("map(list f)"), ["list", "f"]);
+        assert_eq!(params("map(list, f)"), ["list", "f"]);
+        assert_eq!(params("print(value ...)"), ["value", "..."]);
+        assert_eq!(params("area(w: Int h: Int) -> Int"), ["w: Int", "h: Int"]);
+        assert_eq!(params("each(xs: List(Int) f: fn(Int) -> Unit)"), ["xs: List(Int)", "f: fn(Int) -> Unit"]);
         assert!(params_of("time()").is_empty());
         assert_eq!(proposed_name("vouliez-vous dire `print` ?"), Some("print"));
     }

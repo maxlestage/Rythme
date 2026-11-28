@@ -54,7 +54,7 @@ fn folders_are_created_listed_and_never_deleted() {
     let dir = folder("folders");
     prints(
         &dir,
-        r#"print(create_folder("a/b/c"), create_folder("a/b"), list_folder("a"), list_folder("a/b/c"))"#,
+        r#"print(create_folder("a/b/c") create_folder("a/b") list_folder("a") list_folder("a/b/c"))"#,
         r#"Ok(()) Ok(()) Ok(["b"]) Ok([])"#,
     );
     assert!(dir.join("a/b/c").is_dir());
@@ -66,14 +66,14 @@ fn folders_are_created_listed_and_never_deleted() {
     prints(&dir, r#"print(list_folder("."))"#, r#"Ok(["a", "prog.ry"])"#);
     prints(
         &dir,
-        r#"print(list_folder("missing"), list_folder("a/z.txt"), list_folder(""))"#,
+        r#"print(list_folder("missing") list_folder("a/z.txt") list_folder(""))"#,
         r#"Err("folder not found: missing") Err("a/z.txt is a file, not a folder: `read_file` reads a file") Err("the path is empty: write \".\" for the current folder")"#,
     );
     prints(&dir, r#"print(create_folder("a/z.txt"))"#, r#"Err("a/z.txt already exists, and it is a file, not a folder")"#);
     // `delete_file` deletes one file, never a folder, even an empty one.
     prints(
         &dir,
-        r#"print(delete_file("a/z.txt"), delete_file("a/z.txt"), delete_file("a/b/c"), delete_file("a"), delete_file(""))"#,
+        r#"print(delete_file("a/z.txt") delete_file("a/z.txt") delete_file("a/b/c") delete_file("a") delete_file(""))"#,
         r#"Ok(()) Err("file not found: a/z.txt") Err("a/b/c is a folder: `delete_file` deletes only files, never folders") Err("a is a folder: `delete_file` deletes only files, never folders") Err("the path is empty: write \".\" for the current folder")"#,
     );
     assert!(!dir.join("a/z.txt").exists() && dir.join("a/b/c").is_dir() && dir.join("a/B.txt").is_file());
@@ -88,7 +88,7 @@ fn deleting_a_link_keeps_what_it_points_to() {
     std::fs::write(dir.join("kept/data.txt"), "data").unwrap();
     std::os::unix::fs::symlink(dir.join("kept/data.txt"), dir.join("file-link")).unwrap();
     std::os::unix::fs::symlink(dir.join("kept"), dir.join("folder-link")).unwrap();
-    prints(&dir, r#"print(delete_file("file-link"), delete_file("folder-link"))"#, "Ok(()) Ok(())");
+    prints(&dir, r#"print(delete_file("file-link") delete_file("folder-link"))"#, "Ok(()) Ok(())");
     assert!(dir.join("kept/data.txt").is_file());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -101,15 +101,15 @@ fn file_info_tells_what_a_path_is() {
     std::fs::create_dir(dir.join("photos")).unwrap();
     prints(
         &dir,
-        r#"print(file_info("notes.txt"), file_info("empty.txt"), file_info("photos"), file_info("photos/"))"#,
+        r#"print(file_info("notes.txt") file_info("empty.txt") file_info("photos") file_info("photos/"))"#,
         "Ok({is_folder: false, size: 11}) Ok({is_folder: false, size: 0}) Ok({is_folder: true, size: 0}) Ok({is_folder: true, size: 0})",
     );
     prints(
         &dir,
-        r#"print(file_info("nope.txt"), file_info(""))"#,
+        r#"print(file_info("nope.txt") file_info(""))"#,
         r#"Err("file not found: nope.txt") Err("the path is empty: write \".\" for the current folder")"#,
     );
-    prints(&dir, r#"print(file_exists("photos"), file_exists("notes.txt"), file_exists("nope"))"#, "true true false");
+    prints(&dir, r#"print(file_exists("photos") file_exists("notes.txt") file_exists("nope"))"#, "true true false");
     // The checker knows the fields: a mistake is found before running.
     let r = run_in(&dir, "en", "info = unwrap(file_info(\"notes.txt\"))\nprint(info.size + \"bytes\")\n", &[], "");
     assert_eq!(r.code, 1, "{}", r.stderr);
@@ -120,7 +120,7 @@ fn file_info_tells_what_a_path_is() {
 fn errors_are_written_in_the_language_of_the_messages() {
     let dir = folder("french");
     std::fs::create_dir(dir.join("d")).unwrap();
-    let code = r#"print(list_folder("x"), file_info("x"), delete_file("d"), create_folder("prog.ry"), options(["--a", "--a"]))"#;
+    let code = r#"print(list_folder("x") file_info("x") delete_file("d") create_folder("prog.ry") options(["--a" "--a"]))"#;
     let r = run_in(&dir, "fr", code, &[], "");
     assert_eq!(
         r.stdout.trim_end(),
@@ -146,10 +146,10 @@ fn input_lines_reads_until_the_end() {
         assert_eq!(r.stdout.trim_end(), expected, "input {input:?}");
     }
     // After `input`, the lines that are left.
-    let r = run_in(&dir, "en", "name = input()\nprint(name, input_lines())\n", &[], "Ada\nb\nc\n");
+    let r = run_in(&dir, "en", "name = input()\nprint(name input_lines())\n", &[], "Ada\nb\nc\n");
     assert_eq!(r.stdout.trim_end(), r#"Ada Ok(["b", "c"])"#);
     // Then nothing more: `input` stops, `input_lines` gives no lines.
-    let r = run_in(&dir, "en", "print(input_lines(), input_lines())\ninput()\n", &[], "a\n");
+    let r = run_in(&dir, "en", "print(input_lines() input_lines())\ninput()\n", &[], "a\n");
     assert_eq!(r.stdout.trim_end(), r#"Ok(["a"]) Ok([])"#);
     assert!(r.stderr.contains("E017"), "{}", r.stderr);
     let _ = std::fs::remove_dir_all(&dir);
@@ -158,23 +158,20 @@ fn input_lines_reads_until_the_end() {
 #[test]
 fn paths_of_linux_and_macos() {
     ok(
-        r#"print(join_path(["data", "2024", "notes.txt"]), join_path(["/", "home", "ada"]), join_path(["/home/", "ada/", "x"]))"#,
+        r#"print(join_path(["data" "2024" "notes.txt"]) join_path(["/" "home" "ada"]) join_path(["/home/" "ada/" "x"]))"#,
         "data/2024/notes.txt /home/ada /home/ada/x",
     );
+    ok(r#"print(join_path(["" "a" "" "b"]) join_path([]) join_path(["a"]) join_path(["/"]) join_path([".." "." "x"]))"#, "a/b  a / .././x");
     ok(
-        r#"print(join_path(["", "a", "", "b"]), join_path([]), join_path(["a"]), join_path(["/"]), join_path(["..", ".", "x"]))"#,
-        "a/b  a / .././x",
-    );
-    ok(
-        r#"print(split_path("/home/ada/notes.txt"), split_path("a//b/"), split_path(""), split_path("/"), split_path("../x"))"#,
+        r#"print(split_path("/home/ada/notes.txt") split_path("a//b/") split_path("") split_path("/") split_path("../x"))"#,
         r#"["/", "home", "ada", "notes.txt"] ["a", "b"] [] ["/"] ["..", "x"]"#,
     );
     ok(
-        r#"print(split_path("photos/cat.jpg") |> last, split_path("/Users/ada/Documents") |> join_path)"#,
+        r#"print(split_path("photos/cat.jpg") |> last split_path("/Users/ada/Documents") |> join_path)"#,
         r#"Some("cat.jpg") /Users/ada/Documents"#,
     );
     ok(
-        r#"print(join_path(["dossier", "été", "photo 1.jpg"]), split_path("dossier/été/photo 1.jpg"))"#,
+        r#"print(join_path(["dossier" "été" "photo 1.jpg"]) split_path("dossier/été/photo 1.jpg"))"#,
         r#"dossier/été/photo 1.jpg ["dossier", "été", "photo 1.jpg"]"#,
     );
 }
@@ -182,34 +179,34 @@ fn paths_of_linux_and_macos() {
 #[test]
 fn paths_of_windows() {
     ok(
-        r#"print(join_path(["C:\\Users", "ada", "notes.txt"]), join_path(["C:\\", "Users"]), join_path(["C:/", "Users"]))"#,
+        r#"print(join_path(["C:\\Users" "ada" "notes.txt"]) join_path(["C:\\" "Users"]) join_path(["C:/" "Users"]))"#,
         r"C:\Users\ada\notes.txt C:\Users C:/Users",
     );
     // With both separators, `/`: Windows understands it too.
-    ok(r#"print(join_path(["C:\\Users", "ada/notes.txt"]), join_path(["photos", "2024"]))"#, r"C:\Users/ada/notes.txt photos/2024");
+    ok(r#"print(join_path(["C:\\Users" "ada/notes.txt"]) join_path(["photos" "2024"]))"#, r"C:\Users/ada/notes.txt photos/2024");
     ok(
-        r#"print(split_path("C:\\Users\\ada\\notes.txt"), split_path("C:/Users/ada"), split_path("D:notes.txt"))"#,
+        r#"print(split_path("C:\\Users\\ada\\notes.txt") split_path("C:/Users/ada") split_path("D:notes.txt"))"#,
         r#"["C:\\", "Users", "ada", "notes.txt"] ["C:/", "Users", "ada"] ["D:", "notes.txt"]"#,
     );
     ok(
-        r#"print(split_path("\\\\server\\share\\x.txt"), split_path("\\\\server\\share\\x.txt") |> join_path)"#,
+        r#"print(split_path("\\\\server\\share\\x.txt") split_path("\\\\server\\share\\x.txt") |> join_path)"#,
         r#"["\\\\", "server", "share", "x.txt"] \\server\share\x.txt"#,
     );
-    ok(r#"print(split_path("C:\\Users\\ada\\") |> join_path, split_path("a\\b/c"))"#, r#"C:\Users\ada ["a", "b", "c"]"#);
+    ok(r#"print(split_path("C:\\Users\\ada\\") |> join_path split_path("a\\b/c"))"#, r#"C:\Users\ada ["a", "b", "c"]"#);
 }
 
 #[test]
 fn a_path_never_leaves_its_folder_by_surprise() {
     for code in [
-        r#"join_path(["data", "/etc/passwd"])"#,
-        r#"join_path(["data", "\\Windows"])"#,
-        r#"join_path(["data", "C:\\Windows"])"#,
-        r#"join_path(["data", "c:"])"#,
+        r#"join_path(["data" "/etc/passwd"])"#,
+        r#"join_path(["data" "\\Windows"])"#,
+        r#"join_path(["data" "C:\\Windows"])"#,
+        r#"join_path(["data" "c:"])"#,
     ] {
         let r = fails(code, "E023");
         assert!(r.stderr.contains("only the first part of a path can start at a root"), "{}", r.stderr);
     }
-    let r = fails(r#"join_path(["photos", 2024])"#, "E023");
+    let r = fails(r#"join_path(["photos" 2024])"#, "E023");
     assert!(
         r.stderr.contains("`join_path` needs a list of texts, but it contains Int 2024") && r.stderr.contains("text(value)"),
         "{}",
@@ -222,17 +219,14 @@ fn a_path_never_leaves_its_folder_by_surprise() {
 #[test]
 fn options_are_read_into_a_record() {
     ok(
-        r#"print(options(["--dry-run", "--name=Ada", "notes.txt", "-v", "more.txt"]))"#,
+        r#"print(options(["--dry-run" "--name=Ada" "notes.txt" "-v" "more.txt"]))"#,
         r#"Ok({args: ["notes.txt", "more.txt"], dry_run: true, name: "Ada", v: true})"#,
     );
     ok(
-        r#"print(options([]), options(["-"]), options(["-5", "-0.5"]), options(["--n="]), options(["--sep=a=b"]))"#,
+        r#"print(options([]) options(["-"]) options(["-5" "-0.5"]) options(["--n="]) options(["--sep=a=b"]))"#,
         r#"Ok({args: []}) Ok({args: ["-"]}) Ok({args: ["-5", "-0.5"]}) Ok({args: [], n: ""}) Ok({args: [], sep: "a=b"})"#,
     );
-    ok(
-        r#"print(options(["--", "--x", "-v"]), options(["--été", "-é"]))"#,
-        r#"Ok({args: ["--x", "-v"]}) Ok({args: [], été: true, é: true})"#,
-    );
+    ok(r#"print(options(["--" "--x" "-v"]) options(["--été" "-é"]))"#, r#"Ok({args: ["--x", "-v"]}) Ok({args: [], été: true, é: true})"#);
     for (words, error) in [
         (r#"["--a", "--a=1"]"#, "the option `a` is given twice"),
         (r#"["--dry-run", "--dry_run"]"#, "the option `dry_run` is given twice"),
@@ -250,7 +244,7 @@ fn options_are_read_into_a_record() {
         assert_eq!(r.code, 0, "{}", r.stderr);
         assert!(r.stdout.starts_with("Err(\"") && r.stdout.contains(error), "{words}: {}", r.stdout);
     }
-    let r = fails(r#"options(["a", 1])"#, "E023");
+    let r = fails(r#"options(["a" 1])"#, "E023");
     assert!(r.stderr.contains("`options` needs a list of texts"), "{}", r.stderr);
     fails(r#"options("--verbose")"#, "E005");
 }
@@ -259,8 +253,8 @@ fn options_are_read_into_a_record() {
 fn options_come_from_the_command_line() {
     let dir = folder("options");
     let code = r#"opts = unwrap(options())
-name = unwrap_or(get(opts, "name"), "World")
-print("Hello, {name}!", opts.args, has(opts, "loud"), args())
+name = unwrap_or(get(opts "name") "World")
+print("Hello, {name}!" opts.args has(opts "loud") args())
 "#;
     let r = run_in(&dir, "en", code, &["--name=Ada", "notes.txt", "--loud"], "");
     assert_eq!(r.stdout.trim_end(), r#"Hello, Ada! ["notes.txt"] true ["--name=Ada", "notes.txt", "--loud"]"#, "{}", r.stderr);
@@ -333,7 +327,7 @@ fn the_checker_knows_what_these_functions_give() {
     // A correct program is never rejected.
     std::fs::write(
         dir.join("prog.ry"),
-        "o = unwrap(options())\nprint(o.args, get(o, \"x\"), has(o, \"verbose\"))\ninfo = file_info(\"prog.ry\")\nprint(map(info, fn(i) = i.size + 1), join_path(split_path(\"a/b\")))\nprint(map(input_lines(), len), map(list_folder(\".\"), fn(names) = len(names)))\n",
+        "o = unwrap(options())\nprint(o.args get(o \"x\") has(o \"verbose\"))\ninfo = file_info(\"prog.ry\")\nprint(map(info fn(i) = i.size + 1) join_path(split_path(\"a/b\")))\nprint(map(input_lines() len) map(list_folder(\".\") fn(names) = len(names)))\n",
     )
     .unwrap();
     let r = Command::new(env!("CARGO_BIN_EXE_rythme"))

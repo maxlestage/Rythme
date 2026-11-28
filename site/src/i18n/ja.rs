@@ -218,7 +218,7 @@ pub const JA: Texts = Texts {
         step(
             "役に立つところに型を",
             "コードを読みやすくするところに型を書けます。rythme check が実行前に確かめます。Tree(a) は同じ型の値でできた木です。",
-            "type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))\n\nfn insert(Leaf x) = Node(Leaf x Leaf)\nfn insert(Node(l v r) x) = if x < v then Node(insert(l x) v r) else Node(l v insert(r x))\n\nfn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Leaf insert)))\n# total(Node(Leaf, \"two\", Leaf)) は実行前に拒否されます: E027\n",
+            "type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))\n\nfn insert(Leaf x) = Node(Leaf x Leaf)\nfn insert(Node(l v r) x) = if x < v then Node(insert(l x) v r) else Node(l v insert(r x))\n\nfn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Leaf insert)))\n# total(Node(Leaf \"two\" Leaf)) は実行前に拒否されます: E027\n",
         ),
     ],
     learn_names: "キーワードと組み込み関数は、広く使われているどの言語とも同じく英語ですが、自分で付ける名前はどの言語でもかまいません：名前、年齢、結果。",

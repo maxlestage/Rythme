@@ -12,7 +12,7 @@
 #   3. Écrivez ensuite votre propre test pour `borner`, à la fin du
 #      fichier : que doit donner `borner(5 5 5)` ?
 #
-#   - `borner(x, bas, haut)` : x ramené entre bas et haut ;
+#   - `borner(x bas haut)` : x ramené entre bas et haut ;
 #   - `mediane(liste)` : la valeur du milieu de la liste triée, ou la
 #     moyenne des deux valeurs du milieu quand la liste a une longueur
 #     paire ;

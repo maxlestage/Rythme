@@ -6,18 +6,18 @@
 #   ajouter_deux = deux_fois(fn(x) = x + 1)      # ajouter_deux(5) vaut 7
 #
 # Énoncé
-#   - `appliquer_deux_fois(f, x)` : f appliquée à x, puis f appliquée au
+#   - `appliquer_deux_fois(f x)` : f appliquée à x, puis f appliquée au
 #     résultat ;
-#   - `composer(f, g)` : une nouvelle fonction qui applique g, puis f ;
+#   - `composer(f g)` : une nouvelle fonction qui applique g, puis f ;
 #   - `additionneur(n)` : une nouvelle fonction qui ajoute n à son
 #     argument ;
-#   - `mon_map(liste, f)` et `mon_filter(liste, f)` : vos propres versions
+#   - `mon_map(liste f)` et `mon_filter(liste f)` : vos propres versions
 #     de `map` et `filter`, avec la récursivité.
 #
 # Indices
-#   1. `composer(f, g)` rend `fn(x) = ...`.
-#   2. `mon_map([x, ..reste], f)` commence par `f(x)`.
-#   3. `mon_filter([x, ..reste], f)` : gardez x seulement si `f(x)` est
+#   1. `composer(f g)` rend `fn(x) = ...`.
+#   2. `mon_map([x, ..reste] f)` commence par `f(x)`.
+#   3. `mon_filter([x, ..reste] f)` : gardez x seulement si `f(x)` est
 #      vrai, puis continuez avec reste.
 #
 # Vérifiez votre travail :  rythme exercise check 15-fonctions-valeurs.ry

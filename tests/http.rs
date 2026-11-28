@@ -100,7 +100,7 @@ fn errors_are_values() {
         return;
     }
     let (url, _received) = serve(vec![("404 Not Found", "no such page"), ("500 Internal Server Error", "")]);
-    let (out, err) = run(&format!("print(http_get(\"{url}/missing\"))\nprint(is_err(http_post(\"{url}/x\", \"\")))"));
+    let (out, err) = run(&format!("print(http_get(\"{url}/missing\"))\nprint(is_err(http_post(\"{url}/x\" \"\")))"));
     assert_eq!(out, "Err(\"the server answered 404: no such page\")\ntrue\n", "{err}");
     // Nobody listens there (the server above is gone after two requests).
     let (out, err) = run(&format!("print(http_get(\"{url}/again\"))"));
@@ -109,12 +109,12 @@ fn errors_are_values() {
 
 #[test]
 fn only_web_addresses_and_clean_headers() {
-    let (out, _) = run("print(http_get(\"file:///etc/passwd\"), http_get(\"ftp://x\"), http_get(\"\"), http_get(\"https://\"))");
+    let (out, _) = run("print(http_get(\"file:///etc/passwd\") http_get(\"ftp://x\") http_get(\"\") http_get(\"https://\"))");
     assert_eq!(out.matches("Err(\"a web address starts with http:// or https://").count(), 4, "{out}");
-    let (out, _) = run("print(http_get(\"https://a.example\\n-o x\"), http_get(\"https://a.example\", {\"x\": \"1\\r\\nevil: 2\"}), http_get(\"https://a.example\", {\"a b\": \"1\"}))");
+    let (out, _) = run("print(http_get(\"https://a.example\\n-o x\") http_get(\"https://a.example\" {\"x\": \"1\\r\\nevil: 2\"}) http_get(\"https://a.example\" {\"a b\": \"1\"}))");
     assert_eq!(out.matches("Err(\"an address or a header cannot hold").count(), 3, "{out}");
-    fails("http_get(\"https://a.example\", {x: [1]})", "E005");
-    fails("http_get(\"https://a.example\", dict([[1, \"a\"]]))", "E005");
+    fails("http_get(\"https://a.example\" {x: [1]})", "E005");
+    fails("http_get(\"https://a.example\" dict([[1 \"a\"]]))", "E005");
     fails("http_get(42)", "E005");
-    fails("http_post(\"https://a.example\", {n: 1})", "E005");
+    fails("http_post(\"https://a.example\" {n: 1})", "E005");
 }

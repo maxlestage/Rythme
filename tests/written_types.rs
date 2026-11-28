@@ -75,10 +75,10 @@ fn runs(code: &str, printed: &str) {
 #[test]
 fn types_are_read_where_they_are_written() {
     let items = parse(
-        "fn area(w: Int, h: Int) -> Int = w * h\ntotal: Float = 0.0\ntype Shape = Circle(radius: Float) | Dot\nxs = [1].map do |n: Int| n end\nf = fn(x: [Int]) -> {a: Int} = {a: 1}\n",
+        "fn area(w: Int h: Int) -> Int = w * h\ntotal: Float = 0.0\ntype Shape = Circle(radius: Float) | Dot\nxs = [1].map do |n: Int| n end\nf = fn(x: [Int]) -> {a: Int} = {a: 1}\n",
     );
     let Item::Stmt(Stmt::Fn(area)) = &items[0] else { panic!() };
-    assert_eq!(area.signature(), "area(w: Int, h: Int) -> Int");
+    assert_eq!(area.signature(), "area(w: Int h: Int) -> Int");
     assert_eq!(area.param_type(1).unwrap().to_string(), "Int");
     let Item::Stmt(Stmt::Let(p, _)) = &items[1] else { panic!() };
     assert!(matches!(p.kind, PatKind::Bind(_)));
@@ -93,13 +93,13 @@ fn types_are_read_where_they_are_written() {
         "Int",
         "List(Int)",
         "[Text]",
-        "Dict(Text, Int)",
-        "{name: Text, age: Int}",
-        "fn(Int, Int) -> Bool",
+        "Dict(Text Int)",
+        "{name: Text age: Int}",
+        "fn(Int Int) -> Bool",
         "fn() -> Unit",
         "geo.Shape",
         "a",
-        "Result(List(a), Text)",
+        "Result(List(a) Text)",
     ] {
         let items = parse(&format!("x: {t} = 1"));
         let Item::Stmt(Stmt::Let(p, _)) = &items[0] else { panic!() };
@@ -113,14 +113,14 @@ fn types_are_read_where_they_are_written() {
 #[test]
 fn a_colon_that_touches_the_name_starts_a_type_only_where_a_symbol_cannot_be() {
     // In the parameters of a function or a block: a type.
-    assert_eq!(tree("fn f(x:Int, y:Int) = x"), tree("fn f(x: Int, y: Int) = x"));
+    assert_eq!(tree("fn f(x:Int, y:Int) = x"), tree("fn f(x: Int y: Int) = x"));
     assert_eq!(tree("xs.map do |x:Int| x end"), tree("xs.map do |x: Int| x end"));
     assert_eq!(tree("xs.map { |x:Int, y:Int| x }"), tree("xs.map { |x: Int, y: Int| x }"));
     // Elsewhere, symbols keep their meaning: `puts:ok` calls `puts` with `:ok`.
     assert!(tree("puts:ok").contains("Symbol"));
     assert!(tree("xs.map do |x| puts:ok end").contains("Symbol"));
     assert!(tree("r = {a:b}").contains("Var"));
-    assert_eq!(tree("fn f(x :Int, y :Int) = x"), tree("fn f(x: Int, y: Int) = x"));
+    assert_eq!(tree("fn f(x :Int, y :Int) = x"), tree("fn f(x: Int y: Int) = x"));
     // After a bracket, a `:` touching the type makes a symbol: explained.
     let e = parse_error("fn f([x] :List(Int)) = x");
     assert!(e.contains("put `:` right after its name, then a space: `x: List`"), "{e}");
@@ -158,8 +158,8 @@ fn a_name_with_a_type_is_given_its_value_right_away() {
 
 #[test]
 fn written_types_change_nothing_when_the_program_runs() {
-    let typed = "type Shape = Circle(radius: Float) | Rect(w: Float, h: Float)\nfn area(s: Shape) -> Float = match s\n  Circle(r) -> 3.0 * r * r\n  Rect(w, h) -> w * h\nend\ntotal: Float = 0.5\nxs: List(Int) = [1, 2, 3].map do |n: Int| n * 2 end\nf: fn(Int) -> Int = fn(x: Int) -> Int = x + 1\nprint(area(Circle(1.0)) + total, xs, f(1))\n";
-    let plain = "type Shape = Circle(radius) | Rect(w, h)\nfn area(s) = match s\n  Circle(r) -> 3.0 * r * r\n  Rect(w, h) -> w * h\nend\ntotal = 0.5\nxs = [1, 2, 3].map do |n| n * 2 end\nf = fn(x) = x + 1\nprint(area(Circle(1.0)) + total, xs, f(1))\n";
+    let typed = "type Shape = Circle(radius: Float) | Rect(w: Float, h: Float)\nfn area(s: Shape) -> Float = match s\n  Circle(r) -> 3.0 * r * r\n  Rect(w h) -> w * h\nend\ntotal: Float = 0.5\nxs: List(Int) = [1, 2, 3].map do |n: Int| n * 2 end\nf: fn(Int) -> Int = fn(x: Int) -> Int = x + 1\nprint(area(Circle(1.0)) + total xs f(1))\n";
+    let plain = "type Shape = Circle(radius) | Rect(w h)\nfn area(s) = match s\n  Circle(r) -> 3.0 * r * r\n  Rect(w h) -> w * h\nend\ntotal = 0.5\nxs = [1, 2, 3].map do |n| n * 2 end\nf = fn(x) = x + 1\nprint(area(Circle(1.0)) + total xs f(1))\n";
     runs(typed, "3.5 [2, 4, 6] 2\n");
     runs(plain, "3.5 [2, 4, 6] 2\n");
 }
@@ -188,38 +188,38 @@ fn values_that_do_not_fit_their_written_type_are_reported() {
     finds("p: {name: Text} = {age: 3}", &["but its value is"]);
     finds("o: Option(Int) = Some(\"a\")", &["`o` is written `Option(Int)`"]);
     finds("fn f()\n  x: Text = 1\n  x\nend\nprint(f())", &["`x` is written `Text`"]);
-    finds("[a, b]: List(Text) = [1, 2]\nprint(a, b)", &["this value is List [1, 2], but the type written for it is `List(Text)`"]);
+    finds("[a, b]: List(Text) = [1, 2]\nprint(a b)", &["this value is List [1, 2], but the type written for it is `List(Text)`"]);
 }
 
 #[test]
 fn arguments_are_checked_against_the_types_of_the_parameters() {
     let e = finds(
-        "fn area(w: Int, h: Int) -> Int = w * h\nprint(area(2, \"big\"))",
+        "fn area(w: Int h: Int) -> Int = w * h\nprint(area(2 \"big\"))",
         &["`area` expects `Int` for `h`, but receives Text \"big\"", "the type written for `h`"],
     );
     assert!(!e.contains("E005"), "{e}");
     // Even when the function would work: the written type is a promise.
     finds("fn show(x: Int) = print(x)\nshow(\"a\")", &["`show` expects `Int` for `x`"]);
     finds("type Shape = Circle(radius: Float) | Dot\nprint(Circle(1))", &["`Circle` expects `Float` for `radius`, but receives Int 1"]);
-    finds("fn apply(f: fn(Int) -> Int, x: Int) -> Int = f(x)\nprint(apply(print, 1))", &["`apply` expects `fn(Int) -> Int` for `f`"]);
+    finds("fn apply(f: fn(Int) -> Int x: Int) -> Int = f(x)\nprint(apply(print 1))", &["`apply` expects `fn(Int) -> Int` for `f`"]);
     finds("fn total(xs: List(Int)) -> Int = sum(xs)\nprint(total([\"a\"]))", &["`total` expects `List(Int)` for `xs`"]);
-    finds("print([1, 2].map do |x: Text| x end)", &["this function receives a value of type Int, but `x` is written `Text`"]);
+    finds("print([1 2].map do |x: Text| x end)", &["this function receives a value of type Int, but `x` is written `Text`"]);
     finds("fn outer()\n  fn inner(n: Int) = n + 1\n  inner(\"a\")\nend\nprint(outer())", &["`inner` expects `Int` for `n`"]);
 }
 
 #[test]
 fn type_variables_stand_for_the_same_type_in_a_definition() {
     finds(
-        "fn pair(a: t, b: t) -> List(t) = [a, b]\nprint(pair(1, \"x\"))",
+        "fn pair(a: t b: t) -> List(t) = [a, b]\nprint(pair(1 \"x\"))",
         &["`t` cannot be both Int and Text in this call to `pair`", "`t` is Int here"],
     );
     // What a call gives follows from its arguments.
     let e = finds(
-        "fn first_of(xs: List(a)) -> a = xs[0]\nn: Text = first_of([1, 2])\nprint(n)",
+        "fn first_of(xs: List(a)) -> a = xs[0]\nn: Text = first_of([1 2])\nprint(n)",
         &["`n` is written `Text`, but its value is a value of type Int"],
     );
     assert!(!e.contains("first_of` expects"), "{e}");
-    runs("fn first_of(xs: List(a)) -> a = xs[0]\nprint(first_of([1, 2]) + 1, first_of([\"a\"]) + \"b\")\n", "2 ab\n");
+    runs("fn first_of(xs: List(a)) -> a = xs[0]\nprint(first_of([1 2]) + 1 first_of([\"a\"]) + \"b\")\n", "2 ab\n");
 }
 
 #[test]
@@ -249,8 +249,8 @@ fn types_that_do_not_exist_are_reported() {
     finds("fn f(x: String) = x\nprint(f(1))", &["unknown type `String`", "in Rythme, write `Text`"]);
     finds("fn f(x: Shap) = x\ntype Shape = Dot\nprint(f(Dot))", &["unknown type `Shap`", "did you mean `Shape`?"]);
     finds("fn f(x: item) = x\nprint(f(1))", &["unknown type `item`", "one lowercase letter, like `a`"]);
-    finds("fn f(x: List(Int, Text)) = x\nprint(f([]))", &["`List` takes one type: `List(Int)`"]);
-    finds("fn f(x: Dict(Text)) = x\nprint(f(dict([])))", &["`Dict` takes two types: `Dict(Text, Int)`"]);
+    finds("fn f(x: List(Int Text)) = x\nprint(f([]))", &["`List` takes one type: `List(Int)`"]);
+    finds("fn f(x: Dict(Text)) = x\nprint(f(dict([])))", &["`Dict` takes two types: `Dict(Text Int)`"]);
     finds("fn f(x: Int(Text)) = x\nprint(f(1))", &["`Int` takes no type between parentheses"]);
     finds("type Shape = Dot\nfn f(x: Shape(Int)) = x\nprint(f(Dot))", &["`Shape` takes no type between parentheses"]);
 }
@@ -258,32 +258,7 @@ fn types_that_do_not_exist_are_reported() {
 #[test]
 fn correct_programs_with_written_types_are_not_reported() {
     runs(
-        "fn fact(n: Int) -> Int = if n == 0 then 1 else n * fact(n - 1)
-fn half(x: Int) -> Float = x / 2
-fn avg(xs: List(Float)) -> Float = sum(xs) / len(xs)
-fn first_one(xs: List(Int)) -> Option(Int) = first(xs)
-fn name_of(p: {name: Text}) -> Text = p.name
-fn twice(f: fn(Int) -> Int, x: Int) -> Int = f(f(x))
-fn double(x: Int) -> Int = x * 2
-fn parse(t: Text) -> Result(Int, Text) = parse_int(t)
-fn next_of(xs: List(Int)) -> Option(Int)
-  n = first(xs)?
-  Some(n + 1)
-end
-fn count_of(d: Dict(Text, Int), k: Text) -> Int = get(d, k).unwrap_or(0)
-fn evens(xs: [Int]) -> [Int] = xs.select do |x: Int| x % 2 == 0 end
-fn sizes(xs: List(Text)) -> List(Int) = map(xs, len)
-fn same(a: t) -> t = a
-xs: List(Float) = [1.0, 2.5]
-e: List(Int) = []
-none: Option(Int) = None
-z: Int = same(3) + 1
-s: Set(Int) = set([1, 2])
-f: fn(Int) -> Int = fn(x) = x + 1
-h: Record = {a: 1}
-print(fact(5), half(3), avg([1.0, 2.0]), first_one([1]), name_of({name: \"Ada\", age: 3}), twice(double, 3))
-print(parse(\"4\"), next_of([]), count_of(dict([[\"a\", 1]]), \"a\"), evens([1, 2, 3, 4]), sizes([\"ab\"]), xs, e, none, z, same(\"a\"), s, f(1), h)
-",
+        "fn fact(n: Int) -> Int = if n == 0 then 1 else n * fact(n - 1)\nfn half(x: Int) -> Float = x / 2\nfn avg(xs: List(Float)) -> Float = sum(xs) / len(xs)\nfn first_one(xs: List(Int)) -> Option(Int) = first(xs)\nfn name_of(p: {name: Text}) -> Text = p.name\nfn twice(f: fn(Int) -> Int x: Int) -> Int = f(f(x))\nfn double(x: Int) -> Int = x * 2\nfn parse(t: Text) -> Result(Int Text) = parse_int(t)\nfn next_of(xs: List(Int)) -> Option(Int)\n  n = first(xs)?\n  Some(n + 1)\nend\nfn count_of(d: Dict(Text Int) k: Text) -> Int = get(d k).unwrap_or(0)\nfn evens(xs: [Int]) -> [Int] = xs.select do |x: Int| x % 2 == 0 end\nfn sizes(xs: List(Text)) -> List(Int) = map(xs len)\nfn same(a: t) -> t = a\nxs: List(Float) = [1.0, 2.5]\ne: List(Int) = []\nnone: Option(Int) = None\nz: Int = same(3) + 1\ns: Set(Int) = set([1, 2])\nf: fn(Int) -> Int = fn(x) = x + 1\nh: Record = {a: 1}\nprint(fact(5) half(3) avg([1.0 2.0]) first_one([1]) name_of({name: \"Ada\" age: 3}) twice(double 3))\nprint(parse(\"4\") next_of([]) count_of(dict([[\"a\" 1]]) \"a\") evens([1 2 3 4]) sizes([\"ab\"]) xs e none z same(\"a\") s f(1) h)\n",
         "120 1.5 1.5 Some(1) Ada 12\nOk(4) None 1 [2, 4] [2] [1.0, 2.5] [] None 4 a set(1, 2) 2 {a: 1}\n",
     );
     // A value the checker does not know is never reported.
@@ -310,7 +285,7 @@ fn types_written_in_used_files_are_checked_too() {
     assert_eq!(r.stderr.matches("error[").count(), 1, "{}", r.stderr);
     // The types of a private name stay in its file.
     std::fs::write(dir.join("tools.ry"), "fn _clean(x: Int) -> Int = x\nfn cleaned(x: Int) -> Int = _clean(x)\n").unwrap();
-    std::fs::write(dir.join("own.ry"), "use \"tools.ry\"\n\nfn _clean(t) = trim(t)\nprint(_clean(\" a \"), cleaned(1))\n").unwrap();
+    std::fs::write(dir.join("own.ry"), "use \"tools.ry\"\n\nfn _clean(t) = trim(t)\nprint(_clean(\" a \") cleaned(1))\n").unwrap();
     let r = rythme(&[dir.join("own.ry").to_str().unwrap()]);
     assert_eq!((r.code, r.stdout.as_str()), (0, "a 1\n"), "{}", r.stderr);
 }

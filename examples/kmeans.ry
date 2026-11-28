@@ -34,7 +34,7 @@ print("Stable after {found.round} rounds:")
 
 zip(found.centers groups(found.centers))
   |> sort_by(fn([center _]) = center)
-  |> each(fn([[x y] group]) = print("  center ({text(x, 2)}, {text(y, 2)}): {len(group)} points"))
+  |> each(fn([[x y] group]) = print("  center ({text(x 2)}, {text(y 2)}): {len(group)} points"))
 
 print()
 print(plot(map(points fn(p) = p[0]) map(points fn(p) = p[1])))

@@ -344,7 +344,7 @@ impl Interp {
         span: Span,
         test: &mut Option<Span>,
     ) -> Fallible<Value> {
-        // A value built last (`Node(l, v, r)`) takes its fields where they
+        // A value built last (`Node(l v r)`) takes its fields where they
         // are, without counting as a call.
         if let Value::Ctor(c) = &next {
             if c.fields.len() == argc {
@@ -438,7 +438,7 @@ impl Interp {
                     if next_test {
                         *test = Some(next_span);
                     }
-                    // A value built last (`Node(l, v, r)`) takes its fields
+                    // A value built last (`Node(l v r)`) takes its fields
                     // where they are, without counting as a call.
                     if let Value::Ctor(c) = &next {
                         if c.fields.len() == next_argc {
@@ -988,7 +988,7 @@ impl Interp {
         Some(next)
     }
 
-    /// A value built last (`Node(l, v, r)` in tail position), with its
+    /// A value built last (`Node(l v r)` in tail position), with its
     /// fields taken from the `argc` registers from `args`: what `call_loop`
     /// does with such a call (not counted as one), without going through it.
     #[inline(never)]

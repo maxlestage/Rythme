@@ -34,7 +34,7 @@ pub enum Kind {
     Template(Vec<Part>),
     List(Vec<Item>),
     Record(Vec<Field>),
-    /// `{a: x, b: y}`: different names and no `..`.
+    /// `{a: x b: y}`: different names and no `..`.
     NewRecord(Rc<Shape>, Vec<Node>),
     Lambda(Rc<FnDef>, Rc<FnCode>),
     Call(Box<Node>, Vec<Node>),
@@ -86,7 +86,7 @@ pub enum Field {
     Spread(Node),
 }
 
-/// `value.name(args)`: calls the field `name` of a record, or `name(value, args)`.
+/// `value.name(args)`: calls the field `name` of a record, or `name(value args)`.
 pub struct Method {
     pub recv: Node,
     pub name: Sym,

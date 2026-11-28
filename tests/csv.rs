@@ -22,12 +22,12 @@ fn reading_tables() {
         "Ok([[\"a\", \"b, c\", \"say \\\"hi\\\"\"], [\"two\\r\\nlines\", \"x\", \"\"]])",
     );
     // Empty texts and empty lines give no rows; a line with "" is a row of one empty field.
-    ok("print(csv_parse(\"\"), csv_parse(\"\\n\\n\"), csv_parse(\"a\\n\\n\\\"\\\"\\nb\"))", "Ok([]) Ok([]) Ok([[\"a\"], [\"\"], [\"b\"]])");
+    ok("print(csv_parse(\"\") csv_parse(\"\\n\\n\") csv_parse(\"a\\n\\n\\\"\\\"\\nb\"))", "Ok([]) Ok([]) Ok([[\"a\"], [\"\"], [\"b\"]])");
     // Spaces are kept; an empty field at the end of a line is a field.
     ok("print(csv_parse(\" a , b ,\"))", "Ok([[\" a \", \" b \", \"\"]])");
     // Another separator; the comma is then an ordinary character.
-    ok("print(csv_parse(\"nom;prix\\npain;1,20\", \";\"))", "Ok([[\"nom\", \"prix\"], [\"pain\", \"1,20\"]])");
-    ok("print(csv_parse(\"a\\tb\", \"\\t\"), csv_parse(\"a|b\", \"|\"))", "Ok([[\"a\", \"b\"]]) Ok([[\"a\", \"b\"]])");
+    ok("print(csv_parse(\"nom;prix\\npain;1,20\" \";\"))", "Ok([[\"nom\", \"prix\"], [\"pain\", \"1,20\"]])");
+    ok("print(csv_parse(\"a\\tb\" \"\\t\") csv_parse(\"a|b\" \"|\"))", "Ok([[\"a\", \"b\"]]) Ok([[\"a\", \"b\"]])");
     // The invisible mark that some programs put at the start of a file.
     ok("print(csv_parse(\"\\u{feff}a,b\"))", "Ok([[\"a\", \"b\"]])");
     // Rows may have different lengths: `csv_parse` keeps them as they are.
@@ -63,25 +63,25 @@ fn mistakes_say_where_they_are() {
     let r = rythme_lang("es", &["-e", "print(csv_records(\"a,a\"))"]);
     assert_eq!(r.stdout.trim(), "Err(\"línea 1: el encabezado nombra dos veces la colonne \\\"a\\\"\")".replace("colonne", "columna"));
     // A separator that cannot be one stops the program.
-    let r = fails("csv_parse(\"a\", \"ab\")", "E023");
+    let r = fails("csv_parse(\"a\" \"ab\")", "E023");
     assert!(r.stderr.contains("the separator of `csv_parse` is one character, not \"ab\""), "{}", r.stderr);
     assert!(r.stderr.contains("\";\" (French spreadsheets)"), "{}", r.stderr);
     for sep in ["\\\"", "\\n", "\\r", ""] {
-        fails(&format!("csv_parse(\"a\", \"{sep}\")"), "E023");
+        fails(&format!("csv_parse(\"a\" \"{sep}\")"), "E023");
     }
     fails("csv_parse(1)", "E005");
-    fails("csv_records(\"a\", 1)", "E005");
+    fails("csv_records(\"a\" 1)", "E005");
 }
 
 #[test]
 fn records_from_a_header() {
     ok(
-        "rows = unwrap(csv_records(\"name,first name\\nLovelace,Ada\\nTuring,Alan\\n\"))\nprint(rows)\nprint(rows[0].name, get(rows[1], \"first name\"), keys(rows[0]))",
+        "rows = unwrap(csv_records(\"name,first name\\nLovelace,Ada\\nTuring,Alan\\n\"))\nprint(rows)\nprint(rows[0].name get(rows[1] \"first name\") keys(rows[0]))",
         "[{name: \"Lovelace\", \"first name\": \"Ada\"}, {name: \"Turing\", \"first name\": \"Alan\"}]\nLovelace Some(\"Alan\") [\"name\", \"first name\"]",
     );
     // Only a header, or nothing: no records.
-    ok("print(csv_records(\"a,b\"), csv_records(\"\"))", "Ok([]) Ok([])");
-    ok("print(csv_records(\"x;y\\n1;2\", \";\"))", "Ok([{x: \"1\", y: \"2\"}])");
+    ok("print(csv_records(\"a,b\") csv_records(\"\"))", "Ok([]) Ok([])");
+    ok("print(csv_records(\"x;y\\n1;2\" \";\"))", "Ok([{x: \"1\", y: \"2\"}])");
     // The fields are texts: numbers come from parse_int and parse_float.
     ok(
         "total = unwrap(csv_records(\"item,price\\nbread,1.5\\nmilk,2\")).map { |r| unwrap(parse_float(r.price)) }.sum\nprint(total)",
@@ -100,36 +100,36 @@ fn records_from_a_header() {
 
 #[test]
 fn writing_tables() {
-    ok("print(csv_format([[\"a\", \"b\"], [\"c\", \"d\"]]) == \"a,b\\nc,d\\n\")", "true");
+    ok("print(csv_format([[\"a\" \"b\"] [\"c\" \"d\"]]) == \"a,b\\nc,d\\n\")", "true");
     // Quotes only where they are needed.
     ok(
-        "print([csv_format([[\"x, y\", \"say \\\"hi\\\"\", \"two\\nlines\", \"plain\", \" spaced \"]])])",
+        "print([csv_format([[\"x, y\" \"say \\\"hi\\\"\" \"two\\nlines\" \"plain\" \" spaced \"]])])",
         "[\"\\\"x, y\\\",\\\"say \\\"\\\"hi\\\"\\\"\\\",\\\"two\\nlines\\\",plain, spaced \\n\"]",
     );
     // Numbers and Bools are written as `print` writes them.
-    ok("print([csv_format([[1, -2.5, true, 2 ** 70]])])", "[\"1,-2.5,true,1180591620717411303424\\n\"]");
+    ok("print([csv_format([[1 -2.5 true 2 ** 70]])])", "[\"1,-2.5,true,1180591620717411303424\\n\"]");
     // A lonely empty field is written "" so that its line is not an empty line.
-    ok("print([csv_format([[\"\"], [\"\", \"\"], []])])", "[\"\\\"\\\"\\n,\\n\\n\"]");
+    ok("print([csv_format([[\"\"] [\"\" \"\"] []])])", "[\"\\\"\\\"\\n,\\n\\n\"]");
     ok("print([csv_format([])])", "[\"\"]");
     // Another separator: the comma no longer needs quotes, the separator does.
-    ok("print([csv_format([[\"1,5\", \"a;b\"]], \";\")])", "[\"1,5;\\\"a;b\\\"\\n\"]");
+    ok("print([csv_format([[\"1,5\" \"a;b\"]] \";\")])", "[\"1,5;\\\"a;b\\\"\\n\"]");
     // Records: a header with the fields of the first one, in its order.
-    ok("print([csv_format([{name: \"Ada\", age: 36}, {age: 41, name: \"Alan\"}])])", "[\"name,age\\nAda,36\\nAlan,41\\n\"]");
-    let r = fails("csv_format([{a: 1}, {a: 2, b: 3}])", "E023");
+    ok("print([csv_format([{name: \"Ada\" age: 36} {age: 41 name: \"Alan\"}])])", "[\"name,age\\nAda,36\\nAlan,41\\n\"]");
+    let r = fails("csv_format([{a: 1} {a: 2 b: 3}])", "E023");
     assert!(r.stderr.contains("record 2 has the fields {a, b}, but the first one has {a}"), "{}", r.stderr);
-    let r = fails("csv_format([[\"a\", None]])", "E005");
+    let r = fails("csv_format([[\"a\" None]])", "E005");
     assert!(r.stderr.contains("the field 2 of row 1 must be a text, a number or a Bool, but it is Option None"), "{}", r.stderr);
-    let r = fails("csv_format([[\"a\"], \"b\"])", "E005");
+    let r = fails("csv_format([[\"a\"] \"b\"])", "E005");
     assert!(r.stderr.contains("row 2 must be a list of fields"), "{}", r.stderr);
     fails("csv_format([{a: 1}, [1]])", "E005");
     fails("csv_format(\"a,b\")", "E005");
-    fails("csv_format([[\"a\"]], \"\\\"\")", "E023");
+    fails("csv_format([[\"a\"]] \"\\\"\")", "E023");
 }
 
 #[test]
 fn reading_what_was_written() {
     ok(
-        "rows = [[\"a\", \"b, c\"], [\"say \\\"hi\\\"\", \"two\\r\\nlines\"], [\"\"], [\"é\", \"\"]]\nprint(csv_parse(csv_format(rows)) == Ok(rows), csv_parse(csv_format(rows, \";\"), \";\") == Ok(rows))",
+        "rows = [[\"a\", \"b, c\"], [\"say \\\"hi\\\"\", \"two\\r\\nlines\"], [\"\"], [\"é\", \"\"]]\nprint(csv_parse(csv_format(rows)) == Ok(rows) csv_parse(csv_format(rows \";\") \";\") == Ok(rows))",
         "true true",
     );
     ok(
@@ -148,7 +148,7 @@ fn with_files() {
     let path = file.to_string_lossy().replace('\\', "/");
     let out = dir.join("out.csv").to_string_lossy().replace('\\', "/");
     let program = format!(
-        "fn table(t) = csv_records(t, \";\")\n\nrows = unwrap(read_file(\"{path}\").and_then(table))\nprint(rows.map {{ |r| r.élève }})\nprint(write_file(\"{out}\", csv_format(rows)))\nprint(read_file(\"{out}\"))"
+        "fn table(t) = csv_records(t \";\")\n\nrows = unwrap(read_file(\"{path}\").and_then(table))\nprint(rows.map {{ |r| r.élève }})\nprint(write_file(\"{out}\" csv_format(rows)))\nprint(read_file(\"{out}\"))"
     );
     let file_ry = dir.join("grades.ry");
     std::fs::write(&file_ry, program).unwrap();
@@ -164,14 +164,14 @@ fn the_checker_knows_csv() {
     std::fs::create_dir_all(&dir).unwrap();
     for (code, error) in [
         ("csv_parse(42)", Some("E005")),
-        ("csv_records(\"a\", 1)", Some("E005")),
+        ("csv_records(\"a\" 1)", Some("E005")),
         ("csv_format(\"a,b\")", Some("E005")),
         ("random_seed(\"x\")", Some("E005")),
         ("random_seed(1.5)", Some("E005")),
         // Correct uses say nothing: the fields of records are not known in advance.
         ("unwrap(csv_records(\"a\\n1\"))[0].anything", None),
         ("len(unwrap(csv_parse(\"a\")))", None),
-        ("csv_format(unwrap(csv_records(\"a\\n1\")), \";\")", None),
+        ("csv_format(unwrap(csv_records(\"a\\n1\")) \";\")", None),
         ("random_seed(-3)", None),
     ] {
         let file = dir.join("check.ry");
@@ -189,7 +189,7 @@ fn the_checker_knows_csv() {
 fn a_definition_of_the_program_keeps_its_name() {
     // The stability promise: a program that defined `csv_parse` or
     // `random_seed` before they existed keeps its own (W003 says so).
-    ok("fn csv_parse(t) = \"mine\"\nrandom_seed = 3\nprint(csv_parse(\"a\"), random_seed)", "mine 3");
+    ok("fn csv_parse(t) = \"mine\"\nrandom_seed = 3\nprint(csv_parse(\"a\") random_seed)", "mine 3");
     let dir = std::env::temp_dir().join(format!("rythme-csv-own-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("own.ry");
@@ -265,14 +265,15 @@ fn no_text_makes_the_reader_crash() {
 
 #[test]
 fn the_same_seed_gives_the_same_draws() {
-    let draws = "random_seed(42)\nprint(random(1, 6), random(1, 6), random(1, 1000000), random([\"a\", \"b\", \"c\"]), shuffle(1..8), text(random(), 6))";
+    let draws =
+        "random_seed(42)\nprint(random(1 6) random(1 6) random(1 1000000) random([\"a\" \"b\" \"c\"]) shuffle(1..8) text(random() 6))";
     // These values are those of this version: same seed, same version, same draws.
     ok(draws, "5 2 744560 b [7, 8, 1, 2, 5, 4, 6, 3] 0.500297");
     ok(draws, "5 2 744560 b [7, 8, 1, 2, 5, 4, 6, 3] 0.500297");
     // Seeding again starts the same draws again; other seeds give others.
     ok("random_seed(7)\na = shuffle(1..20)\nrandom_seed(7)\nprint(a == shuffle(1..20))", "true");
     ok("random_seed(1)\na = shuffle(1..20)\nrandom_seed(2)\nprint(a == shuffle(1..20))", "false");
-    ok("random_seed(-9223372036854775808)\nrandom_seed(0)\nrandom_seed(9223372036854775807)\nprint(random(5, 5))", "5");
+    ok("random_seed(-9223372036854775808)\nrandom_seed(0)\nrandom_seed(9223372036854775807)\nprint(random(5 5))", "5");
     let r = fails("random_seed(2 ** 70)", "E023");
     assert!(r.stderr.contains("too large for `random_seed`"), "{}", r.stderr);
     fails("random_seed(\"42\")", "E005");
@@ -283,12 +284,12 @@ fn rythme_run_takes_a_seed() {
     let dir = std::env::temp_dir().join(format!("rythme-seed-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("dice.ry");
-    std::fs::write(&file, "print(random(1, 1000000), shuffle([1, 2, 3, 4, 5]), args())\n").unwrap();
+    std::fs::write(&file, "print(random(1 1000000) shuffle([1 2 3 4 5]) args())\n").unwrap();
     let path = file.to_string_lossy().to_string();
     let first = rythme(&["run", "--seed", "42", &path]);
     assert_eq!(first.code, 0, "{}", first.stderr);
     // The same as random_seed(42) at the start of the program.
-    let inside = rythme(&["-e", "random_seed(42)\nprint(random(1, 1000000), shuffle([1, 2, 3, 4, 5]), args())"]);
+    let inside = rythme(&["-e", "random_seed(42)\nprint(random(1 1000000) shuffle([1 2 3 4 5]) args())"]);
     assert_eq!(first.stdout, inside.stdout);
     assert_eq!(rythme(&["run", "--seed=42", &path]).stdout, first.stdout);
     assert_ne!(rythme(&["run", "--seed", "43", &path]).stdout, first.stdout);
@@ -314,7 +315,7 @@ fn help_on_csv_and_random() {
     assert!(r.stdout.starts_with("CSV : LES TABLEAUX DES TABLEURS"), "{}", r.stdout);
     // `random` is a topic and a function: both are shown.
     let r = rythme(&["help", "random"]);
-    assert!(r.stdout.starts_with("RANDOM: CHANCE") && r.stdout.contains("random(a, b), random(list)"), "{}", r.stdout);
+    assert!(r.stdout.starts_with("RANDOM: CHANCE") && r.stdout.contains("random(a b), random(list)"), "{}", r.stdout);
     let r = rythme(&["help", "seed"]);
     assert!(r.stdout.contains("rythme run --seed 42"), "{}", r.stdout);
     let r = rythme(&["help", "random_seed"]);

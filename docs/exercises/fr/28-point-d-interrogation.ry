@@ -10,7 +10,7 @@
 #   end
 #
 # Énoncé
-#   - `additionner_textes(a, b)` : la somme des deux nombres écrits dans a
+#   - `additionner_textes(a b)` : la somme des deux nombres écrits dans a
 #     et b, sous la forme `Ok(somme)`, ou l'erreur de `parse_int` ;
 #   - `lire_point(texte)` : pour "3,4", `Ok({x: 3, y: 4})` ; l'erreur
 #     `Err("attendu : x,y")` si le texte n'a pas exactement deux parties
@@ -18,13 +18,13 @@
 #     qui n'est pas un nombre ;
 #   - `somme_des_textes(textes)` : la somme des nombres écrits dans une
 #     liste de textes, ou la première erreur ;
-#   - `rapport_des_textes(a, b)` : a / b pour deux nombres écrits dans des
+#   - `rapport_des_textes(a b)` : a / b pour deux nombres écrits dans des
 #     textes, ou la première erreur, avec `Err("division par zéro")` quand b
 #     vaut 0.
 #
 # Indices
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
-#   2. `match split(texte, ",")` avec les cas `[x, y]` et `_`.
+#   2. `match split(texte ",")` avec les cas `[x y]` et `_`.
 #   3. Pour une liste, utilisez la récursivité : `somme_des_textes([])`
 #      vaut `Ok(0)` ; pour `[t, ..reste]`, prenez le nombre de t et la somme
 #      de reste, les deux avec `?`.

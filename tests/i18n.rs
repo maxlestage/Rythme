@@ -136,7 +136,7 @@ fn spanish_messages() {
 
     let r = common::rythme_lang("es", &["-e", "print(1 / 0)"]);
     assert!(r.stderr.contains("error[E008]: división entre cero"), "{}", r.stderr);
-    let r = common::rythme_lang("es", &["-e", "fn sumar(a, b) = a + b\nprint(sumar(1))"]);
+    let r = common::rythme_lang("es", &["-e", "fn sumar(a b) = a + b\nprint(sumar(1))"]);
     assert!(r.stderr.contains("`sumar` espera 2 argumentos, pero recibió 1"), "{}", r.stderr);
     let r = common::rythme_lang("es", &["-e", "print(parse_date(\"2023-02-30\"))"]);
     assert!(r.stdout.contains("el día debe ir de 1 a 28 en febrero de 2023, no 30"), "{}", r.stdout);
@@ -180,7 +180,7 @@ fn german_portuguese_and_chinese_messages() {
         ("de", "x = [1, 2]\nprint(lenght(x))", "= Hilfe: in Rythme heißt das `len`"),
         ("de", "x = [1, 2]\nprint(lenght(x))", "= mehr über diesen Fehler: `rythme explain E003`"),
         ("de", "print(1 / 0)", "Fehler[E008]: Division durch null"),
-        ("de", "fn add(a, b) = a + b\nprint(add(1))", "`add` nimmt 2 Argument(e), hat aber 1 bekommen"),
+        ("de", "fn add(a b) = a + b\nprint(add(1))", "`add` nimmt 2 Argument(e), hat aber 1 bekommen"),
         (
             "de",
             "print(len(42))",
@@ -189,13 +189,13 @@ fn german_portuguese_and_chinese_messages() {
         ("pt", "x = [1, 2]\nprint(lenght(x))", "erro[E003]: nome desconhecido `lenght`"),
         ("pt", "x = [1, 2]\nprint(lenght(x))", "= ajuda: no Rythme, isto se chama `len`"),
         ("pt", "print(1 / 0)", "erro[E008]: divisão por zero"),
-        ("pt", "fn somar(a, b) = a + b\nprint(somar(1))", "`somar` espera 2 argumentos, mas recebeu 1"),
+        ("pt", "fn somar(a b) = a + b\nprint(somar(1))", "`somar` espera 2 argumentos, mas recebeu 1"),
         ("pt", "print(len(42))", "`len` espera um texto, uma lista, um registro, um dicionário ou um conjunto como argumento 1"),
         ("zh", "x = [1, 2]\nprint(lenght(x))", "错误[E003]: 未知名字 `lenght`"),
         ("zh", "x = [1, 2]\nprint(lenght(x))", "= 帮助: 在 Rythme 中，它叫 `len`"),
         ("zh", "x = [1, 2]\nprint(lenght(x))", "= 关于这个错误的更多信息：`rythme explain E003`"),
         ("zh", "print(1 / 0)", "错误[E008]: 除以零"),
-        ("zh", "fn add(a, b) = a + b\nprint(add(1))", "`add` 需要 2 个参数，但收到了 1 个"),
+        ("zh", "fn add(a b) = a + b\nprint(add(1))", "`add` 需要 2 个参数，但收到了 1 个"),
         ("zh", "print(len(42))", "`len` 的第 1 个参数应该是文本、列表、记录、字典或集合，但得到的是 Int 42"),
     ];
     for (lang, code, expected) in errors {
@@ -221,15 +221,15 @@ fn german_portuguese_and_chinese_messages() {
         ("de", vec!["help"], format!("Rythme {} — Hilfe", rythme::VERSION)),
         ("de", vec!["help", "listen"], "LISTEN".to_string()),
         ("de", vec!["explain", "E001"], "E001 — Syntaxfehler".to_string()),
-        ("de", vec!["help", "map"], "map(list, f)\n  Wendet die Funktion f auf jedes Element an".to_string()),
+        ("de", vec!["help", "map"], "map(list f)\n  Wendet die Funktion f auf jedes Element an".to_string()),
         ("pt", vec!["help"], format!("Rythme {} — ajuda", rythme::VERSION)),
         ("pt", vec!["help", "funções"], "FUNÇÕES".to_string()),
         ("pt", vec!["explain", "E001"], "E001 — Erro de sintaxe".to_string()),
-        ("pt", vec!["help", "map"], "map(list, f)\n  Aplica a função f a cada elemento".to_string()),
+        ("pt", vec!["help", "map"], "map(list f)\n  Aplica a função f a cada elemento".to_string()),
         ("zh", vec!["help"], format!("Rythme {} — 帮助", rythme::VERSION)),
         ("zh", vec!["help", "列表"], "列表".to_string()),
         ("zh", vec!["explain", "E001"], "E001 — 语法错误".to_string()),
-        ("zh", vec!["help", "map"], "map(list, f)\n  对每个元素应用函数 f".to_string()),
+        ("zh", vec!["help", "map"], "map(list f)\n  对每个元素应用函数 f".to_string()),
     ];
     for (lang, args, start) in pages {
         let r = common::rythme_lang(lang, &args);
@@ -292,7 +292,7 @@ fn italian_and_japanese_messages() {
         ("it", "x = [1, 2]\nprint(lenght(x))", "= aiuto: in Rythme, questo si chiama `len`"),
         ("it", "x = [1, 2]\nprint(lenght(x))", "= altro su questo errore: `rythme explain E003`"),
         ("it", "print(1 / 0)", "errore[E008]: divisione per zero"),
-        ("it", "fn add(a, b) = a + b\nprint(add(1))", "`add` prende 2 argomento/i, ma ne ha ricevuti 1"),
+        ("it", "fn add(a b) = a + b\nprint(add(1))", "`add` prende 2 argomento/i, ma ne ha ricevuti 1"),
         (
             "it",
             "print(len(42))",
@@ -302,7 +302,7 @@ fn italian_and_japanese_messages() {
         ("ja", "x = [1, 2]\nprint(lenght(x))", "= ヘルプ: Rythme ではこれを `len` と呼ぶ"),
         ("ja", "x = [1, 2]\nprint(lenght(x))", "= このエラーについて詳しく：`rythme explain E003`"),
         ("ja", "print(1 / 0)", "エラー[E008]: ゼロ除算"),
-        ("ja", "fn add(a, b) = a + b\nprint(add(1))", "`add` は 2 個の引数を取るが、受け取ったのは 1 個"),
+        ("ja", "fn add(a b) = a + b\nprint(add(1))", "`add` は 2 個の引数を取るが、受け取ったのは 1 個"),
         ("ja", "print(len(42))", "`len` の第 1 引数にはテキスト、リスト、レコード、辞書、集合のいずれかが必要だが、Int 42 を受け取った"),
     ];
     for (lang, code, expected) in errors {
@@ -325,11 +325,11 @@ fn italian_and_japanese_messages() {
         ("it", vec!["help"], format!("Rythme {} — aiuto", rythme::VERSION)),
         ("it", vec!["help", "liste"], "LISTE".to_string()),
         ("it", vec!["explain", "E001"], "E001 — Errore di sintassi".to_string()),
-        ("it", vec!["help", "map"], "map(list, f)\n  Applica la funzione f a ogni elemento".to_string()),
+        ("it", vec!["help", "map"], "map(list f)\n  Applica la funzione f a ogni elemento".to_string()),
         ("ja", vec!["help"], format!("Rythme {} — ヘルプ", rythme::VERSION)),
         ("ja", vec!["help", "リスト"], "リスト".to_string()),
         ("ja", vec!["explain", "E001"], "E001 — 構文エラー".to_string()),
-        ("ja", vec!["help", "map"], "map(list, f)\n  各要素に関数 f を適用し".to_string()),
+        ("ja", vec!["help", "map"], "map(list f)\n  各要素に関数 f を適用し".to_string()),
     ];
     for (lang, args, start) in pages {
         let r = common::rythme_lang(lang, &args);

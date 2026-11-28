@@ -415,8 +415,8 @@ pub(super) fn unfold(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value
                     return Err(Diagnostic::error(
                         "E005",
                         t!(
-                            "the function given to `unfold` must return `Some([value, next])` or `None`, but it returned Some({})",
-                            "la fonction donnée à `unfold` doit renvoyer `Some([valeur, suivant])` ou `None`, mais elle a renvoyé Some({})",
+                            "the function given to `unfold` must return `Some([value next])` or `None`, but it returned Some({})",
+                            "la fonction donnée à `unfold` doit renvoyer `Some([valeur suivant])` ou `None`, mais elle a renvoyé Some({})",
                             other.repr()
                         ),
                     )

@@ -73,7 +73,7 @@ impl Lang {
         self.pick([1, 0, 2, 3, 4, 5, 6, 7])
     }
 
-    /// Picks the value of this language in `[fr, en, es, de, pt, zh, it, ja]`.
+    /// Picks the value of this language in `[fr en es de pt zh it ja]`.
     pub fn pick<T: Copy>(self, values: [T; COUNT]) -> T {
         values[self as usize]
     }

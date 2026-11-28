@@ -256,18 +256,18 @@ sus contrarios \D, \W, \S, \B, \n, \t, y `\` delante de un signo para el signo e
         ("a record is not a list: `entries(record)`, `keys(record)` or `values(record)` give one", "un registro no es una lista: `entries(registro)`, `keys(registro)` o `values(registro)` dan una"),
         ("a dict is not a list: `entries(dict)`, `keys(dict)` or `values(dict)` give one", "un diccionario no es una lista: `entries(dic)`, `keys(dic)` o `values(dic)` dan una"),
         ("a set is not a list: `values(set)` gives the list of its elements, in order", "un conjunto no es una lista: `values(conjunto)` da la lista de sus elementos, en orden"),
-        ("to change the values of a dict, use `map_values(dict, f)`", "para cambiar los valores de un diccionario, usa `map_values(dic, f)`"),
+        ("to change the values of a dict, use `map_values(dict f)`", "para cambiar los valores de un diccionario, usa `map_values(dic f)`"),
         ("for a list, use `{cousin}`", "para una lista, usa `{cousin}`"),
         ("to read a date from a text like \"2024-02-29\", use `parse_date(text)`", "para leer una fecha de un texto como \"2024-02-29\", usa `parse_date(texto)`"),
-        ("for a list, use `find(list, f)`", "para una lista, usa `find(lista, f)`"),
-        ("for an Option or a Result, use `and_then(x, f)`", "para una Option o un Result, usa `and_then(x, f)`"),
+        ("for a list, use `find(list f)`", "para una lista, usa `find(lista f)`"),
+        ("for an Option or a Result, use `and_then(x f)`", "para una Option o un Result, usa `and_then(x f)`"),
         ("the function given to `{f}` must return a list, but it returned {got}", "la función dada a `{f}` debe devolver una lista, pero devolvió {got}"),
         ("the function given to `{f}` must return a text, but it returned {got}", "la función dada a `{f}` debe devolver un texto, pero devolvió {got}"),
         ("to make a text of any value, use `text(x)`", "para hacer un texto con cualquier valor, usa `text(x)`"),
         ("an Option (Some or None)", "una Option (Some o None)"),
         ("a Result (Ok or Err)", "un Result (Ok o Err)"),
         ("the function given to `{f}` must return {expected}, but it returned {got}", "la función dada a `{f}` debe devolver {expected}, pero devolvió {got}"),
-        ("to change the value inside without another check, use `map(x, f)`", "para cambiar el valor de dentro sin otra comprobación, usa `map(x, f)`"),
+        ("to change the value inside without another check, use `map(x f)`", "para cambiar el valor de dentro sin otra comprobación, usa `map(x f)`"),
         ("the function given to `{f}` must return true or false, but it returned {got}", "la función dada a `{f}` debe devolver true o false, pero devolvió {got}"),
         ("the number {n} is too large for `{f}`", "el número {n} es demasiado grande para `{f}`"),
         ("{digits} digits", "{digits} cifras"),
@@ -325,7 +325,7 @@ esperado: {expected}"#,
         ("an exit code goes from 0 to 255, not {code}", "un código de salida va de 0 a 255, no {code}"),
         ("the program stopped with exit({code})", "el programa se detuvo con exit({code})"),
         ("cannot pick a random element in an empty list", "no se puede elegir un elemento al azar en una lista vacía"),
-        ("random({lo}, {hi}): the minimum is larger than the maximum", "random({lo}, {hi}): el mínimo es mayor que el máximo"),
+        ("random({lo} {hi}): the minimum is larger than the maximum", "random({lo} {hi}): el mínimo es mayor que el máximo"),
         ("`{name}` of an empty list", "`{name}` de una lista vacía"),
         ("`{name}` cannot compare {} and {}", "`{name}` no puede comparar {} y {}"),
         ("cannot take the square root of a negative number ({x})", "no se puede sacar la raíz cuadrada de un número negativo ({x})"),
@@ -386,9 +386,9 @@ convierte primero tu valor en un registro, como {{tipo: "Circulo", radio: r}}"#,
         ("`from_entries` needs a list of [name, value] pairs, but it contains {}", "`from_entries` necesita una lista de pares [nombre, valor], pero contiene {}"),
         ("each pair is a list of two elements whose name is a text, like [\"age\", 36]", "cada par es una lista de dos elementos cuyo nombre es un texto, como [\"edad\", 36]"),
         ("`unwrap` found `None`: there is no value", "`unwrap` encontró `None`: no hay ningún valor"),
-        ("handle the missing value with `match`, or give a default: `unwrap_or(x, default)`", "trata la falta de valor con `match`, o da un valor por defecto: `unwrap_or(x, por_defecto)`"),
+        ("handle the missing value with `match`, or give a default: `unwrap_or(x default)`", "trata la falta de valor con `match`, o da un valor por defecto: `unwrap_or(x por_defecto)`"),
         ("`unwrap` found an error: {}", "`unwrap` encontró un error: {}"),
-        ("handle the error with `match`, pass it on with `?`, or give a default: `unwrap_or(x, default)`", "trata el error con `match`, pásalo con `?`, o da un valor por defecto: `unwrap_or(x, por_defecto)`"),
+        ("handle the error with `match`, pass it on with `?`, or give a default: `unwrap_or(x default)`", "trata el error con `match`, pásalo con `?`, o da un valor por defecto: `unwrap_or(x por_defecto)`"),
         // src/check/needs.rs
         ("`{name}` stops with this error, every time", "`{name}` se detiene con este error, cada vez"),
         ("here", "aquí"),
@@ -439,7 +439,7 @@ nothing in this one can"#,
             r#"una prueba solo falla cuando se detiene con un error, o termina con `false`, `None` o `Err(...)`;
 nada en esta puede hacerlo"#,
         ),
-        ("compare the result with what you expect: `assert_eq(actual, expected)`", "compara el resultado con lo que esperas: `assert_eq(obtenido, esperado)`"),
+        ("compare the result with what you expect: `assert_eq(actual expected)`", "compara el resultado con lo que esperas: `assert_eq(obtenido esperado)`"),
         ("remove `{name}` from the pattern, or write `{name}: _{name}` if this is on purpose", "quita `{name}` del patrón, o escribe `{name}: _{name}` si es a propósito"),
         ("remove it, or name it `_{name}` if this is on purpose", "quítalo, o llámalo `_{name}` si es a propósito"),
         ("`{name}` is never used", "`{name}` nunca se usa"),
@@ -548,7 +548,7 @@ como `assert_eq(parse_int("3") Ok(3))`"#,
         ("the name of a field must be a text, but got {}", "el nombre de un campo debe ser un texto, pero recibió {}"),
         ("read a field with `record[\"name\"]` or `record.name`", "lee un campo con `registro[\"nombre\"]` o `registro.nombre`"),
         ("this record has no field `{k}`", "este registro no tiene el campo `{k}`"),
-        ("use `get(record, key)` to receive an Option instead", "usa `get(registro, clave)` para recibir una Option en su lugar"),
+        ("use `get(record key)` to receive an Option instead", "usa `get(registro clave)` para recibir una Option en su lugar"),
         ("{} and {}", "{} y {}"),
         ("a range needs whole numbers, but got {got}", "un intervalo necesita números enteros, pero recibió {got}"),
         ("example: `1..10` is the list of the numbers from 1 to 10", "ejemplo: `1..10` es la lista de los números del 1 al 10"),
@@ -562,20 +562,20 @@ como `assert_eq(parse_int("3") Ok(3))`"#,
         ("cannot use `{sym}` with {ln}", "no se puede usar `{sym}` con {ln}"),
         ("cannot use `{sym}` with {rn}", "no se puede usar `{sym}` con {rn}"),
         ("`{name} -x` subtracts here; to call `{name}`, write `{name}(-x)` (a call without parentheses starts a statement or a result, such as a branch of `if` or the body after the `=` of a function, and its name is not given a value with `=` or as a parameter)", "`{name} -x` resta aquí; para llamar a `{name}`, escribe `{name}(-x)` (una llamada sin paréntesis empieza una instrucción o un resultado, como una rama de `if` o el cuerpo tras el `=` de una función, y su nombre no recibe un valor con `=` ni como parámetro)"),
-        ("to join two sets or two dicts, use `union(a, b)`; to take one away from the other, `difference(a, b)`", "para unir dos conjuntos o dos diccionarios, usa `union(a, b)`; para quitar uno del otro, `difference(a, b)`"),
+        ("to join two sets or two dicts, use `union(a b)`; to take one away from the other, `difference(a b)`", "para unir dos conjuntos o dos diccionarios, usa `union(a b)`; para quitar uno del otro, `difference(a b)`"),
         (
             r#"to build a text with a value inside, use braces: "total: {{x}}"
 or convert the value first: text(x)"#,
             r#"para construir un texto con un valor dentro, usa llaves: "total: {{x}}"
 o convierte antes el valor: text(x)"#,
         ),
-        ("to add one element to a list, use `push(list, x)` or `[..list, x]`", "para añadir un elemento a una lista, usa `push(lista, x)` o `[..lista, x]`"),
-        ("to repeat a text or a list, use `repeat(x, n)`", "para repetir un texto o una lista, usa `repeat(x, n)`"),
+        ("to add one element to a list, use `push(list x)` or `[..list x]`", "para añadir un elemento a una lista, usa `push(lista x)` o `[..lista x]`"),
+        ("to repeat a text or a list, use `repeat(x n)`", "para repetir un texto o una lista, usa `repeat(x n)`"),
         ("convert the text to a number first, with `int(t)` or `float(t)`", "convierte antes el texto en número, con `int(t)` o `float(t)`"),
         ("only values of the same kind can be compared", "solo se pueden comparar valores del mismo tipo"),
         ("this comparison is always false: {ln} and {rn} are never equal", "esta comparación siempre es falsa: {ln} y {rn} nunca son iguales"),
         ("this comparison is always true: {ln} and {rn} are never equal", "esta comparación siempre es verdadera: {ln} y {rn} nunca son iguales"),
-        ("to look inside an Option, use `match`, `unwrap_or(x, default)` or `is_some(x)`", "para mirar dentro de una Option, usa `match`, `unwrap_or(x, por_defecto)` o `is_some(x)`"),
+        ("to look inside an Option, use `match`, `unwrap_or(x default)` or `is_some(x)`", "para mirar dentro de una Option, usa `match`, `unwrap_or(x por_defecto)` o `is_some(x)`"),
         ("Rythme never converts values silently: convert one side first, with `text(x)` or `int(t)`", "Rythme nunca convierte los valores sin avisar: convierte antes uno de los lados, con `text(x)` o `int(t)`"),
         ("this case can never be reached", "este caso nunca se puede alcanzar"),
         ("this case already handles everything", "este caso ya lo trata todo"),
@@ -996,9 +996,9 @@ Detalles y ejemplo de una función: rythme help NOMBRE (o help(NOMBRE) en el có
 "#,
         ),
         (
-            r#"help(x) explains x: a function (help(map)), a topic (help("lists")), or a value (help([1, 2])).
+            r#"help(x) explains x: a function (help(map)), a topic (help("lists")), or a value (help([1 2])).
 Topics: start, syntax, functions, lists, text, records, types, match, errors, functional, tests, modules, builtins."#,
-            r#"help(x) explica x: una función (help(map)), un tema (help("lists")), o un valor (help([1, 2])).
+            r#"help(x) explica x: una función (help(map)), un tema (help("lists")), o un valor (help([1 2])).
 Temas: start, syntax, functions, lists, text, records, types, match, errors, functional, tests, modules, builtins."#,
         ),
         (
@@ -1107,7 +1107,7 @@ o devuelve un Result: `if b == 0 then Err("división entre cero") else Ok(a / b)
         ("the text has {len} character(s)", "el texto tiene {len} carácter(es)"),
         ("the list has {} element(s)", "la lista tiene {} elemento(s)"),
         ("this dict has no key {}", "este diccionario no tiene la clave {}"),
-        ("use `get(dict, key)` to receive an Option instead, or `has(dict, key)` to check first", "usa `get(dic, clave)` para recibir una Option en su lugar, o `has(dic, clave)` para comprobarlo antes"),
+        ("use `get(dict key)` to receive an Option instead, or `has(dict key)` to check first", "usa `get(dic clave)` para recibir una Option en su lugar, o `has(dic clave)` para comprobarlo antes"),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` no es un operador en Rythme"),
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "escribe `1..10` para un intervalo (10 incluido), o `[primero, ..resto]` en una lista"),
@@ -1375,7 +1375,7 @@ Sus definiciones se usan con el nombre `{n}`: `{n}.nombre`"#,
         ("`=` gives a name to a value", "`=` da un nombre a un valor"),
         ("to define a function, write `fn name(x) = ...`", "para definir una función, escribe `fn nombre(x) = ...`"),
         ("records cannot be changed; build a new one: `new = {{..old, {name}: value}}`", "los registros no se pueden cambiar; construye uno nuevo: `nuevo = {{..viejo, {name}: valor}}`"),
-        ("values cannot be changed; build a new one: `set_at(list, i, x)` for a list, `put(record, name, x)` for a record", "los valores no se pueden cambiar; construye uno nuevo: `set_at(lista, i, x)` para una lista, `put(registro, nombre, x)` para un registro"),
+        ("values cannot be changed; build a new one: `set_at(list i x)` for a list, `put(record name x)` for a record", "los valores no se pueden cambiar; construye uno nuevo: `set_at(lista i x)` para una lista, `put(registro nombre x)` para un registro"),
         ("a function name", "un nombre de función"),
         ("`(` and the parameters", "`(` y los parámetros"),
         ("even without parameters, write the parentheses: `fn greet() = print(\"hi\")`", "incluso sin parámetros, escribe los paréntesis: `fn saludar() = print(\"hola\")`"),
@@ -1437,12 +1437,12 @@ para una función como valor, escribe `fn(x) = x * 2`"#,
         ("this expression is too long or nested too deeply (more than {MAX_DEPTH} levels)", "esta expresión es demasiado larga o está anidada demasiado (más de {MAX_DEPTH} niveles)"),
         (
             r#"split it into several named values or functions;
-to combine many values, put them in a list: `sum([a, b, c])`, `join([x, y, z])`"#,
+to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
             r#"divídela en varios valores o funciones con nombre;
-para combinar muchos valores, ponlos en una lista: `sum([a, b, c])`, `join([x, y, z])`"#,
+para combinar muchos valores, ponlos en una lista: `sum([a b c])`, `join([x y z])`"#,
         ),
         ("Rythme has no tuples", "Rythme no tiene tuplas"),
-        ("group values in a list `[a, b]` or a record `{{x: a, y: b}}`", "agrupa los valores en una lista `[a, b]` o un registro `{{x: a, y: b}}`"),
+        ("group values in a list `[a b]` or a record `{{x: a, y: b}}`", "agrupa los valores en una lista `[a b]` o un registro `{{x: a, y: b}}`"),
         ("`)`", "`)`"),
         ("a named function cannot be used inside an expression", "una función con nombre no se puede usar dentro de una expresión"),
         ("define it on its own line, or use an anonymous function: `fn(x) = x * 2`", "defínela en su propia línea, o usa una función anónima: `fn(x) = x * 2`"),
@@ -1490,7 +1490,7 @@ para combinar muchos valores, ponlos en una lista: `sum([a, b, c])`, `join([x, y
         ("a `match` needs at least one case", "un `match` necesita al menos un caso"),
         ("a number after `..`", "un número después de `..`"),
         ("only a text can come before `+` in a pattern", "solo un texto puede ir antes de `+` en un patrón"),
-        ("to look at the end of a text, use a guard: `s if ends_with(s, \"!\") -> ...`", "para mirar el final de un texto, usa una condición: `s if ends_with(s, \"!\") -> ...`"),
+        ("to look at the end of a text, use a guard: `s if ends_with(s \"!\") -> ...`", "para mirar el final de un texto, usa una condición: `s if ends_with(s \"!\") -> ...`"),
         ("after `+`, a pattern takes a name or `_`", "después de `+`, un patrón lleva un nombre o `_`"),
         ("a pattern cannot contain `{{...}}`", "un patrón no puede contener `{{...}}`"),
         ("use a guard instead: `s if s == \"...\" -> ...`", "usa una condición en su lugar: `s if s == \"...\" -> ...`"),
@@ -1716,8 +1716,8 @@ ejemplo: rythme steps fibonacci.ry "fib(4)""#,
         ("use the operator `%` for the remainder: `7 % 3` is 1", "usa el operador `%` para el resto: `7 % 3` es 1"),
         ("to put values in a text, use braces: \"total: {{x}}\"; to write a number with 2 decimals: `text(x 2)`", "para poner valores en un texto, usa llaves: \"total: {{x}}\"; para escribir un número con 2 decimales: `text(x 2)`"),
         ("read the whole file with `read_file(path)`, then cut it with `lines(text)`; the lines of the standard input are `input_lines()`", "lee el archivo entero con `read_file(ruta)`, y luego córtalo con `lines(texto)`; las líneas de la entrada estándar son `input_lines()`"),
-        ("to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a, b)`", "para fusionar dos registros, escribe `{{..a, ..b}}`: los campos de `b` reemplazan a los de `a`; para dos diccionarios o dos conjuntos, `union(a, b)`"),
-        ("write `unwrap_or(get(x, key), default)`: the value, or the default if it is missing", "escribe `unwrap_or(get(x, clave), por_defecto)`: el valor, o el valor por defecto si falta"),
+        ("to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`", "para fusionar dos registros, escribe `{{..a, ..b}}`: los campos de `b` reemplazan a los de `a`; para dos diccionarios o dos conjuntos, `union(a b)`"),
+        ("write `unwrap_or(get(x key) default)`: the value, or the default if it is missing", "escribe `unwrap_or(get(x clave) por_defecto)`: el valor, o el valor por defecto si falta"),
         ("compute the average with `sum(list) / len(list)`", "calcula la media con `sum(lista) / len(lista)`"),
         ("`n.times do |i| ... end` is written `(0..n - 1).each do |i| ... end`", "`n.times do |i| ... end` se escribe `(0..n - 1).each do |i| ... end`"),
         ("to use another file, write `use other_file`, then `other_file.name`", "para usar otro archivo, escribe `use otro_archivo`, y luego `otro_archivo.nombre`"),
@@ -1781,7 +1781,7 @@ y luego trátalos con `match` o pásalos hacia arriba con `?`. `fail(mensaje)` d
         // src/testing.rs
         (".", ","),
         ("the test returned `false`", "la prueba devolvió `false`"),
-        ("use `assert_eq(actual, expected)` to see the values", "usa `assert_eq(obtenido, esperado)` para ver los valores"),
+        ("use `assert_eq(actual expected)` to see the values", "usa `assert_eq(obtenido esperado)` para ver los valores"),
         ("the test ended with {}", "la prueba terminó con {}"),
         ("a test passes when it ends without error, and its value is not `false`, `Err(...)` or `None`", "una prueba pasa cuando termina sin error, y su valor no es `false`, `Err(...)` ni `None`"),
         (
@@ -1914,8 +1914,8 @@ Names
 Operators
   + - * /   // (whole division)   % (remainder)   ** (power)
   == != < <= > >=   and   or   not
-  x |> f(y)                      same as f(x, y): steps from left to right
-  x.f(y)                         also the same as f(x, y)
+  x |> f(y)                      same as f(x y): steps from left to right
+  x.f(y)                         also the same as f(x y)
   x.f                            the field f of x; if x has none, f(x): xs.sum
   xs                             a chain may go on, each line starting with .
     .select(even?)
@@ -1931,7 +1931,7 @@ Functions
   fn adult?(p) = p.age >= 18     a name may end with ? (see rythme help ruby)
 
 Blocks: a function given as the last argument of a call
-  xs.map do |x| x * 2 end        same as map(xs, fn(x) = x * 2)
+  xs.map do |x| x * 2 end        same as map(xs fn(x) = x * 2)
   xs.each do |x|                 on several lines, finished by `end`
     print(x)
   end
@@ -1991,8 +1991,8 @@ Nombres
 Operadores
   + - * /   // (división entera)   % (resto)   ** (potencia)
   == != < <= > >=   and   or   not
-  x |> f(y)                      igual que f(x, y): pasos de izquierda a derecha
-  x.f(y)                         también igual que f(x, y)
+  x |> f(y)                      igual que f(x y): pasos de izquierda a derecha
+  x.f(y)                         también igual que f(x y)
   x.f                            el campo f de x; si x no lo tiene, f(x): xs.sum
   xs                             una cadena puede seguir, cada línea empieza por .
     .select(even?)
@@ -2008,7 +2008,7 @@ Funciones
   fn adulto?(p) = p.edad >= 18   un nombre puede terminar en ? (consulta rythme help ruby)
 
 Bloques: una función dada como último argumento de una llamada
-  xs.map do |x| x * 2 end        igual que map(xs, fn(x) = x * 2)
+  xs.map do |x| x * 2 end        igual que map(xs fn(x) = x * 2)
   xs.each do |x|                 en varias líneas, terminadas con `end`
     print(x)
   end
@@ -2077,7 +2077,7 @@ Functions are values
 
 Pipes read from left to right
   "  Hello  " |> trim |> upper   # "HELLO"
-  x |> f(a, b)    means    f(x, a, b)
+  x |> f(a b)    means    f(x a b)
 
 Method style
   "hello".upper()                # same as upper("hello")
@@ -2124,7 +2124,7 @@ Las funciones son valores
 
 Las tuberías se leen de izquierda a derecha
   "  Hola  " |> trim |> upper    # "HOLA"
-  x |> f(a, b)    significa    f(x, a, b)
+  x |> f(a b)    significa    f(x a b)
 
 Estilo de método
   "hola".upper()                 # igual que upper("hola")
@@ -2293,7 +2293,7 @@ Take apart
   fn greet({name}) = "Hello {name}"
 
 Useful functions
-  keys(ada)   values(ada)   has(ada, "name")   get(ada, "x")   put(ada, "x", 1)
+  keys(ada)   values(ada)   has(ada "name")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["name", "Ada"], ["born", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2322,7 +2322,7 @@ Descomponer
   fn saludar({nombre}) = "Hola {nombre}"
 
 Funciones útiles
-  keys(ada)   values(ada)   has(ada, "nombre")   get(ada, "x")   put(ada, "x", 1)
+  keys(ada)   values(ada)   has(ada "nombre")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["nombre", "Ada"], ["nacida", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2352,7 +2352,7 @@ functions: numbers, texts, lists, records... They are kept in order.
 Dicts never change: functions give a new one, quickly (in O(log n))
   put(ages "Bob" 20)           # added (or replaced)
   remove(ages "Ada")            # without this key
-  has(ages, "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
   ages.each do |name age| print(name age) end   # reject and select too
@@ -2360,9 +2360,9 @@ Dicts never change: functions give a new one, quickly (in O(log n))
 
 A set holds values without repetition, in order.
   s = set([3 1 3])             # set(1, 3)
-  has(s, 3)   push(s, 5)   remove(s, 1)   len(s)   values(s)   # values: a list
-  union(a, b)   intersection(a, b)   difference(a, b)   is_subset(a, b)
-  filter(s, is_odd)   map(s, fn(x) = x * 10)
+  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
+  union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
+  filter(s is_odd)   map(s fn(x) = x * 10)
 
 Dicts and sets compare with == and <, and print as dict(k => v, ...) and
 set(a, b, ...). `to_json` writes a dict whose keys are all texts (or all symbols) as an
@@ -2382,7 +2382,7 @@ guardan en orden.
 Los dicts nunca cambian: las funciones dan uno nuevo, rápido (en O(log n))
   put(edades "Bob" 20)         # añadido (o reemplazado)
   remove(edades "Ada")          # sin esta clave
-  has(edades, "Ada")   len(edades)   keys(edades)   values(edades)   entries(edades)
+  has(edades "Ada")   len(edades)   keys(edades)   values(edades)   entries(edades)
   map_values(edades fn(n) = n + 1)
   filter(edades fn(nombre edad) = edad > 40)   # f recibe la clave y el valor
   edades.each do |nombre edad| print(nombre edad) end   # también reject y select
@@ -2390,9 +2390,9 @@ Los dicts nunca cambian: las funciones dan uno nuevo, rápido (en O(log n))
 
 Un conjunto (set) guarda valores sin repetición, en orden.
   s = set([3 1 3])             # set(1, 3)
-  has(s, 3)   push(s, 5)   remove(s, 1)   len(s)   values(s)   # values: una lista
-  union(a, b)   intersection(a, b)   difference(a, b)   is_subset(a, b)
-  filter(s, is_odd)   map(s, fn(x) = x * 10)
+  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: una lista
+  union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
+  filter(s is_odd)   map(s fn(x) = x * 10)
 
 Los dicts y los conjuntos se comparan con == y <, y se muestran como
 dict(k => v, ...) y set(a, b, ...). `to_json` escribe un dict cuyas claves son
@@ -2411,7 +2411,7 @@ A type lists the possible shapes of a value:
 Handle each shape with match
   fn area(shape) = match shape
     Circle(r) -> pi * r * r
-    Rect(w, h) -> w * h
+    Rect(w h) -> w * h
     Empty -> 0
   end
 
@@ -2435,7 +2435,7 @@ Un tipo enumera las formas posibles de un valor:
 Trata cada forma con match
   fn area(forma) = match forma
     Circulo(r) -> pi * r * r
-    Rect(w, h) -> w * h
+    Rect(w h) -> w * h
     Vacia -> 0
   end
 
@@ -2516,13 +2516,13 @@ Ok(value) or Err(message). You cannot forget to handle them.
 
   fn divide(a b) = if b == 0 then Err("division by zero") else Ok(a / b)
 
-  match divide(10, 2)
+  match divide(10 2)
     Ok(x) -> print("result: {x}")
     Err(e) -> print("error: {e}")
   end
 
 The ? operator: take the value, or stop and pass the error on
-  fn average(a, b)
+  fn average(a b)
     x = parse_float(a)?          # if this is Err(...), average returns it
     y = parse_float(b)?
     Ok((x + y) / 2)
@@ -2546,13 +2546,13 @@ Ok(valor) o Err(mensaje). No puedes olvidarte de tratarlos.
 
   fn dividir(a b) = if b == 0 then Err("división entre cero") else Ok(a / b)
 
-  match dividir(10, 2)
+  match dividir(10 2)
     Ok(x) -> print("resultado: {x}")
     Err(e) -> print("error: {e}")
   end
 
 El operador ?: toma el valor, o se detiene y pasa el error hacia arriba
-  fn media(a, b)
+  fn media(a b)
     x = parse_float(a)?          # si es Err(...), media lo devuelve
     y = parse_float(b)?
     Ok((x + y) / 2)
@@ -2577,12 +2577,12 @@ but programs become easier to read, test and trust: a function always gives
 the same result for the same arguments.
 
 Instead of a loop that prints:       1..5 |> each(fn(i) = print(i))
-Instead of a loop that transforms:   map(list, f)
-Instead of a loop that selects:      filter(list, f)
-Instead of a loop that accumulates:  fold(list, start, f)   or sum, product
-Instead of running totals:           scan(list, start, f)
+Instead of a loop that transforms:   map(list f)
+Instead of a loop that selects:      filter(list f)
+Instead of a loop that accumulates:  fold(list start f)   or sum, product
+Instead of running totals:           scan(list start f)
 Instead of a loop that searches:     find, any, all, index_of, min_by, max_by
-Instead of "break":                  take_while(list, f)
+Instead of "break":                  take_while(list f)
 Instead of "while":                  a recursive function
 
   # Python:  total = 0
@@ -2591,7 +2591,7 @@ Instead of "while":                  a recursive function
 
   # A "while" loop as a recursive function:
   fn collatz(1 steps) = steps
-  fn collatz(n, steps) =
+  fn collatz(n steps) =
     if n % 2 == 0 then collatz(n // 2 steps + 1) else collatz(3 * n + 1 steps + 1)
   collatz(27 0)                 # 111
 
@@ -2606,12 +2606,12 @@ pero los programas se vuelven más fáciles de leer, de probar y de entender:
 una función siempre da el mismo resultado para los mismos argumentos.
 
 En vez de un bucle que muestra:        1..5 |> each(fn(i) = print(i))
-En vez de un bucle que transforma:     map(lista, f)
-En vez de un bucle que selecciona:     filter(lista, f)
-En vez de un bucle que acumula:        fold(lista, inicio, f)   o sum, product
-En vez de totales parciales:           scan(lista, inicio, f)
+En vez de un bucle que transforma:     map(lista f)
+En vez de un bucle que selecciona:     filter(lista f)
+En vez de un bucle que acumula:        fold(lista inicio f)   o sum, product
+En vez de totales parciales:           scan(lista inicio f)
 En vez de un bucle que busca:          find, any, all, index_of, min_by, max_by
-En vez de "break":                     take_while(lista, f)
+En vez de "break":                     take_while(lista f)
 En vez de "while":                     una función recursiva
 
   # Python:  total = 0
@@ -2620,7 +2620,7 @@ En vez de "while":                     una función recursiva
 
   # Un bucle "while" como función recursiva:
   fn collatz(1 pasos) = pasos
-  fn collatz(n, pasos) =
+  fn collatz(n pasos) =
     if n % 2 == 0 then collatz(n // 2 pasos + 1) else collatz(3 * n + 1 pasos + 1)
   collatz(27 0)                 # 111
 
@@ -2659,8 +2659,8 @@ Property tests: check that something holds for many values
   test "reversing twice gives the list back" =
     check_all(fn(l) = reverse(reverse(l)) == l lists_of(ints()))
 
-Generators: ints(min, max), floats(min, max), texts(max_length), bools(),
-lists_of(generator, max_length), one_of(list), records_of({x: ints(), y: texts()}).
+Generators: ints(min max), floats(min max), texts(max_length), bools(),
+lists_of(generator max_length), one_of(list), records_of({x: ints() y: texts()}).
 `sample(generator)` shows what one gives. When a value makes the property
 false, it is simplified (shrinking) and shown with the seed that made it: the
 same values come back on every run, and `--seed N` tries others
@@ -2694,8 +2694,8 @@ Pruebas de propiedades: comprobar que algo se cumple para muchos valores
   test "invertir dos veces devuelve la lista" =
     check_all(fn(l) = reverse(reverse(l)) == l lists_of(ints()))
 
-Generadores: ints(min, max), floats(min, max), texts(max_longitud), bools(),
-lists_of(generador, max_longitud), one_of(lista), records_of({x: ints(), y: texts()}).
+Generadores: ints(min max), floats(min max), texts(max_longitud), bools(),
+lists_of(generador max_longitud), one_of(lista), records_of({x: ints() y: texts()}).
 `sample(generador)` muestra lo que da uno. Cuando un valor hace falsa la
 propiedad, se simplifica (shrinking) y se muestra con la semilla que lo
 produjo: los mismos valores vuelven en cada ejecución, y `--seed N` prueba
@@ -3426,13 +3426,13 @@ What is different
   no classes      records {name: "Ada"} and types: type Shape = Circle(r) | Square(s)
   no loops        each, map, select, reduce, or a function that calls itself
   case/when       match value ... end, one case per line: pattern -> result
-  hashes          dict([[:ada, 36]]) (keys of any kind, symbols too), or
+  hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
                   records {name: "Ada", age: 36}
 
 Calls without parentheses
   A statement that starts with a name, followed on its line by the start of
   a value (a number, a text, a symbol, a name, a constructor, not, if,
-  match, fn), is a call: print x, y is print(x, y). A do block after the
+  match, fn), is a call: print x, y is print(x y). A do block after the
   arguments is given to the call: each xs do |x| ... end. Like Ruby, a [ or
   a - after a space, without a space after the -, starts the arguments too
   (puts [1, 2], puts -1), except when the code gives the name a value (with
@@ -3454,7 +3454,7 @@ Calls without parentheses
 How x.name works
   x.name reads the field `name` of a record; when x has no such field, it
   calls the function `name` with x: xs.sum is sum(xs), xs.first(2) is
-  first(xs, 2). A chain may go on over several lines, each starting with `.`.
+  first(xs 2). A chain may go on over several lines, each starting with `.`.
 
 When ? is part of a name
   even?(4), xs.include?(3), fn adult?(p): right after a name, before `(`.
@@ -3506,13 +3506,13 @@ Lo que cambia
   sin clases      registros {nombre: "Ada"} y tipos: type Forma = Circulo(r) | Cuadrado(l)
   sin bucles      each, map, select, reduce, o una función que se llama a sí misma
   case/when       match valor ... end, un caso por línea: patrón -> resultado
-  hashes          dict([[:ada, 36]]) (claves de cualquier tipo, también símbolos), o
+  hashes          dict([[:ada 36]]) (claves de cualquier tipo, también símbolos), o
                   registros {nombre: "Ada", edad: 36}
 
 Llamadas sin paréntesis
   Una instrucción que empieza por un nombre, seguido en su línea por el
   principio de un valor (un número, un texto, un símbolo, un nombre, un
-  constructor, not, if, match, fn), es una llamada: print x, y es print(x, y).
+  constructor, not, if, match, fn), es una llamada: print x, y es print(x y).
   Un bloque do después de los argumentos se da a la llamada: each xs do |x| ...
   end. Como en Ruby, un [ o un - tras un espacio, sin espacio después del -,
   también empieza los argumentos (puts [1, 2], puts -1), salvo cuando el código
@@ -3534,7 +3534,7 @@ Llamadas sin paréntesis
 Cómo funciona x.nombre
   x.nombre lee el campo `nombre` de un registro; cuando x no tiene ese campo,
   llama a la función `nombre` con x: xs.sum es sum(xs), xs.first(2) es
-  first(xs, 2). Una cadena puede seguir en varias líneas, cada una empezando
+  first(xs 2). Una cadena puede seguir en varias líneas, cada una empezando
   por `.`.
 
 Cuándo ? forma parte de un nombre
@@ -3574,46 +3574,46 @@ The language
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
-  a?.b?.c                        dig(a, ["b", "c"])
+  a?.b?.c                        dig(a ["b" "c"])
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
                                  type Shape = Circle(r) | Square(s)
   for, while                     each, map, filter, fold, or recursion
-  x += 1, push, pop, sort()      new values: total2 = total + 1, push(xs, x)
+  x += 1, push, pop, sort()      new values: total2 = total + 1, push(xs x)
 
 Methods are functions
-  xs.map(f) is map(xs, f), and both are written in Rythme: x.name(...)
+  xs.map(f) is map(xs f), and both are written in Rythme: x.name(...)
   calls the function `name` with x first. Its names are in snake_case, and a
   JavaScript name gives the Rythme one: findLast says "did you mean
   `find_last`?". The most used:
 
   Math.floor, ceil, round, trunc floor, ceil, round, int
   Math.max(...xs), Math.min      max(xs), min(xs)
-  Math.random()                  random(), random(1, 6), random_seed(n)
-  Math.atan2(y, x), Math.log2(x) atan(y, x), log(x, 2)
+  Math.random()                  random(), random(1 6), random_seed(n)
+  Math.atan2(y, x), Math.log2(x) atan(y x), log(x 2)
   parseInt, parseFloat           parse_int, parse_float (a Result, never NaN)
-  n.toFixed(2)                   text(n, 2)
+  n.toFixed(2)                   text(n 2)
   s.length, a.length             len(s), len(a)
   s.toUpperCase(), s.trim()      upper(s), trim(s)
   s.includes(x), startsWith      contains, starts_with
-  s.padStart(3, "0")             pad_left(s, 3, "0")
+  s.padStart(3, "0")             pad_left(s 3 "0")
   s.replace, s.replaceAll        replace_first, replace
-  s.split(","), a.join(", ")     split(s, ","), join(a, ", ")
+  s.split(","), a.join(", ")     split(s ","), join(a ", ")
   a.find, findIndex, findLast    find, find_index, find_last (an Option)
   a.some(f), a.every(f)          any, all
-  a.reduce(f, init)              fold(a, init, f)
+  a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
   a.at(-1)                       get(a, -1) (an Option), last(a)
   Object.keys, values, entries   keys, values, entries
-  new Map(), get, set            dict(), get(d, k), put(d, k, v)
-  new Set(a), s.has(x)           set(a), has(s, x)
+  new Map(), get, set            dict(), get(d k), put(d k v)
+  new Set(a), s.has(x)           set(a), has(s x)
   JSON.parse, JSON.stringify     parse_json (a Result), to_json
   new URL(s)                     parse_url(s) (a Result)
   new URLSearchParams(s)         parse_query(s), format_query(record)
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
-  fetch(url)                     http_get(url), http_post(url, body)
+  fetch(url)                     http_get(url), http_post(url body)
   console.log, console.error     print, print_error
 
 The whole standard library of JavaScript, with what is absent on purpose
@@ -3649,46 +3649,46 @@ El lenguaje
   async function, await          async fn, await (tareas en otros núcleos)
   Promise.all(ps)                await_all(tasks)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
-  a?.b?.c                        dig(a, ["b", "c"])
+  a?.b?.c                        dig(a ["b" "c"])
   import { f } from "./geo.js"   use geo, y luego geo.f(x)
   class, new, this               registros {name: "Ada"} y tipos:
                                  type Shape = Circle(r) | Square(s)
   for, while                     each, map, filter, fold, o la recursión
-  x += 1, push, pop, sort()      valores nuevos: total2 = total + 1, push(xs, x)
+  x += 1, push, pop, sort()      valores nuevos: total2 = total + 1, push(xs x)
 
 Los métodos son funciones
-  xs.map(f) es map(xs, f), y las dos formas se escriben en Rythme: x.name(...)
+  xs.map(f) es map(xs f), y las dos formas se escriben en Rythme: x.name(...)
   llama a la función `name` con x primero. Sus nombres están en snake_case,
   y un nombre de JavaScript lleva al de Rythme: findLast responde «¿quisiste
   decir `find_last`?». Los más usados:
 
   Math.floor, ceil, round, trunc floor, ceil, round, int
   Math.max(...xs), Math.min      max(xs), min(xs)
-  Math.random()                  random(), random(1, 6), random_seed(n)
-  Math.atan2(y, x), Math.log2(x) atan(y, x), log(x, 2)
+  Math.random()                  random(), random(1 6), random_seed(n)
+  Math.atan2(y, x), Math.log2(x) atan(y x), log(x 2)
   parseInt, parseFloat           parse_int, parse_float (un Result, nunca NaN)
-  n.toFixed(2)                   text(n, 2)
+  n.toFixed(2)                   text(n 2)
   s.length, a.length             len(s), len(a)
   s.toUpperCase(), s.trim()      upper(s), trim(s)
   s.includes(x), startsWith      contains, starts_with
-  s.padStart(3, "0")             pad_left(s, 3, "0")
+  s.padStart(3, "0")             pad_left(s 3 "0")
   s.replace, s.replaceAll        replace_first, replace
-  s.split(","), a.join(", ")     split(s, ","), join(a, ", ")
+  s.split(","), a.join(", ")     split(s ","), join(a ", ")
   a.find, findIndex, findLast    find, find_index, find_last (una Option)
   a.some(f), a.every(f)          any, all
-  a.reduce(f, init)              fold(a, init, f)
+  a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
   a.at(-1)                       get(a, -1) (una Option), last(a)
   Object.keys, values, entries   keys, values, entries
-  new Map(), get, set            dict(), get(d, k), put(d, k, v)
-  new Set(a), s.has(x)           set(a), has(s, x)
+  new Map(), get, set            dict(), get(d k), put(d k v)
+  new Set(a), s.has(x)           set(a), has(s x)
   JSON.parse, JSON.stringify     parse_json (un Result), to_json
   new URL(s)                     parse_url(s) (un Result)
   new URLSearchParams(s)         parse_query(s), format_query(record)
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
-  fetch(url)                     http_get(url), http_post(url, body)
+  fetch(url)                     http_get(url), http_post(url body)
   console.log, console.error     print, print_error
 
 Toda la biblioteca estándar de JavaScript, con lo que falta a propósito y
@@ -3746,8 +3746,8 @@ used. Inside a function, the parameters and the names defined above are
 visible, and local functions written one right after the other see each
 other; at the top level, all functions are visible everywhere.
 
-Wrong:   print(lenght([1, 2]))
-Right:   print(len([1, 2]))
+Wrong:   print(lenght([1 2]))
+Right:   print(len([1 2]))
 
 Rythme suggests the closest existing name when there is one, and the file
 that defines it when it is another file of the folder:
@@ -3764,8 +3764,8 @@ usarse. Dentro de una función se ven los parámetros y los nombres definidos
 arriba, y las funciones locales escritas una justo después de la otra se ven
 entre sí; en el nivel superior, todas las funciones se ven en todas partes.
 
-Mal:     print(lenght([1, 2]))
-Bien:    print(len([1, 2]))
+Mal:     print(lenght([1 2]))
+Bien:    print(len([1 2]))
 
 Rythme propone el nombre existente más parecido cuando lo hay, y el archivo
 que lo define cuando es otro archivo de la carpeta:
@@ -3782,9 +3782,9 @@ pueden usarlo."#,
 The function is called with more or fewer values than it takes. Remember that
 with `|>`, the value on the left is the first argument.
 
-Wrong:   fn add(a, b) = a + b
+Wrong:   fn add(a b) = a + b
          add(1)
-Right:   add(1, 2)
+Right:   add(1 2)
 Also right:  1 |> add(2)
 
 `rythme help NAME` shows how to call a built-in function."#,
@@ -3793,9 +3793,9 @@ Also right:  1 |> add(2)
 La función se llama con más o menos valores de los que recibe. Recuerda que
 con `|>`, el valor de la izquierda es el primer argumento.
 
-Mal:     fn sumar(a, b) = a + b
+Mal:     fn sumar(a b) = a + b
          sumar(1)
-Bien:    sumar(1, 2)
+Bien:    sumar(1 2)
 También bien:  1 |> sumar(2)
 
 `rythme help NOMBRE` muestra cómo llamar a una función integrada."#,
@@ -3840,7 +3840,7 @@ siempre, y en las llamadas que dan a una función lo que no puede usar:
             r#"E006 — No case matches
 
 None of the cases of a `match` (or of the definitions of a function, or the
-pattern of a definition like `[a, b] = list`) accepts this value.
+pattern of a definition like `[a b] = list`) accepts this value.
 
 Wrong:   fn name(1) = "one"
          name(2)
@@ -3853,7 +3853,7 @@ can never fit it: `[first, ..rest]` for a Text, `Circle(r)` for a number."#,
             r#"E006 — Ningún caso encaja
 
 Ninguno de los casos de un `match` (ni de las definiciones de una función, ni
-el patrón de una definición como `[a, b] = lista`) acepta este valor.
+el patrón de una definición como `[a b] = lista`) acepta este valor.
 
 Mal:     fn nombre(1) = "uno"
          nombre(2)
@@ -3872,14 +3872,14 @@ Positions in a list or a text go from 0 to length - 1 (and -1 is the last).
 
 Wrong:   [10, 20][2]
 Right:   [10, 20][1]              # 20
-Safe:    get([10, 20], 2)         # None, never an error"#,
+Safe:    get([10 20] 2)         # None, never an error"#,
             r#"E007 — Índice fuera de rango
 
 Las posiciones en una lista o un texto van de 0 a longitud - 1 (y -1 es la última).
 
 Mal:     [10, 20][2]
 Bien:    [10, 20][1]              # 20
-Seguro:  get([10, 20], 2)         # None, nunca un error"#,
+Seguro:  get([10 20] 2)         # None, nunca un error"#,
         ),
         (
             r#"E008 — Division by zero
@@ -3922,7 +3922,7 @@ has no such key (`dict[key]`).
 
 Wrong:   {name: "Ada"}.nmae
 Right:   {name: "Ada"}.name
-Safe:    get(record, "name")     # an Option, never an error
+Safe:    get(record "name")     # an Option, never an error
          get(dict key)          # the same for a dict
 
 When the fields of the record are certain, `rythme check` finds this mistake
@@ -3934,7 +3934,7 @@ dict no tiene esa clave (`dict[clave]`).
 
 Mal:     {nombre: "Ada"}.nombe
 Bien:    {nombre: "Ada"}.nombre
-Seguro:  get(registro, "nombre") # una Option, nunca un error
+Seguro:  get(registro "nombre") # una Option, nunca un error
          get(dic clave)         # lo mismo para un dict
 
 Cuando los campos del registro son seguros, `rythme check` encuentra este
@@ -4012,21 +4012,21 @@ E023: suele ser un cálculo que crece sin fin."#,
 `unwrap(x)` takes the value out of Some(...) or Ok(...), and stops the
 program on None or Err(...). Handle the missing case instead:
 
-  match get(list, 5)
+  match get(list 5)
     Some(x) -> x
     None -> 0
   end
-or simply:  unwrap_or(get(list, 5), 0)"#,
+or simply:  unwrap_or(get(list 5) 0)"#,
             r#"E013 — unwrap no encontró ningún valor
 
 `unwrap(x)` saca el valor de Some(...) u Ok(...), y detiene el programa con
 None o Err(...). Trata mejor el caso en que falta:
 
-  match get(lista, 5)
+  match get(lista 5)
     Some(x) -> x
     None -> 0
   end
-o simplemente:  unwrap_or(get(lista, 5), 0)"#,
+o simplemente:  unwrap_or(get(lista 5) 0)"#,
         ),
         (
             r#"E014 — Too many nested calls
@@ -4038,9 +4038,9 @@ have no limit.
 
 Limited:     fn sum([]) = 0
              fn sum([x ..rest]) = x + sum(rest)       # + happens after
-No limit:    fn sum([], acc) = acc
+No limit:    fn sum([] acc) = acc
              fn sum([x ..rest] acc) = sum(rest acc + x)
-Simplest:    sum(list)  or  fold(list, 0, fn(a, x) = a + x)"#,
+Simplest:    sum(list)  or  fold(list 0 fn(a x) = a + x)"#,
             r#"E014 — Demasiadas llamadas anidadas
 
 Una función se llama a sí misma (o a otras) demasiadas veces sin terminar.
@@ -4050,37 +4050,37 @@ límite.
 
 Limitada:    fn suma([]) = 0
              fn suma([x ..resto]) = x + suma(resto)      # + ocurre después
-Sin límite:  fn suma([], acc) = acc
+Sin límite:  fn suma([] acc) = acc
              fn suma([x ..resto] acc) = suma(resto acc + x)
-Lo más fácil: sum(lista)  o  fold(lista, 0, fn(a, x) = a + x)"#,
+Lo más fácil: sum(lista)  o  fold(lista 0 fn(a x) = a + x)"#,
         ),
         (
             r#"E015 — Assertion failed
 
-`assert(condition)` or `assert_eq(actual, expected)` found that something is
+`assert(condition)` or `assert_eq(actual expected)` found that something is
 not as expected. In a test, this means the test fails: the message shows the
 values to compare.
 
 `rythme check` finds before running an `assert_eq` that can never pass,
 because its two values are of kinds that are never equal:
-Wrong:   assert_eq(parse_int("3"), 3)      # a Result is never an Int
-Right:   assert_eq(parse_int("3"), Ok(3))
+Wrong:   assert_eq(parse_int("3") 3)      # a Result is never an Int
+Right:   assert_eq(parse_int("3") Ok(3))
 
-`check_all(property, generator)` reports E015 too when a value makes the
+`check_all(property generator)` reports E015 too when a value makes the
 property false: it shows the simplest value found, and the seed that gave it
 (the same values come back on every run; `rythme test --seed N` tries others)."#,
             r#"E015 — Aserción fallida
 
-`assert(condición)` o `assert_eq(obtenido, esperado)` encontró que algo no es
+`assert(condición)` o `assert_eq(obtenido esperado)` encontró que algo no es
 como se esperaba. En una prueba, significa que la prueba falla: el mensaje
 muestra los valores que comparar.
 
 `rythme check` encuentra antes de ejecutar un `assert_eq` que nunca puede
 pasar, porque sus dos valores son de tipos que nunca son iguales:
-Mal:     assert_eq(parse_int("3"), 3)      # un Result nunca es un Int
-Bien:    assert_eq(parse_int("3"), Ok(3))
+Mal:     assert_eq(parse_int("3") 3)      # un Result nunca es un Int
+Bien:    assert_eq(parse_int("3") Ok(3))
 
-`check_all(propiedad, generador)` también señala E015 cuando un valor hace
+`check_all(propiedad generador)` también señala E015 cuando un valor hace
 falsa la propiedad: muestra el valor más simple encontrado, y la semilla que
 lo dio (los mismos valores vuelven en cada ejecución; `rythme test --seed N`
 prueba otros)."#,
@@ -4092,7 +4092,7 @@ prueba otros)."#,
 the current function return it immediately. So it only works inside a
 function, on an Option or a Result.
 
-  fn total(a, b)
+  fn total(a b)
     x = parse_int(a)?
     y = parse_int(b)?
     Ok(x + y)
@@ -4103,7 +4103,7 @@ function, on an Option or a Result.
 función actual lo devuelva enseguida. Así que solo funciona dentro de una
 función, con una Option o un Result.
 
-  fn total(a, b)
+  fn total(a b)
     x = parse_int(a)?
     y = parse_int(b)?
     Ok(x + y)
@@ -4302,12 +4302,12 @@ A regex (a regular expression, given to `matches`, `find_all`, `split_by`,
 `replace_all`...) breaks one of its rules, or the replacement of
 `replace_all` uses a group that does not exist. The message shows where.
 
-Wrong:   find_all(text, "([0-9]+")       # the `(` is never closed
-Right:   find_all(text, "([0-9]+)")
-Wrong:   split_by(text, "*")             # `*` repeats nothing
-Right:   split_by(text, "[*]")           # the sign * itself, in brackets
-Wrong:   replace_all(date, "(\\d+)-(\\d+)", "$3")    # only 2 groups
-Right:   replace_all(date, "(\\d+)-(\\d+)", "$2/$1")
+Wrong:   find_all(text "([0-9]+")       # the `(` is never closed
+Right:   find_all(text "([0-9]+)")
+Wrong:   split_by(text "*")             # `*` repeats nothing
+Right:   split_by(text "[*]")           # the sign * itself, in brackets
+Wrong:   replace_all(date "(\\d+)-(\\d+)" "$3")    # only 2 groups
+Right:   replace_all(date "(\\d+)-(\\d+)" "$2/$1")
 
 In a Rythme text, a backslash is written twice ("\\d") and braces are
 written \{ and \} ("[0-9]\{4\}"). `rythme help regex` shows everything a
@@ -4319,12 +4319,12 @@ Una regex (una expresión regular, dada a `matches`, `find_all`, `split_by`,
 `replace_all`...) incumple una de sus reglas, o el reemplazo de `replace_all`
 usa un grupo que no existe. El mensaje muestra dónde.
 
-Mal:     find_all(texto, "([0-9]+")      # el `(` nunca se cierra
-Bien:    find_all(texto, "([0-9]+)")
-Mal:     split_by(texto, "*")            # `*` no repite nada
-Bien:    split_by(texto, "[*]")          # el signo * en sí, entre corchetes
-Mal:     replace_all(fecha, "(\\d+)-(\\d+)", "$3")    # solo 2 grupos
-Bien:    replace_all(fecha, "(\\d+)-(\\d+)", "$2/$1")
+Mal:     find_all(texto "([0-9]+")      # el `(` nunca se cierra
+Bien:    find_all(texto "([0-9]+)")
+Mal:     split_by(texto "*")            # `*` no repite nada
+Bien:    split_by(texto "[*]")          # el signo * en sí, entre corchetes
+Mal:     replace_all(fecha "(\\d+)-(\\d+)" "$3")    # solo 2 grupos
+Bien:    replace_all(fecha "(\\d+)-(\\d+)" "$2/$1")
 
 En un texto de Rythme, la barra invertida se escribe dos veces ("\\d") y las
 llaves se escriben \{ y \} ("[0-9]\{4\}"). `rythme help regex` muestra todo lo
@@ -4413,7 +4413,7 @@ Para mirar los caracteres de un texto, usa `chars(nombre)`."#,
         (
             r#"W005 — Unknown function after a dot
 
-`value.name(args)` calls the function `name(value, args)`, or the field `name`
+`value.name(args)` calls the function `name(value args)`, or the field `name`
 of a record. No function has this name, and no record of the file has such a
 field: it is probably a typo.
 
@@ -4421,7 +4421,7 @@ Wrong:   [1, 2].lenght()
 Right:   [1, 2].len()"#,
             r#"W005 — Función desconocida tras un punto
 
-`valor.nombre(args)` llama a la función `nombre(valor, args)`, o al campo
+`valor.nombre(args)` llama a la función `nombre(valor args)`, o al campo
 `nombre` de un registro. Ninguna función tiene este nombre, y ningún registro
 del archivo tiene ese campo: probablemente es una errata.
 
@@ -4438,9 +4438,9 @@ compared as if it were outside.
 
 Wrong:   if count == "3" then ...            (a number and a text)
 Right:   if count == 3 then ...
-Wrong:   get(scores, "ada") == 19            (an Option and a number)
-Right:   get(scores, "ada") == Some(19)
-Right:   unwrap_or(get(scores, "ada"), 0) == 19"#,
+Wrong:   get(scores "ada") == 19            (an Option and a number)
+Right:   get(scores "ada") == Some(19)
+Right:   unwrap_or(get(scores "ada") 0) == 19"#,
             r#"W006 — Comparación siempre falsa
 
 Los valores de tipos distintos nunca son iguales: Rythme nunca los convierte
@@ -4450,9 +4450,9 @@ Option comparado como si estuviera fuera.
 
 Mal:     if cuenta == "3" then ...           (un número y un texto)
 Bien:    if cuenta == 3 then ...
-Mal:     get(notas, "ada") == 19             (una Option y un número)
-Bien:    get(notas, "ada") == Some(19)
-Bien:    unwrap_or(get(notas, "ada"), 0) == 19"#,
+Mal:     get(notas "ada") == 19             (una Option y un número)
+Bien:    get(notas "ada") == Some(19)
+Bien:    unwrap_or(get(notas "ada") 0) == 19"#,
         ),
         (
             r#"W007 — Test that can never fail
@@ -4462,10 +4462,10 @@ A test fails only when it stops with an error, or when it ends with `false`,
 functions that never stop, and never compares it with what is expected,
 can never fail: it checks nothing.
 
-Wrong:   test "length" = len([1, 2])
-Wrong:   test "length" = print(len([1, 2]))
-Right:   test "length" = assert_eq(len([1, 2]), 2)
-Right:   test "length" = len([1, 2]) == 2"#,
+Wrong:   test "length" = len([1 2])
+Wrong:   test "length" = print(len([1 2]))
+Right:   test "length" = assert_eq(len([1 2]) 2)
+Right:   test "length" = len([1 2]) == 2"#,
             r#"W007 — Prueba que nunca puede fallar
 
 Una prueba solo falla cuando se detiene con un error, o cuando termina con
@@ -4473,10 +4473,10 @@ Una prueba solo falla cuando se detiene con un error, o cuando termina con
 con funciones que nunca se detienen, y nunca lo compara con lo esperado, nunca
 puede fallar: no comprueba nada.
 
-Mal:     test "longitud" = len([1, 2])
-Mal:     test "longitud" = print(len([1, 2]))
-Bien:    test "longitud" = assert_eq(len([1, 2]), 2)
-Bien:    test "longitud" = len([1, 2]) == 2"#,
+Mal:     test "longitud" = len([1 2])
+Mal:     test "longitud" = print(len([1 2]))
+Bien:    test "longitud" = assert_eq(len([1 2]) 2)
+Bien:    test "longitud" = len([1 2]) == 2"#,
         ),
         (
             r#"W008 — Result lost
@@ -4485,8 +4485,8 @@ Values never change in Rythme: `push(list 4)` does not add 4 to `list`, it
 gives a new list. A line that only calls such a function, and does nothing
 with what it gives, does nothing at all.
 
-Wrong:   push(numbers, 4)               # `numbers` is unchanged
-Right:   more = push(numbers, 4)
+Wrong:   push(numbers 4)               # `numbers` is unchanged
+Right:   more = push(numbers 4)
 Wrong:   name.upper()
 Right:   print(name.upper())"#,
             r#"W008 — Resultado perdido
@@ -4495,8 +4495,8 @@ Los valores nunca cambian en Rythme: `push(lista 4)` no añade 4 a `lista`, da
 una lista nueva. Una línea que solo llama a una función así, y no hace nada
 con lo que da, no hace nada en absoluto.
 
-Mal:     push(numeros, 4)               # `numeros` no cambia
-Bien:    mas = push(numeros, 4)
+Mal:     push(numeros 4)               # `numeros` no cambia
+Bien:    mas = push(numeros 4)
 Mal:     nombre.upper()
 Bien:    print(nombre.upper())"#,
         ),
@@ -4565,7 +4565,7 @@ parameter of another function.
 Wrong:   fn show(xs) = print(xs)
          fn twice(show) = show * 2
          show [1 2]                  # W011: an index of the function
-Right:   show([1, 2])
+Right:   show([1 2])
 Or give the parameter another name: fn twice(n) = n * 2"#,
             r#"W011 — Índice o resta en lugar de una llamada
 
@@ -4579,7 +4579,7 @@ función.
 Mal:     fn show(xs) = print(xs)
          fn twice(show) = show * 2
          show [1 2]                  # W011: un índice de la función
-Bien:    show([1, 2])
+Bien:    show([1 2])
 O da otro nombre al parámetro: fn twice(n) = n * 2"#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "Define una función: `fn nombre(x) = expresión`, o con su cuerpo en las líneas siguientes, terminado con `end`. Sin nombre, `fn(x) = x * 2` es una función anónima."),
@@ -4614,7 +4614,7 @@ O da otro nombre al parámetro: fn twice(n) = n * 2"#,
         ("The value of an environment variable of the system, as an Option: `Some(text)`, or `None` if it is not set.", "El valor de una variable de entorno del sistema, como Option: `Some(texto)`, o `None` si no está definida."),
         ("Stops the program immediately. The code (0 by default) tells the system if everything went well (0) or not; Rythme itself exits with 1 after an error in the program (see `rythme help system`).", "Detiene el programa enseguida. El código (0 por defecto) dice al sistema si todo fue bien (0) o no; el propio Rythme sale con 1 tras un error en el programa (consulta `rythme help system`)."),
         ("Returns the current time in seconds (a Float), counted from 1 January 1970. Subtract two times to measure a duration.", "Devuelve la hora actual en segundos (un Float), contados desde el 1 de enero de 1970. Resta dos horas para medir una duración."),
-        ("random() gives a decimal number between 0 and 1; random(a, b) a whole number from a to b (included); random(list) a random element.", "random() da un número decimal entre 0 y 1; random(a, b) un número entero de a a b (incluido); random(lista) un elemento al azar."),
+        ("random() gives a decimal number between 0 and 1; random(a b) a whole number from a to b (included); random(list) a random element.", "random() da un número decimal entre 0 y 1; random(a b) un número entero de a a b (incluido); random(lista) un elemento al azar."),
         ("Absolute value: the number without its sign.", "Valor absoluto: el número sin su signo."),
         ("The smallest of the values, or of the elements of a list.", "El más pequeño de los valores, o de los elementos de una lista."),
         ("The largest of the values, or of the elements of a list.", "El más grande de los valores, o de los elementos de una lista."),
@@ -4677,7 +4677,7 @@ O da otro nombre al parámetro: fn twice(n) = n * 2"#,
         ("Replaces every piece that matches the regex. `new` is a text, where `$1` stands for the text of group 1 (`$<name>` for a named group, `$0` for the whole piece, `$$` for a `$`), or a function that receives each piece and gives its replacement.", "Reemplaza cada trozo que encaja con la regex. `new` es un texto, donde `$1` representa el texto del grupo 1 (`$<nombre>` para un grupo con nombre, `$0` para el trozo entero, `$$` para un `$`), o una función que recibe cada trozo y da su reemplazo."),
         ("Applies the function f to each element and returns the list of the results. Also works on Option and Result, and on a set (giving the set of the results).", "Aplica la función f a cada elemento y devuelve la lista de los resultados. También funciona con Option y Result, y con un conjunto (dando el conjunto de los resultados)."),
         ("Keeps only the elements for which f returns true. Also works on a set, and on a dict, where f receives each key and its value.", "Se queda solo con los elementos para los que f devuelve true. También funciona con un conjunto, y con un dict, donde f recibe cada clave y su valor."),
-        ("Combines all the elements into one value: starts with `start`, then computes f(result, element) for each element.", "Combina todos los elementos en un solo valor: empieza con `start`, y luego calcula f(resultado, elemento) para cada elemento."),
+        ("Combines all the elements into one value: starts with `start`, then computes f(result element) for each element.", "Combina todos los elementos en un solo valor: empieza con `start`, y luego calcula f(resultado elemento) para cada elemento."),
         ("Like fold, but gives the list of every intermediate result: running totals, for example.", "Como fold, pero da la lista de todos los resultados intermedios: totales parciales, por ejemplo."),
         ("Calls f on each element, for its effect (like printing). Returns (). Also works on a set, and on a dict, where f receives each key and its value.", "Llama a f con cada elemento, por su efecto (como mostrar). Devuelve (). También funciona con un conjunto, y con un dict, donde f recibe cada clave y su valor."),
         ("The sum of the numbers of a list; with f, the sum of f(x) for each element.", "La suma de los números de una lista; con f, la suma de f(x) para cada elemento."),
@@ -4709,7 +4709,7 @@ O da otro nombre al parámetro: fn twice(n) = n * 2"#,
         ("The first element for which f is true, as an Option.", "El primer elemento para el que f es verdadera, como Option."),
         ("How many elements make f true; without f, how many elements there are.", "Cuántos elementos hacen verdadera a f; sin f, cuántos elementos hay."),
         ("The elements for which f is false: the opposite of `filter`. Also works on a set and on a dict, like `filter`.", "Los elementos para los que f es falsa: lo contrario de `filter`. También funciona con un conjunto y con un dict, como `filter`."),
-        ("Calls f(element, position) for each element, in order (positions start at 0). For effects, like `print`.", "Llama a f(elemento, posición) para cada elemento, en orden (las posiciones empiezan en 0). Para efectos, como `print`."),
+        ("Calls f(element position) for each element, in order (positions start at 0). For effects, like `print`.", "Llama a f(elemento posición) para cada elemento, en orden (las posiciones empiezan en 0). Para efectos, como `print`."),
         ("The position of an element in a list (or of a piece of text in a text), as an Option.", "La posición de un elemento en una lista (o de un trozo de texto en un texto), como Option."),
         ("The element for which the function `key` gives the smallest value (the first one if there are several).", "El elemento para el que la función `key` da el menor valor (el primero si hay varios)."),
         ("The element for which the function `key` gives the largest value (the first one if there are several).", "El elemento para el que la función `key` da el mayor valor (el primero si hay varios)."),
@@ -4745,7 +4745,7 @@ O da otro nombre al parámetro: fn twice(n) = n * 2"#,
         ("Writes a text in a file (replacing its content): `Ok(())` or `Err(message)`.", "Escribe un texto en un archivo (reemplazando su contenido): `Ok(())` o `Err(mensaje)`."),
         ("Adds a text at the end of a file, creating the file if needed: `Ok(())` or `Err(message)`.", "Añade un texto al final de un archivo, creando el archivo si hace falta: `Ok(())` o `Err(mensaje)`."),
         ("Does this file (or folder) exist? Always `false` in the browser.", "¿Existe este archivo (o carpeta)? Siempre `false` en el navegador."),
-        ("What is known about a file or a folder: `Ok({is_folder, size})`, with its size in bytes (0 for a folder), or `Err(message)` if it does not exist or cannot be read.", "Lo que se sabe de un archivo o de una carpeta: `Ok({is_folder, size})`, con su tamaño en bytes (0 para una carpeta), o `Err(mensaje)` si no existe o no se puede leer."),
+        ("What is known about a file or a folder: `Ok({is_folder size})`, with its size in bytes (0 for a folder), or `Err(message)` if it does not exist or cannot be read.", "Lo que se sabe de un archivo o de una carpeta: `Ok({is_folder size})`, con su tamaño en bytes (0 para una carpeta), o `Err(mensaje)` si no existe o no se puede leer."),
         ("The names of the files and folders inside a folder, in alphabetical order: `Ok(list of texts)`, or `Err(message)`. `list_folder(\".\")` lists the current folder.", "Los nombres de los archivos y carpetas que hay dentro de una carpeta, en orden alfabético: `Ok(lista de textos)`, o `Err(mensaje)`. `list_folder(\".\")` lista la carpeta actual."),
         ("Creates a folder, and the folders around it that are missing: `Ok(())`, also when it already exists, or `Err(message)`.", "Crea una carpeta, y las carpetas que falten a su alrededor: `Ok(())`, también cuando ya existe, o `Err(mensaje)`."),
         ("Deletes one file (never a folder: that is an error): `Ok(())` or `Err(message)`. A deleted file cannot be brought back.", "Borra un archivo (nunca una carpeta: eso es un error): `Ok(())` o `Err(mensaje)`. Un archivo borrado no se puede recuperar."),
@@ -4877,8 +4877,8 @@ test "el resumen" = assert_eq(resumen "Una semana tiene 604800 segundos.")
 #   Write the four functions below so that their tests pass:
 #   - `greet(name)` gives "Hello, Ada!" for "Ada";
 #   - `shout(text)` gives the text in uppercase followed by "!";
-#   - `initials(first, last)` gives "A.L." for "Ada" and "Lovelace";
-#   - `introduce(name, age)` gives "Ada is 36 years old.".
+#   - `initials(first last)` gives "A.L." for "Ada" and "Lovelace";
+#   - `introduce(name age)` gives "Ada is 36 years old.".
 #
 # Hints
 #   1. "Hello, {name}!" inserts the value of `name` into the text.
@@ -4928,8 +4928,8 @@ test "introduce" = assert_eq(introduce("Ada" 36) "Ada is 36 years old.")
 #   Escribe las cuatro funciones de abajo para que pasen sus pruebas:
 #   - `saludar(nombre)` da "¡Hola, Ada!" para "Ada";
 #   - `gritar(texto)` da el texto en mayúsculas seguido de "!";
-#   - `iniciales(nombre, apellido)` da "A.L." para "Ada" y "Lovelace";
-#   - `presentar(nombre, edad)` da "Ada tiene 36 años.".
+#   - `iniciales(nombre apellido)` da "A.L." para "Ada" y "Lovelace";
+#   - `presentar(nombre edad)` da "Ada tiene 36 años.".
 #
 # Pistas
 #   1. "¡Hola, {nombre}!" inserta el valor de `nombre` en el texto.
@@ -4981,10 +4981,10 @@ test "presentar" = assert_eq(presentar("Ada" 36) "Ada tiene 36 años.")
 #
 # Statement
 #   - `square(x)`: x times x;
-#   - `average(a, b)`: the average of two numbers;
+#   - `average(a b)`: the average of two numbers;
 #   - `fahrenheit(celsius)`: the temperature in degrees Fahrenheit
 #     (multiply by 9, divide by 5, add 32);
-#   - `hypotenuse(a, b)`: the long side of a right triangle whose two other
+#   - `hypotenuse(a b)`: the long side of a right triangle whose two other
 #     sides are a and b (the square root of a² + b²);
 #   - `minutes_and_seconds(total)`: for a number of seconds, a text like
 #     "2 min 5 s" (for 125).
@@ -5045,10 +5045,10 @@ end
 #
 # Enunciado
 #   - `cuadrado(x)`: x por x;
-#   - `media(a, b)`: la media de dos números;
+#   - `media(a b)`: la media de dos números;
 #   - `fahrenheit(celsius)`: la temperatura en grados Fahrenheit
 #     (multiplica por 9, divide entre 5, suma 32);
-#   - `hipotenusa(a, b)`: el lado largo de un triángulo rectángulo cuyos
+#   - `hipotenusa(a b)`: el lado largo de un triángulo rectángulo cuyos
 #     otros dos lados son a y b (la raíz cuadrada de a² + b²);
 #   - `minutos_y_segundos(total)`: para un número de segundos, un texto
 #     como "2 min 5 s" (para 125).
@@ -5113,7 +5113,7 @@ end
 # Statement
 #   Without using the built-in functions `abs`, `min` and `max`:
 #   - `absolute(n)`: n without its sign (`absolute(-5)` is 5);
-#   - `larger(a, b)`: the larger of two numbers;
+#   - `larger(a b)`: the larger of two numbers;
 #   - `grade(score)`: for a score from 0 to 100, "A" from 90, "B" from 80,
 #     "C" from 70, "D" from 60, and "F" below 60;
 #   - `ticket_price(age)`: 0 under 4 years, 5 under 12, 12 from 65, and 10
@@ -5175,7 +5175,7 @@ end
 # Enunciado
 #   Sin usar las funciones predefinidas `abs`, `min` y `max`:
 #   - `absoluto(n)`: n sin su signo (`absoluto(-5)` es 5);
-#   - `mayor(a, b)`: el mayor de dos números;
+#   - `mayor(a b)`: el mayor de dos números;
 #   - `calificacion(puntos)`: para una puntuación de 0 a 100, "A" desde 90,
 #     "B" desde 80, "C" desde 70, "D" desde 60, y "F" por debajo de 60;
 #   - `precio_entrada(edad)`: 0 por debajo de 4 años, 5 por debajo de 12,
@@ -5240,19 +5240,19 @@ end
 #
 # Statement
 #   Each function gives a Bool, and none of them needs `if`:
-#   - `is_multiple(n, d)`: is n a multiple of d?
-#   - `is_between(x, low, high)`: is x from low to high (both included)?
+#   - `is_multiple(n d)`: is n a multiple of d?
+#   - `is_between(x low high)`: is x from low to high (both included)?
 #   - `is_leap(year)`: a year is a leap year when it is a multiple of
 #     4, except the multiples of 100 that are not multiples of 400 (2000 is
 #     a leap year, 1900 is not); the library has it too, as
 #     `is_leap_year`, but here you write the rule yourself;
-#   - `exclusive_or(a, b)`: is exactly one of a and b true?
+#   - `exclusive_or(a b)`: is exactly one of a and b true?
 #
 # Hints
 #   1. n is a multiple of d when the remainder `n % d` is 0.
 #   2. `x >= low and x <= high`
 #   3. Write the rule for leap years with the first function:
-#      `is_multiple(year, 4) and (...)`.
+#      `is_multiple(year 4) and (...)`.
 #   4. Two Bools can be compared with `!=` too.
 #
 # Check your work:  rythme exercise check 05-logic.ry
@@ -5303,20 +5303,20 @@ end
 #
 # Enunciado
 #   Cada función da un Bool, y ninguna necesita `if`:
-#   - `es_multiplo(n, d)`: ¿es n un múltiplo de d?
-#   - `esta_entre(x, bajo, alto)`: ¿está x entre bajo y alto (ambos
+#   - `es_multiplo(n d)`: ¿es n un múltiplo de d?
+#   - `esta_entre(x bajo alto)`: ¿está x entre bajo y alto (ambos
 #     incluidos)?
 #   - `es_bisiesto(anio)`: un año es bisiesto cuando es múltiplo de 4,
 #     salvo los múltiplos de 100 que no son múltiplos de 400 (2000 es
 #     bisiesto, 1900 no); la biblioteca también lo tiene, como
 #     `is_leap_year`, pero aquí escribes la regla tú mismo;
-#   - `o_exclusivo(a, b)`: ¿es verdadero exactamente uno de a y b?
+#   - `o_exclusivo(a b)`: ¿es verdadero exactamente uno de a y b?
 #
 # Pistas
 #   1. n es múltiplo de d cuando el resto `n % d` es 0.
 #   2. `x >= bajo and x <= alto`
 #   3. Escribe la regla de los años bisiestos con la primera función:
-#      `es_multiplo(anio, 4) and (...)`.
+#      `es_multiplo(anio 4) and (...)`.
 #   4. Dos Bools también se pueden comparar con `!=`.
 #
 # Comprueba tu trabajo:  rythme exercise check 05-logica.ry
@@ -5373,7 +5373,7 @@ end
 #   fn describe(_) = "positive"
 #
 # Statement
-#   - `plural(n, word)`: "1 cat" for 1, but "0 cats", "2 cats"...
+#   - `plural(n word)`: "1 cat" for 1, but "0 cats", "2 cats"...
 #   - `fizzbuzz(n)`: "FizzBuzz" if n is a multiple of 3 and of 5, "Fizz"
 #     for the other multiples of 3, "Buzz" for the other multiples of 5,
 #     and the number as a text otherwise;
@@ -5381,7 +5381,7 @@ end
 #     for any other text.
 #
 # Hints
-#   1. Start with the special case: `fn plural(1, word) = ...`, then the
+#   1. Start with the special case: `fn plural(1 word) = ...`, then the
 #      general case on the next line.
 #   2. The order matters: test "FizzBuzz" before "Fizz" and "Buzz".
 #   3. `text(15)` is "15".
@@ -5430,7 +5430,7 @@ end
 #   fn describir(_) = "positivo"
 #
 # Enunciado
-#   - `plural(n, palabra)`: "1 gato" para 1, pero "0 gatos", "2 gatos"...
+#   - `plural(n palabra)`: "1 gato" para 1, pero "0 gatos", "2 gatos"...
 #   - `fizzbuzz(n)`: "FizzBuzz" si n es múltiplo de 3 y de 5, "Fizz" para
 #     los demás múltiplos de 3, "Buzz" para los demás múltiplos de 5, y el
 #     número como texto en los demás casos;
@@ -5438,7 +5438,7 @@ end
 #     "entre semana" para cualquier otro texto.
 #
 # Pistas
-#   1. Empieza por el caso particular: `fn plural(1, palabra) = ...`, y
+#   1. Empieza por el caso particular: `fn plural(1 palabra) = ...`, y
 #      luego el caso general en la línea siguiente.
 #   2. El orden importa: prueba "FizzBuzz" antes que "Fizz" y "Buzz".
 #   3. `text(15)` es "15".
@@ -5491,11 +5491,11 @@ end
 # Statement
 #   - `factorial(n)`: 1 × 2 × ... × n, and `factorial(0)` is 1;
 #   - `sum_to(n)`: 1 + 2 + ... + n, and `sum_to(0)` is 0;
-#   - `power(x, n)`: x to the power n, for n ≥ 0, without `**` or `pow`.
+#   - `power(x n)`: x to the power n, for n ≥ 0, without `**` or `pow`.
 #
 # Hints
 #   1. `factorial(5)` is `5 * factorial(4)`.
-#   2. What is `power(x 0)`? And `power(x, n)` compared with
+#   2. What is `power(x 0)`? And `power(x n)` compared with
 #      `power(x n - 1)`?
 #   3. A function that never reaches its base case stops with error E014:
 #      check that n gets smaller at each call.
@@ -5543,11 +5543,11 @@ end
 # Enunciado
 #   - `factorial(n)`: 1 × 2 × ... × n, y `factorial(0)` es 1;
 #   - `suma_hasta(n)`: 1 + 2 + ... + n, y `suma_hasta(0)` es 0;
-#   - `potencia(x, n)`: x elevado a n, para n ≥ 0, sin `**` ni `pow`.
+#   - `potencia(x n)`: x elevado a n, para n ≥ 0, sin `**` ni `pow`.
 #
 # Pistas
 #   1. `factorial(5)` es `5 * factorial(4)`.
-#   2. ¿Cuánto es `potencia(x 0)`? ¿Y `potencia(x, n)` comparado con
+#   2. ¿Cuánto es `potencia(x 0)`? ¿Y `potencia(x n)` comparado con
 #      `potencia(x n - 1)`?
 #   3. Una función que nunca llega a su caso base se detiene con el error
 #      E014: comprueba que n se hace más pequeño en cada llamada.
@@ -5603,8 +5603,8 @@ end
 #   1. A number below 10 has a single digit: that is the base case.
 #   2. `digit_sum(472)` is `2 + digit_sum(47)`.
 #   3. For `reverse_number`, write a helper with one more parameter, the
-#      number built so far: `reverse_from(n, built)`, with
-#      `reverse_from(0, built) = built`. Each step moves the last digit of n
+#      number built so far: `reverse_from(n built)`, with
+#      `reverse_from(0 built) = built`. Each step moves the last digit of n
 #      to the end of `built`: `built * 10 + n % 10`.
 #
 # Check your work:  rythme exercise check 08-digits.ry
@@ -5654,8 +5654,8 @@ end
 #   2. `suma_de_cifras(472)` es `2 + suma_de_cifras(47)`.
 #   3. Para `invertir_numero`, escribe una función auxiliar con un
 #      parámetro más, el número construido hasta ahora:
-#      `invertir_desde(n, construido)`, con
-#      `invertir_desde(0, construido) = construido`. Cada paso lleva la
+#      `invertir_desde(n construido)`, con
+#      `invertir_desde(0 construido) = construido`. Cada paso lleva la
 #      última cifra de n al final de `construido`:
 #      `construido * 10 + n % 10`.
 #
@@ -5699,8 +5699,8 @@ end
 # the recursive call is the very last thing the function does (a tail
 # call), nothing waits, and there is no limit. An extra parameter, the
 # accumulator, carries the result built so far:
-#   fn sum_from(0, total) = total
-#   fn sum_from(n, total) = sum_from(n - 1, total + n)
+#   fn sum_from(0 total) = total
+#   fn sum_from(n total) = sum_from(n - 1 total + n)
 #
 # Statement
 #   - `big_sum(n)`: 1 + 2 + ... + n, which must work for n = 1000000;
@@ -5712,10 +5712,10 @@ end
 #
 # Hints
 #   1. `big_sum(n)` can simply call a helper: `sum_from(n 0)`.
-#   2. `collatz_from(n, steps)`: when n is 1, the answer is `steps`.
+#   2. `collatz_from(n steps)`: when n is 1, the answer is `steps`.
 #   3. `fib(n) = fib(n - 1) + fib(n - 2)` is correct but very slow, because
 #      it computes the same numbers again and again. Carry the two last
-#      numbers instead: `fib_from(n, a, b)`, where a and b are two
+#      numbers instead: `fib_from(n a b)`, where a and b are two
 #      neighbouring Fibonacci numbers, starting with `fib_from(n 0 1)`.
 #
 # Check your work:  rythme exercise check 09-accumulators.ry
@@ -5753,8 +5753,8 @@ end
 # función (una llamada de cola), nada espera, y no hay límite. Un
 # parámetro extra, el acumulador, lleva el resultado construido hasta
 # ahora:
-#   fn suma_desde(0, total) = total
-#   fn suma_desde(n, total) = suma_desde(n - 1, total + n)
+#   fn suma_desde(0 total) = total
+#   fn suma_desde(n total) = suma_desde(n - 1 total + n)
 #
 # Enunciado
 #   - `suma_grande(n)`: 1 + 2 + ... + n, que debe funcionar para
@@ -5769,10 +5769,10 @@ end
 # Pistas
 #   1. `suma_grande(n)` puede simplemente llamar a una función auxiliar:
 #      `suma_desde(n 0)`.
-#   2. `collatz_desde(n, pasos)`: cuando n es 1, la respuesta es `pasos`.
+#   2. `collatz_desde(n pasos)`: cuando n es 1, la respuesta es `pasos`.
 #   3. `fib(n) = fib(n - 1) + fib(n - 2)` es correcto pero muy lento,
 #      porque calcula los mismos números una y otra vez. Lleva en cambio
-#      los dos últimos números: `fib_desde(n, a, b)`, donde a y b son dos
+#      los dos últimos números: `fib_desde(n a b)`, donde a y b son dos
 #      números de Fibonacci vecinos, empezando por `fib_desde(n 0 1)`.
 #
 # Comprueba tu trabajo:  rythme exercise check 09-acumuladores.ry
@@ -5811,7 +5811,7 @@ end
 # answer is found.
 #
 # Statement
-#   - `my_gcd(a, b)`: the greatest common divisor of two whole numbers
+#   - `my_gcd(a b)`: the greatest common divisor of two whole numbers
 #     ≥ 0, with Euclid's method: the gcd of a and 0 is a, and the gcd of a
 #     and b is the gcd of b and `a % b` (without the built-in `gcd`);
 #   - `is_prime(n)`: is n a prime number (a number ≥ 2 whose only divisors
@@ -5820,7 +5820,7 @@ end
 #
 # Hints
 #   1. Euclid's method is already written as two cases: translate it.
-#   2. For `is_prime`, write a helper `no_divisor_from(n, d)` that tries d,
+#   2. For `is_prime`, write a helper `no_divisor_from(n d)` that tries d,
 #      then d + 1... It can stop as soon as `d * d > n`.
 #   3. `next_prime(n)` tries n + 1: if it is prime, that is the answer;
 #      otherwise, the answer is `next_prime(n + 1)`.
@@ -5862,7 +5862,7 @@ end
 # encontrar una respuesta.
 #
 # Enunciado
-#   - `mi_mcd(a, b)`: el máximo común divisor de dos números enteros ≥ 0,
+#   - `mi_mcd(a b)`: el máximo común divisor de dos números enteros ≥ 0,
 #     con el método de Euclides: el mcd de a y 0 es a, y el mcd de a y b
 #     es el mcd de b y `a % b` (sin la función predefinida `gcd`);
 #   - `es_primo(n)`: ¿es n un número primo (un número ≥ 2 cuyos únicos
@@ -5873,7 +5873,7 @@ end
 # Pistas
 #   1. El método de Euclides ya está escrito como dos casos: tradúcelo.
 #   2. Para `es_primo`, escribe una función auxiliar
-#      `sin_divisor_desde(n, d)` que prueba d, luego d + 1... Puede parar
+#      `sin_divisor_desde(n d)` que prueba d, luego d + 1... Puede parar
 #      en cuanto `d * d > n`.
 #   3. `siguiente_primo(n)` prueba n + 1: si es primo, esa es la
 #      respuesta; si no, la respuesta es `siguiente_primo(n + 1)`.
@@ -5918,14 +5918,14 @@ end
 # the list, `[first, ..rest]`. A function on lists usually has one
 # definition for each of these two cases:
 #   fn count_items([]) = 0
-#   fn count_items([_, ..rest]) = 1 + count_items(rest)
+#   fn count_items([_ ..rest]) = 1 + count_items(rest)
 #
 # Statement
 #   With recursion, and without the built-in functions `len`, `sum`, `max`
 #   and `contains`:
 #   - `total(list)`: the sum of the numbers of the list;
 #   - `largest(list)`: the largest element of a list that is not empty;
-#   - `has_value(list, x)`: is x an element of the list?
+#   - `has_value(list x)`: is x an element of the list?
 #   - `last_one(list)`: the last element of a list that is not empty.
 #
 # Hints
@@ -5983,14 +5983,14 @@ end
 # resto de la lista, `[primero, ..resto]`. Una función sobre listas suele
 # tener una definición para cada uno de estos dos casos:
 #   fn contar_elementos([]) = 0
-#   fn contar_elementos([_, ..resto]) = 1 + contar_elementos(resto)
+#   fn contar_elementos([_ ..resto]) = 1 + contar_elementos(resto)
 #
 # Enunciado
 #   Con recursión, y sin las funciones predefinidas `len`, `sum`, `max` y
 #   `contains`:
 #   - `total(lista)`: la suma de los números de la lista;
 #   - `el_mayor(lista)`: el mayor elemento de una lista no vacía;
-#   - `contiene_valor(lista, x)`: ¿es x un elemento de la lista?
+#   - `contiene_valor(lista x)`: ¿es x un elemento de la lista?
 #   - `el_ultimo(lista)`: el último elemento de una lista no vacía.
 #
 # Pistas
@@ -6055,14 +6055,14 @@ end
 # Statement
 #   With recursion, and without `map`, `reverse` or ranges (`1..n`):
 #   - `countdown(n)`: the list [n, n - 1, ..., 1, 0];
-#   - `repeat_value(x, n)`: a list with n times the value x;
+#   - `repeat_value(x n)`: a list with n times the value x;
 #   - `double_all(list)`: each number of the list doubled;
 #   - `reversed(list)`: the elements in the opposite order.
 #
 # Hints
 #   1. `countdown(0)` is `[0]`.
 #   2. `double_all([x, ..rest])` starts with `x * 2`.
-#   3. For `reversed`, use an accumulator: `reversed_onto(list, done)` moves
+#   3. For `reversed`, use an accumulator: `reversed_onto(list done)` moves
 #      the first element of list to the front of done, until list is empty.
 #      `reversed_onto([1 2] [])` → `reversed_onto([2], [1])` →
 #      `reversed_onto([] [2 1])`.
@@ -6117,14 +6117,14 @@ end
 # Enunciado
 #   Con recursión, y sin `map`, `reverse` ni rangos (`1..n`):
 #   - `cuenta_atras(n)`: la lista [n, n - 1, ..., 1, 0];
-#   - `repetir_valor(x, n)`: una lista con n veces el valor x;
+#   - `repetir_valor(x n)`: una lista con n veces el valor x;
 #   - `duplicar_todos(lista)`: cada número de la lista multiplicado por 2;
 #   - `al_reves(lista)`: los elementos en el orden contrario.
 #
 # Pistas
 #   1. `cuenta_atras(0)` es `[0]`.
 #   2. `duplicar_todos([x, ..resto])` empieza con `x * 2`.
-#   3. Para `al_reves`, usa un acumulador: `al_reves_sobre(lista, hecho)`
+#   3. Para `al_reves`, usa un acumulador: `al_reves_sobre(lista hecho)`
 #      pasa el primer elemento de lista al principio de hecho, hasta que
 #      lista quede vacía.
 #      `al_reves_sobre([1 2] [])` → `al_reves_sobre([2], [1])` →
@@ -6176,8 +6176,8 @@ end
             r#"# Exercise 13 · The list functions  ★★☆
 #
 # Most work on lists needs no recursion: the built-in functions do it.
-# `1..5` is the list [1, 2, 3, 4, 5]; `map(list, f)` applies f to each
-# element; `filter(list, f)` keeps the elements for which f gives true;
+# `1..5` is the list [1, 2, 3, 4, 5]; `map(list f)` applies f to each
+# element; `filter(list f)` keeps the elements for which f gives true;
 # `sum`, `len`, `sort`, `reverse`, `take`... `rythme help lists` shows them.
 #
 # Statement
@@ -6191,7 +6191,7 @@ end
 # Hints
 #   1. `map(1..n square)` with a function `square` written by you, or
 #      `map(1..n fn(x) = x * x)` (an anonymous function, see exercise 14).
-#   2. `is_even` is a built-in function: `filter(list, is_even)`.
+#   2. `is_even` is a built-in function: `filter(list is_even)`.
 #   3. `1..0` is the empty list `[]`.
 #   4. `sort` then `take`.
 #
@@ -6236,7 +6236,7 @@ end
 #
 # La mayor parte del trabajo con listas no necesita recursión: las
 # funciones predefinidas lo hacen. `1..5` es la lista [1, 2, 3, 4, 5];
-# `map(lista, f)` aplica f a cada elemento; `filter(lista, f)` conserva los
+# `map(lista f)` aplica f a cada elemento; `filter(lista f)` conserva los
 # elementos para los que f da true; `sum`, `len`, `sort`, `reverse`,
 # `take`... `rythme help lists` las muestra.
 #
@@ -6253,7 +6253,7 @@ end
 #   1. `map(1..n cuadrado)` con una función `cuadrado` escrita por ti, o
 #      `map(1..n fn(x) = x * x)` (una función anónima, mira el
 #      ejercicio 14).
-#   2. `is_even` es una función predefinida: `filter(lista, is_even)`.
+#   2. `is_even` es una función predefinida: `filter(lista is_even)`.
 #   3. `1..0` es la lista vacía `[]`.
 #   4. `sort` y luego `take`.
 #
@@ -6301,20 +6301,20 @@ end
 #
 # `fn(x) = x * 2` is a function without a name, written right where it is
 # needed. It can use the names around it:
-#   fn add_to_all(list, n) = map(list, fn(x) = x + n)
+#   fn add_to_all(list n) = map(list fn(x) = x + n)
 #
 # Statement
-#   - `with_tax(prices, percent)`: each price increased by `percent` %;
-#   - `long_words(words, n)`: the words that have more than n characters;
+#   - `with_tax(prices percent)`: each price increased by `percent` %;
+#   - `long_words(words n)`: the words that have more than n characters;
 #   - `lengths(words)`: the length of each word;
 #   - `all_positive(list)`: are all the numbers greater than 0?
-#   - `count_above(list, limit)`: how many numbers are greater than limit.
+#   - `count_above(list limit)`: how many numbers are greater than limit.
 #
 # Hints
 #   1. A price p increased by 20 % is `p + p * 20 / 100`.
 #   2. `len("word")` is 4.
-#   3. `all(list, f)` is true when f gives true for every element, and
-#      `count(list, f)` counts the elements for which f gives true.
+#   3. `all(list f)` is true when f gives true for every element, and
+#      `count(list f)` counts the elements for which f gives true.
 #
 # Check your work:  rythme exercise check 14-anonymous-functions.ry
 #              or:  rythme test 14-anonymous-functions.ry
@@ -6352,23 +6352,23 @@ test "count above" = assert_eq(count_above([3 10 7 12] 5) 3)
 #
 # `fn(x) = x * 2` es una función sin nombre, escrita justo donde se
 # necesita. Puede usar los nombres que la rodean:
-#   fn sumar_a_todos(lista, n) = map(lista, fn(x) = x + n)
+#   fn sumar_a_todos(lista n) = map(lista fn(x) = x + n)
 #
 # Enunciado
-#   - `con_impuesto(precios, porcentaje)`: cada precio aumentado en
+#   - `con_impuesto(precios porcentaje)`: cada precio aumentado en
 #     `porcentaje` %;
-#   - `palabras_largas(palabras, n)`: las palabras que tienen más de n
+#   - `palabras_largas(palabras n)`: las palabras que tienen más de n
 #     caracteres;
 #   - `longitudes(palabras)`: la longitud de cada palabra;
 #   - `todos_positivos(lista)`: ¿son todos los números mayores que 0?
-#   - `cuantos_por_encima(lista, limite)`: cuántos números son mayores que
+#   - `cuantos_por_encima(lista limite)`: cuántos números son mayores que
 #     limite.
 #
 # Pistas
 #   1. Un precio p aumentado en un 20 % es `p + p * 20 / 100`.
 #   2. `len("casa")` es 4.
-#   3. `all(lista, f)` es true cuando f da true para todos los elementos, y
-#      `count(lista, f)` cuenta los elementos para los que f da true.
+#   3. `all(lista f)` es true cuando f da true para todos los elementos, y
+#      `count(lista f)` cuenta los elementos para los que f da true.
 #
 # Comprueba tu trabajo:  rythme exercise check 14-funciones-anonimas.ry
 #                    o:  rythme test 14-funciones-anonimas.ry
@@ -6413,16 +6413,16 @@ test "cuántos por encima" = assert_eq(cuantos_por_encima([3 10 7 12] 5) 3)
 #   add_two = twice(fn(x) = x + 1)      # add_two(5) is 7
 #
 # Statement
-#   - `apply_twice(f, x)`: f applied to x, then f applied to the result;
-#   - `compose(f, g)`: a new function that applies g, then f;
+#   - `apply_twice(f x)`: f applied to x, then f applied to the result;
+#   - `compose(f g)`: a new function that applies g, then f;
 #   - `adder(n)`: a new function that adds n to its argument;
-#   - `my_map(list, f)` and `my_filter(list, f)`: your own versions of
+#   - `my_map(list f)` and `my_filter(list f)`: your own versions of
 #     `map` and `filter`, with recursion.
 #
 # Hints
-#   1. `compose(f, g)` gives `fn(x) = ...`.
-#   2. `my_map([x, ..rest], f)` starts with `f(x)`.
-#   3. `my_filter([x, ..rest], f)`: keep x only if `f(x)` is true, then
+#   1. `compose(f g)` gives `fn(x) = ...`.
+#   2. `my_map([x, ..rest] f)` starts with `f(x)`.
+#   3. `my_filter([x, ..rest] f)`: keep x only if `f(x)` is true, then
 #      continue with rest.
 #
 # Check your work:  rythme exercise check 15-functions-as-values.ry
@@ -6475,17 +6475,17 @@ end
 #   sumar_dos = dos_veces(fn(x) = x + 1)      # sumar_dos(5) es 7
 #
 # Enunciado
-#   - `aplicar_dos_veces(f, x)`: f aplicada a x, y luego f aplicada al
+#   - `aplicar_dos_veces(f x)`: f aplicada a x, y luego f aplicada al
 #     resultado;
-#   - `componer(f, g)`: una función nueva que aplica g, y luego f;
+#   - `componer(f g)`: una función nueva que aplica g, y luego f;
 #   - `sumador(n)`: una función nueva que suma n a su argumento;
-#   - `mi_map(lista, f)` y `mi_filter(lista, f)`: tus propias versiones de
+#   - `mi_map(lista f)` y `mi_filter(lista f)`: tus propias versiones de
 #     `map` y `filter`, con recursión.
 #
 # Pistas
-#   1. `componer(f, g)` da `fn(x) = ...`.
-#   2. `mi_map([x, ..resto], f)` empieza con `f(x)`.
-#   3. `mi_filter([x, ..resto], f)`: conserva x solo si `f(x)` es true, y
+#   1. `componer(f g)` da `fn(x) = ...`.
+#   2. `mi_map([x, ..resto] f)` empieza con `f(x)`.
+#   3. `mi_filter([x, ..resto] f)`: conserva x solo si `f(x)` es true, y
 #      luego sigue con resto.
 #
 # Comprueba tu trabajo:  rythme exercise check 15-funciones-como-valores.ry
@@ -6535,9 +6535,9 @@ end
         (
             r#"# Exercise 16 · Folding a list into one value  ★★☆
 #
-# `fold(list, start, f)` combines all the elements into one value: it
-# starts with `start`, then computes `f(result, element)` for each element.
-#   fold([1, 2, 3], 0, fn(total, x) = total + x)     # 6
+# `fold(list start f)` combines all the elements into one value: it
+# starts with `start`, then computes `f(result element)` for each element.
+#   fold([1 2 3] 0 fn(total x) = total + x)     # 6
 #
 # Statement
 #   With `fold`, and without recursion:
@@ -6546,7 +6546,7 @@ end
 #     have the same length; "" for an empty list);
 #   - `to_number(digits)`: the number written with these digits
 #     ([1, 2, 3] gives 123);
-#   - `count_where(list, f)`: how many elements give true with f (without
+#   - `count_where(list f)`: how many elements give true with f (without
 #     `count` or `filter`).
 #
 # Hints
@@ -6593,10 +6593,10 @@ end
 "#,
             r#"# Ejercicio 16 · Plegar una lista en un solo valor  ★★☆
 #
-# `fold(lista, inicio, f)` combina todos los elementos en un solo valor:
-# empieza con `inicio`, y luego calcula `f(resultado, elemento)` para cada
+# `fold(lista inicio f)` combina todos los elementos en un solo valor:
+# empieza con `inicio`, y luego calcula `f(resultado elemento)` para cada
 # elemento.
-#   fold([1, 2, 3], 0, fn(total, x) = total + x)     # 6
+#   fold([1 2 3] 0 fn(total x) = total + x)     # 6
 #
 # Enunciado
 #   Con `fold`, y sin recursión:
@@ -6606,7 +6606,7 @@ end
 #     varias tienen la misma longitud; "" para una lista vacía);
 #   - `a_numero(cifras)`: el número escrito con esas cifras
 #     ([1, 2, 3] da 123);
-#   - `contar_si(lista, f)`: cuántos elementos dan true con f (sin `count`
+#   - `contar_si(lista f)`: cuántos elementos dan true con f (sin `count`
 #     ni `filter`).
 #
 # Pistas
@@ -6657,7 +6657,7 @@ end
         (
             r#"# Exercise 17 · Pipelines  ★★☆
 #
-# `x |> f(a)` means `f(x, a)`: the value on the left becomes the first
+# `x |> f(a)` means `f(x a)`: the value on the left becomes the first
 # argument. Steps are read from left to right, in the order they happen:
 #   [3, 1, 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
 # A line that starts with `|>` continues the line before.
@@ -6711,7 +6711,7 @@ end
 "#,
             r#"# Ejercicio 17 · Tuberías  ★★☆
 #
-# `x |> f(a)` significa `f(x, a)`: el valor de la izquierda se convierte en
+# `x |> f(a)` significa `f(x a)`: el valor de la izquierda se convierte en
 # el primer argumento. Los pasos se leen de izquierda a derecha, en el
 # orden en que ocurren:
 #   [3, 1, 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
@@ -6871,22 +6871,22 @@ test "tipo título" = assert_eq(tipo_titulo("el SEÑOR de los anillos") "El Señ
 # built-in `sort`).
 #
 # Statement
-#   - `insert(sorted, x)`: x placed at its position in a list that is
+#   - `insert(sorted x)`: x placed at its position in a list that is
 #     already sorted;
 #   - `insertion_sort(list)`: sorts the list by inserting each element, one
 #     after the other, into a sorted list that starts empty;
-#   - `merge(a, b)`: one sorted list from two sorted lists;
+#   - `merge(a b)`: one sorted list from two sorted lists;
 #   - `merge_sort(list)`: cuts the list in two halves, sorts each half,
 #     and merges them.
 #
 # Hints
-#   1. `insert([], x)` is `[x]`. For `insert([first, ..rest], x)`: if
+#   1. `insert([] x)` is `[x]`. For `insert([first, ..rest] x)`: if
 #      x <= first, x goes in front; otherwise first stays first.
-#   2. `insertion_sort([x, ..rest])` is `insert(insertion_sort(rest), x)`
+#   2. `insertion_sort([x, ..rest])` is `insert(insertion_sort(rest) x)`
 #      (or use `fold` with `insert`).
 #   3. `merge` compares the first elements of the two lists: the smaller one
 #      comes first, followed by the merge of what remains.
-#   4. `take(list, n)` and `drop(list, n)` give the two halves, with
+#   4. `take(list n)` and `drop(list n)` give the two halves, with
 #      `n = len(list) // 2`. A list of 0 or 1 element is already sorted.
 #
 # Check your work:  rythme exercise check 19-sorting.ry
@@ -6931,23 +6931,23 @@ end
 # función predefinida `sort`).
 #
 # Enunciado
-#   - `insertar(ordenada, x)`: x colocado en su lugar en una lista que ya
+#   - `insertar(ordenada x)`: x colocado en su lugar en una lista que ya
 #     está ordenada;
 #   - `ordenar_por_insercion(lista)`: ordena la lista insertando cada
 #     elemento, uno tras otro, en una lista ordenada que empieza vacía;
-#   - `mezclar(a, b)`: una lista ordenada a partir de dos listas ordenadas;
+#   - `mezclar(a b)`: una lista ordenada a partir de dos listas ordenadas;
 #   - `ordenar_por_mezcla(lista)`: corta la lista en dos mitades, ordena
 #     cada mitad, y las mezcla.
 #
 # Pistas
-#   1. `insertar([], x)` es `[x]`. Para `insertar([primero, ..resto], x)`:
+#   1. `insertar([] x)` es `[x]`. Para `insertar([primero, ..resto] x)`:
 #      si x <= primero, x va delante; si no, primero sigue primero.
 #   2. `ordenar_por_insercion([x, ..resto])` es
-#      `insertar(ordenar_por_insercion(resto), x)` (o usa `fold` con
+#      `insertar(ordenar_por_insercion(resto) x)` (o usa `fold` con
 #      `insertar`).
 #   3. `mezclar` compara los primeros elementos de las dos listas: el más
 #      pequeño va primero, seguido de la mezcla de lo que queda.
-#   4. `take(lista, n)` y `drop(lista, n)` dan las dos mitades, con
+#   4. `take(lista n)` y `drop(lista n)` dan las dos mitades, con
 #      `n = len(lista) // 2`. Una lista de 0 o 1 elemento ya está ordenada.
 #
 # Comprueba tu trabajo:  rythme exercise check 19-ordenar.ry
@@ -6997,17 +6997,17 @@ end
 # apart: `fn hello({name}) = "Hello, {name}"`.
 #
 # Statement
-#   A person is a record `{name, born}`; a point is a record `{x, y}`.
-#   - `age_in(person, year)`: the age of the person at the end of the year;
+#   A person is a record `{name born}`; a point is a record `{x y}`.
+#   - `age_in(person year)`: the age of the person at the end of the year;
 #   - `label(person)`: a text like "Ada (1815)";
-#   - `renamed(person, name)`: the same person with another name;
-#   - `moved(point, dx, dy)`: the point moved by dx horizontally and dy
+#   - `renamed(person name)`: the same person with another name;
+#   - `moved(point dx dy)`: the point moved by dx horizontally and dy
 #     vertically;
-#   - `distance(a, b)`: the distance between two points.
+#   - `distance(a b)`: the distance between two points.
 #
 # Hints
 #   1. `person.born`, or a parameter `{born}`.
-#   2. `{..person, name: name}`, which can be written `{..person, name}`.
+#   2. `{..person name: name}`, which can be written `{..person name}`.
 #   3. The distance is the square root of (xb - xa)² + (yb - ya)².
 #
 # Check your work:  rythme exercise check 20-records.ry
@@ -7055,19 +7055,19 @@ end
 # `fn hola({nombre}) = "Hola, {nombre}"`.
 #
 # Enunciado
-#   Una persona es un registro `{nombre, nacimiento}`; un punto es un
-#   registro `{x, y}`.
-#   - `edad_en(persona, anio)`: la edad de la persona al final del año;
+#   Una persona es un registro `{nombre nacimiento}`; un punto es un
+#   registro `{x y}`.
+#   - `edad_en(persona anio)`: la edad de la persona al final del año;
 #   - `etiqueta(persona)`: un texto como "Ada (1815)";
-#   - `renombrada(persona, nombre)`: la misma persona con otro nombre;
-#   - `desplazado(punto, dx, dy)`: el punto desplazado dx en horizontal y
+#   - `renombrada(persona nombre)`: la misma persona con otro nombre;
+#   - `desplazado(punto dx dy)`: el punto desplazado dx en horizontal y
 #     dy en vertical;
-#   - `distancia(a, b)`: la distancia entre dos puntos.
+#   - `distancia(a b)`: la distancia entre dos puntos.
 #
 # Pistas
 #   1. `persona.nacimiento`, o un parámetro `{nacimiento}`.
-#   2. `{..persona, nombre: nombre}`, que se puede escribir
-#      `{..persona, nombre}`.
+#   2. `{..persona nombre: nombre}`, que se puede escribir
+#      `{..persona nombre}`.
 #   3. La distancia es la raíz cuadrada de (xb - xa)² + (yb - ya)².
 #
 # Comprueba tu trabajo:  rythme exercise check 20-registros.ry
@@ -7116,7 +7116,7 @@ end
 # on them like on any list.
 #
 # Statement
-#   A student is a record `{name, score, group}` (a score from 0 to 100).
+#   A student is a record `{name score group}` (a score from 0 to 100).
 #   - `names_of_passed(students)`: the names of the students whose score is
 #     at least 50, in the same order;
 #   - `average_score(students)`: the average of the scores;
@@ -7127,10 +7127,10 @@ end
 #
 # Hints
 #   1. `filter` then `map(fn(s) = s.name)`.
-#   2. `max_by(list, key)` gives the element whose key is the largest.
+#   2. `max_by(list key)` gives the element whose key is the largest.
 #   3. `sort_by(list fn(s) = -s.score)` sorts from the best score.
-#   4. `group_by(list, key)` gives a record of lists, and
-#      `map_values(record, f)` applies f to each of its values.
+#   4. `group_by(list key)` gives a record of lists, and
+#      `map_values(record f)` applies f to each of its values.
 #
 # Check your work:  rythme exercise check 21-lists-of-records.ry
 #              or:  rythme test 21-lists-of-records.ry
@@ -7172,7 +7172,7 @@ test "group sizes" = assert_eq(group_sizes(classroom) {A: 3 B: 2})
 # `group_by` y `sum` funcionan con ellos como con cualquier lista.
 #
 # Enunciado
-#   Un alumno es un registro `{nombre, nota, grupo}` (una nota de 0 a
+#   Un alumno es un registro `{nombre nota grupo}` (una nota de 0 a
 #   100).
 #   - `nombres_de_aprobados(alumnos)`: los nombres de los alumnos cuya
 #     nota es al menos 50, en el mismo orden;
@@ -7185,10 +7185,10 @@ test "group sizes" = assert_eq(group_sizes(classroom) {A: 3 B: 2})
 #
 # Pistas
 #   1. `filter` y luego `map(fn(a) = a.nombre)`.
-#   2. `max_by(lista, clave)` da el elemento cuya clave es la mayor.
+#   2. `max_by(lista clave)` da el elemento cuya clave es la mayor.
 #   3. `sort_by(lista fn(a) = -a.nota)` ordena desde la mejor nota.
-#   4. `group_by(lista, clave)` da un registro de listas, y
-#      `map_values(registro, f)` aplica f a cada uno de sus valores.
+#   4. `group_by(lista clave)` da un registro de listas, y
+#      `map_values(registro f)` aplica f a cada uno de sus valores.
 #
 # Comprueba tu trabajo:  rythme exercise check 21-listas-de-registros.ry
 #                    o:  rythme test 21-listas-de-registros.ry
@@ -7230,7 +7230,7 @@ test "tamaños de grupo" = assert_eq(tamanos_de_grupo(clase) {A: 3 B: 2})
 #
 # `type` defines a new kind of value, with one constructor for each
 # possible form:
-#   type Pet = Dog(name) | Cat(name, lives) | Fish
+#   type Pet = Dog(name) | Cat(name lives) | Fish
 # A function can have one definition per constructor:
 #   fn sound(Dog(_)) = "woof"
 #
@@ -7283,7 +7283,7 @@ test "total area" = assert_eq(total_area([Rect(2 3) Square(2) Rect(1 1)]) 11)
 #
 # `type` define una nueva clase de valor, con un constructor para cada
 # forma posible:
-#   type Mascota = Perro(nombre) | Gato(nombre, vidas) | Pez
+#   type Mascota = Perro(nombre) | Gato(nombre vidas) | Pez
 # Una función puede tener una definición por constructor:
 #   fn sonido(Perro(_)) = "guau"
 #
@@ -7357,9 +7357,9 @@ test "área total" = assert_eq(area_total([Rectangulo(2 3) Cuadrado(2) Rectangul
 #
 # Hints
 #   1. Each of the three lights is one case of the `match`.
-#   2. `[a, b]` matches lists of exactly two elements, `[first, ..]` lists
+#   2. `[a b]` matches lists of exactly two elements, `[first, ..]` lists
 #      of at least one element: put the most precise patterns first.
-#   3. `{title, last}` matches records that have at least these fields.
+#   3. `{title last}` matches records that have at least these fields.
 #
 # Check your work:  rythme exercise check 23-match.ry
 #              or:  rythme test 23-match.ry
@@ -7424,10 +7424,10 @@ end
 #
 # Pistas
 #   1. Cada una de las tres luces es un caso del `match`.
-#   2. `[a, b]` encaja con listas de exactamente dos elementos,
+#   2. `[a b]` encaja con listas de exactamente dos elementos,
 #      `[primero, ..]` con listas de al menos un elemento: pon primero los
 #      patrones más precisos.
-#   3. `{titulo, apellido}` encaja con los registros que tienen al menos
+#   3. `{titulo apellido}` encaja con los registros que tienen al menos
 #      esos campos.
 #
 # Comprueba tu trabajo:  rythme exercise check 23-match.ry
@@ -7483,16 +7483,16 @@ end
 #   - `size(tree)`: how many values the tree holds;
 #   - `total(tree)`: the sum of its values;
 #   - `depth(tree)`: the number of levels (0 for a Leaf);
-#   - `insert(tree, x)`: a search tree is a tree where the values on the
+#   - `insert(tree x)`: a search tree is a tree where the values on the
 #     left of a node are smaller than its value, and the others on the
 #     right; give the search tree with x added (a new Node in place of a
 #     Leaf);
 #   - `to_list(tree)`: the values, from left to right.
 #
 # Hints
-#   1. `fn size(Leaf) = 0` and `fn size(Node(left, _, right)) = ...`.
-#   2. `max(a, b)` gives the larger of two numbers.
-#   3. `insert` gives a new tree: `Node(insert(left, x), value, right)`
+#   1. `fn size(Leaf) = 0` and `fn size(Node(left _ right)) = ...`.
+#   2. `max(a b)` gives the larger of two numbers.
+#   3. `insert` gives a new tree: `Node(insert(left x), value, right)`
 #      when x goes to the left.
 #   4. `to_list` of a node is: the list of the left, then the value, then
 #      the list of the right (`+` joins lists).
@@ -7554,17 +7554,17 @@ test "sorting with a tree" = assert_eq([7 2 9 4 1] |> fold(Leaf insert) |> to_li
 #   - `tamano(arbol)`: cuántos valores contiene el árbol;
 #   - `total(arbol)`: la suma de sus valores;
 #   - `profundidad(arbol)`: el número de niveles (0 para una Hoja);
-#   - `insertar(arbol, x)`: un árbol de búsqueda es un árbol donde los
+#   - `insertar(arbol x)`: un árbol de búsqueda es un árbol donde los
 #     valores a la izquierda de un nodo son menores que su valor, y los
 #     demás a la derecha; da el árbol de búsqueda con x añadido (un Nodo
 #     nuevo en lugar de una Hoja);
 #   - `a_lista(arbol)`: los valores, de izquierda a derecha.
 #
 # Pistas
-#   1. `fn tamano(Hoja) = 0` y `fn tamano(Nodo(izquierda, _, derecha)) = ...`.
-#   2. `max(a, b)` da el mayor de dos números.
+#   1. `fn tamano(Hoja) = 0` y `fn tamano(Nodo(izquierda _ derecha)) = ...`.
+#   2. `max(a b)` da el mayor de dos números.
 #   3. `insertar` da un árbol nuevo:
-#      `Nodo(insertar(izquierda, x), valor, derecha)` cuando x va a la
+#      `Nodo(insertar(izquierda x), valor, derecha)` cuando x va a la
 #      izquierda.
 #   4. `a_lista` de un nodo es: la lista de la izquierda, luego el valor,
 #      luego la lista de la derecha (`+` une listas).
@@ -7746,26 +7746,26 @@ end
 #
 # Rythme has no `null`. A function that may find nothing returns an Option:
 # `Some(value)` when there is a value, `None` otherwise. `match` handles
-# both cases, and `unwrap_or(option, default)` gives the value or a default.
+# both cases, and `unwrap_or(option default)` gives the value or a default.
 #   fn first_of([]) = None
-#   fn first_of([x, ..]) = Some(x)
+#   fn first_of([x ..]) = Some(x)
 #
 # Statement
-#   - `safe_divide(a, b)`: `Some(a / b)`, or `None` when b is 0;
-#   - `find_age(people, name)`: the age of the person with this name, as an
-#     Option (people is a list of records `{name, age}`);
-#   - `age_or_unknown(people, name)`: a text, "36" for a known person and
+#   - `safe_divide(a b)`: `Some(a / b)`, or `None` when b is 0;
+#   - `find_age(people name)`: the age of the person with this name, as an
+#     Option (people is a list of records `{name age}`);
+#   - `age_or_unknown(people name)`: a text, "36" for a known person and
 #     "unknown" otherwise;
 #   - `first_long_word(words)`: the first word with more than 5
 #     characters, as an Option;
-#   - `add_options(a, b)`: `Some(x + y)` when a is `Some(x)` and b is
+#   - `add_options(a b)`: `Some(x + y)` when a is `Some(x)` and b is
 #     `Some(y)`, `None` otherwise.
 #
 # Hints
-#   1. `find(list, f)` gives the first element for which f is true, as an
-#      Option; `map(option, f)` applies f to the value inside, if any.
-#   2. `match find_age(people, name)` with the cases `Some(age)` and `None`.
-#   3. `match [a, b]` with a case `[Some(x), Some(y)]` and a case `_`.
+#   1. `find(list f)` gives the first element for which f is true, as an
+#      Option; `map(option f)` applies f to the value inside, if any.
+#   2. `match find_age(people name)` with the cases `Some(age)` and `None`.
+#   3. `match [a, b]` with a case `[Some(x) Some(y)]` and a case `_`.
 #
 # Check your work:  rythme exercise check 26-option.ry
 #              or:  rythme test 26-option.ry
@@ -7814,29 +7814,29 @@ end
 #
 # Rythme no tiene `null`. Una función que puede no encontrar nada devuelve
 # un Option: `Some(valor)` cuando hay un valor, `None` si no. `match`
-# maneja los dos casos, y `unwrap_or(opcion, por_defecto)` da el valor o un
+# maneja los dos casos, y `unwrap_or(opcion por_defecto)` da el valor o un
 # valor por defecto.
 #   fn primero_de([]) = None
-#   fn primero_de([x, ..]) = Some(x)
+#   fn primero_de([x ..]) = Some(x)
 #
 # Enunciado
-#   - `division_segura(a, b)`: `Some(a / b)`, o `None` cuando b es 0;
-#   - `buscar_edad(personas, nombre)`: la edad de la persona con ese
+#   - `division_segura(a b)`: `Some(a / b)`, o `None` cuando b es 0;
+#   - `buscar_edad(personas nombre)`: la edad de la persona con ese
 #     nombre, como Option (personas es una lista de registros
-#     `{nombre, edad}`);
-#   - `edad_o_desconocida(personas, nombre)`: un texto, "36" para una
+#     `{nombre edad}`);
+#   - `edad_o_desconocida(personas nombre)`: un texto, "36" para una
 #     persona conocida y "desconocida" si no;
 #   - `primera_palabra_larga(palabras)`: la primera palabra con más de 5
 #     caracteres, como Option;
-#   - `sumar_opciones(a, b)`: `Some(x + y)` cuando a es `Some(x)` y b es
+#   - `sumar_opciones(a b)`: `Some(x + y)` cuando a es `Some(x)` y b es
 #     `Some(y)`, `None` si no.
 #
 # Pistas
-#   1. `find(lista, f)` da el primer elemento para el que f es true, como
-#      Option; `map(opcion, f)` aplica f al valor de dentro, si lo hay.
-#   2. `match buscar_edad(personas, nombre)` con los casos `Some(edad)` y
+#   1. `find(lista f)` da el primer elemento para el que f es true, como
+#      Option; `map(opcion f)` aplica f al valor de dentro, si lo hay.
+#   2. `match buscar_edad(personas nombre)` con los casos `Some(edad)` y
 #      `None`.
-#   3. `match [a, b]` con un caso `[Some(x), Some(y)]` y un caso `_`.
+#   3. `match [a, b]` con un caso `[Some(x) Some(y)]` y un caso `_`.
 #
 # Comprueba tu trabajo:  rythme exercise check 26-option.ry
 #                    o:  rythme test 26-option.ry
@@ -7893,7 +7893,7 @@ end
 #   parse_int("forty")    # Err("\"forty\" is not a whole number")
 #
 # Statement
-#   - `checked_divide(a, b)`: `Ok(a / b)`, or `Err("division by zero")`;
+#   - `checked_divide(a b)`: `Ok(a / b)`, or `Err("division by zero")`;
 #   - `parse_age(text)`: the age written in the text, as a Result:
 #     `Err("not a number")` if the text is not a whole number,
 #     `Err("an age cannot be negative")` below 0,
@@ -7907,7 +7907,7 @@ end
 # Hints
 #   1. `match parse_int(text)` with the cases `Err(_)`, `Ok(n) if n < 0`,
 #      `Ok(n) if n > 150` and `Ok(n)`.
-#   2. `any(chars(code), is_digit)` tells whether there is a digit.
+#   2. `any(chars(code) is_digit)` tells whether there is a digit.
 #
 # Check your work:  rythme exercise check 27-result.ry
 #              or:  rythme test 27-result.ry
@@ -7956,7 +7956,7 @@ end
 #   parse_int("cuarenta")   # Err("\"cuarenta\" is not a whole number")
 #
 # Enunciado
-#   - `division_comprobada(a, b)`: `Ok(a / b)`, o
+#   - `division_comprobada(a b)`: `Ok(a / b)`, o
 #     `Err("división entre cero")`;
 #   - `leer_edad(texto)`: la edad escrita en el texto, como Result:
 #     `Err("no es un número")` si el texto no es un número entero,
@@ -7971,7 +7971,7 @@ end
 # Pistas
 #   1. `match parse_int(texto)` con los casos `Err(_)`, `Ok(n) if n < 0`,
 #      `Ok(n) if n > 150` y `Ok(n)`.
-#   2. `any(chars(codigo), is_digit)` dice si hay una cifra.
+#   2. `any(chars(codigo) is_digit)` dice si hay una cifra.
 #
 # Comprueba tu trabajo:  rythme exercise check 27-result.ry
 #                    o:  rythme test 27-result.ry
@@ -8025,7 +8025,7 @@ end
 #   end
 #
 # Statement
-#   - `add_texts(a, b)`: the sum of the two numbers written in a and b,
+#   - `add_texts(a b)`: the sum of the two numbers written in a and b,
 #     as `Ok(sum)`, or the error of `parse_int`;
 #   - `parse_point(text)`: for "3,4", `Ok({x: 3, y: 4})`; the error
 #     `Err("expected x,y")` if the text does not have exactly two parts
@@ -8033,12 +8033,12 @@ end
 #     not a number;
 #   - `sum_of_texts(texts)`: the sum of the numbers written in a list of
 #     texts, or the first error;
-#   - `ratio_of_texts(a, b)`: a / b for two numbers written in texts, or the
+#   - `ratio_of_texts(a b)`: a / b for two numbers written in texts, or the
 #     first error, with `Err("division by zero")` when b is 0.
 #
 # Hints
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
-#   2. `match split(text, ",")` with the cases `[x, y]` and `_`.
+#   2. `match split(text ",")` with the cases `[x y]` and `_`.
 #   3. For a list, use recursion: `sum_of_texts([])` is `Ok(0)`; for
 #      `[t, ..rest]`, take the number of t and the sum of rest, both with
 #      `?`.
@@ -8094,7 +8094,7 @@ end
 #   end
 #
 # Enunciado
-#   - `sumar_textos(a, b)`: la suma de los dos números escritos en a y b,
+#   - `sumar_textos(a b)`: la suma de los dos números escritos en a y b,
 #     como `Ok(suma)`, o el error de `parse_int`;
 #   - `leer_punto(texto)`: para "3,4", `Ok({x: 3, y: 4})`; el error
 #     `Err("se esperaba x,y")` si el texto no tiene exactamente dos partes
@@ -8102,13 +8102,13 @@ end
 #     no es un número;
 #   - `suma_de_textos(textos)`: la suma de los números escritos en una
 #     lista de textos, o el primer error;
-#   - `cociente_de_textos(a, b)`: a / b para dos números escritos en
+#   - `cociente_de_textos(a b)`: a / b para dos números escritos en
 #     textos, o el primer error, con `Err("división entre cero")` cuando b
 #     es 0.
 #
 # Pistas
 #   1. `Ok(parse_int(a)? + parse_int(b)?)`
-#   2. `match split(texto, ",")` con los casos `[x, y]` y `_`.
+#   2. `match split(texto ",")` con los casos `[x y]` y `_`.
 #   3. Para una lista, usa la recursión: `suma_de_textos([])` es `Ok(0)`;
 #      para `[t, ..resto]`, toma el número de t y la suma de resto, los dos
 #      con `?`.
@@ -8163,22 +8163,22 @@ end
 # Statement
 #   - `words_of(text)`: the words of the text, in lowercase, without the
 #     punctuation `.`, `,`, `!` and `?`;
-#   - `frequencies(text)`: a list of `[word, count]` pairs, from the most
+#   - `frequencies(text)`: a list of `[word count]` pairs, from the most
 #     frequent word to the least frequent, and in alphabetical order for
 #     words that appear the same number of times;
 #   - `most_frequent(text)`: the most frequent word, as an Option (`None`
 #     for a text without words);
-#   - `report(text, n)`: the n most frequent words, one per line, each as
+#   - `report(text n)`: the n most frequent words, one per line, each as
 #     "word: count".
 #
 # Hints
 #   1. `replace` four times (or `fold` over the list [".", ",", "!", "?"]),
 #      then `lower` and `split`.
-#   2. `group_by(words fn(w) = w)` gives a record `{word: [word, word]}`,
-#      and `entries(record)` the list of its `[name, value]` pairs.
+#   2. `group_by(words fn(w) = w)` gives a record `{word: [word word]}`,
+#      and `entries(record)` the list of its `[name value]` pairs.
 #   3. `sort_by` is stable: sort by word first, then by count (the largest
 #      first, with `fn([_ n]) = -n`).
-#   4. `first(list)` gives an Option, and `map(option, f)` changes the value
+#   4. `first(list)` gives an Option, and `map(option f)` changes the value
 #      inside.
 #   5. `join(lines "\n")` puts each element on its own line.
 #
@@ -8219,23 +8219,23 @@ test "report" = assert_eq(report(poem 3) "the: 4\ncat: 2\ndog: 2")
 # Enunciado
 #   - `palabras_de(texto)`: las palabras del texto, en minúsculas, sin la
 #     puntuación `.`, `,`, `!` y `?`;
-#   - `frecuencias(texto)`: una lista de pares `[palabra, cantidad]`, de la
+#   - `frecuencias(texto)`: una lista de pares `[palabra cantidad]`, de la
 #     palabra más frecuente a la menos frecuente, y en orden alfabético
 #     para las palabras que aparecen el mismo número de veces;
 #   - `la_mas_frecuente(texto)`: la palabra más frecuente, como Option
 #     (`None` para un texto sin palabras);
-#   - `informe(texto, n)`: las n palabras más frecuentes, una por línea,
+#   - `informe(texto n)`: las n palabras más frecuentes, una por línea,
 #     cada una como "palabra: cantidad".
 #
 # Pistas
 #   1. `replace` cuatro veces (o `fold` sobre la lista
 #      [".", ",", "!", "?"]), y luego `lower` y `split`.
 #   2. `group_by(palabras fn(p) = p)` da un registro
-#      `{palabra: [palabra, palabra]}`, y `entries(registro)` la lista de
-#      sus pares `[nombre, valor]`.
+#      `{palabra: [palabra palabra]}`, y `entries(registro)` la lista de
+#      sus pares `[nombre valor]`.
 #   3. `sort_by` es estable: ordena primero por palabra, y luego por
 #      cantidad (la mayor primero, con `fn([_ n]) = -n`).
-#   4. `first(lista)` da un Option, y `map(opcion, f)` cambia el valor de
+#   4. `first(lista)` da un Option, y `map(opcion f)` cambia el valor de
 #      dentro.
 #   5. `join(lineas "\n")` pone cada elemento en su propia línea.
 #
@@ -8284,7 +8284,7 @@ test "informe" = assert_eq(informe(poema 3) "el: 4\ngato: 4\nal: 2")
 #   3. Then write a test of your own for `clamp`, at the end of the file:
 #      what should `clamp(5 5 5)` give?
 #
-#   - `clamp(x, low, high)`: x brought back between low and high;
+#   - `clamp(x low high)`: x brought back between low and high;
 #   - `median(list)`: the middle value of the sorted list, or the average of
 #     the two middle values when the list has an even length;
 #   - `count_words(text)`: how many words the text has.
@@ -8344,7 +8344,7 @@ end
 #   3. Después escribe una prueba propia para `limitar`, al final del
 #      archivo: ¿qué debería dar `limitar(5 5 5)`?
 #
-#   - `limitar(x, bajo, alto)`: x devuelto entre bajo y alto;
+#   - `limitar(x bajo alto)`: x devuelto entre bajo y alto;
 #   - `mediana(lista)`: el valor del medio de la lista ordenada, o la media
 #     de los dos valores del medio cuando la lista tiene una longitud par;
 #   - `contar_palabras(texto)`: cuántas palabras tiene el texto.
@@ -8432,7 +8432,7 @@ Every spreadsheet (LibreOffice, Excel, Google Sheets...) opens and saves it.
 
 With files
   match read_file("grades.csv").and_then(csv_records)
-    Ok(rows) -> print(len(rows), "students")
+    Ok(rows) -> print(len(rows) "students")
     Err(e) -> print("Error: {e}")
   end
   write_file("copy.csv" csv_format(rows))
@@ -8445,7 +8445,7 @@ The rules (RFC 4180)
   Empty lines are skipped; spaces are kept as they are in the file.
   Every field is a text: parse_int(r.age) or parse_float(r.price) give numbers.
   csv_records: the first line names the columns, which become the fields of
-  the records (r.name; get(r, "first name") for a name with spaces); every
+  the records (r.name; get(r "first name") for a name with spaces); every
   line must have as many fields as the header.
 
 Another separator: the last argument
@@ -8468,7 +8468,7 @@ abren y lo guardan.
 
 Con archivos
   match read_file("notas.csv").and_then(csv_records)
-    Ok(filas) -> print(len(filas), "alumnos")
+    Ok(filas) -> print(len(filas) "alumnos")
     Err(e) -> print("Error: {e}")
   end
   write_file("copia.csv" csv_format(filas))
@@ -8482,7 +8482,7 @@ Las reglas (RFC 4180)
   Las líneas vacías se saltan; los espacios se quedan como están en el archivo.
   Cada campo es un texto: parse_int(r.edad) o parse_float(r.precio) dan números.
   csv_records: la primera línea nombra las columnas, que se vuelven los campos
-  de los registros (r.nombre; get(r, "segundo nombre") para un nombre con
+  de los registros (r.nombre; get(r "segundo nombre") para un nombre con
   espacios); cada línea debe tener tantos campos como el encabezado.
 
 Otro separador: el último argumento
@@ -8766,14 +8766,14 @@ is reported where it is given. The type must also exist.
 
 Wrong:   total: Float = 0              # 0 is an Int
 Right:   total: Float = 0.0
-Wrong:   fn area(w: Int, h: Int) -> Int = w * h
+Wrong:   fn area(w: Int h: Int) -> Int = w * h
          area(2 "3")                  # "3" is a Text
-Right:   area(2, 3)
+Right:   area(2 3)
 Wrong:   fn label(n: Int) -> Text = n  # gives an Int
 Right:   fn label(n: Int) -> Text = text(n)
 Wrong:   fn twice(x: int) = x * 2      # type names start with an uppercase letter
 Right:   fn twice(x: Int) = x * 2
-Wrong:   fn depth(t: Tree(Int, Text))  # type Tree(a) takes one type
+Wrong:   fn depth(t: Tree(Int Text))  # type Tree(a) takes one type
 Right:   fn depth(t: Tree(Int))
 
 Written types are optional: removing one never changes what a program does.
@@ -8786,14 +8786,14 @@ tipo se señala allí donde se da. El tipo también debe existir.
 
 Mal:     total: Float = 0              # 0 es un Int
 Bien:    total: Float = 0.0
-Mal:     fn area(an: Int, al: Int) -> Int = an * al
+Mal:     fn area(an: Int al: Int) -> Int = an * al
          area(2 "3")                  # "3" es un Text
-Bien:    area(2, 3)
+Bien:    area(2 3)
 Mal:     fn etiqueta(n: Int) -> Text = n    # da un Int
 Bien:    fn etiqueta(n: Int) -> Text = text(n)
 Mal:     fn doble(x: int) = x * 2      # los nombres de tipos empiezan con mayúscula
 Bien:    fn doble(x: Int) = x * 2
-Mal:     fn profundidad(t: Arbol(Int, Text))  # type Arbol(a) toma un solo tipo
+Mal:     fn profundidad(t: Arbol(Int Text))  # type Arbol(a) toma un solo tipo
 Bien:    fn profundidad(t: Arbol(Int))
 
 Los tipos escritos son opcionales: quitar uno nunca cambia lo que hace un
@@ -8811,8 +8811,8 @@ to read the code; `rythme check` then verifies them (E027):
 
 The types
   Int  Float  Text  Bool  Unit  Symbol
-  List(Int) or [Int]   Set(Text)   Dict(Text, Int)
-  Option(Int)   Result(Int, Text)
+  List(Int) or [Int]   Set(Text)   Dict(Text Int)
+  Option(Int)   Result(Int Text)
   {name: Text, age: Int}       a record with at least these fields
   fn(Int, Int) -> Int          a function
   Shape                        a type defined with `type` (geometry.Shape
@@ -8832,7 +8832,7 @@ Types with parameters: a type can take types, like List(Int)
 
   fn depth(t: Tree(a)) -> Int = ...      a Tree of anything
   fn total(t: Tree(Int)) -> Int = ...    a Tree of whole numbers
-  total(Node(Leaf, "two", Leaf))         E027: this is a Tree(Text)
+  total(Node(Leaf "two" Leaf))         E027: this is a Tree(Text)
 
 A type variable is one letter: a lowercase word, like `int` or `string`, is
 taken for a type named as in another language, and `rythme check` gives its
@@ -8851,8 +8851,8 @@ ayudan a leer el código; `rythme check` los comprueba entonces (E027):
 
 Los tipos
   Int  Float  Text  Bool  Unit  Symbol
-  List(Int) o [Int]    Set(Text)   Dict(Text, Int)
-  Option(Int)   Result(Int, Text)
+  List(Int) o [Int]    Set(Text)   Dict(Text Int)
+  Option(Int)   Result(Int Text)
   {nombre: Text, edad: Int}    un registro con al menos estos campos
   fn(Int, Int) -> Int          una función
   Forma                        un tipo definido con `type` (geometria.Forma
@@ -8872,7 +8872,7 @@ Tipos con parámetros: un tipo puede tomar tipos, como List(Int)
 
   fn profundidad(t: Arbol(a)) -> Int = ...   un Arbol de cualquier cosa
   fn total(t: Arbol(Int)) -> Int = ...       un Arbol de números enteros
-  total(Nodo(Hoja, "dos", Hoja))             E027: es un Arbol(Text)
+  total(Nodo(Hoja "dos" Hoja))             E027: es un Arbol(Text)
 
 Una variable de tipo es una letra: una palabra en minúsculas, como `int` o
 `string`, se toma por un tipo nombrado como en otro lenguaje, y
@@ -8934,7 +8934,7 @@ Cursor y otros: consulta el manual, sección 7.10."#,
         ("a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)", "una parte de una lista o de un texto se toma con una función: `slice(xs 1 3)`, `drop(xs 1)` (todo menos el primero), `take(xs 2)` (los dos primeros)"),
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "los campos de un registro se escriben con `:`: `{{{field}: valor}}`"),
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme no tiene argumentos con nombre (`nombre=valor`): da los valores en orden, como `round(x 2)` (`rythme help NOMBRE` muestra el orden)"),
-        ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x, 2)}}` for 2 decimals, or use `format_number`", "los textos no tienen especificadores de formato como `{{x:.2f}}`: escribe `{{text(x, 2)}}` para 2 decimales, o usa `format_number`"),
+        ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`", "los textos no tienen especificadores de formato como `{{x:.2f}}`: escribe `{{text(x 2)}}` para 2 decimales, o usa `format_number`"),
         ("when there is nothing to do otherwise, give the unit value: `if x > 0 then print(x) else ()`", "cuando no hay nada que hacer en el otro caso, da el valor unidad: `if x > 0 then print(x) else ()`"),
         ("here: `new_{w} = ...`, then use `new_{w}`; to repeat a step, use `fold`, `map` or a recursive function", "aquí: `nuevo_{w} = ...`, y luego usa `nuevo_{w}`; para repetir un paso, usa `fold`, `map` o una función recursiva"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "las funciones de los números están integradas: escribe `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... sin `Math.`"),
@@ -9228,19 +9228,19 @@ Cursor y otros: consulta el manual, sección 7.10."#,
 # In machine learning, an example is a list of numbers: a vector. The
 # built-in functions `vector_add`, `vector_sub`, `vector_scale`, `dot` and
 # `norm` work on them, and always give Floats.
-#   vector_sub([5, 5], [1, 2])     # [4.0, 3.0]
-#   norm([3, 4])                   # 5.0
+#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   norm([3 4])                   # 5.0
 #
 # Statement
-#   - `distance(a, b)`: the distance between the points a and b (the length
+#   - `distance(a b)`: the distance between the points a and b (the length
 #     of the vector from one to the other);
-#   - `midpoint(a, b)`: the point halfway between a and b;
-#   - `closest(points, p)`: the point of the list nearest to p.
+#   - `midpoint(a b)`: the point halfway between a and b;
+#   - `closest(points p)`: the point of the list nearest to p.
 #
 # Hints
 #   1. `distance` is the `norm` of a difference.
 #   2. Halfway: add the two points, then scale by 0.5.
-#   3. `min_by(list, f)` gives the element for which f is the smallest.
+#   3. `min_by(list f)` gives the element for which f is the smallest.
 #
 # Check your work:  rythme exercise check 31-vectors.ry
 #              or:  rythme test 31-vectors.ry
@@ -9273,19 +9273,19 @@ end
 # En aprendizaje automático, un ejemplo es una lista de números: un vector.
 # Las funciones integradas `vector_add`, `vector_sub`, `vector_scale`, `dot`
 # y `norm` trabajan con ellos, y siempre dan Floats.
-#   vector_sub([5, 5], [1, 2])     # [4.0, 3.0]
-#   norm([3, 4])                   # 5.0
+#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   norm([3 4])                   # 5.0
 #
 # Enunciado
-#   - `distance(a, b)`: la distancia entre los puntos a y b (la longitud del
+#   - `distance(a b)`: la distancia entre los puntos a y b (la longitud del
 #     vector que va de uno a otro);
-#   - `punto_medio(a, b)`: el punto a medio camino entre a y b;
-#   - `el_mas_cercano(puntos, p)`: el punto de la lista más cercano a p.
+#   - `punto_medio(a b)`: el punto a medio camino entre a y b;
+#   - `el_mas_cercano(puntos p)`: el punto de la lista más cercano a p.
 #
 # Pistas
 #   1. `distance` es la `norm` de una diferencia.
 #   2. A medio camino: suma los dos puntos y multiplica por 0.5.
-#   3. `min_by(lista, f)` da el elemento para el que f es el más pequeño.
+#   3. `min_by(lista f)` da el elemento para el que f es el más pequeño.
 #
 # Comprueba tu trabajo:  rythme exercise check 31-vectores.ry
 #                    o:  rythme test 31-vectores.ry
@@ -9320,21 +9320,21 @@ end
 #
 # Before learning from data, look at it. `stats(xs)` gives a record with the
 # count, the mean, the median, the standard deviation, the min and the max:
-#   stats([2, 4, 4, 4, 5, 5, 7, 9]).mean       # 5.0
-#   stats([2, 4, 4, 4, 5, 5, 7, 9]).std_dev    # 2.0
+#   stats([2 4 4 4 5 5 7 9]).mean       # 5.0
+#   stats([2 4 4 4 5 5 7 9]).std_dev    # 2.0
 #
 # Statement
 #   - `standardize(xs)`: each number becomes its distance to the mean,
 #     counted in standard deviations: (x - mean) / std_dev;
 #   - `outliers(xs)`: the numbers more than 2 standard deviations away from
 #     the mean, in their order;
-#   - `accuracy(predictions, answers)`: the share (from 0.0 to 1.0) of the
+#   - `accuracy(predictions answers)`: the share (from 0.0 to 1.0) of the
 #     predictions equal to the answer at the same position.
 #
 # Hints
 #   1. Compute `stats(xs)` once, give it a name, then `map`.
 #   2. `abs` gives the distance whatever the side.
-#   3. `zip(a, b)` pairs the elements; `count` counts those that are right.
+#   3. `zip(a b)` pairs the elements; `count` counts those that are right.
 #
 # Check your work:  rythme exercise check 32-statistics.ry
 #              or:  rythme test 32-statistics.ry
@@ -9366,21 +9366,21 @@ end
 # Antes de aprender de los datos, hay que mirarlos. `stats(xs)` da un
 # registro con la cantidad, la media, la mediana, la desviación típica, el
 # mínimo y el máximo:
-#   stats([2, 4, 4, 4, 5, 5, 7, 9]).mean       # 5.0
-#   stats([2, 4, 4, 4, 5, 5, 7, 9]).std_dev    # 2.0
+#   stats([2 4 4 4 5 5 7 9]).mean       # 5.0
+#   stats([2 4 4 4 5 5 7 9]).std_dev    # 2.0
 #
 # Enunciado
 #   - `estandarizar(xs)`: cada número se convierte en su distancia a la
 #     media, contada en desviaciones típicas: (x - media) / desviación;
 #   - `atipicos(xs)`: los números a más de 2 desviaciones típicas de la
 #     media, en su orden;
-#   - `exactitud(predicciones, respuestas)`: la proporción (de 0.0 a 1.0)
+#   - `exactitud(predicciones respuestas)`: la proporción (de 0.0 a 1.0)
 #     de predicciones iguales a la respuesta en la misma posición.
 #
 # Pistas
 #   1. Calcula `stats(xs)` una vez, dale un nombre, y luego `map`.
 #   2. `abs` da la distancia sea cual sea el lado.
-#   3. `zip(a, b)` empareja los elementos; `count` cuenta los aciertos.
+#   3. `zip(a b)` empareja los elementos; `count` cuenta los aciertos.
 #
 # Comprueba tu trabajo:  rythme exercise check 32-estadistica.ry
 #                    o:  rythme test 32-estadistica.ry
@@ -9416,17 +9416,17 @@ end
 # passes the sum through an activation function such as `sigmoid`, which
 # gives a number between 0 and 1.
 #   sigmoid(0)                     # 0.5
-#   dot([1, 2], [3, 4])            # 11.0
+#   dot([1 2] [3 4])            # 11.0
 #
 # Statement
-#   - `neuron(weights, bias, inputs)`: sigmoid(weights · inputs + bias);
-#   - `fires(weights, bias, inputs)`: true when the neuron gives 0.5 or more;
-#   - `layer(matrix, biases, inputs)`: a layer of neurons, one per row of the
+#   - `neuron(weights bias inputs)`: sigmoid(weights · inputs + bias);
+#   - `fires(weights bias inputs)`: true when the neuron gives 0.5 or more;
+#   - `layer(matrix biases inputs)`: a layer of neurons, one per row of the
 #     matrix (its weights) and per bias: the list of their outputs.
 #
 # Hints
 #   1. `dot` gives the weighted sum.
-#   2. `matmul(matrix, inputs)` computes every weighted sum of a layer at
+#   2. `matmul(matrix inputs)` computes every weighted sum of a layer at
 #      once; `vector_add` adds the biases; `map` applies `sigmoid`.
 #
 # Check your work:  rythme exercise check 33-neurons.ry
@@ -9462,18 +9462,18 @@ end
 # pasa la suma por una función de activación como `sigmoid`, que da un
 # número entre 0 y 1.
 #   sigmoid(0)                     # 0.5
-#   dot([1, 2], [3, 4])            # 11.0
+#   dot([1 2] [3 4])            # 11.0
 #
 # Enunciado
-#   - `neurona(pesos, sesgo, entradas)`: sigmoid(pesos · entradas + sesgo);
-#   - `se_activa(pesos, sesgo, entradas)`: true cuando la neurona da 0.5 o
+#   - `neurona(pesos sesgo entradas)`: sigmoid(pesos · entradas + sesgo);
+#   - `se_activa(pesos sesgo entradas)`: true cuando la neurona da 0.5 o
 #     más;
-#   - `capa(matriz, sesgos, entradas)`: una capa de neuronas, una por fila
+#   - `capa(matriz sesgos entradas)`: una capa de neuronas, una por fila
 #     de la matriz (sus pesos) y por sesgo: la lista de sus salidas.
 #
 # Pistas
 #   1. `dot` da la suma ponderada.
-#   2. `matmul(matriz, entradas)` calcula de una vez todas las sumas
+#   2. `matmul(matriz entradas)` calcula de una vez todas las sumas
 #      ponderadas de una capa; `vector_add` suma los sesgos; `map` aplica
 #      `sigmoid`.
 #
@@ -9511,14 +9511,14 @@ end
 #
 # A model learns by making its error smaller: it follows the slope of the
 # error downwards, one small step at a time. That is gradient descent.
-#   derivative(fn(x) = x * x, 3)                      # 6.0, the slope at 3
-#   gradient(fn([x, y]) = x * x + y * y, [1, 2])      # [2.0, 4.0]
+#   derivative(fn(x) = x * x 3)                      # 6.0, the slope at 3
+#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0, 4.0]
 #
 # Statement
-#   - `step(f, x, rate)`: one step down from x: x - rate × (slope of f at x);
-#   - `descend(f, x, rate, steps)`: that many steps from x, one after the
+#   - `step(f x rate)`: one step down from x: x - rate × (slope of f at x);
+#   - `descend(f x rate steps)`: that many steps from x, one after the
 #     other; the point reached;
-#   - `descend_all(f, xs, rate, steps)`: the same with several numbers: each
+#   - `descend_all(f xs rate steps)`: the same with several numbers: each
 #     step is xs - rate × (gradient of f at xs).
 #
 # Hints
@@ -9558,15 +9558,15 @@ end
 #
 # Un modelo aprende haciendo más pequeño su error: sigue la pendiente del
 # error hacia abajo, un pequeño paso cada vez. Es el descenso de gradiente.
-#   derivative(fn(x) = x * x, 3)                      # 6.0, la pendiente en 3
-#   gradient(fn([x, y]) = x * x + y * y, [1, 2])      # [2.0, 4.0]
+#   derivative(fn(x) = x * x 3)                      # 6.0, la pendiente en 3
+#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0, 4.0]
 #
 # Enunciado
-#   - `paso(f, x, tasa)`: un paso hacia abajo desde x:
+#   - `paso(f x tasa)`: un paso hacia abajo desde x:
 #     x - tasa × (pendiente de f en x);
-#   - `descender(f, x, tasa, pasos)`: tantos pasos desde x, uno tras otro;
+#   - `descender(f x tasa pasos)`: tantos pasos desde x, uno tras otro;
 #     el punto al que se llega;
-#   - `descender_todo(f, xs, tasa, pasos)`: lo mismo con varios números:
+#   - `descender_todo(f xs tasa pasos)`: lo mismo con varios números:
 #     cada paso da xs - tasa × (gradiente de f en xs).
 #
 # Pistas
@@ -9612,15 +9612,15 @@ end
 #   {point: [1.0, 2.0], label: "red"}
 #
 # Statement
-#   - `neighbours(examples, point, k)`: the k examples nearest to the point,
+#   - `neighbours(examples point k)`: the k examples nearest to the point,
 #     from the nearest;
 #   - `majority(labels)`: the label that comes most often (the first one to
 #     reach that count, in the order of the list, when several tie);
-#   - `classify(examples, point, k)`: the label most of the k nearest
+#   - `classify(examples point k)`: the label most of the k nearest
 #     neighbours have.
 #
 # Hints
-#   1. `sort_by` with the distance (`norm(vector_sub(a, b))`), then `take`.
+#   1. `sort_by` with the distance (`norm(vector_sub(a b))`), then `take`.
 #   2. `count(labels fn(l) = l == label)` counts one label; `max_by` keeps
 #      the first of the largest.
 #
@@ -9668,15 +9668,15 @@ end
 #   {punto: [1.0, 2.0], etiqueta: "rojo"}
 #
 # Enunciado
-#   - `vecinos(ejemplos, punto, k)`: los k ejemplos más cercanos al punto,
+#   - `vecinos(ejemplos punto k)`: los k ejemplos más cercanos al punto,
 #     del más cercano al menos cercano;
 #   - `mayoria(etiquetas)`: la etiqueta que más se repite (la primera en
 #     llegar a esa cantidad, en el orden de la lista, en caso de empate);
-#   - `clasificar(ejemplos, punto, k)`: la etiqueta que tiene la mayoría de
+#   - `clasificar(ejemplos punto k)`: la etiqueta que tiene la mayoría de
 #     los k vecinos más cercanos.
 #
 # Pistas
-#   1. `sort_by` con la distancia (`norm(vector_sub(a, b))`), y luego `take`.
+#   1. `sort_by` con la distancia (`norm(vector_sub(a b))`), y luego `take`.
 #   2. `count(etiquetas fn(l) = l == etiqueta)` cuenta una etiqueta;
 #      `max_by` se queda con el primero de los mayores.
 #
@@ -9827,10 +9827,10 @@ These functions never change them: they give new lists, always of Floats.
 Vectors and matrices
   dot([1 2] [3 4])            # 11.0
   norm([3 4])                   # 5.0, the length
-  vector_add(a, b)  vector_sub(a, b)  vector_mul(a, b)   # number by number
+  vector_add(a b)  vector_sub(a b)  vector_mul(a b)   # number by number
   vector_scale([1 2] 3)        # [3.0, 6.0]
-  matmul(m, n)  matmul(m, v)     # product of matrices, or matrix by vector
-  transpose(m)  shape(m)  zeros(2, 3)  ones(2)  identity_matrix(3)
+  matmul(m n)  matmul(m v)     # product of matrices, or matrix by vector
+  transpose(m)  shape(m)  zeros(2 3)  ones(2)  identity_matrix(3)
   zip_with(xs ys f)            # f on the pairs, for anything else
 
 Neurons
@@ -9838,11 +9838,11 @@ Neurons
 
 Statistics
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs, 90)  argmax(xs)  argmin(xs)
+  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # from 0.0 (smallest) to 1.0 (largest)
 
 Chance, the same on every run after random_seed(n)
-  random_normal(0, 1)  random_choice_weighted(xs, weights)
+  random_normal(0 1)  random_choice_weighted(xs weights)
   train_test_split(examples 0.8)    # {train, test}
 
 Slopes, for gradient descent (central differences, about 9 digits)
@@ -9850,10 +9850,10 @@ Slopes, for gradient descent (central differences, about 9 digits)
   gradient(fn([x y]) = x * x + y [2 5])   # [4.0, 1.0]
 
 Charts as text
-  print(plot(losses))  print(plot(xs, ys))  print(histogram(heights))
+  print(plot(losses))  print(plot(xs ys))  print(histogram(heights))
 
 The web and language models
-  http_get(url)  http_post(url, body, headers)   # Ok(text) or Err(message)
+  http_get(url)  http_post(url body headers)   # Ok(text) or Err(message)
   Keep API keys out of the code: env("API_KEY").
 
 A mistake of shape names both shapes ("cannot multiply a 2×3 matrix by a
@@ -9869,10 +9869,10 @@ Floats.
 Vectores y matrices
   dot([1 2] [3 4])            # 11.0
   norm([3 4])                   # 5.0, la longitud
-  vector_add(a, b)  vector_sub(a, b)  vector_mul(a, b)   # número a número
+  vector_add(a b)  vector_sub(a b)  vector_mul(a b)   # número a número
   vector_scale([1 2] 3)        # [3.0, 6.0]
-  matmul(m, n)  matmul(m, v)     # producto de matrices, o matriz por vector
-  transpose(m)  shape(m)  zeros(2, 3)  ones(2)  identity_matrix(3)
+  matmul(m n)  matmul(m v)     # producto de matrices, o matriz por vector
+  transpose(m)  shape(m)  zeros(2 3)  ones(2)  identity_matrix(3)
   zip_with(xs ys f)            # f sobre los pares, para todo lo demás
 
 Neuronas
@@ -9880,11 +9880,11 @@ Neuronas
 
 Estadística
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs, 90)  argmax(xs)  argmin(xs)
+  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # de 0.0 (el más pequeño) a 1.0 (el más grande)
 
 El azar, el mismo en cada ejecución tras random_seed(n)
-  random_normal(0, 1)  random_choice_weighted(xs, pesos)
+  random_normal(0 1)  random_choice_weighted(xs pesos)
   train_test_split(ejemplos 0.8)    # {train, test}
 
 Pendientes, para el descenso de gradiente (diferencias centradas, unas 9 cifras)
@@ -9892,10 +9892,10 @@ Pendientes, para el descenso de gradiente (diferencias centradas, unas 9 cifras)
   gradient(fn([x y]) = x * x + y [2 5])   # [4.0, 1.0]
 
 Gráficos de texto
-  print(plot(perdidas))  print(plot(xs, ys))  print(histogram(alturas))
+  print(plot(perdidas))  print(plot(xs ys))  print(histogram(alturas))
 
 La web y los modelos de lenguaje
-  http_get(url)  http_post(url, cuerpo, cabeceras)   # Ok(texto) o Err(mensaje)
+  http_get(url)  http_post(url cuerpo cabeceras)   # Ok(texto) o Err(mensaje)
   Deja las claves de API fuera del código: env("API_KEY").
 
 Un error de forma nombra las dos formas ("no puede multiplicar una matriz
@@ -9906,7 +9906,7 @@ list)."#,
         ),
         // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, src/parser.rs
         ("the type variable `{name}` appears twice in `{ty}`", "la variable de tipo `{name}` aparece dos veces en `{ty}`"),
-        ("give each one its own letter: `type Pair(a, b)`", "dale a cada una su propia letra: `type Par(a, b)`"),
+        ("give each one its own letter: `type Pair(a b)`", "dale a cada una su propia letra: `type Par(a b)`"),
         ("`{name}` cannot be a type variable: a type variable is one lowercase letter", "`{name}` no puede ser una variable de tipo: una variable de tipo es una sola letra minúscula"),
         ("write one letter, like `{letter}`, here and in the fields", "escribe una letra, como `{letter}`, aquí y en los campos"),
         ("`{v}` is not a parameter of `{ty}`", "`{v}` no es un parámetro de `{ty}`"),
@@ -10202,7 +10202,7 @@ mismo."#,
         ("`{f}` would give {count} lists: too many (at most {MAX_COMBINED} elements in all)", "`{f}` daría {count} listas: demasiadas (como mucho {MAX_COMBINED} elementos en total)"),
         ("the number of combinations grows very fast: try with a shorter list, or fewer elements in each one", "el número de combinaciones crece muy rápido: prueba con una lista más corta, o menos elementos en cada una"),
         ("`unzip` needs a list of lists, but its element {k} is {}", "`unzip` necesita una lista de listas, pero su elemento {k} es {}"),
-        ("the function given to `unfold` must return `Some([value, next])` or `None`, but it returned Some({})", "la función dada a `unfold` debe devolver `Some([valor, siguiente])` o `None`, pero devolvió Some({})"),
+        ("the function given to `unfold` must return `Some([value next])` or `None`, but it returned Some({})", "la función dada a `unfold` debe devolver `Some([valor siguiente])` o `None`, pero devolvió Some({})"),
         ("`{f}` needs at least two numbers in each list", "`{f}` necesita al menos dos números en cada lista"),
         ("`correlation` needs numbers that vary: one of the lists has all its numbers equal", "`correlation` necesita números que varíen: una de las listas tiene todos sus números iguales"),
         ("`{f}` cannot compare {} and {}", "`{f}` no puede comparar {} y {}"),
@@ -10232,18 +10232,18 @@ mismo."#,
         ("`{f}`: the text to look for is empty", "`{f}`: el texto que hay que buscar está vacío"),
         ("`{f}` cannot replace an empty text", "`{f}` no puede reemplazar un texto vacío"),
         ("`edit_distance` compares texts of at most {MAX_DISTANCE_WORK} pairs of characters, not {} by {}", "`edit_distance` compara textos de como mucho {MAX_DISTANCE_WORK} pares de caracteres, no {} por {}"),
-        ("to count a piece of text in a text, use `occurrences(text, piece)`", "para contar un trozo de texto en un texto, usa `occurrences(texto, trozo)`"),
-        ("to count the elements equal to a value, use `occurrences(list, x)`", "para contar los elementos iguales a un valor, usa `occurrences(lista, x)`"),
+        ("to count a piece of text in a text, use `occurrences(text piece)`", "para contar un trozo de texto en un texto, usa `occurrences(texto trozo)`"),
+        ("to count the elements equal to a value, use `occurrences(list x)`", "para contar los elementos iguales a un valor, usa `occurrences(lista x)`"),
         ("the value comes first, then the spec: `format(42 \"05\")`; to put values in a text, use braces", "el valor va primero, luego la especificación: `format(42 \"05\")`; para poner valores en un texto, usa llaves"),
         ("return `Some(x)` to keep x, or `None` to leave the element out", "devuelve `Some(x)` para conservar x, o `None` para dejar fuera el elemento"),
-        ("return `Some([value, next])` to go on, or `None` to stop", "devuelve `Some([valor, siguiente])` para continuar, o `None` para parar"),
+        ("return `Some([value next])` to go on, or `None` to stop", "devuelve `Some([valor siguiente])` para continuar, o `None` para parar"),
         ("Pairs the elements of two lists (or more: one element of each list in every group): [[a1, b1], [a2, b2], ...]. It stops at the end of the shortest list.", "Empareja los elementos de dos listas (o más: un elemento de cada lista en cada grupo): [[a1, b1], [a2, b2], ...]. Se detiene al final de la lista más corta."),
         (r#"Reads a date written as ISO 8601 ("2024-02-29", "2024-02-29T13:05:00", with `Z` or an offset like `+01:00` if needed): `Ok(date)`, or `Err(message)` if it is not a valid date. With a pattern like "%d/%m/%Y" (the directives of `format_date`), reads a date written that way."#, r#"Lee una fecha escrita en ISO 8601 ("2024-02-29", "2024-02-29T13:05:00", con `Z` o un desfase como `+01:00` si hace falta): `Ok(fecha)`, o `Err(mensaje)` si no es una fecha válida. Con un patrón como "%d/%m/%Y" (las directivas de `format_date`), lee una fecha escrita de esa forma."#),
         ("Writes a date as ISO 8601: \"2024-02-29\", with the time if the date has one, and `Z` or the offset if it has one. With a pattern, writes it the way `strftime` does: %Y year, %m month, %d day, %H hour, %M minute, %S second, %y year in two digits, %B and %b the month, %A and %a the day of the week (in English), %I and %p the 12-hour clock, %j the day of the year, %z the offset, %% a %.", "Escribe una fecha en ISO 8601: \"2024-02-29\", con la hora si la fecha tiene una, y `Z` o el desfase si tiene uno. Con un patrón, la escribe como `strftime`: %Y el año, %m el mes, %d el día, %H la hora, %M el minuto, %S el segundo, %y el año en dos cifras, %B y %b el mes, %A y %a el día de la semana (en inglés), %I y %p el reloj de 12 horas, %j el día del año, %z el desfase, %% un %."),
         ("The text that shows a value the way the REPL and `debug` show it: a text between quotes, with its special characters written as escapes. `text` gives a text as it is.", "El texto que muestra un valor como lo muestran el REPL y `debug`: un texto entre comillas, con sus caracteres especiales escritos como secuencias de escape. `text` da un texto tal cual."),
         ("Shows values on the error output (stderr), separated by spaces, then goes to the next line: for messages that must not mix with the results of a program, which go to the standard output.", "Muestra valores en la salida de error (stderr), separados por espacios, y pasa a la línea siguiente: para los mensajes que no deben mezclarse con los resultados de un programa, que van a la salida estándar."),
         ("The value kept between two bounds: `low` if it is below, `high` if it is above, itself otherwise. For numbers, texts... any values that can be compared.", "El valor mantenido entre dos límites: `low` si está por debajo, `high` si está por encima, él mismo si no. Para números, textos... cualquier valor que se pueda comparar."),
-        ("The whole quotient and the remainder of a division at once: `[a // b, a % b]`.", "El cociente entero y el resto de una división a la vez: `[a // b, a % b]`."),
+        ("The whole quotient and the remainder of a division at once: `[a // b a % b]`.", "El cociente entero y el resto de una división a la vez: `[a // b a % b]`."),
         ("The binomial coefficient \"n choose k\": the number of ways to choose k elements among n, exact even when it is very large.", "El coeficiente binomial \"n sobre k\": el número de formas de elegir k elementos entre n, exacto incluso cuando es muy grande."),
         ("The digits of a whole number (0 or more), the most significant first, in base 10 or in the base given (from 2 to 36).", "Las cifras de un número entero (mayor o igual que 0), la más significativa primero, en base 10 o en la base dada (de 2 a 36)."),
         ("Writes a whole number in a base from 2 to 36, with the digits 0 to 9 then the letters a to z.", "Escribe un número entero en una base de 2 a 36, con las cifras 0 a 9 y luego las letras a a z."),
@@ -10268,7 +10268,7 @@ mismo."#,
         ("Has the text letters, all of them in uppercase? (The other characters do not count.)", "¿Tiene el texto letras, todas en mayúsculas? (Los demás caracteres no cuentan.)"),
         ("Has the text letters, all of them in lowercase? (The other characters do not count.)", "¿Tiene el texto letras, todas en minúsculas? (Los demás caracteres no cuentan.)"),
         ("The bytes of a text in UTF-8, as whole numbers from 0 to 255: an accented letter takes two of them, an emoji four.", "Los bytes de un texto en UTF-8, como números enteros de 0 a 255: una letra con tilde ocupa dos, un emoji cuatro."),
-        ("Cuts a text in two at the first separator: `Some([before, after])`, or `None` if the separator is not there. For lines like `key=value`.", "Corta un texto en dos en el primer separador: `Some([antes, después])`, o `None` si el separador no está. Para líneas como `clave=valor`."),
+        ("Cuts a text in two at the first separator: `Some([before after])`, or `None` if the separator is not there. For lines like `key=value`.", "Corta un texto en dos en el primer separador: `Some([antes después])`, o `None` si el separador no está. Para líneas como `clave=valor`."),
         ("Cuts the lines of a text between words so that none is longer than `width` characters (a longer word stays whole on its own line).", "Corta las líneas de un texto entre las palabras para que ninguna supere `width` caracteres (una palabra más larga queda entera en su línea)."),
         ("The edit distance (Levenshtein) between two texts: the fewest characters to add, remove or replace to go from one to the other. For spelling checkers, and to find the closest word.", "La distancia de edición (Levenshtein) entre dos textos: el mínimo de caracteres que hay que añadir, quitar o reemplazar para pasar de uno a otro. Para correctores ortográficos y para encontrar la palabra más cercana."),
         ("The position of the first element for which f is true: `Some(position)`, or `None` if there is none.", "La posición del primer elemento para el que f es verdadera: `Some(posición)`, o `None` si no hay ninguno."),
@@ -10278,7 +10278,7 @@ mismo."#,
         ("The elements of two lists taken in turn, one from each; what is left of the longer list comes at the end.", "Los elementos de dos listas tomados por turnos, uno de cada una; lo que queda de la lista más larga va al final."),
         ("Counts how many times each value is in a list: a dict from each value to its count (like Python's `Counter`).", "Cuenta cuántas veces está cada valor en una lista: un diccionario de cada valor a su cuenta (como `Counter` en Python)."),
         ("Counts the elements by the key that f gives them: a dict from each key to how many elements have it.", "Cuenta los elementos según la clave que les da f: un diccionario de cada clave a cuántos elementos la tienen."),
-        ("The values that come most often, with their counts: a list of `[value, count]` pairs, the most frequent first (on a tie, the one seen first). With n, only the first n.", "Los valores que aparecen más a menudo, con sus cuentas: una lista de pares `[valor, cuenta]`, el más frecuente primero (en caso de empate, el que se vio primero). Con n, solo los n primeros."),
+        ("The values that come most often, with their counts: a list of `[value count]` pairs, the most frequent first (on a tie, the one seen first). With n, only the first n.", "Los valores que aparecen más a menudo, con sus cuentas: una lista de pares `[valor cuenta]`, el más frecuente primero (en caso de empate, el que se vio primero). Con n, solo los n primeros."),
         ("The list without the elements whose key (given by f) was already seen: the first element of each key stays.", "La lista sin los elementos cuya clave (dada por f) ya se vio: queda el primer elemento de cada clave."),
         ("The list sorted from the largest to the smallest.", "La lista ordenada de mayor a menor."),
         ("The list sorted by the key that the function gives, from the largest key to the smallest; elements with the same key keep their order.", "La lista ordenada según la clave que da la función, de la clave mayor a la menor; los elementos con la misma clave conservan su orden."),
@@ -10324,7 +10324,7 @@ mismo."#,
         ("Waits `seconds` seconds (0.5 for half a second), then the program goes on: between two requests to a web service, or to show something step by step.", "Espera `seconds` segundos (0.5 para medio segundo), y luego el programa continúa: entre dos peticiones a un servicio web, o para mostrar algo paso a paso."),
         ("A new random identifier (UUID version 4): a text of 36 characters, to name the records of a database or files. Its numbers come from `random` (`random_seed` makes them repeatable): it is not for secrets.", "Un nuevo identificador aleatorio (UUID versión 4): un texto de 36 caracteres, para nombrar los registros de una base de datos o archivos. Sus números vienen de `random` (`random_seed` los hace repetibles): no sirve para secretos."),
         ("The SHA-256 digest of a text (of its UTF-8 bytes), in 64 hexadecimal digits: to check that a text or a file did not change. Not for passwords, which need a slow hash.", "El resumen SHA-256 de un texto (de sus bytes UTF-8), en 64 cifras hexadecimales: para comprobar que un texto o un archivo no ha cambiado. No sirve para contraseñas, que necesitan un hash lento."),
-        ("Cuts a web address into its parts: `Ok({scheme, user, password, host, port, path, query, fragment})`, or `Err(message)` if it is not a web address. The parts are texts as written, still encoded (empty when absent: `url_decode` decodes them, `parse_query` reads the query), except `port`, an `Option`; the scheme and the host are in lower case.", "Divide una dirección web en sus partes: `Ok({scheme, user, password, host, port, path, query, fragment})`, o `Err(mensaje)` si no es una dirección web. Las partes son textos tal como están escritos, todavía codificados (vacíos cuando faltan: `url_decode` los decodifica, `parse_query` lee la consulta), salvo `port`, una `Option`; el esquema y el host están en minúsculas."),
+        ("Cuts a web address into its parts: `Ok({scheme user password host port path query fragment})`, or `Err(message)` if it is not a web address. The parts are texts as written, still encoded (empty when absent: `url_decode` decodes them, `parse_query` reads the query), except `port`, an `Option`; the scheme and the host are in lower case.", "Divide una dirección web en sus partes: `Ok({scheme user password host port path query fragment})`, o `Err(mensaje)` si no es una dirección web. Las partes son textos tal como están escritos, todavía codificados (vacíos cuando faltan: `url_decode` los decodifica, `parse_query` lee la consulta), salvo `port`, una `Option`; el esquema y el host están en minúsculas."),
         ("Reads the query of a web address (what follows the `?`, like `q=caf%C3%A9&page=2`) into a dict of texts, decoded (`+` is a space). A name given several times keeps its last value. Never fails: what cannot be decoded stays as it is.", "Lee la consulta de una dirección web (lo que sigue al `?`, como `q=caf%C3%A9&page=2`) como un diccionario de textos, decodificados (`+` es un espacio). Un nombre dado varias veces conserva su último valor. Nunca falla: lo que no se puede decodificar se queda tal cual."),
         ("Writes a record or a dict as the query of a web address: `name=value` joined by `&`, encoded like `url_encode`. A value that is not a text is shown as `print` shows it; a list gives the name once for each element.", "Escribe un registro o un diccionario como la consulta de una dirección web: `nombre=valor` unidos por `&`, codificados como con `url_encode`. Un valor que no es un texto se muestra como lo muestra `print`; una lista da el nombre una vez por cada elemento."),
         (r#"More functions on lists
@@ -10336,8 +10336,8 @@ mismo."#,
   rotate_by([1 2 3] 1)                 # [2, 3, 1]
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
-  permutations(xs)   cartesian_product(xs, ys)   unzip(pairs)   zip(xs, ys, zs)
-  filter_map(xs, f)   chunk_by(xs, f)   unique_by(xs, f)   count_by(xs, f)"#, r#"Más funciones sobre listas
+  permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"#, r#"Más funciones sobre listas
   find_index([3 8 5] is_even)          # Some(1)
   sort_desc([3 1 2])                    # [3, 2, 1]  (sort_by_desc con una clave)
   tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
@@ -10346,8 +10346,8 @@ mismo."#,
   rotate_by([1 2 3] 1)                 # [2, 3, 1]
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
-  permutations(xs)   cartesian_product(xs, ys)   unzip(pares)   zip(xs, ys, zs)
-  filter_map(xs, f)   chunk_by(xs, f)   unique_by(xs, f)   count_by(xs, f)"#),
+  permutations(xs)   cartesian_product(xs ys)   unzip(pares)   zip(xs ys zs)
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"#),
         (r##"More functions on texts
   format(3.14159 ".2f")         # "3.14"  (the format specs of Python: ">8", ",d", ".1%", "#x"...)
   center("hi" 6 "*")           # "**hi**"
@@ -10358,7 +10358,7 @@ mismo."#,
   snake_case("helloWorld")       # "hello_world"  (and camel_case, kebab_case)
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(text 40)            # lines of at most 40 characters
-  to_base(255, 16)   from_base("ff", 16)    # "ff" and Ok(255)
+  to_base(255 16)   from_base("ff" 16)    # "ff" and Ok(255)
   edit_distance("kitten" "sitting")        # 3"##, r##"Más funciones sobre textos
   format(3.14159 ".2f")         # "3.14"  (las especificaciones de formato de Python: ">8", ",d", ".1%", "#x"...)
   center("hi" 6 "*")           # "**hi**"
@@ -10369,7 +10369,7 @@ mismo."#,
   snake_case("helloWorld")       # "hello_world"  (y camel_case, kebab_case)
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(texto 40)           # líneas de como mucho 40 caracteres
-  to_base(255, 16)   from_base("ff", 16)    # "ff" y Ok(255)
+  to_base(255 16)   from_base("ff" 16)    # "ff" y Ok(255)
   edit_distance("casa" "cosa")             # 1"##),
         (r#"More functions on records and dicts
   dig(data ["user" "langs" 0])           # Some(...), or None: deep inside
@@ -10377,13 +10377,13 @@ mismo."#,
   merge_with(a b fn(x y) = x + y)        # f decides for a key in both
   update(counts "apples" 1 fn(n) = n + 1)  # +1, or 1 when missing
   invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
-  map_keys(r, upper)   symmetric_difference(s, t)   is_disjoint(s, t)"#, r#"Más funciones sobre registros y diccionarios
+  map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"#, r#"Más funciones sobre registros y diccionarios
   dig(datos ["user" "langs" 0])          # Some(...), o None: en lo más hondo
   select_keys(persona ["nombre" "edad"])  # solo esas claves (reject_keys: sin ellas)
   merge_with(a b fn(x y) = x + y)        # f decide para una clave que está en los dos
   update(cuentas "manzanas" 1 fn(n) = n + 1)  # +1, o 1 cuando falta
   invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
-  map_keys(r, upper)   symmetric_difference(s, t)   is_disjoint(s, t)"#),
+  map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"#),
         (r#"More helpers
   unwrap_or_else(x, fn(e) = ...)   # the default, computed only when it is needed
   expect(x "a config file")       # like unwrap, with your message if it fails
@@ -10619,12 +10619,12 @@ Igual que: {} (sus nombres de REBOL)"#),
         ("to give `{name}` a value, write `{name} = ...`: `{name}: value` is how REBOL writes it, but in Rythme a `:` after a name starts its type, as in `total: Int = 10`", r#"para dar un valor a `{name}`, escribe `{name} = ...`: `{name}: valor` es como lo escribe REBOL, pero en Rythme un `:` después de un nombre empieza su tipo, como en `total: Int = 10`"#),
         ("`either condition [a] [b]` is written `if condition then a else b`", r#"`either condición [a] [b]` se escribe `if condición then a else b`"#),
         ("functions are written `fn name(x) = x * 2`, without parameters `fn hello() = print(\"hi\")`, and anonymous ones `fn(x) = x * 2`", r#"las funciones se escriben `fn nombre(x) = x * 2`, sin parámetros `fn hola() = print("hola")`, y las anónimas `fn(x) = x * 2`"#),
-        ("`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `rejoin([a, b])`", r#"`print` escribe una línea entera: construye primero el texto, con `"{{a}}{{b}}"` o `rejoin([a, b])`"#),
+        ("`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `rejoin([a b])`", r#"`print` escribe una línea entera: construye primero el texto, con `"{{a}}{{b}}"` o `rejoin([a b])`"#),
         ("Rythme has no loops. Work on the whole list (`each`, `map`, `filter`, `fold`, `1..10`), or write a recursive function. See `rythme help functional`.", r#"Rythme no tiene bucles. Trabaja con toda la lista (`each`, `map`, `filter`, `fold`, `1..10`), o escribe una función recursiva. Consulta `rythme help functional`."#),
-        ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result, default)` keeps a default", r#"los errores son valores en Rythme: una operación que puede fallar da `Ok(valor)` o `Err(mensaje)`; `unwrap_or(resultado, por_defecto)` guarda un valor por defecto"#),
+        ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default", r#"los errores son valores en Rythme: una operación que puede fallar da `Ok(valor)` o `Err(mensaje)`; `unwrap_or(resultado por_defecto)` guarda un valor por defecto"#),
         ("`exit()` stops the program (`quit` too)", r#"`exit()` detiene el programa (`quit` también)"#),
         ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"no hay `make`: escribe directamente un registro, como `{{nombre: "Ada", edad: 36}}`, o una copia cambiada, `{{..persona, edad: 37}}`"#),
-        ("write `get(list, i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"escribe `get(lista, i)`: una Option, con las posiciones contadas desde 0 (`get(xs 1)` es el segundo elemento); `xs[1]` detiene el programa si falta"#),
+        ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"escribe `get(lista i)`: una Option, con las posiciones contadas desde 0 (`get(xs 1)` es el segundo elemento); `xs[1]` detiene el programa si falta"#),
         ("`rythme help builtins` lists every built-in function, and `help(f)` explains one", r#"`rythme help builtins` lista todas las funciones integradas, y `help(f)` explica una"#),
         (r#"COMING FROM REBOL
 
@@ -10670,8 +10670,8 @@ What is written differently
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada", age: 36}
-  append xs 4                   push(xs, 4): a new list, xs stays as it was
-  pick xs 2                     get(xs, 1): an Option, positions from 0
+  append xs 4                   push(xs 4): a new list, xs stays as it was
+  pick xs 2                     get(xs 1): an Option, positions from 0
   attempt [...], try            Ok(x) or Err(message), and ? to pass it on
   switch, case                  match value ... end, one case per line
   parse                         split, find_all, captures: regular
@@ -10723,8 +10723,8 @@ Lo que se escribe de otra forma
   ; un comentario               # un comentario
   obj/campo, make object! [...] obj.campo, y los registros
                                 {nombre: "Ada", edad: 36}
-  append xs 4                   push(xs, 4): una lista nueva, xs no cambia
-  pick xs 2                     get(xs, 1): una Option, posiciones desde 0
+  append xs 4                   push(xs 4): una lista nueva, xs no cambia
+  pick xs 2                     get(xs 1): una Option, posiciones desde 0
   attempt [...], try            Ok(x) o Err(mensaje), y ? para pasarlo
   switch, case                  match valor ... end, un caso por línea
   parse                         split, find_all, captures: expresiones

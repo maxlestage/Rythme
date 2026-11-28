@@ -153,13 +153,13 @@ pub fn is_subset(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
 
 // ----- the functions shared with lists and records ----------------------
 
-/// `put(dict, key, value)`.
+/// `put(dict key value)`.
 pub(super) fn put(m: &Map, k: &Value, v: &Value, span: Span) -> Fallible<Value> {
     let k = key("put", k, span)?;
     Ok(Value::Dict(m.insert(k.clone(), v.clone())))
 }
 
-/// `push(set, x)`.
+/// `push(set x)`.
 pub(super) fn push(m: &Map, x: &Value, span: Span) -> Fallible<Value> {
     let x = key("push", x, span)?;
     if m.has(x) {
@@ -168,7 +168,7 @@ pub(super) fn push(m: &Map, x: &Value, span: Span) -> Fallible<Value> {
     Ok(Value::Set(m.insert(x.clone(), Value::Unit)))
 }
 
-/// `remove(dict, key)` and `remove(set, x)`.
+/// `remove(dict key)` and `remove(set x)`.
 pub(super) fn remove(m: &Map, k: &Value) -> Map {
     if findable(k) {
         m.remove(k)
@@ -177,7 +177,7 @@ pub(super) fn remove(m: &Map, k: &Value) -> Map {
     }
 }
 
-/// `get(dict, key)`.
+/// `get(dict key)`.
 pub(super) fn get(it: &Interp, m: &Map, k: &Value) -> Value {
     it.option(if findable(k) { m.get(k).cloned() } else { None })
 }
@@ -186,7 +186,7 @@ pub(super) fn has(m: &Map, k: &Value) -> bool {
     findable(k) && m.has(k)
 }
 
-/// `filter(dict, f)`: f receives each key and its value. `keep`: false for
+/// `filter(dict f)`: f receives each key and its value. `keep`: false for
 /// `reject`, which keeps the pairs for which f gives false.
 pub(super) fn filter_dict(it: &mut Interp, name: &str, keep: bool, m: &Map, f: &Value, span: Span) -> Fallible<Value> {
     let mut out = Vec::new();
@@ -200,7 +200,7 @@ pub(super) fn filter_dict(it: &mut Interp, name: &str, keep: bool, m: &Map, f: &
     Ok(Value::Dict(Map::from_sorted(out)))
 }
 
-/// `filter(set, f)` (or `reject`, with `keep` false).
+/// `filter(set f)` (or `reject`, with `keep` false).
 pub(super) fn filter_set(it: &mut Interp, name: &str, keep: bool, m: &Map, f: &Value, span: Span) -> Fallible<Value> {
     let mut out = Vec::new();
     for x in m.keys() {
@@ -211,7 +211,7 @@ pub(super) fn filter_set(it: &mut Interp, name: &str, keep: bool, m: &Map, f: &V
     Ok(Value::Set(Map::from_sorted(out)))
 }
 
-/// `each(dict, f)`: f receives each key and its value, in the order of the keys.
+/// `each(dict f)`: f receives each key and its value, in the order of the keys.
 pub(super) fn each_dict(it: &mut Interp, m: &Map, f: &Value, span: Span) -> Fallible<Value> {
     for (k, v) in m.iter() {
         call_given2(it, "each", f, k.clone(), v.clone(), span)?;
@@ -219,7 +219,7 @@ pub(super) fn each_dict(it: &mut Interp, m: &Map, f: &Value, span: Span) -> Fall
     Ok(Value::Unit)
 }
 
-/// `each(set, f)`: f receives each element, in order.
+/// `each(set f)`: f receives each element, in order.
 pub(super) fn each_set(it: &mut Interp, m: &Map, f: &Value, span: Span) -> Fallible<Value> {
     for x in m.keys() {
         call_given1(it, "each", f, x.clone(), span)?;
@@ -227,7 +227,7 @@ pub(super) fn each_set(it: &mut Interp, m: &Map, f: &Value, span: Span) -> Falli
     Ok(Value::Unit)
 }
 
-/// `map(set, f)`: the set of what f gives.
+/// `map(set f)`: the set of what f gives.
 pub(super) fn map_set(it: &mut Interp, m: &Map, f: &Value, span: Span) -> Fallible<Value> {
     let mut out = Vec::with_capacity(m.len());
     for x in m.keys() {
@@ -238,7 +238,7 @@ pub(super) fn map_set(it: &mut Interp, m: &Map, f: &Value, span: Span) -> Fallib
     Ok(Value::Set(Map::from_pairs(out)))
 }
 
-/// `map_values(dict, f)`.
+/// `map_values(dict f)`.
 pub(super) fn map_values(it: &mut Interp, m: &Map, f: &Value, span: Span) -> Fallible<Value> {
     let mut out = Vec::with_capacity(m.len());
     for (k, v) in m.iter() {
@@ -247,7 +247,7 @@ pub(super) fn map_values(it: &mut Interp, m: &Map, f: &Value, span: Span) -> Fal
     Ok(Value::Dict(Map::from_sorted(out)))
 }
 
-/// `entries(dict)`: the `[key, value]` pairs, in the order of the keys.
+/// `entries(dict)`: the `[key value]` pairs, in the order of the keys.
 pub(super) fn entries(m: &Map) -> Value {
     Value::list(m.iter().map(|(k, v)| Value::list(vec![k.clone(), v.clone()])).collect())
 }

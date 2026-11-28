@@ -180,10 +180,10 @@ impl Checker<'_> {
         match t {
             Ty::List(x) if x.is_known() => format!("List({})", self.show(x)),
             Ty::Set(x) if x.is_known() => format!("Set({})", self.show(x)),
-            Ty::Dict(k, v) if k.is_known() || v.is_known() => format!("Dict({}, {})", inner(k), inner(v)),
+            Ty::Dict(k, v) if k.is_known() || v.is_known() => format!("Dict({} {})", inner(k), inner(v)),
             Ty::Record(r) if !r.fields.is_empty() => {
                 let fs: Vec<String> = r.fields.iter().map(|(k, t)| format!("{k}: {}", inner(t))).collect();
-                format!("{{{}}}", fs.join(", "))
+                format!("{{{}}}", fs.join(" "))
             }
             Ty::Data(d) if matches!(&*d.name.name(), "Option" | "Result") => {
                 let field = |c: &str| d.fields_of(c, 1).and_then(|f| f.into_iter().next()).unwrap_or(Ty::Any);
@@ -195,7 +195,7 @@ impl Checker<'_> {
                 } else {
                     let (ok, err) = (field("Ok"), field("Err"));
                     if ok.is_known() || err.is_known() {
-                        return format!("Result({}, {})", inner(&ok), inner(&err));
+                        return format!("Result({} {})", inner(&ok), inner(&err));
                     }
                 }
                 t.name()
@@ -204,7 +204,7 @@ impl Checker<'_> {
             Ty::Data(d) => match self.params_in(d) {
                 Some((params, found)) if !found.is_empty() => {
                     let shown: Vec<String> = params.iter().map(|p| found.get(p).map_or("_".to_string(), |(t, _)| inner(t))).collect();
-                    format!("{}({})", d.name, shown.join(", "))
+                    format!("{}({})", d.name, shown.join(" "))
                 }
                 _ => t.name(),
             },
@@ -627,7 +627,7 @@ impl Checker<'_> {
                         ),
                     )
                     .at(*span)
-                    .help(t!("give each one its own letter: `type Pair(a, b)`", "donnez à chacune sa propre lettre : `type Paire(a, b)`")),
+                    .help(t!("give each one its own letter: `type Pair(a b)`", "donnez à chacune sa propre lettre : `type Paire(a b)`")),
                 );
             } else if name.chars().count() != 1 {
                 let letter: String = name.chars().filter(char::is_ascii_lowercase).take(1).collect();
@@ -668,7 +668,7 @@ impl Checker<'_> {
                 let (ty, header) = (d.name, d.header());
                 let mut params: Vec<String> = d.params.iter().map(|(p, _)| p.to_string()).collect();
                 params.push(v.to_string());
-                let with = format!("{ty}({})", params.join(", "));
+                let with = format!("{ty}({})", params.join(" "));
                 self.report(
                     Diagnostic::error("E027", t!("`{v}` is not a parameter of `{ty}`", "`{v}` n'est pas un paramètre de `{ty}`"))
                         .at(t.span)
@@ -704,7 +704,7 @@ impl Checker<'_> {
                     }
                     let example = format!(
                         "{name}({})",
-                        ["Int", "Text", "Bool", "Float"].iter().cycle().take(count).copied().collect::<Vec<_>>().join(", ")
+                        ["Int", "Text", "Bool", "Float"].iter().cycle().take(count).copied().collect::<Vec<_>>().join(" ")
                     );
                     let d = match count {
                         0 => Diagnostic::error(
@@ -752,8 +752,8 @@ impl Checker<'_> {
                     "List" => "List(Int)",
                     "Set" => "Set(Text)",
                     "Option" => "Option(Int)",
-                    "Dict" => "Dict(Text, Int)",
-                    "Result" => "Result(Int, Text)",
+                    "Dict" => "Dict(Text Int)",
+                    "Result" => "Result(Int Text)",
                     _ => "",
                 };
                 let d = match counts {

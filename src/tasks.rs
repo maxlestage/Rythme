@@ -37,7 +37,7 @@ pub fn body_name(stored: Sym) -> Sym {
 /// Called by the code of every `async fn`: `#spawn("#async.name", [args])`.
 pub static SPAWN: Builtin = Builtin {
     name: SPAWN_NAME,
-    sig: "#spawn(name, args)",
+    sig: "#spawn(name args)",
     min: 2,
     max: 2,
     cat: Category::Basics,

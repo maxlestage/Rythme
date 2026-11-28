@@ -2,22 +2,22 @@
 #
 # `fn(x) = x * 2` est une fonction sans nom, écrite là où on en a besoin.
 # Elle peut utiliser les noms qui l'entourent :
-#   fn ajouter_a_tous(liste, n) = map(liste, fn(x) = x + n)
+#   fn ajouter_a_tous(liste n) = map(liste fn(x) = x + n)
 #
 # Énoncé
-#   - `avec_taxe(prix, pourcentage)` : chaque prix augmenté de
+#   - `avec_taxe(prix pourcentage)` : chaque prix augmenté de
 #     `pourcentage` % ;
-#   - `mots_longs(mots, n)` : les mots qui ont plus de n caractères ;
+#   - `mots_longs(mots n)` : les mots qui ont plus de n caractères ;
 #   - `longueurs(mots)` : la longueur de chaque mot ;
 #   - `tous_positifs(liste)` : tous les nombres sont-ils plus grands que 0 ?
-#   - `combien_au_dessus(liste, limite)` : combien de nombres sont plus
+#   - `combien_au_dessus(liste limite)` : combien de nombres sont plus
 #     grands que limite.
 #
 # Indices
 #   1. Un prix p augmenté de 20 % vaut `p + p * 20 / 100`.
 #   2. `len("mot")` vaut 3.
-#   3. `all(liste, f)` vaut true quand f donne true pour chaque élément, et
-#      `count(liste, f)` compte les éléments pour lesquels f donne true.
+#   3. `all(liste f)` vaut true quand f donne true pour chaque élément, et
+#      `count(liste f)` compte les éléments pour lesquels f donne true.
 #
 # Vérifiez votre travail :  rythme exercise check 14-fonctions-anonymes.ry
 #                     ou :  rythme test 14-fonctions-anonymes.ry

@@ -16,14 +16,14 @@ fn temp_dir(name: &str) -> PathBuf {
 const GEOMETRY: &str = r#"## Shapes and their areas.
 
 ## A shape to draw.
-type Shape = Circle(radius) | Rect(width, height)
+type Shape = Circle(radius) | Rect(width height)
 
 ## The area of a shape.
 ##
 ## - a `Circle` uses `pi`
 ## - see `len(list)` to count shapes
 fn area(Circle(r)) = pi * r * r
-fn area(Rect(w, h)) = w * h
+fn area(Rect(w h)) = w * h
 
 ## How many sides a square has.
 sides = 4
@@ -34,7 +34,7 @@ _secret = 1
 ## Doubles a number.
 double = fn(x) = x * 2
 
-test "area of a square" = area(Rect(2, 2)) == 4
+test "area of a square" = area(Rect(2 2)) == 4
 "#;
 
 const MAIN: &str = r#"use "geometry.ry"
@@ -67,8 +67,8 @@ fn a_file_is_documented_in_markdown_with_the_files_it_uses() {
     assert!(md.contains("## Contents"), "{md}");
     // Every definition of a function, with its guard.
     assert!(md.contains("~~~rythme\nfn total(shapes) if len(shapes) > 0\nfn total(_)\n~~~"), "{md}");
-    assert!(md.contains("~~~rythme\nfn area(Circle(r))\nfn area(Rect(w, h))\n~~~"), "{md}");
-    assert!(md.contains("~~~rythme\ntype Shape = Circle(radius) | Rect(width, height)\n~~~\n\nA shape to draw."), "{md}");
+    assert!(md.contains("~~~rythme\nfn area(Circle(r))\nfn area(Rect(w h))\n~~~"), "{md}");
+    assert!(md.contains("~~~rythme\ntype Shape = Circle(radius) | Rect(width height)\n~~~\n\nA shape to draw."), "{md}");
     assert!(md.contains("~~~rythme\nsides = 4\n~~~\n\nHow many sides a square has."), "{md}");
     assert!(md.contains("~~~rythme\ndouble = fn(x)\n~~~\n\nDoubles a number."), "{md}");
     assert!(md.contains("### Tests\n\n- area of a square"), "{md}");

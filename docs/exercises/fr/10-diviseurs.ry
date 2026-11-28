@@ -4,7 +4,7 @@
 # jusqu'à trouver une réponse.
 #
 # Énoncé
-#   - `mon_pgcd(a, b)` : le plus grand commun diviseur de deux nombres
+#   - `mon_pgcd(a b)` : le plus grand commun diviseur de deux nombres
 #     entiers ≥ 0, avec la méthode d'Euclide : le pgcd de a et 0 est a, et le
 #     pgcd de a et b est le pgcd de b et `a % b` (sans la fonction intégrée
 #     `gcd`) ;
@@ -16,7 +16,7 @@
 # Indices
 #   1. La méthode d'Euclide est déjà écrite en deux cas : traduisez-la.
 #   2. Pour `est_premier`, écrivez une fonction auxiliaire
-#      `aucun_diviseur_depuis(n, d)` qui essaie d, puis d + 1... Elle peut
+#      `aucun_diviseur_depuis(n d)` qui essaie d, puis d + 1... Elle peut
 #      s'arrêter dès que `d * d > n`.
 #   3. `premier_suivant(n)` essaie n + 1 : s'il est premier, c'est la
 #      réponse ; sinon, la réponse est `premier_suivant(n + 1)`.

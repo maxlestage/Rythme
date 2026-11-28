@@ -18,9 +18,9 @@ end
 
 shapes = [Circle(1.0) Rect(2 3) Rect(4 4) Triangle(3 4)]
 
-shapes |> each(fn(s) = print("{name(s)}: {round(area(s), 2)}"))
+shapes |> each(fn(s) = print("{name(s)}: {round(area(s) 2)}"))
 
 total = shapes |> map(area) |> sum
-print("total area: {round(total, 2)}")
+print("total area: {round(total 2)}")
 biggest = shapes |> sort_by(area) |> last |> unwrap
 print("biggest: {name(biggest)}")

@@ -627,7 +627,7 @@ ys = xs.map do |v{t2}| {a} end"
                 }
                 0 => {
                     let (e, c) = (self.expr(), self.comment());
-                    format!("fn g(x, y) = {e}{c}")
+                    format!("fn g(x y) = {e}{c}")
                 }
                 1 => {
                     let (a, b) = (self.expr(), self.expr());
@@ -635,7 +635,7 @@ ys = xs.map do |v{t2}| {a} end"
                 }
                 2 => {
                     let sep = self.pick(&[" ", "\n  "]);
-                    format!("type T ={sep}A | B(x){sep}| C(x, y)")
+                    format!("type T ={sep}A | B(x){sep}| C(x y)")
                 }
                 3 => {
                     let e = self.expr();

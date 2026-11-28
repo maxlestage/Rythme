@@ -36,7 +36,7 @@ fn scores(text) = model |> map(fn(m) = log(1 / len(kinds)) + sum(words(lower(tex
 fn verdict(text)
   chances = softmax(scores(text))
   best = argmax(chances)
-  "{pad_right(text, 28)} → {kinds[best]} ({round(chances[best] * 100)} %)"
+  "{pad_right(text 28)} → {kinds[best]} ({round(chances[best] * 100)} %)"
 end
 
 ["free money" "meeting with the team today" "win a prize" "send me the money"] |> each(fn(text) = print(verdict(text)))

@@ -221,7 +221,7 @@ pub const FR: Texts = Texts {
         step(
             "Des types, quand ils aident",
             "On peut écrire des types là où ils aident à lire le code, et rythme check les vérifie avant l'exécution. Arbre(a) est un arbre de valeurs d'un même type.",
-            "type Arbre(a) = Feuille | Noeud(gauche: Arbre(a) valeur: a droite: Arbre(a))\n\nfn insérer(Feuille x) = Noeud(Feuille x Feuille)\nfn insérer(Noeud(l v r) x) = if x < v then Noeud(insérer(l x) v r) else Noeud(l v insérer(r x))\n\nfn total(t: Arbre(Int)) -> Int = match t\n  Feuille -> 0\n  Noeud(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Feuille insérer)))\n# total(Noeud(Feuille, \"deux\", Feuille)) est refusé avant de tourner: E027\n",
+            "type Arbre(a) = Feuille | Noeud(gauche: Arbre(a) valeur: a droite: Arbre(a))\n\nfn insérer(Feuille x) = Noeud(Feuille x Feuille)\nfn insérer(Noeud(l v r) x) = if x < v then Noeud(insérer(l x) v r) else Noeud(l v insérer(r x))\n\nfn total(t: Arbre(Int)) -> Int = match t\n  Feuille -> 0\n  Noeud(l v r) -> total(l) + v + total(r)\nend\n\nprint(total(fold([5 2 8 1] Feuille insérer)))\n# total(Noeud(Feuille \"deux\" Feuille)) est refusé avant de tourner: E027\n",
         ),
     ],
     learn_names: "Les mots-clés et les fonctions intégrées sont en anglais, comme dans tous les langages répandus, mais vos propres noms peuvent être en français, accents compris : prénom, âge, résultat.",

@@ -1,4 +1,4 @@
-//! Numbers written exactly as asked: `format(value, spec)` with the format
+//! Numbers written exactly as asked: `format(value spec)` with the format
 //! specifications of Python (`".2f"`, `">8"`, `"08,.2f"`, `"#x"`, `".1%"`),
 //! and whole numbers in any base (`to_base`, `from_base`, `digits`).
 
@@ -21,7 +21,7 @@ struct Spec {
 /// The widest result `format` makes (a width beyond is surely a mistake).
 const MAX_WIDTH: usize = 10_000;
 
-/// The most decimals `format` writes, like `text(x, decimals)`.
+/// The most decimals `format` writes, like `text(x decimals)`.
 const MAX_PRECISION: usize = 100;
 
 fn spec_error(spec: &str, why: String, span: Span) -> Box<Diagnostic> {
