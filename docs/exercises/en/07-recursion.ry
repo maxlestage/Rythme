@@ -13,8 +13,8 @@
 #
 # Hints
 #   1. `factorial(5)` is `5 * factorial(4)`.
-#   2. What is `power(x, 0)`? And `power(x, n)` compared with
-#      `power(x, n - 1)`?
+#   2. What is `power(x 0)`? And `power(x, n)` compared with
+#      `power(x n - 1)`?
 #   3. A function that never reaches its base case stops with error E014:
 #      check that n gets smaller at each call.
 #

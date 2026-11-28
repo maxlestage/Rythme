@@ -10,13 +10,13 @@
 #     addition and multiplication: "((1 + 2) * 3)", and a negation written
 #     "-x" ("-4", "-(1 + 2)");
 #   - `count_numbers(expr)`: how many numbers the calculation contains;
-#   - `simplify(expr)`: the same calculation, where `Add(e, Num(0))`,
-#     `Mul(e, Num(1))` (and the same with the number on the left) are
+#   - `simplify(expr)`: the same calculation, where `Add(e Num(0))`,
+#     `Mul(e Num(1))` (and the same with the number on the left) are
 #     replaced by e, at every level.
 #
 # Hints
 #   1. One case per constructor: `fn evaluate(Num(n)) = n`,
-#      `fn evaluate(Add(a, b)) = evaluate(a) + evaluate(b)`...
+#      `fn evaluate(Add(a b)) = evaluate(a) + evaluate(b)`...
 #   2. `show(Neg(e))` is "-" followed by `show(e)`.
 #   3. In `simplify`, first simplify both parts, then look at the result
 #      with a `match`.

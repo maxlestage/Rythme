@@ -17,14 +17,14 @@
 # Indices
 #   1. `replace` quatre fois (ou `fold` sur la liste [".", ",", "!", "?"]),
 #      puis `lower` et `split`.
-#   2. `group_by(mots, fn(m) = m)` donne un enregistrement
+#   2. `group_by(mots fn(m) = m)` donne un enregistrement
 #      `{mot: [mot, mot]}`, et `entries(enregistrement)` la liste de ses
 #      paires `[nom, valeur]`.
 #   3. `sort_by` est stable : triez d'abord par mot, puis par nombre (le
-#      plus grand d'abord, avec `fn([_, n]) = -n`).
+#      plus grand d'abord, avec `fn([_ n]) = -n`).
 #   4. `first(liste)` donne une Option, et `map(option, f)` change la valeur
 #      contenue.
-#   5. `join(lignes, "\n")` met chaque élément sur sa propre ligne.
+#   5. `join(lignes "\n")` met chaque élément sur sa propre ligne.
 #
 # Vérifiez votre travail :  rythme exercise check 29-compter-les-mots.ry
 #                     ou :  rythme test 29-compter-les-mots.ry

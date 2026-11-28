@@ -38,6 +38,13 @@ either: a new line ends a statement.
   tour, the examples of the built-in functions and `docs/llms-full.txt` are
   written without commas; the manual has a section for it (3.16), `rythme
   help syntax` and `rythme help rebol` say it.
+- The messages too: the code an error, a warning or the help of a function
+  gives as an example is written without commas (`remove(record "name")`,
+  `text(x 2)`), in the eight languages, as is the code quoted in the
+  sentences of the manual and of the exercises. Signatures keep their
+  commas (`map(list, f)`), like the values that are shown.
+- The home page of the site says it (a card, a row of the habits table, the
+  guided tour), in the eight languages.
 - The language server counts an argument written after a space for its
   signature help, and the Tree-sitter grammar reads code without commas.
 

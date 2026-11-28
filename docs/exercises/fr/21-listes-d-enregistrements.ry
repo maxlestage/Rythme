@@ -19,7 +19,7 @@
 # Indices
 #   1. `filter` puis `map(fn(e) = e.nom)`.
 #   2. `max_by(liste, cle)` donne l'élément dont la clé est la plus grande.
-#   3. `sort_by(liste, fn(e) = -e.note)` trie à partir de la meilleure note.
+#   3. `sort_by(liste fn(e) = -e.note)` trie à partir de la meilleure note.
 #   4. `group_by(liste, cle)` donne un enregistrement de listes, et
 #      `map_values(enregistrement, f)` applique f à chacune de ses valeurs.
 #

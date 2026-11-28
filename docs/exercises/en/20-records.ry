@@ -1,7 +1,7 @@
 # Exercise 20 · Records  ★★☆
 #
 # A record groups named values: `{name: "Ada", born: 1815}`. `ada.name`
-# reads a field. A record never changes: `{..ada, born: 1816}` is a new
+# reads a field. A record never changes: `{..ada born: 1816}` is a new
 # record, a copy of ada with another `born`. A parameter can take a record
 # apart: `fn hello({name}) = "Hello, {name}"`.
 #

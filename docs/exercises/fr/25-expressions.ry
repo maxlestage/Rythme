@@ -10,13 +10,13 @@
 #     autour de chaque addition et multiplication : "((1 + 2) * 3)", et une
 #     négation écrite "-x" ("-4", "-(1 + 2)") ;
 #   - `nombre_de_nombres(expr)` : combien de nombres le calcul contient ;
-#   - `simplifier(expr)` : le même calcul, où `Somme(e, Nombre(0))` et
-#     `Produit(e, Nombre(1))` (et la même chose avec le nombre à gauche)
+#   - `simplifier(expr)` : le même calcul, où `Somme(e Nombre(0))` et
+#     `Produit(e Nombre(1))` (et la même chose avec le nombre à gauche)
 #     sont remplacés par e, à tous les niveaux.
 #
 # Indices
 #   1. Un cas par constructeur : `fn evaluer(Nombre(n)) = n`,
-#      `fn evaluer(Somme(a, b)) = evaluer(a) + evaluer(b)`...
+#      `fn evaluer(Somme(a b)) = evaluer(a) + evaluer(b)`...
 #   2. `afficher(Oppose(e))` est "-" suivi de `afficher(e)`.
 #   3. Dans `simplifier`, simplifiez d'abord les deux parties, puis regardez
 #      le résultat avec un `match`.

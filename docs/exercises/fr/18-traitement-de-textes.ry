@@ -15,9 +15,9 @@
 #     "Le Seigneur Des Anneaux").
 #
 # Indices
-#   1. `replace(texte, " ", "")` enlève les espaces, et `reverse` marche
+#   1. `replace(texte " " "")` enlève les espaces, et `reverse` marche
 #      aussi sur les textes.
-#   2. `contains("aeiouy", c)` dit si le caractère c est une voyelle.
+#   2. `contains("aeiouy" c)` dit si le caractère c est une voyelle.
 #   3. `capitalize("anneaux")` vaut "Anneaux".
 #
 # Vérifiez votre travail :  rythme exercise check 18-traitement-de-textes.ry

@@ -8,7 +8,7 @@
 //! The error of this formula is about h² times the third derivative of f,
 //! plus the rounding of `f(x + h)` and `f(x - h)` divided by h. The same
 //! formula with 2h estimates the first error; the result keeps only the
-//! digits that both leave sure: `derivative(fn(x) = x * x, 3)` is `6.0`, not
+//! digits that both leave sure: `derivative(fn(x) = x * x 3)` is `6.0`, not
 //! `6.000000000012662`. For a smooth function of reasonable numbers that is
 //! about 9 significant digits; a function with a corner (`abs` at 0) gets the
 //! mean of the slopes on both sides.
@@ -50,7 +50,7 @@ fn step(x: f64) -> f64 {
 /// steps h and 2h. Their difference estimates the error of the first one
 /// (about h², four times more with 2h); with the rounding of the values of
 /// f, it says which digits are sure, and only those are kept:
-/// `derivative(fn(x) = x * x, 3)` is `6.0`, not `6.000000000012662`.
+/// `derivative(fn(x) = x * x 3)` is `6.0`, not `6.000000000012662`.
 fn slope(h: f64, g: &mut dyn FnMut(f64) -> Fallible<f64>) -> Fallible<f64> {
     let (a, b) = (g(h)?, g(-h)?);
     let (c, d) = (g(2.0 * h)?, g(-2.0 * h)?);

@@ -50,7 +50,7 @@ fn from_base_with_characters_of_several_bytes() {
     ok("print(from_base(\"0xff\", 16))", "Ok(255)");
 }
 
-/// `zeros(0, n)` made a row of `n` numbers before seeing there are no rows.
+/// `zeros(0 n)` made a row of `n` numbers before seeing there are no rows.
 #[test]
 fn zeros_and_ones_with_a_huge_number_of_columns() {
     fails("print(zeros(0, 10 ** 18))", "E023");

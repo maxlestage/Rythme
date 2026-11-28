@@ -26,7 +26,7 @@ pub const IT: Texts = Texts {
     why: [
         item(
             "Più semplice di Python",
-            "15 parole chiave (Python ne ha 35) e un solo modo di fare ogni cosa. Niente classi, niente cicli, niente mutazioni.",
+            "15 parole chiave (Python ne ha 35) e un solo modo di fare ogni cosa. Niente classi, niente cicli, niente mutazioni. Niente virgole né punti e virgola da scrivere: [1 2 3], f(a b).",
         ),
         item(
             "Puramente funzionale",
@@ -60,6 +60,7 @@ pub const IT: Texts = Texts {
         habit("null", "Some(x) | None", "Un valore che può mancare è un Option."),
         habit("try / catch", "Ok(x) | Err(e), ?", "Gli errori sono valori, passati da ?."),
         habit("class Shape", "type Shape = Circle(r) | Rect(w h)", "Tipi algebrici e match."),
+        habit("[1, 2, 3]", "[1 2 3]", "Le virgole sono facoltative, come in REBOL: basta uno spazio."),
     ],
     install_title: "Installa Rythme",
     install_lead: "Un solo programma, senza dipendenze, per Linux, macOS e Windows.",
@@ -199,7 +200,7 @@ pub const IT: Texts = Texts {
         ),
         step(
             "Liste, intervalli, record",
-            "|> passa un valore alla funzione seguente. Aggiornare un record ne crea uno nuovo.",
+            "|> passa un valore alla funzione seguente. Aggiornare un record ne crea uno nuovo. Tra gli elementi basta uno spazio: le virgole sono facoltative.",
             "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n",
         ),
         step(

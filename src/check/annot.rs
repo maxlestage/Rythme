@@ -1,4 +1,4 @@
-//! Types written in the code: `fn area(w: Int, h: Int) -> Int`,
+//! Types written in the code: `fn area(w: Int h: Int) -> Int`,
 //! `total: Float = 0.0`, `Circle(radius: Float)`.
 //!
 //! They are optional and never needed: running a program never looks at

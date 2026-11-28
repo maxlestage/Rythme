@@ -8,8 +8,8 @@ Rythme 是为课堂设计的：一门小语言，配上会教人的消息，让�
 
 - **写出真正的程序之前，要学的东西很少。** 15 个关键字，定义函数只有一种方式，做选择只有一种方式（`if`/`match`），没有类、没有循环、没有修改。整个语法一页就能写下（`rythme help syntax`）。
 - **解释器就是助教。** 错误会指出确切的位置，解释问题，并给出修正建议。从其他语言带来的习惯（`for`、`return`、`x += 1`、`null`……）会得到函数式做法的解释。`rythme explain E0xx` 给出带例子的详细说明。`rythme check` 不运行程序就能找出问题，包括一定会失败的操作，比如 `"年龄：" + 36`。
-- **从第一天起就用函数式的方式思考。** 不可变性、函数作为值、递归、模式匹配、代数类型、错误作为值（`Option`、`Result`）：这些是 Haskell、OCaml、Elm、Elixir 和 Rust 的概念，但没有它们的语法，第一天也不用和类型系统较劲。类型是可选的：检查器会自己推断出来；课程讲到时，学生可以写出类型（`fn area(w: Int, h: Int) -> Int`、`type Tree(a)`），由检查器来核对。
-- **测试是内置的。** 在代码旁边写 `test "..." = assert_eq(实际值, 期望值)`，用 `rythme test file.ry` 运行。练习可以连同测试一起发给学生。
+- **从第一天起就用函数式的方式思考。** 不可变性、函数作为值、递归、模式匹配、代数类型、错误作为值（`Option`、`Result`）：这些是 Haskell、OCaml、Elm、Elixir 和 Rust 的概念，但没有它们的语法，第一天也不用和类型系统较劲。类型是可选的：检查器会自己推断出来；课程讲到时，学生可以写出类型（`fn area(w: Int h: Int) -> Int`、`type Tree(a)`），由检查器来核对。
+- **测试是内置的。** 在代码旁边写 `test "..." = assert_eq(实际值 期望值)`，用 `rythme test file.ry` 运行。练习可以连同测试一起发给学生。
 - **学生熟悉的标准库。** 文本、列表、字典、日期、CSV、正则表达式，还有用于机器学习单元的向量、统计和斜率（`rythme help ml`）。会 Ruby 或 Python 的学生能用熟悉的名字找到许多函数（`upcase`、`strip`、`each_slice`……）：见 `rythme help ruby` 和[标准库对比](stdlib-audit.md)（英文）。
 - **使用学生的语言**，而且**易于安装、免费、开放**：一个程序，没有依赖，MIT 许可证，支持 Linux、macOS 和 Windows；用网站上的在线试玩则什么都不用装。
 
@@ -23,7 +23,7 @@ Rythme 是为课堂设计的：一门小语言，配上会教人的消息，让�
 | 4 | 递归 | 基本情况、按情况定义 `fn fib(0) = 0`、守卫 | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
 | 5 | 列表 | 字面量、区间 `1..10`、模式 `[x, ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | 高阶函数 | `map`、`filter`、`fold`、匿名函数、`\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
-| 7 | 记录 | `{name: ...}`、访问字段、`{..r, x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
+| 7 | 记录 | `{name: ...}`、访问字段、`{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | 自己的类型 | `type`、构造器、`match`、遗漏的情况（W002）、代码中写的类型 | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
 | 9 | 递归类型 | 树、结构递归、带参数的类型（`type Tree(a)`） | 24–25 | [`tree.ry`](../examples/tree.ry) |
 | 10 | 错误作为值 | `Option`、`Result`、`?`、`unwrap_or` | 26–28 | [`results.ry`](../examples/results.ry) |

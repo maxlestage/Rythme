@@ -9,7 +9,7 @@
 #   1. Run the tests and read what fails.
 #   2. Fix the functions (not the tests!) until every test passes.
 #   3. Then write a test of your own for `clamp`, at the end of the file:
-#      what should `clamp(5, 5, 5)` give?
+#      what should `clamp(5 5 5)` give?
 #
 #   - `clamp(x, low, high)`: x brought back between low and high;
 #   - `median(list)`: the middle value of the sorted list, or the average of

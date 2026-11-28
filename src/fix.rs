@@ -182,13 +182,13 @@ pub fn complete(d: &mut Diagnostic) {
                 d.helps.retain(|h| *h != block);
                 d.helps.push(if after.starts_with(['+', '*']) {
                     t!(
-                        "to add up a list, write `sum(xs)`; to combine its elements, `fold(xs, 0, fn(acc, x) = acc + x)`",
-                        "pour additionner une liste, écrivez `sum(xs)` ; pour combiner ses éléments, `fold(xs, 0, fn(acc, x) = acc + x)`"
+                        "to add up a list, write `sum(xs)`; to combine its elements, `fold(xs 0 fn(acc x) = acc + x)`",
+                        "pour additionner une liste, écrivez `sum(xs)` ; pour combiner ses éléments, `fold(xs 0 fn(acc x) = acc + x)`"
                     )
                 } else {
                     t!(
-                        "a part of a list or a text is taken with a function: `slice(xs, 1, 3)`, `drop(xs, 1)` (all but the first), `take(xs, 2)` (the first two)",
-                        "une partie d'une liste ou d'un texte se prend avec une fonction : `slice(xs, 1, 3)`, `drop(xs, 1)` (tout sauf le premier), `take(xs, 2)` (les deux premiers)"
+                        "a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)",
+                        "une partie d'une liste ou d'un texte se prend avec une fonction : `slice(xs 1 3)`, `drop(xs 1)` (tout sauf le premier), `take(xs 2)` (les deux premiers)"
                     )
                 });
             } else if let Some(field) = record_equal(text, s, w) {
@@ -200,8 +200,8 @@ pub fn complete(d: &mut Diagnostic) {
             } else if (named_value || (w == "=" && before.trim_end().ends_with(is_name_char))) && open_bracket(text, s) == Some('(') {
                 d.helps.retain(|h| !h.contains("`==`"));
                 d.helps.push(t!(
-                    "Rythme has no named arguments (`name=value`): give the values in order, like `round(x, 2)` (`rythme help NAME` shows the order)",
-                    "Rythme n'a pas d'arguments nommés (`nom=valeur`) : donnez les valeurs dans l'ordre, comme `round(x, 2)` (`rythme help NOM` montre l'ordre)"
+                    "Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)",
+                    "Rythme n'a pas d'arguments nommés (`nom=valeur`) : donnez les valeurs dans l'ordre, comme `round(x 2)` (`rythme help NOM` montre l'ordre)"
                 ));
             } else if starts_line(text, s, &["case ", "when "]) {
                 d.helps.extend(suggest::foreign_keyword_hint("switch"));
@@ -398,7 +398,7 @@ fn syntax_fix(text: &str, s: usize, e: usize, w: &str, sp: impl Fn(usize, usize)
             // `.reduce(` and `.inject(` have the same length.
             Fix::replace(sp(s - ".reduce(".len(), e + 2), ".sum", true)
         }
-        // `xs[1:]`: `drop(xs, 1)`, `xs[:2]`: `take(xs, 2)`, `xs[1:3]`: `slice(xs, 1, 3)`.
+        // `xs[1:]`: `drop(xs 1)`, `xs[:2]`: `take(xs 2)`, `xs[1:3]`: `slice(xs 1 3)`.
         ":" if open_bracket(text, s) == Some('[') => return slice_fix(text, s, sp),
         "let" | "var" | "const" => Fix::replace(sp(s, e + spaces_after), "", true),
         "def" | "function" => Fix::replace(sp(s, e), "fn", true),

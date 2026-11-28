@@ -64,7 +64,7 @@ rien installer, copiez un exercice dans le playground du
 | 17 | [Les tuyaux `\|>`](fr/17-pipelines.ry) | `\|>`, `split`, `join` | ★★☆ |
 | 18 | [Travailler sur des textes](fr/18-traitement-de-textes.ry) | `chars`, `lower`, `replace`, `capitalize` | ★★☆ |
 | 19 | [Trier](fr/19-tris.ry) | tri par insertion, tri fusion | ★★★ |
-| 20 | [Enregistrements](fr/20-enregistrements.ry) | `{nom: ...}`, champs, `{..e, x: 1}` | ★★☆ |
+| 20 | [Enregistrements](fr/20-enregistrements.ry) | `{nom: ...}`, champs, `{..e x: 1}` | ★★☆ |
 | 21 | [Listes d'enregistrements](fr/21-listes-d-enregistrements.ry) | `sort_by`, `max_by`, `group_by`, `map_values` | ★★☆ |
 | 22 | [Vos propres types](fr/22-types.ry) | `type`, constructeurs, une définition par constructeur | ★★☆ |
 | 23 | [Choisir avec `match`](fr/23-match.ry) | `match` sur des constructeurs, des listes et des enregistrements | ★★☆ |

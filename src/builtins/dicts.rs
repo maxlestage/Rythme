@@ -63,8 +63,8 @@ fn pairs_error(f: &str, got: &Value, span: Span) -> Box<Diagnostic> {
     )
     .at(span)
     .help(t!(
-        "each pair is a list of two elements, like `dict([[\"Ada\", 36], [\"Alan\", 41]])`",
-        "chaque paire est une liste de deux éléments, comme `dict([[\"Ada\", 36], [\"Alan\", 41]])`"
+        "each pair is a list of two elements, like `dict([[\"Ada\" 36] [\"Alan\" 41]])`",
+        "chaque paire est une liste de deux éléments, comme `dict([[\"Ada\" 36] [\"Alan\" 41]])`"
     ))
     .boxed()
 }

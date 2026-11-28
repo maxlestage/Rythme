@@ -183,7 +183,7 @@ pub struct Texts {
     pub habits_title: &'static str,
     pub habits_lead: &'static str,
     pub habits_head: [&'static str; 3],
-    pub habits: [Habit; 6],
+    pub habits: [Habit; 7],
     // Home: install and commands
     pub install_title: &'static str,
     pub install_lead: &'static str,

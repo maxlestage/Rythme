@@ -26,7 +26,7 @@ pub const DE: Texts = Texts {
     why: [
         item(
             "Einfacher als Python",
-            "15 Schlüsselwörter (Python hat 35) und ein einziger Weg für jede Sache. Keine Klassen, keine Schleifen, keine Veränderung.",
+            "15 Schlüsselwörter (Python hat 35) und ein einziger Weg für jede Sache. Keine Klassen, keine Schleifen, keine Veränderung. Keine Kommas, keine Semikolons zu tippen: [1 2 3], f(a b).",
         ),
         item(
             "Rein funktional",
@@ -60,6 +60,7 @@ pub const DE: Texts = Texts {
         habit("null", "Some(x) | None", "Ein Wert, der fehlen kann, ist eine Option."),
         habit("try / catch", "Ok(x) | Err(e), ?", "Fehler sind Werte, weitergereicht mit ?."),
         habit("class Form", "type Form = Kreis(r) | Rechteck(b h)", "Algebraische Typen und match."),
+        habit("[1, 2, 3]", "[1 2 3]", "Kommas sind freiwillig, wie in REBOL: ein Leerzeichen genügt."),
     ],
     install_title: "Rythme installieren",
     install_lead: "Ein einziges Programm, ohne Abhängigkeiten, für Linux, macOS und Windows.",
@@ -199,7 +200,7 @@ pub const DE: Texts = Texts {
         ),
         step(
             "Listen, Bereiche, Records",
-            "|> gibt einen Wert an die nächste Funktion weiter. Einen Record zu ändern erzeugt einen neuen.",
+            "|> gibt einen Wert an die nächste Funktion weiter. Einen Record zu ändern erzeugt einen neuen. Zwischen den Elementen genügt ein Leerzeichen: Kommas sind freiwillig.",
             "zahlen = 1..10\nprint(zahlen |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" geboren: 1815}\nandere = {..ada geboren: 1816}\nprint(ada.geboren andere.geboren)\n",
         ),
         step(

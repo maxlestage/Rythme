@@ -17,7 +17,7 @@ use rythme::value::{Record, Value};
 fn a_symbol_in_brackets_is_explained() {
     let r = fails("r = {a: 1}\nprint(r[:a])", "E005");
     assert!(r.stderr.contains("the name of a field must be a text, but got Symbol :a"), "{}", r.stderr);
-    assert!(r.stderr.contains("write `r.a` or `r[\"a\"]`, or `get(r, \"a\")`"), "{}", r.stderr);
+    assert!(r.stderr.contains("write `r.a` or `r[\"a\"]`, or `get(r \"a\")`"), "{}", r.stderr);
     let r = fails("print({a: 1}[:a])", "E005");
     assert!(r.stderr.contains("write `record.a` or `record[\"a\"]`"), "{}", r.stderr);
     // Found while running, when the checker cannot know.

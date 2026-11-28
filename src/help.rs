@@ -2952,7 +2952,7 @@ The path is relative to the folder of the file that contains `use`. Each file
 runs only once. Rythme says which file defines a name you forgot to use.
 
 Older form: `use "geometry.ry"` (with quotes) gives its definitions directly,
-as `area(2, 3)`; prefer `use geometry`."#;
+as `area(2 3)`; prefer `use geometry`."#;
 
 const MODULES_FR: &str = r#"PLUSIEURS FICHIERS
 
@@ -2969,7 +2969,7 @@ const MODULES_FR: &str = r#"PLUSIEURS FICHIERS
 `geometrie.aire`, `geometrie.Cercle(1)`, et dans un `match`,
 `geometrie.Cercle(r)`. On voit ainsi toujours d'où vient un nom. Un fichier
 dans un dossier : `use formes/cercle`, puis `cercle.perimetre(1)`. Un autre
-nom : `use geometrie as geo`, puis `geo.aire(2, 3)`. Les noms qui commencent
+nom : `use geometrie as geo`, puis `geo.aire(2 3)`. Les noms qui commencent
 par `_` restent privés à leur fichier.
 
 Le chemin est relatif au dossier du fichier qui contient `use`. Chaque
@@ -2977,7 +2977,7 @@ fichier n'est exécuté qu'une fois. Rythme dit quel fichier définit un nom que
 vous avez oublié d'utiliser.
 
 Ancienne forme : `use "geometrie.ry"` (avec des guillemets) donne ses
-définitions directement, comme `aire(2, 3)` ; préférez `use geometrie`."#;
+définitions directement, comme `aire(2 3)` ; préférez `use geometrie`."#;
 
 const PROJECTS_EN: &str = r#"PROJECTS AND PACKAGES
 
@@ -4381,7 +4381,7 @@ Juste :  test "longueur" = len([1, 2]) == 2"#,
         "W008" => (
             r#"W008 — Result lost
 
-Values never change in Rythme: `push(list, 4)` does not add 4 to `list`, it
+Values never change in Rythme: `push(list 4)` does not add 4 to `list`, it
 gives a new list. A line that only calls such a function, and does nothing
 with what it gives, does nothing at all.
 
@@ -4391,7 +4391,7 @@ Wrong:   name.upper()
 Right:   print(name.upper())"#,
             r#"W008 — Résultat perdu
 
-Les valeurs ne changent jamais en Rythme : `push(liste, 4)` n'ajoute pas 4
+Les valeurs ne changent jamais en Rythme : `push(liste 4)` n'ajoute pas 4
 à `liste`, il donne une nouvelle liste. Une ligne qui ne fait qu'appeler une
 telle fonction, sans rien faire de ce qu'elle donne, ne fait rien du tout.
 
@@ -4456,7 +4456,7 @@ Pour des nombres décimaux, qui tombent entre 17 et 18, comparez plutôt :
         "W011" => (
             r#"W011 — Index or subtraction instead of a call
 
-At the start of a statement or of a result, `show [1, 2]` and `show -1`
+At the start of a statement or of a result, `show [1 2]` and `show -1`
 call `show` without parentheses, unless the file gives `show` a value
 somewhere: with `=`, as a parameter of a function or a block, or in a
 pattern. Then they are an index and a subtraction, everywhere in the file,
@@ -4470,7 +4470,7 @@ Right:   show([1, 2])
 Or give the parameter another name: fn twice(n) = n * 2"#,
             r#"W011 — Indice ou soustraction au lieu d'un appel
 
-Au début d'une instruction ou d'un résultat, `montre [1, 2]` et
+Au début d'une instruction ou d'un résultat, `montre [1 2]` et
 `montre -1` appellent `montre` sans parenthèses, sauf si le fichier donne
 une valeur à `montre` quelque part : avec `=`, comme paramètre d'une
 fonction ou d'un bloc, ou dans un motif. Ce sont alors un indice et une

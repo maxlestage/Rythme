@@ -73,7 +73,7 @@ fn mark_value_elsewhere(e: &mut Expr, far: Option<(Sym, u32, Span)>) {
     }
 }
 
-/// A syntax error in `show [1, 2]`, read as an index because the code gives
+/// A syntax error in `show [1 2]`, read as an index because the code gives
 /// `show` a value elsewhere (see `Parser::value_elsewhere`): says so.
 fn far_help(mut d: Box<Diagnostic>, far: Option<(Sym, u32, Span)>) -> Box<Diagnostic> {
     let Some((name, _, at)) = far else { return d };
@@ -82,8 +82,8 @@ fn far_help(mut d: Box<Diagnostic>, far: Option<(Sym, u32, Span)>) -> Box<Diagno
     }
     let line = crate::source::get(at.file).map_or(0, |f| f.line_col(at.start as usize).0);
     d.helps.push(t!(
-        "`{name}` is read as a value here, not called, because the code gives it a value (line {line}): to call it, put its argument in parentheses, like `{name}([1, 2])`",
-        "`{name}` est lu ici comme une valeur, pas appelé, parce que le code lui donne une valeur (ligne {line}) : pour l'appeler, mettez son argument entre parenthèses, comme `{name}([1, 2])`"
+        "`{name}` is read as a value here, not called, because the code gives it a value (line {line}): to call it, put its argument in parentheses, like `{name}([1 2])`",
+        "`{name}` est lu ici comme une valeur, pas appelé, parce que le code lui donne une valeur (ligne {line}) : pour l'appeler, mettez son argument entre parenthèses, comme `{name}([1 2])`"
     ));
     d
 }
@@ -370,7 +370,7 @@ fn names_of_values(toks: &[Token], out: &mut HashMap<Sym, Span>) {
 /// `Parser::result`): a name (`even?` too), then,
 /// on the same line, the start of a value: a number, a text, a symbol, a
 /// name, a constructor, `true`, `false`, `not`, `if`, `match` or `fn`. A `[` after a space
-/// (`puts [1, 2]`) or a `-` after a space and right before a number or a
+/// (`puts [1 2]`) or a `-` after a space and right before a number or a
 /// name (`puts -1`) starts an argument too, but only when the code gives no
 /// value this name (see [`value_names`]): like in Ruby, `x [0]` and `x -1`
 /// keep their meaning, `x[0]` and `x - 1`, when `x` is a value. A `(` right
@@ -491,7 +491,7 @@ pub struct Layout {
 }
 
 /// A list of things separated by commas: `[a, b]`, `f(a, b)`, `{a: 1}`,
-/// `print a, b`, `fn f(a, b)`, `|a, b|`...
+/// `print a, b`, `fn f(a b)`, `|a, b|`...
 #[derive(Debug, Clone)]
 pub struct Bracket {
     /// From the first element to the last (offsets in the file).
@@ -1103,7 +1103,7 @@ impl Parser {
         Ok(e)
     }
 
-    /// `show [1, 2]` or `show -1` where a call without parentheses may start,
+    /// `show [1 2]` or `show -1` where a call without parentheses may start,
     /// read as an index or a subtraction only because the code gives the name
     /// `show` a value somewhere (see [`command_at`]): where the name starts,
     /// and that place.
@@ -1209,8 +1209,8 @@ impl Parser {
         )
         .at(span)
         .help(t!(
-            "write `{{name, ..}}` to ignore the other fields; for a record without some fields, use `remove(record, \"name\")`",
-            "écrivez `{{nom, ..}}` pour ignorer les autres champs ; pour un enregistrement sans certains champs, utilisez `remove(enregistrement, \"nom\")`"
+            "write `{{name, ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`",
+            "écrivez `{{nom, ..}}` pour ignorer les autres champs ; pour un enregistrement sans certains champs, utilisez `remove(enregistrement \"nom\")`"
         ))
         .boxed()
     }
@@ -1710,8 +1710,8 @@ impl Parser {
             _ => {
                 let mut d = self.unexpected_token(&t, t!("the name of the test, as a text", "le nom du test, sous forme de texte"));
                 d.helps.push(t!(
-                    "example: `test \"addition works\" = assert_eq(1 + 1, 2)`",
-                    "exemple : `test \"l'addition marche\" = assert_eq(1 + 1, 2)`"
+                    "example: `test \"addition works\" = assert_eq(1 + 1 2)`",
+                    "exemple : `test \"l'addition marche\" = assert_eq(1 + 1 2)`"
                 ));
                 return Err(d);
             }

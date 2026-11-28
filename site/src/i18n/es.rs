@@ -26,7 +26,7 @@ pub const ES: Texts = Texts {
     why: [
         item(
             "Más sencillo que Python",
-            "15 palabras clave (Python tiene 35) y una sola manera de hacer cada cosa. Sin clases, sin bucles, sin modificación.",
+            "15 palabras clave (Python tiene 35) y una sola manera de hacer cada cosa. Sin clases, sin bucles, sin modificación. Sin comas ni puntos y coma que escribir: [1 2 3], f(a b).",
         ),
         item(
             "Puramente funcional",
@@ -60,6 +60,7 @@ pub const ES: Texts = Texts {
         habit("null", "Some(x) | None", "Un valor que puede faltar es una Option."),
         habit("try / catch", "Ok(x) | Err(e), ?", "Los errores son valores, transmitidos por ?."),
         habit("class Forma", "type Forma = Circulo(r) | Rect(a h)", "Tipos algebraicos y match."),
+        habit("[1, 2, 3]", "[1 2 3]", "Las comas son opcionales, como en REBOL: basta un espacio."),
     ],
     install_title: "Instalar Rythme",
     install_lead: "Un solo programa, sin dependencias, para Linux, macOS y Windows.",
@@ -199,7 +200,7 @@ pub const ES: Texts = Texts {
         ),
         step(
             "Listas, rangos, registros",
-            "|> pasa un valor a la función siguiente. Actualizar un registro crea uno nuevo.",
+            "|> pasa un valor a la función siguiente. Actualizar un registro crea uno nuevo. Entre los elementos basta un espacio: las comas son opcionales.",
             "números = 1..10\nprint(números |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {nombre: \"Ada\" nacimiento: 1815}\notra = {..ada nacimiento: 1816}\nprint(ada.nacimiento otra.nacimiento)\n",
         ),
         step(

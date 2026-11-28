@@ -587,8 +587,8 @@ impl Interp {
                     d = d.note(t!("its fields are: {}", "ses champs sont : {}", keys.join(", ")));
                 }
                 d.help(t!(
-                    "to get an Option instead of an error, use `get(record, \"{name}\")`",
-                    "pour obtenir une Option au lieu d'une erreur, utilisez `get(enregistrement, \"{name}\")`"
+                    "to get an Option instead of an error, use `get(record \"{name}\")`",
+                    "pour obtenir une Option au lieu d'une erreur, utilisez `get(enregistrement \"{name}\")`"
                 ))
                 .boxed()
             }),
@@ -1446,8 +1446,8 @@ pub(crate) fn range(a: &Value, b: &Value, span: Span) -> Fallible<Value> {
 pub(crate) fn symbol_field_help(field: &str, record: Option<&str>) -> String {
     let r = record.map_or_else(|| t!("record", "enregistrement"), str::to_string);
     t!(
-        "`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r}, \"{field}\")` to receive an Option",
-        "`:{field}` est un symbole, pas un texte : écrivez `{r}.{field}` ou `{r}[\"{field}\"]`, ou `get({r}, \"{field}\")` pour obtenir une Option"
+        "`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r} \"{field}\")` to receive an Option",
+        "`:{field}` est un symbole, pas un texte : écrivez `{r}.{field}` ou `{r}[\"{field}\"]`, ou `get({r} \"{field}\")` pour obtenir une Option"
     )
 }
 

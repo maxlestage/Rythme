@@ -2,7 +2,7 @@
 //! texts of the program.
 //!
 //! The texts to translate are the English texts of `t!("English", "Français")`
-//! and `pick("English", "Français")` in the sources, and the fixed texts of the
+//! and `pick("English" "Français")` in the sources, and the fixed texts of the
 //! help (`rythme::help::fixed_texts`). For each catalog, this test prints how
 //! many are translated and fails when a complete language misses one, when a
 //! catalog keeps a text the program no longer has (stale: the English text
@@ -477,7 +477,7 @@ enum Token {
     Str(String),
 }
 
-/// The calls `t!("en", "fr"...)` and `pick("en", "fr")` of a Rust file.
+/// The calls `t!("en", "fr"...)` and `pick("en" "fr")` of a Rust file.
 fn calls(source: &str, file: &str) -> Vec<Text> {
     let tokens = tokenize(source);
     let mut out = Vec::new();

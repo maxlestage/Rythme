@@ -889,7 +889,7 @@ impl<'a> Checker<'a> {
     }
 
     /// A line that only calls a built-in function without effect, like
-    /// `push(list, 4)`, does nothing: values never change.
+    /// `push(list 4)`, does nothing: values never change.
     fn lost_result(&mut self, e: &Expr) {
         let Some((span, name)) = self.pure_call.take() else { return };
         if span != e.span {
@@ -1745,7 +1745,7 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// `show [1, 2]` or `show -1` at the start of a statement or a result,
+    /// `show [1 2]` or `show -1` at the start of a statement or a result,
     /// read as an index or a subtraction because the code gives `show` a value
     /// at `at` (see `parser::command_at`), while `show` is a function here
     /// (or an unknown name), not a value. Parentheses say what is meant. (A
@@ -2219,7 +2219,7 @@ impl<'a> Checker<'a> {
                 if let Some(t) = self.regex_call(name, exprs) {
                     return t;
                 }
-                // `get(record, "field")`: the type of the field.
+                // `get(record "field")`: the type of the field.
                 if let (Some(Ty::Record(r)), Some(ExprKind::Text(k))) = (tys.first(), exprs.get(1).map(|e| &e.kind)) {
                     if name == "get" {
                         return match r.get(k) {
@@ -2296,8 +2296,8 @@ impl<'a> Checker<'a> {
         let wrapped = |t: &Ty| matches!(t.kinds(), OPTION | RESULT);
         d = if wrapped(&tys[0]) != wrapped(&tys[1]) {
             d.help(t!(
-                "one value is inside an Option or a Result: compare it with `Some(...)` or `Ok(...)`,\nlike `assert_eq(parse_int(\"3\"), Ok(3))`",
-                "une valeur est dans une Option ou un Result : comparez-la avec `Some(...)` ou `Ok(...)`,\ncomme `assert_eq(parse_int(\"3\"), Ok(3))`"
+                "one value is inside an Option or a Result: compare it with `Some(...)` or `Ok(...)`,\nlike `assert_eq(parse_int(\"3\") Ok(3))`",
+                "une valeur est dans une Option ou un Result : comparez-la avec `Some(...)` ou `Ok(...)`,\ncomme `assert_eq(parse_int(\"3\") Ok(3))`"
             ))
         } else {
             d.help(t!(
@@ -2558,8 +2558,8 @@ impl<'a> Checker<'a> {
                         d = d.note(t!("its fields are: {}", "ses champs sont : {}", keys.join(", ")));
                     }
                     self.diags.push(d.help(t!(
-                        "to get an Option instead of an error, use `get(record, \"{name}\")`",
-                        "pour obtenir une Option au lieu d'une erreur, utilisez `get(enregistrement, \"{name}\")`"
+                        "to get an Option instead of an error, use `get(record \"{name}\")`",
+                        "pour obtenir une Option au lieu d'une erreur, utilisez `get(enregistrement \"{name}\")`"
                     )));
                     Ty::Never
                 }
@@ -3993,7 +3993,7 @@ fn unused_value(e: &Expr) -> Diagnostic {
     }
 }
 
-/// `take_while("", f)`: an empty text has no character to give the function,
+/// `take_while("" f)`: an empty text has no character to give the function,
 /// which is never called (like with an empty list).
 fn no_character_given(builtin: &str, exprs: &[&Expr]) -> bool {
     matches!(builtin, "take_while" | "drop_while") && matches!(exprs.first().map(|e| &e.kind), Some(ExprKind::Text(s)) if s.is_empty())

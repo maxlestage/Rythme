@@ -307,8 +307,8 @@ fn field_text(v: &Value, row: usize, column: usize, span: Span) -> Fallible<Stri
             )
             .at(span)
             .help(t!(
-                "turn it into a text first, with `text(x)` or `unwrap_or(x, \"\")`",
-                "transformez-le d'abord en texte, avec `text(x)` ou `unwrap_or(x, \"\")`"
+                "turn it into a text first, with `text(x)` or `unwrap_or(x \"\")`",
+                "transformez-le d'abord en texte, avec `text(x)` ou `unwrap_or(x \"\")`"
             ))
             .boxed())
         }

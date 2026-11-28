@@ -25,9 +25,9 @@ assistants.
   `Result`): the concepts of Haskell, OCaml, Elm, Elixir or Rust, without
   their syntax or a type system to fight on the first day. Types are
   optional: the checker finds them by itself, and once the course gets
-  there, students write them (`fn area(w: Int, h: Int) -> Int`,
+  there, students write them (`fn area(w: Int h: Int) -> Int`,
   `type Tree(a)`) and the checker verifies them.
-- **Testing is built in.** `test "..." = assert_eq(actual, expected)` next to
+- **Testing is built in.** `test "..." = assert_eq(actual expected)` next to
   the code, `rythme test file.ry` to run. Exercises can ship with their tests.
 - **A library students recognize.** Texts, lists, dictionaries, dates, CSV,
   regular expressions, and vectors, statistics and slopes for a unit on
@@ -49,7 +49,7 @@ assistants.
 | 4 | Recursion | base case, definitions by case `fn fib(0) = 0`, guards | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
 | 5 | Lists | literals, ranges `1..10`, `[x, ..rest]` patterns | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Higher-order functions | `map`, `filter`, `fold`, anonymous functions, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
-| 7 | Records | `{name: ...}`, field access, `{..r, x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
+| 7 | Records | `{name: ...}`, field access, `{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | Your own types | `type`, constructors, `match`, forgotten cases (W002), types written in the code | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
 | 9 | Recursive types | trees, structural recursion, types with parameters (`type Tree(a)`) | 24–25 | [`tree.ry`](../examples/tree.ry) |
 | 10 | Errors as values | `Option`, `Result`, `?`, `unwrap_or` | 26–28 | [`results.ry`](../examples/results.ry) |

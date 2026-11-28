@@ -24,7 +24,10 @@ pub const ZH: Texts = Texts {
     why_title: "为什么选择 Rythme？",
     why_lead: "要学的概念更少，要追的 bug 更少，每一步都有帮助。",
     why: [
-        item("比 Python 更简单", "15 个关键字（Python 有 35 个），每件事只有一种做法。没有类，没有循环，没有修改。"),
+        item(
+            "比 Python 更简单",
+            "15 个关键字（Python 有 35 个），每件事只有一种做法。没有类，没有循环，没有修改。不用写逗号和分号：[1 2 3]、f(a b)。",
+        ),
         item("纯函数式", "不可变的值，函数也是值，每个 if 和 match 都是表达式。尾递归永远不会耗尽栈。"),
         item(
             "像 Rust 一样安全",
@@ -51,6 +54,7 @@ pub const ZH: Texts = Texts {
         habit("null", "Some(x) | None", "可能缺失的值是一个 Option。"),
         habit("try / catch", "Ok(x) | Err(e), ?", "错误也是值，用 ? 传下去。"),
         habit("class Shape", "type Shape = Circle(r) | Rect(w h)", "代数类型和 match。"),
+        habit("[1, 2, 3]", "[1 2 3]", "逗号可以省略，和 REBOL 一样：一个空格就够了。"),
     ],
     install_title: "安装 Rythme",
     install_lead: "一个程序，没有依赖，支持 Linux、macOS 和 Windows。",
@@ -190,7 +194,7 @@ pub const ZH: Texts = Texts {
         ),
         step(
             "列表、区间、记录",
-            "|> 把一个值传给下一个函数。更新一个记录会得到一个新记录。",
+            "|> 把一个值传给下一个函数。更新一个记录会得到一个新记录。元素之间一个空格就够了：逗号可以省略。",
             "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n",
         ),
         step(

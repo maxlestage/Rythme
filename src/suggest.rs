@@ -323,8 +323,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
             t!("use the operator `%` for the remainder: `7 % 3` is 1", "utilisez l'opérateur `%` pour le reste : `7 % 3` vaut 1")
         }
         "format" | "sprintf" | "toFixed" | "to_fixed" => t!(
-            "to put values in a text, use braces: \"total: {{x}}\"; to write a number with 2 decimals: `text(x, 2)`",
-            "pour mettre des valeurs dans un texte, utilisez des accolades : \"total : {{x}}\" ; pour écrire un nombre avec 2 décimales : `text(x, 2)`"
+            "to put values in a text, use braces: \"total: {{x}}\"; to write a number with 2 decimals: `text(x 2)`",
+            "pour mettre des valeurs dans un texte, utilisez des accolades : \"total : {{x}}\" ; pour écrire un nombre avec 2 décimales : `text(x 2)`"
         ),
         "read_lines" | "readlines" | "readLines" => t!(
             "read the whole file with `read_file(path)`, then cut it with `lines(text)`; the lines of the standard input are `input_lines()`",
@@ -389,8 +389,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "il n'y a pas de `make` : écrivez directement un enregistrement, comme `{{nom: \"Ada\", age: 36}}`, ou une copie changée, `{{..personne, age: 37}}`"
         ),
         "pick" | "second" | "third" => t!(
-            "write `get(list, i)`: an Option, with positions counted from 0 (`get(xs, 1)` is the second element); `xs[1]` stops the program if it is missing",
-            "écrivez `get(liste, i)` : une Option, avec des positions comptées à partir de 0 (`get(xs, 1)` est le deuxième élément) ; `xs[1]` arrête le programme s'il manque"
+            "write `get(list, i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing",
+            "écrivez `get(liste, i)` : une Option, avec des positions comptées à partir de 0 (`get(xs 1)` est le deuxième élément) ; `xs[1]` arrête le programme s'il manque"
         ),
         "what" => t!(
             "`rythme help builtins` lists every built-in function, and `help(f)` explains one",

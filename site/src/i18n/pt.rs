@@ -26,7 +26,7 @@ pub const PT: Texts = Texts {
     why: [
         item(
             "Mais simples que Python",
-            "15 palavras-chave (Python tem 35) e um só jeito de fazer cada coisa. Sem classes, sem laços, sem modificação.",
+            "15 palavras-chave (Python tem 35) e um só jeito de fazer cada coisa. Sem classes, sem laços, sem modificação. Sem vírgulas nem ponto e vírgula para digitar: [1 2 3], f(a b).",
         ),
         item(
             "Puramente funcional",
@@ -60,6 +60,7 @@ pub const PT: Texts = Texts {
         habit("null", "Some(x) | None", "Um valor que pode faltar é uma Option."),
         habit("try / catch", "Ok(x) | Err(e), ?", "Erros são valores, repassados por ?."),
         habit("class Forma", "type Forma = Círculo(r) | Retângulo(l a)", "Tipos algébricos e match."),
+        habit("[1, 2, 3]", "[1 2 3]", "As vírgulas são opcionais, como em REBOL: um espaço basta."),
     ],
     install_title: "Instalar Rythme",
     install_lead: "Um único programa, sem dependências, para Linux, macOS e Windows.",
@@ -199,7 +200,7 @@ pub const PT: Texts = Texts {
         ),
         step(
             "Listas, intervalos, registros",
-            "|> passa um valor para a próxima função. Atualizar um registro cria um novo.",
+            "|> passa um valor para a próxima função. Atualizar um registro cria um novo. Entre os elementos basta um espaço: as vírgulas são opcionais.",
             "números = 1..10\nprint(números |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {nome: \"Ada\" nascimento: 1815}\noutra = {..ada nascimento: 1816}\nprint(ada.nascimento outra.nascimento)\n",
         ),
         step(

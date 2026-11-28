@@ -424,8 +424,8 @@ en silence.
 | `Symbol` | des noms utilisés comme valeurs | `:ok`, `:erreur` |
 | `List` | suites ordonnées | `[1, 2, 3]`, `1..5`, `[]` |
 | `Record` | enregistrements : des champs nommés | `{nom: "Ada", naissance: 1815}` |
-| `Dict` | dictionnaires : une valeur pour chaque clé, des clés de toute sorte | `dict([["Ada", 36]])`, `dict()` |
-| `Set` | ensembles : des valeurs sans répétition | `set([1, 2, 3])`, `set()` |
+| `Dict` | dictionnaires : une valeur pour chaque clé, des clés de toute sorte | `dict([["Ada" 36]])`, `dict()` |
+| `Set` | ensembles : des valeurs sans répétition | `set([1 2 3])`, `set()` |
 | `Function` | fonctions, fonctions intégrées, constructeurs avec champs | `fn(x) = x + 1`, `print`, `Some` |
 | `Option` | `Some(valeur)`, `None` | `Some(3)` |
 | `Result` | `Ok(valeur)`, `Err(erreur)` | `Err("oups")` |
@@ -680,7 +680,7 @@ true true false false
   par champ ;
 - les ensembles, élément par élément dans leur ordre, comme des listes ; et
   les dictionnaires de même, comme les listes de leurs paires
-  `[clé, valeur]`. Ce n'est pas l'inclusion : `set([1, 2]) < set([1, 3])`
+  `[clé, valeur]`. Ce n'est pas l'inclusion : `set([1 2]) < set([1 3])`
   vaut `true` (utilisez `is_subset` pour l'inclusion).
 
 Tout le reste (enregistrements, fonctions, valeurs de deux types différents,
@@ -1141,7 +1141,7 @@ mot-clé ou un mot réservé.
   pas passé) ;
 - sinon il appelle la fonction `nom` visible à cet endroit avec
   `(valeur, args...)` : `"salut".upper()` vaut `upper("salut")`, `10.max(20)`
-  vaut `max(10, 20)`.
+  vaut `max(10 20)`.
 
 `valeur.nom` **sans parenthèses** lit le champ `nom` quand la valeur en a un
 (un champ d'enregistrement, ou un champ d'une variante) ; quand elle n'en a
@@ -1582,7 +1582,7 @@ print(compte_a_rebours(3))
 ### 3.13 Listes et enregistrements
 
 `[a, b, c]` construit une liste. `..xs` entre les crochets insère tous les
-éléments de la liste `xs`, à n'importe quelle position (`[0, ..xs, 9]`) ;
+éléments de la liste `xs`, à n'importe quelle position (`[0 ..xs 9]`) ;
 insérer ainsi une valeur qui n'est pas une liste est E005.
 
 `{nom: valeur, ...}` construit un enregistrement. Le nom de champ peut être
@@ -1592,7 +1592,7 @@ champs de l'enregistrement `e`. Les éléments sont traités de gauche à
 droite : un champ écrit plus loin avec le même nom remplace la valeur
 précédente mais garde sa position. Écrire deux fois explicitement le même nom
 de champ est E011. **C'est ainsi qu'on « met à jour » un enregistrement** :
-`{..ada, naissance: 1816}` est un nouvel enregistrement ; `ada` ne change pas.
+`{..ada naissance: 1816}` est un nouvel enregistrement ; `ada` ne change pas.
 
 La virgule finale est permise dans les deux cas.
 
@@ -1616,7 +1616,7 @@ print([0 ..xs 3] xs + [9] 1..5 5..1)
 Comme en Ruby, on peut donner une fonction à un appel sous forme de **bloc**,
 écrit après l'appel : `do |paramètres| ... end`, ou `{ |paramètres| ... }`.
 Un bloc est le **dernier argument** de l'appel, et c'est exactement une
-fonction anonyme : `xs.map do |x| x * 2 end` vaut `map(xs, fn(x) = x * 2)`.
+fonction anonyme : `xs.map do |x| x * 2 end` vaut `map(xs fn(x) = x * 2)`.
 
 - Il suit un appel (`map(xs) do ... end`), un appel de méthode
   (`xs.reduce(0) do |somme, x| ... end`), un `.nom` sans parenthèses
@@ -1689,7 +1689,7 @@ parenthèses : `puts "Bonjour"` est `puts("Bonjour")`, et `print x, y` est
   appartient à l'expression juste avant lui, comme partout.
 - `(` garde son sens : `puts (1 + 2) * 3` est `puts(1 + 2) * 3`.
 - `[` et `-` peuvent se lire de deux façons. Comme en Ruby, un `[` après une
-  espace (`puts [1, 2]`), et un `-` après une espace mais juste avant un
+  espace (`puts [1 2]`), et un `-` après une espace mais juste avant un
   nombre ou un nom (`puts -1`), commencent les arguments, **sauf si le code
   donne une valeur à ce nom** : avec `=` (`x = 5`, `f = fn(v) = v`,
   `[a, b] = xs`), comme paramètre d'une fonction ou d'un bloc, ou dans un
@@ -1699,9 +1699,9 @@ parenthèses : `puts "Bonjour"` est `puts("Bonjour")`, et `print x, y` est
   espace avant (`x-1`, `xs[0]`), ou avec une espace après le `-` (`x - 1`),
   ce n'est jamais un appel. La valeur peut être donnée n'importe où dans le
   fichier, même à un paramètre d'une autre fonction : quand le nom est une
-  fonction là où il est écrit (`montre [1, 2]` avec `fn montre(xs)` et,
+  fonction là où il est écrit (`montre [1 2]` avec `fn montre(xs)` et,
   ailleurs, `fn autre(montre)`), le vérificateur avertit (W011) et montre où
-  le nom reçoit sa valeur ; écrivez les parenthèses, `montre([1, 2])`, pour
+  le nom reçoit sa valeur ; écrivez les parenthèses, `montre([1 2])`, pour
   l'appeler.
 - `rythme fmt` garde le choix de l'auteur, avec ou sans parenthèses, et
   écrit les autres lectures comme ce qu'elles sont : `x - 1`, `xs[0]`.
@@ -1887,7 +1887,7 @@ erreur[E001]: un motif d'enregistrement ne peut pas nommer les autres champs
 2 | {nom, ..autres} = ada
   |         ^^^^^^
   |
-  = aide: écrivez `{nom, ..}` pour ignorer les autres champs ; pour un enregistrement sans certains champs, utilisez `remove(enregistrement, "nom")`
+  = aide: écrivez `{nom, ..}` pour ignorer les autres champs ; pour un enregistrement sans certains champs, utilisez `remove(enregistrement "nom")`
   = en savoir plus : `rythme explain E001`
 ```
 
@@ -2041,7 +2041,7 @@ fn nom(paramètres) if garde = expression
 
 - Les parenthèses sont obligatoires, même sans paramètres :
   `fn bonjour() = ...`.
-- Les paramètres sont des **motifs** : `fn tete([x, ..]) = x`,
+- Les paramètres sont des **motifs** : `fn tete([x ..]) = x`,
   `fn saluer({nom}) = ...`.
 - Dans la forme en bloc, le corps commence à la ligne qui suit les paramètres
   (ou la garde) et se termine par `end` ; sa dernière instruction donne le
@@ -2377,7 +2377,7 @@ dépendent que de la graine et de la place de l'appel dans son fichier : chaque
 lancement, sur chaque machine, essaie les mêmes valeurs ;
 `rythme test --seed N` en essaie d'autres. La propriété peut aussi venir en
 dernier, comme un bloc (voir [3.14](#314-blocs-donnés-aux-appels)) :
-`check_all(ints(0, 9)) { |x| x * 0 == 0 }`.
+`check_all(ints(0 9)) { |x| x * 0 == 0 }`.
 
 Les générateurs sont des enregistrements, fabriqués par `ints(min, max)`
 (nombres entiers, de -1000 à 1000 sans arguments), `floats(min, max)`
@@ -2418,7 +2418,7 @@ erreur[E015]: la propriété est fausse pour [-1]
   |
   = note: trouvé à l'essai 16 sur 100, puis simplifié depuis [-29, -8] en 6 étape(s)
   = note: graine 42 : chaque lancement essaie les mêmes valeurs ; `rythme test --seed N` en essaie d'autres
-  = aide: la fonction doit être vraie pour chaque valeur du générateur : corrigez la fonction, ou donnez au générateur un intervalle plus petit, comme `ints(1, 100)`
+  = aide: la fonction doit être vraie pour chaque valeur du générateur : corrigez la fonction, ou donnez au générateur un intervalle plus petit, comme `ints(1 100)`
   = en savoir plus : `rythme explain E015`
 
   ✗ un enregistrement
@@ -2436,7 +2436,7 @@ erreur[E015]: assertion échouée : les valeurs sont différentes
 Tests échoués :
   ✗ le plus grand est dans la liste (47-proprietes.ry:5:1)
   ✗ un enregistrement (47-proprietes.ry:7:1)
-3 test(s) : 1 réussi(s), 2 échoué(s) (4 ms)
+3 test(s) : 1 réussi(s), 2 échoué(s) (5 ms)
 ```
 
 ### 4.9 Modules : `use`
@@ -2618,7 +2618,7 @@ change rien.
 - **Ce qu'il en tire** : dans sa fonction, un paramètre a son type écrit,
   si bien qu'une erreur y est trouvée avant même tout appel ; un appel
   donne le type écrit du résultat, avec les variables de type trouvées dans
-  les arguments (`premier([1, 2])` est un Int) ; les champs d'un
+  les arguments (`premier([1 2])` est un Int) ; les champs d'un
   constructeur ont leurs types écrits dans les motifs. Cela marche aussi à
   travers les fichiers donnés à `use`.
 - Un `:` collé au type après le premier paramètre (`fn f(x:Int)`,
@@ -2770,7 +2770,7 @@ valeurs sont des Int, `Paire(Text, Int)` une paire d'un Text et d'un Int.
   E027, et le message montre son type, `Arbre(Text)` ; un constructeur tient
   une variable de type à un seul type (`Noeud(Feuille, 1, Noeud(Feuille, "x",
   Feuille))` est E027) ; un appel donne les types trouvés dans ses arguments
-  (`premier_de(Paire(1, "x"))` est un Int) ; dans un cas `Noeud(g, v, d)`
+  (`premier_de(Paire(1 "x"))` est un Int) ; dans un cas `Noeud(g, v, d)`
   d'un `Arbre(Int)`, `v` est un Int. Cela marche aussi à travers les fichiers
   donnés à `use` (`geometrie.Arbre(Int)`).
 - Les champs gardent leurs noms : `Noeud(gauche: Arbre(a), valeur: a,
@@ -3325,7 +3325,7 @@ minuscules.
 | W008 | Résultat perdu | une ligne qui ne fait qu'appeler une fonction sans effet, comme `push(liste, x)` : les valeurs ne changent jamais |
 | W009 | Fonction affichée | une fonction affichée dans un texte ou par `print` (`<fn nom>`) au lieu de ce qu'elle donne |
 | W010 | Intervalles qui se chevauchent | un motif d'intervalle a des nombres en commun avec un intervalle d'un cas ou d'une définition placé avant lui : ils vont toujours au premier |
-| W011 | Indice ou soustraction au lieu d'un appel | `montre [1, 2]` ou `montre -1` commence une instruction là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction ([3.15](#315-appels-sans-parenthèses)) |
+| W011 | Indice ou soustraction au lieu d'un appel | `montre [1 2]` ou `montre -1` commence une instruction là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction ([3.15](#315-appels-sans-parenthèses)) |
 
 ---
 
@@ -3355,7 +3355,7 @@ détail de chaque fonction.
   hors de ce qui est accepté.
 - Partout où une fonction est attendue, n'importe quelle fonction convient :
   une fonction nommée, anonyme, intégrée ou un constructeur
-  (`map([1, 2], Some)`). Les fonctions qui testent des éléments (`filter`,
+  (`map([1 2] Some)`). Les fonctions qui testent des éléments (`filter`,
   `any`, `all`, `find`, `count`, `partition`) demandent une fonction qui
   renvoie un Bool (E005).
 - Les textes des valeurs `Err(...)` fabriquées par les fonctions intégrées
@@ -3374,7 +3374,7 @@ détail de chaque fonction.
 **Bases.** `print(valeurs...)` et `debug(valeur)` (voir
 [2.13](#213-affichage-des-valeurs)), `text(valeur)` (la forme affichée, sous
 forme de texte) et `text(nombre, decimales)` (un nombre avec exactement ce
-nombre de décimales, au plus 100 : `text(5, 2)` vaut `"5.00"`),
+nombre de décimales, au plus 100 : `text(5 2)` vaut `"5.00"`),
 `input(invite)` (lit une ligne au clavier ; à la fin de l'entrée, l'erreur
 E017), `input_lines()` (toutes les lignes de l'entrée standard jusqu'à sa
 fin, dans un Result : pour `rythme compter.ry < noms.txt`), `type_of(valeur)`, `help(valeur)`, `assert(condition, message)`,
@@ -3575,7 +3575,7 @@ sont dans le champ `args`, comme tous les mots après `--`. Un nombre négatif
 comme `-5` est un mot. Une option donnée deux fois, un nom qui ne commence
 pas par une lettre, un mot comme `-abc` (plusieurs lettres après un seul
 `-`) et `--args` donnent `Err(message)`. Une option qui peut manquer se lit
-avec `get(opts, "nom")` (une Option) ou se teste avec `has(opts, "nom")`.
+avec `get(opts "nom")` (une Option) ou se teste avec `has(opts "nom")`.
 
 Dans le playground, toutes les fonctions des fichiers et dossiers et
 `input_lines` donnent `Err("`read_file` n'est pas disponible dans le
@@ -3642,7 +3642,7 @@ premier (E023). Ainsi `csv_parse(csv_format(lignes))` redonne
 dans l'ordre), s'affichent comme une ligne du tableau, se lisent avec
 `l.nom` et marchent avec `keys`, `values`, `get` et `csv_format`, comme les
 objets de `parse_json`. Une colonne dont le nom n'est pas un nom Rythme se
-lit avec `get(l, "prénom usuel")` (une Option) ; `dict(enreg)` fait un
+lit avec `get(l "prénom usuel")` (une Option) ; `dict(enreg)` fait un
 dictionnaire d'un enregistrement quand il en faut un.
 
 ```rythme
@@ -3732,7 +3732,7 @@ les tableurs), `argmax`, `argmin` (la première position du plus grand ou du
 plus petit nombre), `normalize` (de 0.0 pour le plus petit à 1.0 pour le
 plus grand). Les noms `mean`, `median` et `average` sont laissés aux
 programmes, qui les définissent souvent : `stats(xs).mean` et
-`percentile(xs, 50)` les donnent. `random_normal(moyenne, ecart)`,
+`percentile(xs 50)` les donnent. `random_normal(moyenne, ecart)`,
 `random_choice_weighted(xs, poids)` et `train_test_split(xs, part)` (un
 enregistrement `{train, test}`, après un mélange) suivent `random_seed`
 comme `random`.
@@ -3742,8 +3742,8 @@ différences centrées, (f(x + h) − f(x − h)) / 2h avec
 h = 0,00001 × max(1, |x|). La même formule avec 2h estime l'erreur de la
 première, et seuls les chiffres qu'elle et l'arrondi des valeurs de f
 laissent sûrs sont gardés : environ 9 chiffres significatifs pour une
-fonction régulière, de sorte que `derivative(fn(x) = x * x, 3)` vaut `6.0`
-et `derivative(exp, 1)` vaut `2.718281829`. Les pentes sont numériques, pas
+fonction régulière, de sorte que `derivative(fn(x) = x * x 3)` vaut `6.0`
+et `derivative(exp 1)` vaut `2.718281829`. Les pentes sont numériques, pas
 symboliques : f est appelée quatre fois par nombre, et une erreur de f
 (`sqrt` sous 0) est la sienne.
 

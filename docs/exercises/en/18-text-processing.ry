@@ -14,9 +14,9 @@
 #     "The Lord Of The Rings").
 #
 # Hints
-#   1. `replace(text, " ", "")` removes the spaces, and `reverse` works on
+#   1. `replace(text " " "")` removes the spaces, and `reverse` works on
 #      texts too.
-#   2. `contains("aeiouy", c)` tells whether the character c is a vowel.
+#   2. `contains("aeiouy" c)` tells whether the character c is a vowel.
 #   3. `capitalize("lord")` is "Lord".
 #
 # Check your work:  rythme exercise check 18-text-processing.ry

@@ -392,7 +392,7 @@ fn values_in_results_keep_their_meaning() {
     assert!(r.stdout.contains("if ok then puts \"yes\" else puts \"no\""), "{}", r.stdout);
 }
 
-/// `show [1, 2]` is an index when the file gives `show` a value anywhere,
+/// `show [1 2]` is an index when the file gives `show` a value anywhere,
 /// even far away: the reading does not change (1.x keeps it), but where
 /// `show` is a function, W011 says why and asks for parentheses.
 #[test]

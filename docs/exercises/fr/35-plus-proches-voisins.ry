@@ -16,7 +16,7 @@
 #
 # Indices
 #   1. `sort_by` avec la distance (`norm(vector_sub(a, b))`), puis `take`.
-#   2. `count(etiquettes, fn(l) = l == etiquette)` compte une étiquette ;
+#   2. `count(etiquettes fn(l) = l == etiquette)` compte une étiquette ;
 #      `max_by` garde le premier des plus grands.
 #
 # Vérifiez votre travail :  rythme exercise check 35-plus-proches-voisins.ry

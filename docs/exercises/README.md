@@ -60,7 +60,7 @@ installing anything, copy an exercise into the playground of the
 | 17 | [Pipelines](en/17-pipelines.ry) | `\|>`, `split`, `join` | ★★☆ |
 | 18 | [Working with texts](en/18-text-processing.ry) | `chars`, `lower`, `replace`, `capitalize` | ★★☆ |
 | 19 | [Sorting](en/19-sorting.ry) | insertion sort, merge sort | ★★★ |
-| 20 | [Records](en/20-records.ry) | `{name: ...}`, fields, `{..r, x: 1}` | ★★☆ |
+| 20 | [Records](en/20-records.ry) | `{name: ...}`, fields, `{..r x: 1}` | ★★☆ |
 | 21 | [Lists of records](en/21-lists-of-records.ry) | `sort_by`, `max_by`, `group_by`, `map_values` | ★★☆ |
 | 22 | [Your own types](en/22-own-types.ry) | `type`, constructors, one definition per constructor | ★★☆ |
 | 23 | [Choosing with `match`](en/23-match.ry) | `match` on constructors, lists and records | ★★☆ |

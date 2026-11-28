@@ -16,8 +16,8 @@
 #     petit au plus grand.
 #
 # Indices
-#   1. `map(1..n, carre)` avec une fonction `carre` écrite par vous, ou
-#      `map(1..n, fn(x) = x * x)` (une fonction anonyme, voir
+#   1. `map(1..n carre)` avec une fonction `carre` écrite par vous, ou
+#      `map(1..n fn(x) = x * x)` (une fonction anonyme, voir
 #      l'exercice 14).
 #   2. `is_even` (est pair) est une fonction intégrée :
 #      `filter(liste, is_even)`.

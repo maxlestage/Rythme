@@ -24,7 +24,10 @@ pub const EN: Texts = Texts {
     why_title: "Why Rythme?",
     why_lead: "Fewer concepts to learn, fewer bugs to chase, and help at every step.",
     why: [
-        item("Simpler than Python", "15 keywords (Python has 35) and one way to do each thing. No classes, no loops, no mutation."),
+        item(
+            "Simpler than Python",
+            "15 keywords (Python has 35) and one way to do each thing. No classes, no loops, no mutation. No commas or semicolons to type: [1 2 3], f(a b).",
+        ),
         item(
             "Purely functional",
             "Immutable values, functions as values, every if and match is an expression. Recursion in tail position never runs out of stack.",
@@ -57,6 +60,7 @@ pub const EN: Texts = Texts {
         habit("null", "Some(x) | None", "A value that may be missing is an Option."),
         habit("try / catch", "Ok(x) | Err(e), ?", "Errors are values, passed on by ?."),
         habit("class Shape", "type Shape = Circle(r) | Rect(w h)", "Algebraic types and match."),
+        habit("[1, 2, 3]", "[1 2 3]", "Commas are optional, as in REBOL: a space is enough."),
     ],
     install_title: "Install Rythme",
     install_lead: "One program, no dependency, for Linux, macOS and Windows.",
@@ -196,7 +200,7 @@ pub const EN: Texts = Texts {
         ),
         step(
             "Lists, ranges, records",
-            "|> passes a value to the next function. Updating a record makes a new one.",
+            "|> passes a value to the next function. Updating a record makes a new one. Between elements a space is enough: commas are optional.",
             "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n",
         ),
         step(

@@ -8,8 +8,8 @@ Rythme は教室のために設計されました。小さな言語と教えて�
 
 - **本物のプログラムを書くまでに覚えることが少ない。** キーワードは 15 個、関数の定義の仕方は 1 つ、選び方も 1 つ（`if`/`match`）で、クラスもループもミューテーションもありません。構文のすべてを 1 ページで読めます（`rythme help syntax`）。
 - **インタープリターがティーチングアシスタントになる。** エラーは正確な場所を指し、問題を説明し、修正を提案します。他の言語から持ち込んだ誤り（`for`、`return`、`x += 1`、`null` など）には、関数型のやり方が説明されます。`rythme explain E0xx` は例を添えた詳しい説明を示します。`rythme check` はプログラムを実行せずに問題を見つけ、`"年齢：" + 36` のように必ず失敗する操作も見つけます。
-- **初日から関数型で考える。** 不変性、値としての関数、再帰、パターンマッチング、代数的データ型、値としてのエラー（`Option`、`Result`）：Haskell、OCaml、Elm、Elixir、Rust の概念を、その構文も、初日から格闘する型システムもなしに学べます。型は省略できます：チェッカーが自分で見つけ、授業がそこまで進んだら学生が型を書き（`fn area(w: Int, h: Int) -> Int`、`type Tree(a)`）、チェッカーがそれを確かめます。
-- **テストが組み込まれている。** コードのそばに `test "..." = assert_eq(actual, expected)` を書き、`rythme test file.ry` で実行します。練習問題にテストを付けて配れます。
+- **初日から関数型で考える。** 不変性、値としての関数、再帰、パターンマッチング、代数的データ型、値としてのエラー（`Option`、`Result`）：Haskell、OCaml、Elm、Elixir、Rust の概念を、その構文も、初日から格闘する型システムもなしに学べます。型は省略できます：チェッカーが自分で見つけ、授業がそこまで進んだら学生が型を書き（`fn area(w: Int h: Int) -> Int`、`type Tree(a)`）、チェッカーがそれを確かめます。
+- **テストが組み込まれている。** コードのそばに `test "..." = assert_eq(actual expected)` を書き、`rythme test file.ry` で実行します。練習問題にテストを付けて配れます。
 - **学生になじみのあるライブラリ。** テキスト、リスト、辞書、日付、CSV、正規表現、そして機械学習の単元のためのベクトル、統計、傾き（`rythme help ml`）。Ruby や Python を知っている学生は、多くの関数を知っている名前で見つけられます（`upcase`、`strip`、`each_slice` など）：`rythme help ruby` と[ライブラリの比較](stdlib-audit.md)（英語）を参照してください。
 - **学生の言語で**、しかも**インストールが簡単で、無料で、オープン**：依存関係のない 1 つのプログラムで、MIT ライセンス、Linux、macOS、Windows に対応。Web サイトのプレイグラウンドなら何もインストールせずに使えます。
 
@@ -23,7 +23,7 @@ Rythme は教室のために設計されました。小さな言語と教えて�
 | 4 | 再帰 | 基底ケース、ケースごとの定義 `fn fib(0) = 0`、ガード | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
 | 5 | リスト | リテラル、範囲 `1..10`、パターン `[x, ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | 高階関数 | `map`、`filter`、`fold`、無名関数、`\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
-| 7 | レコード | `{name: ...}`、フィールドへのアクセス、`{..r, x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
+| 7 | レコード | `{name: ...}`、フィールドへのアクセス、`{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | 独自の型 | `type`、コンストラクター、`match`、忘れたケース（W002）、コードに書く型 | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
 | 9 | 再帰的な型 | 木、構造的再帰、パラメーター付きの型（`type Tree(a)`） | 24–25 | [`tree.ry`](../examples/tree.ry) |
 | 10 | 値としてのエラー | `Option`、`Result`、`?`、`unwrap_or` | 26–28 | [`results.ry`](../examples/results.ry) |

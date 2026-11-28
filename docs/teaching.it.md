@@ -28,9 +28,9 @@ come gira il codice, e delle regole per gli assistenti di IA.
   Rust, senza la loro sintassi né un sistema di tipi da combattere il primo
   giorno. I tipi sono facoltativi: il controllo li trova da solo, e quando
   il corso ci arriva, gli studenti li scrivono
-  (`fn area(w: Int, h: Int) -> Int`, `type Tree(a)`) e il controllo li
+  (`fn area(w: Int h: Int) -> Int`, `type Tree(a)`) e il controllo li
   verifica.
-- **I test sono integrati.** `test "..." = assert_eq(actual, expected)`
+- **I test sono integrati.** `test "..." = assert_eq(actual expected)`
   accanto al codice, `rythme test file.ry` per eseguirli. Gli esercizi
   possono arrivare con i loro test.
 - **Una libreria che gli studenti riconoscono.** Testi, liste, dizionari,
@@ -53,7 +53,7 @@ come gira il codice, e delle regole per gli assistenti di IA.
 | 4 | Ricorsione | caso base, definizioni per caso `fn fib(0) = 0`, guardie | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
 | 5 | Liste | letterali, intervalli `1..10`, pattern `[x, ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Funzioni di ordine superiore | `map`, `filter`, `fold`, funzioni anonime, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
-| 7 | Record | `{name: ...}`, accesso ai campi, `{..r, x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
+| 7 | Record | `{name: ...}`, accesso ai campi, `{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | I tuoi tipi | `type`, costruttori, `match`, casi dimenticati (W002), tipi scritti nel codice | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
 | 9 | Tipi ricorsivi | alberi, ricorsione strutturale, tipi con parametri (`type Tree(a)`) | 24–25 | [`tree.ry`](../examples/tree.ry) |
 | 10 | Gli errori come valori | `Option`, `Result`, `?`, `unwrap_or` | 26–28 | [`results.ry`](../examples/results.ry) |

@@ -399,8 +399,8 @@ ever converting a value silently.
 | `Symbol` | names used as values | `:ok`, `:error` |
 | `List` | ordered sequences | `[1, 2, 3]`, `1..5`, `[]` |
 | `Record` | named fields | `{name: "Ada", born: 1815}` |
-| `Dict` | dictionaries: a value for each key, keys of any kind | `dict([["Ada", 36]])`, `dict()` |
-| `Set` | sets: values without repetition | `set([1, 2, 3])`, `set()` |
+| `Dict` | dictionaries: a value for each key, keys of any kind | `dict([["Ada" 36]])`, `dict()` |
+| `Set` | sets: values without repetition | `set([1 2 3])`, `set()` |
 | `Function` | functions, built-ins, constructors with fields | `fn(x) = x + 1`, `print`, `Some` |
 | `Option` | `Some(value)`, `None` | `Some(3)` |
 | `Result` | `Ok(value)`, `Err(error)` | `Err("oops")` |
@@ -646,7 +646,7 @@ true true false false
   by field;
 - sets, element by element in their order, like lists; and dicts the same
   way, as the lists of their `[key, value]` pairs. This is not inclusion:
-  `set([1, 2]) < set([1, 3])` is `true` (use `is_subset` for inclusion).
+  `set([1 2]) < set([1 3])` is `true` (use `is_subset` for inclusion).
 
 Anything else (records, functions, values of two different types, a number
 and a text...) is error E005. `sort`, `sort_by`, `min` and `max` use the same
@@ -1089,7 +1089,7 @@ name after the dot may be any name, a keyword or a reserved word.
   in that field with `args` (the record itself is not passed);
 - otherwise it calls the function `name` visible at that place with
   `(value, args...)`: `"hi".upper()` is `upper("hi")`, `10.max(20)` is
-  `max(10, 20)`.
+  `max(10 20)`.
 
 `value.name` **without parentheses** reads the field `name` when the value
 has one (a record field, or a field of a variant); when it has none, it calls
@@ -1518,7 +1518,7 @@ print(countdown(3))
 ### 3.13 Lists and records
 
 `[a, b, c]` builds a list. `..xs` inside the brackets inserts all the
-elements of the list `xs`, at any position (`[0, ..xs, 9]`); spreading a
+elements of the list `xs`, at any position (`[0 ..xs 9]`); spreading a
 value that is not a list is E005.
 
 `{name: value, ...}` builds a record. The field name may be a name, a
@@ -1527,7 +1527,7 @@ keyword, a reserved word, a capitalized name or a text (`{"full name": x}`).
 record `r`. The items are processed from left to right: a later field with
 the same name replaces the earlier value but keeps its position. Writing the
 same field name twice explicitly is E011. **This is how a record is
-"updated"**: `{..ada, born: 1816}` is a new record; `ada` does not change.
+"updated"**: `{..ada born: 1816}` is a new record; `ada` does not change.
 
 Trailing commas are allowed in both.
 
@@ -1551,7 +1551,7 @@ print([0 ..xs 3] xs + [9] 1..5 5..1)
 As in Ruby, a function can be given to a call as a **block**, written after
 the call: `do |parameters| ... end`, or `{ |parameters| ... }`. A block is
 the **last argument** of the call, and it is exactly an anonymous function:
-`xs.map do |x| x * 2 end` is `map(xs, fn(x) = x * 2)`.
+`xs.map do |x| x * 2 end` is `map(xs fn(x) = x * 2)`.
 
 - It follows a call (`map(xs) do ... end`), a method call
   (`xs.reduce(0) do |sum, x| ... end`), a `.name` without parentheses
@@ -1619,7 +1619,7 @@ As in Ruby, a **statement** may call a function without parentheses:
   to the expression right before it, as everywhere.
 - `(` keeps its meaning: `puts (1 + 2) * 3` is `puts(1 + 2) * 3`.
 - `[` and `-` can be read in two ways. As in Ruby, a `[` after a space
-  (`puts [1, 2]`), and a `-` after a space but right before a number or a
+  (`puts [1 2]`), and a `-` after a space but right before a number or a
   name (`puts -1`), start the arguments, **unless the code gives this name a
   value**: with `=` (`x = 5`, `f = fn(v) = v`, `[a, b] = xs`), as a
   parameter of a function or a block, or in a pattern of `match` (the names
@@ -1628,9 +1628,9 @@ As in Ruby, a **statement** may call a function without parentheses:
   (`x-1`, `xs[0]`), or with a space after the `-` (`x - 1`), it is never a
   call. The value may be given anywhere in the file, even to a parameter of
   another function: when the name is a function where it is written
-  (`show [1, 2]` with `fn show(xs)` and, elsewhere, `fn other(show)`), the
+  (`show [1 2]` with `fn show(xs)` and, elsewhere, `fn other(show)`), the
   checker warns (W011) and shows where the name gets its value; write the
-  parentheses, `show([1, 2])`, to call it.
+  parentheses, `show([1 2])`, to call it.
 - `rythme fmt` keeps the choice of the author, with or without parentheses,
   and writes the other readings as what they are: `x - 1`, `xs[0]`.
 
@@ -1811,7 +1811,7 @@ error[E001]: a record pattern cannot give a name to the other fields
 2 | {name, ..others} = ada
   |          ^^^^^^
   |
-  = help: write `{name, ..}` to ignore the other fields; for a record without some fields, use `remove(record, "name")`
+  = help: write `{name, ..}` to ignore the other fields; for a record without some fields, use `remove(record "name")`
   = more about this error: `rythme explain E001`
 ```
 
@@ -1958,7 +1958,7 @@ fn name(parameters) if guard = expression
 ```
 
 - The parentheses are required, even without parameters: `fn hello() = ...`.
-- Parameters are **patterns**: `fn head([x, ..]) = x`, `fn greet({name}) = ...`.
+- Parameters are **patterns**: `fn head([x ..]) = x`, `fn greet({name}) = ...`.
 - In the block form, the body starts on the line after the parameters (or
   after the guard) and ends with `end`; its last statement gives the result.
 - **Definition by cases.** Several definitions of the same function, written
@@ -2278,7 +2278,7 @@ deep stops at once with E014, without simplifying. The values depend only on
 the seed and on the place of the call in its file, so every run, on every
 machine, tries the same values; `rythme test --seed N` tries others. The
 property may also be given last, as a block (see
-[3.14](#314-blocks-given-to-calls)): `check_all(ints(0, 9)) { |x| x * 0 == 0 }`.
+[3.14](#314-blocks-given-to-calls)): `check_all(ints(0 9)) { |x| x * 0 == 0 }`.
 
 The generators are records, made by `ints(min, max)` (whole numbers, from
 -1000 to 1000 without arguments), `floats(min, max)` (decimal numbers),
@@ -2317,7 +2317,7 @@ error[E015]: the property is false for [-1]
   |
   = note: found on try 2 of 100, then simplified from [-6] in 3 step(s)
   = note: seed 42: every run tries the same values; `rythme test --seed N` tries others
-  = help: the function must hold for every value of the generator: fix the function, or give the generator a smaller range, like `ints(1, 100)`
+  = help: the function must hold for every value of the generator: fix the function, or give the generator a smaller range, like `ints(1 100)`
   = more about this error: `rythme explain E015`
 
   ✗ a record
@@ -2335,7 +2335,7 @@ error[E015]: assertion failed: the values are different
 Failed tests:
   ✗ the largest is in the list (47-properties.ry:5:1)
   ✗ a record (47-properties.ry:7:1)
-3 test(s): 1 passed, 2 failed (3 ms)
+3 test(s): 1 passed, 2 failed (7 ms)
 ```
 
 ### 4.9 Modules: `use`
@@ -2508,7 +2508,7 @@ changes nothing.
 - **What it gives**: inside its function, a parameter has its written type,
   so that a mistake there is found even before any call; a call gives the
   written type of the result, with the type variables found in the
-  arguments (`first_of([1, 2])` is an Int); the fields of a constructor have
+  arguments (`first_of([1 2])` is an Int); the fields of a constructor have
   their written types in patterns. This works across files given to `use`.
 - A `:` touching the type after the first parameter (`fn f(x:Int)`,
   `do |x:Int|`) starts a type, as after a `,`; elsewhere `name:word` stays
@@ -2656,7 +2656,7 @@ Int)` a pair of a Text and an Int.
   (`Node(Leaf, "two", Leaf)` given for a `Tree(Int)`) is E027, and the
   message shows its type, `Tree(Text)`; a constructor keeps a type variable
   to one type (`Node(Leaf, 1, Node(Leaf, "x", Leaf))` is E027); a call gives
-  the types found in its arguments (`first_of(Pair(1, "x"))` is an Int); in a
+  the types found in its arguments (`first_of(Pair(1 "x"))` is an Int); in a
   case `Node(l, v, r)` of a `Tree(Int)`, `v` is an Int. This works across
   files given to `use` too (`geometry.Tree(Int)`).
 - The fields keep their names: `Node(left: Tree(a), value: a, right:
@@ -3192,7 +3192,7 @@ with examples; the code may be written in lowercase.
 | W008 | Result lost | a line that only calls a function without effect, like `push(list, x)`: values never change |
 | W009 | Function shown | a function shown in a text or printed (`<fn name>`) instead of what it gives |
 | W010 | Ranges that overlap | a range pattern shares numbers with a range of a case or definition before it: they always go to the first one |
-| W011 | Index or subtraction instead of a call | `show [1, 2]` or `show -1` starts a statement where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction ([3.15](#315-calls-without-parentheses)) |
+| W011 | Index or subtraction instead of a call | `show [1 2]` or `show -1` starts a statement where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction ([3.15](#315-calls-without-parentheses)) |
 
 ---
 
@@ -3218,7 +3218,7 @@ reference for the details of each function.
   for a wrong kind of value, E022 for an impossible conversion, E023 for a
   value outside what is accepted.
 - Wherever a function is expected, any function works: a named function, an
-  anonymous one, a built-in or a constructor (`map([1, 2], Some)`). Functions
+  anonymous one, a built-in or a constructor (`map([1 2] Some)`). Functions
   that test elements (`filter`, `any`, `all`, `find`, `count`, `partition`)
   need a function that returns a Bool (E005).
 - The texts of `Err(...)` values made by built-ins (for example by
@@ -3234,7 +3234,7 @@ reference for the details of each function.
 
 **Basics.** `print(values...)` and `debug(value)` (see [2.13](#213-how-values-are-shown)),
 `text(value)` (display form as a text) and `text(number, decimals)` (a number
-with exactly this many decimals, at most 100: `text(5, 2)` is `"5.00"`),
+with exactly this many decimals, at most 100: `text(5 2)` is `"5.00"`),
 `input(prompt)` (reads a line from the keyboard; at the end of the input,
 error E017), `input_lines()` (every line of the standard input until its end,
 in a Result: for `rythme count.ry < names.txt`), `type_of(value)`, `help(value)`, `assert(condition, message)`,
@@ -3419,7 +3419,7 @@ the field `args`, and so are all the words after `--`. A negative number
 like `-5` is a word. An option given twice, a name that does not start with
 a letter, a word like `-abc` (several letters after one `-`) and `--args`
 give `Err(message)`. An option that may be missing is read with
-`get(opts, "name")` (an Option) or tested with `has(opts, "name")`.
+`get(opts "name")` (an Option) or tested with `has(opts "name")`.
 
 In the playground, every function of files and folders and `input_lines`
 give `Err("`read_file` is not available in the browser: ...")`, and
@@ -3479,7 +3479,7 @@ E005); records must all have the fields of the first one (E023). So
 order of the columns (a dictionary orders its keys), print like a line of
 the table, are read with `r.name` and work with `keys`, `values`, `get` and
 `csv_format`, like the objects of `parse_json`. A column whose name is not a
-Rythme name is read with `get(r, "first name")` (an Option);
+Rythme name is read with `get(r "first name")` (an Option);
 `dict(record)` makes a dictionary of a record when one is needed.
 
 ```rythme
@@ -3564,7 +3564,7 @@ between the two closest numbers in proportion, as spreadsheets do),
 `argmax`, `argmin` (the first position of the largest or smallest number),
 `normalize` (from 0.0 for the smallest to 1.0 for the largest). The names
 `mean`, `median` and `average` are left to programs, which often define
-them: `stats(xs).mean` and `percentile(xs, 50)` give them.
+them: `stats(xs).mean` and `percentile(xs 50)` give them.
 `random_normal(mean, sd)`, `random_choice_weighted(xs, weights)` and
 `train_test_split(xs, share)` (a record `{train, test}`, after a shuffle)
 follow `random_seed` like `random`.
@@ -3574,7 +3574,7 @@ differences, (f(x + h) − f(x − h)) / 2h with h = 0.00001 × max(1, |x|). The
 same formula with 2h estimates the error of the first one, and only the
 digits that it and the rounding of the values of f leave sure are kept:
 about 9 significant digits for a smooth function, so that
-`derivative(fn(x) = x * x, 3)` is `6.0` and `derivative(exp, 1)` is
+`derivative(fn(x) = x * x 3)` is `6.0` and `derivative(exp 1)` is
 `2.718281829`. The slopes are numerical, not symbolic: f is called four
 times per number, and an error of f (`sqrt` below 0) is its own.
 

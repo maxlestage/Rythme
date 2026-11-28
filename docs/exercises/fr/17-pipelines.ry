@@ -21,7 +21,7 @@
 #   1. `filter`, puis `map`, puis `sum`.
 #   2. `sort`, `reverse`, `take(3)`.
 #   3. `split(texte)` coupe un texte aux espaces (plusieurs espaces comptent
-#      pour une) ; `join(mots, " ")` recolle des mots.
+#      pour une) ; `join(mots " ")` recolle des mots.
 #   4. `mot[0]` est le premier caractère de `mot`.
 #
 # Vérifiez votre travail :  rythme exercise check 17-pipelines.ry

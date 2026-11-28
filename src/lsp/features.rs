@@ -284,7 +284,7 @@ fn type_markdown(name: &str) -> String {
                 "Une liste dont les éléments ont tous le type entre parenthèses ; `List` seul : n'importe quelle liste."
             ),
         ),
-        "Set" => ("Set(Text)", t!("A set of values of this type: `set([1, 2])`.", "Un ensemble de valeurs de ce type : `set([1, 2])`.")),
+        "Set" => ("Set(Text)", t!("A set of values of this type: `set([1 2])`.", "Un ensemble de valeurs de ce type : `set([1 2])`.")),
         "Dict" => (
             "Dict(Text, Int)",
             t!(

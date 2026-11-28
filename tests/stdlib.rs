@@ -516,7 +516,7 @@ fn names_from_other_languages() {
         let r = fails(&format!("{name}(1)"), "E003");
         assert!(r.stderr.contains(&format!("called `{rythme}`")), "{name}: {}", r.stderr);
     }
-    for (name, hint) in [("mod", "`%`"), ("div", "`//`"), ("toFixed", "text(x, 2)"), ("range", "step_by")] {
+    for (name, hint) in [("mod", "`%`"), ("div", "`//`"), ("toFixed", "text(x 2)"), ("range", "step_by")] {
         let r = fails(&format!("{name}(1)"), "E003");
         assert!(r.stderr.contains(hint), "{name}: {}", r.stderr);
     }

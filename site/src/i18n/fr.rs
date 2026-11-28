@@ -26,7 +26,7 @@ pub const FR: Texts = Texts {
     why: [
         item(
             "Plus simple que Python",
-            "15 mots-clés (Python en a 35) et une seule façon de faire chaque chose. Pas de classes, pas de boucles, pas de modification.",
+            "15 mots-clés (Python en a 35) et une seule façon de faire chaque chose. Pas de classes, pas de boucles, pas de modification. Ni virgules ni points-virgules à poser : [1 2 3], f(a b).",
         ),
         item(
             "Purement fonctionnel",
@@ -60,6 +60,7 @@ pub const FR: Texts = Texts {
         habit("null", "Some(x) | None", "Une valeur qui peut manquer est une Option."),
         habit("try / catch", "Ok(x) | Err(e), ?", "Les erreurs sont des valeurs, transmises par ?."),
         habit("class Forme", "type Forme = Cercle(r) | Rect(l h)", "Des types algébriques et match."),
+        habit("[1, 2, 3]", "[1 2 3]", "Les virgules sont facultatives, comme en REBOL : un espace suffit."),
     ],
     install_title: "Installer Rythme",
     install_lead: "Un seul programme, sans dépendance, pour Linux, macOS et Windows.",
@@ -199,7 +200,7 @@ pub const FR: Texts = Texts {
         ),
         step(
             "Listes, intervalles, enregistrements",
-            "|> passe une valeur à la fonction suivante. Mettre à jour un enregistrement en crée un nouveau.",
+            "|> passe une valeur à la fonction suivante. Mettre à jour un enregistrement en crée un nouveau. Entre les éléments, un espace suffit : les virgules sont facultatives.",
             "nombres = 1..10\nprint(nombres |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {nom: \"Ada\" naissance: 1815}\nautre = {..ada naissance: 1816}\nprint(ada.naissance autre.naissance)\n",
         ),
         step(

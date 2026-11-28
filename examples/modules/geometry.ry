@@ -1,5 +1,5 @@
 # A module: the files that `use geometry` reach what it defines through its
-# name: `geometry.rectangle_area(3, 4)`. Names starting with `_` stay private.
+# name: `geometry.rectangle_area(3 4)`. Names starting with `_` stay private.
 
 ## Area of a rectangle.
 fn rectangle_area(width height) = width * height

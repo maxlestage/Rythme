@@ -347,8 +347,8 @@ pub static BUILTINS: &[Builtin] = &[
        "Renvoie le nom du type d'une valeur : \"Int\", \"Float\", \"Text\", \"Bool\", \"List\", \"Record\", \"Function\", \"Unit\" (pour `()`), \"Symbol\" (pour `:ok`), \"Option\", \"Result\", ou le nom de votre propre type.",
        "type_of([1 2])            # \"List\""),
     b!("help", "help(value)", 0, 1, Basics, help,
-       "Shows help: about a function (`help(map)`), a topic (`help(\"lists\")`), or what you can do with a value (`help([1, 2])`).",
-       "Affiche de l'aide : sur une fonction (`help(map)`), un sujet (`help(\"lists\")`), ou ce qu'on peut faire avec une valeur (`help([1, 2])`).",
+       "Shows help: about a function (`help(map)`), a topic (`help(\"lists\")`), or what you can do with a value (`help([1 2])`).",
+       "Affiche de l'aide : sur une fonction (`help(map)`), un sujet (`help(\"lists\")`), ou ce qu'on peut faire avec une valeur (`help([1 2])`).",
        "help(map)"),
     b!("assert", "assert(condition, message)", 1, 2, Basics, assert,
        "Stops with an error if the condition is false. Mostly used in tests.",
@@ -367,8 +367,8 @@ pub static BUILTINS: &[Builtin] = &[
        "Renvoie la liste des mots donnés après le nom du fichier sur la ligne de commande.",
        "# rythme hello.ry Ada   ->   args() == [\"Ada\"]"),
     b!("options", "options(words)", 0, 1, Basics, options,
-       "Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts, \"name\")` or `has(opts, \"name\")` for an option that may be missing.",
-       "Lit les options de la ligne de commande (les mots de `args()`, ou la liste donnée) dans un enregistrement, dans un Result : `--nom=valeur` donne le texte `valeur`, `--nom` et `-n` donnent `true`, un `-` dans un nom devient `_`, et les autres mots sont dans le champ `args` (tous ceux après `--`). Une option donnée deux fois, ou un mot comme `-abc`, donne `Err(message)`. Utilisez `get(opts, \"nom\")` ou `has(opts, \"nom\")` pour une option qui peut manquer.",
+       "Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts \"name\")` or `has(opts \"name\")` for an option that may be missing.",
+       "Lit les options de la ligne de commande (les mots de `args()`, ou la liste donnée) dans un enregistrement, dans un Result : `--nom=valeur` donne le texte `valeur`, `--nom` et `-n` donnent `true`, un `-` dans un nom devient `_`, et les autres mots sont dans le champ `args` (tous ceux après `--`). Une option donnée deux fois, ou un mot comme `-abc`, donne `Err(message)`. Utilisez `get(opts \"nom\")` ou `has(opts \"nom\")` pour une option qui peut manquer.",
        "options([\"--dry-run\" \"--name=Ada\" \"notes.txt\"])   # Ok({args: [\"notes.txt\"], dry_run: true, name: \"Ada\"})\noptions([\"-v\" \"--\" \"-v\"])   # Ok({args: [\"-v\"], v: true})\noptions([\"--n=1\" \"--n=2\"])   # Err(\"the option `n` is given twice\")"),
     b!("env", "env(name)", 1, 1, Basics, env,
        "The value of an environment variable of the system, as an Option: `Some(text)`, or `None` if it is not set.",
@@ -987,8 +987,8 @@ pub static BUILTINS: &[Builtin] = &[
        "Un générateur qui choisit une des valeurs d'une liste. Une valeur qui échoue est remplacée par une valeur écrite avant elle.",
        "one_of([\"red\" \"green\"])   # {generator: \"one_of\", values: [\"red\", \"green\"]}"),
     b!("records_of", "records_of(fields)", 1, 1, Tests, records_of,
-       "A generator of records, with a generator for each field: `records_of({name: texts(), age: ints(0, 120)})`. Handy to give several values to `check_all`.",
-       "Un générateur d'enregistrements, avec un générateur pour chaque champ : `records_of({name: texts(), age: ints(0, 120)})`. Pratique pour donner plusieurs valeurs à `check_all`.",
+       "A generator of records, with a generator for each field: `records_of({name: texts() age: ints(0 120)})`. Handy to give several values to `check_all`.",
+       "Un générateur d'enregistrements, avec un générateur pour chaque champ : `records_of({name: texts() age: ints(0 120)})`. Pratique pour donner plusieurs valeurs à `check_all`.",
        "records_of({x: bools()})   # {generator: \"records_of\", fields: {x: {generator: \"bools\"}}}"),
 
     // ----- Machine learning -----
@@ -1069,8 +1069,8 @@ pub static BUILTINS: &[Builtin] = &[
        "L'écart type d'une liste de nombres : la racine carrée de leur variance, la distance habituelle à leur moyenne.",
        "std_dev([2 4 4 4 5 5 7 9])    # 2.0"),
     b!("percentile", "percentile(xs, p)", 2, 2, Ml, percentile,
-       "The number below which p percent of the numbers of the list are (p from 0 to 100), between the two closest ones when needed. `percentile(xs, 50)` is the median, the middle value.",
-       "Le nombre sous lequel se trouvent p pour cent des nombres de la liste (p de 0 à 100), entre les deux plus proches si besoin. `percentile(xs, 50)` est la médiane, la valeur du milieu.",
+       "The number below which p percent of the numbers of the list are (p from 0 to 100), between the two closest ones when needed. `percentile(xs 50)` is the median, the middle value.",
+       "Le nombre sous lequel se trouvent p pour cent des nombres de la liste (p de 0 à 100), entre les deux plus proches si besoin. `percentile(xs 50)` est la médiane, la valeur du milieu.",
        "percentile([3 1 2] 50)  # 2.0\npercentile([1 2 3 4] 50)   # 2.5\npercentile([1 2 3 4] 100)  # 4.0"),
     b!("argmax", "argmax(xs)", 1, 1, Ml, argmax,
        "The position of the largest number of a list (the first one if several are equal).",
@@ -1121,8 +1121,8 @@ pub static BUILTINS: &[Builtin] = &[
        "Récupère une adresse web (http:// ou https://) : `Ok(texte de la réponse)`, ou `Err(message)` quand il n'y a pas de réseau, que l'adresse est fausse, que le serveur répond par une erreur (404...) ou ne répond pas en 30 secondes. `headers` est un enregistrement de textes, comme `{\"accept\": \"application/json\"}`. Utilise le programme curl ; pas disponible dans le playground.",
        "match http_get(\"https://example.com\")\n  Ok(page) -> print(len(page) \"characters\")\n  Err(e) -> print(\"Error: {e}\")\nend"),
     b!("http_post", "http_post(url, body, headers)", 2, 3, Web, http_post,
-       "Sends a text (often JSON, made with `to_json`) to a web address and gives `Ok(text of the answer)` or `Err(message)`, like `http_get`. To call a web service or a language model: `http_post(url, to_json(request), {\"content-type\": \"application/json\"})`. Keep keys out of your code: read them with `env`.",
-       "Envoie un texte (souvent du JSON, fait avec `to_json`) à une adresse web et donne `Ok(texte de la réponse)` ou `Err(message)`, comme `http_get`. Pour appeler un service web ou un modèle de langage : `http_post(url, to_json(requete), {\"content-type\": \"application/json\"})`. Gardez les clés hors de votre code : lisez-les avec `env`.",
+       "Sends a text (often JSON, made with `to_json`) to a web address and gives `Ok(text of the answer)` or `Err(message)`, like `http_get`. To call a web service or a language model: `http_post(url to_json(request) {\"content-type\": \"application/json\"})`. Keep keys out of your code: read them with `env`.",
+       "Envoie un texte (souvent du JSON, fait avec `to_json`) à une adresse web et donne `Ok(texte de la réponse)` ou `Err(message)`, comme `http_get`. Pour appeler un service web ou un modèle de langage : `http_post(url to_json(requete) {\"content-type\": \"application/json\"})`. Gardez les clés hors de votre code : lisez-les avec `env`.",
        "headers = {\"content-type\": \"application/json\"}\nhttp_post(\"https://httpbin.org/post\" to_json({n: 1}) headers)"),
     b!("await", "await(task)", 1, 1, Basics, await_task,
        "The result of a task: the call of an `async fn` starts the function and gives a Task at once; `await` waits until it is done and gives what it returned (an error in the task stops the program here). Tasks run at the same time, on other cores: start several, then await them. A task can be awaited again: it gives the same result.",
@@ -1353,8 +1353,8 @@ pub static BUILTINS: &[Builtin] = &[
        "L'enregistrement ou le dictionnaire avec chaque clé remplacée par f(clé) ; pour un enregistrement, f doit donner un texte.",
        "map_keys({a: 1 b: 2} upper)   # {A: 1, B: 2}"),
     b!("update", "update(x, key, default, f)", 4, 4, Records, update,
-       "The record or dict where the value of `key` is replaced by f(value); when the key is missing, it is added with `default`. Handy to count: `update(counts, word, 1, fn(n) = n + 1)`.",
-       "L'enregistrement ou le dictionnaire où la valeur de `key` est remplacée par f(valeur) ; quand la clé manque, elle est ajoutée avec `default`. Pratique pour compter : `update(compte, mot, 1, fn(n) = n + 1)`.",
+       "The record or dict where the value of `key` is replaced by f(value); when the key is missing, it is added with `default`. Handy to count: `update(counts word 1 fn(n) = n + 1)`.",
+       "L'enregistrement ou le dictionnaire où la valeur de `key` est remplacée par f(valeur) ; quand la clé manque, elle est ajoutée avec `default`. Pratique pour compter : `update(compte mot 1 fn(n) = n + 1)`.",
        "update({apples: 3} \"apples\" 1 fn(n) = n + 1)   # {apples: 4}\nupdate({apples: 3} \"pears\" 1 fn(n) = n + 1)    # {apples: 3, pears: 1}"),
     b!("symmetric_difference", "symmetric_difference(a, b)", 2, 2, Dicts, symmetric_difference,
        "The elements that are in exactly one of the two sets.",
@@ -1680,11 +1680,11 @@ pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: K
             "pour compter les éléments égaux à une valeur, utilisez `occurrences(liste, x)`"
         ));
     }
-    // Ruby's `format("%05d", 42)`: the template first.
+    // Ruby's `format("%05d" 42)`: the template first.
     if f == "format" && i == 1 && is(NUMBER) {
         d = d.help(t!(
-            "the value comes first, then the spec: `format(42, \"05\")`; to put values in a text, use braces",
-            "la valeur vient d'abord, puis la spécification : `format(42, \"05\")` ; pour mettre des valeurs dans un texte, utilisez des accolades"
+            "the value comes first, then the spec: `format(42 \"05\")`; to put values in a text, use braces",
+            "la valeur vient d'abord, puis la spécification : `format(42 \"05\")` ; pour mettre des valeurs dans un texte, utilisez des accolades"
         ));
     }
     d.boxed()

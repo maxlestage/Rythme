@@ -13,7 +13,7 @@ use crate::themes::{self, AUTO, THEMES};
 
 pub const REPO: &str = "https://github.com/maxlestage/Rythme";
 pub const RELEASES: &str = "https://github.com/maxlestage/Rythme/releases";
-const PAQUETS: &str = "https://paquets-90dfc06b6fea.herokuapp.com/";
+const PAQUETS: &str = "https://github.com/maxlestage/Paquets";
 pub const FONTS: &str = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap";
 
 /// What a request needs to render a page.

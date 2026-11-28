@@ -197,8 +197,8 @@ fn no_or_two(f: &str, a: &[Value], span: Span) -> Fallible<()> {
     if a.len() == 1 {
         return Err(invalid(
             t!(
-                "`{f}` takes no argument, or two: the smallest and the largest value, like `{f}(0, 10)`",
-                "`{f}` ne prend aucun argument, ou deux : la plus petite et la plus grande valeur, comme `{f}(0, 10)`"
+                "`{f}` takes no argument, or two: the smallest and the largest value, like `{f}(0 10)`",
+                "`{f}` ne prend aucun argument, ou deux : la plus petite et la plus grande valeur, comme `{f}(0 10)`"
             ),
             span,
         ));
@@ -693,8 +693,8 @@ fn failure(why: Verdict, found: Found, span: Span) -> Box<Diagnostic> {
     ));
     if d.code == "E015" && d.helps.is_empty() {
         d = d.help(t!(
-            "the function must hold for every value of the generator: fix the function, or give the generator a smaller range, like `ints(1, 100)`",
-            "la fonction doit être vraie pour chaque valeur du générateur : corrigez la fonction, ou donnez au générateur un intervalle plus petit, comme `ints(1, 100)`"
+            "the function must hold for every value of the generator: fix the function, or give the generator a smaller range, like `ints(1 100)`",
+            "la fonction doit être vraie pour chaque valeur du générateur : corrigez la fonction, ou donnez au générateur un intervalle plus petit, comme `ints(1 100)`"
         ));
     }
     d.boxed()

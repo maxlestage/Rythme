@@ -101,7 +101,7 @@ Open a `.ry` file: the language server starts by itself.
 | `if`      | `if condition then value else other`      |
 | `match`   | a `match` with two cases                  |
 | `type`    | `type Name = First(field) \| Second`      |
-| `test`    | `test "..." = assert_eq(actual, expected)` |
+| `test`    | `test "..." = assert_eq(actual expected)` |
 | `pipe`    | a `|> map |> filter` pipeline             |
 
 Other editors (Neovim, Helix, Zed, Emacs...) can use the same language

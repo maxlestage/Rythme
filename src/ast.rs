@@ -13,7 +13,7 @@ pub struct Expr {
     /// included (1 for a name or a number). The parser refuses code that is
     /// too deep, so that the passes that walk the tree never run out of stack.
     pub depth: u32,
-    /// A name read as a value in `show [1, 2]` or `show -1`, where a call
+    /// A name read as a value in `show [1 2]` or `show -1`, where a call
     /// without parentheses may start, only because the code gives this name a
     /// value at this other place (see `parser::command_at`): the checker
     /// warns when the name is not a value here (W011).

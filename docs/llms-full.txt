@@ -7,7 +7,7 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 ## The rules that differ from Python, JavaScript and Ruby
 
 1. No loops. Work on whole lists with `map`, `filter`, `fold`, `each`, `sum`, ranges (`1..10`), or write a recursive function. `for`, `while`, `break` do not exist.
-2. Values never change. A name is given a value once in a scope (`x = 1`, then `x = 2` is error E011). No `+=`, no `x++`, no `xs[0] = 1`. Functions such as `push(xs, 4)`, `put(record, "k", v)` or `set_at(xs, 0, 9)` give a new value and leave the old one as it was: give the result a name.
+2. Values never change. A name is given a value once in a scope (`x = 1`, then `x = 2` is error E011). No `+=`, no `x++`, no `xs[0] = 1`. Functions such as `push(xs 4)`, `put(record "k" v)` or `set_at(xs 0 9)` give a new value and leave the old one as it was: give the result a name.
 3. No `return`: the last expression of a function is its result. To stop early with an error, give back `Err(...)` and use `?`.
 4. No null: a value that may be missing is `Some(x)` or `None` (an Option); an operation that may fail gives `Ok(x)` or `Err(message)` (a Result). Handle them with `match`, `unwrap_or`, or `?`.
 5. No exceptions: errors are values (`Err(...)`); `fail("message")` stops the whole program.
@@ -18,8 +18,8 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 10. No braces or colons for blocks: a function body, `match`, `do` and blocks given to calls end with `end`.
 11. `value.f(args)` calls `f(value, args)`: `xs.map(f)` is `map(xs, f)`, `"hi".upper()` is `upper("hi")`, `xs.len` is `len(xs)`. Pipes too: `xs |> map(f)`.
 12. Choose by shape with `match value ... end` and cases `pattern -> result`.
-13. Records are `{name: "Ada", age: 36}`; read with `p.name`; a changed copy is `{..p, age: 37}`. Your own types: `type Shape = Circle(radius) | Rect(w, h)`. No classes, no `self`, no `new`.
-14. Tests are part of the language: `test "name" = assert_eq(actual, expected)`, run by `rythme test`.
+13. Records are `{name: "Ada", age: 36}`; read with `p.name`; a changed copy is `{..p age: 37}`. Your own types: `type Shape = Circle(radius) | Rect(w, h)`. No classes, no `self`, no `new`.
+14. Tests are part of the language: `test "name" = assert_eq(actual expected)`, run by `rythme test`.
 15. Several files: `use geometry` (the file `geometry.ry`), then `geometry.area(2)`. Names starting with `_` stay private to their file. No `import`.
 16. Comments start with `#`; `##` above a function or a type documents it.
 17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print x y`. Keep one where the next element starts with `-`, `[`, `(` or `..` and would otherwise continue the one before: `[x, -1]`, `[xs, [0]]`, `[0, ..rest]`. Values are still shown with commas: `print([1 2])` shows `[1, 2]`.
@@ -246,7 +246,7 @@ Packages: `rythme search WORDS` finds them in the package index, `rythme add NAM
 
 ### Written types (optional)
 
-`fn area(width: Int, height: Int) -> Int = width * height`, `total: Float = 0.0`, `List(Int)` or `[Int]`, `Option(Text)`, `Result(Int, Text)`, `{name: Text}`, `fn(Int) -> Int`. They are never needed; `rythme check` verifies them (E027). A type may take types: `type Tree(a) = Leaf | Node(left: Tree(a), value: a, right: Tree(a))`, then `fn total(t: Tree(Int)) -> Int`; fields keep their names, and a type variable is one lowercase letter (`a`, never `item` or `T`).
+`fn area(width: Int height: Int) -> Int = width * height`, `total: Float = 0.0`, `List(Int)` or `[Int]`, `Option(Text)`, `Result(Int, Text)`, `{name: Text}`, `fn(Int) -> Int`. They are never needed; `rythme check` verifies them (E027). A type may take types: `type Tree(a) = Leaf | Node(left: Tree(a), value: a, right: Tree(a))`, then `fn total(t: Tree(Int)) -> Int`; fields keep their names, and a type variable is one lowercase letter (`a`, never `item` or `T`).
 
 ### Input and output
 
@@ -264,7 +264,7 @@ Always available, no import. `f(x, y)` can also be written `x.f(y)` or `x |> f(y
 - `input(prompt)`: Shows the prompt, then reads a line typed on the keyboard and returns it as text.
 - `input_lines()`: Reads all the lines of the standard input, until its end: `Ok(list of texts)`, or `Err(message)` if it cannot be read.
 - `type_of(value)`: Returns the name of the type of a value: "Int", "Float", "Text", "Bool", "List", "Record", "Function", "Unit" (for `()`), "Symbol" (for `:ok`), "Option", "Result", or the name of your own type.
-- `help(value)`: Shows help: about a function (`help(map)`), a topic (`help("lists")`), or what you can do with a value (`help([1, 2])`).
+- `help(value)`: Shows help: about a function (`help(map)`), a topic (`help("lists")`), or what you can do with a value (`help([1 2])`).
 - `assert(condition, message)`: Stops with an error if the condition is false.
 - `assert_eq(actual, expected)`: Stops with an error showing both values if they are different.
 - `fail(message)`: Stops the program with an error message.
@@ -544,7 +544,7 @@ Always available, no import. `f(x, y)` can also be written `x.f(y)` or `x |> f(y
 - `bools()`: A generator of `true` and `false`.
 - `lists_of(generator, max_length)`: A generator of lists of at most `max_length` elements (10 if not given), each made by `generator`.
 - `one_of(values)`: A generator that picks one of the values of a list.
-- `records_of(fields)`: A generator of records, with a generator for each field: `records_of({name: texts(), age: ints(0, 120)})`.
+- `records_of(fields)`: A generator of records, with a generator for each field: `records_of({name: texts() age: ints(0 120)})`.
 
 ### Machine learning: vectors, matrices, statistics
 
@@ -626,13 +626,13 @@ Reserved because other languages use them (each gives a message saying what to w
 
 | Wrong (other languages) | Right in Rythme |
 |---|---|
-| `for x in xs: print(x)` / `xs.forEach(...)` | `xs.each do \|x\| print(x) end` or `each(xs, fn(x) = print(x))` |
+| `for x in xs: print(x)` / `xs.forEach(...)` | `xs.each do \|x\| print(x) end` or `each(xs fn(x) = print(x))` |
 | `for i in range(10)` | `(0..9).each do \|i\| ... end` (`1..10` includes both ends) |
-| `total = 0; for x in xs: total += x` | `total = sum(xs)` or `fold(xs, 0, fn(acc, x) = acc + x)` |
+| `total = 0; for x in xs: total += x` | `total = sum(xs)` or `fold(xs 0 fn(acc x) = acc + x)` |
 | `while n > 0: ...` | a recursive function: `fn countdown(n) = if n == 0 then ... else countdown(n - 1)` |
 | `x = x + 1` (again in the same scope), `x += 1`, `x++` | a new name: `next_x = x + 1` |
-| `xs.append(4)` / `xs.push(4)` alone on a line | `ys = push(xs, 4)` (the result is a new list; W008 warns when it is lost) |
-| `xs[0] = 9`, `p.age = 37` | `set_at(xs, 0, 9)`, `{..p, age: 37}` |
+| `xs.append(4)` / `xs.push(4)` alone on a line | `ys = push(xs 4)` (the result is a new list; W008 warns when it is lost) |
+| `xs[0] = 9`, `p.age = 37` | `set_at(xs 0 9)`, `{..p age: 37}` |
 | `return x` | `x` as the last line of the function |
 | `def f(x):` / `function f(x) {` / `const f = (x) => ...` | `fn f(x) = ...` or `fn f(x)` ... `end` |
 | `lambda x: x * 2` / `x => x * 2` | `fn(x) = x * 2` |
@@ -649,10 +649,10 @@ Reserved because other languages use them (each gives a message saying what to w
 | `str(3)` / `String(3)` / `3.toString()` | `text(3)` |
 | `int("3")` that may fail | `parse_int("3")` gives `Ok(3)` or `Err(...)`; `int(3.7)` cuts a number |
 | `s.toUpperCase()`, `s.strip()` | `upper(s)`, `trim(s)` (`upcase`, `strip` work too) |
-| `", ".join(xs)` | `join(xs, ", ")` |
-| `s.split(",")` | `split(s, ",")` |
-| `d["key"]` on a missing key, `d.get("k", 0)` | `get(d, "key")` gives an Option: `unwrap_or(get(d, "key"), 0)` |
-| `{"a": 1}` as a dictionary with any keys | a record `{a: 1}` for names, or `dict([["a", 1]])` |
+| `", ".join(xs)` | `join(xs ", ")` |
+| `s.split(",")` | `split(s ",")` |
+| `d["key"]` on a missing key, `d.get("k", 0)` | `get(d "key")` gives an Option: `unwrap_or(get(d "key") 0)` |
+| `{"a": 1}` as a dictionary with any keys | a record `{a: 1}` for names, or `dict([["a" 1]])` |
 | `class Point: ...` | `type Point = Point(x, y)` or a record `{x: 1, y: 2}` |
 | `import math` / `require "x"` | `use math` (a file `math.ry`), then `math.f(...)` |
 | `print("a", end="")` | `print("a")` writes a line; build the text first |

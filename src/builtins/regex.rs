@@ -1606,7 +1606,7 @@ pub fn span_in_text(span: Span, at: usize, len: usize) -> Option<Span> {
 // ----- the built-in functions ----------------------------------------------------
 
 thread_local! {
-    /// The last regexes used: `filter(lines, fn(l) = matches(l, "..."))` reads the regex once.
+    /// The last regexes used: `filter(lines fn(l) = matches(l "..."))` reads the regex once.
     static CACHE: RefCell<Vec<(Rc<str>, Rc<Regex>)>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -1719,7 +1719,7 @@ pub(super) fn split_by(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Valu
     let (s, re) = text_and_regex(a, "split_by", span)?;
     let mut parts = Vec::new();
     let mut from = 0;
-    // An empty match never cuts: `split_by(text, " *")` cuts at the spaces only.
+    // An empty match never cuts: `split_by(text " *")` cuts at the spaces only.
     for m in all(s, &re, span)?.chunks(2 * re.groups()) {
         let (start, end) = (m[0], m[1]);
         if start != end {

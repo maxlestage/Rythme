@@ -27,9 +27,9 @@ läuft, und eine Regelung für KI-Assistenten.
   Rust, ohne ihre Syntax und ohne ein Typsystem, mit dem man am ersten Tag
   kämpft. Typen sind optional: die Prüfung vor dem Ausführen findet sie
   selbst, und wenn der Kurs so weit ist, schreiben die Lernenden sie
-  (`fn area(w: Int, h: Int) -> Int`, `type Tree(a)`), und die Prüfung
+  (`fn area(w: Int h: Int) -> Int`, `type Tree(a)`), und die Prüfung
   kontrolliert sie.
-- **Tests sind eingebaut.** `test "..." = assert_eq(erhalten, erwartet)`
+- **Tests sind eingebaut.** `test "..." = assert_eq(erhalten erwartet)`
   neben dem Code, `rythme test datei.ry` zum Ausführen. Übungen können
   mit ihren Tests ausgeliefert werden.
 - **Eine Bibliothek, die die Lernenden wiedererkennen.** Texte, Listen,
@@ -54,7 +54,7 @@ läuft, und eine Regelung für KI-Assistenten.
 | 4 | Rekursion | Basisfall, Definitionen nach Fällen `fn fib(0) = 0`, Wächter | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
 | 5 | Listen | Literale, Bereiche `1..10`, Muster `[x, ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Funktionen höherer Ordnung | `map`, `filter`, `fold`, anonyme Funktionen, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
-| 7 | Records | `{name: ...}`, Zugriff auf Felder, `{..r, x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
+| 7 | Records | `{name: ...}`, Zugriff auf Felder, `{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | Eigene Typen | `type`, Konstruktoren, `match`, vergessene Fälle (W002), im Code geschriebene Typen | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
 | 9 | Rekursive Typen | Bäume, strukturelle Rekursion, Typen mit Parametern (`type Tree(a)`) | 24–25 | [`tree.ry`](../examples/tree.ry) |
 | 10 | Fehler als Werte | `Option`, `Result`, `?`, `unwrap_or` | 26–28 | [`results.ry`](../examples/results.ry) |

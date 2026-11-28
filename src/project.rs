@@ -1107,7 +1107,7 @@ code its official layout.
 - `src/main.ry`: the program; the other files of `src/` are modules: for
   `src/shapes.ry`, write `use shapes`, then `shapes.area(2)`. Names starting
   with `_` stay private to their file.
-- `tests/`: tests, written `test "name" = assert_eq(actual, expected)`; add
+- `tests/`: tests, written `test "name" = assert_eq(actual expected)`; add
   one for each new function.
 
 `rythme mcp` gives these commands to AI assistants through the Model Context

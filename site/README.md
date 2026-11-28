@@ -1,6 +1,6 @@
 # The Rythme website
 
-The website of Rythme, written in Rust with [Paquets](https://paquets-90dfc06b6fea.herokuapp.com/):
+The website of Rythme, written in Rust with [Paquets](https://github.com/maxlestage/Paquets):
 the server is a `paquets::App`, the pages are `paquets::Page`s built with active views,
 rendered on the server with their SEO tags and a strict Content-Security-Policy. What
 the pages do in the browser is Rust too, compiled to WebAssembly: the menus, the

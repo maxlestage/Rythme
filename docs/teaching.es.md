@@ -27,9 +27,9 @@ ejecuta el código, y una política para los asistentes de IA.
   sin su sintaxis ni un sistema de tipos contra el que luchar el primer
   día. Los tipos son opcionales: el verificador los encuentra solo, y
   cuando el curso llega ahí, los estudiantes los escriben
-  (`fn area(w: Int, h: Int) -> Int`, `type Tree(a)`) y el verificador los
+  (`fn area(w: Int h: Int) -> Int`, `type Tree(a)`) y el verificador los
   comprueba.
-- **Las pruebas vienen integradas.** `test "..." = assert_eq(obtenido, esperado)`
+- **Las pruebas vienen integradas.** `test "..." = assert_eq(obtenido esperado)`
   junto al código, `rythme test archivo.ry` para ejecutarlas. Los
   ejercicios pueden venir con sus pruebas.
 - **Una biblioteca que los estudiantes reconocen.** Textos, listas,
@@ -53,7 +53,7 @@ ejecuta el código, y una política para los asistentes de IA.
 | 4 | Recursión | caso base, definiciones por casos `fn fib(0) = 0`, guardas | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
 | 5 | Listas | literales, rangos `1..10`, patrones `[x, ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Funciones de orden superior | `map`, `filter`, `fold`, funciones anónimas, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
-| 7 | Registros | `{name: ...}`, acceso a los campos, `{..r, x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
+| 7 | Registros | `{name: ...}`, acceso a los campos, `{..r x: 1}` | 20–21 | [`students.ry`](../examples/students.ry) |
 | 8 | Tus propios tipos | `type`, constructores, `match`, casos olvidados (W002), tipos escritos en el código | 22–23 | [`shapes.ry`](../examples/shapes.ry) |
 | 9 | Tipos recursivos | árboles, recursión estructural, tipos con parámetros (`type Tree(a)`) | 24–25 | [`tree.ry`](../examples/tree.ry) |
 | 10 | Los errores como valores | `Option`, `Result`, `?`, `unwrap_or` | 26–28 | [`results.ry`](../examples/results.ry) |

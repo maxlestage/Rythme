@@ -52,8 +52,8 @@ pub(super) fn all_ok(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value
                 )
                 .at(span)
                 .help(t!(
-                    "to keep the values of a list of Options, use `filter_map(list, fn(x) = x)`",
-                    "pour garder les valeurs d'une liste d'Options, utilisez `filter_map(liste, fn(x) = x)`"
+                    "to keep the values of a list of Options, use `filter_map(list fn(x) = x)`",
+                    "pour garder les valeurs d'une liste d'Options, utilisez `filter_map(liste fn(x) = x)`"
                 ))
                 .boxed())
             }
