@@ -1,8 +1,9 @@
 name: Release
 
 # Builds Rythme's ready-to-use programs for Linux, macOS and Windows when a
-# version tag (like v1.1.0) is pushed, and puts them on Cloudflare R2, in the
-# bucket `rythme`, under releases/<tag>/ and releases/latest/, with SHA256SUMS
+# version tag (like v1.1.0) is pushed, or when started by hand (Actions →
+# Release → Run workflow, for the version of Cargo.toml), and puts them on
+# Cloudflare R2, in the bucket `rythme`, under releases/<tag>/ and releases/latest/, with SHA256SUMS
 # (the checksums that install.sh and install.ps1 verify). The installers
 # download from there. No GitHub release, Homebrew, winget or crates.io.
 # Needs the secrets R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (an R2 API token
@@ -12,6 +13,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,12 +29,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check the version
+        id: tag
         run: |
           crate="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-          if [ "v$crate" != "$GITHUB_REF_NAME" ]; then
+          # A tag must match Cargo.toml; started by hand, the version of Cargo.toml is used.
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$crate" != "$GITHUB_REF_NAME" ]; then
             echo "::error::the tag $GITHUB_REF_NAME does not match the version $crate of Cargo.toml"
             exit 1
           fi
+          echo "tag=v$crate" >> "$GITHUB_OUTPUT"
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
 
   build:
     name: Build (${{ matrix.target }})
@@ -87,9 +94,10 @@ jobs:
 
   publish:
     name: Publish on Cloudflare R2
-    needs: build
+    needs: [version, build]
     runs-on: ubuntu-latest
     env:
+      TAG: ${{ needs.version.outputs.tag }}
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       AWS_DEFAULT_REGION: auto
@@ -114,7 +122,7 @@ jobs:
       - name: Upload to R2 (releases/<tag>/, then releases/latest/)
         if: env.AWS_ACCESS_KEY_ID != ''
         run: |
-          for dest in "releases/$GITHUB_REF_NAME" releases/latest; do
+          for dest in "releases/$TAG" releases/latest; do
             age=31536000; [ "$dest" = releases/latest ] && age=300
             aws s3 cp dist "s3://$R2_BUCKET/$dest/" --recursive --endpoint-url "$R2_ENDPOINT" \
               --cache-control "public, max-age=$age" --only-show-errors
