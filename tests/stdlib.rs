@@ -40,6 +40,16 @@ const EFFECTS: &[&str] = &[
     "http_post",
     "print_error",
     "sleep",
+    "serve",
+    "clear_screen",
+    "move_cursor",
+    "hide_cursor",
+    "show_cursor",
+    "style",
+    "terminal_size",
+    "read_key",
+    "read_key_timeout",
+    "draw_screen",
 ];
 
 /// Runs a program inside this process and returns what it printed, or the error.

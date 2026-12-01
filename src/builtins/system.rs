@@ -129,6 +129,7 @@ pub(super) fn input_lines(it: &mut Interp, _: &[Value], span: Span) -> Fallible<
     if let Some(e) = in_browser(it, "input_lines", true) {
         return Ok(e);
     }
+    super::terminal::cooked();
     let mut lines = Vec::new();
     if crate::io::input_closed() {
         return Ok(it.ok(Value::list(lines)));

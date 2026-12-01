@@ -777,7 +777,8 @@ fn tame(src: String) -> String {
 /// Built-in functions that touch the world outside of the program are
 /// replaced: no files or folders, no keyboard, no `exit`, no output, no
 /// clock (`time`, `now` and `today` give fixed values), no environment
-/// variables, no command line (`args` and `options` see no words), no network.
+/// variables, no command line (`args` and `options` see no words), no network,
+/// no terminal (`style` gives its text, the keys and the size an `Err`).
 fn sandbox() -> &'static Vec<&'static Builtin> {
     static SANDBOX: OnceLock<Vec<&'static Builtin>> = OnceLock::new();
     fn quiet(_: &mut Interp, a: &[Value], _: Span) -> Fallible<Value> {
@@ -854,7 +855,7 @@ fn sandbox() -> &'static Vec<&'static Builtin> {
             _ => real(it, a, span),
         }
     }
-    let fakes: [(&str, builtins::BuiltinFn); 26] = [
+    let fakes: [(&str, builtins::BuiltinFn); 36] = [
         ("print", quiet),
         ("debug", same),
         ("input", empty_text),
@@ -881,6 +882,16 @@ fn sandbox() -> &'static Vec<&'static Builtin> {
         ("http_post", no_file),
         ("sleep", no_wait),
         ("uuid", identifier),
+        ("serve", no_file),
+        ("read_key", no_file),
+        ("read_key_timeout", no_file),
+        ("terminal_size", no_file),
+        ("clear_screen", quiet),
+        ("move_cursor", quiet),
+        ("hide_cursor", quiet),
+        ("show_cursor", quiet),
+        ("draw_screen", quiet),
+        ("style", same),
     ];
     SANDBOX.get_or_init(|| {
         fakes

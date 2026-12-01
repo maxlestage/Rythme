@@ -312,6 +312,16 @@ pub const BUILTINS: &[&str] = &[
     "parse_url",
     "parse_query",
     "format_query",
+    "serve",
+    "clear_screen",
+    "move_cursor",
+    "hide_cursor",
+    "show_cursor",
+    "style",
+    "terminal_size",
+    "read_key",
+    "read_key_timeout",
+    "draw_screen",
     "pi",
 ];
 

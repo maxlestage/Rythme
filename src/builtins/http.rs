@@ -36,7 +36,7 @@ pub(super) fn http_post(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Va
 }
 
 /// The headers given as argument `i`: a record or a dict of texts.
-fn headers(a: &[Value], i: usize, f: &str, span: Span) -> Fallible<Vec<(String, String)>> {
+pub(super) fn headers(a: &[Value], i: usize, f: &str, span: Span) -> Fallible<Vec<(String, String)>> {
     let pairs: Vec<(String, Value)> = match &a[i] {
         Value::Record(r) => r.iter().map(|(k, v)| (k.to_string(), v.clone())).collect(),
         Value::Dict(m) => {

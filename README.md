@@ -328,6 +328,8 @@ More: the [reference manual](docs/reference.md), [`examples/`](examples),
 | [`tictactoe.ry`](examples/tictactoe.ry) | minimax plays tic-tac-toe perfectly: recursion, set_at, max_by |
 | [`pathfinding.ry`](examples/pathfinding.ry) | the shortest way through a maze: breadth-first search, dict, put |
 | [`genetic.ry`](examples/genetic.ry) | a genetic algorithm evolves a sentence: selection, crossover, mutation |
+| [`snake.ry`](examples/snake.ry) | a game in the terminal: `read_key_timeout`, `draw_screen`, `style`, a new state at each step |
+| [`server.ry`](examples/server.ry) | a tiny web server: `serve`, a handler tested without any server, JSON |
 
 ## Editors
 

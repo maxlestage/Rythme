@@ -381,6 +381,26 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "機械学習",
         ],
     ),
+    ("server", &["serveur", "servidor", "http", "web", "webserver", "服务器", "サーバー"]),
+    (
+        "terminal",
+        &[
+            "term",
+            "console",
+            "tui",
+            "keyboard",
+            "keys",
+            "colors",
+            "clavier",
+            "touches",
+            "couleurs",
+            "teclado",
+            "tastatur",
+            "terminale",
+            "终端",
+            "ターミナル",
+        ],
+    ),
     ("repl", &["interactive", "interactif", "interactivo", "interaktiv", "interativo", "交互", "対話モード"]),
     (
         "fmt",
@@ -546,6 +566,8 @@ Topics (rythme help TOPIC)
   csv         the tables of spreadsheets: csv_parse, csv_records, csv_format
   random      chance, and the same draws again with a seed
   ml          machine learning and AI: vectors, statistics, slopes, charts, HTTP
+  server      a small web server: serve(port handler)
+  terminal    colors, the cursor, keys one at a time: menus and games
   repl        the interactive mode
   fmt         the official layout of the code (rythme fmt)
   doc         documentation from the ## comments (rythme doc)
@@ -608,6 +630,8 @@ Sujets (rythme help SUJET)
   csv         les tableaux des tableurs : csv_parse, csv_records, csv_format
   random      le hasard, et les mêmes tirages à nouveau avec une graine
   ml          apprentissage automatique et IA : vecteurs, statistiques, pentes, graphiques, HTTP
+  server      un petit serveur web : serve(port handler)
+  terminal    les couleurs, le curseur, les touches une à une : menus et jeux
   repl        le mode interactif
   fmt         la mise en forme officielle du code (rythme fmt)
   doc         la documentation tirée des commentaires ## (rythme doc)
@@ -1492,6 +1516,8 @@ fn topic_texts(name: &str) -> (&'static str, &'static str) {
         "csv" => (CSV_EN, CSV_FR),
         "random" => (RANDOM_EN, RANDOM_FR),
         "ml" => (ML_EN, ML_FR),
+        "server" => (SERVER_EN, SERVER_FR),
+        "terminal" => (TERMINAL_EN, TERMINAL_FR),
         "repl" => (REPL_EN, REPL_FR),
         "fmt" => (FMT_EN, FMT_FR),
         "doc" => (DOC_EN, DOC_FR),
@@ -2449,6 +2475,170 @@ matrice 2×3 par une matrice 2×2 »). Des programmes à lire : les exemples
 linear_regression, perceptron, xor_network, kmeans, knn, naive_bayes, markov,
 tictactoe, pathfinding et genetic ; les exercices 31 à 36 (rythme exercise
 list)."#;
+
+const SERVER_EN: &str = r#"A SMALL WEB SERVER
+
+serve(port handler) answers each request made to http://localhost:port with
+what the function handler gives for it. It runs until Ctrl-C.
+
+  fn answer(request) =
+    match request.path
+      "/" -> "Hello!"
+      "/hello" -> "Hello, {unwrap_or(get(request.query "name") "you")}!"
+      _ -> {status: 404 body: "Not found"}
+    end
+  serve(8080 answer)      # then open http://localhost:8080/hello?name=Ada
+
+The request: a record
+  method    "GET", "POST"...
+  path      "/hello" (decoded: %20 is a space)
+  query     dict("name" => "Ada"), from ?name=Ada
+  headers   dict("user-agent" => "..."), the names in lower case
+  body      the text sent (POST, PUT), "" otherwise
+
+The answer: a text (status 200), or a record whose fields may be left out
+  {status: 404 headers: {"content-type": "text/css"} body: "..."}
+  Without content-type: HTML if the body starts with <, JSON with { or [,
+  plain text otherwise. to_json(value) writes JSON; parse_json reads a body.
+
+serve gives Err(message) when it cannot listen (the port is already used).
+serve(8080 answer) answers this computer only; serve("0.0.0.0:8080" answer)
+answers the others too. Each request is written on the error output.
+
+One request at a time. A request that is not valid HTTP gets an answer 400
+(or 408, 411, 413, 431, 505) and the server goes on; a mistake in the
+handler answers 500 and stops the program with its message. The handler is
+an ordinary function: test it without any server.
+  request = {method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}
+  assert_eq(answer(request) "Hello!")
+Not available in the playground. A whole one: the example server."#;
+
+const SERVER_FR: &str = r#"UN PETIT SERVEUR WEB
+
+serve(port handler) répond à chaque requête faite à http://localhost:port
+par ce que la fonction handler donne pour elle. Il tourne jusqu'à Ctrl-C.
+
+  fn reponse(requete) =
+    match requete.path
+      "/" -> "Bonjour !"
+      "/salut" -> "Salut, {unwrap_or(get(requete.query "nom") "toi")} !"
+      _ -> {status: 404 body: "Introuvable"}
+    end
+  serve(8080 reponse)     # puis ouvrez http://localhost:8080/salut?nom=Ada
+
+La requête : un enregistrement
+  method    "GET", "POST"...
+  path      "/salut" (décodé : %20 est une espace)
+  query     dict("nom" => "Ada"), de ?nom=Ada
+  headers   dict("user-agent" => "..."), les noms en minuscules
+  body      le texte envoyé (POST, PUT), "" sinon
+
+La réponse : un texte (statut 200), ou un enregistrement dont les champs
+peuvent manquer
+  {status: 404 headers: {"content-type": "text/css"} body: "..."}
+  Sans content-type : du HTML si le corps commence par <, du JSON par { ou [,
+  du texte sinon. to_json(valeur) écrit du JSON ; parse_json lit un corps.
+
+serve donne Err(message) quand il ne peut pas écouter (le port est déjà pris).
+serve(8080 reponse) ne répond qu'à cet ordinateur ; serve("0.0.0.0:8080"
+reponse) répond aussi aux autres. Chaque requête est écrite sur la sortie
+d'erreur.
+
+Une requête à la fois. Une requête qui n'est pas du HTTP valide reçoit une
+réponse 400 (ou 408, 411, 413, 431, 505) et le serveur continue ; une erreur
+dans handler répond 500 et arrête le programme avec son message. handler est
+une fonction ordinaire : testez-la sans aucun serveur.
+  requete = {method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}
+  assert_eq(reponse(requete) "Bonjour !")
+Pas disponible dans le playground. Un serveur entier : l'exemple server."#;
+
+const TERMINAL_EN: &str = r#"THE TERMINAL: COLORS, CURSOR, KEYS
+
+For menus, games and tools that use the whole terminal.
+
+Colors and styles
+  print(style("Game over" [:bold :red]))
+  print(style("ok" :green) "all good")
+  colors       :black :red :green :yellow :blue :magenta :cyan :white :gray
+  backgrounds  :on_red, :on_blue... (the same colors)
+  styles       :bold :dim :italic :underline :reverse
+
+The screen
+  clear_screen()               # an empty screen, the cursor in the top left corner
+  move_cursor(row column)      # counted from 0: move_cursor(0 0) is the top left
+  hide_cursor()  show_cursor() # the end of the program shows it again
+  terminal_size()              # Ok({columns: 80, rows: 24}), or Err(message)
+  draw_screen(lines)           # a whole frame at once, without flicker
+
+Keys, one at a time, without Enter
+  read_key()                   # Ok("a"), Ok(:up)...: waits for a key
+  read_key_timeout(100)        # Ok(Some(key)), or Ok(None) after 100 ms
+  A character is a text: "a", "A", " ", "é". The other keys are symbols:
+  :up :down :left :right :enter :escape :backspace :tab :delete :insert
+  :home :end :page_up :page_down :f1 ... :f12 :ctrl_a ... :ctrl_z
+  The keys typed are not shown. Ctrl-C still stops the program, and the
+  terminal comes back as it was, as at the end of the program; `input`
+  reads whole lines again.
+
+A game: no loops, a function that calls itself with the next state
+  fn play(game) =
+    match read_key_timeout(150)
+      Ok(Some("q")) -> game.score
+      Ok(key) -> play(step(game key))   # key: Some(k), or None in time
+      Err(e) -> game.score
+    end
+  where step moves everything one step and draws the frame with draw_screen.
+
+Outside a terminal (a file, another program, the tests, the playground):
+style gives the text unchanged, clear_screen and move_cursor write nothing,
+draw_screen prints the lines, terminal_size and read_key give Err. NO_COLOR turns
+the colors off; CLICOLOR_FORCE=1 keeps them in a file.
+
+A whole game to read: the example snake."#;
+
+const TERMINAL_FR: &str = r#"LE TERMINAL : COULEURS, CURSEUR, TOUCHES
+
+Pour des menus, des jeux et des outils qui utilisent tout le terminal.
+
+Couleurs et styles
+  print(style("Perdu" [:bold :red]))
+  print(style("ok" :green) "tout va bien")
+  couleurs     :black :red :green :yellow :blue :magenta :cyan :white :gray
+  fonds        :on_red, :on_blue... (les mêmes couleurs)
+  styles       :bold :dim :italic :underline :reverse
+
+L'écran
+  clear_screen()               # un écran vide, le curseur en haut à gauche
+  move_cursor(ligne colonne)   # comptées à partir de 0 : move_cursor(0 0) est en haut à gauche
+  hide_cursor()  show_cursor() # la fin du programme le montre à nouveau
+  terminal_size()              # Ok({columns: 80, rows: 24}), ou Err(message)
+  draw_screen(lignes)          # une image entière d'un coup, sans clignotement
+
+Les touches, une à la fois, sans Entrée
+  read_key()                   # Ok("a"), Ok(:up)... : attend une touche
+  read_key_timeout(100)        # Ok(Some(touche)), ou Ok(None) après 100 ms
+  Un caractère est un texte : "a", "A", " ", "é". Les autres touches sont
+  des symboles : :up :down :left :right :enter :escape :backspace :tab
+  :delete :insert :home :end :page_up :page_down :f1 ... :f12 :ctrl_a ... :ctrl_z
+  Les touches tapées ne s'affichent pas. Ctrl-C arrête toujours le programme,
+  et le terminal redevient comme avant, comme à la fin du programme ; `input`
+  lit à nouveau des lignes entières.
+
+Un jeu : pas de boucles, une fonction qui s'appelle avec l'état suivant
+  fn jouer(partie) =
+    match read_key_timeout(150)
+      Ok(Some("q")) -> partie.score
+      Ok(touche) -> jouer(avancer(partie touche))   # touche : Some(t), ou None à temps
+      Err(e) -> partie.score
+    end
+  où avancer fait tout bouger d'un pas et dessine l'image avec draw_screen.
+
+Hors d'un terminal (un fichier, un autre programme, les tests, le playground) :
+style donne le texte tel quel, clear_screen et move_cursor n'écrivent rien,
+draw_screen affiche les lignes, terminal_size et read_key donnent Err. NO_COLOR
+enlève les couleurs ; CLICOLOR_FORCE=1 les garde dans un fichier.
+
+Un jeu entier à lire : l'exemple snake."#;
 
 const RANDOM_EN: &str = r#"RANDOM: CHANCE, AND THE SAME CHANCE AGAIN
 

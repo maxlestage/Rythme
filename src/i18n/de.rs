@@ -867,6 +867,8 @@ Topics (rythme help TOPIC)
   csv         the tables of spreadsheets: csv_parse, csv_records, csv_format
   random      chance, and the same draws again with a seed
   ml          machine learning and AI: vectors, statistics, slopes, charts, HTTP
+  server      a small web server: serve(port handler)
+  terminal    colors, the cursor, keys one at a time: menus and games
   repl        the interactive mode
   fmt         the official layout of the code (rythme fmt)
   doc         documentation from the ## comments (rythme doc)
@@ -929,6 +931,8 @@ Themen (rythme help THEMA)
   csv         die Tabellen der Tabellenkalkulation: csv_parse, csv_records, csv_format
   random      der Zufall, und dieselben Ziehungen erneut mit einem Startwert (seed)
   ml          maschinelles Lernen und KI: Vektoren, Statistik, Steigungen, Diagramme, HTTP
+  server      ein kleiner Webserver: serve(port handler)
+  terminal    Farben, der Cursor, Tasten einzeln: Menüs und Spiele
   repl        der interaktive Modus
   fmt         das offizielle Layout des Codes (rythme fmt)
   doc         Dokumentation aus den ##-Kommentaren (rythme doc)
@@ -9229,7 +9233,7 @@ Cursor und andere: siehe Handbuch, Abschnitt 7.10."#,
             "die sichere Verbindung (TLS) zu {host} ist fehlgeschlagen: {said}",
         ),
         ("the request to {host} failed: {said}", "die Anfrage an {host} ist fehlgeschlagen: {said}"),
-        ("The web: HTTP requests", "Das Web: HTTP-Anfragen"),
+        ("The web: HTTP requests and servers", "Das Web: HTTP-Anfragen und -Server"),
         (
             r#"Fetches a web address (http:// or https://): `Ok(text of the answer)`, or `Err(message)` when there is no network, the address is wrong, the server answers with an error (404...) or does not answer within 30 seconds. `headers` is a record of texts, like `{"accept": "application/json"}`. Uses the program curl; not available in the playground."#,
             r#"Ruft eine Webadresse ab (http:// oder https://): `Ok(Text der Antwort)` oder `Err(Meldung)`, wenn es kein Netz gibt, die Adresse falsch ist, der Server mit einem Fehler antwortet (404...) oder nicht innerhalb von 30 Sekunden antwortet. `headers` ist ein Datensatz von Texten, wie `{"accept": "application/json"}`. Benutzt das Programm curl; im Playground nicht verfügbar."#,
@@ -10819,5 +10823,196 @@ Es läuft ohne Rythme: {start}
         ("the SHA-256 checksum of {asset} is wrong (expected {expected}, got {actual}); nothing was built", "die SHA-256-Prüfsumme von {asset} ist falsch (erwartet {expected}, erhalten {actual}); nichts wurde erstellt"),
         ("it does not contain {name}", "es enthält kein {name}"),
         ("the rythme {version} of {target} cannot run programs made by `rythme build` (it was made before them); nothing was built", "das rythme {version} für {target} kann keine mit `rythme build` erstellten Programme starten (es ist älter als sie); nichts wurde erstellt"),
+        ("a port goes from 0 to 65535, not {p}", "ein Port geht von 0 bis 65535, nicht {p}"),
+        ("`serve` needs a port, like 8080, or an address, like \"0.0.0.0:8080\", not {got}", "`serve` braucht einen Port, wie 8080, oder eine Adresse, wie \"0.0.0.0:8080\", nicht {got}"),
+        ("Serving on http://{at} (Ctrl-C to stop)", "Server auf http://{at} (Strg-C zum Beenden)"),
+        ("{address} is already used by another program: choose another port, or stop that program", "{address} wird schon von einem anderen Programm benutzt: wähle einen anderen Port, oder beende dieses Programm"),
+        ("permission denied to listen on {address}: the ports below 1024 need special rights, choose one like 8080", "keine Berechtigung, auf {address} zu lauschen: die Ports unter 1024 brauchen besondere Rechte, wähle einen wie 8080"),
+        ("cannot listen on {address}: {e}", "kann nicht auf {address} lauschen: {e}"),
+        ("the function given to `serve` must return a text or a record {{status headers body}}, but it returned {got}", "die an `serve` übergebene Funktion muss einen Text oder einen Datensatz {{status headers body}} zurückgeben, gab aber {got} zurück"),
+        ("the status of a response is a whole number from 100 to 599, like 200 or 404, not {got}", "der Status einer Antwort ist eine ganze Zahl von 100 bis 599, wie 200 oder 404, nicht {got}"),
+        ("a header of a response cannot hold a line break or a control character, and its name is a word without `:` or space", "ein Header einer Antwort darf keinen Zeilenumbruch und kein Steuerzeichen enthalten, und sein Name ist ein Wort ohne `:` und ohne Leerzeichen"),
+        ("the body of a response is a text, not {got}: `to_json(value)` or `text(value)` makes one", "der Rumpf einer Antwort ist ein Text, nicht {got}: `to_json(wert)` oder `text(wert)` macht einen daraus"),
+        ("a response has the fields `status`, `headers` and `body`, not `{other}`", "eine Antwort hat die Felder `status`, `headers` und `body`, nicht `{other}`"),
+        ("`move_cursor` counts rows and columns from 0 (the top left corner), so it needs numbers from 0 to 99999, not {row} and {column}", "`move_cursor` zählt Zeilen und Spalten ab 0 (die linke obere Ecke), braucht also Zahlen von 0 bis 99999, nicht {row} und {column}"),
+        ("the output of the program is not a terminal (but a file, another program or a test), so it has no size", "die Ausgabe des Programms ist kein Terminal (sondern eine Datei, ein anderes Programm oder ein Test), sie hat also keine Größe"),
+        ("the terminal does not tell its size (the variables COLUMNS and LINES can give it)", "das Terminal nennt seine Größe nicht (die Variablen COLUMNS und LINES können sie angeben)"),
+        ("`style` needs a style like :red, or a list of styles like [:bold :green], not {got}", "`style` braucht einen Stil wie :red, oder eine Liste von Stilen wie [:bold :green], nicht {got}"),
+        ("unknown style `:{name}`: the styles are {styles}", "unbekannter Stil `:{name}`: die Stile sind {styles}"),
+        ("`{f}` reads the keys of a terminal, but this program does not run in one (its input or its output is a file, another program or a test): run it in a terminal, or read lines with `input`", "`{f}` liest die Tasten eines Terminals, aber dieses Programm läuft in keinem (seine Eingabe oder seine Ausgabe ist eine Datei, ein anderes Programm oder ein Test): starte es in einem Terminal, oder lies Zeilen mit `input`"),
+        ("`{f}` cannot read the keys one by one on this system: read lines with `input`", "`{f}` kann auf diesem System die Tasten nicht einzeln lesen: lies Zeilen mit `input`"),
+        ("`{f}` is not available in the browser: the playground has no terminal and no network. Run the program on your computer: rythme file.ry", "`{f}` ist im Browser nicht verfügbar: der Playground hat weder Terminal noch Netzwerk. Starte das Programm auf deinem Computer: rythme datei.ry"),
+        ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) has no keyboard and no network. Run it yourself: rythme file.ry", "`{f}` ist in der Sandbox nicht verfügbar: ein von einem Werkzeug gestartetes Programm (`--sandbox`) hat weder Tastatur noch Netzwerk. Starte es selbst: rythme datei.ry"),
+        ("the keyboard input was closed: no more keys to read", "die Tastatureingabe wurde geschlossen: keine Tasten mehr zu lesen"),
+        ("`read_key_timeout` waits a number of milliseconds from 0 to 86400000 (a day), not {ms}", "`read_key_timeout` wartet eine Anzahl Millisekunden von 0 bis 86400000 (ein Tag), nicht {ms}"),
+        ("cannot use the terminal: {e}", "kann das Terminal nicht benutzen: {e}"),
+        ("cannot read the keyboard: {e}", "kann die Tastatur nicht lesen: {e}"),
+        ("The terminal: screen, colors, keys", "Das Terminal: Bildschirm, Farben, Tasten"),
+        (r#"A SMALL WEB SERVER
+
+serve(port handler) answers each request made to http://localhost:port with
+what the function handler gives for it. It runs until Ctrl-C.
+
+  fn answer(request) =
+    match request.path
+      "/" -> "Hello!"
+      "/hello" -> "Hello, {unwrap_or(get(request.query "name") "you")}!"
+      _ -> {status: 404 body: "Not found"}
+    end
+  serve(8080 answer)      # then open http://localhost:8080/hello?name=Ada
+
+The request: a record
+  method    "GET", "POST"...
+  path      "/hello" (decoded: %20 is a space)
+  query     dict("name" => "Ada"), from ?name=Ada
+  headers   dict("user-agent" => "..."), the names in lower case
+  body      the text sent (POST, PUT), "" otherwise
+
+The answer: a text (status 200), or a record whose fields may be left out
+  {status: 404 headers: {"content-type": "text/css"} body: "..."}
+  Without content-type: HTML if the body starts with <, JSON with { or [,
+  plain text otherwise. to_json(value) writes JSON; parse_json reads a body.
+
+serve gives Err(message) when it cannot listen (the port is already used).
+serve(8080 answer) answers this computer only; serve("0.0.0.0:8080" answer)
+answers the others too. Each request is written on the error output.
+
+One request at a time. A request that is not valid HTTP gets an answer 400
+(or 408, 411, 413, 431, 505) and the server goes on; a mistake in the
+handler answers 500 and stops the program with its message. The handler is
+an ordinary function: test it without any server.
+  request = {method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}
+  assert_eq(answer(request) "Hello!")
+Not available in the playground. A whole one: the example server."#, r#"EIN KLEINER WEBSERVER
+
+serve(port handler) beantwortet jede Anfrage an http://localhost:port mit
+dem, was die Funktion handler für sie liefert. Er läuft bis Strg-C.
+
+  fn answer(request) =
+    match request.path
+      "/" -> "Hello!"
+      "/hello" -> "Hello, {unwrap_or(get(request.query "name") "you")}!"
+      _ -> {status: 404 body: "Not found"}
+    end
+  serve(8080 answer)      # dann http://localhost:8080/hello?name=Ada öffnen
+
+Die Anfrage: ein Datensatz
+  method    "GET", "POST"...
+  path      "/hello" (dekodiert: %20 ist ein Leerzeichen)
+  query     dict("name" => "Ada"), aus ?name=Ada
+  headers   dict("user-agent" => "..."), die Namen in Kleinbuchstaben
+  body      der gesendete Text (POST, PUT), sonst ""
+
+Die Antwort: ein Text (Status 200), oder ein Datensatz, dessen Felder fehlen dürfen
+  {status: 404 headers: {"content-type": "text/css"} body: "..."}
+  Ohne content-type: HTML, wenn der Rumpf mit < beginnt, JSON mit { oder [,
+  sonst Text. to_json(wert) schreibt JSON; parse_json liest einen Rumpf.
+
+serve gibt Err(meldung), wenn es nicht lauschen kann (der Port ist belegt).
+serve(8080 answer) antwortet nur diesem Computer; serve("0.0.0.0:8080" answer)
+antwortet auch den anderen. Jede Anfrage wird auf die Fehlerausgabe geschrieben.
+
+Eine Anfrage nach der anderen. Eine Anfrage, die kein gültiges HTTP ist,
+bekommt eine Antwort 400 (oder 408, 411, 413, 431, 505) und der Server läuft
+weiter; ein Fehler in handler antwortet 500 und beendet das Programm mit
+seiner Meldung. handler ist eine gewöhnliche Funktion: teste sie ohne Server.
+  request = {method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}
+  assert_eq(answer(request) "Hello!")
+Im Playground nicht verfügbar. Ein ganzer Server: das Beispiel server."#),
+        (r#"THE TERMINAL: COLORS, CURSOR, KEYS
+
+For menus, games and tools that use the whole terminal.
+
+Colors and styles
+  print(style("Game over" [:bold :red]))
+  print(style("ok" :green) "all good")
+  colors       :black :red :green :yellow :blue :magenta :cyan :white :gray
+  backgrounds  :on_red, :on_blue... (the same colors)
+  styles       :bold :dim :italic :underline :reverse
+
+The screen
+  clear_screen()               # an empty screen, the cursor in the top left corner
+  move_cursor(row column)      # counted from 0: move_cursor(0 0) is the top left
+  hide_cursor()  show_cursor() # the end of the program shows it again
+  terminal_size()              # Ok({columns: 80, rows: 24}), or Err(message)
+  draw_screen(lines)           # a whole frame at once, without flicker
+
+Keys, one at a time, without Enter
+  read_key()                   # Ok("a"), Ok(:up)...: waits for a key
+  read_key_timeout(100)        # Ok(Some(key)), or Ok(None) after 100 ms
+  A character is a text: "a", "A", " ", "é". The other keys are symbols:
+  :up :down :left :right :enter :escape :backspace :tab :delete :insert
+  :home :end :page_up :page_down :f1 ... :f12 :ctrl_a ... :ctrl_z
+  The keys typed are not shown. Ctrl-C still stops the program, and the
+  terminal comes back as it was, as at the end of the program; `input`
+  reads whole lines again.
+
+A game: no loops, a function that calls itself with the next state
+  fn play(game) =
+    match read_key_timeout(150)
+      Ok(Some("q")) -> game.score
+      Ok(key) -> play(step(game key))   # key: Some(k), or None in time
+      Err(e) -> game.score
+    end
+  where step moves everything one step and draws the frame with draw_screen.
+
+Outside a terminal (a file, another program, the tests, the playground):
+style gives the text unchanged, clear_screen and move_cursor write nothing,
+draw_screen prints the lines, terminal_size and read_key give Err. NO_COLOR turns
+the colors off; CLICOLOR_FORCE=1 keeps them in a file.
+
+A whole game to read: the example snake."#, r#"DAS TERMINAL: FARBEN, CURSOR, TASTEN
+
+Für Menüs, Spiele und Werkzeuge, die das ganze Terminal benutzen.
+
+Farben und Stile
+  print(style("Game over" [:bold :red]))
+  print(style("ok" :green) "all good")
+  Farben       :black :red :green :yellow :blue :magenta :cyan :white :gray
+  Hintergründe :on_red, :on_blue... (dieselben Farben)
+  Stile        :bold :dim :italic :underline :reverse
+
+Der Bildschirm
+  clear_screen()               # ein leerer Bildschirm, der Cursor oben links
+  move_cursor(row column)      # ab 0 gezählt: move_cursor(0 0) ist oben links
+  hide_cursor()  show_cursor() # das Ende des Programms zeigt ihn wieder
+  terminal_size()              # Ok({columns: 80, rows: 24}), oder Err(meldung)
+  draw_screen(lines)           # ein ganzes Bild auf einmal, ohne Flackern
+
+Tasten, eine nach der anderen, ohne Enter
+  read_key()                   # Ok("a"), Ok(:up)...: wartet auf eine Taste
+  read_key_timeout(100)        # Ok(Some(taste)), oder Ok(None) nach 100 ms
+  Ein Zeichen ist ein Text: "a", "A", " ", "é". Die anderen Tasten sind Symbole:
+  :up :down :left :right :enter :escape :backspace :tab :delete :insert
+  :home :end :page_up :page_down :f1 ... :f12 :ctrl_a ... :ctrl_z
+  Die getippten Tasten werden nicht angezeigt. Strg-C beendet das Programm
+  weiterhin, und das Terminal wird wieder wie vorher, wie am Ende des
+  Programms; `input` liest wieder ganze Zeilen.
+
+Ein Spiel: keine Schleifen, eine Funktion, die sich mit dem nächsten Zustand aufruft
+  fn play(game) =
+    match read_key_timeout(150)
+      Ok(Some("q")) -> game.score
+      Ok(key) -> play(step(game key))   # key: Some(t), oder None rechtzeitig
+      Err(e) -> game.score
+    end
+  wobei step alles um einen Schritt bewegt und das Bild mit draw_screen zeichnet.
+
+Außerhalb eines Terminals (eine Datei, ein anderes Programm, die Tests, der
+Playground): style gibt den Text unverändert, clear_screen und move_cursor
+schreiben nichts, draw_screen gibt die Zeilen aus, terminal_size und read_key geben
+Err. NO_COLOR schaltet die Farben ab; CLICOLOR_FORCE=1 behält sie in einer Datei.
+
+Ein ganzes Spiel zum Lesen: das Beispiel snake."#),
+        ("Starts a small web server on a port of this computer (with 8080: http://localhost:8080) and answers each request with what `handler` gives. It receives a record `{method path query headers body}` (`query` and `headers` are dicts of texts, the names of headers in lower case) and returns a text, or a record `{status headers body}` (each field may be left out). Runs until Ctrl-C, one request at a time; gives `Err(message)` if the port cannot be used. An address like \"0.0.0.0:8080\" also answers other computers. Not available in the playground.", "Startet einen kleinen Webserver auf einem Port dieses Computers (mit 8080: http://localhost:8080) und beantwortet jede Anfrage mit dem, was `handler` liefert. Er erhält einen Datensatz `{method path query headers body}` (`query` und `headers` sind Dicts von Texten, die Namen der Header in Kleinbuchstaben) und gibt einen Text zurück, oder einen Datensatz `{status headers body}` (jedes Feld darf fehlen). Läuft bis Strg-C, eine Anfrage nach der anderen; gibt `Err(meldung)`, wenn der Port nicht benutzt werden kann. Eine Adresse wie \"0.0.0.0:8080\" antwortet auch anderen Computern. Im Playground nicht verfügbar."),
+        ("Clears the screen of the terminal and puts the cursor in the top left corner. Does nothing when the output is not a terminal (a file, another program).", "Löscht den Bildschirm des Terminals und setzt den Cursor in die linke obere Ecke. Tut nichts, wenn die Ausgabe kein Terminal ist (eine Datei, ein anderes Programm)."),
+        ("Puts the cursor of the terminal at a row and a column, counted from 0 from the top left corner: what is printed next starts there. Does nothing when the output is not a terminal.", "Setzt den Cursor des Terminals auf eine Zeile und eine Spalte, ab 0 von der linken oberen Ecke gezählt: was danach ausgegeben wird, beginnt dort. Tut nichts, wenn die Ausgabe kein Terminal ist."),
+        ("Hides the cursor of the terminal, for a game or an animation. `show_cursor` shows it again, and so does the end of the program (Ctrl-C too).", "Versteckt den Cursor des Terminals, für ein Spiel oder eine Animation. `show_cursor` zeigt ihn wieder, ebenso das Ende des Programms (auch Strg-C)."),
+        ("Shows the cursor of the terminal again, after `hide_cursor`.", "Zeigt den Cursor des Terminals wieder, nach `hide_cursor`."),
+        ("The text with a color or a style for the terminal: a style like `:red`, or a list like `[:bold :green]`. Colors: :black :red :green :yellow :blue :magenta :cyan :white :gray; backgrounds: :on_red, :on_blue... (the same colors); styles: :bold :dim :italic :underline :reverse. When the output is not a terminal, or `NO_COLOR` is set, gives the text unchanged.", "Der Text mit einer Farbe oder einem Stil für das Terminal: ein Stil wie `:red`, oder eine Liste wie `[:bold :green]`. Farben: :black :red :green :yellow :blue :magenta :cyan :white :gray; Hintergründe: :on_red, :on_blue... (dieselben Farben); Stile: :bold :dim :italic :underline :reverse. Wenn die Ausgabe kein Terminal ist oder `NO_COLOR` gesetzt ist, gibt den Text unverändert zurück."),
+        ("The size of the terminal, in characters: `Ok({columns rows})`, or `Err(message)` when the output is not a terminal.", "Die Größe des Terminals, in Zeichen: `Ok({columns rows})`, oder `Err(meldung)`, wenn die Ausgabe kein Terminal ist."),
+        ("Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`. A key is a text for a character (\"a\", \"A\", \" \", \"é\") and a symbol for the others: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 to :f12, :ctrl_a to :ctrl_z. `Err(message)` when the program does not run in a terminal. Ctrl-C still stops the program.", "Wartet auf eine Taste der Tastatur und gibt sie sofort zurück, ohne Enter und ohne sie anzuzeigen: `Ok(taste)`. Eine Taste ist ein Text für ein Zeichen (\"a\", \"A\", \" \", \"é\") und ein Symbol für die anderen: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 bis :f12, :ctrl_a bis :ctrl_z. `Err(meldung)`, wenn das Programm nicht in einem Terminal läuft. Strg-C beendet das Programm weiterhin."),
+        ("Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time. For a game that goes on between the keys.", "Wie `read_key`, wartet aber höchstens `ms` Millisekunden: `Ok(Some(taste))`, oder `Ok(None)`, wenn rechtzeitig keine Taste gedrückt wurde. Für ein Spiel, das zwischen den Tasten weiterläuft."),
+        ("Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.", "Zeichnet einen ganzen Bildschirm auf einmal, von der linken oberen Ecke des Terminals: jedes Element der Liste auf seiner Zeile (so gezeigt, wie `print` es zeigt), der Rest jeder Zeile und des Bildschirms gelöscht. Ein Spiel zeichnet so jedes seiner Bilder, ohne Flackern. Wenn die Ausgabe kein Terminal ist, gibt es die Zeilen aus."),
     ],
 }

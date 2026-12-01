@@ -33,6 +33,35 @@ executable that runs the program on a computer without Rythme.
   end (the length of the payload and the marker `%RYTHME-PROGRAM%`); the
   program writes its files once in a cache folder named by their SHA-256.
 
+### The terminal and a small web server
+
+Programs for the terminal (menus, games) and small servers, with nothing
+more than the standard library of Rust and the system's C library (or the
+console of Windows).
+
+- `rythme help terminal`: `style(text styles)` (colors and styles, like
+  `[:bold :red]`), `clear_screen()`, `move_cursor(row column)`,
+  `hide_cursor()`, `show_cursor()`, `draw_screen(lines)` (a whole frame at once,
+  without flicker) and `terminal_size()` (`Ok({columns rows})`).
+- `read_key()` reads one key without Enter: `Ok("a")`, `Ok(:up)`,
+  `Ok(:enter)`... and `read_key_timeout(ms)` gives `Ok(Some(key))` or
+  `Ok(None)`, for a game that goes on between the keys. The terminal is in
+  raw mode from the first key read (termios on Unix, `SetConsoleMode` on
+  Windows); `input`, the end of the program and Ctrl-C give it back, and
+  show the cursor again.
+- Outside a terminal (a file, a pipe, the tests), `style` gives the text
+  unchanged, the cursor functions write nothing, `draw_screen` prints the lines,
+  and the keys and the size give `Err(message)`. `NO_COLOR` and
+  `CLICOLOR_FORCE` are respected.
+- `rythme help server`: `serve(port handler)`, a small HTTP/1.1 server on
+  `std::net`. The handler receives `{method path query headers body}` and
+  returns a text or `{status headers body}`. A bad request gets its error
+  status (400, 408, 411, 413, 431, 505) and the server goes on; a mistake in
+  the handler answers 500 and stops the program.
+- In the playground and with `--sandbox`, these functions give an `Err` that
+  says so, like `http_get`.
+- The examples `snake` (a game) and `server`.
+
 ## [1.1.0] - 2026-12-01
 
 ### Its own installers, on Cloudflare R2

@@ -89,6 +89,14 @@ const NOT_CALLED: &[&str] = &[
     "debug",
     "http_get",
     "http_post",
+    "serve",
+    "clear_screen",
+    "move_cursor",
+    "hide_cursor",
+    "show_cursor",
+    "read_key",
+    "read_key_timeout",
+    "draw_screen",
 ];
 
 fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {

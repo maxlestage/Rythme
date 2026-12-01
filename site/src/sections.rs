@@ -158,8 +158,8 @@ pub const INDEX_TEMPLATE: &str = "https://github.com/maxlestage/Rythme/tree/mast
 pub const EXERCISES_DIR: &str = "https://github.com/maxlestage/Rythme/tree/master/docs/exercises";
 
 /// The anchors of the groups of built-in functions, in the order of `Category::ALL`.
-const CATEGORY_IDS: [&str; 12] =
-    ["basics", "numbers", "text", "lists", "records", "dicts", "options", "files", "dates", "tests", "ml", "web"];
+const CATEGORY_IDS: [&str; 13] =
+    ["basics", "numbers", "text", "lists", "records", "dicts", "options", "files", "dates", "tests", "ml", "web", "terminal"];
 
 // ----- From the interpreter -------------------------------------------------------------------
 

@@ -867,6 +867,8 @@ Topics (rythme help TOPIC)
   csv         the tables of spreadsheets: csv_parse, csv_records, csv_format
   random      chance, and the same draws again with a seed
   ml          machine learning and AI: vectors, statistics, slopes, charts, HTTP
+  server      a small web server: serve(port handler)
+  terminal    colors, the cursor, keys one at a time: menus and games
   repl        the interactive mode
   fmt         the official layout of the code (rythme fmt)
   doc         documentation from the ## comments (rythme doc)
@@ -929,6 +931,8 @@ A specific function: rythme help map
   csv         电子表格中的表格：csv_parse、csv_records、csv_format
   random      随机，以及用种子再次得到相同的抽取结果
   ml          机器学习与人工智能：向量、统计、斜率、图表、HTTP
+  server      一个小型 Web 服务器：serve(port handler)
+  terminal    颜色、光标、逐个读取按键：菜单和游戏
   repl        交互模式
   fmt         代码的官方格式（rythme fmt）
   doc         根据 ## 注释生成文档（rythme doc）
@@ -8979,7 +8983,7 @@ Cursor 等：见手册第 7.10 节。"#,
         ("no answer from {host} in time (30 seconds)", "{host} 未能及时响应（30 秒）"),
         ("the secure connection (TLS) to {host} failed: {said}", "与 {host} 的安全连接（TLS）失败：{said}"),
         ("the request to {host} failed: {said}", "对 {host} 的请求失败：{said}"),
-        ("The web: HTTP requests", "网络：HTTP 请求"),
+        ("The web: HTTP requests and servers", "网络：HTTP 请求与服务器"),
         (
             r#"Fetches a web address (http:// or https://): `Ok(text of the answer)`, or `Err(message)` when there is no network, the address is wrong, the server answers with an error (404...) or does not answer within 30 seconds. `headers` is a record of texts, like `{"accept": "application/json"}`. Uses the program curl; not available in the playground."#,
             r#"获取一个网址（http:// 或 https://）：返回 `Ok(响应文本)`；当没有网络、地址错误、服务器返回错误（404……）或 30 秒内没有响应时，返回 `Err(消息)`。`headers` 是由文本组成的记录，如 `{"accept": "application/json"}`。使用 curl 程序；在 playground 中不可用。"#,
@@ -10539,5 +10543,193 @@ It runs without Rythme: {start}
         ("the SHA-256 checksum of {asset} is wrong (expected {expected}, got {actual}); nothing was built", "{asset} 的 SHA-256 校验和不对（应为 {expected}，实际为 {actual}）；没有构建任何东西"),
         ("it does not contain {name}", "其中没有 {name}"),
         ("the rythme {version} of {target} cannot run programs made by `rythme build` (it was made before them); nothing was built", "{target} 的 rythme {version} 无法运行 `rythme build` 制作的程序（它比这个功能更早）；没有构建任何东西"),
+        ("a port goes from 0 to 65535, not {p}", "端口的范围是 0 到 65535，不能是 {p}"),
+        ("`serve` needs a port, like 8080, or an address, like \"0.0.0.0:8080\", not {got}", "`serve` 需要一个端口（如 8080）或一个地址（如 \"0.0.0.0:8080\"），而不是 {got}"),
+        ("Serving on http://{at} (Ctrl-C to stop)", "服务器运行在 http://{at}（按 Ctrl-C 停止）"),
+        ("{address} is already used by another program: choose another port, or stop that program", "{address} 已被另一个程序占用：请换一个端口，或停止那个程序"),
+        ("permission denied to listen on {address}: the ports below 1024 need special rights, choose one like 8080", "没有权限监听 {address}：1024 以下的端口需要特殊权限，请选择像 8080 这样的端口"),
+        ("cannot listen on {address}: {e}", "无法监听 {address}：{e}"),
+        ("the function given to `serve` must return a text or a record {{status headers body}}, but it returned {got}", "传给 `serve` 的函数必须返回一个文本或一个记录 {{status headers body}}，但它返回了 {got}"),
+        ("the status of a response is a whole number from 100 to 599, like 200 or 404, not {got}", "响应的状态是 100 到 599 之间的整数，如 200 或 404，而不是 {got}"),
+        ("a header of a response cannot hold a line break or a control character, and its name is a word without `:` or space", "响应的头不能包含换行符或控制字符，头的名称是一个不含 `:` 和空格的词"),
+        ("the body of a response is a text, not {got}: `to_json(value)` or `text(value)` makes one", "响应的正文是一个文本，而不是 {got}：`to_json(value)` 或 `text(value)` 可以生成一个"),
+        ("a response has the fields `status`, `headers` and `body`, not `{other}`", "响应的字段是 `status`、`headers` 和 `body`，而不是 `{other}`"),
+        ("`move_cursor` counts rows and columns from 0 (the top left corner), so it needs numbers from 0 to 99999, not {row} and {column}", "`move_cursor` 从 0 开始计算行和列（左上角），所以需要 0 到 99999 之间的数，而不是 {row} 和 {column}"),
+        ("the output of the program is not a terminal (but a file, another program or a test), so it has no size", "程序的输出不是终端（而是文件、另一个程序或测试），所以没有大小"),
+        ("the terminal does not tell its size (the variables COLUMNS and LINES can give it)", "终端没有告知它的大小（变量 COLUMNS 和 LINES 可以提供）"),
+        ("`style` needs a style like :red, or a list of styles like [:bold :green], not {got}", "`style` 需要一个样式（如 :red）或一个样式列表（如 [:bold :green]），而不是 {got}"),
+        ("unknown style `:{name}`: the styles are {styles}", "未知样式 `:{name}`：可用的样式有 {styles}"),
+        ("`{f}` reads the keys of a terminal, but this program does not run in one (its input or its output is a file, another program or a test): run it in a terminal, or read lines with `input`", "`{f}` 读取终端的按键，但这个程序不在终端中运行（它的输入或输出是文件、另一个程序或测试）：请在终端中运行它，或用 `input` 读取行"),
+        ("`{f}` cannot read the keys one by one on this system: read lines with `input`", "`{f}` 在这个系统上无法逐个读取按键：请用 `input` 读取行"),
+        ("`{f}` is not available in the browser: the playground has no terminal and no network. Run the program on your computer: rythme file.ry", "`{f}` 在浏览器中不可用：playground 没有终端也没有网络。请在你的电脑上运行程序：rythme file.ry"),
+        ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) has no keyboard and no network. Run it yourself: rythme file.ry", "`{f}` 在沙箱中不可用：由工具运行的程序（`--sandbox`）没有键盘也没有网络。请自己运行它：rythme file.ry"),
+        ("the keyboard input was closed: no more keys to read", "键盘输入已关闭：没有更多按键可读"),
+        ("`read_key_timeout` waits a number of milliseconds from 0 to 86400000 (a day), not {ms}", "`read_key_timeout` 等待的毫秒数范围是 0 到 86400000（一天），不能是 {ms}"),
+        ("cannot use the terminal: {e}", "无法使用终端：{e}"),
+        ("cannot read the keyboard: {e}", "无法读取键盘：{e}"),
+        ("The terminal: screen, colors, keys", "终端：屏幕、颜色、按键"),
+        (r#"A SMALL WEB SERVER
+
+serve(port handler) answers each request made to http://localhost:port with
+what the function handler gives for it. It runs until Ctrl-C.
+
+  fn answer(request) =
+    match request.path
+      "/" -> "Hello!"
+      "/hello" -> "Hello, {unwrap_or(get(request.query "name") "you")}!"
+      _ -> {status: 404 body: "Not found"}
+    end
+  serve(8080 answer)      # then open http://localhost:8080/hello?name=Ada
+
+The request: a record
+  method    "GET", "POST"...
+  path      "/hello" (decoded: %20 is a space)
+  query     dict("name" => "Ada"), from ?name=Ada
+  headers   dict("user-agent" => "..."), the names in lower case
+  body      the text sent (POST, PUT), "" otherwise
+
+The answer: a text (status 200), or a record whose fields may be left out
+  {status: 404 headers: {"content-type": "text/css"} body: "..."}
+  Without content-type: HTML if the body starts with <, JSON with { or [,
+  plain text otherwise. to_json(value) writes JSON; parse_json reads a body.
+
+serve gives Err(message) when it cannot listen (the port is already used).
+serve(8080 answer) answers this computer only; serve("0.0.0.0:8080" answer)
+answers the others too. Each request is written on the error output.
+
+One request at a time. A request that is not valid HTTP gets an answer 400
+(or 408, 411, 413, 431, 505) and the server goes on; a mistake in the
+handler answers 500 and stops the program with its message. The handler is
+an ordinary function: test it without any server.
+  request = {method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}
+  assert_eq(answer(request) "Hello!")
+Not available in the playground. A whole one: the example server."#, r#"一个小型 WEB 服务器
+
+serve(port handler) 用函数 handler 给出的内容回答发往
+http://localhost:port 的每个请求。它一直运行到按下 Ctrl-C。
+
+  fn answer(request) =
+    match request.path
+      "/" -> "Hello!"
+      "/hello" -> "Hello, {unwrap_or(get(request.query "name") "you")}!"
+      _ -> {status: 404 body: "Not found"}
+    end
+  serve(8080 answer)      # 然后打开 http://localhost:8080/hello?name=Ada
+
+请求：一个记录
+  method    "GET"、"POST"...
+  path      "/hello"（已解码：%20 是空格）
+  query     dict("name" => "Ada")，来自 ?name=Ada
+  headers   dict("user-agent" => "...")，名称为小写
+  body      发送的文本（POST、PUT），否则为 ""
+
+回答：一个文本（状态 200），或一个字段可以省略的记录
+  {status: 404 headers: {"content-type": "text/css"} body: "..."}
+  没有 content-type 时：正文以 < 开头为 HTML，以 { 或 [ 开头为 JSON，
+  否则为纯文本。to_json(value) 写出 JSON；parse_json 读取正文。
+
+无法监听时（端口已被占用），serve 给出 Err(message)。
+serve(8080 answer) 只回答本机；serve("0.0.0.0:8080" answer) 也回答其他电脑。
+每个请求都写在错误输出上。
+
+一次处理一个请求。不是有效 HTTP 的请求会得到 400（或 408、411、413、431、
+505）的回答，服务器继续运行；handler 中的错误会回答 500，并带着错误信息
+停止程序。handler 是普通函数：不需要服务器就能测试它。
+  request = {method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}
+  assert_eq(answer(request) "Hello!")
+在 playground 中不可用。完整的服务器：示例 server。"#),
+        (r#"THE TERMINAL: COLORS, CURSOR, KEYS
+
+For menus, games and tools that use the whole terminal.
+
+Colors and styles
+  print(style("Game over" [:bold :red]))
+  print(style("ok" :green) "all good")
+  colors       :black :red :green :yellow :blue :magenta :cyan :white :gray
+  backgrounds  :on_red, :on_blue... (the same colors)
+  styles       :bold :dim :italic :underline :reverse
+
+The screen
+  clear_screen()               # an empty screen, the cursor in the top left corner
+  move_cursor(row column)      # counted from 0: move_cursor(0 0) is the top left
+  hide_cursor()  show_cursor() # the end of the program shows it again
+  terminal_size()              # Ok({columns: 80, rows: 24}), or Err(message)
+  draw_screen(lines)           # a whole frame at once, without flicker
+
+Keys, one at a time, without Enter
+  read_key()                   # Ok("a"), Ok(:up)...: waits for a key
+  read_key_timeout(100)        # Ok(Some(key)), or Ok(None) after 100 ms
+  A character is a text: "a", "A", " ", "é". The other keys are symbols:
+  :up :down :left :right :enter :escape :backspace :tab :delete :insert
+  :home :end :page_up :page_down :f1 ... :f12 :ctrl_a ... :ctrl_z
+  The keys typed are not shown. Ctrl-C still stops the program, and the
+  terminal comes back as it was, as at the end of the program; `input`
+  reads whole lines again.
+
+A game: no loops, a function that calls itself with the next state
+  fn play(game) =
+    match read_key_timeout(150)
+      Ok(Some("q")) -> game.score
+      Ok(key) -> play(step(game key))   # key: Some(k), or None in time
+      Err(e) -> game.score
+    end
+  where step moves everything one step and draws the frame with draw_screen.
+
+Outside a terminal (a file, another program, the tests, the playground):
+style gives the text unchanged, clear_screen and move_cursor write nothing,
+draw_screen prints the lines, terminal_size and read_key give Err. NO_COLOR turns
+the colors off; CLICOLOR_FORCE=1 keeps them in a file.
+
+A whole game to read: the example snake."#, r#"终端：颜色、光标、按键
+
+用于使用整个终端的菜单、游戏和工具。
+
+颜色和样式
+  print(style("Game over" [:bold :red]))
+  print(style("ok" :green) "all good")
+  颜色         :black :red :green :yellow :blue :magenta :cyan :white :gray
+  背景         :on_red、:on_blue...（同样的颜色）
+  样式         :bold :dim :italic :underline :reverse
+
+屏幕
+  clear_screen()               # 清空屏幕，光标在左上角
+  move_cursor(row column)      # 从 0 开始计数：move_cursor(0 0) 是左上角
+  hide_cursor()  show_cursor() # 程序结束时会重新显示光标
+  terminal_size()              # Ok({columns: 80, rows: 24})，或 Err(message)
+  draw_screen(lines)           # 一次画出整个画面，不闪烁
+
+按键，一次一个，不用按回车
+  read_key()                   # Ok("a")、Ok(:up)...：等待一个按键
+  read_key_timeout(100)        # Ok(Some(key))，或 100 毫秒后 Ok(None)
+  字符是文本："a"、"A"、" "、"é"。其他按键是符号：
+  :up :down :left :right :enter :escape :backspace :tab :delete :insert
+  :home :end :page_up :page_down :f1 ... :f12 :ctrl_a ... :ctrl_z
+  按下的键不会显示。Ctrl-C 仍然会停止程序，终端会恢复原样，就像程序结束时
+  一样；`input` 重新读取整行。
+
+一个游戏：没有循环，一个用下一个状态调用自己的函数
+  fn play(game) =
+    match read_key_timeout(150)
+      Ok(Some("q")) -> game.score
+      Ok(key) -> play(step(game key))   # key：Some(k)，或超时为 None
+      Err(e) -> game.score
+    end
+  其中 step 让一切前进一步，并用 draw_screen 画出画面。
+
+不在终端中时（文件、另一个程序、测试、playground）：style 原样返回文本，
+clear_screen 和 move_cursor 什么也不写，draw_screen 输出各行，terminal_size 和
+read_key 给出 Err。NO_COLOR 关闭颜色；CLICOLOR_FORCE=1 在文件中保留颜色。
+
+一个可以阅读的完整游戏：示例 snake。"#),
+        ("Starts a small web server on a port of this computer (with 8080: http://localhost:8080) and answers each request with what `handler` gives. It receives a record `{method path query headers body}` (`query` and `headers` are dicts of texts, the names of headers in lower case) and returns a text, or a record `{status headers body}` (each field may be left out). Runs until Ctrl-C, one request at a time; gives `Err(message)` if the port cannot be used. An address like \"0.0.0.0:8080\" also answers other computers. Not available in the playground.", "在本机的一个端口上启动一个小型 Web 服务器（用 8080：http://localhost:8080），用 `handler` 给出的内容回答每个请求。它接收一个记录 `{method path query headers body}`（`query` 和 `headers` 是文本字典，头的名称为小写），返回一个文本，或一个记录 `{status headers body}`（每个字段都可以省略）。一直运行到 Ctrl-C，一次处理一个请求；端口无法使用时给出 `Err(message)`。像 \"0.0.0.0:8080\" 这样的地址也会回答其他电脑。在 playground 中不可用。"),
+        ("Clears the screen of the terminal and puts the cursor in the top left corner. Does nothing when the output is not a terminal (a file, another program).", "清空终端屏幕，并把光标放到左上角。输出不是终端时（文件、另一个程序）什么也不做。"),
+        ("Puts the cursor of the terminal at a row and a column, counted from 0 from the top left corner: what is printed next starts there. Does nothing when the output is not a terminal.", "把终端的光标放到某一行某一列，从左上角开始、从 0 计数：之后输出的内容从那里开始。输出不是终端时什么也不做。"),
+        ("Hides the cursor of the terminal, for a game or an animation. `show_cursor` shows it again, and so does the end of the program (Ctrl-C too).", "隐藏终端的光标，用于游戏或动画。`show_cursor` 会重新显示它，程序结束时也会（Ctrl-C 也一样）。"),
+        ("Shows the cursor of the terminal again, after `hide_cursor`.", "在 `hide_cursor` 之后重新显示终端的光标。"),
+        ("The text with a color or a style for the terminal: a style like `:red`, or a list like `[:bold :green]`. Colors: :black :red :green :yellow :blue :magenta :cyan :white :gray; backgrounds: :on_red, :on_blue... (the same colors); styles: :bold :dim :italic :underline :reverse. When the output is not a terminal, or `NO_COLOR` is set, gives the text unchanged.", "为终端加上颜色或样式的文本：一个样式如 `:red`，或一个列表如 `[:bold :green]`。颜色：:black :red :green :yellow :blue :magenta :cyan :white :gray；背景：:on_red、:on_blue...（同样的颜色）；样式：:bold :dim :italic :underline :reverse。输出不是终端或设置了 `NO_COLOR` 时，原样返回文本。"),
+        ("The size of the terminal, in characters: `Ok({columns rows})`, or `Err(message)` when the output is not a terminal.", "终端的大小，以字符计：`Ok({columns rows})`，输出不是终端时为 `Err(message)`。"),
+        ("Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`. A key is a text for a character (\"a\", \"A\", \" \", \"é\") and a symbol for the others: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 to :f12, :ctrl_a to :ctrl_z. `Err(message)` when the program does not run in a terminal. Ctrl-C still stops the program.", "等待键盘上的一个按键并立即给出，不用按回车，也不显示它：`Ok(key)`。字符按键是文本（\"a\"、\"A\"、\" \"、\"é\"），其他按键是符号：:up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down，:f1 到 :f12，:ctrl_a 到 :ctrl_z。程序不在终端中运行时为 `Err(message)`。Ctrl-C 仍然会停止程序。"),
+        ("Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time. For a game that goes on between the keys.", "和 `read_key` 一样，但最多等待 `ms` 毫秒：`Ok(Some(key))`，或者在时间内没有按键时为 `Ok(None)`。用于在按键之间继续运行的游戏。"),
+        ("Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.", "从终端的左上角开始，一次画出整个屏幕：列表的每个元素占一行（按 `print` 的方式显示），每行的其余部分和屏幕的其余部分都被清除。游戏用它画出每一帧，不会闪烁。输出不是终端时，输出这些行。"),
     ],
 }
