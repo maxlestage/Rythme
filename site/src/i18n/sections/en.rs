@@ -102,6 +102,7 @@ pub const EN: Sections = Sections {
         "Machine learning",
         "The web",
         "The terminal",
+        "Windows",
     ],
     ref_example: "Example",
     ref_jump: "Jump to a group",

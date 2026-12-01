@@ -10775,5 +10775,166 @@ CLICOLOR_FORCE=1 はファイルでも色を残す。
         ("Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`. A key is a text for a character (\"a\", \"A\", \" \", \"é\") and a symbol for the others: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 to :f12, :ctrl_a to :ctrl_z. `Err(message)` when the program does not run in a terminal. Ctrl-C still stops the program.", "キーボードのキーを待ち、Enter なしで、表示せずにすぐ返す：`Ok(key)`。文字のキーはテキスト（\"a\"、\"A\"、\" \"、\"é\"）、ほかのキーはシンボル：:up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down、:f1 から :f12、:ctrl_a から :ctrl_z。プログラムが端末で動いていないときは `Err(message)`。Ctrl-C は今まで通りプログラムを止める。"),
         ("Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time. For a game that goes on between the keys.", "`read_key` と同じだが、最大 `ms` ミリ秒だけ待つ：`Ok(Some(key))`、時間内にキーが押されなければ `Ok(None)`。キーの合間も動き続けるゲームのために。"),
         ("Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.", "端末の左上の角から、画面全体を一度に描く：リストの各要素をそれぞれの行に（`print` と同じ表示で）、各行の残りと画面の残りは消す。ゲームはこうして各フレームをちらつきなしで描く。出力が端末でないときは、行を出力する。"),
+        // src/window/, src/builtins/window.rs, src/help/window.rs: windows, drawings, games and applications
+        ("`{f}`: {} is not a color", "`{f}`：{} は色ではありません"),
+        ("a color is a name (`:red`, `:light_blue`...), a text `\"#ff8800\"`, or a record `{{r: 255 g: 136 b: 0}}` (with `a` for the opacity, from 0 to 255)", "色は名前（`:red`、`:light_blue`…）、テキスト `\"#ff8800\"`、またはレコード `{{r: 255 g: 136 b: 0}}`（不透明度は `a` で、0 から 255）です"),
+        ("the names of colors: {}", "色の名前：{}"),
+        ("`{f}` needs a list of points, each `[x y]` or `{{x y}}`: `[[0 0] [50 0] [25 40]]`", "`{f}` には点のリストが必要です。各点は `[x y]` または `{{x y}}`：`[[0 0] [50 0] [25 40]]`"),
+        ("`{f}` draws shapes, but got {}", "`{f}` は図形を描きますが、{} を受け取りました"),
+        ("give a list of shapes made by `rect`, `circle`, `line`, `polygon` and `text_at`: `[rect(0 0 100 50 :blue) circle(50 25 10 :red)]`", "`rect`、`circle`、`line`、`polygon`、`text_at` で作った図形のリストを渡してください：`[rect(0 0 100 50 :blue) circle(50 25 10 :red)]`"),
+        ("`{f}`: the field `{k}` of a shape is a number, not {}", "`{f}`：図形のフィールド `{k}` は数値です。{} ではありません"),
+        ("`{f}`: this shape has no field `{k}`: {}", "`{f}`：この図形にはフィールド `{k}` がありません：{}"),
+        ("`list_box`: the selected item is a position (-1 or `None` for none), or `Some(position)`", "`list_box`：選ばれた項目は位置（なしは -1 または `None`）、または `Some(位置)` です"),
+        ("`{f}` shows widgets, but got {}", "`{f}` はウィジェットを表示しますが、{} を受け取りました"),
+        ("give widgets made by `label`, `button`, `text_field`, `checkbox`, `list_box`, `row` and `column` (a list is a column)", "`label`、`button`、`text_field`、`checkbox`、`list_box`、`row`、`column` で作ったウィジェットを渡してください（リストは列です）"),
+        ("`{f}`: the {what} is a whole number of pixels from 1 to {MAX_SIDE}, not {}", "`{f}`：寸法 `{what}` は 1 から {MAX_SIDE} までの整数のピクセル数です。{} ではありません"),
+        ("`{f}` needs an image made by `render`, not {}", "`{f}` には `render` で作った画像が必要です。{} ではありません"),
+        ("`{f}` has no setting `{k}`: the settings are {}", "`{f}` に設定 `{k}` はありません：設定は {} です"),
+        ("`{f}`: `fps` is a number of frames per second from 1 to 240, not {}", "`{f}`：`fps` は 1 秒あたり 1 から 240 フレームの数値です。{} ではありません"),
+        ("`{f}`: `events` is a list of events, not {}", "`{f}`：`events` はイベントのリストです。{} ではありません"),
+        ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot open a window. Give `events` to replay, or run it yourself: rythme file.ry", "`{f}` はサンドボックスでは使えません：ツールが起動したプログラム（`--sandbox`）はウィンドウを開けません。再生する `events` を渡すか、自分で実行してください：rythme file.ry"),
+        ("`{f}` cannot replay the event {}", "`{f}` はイベント {} を再生できません"),
+        ("the events of an app are `{{click: {{x: 10 y: 20}}}}`, `{{text: \"hello\"}}`, `{{key: :enter}}` and `{{move: {{x: 10 y: 20}}}}`", "アプリのイベントは `{{click: {{x: 10 y: 20}}}}`、`{{text: \"こんにちは\"}}`、`{{key: :enter}}`、`{{move: {{x: 10 y: 20}}}}` です"),
+        ("Windows: drawings, games and applications", "ウィンドウ：描画、ゲーム、アプリケーション"),
+        (r#"windows (play, app): yes
+"#, r#"ウィンドウ（play、app）：あり
+"#),
+        (r#"windows (play, app): no, built without the feature `window`
+"#, r#"ウィンドウ（play、app）：なし、機能 `window` なしでビルド
+"#),
+        (r#"
+More topics
+  window      windows: drawings, games and desktop applications (play, app)
+"#, r#"
+その他のトピック
+  window      ウィンドウ：描画、ゲーム、デスクトップアプリ（play、app）
+"#),
+        ("a window is already open: show one window at a time", "すでにウィンドウが開いています：ウィンドウは一度に一つずつ表示してください"),
+        ("this build of Rythme has no windows (it was built without the feature `window`, or runs in a browser): draw without a window with `render` and `save_png`, or give `events` to replay", "この Rythme にはウィンドウがありません（機能 `window` なしでビルドされたか、ブラウザで動いています）：`render` と `save_png` でウィンドウなしに描くか、再生する `events` を渡してください"),
+        ("windows open only in the `rythme` program: run the file with `rythme file.ry`", "ウィンドウは `rythme` プログラムの中でだけ開きます：`rythme file.ry` でファイルを実行してください"),
+        ("the window could not be opened", "ウィンドウを開けませんでした"),
+        ("the window could not be opened: {e} (is there a screen? on Linux, X11 or Wayland must be running)", "ウィンドウを開けませんでした：{e}（画面はありますか？ Linux では X11 か Wayland が動いている必要があります）"),
+        (r##"WINDOWS: DRAWINGS, GAMES AND APPLICATIONS
+
+A program with a window is written like the rest of Rythme, with values and
+functions, in the style of Elm: a first state, a function that gives the
+next state for each event, and a function that gives what to show. Nothing
+changes in place: `play` and `app` keep the last state.
+
+A game or an animation: play(settings init step draw)
+  fn step(game event) = match event
+    {key: :escape} -> :quit                  # stops: play gives Ok(game)
+    {key: :left} -> {..game x: game.x - 10}
+    {tick keys} -> {..game y: game.y + 100 * tick}   # each frame
+    {click} -> {..game x: click.x}
+    _ -> game
+  end
+  fn draw(game) = [rect(0 0 640 480 :navy) circle(game.x game.y 20 :yellow)]
+  play({width: 640 height: 480 title: "Ball"} {x: 320 y: 0} step draw)
+
+  Events: {tick: seconds keys: [keys held]}, {key: "a"} or {key: :left},
+  {key_up: key}, {click: {x y}}, {release: {x y}}, {move: {x y}}.
+  Keys: "a" to "z", "0" to "9", :left :right :up :down :space :enter
+  :escape :backspace :tab :delete :shift :control :alt :f1 ... :f12.
+  Settings: width, height, title, fps (60), background, events.
+
+Shapes: records, changed with {..shape field: value}
+  rect(x y width height color)      circle(x y radius color)
+  line(x1 y1 x2 y2 color)           polygon([[x y] [x y] ...] color)
+  text_at(x y text color size)      {..circle(50 50 9 :red) fill: false}
+  Colors: :red, :light_blue, "#ff8800", {r: 255 g: 136 b: 0 a: 128}.
+  A list may hold lists of shapes; the last ones are drawn on top.
+
+A desktop application: app(settings init step view)
+  type Msg = Edit(text) | Add | Toggle(position) | Choose(position)
+  fn view(s) = [label("Shopping") row([text_field(s.draft Edit Add)
+    button("Add" Add)]) checkbox("Urgent" s.urgent Toggle(0))
+    list_box(s.items s.chosen Choose)]
+  A click or a key sends the message of its widget to step(state message).
+  text_field(value on_change on_enter): on_change(new text) at each key.
+  A list of widgets is a column; row([...]) puts them side by side.
+
+Without a window: tests, the playground, pictures for a document
+  play({events: [:tick {key: :left} :tick]} init step draw)  # Ok(state)
+  app({events: [{click: {x: 30 y: 60}} {text: "milk"} {key: :enter}]}
+    init step view)
+  image = render(200 100 draw(state))   # {width height pixels checksum}
+  pixel(image 10 10)                    # Some("#e62937")
+  save_png(image "frame.png")
+  RYTHME_SCREENSHOT=frame.png rythme game.ry    # one frame, no window
+
+Name your function `step`, not `update`: `update` is already a function of
+Rythme, for dictionaries. Examples: examples/window/pong.ry (a game) and
+examples/window/todo.ry (an application)."##, r##"ウィンドウ：描画、ゲーム、アプリケーション
+
+ウィンドウのあるプログラムも、Rythme のほかの部分と同じく、値と関数で
+Elm のスタイルで書きます：最初の状態、イベントごとに次の状態を返す関数、
+そして表示するものを返す関数です。その場で変わるものはありません：
+`play` と `app` が最後の状態を保ちます。
+
+ゲームやアニメーション：play(settings init step draw)
+  fn step(game event) = match event
+    {key: :escape} -> :quit                  # 終了：play は Ok(game)
+    {key: :left} -> {..game x: game.x - 10}
+    {tick keys} -> {..game y: game.y + 100 * tick}   # 毎フレーム
+    {click} -> {..game x: click.x}
+    _ -> game
+  end
+  fn draw(game) = [rect(0 0 640 480 :navy) circle(game.x game.y 20 :yellow)]
+  play({width: 640 height: 480 title: "Ball"} {x: 320 y: 0} step draw)
+
+  イベント：{tick: 秒数 keys: [押されているキー]}、{key: "a"} または
+  {key: :left}、{key_up: キー}、{click: {x y}}、{release: {x y}}、
+  {move: {x y}}。
+  キー："a" から "z"、"0" から "9"、:left :right :up :down :space :enter
+  :escape :backspace :tab :delete :shift :control :alt :f1 ... :f12。
+  設定：width、height、title、fps（60）、background、events。
+
+図形：レコードで、{..図形 フィールド: 値} で変更します
+  rect(x y width height color)      circle(x y radius color)
+  line(x1 y1 x2 y2 color)           polygon([[x y] [x y] ...] color)
+  text_at(x y text color size)      {..circle(50 50 9 :red) fill: false}
+  色：:red、:light_blue、"#ff8800"、{r: 255 g: 136 b: 0 a: 128}。
+  リストには図形のリストを入れられます。後のものが上に描かれます。
+
+デスクトップアプリ：app(settings init step view)
+  type Msg = Edit(text) | Add | Toggle(position) | Choose(position)
+  fn view(s) = [label("Shopping") row([text_field(s.draft Edit Add)
+    button("Add" Add)]) checkbox("Urgent" s.urgent Toggle(0))
+    list_box(s.items s.chosen Choose)]
+  クリックやキーは、そのウィジェットのメッセージを step(状態 メッセージ)
+  に送ります。
+  text_field(value on_change on_enter)：キーごとに on_change(新しいテキスト)。
+  ウィジェットのリストは列です。row([...]) は横に並べます。
+
+ウィンドウなし：テスト、playground、文書のための画像
+  play({events: [:tick {key: :left} :tick]} init step draw)  # Ok(state)
+  app({events: [{click: {x: 30 y: 60}} {text: "milk"} {key: :enter}]}
+    init step view)
+  image = render(200 100 draw(state))   # {width height pixels checksum}
+  pixel(image 10 10)                    # Some("#e62937")
+  save_png(image "frame.png")
+  RYTHME_SCREENSHOT=frame.png rythme game.ry    # 1 フレーム、ウィンドウなし
+
+関数の名前は `update` ではなく `step` にしてください：`update` はすでに
+Rythme の関数（辞書用）です。例：examples/window/pong.ry（ゲーム）と
+examples/window/todo.ry（アプリケーション）。"##),
+        ("Opens a window and runs a game or an animation. In the style of Elm, `init` is the first state; `update(state event)` gives the next state for each event; `draw(state)` gives the list of shapes to show. Events: `{tick: seconds keys: [...]}` at each frame (with the keys held down), `{key: \"a\"}` or `{key: :left}`, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`, `{move: {x y}}`. Settings: `{width height title fps background}` (640 × 480, 60 frames per second if not given). Ends with `Ok(last state)` when the window is closed or `update` gives `:quit`, `Err(message)` if no window can be opened. With `events: [...]` in the settings (`:tick` for one frame), it runs them without a window: for tests.", "ウィンドウを開いて、ゲームやアニメーションを動かします。Elm のスタイルで、`init` は最初の状態、`update(状態 イベント)` はイベントごとに次の状態を返し、`draw(状態)` は表示する図形のリストを返します。イベント：毎フレームの `{tick: 秒数 keys: [...]}`（押されているキー付き）、`{key: \"a\"}` または `{key: :left}`、`{key_up: k}`、`{click: {x y}}`、`{release: {x y}}`、`{move: {x y}}`。設定：`{width height title fps background}`（省略時は 640 × 480、毎秒 60 フレーム）。ウィンドウが閉じられるか `update` が `:quit` を返すと `Ok(最後の状態)` で終わり、ウィンドウを開けなければ `Err(メッセージ)` です。設定に `events: [...]` があると（`:tick` で 1 フレーム）、ウィンドウなしでそれを実行します：テスト用です。"),
+        ("Opens a desktop application. In the style of Elm, `init` is the first state; `view(state)` gives its widgets (`label`, `button`, `text_field`, `checkbox`, `list_box`, `row`, `column`; a list is a column); a click or a key gives the message of its widget, and `update(state message)` gives the next state. Settings: `{width height title background}` (480 × 360 if not given). Ends with `Ok(last state)` when the window is closed or `update` gives `:quit`, `Err(message)` if no window can be opened. With `events: [...]` in the settings (`{click: {x y}}`, `{text: \"...\"}`, `{key: :enter}`), it runs them without a window: for tests.", "デスクトップアプリを開きます。Elm のスタイルで、`init` は最初の状態、`view(状態)` はそのウィジェット（`label`、`button`、`text_field`、`checkbox`、`list_box`、`row`、`column`。リストは列）を返します。クリックやキーはそのウィジェットのメッセージになり、`update(状態 メッセージ)` が次の状態を返します。設定：`{width height title background}`（省略時は 480 × 360）。ウィンドウが閉じられるか `update` が `:quit` を返すと `Ok(最後の状態)` で終わり、ウィンドウを開けなければ `Err(メッセージ)` です。設定に `events: [...]` があると（`{click: {x y}}`、`{text: \"...\"}`、`{key: :enter}`）、ウィンドウなしでそれを実行します：テスト用です。"),
+        ("A rectangle to draw, its top-left corner at (x, y): a record `{shape: :rect x y width height color fill thickness}`. The color is a name (`:red`), a text `\"#ff8800\"` or a record `{r g b}` (black if not given). For its outline only: `{..rect(...) fill: false thickness: 2}`.", "描く長方形で、左上の角が (x, y)：レコード `{shape: :rect x y width height color fill thickness}`。色は名前（`:red`）、テキスト `\"#ff8800\"`、またはレコード `{r g b}`（省略時は黒）。輪郭だけなら：`{..rect(...) fill: false thickness: 2}`。"),
+        ("A disc to draw, centered at (x, y): `{shape: :circle x y radius color fill thickness}`. For a circle only: `{..circle(...) fill: false}`.", "描く円板で、中心が (x, y)：`{shape: :circle x y radius color fill thickness}`。円周だけなら：`{..circle(...) fill: false}`。"),
+        ("A line to draw, from (x1, y1) to (x2, y2): `{shape: :line x1 y1 x2 y2 color thickness}`; `{..line(...) thickness: 4}` makes it thicker.", "描く線で、(x1, y1) から (x2, y2) まで：`{shape: :line x1 y1 x2 y2 color thickness}`。`{..line(...) thickness: 4}` で太くなります。"),
+        ("A polygon to draw, through a list of points `[x y]` (or `{x y}`), the last one joined to the first: `{shape: :polygon points color fill thickness}`.", "描く多角形で、点 `[x y]`（または `{x y}`）のリストを通り、最後の点は最初の点とつながります：`{shape: :polygon points color fill thickness}`。"),
+        ("A text to draw, its top-left corner at (x, y), `size` pixels high (16 if not given; multiples of 8 are the sharpest), with the font built into Rythme: `{shape: :text x y text color size}`.", "描くテキストで、左上の角が (x, y)、高さ `size` ピクセル（省略時は 16。8 の倍数が最もくっきりします）、Rythme に組み込まれたフォントで：`{shape: :text x y text color size}`。"),
+        ("Draws a picture without a window: shapes (a list of them), or widgets laid out as `app` shows them. Gives the image `{width height pixels checksum}`: `pixels` holds the color `0xRRGGBB` of each pixel, line after line, and `checksum` the SHA-256 of its pixels, to compare drawings in tests. `pixel` reads one; `save_png` writes it in a file.", "ウィンドウなしで絵を描きます：図形（そのリスト）、または `app` が表示するように配置したウィジェット。画像 `{width height pixels checksum}` を返します：`pixels` は各ピクセルの色 `0xRRGGBB` を行ごとに持ち、`checksum` はそのピクセルの SHA-256 で、テストで描画を比べるためのものです。`pixel` は一つを読み、`save_png` はファイルに書きます。"),
+        ("The color of the pixel (x, y) of an image made by `render`, as a text `\"#rrggbb\"`: `Some(color)`, or `None` outside of the image.", "`render` で作った画像のピクセル (x, y) の色をテキスト `\"#rrggbb\"` で：`Some(色)`、画像の外なら `None`。"),
+        ("Writes an image made by `render` in a PNG file: `Ok(())`, or `Err(message)`. To show a drawing in a document, or a frame of a game: `RYTHME_SCREENSHOT=frame.png rythme game.ry` writes the first frame of `play` or `app` without a window.", "`render` で作った画像を PNG ファイルに書きます：`Ok(())` または `Err(メッセージ)`。文書に描画やゲームの 1 フレームを載せるには：`RYTHME_SCREENSHOT=frame.png rythme game.ry` が `play` や `app` の最初のフレームをウィンドウなしで書きます。"),
+        ("A text shown by `app`: `{widget: :label text}`.", "`app` が表示するテキスト：`{widget: :label text}`。"),
+        ("A button of `app`: a click on it sends `message` to `update`.", "`app` のボタン：クリックすると `message` を `update` に送ります。"),
+        ("A text field of `app`, showing `value`. Each change sends the message `on_change(new text)` (a function, often a constructor), and the Enter key sends `on_enter` if given. `{..text_field(...) width: 300 placeholder: \"Name\"}` changes its width and its hint.", "`value` を表示する `app` のテキスト欄。変更のたびにメッセージ `on_change(新しいテキスト)`（関数で、多くはコンストラクタ）を送り、`on_enter` があれば Enter キーでそれを送ります。`{..text_field(...) width: 300 placeholder: \"名前\"}` で幅とヒントを変えます。"),
+        ("A checkbox of `app`, checked or not as `checked` says: a click on it sends `message`, and `update` decides what changes.", "`checked` のとおりにチェックされる `app` のチェックボックス：クリックすると `message` を送り、何が変わるかは `update` が決めます。"),
+        ("A list of `app` whose items can be chosen. `selected` is the position of the chosen one (-1 or `None` for none), and a click on an item sends the message `on_select(position)`.", "項目を選べる `app` のリスト。`selected` は選ばれた項目の位置（なしは -1 または `None`）で、項目をクリックするとメッセージ `on_select(位置)` を送ります。"),
+        ("Widgets of `app` side by side, from left to right.", "横に並べた `app` のウィジェット、左から右へ。"),
+        ("Widgets of `app` one under the other (a list of widgets is a column too).", "縦に並べた `app` のウィジェット（ウィジェットのリストも列です）。"),
     ],
 }

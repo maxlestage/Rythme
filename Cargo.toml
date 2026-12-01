@@ -39,10 +39,20 @@ rythme-macros = { path = "macros", version = "1.1.0" }
 # WebAssembly, which fetches the catalog of its page: every language compiled in
 # would be most of its download.
 runtime-catalogs = []
+# Windows: `play` (2D drawings and games) and `app` (desktop applications) open a
+# real window, through minifb. Without it (and in WebAssembly), the functions exist,
+# draw without a window (`render`, the `events` of a replay) and say that this build
+# has no windows.
+window = ["dep:minifb"]
+default = ["window"]
 
 # The interactive mode needs a terminal; the web playground (wasm32) has none.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rustyline = "19"
+# A window and its pixels, the keyboard and the mouse, on Linux (X11 and Wayland, loaded
+# while running: no development package needed to build), macOS and Windows. Rythme
+# draws every pixel itself (src/window/).
+minifb = { version = "0.29", optional = true }
 
 [profile.release]
 opt-level = 3

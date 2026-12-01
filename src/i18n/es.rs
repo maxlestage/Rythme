@@ -10979,5 +10979,165 @@ Un juego completo para leer: el ejemplo snake."#),
         ("Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`. A key is a text for a character (\"a\", \"A\", \" \", \"é\") and a symbol for the others: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 to :f12, :ctrl_a to :ctrl_z. `Err(message)` when the program does not run in a terminal. Ctrl-C still stops the program.", "Espera una tecla del teclado y la da enseguida, sin Intro y sin mostrarla: `Ok(tecla)`. Una tecla es un texto para un carácter (\"a\", \"A\", \" \", \"é\") y un símbolo para las demás: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 a :f12, :ctrl_a a :ctrl_z. `Err(mensaje)` cuando el programa no se ejecuta en una terminal. Ctrl-C sigue deteniendo el programa."),
         ("Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time. For a game that goes on between the keys.", "Como `read_key`, pero espera como mucho `ms` milisegundos: `Ok(Some(tecla))`, u `Ok(None)` cuando no se pulsó ninguna tecla a tiempo. Para un juego que sigue entre las teclas."),
         ("Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.", "Dibuja una pantalla entera de una vez, desde la esquina superior izquierda de la terminal: cada elemento de la lista en su línea (mostrado como lo muestra `print`), el resto de cada línea y de la pantalla borrado. Un juego dibuja así cada una de sus imágenes, sin parpadeo. Cuando la salida no es una terminal, muestra las líneas."),
+        // src/window/, src/builtins/window.rs, src/help/window.rs: windows, drawings, games and applications
+        ("`{f}`: {} is not a color", "`{f}`: {} no es un color"),
+        ("a color is a name (`:red`, `:light_blue`...), a text `\"#ff8800\"`, or a record `{{r: 255 g: 136 b: 0}}` (with `a` for the opacity, from 0 to 255)", "un color es un nombre (`:red`, `:light_blue`...), un texto `\"#ff8800\"`, o un registro `{{r: 255 g: 136 b: 0}}` (con `a` para la opacidad, de 0 a 255)"),
+        ("the names of colors: {}", "los nombres de los colores: {}"),
+        ("`{f}` needs a list of points, each `[x y]` or `{{x y}}`: `[[0 0] [50 0] [25 40]]`", "`{f}` necesita una lista de puntos, cada uno `[x y]` o `{{x y}}`: `[[0 0] [50 0] [25 40]]`"),
+        ("`{f}` draws shapes, but got {}", "`{f}` dibuja formas, pero recibió {}"),
+        ("give a list of shapes made by `rect`, `circle`, `line`, `polygon` and `text_at`: `[rect(0 0 100 50 :blue) circle(50 25 10 :red)]`", "da una lista de formas hechas con `rect`, `circle`, `line`, `polygon` y `text_at`: `[rect(0 0 100 50 :blue) circle(50 25 10 :red)]`"),
+        ("`{f}`: the field `{k}` of a shape is a number, not {}", "`{f}`: el campo `{k}` de una forma es un número, no {}"),
+        ("`{f}`: this shape has no field `{k}`: {}", "`{f}`: esta forma no tiene campo `{k}`: {}"),
+        ("`list_box`: the selected item is a position (-1 or `None` for none), or `Some(position)`", "`list_box`: el elemento elegido es una posición (-1 o `None` para ninguno), o `Some(posición)`"),
+        ("`{f}` shows widgets, but got {}", "`{f}` muestra widgets, pero recibió {}"),
+        ("give widgets made by `label`, `button`, `text_field`, `checkbox`, `list_box`, `row` and `column` (a list is a column)", "da widgets hechos con `label`, `button`, `text_field`, `checkbox`, `list_box`, `row` y `column` (una lista es una columna)"),
+        ("`{f}`: the {what} is a whole number of pixels from 1 to {MAX_SIDE}, not {}", "`{f}`: la dimensión `{what}` es un número entero de píxeles de 1 a {MAX_SIDE}, no {}"),
+        ("`{f}` needs an image made by `render`, not {}", "`{f}` necesita una imagen hecha con `render`, no {}"),
+        ("`{f}` has no setting `{k}`: the settings are {}", "`{f}` no tiene el ajuste `{k}`: los ajustes son {}"),
+        ("`{f}`: `fps` is a number of frames per second from 1 to 240, not {}", "`{f}`: `fps` es un número de imágenes por segundo de 1 a 240, no {}"),
+        ("`{f}`: `events` is a list of events, not {}", "`{f}`: `events` es una lista de eventos, no {}"),
+        ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot open a window. Give `events` to replay, or run it yourself: rythme file.ry", "`{f}` no está disponible en el entorno aislado: un programa lanzado por una herramienta (`--sandbox`) no puede abrir una ventana. Da `events` para reproducir, o lánzalo tú mismo: rythme archivo.ry"),
+        ("`{f}` cannot replay the event {}", "`{f}` no puede reproducir el evento {}"),
+        ("the events of an app are `{{click: {{x: 10 y: 20}}}}`, `{{text: \"hello\"}}`, `{{key: :enter}}` and `{{move: {{x: 10 y: 20}}}}`", "los eventos de una app son `{{click: {{x: 10 y: 20}}}}`, `{{text: \"hola\"}}`, `{{key: :enter}}` y `{{move: {{x: 10 y: 20}}}}`"),
+        ("Windows: drawings, games and applications", "Ventanas: dibujos, juegos y aplicaciones"),
+        (r#"windows (play, app): yes
+"#, r#"ventanas (play, app): sí
+"#),
+        (r#"windows (play, app): no, built without the feature `window`
+"#, r#"ventanas (play, app): no, compilado sin la característica `window`
+"#),
+        (r#"
+More topics
+  window      windows: drawings, games and desktop applications (play, app)
+"#, r#"
+Otros temas
+  window      ventanas: dibujos, juegos y aplicaciones de escritorio (play, app)
+"#),
+        ("a window is already open: show one window at a time", "ya hay una ventana abierta: muestra una ventana a la vez"),
+        ("this build of Rythme has no windows (it was built without the feature `window`, or runs in a browser): draw without a window with `render` and `save_png`, or give `events` to replay", "esta versión de Rythme no tiene ventanas (se compiló sin la característica `window`, o funciona en un navegador): dibuja sin ventana con `render` y `save_png`, o da `events` para reproducir"),
+        ("windows open only in the `rythme` program: run the file with `rythme file.ry`", "las ventanas solo se abren en el programa `rythme`: lanza el archivo con `rythme archivo.ry`"),
+        ("the window could not be opened", "no se pudo abrir la ventana"),
+        ("the window could not be opened: {e} (is there a screen? on Linux, X11 or Wayland must be running)", "no se pudo abrir la ventana: {e} (¿hay una pantalla? en Linux, X11 o Wayland debe estar funcionando)"),
+        (r##"WINDOWS: DRAWINGS, GAMES AND APPLICATIONS
+
+A program with a window is written like the rest of Rythme, with values and
+functions, in the style of Elm: a first state, a function that gives the
+next state for each event, and a function that gives what to show. Nothing
+changes in place: `play` and `app` keep the last state.
+
+A game or an animation: play(settings init step draw)
+  fn step(game event) = match event
+    {key: :escape} -> :quit                  # stops: play gives Ok(game)
+    {key: :left} -> {..game x: game.x - 10}
+    {tick keys} -> {..game y: game.y + 100 * tick}   # each frame
+    {click} -> {..game x: click.x}
+    _ -> game
+  end
+  fn draw(game) = [rect(0 0 640 480 :navy) circle(game.x game.y 20 :yellow)]
+  play({width: 640 height: 480 title: "Ball"} {x: 320 y: 0} step draw)
+
+  Events: {tick: seconds keys: [keys held]}, {key: "a"} or {key: :left},
+  {key_up: key}, {click: {x y}}, {release: {x y}}, {move: {x y}}.
+  Keys: "a" to "z", "0" to "9", :left :right :up :down :space :enter
+  :escape :backspace :tab :delete :shift :control :alt :f1 ... :f12.
+  Settings: width, height, title, fps (60), background, events.
+
+Shapes: records, changed with {..shape field: value}
+  rect(x y width height color)      circle(x y radius color)
+  line(x1 y1 x2 y2 color)           polygon([[x y] [x y] ...] color)
+  text_at(x y text color size)      {..circle(50 50 9 :red) fill: false}
+  Colors: :red, :light_blue, "#ff8800", {r: 255 g: 136 b: 0 a: 128}.
+  A list may hold lists of shapes; the last ones are drawn on top.
+
+A desktop application: app(settings init step view)
+  type Msg = Edit(text) | Add | Toggle(position) | Choose(position)
+  fn view(s) = [label("Shopping") row([text_field(s.draft Edit Add)
+    button("Add" Add)]) checkbox("Urgent" s.urgent Toggle(0))
+    list_box(s.items s.chosen Choose)]
+  A click or a key sends the message of its widget to step(state message).
+  text_field(value on_change on_enter): on_change(new text) at each key.
+  A list of widgets is a column; row([...]) puts them side by side.
+
+Without a window: tests, the playground, pictures for a document
+  play({events: [:tick {key: :left} :tick]} init step draw)  # Ok(state)
+  app({events: [{click: {x: 30 y: 60}} {text: "milk"} {key: :enter}]}
+    init step view)
+  image = render(200 100 draw(state))   # {width height pixels checksum}
+  pixel(image 10 10)                    # Some("#e62937")
+  save_png(image "frame.png")
+  RYTHME_SCREENSHOT=frame.png rythme game.ry    # one frame, no window
+
+Name your function `step`, not `update`: `update` is already a function of
+Rythme, for dictionaries. Examples: examples/window/pong.ry (a game) and
+examples/window/todo.ry (an application)."##, r##"VENTANAS: DIBUJOS, JUEGOS Y APLICACIONES
+
+Un programa con una ventana se escribe como el resto de Rythme, con valores
+y funciones, al estilo de Elm: un primer estado, una función que da el
+estado siguiente para cada evento, y una función que da lo que hay que
+mostrar. Nada cambia en su sitio: `play` y `app` guardan el último estado.
+
+Un juego o una animación: play(settings init step draw)
+  fn step(game event) = match event
+    {key: :escape} -> :quit                  # para: play da Ok(game)
+    {key: :left} -> {..game x: game.x - 10}
+    {tick keys} -> {..game y: game.y + 100 * tick}   # cada imagen
+    {click} -> {..game x: click.x}
+    _ -> game
+  end
+  fn draw(game) = [rect(0 0 640 480 :navy) circle(game.x game.y 20 :yellow)]
+  play({width: 640 height: 480 title: "Ball"} {x: 320 y: 0} step draw)
+
+  Eventos: {tick: segundos keys: [teclas pulsadas]}, {key: "a"} o
+  {key: :left}, {key_up: tecla}, {click: {x y}}, {release: {x y}},
+  {move: {x y}}.
+  Teclas: "a" a "z", "0" a "9", :left :right :up :down :space :enter
+  :escape :backspace :tab :delete :shift :control :alt :f1 ... :f12.
+  Ajustes: width, height, title, fps (60), background, events.
+
+Formas: registros, que se cambian con {..forma campo: valor}
+  rect(x y width height color)      circle(x y radius color)
+  line(x1 y1 x2 y2 color)           polygon([[x y] [x y] ...] color)
+  text_at(x y text color size)      {..circle(50 50 9 :red) fill: false}
+  Colores: :red, :light_blue, "#ff8800", {r: 255 g: 136 b: 0 a: 128}.
+  Una lista puede contener listas de formas; las últimas se dibujan encima.
+
+Una aplicación de escritorio: app(settings init step view)
+  type Msg = Edit(text) | Add | Toggle(position) | Choose(position)
+  fn view(s) = [label("Shopping") row([text_field(s.draft Edit Add)
+    button("Add" Add)]) checkbox("Urgent" s.urgent Toggle(0))
+    list_box(s.items s.chosen Choose)]
+  Un clic o una tecla envía el mensaje de su widget a step(estado mensaje).
+  text_field(value on_change on_enter): on_change(nuevo texto) en cada tecla.
+  Una lista de widgets es una columna; row([...]) los pone uno al lado del otro.
+
+Sin ventana: los tests, el playground, imágenes para un documento
+  play({events: [:tick {key: :left} :tick]} init step draw)  # Ok(state)
+  app({events: [{click: {x: 30 y: 60}} {text: "milk"} {key: :enter}]}
+    init step view)
+  image = render(200 100 draw(state))   # {width height pixels checksum}
+  pixel(image 10 10)                    # Some("#e62937")
+  save_png(image "frame.png")
+  RYTHME_SCREENSHOT=frame.png rythme game.ry    # una imagen, sin ventana
+
+Llama a tu función `step`, no `update`: `update` ya es una función de
+Rythme, para los diccionarios. Ejemplos: examples/window/pong.ry (un juego)
+y examples/window/todo.ry (una aplicación)."##),
+        ("Opens a window and runs a game or an animation. In the style of Elm, `init` is the first state; `update(state event)` gives the next state for each event; `draw(state)` gives the list of shapes to show. Events: `{tick: seconds keys: [...]}` at each frame (with the keys held down), `{key: \"a\"}` or `{key: :left}`, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`, `{move: {x y}}`. Settings: `{width height title fps background}` (640 × 480, 60 frames per second if not given). Ends with `Ok(last state)` when the window is closed or `update` gives `:quit`, `Err(message)` if no window can be opened. With `events: [...]` in the settings (`:tick` for one frame), it runs them without a window: for tests.", "Abre una ventana y ejecuta un juego o una animación. Al estilo de Elm, `init` es el primer estado; `update(estado evento)` da el estado siguiente para cada evento; `draw(estado)` da la lista de formas que mostrar. Eventos: `{tick: segundos keys: [...]}` en cada imagen (con las teclas pulsadas), `{key: \"a\"}` o `{key: :left}`, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`, `{move: {x y}}`. Ajustes: `{width height title fps background}` (640 × 480, 60 imágenes por segundo por defecto). Termina con `Ok(último estado)` cuando se cierra la ventana o `update` da `:quit`, `Err(mensaje)` si no se puede abrir ninguna ventana. Con `events: [...]` en los ajustes (`:tick` para una imagen), los ejecuta sin ventana: para los tests."),
+        ("Opens a desktop application. In the style of Elm, `init` is the first state; `view(state)` gives its widgets (`label`, `button`, `text_field`, `checkbox`, `list_box`, `row`, `column`; a list is a column); a click or a key gives the message of its widget, and `update(state message)` gives the next state. Settings: `{width height title background}` (480 × 360 if not given). Ends with `Ok(last state)` when the window is closed or `update` gives `:quit`, `Err(message)` if no window can be opened. With `events: [...]` in the settings (`{click: {x y}}`, `{text: \"...\"}`, `{key: :enter}`), it runs them without a window: for tests.", "Abre una aplicación de escritorio. Al estilo de Elm, `init` es el primer estado; `view(estado)` da sus widgets (`label`, `button`, `text_field`, `checkbox`, `list_box`, `row`, `column`; una lista es una columna); un clic o una tecla da el mensaje de su widget, y `update(estado mensaje)` da el estado siguiente. Ajustes: `{width height title background}` (480 × 360 por defecto). Termina con `Ok(último estado)` cuando se cierra la ventana o `update` da `:quit`, `Err(mensaje)` si no se puede abrir ninguna ventana. Con `events: [...]` en los ajustes (`{click: {x y}}`, `{text: \"...\"}`, `{key: :enter}`), los ejecuta sin ventana: para los tests."),
+        ("A rectangle to draw, its top-left corner at (x, y): a record `{shape: :rect x y width height color fill thickness}`. The color is a name (`:red`), a text `\"#ff8800\"` or a record `{r g b}` (black if not given). For its outline only: `{..rect(...) fill: false thickness: 2}`.", "Un rectángulo que dibujar, con su esquina superior izquierda en (x, y): un registro `{shape: :rect x y width height color fill thickness}`. El color es un nombre (`:red`), un texto `\"#ff8800\"` o un registro `{r g b}` (negro por defecto). Solo para su contorno: `{..rect(...) fill: false thickness: 2}`."),
+        ("A disc to draw, centered at (x, y): `{shape: :circle x y radius color fill thickness}`. For a circle only: `{..circle(...) fill: false}`.", "Un disco que dibujar, centrado en (x, y): `{shape: :circle x y radius color fill thickness}`. Solo para un círculo: `{..circle(...) fill: false}`."),
+        ("A line to draw, from (x1, y1) to (x2, y2): `{shape: :line x1 y1 x2 y2 color thickness}`; `{..line(...) thickness: 4}` makes it thicker.", "Una línea que dibujar, de (x1, y1) a (x2, y2): `{shape: :line x1 y1 x2 y2 color thickness}`; `{..line(...) thickness: 4}` la hace más gruesa."),
+        ("A polygon to draw, through a list of points `[x y]` (or `{x y}`), the last one joined to the first: `{shape: :polygon points color fill thickness}`.", "Un polígono que dibujar, que pasa por una lista de puntos `[x y]` (o `{x y}`), el último unido al primero: `{shape: :polygon points color fill thickness}`."),
+        ("A text to draw, its top-left corner at (x, y), `size` pixels high (16 if not given; multiples of 8 are the sharpest), with the font built into Rythme: `{shape: :text x y text color size}`.", "Un texto que dibujar, con su esquina superior izquierda en (x, y), de `size` píxeles de alto (16 por defecto; los múltiplos de 8 son los más nítidos), con la fuente integrada en Rythme: `{shape: :text x y text color size}`."),
+        ("Draws a picture without a window: shapes (a list of them), or widgets laid out as `app` shows them. Gives the image `{width height pixels checksum}`: `pixels` holds the color `0xRRGGBB` of each pixel, line after line, and `checksum` the SHA-256 of its pixels, to compare drawings in tests. `pixel` reads one; `save_png` writes it in a file.", "Dibuja una imagen sin ventana: formas (una lista), o widgets colocados como los muestra `app`. Da la imagen `{width height pixels checksum}`: `pixels` contiene el color `0xRRGGBB` de cada píxel, línea tras línea, y `checksum` el SHA-256 de sus píxeles, para comparar dibujos en los tests. `pixel` lee uno; `save_png` la escribe en un archivo."),
+        ("The color of the pixel (x, y) of an image made by `render`, as a text `\"#rrggbb\"`: `Some(color)`, or `None` outside of the image.", "El color del píxel (x, y) de una imagen hecha con `render`, como texto `\"#rrggbb\"`: `Some(color)`, o `None` fuera de la imagen."),
+        ("Writes an image made by `render` in a PNG file: `Ok(())`, or `Err(message)`. To show a drawing in a document, or a frame of a game: `RYTHME_SCREENSHOT=frame.png rythme game.ry` writes the first frame of `play` or `app` without a window.", "Escribe una imagen hecha con `render` en un archivo PNG: `Ok(())`, o `Err(mensaje)`. Para mostrar un dibujo en un documento, o una imagen de un juego: `RYTHME_SCREENSHOT=imagen.png rythme juego.ry` escribe la primera imagen de `play` o de `app` sin ventana."),
+        ("A text shown by `app`: `{widget: :label text}`.", "Un texto que muestra `app`: `{widget: :label text}`."),
+        ("A button of `app`: a click on it sends `message` to `update`.", "Un botón de `app`: un clic en él envía `message` a `update`."),
+        ("A text field of `app`, showing `value`. Each change sends the message `on_change(new text)` (a function, often a constructor), and the Enter key sends `on_enter` if given. `{..text_field(...) width: 300 placeholder: \"Name\"}` changes its width and its hint.", "Un campo de texto de `app`, que muestra `value`. Cada cambio envía el mensaje `on_change(nuevo texto)` (una función, a menudo un constructor), y la tecla Intro envía `on_enter` si se da. `{..text_field(...) width: 300 placeholder: \"Nombre\"}` cambia su ancho y su indicación."),
+        ("A checkbox of `app`, checked or not as `checked` says: a click on it sends `message`, and `update` decides what changes.", "Una casilla de `app`, marcada o no según `checked`: un clic en ella envía `message`, y `update` decide qué cambia."),
+        ("A list of `app` whose items can be chosen. `selected` is the position of the chosen one (-1 or `None` for none), and a click on an item sends the message `on_select(position)`.", "Una lista de `app` cuyos elementos se pueden elegir. `selected` es la posición del elegido (-1 o `None` para ninguno), y un clic en un elemento envía el mensaje `on_select(posición)`."),
+        ("Widgets of `app` side by side, from left to right.", "Widgets de `app` uno al lado del otro, de izquierda a derecha."),
+        ("Widgets of `app` one under the other (a list of widgets is a column too).", "Widgets de `app` uno debajo del otro (una lista de widgets también es una columna)."),
     ],
 }

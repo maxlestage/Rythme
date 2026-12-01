@@ -1,0 +1,82 @@
+# Pong, in a window: the state of the game is a record, `step` gives the
+# next one for each event, and `draw` gives the shapes to show.
+#   rythme examples/window/pong.ry
+# The arrows (up and down) move your paddle, on the left; Escape quits.
+# RYTHME_SCREENSHOT=pong.png rythme examples/window/pong.ry
+# draws the first frame in pong.png, without a window.
+
+width = 640
+height = 400
+paddle = {w: 12 h: 70}
+# Pixels per second.
+speed = 320
+
+## The game at the start, with the score so far.
+fn start(score)
+  middle = height / 2 - paddle.h / 2
+  {ball: {x: width / 2 y: height / 2 dx: 260.0 dy: 160.0} me: middle them: middle score: score}
+end
+
+## The next state of the game, for an event of the window.
+fn step(game event) = match event
+  {key: :escape} -> :quit
+  {tick keys} -> advance(game tick keys)
+  _ -> game
+end
+
+## Your paddle, moved by the arrows held down.
+fn move_me(y dt keys)
+  up = if contains(keys :up) then -speed * dt else 0.0
+  down = if contains(keys :down) then speed * dt else 0.0
+  constrain(y + up + down 0 height - paddle.h)
+end
+
+## The other paddle follows the ball, a little slower.
+fn follow(y ball dt)
+  wanted = ball.y - paddle.h / 2 - y
+  most = 200 * dt
+  least = -most
+  constrain(y + constrain(wanted least most) 0 height - paddle.h)
+end
+
+fn fly(b dt) = {..b x: b.x + b.dx * dt y: b.y + b.dy * dt}
+
+## The ball bounces on the walls and on the paddles, a little faster each time.
+fn bounce(b me them)
+  dy = if b.y < 8 then abs(b.dy) else if b.y > height - 8 then -abs(b.dy) else b.dy
+  on_me = b.x < 30 + paddle.w + 8 and b.x > 30 and b.y > me and b.y < me + paddle.h
+  on_them = b.x > width - 30 - paddle.w - 8 and b.x < width - 30 and b.y > them and b.y < them + paddle.h
+  dx = if on_me then abs(b.dx) * 1.05 else if on_them then -abs(b.dx) * 1.05 else b.dx
+  {..b dx: dx dy: dy}
+end
+
+fn advance(game dt keys)
+  me = move_me(game.me dt keys)
+  them = follow(game.them game.ball dt)
+  ball = bounce(fly(game.ball dt) me them)
+  score = game.score
+  if ball.x < 0 then
+    start({..score them: score.them + 1})
+  else if ball.x > width then
+    start({..score me: score.me + 1})
+  else
+    {..game ball: ball me: me them: them}
+end
+
+fn draw(game)
+  net = (0..7) |> map(fn(i) = rect(width / 2 - 2 i * 50 + 12 4 26 :gray))
+  [
+    rect(0 0 width height :navy)
+    net
+    rect(30 game.me paddle.w paddle.h :white)
+    rect(width - 30 - paddle.w game.them paddle.w paddle.h :white)
+    circle(game.ball.x game.ball.y 8 :yellow)
+    text_at(width / 2 - 72 24 "{game.score.me}" :white 32)
+    text_at(width / 2 + 48 24 "{game.score.them}" :white 32)
+  ]
+end
+
+match play({width height title: "Pong"} start({me: 0 them: 0}) step draw)
+  Ok(game) -> print("Score: {game.score.me} - {game.score.them}")
+  Err(message) -> print(message)
+end

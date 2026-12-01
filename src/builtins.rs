@@ -58,6 +58,7 @@ mod numbers;
 mod results;
 mod spec;
 mod text_more;
+mod window;
 use date::{add_months, day_of_year};
 use encoding::{base64_decode, base64_encode, url_decode, url_encode};
 use keyed::{dig, invert, is_disjoint, map_keys, merge_with, reject_keys, select_keys, symmetric_difference, update};
@@ -74,6 +75,9 @@ use spec::{digits, format, from_base, to_base};
 use text_more::{
     bytes, camel_case, capitalize_words, center, edit_distance, inspect, is_lower, is_upper, kebab_case, last_index_of, occurrences,
     print_error, remove_prefix, remove_suffix, replace_first, snake_case, split_once, swap_case, word_wrap,
+};
+use window::{
+    app, button, checkbox, circle, column, label, line, list_box, pixel, play, polygon, rect, render, row, save_png, text_at, text_field,
 };
 
 pub type BuiltinFn = fn(&mut Interp, &[Value], Span) -> Fallible<Value>;
@@ -93,10 +97,11 @@ pub enum Category {
     Ml,
     Web,
     Terminal,
+    Window,
 }
 
 impl Category {
-    pub const ALL: [Category; 13] = [
+    pub const ALL: [Category; 14] = [
         Category::Basics,
         Category::Numbers,
         Category::Text,
@@ -110,6 +115,7 @@ impl Category {
         Category::Ml,
         Category::Web,
         Category::Terminal,
+        Category::Window,
     ];
 
     pub fn title(self) -> String {
@@ -129,6 +135,7 @@ impl Category {
             }
             Category::Web => t!("The web: HTTP requests and servers", "Le web : requêtes et serveurs HTTP"),
             Category::Terminal => t!("The terminal: screen, colors, keys", "Le terminal : écran, couleurs, touches"),
+            Category::Window => t!("Windows: drawings, games and applications", "Fenêtres : dessins, jeux et applications"),
         }
     }
 }
@@ -1515,6 +1522,75 @@ pub static BUILTINS: &[Builtin] = &[
        "Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.",
        "Dessine un écran entier d'un coup, depuis le coin en haut à gauche du terminal : chaque élément de la liste sur sa ligne (montré comme `print` le montre), le reste de chaque ligne et de l'écran effacé. Un jeu dessine ainsi chacune de ses images, sans clignotement. Quand la sortie n'est pas un terminal, affiche les lignes.",
        "draw_screen([\"Score: 3\" \"\" \"  ooo@\"])"),
+    // ----- Windows: drawings, games and applications (src/window/) -----
+    b!("play", "play(settings init update draw)", 4, 4, Window, play,
+       "Opens a window and runs a game or an animation. In the style of Elm, `init` is the first state; `update(state event)` gives the next state for each event; `draw(state)` gives the list of shapes to show. Events: `{tick: seconds keys: [...]}` at each frame (with the keys held down), `{key: \"a\"}` or `{key: :left}`, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`, `{move: {x y}}`. Settings: `{width height title fps background}` (640 × 480, 60 frames per second if not given). Ends with `Ok(last state)` when the window is closed or `update` gives `:quit`, `Err(message)` if no window can be opened. With `events: [...]` in the settings (`:tick` for one frame), it runs them without a window: for tests.",
+       "Ouvre une fenêtre et fait tourner un jeu ou une animation. Dans le style d'Elm, `init` est le premier état ; `update(etat evenement)` donne l'état suivant pour chaque événement ; `draw(etat)` donne la liste des formes à montrer. Les événements : `{tick: secondes keys: [...]}` à chaque image (avec les touches tenues enfoncées), `{key: \"a\"}` ou `{key: :left}`, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`, `{move: {x y}}`. Les réglages : `{width height title fps background}` (640 × 480, 60 images par seconde par défaut). Finit par `Ok(dernier état)` quand la fenêtre est fermée ou que `update` donne `:quit`, `Err(message)` si aucune fenêtre ne peut s'ouvrir. Avec `events: [...]` dans les réglages (`:tick` pour une image), il les joue sans fenêtre : pour les tests.",
+       "fn step(x event) = match event\n  {key: :right} -> x + 10\n  _ -> x\nend\nfn draw(x) = [circle(x 100 20 :orange)]\nplay({width: 400 height: 200 events: [{key: :right} :tick]} 50 step draw)   # Ok(60)"),
+    b!("app", "app(settings init update view)", 4, 4, Window, app,
+       "Opens a desktop application. In the style of Elm, `init` is the first state; `view(state)` gives its widgets (`label`, `button`, `text_field`, `checkbox`, `list_box`, `row`, `column`; a list is a column); a click or a key gives the message of its widget, and `update(state message)` gives the next state. Settings: `{width height title background}` (480 × 360 if not given). Ends with `Ok(last state)` when the window is closed or `update` gives `:quit`, `Err(message)` if no window can be opened. With `events: [...]` in the settings (`{click: {x y}}`, `{text: \"...\"}`, `{key: :enter}`), it runs them without a window: for tests.",
+       "Ouvre une application de bureau. Dans le style d'Elm, `init` est le premier état ; `view(etat)` donne ses widgets (`label`, `button`, `text_field`, `checkbox`, `list_box`, `row`, `column` ; une liste est une colonne) ; un clic ou une touche donne le message de son widget, et `update(etat message)` donne l'état suivant. Les réglages : `{width height title background}` (480 × 360 par défaut). Finit par `Ok(dernier état)` quand la fenêtre est fermée ou que `update` donne `:quit`, `Err(message)` si aucune fenêtre ne peut s'ouvrir. Avec `events: [...]` dans les réglages (`{click: {x y}}`, `{text: \"...\"}`, `{key: :enter}`), il les joue sans fenêtre : pour les tests.",
+       "fn step(n message) = if message == :more then n + 1 else n\nfn view(n) = [label(\"Count: {n}\") button(\"+1\" :more)]\napp({events: [{click: {x: 30 y: 60}}]} 0 step view)   # Ok(1)"),
+    b!("rect", "rect(x y width height color)", 4, 5, Window, rect,
+       "A rectangle to draw, its top-left corner at (x, y): a record `{shape: :rect x y width height color fill thickness}`. The color is a name (`:red`), a text `\"#ff8800\"` or a record `{r g b}` (black if not given). For its outline only: `{..rect(...) fill: false thickness: 2}`.",
+       "Un rectangle à dessiner, son coin en haut à gauche en (x, y) : un enregistrement `{shape: :rect x y width height color fill thickness}`. La couleur est un nom (`:red`), un texte `\"#ff8800\"` ou un enregistrement `{r g b}` (noir par défaut). Pour son contour seulement : `{..rect(...) fill: false thickness: 2}`.",
+       "rect(10 20 100 50 :blue)   # {shape: :rect, x: 10, y: 20, width: 100, height: 50, color: :blue, fill: true, thickness: 1}"),
+    b!("circle", "circle(x y radius color)", 3, 4, Window, circle,
+       "A disc to draw, centered at (x, y): `{shape: :circle x y radius color fill thickness}`. For a circle only: `{..circle(...) fill: false}`.",
+       "Un disque à dessiner, centré en (x, y) : `{shape: :circle x y radius color fill thickness}`. Pour un cercle seulement : `{..circle(...) fill: false}`.",
+       "circle(50 50 20 \"#ff8800\").radius   # 20"),
+    b!("line", "line(x1 y1 x2 y2 color)", 4, 5, Window, line,
+       "A line to draw, from (x1, y1) to (x2, y2): `{shape: :line x1 y1 x2 y2 color thickness}`; `{..line(...) thickness: 4}` makes it thicker.",
+       "Un trait à dessiner, de (x1, y1) à (x2, y2) : `{shape: :line x1 y1 x2 y2 color thickness}` ; `{..line(...) thickness: 4}` l'épaissit.",
+       "line(0 0 100 50 {r: 0 g: 128 b: 255}).x2   # 100"),
+    b!("polygon", "polygon(points color)", 1, 2, Window, polygon,
+       "A polygon to draw, through a list of points `[x y]` (or `{x y}`), the last one joined to the first: `{shape: :polygon points color fill thickness}`.",
+       "Un polygone à dessiner, passant par une liste de points `[x y]` (ou `{x y}`), le dernier relié au premier : `{shape: :polygon points color fill thickness}`.",
+       "polygon([[0 0] [40 0] [20 30]] :green).points |> len   # 3"),
+    b!("text_at", "text_at(x y text color size)", 3, 5, Window, text_at,
+       "A text to draw, its top-left corner at (x, y), `size` pixels high (16 if not given; multiples of 8 are the sharpest), with the font built into Rythme: `{shape: :text x y text color size}`.",
+       "Un texte à dessiner, son coin en haut à gauche en (x, y), haut de `size` pixels (16 par défaut ; les multiples de 8 sont les plus nets), avec la police intégrée à Rythme : `{shape: :text x y text color size}`.",
+       "text_at(10 10 \"Score: 3\" :white 24).size   # 24"),
+    b!("render", "render(width height picture)", 3, 3, Window, render,
+       "Draws a picture without a window: shapes (a list of them), or widgets laid out as `app` shows them. Gives the image `{width height pixels checksum}`: `pixels` holds the color `0xRRGGBB` of each pixel, line after line, and `checksum` the SHA-256 of its pixels, to compare drawings in tests. `pixel` reads one; `save_png` writes it in a file.",
+       "Dessine une image sans fenêtre : des formes (une liste), ou des widgets placés comme `app` les montre. Donne l'image `{width height pixels checksum}` : `pixels` contient la couleur `0xRRGGBB` de chaque pixel, ligne après ligne, et `checksum` le SHA-256 de ses pixels, pour comparer des dessins dans des tests. `pixel` en lit un ; `save_png` l'écrit dans un fichier.",
+       "image = render(4 3 [rect(0 0 2 3 :red)])\n[image.width image.height len(image.pixels)]   # [4, 3, 12]\npixel(image 0 0)   # Some(\"#e62937\")\npixel(image 3 0)   # Some(\"#ffffff\")"),
+    b!("pixel", "pixel(image x y)", 3, 3, Window, pixel,
+       "The color of the pixel (x, y) of an image made by `render`, as a text `\"#rrggbb\"`: `Some(color)`, or `None` outside of the image.",
+       "La couleur du pixel (x, y) d'une image faite par `render`, en texte `\"#rrggbb\"` : `Some(couleur)`, ou `None` hors de l'image.",
+       "pixel(render(10 10 [circle(5 5 3 :blue)]) 5 5)   # Some(\"#0079f1\")\npixel(render(10 10 []) 20 0)   # None"),
+    b!("save_png", "save_png(image path)", 2, 2, Window, save_png,
+       "Writes an image made by `render` in a PNG file: `Ok(())`, or `Err(message)`. To show a drawing in a document, or a frame of a game: `RYTHME_SCREENSHOT=frame.png rythme game.ry` writes the first frame of `play` or `app` without a window.",
+       "Écrit une image faite par `render` dans un fichier PNG : `Ok(())`, ou `Err(message)`. Pour montrer un dessin dans un document, ou une image d'un jeu : `RYTHME_SCREENSHOT=image.png rythme jeu.ry` écrit la première image de `play` ou d'`app` sans fenêtre.",
+       "save_png(render(200 100 [circle(100 50 40 :orange)]) \"sun.png\")   # Ok(())"),
+    b!("label", "label(text)", 1, 1, Window, label,
+       "A text shown by `app`: `{widget: :label text}`.",
+       "Un texte montré par `app` : `{widget: :label text}`.",
+       "label(\"Hello\").text   # \"Hello\""),
+    b!("button", "button(text message)", 2, 2, Window, button,
+       "A button of `app`: a click on it sends `message` to `update`.",
+       "Un bouton d'`app` : un clic dessus envoie `message` à `update`.",
+       "button(\"Save\" :save).message   # :save"),
+    b!("text_field", "text_field(value on_change on_enter)", 2, 3, Window, text_field,
+       "A text field of `app`, showing `value`. Each change sends the message `on_change(new text)` (a function, often a constructor), and the Enter key sends `on_enter` if given. `{..text_field(...) width: 300 placeholder: \"Name\"}` changes its width and its hint.",
+       "Un champ de texte d'`app`, qui montre `value`. Chaque changement envoie le message `on_change(nouveau texte)` (une fonction, souvent un constructeur), et la touche Entrée envoie `on_enter` s'il est donné. `{..text_field(...) width: 300 placeholder: \"Nom\"}` change sa largeur et son indication.",
+       "type Msg = Edit(text) | Add\ntext_field(\"milk\" Edit Add).value   # \"milk\""),
+    b!("checkbox", "checkbox(text checked message)", 3, 3, Window, checkbox,
+       "A checkbox of `app`, checked or not as `checked` says: a click on it sends `message`, and `update` decides what changes.",
+       "Une case à cocher d'`app`, cochée ou non selon `checked` : un clic dessus envoie `message`, et `update` décide ce qui change.",
+       "checkbox(\"Done\" true :toggle).checked   # true"),
+    b!("list_box", "list_box(items selected on_select)", 3, 3, Window, list_box,
+       "A list of `app` whose items can be chosen. `selected` is the position of the chosen one (-1 or `None` for none), and a click on an item sends the message `on_select(position)`.",
+       "Une liste d'`app` dont on peut choisir les éléments. `selected` est la position de celui qui est choisi (-1 ou `None` pour aucun), et un clic sur un élément envoie le message `on_select(position)`.",
+       "list_box([\"a\" \"b\" \"c\"] 1 fn(i) = i).selected   # 1"),
+    b!("row", "row(widgets)", 1, 1, Window, row,
+       "Widgets of `app` side by side, from left to right.",
+       "Des widgets d'`app` côte à côte, de gauche à droite.",
+       "row([button(\"-\" :less) button(\"+\" :more)]).children |> len   # 2"),
+    b!("column", "column(widgets)", 1, 1, Window, column,
+       "Widgets of `app` one under the other (a list of widgets is a column too).",
+       "Des widgets d'`app` les uns sous les autres (une liste de widgets est aussi une colonne).",
+       "column([label(\"Name\") text_field(\"\" fn(t) = t)]).widget   # :column"),
 ];
 
 // ----- argument helpers --------------------------------------------------

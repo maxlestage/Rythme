@@ -98,6 +98,9 @@ fn builtin_section() -> String {
         if cat == Category::Options {
             out.push_str("- `Some(x)`, `None`, `Ok(x)`, `Err(e)`: build an Option or a Result\n");
         }
+        if cat == Category::Window {
+            out.push_str(WINDOW);
+        }
     }
     out.push_str("\nRuby names, exactly the same functions: ");
     let names = |from| builtins::ALIASES.iter().filter(move |a| a.from == from).map(|a| format!("`{}` = `{}`", a.name, a.of));
@@ -391,6 +394,34 @@ Packages: `rythme search WORDS` finds them in the package index, `rythme add NAM
 
 `print(a b)` (or `puts`) writes a line; `input("prompt")` reads one; `input_lines()` reads all of the standard input; `args()` and `options()` give the command line; `read_file(path)` and `write_file(path text)` give a `Result`; `exit(code)` stops.
 "#;
+
+/// How a program with a window is written, after the functions of windows.
+const WINDOW: &str = r##"
+A window program is data and functions, in the style of Elm: a first state, `step(state event)` (any name but `update`, a built-in function) that gives the next state, and `draw(state)` (a list of shapes) or `view(state)` (widgets). `step` gives `:quit` to stop. Events of `play`: `{tick: seconds keys: [...]}`, `{key: "a"}` or `{key: :left}`, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`, `{move: {x y}}`. With `events: [...]` in the settings, `play` and `app` run without a window and give `Ok(last state)`: test them that way, and check pictures with `render` and `pixel`.
+
+```rythme
+type Msg = More | Less
+fn step(n message) = match message
+  More -> n + 1
+  Less -> n - 1
+end
+fn view(n) = [label("Count: {n}") row([button("+" More) button("-" Less)])]
+print(app({events: [{click: {x: 20 y: 60}} {click: {x: 20 y: 60}}]} 0 step view))
+fn fall(y event) = match event
+  {tick} -> y + 100 * tick
+  _ -> y
+end
+fn draw(y) = [rect(0 0 200 200 :navy) circle(100 y 10 :yellow)]
+print(play({width: 200 height: 200 fps: 10 events: [:tick :tick]} 0.0 fall draw))
+print(pixel(render(200 200 draw(50)) 100 50))
+```
+
+```text
+Ok(2)
+Ok(20.0)
+Some("#fdd835")
+```
+"##;
 
 const MISTAKES: &str = r#"
 ## Habits from other languages, and the Rythme way

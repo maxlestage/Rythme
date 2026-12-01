@@ -43,6 +43,7 @@ pub fn note_types(items: &[Item], stored: impl Fn(Sym) -> Sym) {
 }
 
 mod more;
+mod window;
 
 /// Topic names, in the order of the guided tour, with their aliases in the other languages.
 pub const TOPICS: &[(&str, &[&str])] = &[
@@ -507,6 +508,36 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "組み込み関数",
         ],
     ),
+    (
+        "window",
+        &[
+            "windows",
+            "games",
+            "game",
+            "gui",
+            "fenetre",
+            "fenêtre",
+            "fenetres",
+            "fenêtres",
+            "jeux",
+            "jeu",
+            "ventana",
+            "ventanas",
+            "juegos",
+            "fenster",
+            "spiele",
+            "janela",
+            "janelas",
+            "jogos",
+            "窗口",
+            "游戏",
+            "finestra",
+            "finestre",
+            "giochi",
+            "ウィンドウ",
+            "ゲーム",
+        ],
+    ),
 ];
 
 fn canonical_topic(name: &str) -> Option<&'static str> {
@@ -645,7 +676,7 @@ Sujets (rythme help SUJET)
 
 Une fonction précise : rythme help map
 "#
-    )
+    ) + &window::overview()
 }
 
 /// The text of a topic, or the documentation of a built-in function.
@@ -1527,6 +1558,7 @@ fn topic_texts(name: &str) -> (&'static str, &'static str) {
         "ruby" => (RUBY_EN, RUBY_FR),
         "javascript" => (JAVASCRIPT_EN, JAVASCRIPT_FR),
         "rebol" => (REBOL_EN, REBOL_FR),
+        "window" => (window::EN, window::FR),
         _ => ("", ""),
     }
 }

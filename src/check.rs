@@ -727,6 +727,10 @@ impl<'a> Checker<'a> {
                 match g.kind {
                     // A Ruby name (`size`) may be given to something else.
                     GKind::Builtin if crate::builtins::alias_of(&s.name()).is_some() => {}
+                    // The functions of windows (`label`, `row`, `line`, `play`...) came
+                    // after 1.0 with common words: programs that already use them
+                    // for their own things keep running without a warning.
+                    GKind::Builtin if crate::builtins::lookup(&s.name()).is_some_and(|b| b.cat == crate::builtins::Category::Window) => {}
                     // A function given by the program that embeds Rythme (a
                     // web framework's `header`) may be defined again freely.
                     GKind::Builtin if g.arity.is_some() && builtin_name(g).is_none() => {}

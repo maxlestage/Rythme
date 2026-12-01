@@ -102,6 +102,7 @@ pub const JA: Sections = Sections {
         "機械学習",
         "Web",
         "ターミナル",
+        "ウィンドウ",
     ],
     ref_example: "例",
     ref_jump: "グループへ移動",
