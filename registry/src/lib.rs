@@ -6,6 +6,7 @@
 //! - `accounts`: passwords, sessions and API tokens;
 //! - `api`: the JSON API, `/api/v1/…`;
 //! - `pages`: the pages, in French and English;
+//! - `pwa`: the installable app (manifest, icons, service worker) and the share images;
 //! - `server`: the application, its shield and its routes.
 
 pub mod accounts;
@@ -14,6 +15,7 @@ pub mod archive;
 pub mod i18n;
 pub mod markdown;
 pub mod pages;
+pub mod pwa;
 pub mod server;
 pub mod store;
 pub mod time;

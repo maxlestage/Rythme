@@ -12,7 +12,7 @@ use crate::accounts::Accounts;
 use crate::archive::MAX_ARCHIVE;
 use crate::i18n::{self, Lang};
 use crate::store::{MemoryStore, NuageStore, Store};
-use crate::{api, pages};
+use crate::{api, pages, pwa};
 
 /// Everything the handlers share.
 pub struct Registry {
@@ -100,6 +100,8 @@ pub fn app(registry: Registry) -> App {
     app.get("/logo.svg", pages::logo);
     app.get("/favicon.ico", pages::logo);
     app.get("/robots.txt", pages::robots);
+    app.get("/sw.js", pwa::worker);
+    app.get("/pwa/:file", pwa::file);
 
     app.get("/api/v1/packages", api::search);
     app.get("/api/v1/packages/:name", api::info);
@@ -109,6 +111,8 @@ pub fn app(registry: Registry) -> App {
     app.post("/api/v1/packages/:name/:version/unyank", api::unyank);
 
     app.get("/:lang", pages::home);
+    app.get("/:lang/manifest.webmanifest", pwa::manifest);
+    app.get("/:lang/offline", pages::offline);
     app.get("/:lang/packages/:name", pages::package);
     app.get("/:lang/publish", pages::publish);
     app.get("/:lang/login", pages::login_page);

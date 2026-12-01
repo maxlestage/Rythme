@@ -207,3 +207,57 @@ async fn files_of_the_site() {
     let robots = client.get("/robots.txt").await.text();
     assert!(robots.contains("Disallow: /en/account"));
 }
+
+#[tokio::test]
+async fn an_installable_app() {
+    let client = client().await;
+    for lang in ["fr", "en"] {
+        let manifest = client.get(&format!("/{lang}/manifest.webmanifest")).await;
+        assert_eq!(manifest.status(), 200);
+        assert_eq!(manifest.header("content-type"), Some("application/manifest+json"));
+        let json: serde_json::Value = manifest.json();
+        assert_eq!(json["start_url"], format!("/{lang}/?source=app"));
+        assert_eq!(json["display"], "standalone");
+        for icon in json["icons"].as_array().unwrap() {
+            let png = client.get(icon["src"].as_str().unwrap()).await;
+            assert_eq!(png.status(), 200);
+            assert!(png.bytes().starts_with(b"\x89PNG"));
+        }
+        let home = client.get(&format!("/{lang}/")).await.text();
+        assert!(home.contains(&format!(r#"<link rel="manifest" href="/{lang}/manifest.webmanifest"/>"#)), "{home}");
+        assert!(home.contains(r#"navigator.serviceWorker.register("/sw.js")"#));
+        let offline = client.get(&format!("/{lang}/offline")).await;
+        assert_eq!(offline.status(), 200);
+        assert!(offline.text().contains("noindex"));
+    }
+    assert_eq!(client.get("/de/manifest.webmanifest").await.status(), 404);
+    let worker = client.get("/sw.js").await;
+    assert_eq!(worker.status(), 200);
+    let js = worker.text();
+    // The private pages and the API are never kept.
+    for private in ["/api/", "/fr/account", "/en/login", "/fr/signup"] {
+        assert!(js.contains(&format!("\"{private}\"")), "{js}");
+    }
+    assert!(js.contains("no-store"));
+    assert!(!js.contains("__"), "{js}");
+}
+
+#[tokio::test]
+async fn a_share_card_and_a_full_footer() {
+    let client = client().await;
+    let home = client.get("/fr/").await.text();
+    assert!(home.contains(r#"<meta property="og:image" content="http"#), "{home}");
+    assert!(home.contains("/pwa/share-fr.png"));
+    assert!(home.contains(r#"<meta name="twitter:card" content="summary_large_image"/>"#));
+    assert!(home.contains(r#"<meta property="og:image:width" content="1200"/>"#));
+    let card = client.get("/pwa/share-en.png").await;
+    assert_eq!(card.status(), 200);
+    assert!(card.bytes().starts_with(b"\x89PNG"));
+    assert_eq!(client.get("/pwa/nothing.png").await.status(), 404);
+    for text in ["Registre", "Publier un paquet", "Installer Rythme", "Le manuel", "© 2026 Rythme", "programmer de tout"] {
+        assert!(home.contains(text), "{text}");
+    }
+    assert!(!home.contains("github.io"));
+    let en = client.get("/en/publish").await.text();
+    assert!(en.contains("Registry") && en.contains("Install Rythme") && en.contains(r#"href="/fr/publish""#));
+}

@@ -1,7 +1,8 @@
 //! The pages, in French and English: home with the search, the page of a package, how to
 //! publish, sign up, log in, and the account with its API tokens. Rendered on the server
 //! with Paquets (`Page`, whose Content-Security-Policy allows exactly what it writes), with
-//! the colors and fonts of the website of Rythme, and no script at all.
+//! the colors and fonts of the website of Rythme. The only script registers the service
+//! worker of the app (`pwa`).
 
 use paquets::prelude::*;
 use paquets::vitesse::Cookie;
@@ -21,10 +22,12 @@ const LOGO: &str = include_str!("../assets/logo.svg");
 /// The fonts of the website of Rythme.
 const FONTS: &str = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap";
 /// The website of Rythme.
-const RYTHME_SITE: &str = "https://maxlestage.github.io/Rythme/";
+const RYTHME_SITE: &str = "https://rythme-6d6a3aaac0c6.herokuapp.com";
+/// The installers of Rythme, on Cloudflare R2.
+const INSTALL_SH: &str = "https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh";
 
 /// FNV-1a, enough to tell versions of a file apart.
-fn version_of(bytes: &[u8]) -> String {
+pub fn version_of(bytes: &[u8]) -> String {
     let h = bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3));
     format!("{h:016x}")[..10].to_owned()
 }
@@ -76,7 +79,20 @@ fn layout(frame: Frame<'_>, content: Element) -> Page {
     let lang = frame.lang;
     let here = format!("/{}{}", lang.code(), frame.path);
     let other = lang.other();
-    let mut seo = Seo::new().site_name("Rythme").base_url(frame.origin.clone()).locale(lang.locale()).og_type("website");
+    let mut seo = Seo::new()
+        .site_name(lang.t("Rythme packages", "Paquets Rythme"))
+        .base_url(frame.origin.clone())
+        .locale(lang.locale())
+        .og_type("website")
+        .image(crate::pwa::share_image(lang))
+        .meta_property("og:image:type", "image/png")
+        .meta_property("og:image:width", crate::pwa::SHARE_WIDTH)
+        .meta_property("og:image:height", crate::pwa::SHARE_HEIGHT)
+        .meta_property("og:image:alt", crate::pwa::share_alt(lang))
+        .meta_name("twitter:image:alt", crate::pwa::share_alt(lang));
+    for l in Lang::ALL.into_iter().filter(|l| *l != lang) {
+        seo = seo.meta_property("og:locale:alternate", l.locale());
+    }
     if frame.private {
         seo = seo.noindex(true);
     } else {
@@ -119,20 +135,7 @@ fn layout(frame: Frame<'_>, content: Element) -> Page {
                 ),
             ),
     );
-    let footer = footer().class("foot").child(
-        div()
-            .class("foot__inner")
-            .child(p().text(lang.t(
-                "The package registry of Rythme, a simple, purely functional programming language. Nothing of a package runs on this server.",
-                "Le registre des paquets de Rythme, un langage de programmation simple et purement fonctionnel. Rien d'un paquet ne s'exécute sur ce serveur.",
-            )))
-            .child(
-                p().class("foot__links")
-                    .child(a().href(RYTHME_SITE).text(lang.t("The Rythme website", "Le site de Rythme")))
-                    .child(a().href("/api/v1/packages").text(lang.t("JSON API", "API JSON")))
-                    .child(a().href(format!("/{}/publish", lang.code())).text(lang.t("How to publish", "Publier un paquet"))),
-            ),
-    );
+    let footer = site_footer(lang, frame.path);
     let body = div()
         .class("site")
         .child(a().class("skip").href("#main").text(lang.t("Skip to the content", "Aller au contenu")))
@@ -154,8 +157,121 @@ fn layout(frame: Frame<'_>, content: Element) -> Page {
             r#"<link rel="preconnect" href="https://fonts.googleapis.com"/>"#,
             r#"<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>"#,
         ))
+        .head(crate::pwa::head(lang))
         .body(body)
         .status(frame.status)
+}
+
+/// A column of links of the footer.
+fn foot_column(title: &str, links: Vec<Element>) -> Element {
+    nav()
+        .class("foot__col")
+        .attr("aria-label", title.to_owned())
+        .child(h2().class("foot__title").text(title.to_owned()))
+        .child(ul().class("foot__list").children(links.into_iter().map(|l| li().child(l))))
+}
+
+fn foot_link(href: impl Into<String>, text: &str) -> Element {
+    a().href(href.into()).text(text.to_owned())
+}
+
+fn foot_out(href: impl Into<String>, text: &str) -> Element {
+    a().href(href.into()).attr("rel", "noopener").text(text.to_owned())
+}
+
+/// The footer of every page: what the registry is, its pages, Rythme, help, and the
+/// language.
+fn site_footer(lang: Lang, path: &str) -> Element {
+    let code = lang.code();
+    let site = |page: &str| format!("{RYTHME_SITE}/{code}/{page}");
+    let brand = div()
+        .class("foot__brand")
+        .child(
+            a().class("brand brand--foot")
+                .href(home_path(lang))
+                .attr("aria-label", lang.t("Rythme packages: home", "Paquets Rythme : accueil"))
+                .child(span().class("beats").attr("aria-hidden", "true").children((0..4).map(|_| i())))
+                .child(span().class("brand__word").text("Rythme"))
+                .child(span().class("brand__tag").text(lang.t("packages", "paquets"))),
+        )
+        .child(p().class("foot__pitch").text(lang.t(
+            "The official package registry of Rythme, the language to program anything: scripts, the terminal, games, desktop apps and the web.",
+            "Le registre officiel des paquets de Rythme, le langage pour programmer de tout : scripts, terminal, jeux, applications de bureau et web.",
+        )))
+        .child(
+            ul().class("foot__trust")
+                .child(li().text(lang.t("Nothing of a package runs on this server", "Rien d'un paquet ne s'exécute sur ce serveur")))
+                .child(li().text(lang.t("Every archive checked with SHA-256", "Chaque archive vérifiée par SHA-256")))
+                .child(li().text(lang.t("Published versions never change", "Une version publiée ne change jamais"))),
+        );
+    let registry = foot_column(
+        lang.t("Registry", "Registre"),
+        vec![
+            foot_link(home_path(lang), lang.t("Search packages", "Chercher des paquets")),
+            foot_link(format!("/{code}/publish"), lang.t("Publish a package", "Publier un paquet")),
+            foot_link(format!("/{code}/account"), lang.t("My account", "Mon compte")),
+            foot_link("/api/v1/packages", lang.t("JSON API (v1)", "API JSON (v1)")),
+        ],
+    );
+    let rythme = foot_column(
+        "Rythme",
+        vec![
+            foot_out(site(""), lang.t("The website", "Le site")),
+            foot_out(site("install/"), lang.t("Install Rythme", "Installer Rythme")),
+            foot_out(site("learn/"), lang.t("Learn", "Apprendre")),
+            foot_out(site("playground/"), lang.t("Playground", "Bac à sable")),
+        ],
+    );
+    let help = foot_column(
+        lang.t("Help", "Aide"),
+        vec![
+            foot_out(site("reference/"), lang.t("The manual", "Le manuel")),
+            foot_out(site("packages/"), lang.t("Packages, step by step", "Les paquets pas à pas")),
+            foot_out(INSTALL_SH, lang.t("The installer (install.sh)", "L'installateur (install.sh)")),
+            foot_out(site("ai/"), lang.t("Rythme for AI assistants", "Rythme pour les assistants IA")),
+        ],
+    );
+    let other = lang.other();
+    let bottom = div()
+        .class("foot__bottom")
+        .child(p().class("foot__legal").text(lang.t(
+            "© 2026 Rythme. Built in Rust with Paquets, data in Nuage DB.",
+            "© 2026 Rythme. Construit en Rust avec Paquets, données dans Nuage DB.",
+        )))
+        .child(
+            p().class("foot__meta")
+                .child(
+                    a().class("foot__lang")
+                        .href(format!("/{}{}", other.code(), path))
+                        .attr("hreflang", other.code())
+                        .attr("lang", other.code())
+                        .text(other.name()),
+                )
+                .child(span().text(format!("API v1 · Rythme {}", rythme::VERSION))),
+        );
+    footer().class("foot").child(
+        div().class("foot__inner").child(div().class("foot__grid").child(brand).child(registry).child(rythme).child(help)).child(bottom),
+    )
+}
+
+/// `GET /:lang/offline`: what the app shows when the network is gone and the page was
+/// never visited.
+pub async fn offline(req: Request) -> Response {
+    let Some(lang) = lang_of(&req) else { return not_found(&req) };
+    let content = html::main().class("wrap narrow").child(
+        section()
+            .class("panel")
+            .child(p().class("eyebrow").text(lang.t("Offline", "Hors ligne")))
+            .child(h1().text(lang.t("No network for now", "Pas de réseau pour l'instant")))
+            .child(p().class("lead").text(lang.t(
+                "The pages you have already opened stay available. The others come back with the network.",
+                "Les pages déjà ouvertes restent disponibles. Les autres reviennent avec le réseau.",
+            )))
+            .child(p().child(a().class("btn btn--primary").href(home_path(lang)).text(lang.t("Try again", "Réessayer")))),
+    );
+    let mut f = frame(&req, lang, "/offline", lang.t("Offline", "Hors ligne").to_owned(), String::new());
+    f.private = true;
+    respond(layout(f, content), false)
 }
 
 /// A page as a response; `private` ones are never cached.
