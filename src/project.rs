@@ -802,43 +802,43 @@ pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagno
         let mut from_index = None;
         let mut from_registry = None;
         let (dir, line) = match &dep.source {
-            Source::Index(range) if matches!(index.get().map_err(|d| at_dep(d, dep.span))?, Place::Registry(_)) => {
-                let Ok(Place::Registry(reg)) = index.get() else { continue };
-                let (version, checksum, locked_there) =
-                    pin_registry(&dep_name, range, &lock, reg, updating(&dep_name)).map_err(|d| at_dep(d, dep.span))?;
-                let downloaded = reg.fetch(&dep_name, &version, &checksum, locked_there).map_err(|d| at_dep(d, dep.span))?;
-                let how = if downloaded { t!("downloaded", "téléchargé") } else { t!("already there", "déjà là") };
-                let entry = Locked::registry(&dep_name, &version, &reg.url, &checksum);
-                if !locked.contains(&entry) {
-                    locked.push(entry);
+            Source::Index(range) => match index.get().map_err(|d| at_dep(d, dep.span))? {
+                Place::Registry(reg) => {
+                    let (version, checksum, locked_there) =
+                        pin_registry(&dep_name, range, &lock, reg, updating(&dep_name)).map_err(|d| at_dep(d, dep.span))?;
+                    let downloaded = reg.fetch(&dep_name, &version, &checksum, locked_there).map_err(|d| at_dep(d, dep.span))?;
+                    let how = if downloaded { t!("downloaded", "téléchargé") } else { t!("already there", "déjà là") };
+                    let entry = Locked::registry(&dep_name, &version, &reg.url, &checksum);
+                    if !locked.contains(&entry) {
+                        locked.push(entry);
+                    }
+                    let dir = registry::install_dir(&dep_name, &reg.url, &version, &checksum)?;
+                    from_registry = Some(version);
+                    (dir, t!("{range} from the registry ({how})", "{range} depuis le registre ({how})"))
                 }
-                let dir = registry::install_dir(&dep_name, &reg.url, &version, &checksum)?;
-                from_registry = Some(version);
-                (dir, t!("{range} from the registry ({how})", "{range} depuis le registre ({how})"))
-            }
-            Source::Index(range) => {
-                let Ok(Place::Index(idx)) = index.get() else { continue };
-                let pinned = pin(&dep_name, range, &lock, idx, updating(&dep_name)).map_err(|d| at_dep(d, dep.span))?;
-                let downloaded = fetch_index(&dep_name, &pinned).map_err(|d| at_dep(d, dep.span))?;
-                let short: String = pinned.commit.chars().take(7).collect();
-                let how = if downloaded { t!("downloaded", "téléchargé") } else { t!("already there", "déjà là") };
-                let rev = pinned.tag.clone().map_or_else(|| Rev::Commit(pinned.commit.clone()), Rev::Tag);
-                let address = idx.url.clone();
-                let entry = Locked {
-                    name: dep_name.clone(),
-                    url: pinned.url.clone(),
-                    rev,
-                    commit: pinned.commit.clone(),
-                    from_index: Some(IndexLock { version: pinned.version.clone(), index: address, checksum: pinned.checksum.clone() }),
-                    from_registry: None,
-                };
-                if !locked.contains(&entry) {
-                    locked.push(entry);
+                Place::Index(idx) => {
+                    let pinned = pin(&dep_name, range, &lock, idx, updating(&dep_name)).map_err(|d| at_dep(d, dep.span))?;
+                    let downloaded = fetch_index(&dep_name, &pinned).map_err(|d| at_dep(d, dep.span))?;
+                    let short: String = pinned.commit.chars().take(7).collect();
+                    let how = if downloaded { t!("downloaded", "téléchargé") } else { t!("already there", "déjà là") };
+                    let rev = pinned.tag.clone().map_or_else(|| Rev::Commit(pinned.commit.clone()), Rev::Tag);
+                    let address = idx.url.clone();
+                    let entry = Locked {
+                        name: dep_name.clone(),
+                        url: pinned.url.clone(),
+                        rev,
+                        commit: pinned.commit.clone(),
+                        from_index: Some(IndexLock { version: pinned.version.clone(), index: address, checksum: pinned.checksum.clone() }),
+                        from_registry: None,
+                    };
+                    if !locked.contains(&entry) {
+                        locked.push(entry);
+                    }
+                    let dir = git_dir(&dep_name, &pinned.url, &Rev::Commit(pinned.commit.clone()))?;
+                    from_index = Some(pinned.version);
+                    (dir, t!("{range} from the index, commit {short} ({how})", "{range} depuis l'index, commit {short} ({how})"))
                 }
-                let dir = git_dir(&dep_name, &pinned.url, &Rev::Commit(pinned.commit.clone()))?;
-                from_index = Some(pinned.version);
-                (dir, t!("{range} from the index, commit {short} ({how})", "{range} depuis l'index, commit {short} ({how})"))
-            }
+            },
             Source::Path(p) => {
                 let dir = join(&owner.dir, p);
                 if !dir.is_dir() {
