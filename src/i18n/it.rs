@@ -10340,6 +10340,7 @@ Tools
   rythme CMD --help         the options of a command, like rythme test --help
   rythme run -              run the program read from the standard input
   rythme check FOLDER       check every .ry file of a folder
+  rythme build FILE.ry      one program to give away, which runs without Rythme
   rythme completions SHELL  completion of the commands: bash, zsh, fish, powershell
   rythme man                the manual page of the command (rythme man > rythme.1)
   rythme version --verbose  the version, with the system and what Rythme contains
@@ -10350,6 +10351,7 @@ Strumenti
   rythme CMD --help         le opzioni di un comando, come rythme test --help
   rythme run -              esegue il programma letto dall'input standard
   rythme check CARTELLA     controlla ogni file .ry di una cartella
+  rythme build FILE.ry      un programma da distribuire, che funziona senza Rythme
   rythme completions SHELL  completamento dei comandi: bash, zsh, fish, powershell
   rythme man                la pagina di manuale del comando (rythme man > rythme.1)
   rythme version --verbose  la versione, con il sistema e quello che contiene Rythme
@@ -10609,5 +10611,42 @@ Try it: facile new my-app, then facile dev my-app
 "#, r#"Facile {version} è installato: {shown}
 Provalo: facile new mia-app, poi facile dev mia-app
 "#),
+        ("make one program to give away, which runs without Rythme", "fare un programma da distribuire, che funziona senza Rythme"),
+        (r#"  -o OUTPUT       the program to write (by default the name of the file
+                  without .ry, with .exe for Windows)
+  --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,
+                  macos-x86_64 or windows-x86_64 (downloads its rythme)
+  The program is checked first, and holds every file it uses. Its arguments
+  are all for args() and options(). At the root of a project, `rythme build`
+  makes its program. Built for macOS on another system, it may need
+  `codesign --force -s - PROGRAM` on the Mac."#, r#"  -o USCITA       il programma da scrivere (per default il nome del file
+                  senza .ry, con .exe per Windows)
+  --for SISTEMA   per un altro sistema: linux-x86_64, linux-arm64, macos-arm64,
+                  macos-x86_64 o windows-x86_64 (scarica il suo rythme)
+  Il programma viene prima controllato, e contiene ogni file che usa. I suoi
+  argomenti sono tutti per args() e options(). Nella radice di un progetto,
+  `rythme build` fa il suo programma. Costruito per macOS su un altro
+  sistema, può richiedere `codesign --force -s - PROGRAMMA` sul Mac."#),
+        ("this program, made by `rythme build`, is damaged: build it again", "questo programma, fatto da `rythme build`, è danneggiato: costruiscilo di nuovo"),
+        ("cannot write the files of the program in `{shown}`: {e}", "impossibile scrivere i file del programma in `{shown}`: {e}"),
+        ("see `rythme build --help`", "vedi `rythme build --help`"),
+        ("unknown system `{value}` for `--for`: write one of {known}", "sistema sconosciuto `{value}` per `--for`: scrivi uno di {known}"),
+        ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`", "opzione sconosciuta `{a}`: `rythme build FILE.ry [-o USCITA] [--for SISTEMA]`"),
+        ("`rythme build` makes one program at a time, from one file (not also `{a}`)", "`rythme build` fa un programma alla volta, da un file (non anche `{a}`)"),
+        ("which file? Example: rythme build hello.ry", "quale file? Esempio: rythme build hello.ry"),
+        ("✗ {shown}: {n} error(s), nothing was built", "✗ {shown}: {n} errore/i, non è stato costruito nulla"),
+        ("`{out_shown}` is a folder: give the name of the program to write, like `-o {out_shown}/program`", "`{out_shown}` è una cartella: dai il nome del programma da scrivere, come `-o {out_shown}/programma`"),
+        ("the program cannot be written over `{out_shown}`: choose another name with `-o`", "il programma non può sostituire `{out_shown}`: scegli un altro nome con `-o`"),
+        ("cannot find the program rythme itself: {e}", "impossibile trovare il programma rythme stesso: {e}"),
+        (r#"Built {out_shown} for {target}: {count} Rythme file(s), {size} MB.
+It runs without Rythme: {start}
+"#, r#"{out_shown} è costruito per {target}: {count} file Rythme, {size} MB.
+Funziona senza Rythme: {start}
+"#),
+        ("warning: `codesign --force -s - {shown}` failed: {said}", "attenzione: `codesign --force -s - {shown}` non è riuscito: {said}"),
+        ("On the Mac, if macOS refuses to start it, sign it again there: codesign --force -s - {shown}", "Sul Mac, se macOS rifiuta di avviarlo, firmalo di nuovo lì: codesign --force -s - {shown}"),
+        ("the SHA-256 checksum of {asset} is wrong (expected {expected}, got {actual}); nothing was built", "la somma SHA-256 di {asset} è sbagliata (attesa {expected}, ottenuta {actual}); non è stato costruito nulla"),
+        ("it does not contain {name}", "non contiene {name}"),
+        ("the rythme {version} of {target} cannot run programs made by `rythme build` (it was made before them); nothing was built", "il rythme {version} di {target} non sa eseguire i programmi fatti da `rythme build` (è più vecchio di loro); non è stato costruito nulla"),
     ],
 }

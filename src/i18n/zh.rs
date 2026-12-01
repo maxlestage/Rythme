@@ -10259,6 +10259,7 @@ Tools
   rythme CMD --help         the options of a command, like rythme test --help
   rythme run -              run the program read from the standard input
   rythme check FOLDER       check every .ry file of a folder
+  rythme build FILE.ry      one program to give away, which runs without Rythme
   rythme completions SHELL  completion of the commands: bash, zsh, fish, powershell
   rythme man                the manual page of the command (rythme man > rythme.1)
   rythme version --verbose  the version, with the system and what Rythme contains
@@ -10268,6 +10269,7 @@ Tools
   rythme CMD --help         某个命令的选项，例如 rythme test --help
   rythme run -              运行从标准输入读取的程序
   rythme check FOLDER       检查文件夹中的每个 .ry 文件
+  rythme build FILE.ry      制作一个可以分发的程序，无需 Rythme 即可运行
   rythme completions SHELL  命令补全：bash、zsh、fish、powershell
   rythme man                命令的手册页（rythme man > rythme.1）
   rythme version --verbose  版本，以及系统和 Rythme 包含的内容
@@ -10500,5 +10502,42 @@ Try it: facile new my-app, then facile dev my-app
 "#, r#"Facile {version} 已安装：{shown}
 试试看：facile new my-app，然后 facile dev my-app
 "#),
+        ("make one program to give away, which runs without Rythme", "制作一个可以分发的程序，无需 Rythme 即可运行"),
+        (r#"  -o OUTPUT       the program to write (by default the name of the file
+                  without .ry, with .exe for Windows)
+  --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,
+                  macos-x86_64 or windows-x86_64 (downloads its rythme)
+  The program is checked first, and holds every file it uses. Its arguments
+  are all for args() and options(). At the root of a project, `rythme build`
+  makes its program. Built for macOS on another system, it may need
+  `codesign --force -s - PROGRAM` on the Mac."#, r#"  -o OUTPUT       要写出的程序（默认为去掉 .ry 的文件名，
+                  Windows 下加上 .exe）
+  --for SYSTEM    为另一个系统构建：linux-x86_64、linux-arm64、macos-arm64、
+                  macos-x86_64 或 windows-x86_64（会下载该系统的 rythme）
+  程序会先被检查，并包含它用到的每个文件。它的参数全部交给
+  args() 和 options()。在项目根目录下，`rythme build` 构建项目的程序。
+  在其他系统上为 macOS 构建的程序，可能需要在 Mac 上运行
+  `codesign --force -s - PROGRAM`。"#),
+        ("this program, made by `rythme build`, is damaged: build it again", "这个由 `rythme build` 制作的程序已损坏：请重新构建"),
+        ("cannot write the files of the program in `{shown}`: {e}", "无法把程序的文件写入 `{shown}`：{e}"),
+        ("see `rythme build --help`", "参见 `rythme build --help`"),
+        ("unknown system `{value}` for `--for`: write one of {known}", "`--for` 不认识系统 `{value}`：请写 {known} 之一"),
+        ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`", "未知选项 `{a}`：`rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`"),
+        ("`rythme build` makes one program at a time, from one file (not also `{a}`)", "`rythme build` 一次只从一个文件制作一个程序（不能再加上 `{a}`）"),
+        ("which file? Example: rythme build hello.ry", "哪个文件？例如：rythme build hello.ry"),
+        ("✗ {shown}: {n} error(s), nothing was built", "✗ {shown}：{n} 个错误，没有构建任何东西"),
+        ("`{out_shown}` is a folder: give the name of the program to write, like `-o {out_shown}/program`", "`{out_shown}` 是一个文件夹：请给出要写出的程序名，例如 `-o {out_shown}/program`"),
+        ("the program cannot be written over `{out_shown}`: choose another name with `-o`", "程序不能覆盖 `{out_shown}`：请用 `-o` 换一个名字"),
+        ("cannot find the program rythme itself: {e}", "找不到 rythme 程序本身：{e}"),
+        (r#"Built {out_shown} for {target}: {count} Rythme file(s), {size} MB.
+It runs without Rythme: {start}
+"#, r#"已为 {target} 构建 {out_shown}：{count} 个 Rythme 文件，{size} MB。
+无需 Rythme 即可运行：{start}
+"#),
+        ("warning: `codesign --force -s - {shown}` failed: {said}", "警告：`codesign --force -s - {shown}` 失败：{said}"),
+        ("On the Mac, if macOS refuses to start it, sign it again there: codesign --force -s - {shown}", "在 Mac 上，如果 macOS 拒绝启动它，请在那里重新签名：codesign --force -s - {shown}"),
+        ("the SHA-256 checksum of {asset} is wrong (expected {expected}, got {actual}); nothing was built", "{asset} 的 SHA-256 校验和不对（应为 {expected}，实际为 {actual}）；没有构建任何东西"),
+        ("it does not contain {name}", "其中没有 {name}"),
+        ("the rythme {version} of {target} cannot run programs made by `rythme build` (it was made before them); nothing was built", "{target} 的 rythme {version} 无法运行 `rythme build` 制作的程序（它比这个功能更早）；没有构建任何东西"),
     ],
 }

@@ -1,0 +1,269 @@
+//! `rythme build`: one executable that runs a program without Rythme. The
+//! programs built here run from another folder, with arguments that look
+//! like the options of rythme; `--for` is tried against a fake release
+//! served by a local HTTP server.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use rythme::standalone::{payload_of, Payload};
+
+fn temp_dir(name: &str) -> PathBuf {
+    static N: AtomicUsize = AtomicUsize::new(0);
+    let n = N.fetch_add(1, Ordering::SeqCst);
+    let dir = std::env::temp_dir().join(format!("rythme-build-{name}-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn write(dir: &Path, files: &[(&str, &str)]) {
+    for (path, text) in files {
+        let p = dir.join(path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    }
+}
+
+/// Runs a command: its exit code, its output and its error output.
+fn run(cmd: &mut Command) -> (i32, String, String) {
+    let out = cmd.env("RYTHME_LANG", "en").env("NO_COLOR", "1").output().expect("run");
+    (out.status.code().unwrap_or(-1), String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr).into_owned())
+}
+
+/// `rythme ARGS` in the folder `dir`.
+fn rythme(dir: &Path, args: &[&str]) -> (i32, String, String) {
+    run(Command::new(env!("CARGO_BIN_EXE_rythme")).args(args).current_dir(dir))
+}
+
+/// A built program, started in the folder `dir`, with its cache folder in `cache`.
+fn start(program: &Path, dir: &Path, cache: &Path, args: &[&str]) -> (i32, String, String) {
+    run(Command::new(program).args(args).current_dir(dir).env("XDG_CACHE_HOME", cache).env("LOCALAPPDATA", cache).env("HOME", cache))
+}
+
+fn exe(name: &str) -> String {
+    if cfg!(windows) {
+        format!("{name}.exe")
+    } else {
+        name.to_string()
+    }
+}
+
+#[test]
+fn a_built_program_runs_from_anywhere_with_its_arguments() {
+    let work = temp_dir("args");
+    write(
+        &work,
+        &[
+            ("code/lib/greet.ry", "## A greeting.\nfn hello(name) = \"Hello, {name}!\"\n"),
+            ("code/app.ry", "use lib/greet\n\nprint(greet.hello(\"world\"))\nprint(args())\nprint(options())\nexit(len(args()))\n"),
+        ],
+    );
+    let out = work.join("bin").join(exe("app"));
+    let (code, stdout, stderr) = rythme(&work.join("code"), &["build", "app.ry", "-o", out.to_str().unwrap()]);
+    assert_eq!(code, 0, "{stdout}{stderr}");
+    assert!(stdout.contains("2 Rythme file(s)"), "{stdout}");
+    // From another folder, without the files of the program, with words
+    // that rythme would read as its own options or commands.
+    std::fs::remove_dir_all(work.join("code")).unwrap();
+    let elsewhere = work.join("elsewhere");
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    let cache = work.join("cache");
+    let words = ["a", "--lang", "fr", "-o", "x", "run", "--help", "check"];
+    let (code, stdout, stderr) = start(&out, &elsewhere, &cache, &words);
+    assert_eq!(code, 8, "{stdout}{stderr}");
+    assert_eq!(
+        stdout,
+        "Hello, world!\n[\"a\", \"--lang\", \"fr\", \"-o\", \"x\", \"run\", \"--help\", \"check\"]\nOk({args: [\"a\", \"fr\", \"x\", \"run\", \"check\"], lang: true, o: true, help: true})\n"
+    );
+    assert_eq!(stderr, "");
+    // The same output as `rythme app.ry ...` would give, and again from the cache.
+    let (code, again, _) = start(&out, &elsewhere, &cache, &[]);
+    assert_eq!((code, again.as_str()), (0, "Hello, world!\n[]\nOk({args: []})\n"));
+    let kept: Vec<String> = std::fs::read_dir(cache.join("rythme").join("programs"))
+        .map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+        .unwrap_or_default();
+    if !cfg!(target_os = "macos") {
+        assert!(kept.len() == 1 && kept[0].len() == 64 && kept[0].chars().all(|c| c.is_ascii_hexdigit()), "{kept:?}");
+    }
+    let _ = std::fs::remove_dir_all(&work);
+}
+
+#[test]
+fn an_error_while_running_is_shown_as_rythme_run_shows_it() {
+    let work = temp_dir("crash");
+    write(&work, &[("crash.ry", "fn f(x) = x / 0\nprint(\"before\")\nprint(f(len(args())))\n")]);
+    let (code, stdout, stderr) = rythme(&work, &["build", "crash.ry"]);
+    assert_eq!(code, 0, "{stdout}{stderr}");
+    let (code, stdout, stderr) = start(&work.join(exe("crash")), &work, &work.join("cache"), &["1"]);
+    assert_eq!(code, 1);
+    assert_eq!(stdout, "before\n");
+    assert!(stderr.contains("error[E008]") && stderr.contains("--> crash.ry:1:13"), "{stderr}");
+    let (_, _, expected) = rythme(&work, &["crash.ry", "1"]);
+    assert_eq!(stderr, expected);
+    let _ = std::fs::remove_dir_all(&work);
+}
+
+#[test]
+fn a_program_with_errors_is_not_built() {
+    let work = temp_dir("errors");
+    write(&work, &[("bad.ry", "print(undefined_name + 1)\n")]);
+    let (code, _, stderr) = rythme(&work, &["build", "bad.ry"]);
+    assert_eq!(code, 1);
+    assert!(stderr.contains("error[E003]") && stderr.contains("✗ bad.ry: 1 error(s), nothing was built"), "{stderr}");
+    assert!(!work.join(exe("bad")).exists());
+    // Options it does not know, and a system it does not know.
+    let (code, _, stderr) = rythme(&work, &["build", "bad.ry", "--fast"]);
+    assert_eq!(code, 2);
+    assert!(stderr.contains("unknown option `--fast`"), "{stderr}");
+    let (code, _, stderr) = rythme(&work, &["build", "bad.ry", "--for", "amiga"]);
+    assert_eq!(code, 2);
+    assert!(stderr.contains("unknown system `amiga`") && stderr.contains("windows-x86_64"), "{stderr}");
+    let (code, stdout, _) = rythme(&work, &["build", "--help"]);
+    assert_eq!(code, 0);
+    assert!(stdout.starts_with("rythme build [FILE.ry] [-o OUTPUT] [--for SYSTEM]"), "{stdout}");
+    let _ = std::fs::remove_dir_all(&work);
+}
+
+#[test]
+fn a_project_is_built_with_its_packages() {
+    let work = temp_dir("project");
+    write(
+        &work,
+        &[
+            ("app/rythme.toml", "name = \"app\"\nversion = \"0.1.0\"\n\n[dependencies]\ntools = { path = \"../tools\" }\n"),
+            (
+                "app/src/main.ry",
+                "use greeting\nuse tools\nuse tools/more\n\nprint(greeting.hello(\"World\"))\nprint(tools.twice(more.three()))\n",
+            ),
+            ("app/src/greeting.ry", "fn hello(name) = \"Hello, {name}!\"\n"),
+            ("tools/rythme.toml", "name = \"tools\"\nversion = \"0.1.0\"\nentry = \"src/lib.ry\"\n"),
+            ("tools/src/lib.ry", "fn twice(x) = x * 2\n"),
+            ("tools/src/more.ry", "fn three() = 3\n"),
+        ],
+    );
+    let app = work.join("app");
+    let (code, stdout, stderr) = rythme(&app, &["install"]);
+    assert_eq!(code, 0, "{stdout}{stderr}");
+    // Without a file, at the root of the project: its program, named after it.
+    let (code, stdout, stderr) = rythme(&app, &["build"]);
+    assert_eq!(code, 0, "{stdout}{stderr}");
+    assert!(stdout.contains("4 Rythme file(s)"), "{stdout}");
+    let program = work.join(exe("app-moved"));
+    std::fs::rename(app.join(exe("app")), &program).unwrap();
+    // The packages are inside: the folders can go.
+    std::fs::remove_dir_all(&app).unwrap();
+    std::fs::remove_dir_all(work.join("tools")).unwrap();
+    let (code, stdout, stderr) = start(&program, &work, &work.join("cache"), &[]);
+    assert_eq!(code, 0, "{stdout}{stderr}");
+    assert_eq!(stdout, "Hello, World!\n6\n");
+    let _ = std::fs::remove_dir_all(&work);
+}
+
+// ---------------------------------------------------------------------------
+// --for: the rythme of another system, from a fake release folder.
+
+/// Serves the files under `dir` and returns the base URL.
+fn serve(dir: PathBuf) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let mut reader = BufReader::new(&stream);
+            let mut request = String::new();
+            if reader.read_line(&mut request).is_err() {
+                continue;
+            }
+            loop {
+                let mut line = String::new();
+                if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
+                    break;
+                }
+            }
+            let path = request.split_whitespace().nth(1).unwrap_or("/").to_string();
+            let mut out = &stream;
+            match std::fs::read(dir.join(path.trim_start_matches('/'))) {
+                Ok(body) if !path.contains("..") => {
+                    let _ = write!(
+                        out,
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = out.write_all(&body);
+                }
+                _ => {
+                    let _ = write!(out, "HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nnot found");
+                }
+            }
+            let _ = out.flush();
+        }
+    });
+    format!("http://{addr}")
+}
+
+#[cfg(unix)]
+#[test]
+fn builds_for_another_system_after_checking_the_checksum() {
+    let work = temp_dir("for");
+    write(&work, &[("hello.ry", "print(\"Hello from {args()}\")\n")]);
+    // A fake rythme for Linux on arm64, as the release workflow packs it.
+    // It knows built programs: it holds their marker.
+    let fake = "#!/bin/sh\necho fake rythme\nexit 0\n# %RYTHME-PROGRAM%\n";
+    write(&work, &[("stage/rythme", fake)]);
+    let archive = work.join("rythme-linux-arm64.tar.gz");
+    assert!(Command::new("tar").arg("-czf").arg(&archive).arg("-C").arg(work.join("stage")).arg("rythme").status().unwrap().success());
+    let body = std::fs::read(&archive).unwrap();
+    let tag = format!("v{}", env!("CARGO_PKG_VERSION"));
+    let good = work.join("good").join(&tag);
+    let bad = work.join("bad").join(&tag);
+    for (dir, sum) in [(&good, rythme::sha256::hex(&body)), (&bad, rythme::sha256::hex(b"something else"))] {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(dir.join("rythme-linux-arm64.tar.gz"), &body).unwrap();
+        std::fs::write(dir.join("SHA256SUMS"), format!("{sum}  rythme-linux-arm64.tar.gz\n")).unwrap();
+    }
+    let base = serve(work.clone());
+    let build = |site: &str, out: &str| {
+        run(Command::new(env!("CARGO_BIN_EXE_rythme"))
+            .args(["build", "hello.ry", "--for", "linux-arm64", "-o", out])
+            .current_dir(&work)
+            .env("RYTHME_DOWNLOAD_URL", format!("{base}/{site}")))
+    };
+    let (code, stdout, stderr) = build("good", "hello-arm64");
+    assert_eq!(code, 0, "{stdout}{stderr}");
+    assert!(stderr.contains("Downloading rythme-linux-arm64.tar.gz") && stderr.contains("Checksum verified (SHA-256)."), "{stderr}");
+    assert!(stdout.contains("Built hello-arm64 for linux-arm64"), "{stdout}");
+    // The rythme of that system, then the program.
+    let built = std::fs::read(work.join("hello-arm64")).unwrap();
+    assert!(built.starts_with(fake.as_bytes()));
+    let payload = Payload::decode(payload_of(&built).expect("a trailer")).expect("a payload");
+    assert_eq!(payload.main, "hello.ry");
+    assert_eq!(payload.files, vec![("hello.ry".to_string(), "print(\"Hello from {args()}\")\n".to_string())]);
+    let ran = Command::new(work.join("hello-arm64")).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "fake rythme\n");
+    // A wrong checksum: nothing is written.
+    let (code, _, stderr) = build("bad", "hello-bad");
+    assert_eq!(code, 1);
+    assert!(stderr.contains("checksum") && stderr.contains("nothing was built"), "{stderr}");
+    assert!(!work.join("hello-bad").exists());
+    // A rythme made before `rythme build`: refused.
+    let old = work.join("old").join(&tag);
+    write(&work, &[("stage/rythme", "#!/bin/sh\necho old rythme\n")]);
+    let archive = work.join("old.tar.gz");
+    assert!(Command::new("tar").arg("-czf").arg(&archive).arg("-C").arg(work.join("stage")).arg("rythme").status().unwrap().success());
+    let body = std::fs::read(&archive).unwrap();
+    std::fs::create_dir_all(&old).unwrap();
+    std::fs::write(old.join("rythme-linux-arm64.tar.gz"), &body).unwrap();
+    std::fs::write(old.join("SHA256SUMS"), format!("{}  rythme-linux-arm64.tar.gz\n", rythme::sha256::hex(&body))).unwrap();
+    let (code, _, stderr) = build("old", "hello-old");
+    assert_eq!(code, 1);
+    assert!(stderr.contains("cannot run programs made by `rythme build`"), "{stderr}");
+    assert!(!work.join("hello-old").exists());
+    // A version that is not there.
+    let (code, _, stderr) = build("nowhere", "hello-none");
+    assert_eq!(code, 1);
+    assert!(stderr.contains("could not download"), "{stderr}");
+    let _ = std::fs::remove_dir_all(&work);
+}

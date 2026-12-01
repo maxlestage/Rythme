@@ -10274,6 +10274,7 @@ Tools
   rythme CMD --help         the options of a command, like rythme test --help
   rythme run -              run the program read from the standard input
   rythme check FOLDER       check every .ry file of a folder
+  rythme build FILE.ry      one program to give away, which runs without Rythme
   rythme completions SHELL  completion of the commands: bash, zsh, fish, powershell
   rythme man                the manual page of the command (rythme man > rythme.1)
   rythme version --verbose  the version, with the system and what Rythme contains
@@ -10284,6 +10285,7 @@ Tools
   rythme CMD --help         コマンドのオプション（例：rythme test --help）
   rythme run -              標準入力から読んだプログラムを実行する
   rythme check FOLDER       フォルダーのすべての .ry ファイルをチェックする
+  rythme build FILE.ry      配布できるプログラムを作る（Rythme なしで動く）
   rythme completions SHELL  コマンドの補完：bash、zsh、fish、powershell
   rythme man                コマンドのマニュアルページ（rythme man > rythme.1）
   rythme version --verbose  バージョンと、システムと Rythme の内容
@@ -10542,5 +10544,42 @@ Try it: facile new my-app, then facile dev my-app
 "#, r#"Facile {version} をインストールしました：{shown}
 試してみましょう：facile new my-app、続けて facile dev my-app
 "#),
+        ("make one program to give away, which runs without Rythme", "配布できるプログラムを作る（Rythme なしで動く）"),
+        (r#"  -o OUTPUT       the program to write (by default the name of the file
+                  without .ry, with .exe for Windows)
+  --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,
+                  macos-x86_64 or windows-x86_64 (downloads its rythme)
+  The program is checked first, and holds every file it uses. Its arguments
+  are all for args() and options(). At the root of a project, `rythme build`
+  makes its program. Built for macOS on another system, it may need
+  `codesign --force -s - PROGRAM` on the Mac."#, r#"  -o OUTPUT       書き出すプログラム（既定ではファイル名から .ry を除いたもの、
+                  Windows 用には .exe 付き）
+  --for SYSTEM    別のシステム用：linux-x86_64、linux-arm64、macos-arm64、
+                  macos-x86_64、windows-x86_64（そのシステムの rythme をダウンロード）
+  プログラムはまずチェックされ、使うファイルをすべて含みます。引数はすべて
+  args() と options() に渡ります。プロジェクトのルートでは、`rythme build`
+  はそのプログラムを作ります。別のシステムで macOS 用に作ったものは、Mac で
+  `codesign --force -s - PROGRAM` が必要になることがあります。"#),
+        ("this program, made by `rythme build`, is damaged: build it again", "`rythme build` で作られたこのプログラムは壊れています。もう一度ビルドしてください"),
+        ("cannot write the files of the program in `{shown}`: {e}", "プログラムのファイルを `{shown}` に書き込めません：{e}"),
+        ("see `rythme build --help`", "`rythme build --help` を参照"),
+        ("unknown system `{value}` for `--for`: write one of {known}", "`--for` のシステム `{value}` は不明です。{known} のいずれかを書いてください"),
+        ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`", "不明なオプション `{a}`：`rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`"),
+        ("`rythme build` makes one program at a time, from one file (not also `{a}`)", "`rythme build` は一度に一つのファイルから一つのプログラムを作ります（`{a}` は余分です）"),
+        ("which file? Example: rythme build hello.ry", "どのファイル？ 例：rythme build hello.ry"),
+        ("✗ {shown}: {n} error(s), nothing was built", "✗ {shown}：エラー {n} 件、何もビルドしていません"),
+        ("`{out_shown}` is a folder: give the name of the program to write, like `-o {out_shown}/program`", "`{out_shown}` はフォルダーです。書き出すプログラムの名前を指定してください（例：`-o {out_shown}/program`）"),
+        ("the program cannot be written over `{out_shown}`: choose another name with `-o`", "プログラムで `{out_shown}` を上書きできません。`-o` で別の名前を選んでください"),
+        ("cannot find the program rythme itself: {e}", "rythme プログラム自身が見つかりません：{e}"),
+        (r#"Built {out_shown} for {target}: {count} Rythme file(s), {size} MB.
+It runs without Rythme: {start}
+"#, r#"{target} 用に {out_shown} をビルドしました：Rythme ファイル {count} 個、{size} MB。
+Rythme なしで動きます：{start}
+"#),
+        ("warning: `codesign --force -s - {shown}` failed: {said}", "警告：`codesign --force -s - {shown}` が失敗しました：{said}"),
+        ("On the Mac, if macOS refuses to start it, sign it again there: codesign --force -s - {shown}", "Mac で macOS が起動を拒否したら、そこで署名し直してください：codesign --force -s - {shown}"),
+        ("the SHA-256 checksum of {asset} is wrong (expected {expected}, got {actual}); nothing was built", "{asset} の SHA-256 チェックサムが違います（期待値 {expected}、実際 {actual}）。何もビルドしていません"),
+        ("it does not contain {name}", "{name} が含まれていません"),
+        ("the rythme {version} of {target} cannot run programs made by `rythme build` (it was made before them); nothing was built", "{target} の rythme {version} は `rythme build` で作ったプログラムを実行できません（それより古い版です）。何もビルドしていません"),
     ],
 }

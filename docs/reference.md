@@ -4160,6 +4160,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMAND] [ARGUMENTS...]
 | `add NAME[@RANGE]...` | `ajouter` | adds packages of the index to `rythme.toml`, then installs them (see [7.11](#711-the-package-index)) |
 | `update [NAME...]` | `mettre-a-jour` | the newest version in the range of each dependency, in `rythme.lock` (see [7.11](#711-the-package-index)) |
 | `publish [--verify FILE...]` | `publier` | checks a package before it goes into the index, and prints its entry; never sends anything (see [7.11](#711-the-package-index)) |
+| `build [FILE] [-o OUTPUT] [--for SYSTEM]` | `construire` | makes one executable that runs the program on a computer without Rythme (see [7.12](#712-one-program-to-give-away-rythme-build)) |
 | `exercise [list \| start NAME \| check FILE]` | `exercises`, `exercice`, `exercices` | the built-in exercises (see below) |
 | `steps FILE [EXPRESSION] [--max N] [--width N]` | `etapes`, `étapes` | shows the evaluation step by step (see [7.8](#78-step-by-step-rythme-steps)) |
 | `-e CODE [ARGS...]` | `eval CODE [ARGS...]` | runs the code given as an argument, and shows the value of its last expression unless it is `()`; `ARGS` are given to `args()` |
@@ -5400,6 +5401,56 @@ and the `diagnostics`.
 Rythme from [`packaging/index-template/`](../packaging/index-template), which
 holds its README, an example entry and the workflow that checks each pull
 request. Any team can make its own index the same way.
+
+### 7.12 One program to give away: `rythme build`
+
+`rythme build` turns a program into one executable file that runs on a
+computer without Rythme: give it, and it starts like any other program.
+
+```rythme
+name = if len(args()) > 0 then args()[0] else "world"
+print("Hello, {name}!")
+```
+
+```text
+$ rythme build greet.ry
+Built greet for linux-x86_64: 1 Rythme file(s), 10.7 MB.
+It runs without Rythme: ./greet
+$ ./greet Ada
+Hello, Ada!
+```
+
+- The program is checked first, as by `rythme check`: a program with errors
+  is not built, and its errors are shown as usual. Its warnings are shown
+  then, and no longer when it runs.
+- The file holds the program and every file it uses: the files of `use`,
+  and in a project (see [7.7](#77-projects-and-packages)) the files of its
+  `src/` and of its installed packages. `rythme build` without a file, at
+  the root of a project, builds its program, named after the project.
+- Every word given to the program is its own: `./greet --help` gives
+  `["--help"]` to `args()`, and `options()` reads them as it would after
+  `rythme greet.ry`. Its output, its errors and its exit code are those of
+  `rythme run`.
+- `-o OUTPUT` chooses the file to write; by default, the name of the file
+  without `.ry`, in the current folder (with `.exe` for Windows).
+- `--for SYSTEM` builds for another system: `linux-x86_64`, `linux-arm64`,
+  `macos-arm64`, `macos-x86_64` or `windows-x86_64`. Rythme downloads the
+  ready-made `rythme` of that system, of its own version, from the folder
+  that the installers use, checks its SHA-256 checksum and extracts it with
+  `tar` (`unzip` for Windows when `tar` cannot); `RYTHME_DOWNLOAD_URL`
+  replaces that folder. A `rythme` made before `rythme build` existed is
+  refused: it would read the arguments of the program as its commands.
+  Without `--for`, the program is for this computer.
+- For macOS, the program is signed again (ad hoc, `codesign --force -s -`)
+  when `codesign` is there, that is when it is built on a Mac. Built on
+  another system, it may need that command on the Mac before it starts:
+  `codesign --force -s - greet`.
+- How it works: the file is a copy of `rythme`, followed by the Rythme files
+  and a fixed end that `rythme` looks for when it starts. The first time it
+  runs, the program writes its files in a folder named by their SHA-256,
+  under `rythme/programs` in the cache folder of the user (`~/.cache` on
+  Linux, `~/Library/Caches` on macOS, `%LOCALAPPDATA%` on Windows; else the
+  temporary folder), then reads them from there.
 
 ---
 

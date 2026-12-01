@@ -163,6 +163,12 @@ pub struct Driver {
     pub tail: Option<(usize, String)>,
     /// Shows no message (the workers of tasks load the program again).
     pub quiet: bool,
+    /// Counts the warnings without showing them (a program made by `rythme
+    /// build` showed them to its author).
+    pub hide_warnings: bool,
+    /// When `Some`, each `use` found: the file that has it, the path written
+    /// and the file it names, as canonical paths (for `rythme build`).
+    pub used: Option<Vec<(PathBuf, String, PathBuf)>>,
 }
 
 impl Default for Driver {
@@ -188,6 +194,8 @@ impl Driver {
             last_repl_fn: None,
             tail: None,
             quiet: false,
+            hide_warnings: false,
+            used: None,
         }
     }
 
@@ -196,7 +204,7 @@ impl Driver {
             Severity::Error => self.errors += 1,
             Severity::Warning => self.warnings += 1,
         }
-        if !self.quiet {
+        if !self.quiet && !(self.hide_warnings && d.severity == Severity::Warning) {
             crate::diagnostic::show(d, self.color);
         }
     }
@@ -225,7 +233,7 @@ impl Driver {
             if let Ok(src) = read_source(path) {
                 let base = path.parent().map(Path::to_path_buf).unwrap_or_default();
                 let canon = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-                let name = path.display().to_string();
+                let name = crate::standalone::shown(path);
                 crate::tasks::set_program(Some(crate::tasks::Program { name, src, path: Some(canon), base }));
             }
         }
@@ -248,7 +256,7 @@ impl Driver {
             }
         };
         let base = path.parent().map(Path::to_path_buf).unwrap_or_default();
-        let shown = path.display().to_string();
+        let shown = crate::standalone::shown(path);
         self.loading.push((canon.clone(), Rc::from(shown.as_str())));
         let m = self.load_in(&shown, &src, Some(canon), &base, ns, used);
         self.loading.pop();
@@ -293,6 +301,9 @@ impl Driver {
             // path written in the code (shorter in messages, and on Windows a
             // canonical path does not accept `/` in the paths joined to it).
             let dep = dep_path.canonicalize().unwrap_or_else(|_| dep_path.clone());
+            if let (Some(used), Some(from)) = (&mut self.used, &path) {
+                used.push((from.clone(), u.path.to_string(), dep.clone()));
+            }
             if let Some(i) = self.loading.iter().position(|(p, _)| *p == dep) {
                 let chain: Vec<Rc<str>> = self.loading[i..].iter().map(|(_, f)| f.clone()).collect();
                 self.report(&use_cycle(u, &chain));
@@ -595,6 +606,10 @@ impl Driver {
 /// explaining that it is missing (also used by the language server).
 pub fn find_use(u: &Use, base: &Path) -> Result<PathBuf, Box<Diagnostic>> {
     let (p, span) = (&*u.path, u.span);
+    // In a program made by `rythme build`, the table of its files says.
+    if let Some(found) = crate::standalone::resolve(p, base) {
+        return Ok(found);
+    }
     let mut path = join_use(base, p);
     if path.extension().is_none() {
         path.set_extension("ry");

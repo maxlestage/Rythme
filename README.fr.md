@@ -218,6 +218,7 @@ cargo install --path .       # ou l'installer dans le PATH
 | `rythme learn`              | visite guidée du langage                            |
 | `rythme new bonjour`        | un nouveau projet : `rythme.toml`, `src/`, `tests/` ; puis `rythme run`, `rythme test`... sans fichier |
 | `rythme install`            | télécharger les dépendances de `rythme.toml` (git ou dossiers), et écrire `rythme.lock` |
+| `rythme build bonjour.ry`   | un exécutable qui lance le programme sur un ordinateur sans Rythme (`--for windows-x86_64` : pour un autre système ; [manuel](docs/reference.fr.md#712-un-programme-à-donner--rythme-build)) |
 | `rythme search vecteurs`    | trouver des paquets dans l'[index des paquets](docs/reference.fr.md#711-lindex-des-paquets) ; `rythme add mathlib` en ajoute un au projet, `rythme update` prend les versions les plus récentes, `rythme publish` partage les vôtres |
 | `rythme exercise`           | [36 exercices gradués](docs/exercises/README.fr.md) : `list`, `start 1`, `check FICHIER` |
 | `rythme etapes fib.ry "fib(4)"` | le calcul étape par étape : `fib(4)` → `fib(3) + fib(2)` → ... |
