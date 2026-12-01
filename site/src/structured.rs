@@ -9,7 +9,7 @@
 use crate::ai;
 use crate::examples::EXAMPLES;
 use crate::json::{Json, s};
-use crate::pages::{Ctx, RELEASES, REPO};
+use crate::pages::{Ctx, REPO};
 use crate::routes::{Page, Route};
 
 /// The license of Rythme.
@@ -166,7 +166,7 @@ fn home(ctx: &Ctx) -> Json {
         ("operatingSystem", s("Linux, macOS, Windows")),
         ("softwareVersion", s(version)),
         ("license", s(LICENSE)),
-        ("downloadUrl", s(RELEASES)),
+        ("downloadUrl", s(REPO)),
         ("installUrl", s(format!("{home}#install"))),
         ("softwareHelp", s(ctx.url(Route::new(lang, Page::Learn)))),
         ("inLanguage", s(lang.tag())),

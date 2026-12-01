@@ -13,22 +13,15 @@ use rythme::exercise::{EXERCISES, Exercise};
 
 use crate::highlight::{code_block, code_inline, plain_block};
 use crate::i18n::{Lang, Sections};
-use crate::pages::{Ctx, RELEASES, REPO, button_link, command, external, layout, page_head, playground_link, section_head, snippet};
+use crate::pages::{Ctx, REPO, RUSTUP, button_link, command, external, layout, page_head, playground_link, section_head, snippet};
 use crate::routes::Page as PageKind;
 
 // ----- What the pages show, the same in every language ---------------------------------------
 
 /// The ways to install Rythme, as the README gives them, in the order of
-/// `Sections::inst_ways`: their commands (by hand: none, the Releases page).
-pub const INSTALL_WAYS: [&[&str]; 6] = [
-    &[
-        "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh",
-        "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh -s -- --dir /usr/local/bin",
-    ],
-    &["irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex"],
-    &[],
-    &["brew install maxlestage/rythme/rythme", "winget install Rythme.Rythme"],
-    &["cargo install --git https://github.com/maxlestage/Rythme"],
+/// `Sections::inst_ways`: from its source, with cargo or from a clone.
+pub const INSTALL_WAYS: [&[&str]; 2] = [
+    &["cargo install --git https://github.com/maxlestage/Rythme rythme"],
     &["git clone https://github.com/maxlestage/Rythme", "cd Rythme && cargo install --path ."],
 ];
 
@@ -136,7 +129,7 @@ pub const CI_SAMPLE: Sample = Sample {
 pub const CI_COMMANDS: [&str; 4] = ["rythme check .", "rythme fmt --check .", "rythme test .", "rythme test --sandbox --format json ."];
 
 /// A workflow of GitHub Actions that runs them.
-pub const CI_WORKFLOW: &str = "name: Rythme\non: [push, pull_request]\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh\n      - run: echo \"$HOME/.local/bin\" >> \"$GITHUB_PATH\"\n      - run: rythme check . && rythme fmt --check . && rythme test .";
+pub const CI_WORKFLOW: &str = "name: Rythme\non: [push, pull_request]\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo install --git https://github.com/maxlestage/Rythme rythme\n      - run: rythme check . && rythme fmt --check . && rythme test .";
 
 /// `--format json` for tools, in the order of `Sections::work_json`.
 pub const JSON_COMMANDS: [&str; 3] =
@@ -413,7 +406,7 @@ pub fn install(ctx: &Ctx) -> Page {
     let (t, x) = (ctx.t(), s(ctx));
     let ways = x.inst_ways.iter().zip(INSTALL_WAYS).enumerate().map(|(n, (item, cmds))| {
         let body = div().class("way__body").child(p().text(item.text)).children(cmds.iter().map(|c| command(t, c)));
-        let body = if n == 2 { body.child(external(a().class("btn btn--ghost").href(RELEASES).text("Releases →"))) } else { body };
+        let body = if n == 0 { body.child(external(a().class("btn btn--ghost").href(RUSTUP).text("rustup.rs →"))) } else { body };
         li().class("step way").child(span().class("step__num").text(format!("{}", n + 1))).child(h3().text(item.title)).child(body)
     });
     let get = part("get", x.inst_get_title, x.inst_get_lead).child(ol().class("steps steps--ways").children(ways));

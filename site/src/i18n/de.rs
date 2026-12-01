@@ -63,13 +63,13 @@ pub const DE: Texts = Texts {
         habit("print(x);", "print(x)", "Kein Semikolon und kein Komma, wie in REBOL: eine neue Zeile oder ein Leerzeichen genügt."),
     ],
     install_title: "Rythme installieren",
-    install_lead: "Ein einziges Programm, ohne Abhängigkeiten, für Linux, macOS und Windows.",
+    install_lead: "Rythme wird aus seinem Quellcode installiert, mit Rust, unter Linux, macOS und Windows.",
     install_steps: [
         item(
-            "Ohne alles andere",
-            "Linux, macOS: curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh. Windows: irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex. Oder lade das Archiv für dein System auf der Seite Releases herunter, entpacke rythme und lege es in einen Ordner deines PATH.",
+            "Zuerst Rust",
+            "Rythme wird aus seinem Quellcode gebaut: Dazu braucht es Rust und cargo, die rustup mit einem Befehl installiert.",
         ),
-        item("Mit Rust", "cargo install --git https://github.com/maxlestage/Rythme"),
+        item("Rythme, aus dem Quellcode", "cargo install --git https://github.com/maxlestage/Rythme rythme"),
         item("Erstes Programm", "rythme hallo.ry"),
     ],
     commands_title: "Die Befehle",

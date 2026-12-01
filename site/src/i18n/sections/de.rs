@@ -13,33 +13,20 @@ pub const DE: Sections = Sections {
     ai_description: "Gib KI-Assistenten ganz Rythme in einem Text, einen Server, der Code ausführt und prüft, und genaue Korrekturen, die sie in einer Schleife anwenden.",
 
     inst_title: "Installation & Werkzeuge",
-    inst_lead: "Ein Programm ohne Abhängigkeiten für Linux, macOS und Windows; Vervollständigung, Editoren, Sprachserver, Debugger und ein Server für KI-Assistenten.",
+    inst_lead: "Rythme wird aus dem Quellcode installiert: Linux, macOS und Windows; Vervollständigung, Editoren, Sprachserver, Debugger und ein Server für KI-Assistenten.",
     inst_get_title: "Rythme installieren",
     inst_get_lead: "Wähle einen Weg. Prüfe danach im Terminal: rythme version.",
     inst_ways: [
         item(
-            "Linux und macOS",
-            "Das Skript lädt das Programm der neuesten Version für x86_64 oder arm64, prüft seine SHA-256-Prüfsumme und legt es in ~/.local/bin. Optionen nach sh -s --: --dir für einen anderen Ordner, --version für eine andere Version.",
-        ),
-        item(
-            "Windows",
-            "In PowerShell: Das Programm kommt nach %LOCALAPPDATA%\\Programs\\Rythme\\bin und in deinen PATH. RYTHME_INSTALL_DIR und RYTHME_VERSION wählen Ordner und Version.",
-        ),
-        item(
-            "Von Hand",
-            "Jede veröffentlichte Version bringt fertige Programme für Linux, macOS und Windows mit, ihre Prüfsummen in SHA256SUMS. Entpacke rythme (rythme.exe unter Windows) in einen Ordner deines PATH.",
-        ),
-        item("Homebrew und winget", "Sobald die Pakete veröffentlicht sind (siehe packaging/ im Repository)."),
-        item(
-            "Mit Rust",
-            "Jedes aktuelle stabile Rust: der neueste Code von GitHub (cargo install rythme, sobald es auf crates.io veröffentlicht ist).",
+            "Mit cargo",
+            "Dazu braucht es Rust (rustup installiert es). cargo lädt den Quellcode von Rythme aus seinem Repository, baut ihn und legt rythme in ~/.cargo/bin ab. Derselbe Befehl mit --force installiert die neueste Version.",
         ),
         item("Aus einem Klon", "Um an Rythme selbst zu arbeiten: cargo build --release ergibt target/release/rythme."),
     ],
     inst_keep_title: "Aktuell und griffbereit in der Shell",
     inst_keep_lead: "Rythme lädt nie selbst etwas herunter. Innerhalb von 1.x läuft ein Programm, das läuft, weiter, mit derselben Ausgabe.",
     inst_keep: [
-        "sagt, welcher Befehl die neueste Version installiert, erraten aus dem Ort, an dem Rythme installiert ist",
+        "sagt, welcher Befehl die neueste Version aus dem Quellcode installiert",
         "die Version, das System, die Sprachen, die Zahl der Funktionen und Codes",
         "vervollständigt Befehle, Optionen, Hilfethemen, Codes und .ry-Dateien (bash)",
         "dasselbe für zsh",

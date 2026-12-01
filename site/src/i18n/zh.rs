@@ -57,13 +57,10 @@ pub const ZH: Texts = Texts {
         habit("print(x);", "print(x)", "不用分号也不用逗号，和 REBOL 一样：换行或空格就够了。"),
     ],
     install_title: "安装 Rythme",
-    install_lead: "一个程序，没有依赖，支持 Linux、macOS 和 Windows。",
+    install_lead: "Rythme 用 Rust 从源代码安装，支持 Linux、macOS 和 Windows。",
     install_steps: [
-        item(
-            "无需其他任何东西",
-            "Linux、macOS：curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh 。Windows：irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex 。或者在 Releases 页面下载适合你系统的压缩包，解压出 rythme，放到 PATH 中的某个文件夹里。",
-        ),
-        item("使用 Rust", "cargo install --git https://github.com/maxlestage/Rythme"),
+        item("先装 Rust", "Rythme 从源代码编译：需要 Rust 和 cargo，rustup 一条命令就能装好。"),
+        item("从源代码安装 Rythme", "cargo install --git https://github.com/maxlestage/Rythme rythme"),
         item("第一个程序", "rythme hello.ry"),
     ],
     commands_title: "命令",

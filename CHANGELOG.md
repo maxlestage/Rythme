@@ -12,6 +12,23 @@ dit ce qu'une version 1.x peut changer ou non.*
 
 ## [Unreleased]
 
+### From its source only
+
+Rythme is installed from its source, and from nowhere else:
+`cargo install --git https://github.com/maxlestage/Rythme rythme` (with Rust, on
+Linux, macOS and Windows), or from a clone.
+
+- The install scripts (`install.sh`, `install.ps1`), the workflow that built
+  archives for the Releases page and the templates of the Homebrew formula
+  and of the winget manifests are removed: no release was ever published, so
+  the scripts had nothing to download.
+- `rythme upgrade` gives the one command, `cargo install --git
+  https://github.com/maxlestage/Rythme rythme --force`, and the changelog.
+- The website (home and *Install*, in the eight languages), the READMEs, the
+  guide for contributors and the sample workflow for a project say the same.
+- The command names the program, `rythme`: without it cargo stopped, asking
+  which of the three programs of the repository to install.
+
 ### Without commas, as in REBOL
 
 The commas between the elements of a bracket may be left out, everywhere

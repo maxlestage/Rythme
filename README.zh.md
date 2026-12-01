@@ -73,19 +73,12 @@ fn square(x) = x * x
 
 ## 安装
 
-**Linux 和 macOS：**
+Rythme 只从源代码安装。需要 [Rust](https://rustup.rs)：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+cargo install --git https://github.com/maxlestage/Rythme rythme
 ```
 
-**Windows**（PowerShell）：
-
-```powershell
-irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
-```
-
-**使用 [Rust](https://rustup.rs)：** `cargo install --git https://github.com/maxlestage/Rythme`。
 更多方式见[英文 README](README.md#install)。
 
 ## 使用

@@ -63,13 +63,13 @@ pub const PT: Texts = Texts {
         habit("print(x);", "print(x)", "Nem ponto e vírgula nem vírgula, como em REBOL: uma linha ou um espaço basta."),
     ],
     install_title: "Instalar Rythme",
-    install_lead: "Um único programa, sem dependências, para Linux, macOS e Windows.",
+    install_lead: "O Rythme é instalado a partir do seu código-fonte, com Rust, no Linux, macOS e Windows.",
     install_steps: [
         item(
-            "Sem mais nada",
-            "Linux, macOS: curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh. Windows: irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex. Ou baixe o arquivo do seu sistema na página Releases, extraia rythme e coloque-o em uma pasta do seu PATH.",
+            "Primeiro o Rust",
+            "O Rythme é compilado a partir do código-fonte: é preciso ter Rust e cargo, que o rustup instala com um só comando.",
         ),
-        item("Com Rust", "cargo install --git https://github.com/maxlestage/Rythme"),
+        item("Rythme, a partir do código-fonte", "cargo install --git https://github.com/maxlestage/Rythme rythme"),
         item("Primeiro programa", "rythme ola.ry"),
     ],
     commands_title: "Os comandos",

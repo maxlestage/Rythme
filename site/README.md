@@ -545,7 +545,7 @@ of the manual).
   have none. The static export writes them next to `index.html`.
 - **Structured data** (JSON-LD, `src/structured.rs`): on the home page, Rythme as a
   `ComputerLanguage`, its interpreter as a `SoftwareApplication` (version from the
-  interpreter's `Cargo.toml`, MIT license, the Releases page as `downloadUrl`,
+  interpreter's `Cargo.toml`, MIT license, the repository as `downloadUrl`,
   operating systems, free) and its `SoftwareSourceCode` (written in Rust, the
   repository); on *Learn*, the examples, the guide, the AI page and the five sections,
   a `TechArticle` in the language of the page with its Markdown as `encoding`; on

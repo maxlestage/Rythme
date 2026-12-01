@@ -10508,12 +10508,12 @@ programa: {exe}
         (r#"This is rythme {v} ({exe}).
 To install the latest version, type:
   {how}
-The versions and what changed: https://github.com/maxlestage/Rythme/releases
+The versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
 Within 1.x, a program that runs keeps running, with the same output.
 "#, r#"Este é o rythme {v} ({exe}).
 Para instalar a versão mais recente, digite:
   {how}
-As versões e o que mudou: https://github.com/maxlestage/Rythme/releases
+As versões e o que mudou: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
 Nas versões 1.x, um programa que funciona continua funcionando, com a mesma saída.
 "#),
         ("unknown shell `{s}`.", "shell desconhecido `{s}`."),

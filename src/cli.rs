@@ -453,24 +453,12 @@ pub fn version_text(verbose: bool) -> String {
 
 // ----- rythme upgrade ---------------------------------------------------------
 
-/// How Rythme was installed, guessed from where the program is.
-fn installed_by(exe: &str) -> &'static str {
-    let lower = exe.replace('\\', "/").to_lowercase();
-    if lower.contains("/cellar/") || lower.contains("/homebrew/") || lower.contains("/linuxbrew/") {
-        "brew upgrade rythme"
-    } else if lower.contains("/winget/") || lower.contains("/microsoft/winget") {
-        "winget upgrade Rythme.Rythme"
-    } else if lower.contains("/.cargo/bin/") {
-        "cargo install rythme --force"
-    } else if cfg!(windows) {
-        "irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex"
-    } else {
-        "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh"
-    }
-}
+/// The command that installs the latest Rythme: from its source, the only
+/// place it is downloaded from.
+const FROM_SOURCE: &str = "cargo install --git https://github.com/maxlestage/Rythme rythme --force";
 
 /// `rythme upgrade`: says how to install the latest version (nothing is
-/// downloaded: the command to type depends on how Rythme was installed).
+/// downloaded: Rythme is built from its source, with cargo).
 pub fn upgrade(args: &[String]) -> i32 {
     if let Some(bad) = args.first() {
         crate::io::err_line(&t!(
@@ -480,10 +468,10 @@ pub fn upgrade(args: &[String]) -> i32 {
         return 2;
     }
     let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
-    let (v, how) = (crate::VERSION, installed_by(&exe));
+    let (v, how) = (crate::VERSION, FROM_SOURCE);
     crate::io::out(&t!(
-        "This is rythme {v} ({exe}).\nTo install the latest version, type:\n  {how}\nThe versions and what changed: https://github.com/maxlestage/Rythme/releases\nWithin 1.x, a program that runs keeps running, with the same output.\n",
-        "Ceci est rythme {v} ({exe}).\nPour installer la dernière version, tapez :\n  {how}\nLes versions et ce qui a changé : https://github.com/maxlestage/Rythme/releases\nDans les versions 1.x, un programme qui fonctionne continue de fonctionner, avec la même sortie.\n"
+        "This is rythme {v} ({exe}).\nTo install the latest version, type:\n  {how}\nThe versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md\nWithin 1.x, a program that runs keeps running, with the same output.\n",
+        "Ceci est rythme {v} ({exe}).\nPour installer la dernière version, tapez :\n  {how}\nLes versions et ce qui a changé : https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md\nDans les versions 1.x, un programme qui fonctionne continue de fonctionner, avec la même sortie.\n"
     ));
     0
 }

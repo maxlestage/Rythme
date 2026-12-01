@@ -63,13 +63,10 @@ pub const EN: Texts = Texts {
         habit("print(x);", "print(x)", "No semicolon and no comma, as in REBOL: a new line or a space is enough."),
     ],
     install_title: "Install Rythme",
-    install_lead: "One program, no dependency, for Linux, macOS and Windows.",
+    install_lead: "Rythme is installed from its source code, with Rust, on Linux, macOS and Windows.",
     install_steps: [
-        item(
-            "Nothing else needed",
-            "Linux, macOS: curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh. Windows: irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex. Or download the archive for your system on the Releases page, extract rythme and put it in a folder of your PATH.",
-        ),
-        item("With Rust", "cargo install --git https://github.com/maxlestage/Rythme"),
+        item("Rust first", "Rythme is built from its source: you need Rust and cargo, which rustup installs in one command."),
+        item("Rythme, from its source", "cargo install --git https://github.com/maxlestage/Rythme rythme"),
         item("First program", "rythme hello.ry"),
     ],
     commands_title: "Commands",

@@ -24,9 +24,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install Rythme
-        # From its repository, so that `rythme publish --verify` is there;
-        # with a release that has it, the installer is faster:
-        #   curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+        # From its source, the only place Rythme is installed from.
         run: cargo install --locked --git https://github.com/maxlestage/Rythme rythme
 
       - name: The entries that changed

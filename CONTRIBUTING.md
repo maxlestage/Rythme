@@ -275,16 +275,9 @@ git push origin v1.0.0
 
 What the tag starts:
 
-- [`release.yml`](.github/workflows/release.yml) first checks that the tag
-  is `v` followed by the version of `Cargo.toml`, and stops otherwise. It
-  then builds `rythme` for Linux (x86_64, arm64), macOS (arm64, x86_64) and
-  Windows (x86_64), and publishes the GitHub release `v1.0.0` with the
-  archives, `SHA256SUMS`, `install.sh`, `install.ps1`, the Homebrew formula
-  `rythme.rb` and the winget manifests filled in by
-  [`packaging/render.sh`](packaging/render.sh). With the secret
-  `HOMEBREW_TAP_TOKEN`, it also pushes the formula to the tap
-  `maxlestage/homebrew-rythme`. From then on, the install scripts, which
-  take the latest release by default, install 1.0.0.
+- Nothing is built for download: Rythme is installed from its source only
+  (`cargo install --git https://github.com/maxlestage/Rythme rythme`), so the tag
+  only names the commit of the version.
 - [`vscode.yml`](.github/workflows/vscode.yml) builds `rythme`, checks the
   extension, packages it (the artifact `rythme-vscode`) and, with the secret
   `VSCE_PAT`, publishes it on the Visual Studio Marketplace (a version
@@ -293,11 +286,8 @@ What the tag starts:
   and [`heroku.yml`](.github/workflows/heroku.yml) publish every push to
   `master`.
 
-By hand, after the release ([`packaging/README.md`](packaging/README.md)
-gives the details): the winget manifests go to `microsoft/winget-pkgs`, and
-crates.io gets `rythme-macros` first, then `rythme`
-(`cargo publish -p rythme-macros`, then `cargo publish`), since `rythme`
-depends on that exact version of the macros.
+No archive, install script, Homebrew formula, winget manifest or crates.io
+package is published ([`packaging/README.md`](packaging/README.md)).
 
 A patch version (1.0.1) fixes bugs; a minor version (1.1.0) adds things.
 Both keep the [stability promise](README.md#stability-promise): nothing is

@@ -60,13 +60,10 @@ pub const JA: Texts = Texts {
         habit("print(x);", "print(x)", "セミコロンもカンマも不要です。REBOL と同じく、改行か空白で十分です。"),
     ],
     install_title: "Rythme をインストール",
-    install_lead: "依存関係のない 1 つのプログラム。Linux、macOS、Windows に対応。",
+    install_lead: "Rythme は Rust を使ってソースコードからインストールします。Linux、macOS、Windows に対応しています。",
     install_steps: [
-        item(
-            "他には何も要りません",
-            "Linux、macOS：curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh。Windows：irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex。または Releases ページから自分のシステム用のアーカイブをダウンロードし、rythme を取り出して PATH のフォルダーに置きます。",
-        ),
-        item("Rust で", "cargo install --git https://github.com/maxlestage/Rythme"),
+        item("まず Rust", "Rythme はソースからビルドします。Rust と cargo が必要で、rustup がコマンド 1 つでインストールします。"),
+        item("Rythme をソースから", "cargo install --git https://github.com/maxlestage/Rythme rythme"),
         item("最初のプログラム", "rythme hello.ry"),
     ],
     commands_title: "コマンド",

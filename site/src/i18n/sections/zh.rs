@@ -13,30 +13,20 @@ pub const ZH: Sections = Sections {
     ai_description: "把整个 Rythme 用一份文本交给 AI 助手，再给它一个能运行和检查代码的服务器，以及可以循环应用的精确修复。",
 
     inst_title: "安装与工具",
-    inst_lead: "一个没有依赖的程序，支持 Linux、macOS 和 Windows；还有命令补全、编辑器支持、语言服务器、调试器，以及给 AI 助手用的服务器。",
+    inst_lead: "Rythme 从源代码安装，支持 Linux、macOS 和 Windows；还有命令补全、编辑器支持、语言服务器、调试器，以及给 AI 助手用的服务器。",
     inst_get_title: "安装 Rythme",
     inst_get_lead: "任选一种方式。然后在终端里检查：rythme version。",
     inst_ways: [
         item(
-            "Linux 和 macOS",
-            "脚本会下载最新版本的 x86_64 或 arm64 程序，校验它的 SHA-256 校验和，并放到 ~/.local/bin。sh -s -- 之后的选项：--dir 换一个文件夹，--version 换一个版本。",
+            "用 cargo",
+            "需要 Rust（用 rustup 安装）。cargo 从 Rythme 的仓库下载源代码，编译后把 rythme 放到 ~/.cargo/bin。同一条命令加上 --force 就能装上最新版本。",
         ),
-        item(
-            "Windows",
-            "在 PowerShell 中：程序会放到 %LOCALAPPDATA%\\Programs\\Rythme\\bin，并加入 PATH。RYTHME_INSTALL_DIR 和 RYTHME_VERSION 用来选择文件夹和版本。",
-        ),
-        item(
-            "手动安装",
-            "每个发布的版本都带有 Linux、macOS 和 Windows 的现成程序，校验和在 SHA256SUMS 中。解压出 rythme（Windows 上是 rythme.exe），放到 PATH 中的某个文件夹。",
-        ),
-        item("Homebrew 和 winget", "等这些包发布之后即可使用（见仓库中的 packaging/）。"),
-        item("用 Rust", "任何较新的稳定版 Rust：安装 GitHub 上的最新代码（发布到 crates.io 后也可用 cargo install rythme）。"),
         item("从克隆的仓库", "如果要参与开发 Rythme：cargo build --release 会生成 target/release/rythme。"),
     ],
     inst_keep_title: "保持最新，并在终端里随手可用",
     inst_keep_lead: "Rythme 从不自行下载任何东西。在 1.x 版本中，能运行的程序会继续运行，输出不变。",
     inst_keep: [
-        "根据 Rythme 的安装位置，告诉你用哪条命令安装最新版本",
+        "告诉你用哪条命令从源代码安装最新版本",
         "版本、系统、语言、函数和代码的数量",
         "补全命令、选项、帮助主题、错误代码和 .ry 文件（bash）",
         "zsh 同理",

@@ -13,30 +13,20 @@ pub const EN: Sections = Sections {
     ai_description: "Give AI assistants the whole of Rythme in one text, a server that runs and checks code, and exact fixes they apply in a loop.",
 
     inst_title: "Install & tools",
-    inst_lead: "One program with no dependency, for Linux, macOS and Windows; completions, editors, a language server, a debugger and a server for AI assistants.",
+    inst_lead: "Rythme is installed from its source code, on Linux, macOS and Windows; completions, editors, a language server, a debugger and a server for AI assistants.",
     inst_get_title: "Install Rythme",
     inst_get_lead: "Choose one way. Then check it in a terminal: rythme version.",
     inst_ways: [
         item(
-            "Linux and macOS",
-            "The script downloads the program of the latest version for x86_64 or arm64, checks its SHA-256 checksum and puts it in ~/.local/bin. Options after sh -s --: --dir for another folder, --version for another version.",
+            "With cargo",
+            "You need Rust (rustup installs it). cargo downloads the source code of Rythme from its repository, builds it and puts rythme in ~/.cargo/bin. The same command with --force installs the latest version.",
         ),
-        item(
-            "Windows",
-            "In PowerShell: the program goes in %LOCALAPPDATA%\\Programs\\Rythme\\bin, added to your PATH. RYTHME_INSTALL_DIR and RYTHME_VERSION choose the folder and the version.",
-        ),
-        item(
-            "By hand",
-            "Each published version comes with ready-to-use programs for Linux, macOS and Windows, and their checksums in SHA256SUMS. Extract rythme (rythme.exe on Windows) and put it in a folder of your PATH.",
-        ),
-        item("Homebrew and winget", "Once the packages are published (see packaging/ in the repository)."),
-        item("With Rust", "Any recent stable Rust: the latest code from GitHub (cargo install rythme once it is published on crates.io)."),
         item("From a clone", "To work on Rythme itself: cargo build --release gives target/release/rythme."),
     ],
     inst_keep_title: "Up to date, and at hand in the shell",
     inst_keep_lead: "Rythme never downloads anything by itself. Within 1.x, a program that runs keeps running, with the same output.",
     inst_keep: [
-        "says which command installs the latest version, guessed from where Rythme is installed",
+        "says which command installs the latest version from the source",
         "the version, the system, the languages, the numbers of functions and codes",
         "completes the commands, their options, the topics of help, the codes and the .ry files (bash)",
         "the same for zsh",

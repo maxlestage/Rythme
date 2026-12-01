@@ -12,7 +12,8 @@ use crate::routes::{Page as PageKind, Route, link};
 use crate::themes::{self, AUTO, THEMES};
 
 pub const REPO: &str = "https://github.com/maxlestage/Rythme";
-pub const RELEASES: &str = "https://github.com/maxlestage/Rythme/releases";
+/// Where Rust and cargo come from: Rythme is installed from its source.
+pub const RUSTUP: &str = "https://rustup.rs";
 const PAQUETS: &str = "https://github.com/maxlestage/Paquets";
 pub const FONTS: &str = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap";
 
@@ -623,7 +624,7 @@ fn install(ctx: &Ctx) -> Element {
     let t = ctx.t();
     let steps = t.install_steps.iter().enumerate().map(|(n, step)| {
         let body = if n == 0 {
-            div().child(p().text(step.text)).child(external(a().class("btn btn--ghost").href(RELEASES).text("Releases →")))
+            div().child(p().text(step.text)).child(external(a().class("btn btn--ghost").href(RUSTUP).text("rustup.rs →")))
         } else {
             div().child(command(t, step.text))
         };
