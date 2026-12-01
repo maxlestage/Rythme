@@ -41,8 +41,9 @@ pub struct Sections {
     pub inst_lead: &'static str,
     pub inst_get_title: &'static str,
     pub inst_get_lead: &'static str,
-    /// In the order of `sections::INSTALL_WAYS`: with cargo, from a clone.
-    pub inst_ways: [Item; 2],
+    /// In the order of `sections::INSTALL_WAYS`: the installer for Linux and macOS,
+    /// the one for Windows, with cargo, from a clone.
+    pub inst_ways: [Item; 4],
     pub inst_keep_title: &'static str,
     pub inst_keep_lead: &'static str,
     /// What each command of `sections::KEEP` does.

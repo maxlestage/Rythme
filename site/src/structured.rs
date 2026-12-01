@@ -166,7 +166,7 @@ fn home(ctx: &Ctx) -> Json {
         ("operatingSystem", s("Linux, macOS, Windows")),
         ("softwareVersion", s(version)),
         ("license", s(LICENSE)),
-        ("downloadUrl", s(REPO)),
+        ("downloadUrl", s(format!("{home}#install"))),
         ("installUrl", s(format!("{home}#install"))),
         ("softwareHelp", s(ctx.url(Route::new(lang, Page::Learn)))),
         ("inLanguage", s(lang.tag())),

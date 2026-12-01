@@ -13,10 +13,18 @@ pub const JA: Sections = Sections {
     ai_description: "AI アシスタントに Rythme のすべてを一つのテキストで渡し、コードを実行・検査するサーバーと、繰り返し適用できる正確な修正を与えます。",
 
     inst_title: "インストールとツール",
-    inst_lead: "Rythme はソースコードからインストールします（Linux・macOS・Windows）。補完、エディター、言語サーバー、デバッガー、AI アシスタント用のサーバーも揃っています。",
+    inst_lead: "依存関係のない一つのプログラムで、Linux・macOS・Windows に対応。補完、エディター、言語サーバー、デバッガー、AI アシスタント用のサーバーも揃っています。",
     inst_get_title: "Rythme をインストールする",
     inst_get_lead: "方法を一つ選んでください。そのあとターミナルで確認します：rythme version。",
     inst_ways: [
+        item(
+            "Linux と macOS",
+            "スクリプトが x86_64 または arm64 用の最新版をダウンロードし、SHA-256 チェックサムを確認して ~/.local/bin に置きます。sh -s -- のあとのオプション：--dir で別のフォルダー、--version で別のバージョン。",
+        ),
+        item(
+            "Windows",
+            "PowerShell で実行します。プログラムは %LOCALAPPDATA%\\Programs\\Rythme\\bin に置かれ、PATH に追加されます。RYTHME_INSTALL_DIR と RYTHME_VERSION でフォルダーとバージョンを選べます。",
+        ),
         item(
             "cargo で",
             "Rust が必要です（rustup でインストールできます）。cargo が Rythme のソースコードをリポジトリからダウンロードしてビルドし、rythme を ~/.cargo/bin に置きます。同じコマンドに --force を付けると最新版がインストールされます。",
@@ -26,7 +34,7 @@ pub const JA: Sections = Sections {
     inst_keep_title: "最新に保ち、シェルで手軽に",
     inst_keep_lead: "Rythme は自分から何かをダウンロードすることはありません。1.x の間、動いているプログラムは同じ出力のまま動き続けます。",
     inst_keep: [
-        "ソースから最新版をインストールするコマンドを教えます",
+        "Rythme のインストール場所から推測して、最新版をインストールするコマンドを教えます",
         "バージョン、システム、言語、関数とコードの数",
         "コマンド、オプション、ヘルプの項目、コード、.ry ファイルを補完します（bash）",
         "zsh でも同じ",

@@ -51,8 +51,8 @@ language (`.ry` files), in English and in French.
 ## Install
 
 1. **Install Rythme** itself (the `rythme` program), as explained in the
-   [main README](https://github.com/maxlestage/Rythme#install): from its
-   source, with `cargo install --git https://github.com/maxlestage/Rythme rythme`.
+   [main README](https://github.com/maxlestage/Rythme#install): its installer
+   (`install.sh`, `install.ps1`), or `cargo install --git https://github.com/maxlestage/Rythme rythme`.
    Check it in a terminal: `rythme version`.
 2. **Install the extension**: from the Visual Studio Marketplace (search
    *Rythme* in the extensions view) once it is published there, or from this
@@ -165,7 +165,7 @@ et en anglais.
 
 1. **Installez Rythme** lui-même (le programme `rythme`), comme expliqué
    dans le [README principal](https://github.com/maxlestage/Rythme/blob/main/README.fr.md#installer) :
-   depuis sa source, avec
+   son installeur (`install.sh`, `install.ps1`), ou
    `cargo install --git https://github.com/maxlestage/Rythme rythme`.
    Vérifiez dans un terminal : `rythme version`.
 2. **Installez l'extension** : depuis le Visual Studio Marketplace (cherchez

@@ -77,12 +77,19 @@ Fehler[E001]: `for` wird in Rythme nicht verwendet
 
 ## Installieren
 
-Rythme wird aus seinem Quellcode installiert, und nur von dort. Dazu braucht es [Rust](https://rustup.rs):
+**Linux und macOS:**
 
 ```sh
-cargo install --git https://github.com/maxlestage/Rythme rythme
+curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
 ```
 
+**Windows** (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+```
+
+**Mit [Rust](https://rustup.rs), aus dem Quellcode:** `cargo install --git https://github.com/maxlestage/Rythme rythme`.
 Weitere Möglichkeiten in der [englischen README](README.md#install).
 
 ## Verwenden

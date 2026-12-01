@@ -249,7 +249,7 @@ exercise in every language.
 Only the owner of the repository tags versions. A release is one commit on
 `master` and one tag `vX.Y.Z`; the workflows do the rest.
 
-Before tagging (here for 1.0.0; the pull request of a release does it):
+Before tagging (here for 1.1.0; the pull request of a release does it):
 
 1. The version is the same everywhere: `Cargo.toml` (and its dependency on
    `rythme-macros`), `macros/Cargo.toml`, `playground/Cargo.toml`,
@@ -269,15 +269,20 @@ Then tag the merge commit and push the tag:
 
 ```sh
 git checkout master && git pull
-git tag -a v1.0.0 -m "Rythme 1.0.0"
-git push origin v1.0.0
+git tag -a v1.1.0 -m "Rythme 1.1.0"
+git push origin v1.1.0
 ```
 
 What the tag starts:
 
-- Nothing is built for download: Rythme is installed from its source only
-  (`cargo install --git https://github.com/maxlestage/Rythme rythme`), so the tag
-  only names the commit of the version.
+- [`release.yml`](.github/workflows/release.yml) first checks that the tag
+  is `v` followed by the version of `Cargo.toml`, and stops otherwise. It
+  then builds `rythme` for Linux (x86_64, arm64), macOS (arm64, x86_64) and
+  Windows (x86_64), and puts the archives, `SHA256SUMS`, `install.sh` and
+  `install.ps1` on Cloudflare R2 (bucket `rythme`, `releases/<tag>/` and
+  `releases/latest/`), with the secrets `R2_ACCESS_KEY_ID` and
+  `R2_SECRET_ACCESS_KEY`. From then on, the installers, which take
+  `releases/latest/` by default, install that version.
 - [`vscode.yml`](.github/workflows/vscode.yml) builds `rythme`, checks the
   extension, packages it (the artifact `rythme-vscode`) and, with the secret
   `VSCE_PAT`, publishes it on the Visual Studio Marketplace (a version
@@ -286,8 +291,8 @@ What the tag starts:
   and [`heroku.yml`](.github/workflows/heroku.yml) publish every push to
   `master`.
 
-No archive, install script, Homebrew formula, winget manifest or crates.io
-package is published ([`packaging/README.md`](packaging/README.md)).
+Rythme is published nowhere else: no Homebrew, winget or crates.io
+([`packaging/README.md`](packaging/README.md)).
 
 A patch version (1.0.1) fixes bugs; a minor version (1.1.0) adds things.
 Both keep the [stability promise](README.md#stability-promise): nothing is

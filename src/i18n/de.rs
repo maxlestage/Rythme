@@ -1543,12 +1543,6 @@ um viele Werte zu verbinden, setze sie in eine Liste: `sum([a b c])`, `join([x y
         ("cannot take the commit `{commit}` of `{name}`", "der Commit `{commit}` von `{name}` kann nicht genommen werden"),
         ("no `rythme.toml` in this folder or above it", "keine `rythme.toml` in diesem Ordner oder darüber"),
         ("go to the folder of a project, or create one with `rythme new NAME`", "geh in den Ordner eines Projekts, oder lege eines an mit `rythme new NAME`"),
-        (
-            r#"`rythme install` takes no argument (`{a}`): it installs the dependencies of `rythme.toml`
-see `rythme help projects`"#,
-            r#"`rythme install` nimmt kein Argument (`{a}`): es installiert die Abhängigkeiten aus `rythme.toml`
-siehe `rythme help projects`"#,
-        ),
         ("`{name}` has no dependencies: add them under `[dependencies]` in `rythme.toml`", "`{name}` hat keine Abhängigkeiten: füge sie unter `[dependencies]` in `rythme.toml` hinzu"),
         ("Installing the dependencies of `{name}`", "Installiere die Abhängigkeiten von `{name}`"),
         ("the folder `{p}` of the package `{dep_name}` does not exist", "der Ordner `{p}` des Pakets `{dep_name}` existiert nicht"),
@@ -10445,7 +10439,6 @@ etwas."#,
         ("the debugger for editors (Debug Adapter Protocol)", "der Debugger für Editoren (Debug Adapter Protocol)"),
         ("exercises checked automatically", "automatisch geprüfte Übungen"),
         ("create a project (rythme.toml, src/, tests/)", "ein Projekt anlegen (rythme.toml, src/, tests/)"),
-        ("download the dependencies of the project", "die Abhängigkeiten des Projekts herunterladen"),
         ("guided tour of the language, step by step", "geführte Tour durch die Sprache, Schritt für Schritt"),
         ("help on a topic, a function or an error code", "Hilfe zu einem Thema, einer Funktion oder einem Fehlercode"),
         ("explain an error or warning code, like E003", "einen Fehler- oder Warncode erklären, wie E003"),
@@ -10767,5 +10760,24 @@ Was anders geschrieben wird
 Die Operatoren folgen den Regeln der Mathematik, nicht der Reihenfolge der
 Zeile: 1 + 2 * 3 ist 7 (REBOL gibt 9). Schreib (1 + 2) * 3 für 9."#),
         ("Reads a whole text from a file or from a web address (http:// or https://), as REBOL does: `Ok(text)`, or `Err(message)`. The same as `read_file` for a file and `http_get` for a web address; `write` writes it back.", r#"Liest einen ganzen Text aus einer Datei oder von einer Webadresse (http:// oder https://), wie REBOL: `Ok(text)` oder `Err(meldung)`. Dasselbe wie `read_file` für eine Datei und `http_get` für eine Webadresse; `write` schreibt ihn zurück."#),
+        // src/tools.rs, src/project.rs, src/cli.rs: rythme install facile
+        ("download the dependencies of the project; rythme install facile installs Facile, the web framework", "die Abhängigkeiten des Projekts herunterladen; rythme install facile installiert Facile, das Web-Framework"),
+        (r#"`rythme install` installs the dependencies of `rythme.toml`, or Facile with `rythme install facile` (not `{a}`)
+see `rythme help projects`"#, r#"`rythme install` installiert die Abhängigkeiten aus `rythme.toml`, oder Facile mit `rythme install facile` (nicht `{a}`)
+siehe `rythme help projects`"#),
+        ("`{name}` needs a value", "`{name}` braucht einen Wert"),
+        ("unknown option `{other}`: `rythme install facile [--version v0.2.0] [--dir FOLDER]`", "unbekannte Option `{other}`: `rythme install facile [--version v0.2.0] [--dir ORDNER]`"),
+        ("Facile has no ready-to-use program for this system ({os} {arch})", "Für dieses System ({os} {arch}) hat Facile kein fertiges Programm"),
+        ("Downloading {asset} ({version})...", "{asset} wird heruntergeladen ({version})..."),
+        ("could not download {from}: {e}", "{from} konnte nicht heruntergeladen werden: {e}"),
+        ("{asset} is not listed in SHA256SUMS", "{asset} steht nicht in SHA256SUMS"),
+        ("the SHA-256 checksum of {asset} is wrong (expected {expected}, got {actual}); nothing was installed", "die SHA-256-Prüfsumme von {asset} ist falsch (erwartet {expected}, erhalten {actual}); nichts wurde installiert"),
+        ("Checksum verified (SHA-256).", "Prüfsumme bestätigt (SHA-256)."),
+        ("could not extract {asset}: {e}", "{asset} konnte nicht entpackt werden: {e}"),
+        (r#"Facile {version} is installed: {shown}
+Try it: facile new my-app, then facile dev my-app
+"#, r#"Facile {version} ist installiert: {shown}
+Probier es aus: facile new meine-app, dann facile dev meine-app
+"#),
     ],
 }

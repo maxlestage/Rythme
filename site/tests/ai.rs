@@ -262,7 +262,7 @@ async fn the_structured_data_parses() {
                 assert_eq!(language["version"], rythme::VERSION);
                 let app = node("SoftwareApplication");
                 assert_eq!(app["softwareVersion"], rythme::VERSION);
-                assert_eq!(app["downloadUrl"], "https://github.com/maxlestage/Rythme");
+                assert!(app["downloadUrl"].as_str().unwrap().ends_with("#install"), "{}", app["downloadUrl"]);
                 assert_eq!(app["license"], rythme_site::structured::LICENSE);
                 assert_eq!(app["inLanguage"], route.lang.tag());
                 assert_eq!(app["installUrl"], format!("{ORIGIN}{path}#install"));

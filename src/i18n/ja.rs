@@ -1558,12 +1558,6 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
         ("cannot take the commit `{commit}` of `{name}`", "`{name}` のコミット `{commit}` を取得できない"),
         ("no `rythme.toml` in this folder or above it", "このフォルダーにもその上にも `rythme.toml` がない"),
         ("go to the folder of a project, or create one with `rythme new NAME`", "プロジェクトのフォルダーに移動するか、`rythme new NAME` でプロジェクトを作る"),
-        (
-            r#"`rythme install` takes no argument (`{a}`): it installs the dependencies of `rythme.toml`
-see `rythme help projects`"#,
-            r#"`rythme install` は引数を取らない（`{a}`）：`rythme.toml` の依存関係をインストールする
-`rythme help projects` を参照"#,
-        ),
         ("`{name}` has no dependencies: add them under `[dependencies]` in `rythme.toml`", "`{name}` に依存関係はない：`rythme.toml` の `[dependencies]` の下に加える"),
         ("Installing the dependencies of `{name}`", "`{name}` の依存関係をインストール中"),
         ("the folder `{p}` of the package `{dep_name}` does not exist", "パッケージ `{dep_name}` のフォルダー `{p}` がない"),
@@ -10149,7 +10143,6 @@ file:// を使い、git はフックなしで実行され、各バージョン�
         ("the debugger for editors (Debug Adapter Protocol)", "エディター向けのデバッガー（Debug Adapter Protocol）"),
         ("exercises checked automatically", "自動でチェックされる練習問題"),
         ("create a project (rythme.toml, src/, tests/)", "プロジェクトを作る（rythme.toml、src/、tests/）"),
-        ("download the dependencies of the project", "プロジェクトの依存関係をダウンロードする"),
         ("guided tour of the language, step by step", "言語のガイドツアー（1 ステップずつ）"),
         ("help on a topic, a function or an error code", "トピック、関数、エラーコードのヘルプ"),
         ("explain an error or warning code, like E003", "E003 のようなエラーや警告のコードを説明する"),
@@ -10530,5 +10523,24 @@ REBOL での名前、まったく同じ関数（rythme help builtins を参照�
 演算子は行の順番ではなく数学の規則に従います：1 + 2 * 3 は 7（REBOL では
 9）。9 にするには (1 + 2) * 3 と書きます。"#),
         ("Reads a whole text from a file or from a web address (http:// or https://), as REBOL does: `Ok(text)`, or `Err(message)`. The same as `read_file` for a file and `http_get` for a web address; `write` writes it back.", r#"ファイルまたは Web アドレス（http:// か https://）からテキスト全体を読みます。REBOL と同じです：`Ok(テキスト)` か `Err(メッセージ)`。ファイルなら `read_file`、Web アドレスなら `http_get` と同じで、`write` で書き戻せます。"#),
+        // src/tools.rs, src/project.rs, src/cli.rs: rythme install facile
+        ("download the dependencies of the project; rythme install facile installs Facile, the web framework", "プロジェクトの依存関係をダウンロードする。rythme install facile で Web フレームワーク Facile をインストールする"),
+        (r#"`rythme install` installs the dependencies of `rythme.toml`, or Facile with `rythme install facile` (not `{a}`)
+see `rythme help projects`"#, r#"`rythme install` は `rythme.toml` の依存関係をインストールします。Facile は `rythme install facile` でインストールします（`{a}` ではありません）
+`rythme help projects` を参照してください"#),
+        ("`{name}` needs a value", "`{name}` には値が必要です"),
+        ("unknown option `{other}`: `rythme install facile [--version v0.2.0] [--dir FOLDER]`", "不明なオプション `{other}`：`rythme install facile [--version v0.2.0] [--dir フォルダー]`"),
+        ("Facile has no ready-to-use program for this system ({os} {arch})", "このシステム（{os} {arch}）向けの Facile のビルド済みプログラムはありません"),
+        ("Downloading {asset} ({version})...", "{asset}（{version}）をダウンロード中..."),
+        ("could not download {from}: {e}", "{from} をダウンロードできませんでした：{e}"),
+        ("{asset} is not listed in SHA256SUMS", "{asset} は SHA256SUMS に載っていません"),
+        ("the SHA-256 checksum of {asset} is wrong (expected {expected}, got {actual}); nothing was installed", "{asset} の SHA-256 チェックサムが違います（期待値 {expected}、実際 {actual}）。何もインストールしていません"),
+        ("Checksum verified (SHA-256).", "チェックサムを確認しました（SHA-256）。"),
+        ("could not extract {asset}: {e}", "{asset} を展開できませんでした：{e}"),
+        (r#"Facile {version} is installed: {shown}
+Try it: facile new my-app, then facile dev my-app
+"#, r#"Facile {version} をインストールしました：{shown}
+試してみましょう：facile new my-app、続けて facile dev my-app
+"#),
     ],
 }

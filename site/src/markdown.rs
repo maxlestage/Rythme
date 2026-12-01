@@ -138,11 +138,7 @@ fn home(ctx: &Ctx) -> String {
     out.push_str(&format!("## {}\n\n{}\n\n", escape(t.install_title), escape(t.install_lead)));
     for (n, step) in t.install_steps.iter().enumerate() {
         out.push_str(&format!("### {}. {}\n\n", n + 1, escape(step.title)));
-        if n == 0 {
-            out.push_str(&format!("{}\n\n{}\n\n", escape(step.text), md_link("rustup.rs", crate::pages::RUSTUP)));
-        } else {
-            out.push_str(&fence("sh", step.text));
-        }
+        out.push_str(&fence("sh", step.text));
     }
     out.push_str(&format!("### {}\n\n", escape(t.commands_title)));
     for (cmd, what) in &t.commands {
@@ -342,7 +338,7 @@ fn install(ctx: &Ctx) -> String {
         if !cmds.is_empty() {
             out.push_str(&fence("sh", &cmds.join("\n")));
         }
-        if n == 0 {
+        if n == 2 {
             out.push_str(&format!("{}\n\n", md_link("rustup.rs", crate::pages::RUSTUP)));
         }
     }

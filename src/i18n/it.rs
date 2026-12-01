@@ -1556,12 +1556,6 @@ per combinare molti valori, mettili in una lista: `sum([a b c])`, `join([x y z])
         ("cannot take the commit `{commit}` of `{name}`", "impossibile prendere il commit `{commit}` di `{name}`"),
         ("no `rythme.toml` in this folder or above it", "nessun `rythme.toml` in questa cartella o sopra"),
         ("go to the folder of a project, or create one with `rythme new NAME`", "vai nella cartella di un progetto, o creane uno con `rythme new NOME`"),
-        (
-            r#"`rythme install` takes no argument (`{a}`): it installs the dependencies of `rythme.toml`
-see `rythme help projects`"#,
-            r#"`rythme install` non prende argomenti (`{a}`): installa le dipendenze di `rythme.toml`
-vedi `rythme help projects`"#,
-        ),
         ("`{name}` has no dependencies: add them under `[dependencies]` in `rythme.toml`", "`{name}` non ha dipendenze: aggiungile sotto `[dependencies]` in `rythme.toml`"),
         ("Installing the dependencies of `{name}`", "Installazione delle dipendenze di `{name}`"),
         ("the folder `{p}` of the package `{dep_name}` does not exist", "la cartella `{p}` del pacchetto `{dep_name}` non esiste"),
@@ -10215,7 +10209,6 @@ aggiungere all'indice con una pull request. Rythme non invia mai niente da solo.
         ("the debugger for editors (Debug Adapter Protocol)", "il debugger per gli editor (Debug Adapter Protocol)"),
         ("exercises checked automatically", "esercizi corretti automaticamente"),
         ("create a project (rythme.toml, src/, tests/)", "crea un progetto (rythme.toml, src/, tests/)"),
-        ("download the dependencies of the project", "scarica le dipendenze del progetto"),
         ("guided tour of the language, step by step", "visita guidata del linguaggio, passo per passo"),
         ("help on a topic, a function or an error code", "aiuto su un argomento, una funzione o un codice di errore"),
         ("explain an error or warning code, like E003", "spiega un codice di errore o di avviso, come E003"),
@@ -10597,5 +10590,24 @@ Ciò che si scrive in un altro modo
 Gli operatori seguono le regole della matematica, non l'ordine della riga:
 1 + 2 * 3 fa 7 (REBOL dà 9). Scrivi (1 + 2) * 3 per avere 9."#),
         ("Reads a whole text from a file or from a web address (http:// or https://), as REBOL does: `Ok(text)`, or `Err(message)`. The same as `read_file` for a file and `http_get` for a web address; `write` writes it back.", r#"Legge un intero testo da un file o da un indirizzo web (http:// o https://), come fa REBOL: `Ok(testo)`, o `Err(messaggio)`. Lo stesso di `read_file` per un file e di `http_get` per un indirizzo web; `write` lo riscrive."#),
+        // src/tools.rs, src/project.rs, src/cli.rs: rythme install facile
+        ("download the dependencies of the project; rythme install facile installs Facile, the web framework", "scaricare le dipendenze del progetto; rythme install facile installa Facile, il framework web"),
+        (r#"`rythme install` installs the dependencies of `rythme.toml`, or Facile with `rythme install facile` (not `{a}`)
+see `rythme help projects`"#, r#"`rythme install` installa le dipendenze di `rythme.toml`, oppure Facile con `rythme install facile` (non `{a}`)
+vedi `rythme help projects`"#),
+        ("`{name}` needs a value", "`{name}` ha bisogno di un valore"),
+        ("unknown option `{other}`: `rythme install facile [--version v0.2.0] [--dir FOLDER]`", "opzione sconosciuta `{other}`: `rythme install facile [--version v0.2.0] [--dir CARTELLA]`"),
+        ("Facile has no ready-to-use program for this system ({os} {arch})", "Facile non ha un programma pronto per questo sistema ({os} {arch})"),
+        ("Downloading {asset} ({version})...", "Download di {asset} ({version})..."),
+        ("could not download {from}: {e}", "impossibile scaricare {from}: {e}"),
+        ("{asset} is not listed in SHA256SUMS", "{asset} non è in SHA256SUMS"),
+        ("the SHA-256 checksum of {asset} is wrong (expected {expected}, got {actual}); nothing was installed", "la somma SHA-256 di {asset} è sbagliata (attesa {expected}, ottenuta {actual}); non è stato installato nulla"),
+        ("Checksum verified (SHA-256).", "Somma di controllo verificata (SHA-256)."),
+        ("could not extract {asset}: {e}", "impossibile estrarre {asset}: {e}"),
+        (r#"Facile {version} is installed: {shown}
+Try it: facile new my-app, then facile dev my-app
+"#, r#"Facile {version} è installato: {shown}
+Provalo: facile new mia-app, poi facile dev mia-app
+"#),
     ],
 }

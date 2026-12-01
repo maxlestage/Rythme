@@ -58,12 +58,19 @@ fn square(x) = x * x
 
 ## インストール
 
-Rythme はソースコードからのみインストールします。[Rust](https://rustup.rs) が必要です：
+**Linux と macOS：**
 
 ```sh
-cargo install --git https://github.com/maxlestage/Rythme rythme
+curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
 ```
 
+**Windows**（PowerShell）：
+
+```powershell
+irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+```
+
+**[Rust](https://rustup.rs) でソースから：** `cargo install --git https://github.com/maxlestage/Rythme rythme`.
 その他の方法は[英語の README](README.md#install)を参照してください。
 
 ## 使い方

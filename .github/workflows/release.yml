@@ -1,0 +1,122 @@
+name: Release
+
+# Builds Rythme's ready-to-use programs for Linux, macOS and Windows when a
+# version tag (like v1.1.0) is pushed, and puts them on Cloudflare R2, in the
+# bucket `rythme`, under releases/<tag>/ and releases/latest/, with SHA256SUMS
+# (the checksums that install.sh and install.ps1 verify). The installers
+# download from there. No GitHub release, Homebrew, winget or crates.io.
+# Needs the secrets R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (an R2 API token
+# with Object Read & Write on the bucket); without them, the files stay as the
+# artifact `rythme-release` of the run. See packaging/README.md.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  R2_ENDPOINT: https://9e894b0318427c33504d675c5d225006.r2.cloudflarestorage.com
+  R2_BUCKET: rythme
+
+jobs:
+  version:
+    name: Tag matches Cargo.toml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version
+        run: |
+          crate="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          if [ "v$crate" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::the tag $GITHUB_REF_NAME does not match the version $crate of Cargo.toml"
+            exit 1
+          fi
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Ubuntu runner: the programs then work with older glibc too.
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            archive: rythme-linux-x86_64.tar.gz
+          - os: ubuntu-22.04
+            target: aarch64-unknown-linux-gnu
+            archive: rythme-linux-arm64.tar.gz
+            linker: aarch64-linux-gnu-gcc
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            archive: rythme-macos-arm64.tar.gz
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            archive: rythme-macos-x86_64.tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: rythme-windows-x86_64.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Cross linker (Linux arm64)
+        if: matrix.linker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+          echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=${{ matrix.linker }}" >> "$GITHUB_ENV"
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Package (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: tar -czf ${{ matrix.archive }} -C target/${{ matrix.target }}/release rythme
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path target/${{ matrix.target }}/release/rythme.exe -DestinationPath ${{ matrix.archive }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+          path: ${{ matrix.archive }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish on Cloudflare R2
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums and installers
+        run: |
+          (cd dist && sha256sum rythme-* > SHA256SUMS && cat SHA256SUMS)
+          cp install.sh install.ps1 dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rythme-release
+          path: dist
+      - name: No R2 secrets
+        if: env.AWS_ACCESS_KEY_ID == ''
+        run: |
+          echo "::notice::No R2_ACCESS_KEY_ID secret: the files are in the artifact rythme-release; put them on R2 by hand (see packaging/README.md)."
+      - name: Upload to R2 (releases/<tag>/, then releases/latest/)
+        if: env.AWS_ACCESS_KEY_ID != ''
+        run: |
+          for dest in "releases/$GITHUB_REF_NAME" releases/latest; do
+            age=31536000; [ "$dest" = releases/latest ] && age=300
+            aws s3 cp dist "s3://$R2_BUCKET/$dest/" --recursive --endpoint-url "$R2_ENDPOINT" \
+              --cache-control "public, max-age=$age" --only-show-errors
+          done
+          curl -fsS "https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/SHA256SUMS"

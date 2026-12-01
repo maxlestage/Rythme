@@ -1,4 +1,4 @@
-# Rythme 1.0.0: the complete language for AI assistants
+# Rythme 1.1.0: the complete language for AI assistants
 
 > Rythme is a small, purely functional language: values never change, there are no loops, no `return`, no null and no exceptions, and `if` always has an `else`. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
 

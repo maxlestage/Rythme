@@ -19,8 +19,14 @@ use crate::routes::Page as PageKind;
 // ----- What the pages show, the same in every language ---------------------------------------
 
 /// The ways to install Rythme, as the README gives them, in the order of
-/// `Sections::inst_ways`: from its source, with cargo or from a clone.
-pub const INSTALL_WAYS: [&[&str]; 2] = [
+/// `Sections::inst_ways`: its two installers (the programs are on Cloudflare
+/// R2), and from its source with cargo or a clone.
+pub const INSTALL_WAYS: [&[&str]; 4] = [
+    &[
+        "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh",
+        "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh -s -- --dir /usr/local/bin",
+    ],
+    &["irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex"],
     &["cargo install --git https://github.com/maxlestage/Rythme rythme"],
     &["git clone https://github.com/maxlestage/Rythme", "cd Rythme && cargo install --path ."],
 ];
@@ -39,7 +45,7 @@ pub const KEEP: [&str; 6] = [
 /// The folders of the editors in the repository, in the order of
 /// `Sections::inst_editors`, and the command or configuration of each (if any).
 pub const EDITORS: [(&str, Option<&str>); 5] = [
-    ("editors/vscode", Some("code --install-extension rythme-1.0.0.vsix")),
+    ("editors/vscode", Some("code --install-extension rythme-1.1.0.vsix")),
     ("editors/zed", None),
     ("editors/helix", Some("hx --health rythme")),
     ("editors/tree-sitter-rythme", None),
@@ -129,14 +135,14 @@ pub const CI_SAMPLE: Sample = Sample {
 pub const CI_COMMANDS: [&str; 4] = ["rythme check .", "rythme fmt --check .", "rythme test .", "rythme test --sandbox --format json ."];
 
 /// A workflow of GitHub Actions that runs them.
-pub const CI_WORKFLOW: &str = "name: Rythme\non: [push, pull_request]\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo install --git https://github.com/maxlestage/Rythme rythme\n      - run: rythme check . && rythme fmt --check . && rythme test .";
+pub const CI_WORKFLOW: &str = "name: Rythme\non: [push, pull_request]\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh\n      - run: echo \"$HOME/.local/bin\" >> \"$GITHUB_PATH\"\n      - run: rythme check . && rythme fmt --check . && rythme test .";
 
 /// `--format json` for tools, in the order of `Sections::work_json`.
 pub const JSON_COMMANDS: [&str; 3] =
     ["rythme check --format json src/", "echo 'print(1 + 2)' | rythme run --format json -", "rythme test --format json"];
 
 /// What `echo 'print(1 + 2)' | rythme run --format json -` prints.
-pub const JSON_EXAMPLE: &str = "{\"version\":1,\"command\":\"run\",\"rythme\":\"1.0.0\",\"language\":\"en\",\"file\":\"-\",\"ok\":true,\"exit_code\":0,\"stdout\":\"3\\n\",\"stderr\":\"\",\"seconds\":0,\"summary\":{\"errors\":0,\"warnings\":0},\"diagnostics\":[]}";
+pub const JSON_EXAMPLE: &str = "{\"version\":1,\"command\":\"run\",\"rythme\":\"1.1.0\",\"language\":\"en\",\"file\":\"-\",\"ok\":true,\"exit_code\":0,\"stdout\":\"3\\n\",\"stderr\":\"\",\"seconds\":0,\"summary\":{\"errors\":0,\"warnings\":0},\"diagnostics\":[]}";
 
 /// The schema of the JSON output.
 pub const SCHEMA: &str = "https://github.com/maxlestage/Rythme/blob/master/docs/rythme-output.schema.json";
@@ -406,7 +412,7 @@ pub fn install(ctx: &Ctx) -> Page {
     let (t, x) = (ctx.t(), s(ctx));
     let ways = x.inst_ways.iter().zip(INSTALL_WAYS).enumerate().map(|(n, (item, cmds))| {
         let body = div().class("way__body").child(p().text(item.text)).children(cmds.iter().map(|c| command(t, c)));
-        let body = if n == 0 { body.child(external(a().class("btn btn--ghost").href(RUSTUP).text("rustup.rs →"))) } else { body };
+        let body = if n == 2 { body.child(external(a().class("btn btn--ghost").href(RUSTUP).text("rustup.rs →"))) } else { body };
         li().class("step way").child(span().class("step__num").text(format!("{}", n + 1))).child(h3().text(item.title)).child(body)
     });
     let get = part("get", x.inst_get_title, x.inst_get_lead).child(ol().class("steps steps--ways").children(ways));

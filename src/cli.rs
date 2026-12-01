@@ -112,8 +112,8 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "install",
         aliases: &["installer"],
-        synopsis: "rythme install",
-        options: &[],
+        synopsis: "rythme install [facile [--version TAG] [--dir FOLDER]]",
+        options: &["--version", "--dir"],
         usage: Usage::Own,
         topic: Some("projects"),
     },
@@ -238,7 +238,10 @@ fn about(name: &str) -> String {
         "dap" => t!("the debugger for editors (Debug Adapter Protocol)", "le débogueur pour les éditeurs (Debug Adapter Protocol)"),
         "exercise" => t!("exercises checked automatically", "des exercices vérifiés automatiquement"),
         "new" => t!("create a project (rythme.toml, src/, tests/)", "créer un projet (rythme.toml, src/, tests/)"),
-        "install" => t!("download the dependencies of the project", "télécharger les dépendances du projet"),
+        "install" => t!(
+            "download the dependencies of the project; rythme install facile installs Facile, the web framework",
+            "télécharger les dépendances du projet ; rythme install facile installe Facile, le framework web"
+        ),
         "search" => t!("search the package index", "chercher dans l'index des paquets"),
         "info" => t!(
             "what the index says of a package: its versions, repository and license",
@@ -453,12 +456,21 @@ pub fn version_text(verbose: bool) -> String {
 
 // ----- rythme upgrade ---------------------------------------------------------
 
-/// The command that installs the latest Rythme: from its source, the only
-/// place it is downloaded from.
-const FROM_SOURCE: &str = "cargo install --git https://github.com/maxlestage/Rythme rythme --force";
+/// How Rythme was installed, guessed from where the program is: built with
+/// cargo, or put there by one of its installers.
+fn installed_by(exe: &str) -> &'static str {
+    let lower = exe.replace('\\', "/").to_lowercase();
+    if lower.contains("/.cargo/bin/") {
+        "cargo install --git https://github.com/maxlestage/Rythme rythme --force"
+    } else if cfg!(windows) {
+        "irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex"
+    } else {
+        "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh"
+    }
+}
 
 /// `rythme upgrade`: says how to install the latest version (nothing is
-/// downloaded: Rythme is built from its source, with cargo).
+/// downloaded: the command to type depends on how Rythme was installed).
 pub fn upgrade(args: &[String]) -> i32 {
     if let Some(bad) = args.first() {
         crate::io::err_line(&t!(
@@ -468,7 +480,7 @@ pub fn upgrade(args: &[String]) -> i32 {
         return 2;
     }
     let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
-    let (v, how) = (crate::VERSION, FROM_SOURCE);
+    let (v, how) = (crate::VERSION, installed_by(&exe));
     crate::io::out(&t!(
         "This is rythme {v} ({exe}).\nTo install the latest version, type:\n  {how}\nThe versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md\nWithin 1.x, a program that runs keeps running, with the same output.\n",
         "Ceci est rythme {v} ({exe}).\nPour installer la dernière version, tapez :\n  {how}\nLes versions et ce qui a changé : https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md\nDans les versions 1.x, un programme qui fonctionne continue de fonctionner, avec la même sortie.\n"

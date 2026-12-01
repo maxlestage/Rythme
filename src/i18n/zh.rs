@@ -1543,12 +1543,6 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
         ("cannot take the commit `{commit}` of `{name}`", "无法获取 `{name}` 的提交 `{commit}`"),
         ("no `rythme.toml` in this folder or above it", "这个文件夹及其上级文件夹中都没有 `rythme.toml`"),
         ("go to the folder of a project, or create one with `rythme new NAME`", "请进入某个项目的文件夹，或者用 `rythme new NAME` 创建一个"),
-        (
-            r#"`rythme install` takes no argument (`{a}`): it installs the dependencies of `rythme.toml`
-see `rythme help projects`"#,
-            r#"`rythme install` 不接受参数（`{a}`）：它会安装 `rythme.toml` 中的依赖
-请参阅 `rythme help projects`"#,
-        ),
         ("`{name}` has no dependencies: add them under `[dependencies]` in `rythme.toml`", "`{name}` 没有依赖：请在 `rythme.toml` 的 `[dependencies]` 下添加"),
         ("Installing the dependencies of `{name}`", "正在安装 `{name}` 的依赖"),
         ("the folder `{p}` of the package `{dep_name}` does not exist", "包 `{dep_name}` 的文件夹 `{p}` 不存在"),
@@ -10171,7 +10165,6 @@ file://，git 运行时不执行 hooks，每个版本的文件必须符合索引
         ("the debugger for editors (Debug Adapter Protocol)", "供编辑器使用的调试器（Debug Adapter Protocol）"),
         ("exercises checked automatically", "自动检查的练习"),
         ("create a project (rythme.toml, src/, tests/)", "创建项目（rythme.toml、src/、tests/）"),
-        ("download the dependencies of the project", "下载项目的依赖"),
         ("guided tour of the language, step by step", "语言导览，一步一步"),
         ("help on a topic, a function or an error code", "关于某个主题、函数或错误代码的帮助"),
         ("explain an error or warning code, like E003", "解释错误或警告代码，例如 E003"),
@@ -10488,5 +10481,24 @@ REBOL 名字，完全相同的函数（见 rythme help builtins）
 运算符遵循数学规则，而不是这一行的顺序：1 + 2 * 3 是 7（REBOL 给出 9）。
 要得到 9，写 (1 + 2) * 3。"#),
         ("Reads a whole text from a file or from a web address (http:// or https://), as REBOL does: `Ok(text)`, or `Err(message)`. The same as `read_file` for a file and `http_get` for a web address; `write` writes it back.", r#"从文件或网址（http:// 或 https://）读取整个文本，就像 REBOL 那样：`Ok(文本)`，或 `Err(消息)`。对文件等同于 `read_file`，对网址等同于 `http_get`；`write` 把它写回去。"#),
+        // src/tools.rs, src/project.rs, src/cli.rs: rythme install facile
+        ("download the dependencies of the project; rythme install facile installs Facile, the web framework", "下载项目的依赖；rythme install facile 安装 Web 框架 Facile"),
+        (r#"`rythme install` installs the dependencies of `rythme.toml`, or Facile with `rythme install facile` (not `{a}`)
+see `rythme help projects`"#, r#"`rythme install` 安装 `rythme.toml` 的依赖，或者用 `rythme install facile` 安装 Facile（不是 `{a}`）
+参见 `rythme help projects`"#),
+        ("`{name}` needs a value", "`{name}` 需要一个值"),
+        ("unknown option `{other}`: `rythme install facile [--version v0.2.0] [--dir FOLDER]`", "未知选项 `{other}`：`rythme install facile [--version v0.2.0] [--dir 文件夹]`"),
+        ("Facile has no ready-to-use program for this system ({os} {arch})", "Facile 没有适用于这个系统（{os} {arch}）的现成程序"),
+        ("Downloading {asset} ({version})...", "正在下载 {asset}（{version}）..."),
+        ("could not download {from}: {e}", "无法下载 {from}：{e}"),
+        ("{asset} is not listed in SHA256SUMS", "{asset} 不在 SHA256SUMS 中"),
+        ("the SHA-256 checksum of {asset} is wrong (expected {expected}, got {actual}); nothing was installed", "{asset} 的 SHA-256 校验和不对（应为 {expected}，实际为 {actual}）；没有安装任何东西"),
+        ("Checksum verified (SHA-256).", "校验和已确认（SHA-256）。"),
+        ("could not extract {asset}: {e}", "无法解压 {asset}：{e}"),
+        (r#"Facile {version} is installed: {shown}
+Try it: facile new my-app, then facile dev my-app
+"#, r#"Facile {version} 已安装：{shown}
+试试看：facile new my-app，然后 facile dev my-app
+"#),
     ],
 }

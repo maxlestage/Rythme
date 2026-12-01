@@ -145,17 +145,54 @@ Détails dans [`site/README.md`](site/README.md#heroku).
 
 ## Installer
 
-Rythme s'installe depuis sa source, et de nulle part ailleurs. Il faut
-[Rust](https://rustup.rs) (une version stable récente), sous Linux, macOS ou
-Windows :
+Rythme a ses propres installeurs : rien d'autre à installer, ni Rust ni
+cargo. Ils téléchargent le programme prêt à l'emploi, hébergé sur
+Cloudflare R2, puis vérifient sa somme SHA-256.
+
+**Linux et macOS** (x86_64 et arm64) : le script télécharge le programme de
+la dernière version, vérifie sa somme SHA-256 et le place dans
+`~/.local/bin`.
 
 ```sh
-cargo install --git https://github.com/maxlestage/Rythme rythme
+curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
 ```
 
-cargo télécharge le code source depuis ce dépôt, le compile et met `rythme`
-dans `~/.cargo/bin`. La même commande avec `--force` installe la dernière
-version, comme le dit `rythme upgrade`.
+Options après `sh -s --` : `--dir /usr/local/bin` (un autre dossier),
+`--version v1.1.0` (une autre version) ; `--help` les liste.
+
+**Windows** (PowerShell) : le programme va dans
+`%LOCALAPPDATA%\Programs\Rythme\bin`, ajouté à votre `PATH`.
+
+```powershell
+irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+```
+
+Définissez `RYTHME_INSTALL_DIR` ou `RYTHME_VERSION` avant, ou lancez le
+fichier téléchargé : `.\install.ps1 -Dir C:\Outils -Version v1.1.0 -NoModifyPath`.
+
+**À la main :** les programmes de la dernière version, avec leurs sommes dans
+[`SHA256SUMS`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/SHA256SUMS) :
+[`rythme-linux-x86_64.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-linux-x86_64.tar.gz),
+[`rythme-linux-arm64.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-linux-arm64.tar.gz),
+[`rythme-macos-arm64.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-macos-arm64.tar.gz),
+[`rythme-macos-x86_64.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-macos-x86_64.tar.gz),
+[`rythme-windows-x86_64.zip`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-windows-x86_64.zip).
+Extrayez `rythme` (`rythme.exe` sous Windows) et placez-le dans un dossier de
+votre `PATH`.
+
+**Facile**, le framework web de Rythme, s'installe avec Rythme lui-même, lui
+aussi en programme prêt à l'emploi :
+
+```sh
+rythme install facile
+```
+
+**Depuis la source**, pour qui a [Rust](https://rustup.rs) (une version stable
+récente) :
+
+```sh
+cargo install --git https://github.com/maxlestage/Rythme rythme   # le code le plus récent
+```
 
 Ou depuis une copie de ce dépôt :
 

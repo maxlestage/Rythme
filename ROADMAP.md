@@ -141,10 +141,10 @@ No new keyword or syntax unless an item says so and nothing simpler works.
 - [x] **Faster where it still hurts.** Building texts with `+` and adding to
   lists in constant amortized time, cheaper calls between local functions;
   measured with `bench/`, no behavior change.
-- [x] **Installing.** Rythme is installed from its source only, with
-  `cargo install --git https://github.com/maxlestage/Rythme rythme`; a workflow
-  publishes the VS Code extension when a `VSCE_PAT` secret exists (skipped
-  otherwise).
+- [x] **Installers.** Rythme's own `curl | sh` and PowerShell installers,
+  using the programs hosted on Cloudflare R2 (no Homebrew, winget or
+  crates.io), and a workflow publishing the VS Code extension when
+  a `VSCE_PAT` secret exists (skipped otherwise).
 - [x] **Rythme 1.0.** Version 1.0.0 everywhere, a CHANGELOG, a stability
   promise in the README, the manual and the website up to date. Opened as a
   pull request; the `v1.0.0` tag is left to the owner. Done: every package

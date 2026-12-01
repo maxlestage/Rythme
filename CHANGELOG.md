@@ -12,22 +12,37 @@ dit ce qu'une version 1.x peut changer ou non.*
 
 ## [Unreleased]
 
-### From its source only
+## [1.1.0] - 2026-12-01
 
-Rythme is installed from its source, and from nowhere else:
-`cargo install --git https://github.com/maxlestage/Rythme rythme` (with Rust, on
-Linux, macOS and Windows), or from a clone.
+### Its own installers, on Cloudflare R2
 
-- The install scripts (`install.sh`, `install.ps1`), the workflow that built
-  archives for the Releases page and the templates of the Homebrew formula
-  and of the winget manifests are removed: no release was ever published, so
-  the scripts had nothing to download.
-- `rythme upgrade` gives the one command, `cargo install --git
-  https://github.com/maxlestage/Rythme rythme --force`, and the changelog.
-- The website (home and *Install*, in the eight languages), the READMEs, the
-  guide for contributors and the sample workflow for a project say the same.
-- The command names the program, `rythme`: without it cargo stopped, asking
-  which of the three programs of the repository to install.
+Rythme installs itself, without Rust or cargo: the two installers download
+the ready-to-use program from Cloudflare R2, then check its SHA-256
+checksum.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+```
+
+```powershell
+irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+```
+
+- Each version tag builds the programs for Linux (x86_64, arm64), macOS
+  (arm64, x86_64) and Windows (x86_64) and puts them, with `SHA256SUMS` and
+  the two installers, in the bucket `rythme` of Cloudflare R2:
+  `releases/<tag>/` and `releases/latest/`. This is the first version there.
+- Nothing goes through Homebrew, winget, crates.io or GitHub releases: their
+  templates are removed. Building from the source stays possible, with
+  `cargo install --git https://github.com/maxlestage/Rythme rythme` (the
+  program is named: without it cargo stopped, the repository holding three).
+- `rythme upgrade` gives the command of the installer, or the cargo command
+  when Rythme was built with cargo.
+- `rythme install facile` installs Facile, the web framework, the same way:
+  its ready-to-use program from R2 (`facile/latest/`, or `--version`),
+  checked against `SHA256SUMS`, put next to `rythme` (or in `--dir`).
+- The website (home and *Install*, in the eight languages), the READMEs and
+  the guide for contributors say it.
 
 ### Without commas, as in REBOL
 
@@ -943,6 +958,7 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.1.0
 [1.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.0.0
 [0.1.0]: https://github.com/maxlestage/Rythme/tree/af427701d94e22addeddef618bde7380c331a20f

@@ -650,10 +650,13 @@ pub(crate) fn current_project() -> Result<PathBuf, Box<Diagnostic>> {
 /// `rythme install`: downloads the dependencies of the project (and theirs)
 /// and writes `rythme.lock`.
 pub fn install_command(args: &[String]) -> i32 {
+    if args.first().is_some_and(|a| a == "facile") {
+        return crate::tools::install(&args[1..]);
+    }
     if let Some(a) = args.first() {
         return usage(t!(
-            "`rythme install` takes no argument (`{a}`): it installs the dependencies of `rythme.toml`\nsee `rythme help projects`",
-            "`rythme install` ne prend pas d'argument (`{a}`) : il installe les dépendances de `rythme.toml`\nvoir `rythme help projects`"
+            "`rythme install` installs the dependencies of `rythme.toml`, or Facile with `rythme install facile` (not `{a}`)\nsee `rythme help projects`",
+            "`rythme install` installe les dépendances de `rythme.toml`, ou Facile avec `rythme install facile` (pas `{a}`)\nvoir `rythme help projects`"
         ));
     }
     match install(None) {

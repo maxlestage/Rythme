@@ -1179,7 +1179,7 @@ dependencies = [
 
 [[package]]
 name = "rythme"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "rustyline",
  "rythme-macros",
@@ -1187,18 +1187,18 @@ dependencies = [
 
 [[package]]
 name = "rythme-macros"
-version = "1.0.0"
+version = "1.1.0"
 
 [[package]]
 name = "rythme-playground"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "rythme",
 ]
 
 [[package]]
 name = "rythme-site"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "brotli",
  "flate2",

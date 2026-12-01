@@ -24,8 +24,10 @@ jobs:
           fetch-depth: 0
 
       - name: Install Rythme
-        # From its source, the only place Rythme is installed from.
-        run: cargo install --locked --git https://github.com/maxlestage/Rythme rythme
+        # With its installer: the program of the latest release, no Rust needed.
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: The entries that changed
         id: changed

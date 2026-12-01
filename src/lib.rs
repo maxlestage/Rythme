@@ -58,6 +58,7 @@ pub mod suggest;
 pub mod symbol;
 pub mod tasks;
 pub mod testing;
+pub mod tools;
 pub mod types;
 pub mod value;
 pub mod vm;

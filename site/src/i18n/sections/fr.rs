@@ -13,10 +13,18 @@ pub const FR: Sections = Sections {
     ai_description: "Donnez aux assistants IA tout Rythme en un texte, un serveur qui exécute et vérifie le code, et des corrections exactes appliquées en boucle.",
 
     inst_title: "Installer et outils",
-    inst_lead: "Rythme s'installe depuis son code source, sous Linux, macOS et Windows; complétion, éditeurs, serveur de langage, débogueur et serveur pour les assistants IA.",
+    inst_lead: "Un seul programme, sans dépendance, pour Linux, macOS et Windows ; complétion, éditeurs, serveur de langage, débogueur et serveur pour les assistants IA.",
     inst_get_title: "Installer Rythme",
     inst_get_lead: "Choisissez une façon. Vérifiez ensuite dans un terminal : rythme version.",
     inst_ways: [
+        item(
+            "Linux et macOS",
+            "Le script télécharge le programme de la dernière version pour x86_64 ou arm64, vérifie sa somme SHA-256 et le met dans ~/.local/bin. Options après sh -s -- : --dir pour un autre dossier, --version pour une autre version.",
+        ),
+        item(
+            "Windows",
+            "Dans PowerShell : le programme va dans %LOCALAPPDATA%\\Programs\\Rythme\\bin, ajouté à votre PATH. RYTHME_INSTALL_DIR et RYTHME_VERSION choisissent le dossier et la version.",
+        ),
         item(
             "Avec cargo",
             "Il faut Rust (rustup l'installe). cargo télécharge le code source de Rythme depuis son dépôt, le compile et met rythme dans ~/.cargo/bin. La même commande avec --force installe la dernière version.",
@@ -26,7 +34,7 @@ pub const FR: Sections = Sections {
     inst_keep_title: "À jour, et à portée dans le terminal",
     inst_keep_lead: "Rythme ne télécharge jamais rien de lui-même. Dans les versions 1.x, un programme qui fonctionne continue de fonctionner, avec la même sortie.",
     inst_keep: [
-        "dit quelle commande installe la dernière version depuis la source",
+        "dit quelle commande installe la dernière version, devinée d'après l'endroit où Rythme est installé",
         "la version, le système, les langues, les nombres de fonctions et de codes",
         "complète les commandes, leurs options, les sujets de l'aide, les codes et les fichiers .ry (bash)",
         "la même chose pour zsh",

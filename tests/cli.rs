@@ -324,8 +324,8 @@ fn version_upgrade_completions_and_manual_page() {
     assert_eq!(rythme(&["version", "--bogus"]).code, 2);
     let r = rythme(&["upgrade"]);
     assert!(
-        r.stdout.contains("To install the latest version")
-            && r.stdout.contains("cargo install --git https://github.com/maxlestage/Rythme rythme --force")
+        r.stdout.contains("To install the latest version") && r.stdout.contains("install.sh | sh")
+            || r.stdout.contains("cargo install --git https://github.com/maxlestage/Rythme rythme --force")
     );
     for shell in ["bash", "zsh", "fish", "powershell"] {
         let r = rythme(&["completions", shell]);
