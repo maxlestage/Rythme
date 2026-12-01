@@ -403,7 +403,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1373,8 +1373,8 @@ dependencies = [
 
 [[package]]
 name = "rythme"
-version = "1.0.0"
-source = "git+https://github.com/maxlestage/Rythme#bdfe36cadeff00858f1590dd10985a98a2a37f06"
+version = "1.2.0"
+source = "git+https://github.com/maxlestage/Rythme#3f198fa90d20b7cf290a29cf55ddbc70d7b6d0c2"
 dependencies = [
  "rustyline",
  "rythme-macros",
@@ -1382,8 +1382,8 @@ dependencies = [
 
 [[package]]
 name = "rythme-macros"
-version = "1.0.0"
-source = "git+https://github.com/maxlestage/Rythme#bdfe36cadeff00858f1590dd10985a98a2a37f06"
+version = "1.2.0"
+source = "git+https://github.com/maxlestage/Rythme#3f198fa90d20b7cf290a29cf55ddbc70d7b6d0c2"
 
 [[package]]
 name = "rythme-registry"
