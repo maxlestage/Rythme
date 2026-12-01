@@ -855,7 +855,7 @@ fn sandbox() -> &'static Vec<&'static Builtin> {
             _ => real(it, a, span),
         }
     }
-    let fakes: [(&str, builtins::BuiltinFn); 36] = [
+    let fakes: [(&str, builtins::BuiltinFn); 37] = [
         ("print", quiet),
         ("debug", same),
         ("input", empty_text),
@@ -892,6 +892,7 @@ fn sandbox() -> &'static Vec<&'static Builtin> {
         ("show_cursor", quiet),
         ("draw_screen", quiet),
         ("style", same),
+        ("save_png", no_file),
     ];
     SANDBOX.get_or_init(|| {
         fakes

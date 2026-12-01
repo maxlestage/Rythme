@@ -563,6 +563,10 @@ pub(crate) fn has_effect(name: &str) -> bool {
             | "draw_screen"
             | "read_key"
             | "read_key_timeout"
+            // A window shows something and waits for the user; a PNG file is written.
+            | "play"
+            | "app"
+            | "save_png"
     )
 }
 

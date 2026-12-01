@@ -10871,5 +10871,163 @@ read_key 给出 Err。NO_COLOR 关闭颜色；CLICOLOR_FORCE=1 在文件中保�
         ("Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`. A key is a text for a character (\"a\", \"A\", \" \", \"é\") and a symbol for the others: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 to :f12, :ctrl_a to :ctrl_z. `Err(message)` when the program does not run in a terminal. Ctrl-C still stops the program.", "等待键盘上的一个按键并立即给出，不用按回车，也不显示它：`Ok(key)`。字符按键是文本（\"a\"、\"A\"、\" \"、\"é\"），其他按键是符号：:up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down，:f1 到 :f12，:ctrl_a 到 :ctrl_z。程序不在终端中运行时为 `Err(message)`。Ctrl-C 仍然会停止程序。"),
         ("Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time. For a game that goes on between the keys.", "和 `read_key` 一样，但最多等待 `ms` 毫秒：`Ok(Some(key))`，或者在时间内没有按键时为 `Ok(None)`。用于在按键之间继续运行的游戏。"),
         ("Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.", "从终端的左上角开始，一次画出整个屏幕：列表的每个元素占一行（按 `print` 的方式显示），每行的其余部分和屏幕的其余部分都被清除。游戏用它画出每一帧，不会闪烁。输出不是终端时，输出这些行。"),
+        // src/window/, src/builtins/window.rs, src/help/window.rs: windows, drawings, games and applications
+        ("`{f}`: {} is not a color", "`{f}`：{} 不是颜色"),
+        ("a color is a name (`:red`, `:light_blue`...), a text `\"#ff8800\"`, or a record `{{r: 255 g: 136 b: 0}}` (with `a` for the opacity, from 0 to 255)", "颜色是一个名字（`:red`、`:light_blue`……）、一个文本 `\"#ff8800\"`，或一个记录 `{{r: 255 g: 136 b: 0}}`（用 `a` 表示不透明度，从 0 到 255）"),
+        ("the names of colors: {}", "颜色的名字：{}"),
+        ("`{f}` needs a list of points, each `[x y]` or `{{x y}}`: `[[0 0] [50 0] [25 40]]`", "`{f}` 需要一个点的列表，每个点是 `[x y]` 或 `{{x y}}`：`[[0 0] [50 0] [25 40]]`"),
+        ("`{f}` draws shapes, but got {}", "`{f}` 绘制图形，但得到的是 {}"),
+        ("give a list of shapes made by `rect`, `circle`, `line`, `polygon` and `text_at`: `[rect(0 0 100 50 :blue) circle(50 25 10 :red)]`", "请给出由 `rect`、`circle`、`line`、`polygon` 和 `text_at` 生成的图形列表：`[rect(0 0 100 50 :blue) circle(50 25 10 :red)]`"),
+        ("`{f}`: the field `{k}` of a shape is a number, not {}", "`{f}`：图形的字段 `{k}` 是一个数字，而不是 {}"),
+        ("`{f}`: this shape has no field `{k}`: {}", "`{f}`：这个图形没有字段 `{k}`：{}"),
+        ("`list_box`: the selected item is a position (-1 or `None` for none), or `Some(position)`", "`list_box`：选中的项是一个位置（-1 或 `None` 表示没有），或 `Some(位置)`"),
+        ("`{f}` shows widgets, but got {}", "`{f}` 显示控件，但得到的是 {}"),
+        ("give widgets made by `label`, `button`, `text_field`, `checkbox`, `list_box`, `row` and `column` (a list is a column)", "请给出由 `label`、`button`、`text_field`、`checkbox`、`list_box`、`row` 和 `column` 生成的控件（列表就是一列）"),
+        ("`{f}`: the {what} is a whole number of pixels from 1 to {MAX_SIDE}, not {}", "`{f}`：尺寸 `{what}` 是 1 到 {MAX_SIDE} 之间的整数像素，而不是 {}"),
+        ("`{f}` needs an image made by `render`, not {}", "`{f}` 需要由 `render` 生成的图像，而不是 {}"),
+        ("`{f}` has no setting `{k}`: the settings are {}", "`{f}` 没有设置项 `{k}`：设置项有 {}"),
+        ("`{f}`: `fps` is a number of frames per second from 1 to 240, not {}", "`{f}`：`fps` 是每秒 1 到 240 帧的数字，而不是 {}"),
+        ("`{f}`: `events` is a list of events, not {}", "`{f}`：`events` 是事件的列表，而不是 {}"),
+        ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot open a window. Give `events` to replay, or run it yourself: rythme file.ry", "`{f}` 在沙箱中不可用：由工具启动的程序（`--sandbox`）不能打开窗口。请给出要重放的 `events`，或自己运行它：rythme file.ry"),
+        ("`{f}` cannot replay the event {}", "`{f}` 无法重放事件 {}"),
+        ("the events of an app are `{{click: {{x: 10 y: 20}}}}`, `{{text: \"hello\"}}`, `{{key: :enter}}` and `{{move: {{x: 10 y: 20}}}}`", "应用的事件有 `{{click: {{x: 10 y: 20}}}}`、`{{text: \"你好\"}}`、`{{key: :enter}}` 和 `{{move: {{x: 10 y: 20}}}}`"),
+        ("Windows: drawings, games and applications", "窗口：绘图、游戏和应用"),
+        (r#"windows (play, app): yes
+"#, r#"窗口（play、app）：有
+"#),
+        (r#"windows (play, app): no, built without the feature `window`
+"#, r#"窗口（play、app）：没有，构建时未启用功能 `window`
+"#),
+        (r#"
+More topics
+  window      windows: drawings, games and desktop applications (play, app)
+"#, r#"
+更多主题
+  window      窗口：绘图、游戏和桌面应用（play、app）
+"#),
+        ("a window is already open: show one window at a time", "已经有一个窗口打开了：一次只显示一个窗口"),
+        ("this build of Rythme has no windows (it was built without the feature `window`, or runs in a browser): draw without a window with `render` and `save_png`, or give `events` to replay", "这个版本的 Rythme 没有窗口（构建时未启用功能 `window`，或运行在浏览器中）：请用 `render` 和 `save_png` 在没有窗口的情况下绘图，或给出要重放的 `events`"),
+        ("windows open only in the `rythme` program: run the file with `rythme file.ry`", "窗口只能在 `rythme` 程序中打开：请用 `rythme file.ry` 运行该文件"),
+        ("the window could not be opened", "无法打开窗口"),
+        ("the window could not be opened: {e} (is there a screen? on Linux, X11 or Wayland must be running)", "无法打开窗口：{e}（有屏幕吗？在 Linux 上，X11 或 Wayland 必须在运行）"),
+        (r##"WINDOWS: DRAWINGS, GAMES AND APPLICATIONS
+
+A program with a window is written like the rest of Rythme, with values and
+functions, in the style of Elm: a first state, a function that gives the
+next state for each event, and a function that gives what to show. Nothing
+changes in place: `play` and `app` keep the last state.
+
+A game or an animation: play(settings init step draw)
+  fn step(game event) = match event
+    {key: :escape} -> :quit                  # stops: play gives Ok(game)
+    {key: :left} -> {..game x: game.x - 10}
+    {tick keys} -> {..game y: game.y + 100 * tick}   # each frame
+    {click} -> {..game x: click.x}
+    _ -> game
+  end
+  fn draw(game) = [rect(0 0 640 480 :navy) circle(game.x game.y 20 :yellow)]
+  play({width: 640 height: 480 title: "Ball"} {x: 320 y: 0} step draw)
+
+  Events: {tick: seconds keys: [keys held]}, {key: "a"} or {key: :left},
+  {key_up: key}, {click: {x y}}, {release: {x y}}, {move: {x y}}.
+  Keys: "a" to "z", "0" to "9", :left :right :up :down :space :enter
+  :escape :backspace :tab :delete :shift :control :alt :f1 ... :f12.
+  Settings: width, height, title, fps (60), background, events.
+
+Shapes: records, changed with {..shape field: value}
+  rect(x y width height color)      circle(x y radius color)
+  line(x1 y1 x2 y2 color)           polygon([[x y] [x y] ...] color)
+  text_at(x y text color size)      {..circle(50 50 9 :red) fill: false}
+  Colors: :red, :light_blue, "#ff8800", {r: 255 g: 136 b: 0 a: 128}.
+  A list may hold lists of shapes; the last ones are drawn on top.
+
+A desktop application: app(settings init step view)
+  type Msg = Edit(text) | Add | Toggle(position) | Choose(position)
+  fn view(s) = [label("Shopping") row([text_field(s.draft Edit Add)
+    button("Add" Add)]) checkbox("Urgent" s.urgent Toggle(0))
+    list_box(s.items s.chosen Choose)]
+  A click or a key sends the message of its widget to step(state message).
+  text_field(value on_change on_enter): on_change(new text) at each key.
+  A list of widgets is a column; row([...]) puts them side by side.
+
+Without a window: tests, the playground, pictures for a document
+  play({events: [:tick {key: :left} :tick]} init step draw)  # Ok(state)
+  app({events: [{click: {x: 30 y: 60}} {text: "milk"} {key: :enter}]}
+    init step view)
+  image = render(200 100 draw(state))   # {width height pixels checksum}
+  pixel(image 10 10)                    # Some("#e62937")
+  save_png(image "frame.png")
+  RYTHME_SCREENSHOT=frame.png rythme game.ry    # one frame, no window
+
+Name your function `step`, not `update`: `update` is already a function of
+Rythme, for dictionaries. Examples: examples/window/pong.ry (a game) and
+examples/window/todo.ry (an application)."##, r##"窗口：绘图、游戏和应用
+
+带窗口的程序和 Rythme 的其他部分写法一样，用值和函数，采用 Elm 的风格：
+一个初始状态，一个为每个事件给出下一个状态的函数，以及一个给出要显示内容
+的函数。没有什么会就地改变：`play` 和 `app` 保留最后的状态。
+
+游戏或动画：play(settings init step draw)
+  fn step(game event) = match event
+    {key: :escape} -> :quit                  # 停止：play 给出 Ok(game)
+    {key: :left} -> {..game x: game.x - 10}
+    {tick keys} -> {..game y: game.y + 100 * tick}   # 每一帧
+    {click} -> {..game x: click.x}
+    _ -> game
+  end
+  fn draw(game) = [rect(0 0 640 480 :navy) circle(game.x game.y 20 :yellow)]
+  play({width: 640 height: 480 title: "Ball"} {x: 320 y: 0} step draw)
+
+  事件：{tick: 秒数 keys: [按住的键]}、{key: "a"} 或 {key: :left}、
+  {key_up: 键}、{click: {x y}}、{release: {x y}}、{move: {x y}}。
+  按键："a" 到 "z"、"0" 到 "9"、:left :right :up :down :space :enter
+  :escape :backspace :tab :delete :shift :control :alt :f1 ... :f12。
+  设置：width、height、title、fps（60）、background、events。
+
+图形：记录，用 {..图形 字段: 值} 修改
+  rect(x y width height color)      circle(x y radius color)
+  line(x1 y1 x2 y2 color)           polygon([[x y] [x y] ...] color)
+  text_at(x y text color size)      {..circle(50 50 9 :red) fill: false}
+  颜色：:red、:light_blue、"#ff8800"、{r: 255 g: 136 b: 0 a: 128}。
+  列表里可以有图形的列表；后面的画在上面。
+
+桌面应用：app(settings init step view)
+  type Msg = Edit(text) | Add | Toggle(position) | Choose(position)
+  fn view(s) = [label("Shopping") row([text_field(s.draft Edit Add)
+    button("Add" Add)]) checkbox("Urgent" s.urgent Toggle(0))
+    list_box(s.items s.chosen Choose)]
+  点击或按键会把其控件的消息发给 step(状态 消息)。
+  text_field(value on_change on_enter)：每按一次键发送 on_change(新文本)。
+  控件的列表就是一列；row([...]) 把它们并排放置。
+
+没有窗口：测试、playground、文档中的图片
+  play({events: [:tick {key: :left} :tick]} init step draw)  # Ok(state)
+  app({events: [{click: {x: 30 y: 60}} {text: "milk"} {key: :enter}]}
+    init step view)
+  image = render(200 100 draw(state))   # {width height pixels checksum}
+  pixel(image 10 10)                    # Some("#e62937")
+  save_png(image "frame.png")
+  RYTHME_SCREENSHOT=frame.png rythme game.ry    # 一帧，没有窗口
+
+请把你的函数命名为 `step`，而不是 `update`：`update` 已经是 Rythme
+的一个函数，用于字典。示例：examples/window/pong.ry（一个游戏）和
+examples/window/todo.ry（一个应用）。"##),
+        ("Opens a window and runs a game or an animation. In the style of Elm, `init` is the first state; `update(state event)` gives the next state for each event; `draw(state)` gives the list of shapes to show. Events: `{tick: seconds keys: [...]}` at each frame (with the keys held down), `{key: \"a\"}` or `{key: :left}`, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`, `{move: {x y}}`. Settings: `{width height title fps background}` (640 × 480, 60 frames per second if not given). Ends with `Ok(last state)` when the window is closed or `update` gives `:quit`, `Err(message)` if no window can be opened. With `events: [...]` in the settings (`:tick` for one frame), it runs them without a window: for tests.", "打开一个窗口并运行一个游戏或动画。采用 Elm 的风格，`init` 是初始状态；`update(状态 事件)` 为每个事件给出下一个状态；`draw(状态)` 给出要显示的图形列表。事件：每一帧的 `{tick: 秒数 keys: [...]}`（带有按住的键）、`{key: \"a\"}` 或 `{key: :left}`、`{key_up: k}`、`{click: {x y}}`、`{release: {x y}}`、`{move: {x y}}`。设置：`{width height title fps background}`（默认 640 × 480，每秒 60 帧）。窗口关闭或 `update` 给出 `:quit` 时以 `Ok(最后的状态)` 结束；无法打开窗口时给出 `Err(消息)`。设置中有 `events: [...]` 时（`:tick` 表示一帧），会在没有窗口的情况下运行它们：用于测试。"),
+        ("Opens a desktop application. In the style of Elm, `init` is the first state; `view(state)` gives its widgets (`label`, `button`, `text_field`, `checkbox`, `list_box`, `row`, `column`; a list is a column); a click or a key gives the message of its widget, and `update(state message)` gives the next state. Settings: `{width height title background}` (480 × 360 if not given). Ends with `Ok(last state)` when the window is closed or `update` gives `:quit`, `Err(message)` if no window can be opened. With `events: [...]` in the settings (`{click: {x y}}`, `{text: \"...\"}`, `{key: :enter}`), it runs them without a window: for tests.", "打开一个桌面应用。采用 Elm 的风格，`init` 是初始状态；`view(状态)` 给出它的控件（`label`、`button`、`text_field`、`checkbox`、`list_box`、`row`、`column`；列表就是一列）；点击或按键给出其控件的消息，`update(状态 消息)` 给出下一个状态。设置：`{width height title background}`（默认 480 × 360）。窗口关闭或 `update` 给出 `:quit` 时以 `Ok(最后的状态)` 结束；无法打开窗口时给出 `Err(消息)`。设置中有 `events: [...]` 时（`{click: {x y}}`、`{text: \"...\"}`、`{key: :enter}`），会在没有窗口的情况下运行它们：用于测试。"),
+        ("A rectangle to draw, its top-left corner at (x, y): a record `{shape: :rect x y width height color fill thickness}`. The color is a name (`:red`), a text `\"#ff8800\"` or a record `{r g b}` (black if not given). For its outline only: `{..rect(...) fill: false thickness: 2}`.", "要绘制的矩形，左上角在 (x, y)：一个记录 `{shape: :rect x y width height color fill thickness}`。颜色是一个名字（`:red`）、一个文本 `\"#ff8800\"` 或一个记录 `{r g b}`（默认黑色）。只画轮廓：`{..rect(...) fill: false thickness: 2}`。"),
+        ("A disc to draw, centered at (x, y): `{shape: :circle x y radius color fill thickness}`. For a circle only: `{..circle(...) fill: false}`.", "要绘制的圆盘，中心在 (x, y)：`{shape: :circle x y radius color fill thickness}`。只画圆圈：`{..circle(...) fill: false}`。"),
+        ("A line to draw, from (x1, y1) to (x2, y2): `{shape: :line x1 y1 x2 y2 color thickness}`; `{..line(...) thickness: 4}` makes it thicker.", "要绘制的线，从 (x1, y1) 到 (x2, y2)：`{shape: :line x1 y1 x2 y2 color thickness}`；`{..line(...) thickness: 4}` 让它更粗。"),
+        ("A polygon to draw, through a list of points `[x y]` (or `{x y}`), the last one joined to the first: `{shape: :polygon points color fill thickness}`.", "要绘制的多边形，经过一个点 `[x y]`（或 `{x y}`）的列表，最后一个点与第一个相连：`{shape: :polygon points color fill thickness}`。"),
+        ("A text to draw, its top-left corner at (x, y), `size` pixels high (16 if not given; multiples of 8 are the sharpest), with the font built into Rythme: `{shape: :text x y text color size}`.", "要绘制的文本，左上角在 (x, y)，高 `size` 像素（默认 16；8 的倍数最清晰），使用 Rythme 内置的字体：`{shape: :text x y text color size}`。"),
+        ("Draws a picture without a window: shapes (a list of them), or widgets laid out as `app` shows them. Gives the image `{width height pixels checksum}`: `pixels` holds the color `0xRRGGBB` of each pixel, line after line, and `checksum` the SHA-256 of its pixels, to compare drawings in tests. `pixel` reads one; `save_png` writes it in a file.", "在没有窗口的情况下绘制一幅图：图形（一个列表），或按 `app` 显示方式排列的控件。给出图像 `{width height pixels checksum}`：`pixels` 逐行保存每个像素的颜色 `0xRRGGBB`，`checksum` 是其像素的 SHA-256，用于在测试中比较绘图。`pixel` 读取一个像素；`save_png` 把它写入文件。"),
+        ("The color of the pixel (x, y) of an image made by `render`, as a text `\"#rrggbb\"`: `Some(color)`, or `None` outside of the image.", "由 `render` 生成的图像中像素 (x, y) 的颜色，文本形式为 `\"#rrggbb\"`：`Some(颜色)`，在图像外则为 `None`。"),
+        ("Writes an image made by `render` in a PNG file: `Ok(())`, or `Err(message)`. To show a drawing in a document, or a frame of a game: `RYTHME_SCREENSHOT=frame.png rythme game.ry` writes the first frame of `play` or `app` without a window.", "把由 `render` 生成的图像写入 PNG 文件：`Ok(())` 或 `Err(消息)`。要在文档中展示一幅绘图或游戏的一帧：`RYTHME_SCREENSHOT=frame.png rythme game.ry` 在没有窗口的情况下写出 `play` 或 `app` 的第一帧。"),
+        ("A text shown by `app`: `{widget: :label text}`.", "`app` 显示的文本：`{widget: :label text}`。"),
+        ("A button of `app`: a click on it sends `message` to `update`.", "`app` 的按钮：点击它会把 `message` 发给 `update`。"),
+        ("A text field of `app`, showing `value`. Each change sends the message `on_change(new text)` (a function, often a constructor), and the Enter key sends `on_enter` if given. `{..text_field(...) width: 300 placeholder: \"Name\"}` changes its width and its hint.", "`app` 的文本框，显示 `value`。每次修改都会发送消息 `on_change(新文本)`（一个函数，通常是构造器），如果给出了 `on_enter`，回车键会发送它。`{..text_field(...) width: 300 placeholder: \"名字\"}` 改变它的宽度和提示。"),
+        ("A checkbox of `app`, checked or not as `checked` says: a click on it sends `message`, and `update` decides what changes.", "`app` 的复选框，是否勾选由 `checked` 决定：点击它会发送 `message`，由 `update` 决定改变什么。"),
+        ("A list of `app` whose items can be chosen. `selected` is the position of the chosen one (-1 or `None` for none), and a click on an item sends the message `on_select(position)`.", "`app` 中可以选择其项的列表。`selected` 是选中项的位置（-1 或 `None` 表示没有），点击某一项会发送消息 `on_select(位置)`。"),
+        ("Widgets of `app` side by side, from left to right.", "`app` 的控件并排放置，从左到右。"),
+        ("Widgets of `app` one under the other (a list of widgets is a column too).", "`app` 的控件上下排列（控件的列表也是一列）。"),
     ],
 }

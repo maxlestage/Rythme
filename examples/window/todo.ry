@@ -1,0 +1,38 @@
+# A to-do list, in a window: the state is a record, `view` gives the
+# widgets to show, and each click or key sends a message to `step`.
+#   rythme examples/window/todo.ry
+# RYTHME_SCREENSHOT=todo.png rythme examples/window/todo.ry
+# draws it in todo.png, without a window.
+
+type Message = Edit(text) | Add | Toggle(position) | Remove(position) | Clear
+
+start = {draft: "" tasks: [{title: "Learn Rythme" done: true} {title: "Write a game" done: false}]}
+
+## The next state, for a message sent by a widget.
+fn step(state message) = match message
+  Edit(t) -> {..state draft: t}
+  Add if trim(state.draft) == "" -> state
+  Add -> {..state draft: "" tasks: state.tasks + [{title: trim(state.draft) done: false}]}
+  Toggle(i) -> {..state tasks: update_at(state.tasks i fn(t) = {..t done: not t.done})}
+  Remove(i) -> {..state tasks: remove_at(state.tasks i)}
+  Clear -> {..state tasks: filter(state.tasks fn(t) = not t.done)}
+end
+
+fn task_row(i task) = row([checkbox(task.title task.done Toggle(i)) button("Delete" Remove(i))])
+
+## What the window shows.
+fn view(state)
+  left = state.tasks |> filter(fn(t) = not t.done) |> len
+  field = {..text_field(state.draft Edit Add) placeholder: "Something to do"}
+  [
+    label("To do: {left} left")
+    row([field button("Add" Add)])
+    column(state.tasks |> enumerate |> map(fn(pair) = task_row(pair[0] pair[1])))
+    button("Clear the done ones" Clear)
+  ]
+end
+
+match app({width: 420 height: 320 title: "To do"} start step view)
+  Ok(state) -> print("{len(state.tasks)} task(s)")
+  Err(message) -> print(message)
+end

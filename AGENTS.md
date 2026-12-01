@@ -80,7 +80,8 @@ After a change to the interpreter: `bench/run.sh` before and after.
   commands, options, functions, fields of the JSON output (version 1) and
   messages. No new keyword or syntax unless nothing simpler works.
 - **No new dependencies** unless clearly justified (the interpreter depends
-  only on `rythme-macros` and `rustyline`).
+  only on `rythme-macros` and `rustyline`, and on `minifb` for the windows of
+  `play` and `app`, behind the Cargo feature `window`).
 - **Everything that should know about a change does:** interpreter, checker,
   formatter, language server, `rythme help`, the VS Code and Tree-sitter
   grammars and the lists of built-ins of the site and the playground (tests

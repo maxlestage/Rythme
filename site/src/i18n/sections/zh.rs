@@ -96,6 +96,7 @@ pub const ZH: Sections = Sections {
         "机器学习",
         "网络",
         "终端",
+        "窗口",
     ],
     ref_example: "示例",
     ref_jump: "跳到某个分组",

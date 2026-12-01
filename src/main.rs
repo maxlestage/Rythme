@@ -43,13 +43,18 @@ fn main() {
         );
     }));
     let (thread_args, thread_program) = (args.clone(), program.clone());
+    // The windows of `play` and `app` are shown by this first thread (macOS
+    // wants them there), while the program runs on the big one.
+    let main_thread = rythme::window::claim_main_thread();
+    let finished = main_thread.finished();
     let child = std::thread::Builder::new().name("rythme".into()).stack_size(STACK_SIZE).spawn(move || {
+        let _finished = finished;
         // Keep a safety margin for the work done between two checks.
         rythme::interp::set_stack_budget(STACK_SIZE - (128 << 20));
         start(thread_program.as_deref(), thread_args)
     });
     let code = match child {
-        Ok(handle) => handle.join().unwrap_or(101),
+        Ok(handle) => main_thread.serve(handle),
         // No big thread available: run here, with the default (small) budget.
         Err(_) => start(program.as_deref(), args),
     };

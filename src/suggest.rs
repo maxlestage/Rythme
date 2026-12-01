@@ -288,6 +288,22 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "URLSearchParams" | "parse_qs" | "parse_qsl" | "parseQuery" | "querystring" => "parse_query",
         "http_build_query" | "build_query" | "to_query" | "formatQuery" | "stringify_query" => "format_query",
         "digest" | "sha256sum" | "hexdigest" | "SHA256" | "sha_256" => "sha256",
+        // Windows: the names of pygame, Processing, the canvas of the web, Tkinter.
+        "fillRect" | "fill_rect" | "drawRect" | "draw_rect" | "rectangle" => "rect",
+        "ellipse" | "fillCircle" | "drawCircle" | "draw_circle" => "circle",
+        "drawLine" | "draw_line" | "lineTo" => "line",
+        "fillText" | "drawText" | "draw_text" | "drawString" | "blit_text" => "text_at",
+        "mainloop" | "run_app" | "runApp" | "Tk" => "app",
+        "game_loop" | "gameloop" | "run_game" => "play",
+        "screenshot" | "save_image" | "imsave" | "toDataURL" => "save_png",
+        "getPixel" | "get_pixel" | "get_at" => "pixel",
+        "Label" => "label",
+        "Button" => "button",
+        "Entry" | "TextField" | "TextInput" | "textbox" | "input_box" => "text_field",
+        "Checkbox" | "Checkbutton" | "CheckBox" => "checkbox",
+        "Listbox" | "ListBox" | "listbox" | "ListView" => "list_box",
+        "hbox" | "HBox" | "Row" => "row",
+        "vbox" | "VBox" | "Column" => "column",
         _ => "",
     };
     (!rythme.is_empty()).then_some(rythme)

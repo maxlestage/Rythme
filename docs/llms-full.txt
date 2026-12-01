@@ -608,6 +608,51 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `read_key_timeout(ms)`: Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time.
 - `draw_screen(lines)`: Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared.
 
+### Windows: drawings, games and applications
+
+- `play(settings init update draw)`: Opens a window and runs a game or an animation.
+- `app(settings init update view)`: Opens a desktop application.
+- `rect(x y width height color)`: A rectangle to draw, its top-left corner at (x, y): a record `{shape: :rect x y width height color fill thickness}`.
+- `circle(x y radius color)`: A disc to draw, centered at (x, y): `{shape: :circle x y radius color fill thickness}`.
+- `line(x1 y1 x2 y2 color)`: A line to draw, from (x1, y1) to (x2, y2): `{shape: :line x1 y1 x2 y2 color thickness}`; `{..line(...) thickness: 4}` makes it thicker.
+- `polygon(points color)`: A polygon to draw, through a list of points `[x y]` (or `{x y}`), the last one joined to the first: `{shape: :polygon points color fill thickness}`.
+- `text_at(x y text color size)`: A text to draw, its top-left corner at (x, y), `size` pixels high (16 if not given; multiples of 8 are the sharpest), with the font built into Rythme: `{shape: :text x y text color size}`.
+- `render(width height picture)`: Draws a picture without a window: shapes (a list of them), or widgets laid out as `app` shows them.
+- `pixel(image x y)`: The color of the pixel (x, y) of an image made by `render`, as a text `"#rrggbb"`: `Some(color)`, or `None` outside of the image.
+- `save_png(image path)`: Writes an image made by `render` in a PNG file: `Ok(())`, or `Err(message)`.
+- `label(text)`: A text shown by `app`: `{widget: :label text}`.
+- `button(text message)`: A button of `app`: a click on it sends `message` to `update`.
+- `text_field(value on_change on_enter)`: A text field of `app`, showing `value`.
+- `checkbox(text checked message)`: A checkbox of `app`, checked or not as `checked` says: a click on it sends `message`, and `update` decides what changes.
+- `list_box(items selected on_select)`: A list of `app` whose items can be chosen.
+- `row(widgets)`: Widgets of `app` side by side, from left to right.
+- `column(widgets)`: Widgets of `app` one under the other (a list of widgets is a column too).
+
+A window program is data and functions, in the style of Elm: a first state, `step(state event)` (any name but `update`, a built-in function) that gives the next state, and `draw(state)` (a list of shapes) or `view(state)` (widgets). `step` gives `:quit` to stop. Events of `play`: `{tick: seconds keys: [...]}`, `{key: "a"}` or `{key: :left}`, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`, `{move: {x y}}`. With `events: [...]` in the settings, `play` and `app` run without a window and give `Ok(last state)`: test them that way, and check pictures with `render` and `pixel`.
+
+```rythme
+type Msg = More | Less
+fn step(n message) = match message
+  More -> n + 1
+  Less -> n - 1
+end
+fn view(n) = [label("Count: {n}") row([button("+" More) button("-" Less)])]
+print(app({events: [{click: {x: 20 y: 60}} {click: {x: 20 y: 60}}]} 0 step view))
+fn fall(y event) = match event
+  {tick} -> y + 100 * tick
+  _ -> y
+end
+fn draw(y) = [rect(0 0 200 200 :navy) circle(100 y 10 :yellow)]
+print(play({width: 200 height: 200 fps: 10 events: [:tick :tick]} 0.0 fall draw))
+print(pixel(render(200 200 draw(50)) 100 50))
+```
+
+```text
+Ok(2)
+Ok(20.0)
+Some("#fdd835")
+```
+
 Ruby names, exactly the same functions: `puts` = `print`, `to_s` = `text`, `to_i` = `int`, `to_f` = `float`, `even?` = `is_even`, `odd?` = `is_odd`, `length` = `len`, `size` = `len`, `upcase` = `upper`, `downcase` = `lower`, `strip` = `trim`, `include?` = `contains`, `start_with?` = `starts_with`, `end_with?` = `ends_with`, `select` = `filter`, `reduce` = `fold`, `inject` = `fold`, `uniq` = `unique`, `each_slice` = `chunks`, `each_cons` = `windows`, `any?` = `any`, `all?` = `all`, `empty?` = `is_empty`, `key?` = `has`, `lstrip` = `trim_start`, `rstrip` = `trim_end`, `casecmp?` = `equals_ignore_case`, `clamp` = `constrain`, `swapcase` = `swap_case`, `ljust` = `pad_right`, `rjust` = `pad_left`, `ord` = `char_code`, `chr` = `char`, `delete_prefix` = `remove_prefix`, `delete_suffix` = `remove_suffix`, `rindex` = `last_index_of`, `positive?` = `is_positive`, `negative?` = `is_negative`, `zero?` = `is_zero`, `nan?` = `is_nan`, `finite?` = `is_finite`, `detect` = `find`, `collect` = `map`, `rotate` = `rotate_by`, `combination` = `combinations`, `permutation` = `permutations`, `transform_values` = `map_values`, `transform_keys` = `map_keys`, `each_pair` = `each`, `to_h` = `dict`, `subset?` = `is_subset`, `disjoint?` = `is_disjoint`, `warn` = `print_error`.
 
 REBOL names, exactly the same functions: `probe` = `debug`, `ask` = `input`, `form` = `text`, `mold` = `inspect`, `rejoin` = `join`, `length?` = `len`, `uppercase` = `upper`, `lowercase` = `lower`, `foreach` = `each`, `map_each` = `map`, `remove_each` = `reject`, `found?` = `is_some`, `none?` = `is_none`, `write` = `write_file`, `exists?` = `file_exists`, `info?` = `file_info`, `delete` = `delete_file`, `make_dir` = `create_folder`, `enbase` = `base64_encode`, `debase` = `base64_decode`, `dehex` = `url_decode`, `wait` = `sleep`, `quit` = `exit`.

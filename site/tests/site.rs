@@ -362,6 +362,7 @@ fn the_examples_of_the_function_pages_run() {
         "serve",
         "read_key",
         "read_key_timeout",
+        "save_png",
     ];
     let mut failures = Vec::new();
     for b in rythme::builtins::BUILTINS.iter().filter(|b| !OUTSIDE.contains(&b.name)) {

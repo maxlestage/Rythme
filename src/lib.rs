@@ -66,5 +66,7 @@ pub mod tools;
 pub mod types;
 pub mod value;
 pub mod vm;
+// Windows: drawings, games and desktop applications (`play`, `app`, `render`).
+pub mod window;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -3335,7 +3335,7 @@ minuscules.
 
 ## 6. Bibliothèque standard
 
-Les 301 fonctions intégrées sont toujours disponibles, sans `use`. Comme les
+Les 328 fonctions intégrées sont toujours disponibles, sans `use`. Comme les
 mots-clés, leurs noms sont en anglais. `rythme help builtins` les liste
 toutes par catégorie, une ligne chacune ; `rythme help NOM` (ou `help(NOM)`
 dans un programme, ou `:doc NOM` dans le mode interactif) affiche la
@@ -4063,6 +4063,88 @@ print(format_query({q: "café" page: 3}) slice(sha256("") 0 8) len(uuid()))
 -3.0 5.0 0.549306 Some(6) Some(2)
 example.com None /search dict("page" => "2", "q" => "café") results
 q=caf%C3%A9&page=3 e3b0c442 36
+```
+
+**Fenêtres : dessins, jeux et applications.** Un programme avec une
+fenêtre s'écrit comme les autres, avec des valeurs et des fonctions, dans le
+style d'Elm : un premier état, une fonction qui donne l'état suivant pour
+chaque événement, et une fonction qui donne ce qu'il faut montrer. Nommez-la
+`etape` (ou autrement qu'`update`, la fonction des dictionnaires).
+`rythme help window` le résume, et
+[`examples/window/`](../examples/window) contient un jeu et une application.
+
+- `play(reglages init etape dessin)` ouvre une fenêtre et montre
+  `dessin(etat)`, une liste de formes (les listes de formes peuvent
+  s'imbriquer ; les dernières sont dessinées par-dessus), à chaque image.
+  `etape(etat evenement)` reçoit `{tick: secondes keys: [...]}` à chaque
+  image (avec les touches tenues enfoncées), `{key: "a"}` ou `{key: :left}`
+  quand une touche est appuyée, `{key_up: k}`, `{click: {x y}}`,
+  `{release: {x y}}` et `{move: {x y}}`. Les réglages sont
+  `{width height title fps background}` (640 × 480 et 60 images par seconde
+  par défaut).
+- `app(reglages init etape vue)` ouvre une application de bureau :
+  `vue(etat)` donne ses widgets, placés et dessinés par Rythme :
+  `label(texte)`, `button(texte message)`, `text_field(valeur on_change
+  on_enter)` (le message `on_change(nouveau texte)` à chaque touche, souvent
+  un constructeur), `checkbox(texte coche message)`, `list_box(elements
+  choisi on_select)` (le message `on_select(position)`), `row(widgets)` et
+  `column(widgets)` (une liste de widgets est aussi une colonne). Un clic sur
+  un widget, ou une touche dans le champ de texte qui a le clavier (Tab passe
+  au suivant), envoie son message à `etape`.
+- Les deux finissent par `Ok(dernier état)` quand la fenêtre est fermée ou
+  que `etape` donne `:quit`, et par `Err(message)` quand aucune fenêtre ne
+  peut s'ouvrir (pas d'écran, `--sandbox`, le playground, ou une version
+  construite sans la fonctionnalité Cargo `window`).
+- Les formes sont des enregistrements, faits par `rect(x y largeur hauteur
+  couleur)`, `circle(x y rayon couleur)`, `line(x1 y1 x2 y2 couleur)`,
+  `polygon(points couleur)` et `text_at(x y texte couleur taille)` (une
+  police de 8 × 8 pixels intégrée à Rythme, agrandie ; accents des langues
+  latines compris). `{..forme fill: false thickness: 3}` dessine un contour.
+  Une couleur est un nom (`:red`, `:light_blue`, `:transparent`... : une
+  couleur fausse donne la liste), un texte `"#ff8800"` ou `"#ff880080"`, ou
+  un enregistrement `{r g b}`, avec `a` pour l'opacité.
+- Sans fenêtre : avec `events: [...]` dans les réglages (`:tick` pour une
+  image), `play` et `app` rejouent ces événements et donnent
+  `Ok(dernier état)`, ce qui permet de tester un jeu ou une application.
+  `render(largeur hauteur image)` dessine des formes, ou des widgets, dans
+  une image `{width height pixels checksum}` ; `pixel(image x y)` donne la
+  couleur d'un pixel, `save_png(image chemin)` écrit un fichier PNG, et
+  `RYTHME_SCREENSHOT=image.png rythme jeu.ry` écrit la première image de
+  `play` ou d'`app` sans ouvrir de fenêtre.
+- Ces fonctions sont arrivées après la 1.0, avec des mots courants : un
+  programme peut donner leurs noms (`label`, `row`, `line`, `play`...) à
+  quelque chose à lui sans avertissement, et sa définition l'emporte.
+
+![Pong, l'exemple examples/window/pong.ry](images/pong.png)
+![Une liste de tâches, l'exemple examples/window/todo.ry](images/todo.png)
+
+Le test d'une application et d'un jeu, et une image vérifiée pixel par
+pixel :
+
+```rythme
+type Msg = Plus | Moins
+fn etape(n message) = match message
+  Plus -> n + 1
+  Moins -> n - 1
+end
+fn vue(n) = [label("Compte : {n}") row([button("+" Plus) button("-" Moins)])]
+# Les boutons de la ligne vont de y = 50 à 82 ; `+` de x = 16 à 60, `-` à partir de 70.
+print(app({events: [{click: {x: 20 y: 60}} {click: {x: 20 y: 60}} {click: {x: 80 y: 60}}]} 0 etape vue))
+fn chute(balle evenement) = match evenement
+  {key: :escape} -> :quit
+  {tick} -> {..balle y: balle.y + 100 * tick}
+  _ -> balle
+end
+fn dessin(balle) = [rect(0 0 200 200 :navy) circle(100 balle.y 10 :yellow)]
+print(play({width: 200 height: 200 events: [{tick: 0.5} :tick {key: :escape} :tick]} {y: 0.0} chute dessin))
+image = render(200 200 dessin({y: 50}))
+print(pixel(image 100 50) pixel(image 5 5) len(image.pixels))
+```
+
+```text
+Ok(1)
+Ok({y: 51.666666666666664})
+Some("#fdd835") Some("#000080") 40000
 ```
 
 **Noms Ruby.** Certaines fonctions ont un second nom, celui que Ruby leur

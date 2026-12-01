@@ -490,6 +490,14 @@ pub fn version_text(verbose: bool) -> String {
         "system: {os} {arch}\nlanguages of the messages: {codes} (now: {now})\nbuilt-in functions: {functions} (and {ruby} Ruby names, {rebol} REBOL names)\ncodes: {errors} errors ({e_range}), {warnings} warnings ({w_range})\nJSON output (--format json): version {json}\nprogram: {exe}\n",
         "système : {os} {arch}\nlangues des messages : {codes} (maintenant : {now})\nfonctions intégrées : {functions} (et {ruby} noms Ruby, {rebol} noms REBOL)\ncodes : {errors} erreurs ({e_range}), {warnings} avertissements ({w_range})\nsortie JSON (--format json) : version {json}\nprogramme : {exe}\n"
     ));
+    out.push_str(&if crate::window::has_windows() {
+        t!("windows (play, app): yes\n", "fenêtres (play, app) : oui\n")
+    } else {
+        t!(
+            "windows (play, app): no, built without the feature `window`\n",
+            "fenêtres (play, app) : non, construit sans la fonctionnalité `window`\n"
+        )
+    });
     out
 }
 

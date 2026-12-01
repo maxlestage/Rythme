@@ -50,6 +50,7 @@ const EFFECTS: &[&str] = &[
     "read_key",
     "read_key_timeout",
     "draw_screen",
+    "save_png",
 ];
 
 /// Runs a program inside this process and returns what it printed, or the error.

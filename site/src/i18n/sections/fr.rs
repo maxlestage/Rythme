@@ -102,6 +102,7 @@ pub const FR: Sections = Sections {
         "Apprentissage automatique",
         "Le web",
         "Le terminal",
+        "Fenêtres",
     ],
     ref_example: "Exemple",
     ref_jump: "Aller à un groupe",
