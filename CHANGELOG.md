@@ -12,6 +12,47 @@ dit ce qu'une version 1.x peut changer ou non.*
 
 ## [Unreleased]
 
+### Packages come from the registry
+
+The package commands use the registry of packages
+(`https://rythme-paquets-8920fc92f8df.herokuapp.com`, its code in
+`registry/`) instead of the git index `rythme-index`, which was never
+created.
+
+- **`rythme search`**, **`rythme info`**, **`rythme add`**, **`rythme
+  install`** and **`rythme update`** ask its API v1. A version is the
+  archive the registry gives (downloaded with `curl`), whose SHA-256 must be
+  the checksum of the registry and of `rythme.lock`; its entries are listed
+  with `tar` before it is opened (plain files and folders only, no path out
+  of its folder), and checked again once written. A withdrawn version is no
+  longer chosen, unless `rythme.lock` keeps it.
+- **`rythme.lock`**: a package of the registry is locked by `version`,
+  `registry` and `checksum` (no `git` line). The entries of a package index
+  written by 1.1 are still read; Rythme 1.1 cannot read the new ones.
+- **`rythme login`** keeps an API token, read from the standard input (never
+  from the command line), in `RYTHME_HOME/credentials.toml`, readable only by
+  its owner; **`rythme logout`** forgets it; the variable `RYTHME_TOKEN`
+  comes first.
+- **`rythme publish`** checks the package (`description`, `license`,
+  keywords, no folder, `rythme check`, `rythme test`), makes its archive with
+  `tar -czf` (`rythme.toml`, the `.ry` files, `README`, `LICENSE`,
+  `CHANGELOG`), shows its files and checksum, then sends it;
+  **`--dry-run`** only shows it. No git tag or `repository` is needed any
+  more.
+- **`rythme yank NAME@VERSION`** withdraws a version, **`--undo`** brings it
+  back.
+- Every refusal of the registry (401, 403, 404, 409, 413, 422, 429, 503) and
+  a missing `curl` or `tar` have their own message, in the eight languages.
+- Another registry: `registry = "..."` in `rythme.toml`, or the variable
+  `RYTHME_REGISTRY` (https only; http on 127.0.0.1 or localhost). A package
+  index of git or a folder stays possible with `index = "..."` or
+  `RYTHME_INDEX`, as before, and so does `rythme publish --verify`.
+- `--format json` of `search` and `info`: a new field `registry`, `index`
+  is `null` with the registry, each package has `owners`, and the `commit` of
+  a version of the registry is `null`.
+- The template of the index (`packaging/index-template/`) is removed: it was
+  only there to create the official index, which the registry replaces.
+
 ## [1.1.0] - 2026-12-01
 
 ### Its own installers, on Cloudflare R2

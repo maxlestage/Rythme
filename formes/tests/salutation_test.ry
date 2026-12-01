@@ -1,0 +1,4 @@
+# Les tests : `rythme test` dans le dossier du projet.
+use formes/salutation
+
+test "bonjour" = assert_eq(salutation.bonjour("Ada") "Bonjour, Ada !")

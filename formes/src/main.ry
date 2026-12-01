@@ -1,0 +1,4 @@
+# Le programme : `rythme run` dans le dossier du projet.
+use salutation
+
+print(salutation.bonjour("le monde"))

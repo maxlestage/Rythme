@@ -1,0 +1,5 @@
+# Les fichiers que git ne garde pas (gardez rythme.lock).
+.DS_Store
+Thumbs.db
+*.swp
+*~

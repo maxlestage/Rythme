@@ -218,8 +218,8 @@ cargo install --path .       # or install it in your PATH
 | `rythme fmt --check .`      | list the files to format, without changing them (for CI) |
 | `rythme doc hello.ry`       | its documentation from the `##` comments, in Markdown (`--html`: one web page) |
 | `rythme new hello`          | a new project: `rythme.toml`, `src/`, `tests/`; then `rythme run`, `rythme test`... without a file |
-| `rythme install`            | download the dependencies of `rythme.toml` (git or folders), and write `rythme.lock` |
-| `rythme search vectors`     | find packages in the [package index](docs/reference.md#711-the-package-index); `rythme add mathlib` adds one to the project, `rythme update` takes the newest versions, `rythme publish` shares yours |
+| `rythme install`            | download the dependencies of `rythme.toml` (the registry, git or folders), and write `rythme.lock` |
+| `rythme search vectors`     | find packages on the [registry](docs/reference.md#711-packages-and-the-registry); `rythme add mathlib` adds one to the project, `rythme update` takes the newest versions, `rythme login` then `rythme publish` shares yours |
 | `rythme help [topic]`       | help on a topic or a function                  |
 | `rythme explain E003`       | explain an error code                          |
 | `rythme learn`              | guided tour of the language                    |
@@ -393,7 +393,7 @@ mode) and is organised as a pipeline:
 | [`src/diagnostic.rs`](src/diagnostic.rs) | Rust-style error messages |
 | [`src/repl.rs`](src/repl.rs) | interactive mode with completion |
 | [`src/project.rs`](src/project.rs), [`src/manifest.rs`](src/manifest.rs) | projects and packages: `rythme new`, `rythme install`, `rythme.toml`, `use package/file` |
-| [`src/index.rs`](src/index.rs), [`src/packages.rs`](src/packages.rs) | the package index, a git repository without a server: `rythme search`, `info`, `add`, `update`, `publish`, checksums ([`src/sha256.rs`](src/sha256.rs)) and ranges of versions ([`src/semver.rs`](src/semver.rs)) |
+| [`src/registry.rs`](src/registry.rs), [`src/packages.rs`](src/packages.rs), [`src/index.rs`](src/index.rs) | packages: the client of the registry ([`registry/`](registry) is the server), `rythme search`, `info`, `add`, `update`, `publish`, `yank`, `login`, a git index when a project chooses one, checksums ([`src/sha256.rs`](src/sha256.rs)) and ranges of versions ([`src/semver.rs`](src/semver.rs)) |
 | [`src/testing.rs`](src/testing.rs) | `rythme test`: files and folders, `--filter`, `--watch`, the summary |
 | [`src/format.rs`](src/format.rs) | `rythme fmt`: the official layout, which never changes the meaning |
 | [`src/steps.rs`](src/steps.rs) | `rythme steps`: the evaluation shown step by step, for teaching |
@@ -439,8 +439,7 @@ messages in eight languages. What it contains is in
   folders from their `##` comments (see `rythme help doc`), `rythme new` and
   `rythme install` make projects with dependencies (see `rythme help
   projects`), `rythme search`, `add` and `publish` find and share packages
-  through a package index that needs no server (see `rythme help
-  packages`), and the language server (`rythme lsp`) brings errors and
+  through the registry of packages (see `rythme help packages`), and the language server (`rythme lsp`) brings errors and
   documentation inside every editor (see `rythme help editors`). The web
   playground runs the interpreter compiled to WebAssembly.
 - **Languages.** Messages exist in English, French, Spanish, German,

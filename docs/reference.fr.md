@@ -4338,11 +4338,13 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `doc [--html] [--out FICHIER] FICHIER...` | `documenter` | écrit la documentation de fichiers ou de dossiers, en Markdown ou sous forme de page web (voir [7.6](#76-la-documentation--rythme-doc)) |
 | `new NOM` | `nouveau` | crée le dossier d'un nouveau projet (voir [7.7](#77-projets-et-paquets)) |
 | `install` | `installer` | télécharge les dépendances du projet et écrit `rythme.lock` (voir [7.7](#77-projets-et-paquets)) |
-| `search [MOTS...]` | `chercher`, `rechercher` | trouve des paquets dans l'index des paquets (voir [7.11](#711-lindex-des-paquets)) |
-| `info NOM` | `infos` | ce que l'index des paquets dit d'un paquet (voir [7.11](#711-lindex-des-paquets)) |
-| `add NOM[@INTERVALLE]...` | `ajouter` | ajoute des paquets de l'index à `rythme.toml`, puis les installe (voir [7.11](#711-lindex-des-paquets)) |
-| `update [NOM...]` | `mettre-a-jour` | la version la plus récente de l'intervalle de chaque dépendance, dans `rythme.lock` (voir [7.11](#711-lindex-des-paquets)) |
-| `publish [--verify FICHIER...]` | `publier` | vérifie un paquet avant son entrée dans l'index, et affiche son entrée ; n'envoie jamais rien (voir [7.11](#711-lindex-des-paquets)) |
+| `search [MOTS...]` | `chercher`, `rechercher` | trouve des paquets sur le registre (voir [7.11](#711-les-paquets-et-le-registre)) |
+| `info NOM` | `infos` | ce que le registre dit d'un paquet (voir [7.11](#711-les-paquets-et-le-registre)) |
+| `add NOM[@INTERVALLE]...` | `ajouter` | ajoute des paquets du registre à `rythme.toml`, puis les installe (voir [7.11](#711-les-paquets-et-le-registre)) |
+| `update [NOM...]` | `mettre-a-jour` | la version la plus récente de l'intervalle de chaque dépendance, dans `rythme.lock` (voir [7.11](#711-les-paquets-et-le-registre)) |
+| `publish [--dry-run] [--verify FICHIER...]` | `publier` | vérifie un paquet, puis l'envoie au registre ; `--dry-run` montre seulement ce qu'il envoie (voir [7.11](#711-les-paquets-et-le-registre)) |
+| `yank NOM@VERSION [--undo]` | `retirer` | retire une version du registre, ou la rétablit (voir [7.11](#711-les-paquets-et-le-registre)) |
+| `login`, `logout` | | garde le jeton d'API du registre, lu sur l'entrée standard, ou l'oublie (voir [7.11](#711-les-paquets-et-le-registre)) |
 | `exercise [list \| start NOM \| check FICHIER]` | `exercises`, `exercice`, `exercices` | les exercices intégrés (voir plus bas) |
 | `steps FICHIER [EXPRESSION] [--max N] [--width N]` | `etapes`, `étapes` | montre l'évaluation étape par étape (voir [7.8](#78-étape-par-étape--rythme-etapes)) |
 | `-e CODE [ARGS...]` | `eval CODE [ARGS...]` | exécute le code donné en argument, et affiche la valeur de sa dernière expression sauf si c'est `()` ; `ARGS` est donné à `args()` |
@@ -4473,11 +4475,16 @@ noms italiens : `sintassi`, `funzioni`, `liste`, `testo`, `tipi`, `errori`,
   seulement dans les terminaux connus pour les accepter).
 - `HOME` (`USERPROFILE` sous Windows) : là où le mode interactif garde son
   historique, et où `rythme install` garde les paquets (`~/.rythme/packages`).
-- `RYTHME_HOME` : un autre dossier pour les paquets (`RYTHME_HOME/packages`)
-  et la copie de l'index des paquets (`RYTHME_HOME/index`).
-- `RYTHME_INDEX` : un autre index des paquets, une adresse ou un dossier
-  (voir [7.11](#711-lindex-des-paquets)) ; `index = "..."` dans
-  `rythme.toml` l'emporte sur elle.
+- `RYTHME_HOME` : un autre dossier pour les paquets (`RYTHME_HOME/packages`),
+  les jetons d'API de `rythme login` (`RYTHME_HOME/credentials.toml`) et la
+  copie d'un index des paquets (`RYTHME_HOME/index`).
+- `RYTHME_REGISTRY` : un autre registre des paquets, `https://...` (voir
+  [7.11](#711-les-paquets-et-le-registre)) ; `registry = "..."` dans `rythme.toml` l'emporte sur elle.
+- `RYTHME_TOKEN` : le jeton d'API du registre, à la place de celui de
+  `rythme login`.
+- `RYTHME_INDEX` : un index des paquets à la place du registre, une adresse
+  ou un dossier (voir [7.11](#711-les-paquets-et-le-registre)) ; `index = "..."` dans `rythme.toml`
+  l'emporte sur elle, et `RYTHME_REGISTRY` sur les deux.
 
 **Sorties.** Ce que le programme affiche (`print`, l'invite de `input`, les
 résultats de `check`, de `test` et de `fmt`) va sur la sortie standard ; les
@@ -4930,11 +4937,11 @@ graphiques = { version = "^1.2.0" }
 Une dépendance venant de git donne son adresse et une version fixe : un
 `tag` ou un `commit` (au moins 4 chiffres hexadécimaux). Une dépendance
 venant d'un dossier donne son `path`, relatif au projet. Une dépendance
-venant de l'index des paquets donne un intervalle de versions (voir
-[7.11](#711-lindex-des-paquets)). Le nom avant `=` est le nom utilisé dans
+venant du registre donne un intervalle de versions (voir
+[7.11](#711-les-paquets-et-le-registre)). Le nom avant `=` est le nom utilisé dans
 `use`. Les clés `description`, `license`, `repository`, `keywords`,
-`authors` et `index` sont pour l'index des paquets (voir
-[7.11](#711-lindex-des-paquets)). C'est une petite partie de TOML, lue par
+`authors`, `registry` et `index` sont pour le registre (voir
+[7.11](#711-les-paquets-et-le-registre)). C'est une petite partie de TOML, lue par
 Rythme lui-même : des textes avec `"` (avec `\"`, `\\`, `\n`, `\t`) ou `'`,
 des tables et des listes de textes sur une ligne. Toute autre clé, section (`[package]` compris)
 ou sorte de valeur est E025, montrée à sa place dans `rythme.toml`, avec une
@@ -4967,13 +4974,15 @@ Installation des dépendances de `bonjour`
 - Le téléchargement utilise le programme `git` (`git clone`, puis le commit
   du tag ou du commit). Sans lui, `rythme install` s'arrête avec E025 et dit
   où le trouver ; les dépendances venant d'un dossier n'en ont pas besoin.
-- Chaque paquet venant de git est gardé dans son propre dossier sous
+- Chaque paquet venant de git (et chaque version venant du registre) est gardé dans son propre dossier sous
   `RYTHME_HOME/packages` (`~/.rythme/packages` par défaut), nommé d'après
   son adresse et sa version, et partagé par tous les projets de
   l'ordinateur. Un paquet déjà là n'est pas téléchargé à nouveau.
 - Chaque dépendance doit elle-même être un projet, avec son `rythme.toml`.
 - `rythme.lock` garde, pour chaque paquet venant de git, son adresse, son
-  tag (ou le commit demandé), et le **commit exact** installé. Gardez-le
+  tag (ou le commit demandé), et le **commit exact** installé (pour un
+  paquet du registre : sa version exacte et sa somme de contrôle, voir
+  [7.11](#711-les-paquets-et-le-registre)). Gardez-le
   avec le projet : `rythme install` sur un autre ordinateur installe alors
   les mêmes commits, même si un tag a été déplacé. Quand `rythme.toml`
   demande une autre version, `rythme install` la prend et met `rythme.lock`
@@ -5443,23 +5452,25 @@ complet comme `command`.
 dépôt, dit aux agents des contributeurs comment construire et tester Rythme
 et quelles sont ses conventions.
 
-### 7.11 L'index des paquets
+<a id="711-lindex-des-paquets"></a>
 
-L'**index des paquets** trouve et partage des paquets par leur nom, à côté
-des dépendances venant d'un dépôt git ou d'un dossier (voir
-[7.7](#77-projets-et-paquets)). Il n'a besoin d'aucun serveur : c'est un
-dépôt git public avec un fichier par paquet, et ajouter une version est une
-pull request sur ce dépôt.
+### 7.11 Les paquets et le registre
+
+Le **registre** trouve et partage des paquets par leur nom, à côté des
+dépendances venant d'un dépôt git ou d'un dossier (voir
+[7.7](#77-projets-et-paquets)). C'est un serveur,
+`https://rythme-paquets-8920fc92f8df.herokuapp.com`, dont le code est dans
+[`registry/`](../registry) de ce dépôt : ses pages montrent chaque paquet,
+et c'est là que se créent les comptes et leurs jetons d'API.
 
 ```text
 $ rythme search vecteurs
 mathlib 1.2.0   Vecteurs, matrices et quelques nombres
-1 paquet(s) trouvé(s) pour `vecteurs` dans https://github.com/maxlestage/rythme-index (copie du 2026-10-31)
+1 paquet(s) trouvé(s) pour `vecteurs` dans https://rythme-paquets-8920fc92f8df.herokuapp.com
 Plus sur l'un d'eux : `rythme info mathlib` ; l'ajouter à un projet : `rythme add mathlib`
-`rythme search --update vecteurs` cherche dans la copie la plus récente de l'index
 $ rythme add mathlib
 Installation des dépendances de `bonjour`
-  ✓ mathlib 1.2.0 : ^1.2.0 depuis l'index, commit 4d868c2 (téléchargé)
+  ✓ mathlib 1.2.0 : ^1.2.0 depuis le registre (téléchargé)
 1 paquet(s) prêt(s)
 Ajouté `mathlib = { version = "^1.2.0" }` à rythme.toml (1.2.0)
   mathlib: Vecteurs, matrices et quelques nombres
@@ -5468,22 +5479,25 @@ Ajouté `mathlib = { version = "^1.2.0" }` à rythme.toml (1.2.0)
 
 | Commande | Ce qu'elle fait |
 |----------|-----------------|
-| `search [MOTS...] [--update] [--format json]` | les paquets dont le nom, la description ou les mots-clés contiennent chaque mot (tous les paquets sans mots), les meilleurs d'abord : un mot qui est le nom, puis un mot dans le nom, un mot-clé, un mot de la description |
-| `info NOM [--update] [--format json]` | la description, le dépôt, la licence, les mots-clés, les auteurs et les versions d'un paquet, et pourquoi une version a été retirée |
+| `search [MOTS...] [--format json]` | les paquets dont le nom, la description ou les mots-clés contiennent chaque mot, les plus récemment publiés d'abord (sans mots, les 100 plus récents) |
+| `info NOM [--format json]` | la description, le dépôt, la licence, les mots-clés, les auteurs, les propriétaires et les versions d'un paquet (les retirées signalées), et sa page |
 | `add NOM[@INTERVALLE]...` | ajoute `NOM = { version = "^1.2.0" }` (la version la plus récente) ou l'intervalle donné (`mathlib@1.1` est `^1.1`, `mathlib@=1.1.0` exactement) à la fin de `[dependencies]`, puis installe ; le reste de `rythme.toml` reste tel quel, et si l'installation échoue il est laissé tel quel. Une dépendance du même nom est remplacée |
-| `update [NOM...]` | reprend les dépendances (toutes, ou celles nommées) sans `rythme.lock` : la version la plus récente de l'intervalle de chaque paquet de l'index, depuis la copie la plus récente de l'index, et le commit actuel de chaque tag de git ; puis liste ce qui a changé. `rythme.toml` ne change pas |
-| `publish` | vérifie le paquet du dossier courant, puis affiche son entrée pour l'index et les étapes de la pull request |
-| `publish --verify FICHIER...` | vérifie des entrées de l'index, pour les vérifications de ses pull requests |
+| `update [NOM...]` | reprend les dépendances (toutes, ou celles nommées) sans `rythme.lock` : la version la plus récente de l'intervalle de chaque paquet du registre, et le commit actuel de chaque tag de git ; puis liste ce qui a changé. `rythme.toml` ne change pas |
+| `login` | lit un jeton d'API sur l'entrée standard et le garde pour le registre |
+| `logout` | oublie le jeton d'API du registre |
+| `publish [--dry-run]` | vérifie le paquet du dossier courant, fait son archive, montre ses fichiers, puis l'envoie ; `--dry-run` n'envoie rien |
+| `yank NOM@VERSION [--undo]` | retire une version (`--undo` la rétablit) ; propriétaires seulement |
 
 `rythme install` et `rythme update` marchent comme en
-[7.7](#77-projets-et-paquets) ; une dépendance de l'index est montrée comme
-`^1.2.0 depuis l'index`. `search`, `info`, `add`, `update` et `publish` ont
-aussi des noms français : `chercher`, `infos`, `ajouter`, `mettre-a-jour`,
-`publier`.
+[7.7](#77-projets-et-paquets) ; une dépendance du registre est affichée
+`^1.2.0 depuis le registre`. `search` et `info` prennent aussi `--update`,
+qui ne compte qu'avec un index des paquets (plus bas). `search`, `info`,
+`add`, `update`, `publish` et `yank` ont aussi des noms français :
+`chercher`, `infos`, `ajouter`, `mettre-a-jour`, `publier`, `retirer`.
 
-**Versions.** Une dépendance venant de l'index donne un intervalle de
-versions de la [gestion sémantique de versions](https://semver.org/lang/fr/),
-avec les sens de Cargo et de npm :
+**Versions.** Une dépendance du registre donne un intervalle de versions de
+la [gestion sémantique de versions](https://semver.org/lang/fr/), avec les
+sens de Cargo et de npm :
 
 ```toml
 [dependencies]
@@ -5495,36 +5509,171 @@ graphiques = { version = ">=1.2.0, <1.5.0" }
 
 `^0.3.1` s'arrête sous 0.4.0 et `^0.0.3` ne prend que 0.0.3 : avant 1.0, le
 deuxième nombre compte comme le premier. `*` prend n'importe quelle version,
-`1.*` n'importe quelle 1.x.y. Une préversion (`1.0.0-beta.2`) n'est prise
-que par un intervalle qui nomme une préversion des mêmes trois nombres.
+`1.*` n'importe quelle 1.x.y. Une pré-version (`1.0.0-beta.2`) n'est prise
+que par un intervalle qui nomme une pré-version des trois mêmes nombres.
 `rythme install` installe la version de `rythme.lock` tant qu'elle est dans
 l'intervalle, et sinon la version la plus récente de l'intervalle qui n'est
 pas retirée ; `rythme update` prend toujours la plus récente. Un intervalle
 illisible, ou auquel aucune version ne va, est E025, avec les versions qui
 existent.
 
-**`rythme.lock`.** Un paquet de l'index est verrouillé comme une dépendance
-venant de git, avec trois lignes de plus : sa version, l'index, et la somme
-de contrôle de ses fichiers.
+**Installer.** Pour chaque version, Rythme télécharge son archive (un
+`.tar.gz`) avec le programme `curl`, et vérifie que son SHA-256 est la somme
+de contrôle que donne le registre (et celle de `rythme.lock`, quand il a la
+version). Il liste les entrées de l'archive avec le programme `tar` avant de
+l'ouvrir : seulement des fichiers simples et des dossiers, dont les chemins
+restent dans le dossier (pas de `/` au début, pas de `..`) ; puis il l'ouvre
+dans un nouveau dossier, vérifie à nouveau ce qui a été écrit, et donne à ce
+dossier son nom sous `RYTHME_HOME/packages` (`~/.rythme/packages`), d'après
+le registre, la version et sa somme de contrôle. Une version déjà là n'est
+pas téléchargée à nouveau, et rien d'un paquet ne tourne quand il est
+installé. Une archive avec une autre somme de contrôle, ou avec une entrée
+refusée, n'installe rien (E025).
+
+**`rythme.lock`.** Un paquet du registre est verrouillé par sa version, le
+registre et la somme de contrôle de son archive :
 
 ```toml
 [[package]]
 name = "mathlib"
 version = "1.2.0"
-index = "https://github.com/maxlestage/rythme-index"
-git = "https://github.com/quelqu-un/mathlib"
-tag = "v1.2.0"
-commit = "4d868c2b0f6c1e1a8d7b8f5d3c2a1b0e9f8d7c6b"
+registry = "https://rythme-paquets-8920fc92f8df.herokuapp.com"
 checksum = "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 ```
 
 Avec `rythme.lock` et les paquets déjà téléchargés, `rythme install` n'a
-besoin ni de l'index ni du réseau. Les paquets utilisés par un paquet de
-l'index prennent leurs versions dans le `rythme.lock` du projet qui
-l'utilise.
+besoin ni du registre ni du réseau. Une version de `rythme.lock` est
+installée même si elle a été retirée depuis ; si le registre donne pour elle
+une autre somme de contrôle que `rythme.lock`, rien n'est installé. Les
+paquets qu'utilise un paquet du registre prennent leurs versions dans le
+`rythme.lock` du projet qui l'utilise. Les entrées que les versions
+précédentes de Rythme écrivaient pour un index des paquets (avec `index`,
+`git` et `commit`) se lisent toujours.
 
-**L'index.** Un dépôt git avec un fichier par paquet,
-`packages/NOM.toml`, dans le TOML de `rythme.toml` :
+**Quel registre.** Dans cet ordre : `registry = "..."` en haut de
+`rythme.toml`, la variable `RYTHME_REGISTRY`, et sinon
+`https://rythme-paquets-8920fc92f8df.herokuapp.com`. Son adresse utilise
+`https://` (`http://` seulement sur cet ordinateur : `127.0.0.1` ou
+`localhost`). Un projet qui donne `index = "..."`, ou la variable
+`RYTHME_INDEX` quand `RYTHME_REGISTRY` n'est pas définie, utilise à la place
+un index des paquets (plus bas).
+
+**`rythme.toml` pour le registre.** Ces clés, en haut, décrivent un paquet ;
+`rythme publish` demande les deux premières :
+
+| Clé | Valeur |
+|-----|--------|
+| `description` | à quoi sert le paquet, en une phrase (au plus 200 caractères) |
+| `license` | sa licence, comme `"MIT"` ou `"Apache-2.0"` |
+| `repository` | l'adresse de son dépôt git, montrée sur sa page |
+| `keywords` | au plus cinq mots en minuscules, comme `["maths", "vecteurs"]` |
+| `authors` | comme `["Ada Lovelace <ada@example.com>"]` |
+| `registry` | un autre registre pour le projet |
+| `index` | un index des paquets pour le projet, à la place du registre |
+
+**Jetons d'API.** Créez un compte sur le registre, puis un jeton d'API sur
+la page de son compte. `rythme login` lit le jeton sur son entrée standard
+(collé dans le terminal, qui ne l'affiche pas, ou `rythme login < jeton.txt`),
+jamais sur sa ligne de commande, que le shell garde dans son historique. Il
+est gardé dans `RYTHME_HOME/credentials.toml` (`~/.rythme/credentials.toml`),
+une ligne par registre, un fichier que seul son propriétaire peut lire :
+
+```toml
+# The API tokens of `rythme login`, one per registry. Keep this file private.
+"https://rythme-paquets-8920fc92f8df.herokuapp.com" = "..."
+```
+
+`rythme logout` retire le jeton du registre. La variable `RYTHME_TOKEN`
+donne un jeton à la place (pour l'intégration continue).
+
+**Publier une version.** Dans le dossier du paquet, `rythme publish`
+vérifie, et liste chaque problème avec la façon de le corriger :
+
+- `rythme.toml` : une version de la gestion sémantique de versions,
+  `description` et `license`, les mots-clés, et aucune dépendance venant
+  d'un dossier (les dépendances du registre et de git conviennent) ;
+- `rythme check` et `rythme test` passent ;
+- un jeton d'API est là (pas avec `--dry-run`).
+
+Puis il fait l'archive avec `tar -czf` : `rythme.toml`, chaque fichier `.ry`
+(hors des dossiers cachés), et `README`, `LICENSE` (ou `LICENCE`, `COPYING`)
+et `CHANGELOG` à la racine, quelle que soit leur extension ; rien d'autre
+(pas de `rythme.lock`, pas de liens). Il montre chaque fichier avec sa
+taille, la taille de l'archive et sa somme de contrôle, puis l'envoie (`PUT
+/api/v1/packages/NOM/VERSION`). Avec `--dry-run`, il s'arrête après les avoir
+montrés. Code de sortie 0 quand le paquet est publié (ou prêt, avec
+`--dry-run`), 1 sinon.
+
+```text
+$ rythme publish --dry-run
+Vérification de `formes` 0.1.0 avant de le publier sur https://rythme-paquets-8920fc92f8df.herokuapp.com
+Lancement de `rythme check`
+✓ src/main.ry : aucun problème trouvé
+✓ src/salutation.ry : aucun problème trouvé
+✓ tests/salutation_test.ry : aucun problème trouvé
+Lancement de `rythme test`
+Exécution de 1 test(s)
+  ✓ bonjour
+1 test(s) : 1 réussi(s), 0 échoué(s) (2 ms)
+
+L'archive formes-0.1.0.tar.gz : 5 fichier(s), 646 octets
+  README.md (344 octets)
+  rythme.toml (115 octets)
+  src/main.ry (111 octets)
+  src/salutation.ry (67 octets)
+  tests/salutation_test.ry (149 octets)
+  somme de contrôle : sha256:b170db784801207e20bb9911a97c48a1e8b26023c449c88a0577260b4d3590d0
+Rien n'a été envoyé (--dry-run) : `rythme publish` l'envoie à https://rythme-paquets-8920fc92f8df.herokuapp.com
+```
+
+Une version publiée ne change jamais : pour en corriger une, publiez une
+nouvelle version. Chaque refus du registre est E025, avec ce que dit le
+registre et la façon d'en sortir :
+
+| Réponse | Pourquoi |
+|---------|----------|
+| 401 | pas de jeton d'API, ou un jeton faux ou révoqué : relancez `rythme login` |
+| 403 | le paquet appartient à d'autres comptes : choisissez un autre `name` |
+| 409 | la version est déjà publiée : augmentez `version` |
+| 413 | l'archive dépasse 10 Mo (64 Mo une fois décompressée) |
+| 422 | le registre refuse `rythme.toml` (ce qu'il dit est affiché) |
+| 429 | trop de requêtes : attendez une minute |
+| 503 | le registre ne peut pas joindre son stockage : réessayez dans un moment |
+
+`rythme yank NOM@VERSION` retire une version : elle n'est plus jamais
+choisie, mais un projet dont le `rythme.lock` l'a l'installe encore.
+`rythme yank NOM@VERSION --undo` la rétablit. Seuls les propriétaires du
+paquet peuvent faire l'un ou l'autre.
+
+**Sécurité.** Tout ce qui vient du registre est vérifié avant d'être
+utilisé : les noms de paquets sont des noms Rythme (donc `rythme info ../x`
+est refusé avant toute requête) ; le registre n'est joint qu'en https, curl
+reçoit l'adresse, les en-têtes et le jeton sur son entrée standard, jamais
+sur sa ligne de commande ; chaque archive doit avoir la somme de contrôle du
+registre et de `rythme.lock`, ses entrées sont des fichiers simples et des
+dossiers qui restent dans leur dossier, et le `rythme.toml` de la version
+doit avoir le nom et la version que donne le registre ; les textes du
+registre sont affichés sans caractères de contrôle ; et rien d'un paquet ne
+tourne quand il est installé ou ajouté (seul `rythme publish` lance
+`rythme check` et `rythme test`, sur votre propre paquet). Sans `curl` ou
+`tar` (tous deux fournis avec Windows 10, macOS et Linux), le message le dit.
+
+**Pour les programmes.** `search` et `info` acceptent `--format json` : un
+document (`"command": "search"` ou `"info"`, voir
+[`rythme-output.schema.json`](rythme-output.schema.json)) avec `ok`,
+`exit_code`, le `registry` (son adresse ; `index` est alors `null`), les
+`packages` trouvés (ou le `package`, avec ses `owners` et ses `versions`,
+dont le `commit` est `null`), et les `diagnostics`.
+
+**Un index des paquets à la place.** Avant le registre, les paquets se
+trouvaient dans un **index des paquets** : un dépôt git (ou un dossier) avec
+un fichier par paquet, `packages/NOM.toml`, dans le TOML de `rythme.toml`.
+Un projet peut toujours en utiliser un, comme avant : `index = "..."` en
+haut de `rythme.toml` (une adresse, ou un dossier relatif au projet), ou la
+variable `RYTHME_INDEX`. Une adresse utilise `https://`, `ssh://` (ou
+`git@hôte:chemin`) ou `file://` ; un dossier qui contient un dossier
+`packages` est lu tel quel, ce qui convient à un index partagé dans une
+école ou une équipe.
 
 ```toml
 name = "mathlib"
@@ -5541,101 +5690,30 @@ commit = "4d868c2b0f6c1e1a8d7b8f5d3c2a1b0e9f8d7c6b"
 checksum = "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 ```
 
-`yanked = "pourquoi"` dans une `[[version]]` la retire : elle n'est plus
-jamais choisie, mais un projet dont le `rythme.lock` l'a l'installe encore.
-Rythme garde une copie de l'index dans `RYTHME_HOME/index`
-(`~/.rythme/index`) et la lit sans réseau : `search` et `info` lisent la
-copie (et la téléchargent la première fois), `--update` prend la plus
-récente, `add` et `update` prennent la plus récente avant de choisir une
-version, et un paquet que la copie n'a pas fait prendre une fois la copie la
-plus récente. Sans réseau, la copie présente sert, avec un avertissement ;
-sans copie, c'est E025, qui dit de vérifier la connexion ou de choisir un
-autre index.
+`yanked = "pourquoi"` dans un `[[version]]` la retire. Un paquet d'un index
+est une dépendance venant de git au commit de l'index, dont les fichiers
+doivent avoir sa somme de contrôle : `sha256:` suivi du SHA-256 de, pour
+chaque fichier du commit dans l'ordre des octets de son chemin, son mode
+(`100644`), une espace, son chemin et un octet nul, puis sa taille en
+octets, un octet nul et son contenu (pour un sous-module : son commit et un
+octet nul). Il est verrouillé avec sa version, l'index, son adresse, son
+tag, son commit et cette somme. Rythme garde une copie d'un index git dans
+`RYTHME_HOME/index` et la lit sans réseau : `search` et `info` lisent la
+copie (`--update` prend la plus récente), `add` et `update` prennent d'abord
+la plus récente ; sans réseau, la copie présente est utilisée, avec un
+avertissement.
 
-**Quel index.** Dans cet ordre : `index = "..."` en haut de `rythme.toml`
-(une adresse, ou un dossier relatif au projet), la variable `RYTHME_INDEX`,
-et sinon `https://github.com/maxlestage/rythme-index`. Une adresse utilise
-`https://`, `ssh://` (ou `git@hôte:chemin`) ou `file://` ; un dossier de
-l'ordinateur avec un dossier `packages` est lu tel quel, sans git et sans
-copie, ce qui convient à un index partagé dans une école ou une équipe.
-
-**`rythme.toml` pour l'index.** Ces clés, en haut, décrivent un paquet ;
-`rythme publish` a besoin des trois premières :
-
-| Clé | Valeur |
-|-----|--------|
-| `description` | à quoi sert le paquet, en une phrase (au plus 200 caractères) |
-| `license` | sa licence, comme `"MIT"` ou `"Apache-2.0"` |
-| `repository` | l'adresse de son dépôt git, d'où l'index le donne |
-| `keywords` | au plus cinq mots en minuscules, comme `["maths", "vecteurs"]` |
-| `authors` | comme `["Ada Lovelace <ada@example.com>"]` |
-| `index` | un autre index des paquets pour le projet |
-
-**Publier une version.** Dans le dossier du paquet, à la racine de son
-dépôt git : validez tout, étiquetez la version avec la version de
-`rythme.toml` (`git tag v1.2.0`, ou `1.2.0`), poussez le tag
-(`git push origin v1.2.0`), puis lancez `rythme publish`. Il vérifie, et
-liste chaque problème avec la façon de le corriger :
-
-- `rythme.toml` : une version de la gestion sémantique de versions,
-  `description`, `license` et `repository`, les mots-clés, et aucune
-  dépendance venant d'un dossier (celles de l'index et de git vont bien) ;
-- git : le paquet à la racine de son dépôt, rien à valider, le tag de la
-  version sur le commit courant, et ce tag dans le `repository` avec le même
-  commit (quand il ne peut pas être joint, un avertissement) ;
-- `rythme check` et `rythme test` passent ;
-- l'index : le nom n'est pas pris par un autre dépôt, et la version n'y est
-  pas encore (une version publiée ne change jamais).
-
-Il affiche ensuite l'entrée à ajouter à l'index (le fichier entier pour un
-nouveau paquet, le bloc `[[version]]` sinon), avec sa somme de contrôle, et
-les étapes de la pull request. **Rythme n'envoie jamais rien lui-même** :
-la pull request est la vôtre, et les vérifications de l'index lancent
-`rythme publish --verify packages/NOM.toml`. Code de sortie 0 quand le
-paquet est prêt, 1 sinon.
-
-**`rythme publish --verify FICHIER...`** vérifie des entrées : chaque clé
-connue, `description`, `license`, `repository`, au moins une version et un
-`tag` pour chacune, un fichier nommé d'après son paquet ; puis, pour chaque
-version, que le commit est dans le dépôt, que le tag est ce commit, que les
-fichiers ont la somme de contrôle, et que le `rythme.toml` du commit a ce
-nom et cette version et aucune dépendance venant d'un dossier. Il affiche
-`✓ FICHIER` ou le problème, avec le code de sortie 1 si une entrée est
-fausse.
-
-**Sommes de contrôle.** La somme de contrôle d'une version est `sha256:`
-suivi du SHA-256 de, pour chaque fichier du commit dans l'ordre des octets
-de son chemin : son mode (`100644`), une espace, son chemin et un octet nul,
-puis sa taille en octets, un octet nul et son contenu (pour un sous-module :
-son commit et un octet nul). Elle est calculée sur ce que git garde, donc
-elle est la même sur tous les systèmes, quoi que git fasse des fins de
-lignes.
-
-**Sécurité.** Tout ce qui vient de l'index est vérifié avant d'être utilisé :
-les noms de paquets sont des noms Rythme (donc `rythme info ../x` est
-refusé avant d'ouvrir un fichier) ; les adresses n'utilisent que https, ssh
-ou file (git lui-même est limité à ces protocoles) ; git tourne sans hooks,
-sans moniteur du système de fichiers et avec les liens écrits comme des
-fichiers ordinaires ; les fichiers de chaque version doivent avoir la somme
-de contrôle de l'index, sinon rien n'est installé ; le `rythme.toml` de la
-version doit avoir le nom et la version que l'index donne ; les textes de
-l'index sont montrés sans caractères de contrôle ; et rien d'un paquet ne
-tourne quand il est installé, ajouté ou vérifié (seul `rythme publish` lance
-`rythme check` et `rythme test`, sur votre propre paquet).
-
-**Pour les programmes.** `search` et `info` acceptent `--format json` : un
-document (`"command": "search"` ou `"info"`, voir
-[`rythme-output.schema.json`](rythme-output.schema.json)) avec `ok`,
-`exit_code`, l'`index` (`url`, et `updated`, quand sa copie a été
-téléchargée), les `packages` trouvés (ou le `package`, avec ses
-`versions`), et les `diagnostics`.
-
-**Créer l'index.** L'index de Rythme est
-`https://github.com/maxlestage/rythme-index`, créé par le propriétaire de
-Rythme à partir de [`packaging/index-template/`](../packaging/index-template),
-qui contient son README, une entrée d'exemple et le workflow qui vérifie
-chaque pull request. Toute équipe peut faire son propre index de la même
-façon.
+Avec un index, `rythme publish` vérifie ce qu'il vérifiait avant le
+registre (`description`, `license` et `repository` ; le paquet à la racine
+de son dépôt git, sans rien à valider ; le tag de la version sur le commit
+courant, et dans le `repository` ; le nom et la version dans l'index), puis
+affiche l'entrée à ajouter à l'index par une pull request : Rythme n'envoie
+rien. `rythme publish --verify FICHIER...` vérifie des entrées d'un index,
+pour les vérifications de ses pull requests : chaque clé connue, le nom du
+fichier, et pour chaque version que le commit est dans le dépôt, que le tag
+est ce commit, que les fichiers ont la somme de contrôle, et que son
+`rythme.toml` a ce nom, cette version et aucune dépendance venant d'un
+dossier.
 
 ---
 

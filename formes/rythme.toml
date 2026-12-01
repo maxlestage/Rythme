@@ -1,0 +1,10 @@
+# Le projet : `rythme run`, `rythme test` et `rythme check` dans ce dossier.
+name = "formes"
+version = "0.1.0"
+entry = "src/main.ry"
+
+[dependencies]
+# Depuis git, à un tag ou à un commit, puis `rythme install` :
+# mathlib = { git = "https://github.com/quelqu-un/mathlib", tag = "v1.0.0" }
+# Depuis un dossier :
+# outils = { path = "../outils" }

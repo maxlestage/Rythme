@@ -1,0 +1,2 @@
+## Une salutation pour `nom`.
+fn bonjour(nom) = "Bonjour, {nom} !"
