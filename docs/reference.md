@@ -3202,7 +3202,7 @@ with examples; the code may be written in lowercase.
 
 ## 6. Standard library
 
-The 301 built-in functions are always available, without `use`. Like the
+The 328 built-in functions are always available, without `use`. Like the
 keywords, their names are in English. `rythme help builtins` lists all of
 them by category, one line each; `rythme help NAME` (or `help(NAME)` in a
 program, or `:doc NAME` in the REPL) shows the documentation of one, with
@@ -3880,6 +3880,85 @@ print(format_query({q: "café" page: 3}) slice(sha256("") 0 8) len(uuid()))
 -3.0 5.0 0.549306 Some(6) Some(2)
 example.com None /search dict("page" => "2", "q" => "café") results
 q=caf%C3%A9&page=3 e3b0c442 36
+```
+
+**Windows: drawings, games and applications.** A program with a window is
+written like any other, with values and functions, in the style of Elm: a
+first state, a function that gives the next state for each event, and a
+function that gives what to show. Name it `step` (or anything but `update`,
+the function of dictionaries). `rythme help window` sums it up, and
+[`examples/window/`](../examples/window) holds a game and an application.
+
+- `play(settings init step draw)` opens a window and shows `draw(state)`, a
+  list of shapes (lists of shapes may be nested; the last ones are drawn on
+  top), at each frame. `step(state event)` gets `{tick: seconds keys: [...]}`
+  at each frame (with the keys held down), `{key: "a"}` or `{key: :left}`
+  when a key is pressed, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`
+  and `{move: {x y}}`. The settings are `{width height title fps background}`
+  (640 × 480 and 60 frames per second if not given).
+- `app(settings init step view)` opens a desktop application: `view(state)`
+  gives its widgets, laid out and drawn by Rythme: `label(text)`,
+  `button(text message)`, `text_field(value on_change on_enter)` (the message
+  `on_change(new text)` at each key, often a constructor), `checkbox(text
+  checked message)`, `list_box(items selected on_select)` (the message
+  `on_select(position)`), `row(widgets)` and `column(widgets)` (a list of
+  widgets is a column too). A click on a widget, or a key in the text field
+  that has the keyboard (Tab goes to the next one), sends its message to
+  `step`.
+- Both end with `Ok(last state)` when the window is closed or when `step`
+  gives `:quit`, and with `Err(message)` when no window can be opened (no
+  screen, `--sandbox`, the playground, or a build without the Cargo feature
+  `window`).
+- Shapes are records, made by `rect(x y width height color)`, `circle(x y
+  radius color)`, `line(x1 y1 x2 y2 color)`, `polygon(points color)` and
+  `text_at(x y text color size)` (a font of 8 × 8 pixels built into Rythme,
+  scaled; accents of the Latin languages included). `{..shape fill: false
+  thickness: 3}` draws an outline. A color is a name (`:red`, `:light_blue`,
+  `:transparent`...: a wrong one gives the list), a text
+  `"#ff8800"` or `"#ff880080"`, or a record `{r g b}`, with `a` for the
+  opacity.
+- Without a window: with `events: [...]` in the settings (`:tick` for one
+  frame), `play` and `app` replay these events and give `Ok(last state)`,
+  which is how a test checks a game or an application.
+  `render(width height picture)` draws shapes, or widgets, into an image
+  `{width height pixels checksum}`; `pixel(image x y)` gives the color of a
+  pixel, `save_png(image path)` writes a PNG file, and
+  `RYTHME_SCREENSHOT=frame.png rythme game.ry` writes the first frame of
+  `play` or `app` without opening a window.
+- These functions came after 1.0, with common words: a program may give
+  their names (`label`, `row`, `line`, `play`...) to something of its own
+  without a warning, and its definition wins.
+
+![Pong, the example examples/window/pong.ry](images/pong.png)
+![A to-do list, the example examples/window/todo.ry](images/todo.png)
+
+A test of an application and of a game, and a picture checked pixel by
+pixel:
+
+```rythme
+type Msg = More | Less
+fn step(n message) = match message
+  More -> n + 1
+  Less -> n - 1
+end
+fn view(n) = [label("Count: {n}") row([button("+" More) button("-" Less)])]
+# The buttons of the row are at y = 50 to 82; `+` from x = 16 to 60, `-` from 70.
+print(app({events: [{click: {x: 20 y: 60}} {click: {x: 20 y: 60}} {click: {x: 80 y: 60}}]} 0 step view))
+fn fall(ball event) = match event
+  {key: :escape} -> :quit
+  {tick} -> {..ball y: ball.y + 100 * tick}
+  _ -> ball
+end
+fn draw(ball) = [rect(0 0 200 200 :navy) circle(100 ball.y 10 :yellow)]
+print(play({width: 200 height: 200 events: [{tick: 0.5} :tick {key: :escape} :tick]} {y: 0.0} fall draw))
+image = render(200 200 draw({y: 50}))
+print(pixel(image 100 50) pixel(image 5 5) len(image.pixels))
+```
+
+```text
+Ok(1)
+Ok({y: 51.666666666666664})
+Some("#fdd835") Some("#000080") 40000
 ```
 
 **Ruby names.** Some functions have a second name, the one Ruby gives them.

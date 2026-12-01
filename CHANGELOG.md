@@ -79,6 +79,44 @@ console of Windows).
   says so, like `http_get`.
 - The examples `snake` (a game) and `server`.
 
+### Windows: drawings, games and desktop applications
+
+Rythme programs more than the terminal and the web: windows, written like
+the rest of the language, with values and functions in the style of Elm
+(a first state, `step(state event)` for the next one, `draw` or `view` for
+what to show). `rythme help window` sums it up.
+
+- `play(settings init step draw)` runs a game or an animation: `draw(state)`
+  gives shapes at each frame, `step` gets `{tick: seconds keys: [...]}`,
+  `{key: "a"}`, `{key: :left}`, `{key_up: k}`, `{click: {x y}}`,
+  `{release: {x y}}` and `{move: {x y}}`, and gives `:quit` to stop.
+- `app(settings init step view)` runs a desktop application: `view(state)`
+  gives widgets (`label`, `button`, `text_field`, `checkbox`, `list_box`,
+  `row`, `column`), laid out and drawn by Rythme; a click or a key sends the
+  message of its widget to `step`.
+- Shapes are records: `rect`, `circle`, `line`, `polygon` and `text_at` (a
+  bitmap font built in, no font file), filled or outlined
+  (`{..shape fill: false}`), in colors written `:red`, `"#ff8800"` or
+  `{r g b a}`.
+- Without a window: `events: [...]` in the settings replays events and gives
+  the last state (for tests, and in the playground); `render(width height
+  picture)` gives the pixels and their checksum, `pixel(image x y)` reads one,
+  `save_png(image path)` writes a PNG file (with the standard library only),
+  and `RYTHME_SCREENSHOT=frame.png rythme game.ry` writes a frame of `play` or
+  `app` without opening a window.
+- The window itself comes from the crate `minifb` (Linux with X11 or Wayland,
+  macOS, Windows; nothing to install to build on Linux but a C compiler),
+  behind the Cargo feature `window`, on by default. Without it, and in the
+  playground, `play` and `app` give an `Err` that says so. The `rythme`
+  program keeps its first thread for the windows, as macOS requires.
+  `rythme version --verbose` says whether this build has windows.
+- A program that already gives one of these names (`label`, `row`, `line`,
+  `play`...) to something of its own keeps running without a warning (no
+  W003 for them).
+- Two examples, drawn without a window by the tests:
+  [`examples/window/pong.ry`](examples/window/pong.ry) and
+  [`examples/window/todo.ry`](examples/window/todo.ry).
+
 ## [1.1.0] - 2026-12-01
 
 ### Its own installers, on Cloudflare R2

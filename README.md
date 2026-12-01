@@ -330,6 +330,8 @@ More: the [reference manual](docs/reference.md), [`examples/`](examples),
 | [`genetic.ry`](examples/genetic.ry) | a genetic algorithm evolves a sentence: selection, crossover, mutation |
 | [`snake.ry`](examples/snake.ry) | a game in the terminal: `read_key_timeout`, `draw_screen`, `style`, a new state at each step |
 | [`server.ry`](examples/server.ry) | a tiny web server: `serve`, a handler tested without any server, JSON |
+| [`window/pong.ry`](examples/window/pong.ry) | a game in a window: `play`, a state, `step` for each frame and key, shapes to draw |
+| [`window/todo.ry`](examples/window/todo.ry) | a desktop application: `app`, text field, checkboxes and buttons whose messages go to `step` |
 
 ## Editors
 
@@ -376,7 +378,8 @@ checks in every language of the messages.
 ## How it works
 
 The interpreter has no dependency besides `rustyline` (for the interactive
-mode) and is organised as a pipeline:
+mode) and `minifb` (for the windows of `play` and `app`, behind the Cargo
+feature `window`, on by default) and is organised as a pipeline:
 
 | File | Role |
 |------|------|
@@ -390,8 +393,9 @@ mode) and is organised as a pipeline:
 | [`src/interp.rs`](src/interp.rs) | the interpreter: names of the program, calls, what the tools need |
 | [`src/bigint.rs`](src/bigint.rs) | whole numbers beyond 64 bits, without a dependency |
 | [`src/dict.rs`](src/dict.rs) | the persistent ordered tree behind dictionaries and sets, and the order of their keys |
-| [`src/builtins.rs`](src/builtins.rs) | 301 built-in functions (and their Ruby and REBOL names), documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
+| [`src/builtins.rs`](src/builtins.rs) | 328 built-in functions (and their Ruby and REBOL names), documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
 | [`src/builtins/`](src/builtins) | dates, files and the system, dictionaries and sets, regexes and text tools, CSV, generators of property tests |
+| [`src/window/`](src/window) | windows: its own drawing of shapes and texts (a bitmap font), the widgets of applications, PNG files, and the window itself through minifb |
 | [`src/help.rs`](src/help.rs) | topics, error explanations, guided tour |
 | [`src/diagnostic.rs`](src/diagnostic.rs) | Rust-style error messages |
 | [`src/repl.rs`](src/repl.rs) | interactive mode with completion |
