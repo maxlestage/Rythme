@@ -158,7 +158,7 @@ its SHA-256 checksum.
 the latest version, checks its SHA-256 checksum and puts it in `~/.local/bin`.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
 ```
 
 Options after `sh -s --`: `--dir /usr/local/bin` (another folder),
@@ -168,7 +168,7 @@ Options after `sh -s --`: `--dir /usr/local/bin` (another folder),
 `%LOCALAPPDATA%\Programs\Rythme\bin`, added to your `PATH`.
 
 ```powershell
-irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 ```
 
 Set `RYTHME_INSTALL_DIR` or `RYTHME_VERSION` before, or run the downloaded

@@ -154,7 +154,7 @@ la dernière version, vérifie sa somme SHA-256 et le place dans
 `~/.local/bin`.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
 ```
 
 Options après `sh -s --` : `--dir /usr/local/bin` (un autre dossier),
@@ -164,7 +164,7 @@ Options après `sh -s --` : `--dir /usr/local/bin` (un autre dossier),
 `%LOCALAPPDATA%\Programs\Rythme\bin`, ajouté à votre `PATH`.
 
 ```powershell
-irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 ```
 
 Définissez `RYTHME_INSTALL_DIR` ou `RYTHME_VERSION` avant, ou lancez le

@@ -80,13 +80,13 @@ erro[E001]: `for` não é usado no Rythme
 **Linux e macOS:**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
 ```
 
 **Windows** (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 ```
 
 **Com [Rust](https://rustup.rs), a partir do código-fonte:** `cargo install --git https://github.com/maxlestage/Rythme rythme`.

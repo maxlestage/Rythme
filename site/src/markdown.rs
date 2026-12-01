@@ -338,9 +338,6 @@ fn install(ctx: &Ctx) -> String {
         if !cmds.is_empty() {
             out.push_str(&fence("sh", &cmds.join("\n")));
         }
-        if n == 2 {
-            out.push_str(&format!("{}\n\n", md_link("rustup.rs", crate::pages::RUSTUP)));
-        }
     }
     heading(&mut out, x.inst_keep_title, x.inst_keep_lead);
     command_list(&mut out, sections::KEEP.iter().copied().zip(x.inst_keep));

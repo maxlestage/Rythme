@@ -12,6 +12,23 @@ dit ce qu'une version 1.x peut changer ou non.*
 
 ## [Unreleased]
 
+### Installed from Cloudflare R2, nowhere else
+
+The two installers are served from Cloudflare R2, without GitHub, so that
+the repositories can be private:
+
+```sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
+```
+
+```powershell
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
+```
+
+The release workflow puts them at the root of the bucket; the website, the
+READMEs and `rythme upgrade` give these addresses, and the website's
+*Install* page shows only the installers.
+
 ### `rythme build`: one program to give away
 
 `rythme build hello.ry` writes `hello` (`hello.exe` for Windows), one
@@ -71,11 +88,11 @@ the ready-to-use program from Cloudflare R2, then check its SHA-256
 checksum.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
 ```
 
 ```powershell
-irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 ```
 
 - Each version tag builds the programs for Linux (x86_64, arm64), macOS

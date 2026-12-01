@@ -25,11 +25,6 @@ pub const ZH: Sections = Sections {
             "Windows",
             "在 PowerShell 中：程序会放到 %LOCALAPPDATA%\\Programs\\Rythme\\bin，并加入 PATH。RYTHME_INSTALL_DIR 和 RYTHME_VERSION 用来选择文件夹和版本。",
         ),
-        item(
-            "用 cargo",
-            "需要 Rust（用 rustup 安装）。cargo 从 Rythme 的仓库下载源代码，编译后把 rythme 放到 ~/.cargo/bin。同一条命令加上 --force 就能装上最新版本。",
-        ),
-        item("从克隆的仓库", "如果要参与开发 Rythme：cargo build --release 会生成 target/release/rythme。"),
     ],
     inst_keep_title: "保持最新，并在终端里随手可用",
     inst_keep_lead: "Rythme 从不自行下载任何东西。在 1.x 版本中，能运行的程序会继续运行，输出不变。",

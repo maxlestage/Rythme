@@ -4,7 +4,7 @@
 # hébergé sur Cloudflare R2, après avoir vérifié sa somme SHA-256.
 # Ni Rust ni cargo ne sont nécessaires.
 #
-#   irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+#   irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 #   .\install.ps1 -Dir C:\Tools\Rythme -Version v1.1.0 -NoModifyPath
 #
 # Parameters (or environment variables / ou variables d'environnement):

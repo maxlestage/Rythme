@@ -25,11 +25,6 @@ pub const ES: Sections = Sections {
             "Windows",
             "En PowerShell: el programa va a %LOCALAPPDATA%\\Programs\\Rythme\\bin, añadido a tu PATH. RYTHME_INSTALL_DIR y RYTHME_VERSION eligen la carpeta y la versión.",
         ),
-        item(
-            "Con cargo",
-            "Hace falta Rust (rustup lo instala). cargo descarga el código fuente de Rythme desde su repositorio, lo compila y pone rythme en ~/.cargo/bin. El mismo comando con --force instala la última versión.",
-        ),
-        item("Desde un clon", "Para trabajar en Rythme: cargo build --release da target/release/rythme."),
     ],
     inst_keep_title: "Al día, y a mano en la terminal",
     inst_keep_lead: "Rythme nunca descarga nada por sí solo. En las versiones 1.x, un programa que funciona sigue funcionando, con la misma salida.",

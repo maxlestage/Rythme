@@ -25,11 +25,6 @@ pub const JA: Sections = Sections {
             "Windows",
             "PowerShell で実行します。プログラムは %LOCALAPPDATA%\\Programs\\Rythme\\bin に置かれ、PATH に追加されます。RYTHME_INSTALL_DIR と RYTHME_VERSION でフォルダーとバージョンを選べます。",
         ),
-        item(
-            "cargo で",
-            "Rust が必要です（rustup でインストールできます）。cargo が Rythme のソースコードをリポジトリからダウンロードしてビルドし、rythme を ~/.cargo/bin に置きます。同じコマンドに --force を付けると最新版がインストールされます。",
-        ),
-        item("クローンから", "Rythme 自体を開発するなら：cargo build --release で target/release/rythme ができます。"),
     ],
     inst_keep_title: "最新に保ち、シェルで手軽に",
     inst_keep_lead: "Rythme は自分から何かをダウンロードすることはありません。1.x の間、動いているプログラムは同じ出力のまま動き続けます。",

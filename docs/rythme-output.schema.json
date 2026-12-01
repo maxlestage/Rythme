@@ -279,7 +279,7 @@
       "properties": {
         "name": { "type": "string" },
         "signature": { "type": "string", "description": "Like \"map(list f)\"." },
-        "category": { "enum": ["basics", "numbers", "text", "lists", "records", "dicts", "options", "files", "dates", "tests", "ml", "web"] },
+        "category": { "enum": ["basics", "numbers", "text", "lists", "records", "dicts", "options", "files", "dates", "tests", "ml", "web", "terminal"] },
         "category_title": { "type": "string" },
         "doc": { "type": "string" },
         "example": { "type": "string" },
