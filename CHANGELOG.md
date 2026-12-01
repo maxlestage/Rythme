@@ -12,6 +12,12 @@ dit ce qu'une version 1.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
+Rythme is for programming anything, not only the web: programs to give
+away, the terminal, windows, games and desktop applications, and packages
+from its own registry.
+
 ### Packages come from the registry
 
 The package commands use the registry of packages
@@ -1103,7 +1109,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.2.0
 [1.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.1.0
 [1.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.0.0
 [0.1.0]: https://github.com/maxlestage/Rythme/tree/af427701d94e22addeddef618bde7380c331a20f

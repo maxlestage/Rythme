@@ -1,6 +1,6 @@
 # Rythme
 
-> Rythme is a small, purely functional programming language with help everywhere: simpler than Python, safe like Rust (no null, no exceptions, values never change), with Rust-style error messages that name the fix. Version 1.1.0. Models do not know it yet: read `llms-full.txt` (the whole language in one file) before writing Rythme, then check the code with `rythme check --format json` and fix it until it is clean.
+> Rythme is a small, purely functional programming language with help everywhere: simpler than Python, safe like Rust (no null, no exceptions, values never change), with Rust-style error messages that name the fix. Version 1.2.0. Models do not know it yet: read `llms-full.txt` (the whole language in one file) before writing Rythme, then check the code with `rythme check --format json` and fix it until it is clean.
 
 How to work with Rythme as an AI assistant:
 

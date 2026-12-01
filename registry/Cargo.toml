@@ -22,7 +22,7 @@ paquets = { git = "https://github.com/maxlestage/Paquets", default-features = fa
 # The interpreter itself, for the rules of `rythme.toml`, of package names and of
 # versions: the registry accepts exactly the packages Rythme reads. Nothing of a package
 # is ever run.
-rythme = { git = "https://github.com/maxlestage/Rythme" }
+rythme = { git = "https://github.com/maxlestage/Rythme", default-features = false }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

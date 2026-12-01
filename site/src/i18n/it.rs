@@ -14,7 +14,7 @@ pub const IT: Texts = Texts {
     nav_teach: "Insegna",
     menu: "Menu",
     lang_aria: "Lingua",
-    hero_eyebrow: "Linguaggio di programmazione · v1.1",
+    hero_eyebrow: "Linguaggio di programmazione · v1.2",
     hero_title: "Un linguaggio semplice in cui ogni errore ti aiuta.",
     hero_lead: "Rythme è puramente funzionale: i valori non cambiano mai, tutto è una funzione, e non ci sono cicli, né null, né eccezioni. E l'interprete spiega ogni errore, in italiano, inglese, francese, spagnolo, tedesco, portoghese, cinese o giapponese.",
     cta_try: "Provalo nel browser",
