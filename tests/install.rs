@@ -23,9 +23,14 @@ fn temp_dir(name: &str) -> PathBuf {
     dir
 }
 
-/// The archives the release workflow builds (its `archive:` lines).
+/// The archives the release workflow builds: the `archive:` lines of its matrix, and
+/// the artifacts the macOS job names itself (`name: rythme-macos-….tar.gz`).
 fn release_assets() -> Vec<String> {
-    read(".github/workflows/release.yml").lines().filter_map(|l| l.trim().strip_prefix("archive: ")).map(|a| a.trim().to_string()).collect()
+    read(".github/workflows/release.yml")
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("archive: ").or_else(|| l.trim().strip_prefix("name: ").filter(|n| n.starts_with("rythme-"))))
+        .map(|a| a.trim().to_string())
+        .collect()
 }
 
 #[test]
