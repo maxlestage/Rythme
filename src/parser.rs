@@ -961,8 +961,18 @@ impl Parser {
             let kind = if &*s.name() == "_" { PatKind::Wildcard } else { PatKind::Bind(*s) };
             let (name, colon) = (*s, self.toks[self.pos + 1].span);
             let set_word = !eq_on_line(&self.toks, self.pos + 2);
+            // Only a mistake on the line of the `:` comes from it: `v: Int({a: Int,`
+            // left open until the end stays open after `v =`.
+            let line_end =
+                self.toks.iter().skip(self.pos + 2).find(|t| matches!(t.tok, Tok::Newline | Tok::Eof)).map_or(u32::MAX, |t| t.span.start);
             self.advance();
-            let pat = self.typed(Pattern::new(kind, tok.span)).map_err(|d| if set_word { set_word_help(d, name, colon) } else { d })?;
+            let pat = self.typed(Pattern::new(kind, tok.span)).map_err(|d| {
+                if set_word && d.span.is_some_and(|s| s.start < line_end) {
+                    set_word_help(d, name, colon)
+                } else {
+                    d
+                }
+            })?;
             return self.typed_value(pat);
         }
         if let Some(first) = command_at(&self.toks, self.pos, &self.preds, &self.values) {
