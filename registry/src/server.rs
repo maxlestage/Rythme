@@ -113,6 +113,7 @@ pub fn app(registry: Registry) -> App {
     app.get("/:lang", pages::home);
     app.get("/:lang/manifest.webmanifest", pwa::manifest);
     app.get("/:lang/offline", pages::offline);
+    app.get("/:lang/fragments/account", pages::account_fragment);
     app.get("/:lang/packages/:name", pages::package);
     app.get("/:lang/publish", pages::publish);
     app.get("/:lang/login", pages::login_page);

@@ -189,6 +189,14 @@ input[type="search"], input[type="text"], input[type="email"], input[type="passw
 .token form { margin: 0; }
 .logout { margin-top: 24px; }
 
+/* ----- the account, a server island ----- */
+active-server-island { display: contents; }
+.nav__user { gap: 8px; }
+.nav__avatar {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font: 600 13px/1 var(--body);
+}
+
 /* ----- footer ----- */
 .foot { border-top: 1px solid var(--rule); background: var(--staff); color: var(--ink-soft); font-size: 15px; margin-top: 48px; }
 .foot__inner { max-width: 1160px; margin: 0 auto; padding: 48px var(--gutter) 28px; }

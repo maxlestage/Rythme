@@ -261,3 +261,24 @@ async fn a_share_card_and_a_full_footer() {
     let en = client.get("/en/publish").await.text();
     assert!(en.contains("Registry") && en.contains("Install Rythme") && en.contains(r#"href="/fr/publish""#));
 }
+
+#[tokio::test]
+async fn the_account_comes_in_a_server_island_and_public_pages_can_be_kept() {
+    let client = client().await;
+    let home = client.get("/fr/").await;
+    assert_eq!(home.header("cache-control"), Some("public, max-age=30, stale-while-revalidate=300"));
+    let html = home.text();
+    assert!(html.contains(r#"<active-server-island data-src="/fr/fragments/account">"#), "{html}");
+    assert!(home.header("content-security-policy").unwrap().contains("'sha256-"));
+    // Nobody logged in: the plain link.
+    let anonymous = client.get("/fr/fragments/account").await;
+    assert_eq!(anonymous.header("cache-control"), Some("private, no-store"));
+    assert!(anonymous.text().contains(">Compte</a>"), "{}", anonymous.text());
+    // Logged in: the name, and private pages keep a plain link.
+    let (agent, _) = account(&client, "ada").await;
+    let mine = agent.get("/en/fragments/account").await.text();
+    assert!(mine.contains("nav__avatar") && mine.contains("ada"), "{mine}");
+    let page = agent.get("/en/account").await;
+    assert_eq!(page.header("cache-control"), Some("no-store"));
+    assert!(!page.text().contains("active-server-island"));
+}

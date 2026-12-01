@@ -97,8 +97,19 @@ pub async fn manifest(req: Request) -> Response {
 }
 
 /// What the worker never keeps: the network answers, or nothing does.
-const PRIVATE: [&str; 9] =
-    ["/api/", "/fr/account", "/en/account", "/fr/login", "/en/login", "/fr/signup", "/en/signup", "/fr/logout", "/en/logout"];
+const PRIVATE: [&str; 11] = [
+    "/api/",
+    "/fr/account",
+    "/en/account",
+    "/fr/login",
+    "/en/login",
+    "/fr/signup",
+    "/en/signup",
+    "/fr/logout",
+    "/en/logout",
+    "/fr/fragments/",
+    "/en/fragments/",
+];
 
 const WORKER: &str = r#"// The service worker of the Rythme packages: public pages kept for offline use.
 const CACHE = "rythme-paquets-__VERSION__";

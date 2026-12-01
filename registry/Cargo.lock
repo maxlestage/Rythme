@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "active"
-version = "0.3.4"
-source = "git+https://github.com/maxlestage/Active#7d3ae3a51e19603e4a0e9937a03c092c77d17124"
+version = "0.4.0"
+source = "git+https://github.com/maxlestage/Active#fcab3fcfdcb57cd7e7d6ce3d05cf71dbd04d900d"
 dependencies = [
  "approx",
  "arrayvec",
@@ -403,7 +403,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1035,8 +1035,8 @@ dependencies = [
 
 [[package]]
 name = "paquets"
-version = "0.3.11"
-source = "git+https://github.com/maxlestage/Paquets#b8daba1b30b8d94100fb5f53907ff54850ac85e4"
+version = "0.4.0"
+source = "git+https://github.com/maxlestage/Paquets#a24f6822749f6925d97e55c5da6496a869770418"
 dependencies = [
  "active",
  "base64",
@@ -1054,8 +1054,8 @@ dependencies = [
 
 [[package]]
 name = "paquets-macros"
-version = "0.3.11"
-source = "git+https://github.com/maxlestage/Paquets#b8daba1b30b8d94100fb5f53907ff54850ac85e4"
+version = "0.4.0"
+source = "git+https://github.com/maxlestage/Paquets#a24f6822749f6925d97e55c5da6496a869770418"
 dependencies = [
  "proc-macro2",
  "quote",

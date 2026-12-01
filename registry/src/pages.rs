@@ -118,11 +118,17 @@ fn layout(frame: Frame<'_>, content: Element) -> Page {
                     ul().class("nav__list")
                         .child(nav_link(home_path(lang), lang.t("Packages", "Paquets"), matches!(section, "" | "packages")))
                         .child(nav_link(format!("/{}/publish", lang.code()), lang.t("Publish", "Publier"), section == "publish"))
-                        .child(nav_link(
-                            format!("/{}/account", lang.code()),
-                            lang.t("Account", "Compte"),
-                            matches!(section, "account" | "login" | "signup"),
-                        ))
+                        .child(if frame.private {
+                            nav_link(
+                                format!("/{}/account", lang.code()),
+                                lang.t("Account", "Compte"),
+                                matches!(section, "account" | "login" | "signup"),
+                            )
+                        } else {
+                            // The page is the same for everyone (and can be cached): who is
+                            // logged in comes after it, in a server island.
+                            li().child(server_island(format!("/{}/fragments/account", lang.code()), account_link(lang, None)))
+                        })
                         .child(
                             li().child(
                                 a().class("nav__link nav__lang")
@@ -158,6 +164,9 @@ fn layout(frame: Frame<'_>, content: Element) -> Page {
             r#"<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>"#,
         ))
         .head(crate::pwa::head(lang))
+        // Pages change with an animation, and the next one is loaded when a link is hovered.
+        .view_transitions()
+        .prefetch(Prefetch::Hover)
         .body(body)
         .status(frame.status)
 }
@@ -274,10 +283,38 @@ pub async fn offline(req: Request) -> Response {
     respond(layout(f, content), false)
 }
 
-/// A page as a response; `private` ones are never cached.
+/// A page as a response; `private` ones are never cached. The others are the same for
+/// every visitor (the account comes in a server island), so browsers may keep them a
+/// little while, and show them at once while they ask for a newer one.
 fn respond(page: Page, private: bool) -> Response {
-    let cache = if private { "no-store" } else { "no-cache" };
+    let cache = if private { "no-store" } else { "public, max-age=30, stale-while-revalidate=300" };
     page.into_response().header("cache-control", cache)
+}
+
+/// The account link of the bar: the name of the visitor when they are logged in.
+fn account_link(lang: Lang, user: Option<&User>) -> Element {
+    let link = a().class("nav__link").href(format!("/{}/account", lang.code()));
+    match user {
+        Some(user) => link
+            .class("nav__user")
+            .attr("aria-label", format!("{} {}", lang.t("Account of", "Compte de"), user.name))
+            .child(span().class("nav__avatar").attr("aria-hidden", "true").text(initial(&user.name)))
+            .child(span().text(user.name.clone())),
+        None => link.text(lang.t("Account", "Compte")),
+    }
+}
+
+/// The first letter of a name, in capitals.
+fn initial(name: &str) -> String {
+    name.chars().next().map(|c| c.to_uppercase().collect()).unwrap_or_default()
+}
+
+/// `GET /:lang/fragments/account`: the account link for this visitor (server island of the
+/// bar of public pages).
+pub async fn account_fragment(req: Request) -> Response {
+    let Some(lang) = lang_of(&req) else { return not_found(&req) };
+    let user = current_user(&req).await;
+    Fragment::new(account_link(lang, user.as_ref())).into_response()
 }
 
 fn lang_of(req: &Request) -> Option<Lang> {
