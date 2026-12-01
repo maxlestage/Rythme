@@ -12,6 +12,27 @@ dit ce qu'une version 1.x peut changer ou non.*
 
 ## [Unreleased]
 
+### `rythme build`: one program to give away
+
+`rythme build hello.ry` writes `hello` (`hello.exe` for Windows), one
+executable that runs the program on a computer without Rythme.
+
+- The program is checked first (a program with errors is not built), and
+  the file holds every Rythme file it uses: the files of `use`, and in a
+  project those of `src/` and of its installed packages. Without a file, at
+  the root of a project, its program is built.
+- Every argument is the program's (`args()`, `options()`), never a command
+  of `rythme`; the output, the errors and the exit code are those of
+  `rythme run`.
+- `-o OUTPUT` names the file; `--for linux-x86_64|linux-arm64|macos-arm64|macos-x86_64|windows-x86_64`
+  builds for another system with the ready-made `rythme` of the same version
+  from R2, checked against `SHA256SUMS` (`RYTHME_DOWNLOAD_URL` replaces the
+  folder). For macOS, the program is signed again ad hoc when `codesign` is
+  there; built elsewhere, it may need `codesign --force -s -` on the Mac.
+- The file is a copy of `rythme` followed by the Rythme files and a fixed
+  end (the length of the payload and the marker `%RYTHME-PROGRAM%`); the
+  program writes its files once in a cache folder named by their SHA-256.
+
 ## [1.1.0] - 2026-12-01
 
 ### Its own installers, on Cloudflare R2

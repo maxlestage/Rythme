@@ -4343,6 +4343,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `add NOM[@INTERVALLE]...` | `ajouter` | ajoute des paquets de l'index à `rythme.toml`, puis les installe (voir [7.11](#711-lindex-des-paquets)) |
 | `update [NOM...]` | `mettre-a-jour` | la version la plus récente de l'intervalle de chaque dépendance, dans `rythme.lock` (voir [7.11](#711-lindex-des-paquets)) |
 | `publish [--verify FICHIER...]` | `publier` | vérifie un paquet avant son entrée dans l'index, et affiche son entrée ; n'envoie jamais rien (voir [7.11](#711-lindex-des-paquets)) |
+| `build [FICHIER] [-o SORTIE] [--for SYSTÈME]` | `construire` | fait un exécutable qui lance le programme sur un ordinateur sans Rythme (voir [7.12](#712-un-programme-à-donner--rythme-build)) |
 | `exercise [list \| start NOM \| check FICHIER]` | `exercises`, `exercice`, `exercices` | les exercices intégrés (voir plus bas) |
 | `steps FICHIER [EXPRESSION] [--max N] [--width N]` | `etapes`, `étapes` | montre l'évaluation étape par étape (voir [7.8](#78-étape-par-étape--rythme-etapes)) |
 | `-e CODE [ARGS...]` | `eval CODE [ARGS...]` | exécute le code donné en argument, et affiche la valeur de sa dernière expression sauf si c'est `()` ; `ARGS` est donné à `args()` |
@@ -5636,6 +5637,60 @@ Rythme à partir de [`packaging/index-template/`](../packaging/index-template),
 qui contient son README, une entrée d'exemple et le workflow qui vérifie
 chaque pull request. Toute équipe peut faire son propre index de la même
 façon.
+
+### 7.12 Un programme à donner : `rythme build`
+
+`rythme build` fait d'un programme un seul fichier exécutable, qui se lance
+sur un ordinateur sans Rythme : donnez-le, il démarre comme n'importe quel
+autre programme.
+
+```rythme
+nom = if len(args()) > 0 then args()[0] else "le monde"
+print("Bonjour, {nom} !")
+```
+
+```text
+$ rythme build salut.ry
+salut est construit pour linux-x86_64 : 1 fichier(s) Rythme, 10.7 Mo.
+Il se lance sans Rythme : ./salut
+$ ./salut Ada
+Bonjour, Ada !
+```
+
+- Le programme est d'abord vérifié, comme par `rythme check` : un programme
+  avec des erreurs n'est pas construit, et ses erreurs s'affichent comme
+  d'habitude. Ses avertissements s'affichent alors, et plus quand il tourne.
+- Le fichier contient le programme et chaque fichier qu'il utilise : les
+  fichiers de `use` et, dans un projet (voir [7.7](#77-projets-et-paquets)),
+  les fichiers de son `src/` et de ses paquets installés. `rythme build`
+  sans fichier, à la racine d'un projet, construit son programme, au nom du
+  projet.
+- Chaque mot donné au programme est le sien : `./salut --help` donne
+  `["--help"]` à `args()`, et `options()` les lit comme après
+  `rythme salut.ry`. Sa sortie, ses erreurs et son code de sortie sont ceux
+  de `rythme run`.
+- `-o SORTIE` choisit le fichier à écrire ; par défaut, le nom du fichier
+  sans `.ry`, dans le dossier actuel (avec `.exe` pour Windows).
+- `--for SYSTÈME` construit pour un autre système : `linux-x86_64`,
+  `linux-arm64`, `macos-arm64`, `macos-x86_64` ou `windows-x86_64`. Rythme
+  télécharge le `rythme` prêt à l'emploi de ce système, de sa propre
+  version, depuis le dossier qu'utilisent les installeurs, vérifie sa somme
+  SHA-256 et l'extrait avec `tar` (`unzip` pour Windows quand `tar` ne sait
+  pas) ; `RYTHME_DOWNLOAD_URL` remplace ce dossier. Un `rythme` plus ancien
+  que `rythme build` est refusé : il lirait les arguments du programme comme
+  ses commandes. Sans `--for`, le programme est pour cet ordinateur.
+- Pour macOS, le programme est signé à nouveau (ad hoc,
+  `codesign --force -s -`) quand `codesign` est là, c'est-à-dire quand il
+  est construit sur un Mac. Construit sur un autre système, il peut avoir
+  besoin de cette commande sur le Mac avant de démarrer :
+  `codesign --force -s - salut`.
+- Comment ça marche : le fichier est une copie de `rythme`, suivie des
+  fichiers Rythme et d'une fin fixe que `rythme` cherche au démarrage. La
+  première fois qu'il tourne, le programme écrit ses fichiers dans un
+  dossier nommé par leur SHA-256, sous `rythme/programs` dans le dossier de
+  cache de l'utilisateur (`~/.cache` sous Linux, `~/Library/Caches` sous
+  macOS, `%LOCALAPPDATA%` sous Windows ; sinon le dossier temporaire), puis
+  les lit de là.
 
 ---
 

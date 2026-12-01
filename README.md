@@ -219,6 +219,7 @@ cargo install --path .       # or install it in your PATH
 | `rythme doc hello.ry`       | its documentation from the `##` comments, in Markdown (`--html`: one web page) |
 | `rythme new hello`          | a new project: `rythme.toml`, `src/`, `tests/`; then `rythme run`, `rythme test`... without a file |
 | `rythme install`            | download the dependencies of `rythme.toml` (git or folders), and write `rythme.lock` |
+| `rythme build hello.ry`     | one executable that runs the program on a computer without Rythme (`--for windows-x86_64`: for another system; [manual](docs/reference.md#712-one-program-to-give-away-rythme-build)) |
 | `rythme search vectors`     | find packages in the [package index](docs/reference.md#711-the-package-index); `rythme add mathlib` adds one to the project, `rythme update` takes the newest versions, `rythme publish` shares yours |
 | `rythme help [topic]`       | help on a topic or a function                  |
 | `rythme explain E003`       | explain an error code                          |

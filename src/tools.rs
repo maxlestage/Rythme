@@ -94,7 +94,8 @@ pub fn install(args: &[String]) -> i32 {
     code
 }
 
-fn download(url: &str, to: &Path) -> Result<(), String> {
+/// Downloads `url` into the file `to` with curl (also used by `rythme build --for`).
+pub(crate) fn download(url: &str, to: &Path) -> Result<(), String> {
     let out = Command::new("curl")
         .args(["--disable", "-fsSL", "--retry", "3", "--proto", "=https,http", "-o"])
         .arg(to)
@@ -108,6 +109,15 @@ fn download(url: &str, to: &Path) -> Result<(), String> {
     }
 }
 
+/// The checksum of `asset` in the text of a `SHA256SUMS` file (the format of
+/// `sha256sum`: two spaces, or a star for binary mode).
+pub(crate) fn listed_sum(listed: &str, asset: &str) -> Option<String> {
+    listed.lines().find_map(|l| {
+        let (sum, name) = l.split_once(char::is_whitespace)?;
+        (name.trim().trim_start_matches('*') == asset).then(|| sum.trim().to_lowercase())
+    })
+}
+
 fn install_from(url: &str, asset: &str, version: &str, tmp: &Path, dir: &Path) -> i32 {
     crate::io::err_line(&t!("Downloading {asset} ({version})...", "Téléchargement de {asset} ({version})..."));
     let archive = tmp.join(asset);
@@ -119,11 +129,7 @@ fn install_from(url: &str, asset: &str, version: &str, tmp: &Path, dir: &Path) -
         }
     }
     let listed = std::fs::read_to_string(&sums).unwrap_or_default();
-    let expected = listed.lines().find_map(|l| {
-        let (sum, name) = l.split_once(char::is_whitespace)?;
-        (name.trim().trim_start_matches('*') == asset).then(|| sum.trim().to_lowercase())
-    });
-    let Some(expected) = expected else {
+    let Some(expected) = listed_sum(&listed, asset) else {
         return fail(t!("{asset} is not listed in SHA256SUMS", "{asset} n'est pas dans SHA256SUMS"));
     };
     let actual = crate::sha256::hex(&std::fs::read(&archive).unwrap_or_default());
