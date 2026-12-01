@@ -328,6 +328,8 @@ Pour aller plus loin : le [manuel de référence](docs/reference.fr.md),
 | [`tictactoe.ry`](examples/tictactoe.ry) | le minimax joue parfaitement au morpion : récursion, set_at, max_by |
 | [`pathfinding.ry`](examples/pathfinding.ry) | le plus court chemin dans un labyrinthe : parcours en largeur, dict, put |
 | [`genetic.ry`](examples/genetic.ry) | un algorithme génétique fait évoluer une phrase : sélection, croisement, mutation |
+| [`snake.ry`](examples/snake.ry) | un jeu dans le terminal : `read_key_timeout`, `draw_screen`, `style`, un nouvel état à chaque pas |
+| [`server.ry`](examples/server.ry) | un tout petit serveur web : `serve`, une fonction testée sans aucun serveur, du JSON |
 
 ## Éditeurs
 

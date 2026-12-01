@@ -92,6 +92,12 @@ pub fn take_captured() -> String {
     CAPTURE.with(|c| c.borrow_mut().take().unwrap_or_default())
 }
 
+/// Does the output go somewhere else than the standard output (a buffer, or
+/// the sink of a debugger)? The codes of the terminal are then left out.
+pub fn redirected() -> bool {
+    CAPTURE.with(|c| c.borrow().is_some()) || SINK.with(|s| s.borrow().is_some())
+}
+
 fn captured(f: impl FnOnce(&mut String)) -> bool {
     CAPTURE.with(|c| match c.borrow_mut().as_mut() {
         Some(buf) => {

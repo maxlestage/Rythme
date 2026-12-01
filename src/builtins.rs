@@ -36,6 +36,10 @@ use text_tools::{equals_ignore_case, format_number, trim_end, trim_start, words}
 mod grad;
 mod http;
 use http::{http_get, http_post};
+mod server;
+use server::serve;
+pub(crate) mod terminal;
+use terminal::{clear_screen, draw_screen, hide_cursor, move_cursor, read_key, read_key_timeout, show_cursor, style, terminal_size};
 mod ml;
 mod plot;
 use grad::{derivative, gradient};
@@ -88,10 +92,11 @@ pub enum Category {
     Tests,
     Ml,
     Web,
+    Terminal,
 }
 
 impl Category {
-    pub const ALL: [Category; 12] = [
+    pub const ALL: [Category; 13] = [
         Category::Basics,
         Category::Numbers,
         Category::Text,
@@ -104,6 +109,7 @@ impl Category {
         Category::Tests,
         Category::Ml,
         Category::Web,
+        Category::Terminal,
     ];
 
     pub fn title(self) -> String {
@@ -121,7 +127,8 @@ impl Category {
             Category::Ml => {
                 t!("Machine learning: vectors, matrices, statistics", "Apprentissage automatique : vecteurs, matrices, statistiques")
             }
-            Category::Web => t!("The web: HTTP requests", "Le web : requêtes HTTP"),
+            Category::Web => t!("The web: HTTP requests and servers", "Le web : requêtes et serveurs HTTP"),
+            Category::Terminal => t!("The terminal: screen, colors, keys", "Le terminal : écran, couleurs, touches"),
         }
     }
 }
@@ -1467,6 +1474,47 @@ pub static BUILTINS: &[Builtin] = &[
        "Writes a record or a dict as the query of a web address: `name=value` joined by `&`, encoded like `url_encode`. A value that is not a text is shown as `print` shows it; a list gives the name once for each element.",
        "Écrit un enregistrement ou un dictionnaire comme la requête d'une adresse web : des `nom=valeur` reliés par `&`, encodés comme `url_encode`. Une valeur qui n'est pas un texte est montrée comme `print` la montre ; une liste donne le nom une fois pour chaque élément.",
        "format_query({q: \"café au lait\" page: 2})   # \"q=caf%C3%A9%20au%20lait&page=2\"\nformat_query({tag: [\"a\" \"b\"]})   # \"tag=a&tag=b\""),
+    b!("serve", "serve(port handler)", 2, 2, Web, serve,
+       "Starts a small web server on a port of this computer (with 8080: http://localhost:8080) and answers each request with what `handler` gives. It receives a record `{method path query headers body}` (`query` and `headers` are dicts of texts, the names of headers in lower case) and returns a text, or a record `{status headers body}` (each field may be left out). Runs until Ctrl-C, one request at a time; gives `Err(message)` if the port cannot be used. An address like \"0.0.0.0:8080\" also answers other computers. Not available in the playground.",
+       "Lance un petit serveur web sur un port de cet ordinateur (avec 8080 : http://localhost:8080) et répond à chaque requête par ce que donne `handler`. Il reçoit un enregistrement `{method path query headers body}` (`query` et `headers` sont des dictionnaires de textes, les noms des en-têtes en minuscules) et renvoie un texte, ou un enregistrement `{status headers body}` (chaque champ peut manquer). Tourne jusqu'à Ctrl-C, une requête à la fois ; donne `Err(message)` si le port ne peut pas être utilisé. Une adresse comme \"0.0.0.0:8080\" répond aussi aux autres ordinateurs. Pas disponible dans le playground.",
+       "fn answer(request) = match request.path\n  \"/\" -> \"Hello!\"\n  _ -> {status: 404 body: \"Not found\"}\nend\nserve(8080 answer)"),
+    // ----- The terminal -----
+    b!("clear_screen", "clear_screen()", 0, 0, Terminal, clear_screen,
+       "Clears the screen of the terminal and puts the cursor in the top left corner. Does nothing when the output is not a terminal (a file, another program).",
+       "Efface l'écran du terminal et met le curseur dans le coin en haut à gauche. Ne fait rien quand la sortie n'est pas un terminal (un fichier, un autre programme).",
+       "clear_screen()\nprint(\"Menu\")"),
+    b!("move_cursor", "move_cursor(row column)", 2, 2, Terminal, move_cursor,
+       "Puts the cursor of the terminal at a row and a column, counted from 0 from the top left corner: what is printed next starts there. Does nothing when the output is not a terminal.",
+       "Met le curseur du terminal à une ligne et une colonne, comptées à partir de 0 depuis le coin en haut à gauche : ce qui est affiché ensuite commence là. Ne fait rien quand la sortie n'est pas un terminal.",
+       "move_cursor(2 10)\nprint(\"Here\")"),
+    b!("hide_cursor", "hide_cursor()", 0, 0, Terminal, hide_cursor,
+       "Hides the cursor of the terminal, for a game or an animation. `show_cursor` shows it again, and so does the end of the program (Ctrl-C too).",
+       "Cache le curseur du terminal, pour un jeu ou une animation. `show_cursor` le montre à nouveau, et la fin du programme aussi (Ctrl-C également).",
+       "hide_cursor()\ndraw_screen([\"Loading...\"])\nshow_cursor()"),
+    b!("show_cursor", "show_cursor()", 0, 0, Terminal, show_cursor,
+       "Shows the cursor of the terminal again, after `hide_cursor`.",
+       "Montre à nouveau le curseur du terminal, après `hide_cursor`.",
+       "show_cursor()"),
+    b!("style", "style(text styles)", 2, 2, Terminal, style,
+       "The text with a color or a style for the terminal: a style like `:red`, or a list like `[:bold :green]`. Colors: :black :red :green :yellow :blue :magenta :cyan :white :gray; backgrounds: :on_red, :on_blue... (the same colors); styles: :bold :dim :italic :underline :reverse. When the output is not a terminal, or `NO_COLOR` is set, gives the text unchanged.",
+       "Le texte avec une couleur ou un style pour le terminal : un style comme `:red`, ou une liste comme `[:bold :green]`. Couleurs : :black :red :green :yellow :blue :magenta :cyan :white :gray ; fonds : :on_red, :on_blue... (les mêmes couleurs) ; styles : :bold :dim :italic :underline :reverse. Quand la sortie n'est pas un terminal, ou que `NO_COLOR` est défini, donne le texte tel quel.",
+       "print(style(\"Game over\" [:bold :red]))\nprint(style(\"ok\" :green) \"all good\")"),
+    b!("terminal_size", "terminal_size()", 0, 0, Terminal, terminal_size,
+       "The size of the terminal, in characters: `Ok({columns rows})`, or `Err(message)` when the output is not a terminal.",
+       "La taille du terminal, en caractères : `Ok({columns rows})`, ou `Err(message)` quand la sortie n'est pas un terminal.",
+       "match terminal_size()\n  Ok(size) -> print(size.columns \"columns\" size.rows \"rows\")\n  Err(e) -> print(e)\nend"),
+    b!("read_key", "read_key()", 0, 0, Terminal, read_key,
+       "Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`. A key is a text for a character (\"a\", \"A\", \" \", \"é\") and a symbol for the others: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 to :f12, :ctrl_a to :ctrl_z. `Err(message)` when the program does not run in a terminal. Ctrl-C still stops the program.",
+       "Attend une touche du clavier et la donne aussitôt, sans Entrée et sans l'afficher : `Ok(touche)`. Une touche est un texte pour un caractère (\"a\", \"A\", \" \", \"é\") et un symbole pour les autres : :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 à :f12, :ctrl_a à :ctrl_z. `Err(message)` quand le programme ne tourne pas dans un terminal. Ctrl-C arrête toujours le programme.",
+       "match read_key()\n  Ok(:up) -> print(\"up\")\n  Ok(\"q\") -> print(\"quit\")\n  Ok(key) -> print(\"another key: {key}\")\n  Err(e) -> print(e)\nend"),
+    b!("read_key_timeout", "read_key_timeout(ms)", 1, 1, Terminal, read_key_timeout,
+       "Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time. For a game that goes on between the keys.",
+       "Comme `read_key`, mais attend au plus `ms` millisecondes : `Ok(Some(touche))`, ou `Ok(None)` quand aucune touche n'a été appuyée à temps. Pour un jeu qui continue entre les touches.",
+       "match read_key_timeout(100)\n  Ok(Some(key)) -> print(\"key: {key}\")\n  Ok(None) -> print(\"no key in time\")\n  Err(e) -> print(e)\nend"),
+    b!("draw_screen", "draw_screen(lines)", 1, 1, Terminal, draw_screen,
+       "Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.",
+       "Dessine un écran entier d'un coup, depuis le coin en haut à gauche du terminal : chaque élément de la liste sur sa ligne (montré comme `print` le montre), le reste de chaque ligne et de l'écran effacé. Un jeu dessine ainsi chacune de ses images, sans clignotement. Quand la sortie n'est pas un terminal, affiche les lignes.",
+       "draw_screen([\"Score: 3\" \"\" \"  ooo@\"])"),
 ];
 
 // ----- argument helpers --------------------------------------------------
@@ -2056,6 +2104,8 @@ fn input(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     if cfg!(target_arch = "wasm32") {
         return Ok(text_value(""));
     }
+    // After `read_key`, the terminal shows the line typed again.
+    terminal::cooked();
     let mut line = Vec::new();
     // At the end of the input, an empty text would let a program that asks
     // again and again run forever.

@@ -106,6 +106,7 @@ pub const IT: Sections = Sections {
         "Test di proprietà",
         "Apprendimento automatico",
         "Il web",
+        "Il terminale",
     ],
     ref_example: "Esempio",
     ref_jump: "Vai a un gruppo",

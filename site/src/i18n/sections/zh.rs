@@ -100,6 +100,7 @@ pub const ZH: Sections = Sections {
         "属性测试",
         "机器学习",
         "网络",
+        "终端",
     ],
     ref_example: "示例",
     ref_jump: "跳到某个分组",

@@ -137,7 +137,7 @@ pub(super) fn parse_url(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Va
 /// A name or a value of a query: `+` is a space and `%20` too. What is not a
 /// valid `%` sequence stays as it is, like in the browsers: a query comes
 /// from anywhere, and reading it never fails.
-fn query_decode(s: &str) -> String {
+pub(super) fn query_decode(s: &str) -> String {
     let raw = s.as_bytes();
     let mut bytes = Vec::with_capacity(raw.len());
     let mut i = 0;
