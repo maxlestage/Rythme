@@ -10,7 +10,7 @@
 //! [dependencies]
 //! mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
 //! tools = { path = "../tools" }
-//! geometry = { version = "^1.2.0" }      # from the package index (index.rs)
+//! geometry = { version = "^1.2.0" }      # from the registry (registry.rs), or a package index (index.rs)
 //! ```
 
 use std::cell::RefCell;
@@ -417,9 +417,11 @@ pub struct Manifest {
     pub repository: Option<String>,
     pub keywords: Vec<String>,
     pub authors: Vec<String>,
-    /// The package index of the project, instead of the usual one: an
+    /// The package index of the project, instead of the registry: an
     /// address, or a folder relative to the project.
     pub index: Option<String>,
+    /// The registry of the project, instead of the usual one (`registry.rs`).
+    pub registry: Option<String>,
     /// The id of `rythme.toml` for messages, and where each key is written.
     pub file: u32,
     pub spans: Vec<(String, Span)>,
@@ -437,7 +439,7 @@ impl Manifest {
 }
 
 /// The top-level keys of `rythme.toml`.
-const KEYS: &[&str] = &["name", "version", "entry", "description", "license", "repository", "keywords", "authors", "index"];
+const KEYS: &[&str] = &["name", "version", "entry", "description", "license", "repository", "keywords", "authors", "index", "registry"];
 
 /// Can this name be used in `use name/file`? A Rythme name in lower case.
 pub fn is_package_name(name: &str) -> bool {
@@ -498,7 +500,7 @@ pub fn load(dir: &Path) -> Result<Manifest, Box<Diagnostic>> {
     let mut name = None;
     let mut version = None;
     let mut entry = None;
-    let (mut description, mut license, mut repository, mut index) = (None, None, None, None);
+    let (mut description, mut license, mut repository, mut index, mut registry) = (None, None, None, None, None);
     let (mut keywords, mut authors) = (Vec::new(), Vec::new());
     for e in &doc.top {
         match e.key.as_str() {
@@ -514,6 +516,13 @@ pub fn load(dir: &Path) -> Result<Manifest, Box<Diagnostic>> {
                 }
                 let slot = if e.key == "index" { &mut index } else { &mut repository };
                 *slot = Some(text);
+            }
+            "registry" => {
+                let text = text_of(e, &t!("a text", "un texte"))?.trim().trim_end_matches('/').to_string();
+                if let Err(msg) = crate::registry::check_url(&text) {
+                    return Err(toml_error(msg, e.span).boxed());
+                }
+                registry = Some(text);
             }
             "keywords" | "authors" => {
                 let Value::List(items) = &e.value else {
@@ -589,6 +598,13 @@ pub fn load(dir: &Path) -> Result<Manifest, Box<Diagnostic>> {
             .help(t!("add a line like `version = \"0.1.0\"` at the top", "ajoutez une ligne comme `version = \"0.1.0\"` en haut"))
             .boxed());
     };
+    if let (Some(_), Some(e)) = (&index, doc.top.iter().find(|e| e.key == "registry")) {
+        let d = toml_error(t!("give a `registry` or an `index`, not both", "donnez un `registry` ou un `index`, pas les deux"), e.span);
+        return Err(Box::new(d.help(t!(
+            "`registry` is a registry of packages (https://...), `index` a package index of git or a folder",
+            "`registry` est un registre de paquets (https://...), `index` un index des paquets de git ou un dossier"
+        ))));
+    }
     let mut deps: Vec<Dep> = Vec::new();
     for s in &doc.sections {
         for e in &s.entries {
@@ -609,6 +625,7 @@ pub fn load(dir: &Path) -> Result<Manifest, Box<Diagnostic>> {
         keywords,
         authors,
         index,
+        registry,
         file,
         spans,
     })
@@ -730,7 +747,9 @@ fn dependency(e: &Entry, own: &str) -> Result<Dep, Box<Diagnostic>> {
 
 // ----- rythme.lock -----------------------------------------------------------
 
-/// The exact commit of a dependency from git, or from the package index.
+/// The exact commit of a dependency from git, or from the package index; or
+/// the exact version of a package of a registry (then `url` and `commit` are
+/// empty).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Locked {
     pub name: String,
@@ -740,6 +759,39 @@ pub struct Locked {
     /// From the package index: the version, the address of the index and the
     /// checksum of the files of the commit (`sha256:...`).
     pub from_index: Option<IndexLock>,
+    /// From a registry: the version, the address of the registry and the
+    /// checksum of the archive (`sha256:...`).
+    pub from_registry: Option<RegistryLock>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RegistryLock {
+    pub version: String,
+    pub registry: String,
+    pub checksum: String,
+}
+
+impl Locked {
+    /// A package of a registry.
+    pub fn registry(name: &str, version: &str, registry: &str, checksum: &str) -> Locked {
+        Locked {
+            name: name.to_string(),
+            url: String::new(),
+            rev: Rev::Commit(String::new()),
+            commit: String::new(),
+            from_index: None,
+            from_registry: Some(RegistryLock {
+                version: version.to_string(),
+                registry: registry.to_string(),
+                checksum: checksum.to_string(),
+            }),
+        }
+    }
+
+    /// The version of a package of an index or of a registry.
+    pub fn version(&self) -> Option<&str> {
+        self.from_index.as_ref().map(|i| i.version.as_str()).or(self.from_registry.as_ref().map(|r| r.version.as_str()))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -775,6 +827,27 @@ pub fn load_lock(dir: &Path) -> Result<Vec<Locked>, Box<Diagnostic>> {
                 get.insert(e.key.as_str(), v);
             }
         }
+        // A package of a registry: its version and the checksum of its archive, no git.
+        if let Some(registry) = get.get("registry") {
+            match (s.name.as_str(), s.array, get.get("name"), get.get("version"), get.get("checksum"), get.get("git")) {
+                ("package", true, Some(name), Some(v), Some(c), None)
+                    if is_package_name(name)
+                        && crate::semver::Version::parse(v).is_some()
+                        && crate::index::is_checksum(c)
+                        && crate::registry::check_url(registry).is_ok() =>
+                {
+                    out.push(Locked::registry(name, v, registry, c));
+                    continue;
+                }
+                _ => {
+                    let d = toml_error(
+                        t!("this entry of `rythme.lock` is not complete", "cette entrée de `rythme.lock` n'est pas complète"),
+                        s.span,
+                    );
+                    return Err(Box::new(d.help(fix())));
+                }
+            }
+        }
         let rev = match (get.get("tag"), get.get("commit")) {
             (Some(t), Some(_)) => Some(Rev::Tag(t.to_string())),
             (None, Some(c)) => Some(Rev::Commit(get.get("asked").unwrap_or(c).to_string())),
@@ -793,7 +866,14 @@ pub fn load_lock(dir: &Path) -> Result<Vec<Locked>, Box<Diagnostic>> {
                     && commit.chars().all(|c| c.is_ascii_hexdigit())
                     && crate::index::check_address(url, true).is_ok() =>
             {
-                out.push(Locked { name: name.to_string(), url: url.to_string(), rev, commit: commit.to_string(), from_index })
+                out.push(Locked {
+                    name: name.to_string(),
+                    url: url.to_string(),
+                    rev,
+                    commit: commit.to_string(),
+                    from_index,
+                    from_registry: None,
+                })
             }
             _ => {
                 let d = toml_error(
@@ -819,6 +899,15 @@ pub fn lock_text(entries: &[Locked]) -> String {
     );
     for e in entries {
         out.push_str(&format!("\n[[package]]\nname = {}\n", quoted(&e.name)));
+        if let Some(r) = &e.from_registry {
+            out.push_str(&format!(
+                "version = {}\nregistry = {}\nchecksum = {}\n",
+                quoted(&r.version),
+                quoted(&r.registry),
+                quoted(&r.checksum)
+            ));
+            continue;
+        }
         if let Some(i) = &e.from_index {
             out.push_str(&format!("version = {}\nindex = {}\n", quoted(&i.version), quoted(&i.index)));
         }

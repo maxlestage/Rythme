@@ -836,7 +836,7 @@ Commands
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
-  rythme add NAME           add a package of the index to the project (rythme search WORDS finds them)
+  rythme add NAME           add a package of the registry to the project (rythme search WORDS finds them)
   rythme learn              guided tour of the language, step by step
   rythme help TOPIC         help on a topic or a function
   rythme explain E003       explain an error code
@@ -863,7 +863,7 @@ Topics (rythme help TOPIC)
   modules     using several files
   system      files, folders, paths, options, input, exit codes
   projects    projects and packages: rythme new, rythme.toml, rythme install
-  packages    the package index: rythme search, add, update, publish
+  packages    the registry of packages: rythme search, add, publish, login
   dates       dates and times: now(), today(), calendar, ISO 8601
   regex       searching, cutting and replacing with regular expressions
   csv         the tables of spreadsheets: csv_parse, csv_records, csv_format
@@ -898,7 +898,7 @@ A specific function: rythme help map
   rythme exercise           自動でチェックされる練習問題（list、start、check）
   rythme new NAME           プロジェクトを作る（rythme.toml、src/、tests/）
   rythme install            プロジェクトの依存関係をダウンロードする
-  rythme add NAME           インデックスのパッケージを追加（rythme search WORDS で探す）
+  rythme add NAME           レジストリのパッケージを追加（rythme search WORDS で探す）
   rythme learn              言語のガイドツアー（1 ステップずつ）
   rythme help TOPIC         トピックや関数のヘルプ
   rythme explain E003       エラーコードを説明する
@@ -925,7 +925,7 @@ A specific function: rythme help map
   modules     複数のファイルを使う
   system      ファイル、フォルダー、パス、オプション、入力、終了コード
   projects    プロジェクトとパッケージ：rythme new、rythme.toml、rythme install
-  packages    パッケージインデックス：rythme search、add、update、publish
+  packages    パッケージレジストリ：rythme search、add、publish、login
   dates       日付と時刻：now()、today()、カレンダー、ISO 8601
   regex       正規表現による検索、分割、置換
   csv         表計算ソフトの表：csv_parse、csv_records、csv_format
@@ -2903,17 +2903,19 @@ rythme.toml describes the project:
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
+  plot = { version = "^1.2.0" }
 
-A dependency comes from git, at a `tag` or a `commit`, or from a folder.
-`rythme install` downloads them (with git) and writes rythme.lock, the exact
-commit of each one: keep it with the project, so that everyone gets the
+A dependency comes from git, at a `tag` or a `commit`, from a folder, or
+from the registry (a range of versions: `rythme help packages`).
+`rythme install` downloads them and writes rythme.lock, the exact commit
+or version of each one: keep it with the project, so that everyone gets the
 same code. Then:
 
   use mathlib/vectors       # the file src/vectors.ry of mathlib
   use mathlib               # its program, the `entry` of its rythme.toml
   use hello/greeting        # a file of the project itself, from tests/
 
-A file next to the one that contains `use` comes first. Packages from git
+A file next to the one that contains `use` comes first. Downloaded packages
 are kept in ~/.rythme/packages (or RYTHME_HOME/packages). Finding packages
 by name and sharing yours: `rythme help packages`."#,
             r#"プロジェクトとパッケージ
@@ -2935,17 +2937,19 @@ rythme.toml はプロジェクトを記述します：
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
+  plot = { version = "^1.2.0" }
 
-依存関係は、`tag` か `commit` を指定した git か、フォルダーから取得します。
-`rythme install` はそれらを（git で）ダウンロードし、それぞれの正確な
-コミットを rythme.lock に書きます：全員が同じコードを使えるよう、
+依存関係は、`tag` か `commit` を指定した git か、フォルダーか、
+レジストリ（バージョンの範囲：`rythme help packages`）から取得します。
+`rythme install` はそれらをダウンロードし、それぞれの正確なコミットか
+バージョンを rythme.lock に書きます：全員が同じコードを使えるよう、
 このファイルはプロジェクトと一緒に保管してください。その後は：
 
   use mathlib/vectors       # mathlib のファイル src/vectors.ry
   use mathlib               # そのプログラム（rythme.toml の `entry`）
   use hello/greeting        # tests/ から使う、プロジェクト自身のファイル
 
-`use` を含むファイルの隣にあるファイルが優先されます。git からの
+`use` を含むファイルの隣にあるファイルが優先されます。ダウンロードした
 パッケージは ~/.rythme/packages（または RYTHME_HOME/packages）に保管されます。
 名前でパッケージを探したり、自分のパッケージを共有したりするには：
 `rythme help packages`。"#,
@@ -9824,83 +9828,6 @@ found:    {found}"#,
         ("Everything was already up to date", "すべてすでに最新でした"),
         ("Updated:", "更新："),
         ("{} {} (new)", "{} {}（新規）"),
-        (
-            r#"THE PACKAGE INDEX
-
-  rythme search vectors      # the packages whose name, description or keywords say it
-  rythme info mathlib        # its description, repository, license, versions
-  rythme add mathlib         # adds `mathlib = { version = "^1.2.0" }` to rythme.toml,
-                             #   then installs it (rythme.lock keeps the exact commit)
-  rythme add mathlib@1.1     # a range of versions of your choice
-  rythme update              # the newest version in the range of each dependency
-  rythme publish             # checks your package, then says how to add it
-
-A dependency from the index gives a range of versions:
-
-  [dependencies]
-  mathlib = { version = "^1.2.0" }    # 1.2.0 or newer, below 2.0.0 (the default)
-  geometry = { version = "~0.3.1" }   # 0.3.x, from 0.3.1
-  tools = { version = "=1.0.0" }      # exactly this one
-
-`rythme install` takes the version of rythme.lock while it is in the range,
-and `rythme update` the newest one; a withdrawn version is never chosen.
-
-The index is a git repository, one file per package (packages/NAME.toml):
-its name, description, repository, license, keywords, and for each version
-its tag, its commit and the checksum of its files. Rythme keeps a copy in
-~/.rythme/index and reads it without a network: `rythme search --update`
-gets the newest one. Another index: `index = "..."` in rythme.toml, or the
-variable RYTHME_INDEX (an address, or a folder of this computer); by
-default https://github.com/maxlestage/rythme-index.
-
-Safety: names are Rythme names (no `/`, no `..`), addresses use https, ssh
-or file://, git runs without hooks, the files of each version must have the
-checksum of the index, and nothing of a package runs when it is installed.
-
-Publishing: tag the version (git tag v1.2.0, git push origin v1.2.0), then
-`rythme publish` checks rythme.toml (description, license, repository),
-`rythme check`, `rythme test` and the tag, and prints the entry to add to
-the index with a pull request. Rythme never sends anything by itself."#,
-            r#"パッケージインデックス
-
-  rythme search vectors      # 名前、説明、キーワードにそれを含むパッケージ
-  rythme info mathlib        # 説明、リポジトリ、ライセンス、バージョン
-  rythme add mathlib         # rythme.toml に `mathlib = { version = "^1.2.0" }` を加え、
-                             #   インストールする（rythme.lock が正確なコミットを保持）
-  rythme add mathlib@1.1     # 好きなバージョンの範囲で
-  rythme update              # 各依存関係の範囲内で最新のバージョンに
-  rythme publish             # パッケージをチェックし、追加の方法を示す
-
-インデックスからの依存関係はバージョンの範囲を指定します：
-
-  [dependencies]
-  mathlib = { version = "^1.2.0" }    # 1.2.0 以上、2.0.0 未満（デフォルト）
-  geometry = { version = "~0.3.1" }   # 0.3.1 以上の 0.3.x
-  tools = { version = "=1.0.0" }      # ちょうどこれ
-
-`rythme install` は範囲内である限り rythme.lock のバージョンを使い、
-`rythme update` は最新のものを使います。取り下げられたバージョンは決して
-選ばれません。
-
-インデックスは git リポジトリで、パッケージごとに 1 つのファイル
-（packages/NAME.toml）があり、名前、説明、リポジトリ、ライセンス、
-キーワードと、バージョンごとのタグ、コミット、ファイルのチェックサムを
-持ちます。Rythme はそのコピーを ~/.rythme/index に保管し、ネットワークなしで
-読みます：`rythme search --update` で最新のものを取得します。別の
-インデックスを使うには rythme.toml に `index = "..."`、または環境変数
-RYTHME_INDEX（アドレスか、このコンピューターのフォルダー）。デフォルトは
-https://github.com/maxlestage/rythme-index です。
-
-安全性：名前は Rythme の名前（`/` も `..` もなし）、アドレスは https、ssh、
-file:// を使い、git はフックなしで実行され、各バージョンのファイルは
-インデックスのチェックサムと一致しなければならず、パッケージのものは
-インストール時に何も実行されません。
-
-公開：バージョンにタグを付けます（git tag v1.2.0、git push origin v1.2.0）。
-次に `rythme publish` が rythme.toml（description、license、repository）、
-`rythme check`、`rythme test`、タグをチェックし、プルリクエストでインデックスに
-加える項目を表示します。Rythme が自分で何かを送ることはありません。"#,
-        ),
         ("The index is the folder {url}, where Rythme writes nothing.", "インデックスはフォルダー {url} で、Rythme はそこに何も書きません。"),
         ("Create its file {file} with:", "そのファイル {file} を次の内容で作ります："),
         ("Add at the end of its file {file}:", "そのファイル {file} の末尾に次を加えます："),
@@ -10350,46 +10277,12 @@ see `rythme completions --help`"#,
         ("no .ry file in `{a}`", "`{a}` に .ry ファイルがない"),
         ("the standard input cannot be read: {e}", "標準入力を読めない：{e}"),
         // src/cli.rs: the commands of the package index
-        ("search the package index", "パッケージインデックスを検索する"),
-        ("what the index says of a package: its versions, repository and license", "インデックスにあるパッケージの情報：バージョン、リポジトリ、ライセンス"),
-        ("add a package of the index to the project, then install it", "インデックスのパッケージをプロジェクトに加え、インストールする"),
         ("take the newest versions that the ranges of rythme.toml allow", "rythme.toml の範囲が許す最新のバージョンにする"),
-        ("check a package and print its entry for the index (sends nothing)", "パッケージをチェックし、インデックス用の項目を表示する（何も送らない）"),
-        (
-            r#"  --update        download the newest copy of the index first
-  --format json   the packages found as JSON
-  Without words, every package of the index."#,
-            r#"  --update        先にインデックスの最新のコピーをダウンロードする
-  --format json   見つかったパッケージを JSON で
-  単語がなければ、インデックスのすべてのパッケージ。"#,
-        ),
-        (
-            r#"  --update        download the newest copy of the index first
-  --format json   the entry of the package as JSON"#,
-            r#"  --update        先にインデックスの最新のコピーをダウンロードする
-  --format json   パッケージの項目を JSON で"#,
-        ),
-        (
-            r#"  NAME@RANGE      a range of versions, like mathlib@1.2; without a range,
-                  the newest version
-  rythme.toml gets the range, rythme.lock the exact commit and its checksum."#,
-            r#"  NAME@RANGE      バージョンの範囲（例：mathlib@1.2）。範囲がなければ
-                  最新のバージョン
-  rythme.toml には範囲が、rythme.lock には正確なコミットとチェックサムが入る。"#,
-        ),
         (
             r#"  Without names, every dependency. rythme.toml does not change;
   rythme.lock gets the new versions."#,
             r#"  名前がなければすべての依存関係。rythme.toml は変わらず、
   rythme.lock に新しいバージョンが入る。"#,
-        ),
-        (
-            r#"  Checks rythme.toml, the tag of the version (like v1.2.0), rythme check
-  and rythme test, then prints the entry and the steps of a pull request.
-  --verify FILE...  the index's own check of its entries (packages/NAME.toml)"#,
-            r#"  rythme.toml、バージョンのタグ（v1.2.0 など）、rythme check、rythme test を
-  チェックし、項目とプルリクエストの手順を表示する。
-  --verify FILE...  インデックス自身による項目のチェック（packages/NAME.toml）"#,
         ),
         ("the argument `{shown}` is not valid UTF-8: Rythme reads only names and words written in UTF-8; rename the file, or give the program its input another way", "引数 `{shown}` は正しい UTF-8 ではありません：Rythme は UTF-8 で書かれた名前と言葉しか読めません。ファイル名を変えるか、別の方法で入力を渡してください"),
         // REBOL: its names, read, the help of its habits, rythme help rebol
@@ -10542,5 +10435,240 @@ Try it: facile new my-app, then facile dev my-app
 "#, r#"Facile {version} をインストールしました：{shown}
 試してみましょう：facile new my-app、続けて facile dev my-app
 "#),
+        // The registry of packages: src/registry.rs, src/packages.rs, src/project.rs, src/cli.rs
+        ("search the registry of packages", "パッケージレジストリを検索する"),
+        ("what the registry says of a package: its versions, license and owners", "レジストリがパッケージについて言うこと：バージョン、ライセンス、所有者"),
+        ("add a package of the registry to the project, then install it", "レジストリのパッケージをプロジェクトに追加し、インストールする"),
+        ("check a package, then send it to the registry (--dry-run: only show what it sends)", "パッケージを確認し、レジストリに送る（--dry-run：送るものを表示するだけ）"),
+        ("withdraw a version from the registry (--undo brings it back)", "レジストリからバージョンを取り下げる（--undo で元に戻す）"),
+        ("keep an API token of the registry, read from the standard input", "標準入力から読んだレジストリの API トークンを保管する"),
+        ("forget the API token of the registry", "レジストリの API トークンを忘れる"),
+        (
+            r#"  --format json   the packages found as JSON
+  --update        with a package index: download its newest copy first
+  Without words, every package (on a registry, the 100 newest)."#,
+            r#"  --format json   見つかったパッケージを JSON で出力
+  --update        パッケージインデックスの場合：先に最新のコピーをダウンロード
+  単語がなければ、すべてのパッケージ（レジストリでは最新の 100 個）。"#,
+        ),
+        (
+            r#"  --format json   the package and its versions as JSON
+  --update        with a package index: download its newest copy first"#,
+            r#"  --format json   パッケージとそのバージョンを JSON で出力
+  --update        パッケージインデックスの場合：先に最新のコピーをダウンロード"#,
+        ),
+        (
+            r#"  NAME@RANGE      a range of versions, like mathlib@1.2; without a range,
+                  the newest version
+  rythme.toml gets the range, rythme.lock the exact version and its checksum."#,
+            r#"  NAME@RANGE      mathlib@1.2 のようなバージョンの範囲。範囲がなければ
+                  最新のバージョン
+  rythme.toml には範囲が、rythme.lock には正確なバージョンとそのチェックサムが書かれる。"#,
+        ),
+        (
+            r#"  Checks rythme.toml, rythme check and rythme test, makes the archive
+  (rythme.toml, the .ry files, README, LICENSE, CHANGELOG), shows its files,
+  then sends it with the token of rythme login (or RYTHME_TOKEN).
+  --dry-run         check and show, send nothing
+  --verify FILE...  with a package index of git: its check of its entries"#,
+            r#"  rythme.toml、rythme check、rythme test を確認し、アーカイブを作り
+  （rythme.toml、.ry ファイル、README、LICENSE、CHANGELOG）、そのファイルを表示してから、
+  rythme login のトークン（または RYTHME_TOKEN）で送る。
+  --dry-run         確認と表示だけで、何も送らない
+  --verify FILE...  git のパッケージインデックスの場合：そのエントリーの確認"#,
+        ),
+        (
+            r#"  A withdrawn version is never chosen again, but the projects whose
+  rythme.lock has it still install it. --undo brings it back. Owners only."#,
+            r#"  取り下げたバージョンは二度と選ばれないが、rythme.lock にそれがある
+  プロジェクトは引き続きインストールする。--undo で元に戻す。所有者のみ。"#,
+        ),
+        (
+            r#"  Paste a token made on the account page of the registry; it is kept in
+  RYTHME_HOME/credentials.toml, readable only by you. Also: rythme login < file."#,
+            r#"  レジストリのアカウントページで作ったトークンを貼り付ける。トークンは
+  RYTHME_HOME/credentials.toml に保管され、あなただけが読める。rythme login < ファイル でも可。"#,
+        ),
+        ("no version of `{name}` on the registry {url} fits `{range}`", "レジストリ {url} に `{range}` に合う `{name}` のバージョンはない"),
+        ("give a `registry` or an `index`, not both", "`registry` か `index` のどちらか一方を書く（両方は不可）"),
+        ("`registry` is a registry of packages (https://...), `index` a package index of git or a folder", "`registry` はパッケージレジストリ（https://...）、`index` は git のパッケージインデックスかフォルダー"),
+        ("owners", "所有者"),
+        ("Its page: {}", "ページ：{}"),
+        ("`{name}` came from {from}: it now comes from the registry", "`{name}` は {from} から来ていたが、今はレジストリから来る"),
+        ("the registry shows it, and needs it", "レジストリはそれを表示し、それを必要とする"),
+        ("no API token for the registry {url}", "レジストリ {url} の API トークンがない"),
+        ("Checking `{name}` {version} before publishing it on {url}", "`{name}` {version} を {url} に公開する前に確認"),
+        (r#"`{f}` cannot go into the archive: a path of at most 512 characters, without `\`, `:` or control characters"#, r#"`{f}` はアーカイブに入れられない：パスは 512 文字以内で、`\`、`:`、制御文字を含まないこと"#),
+        ("{n} files: the registry takes at most {max}", "{n} 個のファイル：レジストリが受け付けるのは {max} 個まで"),
+        ("The archive {name}-{version}.tar.gz: {n} file(s), {size} bytes", "アーカイブ {name}-{version}.tar.gz：{n} 個のファイル、{size} バイト"),
+        ("  {f} ({bytes} bytes)", "  {f}（{bytes} バイト）"),
+        ("  checksum: {checksum}", "  チェックサム：{checksum}"),
+        ("the archive of `{name}` {version} is too large for the registry", "`{name}` {version} のアーカイブはレジストリには大きすぎる"),
+        ("at most 10 MB, and 64 MB once unpacked", "最大 10 MB、展開後は 64 MB まで"),
+        ("Nothing was sent (--dry-run): `rythme publish` sends it to {url}", "何も送っていない（--dry-run）：`rythme publish` で {url} に送る"),
+        ("Sending it to {url}", "{url} に送信中"),
+        ("✓ Published `{name}` {version} on {url}: {page}", "✓ `{name}` {version} を {url} に公開した：{page}"),
+        ("Anyone can add it to a project with `rythme add {name}`; `rythme yank {name}@{version}` withdraws this version", "誰でも `rythme add {name}` でプロジェクトに追加できる。`rythme yank {name}@{version}` でこのバージョンを取り下げる"),
+        ("which version? Example: rythme yank mathlib@1.2.0 (and rythme yank mathlib@1.2.0 --undo to bring it back)", "どのバージョン？例：rythme yank mathlib@1.2.0（元に戻すには rythme yank mathlib@1.2.0 --undo）"),
+        ("like `rythme yank {name}@1.2.0`", "`rythme yank {name}@1.2.0` のように"),
+        ("`{name}` {version} is back on {url}: it can be chosen again", "`{name}` {version} を {url} に戻した：再び選ばれるようになる"),
+        ("Withdrew `{name}` {version} on {url}: it is no longer chosen, but the projects whose `rythme.lock` has it still install it", "`{name}` {version} を {url} から取り下げた：もう選ばれないが、`rythme.lock` にそれがあるプロジェクトは引き続きインストールする"),
+        (
+            r#"`rythme login` reads the token from its standard input, never from the command line (`{a}`), which the shell keeps in its history
+run `rythme login`, then paste the token"#,
+            r#"`rythme login` はトークンを標準入力から読み、コマンドライン（`{a}`）からは決して読まない：シェルが履歴に残すため
+`rythme login` を実行してから、トークンを貼り付ける"#,
+        ),
+        ("Paste an API token of {url} (made on {page}), then press Enter:", "{url} の API トークン（{page} で作成）を貼り付けて、Enter を押してください："),
+        ("no token was given", "トークンが渡されなかった"),
+        ("this is not an API token: one word, without spaces or quotes", "これは API トークンではない：空白や引用符のない一語であること"),
+        ("Token kept for {url} in {shown} (readable only by you)", "{url} のトークンを {shown} に保管した（あなただけが読める）"),
+        ("The variable RYTHME_TOKEN is set: it is used instead", "環境変数 RYTHME_TOKEN が設定されている：そちらが使われる"),
+        ("`rythme logout` takes no argument (`{a}`)", "`rythme logout` は引数を取らない（`{a}`）"),
+        ("Logged out of {url}: its token was removed from {shown}", "{url} からログアウトした：そのトークンを {shown} から削除した"),
+        ("No token was kept for {url}", "{url} のトークンは保管されていなかった"),
+        ("The variable RYTHME_TOKEN is still set", "環境変数 RYTHME_TOKEN はまだ設定されている"),
+        ("the registry, version {range}", "レジストリ、バージョン {range}"),
+        ("{range} from the registry ({how})", "レジストリからの {range}（{how}）"),
+        ("the registry gives `{dep_name}` {wanted}, but its `rythme.toml` says `{found}` {version}", "レジストリは `{dep_name}` {wanted} を示すが、その `rythme.toml` は `{found}` {version} と書いている"),
+        ("tell the maintainers of the registry", "レジストリのメンテナーに伝える"),
+        ("`{u}` is not the address of a registry: write `https://...` (`http://` only for this computer: 127.0.0.1 or localhost)", "`{u}` はレジストリのアドレスではない：`https://...` と書く（`http://` はこのコンピューターの場合のみ：127.0.0.1 または localhost）"),
+        ("the program `tar` was not found", "プログラム `tar` が見つからない"),
+        ("Rythme uses tar to make and open the archives of packages", "Rythme はパッケージのアーカイブを作ったり開いたりするのに tar を使う"),
+        ("install it: it comes with Windows 10, macOS and Linux", "インストールする：Windows 10、macOS、Linux に付属している"),
+        ("tar failed: {said}", "tar が失敗した：{said}"),
+        ("set by `registry` in `rythme.toml`", "`rythme.toml` の `registry` で設定"),
+        ("set by the variable RYTHME_REGISTRY", "環境変数 RYTHME_REGISTRY で設定"),
+        ("the program `curl` was not found", "プログラム `curl` が見つからない"),
+        ("Rythme uses curl to reach the registry of packages", "Rythme はパッケージレジストリに接続するのに curl を使う"),
+        ("install it: it comes with Windows 10, macOS and most Linux systems (on Debian or Ubuntu: sudo apt install curl)", "インストールする：Windows 10、macOS、ほとんどの Linux システムに付属している（Debian や Ubuntu では：sudo apt install curl）"),
+        ("cannot reach the registry {url}", "レジストリ {url} に接続できない"),
+        ("curl says: {said}", "curl のメッセージ：{said}"),
+        ("check the connection to the network; with `rythme.lock` and the packages already downloaded, `rythme install` needs no network", "ネットワークの接続を確かめる。`rythme.lock` があり、パッケージがすでにダウンロード済みなら、`rythme install` にネットワークは要らない"),
+        ("the registry {url} refused the API token", "レジストリ {url} が API トークンを拒否した"),
+        ("you are not an owner of `{name}` on {url}", "あなたは {url} 上の `{name}` の所有者ではない"),
+        ("only its owners publish and withdraw its versions: choose another `name` in `rythme.toml`, or ask an owner", "バージョンを公開・取り下げできるのは所有者だけ：`rythme.toml` で別の `name` を選ぶか、所有者に頼む"),
+        ("{what} is not on the registry {url}", "{what} はレジストリ {url} にない"),
+        ("{what} is already published on {url}", "{what} はすでに {url} に公開されている"),
+        ("a published version never changes: raise `version` in `rythme.toml`", "公開したバージョンは決して変わらない：`rythme.toml` の `version` を上げる"),
+        ("the archive of {what} is too large for the registry", "{what} のアーカイブはレジストリには大きすぎる"),
+        ("the registry {url} refused {what}", "レジストリ {url} が {what} を拒否した"),
+        ("fix `rythme.toml` as it says, then run `rythme publish` again", "その指示どおりに `rythme.toml` を直してから、もう一度 `rythme publish` を実行する"),
+        ("too many requests to the registry {url}", "レジストリ {url} へのリクエストが多すぎる"),
+        ("wait a minute, then try again", "1 分待ってから、もう一度試す"),
+        ("the registry {url} cannot reach its storage right now", "レジストリ {url} は今そのストレージに接続できない"),
+        ("try again in a moment", "しばらくしてから、もう一度試す"),
+        ("the registry {url} refused the request for {what}", "レジストリ {url} が {what} のリクエストを拒否した"),
+        ("the registry {url} answered {status} for {what}", "レジストリ {url} は {what} に {status} と答えた"),
+        ("the registry says: {said}", "レジストリのメッセージ：{said}"),
+        ("the registry {url} sent an answer that Rythme cannot read", "レジストリ {url} が Rythme の読めない答えを送ってきた"),
+        ("check the address of the registry (`registry` in `rythme.toml`, or the variable RYTHME_REGISTRY)", "レジストリのアドレスを確かめる（`rythme.toml` の `registry`、または環境変数 RYTHME_REGISTRY）"),
+        ("make an API token on {page}, then give it to `rythme login` (or to the variable RYTHME_TOKEN)", "{page} で API トークンを作り、それを `rythme login`（または環境変数 RYTHME_TOKEN）に渡す"),
+        ("no package `{name}` on the registry {url}", "レジストリ {url} にパッケージ `{name}` はない"),
+        ("the registry gives another checksum for `{name}` {version} than `rythme.lock`", "レジストリは `{name}` {version} について `rythme.lock` とは別のチェックサムを示している"),
+        (
+            r#"expected: {checksum}
+found:    {}"#,
+            r#"期待した値：{checksum}
+得られた値：{}"#,
+        ),
+        ("a published version never changes: do not use this version, and tell the maintainers of the registry", "公開したバージョンは決して変わらない：このバージョンを使わず、レジストリのメンテナーに伝える"),
+        ("the archive of `{name}` {version} does not have its checksum", "`{name}` {version} のアーカイブがそのチェックサムと合わない"),
+        (
+            r#"expected: {checksum}
+found:    {found}"#,
+            r#"期待した値：{checksum}
+得られた値：{found}"#,
+        ),
+        ("do not use this version; tell the maintainers of the registry", "このバージョンを使わない。レジストリのメンテナーに伝える"),
+        ("the archive of `{name}` {version} is refused: {why}", "`{name}` {version} のアーカイブを拒否した：{why}"),
+        ("more than {MAX_FILES} files", "ファイルが {MAX_FILES} 個を超える"),
+        ("the path `{}` goes out of its folder", "パス `{}` がそのフォルダーの外に出る"),
+        ("`{}` is not a plain file", "`{}` は通常のファイルではない"),
+        ("it has no `rythme.toml` at its root", "ルートに `rythme.toml` がない"),
+        ("`{shown}` cannot be read", "`{shown}` を読めない"),
+        ("delete it, then run `rythme login` again", "それを削除してから、もう一度 `rythme login` を実行する"),
+        (
+            r#"PACKAGES AND THE REGISTRY
+
+  rythme search vectors      # the packages whose name, description or keywords say it
+  rythme info mathlib        # its description, license, owners, versions
+  rythme add mathlib         # adds `mathlib = { version = "^1.2.0" }` to rythme.toml,
+                             #   then installs it (rythme.lock keeps the version and its checksum)
+  rythme add mathlib@1.1     # a range of versions of your choice
+  rythme update              # the newest version in the range of each dependency
+  rythme login               # keeps an API token, pasted on the standard input
+  rythme publish             # checks your package, then sends it (--dry-run: only shows it)
+  rythme yank mathlib@1.2.0  # withdraws a version (--undo brings it back)
+
+A dependency from the registry gives a range of versions:
+
+  [dependencies]
+  mathlib = { version = "^1.2.0" }    # 1.2.0 or newer, below 2.0.0 (the default)
+  geometry = { version = "~0.3.1" }   # 0.3.x, from 0.3.1
+  tools = { version = "=1.0.0" }      # exactly this one
+
+`rythme install` takes the version of rythme.lock while it is in the range,
+and `rythme update` the newest one; a withdrawn version is never chosen,
+but a project whose rythme.lock has it still installs it.
+
+The registry is https://rythme-paquets-8920fc92f8df.herokuapp.com, where
+accounts and their API tokens are made. Another one: `registry = "..."`
+in rythme.toml, or the variable RYTHME_REGISTRY. A package index of git or a
+folder, as before: `index = "..."` in rythme.toml, or RYTHME_INDEX.
+
+Safety: names are Rythme names (no `/`, no `..`), the registry is reached
+with https, each archive must have the checksum of the registry (and of
+rythme.lock), its files must stay in their folder, and nothing of a package
+runs when it is installed.
+
+Publishing: make an API token on the account page of the registry, give it
+to `rythme login` (kept in RYTHME_HOME/credentials.toml, readable only by
+you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
+(description, license), `rythme check` and `rythme test`, and sends
+rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
+version never changes."#,
+            r#"パッケージとレジストリ
+
+  rythme search vectors      # 名前、説明、キーワードにその語があるパッケージ
+  rythme info mathlib        # その説明、ライセンス、所有者、バージョン
+  rythme add mathlib         # rythme.toml に `mathlib = { version = "^1.2.0" }` を追加し、
+                             #   インストールする（rythme.lock がバージョンとチェックサムを保管）
+  rythme add mathlib@1.1     # 好きなバージョンの範囲
+  rythme update              # 各依存関係の範囲内で最新のバージョン
+  rythme login               # 標準入力に貼り付けた API トークンを保管する
+  rythme publish             # パッケージを確認してから送る（--dry-run：表示するだけ）
+  rythme yank mathlib@1.2.0  # バージョンを取り下げる（--undo で元に戻す）
+
+レジストリからの依存関係はバージョンの範囲を指定します：
+
+  [dependencies]
+  mathlib = { version = "^1.2.0" }    # 1.2.0 以降、2.0.0 未満（デフォルト）
+  geometry = { version = "~0.3.1" }   # 0.3.x、0.3.1 から
+  tools = { version = "=1.0.0" }      # ちょうどこのバージョン
+
+`rythme install` は範囲内である限り rythme.lock のバージョンを使い、
+`rythme update` は最新のものを使います。取り下げたバージョンは決して
+選ばれませんが、rythme.lock にそれがあるプロジェクトは引き続き
+インストールします。
+
+レジストリは https://rythme-paquets-8920fc92f8df.herokuapp.com で、
+アカウントとその API トークンはそこで作ります。別のレジストリ：
+rythme.toml に `registry = "..."`、または環境変数 RYTHME_REGISTRY。
+これまでどおり git のパッケージインデックスかフォルダーを使うには：
+rythme.toml に `index = "..."`、または RYTHME_INDEX。
+
+安全性：名前は Rythme の名前（`/` も `..` もなし）、レジストリには https で
+接続し、各アーカイブはレジストリ（と rythme.lock）のチェックサムと一致し、
+そのファイルは自分のフォルダーの中にとどまらなければならず、パッケージの
+インストール時にはそのパッケージのものは何も実行されません。
+
+公開：レジストリのアカウントページで API トークンを作り、それを
+`rythme login` に渡します（RYTHME_HOME/credentials.toml に保管され、
+あなただけが読めます。または環境変数 RYTHME_TOKEN）。その後
+`rythme publish` が rythme.toml（説明、ライセンス）、`rythme check`、
+`rythme test` を確認し、rythme.toml、.ry ファイル、README、LICENSE、
+CHANGELOG を送ります。公開したバージョンは決して変わりません。"#,
+        ),
     ],
 }

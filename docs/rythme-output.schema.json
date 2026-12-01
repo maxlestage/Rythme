@@ -347,7 +347,7 @@
     "index": {
       "type": ["object", "null"],
       "required": ["url", "updated"],
-      "description": "The package index read. null when no index could be chosen (a wrong `index` or RYTHME_INDEX).",
+      "description": "The package index read, when the project or RYTHME_INDEX chose one. null for the registry, or when no index could be chosen (a wrong `index` or RYTHME_INDEX).",
       "properties": {
         "url": { "type": "string", "description": "Its address, or its folder." },
         "updated": { "type": ["string", "null"], "description": "When its copy was downloaded (ISO 8601, UTC, like \"2026-10-31T09:46:40Z\"); null for a folder read as it is, or before any copy." }
@@ -359,23 +359,24 @@
       "properties": {
         "version": { "type": "string", "description": "Like \"1.2.0\" (semantic versioning)." },
         "tag": { "type": ["string", "null"] },
-        "commit": { "type": "string", "description": "The full commit of the version, in its repository." },
-        "checksum": { "type": "string", "description": "\"sha256:\" and the SHA-256 of the files of the commit (manual, 7.11)." },
-        "yanked": { "type": ["string", "null"], "description": "Why the version was withdrawn (it is never chosen any more), or null." }
+        "commit": { "type": ["string", "null"], "description": "The full commit of the version, in its repository; null on a registry." },
+        "checksum": { "type": "string", "description": "\"sha256:\" and the SHA-256 of the files of the commit (manual, 7.11); on a registry, of its archive." },
+        "yanked": { "type": ["string", "null"], "description": "Why the version was withdrawn (it is never chosen any more; \"\" on a registry, which does not say why), or null." }
       }
     },
     "package": {
       "type": "object",
       "required": ["name", "description", "version", "repository", "license", "keywords", "authors"],
-      "description": "A package of the index.",
+      "description": "A package of the registry or of the index.",
       "properties": {
         "name": { "type": "string" },
         "description": { "type": "string" },
         "version": { "type": ["string", "null"], "description": "Its newest version that is not withdrawn (a pre-release only when there is nothing else); null when every version was withdrawn." },
-        "repository": { "type": "string", "description": "The address of its git repository." },
+        "repository": { "type": "string", "description": "The address of its git repository (\"\" when a package of a registry gives none)." },
         "license": { "type": "string" },
         "keywords": { "type": "array", "items": { "type": "string" } },
         "authors": { "type": "array", "items": { "type": "string" } },
+        "owners": { "type": "array", "items": { "type": "string" }, "description": "With `info`: the accounts that publish it on a registry (none in an index)." },
         "versions": { "type": "array", "items": { "$ref": "#/$defs/package_version" }, "description": "With `info`: every version, the newest first." }
       }
     },
@@ -385,9 +386,10 @@
       "required": ["ok", "exit_code", "index", "query", "packages", "diagnostics"],
       "properties": {
         "command": { "const": "search" },
-        "ok": { "type": "boolean", "description": "The index could be read." },
+        "ok": { "type": "boolean", "description": "The registry or the index could be read." },
         "exit_code": { "enum": [0, 1] },
         "index": { "$ref": "#/$defs/index" },
+        "registry": { "type": ["string", "null"], "description": "The address of the registry read; null with a package index." },
         "query": { "type": "array", "items": { "type": "string" }, "description": "The words searched; none: every package." },
         "packages": { "type": "array", "items": { "$ref": "#/$defs/package" }, "description": "The packages that have every word in their name, description or keywords, the best first." },
         "diagnostics": { "$ref": "#/$defs/diagnostics", "description": "Why the index could not be read, or warnings (a copy used without a network)." }
@@ -402,6 +404,7 @@
         "ok": { "type": "boolean", "description": "The package was found." },
         "exit_code": { "enum": [0, 1] },
         "index": { "$ref": "#/$defs/index" },
+        "registry": { "type": ["string", "null"], "description": "The address of the registry read; null with a package index." },
         "package": { "anyOf": [{ "$ref": "#/$defs/package" }, { "type": "null" }], "description": "The package, with its `versions`; null when it was not found." },
         "diagnostics": { "$ref": "#/$defs/diagnostics", "description": "Why it was not found, or warnings." }
       }

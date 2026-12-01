@@ -381,7 +381,7 @@ print(add(2 2))
 
 In `geometry.ry`: `fn area(r) = r * r` (names starting with `_` stay private). In `main.ry`: `use geometry` then `print(geometry.area(2))`. Also `use shapes/circle` (a folder) and `use "lib.ry" as l`. `rythme new name` creates a project (`rythme.toml`, `src/main.ry`, `tests/`); `rythme run`, `rythme test` and `rythme check` then work without a file name.
 
-Packages: `rythme search WORDS` finds them in the package index, `rythme add NAME` adds one to `rythme.toml` (`NAME = { version = "^1.2.0" }`) and installs it; then `use NAME/file` uses its file `src/file.ry`. Never invent a package: search first (`rythme search --format json WORDS`).
+Packages: `rythme search WORDS` finds them on the registry of packages, `rythme add NAME` adds one to `rythme.toml` (`NAME = { version = "^1.2.0" }`) and installs it; then `use NAME/file` uses its file `src/file.ry`. Never invent a package: search first (`rythme search --format json WORDS`).
 
 ### Written types (optional)
 

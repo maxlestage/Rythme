@@ -15,7 +15,7 @@ irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
 |---|---|---|
 | Cloudflare R2, bucket `rythme`: archives, `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (else the artifact `rythme-release`) |
 | VS Code Marketplace | [`vscode.yml`](../.github/workflows/vscode.yml) | secret `VSCE_PAT` (else skipped) |
-| The package index | by hand, once (below) | a GitHub repository |
+| The registry of packages | [`registry/`](../registry), on Heroku (below) | Nuage DB |
 
 ## Cloudflare R2
 
@@ -28,13 +28,14 @@ API tokens → Create API token**, *Object Read & Write* on the bucket
 `R2_SECRET_ACCESS_KEY` of this repository. Without them, download the
 artifact `rythme-release` of the run and upload its files to both folders.
 
-## The package index
+## The registry of packages
 
-`rythme search`, `add` and `publish` use the package index
-`https://github.com/maxlestage/rythme-index` by default. It is not created
-by any workflow: the owner creates it once from
-[`index-template/`](index-template) (its README says how: copy the README
-and the workflow that checks pull requests, not the example entry).
+`rythme search`, `add`, `install`, `publish` and `yank` use the registry
+`https://rythme-paquets-8920fc92f8df.herokuapp.com` by default (the
+constant `DEFAULT_REGISTRY` of `src/registry.rs`). Its code and how to
+deploy it are in [`registry/`](../registry). The git index of earlier
+versions is no longer needed: a project can still choose one with
+`index = "..."` or `RYTHME_INDEX`, laid out as the manual says (7.11).
 
 ## VS Code
 
@@ -62,7 +63,7 @@ irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
 |---|---|---|
 | Cloudflare R2, bucket `rythme` : archives, `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (sinon l'artefact `rythme-release`) |
 | VS Code Marketplace | [`vscode.yml`](../.github/workflows/vscode.yml) | secret `VSCE_PAT` (sinon sauté) |
-| L'index des paquets | à la main, une fois (plus bas) | un dépôt GitHub |
+| Le registre des paquets | [`registry/`](../registry), sur Heroku (plus bas) | Nuage DB |
 
 ## Cloudflare R2
 
@@ -76,13 +77,14 @@ comme secrets `R2_ACCESS_KEY_ID` et `R2_SECRET_ACCESS_KEY` de ce dépôt. Sans
 eux, téléchargez l'artefact `rythme-release` de l'exécution et envoyez ses
 fichiers dans les deux dossiers.
 
-## L'index des paquets
+## Le registre des paquets
 
-`rythme search`, `add` et `publish` utilisent par défaut l'index des paquets
-`https://github.com/maxlestage/rythme-index`. Aucun workflow ne le crée : le
-propriétaire le crée une fois à partir de [`index-template/`](index-template)
-(son README dit comment : copier le README et le workflow qui vérifie les
-pull requests, pas l'entrée d'exemple).
+`rythme search`, `add`, `install`, `publish` et `yank` utilisent par défaut
+le registre `https://rythme-paquets-8920fc92f8df.herokuapp.com` (la constante
+`DEFAULT_REGISTRY` de `src/registry.rs`). Son code, et comment le déployer,
+sont dans [`registry/`](../registry). L'index git des versions précédentes
+n'est plus nécessaire : un projet peut encore en choisir un avec
+`index = "..."` ou `RYTHME_INDEX`, organisé comme le dit le manuel (7.11).
 
 ## VS Code
 

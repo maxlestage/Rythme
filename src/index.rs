@@ -1,5 +1,7 @@
 //! The package index: finding and sharing packages by name, with no server
-//! of Rythme's own.
+//! of Rythme's own. Packages come from the registry (`registry.rs`) by
+//! default; an index is used when a project chooses one (`index = "..."`
+//! in `rythme.toml`) or the variable `RYTHME_INDEX` gives one.
 //!
 //! The index is a git repository that anyone can read, with one file per
 //! package, `packages/NAME.toml` (the same small TOML as `rythme.toml`):
@@ -40,10 +42,6 @@ use crate::manifest::{self, is_package_name, Doc, Value};
 use crate::project::{self, GitError};
 use crate::semver::{Range, Version};
 use crate::sha256::Sha256;
-
-/// The index used when neither `rythme.toml` (`index = "..."`) nor the
-/// variable `RYTHME_INDEX` gives another one.
-pub const DEFAULT_INDEX: &str = "https://github.com/maxlestage/rythme-index";
 
 /// The longest name of a package, and the largest file of the index read.
 const MAX_NAME: usize = 64;
@@ -107,7 +105,6 @@ pub enum Setting {
     Project,
     /// The variable `RYTHME_INDEX`.
     Variable,
-    Default,
 }
 
 pub struct Index {
@@ -161,21 +158,19 @@ fn said(e: GitError) -> Option<String> {
 
 impl Index {
     /// The index of a project (its `index` and its folder), or else of the
-    /// variable `RYTHME_INDEX`, or else the usual one. Nothing is downloaded.
+    /// variable `RYTHME_INDEX` (see `registry::place_for`, which chooses
+    /// between an index and the registry). Nothing is downloaded.
     pub fn new(project: Option<(&str, &Path)>) -> Result<Index, Box<Diagnostic>> {
         let cwd = std::env::current_dir().unwrap_or_default();
-        let variable = std::env::var("RYTHME_INDEX").ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
-        let (url, setting, base) = match (project, variable) {
-            (Some((s, dir)), _) => (s.trim().to_string(), Setting::Project, dir.to_path_buf()),
-            (None, Some(v)) => (v, Setting::Variable, cwd),
-            (None, None) => (DEFAULT_INDEX.to_string(), Setting::Default, cwd),
+        let (url, setting, base) = match project {
+            Some((s, dir)) => (s.trim().to_string(), Setting::Project, dir.to_path_buf()),
+            None => (std::env::var("RYTHME_INDEX").unwrap_or_default().trim().to_string(), Setting::Variable, cwd),
         };
         let url = url.trim_end_matches('/').to_string();
         let set_by = |d: Diagnostic| -> Box<Diagnostic> {
             match setting {
                 Setting::Project => d.note(t!("set by `index` in `rythme.toml`", "donnée par `index` dans `rythme.toml`")),
                 Setting::Variable => d.note(t!("set by the variable RYTHME_INDEX", "donnée par la variable RYTHME_INDEX")),
-                Setting::Default => d,
             }
             .boxed()
         };
@@ -451,7 +446,8 @@ pub fn check_name(name: &str) -> Result<(), Box<Diagnostic>> {
 
 // ----- entries -----------------------------------------------------------------------
 
-/// A package of the index.
+/// A package of the index (or of the registry, `registry.rs`).
+#[derive(Clone)]
 pub struct Entry {
     pub name: String,
     pub description: String,
@@ -459,11 +455,15 @@ pub struct Entry {
     pub license: String,
     pub keywords: Vec<String>,
     pub authors: Vec<String>,
+    /// The accounts that publish it, on a registry (none in an index).
+    pub owners: Vec<String>,
     /// Newest first.
     pub releases: Vec<Release>,
 }
 
-/// One version of a package of the index.
+/// One version of a package of the index (on a registry: no tag, no commit,
+/// and the checksum of its archive).
+#[derive(Clone)]
 pub struct Release {
     pub version: Version,
     pub tag: Option<String>,
@@ -507,28 +507,32 @@ pub fn versions_text(entry: &Entry) -> String {
     }
 }
 
-/// No version of the entry is in the range.
-pub fn no_version(entry: &Entry, range: &Range) -> Box<Diagnostic> {
+/// No version of the entry is in the range (`registry`: of that registry).
+pub fn no_version(entry: &Entry, range: &Range, registry: Option<&str>) -> Box<Diagnostic> {
     let name = &entry.name;
-    Diagnostic::error(
-        "E025",
-        t!(
+    let msg = match registry {
+        Some(url) => t!(
+            "no version of `{name}` on the registry {url} fits `{range}`",
+            "aucune version de `{name}` du registre {url} ne va avec `{range}`"
+        ),
+        None => t!(
             "no version of `{name}` in the package index fits `{range}`",
             "aucune version de `{name}` de l'index des paquets ne va avec `{range}`"
         ),
-    )
-    .note(t!("its versions: {}", "ses versions : {}", versions_text(entry)))
-    .help(match entry.latest() {
-        Some(r) => {
-            let v = &r.version;
-            t!(
-                "for the newest one, write `{name} = {{ version = \"^{v}\" }}`",
-                "pour la plus récente, écrivez `{name} = {{ version = \"^{v}\" }}`"
-            )
-        }
-        None => t!("every version of `{name}` was withdrawn", "toutes les versions de `{name}` ont été retirées"),
-    })
-    .boxed()
+    };
+    Diagnostic::error("E025", msg)
+        .note(t!("its versions: {}", "ses versions : {}", versions_text(entry)))
+        .help(match entry.latest() {
+            Some(r) => {
+                let v = &r.version;
+                t!(
+                    "for the newest one, write `{name} = {{ version = \"^{v}\" }}`",
+                    "pour la plus récente, écrivez `{name} = {{ version = \"^{v}\" }}`"
+                )
+            }
+            None => t!("every version of `{name}` was withdrawn", "toutes les versions de `{name}` ont été retirées"),
+        })
+        .boxed()
 }
 
 fn is_hex(s: &str, lens: &[usize]) -> bool {
@@ -580,6 +584,7 @@ fn entry_from(doc: &Doc, file: u32, name: &str, strict: bool) -> Result<Entry, B
         license: String::new(),
         keywords: Vec::new(),
         authors: Vec::new(),
+        owners: Vec::new(),
         releases: Vec::new(),
     };
     let text = |x: &manifest::Entry| manifest::text_of(x, &t!("a text", "un texte")).map(clean);

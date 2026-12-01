@@ -148,8 +148,8 @@ fn file_url(p: &Path) -> String {
     }
 }
 
-/// The checksum of the files of a commit, computed here as the manual and
-/// `packaging/index-template/README.md` describe it: for each file in the
+/// The checksum of the files of a commit, computed here as the manual
+/// describes it: for each file in the
 /// order of the bytes of its path, its mode, a space, its path and a zero
 /// byte, then its size, a zero byte and its content.
 fn checksum(repo: &Path, commit: &str) -> String {
@@ -659,25 +659,6 @@ fn packages_of_the_index_use_packages_of_the_index() {
     ok(&r);
     assert!(r.stdout.contains("tools 1.0.0 → 1.1.0"), "{}", r.stdout);
     assert_eq!(t.rythme("en", "app", &["run"]).stdout, "40\n");
-}
-
-#[test]
-fn the_template_of_the_index_is_an_index() {
-    let t = Temp::new("template");
-    let template = Path::new(env!("CARGO_MANIFEST_DIR")).join("packaging/index-template");
-    t.use_index(&template.display().to_string());
-    let r = t.rythme("en", "", &["info", "mathlib"]);
-    ok(&r);
-    assert!(r.stdout.contains("  versions    1.1.1, 1.1.0 (withdrawn), 1.0.0"), "{}", r.stdout);
-    let r = t.rythme("en", "", &["search", "matrices"]);
-    assert!(r.stdout.starts_with("mathlib 1.1.1"), "{}", r.stdout);
-    // The example has every field that `rythme publish --verify` asks for.
-    let entry = rythme::index::read_entry(&template.join("packages/mathlib.toml"), "mathlib", true);
-    assert!(entry.is_ok(), "{:?}", entry.err().map(|d| d.message));
-    let workflow = std::fs::read_to_string(template.join(".github/workflows/check.yml")).unwrap();
-    assert!(workflow.contains("xargs rythme publish --verify < changed.txt"), "{workflow}");
-    let readme = std::fs::read_to_string(template.join("README.md")).unwrap();
-    assert!(readme.contains(rythme::index::DEFAULT_INDEX), "the README names the default index");
 }
 
 #[test]

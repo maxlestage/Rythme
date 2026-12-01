@@ -834,7 +834,7 @@ Commands
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
-  rythme add NAME           add a package of the index to the project (rythme search WORDS finds them)
+  rythme add NAME           add a package of the registry to the project (rythme search WORDS finds them)
   rythme learn              guided tour of the language, step by step
   rythme help TOPIC         help on a topic or a function
   rythme explain E003       explain an error code
@@ -861,7 +861,7 @@ Topics (rythme help TOPIC)
   modules     using several files
   system      files, folders, paths, options, input, exit codes
   projects    projects and packages: rythme new, rythme.toml, rythme install
-  packages    the package index: rythme search, add, update, publish
+  packages    the registry of packages: rythme search, add, publish, login
   dates       dates and times: now(), today(), calendar, ISO 8601
   regex       searching, cutting and replacing with regular expressions
   csv         the tables of spreadsheets: csv_parse, csv_records, csv_format
@@ -896,7 +896,7 @@ A specific function: rythme help map
   rythme exercise           自动检查的练习（list、start、check）
   rythme new NAME           创建项目（rythme.toml、src/、tests/）
   rythme install            下载项目的依赖
-  rythme add NAME           把索引中的包加入项目（rythme search 关键词 查找包）
+  rythme add NAME           把注册表中的包加入项目（rythme search 关键词 查找包）
   rythme learn              一步一步的语言导览
   rythme help TOPIC         某个主题或函数的帮助
   rythme explain E003       解释错误代码
@@ -923,7 +923,7 @@ A specific function: rythme help map
   modules     使用多个文件
   system      文件、文件夹、路径、选项、输入、退出码
   projects    项目和包：rythme new、rythme.toml、rythme install
-  packages    包索引：rythme search、add、update、publish
+  packages    包注册表：rythme search、add、publish、login
   dates       日期和时间：now()、today()、日历、ISO 8601
   regex       用正则表达式搜索、切分和替换
   csv         电子表格中的表格：csv_parse、csv_records、csv_format
@@ -2871,17 +2871,19 @@ rythme.toml describes the project:
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
+  plot = { version = "^1.2.0" }
 
-A dependency comes from git, at a `tag` or a `commit`, or from a folder.
-`rythme install` downloads them (with git) and writes rythme.lock, the exact
-commit of each one: keep it with the project, so that everyone gets the
+A dependency comes from git, at a `tag` or a `commit`, from a folder, or
+from the registry (a range of versions: `rythme help packages`).
+`rythme install` downloads them and writes rythme.lock, the exact commit
+or version of each one: keep it with the project, so that everyone gets the
 same code. Then:
 
   use mathlib/vectors       # the file src/vectors.ry of mathlib
   use mathlib               # its program, the `entry` of its rythme.toml
   use hello/greeting        # a file of the project itself, from tests/
 
-A file next to the one that contains `use` comes first. Packages from git
+A file next to the one that contains `use` comes first. Downloaded packages
 are kept in ~/.rythme/packages (or RYTHME_HOME/packages). Finding packages
 by name and sharing yours: `rythme help packages`."#,
             r#"项目和包
@@ -2903,16 +2905,18 @@ rythme.toml 描述了这个项目：
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
+  plot = { version = "^1.2.0" }
 
-依赖来自 git（指定一个 `tag` 或一个 `commit`），或者来自一个文件夹。
-`rythme install` 会（用 git）下载它们，并写入 rythme.lock，记录每个依赖的
-确切提交：请把它和项目放在一起，让每个人都得到相同的代码。然后：
+依赖来自 git（指定一个 `tag` 或一个 `commit`）、来自一个文件夹，
+或者来自注册表（一个版本范围：`rythme help packages`）。
+`rythme install` 会下载它们，并写入 rythme.lock，记录每个依赖的确切
+提交或版本：请把它和项目放在一起，让每个人都得到相同的代码。然后：
 
   use mathlib/vectors       # mathlib 的文件 src/vectors.ry
   use mathlib               # 它的程序，即它的 rythme.toml 中的 `entry`
   use hello/greeting        # 项目自己的一个文件，在 tests/ 中使用
 
-与包含 `use` 的文件在同一位置的文件优先。来自 git 的包保存在
+与包含 `use` 的文件在同一位置的文件优先。下载的包保存在
 ~/.rythme/packages（或 RYTHME_HOME/packages）中。按名字查找包、
 分享你的包：`rythme help packages`。"#,
         ),
@@ -9865,79 +9869,6 @@ found:    {found}"#,
         ("Everything was already up to date", "一切都已经是最新的"),
         ("Updated:", "已更新："),
         ("{} {} (new)", "{} {}（新）"),
-        (
-            r#"THE PACKAGE INDEX
-
-  rythme search vectors      # the packages whose name, description or keywords say it
-  rythme info mathlib        # its description, repository, license, versions
-  rythme add mathlib         # adds `mathlib = { version = "^1.2.0" }` to rythme.toml,
-                             #   then installs it (rythme.lock keeps the exact commit)
-  rythme add mathlib@1.1     # a range of versions of your choice
-  rythme update              # the newest version in the range of each dependency
-  rythme publish             # checks your package, then says how to add it
-
-A dependency from the index gives a range of versions:
-
-  [dependencies]
-  mathlib = { version = "^1.2.0" }    # 1.2.0 or newer, below 2.0.0 (the default)
-  geometry = { version = "~0.3.1" }   # 0.3.x, from 0.3.1
-  tools = { version = "=1.0.0" }      # exactly this one
-
-`rythme install` takes the version of rythme.lock while it is in the range,
-and `rythme update` the newest one; a withdrawn version is never chosen.
-
-The index is a git repository, one file per package (packages/NAME.toml):
-its name, description, repository, license, keywords, and for each version
-its tag, its commit and the checksum of its files. Rythme keeps a copy in
-~/.rythme/index and reads it without a network: `rythme search --update`
-gets the newest one. Another index: `index = "..."` in rythme.toml, or the
-variable RYTHME_INDEX (an address, or a folder of this computer); by
-default https://github.com/maxlestage/rythme-index.
-
-Safety: names are Rythme names (no `/`, no `..`), addresses use https, ssh
-or file://, git runs without hooks, the files of each version must have the
-checksum of the index, and nothing of a package runs when it is installed.
-
-Publishing: tag the version (git tag v1.2.0, git push origin v1.2.0), then
-`rythme publish` checks rythme.toml (description, license, repository),
-`rythme check`, `rythme test` and the tag, and prints the entry to add to
-the index with a pull request. Rythme never sends anything by itself."#,
-            r#"包索引
-
-  rythme search vectors      # 名字、描述或关键词中包含这个词的包
-  rythme info mathlib        # 它的描述、仓库、许可证、版本
-  rythme add mathlib         # 在 rythme.toml 中加入 `mathlib = { version = "^1.2.0" }`，
-                             #   然后安装它（rythme.lock 记下确切的 commit）
-  rythme add mathlib@1.1     # 你自己选择的版本范围
-  rythme update              # 每个依赖在其范围内的最新版本
-  rythme publish             # 检查你的包，然后说明如何把它加入索引
-
-来自索引的依赖给出一个版本范围：
-
-  [dependencies]
-  mathlib = { version = "^1.2.0" }    # 1.2.0 或更新，低于 2.0.0（默认）
-  geometry = { version = "~0.3.1" }   # 0.3.x，从 0.3.1 起
-  tools = { version = "=1.0.0" }      # 正好这个版本
-
-只要 rythme.lock 中的版本还在范围内，`rythme install` 就用它；
-`rythme update` 则取最新的版本；已撤回的版本永远不会被选中。
-
-索引是一个 git 仓库，每个包一个文件（packages/NAME.toml）：包的名字、描述、
-仓库、许可证、关键词，以及每个版本的 tag、commit 和文件的校验和。Rythme 在
-~/.rythme/index 中保存一份副本，不联网也能读取：`rythme search --update`
-获取最新的副本。使用另一个索引：在 rythme.toml 中写 `index = "..."`，或者
-设置变量 RYTHME_INDEX（一个地址，或这台电脑上的一个文件夹）；默认是
-https://github.com/maxlestage/rythme-index。
-
-安全：名字都是 Rythme 名字（不能有 `/` 或 `..`），地址只用 https、ssh 或
-file://，git 运行时不执行 hooks，每个版本的文件必须符合索引中的校验和，安装
-包的时候包里的任何东西都不会运行。
-
-发布：给版本打 tag（git tag v1.2.0，git push origin v1.2.0），然后
-`rythme publish` 会检查 rythme.toml（description、license、repository）、
-`rythme check`、`rythme test` 和 tag，并显示要通过 pull request 加入索引的
-条目。Rythme 从不自己发送任何东西。"#,
-        ),
         ("The index is the folder {url}, where Rythme writes nothing.", "索引是文件夹 {url}，Rythme 不会往里面写任何东西。"),
         ("Create its file {file} with:", "创建它的文件 {file}，内容是："),
         ("Add at the end of its file {file}:", "在它的文件 {file} 末尾加上："),
@@ -10324,32 +10255,10 @@ see `rythme completions --help`"#, r#"{what} 请写 bash、zsh、fish、powershe
         ("no .ry file in `{a}`", "`{a}` 中没有 .ry 文件"),
         ("the standard input cannot be read: {e}", "无法读取标准输入：{e}"),
         // src/cli.rs: the commands of the package index
-        ("search the package index", "在包索引中搜索"),
-        ("what the index says of a package: its versions, repository and license", "索引中关于某个包的信息：版本、仓库和许可证"),
-        ("add a package of the index to the project, then install it", "把索引中的包加入项目，然后安装"),
         ("take the newest versions that the ranges of rythme.toml allow", "采用 rythme.toml 中的版本范围所允许的最新版本"),
-        ("check a package and print its entry for the index (sends nothing)", "检查一个包并打印它在索引中的条目（不发送任何东西）"),
-        (r#"  --update        download the newest copy of the index first
-  --format json   the packages found as JSON
-  Without words, every package of the index."#, r#"  --update        先下载索引的最新副本
-  --format json   以 JSON 输出找到的包
-  不给关键词时，列出索引中的所有包。"#),
-        (r#"  --update        download the newest copy of the index first
-  --format json   the entry of the package as JSON"#, r#"  --update        先下载索引的最新副本
-  --format json   以 JSON 输出包的条目"#),
-        (r#"  NAME@RANGE      a range of versions, like mathlib@1.2; without a range,
-                  the newest version
-  rythme.toml gets the range, rythme.lock the exact commit and its checksum."#, r#"  名称@范围       版本范围，例如 mathlib@1.2；不写范围时
-                  取最新版本
-  rythme.toml 记下范围，rythme.lock 记下确切的提交及其校验和。"#),
         (r#"  Without names, every dependency. rythme.toml does not change;
   rythme.lock gets the new versions."#, r#"  不给名称时，更新所有依赖。rythme.toml 不变；
   rythme.lock 记下新版本。"#),
-        (r#"  Checks rythme.toml, the tag of the version (like v1.2.0), rythme check
-  and rythme test, then prints the entry and the steps of a pull request.
-  --verify FILE...  the index's own check of its entries (packages/NAME.toml)"#, r#"  检查 rythme.toml、版本的标签（例如 v1.2.0）、rythme check
-  和 rythme test，然后打印条目以及提交 pull request 的步骤。
-  --verify 文件...  索引自己对条目的检查（packages/名称.toml）"#),
         (r#"the argument `{shown}` is not valid UTF-8: Rythme reads only names and words written in UTF-8; rename the file, or give the program its input another way"#, r#"参数 `{shown}` 不是有效的 UTF-8：Rythme 只读取用 UTF-8 书写的名称和单词；请重命名该文件，或用其他方式给程序提供输入"#),
         // REBOL: its names, read, the help of its habits, rythme help rebol
         (" Same as: {} (its REBOL names).", " 等同于：{}（它们的 REBOL 名字）。"),
@@ -10500,5 +10409,236 @@ Try it: facile new my-app, then facile dev my-app
 "#, r#"Facile {version} 已安装：{shown}
 试试看：facile new my-app，然后 facile dev my-app
 "#),
+        // The registry of packages: src/registry.rs, src/packages.rs, src/project.rs, src/cli.rs
+        ("search the registry of packages", "在包注册表中搜索"),
+        ("what the registry says of a package: its versions, license and owners", "注册表对一个包的说明：它的版本、许可证和所有者"),
+        ("add a package of the registry to the project, then install it", "把注册表中的包加入项目，然后安装它"),
+        ("check a package, then send it to the registry (--dry-run: only show what it sends)", "检查一个包，然后把它发送到注册表（--dry-run：只显示要发送的内容）"),
+        ("withdraw a version from the registry (--undo brings it back)", "从注册表撤回一个版本（--undo 恢复它）"),
+        ("keep an API token of the registry, read from the standard input", "保存注册表的一个 API 令牌，从标准输入读取"),
+        ("forget the API token of the registry", "忘掉注册表的 API 令牌"),
+        (
+            r#"  --format json   the packages found as JSON
+  --update        with a package index: download its newest copy first
+  Without words, every package (on a registry, the 100 newest)."#,
+            r#"  --format json   以 JSON 输出找到的包
+  --update        使用包索引时：先下载它最新的副本
+  不给关键词时，列出所有包（在注册表上是最新的 100 个）。"#,
+        ),
+        (
+            r#"  --format json   the package and its versions as JSON
+  --update        with a package index: download its newest copy first"#,
+            r#"  --format json   以 JSON 输出包和它的版本
+  --update        使用包索引时：先下载它最新的副本"#,
+        ),
+        (
+            r#"  NAME@RANGE      a range of versions, like mathlib@1.2; without a range,
+                  the newest version
+  rythme.toml gets the range, rythme.lock the exact version and its checksum."#,
+            r#"  NAME@RANGE      一个版本范围，比如 mathlib@1.2；不给范围时，
+                  取最新的版本
+  rythme.toml 记录范围，rythme.lock 记录确切的版本和它的校验和。"#,
+        ),
+        (
+            r#"  Checks rythme.toml, rythme check and rythme test, makes the archive
+  (rythme.toml, the .ry files, README, LICENSE, CHANGELOG), shows its files,
+  then sends it with the token of rythme login (or RYTHME_TOKEN).
+  --dry-run         check and show, send nothing
+  --verify FILE...  with a package index of git: its check of its entries"#,
+            r#"  检查 rythme.toml、rythme check 和 rythme test，制作归档
+  （rythme.toml、.ry 文件、README、LICENSE、CHANGELOG），显示其中的文件，
+  然后用 rythme login 的令牌（或 RYTHME_TOKEN）发送它。
+  --dry-run         只检查和显示，不发送任何东西
+  --verify FILE...  使用 git 包索引时：检查它的条目"#,
+        ),
+        (
+            r#"  A withdrawn version is never chosen again, but the projects whose
+  rythme.lock has it still install it. --undo brings it back. Owners only."#,
+            r#"  撤回的版本再也不会被选中，但 rythme.lock 中有它的项目
+  仍然会安装它。--undo 恢复它。只有所有者可以操作。"#,
+        ),
+        (
+            r#"  Paste a token made on the account page of the registry; it is kept in
+  RYTHME_HOME/credentials.toml, readable only by you. Also: rythme login < file."#,
+            r#"  粘贴在注册表账户页面上创建的令牌；它保存在
+  RYTHME_HOME/credentials.toml 中，只有你能读取。也可以：rythme login < 文件。"#,
+        ),
+        ("no version of `{name}` on the registry {url} fits `{range}`", "注册表 {url} 中没有符合 `{range}` 的 `{name}` 版本"),
+        ("give a `registry` or an `index`, not both", "请给出 `registry` 或 `index`，不要两个都给"),
+        ("`registry` is a registry of packages (https://...), `index` a package index of git or a folder", "`registry` 是一个包注册表（https://...），`index` 是一个 git 包索引或一个文件夹"),
+        ("owners", "所有者"),
+        ("Its page: {}", "它的页面：{}"),
+        ("`{name}` came from {from}: it now comes from the registry", "`{name}` 原来来自 {from}：现在它来自注册表"),
+        ("the registry shows it, and needs it", "注册表会显示它，也需要它"),
+        ("no API token for the registry {url}", "没有注册表 {url} 的 API 令牌"),
+        ("Checking `{name}` {version} before publishing it on {url}", "在把 `{name}` {version} 发布到 {url} 之前进行检查"),
+        (r#"`{f}` cannot go into the archive: a path of at most 512 characters, without `\`, `:` or control characters"#, r#"`{f}` 不能放进归档：路径最多 512 个字符，不能有 `\`、`:` 或控制字符"#),
+        ("{n} files: the registry takes at most {max}", "{n} 个文件：注册表最多接受 {max} 个"),
+        ("The archive {name}-{version}.tar.gz: {n} file(s), {size} bytes", "归档 {name}-{version}.tar.gz：{n} 个文件，{size} 字节"),
+        ("  {f} ({bytes} bytes)", "  {f}（{bytes} 字节）"),
+        ("  checksum: {checksum}", "  校验和：{checksum}"),
+        ("the archive of `{name}` {version} is too large for the registry", "`{name}` {version} 的归档对注册表来说太大了"),
+        ("at most 10 MB, and 64 MB once unpacked", "最多 10 MB，解压后最多 64 MB"),
+        ("Nothing was sent (--dry-run): `rythme publish` sends it to {url}", "什么都没有发送（--dry-run）：`rythme publish` 会把它发送到 {url}"),
+        ("Sending it to {url}", "正在发送到 {url}"),
+        ("✓ Published `{name}` {version} on {url}: {page}", "✓ 已在 {url} 发布 `{name}` {version}：{page}"),
+        ("Anyone can add it to a project with `rythme add {name}`; `rythme yank {name}@{version}` withdraws this version", "任何人都可以用 `rythme add {name}` 把它加入项目；`rythme yank {name}@{version}` 撤回这个版本"),
+        ("which version? Example: rythme yank mathlib@1.2.0 (and rythme yank mathlib@1.2.0 --undo to bring it back)", "哪个版本？例如：rythme yank mathlib@1.2.0（用 rythme yank mathlib@1.2.0 --undo 恢复它）"),
+        ("like `rythme yank {name}@1.2.0`", "比如 `rythme yank {name}@1.2.0`"),
+        ("`{name}` {version} is back on {url}: it can be chosen again", "`{name}` {version} 已在 {url} 恢复：它可以再次被选中"),
+        ("Withdrew `{name}` {version} on {url}: it is no longer chosen, but the projects whose `rythme.lock` has it still install it", "已在 {url} 撤回 `{name}` {version}：它不会再被选中，但 `rythme.lock` 中有它的项目仍然会安装它"),
+        (
+            r#"`rythme login` reads the token from its standard input, never from the command line (`{a}`), which the shell keeps in its history
+run `rythme login`, then paste the token"#,
+            r#"`rythme login` 从标准输入读取令牌，从不从命令行读取（`{a}`），因为 shell 会把命令行保存在历史中
+请运行 `rythme login`，然后粘贴令牌"#,
+        ),
+        ("Paste an API token of {url} (made on {page}), then press Enter:", "请粘贴 {url} 的 API 令牌（在 {page} 创建），然后按回车："),
+        ("no token was given", "没有给出令牌"),
+        ("this is not an API token: one word, without spaces or quotes", "这不是 API 令牌：应该是一个词，没有空格或引号"),
+        ("Token kept for {url} in {shown} (readable only by you)", "已在 {shown} 中保存 {url} 的令牌（只有你能读取）"),
+        ("The variable RYTHME_TOKEN is set: it is used instead", "已设置变量 RYTHME_TOKEN：会使用它"),
+        ("`rythme logout` takes no argument (`{a}`)", "`rythme logout` 不接受参数（`{a}`）"),
+        ("Logged out of {url}: its token was removed from {shown}", "已从 {url} 登出：它的令牌已从 {shown} 中删除"),
+        ("No token was kept for {url}", "没有保存 {url} 的令牌"),
+        ("The variable RYTHME_TOKEN is still set", "变量 RYTHME_TOKEN 仍然设置着"),
+        ("the registry, version {range}", "注册表，版本 {range}"),
+        ("{range} from the registry ({how})", "{range} 来自注册表（{how}）"),
+        ("the registry gives `{dep_name}` {wanted}, but its `rythme.toml` says `{found}` {version}", "注册表给出的是 `{dep_name}` {wanted}，但它的 `rythme.toml` 写的是 `{found}` {version}"),
+        ("tell the maintainers of the registry", "请告诉注册表的维护者"),
+        ("`{u}` is not the address of a registry: write `https://...` (`http://` only for this computer: 127.0.0.1 or localhost)", "`{u}` 不是注册表的地址：请写 `https://...`（`http://` 只用于这台电脑：127.0.0.1 或 localhost）"),
+        ("the program `tar` was not found", "找不到程序 `tar`"),
+        ("Rythme uses tar to make and open the archives of packages", "Rythme 用 tar 制作和打开包的归档"),
+        ("install it: it comes with Windows 10, macOS and Linux", "请安装它：Windows 10、macOS 和 Linux 都自带它"),
+        ("tar failed: {said}", "tar 失败：{said}"),
+        ("set by `registry` in `rythme.toml`", "由 `rythme.toml` 中的 `registry` 指定"),
+        ("set by the variable RYTHME_REGISTRY", "由变量 RYTHME_REGISTRY 指定"),
+        ("the program `curl` was not found", "找不到程序 `curl`"),
+        ("Rythme uses curl to reach the registry of packages", "Rythme 用 curl 访问包注册表"),
+        ("install it: it comes with Windows 10, macOS and most Linux systems (on Debian or Ubuntu: sudo apt install curl)", "请安装它：Windows 10、macOS 和大多数 Linux 系统都自带它（在 Debian 或 Ubuntu 上：sudo apt install curl）"),
+        ("cannot reach the registry {url}", "无法访问注册表 {url}"),
+        ("curl says: {said}", "curl 的输出：{said}"),
+        ("check the connection to the network; with `rythme.lock` and the packages already downloaded, `rythme install` needs no network", "请检查网络连接；有了 `rythme.lock` 和已经下载的包，`rythme install` 不需要网络"),
+        ("the registry {url} refused the API token", "注册表 {url} 拒绝了 API 令牌"),
+        ("you are not an owner of `{name}` on {url}", "你不是 {url} 上 `{name}` 的所有者"),
+        ("only its owners publish and withdraw its versions: choose another `name` in `rythme.toml`, or ask an owner", "只有它的所有者才能发布和撤回它的版本：请在 `rythme.toml` 中换一个 `name`，或者请所有者帮忙"),
+        ("{what} is not on the registry {url}", "{what} 不在注册表 {url} 中"),
+        ("{what} is already published on {url}", "{what} 已经发布在 {url} 上"),
+        ("a published version never changes: raise `version` in `rythme.toml`", "已发布的版本永远不会改变：请在 `rythme.toml` 中提高 `version`"),
+        ("the archive of {what} is too large for the registry", "{what} 的归档对注册表来说太大了"),
+        ("the registry {url} refused {what}", "注册表 {url} 拒绝了 {what}"),
+        ("fix `rythme.toml` as it says, then run `rythme publish` again", "按它说的修改 `rythme.toml`，然后再次运行 `rythme publish`"),
+        ("too many requests to the registry {url}", "对注册表 {url} 的请求太多"),
+        ("wait a minute, then try again", "请等一分钟，然后再试"),
+        ("the registry {url} cannot reach its storage right now", "注册表 {url} 现在无法访问它的存储"),
+        ("try again in a moment", "请稍后再试"),
+        ("the registry {url} refused the request for {what}", "注册表 {url} 拒绝了对 {what} 的请求"),
+        ("the registry {url} answered {status} for {what}", "注册表 {url} 对 {what} 的回答是 {status}"),
+        ("the registry says: {said}", "注册表的回答：{said}"),
+        ("the registry {url} sent an answer that Rythme cannot read", "注册表 {url} 发来了 Rythme 无法读取的回答"),
+        ("check the address of the registry (`registry` in `rythme.toml`, or the variable RYTHME_REGISTRY)", "请检查注册表的地址（`rythme.toml` 中的 `registry`，或变量 RYTHME_REGISTRY）"),
+        ("make an API token on {page}, then give it to `rythme login` (or to the variable RYTHME_TOKEN)", "请在 {page} 创建一个 API 令牌，然后把它交给 `rythme login`（或变量 RYTHME_TOKEN）"),
+        ("no package `{name}` on the registry {url}", "注册表 {url} 中没有包 `{name}`"),
+        ("the registry gives another checksum for `{name}` {version} than `rythme.lock`", "注册表给出的 `{name}` {version} 的校验和与 `rythme.lock` 中的不同"),
+        (
+            r#"expected: {checksum}
+found:    {}"#,
+            r#"期望：{checksum}
+实际：{}"#,
+        ),
+        ("a published version never changes: do not use this version, and tell the maintainers of the registry", "已发布的版本永远不会改变：不要使用这个版本，并告诉注册表的维护者"),
+        ("the archive of `{name}` {version} does not have its checksum", "`{name}` {version} 的归档与它的校验和不符"),
+        (
+            r#"expected: {checksum}
+found:    {found}"#,
+            r#"期望：{checksum}
+实际：{found}"#,
+        ),
+        ("do not use this version; tell the maintainers of the registry", "不要使用这个版本；请告诉注册表的维护者"),
+        ("the archive of `{name}` {version} is refused: {why}", "`{name}` {version} 的归档被拒绝：{why}"),
+        ("more than {MAX_FILES} files", "超过 {MAX_FILES} 个文件"),
+        ("the path `{}` goes out of its folder", "路径 `{}` 超出了它的文件夹"),
+        ("`{}` is not a plain file", "`{}` 不是普通文件"),
+        ("it has no `rythme.toml` at its root", "它的根目录中没有 `rythme.toml`"),
+        ("`{shown}` cannot be read", "无法读取 `{shown}`"),
+        ("delete it, then run `rythme login` again", "请删除它，然后再次运行 `rythme login`"),
+        (
+            r#"PACKAGES AND THE REGISTRY
+
+  rythme search vectors      # the packages whose name, description or keywords say it
+  rythme info mathlib        # its description, license, owners, versions
+  rythme add mathlib         # adds `mathlib = { version = "^1.2.0" }` to rythme.toml,
+                             #   then installs it (rythme.lock keeps the version and its checksum)
+  rythme add mathlib@1.1     # a range of versions of your choice
+  rythme update              # the newest version in the range of each dependency
+  rythme login               # keeps an API token, pasted on the standard input
+  rythme publish             # checks your package, then sends it (--dry-run: only shows it)
+  rythme yank mathlib@1.2.0  # withdraws a version (--undo brings it back)
+
+A dependency from the registry gives a range of versions:
+
+  [dependencies]
+  mathlib = { version = "^1.2.0" }    # 1.2.0 or newer, below 2.0.0 (the default)
+  geometry = { version = "~0.3.1" }   # 0.3.x, from 0.3.1
+  tools = { version = "=1.0.0" }      # exactly this one
+
+`rythme install` takes the version of rythme.lock while it is in the range,
+and `rythme update` the newest one; a withdrawn version is never chosen,
+but a project whose rythme.lock has it still installs it.
+
+The registry is https://rythme-paquets-8920fc92f8df.herokuapp.com, where
+accounts and their API tokens are made. Another one: `registry = "..."`
+in rythme.toml, or the variable RYTHME_REGISTRY. A package index of git or a
+folder, as before: `index = "..."` in rythme.toml, or RYTHME_INDEX.
+
+Safety: names are Rythme names (no `/`, no `..`), the registry is reached
+with https, each archive must have the checksum of the registry (and of
+rythme.lock), its files must stay in their folder, and nothing of a package
+runs when it is installed.
+
+Publishing: make an API token on the account page of the registry, give it
+to `rythme login` (kept in RYTHME_HOME/credentials.toml, readable only by
+you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
+(description, license), `rythme check` and `rythme test`, and sends
+rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
+version never changes."#,
+            r#"包和注册表
+
+  rythme search vectors      # 名字、描述或关键词中含有它的包
+  rythme info mathlib        # 它的描述、许可证、所有者、版本
+  rythme add mathlib         # 把 `mathlib = { version = "^1.2.0" }` 加入 rythme.toml，
+                             #   然后安装它（rythme.lock 保存版本和它的校验和）
+  rythme add mathlib@1.1     # 你自己选择的版本范围
+  rythme update              # 每个依赖在其范围内的最新版本
+  rythme login               # 保存一个 API 令牌，从标准输入粘贴
+  rythme publish             # 检查你的包，然后发送它（--dry-run：只显示它）
+  rythme yank mathlib@1.2.0  # 撤回一个版本（--undo 恢复它）
+
+来自注册表的依赖给出一个版本范围：
+
+  [dependencies]
+  mathlib = { version = "^1.2.0" }    # 1.2.0 或更新，低于 2.0.0（默认）
+  geometry = { version = "~0.3.1" }   # 0.3.x，从 0.3.1 起
+  tools = { version = "=1.0.0" }      # 正好这个版本
+
+只要 rythme.lock 中的版本还在范围内，`rythme install` 就用它，
+`rythme update` 则取最新的版本；撤回的版本永远不会被选中，
+但 rythme.lock 中有它的项目仍然会安装它。
+
+注册表是 https://rythme-paquets-8920fc92f8df.herokuapp.com，账户和它们的
+API 令牌在那里创建。使用别的注册表：在 rythme.toml 中写 `registry = "..."`，
+或设置变量 RYTHME_REGISTRY。和以前一样使用 git 包索引或文件夹：
+在 rythme.toml 中写 `index = "..."`，或设置 RYTHME_INDEX。
+
+安全：名字都是 Rythme 名字（没有 `/`，没有 `..`），通过 https 访问注册表，
+每个归档都必须符合注册表（以及 rythme.lock）给出的校验和，其中的文件必须
+留在自己的文件夹中，安装包时不会运行包里的任何东西。
+
+发布：在注册表的账户页面上创建一个 API 令牌，把它交给 `rythme login`
+（保存在 RYTHME_HOME/credentials.toml 中，只有你能读取；或者使用变量
+RYTHME_TOKEN），然后 `rythme publish` 会检查 rythme.toml（描述、许可证）、
+`rythme check` 和 `rythme test`，并发送 rythme.toml、.ry 文件、README、
+LICENSE 和 CHANGELOG。已发布的版本永远不会改变。"#,
+        ),
     ],
 }

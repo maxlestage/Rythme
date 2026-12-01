@@ -279,6 +279,9 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "pacchetti",
             "pacchetto",
             "パッケージ",
+            "registre",
+            "login",
+            "yank",
         ],
     ),
     (
@@ -513,7 +516,7 @@ Commands
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
-  rythme add NAME           add a package of the index to the project (rythme search WORDS finds them)
+  rythme add NAME           add a package of the registry to the project (rythme search WORDS finds them)
   rythme learn              guided tour of the language, step by step
   rythme help TOPIC         help on a topic or a function
   rythme explain E003       explain an error code
@@ -540,7 +543,7 @@ Topics (rythme help TOPIC)
   modules     using several files
   system      files, folders, paths, options, input, exit codes
   projects    projects and packages: rythme new, rythme.toml, rythme install
-  packages    the package index: rythme search, add, update, publish
+  packages    the registry of packages: rythme search, add, publish, login
   dates       dates and times: now(), today(), calendar, ISO 8601
   regex       searching, cutting and replacing with regular expressions
   csv         the tables of spreadsheets: csv_parse, csv_records, csv_format
@@ -575,7 +578,7 @@ Commandes
   rythme exercise           exercices corrigés automatiquement (list, start, check)
   rythme new NOM            créer un projet (rythme.toml, src/, tests/)
   rythme install            télécharger les dépendances du projet
-  rythme add NOM            ajouter un paquet de l'index au projet (rythme search MOTS les trouve)
+  rythme add NOM            ajouter un paquet du registre au projet (rythme search MOTS les trouve)
   rythme learn              visite guidée du langage, pas à pas
   rythme help SUJET         aide sur un sujet ou une fonction
   rythme explain E003       expliquer un code d'erreur
@@ -602,7 +605,7 @@ Sujets (rythme help SUJET)
   modules     utiliser plusieurs fichiers
   system      fichiers, dossiers, chemins, options, entrée, codes de sortie
   projects    projets et paquets : rythme new, rythme.toml, rythme install
-  packages    l'index des paquets : rythme search, add, update, publish
+  packages    le registre des paquets : rythme search, add, publish, login
   dates       dates et heures : now(), today(), calendrier, ISO 8601
   regex       chercher, découper et remplacer avec des expressions régulières
   csv         les tableaux des tableurs : csv_parse, csv_records, csv_format
@@ -2998,31 +3001,35 @@ rythme.toml describes the project:
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
+  plot = { version = "^1.2.0" }
 
-A dependency comes from git, at a `tag` or a `commit`, or from a folder.
-`rythme install` downloads them (with git) and writes rythme.lock, the exact
-commit of each one: keep it with the project, so that everyone gets the
+A dependency comes from git, at a `tag` or a `commit`, from a folder, or
+from the registry (a range of versions: `rythme help packages`).
+`rythme install` downloads them and writes rythme.lock, the exact commit
+or version of each one: keep it with the project, so that everyone gets the
 same code. Then:
 
   use mathlib/vectors       # the file src/vectors.ry of mathlib
   use mathlib               # its program, the `entry` of its rythme.toml
   use hello/greeting        # a file of the project itself, from tests/
 
-A file next to the one that contains `use` comes first. Packages from git
+A file next to the one that contains `use` comes first. Downloaded packages
 are kept in ~/.rythme/packages (or RYTHME_HOME/packages). Finding packages
 by name and sharing yours: `rythme help packages`."#;
 
-const PACKAGES_EN: &str = r#"THE PACKAGE INDEX
+const PACKAGES_EN: &str = r#"PACKAGES AND THE REGISTRY
 
   rythme search vectors      # the packages whose name, description or keywords say it
-  rythme info mathlib        # its description, repository, license, versions
+  rythme info mathlib        # its description, license, owners, versions
   rythme add mathlib         # adds `mathlib = { version = "^1.2.0" }` to rythme.toml,
-                             #   then installs it (rythme.lock keeps the exact commit)
+                             #   then installs it (rythme.lock keeps the version and its checksum)
   rythme add mathlib@1.1     # a range of versions of your choice
   rythme update              # the newest version in the range of each dependency
-  rythme publish             # checks your package, then says how to add it
+  rythme login               # keeps an API token, pasted on the standard input
+  rythme publish             # checks your package, then sends it (--dry-run: only shows it)
+  rythme yank mathlib@1.2.0  # withdraws a version (--undo brings it back)
 
-A dependency from the index gives a range of versions:
+A dependency from the registry gives a range of versions:
 
   [dependencies]
   mathlib = { version = "^1.2.0" }    # 1.2.0 or newer, below 2.0.0 (the default)
@@ -3030,36 +3037,39 @@ A dependency from the index gives a range of versions:
   tools = { version = "=1.0.0" }      # exactly this one
 
 `rythme install` takes the version of rythme.lock while it is in the range,
-and `rythme update` the newest one; a withdrawn version is never chosen.
+and `rythme update` the newest one; a withdrawn version is never chosen,
+but a project whose rythme.lock has it still installs it.
 
-The index is a git repository, one file per package (packages/NAME.toml):
-its name, description, repository, license, keywords, and for each version
-its tag, its commit and the checksum of its files. Rythme keeps a copy in
-~/.rythme/index and reads it without a network: `rythme search --update`
-gets the newest one. Another index: `index = "..."` in rythme.toml, or the
-variable RYTHME_INDEX (an address, or a folder of this computer); by
-default https://github.com/maxlestage/rythme-index.
+The registry is https://rythme-paquets-8920fc92f8df.herokuapp.com, where
+accounts and their API tokens are made. Another one: `registry = "..."`
+in rythme.toml, or the variable RYTHME_REGISTRY. A package index of git or a
+folder, as before: `index = "..."` in rythme.toml, or RYTHME_INDEX.
 
-Safety: names are Rythme names (no `/`, no `..`), addresses use https, ssh
-or file://, git runs without hooks, the files of each version must have the
-checksum of the index, and nothing of a package runs when it is installed.
+Safety: names are Rythme names (no `/`, no `..`), the registry is reached
+with https, each archive must have the checksum of the registry (and of
+rythme.lock), its files must stay in their folder, and nothing of a package
+runs when it is installed.
 
-Publishing: tag the version (git tag v1.2.0, git push origin v1.2.0), then
-`rythme publish` checks rythme.toml (description, license, repository),
-`rythme check`, `rythme test` and the tag, and prints the entry to add to
-the index with a pull request. Rythme never sends anything by itself."#;
+Publishing: make an API token on the account page of the registry, give it
+to `rythme login` (kept in RYTHME_HOME/credentials.toml, readable only by
+you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
+(description, license), `rythme check` and `rythme test`, and sends
+rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
+version never changes."#;
 
-const PACKAGES_FR: &str = r#"L'INDEX DES PAQUETS
+const PACKAGES_FR: &str = r#"LES PAQUETS ET LE REGISTRE
 
   rythme search vecteurs     # les paquets dont le nom, la description ou les mots-clés le disent
-  rythme info mathlib        # sa description, son dépôt, sa licence, ses versions
+  rythme info mathlib        # sa description, sa licence, ses propriétaires, ses versions
   rythme add mathlib         # ajoute `mathlib = { version = "^1.2.0" }` à rythme.toml,
-                             #   puis l'installe (rythme.lock garde le commit exact)
+                             #   puis l'installe (rythme.lock garde la version et sa somme de contrôle)
   rythme add mathlib@1.1     # un intervalle de versions de votre choix
   rythme update              # la version la plus récente de l'intervalle de chaque dépendance
-  rythme publish             # vérifie votre paquet, puis dit comment l'ajouter
+  rythme login               # garde un jeton d'API, collé sur l'entrée standard
+  rythme publish             # vérifie votre paquet, puis l'envoie (--dry-run : le montre seulement)
+  rythme yank mathlib@1.2.0  # retire une version (--undo la rétablit)
 
-Une dépendance venant de l'index donne un intervalle de versions :
+Une dépendance venant du registre donne un intervalle de versions :
 
   [dependencies]
   mathlib = { version = "^1.2.0" }    # 1.2.0 ou plus récente, sous 2.0.0 (par défaut)
@@ -3068,26 +3078,24 @@ Une dépendance venant de l'index donne un intervalle de versions :
 
 `rythme install` prend la version de rythme.lock tant qu'elle est dans
 l'intervalle, et `rythme update` la plus récente ; une version retirée n'est
-jamais choisie.
+jamais choisie, mais un projet dont le rythme.lock l'a l'installe encore.
 
-L'index est un dépôt git, un fichier par paquet (packages/NOM.toml) : son
-nom, sa description, son dépôt, sa licence, ses mots-clés, et pour chaque
-version son tag, son commit et la somme de contrôle de ses fichiers. Rythme
-en garde une copie dans ~/.rythme/index et la lit sans réseau :
-`rythme search --update` prend la plus récente. Un autre index :
-`index = "..."` dans rythme.toml, ou la variable RYTHME_INDEX (une adresse,
-ou un dossier de cet ordinateur) ; par défaut
-https://github.com/maxlestage/rythme-index.
+Le registre est https://rythme-paquets-8920fc92f8df.herokuapp.com, où se
+créent les comptes et leurs jetons d'API. Un autre : `registry = "..."` dans
+rythme.toml, ou la variable RYTHME_REGISTRY. Un index des paquets de git ou
+un dossier, comme avant : `index = "..."` dans rythme.toml, ou RYTHME_INDEX.
 
-Sécurité : les noms sont des noms Rythme (pas de `/`, pas de `..`), les
-adresses utilisent https, ssh ou file://, git tourne sans hooks, les
-fichiers de chaque version doivent avoir la somme de contrôle de l'index, et
-rien d'un paquet ne tourne quand il est installé.
+Sécurité : les noms sont des noms Rythme (pas de `/`, pas de `..`), le
+registre est joint en https, chaque archive doit avoir la somme de contrôle
+du registre (et de rythme.lock), ses fichiers doivent rester dans leur
+dossier, et rien d'un paquet ne tourne quand il est installé.
 
-Publier : étiquetez la version (git tag v1.2.0, git push origin v1.2.0),
-puis `rythme publish` vérifie rythme.toml (description, licence, dépôt),
-`rythme check`, `rythme test` et le tag, et affiche l'entrée à ajouter à
-l'index par une pull request. Rythme n'envoie jamais rien lui-même."#;
+Publier : créez un jeton d'API sur la page du compte du registre, donnez-le
+à `rythme login` (gardé dans RYTHME_HOME/credentials.toml, lisible par vous
+seul ; ou la variable RYTHME_TOKEN), puis `rythme publish` vérifie
+rythme.toml (description, licence), `rythme check` et `rythme test`, et
+envoie rythme.toml, les fichiers .ry, README, LICENSE et CHANGELOG. Une
+version publiée ne change jamais."#;
 
 const PROJECTS_FR: &str = r#"PROJETS ET PAQUETS
 
@@ -3108,18 +3116,20 @@ rythme.toml décrit le projet :
   [dependencies]
   mathlib = { git = "https://github.com/quelqu-un/mathlib", tag = "v1.0.0" }
   outils = { path = "../outils" }
+  graphes = { version = "^1.2.0" }
 
-Une dépendance vient de git, à un `tag` ou à un `commit`, ou d'un dossier.
-`rythme install` les télécharge (avec git) et écrit rythme.lock, le commit
-exact de chacune : gardez-le avec le projet, pour que tout le monde ait le
-même code. Ensuite :
+Une dépendance vient de git, à un `tag` ou à un `commit`, d'un dossier, ou
+du registre (un intervalle de versions : `rythme help packages`).
+`rythme install` les télécharge et écrit rythme.lock, le commit ou la
+version exacte de chacune : gardez-le avec le projet, pour que tout le monde
+ait le même code. Ensuite :
 
   use mathlib/vecteurs      # le fichier src/vecteurs.ry de mathlib
   use mathlib               # son programme, l'`entry` de son rythme.toml
   use bonjour/salutation    # un fichier du projet lui-même, depuis tests/
 
 Un fichier à côté de celui qui contient `use` passe en premier. Les paquets
-venant de git sont gardés dans ~/.rythme/packages (ou RYTHME_HOME/packages).
+téléchargés sont gardés dans ~/.rythme/packages (ou RYTHME_HOME/packages).
 Trouver des paquets par leur nom et partager les vôtres : `rythme help packages`."#;
 
 const EDITORS_EN: &str = r#"RYTHME IN YOUR EDITOR

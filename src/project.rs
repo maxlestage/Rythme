@@ -8,10 +8,13 @@
 //! project, or the project itself when it is its name. A dependency from
 //! git is downloaded by `rythme install` into a folder of its own, given by
 //! its address and its tag or commit, under `RYTHME_HOME` (`~/.rythme`);
-//! `rythme.lock` keeps the exact commit of each one. A dependency from the
-//! package index (`index.rs`) is a dependency from git at the commit the
-//! index gives for the version chosen, whose files are checked against the
-//! checksum of the index.
+//! `rythme.lock` keeps the exact commit of each one. A dependency with a
+//! `version` comes from the registry (`registry.rs`): the archive of the
+//! version chosen, checked against its checksum and opened into a folder of
+//! its own; `rythme.lock` keeps the version and the checksum. When the
+//! project chooses a package index instead (`index.rs`), it is a dependency
+//! from git at the commit the index gives, whose files are checked against
+//! the checksum of the index.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -20,9 +23,10 @@ use std::process::{Command, Stdio};
 
 use crate::diagnostic::Diagnostic;
 use crate::driver::join_use;
-use crate::index::{self, Index};
+use crate::index;
 use crate::io::out_line;
 use crate::manifest::{self, Dep, IndexLock, Locked, Manifest, Rev, Source, LOCK, MANIFEST};
+use crate::registry::{self, Place, Registry};
 use crate::semver::Version;
 use crate::source::Span;
 
@@ -142,9 +146,10 @@ fn lock_root(m: &Manifest) -> PathBuf {
     })
 }
 
-/// The entry of the `rythme.lock` of `root` for a dependency from the index.
+/// The entry of the `rythme.lock` of `root` for a dependency from the
+/// registry or from the index.
 fn locked_index(root: &Path, name: &str, range: &crate::semver::Range) -> Option<Locked> {
-    let fits = |l: &Locked| l.from_index.as_ref().and_then(|i| Version::parse(&i.version)).is_some_and(|v| range.matches(&v));
+    let fits = |l: &Locked| l.version().and_then(Version::parse).is_some_and(|v| range.matches(&v));
     manifest::load_lock(root).ok()?.into_iter().find(|l| l.name == name && fits(l))
 }
 
@@ -155,18 +160,22 @@ fn dep_dir(m: &Manifest, dep: &Dep) -> Result<Option<PathBuf>, Box<Diagnostic>> 
         Source::Path(p) => Ok(Some(join(&m.dir, p))),
         Source::Git { url, rev } => git_dir(&dep.name, &git_address(url, &m.dir), rev).map(Some),
         Source::Index(range) => match locked_index(&lock_root(m), &dep.name, range) {
+            Some(Locked { from_registry: Some(r), .. }) => registry::install_dir(&dep.name, &r.registry, &r.version, &r.checksum).map(Some),
             Some(l) => git_dir(&dep.name, &l.url, &Rev::Commit(l.commit)).map(Some),
             None => Ok(None),
         },
     }
 }
 
-/// How a dependency is written, for messages: `git https://..., tag v1.0.0`.
-fn origin(dep: &Dep) -> String {
+/// How a dependency of `m` is written, for messages: `git https://..., tag v1.0.0`.
+fn origin(m: &Manifest, dep: &Dep) -> String {
     match &dep.source {
         Source::Path(p) => t!("the folder `{p}`", "le dossier `{p}`"),
         Source::Git { url, rev } => format!("git `{url}`, {rev}"),
-        Source::Index(range) => t!("the package index, version {range}", "l'index des paquets, version {range}"),
+        Source::Index(range) if registry::uses_index(m.registry.as_deref(), m.index.as_deref()) => {
+            t!("the package index, version {range}", "l'index des paquets, version {range}")
+        }
+        Source::Index(range) => t!("the registry, version {range}", "le registre, version {range}"),
     }
 }
 
@@ -192,7 +201,7 @@ fn installed_dir(m: &Manifest, dep: &Dep, at: Span) -> Result<PathBuf, Box<Diagn
         .help(t!("fix its `path` in `rythme.toml`", "corrigez son `path` dans `rythme.toml`")),
         Source::Git { .. } | Source::Index(_) => {
             Diagnostic::error("E025", t!("the package `{name}` is not installed", "le paquet `{name}` n'est pas installé"))
-                .note(t!("`rythme.toml` asks for it from {}", "`rythme.toml` le demande depuis {}", origin(dep)))
+                .note(t!("`rythme.toml` asks for it from {}", "`rythme.toml` le demande depuis {}", origin(m, dep)))
                 .help(place)
         }
     };
@@ -674,21 +683,21 @@ pub(crate) struct Installed {
     pub after: Vec<Locked>,
 }
 
-/// The package index of an installation, found only when a dependency
-/// needs it.
+/// The registry or the package index of an installation, found only when a
+/// dependency needs it.
 struct LazyIndex {
-    /// The `index` of the `rythme.toml` of the project, and its folder.
-    setting: (Option<String>, PathBuf),
-    index: Option<Index>,
+    /// The `registry` and the `index` of the `rythme.toml` of the project, and its folder.
+    setting: (Option<String>, Option<String>, PathBuf),
+    place: Option<Place>,
 }
 
 impl LazyIndex {
-    fn get(&mut self) -> Result<&mut Index, Box<Diagnostic>> {
-        if self.index.is_none() {
-            let (setting, dir) = &self.setting;
-            self.index = Some(Index::new(setting.as_deref().map(|s| (s, dir.as_path())))?);
+    fn get(&mut self) -> Result<&mut Place, Box<Diagnostic>> {
+        if self.place.is_none() {
+            let (registry, index, dir) = &self.setting;
+            self.place = Some(registry::place_for(registry.as_deref(), index.as_deref().map(|s| (s, dir.as_path())))?);
         }
-        Ok(self.index.as_mut().expect("just made"))
+        Ok(self.place.as_mut().expect("just made"))
     }
 }
 
@@ -704,8 +713,14 @@ fn at_dep(d: Box<Diagnostic>, span: Span) -> Box<Diagnostic> {
 /// The version of a dependency from the index to install: the one of
 /// `rythme.lock` while it is in the range (unless `update`), else the
 /// newest one of the index in the range.
-fn pin(name: &str, range: &crate::semver::Range, lock: &[Locked], index: &mut LazyIndex, update: bool) -> Result<Pinned, Box<Diagnostic>> {
-    let address = index.get()?.url.clone();
+fn pin(
+    name: &str,
+    range: &crate::semver::Range,
+    lock: &[Locked],
+    index: &mut index::Index,
+    update: bool,
+) -> Result<Pinned, Box<Diagnostic>> {
+    let address = index.url.clone();
     let kept = lock.iter().filter(|_| !update).find_map(|l| {
         let i = l.from_index.as_ref().filter(|i| l.name == name && i.index == address)?;
         Version::parse(&i.version).filter(|v| range.matches(v))?;
@@ -718,12 +733,11 @@ fn pin(name: &str, range: &crate::semver::Range, lock: &[Locked], index: &mut La
     if let Some(p) = kept {
         return Ok(p);
     }
-    let index = index.get()?;
     if update {
         index.refresh()?;
     }
     let entry = index.find(name)?;
-    let Some(release) = index::choose(&entry, range) else { return Err(index::no_version(&entry, range)) };
+    let Some(release) = index::choose(&entry, range) else { return Err(index::no_version(&entry, range, None)) };
     Ok(Pinned {
         version: release.version.to_string(),
         url: entry.repository.clone(),
@@ -731,6 +745,30 @@ fn pin(name: &str, range: &crate::semver::Range, lock: &[Locked], index: &mut La
         commit: release.commit.clone(),
         checksum: release.checksum.clone(),
     })
+}
+
+/// The version of a dependency from the registry to install, and the
+/// checksum of its archive: the one of `rythme.lock` while it is in the range
+/// (unless `update`; even withdrawn), else the newest one of the registry in
+/// the range, not withdrawn. Says whether it comes from `rythme.lock`.
+fn pin_registry(
+    name: &str,
+    range: &crate::semver::Range,
+    lock: &[Locked],
+    reg: &Registry,
+    update: bool,
+) -> Result<(String, String, bool), Box<Diagnostic>> {
+    let kept = lock.iter().filter(|_| !update).find_map(|l| {
+        let r = l.from_registry.as_ref().filter(|r| l.name == name && r.registry == reg.url)?;
+        Version::parse(&r.version).filter(|v| range.matches(v))?;
+        Some((r.version.clone(), r.checksum.clone(), true))
+    });
+    if let Some(p) = kept {
+        return Ok(p);
+    }
+    let entry = reg.find(name)?;
+    let Some(release) = index::choose(&entry, range) else { return Err(index::no_version(&entry, range, Some(&reg.url))) };
+    Ok((release.version.to_string(), release.checksum.clone(), false))
 }
 
 /// Installs the dependencies of the project; `update`: the packages to take
@@ -751,7 +789,7 @@ pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagno
         out_line(&t!("Installing the dependencies of `{name}`", "Installation des dépendances de `{name}`"));
     }
     let updating = |n: &str| update.is_some_and(|names| names.is_empty() || names.iter().any(|u| u == n));
-    let mut index = LazyIndex { setting: (m.index.clone(), m.dir.clone()), index: None };
+    let mut index = LazyIndex { setting: (m.registry.clone(), m.index.clone(), m.dir.clone()), place: None };
     let mut queue: Vec<(Manifest, usize)> = Vec::new();
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let mut locked: Vec<Locked> = Vec::new();
@@ -762,20 +800,37 @@ pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagno
         let Some(dep) = owner.deps.get(next) else { continue };
         let (dep_name, dep_span) = (dep.name.clone(), dep.span);
         let mut from_index = None;
+        let mut from_registry = None;
         let (dir, line) = match &dep.source {
+            Source::Index(range) if matches!(index.get().map_err(|d| at_dep(d, dep.span))?, Place::Registry(_)) => {
+                let Ok(Place::Registry(reg)) = index.get() else { continue };
+                let (version, checksum, locked_there) =
+                    pin_registry(&dep_name, range, &lock, reg, updating(&dep_name)).map_err(|d| at_dep(d, dep.span))?;
+                let downloaded = reg.fetch(&dep_name, &version, &checksum, locked_there).map_err(|d| at_dep(d, dep.span))?;
+                let how = if downloaded { t!("downloaded", "téléchargé") } else { t!("already there", "déjà là") };
+                let entry = Locked::registry(&dep_name, &version, &reg.url, &checksum);
+                if !locked.contains(&entry) {
+                    locked.push(entry);
+                }
+                let dir = registry::install_dir(&dep_name, &reg.url, &version, &checksum)?;
+                from_registry = Some(version);
+                (dir, t!("{range} from the registry ({how})", "{range} depuis le registre ({how})"))
+            }
             Source::Index(range) => {
-                let pinned = pin(&dep_name, range, &lock, &mut index, updating(&dep_name)).map_err(|d| at_dep(d, dep.span))?;
+                let Ok(Place::Index(idx)) = index.get() else { continue };
+                let pinned = pin(&dep_name, range, &lock, idx, updating(&dep_name)).map_err(|d| at_dep(d, dep.span))?;
                 let downloaded = fetch_index(&dep_name, &pinned).map_err(|d| at_dep(d, dep.span))?;
                 let short: String = pinned.commit.chars().take(7).collect();
                 let how = if downloaded { t!("downloaded", "téléchargé") } else { t!("already there", "déjà là") };
                 let rev = pinned.tag.clone().map_or_else(|| Rev::Commit(pinned.commit.clone()), Rev::Tag);
-                let address = index.get()?.url.clone();
+                let address = idx.url.clone();
                 let entry = Locked {
                     name: dep_name.clone(),
                     url: pinned.url.clone(),
                     rev,
                     commit: pinned.commit.clone(),
                     from_index: Some(IndexLock { version: pinned.version.clone(), index: address, checksum: pinned.checksum.clone() }),
+                    from_registry: None,
                 };
                 if !locked.contains(&entry) {
                     locked.push(entry);
@@ -800,13 +855,20 @@ pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagno
             }
             Source::Git { url, rev } => {
                 let again = updating(&dep_name);
-                let wanted = |l: &&Locked| l.url == *url && l.rev == *rev && l.from_index.is_none() && !again;
+                let wanted = |l: &&Locked| l.url == *url && l.rev == *rev && l.from_index.is_none() && l.from_registry.is_none() && !again;
                 let before = lock.iter().find(wanted).map(|l| l.commit.as_str());
                 let fresh = again && matches!(rev, Rev::Tag(_));
                 let (commit, downloaded) = fetch(&dep_name, url, rev, &owner.dir, before, fresh).map_err(|d| Box::new(d.at(dep.span)))?;
                 let short: String = commit.chars().take(7).collect();
                 let how = if downloaded { t!("downloaded", "téléchargé") } else { t!("already there", "déjà là") };
-                let entry = Locked { name: dep_name.clone(), url: url.clone(), rev: rev.clone(), commit: commit.clone(), from_index: None };
+                let entry = Locked {
+                    name: dep_name.clone(),
+                    url: url.clone(),
+                    rev: rev.clone(),
+                    commit: commit.clone(),
+                    from_index: None,
+                    from_registry: None,
+                };
                 if !locked.contains(&entry) {
                     locked.push(entry);
                 }
@@ -836,6 +898,17 @@ pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagno
                 .boxed());
         }
         let sub = manifest::load(&dir)?;
+        if let Some(wanted) = from_registry.filter(|v| *v != sub.version || sub.name != dep_name) {
+            let (found, version) = (&sub.name, &sub.version);
+            let d = Diagnostic::error(
+                "E025",
+                t!(
+                    "the registry gives `{dep_name}` {wanted}, but its `rythme.toml` says `{found}` {version}",
+                    "le registre donne `{dep_name}` {wanted}, mais son `rythme.toml` dit `{found}` {version}"
+                ),
+            );
+            return Err(d.at(dep_span).help(t!("tell the maintainers of the registry", "prévenez les responsables du registre")).boxed());
+        }
         if let Some(wanted) = from_index.filter(|v| *v != sub.version || sub.name != dep_name) {
             let (found, version) = (&sub.name, &sub.version);
             let d = Diagnostic::error(
@@ -859,7 +932,7 @@ pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagno
     }
     let lock_path = root.join(LOCK);
     if !locked.is_empty() || lock_path.is_file() {
-        locked.sort_by(|a, b| (&a.name, &a.url, &a.commit).cmp(&(&b.name, &b.url, &b.commit)));
+        locked.sort_by(|a, b| (&a.name, &a.url, &a.commit, a.version()).cmp(&(&b.name, &b.url, &b.commit, b.version())));
         let text = manifest::lock_text(&locked);
         // Written again only when something changed (not for the language of its comments).
         if lock != locked || !lock_path.is_file() {
@@ -938,15 +1011,16 @@ pub fn update_command(args: &[String]) -> i32 {
 
 /// What changed in `rythme.lock`: `mathlib 1.0.0 → 1.2.0`.
 fn changes(before: &[Locked], after: &[Locked]) -> Vec<String> {
-    let what = |l: &Locked| match &l.from_index {
-        Some(i) => i.version.clone(),
+    let what = |l: &Locked| match l.version() {
+        Some(v) => v.to_string(),
         None => format!("{} ({})", l.rev, l.commit.chars().take(7).collect::<String>()),
     };
+    let kind = |l: &Locked| (l.from_index.is_some(), l.from_registry.is_some());
     let mut out = Vec::new();
     for a in after {
-        let same_kind = |b: &&Locked| b.name == a.name && b.from_index.is_some() == a.from_index.is_some();
+        let same_kind = |b: &&Locked| b.name == a.name && kind(b) == kind(a);
         match before.iter().find(same_kind) {
-            Some(b) if b.commit == a.commit => {}
+            Some(b) if b.commit == a.commit && b.from_registry == a.from_registry => {}
             Some(b) => out.push(format!("{} {} → {}", a.name, what(b), what(a))),
             None => out.push(t!("{} {} (new)", "{} {} (nouveau)", a.name, what(a))),
         }

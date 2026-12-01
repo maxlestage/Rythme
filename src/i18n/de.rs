@@ -834,7 +834,7 @@ Commands
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
-  rythme add NAME           add a package of the index to the project (rythme search WORDS finds them)
+  rythme add NAME           add a package of the registry to the project (rythme search WORDS finds them)
   rythme learn              guided tour of the language, step by step
   rythme help TOPIC         help on a topic or a function
   rythme explain E003       explain an error code
@@ -861,7 +861,7 @@ Topics (rythme help TOPIC)
   modules     using several files
   system      files, folders, paths, options, input, exit codes
   projects    projects and packages: rythme new, rythme.toml, rythme install
-  packages    the package index: rythme search, add, update, publish
+  packages    the registry of packages: rythme search, add, publish, login
   dates       dates and times: now(), today(), calendar, ISO 8601
   regex       searching, cutting and replacing with regular expressions
   csv         the tables of spreadsheets: csv_parse, csv_records, csv_format
@@ -896,7 +896,7 @@ Befehle
   rythme exercise           automatisch geprüfte Übungen (list, start, check)
   rythme new NAME           ein Projekt anlegen (rythme.toml, src/, tests/)
   rythme install            die Abhängigkeiten des Projekts herunterladen
-  rythme add NAME           ein Paket aus dem Index zum Projekt hinzufügen (rythme search WÖRTER findet sie)
+  rythme add NAME           ein Paket aus der Registry zum Projekt hinzufügen (rythme search WÖRTER findet sie)
   rythme learn              geführte Tour durch die Sprache, Schritt für Schritt
   rythme help THEMA         Hilfe zu einem Thema oder einer Funktion
   rythme explain E003       einen Fehlercode erklären
@@ -923,7 +923,7 @@ Themen (rythme help THEMA)
   modules     mehrere Dateien verwenden
   system      Dateien, Ordner, Pfade, Optionen, Eingabe, Exit-Codes
   projects    Projekte und Pakete: rythme new, rythme.toml, rythme install
-  packages    der Paketindex: rythme search, add, update, publish
+  packages    die Paket-Registry: rythme search, add, publish, login
   dates       Datum und Uhrzeit: now(), today(), Kalender, ISO 8601
   regex       mit regulären Ausdrücken suchen, zerlegen und ersetzen
   csv         die Tabellen der Tabellenkalkulation: csv_parse, csv_records, csv_format
@@ -2884,17 +2884,19 @@ rythme.toml describes the project:
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
+  plot = { version = "^1.2.0" }
 
-A dependency comes from git, at a `tag` or a `commit`, or from a folder.
-`rythme install` downloads them (with git) and writes rythme.lock, the exact
-commit of each one: keep it with the project, so that everyone gets the
+A dependency comes from git, at a `tag` or a `commit`, from a folder, or
+from the registry (a range of versions: `rythme help packages`).
+`rythme install` downloads them and writes rythme.lock, the exact commit
+or version of each one: keep it with the project, so that everyone gets the
 same code. Then:
 
   use mathlib/vectors       # the file src/vectors.ry of mathlib
   use mathlib               # its program, the `entry` of its rythme.toml
   use hello/greeting        # a file of the project itself, from tests/
 
-A file next to the one that contains `use` comes first. Packages from git
+A file next to the one that contains `use` comes first. Downloaded packages
 are kept in ~/.rythme/packages (or RYTHME_HOME/packages). Finding packages
 by name and sharing yours: `rythme help packages`."#,
             r#"PROJEKTE UND PAKETE
@@ -2916,19 +2918,21 @@ rythme.toml beschreibt das Projekt:
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
+  plot = { version = "^1.2.0" }
 
-Eine Abhängigkeit kommt aus git, bei einem `tag` oder einem `commit`, oder aus
-einem Ordner. `rythme install` lädt sie herunter (mit git) und schreibt
-rythme.lock, den genauen Commit jeder einzelnen: behalte die Datei im Projekt,
+Eine Abhängigkeit kommt aus git, bei einem `tag` oder einem `commit`, aus
+einem Ordner oder aus der Registry (ein Versionsbereich: `rythme help packages`).
+`rythme install` lädt sie herunter und schreibt rythme.lock, den genauen
+Commit oder die genaue Version jeder einzelnen: behalte die Datei im Projekt,
 damit alle denselben Code bekommen. Dann:
 
   use mathlib/vectors       # die Datei src/vectors.ry von mathlib
   use mathlib               # sein Programm, der `entry` seiner rythme.toml
   use hello/gruss           # eine Datei des Projekts selbst, aus tests/
 
-Eine Datei neben der Datei, die `use` enthält, hat Vorrang. Pakete aus git
-werden in ~/.rythme/packages aufbewahrt (oder RYTHME_HOME/packages). Pakete nach
-Namen finden und deine teilen: `rythme help packages`."#,
+Eine Datei neben der Datei, die `use` enthält, hat Vorrang. Heruntergeladene
+Pakete werden in ~/.rythme/packages aufbewahrt (oder RYTHME_HOME/packages). Pakete
+nach Namen finden und deine teilen: `rythme help packages`."#,
         ),
         (
             r#"DATES AND TIMES
@@ -10134,84 +10138,6 @@ gefunden: {found}"#,
         ("Everything was already up to date", "Alles war schon auf dem neuesten Stand"),
         ("Updated:", "Aktualisiert:"),
         ("{} {} (new)", "{} {} (neu)"),
-        (
-            r#"THE PACKAGE INDEX
-
-  rythme search vectors      # the packages whose name, description or keywords say it
-  rythme info mathlib        # its description, repository, license, versions
-  rythme add mathlib         # adds `mathlib = { version = "^1.2.0" }` to rythme.toml,
-                             #   then installs it (rythme.lock keeps the exact commit)
-  rythme add mathlib@1.1     # a range of versions of your choice
-  rythme update              # the newest version in the range of each dependency
-  rythme publish             # checks your package, then says how to add it
-
-A dependency from the index gives a range of versions:
-
-  [dependencies]
-  mathlib = { version = "^1.2.0" }    # 1.2.0 or newer, below 2.0.0 (the default)
-  geometry = { version = "~0.3.1" }   # 0.3.x, from 0.3.1
-  tools = { version = "=1.0.0" }      # exactly this one
-
-`rythme install` takes the version of rythme.lock while it is in the range,
-and `rythme update` the newest one; a withdrawn version is never chosen.
-
-The index is a git repository, one file per package (packages/NAME.toml):
-its name, description, repository, license, keywords, and for each version
-its tag, its commit and the checksum of its files. Rythme keeps a copy in
-~/.rythme/index and reads it without a network: `rythme search --update`
-gets the newest one. Another index: `index = "..."` in rythme.toml, or the
-variable RYTHME_INDEX (an address, or a folder of this computer); by
-default https://github.com/maxlestage/rythme-index.
-
-Safety: names are Rythme names (no `/`, no `..`), addresses use https, ssh
-or file://, git runs without hooks, the files of each version must have the
-checksum of the index, and nothing of a package runs when it is installed.
-
-Publishing: tag the version (git tag v1.2.0, git push origin v1.2.0), then
-`rythme publish` checks rythme.toml (description, license, repository),
-`rythme check`, `rythme test` and the tag, and prints the entry to add to
-the index with a pull request. Rythme never sends anything by itself."#,
-            r#"DER PAKETINDEX
-
-  rythme search vektoren     # die Pakete, deren Name, Beschreibung oder Stichwörter es sagen
-  rythme info mathlib        # seine Beschreibung, sein Repository, seine Lizenz, seine Versionen
-  rythme add mathlib         # fügt `mathlib = { version = "^1.2.0" }` zu rythme.toml hinzu,
-                             #   dann installiert es (rythme.lock behält den genauen Commit)
-  rythme add mathlib@1.1     # ein Versionsbereich deiner Wahl
-  rythme update              # die neueste Version im Bereich jeder Abhängigkeit
-  rythme publish             # prüft dein Paket, dann sagt es, wie man es hinzufügt
-
-Eine Abhängigkeit aus dem Index gibt einen Versionsbereich an:
-
-  [dependencies]
-  mathlib = { version = "^1.2.0" }    # 1.2.0 oder neuer, unter 2.0.0 (der Standard)
-  geometrie = { version = "~0.3.1" }  # 0.3.x, ab 0.3.1
-  werkzeuge = { version = "=1.0.0" }  # genau diese
-
-`rythme install` nimmt die Version aus rythme.lock, solange sie im Bereich
-liegt, und `rythme update` die neueste; eine zurückgezogene Version wird nie
-gewählt.
-
-Der Index ist ein git-Repository, eine Datei pro Paket (packages/NAME.toml):
-sein Name, seine Beschreibung, sein Repository, seine Lizenz, seine
-Stichwörter und für jede Version ihr Tag, ihr Commit und die Prüfsumme ihrer
-Dateien. Rythme behält eine Kopie in ~/.rythme/index und liest sie ohne
-Netzwerk: `rythme search --update` holt die neueste. Ein anderer Index:
-`index = "..."` in rythme.toml oder die Variable RYTHME_INDEX (eine Adresse
-oder ein Ordner dieses Computers); standardmäßig
-https://github.com/maxlestage/rythme-index.
-
-Sicherheit: Namen sind Rythme-Namen (kein `/`, kein `..`), Adressen benutzen
-https, ssh oder file://, git läuft ohne Hooks, die Dateien jeder Version
-müssen die Prüfsumme des Index haben, und nichts von einem Paket läuft, wenn
-es installiert wird.
-
-Veröffentlichen: tagge die Version (git tag v1.2.0, git push origin v1.2.0),
-dann prüft `rythme publish` rythme.toml (description, license, repository),
-`rythme check`, `rythme test` und den Tag und zeigt den Eintrag, der mit
-einem Pull Request zum Index hinzugefügt wird. Rythme sendet nie selbst
-etwas."#,
-        ),
         ("The index is the folder {url}, where Rythme writes nothing.", "Der Index ist der Ordner {url}, in den Rythme nichts schreibt."),
         ("Create its file {file} with:", "Erstelle seine Datei {file} mit:"),
         ("Add at the end of its file {file}:", "Füg am Ende seiner Datei {file} hinzu:"),
@@ -10598,32 +10524,10 @@ siehe `rythme completions --help`"#),
         ("no .ry file in `{a}`", "keine .ry-Datei in `{a}`"),
         ("the standard input cannot be read: {e}", "die Standardeingabe kann nicht gelesen werden: {e}"),
         // src/cli.rs: the commands of the package index
-        ("search the package index", "im Paketindex suchen"),
-        ("what the index says of a package: its versions, repository and license", "was der Index über ein Paket sagt: seine Versionen, sein Repository und seine Lizenz"),
-        ("add a package of the index to the project, then install it", "ein Paket aus dem Index zum Projekt hinzufügen und dann installieren"),
         ("take the newest versions that the ranges of rythme.toml allow", "die neuesten Versionen nehmen, die die Bereiche in rythme.toml erlauben"),
-        ("check a package and print its entry for the index (sends nothing)", "ein Paket prüfen und seinen Eintrag für den Index ausgeben (sendet nichts)"),
-        (r#"  --update        download the newest copy of the index first
-  --format json   the packages found as JSON
-  Without words, every package of the index."#, r#"  --update        zuerst die neueste Kopie des Index herunterladen
-  --format json   die gefundenen Pakete als JSON
-  Ohne Wörter alle Pakete des Index."#),
-        (r#"  --update        download the newest copy of the index first
-  --format json   the entry of the package as JSON"#, r#"  --update        zuerst die neueste Kopie des Index herunterladen
-  --format json   der Eintrag des Pakets als JSON"#),
-        (r#"  NAME@RANGE      a range of versions, like mathlib@1.2; without a range,
-                  the newest version
-  rythme.toml gets the range, rythme.lock the exact commit and its checksum."#, r#"  NAME@BEREICH    ein Bereich von Versionen, wie mathlib@1.2; ohne Bereich
-                  die neueste Version
-  rythme.toml bekommt den Bereich, rythme.lock den genauen Commit und seine Prüfsumme."#),
         (r#"  Without names, every dependency. rythme.toml does not change;
   rythme.lock gets the new versions."#, r#"  Ohne Namen alle Abhängigkeiten. rythme.toml ändert sich nicht;
   rythme.lock bekommt die neuen Versionen."#),
-        (r#"  Checks rythme.toml, the tag of the version (like v1.2.0), rythme check
-  and rythme test, then prints the entry and the steps of a pull request.
-  --verify FILE...  the index's own check of its entries (packages/NAME.toml)"#, r#"  Prüft rythme.toml, das Tag der Version (wie v1.2.0), rythme check
-  und rythme test, und gibt dann den Eintrag und die Schritte eines Pull Requests aus.
-  --verify DATEI...  die eigene Prüfung der Einträge durch den Index (packages/NAME.toml)"#),
         (r#"the argument `{shown}` is not valid UTF-8: Rythme reads only names and words written in UTF-8; rename the file, or give the program its input another way"#, r#"das Argument `{shown}` ist kein gültiges UTF-8: Rythme liest nur Namen und Wörter in UTF-8; benennen Sie die Datei um, oder geben Sie dem Programm seine Eingabe auf andere Weise"#),
         // REBOL: its names, read, the help of its habits, rythme help rebol
         (" Same as: {} (its REBOL names).", " Dasselbe wie: {} (die REBOL-Namen)."),
@@ -10779,5 +10683,239 @@ Try it: facile new my-app, then facile dev my-app
 "#, r#"Facile {version} ist installiert: {shown}
 Probier es aus: facile new meine-app, dann facile dev meine-app
 "#),
+        // The registry of packages: src/registry.rs, src/packages.rs, src/project.rs, src/cli.rs
+        ("search the registry of packages", "in der Paket-Registry suchen"),
+        ("what the registry says of a package: its versions, license and owners", "was die Registry über ein Paket sagt: seine Versionen, Lizenz und Eigentümer"),
+        ("add a package of the registry to the project, then install it", "ein Paket aus der Registry zum Projekt hinzufügen und dann installieren"),
+        ("check a package, then send it to the registry (--dry-run: only show what it sends)", "ein Paket prüfen und dann an die Registry senden (--dry-run: nur zeigen, was gesendet würde)"),
+        ("withdraw a version from the registry (--undo brings it back)", "eine Version aus der Registry zurückziehen (--undo stellt sie wieder her)"),
+        ("keep an API token of the registry, read from the standard input", "ein API-Token der Registry aufbewahren, von der Standardeingabe gelesen"),
+        ("forget the API token of the registry", "das API-Token der Registry vergessen"),
+        (
+            r#"  --format json   the packages found as JSON
+  --update        with a package index: download its newest copy first
+  Without words, every package (on a registry, the 100 newest)."#,
+            r#"  --format json   die gefundenen Pakete als JSON
+  --update        mit einem Paketindex: zuerst seine neueste Kopie herunterladen
+  Ohne Wörter alle Pakete (bei einer Registry die 100 neuesten)."#,
+        ),
+        (
+            r#"  --format json   the package and its versions as JSON
+  --update        with a package index: download its newest copy first"#,
+            r#"  --format json   das Paket und seine Versionen als JSON
+  --update        mit einem Paketindex: zuerst seine neueste Kopie herunterladen"#,
+        ),
+        (
+            r#"  NAME@RANGE      a range of versions, like mathlib@1.2; without a range,
+                  the newest version
+  rythme.toml gets the range, rythme.lock the exact version and its checksum."#,
+            r#"  NAME@BEREICH    ein Versionsbereich, wie mathlib@1.2; ohne Bereich
+                  die neueste Version
+  rythme.toml bekommt den Bereich, rythme.lock die genaue Version und ihre Prüfsumme."#,
+        ),
+        (
+            r#"  Checks rythme.toml, rythme check and rythme test, makes the archive
+  (rythme.toml, the .ry files, README, LICENSE, CHANGELOG), shows its files,
+  then sends it with the token of rythme login (or RYTHME_TOKEN).
+  --dry-run         check and show, send nothing
+  --verify FILE...  with a package index of git: its check of its entries"#,
+            r#"  Prüft rythme.toml, rythme check und rythme test, erstellt das Archiv
+  (rythme.toml, die .ry-Dateien, README, LICENSE, CHANGELOG), zeigt seine
+  Dateien und sendet es dann mit dem Token von rythme login (oder RYTHME_TOKEN).
+  --dry-run         prüfen und zeigen, nichts senden
+  --verify DATEI...  mit einem Paketindex aus git: die Prüfung seiner Einträge"#,
+        ),
+        (
+            r#"  A withdrawn version is never chosen again, but the projects whose
+  rythme.lock has it still install it. --undo brings it back. Owners only."#,
+            r#"  Eine zurückgezogene Version wird nie wieder gewählt, aber Projekte, deren
+  rythme.lock sie enthält, installieren sie weiterhin. --undo stellt sie wieder her. Nur Eigentümer."#,
+        ),
+        (
+            r#"  Paste a token made on the account page of the registry; it is kept in
+  RYTHME_HOME/credentials.toml, readable only by you. Also: rythme login < file."#,
+            r#"  Füge ein Token ein, das auf der Kontoseite der Registry erstellt wurde; es wird in
+  RYTHME_HOME/credentials.toml aufbewahrt, nur für dich lesbar. Auch: rythme login < datei."#,
+        ),
+        ("no version of `{name}` on the registry {url} fits `{range}`", "keine Version von `{name}` in der Registry {url} passt zu `{range}`"),
+        ("give a `registry` or an `index`, not both", "gib eine `registry` oder einen `index` an, nicht beides"),
+        ("`registry` is a registry of packages (https://...), `index` a package index of git or a folder", "`registry` ist eine Paket-Registry (https://...), `index` ein Paketindex aus git oder ein Ordner"),
+        ("owners", "Eigentümer"),
+        ("Its page: {}", "Seine Seite: {}"),
+        ("`{name}` came from {from}: it now comes from the registry", "`{name}` kam aus {from}: jetzt kommt es aus der Registry"),
+        ("the registry shows it, and needs it", "die Registry zeigt es an und braucht es"),
+        ("no API token for the registry {url}", "kein API-Token für die Registry {url}"),
+        ("Checking `{name}` {version} before publishing it on {url}", "Prüfe `{name}` {version}, bevor es auf {url} veröffentlicht wird"),
+        (r#"`{f}` cannot go into the archive: a path of at most 512 characters, without `\`, `:` or control characters"#, r#"`{f}` kann nicht ins Archiv: ein Pfad mit höchstens 512 Zeichen, ohne `\`, `:` oder Steuerzeichen"#),
+        ("{n} files: the registry takes at most {max}", "{n} Dateien: die Registry nimmt höchstens {max}"),
+        ("The archive {name}-{version}.tar.gz: {n} file(s), {size} bytes", "Das Archiv {name}-{version}.tar.gz: {n} Datei(en), {size} Bytes"),
+        ("  {f} ({bytes} bytes)", "  {f} ({bytes} Bytes)"),
+        ("  checksum: {checksum}", "  Prüfsumme: {checksum}"),
+        ("the archive of `{name}` {version} is too large for the registry", "das Archiv von `{name}` {version} ist zu groß für die Registry"),
+        ("at most 10 MB, and 64 MB once unpacked", "höchstens 10 MB, und 64 MB entpackt"),
+        ("Nothing was sent (--dry-run): `rythme publish` sends it to {url}", "Nichts wurde gesendet (--dry-run): `rythme publish` sendet es an {url}"),
+        ("Sending it to {url}", "Sende es an {url}"),
+        ("✓ Published `{name}` {version} on {url}: {page}", "✓ `{name}` {version} auf {url} veröffentlicht: {page}"),
+        ("Anyone can add it to a project with `rythme add {name}`; `rythme yank {name}@{version}` withdraws this version", "Jeder kann es mit `rythme add {name}` zu einem Projekt hinzufügen; `rythme yank {name}@{version}` zieht diese Version zurück"),
+        ("which version? Example: rythme yank mathlib@1.2.0 (and rythme yank mathlib@1.2.0 --undo to bring it back)", "welche Version? Beispiel: rythme yank mathlib@1.2.0 (und rythme yank mathlib@1.2.0 --undo, um sie wiederherzustellen)"),
+        ("like `rythme yank {name}@1.2.0`", "wie `rythme yank {name}@1.2.0`"),
+        ("`{name}` {version} is back on {url}: it can be chosen again", "`{name}` {version} ist wieder auf {url}: es kann wieder gewählt werden"),
+        ("Withdrew `{name}` {version} on {url}: it is no longer chosen, but the projects whose `rythme.lock` has it still install it", "`{name}` {version} auf {url} zurückgezogen: es wird nicht mehr gewählt, aber Projekte, deren `rythme.lock` es enthält, installieren es weiterhin"),
+        (
+            r#"`rythme login` reads the token from its standard input, never from the command line (`{a}`), which the shell keeps in its history
+run `rythme login`, then paste the token"#,
+            r#"`rythme login` liest das Token von seiner Standardeingabe, nie von der Befehlszeile (`{a}`), die die Shell in ihrem Verlauf behält
+starte `rythme login` und füge dann das Token ein"#,
+        ),
+        ("Paste an API token of {url} (made on {page}), then press Enter:", "Füge ein API-Token von {url} ein (erstellt auf {page}) und drück dann Enter:"),
+        ("no token was given", "es wurde kein Token angegeben"),
+        ("this is not an API token: one word, without spaces or quotes", "das ist kein API-Token: ein einziges Wort, ohne Leerzeichen oder Anführungszeichen"),
+        ("Token kept for {url} in {shown} (readable only by you)", "Token für {url} in {shown} aufbewahrt (nur für dich lesbar)"),
+        ("The variable RYTHME_TOKEN is set: it is used instead", "Die Variable RYTHME_TOKEN ist gesetzt: sie wird stattdessen verwendet"),
+        ("`rythme logout` takes no argument (`{a}`)", "`rythme logout` nimmt kein Argument (`{a}`)"),
+        ("Logged out of {url}: its token was removed from {shown}", "Von {url} abgemeldet: sein Token wurde aus {shown} entfernt"),
+        ("No token was kept for {url}", "Für {url} war kein Token aufbewahrt"),
+        ("The variable RYTHME_TOKEN is still set", "Die Variable RYTHME_TOKEN ist noch gesetzt"),
+        ("the registry, version {range}", "der Registry, Version {range}"),
+        ("{range} from the registry ({how})", "{range} aus der Registry ({how})"),
+        ("the registry gives `{dep_name}` {wanted}, but its `rythme.toml` says `{found}` {version}", "die Registry liefert `{dep_name}` {wanted}, aber seine `rythme.toml` sagt `{found}` {version}"),
+        ("tell the maintainers of the registry", "sag den Maintainern der Registry Bescheid"),
+        ("`{u}` is not the address of a registry: write `https://...` (`http://` only for this computer: 127.0.0.1 or localhost)", "`{u}` ist nicht die Adresse einer Registry: schreib `https://...` (`http://` nur für diesen Computer: 127.0.0.1 oder localhost)"),
+        ("the program `tar` was not found", "das Programm `tar` wurde nicht gefunden"),
+        ("Rythme uses tar to make and open the archives of packages", "Rythme verwendet tar, um die Archive der Pakete zu erstellen und zu öffnen"),
+        ("install it: it comes with Windows 10, macOS and Linux", "installier es: es ist bei Windows 10, macOS und Linux dabei"),
+        ("tar failed: {said}", "tar ist fehlgeschlagen: {said}"),
+        ("set by `registry` in `rythme.toml`", "festgelegt durch `registry` in `rythme.toml`"),
+        ("set by the variable RYTHME_REGISTRY", "festgelegt durch die Variable RYTHME_REGISTRY"),
+        ("the program `curl` was not found", "das Programm `curl` wurde nicht gefunden"),
+        ("Rythme uses curl to reach the registry of packages", "Rythme verwendet curl, um die Paket-Registry zu erreichen"),
+        ("install it: it comes with Windows 10, macOS and most Linux systems (on Debian or Ubuntu: sudo apt install curl)", "installier es: es ist bei Windows 10, macOS und den meisten Linux-Systemen dabei (unter Debian oder Ubuntu: sudo apt install curl)"),
+        ("cannot reach the registry {url}", "die Registry {url} ist nicht erreichbar"),
+        ("curl says: {said}", "curl sagt: {said}"),
+        ("check the connection to the network; with `rythme.lock` and the packages already downloaded, `rythme install` needs no network", "prüf die Verbindung zum Netzwerk; mit `rythme.lock` und den bereits heruntergeladenen Paketen braucht `rythme install` kein Netzwerk"),
+        ("the registry {url} refused the API token", "die Registry {url} hat das API-Token abgelehnt"),
+        ("you are not an owner of `{name}` on {url}", "du bist kein Eigentümer von `{name}` auf {url}"),
+        ("only its owners publish and withdraw its versions: choose another `name` in `rythme.toml`, or ask an owner", "nur seine Eigentümer veröffentlichen und ziehen seine Versionen zurück: wähl einen anderen `name` in `rythme.toml`, oder frag einen Eigentümer"),
+        ("{what} is not on the registry {url}", "{what} ist nicht in der Registry {url}"),
+        ("{what} is already published on {url}", "{what} ist auf {url} bereits veröffentlicht"),
+        ("a published version never changes: raise `version` in `rythme.toml`", "eine veröffentlichte Version ändert sich nie: erhöhe `version` in `rythme.toml`"),
+        ("the archive of {what} is too large for the registry", "das Archiv von {what} ist zu groß für die Registry"),
+        ("the registry {url} refused {what}", "die Registry {url} hat {what} abgelehnt"),
+        ("fix `rythme.toml` as it says, then run `rythme publish` again", "korrigiere `rythme.toml`, wie sie es sagt, und starte dann `rythme publish` erneut"),
+        ("too many requests to the registry {url}", "zu viele Anfragen an die Registry {url}"),
+        ("wait a minute, then try again", "warte eine Minute und versuch es dann erneut"),
+        ("the registry {url} cannot reach its storage right now", "die Registry {url} erreicht ihren Speicher gerade nicht"),
+        ("try again in a moment", "versuch es gleich noch einmal"),
+        ("the registry {url} refused the request for {what}", "die Registry {url} hat die Anfrage für {what} abgelehnt"),
+        ("the registry {url} answered {status} for {what}", "die Registry {url} hat für {what} mit {status} geantwortet"),
+        ("the registry says: {said}", "die Registry sagt: {said}"),
+        ("the registry {url} sent an answer that Rythme cannot read", "die Registry {url} hat eine Antwort gesendet, die Rythme nicht lesen kann"),
+        ("check the address of the registry (`registry` in `rythme.toml`, or the variable RYTHME_REGISTRY)", "prüf die Adresse der Registry (`registry` in `rythme.toml`, oder die Variable RYTHME_REGISTRY)"),
+        ("make an API token on {page}, then give it to `rythme login` (or to the variable RYTHME_TOKEN)", "erstelle ein API-Token auf {page} und gib es dann `rythme login` (oder der Variablen RYTHME_TOKEN)"),
+        ("no package `{name}` on the registry {url}", "kein Paket `{name}` in der Registry {url}"),
+        ("the registry gives another checksum for `{name}` {version} than `rythme.lock`", "die Registry gibt für `{name}` {version} eine andere Prüfsumme an als `rythme.lock`"),
+        (
+            r#"expected: {checksum}
+found:    {}"#,
+            r#"erwartet: {checksum}
+gefunden: {}"#,
+        ),
+        ("a published version never changes: do not use this version, and tell the maintainers of the registry", "eine veröffentlichte Version ändert sich nie: verwende diese Version nicht, und sag den Maintainern der Registry Bescheid"),
+        ("the archive of `{name}` {version} does not have its checksum", "das Archiv von `{name}` {version} hat nicht seine Prüfsumme"),
+        (
+            r#"expected: {checksum}
+found:    {found}"#,
+            r#"erwartet: {checksum}
+gefunden: {found}"#,
+        ),
+        ("do not use this version; tell the maintainers of the registry", "verwende diese Version nicht; sag den Maintainern der Registry Bescheid"),
+        ("the archive of `{name}` {version} is refused: {why}", "das Archiv von `{name}` {version} wird abgelehnt: {why}"),
+        ("more than {MAX_FILES} files", "mehr als {MAX_FILES} Dateien"),
+        ("the path `{}` goes out of its folder", "der Pfad `{}` verlässt seinen Ordner"),
+        ("`{}` is not a plain file", "`{}` ist keine einfache Datei"),
+        ("it has no `rythme.toml` at its root", "es hat keine `rythme.toml` an seiner Wurzel"),
+        ("`{shown}` cannot be read", "`{shown}` kann nicht gelesen werden"),
+        ("delete it, then run `rythme login` again", "lösch die Datei und starte dann `rythme login` erneut"),
+        (
+            r#"PACKAGES AND THE REGISTRY
+
+  rythme search vectors      # the packages whose name, description or keywords say it
+  rythme info mathlib        # its description, license, owners, versions
+  rythme add mathlib         # adds `mathlib = { version = "^1.2.0" }` to rythme.toml,
+                             #   then installs it (rythme.lock keeps the version and its checksum)
+  rythme add mathlib@1.1     # a range of versions of your choice
+  rythme update              # the newest version in the range of each dependency
+  rythme login               # keeps an API token, pasted on the standard input
+  rythme publish             # checks your package, then sends it (--dry-run: only shows it)
+  rythme yank mathlib@1.2.0  # withdraws a version (--undo brings it back)
+
+A dependency from the registry gives a range of versions:
+
+  [dependencies]
+  mathlib = { version = "^1.2.0" }    # 1.2.0 or newer, below 2.0.0 (the default)
+  geometry = { version = "~0.3.1" }   # 0.3.x, from 0.3.1
+  tools = { version = "=1.0.0" }      # exactly this one
+
+`rythme install` takes the version of rythme.lock while it is in the range,
+and `rythme update` the newest one; a withdrawn version is never chosen,
+but a project whose rythme.lock has it still installs it.
+
+The registry is https://rythme-paquets-8920fc92f8df.herokuapp.com, where
+accounts and their API tokens are made. Another one: `registry = "..."`
+in rythme.toml, or the variable RYTHME_REGISTRY. A package index of git or a
+folder, as before: `index = "..."` in rythme.toml, or RYTHME_INDEX.
+
+Safety: names are Rythme names (no `/`, no `..`), the registry is reached
+with https, each archive must have the checksum of the registry (and of
+rythme.lock), its files must stay in their folder, and nothing of a package
+runs when it is installed.
+
+Publishing: make an API token on the account page of the registry, give it
+to `rythme login` (kept in RYTHME_HOME/credentials.toml, readable only by
+you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
+(description, license), `rythme check` and `rythme test`, and sends
+rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
+version never changes."#,
+            r#"PAKETE UND DIE REGISTRY
+
+  rythme search vectors      # die Pakete, deren Name, Beschreibung oder Schlüsselwörter es sagen
+  rythme info mathlib        # seine Beschreibung, Lizenz, Eigentümer, Versionen
+  rythme add mathlib         # fügt `mathlib = { version = "^1.2.0" }` zu rythme.toml hinzu,
+                             #   dann installiert es (rythme.lock behält die Version und ihre Prüfsumme)
+  rythme add mathlib@1.1     # ein Versionsbereich deiner Wahl
+  rythme update              # die neueste Version im Bereich jeder Abhängigkeit
+  rythme login               # bewahrt ein API-Token auf, eingefügt auf der Standardeingabe
+  rythme publish             # prüft dein Paket und sendet es dann (--dry-run: zeigt es nur)
+  rythme yank mathlib@1.2.0  # zieht eine Version zurück (--undo stellt sie wieder her)
+
+Eine Abhängigkeit aus der Registry gibt einen Versionsbereich an:
+
+  [dependencies]
+  mathlib = { version = "^1.2.0" }    # 1.2.0 oder neuer, unter 2.0.0 (der Standard)
+  geometry = { version = "~0.3.1" }   # 0.3.x, ab 0.3.1
+  tools = { version = "=1.0.0" }      # genau diese
+
+`rythme install` nimmt die Version aus rythme.lock, solange sie im Bereich
+liegt, und `rythme update` die neueste; eine zurückgezogene Version wird nie
+gewählt, aber ein Projekt, dessen rythme.lock sie enthält, installiert sie
+weiterhin.
+
+Die Registry ist https://rythme-paquets-8920fc92f8df.herokuapp.com, wo
+Konten und ihre API-Tokens erstellt werden. Eine andere: `registry = "..."`
+in rythme.toml, oder die Variable RYTHME_REGISTRY. Ein Paketindex aus git
+oder ein Ordner, wie bisher: `index = "..."` in rythme.toml, oder RYTHME_INDEX.
+
+Sicherheit: Namen sind Rythme-Namen (kein `/`, kein `..`), die Registry wird
+über https erreicht, jedes Archiv muss die Prüfsumme der Registry (und von
+rythme.lock) haben, seine Dateien müssen in ihrem Ordner bleiben, und nichts
+von einem Paket läuft, wenn es installiert wird.
+
+Veröffentlichen: erstelle ein API-Token auf der Kontoseite der Registry, gib
+es `rythme login` (aufbewahrt in RYTHME_HOME/credentials.toml, nur für dich
+lesbar; oder die Variable RYTHME_TOKEN), dann prüft `rythme publish`
+rythme.toml (Beschreibung, Lizenz), `rythme check` und `rythme test` und
+sendet rythme.toml, die .ry-Dateien, README, LICENSE und CHANGELOG. Eine
+veröffentlichte Version ändert sich nie."#,
+        ),
     ],
 }
