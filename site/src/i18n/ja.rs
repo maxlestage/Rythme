@@ -80,7 +80,7 @@ pub const JA: Texts = Texts {
         ("rythme new project", "プロジェクトを作る：rythme.toml、src/、tests/"),
         ("rythme install", "プロジェクトの依存関係（rythme.toml）をダウンロードする"),
         ("rythme -e 'print(1 + 2)'", "コードの断片を実行する"),
-        ("rythme search vectors", "インデックスでパッケージを探す。rythme add mathlib でプロジェクトに追加"),
+        ("rythme search vectors", "レジストリでパッケージを探す。rythme add mathlib でプロジェクトに追加"),
         ("rythme exercise", "段階別の練習問題 36 問：list、start 1、check ファイル"),
         ("rythme debug fib.ry", "デバッガー：break 12、run、next、step、where"),
         ("rythme upgrade", "最新版をインストールするコマンドを表示（何もダウンロードしない）"),

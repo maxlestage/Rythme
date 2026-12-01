@@ -452,11 +452,11 @@ fn packages(ctx: &Ctx) -> String {
     }
     out.push_str(&format!(
         "- {}\n- {}\n\n",
-        md_link("docs/reference.md §7.11", sections::MANUAL_INDEX),
-        md_link("packaging/index-template", sections::INDEX_TEMPLATE)
+        md_link("docs/reference.md §7.11", sections::MANUAL_PACKAGES),
+        md_link(sections::REGISTRY.trim_start_matches("https://"), sections::REGISTRY)
     ));
-    heading(&mut out, x.pkg_index_title, x.pkg_index_lead);
-    command_list(&mut out, sections::INDEXES.iter().copied().zip(x.pkg_index));
+    heading(&mut out, x.pkg_source_title, x.pkg_source_lead);
+    command_list(&mut out, sections::SOURCES.iter().copied().zip(x.pkg_source));
     heading(&mut out, x.pkg_safety_title, "");
     points(&mut out, &x.pkg_safety);
     out

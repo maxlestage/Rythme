@@ -120,10 +120,11 @@ pub struct Sections {
     pub pkg_publish_lead: &'static str,
     /// The steps of publishing a version.
     pub pkg_publish: [Item; 5],
-    pub pkg_index_title: &'static str,
-    pub pkg_index_lead: &'static str,
-    /// The default index, another index, a folder shared by a school or a team.
-    pub pkg_index: [&'static str; 3],
+    pub pkg_source_title: &'static str,
+    pub pkg_source_lead: &'static str,
+    /// What each line of `sections::SOURCES` gives: another registry, an index, the same
+    /// two for every project, the default registry.
+    pub pkg_source: [&'static str; 5],
     pub pkg_safety_title: &'static str,
     pub pkg_safety: [&'static str; 5],
 

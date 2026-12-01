@@ -77,7 +77,7 @@ pub const ZH: Texts = Texts {
         ("rythme new project", "创建一个项目：rythme.toml、src/、tests/"),
         ("rythme install", "下载项目的依赖（rythme.toml）"),
         ("rythme -e 'print(1 + 2)'", "运行一小段代码"),
-        ("rythme search vectors", "在索引中查找包；rythme add mathlib 把一个包加入项目"),
+        ("rythme search vectors", "在注册表上查找包；rythme add mathlib 把一个包加入项目"),
         ("rythme exercise", "36 道分级练习：list、start 1、check 文件"),
         ("rythme debug fib.ry", "调试器：break 12、run、next、step、where"),
         ("rythme upgrade", "告诉你哪条命令安装最新版本（不会下载任何东西）"),

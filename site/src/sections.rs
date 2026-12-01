@@ -65,28 +65,32 @@ pub const DEBUG: [&str; 6] = [
 /// The MCP server, as an assistant starts it (how to add it: the AI page).
 pub const MCP: &str = crate::ai::COMMAND;
 
-/// The commands of the package index, in the order of `Sections::pkg_find`.
+/// The commands of the packages, in the order of `Sections::pkg_find`.
 pub const PACKAGE_COMMANDS: [&str; 6] =
     ["rythme search vectors", "rythme info mathlib", "rythme add mathlib", "rythme add mathlib@1.1", "rythme update", "rythme install"];
 
-/// A `rythme.toml` ready for the index (the manual, 7.7 and 7.11).
-pub const TOML: &str = "name = \"hello\"\nversion = \"0.1.0\"\ndescription = \"Greetings in every language\"\nlicense = \"MIT\"\nrepository = \"https://github.com/someone/hello\"\nkeywords = [\"text\" \"greetings\"]\n\n[dependencies]\nmathlib = { version = \"^1.2.0\" }\ngeometry = { git = \"https://github.com/someone/geometry\", tag = \"v1.0.0\" }\ntools = { path = \"../tools\" }";
+/// A `rythme.toml` ready for the registry, with a dependency from it and one from git
+/// (the manual, 7.7 and 7.11).
+pub const TOML: &str = "name = \"hello\"\nversion = \"0.1.0\"\ndescription = \"Greetings in every language\"\nlicense = \"MIT\"\nrepository = \"https://github.com/someone/hello\"\nkeywords = [\"text\" \"greetings\"]\n\n[dependencies]\nmathlib = { version = \"^1.2.0\" }\ngeometry = { git = \"https://github.com/someone/geometry\", tag = \"v1.0.0\" }";
 
 /// The ranges of versions, in the order of `Sections::pkg_ranges`.
 pub const RANGES: [&str; 5] = ["^1.2.0", "~0.3.1", "=1.0.0", ">=1.2.0, <1.5.0", "* · 1.*"];
 
 /// The command of each step of publishing, in the order of `Sections::pkg_publish`.
-pub const PUBLISH: [&str; 5] = [
-    "rythme check . && rythme test .",
-    "git tag v1.2.0",
-    "git push origin v1.2.0",
-    "rythme publish",
-    "rythme publish --verify packages/hello.toml",
-];
+pub const PUBLISH: [&str; 5] =
+    ["rythme check . && rythme test .", "rythme login", "rythme publish --dry-run", "rythme publish", "rythme yank hello@0.1.0"];
 
-/// Which index, in the order of `Sections::pkg_index`.
-pub const INDEXES: [&str; 3] =
-    ["https://github.com/maxlestage/rythme-index", "RYTHME_INDEX=https://git.example.org/our-index.git", "index = \"../shared-index\""];
+/// The registry of packages, used when nothing else is given.
+pub const REGISTRY: &str = "https://rythme-paquets-8920fc92f8df.herokuapp.com";
+
+/// Where the packages come from, in the order Rythme looks and of `Sections::pkg_source`.
+pub const SOURCES: [&str; 5] = [
+    "registry = \"https://packages.example.org\"",
+    "index = \"../shared-index\"",
+    "RYTHME_REGISTRY=https://packages.example.org",
+    "RYTHME_INDEX=https://git.example.org/our-index.git",
+    REGISTRY,
+];
 
 /// A program of *Rythme at work*: its file, its code, what it prints.
 pub struct Sample {
@@ -147,10 +151,8 @@ pub const SCHEMA: &str = "https://github.com/maxlestage/Rythme/blob/master/docs/
 pub const PROMISE: &str = "https://github.com/maxlestage/Rythme/blob/master/README.md#stability-promise";
 /// The benchmarks.
 pub const BENCH: &str = "https://github.com/maxlestage/Rythme/tree/master/bench";
-/// The manual, at the package index.
-pub const MANUAL_INDEX: &str = "https://github.com/maxlestage/Rythme/blob/master/docs/reference.md#711-the-package-index";
-/// The template of the index.
-pub const INDEX_TEMPLATE: &str = "https://github.com/maxlestage/Rythme/tree/master/packaging/index-template";
+/// The manual, at the packages and the registry.
+pub const MANUAL_PACKAGES: &str = "https://github.com/maxlestage/Rythme/blob/master/docs/reference.md#711-packages-and-the-registry";
 /// The exercises, with their solutions.
 pub const EXERCISES_DIR: &str = "https://github.com/maxlestage/Rythme/tree/master/docs/exercises";
 
@@ -725,11 +727,11 @@ pub fn packages(ctx: &Ctx) -> Page {
     let publish = part("publish", x.pkg_publish_title, x.pkg_publish_lead).child(ol().class("steps steps--ways").children(steps)).child(
         div()
             .class("more__links")
-            .child(external(button_link(MANUAL_INDEX, "btn--ghost", "docs/reference.md §7.11 →")))
-            .child(external(button_link(INDEX_TEMPLATE, "btn--ghost", "packaging/index-template →"))),
+            .child(external(button_link(MANUAL_PACKAGES, "btn--ghost", "docs/reference.md §7.11 →")))
+            .child(external(button_link(REGISTRY, "btn--ghost", &format!("{} →", REGISTRY.trim_start_matches("https://"))))),
     );
-    let index = part("index", x.pkg_index_title, x.pkg_index_lead)
-        .child(commands(INDEXES.iter().zip(x.pkg_index).map(|(c, w)| (c.to_string(), w.to_owned()))));
+    let source = part("source", x.pkg_source_title, x.pkg_source_lead)
+        .child(commands(SOURCES.iter().zip(x.pkg_source).map(|(c, w)| (c.to_string(), w.to_owned()))));
     let safety = part("safety", x.pkg_safety_title, "").child(bullets(&x.pkg_safety));
     let content = main()
         .class("page more")
@@ -737,7 +739,7 @@ pub fn packages(ctx: &Ctx) -> Page {
         .child(find)
         .child(toml)
         .child(publish)
-        .child(index)
+        .child(source)
         .child(safety);
     layout(ctx, &title(x.pkg_title), x.pkg_lead, content)
 }

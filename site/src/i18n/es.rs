@@ -83,7 +83,7 @@ pub const ES: Texts = Texts {
         ("rythme new proyecto", "crear un proyecto: rythme.toml, src/, tests/"),
         ("rythme install", "descargar las dependencias del proyecto (rythme.toml)"),
         ("rythme -e 'print(1 + 2)'", "ejecutar un fragmento de código"),
-        ("rythme search vectors", "buscar paquetes en el índice; rythme add mathlib añade uno al proyecto"),
+        ("rythme search vectors", "buscar paquetes en el registro; rythme add mathlib añade uno al proyecto"),
         ("rythme exercise", "36 ejercicios graduados: list, start 1, check ARCHIVO"),
         ("rythme debug fib.ry", "el depurador: break 12, run, next, step, where"),
         ("rythme upgrade", "qué comando instala la última versión (no se descarga nada)"),
