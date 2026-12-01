@@ -10530,7 +10530,7 @@ see `rythme help projects`"#, r#"`rythme install` は `rythme.toml` の依存関
 `rythme help projects` を参照してください"#),
         ("`{name}` needs a value", "`{name}` には値が必要です"),
         ("unknown option `{other}`: `rythme install facile [--version v0.2.0] [--dir FOLDER]`", "不明なオプション `{other}`：`rythme install facile [--version v0.2.0] [--dir フォルダー]`"),
-        ("Facile has no ready-to-use program for this system ({os} {arch})", "このシステム（{os} {arch}）向けの Facile のビルド済みプログラムはありません"),
+        ("Facile has no ready-to-use program for this system ({os} {arch}): it runs on Linux and macOS, and on Windows in WSL", "このシステム（{os} {arch}）向けの Facile のビルド済みプログラムはありません。Linux と macOS で動きます（Windows では WSL の中で）"),
         ("Downloading {asset} ({version})...", "{asset}（{version}）をダウンロード中..."),
         ("could not download {from}: {e}", "{from} をダウンロードできませんでした：{e}"),
         ("{asset} is not listed in SHA256SUMS", "{asset} は SHA256SUMS に載っていません"),

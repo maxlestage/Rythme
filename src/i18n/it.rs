@@ -10597,7 +10597,7 @@ see `rythme help projects`"#, r#"`rythme install` installa le dipendenze di `ryt
 vedi `rythme help projects`"#),
         ("`{name}` needs a value", "`{name}` ha bisogno di un valore"),
         ("unknown option `{other}`: `rythme install facile [--version v0.2.0] [--dir FOLDER]`", "opzione sconosciuta `{other}`: `rythme install facile [--version v0.2.0] [--dir CARTELLA]`"),
-        ("Facile has no ready-to-use program for this system ({os} {arch})", "Facile non ha un programma pronto per questo sistema ({os} {arch})"),
+        ("Facile has no ready-to-use program for this system ({os} {arch}): it runs on Linux and macOS, and on Windows in WSL", "Facile non ha un programma pronto per questo sistema ({os} {arch}): funziona su Linux e macOS, e su Windows dentro WSL"),
         ("Downloading {asset} ({version})...", "Download di {asset} ({version})..."),
         ("could not download {from}: {e}", "impossibile scaricare {from}: {e}"),
         ("{asset} is not listed in SHA256SUMS", "{asset} non è in SHA256SUMS"),

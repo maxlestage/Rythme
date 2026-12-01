@@ -10488,7 +10488,7 @@ see `rythme help projects`"#, r#"`rythme install` 安装 `rythme.toml` 的依赖
 参见 `rythme help projects`"#),
         ("`{name}` needs a value", "`{name}` 需要一个值"),
         ("unknown option `{other}`: `rythme install facile [--version v0.2.0] [--dir FOLDER]`", "未知选项 `{other}`：`rythme install facile [--version v0.2.0] [--dir 文件夹]`"),
-        ("Facile has no ready-to-use program for this system ({os} {arch})", "Facile 没有适用于这个系统（{os} {arch}）的现成程序"),
+        ("Facile has no ready-to-use program for this system ({os} {arch}): it runs on Linux and macOS, and on Windows in WSL", "Facile 没有适用于这个系统（{os} {arch}）的现成程序：它在 Linux 和 macOS 上运行，在 Windows 上需要 WSL"),
         ("Downloading {asset} ({version})...", "正在下载 {asset}（{version}）..."),
         ("could not download {from}: {e}", "无法下载 {from}：{e}"),
         ("{asset} is not listed in SHA256SUMS", "{asset} 不在 SHA256SUMS 中"),

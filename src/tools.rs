@@ -16,14 +16,14 @@ use std::process::Command;
 /// `FACILE_DOWNLOAD_URL` replaces it (a mirror, or the tests).
 pub const FACILE_DOWNLOADS: &str = "https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/facile";
 
-/// The archive of Facile for this computer, if there is one.
+/// The archive of Facile for this computer, if there is one: Linux and macOS
+/// (on Windows, Facile runs in WSL).
 pub fn facile_asset() -> Option<&'static str> {
     match (std::env::consts::OS, std::env::consts::ARCH) {
         ("linux", "x86_64") => Some("facile-linux-x86_64.tar.gz"),
         ("linux", "aarch64") => Some("facile-linux-arm64.tar.gz"),
         ("macos", "x86_64") => Some("facile-macos-x86_64.tar.gz"),
         ("macos", "aarch64") => Some("facile-macos-arm64.tar.gz"),
-        ("windows", "x86_64") => Some("facile-windows-x86_64.zip"),
         _ => None,
     }
 }
@@ -71,8 +71,8 @@ pub fn install(args: &[String]) -> i32 {
     let Some(asset) = facile_asset() else {
         let (os, arch) = (std::env::consts::OS, std::env::consts::ARCH);
         return fail(t!(
-            "Facile has no ready-to-use program for this system ({os} {arch})",
-            "Facile n'a pas de programme prêt à l'emploi pour ce système ({os} {arch})"
+            "Facile has no ready-to-use program for this system ({os} {arch}): it runs on Linux and macOS, and on Windows in WSL",
+            "Facile n'a pas de programme prêt à l'emploi pour ce système ({os} {arch}) : il tourne sous Linux et macOS, et sous Windows dans WSL"
         ));
     };
     let dir = match dir {
