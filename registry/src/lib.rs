@@ -1,0 +1,19 @@
+//! The package registry of Rythme: a Paquets app that publishes, searches and serves
+//! Rythme packages, with its data in Nuage DB.
+//!
+//! - `store`: where the data lives (Nuage DB, or memory);
+//! - `archive`: the checks of an uploaded `.tar.gz`;
+//! - `accounts`: passwords, sessions and API tokens;
+//! - `api`: the JSON API, `/api/v1/…`;
+//! - `pages`: the pages, in French and English;
+//! - `server`: the application, its shield and its routes.
+
+pub mod accounts;
+pub mod api;
+pub mod archive;
+pub mod i18n;
+pub mod markdown;
+pub mod pages;
+pub mod server;
+pub mod store;
+pub mod time;

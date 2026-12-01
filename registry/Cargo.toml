@@ -1,0 +1,45 @@
+[package]
+name = "rythme-registry"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "The package registry of Rythme: publish, search and download Rythme packages. A Paquets app; its data lives in Nuage DB."
+default-run = "rythme-registry"
+
+# A standalone crate with its own workspace and its own Cargo.lock.
+[workspace]
+
+[[bin]]
+name = "rythme-registry"
+path = "src/main.rs"
+
+[dependencies]
+# Pages rendered on the server, routes, security shield, rate limits, Argon2id and signed
+# sessions. Without the databases of Paquets: the data goes to Nuage DB through
+# `src/store/nuage.rs`.
+paquets = { git = "https://github.com/maxlestage/Paquets", default-features = false, features = ["compress"] }
+# The interpreter itself, for the rules of `rythme.toml`, of package names and of
+# versions: the registry accepts exactly the packages Rythme reads. Nothing of a package
+# is ever run.
+rythme = { git = "https://github.com/maxlestage/Rythme" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Archives: gzip and tar, read in memory, never extracted to disk.
+flate2 = "1"
+tar = { version = "0.4", default-features = false }
+# README.md of packages, rendered without raw HTML.
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+# HTTPS calls to Nuage DB (`/v1/sql`, `/v1/files`) and to the bucket of its files, with rustls.
+ureq = { version = "3", features = ["json"] }
+# API tokens: random bytes, compared in constant time.
+getrandom = "0.4"
+subtle = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

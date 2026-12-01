@@ -1,0 +1,41 @@
+{
+  "name": "Rythme packages",
+  "description": "The package registry of Rythme: publish, search and download Rythme packages, with pages in French and English and a JSON API. A Paquets app; its data lives in Nuage DB.",
+  "logo": "https://raw.githubusercontent.com/maxlestage/Rythme/master/site/public/assets/logo.svg",
+  "keywords": [
+    "rust",
+    "rythme",
+    "package-registry",
+    "paquets",
+    "nuage"
+  ],
+  "stack": "heroku-26",
+  "buildpacks": [
+    {
+      "url": "emk/rust"
+    }
+  ],
+  "env": {
+    "NUAGE_URL": {
+      "description": "The address of the Nuage DB server that keeps the data (https://...). Without it, the data is kept in memory and lost at each restart.",
+      "required": true
+    },
+    "NUAGE_TOKEN": {
+      "description": "A read-and-write token of the Nuage application `paquets-rythme` (from `nuage apps create paquets-rythme`). The server of Nuage must keep files (NUAGE_FILES_S3_*) for the archives.",
+      "required": true
+    },
+    "APP_KEY": {
+      "description": "The secret that signs the sessions: 32 bytes or more. Generated once here.",
+      "generator": "secret"
+    },
+    "SITE_URL": {
+      "description": "The public address of the registry (https://...), for the absolute links of the pages. Optional: taken from each request otherwise.",
+      "required": false
+    },
+    "REPOS_TOKEN": {
+      "description": "Only if some git dependencies (Paquets and its repositories, Rythme) are private: a GitHub token that can read them. Leave empty otherwise.",
+      "required": false
+    }
+  },
+  "success_url": "/"
+}

@@ -1,0 +1,10 @@
+# Heroku with the emk/rust buildpack
+# (https://elements.heroku.com/buildpacks/emk/heroku-buildpack-rust), on the heroku-26
+# stack: the registry of Rythme packages.
+#
+# The buildpack sources this file, installs Rust, then would run its own `cargo build
+# --release`. That build is skipped: heroku-build.sh builds the server instead, once Rust
+# is installed (with the config vars it needs to fetch private git dependencies, if any).
+VERSION=stable
+RUST_SKIP_BUILD=1
+trap 'status=$?; if [ "$status" -eq 0 ]; then ENV_DIR="$ENV_DIR" bash "$BUILD_DIR/heroku-build.sh" || exit 1; fi' EXIT
