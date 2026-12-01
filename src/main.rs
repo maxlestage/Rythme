@@ -15,6 +15,9 @@ use rythme::{help, lang, repl, suggest, t};
 const STACK_SIZE: usize = 1 << 30;
 
 fn main() {
+    // A program made by `rythme build`: its own executable ends with it. Its
+    // arguments are all the program's, never commands of rythme.
+    let program = rythme::standalone::find();
     // A word that is not UTF-8 (a file name made on another system) cannot
     // become a text of Rythme: said plainly, instead of the panic of `env::args`.
     let args: Vec<String> = match std::env::args_os().skip(1).map(|a| a.into_string()).collect::<Result<_, _>>() {
@@ -39,18 +42,25 @@ fn main() {
             )
         );
     }));
-    let thread_args = args.clone();
+    let (thread_args, thread_program) = (args.clone(), program.clone());
     let child = std::thread::Builder::new().name("rythme".into()).stack_size(STACK_SIZE).spawn(move || {
         // Keep a safety margin for the work done between two checks.
         rythme::interp::set_stack_budget(STACK_SIZE - (128 << 20));
-        cli(thread_args)
+        start(thread_program.as_deref(), thread_args)
     });
     let code = match child {
         Ok(handle) => handle.join().unwrap_or(101),
         // No big thread available: run here, with the default (small) budget.
-        Err(_) => cli(args),
+        Err(_) => start(program.as_deref(), args),
     };
     std::process::exit(code);
+}
+
+fn start(program: Option<&[u8]>, args: Vec<String>) -> i32 {
+    match program {
+        Some(payload) => rythme::standalone::run(payload, args),
+        None => cli(args),
+    }
 }
 
 fn cli(mut args: Vec<String>) -> i32 {
@@ -218,6 +228,7 @@ fn cli(mut args: Vec<String>) -> i32 {
         "fix" | "corriger" => machine::fix_command(&rest),
         "mcp" => rythme::mcp::run(&rest),
         "install" | "installer" => rythme::project::install_command(&rest),
+        "build" | "construire" => rythme::standalone::command(&rest),
         // Packages, from the registry or a package index: rythme help packages.
         "search" | "chercher" | "rechercher" => rythme::packages::search_command(&rest),
         "info" | "infos" => rythme::packages::info_command(&rest),
@@ -259,6 +270,7 @@ fn cli(mut args: Vec<String>) -> i32 {
                 "exercise",
                 "new",
                 "install",
+                "build",
                 "steps",
                 "debug",
                 "dap",

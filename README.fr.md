@@ -154,7 +154,7 @@ la dernière version, vérifie sa somme SHA-256 et le place dans
 `~/.local/bin`.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
 ```
 
 Options après `sh -s --` : `--dir /usr/local/bin` (un autre dossier),
@@ -164,7 +164,7 @@ Options après `sh -s --` : `--dir /usr/local/bin` (un autre dossier),
 `%LOCALAPPDATA%\Programs\Rythme\bin`, ajouté à votre `PATH`.
 
 ```powershell
-irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 ```
 
 Définissez `RYTHME_INSTALL_DIR` ou `RYTHME_VERSION` avant, ou lancez le
@@ -219,6 +219,7 @@ cargo install --path .       # ou l'installer dans le PATH
 | `rythme new bonjour`        | un nouveau projet : `rythme.toml`, `src/`, `tests/` ; puis `rythme run`, `rythme test`... sans fichier |
 | `rythme install`            | télécharger les dépendances de `rythme.toml` (le registre, git ou dossiers), et écrire `rythme.lock` |
 | `rythme search vecteurs`    | trouver des paquets sur le [registre](docs/reference.fr.md#711-les-paquets-et-le-registre) ; `rythme add mathlib` en ajoute un au projet, `rythme update` prend les versions les plus récentes, `rythme login` puis `rythme publish` partage les vôtres |
+| `rythme build bonjour.ry`   | un exécutable qui lance le programme sur un ordinateur sans Rythme (`--for windows-x86_64` : pour un autre système ; [manuel](docs/reference.fr.md#712-un-programme-à-donner--rythme-build)) |
 | `rythme exercise`           | [36 exercices gradués](docs/exercises/README.fr.md) : `list`, `start 1`, `check FICHIER` |
 | `rythme etapes fib.ry "fib(4)"` | le calcul étape par étape : `fib(4)` → `fib(3) + fib(2)` → ... |
 | `rythme debug fib.ry`       | le débogueur : `break 12`, `run`, `next`, `step`, `where`, `print n * 2` ([manuel](docs/reference.fr.md#79-le-débogueur--rythme-debug)) |
@@ -328,6 +329,8 @@ Pour aller plus loin : le [manuel de référence](docs/reference.fr.md),
 | [`tictactoe.ry`](examples/tictactoe.ry) | le minimax joue parfaitement au morpion : récursion, set_at, max_by |
 | [`pathfinding.ry`](examples/pathfinding.ry) | le plus court chemin dans un labyrinthe : parcours en largeur, dict, put |
 | [`genetic.ry`](examples/genetic.ry) | un algorithme génétique fait évoluer une phrase : sélection, croisement, mutation |
+| [`snake.ry`](examples/snake.ry) | un jeu dans le terminal : `read_key_timeout`, `draw_screen`, `style`, un nouvel état à chaque pas |
+| [`server.ry`](examples/server.ry) | un tout petit serveur web : `serve`, une fonction testée sans aucun serveur, du JSON |
 
 ## Éditeurs
 

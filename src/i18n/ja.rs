@@ -869,6 +869,8 @@ Topics (rythme help TOPIC)
   csv         the tables of spreadsheets: csv_parse, csv_records, csv_format
   random      chance, and the same draws again with a seed
   ml          machine learning and AI: vectors, statistics, slopes, charts, HTTP
+  server      a small web server: serve(port handler)
+  terminal    colors, the cursor, keys one at a time: menus and games
   repl        the interactive mode
   fmt         the official layout of the code (rythme fmt)
   doc         documentation from the ## comments (rythme doc)
@@ -931,6 +933,8 @@ A specific function: rythme help map
   csv         表計算ソフトの表：csv_parse、csv_records、csv_format
   random      乱数と、シードによる同じ結果の再現
   ml          機械学習と AI：ベクトル、統計、傾き、グラフ、HTTP
+  server      小さな Web サーバー：serve(port handler)
+  terminal    色、カーソル、キーを 1 つずつ：メニューとゲーム
   repl        対話モード
   fmt         コードの公式のレイアウト（rythme fmt）
   doc         ## コメントから作るドキュメント（rythme doc）
@@ -8950,7 +8954,7 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("no answer from {host} in time (30 seconds)", "{host} から時間内（30 秒）に応答がない"),
         ("the secure connection (TLS) to {host} failed: {said}", "{host} への安全な接続（TLS）に失敗した：{said}"),
         ("the request to {host} failed: {said}", "{host} へのリクエストに失敗した：{said}"),
-        ("The web: HTTP requests", "Web：HTTP リクエスト"),
+        ("The web: HTTP requests and servers", "Web：HTTP リクエストとサーバー"),
         ("Fetches a web address (http:// or https://): `Ok(text of the answer)`, or `Err(message)` when there is no network, the address is wrong, the server answers with an error (404...) or does not answer within 30 seconds. `headers` is a record of texts, like `{\"accept\": \"application/json\"}`. Uses the program curl; not available in the playground.", "Web アドレス（http:// か https://）を取得します：`Ok(応答のテキスト)`、またはネットワークがない、アドレスが違う、サーバーがエラー（404 など）を返す、30 秒以内に応答しないときは `Err(message)`。`headers` は `{\"accept\": \"application/json\"}` のようなテキストのレコードです。プログラム curl を使います。プレイグラウンドでは使えません。"),
         ("Sends a text (often JSON, made with `to_json`) to a web address and gives `Ok(text of the answer)` or `Err(message)`, like `http_get`. To call a web service or a language model: `http_post(url to_json(request) {\"content-type\": \"application/json\"})`. Keep keys out of your code: read them with `env`.", "テキスト（多くは `to_json` で作った JSON）を Web アドレスに送り、`http_get` と同じく `Ok(応答のテキスト)` か `Err(message)` を返します。Web サービスや言語モデルを呼ぶには：`http_post(url to_json(request) {\"content-type\": \"application/json\"})`。キーはコードに書かず、`env` で読みます。"),
         ("The result of a task: the call of an `async fn` starts the function and gives a Task at once; `await` waits until it is done and gives what it returned (an error in the task stops the program here). Tasks run at the same time, on other cores: start several, then await them. A task can be awaited again: it gives the same result.", "タスクの結果です：`async fn` を呼び出すと関数が始まり、すぐに Task が返ります。`await` はそれが終わるまで待ち、関数が返したものを返します（タスクの中でエラーが起きると、プログラムはここで停止します）。タスクは別のコアで同時に動きます：いくつか開始してから、それらを await します。タスクはもう一度 await できます：同じ結果を返します。"),
@@ -10201,6 +10205,7 @@ Tools
   rythme CMD --help         the options of a command, like rythme test --help
   rythme run -              run the program read from the standard input
   rythme check FOLDER       check every .ry file of a folder
+  rythme build FILE.ry      one program to give away, which runs without Rythme
   rythme completions SHELL  completion of the commands: bash, zsh, fish, powershell
   rythme man                the manual page of the command (rythme man > rythme.1)
   rythme version --verbose  the version, with the system and what Rythme contains
@@ -10211,6 +10216,7 @@ Tools
   rythme CMD --help         コマンドのオプション（例：rythme test --help）
   rythme run -              標準入力から読んだプログラムを実行する
   rythme check FOLDER       フォルダーのすべての .ry ファイルをチェックする
+  rythme build FILE.ry      配布できるプログラムを作る（Rythme なしで動く）
   rythme completions SHELL  コマンドの補完：bash、zsh、fish、powershell
   rythme man                コマンドのマニュアルページ（rythme man > rythme.1）
   rythme version --verbose  バージョンと、システムと Rythme の内容
@@ -10670,5 +10676,232 @@ rythme.toml に `index = "..."`、または RYTHME_INDEX。
 `rythme test` を確認し、rythme.toml、.ry ファイル、README、LICENSE、
 CHANGELOG を送ります。公開したバージョンは決して変わりません。"#,
         ),
+        ("make one program to give away, which runs without Rythme", "配布できるプログラムを作る（Rythme なしで動く）"),
+        (r#"  -o OUTPUT       the program to write (by default the name of the file
+                  without .ry, with .exe for Windows)
+  --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,
+                  macos-x86_64 or windows-x86_64 (downloads its rythme)
+  The program is checked first, and holds every file it uses. Its arguments
+  are all for args() and options(). At the root of a project, `rythme build`
+  makes its program. Built for macOS on another system, it may need
+  `codesign --force -s - PROGRAM` on the Mac."#, r#"  -o OUTPUT       書き出すプログラム（既定ではファイル名から .ry を除いたもの、
+                  Windows 用には .exe 付き）
+  --for SYSTEM    別のシステム用：linux-x86_64、linux-arm64、macos-arm64、
+                  macos-x86_64、windows-x86_64（そのシステムの rythme をダウンロード）
+  プログラムはまずチェックされ、使うファイルをすべて含みます。引数はすべて
+  args() と options() に渡ります。プロジェクトのルートでは、`rythme build`
+  はそのプログラムを作ります。別のシステムで macOS 用に作ったものは、Mac で
+  `codesign --force -s - PROGRAM` が必要になることがあります。"#),
+        ("this program, made by `rythme build`, is damaged: build it again", "`rythme build` で作られたこのプログラムは壊れています。もう一度ビルドしてください"),
+        ("cannot write the files of the program in `{shown}`: {e}", "プログラムのファイルを `{shown}` に書き込めません：{e}"),
+        ("see `rythme build --help`", "`rythme build --help` を参照"),
+        ("unknown system `{value}` for `--for`: write one of {known}", "`--for` のシステム `{value}` は不明です。{known} のいずれかを書いてください"),
+        ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`", "不明なオプション `{a}`：`rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`"),
+        ("`rythme build` makes one program at a time, from one file (not also `{a}`)", "`rythme build` は一度に一つのファイルから一つのプログラムを作ります（`{a}` は余分です）"),
+        ("which file? Example: rythme build hello.ry", "どのファイル？ 例：rythme build hello.ry"),
+        ("✗ {shown}: {n} error(s), nothing was built", "✗ {shown}：エラー {n} 件、何もビルドしていません"),
+        ("`{out_shown}` is a folder: give the name of the program to write, like `-o {out_shown}/program`", "`{out_shown}` はフォルダーです。書き出すプログラムの名前を指定してください（例：`-o {out_shown}/program`）"),
+        ("the program cannot be written over `{out_shown}`: choose another name with `-o`", "プログラムで `{out_shown}` を上書きできません。`-o` で別の名前を選んでください"),
+        ("cannot find the program rythme itself: {e}", "rythme プログラム自身が見つかりません：{e}"),
+        (r#"Built {out_shown} for {target}: {count} Rythme file(s), {size} MB.
+It runs without Rythme: {start}
+"#, r#"{target} 用に {out_shown} をビルドしました：Rythme ファイル {count} 個、{size} MB。
+Rythme なしで動きます：{start}
+"#),
+        ("warning: `codesign --force -s - {shown}` failed: {said}", "警告：`codesign --force -s - {shown}` が失敗しました：{said}"),
+        ("On the Mac, if macOS refuses to start it, sign it again there: codesign --force -s - {shown}", "Mac で macOS が起動を拒否したら、そこで署名し直してください：codesign --force -s - {shown}"),
+        ("the SHA-256 checksum of {asset} is wrong (expected {expected}, got {actual}); nothing was built", "{asset} の SHA-256 チェックサムが違います（期待値 {expected}、実際 {actual}）。何もビルドしていません"),
+        ("it does not contain {name}", "{name} が含まれていません"),
+        ("the rythme {version} of {target} cannot run programs made by `rythme build` (it was made before them); nothing was built", "{target} の rythme {version} は `rythme build` で作ったプログラムを実行できません（それより古い版です）。何もビルドしていません"),
+        ("a port goes from 0 to 65535, not {p}", "ポートは 0 から 65535 までで、{p} は範囲外"),
+        ("`serve` needs a port, like 8080, or an address, like \"0.0.0.0:8080\", not {got}", "`serve` には 8080 のようなポートか、\"0.0.0.0:8080\" のようなアドレスが必要だが、{got} を受け取った"),
+        ("Serving on http://{at} (Ctrl-C to stop)", "http://{at} でサーバーを起動した（Ctrl-C で停止）"),
+        ("{address} is already used by another program: choose another port, or stop that program", "{address} はすでに別のプログラムが使っている：別のポートを選ぶか、そのプログラムを止める"),
+        ("permission denied to listen on {address}: the ports below 1024 need special rights, choose one like 8080", "{address} で待ち受ける権限がない：1024 未満のポートには特別な権限が必要なので、8080 のようなポートを選ぶ"),
+        ("cannot listen on {address}: {e}", "{address} で待ち受けられない：{e}"),
+        ("the function given to `serve` must return a text or a record {{status headers body}}, but it returned {got}", "`serve` に渡した関数はテキストかレコード {{status headers body}} を返す必要があるが、{got} を返した"),
+        ("the status of a response is a whole number from 100 to 599, like 200 or 404, not {got}", "レスポンスのステータスは 200 や 404 のような 100 から 599 までの整数で、{got} ではない"),
+        ("a header of a response cannot hold a line break or a control character, and its name is a word without `:` or space", "レスポンスのヘッダーには改行も制御文字も入れられず、その名前は `:` も空白も含まない単語"),
+        ("the body of a response is a text, not {got}: `to_json(value)` or `text(value)` makes one", "レスポンスの本文はテキストで、{got} ではない：`to_json(value)` か `text(value)` でテキストにする"),
+        ("a response has the fields `status`, `headers` and `body`, not `{other}`", "レスポンスのフィールドは `status`、`headers`、`body` で、`{other}` ではない"),
+        ("`move_cursor` counts rows and columns from 0 (the top left corner), so it needs numbers from 0 to 99999, not {row} and {column}", "`move_cursor` は行と列を 0（左上の角）から数えるので、0 から 99999 までの数が必要だが、{row} と {column} を受け取った"),
+        ("the output of the program is not a terminal (but a file, another program or a test), so it has no size", "プログラムの出力は端末ではない（ファイル、別のプログラム、またはテスト）ので、大きさがない"),
+        ("the terminal does not tell its size (the variables COLUMNS and LINES can give it)", "端末が大きさを教えてくれない（変数 COLUMNS と LINES で指定できる）"),
+        ("`style` needs a style like :red, or a list of styles like [:bold :green], not {got}", "`style` には :red のようなスタイルか、[:bold :green] のようなスタイルのリストが必要だが、{got} を受け取った"),
+        ("unknown style `:{name}`: the styles are {styles}", "不明なスタイル `:{name}`：使えるスタイルは {styles}"),
+        ("`{f}` reads the keys of a terminal, but this program does not run in one (its input or its output is a file, another program or a test): run it in a terminal, or read lines with `input`", "`{f}` は端末のキーを読むが、このプログラムは端末で動いていない（入力か出力がファイル、別のプログラム、またはテスト）：端末で実行するか、`input` で行を読む"),
+        ("`{f}` cannot read the keys one by one on this system: read lines with `input`", "`{f}` はこのシステムではキーを 1 つずつ読めない：`input` で行を読む"),
+        ("`{f}` is not available in the browser: the playground has no terminal and no network. Run the program on your computer: rythme file.ry", "`{f}` はブラウザーでは使えない：playground には端末もネットワークもない。自分のコンピューターで実行する：rythme file.ry"),
+        ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) has no keyboard and no network. Run it yourself: rythme file.ry", "`{f}` はサンドボックスでは使えない：ツールが実行するプログラム（`--sandbox`）にはキーボードもネットワークもない。自分で実行する：rythme file.ry"),
+        ("the keyboard input was closed: no more keys to read", "キーボード入力が閉じられた：読むキーはもうない"),
+        ("`read_key_timeout` waits a number of milliseconds from 0 to 86400000 (a day), not {ms}", "`read_key_timeout` が待つミリ秒数は 0 から 86400000（1 日）までで、{ms} は範囲外"),
+        ("cannot use the terminal: {e}", "端末を使えない：{e}"),
+        ("cannot read the keyboard: {e}", "キーボードを読めない：{e}"),
+        ("The terminal: screen, colors, keys", "端末：画面、色、キー"),
+        (r#"A SMALL WEB SERVER
+
+serve(port handler) answers each request made to http://localhost:port with
+what the function handler gives for it. It runs until Ctrl-C.
+
+  fn answer(request) =
+    match request.path
+      "/" -> "Hello!"
+      "/hello" -> "Hello, {unwrap_or(get(request.query "name") "you")}!"
+      _ -> {status: 404 body: "Not found"}
+    end
+  serve(8080 answer)      # then open http://localhost:8080/hello?name=Ada
+
+The request: a record
+  method    "GET", "POST"...
+  path      "/hello" (decoded: %20 is a space)
+  query     dict("name" => "Ada"), from ?name=Ada
+  headers   dict("user-agent" => "..."), the names in lower case
+  body      the text sent (POST, PUT), "" otherwise
+
+The answer: a text (status 200), or a record whose fields may be left out
+  {status: 404 headers: {"content-type": "text/css"} body: "..."}
+  Without content-type: HTML if the body starts with <, JSON with { or [,
+  plain text otherwise. to_json(value) writes JSON; parse_json reads a body.
+
+serve gives Err(message) when it cannot listen (the port is already used).
+serve(8080 answer) answers this computer only; serve("0.0.0.0:8080" answer)
+answers the others too. Each request is written on the error output.
+
+One request at a time. A request that is not valid HTTP gets an answer 400
+(or 408, 411, 413, 431, 505) and the server goes on; a mistake in the
+handler answers 500 and stops the program with its message. The handler is
+an ordinary function: test it without any server.
+  request = {method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}
+  assert_eq(answer(request) "Hello!")
+Not available in the playground. A whole one: the example server."#, r#"小さな WEB サーバー
+
+serve(port handler) は http://localhost:port へのリクエストそれぞれに、
+関数 handler が返すもので答える。Ctrl-C まで動き続ける。
+
+  fn answer(request) =
+    match request.path
+      "/" -> "Hello!"
+      "/hello" -> "Hello, {unwrap_or(get(request.query "name") "you")}!"
+      _ -> {status: 404 body: "Not found"}
+    end
+  serve(8080 answer)      # そして http://localhost:8080/hello?name=Ada を開く
+
+リクエスト：レコード
+  method    "GET"、"POST"...
+  path      "/hello"（デコード済み：%20 は空白）
+  query     dict("name" => "Ada")、?name=Ada から
+  headers   dict("user-agent" => "...")、名前は小文字
+  body      送られたテキスト（POST、PUT）、それ以外は ""
+
+答え：テキスト（ステータス 200）、またはフィールドを省略できるレコード
+  {status: 404 headers: {"content-type": "text/css"} body: "..."}
+  content-type がないとき：本文が < で始まれば HTML、{ か [ なら JSON、
+  それ以外はテキスト。to_json(value) は JSON を書き、parse_json は本文を読む。
+
+待ち受けられないとき（ポートが使用中）、serve は Err(message) を返す。
+serve(8080 answer) はこのコンピューターにだけ答え、serve("0.0.0.0:8080" answer)
+はほかのコンピューターにも答える。リクエストはそれぞれエラー出力に書かれる。
+
+リクエストは 1 つずつ。正しい HTTP でないリクエストには 400（または 408、411、
+413、431、505）が返り、サーバーは動き続ける。handler の誤りは 500 を返し、
+そのメッセージとともにプログラムを止める。handler は普通の関数なので、
+サーバーなしでテストできる。
+  request = {method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}
+  assert_eq(answer(request) "Hello!")
+playground では使えない。サーバー全体の例：サンプル server。"#),
+        (r#"THE TERMINAL: COLORS, CURSOR, KEYS
+
+For menus, games and tools that use the whole terminal.
+
+Colors and styles
+  print(style("Game over" [:bold :red]))
+  print(style("ok" :green) "all good")
+  colors       :black :red :green :yellow :blue :magenta :cyan :white :gray
+  backgrounds  :on_red, :on_blue... (the same colors)
+  styles       :bold :dim :italic :underline :reverse
+
+The screen
+  clear_screen()               # an empty screen, the cursor in the top left corner
+  move_cursor(row column)      # counted from 0: move_cursor(0 0) is the top left
+  hide_cursor()  show_cursor() # the end of the program shows it again
+  terminal_size()              # Ok({columns: 80, rows: 24}), or Err(message)
+  draw_screen(lines)           # a whole frame at once, without flicker
+
+Keys, one at a time, without Enter
+  read_key()                   # Ok("a"), Ok(:up)...: waits for a key
+  read_key_timeout(100)        # Ok(Some(key)), or Ok(None) after 100 ms
+  A character is a text: "a", "A", " ", "é". The other keys are symbols:
+  :up :down :left :right :enter :escape :backspace :tab :delete :insert
+  :home :end :page_up :page_down :f1 ... :f12 :ctrl_a ... :ctrl_z
+  The keys typed are not shown. Ctrl-C still stops the program, and the
+  terminal comes back as it was, as at the end of the program; `input`
+  reads whole lines again.
+
+A game: no loops, a function that calls itself with the next state
+  fn play(game) =
+    match read_key_timeout(150)
+      Ok(Some("q")) -> game.score
+      Ok(key) -> play(step(game key))   # key: Some(k), or None in time
+      Err(e) -> game.score
+    end
+  where step moves everything one step and draws the frame with draw_screen.
+
+Outside a terminal (a file, another program, the tests, the playground):
+style gives the text unchanged, clear_screen and move_cursor write nothing,
+draw_screen prints the lines, terminal_size and read_key give Err. NO_COLOR turns
+the colors off; CLICOLOR_FORCE=1 keeps them in a file.
+
+A whole game to read: the example snake."#, r#"端末：色、カーソル、キー
+
+端末全体を使うメニュー、ゲーム、ツールのために。
+
+色とスタイル
+  print(style("Game over" [:bold :red]))
+  print(style("ok" :green) "all good")
+  色           :black :red :green :yellow :blue :magenta :cyan :white :gray
+  背景         :on_red、:on_blue...（同じ色）
+  スタイル     :bold :dim :italic :underline :reverse
+
+画面
+  clear_screen()               # 空の画面、カーソルは左上
+  move_cursor(row column)      # 0 から数える：move_cursor(0 0) は左上
+  hide_cursor()  show_cursor() # プログラムの終わりにまた表示される
+  terminal_size()              # Ok({columns: 80, rows: 24})、または Err(message)
+  draw_screen(lines)           # 画面全体を一度に、ちらつきなしで
+
+キーを 1 つずつ、Enter なしで
+  read_key()                   # Ok("a")、Ok(:up)...：キーを待つ
+  read_key_timeout(100)        # Ok(Some(key))、または 100 ms 後に Ok(None)
+  文字はテキスト："a"、"A"、" "、"é"。ほかのキーはシンボル：
+  :up :down :left :right :enter :escape :backspace :tab :delete :insert
+  :home :end :page_up :page_down :f1 ... :f12 :ctrl_a ... :ctrl_z
+  押したキーは表示されない。Ctrl-C は今まで通りプログラムを止め、端末は
+  プログラムの終わりと同じように元に戻る。`input` はまた行全体を読む。
+
+ゲーム：ループはなく、次の状態で自分を呼ぶ関数
+  fn play(game) =
+    match read_key_timeout(150)
+      Ok(Some("q")) -> game.score
+      Ok(key) -> play(step(game key))   # key：Some(k)、時間内になければ None
+      Err(e) -> game.score
+    end
+  step はすべてを 1 歩進め、draw_screen で画面を描く。
+
+端末の外（ファイル、別のプログラム、テスト、playground）では：style は
+テキストをそのまま返し、clear_screen と move_cursor は何も書かず、draw_screen は
+行を出力し、terminal_size と read_key は Err を返す。NO_COLOR は色を消し、
+CLICOLOR_FORCE=1 はファイルでも色を残す。
+
+読めるゲーム全体：サンプル snake。"#),
+        ("Starts a small web server on a port of this computer (with 8080: http://localhost:8080) and answers each request with what `handler` gives. It receives a record `{method path query headers body}` (`query` and `headers` are dicts of texts, the names of headers in lower case) and returns a text, or a record `{status headers body}` (each field may be left out). Runs until Ctrl-C, one request at a time; gives `Err(message)` if the port cannot be used. An address like \"0.0.0.0:8080\" also answers other computers. Not available in the playground.", "このコンピューターのポートで小さな Web サーバーを起動し（8080 なら http://localhost:8080）、リクエストそれぞれに `handler` が返すもので答える。handler はレコード `{method path query headers body}`（`query` と `headers` はテキストの辞書、ヘッダー名は小文字）を受け取り、テキストかレコード `{status headers body}`（各フィールドは省略できる）を返す。Ctrl-C まで、リクエストを 1 つずつ処理する。ポートを使えないときは `Err(message)` を返す。\"0.0.0.0:8080\" のようなアドレスならほかのコンピューターにも答える。playground では使えない。"),
+        ("Clears the screen of the terminal and puts the cursor in the top left corner. Does nothing when the output is not a terminal (a file, another program).", "端末の画面を消し、カーソルを左上の角に置く。出力が端末でないとき（ファイル、別のプログラム）は何もしない。"),
+        ("Puts the cursor of the terminal at a row and a column, counted from 0 from the top left corner: what is printed next starts there. Does nothing when the output is not a terminal.", "端末のカーソルを、左上の角から 0 で数えた行と列に置く：次に表示するものはそこから始まる。出力が端末でないときは何もしない。"),
+        ("Hides the cursor of the terminal, for a game or an animation. `show_cursor` shows it again, and so does the end of the program (Ctrl-C too).", "ゲームやアニメーションのために端末のカーソルを隠す。`show_cursor` でまた表示され、プログラムの終わりでも表示される（Ctrl-C でも）。"),
+        ("Shows the cursor of the terminal again, after `hide_cursor`.", "`hide_cursor` のあとで、端末のカーソルをまた表示する。"),
+        ("The text with a color or a style for the terminal: a style like `:red`, or a list like `[:bold :green]`. Colors: :black :red :green :yellow :blue :magenta :cyan :white :gray; backgrounds: :on_red, :on_blue... (the same colors); styles: :bold :dim :italic :underline :reverse. When the output is not a terminal, or `NO_COLOR` is set, gives the text unchanged.", "端末用に色やスタイルをつけたテキスト：`:red` のようなスタイル、または `[:bold :green]` のようなリスト。色：:black :red :green :yellow :blue :magenta :cyan :white :gray、背景：:on_red、:on_blue...（同じ色）、スタイル：:bold :dim :italic :underline :reverse。出力が端末でないとき、または `NO_COLOR` が設定されているときは、テキストをそのまま返す。"),
+        ("The size of the terminal, in characters: `Ok({columns rows})`, or `Err(message)` when the output is not a terminal.", "端末の大きさ（文字数）：`Ok({columns rows})`、出力が端末でないときは `Err(message)`。"),
+        ("Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`. A key is a text for a character (\"a\", \"A\", \" \", \"é\") and a symbol for the others: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 to :f12, :ctrl_a to :ctrl_z. `Err(message)` when the program does not run in a terminal. Ctrl-C still stops the program.", "キーボードのキーを待ち、Enter なしで、表示せずにすぐ返す：`Ok(key)`。文字のキーはテキスト（\"a\"、\"A\"、\" \"、\"é\"）、ほかのキーはシンボル：:up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down、:f1 から :f12、:ctrl_a から :ctrl_z。プログラムが端末で動いていないときは `Err(message)`。Ctrl-C は今まで通りプログラムを止める。"),
+        ("Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time. For a game that goes on between the keys.", "`read_key` と同じだが、最大 `ms` ミリ秒だけ待つ：`Ok(Some(key))`、時間内にキーが押されなければ `Ok(None)`。キーの合間も動き続けるゲームのために。"),
+        ("Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.", "端末の左上の角から、画面全体を一度に描く：リストの各要素をそれぞれの行に（`print` と同じ表示で）、各行の残りと画面の残りは消す。ゲームはこうして各フレームをちらつきなしで描く。出力が端末でないときは、行を出力する。"),
     ],
 }

@@ -55,6 +55,8 @@ pub mod repl;
 pub mod semver;
 pub mod sha256;
 pub mod source;
+// `rythme build`: a program and the files it uses, at the end of a copy of `rythme`.
+pub mod standalone;
 pub mod steps;
 pub mod suggest;
 pub mod symbol;

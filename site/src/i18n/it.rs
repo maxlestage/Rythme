@@ -65,8 +65,8 @@ pub const IT: Texts = Texts {
     install_title: "Installa Rythme",
     install_lead: "Un solo programma, senza dipendenze, per Linux, macOS e Windows.",
     install_steps: [
-        item("Linux e macOS", "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh"),
-        item("Windows", "irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex"),
+        item("Linux e macOS", "curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh"),
+        item("Windows", "irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex"),
         item("Primo programma", "rythme hello.ry"),
     ],
     commands_title: "Comandi",

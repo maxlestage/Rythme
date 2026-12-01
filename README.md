@@ -158,7 +158,7 @@ its SHA-256 checksum.
 the latest version, checks its SHA-256 checksum and puts it in `~/.local/bin`.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
 ```
 
 Options after `sh -s --`: `--dir /usr/local/bin` (another folder),
@@ -168,7 +168,7 @@ Options after `sh -s --`: `--dir /usr/local/bin` (another folder),
 `%LOCALAPPDATA%\Programs\Rythme\bin`, added to your `PATH`.
 
 ```powershell
-irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 ```
 
 Set `RYTHME_INSTALL_DIR` or `RYTHME_VERSION` before, or run the downloaded
@@ -220,6 +220,7 @@ cargo install --path .       # or install it in your PATH
 | `rythme new hello`          | a new project: `rythme.toml`, `src/`, `tests/`; then `rythme run`, `rythme test`... without a file |
 | `rythme install`            | download the dependencies of `rythme.toml` (the registry, git or folders), and write `rythme.lock` |
 | `rythme search vectors`     | find packages on the [registry](docs/reference.md#711-packages-and-the-registry); `rythme add mathlib` adds one to the project, `rythme update` takes the newest versions, `rythme login` then `rythme publish` shares yours |
+| `rythme build hello.ry`     | one executable that runs the program on a computer without Rythme (`--for windows-x86_64`: for another system; [manual](docs/reference.md#712-one-program-to-give-away-rythme-build)) |
 | `rythme help [topic]`       | help on a topic or a function                  |
 | `rythme explain E003`       | explain an error code                          |
 | `rythme learn`              | guided tour of the language                    |
@@ -327,6 +328,8 @@ More: the [reference manual](docs/reference.md), [`examples/`](examples),
 | [`tictactoe.ry`](examples/tictactoe.ry) | minimax plays tic-tac-toe perfectly: recursion, set_at, max_by |
 | [`pathfinding.ry`](examples/pathfinding.ry) | the shortest way through a maze: breadth-first search, dict, put |
 | [`genetic.ry`](examples/genetic.ry) | a genetic algorithm evolves a sentence: selection, crossover, mutation |
+| [`snake.ry`](examples/snake.ry) | a game in the terminal: `read_key_timeout`, `draw_screen`, `style`, a new state at each step |
+| [`server.ry`](examples/server.ry) | a tiny web server: `serve`, a handler tested without any server, JSON |
 
 ## Editors
 

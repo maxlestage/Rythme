@@ -42,8 +42,8 @@ pub struct Sections {
     pub inst_get_title: &'static str,
     pub inst_get_lead: &'static str,
     /// In the order of `sections::INSTALL_WAYS`: the installer for Linux and macOS,
-    /// the one for Windows, with cargo, from a clone.
-    pub inst_ways: [Item; 4],
+    /// the one for Windows.
+    pub inst_ways: [Item; 2],
     pub inst_keep_title: &'static str,
     pub inst_keep_lead: &'static str,
     /// What each command of `sections::KEEP` does.
@@ -75,7 +75,7 @@ pub struct Sections {
     pub ref_filter_count: &'static str,
     pub ref_filter_none: &'static str,
     /// The groups of the functions, in the order of `rythme::builtins::Category::ALL`.
-    pub ref_categories: [&'static str; 12],
+    pub ref_categories: [&'static str; 13],
     pub ref_example: &'static str,
     pub ref_jump: &'static str,
     pub ref_codes_title: &'static str,

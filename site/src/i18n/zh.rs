@@ -59,8 +59,8 @@ pub const ZH: Texts = Texts {
     install_title: "安装 Rythme",
     install_lead: "一个程序，没有依赖，支持 Linux、macOS 和 Windows。",
     install_steps: [
-        item("Linux 和 macOS", "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh"),
-        item("Windows", "irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex"),
+        item("Linux 和 macOS", "curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh"),
+        item("Windows", "irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex"),
         item("第一个程序", "rythme hello.ry"),
     ],
     commands_title: "命令",

@@ -3676,6 +3676,79 @@ print(http_get("ftp://example.com/data.csv"))
 Err("a web address starts with http:// or https://, not \"ftp://example.com/data.csv\"")
 ```
 
+**A web server.** `serve(port handler)` listens on `127.0.0.1:port` (an
+address like `"0.0.0.0:8080"` listens for other computers too) and answers
+each request with what `handler` gives for it, one request at a time, until
+Ctrl-C. The request is a record `{method path query headers body}`: `path`
+is decoded (`%20` is a space), `query` and `headers` are dicts of texts (the
+names of headers in lower case), `body` is the text sent (`""` without one).
+The answer is a text (status 200) or a record `{status headers body}` whose
+fields may be left out (200, no headers, `""`); a `content-type` that is not
+given is guessed from the body: HTML if it starts with `<`, JSON with `{` or
+`[`, plain text otherwise. Each request is written on the error output
+(`GET /hello 200`). A request that is not valid HTTP/1.x gets an answer 400
+(408 too slow, 411 without `content-length`, 413 a body over 10 MB, 431 a
+head over 64 KB, 505 another version) and the server goes on; a mistake in
+the handler, or an answer of the wrong shape, answers 500, then stops the
+program with its error. `serve` gives `Err(message)` when it cannot listen
+(the port is already used). It is not available in the playground, nor with
+`--sandbox`. The handler is an ordinary function, which a test calls
+without any server:
+
+```rythme
+fn answer(request) =
+  match request.path
+    "/" -> "Hello!"
+    _ -> {status: 404 body: "Nothing at {request.path}"}
+  end
+print(answer({method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}))
+print(answer({method: "GET" path: "/x" query: dict([]) headers: dict([]) body: ""}))
+```
+
+```text
+Hello!
+{status: 404, body: "Nothing at /x"}
+```
+
+**The terminal.** For menus and games. `style(text styles)` gives the text
+with a color or a style (`:red`, or a list like `[:bold :green]`; colors
+`:black :red :green :yellow :blue :magenta :cyan :white :gray`, backgrounds
+`:on_red`... and styles `:bold :dim :italic :underline :reverse`).
+`clear_screen()`, `move_cursor(row column)` (counted from 0 from the top
+left corner), `hide_cursor()` and `show_cursor()` write their escape codes;
+`draw_screen(lines)` writes a whole frame at once, from the top left corner, each
+line and the rest of the screen cleared, without flicker. `terminal_size()`
+gives `Ok({columns rows})`. `read_key()` waits for a key and gives it at
+once, without Enter and without echo: `Ok(key)`, where a key is a text for
+a character (`"a"`, `"é"`) and a symbol for the others (`:up :down :left
+:right :enter :escape :backspace :tab :delete :insert :home :end :page_up
+:page_down`, `:f1` to `:f12`, `:ctrl_a` to `:ctrl_z`). `read_key_timeout(ms)`
+waits at most `ms` milliseconds: `Ok(Some(key))` or `Ok(None)`, for a game
+that goes on between the keys. From the first key read, the terminal stays
+in raw mode; `input` and `input_lines` put it back to normal, and so do the
+end of the program and Ctrl-C (which still stops the program), which also
+show the cursor again. When the output is not a terminal (a file, another
+program, the tests, the playground), `style` gives the text unchanged,
+`clear_screen`, `move_cursor`, `hide_cursor` and `show_cursor` write
+nothing, `draw_screen` prints its lines, and `terminal_size`, `read_key` and
+`read_key_timeout` give `Err(message)`. `NO_COLOR` turns the colors off,
+`CLICOLOR_FORCE=1` keeps them in a file or a pipe. The example `snake` is a
+whole game.
+
+```rythme
+print(style("Game over" [:bold :red]))
+draw_screen(["+--+" "|@ |" "+--+"])
+print(terminal_size())
+```
+
+```text
+Game over
++--+
+|@ |
++--+
+Err("the output of the program is not a terminal (but a file, another program or a test), so it has no size")
+```
+
 **More of the library.** Functions that students and professionals expect
 from Ruby, Python and Elixir, added after 1.0 (the audit that chose them is
 [`stdlib-audit.md`](stdlib-audit.md)):
@@ -4162,6 +4235,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMAND] [ARGUMENTS...]
 | `publish [--dry-run] [--verify FILE...]` | `publier` | checks a package, then sends it to the registry; `--dry-run` only shows what it sends (see [7.11](#711-packages-and-the-registry)) |
 | `yank NAME@VERSION [--undo]` | `retirer` | withdraws a version from the registry, or brings it back (see [7.11](#711-packages-and-the-registry)) |
 | `login`, `logout` | | keeps the API token of the registry, read from the standard input, or forgets it (see [7.11](#711-packages-and-the-registry)) |
+| `build [FILE] [-o OUTPUT] [--for SYSTEM]` | `construire` | makes one executable that runs the program on a computer without Rythme (see [7.12](#712-one-program-to-give-away-rythme-build)) |
 | `exercise [list \| start NAME \| check FILE]` | `exercises`, `exercice`, `exercices` | the built-in exercises (see below) |
 | `steps FILE [EXPRESSION] [--max N] [--width N]` | `etapes`, `étapes` | shows the evaluation step by step (see [7.8](#78-step-by-step-rythme-steps)) |
 | `-e CODE [ARGS...]` | `eval CODE [ARGS...]` | runs the code given as an argument, and shows the value of its last expression unless it is `()`; `ARGS` are given to `args()` |
@@ -5476,6 +5550,56 @@ the file, and for each version that the commit is in the repository, that
 the tag is that commit, that the files have the checksum, and that its
 `rythme.toml` has this name and this version and no dependency from a
 folder.
+
+### 7.12 One program to give away: `rythme build`
+
+`rythme build` turns a program into one executable file that runs on a
+computer without Rythme: give it, and it starts like any other program.
+
+```rythme
+name = if len(args()) > 0 then args()[0] else "world"
+print("Hello, {name}!")
+```
+
+```text
+$ rythme build greet.ry
+Built greet for linux-x86_64: 1 Rythme file(s), 10.7 MB.
+It runs without Rythme: ./greet
+$ ./greet Ada
+Hello, Ada!
+```
+
+- The program is checked first, as by `rythme check`: a program with errors
+  is not built, and its errors are shown as usual. Its warnings are shown
+  then, and no longer when it runs.
+- The file holds the program and every file it uses: the files of `use`,
+  and in a project (see [7.7](#77-projects-and-packages)) the files of its
+  `src/` and of its installed packages. `rythme build` without a file, at
+  the root of a project, builds its program, named after the project.
+- Every word given to the program is its own: `./greet --help` gives
+  `["--help"]` to `args()`, and `options()` reads them as it would after
+  `rythme greet.ry`. Its output, its errors and its exit code are those of
+  `rythme run`.
+- `-o OUTPUT` chooses the file to write; by default, the name of the file
+  without `.ry`, in the current folder (with `.exe` for Windows).
+- `--for SYSTEM` builds for another system: `linux-x86_64`, `linux-arm64`,
+  `macos-arm64`, `macos-x86_64` or `windows-x86_64`. Rythme downloads the
+  ready-made `rythme` of that system, of its own version, from the folder
+  that the installers use, checks its SHA-256 checksum and extracts it with
+  `tar` (`unzip` for Windows when `tar` cannot); `RYTHME_DOWNLOAD_URL`
+  replaces that folder. A `rythme` made before `rythme build` existed is
+  refused: it would read the arguments of the program as its commands.
+  Without `--for`, the program is for this computer.
+- For macOS, the program is signed again (ad hoc, `codesign --force -s -`)
+  when `codesign` is there, that is when it is built on a Mac. Built on
+  another system, it may need that command on the Mac before it starts:
+  `codesign --force -s - greet`.
+- How it works: the file is a copy of `rythme`, followed by the Rythme files
+  and a fixed end that `rythme` looks for when it starts. The first time it
+  runs, the program writes its files in a folder named by their SHA-256,
+  under `rythme/programs` in the cache folder of the user (`~/.cache` on
+  Linux, `~/Library/Caches` on macOS, `%LOCALAPPDATA%` on Windows; else the
+  temporary folder), then reads them from there.
 
 ---
 

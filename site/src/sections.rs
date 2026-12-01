@@ -13,22 +13,19 @@ use rythme::exercise::{EXERCISES, Exercise};
 
 use crate::highlight::{code_block, code_inline, plain_block};
 use crate::i18n::{Lang, Sections};
-use crate::pages::{Ctx, REPO, RUSTUP, button_link, command, external, layout, page_head, playground_link, section_head, snippet};
+use crate::pages::{Ctx, REPO, button_link, command, external, layout, page_head, playground_link, section_head, snippet};
 use crate::routes::Page as PageKind;
 
 // ----- What the pages show, the same in every language ---------------------------------------
 
-/// The ways to install Rythme, as the README gives them, in the order of
-/// `Sections::inst_ways`: its two installers (the programs are on Cloudflare
-/// R2), and from its source with cargo or a clone.
-pub const INSTALL_WAYS: [&[&str]; 4] = [
+/// The ways to install Rythme, in the order of `Sections::inst_ways`: its two
+/// installers, which download the program from Cloudflare R2.
+pub const INSTALL_WAYS: [&[&str]; 2] = [
     &[
-        "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh",
-        "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh -s -- --dir /usr/local/bin",
+        "curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh",
+        "curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh -s -- --dir /usr/local/bin",
     ],
-    &["irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex"],
-    &["cargo install --git https://github.com/maxlestage/Rythme rythme"],
-    &["git clone https://github.com/maxlestage/Rythme", "cd Rythme && cargo install --path ."],
+    &["irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex"],
 ];
 
 /// Keeping Rythme up to date, and the completions of the shells: in the order of
@@ -135,7 +132,7 @@ pub const CI_SAMPLE: Sample = Sample {
 pub const CI_COMMANDS: [&str; 4] = ["rythme check .", "rythme fmt --check .", "rythme test .", "rythme test --sandbox --format json ."];
 
 /// A workflow of GitHub Actions that runs them.
-pub const CI_WORKFLOW: &str = "name: Rythme\non: [push, pull_request]\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh\n      - run: echo \"$HOME/.local/bin\" >> \"$GITHUB_PATH\"\n      - run: rythme check . && rythme fmt --check . && rythme test .";
+pub const CI_WORKFLOW: &str = "name: Rythme\non: [push, pull_request]\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh\n      - run: echo \"$HOME/.local/bin\" >> \"$GITHUB_PATH\"\n      - run: rythme check . && rythme fmt --check . && rythme test .";
 
 /// `--format json` for tools, in the order of `Sections::work_json`.
 pub const JSON_COMMANDS: [&str; 3] =
@@ -158,8 +155,8 @@ pub const INDEX_TEMPLATE: &str = "https://github.com/maxlestage/Rythme/tree/mast
 pub const EXERCISES_DIR: &str = "https://github.com/maxlestage/Rythme/tree/master/docs/exercises";
 
 /// The anchors of the groups of built-in functions, in the order of `Category::ALL`.
-const CATEGORY_IDS: [&str; 12] =
-    ["basics", "numbers", "text", "lists", "records", "dicts", "options", "files", "dates", "tests", "ml", "web"];
+const CATEGORY_IDS: [&str; 13] =
+    ["basics", "numbers", "text", "lists", "records", "dicts", "options", "files", "dates", "tests", "ml", "web", "terminal"];
 
 // ----- From the interpreter -------------------------------------------------------------------
 
@@ -412,7 +409,6 @@ pub fn install(ctx: &Ctx) -> Page {
     let (t, x) = (ctx.t(), s(ctx));
     let ways = x.inst_ways.iter().zip(INSTALL_WAYS).enumerate().map(|(n, (item, cmds))| {
         let body = div().class("way__body").child(p().text(item.text)).children(cmds.iter().map(|c| command(t, c)));
-        let body = if n == 2 { body.child(external(a().class("btn btn--ghost").href(RUSTUP).text("rustup.rs →"))) } else { body };
         li().class("step way").child(span().class("step__num").text(format!("{}", n + 1))).child(h3().text(item.title)).child(body)
     });
     let get = part("get", x.inst_get_title, x.inst_get_lead).child(ol().class("steps steps--ways").children(ways));

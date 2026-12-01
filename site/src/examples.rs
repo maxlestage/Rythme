@@ -405,6 +405,32 @@ pub const EXAMPLES: &[Example] = &[
             "遺伝的アルゴリズムが文を進化させる：選択、交叉、突然変異",
         ]
     ),
+    example!(
+        "snake",
+        [
+            "un jeu dans le terminal : read_key_timeout, draw_screen, style, un nouvel état à chaque pas",
+            "a game in the terminal: read_key_timeout, draw_screen, style, a new state at each step",
+            "un juego en la terminal: read_key_timeout, draw_screen, style, un estado nuevo en cada paso",
+            "ein Spiel im Terminal: read_key_timeout, draw_screen, style, ein neuer Zustand bei jedem Schritt",
+            "um jogo no terminal: read_key_timeout, draw_screen, style, um novo estado a cada passo",
+            "终端里的游戏：read_key_timeout、draw_screen、style，每一步一个新状态",
+            "un gioco nel terminale: read_key_timeout, draw_screen, style, un nuovo stato a ogni passo",
+            "端末のゲーム：read_key_timeout、draw_screen、style、1 歩ごとに新しい状態",
+        ]
+    ),
+    example!(
+        "server",
+        [
+            "un tout petit serveur web : serve, une fonction testée sans aucun serveur, du JSON",
+            "a tiny web server: serve, a handler tested without any server, JSON",
+            "un servidor web diminuto: serve, una función probada sin ningún servidor, JSON",
+            "ein winziger Webserver: serve, eine ohne Server getestete Funktion, JSON",
+            "um servidor web minúsculo: serve, uma função testada sem nenhum servidor, JSON",
+            "一个很小的 Web 服务器：serve、不需要服务器就能测试的函数、JSON",
+            "un minuscolo server web: serve, una funzione provata senza alcun server, JSON",
+            "とても小さな Web サーバー：serve、サーバーなしでテストする関数、JSON",
+        ]
+    ),
 ];
 
 pub fn find(name: &str) -> Option<&'static Example> {

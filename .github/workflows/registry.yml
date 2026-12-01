@@ -4,6 +4,8 @@
 # Deployment, as for the website (heroku.yml), through the Heroku Platform API:
 #   - secret   HEROKU_API_KEY             Heroku → Account settings → API Key
 #   - variable HEROKU_REGISTRY_APP_NAME   the app (rythme-paquets by default)
+#   - secret   REPOS_TOKEN                a GitHub token that reads the private git
+#     dependencies (heroku-source.sh vendors them: Heroku builds without GitHub)
 # The app keeps its own config vars (NUAGE_URL, NUAGE_TOKEN, APP_KEY, SITE_URL).
 # Without the secret, the deployment is skipped.
 
@@ -46,6 +48,8 @@ jobs:
     env:
       HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
       APP: ${{ vars.HEROKU_REGISTRY_APP_NAME || 'rythme-paquets' }}
+      # Reads the private git dependencies, vendored here: Heroku never needs GitHub.
+      REPOS_TOKEN: ${{ secrets.REPOS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - name: Build and release on Heroku
@@ -60,7 +64,7 @@ jobs:
               -H "Authorization: Bearer $HEROKU_API_KEY" \
               -H "Content-Type: application/json" "$@"
           }
-          git archive --format=tar.gz -o "$RUNNER_TEMP/source.tgz" HEAD:registry
+          ./heroku-source.sh "$RUNNER_TEMP/source.tgz" HEAD:registry Cargo.toml
           sources=$(api -X POST https://api.heroku.com/sources)
           curl -fsS -X PUT -H "Content-Type:" --data-binary @"$RUNNER_TEMP/source.tgz" \
             "$(jq -r '.source_blob.put_url' <<< "$sources")"

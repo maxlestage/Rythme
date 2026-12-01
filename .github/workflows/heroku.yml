@@ -10,6 +10,8 @@
 #   - variable HEROKU_APP_NAME  the app name (created if it does not exist)
 #   - optional variable HEROKU_REGION: us (default) or eu
 #   - optional variable HEROKU_BUILD: buildpack (default) or docker
+#   - secret   REPOS_TOKEN      a GitHub token that reads the private git dependencies
+#     (heroku-source.sh vendors them: Heroku builds without GitHub)
 # Without them, the deployment is skipped.
 
 name: Deploy to Heroku
@@ -36,6 +38,9 @@ jobs:
       APP: ${{ vars.HEROKU_APP_NAME }}
       REGION: ${{ vars.HEROKU_REGION || 'us' }}
       BUILD: ${{ vars.HEROKU_BUILD || 'buildpack' }}
+      # A GitHub token that can read the private git dependencies (Paquets...):
+      # they are vendored here, so Heroku never needs GitHub.
+      REPOS_TOKEN: ${{ secrets.REPOS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,7 +89,7 @@ jobs:
               -d '{"updates":[{"buildpack":"emk/rust"}]}' > /dev/null
           fi
 
-          git archive --format=tar.gz -o "$RUNNER_TEMP/source.tgz" HEAD
+          ./heroku-source.sh "$RUNNER_TEMP/source.tgz" HEAD site/Cargo.toml
           sources=$(api -X POST https://api.heroku.com/sources)
           curl -fsS -X PUT -H "Content-Type:" --data-binary @"$RUNNER_TEMP/source.tgz" \
             "$(jq -r '.source_blob.put_url' <<< "$sources")"

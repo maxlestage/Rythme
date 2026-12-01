@@ -1,0 +1,13 @@
+GET / -> 200
+  <!doctype html>
+  <title>Hello</title>
+  <h1>Hello</h1>
+  <p><a href="/hello?name=Ada">/hello?name=Ada</a> or <a href="/words?text=to+be+or+not+to+be">/words</a></p>
+GET /hello?name=Ada -> 200
+  Hello, Ada!
+GET /words?text=to%20be%20or%20not%20to%20be -> 200
+  {"be": 2, "not": 1, "or": 1, "to": 2}
+POST /echo -> 200
+  ping
+GET /nowhere -> 404
+  Nothing at /nowhere

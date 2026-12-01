@@ -62,8 +62,8 @@ pub const JA: Texts = Texts {
     install_title: "Rythme をインストール",
     install_lead: "依存関係のない 1 つのプログラム。Linux、macOS、Windows に対応。",
     install_steps: [
-        item("Linux と macOS", "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh"),
-        item("Windows", "irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex"),
+        item("Linux と macOS", "curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh"),
+        item("Windows", "irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex"),
         item("最初のプログラム", "rythme hello.ry"),
     ],
     commands_title: "コマンド",

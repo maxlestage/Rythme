@@ -3850,6 +3850,82 @@ print(http_get("ftp://example.com/data.csv"))
 Err("une adresse web commence par http:// ou https://, pas \"ftp://example.com/data.csv\"")
 ```
 
+**Un serveur web.** `serve(port handler)` écoute sur `127.0.0.1:port` (une
+adresse comme `"0.0.0.0:8080"` écoute aussi pour les autres ordinateurs) et
+répond à chaque requête par ce que `handler` donne pour elle, une requête à
+la fois, jusqu'à Ctrl-C. La requête est un enregistrement
+`{method path query headers body}` : `path` est décodé (`%20` est une
+espace), `query` et `headers` sont des dictionnaires de textes (les noms des
+en-têtes en minuscules), `body` est le texte envoyé (`""` sans corps). La
+réponse est un texte (statut 200) ou un enregistrement `{status headers body}`
+dont les champs peuvent manquer (200, aucun en-tête, `""`) ; un
+`content-type` qui n'est pas donné est deviné d'après le corps : du HTML
+s'il commence par `<`, du JSON par `{` ou `[`, du texte sinon. Chaque requête
+est écrite sur la sortie d'erreur (`GET /salut 200`). Une requête qui n'est
+pas du HTTP/1.x valide reçoit une réponse 400 (408 trop lente, 411 sans
+`content-length`, 413 un corps de plus de 10 Mo, 431 un en-tête de plus de
+64 Ko, 505 une autre version) et le serveur continue ; une erreur dans
+`handler`, ou une réponse de la mauvaise forme, répond 500, puis arrête le
+programme avec son erreur. `serve` donne `Err(message)` quand il ne peut
+pas écouter (le port est déjà pris). Il n'est pas disponible dans le
+playground, ni avec `--sandbox`. `handler` est une fonction ordinaire, qu'un
+test appelle sans aucun serveur :
+
+```rythme
+fn reponse(requete) =
+  match requete.path
+    "/" -> "Bonjour !"
+    _ -> {status: 404 body: "Rien à {requete.path}"}
+  end
+print(reponse({method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}))
+print(reponse({method: "GET" path: "/x" query: dict([]) headers: dict([]) body: ""}))
+```
+
+```text
+Bonjour !
+{status: 404, body: "Rien à /x"}
+```
+
+**Le terminal.** Pour des menus et des jeux. `style(texte styles)` donne le
+texte avec une couleur ou un style (`:red`, ou une liste comme
+`[:bold :green]` ; couleurs `:black :red :green :yellow :blue :magenta :cyan
+:white :gray`, fonds `:on_red`... et styles `:bold :dim :italic :underline
+:reverse`). `clear_screen()`, `move_cursor(ligne colonne)` (comptées à
+partir de 0 depuis le coin en haut à gauche), `hide_cursor()` et
+`show_cursor()` écrivent leurs codes d'échappement ; `draw_screen(lignes)` écrit
+une image entière d'un coup, depuis le coin en haut à gauche, chaque ligne
+et le reste de l'écran effacés, sans clignotement. `terminal_size()` donne
+`Ok({columns rows})`. `read_key()` attend une touche et la donne aussitôt,
+sans Entrée et sans écho : `Ok(touche)`, où une touche est un texte pour un
+caractère (`"a"`, `"é"`) et un symbole pour les autres (`:up :down :left
+:right :enter :escape :backspace :tab :delete :insert :home :end :page_up
+:page_down`, `:f1` à `:f12`, `:ctrl_a` à `:ctrl_z`). `read_key_timeout(ms)`
+attend au plus `ms` millisecondes : `Ok(Some(touche))` ou `Ok(None)`, pour
+un jeu qui continue entre les touches. Dès la première touche lue, le
+terminal reste en mode brut ; `input` et `input_lines` le remettent comme
+avant, comme la fin du programme et Ctrl-C (qui arrête toujours le
+programme), qui montrent aussi le curseur à nouveau. Quand la sortie n'est
+pas un terminal (un fichier, un autre programme, les tests, le playground),
+`style` donne le texte tel quel, `clear_screen`, `move_cursor`,
+`hide_cursor` et `show_cursor` n'écrivent rien, `draw_screen` affiche ses lignes,
+et `terminal_size`, `read_key` et `read_key_timeout` donnent `Err(message)`.
+`NO_COLOR` enlève les couleurs, `CLICOLOR_FORCE=1` les garde dans un
+fichier ou un tube. L'exemple `snake` est un jeu entier.
+
+```rythme
+print(style("Perdu" [:bold :red]))
+draw_screen(["+--+" "|@ |" "+--+"])
+print(terminal_size())
+```
+
+```text
+Perdu
++--+
+|@ |
++--+
+Err("la sortie du programme n'est pas un terminal (mais un fichier, un autre programme ou un test), elle n'a donc pas de taille")
+```
+
 **Encore de la bibliothèque.** Des fonctions qu'élèves et professionnels
 attendent de Ruby, Python et Elixir, ajoutées après la 1.0 (l'inventaire qui
 les a choisies est [`stdlib-audit.md`](stdlib-audit.md), en anglais) :
@@ -4345,6 +4421,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `publish [--dry-run] [--verify FICHIER...]` | `publier` | vérifie un paquet, puis l'envoie au registre ; `--dry-run` montre seulement ce qu'il envoie (voir [7.11](#711-les-paquets-et-le-registre)) |
 | `yank NOM@VERSION [--undo]` | `retirer` | retire une version du registre, ou la rétablit (voir [7.11](#711-les-paquets-et-le-registre)) |
 | `login`, `logout` | | garde le jeton d'API du registre, lu sur l'entrée standard, ou l'oublie (voir [7.11](#711-les-paquets-et-le-registre)) |
+| `build [FICHIER] [-o SORTIE] [--for SYSTÈME]` | `construire` | fait un exécutable qui lance le programme sur un ordinateur sans Rythme (voir [7.12](#712-un-programme-à-donner--rythme-build)) |
 | `exercise [list \| start NOM \| check FICHIER]` | `exercises`, `exercice`, `exercices` | les exercices intégrés (voir plus bas) |
 | `steps FICHIER [EXPRESSION] [--max N] [--width N]` | `etapes`, `étapes` | montre l'évaluation étape par étape (voir [7.8](#78-étape-par-étape--rythme-etapes)) |
 | `-e CODE [ARGS...]` | `eval CODE [ARGS...]` | exécute le code donné en argument, et affiche la valeur de sa dernière expression sauf si c'est `()` ; `ARGS` est donné à `args()` |
@@ -5714,6 +5791,60 @@ fichier, et pour chaque version que le commit est dans le dépôt, que le tag
 est ce commit, que les fichiers ont la somme de contrôle, et que son
 `rythme.toml` a ce nom, cette version et aucune dépendance venant d'un
 dossier.
+
+### 7.12 Un programme à donner : `rythme build`
+
+`rythme build` fait d'un programme un seul fichier exécutable, qui se lance
+sur un ordinateur sans Rythme : donnez-le, il démarre comme n'importe quel
+autre programme.
+
+```rythme
+nom = if len(args()) > 0 then args()[0] else "le monde"
+print("Bonjour, {nom} !")
+```
+
+```text
+$ rythme build salut.ry
+salut est construit pour linux-x86_64 : 1 fichier(s) Rythme, 10.7 Mo.
+Il se lance sans Rythme : ./salut
+$ ./salut Ada
+Bonjour, Ada !
+```
+
+- Le programme est d'abord vérifié, comme par `rythme check` : un programme
+  avec des erreurs n'est pas construit, et ses erreurs s'affichent comme
+  d'habitude. Ses avertissements s'affichent alors, et plus quand il tourne.
+- Le fichier contient le programme et chaque fichier qu'il utilise : les
+  fichiers de `use` et, dans un projet (voir [7.7](#77-projets-et-paquets)),
+  les fichiers de son `src/` et de ses paquets installés. `rythme build`
+  sans fichier, à la racine d'un projet, construit son programme, au nom du
+  projet.
+- Chaque mot donné au programme est le sien : `./salut --help` donne
+  `["--help"]` à `args()`, et `options()` les lit comme après
+  `rythme salut.ry`. Sa sortie, ses erreurs et son code de sortie sont ceux
+  de `rythme run`.
+- `-o SORTIE` choisit le fichier à écrire ; par défaut, le nom du fichier
+  sans `.ry`, dans le dossier actuel (avec `.exe` pour Windows).
+- `--for SYSTÈME` construit pour un autre système : `linux-x86_64`,
+  `linux-arm64`, `macos-arm64`, `macos-x86_64` ou `windows-x86_64`. Rythme
+  télécharge le `rythme` prêt à l'emploi de ce système, de sa propre
+  version, depuis le dossier qu'utilisent les installeurs, vérifie sa somme
+  SHA-256 et l'extrait avec `tar` (`unzip` pour Windows quand `tar` ne sait
+  pas) ; `RYTHME_DOWNLOAD_URL` remplace ce dossier. Un `rythme` plus ancien
+  que `rythme build` est refusé : il lirait les arguments du programme comme
+  ses commandes. Sans `--for`, le programme est pour cet ordinateur.
+- Pour macOS, le programme est signé à nouveau (ad hoc,
+  `codesign --force -s -`) quand `codesign` est là, c'est-à-dire quand il
+  est construit sur un Mac. Construit sur un autre système, il peut avoir
+  besoin de cette commande sur le Mac avant de démarrer :
+  `codesign --force -s - salut`.
+- Comment ça marche : le fichier est une copie de `rythme`, suivie des
+  fichiers Rythme et d'une fin fixe que `rythme` cherche au démarrage. La
+  première fois qu'il tourne, le programme écrit ses fichiers dans un
+  dossier nommé par leur SHA-256, sous `rythme/programs` dans le dossier de
+  cache de l'utilisateur (`~/.cache` sous Linux, `~/Library/Caches` sous
+  macOS, `%LOCALAPPDATA%` sous Windows ; sinon le dossier temporaire), puis
+  les lit de là.
 
 ---
 

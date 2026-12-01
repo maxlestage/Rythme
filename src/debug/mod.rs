@@ -555,6 +555,14 @@ pub(crate) fn has_effect(name: &str) -> bool {
             | "read"
             | "sleep"
             | "uuid"
+            | "serve"
+            | "clear_screen"
+            | "move_cursor"
+            | "hide_cursor"
+            | "show_cursor"
+            | "draw_screen"
+            | "read_key"
+            | "read_key_timeout"
     )
 }
 

@@ -7,8 +7,8 @@ crates.io. A version tag (`v1.1.0`) builds the programs and puts them on
 Cloudflare R2, which the installers download from:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
-irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 ```
 
 | Channel | Done by | Needs |
@@ -55,8 +55,8 @@ crates.io. Une étiquette de version (`v1.1.0`) construit les programmes et les
 met sur Cloudflare R2, d'où les installeurs les téléchargent :
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
-irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 ```
 
 | Canal | Fait par | Demande |

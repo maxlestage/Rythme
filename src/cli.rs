@@ -118,6 +118,14 @@ const COMMANDS: &[Command] = &[
         topic: Some("projects"),
     },
     Command {
+        name: "build",
+        aliases: &["construire"],
+        synopsis: "rythme build [FILE.ry] [-o OUTPUT] [--for SYSTEM]",
+        options: &["-o", "--for"],
+        usage: Usage::Anywhere,
+        topic: Some("projects"),
+    },
+    Command {
         name: "search",
         aliases: &["chercher", "rechercher"],
         synopsis: "rythme search [--update] [--format json] [WORDS...]",
@@ -252,6 +260,7 @@ fn about(name: &str) -> String {
             "download the dependencies of the project; rythme install facile installs Facile, the web framework",
             "télécharger les dépendances du projet ; rythme install facile installe Facile, le framework web"
         ),
+        "build" => t!("make one program to give away, which runs without Rythme", "faire un programme à donner, qui se lance sans Rythme"),
         "search" => t!("search the registry of packages", "chercher dans le registre des paquets"),
         "info" => t!(
             "what the registry says of a package: its versions, license and owners",
@@ -332,6 +341,10 @@ fn details(name: &str) -> String {
         "exercise" => t!(
             "  list            the exercises, from the easiest\n  start NAME      write the file of an exercise, to complete\n  check FILE.ry   run its tests and give hints",
             "  list            les exercices, du plus facile au plus difficile\n  start NOM       écrire le fichier d'un exercice, à compléter\n  check FICHIER   lancer ses tests et donner des indices"
+        ),
+        "build" => t!(
+            "  -o OUTPUT       the program to write (by default the name of the file\n                  without .ry, with .exe for Windows)\n  --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,\n                  macos-x86_64 or windows-x86_64 (downloads its rythme)\n  The program is checked first, and holds every file it uses. Its arguments\n  are all for args() and options(). At the root of a project, `rythme build`\n  makes its program. Built for macOS on another system, it may need\n  `codesign --force -s - PROGRAM` on the Mac.",
+            "  -o SORTIE       le programme à écrire (par défaut le nom du fichier sans\n                  .ry, avec .exe pour Windows)\n  --for SYSTÈME   pour un autre système : linux-x86_64, linux-arm64, macos-arm64,\n                  macos-x86_64 ou windows-x86_64 (télécharge son rythme)\n  Le programme est d'abord vérifié, et contient chaque fichier qu'il utilise.\n  Ses arguments sont tous pour args() et options(). À la racine d'un projet,\n  `rythme build` fait son programme. Construit pour macOS sur un autre\n  système, il peut demander `codesign --force -s - PROGRAMME` sur le Mac."
         ),
         "search" => t!(
             "  --format json   the packages found as JSON\n  --update        with a package index: download its newest copy first\n  Without words, every package (on a registry, the 100 newest).",
@@ -434,8 +447,8 @@ pub fn command_help(cmd: &str, rest: &[String]) -> Option<i32> {
 /// What `rythme help` adds after the topics: the commands of tooling.
 pub fn overview_more() -> String {
     t!(
-        "\nTools\n  rythme CMD --help         the options of a command, like rythme test --help\n  rythme run -              run the program read from the standard input\n  rythme check FOLDER       check every .ry file of a folder\n  rythme completions SHELL  completion of the commands: bash, zsh, fish, powershell\n  rythme man                the manual page of the command (rythme man > rythme.1)\n  rythme version --verbose  the version, with the system and what Rythme contains\n  rythme upgrade            how to install the latest version\n",
-        "\nOutils\n  rythme CMD --help         les options d'une commande, comme rythme test --help\n  rythme run -              lancer le programme lu sur l'entrée standard\n  rythme check DOSSIER      vérifier chaque fichier .ry d'un dossier\n  rythme completions SHELL  complétion des commandes : bash, zsh, fish, powershell\n  rythme man                la page de manuel de la commande (rythme man > rythme.1)\n  rythme version --verbose  la version, avec le système et ce que contient Rythme\n  rythme upgrade            comment installer la dernière version\n"
+        "\nTools\n  rythme CMD --help         the options of a command, like rythme test --help\n  rythme run -              run the program read from the standard input\n  rythme check FOLDER       check every .ry file of a folder\n  rythme build FILE.ry      one program to give away, which runs without Rythme\n  rythme completions SHELL  completion of the commands: bash, zsh, fish, powershell\n  rythme man                the manual page of the command (rythme man > rythme.1)\n  rythme version --verbose  the version, with the system and what Rythme contains\n  rythme upgrade            how to install the latest version\n",
+        "\nOutils\n  rythme CMD --help         les options d'une commande, comme rythme test --help\n  rythme run -              lancer le programme lu sur l'entrée standard\n  rythme check DOSSIER      vérifier chaque fichier .ry d'un dossier\n  rythme build FICHIER.ry   un programme à donner, qui se lance sans Rythme\n  rythme completions SHELL  complétion des commandes : bash, zsh, fish, powershell\n  rythme man                la page de manuel de la commande (rythme man > rythme.1)\n  rythme version --verbose  la version, avec le système et ce que contient Rythme\n  rythme upgrade            comment installer la dernière version\n"
     )
 }
 
@@ -482,21 +495,18 @@ pub fn version_text(verbose: bool) -> String {
 
 // ----- rythme upgrade ---------------------------------------------------------
 
-/// How Rythme was installed, guessed from where the program is: built with
-/// cargo, or put there by one of its installers.
-fn installed_by(exe: &str) -> &'static str {
-    let lower = exe.replace('\\', "/").to_lowercase();
-    if lower.contains("/.cargo/bin/") {
-        "cargo install --git https://github.com/maxlestage/Rythme rythme --force"
-    } else if cfg!(windows) {
-        "irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex"
+/// The command that installs the latest version: one of the installers of Rythme,
+/// which download it from Cloudflare R2 (never from GitHub, which may be private).
+fn installed_by() -> &'static str {
+    if cfg!(windows) {
+        "irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex"
     } else {
-        "curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh"
+        "curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh"
     }
 }
 
 /// `rythme upgrade`: says how to install the latest version (nothing is
-/// downloaded: the command to type depends on how Rythme was installed).
+/// downloaded here: the installer of the system does it).
 pub fn upgrade(args: &[String]) -> i32 {
     if let Some(bad) = args.first() {
         crate::io::err_line(&t!(
@@ -506,7 +516,7 @@ pub fn upgrade(args: &[String]) -> i32 {
         return 2;
     }
     let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
-    let (v, how) = (crate::VERSION, installed_by(&exe));
+    let (v, how) = (crate::VERSION, installed_by());
     crate::io::out(&t!(
         "This is rythme {v} ({exe}).\nTo install the latest version, type:\n  {how}\nThe versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md\nWithin 1.x, a program that runs keeps running, with the same output.\n",
         "Ceci est rythme {v} ({exe}).\nPour installer la dernière version, tapez :\n  {how}\nLes versions et ce qui a changé : https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md\nDans les versions 1.x, un programme qui fonctionne continue de fonctionner, avec la même sortie.\n"

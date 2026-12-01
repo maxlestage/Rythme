@@ -52,6 +52,72 @@ created.
   a version of the registry is `null`.
 - The template of the index (`packaging/index-template/`) is removed: it was
   only there to create the official index, which the registry replaces.
+### Installed from Cloudflare R2, nowhere else
+
+The two installers are served from Cloudflare R2, without GitHub, so that
+the repositories can be private:
+
+```sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
+```
+
+```powershell
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
+```
+
+The release workflow puts them at the root of the bucket; the website, the
+READMEs and `rythme upgrade` give these addresses, and the website's
+*Install* page shows only the installers.
+
+### `rythme build`: one program to give away
+
+`rythme build hello.ry` writes `hello` (`hello.exe` for Windows), one
+executable that runs the program on a computer without Rythme.
+
+- The program is checked first (a program with errors is not built), and
+  the file holds every Rythme file it uses: the files of `use`, and in a
+  project those of `src/` and of its installed packages. Without a file, at
+  the root of a project, its program is built.
+- Every argument is the program's (`args()`, `options()`), never a command
+  of `rythme`; the output, the errors and the exit code are those of
+  `rythme run`.
+- `-o OUTPUT` names the file; `--for linux-x86_64|linux-arm64|macos-arm64|macos-x86_64|windows-x86_64`
+  builds for another system with the ready-made `rythme` of the same version
+  from R2, checked against `SHA256SUMS` (`RYTHME_DOWNLOAD_URL` replaces the
+  folder). For macOS, the program is signed again ad hoc when `codesign` is
+  there; built elsewhere, it may need `codesign --force -s -` on the Mac.
+- The file is a copy of `rythme` followed by the Rythme files and a fixed
+  end (the length of the payload and the marker `%RYTHME-PROGRAM%`); the
+  program writes its files once in a cache folder named by their SHA-256.
+
+### The terminal and a small web server
+
+Programs for the terminal (menus, games) and small servers, with nothing
+more than the standard library of Rust and the system's C library (or the
+console of Windows).
+
+- `rythme help terminal`: `style(text styles)` (colors and styles, like
+  `[:bold :red]`), `clear_screen()`, `move_cursor(row column)`,
+  `hide_cursor()`, `show_cursor()`, `draw_screen(lines)` (a whole frame at once,
+  without flicker) and `terminal_size()` (`Ok({columns rows})`).
+- `read_key()` reads one key without Enter: `Ok("a")`, `Ok(:up)`,
+  `Ok(:enter)`... and `read_key_timeout(ms)` gives `Ok(Some(key))` or
+  `Ok(None)`, for a game that goes on between the keys. The terminal is in
+  raw mode from the first key read (termios on Unix, `SetConsoleMode` on
+  Windows); `input`, the end of the program and Ctrl-C give it back, and
+  show the cursor again.
+- Outside a terminal (a file, a pipe, the tests), `style` gives the text
+  unchanged, the cursor functions write nothing, `draw_screen` prints the lines,
+  and the keys and the size give `Err(message)`. `NO_COLOR` and
+  `CLICOLOR_FORCE` are respected.
+- `rythme help server`: `serve(port handler)`, a small HTTP/1.1 server on
+  `std::net`. The handler receives `{method path query headers body}` and
+  returns a text or `{status headers body}`. A bad request gets its error
+  status (400, 408, 411, 413, 431, 505) and the server goes on; a mistake in
+  the handler answers 500 and stops the program.
+- In the playground and with `--sandbox`, these functions give an `Err` that
+  says so, like `http_get`.
+- The examples `snake` (a game) and `server`.
 
 ## [1.1.0] - 2026-12-01
 
@@ -62,11 +128,11 @@ the ready-to-use program from Cloudflare R2, then check its SHA-256
 checksum.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
 ```
 
 ```powershell
-irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 ```
 
 - Each version tag builds the programs for Linux (x86_64, arm64), macOS

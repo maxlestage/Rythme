@@ -5,7 +5,7 @@
 # l'emploi, hébergés sur Cloudflare R2, après avoir vérifié leur somme SHA-256.
 # Ni Rust ni cargo ne sont nécessaires.
 #
-#   curl -fsSL https://raw.githubusercontent.com/maxlestage/Rythme/master/install.sh | sh
+#   curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
 #   curl -fsSL .../install.sh | sh -s -- --dir /usr/local/bin --version v1.1.0
 #
 # Options (or environment variables / ou variables d'environnement):
@@ -81,8 +81,8 @@ asset_name() {
             fi
             ;;
         MINGW* | MSYS* | CYGWIN* | Windows*)
-            fail "on Windows, use install.ps1 in PowerShell: irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex" \
-                "sous Windows, utilisez install.ps1 dans PowerShell : irm https://raw.githubusercontent.com/maxlestage/Rythme/master/install.ps1 | iex"
+            fail "on Windows, use install.ps1 in PowerShell: irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex" \
+                "sous Windows, utilisez install.ps1 dans PowerShell : irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex"
             ;;
         *)
             fail "no ready-to-use program for the system $os; install with Rust: cargo install rythme" \

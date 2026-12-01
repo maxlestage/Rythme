@@ -240,7 +240,7 @@ fn every_command_has_a_help_in_every_language() {
             assert!(r.stdout.contains("--lang CODE"), "{cmd} {flag}:\n{}", r.stdout);
         }
     }
-    for cmd in ["version", "completions", "man", "upgrade", "search", "info", "add", "update", "publish"] {
+    for cmd in ["version", "completions", "man", "upgrade", "search", "info", "add", "update", "publish", "build"] {
         assert!(rythme(&[cmd, "--help"]).stdout.starts_with(&format!("rythme {cmd}")), "{cmd}");
     }
     let r = common::rythme_lang("fr", &["test", "--help"]);
@@ -270,6 +270,8 @@ fn every_command_has_a_help_in_every_language() {
     assert!(rythme(&["help"]).stdout.contains("rythme completions SHELL"));
     assert!(rythme(&["help", "check"]).stdout.starts_with("rythme check"));
     assert!(rythme(&["help", "upgrade"]).stdout.starts_with("rythme upgrade"));
+    assert!(rythme(&["help", "build"]).stdout.starts_with("rythme build"));
+    assert!(rythme(&["help"]).stdout.contains("rythme build FILE.ry"));
 }
 
 #[test]
@@ -323,10 +325,7 @@ fn version_upgrade_completions_and_manual_page() {
     assert!(r.stdout.contains("JSON output (--format json): version 1"), "{}", r.stdout);
     assert_eq!(rythme(&["version", "--bogus"]).code, 2);
     let r = rythme(&["upgrade"]);
-    assert!(
-        r.stdout.contains("To install the latest version") && r.stdout.contains("install.sh | sh")
-            || r.stdout.contains("cargo install --git https://github.com/maxlestage/Rythme rythme --force")
-    );
+    assert!(r.stdout.contains("To install the latest version") && r.stdout.contains("r2.dev/install.sh | sh"), "{}", r.stdout);
     for shell in ["bash", "zsh", "fish", "powershell"] {
         let r = rythme(&["completions", shell]);
         assert_eq!(r.code, 0, "{shell}");

@@ -582,7 +582,7 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `correlation(xs ys)`: The correlation (Pearson) of two lists of numbers of the same length: from -1 (they vary in opposite ways) to 1 (they vary together); about 0 when they are not linearly related.
 - `covariance(xs ys)`: The covariance of two lists of numbers of the same length, divided by their length like `variance`.
 
-### The web: HTTP requests
+### The web: HTTP requests and servers
 
 - `http_get(url headers)`: Fetches a web address (http:// or https://): `Ok(text of the answer)`, or `Err(message)` when there is no network, the address is wrong, the server answers with an error (404...) or does not answer within 30 seconds.
 - `http_post(url body headers)`: Sends a text (often JSON, made with `to_json`) to a web address and gives `Ok(text of the answer)` or `Err(message)`, like `http_get`.
@@ -594,6 +594,19 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `parse_url(text)`: Cuts a web address into its parts: `Ok({scheme user password host port path query fragment})`, or `Err(message)` if it is not a web address.
 - `parse_query(text)`: Reads the query of a web address (what follows the `?`, like `q=caf%C3%A9&page=2`) into a dict of texts, decoded (`+` is a space).
 - `format_query(x)`: Writes a record or a dict as the query of a web address: `name=value` joined by `&`, encoded like `url_encode`.
+- `serve(port handler)`: Starts a small web server on a port of this computer (with 8080: http://localhost:8080) and answers each request with what `handler` gives.
+
+### The terminal: screen, colors, keys
+
+- `clear_screen()`: Clears the screen of the terminal and puts the cursor in the top left corner.
+- `move_cursor(row column)`: Puts the cursor of the terminal at a row and a column, counted from 0 from the top left corner: what is printed next starts there.
+- `hide_cursor()`: Hides the cursor of the terminal, for a game or an animation.
+- `show_cursor()`: Shows the cursor of the terminal again, after `hide_cursor`.
+- `style(text styles)`: The text with a color or a style for the terminal: a style like `:red`, or a list like `[:bold :green]`.
+- `terminal_size()`: The size of the terminal, in characters: `Ok({columns rows})`, or `Err(message)` when the output is not a terminal.
+- `read_key()`: Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`.
+- `read_key_timeout(ms)`: Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time.
+- `draw_screen(lines)`: Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared.
 
 Ruby names, exactly the same functions: `puts` = `print`, `to_s` = `text`, `to_i` = `int`, `to_f` = `float`, `even?` = `is_even`, `odd?` = `is_odd`, `length` = `len`, `size` = `len`, `upcase` = `upper`, `downcase` = `lower`, `strip` = `trim`, `include?` = `contains`, `start_with?` = `starts_with`, `end_with?` = `ends_with`, `select` = `filter`, `reduce` = `fold`, `inject` = `fold`, `uniq` = `unique`, `each_slice` = `chunks`, `each_cons` = `windows`, `any?` = `any`, `all?` = `all`, `empty?` = `is_empty`, `key?` = `has`, `lstrip` = `trim_start`, `rstrip` = `trim_end`, `casecmp?` = `equals_ignore_case`, `clamp` = `constrain`, `swapcase` = `swap_case`, `ljust` = `pad_right`, `rjust` = `pad_left`, `ord` = `char_code`, `chr` = `char`, `delete_prefix` = `remove_prefix`, `delete_suffix` = `remove_suffix`, `rindex` = `last_index_of`, `positive?` = `is_positive`, `negative?` = `is_negative`, `zero?` = `is_zero`, `nan?` = `is_nan`, `finite?` = `is_finite`, `detect` = `find`, `collect` = `map`, `rotate` = `rotate_by`, `combination` = `combinations`, `permutation` = `permutations`, `transform_values` = `map_values`, `transform_keys` = `map_keys`, `each_pair` = `each`, `to_h` = `dict`, `subset?` = `is_subset`, `disjoint?` = `is_disjoint`, `warn` = `print_error`.
 
