@@ -146,14 +146,16 @@ pub fn home_path(lang: Lang) -> String {
     format!("/{}/", lang.code())
 }
 
-/// The store the environment chooses: Nuage DB with `NUAGE_URL` and `NUAGE_TOKEN`,
-/// memory otherwise.
+/// The store the environment chooses: Nuage DB with `NUAGE_URL` and `NUAGE_TOKEN` (the
+/// archives in the registry's own bucket with `R2_*`, else in Nuage Files), memory
+/// otherwise.
 pub fn store_from_env() -> io::Result<Arc<dyn Store>> {
     let var = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
     match var("NUAGE_URL") {
         Some(url) => {
             let token = var("NUAGE_TOKEN").unwrap_or_default();
-            let store = NuageStore::new(&url, &token).map_err(io::Error::other)?;
+            let bucket = crate::store::bucket::Bucket::from_vars(var).map_err(io::Error::other)?;
+            let store = NuageStore::new(&url, &token, bucket).map_err(io::Error::other)?;
             Ok(Arc::new(store))
         }
         None => {

@@ -5,6 +5,9 @@
 //! RYTHME_REGISTRY_TEST_NUAGE_TOKEN=<token of a throwaway application> cargo test --test nuage
 //! ```
 //!
+//! With `RYTHME_REGISTRY_TEST_R2_BUCKET`, `…_R2_ENDPOINT`, `…_R2_ACCESS_KEY_ID` and
+//! `…_R2_SECRET_ACCESS_KEY` too, the archives go to that bucket instead of Nuage Files.
+//!
 //! Without these variables the test does nothing. It writes to the application it is
 //! given: never point it at the production one.
 
@@ -15,6 +18,7 @@ use std::sync::Arc;
 use common::*;
 use rythme_registry::accounts::Accounts;
 use rythme_registry::server::{Registry, app};
+use rythme_registry::store::bucket::Bucket;
 use rythme_registry::store::{NuageStore, Store};
 use serde_json::Value;
 
@@ -24,7 +28,8 @@ async fn the_journey_against_nuage() {
         eprintln!("RYTHME_REGISTRY_TEST_NUAGE_URL is not set: skipped");
         return;
     };
-    let store = NuageStore::new(&url, &token).unwrap();
+    let bucket = || Bucket::from_vars(|n| std::env::var(format!("RYTHME_REGISTRY_TEST_{n}")).ok()).unwrap();
+    let store = NuageStore::new(&url, &token, bucket()).unwrap();
     store.prepare().await.unwrap();
     // Twice: the schema can be created again.
     store.prepare().await.unwrap();
@@ -78,7 +83,7 @@ async fn the_journey_against_nuage() {
     assert_eq!(res.status(), 200);
 
     // A race lost in the store itself: refused, and the file of the existing version kept.
-    let second = NuageStore::new(&url, &token).unwrap();
+    let second = NuageStore::new(&url, &token, bucket()).unwrap();
     let late = rythme_registry::store::Release {
         package: name.clone(),
         version: "1.0.0+late".into(),

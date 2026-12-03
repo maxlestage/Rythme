@@ -2,7 +2,8 @@
 
 The package registry of [Rythme](https://maxlestage.github.io/Rythme/): publish, search and
 download Rythme packages. A [Paquets](https://github.com/maxlestage/Paquets) app, in Rust only;
-its data lives in Nuage DB (SQL tables for the metadata, Nuage Files for the archives).
+its data lives in Nuage DB (SQL tables for the metadata) and its archives in its own bucket on
+Cloudflare R2 (`rythme-paquets`, its own keys; Nuage Files when it has none).
 
 - **Pages** in French and English (`/fr/…`, `/en/…`; `/` follows the browser's language):
   home with the search, the page of each package (description, versions, `rythme add NAME`,
@@ -51,7 +52,7 @@ curl --fail-with-body -X PUT \
 |---|---|---|
 | `GET` | `/api/v1/packages?q=WORDS&limit=50` | packages with every word in their name, description or keywords, the most recently published first (`limit` 1 to 100) |
 | `GET` | `/api/v1/packages/{name}` | the package: description, license, repository, keywords, authors, `latest`, `owners`, `versions` (`version`, `checksum` `sha256:<hex>`, `published_at`, `yanked`, `size`, `archive`), newest first |
-| `GET` | `/api/v1/packages/{name}/{version}/archive` | the `.tar.gz`: `307` to a signed link of Nuage Files (or the bytes, in memory); header `x-checksum` |
+| `GET` | `/api/v1/packages/{name}/{version}/archive` | the `.tar.gz`: `307` to a signed link of the bucket (or the bytes, in memory); header `x-checksum` |
 | `PUT` | `/api/v1/packages/{name}/{version}` | publishes: `Authorization: Bearer <token>`, the `.tar.gz` as the body; `201` with the checksum |
 | `POST` | `/api/v1/packages/{name}/{version}/yank` | withdraws a version (owners only): still downloadable, never chosen again |
 | `POST` | `/api/v1/packages/{name}/{version}/unyank` | brings it back (owners only) |
@@ -85,7 +86,9 @@ Rate limits (per address): 20 requests a second (bursts of 100) everywhere, 10 a
 | Variable | Meaning |
 |---|---|
 | `NUAGE_URL` | the Nuage DB server (`https://…`). Without it, everything is kept in memory (development, tests). |
-| `NUAGE_TOKEN` | a read-and-write token of the Nuage application `paquets-rythme`. The Nuage server must keep files (`NUAGE_FILES_S3_*`) for the archives. |
+| `NUAGE_TOKEN` | a read-and-write token of the Nuage application `paquets-rythme`. |
+| `R2_BUCKET`, `R2_ENDPOINT` | the registry's own bucket for the archives: `rythme-paquets`, `https://<account id>.r2.cloudflarestorage.com`. Without the four `R2_*`, the archives go to Nuage Files (the Nuage server must then keep files, `NUAGE_FILES_S3_*`). |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | the keys of an R2 API token with **Object Read & Write** on that bucket only (Cloudflare → R2 → Manage API tokens). They never leave the server: clients get links signed for ten minutes. |
 | `APP_KEY` | the secret that signs sessions, 32 bytes or more (`openssl rand -base64 48`). Without it, a random one: sessions end at each restart. |
 | `SITE_URL` | the public address, for absolute links (optional: taken from each request). |
 | `PORT` | the port (Heroku sets it), 3000 otherwise. |
@@ -106,10 +109,12 @@ Created at startup (`CREATE TABLE IF NOT EXISTS`, `src/store/nuage.rs`):
 Indexes: `api_tokens (user_id)`, `packages (updated_at)`, `package_owners (package)`,
 `versions (package)`. Times are Unix seconds.
 
-The archives are Nuage Files named `packages/{name}/{name}-{version}-{16 hex of the
-checksum}.tar.gz`: uploaded with the signed link of `POST /v1/files/<name>` (the token of
-Nuage is never sent to the bucket), served by a `307` to the signed link of
-`GET /v1/files/<name>?link`. An upload that loses a race to the same version is deleted.
+The archives are named `packages/{name}/{name}-{version}-{16 hex of the checksum}.tar.gz`.
+In the registry's bucket, it uploads them itself with a link it signs (AWS Signature Version 4)
+and serves them by a `307` to a download link signed for ten minutes. Without a bucket, they are
+Nuage Files: uploaded with the signed link of `POST /v1/files/<name>` (the token of Nuage is
+never sent to the bucket), served by a `307` to the signed link of `GET /v1/files/<name>?link`.
+An upload that loses a race to the same version is deleted.
 
 ## Development
 
@@ -139,8 +144,9 @@ application: it writes to it); otherwise it does nothing.
 Like the website of Rythme: the `heroku-26` stack and the `emk/rust` buildpack
 ([`app.json`](app.json), [`RustConfig`](RustConfig), [`heroku-build.sh`](heroku-build.sh),
 [`Procfile`](Procfile)). Create the Nuage application first
-(`nuage apps create paquets-rythme "Rythme packages"`), then set `NUAGE_URL`, `NUAGE_TOKEN`
-and `APP_KEY` in the Config Vars of the Heroku app.
+(`nuage apps create paquets-rythme "Rythme packages"`) and the R2 API token of the bucket,
+then set `NUAGE_URL`, `NUAGE_TOKEN`, the four `R2_*` and `APP_KEY` in the Config Vars of the
+Heroku app.
 
 ---
 
@@ -181,7 +187,9 @@ plus, `rythme.toml` est à sa racine, et une version publiée ne change plus jam
 
 **Variables d'environnement** : `NUAGE_URL` (le serveur Nuage DB ; sans elle, tout est en
 mémoire), `NUAGE_TOKEN` (un jeton lecture-écriture de l'application Nuage `paquets-rythme`,
-dont le serveur garde des fichiers), `APP_KEY` (le secret des sessions, 32 octets ou plus),
+), `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` et `R2_SECRET_ACCESS_KEY` (le bucket R2 du
+registre pour les archives, `rythme-paquets`, et les clés d'un jeton R2 « Object Read & Write »
+limité à ce bucket ; sans elles, les archives vont dans Nuage Files), `APP_KEY` (le secret des sessions, 32 octets ou plus),
 `SITE_URL` (facultative), `PORT`, et `REPOS_TOKEN` au build seulement, si des dépendances git
 sont privées.
 
@@ -190,4 +198,5 @@ sont privées.
 
 **Heroku** : comme le site de Rythme, pile `heroku-26` et buildpack `emk/rust` (`app.json`,
 `RustConfig`, `heroku-build.sh`, `Procfile`). Créez d'abord l'application Nuage
-`paquets-rythme`, puis renseignez `NUAGE_URL`, `NUAGE_TOKEN` et `APP_KEY` dans les Config Vars.
+`paquets-rythme` et le jeton R2 du bucket, puis renseignez `NUAGE_URL`, `NUAGE_TOKEN`, les
+quatre `R2_*` et `APP_KEY` dans les Config Vars.

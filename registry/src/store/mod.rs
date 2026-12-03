@@ -16,6 +16,7 @@ use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
 
+pub mod bucket;
 mod memory;
 mod nuage;
 

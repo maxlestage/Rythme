@@ -1,5 +1,6 @@
-//! Nuage DB: the metadata in SQL tables (`POST /v1/sql`), the archives in Nuage Files
-//! (`POST /v1/files/<name>` gives a signed link to upload them to the bucket, `GET
+//! Nuage DB: the metadata in SQL tables (`POST /v1/sql`), the archives in the registry's
+//! own bucket when it has one (`R2_*`, see `bucket.rs`), else in Nuage Files (`POST
+//! /v1/files/<name>` gives a signed link to upload them to the bucket, `GET
 //! /v1/files/<name>?link` a signed link to download them).
 //!
 //! Plain HTTPS with ureq (rustls), on tokio's blocking threads. The token of the Nuage
@@ -29,6 +30,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use super::bucket::Bucket;
 use super::{Archive, Fut, Owner, Package, Release, Store, StoreError, Texts, Token, User, release_key};
 
 /// The statements run at startup. Each one can run again.
@@ -88,6 +90,8 @@ struct Client {
     url: String,
     token: String,
     agent: ureq::Agent,
+    /// The registry's own bucket for the archives; Nuage Files without it.
+    bucket: Option<Bucket>,
 }
 
 impl Client {
@@ -165,9 +169,12 @@ impl Client {
         }
     }
 
-    /// Uploads an archive: a signed link from Nuage, then the bytes to the bucket,
-    /// without the token.
+    /// Uploads an archive: to the registry's bucket, or through Nuage Files (a signed
+    /// link from Nuage, then the bytes to its bucket, without the token).
     fn upload(&self, name: &str, bytes: &[u8]) -> Result<(), StoreError> {
+        if let Some(bucket) = &self.bucket {
+            return bucket.put(name, bytes);
+        }
         let link = self.files("POST", name, "")?;
         let url = link["url"].as_str().ok_or_else(|| StoreError::Backend("Nuage Files gave no upload link".into()))?;
         let res = self
@@ -180,8 +187,19 @@ impl Client {
         if (200..300).contains(&status) { Ok(()) } else { Err(StoreError::Backend(format!("the bucket refused the upload: {status}"))) }
     }
 
+    /// Deletes an archive (one a refused publication left behind).
+    fn remove(&self, name: &str) -> Result<(), StoreError> {
+        match &self.bucket {
+            Some(bucket) => bucket.delete(name),
+            None => self.files("DELETE", name, "").map(|_| ()),
+        }
+    }
+
     /// A signed link to download a file.
     fn link(&self, name: &str) -> Result<String, StoreError> {
+        if let Some(bucket) = &self.bucket {
+            return Ok(bucket.download_link(name));
+        }
         let link = self.files("GET", name, "?link")?;
         link["url"].as_str().map(str::to_owned).ok_or_else(|| StoreError::Backend("Nuage Files gave no download link".into()))
     }
@@ -193,8 +211,9 @@ pub struct NuageStore {
 }
 
 impl NuageStore {
-    /// A store for the Nuage application of `url` (`https://…`) and `token`.
-    pub fn new(url: &str, token: &str) -> Result<NuageStore, String> {
+    /// A store for the Nuage application of `url` (`https://…`) and `token`, with the
+    /// archives in `bucket` (or in Nuage Files).
+    pub fn new(url: &str, token: &str, bucket: Option<Bucket>) -> Result<NuageStore, String> {
         let url = url.trim().trim_end_matches('/').to_owned();
         if !(url.starts_with("https://") || url.starts_with("http://")) {
             return Err("NUAGE_URL must be the address of a Nuage DB server (https://…)".into());
@@ -208,7 +227,7 @@ impl NuageStore {
             .user_agent("rythme-registry")
             .build()
             .into();
-        Ok(NuageStore { client: Arc::new(Client { url, token: token.trim().to_owned(), agent }) })
+        Ok(NuageStore { client: Arc::new(Client { url, token: token.trim().to_owned(), agent, bucket }) })
     }
 
     /// Runs `work` with the client on a blocking thread.
@@ -324,7 +343,10 @@ const USER_COLUMNS: &str = "id, email, name, password_hash, session_version, cre
 
 impl Store for NuageStore {
     fn describe(&self) -> String {
-        format!("Nuage DB at {}", self.client.url)
+        match &self.client.bucket {
+            Some(bucket) => format!("Nuage DB at {}, archives in the bucket {}", self.client.url, bucket.describe()),
+            None => format!("Nuage DB at {}, archives in Nuage Files", self.client.url),
+        }
     }
 
     fn prepare(&self) -> Fut<'_, ()> {
@@ -444,7 +466,7 @@ impl Store for NuageStore {
                 // is the very file of that version (the same bytes).
                 let kept = c.rows("SELECT archive FROM versions WHERE id = ?", vec![json!(key)])?;
                 if kept.first().is_none_or(|r| text(r, "archive") != file) {
-                    let _ = c.files("DELETE", &file, "");
+                    let _ = c.remove(&file);
                 }
                 return Err(StoreError::Conflict(message));
             }
@@ -590,8 +612,8 @@ mod tests {
 
     #[test]
     fn addresses_are_checked() {
-        assert!(NuageStore::new("data", "t").is_err());
-        assert!(NuageStore::new("https://db.example.com", " ").is_err());
-        assert!(NuageStore::new("https://db.example.com/", "t").is_ok());
+        assert!(NuageStore::new("data", "t", None).is_err());
+        assert!(NuageStore::new("https://db.example.com", " ", None).is_err());
+        assert!(NuageStore::new("https://db.example.com/", "t", None).is_ok());
     }
 }
