@@ -20,7 +20,20 @@
 //! versions       (id TEXT PRIMARY KEY, package TEXT, version TEXT, checksum TEXT, size BIGINT,
 //!                 published_at BIGINT, published_by BIGINT, yanked INTEGER, archive TEXT,
 //!                 manifest TEXT, readme TEXT)
+//! sessions       (id TEXT PRIMARY KEY, user_id BIGINT, hash TEXT, created_at BIGINT,
+//!                 last_seen_at BIGINT, device TEXT, ip TEXT, method TEXT)
+//! passkeys       (id TEXT PRIMARY KEY, user_id BIGINT, name TEXT, public_key TEXT,
+//!                 algorithm INTEGER, sign_count BIGINT, transports TEXT, backed_up INTEGER,
+//!                 created_at BIGINT, last_used_at BIGINT)
+//! account_security (user_id BIGINT PRIMARY KEY, webauthn_handle TEXT UNIQUE,
+//!                 totp_secret TEXT, totp_enabled_at BIGINT, totp_last_step BIGINT)
+//! recovery_codes (id TEXT PRIMARY KEY, user_id BIGINT, hash TEXT, created_at BIGINT)
+//! security_events (id TEXT PRIMARY KEY, user_id BIGINT, kind TEXT, detail TEXT, at BIGINT,
+//!                 device TEXT, ip TEXT)
 //! ```
+//!
+//! The security of accounts is in tables of their own, never in new columns of `users`:
+//! `prepare` stays a list of `CREATE … IF NOT EXISTS`.
 //!
 //! `versions.id` is `name@version` without build metadata: the primary key makes a
 //! version immutable even when two publications race.
@@ -31,7 +44,10 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use super::bucket::Bucket;
-use super::{Archive, Fut, Owner, Package, Release, Store, StoreError, Texts, Token, User, release_key};
+use super::{
+    AccountSecurity, Archive, Fut, MAX_EVENTS, Owner, Package, Passkey, Release, SecurityEvent, Session, Store, StoreError, Texts, Token,
+    User, release_key,
+};
 
 /// The statements run at startup. Each one can run again.
 const SCHEMA: &[&str] = &[
@@ -80,6 +96,49 @@ const SCHEMA: &[&str] = &[
         manifest TEXT NOT NULL, \
         readme TEXT)",
     "CREATE INDEX IF NOT EXISTS versions_package ON versions (package)",
+    "CREATE TABLE IF NOT EXISTS sessions (\
+        id TEXT PRIMARY KEY, \
+        user_id BIGINT NOT NULL, \
+        hash TEXT NOT NULL, \
+        created_at BIGINT NOT NULL, \
+        last_seen_at BIGINT NOT NULL, \
+        device TEXT NOT NULL, \
+        ip TEXT NOT NULL, \
+        method TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id)",
+    "CREATE TABLE IF NOT EXISTS passkeys (\
+        id TEXT PRIMARY KEY, \
+        user_id BIGINT NOT NULL, \
+        name TEXT NOT NULL, \
+        public_key TEXT NOT NULL, \
+        algorithm INTEGER NOT NULL, \
+        sign_count BIGINT NOT NULL DEFAULT 0, \
+        transports TEXT NOT NULL, \
+        backed_up INTEGER NOT NULL DEFAULT 0, \
+        created_at BIGINT NOT NULL, \
+        last_used_at BIGINT)",
+    "CREATE INDEX IF NOT EXISTS passkeys_user ON passkeys (user_id)",
+    "CREATE TABLE IF NOT EXISTS account_security (\
+        user_id BIGINT PRIMARY KEY, \
+        webauthn_handle TEXT NOT NULL UNIQUE, \
+        totp_secret TEXT, \
+        totp_enabled_at BIGINT, \
+        totp_last_step BIGINT)",
+    "CREATE TABLE IF NOT EXISTS recovery_codes (\
+        id TEXT PRIMARY KEY, \
+        user_id BIGINT NOT NULL, \
+        hash TEXT NOT NULL, \
+        created_at BIGINT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS recovery_codes_user ON recovery_codes (user_id)",
+    "CREATE TABLE IF NOT EXISTS security_events (\
+        id TEXT PRIMARY KEY, \
+        user_id BIGINT NOT NULL, \
+        kind TEXT NOT NULL, \
+        detail TEXT NOT NULL, \
+        at BIGINT NOT NULL, \
+        device TEXT NOT NULL, \
+        ip TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS security_events_user ON security_events (user_id)",
 ];
 
 const PACKAGE_COLUMNS: &str = "name, description, license, repository, keywords, authors, latest, created_at, updated_at";
@@ -340,6 +399,65 @@ fn token_of(row: &Value) -> Token {
 }
 
 const USER_COLUMNS: &str = "id, email, name, password_hash, session_version, created_at";
+const SESSION_COLUMNS: &str = "id, user_id, hash, created_at, last_seen_at, device, ip, method";
+const PASSKEY_COLUMNS: &str = "id, user_id, name, public_key, algorithm, sign_count, transports, backed_up, created_at, last_used_at";
+const SECURITY_COLUMNS: &str = "user_id, webauthn_handle, totp_secret, totp_enabled_at, totp_last_step";
+const EVENT_COLUMNS: &str = "id, user_id, kind, detail, at, device, ip";
+
+/// An integer column that may be `NULL`.
+fn maybe_int(row: &Value, key: &str) -> Option<i64> {
+    (!row[key].is_null()).then(|| int(row, key))
+}
+
+fn session_of(row: &Value) -> Session {
+    Session {
+        id: text(row, "id"),
+        user_id: int(row, "user_id"),
+        hash: text(row, "hash"),
+        created_at: int(row, "created_at"),
+        last_seen_at: int(row, "last_seen_at"),
+        device: text(row, "device"),
+        ip: text(row, "ip"),
+        method: text(row, "method"),
+    }
+}
+
+fn passkey_of(row: &Value) -> Passkey {
+    Passkey {
+        id: text(row, "id"),
+        user_id: int(row, "user_id"),
+        name: text(row, "name"),
+        public_key: text(row, "public_key"),
+        algorithm: int(row, "algorithm"),
+        sign_count: int(row, "sign_count"),
+        transports: text(row, "transports"),
+        backed_up: int(row, "backed_up") != 0,
+        created_at: int(row, "created_at"),
+        last_used_at: maybe_int(row, "last_used_at"),
+    }
+}
+
+fn security_of(row: &Value) -> AccountSecurity {
+    AccountSecurity {
+        user_id: int(row, "user_id"),
+        webauthn_handle: text(row, "webauthn_handle"),
+        totp_secret: (!row["totp_secret"].is_null()).then(|| text(row, "totp_secret")).filter(|s| !s.is_empty()),
+        totp_enabled_at: maybe_int(row, "totp_enabled_at"),
+        totp_last_step: maybe_int(row, "totp_last_step"),
+    }
+}
+
+fn event_of(row: &Value) -> SecurityEvent {
+    SecurityEvent {
+        id: text(row, "id"),
+        user_id: int(row, "user_id"),
+        kind: text(row, "kind"),
+        detail: text(row, "detail"),
+        at: int(row, "at"),
+        device: text(row, "device"),
+        ip: text(row, "ip"),
+    }
+}
 
 impl Store for NuageStore {
     fn describe(&self) -> String {
@@ -597,11 +715,263 @@ impl Store for NuageStore {
             Ok(())
         })
     }
+
+    fn set_password<'a>(&'a self, user_id: i64, hash: &'a str, session_version: i64) -> Fut<'a, ()> {
+        let hash = hash.to_owned();
+        self.run(move |c| {
+            c.sql(
+                "UPDATE users SET password_hash = ?, session_version = ? WHERE id = ?",
+                vec![json!(hash), json!(session_version), json!(user_id)],
+            )?;
+            Ok(())
+        })
+    }
+
+    fn create_session<'a>(&'a self, session: &'a Session) -> Fut<'a, ()> {
+        let s = session.clone();
+        self.run(move |c| {
+            let sql = format!("INSERT INTO sessions ({SESSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            c.sql(
+                &sql,
+                vec![
+                    json!(s.id),
+                    json!(s.user_id),
+                    json!(s.hash),
+                    json!(s.created_at),
+                    json!(s.last_seen_at),
+                    json!(s.device),
+                    json!(s.ip),
+                    json!(s.method),
+                ],
+            )?;
+            Ok(())
+        })
+    }
+
+    fn session<'a>(&'a self, id: &'a str) -> Fut<'a, Option<Session>> {
+        let id = id.to_owned();
+        self.run(move |c| {
+            let sql = format!("SELECT {SESSION_COLUMNS} FROM sessions WHERE id = ?");
+            Ok(c.rows(&sql, vec![json!(id)])?.first().map(session_of))
+        })
+    }
+
+    fn sessions<'a>(&'a self, user_id: i64) -> Fut<'a, Vec<Session>> {
+        self.run(move |c| {
+            let sql = format!("SELECT {SESSION_COLUMNS} FROM sessions WHERE user_id = ? ORDER BY last_seen_at DESC, id ASC");
+            Ok(c.rows(&sql, vec![json!(user_id)])?.iter().map(session_of).collect())
+        })
+    }
+
+    fn touch_session<'a>(&'a self, id: &'a str, when: i64) -> Fut<'a, ()> {
+        let id = id.to_owned();
+        self.run(move |c| {
+            c.sql("UPDATE sessions SET last_seen_at = ? WHERE id = ?", vec![json!(when), json!(id)])?;
+            Ok(())
+        })
+    }
+
+    fn delete_session<'a>(&'a self, user_id: i64, id: &'a str) -> Fut<'a, bool> {
+        let id = id.to_owned();
+        self.run(move |c| {
+            let answer = c.sql("DELETE FROM sessions WHERE id = ? AND user_id = ?", vec![json!(id), json!(user_id)])?;
+            Ok(int(&answer, "rows_affected") > 0)
+        })
+    }
+
+    fn delete_sessions<'a>(&'a self, user_id: i64, keep: Option<&'a str>) -> Fut<'a, usize> {
+        let keep = keep.map(str::to_owned);
+        self.run(move |c| {
+            let answer = match keep {
+                Some(keep) => c.sql("DELETE FROM sessions WHERE user_id = ? AND id <> ?", vec![json!(user_id), json!(keep)])?,
+                None => c.sql("DELETE FROM sessions WHERE user_id = ?", vec![json!(user_id)])?,
+            };
+            Ok(usize::try_from(int(&answer, "rows_affected")).unwrap_or(0))
+        })
+    }
+
+    fn create_passkey<'a>(&'a self, passkey: &'a Passkey) -> Fut<'a, ()> {
+        let p = passkey.clone();
+        self.run(move |c| {
+            let sql = format!("INSERT INTO passkeys ({PASSKEY_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            c.sql(
+                &sql,
+                vec![
+                    json!(p.id),
+                    json!(p.user_id),
+                    json!(p.name),
+                    json!(p.public_key),
+                    json!(p.algorithm),
+                    json!(p.sign_count),
+                    json!(p.transports),
+                    json!(i64::from(p.backed_up)),
+                    json!(p.created_at),
+                    json!(p.last_used_at),
+                ],
+            )?;
+            Ok(())
+        })
+    }
+
+    fn passkey<'a>(&'a self, id: &'a str) -> Fut<'a, Option<Passkey>> {
+        let id = id.to_owned();
+        self.run(move |c| {
+            let sql = format!("SELECT {PASSKEY_COLUMNS} FROM passkeys WHERE id = ?");
+            Ok(c.rows(&sql, vec![json!(id)])?.first().map(passkey_of))
+        })
+    }
+
+    fn passkeys<'a>(&'a self, user_id: i64) -> Fut<'a, Vec<Passkey>> {
+        self.run(move |c| {
+            let sql = format!("SELECT {PASSKEY_COLUMNS} FROM passkeys WHERE user_id = ? ORDER BY created_at ASC, id ASC");
+            Ok(c.rows(&sql, vec![json!(user_id)])?.iter().map(passkey_of).collect())
+        })
+    }
+
+    fn delete_passkey<'a>(&'a self, user_id: i64, id: &'a str) -> Fut<'a, bool> {
+        let id = id.to_owned();
+        self.run(move |c| {
+            let answer = c.sql("DELETE FROM passkeys WHERE id = ? AND user_id = ?", vec![json!(id), json!(user_id)])?;
+            Ok(int(&answer, "rows_affected") > 0)
+        })
+    }
+
+    fn use_passkey<'a>(&'a self, id: &'a str, sign_count: i64, when: i64) -> Fut<'a, bool> {
+        let id = id.to_owned();
+        self.run(move |c| {
+            // The counter is checked by the update itself: two uses that race cannot
+            // both pass with the same value.
+            let answer = if sign_count == 0 {
+                c.sql("UPDATE passkeys SET last_used_at = ? WHERE id = ? AND sign_count = 0", vec![json!(when), json!(id)])?
+            } else {
+                c.sql(
+                    "UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ? AND sign_count < ?",
+                    vec![json!(sign_count), json!(when), json!(id), json!(sign_count)],
+                )?
+            };
+            Ok(int(&answer, "rows_affected") > 0)
+        })
+    }
+
+    fn security<'a>(&'a self, user_id: i64) -> Fut<'a, Option<AccountSecurity>> {
+        self.run(move |c| {
+            let sql = format!("SELECT {SECURITY_COLUMNS} FROM account_security WHERE user_id = ?");
+            Ok(c.rows(&sql, vec![json!(user_id)])?.first().map(security_of))
+        })
+    }
+
+    fn put_security<'a>(&'a self, security: &'a AccountSecurity) -> Fut<'a, ()> {
+        let s = security.clone();
+        self.run(move |c| {
+            let update = || {
+                c.sql(
+                    "UPDATE account_security SET webauthn_handle = ?, totp_secret = ?, totp_enabled_at = ?, \
+                     totp_last_step = ? WHERE user_id = ?",
+                    vec![
+                        json!(s.webauthn_handle),
+                        json!(s.totp_secret),
+                        json!(s.totp_enabled_at),
+                        json!(s.totp_last_step),
+                        json!(s.user_id),
+                    ],
+                )
+            };
+            if int(&update()?, "rows_affected") > 0 {
+                return Ok(());
+            }
+            let sql = format!("INSERT INTO account_security ({SECURITY_COLUMNS}) VALUES (?, ?, ?, ?, ?)");
+            let inserted = c.sql(
+                &sql,
+                vec![json!(s.user_id), json!(s.webauthn_handle), json!(s.totp_secret), json!(s.totp_enabled_at), json!(s.totp_last_step)],
+            );
+            match inserted {
+                // Another request made the row in between: write over it.
+                Err(StoreError::Conflict(_)) => update().map(|_| ()),
+                other => other.map(|_| ()),
+            }
+        })
+    }
+
+    fn use_totp_step<'a>(&'a self, user_id: i64, step: i64) -> Fut<'a, bool> {
+        self.run(move |c| {
+            let answer = c.sql(
+                "UPDATE account_security SET totp_last_step = ? \
+                 WHERE user_id = ? AND (totp_last_step IS NULL OR totp_last_step < ?)",
+                vec![json!(step), json!(user_id), json!(step)],
+            )?;
+            Ok(int(&answer, "rows_affected") > 0)
+        })
+    }
+
+    fn set_recovery_codes<'a>(&'a self, user_id: i64, hashes: &'a [String]) -> Fut<'a, ()> {
+        let hashes = hashes.to_vec();
+        self.run(move |c| {
+            let now = crate::time::now();
+            let mut statements: Vec<(&str, Vec<Value>)> = vec![("DELETE FROM recovery_codes WHERE user_id = ?", vec![json!(user_id)])];
+            for hash in &hashes {
+                statements.push((
+                    "INSERT INTO recovery_codes (id, user_id, hash, created_at) VALUES (?, ?, ?, ?)",
+                    vec![json!(format!("{user_id}:{hash}")), json!(user_id), json!(hash), json!(now)],
+                ));
+            }
+            c.batch(&statements)?;
+            Ok(())
+        })
+    }
+
+    fn use_recovery_code<'a>(&'a self, user_id: i64, hash: &'a str) -> Fut<'a, bool> {
+        let hash = hash.to_owned();
+        self.run(move |c| {
+            // Deleting it is using it: two requests with the same code cannot both pass.
+            let answer = c.sql("DELETE FROM recovery_codes WHERE user_id = ? AND hash = ?", vec![json!(user_id), json!(hash)])?;
+            Ok(int(&answer, "rows_affected") > 0)
+        })
+    }
+
+    fn recovery_codes_left<'a>(&'a self, user_id: i64) -> Fut<'a, usize> {
+        self.run(move |c| {
+            let rows = c.rows("SELECT id FROM recovery_codes WHERE user_id = ?", vec![json!(user_id)])?;
+            Ok(rows.len())
+        })
+    }
+
+    fn add_event<'a>(&'a self, event: &'a SecurityEvent) -> Fut<'a, ()> {
+        let e = event.clone();
+        self.run(move |c| {
+            let sql = format!("INSERT INTO security_events ({EVENT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)");
+            c.sql(&sql, vec![json!(e.id), json!(e.user_id), json!(e.kind), json!(e.detail), json!(e.at), json!(e.device), json!(e.ip)])?;
+            // Only the newest are kept.
+            let rows = c.rows("SELECT id FROM security_events WHERE user_id = ? ORDER BY at DESC, id DESC", vec![json!(e.user_id)])?;
+            let old: Vec<(&str, Vec<Value>)> =
+                rows.iter().skip(MAX_EVENTS).map(|r| ("DELETE FROM security_events WHERE id = ?", vec![json!(text(r, "id"))])).collect();
+            if !old.is_empty() {
+                c.batch(&old)?;
+            }
+            Ok(())
+        })
+    }
+
+    fn events<'a>(&'a self, user_id: i64) -> Fut<'a, Vec<SecurityEvent>> {
+        self.run(move |c| {
+            let sql = format!("SELECT {EVENT_COLUMNS} FROM security_events WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT ?");
+            Ok(c.rows(&sql, vec![json!(user_id), json!(MAX_EVENTS)])?.iter().map(event_of).collect())
+        })
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_schema_only_creates() {
+        for statement in SCHEMA {
+            assert!(
+                statement.starts_with("CREATE TABLE IF NOT EXISTS") || statement.starts_with("CREATE INDEX IF NOT EXISTS"),
+                "{statement}"
+            );
+        }
+    }
 
     #[test]
     fn file_names_are_names_of_nuage_files() {

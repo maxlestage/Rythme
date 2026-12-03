@@ -27,6 +27,12 @@ pub fn rfc3339(secs: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", s / 3600, s / 60 % 60, s % 60)
 }
 
+/// `2026-12-01 09:30 UTC`.
+pub fn minute(secs: i64) -> String {
+    let s = secs.rem_euclid(86_400);
+    format!("{} {:02}:{:02} UTC", day(secs), s / 3600, s / 60 % 60)
+}
+
 /// `2026-12-01`.
 pub fn day(secs: i64) -> String {
     let (y, m, d) = civil(secs.div_euclid(86_400));
@@ -42,5 +48,6 @@ mod tests {
         assert_eq!(rfc3339(0), "1970-01-01T00:00:00Z");
         assert_eq!(rfc3339(1_764_581_400), "2025-12-01T09:30:00Z");
         assert_eq!(day(951_782_400), "2000-02-29");
+        assert_eq!(minute(1_764_581_400), "2025-12-01 09:30 UTC");
     }
 }

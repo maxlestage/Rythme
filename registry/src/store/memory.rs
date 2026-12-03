@@ -4,7 +4,10 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use super::{Archive, Fut, Owner, Package, Release, Store, StoreError, Texts, Token, User, matches, release_key};
+use super::{
+    AccountSecurity, Archive, Fut, MAX_EVENTS, Owner, Package, Passkey, Release, SecurityEvent, Session, Store, StoreError, Texts, Token,
+    User, counter_ok, matches, release_key,
+};
 
 #[derive(Default)]
 struct Data {
@@ -15,6 +18,12 @@ struct Data {
     releases: BTreeMap<String, (Release, Texts, Vec<u8>)>,
     users: BTreeMap<i64, User>,
     tokens: BTreeMap<String, Token>,
+    sessions: BTreeMap<String, Session>,
+    passkeys: BTreeMap<String, Passkey>,
+    security: BTreeMap<i64, AccountSecurity>,
+    /// `(user id, SHA-256 of the code)`.
+    recovery: Vec<(i64, String)>,
+    events: Vec<SecurityEvent>,
     next_user: i64,
 }
 
@@ -195,5 +204,160 @@ impl Store for MemoryStore {
             token.last_used_at = Some(when);
         }
         ready(Ok(()))
+    }
+
+    fn set_password<'a>(&'a self, user_id: i64, hash: &'a str, session_version: i64) -> Fut<'a, ()> {
+        if let Some(user) = self.data().users.get_mut(&user_id) {
+            user.password_hash = hash.to_owned();
+            user.session_version = session_version;
+        }
+        ready(Ok(()))
+    }
+
+    fn create_session<'a>(&'a self, session: &'a Session) -> Fut<'a, ()> {
+        let mut data = self.data();
+        if data.sessions.contains_key(&session.id) {
+            return ready(Err(StoreError::Conflict("sessions: id".into())));
+        }
+        data.sessions.insert(session.id.clone(), session.clone());
+        ready(Ok(()))
+    }
+
+    fn session<'a>(&'a self, id: &'a str) -> Fut<'a, Option<Session>> {
+        ready(Ok(self.data().sessions.get(id).cloned()))
+    }
+
+    fn sessions<'a>(&'a self, user_id: i64) -> Fut<'a, Vec<Session>> {
+        let data = self.data();
+        let mut sessions: Vec<Session> = data.sessions.values().filter(|s| s.user_id == user_id).cloned().collect();
+        sessions.sort_by(|a, b| b.last_seen_at.cmp(&a.last_seen_at).then(a.id.cmp(&b.id)));
+        ready(Ok(sessions))
+    }
+
+    fn touch_session<'a>(&'a self, id: &'a str, when: i64) -> Fut<'a, ()> {
+        if let Some(session) = self.data().sessions.get_mut(id) {
+            session.last_seen_at = when;
+        }
+        ready(Ok(()))
+    }
+
+    fn delete_session<'a>(&'a self, user_id: i64, id: &'a str) -> Fut<'a, bool> {
+        let mut data = self.data();
+        let mine = data.sessions.get(id).is_some_and(|s| s.user_id == user_id);
+        if mine {
+            data.sessions.remove(id);
+        }
+        ready(Ok(mine))
+    }
+
+    fn delete_sessions<'a>(&'a self, user_id: i64, keep: Option<&'a str>) -> Fut<'a, usize> {
+        let mut data = self.data();
+        let before = data.sessions.len();
+        data.sessions.retain(|id, s| s.user_id != user_id || Some(id.as_str()) == keep);
+        ready(Ok(before - data.sessions.len()))
+    }
+
+    fn create_passkey<'a>(&'a self, passkey: &'a Passkey) -> Fut<'a, ()> {
+        let mut data = self.data();
+        if data.passkeys.contains_key(&passkey.id) {
+            return ready(Err(StoreError::Conflict("passkeys: id".into())));
+        }
+        data.passkeys.insert(passkey.id.clone(), passkey.clone());
+        ready(Ok(()))
+    }
+
+    fn passkey<'a>(&'a self, id: &'a str) -> Fut<'a, Option<Passkey>> {
+        ready(Ok(self.data().passkeys.get(id).cloned()))
+    }
+
+    fn passkeys<'a>(&'a self, user_id: i64) -> Fut<'a, Vec<Passkey>> {
+        let data = self.data();
+        let mut passkeys: Vec<Passkey> = data.passkeys.values().filter(|p| p.user_id == user_id).cloned().collect();
+        passkeys.sort_by(|a, b| a.created_at.cmp(&b.created_at).then(a.id.cmp(&b.id)));
+        ready(Ok(passkeys))
+    }
+
+    fn delete_passkey<'a>(&'a self, user_id: i64, id: &'a str) -> Fut<'a, bool> {
+        let mut data = self.data();
+        let mine = data.passkeys.get(id).is_some_and(|p| p.user_id == user_id);
+        if mine {
+            data.passkeys.remove(id);
+        }
+        ready(Ok(mine))
+    }
+
+    fn use_passkey<'a>(&'a self, id: &'a str, sign_count: i64, when: i64) -> Fut<'a, bool> {
+        let mut data = self.data();
+        let used = match data.passkeys.get_mut(id) {
+            Some(passkey) if counter_ok(passkey.sign_count, sign_count) => {
+                passkey.sign_count = sign_count;
+                passkey.last_used_at = Some(when);
+                true
+            }
+            _ => false,
+        };
+        ready(Ok(used))
+    }
+
+    fn security<'a>(&'a self, user_id: i64) -> Fut<'a, Option<AccountSecurity>> {
+        ready(Ok(self.data().security.get(&user_id).cloned()))
+    }
+
+    fn put_security<'a>(&'a self, security: &'a AccountSecurity) -> Fut<'a, ()> {
+        self.data().security.insert(security.user_id, security.clone());
+        ready(Ok(()))
+    }
+
+    fn use_totp_step<'a>(&'a self, user_id: i64, step: i64) -> Fut<'a, bool> {
+        let mut data = self.data();
+        let used = match data.security.get_mut(&user_id) {
+            Some(security) if security.totp_last_step.is_none_or(|last| last < step) => {
+                security.totp_last_step = Some(step);
+                true
+            }
+            _ => false,
+        };
+        ready(Ok(used))
+    }
+
+    fn set_recovery_codes<'a>(&'a self, user_id: i64, hashes: &'a [String]) -> Fut<'a, ()> {
+        let mut data = self.data();
+        data.recovery.retain(|(user, _)| *user != user_id);
+        data.recovery.extend(hashes.iter().map(|h| (user_id, h.clone())));
+        ready(Ok(()))
+    }
+
+    fn use_recovery_code<'a>(&'a self, user_id: i64, hash: &'a str) -> Fut<'a, bool> {
+        let mut data = self.data();
+        let found = data.recovery.iter().position(|(user, h)| *user == user_id && h == hash);
+        if let Some(at) = found {
+            data.recovery.remove(at);
+        }
+        ready(Ok(found.is_some()))
+    }
+
+    fn recovery_codes_left<'a>(&'a self, user_id: i64) -> Fut<'a, usize> {
+        ready(Ok(self.data().recovery.iter().filter(|(user, _)| *user == user_id).count()))
+    }
+
+    fn add_event<'a>(&'a self, event: &'a SecurityEvent) -> Fut<'a, ()> {
+        let mut data = self.data();
+        data.events.push(event.clone());
+        let mut mine: Vec<(i64, String)> =
+            data.events.iter().filter(|e| e.user_id == event.user_id).map(|e| (e.at, e.id.clone())).collect();
+        if mine.len() > MAX_EVENTS {
+            mine.sort_by(|a, b| b.cmp(a));
+            let old: Vec<String> = mine.split_off(MAX_EVENTS).into_iter().map(|(_, id)| id).collect();
+            data.events.retain(|e| !old.contains(&e.id));
+        }
+        ready(Ok(()))
+    }
+
+    fn events<'a>(&'a self, user_id: i64) -> Fut<'a, Vec<SecurityEvent>> {
+        let data = self.data();
+        let mut events: Vec<SecurityEvent> = data.events.iter().filter(|e| e.user_id == user_id).cloned().collect();
+        events.sort_by(|a, b| b.at.cmp(&a.at).then(b.id.cmp(&a.id)));
+        events.truncate(MAX_EVENTS);
+        ready(Ok(events))
     }
 }

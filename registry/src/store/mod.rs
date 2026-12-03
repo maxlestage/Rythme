@@ -1,5 +1,6 @@
 //! Where the registry keeps its data: the metadata of packages, their versions and
-//! owners, the accounts and their API tokens, and the archives.
+//! owners, the accounts (their sessions, passkeys, two-factor settings, recovery codes,
+//! security events and API tokens), and the archives.
 //!
 //! Two implementations of [`Store`]:
 //!
@@ -131,6 +132,92 @@ pub struct Token {
     pub last_used_at: Option<i64>,
 }
 
+/// A session of an account: one browser where someone logged in. The cookie carries its
+/// id and a secret; only the SHA-256 of the secret is kept.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Session {
+    /// Public, random: the key, and what the account page names it by.
+    pub id: String,
+    pub user_id: i64,
+    /// The SHA-256 of the secret of the cookie, in hexadecimal.
+    pub hash: String,
+    pub created_at: i64,
+    pub last_seen_at: i64,
+    /// The browser and the system, from the `User-Agent` (`Firefox|Windows`).
+    pub device: String,
+    /// The address, truncated (`203.0.113.*`, `2001:db8:85a3::/48`): never a whole one.
+    pub ip: String,
+    /// How it started: `password`, `password+totp`, `password+recovery`, `passkey`,
+    /// `signup`.
+    pub method: String,
+}
+
+/// A passkey (a WebAuthn credential) of an account.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Passkey {
+    /// The credential id, in base64url: the key.
+    pub id: String,
+    pub user_id: i64,
+    /// Chosen by its owner (`laptop`), or the device it was made on.
+    pub name: String,
+    /// Its public key as the authenticator gave it (a COSE key), in base64url.
+    pub public_key: String,
+    /// The COSE algorithm: -7 (ES256), -257 (RS256), -8 (EdDSA).
+    pub algorithm: i64,
+    /// The signature counter of the authenticator (0 for most synced passkeys).
+    pub sign_count: i64,
+    /// What the browser said about how to reach it (`internal,hybrid`).
+    pub transports: String,
+    /// Whether it is kept in a synced keychain (the BS flag).
+    pub backed_up: bool,
+    pub created_at: i64,
+    pub last_used_at: Option<i64>,
+}
+
+/// The second factors of an account, and the id of its passkeys' user.
+#[derive(Clone, PartialEq, Eq, Default)]
+pub struct AccountSecurity {
+    pub user_id: i64,
+    /// The WebAuthn user handle of the account (random, base64url): the same for all
+    /// its passkeys.
+    pub webauthn_handle: String,
+    /// The TOTP secret, encrypted with a key derived from `APP_KEY`; `None` when
+    /// two-factor authentication is off.
+    pub totp_secret: Option<String>,
+    pub totp_enabled_at: Option<i64>,
+    /// The time step of the last code accepted: a code works once.
+    pub totp_last_step: Option<i64>,
+}
+
+impl fmt::Debug for AccountSecurity {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AccountSecurity")
+            .field("user_id", &self.user_id)
+            .field("totp", &self.totp_secret.as_ref().map(|_| "<redacted>"))
+            .field("totp_enabled_at", &self.totp_enabled_at)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Something that happened to the security of an account, for its owner to see.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SecurityEvent {
+    pub id: String,
+    pub user_id: i64,
+    /// `signup`, `login`, `passkey_added`, `passkey_removed`, `totp_enabled`,
+    /// `totp_disabled`, `recovery_codes`, `recovery_code_used`, `password_changed`,
+    /// `token_created`, `token_revoked`, `sessions_revoked`.
+    pub kind: String,
+    /// What it was about: the method of a login, the name of a passkey or a token.
+    pub detail: String,
+    pub at: i64,
+    pub device: String,
+    pub ip: String,
+}
+
+/// The security events kept for each account: the newest.
+pub const MAX_EVENTS: usize = 20;
+
 /// Where the bytes of an archive are.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Archive {
@@ -200,6 +287,71 @@ pub trait Store: Send + Sync + 'static {
 
     /// Notes when a token was last used.
     fn touch_token<'a>(&'a self, id: &'a str, when: i64) -> Fut<'a, ()>;
+
+    /// Changes the password of an account and its session version (older sessions
+    /// stop working).
+    fn set_password<'a>(&'a self, user_id: i64, hash: &'a str, session_version: i64) -> Fut<'a, ()>;
+
+    fn create_session<'a>(&'a self, session: &'a Session) -> Fut<'a, ()>;
+
+    fn session<'a>(&'a self, id: &'a str) -> Fut<'a, Option<Session>>;
+
+    /// The sessions of an account, the most recently seen first.
+    fn sessions<'a>(&'a self, user_id: i64) -> Fut<'a, Vec<Session>>;
+
+    /// Notes when a session was last seen.
+    fn touch_session<'a>(&'a self, id: &'a str, when: i64) -> Fut<'a, ()>;
+
+    /// Ends a session of this account: `false` when it has no such session.
+    fn delete_session<'a>(&'a self, user_id: i64, id: &'a str) -> Fut<'a, bool>;
+
+    /// Ends every session of an account but `keep`: how many ended.
+    fn delete_sessions<'a>(&'a self, user_id: i64, keep: Option<&'a str>) -> Fut<'a, usize>;
+
+    /// [`StoreError::Conflict`] when the credential id is already registered.
+    fn create_passkey<'a>(&'a self, passkey: &'a Passkey) -> Fut<'a, ()>;
+
+    fn passkey<'a>(&'a self, id: &'a str) -> Fut<'a, Option<Passkey>>;
+
+    /// The passkeys of an account, the oldest first.
+    fn passkeys<'a>(&'a self, user_id: i64) -> Fut<'a, Vec<Passkey>>;
+
+    /// Removes a passkey of this account: `false` when it has no such passkey.
+    fn delete_passkey<'a>(&'a self, user_id: i64, id: &'a str) -> Fut<'a, bool>;
+
+    /// Notes a use of a passkey with its new counter, only if the counter went up (or
+    /// both are 0, as with synced passkeys): `false` otherwise, nothing changed then.
+    fn use_passkey<'a>(&'a self, id: &'a str, sign_count: i64, when: i64) -> Fut<'a, bool>;
+
+    fn security<'a>(&'a self, user_id: i64) -> Fut<'a, Option<AccountSecurity>>;
+
+    /// Creates or replaces the security settings of an account.
+    fn put_security<'a>(&'a self, security: &'a AccountSecurity) -> Fut<'a, ()>;
+
+    /// Notes that the TOTP code of `step` was used, only if no code of this step or a
+    /// later one was: `false` otherwise (a code works once).
+    fn use_totp_step<'a>(&'a self, user_id: i64, step: i64) -> Fut<'a, bool>;
+
+    /// Replaces the recovery codes of an account (their SHA-256), all of them.
+    fn set_recovery_codes<'a>(&'a self, user_id: i64, hashes: &'a [String]) -> Fut<'a, ()>;
+
+    /// Uses a recovery code: `false` when the account has no such code (any more).
+    fn use_recovery_code<'a>(&'a self, user_id: i64, hash: &'a str) -> Fut<'a, bool>;
+
+    /// How many recovery codes an account has left.
+    fn recovery_codes_left<'a>(&'a self, user_id: i64) -> Fut<'a, usize>;
+
+    /// Notes an event, and keeps only the [`MAX_EVENTS`] newest of the account.
+    fn add_event<'a>(&'a self, event: &'a SecurityEvent) -> Fut<'a, ()>;
+
+    /// The events of an account, the newest first.
+    fn events<'a>(&'a self, user_id: i64) -> Fut<'a, Vec<SecurityEvent>>;
+}
+
+/// Whether a passkey may go from `stored` to `new` (WebAuthn § 7.2, step 22): the
+/// counter only grows, unless the authenticator has none (both 0).
+pub fn counter_ok(stored: i64, new: i64) -> bool {
+    new > stored || (stored == 0 && new == 0)
 }
 
 /// The key of a version: the package and the version without its build metadata, which

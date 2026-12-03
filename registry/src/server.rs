@@ -12,7 +12,7 @@ use crate::accounts::Accounts;
 use crate::archive::MAX_ARCHIVE;
 use crate::i18n::{self, Lang};
 use crate::store::{MemoryStore, NuageStore, Store};
-use crate::{api, pages, pwa};
+use crate::{account, api, pages, pwa};
 
 /// Everything the handlers share.
 pub struct Registry {
@@ -79,7 +79,8 @@ fn shield() -> paquets::securite::Shield {
         .route("/api/", Quota::per_second(10).burst(60))
         // Publishing and withdrawing versions.
         .route_methods("/api/v1/packages", writes.clone(), Quota::per_minute(30).burst(30))
-        // Sign up, log in, tokens: every form of the pages.
+        // Sign up, log in (passwords, codes, passkeys), the account: every form and
+        // every passkey request of the pages.
         .route_methods("/fr/", writes.clone(), Quota::per_minute(20).burst(20))
         .route_methods("/en/", writes, Quota::per_minute(20).burst(20));
     paquets::shield().guard(BodyLimit::new(64 * 1024).route("/api/v1/packages/", (MAX_ARCHIVE + 1) as u64)).guard(rate).build()
@@ -97,6 +98,7 @@ pub fn app(registry: Registry) -> App {
 
     app.get("/", root);
     app.get("/registry.css", pages::stylesheet);
+    app.get("/auth.js", pages::auth_script);
     app.get("/logo.svg", pages::logo);
     app.get("/favicon.ico", pages::logo);
     app.get("/robots.txt", pages::robots);
@@ -116,14 +118,30 @@ pub fn app(registry: Registry) -> App {
     app.get("/:lang/fragments/account", pages::account_fragment);
     app.get("/:lang/packages/:name", pages::package);
     app.get("/:lang/publish", pages::publish);
-    app.get("/:lang/login", pages::login_page);
-    app.post("/:lang/login", pages::login);
-    app.get("/:lang/signup", pages::signup_page);
-    app.post("/:lang/signup", pages::signup);
-    app.post("/:lang/logout", pages::logout);
-    app.get("/:lang/account", pages::account);
-    app.post("/:lang/account/tokens", pages::create_token);
-    app.post("/:lang/account/tokens/:id/revoke", pages::revoke_token);
+    app.get("/:lang/login", account::login_page);
+    app.post("/:lang/login", account::login);
+    app.get("/:lang/login/code", account::code_page);
+    app.post("/:lang/login/code", account::login_code);
+    app.post("/:lang/login/passkey/options", account::passkey_login_options);
+    app.post("/:lang/login/passkey", account::passkey_login);
+    app.get("/:lang/signup", account::signup_page);
+    app.post("/:lang/signup", account::signup);
+    app.post("/:lang/signup/passkey/options", account::passkey_signup_options);
+    app.post("/:lang/signup/passkey", account::passkey_signup);
+    app.post("/:lang/logout", account::logout);
+    app.get("/:lang/account", account::account);
+    app.post("/:lang/account/tokens", account::create_token);
+    app.post("/:lang/account/tokens/:id/revoke", account::revoke_token);
+    app.post("/:lang/account/passkeys/options", account::passkey_register_options);
+    app.post("/:lang/account/passkeys", account::passkey_register);
+    app.post("/:lang/account/passkeys/:id/delete", account::passkey_delete);
+    app.post("/:lang/account/2fa/setup", account::totp_setup);
+    app.post("/:lang/account/2fa/enable", account::totp_enable);
+    app.post("/:lang/account/2fa/disable", account::totp_disable);
+    app.post("/:lang/account/2fa/recovery", account::recovery_codes);
+    app.post("/:lang/account/password", account::change_password);
+    app.post("/:lang/account/sessions/revoke-others", account::revoke_other_sessions);
+    app.post("/:lang/account/sessions/:id/revoke", account::revoke_session);
 
     app.fallback(|req: Request| async move {
         if req.path().starts_with("/api/") {

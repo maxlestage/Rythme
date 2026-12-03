@@ -39,6 +39,14 @@ hmac = "0.13"
 # API tokens: random bytes, compared in constant time.
 getrandom = "0.4"
 subtle = "2"
+# Passkeys (WebAuthn): the signatures of authenticators, ES256 (P-256), RS256 and EdDSA,
+# checked with the RustCrypto crates. Base64url for the browser's binary fields.
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
+rsa = { version = "0.10", default-features = false, features = ["std", "pkcs1v15"] }
+ed25519-dalek = { version = "3", default-features = false }
+base64 = "0.23"
+# The QR code of two-factor authentication, drawn on the server as SVG.
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

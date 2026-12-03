@@ -2,6 +2,8 @@
 //! good and bad.
 #![allow(dead_code)]
 
+pub mod authenticator;
+
 use std::io::Write;
 
 use flate2::Compression;

@@ -21,7 +21,7 @@
       "required": true
     },
     "NUAGE_TOKEN": {
-      "description": "A read-and-write token of the Nuage application `paquets-rythme` (from `nuage apps create paquets-rythme`).",
+      "description": "A read-and-write token of the Nuage application `rythme-paquets` (from `nuage apps create rythme-paquets`).",
       "required": true
     },
     "R2_BUCKET": {
@@ -42,11 +42,11 @@
       "required": false
     },
     "APP_KEY": {
-      "description": "The secret that signs the sessions: 32 bytes or more. Generated once here.",
+      "description": "The secret that signs the sessions and encrypts the TOTP secrets of two-factor authentication: 32 bytes or more. Generated once here; changing it logs everyone out.",
       "generator": "secret"
     },
     "SITE_URL": {
-      "description": "The public address of the registry (https://...), for the absolute links of the pages. Optional: taken from each request otherwise.",
+      "description": "The public address of the registry (https://...), for the absolute links of the pages and the rpId of passkeys (WebAuthn). Set it in production: passkeys are bound to its host.",
       "required": false
     },
     "REPOS_TOKEN": {

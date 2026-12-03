@@ -2,9 +2,9 @@
 //! icons, a service worker, an offline page, and the share images of the pages.
 //!
 //! The worker keeps the public pages (the packages, how to publish) for when the network
-//! is gone, and never the private ones: the account, logging in and signing up, the API,
-//! and every response marked `no-store`. It is the only script of the site, and it does
-//! nothing but that.
+//! is gone, and never the private ones: the account, logging in and signing up (and their
+//! second factor and passkey endpoints, all under those paths), the API, and every
+//! response marked `no-store`. It does nothing but that.
 
 use paquets::prelude::*;
 

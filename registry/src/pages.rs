@@ -1,24 +1,25 @@
 //! The pages, in French and English: home with the search, the page of a package, how to
-//! publish, sign up, log in, and the account with its API tokens. Rendered on the server
-//! with Paquets (`Page`, whose Content-Security-Policy allows exactly what it writes), with
-//! the colors and fonts of the website of Rythme. The only script registers the service
-//! worker of the app (`pwa`).
+//! publish, and the frame of every page (the pages of accounts are in `account.rs`).
+//! Rendered on the server with Paquets (`Page`, whose Content-Security-Policy allows
+//! exactly what it writes), with the colors and fonts of the website of Rythme. The only
+//! inline script registers the service worker of the app (`pwa`); the pages of accounts
+//! load `/auth.js` for passkeys, and work without it.
 
 use paquets::prelude::*;
-use paquets::vitesse::Cookie;
 
-use crate::accounts::{self, SESSION_COOKIE};
 use crate::api::{latest, sorted, words};
 use crate::archive;
 use crate::i18n::{self, Lang};
 use crate::markdown;
-use crate::server::{Registry, client_ip, home_path, registry, secure};
-use crate::store::{Owner, Package, Release, StoreError, Token, User};
+use crate::server::{Registry, home_path, registry};
+use crate::store::{Owner, Package, Release, StoreError, User};
 use crate::time;
 
 /// The styles, with their version for `?v=`.
 pub const CSS: &str = include_str!("../assets/registry.css");
 const LOGO: &str = include_str!("../assets/logo.svg");
+/// The script of the pages of accounts: passkeys, and showing a password as it is typed.
+pub const AUTH_JS: &str = include_str!("../assets/auth.js");
 /// The fonts of the website of Rythme.
 const FONTS: &str = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap";
 /// The website of Rythme.
@@ -40,6 +41,14 @@ pub async fn stylesheet(_req: Request) -> Response {
         .send(CSS)
 }
 
+/// `GET /auth.js`: the version is in the address (`?v=`), so it never changes.
+pub async fn auth_script(_req: Request) -> Response {
+    Response::new()
+        .header("content-type", "text/javascript; charset=utf-8")
+        .header("cache-control", "public, max-age=31536000, immutable")
+        .send(AUTH_JS)
+}
+
 /// `GET /logo.svg` (and `/favicon.ico`).
 pub async fn logo(_req: Request) -> Response {
     Response::new().header("content-type", "image/svg+xml").header("cache-control", "public, max-age=86400").send(LOGO)
@@ -58,16 +67,18 @@ pub async fn robots(req: Request) -> Response {
 // ----- the frame of every page ----------------------------------------------------
 
 /// What the layout needs to know about the page.
-struct Frame<'a> {
-    lang: Lang,
+pub(crate) struct Frame<'a> {
+    pub lang: Lang,
     /// The path of this page, without the language (`/packages/mathlib`).
-    path: &'a str,
-    title: String,
-    description: String,
-    origin: String,
+    pub path: &'a str,
+    pub title: String,
+    pub description: String,
+    pub origin: String,
     /// Not for search engines (forms, account).
-    private: bool,
-    status: u16,
+    pub private: bool,
+    pub status: u16,
+    /// Loads `/auth.js` (passkeys, showing passwords): the pages of accounts.
+    pub script: bool,
 }
 
 fn nav_link(href: String, text: &str, active: bool) -> Element {
@@ -75,7 +86,7 @@ fn nav_link(href: String, text: &str, active: bool) -> Element {
     li().child(if active { link.class("is-active").attr("aria-current", "page") } else { link })
 }
 
-fn layout(frame: Frame<'_>, content: Element) -> Page {
+pub(crate) fn layout(frame: Frame<'_>, content: Element) -> Page {
     let lang = frame.lang;
     let here = format!("/{}{}", lang.code(), frame.path);
     let other = lang.other();
@@ -164,6 +175,11 @@ fn layout(frame: Frame<'_>, content: Element) -> Page {
             r#"<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>"#,
         ))
         .head(crate::pwa::head(lang))
+        .head(if frame.script {
+            format!(r#"<script src="/auth.js?v={}" defer=""></script>"#, version_of(AUTH_JS.as_bytes()))
+        } else {
+            String::new()
+        })
         // Pages change with an animation, and the next one is loaded when a link is hovered.
         .view_transitions()
         .prefetch(Prefetch::Hover)
@@ -286,7 +302,7 @@ pub async fn offline(req: Request) -> Response {
 /// A page as a response; `private` ones are never cached. The others are the same for
 /// every visitor (the account comes in a server island), so browsers may keep them a
 /// little while, and show them at once while they ask for a newer one.
-fn respond(page: Page, private: bool) -> Response {
+pub(crate) fn respond(page: Page, private: bool) -> Response {
     let cache = if private { "no-store" } else { "public, max-age=30, stale-while-revalidate=300" };
     page.into_response().header("cache-control", cache)
 }
@@ -313,16 +329,16 @@ fn initial(name: &str) -> String {
 /// bar of public pages).
 pub async fn account_fragment(req: Request) -> Response {
     let Some(lang) = lang_of(&req) else { return not_found(&req) };
-    let user = current_user(&req).await;
+    let user = crate::account::current_user(&req).await;
     Fragment::new(account_link(lang, user.as_ref())).into_response()
 }
 
-fn lang_of(req: &Request) -> Option<Lang> {
+pub(crate) fn lang_of(req: &Request) -> Option<Lang> {
     req.param("lang").and_then(Lang::parse)
 }
 
-fn frame<'a>(req: &Request, lang: Lang, path: &'a str, title: String, description: String) -> Frame<'a> {
-    Frame { lang, path, title, description, origin: registry(req).origin(req), private: false, status: 200 }
+pub(crate) fn frame<'a>(req: &Request, lang: Lang, path: &'a str, title: String, description: String) -> Frame<'a> {
+    Frame { lang, path, title, description, origin: registry(req).origin(req), private: false, status: 200, script: false }
 }
 
 /// The "not found" page, in the language of the address or of the visitor.
@@ -348,7 +364,7 @@ pub fn not_found(req: &Request) -> Response {
     respond(layout(f, content), false)
 }
 
-fn unavailable(req: &Request, e: StoreError) -> Response {
+pub(crate) fn unavailable(req: &Request, e: StoreError) -> Response {
     eprintln!("rythme-registry: {e}");
     let lang = lang_of(req).unwrap_or(Lang::Fr);
     let content = html::main().class("wrap narrow").child(
@@ -601,7 +617,7 @@ pub async fn package(req: Request) -> Response {
     respond(layout(frame(&req, lang, &path, title, pkg.description.clone()), content), false)
 }
 
-fn p_text(class: &str, text: &str) -> Element {
+pub(crate) fn p_text(class: &str, text: &str) -> Element {
     p().class(class.to_owned()).text(text.to_owned())
 }
 
@@ -724,380 +740,4 @@ pub async fn publish(req: Request) -> Response {
     let description =
         lang.t("How to publish a Rythme package on the registry.", "Comment publier un paquet Rythme sur le registre.").to_owned();
     respond(layout(frame(&req, lang, "/publish", title, description), content), false)
-}
-
-// ----- accounts ----------------------------------------------------------------------
-
-/// The account of the session cookie, if it is valid and still current.
-pub async fn current_user(req: &Request) -> Option<User> {
-    let reg = registry(req);
-    let (id, version) = reg.accounts.session_claim(req.cookie(SESSION_COOKIE)?)?;
-    let user = reg.store.user(id).await.ok()??;
-    (user.session_version == version).then_some(user)
-}
-
-#[derive(serde::Deserialize, Default)]
-#[serde(default)]
-struct Fields {
-    name: String,
-    email: String,
-    password: String,
-    password_confirmation: String,
-    next: String,
-}
-
-/// A local page to go back to, never another site.
-fn safe_next(next: &str, lang: Lang) -> String {
-    // Browsers drop tabs and new lines from addresses: `/\t/evil.example` would become
-    // `//evil.example`, another site.
-    let local = next.starts_with('/') && !next.starts_with("//") && !next.contains('\\') && !next.chars().any(char::is_control);
-    if local { next.to_owned() } else { format!("/{}/account", lang.code()) }
-}
-
-fn see_other(location: String) -> Response {
-    Response::new().status(303).header("location", location)
-}
-
-fn field(label_text: &str, name: &'static str, kind: &'static str, value: &str, autocomplete: &'static str) -> Element {
-    let mut control =
-        input().attr("type", kind).attr("name", name).attr("id", name).attr("required", "").attr("autocomplete", autocomplete);
-    if kind != "password" {
-        control = control.attr("value", value.to_owned());
-    } else {
-        control = control.attr("minlength", "8");
-    }
-    label().class("field").attr("for", name).child(span().text(label_text.to_owned())).child(control)
-}
-
-fn alert(message: &str) -> Element {
-    p().class("alert").attr("role", "alert").text(message.to_owned())
-}
-
-fn auth_page(req: &Request, lang: Lang, path: &str, title: &str, content: Vec<Element>, status: u16) -> Response {
-    let main = html::main().class("wrap narrow").child(section().class("panel auth").child(h1().text(title.to_owned())).children(content));
-    let mut f = frame(req, lang, path, format!("{title} · {}", lang.t("Rythme packages", "Paquets Rythme")), String::new());
-    f.private = true;
-    f.status = status;
-    respond(layout(f, main), true)
-}
-
-fn login_view(req: &Request, lang: Lang, fields: &Fields, error: Option<&str>, status: u16) -> Response {
-    let mut content = Vec::new();
-    if let Some(e) = error {
-        content.push(alert(e));
-    }
-    content.push(
-        form()
-            .class("form")
-            .attr("method", "post")
-            .attr("action", format!("/{}/login", lang.code()))
-            .child(field(lang.t("E-mail", "Adresse e-mail"), "email", "email", &fields.email, "email"))
-            .child(field(lang.t("Password", "Mot de passe"), "password", "password", "", "current-password"))
-            .child(input().attr("type", "hidden").attr("name", "next").attr("value", fields.next.clone()))
-            .child(button().class("btn btn--primary").attr("type", "submit").text(lang.t("Log in", "Se connecter"))),
-    );
-    content.push(p().class("note").child(
-        a().href(format!("/{}/signup", lang.code())).text(lang.t("No account yet? Create one", "Pas encore de compte ? Créez-en un")),
-    ));
-    auth_page(req, lang, "/login", lang.t("Log in", "Connexion"), content, status)
-}
-
-/// `GET /{lang}/login`.
-pub async fn login_page(req: Request) -> Response {
-    let Some(lang) = lang_of(&req) else {
-        return not_found(&req);
-    };
-    let fields = Fields { next: req.query("next").unwrap_or_default().into_owned(), ..Fields::default() };
-    login_view(&req, lang, &fields, None, 200)
-}
-
-/// `POST /{lang}/login`.
-pub async fn login(req: Request) -> Response {
-    let Some(lang) = lang_of(&req) else {
-        return not_found(&req);
-    };
-    let reg = registry(&req);
-    let fields: Fields = req.form().await.unwrap_or_default();
-    let email = fields.email.trim().to_lowercase();
-    let key = paquets::auth::LoginThrottle::key(&email, client_ip(&req));
-    if let Err(wait) = reg.accounts.throttle.check(&key) {
-        let minutes = wait.as_secs().div_ceil(60).max(1);
-        let message = match lang {
-            Lang::En => format!("Too many attempts: try again in {minutes} minute(s)."),
-            Lang::Fr => format!("Trop d'essais : réessayez dans {minutes} minute(s)."),
-        };
-        return login_view(&req, lang, &fields, Some(&message), 429).header("retry-after", wait.as_secs().max(1).to_string());
-    }
-    let user = match reg.store.user_by_email(&email).await {
-        Ok(u) => u,
-        Err(e) => return unavailable(&req, e),
-    };
-    let valid = reg.accounts.verify(&fields.password, user.as_ref().map(|u| u.password_hash.clone())).await;
-    let Some(user) = user.filter(|_| valid) else {
-        reg.accounts.throttle.hit(&key);
-        let message = lang.t(
-            "This e-mail address and this password do not match an account.",
-            "Cette adresse e-mail et ce mot de passe ne correspondent à aucun compte.",
-        );
-        return login_view(&req, lang, &fields, Some(message), 422);
-    };
-    reg.accounts.throttle.clear(&key);
-    see_other(safe_next(&fields.next, lang)).cookie(reg.accounts.session_cookie(&user, secure(&req)))
-}
-
-fn signup_view(req: &Request, lang: Lang, fields: &Fields, errors: &[String], status: u16) -> Response {
-    let mut content: Vec<Element> = errors.iter().map(|e| alert(e)).collect();
-    content.push(
-        form()
-            .class("form")
-            .attr("method", "post")
-            .attr("action", format!("/{}/signup", lang.code()))
-            .child(field(
-                lang.t("Public name (owner of your packages)", "Nom public (propriétaire de vos paquets)"),
-                "name",
-                "text",
-                &fields.name,
-                "username",
-            ))
-            .child(p_text("hint", lang.t("2 to 39 of a-z, 0-9, - and _.", "2 à 39 caractères parmi a-z, 0-9, - et _.")))
-            .child(field(lang.t("E-mail (never shown)", "Adresse e-mail (jamais montrée)"), "email", "email", &fields.email, "email"))
-            .child(field(
-                lang.t("Password (8 characters or more)", "Mot de passe (8 caractères ou plus)"),
-                "password",
-                "password",
-                "",
-                "new-password",
-            ))
-            .child(field(
-                lang.t("The password again", "Le mot de passe à nouveau"),
-                "password_confirmation",
-                "password",
-                "",
-                "new-password",
-            ))
-            .child(button().class("btn btn--primary").attr("type", "submit").text(lang.t("Create my account", "Créer mon compte"))),
-    );
-    content.push(
-        p().class("note")
-            .child(a().href(format!("/{}/login", lang.code())).text(lang.t("I already have an account", "J'ai déjà un compte"))),
-    );
-    auth_page(req, lang, "/signup", lang.t("Create an account", "Créer un compte"), content, status)
-}
-
-/// `GET /{lang}/signup`.
-pub async fn signup_page(req: Request) -> Response {
-    let Some(lang) = lang_of(&req) else {
-        return not_found(&req);
-    };
-    signup_view(&req, lang, &Fields::default(), &[], 200)
-}
-
-/// `POST /{lang}/signup`.
-pub async fn signup(req: Request) -> Response {
-    let Some(lang) = lang_of(&req) else {
-        return not_found(&req);
-    };
-    let reg = registry(&req);
-    let fields: Fields = req.form().await.unwrap_or_default();
-    let name = fields.name.trim().to_owned();
-    let email = accounts::clean_email(&fields.email);
-    let mut errors = Vec::new();
-    if !accounts::is_user_name(&name) {
-        errors.push(
-            lang.t(
-                "The public name: 2 to 39 of a-z, 0-9, - and _, starting with a letter or a digit.",
-                "Le nom public : 2 à 39 caractères parmi a-z, 0-9, - et _, commençant par une lettre ou un chiffre.",
-            )
-            .to_owned(),
-        );
-    }
-    if email.is_none() {
-        errors.push(lang.t("This is not an e-mail address.", "Ce n'est pas une adresse e-mail.").to_owned());
-    }
-    if fields.password.chars().count() < 8 || fields.password.len() > 1024 {
-        errors.push(lang.t("The password: 8 characters or more.", "Le mot de passe : 8 caractères ou plus.").to_owned());
-    } else if fields.password != fields.password_confirmation {
-        errors.push(lang.t("The two passwords are different.", "Les deux mots de passe sont différents.").to_owned());
-    }
-    let taken_email = lang.t("This e-mail address already has an account.", "Cette adresse e-mail a déjà un compte.");
-    let taken_name = lang.t("This public name is taken.", "Ce nom public est déjà pris.");
-    if let (true, Some(email)) = (errors.is_empty(), &email) {
-        match (reg.store.user_by_email(email).await, reg.store.user_by_name(&name).await) {
-            (Ok(by_email), Ok(by_name)) => {
-                if by_email.is_some() {
-                    errors.push(taken_email.to_owned());
-                }
-                if by_name.is_some() {
-                    errors.push(taken_name.to_owned());
-                }
-            }
-            (Err(e), _) | (_, Err(e)) => return unavailable(&req, e),
-        }
-    }
-    let Some(email) = email.filter(|_| errors.is_empty()) else {
-        return signup_view(&req, lang, &fields, &errors, 422);
-    };
-    let hash = match reg.accounts.hash(&fields.password).await {
-        Ok(h) => h,
-        Err(_) => {
-            let e = lang.t("This password cannot be used.", "Ce mot de passe ne peut pas servir.");
-            return signup_view(&req, lang, &fields, &[e.to_owned()], 422);
-        }
-    };
-    let user = User { id: 0, email, name, password_hash: hash, session_version: 0, created_at: time::now() };
-    let user = match reg.store.create_user(&user).await {
-        Ok(u) => u,
-        Err(StoreError::Conflict(_)) => {
-            let e = format!("{taken_email} / {taken_name}");
-            return signup_view(&req, lang, &fields, &[e], 422);
-        }
-        Err(e) => return unavailable(&req, e),
-    };
-    see_other(format!("/{}/account", lang.code())).cookie(reg.accounts.session_cookie(&user, secure(&req)))
-}
-
-/// `POST /{lang}/logout`.
-pub async fn logout(req: Request) -> Response {
-    let lang = lang_of(&req).unwrap_or(Lang::Fr);
-    see_other(home_path(lang)).cookie(Cookie::new(SESSION_COOKIE, "").path("/").http_only(true).max_age(std::time::Duration::ZERO))
-}
-
-fn to_login(lang: Lang) -> Response {
-    see_other(format!("/{0}/login?next=/{0}/account", lang.code()))
-}
-
-fn account_view(req: &Request, lang: Lang, user: &User, tokens: &[Token], new_token: Option<&str>, error: Option<&str>) -> Response {
-    let mut content: Vec<Element> = vec![p().class("lead").text(match lang {
-        Lang::En => format!("Logged in as {} ({}).", user.name, user.email),
-        Lang::Fr => format!("Connecté en tant que {} ({}).", user.name, user.email),
-    })];
-    if let Some(e) = error {
-        content.push(alert(e));
-    }
-    if let Some(token) = new_token {
-        content.push(
-            div()
-                .class("token-new")
-                .attr("role", "status")
-                .child(p().child(strong().text(lang.t(
-                    "Your new token, shown only this once: copy it now.",
-                    "Votre nouveau jeton, montré cette fois seulement : copiez-le maintenant.",
-                ))))
-                .child(pre().class("cmd").child(code().text(token.to_owned()))),
-        );
-    }
-    content.push(h2().text(lang.t("API tokens", "Jetons d'API")));
-    content.push(p_text(
-        "note",
-        lang.t(
-            "A token publishes and withdraws the versions of your packages: `Authorization: Bearer <token>`. Only its SHA-256 is kept.",
-            "Un jeton publie et retire les versions de vos paquets : `Authorization: Bearer <jeton>`. Seul son SHA-256 est gardé.",
-        ),
-    ));
-    if tokens.is_empty() {
-        content.push(p().class("empty").text(lang.t("No token yet.", "Aucun jeton pour l'instant.")));
-    } else {
-        content.push(ul().class("tokens").children(tokens.iter().map(|t| {
-            let used = match t.last_used_at {
-                Some(when) => format!("{} {}", lang.t("last used", "dernier usage le"), time::day(when)),
-                None => lang.t("never used", "jamais utilisé").to_owned(),
-            };
-            li().class("token")
-                .child(strong().text(t.name.clone()))
-                .child(code().text(format!("rythme_{}_…", t.id)))
-                .child(span().class("token__meta").text(format!("{} {} · {used}", lang.t("created", "créé le"), time::day(t.created_at))))
-                .child(
-                    form()
-                        .attr("method", "post")
-                        .attr("action", format!("/{}/account/tokens/{}/revoke", lang.code(), t.id))
-                        .child(button().class("btn btn--sm btn--stop").attr("type", "submit").text(lang.t("Revoke", "Révoquer"))),
-                )
-        })));
-    }
-    content.push(
-        form()
-            .class("form form--inline")
-            .attr("method", "post")
-            .attr("action", format!("/{}/account/tokens", lang.code()))
-            .child(field(lang.t("Name of a new token", "Nom d'un nouveau jeton"), "name", "text", "", "off"))
-            .child(button().class("btn btn--primary").attr("type", "submit").text(lang.t("Create a token", "Créer un jeton"))),
-    );
-    content.push(
-        form()
-            .class("logout")
-            .attr("method", "post")
-            .attr("action", format!("/{}/logout", lang.code()))
-            .child(button().class("btn btn--ghost").attr("type", "submit").text(lang.t("Log out", "Se déconnecter"))),
-    );
-    auth_page(req, lang, "/account", lang.t("Your account", "Votre compte"), content, if error.is_some() { 422 } else { 200 })
-}
-
-/// `GET /{lang}/account`.
-pub async fn account(req: Request) -> Response {
-    let Some(lang) = lang_of(&req) else {
-        return not_found(&req);
-    };
-    let Some(user) = current_user(&req).await else {
-        return to_login(lang);
-    };
-    match registry(&req).store.tokens(user.id).await {
-        Ok(tokens) => account_view(&req, lang, &user, &tokens, None, None),
-        Err(e) => unavailable(&req, e),
-    }
-}
-
-/// The most tokens an account may hold.
-const MAX_TOKENS: usize = 20;
-
-/// `POST /{lang}/account/tokens`: a new token, shown once.
-pub async fn create_token(req: Request) -> Response {
-    let Some(lang) = lang_of(&req) else {
-        return not_found(&req);
-    };
-    let Some(user) = current_user(&req).await else {
-        return to_login(lang);
-    };
-    let reg = registry(&req);
-    let fields: Fields = req.form().await.unwrap_or_default();
-    let name = fields.name.trim().to_owned();
-    let tokens = match reg.store.tokens(user.id).await {
-        Ok(t) => t,
-        Err(e) => return unavailable(&req, e),
-    };
-    let problem = if name.is_empty() || name.chars().count() > 64 || name.chars().any(char::is_control) {
-        Some(lang.t(
-            "Give the token a name of 1 to 64 characters, like “laptop” or “ci”.",
-            "Donnez au jeton un nom de 1 à 64 caractères, comme « portable » ou « ci ».",
-        ))
-    } else if tokens.len() >= MAX_TOKENS {
-        Some(lang.t("20 tokens at most: revoke one first.", "20 jetons au plus : révoquez-en un d'abord."))
-    } else {
-        None
-    };
-    if let Some(problem) = problem {
-        return account_view(&req, lang, &user, &tokens, None, Some(problem));
-    }
-    let (id, token) = accounts::new_token();
-    let stored = Token { id, user_id: user.id, name, hash: accounts::hash_token(&token), created_at: time::now(), last_used_at: None };
-    if let Err(e) = reg.store.create_token(&stored).await {
-        return unavailable(&req, e);
-    }
-    let mut tokens = tokens;
-    tokens.insert(0, stored);
-    account_view(&req, lang, &user, &tokens, Some(&token), None)
-}
-
-/// `POST /{lang}/account/tokens/{id}/revoke`.
-pub async fn revoke_token(req: Request) -> Response {
-    let Some(lang) = lang_of(&req) else {
-        return not_found(&req);
-    };
-    let Some(user) = current_user(&req).await else {
-        return to_login(lang);
-    };
-    let id = req.param("id").unwrap_or("").to_owned();
-    if let Err(e) = registry(&req).store.delete_token(user.id, &id).await {
-        return unavailable(&req, e);
-    }
-    see_other(format!("/{}/account", lang.code()))
 }

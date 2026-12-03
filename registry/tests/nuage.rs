@@ -104,4 +104,69 @@ async fn the_journey_against_nuage() {
     // The page, with its README.
     let html = client.get(&format!("/fr/packages/{name}")).await.text();
     assert!(html.contains("<h2>Mathlib</h2>"), "{html}");
+
+    // The security of accounts, in its own tables.
+    let store = NuageStore::new(&url, &token, bucket()).unwrap();
+    let user = store.user_by_name(&ada).await.unwrap().unwrap();
+    let sessions = store.sessions(user.id).await.unwrap();
+    assert!(!sessions.is_empty(), "the sign-up made a session");
+    let (session, _) = rythme_registry::accounts::new_session(user.id, "Firefox|Linux".into(), "203.0.113.*".into(), "password", 1);
+    store.create_session(&session).await.unwrap();
+    assert_eq!(store.session(&session.id).await.unwrap(), Some(session.clone()));
+    store.touch_session(&session.id, 2).await.unwrap();
+    assert_eq!(store.session(&session.id).await.unwrap().unwrap().last_seen_at, 2);
+    assert_eq!(store.delete_sessions(user.id, Some(&session.id)).await.unwrap(), sessions.len());
+    assert!(store.delete_session(user.id, &session.id).await.unwrap());
+    assert!(store.sessions(user.id).await.unwrap().is_empty());
+
+    let passkey = rythme_registry::store::Passkey {
+        id: format!("credential-{run}"),
+        user_id: user.id,
+        name: "laptop".into(),
+        public_key: "pQECAyYgASFYIA".into(),
+        algorithm: -7,
+        sign_count: 0,
+        transports: "internal".into(),
+        backed_up: true,
+        created_at: 1,
+        last_used_at: None,
+    };
+    store.create_passkey(&passkey).await.unwrap();
+    assert!(matches!(store.create_passkey(&passkey).await, Err(rythme_registry::store::StoreError::Conflict(_))));
+    assert_eq!(store.passkeys(user.id).await.unwrap(), vec![passkey.clone()]);
+    assert!(store.use_passkey(&passkey.id, 0, 5).await.unwrap(), "0 and 0: no counter");
+    assert!(store.use_passkey(&passkey.id, 3, 6).await.unwrap());
+    assert!(!store.use_passkey(&passkey.id, 3, 7).await.unwrap(), "the counter only goes up");
+    let used = store.passkey(&passkey.id).await.unwrap().unwrap();
+    assert_eq!((used.sign_count, used.last_used_at), (3, Some(6)));
+    assert!(store.delete_passkey(user.id, &passkey.id).await.unwrap());
+
+    let security =
+        rythme_registry::store::AccountSecurity { user_id: user.id, webauthn_handle: format!("handle-{run}"), ..Default::default() };
+    store.put_security(&security).await.unwrap();
+    let on = rythme_registry::store::AccountSecurity { totp_secret: Some("sealed".into()), totp_enabled_at: Some(9), ..security.clone() };
+    store.put_security(&on).await.unwrap();
+    assert_eq!(store.security(user.id).await.unwrap(), Some(on));
+    assert!(store.use_totp_step(user.id, 10).await.unwrap());
+    assert!(!store.use_totp_step(user.id, 10).await.unwrap());
+    store.set_recovery_codes(user.id, &["h1".to_owned(), "h2".to_owned()]).await.unwrap();
+    assert!(store.use_recovery_code(user.id, "h1").await.unwrap());
+    assert!(!store.use_recovery_code(user.id, "h1").await.unwrap());
+    assert_eq!(store.recovery_codes_left(user.id).await.unwrap(), 1);
+
+    for at in 0..25 {
+        let event = rythme_registry::store::SecurityEvent {
+            id: rythme_registry::accounts::event_id(),
+            user_id: user.id,
+            kind: "login".into(),
+            detail: "password".into(),
+            at: 1_000_000_000_000 + at,
+            device: String::new(),
+            ip: String::new(),
+        };
+        store.add_event(&event).await.unwrap();
+    }
+    let events = store.events(user.id).await.unwrap();
+    assert_eq!(events.len(), rythme_registry::store::MAX_EVENTS);
+    assert_eq!(events[0].at, 1_000_000_000_024);
 }
