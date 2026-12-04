@@ -9,7 +9,13 @@
 //!
 //! Without the feature `window` (and in WebAssembly), the same functions
 //! exist and opening a window says that this build has none.
+//!
+//! A program that embeds Rythme can show the frames on a screen of its own
+//! (Rythme Mobile on Android): it claims the main thread with
+//! [`claim_main_thread_for_screens`] and serves the windows with
+//! [`MainThread::serve_with`], giving the [`Screen`] that shows each frame.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::OnceLock;
 
@@ -61,6 +67,17 @@ enum Request {
 
 static HOST: OnceLock<Sender<Request>> = OnceLock::new();
 
+/// Set when the program that embeds Rythme shows the frames itself.
+static EMBEDDED: AtomicBool = AtomicBool::new(false);
+
+/// A screen of a program that embeds Rythme: it shows each frame of `play`
+/// and `app`, and gives back what the user did since the last one (with
+/// `open: true` while the screen is there).
+pub trait Screen {
+    /// Shows a frame of `width` × `height` pixels, each `0x00RRGGBB`.
+    fn frame(&mut self, pixels: &[u32], width: usize, height: usize) -> Input;
+}
+
 /// The main thread of the `rythme` program, kept to show windows.
 pub struct MainThread {
     requests: Receiver<Request>,
@@ -83,6 +100,14 @@ pub fn claim_main_thread() -> MainThread {
     MainThread { requests: rx }
 }
 
+/// Like [`claim_main_thread`], for a program that shows the frames on a
+/// screen of its own with [`MainThread::serve_with`], even in a build
+/// without the feature `window`.
+pub fn claim_main_thread_for_screens() -> MainThread {
+    EMBEDDED.store(true, Ordering::SeqCst);
+    claim_main_thread()
+}
+
 impl MainThread {
     /// To keep in the interpreter's thread until it ends.
     pub fn finished(&self) -> Finished {
@@ -92,7 +117,17 @@ impl MainThread {
     /// Shows the windows asked until the interpreter's thread is done, then
     /// gives its exit code.
     pub fn serve(self, child: std::thread::JoinHandle<i32>) -> i32 {
-        let mut backend: Option<backend::Backend> = None;
+        self.serve_with(child, backend::Backend::open)
+    }
+
+    /// Like [`MainThread::serve`], with the screens made by `open` (given
+    /// the title, the width and the height asked by `play` or `app`).
+    pub fn serve_with<S: Screen>(
+        self,
+        child: std::thread::JoinHandle<i32>,
+        mut open: impl FnMut(&str, usize, usize) -> Result<S, String>,
+    ) -> i32 {
+        let mut backend: Option<S> = None;
         for request in self.requests.iter() {
             match request {
                 Request::Open { title, width, height, reply } => {
@@ -102,7 +137,7 @@ impl MainThread {
                             "une fenêtre est déjà ouverte : montrez une fenêtre à la fois"
                         ))
                     } else {
-                        backend::Backend::open(&title, width, height).map(|b| backend = Some(b))
+                        open(&title, width, height).map(|b| backend = Some(b))
                     };
                     let _ = reply.send(r);
                 }
@@ -129,7 +164,7 @@ pub struct Window {
 impl Window {
     /// Opens a window of `width` × `height` pixels.
     pub fn open(title: &str, width: u32, height: u32) -> Result<Window, String> {
-        if !backend::AVAILABLE {
+        if !backend::AVAILABLE && !EMBEDDED.load(Ordering::SeqCst) {
             return Err(t!(
                 "this build of Rythme has no windows (it was built without the feature `window`, or runs in a browser): draw without a window with `render` and `save_png`, or give `events` to replay",
                 "cette version de Rythme n'a pas de fenêtres (elle a été construite sans la fonctionnalité `window`, ou tourne dans un navigateur) : dessinez sans fenêtre avec `render` et `save_png`, ou donnez des `events` à rejouer"
@@ -209,8 +244,10 @@ mod backend {
             window.set_input_callback(Box::new(Typed(typed.clone())));
             Ok(Backend { window, typed })
         }
+    }
 
-        pub fn frame(&mut self, pixels: &[u32], width: usize, height: usize) -> Input {
+    impl super::Screen for Backend {
+        fn frame(&mut self, pixels: &[u32], width: usize, height: usize) -> Input {
             let shown = self.window.update_with_buffer(pixels, width, height).is_ok();
             let keys = |ks: Vec<K>| ks.into_iter().filter_map(key).collect::<Vec<_>>();
             Input {
@@ -325,8 +362,10 @@ mod backend {
         pub fn open(_: &str, _: usize, _: usize) -> Result<Backend, String> {
             Err(String::new())
         }
+    }
 
-        pub fn frame(&mut self, _: &[u32], _: usize, _: usize) -> Input {
+    impl super::Screen for Backend {
+        fn frame(&mut self, _: &[u32], _: usize, _: usize) -> Input {
             Input::default()
         }
     }

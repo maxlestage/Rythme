@@ -12,6 +12,14 @@ dit ce qu'une version 1.x peut changer ou non.*
 
 ## [Unreleased]
 
+### Added
+
+- **Screens of a program that embeds Rythme.** `window::claim_main_thread_for_screens`
+  and `MainThread::serve_with` let a program built on the crate show the frames of
+  `play` and `app` on a screen of its own, through the trait `window::Screen`
+  (each frame's pixels, and what the user did since the last one), even without
+  the feature `window`. Rythme Mobile uses it to run these programs on Android.
+
 ## [1.2.0] - 2026-12-01
 
 Rythme is for programming anything, not only the web: programs to give

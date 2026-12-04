@@ -16,7 +16,7 @@ pub mod png;
 pub mod raster;
 pub mod ui;
 
-pub use host::{claim_main_thread, MainThread};
+pub use host::{claim_main_thread, claim_main_thread_for_screens, Input, Key, MainThread, Screen};
 
 /// Can this build of Rythme open windows?
 pub fn has_windows() -> bool {
