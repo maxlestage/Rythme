@@ -5,6 +5,36 @@
 
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md)*
 
+## 1 分ではじめる
+
+**1. インストール**（Linux と macOS）：
+
+```sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
+```
+
+Windows では PowerShell で：
+
+```powershell
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
+```
+
+**2. 書く** `hello.ry`：
+
+```rythme
+fn square(x) = x * x
+
+print("こんにちは、世界！")
+print(map([1 2 3 4] square))       # [1, 4, 9, 16]
+print(sum(filter(1..10 is_even)))  # 30
+```
+
+**3. 実行する**：`rythme hello.ry`。何かがおかしければ、エラーが場所と理由と直し方を教えてくれます。
+
+**4. 学ぶ**：`rythme learn` は言語のガイドツアー、`rythme help` は短いヘルプ、`rythme help essentials` はほとんどのプログラムに必要な関数です。インストール不要：[プレイグラウンド](https://maxlestage.github.io/Rythme/ja/)でブラウザーから Rythme を実行できます。
+
+**次に：** [マニュアル](docs/reference.md) · [例](examples/) · [Facile（Web 用）](https://github.com/maxlestage/Facile)（`rythme install facile`）
+
 この README は概要です。Rythme のメッセージ、ヘルプ、エラーの説明は日本語でも読めます（`--lang ja`）。[教師向けガイド](docs/teaching.ja.md)も日本語版があります。完全な[リファレンスマニュアル](docs/reference.md)は英語版とフランス語版です。Web サイトとプレイグラウンドも日本語で使えます：<https://maxlestage.github.io/Rythme/ja/>。
 
 ```rythme
@@ -85,6 +115,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme new hello`          | 新しいプロジェクト：`rythme.toml`、`src/`、`tests/` |
 | `rythme add mathlib`        | [パッケージインデックス](docs/reference.md#711-the-package-index)のパッケージを加える（`rythme search WORDS` で探す） |
 | `rythme help [トピック]`    | トピックや関数のヘルプ（`rythme help リスト`）   |
+| `rythme help --all`         | すべてのコマンドとトピック（`rythme help` だけなら短いヘルプ） |
 | `rythme explain E003`       | エラーコードを説明する                           |
 | `rythme learn`              | 言語のガイドツアー                               |
 | `rythme steps fib.ry "fib(4)"` | 計算を 1 ステップずつ表示する                 |

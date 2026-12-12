@@ -19,6 +19,34 @@ dit ce qu'une version 1.x peut changer ou non.*
   `play` and `app` on a screen of its own, through the trait `window::Screen`
   (each frame's pixels, and what the user did since the last one), even without
   the feature `window`. Rythme Mobile uses it to run these programs on Android.
+- **`rythme help essentials`** (also `essentiel`, `basics`...): the few notions
+  and the 29 functions most programs need (`print`, `input`, `read_file`, `text`,
+  `int`, `float`, `parse_int`, `round`, `len`, `upper`, `lower`, `trim`, `split`,
+  `join`, `contains`, `replace`, `map`, `filter`, `fold`, `sum`, `each`, `sort`,
+  `reverse`, `first`, `get`, `count`, `find`, `unwrap_or`, `assert_eq`), each with a
+  one-line example, in the eight languages. `builtins::ESSENTIALS` lists them.
+- **`rythme help --all`** (and `rythme --help --all`): every command, topic and
+  tool, the text `rythme help` showed until now.
+
+### Changed
+
+- **A shorter `rythme help`** for a newcomer: what Rythme is in one line, the six
+  commands to start with (run a file, the interactive mode, `learn`, `new`, `test`,
+  `help TOPIC`), five topics to begin with, and `rythme help --all` for everything,
+  in 19 lines instead of 76. `rythme help TOPIC`, `rythme CMD --help` and
+  `--format json` are unchanged.
+- **`rythme help builtins` starts with the essentials**, then lists the other
+  functions by category; the Ruby and REBOL names of the functions are no longer
+  mixed into this list: they are in `rythme help ruby` and `rythme help rebol`
+  (and the JavaScript equivalents in `rythme help javascript`), and `rythme help
+  upcase` still names the function it is.
+- **The READMEs start with "Start in 1 minute"**, in the eight languages: the
+  installer, a five-line program, `rythme hello.ry`, `rythme learn`, then the
+  manual, the examples and Facile. The details come after.
+- **The website**: the first screen of the home page is one sentence, the line that
+  installs Rythme, a small program and a *Start* button (to the tour of the
+  language); the reference lists the essentials first, then the other functions by
+  category.
 
 ## [1.2.0] - 2026-12-01
 

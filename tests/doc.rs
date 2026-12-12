@@ -157,7 +157,7 @@ fn doc_has_a_help_topic() {
         assert_eq!(r.code, 0);
         assert!(r.stdout.starts_with("DOCUMENTATION"), "{}", r.stdout);
     }
-    assert!(rythme(&["help"]).stdout.contains("rythme doc file.ry"));
+    assert!(rythme(&["help", "--all"]).stdout.contains("rythme doc file.ry"));
 }
 
 #[test]

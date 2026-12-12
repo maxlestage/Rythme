@@ -88,6 +88,7 @@ pub const JA: Sections = Sections {
     ref_filter_placeholder: "名前や単語：sort、csv、date…",
     ref_filter_count: "{total} 個中 {n} 個の関数",
     ref_filter_none: "一致する関数がありません。短い単語を試すか、rythme help に項目を付けて調べてください。",
+    ref_essentials: "基本：ほとんどのプログラムに必要な関数",
     ref_categories: [
         "基本",
         "数値",

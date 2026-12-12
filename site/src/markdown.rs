@@ -104,6 +104,8 @@ fn home(ctx: &Ctx) -> String {
     let lang = ctx.route.lang;
     let mut out = String::new();
     title(&mut out, t.hero_title, t.hero_lead);
+    out.push_str(&fence("sh", t.install_steps[0].text));
+    out.push_str(&format!("{}\n\n", md_link(t.cta_start, &page_url(ctx, Page::Learn))));
     out.push_str(&fence("rythme", t.hero_code));
     out.push_str(&format!("**{}**\n\n", escape(t.hero_output)));
     out.push_str(&fence("text", "20"));
@@ -372,7 +374,7 @@ fn reference(ctx: &Ctx) -> String {
     let total = rythme::builtins::BUILTINS.len();
     heading(&mut out, x.ref_fns_title, &x.ref_fns_lead.replace("{n}", &total.to_string()));
     for (_, n, fns) in sections::groups() {
-        out.push_str(&format!("### {}\n\n", escape(x.ref_categories[n])));
+        out.push_str(&format!("### {}\n\n", escape(sections::group_title(x, n))));
         for b in fns {
             let page = md_function_link(ctx, b);
             out.push_str(&format!("#### {page}\n\n{}\n\n{}\n\n", code_span(b.sig), md_doc(sections::doc(b, lang))));

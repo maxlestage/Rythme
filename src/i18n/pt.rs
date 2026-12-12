@@ -846,6 +846,7 @@ Commands
 
 Topics (rythme help TOPIC)
   start       the language in one minute
+  essentials  the notions and the functions most programs need
   syntax      the whole syntax on one page
   functions   functions, |>, recursion
   lists       lists and their functions
@@ -910,6 +911,7 @@ Comandos
 
 Temas (rythme help TEMA)
   start       a linguagem em um minuto
+  essentials  as noções e as funções de que a maioria dos programas precisa
   syntax      toda a sintaxe em uma página
   functions   funções, |>, recursão
   lists       listas e suas funções
@@ -988,15 +990,15 @@ Veja a lista de temas com `rythme help`."#,
 "#,
         ),
         ("the number π", "o número π"),
-        ("{} (same as {})", "{} (o mesmo que {})"),
-        ("  Ruby names:", "  Nomes Ruby:"),
         ("build an Option or a Result", "criar uma Option ou um Result"),
         (
             r#"
 Details and example for one function: rythme help NAME (or help(NAME) in code)
+Their names in Ruby, REBOL and JavaScript: rythme help ruby, rythme help rebol, rythme help javascript
 "#,
             r#"
 Detalhes e exemplo de uma função: rythme help NOME (ou help(NOME) no código)
+Seus nomes em Ruby, REBOL e JavaScript: rythme help ruby, rythme help rebol, rythme help javascript
 "#,
         ),
         (
@@ -3408,7 +3410,7 @@ The same as in Ruby
                   select reject reduce inject uniq each_slice each_cons
                   each_with_index include? empty? even? odd? any? all?
                   start_with? end_with? key? lstrip rstrip casecmp?
-                  (see rythme help builtins)
+                  (rythme help upcase: the function it names)
 
 What is different
   parentheses     a call inside an expression needs them: x = len(xs),
@@ -3488,7 +3490,7 @@ Igual ao Ruby
                   select reject reduce inject uniq each_slice each_cons
                   each_with_index include? empty? even? odd? any? all?
                   start_with? end_with? key? lstrip rstrip casecmp?
-                  (veja rythme help builtins)
+                  (rythme help upcase: a função que ele nomeia)
 
 O que é diferente
   parênteses      uma chamada dentro de uma expressão precisa deles: x = len(xs),
@@ -10373,9 +10375,13 @@ encontrada: {found}"#,
   check FILE.ry   run its tests and give hints"#, r#"  list            os exercícios, do mais fácil ao mais difícil
   start NOME      escrever o arquivo de um exercício, para completar
   check ARQUIVO   executar os seus testes e dar dicas"#),
-        (r#"  `rythme help` lists the topics, `rythme help builtins` every function,
-  `rythme help llms` the whole language in one text (for AI assistants)."#, r#"  `rythme help` lista os tópicos, `rythme help builtins` cada função,
-  `rythme help llms` a linguagem inteira em um texto (para assistentes de IA)."#),
+        (r#"  `rythme help` shows what a newcomer needs, `rythme help --all` every command
+  and topic, `rythme help essentials` the functions most programs need,
+  `rythme help builtins` every function, `rythme help llms` the whole language
+  in one text (for AI assistants)."#, r#"  `rythme help` mostra o que é preciso para começar, `rythme help --all` cada
+  comando e cada tema, `rythme help essentials` as funções de que a maioria dos
+  programas precisa, `rythme help builtins` cada função, `rythme help llms` a
+  linguagem inteira em um texto (para assistentes de IA)."#),
         ("  Without a code, the list of the codes; --format json gives them all.", "  Sem código, a lista dos códigos; --format json dá todos eles."),
         ("  The value of the last expression is shown, unless it is ().", "  O valor da última expressão é mostrado, a menos que seja ()."),
         ("  `:help` lists the commands of the interactive mode.", "  `:help` lista os comandos do modo interativo."),
@@ -10477,7 +10483,6 @@ veja `rythme completions --help`"#),
         (r#"  Same as: {} (its REBOL names)
 "#, r#"  O mesmo que: {} (os nomes em REBOL)
 "#),
-        ("  REBOL names:", "  Nomes REBOL:"),
         ("a word given as a value is a symbol, written with `:` before it: `:{word}` (REBOL writes `'{word}`); a text is written with double quotes: \"{word}\"", r#"uma palavra dada como valor é um símbolo, escrito com `:` na frente: `:{word}` (o REBOL escreve `'{word}`); um texto é escrito entre aspas duplas: "{word}""#),
         (r#"
 
@@ -10520,7 +10525,7 @@ The same as in REBOL
   help                          help(map), rythme help map; rythme help
                                 builtins lists every function, as what does
 
-REBOL names, exactly the same functions (see rythme help builtins)
+REBOL names, exactly the same functions (rythme help probe: the function it names)
   probe ask form mold rejoin length? uppercase lowercase foreach map_each
   remove_each found? none? write exists? info? delete make_dir enbase
   debase dehex wait quit. read gives the text of a file, or of a web
@@ -10572,7 +10577,7 @@ Igual ao REBOL
   a ajuda                       help(map), rythme help map; rythme help
                                 builtins lista todas as funções, como what
 
-Nomes do REBOL, exatamente as mesmas funções (veja rythme help builtins)
+Nomes do REBOL, exatamente as mesmas funções (rythme help probe: a função que ele nomeia)
   probe ask form mold rejoin length? uppercase lowercase foreach map_each
   remove_each found? none? write exists? info? delete make_dir enbase
   debase dehex wait quit. read dá o texto de um arquivo, ou de um endereço
@@ -11244,5 +11249,153 @@ examples/window/todo.ry (um aplicativo)."##),
         ("A list of `app` whose items can be chosen. `selected` is the position of the chosen one (-1 or `None` for none), and a click on an item sends the message `on_select(position)`.", "Uma lista de `app` cujos itens podem ser escolhidos. `selected` é a posição do escolhido (-1 ou `None` para nenhum), e um clique em um item envia a mensagem `on_select(posição)`."),
         ("Widgets of `app` side by side, from left to right.", "Widgets de `app` lado a lado, da esquerda para a direita."),
         ("Widgets of `app` one under the other (a list of widgets is a column too).", "Widgets de `app` um embaixo do outro (uma lista de widgets também é uma coluna)."),
+        // rythme help: the short overview, the essentials
+        (
+            r##"Rythme {v} — help
+A simple, purely functional language, where every error explains itself.
+
+Start
+  rythme file.ry            run a program
+  rythme                    interactive mode (try code line by line)
+  rythme learn              guided tour of the language, step by step
+  rythme new NAME           create a project (rythme.toml, src/, tests/)
+  rythme test file.ry       run the tests of a file (or of a folder)
+  rythme help TOPIC         help on a topic or a function, like rythme help map
+
+Topics to begin with
+  start       the language in one minute
+  essentials  the notions and the functions most programs need
+  lists       lists and their functions
+  text        texts
+  errors      Option, Result and ?
+
+Every command, topic and tool: rythme help --all
+"##,
+            r##"Rythme {v} — ajuda
+Uma linguagem simples e puramente funcional, onde cada erro se explica.
+
+Começar
+  rythme arquivo.ry         executar um programa
+  rythme                    modo interativo (testar código linha por linha)
+  rythme learn              visita guiada pela linguagem, passo a passo
+  rythme new NOME           criar um projeto (rythme.toml, src/, tests/)
+  rythme test arquivo.ry    executar os testes de um arquivo (ou de uma pasta)
+  rythme help TEMA          ajuda sobre um tema ou uma função, como rythme help map
+
+Temas para começar
+  start       a linguagem em um minuto
+  essentials  as noções e as funções de que a maioria dos programas precisa
+  lists       listas e suas funções
+  text        textos
+  errors      Option, Result e ?
+
+Todos os comandos, temas e ferramentas: rythme help --all
+"##,
+        ),
+        (
+            r##"ESSENTIALS: WHAT MOST PROGRAMS NEED
+
+A few notions and about thirty functions are enough for most programs.
+Every other function: rythme help builtins. One in detail: rythme help map.
+
+Notions
+  name = "Ada"                   # a name for a value; it never changes
+  "Hello {name}!"                # a text; {...} inserts a value
+  [1 2 3]   1..5                 # lists; 1..5 is [1, 2, 3, 4, 5]
+  {name: "Ada" age: 36}          # a record; person.age reads a field
+  fn double(x) = x * 2           # a function; its last value is its result
+  [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
+  if n > 0 then "+" else "-"     # every if has an else (rythme help match)
+  Some(1) None   Ok(1) Err("?")  # no null, no exceptions (rythme help errors)
+  test "double" = assert_eq(double(2) 4)   # a test, run by rythme test
+
+Show and read
+  print("Total:" 42)             # shows Total: 42
+  input("Name? ")                # the line the user types
+  read_file("notes.txt")         # Ok(its text), or Err(why)
+
+Numbers
+  text(42)                       # "42"
+  int("42")   int(3.9)           # 42   3
+  float(2)                       # 2.0
+  parse_int("42")                # Ok(42), or Err(why) if it is not a number
+  round(2.567 2)                 # 2.57
+
+Texts
+  len("hello")                   # 5
+  upper("hi")   lower("HI")      # "HI"   "hi"
+  trim("  hi  ")                 # "hi"
+  split("a,b,c" ",")             # ["a", "b", "c"]
+  join(["a" "b"] "-")            # "a-b"
+  contains("hello" "ell")        # true
+  replace("a-b" "-" "+")         # "a+b"
+
+Lists
+  map([1 2 3] double)            # [2, 4, 6]
+  filter(1..6 is_even)           # [2, 4, 6]
+  fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
+  sum([1 2 3])                   # 6
+  each([1 2] print)              # shows 1, then 2
+  sort([3 1 2])   reverse([1 2]) # [1, 2, 3]   [2, 1]
+  first([1 2])   get([1 2] 1)    # Some(1)   Some(2), or None if missing
+  count([1 2 3] is_odd)          # 2
+  find([1 2 3] is_even)          # Some(2)
+  unwrap_or(first([]) 0)         # 0: the value inside, or this one
+  assert_eq(double(2) 4)         # in a test: fails if they differ"##,
+            r##"O ESSENCIAL: O QUE A MAIORIA DOS PROGRAMAS PRECISA
+
+Algumas noções e cerca de trinta funções bastam para a maioria dos
+programas. Todas as outras funções: rythme help builtins. Uma em detalhe:
+rythme help map.
+
+Noções
+  name = "Ada"                   # um nome para um valor; ele nunca muda
+  "Hello {name}!"                # um texto; {...} insere um valor
+  [1 2 3]   1..5                 # listas; 1..5 é [1, 2, 3, 4, 5]
+  {name: "Ada" age: 36}          # um registro; person.age lê um campo
+  fn double(x) = x * 2           # uma função; seu último valor é seu resultado
+  [1 2 3] |> map(double)         # |> passa um valor adiante: map([1 2 3] double)
+  if n > 0 then "+" else "-"     # todo if tem um else (rythme help match)
+  Some(1) None   Ok(1) Err("?")  # nem null, nem exceções (rythme help errors)
+  test "double" = assert_eq(double(2) 4)   # um teste, executado por rythme test
+
+Mostrar e ler
+  print("Total:" 42)             # mostra Total: 42
+  input("Name? ")                # a linha que o usuário digita
+  read_file("notes.txt")         # Ok(seu texto), ou Err(por quê)
+
+Números
+  text(42)                       # "42"
+  int("42")   int(3.9)           # 42   3
+  float(2)                       # 2.0
+  parse_int("42")                # Ok(42), ou Err(por quê) se não for um número
+  round(2.567 2)                 # 2.57
+
+Textos
+  len("hello")                   # 5
+  upper("hi")   lower("HI")      # "HI"   "hi"
+  trim("  hi  ")                 # "hi"
+  split("a,b,c" ",")             # ["a", "b", "c"]
+  join(["a" "b"] "-")            # "a-b"
+  contains("hello" "ell")        # true
+  replace("a-b" "-" "+")         # "a+b"
+
+Listas
+  map([1 2 3] double)            # [2, 4, 6]
+  filter(1..6 is_even)           # [2, 4, 6]
+  fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
+  sum([1 2 3])                   # 6
+  each([1 2] print)              # mostra 1, depois 2
+  sort([3 1 2])   reverse([1 2]) # [1, 2, 3]   [2, 1]
+  first([1 2])   get([1 2] 1)    # Some(1)   Some(2), ou None se faltar
+  count([1 2 3] is_odd)          # 2
+  find([1 2 3] is_even)          # Some(2)
+  unwrap_or(first([]) 0)         # 0: o valor de dentro, ou este
+  assert_eq(double(2) 4)         # num teste: falha se forem diferentes"##,
+        ),
+        (
+            r##"Essentials (with an example each: rythme help essentials)"##,
+            r##"O essencial (com um exemplo para cada uma: rythme help essentials)"##,
+        ),
     ],
 }

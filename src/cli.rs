@@ -186,8 +186,8 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "help",
         aliases: &["aide"],
-        synopsis: "rythme help [TOPIC|FUNCTION|CODE] [--format json]",
-        options: &["--format"],
+        synopsis: "rythme help [TOPIC|FUNCTION|CODE] [--all] [--format json]",
+        options: &["--all", "--format"],
         usage: Usage::Anywhere,
         topic: None,
     },
@@ -375,8 +375,8 @@ fn details(name: &str) -> String {
             "  Collez un jeton créé sur la page du compte du registre ; il est gardé dans\n  RYTHME_HOME/credentials.toml, lisible par vous seul. Aussi : rythme login < fichier."
         ),
         "help" => t!(
-            "  `rythme help` lists the topics, `rythme help builtins` every function,\n  `rythme help llms` the whole language in one text (for AI assistants).",
-            "  `rythme help` liste les sujets, `rythme help builtins` chaque fonction,\n  `rythme help llms` tout le langage en un texte (pour les assistants d'IA)."
+            "  `rythme help` shows what a newcomer needs, `rythme help --all` every command\n  and topic, `rythme help essentials` the functions most programs need,\n  `rythme help builtins` every function, `rythme help llms` the whole language\n  in one text (for AI assistants).",
+            "  `rythme help` montre ce dont on a besoin pour commencer, `rythme help --all`\n  chaque commande et chaque sujet, `rythme help essentials` les fonctions dont la\n  plupart des programmes ont besoin, `rythme help builtins` chaque fonction,\n  `rythme help llms` tout le langage en un texte (pour les assistants d'IA)."
         ),
         "explain" => t!(
             "  Without a code, the list of the codes; --format json gives them all.",

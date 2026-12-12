@@ -6,6 +6,36 @@ Los programas son archivos que terminan en `.ry`. El intérprete está escrito e
 
 *[English version →](README.md) · [Version française →](README.fr.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
 
+## Empezar en 1 minuto
+
+**1. Instalar** (Linux y macOS):
+
+```sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
+```
+
+En Windows, en PowerShell:
+
+```powershell
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
+```
+
+**2. Escribir** `hola.ry`:
+
+```rythme
+fn square(x) = x * x
+
+print("¡Hola, mundo!")
+print(map([1 2 3 4] square))       # [1, 4, 9, 16]
+print(sum(filter(1..10 is_even)))  # 30
+```
+
+**3. Ejecutar**: `rythme hola.ry`. Si algo va mal, el error dice dónde, por qué y cómo corregirlo.
+
+**4. Aprender**: `rythme learn` es una visita guiada del lenguaje, `rythme help` la ayuda corta, `rythme help essentials` las funciones que necesitan la mayoría de los programas. Nada que instalar: el [playground](https://maxlestage.github.io/Rythme/es/) ejecuta Rythme en tu navegador.
+
+**Después:** [el manual](docs/reference.md) · [los ejemplos](examples/) · [Facile, para la web](https://github.com/maxlestage/Facile) (`rythme install facile`)
+
 Este README es un resumen. Los mensajes, la ayuda y las explicaciones de
 Rythme existen en español (`--lang es`), y también la
 [guía para docentes](docs/teaching.es.md); el
@@ -103,6 +133,7 @@ Más opciones en el [README en inglés](README.md#install).
 | `rythme new hola`           | un proyecto nuevo: `rythme.toml`, `src/`, `tests/` |
 | `rythme add mathlib`        | añadir un paquete del [índice de paquetes](docs/reference.md#711-the-package-index) (`rythme search PALABRAS` los encuentra) |
 | `rythme help [tema]`        | ayuda sobre un tema o una función (`rythme help listas`) |
+| `rythme help --all`         | todos los comandos y temas (`rythme help` solo: la ayuda corta) |
 | `rythme explain E003`       | explicar un código de error                      |
 | `rythme learn`              | visita guiada del lenguaje                       |
 | `rythme steps fib.ry "fib(4)"` | el cálculo paso a paso                        |

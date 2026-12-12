@@ -846,6 +846,7 @@ Commands
 
 Topics (rythme help TOPIC)
   start       the language in one minute
+  essentials  the notions and the functions most programs need
   syntax      the whole syntax on one page
   functions   functions, |>, recursion
   lists       lists and their functions
@@ -910,6 +911,7 @@ A specific function: rythme help map
 
 主题（rythme help TOPIC）
   start       一分钟了解这门语言
+  essentials  大多数程序需要的概念和函数
   syntax      一页纸看完全部语法
   functions   函数、|>、递归
   lists       列表及其函数
@@ -988,15 +990,15 @@ See the list of topics with `rythme help`."#,
 "#,
         ),
         ("the number π", "圆周率 π"),
-        ("{} (same as {})", "{}（同 {}）"),
-        ("  Ruby names:", "  Ruby 名字："),
         ("build an Option or a Result", "构造 Option 或 Result"),
         (
             r#"
 Details and example for one function: rythme help NAME (or help(NAME) in code)
+Their names in Ruby, REBOL and JavaScript: rythme help ruby, rythme help rebol, rythme help javascript
 "#,
             r#"
 查看某个函数的详细说明和示例：rythme help NAME（或在代码中写 help(NAME)）
+它们在 Ruby、REBOL 和 JavaScript 中的名字：rythme help ruby、rythme help rebol、rythme help javascript
 "#,
         ),
         (
@@ -3387,7 +3389,7 @@ The same as in Ruby
                   select reject reduce inject uniq each_slice each_cons
                   each_with_index include? empty? even? odd? any? all?
                   start_with? end_with? key? lstrip rstrip casecmp?
-                  (see rythme help builtins)
+                  (rythme help upcase: the function it names)
 
 What is different
   parentheses     a call inside an expression needs them: x = len(xs),
@@ -3467,7 +3469,7 @@ Rythme 读起来像 Ruby，但它的值永远不会改变：没有修改，没�
                   select reject reduce inject uniq each_slice each_cons
                   each_with_index include? empty? even? odd? any? all?
                   start_with? end_with? key? lstrip rstrip casecmp?
-                  （参见 rythme help builtins）
+                  （rythme help upcase：它所指的函数）
 
 不同的地方
   括号            表达式内部的调用需要括号：x = len(xs)，
@@ -10168,9 +10170,12 @@ found:    {found}"#,
   check FILE.ry   run its tests and give hints"#, r#"  list            列出练习，从最简单的开始
   start NAME      写出某个练习的文件，等你完成
   check FILE.ry   运行它的测试并给出提示"#),
-        (r#"  `rythme help` lists the topics, `rythme help builtins` every function,
-  `rythme help llms` the whole language in one text (for AI assistants)."#, r#"  `rythme help` 列出所有主题，`rythme help builtins` 列出每个函数，
-  `rythme help llms` 用一个文本给出整个语言（供 AI 助手使用）。"#),
+        (r#"  `rythme help` shows what a newcomer needs, `rythme help --all` every command
+  and topic, `rythme help essentials` the functions most programs need,
+  `rythme help builtins` every function, `rythme help llms` the whole language
+  in one text (for AI assistants)."#, r#"  `rythme help` 给出入门所需的内容，`rythme help --all` 列出每个命令和主题，
+  `rythme help essentials` 列出大多数程序需要的函数，`rythme help builtins` 列出
+  每个函数，`rythme help llms` 用一个文本给出整个语言（供 AI 助手使用）。"#),
         ("  Without a code, the list of the codes; --format json gives them all.", "  不给代码时列出所有代码；--format json 会给出全部内容。"),
         ("  The value of the last expression is shown, unless it is ().", "  会显示最后一个表达式的值，除非它是 ()。"),
         ("  `:help` lists the commands of the interactive mode.", "  `:help` 会列出交互模式的命令。"),
@@ -10272,7 +10277,6 @@ see `rythme completions --help`"#, r#"{what} 请写 bash、zsh、fish、powershe
         (r#"  Same as: {} (its REBOL names)
 "#, r#"  等同于：{}（它们的 REBOL 名字）
 "#),
-        ("  REBOL names:", "  REBOL 名字："),
         ("a word given as a value is a symbol, written with `:` before it: `:{word}` (REBOL writes `'{word}`); a text is written with double quotes: \"{word}\"", r#"作为值的单词是一个符号，前面加 `:`：`:{word}`（REBOL 写作 `'{word}`）；文本用双引号写："{word}""#),
         (r#"
 
@@ -10315,7 +10319,7 @@ The same as in REBOL
   help                          help(map), rythme help map; rythme help
                                 builtins lists every function, as what does
 
-REBOL names, exactly the same functions (see rythme help builtins)
+REBOL names, exactly the same functions (rythme help probe: the function it names)
   probe ask form mold rejoin length? uppercase lowercase foreach map_each
   remove_each found? none? write exists? info? delete make_dir enbase
   debase dehex wait quit. read gives the text of a file, or of a web
@@ -10366,7 +10370,7 @@ REBOL 证明了一门语言可以很小却能做很多事：几个说清自己�
   帮助                          help(map)、rythme help map；rythme help
                                 builtins 列出所有函数，就像 what
 
-REBOL 名字，完全相同的函数（见 rythme help builtins）
+REBOL 名字，完全相同的函数（rythme help probe：它所指的函数）
   probe ask form mold rejoin length? uppercase lowercase foreach map_each
   remove_each found? none? write exists? info? delete make_dir enbase
   debase dehex wait quit。read 给出文件或网址的文本。带 - 的 REBOL 名字
@@ -11029,5 +11033,152 @@ examples/window/todo.ry（一个应用）。"##),
         ("A list of `app` whose items can be chosen. `selected` is the position of the chosen one (-1 or `None` for none), and a click on an item sends the message `on_select(position)`.", "`app` 中可以选择其项的列表。`selected` 是选中项的位置（-1 或 `None` 表示没有），点击某一项会发送消息 `on_select(位置)`。"),
         ("Widgets of `app` side by side, from left to right.", "`app` 的控件并排放置，从左到右。"),
         ("Widgets of `app` one under the other (a list of widgets is a column too).", "`app` 的控件上下排列（控件的列表也是一列）。"),
+        // rythme help: the short overview, the essentials
+        (
+            r##"Rythme {v} — help
+A simple, purely functional language, where every error explains itself.
+
+Start
+  rythme file.ry            run a program
+  rythme                    interactive mode (try code line by line)
+  rythme learn              guided tour of the language, step by step
+  rythme new NAME           create a project (rythme.toml, src/, tests/)
+  rythme test file.ry       run the tests of a file (or of a folder)
+  rythme help TOPIC         help on a topic or a function, like rythme help map
+
+Topics to begin with
+  start       the language in one minute
+  essentials  the notions and the functions most programs need
+  lists       lists and their functions
+  text        texts
+  errors      Option, Result and ?
+
+Every command, topic and tool: rythme help --all
+"##,
+            r##"Rythme {v} — 帮助
+一门简单、纯函数式的语言，每个错误都会解释自己。
+
+开始
+  rythme file.ry            运行程序
+  rythme                    交互模式（逐行试验代码）
+  rythme learn              一步一步的语言导览
+  rythme new NAME           创建项目（rythme.toml、src/、tests/）
+  rythme test file.ry       运行一个文件（或一个文件夹）的测试
+  rythme help TOPIC         某个主题或函数的帮助，例如 rythme help map
+
+入门主题
+  start       一分钟了解这门语言
+  essentials  大多数程序需要的概念和函数
+  lists       列表及其函数
+  text        文本
+  errors      Option、Result 和 ?
+
+所有命令、主题和工具：rythme help --all
+"##,
+        ),
+        (
+            r##"ESSENTIALS: WHAT MOST PROGRAMS NEED
+
+A few notions and about thirty functions are enough for most programs.
+Every other function: rythme help builtins. One in detail: rythme help map.
+
+Notions
+  name = "Ada"                   # a name for a value; it never changes
+  "Hello {name}!"                # a text; {...} inserts a value
+  [1 2 3]   1..5                 # lists; 1..5 is [1, 2, 3, 4, 5]
+  {name: "Ada" age: 36}          # a record; person.age reads a field
+  fn double(x) = x * 2           # a function; its last value is its result
+  [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
+  if n > 0 then "+" else "-"     # every if has an else (rythme help match)
+  Some(1) None   Ok(1) Err("?")  # no null, no exceptions (rythme help errors)
+  test "double" = assert_eq(double(2) 4)   # a test, run by rythme test
+
+Show and read
+  print("Total:" 42)             # shows Total: 42
+  input("Name? ")                # the line the user types
+  read_file("notes.txt")         # Ok(its text), or Err(why)
+
+Numbers
+  text(42)                       # "42"
+  int("42")   int(3.9)           # 42   3
+  float(2)                       # 2.0
+  parse_int("42")                # Ok(42), or Err(why) if it is not a number
+  round(2.567 2)                 # 2.57
+
+Texts
+  len("hello")                   # 5
+  upper("hi")   lower("HI")      # "HI"   "hi"
+  trim("  hi  ")                 # "hi"
+  split("a,b,c" ",")             # ["a", "b", "c"]
+  join(["a" "b"] "-")            # "a-b"
+  contains("hello" "ell")        # true
+  replace("a-b" "-" "+")         # "a+b"
+
+Lists
+  map([1 2 3] double)            # [2, 4, 6]
+  filter(1..6 is_even)           # [2, 4, 6]
+  fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
+  sum([1 2 3])                   # 6
+  each([1 2] print)              # shows 1, then 2
+  sort([3 1 2])   reverse([1 2]) # [1, 2, 3]   [2, 1]
+  first([1 2])   get([1 2] 1)    # Some(1)   Some(2), or None if missing
+  count([1 2 3] is_odd)          # 2
+  find([1 2 3] is_even)          # Some(2)
+  unwrap_or(first([]) 0)         # 0: the value inside, or this one
+  assert_eq(double(2) 4)         # in a test: fails if they differ"##,
+            r##"基本要点：大多数程序需要的东西
+
+几个概念和大约三十个函数就足够写大多数程序。
+其他所有函数：rythme help builtins。查看某一个的详细说明：rythme help map。
+
+概念
+  name = "Ada"                   # 给一个值起名字；它永远不变
+  "Hello {name}!"                # 文本；{...} 插入一个值
+  [1 2 3]   1..5                 # 列表；1..5 就是 [1, 2, 3, 4, 5]
+  {name: "Ada" age: 36}          # 记录；person.age 读取一个字段
+  fn double(x) = x * 2           # 函数；最后一个值就是它的结果
+  [1 2 3] |> map(double)         # |> 把值传下去：map([1 2 3] double)
+  if n > 0 then "+" else "-"     # 每个 if 都有 else（rythme help match）
+  Some(1) None   Ok(1) Err("?")  # 没有 null，没有异常（rythme help errors）
+  test "double" = assert_eq(double(2) 4)   # 一个测试，由 rythme test 运行
+
+显示和读取
+  print("Total:" 42)             # 显示 Total: 42
+  input("Name? ")                # 用户输入的那一行
+  read_file("notes.txt")         # Ok(它的文本)，或 Err(原因)
+
+数字
+  text(42)                       # "42"
+  int("42")   int(3.9)           # 42   3
+  float(2)                       # 2.0
+  parse_int("42")                # Ok(42)，不是数字时为 Err(原因)
+  round(2.567 2)                 # 2.57
+
+文本
+  len("hello")                   # 5
+  upper("hi")   lower("HI")      # "HI"   "hi"
+  trim("  hi  ")                 # "hi"
+  split("a,b,c" ",")             # ["a", "b", "c"]
+  join(["a" "b"] "-")            # "a-b"
+  contains("hello" "ell")        # true
+  replace("a-b" "-" "+")         # "a+b"
+
+列表
+  map([1 2 3] double)            # [2, 4, 6]
+  filter(1..6 is_even)           # [2, 4, 6]
+  fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
+  sum([1 2 3])                   # 6
+  each([1 2] print)              # 显示 1，然后显示 2
+  sort([3 1 2])   reverse([1 2]) # [1, 2, 3]   [2, 1]
+  first([1 2])   get([1 2] 1)    # Some(1)   Some(2)，缺少时为 None
+  count([1 2 3] is_odd)          # 2
+  find([1 2 3] is_even)          # Some(2)
+  unwrap_or(first([]) 0)         # 0：里面的值，或者这个值
+  assert_eq(double(2) 4)         # 在测试中：两者不同就失败"##,
+        ),
+        (
+            r##"Essentials (with an example each: rythme help essentials)"##,
+            r##"基本函数（每个都有示例：rythme help essentials）"##,
+        ),
     ],
 }

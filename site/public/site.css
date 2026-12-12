@@ -486,7 +486,9 @@ ul, ol { margin: 0; padding: 0; }
 .hero { display: grid; gap: 32px; padding: 40px 0 56px; }
 .hero__title { font-size: clamp(36px, min(11vw, 8svh + 16px), 76px); font-weight: 800; letter-spacing: -0.035em; }
 .hero__lead { margin-top: 18px; color: var(--ink-soft); font-size: 1.1rem; max-width: 56ch; text-wrap: pretty; }
-.hero__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.hero__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.hero__install { margin-top: 24px; max-width: 56ch; }
+.hero__install-note { margin-top: 6px; font-size: 14px; }
 .hero__actions .btn { flex: 1 1 220px; }
 
 .score {

@@ -3337,7 +3337,8 @@ minuscules.
 
 Les 328 fonctions intégrées sont toujours disponibles, sans `use`. Comme les
 mots-clés, leurs noms sont en anglais. `rythme help builtins` les liste
-toutes par catégorie, une ligne chacune ; `rythme help NOM` (ou `help(NOM)`
+toutes, une ligne chacune : l'essentiel d'abord, puis les autres par
+catégorie ; `rythme help NOM` (ou `help(NOM)`
 dans un programme, ou `:doc NOM` dans le mode interactif) affiche la
 documentation de l'une d'elles, avec des exemples dont les valeurs sont
 vérifiées par les tests de Rythme. Cette partie donne les conventions et ce
@@ -3374,6 +3375,15 @@ détail de chaque fonction.
   `flat_map` : `and_then`). Quand la nature des valeurs est certaine, ces
   erreurs sont trouvées avant l'exécution (voir
   [5.5](#55-la-vérification-avant-lexécution)).
+
+**L'essentiel.** Une trentaine de fonctions suffisent à la plupart des
+programmes, et `rythme help essentials` montre chacune avec un exemple, à
+côté des quelques notions dont elles ont besoin : `print`, `input`,
+`read_file` ; `text`, `int`, `float`, `parse_int`, `round` ; `len`, `upper`,
+`lower`, `trim`, `split`, `join`, `contains`, `replace` ; `map`, `filter`,
+`fold`, `sum`, `each`, `sort`, `reverse`, `first`, `get`, `count`, `find` ;
+`unwrap_or` ; `assert_eq`. Les paragraphes suivants les décrivent avec le
+reste de leur catégorie.
 
 **Bases.** `print(valeurs...)` et `debug(valeur)` (voir
 [2.13](#213-affichage-des-valeurs)), `text(valeur)` (la forme affichée, sous
@@ -4149,8 +4159,7 @@ Some("#fdd835") Some("#000080") 40000
 
 **Noms Ruby.** Certaines fonctions ont un second nom, celui que Ruby leur
 donne. Chacun est exactement la fonction qu'il nomme (mêmes arguments, mêmes
-messages) : `rythme help upcase` le dit, et `rythme help builtins` les liste
-par catégorie. Un programme peut donner l'un de ces noms à quelque chose de
+messages) : `rythme help upcase` le dit, et `rythme help ruby` les liste. Un programme peut donner l'un de ces noms à quelque chose de
 à lui sans avertissement.
 
 | Nom Ruby | Pareil que | Nom Ruby | Pareil que |
@@ -4512,7 +4521,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `mcp` | | le serveur Model Context Protocol, lancé par un assistant d'IA (voir [7.10](#710-rythme-et-les-assistants-dia)) |
 | `lsp` | | le serveur de langage, lancé par un éditeur (voir [7.5](#75-éditeurs-et-serveur-de-langage)) |
 | `dap` | | le débogueur pour les éditeurs, avec le Debug Adapter Protocol (voir [7.9](#79-le-débogueur--rythme-debug)) |
-| `help [NOM]` | `aide`, `--help`, `-h` | la liste des sujets, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
+| `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn` | `apprendre`, `tutorial`, `tutoriel` | la visite guidée : les 13 sujets dans l'ordre, avec une pause après chacun quand elle tourne dans un terminal |
 | `version` | `--version`, `-V` | affiche `rythme 1.0.0` |
@@ -4590,7 +4599,7 @@ actuel. Son code de sortie est 0 quand tous les tests passent et que les tests
 de l'exercice n'ont pas été modifiés, 1 sinon. Une action ou un exercice
 inconnu donne le code de sortie 2.
 
-**Sujets d'aide.** `rythme help SUJET` accepte `start`, `syntax`,
+**Sujets d'aide.** `rythme help SUJET` accepte `start`, `essentials`, `syntax`,
 `functions`, `lists`, `text`, `records`, `types`, `match`, `errors`,
 `functional`, `tests`, `exercises`, `modules`, `system`, `projects`, `packages`, `dates`, `csv`, `random`,
 `repl`, `fmt`, `doc`, `steps`, `editors`, `ruby` et `builtins`, ainsi que des

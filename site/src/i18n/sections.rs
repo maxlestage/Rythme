@@ -75,6 +75,8 @@ pub struct Sections {
     pub ref_filter_count: &'static str,
     pub ref_filter_none: &'static str,
     /// The groups of the functions, in the order of `rythme::builtins::Category::ALL`.
+    /// The first group of the reference: `rythme::builtins::ESSENTIALS`.
+    pub ref_essentials: &'static str,
     pub ref_categories: [&'static str; 14],
     pub ref_example: &'static str,
     pub ref_jump: &'static str,

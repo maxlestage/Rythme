@@ -6,6 +6,36 @@ Os programas são arquivos que terminam em `.ry`. O interpretador é escrito em 
 
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
 
+## Começar em 1 minuto
+
+**1. Instalar** (Linux e macOS):
+
+```sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
+```
+
+No Windows, no PowerShell:
+
+```powershell
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
+```
+
+**2. Escrever** `ola.ry`:
+
+```rythme
+fn square(x) = x * x
+
+print("Olá, mundo!")
+print(map([1 2 3 4] square))       # [1, 4, 9, 16]
+print(sum(filter(1..10 is_even)))  # 30
+```
+
+**3. Executar**: `rythme ola.ry`. Se algo estiver errado, o erro diz onde, por quê e como corrigir.
+
+**4. Aprender**: `rythme learn` é uma visita guiada pela linguagem, `rythme help` a ajuda curta, `rythme help essentials` as funções de que a maioria dos programas precisa. Nada para instalar: o [playground](https://maxlestage.github.io/Rythme/pt/) executa Rythme no seu navegador.
+
+**Depois:** [o manual](docs/reference.md) · [os exemplos](examples/) · [Facile, para a web](https://github.com/maxlestage/Facile) (`rythme install facile`)
+
 Este README é um resumo. As mensagens, a ajuda e as explicações do Rythme
 existem em português (`--lang pt`), assim como o
 [guia para professores](docs/teaching.pt.md); o
@@ -104,6 +134,7 @@ Mais opções no [README em inglês](README.md#install).
 | `rythme new ola`            | um projeto novo: `rythme.toml`, `src/`, `tests/` |
 | `rythme add mathlib`        | adicionar um pacote do [índice de pacotes](docs/reference.md#711-the-package-index) (`rythme search PALAVRAS` os encontra) |
 | `rythme help [tema]`        | ajuda sobre um tema ou uma função (`rythme help listas`) |
+| `rythme help --all`         | todos os comandos e temas (`rythme help` sozinho: a ajuda curta) |
 | `rythme explain E003`       | explicar um código de erro                       |
 | `rythme learn`              | visita guiada pela linguagem                     |
 | `rythme steps fib.ry "fib(4)"` | o cálculo passo a passo                       |

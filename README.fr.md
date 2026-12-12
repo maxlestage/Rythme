@@ -6,9 +6,37 @@ Les programmes sont des fichiers qui finissent par `.ry`. L'interpréteur est é
 
 *[English version →](README.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
 
-**Documentation :** le [manuel de référence](docs/reference.fr.md) (tout le
-langage, avec précision), le [guide pour les enseignants](docs/enseigner.md),
-et [tous les documents](docs/README.md#en-français).
+## Commencer en 1 minute
+
+**1. Installer** (Linux et macOS) :
+
+```sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
+```
+
+Sur Windows, dans PowerShell :
+
+```powershell
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
+```
+
+**2. Écrire** `bonjour.ry` :
+
+```rythme
+fn carre(x) = x * x
+
+print("Bonjour, le monde !")
+print(map([1 2 3 4] carre))        # [1, 4, 9, 16]
+print(sum(filter(1..10 is_even)))  # 30
+```
+
+**3. Lancer** : `rythme bonjour.ry`. Si quelque chose ne va pas, l'erreur dit où, pourquoi, et comment corriger.
+
+**4. Apprendre** : `rythme learn` est une visite guidée du langage, `rythme help` l'aide courte, `rythme help essentials` les fonctions dont la plupart des programmes ont besoin. Rien à installer : le [playground](https://maxlestage.github.io/Rythme/fr/) lance Rythme dans votre navigateur.
+
+**Ensuite :** [le manuel](docs/reference.fr.md) · [les exemples](examples/) · [Facile, pour le web](https://github.com/maxlestage/Facile) (`rythme install facile`)
+
+## Pourquoi Rythme ?
 
 ```rythme
 # Les valeurs ne changent jamais. Tout est fonction. Il n'y a pas de boucles.
@@ -20,24 +48,6 @@ fn carre(x) = x * x
   |> sum                  # les additionner
   |> print                # 20
 ```
-
-La même chose, à la manière de Ruby (blocs, enchaînements de méthodes,
-noms en `?`, appels sans parenthèses) :
-
-```rythme
-noms = ["Ada" "Grace" "Alan"]
-noms.each do |nom|
-  puts "Bonjour, #{nom} !"
-end
-
-total = [1 2 3 4]
-  .select(even?)
-  .map { |x| x * x }
-  .sum
-puts total                 # 20
-```
-
-## Pourquoi Rythme ?
 
 - **Plus simple que Python ou Ruby.** 15 mots-clés (Python en a 35). Une seule
   façon de faire chaque chose. Pas de classes, pas de `null`, pas
@@ -120,29 +130,6 @@ langage, exemples, playground, guide pour les enseignants, installation et
 outils, référence, paquets, Rythme au travail et exercices, en huit
 langues), écrit en Rust avec Paquets.
 
-### Déployer le site sur Heroku
-
-[![Déployer sur Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/maxlestage/Rythme)
-
-1. Touchez le bouton (ça marche depuis un téléphone), choisissez un nom
-   d'application, touchez **Deploy app**. Heroku lit [`app.json`](app.json) et
-   construit le playground (l'interpréteur en WebAssembly) et le serveur avec le
-   [buildpack emk/rust](https://elements.heroku.com/buildpacks/emk/heroku-buildpack-rust)
-   ([`RustConfig`](RustConfig), [`heroku-build.sh`](heroku-build.sh),
-   [`Procfile`](Procfile)). Le premier build prend quelques minutes.
-2. Pour déployer chaque fusion dans `master` : dans GitHub, *Settings → Secrets
-   and variables → Actions*, ajoutez le secret `HEROKU_API_KEY` (Heroku →
-   *Account settings* → *API Key*) et la variable `HEROKU_APP_NAME`. Le workflow
-   [`Deploy to Heroku`](.github/workflows/heroku.yml) fait le reste, et crée
-   l'application si elle n'existe pas.
-
-En ligne de commande : `heroku create --stack heroku-26 --buildpack emk/rust`,
-puis `git push heroku master`. Avec Docker à la place :
-`heroku create --stack container` ([`heroku.yml`](heroku.yml),
-[`Dockerfile`](Dockerfile)), ou sur n'importe quel hôte,
-`docker build -t rythme-site . && docker run --rm -p 8080:8080 rythme-site`.
-Détails dans [`site/README.md`](site/README.md#heroku).
-
 ## Installer
 
 Rythme a ses propres installeurs : rien d'autre à installer, ni Rust ni
@@ -214,6 +201,7 @@ cargo install --path .       # ou l'installer dans le PATH
 | `rythme fmt --check .`      | lister les fichiers à mettre en forme, sans les changer (pour l'intégration continue) |
 | `rythme doc bonjour.ry`     | sa documentation tirée des commentaires `##`, en Markdown (`--html` : une page web) |
 | `rythme help [sujet]`       | aide sur un sujet ou une fonction                   |
+| `rythme help --all`         | toutes les commandes et tous les sujets (`rythme help` seul : l'aide courte) |
 | `rythme explain E003`       | expliquer un code d'erreur                          |
 | `rythme learn`              | visite guidée du langage                            |
 | `rythme new bonjour`        | un nouveau projet : `rythme.toml`, `src/`, `tests/` ; puis `rythme run`, `rythme test`... sans fichier |
@@ -376,6 +364,29 @@ et une politique pour les assistants d'IA. Il existe aussi en
 [`docs/exercises/`](docs/exercises/README.fr.md) contient 36 exercices
 gradués (dont six sur l'IA), avec énoncé, indices, tests et solutions, que `rythme exercise`
 distribue et vérifie dans chaque langue des messages.
+
+## Déployer le site sur Heroku
+
+[![Déployer sur Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/maxlestage/Rythme)
+
+1. Touchez le bouton (ça marche depuis un téléphone), choisissez un nom
+   d'application, touchez **Deploy app**. Heroku lit [`app.json`](app.json) et
+   construit le playground (l'interpréteur en WebAssembly) et le serveur avec le
+   [buildpack emk/rust](https://elements.heroku.com/buildpacks/emk/heroku-buildpack-rust)
+   ([`RustConfig`](RustConfig), [`heroku-build.sh`](heroku-build.sh),
+   [`Procfile`](Procfile)). Le premier build prend quelques minutes.
+2. Pour déployer chaque fusion dans `master` : dans GitHub, *Settings → Secrets
+   and variables → Actions*, ajoutez le secret `HEROKU_API_KEY` (Heroku →
+   *Account settings* → *API Key*) et la variable `HEROKU_APP_NAME`. Le workflow
+   [`Deploy to Heroku`](.github/workflows/heroku.yml) fait le reste, et crée
+   l'application si elle n'existe pas.
+
+En ligne de commande : `heroku create --stack heroku-26 --buildpack emk/rust`,
+puis `git push heroku master`. Avec Docker à la place :
+`heroku create --stack container` ([`heroku.yml`](heroku.yml),
+[`Dockerfile`](Dockerfile)), ou sur n'importe quel hôte,
+`docker build -t rythme-site . && docker run --rm -p 8080:8080 rythme-site`.
+Détails dans [`site/README.md`](site/README.md#heroku).
 
 ## État
 

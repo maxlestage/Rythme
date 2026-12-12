@@ -88,6 +88,7 @@ pub const IT: Sections = Sections {
     ref_filter_placeholder: "un nome o una parola: sort, csv, date…",
     ref_filter_count: "{n} di {total} funzioni",
     ref_filter_none: "Nessuna funzione corrisponde. Prova una parola più corta, o rythme help con un argomento.",
+    ref_essentials: "L'essenziale: ciò che serve alla maggior parte dei programmi",
     ref_categories: [
         "Le basi",
         "Numeri",

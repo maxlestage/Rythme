@@ -5,6 +5,36 @@
 
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
 
+## 1 分钟上手
+
+**1. 安装**（Linux 和 macOS）：
+
+```sh
+curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh
+```
+
+Windows 上，在 PowerShell 中：
+
+```powershell
+irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
+```
+
+**2. 编写** `hello.ry`：
+
+```rythme
+fn square(x) = x * x
+
+print("你好，世界！")
+print(map([1 2 3 4] square))       # [1, 4, 9, 16]
+print(sum(filter(1..10 is_even)))  # 30
+```
+
+**3. 运行**：`rythme hello.ry`。如果有问题，错误信息会告诉你在哪里、为什么，以及怎么改。
+
+**4. 学习**：`rythme learn` 是语言的导览，`rythme help` 是简短的帮助，`rythme help essentials` 列出大多数程序需要的函数。无需安装：[在线试玩](https://maxlestage.github.io/Rythme/zh/)直接在浏览器里运行 Rythme。
+
+**接下来：** [手册](docs/reference.md) · [示例](examples/) · [Facile，用于 Web](https://github.com/maxlestage/Facile)（`rythme install facile`）
+
 这份 README 是一个概要。Rythme 的消息、帮助和错误解释都有简体中文版
 （`--lang zh`），[教师指南](docs/teaching.zh.md)也有中文版；完整的
 [参考手册](docs/reference.md)有英文版和法文版。网站和在线试玩也有中文版：
@@ -100,6 +130,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme new hello`          | 新项目：`rythme.toml`、`src/`、`tests/`          |
 | `rythme add mathlib`        | 从[包索引](docs/reference.md#711-the-package-index)添加一个包（`rythme search 关键词` 查找包） |
 | `rythme help [主题]`        | 某个主题或函数的帮助（`rythme help 列表`）       |
+| `rythme help --all`         | 所有命令和主题（只写 `rythme help`：简短的帮助） |
 | `rythme explain E003`       | 解释错误代码                                     |
 | `rythme learn`              | 语言导览                                         |
 | `rythme steps fib.ry "fib(4)"` | 一步一步显示计算过程                          |

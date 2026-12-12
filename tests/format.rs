@@ -856,7 +856,7 @@ fn fmt_usage_and_help() {
         let r = rythme_lang(lang, &["help", "fmt"]);
         assert_eq!(r.code, 0);
         assert!(r.stdout.contains("--check") && r.stdout.len() > 500, "{}", r.stdout);
-        let r = rythme_lang(lang, &["help"]);
+        let r = rythme_lang(lang, &["help", "--all"]);
         assert!(r.stdout.contains("rythme fmt"), "{}", r.stdout);
     }
 }

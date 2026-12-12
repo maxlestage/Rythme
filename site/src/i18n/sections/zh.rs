@@ -82,6 +82,7 @@ pub const ZH: Sections = Sections {
     ref_filter_placeholder: "名字或词：sort、csv、date…",
     ref_filter_count: "{total} 个函数中的 {n} 个",
     ref_filter_none: "没有匹配的函数。试试更短的词，或用 rythme help 加上一个主题。",
+    ref_essentials: "基本要点：大多数程序需要的函数",
     ref_categories: [
         "基础",
         "数字",

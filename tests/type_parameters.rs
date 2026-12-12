@@ -270,7 +270,7 @@ fn help_shows_the_types_of_the_fields_of_a_constructor() {
         let r = rythme(&["help", topic]);
         assert!(r.stdout.contains("type Tree(a)") || r.stdout.contains("type Box(a)"), "{topic}: {}", r.stdout);
     }
-    assert!(rythme(&["help"]).stdout.contains("types written in the code"));
+    assert!(rythme(&["help", "--all"]).stdout.contains("types written in the code"));
 }
 
 #[test]

@@ -334,6 +334,47 @@ pub fn aliases_from(name: &str, from: Origin) -> impl Iterator<Item = &'static s
     ALIASES.iter().filter(move |a| a.of == name && a.from == from).map(|a| a.name)
 }
 
+/// The essential functions: the ones most programs need, in the order of
+/// `rythme help essentials`. `rythme help builtins` and the reference of the
+/// website show them first, before the other functions grouped by category,
+/// so that a newcomer does not start with 328 names.
+pub const ESSENTIALS: &[&str] = &[
+    "print",
+    "input",
+    "read_file",
+    "text",
+    "int",
+    "float",
+    "parse_int",
+    "round",
+    "len",
+    "upper",
+    "lower",
+    "trim",
+    "split",
+    "join",
+    "contains",
+    "replace",
+    "map",
+    "filter",
+    "fold",
+    "sum",
+    "each",
+    "sort",
+    "reverse",
+    "first",
+    "get",
+    "count",
+    "find",
+    "unwrap_or",
+    "assert_eq",
+];
+
+/// Is `name` one of the [`ESSENTIALS`]?
+pub fn is_essential(name: &str) -> bool {
+    ESSENTIALS.contains(&name)
+}
+
 pub static BUILTINS: &[Builtin] = &[
     // ----- Basics -----
     b!("print", "print(value ...)", 0, MANY, Basics, print,

@@ -6,11 +6,33 @@ use common::rythme;
 
 #[test]
 fn help_overview_and_topics() {
-    let r = rythme(&["help"]);
-    assert_eq!(r.code, 0);
-    assert!(r.stdout.contains("rythme check"));
+    // `rythme help` is short: what a newcomer needs, and how to see the rest.
+    for args in [&["help"][..], &["--help"], &["-h"]] {
+        let r = rythme(args);
+        assert_eq!(r.code, 0);
+        assert!(r.stdout.lines().count() <= 20, "{}", r.stdout);
+        for line in ["rythme file.ry", "rythme learn", "rythme new NAME", "rythme test", "essentials", "rythme help --all"] {
+            assert!(r.stdout.contains(line), "{line}: {}", r.stdout);
+        }
+        assert!(!r.stdout.contains("rythme mcp"), "{}", r.stdout);
+    }
+    // `--all`: every command and topic, as before.
+    for args in [&["help", "--all"][..], &["--help", "--all"]] {
+        let r = rythme(args);
+        assert_eq!(r.code, 0);
+        for line in ["rythme check", "rythme mcp", "  essentials  ", "  rebol       ", "rythme completions SHELL"] {
+            assert!(r.stdout.contains(line), "{line}: {}", r.stdout);
+        }
+    }
+    // `all` stays the function.
+    assert!(rythme(&["help", "all"]).stdout.starts_with("all(list f)"));
+    for lang in ["fr", "es", "de", "pt", "zh", "it", "ja"] {
+        let short = common::rythme_lang(lang, &["help"]).stdout;
+        assert!(short.lines().count() <= 20 && short.contains("rythme help --all"), "{lang}: {short}");
+    }
     for topic in [
         "start",
+        "essentials",
         "syntax",
         "functions",
         "lists",
@@ -62,8 +84,47 @@ fn help_overview_and_topics() {
         let r = rythme(&["help", name]);
         assert!(r.stdout.starts_with("COMING FROM JAVASCRIPT") && r.stdout.contains("find_last"), "{}", r.stdout);
     }
+    // The list of every function starts with the essentials, and keeps the
+    // names of other languages in their own topics.
     let r = rythme(&["help", "builtins"]);
-    assert!(r.stdout.contains("upcase (same as upper)"), "{}", r.stdout);
+    assert!(r.stdout.contains("\nEssentials (with an example each: rythme help essentials)\n  print(value ...)"), "{}", r.stdout);
+    assert!(!r.stdout.contains("upcase") && !r.stdout.contains("probe"), "{}", r.stdout);
+    assert!(r.stdout.contains("rythme help ruby, rythme help rebol, rythme help javascript"), "{}", r.stdout);
+    assert_eq!(r.stdout.matches("\n  map(list f) ").count(), 1, "{}", r.stdout);
+    for b in rythme::builtins::BUILTINS {
+        assert!(r.stdout.contains(&format!("\n  {} ", b.sig)), "{}", b.name);
+    }
+}
+
+/// `rythme help essentials` shows each function of `builtins::ESSENTIALS`,
+/// with an example, and only those (with `is_even` and `is_odd` as arguments).
+#[test]
+fn the_essentials_are_the_functions_of_their_topic() {
+    let essentials = rythme::builtins::ESSENTIALS;
+    assert!((25..=35).contains(&essentials.len()));
+    for name in essentials {
+        assert!(rythme::builtins::BUILTINS.iter().any(|b| b.name == *name), "{name} is not a built-in function");
+        assert!(rythme::builtins::alias(name).is_none(), "{name}");
+    }
+    for lang in ["en", "fr", "es", "de", "pt", "zh", "it", "ja"] {
+        let text = common::rythme_lang(lang, &["help", "essentials"]).stdout;
+        let mut called = std::collections::BTreeSet::new();
+        for line in text.lines().filter(|l| l.starts_with("  ")) {
+            let code = line.split(" # ").next().unwrap_or(line);
+            // `name(`, not inside a longer name (`input(` is no call of `put`).
+            for b in rythme::builtins::BUILTINS {
+                let call = format!("{}(", b.name);
+                let called_here = code.match_indices(&call).any(|(at, _)| !code[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_'));
+                if called_here {
+                    called.insert(b.name);
+                }
+            }
+        }
+        let wanted: std::collections::BTreeSet<&str> = essentials.iter().copied().collect();
+        assert_eq!(called, wanted, "{lang}");
+    }
+    let r = common::rythme_lang("fr", &["help", "essentiel"]);
+    assert!(r.stdout.starts_with("L'ESSENTIEL"), "{}", r.stdout);
 }
 
 #[test]
@@ -267,11 +328,11 @@ fn every_command_has_a_help_in_every_language() {
     assert!(!r.stdout.starts_with("rythme test"), "{}", r.stdout);
     let _ = std::fs::remove_dir_all(&dir);
     // `rythme help` names the tools, and `rythme help CMD` shows the usage of a command.
-    assert!(rythme(&["help"]).stdout.contains("rythme completions SHELL"));
+    assert!(rythme(&["help", "--all"]).stdout.contains("rythme completions SHELL"));
     assert!(rythme(&["help", "check"]).stdout.starts_with("rythme check"));
     assert!(rythme(&["help", "upgrade"]).stdout.starts_with("rythme upgrade"));
     assert!(rythme(&["help", "build"]).stdout.starts_with("rythme build"));
-    assert!(rythme(&["help"]).stdout.contains("rythme build FILE.ry"));
+    assert!(rythme(&["help", "--all"]).stdout.contains("rythme build FILE.ry"));
 }
 
 #[test]

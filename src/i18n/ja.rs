@@ -848,6 +848,7 @@ Commands
 
 Topics (rythme help TOPIC)
   start       the language in one minute
+  essentials  the notions and the functions most programs need
   syntax      the whole syntax on one page
   functions   functions, |>, recursion
   lists       lists and their functions
@@ -912,6 +913,7 @@ A specific function: rythme help map
 
 トピック（rythme help TOPIC）
   start       1 分でわかる Rythme
+  essentials  ほとんどのプログラムに必要な考え方と関数
   syntax      構文のすべてを 1 ページで
   functions   関数、|>、再帰
   lists       リストとその関数
@@ -990,15 +992,15 @@ See the list of topics with `rythme help`."#,
 "#,
         ),
         ("the number π", "数 π"),
-        ("{} (same as {})", "{}（{} と同じ）"),
-        ("  Ruby names:", "  Ruby での名前："),
         ("build an Option or a Result", "Option か Result を作る"),
         (
             r#"
 Details and example for one function: rythme help NAME (or help(NAME) in code)
+Their names in Ruby, REBOL and JavaScript: rythme help ruby, rythme help rebol, rythme help javascript
 "#,
             r#"
 1 つの関数の詳細と例：rythme help NAME（コードでは help(NAME)）
+Ruby、REBOL、JavaScript での名前：rythme help ruby、rythme help rebol、rythme help javascript
 "#,
         ),
         (
@@ -3428,7 +3430,7 @@ The same as in Ruby
                   select reject reduce inject uniq each_slice each_cons
                   each_with_index include? empty? even? odd? any? all?
                   start_with? end_with? key? lstrip rstrip casecmp?
-                  (see rythme help builtins)
+                  (rythme help upcase: the function it names)
 
 What is different
   parentheses     a call inside an expression needs them: x = len(xs),
@@ -3508,7 +3510,7 @@ Ruby と同じもの
                   select reject reduce inject uniq each_slice each_cons
                   each_with_index include? empty? even? odd? any? all?
                   start_with? end_with? key? lstrip rstrip casecmp?
-                  （rythme help builtins を参照）
+                  （rythme help upcase：その名前が指す関数）
 
 違うところ
   括弧            式の中の呼び出しには必要：x = len(xs)、
@@ -10167,10 +10169,14 @@ found:    {found}"#,
   check FILE.ry   そのテストを実行してヒントを出す"#,
         ),
         (
-            r#"  `rythme help` lists the topics, `rythme help builtins` every function,
-  `rythme help llms` the whole language in one text (for AI assistants)."#,
-            r#"  `rythme help` はトピックを、`rythme help builtins` はすべての関数を、
-  `rythme help llms` は言語全体を 1 つのテキストで（AI アシスタント向け）一覧する。"#,
+            r#"  `rythme help` shows what a newcomer needs, `rythme help --all` every command
+  and topic, `rythme help essentials` the functions most programs need,
+  `rythme help builtins` every function, `rythme help llms` the whole language
+  in one text (for AI assistants)."#,
+            r#"  `rythme help` は始めるのに必要なことを、`rythme help --all` はすべてのコマンドと
+  トピックを、`rythme help essentials` はほとんどのプログラムに必要な関数を、
+  `rythme help builtins` はすべての関数を、`rythme help llms` は言語全体を
+  1 つのテキストで（AI アシスタント向け）示す。"#,
         ),
         ("  Without a code, the list of the codes; --format json gives them all.", "  コードがなければコードの一覧。--format json ですべてを出す。"),
         ("  The value of the last expression is shown, unless it is ().", "  最後の式の値を表示する（() なら表示しない）。"),
@@ -10297,7 +10303,6 @@ see `rythme completions --help`"#,
         (r#"  Same as: {} (its REBOL names)
 "#, r#"  {} と同じ（REBOL での名前）
 "#),
-        ("  REBOL names:", "  REBOL での名前："),
         ("a word given as a value is a symbol, written with `:` before it: `:{word}` (REBOL writes `'{word}`); a text is written with double quotes: \"{word}\"", r#"値として渡す単語はシンボルで、前に `:` を付けて書きます：`:{word}`（REBOL では `'{word}`）。テキストはダブルクォートで書きます："{word}""#),
         (r#"
 
@@ -10340,7 +10345,7 @@ The same as in REBOL
   help                          help(map), rythme help map; rythme help
                                 builtins lists every function, as what does
 
-REBOL names, exactly the same functions (see rythme help builtins)
+REBOL names, exactly the same functions (rythme help probe: the function it names)
   probe ask form mold rejoin length? uppercase lowercase foreach map_each
   remove_each found? none? write exists? info? delete make_dir enbase
   debase dehex wait quit. read gives the text of a file, or of a web
@@ -10391,7 +10396,7 @@ REBOL と同じもの
   ヘルプ                        help(map)、rythme help map。rythme help
                                 builtins で what のようにすべての関数を一覧
 
-REBOL での名前、まったく同じ関数（rythme help builtins を参照）
+REBOL での名前、まったく同じ関数（rythme help probe：その名前が指す関数）
   probe ask form mold rejoin length? uppercase lowercase foreach map_each
   remove_each found? none? write exists? info? delete make_dir enbase
   debase dehex wait quit。read はファイルか Web アドレスのテキストを返し
@@ -11064,5 +11069,152 @@ examples/window/todo.ry（アプリケーション）。"##),
         ("A list of `app` whose items can be chosen. `selected` is the position of the chosen one (-1 or `None` for none), and a click on an item sends the message `on_select(position)`.", "項目を選べる `app` のリスト。`selected` は選ばれた項目の位置（なしは -1 または `None`）で、項目をクリックするとメッセージ `on_select(位置)` を送ります。"),
         ("Widgets of `app` side by side, from left to right.", "横に並べた `app` のウィジェット、左から右へ。"),
         ("Widgets of `app` one under the other (a list of widgets is a column too).", "縦に並べた `app` のウィジェット（ウィジェットのリストも列です）。"),
+        // rythme help: the short overview, the essentials
+        (
+            r##"Rythme {v} — help
+A simple, purely functional language, where every error explains itself.
+
+Start
+  rythme file.ry            run a program
+  rythme                    interactive mode (try code line by line)
+  rythme learn              guided tour of the language, step by step
+  rythme new NAME           create a project (rythme.toml, src/, tests/)
+  rythme test file.ry       run the tests of a file (or of a folder)
+  rythme help TOPIC         help on a topic or a function, like rythme help map
+
+Topics to begin with
+  start       the language in one minute
+  essentials  the notions and the functions most programs need
+  lists       lists and their functions
+  text        texts
+  errors      Option, Result and ?
+
+Every command, topic and tool: rythme help --all
+"##,
+            r##"Rythme {v} — ヘルプ
+シンプルな純粋関数型言語。どのエラーも自分で理由を説明します。
+
+はじめる
+  rythme file.ry            プログラムを実行する
+  rythme                    対話モード（コードを 1 行ずつ試す）
+  rythme learn              言語のガイドツアー（1 ステップずつ）
+  rythme new NAME           プロジェクトを作る（rythme.toml、src/、tests/）
+  rythme test file.ry       ファイル（またはフォルダー）のテストを実行する
+  rythme help TOPIC         トピックや関数のヘルプ（例：rythme help map）
+
+最初のトピック
+  start       1 分でわかる Rythme
+  essentials  ほとんどのプログラムに必要な考え方と関数
+  lists       リストとその関数
+  text        テキスト
+  errors      Option、Result、?
+
+すべてのコマンド、トピック、ツール：rythme help --all
+"##,
+        ),
+        (
+            r##"ESSENTIALS: WHAT MOST PROGRAMS NEED
+
+A few notions and about thirty functions are enough for most programs.
+Every other function: rythme help builtins. One in detail: rythme help map.
+
+Notions
+  name = "Ada"                   # a name for a value; it never changes
+  "Hello {name}!"                # a text; {...} inserts a value
+  [1 2 3]   1..5                 # lists; 1..5 is [1, 2, 3, 4, 5]
+  {name: "Ada" age: 36}          # a record; person.age reads a field
+  fn double(x) = x * 2           # a function; its last value is its result
+  [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
+  if n > 0 then "+" else "-"     # every if has an else (rythme help match)
+  Some(1) None   Ok(1) Err("?")  # no null, no exceptions (rythme help errors)
+  test "double" = assert_eq(double(2) 4)   # a test, run by rythme test
+
+Show and read
+  print("Total:" 42)             # shows Total: 42
+  input("Name? ")                # the line the user types
+  read_file("notes.txt")         # Ok(its text), or Err(why)
+
+Numbers
+  text(42)                       # "42"
+  int("42")   int(3.9)           # 42   3
+  float(2)                       # 2.0
+  parse_int("42")                # Ok(42), or Err(why) if it is not a number
+  round(2.567 2)                 # 2.57
+
+Texts
+  len("hello")                   # 5
+  upper("hi")   lower("HI")      # "HI"   "hi"
+  trim("  hi  ")                 # "hi"
+  split("a,b,c" ",")             # ["a", "b", "c"]
+  join(["a" "b"] "-")            # "a-b"
+  contains("hello" "ell")        # true
+  replace("a-b" "-" "+")         # "a+b"
+
+Lists
+  map([1 2 3] double)            # [2, 4, 6]
+  filter(1..6 is_even)           # [2, 4, 6]
+  fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
+  sum([1 2 3])                   # 6
+  each([1 2] print)              # shows 1, then 2
+  sort([3 1 2])   reverse([1 2]) # [1, 2, 3]   [2, 1]
+  first([1 2])   get([1 2] 1)    # Some(1)   Some(2), or None if missing
+  count([1 2 3] is_odd)          # 2
+  find([1 2 3] is_even)          # Some(2)
+  unwrap_or(first([]) 0)         # 0: the value inside, or this one
+  assert_eq(double(2) 4)         # in a test: fails if they differ"##,
+            r##"基本：ほとんどのプログラムに必要なもの
+
+いくつかの考え方と約 30 の関数で、ほとんどのプログラムが書けます。
+ほかのすべての関数：rythme help builtins。1 つを詳しく：rythme help map。
+
+考え方
+  name = "Ada"                   # 値の名前。決して変わらない
+  "Hello {name}!"                # テキスト。{...} で値を埋め込む
+  [1 2 3]   1..5                 # リスト。1..5 は [1, 2, 3, 4, 5]
+  {name: "Ada" age: 36}          # レコード。person.age でフィールドを読む
+  fn double(x) = x * 2           # 関数。最後の値が結果になる
+  [1 2 3] |> map(double)         # |> は値を渡す：map([1 2 3] double)
+  if n > 0 then "+" else "-"     # if には必ず else がある（rythme help match）
+  Some(1) None   Ok(1) Err("?")  # null も例外もない（rythme help errors）
+  test "double" = assert_eq(double(2) 4)   # テスト。rythme test で実行する
+
+表示と読み込み
+  print("Total:" 42)             # Total: 42 と表示する
+  input("Name? ")                # ユーザーが入力した行
+  read_file("notes.txt")         # Ok(その内容)、または Err(理由)
+
+数値
+  text(42)                       # "42"
+  int("42")   int(3.9)           # 42   3
+  float(2)                       # 2.0
+  parse_int("42")                # Ok(42)。数でなければ Err(理由)
+  round(2.567 2)                 # 2.57
+
+テキスト
+  len("hello")                   # 5
+  upper("hi")   lower("HI")      # "HI"   "hi"
+  trim("  hi  ")                 # "hi"
+  split("a,b,c" ",")             # ["a", "b", "c"]
+  join(["a" "b"] "-")            # "a-b"
+  contains("hello" "ell")        # true
+  replace("a-b" "-" "+")         # "a+b"
+
+リスト
+  map([1 2 3] double)            # [2, 4, 6]
+  filter(1..6 is_even)           # [2, 4, 6]
+  fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
+  sum([1 2 3])                   # 6
+  each([1 2] print)              # 1、次に 2 と表示する
+  sort([3 1 2])   reverse([1 2]) # [1, 2, 3]   [2, 1]
+  first([1 2])   get([1 2] 1)    # Some(1)   Some(2)。ないときは None
+  count([1 2 3] is_odd)          # 2
+  find([1 2 3] is_even)          # Some(2)
+  unwrap_or(first([]) 0)         # 0：中の値、なければこの値
+  assert_eq(double(2) 4)         # テストの中で：違えば失敗する"##,
+        ),
+        (
+            r##"Essentials (with an example each: rythme help essentials)"##,
+            r##"基本の関数（それぞれの例：rythme help essentials）"##,
+        ),
     ],
 }

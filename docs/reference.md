@@ -3204,7 +3204,7 @@ with examples; the code may be written in lowercase.
 
 The 328 built-in functions are always available, without `use`. Like the
 keywords, their names are in English. `rythme help builtins` lists all of
-them by category, one line each; `rythme help NAME` (or `help(NAME)` in a
+them, one line each: the essentials first, then the others by category; `rythme help NAME` (or `help(NAME)` in a
 program, or `:doc NAME` in the REPL) shows the documentation of one, with
 examples whose values are checked by the tests of Rythme. This section gives
 the conventions and what each category holds; `rythme help NAME` is the
@@ -3235,6 +3235,14 @@ reference for the details of each function.
   `remove` or `has`: `set_at`, `remove_at` or `contains`; an Option given to
   `flat_map`: `and_then`). When the kinds of the values are certain, these
   mistakes are found before running (see [5.5](#55-the-check-before-running)).
+
+**Essentials.** About thirty functions are enough for most programs, and
+`rythme help essentials` shows each one with an example, next to the few
+notions they need: `print`, `input`, `read_file`; `text`, `int`, `float`,
+`parse_int`, `round`; `len`, `upper`, `lower`, `trim`, `split`, `join`,
+`contains`, `replace`; `map`, `filter`, `fold`, `sum`, `each`, `sort`,
+`reverse`, `first`, `get`, `count`, `find`; `unwrap_or`; `assert_eq`. The
+paragraphs below describe them with the rest of their category.
 
 **Basics.** `print(values...)` and `debug(value)` (see [2.13](#213-how-values-are-shown)),
 `text(value)` (display form as a text) and `text(number decimals)` (a number
@@ -3963,8 +3971,7 @@ Some("#fdd835") Some("#000080") 40000
 
 **Ruby names.** Some functions have a second name, the one Ruby gives them.
 Each one is exactly the function it names (same arguments, same messages):
-`rythme help upcase` says so, and `rythme help builtins` lists them by
-category. A program may give one of these names to something of its own
+`rythme help upcase` says so, and `rythme help ruby` lists them. A program may give one of these names to something of its own
 without a warning.
 
 | Ruby name | Same as | Ruby name | Same as |
@@ -4323,7 +4330,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMAND] [ARGUMENTS...]
 | `mcp` | | the Model Context Protocol server, started by an AI assistant (see [7.10](#710-rythme-and-ai-assistants)) |
 | `lsp` | | the language server, started by an editor (see [7.5](#75-editors-and-the-language-server)) |
 | `dap` | | the debugger for editors, with the Debug Adapter Protocol (see [7.9](#79-the-debugger-rythme-debug)) |
-| `help [NAME]` | `aide`, `--help`, `-h` | the list of topics, or the help of a topic, a built-in function or an error code |
+| `help [NAME] [--all]` | `aide`, `--help`, `-h` | a short help for a newcomer (the commands and topics to start with), with `--all` every command and topic, or the help of a topic, a built-in function or an error code |
 | `explain [CODE]` | `expliquer` | the explanation of an error or warning code; without a code, the list of codes |
 | `learn` | `apprendre`, `tutorial`, `tutoriel` | the guided tour: the 13 topics in order, with a pause after each one when run in a terminal |
 | `version` | `--version`, `-V` | prints `rythme 1.0.0` |
@@ -4397,7 +4404,7 @@ of an exercise started in the current folder. Its exit code is 0 when every
 test passes and the tests of the exercise were not changed, 1 otherwise. An
 unknown action or exercise is exit code 2.
 
-**Help topics.** `rythme help TOPIC` accepts `start`, `syntax`, `functions`,
+**Help topics.** `rythme help TOPIC` accepts `start`, `essentials`, `syntax`, `functions`,
 `lists`, `text`, `records`, `types`, `match`, `errors`, `functional`,
 `tests`, `exercises`, `modules`, `system`, `projects`, `packages`, `dates`, `csv`, `random`, `repl`,
 `fmt`, `doc`, `steps`, `editors`, `ruby` and `builtins`, and French or

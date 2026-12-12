@@ -8,7 +8,7 @@
 use std::io::Write;
 
 use paquets::prelude::*;
-use rythme::builtins::{BUILTINS, Builtin, Category};
+use rythme::builtins::{BUILTINS, Builtin, Category, ESSENTIALS, is_essential};
 use rythme::exercise::{EXERCISES, Exercise};
 
 use crate::highlight::{code_block, code_inline, plain_block};
@@ -168,14 +168,24 @@ pub fn interpreter(lang: Lang) -> rythme::lang::Lang {
 }
 
 /// The groups of built-in functions: (the anchor, the category, its functions), each
-/// function once, in the order of `BUILTINS`.
-pub fn groups() -> Vec<(&'static str, usize, Vec<&'static Builtin>)> {
-    Category::ALL
-        .iter()
-        .enumerate()
-        .map(|(n, cat)| (CATEGORY_IDS[n], n, BUILTINS.iter().filter(|b| b.cat == *cat).collect()))
+/// function once: the essentials first (no category), then the others by category,
+/// in the order of `BUILTINS`.
+pub fn groups() -> Vec<(&'static str, Option<usize>, Vec<&'static Builtin>)> {
+    let essentials = ESSENTIALS.iter().filter_map(|name| BUILTINS.iter().find(|b| b.name == *name)).collect();
+    std::iter::once(("essentials", None, essentials))
+        .chain(
+            Category::ALL
+                .iter()
+                .enumerate()
+                .map(|(n, cat)| (CATEGORY_IDS[n], Some(n), BUILTINS.iter().filter(|b| b.cat == *cat && !is_essential(b.name)).collect())),
+        )
         .filter(|(_, _, fns): &(_, _, Vec<_>)| !fns.is_empty())
         .collect()
+}
+
+/// The title of a group of [`groups`].
+pub fn group_title(x: &Sections, category: Option<usize>) -> &'static str {
+    category.map_or(x.ref_essentials, |n| x.ref_categories[n])
 }
 
 /// The documentation of a built-in function in a language, without changing the
@@ -456,7 +466,7 @@ pub fn reference(ctx: &Ctx) -> Page {
     let jump = nav().class("chips").attr("aria-label", x.ref_jump).children(
         groups
             .iter()
-            .map(|(id, n, _)| a().class("chip").href(format!("#{id}")).text(x.ref_categories[*n]))
+            .map(|(id, n, _)| a().class("chip").href(format!("#{id}")).text(group_title(x, *n)))
             .chain([a().class("chip").href("#codes").text(x.ref_codes_title)]),
     );
     // The filter, shown by the browser side: without it, the whole list is there.
@@ -488,7 +498,7 @@ pub fn reference(ctx: &Ctx) -> Page {
             .class("ref-group")
             .id(id.to_string())
             .attr("aria-labelledby", format!("{id}-title"))
-            .child(h3().class("ref-group__title").id(format!("{id}-title")).text(x.ref_categories[*n]))
+            .child(h3().class("ref-group__title").id(format!("{id}-title")).text(group_title(x, *n)))
             .child(ul().class("fns").children(fns.iter().map(|b| {
                 li().class("fn")
                     .id(fn_id(b))
@@ -626,7 +636,7 @@ pub fn function(ctx: &Ctx, name: &str) -> Page {
 
     let crumbs = nav().class("crumbs").attr("aria-label", x.ref_title).child(
         ol().child(li().child(a().href(reference.clone()).text(x.ref_title)))
-            .child(li().child(a().href(format!("{reference}#{group}")).text(x.ref_categories[*category])))
+            .child(li().child(a().href(format!("{reference}#{group}")).text(group_title(x, *category))))
             .child(li().attr("aria-current", "page").child(code().attr("translate", "no").text(b.name))),
     );
     let head = header()

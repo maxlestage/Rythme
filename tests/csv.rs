@@ -320,7 +320,7 @@ fn help_on_csv_and_random() {
     assert!(r.stdout.contains("rythme run --seed 42"), "{}", r.stdout);
     let r = rythme(&["help", "random_seed"]);
     assert!(r.stdout.contains("random_seed(n)"), "{}", r.stdout);
-    let r = rythme(&["help"]);
+    let r = rythme(&["help", "--all"]);
     assert!(r.stdout.contains("  csv ") && r.stdout.contains("  random ") && r.stdout.contains("--seed"), "{}", r.stdout);
     for lang in ["es", "de", "pt", "zh", "it", "ja"] {
         let r = rythme_lang(lang, &["help", "csv"]);

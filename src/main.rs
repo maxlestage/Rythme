@@ -129,6 +129,8 @@ fn cli(mut args: Vec<String>) -> i32 {
             if machine::take_flag(&mut rest, "--llms") {
                 rest.insert(0, "llms".into());
             }
+            // `rythme help` is short, for a newcomer; `--all` gives every command and topic.
+            let all = machine::take_flag(&mut rest, "--all");
             match rest.first().map(String::as_str) {
                 // The language for AI assistants, in one text (docs/llms-full.txt).
                 Some("llms" | "llms-full" | "llms-full.txt") => {
@@ -143,7 +145,8 @@ fn cli(mut args: Vec<String>) -> i32 {
                 _ => {}
             }
             match rest.first() {
-                None => rythme::io::out(&(help::overview() + &rythme::cli::overview_more())),
+                None if all => rythme::io::out(&(help::overview() + &rythme::cli::overview_more())),
+                None => rythme::io::out(&help::short_overview()),
                 Some(name) => match help::topic(name) {
                     Some(text) => rythme::io::out_line(text.trim_end()),
                     None => {

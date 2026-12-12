@@ -539,11 +539,19 @@ fn hero(ctx: &Ctx) -> Element {
                 .child(p().class("eyebrow").text(t.hero_eyebrow))
                 .child(h1().class("hero__title").id("hero-title").text(t.hero_title))
                 .child(p().class("hero__lead").text(t.hero_lead))
+                // The first screen says it all: one sentence, the line that installs,
+                // a small program, and where to start.
+                .child(
+                    div()
+                        .class("hero__install")
+                        .child(command(t, t.install_steps[0].text))
+                        .child(p().class("hero__install-note").child(a().href("#install").text(format!("{} →", t.install_steps[1].title)))),
+                )
                 .child(
                     div()
                         .class("hero__actions")
-                        .child(button_link(ctx.href(PageKind::Playground), "btn--primary btn--lg", t.cta_try))
-                        .child(button_link("#install", "btn--ghost btn--lg", t.cta_install)),
+                        .child(button_link(ctx.href(PageKind::Learn), "btn--primary btn--lg", t.cta_start))
+                        .child(button_link(ctx.href(PageKind::Playground), "btn--ghost btn--lg", t.cta_try)),
                 ),
         )
         .child(

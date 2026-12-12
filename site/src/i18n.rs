@@ -166,7 +166,8 @@ pub struct Texts {
     pub hero_title: &'static str,
     pub hero_lead: &'static str,
     pub cta_try: &'static str,
-    pub cta_install: &'static str,
+    /// The first button of the home page: to the tour of the language.
+    pub cta_start: &'static str,
     pub hero_code: &'static str,
     pub hero_output: &'static str,
     // Home: why
