@@ -485,7 +485,8 @@ pub fn builtin_json(b: &Builtin) -> Json {
         ("category_title", b.cat.title().into()),
         ("doc", b.doc().into()),
         ("example", b.example.into()),
-        ("aliases", Json::Arr(builtins::aliases(b.name).map(Json::from).collect())),
+        // The second names of functions were removed in Rythme 2.0: the field stays, empty.
+        ("aliases", Json::Arr(Vec::new())),
         ("min_args", b.min.into()),
         ("max_args", max),
     ])
@@ -511,7 +512,8 @@ pub fn help_json(name: Option<&str>) -> (Json, i32) {
             .iter()
             .map(|(n, aliases)| obj([("name", (*n).into()), ("aliases", Json::Arr(aliases.iter().map(|a| (*a).into()).collect()))]))
             .collect();
-        let aliases: Vec<Json> = builtins::ALIASES.iter().map(|a| obj([("name", a.name.into()), ("of", a.of.into())])).collect();
+        // The second names of functions were removed in Rythme 2.0: the field stays, empty.
+        let aliases: Vec<Json> = Vec::new();
         let doc = with(
             head("help"),
             vec![

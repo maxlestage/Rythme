@@ -36,9 +36,9 @@ assistants d'IA.
 - **Une bibliothèque que les étudiants reconnaissent.** Textes, listes,
   dictionnaires, dates, CSV, expressions régulières, et vecteurs,
   statistiques et pentes pour une unité sur l'apprentissage automatique
-  (`rythme help ml`). Les étudiants qui connaissent Ruby ou Python trouvent
-  beaucoup de fonctions sous les noms qu'ils connaissent (`upcase`,
-  `strip`, `each_slice`...) : voir `rythme help ruby` et
+  (`rythme help ml`). Chaque fonction a un seul nom ; les étudiants qui
+  connaissent Ruby ou Python trouvent le nom Rythme de ce qu'ils connaissent
+  (`upper` pour `upcase`, `trim` pour `strip`) avec `rythme help ruby` et
   [la bibliothèque, comparée](stdlib-audit.md) (en anglais).
 - **Dans la langue des étudiants**, et **facile à installer, gratuit,
   ouvert** : un seul programme, aucune dépendance, licence MIT, pour Linux,

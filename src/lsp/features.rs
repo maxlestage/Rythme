@@ -142,34 +142,14 @@ fn markup(cx: &Ctx, value: String) -> Json {
 }
 
 pub fn builtin_markdown(b: &Builtin) -> String {
-    let ruby: Vec<String> = builtins::aliases_from(b.name, builtins::Origin::Ruby).map(|a| format!("`{a}`")).collect();
-    let mut same = if ruby.is_empty() {
-        String::new()
-    } else {
-        t!("\n\nSame as: {} (its Ruby names)", "\n\nPareil que : {} (ses noms Ruby)", ruby.join(", "))
-    };
-    let rebol: Vec<String> = builtins::aliases_from(b.name, builtins::Origin::Rebol).map(|a| format!("`{a}`")).collect();
-    if !rebol.is_empty() {
-        same.push_str(&t!("\n\nSame as: {} (its REBOL names)", "\n\nPareil que : {} (ses noms REBOL)", rebol.join(", ")));
-    }
     format!(
-        "{}\n\n{}{same}\n\n**{}**\n{}\n\n`rythme help {}`",
+        "{}\n\n{}\n\n**{}**\n{}\n\n`rythme help {}`",
         code_block(b.sig),
         b.doc(),
         t!("Example", "Exemple"),
         code_block(b.example),
         b.name
     )
-}
-
-/// `upcase` is the Ruby name of `upper`.
-fn alias_line(alias: &str, of: &str) -> String {
-    match builtins::alias(alias).map(|a| a.from) {
-        Some(builtins::Origin::Rebol) => {
-            t!("**{alias}** — the REBOL name of `{of}`: the same function", "**{alias}** — le nom REBOL de `{of}` : la même fonction")
-        }
-        _ => t!("**{alias}** — the Ruby name of `{of}`: the same function", "**{alias}** — le nom Ruby de `{of}` : la même fonction"),
-    }
 }
 
 /// The kind of the value written just before `.`, when it is a literal:
@@ -425,13 +405,7 @@ fn def_markdown(a: &Analysis, id: DefId, def: &Def) -> String {
 fn target_markdown(a: &Analysis, occ: &Occ) -> Option<String> {
     let mut text = match &occ.target {
         Target::Def(id) => def_markdown(a, *id, a.def(*id)?),
-        Target::Builtin(name) => {
-            let b = builtins::lookup(name)?;
-            match builtins::alias_of(&occ.name) {
-                Some(of) => format!("{}\n\n{}", alias_line(&occ.name, of), builtin_markdown(b)),
-                None => builtin_markdown(b),
-            }
-        }
+        Target::Builtin(name) => builtin_markdown(builtins::lookup(name)?),
         Target::Pi => format!("{}\n\n{}", code_block("pi = 3.141592653589793"), t!("The number π.", "Le nombre π.")),
         Target::Prelude(name) => prelude_markdown(name),
         Target::Type(name) => type_markdown(name),
@@ -743,15 +717,6 @@ pub fn completion(cx: &Ctx, a: &Analysis, offset: usize, trigger: Option<&str>) 
     for b in BUILTINS {
         if fits(b) && seen.insert(b.name.to_string()) {
             items.push(item(b.name, kind::FUNCTION, Some(b.sig.to_string()), Some(builtin_markdown(b)), "3", cx));
-        }
-    }
-    // The Ruby and REBOL names: `upcase`, `select`, `empty?`, `probe`...
-    for alias in builtins::ALIASES {
-        let Some(b) = builtins::lookup(alias.of) else { continue };
-        if fits(b) && seen.insert(alias.name.to_string()) {
-            let detail = t!("same as {}", "pareil que {}", b.sig);
-            let doc = format!("{}\n\n{}", alias_line(alias.name, alias.of), builtin_markdown(b));
-            items.push(item(alias.name, kind::FUNCTION, Some(detail), Some(doc), "4", cx));
         }
     }
     if after_dot {

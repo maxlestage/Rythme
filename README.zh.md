@@ -56,13 +56,13 @@ fn square(x) = x * x
 - **比 Python 或 Ruby 更简单。** 15 个关键字。每件事只有一种做法。没有类、
   没有 `null`、没有异常、没有循环、没有修改：要学的概念更少，要找的错误也更少。
 - **和 Ruby 一样好用。** 代码块（`xs.map do |x| x * 2 end`）、方法链、不带括号
-  的调用（`puts "hello"`）、像 `even?` 这样的名字、`unless`、符号（`:ok`），
-  以及标准库中的 Ruby 名字。
+  的调用（`print "hello"`）、用于你自己的问题的以 `?` 结尾的名字
+  （`fn adult?(p) = ...`）、`unless`、符号（`:ok`）。每个函数只有一个名字：
+  `rythme help ruby` 给出你在 Ruby 中熟悉的东西在 Rythme 中的名字。
 - **和 REBOL 一样用词少。** 一个单词就能读文件或网页（`read("notes.txt")`、
-  `read("https://example.com")`），一个单词写回去（`write`），标准库里的
-  REBOL 名字也能直接用（`probe`、`ask`、`rejoin`、`length?`、`foreach`、
-  `exists?`……）。`rythme help rebol` 说明哪些相同、哪些不同。也不需要逗号：
-  `[1 2 3]`、`f(a b)`、`{name: "Ada" age: 36}`、`print x y`。
+  `read("https://example.com")`），`write_file` 把它写回去，`rythme help rebol`
+  说明哪些相同、哪些不同。也不需要逗号：`[1 2 3]`、`f(a b)`、
+  `{name: "Ada" age: 36}`、`print x y`。
 - **像 Rust 一样安全。** 可能缺失的值是 `Option`（`Some(x)` 或 `None`）；可能
   失败的操作返回 `Result`（`Ok(x)` 或 `Err(e)`），`?` 会把错误向上传递。程序在
   运行**之前**就会被检查。

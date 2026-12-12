@@ -35,10 +35,10 @@ läuft, und eine Regelung für KI-Assistenten.
 - **Eine Bibliothek, die die Lernenden wiedererkennen.** Texte, Listen,
   Wörterbücher, Datumsangaben, CSV, reguläre Ausdrücke, und Vektoren,
   Statistik und Steigungen für eine Einheit über maschinelles Lernen
-  (`rythme help ml`). Wer Ruby oder Python kennt, findet viele Funktionen
-  unter den bekannten Namen (`upcase`, `strip`, `each_slice`...): siehe
-  `rythme help ruby` und [die Bibliothek im Vergleich](stdlib-audit.md)
-  (auf Englisch).
+  (`rythme help ml`). Jede Funktion hat genau einen Namen; wer Ruby oder
+  Python kennt, findet den Rythme-Namen des Bekannten (`upper` für `upcase`,
+  `trim` für `strip`) mit `rythme help ruby` und
+  [die Bibliothek im Vergleich](stdlib-audit.md) (auf Englisch).
 - **In der Sprache deiner Lernenden**, und **leicht zu installieren,
   kostenlos, offen**: ein einziges Programm, keine Abhängigkeit,
   MIT-Lizenz, für Linux, macOS und Windows, oder gar nichts zu

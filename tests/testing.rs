@@ -185,7 +185,7 @@ fn properties_given_as_blocks_and_symbols() {
     // Ruby style: the property as a block, after the generator (and the number of cases).
     let e = property("check_all(ints(0 100)) { |x| x < 10 }", &[]);
     assert!(e.contains("error[E015]: the property is false for 10\n"), "{e}");
-    let e = property("check_all(ints() 50) do |x| x.odd? end", &[]);
+    let e = property("check_all(ints() 50) do |x| x.is_odd end", &[]);
     assert!(e.contains("false for 0\n") && e.contains("of 50"), "{e}");
     let e = property("check_all(one_of([:ok :error :later])) { |s| s != :later }", &[]);
     assert!(e.contains("false for :later\n"), "{e}");

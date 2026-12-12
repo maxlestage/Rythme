@@ -166,7 +166,7 @@ macro_rules! b {
     };
 }
 
-/// The built-in function `name`, also under its Ruby name (`upcase` gives `upper`).
+/// The built-in function `name`.
 pub fn lookup(name: &str) -> Option<&'static Builtin> {
     type Index = std::collections::HashMap<&'static str, Option<&'static Builtin>, std::hash::BuildHasherDefault<crate::symbol::SymHasher>>;
     // The checker searches for each call of a built-in, and reading the
@@ -175,15 +175,10 @@ pub fn lookup(name: &str) -> Option<&'static Builtin> {
     static INDEX: std::sync::OnceLock<Index> = std::sync::OnceLock::new();
     static SEARCHES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     if INDEX.get().is_none() && SEARCHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 64 {
-        let name = alias_of(name).unwrap_or(name);
         return BUILTINS.iter().find(|b| b.name == name);
     }
     let index = INDEX.get_or_init(|| {
         let mut index = Index::default();
-        // The Ruby names first: `alias_of` is asked before the list.
-        for a in ALIASES {
-            index.entry(a.name).or_insert_with(|| BUILTINS.iter().find(|b| b.name == a.of));
-        }
         for b in BUILTINS {
             index.entry(b.name).or_insert(Some(b));
         }
@@ -192,146 +187,95 @@ pub fn lookup(name: &str) -> Option<&'static Builtin> {
     index.get(name).copied().flatten()
 }
 
-/// The language a second name of a built-in function comes from.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Origin {
-    Ruby,
-    /// REBOL: short words that say what they do (`probe`, `ask`, `length?`).
-    Rebol,
-}
-
-impl Origin {
-    pub const ALL: [Origin; 2] = [Origin::Ruby, Origin::Rebol];
-
-    /// The name of the language, the same in every language of the messages.
-    pub fn title(self) -> &'static str {
-        match self {
-            Origin::Ruby => "Ruby",
-            Origin::Rebol => "REBOL",
-        }
-    }
-}
-
-/// A second name of a built-in function: the name Ruby or REBOL gives it.
-pub struct Alias {
-    pub name: &'static str,
-    /// The built-in function it names.
-    pub of: &'static str,
-    /// The language the name comes from.
-    pub from: Origin,
-}
-
-const fn ruby(name: &'static str, of: &'static str) -> Alias {
-    Alias { name, of, from: Origin::Ruby }
-}
-
-const fn rebol(name: &'static str, of: &'static str) -> Alias {
-    Alias { name, of, from: Origin::Rebol }
-}
-
-/// The Ruby and REBOL names of built-in functions: `xs.select(is_even)`,
-/// `"hi".upcase`, `n.even?`, `probe(x)`, `ask("Name? ")`. Each one is exactly
-/// the function it names. REBOL names that Ruby has too (`empty?`, `zero?`)
-/// are listed once, as Ruby names.
-pub static ALIASES: &[Alias] = &[
-    ruby("puts", "print"),
-    ruby("to_s", "text"),
-    ruby("to_i", "int"),
-    ruby("to_f", "float"),
-    ruby("even?", "is_even"),
-    ruby("odd?", "is_odd"),
-    ruby("length", "len"),
-    ruby("size", "len"),
-    ruby("upcase", "upper"),
-    ruby("downcase", "lower"),
-    ruby("strip", "trim"),
-    ruby("include?", "contains"),
-    ruby("start_with?", "starts_with"),
-    ruby("end_with?", "ends_with"),
-    ruby("select", "filter"),
-    ruby("reduce", "fold"),
-    ruby("inject", "fold"),
-    ruby("uniq", "unique"),
-    ruby("each_slice", "chunks"),
-    ruby("each_cons", "windows"),
-    ruby("any?", "any"),
-    ruby("all?", "all"),
-    ruby("empty?", "is_empty"),
-    ruby("key?", "has"),
-    ruby("lstrip", "trim_start"),
-    ruby("rstrip", "trim_end"),
-    ruby("casecmp?", "equals_ignore_case"),
-    ruby("clamp", "constrain"),
-    ruby("swapcase", "swap_case"),
-    ruby("ljust", "pad_right"),
-    ruby("rjust", "pad_left"),
-    ruby("ord", "char_code"),
-    ruby("chr", "char"),
-    ruby("delete_prefix", "remove_prefix"),
-    ruby("delete_suffix", "remove_suffix"),
-    ruby("rindex", "last_index_of"),
-    ruby("positive?", "is_positive"),
-    ruby("negative?", "is_negative"),
-    ruby("zero?", "is_zero"),
-    ruby("nan?", "is_nan"),
-    ruby("finite?", "is_finite"),
-    ruby("detect", "find"),
-    ruby("collect", "map"),
-    ruby("rotate", "rotate_by"),
-    ruby("combination", "combinations"),
-    ruby("permutation", "permutations"),
-    ruby("transform_values", "map_values"),
-    ruby("transform_keys", "map_keys"),
-    ruby("each_pair", "each"),
-    ruby("to_h", "dict"),
-    ruby("subset?", "is_subset"),
-    ruby("disjoint?", "is_disjoint"),
-    ruby("warn", "print_error"),
-    // REBOL: a few words, each saying what it does, for the same functions.
-    // Its names with a `-` (`remove-each`) are written with `_` in Rythme.
-    rebol("probe", "debug"),
-    rebol("ask", "input"),
-    rebol("form", "text"),
-    rebol("mold", "inspect"),
-    rebol("rejoin", "join"),
-    rebol("length?", "len"),
-    rebol("uppercase", "upper"),
-    rebol("lowercase", "lower"),
-    rebol("foreach", "each"),
-    rebol("map_each", "map"),
-    rebol("remove_each", "reject"),
-    rebol("found?", "is_some"),
-    rebol("none?", "is_none"),
-    rebol("write", "write_file"),
-    rebol("exists?", "file_exists"),
-    rebol("info?", "file_info"),
-    rebol("delete", "delete_file"),
-    rebol("make_dir", "create_folder"),
-    rebol("enbase", "base64_encode"),
-    rebol("debase", "base64_decode"),
-    rebol("dehex", "url_decode"),
-    rebol("wait", "sleep"),
-    rebol("quit", "exit"),
+/// The second names that built-in functions had until Rythme 2.0, the names
+/// Ruby (`upcase`, `select`, `even?`) or REBOL (`probe`, `ask`, `length?`)
+/// gives them, and the function to write instead: one name for each thing.
+/// A program that still uses one gets an error that names the function
+/// (`suggest::alias_hint`), and `rythme fix` writes it. A program may give
+/// these names to its own things, as any other name.
+pub static REMOVED: &[(&str, &str)] = &[
+    ("puts", "print"),
+    ("to_s", "text"),
+    ("to_i", "int"),
+    ("to_f", "float"),
+    ("even?", "is_even"),
+    ("odd?", "is_odd"),
+    ("length", "len"),
+    ("size", "len"),
+    ("upcase", "upper"),
+    ("downcase", "lower"),
+    ("strip", "trim"),
+    ("include?", "contains"),
+    ("start_with?", "starts_with"),
+    ("end_with?", "ends_with"),
+    ("select", "filter"),
+    ("reduce", "fold"),
+    ("inject", "fold"),
+    ("uniq", "unique"),
+    ("each_slice", "chunks"),
+    ("each_cons", "windows"),
+    ("any?", "any"),
+    ("all?", "all"),
+    ("empty?", "is_empty"),
+    ("key?", "has"),
+    ("lstrip", "trim_start"),
+    ("rstrip", "trim_end"),
+    ("casecmp?", "equals_ignore_case"),
+    ("clamp", "constrain"),
+    ("swapcase", "swap_case"),
+    ("ljust", "pad_right"),
+    ("rjust", "pad_left"),
+    ("ord", "char_code"),
+    ("chr", "char"),
+    ("delete_prefix", "remove_prefix"),
+    ("delete_suffix", "remove_suffix"),
+    ("rindex", "last_index_of"),
+    ("positive?", "is_positive"),
+    ("negative?", "is_negative"),
+    ("zero?", "is_zero"),
+    ("nan?", "is_nan"),
+    ("finite?", "is_finite"),
+    ("detect", "find"),
+    ("collect", "map"),
+    ("rotate", "rotate_by"),
+    ("combination", "combinations"),
+    ("permutation", "permutations"),
+    ("transform_values", "map_values"),
+    ("transform_keys", "map_keys"),
+    ("each_pair", "each"),
+    ("to_h", "dict"),
+    ("subset?", "is_subset"),
+    ("disjoint?", "is_disjoint"),
+    ("warn", "print_error"),
+    ("probe", "debug"),
+    ("ask", "input"),
+    ("form", "text"),
+    ("mold", "inspect"),
+    ("rejoin", "join"),
+    ("length?", "len"),
+    ("uppercase", "upper"),
+    ("lowercase", "lower"),
+    ("foreach", "each"),
+    ("map_each", "map"),
+    ("remove_each", "reject"),
+    ("found?", "is_some"),
+    ("none?", "is_none"),
+    ("write", "write_file"),
+    ("exists?", "file_exists"),
+    ("info?", "file_info"),
+    ("delete", "delete_file"),
+    ("make_dir", "create_folder"),
+    ("enbase", "base64_encode"),
+    ("debase", "base64_decode"),
+    ("dehex", "url_decode"),
+    ("wait", "sleep"),
+    ("quit", "exit"),
 ];
 
-/// The function that `name` is a Ruby or REBOL name of: `upper` for `upcase`.
-pub fn alias_of(name: &str) -> Option<&'static str> {
-    alias(name).map(|a| a.of)
-}
-
-/// The second name `name`, with the function it names and its language.
-pub fn alias(name: &str) -> Option<&'static Alias> {
-    ALIASES.iter().find(|a| a.name == name)
-}
-
-/// The Ruby and REBOL names of the built-in function `name`.
-pub fn aliases(name: &str) -> impl Iterator<Item = &'static str> + '_ {
-    ALIASES.iter().filter(move |a| a.of == name).map(|a| a.name)
-}
-
-/// The names that one language gives the built-in function `name`.
-pub fn aliases_from(name: &str, from: Origin) -> impl Iterator<Item = &'static str> + '_ {
-    ALIASES.iter().filter(move |a| a.of == name && a.from == from).map(|a| a.name)
+/// The function to write instead of `name`, a name removed in Rythme 2.0:
+/// `upper` for `upcase`.
+pub fn removed(name: &str) -> Option<&'static str> {
+    REMOVED.iter().find(|(old, _)| *old == name).map(|(_, new)| *new)
 }
 
 /// The essential functions: the ones most programs need, in the order of

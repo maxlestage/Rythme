@@ -1366,30 +1366,32 @@ fn ruby_style_in_hints_and_semantic_tokens() {
 fn ruby_style_names_blocks_and_completion_after_a_dot() {
     let (mut lsp, _) = Lsp::start("en", INIT);
     let u = "file:///nowhere/ruby.ry";
-    let text = "xs = [1, 2, 3]\nprint(xs.sum, \"hi\".upcase, xs.select do |x| x.even? end)\nfn adult?(p) = p.age >= 18\nprint(adult?({age: 20}), :ok)\n";
+    let text = "xs = [1, 2, 3]\nprint(xs.sum, \"hi\".upper, xs.filter do |x| x.is_even end)\nfn adult?(p) = p.age >= 18\nprint(adult?({age: 20}), :ok)\n";
     let diags = lsp.open(u, text);
     assert!(diags.is_empty(), "{diags:?}");
-    // `xs.sum` calls `sum`; `upcase` is the Ruby name of `upper`.
+    // `xs.sum` calls `sum`; `"hi".upper` calls `upper`.
     let h = hover_text(&lsp.at("textDocument/hover", u, 1, 10));
     assert!(h.contains("sum(list f)") && h.contains("`value.sum` reads the field `sum`, or calls `sum(value)`"), "{h}");
     let h = hover_text(&lsp.at("textDocument/hover", u, 1, 22));
-    assert!(h.contains("the Ruby name of `upper`") && h.contains("upper(text)"), "{h}");
-    // `even?` is one name; `adult?` a function of the file.
-    let h = hover_text(&lsp.at("textDocument/hover", u, 1, 51));
-    assert!(h.contains("the Ruby name of `is_even`"), "{h}");
+    assert!(h.contains("upper(text)") && !h.contains("Ruby"), "{h}");
+    // `adult?` is one name, a function of the file.
     let h = hover_text(&lsp.at("textDocument/hover", u, 3, 8));
     assert!(h.contains("fn adult?(p)"), "{h}");
-    // After `"text".`: the functions that take a text first, with their Ruby names.
+    // After `"text".`: the functions that take a text first, each under its one name.
     lsp.change(u, 2, "\"abc\".");
     let l = labels(&lsp.at("textDocument/completion", u, 0, 6));
-    for name in ["upper", "upcase", "split", "len", "size", "empty?"] {
+    for name in ["upper", "split", "len"] {
         assert!(l.iter().any(|x| x == name), "{name} missing in {l:?}");
     }
-    assert!(!l.iter().any(|x| x == "sum" || x == "select"), "a text has no sum: {l:?}");
+    assert!(!l.iter().any(|x| x == "sum" || x == "upcase" || x == "size" || x == "empty?"), "a text has no sum: {l:?}");
     // After a list, the functions on lists.
     lsp.change(u, 3, "[1, 2].");
     let l = labels(&lsp.at("textDocument/completion", u, 0, 7));
-    assert!(l.iter().any(|x| x == "sum") && l.iter().any(|x| x == "select") && !l.iter().any(|x| x == "upcase"), "{l:?}");
+    assert!(l.iter().any(|x| x == "sum") && l.iter().any(|x| x == "filter") && !l.iter().any(|x| x == "select"), "{l:?}");
+    // A name removed in Rythme 2.0: the problem names the function to use.
+    let diags = lsp.open("file:///nowhere/old.ry", "print(\"hi\".upcase puts)\n");
+    let all = format!("{diags:?}");
+    assert!(all.contains("`upcase` was removed in Rythme 2.0: use `upper`") && all.contains("`puts` was removed"), "{all}");
     assert_eq!(lsp.stop(), 0);
 }
 

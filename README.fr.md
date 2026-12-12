@@ -54,19 +54,17 @@ fn carre(x) = x * x
   d'exceptions, pas de boucles, pas de modification : moins de concepts à
   apprendre, moins de bugs à traquer.
 - **Aussi agréable que Ruby.** Des blocs (`xs.map do |x| x * 2 end`,
-  `xs.select { |x| x > 2 }`), des enchaînements de méthodes
+  `xs.filter { |x| x > 2 }`), des enchaînements de méthodes
   (`xs.filter(is_even).sum`, une étape par ligne), des appels sans
-  parenthèses (`puts "salut"`, `print x, y`), des noms comme `even?` et
-  `empty?`, `unless`, des symboles (`:ok`), `"Bonjour #{nom}"`, et les noms
-  Ruby de la bibliothèque (`puts`, `upcase`, `select`, `reject`, `reduce`,
-  `each_with_index`...). `rythme help ruby` montre ce qui est pareil et ce
-  qui change.
+  parenthèses (`print "salut"`, `print x y`), des noms en `?` pour vos
+  propres questions (`fn majeur?(p) = ...`), `unless`, des symboles (`:ok`),
+  `"Bonjour #{nom}"`. Chaque fonction a un seul nom : `rythme help ruby`
+  donne le nom Rythme de ce que vous connaissez de Ruby.
 - **Aussi peu de mots que REBOL.** Un mot lit un fichier ou une page web
-  (`read("notes.txt")`, `read("https://example.com")`), un autre l'écrit
-  (`write`), et les noms REBOL de la bibliothèque marchent tels quels
-  (`probe`, `ask`, `rejoin`, `length?`, `foreach`, `exists?`...).
-  `rythme help rebol` montre ce qui est pareil et ce qui change. Et plus
-  besoin de virgules : `[1 2 3]`, `f(a b)`, `{nom: "Ada" age: 36}`, `print x y`.
+  (`read("notes.txt")`, `read("https://example.com")`), `write_file`
+  l'écrit, et `rythme help rebol` montre ce qui est pareil et ce qui change.
+  Et plus besoin de virgules : `[1 2 3]`, `f(a b)`, `{nom: "Ada" age: 36}`,
+  `print x y`.
 - **Purement fonctionnel.** Les valeurs sont immuables, les fonctions sont des
   valeurs, chaque `if` et chaque `match` est une expression. La récursion en
   position terminale n'épuise jamais la pile.

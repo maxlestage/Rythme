@@ -107,8 +107,7 @@ impl Page {
         }
     }
 
-    /// The page of a built-in function, by its name (not by a Ruby name: those are
-    /// on the page of the function they name).
+    /// The page of a built-in function, by its name (each function has one).
     pub fn function(name: &str) -> Option<Page> {
         rythme::builtins::BUILTINS.iter().find(|b| b.name == name).map(|b| Page::Function(b.name))
     }
@@ -210,7 +209,7 @@ mod tests {
         assert_eq!(Route::parse("/fr/nothing/").map(|r| r.page), Some(Page::NotFound));
         assert_eq!(Route::parse("/en/learn/more/").map(|r| r.page), Some(Page::NotFound));
         assert_eq!(Route::parse("/fr/reference/find_last/"), Some(Route::new(Lang::Fr, Page::Function("find_last"))));
-        // A Ruby name is not a page of its own, and a function is under the reference only.
+        // A name removed in Rythme 2.0 has no page, and a function is under the reference only.
         assert_eq!(Route::parse("/en/reference/upcase/").map(|r| r.page), Some(Page::NotFound));
         assert_eq!(Route::parse("/en/learn/map/").map(|r| r.page), Some(Page::NotFound));
         assert_eq!(Route::parse("/en/reference/map/more/").map(|r| r.page), Some(Page::NotFound));

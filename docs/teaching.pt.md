@@ -34,10 +34,10 @@ como o código roda, e uma política para os assistentes de IA.
 - **Uma biblioteca que os alunos reconhecem.** Textos, listas,
   dicionários, datas, CSV, expressões regulares, e vetores, estatística e
   inclinações para uma unidade sobre aprendizado de máquina
-  (`rythme help ml`). Quem conhece Ruby ou Python encontra muitas funções
-  com os nomes que já conhece (`upcase`, `strip`, `each_slice`...): veja
-  `rythme help ruby` e [a biblioteca, comparada](stdlib-audit.md) (em
-  inglês).
+  (`rythme help ml`). Cada função tem um só nome; quem conhece Ruby ou
+  Python encontra o nome Rythme do que já conhece (`upper` para `upcase`,
+  `trim` para `strip`) com `rythme help ruby` e
+  [a biblioteca, comparada](stdlib-audit.md) (em inglês).
 - **No idioma dos seus alunos**, e **fácil de instalar, gratuito,
   aberto**: um só programa, nenhuma dependência, licença MIT, para Linux,
   macOS e Windows, ou nada para instalar com o playground do site.

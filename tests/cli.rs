@@ -70,12 +70,12 @@ fn help_overview_and_topics() {
     let r = rythme(&["help", "foldl"]);
     assert_eq!(r.code, 2);
     assert!(r.stderr.contains("`fold`"));
-    // A Ruby name is the built-in function it names.
+    // A name removed in Rythme 2.0 names the function to use.
     let r = rythme(&["help", "reduce"]);
-    assert_eq!(r.code, 0);
-    assert!(r.stdout.contains("the Ruby name of `fold`") && r.stdout.contains("fold(list start f)"), "{}", r.stdout);
+    assert_eq!(r.code, 2);
+    assert!(r.stderr.contains("`reduce` was removed in Rythme 2.0: use `fold`"), "{}", r.stderr);
     let r = rythme(&["help", "fold"]);
-    assert!(r.stdout.contains("Same as: `reduce`, `inject`"), "{}", r.stdout);
+    assert!(!r.stdout.contains("reduce"), "{}", r.stdout);
     let r = rythme(&["help", "ruby"]);
     assert!(r.stdout.starts_with("COMING FROM RUBY"), "{}", r.stdout);
     let r = common::rythme_lang("fr", &["help", "ruby"]);
@@ -104,7 +104,7 @@ fn the_essentials_are_the_functions_of_their_topic() {
     assert!((25..=35).contains(&essentials.len()));
     for name in essentials {
         assert!(rythme::builtins::BUILTINS.iter().any(|b| b.name == *name), "{name} is not a built-in function");
-        assert!(rythme::builtins::alias(name).is_none(), "{name}");
+        assert!(rythme::builtins::removed(name).is_none(), "{name}");
     }
     for lang in ["en", "fr", "es", "de", "pt", "zh", "it", "ja"] {
         let text = common::rythme_lang(lang, &["help", "essentials"]).stdout;

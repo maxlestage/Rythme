@@ -389,10 +389,11 @@ fn explain_and_help_describe_everything() {
     assert_eq!(names, all, "every built-in function, in order");
     assert!(doc.get("keywords").as_array().iter().any(|k| k.get("word").as_str() == Some("match")));
 
-    let (doc, _) = json(&dir, "en", &["help", "upcase", "--format", "json"], "help_one");
+    let (doc, _) = json(&dir, "en", &["help", "upper", "--format", "json"], "help_one");
     assert_eq!(doc.get("kind").as_str(), Some("builtin"));
     assert_eq!(doc.get_path(&["builtin", "name"]).as_str(), Some("upper"));
-    assert_eq!(doc.get_path(&["builtin", "aliases"]).as_array()[0].as_str(), Some("upcase"));
+    // Each function has one name since Rythme 2.0: the field stays, empty.
+    assert!(doc.get_path(&["builtin", "aliases"]).as_array().is_empty());
     let (doc, _) = json(&dir, "en", &["help", "--format", "json", "print"], "help_one");
     assert!(doc.get_path(&["builtin", "max_args"]).is_null());
     let (doc, _) = json(&dir, "en", &["help", "--format", "json", "fn"], "help_one");

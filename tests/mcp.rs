@@ -150,7 +150,7 @@ fn a_session_runs_checks_tests_and_fixes_code() {
     assert_eq!(doc.get("code").as_str(), Some("E011"));
     let (_, error) = mcp.call("explain", r#"{"code":"E999"}"#);
     assert!(error);
-    let doc = mcp.call_json("help", r#"{"name":"upcase"}"#);
+    let doc = mcp.call_json("help", r#"{"name":"upper"}"#);
     assert_eq!(doc.get_path(&["builtin", "name"]).as_str(), Some("upper"));
     let doc = mcp.call_json("help", "{}");
     assert_eq!(doc.get("builtins").as_array().len(), rythme::builtins::BUILTINS.len());

@@ -31,9 +31,9 @@ assistants.
   the code, `rythme test file.ry` to run. Exercises can ship with their tests.
 - **A library students recognize.** Texts, lists, dictionaries, dates, CSV,
   regular expressions, and vectors, statistics and slopes for a unit on
-  machine learning (`rythme help ml`). Students who know Ruby or Python find
-  many functions under the names they know (`upcase`, `strip`,
-  `each_slice`...): see `rythme help ruby` and
+  machine learning (`rythme help ml`). Each function has one name; students who
+  know Ruby or Python find the Rythme name of what they know (`upper` for
+  `upcase`, `trim` for `strip`) with `rythme help ruby` and
   [the library, compared](stdlib-audit.md).
 - **In your students' language**, and **easy to install, free, open**: one
   program, no dependency, MIT license, for Linux, macOS and Windows, or

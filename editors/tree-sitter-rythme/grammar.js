@@ -11,11 +11,12 @@
  *
  * The scanner also reads the names that end with `?` (`even?`): a name
  * directly followed by `?` is one name when `(` follows directly
- * (`even?(4)`, `fn adult?(p)`) or when it is a built-in one (`xs.empty?`);
+ * (`even?(4)`, `fn adult?(p)`) or when it is a name of Rythme 1 removed in
+ * 2.0 (`xs.empty?`), which Rythme still reads as one name to explain it;
  * otherwise the `?` is the operator (`value?`). (Rythme also knows the
  * functions defined with `?` in the file; this grammar does not.)
  *
- * And it reads the name of a call without parentheses (`puts "hi"`,
+ * And it reads the name of a call without parentheses (`print "hi"`,
  * `print x, y`): a name that starts a statement or a result (a branch of
  * `if`, a case of `match`, the body after the `=` of a function), followed
  * on its line by a space and the start of a value. Rythme reads `x -1` and `xs [0]` as a
@@ -195,8 +196,8 @@ module.exports = grammar({
     /**
      * A result: a branch of `if`, a case of `match`, the body after the `=`
      * of a function or a test. A call without parentheses may be written
-     * there, as at the start of a statement: `if ok then puts "yes" else
-     * puts "no"`.
+     * there, as at the start of a statement: `if ok then print "yes" else
+     * print "no"`.
      */
     _result: $ => choice($.command_call, $._expression),
 

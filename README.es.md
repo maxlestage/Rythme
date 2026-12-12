@@ -60,13 +60,13 @@ fn cuadrado(x) = x * x
   cada cosa. Sin clases, sin `null`, sin excepciones, sin bucles, sin
   mutación: menos conceptos que aprender, menos fallos que buscar.
 - **Tan agradable como Ruby.** Bloques (`xs.map do |x| x * 2 end`), cadenas de
-  métodos, llamadas sin paréntesis (`puts "hola"`), nombres como `even?`,
-  `unless`, símbolos (`:ok`) y los nombres de Ruby de la biblioteca.
+  métodos, llamadas sin paréntesis (`print "hola"`), nombres con `?` para tus
+  propias preguntas (`fn adulto?(p) = ...`), `unless` y símbolos (`:ok`). Cada
+  función tiene un solo nombre: `rythme help ruby` da el nombre de Rythme de lo
+  que conoces de Ruby.
 - **Tan pocas palabras como REBOL.** Una palabra lee un archivo o una página
-  web (`read("notas.txt")`, `read("https://example.com")`), otra lo escribe
-  (`write`), y los nombres de REBOL de la biblioteca funcionan tal cual
-  (`probe`, `ask`, `rejoin`, `length?`, `foreach`, `exists?`...).
-  `rythme help rebol` muestra lo que es igual y lo que cambia. Y sin
+  web (`read("notas.txt")`, `read("https://example.com")`), `write_file` lo
+  escribe, y `rythme help rebol` muestra lo que es igual y lo que cambia. Y sin
   comas: `[1 2 3]`, `f(a b)`, `{nombre: "Ada" edad: 36}`, `print x y`.
 - **Seguro como Rust.** Un valor que puede faltar es una `Option` (`Some(x)` o
   `None`); una operación que puede fallar devuelve un `Result` (`Ok(x)` o

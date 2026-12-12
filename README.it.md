@@ -59,13 +59,12 @@ fn square(x) = x * x
   fare ogni cosa. Niente classi, niente `null`, niente eccezioni, niente
   cicli, niente mutazioni: meno concetti da imparare, meno bug da cercare.
 - **Piacevole come Ruby.** Blocchi (`xs.map do |x| x * 2 end`), catene di
-  metodi, chiamate senza parentesi (`puts "ciao"`), nomi come `even?`,
-  `unless`, simboli (`:ok`), e i nomi di Ruby nella libreria standard.
+  metodi, chiamate senza parentesi (`print "ciao"`), nomi con `?` per le tue
+  domande (`fn adulto?(p) = ...`), `unless` e simboli (`:ok`). Ogni funzione ha
+  un solo nome: `rythme help ruby` dà il nome Rythme di ciò che conosci da Ruby.
 - **Poche parole come REBOL.** Una parola legge un file o una pagina web
-  (`read("note.txt")`, `read("https://example.com")`), un'altra lo riscrive
-  (`write`), e i nomi di REBOL della libreria funzionano così come sono
-  (`probe`, `ask`, `rejoin`, `length?`, `foreach`, `exists?`...).
-  `rythme help rebol` mostra cosa è uguale e cosa cambia. E senza
+  (`read("note.txt")`, `read("https://example.com")`), `write_file` lo
+  riscrive, e `rythme help rebol` mostra cosa è uguale e cosa cambia. E senza
   virgole: `[1 2 3]`, `f(a b)`, `{nome: "Ada" eta: 36}`, `print x y`.
 - **Sicuro come Rust.** Un valore che può mancare è un `Option` (`Some(x)`
   o `None`); un'operazione che può fallire restituisce un `Result` (`Ok(x)`

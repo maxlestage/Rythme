@@ -675,7 +675,6 @@ see `rythme help doc`"#,
         ("Example", "示例"),
         ("Nothing public to document.", "没有可以生成文档的公开内容。"),
         ("Documentation written by `rythme doc`", "由 `rythme doc` 生成的文档"),
-        (" Same as: {} (its Ruby names).", " 等同于：{}（它们的 Ruby 名字）。"),
         ("Example:", "示例："),
         (" as {open}{n}{close}", " （名为 {open}{n}{close}）"),
         (": ", ": "),
@@ -949,7 +948,6 @@ A specific function: rythme help map
 查看某个函数：rythme help map
 "#,
         ),
-        ("{alias}  (the Ruby name of `{of}`: the same function)", "{alias}  （`{of}` 的 Ruby 名字：同一个函数）"),
         (
             r#"pi
   The number π = 3.141592653589793."#,
@@ -975,12 +973,6 @@ See the list of topics with `rythme help`."#,
             r#"  More: rythme help {topic}
 "#,
             r#"  更多：rythme help {topic}
-"#,
-        ),
-        (
-            r#"  Same as: {} (its Ruby names)
-"#,
-            r#"  等同于：{}（它们的 Ruby 名字）
 "#,
         ),
         (
@@ -1183,15 +1175,6 @@ more: `rythme explain {}`"#,
             r#"
 更多信息：`rythme explain {}`"#,
         ),
-        (
-            r#"
-
-Same as: {} (its Ruby names)"#,
-            r#"
-
-等同于：{}（它们的 Ruby 名字）"#,
-        ),
-        ("**{alias}** — the Ruby name of `{of}`: the same function", "**{alias}** — `{of}` 的 Ruby 名字：同一个函数"),
         ("A value that is there, in an `Option`. The other case is `None`.", "`Option` 中存在的值。另一种情况是 `None`。"),
         ("No value, in an `Option`: what `find`, `first` or `get` give when there is nothing. Handle it with `match` or `unwrap_or`.", "`Option` 中的“没有值”：`find`、`first` 或 `get` 在什么都没有时给出的结果。请用 `match` 或 `unwrap_or` 处理它。"),
         ("The result of an operation that succeeded, in a `Result`. The other case is `Err(error)`.", "`Result` 中成功操作的结果。另一种情况是 `Err(error)`。"),
@@ -1247,7 +1230,6 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("a block: a function given as the last argument of a call", "代码块：作为调用的最后一个参数传入的函数"),
         ("the opposite of `if`", "`if` 的反面"),
         ("use another file: `use geometry`, then `geometry.area(2)`", "使用另一个文件：`use geometry`，然后 `geometry.area(2)`"),
-        ("same as {}", "同 {}"),
         ("field", "字段"),
         ("package", "包"),
         ("folder", "文件夹"),
@@ -1918,7 +1900,7 @@ Operators
   x.f(y)                         also the same as f(x y)
   x.f                            the field f of x; if x has none, f(x): xs.sum
   xs                             a chain may go on, each line starting with .
-    .select(even?)
+    .filter(is_even)
     .sum
 
 Functions
@@ -1935,7 +1917,7 @@ Blocks: a function given as the last argument of a call
   xs.each do |x|                 on several lines, finished by `end`
     print(x)
   end
-  xs.select { |x| x > 2 }        with braces
+  xs.filter { |x| x > 2 }        with braces
 
 Conditions (every if has an else)
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
@@ -1995,7 +1977,7 @@ Comments
   x.f(y)                         也等同于 f(x y)
   x.f                            x 的字段 f；如果 x 没有这个字段，则是 f(x)：xs.sum
   xs                             链式调用可以继续，每行以 . 开头
-    .select(even?)
+    .filter(is_even)
     .sum
 
 函数
@@ -2012,7 +1994,7 @@ Comments
   xs.each do |x|                 写在多行，以 `end` 结束
     print(x)
   end
-  xs.select { |x| x > 2 }        用花括号
+  xs.filter { |x| x > 2 }        用花括号
 
 条件（每个 if 都有 else）
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
@@ -2354,7 +2336,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
   has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
-  ages.each do |name age| print(name age) end   # reject and select too
+  ages.each do |name age| print(name age) end   # filter and reject too
   union(a b)                    # both; for a key in both, b's value wins
 
 A set holds values without repetition, in order.
@@ -2383,7 +2365,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
   has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f 接收键和值
-  ages.each do |name age| print(name age) end   # reject 和 select 也一样
+  ages.each do |name age| print(name age) end   # filter 和 reject 也一样
   union(a b)                    # 两者合并；两边都有的键取 b 的值
 
 集合保存不重复的值，并保持顺序。
@@ -3364,11 +3346,11 @@ no exceptions. What you know from Ruby mostly works:
 
   names = ["Ada" "Grace" "Alan"]
   names.each do |name|
-    puts "Hello, #{name}!"
+    print "Hello, #{name}!"
   end
 
-  [1, 2, 3, 4, 5, 6]
-    .select(even?)
+  [1 2 3 4 5 6]
+    .filter(is_even)
     .map { |x| x * x }
     .sum                         # 56
 
@@ -3376,20 +3358,32 @@ no exceptions. What you know from Ruby mostly works:
   kind = unless adult?(ada) then :minor else :adult
 
 The same as in Ruby
-  calls           puts "hi"   print x, y   assert_eq total, 42
+  calls           print "hi"   print x y   assert_eq total 42
                   (at the start of a statement or a result; see below)
   blocks          xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
                   a block is a function: the same as fn(x) = x * 2
-  method calls    xs.sum   name.upcase   xs.first(2)   xs.include?(3)
-  names with ?    even?   empty?   include?(x)   fn adult?(p) = ...
+  method calls    xs.sum   name.upper   xs.first(2)   xs.contains(3)
+  names with ?    fn adult?(p) = ...   adult?(ada)
   symbols         :ok   :error (compared with ==, used in match)
   texts           "Hello #{name}" (or "Hello {name}"); "\#{" writes #{
   unless          unless cond then a else b
-  Ruby names      puts to_s to_i to_f length size upcase downcase strip
-                  select reject reduce inject uniq each_slice each_cons
-                  each_with_index include? empty? even? odd? any? all?
-                  start_with? end_with? key? lstrip rstrip casecmp?
-                  (rythme help upcase: the function it names)
+
+The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new ones)
+  puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
+  odd? → is_odd, length → len, size → len, upcase → upper, downcase → lower,
+  strip → trim, include? → contains, start_with? → starts_with,
+  end_with? → ends_with, select → filter, reduce → fold, inject → fold,
+  uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
+  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
+  swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
+  chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
+  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
+  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  collect → map, rotate → rotate_by, combination → combinations,
+  permutation → permutations, transform_values → map_values,
+  transform_keys → map_keys, each_pair → each, to_h → dict,
+  subset? → is_subset, disjoint? → is_disjoint, warn → print_error.
 
 What is different
   parentheses     a call inside an expression needs them: x = len(xs),
@@ -3400,7 +3394,7 @@ What is different
   if and unless   always have an else: they give a value; no `return`, the
                   last line of a function is its result
   no classes      records {name: "Ada"} and types: type Shape = Circle(r) | Square(s)
-  no loops        each, map, select, reduce, or a function that calls itself
+  no loops        each, map, filter, fold, or a function that calls itself
   case/when       match value ... end, one case per line: pattern -> result
   hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
                   records {name: "Ada", age: 36}
@@ -3408,10 +3402,10 @@ What is different
 Calls without parentheses
   A statement that starts with a name, followed on its line by the start of
   a value (a number, a text, a symbol, a name, a constructor, not, if,
-  match, fn), is a call: print x, y is print(x y). A do block after the
+  match, fn), is a call: print x y is print(x y). A do block after the
   arguments is given to the call: each xs do |x| ... end. Like Ruby, a [ or
   a - after a space, without a space after the -, starts the arguments too
-  (puts [1, 2], puts -1), except when the code gives the name a value (with
+  (print [1 2], print -1), except when the code gives the name a value (with
   =, as a parameter or in a pattern): then x -1 is x - 1 and xs [0] is
   xs[0], as before. `rythme fmt` writes those as x - 1 and xs[0].
 
@@ -3419,13 +3413,13 @@ Calls without parentheses
   match, the body after the = of a function or a test. Its arguments end
   at else, end, }, ) or the end of the line:
 
-  fn greet(name) = puts "Hello, #{name}!"
-  fn check(ok) = if ok then puts "yes" else puts "no"
+  fn greet(name) = print "Hello, #{name}!"
+  fn check(ok) = if ok then print "yes" else print "no"
   match name
-    "Dr " + rest -> puts "doctor", rest
-    _ -> puts name
+    "Dr " + rest -> print "doctor", rest
+    _ -> print name
   end
-  xs.each { |x| puts x }
+  xs.each { |x| print x }
 
 How x.name works
   x.name reads the field `name` of a record; when x has no such field, it
@@ -3433,10 +3427,9 @@ How x.name works
   first(xs 2). A chain may go on over several lines, each starting with `.`.
 
 When ? is part of a name
-  even?(4), xs.include?(3), fn adult?(p): right after a name, before `(`.
-  even? without `(`: when such a function exists (built-in, or defined with
-  fn in the file). Otherwise value? is the ? that stops on None or Err, and
-  (value)? always is."#,
+  adult?(ada), fn adult?(p): right after a name, before `(`. adult? without
+  `(`: when such a function is defined with fn in the file. Otherwise value?
+  is the ? that stops on None or Err, and (value)? always is."#,
             r#"从 RUBY 转过来
 
 Rythme 读起来像 Ruby，但它的值永远不会改变：没有修改，没有 nil，没有异常。
@@ -3444,11 +3437,11 @@ Rythme 读起来像 Ruby，但它的值永远不会改变：没有修改，没�
 
   names = ["Ada" "Grace" "Alan"]
   names.each do |name|
-    puts "Hello, #{name}!"
+    print "Hello, #{name}!"
   end
 
-  [1, 2, 3, 4, 5, 6]
-    .select(even?)
+  [1 2 3 4 5 6]
+    .filter(is_even)
     .map { |x| x * x }
     .sum                         # 56
 
@@ -3456,20 +3449,32 @@ Rythme 读起来像 Ruby，但它的值永远不会改变：没有修改，没�
   kind = unless adult?(ada) then :minor else :adult
 
 和 Ruby 一样的地方
-  调用            puts "hi"   print x, y   assert_eq total, 42
+  调用            print "hi"   print x y   assert_eq total 42
                   （在语句或结果的开头；见下文）
   代码块          xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
                   代码块就是函数：等同于 fn(x) = x * 2
-  方法调用        xs.sum   name.upcase   xs.first(2)   xs.include?(3)
-  带 ? 的名字     even?   empty?   include?(x)   fn adult?(p) = ...
+  方法调用        xs.sum   name.upper   xs.first(2)   xs.contains(3)
+  带 ? 的名字     fn adult?(p) = ...   adult?(ada)
   符号            :ok   :error（用 == 比较，在 match 中使用）
   文本            "Hello #{name}"（或 "Hello {name}"）；"\#{" 写出 #{
   unless          unless cond then a else b
-  Ruby 名字       puts to_s to_i to_f length size upcase downcase strip
-                  select reject reduce inject uniq each_slice each_cons
-                  each_with_index include? empty? even? odd? any? all?
-                  start_with? end_with? key? lstrip rstrip casecmp?
-                  （rythme help upcase：它所指的函数）
+
+Rythme 1 的 Ruby 名字，已在 Rythme 2.0 中移除（rythme fix 会写成新名字）
+  puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
+  odd? → is_odd, length → len, size → len, upcase → upper, downcase → lower,
+  strip → trim, include? → contains, start_with? → starts_with,
+  end_with? → ends_with, select → filter, reduce → fold, inject → fold,
+  uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
+  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
+  swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
+  chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
+  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
+  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  collect → map, rotate → rotate_by, combination → combinations,
+  permutation → permutations, transform_values → map_values,
+  transform_keys → map_keys, each_pair → each, to_h → dict,
+  subset? → is_subset, disjoint? → is_disjoint, warn → print_error.
 
 不同的地方
   括号            表达式内部的调用需要括号：x = len(xs)，
@@ -3480,30 +3485,30 @@ Rythme 读起来像 Ruby，但它的值永远不会改变：没有修改，没�
   if 和 unless    总是有 else：它们给出一个值；没有 `return`，
                   函数的最后一行就是它的结果
   没有类          记录 {name: "Ada"} 和类型：type Shape = Circle(r) | Square(s)
-  没有循环        each、map、select、reduce，或者调用自身的函数
+  没有循环        each、map、filter、fold，或者调用自身的函数
   case/when       match value ... end，每行一种情况：模式 -> 结果
   哈希            dict([[:ada 36]])（任何种类的键，包括符号），或者
                   记录 {name: "Ada", age: 36}
 
 不带括号的调用
   如果一条语句以一个名字开头，同一行后面跟着一个值的开头（数字、文本、符号、
-  名字、构造器、not、if、match、fn），它就是一次调用：print x, y 就是
+  名字、构造器、not、if、match、fn），它就是一次调用：print x y 就是
   print(x y)。参数后面的 do 代码块会传给这次调用：each xs do |x| ... end。
   和 Ruby 一样，空格后面的 [ 或 -（- 后面没有空格）也会开始参数
-  （puts [1, 2]、puts -1），除非代码给这个名字赋了值（用 =、作为参数或在
+  （print [1 2]、print -1），除非代码给这个名字赋了值（用 =、作为参数或在
   模式中）：这时 x -1 就是 x - 1，xs [0] 就是 xs[0]，和以前一样。
   `rythme fmt` 会把它们写成 x - 1 和 xs[0]。
 
   结果也可以这样开始：if 或 unless 的分支、match 的情况、函数或测试的 =
   后面的部分。它的参数在 else、end、}、) 或行尾结束：
 
-  fn greet(name) = puts "Hello, #{name}!"
-  fn check(ok) = if ok then puts "yes" else puts "no"
+  fn greet(name) = print "Hello, #{name}!"
+  fn check(ok) = if ok then print "yes" else print "no"
   match name
-    "Dr " + rest -> puts "doctor", rest
-    _ -> puts name
+    "Dr " + rest -> print "doctor", rest
+    _ -> print name
   end
-  xs.each { |x| puts x }
+  xs.each { |x| print x }
 
 x.name 是怎么工作的
   x.name 读取记录的字段 `name`；如果 x 没有这个字段，就用 x 调用函数 `name`：
@@ -3511,9 +3516,9 @@ x.name 是怎么工作的
   多行，每行以 `.` 开头。
 
 什么时候 ? 是名字的一部分
-  even?(4)、xs.include?(3)、fn adult?(p)：紧跟在名字后面、在 `(` 前面。
-  不带 `(` 的 even?：当存在这样的函数时（内置的，或在文件中用 fn 定义的）。
-  否则 value? 中的 ? 是遇到 None 或 Err 就停止的 ?，而 (value)? 总是如此。"#,
+  adult?(ada)、fn adult?(p)：紧跟在名字后面、在 `(` 前面。不带 `(` 的 adult?：
+  当文件中用 fn 定义了这样的函数时。否则 value? 中的 ? 是遇到 None 或 Err 就
+  停止的 ?，而 (value)? 总是如此。"#,
         ),
         (
             r#"COMING FROM JAVASCRIPT
@@ -10216,19 +10221,6 @@ Tools
   rythme upgrade            如何安装最新版本
 "#),
         ("unknown option `{bad}` for `rythme version`: the option is --verbose", "`rythme version` 没有选项 `{bad}`：唯一的选项是 --verbose"),
-        (r#"system: {os} {arch}
-languages of the messages: {codes} (now: {now})
-built-in functions: {functions} (and {ruby} Ruby names, {rebol} REBOL names)
-codes: {errors} errors ({e_range}), {warnings} warnings ({w_range})
-JSON output (--format json): version {json}
-program: {exe}
-"#, r#"系统：{os} {arch}
-消息语言：{codes}（当前：{now}）
-内置函数：{functions} 个（以及 {ruby} 个 Ruby 名字、{rebol} 个 REBOL 名字）
-代码：{errors} 个错误（{e_range}），{warnings} 个警告（{w_range}）
-JSON 输出（--format json）：版本 {json}
-程序：{exe}
-"#),
         ("`rythme upgrade` takes no argument, not `{bad}`", "`rythme upgrade` 不接受参数，`{bad}` 也不行"),
         (r#"This is rythme {v} ({exe}).
 To install the latest version, type:
@@ -10272,26 +10264,13 @@ see `rythme completions --help`"#, r#"{what} 请写 bash、zsh、fish、powershe
   rythme.lock 记下新版本。"#),
         (r#"the argument `{shown}` is not valid UTF-8: Rythme reads only names and words written in UTF-8; rename the file, or give the program its input another way"#, r#"参数 `{shown}` 不是有效的 UTF-8：Rythme 只读取用 UTF-8 书写的名称和单词；请重命名该文件，或用其他方式给程序提供输入"#),
         // REBOL: its names, read, the help of its habits, rythme help rebol
-        (" Same as: {} (its REBOL names).", " 等同于：{}（它们的 REBOL 名字）。"),
-        ("{alias}  (the REBOL name of `{of}`: the same function)", "{alias}  （`{of}` 的 REBOL 名字：同一个函数）"),
-        (r#"  Same as: {} (its REBOL names)
-"#, r#"  等同于：{}（它们的 REBOL 名字）
-"#),
         ("a word given as a value is a symbol, written with `:` before it: `:{word}` (REBOL writes `'{word}`); a text is written with double quotes: \"{word}\"", r#"作为值的单词是一个符号，前面加 `:`：`:{word}`（REBOL 写作 `'{word}`）；文本用双引号写："{word}""#),
-        (r#"
-
-Same as: {} (its REBOL names)"#, r#"
-
-等同于：{}（它们的 REBOL 名字）"#),
-        ("**{alias}** — the REBOL name of `{of}`: the same function", "**{alias}** — `{of}` 的 REBOL 名字：同一个函数"),
         ("a file is named by a text: `read(\"notes.txt\")` (REBOL writes `%notes.txt`); `%` gives the remainder of a division: `7 % 3`", r#"文件用文本来命名：`read("notes.txt")`（REBOL 写作 `%notes.txt`）；`%` 给出除法的余数：`7 % 3`"#),
         ("to give `{name}` a value, write `{name} = ...`: `{name}: value` is how REBOL writes it, but in Rythme a `:` after a name starts its type, as in `total: Int = 10`", r#"要给 `{name}` 一个值，写 `{name} = ...`：`{name}: 值` 是 REBOL 的写法，但在 Rythme 中，名字后面的 `:` 开始它的类型，比如 `total: Int = 10`"#),
         ("`either condition [a] [b]` is written `if condition then a else b`", r#"`either 条件 [a] [b]` 写作 `if 条件 then a else b`"#),
         ("functions are written `fn name(x) = x * 2`, without parameters `fn hello() = print(\"hi\")`, and anonymous ones `fn(x) = x * 2`", r#"函数写作 `fn name(x) = x * 2`，没有参数时写 `fn hello() = print("hi")`，匿名函数写 `fn(x) = x * 2`"#),
-        ("`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `rejoin([a b])`", r#"`print` 写出一整行：先构造文本，用 `"{{a}}{{b}}"` 或 `rejoin([a b])`"#),
         ("Rythme has no loops. Work on the whole list (`each`, `map`, `filter`, `fold`, `1..10`), or write a recursive function. See `rythme help functional`.", r#"Rythme 没有循环。处理整个列表（`each`、`map`、`filter`、`fold`、`1..10`），或者写一个递归函数。见 `rythme help functional`。"#),
         ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default", r#"在 Rythme 中错误是值：可能失败的操作给出 `Ok(值)` 或 `Err(消息)`；`unwrap_or(结果 默认值)` 保留一个默认值"#),
-        ("`exit()` stops the program (`quit` too)", r#"`exit()` 停止程序（`quit` 也可以）"#),
         ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"没有 `make`：直接写一个记录，比如 `{{name: "Ada", age: 36}}`，或者一个修改过的副本，`{{..person, age: 37}}`"#),
         ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"写 `get(list i)`：一个 Option，位置从 0 开始数（`get(xs 1)` 是第二个元素）；如果缺少，`xs[1]` 会停止程序"#),
         ("`rythme help builtins` lists every built-in function, and `help(f)` explains one", r#"`rythme help builtins` 列出所有内置函数，`help(f)` 解释其中一个"#),
@@ -10302,16 +10281,16 @@ that say what they do, one word to read a file or a web page, values that
 can be printed and read again. Rythme keeps that spirit, with values that
 never change and errors that are values:
 
-  page = read("https://example.com")       # read http://example.com
-  write("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = ask("Your name? ")                # name: ask "Your name? "
-  print(rejoin(["Hello, " name "!"]))    # print rejoin ["Hello, " name "!"]
-  [1 2 3] |> probe |> sum |> print       # probe shows [1, 2, 3], then 6
+  page = read("https://example.com")          # read http://example.com
+  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
+  name = input("Your name? ")                 # name: ask "Your name? "
+  print(join(["Hello, " name "!"]))           # print rejoin ["Hello, " name "!"]
+  [1 2 3] |> debug |> sum |> print            # probe shows [1, 2, 3], then 6
 
 The same as in REBOL
-  words that say what they do   print probe ask read write now random
-  names with ?                  length? empty? exists? found? none? zero?
-                                even? odd? (a question gives true or false)
+  words that say what they do   print debug input read write_file now random
+  questions                     is_empty file_exists is_some is_none is_zero
+                                is_even is_odd (a question gives true or false)
   symbols                       :ok, like 'ok in REBOL (a word as a value)
   blocks without commas         [1 2 3], f(a b), print a b, {name: "Ada" age: 36};
                                 first, last, reverse, sort, unique (first and
@@ -10319,11 +10298,14 @@ The same as in REBOL
   help                          help(map), rythme help map; rythme help
                                 builtins lists every function, as what does
 
-REBOL names, exactly the same functions (rythme help probe: the function it names)
-  probe ask form mold rejoin length? uppercase lowercase foreach map_each
-  remove_each found? none? write exists? info? delete make_dir enbase
-  debase dehex wait quit. read gives the text of a file, or of a web
-  address. A REBOL name with a - is written with _: remove_each.
+The REBOL names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new ones)
+  probe → debug, ask → input, form → text, mold → inspect, rejoin → join,
+  length? → len, uppercase → upper, lowercase → lower, foreach → each,
+  map_each → map, remove_each → reject, found? → is_some, none? → is_none,
+  write → write_file, exists? → file_exists, info? → file_info,
+  delete → delete_file, make_dir → create_folder, enbase → base64_encode,
+  debase → base64_decode, dehex → url_decode, wait → sleep, quit → exit.
+  read gives the text of a file, or of a web address.
 
 What is written differently
   x: 10                         x = 10 (x: Int = 10 gives its type too)
@@ -10335,7 +10317,7 @@ What is written differently
                                 it always has an else
   loop 3 [...], repeat i 3 [...]
                                 (1..3).each do |i| ... end
-  foreach x xs [...]            foreach xs do |x| ... end, or xs.each(f)
+  foreach x xs [...]            each xs do |x| ... end, or xs.each(f)
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada", age: 36}
@@ -10353,16 +10335,16 @@ REBOL 证明了一门语言可以很小却能做很多事：几个说清自己�
 单词读文件或网页，值可以打印出来再读回去。Rythme 保留了这种精神，同时值永
 远不变，错误也是值：
 
-  page = read("https://example.com")       # read http://example.com
-  write("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = ask("你的名字？")                 # name: ask "你的名字？"
-  print(rejoin(["你好，" name "！"]))    # print rejoin ["你好，" name "！"]
-  [1 2 3] |> probe |> sum |> print       # probe 显示 [1, 2, 3]，然后 6
+  page = read("https://example.com")          # read http://example.com
+  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
+  name = input("你的名字？")                  # name: ask "你的名字？"
+  print(join(["你好，" name "！"]))           # print rejoin ["你好，" name "！"]
+  [1 2 3] |> debug |> sum |> print            # probe 显示 [1, 2, 3]，然后 6
 
 和 REBOL 一样
-  清楚的单词                    print probe ask read write now random
-  带 ? 的名字                   length? empty? exists? found? none? zero?
-                                even? odd?（问题给出 true 或 false）
+  清楚的单词                    print debug input read write_file now random
+  问题                          is_empty file_exists is_some is_none is_zero
+                                is_even is_odd（问题给出 true 或 false）
   符号                          :ok，就像 REBOL 的 'ok（作为值的单词）
   不用逗号的块                  [1 2 3]、f(a b)、print a b、{name: "Ada" age: 36}；
                                 first、last、reverse、sort、unique（first 和
@@ -10370,11 +10352,14 @@ REBOL 证明了一门语言可以很小却能做很多事：几个说清自己�
   帮助                          help(map)、rythme help map；rythme help
                                 builtins 列出所有函数，就像 what
 
-REBOL 名字，完全相同的函数（rythme help probe：它所指的函数）
-  probe ask form mold rejoin length? uppercase lowercase foreach map_each
-  remove_each found? none? write exists? info? delete make_dir enbase
-  debase dehex wait quit。read 给出文件或网址的文本。带 - 的 REBOL 名字
-  用 _ 来写：remove_each。
+Rythme 1 的 REBOL 名字，已在 Rythme 2.0 中移除（rythme fix 会写成新名字）
+  probe → debug, ask → input, form → text, mold → inspect, rejoin → join,
+  length? → len, uppercase → upper, lowercase → lower, foreach → each,
+  map_each → map, remove_each → reject, found? → is_some, none? → is_none,
+  write → write_file, exists? → file_exists, info? → file_info,
+  delete → delete_file, make_dir → create_folder, enbase → base64_encode,
+  debase → base64_decode, dehex → url_decode, wait → sleep, quit → exit.
+  read 给出文件或网址的文本。
 
 写法不同的地方
   x: 10                         x = 10（x: Int = 10 同时给出类型）
@@ -10386,7 +10371,7 @@ REBOL 名字，完全相同的函数（rythme help probe：它所指的函数）
                                 总是有 else
   loop 3 [...], repeat i 3 [...]
                                 (1..3).each do |i| ... end
-  foreach x xs [...]            foreach xs do |x| ... end，或 xs.each(f)
+  foreach x xs [...]            each xs do |x| ... end，或 xs.each(f)
   f a b                         f(a b)，或在行首写 f a b
   ; 注释                        # 注释
   obj/field, make object! [...] obj.field，以及记录 {name: "Ada", age: 36}
@@ -11179,6 +11164,35 @@ Lists
         (
             r##"Essentials (with an example each: rythme help essentials)"##,
             r##"基本函数（每个都有示例：rythme help essentials）"##,
+        ),
+        // Rythme 2.0: one name for each function
+        (
+            r#"`{name}` was removed in Rythme 2.0: use `{new}`"#,
+            r#"`{name}` 已在 Rythme 2.0 中移除：请使用 `{new}`"#,
+        ),
+        (
+            r#"`exit()` stops the program"#,
+            r#"`exit()` 会停止程序"#,
+        ),
+        (
+            r#"`print` writes a whole line: build the text first, with `"{{a}}{{b}}"` or `join([a b] "")`"#,
+            r#"`print` 写出一整行：先构造文本，用 `"{{a}}{{b}}"` 或 `join([a b] "")`"#,
+        ),
+        (
+            r#"system: {os} {arch}
+languages of the messages: {codes} (now: {now})
+built-in functions: {functions}
+codes: {errors} errors ({e_range}), {warnings} warnings ({w_range})
+JSON output (--format json): version {json}
+program: {exe}
+"#,
+            r#"系统：{os} {arch}
+消息语言：{codes}（当前：{now}）
+内置函数：{functions} 个
+代码：{errors} 个错误（{e_range}），{warnings} 个警告（{w_range}）
+JSON 输出（--format json）：版本 {json}
+程序：{exe}
+"#,
         ),
     ],
 }

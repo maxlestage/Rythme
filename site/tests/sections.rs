@@ -71,9 +71,6 @@ async fn every_function_has_its_page() {
             assert!(html.contains("#code=1:"), "{path}: the example opens in the playground");
             assert!(html.contains(&format!(r#"href="/{}/reference/#functions""#, lang.code())), "{path}");
             assert!(text.contains(&format!("rythme help {}", b.name)), "{path}");
-            for alias in rythme::builtins::aliases(b.name) {
-                assert!(text.contains(alias), "{path}: {alias}");
-            }
             for js in rythme::javascript::equivalents(b.name) {
                 assert!(text.contains(js), "{path}: {js}");
             }
@@ -93,12 +90,13 @@ async fn every_function_has_its_page() {
         let find_last = get(&client, &Route::new(lang, Page::Function("find_last")).path()).await;
         assert!(text_of(&find_last).contains("a.findLast(f)") && find_last.contains(x.fn_javascript), "{lang:?}");
         let fold = text_of(&get(&client, &Route::new(lang, Page::Function("fold")).path()).await);
-        assert!(fold.contains("reduce") && fold.contains("inject") && fold.contains(x.fn_ruby), "{lang:?}");
+        // Each function has one name since Rythme 2.0: `reduce` is only what JavaScript writes.
+        assert!(fold.contains("a.reduce(f, init)") && !fold.contains("inject"), "{lang:?}");
     }
     // Before and after: the order of the reference, the first and the last without one.
     let first = get(&client, "/en/reference/print/").await;
     assert!(!first.contains(r#"rel="prev""#) && first.contains(r#"rel="next""#));
-    // A Ruby name has no page: it is on the page of its function; nor has an unknown name.
+    // A name removed in Rythme 2.0 has no page, nor has an unknown name.
     for path in ["/en/reference/upcase/", "/en/reference/nothing_like_this/", "/en/reference/map/more/"] {
         assert_eq!(client.get(path).await.status(), 404, "{path}");
     }

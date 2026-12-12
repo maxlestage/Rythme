@@ -35,9 +35,9 @@ come gira il codice, e delle regole per gli assistenti di IA.
   possono arrivare con i loro test.
 - **Una libreria che gli studenti riconoscono.** Testi, liste, dizionari,
   date, CSV, espressioni regolari, e vettori, statistica e pendenze per
-  un'unità di apprendimento automatico (`rythme help ml`). Chi conosce Ruby
-  o Python trova molte funzioni con i nomi che conosce (`upcase`, `strip`,
-  `each_slice`...): vedi `rythme help ruby` e
+  un'unità di apprendimento automatico (`rythme help ml`). Ogni funzione ha un solo
+  nome; chi conosce Ruby o Python trova il nome Rythme di ciò che conosce
+  (`upper` per `upcase`, `trim` per `strip`) con `rythme help ruby` e
   [la libreria a confronto](stdlib-audit.md) (in inglese).
 - **Nella lingua dei tuoi studenti**, e **facile da installare, gratuito,
   aperto**: un solo programma, nessuna dipendenza, licenza MIT, per Linux,

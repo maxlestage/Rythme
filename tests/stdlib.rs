@@ -624,7 +624,7 @@ fn lists_added_after_one_point_zero() {
 fn numbers_keys_and_results_added_after_one_point_zero() {
     ok("print(constrain(\"m\" \"a\" \"k\") constrain(5 0.5 2) divmod(7.5 2) divmod(2 ** 70 3) binomial(100 50) binomial(5 7) binomial(0 0))", "k 2 [3.0, 1.5] [393530540239137101141, 1] 100891344545564193334812497256 0 1");
     ok(
-        "print(is_positive(2 ** 70) is_negative(-(2 ** 70)) is_zero(-0.0) is_nan(1) is_finite(2 ** 70) 5.clamp(1 3))",
+        "print(is_positive(2 ** 70) is_negative(-(2 ** 70)) is_zero(-0.0) is_nan(1) is_finite(2 ** 70) 5.constrain(1 3))",
         "true true true false true 3",
     );
     fails("constrain(1 3 2)", "E023");
@@ -693,13 +693,13 @@ fn dates_and_encodings_added_after_one_point_zero() {
 }
 
 #[test]
-fn ruby_names_added_after_one_point_zero() {
+fn functions_added_after_one_point_zero_with_ruby_names() {
     ok(
-        "print([3 1 2].sort_desc \"hello\".center(9 \"-\") [1 2 3].rotate \"Hello\".swapcase 65.chr \"A\".ord \"x\".rjust(3 \".\") \"x\".ljust(2 \"!\"))",
+        "print([3 1 2].sort_desc \"hello\".center(9 \"-\") [1 2 3].rotate_by \"Hello\".swap_case 65.char \"A\".char_code \"x\".pad_left(3 \".\") \"x\".pad_right(2 \"!\"))",
         "[3, 2, 1] --hello-- [2, 3, 1] hELLO A 65 ..x x!",
     );
     ok(
-        "print((-3).negative? 0.zero? 2.positive? {a: 1}.to_h set([1]).subset?(set([1 2])) set([1]).disjoint?(set([2])) [1 2].detect(is_even) [1].collect(fn(x) = x + 1))",
+        "print((-3).is_negative 0.is_zero 2.is_positive {a: 1}.dict set([1]).is_subset(set([1 2])) set([1]).is_disjoint(set([2])) [1 2].find(is_even) [1].map(fn(x) = x + 1))",
         "true true true dict(\"a\" => 1) true true Some(2) [2]",
     );
     // A program may still give these names to its own functions, without a warning.

@@ -60,14 +60,15 @@ fn quadrat(x) = x * x
   Sache. Keine Klassen, kein `null`, keine Exceptions, keine Schleifen, keine
   Mutation: weniger Begriffe zu lernen, weniger Fehler zu suchen.
 - **So angenehm wie Ruby.** Blöcke (`xs.map do |x| x * 2 end`),
-  Methodenketten, Aufrufe ohne Klammern (`puts "hallo"`), Namen wie `even?`,
-  `unless`, Symbole (`:ok`) und die Ruby-Namen der Bibliothek.
+  Methodenketten, Aufrufe ohne Klammern (`print "hallo"`), Namen mit `?` für
+  eigene Fragen (`fn volljaehrig?(p) = ...`), `unless` und Symbole (`:ok`).
+  Jede Funktion hat genau einen Namen: `rythme help ruby` nennt den
+  Rythme-Namen dessen, was du aus Ruby kennst.
 - **So wenige Wörter wie REBOL.** Ein Wort liest eine Datei oder eine
-  Webseite (`read("notizen.txt")`, `read("https://example.com")`), eines
-  schreibt sie zurück (`write`), und die REBOL-Namen der Bibliothek
-  funktionieren, wie sie sind (`probe`, `ask`, `rejoin`, `length?`, `foreach`,
-  `exists?`...). `rythme help rebol` zeigt, was gleich ist und was anders.
-  Und ohne Kommas: `[1 2 3]`, `f(a b)`, `{name: "Ada" alter: 36}`, `print x y`.
+  Webseite (`read("notizen.txt")`, `read("https://example.com")`),
+  `write_file` schreibt sie zurück, und `rythme help rebol` zeigt, was gleich
+  ist und was anders. Und ohne Kommas: `[1 2 3]`, `f(a b)`,
+  `{name: "Ada" alter: 36}`, `print x y`.
 - **Sicher wie Rust.** Ein Wert, der fehlen kann, ist eine `Option`
   (`Some(x)` oder `None`); eine Operation, die scheitern kann, liefert ein
   `Result` (`Ok(x)` oder `Err(e)`), und `?` gibt Fehler nach oben weiter. Das

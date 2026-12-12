@@ -311,6 +311,10 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
 
 /// Names from other languages and what to use in Rythme instead.
 pub fn alias_hint(name: &str) -> Option<String> {
+    // The second names of functions, removed in Rythme 2.0 (`upcase`, `probe`).
+    if let Some(new) = crate::builtins::removed(name) {
+        return Some(t!("`{name}` was removed in Rythme 2.0: use `{new}`", "`{name}` a été retiré dans Rythme 2.0 : utilisez `{new}`"));
+    }
     if let Some(rythme) = rythme_name(name) {
         if rythme == "+" {
             return Some(t!(
@@ -394,8 +398,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "les fonctions s'écrivent `fn nom(x) = x * 2`, sans paramètres `fn salut() = print(\"salut\")`, et les anonymes `fn(x) = x * 2`"
         ),
         "prin" => t!(
-            "`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `rejoin([a b])`",
-            "`print` écrit une ligne entière : construisez d'abord le texte, avec `\"{{a}}{{b}}\"` ou `rejoin([a b])`"
+            "`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `join([a b] \"\")`",
+            "`print` écrit une ligne entière : construisez d'abord le texte, avec `\"{{a}}{{b}}\"` ou `join([a b] \"\")`"
         ),
         "forever" | "until" | "forall" | "forskip" => t!(
             "Rythme has no loops. Work on the whole list (`each`, `map`, `filter`, `fold`, `1..10`), or write a recursive function. See `rythme help functional`.",
@@ -405,7 +409,7 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default",
             "les erreurs sont des valeurs en Rythme : une opération qui peut échouer donne `Ok(valeur)` ou `Err(message)` ; `unwrap_or(resultat defaut)` garde une valeur par défaut"
         ),
-        "halt" => t!("`exit()` stops the program (`quit` too)", "`exit()` arrête le programme (`quit` aussi)"),
+        "halt" => t!("`exit()` stops the program", "`exit()` arrête le programme"),
         "make" | "context" | "object" => t!(
             "there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`",
             "il n'y a pas de `make` : écrivez directement un enregistrement, comme `{{nom: \"Ada\", age: 36}}`, ou une copie changée, `{{..personne, age: 37}}`"

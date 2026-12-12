@@ -675,7 +675,6 @@ veja `rythme help doc`"#,
         ("Example", "Exemplo"),
         ("Nothing public to document.", "Nada público para documentar."),
         ("Documentation written by `rythme doc`", "Documentação escrita por `rythme doc`"),
-        (" Same as: {} (its Ruby names).", " O mesmo que: {} (os nomes em Ruby)."),
         ("Example:", "Exemplo:"),
         (" as {open}{n}{close}", " com o nome {open}{n}{close}"),
         (": ", ": "),
@@ -949,7 +948,6 @@ Temas (rythme help TEMA)
 Uma função específica: rythme help map
 "#,
         ),
-        ("{alias}  (the Ruby name of `{of}`: the same function)", "{alias}  (o nome Ruby de `{of}`: a mesma função)"),
         (
             r#"pi
   The number π = 3.141592653589793."#,
@@ -975,12 +973,6 @@ Veja a lista de temas com `rythme help`."#,
             r#"  More: rythme help {topic}
 "#,
             r#"  Mais: rythme help {topic}
-"#,
-        ),
-        (
-            r#"  Same as: {} (its Ruby names)
-"#,
-            r#"  O mesmo que: {} (os nomes em Ruby)
 "#,
         ),
         (
@@ -1183,15 +1175,6 @@ more: `rythme explain {}`"#,
             r#"
 mais: `rythme explain {}`"#,
         ),
-        (
-            r#"
-
-Same as: {} (its Ruby names)"#,
-            r#"
-
-O mesmo que: {} (os nomes em Ruby)"#,
-        ),
-        ("**{alias}** — the Ruby name of `{of}`: the same function", "**{alias}** — o nome Ruby de `{of}`: a mesma função"),
         ("A value that is there, in an `Option`. The other case is `None`.", "Um valor que está presente, em uma `Option`. O outro caso é `None`."),
         ("No value, in an `Option`: what `find`, `first` or `get` give when there is nothing. Handle it with `match` or `unwrap_or`.", "Nenhum valor, em uma `Option`: o que `find`, `first` ou `get` dão quando não há nada. Trate-o com `match` ou `unwrap_or`."),
         ("The result of an operation that succeeded, in a `Result`. The other case is `Err(error)`.", "O resultado de uma operação que deu certo, em um `Result`. O outro caso é `Err(error)`."),
@@ -1247,7 +1230,6 @@ As definições dele são usadas pelo nome `{n}`: `{n}.name`"#,
         ("a block: a function given as the last argument of a call", "um bloco: uma função dada como último argumento de uma chamada"),
         ("the opposite of `if`", "o contrário de `if`"),
         ("use another file: `use geometry`, then `geometry.area(2)`", "usar outro arquivo: `use geometry`, depois `geometry.area(2)`"),
-        ("same as {}", "o mesmo que {}"),
         ("field", "campo"),
         ("package", "pacote"),
         ("folder", "pasta"),
@@ -1918,7 +1900,7 @@ Operators
   x.f(y)                         also the same as f(x y)
   x.f                            the field f of x; if x has none, f(x): xs.sum
   xs                             a chain may go on, each line starting with .
-    .select(even?)
+    .filter(is_even)
     .sum
 
 Functions
@@ -1935,7 +1917,7 @@ Blocks: a function given as the last argument of a call
   xs.each do |x|                 on several lines, finished by `end`
     print(x)
   end
-  xs.select { |x| x > 2 }        with braces
+  xs.filter { |x| x > 2 }        with braces
 
 Conditions (every if has an else)
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
@@ -1995,7 +1977,7 @@ Operadores
   x.f(y)                         também o mesmo que f(x y)
   x.f                            o campo f de x; se x não tiver, f(x): xs.sum
   xs                             uma cadeia pode continuar, cada linha começando com .
-    .select(even?)
+    .filter(is_even)
     .sum
 
 Funções
@@ -2012,7 +1994,7 @@ Blocos: uma função dada como último argumento de uma chamada
   xs.each do |x|                 em várias linhas, terminado por `end`
     print(x)
   end
-  xs.select { |x| x > 2 }        com chaves
+  xs.filter { |x| x > 2 }        com chaves
 
 Condições (todo if tem um else)
   if x > 0 then "positivo" else if x == 0 then "zero" else "negativo"
@@ -2355,7 +2337,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
   has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
-  ages.each do |name age| print(name age) end   # reject and select too
+  ages.each do |name age| print(name age) end   # filter and reject too
   union(a b)                    # both; for a key in both, b's value wins
 
 A set holds values without repetition, in order.
@@ -2384,7 +2366,7 @@ Os dicionários nunca mudam: as funções dão um novo, rapidamente (em O(log n)
   has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f recebe a chave e o valor
-  ages.each do |name age| print(name age) end   # reject e select também
+  ages.each do |name age| print(name age) end   # filter e reject também
   union(a b)                    # os dois; para uma chave nos dois, ganha o valor de b
 
 Um conjunto guarda valores sem repetição, em ordem.
@@ -3385,11 +3367,11 @@ no exceptions. What you know from Ruby mostly works:
 
   names = ["Ada" "Grace" "Alan"]
   names.each do |name|
-    puts "Hello, #{name}!"
+    print "Hello, #{name}!"
   end
 
-  [1, 2, 3, 4, 5, 6]
-    .select(even?)
+  [1 2 3 4 5 6]
+    .filter(is_even)
     .map { |x| x * x }
     .sum                         # 56
 
@@ -3397,20 +3379,32 @@ no exceptions. What you know from Ruby mostly works:
   kind = unless adult?(ada) then :minor else :adult
 
 The same as in Ruby
-  calls           puts "hi"   print x, y   assert_eq total, 42
+  calls           print "hi"   print x y   assert_eq total 42
                   (at the start of a statement or a result; see below)
   blocks          xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
                   a block is a function: the same as fn(x) = x * 2
-  method calls    xs.sum   name.upcase   xs.first(2)   xs.include?(3)
-  names with ?    even?   empty?   include?(x)   fn adult?(p) = ...
+  method calls    xs.sum   name.upper   xs.first(2)   xs.contains(3)
+  names with ?    fn adult?(p) = ...   adult?(ada)
   symbols         :ok   :error (compared with ==, used in match)
   texts           "Hello #{name}" (or "Hello {name}"); "\#{" writes #{
   unless          unless cond then a else b
-  Ruby names      puts to_s to_i to_f length size upcase downcase strip
-                  select reject reduce inject uniq each_slice each_cons
-                  each_with_index include? empty? even? odd? any? all?
-                  start_with? end_with? key? lstrip rstrip casecmp?
-                  (rythme help upcase: the function it names)
+
+The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new ones)
+  puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
+  odd? → is_odd, length → len, size → len, upcase → upper, downcase → lower,
+  strip → trim, include? → contains, start_with? → starts_with,
+  end_with? → ends_with, select → filter, reduce → fold, inject → fold,
+  uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
+  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
+  swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
+  chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
+  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
+  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  collect → map, rotate → rotate_by, combination → combinations,
+  permutation → permutations, transform_values → map_values,
+  transform_keys → map_keys, each_pair → each, to_h → dict,
+  subset? → is_subset, disjoint? → is_disjoint, warn → print_error.
 
 What is different
   parentheses     a call inside an expression needs them: x = len(xs),
@@ -3421,7 +3415,7 @@ What is different
   if and unless   always have an else: they give a value; no `return`, the
                   last line of a function is its result
   no classes      records {name: "Ada"} and types: type Shape = Circle(r) | Square(s)
-  no loops        each, map, select, reduce, or a function that calls itself
+  no loops        each, map, filter, fold, or a function that calls itself
   case/when       match value ... end, one case per line: pattern -> result
   hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
                   records {name: "Ada", age: 36}
@@ -3429,10 +3423,10 @@ What is different
 Calls without parentheses
   A statement that starts with a name, followed on its line by the start of
   a value (a number, a text, a symbol, a name, a constructor, not, if,
-  match, fn), is a call: print x, y is print(x y). A do block after the
+  match, fn), is a call: print x y is print(x y). A do block after the
   arguments is given to the call: each xs do |x| ... end. Like Ruby, a [ or
   a - after a space, without a space after the -, starts the arguments too
-  (puts [1, 2], puts -1), except when the code gives the name a value (with
+  (print [1 2], print -1), except when the code gives the name a value (with
   =, as a parameter or in a pattern): then x -1 is x - 1 and xs [0] is
   xs[0], as before. `rythme fmt` writes those as x - 1 and xs[0].
 
@@ -3440,13 +3434,13 @@ Calls without parentheses
   match, the body after the = of a function or a test. Its arguments end
   at else, end, }, ) or the end of the line:
 
-  fn greet(name) = puts "Hello, #{name}!"
-  fn check(ok) = if ok then puts "yes" else puts "no"
+  fn greet(name) = print "Hello, #{name}!"
+  fn check(ok) = if ok then print "yes" else print "no"
   match name
-    "Dr " + rest -> puts "doctor", rest
-    _ -> puts name
+    "Dr " + rest -> print "doctor", rest
+    _ -> print name
   end
-  xs.each { |x| puts x }
+  xs.each { |x| print x }
 
 How x.name works
   x.name reads the field `name` of a record; when x has no such field, it
@@ -3454,10 +3448,9 @@ How x.name works
   first(xs 2). A chain may go on over several lines, each starting with `.`.
 
 When ? is part of a name
-  even?(4), xs.include?(3), fn adult?(p): right after a name, before `(`.
-  even? without `(`: when such a function exists (built-in, or defined with
-  fn in the file). Otherwise value? is the ? that stops on None or Err, and
-  (value)? always is."#,
+  adult?(ada), fn adult?(p): right after a name, before `(`. adult? without
+  `(`: when such a function is defined with fn in the file. Otherwise value?
+  is the ? that stops on None or Err, and (value)? always is."#,
             r#"VINDO DO RUBY
 
 O Rythme se lê como Ruby, mas os seus valores nunca mudam: sem mutação, sem nil,
@@ -3465,11 +3458,11 @@ sem exceções. O que você sabe de Ruby funciona quase sempre:
 
   names = ["Ada" "Grace" "Alan"]
   names.each do |name|
-    puts "Hello, #{name}!"
+    print "Hello, #{name}!"
   end
 
-  [1, 2, 3, 4, 5, 6]
-    .select(even?)
+  [1 2 3 4 5 6]
+    .filter(is_even)
     .map { |x| x * x }
     .sum                         # 56
 
@@ -3477,20 +3470,32 @@ sem exceções. O que você sabe de Ruby funciona quase sempre:
   kind = unless adult?(ada) then :minor else :adult
 
 Igual ao Ruby
-  chamadas        puts "hi"   print x, y   assert_eq total, 42
+  chamadas        print "hi"   print x y   assert_eq total 42
                   (no início de uma instrução ou de um resultado; veja abaixo)
   blocos          xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
                   um bloco é uma função: o mesmo que fn(x) = x * 2
-  métodos         xs.sum   name.upcase   xs.first(2)   xs.include?(3)
-  nomes com ?     even?   empty?   include?(x)   fn adult?(p) = ...
+  métodos         xs.sum   name.upper   xs.first(2)   xs.contains(3)
+  nomes com ?     fn adult?(p) = ...   adult?(ada)
   símbolos        :ok   :error (comparados com ==, usados em match)
   textos          "Hello #{name}" (ou "Hello {name}"); "\#{" escreve #{
   unless          unless cond then a else b
-  nomes Ruby      puts to_s to_i to_f length size upcase downcase strip
-                  select reject reduce inject uniq each_slice each_cons
-                  each_with_index include? empty? even? odd? any? all?
-                  start_with? end_with? key? lstrip rstrip casecmp?
-                  (rythme help upcase: a função que ele nomeia)
+
+Os nomes Ruby do Rythme 1, removidos no Rythme 2.0 (rythme fix escreve os novos)
+  puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
+  odd? → is_odd, length → len, size → len, upcase → upper, downcase → lower,
+  strip → trim, include? → contains, start_with? → starts_with,
+  end_with? → ends_with, select → filter, reduce → fold, inject → fold,
+  uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
+  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
+  swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
+  chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
+  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
+  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  collect → map, rotate → rotate_by, combination → combinations,
+  permutation → permutations, transform_values → map_values,
+  transform_keys → map_keys, each_pair → each, to_h → dict,
+  subset? → is_subset, disjoint? → is_disjoint, warn → print_error.
 
 O que é diferente
   parênteses      uma chamada dentro de uma expressão precisa deles: x = len(xs),
@@ -3501,7 +3506,7 @@ O que é diferente
   if e unless     sempre têm um else: eles dão um valor; sem `return`, a
                   última linha de uma função é o seu resultado
   sem classes     registros {name: "Ada"} e tipos: type Shape = Circle(r) | Square(s)
-  sem laços       each, map, select, reduce, ou uma função que chama a si mesma
+  sem laços       each, map, filter, fold, ou uma função que chama a si mesma
   case/when       match value ... end, um caso por linha: padrão -> resultado
   hashes          dict([[:ada 36]]) (chaves de qualquer tipo, símbolos também), ou
                   registros {name: "Ada", age: 36}
@@ -3509,10 +3514,10 @@ O que é diferente
 Chamadas sem parênteses
   Uma instrução que começa com um nome, seguido na mesma linha do início de um
   valor (um número, um texto, um símbolo, um nome, um construtor, not, if,
-  match, fn), é uma chamada: print x, y é print(x y). Um bloco do depois dos
+  match, fn), é uma chamada: print x y é print(x y). Um bloco do depois dos
   argumentos é dado à chamada: each xs do |x| ... end. Como no Ruby, um [ ou
   um - depois de um espaço, sem espaço depois do -, também começa os argumentos
-  (puts [1, 2], puts -1), a não ser quando o código dá um valor ao nome (com
+  (print [1 2], print -1), a não ser quando o código dá um valor ao nome (com
   =, como parâmetro ou em um padrão): aí x -1 é x - 1 e xs [0] é xs[0], como
   antes. `rythme fmt` os escreve como x - 1 e xs[0].
 
@@ -3520,13 +3525,13 @@ Chamadas sem parênteses
   match, o corpo depois do = de uma função ou de um teste. Os argumentos dele
   terminam em else, end, }, ) ou no fim da linha:
 
-  fn greet(name) = puts "Hello, #{name}!"
-  fn check(ok) = if ok then puts "yes" else puts "no"
+  fn greet(name) = print "Hello, #{name}!"
+  fn check(ok) = if ok then print "yes" else print "no"
   match name
-    "Dr " + rest -> puts "doctor", rest
-    _ -> puts name
+    "Dr " + rest -> print "doctor", rest
+    _ -> print name
   end
-  xs.each { |x| puts x }
+  xs.each { |x| print x }
 
 Como x.name funciona
   x.name lê o campo `name` de um registro; quando x não tem esse campo, ele
@@ -3534,10 +3539,9 @@ Como x.name funciona
   first(xs 2). Uma cadeia pode continuar por várias linhas, cada uma começando com `.`.
 
 Quando ? faz parte de um nome
-  even?(4), xs.include?(3), fn adult?(p): logo depois de um nome, antes de `(`.
-  even? sem `(`: quando existe uma função assim (embutida, ou definida com
-  fn no arquivo). Senão, value? é o ? que para em None ou Err, e
-  (value)? sempre é."#,
+  adult?(ada), fn adult?(p): logo depois de um nome, antes de `(`. adult? sem
+  `(`: quando uma função assim está definida com fn no arquivo. Senão, value?
+  é o ? que para em None ou Err, e (value)? sempre é."#,
         ),
         (
             r#"COMING FROM JAVASCRIPT
@@ -10422,19 +10426,6 @@ Ferramentas
   rythme upgrade            como instalar a versão mais recente
 "#),
         ("unknown option `{bad}` for `rythme version`: the option is --verbose", "opção desconhecida `{bad}` para `rythme version`: a opção é --verbose"),
-        (r#"system: {os} {arch}
-languages of the messages: {codes} (now: {now})
-built-in functions: {functions} (and {ruby} Ruby names, {rebol} REBOL names)
-codes: {errors} errors ({e_range}), {warnings} warnings ({w_range})
-JSON output (--format json): version {json}
-program: {exe}
-"#, r#"sistema: {os} {arch}
-idiomas das mensagens: {codes} (agora: {now})
-funções embutidas: {functions} (e {ruby} nomes Ruby, {rebol} nomes REBOL)
-códigos: {errors} erros ({e_range}), {warnings} avisos ({w_range})
-saída JSON (--format json): versão {json}
-programa: {exe}
-"#),
         ("`rythme upgrade` takes no argument, not `{bad}`", "`rythme upgrade` não recebe argumento, não `{bad}`"),
         (r#"This is rythme {v} ({exe}).
 To install the latest version, type:
@@ -10478,26 +10469,13 @@ veja `rythme completions --help`"#),
   rythme.lock recebe as novas versões."#),
         (r#"the argument `{shown}` is not valid UTF-8: Rythme reads only names and words written in UTF-8; rename the file, or give the program its input another way"#, r#"o argumento `{shown}` não é UTF-8 válido: Rythme só lê nomes e palavras escritos em UTF-8; renomeie o ficheiro, ou dê a entrada ao programa de outra forma"#),
         // REBOL: its names, read, the help of its habits, rythme help rebol
-        (" Same as: {} (its REBOL names).", " O mesmo que: {} (os nomes em REBOL)."),
-        ("{alias}  (the REBOL name of `{of}`: the same function)", "{alias}  (o nome REBOL de `{of}`: a mesma função)"),
-        (r#"  Same as: {} (its REBOL names)
-"#, r#"  O mesmo que: {} (os nomes em REBOL)
-"#),
         ("a word given as a value is a symbol, written with `:` before it: `:{word}` (REBOL writes `'{word}`); a text is written with double quotes: \"{word}\"", r#"uma palavra dada como valor é um símbolo, escrito com `:` na frente: `:{word}` (o REBOL escreve `'{word}`); um texto é escrito entre aspas duplas: "{word}""#),
-        (r#"
-
-Same as: {} (its REBOL names)"#, r#"
-
-O mesmo que: {} (os nomes em REBOL)"#),
-        ("**{alias}** — the REBOL name of `{of}`: the same function", "**{alias}** — o nome REBOL de `{of}`: a mesma função"),
         ("a file is named by a text: `read(\"notes.txt\")` (REBOL writes `%notes.txt`); `%` gives the remainder of a division: `7 % 3`", r#"um arquivo é nomeado por um texto: `read("notas.txt")` (o REBOL escreve `%notas.txt`); `%` dá o resto de uma divisão: `7 % 3`"#),
         ("to give `{name}` a value, write `{name} = ...`: `{name}: value` is how REBOL writes it, but in Rythme a `:` after a name starts its type, as in `total: Int = 10`", r#"para dar um valor a `{name}`, escreva `{name} = ...`: `{name}: valor` é como o REBOL escreve, mas em Rythme um `:` depois de um nome começa o seu tipo, como em `total: Int = 10`"#),
         ("`either condition [a] [b]` is written `if condition then a else b`", r#"`either condição [a] [b]` se escreve `if condição then a else b`"#),
         ("functions are written `fn name(x) = x * 2`, without parameters `fn hello() = print(\"hi\")`, and anonymous ones `fn(x) = x * 2`", r#"as funções se escrevem `fn nome(x) = x * 2`, sem parâmetros `fn oi() = print("oi")`, e as anônimas `fn(x) = x * 2`"#),
-        ("`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `rejoin([a b])`", r#"`print` escreve uma linha inteira: monte o texto primeiro, com `"{{a}}{{b}}"` ou `rejoin([a b])`"#),
         ("Rythme has no loops. Work on the whole list (`each`, `map`, `filter`, `fold`, `1..10`), or write a recursive function. See `rythme help functional`.", r#"Rythme não tem laços. Trabalhe com a lista inteira (`each`, `map`, `filter`, `fold`, `1..10`), ou escreva uma função recursiva. Veja `rythme help functional`."#),
         ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default", r#"os erros são valores em Rythme: uma operação que pode falhar dá `Ok(valor)` ou `Err(mensagem)`; `unwrap_or(resultado padrao)` guarda um valor padrão"#),
-        ("`exit()` stops the program (`quit` too)", r#"`exit()` para o programa (`quit` também)"#),
         ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"não existe `make`: escreva diretamente um registro, como `{{nome: "Ada", idade: 36}}`, ou uma cópia alterada, `{{..pessoa, idade: 37}}`"#),
         ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"escreva `get(lista i)`: uma Option, com as posições contadas a partir de 0 (`get(xs 1)` é o segundo elemento); `xs[1]` para o programa se ele faltar"#),
         ("`rythme help builtins` lists every built-in function, and `help(f)` explains one", r#"`rythme help builtins` lista todas as funções embutidas, e `help(f)` explica uma"#),
@@ -10508,16 +10486,16 @@ that say what they do, one word to read a file or a web page, values that
 can be printed and read again. Rythme keeps that spirit, with values that
 never change and errors that are values:
 
-  page = read("https://example.com")       # read http://example.com
-  write("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = ask("Your name? ")                # name: ask "Your name? "
-  print(rejoin(["Hello, " name "!"]))    # print rejoin ["Hello, " name "!"]
-  [1 2 3] |> probe |> sum |> print       # probe shows [1, 2, 3], then 6
+  page = read("https://example.com")          # read http://example.com
+  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
+  name = input("Your name? ")                 # name: ask "Your name? "
+  print(join(["Hello, " name "!"]))           # print rejoin ["Hello, " name "!"]
+  [1 2 3] |> debug |> sum |> print            # probe shows [1, 2, 3], then 6
 
 The same as in REBOL
-  words that say what they do   print probe ask read write now random
-  names with ?                  length? empty? exists? found? none? zero?
-                                even? odd? (a question gives true or false)
+  words that say what they do   print debug input read write_file now random
+  questions                     is_empty file_exists is_some is_none is_zero
+                                is_even is_odd (a question gives true or false)
   symbols                       :ok, like 'ok in REBOL (a word as a value)
   blocks without commas         [1 2 3], f(a b), print a b, {name: "Ada" age: 36};
                                 first, last, reverse, sort, unique (first and
@@ -10525,11 +10503,14 @@ The same as in REBOL
   help                          help(map), rythme help map; rythme help
                                 builtins lists every function, as what does
 
-REBOL names, exactly the same functions (rythme help probe: the function it names)
-  probe ask form mold rejoin length? uppercase lowercase foreach map_each
-  remove_each found? none? write exists? info? delete make_dir enbase
-  debase dehex wait quit. read gives the text of a file, or of a web
-  address. A REBOL name with a - is written with _: remove_each.
+The REBOL names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new ones)
+  probe → debug, ask → input, form → text, mold → inspect, rejoin → join,
+  length? → len, uppercase → upper, lowercase → lower, foreach → each,
+  map_each → map, remove_each → reject, found? → is_some, none? → is_none,
+  write → write_file, exists? → file_exists, info? → file_info,
+  delete → delete_file, make_dir → create_folder, enbase → base64_encode,
+  debase → base64_decode, dehex → url_decode, wait → sleep, quit → exit.
+  read gives the text of a file, or of a web address.
 
 What is written differently
   x: 10                         x = 10 (x: Int = 10 gives its type too)
@@ -10541,7 +10522,7 @@ What is written differently
                                 it always has an else
   loop 3 [...], repeat i 3 [...]
                                 (1..3).each do |i| ... end
-  foreach x xs [...]            foreach xs do |x| ... end, or xs.each(f)
+  foreach x xs [...]            each xs do |x| ... end, or xs.each(f)
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada", age: 36}
@@ -10560,16 +10541,16 @@ palavras que dizem o que fazem, uma só palavra para ler um arquivo ou uma
 página web, valores que podem ser mostrados e lidos de novo. Rythme mantém
 esse espírito, com valores que nunca mudam e erros que são valores:
 
-  page = read("https://example.com")       # read http://example.com
-  write("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = ask("Seu nome? ")                 # name: ask "Seu nome? "
-  print(rejoin(["Olá, " name "!"]))      # print rejoin ["Olá, " name "!"]
-  [1 2 3] |> probe |> sum |> print       # probe mostra [1, 2, 3], depois 6
+  page = read("https://example.com")          # read http://example.com
+  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
+  name = input("Seu nome? ")                  # name: ask "Seu nome? "
+  print(join(["Olá, " name "!"]))             # print rejoin ["Olá, " name "!"]
+  [1 2 3] |> debug |> sum |> print            # probe mostra [1, 2, 3], depois 6
 
 Igual ao REBOL
-  palavras claras               print probe ask read write now random
-  nomes com ?                   length? empty? exists? found? none? zero?
-                                even? odd? (uma pergunta dá true ou false)
+  palavras claras               print debug input read write_file now random
+  perguntas                     is_empty file_exists is_some is_none is_zero
+                                is_even is_odd (uma pergunta dá true ou false)
   símbolos                      :ok, como 'ok no REBOL (uma palavra como valor)
   blocos sem vírgulas           [1 2 3], f(a b), print a b, {nome: "Ada" idade: 36};
                                 first, last, reverse, sort, unique (first e
@@ -10577,11 +10558,14 @@ Igual ao REBOL
   a ajuda                       help(map), rythme help map; rythme help
                                 builtins lista todas as funções, como what
 
-Nomes do REBOL, exatamente as mesmas funções (rythme help probe: a função que ele nomeia)
-  probe ask form mold rejoin length? uppercase lowercase foreach map_each
-  remove_each found? none? write exists? info? delete make_dir enbase
-  debase dehex wait quit. read dá o texto de um arquivo, ou de um endereço
-  web. Um nome do REBOL com - se escreve com _: remove_each.
+Os nomes do REBOL do Rythme 1, removidos no Rythme 2.0 (rythme fix escreve os novos)
+  probe → debug, ask → input, form → text, mold → inspect, rejoin → join,
+  length? → len, uppercase → upper, lowercase → lower, foreach → each,
+  map_each → map, remove_each → reject, found? → is_some, none? → is_none,
+  write → write_file, exists? → file_exists, info? → file_info,
+  delete → delete_file, make_dir → create_folder, enbase → base64_encode,
+  debase → base64_decode, dehex → url_decode, wait → sleep, quit → exit.
+  read dá o texto de um arquivo, ou de um endereço web.
 
 O que se escreve de outro jeito
   x: 10                         x = 10 (x: Int = 10 dá também o seu tipo)
@@ -10593,7 +10577,7 @@ O que se escreve de outro jeito
                                 sempre tem um else
   loop 3 [...], repeat i 3 [...]
                                 (1..3).each do |i| ... end
-  foreach x xs [...]            foreach xs do |x| ... end, ou xs.each(f)
+  foreach x xs [...]            each xs do |x| ... end, ou xs.each(f)
   f a b                         f(a b), ou f a b no começo de uma linha
   ; um comentário               # um comentário
   obj/campo, make object! [...] obj.campo, e os registros
@@ -11396,6 +11380,35 @@ Listas
         (
             r##"Essentials (with an example each: rythme help essentials)"##,
             r##"O essencial (com um exemplo para cada uma: rythme help essentials)"##,
+        ),
+        // Rythme 2.0: one name for each function
+        (
+            r#"`{name}` was removed in Rythme 2.0: use `{new}`"#,
+            r#"`{name}` foi removido no Rythme 2.0: use `{new}`"#,
+        ),
+        (
+            r#"`exit()` stops the program"#,
+            r#"`exit()` encerra o programa"#,
+        ),
+        (
+            r#"`print` writes a whole line: build the text first, with `"{{a}}{{b}}"` or `join([a b] "")`"#,
+            r#"`print` escreve uma linha inteira: monte o texto primeiro, com `"{{a}}{{b}}"` ou `join([a b] "")`"#,
+        ),
+        (
+            r#"system: {os} {arch}
+languages of the messages: {codes} (now: {now})
+built-in functions: {functions}
+codes: {errors} errors ({e_range}), {warnings} warnings ({w_range})
+JSON output (--format json): version {json}
+program: {exe}
+"#,
+            r#"sistema: {os} {arch}
+idiomas das mensagens: {codes} (agora: {now})
+funções embutidas: {functions}
+códigos: {errors} erros ({e_range}), {warnings} avisos ({w_range})
+saída JSON (--format json): versão {json}
+programa: {exe}
+"#,
         ),
     ],
 }

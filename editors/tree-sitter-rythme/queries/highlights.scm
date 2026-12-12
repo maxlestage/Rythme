@@ -59,7 +59,7 @@
 (pipe_expression
   right: (identifier) @function.call)
 
-; `puts "hi"`: a call without parentheses
+; `print "hi"`: a call without parentheses
 (command_call
   function: (identifier) @function.call)
 

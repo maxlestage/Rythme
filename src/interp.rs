@@ -238,12 +238,6 @@ impl Interp {
         for b in BUILTINS {
             globals.insert(Sym::new(b.name), Value::Builtin(b));
         }
-        // The Ruby names: `upcase` is `upper`.
-        for a in crate::builtins::ALIASES {
-            if let Some(b) = crate::builtins::lookup(a.of) {
-                globals.insert(Sym::new(a.name), Value::Builtin(b));
-            }
-        }
         globals.insert(Sym::new("pi"), Value::Float(std::f64::consts::PI));
         globals.insert(Sym::new(crate::tasks::SPAWN_NAME), Value::Builtin(&crate::tasks::SPAWN));
         globals.insert(some.name, Value::Ctor(some.clone()));
@@ -617,6 +611,9 @@ impl Interp {
                 let mut d = Diagnostic::error("E010", t!("{} has no fields", "{} n'a pas de champs", other.describe()))
                     .at(span)
                     .label(t!("no field `{name}` here", "pas de champ `{name}` ici"));
+                if let Some(h) = suggest::alias_hint(name).filter(|_| crate::builtins::removed(name).is_some()) {
+                    return Err(d.help(h).boxed());
+                }
                 // Neither a field nor a function: maybe a function with a close name.
                 let funcs: Vec<Rc<str>> =
                     self.globals.iter().filter(|(s, f)| f.is_callable() && !s.is_stored() && !s.is_ctor()).map(|(s, _)| s.name()).collect();

@@ -415,9 +415,9 @@ fn calls_that_always_fail_from_what_functions_do_with_their_parameters() {
     finds("fn shout(t) = t.upper()\nprint(shout(5))", "E005", "`upper` expects a text as argument 1, but got Int 5");
     finds("fn double(x) = x * 2\nfn quad(x) = double(double(x))\nprint(quad(\"a\"))", "E005", "cannot use `*` with Text and Int");
     finds("fn name_of(p) = p.name\nprint(name_of(3))", "E010", "Int 3 has no fields");
-    // Ruby style: `t.upcase` calls `upcase(t)` (the Ruby name of `upper`) when `t` has no such field.
-    quiet("fn shout(t) = t.upcase + \"!\"\nprint(shout(\"hi\") shout({upcase: \"HO\"}))");
-    finds("fn shout(t) = t.upcase\nprint(shout(3))", "E005", "`upper` expects a text as argument 1, but got Int 3");
+    // Method style: `t.upper` calls `upper(t)` when `t` has no such field.
+    quiet("fn shout(t) = t.upper + \"!\"\nprint(shout(\"hi\") shout({upper: \"HO\"}))");
+    finds("fn shout(t) = t.upper\nprint(shout(3))", "E005", "`upper` expects a text as argument 1, but got Int 3");
     finds("fn total(xs) = xs.sum { |x| x * 2 }\nprint(total(\"abc\"))", "E005", "`sum` expects a list as argument 1");
     // Symbols in patterns: the parameter must be one.
     finds("fn name(:ok) = \"fine\"\nfn name(:error) = \"bad\"\nprint(name(1))", "E006", "name(1)");

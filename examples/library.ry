@@ -21,35 +21,35 @@ fn label(status) = match status
   :lost -> "lost"
 end
 
-puts("#{books.size} books, #{books.sum do |b| b.pages end} pages")
+print("#{books.len} books, #{books.sum do |b| b.pages end} pages")
 
 books.each_with_index do |book i|
   mark = unless book.available? then "-" else "+"
-  puts("#{i + 1}. #{mark} #{book.title.upcase} (#{book.year}): #{label(book.status)}")
+  print("#{i + 1}. #{mark} #{book.title.upper} (#{book.year}): #{label(book.status)}")
 end
 
 on_shelf = books
-  .select(available?)
+  .filter(available?)
   .map { |b| b.title }
 
-puts("On the shelf: #{on_shelf.join(", ")}")
+print("On the shelf: #{on_shelf.join(", ")}")
 
 short = books.reject(long?).count
-puts("Short books: #{short}")
+print("Short books: #{short}")
 
 oldest = books.sort_by { |b| b.year }.first(2).map { |b| b.title }
-puts("The two oldest: #{oldest}")
+print("The two oldest: #{oldest}")
 
 books
   .group_by { |b| b.author }
   .entries
-  .select { |[_ written]| written.size > 1 }
+  .filter { |[_ written]| written.len > 1 }
   .each do |[author written]|
-    puts("#{author} wrote #{written.size} of them")
+    print("#{author} wrote #{written.len} of them")
   end
 
-total = books.reduce(0) do |sum b|
+total = books.fold(0) do |sum b|
   sum + b.pages
 end
 
-puts("Average: #{total // books.size} pages")
+print("Average: #{total // books.len} pages")

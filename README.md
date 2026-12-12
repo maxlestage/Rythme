@@ -53,18 +53,16 @@ fn square(x) = x * x
   each thing. No classes, no `null`, no exceptions, no loops, no mutation:
   fewer concepts to learn, fewer bugs to chase.
 - **As pleasant as Ruby.** Blocks (`xs.map do |x| x * 2 end`,
-  `xs.select { |x| x > 2 }`), method chains (`xs.filter(is_even).sum`, one
-  step per line), calls without parentheses (`puts "hi"`, `print x, y`),
-  names like `even?` and `empty?`, `unless`, symbols (`:ok`),
-  `"Hello #{name}"`, and the Ruby names of the library (`puts`, `upcase`,
-  `select`, `reject`, `reduce`, `each_with_index`...). `rythme help ruby`
-  shows what is the same and what is different.
+  `xs.filter { |x| x > 2 }`), method chains (`xs.filter(is_even).sum`, one
+  step per line), calls without parentheses (`print "hi"`, `print x y`),
+  names ending with `?` for your own questions (`fn adult?(p) = ...`),
+  `unless`, symbols (`:ok`), `"Hello #{name}"`. Each function has one name:
+  `rythme help ruby` gives the Rythme name of what you know from Ruby.
 - **As few words as REBOL.** One word reads a file or a web page
-  (`read("notes.txt")`, `read("https://example.com")`), one writes it back
-  (`write`), and the REBOL names of the library work as they are (`probe`,
-  `ask`, `rejoin`, `length?`, `foreach`, `exists?`...). `rythme help rebol`
-  shows what is the same and what is different. And no commas needed:
-  `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `print x y`.
+  (`read("notes.txt")`, `read("https://example.com")`), `write_file` writes
+  it back, and `rythme help rebol` shows what is the same and what is
+  different. And no commas needed: `[1 2 3]`, `f(a b)`,
+  `{name: "Ada" age: 36}`, `print x y`.
 - **Purely functional.** Values are immutable, functions are values, every
   `if` and `match` is an expression. Recursion in tail position never runs
   out of stack.
@@ -382,7 +380,7 @@ feature `window`, on by default) and is organised as a pipeline:
 | [`src/interp.rs`](src/interp.rs) | the interpreter: names of the program, calls, what the tools need |
 | [`src/bigint.rs`](src/bigint.rs) | whole numbers beyond 64 bits, without a dependency |
 | [`src/dict.rs`](src/dict.rs) | the persistent ordered tree behind dictionaries and sets, and the order of their keys |
-| [`src/builtins.rs`](src/builtins.rs) | 328 built-in functions (and their Ruby and REBOL names), documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
+| [`src/builtins.rs`](src/builtins.rs) | 328 built-in functions, each with one name, documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
 | [`src/builtins/`](src/builtins) | dates, files and the system, dictionaries and sets, regexes and text tools, CSV, generators of property tests |
 | [`src/window/`](src/window) | windows: its own drawing of shapes and texts (a bitmap font), the widgets of applications, PNG files, and the window itself through minifb |
 | [`src/help.rs`](src/help.rs) | topics, error explanations, guided tour |

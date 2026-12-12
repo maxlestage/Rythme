@@ -10,7 +10,7 @@ Rythme 是为课堂设计的：一门小语言，配上会教人的消息，让�
 - **解释器就是助教。** 错误会指出确切的位置，解释问题，并给出修正建议。从其他语言带来的习惯（`for`、`return`、`x += 1`、`null`……）会得到函数式做法的解释。`rythme explain E0xx` 给出带例子的详细说明。`rythme check` 不运行程序就能找出问题，包括一定会失败的操作，比如 `"年龄：" + 36`。
 - **从第一天起就用函数式的方式思考。** 不可变性、函数作为值、递归、模式匹配、代数类型、错误作为值（`Option`、`Result`）：这些是 Haskell、OCaml、Elm、Elixir 和 Rust 的概念，但没有它们的语法，第一天也不用和类型系统较劲。类型是可选的：检查器会自己推断出来；课程讲到时，学生可以写出类型（`fn area(w: Int h: Int) -> Int`、`type Tree(a)`），由检查器来核对。
 - **测试是内置的。** 在代码旁边写 `test "..." = assert_eq(实际值 期望值)`，用 `rythme test file.ry` 运行。练习可以连同测试一起发给学生。
-- **学生熟悉的标准库。** 文本、列表、字典、日期、CSV、正则表达式，还有用于机器学习单元的向量、统计和斜率（`rythme help ml`）。会 Ruby 或 Python 的学生能用熟悉的名字找到许多函数（`upcase`、`strip`、`each_slice`……）：见 `rythme help ruby` 和[标准库对比](stdlib-audit.md)（英文）。
+- **学生熟悉的标准库。** 文本、列表、字典、日期、CSV、正则表达式，还有用于机器学习单元的向量、统计和斜率（`rythme help ml`）。每个函数只有一个名字；会 Ruby 或 Python 的学生可以用 `rythme help ruby` 和[标准库对比](stdlib-audit.md)（英文）找到熟悉的东西在 Rythme 中的名字（`upcase` 是 `upper`，`strip` 是 `trim`）。
 - **使用学生的语言**，而且**易于安装、免费、开放**：一个程序，没有依赖，MIT 许可证，支持 Linux、macOS 和 Windows；用网站上的在线试玩则什么都不用装。
 
 ## 一种课程安排（12 节课）

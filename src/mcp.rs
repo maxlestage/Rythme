@@ -524,7 +524,7 @@ fn tools() -> Vec<Json> {
         tool(
             "help",
             "Look up a built-in function",
-            "The documentation of a built-in function (signature, doc, example, Ruby names), a keyword, a code or a help topic, as JSON. Without a name: every built-in function, keyword, topic and code.",
+            "The documentation of a built-in function (signature, doc, example), a keyword, a code or a help topic, as JSON. Without a name: every built-in function, keyword, topic and code.",
             vec![("name", prop("string", "a function (map), a keyword (match), a code (E003) or a topic (lists)"))],
             &[],
         ),

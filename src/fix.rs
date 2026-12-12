@@ -49,6 +49,18 @@ pub fn guess(d: Diagnostic, span: Span, old: &str, new: &str) -> Diagnostic {
     }
 }
 
+/// Adds to a diagnostic about `name` written inside `span`, when it is a name
+/// removed in Rythme 2.0 (`"hi".upcase`), the help that names the function to
+/// use instead and the fix that writes it: safe, it is exactly that function.
+pub fn removed_name(d: Diagnostic, span: Span, name: &str) -> Diagnostic {
+    let (Some(new), Some(help)) = (crate::builtins::removed(name), suggest::alias_hint(name)) else { return d };
+    let d = d.help(help);
+    match word_in(span, name) {
+        Some(at) => d.fix(Fix::replace(at, new, true)),
+        None => d,
+    }
+}
+
 /// Adds to an "add `use stem`" diagnostic the fix: the line `use stem` at
 /// the top of the file (after its other `use` lines), and `stem.name`
 /// instead of `name` at `span`. Safe: only that file defines the name.
@@ -512,6 +524,9 @@ fn name_fix(w: &str, before: &str, after: &str, span: Span, renamed: bool) -> Op
             crate::builtins::lookup(&name)?;
             Fix::replace(Span { end: span.end + 1, ..span }, "", true)
         }
+        // A name removed in Rythme 2.0 (`upcase`, `xs.select(f)`, `map(xs upcase)`):
+        // exactly the function it named, wherever it is written.
+        _ if renamed && crate::builtins::removed(w).is_some() => Fix::replace(span, crate::builtins::removed(w)?, true),
         _ if renamed && !after.starts_with('.') => {
             let new = suggest::rythme_name(w).filter(|n| *n != "+")?;
             // Called (`str(3)`, `xs.append(4)`): the function of Rythme is meant

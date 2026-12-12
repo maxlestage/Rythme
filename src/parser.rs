@@ -237,7 +237,10 @@ pub(crate) fn predicate_at(toks: &[Token], i: usize, preds: &[Sym]) -> Option<Sy
     }
     let name = Sym::new(&format!("{s}?"));
     let call = toks.get(i + 2).is_some_and(|t| t.tok == Tok::LParen && t.span.start == q.span.end);
-    (call || preds.contains(&name) || crate::builtins::lookup(&name.name()).is_some()).then_some(name)
+    // A name removed in Rythme 2.0 (`even?`) stays one name, as before, so that
+    // its error names the function to use and `rythme fix` can write it.
+    let known = |n: &str| crate::builtins::lookup(n).is_some() || crate::builtins::removed(n).is_some();
+    (call || preds.contains(&name) || known(&name.name())).then_some(name)
 }
 
 /// Does the name `unless` at `i` start `unless condition then a else b`? It

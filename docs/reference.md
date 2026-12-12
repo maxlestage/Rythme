@@ -126,16 +126,17 @@ Ada 2 Japan Yes a keyword as a field name a text as a field name
 ```
 
 **Names ending with `?`.** The name of a function that answers a question
-may end with `?`, as in Ruby: `even?`, `empty?`, `fn adult?(person) = ...`.
+may end with `?`, as in Ruby: `fn adult?(person) = ...`, `adult?(ada)`.
 Since `?` is also the operator that stops on `None` or `Err`
 ([5.2](#52-the--operator)), the rule is precise: a name directly followed by
 `?` (no space between them) is one name ending with `?`
 
 - after `fn` (`fn adult?(p)`), or when `(` directly follows the `?`
-  (`adult?(ada)`, `xs.include?(3)`);
-- otherwise, when a function of that name exists: a built-in one (`even?`,
-  `empty?`... see [6](#6-standard-library)), or one defined with `fn` in the
-  same file.
+  (`adult?(ada)`, `ada.adult?(...)`);
+- otherwise, when a function of that name is defined with `fn` in the same
+  file, or when it is one of the names removed in Rythme 2.0 (`even?`,
+  `empty?`... see [6](#6-standard-library)), so that its error names the
+  function to write instead.
 
 In every other case, `?` is the operator: `value?`, `parse_int(t)?`,
 `x |> parse_int?`. To apply the operator to a value whose name is also the
@@ -146,8 +147,8 @@ other names keep working.
 ```rythme
 fn adult?(person) = person.age >= 18
 ada = {name: "Ada" age: 36}
-print(adult?(ada) ada.adult? even?(4) [1 2].include?(2) [].empty?)
-print([1 2 3 4].select(even?))
+print(adult?(ada) ada.adult? is_even(4) [1 2].contains(2) [].is_empty)
+print([1 2 3 4].filter(is_even))
 fn first_double(xs)
   x = first(xs)?             # `first` is not followed by `(`: the operator
   Some(x * 2)
@@ -831,19 +832,17 @@ true [set(), set(1, 3), set(2)]
 set((), 2, "x", [1], Red, Green)
 ```
 
-In the Ruby style (see [3.14](#314-blocks-given-to-calls)), `each`, `select`
-and `reject` give a block the key and the value of each pair of a dict,
-`key?` and `include?` are `has` and `contains`, and `size` and `length` are
-`len`. Symbols and whole numbers of any size are keys like the others:
+In the Ruby style (see [3.14](#314-blocks-given-to-calls)), `each`, `filter`
+and `reject` give a block the key and the value of each pair of a dict. Symbols and whole numbers of any size are keys like the others:
 
 ```rythme
 ages = dict([[:ada 36] [:alan 41]])
 ages.each do |name age|
   print(name age)
 end
-print(ages.key?(:ada) ages.size ages.select { |_ age| age > 40 })
+print(ages.has(:ada) ages.len ages.filter { |_ age| age > 40 })
 seen = set([10 ** 20 1 10 ** 20])
-print(seen seen.include?(1) seen.length to_json(ages))
+print(seen seen.contains(1) seen.len to_json(ages))
 ```
 
 ```text
@@ -1094,10 +1093,10 @@ name after the dot may be any name, a keyword or a reserved word.
 
 `value.name` **without parentheses** reads the field `name` when the value
 has one (a record field, or a field of a variant); when it has none, it calls
-the function `name` with the value: `xs.sum` is `sum(xs)`, `"hi".upcase` is
-`upcase("hi")`, `shape.area` is `area(shape)` when `Circle` has no field
+the function `name` with the value: `xs.sum` is `sum(xs)`, `"hi".upper` is
+`upper("hi")`, `shape.area` is `area(shape)` when `Circle` has no field
 `area`. The field always wins, so existing records keep their meaning. A
-name ending with `?` works the same way: `xs.empty?`, `n.even?`. When there
+name ending with `?` works the same way: `ada.adult?`, `xs.is_empty`. When there
 is neither a field nor a function, it is error E010.
 
 The checker warns (W005) when no function and no record field of the file has
@@ -1137,7 +1136,7 @@ Without parentheses, and over several lines:
 
 ```rythme
 xs = [3 1 4 1 5 9 2 6]
-print(xs.sum xs.size xs.sort.first "rythme".upcase xs.uniq.size)
+print(xs.sum xs.len xs.sort.first "rythme".upper xs.unique.len)
 top = xs
   .sort
   .reverse
@@ -1555,7 +1554,7 @@ the **last argument** of the call, and it is exactly an anonymous function:
 `xs.map do |x| x * 2 end` is `map(xs fn(x) = x * 2)`.
 
 - It follows a call (`map(xs) do ... end`), a method call
-  (`xs.reduce(0) do |sum, x| ... end`), a `.name` without parentheses
+  (`xs.fold(0) do |sum, x| ... end`), a `.name` without parentheses
   (`xs.each do |x| ... end` is `xs.each(fn(x) = ...)`), or a name
   (`run do ... end` is `run(fn() = ...)`).
 - `do` (or `{`) must be on the line of the call; the block can then go on over
@@ -1573,8 +1572,8 @@ names = ["Ada" "Grace" "Alan"]
 names.each do |name|
   print("Hello, #{name}!")
 end
-print(names.map { |n| n.size })
-total = [1 2 3].reduce(0) do |sum x|
+print(names.map { |n| n.len })
+total = [1 2 3].fold(0) do |sum x|
   sum + x
 end
 print(total [[1 2] [3 4]].map do |[a b]| a * b end)
@@ -1595,9 +1594,9 @@ Hello, Alan!
 ### 3.15 Calls without parentheses
 
 As in Ruby, a **statement** may call a function without parentheses:
-`puts "Hello"` is `puts("Hello")`, and `print x, y` is `print(x y)`.
+`print "Hello"` is `print("Hello")`, and `print x y` is `print(x y)`.
 
-- The statement starts with a name (`even?` too), followed on the same line
+- The statement starts with a name (`adult?` too), followed on the same line
   by the start of its first argument: a number, a text, a symbol, a name, a
   constructor, `true`, `false`, `not`, `if`, `match` or `fn`. The arguments
   are expressions separated by commas, up to the end of the line; a new line
@@ -1605,23 +1604,23 @@ As in Ruby, a **statement** may call a function without parentheses:
 - Only a statement starts this way: a line at the top level, or in a
   function, a block or a test; or a **result**, which holds a whole
   expression the way a statement does: a branch of `if` or `unless`
-  (`if ok then puts "yes" else puts "no"`), what a case of `match` gives
-  (`"Dr " + name -> puts name`), and the body after the `=` of a function
-  or a test (`fn greet(n) = puts "Hi #{n}"`, `fn(x) = puts x`,
+  (`if ok then print "yes" else print "no"`), what a case of `match` gives
+  (`"Dr " + name -> print name`), and the body after the `=` of a function
+  or a test (`fn greet(n) = print "Hi #{n}"`, `fn(x) = print x`,
   `test "sum" = assert_eq 1 + 1, 2`). The arguments of a result end where
   the expression would: at `else`, `end`, `}`, `)` or a new line (so at the
   next case of `match`). Anywhere else in an expression, the parentheses
   stay: `x = len(xs)`, `print(len(xs))`, `1 + f(x)`.
 - A comma after the arguments belongs to the call, inside brackets too:
-  `print(if ok then puts 1, 2 else 0)` gives `1, 2` to `puts`. Write
-  `puts(1)` to end the call before the comma.
+  `print(if ok then print 1, 2 else 0)` gives `1, 2` to `print`. Write
+  `print(1)` to end the call before the comma.
 - A `do` block written after the arguments is given to the call itself, as
   its last argument: `each xs do |x| ... end`. A `{ |x| ... }` block belongs
   to the expression right before it, as everywhere.
-- `(` keeps its meaning: `puts (1 + 2) * 3` is `puts(1 + 2) * 3`.
+- `(` keeps its meaning: `print (1 + 2) * 3` is `print(1 + 2) * 3`.
 - `[` and `-` can be read in two ways. As in Ruby, a `[` after a space
-  (`puts [1 2]`), and a `-` after a space but right before a number or a
-  name (`puts -1`), start the arguments, **unless the code gives this name a
+  (`print [1 2]`), and a `-` after a space but right before a number or a
+  name (`print -1`), start the arguments, **unless the code gives this name a
   value**: with `=` (`x = 5`, `f = fn(v) = v`, `[a b] = xs`), as a
   parameter of a function or a block, or in a pattern of `match` (the names
   before `=` or `->` on their line count). Then `x -1` is `x - 1` and
@@ -1638,16 +1637,16 @@ As in Ruby, a **statement** may call a function without parentheses:
 ```rythme
 fn greet(name greeting) = print("#{greeting}, #{name}!")
 greet "Ada" "Hello"
-puts "sum:" [1 2 3].sum
-puts -1
-puts [1 2]
+print "sum:" [1 2 3].sum
+print -1
+print [1 2]
 x = 10
 xs = [7 8]
-puts x -1
-puts xs [0]
-[1 2].each do |n| puts n * 10 end
+print x -1
+print xs [0]
+[1 2].each do |n| print n * 10 end
 each ["a" "b"] do |s|
-  print s.upcase s.size
+  print s.upper s.len
 end
 ```
 
@@ -1667,22 +1666,22 @@ B 1
 In results:
 
 ```rythme
-fn greet(name) = puts "Hello, #{name}!"
-fn check(ok) = if ok then puts "yes" else puts "no"
+fn greet(name) = print "Hello, #{name}!"
+fn check(ok) = if ok then print "yes" else print "no"
 fn title(name) =
   match name
-    "Dr " + rest -> puts "doctor" rest
-    _ -> puts name
+    "Dr " + rest -> print "doctor" rest
+    _ -> print name
   end
 greet "Ada"
 check 1 > 2
 title "Dr Grace"
 title "Alan"
-[1 2].each { |n| puts n * 10 }
-show = fn(v) = puts "v:" v
+[1 2].each { |n| print n * 10 }
+show = fn(v) = print "v:" v
 show(3)
 x = 10
-puts(if x > 5 then x -1 else 0)
+print(if x > 5 then x -1 else 0)
 ```
 
 ```text
@@ -1757,8 +1756,8 @@ and `[a ..rest]`, in such a bracket. In a bracket that can be read with
 commas, `[n -1]` stays the subtraction `n - 1`: write `[n, -1]` for two
 elements, as `rythme fmt` does. After a call without
 parentheses, what follows is one more argument, with or without a comma:
-`[fn(v) = puts v 2]` is one function, which gives `v` and `2` to `puts`;
-write `puts(v)` to end the call.
+`[fn(v) = print v 2]` is one function, which gives `v` and `2` to `print`;
+write `print(v)` to end the call.
 
 ---
 
@@ -2691,7 +2690,7 @@ fn to_list(t: Tree(a)) -> List(a) = match t
   Node(l v r) -> to_list(l) + [v] + to_list(r)
 end
 
-tree = [5 2 8 1].reduce(Leaf) do |t x| insert(t x) end
+tree = [5 2 8 1].fold(Leaf) do |t x| insert(t x) end
 print(to_list(tree) tree.value)
 help(Node)
 ```
@@ -3969,97 +3968,76 @@ Ok({y: 51.666666666666664})
 Some("#fdd835") Some("#000080") 40000
 ```
 
-**Ruby names.** Some functions have a second name, the one Ruby gives them.
-Each one is exactly the function it names (same arguments, same messages):
-`rythme help upcase` says so, and `rythme help ruby` lists them. A program may give one of these names to something of its own
-without a warning.
+**Names removed in Rythme 2.0.** Until Rythme 1.2, some functions had a
+second name, the one Ruby or REBOL gives them (`upcase` for `upper`, `probe`
+for `debug`). Rythme 2.0 keeps one name for each function: a program that
+still uses one of these names gets an error that names the function to use
+(E003, or E010 after a value), and `rythme fix` writes it everywhere,
+safely, since each one was exactly that function. A program may give these
+names to its own things, like any other name. `rythme help ruby` and
+`rythme help rebol` show the rest of what is the same and what is written
+differently.
 
-| Ruby name | Same as | Ruby name | Same as |
-|-----------|---------|-----------|---------|
-| `puts` | `print` | `select` | `filter` |
-| `to_s` | `text` | `reduce`, `inject` | `fold` |
-| `to_i` | `int` | `uniq` | `unique` |
-| `to_f` | `float` | `each_slice` | `chunks` |
-| `length`, `size` | `len` | `each_cons` | `windows` |
-| `upcase` | `upper` | `include?` | `contains` |
-| `downcase` | `lower` | `empty?` | `is_empty` |
-| `strip` | `trim` | `even?`, `odd?` | `is_even`, `is_odd` |
-| `start_with?` | `starts_with` | `any?`, `all?` | `any`, `all` |
-| `end_with?` | `ends_with` | `key?` | `has` |
-| `lstrip`, `rstrip` | `trim_start`, `trim_end` | `casecmp?` | `equals_ignore_case` |
-| `clamp` | `constrain` | `swapcase` | `swap_case` |
-| `ljust`, `rjust` | `pad_right`, `pad_left` | `ord`, `chr` | `char_code`, `char` |
-| `delete_prefix`, `delete_suffix` | `remove_prefix`, `remove_suffix` | `rindex` | `last_index_of` |
-| `detect` | `find` | `collect` | `map` |
-| `rotate` | `rotate_by` | `combination`, `permutation` | `combinations`, `permutations` |
-| `transform_values`, `transform_keys` | `map_values`, `map_keys` | `each_pair` | `each` |
-| `positive?`, `negative?`, `zero?` | `is_positive`, `is_negative`, `is_zero` | `nan?`, `finite?` | `is_nan`, `is_finite` |
-| `subset?`, `disjoint?` | `is_subset`, `is_disjoint` | `to_h`, `warn` | `dict`, `print_error` |
+| Ruby name | Write | Ruby name | Write |
+|---|---|---|---|
+| `puts` | `print` | `clamp` | `constrain` |
+| `to_s` | `text` | `swapcase` | `swap_case` |
+| `to_i` | `int` | `ljust` | `pad_right` |
+| `to_f` | `float` | `rjust` | `pad_left` |
+| `even?` | `is_even` | `ord` | `char_code` |
+| `odd?` | `is_odd` | `chr` | `char` |
+| `length` | `len` | `delete_prefix` | `remove_prefix` |
+| `size` | `len` | `delete_suffix` | `remove_suffix` |
+| `upcase` | `upper` | `rindex` | `last_index_of` |
+| `downcase` | `lower` | `positive?` | `is_positive` |
+| `strip` | `trim` | `negative?` | `is_negative` |
+| `include?` | `contains` | `zero?` | `is_zero` |
+| `start_with?` | `starts_with` | `nan?` | `is_nan` |
+| `end_with?` | `ends_with` | `finite?` | `is_finite` |
+| `select` | `filter` | `detect` | `find` |
+| `reduce` | `fold` | `collect` | `map` |
+| `inject` | `fold` | `rotate` | `rotate_by` |
+| `uniq` | `unique` | `combination` | `combinations` |
+| `each_slice` | `chunks` | `permutation` | `permutations` |
+| `each_cons` | `windows` | `transform_values` | `map_values` |
+| `any?` | `any` | `transform_keys` | `map_keys` |
+| `all?` | `all` | `each_pair` | `each` |
+| `empty?` | `is_empty` | `to_h` | `dict` |
+| `key?` | `has` | `subset?` | `is_subset` |
+| `lstrip` | `trim_start` | `disjoint?` | `is_disjoint` |
+| `rstrip` | `trim_end` | `warn` | `print_error` |
+| `casecmp?` | `equals_ignore_case` |  |  |
 
-`sort_by`, `min_by`, `max_by`, `group_by`, `zip`, `flatten`, `sum`, `count`,
-`first`, `last`, `find`, `map`, `each`, `reject`, `each_with_index`, `tally`,
-`find_index`, `filter_map`, `dig`, `invert`, `divmod`, `center`, `bytes` and
-`inspect` have the same name in both languages; `digits` gives the most
-significant digit first, where Ruby gives them in reverse, and `format` takes
-the specs of Python, not the `%` of Ruby. With method calls and blocks
-([3.8](#38-fields-and-method-calls), [3.14](#314-blocks-given-to-calls)),
-Ruby code often works as it is:
+| REBOL name | Write | REBOL name | Write |
+|---|---|---|---|
+| `probe` | `debug` | `none?` | `is_none` |
+| `ask` | `input` | `write` | `write_file` |
+| `form` | `text` | `exists?` | `file_exists` |
+| `mold` | `inspect` | `info?` | `file_info` |
+| `rejoin` | `join` | `delete` | `delete_file` |
+| `length?` | `len` | `make_dir` | `create_folder` |
+| `uppercase` | `upper` | `enbase` | `base64_encode` |
+| `lowercase` | `lower` | `debase` | `base64_decode` |
+| `foreach` | `each` | `dehex` | `url_decode` |
+| `map_each` | `map` | `wait` | `sleep` |
+| `remove_each` | `reject` | `quit` | `exit` |
+| `found?` | `is_some` |  |  |
+
+With method calls and blocks ([3.8](#38-fields-and-method-calls),
+[3.14](#314-blocks-given-to-calls)), Ruby code often only needs these new
+names:
 
 ```rythme
 fruits = ["pear" "fig" "banana" "fig"]
-print(fruits.uniq.size fruits.select { |w| w.size > 3 } fruits.reject { |w| w.include?("a") })
-print(fruits.first(2) fruits.last(1) fruits.count fruits.sum { |w| w.length })
-print(fruits.each_slice(3) "  Rythme ".strip.downcase 42.to_s + "!" "7".to_i + 1)
-print([1 2 3].reduce(0) do |acc x| acc + x end [3 1 2].sort_by { |x| -x })
+print(fruits.unique.len fruits.filter { |w| w.len > 3 } fruits.reject { |w| w.contains("a") })
+print(fruits.first(2) fruits.last(1) fruits.count fruits.sum { |w| w.len })
+print([1 2 3].fold(0) do |acc x| acc + x end [3 1 2].sort_by { |x| -x })
 ```
 
 ```text
 3 ["pear", "banana"] ["fig", "fig"]
 ["pear", "fig"] ["fig"] 4 16
-[["pear", "fig", "banana"], ["fig"]] rythme 42! 8
 6 [3, 2, 1]
-```
-
-**REBOL names.** REBOL showed how far a few words that say what they do can
-go, and it gives some functions names of its own. They are second names too:
-each one is exactly the function it names, and a program may give one of them
-to something of its own without a warning. A REBOL name with a `-` is written
-with `_` (`remove-each` is `remove_each`); `rythme help rebol` shows what else
-is written differently (`x: 10` is `x = 10`, `%notes.txt` is `"notes.txt"`,
-`'ok` is `:ok`, `either c [a] [b]` is `if c then a else b`).
-
-| REBOL name | Same as | REBOL name | Same as |
-|------------|---------|------------|---------|
-| `probe` | `debug` | `foreach` | `each` |
-| `ask` | `input` | `map_each`, `remove_each` | `map`, `reject` |
-| `form`, `mold` | `text`, `inspect` | `found?`, `none?` | `is_some`, `is_none` |
-| `rejoin` | `join` | `write` | `write_file` |
-| `length?` | `len` | `exists?`, `info?` | `file_exists`, `file_info` |
-| `uppercase`, `lowercase` | `upper`, `lower` | `delete`, `make_dir` | `delete_file`, `create_folder` |
-| `wait`, `quit` | `sleep`, `exit` | `enbase`, `debase`, `dehex` | `base64_encode`, `base64_decode`, `url_decode` |
-
-`empty?`, `zero?`, `even?`, `odd?`, `positive?` and `negative?` are written
-the same way in both languages (they are in the table above, as Ruby names),
-like `print`, `first`, `last`, `reverse`, `sort`, `unique`, `trim` and `now`;
-`first` and `last` give an Option. `read` reads a file or a web address, as
-REBOL's `read` does (see Files above).
-
-```rythme
-name = "Ada"
-print(rejoin(["Hello, " name "!"]) length?([1 2 3]) uppercase("rebol"))
-print(found?(Some(1)) none?(None) form(3.5) mold("hi"))
-foreach [1 2] do |x| print(x * 10) end
-print(map_each([1 2 3] fn(x) = x * x) remove_each([1 2 3 4] is_even))
-print(enbase("Hi!") debase("SGkh") dehex("caf%C3%A9"))
-```
-
-```text
-Hello, Ada! 3 REBOL
-true true 3.5 "hi"
-10
-20
-[1, 4, 9] [1, 3]
-SGkh Ok("Hi!") Ok("café")
 ```
 
 ```rythme
@@ -4826,7 +4804,7 @@ How many sides a square has.
 len(x)
 ~~~
 
-Length of a text (in characters), a list, a record, a dict or a set. Same as: `length`, `size` (its Ruby names). Same as: `length?` (its REBOL names).
+Length of a text (in characters), a list, a record, a dict or a set.
 
 Example:
 
@@ -5787,7 +5765,7 @@ Notes:
 - `field_pattern`: `..` followed by a name (`{name, ..others}`) is E001.
 - `NAME [ "?" ]`: one name only when the `?` touches the name and the rules
   of [1.4](#14-names) say so; otherwise the `?` is the `postfix` operator.
-  A `NAME` followed by `?` that is a name (`even?`) is a `primary` too.
+  A `NAME` followed by `?` that is a name (`adult?`) is a `primary` too.
 - `block`: only after a call, a method call, a `.` MEMBER or a NAME, with
   `do` or `{` on the same line ([3.14](#314-blocks-given-to-calls)); it is
   the last argument of the call. `{` followed by `|` or `||` always starts a

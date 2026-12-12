@@ -186,16 +186,16 @@ fn the_checker_knows_dicts_and_sets() {
 
 #[test]
 fn dicts_and_sets_in_the_ruby_style() {
-    // `each`, `select` and `reject` give the key and the value of each pair.
+    // `each`, `filter` and `reject` give the key and the value of each pair.
     ok(
-        "ages = dict([[:ada 36] [:alan 41]])\nages.each do |name, age|\n  print(name age)\nend\nprint(ages.select { |_ a| a > 40 } ages.reject { |_ a| a > 40 })",
+        "ages = dict([[:ada 36] [:alan 41]])\nages.each do |name, age|\n  print(name age)\nend\nprint(ages.filter { |_ a| a > 40 } ages.reject { |_ a| a > 40 })",
         ":ada 36\n:alan 41\ndict(:alan => 41) dict(:ada => 36)",
     );
     ok(
-        "s = set([3, 1, 2])\ns.each { |x| print(x) }\nprint(s.reject(is_odd) s.select(is_odd) s.include?(2) s.size s.length s.empty?)",
-        "1\n2\n3\nset(2) set(1, 3) true 3 3 false",
+        "s = set([3, 1, 2])\ns.each { |x| print(x) }\nprint(s.reject(is_odd) s.filter(is_odd) s.contains(2) s.len s.is_empty)",
+        "1\n2\n3\nset(2) set(1, 3) true 3 false",
     );
-    ok("d = dict([[\"a\" 1]])\nprint(d.key?(\"a\") d.key?(\"b\") d.include?(\"a\") d.size)", "true false true 1");
+    ok("d = dict([[\"a\" 1]])\nprint(d.has(\"a\") d.has(\"b\") d.contains(\"a\") d.len)", "true false true 1");
     // Symbols go after texts and before lists, by name; large whole numbers among the numbers.
     ok(
         "print(set([[1] :b \"z\" :a 10 ** 20 -(10 ** 20) 2.5]))",
@@ -218,7 +218,7 @@ fn the_checker_knows_dicts_in_the_ruby_style() {
     let r = check("print(reject(5 is_odd))");
     assert!(r.stderr.contains("`reject` expects"), "{}", r.stderr);
     // Parameters used as dicts or sets are never reported.
-    let good = "fn how_many(x) = len(x)\nfn known(d k) = has(d k)\nfn walk(d) = d.each do |k, v|\n  print(k v)\nend\nprint(how_many(dict([[1 2]])) how_many(set([1])) known(set([:a]) :a))\nwalk(dict([[10 ** 20 :big]]))\nprint(dict([[:a 1]]).select { |k v| v > 0 } |> keys)\n";
+    let good = "fn how_many(x) = len(x)\nfn known(d k) = has(d k)\nfn walk(d) = d.each do |k, v|\n  print(k v)\nend\nprint(how_many(dict([[1 2]])) how_many(set([1])) known(set([:a]) :a))\nwalk(dict([[10 ** 20 :big]]))\nprint(dict([[:a 1]]).filter { |k v| v > 0 } |> keys)\n";
     let r = check(good);
     assert_eq!(r.code, 0, "{}", r.stderr);
     assert!(r.stderr.is_empty(), "{}", r.stderr);

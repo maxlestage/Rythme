@@ -92,7 +92,7 @@ print(squares)
 xs.each do |x|
   print("item {x}")
 end
-print(xs.select { |x| x >= 2 })
+print(xs.filter { |x| x >= 2 })
 ```
 
 ```text
@@ -250,7 +250,7 @@ Packages: `rythme search WORDS` finds them on the registry of packages, `rythme 
 
 ### Input and output
 
-`print(a b)` (or `puts`) writes a line; `input("prompt")` reads one; `input_lines()` reads all of the standard input; `args()` and `options()` give the command line; `read_file(path)` and `write_file(path text)` give a `Result`; `exit(code)` stops.
+`print(a b)` writes a line; `input("prompt")` reads one; `input_lines()` reads all of the standard input; `args()` and `options()` give the command line; `read_file(path)` and `write_file(path text)` give a `Result`; `exit(code)` stops.
 
 ## Built-in functions
 
@@ -653,9 +653,7 @@ Ok(20.0)
 Some("#fdd835")
 ```
 
-Ruby names, exactly the same functions: `puts` = `print`, `to_s` = `text`, `to_i` = `int`, `to_f` = `float`, `even?` = `is_even`, `odd?` = `is_odd`, `length` = `len`, `size` = `len`, `upcase` = `upper`, `downcase` = `lower`, `strip` = `trim`, `include?` = `contains`, `start_with?` = `starts_with`, `end_with?` = `ends_with`, `select` = `filter`, `reduce` = `fold`, `inject` = `fold`, `uniq` = `unique`, `each_slice` = `chunks`, `each_cons` = `windows`, `any?` = `any`, `all?` = `all`, `empty?` = `is_empty`, `key?` = `has`, `lstrip` = `trim_start`, `rstrip` = `trim_end`, `casecmp?` = `equals_ignore_case`, `clamp` = `constrain`, `swapcase` = `swap_case`, `ljust` = `pad_right`, `rjust` = `pad_left`, `ord` = `char_code`, `chr` = `char`, `delete_prefix` = `remove_prefix`, `delete_suffix` = `remove_suffix`, `rindex` = `last_index_of`, `positive?` = `is_positive`, `negative?` = `is_negative`, `zero?` = `is_zero`, `nan?` = `is_nan`, `finite?` = `is_finite`, `detect` = `find`, `collect` = `map`, `rotate` = `rotate_by`, `combination` = `combinations`, `permutation` = `permutations`, `transform_values` = `map_values`, `transform_keys` = `map_keys`, `each_pair` = `each`, `to_h` = `dict`, `subset?` = `is_subset`, `disjoint?` = `is_disjoint`, `warn` = `print_error`.
-
-REBOL names, exactly the same functions: `probe` = `debug`, `ask` = `input`, `form` = `text`, `mold` = `inspect`, `rejoin` = `join`, `length?` = `len`, `uppercase` = `upper`, `lowercase` = `lower`, `foreach` = `each`, `map_each` = `map`, `remove_each` = `reject`, `found?` = `is_some`, `none?` = `is_none`, `write` = `write_file`, `exists?` = `file_exists`, `info?` = `file_info`, `delete` = `delete_file`, `make_dir` = `create_folder`, `enbase` = `base64_encode`, `debase` = `base64_decode`, `dehex` = `url_decode`, `wait` = `sleep`, `quit` = `exit`.
+Each function has one name. The Ruby and REBOL names of Rythme 1 were removed in Rythme 2.0 (`rythme fix` rewrites them): `puts` → `print`, `to_s` → `text`, `to_i` → `int`, `to_f` → `float`, `even?` → `is_even`, `odd?` → `is_odd`, `length` → `len`, `size` → `len`, `upcase` → `upper`, `downcase` → `lower`, `strip` → `trim`, `include?` → `contains`, `start_with?` → `starts_with`, `end_with?` → `ends_with`, `select` → `filter`, `reduce` → `fold`, `inject` → `fold`, `uniq` → `unique`, `each_slice` → `chunks`, `each_cons` → `windows`, `any?` → `any`, `all?` → `all`, `empty?` → `is_empty`, `key?` → `has`, `lstrip` → `trim_start`, `rstrip` → `trim_end`, `casecmp?` → `equals_ignore_case`, `clamp` → `constrain`, `swapcase` → `swap_case`, `ljust` → `pad_right`, `rjust` → `pad_left`, `ord` → `char_code`, `chr` → `char`, `delete_prefix` → `remove_prefix`, `delete_suffix` → `remove_suffix`, `rindex` → `last_index_of`, `positive?` → `is_positive`, `negative?` → `is_negative`, `zero?` → `is_zero`, `nan?` → `is_nan`, `finite?` → `is_finite`, `detect` → `find`, `collect` → `map`, `rotate` → `rotate_by`, `combination` → `combinations`, `permutation` → `permutations`, `transform_values` → `map_values`, `transform_keys` → `map_keys`, `each_pair` → `each`, `to_h` → `dict`, `subset?` → `is_subset`, `disjoint?` → `is_disjoint`, `warn` → `print_error`, `probe` → `debug`, `ask` → `input`, `form` → `text`, `mold` → `inspect`, `rejoin` → `join`, `length?` → `len`, `uppercase` → `upper`, `lowercase` → `lower`, `foreach` → `each`, `map_each` → `map`, `remove_each` → `reject`, `found?` → `is_some`, `none?` → `is_none`, `write` → `write_file`, `exists?` → `file_exists`, `info?` → `file_info`, `delete` → `delete_file`, `make_dir` → `create_folder`, `enbase` → `base64_encode`, `debase` → `base64_decode`, `dehex` → `url_decode`, `wait` → `sleep`, `quit` → `exit`.
 
 ## Keywords
 
@@ -703,10 +701,10 @@ Reserved because other languages use them (each gives a message saying what to w
 | `===`, `<>` | `==`, `!=` |
 | `True`, `False` | `true`, `false` |
 | `f"hi {name}"`, `"hi %s" % name`, `"hi " + name + "!"` with numbers | `"hi {name}"` |
-| `len(xs)` / `xs.length` / `xs.size()` | `len(xs)` or `xs.len` (`length` and `size` work too) |
+| `len(xs)` / `xs.length` / `xs.size()` | `len(xs)` or `xs.len` (`length` and `size` were removed in Rythme 2.0) |
 | `str(3)` / `String(3)` / `3.toString()` | `text(3)` |
 | `int("3")` that may fail | `parse_int("3")` gives `Ok(3)` or `Err(...)`; `int(3.7)` cuts a number |
-| `s.toUpperCase()`, `s.strip()` | `upper(s)`, `trim(s)` (`upcase`, `strip` work too) |
+| `s.toUpperCase()`, `s.strip()` | `upper(s)`, `trim(s)` |
 | `", ".join(xs)` | `join(xs ", ")` |
 | `s.split(",")` | `split(s ",")` |
 | `d["key"]` on a missing key, `d.get("k", 0)` | `get(d "key")` gives an Option: `unwrap_or(get(d "key") 0)` |

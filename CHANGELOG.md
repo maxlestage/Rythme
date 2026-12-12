@@ -12,6 +12,103 @@ dit ce qu'une version 1.x peut changer ou non.*
 
 ## [Unreleased]
 
+### Rythme 2.0 (breaking): one name for each function
+
+Rythme 1 gave 76 built-in functions a second name, the one Ruby or REBOL
+uses (`upcase` for `upper`, `probe` for `debug`). Two names for one thing
+made the language harder to learn and to read, so Rythme 2.0 keeps only the
+Rythme name.
+
+- **Run `rythme fix` on your files** (`rythme fix *.ry`): it writes the
+  Rythme name everywhere a removed name is used (a call, a method
+  `x.upcase(...)`, a value `map(xs upcase)`, a name ending with `?`), as a
+  safe fix, since each one was exactly that function. `rythme fix --dry-run`
+  shows the changes first. A method without parentheses on a value whose
+  kind the checker cannot know (`p.size` inside a block) may also be a field:
+  there, the error comes when the program runs, and names the function.
+- A program that still uses one gets an error that names the function to
+  write: "`upcase` was removed in Rythme 2.0: use `upper`" (E003, E010 after a
+  value, W005 for a method), in the eight languages, in `rythme check`, while
+  running, in the editors and in `--format json` (with the fix).
+- A program may give these names to its own functions and values (`fn
+  size(tree)`, `form = ...`), as before.
+- `rythme help ruby` and `rythme help rebol` are migration guides now: what
+  is the same, what is written differently, and the Rythme name of each
+  removed name. `rythme help upcase` says which function to use. The
+  `aliases` fields of `rythme help --format json` stay, empty.
+- `rythme version --verbose` no longer counts Ruby and REBOL names.
+
+| Removed | Write |
+|---|---|
+| `puts` | `print` |
+| `to_s`, `form` | `text` |
+| `to_i` | `int` |
+| `to_f` | `float` |
+| `even?` | `is_even` |
+| `odd?` | `is_odd` |
+| `length`, `size`, `length?` | `len` |
+| `upcase`, `uppercase` | `upper` |
+| `downcase`, `lowercase` | `lower` |
+| `strip` | `trim` |
+| `include?` | `contains` |
+| `start_with?` | `starts_with` |
+| `end_with?` | `ends_with` |
+| `select` | `filter` |
+| `reduce`, `inject` | `fold` |
+| `uniq` | `unique` |
+| `each_slice` | `chunks` |
+| `each_cons` | `windows` |
+| `any?` | `any` |
+| `all?` | `all` |
+| `empty?` | `is_empty` |
+| `key?` | `has` |
+| `lstrip` | `trim_start` |
+| `rstrip` | `trim_end` |
+| `casecmp?` | `equals_ignore_case` |
+| `clamp` | `constrain` |
+| `swapcase` | `swap_case` |
+| `ljust` | `pad_right` |
+| `rjust` | `pad_left` |
+| `ord` | `char_code` |
+| `chr` | `char` |
+| `delete_prefix` | `remove_prefix` |
+| `delete_suffix` | `remove_suffix` |
+| `rindex` | `last_index_of` |
+| `positive?` | `is_positive` |
+| `negative?` | `is_negative` |
+| `zero?` | `is_zero` |
+| `nan?` | `is_nan` |
+| `finite?` | `is_finite` |
+| `detect` | `find` |
+| `collect`, `map_each` | `map` |
+| `rotate` | `rotate_by` |
+| `combination` | `combinations` |
+| `permutation` | `permutations` |
+| `transform_values` | `map_values` |
+| `transform_keys` | `map_keys` |
+| `each_pair`, `foreach` | `each` |
+| `to_h` | `dict` |
+| `subset?` | `is_subset` |
+| `disjoint?` | `is_disjoint` |
+| `warn` | `print_error` |
+| `probe` | `debug` |
+| `ask` | `input` |
+| `mold` | `inspect` |
+| `rejoin` | `join` |
+| `remove_each` | `reject` |
+| `found?` | `is_some` |
+| `none?` | `is_none` |
+| `write` | `write_file` |
+| `exists?` | `file_exists` |
+| `info?` | `file_info` |
+| `delete` | `delete_file` |
+| `make_dir` | `create_folder` |
+| `enbase` | `base64_encode` |
+| `debase` | `base64_decode` |
+| `dehex` | `url_decode` |
+| `wait` | `sleep` |
+| `quit` | `exit` |
+
 ### Added
 
 - **Screens of a program that embeds Rythme.** `window::claim_main_thread_for_screens`

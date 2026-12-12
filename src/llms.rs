@@ -102,12 +102,11 @@ fn builtin_section() -> String {
             out.push_str(WINDOW);
         }
     }
-    out.push_str("\nRuby names, exactly the same functions: ");
-    let names = |from| builtins::ALIASES.iter().filter(move |a| a.from == from).map(|a| format!("`{}` = `{}`", a.name, a.of));
-    out.push_str(&names(builtins::Origin::Ruby).collect::<Vec<_>>().join(", "));
-    out.push_str(".\n");
-    out.push_str("\nREBOL names, exactly the same functions: ");
-    out.push_str(&names(builtins::Origin::Rebol).collect::<Vec<_>>().join(", "));
+    out.push_str(
+        "\nEach function has one name. The Ruby and REBOL names of Rythme 1 were removed in Rythme 2.0 (`rythme fix` rewrites them): ",
+    );
+    let names: Vec<String> = builtins::REMOVED.iter().map(|(old, new)| format!("`{old}` → `{new}`")).collect();
+    out.push_str(&names.join(", "));
     out.push_str(".\n");
     out
 }
@@ -234,7 +233,7 @@ print(squares)
 xs.each do |x|
   print("item {x}")
 end
-print(xs.select { |x| x >= 2 })
+print(xs.filter { |x| x >= 2 })
 ```
 
 ```text
@@ -392,7 +391,7 @@ Packages: `rythme search WORDS` finds them on the registry of packages, `rythme 
 
 ### Input and output
 
-`print(a b)` (or `puts`) writes a line; `input("prompt")` reads one; `input_lines()` reads all of the standard input; `args()` and `options()` give the command line; `read_file(path)` and `write_file(path text)` give a `Result`; `exit(code)` stops.
+`print(a b)` writes a line; `input("prompt")` reads one; `input_lines()` reads all of the standard input; `args()` and `options()` give the command line; `read_file(path)` and `write_file(path text)` give a `Result`; `exit(code)` stops.
 "#;
 
 /// How a program with a window is written, after the functions of windows.
@@ -447,10 +446,10 @@ const MISTAKES: &str = r#"
 | `===`, `<>` | `==`, `!=` |
 | `True`, `False` | `true`, `false` |
 | `f"hi {name}"`, `"hi %s" % name`, `"hi " + name + "!"` with numbers | `"hi {name}"` |
-| `len(xs)` / `xs.length` / `xs.size()` | `len(xs)` or `xs.len` (`length` and `size` work too) |
+| `len(xs)` / `xs.length` / `xs.size()` | `len(xs)` or `xs.len` (`length` and `size` were removed in Rythme 2.0) |
 | `str(3)` / `String(3)` / `3.toString()` | `text(3)` |
 | `int("3")` that may fail | `parse_int("3")` gives `Ok(3)` or `Err(...)`; `int(3.7)` cuts a number |
-| `s.toUpperCase()`, `s.strip()` | `upper(s)`, `trim(s)` (`upcase`, `strip` work too) |
+| `s.toUpperCase()`, `s.strip()` | `upper(s)`, `trim(s)` |
 | `", ".join(xs)` | `join(xs ", ")` |
 | `s.split(",")` | `split(s ",")` |
 | `d["key"]` on a missing key, `d.get("k", 0)` | `get(d "key")` gives an Option: `unwrap_or(get(d "key") 0)` |

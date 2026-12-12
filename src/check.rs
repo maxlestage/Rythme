@@ -725,8 +725,6 @@ impl<'a> Checker<'a> {
             }
             if let Some(g) = self.know.globals.get(&s) {
                 match g.kind {
-                    // A Ruby name (`size`) may be given to something else.
-                    GKind::Builtin if crate::builtins::alias_of(&s.name()).is_some() => {}
                     // The functions of windows (`label`, `row`, `line`, `play`...) came
                     // after 1.0 with common words: programs that already use them
                     // for their own things keep running without a warning.
@@ -2574,6 +2572,10 @@ impl<'a> Checker<'a> {
                 let mut d = Diagnostic::error("E010", t!("{} has no fields", "{} n'a pas de champs", what(Some(obj), other)))
                     .at(span)
                     .label(t!("no field `{name}` here", "pas de champ `{name}` ici"));
+                if crate::builtins::removed(name).is_some() {
+                    self.diags.push(crate::fix::removed_name(d, span, name));
+                    return Ty::Never;
+                }
                 // Neither a field nor a function: maybe a function with a close name.
                 let funcs: Vec<Rc<str>> = self
                     .own

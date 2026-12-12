@@ -116,9 +116,9 @@ fn a_colon_that_touches_the_name_starts_a_type_only_where_a_symbol_cannot_be() {
     assert_eq!(tree("fn f(x:Int, y:Int) = x"), tree("fn f(x: Int y: Int) = x"));
     assert_eq!(tree("xs.map do |x:Int| x end"), tree("xs.map do |x: Int| x end"));
     assert_eq!(tree("xs.map { |x:Int, y:Int| x }"), tree("xs.map { |x: Int, y: Int| x }"));
-    // Elsewhere, symbols keep their meaning: `puts:ok` calls `puts` with `:ok`.
-    assert!(tree("puts:ok").contains("Symbol"));
-    assert!(tree("xs.map do |x| puts:ok end").contains("Symbol"));
+    // Elsewhere, symbols keep their meaning: `print:ok` calls `print` with `:ok`.
+    assert!(tree("print:ok").contains("Symbol"));
+    assert!(tree("xs.map do |x| print:ok end").contains("Symbol"));
     assert!(tree("r = {a:b}").contains("Var"));
     assert_eq!(tree("fn f(x :Int, y :Int) = x"), tree("fn f(x: Int y: Int) = x"));
     // After a bracket, a `:` touching the type makes a symbol: explained.
@@ -258,7 +258,7 @@ fn types_that_do_not_exist_are_reported() {
 #[test]
 fn correct_programs_with_written_types_are_not_reported() {
     runs(
-        "fn fact(n: Int) -> Int = if n == 0 then 1 else n * fact(n - 1)\nfn half(x: Int) -> Float = x / 2\nfn avg(xs: List(Float)) -> Float = sum(xs) / len(xs)\nfn first_one(xs: List(Int)) -> Option(Int) = first(xs)\nfn name_of(p: {name: Text}) -> Text = p.name\nfn twice(f: fn(Int) -> Int x: Int) -> Int = f(f(x))\nfn double(x: Int) -> Int = x * 2\nfn parse(t: Text) -> Result(Int Text) = parse_int(t)\nfn next_of(xs: List(Int)) -> Option(Int)\n  n = first(xs)?\n  Some(n + 1)\nend\nfn count_of(d: Dict(Text Int) k: Text) -> Int = get(d k).unwrap_or(0)\nfn evens(xs: [Int]) -> [Int] = xs.select do |x: Int| x % 2 == 0 end\nfn sizes(xs: List(Text)) -> List(Int) = map(xs len)\nfn same(a: t) -> t = a\nxs: List(Float) = [1.0, 2.5]\ne: List(Int) = []\nnone: Option(Int) = None\nz: Int = same(3) + 1\ns: Set(Int) = set([1, 2])\nf: fn(Int) -> Int = fn(x) = x + 1\nh: Record = {a: 1}\nprint(fact(5) half(3) avg([1.0 2.0]) first_one([1]) name_of({name: \"Ada\" age: 3}) twice(double 3))\nprint(parse(\"4\") next_of([]) count_of(dict([[\"a\" 1]]) \"a\") evens([1 2 3 4]) sizes([\"ab\"]) xs e none z same(\"a\") s f(1) h)\n",
+        "fn fact(n: Int) -> Int = if n == 0 then 1 else n * fact(n - 1)\nfn half(x: Int) -> Float = x / 2\nfn avg(xs: List(Float)) -> Float = sum(xs) / len(xs)\nfn first_one(xs: List(Int)) -> Option(Int) = first(xs)\nfn name_of(p: {name: Text}) -> Text = p.name\nfn twice(f: fn(Int) -> Int x: Int) -> Int = f(f(x))\nfn double(x: Int) -> Int = x * 2\nfn parse(t: Text) -> Result(Int Text) = parse_int(t)\nfn next_of(xs: List(Int)) -> Option(Int)\n  n = first(xs)?\n  Some(n + 1)\nend\nfn count_of(d: Dict(Text Int) k: Text) -> Int = get(d k).unwrap_or(0)\nfn evens(xs: [Int]) -> [Int] = xs.filter do |x: Int| x % 2 == 0 end\nfn sizes(xs: List(Text)) -> List(Int) = map(xs len)\nfn same(a: t) -> t = a\nxs: List(Float) = [1.0, 2.5]\ne: List(Int) = []\nnone: Option(Int) = None\nz: Int = same(3) + 1\ns: Set(Int) = set([1, 2])\nf: fn(Int) -> Int = fn(x) = x + 1\nh: Record = {a: 1}\nprint(fact(5) half(3) avg([1.0 2.0]) first_one([1]) name_of({name: \"Ada\" age: 3}) twice(double 3))\nprint(parse(\"4\") next_of([]) count_of(dict([[\"a\" 1]]) \"a\") evens([1 2 3 4]) sizes([\"ab\"]) xs e none z same(\"a\") s f(1) h)\n",
         "120 1.5 1.5 Some(1) Ada 12\nOk(4) None 1 [2, 4] [2] [1.0, 2.5] [] None 4 a set(1, 2) 2 {a: 1}\n",
     );
     // A value the checker does not know is never reported.

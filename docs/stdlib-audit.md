@@ -1,5 +1,9 @@
 # The standard library, compared
 
+> **Since Rythme 2.0**, each function has one name: the Ruby and REBOL
+> names written below as "(and ...)" were removed, and `rythme fix` writes
+> the Rythme name instead (see the [manual](reference.md#6-standard-library)).
+
 *En français : l'inventaire de la bibliothèque standard de Rythme, comparée à
 celles de Ruby, Python et Elixir : ce qui existe, ce qui a été ajouté après la
 1.0, et ce qui manque exprès. Le manuel ([6](reference.fr.md#6-bibliothèque-standard))

@@ -675,7 +675,6 @@ see `rythme help doc`"#,
         ("Example", "例"),
         ("Nothing public to document.", "文書化する公開の定義はありません。"),
         ("Documentation written by `rythme doc`", "`rythme doc` で作成したドキュメント"),
-        (" Same as: {} (its Ruby names).", " {} と同じ（Ruby での名前）。"),
         ("Example:", "例："),
         (" as {open}{n}{close}", " （{open}{n}{close} として）"),
         (": ", "："),
@@ -951,7 +950,6 @@ A specific function: rythme help map
 特定の関数について：rythme help map
 "#,
         ),
-        ("{alias}  (the Ruby name of `{of}`: the same function)", "{alias}  （`{of}` の Ruby での名前：同じ関数）"),
         (
             r#"pi
   The number π = 3.141592653589793."#,
@@ -977,12 +975,6 @@ See the list of topics with `rythme help`."#,
             r#"  More: rythme help {topic}
 "#,
             r#"  詳しく：rythme help {topic}
-"#,
-        ),
-        (
-            r#"  Same as: {} (its Ruby names)
-"#,
-            r#"  {} と同じ（Ruby での名前）
 "#,
         ),
         (
@@ -1185,15 +1177,6 @@ more: `rythme explain {}`"#,
             r#"
 詳しく：`rythme explain {}`"#,
         ),
-        (
-            r#"
-
-Same as: {} (its Ruby names)"#,
-            r#"
-
-{} と同じ（Ruby での名前）"#,
-        ),
-        ("**{alias}** — the Ruby name of `{of}`: the same function", "**{alias}** — `{of}` の Ruby での名前：同じ関数"),
         ("A value that is there, in an `Option`. The other case is `None`.", "`Option` の中にある値。もう一方のケースは `None`。"),
         ("No value, in an `Option`: what `find`, `first` or `get` give when there is nothing. Handle it with `match` or `unwrap_or`.", "`Option` で値がないこと：何もないときに `find`、`first`、`get` が返すもの。`match` か `unwrap_or` で扱う。"),
         ("The result of an operation that succeeded, in a `Result`. The other case is `Err(error)`.", "`Result` の中の、成功した操作の結果。もう一方のケースは `Err(error)`。"),
@@ -1249,7 +1232,6 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("a block: a function given as the last argument of a call", "ブロック：呼び出しの最後の引数として渡す関数"),
         ("the opposite of `if`", "`if` の逆"),
         ("use another file: `use geometry`, then `geometry.area(2)`", "別のファイルを使う：`use geometry` の後に `geometry.area(2)`"),
-        ("same as {}", "{} と同じ"),
         ("field", "フィールド"),
         ("package", "パッケージ"),
         ("folder", "フォルダー"),
@@ -1938,7 +1920,7 @@ Operators
   x.f(y)                         also the same as f(x y)
   x.f                            the field f of x; if x has none, f(x): xs.sum
   xs                             a chain may go on, each line starting with .
-    .select(even?)
+    .filter(is_even)
     .sum
 
 Functions
@@ -1955,7 +1937,7 @@ Blocks: a function given as the last argument of a call
   xs.each do |x|                 on several lines, finished by `end`
     print(x)
   end
-  xs.select { |x| x > 2 }        with braces
+  xs.filter { |x| x > 2 }        with braces
 
 Conditions (every if has an else)
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
@@ -2015,7 +1997,7 @@ Comments
   x.f(y)                         これも f(x y) と同じ
   x.f                            x のフィールド f。x になければ f(x)：xs.sum
   xs                             チェーンは続けられる（各行は . で始める）
-    .select(even?)
+    .filter(is_even)
     .sum
 
 関数
@@ -2032,7 +2014,7 @@ Comments
   xs.each do |x|                 複数行なら `end` で終える
     print(x)
   end
-  xs.select { |x| x > 2 }        波かっこでも書ける
+  xs.filter { |x| x > 2 }        波かっこでも書ける
 
 条件（if には必ず else がある）
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
@@ -2375,7 +2357,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
   has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
-  ages.each do |name age| print(name age) end   # reject and select too
+  ages.each do |name age| print(name age) end   # filter and reject too
   union(a b)                    # both; for a key in both, b's value wins
 
 A set holds values without repetition, in order.
@@ -2404,7 +2386,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
   has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f はキーと値を受け取る
-  ages.each do |name age| print(name age) end   # reject と select も同様
+  ages.each do |name age| print(name age) end   # filter と reject も同様
   union(a b)                    # 両方。両方にあるキーは b の値が優先
 
 集合は値を重複なしに、順番どおりに持ちます。
@@ -3405,11 +3387,11 @@ no exceptions. What you know from Ruby mostly works:
 
   names = ["Ada" "Grace" "Alan"]
   names.each do |name|
-    puts "Hello, #{name}!"
+    print "Hello, #{name}!"
   end
 
-  [1, 2, 3, 4, 5, 6]
-    .select(even?)
+  [1 2 3 4 5 6]
+    .filter(is_even)
     .map { |x| x * x }
     .sum                         # 56
 
@@ -3417,20 +3399,32 @@ no exceptions. What you know from Ruby mostly works:
   kind = unless adult?(ada) then :minor else :adult
 
 The same as in Ruby
-  calls           puts "hi"   print x, y   assert_eq total, 42
+  calls           print "hi"   print x y   assert_eq total 42
                   (at the start of a statement or a result; see below)
   blocks          xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
                   a block is a function: the same as fn(x) = x * 2
-  method calls    xs.sum   name.upcase   xs.first(2)   xs.include?(3)
-  names with ?    even?   empty?   include?(x)   fn adult?(p) = ...
+  method calls    xs.sum   name.upper   xs.first(2)   xs.contains(3)
+  names with ?    fn adult?(p) = ...   adult?(ada)
   symbols         :ok   :error (compared with ==, used in match)
   texts           "Hello #{name}" (or "Hello {name}"); "\#{" writes #{
   unless          unless cond then a else b
-  Ruby names      puts to_s to_i to_f length size upcase downcase strip
-                  select reject reduce inject uniq each_slice each_cons
-                  each_with_index include? empty? even? odd? any? all?
-                  start_with? end_with? key? lstrip rstrip casecmp?
-                  (rythme help upcase: the function it names)
+
+The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new ones)
+  puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
+  odd? → is_odd, length → len, size → len, upcase → upper, downcase → lower,
+  strip → trim, include? → contains, start_with? → starts_with,
+  end_with? → ends_with, select → filter, reduce → fold, inject → fold,
+  uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
+  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
+  swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
+  chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
+  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
+  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  collect → map, rotate → rotate_by, combination → combinations,
+  permutation → permutations, transform_values → map_values,
+  transform_keys → map_keys, each_pair → each, to_h → dict,
+  subset? → is_subset, disjoint? → is_disjoint, warn → print_error.
 
 What is different
   parentheses     a call inside an expression needs them: x = len(xs),
@@ -3441,7 +3435,7 @@ What is different
   if and unless   always have an else: they give a value; no `return`, the
                   last line of a function is its result
   no classes      records {name: "Ada"} and types: type Shape = Circle(r) | Square(s)
-  no loops        each, map, select, reduce, or a function that calls itself
+  no loops        each, map, filter, fold, or a function that calls itself
   case/when       match value ... end, one case per line: pattern -> result
   hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
                   records {name: "Ada", age: 36}
@@ -3449,10 +3443,10 @@ What is different
 Calls without parentheses
   A statement that starts with a name, followed on its line by the start of
   a value (a number, a text, a symbol, a name, a constructor, not, if,
-  match, fn), is a call: print x, y is print(x y). A do block after the
+  match, fn), is a call: print x y is print(x y). A do block after the
   arguments is given to the call: each xs do |x| ... end. Like Ruby, a [ or
   a - after a space, without a space after the -, starts the arguments too
-  (puts [1, 2], puts -1), except when the code gives the name a value (with
+  (print [1 2], print -1), except when the code gives the name a value (with
   =, as a parameter or in a pattern): then x -1 is x - 1 and xs [0] is
   xs[0], as before. `rythme fmt` writes those as x - 1 and xs[0].
 
@@ -3460,13 +3454,13 @@ Calls without parentheses
   match, the body after the = of a function or a test. Its arguments end
   at else, end, }, ) or the end of the line:
 
-  fn greet(name) = puts "Hello, #{name}!"
-  fn check(ok) = if ok then puts "yes" else puts "no"
+  fn greet(name) = print "Hello, #{name}!"
+  fn check(ok) = if ok then print "yes" else print "no"
   match name
-    "Dr " + rest -> puts "doctor", rest
-    _ -> puts name
+    "Dr " + rest -> print "doctor", rest
+    _ -> print name
   end
-  xs.each { |x| puts x }
+  xs.each { |x| print x }
 
 How x.name works
   x.name reads the field `name` of a record; when x has no such field, it
@@ -3474,10 +3468,9 @@ How x.name works
   first(xs 2). A chain may go on over several lines, each starting with `.`.
 
 When ? is part of a name
-  even?(4), xs.include?(3), fn adult?(p): right after a name, before `(`.
-  even? without `(`: when such a function exists (built-in, or defined with
-  fn in the file). Otherwise value? is the ? that stops on None or Err, and
-  (value)? always is."#,
+  adult?(ada), fn adult?(p): right after a name, before `(`. adult? without
+  `(`: when such a function is defined with fn in the file. Otherwise value?
+  is the ? that stops on None or Err, and (value)? always is."#,
             r#"RUBY から来た人へ
 
 Rythme は Ruby のように読めますが、値は決して変わりません：ミューテーション
@@ -3485,11 +3478,11 @@ Rythme は Ruby のように読めますが、値は決して変わりません�
 
   names = ["Ada" "Grace" "Alan"]
   names.each do |name|
-    puts "Hello, #{name}!"
+    print "Hello, #{name}!"
   end
 
-  [1, 2, 3, 4, 5, 6]
-    .select(even?)
+  [1 2 3 4 5 6]
+    .filter(is_even)
     .map { |x| x * x }
     .sum                         # 56
 
@@ -3497,20 +3490,32 @@ Rythme は Ruby のように読めますが、値は決して変わりません�
   kind = unless adult?(ada) then :minor else :adult
 
 Ruby と同じもの
-  呼び出し        puts "hi"   print x, y   assert_eq total, 42
+  呼び出し        print "hi"   print x y   assert_eq total 42
                   （文や結果の先頭で。下を参照）
   ブロック        xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
                   ブロックは関数：fn(x) = x * 2 と同じ
-  メソッド        xs.sum   name.upcase   xs.first(2)   xs.include?(3)
-  ? 付きの名前    even?   empty?   include?(x)   fn adult?(p) = ...
+  メソッド        xs.sum   name.upper   xs.first(2)   xs.contains(3)
+  ? 付きの名前    fn adult?(p) = ...   adult?(ada)
   シンボル        :ok   :error（== で比較し、match で使う）
   テキスト        "Hello #{name}"（または "Hello {name}"）。"\#{" で #{ と書ける
   unless          unless cond then a else b
-  Ruby の名前     puts to_s to_i to_f length size upcase downcase strip
-                  select reject reduce inject uniq each_slice each_cons
-                  each_with_index include? empty? even? odd? any? all?
-                  start_with? end_with? key? lstrip rstrip casecmp?
-                  （rythme help upcase：その名前が指す関数）
+
+Rythme 1 の Ruby の名前（Rythme 2.0 で削除。rythme fix が新しい名前に書き換えます）
+  puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
+  odd? → is_odd, length → len, size → len, upcase → upper, downcase → lower,
+  strip → trim, include? → contains, start_with? → starts_with,
+  end_with? → ends_with, select → filter, reduce → fold, inject → fold,
+  uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
+  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
+  swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
+  chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
+  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
+  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  collect → map, rotate → rotate_by, combination → combinations,
+  permutation → permutations, transform_values → map_values,
+  transform_keys → map_keys, each_pair → each, to_h → dict,
+  subset? → is_subset, disjoint? → is_disjoint, warn → print_error.
 
 違うところ
   括弧            式の中の呼び出しには必要：x = len(xs)、
@@ -3521,17 +3526,17 @@ Ruby と同じもの
   if と unless    必ず else があり、値を返す。`return` はなく、
                   関数の最後の行がその結果になる
   クラス          レコード {name: "Ada"} と型：type Shape = Circle(r) | Square(s)
-  ループ          each、map、select、reduce、または自分自身を呼ぶ関数
+  ループ          each、map、filter、fold、または自分自身を呼ぶ関数
   case/when       match value ... end。1 行に 1 ケース：pattern -> result
   ハッシュ        dict([[:ada 36]])（シンボルを含め、どんな種類のキーも可）
                   またはレコード {name: "Ada", age: 36}
 
 括弧なしの呼び出し
   名前で始まり、同じ行にその後で値の始まり（数、テキスト、シンボル、名前、
-  コンストラクター、not、if、match、fn）が続く文は呼び出しです：print x, y は
+  コンストラクター、not、if、match、fn）が続く文は呼び出しです：print x y は
   print(x y)。引数の後の do ブロックは呼び出しに渡されます：
   each xs do |x| ... end。Ruby と同じく、空白の後にあり、直後に空白のない
-  [ や - も引数の始まりになります（puts [1, 2]、puts -1）。ただし、コードが
+  [ や - も引数の始まりになります（print [1 2]、print -1）。ただし、コードが
   その名前に値を与えている場合（=、引数、パターンで）は別で、x -1 は x - 1、
   xs [0] は xs[0] のままです。`rythme fmt` はそれらを x - 1、xs[0] と書きます。
 
@@ -3539,13 +3544,13 @@ Ruby と同じもの
   関数やテストの = の後の本体。その引数は else、end、}、)、行の終わりで
   終わります：
 
-  fn greet(name) = puts "Hello, #{name}!"
-  fn check(ok) = if ok then puts "yes" else puts "no"
+  fn greet(name) = print "Hello, #{name}!"
+  fn check(ok) = if ok then print "yes" else print "no"
   match name
-    "Dr " + rest -> puts "doctor", rest
-    _ -> puts name
+    "Dr " + rest -> print "doctor", rest
+    _ -> print name
   end
-  xs.each { |x| puts x }
+  xs.each { |x| print x }
 
 x.name の仕組み
   x.name はレコードのフィールド `name` を読みます。x にそのフィールドが
@@ -3553,10 +3558,9 @@ x.name の仕組み
   xs.first(2) は first(xs 2)。チェーンは複数行に続けられ、各行は `.` で始めます。
 
 ? が名前の一部になるとき
-  even?(4)、xs.include?(3)、fn adult?(p)：名前の直後、`(` の前。
-  `(` のない even?：そういう関数がある（組み込み、またはファイルの中で fn で
-  定義した）とき。それ以外では value? は None や Err で止まる ? で、
-  (value)? は常にそうなります。"#,
+  adult?(ada)、fn adult?(p)：名前の直後、`(` の前。`(` のない adult?：ファイルの
+  中で fn でそういう関数を定義したとき。それ以外では value? は None や Err で
+  止まる ? で、(value)? は常にそうなります。"#,
         ),
         (
             r#"COMING FROM JAVASCRIPT
@@ -10230,22 +10234,6 @@ Tools
 "#,
         ),
         ("unknown option `{bad}` for `rythme version`: the option is --verbose", "`rythme version` に不明なオプション `{bad}`：オプションは --verbose"),
-        (
-            r#"system: {os} {arch}
-languages of the messages: {codes} (now: {now})
-built-in functions: {functions} (and {ruby} Ruby names, {rebol} REBOL names)
-codes: {errors} errors ({e_range}), {warnings} warnings ({w_range})
-JSON output (--format json): version {json}
-program: {exe}
-"#,
-            r#"システム：{os} {arch}
-メッセージの言語：{codes}（現在：{now}）
-組み込み関数：{functions}（と Ruby での名前 {ruby} 個、REBOL での名前 {rebol} 個）
-コード：エラー {errors} 個（{e_range}）、警告 {warnings} 個（{w_range}）
-JSON 出力（--format json）：バージョン {json}
-プログラム：{exe}
-"#,
-        ),
         ("`rythme upgrade` takes no argument, not `{bad}`", "`rythme upgrade` は引数を取らない（`{bad}` は不可）"),
         (
             r#"This is rythme {v} ({exe}).
@@ -10298,26 +10286,13 @@ see `rythme completions --help`"#,
         ),
         ("the argument `{shown}` is not valid UTF-8: Rythme reads only names and words written in UTF-8; rename the file, or give the program its input another way", "引数 `{shown}` は正しい UTF-8 ではありません：Rythme は UTF-8 で書かれた名前と言葉しか読めません。ファイル名を変えるか、別の方法で入力を渡してください"),
         // REBOL: its names, read, the help of its habits, rythme help rebol
-        (" Same as: {} (its REBOL names).", " {} と同じ（REBOL での名前）。"),
-        ("{alias}  (the REBOL name of `{of}`: the same function)", "{alias}  （`{of}` の REBOL での名前：同じ関数）"),
-        (r#"  Same as: {} (its REBOL names)
-"#, r#"  {} と同じ（REBOL での名前）
-"#),
         ("a word given as a value is a symbol, written with `:` before it: `:{word}` (REBOL writes `'{word}`); a text is written with double quotes: \"{word}\"", r#"値として渡す単語はシンボルで、前に `:` を付けて書きます：`:{word}`（REBOL では `'{word}`）。テキストはダブルクォートで書きます："{word}""#),
-        (r#"
-
-Same as: {} (its REBOL names)"#, r#"
-
-{} と同じ（REBOL での名前）"#),
-        ("**{alias}** — the REBOL name of `{of}`: the same function", "**{alias}** — `{of}` の REBOL での名前：同じ関数"),
         ("a file is named by a text: `read(\"notes.txt\")` (REBOL writes `%notes.txt`); `%` gives the remainder of a division: `7 % 3`", r#"ファイルはテキストで指定します：`read("notes.txt")`（REBOL では `%notes.txt`）。`%` は割り算の余りです：`7 % 3`"#),
         ("to give `{name}` a value, write `{name} = ...`: `{name}: value` is how REBOL writes it, but in Rythme a `:` after a name starts its type, as in `total: Int = 10`", r#"`{name}` に値を与えるには `{name} = ...` と書きます：`{name}: 値` は REBOL の書き方ですが、Rythme では名前の後の `:` はその型の始まりです（`total: Int = 10` のように）"#),
         ("`either condition [a] [b]` is written `if condition then a else b`", r#"`either 条件 [a] [b]` は `if 条件 then a else b` と書きます"#),
         ("functions are written `fn name(x) = x * 2`, without parameters `fn hello() = print(\"hi\")`, and anonymous ones `fn(x) = x * 2`", r#"関数は `fn name(x) = x * 2`、引数なしなら `fn hello() = print("hi")`、無名関数は `fn(x) = x * 2` と書きます"#),
-        ("`print` writes a whole line: build the text first, with `\"{{a}}{{b}}\"` or `rejoin([a b])`", r#"`print` は 1 行まるごと書きます：先にテキストを組み立ててください（`"{{a}}{{b}}"` か `rejoin([a b])`）"#),
         ("Rythme has no loops. Work on the whole list (`each`, `map`, `filter`, `fold`, `1..10`), or write a recursive function. See `rythme help functional`.", r#"Rythme にはループがありません。リスト全体を扱うか（`each`、`map`、`filter`、`fold`、`1..10`）、再帰関数を書いてください。`rythme help functional` を参照。"#),
         ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default", r#"Rythme ではエラーは値です：失敗するかもしれない操作は `Ok(値)` か `Err(メッセージ)` を返します。`unwrap_or(結果 既定値)` で既定値を残せます"#),
-        ("`exit()` stops the program (`quit` too)", r#"`exit()` でプログラムを止めます（`quit` も同じ）"#),
         ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"`make` はありません：レコードを直接書いてください（`{{name: "Ada", age: 36}}`）、または変更したコピー（`{{..person, age: 37}}`）"#),
         ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"`get(list i)` と書いてください：Option で、位置は 0 から数えます（`get(xs 1)` は 2 番目の要素）。`xs[1]` は要素がないとプログラムを止めます"#),
         ("`rythme help builtins` lists every built-in function, and `help(f)` explains one", r#"`rythme help builtins` ですべての組み込み関数を一覧でき、`help(f)` で 1 つを説明します"#),
@@ -10328,16 +10303,16 @@ that say what they do, one word to read a file or a web page, values that
 can be printed and read again. Rythme keeps that spirit, with values that
 never change and errors that are values:
 
-  page = read("https://example.com")       # read http://example.com
-  write("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = ask("Your name? ")                # name: ask "Your name? "
-  print(rejoin(["Hello, " name "!"]))    # print rejoin ["Hello, " name "!"]
-  [1 2 3] |> probe |> sum |> print       # probe shows [1, 2, 3], then 6
+  page = read("https://example.com")          # read http://example.com
+  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
+  name = input("Your name? ")                 # name: ask "Your name? "
+  print(join(["Hello, " name "!"]))           # print rejoin ["Hello, " name "!"]
+  [1 2 3] |> debug |> sum |> print            # probe shows [1, 2, 3], then 6
 
 The same as in REBOL
-  words that say what they do   print probe ask read write now random
-  names with ?                  length? empty? exists? found? none? zero?
-                                even? odd? (a question gives true or false)
+  words that say what they do   print debug input read write_file now random
+  questions                     is_empty file_exists is_some is_none is_zero
+                                is_even is_odd (a question gives true or false)
   symbols                       :ok, like 'ok in REBOL (a word as a value)
   blocks without commas         [1 2 3], f(a b), print a b, {name: "Ada" age: 36};
                                 first, last, reverse, sort, unique (first and
@@ -10345,11 +10320,14 @@ The same as in REBOL
   help                          help(map), rythme help map; rythme help
                                 builtins lists every function, as what does
 
-REBOL names, exactly the same functions (rythme help probe: the function it names)
-  probe ask form mold rejoin length? uppercase lowercase foreach map_each
-  remove_each found? none? write exists? info? delete make_dir enbase
-  debase dehex wait quit. read gives the text of a file, or of a web
-  address. A REBOL name with a - is written with _: remove_each.
+The REBOL names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new ones)
+  probe → debug, ask → input, form → text, mold → inspect, rejoin → join,
+  length? → len, uppercase → upper, lowercase → lower, foreach → each,
+  map_each → map, remove_each → reject, found? → is_some, none? → is_none,
+  write → write_file, exists? → file_exists, info? → file_info,
+  delete → delete_file, make_dir → create_folder, enbase → base64_encode,
+  debase → base64_decode, dehex → url_decode, wait → sleep, quit → exit.
+  read gives the text of a file, or of a web address.
 
 What is written differently
   x: 10                         x = 10 (x: Int = 10 gives its type too)
@@ -10361,7 +10339,7 @@ What is written differently
                                 it always has an else
   loop 3 [...], repeat i 3 [...]
                                 (1..3).each do |i| ... end
-  foreach x xs [...]            foreach xs do |x| ... end, or xs.each(f)
+  foreach x xs [...]            each xs do |x| ... end, or xs.each(f)
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada", age: 36}
@@ -10379,16 +10357,16 @@ REBOL は、言語が小さくても多くのことができると示しまし�
 少しの単語、ファイルも Web ページも 1 つの単語で読めること、表示してまた読み
 込める値。Rythme はその精神を受け継ぎ、値は決して変わらず、エラーも値です：
 
-  page = read("https://example.com")       # read http://example.com
-  write("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = ask("お名前は？")                 # name: ask "お名前は？"
-  print(rejoin(["こんにちは、" name "！"]))  # print rejoin [...]
-  [1 2 3] |> probe |> sum |> print       # probe は [1, 2, 3] を表示、次に 6
+  page = read("https://example.com")          # read http://example.com
+  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
+  name = input("お名前は？")                  # name: ask "お名前は？"
+  print(join(["こんにちは、" name "！"]))     # print rejoin [...]
+  [1 2 3] |> debug |> sum |> print            # probe は [1, 2, 3] を表示、次に 6
 
 REBOL と同じもの
-  わかりやすい単語              print probe ask read write now random
-  ? の付く名前                  length? empty? exists? found? none? zero?
-                                even? odd?（質問は true か false を返す）
+  わかりやすい単語              print debug input read write_file now random
+  質問                          is_empty file_exists is_some is_none is_zero
+                                is_even is_odd（質問は true か false を返す）
   シンボル                      :ok、REBOL の 'ok と同じ（値としての単語）
   カンマのいらないブロック      [1 2 3]、f(a b)、print a b、{name: "Ada" age: 36}。
                                 first、last、reverse、sort、unique（first と
@@ -10396,11 +10374,14 @@ REBOL と同じもの
   ヘルプ                        help(map)、rythme help map。rythme help
                                 builtins で what のようにすべての関数を一覧
 
-REBOL での名前、まったく同じ関数（rythme help probe：その名前が指す関数）
-  probe ask form mold rejoin length? uppercase lowercase foreach map_each
-  remove_each found? none? write exists? info? delete make_dir enbase
-  debase dehex wait quit。read はファイルか Web アドレスのテキストを返し
-  ます。- の付く REBOL の名前は _ で書きます：remove_each。
+Rythme 1 の REBOL の名前（Rythme 2.0 で削除。rythme fix が新しい名前に書き換えます）
+  probe → debug, ask → input, form → text, mold → inspect, rejoin → join,
+  length? → len, uppercase → upper, lowercase → lower, foreach → each,
+  map_each → map, remove_each → reject, found? → is_some, none? → is_none,
+  write → write_file, exists? → file_exists, info? → file_info,
+  delete → delete_file, make_dir → create_folder, enbase → base64_encode,
+  debase → base64_decode, dehex → url_decode, wait → sleep, quit → exit.
+  read はファイルか Web アドレスのテキストを返します。
 
 書き方が違うもの
   x: 10                         x = 10（x: Int = 10 で型も書ける）
@@ -10412,7 +10393,7 @@ REBOL での名前、まったく同じ関数（rythme help probe：その名前
                                 必ず else がある
   loop 3 [...], repeat i 3 [...]
                                 (1..3).each do |i| ... end
-  foreach x xs [...]            foreach xs do |x| ... end、または xs.each(f)
+  foreach x xs [...]            each xs do |x| ... end、または xs.each(f)
   f a b                         f(a b)、または行頭で f a b
   ; コメント                    # コメント
   obj/field, make object! [...] obj.field、そしてレコード
@@ -11215,6 +11196,35 @@ Lists
         (
             r##"Essentials (with an example each: rythme help essentials)"##,
             r##"基本の関数（それぞれの例：rythme help essentials）"##,
+        ),
+        // Rythme 2.0: one name for each function
+        (
+            r#"`{name}` was removed in Rythme 2.0: use `{new}`"#,
+            r#"`{name}` は Rythme 2.0 で削除されました：`{new}` を使ってください"#,
+        ),
+        (
+            r#"`exit()` stops the program"#,
+            r#"`exit()` はプログラムを止めます"#,
+        ),
+        (
+            r#"`print` writes a whole line: build the text first, with `"{{a}}{{b}}"` or `join([a b] "")`"#,
+            r#"`print` は 1 行まるごと書きます：先にテキストを組み立ててください（`"{{a}}{{b}}"` か `join([a b] "")`）"#,
+        ),
+        (
+            r#"system: {os} {arch}
+languages of the messages: {codes} (now: {now})
+built-in functions: {functions}
+codes: {errors} errors ({e_range}), {warnings} warnings ({w_range})
+JSON output (--format json): version {json}
+program: {exe}
+"#,
+            r#"システム：{os} {arch}
+メッセージの言語：{codes}（現在：{now}）
+組み込み関数：{functions}
+コード：エラー {errors} 個（{e_range}）、警告 {warnings} 個（{w_range}）
+JSON 出力（--format json）：バージョン {json}
+プログラム：{exe}
+"#,
         ),
     ],
 }
