@@ -2062,7 +2062,14 @@ fn call_given2(it: &mut Interp, f: &str, g: &Value, x: Value, y: Value, span: Sp
 
 /// Calls a function that must answer true or false.
 fn test(it: &mut Interp, f: &Value, x: &Value, name: &str, span: Span) -> Fallible<bool> {
-    match call_given1(it, name, f, x.clone(), span)? {
+    given_arity(name, f, 1, span)?;
+    tested(it, f, x, name, span)
+}
+
+/// `test` for a function whose number of arguments was checked already
+/// (before the first call of a loop: it is the same for every element).
+fn tested(it: &mut Interp, f: &Value, x: &Value, name: &str, span: Span) -> Fallible<bool> {
+    match it.call1(f, x.clone(), span)? {
         Value::Bool(b) => Ok(b),
         other => Err(wrong_return(name, BOOL, &other.describe(), span)),
     }
@@ -3529,8 +3536,11 @@ fn map(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     match &a[0] {
         Value::List(l) => {
             let mut out = Vec::with_capacity(l.len());
+            if !l.is_empty() {
+                given_arity("map", &f, 1, span)?;
+            }
             for x in l.iter() {
-                out.push(call_given1(it, "map", &f, x.clone(), span)?);
+                out.push(it.call1(&f, x.clone(), span)?);
             }
             Ok(Value::list(out))
         }
@@ -3565,8 +3575,11 @@ fn filter(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     };
     let f = func(a, 1, "filter", span)?;
     let mut out = Vec::new();
+    if !l.is_empty() {
+        given_arity("filter", &f, 1, span)?;
+    }
     for x in l.iter() {
-        if test(it, &f, x, "filter", span)? {
+        if tested(it, &f, x, "filter", span)? {
             out.push(x.clone());
         }
     }
@@ -3600,8 +3613,11 @@ fn fold(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let l = list(a, 0, "fold", span)?;
     let f = func(a, 2, "fold", span)?;
     let mut acc = a[1].clone();
+    if !l.is_empty() {
+        given_arity("fold", &f, 2, span)?;
+    }
     for x in l.iter() {
-        acc = call_given2(it, "fold", &f, acc, x.clone(), span)?;
+        acc = it.call2(&f, acc, x.clone(), span)?;
     }
     Ok(acc)
 }
