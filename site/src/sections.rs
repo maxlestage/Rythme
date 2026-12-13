@@ -81,7 +81,7 @@ pub const PUBLISH: [&str; 5] =
     ["rythme check . && rythme test .", "rythme login", "rythme publish --dry-run", "rythme publish", "rythme yank hello@0.1.0"];
 
 /// The registry of packages, used when nothing else is given.
-pub const REGISTRY: &str = "https://rythme-paquets-8920fc92f8df.herokuapp.com";
+pub const REGISTRY: &str = "https://rythme-paquets.onrender.com";
 
 /// Where the packages come from, in the order Rythme looks and of `Sections::pkg_source`.
 pub const SOURCES: [&str; 5] = [

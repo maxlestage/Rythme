@@ -5381,14 +5381,14 @@ Rythme and what its conventions are.
 
 The **registry** finds and shares packages by name, beside the dependencies
 from a git repository or a folder (see [7.7](#77-projects-and-packages)).
-It is a server, `https://rythme-paquets-8920fc92f8df.herokuapp.com`, whose
+It is a server, `https://rythme-paquets.onrender.com`, whose
 code is in [`registry/`](../registry) of this repository: its pages show
 each package, and are where accounts and their API tokens are made.
 
 ```text
 $ rythme search vectors
 mathlib 1.2.0   Vectors, matrices and a few numbers
-1 package(s) found for `vectors` in https://rythme-paquets-8920fc92f8df.herokuapp.com
+1 package(s) found for `vectors` in https://rythme-paquets.onrender.com
 More about one: `rythme info mathlib`; add it to a project: `rythme add mathlib`
 $ rythme add mathlib
 Installing the dependencies of `hello`
@@ -5457,7 +5457,7 @@ registry and the checksum of its archive:
 [[package]]
 name = "mathlib"
 version = "1.2.0"
-registry = "https://rythme-paquets-8920fc92f8df.herokuapp.com"
+registry = "https://rythme-paquets.onrender.com"
 checksum = "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 ```
 
@@ -5471,7 +5471,7 @@ for a package index (with `index`, `git` and `commit`) are still read.
 
 **Which registry.** In this order: `registry = "..."` at the top of
 `rythme.toml`, the variable `RYTHME_REGISTRY`, and otherwise
-`https://rythme-paquets-8920fc92f8df.herokuapp.com`. Its address uses
+`https://rythme-paquets.onrender.com`. Its address uses
 `https://` (`http://` only on this computer: `127.0.0.1` or `localhost`).
 A project that gives `index = "..."`, or the variable `RYTHME_INDEX` when
 `RYTHME_REGISTRY` is not set, uses a package index instead (below).
@@ -5498,7 +5498,7 @@ per registry, a file that only its owner can read:
 
 ```toml
 # The API tokens of `rythme login`, one per registry. Keep this file private.
-"https://rythme-paquets-8920fc92f8df.herokuapp.com" = "..."
+"https://rythme-paquets.onrender.com" = "..."
 ```
 
 `rythme logout` removes the token of the registry. The variable
@@ -5524,7 +5524,7 @@ them. Exit code 0 when the package is published (or ready, with
 
 ```text
 $ rythme publish --dry-run
-Checking `shapes` 0.1.0 before publishing it on https://rythme-paquets-8920fc92f8df.herokuapp.com
+Checking `shapes` 0.1.0 before publishing it on https://rythme-paquets.onrender.com
 Running `rythme check`
 ✓ src/main.ry: no problems found
 ✓ src/greeting.ry: no problems found
@@ -5541,7 +5541,7 @@ The archive shapes-0.1.0.tar.gz: 5 file(s), 640 bytes
   src/main.ry (103 bytes)
   tests/greeting_test.ry (140 bytes)
   checksum: sha256:3bbc4536b53490693a92ec61478b4159cb2f144cbff1c205e0bdd0a43258fe0b
-Nothing was sent (--dry-run): `rythme publish` sends it to https://rythme-paquets-8920fc92f8df.herokuapp.com
+Nothing was sent (--dry-run): `rythme publish` sends it to https://rythme-paquets.onrender.com
 ```
 
 A published version never changes: to fix one, publish a new version. Every
