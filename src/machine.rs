@@ -20,7 +20,7 @@ use crate::lsp::json::{obj, Json};
 use crate::source::{self, Span};
 
 /// The version of the JSON documents: it changes only if a field is removed
-/// or changes meaning, which 1.x never does.
+/// or changes meaning, which 2.x never does.
 pub const VERSION: u32 = 1;
 
 /// How a command shows what it found.

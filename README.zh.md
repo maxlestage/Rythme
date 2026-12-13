@@ -142,12 +142,12 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 
 ## 稳定性承诺
 
-Rythme 1.0 遵循[语义化版本](https://semver.org/lang/zh-CN/)。在所有 1.x
+Rythme 2.0 遵循[语义化版本](https://semver.org/lang/zh-CN/)。在所有 2.x
 版本中：能运行的程序会继续运行，输出相同（输入相同时），退出码也相同；错误和
 警告代码（`E003`、`W004`……）的含义不变；要移除的功能会先给出警告，至少持续
-一个完整的次版本，并且只会在 2.0 中移除。可能变化的是消息的措辞、性能，以及
+一个完整的次版本，并且只会在 3.0 中移除。可能变化的是消息的措辞、性能，以及
 `rythme check` 的新警告。详情见[英文 README](README.md#stability-promise)，
-1.0 的内容见 [`CHANGELOG.md`](CHANGELOG.md)。
+2.0 的内容见 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ## 许可证
 

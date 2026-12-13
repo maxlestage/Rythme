@@ -11,7 +11,7 @@ says the same at length. To *write Rythme programs* instead, read
 A small, purely functional language with help everywhere: simpler than
 Python, safe like Rust (no null, no exceptions, values never change), with
 Rust-style diagnostics that have a stable code (`E001`...`E027`,
-`W001`...`W011`) explained by `rythme explain CODE`. Version 1.x has a
+`W001`...`W011`) explained by `rythme explain CODE`. Version 2.x has a
 [stability promise](README.md#stability-promise): add, never break.
 
 ## Build and test
@@ -76,7 +76,7 @@ After a change to the interpreter: `bench/run.sh` before and after.
   `help::CODES` and its translations.
 - **The checker has zero false positives.** When it is not sure, it says
   nothing: a correct program is never rejected.
-- **Stability (1.x).** No change of behavior or of existing output; only new
+- **Stability (2.x).** No change of behavior or of existing output; only new
   commands, options, functions, fields of the JSON output (version 1) and
   messages. No new keyword or syntax unless nothing simpler works.
 - **No new dependencies** unless clearly justified (the interpreter depends

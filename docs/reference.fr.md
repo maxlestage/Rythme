@@ -19,10 +19,11 @@ qu'il affiche réellement, messages d'erreur compris, suivi du code de sortie
 quand il compte. Si une règle et l'interpréteur ne sont pas d'accord, c'est
 l'interpréteur qui a raison et ce manuel qui a un bug.
 
-**Stabilité.** Rythme 1.0 est la première version stable. Ce que décrit ce
-manuel (la syntaxe, les valeurs, les règles d'évaluation, les fonctions
-intégrées, les codes d'erreur et d'avertissement, `rythme.toml` et les
-commandes) vaut pour toutes les versions 1.x, comme le dit la [promesse de
+**Stabilité.** Rythme 1.0 a été la première version stable, et Rythme 2.0 la
+première à retirer des choses (voir [6](#6-bibliothèque-standard)). Ce que
+décrit ce manuel (la syntaxe, les valeurs, les règles d'évaluation, les
+fonctions intégrées, les codes d'erreur et d'avertissement, `rythme.toml` et
+les commandes) vaut pour toutes les versions 2.x, comme le dit la [promesse de
 stabilité](../README.fr.md#promesse-de-stabilité) : les versions suivantes y
 ajoutent, et ce qui doit être retiré donne d'abord un avertissement pendant
 une version mineure entière. La formulation des messages montrés dans les
@@ -4515,7 +4516,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn` | `apprendre`, `tutorial`, `tutoriel` | la visite guidée : les 13 sujets dans l'ordre, avec une pause après chacun quand elle tourne dans un terminal |
-| `version` | `--version`, `-V` | affiche `rythme 1.0.0` |
+| `version` | `--version`, `-V` | affiche `rythme 2.0.0` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -4717,7 +4718,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 1.0.0 — :help pour l'aide, :quit pour quitter
+Rythme 2.0.0 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"

@@ -2,15 +2,23 @@
 
 All notable changes to Rythme are written down here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Rythme follows
-[semantic versioning](https://semver.org): from 1.0 on, the
-[stability promise](README.md#stability-promise) says what a 1.x version may
-and may not change.
+[semantic versioning](https://semver.org): the
+[stability promise](README.md#stability-promise) says what a version may and
+may not change within 2.x (and said it for 1.x).
 
 *En français : le journal des modifications de Rythme. La version 1.0 réunit
 tout ce qui suit ; la [promesse de stabilité](README.fr.md#promesse-de-stabilité)
-dit ce qu'une version 1.x peut changer ou non.*
+dit ce qu'une version 2.x peut changer ou non.*
 
 ## [Unreleased]
+
+## [2.0.0] - 2026-12-13
+
+Rythme 2.0 is simpler: one name for each function and one way for each thing,
+a short `rythme help` for a newcomer, the essentials of the language, and
+READMEs and a website that start in one minute. Programs written for 1.x
+that use a removed name get an error that says what to write, and
+`rythme fix` rewrites them.
 
 ### Rythme 2.0 (breaking): one name for each function
 
@@ -1264,7 +1272,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.0.0
 [1.2.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.2.0
 [1.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.1.0
 [1.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.0.0

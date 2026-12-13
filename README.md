@@ -424,7 +424,7 @@ Details in [`site/README.md`](site/README.md#heroku).
 
 ## Status
 
-Rythme 1.0 is a complete, tested language: the interpreter, the checker, the
+Rythme 2.0 is a complete, tested language: the interpreter, the checker, the
 formatter, the language server, the editors, the playground, the manual and
 messages in eight languages. What it contains is in
 [`CHANGELOG.md`](CHANGELOG.md); ideas for what comes next are at the end of
@@ -468,8 +468,10 @@ messages in eight languages. What it contains is in
 
 ## Stability promise
 
-Rythme follows [semantic versioning](https://semver.org). For every 1.x
-version (1.0, 1.1, 1.2...):
+Rythme follows [semantic versioning](https://semver.org). Rythme 2.0 removed
+the second names of functions and the functions that did what another way
+already does: `rythme fix` rewrites a program of 1.x (see
+[`CHANGELOG.md`](CHANGELOG.md)). For every 2.x version (2.0, 2.1, 2.2...):
 
 - **A program that runs keeps running, with the same output.** The same
   program, given the same input (arguments, files, standard input, clock),
@@ -485,10 +487,10 @@ version (1.0, 1.1, 1.2...):
   added, never reused.
 - **Nothing disappears without notice.** A feature to be removed is first
   *deprecated*: it keeps working and gives a warning, with the way to
-  replace it, during at least one whole minor version (deprecated in 1.3,
-  still there and warning in all of 1.4). Removals only happen in a 2.0.
+  replace it, during at least one whole minor version (deprecated in 2.1,
+  still there and warning in all of 2.2). Removals only happen in a 3.0.
 
-What may change in a 1.x version:
+What may change in a 2.x version:
 
 - the wording of messages, hints and help pages, in every language (rely on
   the codes, not on the text);

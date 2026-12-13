@@ -388,7 +388,7 @@ Détails dans [`site/README.md`](site/README.md#heroku).
 
 ## État
 
-Rythme 1.0 est un langage complet et testé : l'interpréteur, le vérificateur,
+Rythme 2.0 est un langage complet et testé : l'interpréteur, le vérificateur,
 le formateur, le serveur de langage, les éditeurs, le bac à sable, le manuel
 et des messages en huit langues. Son contenu est décrit dans
 [`CHANGELOG.md`](CHANGELOG.md) ; des idées pour la suite sont à la fin de
@@ -439,8 +439,11 @@ et des messages en huit langues. Son contenu est décrit dans
 
 ## Promesse de stabilité
 
-Rythme suit le [versionnage sémantique](https://semver.org/lang/fr/). Pour
-toutes les versions 1.x (1.0, 1.1, 1.2...) :
+Rythme suit le [versionnage sémantique](https://semver.org/lang/fr/). Rythme
+2.0 a retiré les seconds noms des fonctions et les fonctions qui faisaient ce
+qu'une autre façon fait déjà : `rythme fix` réécrit un programme de la 1.x
+(voir [`CHANGELOG.md`](CHANGELOG.md)). Pour toutes les versions 2.x (2.0,
+2.1, 2.2...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même
   sortie.** Le même programme, avec les mêmes entrées (arguments, fichiers,
@@ -459,10 +462,10 @@ toutes les versions 1.x (1.0, 1.1, 1.2...) :
 - **Rien ne disparaît sans prévenir.** Ce qui doit être retiré est d'abord
   *déprécié* : cela continue de fonctionner et donne un avertissement, avec
   la façon de le remplacer, pendant au moins une version mineure entière
-  (déprécié en 1.3, encore là et signalé pendant toute la 1.4). Les retraits
-  n'arrivent que dans une 2.0.
+  (déprécié en 2.1, encore là et signalé pendant toute la 2.2). Les retraits
+  n'arrivent que dans une 3.0.
 
-Ce qui peut changer dans une version 1.x :
+Ce qui peut changer dans une version 2.x :
 
 - la formulation des messages, des conseils et des pages d'aide, dans toutes
   les langues (comptez sur les codes, pas sur le texte) ;

@@ -147,15 +147,15 @@ comandi sono gli stessi in tutte le lingue. Nella modalità interattiva,
 
 ## Promessa di stabilità
 
-Rythme 1.0 segue il [versionamento semantico](https://semver.org/lang/it/).
-In tutte le versioni 1.x: un programma che funziona continua a funzionare,
+Rythme 2.0 segue il [versionamento semantico](https://semver.org/lang/it/).
+In tutte le versioni 2.x: un programma che funziona continua a funzionare,
 con lo stesso output (a parità di input) e lo stesso codice di uscita; i
 codici di errore e di avviso (`E003`, `W004`...) mantengono il loro
 significato; una funzionalità da togliere riceve prima un avviso per almeno
-una versione minore intera, e viene tolta solo nella 2.0. Possono cambiare
+una versione minore intera, e viene tolta solo nella 3.0. Possono cambiare
 la formulazione dei messaggi, le prestazioni e i nuovi avvisi di
 `rythme check`. Dettagli nel [README in inglese](README.md#stability-promise),
-il contenuto della 1.0 in [`CHANGELOG.md`](CHANGELOG.md).
+il contenuto della 2.0 in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licenza
 
