@@ -12,6 +12,28 @@ dit ce qu'une version 2.x peut changer ou non.*
 
 ## [Unreleased]
 
+### Performance
+
+- **Values move at their last use instead of being copied**, printing the
+  same: the virtual machine finds, for each function, which registers are
+  still read after each instruction; a local name copied where nothing
+  reads it again (the arguments of `insert(l x)`, `size(l) + size(r)`, a
+  call in tail position) moves to its new register, a constructor pattern
+  (`Node(l v r)`) moves the fields of a value that nothing else shares, and
+  `{..r a: x}` updates the record in place when `r` is not read after it.
+  Fewer counts of references go up and down, and less memory is touched.
+  Code prepared for the debugger keeps its copies, so it shows the same
+  local names. Also: a constructor called last builds its value without a
+  copy of the constructor, a built-in function given to `map` or `filter`
+  (`map(upper)`) is called without going through the general path of
+  calls, and `map`, `filter` and `fold` check the number of arguments of
+  the function given once instead of before each call. `bench/` (best time,
+  this machine): `bst` 0.75 s to 0.43 s, `records` 0.15 s to 0.11 s,
+  `match` 0.26 s to 0.20 s, `local` −9 %, `closures` −6 %, `count` and
+  `text` −4 %, the others the same; in instructions, `records` −28 %,
+  `bst` −18 %, `pipeline` −10 %, `closures` −8 %, `local` −8 %, `match`
+  −6 %, `count`, `append` and `sort` −5 %.
+
 ## [2.0.0] - 2026-12-13
 
 Rythme 2.0 is simpler: one name for each function and one way for each thing,
