@@ -52,7 +52,7 @@ fn very_deep_values_can_be_built_shown_compared_and_freed() {
         "type L = Nil | Cons(head tail)\nfn build(0 acc) = acc\nfn build(n acc) = build(n - 1 Cons(n acc))\nxs = build(300000 Nil)\nys = build(300000 Nil)\nprint(len(text(xs)) xs == ys len(unique([xs ys])))",
         "3788898 true 1",
     );
-    ok("fn b(0 acc) = acc\nfn b(n acc) = b(n - 1 [n acc])\nprint(len(text(b(300000, []))))", "2888897");
+    ok("fn b(0 acc) = acc\nfn b(n acc) = b(n - 1 [n acc])\nprint(len(text(b(300000, []))))", "2588897");
 }
 
 #[test]

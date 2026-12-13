@@ -100,7 +100,7 @@ fn sets_hold_values_once() {
         "set(1 2 3 4) set(2 3) set(1) set(4)",
     );
     ok("print(is_subset(set([1]) set([1 2])) is_subset(set([1 3]) set([1 2])) is_subset(set() set()))", "true false true");
-    ok("print(map(set([1 2 3]) fn(x) = x % 2) filter(set([1 2 3]) is_odd) set([[1], [1], []]))", "set(0 1) set(1 3) set([], [1])");
+    ok("print(map(set([1 2 3]) fn(x) = x % 2) filter(set([1 2 3]) is_odd) set([[1], [1], []]))", "set(0 1) set(1 3) set([] [1])");
     ok("print(set([1 2]) == set([2 1]) set([1 2]) < set([1 3]) set([1]) < set([1 0]))", "true true false");
     ok("print(type_of(set()) type_of(dict()) set([set([2]) set([1])]))", "Set Dict set(set(1) set(2))");
     // Values of different kinds, in the order of their kinds.

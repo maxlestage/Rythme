@@ -22,7 +22,7 @@ fn reading_tables() {
         "Ok([[\"a\" \"b, c\" \"say \\\"hi\\\"\"] [\"two\\r\\nlines\" \"x\" \"\"]])",
     );
     // Empty texts and empty lines give no rows; a line with "" is a row of one empty field.
-    ok("print(csv_parse(\"\") csv_parse(\"\\n\\n\") csv_parse(\"a\\n\\n\\\"\\\"\\nb\"))", "Ok([]) Ok([]) Ok([[\"a\"], [\"\"], [\"b\"]])");
+    ok("print(csv_parse(\"\") csv_parse(\"\\n\\n\") csv_parse(\"a\\n\\n\\\"\\\"\\nb\"))", "Ok([]) Ok([]) Ok([[\"a\"] [\"\"] [\"b\"]])");
     // Spaces are kept; an empty field at the end of a line is a field.
     ok("print(csv_parse(\" a , b ,\"))", "Ok([[\" a \" \" b \" \"\"]])");
     // Another separator; the comma is then an ordinary character.

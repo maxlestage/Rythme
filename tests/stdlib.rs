@@ -226,7 +226,7 @@ fn whole_numbers_without_limit() {
     );
     ok(
         "print(to_json({n: 2 ** 70}) parse_json(\"[123456789012345678901234567890, -1e400]\"))",
-        "{\"n\": 1180591620717411303424} Ok([123456789012345678901234567890, -inf])",
+        "{\"n\": 1180591620717411303424} Ok([123456789012345678901234567890 -inf])",
     );
     ok(
         "print(unique([2 ** 70 2.0 ** 70 2 ** 70 + 1]) type_of(2 ** 70) 2 ** 70 == 1180591620717411303424)",
@@ -386,7 +386,7 @@ fn option_and_result_helpers() {
 #[test]
 fn json_reading() {
     ok("print(parse_json(\"[1, 2.5, -3e2, true, false, null, \\\"x\\\"]\"))", "Ok([1 2.5 -300.0 true false None \"x\"])");
-    ok("print(parse_json(\" \\{\\\"a\\\": \\{\\\"b\\\": [\\{\\}, []]\\}, \\\"c d\\\": 1\\} \"))", "Ok({a: {b: [{}, []]} \"c d\": 1})");
+    ok("print(parse_json(\" \\{\\\"a\\\": \\{\\\"b\\\": [\\{\\}, []]\\}, \\\"c d\\\": 1\\} \"))", "Ok({a: {b: [{} []]} \"c d\": 1})");
     ok("print(parse_json(\"\\\"\\\\u00e9\\\\ud83d\\\\ude00\\\\n\\\\\\\"\\\"\") |> unwrap |> len)", "4");
     ok("print(parse_json(\"12345678901234567890\") parse_json(\"-0\") parse_json(\"\\u{feff}1\"))", "Ok(12345678901234567890) Ok(0) Ok(1)");
     for (json, error) in [
@@ -676,7 +676,7 @@ fn dates_and_encodings_added_after_one_point_zero() {
     ok("print(url_encode(\"~a-b_c.d/e\") is_err(url_decode(\"%2\")) is_err(url_decode(\"%zz\")) url_decode(\"a+b%20c\") is_err(url_decode(\"%FF\")))", "~a-b_c.d%2Fe true true Ok(\"a+b c\") true");
     ok(
         "print(linspace(1 2 1) linspace(0 1 0) linspace(0 -1 3) correlation([1 2 3] [3 2 1]) covariance([1 2] [1 2]))",
-        "[1.0] [] [0.0, -0.5, -1.0] -1.0 0.25",
+        "[1.0] [] [0.0 -0.5 -1.0] -1.0 0.25",
     );
     fails("correlation([1 1] [1 2])", "E023");
     fails("covariance([1], [1])", "E023");

@@ -1958,7 +1958,7 @@ fn sorting_uses_a_consistent_order() {
 fn some_value(rng: &mut Rng, it: &Interp, depth: usize) -> Value {
     const CHARS: &[char] = &['a', 'Z', ' ', '"', '\\', '{', '}', '\n', '\t', '\r', '\0', '\u{1}', 'é', '\u{301}', '👍', '#', '\u{feff}'];
     let text = |rng: &mut Rng| -> String { (0..rng.below(6)).map(|_| CHARS[rng.below(CHARS.len())]).collect() };
-    match rng.below(if depth == 0 { 6 } else { 10 }) {
+    match rng.below(if depth == 0 { 6 } else { 12 }) {
         0 => Value::Int(some_int(rng)),
         1 => Value::Float(Some(some_float(rng)).filter(|f| f.is_finite()).unwrap_or(0.25)),
         2 => Value::Text(text(rng).into()),
@@ -1978,7 +1978,7 @@ fn some_value(rng: &mut Rng, it: &Interp, depth: usize) -> Value {
             Value::Record(std::rc::Rc::new(r))
         }
         8 => it.some(some_value(rng, it, depth - 1)),
-        _ => {
+        9 => {
             let inner = some_value(rng, it, depth - 1);
             if rng.chance(50) {
                 it.ok(inner)
@@ -1986,6 +1986,17 @@ fn some_value(rng: &mut Rng, it: &Interp, depth: usize) -> Value {
                 it.err(inner)
             }
         }
+        // Elements that start with `-` or `[`: a space separates them.
+        _ => Value::list(
+            (0..rng.below(5))
+                .map(|_| match rng.below(4) {
+                    0 => Value::Int(-1 - (rng.next() % 1000) as i64),
+                    1 => Value::Float(-0.5 - (rng.next() % 100) as f64),
+                    2 => Value::list(Vec::new()),
+                    _ => some_value(rng, it, depth - 1),
+                })
+                .collect(),
+        ),
     }
 }
 
@@ -2002,6 +2013,31 @@ fn values_read_back_from_their_text_are_the_same() {
         let back = it.globals.get(&Sym::new("value")).unwrap();
         assert_eq!(back.repr(), v.repr(), "{code:?}");
         assert!(back.equals(&v), "{code:?}");
+        // No comma, outside of texts: a space separates the elements.
+        if !v.repr().contains('"') {
+            assert!(!v.repr().contains(','), "{code:?}");
+        }
+    }
+}
+
+/// Two values written one after the other, as `print` shows them, are read
+/// back as two elements of a list and two arguments of a call.
+#[test]
+fn values_written_side_by_side_are_read_back_apart() {
+    let mut rng = Rng(22);
+    for _ in 0..10_000 {
+        let (a, b) = (some_value(&mut rng, &Interp::new(), 3), some_value(&mut rng, &Interp::new(), 3));
+        let both = Value::list(vec![a.clone(), b.clone()]);
+        let code = format!("value = [{} {}]\ncall = list_of({} {})\nfn list_of(a b) = [a b]\n", a.repr(), b.repr(), a.repr(), b.repr());
+        let file = source::add("side.ry", &code);
+        let items = lexer::lex(&code, file).and_then(parser::parse).unwrap_or_else(|d| panic!("{code:?}: {}", d.render(false)));
+        let mut it = Interp::new();
+        it.exec_items(&items, Mode::Run).unwrap_or_else(|d| panic!("{code:?}: {}", d.render(false)));
+        for name in ["value", "call"] {
+            let back = it.globals.get(&Sym::new(name)).unwrap();
+            assert_eq!(back.repr(), both.repr(), "{code:?}");
+            assert!(back.equals(&both), "{code:?}");
+        }
     }
 }
 

@@ -15,4 +15,4 @@ plums: 7
   3  6  9 12 15
 [1 4 9 16 25]
 [{name: "Ada" century: 19} {name: "Alan" century: 20} {name: "Grace" century: 20}]
-[[1, -2] [3 4]] [-1, -2]
+[[1 -2] [3 4]] [-1 -2]

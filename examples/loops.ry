@@ -32,4 +32,4 @@ end
 squares = map(1..5 fn(x) = x * x)
 print(squares)
 print(people |> map(fn(p) = {name: p.name century: p.born // 100 + 1}))
-print([[1, -2] [3 4]] [-1, -2])
+print([[1 -2] [3 4]] [-1 -2])

@@ -19,9 +19,9 @@ fn vectors() {
     ok("print(dot([1 2 3] [4 5 6]) norm([3 4]) norm([]) dot([], []))", "32.0 5.0 0.0 0.0");
     ok(
         "print(vector_add([1 2] [3 4]) vector_sub([1 2] [3 4]) vector_mul([1 2] [3 4]) vector_scale([1 2] 3))",
-        "[4.0 6.0] [-2.0, -2.0] [3.0 8.0] [3.0 6.0]",
+        "[4.0 6.0] [-2.0 -2.0] [3.0 8.0] [3.0 6.0]",
     );
-    ok("print(vector_add([[1 2]] [[3 4]]) vector_scale([[1], [2]], -1) vector_add([], []))", "[[4.0 6.0]] [[-1.0], [-2.0]] []");
+    ok("print(vector_add([[1 2]] [[3 4]]) vector_scale([[1], [2]], -1) vector_add([], []))", "[[4.0 6.0]] [[-1.0] [-2.0]] []");
     ok("print(zip_with([1 2] [\"a\" \"b\"] fn(n s) = repeat(s n)))", "[\"a\" \"bb\"]");
     // Whole numbers of any size are numbers too.
     ok("print(dot([10 ** 30], [1]))", "1e30");
@@ -60,8 +60,8 @@ fn mistakes_of_shape_name_both_shapes() {
 fn matrices() {
     ok("print(matmul([[1 2] [3 4]] [[5 6] [7 8]]))", "[[19.0 22.0] [43.0 50.0]]");
     ok("print(matmul([[1 2] [3 4]] [1 1]) matmul(identity_matrix(2) [[2 3] [4 5]]))", "[3.0 7.0] [[2.0 3.0] [4.0 5.0]]");
-    ok("print(transpose([[1 2 3]]) transpose([]) matmul([], []))", "[[1.0], [2.0], [3.0]] [] []");
-    ok("print(zeros(2) ones(1 2) zeros(0 3) zeros(2 0) identity_matrix(0))", "[0.0 0.0] [[1.0 1.0]] [] [[], []] []");
+    ok("print(transpose([[1 2 3]]) transpose([]) matmul([], []))", "[[1.0] [2.0] [3.0]] [] []");
+    ok("print(zeros(2) ones(1 2) zeros(0 3) zeros(2 0) identity_matrix(0))", "[0.0 0.0] [[1.0 1.0]] [] [[] []] []");
     ok("print(shape([1 2]) shape([[1 2 3] [4 5 6]]) shape([]) shape([[]]) shape([[[1], [2]]]))", "[2] [2 3] [0] [1 0] [1 2 1]");
     fails("zeros(-1)", "E023");
     fails("zeros(100000 100000)", "E023");
@@ -154,7 +154,7 @@ fn gradients() {
     // Gradient descent on (x - 3)² + (y + 1)²: down to the minimum (3, -1).
     ok(
         "fn loss([x y]) = (x - 3) ** 2 + (y + 1) ** 2\nfn descend(p 0) = p\nfn descend(p n) = descend(vector_sub(p vector_scale(gradient(loss p) 0.1)) n - 1)\nprint(map(descend([0 0] 100) fn(v) = round(v 6)))",
-        "[3.0, -1.0]",
+        "[3.0 -1.0]",
     );
 }
 
