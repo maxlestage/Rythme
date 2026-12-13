@@ -2,7 +2,7 @@
 #
 # `x |> f(a)` means `f(x a)`: the value on the left becomes the first
 # argument. Steps are read from left to right, in the order they happen:
-#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10 20 30]
 # A line that starts with `|>` continues the line before.
 #
 # Statement

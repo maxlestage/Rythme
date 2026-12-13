@@ -26,7 +26,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 fn square(x) = x * x
 
 print("¡Hola, mundo!")
-print(map([1 2 3 4] square))       # [1, 4, 9, 16]
+print(map([1 2 3 4] square))       # [1 4 9 16]
 print(sum(filter(1..10 is_even)))  # 30
 ```
 

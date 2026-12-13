@@ -2,7 +2,7 @@
 #
 # La plupart des traitements de listes n'ont pas besoin de récursivité :
 # les fonctions intégrées s'en chargent. `1..5` est la liste
-# [1, 2, 3, 4, 5] ; `map(liste f)` applique f à chaque élément ;
+# [1 2 3 4 5] ; `map(liste f)` applique f à chaque élément ;
 # `filter(liste f)` garde les éléments pour lesquels f donne true ; `sum`,
 # `len`, `sort`, `reverse`, `take`... `rythme help lists` les montre.
 #

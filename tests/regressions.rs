@@ -43,14 +43,14 @@ fn sorting_mixed_values_is_an_error_not_a_crash() {
         &format!("print(sort_by([{}] fn(x) = if x == 5 then \"a\" else x))", (0..30).map(|i| i.to_string()).collect::<Vec<_>>().join(", ")),
         "E005",
     );
-    ok("print(sort([3 1.5 2]) sort([[2 1] [1 5] [1 2]]) sort([\"b\" \"a\"]))", "[1.5, 2, 3] [[1, 2], [1, 5], [2, 1]] [\"a\", \"b\"]");
+    ok("print(sort([3 1.5 2]) sort([[2 1] [1 5] [1 2]]) sort([\"b\" \"a\"]))", "[1.5 2 3] [[1 2] [1 5] [2 1]] [\"a\" \"b\"]");
 }
 
 #[test]
 fn very_deep_values_can_be_built_shown_compared_and_freed() {
     ok(
         "type L = Nil | Cons(head tail)\nfn build(0 acc) = acc\nfn build(n acc) = build(n - 1 Cons(n acc))\nxs = build(300000 Nil)\nys = build(300000 Nil)\nprint(len(text(xs)) xs == ys len(unique([xs ys])))",
-        "4088898 true 1",
+        "3788898 true 1",
     );
     ok("fn b(0 acc) = acc\nfn b(n acc) = b(n - 1 [n acc])\nprint(len(text(b(300000, []))))", "2888897");
 }
@@ -205,8 +205,8 @@ fn nan_is_explained_and_rounding_huge_numbers_keeps_them() {
 fn whole_and_decimal_numbers_compare_exactly() {
     ok("print(9007199254740993 == 9007199254740992.0 9007199254740993 > 9007199254740992.0 1 == 1.0)", "false true true");
     ok("print(match 9007199254740992.0\n  9007199254740993 -> \"wrong\"\n  _ -> \"right\"\nend)", "right");
-    // `sort` follows `<`: [1.0] < [1, 2].
-    ok("print(sort([[1 2] [1.0]]) [1.0] < [1 2])", "[[1.0], [1, 2]] true");
+    // `sort` follows `<`: [1.0] < [1 2].
+    ok("print(sort([[1 2] [1.0]]) [1.0] < [1 2])", "[[1.0] [1 2]] true");
 }
 
 #[test]
@@ -225,15 +225,15 @@ fn and_or_check_that_a_call_on_their_right_gives_a_bool() {
 fn values_of_a_type_are_ordered_by_constructor() {
     ok(
         "print(sort([Some(2) None Some(1)]) sort([Err(1) Ok(2)]) None < Some(0) max([None Some(3)]))",
-        "[None, Some(1), Some(2)] [Ok(2), Err(1)] true Some(3)",
+        "[None Some(1) Some(2)] [Ok(2) Err(1)] true Some(3)",
     );
-    ok("type Size = Small | Medium | Large\nprint(sort([Large Small Medium]) Small < Large)", "[Small, Medium, Large] true");
+    ok("type Size = Small | Medium | Large\nprint(sort([Large Small Medium]) Small < Large)", "[Small Medium Large] true");
 }
 
 #[test]
 fn a_record_pattern_cannot_name_the_other_fields() {
     for code in [
-        "{name, ..others} = {name: \"Ada\", born: 1815}\nprint(others)",
+        "{name, ..others} = {name: \"Ada\" born: 1815}\nprint(others)",
         "print(match {name: \"Ada\"}\n  {name, ..others} -> name\nend)",
         "Some({name, ..rest}) = Some({name: 1})",
     ] {
@@ -274,10 +274,7 @@ fn question_mark_index_and_field_apply_to_the_result_of_a_pipe_step() {
 
 #[test]
 fn unique_uses_the_same_equality_as_double_equals() {
-    ok(
-        "print(len(unique([fn(x) = x + 1 fn(x) = x * 100])) unique([1 1.0 2]) unique([{a: 1 b: 2} {b: 2 a: 1}]))",
-        "2 [1, 2] [{a: 1, b: 2}]",
-    );
+    ok("print(len(unique([fn(x) = x + 1 fn(x) = x * 100])) unique([1 1.0 2]) unique([{a: 1 b: 2} {b: 2 a: 1}]))", "2 [1 2] [{a: 1 b: 2}]");
 }
 
 #[test]
@@ -337,13 +334,13 @@ fn record_and_unit_patterns_do_not_match_everything() {
 
 #[test]
 fn keywords_of_other_languages_can_be_field_names() {
-    ok("s = {name: \"Ada\", class: \"3A\", for: 1}\nprint(s.class, s[\"for\"], match s\n  {class: c} -> c\nend)", "3A 1 3A");
+    ok("s = {name: \"Ada\" class: \"3A\" for: 1}\nprint(s.class, s[\"for\"], match s\n  {class: c} -> c\nend)", "3A 1 3A");
     fails("x = {class}", "E001");
 }
 
 #[test]
 fn record_patterns_accept_text_and_uppercase_keys() {
-    ok("r = {\"my key\": 1, Name: 2}\nprint(match r\n  {\"my key\": v, Name: w} -> v + w\nend)", "3");
+    ok("r = {\"my key\": 1 Name: 2}\nprint(match r\n  {\"my key\": v, Name: w} -> v + w\nend)", "3");
 }
 
 #[test]
@@ -360,9 +357,9 @@ fn a_match_can_be_written_on_several_lines_inside_a_text() {
 
 #[test]
 fn definitions_accept_the_patterns_of_match() {
-    ok("[a, ..] = [1, 2]\n{name, ..} = {name: \"Ada\", age: 36}\n[b, .._] = [3]\nprint(a name b)", "1 Ada 3");
-    ok("fn f()\n  [x, ..] = [7, 8]\n  {y, ..} = {y: 9, z: 0}\n  x + y\nend\nprint(f())", "16");
-    ok("[1, x] = [1, 2]\nSome(-1 | 0) = Some(0)\n(z) = 4\nprint(x z)", "2 4");
+    ok("[a, ..] = [1 2]\n{name, ..} = {name: \"Ada\" age: 36}\n[b, .._] = [3]\nprint(a name b)", "1 Ada 3");
+    ok("fn f()\n  [x, ..] = [7 8]\n  {y, ..} = {y: 9 z: 0}\n  x + y\nend\nprint(f())", "16");
+    ok("[1, x] = [1 2]\nSome(-1 | 0) = Some(0)\n(z) = 4\nprint(x z)", "2 4");
 }
 
 #[test]
@@ -489,7 +486,7 @@ fn every_file_given_to_check_is_checked_and_code_gets_its_arguments() {
     assert_eq!(r.code, 1);
     assert!(r.stdout.contains("bad.ry: 1 error") && r.stdout.contains("good.ry: no problems"), "{}", r.stdout);
     let r = rythme(&["-e", "print(args())", "a", "b c"]);
-    assert_eq!(r.stdout, "[\"a\", \"b c\"]\n");
+    assert_eq!(r.stdout, "[\"a\" \"b c\"]\n");
 }
 
 #[test]
@@ -635,8 +632,8 @@ fn repl_blank_lines_inside_a_block_are_kept() {
 
 #[test]
 fn repl_pipelines_can_be_pasted_line_by_line() {
-    let out = repl("[1, 2, 3, 4]\n  |> filter(is_even)\n  |> map(fn(x) = x * x)\n:quit\n");
-    assert!(out.contains("[4, 16]") && !out.contains("error"), "{out}");
+    let out = repl("[1 2 3 4]\n  |> filter(is_even)\n  |> map(fn(x) = x * x)\n:quit\n");
+    assert!(out.contains("[4 16]") && !out.contains("error"), "{out}");
 }
 
 #[test]

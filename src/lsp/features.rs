@@ -153,7 +153,7 @@ pub fn builtin_markdown(b: &Builtin) -> String {
 }
 
 /// The kind of the value written just before `.`, when it is a literal:
-/// `"abc".`, `[1, 2].`, `42.`, `:ok.`, `{a: 1}.`.
+/// `"abc".`, `[1 2].`, `42.`, `:ok.`, `{a: 1}.`.
 fn receiver_type(before_dot: &str) -> Option<Ty> {
     let s = before_dot.trim_end();
     let last = s.chars().last()?;

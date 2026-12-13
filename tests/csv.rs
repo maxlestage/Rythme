@@ -15,25 +15,25 @@ use rythme::builtins::csv::{format, parse, parse_records, CsvErrorKind};
 
 #[test]
 fn reading_tables() {
-    ok("print(csv_parse(\"name,age\\nAda,36\\nAlan,41\"))", "Ok([[\"name\", \"age\"], [\"Ada\", \"36\"], [\"Alan\", \"41\"]])");
+    ok("print(csv_parse(\"name,age\\nAda,36\\nAlan,41\"))", "Ok([[\"name\" \"age\"] [\"Ada\" \"36\"] [\"Alan\" \"41\"]])");
     // Quotes: separators, line breaks and doubled quotes inside; CRLF; a final line break.
     ok(
         "print(csv_parse(\"a,\\\"b, c\\\",\\\"say \\\"\\\"hi\\\"\\\"\\\"\\r\\n\\\"two\\r\\nlines\\\",x,\\r\\n\"))",
-        "Ok([[\"a\", \"b, c\", \"say \\\"hi\\\"\"], [\"two\\r\\nlines\", \"x\", \"\"]])",
+        "Ok([[\"a\" \"b, c\" \"say \\\"hi\\\"\"] [\"two\\r\\nlines\" \"x\" \"\"]])",
     );
     // Empty texts and empty lines give no rows; a line with "" is a row of one empty field.
     ok("print(csv_parse(\"\") csv_parse(\"\\n\\n\") csv_parse(\"a\\n\\n\\\"\\\"\\nb\"))", "Ok([]) Ok([]) Ok([[\"a\"], [\"\"], [\"b\"]])");
     // Spaces are kept; an empty field at the end of a line is a field.
-    ok("print(csv_parse(\" a , b ,\"))", "Ok([[\" a \", \" b \", \"\"]])");
+    ok("print(csv_parse(\" a , b ,\"))", "Ok([[\" a \" \" b \" \"\"]])");
     // Another separator; the comma is then an ordinary character.
-    ok("print(csv_parse(\"nom;prix\\npain;1,20\" \";\"))", "Ok([[\"nom\", \"prix\"], [\"pain\", \"1,20\"]])");
-    ok("print(csv_parse(\"a\\tb\" \"\\t\") csv_parse(\"a|b\" \"|\"))", "Ok([[\"a\", \"b\"]]) Ok([[\"a\", \"b\"]])");
+    ok("print(csv_parse(\"nom;prix\\npain;1,20\" \";\"))", "Ok([[\"nom\" \"prix\"] [\"pain\" \"1,20\"]])");
+    ok("print(csv_parse(\"a\\tb\" \"\\t\") csv_parse(\"a|b\" \"|\"))", "Ok([[\"a\" \"b\"]]) Ok([[\"a\" \"b\"]])");
     // The invisible mark that some programs put at the start of a file.
-    ok("print(csv_parse(\"\\u{feff}a,b\"))", "Ok([[\"a\", \"b\"]])");
+    ok("print(csv_parse(\"\\u{feff}a,b\"))", "Ok([[\"a\" \"b\"]])");
     // Rows may have different lengths: `csv_parse` keeps them as they are.
-    ok("print(csv_parse(\"a,b\\nc\"))", "Ok([[\"a\", \"b\"], [\"c\"]])");
+    ok("print(csv_parse(\"a,b\\nc\"))", "Ok([[\"a\" \"b\"] [\"c\"]])");
     // Any character, accents and emoji included.
-    ok("print(csv_parse(\"é,日本,🎵\"))", "Ok([[\"é\", \"日本\", \"🎵\"]])");
+    ok("print(csv_parse(\"é,日本,🎵\"))", "Ok([[\"é\" \"日本\" \"🎵\"]])");
 }
 
 #[test]
@@ -77,11 +77,11 @@ fn mistakes_say_where_they_are() {
 fn records_from_a_header() {
     ok(
         "rows = unwrap(csv_records(\"name,first name\\nLovelace,Ada\\nTuring,Alan\\n\"))\nprint(rows)\nprint(rows[0].name get(rows[1] \"first name\") keys(rows[0]))",
-        "[{name: \"Lovelace\", \"first name\": \"Ada\"}, {name: \"Turing\", \"first name\": \"Alan\"}]\nLovelace Some(\"Alan\") [\"name\", \"first name\"]",
+        "[{name: \"Lovelace\" \"first name\": \"Ada\"} {name: \"Turing\" \"first name\": \"Alan\"}]\nLovelace Some(\"Alan\") [\"name\" \"first name\"]",
     );
     // Only a header, or nothing: no records.
     ok("print(csv_records(\"a,b\") csv_records(\"\"))", "Ok([]) Ok([])");
-    ok("print(csv_records(\"x;y\\n1;2\" \";\"))", "Ok([{x: \"1\", y: \"2\"}])");
+    ok("print(csv_records(\"x;y\\n1;2\" \";\"))", "Ok([{x: \"1\" y: \"2\"}])");
     // The fields are texts: numbers come from parse_int and parse_float.
     ok(
         "total = unwrap(csv_records(\"item,price\\nbread,1.5\\nmilk,2\")).map { |r| unwrap(parse_float(r.price)) }.sum\nprint(total)",
@@ -129,11 +129,11 @@ fn writing_tables() {
 #[test]
 fn reading_what_was_written() {
     ok(
-        "rows = [[\"a\", \"b, c\"], [\"say \\\"hi\\\"\", \"two\\r\\nlines\"], [\"\"], [\"é\", \"\"]]\nprint(csv_parse(csv_format(rows)) == Ok(rows) csv_parse(csv_format(rows \";\") \";\") == Ok(rows))",
+        "rows = [[\"a\" \"b, c\"] [\"say \\\"hi\\\"\" \"two\\r\\nlines\"] [\"\"] [\"é\" \"\"]]\nprint(csv_parse(csv_format(rows)) == Ok(rows) csv_parse(csv_format(rows \";\") \";\") == Ok(rows))",
         "true true",
     );
     ok(
-        "rows = [{name: \"Ada\", note: \"a, \\\"b\\\"\"}, {name: \"Alan\", note: \"\"}]\nprint(csv_records(csv_format(rows)) == Ok(rows))",
+        "rows = [{name: \"Ada\" note: \"a, \\\"b\\\"\"} {name: \"Alan\" note: \"\"}]\nprint(csv_records(csv_format(rows)) == Ok(rows))",
         "true",
     );
 }
@@ -154,7 +154,7 @@ fn with_files() {
     std::fs::write(&file_ry, program).unwrap();
     let r = rythme(&[&file_ry.to_string_lossy()]);
     assert_eq!(r.code, 0, "{}", r.stderr);
-    assert_eq!(r.stdout, "[\"Ada\", \"Turing; Alan\"]\nOk(())\nOk(\"élève,note\\nAda,\\\"18,5\\\"\\nTuring; Alan,17\\n\")\n");
+    assert_eq!(r.stdout, "[\"Ada\" \"Turing; Alan\"]\nOk(())\nOk(\"élève,note\\nAda,\\\"18,5\\\"\\nTuring; Alan,17\\n\")\n");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -268,8 +268,8 @@ fn the_same_seed_gives_the_same_draws() {
     let draws =
         "random_seed(42)\nprint(random(1 6) random(1 6) random(1 1000000) random([\"a\" \"b\" \"c\"]) shuffle(1..8) text(random() 6))";
     // These values are those of this version: same seed, same version, same draws.
-    ok(draws, "5 2 744560 b [7, 8, 1, 2, 5, 4, 6, 3] 0.500297");
-    ok(draws, "5 2 744560 b [7, 8, 1, 2, 5, 4, 6, 3] 0.500297");
+    ok(draws, "5 2 744560 b [7 8 1 2 5 4 6 3] 0.500297");
+    ok(draws, "5 2 744560 b [7 8 1 2 5 4 6 3] 0.500297");
     // Seeding again starts the same draws again; other seeds give others.
     ok("random_seed(7)\na = shuffle(1..20)\nrandom_seed(7)\nprint(a == shuffle(1..20))", "true");
     ok("random_seed(1)\na = shuffle(1..20)\nrandom_seed(2)\nprint(a == shuffle(1..20))", "false");
@@ -295,7 +295,7 @@ fn rythme_run_takes_a_seed() {
     assert_ne!(rythme(&["run", "--seed", "43", &path]).stdout, first.stdout);
     // What follows the file is for the program, even `--seed`.
     let r = rythme(&["run", "--seed", "42", &path, "--seed", "1"]);
-    assert!(r.stdout.ends_with("[\"--seed\", \"1\"]\n"), "{}", r.stdout);
+    assert!(r.stdout.ends_with("[\"--seed\" \"1\"]\n"), "{}", r.stdout);
     let r = rythme(&["run", "--seed", "lots", &path]);
     assert_eq!(r.code, 2);
     assert!(r.stderr.contains("the seed must be a whole number"), "{}", r.stderr);

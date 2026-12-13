@@ -12,7 +12,7 @@ fn the_calendar_knows_leap_years_and_month_lengths() {
         "print(is_leap_year(2024) is_leap_year(2023) is_leap_year(1900) is_leap_year(2000) is_leap_year(2100) is_leap_year(-4))",
         "true false false true false true",
     );
-    ok("print(map(1..12 fn(m) = days_in_month(2023 m)))", "[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]");
+    ok("print(map(1..12 fn(m) = days_in_month(2023 m)))", "[31 28 31 30 31 30 31 31 30 31 30 31]");
     ok("print(days_in_month(2024 2) days_in_month(1900 2) days_in_month(2000 2))", "29 28 29");
     fails("days_in_month(2024 13)", "E023");
     fails("days_in_month(2024 0)", "E023");
@@ -23,26 +23,26 @@ fn the_calendar_knows_leap_years_and_month_lengths() {
 fn adding_days_and_seconds_crosses_months_and_years() {
     ok(
         "print(add_days({year: 2024 month: 2 day: 28} 1) add_days({year: 2023 month: 2 day: 28} 1))",
-        "{year: 2024, month: 2, day: 29} {year: 2023, month: 3, day: 1}",
+        "{year: 2024 month: 2 day: 29} {year: 2023 month: 3 day: 1}",
     );
     ok(
         "print(add_days({year: 2024 month: 1 day: 1} -1) add_days({year: 2024 month: 3 day: 1} -1))",
-        "{year: 2023, month: 12, day: 31} {year: 2024, month: 2, day: 29}",
+        "{year: 2023 month: 12 day: 31} {year: 2024 month: 2 day: 29}",
     );
     ok(
         "print(add_days({year: 2000 month: 1 day: 1} 146097) add_days({year: 2024 month: 5 day: 4} 0))",
-        "{year: 2400, month: 1, day: 1} {year: 2024, month: 5, day: 4}",
+        "{year: 2400 month: 1 day: 1} {year: 2024 month: 5 day: 4}",
     );
     // The time of day and the offset stay.
     ok(
         "print(add_days({year: 2024 month: 10 day: 27 hour: 2 minute: 30 second: 0 offset: 120} 1))",
-        "{year: 2024, month: 10, day: 28, hour: 2, minute: 30, second: 0, offset: 120}",
+        "{year: 2024 month: 10 day: 28 hour: 2 minute: 30 second: 0 offset: 120}",
     );
     ok(
         "print(add_seconds({year: 2024 month: 1 day: 1} -1) add_seconds({year: 2024 month: 2 day: 28 hour: 23} 3600))",
-        "{year: 2023, month: 12, day: 31, hour: 23, minute: 59, second: 59} {year: 2024, month: 2, day: 29, hour: 0, minute: 0, second: 0}",
+        "{year: 2023 month: 12 day: 31 hour: 23 minute: 59 second: 59} {year: 2024 month: 2 day: 29 hour: 0 minute: 0 second: 0}",
     );
-    ok("print(add_days({year: 1 month: 1 day: 1} 3652058))", "{year: 9999, month: 12, day: 31}");
+    ok("print(add_days({year: 1 month: 1 day: 1} 3652058))", "{year: 9999 month: 12 day: 31}");
     fails("add_days({year: 1 month: 1 day: 1} -1)", "E023");
     fails("add_days({year: 9999 month: 12 day: 31} 1)", "E023");
     fails("add_days({year: 2024 month: 1 day: 1} 9223372036854775807)", "E023");
@@ -64,7 +64,7 @@ fn differences_and_days_of_the_week() {
     ok("print(seconds_between({year: 1970 month: 1 day: 1} {year: 2001 month: 9 day: 9 hour: 1 minute: 46 second: 40}))", "1000000000");
     ok(
         "print(map([{year: 2024 month: 2 day: 26} {year: 2024 month: 3 day: 3} {year: 1970 month: 1 day: 1} {year: 1 month: 1 day: 1}] day_of_week))",
-        "[1, 7, 4, 1]",
+        "[1 7 4 1]",
     );
     ok("print(day_of_week({year: 2000 month: 2 day: 29}) day_of_week({year: 2024 month: 12 day: 25 hour: 23 offset: -600}))", "2 3");
 }
@@ -73,12 +73,12 @@ fn differences_and_days_of_the_week() {
 fn iso_8601_texts_are_read_and_written_back() {
     ok(
         "print(parse_date(\"2024-02-29\") parse_date(\" 2024-02-29\\n\"))",
-        "Ok({year: 2024, month: 2, day: 29}) Ok({year: 2024, month: 2, day: 29})",
+        "Ok({year: 2024 month: 2 day: 29}) Ok({year: 2024 month: 2 day: 29})",
     );
-    ok("print(parse_date(\"2024-02-29T13:05\"))", "Ok({year: 2024, month: 2, day: 29, hour: 13, minute: 5, second: 0})");
+    ok("print(parse_date(\"2024-02-29T13:05\"))", "Ok({year: 2024 month: 2 day: 29 hour: 13 minute: 5 second: 0})");
     ok(
         "print(parse_date(\"2024-02-29t13:05:09.999Z\") parse_date(\"2024-02-29 13:05:09-05:30\"))",
-        "Ok({year: 2024, month: 2, day: 29, hour: 13, minute: 5, second: 9, offset: 0}) Ok({year: 2024, month: 2, day: 29, hour: 13, minute: 5, second: 9, offset: -330})",
+        "Ok({year: 2024 month: 2 day: 29 hour: 13 minute: 5 second: 9 offset: 0}) Ok({year: 2024 month: 2 day: 29 hour: 13 minute: 5 second: 9 offset: -330})",
     );
     ok("print(parse_date(\"2024-02-29T13:05+0100\") == parse_date(\"2024-02-29T13:05:00+01\"))", "true");
     for text in ["2024-02-29", "2024-02-29T00:00:00", "0001-01-01T23:59:59Z", "9999-12-31T12:00:00+14:00", "2024-07-14T08:30:15-09:30"] {
@@ -172,7 +172,7 @@ fn the_checker_knows_the_dates() {
     fails("fn later() = unwrap(parse_date(\"2024-01-01\")).day + \"!\"\nprint(1)", "E005");
     // No false alarm: a date in a name, built or computed.
     ok(
-        "fn next_week(d) = add_days(d 7)\nd = {year: 2024, month: 2, day: 29}\nprint(next_week(d).month + 1 {..d day: 1} |> day_of_week today().year > 2000)",
+        "fn next_week(d) = add_days(d 7)\nd = {year: 2024 month: 2 day: 29}\nprint(next_week(d).month + 1 {..d day: 1} |> day_of_week today().year > 2000)",
         "4 4 true",
     );
 }
@@ -181,7 +181,7 @@ fn the_checker_knows_the_dates() {
 fn the_clock_gives_the_local_time_and_its_offset() {
     ok(
         "n = now()\nprint(keys(n) keys(today()) is_date(n) is_date(today()) n.offset >= -1080 and n.offset <= 1080)",
-        "[\"year\", \"month\", \"day\", \"hour\", \"minute\", \"second\", \"offset\"] [\"year\", \"month\", \"day\"] true true true",
+        "[\"year\" \"month\" \"day\" \"hour\" \"minute\" \"second\" \"offset\"] [\"year\" \"month\" \"day\"] true true true",
     );
     // `now()` is the same moment as `time()`, whatever the offset.
     ok("print(abs(seconds_between({year: 1970 month: 1 day: 1} now()) - time()) < 5)", "true");

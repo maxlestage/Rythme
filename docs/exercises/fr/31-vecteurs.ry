@@ -4,7 +4,7 @@
 # vecteur. Les fonctions intégrées `vector_add`, `vector_sub`,
 # `vector_scale`, `dot` et `norm` travaillent dessus, et donnent toujours
 # des Floats.
-#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   vector_sub([5 5] [1 2])     # [4.0 3.0]
 #   norm([3 4])                   # 5.0
 #
 # Énoncé

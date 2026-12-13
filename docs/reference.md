@@ -159,7 +159,7 @@ print(first_double([5]) first_double([]))
 
 ```text
 true true true true true
-[2, 4]
+[2 4]
 Some(10) None
 ```
 
@@ -355,7 +355,7 @@ print(total result point kind a + b)
 ```
 
 ```text
-3 [20, 40] {x: 1, y: 2} big 3
+3 [20 40] {x: 1 y: 2} big 3
 ```
 
 A line that starts with `-` is a separate statement, and its value is lost:
@@ -399,8 +399,8 @@ ever converting a value silently.
 | `Bool` | `true`, `false` | |
 | `Unit` | `()`, "no interesting value" | `()` |
 | `Symbol` | names used as values | `:ok`, `:error` |
-| `List` | ordered sequences | `[1, 2, 3]`, `1..5`, `[]` |
-| `Record` | named fields | `{name: "Ada", born: 1815}` |
+| `List` | ordered sequences | `[1 2 3]`, `1..5`, `[]` |
+| `Record` | named fields | `{name: "Ada" born: 1815}` |
 | `Dict` | dictionaries: a value for each key, keys of any kind | `dict([["Ada" 36]])`, `dict()` |
 | `Set` | sets: values without repetition | `set([1 2 3])`, `set()` |
 | `Function` | functions, built-ins, constructors with fields | `fn(x) = x + 1`, `print`, `Some` |
@@ -416,7 +416,7 @@ print(map(samples type_of))
 ```
 
 ```text
-["Int", "Float", "Text", "Bool", "Unit", "List", "List", "Record", "Option", "Option", "Result", "Shape", "Function", "Function", "Function"]
+["Int" "Float" "Text" "Bool" "Unit" "List" "List" "Record" "Option" "Option" "Result" "Shape" "Function" "Function" "Function"]
 ```
 
 ### 2.1 Int
@@ -556,7 +556,7 @@ empty block and of a block that ends with a definition. The REPL and
 
 ### 2.6 List
 
-An ordered, immutable sequence of values of any types (`[1, "two", 3.0]` is
+An ordered, immutable sequence of values of any types (`[1 "two" 3.0]` is
 valid). Positions start at 0. Lists are built with `[...]`, with ranges, with
 `+` and with the list functions.
 
@@ -667,9 +667,9 @@ print(sort([Some(2) None Some(1)]))
 ```text
 true true true true
 true true true
-["Fig", "apple", "pear", "été"]
+["Fig" "apple" "pear" "été"]
 true true true
-[None, Some(1), Some(2)]
+[None Some(1) Some(2)]
 ```
 
 When the kinds of the values are certain, as here, the error is found before
@@ -707,11 +707,11 @@ Apart from texts, both forms are the same:
 | Float | see [2.2](#22-float): `2.0`, `0.5`, `1e16`, `inf`, `-inf`, `nan` |
 | Bool | `true`, `false` |
 | Unit | `()` |
-| List | `[1, "a", 2.0]` |
-| Record | `{name: "Ada", "full name": "Ada L."}`: a field name is written as a text when it is not a plain name |
+| List | `[1 "a" 2.0]` |
+| Record | `{name: "Ada" "full name": "Ada L."}`: a field name is written as a text when it is not a plain name |
 | variant | `None`, `Some(3)`, `Circle(2.0)` |
-| Dict | `dict("Ada" => 36, [0, 0] => "start")`, `dict()`: the pairs in the order of the keys |
-| Set | `set(1, 2, 3)`, `set()`: the elements in order |
+| Dict | `dict("Ada" => 36 [0 0] => "start")`, `dict()`: the pairs in the order of the keys |
+| Set | `set(1 2 3)`, `set()`: the elements in order |
 | function | `<fn name>` for a named function or a built-in, `<fn>` for an anonymous one |
 | constructor with fields | `<constructor Circle>` (in French: `<constructeur Circle>`) |
 | Symbol | `:ok` |
@@ -731,11 +731,11 @@ print([print Some None fn(v) = v])
 ```
 
 ```text
-text 42 2.0 ["a", "b"] {name: "Ada", "full name": "Ada L."} None ()
-["a", "b"] ["a", "b"] plain
-[debug 15-print.ry:4:8] ["a", "b"]
+text 42 2.0 ["a" "b"] {name: "Ada" "full name": "Ada L."} None ()
+["a" "b"] ["a" "b"] plain
+[debug 15-print.ry:4:8] ["a" "b"]
 2
-[<fn print>, <constructor Some>, None, <fn>]
+[<fn print> <constructor Some> None <fn>]
 ```
 
 ### 2.14 Symbol
@@ -748,7 +748,7 @@ W006). They are used in `match` patterns, and `to_json` writes them as texts.
 
 A `:` is the one of a record when it follows a field name that follows `{`
 or `,` (`{status:ok}` is the field `status` with the value of `ok`);
-everywhere else, `:name` is a symbol: `{status: :ok}`, `[:a, :b]`,
+everywhere else, `:name` is a symbol: `{status: :ok}`, `[:a :b]`,
 `f(:ok)`.
 
 ```rythme
@@ -764,7 +764,7 @@ print({status: :ok count: 2} to_json([:ok 1]) text(:ok))
 
 ```text
 :pending waiting Symbol true true
-{status: :ok, count: 2} ["ok", 1] :ok
+{status: :ok count: 2} ["ok", 1] :ok
 ```
 
 ### 2.15 Dict and Set
@@ -782,7 +782,7 @@ used with the functions of the [standard library](#6-standard-library).
   numbers (whole numbers of any size too), texts, symbols, Bools, `()`,
   lists, records, variants, dicts and sets. Two
   keys are the same key when they are equal (`==`, see [2.11](#211-equality)):
-  `1` and `1.0` are one key, and so are `{x: 1, y: 2}` and `{y: 2, x: 1}`;
+  `1` and `1.0` are one key, and so are `{x: 1 y: 2}` and `{y: 2 x: 1}`;
   the key that stays is the one put first.
 - They are kept **in the order of their keys**, whatever the order they were
   built in: the order of [2.12](#212-order), extended to all of these values
@@ -813,10 +813,10 @@ print(type_of(ages) type_of(set()) dict() == dict([]))
 ```
 
 ```text
-dict("Ada" => 36, "Bob" => 25) 36 None 2
-dict("Ada" => 36, "Bob" => 26) dict("Ada" => 36, "Bob" => 25)
-set(1, 2, 3) set(1) dict("x" => 1, "y" => 2)
-goal [[0, 0], [2, 1]]
+dict("Ada" => 36 "Bob" => 25) 36 None 2
+dict("Ada" => 36 "Bob" => 26) dict("Ada" => 36 "Bob" => 25)
+set(1 2 3) set(1) dict("x" => 1 "y" => 2)
+goal [[0 0] [2 1]]
 Dict Set true
 ```
 
@@ -829,8 +829,8 @@ print(set([Green Red 2 "x" [1] ()]))
 
 ```text
 true true
-true [set(), set(1, 3), set(2)]
-set((), 2, "x", [1], Red, Green)
+true [set() set(1 3) set(2)]
+set(() 2 "x" [1] Red Green)
 ```
 
 In the Ruby style (see [3.14](#314-blocks-given-to-calls)), `each`, `filter`
@@ -850,7 +850,7 @@ print(seen seen.contains(1) seen.len to_json(ages))
 :ada 36
 :alan 41
 true 2 dict(:alan => 41)
-set(1, 100000000000000000000) true 2 {"ada": 36, "alan": 41}
+set(1 100000000000000000000) true 2 {"ada": 36, "alan": 41}
 ```
 
 A function cannot be a key (functions cannot be compared):
@@ -919,7 +919,7 @@ print(true or false and false)         # and comes before or
 512 -4 0.5
 5 6
 4
-[2, 3, 4]
+[2 3 4]
 true
 true false
 true
@@ -985,7 +985,7 @@ print("ab" + "cd" [1 2] + [3])
 3.5 3 1 1024 0.5
 -4 2 -2
 3.0 1.5 3.0 3.0
-abcd [1, 2, 3]
+abcd [1 2 3]
 ```
 
 ### 3.3 Comparisons and logic
@@ -1047,7 +1047,7 @@ print(3 |> tools.double)                # tools.double(3)
 print(3 |> Some)                        # Some(3)
 print(" Hi " |> trim |> upper)          # upper(trim(" Hi "))
 print([1 2 3] |> map(fn(x) = x * 2) |> sum)
-print([4 5] |> reverse[0])             # [0] applies to reverse([4, 5])
+print([4 5] |> reverse[0])             # [0] applies to reverse([4 5])
 print(3 |> fn(x) = x * 100)             # an anonymous function as a step
 fn total(a b)
   x = a |> parse_int?                   # ? applies to parse_int(a)
@@ -1119,7 +1119,7 @@ print(xs[5])
 
 ```text
 10 30 t Ada Ada Lovelace 2
-HELLO [1, 2, 3] 20
+HELLO [1 2 3] 20
 42
 None
 error[E007]: index 5 is out of range: the list has 3 element(s)
@@ -1150,7 +1150,7 @@ print(point.sum)                        # the field wins over the function
 
 ```text
 31 8 Some(1) RYTHME 7
-[9, 6, 5]
+[9 6 5]
 a field
 ```
 
@@ -1374,7 +1374,7 @@ print(polite("Mr Smith") "/" polite("Ms Lee") "/" polite("Ada"))
 ```
 
 ```text
-["A", "B", "A", "not a score", "not a score"]
+["A" "B" "A" "not a score" "not a score"]
 heads tails tails
 Dear Mister Smith / Dear Madam Lee / Dear Ada
 ```
@@ -1512,7 +1512,7 @@ print(countdown(3))
 
 ```text
 8 15 value: 6
-[2, 12]
+[2 12]
 3 2 1 liftoff
 ```
 
@@ -1542,9 +1542,9 @@ print([0 ..xs 3] xs + [9] 1..5 5..1)
 ```
 
 ```text
-{name: "Ada", born: 1816} {name: "Ada", born: 1815, city: "London"} {city: "Paris", born: 1815, name: "Ada"}
-{name: "Grace", born: 1906}
-[0, 1, 2, 3] [1, 2, 9] [1, 2, 3, 4, 5] []
+{name: "Ada" born: 1816} {name: "Ada" born: 1815 city: "London"} {city: "Paris" born: 1815 name: "Ada"}
+{name: "Grace" born: 1906}
+[0 1 2 3] [1 2 9] [1 2 3 4 5] []
 ```
 
 ### 3.14 Blocks given to calls
@@ -1585,8 +1585,8 @@ enumerate(names).each do |[i name]| print(i name) end
 Hello, Ada!
 Hello, Grace!
 Hello, Alan!
-[3, 5, 4]
-6 [2, 12]
+[3 5 4]
+6 [2 12]
 0 Ada
 1 Grace
 2 Alan
@@ -1655,7 +1655,7 @@ end
 Hello, Ada!
 sum: 6
 -1
-[1, 2]
+[1 2]
 9
 7
 10
@@ -1718,7 +1718,7 @@ error[E005]: cannot use `-` with Function and Int
 ### 3.16 Without commas
 
 As in REBOL, the commas between the elements of a bracket may be left out:
-`[1 2 3]` is `[1, 2, 3]`, `f(a b)` is `f(a b)`, `{name: "Ada" age: 36}` is
+`[1 2 3]` is `[1, 2, 3]`, `f(a b)` is `f(a, b)`, `{name: "Ada" age: 36}` is
 `{name: "Ada", age: 36}`, and a call without parentheses takes `print x y`.
 It works everywhere elements follow each other: lists, the arguments of a
 call, records, the parameters of a function or a block (`fn area(w h)`,
@@ -1742,9 +1742,9 @@ print "n:" n [n - 1] [n, -1] [0, ..xs]
 
 ```text
 3 6 Ada
-[[1, 2], [3, 4]] {name: "Ada", age: 37}
-6 [30, 10, 20]
-n: 10 [9] [10, -1] [0, 3, 1, 2]
+[[1 2] [3 4]] {name: "Ada" age: 37}
+6 [30 10 20]
+n: 10 [9] [10, -1] [0 3 1 2]
 ```
 
 Every program written with commas keeps its meaning: a bracket is read
@@ -1792,8 +1792,8 @@ print(a b name year head tail top city v)
 ```
 
 ```text
-1 2 Ada 1815 1 [2, 3, 4] x London 5
-error[E006]: the value List [1, 2, 3] does not match this pattern
+1 2 Ada 1815 1 [2 3 4] x London 5
+error[E006]: the value List [1 2 3] does not match this pattern
  --> 40-bindings.ry:8:1
   |
 8 | [x y] = [1 2 3]
@@ -1879,7 +1879,7 @@ print(x times_ten(2) g(1))
 ```
 
 ```text
-1 20 [2, 101]
+1 20 [2 101]
 ```
 
 ### 4.4 The order of the top level
@@ -2171,8 +2171,8 @@ warning[W009]: this shows a function, not a value
    |
    = help: to show what it gives, call it: `Circle(...)`
 
-[3.141592653589793, 6, 0]
-2 Shape <constructor Circle> [Circle(1), Circle(2)]
+[3.141592653589793 6 0]
+2 Shape <constructor Circle> [Circle(1) Circle(2)]
 Circle(radius)
   A constructor of the type `Shape`.
   A shape to draw.
@@ -2331,8 +2331,8 @@ error[E015]: assertion failed: the values are different
 7 | test "a record" = assert_eq({name: "Ada" langs: ["en" "fr"]} {name: "Ada" langs: ["en" "de"]})
   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: got:      {name: "Ada", langs: ["en", "fr"]}
-      expected: {name: "Ada", langs: ["en", "de"]}
+  = note: got:      {name: "Ada" langs: ["en" "fr"]}
+      expected: {name: "Ada" langs: ["en" "de"]}
   = note: first difference at langs[1]: got "fr", expected "de"
   = more about this error: `rythme explain E015`
 
@@ -2423,7 +2423,7 @@ print(area(geometry.Square(5)))
 
 ```text
 geometry.ry runs once
-6 16 {x: 0, y: 0}
+6 16 {x: 0 y: 0}
 3.14
 25
 ```
@@ -2541,7 +2541,7 @@ print([1 2 3].map do |n: Int| n * 10 end)
 
 ```text
 9.14 a
-[10, 20, 30]
+[10 20 30]
 ```
 
 Three mistakes, found before running:
@@ -2657,9 +2657,9 @@ Int)` a pair of a Text and an Int.
   anything); another number (`Tree(Int Text)`, or `Shape(Int)` for a type
   without parameters) is E027.
 - The checker uses them as it uses those of `List`: a value of another type
-  (`Node(Leaf, "two", Leaf)` given for a `Tree(Int)`) is E027, and the
+  (`Node(Leaf "two" Leaf)` given for a `Tree(Int)`) is E027, and the
   message shows its type, `Tree(Text)`; a constructor keeps a type variable
-  to one type (`Node(Leaf, 1, Node(Leaf, "x", Leaf))` is E027); a call gives
+  to one type (`Node(Leaf 1 Node(Leaf "x" Leaf))` is E027); a call gives
   the types found in its arguments (`first_of(Pair(1 "x"))` is an Int); in a
   case `Node(l v r)` of a `Tree(Int)`, `v` is an Int. This works across
   files given to `use` too (`geometry.Tree(Int)`).
@@ -2697,7 +2697,7 @@ help(Node)
 ```
 
 ```text
-[1, 2, 5, 8] 5
+[1 2 5 8] 5
 Node(left: Tree(a) value: a right: Tree(a))
   A constructor of the type `Tree(a)`.
   A binary tree: its values have the type `a`.
@@ -2777,7 +2777,7 @@ print(await slow_fib(10) + 1)
 ```
 
 ```text
-[6765, 10946, 17711]
+[6765 10946 17711]
 56
 ```
 
@@ -3384,11 +3384,11 @@ print(to_json(counts) to_json(set([1 2])) dict(unwrap(parse_json("\{\"x\": 1}"))
 ```
 
 ```text
-set(1, 2, 3, 4) set(2, 3) set(1) true
-set(0, 1, 2, 3) set(1, 3) true [1, 2, 3] set(0, 1)
-dict("apple" => 3, "pear" => 5) dict("apple" => 6, "fig" => 18, "pear" => 10)
-dict("apple" => 3, "fig" => 1, "kiwi" => 4, "pear" => 5)
-dict("a" => 3, "b" => 2, "c" => 1) [["a", 3], ["b", 2], ["c", 1]]
+set(1 2 3 4) set(2 3) set(1) true
+set(0 1 2 3) set(1 3) true [1 2 3] set(0 1)
+dict("apple" => 3 "pear" => 5) dict("apple" => 6 "fig" => 18 "pear" => 10)
+dict("apple" => 3 "fig" => 1 "kiwi" => 4 "pear" => 5)
+dict("a" => 3 "b" => 2 "c" => 1) [["a" 3] ["b" 2] ["c" 1]]
 {"a": 3, "b": 2, "c": 1} [1, 2] dict("x" => 1)
 ```
 
@@ -3510,11 +3510,11 @@ print(csv_records("a,b\n1"))
 ```
 
 ```text
-{name: "Ada", grade: "18,5", comment: "very good; keep going"}
-[18.5, 17.0]
-Ok([["a", "b\nc", "d"], ["e", "f", "g"]])
+{name: "Ada" grade: "18,5" comment: "very good; keep going"}
+[18.5 17.0]
+Ok([["a" "b\nc" "d"] ["e" "f" "g"]])
 Ok(())
-Ok([["item", "price"], ["bread", "1.5"], ["jam, homemade", "4"]])
+Ok([["item" "price"] ["bread" "1.5"] ["jam, homemade" "4"]])
 Ok("item,price\nbread,1.5\n\"jam, homemade\",4\n")
 x;y
 1;"a;b"
@@ -3549,15 +3549,15 @@ print(map(1..10 fn(_) = random(1 6)) == dice shuffle(["Ada" "Alan" "Grace"]) ran
 ```
 
 ```text
-[6, 4, 6, 1, 2, 1, 1, 4, 6, 1]
-true ["Ada", "Grace", "Alan"] tails
+[6 4 6 1 2 1 1 4 6 1]
+true ["Ada" "Grace" "Alan"] tails
 ```
 
 **Property tests.** `check_all(property generator cases)`, `sample(generator n)`,
 and the generators `ints(min max)`, `floats(min max)`, `texts(max_length)`,
 `bools()`, `lists_of(generator max_length)`, `one_of(list)` and
 `records_of(fields)` (see [4.8](#48-tests)). A generator is a record like
-`{generator: "ints", min: 1, max: 6}`; one that is not well made stops
+`{generator: "ints" min: 1 max: 6}`; one that is not well made stops
 `check_all` and `sample` with E023.
 
 **Machine learning.** Vectors are lists of numbers, matrices lists of rows
@@ -3568,7 +3568,7 @@ by number, on two vectors or two matrices of the same shape),
 `vector_scale(x k)`, `zip_with(xs ys f)` (a list function: any `f` on the
 pairs), `matmul(a b)` (a matrix by a matrix, or by a vector, which gives a
 vector), `transpose`, `zeros(n)` and `zeros(rows columns)`, `ones`,
-`identity_matrix(n)`, `shape` (the length at each level: `[2, 3]` for 2 rows
+`identity_matrix(n)`, `shape` (the length at each level: `[2 3]` for 2 rows
 of 3 numbers); `sigmoid`, `tanh`, `relu`, `softmax`; `stats(xs)` (a record
 `{count mean median std_dev min max}`; `stats(xs).std_dev` is the standard
 deviation), `variance` (of the whole population: divided by n), `percentile(xs p)` (p from 0 to 100,
@@ -3599,10 +3599,10 @@ print(derivative(fn(x) = x ** 3 2) gradient(fn([x y]) = x * y [3 4]))
 ```
 
 ```text
-[3.0, 7.0] [[1.0, 3.0], [2.0, 4.0]] [2, 2]
-{count: 8, mean: 5.0, median: 4.5, std_dev: 2.0, min: 2.0, max: 9.0}
-[0.09, 0.24, 0.67] 1
-12.0 [4.0, 3.0]
+[3.0 7.0] [[1.0 3.0] [2.0 4.0]] [2 2]
+{count: 8 mean: 5.0 median: 4.5 std_dev: 2.0 min: 2.0 max: 9.0}
+[0.09 0.24 0.67] 1
+12.0 [4.0 3.0]
 ```
 
 Two values of different shapes stop the program with E023, and the message
@@ -3622,7 +3622,7 @@ error[E023]: `vector_add` needs two values of the same shape, but got a vector o
 1 | vector_add([1 2 3] [[1 2] [3 4]])
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = help: `shape(x)` gives the shape of a vector or a matrix: [3] or [2, 3]
+  = help: `shape(x)` gives the shape of a vector or a matrix: [3] or [2 3]
   = more about this error: `rythme explain E023`
 ```
 
@@ -3715,7 +3715,7 @@ print(answer({method: "GET" path: "/x" query: dict([]) headers: dict([]) body: "
 
 ```text
 Hello!
-{status: 404, body: "Nothing at /x"}
+{status: 404 body: "Nothing at /x"}
 ```
 
 **The terminal.** For menus and games. `style(text styles)` gives the text
@@ -3810,9 +3810,9 @@ print(to_base(255 2) from_base("ff" 16) digits(2024) divmod(17 5) binomial(52 5)
 
 ```text
 3.14 1,234,567     42 0xff 25.6%
-***menu*** a+b-c 2 Some(["key", "value"])
+***menu*** a+b-c 2 Some(["key" "value"])
 http_server userName hello-world Ada Lovelace
-11111111 Ok(255) [2, 0, 2, 4] [3, 2] 2598960 10
+11111111 Ok(255) [2 0 2 4] [3 2] 2598960 10
 ```
 
 ```rythme
@@ -3826,12 +3826,12 @@ print(["1" "x" "3"] |> filter_map(fn(t) = if is_digit(t) then Some(int(t)) else 
 ```
 
 ```text
-dict("and" => 2, "bird" => 1, "cat" => 1, "dog" => 1, "the" => 3) [["the", 3], ["and", 2]]
-[3, 2, 1] ["bird", "the"] Some(7)
-[[1, 2], [1, 3], [2, 3]] [[1, "a"], [1, "b"], [2, "a"], [2, "b"]]
-[[1, 1], [2], [3, 3]] [[1], [2, 3, 4]] [2, 3, 1] [[1, 2], ["a", "b"]]
-[1, 2, 4, 8, 16, 32] [10, 5, 2, 1]
-[1, 3]
+dict("and" => 2 "bird" => 1 "cat" => 1 "dog" => 1 "the" => 3) [["the" 3] ["and" 2]]
+[3 2 1] ["bird" "the"] Some(7)
+[[1 2] [1 3] [2 3]] [[1 "a"] [1 "b"] [2 "a"] [2 "b"]]
+[[1 1] [2] [3 3]] [[1] [2 3 4]] [2 3 1] [[1 2] ["a" "b"]]
+[1 2 4 8 16 32] [10 5 2 1]
+[1 3]
 ```
 
 ```rythme
@@ -3848,10 +3848,10 @@ print(base64_encode("Hi!") url_encode("a b&c") url_decode("caf%C3%A9"))
 
 ```text
 Some("en") None
-{a: 2, b: 1} {a: 12, b: 1, c: 1} dict(1 => "b", 2 => "a")
+{a: 2 b: 1} {a: 12 b: 1 c: 1} dict(1 => "b" 2 => "a")
 {a: 1} {A: 1}
-Ok([1, 2]) Err("\"x\" is not a whole number") 0
-{year: 2024, month: 2, day: 29} 31 Wednesday 31 January 2024 Ok({year: 2024, month: 2, day: 29})
+Ok([1 2]) Err("\"x\" is not a whole number") 0
+{year: 2024 month: 2 day: 29} 31 Wednesday 31 January 2024 Ok({year: 2024 month: 2 day: 29})
 SGkh a%20b%26c Ok("café")
 ```
 
@@ -3886,7 +3886,7 @@ print(format_query({q: "café" page: 3}) slice(sha256("") 0 8) len(uuid()))
 
 ```text
 -3.0 5.0 0.549306 Some(6) Some(2)
-example.com None /search dict("page" => "2", "q" => "café") results
+example.com None /search dict("page" => "2" "q" => "café") results
 q=caf%C3%A9&page=3 e3b0c442 36
 ```
 
@@ -4051,9 +4051,9 @@ print([1 2 3].fold(0) do |acc x| acc + x end [3 1 2].sort_by { |x| -x })
 ```
 
 ```text
-3 ["pear", "banana"] ["fig", "fig"]
-["pear", "fig"] ["fig"] 4 16
-6 [3, 2, 1]
+3 ["pear" "banana"] ["fig" "fig"]
+["pear" "fig"] ["fig"] 4 16
+6 [3 2 1]
 ```
 
 ```rythme
@@ -4073,17 +4073,17 @@ print(unwrap_or(get([] 0) "default") map(Some(2) fn(x) = x + 1) is_ok(Err("no"))
 ```
 
 ```text
-[6, 2, 8, 2, 10, 18, 4, 12]
-[4, 2, 6] 31 31
-[1, 1, 2, 3, 4, 5, 6, 9] [3, 1, 4, 5, 9, 2, 6] ["fig", "pear", "banana"]
-Some(3) None Some(4) [3, 1, 4] [2, 6]
+[6 2 8 2 10 18 4 12]
+[4 2 6] 31 31
+[1 1 2 3 4 5 6 9] [3 1 4 5 9 2 6] ["fig" "pear" "banana"]
+Some(3) None Some(4) [3 1 4] [2 6]
 Some(5) true 5
-[[1, "a"], [2, "b"]] [[0, "x"], [1, "y"]] {a: ["ant", "ape"], b: ["bee"]}
-["a", "b", "c"] a-b ÉTÉ 2025
-3 ["h", "é"] hi true true
+[[1 "a"] [2 "b"]] [[0 "x"] [1 "y"]] {a: ["ant" "ape"] b: ["bee"]}
+["a" "b" "c"] a-b ÉTÉ 2025
+3 ["h" "é"] hi true true
 Ok(42) Err("\"4x\" is not a whole number") 42 2.5 3.0
 3 1 8 3.14 2 4.0 1024
-["a", "b"] {a: 1, b: 2} {b: 2} true
+["a" "b"] {a: 1 b: 2} {b: 2} true
 default Some(3) false
 ```
 
@@ -4105,13 +4105,13 @@ print(parse_json("[1, 2.5, null, \{\"ok\": true\}]") to_json({name: "Ada" tags: 
 6 12 -0.7853981633974483 3.14 5.00
 Élise 007 ab.. 65 B
 true true true 42
-[1, 3, 6] [9, 2, 3] [1, 7, 2] [1, 2]
-[4, 5] [0, 5, 10] [[1, 2], [3, 4], [5]] [[1, 2], [2, 3]]
+[1 3 6] [9 2 3] [1 7 2] [1 2]
+[4 5] [0 5 10] [[1 2] [3 4] [5]] [[1 2] [2 3]]
 a Alan
-{a: 1, b: 2} {a: 10, b: 20}
+{a: 1 b: 2} {a: 10 b: 20}
 Ok(42)
 Err("missing") Err("config: not found")
-Ok([1, 2.5, None, {ok: true}]) {"name": "Ada", "tags": ["x"], "age": null}
+Ok([1 2.5 None {ok: true}]) {"name": "Ada", "tags": ["x"], "age": null}
 ```
 
 A name from another language and a value of the wrong kind get a hint, here
@@ -4158,9 +4158,9 @@ print(file_exists("notes.txt") args())
 `rythme 61-files.ry Ada 36`:
 
 ```text
-Ok(["line 1", "line 2"])
+Ok(["line 1" "line 2"])
 Err("file not found: missing.txt")
-true ["Ada", "36"]
+true ["Ada" "36"]
 ```
 
 ```rythme
@@ -4180,10 +4180,10 @@ print(input_lines())
 
 ```text
 Ok(["notes.txt"])
-Ok({is_folder: false, size: 5}) Ok({is_folder: true, size: 0})
+Ok({is_folder: false size: 5}) Ok({is_folder: true size: 0})
 Ok(()) Err("backup is a folder: `delete_file` deletes only files, never folders")
-["C:\\", "Users", "ada", "notes.txt"] /home/ada
-Ok({args: ["notes.txt"], dry_run: true, name: "Ada"})
+["C:\\" "Users" "ada" "notes.txt"] /home/ada
+Ok({args: ["notes.txt"] dry_run: true name: "Ada"})
 Err("`-abc` is not an option that Rythme understands: write `--abc` for a long name, or `-a -b` for several one-letter options")
 Ok([])
 ```
@@ -4198,7 +4198,7 @@ print(parse_date("2023-02-29"))
 ```
 
 ```text
-{year: 2024, month: 2, day: 28, hour: 22, minute: 30, second: 0, offset: 60}
+{year: 2024 month: 2 day: 28 hour: 22 minute: 30 second: 0 offset: 60}
 2024-02-29T22:30:00+01:00 2024-02-29T00:00:00+01:00
 366 28 false
 4 0
@@ -4238,13 +4238,13 @@ print(words("Hello, world! It's well-known.") trim_start("  hi  ") trim_end("  h
 ```
 
 ```text
-["2024-02-29", "2024-03-02"]
-["3", "12", "1"] ["a", "b", "c"]
-Some(["v2.14", "2", "14"]) Some({year: "2024", month: "02"})
+["2024-02-29" "2024-03-02"]
+["3" "12" "1"] ["a" "b" "c"]
+Some(["v2.14" "2" "14"]) Some({year: "2024" month: "02"})
 2024-02-29 Hello World
-true true ["<b>", "</b>"]
+true true ["<b>" "</b>"]
 1,234,567.89 1 234 567,89 -42,000     3.50
-["Hello", "world", "It's", "well-known"] hi     hi true
+["Hello" "world" "It's" "well-known"] hi     hi true
 ```
 
 A mistake in a regex written in the code is shown before running:
@@ -4459,12 +4459,12 @@ warning messages and `debug` go to the error output.
 ```text
 $ rythme version
 rythme 1.0.0
-$ rythme -e '[1, 2, 3] |> map(fn(x) = x * x)'
-[1, 4, 9]
+$ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
+[1 4 9]
 $ rythme -e 'print("hello")'
 hello
 $ rythme -e 'print(args())' Ada 36
-["Ada", "36"]
+["Ada" "36"]
 $ rythme chek 01.ry
 unknown command or file `chek`
 did you mean `rythme check`?
@@ -4541,10 +4541,10 @@ ry> fn greet(who)
 ..> end
 ry> greet(name)
 "Hello, Grace!"
-ry> [1, 2, 3]
-[1, 2, 3]
+ry> [1 2 3]
+[1 2 3]
 ry> |> map(fn(x) = x * 10)
-[10, 20, 30]
+[10 20 30]
 ry> :names
 fib  greet  name
 ry> :load geometry
@@ -5108,7 +5108,7 @@ An empty line repeats `next`, `step`, `finish` or `continue`.
   functions in progress, with how many of them are the same function when it
   calls itself. Places on the same line of the same call pause only once.
   A parameter that every definition writes as a pattern is shown by the
-  pattern of the definition that runs: `total([x ..rest] = [10, 20], acc =
+  pattern of the definition that runs: `total([x ..rest] = [10 20], acc =
   0)`.
 - **Tail calls.** A call in tail position takes the place of the frame of its
   caller (see [4.6](#46-recursion-and-tail-calls)): the pause says so, and
@@ -5175,7 +5175,7 @@ breakpoint 2 at the start of `total`
 (debug) continue
 6
 ● breakpoint 2: `total` starts
-→ fact.ry:5  total([x ..rest] = [10, 20], acc = 0) · depth 1
+→ fact.ry:5  total([x ..rest] = [10 20], acc = 0) · depth 1
   5 | fn total([x ..rest] acc) = total(rest acc + x)
 (debug) next
 ● breakpoint 2: `total` starts

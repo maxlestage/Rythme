@@ -57,7 +57,7 @@ fn fields_of_a_host_record_are_known() {
     // `all` is also a function of the language, with two arguments: here it is the field.
     let (messages, value) = run("db.all(:tasks) |> map(fn(x) = x)");
     assert_eq!(messages, "");
-    assert_eq!(value.as_deref(), Some("[:tasks, :tasks]"));
+    assert_eq!(value.as_deref(), Some("[:tasks :tasks]"));
     let (messages, _) = run("db.insert(:tasks, {title: \"a\"})");
     assert_eq!(messages, "");
 }

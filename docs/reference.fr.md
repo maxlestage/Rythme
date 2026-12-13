@@ -172,7 +172,7 @@ print(premier_double([5]) premier_double([]))
 
 ```text
 true true true true true
-[2, 4]
+[2 4]
 Some(10) None
 ```
 
@@ -378,7 +378,7 @@ print(total resultat point taille a + b)
 ```
 
 ```text
-3 [20, 40] {x: 1, y: 2} grand 3
+3 [20 40] {x: 1 y: 2} grand 3
 ```
 
 Une ligne qui commence par `-` est une instruction à part, et sa valeur est
@@ -424,8 +424,8 @@ en silence.
 | `Bool` | `true`, `false` | |
 | `Unit` | `()`, « pas de valeur intéressante » | `()` |
 | `Symbol` | des noms utilisés comme valeurs | `:ok`, `:erreur` |
-| `List` | suites ordonnées | `[1, 2, 3]`, `1..5`, `[]` |
-| `Record` | enregistrements : des champs nommés | `{nom: "Ada", naissance: 1815}` |
+| `List` | suites ordonnées | `[1 2 3]`, `1..5`, `[]` |
+| `Record` | enregistrements : des champs nommés | `{nom: "Ada" naissance: 1815}` |
 | `Dict` | dictionnaires : une valeur pour chaque clé, des clés de toute sorte | `dict([["Ada" 36]])`, `dict()` |
 | `Set` | ensembles : des valeurs sans répétition | `set([1 2 3])`, `set()` |
 | `Function` | fonctions, fonctions intégrées, constructeurs avec champs | `fn(x) = x + 1`, `print`, `Some` |
@@ -441,7 +441,7 @@ print(map(exemples type_of))
 ```
 
 ```text
-["Int", "Float", "Text", "Bool", "Unit", "List", "List", "Record", "Option", "Option", "Result", "Forme", "Function", "Function", "Function"]
+["Int" "Float" "Text" "Bool" "Unit" "List" "List" "Record" "Option" "Option" "Result" "Forme" "Function" "Function" "Function"]
 ```
 
 ### 2.1 Int
@@ -585,7 +585,7 @@ vide et d'un bloc qui finit par une définition. Le mode interactif et
 ### 2.6 List
 
 Une suite ordonnée et immuable de valeurs de n'importe quels types
-(`[1, "deux", 3.0]` est valable). Les positions commencent à 0. Les listes se
+(`[1 "deux" 3.0]` est valable). Les positions commencent à 0. Les listes se
 construisent avec `[...]`, avec les intervalles, avec `+` et avec les
 fonctions de listes.
 
@@ -702,9 +702,9 @@ print(sort([Some(2) None Some(1)]))
 ```text
 true true true true
 true true true
-["Figue", "abricot", "poire", "été"]
+["Figue" "abricot" "poire" "été"]
 true true true
-[None, Some(1), Some(2)]
+[None Some(1) Some(2)]
 ```
 
 Quand la nature des valeurs est certaine, comme ici, l'erreur est trouvée
@@ -745,11 +745,11 @@ En dehors des textes, les deux formes sont identiques :
 | Float | voir [2.2](#22-float) : `2.0`, `0.5`, `1e16`, `inf`, `-inf`, `nan` |
 | Bool | `true`, `false` |
 | Unit | `()` |
-| List | `[1, "a", 2.0]` |
-| Record | `{nom: "Ada", "nom complet": "Ada L."}` : un nom de champ s'écrit comme un texte quand ce n'est pas un nom simple |
+| List | `[1 "a" 2.0]` |
+| Record | `{nom: "Ada" "nom complet": "Ada L."}` : un nom de champ s'écrit comme un texte quand ce n'est pas un nom simple |
 | variante | `None`, `Some(3)`, `Cercle(2.0)` |
-| Dict | `dict("Ada" => 36, [0, 0] => "départ")`, `dict()` : les paires dans l'ordre des clés |
-| Set | `set(1, 2, 3)`, `set()` : les éléments dans l'ordre |
+| Dict | `dict("Ada" => 36 [0 0] => "départ")`, `dict()` : les paires dans l'ordre des clés |
+| Set | `set(1 2 3)`, `set()` : les éléments dans l'ordre |
 | fonction | `<fn nom>` pour une fonction nommée ou intégrée, `<fn>` pour une fonction anonyme |
 | constructeur avec champs | `<constructeur Cercle>` (en anglais : `<constructor Cercle>`) |
 | Symbol | `:ok` |
@@ -769,11 +769,11 @@ print([print Some None fn(v) = v])
 ```
 
 ```text
-texte 42 2.0 ["a", "b"] {nom: "Ada", "nom complet": "Ada L."} None ()
-["a", "b"] ["a", "b"] simple
-[debug 15-affichage.ry:4:10] ["a", "b"]
+texte 42 2.0 ["a" "b"] {nom: "Ada" "nom complet": "Ada L."} None ()
+["a" "b"] ["a" "b"] simple
+[debug 15-affichage.ry:4:10] ["a" "b"]
 2
-[<fn print>, <constructeur Some>, None, <fn>]
+[<fn print> <constructeur Some> None <fn>]
 ```
 
 ### 2.14 Symbol
@@ -788,7 +788,7 @@ dans les motifs de `match`, et `to_json` les écrit comme des textes.
 
 Un `:` est celui d'un enregistrement quand il suit un nom de champ qui suit
 `{` ou `,` (`{etat:ok}` est le champ `etat` avec la valeur de `ok`) ;
-partout ailleurs, `:nom` est un symbole : `{etat: :ok}`, `[:a, :b]`,
+partout ailleurs, `:nom` est un symbole : `{etat: :ok}`, `[:a :b]`,
 `f(:ok)`.
 
 ```rythme
@@ -804,7 +804,7 @@ print({etat: :ok nombre: 2} to_json([:ok 1]) text(:ok))
 
 ```text
 :en_attente en attente Symbol true true
-{etat: :ok, nombre: 2} ["ok", 1] :ok
+{etat: :ok nombre: 2} ["ok", 1] :ok
 ```
 
 ### 2.15 Dict et Set
@@ -825,7 +825,7 @@ fonctions de la [bibliothèque standard](#6-bibliothèque-standard).
   symboles, Bool, `()`, listes, enregistrements, variantes, dictionnaires et
   ensembles. Deux clés sont la
   même clé quand elles sont égales (`==`, voir [2.11](#211-égalité)) : `1` et
-  `1.0` sont une seule clé, tout comme `{x: 1, y: 2}` et `{y: 2, x: 1}` ; la
+  `1.0` sont une seule clé, tout comme `{x: 1 y: 2}` et `{y: 2 x: 1}` ; la
   clé qui reste est celle mise en premier.
 - Ils sont gardés **dans l'ordre de leurs clés**, quel que soit l'ordre dans
   lequel ils ont été construits : l'ordre de [2.12](#212-ordre), étendu à
@@ -858,10 +858,10 @@ print(type_of(ages) type_of(set()) dict() == dict([]))
 ```
 
 ```text
-dict("Ada" => 36, "Bob" => 25) 36 None 2
-dict("Ada" => 36, "Bob" => 26) dict("Ada" => 36, "Bob" => 25)
-set(1, 2, 3) set(1) dict("x" => 1, "y" => 2)
-arrivée [[0, 0], [2, 1]]
+dict("Ada" => 36 "Bob" => 25) 36 None 2
+dict("Ada" => 36 "Bob" => 26) dict("Ada" => 36 "Bob" => 25)
+set(1 2 3) set(1) dict("x" => 1 "y" => 2)
+arrivée [[0 0] [2 1]]
 Dict Set true
 ```
 
@@ -874,8 +874,8 @@ print(set([Vert Rouge 2 "x" [1] ()]))
 
 ```text
 true true
-true [set(), set(1, 3), set(2)]
-set((), 2, "x", [1], Rouge, Vert)
+true [set() set(1 3) set(2)]
+set(() 2 "x" [1] Rouge Vert)
 ```
 
 Dans le style Ruby (voir [3.14](#314-blocs-donnés-aux-appels)), `each`, `filter`
@@ -897,7 +897,7 @@ print(vus vus.contains(1) vus.len to_json(ages))
 :ada 36
 :alan 41
 true 2 dict(:alan => 41)
-set(1, 100000000000000000000) true 2 {"ada": 36, "alan": 41}
+set(1 100000000000000000000) true 2 {"ada": 36, "alan": 41}
 ```
 
 Une fonction ne peut pas être une clé (les fonctions ne se comparent pas) :
@@ -967,7 +967,7 @@ print(true or false and false)          # and passe avant or
 512 -4 0.5
 5 6
 4
-[2, 3, 4]
+[2 3 4]
 true
 true false
 true
@@ -1033,7 +1033,7 @@ print("ab" + "cd" [1 2] + [3])
 3.5 3 1 1024 0.5
 -4 2 -2
 3.0 1.5 3.0 3.0
-abcd [1, 2, 3]
+abcd [1 2 3]
 ```
 
 ### 3.3 Comparaisons et logique
@@ -1098,7 +1098,7 @@ print(3 |> outils.double)               # outils.double(3)
 print(3 |> Some)                        # Some(3)
 print(" Salut " |> trim |> upper)       # upper(trim(" Salut "))
 print([1 2 3] |> map(fn(x) = x * 2) |> sum)
-print([4 5] |> reverse[0])             # [0] s'applique à reverse([4, 5])
+print([4 5] |> reverse[0])             # [0] s'applique à reverse([4 5])
 print(3 |> fn(x) = x * 100)             # une fonction anonyme comme étape
 fn total(a b)
   x = a |> parse_int?                   # ? s'applique à parse_int(a)
@@ -1174,7 +1174,7 @@ print(xs[5])
 
 ```text
 10 30 t Ada Ada Lovelace 2
-SALUT [1, 2, 3] 20
+SALUT [1 2 3] 20
 42
 None
 erreur[E007]: l'indice 5 est hors limites : la liste a 3 élément(s)
@@ -1205,7 +1205,7 @@ print(point.sum)                        # le champ gagne sur la fonction
 
 ```text
 31 8 Some(1) RYTHME 7
-[9, 6, 5]
+[9 6 5]
 un champ
 ```
 
@@ -1434,7 +1434,7 @@ print(poli("M. Martin") "/" poli("Mme Leroy") "/" poli("Ada"))
 ```
 
 ```text
-["A", "B", "A", "pas une note", "pas une note"]
+["A" "B" "A" "pas une note" "pas une note"]
 pile face face
 Cher Monsieur Martin / Chère Madame Leroy / Bonjour Ada
 ```
@@ -1577,7 +1577,7 @@ print(compte_a_rebours(3))
 
 ```text
 8 15 valeur : 6
-[2, 12]
+[2 12]
 3 2 1 décollage
 ```
 
@@ -1608,9 +1608,9 @@ print([0 ..xs 3] xs + [9] 1..5 5..1)
 ```
 
 ```text
-{nom: "Ada", naissance: 1816} {nom: "Ada", naissance: 1815, ville: "Londres"} {ville: "Paris", naissance: 1815, nom: "Ada"}
-{nom: "Grace", naissance: 1906}
-[0, 1, 2, 3] [1, 2, 9] [1, 2, 3, 4, 5] []
+{nom: "Ada" naissance: 1816} {nom: "Ada" naissance: 1815 ville: "Londres"} {ville: "Paris" naissance: 1815 nom: "Ada"}
+{nom: "Grace" naissance: 1906}
+[0 1 2 3] [1 2 9] [1 2 3 4 5] []
 ```
 
 ### 3.14 Blocs donnés aux appels
@@ -1654,8 +1654,8 @@ enumerate(noms).each do |[i nom]| print(i nom) end
 Bonjour, Ada !
 Bonjour, Grace !
 Bonjour, Alan !
-[3, 5, 4]
-6 [2, 12]
+[3 5 4]
+6 [2 12]
 0 Ada
 1 Grace
 2 Alan
@@ -1728,7 +1728,7 @@ end
 Bonjour, Ada !
 somme : 6
 -1
-[1, 2]
+[1 2]
 9
 7
 10
@@ -1792,7 +1792,7 @@ erreur[E005]: impossible d'utiliser `-` avec Function et Int
 ### 3.16 Sans virgules
 
 Comme en REBOL, les virgules entre les éléments d'un crochet peuvent être
-omises : `[1 2 3]` est `[1, 2, 3]`, `f(a b)` est `f(a b)`, `{nom: "Ada" age:
+omises : `[1 2 3]` est `[1, 2, 3]`, `f(a b)` est `f(a, b)`, `{nom: "Ada" age:
 36}` est `{nom: "Ada", age: 36}`, et un appel sans parenthèses accepte
 `print x y`. Cela marche partout où des éléments se suivent : les listes, les
 arguments d'un appel, les enregistrements, les paramètres d'une fonction ou
@@ -1816,9 +1816,9 @@ print "n:" n [n - 1] [n, -1] [0, ..xs]
 
 ```text
 3 6 Ada
-[[1, 2], [3, 4]] {nom: "Ada", age: 37}
-6 [30, 10, 20]
-n: 10 [9] [10, -1] [0, 3, 1, 2]
+[[1 2] [3 4]] {nom: "Ada" age: 37}
+6 [30 10 20]
+n: 10 [9] [10, -1] [0 3 1 2]
 ```
 
 Tout programme écrit avec des virgules garde son sens : un crochet est lu
@@ -1869,8 +1869,8 @@ print(a b nom annee tete queue premier ville v)
 ```
 
 ```text
-1 2 Ada 1815 1 [2, 3, 4] x Londres 5
-erreur[E006]: la valeur List [1, 2, 3] ne correspond pas à ce motif
+1 2 Ada 1815 1 [2 3 4] x Londres 5
+erreur[E006]: la valeur List [1 2 3] ne correspond pas à ce motif
  --> 40-noms.ry:8:1
   |
 8 | [x y] = [1 2 3]
@@ -1960,7 +1960,7 @@ print(x fois_dix(2) g(1))
 ```
 
 ```text
-1 20 [2, 101]
+1 20 [2 101]
 ```
 
 ### 4.4 L'ordre du premier niveau
@@ -2265,8 +2265,8 @@ avertissement[W009]: ceci affiche une fonction, pas une valeur
    |
    = aide: pour afficher ce qu'elle donne, appelez-la : `Cercle(...)`
 
-[3.141592653589793, 6, 0]
-2 Forme <constructeur Cercle> [Cercle(1), Cercle(2)]
+[3.141592653589793 6 0]
+2 Forme <constructeur Cercle> [Cercle(1) Cercle(2)]
 Cercle(rayon)
   Un constructeur du type `Forme`.
   Une forme à dessiner.
@@ -2433,8 +2433,8 @@ erreur[E015]: assertion échouée : les valeurs sont différentes
 7 | test "un enregistrement" = assert_eq({nom: "Ada" langues: ["en" "fr"]} {nom: "Ada" langues: ["en" "de"]})
   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: obtenu :  {nom: "Ada", langues: ["en", "fr"]}
-      attendu : {nom: "Ada", langues: ["en", "de"]}
+  = note: obtenu :  {nom: "Ada" langues: ["en" "fr"]}
+      attendu : {nom: "Ada" langues: ["en" "de"]}
   = note: première différence en langues[1] : obtenu "fr", attendu "de"
   = en savoir plus : `rythme explain E015`
 
@@ -2530,7 +2530,7 @@ print(aire(geometrie.Carre(5)))
 
 ```text
 geometrie.ry ne s'exécute qu'une fois
-6 16 {x: 0, y: 0}
+6 16 {x: 0 y: 0}
 3.14
 25
 ```
@@ -2654,7 +2654,7 @@ print([1 2 3].map do |n: Int| n * 10 end)
 
 ```text
 9.14 a
-[10, 20, 30]
+[10 20 30]
 ```
 
 Trois erreurs, trouvées avant l'exécution :
@@ -2771,7 +2771,7 @@ valeurs sont des Int, `Paire(Text Int)` une paire d'un Text et d'un Int.
   n'importe quoi) ; un autre nombre (`Arbre(Int Text)`, ou `Forme(Int)` pour
   un type sans paramètres) est E027.
 - Le vérificateur s'en sert comme de ceux de `List` : une valeur d'un autre
-  type (`Noeud(Feuille, "deux", Feuille)` donné pour un `Arbre(Int)`) est
+  type (`Noeud(Feuille "deux" Feuille)` donné pour un `Arbre(Int)`) est
   E027, et le message montre son type, `Arbre(Text)` ; un constructeur tient
   une variable de type à un seul type (`Noeud(Feuille, 1, Noeud(Feuille, "x",
   Feuille))` est E027) ; un appel donne les types trouvés dans ses arguments
@@ -2814,7 +2814,7 @@ help(Noeud)
 ```
 
 ```text
-[1, 2, 5, 8] 5
+[1 2 5 8] 5
 Noeud(gauche: Arbre(a) valeur: a droite: Arbre(a))
   Un constructeur du type `Arbre(a)`.
   Un arbre binaire : ses valeurs ont le type `a`.
@@ -2894,7 +2894,7 @@ print(await fib_lent(10) + 1)
 ```
 
 ```text
-[6765, 10946, 17711]
+[6765 10946 17711]
 56
 ```
 
@@ -3540,11 +3540,11 @@ print(to_json(compte) to_json(set([1 2])) dict(unwrap(parse_json("\{\"x\": 1}"))
 ```
 
 ```text
-set(1, 2, 3, 4) set(2, 3) set(1) true
-set(0, 1, 2, 3) set(1, 3) true [1, 2, 3] set(0, 1)
-dict("poire" => 5, "pomme" => 3) dict("figue" => 18, "poire" => 10, "pomme" => 6)
-dict("figue" => 1, "kiwi" => 4, "poire" => 5, "pomme" => 3)
-dict("a" => 3, "b" => 2, "c" => 1) [["a", 3], ["b", 2], ["c", 1]]
+set(1 2 3 4) set(2 3) set(1) true
+set(0 1 2 3) set(1 3) true [1 2 3] set(0 1)
+dict("poire" => 5 "pomme" => 3) dict("figue" => 18 "poire" => 10 "pomme" => 6)
+dict("figue" => 1 "kiwi" => 4 "poire" => 5 "pomme" => 3)
+dict("a" => 3 "b" => 2 "c" => 1) [["a" 3] ["b" 2] ["c" 1]]
 {"a": 3, "b": 2, "c": 1} [1, 2] dict("x" => 1)
 ```
 
@@ -3676,11 +3676,11 @@ print(csv_records("a,b\n1"))
 ```
 
 ```text
-{nom: "Ada", note: "18,5", remarque: "très bien; continue"}
-[18.5, 17.0]
-Ok([["a", "b\nc", "d"], ["e", "f", "g"]])
+{nom: "Ada" note: "18,5" remarque: "très bien; continue"}
+[18.5 17.0]
+Ok([["a" "b\nc" "d"] ["e" "f" "g"]])
 Ok(())
-Ok([["article", "prix"], ["pain", "1.5"], ["confiture, maison", "4"]])
+Ok([["article" "prix"] ["pain" "1.5"] ["confiture, maison" "4"]])
 Ok("article,prix\npain,1.5\n\"confiture, maison\",4\n")
 x;y
 1;"a;b"
@@ -3716,8 +3716,8 @@ print(map(1..10 fn(_) = random(1 6)) == des shuffle(["Ada" "Alan" "Grace"]) rand
 ```
 
 ```text
-[6, 4, 6, 1, 2, 1, 1, 4, 6, 1]
-true ["Ada", "Grace", "Alan"] face
+[6 4 6 1 2 1 1 4 6 1]
+true ["Ada" "Grace" "Alan"] face
 ```
 
 **Tests de propriétés.** `check_all(propriete generateur cas)`,
@@ -3725,7 +3725,7 @@ true ["Ada", "Grace", "Alan"] face
 `floats(min max)`, `texts(max_length)`, `bools()`,
 `lists_of(generateur max_length)`, `one_of(liste)` et `records_of(champs)`
 (voir [4.8](#48-tests)). Un générateur est un enregistrement comme
-`{generator: "ints", min: 1, max: 6}` ; un générateur mal fait arrête
+`{generator: "ints" min: 1 max: 6}` ; un générateur mal fait arrête
 `check_all` et `sample` avec E023.
 
 **Apprentissage automatique.** Les vecteurs sont des listes de nombres,
@@ -3738,7 +3738,7 @@ par nombre, sur deux vecteurs ou deux matrices de même forme),
 n'importe quelle `f` sur les paires), `matmul(a b)` (une matrice par une
 matrice, ou par un vecteur, ce qui donne un vecteur), `transpose`,
 `zeros(n)` et `zeros(lignes colonnes)`, `ones`, `identity_matrix(n)`,
-`shape` (la longueur à chaque niveau : `[2, 3]` pour 2 lignes de 3
+`shape` (la longueur à chaque niveau : `[2 3]` pour 2 lignes de 3
 nombres) ; `sigmoid`, `tanh`, `relu`, `softmax` ; `stats(xs)` (un
 enregistrement `{count mean median std_dev min max}` ; `stats(xs).std_dev`
 est l'écart type), `variance` (de toute la population : divisée par n), `percentile(xs p)`
@@ -3771,10 +3771,10 @@ print(derivative(fn(x) = x ** 3 2) gradient(fn([x y]) = x * y [3 4]))
 ```
 
 ```text
-[3.0, 7.0] [[1.0, 3.0], [2.0, 4.0]] [2, 2]
-{count: 8, mean: 5.0, median: 4.5, std_dev: 2.0, min: 2.0, max: 9.0}
-[0.09, 0.24, 0.67] 1
-12.0 [4.0, 3.0]
+[3.0 7.0] [[1.0 3.0] [2.0 4.0]] [2 2]
+{count: 8 mean: 5.0 median: 4.5 std_dev: 2.0 min: 2.0 max: 9.0}
+[0.09 0.24 0.67] 1
+12.0 [4.0 3.0]
 ```
 
 Deux valeurs de formes différentes arrêtent le programme avec E023, et le
@@ -3795,7 +3795,7 @@ erreur[E023]: `vector_add` a besoin de deux valeurs de même forme, mais a reçu
 1 | vector_add([1 2 3] [[1 2] [3 4]])
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = aide: `shape(x)` donne la forme d'un vecteur ou d'une matrice : [3] ou [2, 3]
+  = aide: `shape(x)` donne la forme d'un vecteur ou d'une matrice : [3] ou [2 3]
   = en savoir plus : `rythme explain E023`
 ```
 
@@ -3894,7 +3894,7 @@ print(reponse({method: "GET" path: "/x" query: dict([]) headers: dict([]) body: 
 
 ```text
 Bonjour !
-{status: 404, body: "Rien à /x"}
+{status: 404 body: "Rien à /x"}
 ```
 
 **Le terminal.** Pour des menus et des jeux. `style(texte styles)` donne le
@@ -3994,9 +3994,9 @@ print(to_base(255 2) from_base("ff" 16) digits(2024) divmod(17 5) binomial(52 5)
 
 ```text
 3.14 1,234,567     42 0xff 25.6%
-***menu*** a+b-c 2 Some(["key", "value"])
+***menu*** a+b-c 2 Some(["key" "value"])
 http_server userName hello-world Ada Lovelace
-11111111 Ok(255) [2, 0, 2, 4] [3, 2] 2598960 10
+11111111 Ok(255) [2 0 2 4] [3 2] 2598960 10
 ```
 
 ```rythme
@@ -4010,12 +4010,12 @@ print(["1" "x" "3"] |> filter_map(fn(t) = if is_digit(t) then Some(int(t)) else 
 ```
 
 ```text
-dict("and" => 2, "bird" => 1, "cat" => 1, "dog" => 1, "the" => 3) [["the", 3], ["and", 2]]
-[3, 2, 1] ["bird", "the"] Some(7)
-[[1, 2], [1, 3], [2, 3]] [[1, "a"], [1, "b"], [2, "a"], [2, "b"]]
-[[1, 1], [2], [3, 3]] [[1], [2, 3, 4]] [2, 3, 1] [[1, 2], ["a", "b"]]
-[1, 2, 4, 8, 16, 32] [10, 5, 2, 1]
-[1, 3]
+dict("and" => 2 "bird" => 1 "cat" => 1 "dog" => 1 "the" => 3) [["the" 3] ["and" 2]]
+[3 2 1] ["bird" "the"] Some(7)
+[[1 2] [1 3] [2 3]] [[1 "a"] [1 "b"] [2 "a"] [2 "b"]]
+[[1 1] [2] [3 3]] [[1] [2 3 4]] [2 3 1] [[1 2] ["a" "b"]]
+[1 2 4 8 16 32] [10 5 2 1]
+[1 3]
 ```
 
 ```rythme
@@ -4032,10 +4032,10 @@ print(base64_encode("Hi!") url_encode("a b&c") url_decode("caf%C3%A9"))
 
 ```text
 Some("en") None
-{a: 2, b: 1} {a: 12, b: 1, c: 1} dict(1 => "b", 2 => "a")
+{a: 2 b: 1} {a: 12 b: 1 c: 1} dict(1 => "b" 2 => "a")
 {a: 1} {A: 1}
-Ok([1, 2]) Err("\"x\" n'est pas un nombre entier") 0
-{year: 2024, month: 2, day: 29} 31 Wednesday 31 January 2024 Ok({year: 2024, month: 2, day: 29})
+Ok([1 2]) Err("\"x\" n'est pas un nombre entier") 0
+{year: 2024 month: 2 day: 29} 31 Wednesday 31 January 2024 Ok({year: 2024 month: 2 day: 29})
 SGkh a%20b%26c Ok("café")
 ```
 
@@ -4071,7 +4071,7 @@ print(format_query({q: "café" page: 3}) slice(sha256("") 0 8) len(uuid()))
 
 ```text
 -3.0 5.0 0.549306 Some(6) Some(2)
-example.com None /search dict("page" => "2", "q" => "café") results
+example.com None /search dict("page" => "2" "q" => "café") results
 q=caf%C3%A9&page=3 e3b0c442 36
 ```
 
@@ -4239,9 +4239,9 @@ print([1 2 3].fold(0) do |acc x| acc + x end [3 1 2].sort_by { |x| -x })
 ```
 
 ```text
-3 ["banane"] ["poire", "figue", "figue"]
-["poire", "figue"] ["figue"] 4 21
-6 [3, 2, 1]
+3 ["banane"] ["poire" "figue" "figue"]
+["poire" "figue"] ["figue"] 4 21
+6 [3 2 1]
 ```
 
 ```rythme
@@ -4261,17 +4261,17 @@ print(unwrap_or(get([] 0) "défaut") map(Some(2) fn(x) = x + 1) is_ok(Err("non")
 ```
 
 ```text
-[6, 2, 8, 2, 10, 18, 4, 12]
-[4, 2, 6] 31 31
-[1, 1, 2, 3, 4, 5, 6, 9] [3, 1, 4, 5, 9, 2, 6] ["poire", "figue", "banane"]
-Some(3) None Some(4) [3, 1, 4] [2, 6]
+[6 2 8 2 10 18 4 12]
+[4 2 6] 31 31
+[1 1 2 3 4 5 6 9] [3 1 4 5 9 2 6] ["poire" "figue" "banane"]
+Some(3) None Some(4) [3 1 4] [2 6]
 Some(5) true 5
-[[1, "a"], [2, "b"]] [[0, "x"], [1, "y"]] {a: ["ane", "abeille"], b: ["bec"]}
-["a", "b", "c"] a-b ÉTÉ 2025
-3 ["h", "é"] salut true true
+[[1 "a"] [2 "b"]] [[0 "x"] [1 "y"]] {a: ["ane" "abeille"] b: ["bec"]}
+["a" "b" "c"] a-b ÉTÉ 2025
+3 ["h" "é"] salut true true
 Ok(42) Err("\"4x\" n'est pas un nombre entier") 42 2.5 3.0
 3 1 8 3.14 2 4.0 1024
-["a", "b"] {a: 1, b: 2} {b: 2} true
+["a" "b"] {a: 1 b: 2} {b: 2} true
 défaut Some(3) false
 ```
 
@@ -4293,13 +4293,13 @@ print(parse_json("[1, 2.5, null, \{\"ok\": true\}]") to_json({nom: "Ada" etiquet
 6 12 -0.7853981633974483 3.14 5.00
 Élise 007 ab.. 65 B
 true true true 42
-[1, 3, 6] [9, 2, 3] [1, 7, 2] [1, 2]
-[4, 5] [0, 5, 10] [[1, 2], [3, 4], [5]] [[1, 2], [2, 3]]
+[1 3 6] [9 2 3] [1 7 2] [1 2]
+[4 5] [0 5 10] [[1 2] [3 4] [5]] [[1 2] [2 3]]
 a Alan
-{a: 1, b: 2} {a: 10, b: 20}
+{a: 1 b: 2} {a: 10 b: 20}
 Ok(42)
 Err("absent") Err("config : introuvable")
-Ok([1, 2.5, None, {ok: true}]) {"nom": "Ada", "etiquettes": ["x"], "age": null}
+Ok([1 2.5 None {ok: true}]) {"nom": "Ada", "etiquettes": ["x"], "age": null}
 ```
 
 Un nom venu d'un autre langage et une valeur de la mauvaise sorte reçoivent
@@ -4346,9 +4346,9 @@ print(file_exists("notes.txt") args())
 `rythme 61-fichiers.ry Ada 36` :
 
 ```text
-Ok(["ligne 1", "ligne 2"])
+Ok(["ligne 1" "ligne 2"])
 Err("fichier introuvable : absent.txt")
-true ["Ada", "36"]
+true ["Ada" "36"]
 ```
 
 ```rythme
@@ -4368,10 +4368,10 @@ print(input_lines())
 
 ```text
 Ok(["notes.txt"])
-Ok({is_folder: false, size: 6}) Ok({is_folder: true, size: 0})
+Ok({is_folder: false size: 6}) Ok({is_folder: true size: 0})
 Ok(()) Err("sauvegarde est un dossier : `delete_file` supprime seulement des fichiers, jamais des dossiers")
-["C:\\", "Users", "ada", "notes.txt"] /home/ada
-Ok({args: ["notes.txt"], dry_run: true, nom: "Ada"})
+["C:\\" "Users" "ada" "notes.txt"] /home/ada
+Ok({args: ["notes.txt"] dry_run: true nom: "Ada"})
 Err("`-abc` n'est pas une option que Rythme comprend : écrivez `--abc` pour un nom long, ou `-a -b` pour plusieurs options d'une lettre")
 Ok([])
 ```
@@ -4386,7 +4386,7 @@ print(parse_date("2023-02-29"))
 ```
 
 ```text
-{year: 2024, month: 2, day: 28, hour: 22, minute: 30, second: 0, offset: 60}
+{year: 2024 month: 2 day: 28 hour: 22 minute: 30 second: 0 offset: 60}
 2024-02-29T22:30:00+01:00 2024-02-29T00:00:00+01:00
 366 28 false
 4 0
@@ -4426,13 +4426,13 @@ print(words("Hello, world! It's well-known.") trim_start("  hi  ") trim_end("  h
 ```
 
 ```text
-["2024-02-29", "2024-03-02"]
-["3", "12", "1"] ["a", "b", "c"]
-Some(["v2.14", "2", "14"]) Some({year: "2024", month: "02"})
+["2024-02-29" "2024-03-02"]
+["3" "12" "1"] ["a" "b" "c"]
+Some(["v2.14" "2" "14"]) Some({year: "2024" month: "02"})
 2024-02-29 Hello World
-true true ["<b>", "</b>"]
+true true ["<b>" "</b>"]
 1,234,567.89 1 234 567,89 -42,000     3.50
-["Hello", "world", "It's", "well-known"] hi     hi true
+["Hello" "world" "It's" "well-known"] hi     hi true
 ```
 
 Une erreur dans une regex écrite dans le code est montrée avant de lancer le
@@ -4653,12 +4653,12 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 ```text
 $ rythme version
 rythme 1.0.0
-$ rythme -e '[1, 2, 3] |> map(fn(x) = x * x)'
-[1, 4, 9]
+$ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
+[1 4 9]
 $ rythme -e 'print("bonjour")'
 bonjour
 $ rythme -e 'print(args())' Ada 36
-["Ada", "36"]
+["Ada" "36"]
 $ rythme chek 01.ry
 commande ou fichier inconnu `chek`
 vouliez-vous dire `rythme check` ?
@@ -4738,10 +4738,10 @@ ry> fn saluer(qui)
 ..> end
 ry> saluer(nom)
 "Bonjour, Grace !"
-ry> [1, 2, 3]
-[1, 2, 3]
+ry> [1 2 3]
+[1 2 3]
 ry> |> map(fn(x) = x * 10)
-[10, 20, 30]
+[10 20 30]
 ry> :names
 fib  nom  saluer
 ry> :load geometrie
@@ -5328,7 +5328,7 @@ Une ligne vide répète `next`, `step`, `finish` ou `continue`.
   même fonction quand elle s'appelle elle-même. Les endroits d'une même
   ligne d'un même appel ne font qu'une pause. Un paramètre que chaque
   définition écrit comme un motif est montré par le motif de la définition
-  qui s'exécute : `total([x ..rest] = [10, 20], acc = 0)`.
+  qui s'exécute : `total([x ..rest] = [10 20], acc = 0)`.
 - **Appels terminaux.** Un appel en position terminale prend la place du
   cadre de la fonction qui l'appelle (voir
   [4.6](#46-récursion-et-appels-terminaux)) : la pause le dit, et `where`
@@ -5397,7 +5397,7 @@ point d'arrêt 2 au début de `total`
 (debug) continue
 6
 ● point d'arrêt 2 : `total` commence
-→ fact.ry:5  total([x ..rest] = [10, 20], acc = 0) · profondeur 1
+→ fact.ry:5  total([x ..rest] = [10 20], acc = 0) · profondeur 1
   5 | fn total([x ..rest] acc) = total(rest acc + x)
 (debug) next
 ● point d'arrêt 2 : `total` commence
@@ -5590,7 +5590,7 @@ racine d'un projet, pour les assistants qui le lisent) :
 ```json
 {
   "mcpServers": {
-    "rythme": { "command": "rythme", "args": ["--lang", "fr", "mcp"] }
+    "rythme": { "command": "rythme", "args": ["--lang" "fr" "mcp"] }
   }
 }
 ```

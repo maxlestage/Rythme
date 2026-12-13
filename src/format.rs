@@ -97,7 +97,7 @@ pub fn format_named(name: &str, source: &str) -> Result<String, Vec<Diagnostic>>
 }
 
 /// The code with a comma at each of the places given (offsets, in order):
-/// `[1 2]` becomes `[1, 2]`.
+/// `[1 2]` becomes `[1 2]`.
 fn insert_commas(src: &str, at: &[u32]) -> String {
     if at.is_empty() {
         return src.to_string();
@@ -153,7 +153,7 @@ pub fn without_commas(code: &str) -> Option<String> {
 }
 
 /// The commas of the code (their offsets, in order) that can be left out,
-/// as in REBOL: `[1, 2]` is written `[1 2]`, `f(a, b)` `f(a b)`, `print x,
+/// as in REBOL: `[1 2]` is written `[1 2]`, `f(a, b)` `f(a b)`, `print x,
 /// y` `print x y`. A comma stays where the next element would otherwise
 /// continue the one before (`[x, -1]`, `[a, [0]]`, `[1, ..xs]`), unless the
 /// bracket is read without commas anyway, because an element there or in a

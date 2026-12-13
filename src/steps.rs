@@ -1286,7 +1286,7 @@ impl<'a> Stepper<'a> {
 
     /// The lines that show a term.
     fn render(&self, t: &Term) -> Vec<String> {
-        let mut p = Printer { out: String::new(), indent: 0, budget: self.opts.width * (MAX_LINES + 1) + 64, known: &self.known };
+        let mut p = Printer { out: String::new(), indent: 0, budget: self.opts.width * (MAX_LINES + 1) + 64, known: &self.known, loose: 0 };
         p.term(t, 0);
         // Written as `rythme fmt` would: without its needless commas.
         let out = crate::format::without_commas(&p.out).unwrap_or(p.out);
@@ -1495,6 +1495,10 @@ struct Printer<'k> {
     indent: usize,
     budget: usize,
     known: &'k HashMap<usize, Known>,
+    /// How many brackets of two elements or more were written without
+    /// commas so far: the parser reads the brackets around such a bracket
+    /// without commas too (see `elements`).
+    loose: usize,
 }
 
 // How tightly each kind of expression binds (see the table of precedence
@@ -1529,6 +1533,41 @@ impl Printer<'_> {
 
     fn push(&mut self, s: &str) {
         self.out.push_str(s);
+    }
+
+    /// Writes `n` elements of a bracket with `each`, separated as in code:
+    /// by spaces (`[1 2 3]`, `f(a b)`), or by commas where the parser would
+    /// read them as one, when every element after the first continues the
+    /// one before (`[1, -2]`, `[xs, [0]]`) and no bracket inside is written
+    /// without commas (the same rule as for values, see `value::separator`).
+    fn elements(&mut self, n: usize, mut each: impl FnMut(&mut Self, usize)) {
+        let before = self.loose;
+        let mut gaps = Vec::new();
+        let mut joins = true;
+        for i in 0..n {
+            if self.full() {
+                break;
+            }
+            if i > 0 {
+                gaps.push(self.out.len());
+                self.push(" ");
+            }
+            let start = self.out.len();
+            each(self, i);
+            if i > 0 {
+                let written = &self.out[start..];
+                joins &= written.starts_with(['-', '(', '[']) || written.starts_with("..");
+            }
+        }
+        if n >= 2 {
+            if joins && self.loose == before {
+                for at in gaps.into_iter().rev() {
+                    self.out.insert(at, ',');
+                }
+            } else {
+                self.loose += 1;
+            }
+        }
     }
 
     fn newline(&mut self) {
@@ -1581,12 +1620,7 @@ impl Printer<'_> {
 
     fn args(&mut self, args: &[Term]) {
         self.push("(");
-        for (i, a) in args.iter().enumerate() {
-            if i > 0 {
-                self.push(", ");
-            }
-            self.term(a, LOW);
-        }
+        self.elements(args.len(), |p, i| p.term(&args[i], LOW));
         self.push(")");
     }
 
@@ -1613,25 +1647,22 @@ impl Printer<'_> {
             }
             K::List(items) => {
                 self.push("[");
-                for (i, it) in items.iter().enumerate() {
-                    if i > 0 {
-                        self.push(", ");
+                self.elements(items.len(), |p, i| match &items[i] {
+                    Elem::One(x) => p.term(x, LOW),
+                    Elem::Spread(x) => {
+                        p.push("..");
+                        p.term(x, ATOM);
                     }
-                    match it {
-                        Elem::One(x) => self.term(x, LOW),
-                        Elem::Spread(x) => {
-                            self.push("..");
-                            self.term(x, ATOM);
-                        }
-                    }
-                }
+                });
                 self.push("]");
             }
             K::Record(items) => {
                 self.push("{");
                 for (i, it) in items.iter().enumerate() {
                     if i > 0 {
-                        self.push(", ");
+                        // `{x: 1, and: 2}` would read `1 and ...`.
+                        let and = matches!(it, Fld::Field(k, _) if matches!(&**k, "and" | "or"));
+                        self.push(if and { ", " } else { " " });
                     }
                     match it {
                         Fld::Field(k, x) => {
@@ -1643,6 +1674,9 @@ impl Printer<'_> {
                             self.term(x, ATOM);
                         }
                     }
+                }
+                if items.len() >= 2 {
+                    self.loose += 1;
                 }
                 self.push("}");
             }
@@ -1783,15 +1817,7 @@ impl Printer<'_> {
             }
             Value::List(l) => {
                 self.push("[");
-                for (i, x) in l.iter().enumerate() {
-                    if self.full() {
-                        break;
-                    }
-                    if i > 0 {
-                        self.push(", ");
-                    }
-                    self.value(x);
-                }
+                self.elements(l.len(), |p, i| p.value(&l.as_slice()[i]));
                 self.push("]");
             }
             Value::Dict(m) => {
@@ -1801,7 +1827,7 @@ impl Printer<'_> {
                         break;
                     }
                     if i > 0 {
-                        self.push(", ");
+                        self.push(" ");
                     }
                     self.value(k);
                     self.push(" => ");
@@ -1811,15 +1837,8 @@ impl Printer<'_> {
             }
             Value::Set(m) => {
                 self.push("set(");
-                for (i, x) in m.keys().enumerate() {
-                    if self.full() {
-                        break;
-                    }
-                    if i > 0 {
-                        self.push(", ");
-                    }
-                    self.value(x);
-                }
+                let items: Vec<&Value> = m.keys().collect();
+                self.elements(items.len(), |p, i| p.value(items[i]));
                 self.push(")");
             }
             Value::Record(r) => {
@@ -1829,10 +1848,14 @@ impl Printer<'_> {
                         break;
                     }
                     if i > 0 {
-                        self.push(", ");
+                        // `{x: 1, and: 2}` would read `1 and ...`.
+                        self.push(if matches!(&**k, "and" | "or") { ", " } else { " " });
                     }
                     self.key(k);
                     self.value(x);
+                }
+                if r.len() >= 2 {
+                    self.loose += 1;
                 }
                 self.push("}");
             }
@@ -1840,12 +1863,7 @@ impl Printer<'_> {
                 self.push(&var.ctor.name.name());
                 if !var.fields.is_empty() {
                     self.push("(");
-                    for (i, x) in var.fields.iter().enumerate() {
-                        if i > 0 {
-                            self.push(", ");
-                        }
-                        self.value(x);
-                    }
+                    self.elements(var.fields.len(), |p, i| p.value(&var.fields[i]));
                     self.push(")");
                 }
             }
@@ -1891,7 +1909,7 @@ impl Printer<'_> {
                     self.push("(");
                     for (i, p) in ps.iter().enumerate() {
                         if i > 0 {
-                            self.push(", ");
+                            self.push(" ");
                         }
                         self.pattern(p);
                     }
@@ -1902,13 +1920,13 @@ impl Printer<'_> {
                 self.push("[");
                 for (i, p) in ps.iter().enumerate() {
                     if i > 0 {
-                        self.push(", ");
+                        self.push(" ");
                     }
                     self.pattern(p);
                 }
                 if let Some(rest) = rest {
                     if !ps.is_empty() {
-                        self.push(", ");
+                        self.push(" ");
                     }
                     self.push("..");
                     if let Some((s, _)) = rest {
@@ -1921,7 +1939,7 @@ impl Printer<'_> {
                 self.push("{");
                 for (i, (k, p)) in fields.iter().enumerate() {
                     if i > 0 {
-                        self.push(", ");
+                        self.push(" ");
                     }
                     match &p.kind {
                         PatKind::Bind(s) if *s.name() == **k => self.push(k),
@@ -1948,7 +1966,7 @@ impl Printer<'_> {
         self.push("(");
         for (i, p) in params.iter().enumerate() {
             if i > 0 {
-                self.push(", ");
+                self.push(" ");
             }
             self.pattern(p);
         }
@@ -2116,7 +2134,7 @@ fn item_file(item: &Item) -> Option<u32> {
 
 fn pattern_text(p: &Pattern) -> String {
     let known = HashMap::new();
-    let mut pr = Printer { out: String::new(), indent: 0, budget: usize::MAX, known: &known };
+    let mut pr = Printer { out: String::new(), indent: 0, budget: usize::MAX, known: &known, loose: 0 };
     pr.pattern(p);
     pr.out
 }

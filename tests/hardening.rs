@@ -25,7 +25,7 @@ fn functions_never_called_on_empty_values_are_not_reported() {
     quiet("print(take_while(\"\" len))", "");
     quiet("print(drop_while(\"\" fn(c) = c + 1))", "");
     // Records without a name in common: nothing to merge.
-    quiet("print(merge_with({a: 1} {b: 2} is_even))", "{a: 1, b: 2}");
+    quiet("print(merge_with({a: 1} {b: 2} is_even))", "{a: 1 b: 2}");
     // The same mistakes are still found when the function is called.
     fails("print(map_keys({a: 1} len))", "E005");
     fails("print(take_while(\"ab\" len))", "E005");
@@ -56,7 +56,7 @@ fn zeros_and_ones_with_a_huge_number_of_columns() {
     fails("print(zeros(0 10 ** 18))", "E023");
     fails("print(ones(0 10 ** 18))", "E023");
     ok("print(zeros(0 3))", "[]");
-    ok("print(ones(2 2))", "[[1.0, 1.0], [1.0, 1.0]]");
+    ok("print(ones(2 2))", "[[1.0 1.0] [1.0 1.0]]");
 }
 
 // ----- fixes: each one removes its diagnostic --------------------------------

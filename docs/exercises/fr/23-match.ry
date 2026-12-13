@@ -15,7 +15,7 @@
 #     Rouge, puis Vert de nouveau ;
 #   - `peut_passer(feu)` : vrai seulement pour Vert ;
 #   - `decrire(liste)` : "vide" pour [], "un : 7" pour [7],
-#     "deux : 1 et 2" pour [1, 2], et "plusieurs, à partir de 5" pour les
+#     "deux : 1 et 2" pour [1 2], et "plusieurs, à partir de 5" pour les
 #     listes plus longues ;
 #   - `salutation(personne)` : pour un enregistrement avec un champ
 #     `titre`, "Bonjour, Dr Hopper" ; sinon, avec seulement `nom`,

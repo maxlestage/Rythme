@@ -365,9 +365,9 @@ fn describe(n)
 end
 fn check(n) = n > 0 and n < 10 or n == -1
 fn power(x) = -x ** 2 + (x - 1) * 3 // 2
-shapes = [Circle(1), Rect(2, 3)]
+shapes = [Circle(1) Rect(2 3)]
 print(shapes |> map(area) |> sum describe(area(Rect(1 3))))
-{name: "Ada", "full name": [1, ..[2, 3]], ok: check(-1), p: power(-2)}
+{name: "Ada", "full name": [1, ..[2 3]], ok: check(-1), p: power(-2)}
 do
   a = power(2)
   b = [a, a + 1]

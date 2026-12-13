@@ -314,7 +314,7 @@ fn run_keeps_the_output_and_the_errors_apart() {
     assert_eq!((code, doc.get("stdout").as_str()), (3, Some("bye\n")));
 
     let (doc, _) = json(&dir, "en", &["run", "--seed", "4", "--format", "json", "args.ry", "a", "--format"], "run");
-    assert_eq!(doc.get("stdout").as_str(), Some("[\"a\", \"--format\"]\n"));
+    assert_eq!(doc.get("stdout").as_str(), Some("[\"a\" \"--format\"]\n"));
 
     let (doc, code) = json(&dir, "en", &["run", "--format", "json", "broken.ry"], "run");
     assert_eq!((code, diagnostics(&doc)[0].get("code").as_str()), (1, Some("E001")));

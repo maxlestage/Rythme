@@ -75,7 +75,7 @@ fn definitions_through_the_name_of_the_file() {
     // A file in a folder; another name; pipes; patterns; constructors as functions.
     runs(
         "use shapes/circle\nuse geometry as geo\nprint(circle.perimeter(1) 3 |> geo.area [1 2] |> map(geo.area) map([1] geo.Square))\n",
-        "geometry runs\n2 9 [1, 4] [Square(1)]\n",
+        "geometry runs\n2 9 [1 4] [Square(1)]\n",
     );
     runs(
         "use geometry\nfn size(s) = match s\n  geometry.Circle(r) -> r\n  geometry.Square(c) -> c * 10\n  geometry.Dot -> 0\nend\nprint(size(geometry.Square(4)))\n",
@@ -92,7 +92,7 @@ fn definitions_through_the_name_of_the_file() {
 fn each_file_keeps_its_own_types() {
     runs(
         "use geometry\nuse geometry as geo\ntype Shape = Square(side) | Dot\nfn which(s) = match s\n  Square(_) -> \"mine\"\n  geometry.Square(_) -> \"theirs\"\n  _ -> \"other\"\nend\nprint(which(geometry.Square(1)) which(Square(1)) which(geo.Dot) which(Dot))\nprint(geo.Square(1) == geometry.Square(1) [Square(1) geometry.Square(1) Dot geometry.Dot] |> set |> len)\nprint(geometry.Dot < geometry.Square(1) sort([Square(2) Dot]))\n",
-        "geometry runs\ntheirs mine other other\ntrue 4\nfalse [Square(2), Dot]\n",
+        "geometry runs\ntheirs mine other other\ntrue 4\nfalse [Square(2) Dot]\n",
     );
     // At the top level, where the checker does not know the values.
     runs(

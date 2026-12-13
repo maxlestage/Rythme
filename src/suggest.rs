@@ -324,8 +324,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
         }
         if rythme == "+" {
             return Some(t!(
-                "to join two lists or two texts, use `+`: `[1, 2] + [3]`; for a list of lists, use `flatten`",
-                "pour joindre deux listes ou deux textes, utilisez `+` : `[1, 2] + [3]` ; pour une liste de listes, utilisez `flatten`"
+                "to join two lists or two texts, use `+`: `[1 2] + [3]`; for a list of lists, use `flatten`",
+                "pour joindre deux listes ou deux textes, utilisez `+` : `[1 2] + [3]` ; pour une liste de listes, utilisez `flatten`"
             ));
         }
         return Some(t!("in Rythme, this is called `{rythme}`", "en Rythme, cela s'appelle `{rythme}`"));

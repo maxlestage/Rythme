@@ -3,7 +3,7 @@
 # A model learns by making its error smaller: it follows the slope of the
 # error downwards, one small step at a time. That is gradient descent.
 #   derivative(fn(x) = x * x 3)                      # 6.0, the slope at 3
-#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0, 4.0]
+#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0 4.0]
 #
 # Statement
 #   - `step(f x rate)`: one step down from x: x - rate × (slope of f at x);

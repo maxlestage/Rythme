@@ -274,7 +274,7 @@ print(read_key())"#;
         assert!(!t.raw(), "the terminal is back to normal after Ctrl-C");
         t.wait_for("\x1b[?25h");
         let text = t.text();
-        assert!(text.starts_with("Ok({columns: 80, rows: 24})\r\n\x1b[?25lready\r\n"), "{text:?}");
+        assert!(text.starts_with("Ok({columns: 80 rows: 24})\r\n\x1b[?25lready\r\n"), "{text:?}");
         assert!(
             text.contains("Ok(\"a\")\r\nOk(\"é\")\r\nOk(:up)\r\nOk(:escape)\r\nOk(:ctrl_a)\r\nOk(:enter)\r\nOk(None)\r\nthen\r\n"),
             "{text:?}"

@@ -400,7 +400,7 @@ fn searches_that_skip_ahead_see_every_character() {
     assert_eq!(re.find_at(&long, 0), Some(vec![Some((0, long.len())), Some((long.len() - 2, long.len()))]));
     ok(
         "print(find_all(\"Ça ça ÇA\" \"(?i)ça\") split_by(\"a—b–c\" \"[—–]\") replace_all(\"Straße\" \"ß|s\" \"_\"))",
-        "[\"Ça\", \"ça\", \"ÇA\"] [\"a\", \"b\", \"c\"] Stra_e",
+        "[\"Ça\" \"ça\" \"ÇA\"] [\"a\" \"b\" \"c\"] Stra_e",
     );
 }
 
@@ -415,35 +415,35 @@ fn searching_with_regexes() {
     ok("print(find_first(\"tel: 06 12\" \"[0-9]+\") find_first(\"none\" \"[0-9]\"))", "Some(\"06\") None");
     ok(
         "print(find_all(\"3 cats, 12 dogs\" \"[0-9]+\") find_all(\"\" \"a\") find_all(\"baaa\" \"a*\"))",
-        "[\"3\", \"12\"] [] [\"\", \"aaa\"]",
+        "[\"3\" \"12\"] [] [\"\" \"aaa\"]",
     );
-    ok("print(find_all(\"x<b>y</b>\" \"<.+?>\") find_all(\"x<b>y</b>\" \"<.+>\"))", "[\"<b>\", \"</b>\"] [\"<b>y</b>\"]");
+    ok("print(find_all(\"x<b>y</b>\" \"<.+?>\") find_all(\"x<b>y</b>\" \"<.+>\"))", "[\"<b>\" \"</b>\"] [\"<b>y</b>\"]");
     // Unicode: letters with accents are letters, and the case is ignored with (?i).
     ok(
         "print(find_all(\"Été, déjà-vu 42\" \"\\\\w+\") matches(\"ÉTÉ\" \"(?i)été\") find_all(\"Ab aB\" \"(?i)ab\"))",
-        "[\"Été\", \"déjà\", \"vu\", \"42\"] true [\"Ab\", \"aB\"]",
+        "[\"Été\" \"déjà\" \"vu\" \"42\"] true [\"Ab\" \"aB\"]",
     );
     ok(
         "print(find_all(\"😀a😀\" \".\") find_all(\"a\\nb\" \".\") find_all(\"a b\\tc\" \"\\\\S\"))",
-        "[\"😀\", \"a\", \"😀\"] [\"a\", \"b\"] [\"a\", \"b\", \"c\"]",
+        "[\"😀\" \"a\" \"😀\"] [\"a\" \"b\"] [\"a\" \"b\" \"c\"]",
     );
     ok(
         "print(find_all(\"a.b.c\" \"[.]\") find_all(\"a.b\" \"\\\\.\") find_all(\"(x)\" \"[()]\") find_all(\"1\\{2\\}\" \"[\\{]\"))",
-        "[\".\", \".\"] [\".\"] [\"(\", \")\"] [\"\\{\"]",
+        "[\".\" \".\"] [\".\"] [\"(\" \")\"] [\"\\{\"]",
     );
     ok(
         "print(find_all(\"cat concat cats\" \"\\\\bcat\\\\b\") matches(\"aaa\" \"a\\{3\\}\") matches(\"aaaa\" \"a\\{2,3\\}\"))",
         "[\"cat\"] true false",
     );
-    ok("print(find_all(\"a]b-c\" \"[]-]\") find_all(\"x^y\" \"[x^]\"))", "[\"]\", \"-\"] [\"x\", \"^\"]");
+    ok("print(find_all(\"a]b-c\" \"[]-]\") find_all(\"x^y\" \"[x^]\"))", "[\"]\" \"-\"] [\"x\" \"^\"]");
 }
 
 #[test]
 fn groups_and_captures() {
-    ok("print(captures(\"2024-02-29\" \"([0-9]+)-([0-9]+)\"))", "Some([\"2024-02\", \"2024\", \"02\"])");
-    ok("print(captures(\"ab\" \"(x)|(a)b\") captures(\"zz\" \"(a)\"))", "Some([\"ab\", \"\", \"a\"]) None");
-    ok("print(captures_all(\"a=1, b=2\" \"(\\\\w)=(\\\\d)\"))", "[[\"a=1\", \"a\", \"1\"], [\"b=2\", \"b\", \"2\"]]");
-    ok("print(named_captures(\"on 2024-02\" \"(?<year>[0-9]+)-(?<month>[0-9]+)\"))", "Some({year: \"2024\", month: \"02\"})");
+    ok("print(captures(\"2024-02-29\" \"([0-9]+)-([0-9]+)\"))", "Some([\"2024-02\" \"2024\" \"02\"])");
+    ok("print(captures(\"ab\" \"(x)|(a)b\") captures(\"zz\" \"(a)\"))", "Some([\"ab\" \"\" \"a\"]) None");
+    ok("print(captures_all(\"a=1, b=2\" \"(\\\\w)=(\\\\d)\"))", "[[\"a=1\" \"a\" \"1\"] [\"b=2\" \"b\" \"2\"]]");
+    ok("print(named_captures(\"on 2024-02\" \"(?<year>[0-9]+)-(?<month>[0-9]+)\"))", "Some({year: \"2024\" month: \"02\"})");
     ok("print(named_captures(\"x\" \"(?P<n>[0-9])\") named_captures(\"1\" \"(?:a)|(?<n>[0-9])\"))", "None Some({n: \"1\"})");
     fails("named_captures(\"x\" \"([0-9])\")", "E023");
     // The checker knows the fields.
@@ -454,7 +454,7 @@ fn groups_and_captures() {
 fn splitting_and_replacing() {
     ok(
         "print(split_by(\"a, b;c\" \"[,;] *\") split_by(\"abc\" \"x*\") split_by(\"\" \",\") split_by(\",a,\" \",\"))",
-        "[\"a\", \"b\", \"c\"] [\"abc\"] [\"\"] [\"\", \"a\", \"\"]",
+        "[\"a\" \"b\" \"c\"] [\"abc\"] [\"\"] [\"\" \"a\" \"\"]",
     );
     ok("print(replace_all(\"29/02/2024\" \"(\\\\d+)/(\\\\d+)/(\\\\d+)\" \"$3-$2-$1\"))", "2024-02-29");
     ok(
@@ -557,9 +557,9 @@ fn trimming_words_and_case() {
     ok("print(\"[{trim_start(\"  a b \\n\")}]\" \"[{trim_end(\"\\t a b  \")}]\" \"[{trim_start(\"\")}]\")", "[a b \n] [\t a b] []");
     ok(
         "print(words(\"Hello, world! It's me — aujourd'hui, well-known 42.\") words(\"\") words(\" -- \") words(\"e\\u{301}t\\u{e9}\"))",
-        "[\"Hello\", \"world\", \"It's\", \"me\", \"aujourd'hui\", \"well-known\", \"42\"] [] [] [\"e\u{301}té\"]",
+        "[\"Hello\" \"world\" \"It's\" \"me\" \"aujourd'hui\" \"well-known\" \"42\"] [] [] [\"e\u{301}té\"]",
     );
-    ok("print(words(\"a- b 'c' d’e\"))", "[\"a\", \"b\", \"c\", \"d’e\"]");
+    ok("print(words(\"a- b 'c' d’e\"))", "[\"a\" \"b\" \"c\" \"d’e\"]");
     ok(
         "print(equals_ignore_case(\"Été\" \"éTÉ\") equals_ignore_case(\"Straße\" \"STRASSE\") equals_ignore_case(\"a\" \"b\") equals_ignore_case(\"\" \"\"))",
         "true true false true",

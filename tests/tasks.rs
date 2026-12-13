@@ -7,7 +7,7 @@ use common::*;
 fn a_call_gives_a_task_and_await_gives_its_result() {
     ok(
         "fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)\nasync fn slow(n) = fib(n)\nprint(await_all([10 11 12] |> map(slow)))\nt = slow(15)\nprint(await t await(t))\nprint(await slow(5) + 1)",
-        "[55, 89, 144]\n610 610\n6",
+        "[55 89 144]\n610 610\n6",
     );
 }
 
@@ -15,8 +15,8 @@ fn a_call_gives_a_task_and_await_gives_its_result() {
 fn values_of_every_kind_travel_to_tasks_and_back() {
     ok(
         "type Shape = Circle(r) | Square(side)\nrate = 2\nasync fn area(s) = match s\n  Circle(r) -> {kind: \"circle\", area: rate * r * r, tags: [:round]}\n  Square(c) -> {kind: \"square\", area: c * c, tags: []}\nend\nasync fn wrap(x) = if x > 0 then Some({d: dict([[\"k\" x]]), s: set([x x]), big: 2 ** 70}) else None\nprint(await_all([Circle(1) Square(3)] |> map(area)))\nprint(await wrap(1))\nprint(await wrap(0))",
-        "[{kind: \"circle\", area: 2, tags: [:round]}, {kind: \"square\", area: 9, tags: []}]\n\
-         Some({d: dict(\"k\" => 1), s: set(1), big: 1180591620717411303424})\nNone",
+        "[{kind: \"circle\" area: 2 tags: [:round]} {kind: \"square\" area: 9 tags: []}]\n\
+         Some({d: dict(\"k\" => 1) s: set(1) big: 1180591620717411303424})\nNone",
     );
 }
 
@@ -29,7 +29,7 @@ fn a_function_argument_runs_the_task_at_once_with_the_same_result() {
 fn the_other_top_level_statements_do_not_run_again_in_the_workers() {
     let r = rythme(&["-e", "print(\"once\")\nasync fn id(x) = x\nprint(await_all([1 2 3 4 5 6 7 8] |> map(id)))"]);
     assert_eq!(r.code, 0, "{}", r.stderr);
-    assert_eq!(r.stdout, "once\n[1, 2, 3, 4, 5, 6, 7, 8]\n");
+    assert_eq!(r.stdout, "once\n[1 2 3 4 5 6 7 8]\n");
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn tasks_of_a_module_used_with_a_name() {
     let r = rythme(&[dir.join("main.ry").to_str().unwrap()]);
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(r.code, 0, "{}", r.stderr);
-    assert_eq!(r.stdout, "[3, 6]\n2\n");
+    assert_eq!(r.stdout, "[3 6]\n2\n");
 }
 
 #[test]

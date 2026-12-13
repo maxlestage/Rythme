@@ -15,7 +15,7 @@
 #     chacun sous la forme "mot : nombre".
 #
 # Indices
-#   1. `replace` quatre fois (ou `fold` sur la liste [".", ",", "!", "?"]),
+#   1. `replace` quatre fois (ou `fold` sur la liste ["." "," "!" "?"]),
 #      puis `lower` et `split`.
 #   2. `group_by(mots fn(m) = m)` donne un enregistrement
 #      `{mot: [mot mot]}`, et `entries(enregistrement)` la liste de ses

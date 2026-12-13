@@ -15,7 +15,7 @@
 #     "word: count".
 #
 # Hints
-#   1. `replace` four times (or `fold` over the list [".", ",", "!", "?"]),
+#   1. `replace` four times (or `fold` over the list ["." "," "!" "?"]),
 #      then `lower` and `split`.
 #   2. `group_by(words fn(w) = w)` gives a record `{word: [word word]}`,
 #      and `entries(record)` the list of its `[name value]` pairs.

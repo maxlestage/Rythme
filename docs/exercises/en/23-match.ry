@@ -15,7 +15,7 @@
 #     then Red, then Green again;
 #   - `can_go(light)`: true only for Green;
 #   - `describe(list)`: "empty" for [], "one: 7" for [7], "two: 1 and 2"
-#     for [1, 2], and "many, starting with 5" for longer lists;
+#     for [1 2], and "many, starting with 5" for longer lists;
 #   - `greeting(person)`: for a record with a `title` field,
 #     "Hello, Dr Hopper"; otherwise, with only `name`, "Hello, Grace".
 #

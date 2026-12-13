@@ -3,7 +3,7 @@
 # In machine learning, an example is a list of numbers: a vector. The
 # built-in functions `vector_add`, `vector_sub`, `vector_scale`, `dot` and
 # `norm` work on them, and always give Floats.
-#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   vector_sub([5 5] [1 2])     # [4.0 3.0]
 #   norm([3 4])                   # 5.0
 #
 # Statement

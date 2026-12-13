@@ -116,7 +116,7 @@ async function main() {
   assert.deepStrictEqual(vars.body.variables.map((v) => [v.name, v.value]), [['n', '3']]);
   const top = await client.request('variables', { variablesReference: globals.variablesReference });
   const person = top.body.variables.find((v) => v.name === 'person');
-  assert.strictEqual(person.value, '{name: "Ada", age: 36}');
+  assert.strictEqual(person.value, '{name: "Ada" age: 36}');
   const fields = await client.request('variables', { variablesReference: person.variablesReference });
   assert.deepStrictEqual(fields.body.variables.map((v) => [v.name, v.value]), [['name', '"Ada"'], ['age', '36']]);
 

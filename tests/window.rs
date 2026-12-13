@@ -44,7 +44,7 @@ fn shapes_are_drawn_pixel_by_pixel() {
     // Colors written three ways, and a half-transparent one over white.
     ok(
         "img = render(3 1 [rect(0 0 1 1 \"#ff8800\") rect(1 0 1 1 {r: 0 g: 128 b: 255}) rect(2 0 1 1 {r: 0 g: 0 b: 0 a: 128})])\nprint([0 1 2] |> map(fn(x) = pixel(img x 0)))",
-        "[Some(\"#ff8800\"), Some(\"#0080ff\"), Some(\"#7f7f7f\")]",
+        "[Some(\"#ff8800\") Some(\"#0080ff\") Some(\"#7f7f7f\")]",
     );
     // An outline keeps its middle; a circle covers its center, not the corners of its square.
     ok(
@@ -59,7 +59,7 @@ fn shapes_are_drawn_pixel_by_pixel() {
     // The text `I`, 8 pixels high: its bar at the top, from x = 1 to 4.
     ok(
         "img = render(8 8 [text_at(0 0 \"I\" :black 8)])\nprint((0..7) |> map(fn(x) = if pixel(img x 0) == Some(\"#000000\") then 1 else 0))",
-        "[0, 1, 1, 1, 1, 0, 0, 0]",
+        "[0 1 1 1 1 0 0 0]",
     );
     // The same drawing always gives the same checksum, and another one another.
     ok(
@@ -117,10 +117,7 @@ fn view(s) = [text_field(s.draft Edit Add) list_box(s.items s.picked Pick)]\n\
 start = {draft: \"\" items: [] picked: -1}\n";
     // Typing before a click goes nowhere; after it, to the field. Backspace takes the last character away, Enter adds.
     let events = "{text: \"lost\"} {click: {x: 30 y: 30}} {text: \"milk\"} {key: \"s\"} {key: :backspace} {key: :enter} {text: \"tea\"} {key: :enter}";
-    ok(
-        &format!("{program}print(app({{events: [{events}]}} start step view))"),
-        "Ok({draft: \"\", items: [\"milk\", \"tea\"], picked: -1})",
-    );
+    ok(&format!("{program}print(app({{events: [{events}]}} start step view))"), "Ok({draft: \"\" items: [\"milk\" \"tea\"] picked: -1})");
     // The list is under the field (y = 58): its second item from y = 87.
     let events = "{click: {x: 30 y: 30}} {text: \"a\"} {key: :enter} {text: \"b\"} {key: :enter} {click: {x: 30 y: 95}}";
     ok(&format!("{program}print(app({{events: [{events}]}} start step view).map(fn(s) = s.picked))"), "Ok(1)");
@@ -131,10 +128,10 @@ fn the_game_loop_runs_on_events() {
     let game = "fn step(g e) = match e\n  {key: :left} -> {..g x: g.x - 10}\n  {key: :escape} -> :quit\n  {tick keys} -> {..g x: g.x + round(tick * 60) * len(keys) ticks: g.ticks + 1}\n  {click} -> {..g x: click.x}\n  _ -> g\nend\nfn draw(g) = [circle(g.x 50 5 :red)]\n";
     let run = |events: &str| format!("{game}print(play({{fps: 30 events: [{events}]}} {{x: 100 ticks: 0}} step draw))");
     // `:tick` is one frame (1/30 s here) with no key held.
-    ok(&run(":tick {key: :left} :tick"), "Ok({x: 90, ticks: 2})");
-    ok(&run("{tick: 0.5 keys: [:right]} {click: {x: 7 y: 8}}"), "Ok({x: 7, ticks: 1})");
-    ok(&run("{key: :left} {key: :escape} {key: :left}"), "Ok({x: 90, ticks: 0})");
-    ok(&run(""), "Ok({x: 100, ticks: 0})");
+    ok(&run(":tick {key: :left} :tick"), "Ok({x: 90 ticks: 2})");
+    ok(&run("{tick: 0.5 keys: [:right]} {click: {x: 7 y: 8}}"), "Ok({x: 7 ticks: 1})");
+    ok(&run("{key: :left} {key: :escape} {key: :left}"), "Ok({x: 90 ticks: 0})");
+    ok(&run(""), "Ok({x: 100 ticks: 0})");
     // `draw` is called on the last state: a wrong shape is found.
     fails(&format!("{game}play({{events: []}} {{x: 1 ticks: 0}} step fn(g) = [1])"), "E023");
     fails(&format!("{game}play({{events: [:tick] fps: 0}} {{x: 1 ticks: 0}} step draw)"), "E023");

@@ -75,10 +75,10 @@ fn breakpoints_where_print_finish_and_tail_calls() {
             // `finish`: the result, where the function was called.
             "(debug) finish\n`fact` gave 2\n→ main.ry:2  fact(n = 3) · depth 1\n",
             "breakpoint 2 at the start of `total`",
-            "6\n● breakpoint 2: `total` starts\n→ main.ry:5  total([x ..rest] = [1, 2, 3], acc = 0) · depth 1\n",
+            "6\n● breakpoint 2: `total` starts\n→ main.ry:5  total([x ..rest] = [1 2 3], acc = 0) · depth 1\n",
             // A call in tail position takes the place of its caller.
-            "(debug) next\n● breakpoint 2: `total` starts\n→ main.ry:5  total([x ..rest] = [2, 3], acc = 1) · depth 1\n  (a call in tail position: it took the place of the frame of `total`)\n",
-            "(debug) where\n→ #0 total([x ..rest] = [2, 3], acc = 1)  main.ry:5 (replaced `total`: tail call)\n  #1 top level  main.ry:8\n",
+            "(debug) next\n● breakpoint 2: `total` starts\n→ main.ry:5  total([x ..rest] = [2 3], acc = 1) · depth 1\n  (a call in tail position: it took the place of the frame of `total`)\n",
+            "(debug) where\n→ #0 total([x ..rest] = [2 3], acc = 1)  main.ry:5 (replaced `total`: tail call)\n  #1 top level  main.ry:8\n",
             // An empty line repeats `continue`.
             "total([] = [], acc = 6)",
             "6\nThe program finished. `run` starts it again, `quit` leaves.\n(debug) quit\ndebugger stopped\n",
@@ -100,21 +100,21 @@ fn step_into_modules_local_functions_and_blocks() {
         &out,
         &[
             "(debug) step\n→ main.ry:12  top level\n  12 | r = evens([1 2])\n",
-            "(debug) step\n→ main.ry:8  evens(xs = [1, 2]) · depth 1\n  8 |   kept = xs |> filter(even)\n",
+            "(debug) step\n→ main.ry:8  evens(xs = [1 2]) · depth 1\n  8 |   kept = xs |> filter(even)\n",
             "(debug) step\n→ main.ry:5  even(n = 1) · depth 2\n",
             "(debug) locals\n  n = 1\n",
             "→ main.ry:6  odd(n = 0) · depth 2\n  (a call in tail position: it took the place of the frame of `even`)\n",
-            "  #1 filter([1, 2], <fn even>)  main.ry:8\n  #2 evens(xs = [1, 2])  main.ry:8\n  #3 top level  main.ry:12\n",
+            "  #1 filter([1 2], <fn even>)  main.ry:8\n  #2 evens(xs = [1 2])  main.ry:8\n  #3 top level  main.ry:12\n",
             "breakpoint 1 at geometry.ry:4",
             "no code where the program can pause on line 9 of geometry.ry or after it",
             "● breakpoint 1\n→ geometry.ry:4  area(side = 1) · depth 2\n",
             "(debug) locals\n  side = 1\n  squared = 1\n",
             "(debug) print squared + side\n2\n",
             "  3 |   squared = side * side\n> 4 |   squared\n  5 | end\n",
-            "(debug) finish\n`area` gave 1\n→ main.ry:9  evens(xs = [1, 2]) · depth 1\n",
+            "(debug) finish\n`area` gave 1\n→ main.ry:9  evens(xs = [1 2]) · depth 1\n",
             "(debug) next\n→ main.ry:13  top level\n",
-            "(debug) locals\n  r = {count: 1, area: 1}\n",
-            "{count: 1, area: 1}\nThe program finished.",
+            "(debug) locals\n  r = {count: 1 area: 1}\n",
+            "{count: 1 area: 1}\nThe program finished.",
         ],
     );
 }
@@ -452,7 +452,7 @@ fn names_and_values(response: &Json) -> Vec<(String, String)> {
 
 #[test]
 fn the_debug_adapter_protocol_end_to_end() {
-    let main = "use geometry\n\nfn twice(x)\n  y = x * 2\n  y\nend\n\nshapes = [{side: 2}, {side: 3}]\nareas = shapes |> map(fn(s) = geometry.area(s.side) + 0)\nprint(areas)\nprint(twice(5))\nprint(10 / (twice(1) - 2))\n";
+    let main = "use geometry\n\nfn twice(x)\n  y = x * 2\n  y\nend\n\nshapes = [{side: 2} {side: 3}]\nareas = shapes |> map(fn(s) = geometry.area(s.side) + 0)\nprint(areas)\nprint(twice(5))\nprint(10 / (twice(1) - 2))\n";
     let geometry = "fn area(side)\n  squared = side * side\n  squared\nend\n";
     let dir = folder(&[("main.ry", main), ("geometry.ry", geometry)]);
     let program = dir.join("main.ry").display().to_string();
@@ -504,7 +504,7 @@ fn the_debug_adapter_protocol_end_to_end() {
     let trace = dap.request("stackTrace", obj([("threadId", Json::from(1i64))]));
     let frames = trace.get_path(&["body", "stackFrames"]).as_array().to_vec();
     let names: Vec<&str> = frames.iter().map(|f| f.get("name").as_str().unwrap()).collect();
-    assert_eq!(names, ["area(side = 2)", "fn(s = {side: 2})", "map([{side: 2}, {side: 3}], <fn>)", "top level"]);
+    assert_eq!(names, ["area(side = 2)", "fn(s = {side: 2})", "map([{side: 2} {side: 3}], <fn>)", "top level"]);
     assert!(frames[0].get_path(&["source", "path"]).as_str().unwrap().ends_with("geometry.ry"));
     assert_eq!(frames[0].get("line").as_u64(), Some(3));
     assert_eq!(frames[1].get("line").as_u64(), Some(9));
@@ -544,7 +544,7 @@ fn the_debug_adapter_protocol_end_to_end() {
     let vars = dap.request("variables", obj([("variablesReference", globals)]));
     assert_eq!(
         names_and_values(&vars),
-        [("shapes".to_string(), "[{side: 2}, {side: 3}]".to_string()), ("areas".to_string(), "[4, 9]".to_string())]
+        [("shapes".to_string(), "[{side: 2} {side: 3}]".to_string()), ("areas".to_string(), "[4 9]".to_string())]
     );
 
     // The error stops the program where it happens: an exception.
@@ -557,7 +557,7 @@ fn the_debug_adapter_protocol_end_to_end() {
     let exited = dap.event("exited");
     assert_eq!(exited.get_path(&["body", "exitCode"]).as_i64(), Some(1));
     dap.event("terminated");
-    assert_eq!(dap.outputs("stdout"), "[4, 9]\n10\n");
+    assert_eq!(dap.outputs("stdout"), "[4 9]\n10\n");
     assert!(dap.outputs("stderr").contains("error[E008]: division by zero"), "{}", dap.outputs("stderr"));
     let after = dap.request("stackTrace", obj([("threadId", Json::from(1i64))]));
     assert_eq!(after.get("success").as_bool(), Some(false));

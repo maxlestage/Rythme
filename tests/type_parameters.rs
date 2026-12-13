@@ -107,10 +107,10 @@ fn the_formatter_writes_the_parameters_like_the_types_a_type_takes() {
 #[test]
 fn parameters_change_nothing_when_the_program_runs() {
     let typed = format!(
-        "{TREE}fn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\nt: Tree(Int) = Node(Node(Leaf, 1, Leaf), 2, Leaf)\nprint(total(t) t.value t)\n"
+        "{TREE}fn total(t: Tree(Int)) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\nt: Tree(Int) = Node(Node(Leaf 1 Leaf) 2 Leaf)\nprint(total(t) t.value t)\n"
     );
-    let plain = "type Tree = Leaf | Node(left value right)\nfn total(t) = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\nt = Node(Node(Leaf, 1, Leaf), 2, Leaf)\nprint(total(t) t.value t)\n";
-    let printed = "3 2 Node(Node(Leaf, 1, Leaf), 2, Leaf)\n";
+    let plain = "type Tree = Leaf | Node(left value right)\nfn total(t) = match t\n  Leaf -> 0\n  Node(l v r) -> total(l) + v + total(r)\nend\nt = Node(Node(Leaf 1 Leaf) 2 Leaf)\nprint(total(t) t.value t)\n";
+    let printed = "3 2 Node(Node(Leaf 1 Leaf) 2 Leaf)\n";
     runs(&typed, printed);
     runs(plain, printed);
 }
@@ -126,16 +126,16 @@ fn values_of_another_type_of_contents_are_reported() {
     );
     assert!(!e.contains("ran"));
     finds(
-        "type Pair(a b) = Pair(first: a, second: b)\np: Pair(Int Text) = Pair(1, 2)",
+        "type Pair(a b) = Pair(first: a, second: b)\np: Pair(Int Text) = Pair(1 2)",
         &["`p` is written `Pair(Int Text)`, but its value is a value of type Pair(Int Int)"],
     );
     finds(
-        &format!("{TREE}fn leaf() -> Tree(Int) = Node(Leaf, 2.5, Leaf)\nprint(leaf())"),
+        &format!("{TREE}fn leaf() -> Tree(Int) = Node(Leaf 2.5 Leaf)\nprint(leaf())"),
         &["`leaf` is written to give `Tree(Int)`, but gives"],
     );
     // A constructor keeps its type variable to one type.
     finds(
-        &format!("{TREE}t = Node(Leaf, 1, Node(Leaf, \"x\", Leaf))\nprint(t)"),
+        &format!("{TREE}t = Node(Leaf 1 Node(Leaf \"x\" Leaf))\nprint(t)"),
         &["`a` cannot be both Int and Text in this call to `Node`", "`a` is Int here", "`a` is Text here"],
     );
     // The fields of a value of a written type have their types.

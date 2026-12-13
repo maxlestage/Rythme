@@ -208,7 +208,7 @@ fn whole_numbers_without_limit() {
     ok("print(2 ** 64 == 2.0 ** 64 2 ** 64 + 1 == 2.0 ** 64 2 ** 64 + 1 > 2.0 ** 64 10 ** 400 < 1e308 * 10.0 -(10 ** 400) > -1e308 * 10.0 10 ** 400 > 1e308)", "true false true true true true");
     ok(
         "print(max(2 ** 70 1e300) min([3 -(2 ** 70) 0.5]) sort([2 ** 65 1.5 -(2 ** 65)]))",
-        "1e300 -1180591620717411303424 [-36893488147419103232, 1.5, 36893488147419103232]",
+        "1e300 -1180591620717411303424 [-36893488147419103232 1.5 36893488147419103232]",
     );
     ok(
         "print(2 ** 70 + 0.5 2 ** 70 * 1.0 float(2 ** 70) 2 ** 1100 * 1.0)",
@@ -230,12 +230,12 @@ fn whole_numbers_without_limit() {
     );
     ok(
         "print(unique([2 ** 70 2.0 ** 70 2 ** 70 + 1]) type_of(2 ** 70) 2 ** 70 == 1180591620717411303424)",
-        "[1180591620717411303424, 1180591620717411303425] Int true",
+        "[1180591620717411303424 1180591620717411303425] Int true",
     );
     ok("print(match 2 ** 70\n  1180591620717411303424 -> \"yes\"\n  _ -> \"no\"\nend, match -(2 ** 70)\n  -1180591620717411303424 -> \"yes\"\n  _ -> \"no\"\nend)", "yes yes");
     ok(
         "print(10 ** 20 .. 10 ** 20 + 2 len(text(10 ** 99999)) (-1) ** (10 ** 30) 1 ** (10 ** 30) 0 ** (10 ** 30))",
-        "[100000000000000000000, 100000000000000000001, 100000000000000000002] 100000 1 1 0",
+        "[100000000000000000000 100000000000000000001 100000000000000000002] 100000 1 1 0",
     );
     // Only absurdly large numbers stop: more than 100000 digits.
     fails("10 ** 100000", "E023");
@@ -244,7 +244,7 @@ fn whole_numbers_without_limit() {
     fails("int(\"1\" + repeat(\"0\" 100000))", "E023");
     ok("print(parse_int(\"1\" + repeat(\"0\" 100000)))", "Err(\"this number has more than 100000 digits\")");
     fails("int(1e308 * 10.0)", "E022");
-    fails("[1, 2][10 ** 20]", "E007");
+    fails("[1 2][10 ** 20]", "E007");
     fails("take([1] 10 ** 20)", "E023");
     fails("2 ** 70 // 0", "E008");
     fails("0 ** -(10 ** 20)", "E008");
@@ -301,12 +301,12 @@ fn text_functions() {
 
 #[test]
 fn list_changes_make_new_lists() {
-    ok("xs = [1, 2, 3]\nprint(set_at(xs 0 9) set_at(xs -1 0) xs)", "[9, 2, 3] [1, 2, 0] [1, 2, 3]");
+    ok("xs = [1 2 3]\nprint(set_at(xs 0 9) set_at(xs -1 0) xs)", "[9 2 3] [1 2 0] [1 2 3]");
     ok(
         "print(insert_at([1 2] 0 0) insert_at([1 2] 2 3) insert_at([1 2] -1 3) insert_at([1 2] -3 0) insert_at([] 0 1))",
-        "[0, 1, 2] [1, 2, 3] [1, 2, 3] [0, 1, 2] [1]",
+        "[0 1 2] [1 2 3] [1 2 3] [0 1 2] [1]",
     );
-    ok("print(remove_at([1 2 3] 0) remove_at([1 2 3] -1) remove_at([1] 0))", "[2, 3] [1, 2] []");
+    ok("print(remove_at([1 2 3] 0) remove_at([1 2 3] -1) remove_at([1] 0))", "[2 3] [1 2] []");
     let r = fails("set_at([1 2] 2 0)", "E007");
     assert!(r.stderr.contains("from 0 to 1"), "{}", r.stderr);
     fails("insert_at([1 2] 3 0)", "E007");
@@ -319,17 +319,14 @@ fn list_changes_make_new_lists() {
 fn pieces_of_lists_and_texts() {
     ok(
         "print(take_while([1 3 4 5] is_odd) drop_while([1 3 4 5] is_odd) take_while([] is_odd) drop_while([1 3] is_odd))",
-        "[1, 3] [4, 5] [] []",
+        "[1 3] [4 5] [] []",
     );
     ok("print(take_while(\"42 cm\" is_digit) drop_while(\"  été\" is_space) take_while(\"\" is_digit) == \"\")", "42 été true");
-    ok("print(0..10 |> step_by(5) step_by(\"abcdef\" 2) step_by([] 3) step_by(1..3 9))", "[0, 5, 10] ace [] [1]");
-    ok(
-        "print(chunks([1 2 3 4 5] 2) chunks(\"héllo\" 2) chunks([] 3) chunks([1] 4))",
-        "[[1, 2], [3, 4], [5]] [\"hé\", \"ll\", \"o\"] [] [[1]]",
-    );
+    ok("print(0..10 |> step_by(5) step_by(\"abcdef\" 2) step_by([] 3) step_by(1..3 9))", "[0 5 10] ace [] [1]");
+    ok("print(chunks([1 2 3 4 5] 2) chunks(\"héllo\" 2) chunks([] 3) chunks([1] 4))", "[[1 2] [3 4] [5]] [\"hé\" \"ll\" \"o\"] [] [[1]]");
     ok(
         "print(windows([1 2 3 4] 2) windows(\"abc\" 2) windows([1 2] 3) windows([1 2] 2))",
-        "[[1, 2], [2, 3], [3, 4]] [\"ab\", \"bc\"] [] [[1, 2]]",
+        "[[1 2] [2 3] [3 4]] [\"ab\" \"bc\"] [] [[1 2]]",
     );
     fails("step_by([1] 0)", "E023");
     fails("chunks([1] 0)", "E023");
@@ -340,10 +337,10 @@ fn pieces_of_lists_and_texts() {
 
 #[test]
 fn folding_and_choosing() {
-    ok("print(scan([1 2 3] 0 fn(total x) = total + x) scan([] 0 fn(a x) = a + x) scan([2 3] 1 fn(a x) = a * x))", "[1, 3, 6] [] [2, 6]");
+    ok("print(scan([1 2 3] 0 fn(total x) = total + x) scan([] 0 fn(a x) = a + x) scan([2 3] 1 fn(a x) = a * x))", "[1 3 6] [] [2 6]");
     ok("print(min_by([\"ccc\" \"a\" \"bb\"] len) max_by([\"bb\" \"aa\" \"c\"] len) max_by([3] fn(x) = -x))", "a bb 3");
     ok(
-        "people = [{n: \"Ada\", age: 36}, {n: \"Alan\", age: 41}]\nprint(max_by(people fn(p) = p.age).n min_by(people fn(p) = p.age).n)",
+        "people = [{n: \"Ada\" age: 36} {n: \"Alan\" age: 41}]\nprint(max_by(people fn(p) = p.age).n min_by(people fn(p) = p.age).n)",
         "Alan Ada",
     );
     fails("min_by([] len)", "E023");
@@ -353,12 +350,9 @@ fn folding_and_choosing() {
 
 #[test]
 fn records_as_dictionaries() {
-    ok("print(from_entries([[\"a\" 1] [\"b c\" 2]]) from_entries([]) from_entries([[\"a\" 1] [\"a\" 2]]))", "{a: 1, \"b c\": 2} {} {a: 2}");
-    ok(
-        "r = {x: 1, y: 2}\nprint(from_entries(entries(r)) == r map_values(r fn(v) = v * 10) map_values({} upper))",
-        "true {x: 10, y: 20} {}",
-    );
-    ok("print(group_by(split(\"a b a c a\") fn(w) = w) |> map_values(len))", "{a: 3, b: 1, c: 1}");
+    ok("print(from_entries([[\"a\" 1] [\"b c\" 2]]) from_entries([]) from_entries([[\"a\" 1] [\"a\" 2]]))", "{a: 1 \"b c\": 2} {} {a: 2}");
+    ok("r = {x: 1 y: 2}\nprint(from_entries(entries(r)) == r map_values(r fn(v) = v * 10) map_values({} upper))", "true {x: 10 y: 20} {}");
+    ok("print(group_by(split(\"a b a c a\") fn(w) = w) |> map_values(len))", "{a: 3 b: 1 c: 1}");
     fails("from_entries([[1 2]])", "E023");
     fails("from_entries([[\"a\"]])", "E023");
     let r = fails("put([1 2] 0 5)", "E005");
@@ -391,8 +385,8 @@ fn option_and_result_helpers() {
 
 #[test]
 fn json_reading() {
-    ok("print(parse_json(\"[1, 2.5, -3e2, true, false, null, \\\"x\\\"]\"))", "Ok([1, 2.5, -300.0, true, false, None, \"x\"])");
-    ok("print(parse_json(\" \\{\\\"a\\\": \\{\\\"b\\\": [\\{\\}, []]\\}, \\\"c d\\\": 1\\} \"))", "Ok({a: {b: [{}, []]}, \"c d\": 1})");
+    ok("print(parse_json(\"[1, 2.5, -3e2, true, false, null, \\\"x\\\"]\"))", "Ok([1 2.5 -300.0 true false None \"x\"])");
+    ok("print(parse_json(\" \\{\\\"a\\\": \\{\\\"b\\\": [\\{\\}, []]\\}, \\\"c d\\\": 1\\} \"))", "Ok({a: {b: [{}, []]} \"c d\": 1})");
     ok("print(parse_json(\"\\\"\\\\u00e9\\\\ud83d\\\\ude00\\\\n\\\\\\\"\\\"\") |> unwrap |> len)", "4");
     ok("print(parse_json(\"12345678901234567890\") parse_json(\"-0\") parse_json(\"\\u{feff}1\"))", "Ok(12345678901234567890) Ok(0) Ok(1)");
     for (json, error) in [
@@ -424,7 +418,7 @@ fn json_writing() {
     ok("print(to_json([[] {} [1, [2]]] 2))", "[\n  [],\n  {},\n  [\n    1,\n    [\n      2\n    ]\n  ]\n]");
     ok("print(to_json({a: [1]} 0))", "{\n\"a\": [\n1\n]\n}");
     ok(
-        "v = {a: [1, 2.5, \"x\", None, {b: true}], c: \"é\"}\nprint(parse_json(to_json(v)) == Ok(v) parse_json(to_json(v 4)) == Ok(v))",
+        "v = {a: [1 2.5 \"x\" None {b: true}] c: \"é\"}\nprint(parse_json(to_json(v)) == Ok(v) parse_json(to_json(v 4)) == Ok(v))",
         "true true",
     );
     fails("to_json(print)", "E005");
@@ -535,7 +529,7 @@ fn format_and_bases() {
     );
     ok(
         "print([format(\"ab\" \"^6\") format(\"abcdef\" \".3\") format(true \">5\") format(42 \"*^9\") format(65 \"c\")])",
-        "[\"  ab  \", \"abc\", \" true\", \"***42****\", \"A\"]",
+        "[\"  ab  \" \"abc\" \" true\" \"***42****\" \"A\"]",
     );
     ok(
         "print(format(1e20 \"e\") format(float(\"nan\") \"f\") format(float(\"inf\") \"F\") format(5 \"%\") format(1.5 \"08.2f\") format(-1.5 \"08.2f\"))",
@@ -559,7 +553,7 @@ fn format_and_bases() {
         "print(to_base(-255 16) to_base(2 ** 70 36) from_base(\"-0xFF\" 16) from_base(\"z\" 36) from_base(\"1_000\" 10) is_err(from_base(\"\" 10)))",
         "-ff 6x5kxtvuwilukg Ok(-255) Ok(35) Ok(1000) true",
     );
-    ok("print(digits(0) digits(2 ** 64) digits(255 16))", "[0] [1, 8, 4, 4, 6, 7, 4, 4, 0, 7, 3, 7, 0, 9, 5, 5, 1, 6, 1, 6] [15, 15]");
+    ok("print(digits(0) digits(2 ** 64) digits(255 16))", "[0] [1 8 4 4 6 7 4 4 0 7 3 7 0 9 5 5 1 6 1 6] [15 15]");
     fails("digits(-1)", "E023");
     fails("to_base(10 1)", "E023");
     fails("from_base(\"1\" 37)", "E023");
@@ -575,8 +569,8 @@ fn texts_added_after_one_point_zero() {
     ok("print([word_wrap(\"a\\n\\nbb cc dd\\nverylongword x\" 4)])", "[\"a\\n\\nbb\\ncc\\ndd\\nverylongword\\nx\"]");
     ok("print(edit_distance(\"\" \"abc\") edit_distance(\"été\" \"ete\") rotate_by(\"é👍a\" 1) rotate_by([] 3))", "3 2 👍aé []");
     ok("print(occurrences([] 1) occurrences(\"aaaa\" \"aa\") last_index_of(\"abc\" \"\") last_index_of([] 1) replace_first(\"aaa\" \"a\" \"bb\"))", "0 2 Some(3) None bbaa");
-    ok("print([center(42 5) center(\"x\" 0) capitalize_words(\"  hello\\tworld  \")])", "[\" 42  \", \"x\", \"  Hello\\tWorld  \"]");
-    ok("print(bytes(\"\") split_once(\"a=\" \"=\") inspect(Some(\"x\")) inspect(1.0))", "[] Some([\"a\", \"\"]) Some(\"x\") 1.0");
+    ok("print([center(42 5) center(\"x\" 0) capitalize_words(\"  hello\\tworld  \")])", "[\" 42  \" \"x\" \"  Hello\\tWorld  \"]");
+    ok("print(bytes(\"\") split_once(\"a=\" \"=\") inspect(Some(\"x\")) inspect(1.0))", "[] Some([\"a\" \"\"]) Some(\"x\") 1.0");
     for bad in [
         "occurrences(\"abc\" \"\")",
         "split_once(\"abc\" \"\")",
@@ -594,19 +588,19 @@ fn texts_added_after_one_point_zero() {
 fn lists_added_after_one_point_zero() {
     ok(
         "print(combinations([] 0) combinations([1] 2) permutations([]) cartesian_product([1], []) cartesian_product([1 2] [3] [4 5]))",
-        "[[]] [] [[]] [] [[1, 3, 4], [1, 3, 5], [2, 3, 4], [2, 3, 5]]",
+        "[[]] [] [[]] [] [[1 3 4] [1 3 5] [2 3 4] [2 3 5]]",
     );
-    ok("print(unzip([]) unzip([[1 2 3] [4 5]]) zip([1], [2], [3], [4]))", "[] [[1, 4], [2, 5]] [[1, 2, 3, 4]]");
-    ok("print(tally([1 1.0 2]) most_common([]) most_common([3 1 3 1 2] 1) tally(map([] len)))", "dict(1 => 2, 2 => 1) [] [[3, 2]] dict()");
+    ok("print(unzip([]) unzip([[1 2 3] [4 5]]) zip([1], [2], [3], [4]))", "[] [[1 4] [2 5]] [[1 2 3 4]]");
+    ok("print(tally([1 1.0 2]) most_common([]) most_common([3 1 3 1 2] 1) tally(map([] len)))", "dict(1 => 2 2 => 1) [] [[3 2]] dict()");
     ok(
         "print(unique_by([1.5 2.5 -1.5] abs) chunk_by([] is_odd) split_at([1 2] 10) split_at(\"\", -1))",
-        "[1.5, 2.5] [] [[1, 2], []] [\"\", \"\"]",
+        "[1.5 2.5] [] [[1 2] []] [\"\" \"\"]",
     );
-    ok("print(iterate(\"a\" 3 fn(s) = s + \"b\") iterate(0 0 fn(x) = x) unfold(0 fn(n) = None))", "[\"a\", \"ab\", \"abb\"] [] []");
-    ok("print(interleave([], [1]) intersperse([1] 0) update_at([1 2] -1 fn(x) = x + 1) find_index([] is_even))", "[1] [1] [1, 3] None");
+    ok("print(iterate(\"a\" 3 fn(s) = s + \"b\") iterate(0 0 fn(x) = x) unfold(0 fn(n) = None))", "[\"a\" \"ab\" \"abb\"] [] []");
+    ok("print(interleave([], [1]) intersperse([1] 0) update_at([1 2] -1 fn(x) = x + 1) find_index([] is_even))", "[1] [1] [1 3] None");
     ok(
         "print(reverse(sort([\"b\" \"a\" \"c\"])) reverse(sort([2.5 1 3])) sort_by_desc([[1 \"a\"] [2 \"b\"] [1 \"c\"]] first))",
-        "[\"c\", \"b\", \"a\"] [3, 2.5, 1] [[2, \"b\"], [1, \"a\"], [1, \"c\"]]",
+        "[\"c\" \"b\" \"a\"] [3 2.5 1] [[2 \"b\"] [1 \"a\"] [1 \"c\"]]",
     );
     // Bounded: too many results is an error, not a full memory.
     fails("permutations(1..12)", "E023");
@@ -621,7 +615,7 @@ fn lists_added_after_one_point_zero() {
 
 #[test]
 fn numbers_keys_and_results_added_after_one_point_zero() {
-    ok("print(constrain(\"m\" \"a\" \"k\") constrain(5 0.5 2) divmod(7.5 2) divmod(2 ** 70 3) binomial(100 50) binomial(5 7) binomial(0 0))", "k 2 [3.0, 1.5] [393530540239137101141, 1] 100891344545564193334812497256 0 1");
+    ok("print(constrain(\"m\" \"a\" \"k\") constrain(5 0.5 2) divmod(7.5 2) divmod(2 ** 70 3) binomial(100 50) binomial(5 7) binomial(0 0))", "k 2 [3.0 1.5] [393530540239137101141 1] 100891344545564193334812497256 0 1");
     ok("print(2 ** 70 > 0, -(2 ** 70) < 0, -0.0 == 0, is_nan(1) is_finite(2 ** 70) 5.constrain(1 3))", "true true true false true 3");
     fails("constrain(1 3 2)", "E023");
     fails("constrain(1 \"a\" 2)", "E005");
@@ -633,12 +627,12 @@ fn numbers_keys_and_results_added_after_one_point_zero() {
     );
     ok(
         "print(merge_with(dict([[1 1]]) dict([[1 2] [3 4]]) fn(a b) = a * 10 + b) invert(dict([[1 \"a\"] [2 \"a\"]])))",
-        "dict(1 => 12, 3 => 4) dict(\"a\" => 2)",
+        "dict(1 => 12 3 => 4) dict(\"a\" => 2)",
     );
-    ok("print(select_keys(dict([[1 2] [3 4]]) set([3])) reject_keys({a: 1 b: 2} [\"b\" 7]) map_keys(dict([[1 \"a\"] [2 \"b\"]]) fn(k) = k % 2))", "dict(3 => 4) {a: 1} dict(0 => \"b\", 1 => \"a\")");
+    ok("print(select_keys(dict([[1 2] [3 4]]) set([3])) reject_keys({a: 1 b: 2} [\"b\" 7]) map_keys(dict([[1 \"a\"] [2 \"b\"]]) fn(k) = k % 2))", "dict(3 => 4) {a: 1} dict(0 => \"b\" 1 => \"a\")");
     ok(
         "print(update(dict() [1 2] 0 fn(n) = n + 1) symmetric_difference(set([]) set([1])) is_disjoint(set([1]) set([1 2])))",
-        "dict([1, 2] => 0) set(1) false",
+        "dict([1 2] => 0) set(1) false",
     );
     fails("merge_with({a: 1} dict() fn(x y) = x)", "E005");
     fails("map_keys({a: 1} fn(k) = 1)", "E005");
@@ -657,7 +651,7 @@ fn numbers_keys_and_results_added_after_one_point_zero() {
 fn dates_and_encodings_added_after_one_point_zero() {
     ok(
         "print(add_months({year: 2024 month: 12 day: 15 hour: 3 minute: 0 second: 0} 1) add_months({year: 2024 month: 3 day: 31} -1))",
-        "{year: 2025, month: 1, day: 15, hour: 3, minute: 0, second: 0} {year: 2024, month: 2, day: 29}",
+        "{year: 2025 month: 1 day: 15 hour: 3 minute: 0 second: 0} {year: 2024 month: 2 day: 29}",
     );
     ok("print(day_of_year({year: 2023 month: 12 day: 31}) day_of_year({year: 2024 month: 12 day: 31}))", "365 366");
     ok(
@@ -666,11 +660,11 @@ fn dates_and_encodings_added_after_one_point_zero() {
     );
     ok(
         "print(parse_date(\"Thursday 29 Feb 2024, 2:05 PM\" \"%A %d %b %Y, %I:%M %p\") parse_date(\"2024-366\" \"%Y-%j\"))",
-        "Ok({year: 2024, month: 2, day: 29, hour: 14, minute: 5, second: 0}) Ok({year: 2024, month: 12, day: 31})",
+        "Ok({year: 2024 month: 2 day: 29 hour: 14 minute: 5 second: 0}) Ok({year: 2024 month: 12 day: 31})",
     );
     ok(
         "print(is_err(parse_date(\"31/04/2024\" \"%d/%m/%Y\")) parse_date(\"1/2/24\" \"%d/%m/%y\") is_err(parse_date(\"x\" \"%d\")))",
-        "true Ok({year: 2024, month: 2, day: 1}) true",
+        "true Ok({year: 2024 month: 2 day: 1}) true",
     );
     fails("format_date({year: 2024 month: 1 day: 1} \"%Q\")", "E023");
     fails("parse_date(\"1\" \"%Q\")", "E023");
@@ -692,7 +686,7 @@ fn dates_and_encodings_added_after_one_point_zero() {
 fn functions_added_after_one_point_zero_with_ruby_names() {
     ok(
         "print([3 1 2].sort.reverse \"hello\".center(9 \"-\") [1 2 3].rotate_by \"Hello\".swap_case 65.char \"A\".char_code \"x\".pad_left(3 \".\") \"x\".pad_right(2 \"!\"))",
-        "[3, 2, 1] --hello-- [2, 3, 1] hELLO A 65 ..x x!",
+        "[3 2 1] --hello-- [2 3 1] hELLO A 65 ..x x!",
     );
     ok(
         "print({a: 1}.dict set([1]).is_subset(set([1 2])) set([1]).is_disjoint(set([2])) [1 2].find(is_even) [1].map(fn(x) = x + 1))",
@@ -714,9 +708,9 @@ fn parts_of_texts_are_cut_by_characters() {
     );
     ok(
         "print([slice(\"héllo\" 3 99) slice(\"héllo\" 9 12) take(\"abc\" 0) drop(\"\" 1) last(\"abc\" 2) first(\"é😀x\" 2) slice(\"abcdef\", -3)])",
-        "[\"lo\", \"\", \"\", \"\", \"bc\", \"é😀\", \"def\"]",
+        "[\"lo\" \"\" \"\" \"\" \"bc\" \"é😀\" \"def\"]",
     );
-    ok("print(last(\"\") first(\"\") chars(\"aé😀\") split(\"aé😀\" \"\"))", "None None [\"a\", \"é\", \"😀\"] [\"a\", \"é\", \"😀\"]");
+    ok("print(last(\"\") first(\"\") chars(\"aé😀\") split(\"aé😀\" \"\"))", "None None [\"a\" \"é\" \"😀\"] [\"a\" \"é\" \"😀\"]");
     // Upper and lower case: ASCII on its own, and with other letters.
     ok("print(upper(\"abc-Z1\") lower(\"ÀB ç\") upper(\"straße\") lower(\"ΣΑΣ\") len(upper(\"\")))", "ABC-Z1 àb ç STRASSE σας 0");
     ok(
@@ -760,7 +754,7 @@ fn functions_removed_in_two_point_zero_say_what_to_write() {
     let r = common::rythme(&[file.to_str().unwrap()]);
     assert_eq!(
         r.stdout,
-        "[1, 2] [1, 2] [3, 2, 1] [3, 2, 1] 0.816496580927726\nfalse true [3, 1, 2] [[1, 2]]\nneg\ndict(2 => 1, 3 => 1) dict(2 => 1, 3 => 1)\ntrue true true\ntrue\n",
+        "[1 2] [1 2] [3 2 1] [3 2 1] 0.816496580927726\nfalse true [3 1 2] [[1 2]]\nneg\ndict(2 => 1 3 => 1) dict(2 => 1 3 => 1)\ntrue true true\ntrue\n",
         "{}",
         r.stderr
     );

@@ -26,7 +26,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 fn square(x) = x * x
 
 print("Hello, World!")
-print(map([1 2 3 4] square))       # [1, 4, 9, 16]
+print(map([1 2 3 4] square))       # [1 4 9 16]
 print(sum(filter(1..10 is_even)))  # 30
 ```
 
@@ -251,7 +251,7 @@ numbers = 1..10                           # [1, 2, ..., 10]
 ada = {name: "Ada" born: 1815}
 older = {..ada born: 1816}               # a new record; ada is unchanged
 ages = dict([["Ada" 36] ["Alan" 41]])  # a dictionary: keys of any kind
-seen = set([1 2 2])                     # a set: set(1, 2)
+seen = set([1 2 2])                     # a set: set(1 2)
 
 # Your own types, and match
 type Shape = Circle(radius) | Rect(width height)

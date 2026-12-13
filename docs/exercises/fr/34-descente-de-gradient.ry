@@ -4,7 +4,7 @@
 # l'erreur vers le bas, un petit pas à la fois. C'est la descente de
 # gradient.
 #   derivative(fn(x) = x * x 3)                      # 6.0, la pente en 3
-#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0, 4.0]
+#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0 4.0]
 #
 # Énoncé
 #   - `pas(f x taux)` : un pas vers le bas depuis x :

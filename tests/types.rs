@@ -343,7 +343,7 @@ impl Gen {
         }
         match choice {
             0 => self.literal(),
-            1 => format!("[{}, {}]", self.expr(d, locals), self.expr(d, locals)),
+            1 => format!("[{} {}]", self.expr(d, locals), self.expr(d, locals)),
             2 => format!("[..({}), {}]", self.expr(d, locals), self.expr(d, locals)),
             3 => format!("{{a: {}, b: {}}}", self.expr(d, locals), self.expr(d, locals)),
             4 => format!("{{..({}), a: {}}}", self.expr(d, locals), self.expr(d, locals)),
@@ -361,7 +361,7 @@ impl Gen {
                 format!("{f}({})", args.join(", "))
             }
             14 => format!("{}({})", self.pick(&["Some", "Ok", "Err", "A", "wrap"]), self.expr(d, locals)),
-            15 => format!("Pair({}, {})", self.expr(d, locals), self.expr(d, locals)),
+            15 => format!("Pair({} {})", self.expr(d, locals), self.expr(d, locals)),
             16 => self.pick(&["None", "B", "[]", "{}", "pi"]).to_string(),
             17 => format!("\"t{{{}}}\"", self.expr(d, locals)),
             18 => format!("({}).{}()", self.expr(d, locals), self.pick(&["len", "upper", "first", "reverse", "is_empty"])),
@@ -584,7 +584,7 @@ fn failing_calls() {
     let know = Knowledge::from_interp(&Interp::new());
     let programs: u64 = std::env::var("RYTHME_TYPE_PROGRAMS").ok().and_then(|n| n.parse().ok()).unwrap_or(400) * 3;
     let firsts = ["p", "p", "p", "p", "0", "\"a\"", "[]", "[h, ..t]", "Some(h)", "None", "{a}", "A(h)", "true", "_"];
-    let args = ["[1, 2]", "{a: 1}", "Some(2)", "None", "A(1)", "B", "Ok(\"x\")", "fn(v) = v", "Pair(1, 2)"];
+    let args = ["[1 2]", "{a: 1}", "Some(2)", "None", "A(1)", "B", "Ok(\"x\")", "fn(v) = v", "Pair(1 2)"];
     let (mut reported, mut said) = (0, 0);
     for seed in 1..=programs {
         let mut g = Gen { state: seed.wrapping_mul(0xD1B5_4A32_D192_ED03) | 1, vars: Vec::new(), straight: false, fns: Vec::new() };
@@ -718,7 +718,7 @@ fn errors_found_before_running_are_those_of_the_run_time() {
         "x = not 1",
         "x = if 1 then 2 else 3",
         "x = 1.5..3",
-        "x = [1, 2][\"a\"]",
+        "x = [1 2][\"a\"]",
         "x = 5[0]",
         "x = {a: 1}.b",
         "x = {name: 1}.nmae",

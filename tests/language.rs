@@ -21,27 +21,27 @@ fn texts() {
     ok("name = \"Ada\"\nprint(\"Hello, {name}! {1 + 1}\")", "Hello, Ada! 2");
     ok("print(\"a\\tb\\n\\{c\\}\")", "a\tb\n{c}");
     ok("print(len(\"été\") upper(\"abc\") trim(\"  x \") reverse(\"abc\"))", "3 ABC x cba");
-    ok("print(split(\"a,b\" \",\") join([\"a\" \"b\"] \"-\") \"hello\"[1] \"hello\"[-1])", "[\"a\", \"b\"] a-b e o");
-    ok("print(\"{[1, \"x\"]}\")", "[1, \"x\"]");
+    ok("print(split(\"a,b\" \",\") join([\"a\" \"b\"] \"-\") \"hello\"[1] \"hello\"[-1])", "[\"a\" \"b\"] a-b e o");
+    ok("print(\"{[1 \"x\"]}\")", "[1 \"x\"]");
 }
 
 #[test]
 fn lists() {
-    ok("print(1..5 5..1 [0 ..[1 2] 3])", "[1, 2, 3, 4, 5] [] [0, 1, 2, 3]");
-    ok("xs = [3, 1, 2]\nprint(xs[0] xs[-1] len(xs) sort(xs) xs)", "3 2 3 [1, 2, 3] [3, 1, 2]");
+    ok("print(1..5 5..1 [0 ..[1 2] 3])", "[1 2 3 4 5] [] [0 1 2 3]");
+    ok("xs = [3 1 2]\nprint(xs[0] xs[-1] len(xs) sort(xs) xs)", "3 2 3 [1 2 3] [3 1 2]");
     ok("print([1 2 3] |> map(fn(x) = x * 2) |> filter(fn(x) = x > 2) |> sum)", "10");
     ok("print(fold(1..4 1 fn(acc x) = acc * x) first([]) last([1 2]) get([1] 3))", "24 None Some(2) None");
-    ok("print(unique([1 2 1]) take([1 2 3] 2) drop([1 2 3] 2) push([1] 2))", "[1, 2] [1, 2] [3] [1, 2]");
+    ok("print(unique([1 2 1]) take([1 2 3] 2) drop([1 2 3] 2) push([1] 2))", "[1 2] [1 2] [3] [1 2]");
     ok("print(any([1 2] is_even) all([1 2] is_even) count([1 2 4] is_even) find([1 4] is_even))", "true false 2 Some(4)");
-    ok("[1, 2] |> each(fn(x) = print(x))", "1\n2");
+    ok("[1 2] |> each(fn(x) = print(x))", "1\n2");
 }
 
 #[test]
 fn records() {
-    ok("p = {name: \"Ada\", age: 36}\nprint(p.name p[\"age\"] {..p age: 37})", "Ada 36 {name: \"Ada\", age: 37}");
-    ok("{name, age} = {name: \"Ada\", age: 36}\nprint(name age)", "Ada 36");
-    ok("r = {a: 1}\nprint(keys(put(r \"b\" 2)) contains(r \"b\") remove({a: 1 b: 2} \"a\"))", "[\"a\", \"b\"] false {b: 2}");
-    ok("print({type: 1 \"full name\": 2})", "{type: 1, \"full name\": 2}");
+    ok("p = {name: \"Ada\" age: 36}\nprint(p.name p[\"age\"] {..p age: 37})", "Ada 36 {name: \"Ada\" age: 37}");
+    ok("{name, age} = {name: \"Ada\" age: 36}\nprint(name age)", "Ada 36");
+    ok("r = {a: 1}\nprint(keys(put(r \"b\" 2)) contains(r \"b\") remove({a: 1 b: 2} \"a\"))", "[\"a\" \"b\"] false {b: 2}");
+    ok("print({type: 1 \"full name\": 2})", "{type: 1 \"full name\": 2}");
     ok("r = {double: fn(x) = x * 2}\nprint(r.double(21))", "42");
 }
 
@@ -53,7 +53,7 @@ fn functions() {
     ok("fn sign(n) if n < 0 = \"neg\"\nfn sign(0) = \"zero\"\nfn sign(_) = \"pos\"\nprint(sign(-1) sign(0) sign(1))", "neg zero pos");
     ok("fn adder(n) = fn(x) = x + n\nadd2 = adder(2)\nprint(add2(40))", "42");
     ok("fn outer(n)\n  fn helper(0) = 0\n  fn helper(k) = k + helper(k - 1)\n  helper(n)\nend\nprint(outer(4))", "10");
-    ok("print(\"  hi \" |> trim |> upper \"abc\".upper() [3 1].sort())", "HI ABC [1, 3]");
+    ok("print(\"  hi \" |> trim |> upper \"abc\".upper() [3 1].sort())", "HI ABC [1 3]");
     ok("print(10 |> fn(x) = x + 1)", "11");
 }
 
@@ -75,12 +75,12 @@ fn deep_recursion_is_an_error_not_a_crash() {
 fn patterns() {
     ok(
         "fn d(x) = match x\n  0 -> \"zero\"\n  1 | 2 -> \"small\"\n  n if n < 0 -> \"neg\"\n  _ -> \"big\"\nend\nprint(map([0 2 -1 9] d))",
-        "[\"zero\", \"small\", \"neg\", \"big\"]",
+        "[\"zero\" \"small\" \"neg\" \"big\"]",
     );
     ok("fn s([]) = 0\nfn s([x ..rest]) = x + s(rest)\nprint(s([1 2 3]))", "6");
-    ok("[a, b, ..rest] = [1, 2, 3, 4]\nprint(a b rest)", "1 2 [3, 4]");
+    ok("[a, b, ..rest] = [1 2 3 4]\nprint(a b rest)", "1 2 [3 4]");
     ok("fn name({name}) = name\nprint(name({name: \"Ada\" age: 1}))", "Ada");
-    ok("print(match Some([1, 2])\n  Some([x y]) -> x + y\n  _ -> 0\nend)", "3");
+    ok("print(match Some([1 2])\n  Some([x y]) -> x + y\n  _ -> 0\nend)", "3");
 }
 
 #[test]
@@ -89,12 +89,12 @@ fn patterns_on_ranges_and_texts() {
     // Both ends are included; an Int range matches a Float between its ends, and the other way round.
     ok(
         &format!("{grade}print([90 100 95.5 100.5 -10 -1 0 0.5 0.6 -0.0 \"90\" [90]] |> map(grade))"),
-        "[\"A\", \"A\", \"A\", \"other\", \"low\", \"low\", \"low\", \"low\", \"other\", \"low\", \"other\", \"other\"]",
+        "[\"A\" \"A\" \"A\" \"other\" \"low\" \"low\" \"low\" \"low\" \"other\" \"low\" \"other\" \"other\"]",
     );
     ok("fn digit(0..9) = true\nfn digit(_) = false\nprint(digit(0) digit(9) digit(10) digit(-1) digit(4.5))", "true true false false true");
     ok("print(match 9223372036854775807\n  -9223372036854775808..9223372036854775807 -> \"all\"\n  _ -> \"none\"\nend)", "all");
     ok("print(match 1.0e300\n  0..9223372036854775807 -> \"in\"\n  _ -> \"out\"\nend)", "out");
-    ok("print(match [3, 50]\n  [1..9, 10..99] -> \"digit, then two digits\"\n  _ -> \"?\"\nend)", "digit, then two digits");
+    ok("print(match [3 50]\n  [1..9, 10..99] -> \"digit, then two digits\"\n  _ -> \"?\"\nend)", "digit, then two digits");
     // The start of a text; the rest is given a name.
     let polite = "fn polite(\"Mr \" + name) = \"Mister {name}\"\nfn polite(\"Mr\" + _) = \"Mr?\"\nfn polite(other) = other\n";
     ok(
@@ -121,9 +121,9 @@ fn patterns_on_ranges_with_large_numbers_and_blocks() {
     let r = fails("print(match 1\n  0..100000000000000000000 -> 1\n  _ -> 2\nend)", "E001");
     assert!(r.stderr.contains("64 bits"), "{}", r.stderr);
     // The parameters of blocks are patterns too.
-    ok("[[1, \"Mr A\"], [2, \"Mr B\"]].each do |[1..9, \"Mr \" + who]| print(who) end", "A\nB");
-    fails("[[20, \"Mr B\"]].each do |[1..9, \"Mr \" + who]| print(who) end", "E006");
-    ok("print([3, 30].map { |n| match n\n  1..9 -> \"one\"\n  _ -> \"more\"\nend })", "[\"one\", \"more\"]");
+    ok("[[1 \"Mr A\"] [2 \"Mr B\"]].each do |[1..9, \"Mr \" + who]| print(who) end", "A\nB");
+    fails("[[20 \"Mr B\"]].each do |[1..9, \"Mr \" + who]| print(who) end", "E006");
+    ok("print([3 30].map { |n| match n\n  1..9 -> \"one\"\n  _ -> \"more\"\nend })", "[\"one\" \"more\"]");
 }
 
 #[test]
@@ -150,9 +150,9 @@ fn patterns_on_ranges_and_texts_badly_written() {
 fn types() {
     ok(
         "type Shape = Circle(r) | Square(side) | Empty\nfn area(Circle(r)) = 3 * r * r\nfn area(Square(s)) = s * s\nfn area(Empty) = 0\nprint(map([Circle(1) Square(2) Empty] area))",
-        "[3, 4, 0]",
+        "[3 4 0]",
     );
-    ok("type P = P(x y)\np = P(1, 2)\nprint(p.x p.y p type_of(p))", "1 2 P(1, 2) P");
+    ok("type P = P(x y)\np = P(1 2)\nprint(p.x p.y p type_of(p))", "1 2 P(1 2) P");
     ok("type T = Leaf | Node(l v r)\nprint(Node(Leaf 1 Leaf) == Node(Leaf 1 Leaf))", "true");
 }
 
@@ -192,7 +192,7 @@ fn helpful_errors() {
     assert!(r.stderr.contains("{x}"), "{}", r.stderr);
     fails("if 1 then 2 else 3", "E005");
     fails("fn f(0) = 0\nf(1)", "E006");
-    fails("[1, 2][5]", "E007");
+    fails("[1 2][5]", "E007");
     fails("1 / 0", "E008");
     fails("None()", "E009");
     fails("{a: 1}.b", "E010");
@@ -212,7 +212,7 @@ fn helpful_errors() {
 
 #[test]
 fn errors_point_at_the_right_place() {
-    let r = fails("x = 1\ny = [1, 2]\nz = y[7]", "E007");
+    let r = fails("x = 1\ny = [1 2]\nz = y[7]", "E007");
     assert!(r.stderr.contains("<code>:3:7"), "{}", r.stderr);
     let r = fails("fn f(x) = x / 0\nfn g(x) = f(x) + 1\ng(1)", "E008");
     assert!(r.stderr.contains("in `f`") && r.stderr.contains("in `g`"), "{}", r.stderr);

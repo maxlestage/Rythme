@@ -28,25 +28,25 @@ fn texts(name: &str) -> Option<(&'static str, &'static str)> {
 
 const LISTS_EN: &str = r##"More functions on lists
   find_index([3 8 5] is_even)          # Some(1)
-  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
-  tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc" "bb" "a"]
+  tally(["a" "b" "a"])                  # dict("a" => 2 "b" => 1)
   most_common(words 3)                   # the 3 most frequent, with their counts
-  split_at([1 2 3] 1)                  # [[1], [2, 3]]
-  rotate_by([1 2 3] 1)                 # [2, 3, 1]
-  combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
-  iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
+  split_at([1 2 3] 1)                  # [[1] [2 3]]
+  rotate_by([1 2 3] 1)                 # [2 3 1]
+  combinations([1 2 3] 2)              # [[1 2] [1 3] [2 3]]
+  iterate(1 5 fn(x) = x * 2)            # [1 2 4 8 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
   filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"##;
 
 const LISTS_FR: &str = r##"D'autres fonctions sur les listes
   find_index([3 8 5] is_even)          # Some(1)
-  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
-  tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc" "bb" "a"]
+  tally(["a" "b" "a"])                  # dict("a" => 2 "b" => 1)
   most_common(mots 3)                    # les 3 plus fréquents, avec leur nombre
-  split_at([1 2 3] 1)                  # [[1], [2, 3]]
-  rotate_by([1 2 3] 1)                 # [2, 3, 1]
-  combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
-  iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
+  split_at([1 2 3] 1)                  # [[1] [2 3]]
+  rotate_by([1 2 3] 1)                 # [2 3 1]
+  combinations([1 2 3] 2)              # [[1 2] [1 3] [2 3]]
+  iterate(1 5 fn(x) = x * 2)            # [1 2 4 8 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(paires)   zip(xs ys zs)
   filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"##;
 
@@ -56,7 +56,7 @@ const TEXT_EN: &str = r##"More functions on texts
   replace_first("a-b-c" "-" "+")          # "a+b-c"
   occurrences("banana" "an")    # 2
   remove_prefix("Mr Smith" "Mr ")          # "Smith"  (and remove_suffix)
-  split_once("key=value" "=")   # Some(["key", "value"])
+  split_once("key=value" "=")   # Some(["key" "value"])
   snake_case("helloWorld")       # "hello_world"  (and camel_case, kebab_case)
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(text 40)            # lines of at most 40 characters
@@ -69,7 +69,7 @@ const TEXT_FR: &str = r##"D'autres fonctions sur les textes
   replace_first("a-b-c" "-" "+")          # "a+b-c"
   occurrences("banane" "an")    # 2
   remove_prefix("M. Dupont" "M. ")         # "Dupont"  (et remove_suffix)
-  split_once("clé=valeur" "=")  # Some(["clé", "valeur"])
+  split_once("clé=valeur" "=")  # Some(["clé" "valeur"])
   snake_case("helloWorld")       # "hello_world"  (et camel_case, kebab_case)
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(texte 40)           # des lignes d'au plus 40 caractères
@@ -81,7 +81,7 @@ const DICTS_EN: &str = r##"More functions on records and dicts
   select_keys(person ["name" "age"])      # only these keys (reject_keys: without them)
   merge_with(a b fn(x y) = x + y)        # f decides for a key in both
   update(counts "apples" 1 fn(n) = n + 1)  # +1, or 1 when missing
-  invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
+  invert({a: 1 b: 2})                      # dict(1 => "a" 2 => "b")
   map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"##;
 
 const DICTS_FR: &str = r##"D'autres fonctions sur les enregistrements et les dictionnaires
@@ -89,7 +89,7 @@ const DICTS_FR: &str = r##"D'autres fonctions sur les enregistrements et les dic
   select_keys(personne ["nom" "age"])     # seulement ces clés (reject_keys : sans elles)
   merge_with(a b fn(x y) = x + y)        # f décide pour une clé présente dans les deux
   update(compte "pommes" 1 fn(n) = n + 1)  # +1, ou 1 quand elle manque
-  invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
+  invert({a: 1 b: 2})                      # dict(1 => "a" 2 => "b")
   map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"##;
 
 const ERRORS_EN: &str = r##"More helpers
@@ -108,10 +108,10 @@ const DATES_EN: &str = r##"More on dates
   add_months(date 1)                       # 31 January + 1 month: the end of February
   day_of_year(date)                         # from 1 to 366
   format_date(date "%d/%m/%Y %H:%M")       # with a pattern: %Y %m %d %H %M %S %B %A...
-  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024, month: 2, day: 29})"##;
+  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024 month: 2 day: 29})"##;
 
 const DATES_FR: &str = r##"Encore sur les dates
   add_months(date 1)                       # 31 janvier + 1 mois : la fin de février
   day_of_year(date)                         # de 1 à 366
   format_date(date "%d/%m/%Y %H:%M")       # avec un motif : %Y %m %d %H %M %S %B %A...
-  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024, month: 2, day: 29})"##;
+  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024 month: 2 day: 29})"##;

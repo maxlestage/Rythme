@@ -819,7 +819,7 @@ const KEYWORD_DOCS: &[(&str, &str, &str, &str, &str)] = &[
         "async",
         "Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.",
         "Devant `fn`, au premier niveau d'un fichier : `async fn nom(x) = ...` définit une fonction dont l'appel la lance aussitôt et donne une Task ; `await tâche` donne son résultat. Les tâches tournent en même temps, sur d'autres cœurs : lancez-en plusieurs, puis attendez-les. `async` n'est un mot-clé que devant `fn` ; ailleurs, c'est un nom comme un autre.",
-        "async fn square(x) = x * x\ntasks = [1 2 3] |> map(square)\nprint(await_all(tasks))    # [1, 4, 9]",
+        "async fn square(x) = x * x\ntasks = [1 2 3] |> map(square)\nprint(await_all(tasks))    # [1 4 9]",
         "functions",
     ),
     (
@@ -1140,10 +1140,10 @@ day has a short equivalent:
   names = ["Ada" "Grace" "Alan"]
   names.each(fn(n) = print("Hi {n}!"))
 
-  [3, 1, 2]
+  [3 1 2]
     .filter(fn(x) = x > 1)
     .map(fn(x) = x * 10)
-    .sort()                      # [20, 30]
+    .sort()                      # [20 30]
 
   person = {name: "Ada" langs: ["fr"]}
   older = {..person age: 36}    # {...person, age: 36}
@@ -1216,10 +1216,10 @@ null, ni undefined, ni exceptions, et == ne convertit jamais. Ce que vous
   names = ["Ada" "Grace" "Alan"]
   names.each(fn(n) = print("Salut {n} !"))
 
-  [3, 1, 2]
+  [3 1 2]
     .filter(fn(x) = x > 1)
     .map(fn(x) = x * 10)
-    .sort()                      # [20, 30]
+    .sort()                      # [20 30]
 
   personne = {name: "Ada" langs: ["fr"]}
   plus_age = {..personne age: 36}   # {...personne, age: 36}
@@ -1340,7 +1340,7 @@ What is different
   no loops        each, map, filter, fold, or a function that calls itself
   case/when       match value ... end, one case per line: pattern -> result
   hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
-                  records {name: "Ada", age: 36}
+                  records {name: "Ada" age: 36}
 
 Calls without parentheses
   A statement that starts with a name, followed on its line by the start of
@@ -1436,7 +1436,7 @@ Ce qui change
   pas de boucles  each, map, filter, fold, ou une fonction qui s'appelle
   case/when       match valeur ... end, un cas par ligne : motif -> résultat
   hashes          dict([[:ada 36]]) (des clés de toute sorte, symboles
-                  compris), ou enregistrements {nom: "Ada", age: 36}
+                  compris), ou enregistrements {nom: "Ada" age: 36}
 
 Appels sans parenthèses
   Une instruction qui commence par un nom, suivi sur sa ligne du début
@@ -1483,7 +1483,7 @@ never change and errors that are values:
   write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
   name = input("Your name? ")                 # name: ask "Your name? "
   print(join(["Hello, " name "!"]))           # print rejoin ["Hello, " name "!"]
-  [1 2 3] |> debug |> sum |> print            # probe shows [1, 2, 3], then 6
+  [1 2 3] |> debug |> sum |> print            # probe shows [1 2 3], then 6
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
@@ -1518,7 +1518,7 @@ What is written differently
   foreach x xs [...]            each xs do |x| ... end, or xs.each(f)
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
-  obj/field, make object! [...] obj.field, and records {name: "Ada", age: 36}
+  obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
   append xs 4                   push(xs 4): a new list, xs stays as it was
   pick xs 2                     get(xs 1): an Option, positions from 0
   attempt [...], try            Ok(x) or Err(message), and ? to pass it on
@@ -1540,7 +1540,7 @@ avec des valeurs qui ne changent jamais et des erreurs qui sont des valeurs :
   write_file("copie.html" unwrap_or(page ""))  # write %copie.html page
   nom = input("Votre nom ? ")                  # nom: ask "Votre nom ? "
   print(join(["Bonjour, " nom " !"]))          # print rejoin ["Bonjour, " nom " !"]
-  [1 2 3] |> debug |> sum |> print             # probe montre [1, 2, 3], puis 6
+  [1 2 3] |> debug |> sum |> print             # probe montre [1 2 3], puis 6
 
 Comme en REBOL
   des mots clairs               print debug input read write_file now random
@@ -1576,7 +1576,7 @@ Ce qui s'écrit autrement
   f a b                         f(a b), ou f a b en début de ligne
   ; un commentaire              # un commentaire
   obj/champ, make object! [...] obj.champ, et les enregistrements
-                                {nom: "Ada", age: 36}
+                                {nom: "Ada" age: 36}
   append xs 4                   push(xs 4) : une nouvelle liste, xs reste tel
                                 quel
   pick xs 2                     get(xs 1) : une Option, positions depuis 0
@@ -1647,7 +1647,7 @@ function. Programs are files ending with .ry.
   fn square(x) = x * x           # a function
   print(square(4))               # 16
 
-  [1, 2, 3, 4]
+  [1 2 3 4]
     |> filter(is_even)           # keep the even numbers
     |> map(square)               # square each one
     |> sum                       # add them up
@@ -1672,7 +1672,7 @@ est fonction. Les programmes sont des fichiers qui finissent par .ry.
   fn carre(x) = x * x            # une fonction
   print(carre(4))                # 16
 
-  [1, 2, 3, 4]
+  [1 2 3 4]
     |> filter(is_even)           # garder les nombres pairs
     |> map(carre)                # mettre chacun au carré
     |> sum                       # les additionner
@@ -1695,7 +1695,7 @@ Every other function: rythme help builtins. One in detail: rythme help map.
 Notions
   name = "Ada"                   # a name for a value; it never changes
   "Hello {name}!"                # a text; {...} inserts a value
-  [1 2 3]   1..5                 # lists; 1..5 is [1, 2, 3, 4, 5]
+  [1 2 3]   1..5                 # lists; 1..5 is [1 2 3 4 5]
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
@@ -1719,14 +1719,14 @@ Texts
   len("hello")                   # 5
   upper("hi")   lower("HI")      # "HI"   "hi"
   trim("  hi  ")                 # "hi"
-  split("a,b,c" ",")             # ["a", "b", "c"]
+  split("a,b,c" ",")             # ["a" "b" "c"]
   join(["a" "b"] "-")            # "a-b"
   contains("hello" "ell")        # true
   replace("a-b" "-" "+")         # "a+b"
 
 Lists
-  map([1 2 3] double)            # [2, 4, 6]
-  filter(1..6 is_even)           # [2, 4, 6]
+  map([1 2 3] double)            # [2 4 6]
+  filter(1..6 is_even)           # [2 4 6]
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # shows 1, then 2
@@ -1746,7 +1746,7 @@ en détail : rythme help map.
 Notions
   nom = "Ada"                    # un nom pour une valeur ; il ne change jamais
   "Bonjour {nom} !"              # un texte ; {...} y insère une valeur
-  [1 2 3]   1..5                 # des listes ; 1..5 est [1, 2, 3, 4, 5]
+  [1 2 3]   1..5                 # des listes ; 1..5 est [1 2 3 4 5]
   {nom: "Ada" age: 36}           # un enregistrement ; personne.age lit un champ
   fn double(x) = x * 2           # une fonction ; sa dernière valeur est son résultat
   [1 2 3] |> map(double)         # |> passe une valeur : map([1 2 3] double)
@@ -1770,14 +1770,14 @@ Textes
   len("bonjour")                 # 7
   upper("oui")   lower("OUI")    # "OUI"   "oui"
   trim("  oui  ")                # "oui"
-  split("a,b,c" ",")             # ["a", "b", "c"]
+  split("a,b,c" ",")             # ["a" "b" "c"]
   join(["a" "b"] "-")            # "a-b"
   contains("bonjour" "jour")     # true
   replace("a-b" "-" "+")         # "a+b"
 
 Listes
-  map([1 2 3] double)            # [2, 4, 6]
-  filter(1..6 is_even)           # [2, 4, 6]
+  map([1 2 3] double)            # [2 4 6]
+  filter(1..6 is_even)           # [2 4 6]
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # affiche 1, puis 2
@@ -1800,7 +1800,7 @@ Values
   {name: "Ada" age: 36}          records
   Some(3)   None                 a value that may be missing (Option)
   Ok(3)   Err("oops")            a result that may fail (Result)
-  1..5                           the list [1, 2, 3, 4, 5]
+  1..5                           the list [1 2 3 4 5]
 
 Names
   x = 5                          a name for a value; it never changes
@@ -1878,7 +1878,7 @@ Valeurs
   {nom: "Ada" age: 36}           enregistrements
   Some(3)   None                 une valeur qui peut manquer (Option)
   Ok(3)   Err("oups")            un résultat qui peut échouer (Result)
-  1..5                           la liste [1, 2, 3, 4, 5]
+  1..5                           la liste [1 2 3 4 5]
 
 Noms
   x = 5                          un nom pour une valeur ; il ne change jamais
@@ -1968,7 +1968,7 @@ With a condition (a guard)
 
 Functions are values
   double = fn(x) = x * 2
-  [1 2 3] |> map(double)       # [2, 4, 6]
+  [1 2 3] |> map(double)       # [2 4 6]
   [1 2 3] |> map(fn(x) = x + 1)
 
 Pipes read from left to right
@@ -2016,7 +2016,7 @@ Avec une condition (une garde)
 
 Les fonctions sont des valeurs
   double = fn(x) = x * 2
-  [1 2 3] |> map(double)       # [2, 4, 6]
+  [1 2 3] |> map(double)       # [2 4 6]
   [1 2 3] |> map(fn(x) = x + 1)
 
 Les enchaînements se lisent de gauche à droite
@@ -2045,15 +2045,15 @@ const LISTS_EN: &str = r#"LISTS
   numbers = [3 1 2]
   numbers[0]                     # 3 (the first; -1 is the last)
   len(numbers)                   # 3
-  1..5                           # [1, 2, 3, 4, 5]
-  [0 ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
-  numbers + [9]                  # [3, 1, 2, 9]
+  1..5                           # [1 2 3 4 5]
+  [0 ..numbers]                 # [0 3 1 2]   (.. inserts a whole list)
+  numbers + [9]                  # [3 1 2 9]
 
 Work on the whole list (no loops needed)
-  map(numbers fn(x) = x * 10)            # [30, 10, 20]
-  filter(numbers fn(x) = x > 1)          # [3, 2]
+  map(numbers fn(x) = x * 10)            # [30 10 20]
+  filter(numbers fn(x) = x > 1)          # [3 2]
   fold(numbers 0 fn(acc x) = acc + x)  # 6
-  sort(numbers)                           # [1, 2, 3]
+  sort(numbers)                           # [1 2 3]
   numbers |> each(fn(x) = print(x))       # prints each element
 
 Safe access (never an error)
@@ -2061,15 +2061,15 @@ Safe access (never an error)
   get(numbers 10)               # None
 
 "Change" a list: you get a new list, the old one stays the same
-  set_at(numbers 0 9)          # [9, 1, 2]
-  insert_at(numbers 1 7)       # [3, 7, 1, 2]
-  remove_at(numbers, -1)         # [3, 1]
+  set_at(numbers 0 9)          # [9 1 2]
+  insert_at(numbers 1 7)       # [3 7 1 2]
+  remove_at(numbers, -1)         # [3 1]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
-  chunks([1 2 3 4 5] 2)              # [[1, 2], [3, 4], [5]]
-  windows([1 2 3] 2)                   # [[1, 2], [2, 3]]
-  0..10 |> step_by(5)                     # [0, 5, 10]
+  chunks([1 2 3 4 5] 2)              # [[1 2] [3 4] [5]]
+  windows([1 2 3] 2)                   # [[1 2] [2 3]]
+  0..10 |> step_by(5)                     # [0 5 10]
 
 Take a list apart with patterns
   match numbers
@@ -2084,15 +2084,15 @@ const LISTS_FR: &str = r#"LISTES
   nombres = [3 1 2]
   nombres[0]                     # 3 (le premier ; -1 est le dernier)
   len(nombres)                   # 3
-  1..5                           # [1, 2, 3, 4, 5]
-  [0 ..nombres]                 # [0, 3, 1, 2]   (.. insère toute une liste)
-  nombres + [9]                  # [3, 1, 2, 9]
+  1..5                           # [1 2 3 4 5]
+  [0 ..nombres]                 # [0 3 1 2]   (.. insère toute une liste)
+  nombres + [9]                  # [3 1 2 9]
 
 Travailler sur toute la liste (pas besoin de boucles)
-  map(nombres fn(x) = x * 10)            # [30, 10, 20]
-  filter(nombres fn(x) = x > 1)          # [3, 2]
+  map(nombres fn(x) = x * 10)            # [30 10 20]
+  filter(nombres fn(x) = x > 1)          # [3 2]
   fold(nombres 0 fn(acc x) = acc + x)  # 6
-  sort(nombres)                           # [1, 2, 3]
+  sort(nombres)                           # [1 2 3]
   nombres |> each(fn(x) = print(x))       # affiche chaque élément
 
 Accès sûr (jamais d'erreur)
@@ -2100,15 +2100,15 @@ Accès sûr (jamais d'erreur)
   get(nombres 10)               # None
 
 « Modifier » une liste : on obtient une nouvelle liste, l'ancienne ne change pas
-  set_at(nombres 0 9)          # [9, 1, 2]
-  insert_at(nombres 1 7)       # [3, 7, 1, 2]
-  remove_at(nombres, -1)         # [3, 1]
+  set_at(nombres 0 9)          # [9 1 2]
+  insert_at(nombres 1 7)       # [3 7 1 2]
+  remove_at(nombres, -1)         # [3 1]
 
 Des morceaux d'une liste
   take_while(nombres fn(x) = x > 2)      # [3]
-  chunks([1 2 3 4 5] 2)              # [[1, 2], [3, 4], [5]]
-  windows([1 2 3] 2)                   # [[1, 2], [2, 3]]
-  0..10 |> step_by(5)                     # [0, 5, 10]
+  chunks([1 2 3 4 5] 2)              # [[1 2] [3 4] [5]]
+  windows([1 2 3] 2)                   # [[1 2] [2 3]]
+  0..10 |> step_by(5)                     # [0 5 10]
 
 Décomposer une liste avec des motifs
   match nombres
@@ -2126,7 +2126,7 @@ const TEXT_EN: &str = r#"TEXT
   "a" + "b"                      # "ab"
   len("été")                     # 3 (characters, accents included)
   upper("abc")   lower("ABC")   trim("  x  ")
-  split("a,b,c" ",")            # ["a", "b", "c"]
+  split("a,b,c" ",")            # ["a" "b" "c"]
   join(["a" "b"] "-")          # "a-b"
   replace("2024" "4" "5")      # "2025"
   contains("hello" "ell")       # true
@@ -2137,10 +2137,10 @@ const TEXT_EN: &str = r#"TEXT
   int("42")                      # 42
   parse_int("x42")               # Err(...): a conversion that cannot crash
   trim_start("  x")   trim_end("x  ")
-  words("Hi, you!")              # ["Hi", "you"]
+  words("Hi, you!")              # ["Hi" "you"]
   equals_ignore_case("Ada" "ADA")          # true
   format_number(1234.5 2)       # "1,234.50"   (with "fr": "1 234,50")
-  find_all("3 cats, 12 dogs" "[0-9]+")     # ["3", "12"]  (regexes: rythme help regex)
+  find_all("3 cats, 12 dogs" "[0-9]+")     # ["3" "12"]  (regexes: rythme help regex)
 
 Special characters: \n (new line), \t (tab), \r (carriage return),
 \0 (null character), \" (quote), \\ (backslash), \{ and \} (braces, because
@@ -2154,7 +2154,7 @@ const TEXT_FR: &str = r#"TEXTE
   "a" + "b"                      # "ab"
   len("été")                     # 3 (caractères, accents compris)
   upper("abc")   lower("ABC")   trim("  x  ")
-  split("a,b,c" ",")            # ["a", "b", "c"]
+  split("a,b,c" ",")            # ["a" "b" "c"]
   join(["a" "b"] "-")          # "a-b"
   replace("2024" "4" "5")      # "2025"
   contains("bonjour" "jour")    # true
@@ -2165,10 +2165,10 @@ const TEXT_FR: &str = r#"TEXTE
   int("42")                      # 42
   parse_int("x42")               # Err(...) : une conversion qui ne plante jamais
   trim_start("  x")   trim_end("x  ")
-  words("Salut, toi !")          # ["Salut", "toi"]
+  words("Salut, toi !")          # ["Salut" "toi"]
   equals_ignore_case("Ada" "ADA")          # true
   format_number(1234.5 2 "fr")            # "1 234,50"
-  find_all("3 chats, 12 chiens" "[0-9]+")  # ["3", "12"]  (les regex : rythme help regex)
+  find_all("3 chats, 12 chiens" "[0-9]+")  # ["3" "12"]  (les regex : rythme help regex)
 
 Caractères spéciaux : \n (nouvelle ligne), \t (tabulation), \r (retour
 chariot), \0 (caractère nul), \" (guillemet), \\ (barre oblique inverse),
@@ -2191,14 +2191,14 @@ Take apart
 
 Useful functions
   keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
-  entries(ada)                   # [["name", "Ada"], ["born", 1815]]
+  entries(ada)                   # [["name" "Ada"] ["born" 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
 Records as dictionaries
   counts = {apple: 2}
-  put(counts "pear" 5)         # {apple: 2, pear: 5}
+  put(counts "pear" 5)         # {apple: 2 pear: 5}
   map_values(counts fn(n) = n * 10)      # {apple: 20}
-  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2, b: 1}
+  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2 b: 1}
   For keys that are not names (numbers, lists...), use a dict: rythme help dicts
 
 JSON, the format of data on the web
@@ -2221,14 +2221,14 @@ Décomposer
 
 Fonctions utiles
   keys(ada)   values(ada)   contains(ada "nom")   get(ada "x")   put(ada "x" 1)
-  entries(ada)                   # [["nom", "Ada"], ["naissance", 1815]]
+  entries(ada)                   # [["nom" "Ada"] ["naissance" 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
 Les enregistrements comme dictionnaires
   compte = {pomme: 2}
-  put(compte "poire" 5)        # {pomme: 2, poire: 5}
+  put(compte "poire" 5)        # {pomme: 2 poire: 5}
   map_values(compte fn(n) = n * 10)      # {pomme: 20}
-  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2, b: 1}
+  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2 b: 1}
   Pour des clés qui ne sont pas des noms (nombres, listes...), utilisez un
   dictionnaire : rythme help dicts
 
@@ -2246,26 +2246,26 @@ Files and folders (relative paths start in the current folder)
   write_file("out.txt" "hi")    # Ok(()), replaces the content
   append_file("log.txt" "done\n")
   file_exists("notes.txt")       # true or false
-  file_info("notes.txt")         # Ok({is_folder: false, size: 11}), in bytes
-  list_folder(".")               # Ok(["notes.txt", "photos"]), in order
+  file_info("notes.txt")         # Ok({is_folder: false size: 11}), in bytes
+  list_folder(".")               # Ok(["notes.txt" "photos"]), in order
   create_folder("backup/2024")   # Ok(()), with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
 
 Paths that work on Linux, macOS and Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
-  split_path("/home/ada/notes.txt")      # ["/", "home", "ada", "notes.txt"]
+  split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
   split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
 
 The command line: rythme tool.ry --verbose --name=Ada notes.txt
-  args()                         # ["--verbose", "--name=Ada", "notes.txt"]
-  options()                      # Ok({args: ["notes.txt"], verbose: true, name: "Ada"})
+  args()                         # ["--verbose" "--name=Ada" "notes.txt"]
+  options()                      # Ok({args: ["notes.txt"] verbose: true name: "Ada"})
   opts = unwrap(options())
   name = unwrap_or(get(opts "name") "World")   # an option that may be missing
   env("HOME")                    # Some("/home/ada") or None
 
 The standard input: rythme count.ry < names.txt
   input("Name? ")                # one line
-  input_lines()                  # Ok(["Ada", "Alan"]): every line until the end
+  input_lines()                  # Ok(["Ada" "Alan"]): every line until the end
 
 Exit codes, for the scripts that run your program
   0    everything went well (also at the end of the program)
@@ -2287,26 +2287,26 @@ Fichiers et dossiers (les chemins relatifs partent du dossier courant)
   write_file("out.txt" "salut") # Ok(()), remplace le contenu
   append_file("journal.txt" "fini\n")
   file_exists("notes.txt")       # true ou false
-  file_info("notes.txt")         # Ok({is_folder: false, size: 11}), en octets
-  list_folder(".")               # Ok(["notes.txt", "photos"]), dans l'ordre
+  file_info("notes.txt")         # Ok({is_folder: false size: 11}), en octets
+  list_folder(".")               # Ok(["notes.txt" "photos"]), dans l'ordre
   create_folder("sauvegarde/2024")   # Ok(()), avec les dossiers manquants autour
   delete_file("ancien.txt")      # Ok(()) ; jamais un dossier
 
 Des chemins qui marchent sous Linux, macOS et Windows
   join_path(["données" "notes.txt"])    # "données/notes.txt"
-  split_path("/home/ada/notes.txt")      # ["/", "home", "ada", "notes.txt"]
+  split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
   split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
 
 La ligne de commande : rythme outil.ry --verbose --name=Ada notes.txt
-  args()                         # ["--verbose", "--name=Ada", "notes.txt"]
-  options()                      # Ok({args: ["notes.txt"], verbose: true, name: "Ada"})
+  args()                         # ["--verbose" "--name=Ada" "notes.txt"]
+  options()                      # Ok({args: ["notes.txt"] verbose: true name: "Ada"})
   opts = unwrap(options())
   nom = unwrap_or(get(opts "name") "le monde")   # une option qui peut manquer
   env("HOME")                    # Some("/home/ada") ou None
 
 L'entrée standard : rythme compter.ry < noms.txt
   input("Nom ? ")                # une ligne
-  input_lines()                  # Ok(["Ada", "Alan"]) : toutes les lignes jusqu'à la fin
+  input_lines()                  # Ok(["Ada" "Alan"]) : toutes les lignes jusqu'à la fin
 
 Codes de sortie, pour les scripts qui lancent votre programme
   0    tout s'est bien passé (aussi à la fin du programme)
@@ -2322,7 +2322,7 @@ const DICTS_EN: &str = r#"DICTIONARIES AND SETS
 A dict (dictionary) gives a value for each key. Keys can be any value but
 functions: numbers, texts, lists, records... They are kept in order.
   ages = dict([["Ada" 36] ["Alan" 41]])
-  ages                           # dict("Ada" => 36, "Alan" => 41)
+  ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36 (an error if the key is missing)
   get(ages "Bob")               # None: an Option, never an error
   grid = dict([[[0 0] "start"]])   # a list as a key
@@ -2338,7 +2338,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
   union(a b)                    # both; for a key in both, b's value wins
 
 A set holds values without repetition, in order.
-  s = set([3 1 3])             # set(1, 3)
+  s = set([3 1 3])             # set(1 3)
   contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
@@ -2353,7 +2353,7 @@ Un dict (dictionnaire) donne une valeur pour chaque clé. Les clés peuvent
 être n'importe quelle valeur sauf les fonctions : nombres, textes, listes,
 enregistrements... Elles sont gardées dans l'ordre.
   ages = dict([["Ada" 36] ["Alan" 41]])
-  ages                           # dict("Ada" => 36, "Alan" => 41)
+  ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36 (une erreur si la clé manque)
   get(ages "Bob")               # None : une Option, jamais d'erreur
   grille = dict([[[0 0] "départ"]])   # une liste comme clé
@@ -2370,7 +2370,7 @@ rapidement (en O(log n))
   union(a b)                    # les deux ; pour une clé des deux, la valeur de b l'emporte
 
 Un ensemble (set) contient des valeurs sans répétition, dans l'ordre.
-  e = set([3 1 3])             # set(1, 3)
+  e = set([3 1 3])             # set(1 3)
   contains(e 3)   push(e 5)   remove(e 1)   len(e)   values(e)   # values : une liste
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(e is_odd)   map(e fn(x) = x * 10)
@@ -2384,19 +2384,19 @@ const DATES_EN: &str = r#"DATES AND TIMES
 
 A date is a record: {year, month, day}, with hour, minute and second for a
 moment of the day, and offset (minutes ahead of UTC) when it is known.
-  today()                        # {year: 2026, month: 10, day: 18}
+  today()                        # {year: 2026 month: 10 day: 18}
   now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
 Text and back, in the ISO 8601 form
-  parse_date("2024-02-29")       # Ok({year: 2024, month: 2, day: 29})
+  parse_date("2024-02-29")       # Ok({year: 2024 month: 2 day: 29})
   parse_date("2024-02-30")       # Err("... February 2024 ...")
   parse_date("2024-02-29T13:05:00+01:00")    # with a time and an offset
   format_date({year: 2024 month: 2 day: 29 hour: 9})   # "2024-02-29T09:00:00"
 
 Calendar arithmetic (leap years and month lengths included)
-  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024, month: 2, day: 29}
+  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024 month: 2 day: 29}
   add_seconds(now() 3600)       # in one hour
   days_between(today() {year: 2027 month: 1 day: 1})   # days left
   seconds_between(a b)          # negative when b is before a
@@ -2414,19 +2414,19 @@ const DATES_FR: &str = r#"DATES ET HEURES
 Une date est un enregistrement : {year, month, day}, avec hour, minute et
 second pour un moment de la journée, et offset (minutes d'avance sur UTC)
 quand il est connu.
-  today()                        # {year: 2026, month: 10, day: 18}
+  today()                        # {year: 2026 month: 10 day: 18}
   now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
   anniversaire = {year: 1815 month: 12 day: 10}
   anniversaire.year              # 1815
 
 Du texte et retour, sous la forme ISO 8601
-  parse_date("2024-02-29")       # Ok({year: 2024, month: 2, day: 29})
+  parse_date("2024-02-29")       # Ok({year: 2024 month: 2 day: 29})
   parse_date("2024-02-30")       # Err("... février 2024 ...")
   parse_date("2024-02-29T13:05:00+01:00")    # avec une heure et un décalage
   format_date({year: 2024 month: 2 day: 29 hour: 9})   # "2024-02-29T09:00:00"
 
 Calculs de calendrier (années bissextiles et longueurs des mois comprises)
-  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024, month: 2, day: 29}
+  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024 month: 2 day: 29}
   add_seconds(now() 3600)       # dans une heure
   days_between(today() {year: 2027 month: 1 day: 1})   # jours restants
   seconds_between(a b)          # négatif quand b est avant a
@@ -2447,13 +2447,13 @@ more than (length of the text) × (size of the regex).
 
   matches("2024" "[0-9]+")                  # true: the WHOLE text matches
   find_first("tel: 06 12" "[0-9]+")         # Some("06"): the first piece
-  find_all("3 cats, 12 dogs" "[0-9]+")      # ["3", "12"]
-  split_by("a, b;c" "[,;] *")               # ["a", "b", "c"]
+  find_all("3 cats, 12 dogs" "[0-9]+")      # ["3" "12"]
+  split_by("a, b;c" "[,;] *")               # ["a" "b" "c"]
   replace_all("a cat" "\\b\\w" upper)      # "A Cat" (a function for each piece)
   replace_all("29/02/2024" "(\\d+)/(\\d+)/(\\d+)" "$3-$2-$1")   # "2024-02-29"
-  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02", "2024", "02"])
+  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02" "2024" "02"])
   named_captures("2024-02" "(?<year>[0-9]+)-(?<month>[0-9]+)")
-                                             # Some({year: "2024", month: "02"})
+                                             # Some({year: "2024" month: "02"})
 
 What a regex can say
   abc          these characters, in this order
@@ -2487,13 +2487,13 @@ recherche ne prend jamais plus que (longueur du texte) × (taille de la regex).
 
   matches("2024" "[0-9]+")                  # true : le texte ENTIER correspond
   find_first("tél : 06 12" "[0-9]+")        # Some("06") : le premier morceau
-  find_all("3 chats, 12 chiens" "[0-9]+")   # ["3", "12"]
-  split_by("a, b;c" "[,;] *")               # ["a", "b", "c"]
+  find_all("3 chats, 12 chiens" "[0-9]+")   # ["3" "12"]
+  split_by("a, b;c" "[,;] *")               # ["a" "b" "c"]
   replace_all("un chat" "\\b\\w" upper)    # "Un Chat" (une fonction pour chaque morceau)
   replace_all("29/02/2024" "(\\d+)/(\\d+)/(\\d+)" "$3-$2-$1")   # "2024-02-29"
-  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02", "2024", "02"])
+  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02" "2024" "02"])
   named_captures("2024-02" "(?<annee>[0-9]+)-(?<mois>[0-9]+)")
-                                             # Some({annee: "2024", mois: "02"})
+                                             # Some({annee: "2024" mois: "02"})
 
 Ce qu'une regex peut dire
   abc          ces caractères, dans cet ordre
@@ -2525,8 +2525,8 @@ const CSV_EN: &str = r#"CSV: THE TABLES OF SPREADSHEETS
 A CSV text is a table: one row per line, its fields separated by commas.
 Every spreadsheet (LibreOffice, Excel, Google Sheets...) opens and saves it.
 
-  csv_parse("name,age\nAda,36")              # Ok([["name", "age"], ["Ada", "36"]])
-  csv_records("name,age\nAda,36")            # Ok([{name: "Ada", age: "36"}])
+  csv_parse("name,age\nAda,36")              # Ok([["name" "age"] ["Ada" "36"]])
+  csv_records("name,age\nAda,36")            # Ok([{name: "Ada" age: "36"}])
   csv_format([["name" "age"] ["Ada" 36]]) # "name,age\nAda,36\n"
   csv_format([{name: "Ada" age: 36}])       # the same text: records give a header
 
@@ -2551,7 +2551,7 @@ The rules (RFC 4180)
 Another separator: the last argument
   ";" (spreadsheets in French, where the comma is the decimal point), "\t"
   (tabs), "|"...
-  csv_parse("a;b" ";")                      # Ok([["a", "b"]])
+  csv_parse("a;b" ";")                      # Ok([["a" "b"]])
   csv_format(rows ";")
 
 A text that is not valid CSV gives Err, which says where (line and column):
@@ -2563,8 +2563,8 @@ Un texte CSV est un tableau : une ligne du tableau par ligne de texte, ses
 champs séparés par des virgules. Tous les tableurs (LibreOffice, Excel,
 Google Sheets...) l'ouvrent et l'enregistrent.
 
-  csv_parse("nom,age\nAda,36")               # Ok([["nom", "age"], ["Ada", "36"]])
-  csv_records("nom,age\nAda,36")             # Ok([{nom: "Ada", age: "36"}])
+  csv_parse("nom,age\nAda,36")               # Ok([["nom" "age"] ["Ada" "36"]])
+  csv_records("nom,age\nAda,36")             # Ok([{nom: "Ada" age: "36"}])
   csv_format([["nom" "age"] ["Ada" 36]])  # "nom,age\nAda,36\n"
   csv_format([{nom: "Ada" age: 36}])        # le même texte : les enregistrements donnent un en-tête
 
@@ -2591,7 +2591,7 @@ Les règles (RFC 4180)
 Un autre séparateur : le dernier argument
   ";" (les tableurs en français, où la virgule est celle des décimales),
   "\t" (les tabulations), "|"...
-  csv_parse("a;b" ";")                      # Ok([["a", "b"]])
+  csv_parse("a;b" ";")                      # Ok([["a" "b"]])
   csv_format(lignes ";")
 
 Un texte qui n'est pas du CSV valide donne Err, qui dit où (ligne et colonne) :
@@ -2606,7 +2606,7 @@ Vectors and matrices
   dot([1 2] [3 4])            # 11.0
   norm([3 4])                   # 5.0, the length
   vector_add(a b)  vector_sub(a b)  vector_mul(a b)   # number by number
-  vector_scale([1 2] 3)        # [3.0, 6.0]
+  vector_scale([1 2] 3)        # [3.0 6.0]
   matmul(m n)  matmul(m v)     # product of matrices, or matrix by vector
   transpose(m)  shape(m)  zeros(2 3)  ones(2)  identity_matrix(3)
   zip_with(xs ys f)            # f on the pairs, for anything else
@@ -2625,7 +2625,7 @@ Chance, the same on every run after random_seed(n)
 
 Slopes, for gradient descent (central differences, about 9 digits)
   derivative(fn(x) = x * x 3)               # 6.0
-  gradient(fn([x y]) = x * x + y [2 5])   # [4.0, 1.0]
+  gradient(fn([x y]) = x * x + y [2 5])   # [4.0 1.0]
 
 Charts as text
   print(plot(losses))  print(plot(xs ys))  print(histogram(heights))
@@ -2649,7 +2649,7 @@ Vecteurs et matrices
   dot([1 2] [3 4])            # 11.0
   norm([3 4])                   # 5.0, la longueur
   vector_add(a b)  vector_sub(a b)  vector_mul(a b)   # nombre par nombre
-  vector_scale([1 2] 3)        # [3.0, 6.0]
+  vector_scale([1 2] 3)        # [3.0 6.0]
   matmul(m n)  matmul(m v)     # produit de matrices, ou matrice par vecteur
   transpose(m)  shape(m)  zeros(2 3)  ones(2)  identity_matrix(3)
   zip_with(xs ys f)            # f sur les paires, pour tout le reste
@@ -2668,7 +2668,7 @@ Le hasard, le même à chaque lancement après random_seed(n)
 
 Des pentes, pour la descente de gradient (différences centrées, environ 9 chiffres)
   derivative(fn(x) = x * x 3)               # 6.0
-  gradient(fn([x y]) = x * x + y [2 5])   # [4.0, 1.0]
+  gradient(fn([x y]) = x * x + y [2 5])   # [4.0 1.0]
 
 Des graphiques en texte
   print(plot(pertes))  print(plot(xs ys))  print(histogram(tailles))
@@ -2774,7 +2774,7 @@ The screen
   clear_screen()               # an empty screen, the cursor in the top left corner
   move_cursor(row column)      # counted from 0: move_cursor(0 0) is the top left
   hide_cursor()  show_cursor() # the end of the program shows it again
-  terminal_size()              # Ok({columns: 80, rows: 24}), or Err(message)
+  terminal_size()              # Ok({columns: 80 rows: 24}), or Err(message)
   draw_screen(lines)           # a whole frame at once, without flicker
 
 Keys, one at a time, without Enter
@@ -2818,7 +2818,7 @@ L'écran
   clear_screen()               # un écran vide, le curseur en haut à gauche
   move_cursor(ligne colonne)   # comptées à partir de 0 : move_cursor(0 0) est en haut à gauche
   hide_cursor()  show_cursor() # la fin du programme le montre à nouveau
-  terminal_size()              # Ok({columns: 80, rows: 24}), ou Err(message)
+  terminal_size()              # Ok({columns: 80 rows: 24}), ou Err(message)
   draw_screen(lignes)          # une image entière d'un coup, sans clignotement
 
 Les touches, une à la fois, sans Entrée
@@ -3233,7 +3233,7 @@ Run them:
   rythme test .                     of every .ry file of a folder (and below)
   rythme test . --filter double     only the tests whose name contains "double"
   rythme test . --watch             again each time a file changes (Ctrl+C stops)
-  rythme test my_file.ry -- a b     with `args()` giving ["a", "b"]
+  rythme test my_file.ry -- a b     with `args()` giving ["a" "b"]
   rythme test                       in a project: its files with tests
 
 While testing, top-level expressions such as print(...) are not run: the
@@ -3269,7 +3269,7 @@ Lancez-les :
   rythme test .                     de chaque fichier .ry d'un dossier (et en dessous)
   rythme test . --filter double     seulement les tests dont le nom contient « double »
   rythme test . --watch             à nouveau à chaque changement d'un fichier (Ctrl+C arrête)
-  rythme test mon_fichier.ry -- a b avec `args()` qui donne ["a", "b"]
+  rythme test mon_fichier.ry -- a b avec `args()` qui donne ["a" "b"]
   rythme test                       dans un projet : ses fichiers avec des tests
 
 Pendant les tests, les expressions du premier niveau comme print(...) ne sont

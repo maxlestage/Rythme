@@ -157,7 +157,7 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 10. No braces or colons for blocks: a function body, `match`, `do` and blocks given to calls end with `end`.
 11. `value.f(args)` calls `f(value args)`: `xs.map(f)` is `map(xs f)`, `"hi".upper()` is `upper("hi")`, `xs.len` is `len(xs)`. Pipes too: `xs |> map(f)`.
 12. Choose by shape with `match value ... end` and cases `pattern -> result`.
-13. Records are `{name: "Ada", age: 36}`; read with `p.name`; a changed copy is `{..p age: 37}`. Your own types: `type Shape = Circle(radius) | Rect(w h)`. No classes, no `self`, no `new`.
+13. Records are `{name: "Ada" age: 36}`; read with `p.name`; a changed copy is `{..p age: 37}`. Your own types: `type Shape = Circle(radius) | Rect(w h)`. No classes, no `self`, no `new`.
 14. Tests are part of the language: `test "name" = assert_eq(actual expected)`, run by `rythme test`.
 15. Several files: `use geometry` (the file `geometry.ry`), then `geometry.area(2)`. Names starting with `_` stay private to their file. No `import`.
 16. Comments start with `#`; `##` above a function or a type documents it.
@@ -237,16 +237,16 @@ print(xs.filter { |x| x >= 2 })
 ```
 
 ```text
-3 2 3 [3, 1, 2, 9] [0, 3, 1, 2]
-[10, 20, 30]
+3 2 3 [3 1 2 9] [0 3 1 2]
+[10 20 30]
 5
 6
-[1, 2, 3, 4, 5] [1, 4, 7, 10]
-[9, 1, 4]
+[1 2 3 4 5] [1 4 7 10]
+[9 1 4]
 item 3
 item 1
 item 2
-[3, 2]
+[3 2]
 ```
 
 `x |> f(y)` is `f(x y)`. A block `do |x| ... end` (or `{ |x| ... }`) is a function given as the last argument.
@@ -304,9 +304,9 @@ print(Circle(2).radius)
 ```
 
 ```text
-Ada {name: "Ada", born: 1816} ["name", "born"]
+Ada {name: "Ada" born: 1816} ["name" "born"]
 Ada was born in 1815
-[3, 6]
+[3 6]
 2
 ```
 
@@ -454,7 +454,7 @@ const MISTAKES: &str = r#"
 | `s.split(",")` | `split(s ",")` |
 | `d["key"]` on a missing key, `d.get("k", 0)` | `get(d "key")` gives an Option: `unwrap_or(get(d "key") 0)` |
 | `{"a": 1}` as a dictionary with any keys | a record `{a: 1}` for names, or `dict([["a" 1]])` |
-| `class Point: ...` | `type Point = Point(x y)` or a record `{x: 1, y: 2}` |
+| `class Point: ...` | `type Point = Point(x y)` or a record `{x: 1 y: 2}` |
 | `import math` / `require "x"` | `use math` (a file `math.ry`), then `math.f(...)` |
 | `print("a", end="")` | `print("a")` writes a line; build the text first |
 | `switch x { case 1: ... }` | `match x` with `1 -> ...` cases, then `end` |

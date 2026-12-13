@@ -27,7 +27,7 @@ fn train(weights round) =
 
 result = train([0 0 0] 0)
 print("Learned in {result.round} rounds: weights {map(result.weights fn(w) = round(w 2))}")
-print("New points: [1, 3] → {predict(result.weights [1 3])}, [3, 1] → {predict(result.weights [3 1])}")
+print("New points: [1 3] → {predict(result.weights [1 3])}, [3 1] → {predict(result.weights [3 1])}")
 
 # What the neuron answers for x from 0 to 4 (left to right) and y from 4 to
 # 0 (top to bottom): + for 1, · for 0.

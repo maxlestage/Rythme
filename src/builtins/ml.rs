@@ -112,7 +112,7 @@ fn matrix(a: &[Value], i: usize, f: &str, span: Span) -> Fallible<Matrix> {
                 ),
             )
             .at(span)
-            .help(t!("a matrix of 2 rows and 3 columns: [[1, 2, 3], [4, 5, 6]]", "une matrice de 2 lignes et 3 colonnes : [[1, 2, 3], [4, 5, 6]]"))
+            .help(t!("a matrix of 2 rows and 3 columns: [[1 2 3] [4 5 6]]", "une matrice de 2 lignes et 3 colonnes : [[1 2 3] [4 5 6]]"))
             .boxed());
         };
         if r == 0 {
@@ -195,8 +195,8 @@ fn shape_mismatch(f: &str, x: &Value, y: &Value, span: Span) -> Box<Diagnostic> 
     )
     .at(span)
     .help(t!(
-        "`shape(x)` gives the shape of a vector or a matrix: [3] or [2, 3]",
-        "`shape(x)` donne la forme d'un vecteur ou d'une matrice : [3] ou [2, 3]"
+        "`shape(x)` gives the shape of a vector or a matrix: [3] or [2 3]",
+        "`shape(x)` donne la forme d'un vecteur ou d'une matrice : [3] ou [2 3]"
     ))
     .boxed()
 }

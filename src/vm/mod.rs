@@ -919,39 +919,39 @@ pub(crate) mod tests {
         let cases = [
             ("fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)\nfib(12)", "144"),
             ("fn count(0, acc) = acc\nfn count(n, acc) = count(n - 1, acc + 1)\ncount(300, 0)", "300"),
-            ("fn add(n) = fn(x) = x + n\nmap([1, 2, 3], add(10))", "[11, 12, 13]"),
-            ("type T = L | N(l, v, r)\nfn ins(L, x) = N(L, x, L)\nfn ins(N(l, v, r), x) = if x < v then N(ins(l, x), v, r) else N(l, v, ins(r, x))\nfn sum(L) = 0\nfn sum(N(l, v, r)) = sum(l) + v + sum(r)\nsum(fold([5, 3, 8, 1], L, ins))", "17"),
-            ("r = {a: 1, b: [2]}\ns = {..r, a: r.a + 1, c: \"x{r.b}\"}\n[s, s.c, s[\"a\"]]", "[{a: 2, b: [2], c: \"x[2]\"}, \"x[2]\", 2]"),
-            ("fn f(xs)\n  [a, ..rest] = xs\n  m = match a\n    0 -> \"zero\"\n    k if k > 1 -> \"big {k}\"\n    _ -> \"one\"\n  end\n  [m, ..rest, len(rest)]\nend\nf([2, 7, 9])", "[\"big 2\", 7, 9, 2]"),
-            ("fn even(0) = true\nfn even(n) = odd(n - 1)\nfn odd(0) = false\nfn odd(n) = even(n - 1)\n[even(10), odd(7), not even(3)]", "[true, true, true]"),
-            ("fn g(n)\n  fn a(0) = 0\n  fn a(k) = b(k - 1) + 1\n  fn b(k) = a(k)\n  a(n)\nend\n[g(20), 1..3, [1, 2].sum, \"ab\".upper()]", "[20, [1, 2, 3], 3, \"AB\"]"),
-            ("fn h(x) = Some(x)?\nfn k(x) = None?\n[h(1), k(2)]", "[1, None]"),
+            ("fn add(n) = fn(x) = x + n\nmap([1 2 3], add(10))", "[11 12 13]"),
+            ("type T = L | N(l, v, r)\nfn ins(L, x) = N(L, x, L)\nfn ins(N(l, v, r), x) = if x < v then N(ins(l, x), v, r) else N(l, v, ins(r, x))\nfn sum(L) = 0\nfn sum(N(l, v, r)) = sum(l) + v + sum(r)\nsum(fold([5 3 8 1], L, ins))", "17"),
+            ("r = {a: 1 b: [2]}\ns = {..r, a: r.a + 1, c: \"x{r.b}\"}\n[s, s.c, s[\"a\"]]", "[{a: 2 b: [2] c: \"x[2]\"} \"x[2]\" 2]"),
+            ("fn f(xs)\n  [a, ..rest] = xs\n  m = match a\n    0 -> \"zero\"\n    k if k > 1 -> \"big {k}\"\n    _ -> \"one\"\n  end\n  [m, ..rest, len(rest)]\nend\nf([2 7 9])", "[\"big 2\" 7 9 2]"),
+            ("fn even(0) = true\nfn even(n) = odd(n - 1)\nfn odd(0) = false\nfn odd(n) = even(n - 1)\n[even(10), odd(7), not even(3)]", "[true true true]"),
+            ("fn g(n)\n  fn a(0) = 0\n  fn a(k) = b(k - 1) + 1\n  fn b(k) = a(k)\n  a(n)\nend\n[g(20), 1..3, [1 2].sum, \"ab\".upper()]", "[20 [1 2 3] 3 \"AB\"]"),
+            ("fn h(x) = Some(x)?\nfn k(x) = None?\n[h(1), k(2)]", "[1 None]"),
             ("fn bad(n) = n + \"a\"\nfn outer(n) = 1 + bad(n)\nouter(1)", "error[E005] 2 bad outer"),
             ("fn deep(n) = 1 + deep(n + 1)\ndeep(0)", "error[E014] 40"),
             (
                 "fn outer(n)\n  fn a(k) = k + 1\n  fn b(k) = map([k, n], a)\n  go = fn(k) = if k == 0 then 0 else go(k - 1)\n  [b(n), go(3)]\nend\n\
                  fn app(f, x) = f(x) * x\nfn up(s) = s.upper()\nfn pick(b, x) = if b then x * 2 else x == 3\n\
                  fn ends(xs, r) = [[..xs, 1], {a: len(xs), ..r}, {..r, b: 2, c: 3}]\nfn firsts([a, ..rest]) = a\nfn firsts([]) = 0\n\
-                 [outer(4), app(fn(x) = x + 1, 5), up(\"ab\"), pick(true, 4), pick(false, 3), ends([7], {b: 1}), firsts([5, 6]), firsts([])]",
-                "[[[5, 5], 0], 30, \"AB\", 8, true, [[7, 1], {a: 1, b: 1}, {b: 2, c: 3}], 5, 0]",
+                 [outer(4), app(fn(x) = x + 1, 5), up(\"ab\"), pick(true, 4), pick(false, 3), ends([7], {b: 1}), firsts([5 6]), firsts([])]",
+                "[[[5 5] 0] 30 \"AB\" 8 true [[7 1] {a: 1 b: 1} {b: 2 c: 3}] 5 0]",
             ),
             ("fn f(0) = 1\nfn g(n) = f(n) + 1\ng(2)", "error[E006] 1 g"),
             // The positions of fields kept by the instructions that read and update them.
             (
-                "rs = [{a: 1, b: 0}, {a: 2, b: 0}, {b: 5, a: 3}]\n[fold(rs, 0, fn(acc, r) = acc + r.a), fold(1..3, {n: 0, m: 1}, fn(s, i) = {..s, n: s.n + i})]",
-                "[6, {n: 6, m: 1}]",
+                "rs = [{a: 1 b: 0} {a: 2 b: 0} {b: 5 a: 3}]\n[fold(rs, 0, fn(acc, r) = acc + r.a), fold(1..3, {n: 0 m: 1}, fn(s, i) = {..s, n: s.n + i})]",
+                "[6 {n: 6 m: 1}]",
             ),
             ("x = Some(2)\nmatch x\n  None -> 0\nend", "error[E006] 0"),
             // Functions of a group that call each other last, in one frame;
             // the trace of an error names the one that failed.
-            ("fn g(n)\n  fn a(k) = if k == 0 then [1, 2][k + 7] else b(k - 1)\n  fn b(k) = 1 * c(k)\n  fn c(k) = a(k)\n  fn d(k) = c(k)\n  1 + d(n)\nend\ng(3)", "error[E007] 5 a b b b g"),
+            ("fn g(n)\n  fn a(k) = if k == 0 then [1 2][k + 7] else b(k - 1)\n  fn b(k) = 1 * c(k)\n  fn c(k) = a(k)\n  fn d(k) = c(k)\n  1 + d(n)\nend\ng(3)", "error[E007] 5 a b b b g"),
             // Values moved at their last use (`Take`, `CtorSite::last`,
             // `UpdateSite::last`): those still read elsewhere stay as they are.
             (
                 "type T = L | N(l, v, r)\nfn ins(L, x) = N(L, x, L)\nfn ins(N(l, v, r), x) = if x < v then N(ins(l, x), v, r) else N(l, v, ins(r, x))\n\
-                 fn up(s) = [{..s, a: s.a + 1}, s]\nfn keep(N(l, v, r)) = [l, N(l, v, r)]\nt = fold([2, 1, 3], L, ins)\nu = ins(t, 0)\n\
-                 [t, keep(t), up({a: 1, b: 2}), map([1, 2], fn(i) = {..{a: i, b: [i]}, a: i + 1}), u == t]",
-                "[N(N(L, 1, L), 2, N(L, 3, L)), [N(L, 1, L), N(N(L, 1, L), 2, N(L, 3, L))], [{a: 2, b: 2}, {a: 1, b: 2}], [{a: 2, b: [1]}, {a: 3, b: [2]}], false]",
+                 fn up(s) = [{..s, a: s.a + 1}, s]\nfn keep(N(l, v, r)) = [l, N(l, v, r)]\nt = fold([2 1 3], L, ins)\nu = ins(t, 0)\n\
+                 [t, keep(t), up({a: 1 b: 2}), map([1 2], fn(i) = {..{a: i, b: [i]}, a: i + 1}), u == t]",
+                "[N(N(L 1 L) 2 N(L 3 L)) [N(L 1 L) N(N(L 1 L) 2 N(L 3 L))] [{a: 2 b: 2} {a: 1 b: 2}] [{a: 2 b: [1]} {a: 3 b: [2]}] false]",
             ),
         ];
         // More stack than the budget of nested calls (4 MB), as `rythme` has.
@@ -965,7 +965,7 @@ pub(crate) mod tests {
             })
             .unwrap();
         let (got, debugged, missing) = runs.join().unwrap();
-        assert!(debugged.starts_with("ok [20, [1, 2, 3], 3, \"AB\"], pauses "), "{debugged}");
+        assert!(debugged.starts_with("ok [20 [1 2 3] 3 \"AB\"], pauses "), "{debugged}");
         for ((code, expected), got) in cases.iter().zip(got) {
             assert_eq!(&got, expected, "{code}");
         }

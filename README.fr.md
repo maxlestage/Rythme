@@ -26,7 +26,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 fn carre(x) = x * x
 
 print("Bonjour, le monde !")
-print(map([1 2 3 4] carre))        # [1, 4, 9, 16]
+print(map([1 2 3 4] carre))        # [1 4 9 16]
 print(sum(filter(1..10 is_even)))  # 30
 ```
 
@@ -246,7 +246,7 @@ nombres = 1..10                           # [1, 2, ..., 10]
 ada = {nom: "Ada" naissance: 1815}
 autre = {..ada naissance: 1816}          # un nouvel enregistrement ; ada ne change pas
 ages = dict([["Ada" 36] ["Alan" 41]])  # un dictionnaire : des clés de toute sorte
-vus = set([1 2 2])                      # un ensemble : set(1, 2)
+vus = set([1 2 2])                      # un ensemble : set(1 2)
 
 # Vos propres types, et match
 type Forme = Cercle(rayon) | Rect(largeur hauteur)

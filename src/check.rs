@@ -1791,8 +1791,8 @@ impl<'a> Checker<'a> {
                 .label(label)
                 .secondary(at, t!("because `{s}` is given a value here", "parce que `{s}` reçoit une valeur ici"))
                 .note(t!(
-                    "a call without parentheses, like `{s} [1, 2]` or `{s} -1`, is read so only when the file never gives `{s}` a value",
-                    "un appel sans parenthèses, comme `{s} [1, 2]` ou `{s} -1`, n'est lu ainsi que si le fichier ne donne jamais de valeur à `{s}`"
+                    "a call without parentheses, like `{s} [1 2]` or `{s} -1`, is read so only when the file never gives `{s}` a value",
+                    "un appel sans parenthèses, comme `{s} [1 2]` ou `{s} -1`, n'est lu ainsi que si le fichier ne donne jamais de valeur à `{s}`"
                 )),
         );
     }
@@ -2352,7 +2352,7 @@ impl<'a> Checker<'a> {
             t!(
                 "no definition of `{name}` accepts these arguments: {name}({})",
                 "aucune définition de `{name}` n'accepte ces arguments : {name}({})",
-                shown.join(", ")
+                crate::value::join_written(&shown)
             ),
         )
         .at(span)
@@ -3703,7 +3703,7 @@ fn pattern_help() -> String {
 }
 
 /// The value of an expression written as a literal (`36`, `"age"`), or as a
-/// list or a record of literals (`[1, 2]`, `{a: 1}`).
+/// list or a record of literals (`[1 2]`, `{a: 1}`).
 fn literal(e: &Expr) -> Option<Value> {
     Some(match &e.kind {
         // A parameter, while its function is checked again with the values of a call.

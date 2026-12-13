@@ -384,7 +384,7 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("the function `key` must give values of the same kind for every element: all numbers, or all texts...", "関数 `key` はどの要素にも同じ種類の値を返さなければならない：すべて数値、すべてテキストなど"),
         ("`flatten` needs a list of lists, but it contains {}", "`flatten` にはリストのリストが必要だが、{} が含まれている"),
         ("`from_entries` needs a list of [name, value] pairs, but it contains {}", "`from_entries` には [名前, 値] のペアのリストが必要だが、{} が含まれている"),
-        ("each pair is a list of two elements whose name is a text, like [\"age\", 36]", "各ペアは名前がテキストである 2 要素のリスト。例：[\"age\", 36]"),
+        ("each pair is a list of two elements whose name is a text, like [\"age\" 36]", "各ペアは名前がテキストである 2 要素のリスト。例：[\"age\" 36]"),
         ("`unwrap` found `None`: there is no value", "`unwrap` が `None` を見つけた：値がない"),
         ("handle the missing value with `match`, or give a default: `unwrap_or(x default)`", "値がない場合を `match` で扱うか、デフォルト値を与える：`unwrap_or(x default)`"),
         ("`unwrap` found an error: {}", "`unwrap` がエラーを見つけた：{}"),
@@ -405,7 +405,7 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("`{s}` is not a value here", "ここでは `{s}` は値ではない"),
         ("`{s}` is a function here", "ここでは `{s}` は関数"),
         ("because `{s}` is given a value here", "ここで `{s}` に値が与えられているため"),
-        ("a call without parentheses, like `{s} [1, 2]` or `{s} -1`, is read so only when the file never gives `{s}` a value", "`{s} [1, 2]` や `{s} -1` のような括弧なしの呼び出しがそう読まれるのは、ファイルの中で `{s}` に一度も値が与えられないときだけ"),
+        ("a call without parentheses, like `{s} [1 2]` or `{s} -1`, is read so only when the file never gives `{s}` a value", "`{s} [1 2]` や `{s} -1` のような括弧なしの呼び出しがそう読まれるのは、ファイルの中で `{s}` に一度も値が与えられないときだけ"),
         ("the type `{name}` is part of Rythme", "型 `{name}` は Rythme に組み込まれている"),
         ("give your type another name", "自分の型には別の名前を付ける"),
         ("the type `{}` is already defined", "型 `{}` はすでに定義されている"),
@@ -998,7 +998,7 @@ Ruby、REBOL、JavaScript での名前：rythme help ruby、rythme help rebol、
         (
             r#"help(x) explains x: a function (help(map)), a topic (help("lists")), or a value (help([1 2])).
 Topics: start, syntax, functions, lists, text, records, types, match, errors, functional, tests, modules, builtins."#,
-            r#"help(x) は x を説明します：関数（help(map)）、トピック（help("lists")）、値（help([1, 2])）。
+            r#"help(x) は x を説明します：関数（help(map)）、トピック（help("lists")）、値（help([1 2])）。
 トピック：start、syntax、functions、lists、text、records、types、match、errors、functional、tests、modules、builtins。"#,
         ),
         (
@@ -1704,7 +1704,7 @@ example: rythme steps fibonacci.ry "fib(4)""#,
 例：rythme steps fibonacci.ry "fib(4)""#,
         ),
         // src/suggest.rs
-        ("to join two lists or two texts, use `+`: `[1, 2] + [3]`; for a list of lists, use `flatten`", "2 つのリストやテキストをつなげるには `+` を使う：`[1, 2] + [3]`。リストのリストには `flatten` を使う"),
+        ("to join two lists or two texts, use `+`: `[1 2] + [3]`; for a list of lists, use `flatten`", "2 つのリストやテキストをつなげるには `+` を使う：`[1 2] + [3]`。リストのリストには `flatten` を使う"),
         ("in Rythme, this is called `{rythme}`", "Rythme ではこれを `{rythme}` と呼ぶ"),
         ("booleans are written in lowercase: `true`", "真偽値は小文字で書く：`true`"),
         ("booleans are written in lowercase: `false`", "真偽値は小文字で書く：`false`"),
@@ -1856,7 +1856,7 @@ function. Programs are files ending with .ry.
   fn square(x) = x * x           # a function
   print(square(4))               # 16
 
-  [1, 2, 3, 4]
+  [1 2 3 4]
     |> filter(is_even)           # keep the even numbers
     |> map(square)               # square each one
     |> sum                       # add them up
@@ -1880,7 +1880,7 @@ Rythme はシンプルな言語で、値は決して変わらず、すべてが�
   fn square(x) = x * x           # 関数
   print(square(4))               # 16
 
-  [1, 2, 3, 4]
+  [1 2 3 4]
     |> filter(is_even)           # 偶数だけ残す
     |> map(square)               # それぞれを 2 乗する
     |> sum                       # 合計する
@@ -1906,7 +1906,7 @@ Values
   {name: "Ada" age: 36}          records
   Some(3)   None                 a value that may be missing (Option)
   Ok(3)   Err("oops")            a result that may fail (Result)
-  1..5                           the list [1, 2, 3, 4, 5]
+  1..5                           the list [1 2 3 4 5]
 
 Names
   x = 5                          a name for a value; it never changes
@@ -1983,7 +1983,7 @@ Comments
   {name: "Ada" age: 36}          レコード
   Some(3)   None                 ないかもしれない値（Option）
   Ok(3)   Err("oops")            失敗するかもしれない結果（Result）
-  1..5                           リスト [1, 2, 3, 4, 5]
+  1..5                           リスト [1 2 3 4 5]
 
 名前
   x = 5                          値に名前を付ける。決して変わらない
@@ -2074,7 +2074,7 @@ With a condition (a guard)
 
 Functions are values
   double = fn(x) = x * 2
-  [1 2 3] |> map(double)       # [2, 4, 6]
+  [1 2 3] |> map(double)       # [2 4 6]
   [1 2 3] |> map(fn(x) = x + 1)
 
 Pipes read from left to right
@@ -2121,7 +2121,7 @@ Recursion without limit
 
 関数は値
   double = fn(x) = x * 2
-  [1 2 3] |> map(double)       # [2, 4, 6]
+  [1 2 3] |> map(double)       # [2 4 6]
   [1 2 3] |> map(fn(x) = x + 1)
 
 パイプは左から右へ読む
@@ -2151,15 +2151,15 @@ Recursion without limit
   numbers = [3 1 2]
   numbers[0]                     # 3 (the first; -1 is the last)
   len(numbers)                   # 3
-  1..5                           # [1, 2, 3, 4, 5]
-  [0 ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
-  numbers + [9]                  # [3, 1, 2, 9]
+  1..5                           # [1 2 3 4 5]
+  [0 ..numbers]                 # [0 3 1 2]   (.. inserts a whole list)
+  numbers + [9]                  # [3 1 2 9]
 
 Work on the whole list (no loops needed)
-  map(numbers fn(x) = x * 10)            # [30, 10, 20]
-  filter(numbers fn(x) = x > 1)          # [3, 2]
+  map(numbers fn(x) = x * 10)            # [30 10 20]
+  filter(numbers fn(x) = x > 1)          # [3 2]
   fold(numbers 0 fn(acc x) = acc + x)  # 6
-  sort(numbers)                           # [1, 2, 3]
+  sort(numbers)                           # [1 2 3]
   numbers |> each(fn(x) = print(x))       # prints each element
 
 Safe access (never an error)
@@ -2167,15 +2167,15 @@ Safe access (never an error)
   get(numbers 10)               # None
 
 "Change" a list: you get a new list, the old one stays the same
-  set_at(numbers 0 9)          # [9, 1, 2]
-  insert_at(numbers 1 7)       # [3, 7, 1, 2]
-  remove_at(numbers, -1)         # [3, 1]
+  set_at(numbers 0 9)          # [9 1 2]
+  insert_at(numbers 1 7)       # [3 7 1 2]
+  remove_at(numbers, -1)         # [3 1]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
-  chunks([1 2 3 4 5] 2)              # [[1, 2], [3, 4], [5]]
-  windows([1 2 3] 2)                   # [[1, 2], [2, 3]]
-  0..10 |> step_by(5)                     # [0, 5, 10]
+  chunks([1 2 3 4 5] 2)              # [[1 2] [3 4] [5]]
+  windows([1 2 3] 2)                   # [[1 2] [2 3]]
+  0..10 |> step_by(5)                     # [0 5 10]
 
 Take a list apart with patterns
   match numbers
@@ -2189,15 +2189,15 @@ All the functions: rythme help builtins"#,
   numbers = [3 1 2]
   numbers[0]                     # 3（最初の要素。-1 は最後）
   len(numbers)                   # 3
-  1..5                           # [1, 2, 3, 4, 5]
-  [0 ..numbers]                 # [0, 3, 1, 2]   （.. はリスト全体を挿入する）
-  numbers + [9]                  # [3, 1, 2, 9]
+  1..5                           # [1 2 3 4 5]
+  [0 ..numbers]                 # [0 3 1 2]   （.. はリスト全体を挿入する）
+  numbers + [9]                  # [3 1 2 9]
 
 リスト全体を処理する（ループは要らない）
-  map(numbers fn(x) = x * 10)            # [30, 10, 20]
-  filter(numbers fn(x) = x > 1)          # [3, 2]
+  map(numbers fn(x) = x * 10)            # [30 10 20]
+  filter(numbers fn(x) = x > 1)          # [3 2]
   fold(numbers 0 fn(acc x) = acc + x)  # 6
-  sort(numbers)                           # [1, 2, 3]
+  sort(numbers)                           # [1 2 3]
   numbers |> each(fn(x) = print(x))       # 各要素を表示する
 
 安全なアクセス（決してエラーにならない）
@@ -2205,15 +2205,15 @@ All the functions: rythme help builtins"#,
   get(numbers 10)               # None
 
 リストを「変更する」：新しいリストが得られ、元のリストはそのまま
-  set_at(numbers 0 9)          # [9, 1, 2]
-  insert_at(numbers 1 7)       # [3, 7, 1, 2]
-  remove_at(numbers, -1)         # [3, 1]
+  set_at(numbers 0 9)          # [9 1 2]
+  insert_at(numbers 1 7)       # [3 7 1 2]
+  remove_at(numbers, -1)         # [3 1]
 
 リストの一部
   take_while(numbers fn(x) = x > 2)      # [3]
-  chunks([1 2 3 4 5] 2)              # [[1, 2], [3, 4], [5]]
-  windows([1 2 3] 2)                   # [[1, 2], [2, 3]]
-  0..10 |> step_by(5)                     # [0, 5, 10]
+  chunks([1 2 3 4 5] 2)              # [[1 2] [3 4] [5]]
+  windows([1 2 3] 2)                   # [[1 2] [2 3]]
+  0..10 |> step_by(5)                     # [0 5 10]
 
 パターンでリストを分解する
   match numbers
@@ -2232,7 +2232,7 @@ All the functions: rythme help builtins"#,
   "a" + "b"                      # "ab"
   len("été")                     # 3 (characters, accents included)
   upper("abc")   lower("ABC")   trim("  x  ")
-  split("a,b,c" ",")            # ["a", "b", "c"]
+  split("a,b,c" ",")            # ["a" "b" "c"]
   join(["a" "b"] "-")          # "a-b"
   replace("2024" "4" "5")      # "2025"
   contains("hello" "ell")       # true
@@ -2243,10 +2243,10 @@ All the functions: rythme help builtins"#,
   int("42")                      # 42
   parse_int("x42")               # Err(...): a conversion that cannot crash
   trim_start("  x")   trim_end("x  ")
-  words("Hi, you!")              # ["Hi", "you"]
+  words("Hi, you!")              # ["Hi" "you"]
   equals_ignore_case("Ada" "ADA")          # true
   format_number(1234.5 2)       # "1,234.50"   (with "fr": "1 234,50")
-  find_all("3 cats, 12 dogs" "[0-9]+")     # ["3", "12"]  (regexes: rythme help regex)
+  find_all("3 cats, 12 dogs" "[0-9]+")     # ["3" "12"]  (regexes: rythme help regex)
 
 Special characters: \n (new line), \t (tab), \r (carriage return),
 \0 (null character), \" (quote), \\ (backslash), \{ and \} (braces, because
@@ -2259,7 +2259,7 @@ Special characters: \n (new line), \t (tab), \r (carriage return),
   "a" + "b"                      # "ab"
   len("été")                     # 3（文字数。アクセント付きの文字も 1 文字）
   upper("abc")   lower("ABC")   trim("  x  ")
-  split("a,b,c" ",")            # ["a", "b", "c"]
+  split("a,b,c" ",")            # ["a" "b" "c"]
   join(["a" "b"] "-")          # "a-b"
   replace("2024" "4" "5")      # "2025"
   contains("hello" "ell")       # true
@@ -2270,10 +2270,10 @@ Special characters: \n (new line), \t (tab), \r (carriage return),
   int("42")                      # 42
   parse_int("x42")               # Err(...)：クラッシュしない変換
   trim_start("  x")   trim_end("x  ")
-  words("Hi, you!")              # ["Hi", "you"]
+  words("Hi, you!")              # ["Hi" "you"]
   equals_ignore_case("Ada" "ADA")          # true
   format_number(1234.5 2)       # "1,234.50"   （"fr" なら "1 234,50"）
-  find_all("3 cats, 12 dogs" "[0-9]+")     # ["3", "12"]（rythme help regex）
+  find_all("3 cats, 12 dogs" "[0-9]+")     # ["3" "12"]（rythme help regex）
 
 特殊文字：\n（改行）、\t（タブ）、\r（復帰）、\0（ヌル文字）、\"（引用符）、
 \\（バックスラッシュ）、\{ と \}（{ は埋め込みの始まりなので波かっこ）、
@@ -2296,14 +2296,14 @@ Take apart
 
 Useful functions
   keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
-  entries(ada)                   # [["name", "Ada"], ["born", 1815]]
+  entries(ada)                   # [["name" "Ada"] ["born" 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
 Records as dictionaries
   counts = {apple: 2}
-  put(counts "pear" 5)         # {apple: 2, pear: 5}
+  put(counts "pear" 5)         # {apple: 2 pear: 5}
   map_values(counts fn(n) = n * 10)      # {apple: 20}
-  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2, b: 1}
+  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2 b: 1}
   For keys that are not names (numbers, lists...), use a dict: rythme help dicts
 
 JSON, the format of data on the web
@@ -2325,14 +2325,14 @@ JSON, the format of data on the web
 
 便利な関数
   keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
-  entries(ada)                   # [["name", "Ada"], ["born", 1815]]
+  entries(ada)                   # [["name" "Ada"] ["born" 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
 辞書としてのレコード
   counts = {apple: 2}
-  put(counts "pear" 5)         # {apple: 2, pear: 5}
+  put(counts "pear" 5)         # {apple: 2 pear: 5}
   map_values(counts fn(n) = n * 10)      # {apple: 20}
-  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2, b: 1}
+  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2 b: 1}
   名前でないキー（数、リストなど）には辞書を使います：rythme help dicts
 
 JSON（Web のデータ形式）
@@ -2345,7 +2345,7 @@ JSON（Web のデータ形式）
 A dict (dictionary) gives a value for each key. Keys can be any value but
 functions: numbers, texts, lists, records... They are kept in order.
   ages = dict([["Ada" 36] ["Alan" 41]])
-  ages                           # dict("Ada" => 36, "Alan" => 41)
+  ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36 (an error if the key is missing)
   get(ages "Bob")               # None: an Option, never an error
   grid = dict([[[0 0] "start"]])   # a list as a key
@@ -2361,7 +2361,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
   union(a b)                    # both; for a key in both, b's value wins
 
 A set holds values without repetition, in order.
-  s = set([3 1 3])             # set(1, 3)
+  s = set([3 1 3])             # set(1 3)
   contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
@@ -2374,7 +2374,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
 辞書（dict）はキーごとに値を与えます。キーには関数以外のどんな値でも
 使えます：数、テキスト、リスト、レコードなど。順番は保たれます。
   ages = dict([["Ada" 36] ["Alan" 41]])
-  ages                           # dict("Ada" => 36, "Alan" => 41)
+  ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36（キーがなければエラー）
   get(ages "Bob")               # None：Option で、決してエラーにならない
   grid = dict([[[0 0] "start"]])   # リストをキーにする
@@ -2390,7 +2390,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
   union(a b)                    # 両方。両方にあるキーは b の値が優先
 
 集合は値を重複なしに、順番どおりに持ちます。
-  s = set([3 1 3])             # set(1, 3)
+  s = set([3 1 3])             # set(1 3)
   contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values：リスト
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
@@ -2648,7 +2648,7 @@ Run them:
   rythme test .                     of every .ry file of a folder (and below)
   rythme test . --filter double     only the tests whose name contains "double"
   rythme test . --watch             again each time a file changes (Ctrl+C stops)
-  rythme test my_file.ry -- a b     with `args()` giving ["a", "b"]
+  rythme test my_file.ry -- a b     with `args()` giving ["a" "b"]
   rythme test                       in a project: its files with tests
 
 While testing, top-level expressions such as print(...) are not run: the
@@ -2683,7 +2683,7 @@ same values come back on every run, and `--seed N` tries others
   rythme test .                     フォルダー以下のすべての .ry ファイル
   rythme test . --filter double     名前に "double" を含むテストだけ
   rythme test . --watch             ファイルが変わるたびに再実行（Ctrl+C で止める）
-  rythme test my_file.ry -- a b     `args()` が ["a", "b"] を返す状態で
+  rythme test my_file.ry -- a b     `args()` が ["a" "b"] を返す状態で
   rythme test                       プロジェクトでは、テストのあるファイル
 
 テスト中は、print(...) のような最上位の式は実行されません：定義が
@@ -2800,26 +2800,26 @@ Files and folders (relative paths start in the current folder)
   write_file("out.txt" "hi")    # Ok(()), replaces the content
   append_file("log.txt" "done\n")
   file_exists("notes.txt")       # true or false
-  file_info("notes.txt")         # Ok({is_folder: false, size: 11}), in bytes
-  list_folder(".")               # Ok(["notes.txt", "photos"]), in order
+  file_info("notes.txt")         # Ok({is_folder: false size: 11}), in bytes
+  list_folder(".")               # Ok(["notes.txt" "photos"]), in order
   create_folder("backup/2024")   # Ok(()), with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
 
 Paths that work on Linux, macOS and Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
-  split_path("/home/ada/notes.txt")      # ["/", "home", "ada", "notes.txt"]
+  split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
   split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
 
 The command line: rythme tool.ry --verbose --name=Ada notes.txt
-  args()                         # ["--verbose", "--name=Ada", "notes.txt"]
-  options()                      # Ok({args: ["notes.txt"], verbose: true, name: "Ada"})
+  args()                         # ["--verbose" "--name=Ada" "notes.txt"]
+  options()                      # Ok({args: ["notes.txt"] verbose: true name: "Ada"})
   opts = unwrap(options())
   name = unwrap_or(get(opts "name") "World")   # an option that may be missing
   env("HOME")                    # Some("/home/ada") or None
 
 The standard input: rythme count.ry < names.txt
   input("Name? ")                # one line
-  input_lines()                  # Ok(["Ada", "Alan"]): every line until the end
+  input_lines()                  # Ok(["Ada" "Alan"]): every line until the end
 
 Exit codes, for the scripts that run your program
   0    everything went well (also at the end of the program)
@@ -2840,26 +2840,26 @@ functions give Err("... is not available in the browser ...")."#,
   write_file("out.txt" "hi")    # Ok(())。内容を置き換える
   append_file("log.txt" "done\n")
   file_exists("notes.txt")       # true か false
-  file_info("notes.txt")         # Ok({is_folder: false, size: 11})。バイト単位
-  list_folder(".")               # Ok(["notes.txt", "photos"])。順番どおり
+  file_info("notes.txt")         # Ok({is_folder: false size: 11})。バイト単位
+  list_folder(".")               # Ok(["notes.txt" "photos"])。順番どおり
   create_folder("backup/2024")   # Ok(())。足りない上位フォルダーも作る
   delete_file("old.txt")         # Ok(())。フォルダーは決して削除しない
 
 Linux、macOS、Windows で使えるパス
   join_path(["data" "notes.txt"])       # "data/notes.txt"
-  split_path("/home/ada/notes.txt")      # ["/", "home", "ada", "notes.txt"]
+  split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
   split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
 
 コマンドライン：rythme tool.ry --verbose --name=Ada notes.txt
-  args()                         # ["--verbose", "--name=Ada", "notes.txt"]
-  options()                      # Ok({args: ["notes.txt"], verbose: true, name: "Ada"})
+  args()                         # ["--verbose" "--name=Ada" "notes.txt"]
+  options()                      # Ok({args: ["notes.txt"] verbose: true name: "Ada"})
   opts = unwrap(options())
   name = unwrap_or(get(opts "name") "World")   # ないかもしれないオプション
   env("HOME")                    # Some("/home/ada") か None
 
 標準入力：rythme count.ry < names.txt
   input("Name? ")                # 1 行
-  input_lines()                  # Ok(["Ada", "Alan"])：終わりまでのすべての行
+  input_lines()                  # Ok(["Ada" "Alan"])：終わりまでのすべての行
 
 終了コード（プログラムを実行するスクリプト向け）
   0    すべてうまくいった（プログラムの終わりでも）
@@ -2947,19 +2947,19 @@ rythme.toml はプロジェクトを記述します：
 
 A date is a record: {year, month, day}, with hour, minute and second for a
 moment of the day, and offset (minutes ahead of UTC) when it is known.
-  today()                        # {year: 2026, month: 10, day: 18}
+  today()                        # {year: 2026 month: 10 day: 18}
   now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
 Text and back, in the ISO 8601 form
-  parse_date("2024-02-29")       # Ok({year: 2024, month: 2, day: 29})
+  parse_date("2024-02-29")       # Ok({year: 2024 month: 2 day: 29})
   parse_date("2024-02-30")       # Err("... February 2024 ...")
   parse_date("2024-02-29T13:05:00+01:00")    # with a time and an offset
   format_date({year: 2024 month: 2 day: 29 hour: 9})   # "2024-02-29T09:00:00"
 
 Calendar arithmetic (leap years and month lengths included)
-  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024, month: 2, day: 29}
+  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024 month: 2 day: 29}
   add_seconds(now() 3600)       # in one hour
   days_between(today() {year: 2027 month: 1 day: 1})   # days left
   seconds_between(a b)          # negative when b is before a
@@ -2975,19 +2975,19 @@ gives seconds since 1970 as a Float, to measure durations."#,
 
 日付はレコード {year, month, day} で、1 日の中の時刻には hour、minute、
 second を、わかっていれば offset（UTC より進んでいる分数）を加えます。
-  today()                        # {year: 2026, month: 10, day: 18}
+  today()                        # {year: 2026 month: 10 day: 18}
   now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
 テキストとの相互変換（ISO 8601 形式）
-  parse_date("2024-02-29")       # Ok({year: 2024, month: 2, day: 29})
+  parse_date("2024-02-29")       # Ok({year: 2024 month: 2 day: 29})
   parse_date("2024-02-30")       # Err("... 2024年2月 ...")
   parse_date("2024-02-29T13:05:00+01:00")    # 時刻と時差付き
   format_date({year: 2024 month: 2 day: 29 hour: 9})   # "2024-02-29T09:00:00"
 
 暦の計算（うるう年と月の長さも考慮）
-  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024, month: 2, day: 29}
+  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024 month: 2 day: 29}
   add_seconds(now() 3600)       # 1 時間後
   days_between(today() {year: 2027 month: 1 day: 1})   # 残りの日数
   seconds_between(a b)          # b が a より前なら負
@@ -3009,13 +3009,13 @@ more than (length of the text) × (size of the regex).
 
   matches("2024" "[0-9]+")                  # true: the WHOLE text matches
   find_first("tel: 06 12" "[0-9]+")         # Some("06"): the first piece
-  find_all("3 cats, 12 dogs" "[0-9]+")      # ["3", "12"]
-  split_by("a, b;c" "[,;] *")               # ["a", "b", "c"]
+  find_all("3 cats, 12 dogs" "[0-9]+")      # ["3" "12"]
+  split_by("a, b;c" "[,;] *")               # ["a" "b" "c"]
   replace_all("a cat" "\\b\\w" upper)      # "A Cat" (a function for each piece)
   replace_all("29/02/2024" "(\\d+)/(\\d+)/(\\d+)" "$3-$2-$1")   # "2024-02-29"
-  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02", "2024", "02"])
+  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02" "2024" "02"])
   named_captures("2024-02" "(?<year>[0-9]+)-(?<month>[0-9]+)")
-                                             # Some({year: "2024", month: "02"})
+                                             # Some({year: "2024" month: "02"})
 
 What a regex can say
   abc          these characters, in this order
@@ -3048,13 +3048,13 @@ when the regex is written in the code, `rythme check` finds it before."#,
 
   matches("2024" "[0-9]+")                  # true：テキスト全体がマッチする
   find_first("tel: 06 12" "[0-9]+")         # Some("06")：最初の断片
-  find_all("3 cats, 12 dogs" "[0-9]+")      # ["3", "12"]
-  split_by("a, b;c" "[,;] *")               # ["a", "b", "c"]
+  find_all("3 cats, 12 dogs" "[0-9]+")      # ["3" "12"]
+  split_by("a, b;c" "[,;] *")               # ["a" "b" "c"]
   replace_all("a cat" "\\b\\w" upper)      # "A Cat"（断片ごとに関数を適用）
   replace_all("29/02/2024" "(\\d+)/(\\d+)/(\\d+)" "$3-$2-$1")   # "2024-02-29"
-  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02", "2024", "02"])
+  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02" "2024" "02"])
   named_captures("2024-02" "(?<year>[0-9]+)-(?<month>[0-9]+)")
-                                             # Some({year: "2024", month: "02"})
+                                             # Some({year: "2024" month: "02"})
 
 正規表現で表せること
   abc          これらの文字をこの順で
@@ -3438,7 +3438,7 @@ What is different
   no loops        each, map, filter, fold, or a function that calls itself
   case/when       match value ... end, one case per line: pattern -> result
   hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
-                  records {name: "Ada", age: 36}
+                  records {name: "Ada" age: 36}
 
 Calls without parentheses
   A statement that starts with a name, followed on its line by the start of
@@ -3529,7 +3529,7 @@ Rythme 1 の Ruby の名前（Rythme 2.0 で削除。rythme fix が新しい名�
   ループ          each、map、filter、fold、または自分自身を呼ぶ関数
   case/when       match value ... end。1 行に 1 ケース：pattern -> result
   ハッシュ        dict([[:ada 36]])（シンボルを含め、どんな種類のキーも可）
-                  またはレコード {name: "Ada", age: 36}
+                  またはレコード {name: "Ada" age: 36}
 
 括弧なしの呼び出し
   名前で始まり、同じ行にその後で値の始まり（数、テキスト、シンボル、名前、
@@ -3573,10 +3573,10 @@ day has a short equivalent:
   names = ["Ada" "Grace" "Alan"]
   names.each(fn(n) = print("Hi {n}!"))
 
-  [3, 1, 2]
+  [3 1 2]
     .filter(fn(x) = x > 1)
     .map(fn(x) = x * 10)
-    .sort()                      # [20, 30]
+    .sort()                      # [20 30]
 
   person = {name: "Ada" langs: ["fr"]}
   older = {..person age: 36}    # {...person, age: 36}
@@ -3647,10 +3647,10 @@ Rythme は落とし穴のない現代的な JavaScript のように見えます�
   names = ["Ada" "Grace" "Alan"]
   names.each(fn(n) = print("Hi {n}!"))
 
-  [3, 1, 2]
+  [3 1 2]
     .filter(fn(x) = x > 1)
     .map(fn(x) = x * 10)
-    .sort()                      # [20, 30]
+    .sort()                      # [20 30]
 
   person = {name: "Ada" langs: ["fr"]}
   older = {..person age: 36}    # {...person, age: 36}
@@ -6162,7 +6162,7 @@ end
             r#"# Exercise 13 · The list functions  ★★☆
 #
 # Most work on lists needs no recursion: the built-in functions do it.
-# `1..5` is the list [1, 2, 3, 4, 5]; `map(list f)` applies f to each
+# `1..5` is the list [1 2 3 4 5]; `map(list f)` applies f to each
 # element; `filter(list f)` keeps the elements for which f gives true;
 # `sum`, `len`, `sort`, `reverse`, `take`... `rythme help lists` shows them.
 #
@@ -6221,7 +6221,7 @@ end
             r#"# 練習問題 13 · リストの関数  ★★☆
 #
 # リストの処理のほとんどに再帰は要りません：組み込み関数がやってくれます。
-# `1..5` はリスト [1, 2, 3, 4, 5]、`map(list f)` は各要素に f を適用し、
+# `1..5` はリスト [1 2 3 4 5]、`map(list f)` は各要素に f を適用し、
 # `filter(list f)` は f が true を返す要素を残します。`sum`、`len`、`sort`、
 # `reverse`、`take` など、`rythme help lists` で一覧できます。
 #
@@ -6523,7 +6523,7 @@ end
 #   - `longest_word(words)`: the longest word (the first one if several
 #     have the same length; "" for an empty list);
 #   - `to_number(digits)`: the number written with these digits
-#     ([1, 2, 3] gives 123);
+#     ([1 2 3] gives 123);
 #   - `count_where(list f)`: how many elements give true with f (without
 #     `count` or `filter`).
 #
@@ -6580,7 +6580,7 @@ end
 #   - `product_of(list)`：数の積（空のリストなら 1）
 #   - `longest_word(words)`：いちばん長い単語（同じ長さが複数あれば最初の
 #     もの。空のリストなら ""）
-#   - `to_number(digits)`：これらの数字で書いた数（[1, 2, 3] は 123）
+#   - `to_number(digits)`：これらの数字で書いた数（[1 2 3] は 123）
 #   - `count_where(list f)`：f で true になる要素の数（`count` も `filter` も
 #     使わずに）
 #
@@ -6633,7 +6633,7 @@ end
 #
 # `x |> f(a)` means `f(x a)`: the value on the left becomes the first
 # argument. Steps are read from left to right, in the order they happen:
-#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10 20 30]
 # A line that starts with `|>` continues the line before.
 #
 # Statement
@@ -6687,7 +6687,7 @@ end
 #
 # `x |> f(a)` は `f(x a)` という意味です：左側の値が最初の引数になります。
 # ステップは、起きる順に左から右へ読みます：
-#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10 20 30]
 # `|>` で始まる行は、前の行の続きです。
 #
 # 問題
@@ -7085,7 +7085,7 @@ end
 #   - `best(students)`: the name of the student with the best score;
 #   - `ranking(students)`: the names, from the best score to the lowest;
 #   - `group_sizes(students)`: a record that gives, for each group, how
-#     many students are in it (`{A: 2, B: 1}`).
+#     many students are in it (`{A: 2 B: 1}`).
 #
 # Hints
 #   1. `filter` then `map(fn(s) = s.name)`.
@@ -7140,7 +7140,7 @@ test "group sizes" = assert_eq(group_sizes(classroom) {A: 3 B: 2})
 #   - `best(students)`：最高点の生徒の名前
 #   - `ranking(students)`：最高点から最低点の順に並べた名前
 #   - `group_sizes(students)`：グループごとの生徒の数を与えるレコード
-#     （`{A: 2, B: 1}`）
+#     （`{A: 2 B: 1}`）
 #
 # ヒント
 #   1. `filter` の後に `map(fn(s) = s.name)`。
@@ -7311,7 +7311,7 @@ test "面積の合計" = assert_eq(total_area([Rect(2 3) Square(2) Rect(1 1)]) 1
 #     then Red, then Green again;
 #   - `can_go(light)`: true only for Green;
 #   - `describe(list)`: "empty" for [], "one: 7" for [7], "two: 1 and 2"
-#     for [1, 2], and "many, starting with 5" for longer lists;
+#     for [1 2], and "many, starting with 5" for longer lists;
 #   - `greeting(person)`: for a record with a `title` field,
 #     "Hello, Dr Hopper"; otherwise, with only `name`, "Hello, Grace".
 #
@@ -7374,7 +7374,7 @@ end
 # 問題
 #   - `next_light(light)`：次の信号。Green、Orange、Red の順で、また Green に戻る
 #   - `can_go(light)`：Green のときだけ true
-#   - `describe(list)`：[] なら "空"、[7] なら "1 つ：7"、[1, 2] なら
+#   - `describe(list)`：[] なら "空"、[7] なら "1 つ：7"、[1 2] なら
 #     "2 つ：1 と 2"、それより長いリストなら "たくさん、最初は 5"
 #   - `greeting(person)`：フィールド `title` のあるレコードなら
 #     "こんにちは、Dr Hopper"。`name` だけなら "こんにちは、Grace"
@@ -7968,7 +7968,7 @@ end
 # Statement
 #   - `add_texts(a b)`: the sum of the two numbers written in a and b,
 #     as `Ok(sum)`, or the error of `parse_int`;
-#   - `parse_point(text)`: for "3,4", `Ok({x: 3, y: 4})`; the error
+#   - `parse_point(text)`: for "3,4", `Ok({x: 3 y: 4})`; the error
 #     `Err("expected x,y")` if the text does not have exactly two parts
 #     separated by a comma, or the error of `parse_int` for a part that is
 #     not a number;
@@ -8036,7 +8036,7 @@ end
 # 問題
 #   - `add_texts(a b)`：a と b に書かれた 2 つの数の和を `Ok(sum)` で返すか、
 #     `parse_int` のエラーを返す
-#   - `parse_point(text)`："3,4" なら `Ok({x: 3, y: 4})`。テキストがカンマで
+#   - `parse_point(text)`："3,4" なら `Ok({x: 3 y: 4})`。テキストがカンマで
 #     区切られたちょうど 2 つの部分でなければエラー `Err("x,y の形が必要")`、
 #     数でない部分があればその `parse_int` のエラー
 #   - `sum_of_texts(texts)`：テキストのリストに書かれた数の和か、最初のエラー
@@ -8107,7 +8107,7 @@ end
 #     "word: count".
 #
 # Hints
-#   1. `replace` four times (or `fold` over the list [".", ",", "!", "?"]),
+#   1. `replace` four times (or `fold` over the list ["." "," "!" "?"]),
 #      then `lower` and `split`.
 #   2. `group_by(words fn(w) = w)` gives a record `{word: [word word]}`,
 #      and `entries(record)` the list of its `[name value]` pairs.
@@ -8162,7 +8162,7 @@ test "report" = assert_eq(report(poem 3) "the: 4\ncat: 2\ndog: 2")
 #     それぞれ "単語: 回数" の形で
 #
 # ヒント
-#   1. `replace` を 4 回（またはリスト [".", ",", "!", "?"] で `fold`）、その後に
+#   1. `replace` を 4 回（またはリスト ["." "," "!" "?"] で `fold`）、その後に
 #      `lower` と `split`。
 #   2. `group_by(words fn(w) = w)` はレコード `{word: [word word]}` を返し、
 #      `entries(record)` はその `[name value]` のペアのリストを返します。
@@ -8341,7 +8341,7 @@ end
         ("a record, like the first row", "最初の行のようなレコード"),
         ("a list of fields", "フィールドのリスト"),
         ("`csv_format`: row {number} must be {wanted}, but it is {got}", "`csv_format`：行 {number} は{wanted}でなければならないが、{got} だった"),
-        ("`csv_format` takes a list of rows: lists of fields ([[\"name\", \"age\"], [\"Ada\", 36]]) or records ([{{name: \"Ada\", age: 36}}])", "`csv_format` は行のリストを取る：フィールドのリスト（[[\"name\", \"age\"], [\"Ada\", 36]]）かレコード（[{{name: \"Ada\", age: 36}}]）"),
+        ("`csv_format` takes a list of rows: lists of fields ([[\"name\" \"age\"] [\"Ada\" 36]]) or records ([{{name: \"Ada\", age: 36}}])", "`csv_format` は行のリストを取る：フィールドのリスト（[[\"name\" \"age\"] [\"Ada\" 36]]）かレコード（[{{name: \"Ada\", age: 36}}]）"),
         // src/main.rs
         ("the seed must be a whole number, like `rythme run --seed 42 game.ry`, not `{v}`", "シードは整数でなければならないが、`{v}` だった（例：`rythme run --seed 42 game.ry`）"),
         ("`--seed` needs a whole number, like `rythme run --seed 42 game.ry`", "`--seed` には整数が必要（例：`rythme run --seed 42 game.ry`）"),
@@ -8357,8 +8357,8 @@ end
 A CSV text is a table: one row per line, its fields separated by commas.
 Every spreadsheet (LibreOffice, Excel, Google Sheets...) opens and saves it.
 
-  csv_parse("name,age\nAda,36")              # Ok([["name", "age"], ["Ada", "36"]])
-  csv_records("name,age\nAda,36")            # Ok([{name: "Ada", age: "36"}])
+  csv_parse("name,age\nAda,36")              # Ok([["name" "age"] ["Ada" "36"]])
+  csv_records("name,age\nAda,36")            # Ok([{name: "Ada" age: "36"}])
   csv_format([["name" "age"] ["Ada" 36]]) # "name,age\nAda,36\n"
   csv_format([{name: "Ada" age: 36}])       # the same text: records give a header
 
@@ -8383,7 +8383,7 @@ The rules (RFC 4180)
 Another separator: the last argument
   ";" (spreadsheets in French, where the comma is the decimal point), "\t"
   (tabs), "|"...
-  csv_parse("a;b" ";")                      # Ok([["a", "b"]])
+  csv_parse("a;b" ";")                      # Ok([["a" "b"]])
   csv_format(rows ";")
 
 A text that is not valid CSV gives Err, which says where (line and column):
@@ -8394,8 +8394,8 @@ CSV テキストは表です：1 行が 1 つの行で、フィールドはカ�
 どの表計算ソフト（LibreOffice、Excel、Google スプレッドシートなど）でも
 開いて保存できます。
 
-  csv_parse("name,age\nAda,36")              # Ok([["name", "age"], ["Ada", "36"]])
-  csv_records("name,age\nAda,36")            # Ok([{name: "Ada", age: "36"}])
+  csv_parse("name,age\nAda,36")              # Ok([["name" "age"] ["Ada" "36"]])
+  csv_records("name,age\nAda,36")            # Ok([{name: "Ada" age: "36"}])
   csv_format([["name" "age"] ["Ada" 36]]) # "name,age\nAda,36\n"
   csv_format([{name: "Ada" age: 36}])       # 同じテキスト：レコードなら見出しが付く
 
@@ -8419,7 +8419,7 @@ CSV テキストは表です：1 行が 1 つの行で、フィールドはカ�
 
 別の区切り文字：最後の引数
   ";"（カンマが小数点になるフランス語の表計算ソフト）、"\t"（タブ）、"|" など
-  csv_parse("a;b" ";")                      # Ok([["a", "b"]])
+  csv_parse("a;b" ";")                      # Ok([["a" "b"]])
   csv_format(rows ";")
 
 CSV として正しくないテキストは Err になり、場所（行と列）を示します：
@@ -8880,7 +8880,7 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("`{f}` expects a list of numbers as argument {pos}, but its element {k} is {got}", "`{f}` の第 {pos} 引数には数のリストが必要だが、その要素 {k} は {got}"),
         ("a text is not a number: `parse_float(text)` reads one", "テキストは数ではない：`parse_float(text)` で数を読む"),
         ("`{f}` expects a matrix (a list of rows, each a list of numbers) as argument {pos}, but its row {r} is {got}", "`{f}` の第 {pos} 引数には行列（各行が数のリストである行のリスト）が必要だが、その行 {r} は {got}"),
-        ("a matrix of 2 rows and 3 columns: [[1, 2, 3], [4, 5, 6]]", "2 行 3 列の行列：[[1, 2, 3], [4, 5, 6]]"),
+        ("a matrix of 2 rows and 3 columns: [[1 2 3] [4 5 6]]", "2 行 3 列の行列：[[1 2 3] [4 5 6]]"),
         ("`{f}`: argument {pos} is not a matrix: its row 0 has {cols} number(s), but its row {r} has {n}", "`{f}`：第 {pos} 引数は行列ではない：行 0 の数は {cols} 個だが、行 {r} は {n} 個"),
         ("every row of a matrix has the same length", "行列の行はすべて同じ長さ"),
         ("`{f}` expects a matrix of numbers as argument {pos}, but its row {r} holds {got} at position {k}", "`{f}` の第 {pos} 引数には数の行列が必要だが、その行 {r} の位置 {k} に {got} がある"),
@@ -8888,7 +8888,7 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("a {n}×{c} matrix", "{n}×{c} の行列"),
         ("a list of {n} element(s)", "{n} 個の要素のリスト"),
         ("`{f}` needs two values of the same shape, but got {a} and {b}", "`{f}` には同じ形の 2 つの値が必要だが、受け取ったのは{a}と{b}"),
-        ("`shape(x)` gives the shape of a vector or a matrix: [3] or [2, 3]", "`shape(x)` はベクトルや行列の形を返す：[3] や [2, 3]"),
+        ("`shape(x)` gives the shape of a vector or a matrix: [3] or [2 3]", "`shape(x)` はベクトルや行列の形を返す：[3] や [2 3]"),
         ("`{f}`: these lists are nested more than {MAX_NESTING} levels deep: they are not a vector nor a matrix", "`{f}`：これらのリストは {MAX_NESTING} 段を超えて入れ子になっている：ベクトルでも行列でもない"),
         ("`{f}` works on vectors and matrices of numbers, but found {got} in them", "`{f}` は数のベクトルと行列に使えるが、中に {got} があった"),
         ("`{f}` needs two vectors of the same length, but got a vector of {n} number(s) and a vector of {m}", "`{f}` には同じ長さの 2 つのベクトルが必要だが、受け取ったのは {n} 個の数のベクトルと {m} 個の数のベクトル"),
@@ -8923,7 +8923,7 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("A vector of `rows` zeros, or with `columns`, a matrix full of zeros.", "`rows` 個の 0 のベクトル。`columns` を指定すると、0 で埋めた行列。"),
         ("A vector of `rows` ones, or with `columns`, a matrix full of ones.", "`rows` 個の 1 のベクトル。`columns` を指定すると、1 で埋めた行列。"),
         ("The identity matrix of n rows and n columns: ones on the diagonal, zeros elsewhere.", "n 行 n 列の単位行列：対角線上が 1、それ以外が 0。"),
-        ("The shape of a vector or a matrix (of lists nested in lists): its length at each level, `[3]` for a vector of 3 numbers, `[2, 3]` for 2 rows of 3 numbers.", "ベクトルや行列（リストの中に入れ子にしたリスト）の形：各段の長さで、3 つの数のベクトルなら `[3]`、3 つの数の行が 2 つなら `[2, 3]`。"),
+        ("The shape of a vector or a matrix (of lists nested in lists): its length at each level, `[3]` for a vector of 3 numbers, `[2 3]` for 2 rows of 3 numbers.", "ベクトルや行列（リストの中に入れ子にしたリスト）の形：各段の長さで、3 つの数のベクトルなら `[3]`、3 つの数の行が 2 つなら `[2 3]`。"),
         ("A summary of a list of numbers, as a record: `count`, `mean` (the average), `median` (the middle value), `std_dev`, `min` and `max`. `stats(xs).mean` is the mean.", "数のリストのまとめをレコードで返します：`count`、`mean`（平均）、`median`（中央値）、`std_dev`、`min`、`max`。`stats(xs).mean` が平均です。"),
         ("The variance of a list of numbers: the mean of the squares of their distances to their mean (of the whole population: divided by n).", "数のリストの分散：平均からの距離の 2 乗の平均（母集団全体として n で割る）。"),
         ("The number below which p percent of the numbers of the list are (p from 0 to 100), between the two closest ones when needed. `percentile(xs 50)` is the median, the middle value.", "リストの数の p パーセントがそれより小さくなる数（p は 0 から 100）。必要なら近い 2 つの数の間の値になります。`percentile(xs 50)` は中央値です。"),
@@ -8969,7 +8969,7 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
 # In machine learning, an example is a list of numbers: a vector. The
 # built-in functions `vector_add`, `vector_sub`, `vector_scale`, `dot` and
 # `norm` work on them, and always give Floats.
-#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   vector_sub([5 5] [1 2])     # [4.0 3.0]
 #   norm([3 4])                   # 5.0
 #
 # Statement
@@ -9014,7 +9014,7 @@ end
 # 機械学習では、1 つの例は数のリスト、つまりベクトルです。組み込み関数
 # `vector_add`、`vector_sub`、`vector_scale`、`dot`、`norm` はそれを扱い、
 # 常に Float を返します。
-#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   vector_sub([5 5] [1 2])     # [4.0 3.0]
 #   norm([3 4])                   # 5.0
 #
 # 問題
@@ -9247,7 +9247,7 @@ end
 # A model learns by making its error smaller: it follows the slope of the
 # error downwards, one small step at a time. That is gradient descent.
 #   derivative(fn(x) = x * x 3)                      # 6.0, the slope at 3
-#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0, 4.0]
+#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0 4.0]
 #
 # Statement
 #   - `step(f x rate)`: one step down from x: x - rate × (slope of f at x);
@@ -9294,7 +9294,7 @@ end
 # モデルは誤差を小さくすることで学びます：誤差の傾きに沿って、小さな一歩
 # ずつ下っていきます。それが勾配降下法です。
 #   derivative(fn(x) = x * x 3)                      # 6.0、3 での傾き
-#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0, 4.0]
+#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0 4.0]
 #
 # 問題
 #   - `step(f x rate)`：x から一歩下る：x - rate × (x における f の傾き)
@@ -9555,7 +9555,7 @@ Vectors and matrices
   dot([1 2] [3 4])            # 11.0
   norm([3 4])                   # 5.0, the length
   vector_add(a b)  vector_sub(a b)  vector_mul(a b)   # number by number
-  vector_scale([1 2] 3)        # [3.0, 6.0]
+  vector_scale([1 2] 3)        # [3.0 6.0]
   matmul(m n)  matmul(m v)     # product of matrices, or matrix by vector
   transpose(m)  shape(m)  zeros(2 3)  ones(2)  identity_matrix(3)
   zip_with(xs ys f)            # f on the pairs, for anything else
@@ -9574,7 +9574,7 @@ Chance, the same on every run after random_seed(n)
 
 Slopes, for gradient descent (central differences, about 9 digits)
   derivative(fn(x) = x * x 3)               # 6.0
-  gradient(fn([x y]) = x * x + y [2 5])   # [4.0, 1.0]
+  gradient(fn([x y]) = x * x + y [2 5])   # [4.0 1.0]
 
 Charts as text
   print(plot(losses))  print(plot(xs ys))  print(histogram(heights))
@@ -9596,7 +9596,7 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
   dot([1 2] [3 4])            # 11.0
   norm([3 4])                   # 5.0、長さ
   vector_add(a b)  vector_sub(a b)  vector_mul(a b)   # 数ごとに
-  vector_scale([1 2] 3)        # [3.0, 6.0]
+  vector_scale([1 2] 3)        # [3.0 6.0]
   matmul(m n)  matmul(m v)     # 行列の積、または行列とベクトルの積
   transpose(m)  shape(m)  zeros(2 3)  ones(2)  identity_matrix(3)
   zip_with(xs ys f)            # 組ごとに f。それ以外のすべてに
@@ -9615,7 +9615,7 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
 
 傾き（勾配降下法のため。中心差分で約 9 桁）
   derivative(fn(x) = x * x 3)               # 6.0
-  gradient(fn([x y]) = x * x + y [2 5])   # [4.0, 1.0]
+  gradient(fn([x y]) = x * x + y [2 5])   # [4.0 1.0]
 
 テキストのグラフ
   print(plot(losses))  print(plot(xs ys))  print(histogram(heights))
@@ -9972,24 +9972,24 @@ found:    {found}"#,
         (
             r#"More functions on lists
   find_index([3 8 5] is_even)          # Some(1)
-  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
-  tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc" "bb" "a"]
+  tally(["a" "b" "a"])                  # dict("a" => 2 "b" => 1)
   most_common(words 3)                   # the 3 most frequent, with their counts
-  split_at([1 2 3] 1)                  # [[1], [2, 3]]
-  rotate_by([1 2 3] 1)                 # [2, 3, 1]
-  combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
-  iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
+  split_at([1 2 3] 1)                  # [[1] [2 3]]
+  rotate_by([1 2 3] 1)                 # [2 3 1]
+  combinations([1 2 3] 2)              # [[1 2] [1 3] [2 3]]
+  iterate(1 5 fn(x) = x * 2)            # [1 2 4 8 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
   filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"#,
             r#"リストのその他の関数
   find_index([3 8 5] is_even)          # Some(1)
-  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
-  tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc" "bb" "a"]
+  tally(["a" "b" "a"])                  # dict("a" => 2 "b" => 1)
   most_common(words 3)                   # 最も多い 3 つとその個数
-  split_at([1 2 3] 1)                  # [[1], [2, 3]]
-  rotate_by([1 2 3] 1)                 # [2, 3, 1]
-  combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
-  iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
+  split_at([1 2 3] 1)                  # [[1] [2 3]]
+  rotate_by([1 2 3] 1)                 # [2 3 1]
+  combinations([1 2 3] 2)              # [[1 2] [1 3] [2 3]]
+  iterate(1 5 fn(x) = x * 2)            # [1 2 4 8 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
   filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"#,
         ),
@@ -10000,7 +10000,7 @@ found:    {found}"#,
   replace_first("a-b-c" "-" "+")          # "a+b-c"
   occurrences("banana" "an")    # 2
   remove_prefix("Mr Smith" "Mr ")          # "Smith"  (and remove_suffix)
-  split_once("key=value" "=")   # Some(["key", "value"])
+  split_once("key=value" "=")   # Some(["key" "value"])
   snake_case("helloWorld")       # "hello_world"  (and camel_case, kebab_case)
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(text 40)            # lines of at most 40 characters
@@ -10012,7 +10012,7 @@ found:    {found}"#,
   replace_first("a-b-c" "-" "+")          # "a+b-c"
   occurrences("banana" "an")    # 2
   remove_prefix("Mr Smith" "Mr ")          # "Smith"  （remove_suffix も）
-  split_once("key=value" "=")   # Some(["key", "value"])
+  split_once("key=value" "=")   # Some(["key" "value"])
   snake_case("helloWorld")       # "hello_world"  （camel_case、kebab_case も）
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(text 40)            # 最大 40 文字の行
@@ -10025,14 +10025,14 @@ found:    {found}"#,
   select_keys(person ["name" "age"])      # only these keys (reject_keys: without them)
   merge_with(a b fn(x y) = x + y)        # f decides for a key in both
   update(counts "apples" 1 fn(n) = n + 1)  # +1, or 1 when missing
-  invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
+  invert({a: 1 b: 2})                      # dict(1 => "a" 2 => "b")
   map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"#,
             r#"レコードと辞書のその他の関数
   dig(data ["user" "langs" 0])           # Some(...) か None：奥深くまで
   select_keys(person ["name" "age"])      # これらのキーだけ（reject_keys：これらを除く）
   merge_with(a b fn(x y) = x + y)        # 両方にあるキーは f が決める
   update(counts "apples" 1 fn(n) = n + 1)  # +1、なければ 1
-  invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
+  invert({a: 1 b: 2})                      # dict(1 => "a" 2 => "b")
   map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"#,
         ),
         (
@@ -10052,12 +10052,12 @@ found:    {found}"#,
   add_months(date 1)                       # 31 January + 1 month: the end of February
   day_of_year(date)                         # from 1 to 366
   format_date(date "%d/%m/%Y %H:%M")       # with a pattern: %Y %m %d %H %M %S %B %A...
-  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024, month: 2, day: 29})"#,
+  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024 month: 2 day: 29})"#,
             r#"日付のその他の関数
   add_months(date 1)                       # 1 月 31 日 + 1 か月：2 月の末日
   day_of_year(date)                         # 1 から 366 まで
   format_date(date "%d/%m/%Y %H:%M")       # パターン付き：%Y %m %d %H %M %S %B %A...
-  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024, month: 2, day: 29})"#,
+  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024 month: 2 day: 29})"#,
         ),
         // src/cli.rs
         ("run a program; the words after the file are its arguments", "プログラムを実行する。ファイルの後の単語はその引数"),
@@ -10298,7 +10298,7 @@ never change and errors that are values:
   write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
   name = input("Your name? ")                 # name: ask "Your name? "
   print(join(["Hello, " name "!"]))           # print rejoin ["Hello, " name "!"]
-  [1 2 3] |> debug |> sum |> print            # probe shows [1, 2, 3], then 6
+  [1 2 3] |> debug |> sum |> print            # probe shows [1 2 3], then 6
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
@@ -10333,7 +10333,7 @@ What is written differently
   foreach x xs [...]            each xs do |x| ... end, or xs.each(f)
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
-  obj/field, make object! [...] obj.field, and records {name: "Ada", age: 36}
+  obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
   append xs 4                   push(xs 4): a new list, xs stays as it was
   pick xs 2                     get(xs 1): an Option, positions from 0
   attempt [...], try            Ok(x) or Err(message), and ? to pass it on
@@ -10352,7 +10352,7 @@ REBOL は、言語が小さくても多くのことができると示しまし�
   write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
   name = input("お名前は？")                  # name: ask "お名前は？"
   print(join(["こんにちは、" name "！"]))     # print rejoin [...]
-  [1 2 3] |> debug |> sum |> print            # probe は [1, 2, 3] を表示、次に 6
+  [1 2 3] |> debug |> sum |> print            # probe は [1 2 3] を表示、次に 6
 
 REBOL と同じもの
   わかりやすい単語              print debug input read write_file now random
@@ -10388,7 +10388,7 @@ Rythme 1 の REBOL の名前（Rythme 2.0 で削除。rythme fix が新しい名
   f a b                         f(a b)、または行頭で f a b
   ; コメント                    # コメント
   obj/field, make object! [...] obj.field、そしてレコード
-                                {name: "Ada", age: 36}
+                                {name: "Ada" age: 36}
   append xs 4                   push(xs 4)：新しいリスト、xs はそのまま
   pick xs 2                     get(xs 1)：Option、位置は 0 から
   attempt [...], try            Ok(x) か Err(メッセージ)、? で受け渡す
@@ -10801,7 +10801,7 @@ The screen
   clear_screen()               # an empty screen, the cursor in the top left corner
   move_cursor(row column)      # counted from 0: move_cursor(0 0) is the top left
   hide_cursor()  show_cursor() # the end of the program shows it again
-  terminal_size()              # Ok({columns: 80, rows: 24}), or Err(message)
+  terminal_size()              # Ok({columns: 80 rows: 24}), or Err(message)
   draw_screen(lines)           # a whole frame at once, without flicker
 
 Keys, one at a time, without Enter
@@ -10843,7 +10843,7 @@ A whole game to read: the example snake."#, r#"端末：色、カーソル、キ
   clear_screen()               # 空の画面、カーソルは左上
   move_cursor(row column)      # 0 から数える：move_cursor(0 0) は左上
   hide_cursor()  show_cursor() # プログラムの終わりにまた表示される
-  terminal_size()              # Ok({columns: 80, rows: 24})、または Err(message)
+  terminal_size()              # Ok({columns: 80 rows: 24})、または Err(message)
   draw_screen(lines)           # 画面全体を一度に、ちらつきなしで
 
 キーを 1 つずつ、Enter なしで
@@ -11093,7 +11093,7 @@ Every other function: rythme help builtins. One in detail: rythme help map.
 Notions
   name = "Ada"                   # a name for a value; it never changes
   "Hello {name}!"                # a text; {...} inserts a value
-  [1 2 3]   1..5                 # lists; 1..5 is [1, 2, 3, 4, 5]
+  [1 2 3]   1..5                 # lists; 1..5 is [1 2 3 4 5]
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
@@ -11117,14 +11117,14 @@ Texts
   len("hello")                   # 5
   upper("hi")   lower("HI")      # "HI"   "hi"
   trim("  hi  ")                 # "hi"
-  split("a,b,c" ",")             # ["a", "b", "c"]
+  split("a,b,c" ",")             # ["a" "b" "c"]
   join(["a" "b"] "-")            # "a-b"
   contains("hello" "ell")        # true
   replace("a-b" "-" "+")         # "a+b"
 
 Lists
-  map([1 2 3] double)            # [2, 4, 6]
-  filter(1..6 is_even)           # [2, 4, 6]
+  map([1 2 3] double)            # [2 4 6]
+  filter(1..6 is_even)           # [2 4 6]
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # shows 1, then 2
@@ -11142,7 +11142,7 @@ Lists
 考え方
   name = "Ada"                   # 値の名前。決して変わらない
   "Hello {name}!"                # テキスト。{...} で値を埋め込む
-  [1 2 3]   1..5                 # リスト。1..5 は [1, 2, 3, 4, 5]
+  [1 2 3]   1..5                 # リスト。1..5 は [1 2 3 4 5]
   {name: "Ada" age: 36}          # レコード。person.age でフィールドを読む
   fn double(x) = x * 2           # 関数。最後の値が結果になる
   [1 2 3] |> map(double)         # |> は値を渡す：map([1 2 3] double)
@@ -11166,14 +11166,14 @@ Lists
   len("hello")                   # 5
   upper("hi")   lower("HI")      # "HI"   "hi"
   trim("  hi  ")                 # "hi"
-  split("a,b,c" ",")             # ["a", "b", "c"]
+  split("a,b,c" ",")             # ["a" "b" "c"]
   join(["a" "b"] "-")            # "a-b"
   contains("hello" "ell")        # true
   replace("a-b" "-" "+")         # "a+b"
 
 リスト
-  map([1 2 3] double)            # [2, 4, 6]
-  filter(1..6 is_even)           # [2, 4, 6]
+  map([1 2 3] double)            # [2 4 6]
+  filter(1..6 is_even)           # [2 4 6]
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # 1、次に 2 と表示する

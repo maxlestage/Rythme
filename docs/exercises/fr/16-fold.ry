@@ -10,7 +10,7 @@
 #   - `produit_de(liste)` : le produit des nombres (1 pour une liste vide) ;
 #   - `mot_le_plus_long(mots)` : le mot le plus long (le premier si
 #     plusieurs ont la même longueur ; "" pour une liste vide) ;
-#   - `en_nombre(chiffres)` : le nombre écrit avec ces chiffres ([1, 2, 3]
+#   - `en_nombre(chiffres)` : le nombre écrit avec ces chiffres ([1 2 3]
 #     donne 123) ;
 #   - `compter_si(liste f)` : combien d'éléments donnent true avec f (sans
 #     `count` ni `filter`).

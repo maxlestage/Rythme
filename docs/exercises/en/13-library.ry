@@ -1,7 +1,7 @@
 # Exercise 13 · The list functions  ★★☆
 #
 # Most work on lists needs no recursion: the built-in functions do it.
-# `1..5` is the list [1, 2, 3, 4, 5]; `map(list f)` applies f to each
+# `1..5` is the list [1 2 3 4 5]; `map(list f)` applies f to each
 # element; `filter(list f)` keeps the elements for which f gives true;
 # `sum`, `len`, `sort`, `reverse`, `take`... `rythme help lists` shows them.
 #

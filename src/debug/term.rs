@@ -151,7 +151,7 @@ fn place(span: crate::source::Span) -> String {
     }
 }
 
-/// `fact(n = 2)`, `map([1, 2], <fn>)` or "top level".
+/// `fact(n = 2)`, `map([1 2], <fn>)` or "top level".
 fn call_text(f: &FrameView) -> String {
     if f.name.is_empty() && !f.builtin {
         return t!("top level", "niveau principal");

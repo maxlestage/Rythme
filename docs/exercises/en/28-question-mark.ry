@@ -11,7 +11,7 @@
 # Statement
 #   - `add_texts(a b)`: the sum of the two numbers written in a and b,
 #     as `Ok(sum)`, or the error of `parse_int`;
-#   - `parse_point(text)`: for "3,4", `Ok({x: 3, y: 4})`; the error
+#   - `parse_point(text)`: for "3,4", `Ok({x: 3 y: 4})`; the error
 #     `Err("expected x,y")` if the text does not have exactly two parts
 #     separated by a comma, or the error of `parse_int` for a part that is
 #     not a number;

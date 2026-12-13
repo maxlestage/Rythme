@@ -268,7 +268,7 @@ fn dependencies_from_git_are_installed_locked_and_used() {
     );
     let r = t.rythme("en", "app", &["run"]);
     ok(&r);
-    assert_eq!(r.stdout, "{x: 4, y: 6} one\n");
+    assert_eq!(r.stdout, "{x: 4 y: 6} one\n");
     let r = t.rythme("en", "app", &["check"]);
     ok(&r);
     // A second install finds it there.

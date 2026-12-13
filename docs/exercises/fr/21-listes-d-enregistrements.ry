@@ -14,7 +14,7 @@
 #   - `classement(eleves)` : les noms, de la meilleure note à la plus
 #     basse ;
 #   - `effectifs(eleves)` : un enregistrement qui donne, pour chaque groupe,
-#     combien d'élèves il compte (`{A: 2, B: 1}`).
+#     combien d'élèves il compte (`{A: 2 B: 1}`).
 #
 # Indices
 #   1. `filter` puis `map(fn(e) = e.nom)`.

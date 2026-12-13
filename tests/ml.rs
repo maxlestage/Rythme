@@ -19,10 +19,10 @@ fn vectors() {
     ok("print(dot([1 2 3] [4 5 6]) norm([3 4]) norm([]) dot([], []))", "32.0 5.0 0.0 0.0");
     ok(
         "print(vector_add([1 2] [3 4]) vector_sub([1 2] [3 4]) vector_mul([1 2] [3 4]) vector_scale([1 2] 3))",
-        "[4.0, 6.0] [-2.0, -2.0] [3.0, 8.0] [3.0, 6.0]",
+        "[4.0 6.0] [-2.0, -2.0] [3.0 8.0] [3.0 6.0]",
     );
-    ok("print(vector_add([[1 2]] [[3 4]]) vector_scale([[1], [2]], -1) vector_add([], []))", "[[4.0, 6.0]] [[-1.0], [-2.0]] []");
-    ok("print(zip_with([1 2] [\"a\" \"b\"] fn(n s) = repeat(s n)))", "[\"a\", \"bb\"]");
+    ok("print(vector_add([[1 2]] [[3 4]]) vector_scale([[1], [2]], -1) vector_add([], []))", "[[4.0 6.0]] [[-1.0], [-2.0]] []");
+    ok("print(zip_with([1 2] [\"a\" \"b\"] fn(n s) = repeat(s n)))", "[\"a\" \"bb\"]");
     // Whole numbers of any size are numbers too.
     ok("print(dot([10 ** 30], [1]))", "1e30");
 }
@@ -58,11 +58,11 @@ fn mistakes_of_shape_name_both_shapes() {
 
 #[test]
 fn matrices() {
-    ok("print(matmul([[1 2] [3 4]] [[5 6] [7 8]]))", "[[19.0, 22.0], [43.0, 50.0]]");
-    ok("print(matmul([[1 2] [3 4]] [1 1]) matmul(identity_matrix(2) [[2 3] [4 5]]))", "[3.0, 7.0] [[2.0, 3.0], [4.0, 5.0]]");
+    ok("print(matmul([[1 2] [3 4]] [[5 6] [7 8]]))", "[[19.0 22.0] [43.0 50.0]]");
+    ok("print(matmul([[1 2] [3 4]] [1 1]) matmul(identity_matrix(2) [[2 3] [4 5]]))", "[3.0 7.0] [[2.0 3.0] [4.0 5.0]]");
     ok("print(transpose([[1 2 3]]) transpose([]) matmul([], []))", "[[1.0], [2.0], [3.0]] [] []");
-    ok("print(zeros(2) ones(1 2) zeros(0 3) zeros(2 0) identity_matrix(0))", "[0.0, 0.0] [[1.0, 1.0]] [] [[], []] []");
-    ok("print(shape([1 2]) shape([[1 2 3] [4 5 6]]) shape([]) shape([[]]) shape([[[1], [2]]]))", "[2] [2, 3] [0] [1, 0] [1, 2, 1]");
+    ok("print(zeros(2) ones(1 2) zeros(0 3) zeros(2 0) identity_matrix(0))", "[0.0 0.0] [[1.0 1.0]] [] [[], []] []");
+    ok("print(shape([1 2]) shape([[1 2 3] [4 5 6]]) shape([]) shape([[]]) shape([[[1], [2]]]))", "[2] [2 3] [0] [1 0] [1 2 1]");
     fails("zeros(-1)", "E023");
     fails("zeros(100000 100000)", "E023");
     fails("identity_matrix(10000)", "E023");
@@ -75,9 +75,9 @@ fn statistics() {
     ok("print(argmax([1 5 5]) argmin([4 2 2]) argmax([-1]))", "1 1 0");
     ok(
         "print(softmax([]) softmax([1000 1000]) normalize([]) normalize([3 3]) normalize([0 5 10]))",
-        "[] [0.5, 0.5] [] [0.0, 0.0] [0.0, 0.5, 1.0]",
+        "[] [0.5 0.5] [] [0.0 0.0] [0.0 0.5 1.0]",
     );
-    ok("print(stats([5 1 3]))", "{count: 3, mean: 3.0, median: 3.0, std_dev: 1.632993161855452, min: 1.0, max: 5.0}");
+    ok("print(stats([5 1 3]))", "{count: 3 mean: 3.0 median: 3.0 std_dev: 1.632993161855452 min: 1.0 max: 5.0}");
     let r = fails("stats([])", "E023");
     assert!(r.stderr.contains("`stats` of an empty list"), "{}", r.stderr);
     fails("argmax([])", "E023");
@@ -85,7 +85,7 @@ fn statistics() {
     fails("percentile([] 50)", "E023");
     // `nan` never wins, and never crashes a sort.
     ok("nan = float(\"nan\")\nprint(argmax([nan 1 3]) argmin([nan nan]) percentile([nan 1 2] 0))", "2 0 1.0");
-    ok("inf = float(\"inf\")\nprint(softmax([inf 1]) normalize([inf 1]))", "[1.0, 0.0] [0.0, 0.0]");
+    ok("inf = float(\"inf\")\nprint(softmax([inf 1]) normalize([inf 1]))", "[1.0 0.0] [0.0 0.0]");
 }
 
 #[test]
@@ -96,7 +96,7 @@ fn chance_follows_the_seed() {
     assert_eq!(a.code, 0, "{}", a.stderr);
     assert_eq!(a.stdout, b.stdout);
     ok("random_seed(1)\nsplit = train_test_split(1..10 0.8)\nprint(len(split.train) len(split.test) sort(split.train + split.test) == 1..10)", "8 2 true");
-    ok("print(train_test_split([] 0.5) random_normal(5 0))", "{train: [], test: []} 5.0");
+    ok("print(train_test_split([] 0.5) random_normal(5 0))", "{train: [] test: []} 5.0");
     ok("print(random_choice_weighted([1 2 3] [0 0 1]))", "3");
     // Many draws: the mean and the spread of the bell curve.
     ok(
@@ -149,7 +149,7 @@ fn derivatives_keep_their_sure_digits() {
 fn gradients() {
     ok(
         "print(gradient(fn([x y]) = x * x + 3 * y [2 5]) gradient(fn(v) = dot(v v) [1 2 3]) gradient(fn(v) = 1, []))",
-        "[4.0, 3.0] [2.0, 4.0, 6.0] []",
+        "[4.0 3.0] [2.0 4.0 6.0] []",
     );
     // Gradient descent on (x - 3)² + (y + 1)²: down to the minimum (3, -1).
     ok(

@@ -935,7 +935,7 @@ pub(crate) fn no_clause(def: &FnDef, args: &[Value], span: Span) -> Box<Diagnost
         t!(
             "no definition of `{name}` accepts these arguments: {name}({})",
             "aucune définition de `{name}` n'accepte ces arguments : {name}({})",
-            shown.join(", ")
+            crate::value::join_written(&shown)
         ),
     )
     .at(span)

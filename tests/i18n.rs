@@ -128,7 +128,7 @@ fn every_catalog_matches_the_texts_of_the_program() {
 /// `RYTHME_LANG` or by the locale; English where no language is known.
 #[test]
 fn spanish_messages() {
-    let r = common::rythme_lang("es", &["-e", "x = [1, 2]\nprint(lenght(x))"]);
+    let r = common::rythme_lang("es", &["-e", "x = [1 2]\nprint(lenght(x))"]);
     assert_eq!(r.code, 1);
     assert!(r.stderr.contains("error[E003]: nombre desconocido `lenght`"), "{}", r.stderr);
     assert!(r.stderr.contains("= ayuda: en Rythme, esto se llama `len`"), "{}", r.stderr);
@@ -176,9 +176,9 @@ fn spanish_messages() {
 #[test]
 fn german_portuguese_and_chinese_messages() {
     let errors = [
-        ("de", "x = [1, 2]\nprint(lenght(x))", "Fehler[E003]: unbekannter Name `lenght`"),
-        ("de", "x = [1, 2]\nprint(lenght(x))", "= Hilfe: in Rythme heißt das `len`"),
-        ("de", "x = [1, 2]\nprint(lenght(x))", "= mehr über diesen Fehler: `rythme explain E003`"),
+        ("de", "x = [1 2]\nprint(lenght(x))", "Fehler[E003]: unbekannter Name `lenght`"),
+        ("de", "x = [1 2]\nprint(lenght(x))", "= Hilfe: in Rythme heißt das `len`"),
+        ("de", "x = [1 2]\nprint(lenght(x))", "= mehr über diesen Fehler: `rythme explain E003`"),
         ("de", "print(1 / 0)", "Fehler[E008]: Division durch null"),
         ("de", "fn add(a b) = a + b\nprint(add(1))", "`add` nimmt 2 Argument(e), hat aber 1 bekommen"),
         (
@@ -186,14 +186,14 @@ fn german_portuguese_and_chinese_messages() {
             "print(len(42))",
             "`len` erwartet einen Text, eine Liste, einen Record, ein Dict oder eine Menge als Argument 1, erhalten: Int 42",
         ),
-        ("pt", "x = [1, 2]\nprint(lenght(x))", "erro[E003]: nome desconhecido `lenght`"),
-        ("pt", "x = [1, 2]\nprint(lenght(x))", "= ajuda: no Rythme, isto se chama `len`"),
+        ("pt", "x = [1 2]\nprint(lenght(x))", "erro[E003]: nome desconhecido `lenght`"),
+        ("pt", "x = [1 2]\nprint(lenght(x))", "= ajuda: no Rythme, isto se chama `len`"),
         ("pt", "print(1 / 0)", "erro[E008]: divisão por zero"),
         ("pt", "fn somar(a b) = a + b\nprint(somar(1))", "`somar` espera 2 argumentos, mas recebeu 1"),
         ("pt", "print(len(42))", "`len` espera um texto, uma lista, um registro, um dicionário ou um conjunto como argumento 1"),
-        ("zh", "x = [1, 2]\nprint(lenght(x))", "错误[E003]: 未知名字 `lenght`"),
-        ("zh", "x = [1, 2]\nprint(lenght(x))", "= 帮助: 在 Rythme 中，它叫 `len`"),
-        ("zh", "x = [1, 2]\nprint(lenght(x))", "= 关于这个错误的更多信息：`rythme explain E003`"),
+        ("zh", "x = [1 2]\nprint(lenght(x))", "错误[E003]: 未知名字 `lenght`"),
+        ("zh", "x = [1 2]\nprint(lenght(x))", "= 帮助: 在 Rythme 中，它叫 `len`"),
+        ("zh", "x = [1 2]\nprint(lenght(x))", "= 关于这个错误的更多信息：`rythme explain E003`"),
         ("zh", "print(1 / 0)", "错误[E008]: 除以零"),
         ("zh", "fn add(a b) = a + b\nprint(add(1))", "`add` 需要 2 个参数，但收到了 1 个"),
         ("zh", "print(len(42))", "`len` 的第 1 个参数应该是文本、列表、记录、字典或集合，但得到的是 Int 42"),
@@ -288,9 +288,9 @@ fn carets_stay_aligned_with_chinese_text() {
 #[test]
 fn italian_and_japanese_messages() {
     let errors = [
-        ("it", "x = [1, 2]\nprint(lenght(x))", "errore[E003]: nome sconosciuto `lenght`"),
-        ("it", "x = [1, 2]\nprint(lenght(x))", "= aiuto: in Rythme, questo si chiama `len`"),
-        ("it", "x = [1, 2]\nprint(lenght(x))", "= altro su questo errore: `rythme explain E003`"),
+        ("it", "x = [1 2]\nprint(lenght(x))", "errore[E003]: nome sconosciuto `lenght`"),
+        ("it", "x = [1 2]\nprint(lenght(x))", "= aiuto: in Rythme, questo si chiama `len`"),
+        ("it", "x = [1 2]\nprint(lenght(x))", "= altro su questo errore: `rythme explain E003`"),
         ("it", "print(1 / 0)", "errore[E008]: divisione per zero"),
         ("it", "fn add(a b) = a + b\nprint(add(1))", "`add` prende 2 argomento/i, ma ne ha ricevuti 1"),
         (
@@ -298,9 +298,9 @@ fn italian_and_japanese_messages() {
             "print(len(42))",
             "`len` si aspetta un testo, una lista, un record, un dizionario o un insieme come argomento 1, ma ha ricevuto Int 42",
         ),
-        ("ja", "x = [1, 2]\nprint(lenght(x))", "エラー[E003]: 不明な名前 `lenght`"),
-        ("ja", "x = [1, 2]\nprint(lenght(x))", "= ヘルプ: Rythme ではこれを `len` と呼ぶ"),
-        ("ja", "x = [1, 2]\nprint(lenght(x))", "= このエラーについて詳しく：`rythme explain E003`"),
+        ("ja", "x = [1 2]\nprint(lenght(x))", "エラー[E003]: 不明な名前 `lenght`"),
+        ("ja", "x = [1 2]\nprint(lenght(x))", "= ヘルプ: Rythme ではこれを `len` と呼ぶ"),
+        ("ja", "x = [1 2]\nprint(lenght(x))", "= このエラーについて詳しく：`rythme explain E003`"),
         ("ja", "print(1 / 0)", "エラー[E008]: ゼロ除算"),
         ("ja", "fn add(a b) = a + b\nprint(add(1))", "`add` は 2 個の引数を取るが、受け取ったのは 1 個"),
         ("ja", "print(len(42))", "`len` の第 1 引数にはテキスト、リスト、レコード、辞書、集合のいずれかが必要だが、Int 42 を受け取った"),

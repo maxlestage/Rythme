@@ -77,7 +77,7 @@ fn a_built_program_runs_from_anywhere_with_its_arguments() {
     assert_eq!(code, 8, "{stdout}{stderr}");
     assert_eq!(
         stdout,
-        "Hello, world!\n[\"a\", \"--lang\", \"fr\", \"-o\", \"x\", \"run\", \"--help\", \"check\"]\nOk({args: [\"a\", \"fr\", \"x\", \"run\", \"check\"], lang: true, o: true, help: true})\n"
+        "Hello, world!\n[\"a\" \"--lang\" \"fr\" \"-o\" \"x\" \"run\" \"--help\" \"check\"]\nOk({args: [\"a\" \"fr\" \"x\" \"run\" \"check\"] lang: true o: true help: true})\n"
     );
     assert_eq!(stderr, "");
     // The same output as `rythme app.ry ...` would give, and again from the cache.

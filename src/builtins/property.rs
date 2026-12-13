@@ -2,7 +2,7 @@
 //! with many values made by a generator, and when one of them makes it fail,
 //! simplifies that value (shrinking) before reporting it.
 //!
-//! A generator is a plain record, like `{generator: "ints", min: 0, max: 9}`,
+//! A generator is a plain record, like `{generator: "ints" min: 0 max: 9}`,
 //! made by `ints`, `floats`, `texts`, `bools`, `lists_of`, `one_of` and
 //! `records_of`. The values come from a seed: the same seed gives the same
 //! values, on every run and on every machine.

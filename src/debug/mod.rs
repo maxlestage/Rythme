@@ -323,7 +323,7 @@ impl Paused<'_> {
 /// The names of the parameters of a function called in the frame `f`:
 /// those of its definitions; for a parameter that every definition writes as
 /// a pattern, the pattern of the definition that runs, as written
-/// (`total([x ..rest] = [1, 2], acc = 0)`); `arg1`... when it is not known.
+/// (`total([x ..rest] = [1 2], acc = 0)`); `arg1`... when it is not known.
 fn param_names(def: &FnDef, f: &Frame) -> Vec<String> {
     let running = running_clause(def, f);
     (0..def.arity)

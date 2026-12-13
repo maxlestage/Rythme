@@ -222,7 +222,7 @@ fn script_arguments_and_unknown_commands() {
     let file = dir.join("args.ry");
     std::fs::write(&file, "print(args())\n").unwrap();
     let r = rythme(&[file.to_str().unwrap(), "a", "b"]);
-    assert_eq!(r.stdout, "[\"a\", \"b\"]\n");
+    assert_eq!(r.stdout, "[\"a\" \"b\"]\n");
     let r = rythme(&["chek", "x.ry"]);
     assert_eq!(r.code, 2);
     assert!(r.stderr.contains("rythme check"), "{}", r.stderr);
@@ -353,7 +353,7 @@ fn programs_from_the_standard_input_and_folders_to_check() {
         let out = child.wait_with_output().unwrap();
         (String::from_utf8_lossy(&out.stdout).into_owned(), out.status.code())
     };
-    assert_eq!(run(&["run", "-", "a", "b"], "print(1 + 1 args())\n"), ("2 [\"a\", \"b\"]\n".into(), Some(0)));
+    assert_eq!(run(&["run", "-", "a", "b"], "print(1 + 1 args())\n"), ("2 [\"a\" \"b\"]\n".into(), Some(0)));
     assert_eq!(run(&["-"], "print(\"stdin\")\n"), ("stdin\n".into(), Some(0)));
     assert_eq!(run(&["run", "--seed", "3", "-"], "print(random(1 1000) == random(1 1000))\n").1, Some(0));
     assert_eq!(run(&["run", "-"], "print(nope)\n").1, Some(1));

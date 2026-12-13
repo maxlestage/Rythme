@@ -71,7 +71,7 @@ fn operators_used_with_the_wrong_kinds_of_values() {
 
 #[test]
 fn conditions_that_are_not_true_or_false() {
-    let e = finds("xs = [1, 2]\nprint(if len(xs) then \"some\" else \"none\")", "E005", "a condition must be");
+    let e = finds("xs = [1 2]\nprint(if len(xs) then \"some\" else \"none\")", "E005", "a condition must be");
     assert!(e.contains("x != 0"), "{e}");
     let e = finds("fn f(x) if [x] = 1\nfn f(_) = 2\nprint(f(1))", "E005", "a condition must be");
     assert!(e.contains("is_empty"), "{e}");
@@ -101,7 +101,7 @@ fn values_that_are_not_functions() {
 
 #[test]
 fn fields_that_records_and_constructors_do_not_have() {
-    let e = finds("ada = {name: \"Ada\", born: 1815}\nprint(ada.nmae)", "E010", "this record has no field `nmae`");
+    let e = finds("ada = {name: \"Ada\" born: 1815}\nprint(ada.nmae)", "E010", "this record has no field `nmae`");
     assert!(e.contains("did you mean `name`?") && e.contains("its fields are: `name`, `born`"), "{e}");
     finds("older = {..{name: \"Ada\"}, age: 36}\nprint(older.agee)", "E010", "did you mean `age`?");
     finds("print([{a: 1} {a: 2}] |> map(fn(r) = r.b))", "E010", "this record has no field `b`");
@@ -203,7 +203,7 @@ fn ranges_in_patterns() {
     quiet(&m("  0..4 -> \"a\"\n  5..9 -> \"b\"\n  4.5 -> \"between\"\n  4.1..4.9 -> \"between\""));
     quiet("fn f(1..5 1) = 1\nfn f(1..5 2) = 2\nfn f(_ _) = 3\nprint(f(1 2))");
     quiet("fn f(1..5) = 1\nfn f(n) if n < 0 = 2\nfn f(_) = 3\nprint(f(1))");
-    quiet("print(match [1, 2]\n  [0..1, _] -> 1\n  [_, 0..5] -> 2\n  _ -> 3\nend)");
+    quiet("print(match [1 2]\n  [0..1, _] -> 1\n  [_, 0..5] -> 2\n  _ -> 3\nend)");
 }
 
 #[test]
@@ -228,17 +228,17 @@ fn tests_that_check_nothing() {
     assert_eq!(r.code, 0, "{}", r.stderr);
     assert_eq!(r.stderr.matches("warning[W007]").count(), 2, "{}", r.stderr);
     // These fail when something in them stops with an error.
-    quiet("test \"parse\" = unwrap(parse_int(\"4\"))\ntest \"index\" = [1, 2][1]\ntest \"sum\" = sum([1 2])\ntest \"read\" = len(unwrap(read_file(\"x.ry\")))\nfn double(x) = x * 2\ntest \"user\" = double(2)");
+    quiet("test \"parse\" = unwrap(parse_int(\"4\"))\ntest \"index\" = [1 2][1]\ntest \"sum\" = sum([1 2])\ntest \"read\" = len(unwrap(read_file(\"x.ry\")))\nfn double(x) = x * 2\ntest \"user\" = double(2)");
 }
 
 #[test]
 fn results_of_functions_without_effect_that_are_lost() {
-    warns("numbers = [1, 2]\npush(numbers 4)\nprint(numbers)", "W008", "the result of `push` is lost");
-    warns("numbers = [3, 1]\nnumbers.reverse()\nprint(numbers)", "W008", "`reverse(x)` gives a new value");
+    warns("numbers = [1 2]\npush(numbers 4)\nprint(numbers)", "W008", "the result of `push` is lost");
+    warns("numbers = [3 1]\nnumbers.reverse()\nprint(numbers)", "W008", "`reverse(x)` gives a new value");
     warns("fn f(name)\n  name |> upper\n  name\nend\nprint(f(\"a\"))", "W008", "the result of `upper` is lost");
     // The last line gives the value; effects, and conversions that may stop the program, are not lost.
     quiet("fn add(xs) = push(xs 4)\nfn f(xs)\n  print(len(xs))\n  push(xs 1)\nend\nprint(add([1]) f([2]))");
-    quiet("xs = [1, 2]\nxs |> map(fn(x) = print(x))\nunwrap(first(xs))\nint(\"42\")\neach(xs fn(x) = push([x] x))\nprint(sort(xs))");
+    quiet("xs = [1 2]\nxs |> map(fn(x) = print(x))\nunwrap(first(xs))\nint(\"42\")\neach(xs fn(x) = push([x] x))\nprint(sort(xs))");
     // These stop the program on a bad value: a line may call them only for that.
     quiet("x = 4\nsqrt(x)\nsum([x])\nsort([x])\nmin([x])\nprint(x)");
 }
@@ -284,7 +284,7 @@ fn functions_that_are_never_called_are_not_checked_against_their_caller() {
 fn a_value_hiding_a_built_in_is_the_built_in_until_its_line_runs() {
     let r = rythme(&[
         "-e",
-        "fn label(x) = text(x)\na = label(1)\ntext = \"hello\"\nfn c() = [1, 2].len()\nb = c()\nlen = 3\nprint(a b text len)",
+        "fn label(x) = text(x)\na = label(1)\ntext = \"hello\"\nfn c() = [1 2].len()\nb = c()\nlen = 3\nprint(a b text len)",
     ]);
     assert_eq!(r.stdout.trim(), "1 2 hello 3", "{}", r.stderr);
     assert!(!r.stderr.contains("error"), "{}", r.stderr);
@@ -498,13 +498,13 @@ fn records_and_their_updates() {
     quiet("p = put({name: \"Ada\"} \"city\" \"London\")\nprint(p.city p.name)");
     quiet("r = {double: fn(x) = x * 2, sum: fn(a b) = a + b}\nprint(r.double(21) r.sum(1 2) 21 |> r.double)");
     quiet("g = group_by([1 2 3] fn(x) = if is_even(x) then \"even\" else \"odd\")\nprint(g.even g.odd)");
-    quiet("rs = [{a: 1}, {a: 2, b: 3}]\nprint(map(rs fn(r) = r.a) get(rs[1] \"b\"))");
+    quiet("rs = [{a: 1} {a: 2 b: 3}]\nprint(map(rs fn(r) = r.a) get(rs[1] \"b\"))");
 }
 
 #[test]
 fn values_whose_kind_varies_are_not_reported() {
     quiet("x = if len(\"ab\") > 1 then 1 else \"one\"\nprint(if type_of(x) == \"Int\" then x + 1 else x + \"!\")");
-    quiet("mixed = [1, \"a\", true]\nprint(map(mixed fn(m) = type_of(m)))");
+    quiet("mixed = [1 \"a\" true]\nprint(map(mixed fn(m) = type_of(m)))");
     quiet("fn show(v) = match v\n  [a, ..] -> \"list {a}\"\n  \"\" -> \"empty\"\n  n -> \"{n}\"\nend\nprint(show([1]) show(\"\") show(3))");
     quiet("print(1 == 1.0 2 < 2.5 \"a\" < \"b\" [1 2] < [1 3] Some(1) == None 1 == \"1\")");
 }
@@ -520,13 +520,13 @@ fn options_results_and_question_marks() {
 #[test]
 fn single_constructor_types_and_unit() {
     quiet("type P = P(a b)\nfn first_of(P(a _)) = a\nfn first_of(_) = 0\nprint(first_of(P(1 2)) first_of(7))");
-    quiet("type P = P(a b)\nprint(match P(1, 2)\n  P(a b) -> a + b\nend)");
+    quiet("type P = P(a b)\nprint(match P(1 2)\n  P(a b) -> a + b\nend)");
     warns("print(match ()\n  () -> 0\n  _ -> 1\nend)", "W004", "this case already handles everything");
 }
 
 #[test]
 fn values_of_used_files_are_known_but_not_what_their_functions_give() {
-    let dir = temp_file("lib.ry", "fn triple(x) = x * 3\norigin = {x: 0, y: 0}\nfn upper(t) = t\nloud = fn(t) = text(t)\n");
+    let dir = temp_file("lib.ry", "fn triple(x) = x * 3\norigin = {x: 0 y: 0}\nfn upper(t) = t\nloud = fn(t) = text(t)\n");
     let dir = dir.parent().unwrap();
     // `text` is defined again by the program: `loud` then gives what it gives.
     let main = "use \"lib.ry\"\nfn text(n) = n\nprint(triple(2) upper(3) loud(5) + 1 origin.x + origin.y)\n";

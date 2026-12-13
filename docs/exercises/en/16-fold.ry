@@ -10,7 +10,7 @@
 #   - `longest_word(words)`: the longest word (the first one if several
 #     have the same length; "" for an empty list);
 #   - `to_number(digits)`: the number written with these digits
-#     ([1, 2, 3] gives 123);
+#     ([1 2 3] gives 123);
 #   - `count_where(list f)`: how many elements give true with f (without
 #     `count` or `filter`).
 #

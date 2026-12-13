@@ -130,14 +130,14 @@ function added for this audit; *absent* says why there is none on purpose.
 
 | JavaScript | Rythme |
 |---|---|
-| `{a: 1}`, `obj.a`, `obj["a"]` | records `{a: 1}`, `r.a`; dicts `dict([["a", 1]])`, `get(d, "a")` |
+| `{a: 1}`, `obj.a`, `obj["a"]` | records `{a: 1}`, `r.a`; dicts `dict([["a" 1]])`, `get(d, "a")` |
 | `Object.keys`, `values`, `entries`, `fromEntries` | `keys`, `values`, `entries`, `from_entries` |
 | `Object.hasOwn(o, k)`, `map.has(k)`, `k in o` | `contains(x, k)` |
 | `{...a, ...b}`, `Object.assign({}, a, b)` | `{..a, ..b}`, `union(a, b)` for dicts |
 | `delete o.k`, `map.delete(k)` | `remove(x, k)` (a new value) |
 | `new Map()`, `map.set(k, v)`, `map.get(k)`, `map.size` | `dict()`, `put(d, k, v)`, `get(d, k)`, `len(d)` |
 | `structuredClone(x)`, `Object.freeze(x)` | *absent*: values never change, a copy is the value itself |
-| optional chaining `a?.b?.c` | `dig(a, ["b", "c"])` |
+| optional chaining `a?.b?.c` | `dig(a, ["b" "c"])` |
 
 ## Set
 

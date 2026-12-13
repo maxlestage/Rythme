@@ -779,10 +779,11 @@ impl Value {
                     Value::List(l) => {
                         out.push('[');
                         todo.push(Item::Str("]"));
+                        let sep = separator(v);
                         for (i, x) in l.iter().enumerate().rev() {
                             todo.push(Item::Value(x));
                             if i > 0 {
-                                todo.push(Item::Str(", "));
+                                todo.push(Item::Str(sep));
                             }
                         }
                     }
@@ -793,7 +794,7 @@ impl Value {
                             todo.push(Item::Value(&r.vals[i]));
                             todo.push(Item::Key(&r.shape.keys[i]));
                             if i > 0 {
-                                todo.push(Item::Str(", "));
+                                todo.push(Item::Str(record_separator(&r.shape.keys[i])));
                             }
                         }
                     }
@@ -802,25 +803,27 @@ impl Value {
                         if !var.fields.is_empty() {
                             out.push('(');
                             todo.push(Item::Str(")"));
+                            let sep = separator(v);
                             for (i, x) in var.fields.iter().enumerate().rev() {
                                 todo.push(Item::Value(x));
                                 if i > 0 {
-                                    todo.push(Item::Str(", "));
+                                    todo.push(Item::Str(sep));
                                 }
                             }
                         }
                     }
-                    // `dict(1 => "a", 2 => "b")` and `set(1, 2)`: what they hold, in order.
+                    // `dict(1 => "a" 2 => "b")` and `set(1 2)`: what they hold, in order.
                     Value::Dict(m) => {
                         out.push_str("dict(");
                         todo.push(Item::Str(")"));
                         let pairs: Vec<(&Value, &Value)> = m.iter().collect();
+                        let sep = separator(v);
                         for (i, (k, x)) in pairs.into_iter().enumerate().rev() {
                             todo.push(Item::Value(x));
                             todo.push(Item::Str(" => "));
                             todo.push(Item::Value(k));
                             if i > 0 {
-                                todo.push(Item::Str(", "));
+                                todo.push(Item::Str(sep));
                             }
                         }
                     }
@@ -828,10 +831,11 @@ impl Value {
                         out.push_str("set(");
                         todo.push(Item::Str(")"));
                         let items: Vec<&Value> = m.keys().collect();
+                        let sep = separator(v);
                         for (i, x) in items.into_iter().enumerate().rev() {
                             todo.push(Item::Value(x));
                             if i > 0 {
-                                todo.push(Item::Str(", "));
+                                todo.push(Item::Str(sep));
                             }
                         }
                     }
@@ -846,7 +850,7 @@ impl Value {
         }
     }
 
-    /// A short description for error messages: `Text "abc"`, `List [1, 2]`.
+    /// A short description for error messages: `Text "abc"`, `List [1 2]`.
     pub fn describe(&self) -> String {
         let mut r = String::new();
         self.write_repr(&mut r, 160);
@@ -1272,6 +1276,104 @@ impl Drop for Record {
     }
 }
 
+/// Does the value, written as in code, start with what would continue the
+/// element before it, `-`, `(` or `[`: `[1 -2]` is `[1 - 2]`, `[[1] [0]]`
+/// an index, `[() ()]` a call?
+fn joins(v: &Value) -> bool {
+    match v {
+        Value::Int(n) => *n < 0,
+        Value::Big(n) => n.is_negative(),
+        Value::Float(f) => f.is_sign_negative() && !f.is_nan(),
+        Value::Unit | Value::List(_) => true,
+        _ => false,
+    }
+}
+
+/// Is a bracket written without commas somewhere in `v` (`v` included)?
+/// The parser then reads the brackets around it without commas too, each
+/// element alone (`[[1 2] [3 4]]`, two lists). Without recursion, since
+/// values can be nested millions of levels deep; past `budget` values
+/// looked at, the answer is "no", which writes commas: always read right.
+fn loose(v: &Value, mut budget: usize) -> bool {
+    let mut todo = vec![v];
+    while let Some(v) = todo.pop() {
+        // Each element of a list, a set or the arguments of a constructor,
+        // and whether one after the first starts a new element by itself.
+        let items: Box<dyn Iterator<Item = &Value>> = match v {
+            Value::List(l) => Box::new(l.iter()),
+            Value::Variant(var) => Box::new(var.fields.iter()),
+            Value::Set(m) => Box::new(m.keys()),
+            // A field starts with its key (see `record_separator`); a dict
+            // is written `dict(1 => "a" 2 => "b")`, never read back.
+            Value::Record(r) => {
+                if r.shape.keys.iter().skip(1).any(|k| record_separator(k) == " ") {
+                    return true;
+                }
+                Box::new(r.vals.iter())
+            }
+            Value::Dict(m) => {
+                if m.len() >= 2 {
+                    return true;
+                }
+                Box::new(m.iter().flat_map(|(k, x)| [k, x]))
+            }
+            _ => continue,
+        };
+        let pairs = matches!(v, Value::Dict(_));
+        for (i, x) in items.enumerate() {
+            if budget == 0 {
+                return false;
+            }
+            budget -= 1;
+            if i > 0 && !pairs && !matches!(v, Value::Record(_)) && !joins(x) {
+                return true;
+            }
+            todo.push(x);
+        }
+    }
+    false
+}
+
+/// What goes before a field of a record after the first: a space, or a
+/// comma before `and` and `or` (`{x: 1 and: 2}` would read `1 and ...`).
+fn record_separator(key: &str) -> &'static str {
+    if matches!(key, "and" | "or") {
+        ", "
+    } else {
+        " "
+    }
+}
+
+/// What goes between the elements of a list (or the arguments of a
+/// constructor, the elements of a set...): a space, as in code (`[1 2 3]`),
+/// except where the parser would read the elements as one. It reads a
+/// bracket with commas first, so a bracket whose elements all continue the
+/// one before (`[1, -2]`, `[[1], [2]]`, `[(), ()]`) keeps its commas, as
+/// `rythme fmt` writes it; one other element (`[1 -2 3]`), or a bracket
+/// without commas inside (`[[1 2] [3 4]]`), and the parser reads each element
+/// alone.
+fn separator(v: &Value) -> &'static str {
+    let n = match v {
+        Value::List(l) => l.len(),
+        Value::Variant(var) => var.fields.len(),
+        Value::Set(m) | Value::Dict(m) => m.len(),
+        _ => 0,
+    };
+    if n >= 2 && !loose(v, 10_000) {
+        ", "
+    } else {
+        " "
+    }
+}
+
+/// Values (already written) separated as in [`separator`]: the arguments of
+/// a call in a message, `fib(1 -2)`, `fib(1, -2)`.
+pub fn join_written(items: &[String]) -> String {
+    let joins = |s: &String| s.starts_with(['-', '(', '[']);
+    let sep = if items.len() > 1 && items[1..].iter().all(joins) { ", " } else { " " };
+    items.join(sep)
+}
+
 pub fn is_plain_key(k: &str) -> bool {
     let mut chars = k.chars();
     matches!(chars.next(), Some(c) if c.is_alphabetic() || c == '_') && chars.all(|c| c.is_alphanumeric() || c == '_')
@@ -1337,6 +1439,26 @@ pub fn fmt_float(f: f64) -> String {
 mod tests {
     use super::*;
 
+    /// Values are written as in code, without commas, except where the
+    /// parser would read the elements as one: `[1, -2]` (see `separator`).
+    #[test]
+    fn values_are_written_without_commas() {
+        let ints = |xs: &[i64]| Value::list(xs.iter().map(|&n| Value::Int(n)).collect());
+        assert_eq!(ints(&[1, 2, 3]).repr(), "[1 2 3]");
+        assert_eq!(ints(&[1, -2]).repr(), "[1, -2]");
+        assert_eq!(ints(&[-1, -2, -3]).repr(), "[-1, -2, -3]");
+        assert_eq!(ints(&[1, -2, 3]).repr(), "[1 -2 3]");
+        assert_eq!(ints(&[-1, 2]).repr(), "[-1 2]");
+        assert_eq!(Value::list(vec![ints(&[1, 2]), ints(&[3, 4])]).repr(), "[[1 2] [3 4]]");
+        assert_eq!(Value::list(vec![ints(&[1]), ints(&[2])]).repr(), "[[1], [2]]");
+        assert_eq!(Value::list(vec![ints(&[-1, -2]), ints(&[-3])]).repr(), "[[-1, -2], [-3]]");
+        assert_eq!(Value::list(vec![ints(&[1]), Value::Int(2), ints(&[3])]).repr(), "[[1] 2 [3]]");
+        assert_eq!(Value::list(vec![Value::Unit, Value::Unit]).repr(), "[(), ()]");
+        assert_eq!(Value::list(vec![Value::text("a"), Value::Float(-0.5)]).repr(), "[\"a\", -0.5]");
+        assert_eq!(join_written(&["1".into(), "-2".into()]), "1, -2");
+        assert_eq!(join_written(&["1".into(), "x".into(), "-2".into()]), "1 x -2");
+    }
+
     #[test]
     fn values_are_16_bytes() {
         assert_eq!(std::mem::size_of::<Value>(), 16);
@@ -1355,11 +1477,11 @@ mod tests {
         let (k, p) = (Value::List(kept.slice(1, 4)), Value::List(plain.slice(1, 4)));
         assert_eq!(kept.slice(3, 5).as_floats(), Some(&xs[3..5]));
         assert_eq!(k.repr(), p.repr());
-        assert_eq!(k.repr(), "[-0.0, nan, 3.0]");
+        assert_eq!(k.repr(), "[-0.0 nan 3.0]");
         assert_eq!(k.total_cmp(&p), Ordering::Equal);
         let grown = kept.push(Value::Int(7));
-        assert_eq!(Value::List(grown).repr(), "[1.5, -0.0, nan, 3.0, 1e300, 7]");
-        assert_eq!(Value::List(kept.slice(3, 5)).repr(), "[3.0, 1e300]");
+        assert_eq!(Value::List(grown).repr(), "[1.5 -0.0 nan 3.0 1e300 7]");
+        assert_eq!(Value::List(kept.slice(3, 5)).repr(), "[3.0 1e300]");
         assert!(Value::List(kept.slice(0, 2)).equals(&Value::List(plain.slice(0, 2))));
     }
 
@@ -1370,7 +1492,7 @@ mod tests {
         let xs = List::new((0..n as i64).map(Value::Int).collect());
         let tail = xs.slice(STARTS - 1, n);
         let rest = tail.slice(2, 4);
-        assert_eq!(Value::List(rest.clone()).repr(), format!("[{}, {}]", STARTS + 1, STARTS + 2));
+        assert_eq!(Value::List(rest.clone()).repr(), format!("[{} {}]", STARTS + 1, STARTS + 2));
         assert_eq!(rest.start(), 0, "a copy");
         assert_eq!(tail.start(), STARTS - 1);
     }
@@ -1407,7 +1529,7 @@ mod tests {
         }
         let zs = ys.push(Value::list(vec![Value::Int(7)]));
         assert_eq!({ ys.shared }, { zs.shared });
-        assert_eq!(Value::List(zs).repr(), "[1, 2, 3, 4, [7]]");
+        assert_eq!(Value::List(zs).repr(), "[1 2 3 4 [7]]");
     }
 
     #[test]

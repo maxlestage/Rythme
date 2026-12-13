@@ -62,8 +62,8 @@ fn folders_are_created_listed_and_never_deleted() {
     std::fs::write(dir.join("a/B.txt"), "b").unwrap();
     std::fs::write(dir.join("a/é.txt"), "e").unwrap();
     // In order, with the files and the folders, but not what is inside the folders.
-    prints(&dir, r#"print(list_folder("a"))"#, r#"Ok(["B.txt", "b", "z.txt", "é.txt"])"#);
-    prints(&dir, r#"print(list_folder("."))"#, r#"Ok(["a", "prog.ry"])"#);
+    prints(&dir, r#"print(list_folder("a"))"#, r#"Ok(["B.txt" "b" "z.txt" "é.txt"])"#);
+    prints(&dir, r#"print(list_folder("."))"#, r#"Ok(["a" "prog.ry"])"#);
     prints(
         &dir,
         r#"print(list_folder("missing") list_folder("a/z.txt") list_folder(""))"#,
@@ -102,7 +102,7 @@ fn file_info_tells_what_a_path_is() {
     prints(
         &dir,
         r#"print(file_info("notes.txt") file_info("empty.txt") file_info("photos") file_info("photos/"))"#,
-        "Ok({is_folder: false, size: 11}) Ok({is_folder: false, size: 0}) Ok({is_folder: true, size: 0}) Ok({is_folder: true, size: 0})",
+        "Ok({is_folder: false size: 11}) Ok({is_folder: false size: 0}) Ok({is_folder: true size: 0}) Ok({is_folder: true size: 0})",
     );
     prints(
         &dir,
@@ -134,10 +134,10 @@ fn input_lines_reads_until_the_end() {
     let dir = folder("input");
     let code = "print(input_lines())\n";
     for (input, expected) in [
-        ("Ada\nAlan\n", r#"Ok(["Ada", "Alan"])"#),
-        ("Ada\nAlan", r#"Ok(["Ada", "Alan"])"#),
-        ("one\r\ntwo\r\n", r#"Ok(["one", "two"])"#),
-        ("\n\nx\n", r#"Ok(["", "", "x"])"#),
+        ("Ada\nAlan\n", r#"Ok(["Ada" "Alan"])"#),
+        ("Ada\nAlan", r#"Ok(["Ada" "Alan"])"#),
+        ("one\r\ntwo\r\n", r#"Ok(["one" "two"])"#),
+        ("\n\nx\n", r#"Ok(["" "" "x"])"#),
         ("", "Ok([])"),
         ("é ü\n", r#"Ok(["é ü"])"#),
     ] {
@@ -147,7 +147,7 @@ fn input_lines_reads_until_the_end() {
     }
     // After `input`, the lines that are left.
     let r = run_in(&dir, "en", "name = input()\nprint(name input_lines())\n", &[], "Ada\nb\nc\n");
-    assert_eq!(r.stdout.trim_end(), r#"Ada Ok(["b", "c"])"#);
+    assert_eq!(r.stdout.trim_end(), r#"Ada Ok(["b" "c"])"#);
     // Then nothing more: `input` stops, `input_lines` gives no lines.
     let r = run_in(&dir, "en", "print(input_lines() input_lines())\ninput()\n", &[], "a\n");
     assert_eq!(r.stdout.trim_end(), r#"Ok(["a"]) Ok([])"#);
@@ -164,7 +164,7 @@ fn paths_of_linux_and_macos() {
     ok(r#"print(join_path(["" "a" "" "b"]) join_path([]) join_path(["a"]) join_path(["/"]) join_path([".." "." "x"]))"#, "a/b  a / .././x");
     ok(
         r#"print(split_path("/home/ada/notes.txt") split_path("a//b/") split_path("") split_path("/") split_path("../x"))"#,
-        r#"["/", "home", "ada", "notes.txt"] ["a", "b"] [] ["/"] ["..", "x"]"#,
+        r#"["/" "home" "ada" "notes.txt"] ["a" "b"] [] ["/"] [".." "x"]"#,
     );
     ok(
         r#"print(split_path("photos/cat.jpg") |> last split_path("/Users/ada/Documents") |> join_path)"#,
@@ -172,7 +172,7 @@ fn paths_of_linux_and_macos() {
     );
     ok(
         r#"print(join_path(["dossier" "été" "photo 1.jpg"]) split_path("dossier/été/photo 1.jpg"))"#,
-        r#"dossier/été/photo 1.jpg ["dossier", "été", "photo 1.jpg"]"#,
+        r#"dossier/été/photo 1.jpg ["dossier" "été" "photo 1.jpg"]"#,
     );
 }
 
@@ -186,13 +186,13 @@ fn paths_of_windows() {
     ok(r#"print(join_path(["C:\\Users" "ada/notes.txt"]) join_path(["photos" "2024"]))"#, r"C:\Users/ada/notes.txt photos/2024");
     ok(
         r#"print(split_path("C:\\Users\\ada\\notes.txt") split_path("C:/Users/ada") split_path("D:notes.txt"))"#,
-        r#"["C:\\", "Users", "ada", "notes.txt"] ["C:/", "Users", "ada"] ["D:", "notes.txt"]"#,
+        r#"["C:\\" "Users" "ada" "notes.txt"] ["C:/" "Users" "ada"] ["D:" "notes.txt"]"#,
     );
     ok(
         r#"print(split_path("\\\\server\\share\\x.txt") split_path("\\\\server\\share\\x.txt") |> join_path)"#,
-        r#"["\\\\", "server", "share", "x.txt"] \\server\share\x.txt"#,
+        r#"["\\\\" "server" "share" "x.txt"] \\server\share\x.txt"#,
     );
-    ok(r#"print(split_path("C:\\Users\\ada\\") |> join_path split_path("a\\b/c"))"#, r#"C:\Users\ada ["a", "b", "c"]"#);
+    ok(r#"print(split_path("C:\\Users\\ada\\") |> join_path split_path("a\\b/c"))"#, r#"C:\Users\ada ["a" "b" "c"]"#);
 }
 
 #[test]
@@ -220,16 +220,16 @@ fn a_path_never_leaves_its_folder_by_surprise() {
 fn options_are_read_into_a_record() {
     ok(
         r#"print(options(["--dry-run" "--name=Ada" "notes.txt" "-v" "more.txt"]))"#,
-        r#"Ok({args: ["notes.txt", "more.txt"], dry_run: true, name: "Ada", v: true})"#,
+        r#"Ok({args: ["notes.txt" "more.txt"] dry_run: true name: "Ada" v: true})"#,
     );
     ok(
         r#"print(options([]) options(["-"]) options(["-5" "-0.5"]) options(["--n="]) options(["--sep=a=b"]))"#,
-        r#"Ok({args: []}) Ok({args: ["-"]}) Ok({args: ["-5", "-0.5"]}) Ok({args: [], n: ""}) Ok({args: [], sep: "a=b"})"#,
+        r#"Ok({args: []}) Ok({args: ["-"]}) Ok({args: ["-5" "-0.5"]}) Ok({args: [] n: ""}) Ok({args: [] sep: "a=b"})"#,
     );
-    ok(r#"print(options(["--" "--x" "-v"]) options(["--été" "-é"]))"#, r#"Ok({args: ["--x", "-v"]}) Ok({args: [], été: true, é: true})"#);
+    ok(r#"print(options(["--" "--x" "-v"]) options(["--été" "-é"]))"#, r#"Ok({args: ["--x" "-v"]}) Ok({args: [] été: true é: true})"#);
     for (words, error) in [
-        (r#"["--a", "--a=1"]"#, "the option `a` is given twice"),
-        (r#"["--dry-run", "--dry_run"]"#, "the option `dry_run` is given twice"),
+        (r#"["--a" "--a=1"]"#, "the option `a` is given twice"),
+        (r#"["--dry-run" "--dry_run"]"#, "the option `dry_run` is given twice"),
         (
             r#"["-abc"]"#,
             "`-abc` is not an option that Rythme understands: write `--abc` for a long name, or `-a -b` for several one-letter options",
@@ -257,7 +257,7 @@ name = unwrap_or(get(opts "name") "World")
 print("Hello, {name}!" opts.args contains(opts "loud") args())
 "#;
     let r = run_in(&dir, "en", code, &["--name=Ada", "notes.txt", "--loud"], "");
-    assert_eq!(r.stdout.trim_end(), r#"Hello, Ada! ["notes.txt"] true ["--name=Ada", "notes.txt", "--loud"]"#, "{}", r.stderr);
+    assert_eq!(r.stdout.trim_end(), r#"Hello, Ada! ["notes.txt"] true ["--name=Ada" "notes.txt" "--loud"]"#, "{}", r.stderr);
     let r = run_in(&dir, "en", code, &[], "");
     assert_eq!(r.stdout.trim_end(), "Hello, World! [] false []", "{}", r.stderr);
     // A mistake on the command line is an `Err`: the program explains it and chooses its exit code.

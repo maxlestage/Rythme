@@ -7,8 +7,8 @@ cocoa    | Lyon   |         18.00
 coffee   | Lille  |      1,250.50
 total    |        |      1,318.25
 
-Most sold: [["tea", 2], ["coffee", 2]]
-Sales by city: dict("Lille" => 1, "Lyon" => 2, "Paris" => 2)
+Most sold: [["tea" 2] ["coffee" 2]]
+Sales by city: dict("Lille" => 1 "Lyon" => 2 "Paris" => 2)
 Best sale: coffee in Lille
 Share of coffee: 97.1%
 Next report: Thursday 29 February 2024

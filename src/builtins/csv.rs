@@ -368,8 +368,8 @@ pub(super) fn csv_format(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Va
                 )
                 .at(span)
                 .help(t!(
-                    "`csv_format` takes a list of rows: lists of fields ([[\"name\", \"age\"], [\"Ada\", 36]]) or records ([{{name: \"Ada\", age: 36}}])",
-                    "`csv_format` prend une liste de lignes : des listes de champs ([[\"nom\", \"age\"], [\"Ada\", 36]]) ou des enregistrements ([{{nom: \"Ada\", age: 36}}])"
+                    "`csv_format` takes a list of rows: lists of fields ([[\"name\" \"age\"] [\"Ada\" 36]]) or records ([{{name: \"Ada\", age: 36}}])",
+                    "`csv_format` prend une liste de lignes : des listes de champs ([[\"nom\" \"age\"] [\"Ada\" 36]]) ou des enregistrements ([{{nom: \"Ada\", age: 36}}])"
                 ))
                 .boxed());
             }

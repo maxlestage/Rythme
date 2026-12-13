@@ -12,7 +12,7 @@
 # Énoncé
 #   - `additionner_textes(a b)` : la somme des deux nombres écrits dans a
 #     et b, sous la forme `Ok(somme)`, ou l'erreur de `parse_int` ;
-#   - `lire_point(texte)` : pour "3,4", `Ok({x: 3, y: 4})` ; l'erreur
+#   - `lire_point(texte)` : pour "3,4", `Ok({x: 3 y: 4})` ; l'erreur
 #     `Err("attendu : x,y")` si le texte n'a pas exactement deux parties
 #     séparées par une virgule, ou l'erreur de `parse_int` pour une partie
 #     qui n'est pas un nombre ;

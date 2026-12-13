@@ -22,7 +22,7 @@ fn the_ternary_operator_of_ruby_is_explained() {
     let r = fails("y = true ? 1 : 2", "E001");
     assert!(r.stderr.contains("--> <code>:1:10"), "{}", r.stderr);
     // The other meanings of `?` keep theirs, and other errors theirs.
-    ok("fn even?(n) = n % 2 == 0\nfn f(x) = Some(x? + 1)\nprint(even?(2) f(Some(1)) {a: even?(3) b: 2})", "true Some(2) {a: false, b: 2}");
+    ok("fn even?(n) = n % 2 == 0\nfn f(x) = Some(x? + 1)\nprint(even?(2) f(Some(1)) {a: even?(3) b: 2})", "true Some(2) {a: false b: 2}");
     let r = fails("fn f(x) = x ? 2", "E001");
     assert!(!r.stderr.contains("condition ? a : b"), "{}", r.stderr);
     let r = rythme_lang("fr", &["-e", "y = true ? 1 : 2"]);
@@ -35,7 +35,7 @@ fn the_ternary_operator_of_ruby_is_explained() {
 fn a_symbol_may_end_with_a_question_mark() {
     ok(
         "s = :even?\nfn f(:even?) = 1\nfn f(_) = 2\nprint(s s == :even [:a? :b] {k: :c?} f(:even?) f(:even) text(:x?) to_json(:x?))",
-        ":even? false [:a?, :b] {k: :c?} 1 2 :x? \"x?\"",
+        ":even? false [:a? :b] {k: :c?} 1 2 :x? \"x?\"",
     );
     ok("print(match :ok? \n  :ok -> 1\n  :ok? -> 2\nend, \"{:a?}\", :a < :a?)", "2 :a? true");
     // A record key stays a key; `x?` and `even?` keep their meaning.
@@ -50,19 +50,19 @@ fn a_symbol_may_end_with_a_question_mark() {
 
 #[test]
 fn blocks_are_the_last_argument_of_a_call() {
-    ok("print([1 2 3].map do |x| x * 2 end)", "[2, 4, 6]");
-    ok("print(map([1 2]) do |x| x + 1 end)", "[2, 3]");
-    ok("[1, 2].each do |x|\n  print(x)\nend", "1\n2");
-    ok("print([1 2 3].filter { |x| x > 1 })", "[2, 3]");
+    ok("print([1 2 3].map do |x| x * 2 end)", "[2 4 6]");
+    ok("print(map([1 2]) do |x| x + 1 end)", "[2 3]");
+    ok("[1 2].each do |x|\n  print(x)\nend", "1\n2");
+    ok("print([1 2 3].filter { |x| x > 1 })", "[2 3]");
     ok("print([1 2 3].fold(0) do |acc x| acc + x end)", "6");
-    ok("print([[1 2] [3 4]].map do |[a b]| a * b end)", "[2, 12]");
+    ok("print([[1 2] [3 4]].map do |[a b]| a * b end)", "[2 12]");
     ok("print([{n: 1}].map { |{n}| n })", "[1]");
     ok("fn run(f) = f()\nprint(run do 42 end run { || 7 })", "42 7");
     // On several lines, with statements, and the chain goes on after `end`.
-    ok("print([1, 2].map do |x|\n  y = x * 10\n  y + 1\nend.sum)", "32");
-    ok("xs = [3, 1, 2]\n  .sort_by { |x| -x }\n  .map do |x| x * x end\n  .sum\nprint(xs)", "14");
+    ok("print([1 2].map do |x|\n  y = x * 10\n  y + 1\nend.sum)", "32");
+    ok("xs = [3 1 2]\n  .sort_by { |x| -x }\n  .map do |x| x * x end\n  .sum\nprint(xs)", "14");
     // Inside a text and inside brackets.
-    ok("print(\"{[1, 2].map { |x| x * 3 }}\")", "[3, 6]");
+    ok("print(\"{[1 2].map { |x| x * 3 }}\")", "[3 6]");
     ok("print(len([1 2].filter do |x| x > 1 end))", "1");
     // A block is a function: a pipe step too.
     ok("print([1 2] |> map do |x| -x end)", "[-1, -2]");
@@ -98,9 +98,9 @@ fn blocks_are_checked_like_functions() {
 
 #[test]
 fn a_dot_without_parentheses_reads_a_field_or_calls_a_function() {
-    ok("print([1 2 3].sum [3 1].sort \"hi\".upper [1 2].first [].is_empty)", "6 [1, 3] HI Some(1) true");
+    ok("print([1 2 3].sum [3 1].sort \"hi\".upper [1 2].first [].is_empty)", "6 [1 3] HI Some(1) true");
     // The field wins over the function.
-    ok("r = {sum: \"field\", len: 3}\nprint(r.sum r.len r.keys)", "field 3 [\"sum\", \"len\"]");
+    ok("r = {sum: \"field\" len: 3}\nprint(r.sum r.len r.keys)", "field 3 [\"sum\" \"len\"]");
     ok("type Shape = Circle(radius)\nfn area(s) = 3 * s.radius * s.radius\nprint(Circle(2).area Circle(2).radius)", "12 2");
     // A function of the file, a local one, a function value.
     ok("fn double(x) = x * 2\nprint(21.double)", "42");
@@ -119,17 +119,17 @@ fn a_dot_without_parentheses_reads_a_field_or_calls_a_function() {
 
 #[test]
 fn chains_go_on_over_several_lines() {
-    ok("total = [1, 2, 3, 4]\n  .filter(is_even)\n  # the squares\n  .map { |x| x * x }\n\n  .sum\nprint(total)", "20");
+    ok("total = [1 2 3 4]\n  .filter(is_even)\n  # the squares\n  .map { |x| x * x }\n\n  .sum\nprint(total)", "20");
     ok("print(\"  Ada  \"\n  .trim\n  .lower)", "ada");
 }
 
 #[test]
 fn names_ending_with_a_question_mark() {
     ok("fn adult?(p) = p.age >= 18\nada = {age: 36}\nprint(adult?(ada) ada.adult? is_even(4) is_odd(4))", "true true true false");
-    ok("print([1 2 3 4].filter(is_even) [1 2].contains(2) \"abc\".starts_with(\"a\") {a: 1}.contains(\"a\"))", "[2, 4] true true true");
+    ok("print([1 2 3 4].filter(is_even) [1 2].contains(2) \"abc\".starts_with(\"a\") {a: 1}.contains(\"a\"))", "[2 4] true true true");
     ok("fn small?(n) = n < 3\nprint([1 5].reject(small?) [1 5] |> filter(small?))", "[5] [1]");
     // A local function defined with `fn` and a name ending with `?`.
-    ok("fn f(xs)\n  fn big?(n) = n > 1\n  xs.filter(big?)\nend\nprint(f([1 2 3]))", "[2, 3]");
+    ok("fn f(xs)\n  fn big?(n) = n > 1\n  xs.filter(big?)\nend\nprint(f([1 2 3]))", "[2 3]");
     // `is_even` and the other names keep working.
     ok("print(is_even(2) is_empty([]))", "true true");
     // Only functions may have such a name.
@@ -165,16 +165,16 @@ fn unless_is_the_opposite_of_if() {
 
 #[test]
 fn symbols() {
-    ok("print(:ok :ok == :ok :a < :b type_of(:error) [:a :b])", ":ok true true Symbol [:a, :b]");
+    ok("print(:ok :ok == :ok :a < :b type_of(:error) [:a :b])", ":ok true true Symbol [:a :b]");
     ok(
         "fn label(s) = match s\n  :ok -> \"fine\"\n  :error -> \"bad\"\n  _ -> \"?\"\nend\nprint(label(:ok) label(:error) label(:x))",
         "fine bad ?",
     );
-    ok("print(text(:ok) \"{:ok}\" to_json({s: :ok}) sort([:b :a]))", ":ok :ok {\"s\": \"ok\"} [:a, :b]");
-    ok("[s, n] = [:k, 1]\nprint(s n)", ":k 1");
+    ok("print(text(:ok) \"{:ok}\" to_json({s: :ok}) sort([:b :a]))", ":ok :ok {\"s\": \"ok\"} [:a :b]");
+    ok("[s, n] = [:k 1]\nprint(s n)", ":k 1");
     // The `:` of a record stays the `:` of a record, with or without spaces.
-    ok("v = 2\nprint({a:v}, {a: :v}, {\"b\":v}, {type:v}, {x: 1, y:v})", "{a: 2} {a: :v} {b: 2} {type: 2} {x: 1, y: 2}");
-    ok("v = 3\nr = {\n  a:v,\n  b:\n    v,\n}\nprint(r)", "{a: 3, b: 3}");
+    ok("v = 2\nprint({a:v}, {a: :v}, {\"b\":v}, {type:v}, {x: 1, y:v})", "{a: 2} {a: :v} {b: 2} {type: 2} {x: 1 y: 2}");
+    ok("v = 3\nr = {\n  a:v,\n  b:\n    v,\n}\nprint(r)", "{a: 3 b: 3}");
     ok("v = 4\nprint(match {a: 1}\n  {a:x} -> x + v\nend)", "5");
     ok("v = 1\nprint(\"{ {a:v}.a }\")", "1");
     warns("s = :ok\nprint(s == \"ok\")", "W006");
@@ -201,8 +201,8 @@ fn ruby_names_of_the_library() {
     let r = rythme_lang("fr", &["-e", "print(upcase(\"a\"))"]);
     assert!(r.stderr.contains("`upcase` a été retiré dans Rythme 2.0 : utilisez `upper`"), "{}", r.stderr);
     // The Rythme names do the same.
-    ok("print([1 2 2].unique [1 2].len \" x \".trim \"a\".upper \"B\".lower)", "[1, 2] 2 x A b");
-    ok("print(reject([1 2 3] is_even) first([1 2 3] 2) last([1 2 3] 2) count([1 2]) sum([\"ab\" \"c\"] len))", "[1, 3] [1, 2] [2, 3] 2 3");
+    ok("print([1 2 2].unique [1 2].len \" x \".trim \"a\".upper \"B\".lower)", "[1 2] 2 x A b");
+    ok("print(reject([1 2 3] is_even) first([1 2 3] 2) last([1 2 3] 2) count([1 2]) sum([\"ab\" \"c\"] len))", "[1 3] [1 2] [2 3] 2 3");
     ok("enumerate([\"a\" \"b\"]).each do |[i x]| print(i x) end", "0 a\n1 b");
     ok("print(first(\"abc\" 2) last(\"abc\" 5))", "ab abc");
     // A program may use these names for itself, without a warning.
@@ -228,7 +228,7 @@ fn rythme_fix_writes_the_names_removed_in_two_point_zero() {
         "names = [\"ada\" \"alan\"]\nnames.each do |n|\n  print n.upper\nend\nprint(map(names upper) [1 2 3].filter(is_even).size)\ndebug(join([\"a\" \"b\"]))\nfn size(x) = 0\nprint(size(names))\n"
     );
     let r = rythme(&[file.to_str().unwrap()]);
-    assert_eq!(r.stdout, "ADA\nALAN\n[\"ADA\", \"ALAN\"] 0\n0\n", "{}", r.stderr);
+    assert_eq!(r.stdout, "ADA\nALAN\n[\"ADA\" \"ALAN\"] 0\n0\n", "{}", r.stderr);
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -291,16 +291,16 @@ fn a_call_without_parentheses_may_be_a_statement() {
 fn calls_without_parentheses() {
     ok("print \"Hello\"\nprint 1, \"a\", :ok", "Hello\n1 a :ok");
     ok("x = 3\ny = 4\nprint x, y\ntotal = x + y\nassert_eq total, 7\nprint total", "3 4\n7");
-    ok("[1, 2].each do |x| print x end\n[3].each { |x| print x * 2 }", "1\n2\n6");
+    ok("[1 2].each do |x| print x end\n[3].each { |x| print x * 2 }", "1\n2\n6");
     // The arguments are whole expressions; a new line may follow a comma.
-    ok("xs = [1, 2]\nprint xs.map { |x| x * 10 }, xs |> sum, if true then \"y\" else \"n\"\nprint 1,\n  2", "[10, 20] 3 y\n1 2");
+    ok("xs = [1 2]\nprint xs.map { |x| x * 10 }, xs |> sum, if true then \"y\" else \"n\"\nprint 1,\n  2", "[10 20] 3 y\n1 2");
     ok("print not false\nprint Some(1)\nprint fn(x) = x\nprint match 2\n  2 -> \"two\"\n  _ -> \"?\"\nend", "true\nSome(1)\n<fn>\ntwo");
     ok("fn twice(f x) = f(f(x))\nprint twice(fn(x) = x * 3 2)\nfn show(a b) = print(a b)\nshow \"sum\", 1 + 2", "18\nsum 3");
     // Names ending with `?`.
     ok("fn small?(n) = n < 10\nprint small?(3)\nprint \"x\".upper\nassert is_even(4)\nis_even 4\nprint :done", "true\nX\n:done");
     // A `do` block after the arguments is given to the call itself.
-    ok("fn each_twice(xs f) = xs.each do |x|\n  f(x)\n  f(x)\nend\neach_twice [1, 2] do |v|\n  print v * 10\nend", "10\n10\n20\n20");
-    ok("each [1, 2].map { |x| x + 1 } do |v| print v end", "2\n3");
+    ok("fn each_twice(xs f) = xs.each do |x|\n  f(x)\n  f(x)\nend\neach_twice [1 2] do |v|\n  print v * 10\nend", "10\n10\n20\n20");
+    ok("each [1 2].map { |x| x + 1 } do |v| print v end", "2\n3");
     // Statements only: inside blocks and functions too.
     ok("fn main()\n  print \"in\"\n  1\nend\nprint main()\ntest \"t\"\n  assert_eq 1, 1\nend", "in\n1");
     // The parentheses stay the same call.
@@ -311,7 +311,7 @@ fn calls_without_parentheses() {
 fn calls_without_parentheses_and_values_that_look_like_them() {
     // `-` after a space and right before a number or a name, and `[` after a
     // space: a call when the name is not a value of the code...
-    ok("print -1\nprint [1, 2]\nfn show(v) = print(v)\nshow -5\nshow [0]", "-1\n[1, 2]\n-5\n[0]");
+    ok("print -1\nprint [1 2]\nfn show(v) = print(v)\nshow -5\nshow [0]", "-1\n[1 2]\n-5\n[0]");
     // Not inside an argument: there, a name and `-` subtract.
     let r = fails("fn neg(v) = -v\nprint neg -5", "E005");
     assert!(r.stderr.contains("to call `neg`, write `neg(-x)`"), "{}", r.stderr);
@@ -370,7 +370,7 @@ fn calls_without_parentheses_in_results() {
     // After the `=` of a function, a lambda or a test, and in one-line blocks.
     ok("fn greet(n) = print \"Hi #{n}\"\ngreet \"Ada\"", "Hi Ada");
     ok("show = fn(x) = print \"x:\", x\nshow(1)\n[2].each(fn(v) = print v)", "x: 1\n2");
-    ok("[1, 2].each { |x| print x }\n[3].each do |x| print x * 2 end", "1\n2\n6");
+    ok("[1 2].each { |x| print x }\n[3].each do |x| print x * 2 end", "1\n2\n6");
     // A `do` block after the arguments goes to the call of the branch.
     ok("fn f(xs) = if xs == [] then print \"empty\" else each xs do |x| print x end\nf([1 2])\nf([])", "1\n2\nempty");
     // Inside brackets: `)` and `}` end the arguments, a comma does not.
@@ -427,15 +427,15 @@ fn a_name_given_a_value_elsewhere_is_not_called_without_parentheses() {
     let r = fails("show = fn(xs) = print(xs)\nshow [1]", "E005");
     assert!(!r.stderr.contains("W011"), "{}", r.stderr);
     // A syntax error there says it too.
-    let r = fails("fn show(xs) = print(xs)\nfn twice(show) = show * 2\nshow [1, 2]", "E001");
+    let r = fails("fn show(xs) = print(xs)\nfn twice(show) = show * 2\nshow [1 2]", "E001");
     assert!(r.stderr.contains("`show` is read as a value here, not called, because the code gives it a value (line 2)"), "{}", r.stderr);
     // Where the name is a value, or has none in the file, nothing is said.
-    ok("xs = [7, 8]\nfn f(x) = x -1\nprint(xs [0], f(3))\nprint [1, 2]\nprint -1", "7 2\n[1, 2]\n-1");
-    let r = rythme(&["-e", "xs = [7, 8]\nfn first(xs) = xs [0]\nprint(first(xs))"]);
+    ok("xs = [7 8]\nfn f(x) = x -1\nprint(xs [0], f(3))\nprint [1 2]\nprint -1", "7 2\n[1 2]\n-1");
+    let r = rythme(&["-e", "xs = [7 8]\nfn first(xs) = xs [0]\nprint(first(xs))"]);
     assert_eq!(r.stdout, "7\n");
     assert!(!r.stderr.contains("W011"), "{}", r.stderr);
     // The parentheses call it.
-    ok("fn show(xs) = print(xs)\nfn twice(show) = show * 2\nshow([1 2])", "[1, 2]");
+    ok("fn show(xs) = print(xs)\nfn twice(show) = show * 2\nshow([1 2])", "[1 2]");
     let r = rythme(&["explain", "W011"]);
     assert!(r.stdout.contains("W011 — Index or subtraction instead of a call"), "{}", r.stdout);
     let r = rythme_lang("fr", &["-e", "fn montre(xs) = print(xs)\nfn double(montre) = montre * 2\nmontre [1]"]);

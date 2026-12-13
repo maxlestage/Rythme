@@ -384,7 +384,7 @@ trasforma prima il tuo valore in un record, come {{kind: "Circle", radius: r}}"#
         ("the function `key` must give values of the same kind for every element: all numbers, or all texts...", "la funzione `key` deve dare valori dello stesso tipo per ogni elemento: tutti numeri, o tutti testi..."),
         ("`flatten` needs a list of lists, but it contains {}", "`flatten` richiede una lista di liste, ma contiene {}"),
         ("`from_entries` needs a list of [name, value] pairs, but it contains {}", "`from_entries` richiede una lista di coppie [nome, valore], ma contiene {}"),
-        ("each pair is a list of two elements whose name is a text, like [\"age\", 36]", "ogni coppia è una lista di due elementi il cui nome è un testo, come [\"age\", 36]"),
+        ("each pair is a list of two elements whose name is a text, like [\"age\" 36]", "ogni coppia è una lista di due elementi il cui nome è un testo, come [\"age\" 36]"),
         ("`unwrap` found `None`: there is no value", "`unwrap` ha trovato `None`: non c'è nessun valore"),
         ("handle the missing value with `match`, or give a default: `unwrap_or(x default)`", "gestisci il valore mancante con `match`, o dai un valore predefinito: `unwrap_or(x default)`"),
         ("`unwrap` found an error: {}", "`unwrap` ha trovato un errore: {}"),
@@ -405,7 +405,7 @@ trasforma prima il tuo valore in un record, come {{kind: "Circle", radius: r}}"#
         ("`{s}` is not a value here", "`{s}` qui non è un valore"),
         ("`{s}` is a function here", "`{s}` qui è una funzione"),
         ("because `{s}` is given a value here", "perché qui a `{s}` viene dato un valore"),
-        ("a call without parentheses, like `{s} [1, 2]` or `{s} -1`, is read so only when the file never gives `{s}` a value", "una chiamata senza parentesi, come `{s} [1, 2]` o `{s} -1`, viene letta così solo quando il file non dà mai un valore a `{s}`"),
+        ("a call without parentheses, like `{s} [1 2]` or `{s} -1`, is read so only when the file never gives `{s}` a value", "una chiamata senza parentesi, come `{s} [1 2]` o `{s} -1`, viene letta così solo quando il file non dà mai un valore a `{s}`"),
         ("the type `{name}` is part of Rythme", "il tipo `{name}` fa parte di Rythme"),
         ("give your type another name", "dai un altro nome al tuo tipo"),
         ("the type `{}` is already defined", "il tipo `{}` è già definito"),
@@ -1702,7 +1702,7 @@ example: rythme steps fibonacci.ry "fib(4)""#,
 esempio: rythme steps fibonacci.ry "fib(4)""#,
         ),
         // src/suggest.rs
-        ("to join two lists or two texts, use `+`: `[1, 2] + [3]`; for a list of lists, use `flatten`", "per unire due liste o due testi, usa `+`: `[1, 2] + [3]`; per una lista di liste, usa `flatten`"),
+        ("to join two lists or two texts, use `+`: `[1 2] + [3]`; for a list of lists, use `flatten`", "per unire due liste o due testi, usa `+`: `[1 2] + [3]`; per una lista di liste, usa `flatten`"),
         ("in Rythme, this is called `{rythme}`", "in Rythme, questo si chiama `{rythme}`"),
         ("booleans are written in lowercase: `true`", "i booleani si scrivono in minuscolo: `true`"),
         ("booleans are written in lowercase: `false`", "i booleani si scrivono in minuscolo: `false`"),
@@ -1854,7 +1854,7 @@ function. Programs are files ending with .ry.
   fn square(x) = x * x           # a function
   print(square(4))               # 16
 
-  [1, 2, 3, 4]
+  [1 2 3 4]
     |> filter(is_even)           # keep the even numbers
     |> map(square)               # square each one
     |> sum                       # add them up
@@ -1878,7 +1878,7 @@ una funzione. I programmi sono file che finiscono con .ry.
   fn square(x) = x * x           # una funzione
   print(square(4))               # 16
 
-  [1, 2, 3, 4]
+  [1 2 3 4]
     |> filter(is_even)           # tieni i numeri pari
     |> map(square)               # eleva ognuno al quadrato
     |> sum                       # sommali
@@ -1904,7 +1904,7 @@ Values
   {name: "Ada" age: 36}          records
   Some(3)   None                 a value that may be missing (Option)
   Ok(3)   Err("oops")            a result that may fail (Result)
-  1..5                           the list [1, 2, 3, 4, 5]
+  1..5                           the list [1 2 3 4 5]
 
 Names
   x = 5                          a name for a value; it never changes
@@ -1981,7 +1981,7 @@ Valori
   {name: "Ada" age: 36}          record
   Some(3)   None                 un valore che può mancare (Option)
   Ok(3)   Err("oops")            un risultato che può fallire (Result)
-  1..5                           la lista [1, 2, 3, 4, 5]
+  1..5                           la lista [1 2 3 4 5]
 
 Nomi
   x = 5                          un nome per un valore; non cambia mai
@@ -2072,7 +2072,7 @@ With a condition (a guard)
 
 Functions are values
   double = fn(x) = x * 2
-  [1 2 3] |> map(double)       # [2, 4, 6]
+  [1 2 3] |> map(double)       # [2 4 6]
   [1 2 3] |> map(fn(x) = x + 1)
 
 Pipes read from left to right
@@ -2119,7 +2119,7 @@ Con una condizione (una guardia)
 
 Le funzioni sono valori
   double = fn(x) = x * 2
-  [1 2 3] |> map(double)       # [2, 4, 6]
+  [1 2 3] |> map(double)       # [2 4 6]
   [1 2 3] |> map(fn(x) = x + 1)
 
 Le pipe si leggono da sinistra a destra
@@ -2149,15 +2149,15 @@ Ricorsione senza limiti
   numbers = [3 1 2]
   numbers[0]                     # 3 (the first; -1 is the last)
   len(numbers)                   # 3
-  1..5                           # [1, 2, 3, 4, 5]
-  [0 ..numbers]                 # [0, 3, 1, 2]   (.. inserts a whole list)
-  numbers + [9]                  # [3, 1, 2, 9]
+  1..5                           # [1 2 3 4 5]
+  [0 ..numbers]                 # [0 3 1 2]   (.. inserts a whole list)
+  numbers + [9]                  # [3 1 2 9]
 
 Work on the whole list (no loops needed)
-  map(numbers fn(x) = x * 10)            # [30, 10, 20]
-  filter(numbers fn(x) = x > 1)          # [3, 2]
+  map(numbers fn(x) = x * 10)            # [30 10 20]
+  filter(numbers fn(x) = x > 1)          # [3 2]
   fold(numbers 0 fn(acc x) = acc + x)  # 6
-  sort(numbers)                           # [1, 2, 3]
+  sort(numbers)                           # [1 2 3]
   numbers |> each(fn(x) = print(x))       # prints each element
 
 Safe access (never an error)
@@ -2165,15 +2165,15 @@ Safe access (never an error)
   get(numbers 10)               # None
 
 "Change" a list: you get a new list, the old one stays the same
-  set_at(numbers 0 9)          # [9, 1, 2]
-  insert_at(numbers 1 7)       # [3, 7, 1, 2]
-  remove_at(numbers, -1)         # [3, 1]
+  set_at(numbers 0 9)          # [9 1 2]
+  insert_at(numbers 1 7)       # [3 7 1 2]
+  remove_at(numbers, -1)         # [3 1]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
-  chunks([1 2 3 4 5] 2)              # [[1, 2], [3, 4], [5]]
-  windows([1 2 3] 2)                   # [[1, 2], [2, 3]]
-  0..10 |> step_by(5)                     # [0, 5, 10]
+  chunks([1 2 3 4 5] 2)              # [[1 2] [3 4] [5]]
+  windows([1 2 3] 2)                   # [[1 2] [2 3]]
+  0..10 |> step_by(5)                     # [0 5 10]
 
 Take a list apart with patterns
   match numbers
@@ -2187,15 +2187,15 @@ All the functions: rythme help builtins"#,
   numbers = [3 1 2]
   numbers[0]                     # 3 (il primo; -1 è l'ultimo)
   len(numbers)                   # 3
-  1..5                           # [1, 2, 3, 4, 5]
-  [0 ..numbers]                 # [0, 3, 1, 2]   (.. inserisce un'intera lista)
-  numbers + [9]                  # [3, 1, 2, 9]
+  1..5                           # [1 2 3 4 5]
+  [0 ..numbers]                 # [0 3 1 2]   (.. inserisce un'intera lista)
+  numbers + [9]                  # [3 1 2 9]
 
 Lavorare sull'intera lista (non servono cicli)
-  map(numbers fn(x) = x * 10)            # [30, 10, 20]
-  filter(numbers fn(x) = x > 1)          # [3, 2]
+  map(numbers fn(x) = x * 10)            # [30 10 20]
+  filter(numbers fn(x) = x > 1)          # [3 2]
   fold(numbers 0 fn(acc x) = acc + x)  # 6
-  sort(numbers)                           # [1, 2, 3]
+  sort(numbers)                           # [1 2 3]
   numbers |> each(fn(x) = print(x))       # stampa ogni elemento
 
 Accesso sicuro (mai un errore)
@@ -2203,15 +2203,15 @@ Accesso sicuro (mai un errore)
   get(numbers 10)               # None
 
 "Cambiare" una lista: ottieni una nuova lista, quella vecchia resta uguale
-  set_at(numbers 0 9)          # [9, 1, 2]
-  insert_at(numbers 1 7)       # [3, 7, 1, 2]
-  remove_at(numbers, -1)         # [3, 1]
+  set_at(numbers 0 9)          # [9 1 2]
+  insert_at(numbers 1 7)       # [3 7 1 2]
+  remove_at(numbers, -1)         # [3 1]
 
 Pezzi di una lista
   take_while(numbers fn(x) = x > 2)      # [3]
-  chunks([1 2 3 4 5] 2)              # [[1, 2], [3, 4], [5]]
-  windows([1 2 3] 2)                   # [[1, 2], [2, 3]]
-  0..10 |> step_by(5)                     # [0, 5, 10]
+  chunks([1 2 3 4 5] 2)              # [[1 2] [3 4] [5]]
+  windows([1 2 3] 2)                   # [[1 2] [2 3]]
+  0..10 |> step_by(5)                     # [0 5 10]
 
 Scomporre una lista con i pattern
   match numbers
@@ -2230,7 +2230,7 @@ Tutte le funzioni: rythme help builtins"#,
   "a" + "b"                      # "ab"
   len("été")                     # 3 (characters, accents included)
   upper("abc")   lower("ABC")   trim("  x  ")
-  split("a,b,c" ",")            # ["a", "b", "c"]
+  split("a,b,c" ",")            # ["a" "b" "c"]
   join(["a" "b"] "-")          # "a-b"
   replace("2024" "4" "5")      # "2025"
   contains("hello" "ell")       # true
@@ -2241,10 +2241,10 @@ Tutte le funzioni: rythme help builtins"#,
   int("42")                      # 42
   parse_int("x42")               # Err(...): a conversion that cannot crash
   trim_start("  x")   trim_end("x  ")
-  words("Hi, you!")              # ["Hi", "you"]
+  words("Hi, you!")              # ["Hi" "you"]
   equals_ignore_case("Ada" "ADA")          # true
   format_number(1234.5 2)       # "1,234.50"   (with "fr": "1 234,50")
-  find_all("3 cats, 12 dogs" "[0-9]+")     # ["3", "12"]  (regexes: rythme help regex)
+  find_all("3 cats, 12 dogs" "[0-9]+")     # ["3" "12"]  (regexes: rythme help regex)
 
 Special characters: \n (new line), \t (tab), \r (carriage return),
 \0 (null character), \" (quote), \\ (backslash), \{ and \} (braces, because
@@ -2257,7 +2257,7 @@ Special characters: \n (new line), \t (tab), \r (carriage return),
   "a" + "b"                      # "ab"
   len("été")                     # 3 (caratteri, accenti compresi)
   upper("abc")   lower("ABC")   trim("  x  ")
-  split("a,b,c" ",")            # ["a", "b", "c"]
+  split("a,b,c" ",")            # ["a" "b" "c"]
   join(["a" "b"] "-")          # "a-b"
   replace("2024" "4" "5")      # "2025"
   contains("hello" "ell")       # true
@@ -2268,10 +2268,10 @@ Special characters: \n (new line), \t (tab), \r (carriage return),
   int("42")                      # 42
   parse_int("x42")               # Err(...): una conversione che non può andare in crash
   trim_start("  x")   trim_end("x  ")
-  words("Hi, you!")              # ["Hi", "you"]
+  words("Hi, you!")              # ["Hi" "you"]
   equals_ignore_case("Ada" "ADA")          # true
   format_number(1234.5 2)       # "1,234.50"   (con "fr": "1 234,50")
-  find_all("3 cats, 12 dogs" "[0-9]+")     # ["3", "12"]  (regex: rythme help regex)
+  find_all("3 cats, 12 dogs" "[0-9]+")     # ["3" "12"]  (regex: rythme help regex)
 
 Caratteri speciali: \n (a capo), \t (tabulazione), \r (ritorno carrello),
 \0 (carattere nullo), \" (virgolette), \\ (barra rovesciata), \{ e \} (graffe,
@@ -2295,14 +2295,14 @@ Take apart
 
 Useful functions
   keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
-  entries(ada)                   # [["name", "Ada"], ["born", 1815]]
+  entries(ada)                   # [["name" "Ada"] ["born" 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
 Records as dictionaries
   counts = {apple: 2}
-  put(counts "pear" 5)         # {apple: 2, pear: 5}
+  put(counts "pear" 5)         # {apple: 2 pear: 5}
   map_values(counts fn(n) = n * 10)      # {apple: 20}
-  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2, b: 1}
+  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2 b: 1}
   For keys that are not names (numbers, lists...), use a dict: rythme help dicts
 
 JSON, the format of data on the web
@@ -2324,14 +2324,14 @@ Scomporre
 
 Funzioni utili
   keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
-  entries(ada)                   # [["name", "Ada"], ["born", 1815]]
+  entries(ada)                   # [["name" "Ada"] ["born" 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
 Record come dizionari
   counts = {apple: 2}
-  put(counts "pear" 5)         # {apple: 2, pear: 5}
+  put(counts "pear" 5)         # {apple: 2 pear: 5}
   map_values(counts fn(n) = n * 10)      # {apple: 20}
-  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2, b: 1}
+  group_by(["a" "b" "a"] fn(x) = x) |> map_values(len)   # {a: 2 b: 1}
   Per chiavi che non sono nomi (numeri, liste...), usa un dizionario: rythme help dicts
 
 JSON, il formato dei dati sul web
@@ -2344,7 +2344,7 @@ JSON, il formato dei dati sul web
 A dict (dictionary) gives a value for each key. Keys can be any value but
 functions: numbers, texts, lists, records... They are kept in order.
   ages = dict([["Ada" 36] ["Alan" 41]])
-  ages                           # dict("Ada" => 36, "Alan" => 41)
+  ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36 (an error if the key is missing)
   get(ages "Bob")               # None: an Option, never an error
   grid = dict([[[0 0] "start"]])   # a list as a key
@@ -2360,7 +2360,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
   union(a b)                    # both; for a key in both, b's value wins
 
 A set holds values without repetition, in order.
-  s = set([3 1 3])             # set(1, 3)
+  s = set([3 1 3])             # set(1 3)
   contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
@@ -2374,7 +2374,7 @@ Un dizionario (dict) dà un valore per ogni chiave. Le chiavi possono essere
 qualsiasi valore tranne le funzioni: numeri, testi, liste, record... Sono
 tenute in ordine.
   ages = dict([["Ada" 36] ["Alan" 41]])
-  ages                           # dict("Ada" => 36, "Alan" => 41)
+  ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36 (un errore se la chiave manca)
   get(ages "Bob")               # None: un Option, mai un errore
   grid = dict([[[0 0] "start"]])   # una lista come chiave
@@ -2390,7 +2390,7 @@ I dizionari non cambiano mai: le funzioni ne danno uno nuovo, velocemente (in O(
   union(a b)                    # entrambi; per una chiave in tutti e due, vince il valore di b
 
 Un insieme contiene valori senza ripetizioni, in ordine.
-  s = set([3 1 3])             # set(1, 3)
+  s = set([3 1 3])             # set(1 3)
   contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: una lista
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
@@ -2648,7 +2648,7 @@ Run them:
   rythme test .                     of every .ry file of a folder (and below)
   rythme test . --filter double     only the tests whose name contains "double"
   rythme test . --watch             again each time a file changes (Ctrl+C stops)
-  rythme test my_file.ry -- a b     with `args()` giving ["a", "b"]
+  rythme test my_file.ry -- a b     with `args()` giving ["a" "b"]
   rythme test                       in a project: its files with tests
 
 While testing, top-level expressions such as print(...) are not run: the
@@ -2683,7 +2683,7 @@ Eseguili:
   rythme test .                     di ogni file .ry di una cartella (e sottocartelle)
   rythme test . --filter double     solo i test il cui nome contiene "double"
   rythme test . --watch             di nuovo ogni volta che un file cambia (Ctrl+C ferma)
-  rythme test my_file.ry -- a b     con `args()` che dà ["a", "b"]
+  rythme test my_file.ry -- a b     con `args()` che dà ["a" "b"]
   rythme test                       in un progetto: i suoi file con test
 
 Durante i test, le espressioni al livello principale come print(...) non
@@ -2799,26 +2799,26 @@ Files and folders (relative paths start in the current folder)
   write_file("out.txt" "hi")    # Ok(()), replaces the content
   append_file("log.txt" "done\n")
   file_exists("notes.txt")       # true or false
-  file_info("notes.txt")         # Ok({is_folder: false, size: 11}), in bytes
-  list_folder(".")               # Ok(["notes.txt", "photos"]), in order
+  file_info("notes.txt")         # Ok({is_folder: false size: 11}), in bytes
+  list_folder(".")               # Ok(["notes.txt" "photos"]), in order
   create_folder("backup/2024")   # Ok(()), with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
 
 Paths that work on Linux, macOS and Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
-  split_path("/home/ada/notes.txt")      # ["/", "home", "ada", "notes.txt"]
+  split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
   split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
 
 The command line: rythme tool.ry --verbose --name=Ada notes.txt
-  args()                         # ["--verbose", "--name=Ada", "notes.txt"]
-  options()                      # Ok({args: ["notes.txt"], verbose: true, name: "Ada"})
+  args()                         # ["--verbose" "--name=Ada" "notes.txt"]
+  options()                      # Ok({args: ["notes.txt"] verbose: true name: "Ada"})
   opts = unwrap(options())
   name = unwrap_or(get(opts "name") "World")   # an option that may be missing
   env("HOME")                    # Some("/home/ada") or None
 
 The standard input: rythme count.ry < names.txt
   input("Name? ")                # one line
-  input_lines()                  # Ok(["Ada", "Alan"]): every line until the end
+  input_lines()                  # Ok(["Ada" "Alan"]): every line until the end
 
 Exit codes, for the scripts that run your program
   0    everything went well (also at the end of the program)
@@ -2839,26 +2839,26 @@ File e cartelle (i percorsi relativi partono dalla cartella corrente)
   write_file("out.txt" "hi")    # Ok(()), sostituisce il contenuto
   append_file("log.txt" "done\n")
   file_exists("notes.txt")       # true o false
-  file_info("notes.txt")         # Ok({is_folder: false, size: 11}), in byte
-  list_folder(".")               # Ok(["notes.txt", "photos"]), in ordine
+  file_info("notes.txt")         # Ok({is_folder: false size: 11}), in byte
+  list_folder(".")               # Ok(["notes.txt" "photos"]), in ordine
   create_folder("backup/2024")   # Ok(()), con le cartelle mancanti intorno
   delete_file("old.txt")         # Ok(()); mai una cartella
 
 Percorsi che funzionano su Linux, macOS e Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
-  split_path("/home/ada/notes.txt")      # ["/", "home", "ada", "notes.txt"]
+  split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
   split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
 
 La riga di comando: rythme tool.ry --verbose --name=Ada notes.txt
-  args()                         # ["--verbose", "--name=Ada", "notes.txt"]
-  options()                      # Ok({args: ["notes.txt"], verbose: true, name: "Ada"})
+  args()                         # ["--verbose" "--name=Ada" "notes.txt"]
+  options()                      # Ok({args: ["notes.txt"] verbose: true name: "Ada"})
   opts = unwrap(options())
   name = unwrap_or(get(opts "name") "World")   # un'opzione che può mancare
   env("HOME")                    # Some("/home/ada") o None
 
 L'input standard: rythme count.ry < names.txt
   input("Name? ")                # una riga
-  input_lines()                  # Ok(["Ada", "Alan"]): tutte le righe fino alla fine
+  input_lines()                  # Ok(["Ada" "Alan"]): tutte le righe fino alla fine
 
 Codici di uscita, per gli script che eseguono il tuo programma
   0    è andato tutto bene (anche alla fine del programma)
@@ -2945,19 +2945,19 @@ pacchetti per nome e condividere i tuoi: `rythme help packages`."#,
 
 A date is a record: {year, month, day}, with hour, minute and second for a
 moment of the day, and offset (minutes ahead of UTC) when it is known.
-  today()                        # {year: 2026, month: 10, day: 18}
+  today()                        # {year: 2026 month: 10 day: 18}
   now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
 Text and back, in the ISO 8601 form
-  parse_date("2024-02-29")       # Ok({year: 2024, month: 2, day: 29})
+  parse_date("2024-02-29")       # Ok({year: 2024 month: 2 day: 29})
   parse_date("2024-02-30")       # Err("... February 2024 ...")
   parse_date("2024-02-29T13:05:00+01:00")    # with a time and an offset
   format_date({year: 2024 month: 2 day: 29 hour: 9})   # "2024-02-29T09:00:00"
 
 Calendar arithmetic (leap years and month lengths included)
-  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024, month: 2, day: 29}
+  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024 month: 2 day: 29}
   add_seconds(now() 3600)       # in one hour
   days_between(today() {year: 2027 month: 1 day: 1})   # days left
   seconds_between(a b)          # negative when b is before a
@@ -2973,19 +2973,19 @@ gives seconds since 1970 as a Float, to measure durations."#,
 
 Una data è un record: {year, month, day}, con hour, minute e second per un
 momento della giornata, e offset (minuti in avanti rispetto a UTC) quando è noto.
-  today()                        # {year: 2026, month: 10, day: 18}
+  today()                        # {year: 2026 month: 10 day: 18}
   now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
 Testo e ritorno, nel formato ISO 8601
-  parse_date("2024-02-29")       # Ok({year: 2024, month: 2, day: 29})
+  parse_date("2024-02-29")       # Ok({year: 2024 month: 2 day: 29})
   parse_date("2024-02-30")       # Err("... febbraio 2024 ...")
   parse_date("2024-02-29T13:05:00+01:00")    # con un orario e uno scarto
   format_date({year: 2024 month: 2 day: 29 hour: 9})   # "2024-02-29T09:00:00"
 
 Aritmetica del calendario (anni bisestili e lunghezze dei mesi compresi)
-  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024, month: 2, day: 29}
+  add_days({year: 2024 month: 2 day: 28} 1)     # {year: 2024 month: 2 day: 29}
   add_seconds(now() 3600)       # tra un'ora
   days_between(today() {year: 2027 month: 1 day: 1})   # giorni che mancano
   seconds_between(a b)          # negativo quando b è prima di a
@@ -3007,13 +3007,13 @@ more than (length of the text) × (size of the regex).
 
   matches("2024" "[0-9]+")                  # true: the WHOLE text matches
   find_first("tel: 06 12" "[0-9]+")         # Some("06"): the first piece
-  find_all("3 cats, 12 dogs" "[0-9]+")      # ["3", "12"]
-  split_by("a, b;c" "[,;] *")               # ["a", "b", "c"]
+  find_all("3 cats, 12 dogs" "[0-9]+")      # ["3" "12"]
+  split_by("a, b;c" "[,;] *")               # ["a" "b" "c"]
   replace_all("a cat" "\\b\\w" upper)      # "A Cat" (a function for each piece)
   replace_all("29/02/2024" "(\\d+)/(\\d+)/(\\d+)" "$3-$2-$1")   # "2024-02-29"
-  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02", "2024", "02"])
+  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02" "2024" "02"])
   named_captures("2024-02" "(?<year>[0-9]+)-(?<month>[0-9]+)")
-                                             # Some({year: "2024", month: "02"})
+                                             # Some({year: "2024" month: "02"})
 
 What a regex can say
   abc          these characters, in this order
@@ -3046,13 +3046,13 @@ mai più di (lunghezza del testo) × (dimensione della regex).
 
   matches("2024" "[0-9]+")                  # true: TUTTO il testo corrisponde
   find_first("tel: 06 12" "[0-9]+")         # Some("06"): il primo pezzo
-  find_all("3 cats, 12 dogs" "[0-9]+")      # ["3", "12"]
-  split_by("a, b;c" "[,;] *")               # ["a", "b", "c"]
+  find_all("3 cats, 12 dogs" "[0-9]+")      # ["3" "12"]
+  split_by("a, b;c" "[,;] *")               # ["a" "b" "c"]
   replace_all("a cat" "\\b\\w" upper)      # "A Cat" (una funzione per ogni pezzo)
   replace_all("29/02/2024" "(\\d+)/(\\d+)/(\\d+)" "$3-$2-$1")   # "2024-02-29"
-  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02", "2024", "02"])
+  captures("2024-02" "([0-9]+)-([0-9]+)")   # Some(["2024-02" "2024" "02"])
   named_captures("2024-02" "(?<year>[0-9]+)-(?<month>[0-9]+)")
-                                             # Some({year: "2024", month: "02"})
+                                             # Some({year: "2024" month: "02"})
 
 Cosa può dire una regex
   abc          questi caratteri, in quest'ordine
@@ -3444,7 +3444,7 @@ What is different
   no loops        each, map, filter, fold, or a function that calls itself
   case/when       match value ... end, one case per line: pattern -> result
   hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
-                  records {name: "Ada", age: 36}
+                  records {name: "Ada" age: 36}
 
 Calls without parentheses
   A statement that starts with a name, followed on its line by the start of
@@ -3536,7 +3536,7 @@ Cosa cambia
   cicli           niente cicli: each, map, filter, fold, o una funzione che chiama se stessa
   case/when       match valore ... end, un caso per riga: pattern -> risultato
   hash            dict([[:ada 36]]) (chiavi di ogni tipo, simboli compresi), o
-                  record {name: "Ada", age: 36}
+                  record {name: "Ada" age: 36}
 
 Chiamate senza parentesi
   Un'istruzione che inizia con un nome, seguito sulla sua riga dall'inizio di
@@ -3581,10 +3581,10 @@ day has a short equivalent:
   names = ["Ada" "Grace" "Alan"]
   names.each(fn(n) = print("Hi {n}!"))
 
-  [3, 1, 2]
+  [3 1 2]
     .filter(fn(x) = x > 1)
     .map(fn(x) = x * 10)
-    .sort()                      # [20, 30]
+    .sort()                      # [20 30]
 
   person = {name: "Ada" langs: ["fr"]}
   older = {..person age: 36}    # {...person, age: 36}
@@ -3656,10 +3656,10 @@ giorno ha un equivalente breve:
   names = ["Ada" "Grace" "Alan"]
   names.each(fn(n) = print("Hi {n}!"))
 
-  [3, 1, 2]
+  [3 1 2]
     .filter(fn(x) = x > 1)
     .map(fn(x) = x * 10)
-    .sort()                      # [20, 30]
+    .sort()                      # [20 30]
 
   person = {name: "Ada" langs: ["fr"]}
   older = {..person age: 36}    # {...person, age: 36}
@@ -6190,7 +6190,7 @@ end
             r#"# Exercise 13 · The list functions  ★★☆
 #
 # Most work on lists needs no recursion: the built-in functions do it.
-# `1..5` is the list [1, 2, 3, 4, 5]; `map(list f)` applies f to each
+# `1..5` is the list [1 2 3 4 5]; `map(list f)` applies f to each
 # element; `filter(list f)` keeps the elements for which f gives true;
 # `sum`, `len`, `sort`, `reverse`, `take`... `rythme help lists` shows them.
 #
@@ -6249,7 +6249,7 @@ end
             r#"# Esercizio 13 · Le funzioni delle liste  ★★☆
 #
 # La maggior parte del lavoro sulle liste non richiede ricorsione: lo fanno
-# le funzioni predefinite. `1..5` è la lista [1, 2, 3, 4, 5]; `map(list f)`
+# le funzioni predefinite. `1..5` è la lista [1 2 3 4 5]; `map(list f)`
 # applica f a ogni elemento; `filter(list f)` tiene gli elementi per cui f dà
 # true; `sum`, `len`, `sort`, `reverse`, `take`... `rythme help lists` le mostra.
 #
@@ -6552,7 +6552,7 @@ end
 #   - `longest_word(words)`: the longest word (the first one if several
 #     have the same length; "" for an empty list);
 #   - `to_number(digits)`: the number written with these digits
-#     ([1, 2, 3] gives 123);
+#     ([1 2 3] gives 123);
 #   - `count_where(list f)`: how many elements give true with f (without
 #     `count` or `filter`).
 #
@@ -6610,7 +6610,7 @@ end
 #   - `longest_word(words)`: la parola più lunga (la prima se più parole
 #     hanno la stessa lunghezza; "" per una lista vuota);
 #   - `to_number(digits)`: il numero scritto con queste cifre
-#     ([1, 2, 3] dà 123);
+#     ([1 2 3] dà 123);
 #   - `count_where(list f)`: quanti elementi danno true con f (senza
 #     `count` né `filter`).
 #
@@ -6663,7 +6663,7 @@ end
 #
 # `x |> f(a)` means `f(x a)`: the value on the left becomes the first
 # argument. Steps are read from left to right, in the order they happen:
-#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10 20 30]
 # A line that starts with `|>` continues the line before.
 #
 # Statement
@@ -6718,7 +6718,7 @@ end
 # `x |> f(a)` significa `f(x a)`: il valore a sinistra diventa il primo
 # argomento. I passi si leggono da sinistra a destra, nell'ordine in cui
 # avvengono:
-#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10, 20, 30]
+#   [3 1 2] |> sort |> map(fn(x) = x * 10)        # [10 20 30]
 # Una riga che inizia con `|>` continua la riga precedente.
 #
 # Consegna
@@ -7119,7 +7119,7 @@ end
 #   - `best(students)`: the name of the student with the best score;
 #   - `ranking(students)`: the names, from the best score to the lowest;
 #   - `group_sizes(students)`: a record that gives, for each group, how
-#     many students are in it (`{A: 2, B: 1}`).
+#     many students are in it (`{A: 2 B: 1}`).
 #
 # Hints
 #   1. `filter` then `map(fn(s) = s.name)`.
@@ -7175,7 +7175,7 @@ test "group sizes" = assert_eq(group_sizes(classroom) {A: 3 B: 2})
 #   - `best(students)`: il nome dello studente con il punteggio migliore;
 #   - `ranking(students)`: i nomi, dal punteggio migliore al più basso;
 #   - `group_sizes(students)`: un record che dà, per ogni gruppo, quanti
-#     studenti ci sono (`{A: 2, B: 1}`).
+#     studenti ci sono (`{A: 2 B: 1}`).
 #
 # Suggerimenti
 #   1. `filter` poi `map(fn(s) = s.name)`.
@@ -7346,7 +7346,7 @@ test "area totale" = assert_eq(total_area([Rect(2 3) Square(2) Rect(1 1)]) 11)
 #     then Red, then Green again;
 #   - `can_go(light)`: true only for Green;
 #   - `describe(list)`: "empty" for [], "one: 7" for [7], "two: 1 and 2"
-#     for [1, 2], and "many, starting with 5" for longer lists;
+#     for [1 2], and "many, starting with 5" for longer lists;
 #   - `greeting(person)`: for a record with a `title` field,
 #     "Hello, Dr Hopper"; otherwise, with only `name`, "Hello, Grace".
 #
@@ -7412,7 +7412,7 @@ end
 #     Red, poi di nuovo Green;
 #   - `can_go(light)`: true solo per Green;
 #   - `describe(list)`: "vuota" per [], "uno: 7" per [7], "due: 1 e 2"
-#     per [1, 2], e "molti, a partire da 5" per le liste più lunghe;
+#     per [1 2], e "molti, a partire da 5" per le liste più lunghe;
 #   - `greeting(person)`: per un record con un campo `title`,
 #     "Ciao, Dr Hopper"; altrimenti, con solo `name`, "Ciao, Grace".
 #
@@ -8015,7 +8015,7 @@ end
 # Statement
 #   - `add_texts(a b)`: the sum of the two numbers written in a and b,
 #     as `Ok(sum)`, or the error of `parse_int`;
-#   - `parse_point(text)`: for "3,4", `Ok({x: 3, y: 4})`; the error
+#   - `parse_point(text)`: for "3,4", `Ok({x: 3 y: 4})`; the error
 #     `Err("expected x,y")` if the text does not have exactly two parts
 #     separated by a comma, or the error of `parse_int` for a part that is
 #     not a number;
@@ -8083,7 +8083,7 @@ end
 # Consegna
 #   - `add_texts(a b)`: la somma dei due numeri scritti in a e b, come
 #     `Ok(sum)`, o l'errore di `parse_int`;
-#   - `parse_point(text)`: per "3,4", `Ok({x: 3, y: 4})`; l'errore
+#   - `parse_point(text)`: per "3,4", `Ok({x: 3 y: 4})`; l'errore
 #     `Err("atteso x,y")` se il testo non ha esattamente due parti separate
 #     da una virgola, o l'errore di `parse_int` per una parte che non è un
 #     numero;
@@ -8158,7 +8158,7 @@ end
 #     "word: count".
 #
 # Hints
-#   1. `replace` four times (or `fold` over the list [".", ",", "!", "?"]),
+#   1. `replace` four times (or `fold` over the list ["." "," "!" "?"]),
 #      then `lower` and `split`.
 #   2. `group_by(words fn(w) = w)` gives a record `{word: [word word]}`,
 #      and `entries(record)` the list of its `[name value]` pairs.
@@ -8214,7 +8214,7 @@ test "report" = assert_eq(report(poem 3) "the: 4\ncat: 2\ndog: 2")
 #     come "parola: conteggio".
 #
 # Suggerimenti
-#   1. `replace` quattro volte (o `fold` sulla lista [".", ",", "!", "?"]),
+#   1. `replace` quattro volte (o `fold` sulla lista ["." "," "!" "?"]),
 #      poi `lower` e `split`.
 #   2. `group_by(words fn(w) = w)` dà un record `{word: [word word]}`,
 #      e `entries(record)` la lista delle sue coppie `[name value]`.
@@ -8394,7 +8394,7 @@ end
         ("a record, like the first row", "un record, come la prima riga"),
         ("a list of fields", "una lista di campi"),
         ("`csv_format`: row {number} must be {wanted}, but it is {got}", "`csv_format`: la riga {number} deve essere {wanted}, ma è {got}"),
-        ("`csv_format` takes a list of rows: lists of fields ([[\"name\", \"age\"], [\"Ada\", 36]]) or records ([{{name: \"Ada\", age: 36}}])", "`csv_format` prende una lista di righe: liste di campi ([[\"name\", \"age\"], [\"Ada\", 36]]) o record ([{{name: \"Ada\", age: 36}}])"),
+        ("`csv_format` takes a list of rows: lists of fields ([[\"name\" \"age\"] [\"Ada\" 36]]) or records ([{{name: \"Ada\", age: 36}}])", "`csv_format` prende una lista di righe: liste di campi ([[\"name\" \"age\"] [\"Ada\" 36]]) o record ([{{name: \"Ada\", age: 36}}])"),
         // src/main.rs
         ("the seed must be a whole number, like `rythme run --seed 42 game.ry`, not `{v}`", "il seme deve essere un numero intero, come `rythme run --seed 42 game.ry`, non `{v}`"),
         ("`--seed` needs a whole number, like `rythme run --seed 42 game.ry`", "`--seed` richiede un numero intero, come `rythme run --seed 42 game.ry`"),
@@ -8410,8 +8410,8 @@ end
 A CSV text is a table: one row per line, its fields separated by commas.
 Every spreadsheet (LibreOffice, Excel, Google Sheets...) opens and saves it.
 
-  csv_parse("name,age\nAda,36")              # Ok([["name", "age"], ["Ada", "36"]])
-  csv_records("name,age\nAda,36")            # Ok([{name: "Ada", age: "36"}])
+  csv_parse("name,age\nAda,36")              # Ok([["name" "age"] ["Ada" "36"]])
+  csv_records("name,age\nAda,36")            # Ok([{name: "Ada" age: "36"}])
   csv_format([["name" "age"] ["Ada" 36]]) # "name,age\nAda,36\n"
   csv_format([{name: "Ada" age: 36}])       # the same text: records give a header
 
@@ -8436,7 +8436,7 @@ The rules (RFC 4180)
 Another separator: the last argument
   ";" (spreadsheets in French, where the comma is the decimal point), "\t"
   (tabs), "|"...
-  csv_parse("a;b" ";")                      # Ok([["a", "b"]])
+  csv_parse("a;b" ";")                      # Ok([["a" "b"]])
   csv_format(rows ";")
 
 A text that is not valid CSV gives Err, which says where (line and column):
@@ -8447,8 +8447,8 @@ Un testo CSV è una tabella: una riga per riga di testo, i campi separati da
 virgole. Ogni foglio di calcolo (LibreOffice, Excel, Google Sheets...) lo
 apre e lo salva.
 
-  csv_parse("name,age\nAda,36")              # Ok([["name", "age"], ["Ada", "36"]])
-  csv_records("name,age\nAda,36")            # Ok([{name: "Ada", age: "36"}])
+  csv_parse("name,age\nAda,36")              # Ok([["name" "age"] ["Ada" "36"]])
+  csv_records("name,age\nAda,36")            # Ok([{name: "Ada" age: "36"}])
   csv_format([["name" "age"] ["Ada" 36]]) # "name,age\nAda,36\n"
   csv_format([{name: "Ada" age: 36}])       # lo stesso testo: i record danno un'intestazione
 
@@ -8473,7 +8473,7 @@ Le regole (RFC 4180)
 Un altro separatore: l'ultimo argomento
   ";" (fogli di calcolo in francese, dove la virgola è il separatore
   decimale), "\t" (tabulazioni), "|"...
-  csv_parse("a;b" ";")                      # Ok([["a", "b"]])
+  csv_parse("a;b" ";")                      # Ok([["a" "b"]])
   csv_format(rows ";")
 
 Un testo che non è CSV valido dà Err, che dice dove (riga e colonna):
@@ -8937,7 +8937,7 @@ Cursor e gli altri: vedi il manuale, sezione 7.10."#,
         ("`{f}` expects a list of numbers as argument {pos}, but its element {k} is {got}", "`{f}` si aspetta una lista di numeri come argomento {pos}, ma il suo elemento {k} è {got}"),
         ("a text is not a number: `parse_float(text)` reads one", "un testo non è un numero: `parse_float(text)` ne legge uno"),
         ("`{f}` expects a matrix (a list of rows, each a list of numbers) as argument {pos}, but its row {r} is {got}", "`{f}` si aspetta una matrice (una lista di righe, ognuna una lista di numeri) come argomento {pos}, ma la sua riga {r} è {got}"),
-        ("a matrix of 2 rows and 3 columns: [[1, 2, 3], [4, 5, 6]]", "una matrice di 2 righe e 3 colonne: [[1, 2, 3], [4, 5, 6]]"),
+        ("a matrix of 2 rows and 3 columns: [[1 2 3] [4 5 6]]", "una matrice di 2 righe e 3 colonne: [[1 2 3] [4 5 6]]"),
         ("`{f}`: argument {pos} is not a matrix: its row 0 has {cols} number(s), but its row {r} has {n}", "`{f}`: l'argomento {pos} non è una matrice: la sua riga 0 ha {cols} numero/i, ma la sua riga {r} ne ha {n}"),
         ("every row of a matrix has the same length", "ogni riga di una matrice ha la stessa lunghezza"),
         ("`{f}` expects a matrix of numbers as argument {pos}, but its row {r} holds {got} at position {k}", "`{f}` si aspetta una matrice di numeri come argomento {pos}, ma la sua riga {r} contiene {got} in posizione {k}"),
@@ -8945,7 +8945,7 @@ Cursor e gli altri: vedi il manuale, sezione 7.10."#,
         ("a {n}×{c} matrix", "una matrice {n}×{c}"),
         ("a list of {n} element(s)", "una lista di {n} elemento/i"),
         ("`{f}` needs two values of the same shape, but got {a} and {b}", "`{f}` richiede due valori della stessa forma, ma ha ricevuto {a} e {b}"),
-        ("`shape(x)` gives the shape of a vector or a matrix: [3] or [2, 3]", "`shape(x)` dà la forma di un vettore o di una matrice: [3] o [2, 3]"),
+        ("`shape(x)` gives the shape of a vector or a matrix: [3] or [2 3]", "`shape(x)` dà la forma di un vettore o di una matrice: [3] o [2 3]"),
         ("`{f}`: these lists are nested more than {MAX_NESTING} levels deep: they are not a vector nor a matrix", "`{f}`: queste liste sono annidate più di {MAX_NESTING} livelli: non sono né un vettore né una matrice"),
         ("`{f}` works on vectors and matrices of numbers, but found {got} in them", "`{f}` funziona su vettori e matrici di numeri, ma ci ha trovato {got}"),
         ("`{f}` needs two vectors of the same length, but got a vector of {n} number(s) and a vector of {m}", "`{f}` richiede due vettori della stessa lunghezza, ma ha ricevuto un vettore di {n} numero/i e un vettore di {m}"),
@@ -8980,7 +8980,7 @@ Cursor e gli altri: vedi il manuale, sezione 7.10."#,
         ("A vector of `rows` zeros, or with `columns`, a matrix full of zeros.", "Un vettore di `rows` zeri, o con `columns`, una matrice piena di zeri."),
         ("A vector of `rows` ones, or with `columns`, a matrix full of ones.", "Un vettore di `rows` uni, o con `columns`, una matrice piena di uni."),
         ("The identity matrix of n rows and n columns: ones on the diagonal, zeros elsewhere.", "La matrice identità di n righe e n colonne: uni sulla diagonale, zeri altrove."),
-        ("The shape of a vector or a matrix (of lists nested in lists): its length at each level, `[3]` for a vector of 3 numbers, `[2, 3]` for 2 rows of 3 numbers.", "La forma di un vettore o di una matrice (di liste annidate in liste): la sua lunghezza a ogni livello, `[3]` per un vettore di 3 numeri, `[2, 3]` per 2 righe di 3 numeri."),
+        ("The shape of a vector or a matrix (of lists nested in lists): its length at each level, `[3]` for a vector of 3 numbers, `[2 3]` for 2 rows of 3 numbers.", "La forma di un vettore o di una matrice (di liste annidate in liste): la sua lunghezza a ogni livello, `[3]` per un vettore di 3 numeri, `[2 3]` per 2 righe di 3 numeri."),
         ("A summary of a list of numbers, as a record: `count`, `mean` (the average), `median` (the middle value), `std_dev`, `min` and `max`. `stats(xs).mean` is the mean.", "Un riepilogo di una lista di numeri, come record: `count`, `mean` (la media), `median` (il valore centrale), `std_dev`, `min` e `max`. `stats(xs).mean` è la media."),
         ("The variance of a list of numbers: the mean of the squares of their distances to their mean (of the whole population: divided by n).", "La varianza di una lista di numeri: la media dei quadrati delle loro distanze dalla loro media (di tutta la popolazione: divisa per n)."),
         ("The number below which p percent of the numbers of the list are (p from 0 to 100), between the two closest ones when needed. `percentile(xs 50)` is the median, the middle value.", "Il numero sotto il quale si trova il p percento dei numeri della lista (p da 0 a 100), tra i due più vicini quando serve. `percentile(xs 50)` è la mediana, il valore centrale."),
@@ -9026,7 +9026,7 @@ Cursor e gli altri: vedi il manuale, sezione 7.10."#,
 # In machine learning, an example is a list of numbers: a vector. The
 # built-in functions `vector_add`, `vector_sub`, `vector_scale`, `dot` and
 # `norm` work on them, and always give Floats.
-#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   vector_sub([5 5] [1 2])     # [4.0 3.0]
 #   norm([3 4])                   # 5.0
 #
 # Statement
@@ -9071,7 +9071,7 @@ end
 # Nell'apprendimento automatico, un esempio è una lista di numeri: un
 # vettore. Le funzioni predefinite `vector_add`, `vector_sub`,
 # `vector_scale`, `dot` e `norm` lavorano su di essi, e danno sempre Float.
-#   vector_sub([5 5] [1 2])     # [4.0, 3.0]
+#   vector_sub([5 5] [1 2])     # [4.0 3.0]
 #   norm([3 4])                   # 5.0
 #
 # Consegna
@@ -9308,7 +9308,7 @@ end
 # A model learns by making its error smaller: it follows the slope of the
 # error downwards, one small step at a time. That is gradient descent.
 #   derivative(fn(x) = x * x 3)                      # 6.0, the slope at 3
-#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0, 4.0]
+#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0 4.0]
 #
 # Statement
 #   - `step(f x rate)`: one step down from x: x - rate × (slope of f at x);
@@ -9355,7 +9355,7 @@ end
 # Un modello impara riducendo il suo errore: segue la pendenza dell'errore
 # verso il basso, un piccolo passo alla volta. È la discesa del gradiente.
 #   derivative(fn(x) = x * x 3)                      # 6.0, la pendenza in 3
-#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0, 4.0]
+#   gradient(fn([x y]) = x * x + y * y [1 2])      # [2.0 4.0]
 #
 # Consegna
 #   - `step(f x rate)`: un passo in giù da x: x - rate × (pendenza di f in x);
@@ -9622,7 +9622,7 @@ Vectors and matrices
   dot([1 2] [3 4])            # 11.0
   norm([3 4])                   # 5.0, the length
   vector_add(a b)  vector_sub(a b)  vector_mul(a b)   # number by number
-  vector_scale([1 2] 3)        # [3.0, 6.0]
+  vector_scale([1 2] 3)        # [3.0 6.0]
   matmul(m n)  matmul(m v)     # product of matrices, or matrix by vector
   transpose(m)  shape(m)  zeros(2 3)  ones(2)  identity_matrix(3)
   zip_with(xs ys f)            # f on the pairs, for anything else
@@ -9641,7 +9641,7 @@ Chance, the same on every run after random_seed(n)
 
 Slopes, for gradient descent (central differences, about 9 digits)
   derivative(fn(x) = x * x 3)               # 6.0
-  gradient(fn([x y]) = x * x + y [2 5])   # [4.0, 1.0]
+  gradient(fn([x y]) = x * x + y [2 5])   # [4.0 1.0]
 
 Charts as text
   print(plot(losses))  print(plot(xs ys))  print(histogram(heights))
@@ -9663,7 +9663,7 @@ Vettori e matrici
   dot([1 2] [3 4])            # 11.0
   norm([3 4])                   # 5.0, la lunghezza
   vector_add(a b)  vector_sub(a b)  vector_mul(a b)   # numero per numero
-  vector_scale([1 2] 3)        # [3.0, 6.0]
+  vector_scale([1 2] 3)        # [3.0 6.0]
   matmul(m n)  matmul(m v)     # prodotto di matrici, o matrice per vettore
   transpose(m)  shape(m)  zeros(2 3)  ones(2)  identity_matrix(3)
   zip_with(xs ys f)            # f sulle coppie, per tutto il resto
@@ -9682,7 +9682,7 @@ Caso, uguale a ogni esecuzione dopo random_seed(n)
 
 Pendenze, per la discesa del gradiente (differenze centrali, circa 9 cifre)
   derivative(fn(x) = x * x 3)               # 6.0
-  gradient(fn([x y]) = x * x + y [2 5])   # [4.0, 1.0]
+  gradient(fn([x y]) = x * x + y [2 5])   # [4.0 1.0]
 
 Grafici in testo
   print(plot(losses))  print(plot(xs ys))  print(histogram(heights))
@@ -10039,24 +10039,24 @@ trovato: {found}"#,
         (
             r#"More functions on lists
   find_index([3 8 5] is_even)          # Some(1)
-  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
-  tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc" "bb" "a"]
+  tally(["a" "b" "a"])                  # dict("a" => 2 "b" => 1)
   most_common(words 3)                   # the 3 most frequent, with their counts
-  split_at([1 2 3] 1)                  # [[1], [2, 3]]
-  rotate_by([1 2 3] 1)                 # [2, 3, 1]
-  combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
-  iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
+  split_at([1 2 3] 1)                  # [[1] [2 3]]
+  rotate_by([1 2 3] 1)                 # [2 3 1]
+  combinations([1 2 3] 2)              # [[1 2] [1 3] [2 3]]
+  iterate(1 5 fn(x) = x * 2)            # [1 2 4 8 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
   filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"#,
             r#"Altre funzioni sulle liste
   find_index([3 8 5] is_even)          # Some(1)
-  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
-  tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc" "bb" "a"]
+  tally(["a" "b" "a"])                  # dict("a" => 2 "b" => 1)
   most_common(words 3)                   # i 3 più frequenti, con i loro conteggi
-  split_at([1 2 3] 1)                  # [[1], [2, 3]]
-  rotate_by([1 2 3] 1)                 # [2, 3, 1]
-  combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
-  iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
+  split_at([1 2 3] 1)                  # [[1] [2 3]]
+  rotate_by([1 2 3] 1)                 # [2 3 1]
+  combinations([1 2 3] 2)              # [[1 2] [1 3] [2 3]]
+  iterate(1 5 fn(x) = x * 2)            # [1 2 4 8 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
   filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"#,
         ),
@@ -10067,7 +10067,7 @@ trovato: {found}"#,
   replace_first("a-b-c" "-" "+")          # "a+b-c"
   occurrences("banana" "an")    # 2
   remove_prefix("Mr Smith" "Mr ")          # "Smith"  (and remove_suffix)
-  split_once("key=value" "=")   # Some(["key", "value"])
+  split_once("key=value" "=")   # Some(["key" "value"])
   snake_case("helloWorld")       # "hello_world"  (and camel_case, kebab_case)
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(text 40)            # lines of at most 40 characters
@@ -10079,7 +10079,7 @@ trovato: {found}"#,
   replace_first("a-b-c" "-" "+")          # "a+b-c"
   occurrences("banana" "an")    # 2
   remove_prefix("Mr Smith" "Mr ")          # "Smith"  (e remove_suffix)
-  split_once("key=value" "=")   # Some(["key", "value"])
+  split_once("key=value" "=")   # Some(["key" "value"])
   snake_case("helloWorld")       # "hello_world"  (e camel_case, kebab_case)
   capitalize_words("ada lovelace")          # "Ada Lovelace"
   word_wrap(text 40)            # righe di al massimo 40 caratteri
@@ -10092,14 +10092,14 @@ trovato: {found}"#,
   select_keys(person ["name" "age"])      # only these keys (reject_keys: without them)
   merge_with(a b fn(x y) = x + y)        # f decides for a key in both
   update(counts "apples" 1 fn(n) = n + 1)  # +1, or 1 when missing
-  invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
+  invert({a: 1 b: 2})                      # dict(1 => "a" 2 => "b")
   map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"#,
             r#"Altre funzioni su record e dizionari
   dig(data ["user" "langs" 0])           # Some(...), o None: in profondità
   select_keys(person ["name" "age"])      # solo queste chiavi (reject_keys: senza di esse)
   merge_with(a b fn(x y) = x + y)        # f decide per una chiave presente in entrambi
   update(counts "apples" 1 fn(n) = n + 1)  # +1, o 1 quando manca
-  invert({a: 1 b: 2})                      # dict(1 => "a", 2 => "b")
+  invert({a: 1 b: 2})                      # dict(1 => "a" 2 => "b")
   map_keys(r upper)   symmetric_difference(s t)   is_disjoint(s t)"#,
         ),
         (
@@ -10119,12 +10119,12 @@ trovato: {found}"#,
   add_months(date 1)                       # 31 January + 1 month: the end of February
   day_of_year(date)                         # from 1 to 366
   format_date(date "%d/%m/%Y %H:%M")       # with a pattern: %Y %m %d %H %M %S %B %A...
-  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024, month: 2, day: 29})"#,
+  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024 month: 2 day: 29})"#,
             r#"Altro sulle date
   add_months(date 1)                       # 31 gennaio + 1 mese: la fine di febbraio
   day_of_year(date)                         # da 1 a 366
   format_date(date "%d/%m/%Y %H:%M")       # con un modello: %Y %m %d %H %M %S %B %A...
-  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024, month: 2, day: 29})"#,
+  parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024 month: 2 day: 29})"#,
         ),
         // src/cli.rs
         ("run a program; the words after the file are its arguments", "esegue un programma; le parole dopo il file sono i suoi argomenti"),
@@ -10365,7 +10365,7 @@ never change and errors that are values:
   write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
   name = input("Your name? ")                 # name: ask "Your name? "
   print(join(["Hello, " name "!"]))           # print rejoin ["Hello, " name "!"]
-  [1 2 3] |> debug |> sum |> print            # probe shows [1, 2, 3], then 6
+  [1 2 3] |> debug |> sum |> print            # probe shows [1 2 3], then 6
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
@@ -10400,7 +10400,7 @@ What is written differently
   foreach x xs [...]            each xs do |x| ... end, or xs.each(f)
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
-  obj/field, make object! [...] obj.field, and records {name: "Ada", age: 36}
+  obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
   append xs 4                   push(xs 4): a new list, xs stays as it was
   pick xs 2                     get(xs 1): an Option, positions from 0
   attempt [...], try            Ok(x) or Err(message), and ? to pass it on
@@ -10421,7 +10421,7 @@ valori:
   write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
   name = input("Il tuo nome? ")               # name: ask "Il tuo nome? "
   print(join(["Ciao, " name "!"]))            # print rejoin ["Ciao, " name "!"]
-  [1 2 3] |> debug |> sum |> print            # probe mostra [1, 2, 3], poi 6
+  [1 2 3] |> debug |> sum |> print            # probe mostra [1 2 3], poi 6
 
 Come in REBOL
   parole chiare                 print debug input read write_file now random
@@ -10456,7 +10456,7 @@ Ciò che si scrive in un altro modo
   foreach x xs [...]            each xs do |x| ... end, o xs.each(f)
   f a b                         f(a b), o f a b all'inizio di una riga
   ; un commento                 # un commento
-  obj/campo, make object! [...] obj.campo, e i record {nome: "Ada", eta: 36}
+  obj/campo, make object! [...] obj.campo, e i record {nome: "Ada" eta: 36}
   append xs 4                   push(xs 4): una lista nuova, xs resta com'è
   pick xs 2                     get(xs 1): un Option, posizioni da 0
   attempt [...], try            Ok(x) o Err(messaggio), e ? per passarlo
@@ -10867,7 +10867,7 @@ The screen
   clear_screen()               # an empty screen, the cursor in the top left corner
   move_cursor(row column)      # counted from 0: move_cursor(0 0) is the top left
   hide_cursor()  show_cursor() # the end of the program shows it again
-  terminal_size()              # Ok({columns: 80, rows: 24}), or Err(message)
+  terminal_size()              # Ok({columns: 80 rows: 24}), or Err(message)
   draw_screen(lines)           # a whole frame at once, without flicker
 
 Keys, one at a time, without Enter
@@ -10909,7 +10909,7 @@ Lo schermo
   clear_screen()               # uno schermo vuoto, il cursore in alto a sinistra
   move_cursor(row column)      # contate da 0: move_cursor(0 0) è in alto a sinistra
   hide_cursor()  show_cursor() # la fine del programma lo mostra di nuovo
-  terminal_size()              # Ok({columns: 80, rows: 24}), o Err(messaggio)
+  terminal_size()              # Ok({columns: 80 rows: 24}), o Err(messaggio)
   draw_screen(lines)           # un'immagine intera in una volta, senza sfarfallio
 
 I tasti, uno alla volta, senza Invio
@@ -11159,7 +11159,7 @@ Every other function: rythme help builtins. One in detail: rythme help map.
 Notions
   name = "Ada"                   # a name for a value; it never changes
   "Hello {name}!"                # a text; {...} inserts a value
-  [1 2 3]   1..5                 # lists; 1..5 is [1, 2, 3, 4, 5]
+  [1 2 3]   1..5                 # lists; 1..5 is [1 2 3 4 5]
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
@@ -11183,14 +11183,14 @@ Texts
   len("hello")                   # 5
   upper("hi")   lower("HI")      # "HI"   "hi"
   trim("  hi  ")                 # "hi"
-  split("a,b,c" ",")             # ["a", "b", "c"]
+  split("a,b,c" ",")             # ["a" "b" "c"]
   join(["a" "b"] "-")            # "a-b"
   contains("hello" "ell")        # true
   replace("a-b" "-" "+")         # "a+b"
 
 Lists
-  map([1 2 3] double)            # [2, 4, 6]
-  filter(1..6 is_even)           # [2, 4, 6]
+  map([1 2 3] double)            # [2 4 6]
+  filter(1..6 is_even)           # [2 4 6]
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # shows 1, then 2
@@ -11209,7 +11209,7 @@ rythme help map.
 Nozioni
   name = "Ada"                   # un nome per un valore; non cambia mai
   "Hello {name}!"                # un testo; {...} inserisce un valore
-  [1 2 3]   1..5                 # liste; 1..5 è [1, 2, 3, 4, 5]
+  [1 2 3]   1..5                 # liste; 1..5 è [1 2 3 4 5]
   {name: "Ada" age: 36}          # un record; person.age legge un campo
   fn double(x) = x * 2           # una funzione; il suo ultimo valore è il risultato
   [1 2 3] |> map(double)         # |> passa un valore: map([1 2 3] double)
@@ -11233,14 +11233,14 @@ Testi
   len("hello")                   # 5
   upper("hi")   lower("HI")      # "HI"   "hi"
   trim("  hi  ")                 # "hi"
-  split("a,b,c" ",")             # ["a", "b", "c"]
+  split("a,b,c" ",")             # ["a" "b" "c"]
   join(["a" "b"] "-")            # "a-b"
   contains("hello" "ell")        # true
   replace("a-b" "-" "+")         # "a+b"
 
 Liste
-  map([1 2 3] double)            # [2, 4, 6]
-  filter(1..6 is_even)           # [2, 4, 6]
+  map([1 2 3] double)            # [2 4 6]
+  filter(1..6 is_even)           # [2 4 6]
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # mostra 1, poi 2

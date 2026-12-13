@@ -12,7 +12,7 @@
 #   - `best(students)`: the name of the student with the best score;
 #   - `ranking(students)`: the names, from the best score to the lowest;
 #   - `group_sizes(students)`: a record that gives, for each group, how
-#     many students are in it (`{A: 2, B: 1}`).
+#     many students are in it (`{A: 2 B: 1}`).
 #
 # Hints
 #   1. `filter` then `map(fn(s) = s.name)`.

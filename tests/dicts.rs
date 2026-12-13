@@ -42,14 +42,14 @@ fn a_symbol_in_brackets_is_explained() {
 fn dicts_give_a_value_for_each_key() {
     ok(
         "d = dict([[2 \"b\"] [1 \"a\"]])\nprint(d d[1] get(d 2) get(d 3) len(d) is_empty(d))",
-        "dict(1 => \"a\", 2 => \"b\") a Some(\"b\") None 2 false",
+        "dict(1 => \"a\" 2 => \"b\") a Some(\"b\") None 2 false",
     );
     ok(
         "print(dict() dict([]) is_empty(dict()) dict({b: 1 a: 2}) dict(dict({x: 1})))",
-        "dict() dict() true dict(\"a\" => 2, \"b\" => 1) dict(\"x\" => 1)",
+        "dict() dict() true dict(\"a\" => 2 \"b\" => 1) dict(\"x\" => 1)",
     );
     // The last value of a key wins; the first key stays.
-    ok("print(dict([[1 \"a\"] [2 \"b\"] [1.0 \"c\"]]) put(dict([[1 0]]) 1.0 5))", "dict(1 => \"c\", 2 => \"b\") dict(1 => 5)");
+    ok("print(dict([[1 \"a\"] [2 \"b\"] [1.0 \"c\"]]) put(dict([[1 0]]) 1.0 5))", "dict(1 => \"c\" 2 => \"b\") dict(1 => 5)");
     // Keys of any kind but functions.
     ok(
         "d = dict([[[0 0] \"origin\"] [{x: 1 y: 2} \"p\"] [Some(1) \"s\"] [() \"u\"] [true \"t\"] [set([1]) \"set\"]])\nprint(d[[0 0]] d[{y: 2 x: 1}] d[Some(1)] d[()] d[true] d[set([1])])",
@@ -57,7 +57,7 @@ fn dicts_give_a_value_for_each_key() {
     );
     ok(
         "print(keys(dict([[\"b\" 1] [\"a\" 2]])) values(dict([[\"b\" 1] [\"a\" 2]])) entries(dict([[2 3]])))",
-        "[\"a\", \"b\"] [2, 1] [[2, 3]]",
+        "[\"a\" \"b\"] [2 1] [[2 3]]",
     );
     ok(
         "d = dict([[1 10]])\nprint(contains(d 1) contains(d 2) contains(d 1) contains(d print) contains(d float(\"nan\")))",
@@ -65,15 +65,15 @@ fn dicts_give_a_value_for_each_key() {
     );
     ok(
         "d = dict([[1 10] [2 20]])\nprint(remove(d 1) remove(d 5) remove(d print) d)",
-        "dict(2 => 20) dict(1 => 10, 2 => 20) dict(1 => 10, 2 => 20) dict(1 => 10, 2 => 20)",
+        "dict(2 => 20) dict(1 => 10 2 => 20) dict(1 => 10 2 => 20) dict(1 => 10 2 => 20)",
     );
     ok("print(map_values(dict([[1 10]]) fn(x) = x + 1) filter(dict([[1 10] [2 20]]) fn(k v) = k + v > 15))", "dict(1 => 11) dict(2 => 20)");
-    ok("d = dict([[1 10]])\nprint(d.get(1) d.len() d |> put(2 0) |> keys)", "Some(10) 1 [1, 2]");
+    ok("d = dict([[1 10]])\nprint(d.get(1) d.len() d |> put(2 0) |> keys)", "Some(10) 1 [1 2]");
 }
 
 #[test]
 fn dicts_merge_and_compare() {
-    ok("print(union(dict({a: 1 b: 2}) dict({b: 20 c: 30})))", "dict(\"a\" => 1, \"b\" => 20, \"c\" => 30)");
+    ok("print(union(dict({a: 1 b: 2}) dict({b: 20 c: 30})))", "dict(\"a\" => 1 \"b\" => 20 \"c\" => 30)");
     ok("print(union(dict([[1 \"one\"]]) dict([[1.0 \"un\"]])))", "dict(1 => \"un\")");
     ok(
         "print(intersection(dict({a: 1 b: 2}) dict({b: 0})) difference(dict({a: 1 b: 2}) dict({b: 0})))",
@@ -82,7 +82,7 @@ fn dicts_merge_and_compare() {
     ok("print(dict({a: 1}) == dict([[\"a\" 1]]) dict({a: 1}) == dict({a: 2}) dict() == set() dict() == {})", "true false false false");
     ok(
         "print(dict([[1 2]]) < dict([[1 3]]) dict([[1 2]]) < dict([[0 9]]) sort([dict([[2 0]]) dict() dict([[1 5]])]))",
-        "true false [dict(), dict(1 => 5), dict(2 => 0)]",
+        "true false [dict() dict(1 => 5) dict(2 => 0)]",
     );
     fails("print(dict([[1 print]]) < dict([[1 print]]))", "E005");
     fails("print(dict() + dict())", "E005");
@@ -90,28 +90,28 @@ fn dicts_merge_and_compare() {
 
 #[test]
 fn sets_hold_values_once() {
-    ok("s = set([3, 1, 3, 2, 1.0])\nprint(s len(s) contains(s 2) contains(s 5) values(s))", "set(1, 2, 3) 3 true false [1, 2, 3]");
+    ok("s = set([3 1 3 2 1.0])\nprint(s len(s) contains(s 2) contains(s 5) values(s))", "set(1 2 3) 3 true false [1 2 3]");
     ok(
         "print(set() set([]) == set() push(set([1]) 0) push(set([1]) 1) remove(set([1 2]) 1) remove(set([1]) 7))",
-        "set() true set(0, 1) set(1) set(2) set(1)",
+        "set() true set(0 1) set(1) set(2) set(1)",
     );
     ok(
-        "a = set([1, 2, 3])\nb = set([2, 3, 4])\nprint(union(a b) intersection(a b) difference(a b) difference(b a))",
-        "set(1, 2, 3, 4) set(2, 3) set(1) set(4)",
+        "a = set([1 2 3])\nb = set([2 3 4])\nprint(union(a b) intersection(a b) difference(a b) difference(b a))",
+        "set(1 2 3 4) set(2 3) set(1) set(4)",
     );
     ok("print(is_subset(set([1]) set([1 2])) is_subset(set([1 3]) set([1 2])) is_subset(set() set()))", "true false true");
-    ok("print(map(set([1 2 3]) fn(x) = x % 2) filter(set([1 2 3]) is_odd) set([[1], [1], []]))", "set(0, 1) set(1, 3) set([], [1])");
+    ok("print(map(set([1 2 3]) fn(x) = x % 2) filter(set([1 2 3]) is_odd) set([[1], [1], []]))", "set(0 1) set(1 3) set([], [1])");
     ok("print(set([1 2]) == set([2 1]) set([1 2]) < set([1 3]) set([1]) < set([1 0]))", "true true false");
-    ok("print(type_of(set()) type_of(dict()) set([set([2]) set([1])]))", "Set Dict set(set(1), set(2))");
+    ok("print(type_of(set()) type_of(dict()) set([set([2]) set([1])]))", "Set Dict set(set(1) set(2))");
     // Values of different kinds, in the order of their kinds.
-    ok("print(set([[1] \"x\" 2 () false {a: 1} None dict() set()]))", "set((), false, 2, \"x\", [1], {a: 1}, None, dict(), set())");
+    ok("print(set([[1] \"x\" 2 () false {a: 1} None dict() set()]))", "set(() false 2 \"x\" [1] {a: 1} None dict() set())");
 }
 
 #[test]
 fn dicts_and_sets_as_json() {
     ok("print(to_json(dict({b: [1] a: set([2 1])})) to_json(dict()) to_json(set()))", "{\"a\": [1, 2], \"b\": [1]} {} []");
     ok("print(to_json(dict({a: 1 b: 2}) 2))", "{\n  \"a\": 1,\n  \"b\": 2\n}");
-    ok("print(dict(unwrap(parse_json(\"\\{\\\"x\\\": [1, 2]}\"))))", "dict(\"x\" => [1, 2])");
+    ok("print(dict(unwrap(parse_json(\"\\{\\\"x\\\": [1, 2]}\"))))", "dict(\"x\" => [1 2])");
     let r = fails("to_json(dict([[1 2]]))", "E023");
     assert!(r.stderr.contains("only when its keys are all texts, or all symbols"), "{}", r.stderr);
 }
@@ -195,15 +195,12 @@ fn dicts_and_sets_in_the_ruby_style() {
         ":ada 36\n:alan 41\ndict(:alan => 41) dict(:ada => 36)",
     );
     ok(
-        "s = set([3, 1, 2])\ns.each { |x| print(x) }\nprint(s.reject(is_odd) s.filter(is_odd) s.contains(2) s.len s.is_empty)",
-        "1\n2\n3\nset(2) set(1, 3) true 3 false",
+        "s = set([3 1 2])\ns.each { |x| print(x) }\nprint(s.reject(is_odd) s.filter(is_odd) s.contains(2) s.len s.is_empty)",
+        "1\n2\n3\nset(2) set(1 3) true 3 false",
     );
     ok("d = dict([[\"a\" 1]])\nprint(d.contains(\"a\") d.contains(\"b\") d.contains(\"a\") d.len)", "true false true 1");
     // Symbols go after texts and before lists, by name; large whole numbers among the numbers.
-    ok(
-        "print(set([[1] :b \"z\" :a 10 ** 20 -(10 ** 20) 2.5]))",
-        "set(-100000000000000000000, 2.5, 100000000000000000000, \"z\", :a, :b, [1])",
-    );
+    ok("print(set([[1] :b \"z\" :a 10 ** 20 -(10 ** 20) 2.5]))", "set(-100000000000000000000 2.5 100000000000000000000 \"z\" :a :b [1])");
     ok(
         "d = dict([[10 ** 20 \"big\"]])\nprint(d[10 ** 20] contains(d 10 ** 20 + 1) dict([[2 ** 63 1]]) == dict([[2.0 ** 63 1]]))",
         "big false true",

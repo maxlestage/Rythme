@@ -202,7 +202,7 @@ const TOML_PIECES: &[&str] = &[
     "{ git = \"https://x/y\", tag = \"v1\" }",
     "{ path = \"../a\" }",
     "{ version = \"1\" }",
-    "[\"a\", \"b\"]",
+    "[\"a\" \"b\"]",
     ",",
     "#",
     "# comment",

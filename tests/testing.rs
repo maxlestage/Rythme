@@ -151,7 +151,7 @@ fn failing_values_are_simplified() {
     let e = property("check_all(fn(x) = x < 50 ints(20 100))", &[]);
     assert!(e.contains("false for 50\n"), "{e}");
     let e = property("check_all(fn(l) = len(l) < 3 lists_of(ints()))", &[]);
-    assert!(e.contains("false for [0, 0, 0]\n"), "{e}");
+    assert!(e.contains("false for [0 0 0]\n"), "{e}");
     let e = property("check_all(fn(l) = not contains(l 3) lists_of(ints(0 5)))", &[]);
     assert!(e.contains("false for [3]\n"), "{e}");
     let e = property("check_all(fn(s) = len(s) < 4 texts())", &[]);
@@ -161,11 +161,11 @@ fn failing_values_are_simplified() {
     let e = property("check_all(fn(b) = not b bools())", &[]);
     assert!(e.contains("false for true\n"), "{e}");
     let e = property("check_all(fn(r) = r.x < 3 or r.y < 4 records_of({x: ints(0 9) y: ints(0 9)}))", &[]);
-    assert!(e.contains("false for {x: 3, y: 4}\n"), "{e}");
+    assert!(e.contains("false for {x: 3 y: 4}\n"), "{e}");
     let e = property("check_all(fn(x) = x < 0.5, floats(0, 1))", &[]);
     assert!(e.contains("error[E015]: the property is false for 0.5"), "{e}");
     let e = property("check_all(fn(l) = len(l) < 2 lists_of(texts()))", &[]);
-    assert!(e.contains("false for [\"\", \"\"]\n"), "{e}");
+    assert!(e.contains("false for [\"\" \"\"]\n"), "{e}");
 }
 
 #[test]
@@ -243,12 +243,12 @@ fn a_property_that_goes_too_deep_stops_at_once() {
 
 #[test]
 fn generators_are_checked() {
-    ok("print(ints(1 6) bools())", "{generator: \"ints\", min: 1, max: 6} {generator: \"bools\"}");
+    ok("print(ints(1 6) bools())", "{generator: \"ints\" min: 1 max: 6} {generator: \"bools\"}");
     ok("print(len(sample(ints() 7)) all(sample(ints(3 5) 200) fn(x) = x >= 3 and x <= 5))", "7 true");
     ok("print(all(sample(floats(-0.5 0.5) 200) fn(x) = x >= -0.5 and x <= 0.5))", "true");
     ok("print(all(sample(texts(3) 200) fn(t) = len(t) <= 3) all(sample(lists_of(bools() 2) 100) fn(l) = len(l) <= 2))", "true true");
     ok("print(all(sample(one_of([1 2]) 50) fn(x) = x == 1 or x == 2) sample(ints() 0))", "true []");
-    ok("print(sample(records_of({a: one_of([7])}) 2))", "[{a: 7}, {a: 7}]");
+    ok("print(sample(records_of({a: one_of([7])}) 2))", "[{a: 7} {a: 7}]");
     ok("check_all(fn(x) = x == x ints())\nprint(\"ok\")", "ok");
     fails("ints(5 1)", "E023");
     fails("ints(1)", "E023");
