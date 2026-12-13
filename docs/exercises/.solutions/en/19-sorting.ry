@@ -8,7 +8,7 @@ fn insertion_sort(list) = fold(list [] insert)
 
 fn merge([] b) = b
 fn merge(a []) = a
-fn merge([x ..xs] [y ..ys]) = if x <= y then [x, ..merge(xs, [y, ..ys])] else [y ..merge([x, ..xs] ys)]
+fn merge([x ..xs] [y ..ys]) = if x <= y then [x ..merge(xs [y ..ys])] else [y ..merge([x ..xs] ys)]
 
 fn merge_sort(list) if len(list) <= 1 = list
 fn merge_sort(list)
@@ -26,13 +26,13 @@ end
 
 test "insertion sort"
   assert_eq(insertion_sort([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(insertion_sort([]), [])
+  assert_eq(insertion_sort([]) [])
 end
 
 test "merge"
   assert_eq(merge([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(merge([], [1]), [1])
-  assert_eq(merge([1], []), [1])
+  assert_eq(merge([] [1]) [1])
+  assert_eq(merge([1] []) [1])
 end
 
 test "merge sort"

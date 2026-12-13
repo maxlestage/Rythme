@@ -12,7 +12,7 @@ fn mejor_jugada(n) = find(jugadas(n) fn(m) = not gana(n - m))
 test "jugadas"
   assert_eq(jugadas(10) [1 2 3])
   assert_eq(jugadas(2) [1 2])
-  assert_eq(jugadas(0), [])
+  assert_eq(jugadas(0) [])
 end
 
 test "quién gana"

@@ -8,7 +8,7 @@ fn ordenar_por_insercao(lista) = fold(lista [] inserir)
 
 fn intercalar([] b) = b
 fn intercalar(a []) = a
-fn intercalar([x ..xs] [y ..ys]) = if x <= y then [x, ..intercalar(xs, [y, ..ys])] else [y ..intercalar([x, ..xs] ys)]
+fn intercalar([x ..xs] [y ..ys]) = if x <= y then [x ..intercalar(xs [y ..ys])] else [y ..intercalar([x ..xs] ys)]
 
 fn ordenar_por_intercalacao(lista) if len(lista) <= 1 = lista
 fn ordenar_por_intercalacao(lista)
@@ -26,13 +26,13 @@ end
 
 test "ordenar por inserção"
   assert_eq(ordenar_por_insercao([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(ordenar_por_insercao([]), [])
+  assert_eq(ordenar_por_insercao([]) [])
 end
 
 test "intercalar"
   assert_eq(intercalar([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(intercalar([], [1]), [1])
-  assert_eq(intercalar([1], []), [1])
+  assert_eq(intercalar([] [1]) [1])
+  assert_eq(intercalar([1] []) [1])
 end
 
 test "ordenar por intercalação"

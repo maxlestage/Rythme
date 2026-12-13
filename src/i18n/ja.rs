@@ -5164,7 +5164,7 @@ end
 test "fahrenheit"
   assert_eq(fahrenheit(0) 32)
   assert_eq(fahrenheit(100) 212)
-  assert_eq(fahrenheit(-40), -40)
+  assert_eq(fahrenheit(-40) -40)
 end
 
 test "hypotenuse"
@@ -5228,7 +5228,7 @@ end
 test "華氏"
   assert_eq(fahrenheit(0) 32)
   assert_eq(fahrenheit(100) 212)
-  assert_eq(fahrenheit(-40), -40)
+  assert_eq(fahrenheit(-40) -40)
 end
 
 test "斜辺"
@@ -5287,7 +5287,7 @@ end
 test "larger"
   assert_eq(larger(3 8) 8)
   assert_eq(larger(8 3) 8)
-  assert_eq(larger(-1, -2), -1)
+  assert_eq(larger(-1 -2) -1)
 end
 
 test "grade"
@@ -5348,7 +5348,7 @@ end
 test "大きいほう"
   assert_eq(larger(3 8) 8)
   assert_eq(larger(8 3) 8)
-  assert_eq(larger(-1, -2), -1)
+  assert_eq(larger(-1 -2) -1)
 end
 
 test "評価"
@@ -6088,7 +6088,7 @@ end
 test "largest"
   assert_eq(largest([7]) 7)
   assert_eq(largest([3 9 2]) 9)
-  assert_eq(largest([-3, -1, -2]), -1)
+  assert_eq(largest([-3 -1 -2]) -1)
 end
 
 test "has value"
@@ -6152,7 +6152,7 @@ end
 test "いちばん大きい要素"
   assert_eq(largest([7]) 7)
   assert_eq(largest([3 9 2]) 9)
-  assert_eq(largest([-3, -1, -2]), -1)
+  assert_eq(largest([-3 -1 -2]) -1)
 end
 
 test "値を含むか"
@@ -6206,7 +6206,7 @@ fn reversed(list) = fail("to do")
 # --- Tests (do not change them) ---
 
 test "countdown"
-  assert_eq(countdown(0), [0])
+  assert_eq(countdown(0) [0])
   assert_eq(countdown(3) [3 2 1 0])
 end
 
@@ -6217,13 +6217,13 @@ end
 
 test "double all"
   assert_eq(double_all([1 2 3]) [2 4 6])
-  assert_eq(double_all([]), [])
+  assert_eq(double_all([]) [])
 end
 
 test "reversed"
   assert_eq(reversed([1 2 3]) [3 2 1])
-  assert_eq(reversed([]), [])
-  assert_eq(reversed(["x"]), ["x"])
+  assert_eq(reversed([]) [])
+  assert_eq(reversed(["x"]) ["x"])
 end
 
 test "the original list does not change"
@@ -6268,7 +6268,7 @@ fn reversed(list) = fail("未完成")
 # --- テスト（変更しないでください）---
 
 test "カウントダウン"
-  assert_eq(countdown(0), [0])
+  assert_eq(countdown(0) [0])
   assert_eq(countdown(3) [3 2 1 0])
 end
 
@@ -6279,13 +6279,13 @@ end
 
 test "すべて 2 倍"
   assert_eq(double_all([1 2 3]) [2 4 6])
-  assert_eq(double_all([]), [])
+  assert_eq(double_all([]) [])
 end
 
 test "逆順"
   assert_eq(reversed([1 2 3]) [3 2 1])
-  assert_eq(reversed([]), [])
-  assert_eq(reversed(["x"]), ["x"])
+  assert_eq(reversed([]) [])
+  assert_eq(reversed(["x"]) ["x"])
 end
 
 test "元のリストは変わらない"
@@ -6336,7 +6336,7 @@ fn smallest_three(list) = fail("to do")
 
 test "squares"
   assert_eq(squares(5) [1 4 9 16 25])
-  assert_eq(squares(0), [])
+  assert_eq(squares(0) [])
 end
 
 test "evens" = assert_eq(evens([5 2 8 1 4]) [2 8 4])
@@ -6395,7 +6395,7 @@ fn smallest_three(list) = fail("未完成")
 
 test "2 乗"
   assert_eq(squares(5) [1 4 9 16 25])
-  assert_eq(squares(0), [])
+  assert_eq(squares(0) [])
 end
 
 test "偶数" = assert_eq(evens([5 2 8 1 4]) [2 8 4])
@@ -6811,7 +6811,7 @@ end
 
 test "top three"
   assert_eq(top_three([12 18 9 15 20]) [20 18 15])
-  assert_eq(top_three([4]), [4])
+  assert_eq(top_three([4]) [4])
 end
 
 test "shout words" = assert_eq(shout_words("hello  world") "HELLO WORLD")
@@ -6864,7 +6864,7 @@ end
 
 test "上位 3 つ"
   assert_eq(top_three([12 18 9 15 20]) [20 18 15])
-  assert_eq(top_three([4]), [4])
+  assert_eq(top_three([4]) [4])
 end
 
 test "単語を大文字に" = assert_eq(shout_words("hello  world") "HELLO WORLD")
@@ -7016,13 +7016,13 @@ end
 
 test "insertion sort"
   assert_eq(insertion_sort([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(insertion_sort([]), [])
+  assert_eq(insertion_sort([]) [])
 end
 
 test "merge"
   assert_eq(merge([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(merge([], [1]), [1])
-  assert_eq(merge([1], []), [1])
+  assert_eq(merge([] [1]) [1])
+  assert_eq(merge([1] []) [1])
 end
 
 test "merge sort"
@@ -7075,13 +7075,13 @@ end
 
 test "挿入ソート"
   assert_eq(insertion_sort([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(insertion_sort([]), [])
+  assert_eq(insertion_sort([]) [])
 end
 
 test "マージ"
   assert_eq(merge([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(merge([], [1]), [1])
-  assert_eq(merge([1], []), [1])
+  assert_eq(merge([] [1]) [1])
+  assert_eq(merge([1] []) [1])
 end
 
 test "マージソート"
@@ -7749,7 +7749,7 @@ calculation = Mul(Add(Num(1) Num(2)) Num(3))
 test "evaluate"
   assert_eq(evaluate(Num(4)) 4)
   assert_eq(evaluate(calculation) 9)
-  assert_eq(evaluate(Neg(calculation)), -9)
+  assert_eq(evaluate(Neg(calculation)) -9)
 end
 
 test "show"
@@ -7807,7 +7807,7 @@ calculation = Mul(Add(Num(1) Num(2)) Num(3))
 test "評価"
   assert_eq(evaluate(Num(4)) 4)
   assert_eq(evaluate(calculation) 9)
-  assert_eq(evaluate(Neg(calculation)), -9)
+  assert_eq(evaluate(Neg(calculation)) -9)
 end
 
 test "表示"
@@ -9144,7 +9144,7 @@ end
 
 test "closest"
   assert_eq(closest([[0 0] [5 5] [9 1]] [6 4]) [5 5])
-  assert_eq(closest([[2 2]] [100, -100]) [2 2])
+  assert_eq(closest([[2 2]] [100 -100]) [2 2])
 end
 "#,
             r#"# 練習問題 31 · ベクトルとしての点  ★☆☆
@@ -9188,7 +9188,7 @@ end
 
 test "いちばん近い点"
   assert_eq(closest([[0 0] [5 5] [9 1]] [6 4]) [5 5])
-  assert_eq(closest([[2 2]] [100, -100]) [2 2])
+  assert_eq(closest([[2 2]] [100 -100]) [2 2])
 end
 "#,
         ),
@@ -9317,7 +9317,7 @@ fn layer(matrix biases inputs) = fail("to do")
 # --- Tests (do not change them) ---
 
 test "neuron"
-  assert_eq(neuron([1, -1] 0 [2 2]) 0.5)
+  assert_eq(neuron([1 -1] 0 [2 2]) 0.5)
   assert_eq(round(neuron([2 1] -1 [1 1]) 3) 0.881)
 end
 
@@ -9328,7 +9328,7 @@ test "a neuron that computes AND"
 end
 
 test "layer"
-  outputs = layer([[1, -1] [1 1]] [0 1] [2 2])
+  outputs = layer([[1 -1] [1 1]] [0 1] [2 2])
   assert_eq(map(outputs fn(x) = round(x 3)) [0.5 0.993])
 end
 "#,
@@ -9362,7 +9362,7 @@ fn layer(matrix biases inputs) = fail("未完成")
 # --- テスト（変更しないでください）---
 
 test "ニューロン"
-  assert_eq(neuron([1, -1] 0 [2 2]) 0.5)
+  assert_eq(neuron([1 -1] 0 [2 2]) 0.5)
   assert_eq(round(neuron([2 1] -1 [1 1]) 3) 0.881)
 end
 
@@ -9373,7 +9373,7 @@ test "AND を計算するニューロン"
 end
 
 test "層"
-  outputs = layer([[1, -1] [1 1]] [0 1] [2 2])
+  outputs = layer([[1 -1] [1 1]] [0 1] [2 2])
   assert_eq(map(outputs fn(x) = round(x 3)) [0.5 0.993])
 end
 "#,
@@ -9424,7 +9424,7 @@ end
 
 test "several numbers"
   bowl = fn([x y]) = (x - 1) ** 2 + (y + 2) ** 2
-  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0, -2.0])
+  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0 -2.0])
 end
 "#,
             r#"# 練習問題 34 · 坂を下る  ★★☆
@@ -9470,7 +9470,7 @@ end
 
 test "複数の数"
   bowl = fn([x y]) = (x - 1) ** 2 + (y + 2) ** 2
-  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0, -2.0])
+  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0 -2.0])
 end
 "#,
         ),
@@ -9622,7 +9622,7 @@ fn best_move(n) = fail("to do")
 test "moves"
   assert_eq(moves(10) [1 2 3])
   assert_eq(moves(2) [1 2])
-  assert_eq(moves(0), [])
+  assert_eq(moves(0) [])
 end
 
 test "who wins"
@@ -9668,7 +9668,7 @@ fn best_move(n) = fail("未完成")
 test "手"
   assert_eq(moves(10) [1 2 3])
   assert_eq(moves(2) [1 2])
-  assert_eq(moves(0), [])
+  assert_eq(moves(0) [])
 end
 
 test "だれが勝つか"

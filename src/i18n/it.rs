@@ -5186,7 +5186,7 @@ end
 test "fahrenheit"
   assert_eq(fahrenheit(0) 32)
   assert_eq(fahrenheit(100) 212)
-  assert_eq(fahrenheit(-40), -40)
+  assert_eq(fahrenheit(-40) -40)
 end
 
 test "hypotenuse"
@@ -5250,7 +5250,7 @@ end
 test "fahrenheit"
   assert_eq(fahrenheit(0) 32)
   assert_eq(fahrenheit(100) 212)
-  assert_eq(fahrenheit(-40), -40)
+  assert_eq(fahrenheit(-40) -40)
 end
 
 test "ipotenusa"
@@ -5309,7 +5309,7 @@ end
 test "larger"
   assert_eq(larger(3 8) 8)
   assert_eq(larger(8 3) 8)
-  assert_eq(larger(-1, -2), -1)
+  assert_eq(larger(-1 -2) -1)
 end
 
 test "grade"
@@ -5371,7 +5371,7 @@ end
 test "il più grande"
   assert_eq(larger(3 8) 8)
   assert_eq(larger(8 3) 8)
-  assert_eq(larger(-1, -2), -1)
+  assert_eq(larger(-1 -2) -1)
 end
 
 test "voto"
@@ -6117,7 +6117,7 @@ end
 test "largest"
   assert_eq(largest([7]) 7)
   assert_eq(largest([3 9 2]) 9)
-  assert_eq(largest([-3, -1, -2]), -1)
+  assert_eq(largest([-3 -1 -2]) -1)
 end
 
 test "has value"
@@ -6182,7 +6182,7 @@ end
 test "il più grande"
   assert_eq(largest([7]) 7)
   assert_eq(largest([3 9 2]) 9)
-  assert_eq(largest([-3, -1, -2]), -1)
+  assert_eq(largest([-3 -1 -2]) -1)
 end
 
 test "contiene il valore"
@@ -6236,7 +6236,7 @@ fn reversed(list) = fail("to do")
 # --- Tests (do not change them) ---
 
 test "countdown"
-  assert_eq(countdown(0), [0])
+  assert_eq(countdown(0) [0])
   assert_eq(countdown(3) [3 2 1 0])
 end
 
@@ -6247,13 +6247,13 @@ end
 
 test "double all"
   assert_eq(double_all([1 2 3]) [2 4 6])
-  assert_eq(double_all([]), [])
+  assert_eq(double_all([]) [])
 end
 
 test "reversed"
   assert_eq(reversed([1 2 3]) [3 2 1])
-  assert_eq(reversed([]), [])
-  assert_eq(reversed(["x"]), ["x"])
+  assert_eq(reversed([]) [])
+  assert_eq(reversed(["x"]) ["x"])
 end
 
 test "the original list does not change"
@@ -6298,7 +6298,7 @@ fn reversed(list) = fail("da fare")
 # --- Test (non cambiarli) ---
 
 test "conto alla rovescia"
-  assert_eq(countdown(0), [0])
+  assert_eq(countdown(0) [0])
   assert_eq(countdown(3) [3 2 1 0])
 end
 
@@ -6309,13 +6309,13 @@ end
 
 test "raddoppia tutto"
   assert_eq(double_all([1 2 3]) [2 4 6])
-  assert_eq(double_all([]), [])
+  assert_eq(double_all([]) [])
 end
 
 test "rovesciata"
   assert_eq(reversed([1 2 3]) [3 2 1])
-  assert_eq(reversed([]), [])
-  assert_eq(reversed(["x"]), ["x"])
+  assert_eq(reversed([]) [])
+  assert_eq(reversed(["x"]) ["x"])
 end
 
 test "la lista originale non cambia"
@@ -6366,7 +6366,7 @@ fn smallest_three(list) = fail("to do")
 
 test "squares"
   assert_eq(squares(5) [1 4 9 16 25])
-  assert_eq(squares(0), [])
+  assert_eq(squares(0) [])
 end
 
 test "evens" = assert_eq(evens([5 2 8 1 4]) [2 8 4])
@@ -6425,7 +6425,7 @@ fn smallest_three(list) = fail("da fare")
 
 test "quadrati"
   assert_eq(squares(5) [1 4 9 16 25])
-  assert_eq(squares(0), [])
+  assert_eq(squares(0) [])
 end
 
 test "pari" = assert_eq(evens([5 2 8 1 4]) [2 8 4])
@@ -6843,7 +6843,7 @@ end
 
 test "top three"
   assert_eq(top_three([12 18 9 15 20]) [20 18 15])
-  assert_eq(top_three([4]), [4])
+  assert_eq(top_three([4]) [4])
 end
 
 test "shout words" = assert_eq(shout_words("hello  world") "HELLO WORLD")
@@ -6898,7 +6898,7 @@ end
 
 test "i tre migliori"
   assert_eq(top_three([12 18 9 15 20]) [20 18 15])
-  assert_eq(top_three([4]), [4])
+  assert_eq(top_three([4]) [4])
 end
 
 test "parole gridate" = assert_eq(shout_words("hello  world") "HELLO WORLD")
@@ -7051,13 +7051,13 @@ end
 
 test "insertion sort"
   assert_eq(insertion_sort([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(insertion_sort([]), [])
+  assert_eq(insertion_sort([]) [])
 end
 
 test "merge"
   assert_eq(merge([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(merge([], [1]), [1])
-  assert_eq(merge([1], []), [1])
+  assert_eq(merge([] [1]) [1])
+  assert_eq(merge([1] []) [1])
 end
 
 test "merge sort"
@@ -7110,13 +7110,13 @@ end
 
 test "ordinamento per inserimento"
   assert_eq(insertion_sort([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(insertion_sort([]), [])
+  assert_eq(insertion_sort([]) [])
 end
 
 test "fusione"
   assert_eq(merge([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(merge([], [1]), [1])
-  assert_eq(merge([1], []), [1])
+  assert_eq(merge([] [1]) [1])
+  assert_eq(merge([1] []) [1])
 end
 
 test "ordinamento per fusione"
@@ -7791,7 +7791,7 @@ calculation = Mul(Add(Num(1) Num(2)) Num(3))
 test "evaluate"
   assert_eq(evaluate(Num(4)) 4)
   assert_eq(evaluate(calculation) 9)
-  assert_eq(evaluate(Neg(calculation)), -9)
+  assert_eq(evaluate(Neg(calculation)) -9)
 end
 
 test "show"
@@ -7852,7 +7852,7 @@ calculation = Mul(Add(Num(1) Num(2)) Num(3))
 test "valuta"
   assert_eq(evaluate(Num(4)) 4)
   assert_eq(evaluate(calculation) 9)
-  assert_eq(evaluate(Neg(calculation)), -9)
+  assert_eq(evaluate(Neg(calculation)) -9)
 end
 
 test "mostra"
@@ -9203,7 +9203,7 @@ end
 
 test "closest"
   assert_eq(closest([[0 0] [5 5] [9 1]] [6 4]) [5 5])
-  assert_eq(closest([[2 2]] [100, -100]) [2 2])
+  assert_eq(closest([[2 2]] [100 -100]) [2 2])
 end
 "#,
             r#"# Esercizio 31 · Punti come vettori  ★☆☆
@@ -9248,7 +9248,7 @@ end
 
 test "il più vicino"
   assert_eq(closest([[0 0] [5 5] [9 1]] [6 4]) [5 5])
-  assert_eq(closest([[2 2]] [100, -100]) [2 2])
+  assert_eq(closest([[2 2]] [100 -100]) [2 2])
 end
 "#,
         ),
@@ -9379,7 +9379,7 @@ fn layer(matrix biases inputs) = fail("to do")
 # --- Tests (do not change them) ---
 
 test "neuron"
-  assert_eq(neuron([1, -1] 0 [2 2]) 0.5)
+  assert_eq(neuron([1 -1] 0 [2 2]) 0.5)
   assert_eq(round(neuron([2 1] -1 [1 1]) 3) 0.881)
 end
 
@@ -9390,7 +9390,7 @@ test "a neuron that computes AND"
 end
 
 test "layer"
-  outputs = layer([[1, -1] [1 1]] [0 1] [2 2])
+  outputs = layer([[1 -1] [1 1]] [0 1] [2 2])
   assert_eq(map(outputs fn(x) = round(x 3)) [0.5 0.993])
 end
 "#,
@@ -9425,7 +9425,7 @@ fn layer(matrix biases inputs) = fail("da fare")
 # --- Test (non cambiarli) ---
 
 test "neurone"
-  assert_eq(neuron([1, -1] 0 [2 2]) 0.5)
+  assert_eq(neuron([1 -1] 0 [2 2]) 0.5)
   assert_eq(round(neuron([2 1] -1 [1 1]) 3) 0.881)
 end
 
@@ -9436,7 +9436,7 @@ test "un neurone che calcola AND"
 end
 
 test "strato"
-  outputs = layer([[1, -1] [1 1]] [0 1] [2 2])
+  outputs = layer([[1 -1] [1 1]] [0 1] [2 2])
   assert_eq(map(outputs fn(x) = round(x 3)) [0.5 0.993])
 end
 "#,
@@ -9487,7 +9487,7 @@ end
 
 test "several numbers"
   bowl = fn([x y]) = (x - 1) ** 2 + (y + 2) ** 2
-  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0, -2.0])
+  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0 -2.0])
 end
 "#,
             r#"# Esercizio 34 · Scendere lungo la pendenza  ★★☆
@@ -9534,7 +9534,7 @@ end
 
 test "più numeri"
   bowl = fn([x y]) = (x - 1) ** 2 + (y + 2) ** 2
-  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0, -2.0])
+  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0 -2.0])
 end
 "#,
         ),
@@ -9689,7 +9689,7 @@ fn best_move(n) = fail("to do")
 test "moves"
   assert_eq(moves(10) [1 2 3])
   assert_eq(moves(2) [1 2])
-  assert_eq(moves(0), [])
+  assert_eq(moves(0) [])
 end
 
 test "who wins"
@@ -9737,7 +9737,7 @@ fn best_move(n) = fail("da fare")
 test "mosse"
   assert_eq(moves(10) [1 2 3])
   assert_eq(moves(2) [1 2])
-  assert_eq(moves(0), [])
+  assert_eq(moves(0) [])
 end
 
 test "chi vince"

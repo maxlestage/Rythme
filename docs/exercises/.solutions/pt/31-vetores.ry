@@ -21,5 +21,5 @@ end
 
 test "o mais próximo"
   assert_eq(o_mais_proximo([[0 0] [5 5] [9 1]] [6 4]) [5 5])
-  assert_eq(o_mais_proximo([[2 2]] [100, -100]) [2 2])
+  assert_eq(o_mais_proximo([[2 2]] [100 -100]) [2 2])
 end

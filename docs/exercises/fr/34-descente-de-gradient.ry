@@ -44,5 +44,5 @@ end
 
 test "plusieurs nombres"
   cuvette = fn([x y]) = (x - 1) ** 2 + (y + 2) ** 2
-  assert_eq(map(descendre_tout(cuvette [0 0] 0.1 100) fn(v) = round(v 4)) [1.0, -2.0])
+  assert_eq(map(descendre_tout(cuvette [0 0] 0.1 100) fn(v) = round(v 4)) [1.0 -2.0])
 end

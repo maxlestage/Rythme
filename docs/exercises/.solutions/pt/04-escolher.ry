@@ -29,7 +29,7 @@ end
 test "maior"
   assert_eq(maior(3 8) 8)
   assert_eq(maior(8 3) 8)
-  assert_eq(maior(-1, -2), -1)
+  assert_eq(maior(-1 -2) -1)
 end
 
 test "conceito"

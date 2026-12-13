@@ -43,13 +43,13 @@ end
 
 test "insertion sort"
   assert_eq(insertion_sort([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(insertion_sort([]), [])
+  assert_eq(insertion_sort([]) [])
 end
 
 test "merge"
   assert_eq(merge([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(merge([], [1]), [1])
-  assert_eq(merge([1], []), [1])
+  assert_eq(merge([] [1]) [1])
+  assert_eq(merge([1] []) [1])
 end
 
 test "merge sort"

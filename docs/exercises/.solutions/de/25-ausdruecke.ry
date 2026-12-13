@@ -38,7 +38,7 @@ rechnung = Mal(Plus(Zahl(1) Zahl(2)) Zahl(3))
 test "auswerten"
   assert_eq(auswerten(Zahl(4)) 4)
   assert_eq(auswerten(rechnung) 9)
-  assert_eq(auswerten(Minus(rechnung)), -9)
+  assert_eq(auswerten(Minus(rechnung)) -9)
 end
 
 test "anzeigen"

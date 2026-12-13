@@ -18,7 +18,7 @@ end
 
 test "i tre migliori"
   assert_eq(top_three([12 18 9 15 20]) [20 18 15])
-  assert_eq(top_three([4]), [4])
+  assert_eq(top_three([4]) [4])
 end
 
 test "parole gridate" = assert_eq(shout_words("hello  world") "HELLO WORLD")

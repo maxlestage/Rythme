@@ -29,7 +29,7 @@ end
 test "大きいほう"
   assert_eq(larger(3 8) 8)
   assert_eq(larger(8 3) 8)
-  assert_eq(larger(-1, -2), -1)
+  assert_eq(larger(-1 -2) -1)
 end
 
 test "評価"

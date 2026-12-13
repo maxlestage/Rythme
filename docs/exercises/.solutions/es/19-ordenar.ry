@@ -8,7 +8,7 @@ fn ordenar_por_insercion(lista) = fold(lista [] insertar)
 
 fn mezclar([] b) = b
 fn mezclar(a []) = a
-fn mezclar([x ..xs] [y ..ys]) = if x <= y then [x, ..mezclar(xs, [y, ..ys])] else [y ..mezclar([x, ..xs] ys)]
+fn mezclar([x ..xs] [y ..ys]) = if x <= y then [x ..mezclar(xs [y ..ys])] else [y ..mezclar([x ..xs] ys)]
 
 fn ordenar_por_mezcla(lista) if len(lista) <= 1 = lista
 fn ordenar_por_mezcla(lista)
@@ -26,13 +26,13 @@ end
 
 test "ordenar por inserción"
   assert_eq(ordenar_por_insercion([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(ordenar_por_insercion([]), [])
+  assert_eq(ordenar_por_insercion([]) [])
 end
 
 test "mezclar"
   assert_eq(mezclar([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(mezclar([], [1]), [1])
-  assert_eq(mezclar([1], []), [1])
+  assert_eq(mezclar([] [1]) [1])
+  assert_eq(mezclar([1] []) [1])
 end
 
 test "ordenar por mezcla"

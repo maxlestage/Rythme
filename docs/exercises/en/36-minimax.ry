@@ -33,7 +33,7 @@ fn best_move(n) = fail("to do")
 test "moves"
   assert_eq(moves(10) [1 2 3])
   assert_eq(moves(2) [1 2])
-  assert_eq(moves(0), [])
+  assert_eq(moves(0) [])
 end
 
 test "who wins"

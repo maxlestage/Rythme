@@ -29,7 +29,7 @@ end
 test "die größere"
   assert_eq(groessere(3 8) 8)
   assert_eq(groessere(8 3) 8)
-  assert_eq(groessere(-1, -2), -1)
+  assert_eq(groessere(-1 -2) -1)
 end
 
 test "Note"

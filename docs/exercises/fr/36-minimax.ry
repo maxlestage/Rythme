@@ -35,7 +35,7 @@ fn meilleur_coup(n) = fail("à faire")
 test "coups"
   assert_eq(coups(10) [1 2 3])
   assert_eq(coups(2) [1 2])
-  assert_eq(coups(0), [])
+  assert_eq(coups(0) [])
 end
 
 test "qui gagne"

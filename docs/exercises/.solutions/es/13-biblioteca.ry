@@ -15,7 +15,7 @@ fn los_tres_menores(lista) = lista |> sort |> take(3)
 
 test "cuadrados"
   assert_eq(cuadrados(5) [1 4 9 16 25])
-  assert_eq(cuadrados(0), [])
+  assert_eq(cuadrados(0) [])
 end
 
 test "pares" = assert_eq(pares([5 2 8 1 4]) [2 8 4])

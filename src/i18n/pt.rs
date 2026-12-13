@@ -5150,7 +5150,7 @@ end
 test "fahrenheit"
   assert_eq(fahrenheit(0) 32)
   assert_eq(fahrenheit(100) 212)
-  assert_eq(fahrenheit(-40), -40)
+  assert_eq(fahrenheit(-40) -40)
 end
 
 test "hypotenuse"
@@ -5215,7 +5215,7 @@ end
 test "fahrenheit"
   assert_eq(fahrenheit(0) 32)
   assert_eq(fahrenheit(100) 212)
-  assert_eq(fahrenheit(-40), -40)
+  assert_eq(fahrenheit(-40) -40)
 end
 
 test "hipotenusa"
@@ -5274,7 +5274,7 @@ end
 test "larger"
   assert_eq(larger(3 8) 8)
   assert_eq(larger(8 3) 8)
-  assert_eq(larger(-1, -2), -1)
+  assert_eq(larger(-1 -2) -1)
 end
 
 test "grade"
@@ -5338,7 +5338,7 @@ end
 test "maior"
   assert_eq(maior(3 8) 8)
   assert_eq(maior(8 3) 8)
-  assert_eq(maior(-1, -2), -1)
+  assert_eq(maior(-1 -2) -1)
 end
 
 test "conceito"
@@ -6089,7 +6089,7 @@ end
 test "largest"
   assert_eq(largest([7]) 7)
   assert_eq(largest([3 9 2]) 9)
-  assert_eq(largest([-3, -1, -2]), -1)
+  assert_eq(largest([-3 -1 -2]) -1)
 end
 
 test "has value"
@@ -6153,7 +6153,7 @@ end
 test "o maior"
   assert_eq(o_maior([7]) 7)
   assert_eq(o_maior([3 9 2]) 9)
-  assert_eq(o_maior([-3, -1, -2]), -1)
+  assert_eq(o_maior([-3 -1 -2]) -1)
 end
 
 test "tem o valor"
@@ -6207,7 +6207,7 @@ fn reversed(list) = fail("to do")
 # --- Tests (do not change them) ---
 
 test "countdown"
-  assert_eq(countdown(0), [0])
+  assert_eq(countdown(0) [0])
   assert_eq(countdown(3) [3 2 1 0])
 end
 
@@ -6218,13 +6218,13 @@ end
 
 test "double all"
   assert_eq(double_all([1 2 3]) [2 4 6])
-  assert_eq(double_all([]), [])
+  assert_eq(double_all([]) [])
 end
 
 test "reversed"
   assert_eq(reversed([1 2 3]) [3 2 1])
-  assert_eq(reversed([]), [])
-  assert_eq(reversed(["x"]), ["x"])
+  assert_eq(reversed([]) [])
+  assert_eq(reversed(["x"]) ["x"])
 end
 
 test "the original list does not change"
@@ -6270,7 +6270,7 @@ fn invertida(lista) = fail("a fazer")
 # --- Testes (não os altere) ---
 
 test "contagem regressiva"
-  assert_eq(contagem_regressiva(0), [0])
+  assert_eq(contagem_regressiva(0) [0])
   assert_eq(contagem_regressiva(3) [3 2 1 0])
 end
 
@@ -6281,13 +6281,13 @@ end
 
 test "dobrar todos"
   assert_eq(dobrar_todos([1 2 3]) [2 4 6])
-  assert_eq(dobrar_todos([]), [])
+  assert_eq(dobrar_todos([]) [])
 end
 
 test "invertida"
   assert_eq(invertida([1 2 3]) [3 2 1])
-  assert_eq(invertida([]), [])
-  assert_eq(invertida(["x"]), ["x"])
+  assert_eq(invertida([]) [])
+  assert_eq(invertida(["x"]) ["x"])
 end
 
 test "a lista original não muda"
@@ -6338,7 +6338,7 @@ fn smallest_three(list) = fail("to do")
 
 test "squares"
   assert_eq(squares(5) [1 4 9 16 25])
-  assert_eq(squares(0), [])
+  assert_eq(squares(0) [])
 end
 
 test "evens" = assert_eq(evens([5 2 8 1 4]) [2 8 4])
@@ -6400,7 +6400,7 @@ fn os_tres_menores(lista) = fail("a fazer")
 
 test "quadrados"
   assert_eq(quadrados(5) [1 4 9 16 25])
-  assert_eq(quadrados(0), [])
+  assert_eq(quadrados(0) [])
 end
 
 test "pares" = assert_eq(pares([5 2 8 1 4]) [2 8 4])
@@ -6824,7 +6824,7 @@ end
 
 test "top three"
   assert_eq(top_three([12 18 9 15 20]) [20 18 15])
-  assert_eq(top_three([4]), [4])
+  assert_eq(top_three([4]) [4])
 end
 
 test "shout words" = assert_eq(shout_words("hello  world") "HELLO WORLD")
@@ -6879,7 +6879,7 @@ end
 
 test "os três melhores"
   assert_eq(os_tres_melhores([12 18 9 15 20]) [20 18 15])
-  assert_eq(os_tres_melhores([4]), [4])
+  assert_eq(os_tres_melhores([4]) [4])
 end
 
 test "gritar palavras" = assert_eq(gritar_palavras("olá  mundo") "OLÁ MUNDO")
@@ -7032,13 +7032,13 @@ end
 
 test "insertion sort"
   assert_eq(insertion_sort([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(insertion_sort([]), [])
+  assert_eq(insertion_sort([]) [])
 end
 
 test "merge"
   assert_eq(merge([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(merge([], [1]), [1])
-  assert_eq(merge([1], []), [1])
+  assert_eq(merge([] [1]) [1])
+  assert_eq(merge([1] []) [1])
 end
 
 test "merge sort"
@@ -7095,13 +7095,13 @@ end
 
 test "ordenar por inserção"
   assert_eq(ordenar_por_insercao([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(ordenar_por_insercao([]), [])
+  assert_eq(ordenar_por_insercao([]) [])
 end
 
 test "intercalar"
   assert_eq(intercalar([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(intercalar([], [1]), [1])
-  assert_eq(intercalar([1], []), [1])
+  assert_eq(intercalar([] [1]) [1])
+  assert_eq(intercalar([1] []) [1])
 end
 
 test "ordenar por intercalação"
@@ -7778,7 +7778,7 @@ calculation = Mul(Add(Num(1) Num(2)) Num(3))
 test "evaluate"
   assert_eq(evaluate(Num(4)) 4)
   assert_eq(evaluate(calculation) 9)
-  assert_eq(evaluate(Neg(calculation)), -9)
+  assert_eq(evaluate(Neg(calculation)) -9)
 end
 
 test "show"
@@ -7839,7 +7839,7 @@ calculo = Produto(Soma(Num(1) Num(2)) Num(3))
 test "avaliar"
   assert_eq(avaliar(Num(4)) 4)
   assert_eq(avaliar(calculo) 9)
-  assert_eq(avaliar(Oposto(calculo)), -9)
+  assert_eq(avaliar(Oposto(calculo)) -9)
 end
 
 test "mostrar"
@@ -9374,7 +9374,7 @@ end
 
 test "closest"
   assert_eq(closest([[0 0] [5 5] [9 1]] [6 4]) [5 5])
-  assert_eq(closest([[2 2]] [100, -100]) [2 2])
+  assert_eq(closest([[2 2]] [100 -100]) [2 2])
 end
 "#,
             r#"# Exercício 31 · Pontos como vetores  ★☆☆
@@ -9419,7 +9419,7 @@ end
 
 test "o mais próximo"
   assert_eq(o_mais_proximo([[0 0] [5 5] [9 1]] [6 4]) [5 5])
-  assert_eq(o_mais_proximo([[2 2]] [100, -100]) [2 2])
+  assert_eq(o_mais_proximo([[2 2]] [100 -100]) [2 2])
 end
 "#,
         ),
@@ -9550,7 +9550,7 @@ fn layer(matrix biases inputs) = fail("to do")
 # --- Tests (do not change them) ---
 
 test "neuron"
-  assert_eq(neuron([1, -1] 0 [2 2]) 0.5)
+  assert_eq(neuron([1 -1] 0 [2 2]) 0.5)
   assert_eq(round(neuron([2 1] -1 [1 1]) 3) 0.881)
 end
 
@@ -9561,7 +9561,7 @@ test "a neuron that computes AND"
 end
 
 test "layer"
-  outputs = layer([[1, -1] [1 1]] [0 1] [2 2])
+  outputs = layer([[1 -1] [1 1]] [0 1] [2 2])
   assert_eq(map(outputs fn(x) = round(x 3)) [0.5 0.993])
 end
 "#,
@@ -9598,7 +9598,7 @@ fn camada(matriz vieses entradas) = fail("a fazer")
 # --- Testes (não os altere) ---
 
 test "neurônio"
-  assert_eq(neuronio([1, -1] 0 [2 2]) 0.5)
+  assert_eq(neuronio([1 -1] 0 [2 2]) 0.5)
   assert_eq(round(neuronio([2 1] -1 [1 1]) 3) 0.881)
 end
 
@@ -9609,7 +9609,7 @@ test "um neurônio que calcula E"
 end
 
 test "camada"
-  saidas = camada([[1, -1] [1 1]] [0 1] [2 2])
+  saidas = camada([[1 -1] [1 1]] [0 1] [2 2])
   assert_eq(map(saidas fn(x) = round(x 3)) [0.5 0.993])
 end
 "#,
@@ -9660,7 +9660,7 @@ end
 
 test "several numbers"
   bowl = fn([x y]) = (x - 1) ** 2 + (y + 2) ** 2
-  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0, -2.0])
+  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0 -2.0])
 end
 "#,
             r#"# Exercício 34 · Descer a ladeira  ★★☆
@@ -9708,7 +9708,7 @@ end
 
 test "vários números"
   tigela = fn([x y]) = (x - 1) ** 2 + (y + 2) ** 2
-  assert_eq(map(descer_tudo(tigela [0 0] 0.1 100) fn(v) = round(v 4)) [1.0, -2.0])
+  assert_eq(map(descer_tudo(tigela [0 0] 0.1 100) fn(v) = round(v 4)) [1.0 -2.0])
 end
 "#,
         ),
@@ -9863,7 +9863,7 @@ fn best_move(n) = fail("to do")
 test "moves"
   assert_eq(moves(10) [1 2 3])
   assert_eq(moves(2) [1 2])
-  assert_eq(moves(0), [])
+  assert_eq(moves(0) [])
 end
 
 test "who wins"
@@ -9911,7 +9911,7 @@ fn melhor_jogada(n) = fail("a fazer")
 test "jogadas"
   assert_eq(jogadas(10) [1 2 3])
   assert_eq(jogadas(2) [1 2])
-  assert_eq(jogadas(0), [])
+  assert_eq(jogadas(0) [])
 end
 
 test "quem ganha"

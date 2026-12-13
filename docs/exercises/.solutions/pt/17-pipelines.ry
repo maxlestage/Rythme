@@ -18,7 +18,7 @@ end
 
 test "os três melhores"
   assert_eq(os_tres_melhores([12 18 9 15 20]) [20 18 15])
-  assert_eq(os_tres_melhores([4]), [4])
+  assert_eq(os_tres_melhores([4]) [4])
 end
 
 test "gritar palavras" = assert_eq(gritar_palavras("olá  mundo") "OLÁ MUNDO")

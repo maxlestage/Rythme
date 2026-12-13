@@ -29,7 +29,7 @@ end
 test "mayor"
   assert_eq(mayor(3 8) 8)
   assert_eq(mayor(8 3) 8)
-  assert_eq(mayor(-1, -2), -1)
+  assert_eq(mayor(-1 -2) -1)
 end
 
 test "calificación"

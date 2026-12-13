@@ -29,7 +29,7 @@ end
 test "o maior"
   assert_eq(o_maior([7]) 7)
   assert_eq(o_maior([3 9 2]) 9)
-  assert_eq(o_maior([-3, -1, -2]), -1)
+  assert_eq(o_maior([-3 -1 -2]) -1)
 end
 
 test "tem o valor"

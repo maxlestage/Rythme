@@ -12,7 +12,7 @@ fn bester_zug(n) = find(zuege(n) fn(m) = not gewinnt(n - m))
 test "Züge"
   assert_eq(zuege(10) [1 2 3])
   assert_eq(zuege(2) [1 2])
-  assert_eq(zuege(0), [])
+  assert_eq(zuege(0) [])
 end
 
 test "wer gewinnt"

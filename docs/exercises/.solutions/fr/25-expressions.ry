@@ -38,7 +38,7 @@ calcul = Produit(Somme(Nombre(1) Nombre(2)) Nombre(3))
 test "évaluer"
   assert_eq(evaluer(Nombre(4)) 4)
   assert_eq(evaluer(calcul) 9)
-  assert_eq(evaluer(Oppose(calcul)), -9)
+  assert_eq(evaluer(Oppose(calcul)) -9)
 end
 
 test "afficher"

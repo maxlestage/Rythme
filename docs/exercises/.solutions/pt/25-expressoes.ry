@@ -38,7 +38,7 @@ calculo = Produto(Soma(Num(1) Num(2)) Num(3))
 test "avaliar"
   assert_eq(avaliar(Num(4)) 4)
   assert_eq(avaliar(calculo) 9)
-  assert_eq(avaliar(Oposto(calculo)), -9)
+  assert_eq(avaliar(Oposto(calculo)) -9)
 end
 
 test "mostrar"

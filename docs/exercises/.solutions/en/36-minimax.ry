@@ -12,7 +12,7 @@ fn best_move(n) = find(moves(n) fn(m) = not wins(n - m))
 test "moves"
   assert_eq(moves(10) [1 2 3])
   assert_eq(moves(2) [1 2])
-  assert_eq(moves(0), [])
+  assert_eq(moves(0) [])
 end
 
 test "who wins"

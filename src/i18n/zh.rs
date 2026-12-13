@@ -5097,7 +5097,7 @@ end
 test "fahrenheit"
   assert_eq(fahrenheit(0) 32)
   assert_eq(fahrenheit(100) 212)
-  assert_eq(fahrenheit(-40), -40)
+  assert_eq(fahrenheit(-40) -40)
 end
 
 test "hypotenuse"
@@ -5160,7 +5160,7 @@ end
 test "华氏温度"
   assert_eq(fahrenheit(0) 32)
   assert_eq(fahrenheit(100) 212)
-  assert_eq(fahrenheit(-40), -40)
+  assert_eq(fahrenheit(-40) -40)
 end
 
 test "斜边"
@@ -5219,7 +5219,7 @@ end
 test "larger"
   assert_eq(larger(3 8) 8)
   assert_eq(larger(8 3) 8)
-  assert_eq(larger(-1, -2), -1)
+  assert_eq(larger(-1 -2) -1)
 end
 
 test "grade"
@@ -5280,7 +5280,7 @@ end
 test "较大的数"
   assert_eq(larger(3 8) 8)
   assert_eq(larger(8 3) 8)
-  assert_eq(larger(-1, -2), -1)
+  assert_eq(larger(-1 -2) -1)
 end
 
 test "等级"
@@ -6012,7 +6012,7 @@ end
 test "largest"
   assert_eq(largest([7]) 7)
   assert_eq(largest([3 9 2]) 9)
-  assert_eq(largest([-3, -1, -2]), -1)
+  assert_eq(largest([-3 -1 -2]) -1)
 end
 
 test "has value"
@@ -6072,7 +6072,7 @@ end
 test "最大的元素"
   assert_eq(largest([7]) 7)
   assert_eq(largest([3 9 2]) 9)
-  assert_eq(largest([-3, -1, -2]), -1)
+  assert_eq(largest([-3 -1 -2]) -1)
 end
 
 test "包含某个值"
@@ -6126,7 +6126,7 @@ fn reversed(list) = fail("to do")
 # --- Tests (do not change them) ---
 
 test "countdown"
-  assert_eq(countdown(0), [0])
+  assert_eq(countdown(0) [0])
   assert_eq(countdown(3) [3 2 1 0])
 end
 
@@ -6137,13 +6137,13 @@ end
 
 test "double all"
   assert_eq(double_all([1 2 3]) [2 4 6])
-  assert_eq(double_all([]), [])
+  assert_eq(double_all([]) [])
 end
 
 test "reversed"
   assert_eq(reversed([1 2 3]) [3 2 1])
-  assert_eq(reversed([]), [])
-  assert_eq(reversed(["x"]), ["x"])
+  assert_eq(reversed([]) [])
+  assert_eq(reversed(["x"]) ["x"])
 end
 
 test "the original list does not change"
@@ -6188,7 +6188,7 @@ fn reversed(list) = fail("待完成")
 # --- 测试（请不要修改）---
 
 test "倒数"
-  assert_eq(countdown(0), [0])
+  assert_eq(countdown(0) [0])
   assert_eq(countdown(3) [3 2 1 0])
 end
 
@@ -6199,13 +6199,13 @@ end
 
 test "全部加倍"
   assert_eq(double_all([1 2 3]) [2 4 6])
-  assert_eq(double_all([]), [])
+  assert_eq(double_all([]) [])
 end
 
 test "倒序"
   assert_eq(reversed([1 2 3]) [3 2 1])
-  assert_eq(reversed([]), [])
-  assert_eq(reversed(["x"]), ["x"])
+  assert_eq(reversed([]) [])
+  assert_eq(reversed(["x"]) ["x"])
 end
 
 test "原来的列表不会改变"
@@ -6256,7 +6256,7 @@ fn smallest_three(list) = fail("to do")
 
 test "squares"
   assert_eq(squares(5) [1 4 9 16 25])
-  assert_eq(squares(0), [])
+  assert_eq(squares(0) [])
 end
 
 test "evens" = assert_eq(evens([5 2 8 1 4]) [2 8 4])
@@ -6314,7 +6314,7 @@ fn smallest_three(list) = fail("待完成")
 
 test "平方数"
   assert_eq(squares(5) [1 4 9 16 25])
-  assert_eq(squares(0), [])
+  assert_eq(squares(0) [])
 end
 
 test "偶数" = assert_eq(evens([5 2 8 1 4]) [2 8 4])
@@ -6729,7 +6729,7 @@ end
 
 test "top three"
   assert_eq(top_three([12 18 9 15 20]) [20 18 15])
-  assert_eq(top_three([4]), [4])
+  assert_eq(top_three([4]) [4])
 end
 
 test "shout words" = assert_eq(shout_words("hello  world") "HELLO WORLD")
@@ -6782,7 +6782,7 @@ end
 
 test "前三名"
   assert_eq(top_three([12 18 9 15 20]) [20 18 15])
-  assert_eq(top_three([4]), [4])
+  assert_eq(top_three([4]) [4])
 end
 
 test "大写每个单词" = assert_eq(shout_words("hello  world") "HELLO WORLD")
@@ -6933,13 +6933,13 @@ end
 
 test "insertion sort"
   assert_eq(insertion_sort([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(insertion_sort([]), [])
+  assert_eq(insertion_sort([]) [])
 end
 
 test "merge"
   assert_eq(merge([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(merge([], [1]), [1])
-  assert_eq(merge([1], []), [1])
+  assert_eq(merge([] [1]) [1])
+  assert_eq(merge([1] []) [1])
 end
 
 test "merge sort"
@@ -6990,13 +6990,13 @@ end
 
 test "插入排序"
   assert_eq(insertion_sort([5 2 9 1 5 6]) [1 2 5 5 6 9])
-  assert_eq(insertion_sort([]), [])
+  assert_eq(insertion_sort([]) [])
 end
 
 test "合并"
   assert_eq(merge([1 4 6] [2 3 7]) [1 2 3 4 6 7])
-  assert_eq(merge([], [1]), [1])
-  assert_eq(merge([1], []), [1])
+  assert_eq(merge([] [1]) [1])
+  assert_eq(merge([1] []) [1])
 end
 
 test "归并排序"
@@ -7662,7 +7662,7 @@ calculation = Mul(Add(Num(1) Num(2)) Num(3))
 test "evaluate"
   assert_eq(evaluate(Num(4)) 4)
   assert_eq(evaluate(calculation) 9)
-  assert_eq(evaluate(Neg(calculation)), -9)
+  assert_eq(evaluate(Neg(calculation)) -9)
 end
 
 test "show"
@@ -7719,7 +7719,7 @@ calculation = Mul(Add(Num(1) Num(2)) Num(3))
 test "求值"
   assert_eq(evaluate(Num(4)) 4)
   assert_eq(evaluate(calculation) 9)
-  assert_eq(evaluate(Neg(calculation)), -9)
+  assert_eq(evaluate(Neg(calculation)) -9)
 end
 
 test "显示"
@@ -9178,7 +9178,7 @@ end
 
 test "closest"
   assert_eq(closest([[0 0] [5 5] [9 1]] [6 4]) [5 5])
-  assert_eq(closest([[2 2]] [100, -100]) [2 2])
+  assert_eq(closest([[2 2]] [100 -100]) [2 2])
 end
 "#,
             r#"# 练习 31 · 把点当作向量  ★☆☆
@@ -9223,7 +9223,7 @@ end
 
 test "最近的点"
   assert_eq(closest([[0 0] [5 5] [9 1]] [6 4]) [5 5])
-  assert_eq(closest([[2 2]] [100, -100]) [2 2])
+  assert_eq(closest([[2 2]] [100 -100]) [2 2])
 end
 "#,
         ),
@@ -9352,7 +9352,7 @@ fn layer(matrix biases inputs) = fail("to do")
 # --- Tests (do not change them) ---
 
 test "neuron"
-  assert_eq(neuron([1, -1] 0 [2 2]) 0.5)
+  assert_eq(neuron([1 -1] 0 [2 2]) 0.5)
   assert_eq(round(neuron([2 1] -1 [1 1]) 3) 0.881)
 end
 
@@ -9363,7 +9363,7 @@ test "a neuron that computes AND"
 end
 
 test "layer"
-  outputs = layer([[1, -1] [1 1]] [0 1] [2 2])
+  outputs = layer([[1 -1] [1 1]] [0 1] [2 2])
   assert_eq(map(outputs fn(x) = round(x 3)) [0.5 0.993])
 end
 "#,
@@ -9397,7 +9397,7 @@ fn layer(matrix biases inputs) = fail("待完成")
 # --- 测试（请不要修改）---
 
 test "神经元"
-  assert_eq(neuron([1, -1] 0 [2 2]) 0.5)
+  assert_eq(neuron([1 -1] 0 [2 2]) 0.5)
   assert_eq(round(neuron([2 1] -1 [1 1]) 3) 0.881)
 end
 
@@ -9408,7 +9408,7 @@ test "计算“与”的神经元"
 end
 
 test "层"
-  outputs = layer([[1, -1] [1 1]] [0 1] [2 2])
+  outputs = layer([[1 -1] [1 1]] [0 1] [2 2])
   assert_eq(map(outputs fn(x) = round(x 3)) [0.5 0.993])
 end
 "#,
@@ -9459,7 +9459,7 @@ end
 
 test "several numbers"
   bowl = fn([x y]) = (x - 1) ** 2 + (y + 2) ** 2
-  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0, -2.0])
+  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0 -2.0])
 end
 "#,
             r#"# 练习 34 · 沿着斜坡往下走  ★★☆
@@ -9506,7 +9506,7 @@ end
 
 test "多个数"
   bowl = fn([x y]) = (x - 1) ** 2 + (y + 2) ** 2
-  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0, -2.0])
+  assert_eq(map(descend_all(bowl [0 0] 0.1 100) fn(v) = round(v 4)) [1.0 -2.0])
 end
 "#,
         ),
@@ -9659,7 +9659,7 @@ fn best_move(n) = fail("to do")
 test "moves"
   assert_eq(moves(10) [1 2 3])
   assert_eq(moves(2) [1 2])
-  assert_eq(moves(0), [])
+  assert_eq(moves(0) [])
 end
 
 test "who wins"
@@ -9704,7 +9704,7 @@ fn best_move(n) = fail("待完成")
 test "走法"
   assert_eq(moves(10) [1 2 3])
   assert_eq(moves(2) [1 2])
-  assert_eq(moves(0), [])
+  assert_eq(moves(0) [])
 end
 
 test "谁赢"
