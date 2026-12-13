@@ -426,7 +426,7 @@ Details in [`site/README.md`](site/README.md#heroku).
 
 ## Status
 
-Rythme 2.1 is a complete, tested language: the interpreter, the checker, the
+Rythme 2.2 is a complete, tested language: the interpreter, the checker, the
 formatter, the language server, the editors, the playground, the manual and
 messages in eight languages. What it contains is in
 [`CHANGELOG.md`](CHANGELOG.md); ideas for what comes next are at the end of

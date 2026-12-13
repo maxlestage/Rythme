@@ -389,7 +389,7 @@ Détails dans [`site/README.md`](site/README.md#heroku).
 
 ## État
 
-Rythme 2.1 est un langage complet et testé : l'interpréteur, le vérificateur,
+Rythme 2.2 est un langage complet et testé : l'interpréteur, le vérificateur,
 le formateur, le serveur de langage, les éditeurs, le bac à sable, le manuel
 et des messages en huit langues. Son contenu est décrit dans
 [`CHANGELOG.md`](CHANGELOG.md) ; des idées pour la suite sont à la fin de

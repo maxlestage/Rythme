@@ -14,7 +14,7 @@ pub const EN: Texts = Texts {
     nav_teach: "Teach",
     menu: "Menu",
     lang_aria: "Language",
-    hero_eyebrow: "Programming language · v2.1",
+    hero_eyebrow: "Programming language · v2.2",
     hero_title: "A simple language where every error helps you.",
     hero_lead: "Purely functional and simple: no mutation, no null, no exceptions, and every error explains how to fix it, in eight languages.",
     cta_try: "Try it in your browser",

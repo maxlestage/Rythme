@@ -1387,7 +1387,7 @@ dependencies = [
 
 [[package]]
 name = "rythme"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "minifb",
  "rustyline",
@@ -1396,18 +1396,18 @@ dependencies = [
 
 [[package]]
 name = "rythme-macros"
-version = "2.1.0"
+version = "2.2.0"
 
 [[package]]
 name = "rythme-playground"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "rythme",
 ]
 
 [[package]]
 name = "rythme-site"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "brotli",
  "flate2",

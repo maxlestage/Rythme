@@ -12,6 +12,87 @@ dit ce qu'une version 2.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-13
+
+Rythme 2.2 has one rule for the spaces between values: **a space separates
+them**. In a list, the arguments of a call, a record, a pattern or the
+arguments of a call without parentheses, a `-` after a space that touches
+what follows, a `[` after a space and a `(` after a space start a new
+element. Values are shown without any comma. This changes the meaning of
+some code written for 2.1: see below, and `rythme check` (W012) finds it.
+
+### A space separates the values (behaviour change)
+
+Rythme 2.1 read a bracket with its commas first, and without them only when
+that failed, so the same spaces meant different things from one bracket to
+the next: `[1 -2]` was `[-1]`, but `[1 -2 3]` three numbers. Rythme 2.2
+reads every bracket the same way:
+
+| Code | 2.1 | 2.2 |
+|---|---|---|
+| `[1 -2]` | `[-1]` | `[1 -2]` |
+| `[x -1]` (x = 5) | `[4]` | `[5 -1]` |
+| `max(3 -1)` | E005 (`max(2)`) | `3` |
+| `[[1] [2]]` | E007 (an index) | `[[1] [2]]` |
+| `[xs [0]]` | `[10]` | `[[10 20 30] [0]]` |
+| `print(x -1)` | `4` | `5 -1`, two arguments |
+| `[f (x)]` | `[f(x)]` | a function and a value |
+| `[x - 1]`, `[x-1]`, `[xs[0]]`, `[f(x)]` | one value | one value, the same |
+
+- **With commas, the rule is the same**: `[x -1, 2]` is three values
+  (`[x - 1, 2]` two). A comma never joins two values, so the meaning does
+  not depend on whether the others are written with commas.
+- **Outside a sequence nothing changes**: after `=`, in an operation, in the
+  condition of an `if`, its branch after `then` and what a `for` goes
+  through, `x -1` still subtracts, `xs [0]` is an index and `f (x)` a call.
+  They look like two values, so `rythme check` warns (W012, new) with a fix:
+  `rythme fix` and `rythme fmt` write them `x - 1`, `xs[0]` and `f(x)`.
+- **W012 finds code written for 2.1** whose meaning changes: a space that
+  separates two values in a bracket that uses commas (`[x -1, 2]`, which
+  subtracted in 2.1), and a function followed by a value in parentheses in
+  a list or a call (`[f (x)]`, surely a call). When a call gets one argument
+  too many because of a space (`f(n -1)`), E004 says which space and how to
+  write one value. A `(` after a space that does not parse as a value (`[f
+  (x, y)]`) says to write the call without a space (E001).
+- **A program whose meaning changes**: in every case above where 2.1 gave a
+  result, 2.2 gives another one. This is an exception to the
+  [stability promise](README.md#stability-promise): the 2.1 reading
+  depended on the commas of the whole bracket, a trap rather than a rule.
+  Run `rythme check` on code written for 2.1: every bracket whose meaning
+  changes and that mixes commas and spaces gets W012; `rythme fmt` writes
+  the new reading. In this repository, no example, exercise or test of a
+  course changed meaning; one sample of the manual did (`print x -1`, now
+  two arguments, in 3.15).
+- `{a: 1 and: 2}` and `{a: Some(1) do: 2}`: a field named `and`, `or` or
+  `do` no longer needs a comma before it.
+- `rythme fmt` removes every comma between values (it kept `[x, -1]`), and
+  writes `--x` for `- -x`.
+- The grammar of tree-sitter (and so Zed and Helix) reads the spaces the
+  same way; the language server already counted the arguments this way.
+- `rythme help syntax`, `lists`, `essentials`, `fmt`, `explain W012`, the
+  manual (3.16, now "Without commas: a space separates the values"),
+  `docs/llms-full.txt` and the exercises show it.
+
+### Values are shown without any comma (output change)
+
+2.1 kept a comma where, without it, the code would have meant something
+else: `[1, -2]`, `[[1], [2]]`, `[(), ()]`, `{a: 1, and: 2}`. With the new
+rule none is needed: `print([1 -2])` shows `[1 -2]`, `[[1] [2]]`,
+`[() ()]`, `{a: 1 and: 2}`, everywhere a value is shown (`print`, the REPL,
+`inspect`, the messages of errors, `rythme test`, the steps view and the
+debugger). What is shown still reads back as the same value.
+
+### Fixed
+
+- The long test of the formatter (`tests/format.rs`, which formats
+  generated programs, respaces them and formats them again) added spaces
+  that change the meaning: before a `(` (`unless ... f (y) end`,
+  `each (xs, ...)`), a `[`, a `-` or a `..`, and after a `-` or a `..`. It
+  now leaves those gaps alone, and checks every generated program again.
+- With those programs, `rythme fmt` wrote a range `..` that started a
+  continuation line against what followed (`.."a"`), which reads as a
+  spread: it now keeps the space.
+
 ## [2.1.0] - 2026-12-13
 
 Rythme 2.1 has one loop, `for`, to go through a list for its effects, and
@@ -1371,7 +1452,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.2.0
 [2.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.1.0
 [2.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.0.0
 [1.2.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.2.0
