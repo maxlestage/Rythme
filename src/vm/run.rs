@@ -149,10 +149,16 @@ impl Interp {
     /// `call_value` for a function of the program given to a built-in
     /// function (`map`...), when no debugger watches and no limit is reached:
     /// what `call_member` and `call_loop` do then, in place, its frame freed
-    /// with the arguments. `None`: not this case, nothing was done.
+    /// with the arguments (a built-in function goes to `call_given_builtin`).
+    /// `None`: not this case, nothing was done.
     #[inline(always)]
     pub(crate) fn call_given(&mut self, f: &Value, argc: usize, span: Span) -> Option<Fallible<Value>> {
-        let Value::Func(clo) = f else { return None };
+        let clo = match f {
+            Value::Func(clo) => clo,
+            // `map(upper)`, `filter(is_odd)`: a built-in function given to another.
+            Value::Builtin(b) => return Some(self.call_given_builtin(b, argc, span)),
+            _ => return None,
+        };
         let code = &clo.code;
         let (calls, values) = call_limits();
         if argc != code.arity || self.steps_left == 0 || self.depth >= calls || self.stack.len() > values || self.stack_too_deep() {
@@ -182,6 +188,17 @@ impl Interp {
             Some(at) => r.and_then(|v| truth(&v, at).map(Value::Bool)),
             None => r,
         })
+    }
+
+    /// `call_value` for a built-in function given to another one: what
+    /// `call_nested` and `call_loop` do for it, without going through them
+    /// (see `call_builtin_fast`), then the arguments are removed.
+    #[inline(never)]
+    fn call_given_builtin(&mut self, b: &'static crate::builtins::Builtin, argc: usize, span: Span) -> Fallible<Value> {
+        let args = self.stack.len() - argc;
+        let r = self.call_builtin_fast(b, args, argc, span);
+        self.pop_to(args);
+        r
     }
 
     /// Makes room on the stack for registers up to `len`.
