@@ -793,7 +793,7 @@ used with the functions of the [standard library](#6-standard-library).
   `to_json`.
 - `dict[key]` gives the value of a key, E010 if there is none (see
   [3.7](#37-indexing)); `get(dict key)` gives an Option.
-- They are persistent balanced trees: `get`, `has`, `[...]`, `put`, `push`
+- They are persistent balanced trees: `get`, `contains`, `[...]`, `put`, `push`
   and `remove` take a time in O(log n), and a new dict or set shares almost
   all of the old one instead of copying it.
 - They print as `dict(key => value, ...)` and `set(a, b, ...)`. These forms
@@ -840,7 +840,7 @@ ages = dict([[:ada 36] [:alan 41]])
 ages.each do |name age|
   print(name age)
 end
-print(ages.has(:ada) ages.len ages.filter { |_ age| age > 40 })
+print(ages.contains(:ada) ages.len ages.filter { |_ age| age > 40 })
 seen = set([10 ** 20 1 10 ** 20])
 print(seen seen.contains(1) seen.len to_json(ages))
 ```
@@ -1577,7 +1577,7 @@ total = [1 2 3].fold(0) do |sum x|
   sum + x
 end
 print(total [[1 2] [3 4]].map do |[a b]| a * b end)
-names.each_with_index do |name i| print(i name) end
+enumerate(names).each do |[i name]| print(i name) end
 ```
 
 ```text
@@ -3231,7 +3231,7 @@ reference for the details of each function.
   `take_while`, `stringify` → `to_json`...), and a value of a neighbouring
   kind points to the right function (a text given where a list is expected:
   `chars`; a record: `entries`, `keys` or `values`; a list given to `put`,
-  `remove` or `has`: `set_at`, `remove_at` or `contains`; an Option given to
+  `remove`: `set_at` or `remove_at`; an Option given to
   `flat_map`: `and_then`). When the kinds of the values are certain, these
   mistakes are found before running (see [5.5](#55-the-check-before-running)).
 
@@ -3331,7 +3331,7 @@ false), `fold(list start f)`, `scan(list start f)` (every intermediate
 result of `fold`), `each`, `each_with_index(list f)` (calls `f(x i)`),
 `sum` (and `sum(list f)`, the sum of `f(x)`), `product`, `first` and `last`
 (an Option; `first(list n)` and `last(list n)` give the first or last n
-elements), `rest`, `get(x key)`, `push(list x)`, `set_at(list i x)`,
+elements), `get(x key)`, `push(list x)`, `set_at(list i x)`,
 `insert_at(list i x)` and `remove_at(list i)` (negative positions count
 from the end), `reverse`, `sort`, `sort_by(list key)` (stable), `unique`,
 `shuffle`, `slice(x, start, end)`, `take`, `drop`, `take_while(x f)` and
@@ -3342,18 +3342,18 @@ elements), `zip`, `enumerate`, `any`, `all`, `find`, `count` (and
 `min_by(list key)` and `max_by(list key)`, `flatten`, `flat_map`,
 `partition`, `group_by(list key)` (a record whose field names are the keys
 as texts), `is_empty`. Many of them also accept texts (`first`, `last`,
-`rest`, `get`, `reverse`, `slice`, `take`, `drop`, `take_while`,
+`get`, `reverse`, `slice`, `take`, `drop`, `take_while`,
 `drop_while`, `step_by`, `chunks`, `windows`, `index_of`), records (`len`,
 `contains`, `get`, `is_empty`) or Options and Results (`map`).
 
 **Records.** `keys`, `values`, `entries` (a list of `[name value]`) and
-`from_entries` (the opposite), `has(record name)`,
+`from_entries` (the opposite), `contains(record name)`,
 `put(record name value)`, `remove(record name)`, `map_values(record f)`.
 
 **Dictionaries and sets.** `dict()`, `dict(pairs)` and `dict(record)`,
 `set()` and `set(list)` build them (see [2.15](#215-dict-and-set)). The
 functions of lists and records work on them too: `len`, `is_empty`,
-`get(dict key)` (an Option), `has(x key)` and `contains(x key)` (a key of
+`get(dict key)` (an Option), `contains(x key)` (a key of
 a dict, an element of a set), `put(dict key value)`, `push(set x)`,
 `remove(x key)` (a key of a dict, an element of a set), `keys(dict)`,
 `values(x)` (the values of a dict, or the elements of a set, as a list),
@@ -3373,7 +3373,7 @@ reads an object as a dict. The other list functions do not take them:
 a = set([1 2 3])
 b = set([2 3 4])
 print(union(a b) intersection(a b) difference(a b) is_subset(set([2]) a))
-print(push(a 0) remove(a 2) has(a 2) values(a) map(a fn(x) = x % 2))
+print(push(a 0) remove(a 2) contains(a 2) values(a) map(a fn(x) = x % 2))
 prices = dict([["apple" 3] ["pear" 5] ["fig" 9]])
 print(filter(prices fn(name price) = price < 6) map_values(prices fn(p) = p * 2))
 print(union(prices dict([["fig" 1] ["kiwi" 4]])))
@@ -3430,7 +3430,7 @@ the field `args`, and so are all the words after `--`. A negative number
 like `-5` is a word. An option given twice, a name that does not start with
 a letter, a word like `-abc` (several letters after one `-`) and `--args`
 give `Err(message)`. An option that may be missing is read with
-`get(opts "name")` (an Option) or tested with `has(opts "name")`.
+`get(opts "name")` (an Option) or tested with `contains(opts "name")`.
 
 In the playground, every function of files and folders and `input_lines`
 give `Err("`read_file` is not available in the browser: ...")`, and
@@ -3569,8 +3569,8 @@ pairs), `matmul(a b)` (a matrix by a matrix, or by a vector, which gives a
 vector), `transpose`, `zeros(n)` and `zeros(rows columns)`, `ones`,
 `identity_matrix(n)`, `shape` (the length at each level: `[2, 3]` for 2 rows
 of 3 numbers); `sigmoid`, `tanh`, `relu`, `softmax`; `stats(xs)` (a record
-`{count mean median std_dev min max}`), `variance` and `std_dev` (of
-the whole population: divided by n), `percentile(xs p)` (p from 0 to 100,
+`{count mean median std_dev min max}`; `stats(xs).std_dev` is the standard
+deviation), `variance` (of the whole population: divided by n), `percentile(xs p)` (p from 0 to 100,
 between the two closest numbers in proportion, as spreadsheets do),
 `argmax`, `argmin` (the first position of the largest or smallest number),
 `normalize` (from 0.0 for the smallest to 1.0 for the largest). The names
@@ -3775,10 +3775,10 @@ from Ruby, Python and Elixir, added after 1.0 (the audit that chose them is
   compare), `divmod(a b)` (`[a // b a % b]`), `binomial(n k)` (exact),
   `digits(n base)` (the most significant first), `to_base(n base)` and
   `from_base(text base)` (bases 2 to 36, numbers of any size; a Result),
-  `is_positive`, `is_negative`, `is_zero`, `is_nan`, `is_finite`;
+  `is_nan`, `is_finite`;
 - lists: `find_index`, `update_at(list i f)`, `rotate_by(x n)`,
-  `intersperse`, `interleave`, `tally` (a dict of counts), `count_by`,
-  `most_common(list n)`, `unique_by`, `sort_desc`, `sort_by_desc` (stable),
+  `intersperse`, `interleave`, `tally` (a dict of counts; `tally(map(xs f))` counts by a key),
+  `most_common(list n)`, `unique_by`, `sort_by_desc` (stable),
   `chunk_by` (runs of neighbours with the same key), `split_at`,
   `combinations`, `permutations`, `cartesian_product` (at most 10 million
   elements in all, else E023), `unzip`, `iterate(start n f)`,
@@ -3817,7 +3817,7 @@ http_server userName hello-world Ada Lovelace
 ```rythme
 tokens = split("the cat and the dog and the bird")
 print(tally(tokens) most_common(tokens 2))
-print(sort_desc([3 1 2]) sort_by_desc(tokens len) |> take(2) find_index(tokens fn(w) = len(w) > 3))
+print(reverse(sort([3 1 2])) sort_by_desc(tokens len) |> take(2) find_index(tokens fn(w) = len(w) > 3))
 print(combinations([1 2 3] 2) cartesian_product([1 2] ["a" "b"]))
 print(chunk_by([1 1 2 3 3] fn(x) = x) split_at([1 2 3 4] 1) rotate_by([1 2 3] 1) unzip([[1 "a"] [2 "b"]]))
 print(iterate(1 6 fn(x) = x * 2) unfold(10 fn(n) = if n == 0 then None else Some([n n // 2])))
@@ -3989,9 +3989,9 @@ differently.
 | `length` | `len` | `delete_prefix` | `remove_prefix` |
 | `size` | `len` | `delete_suffix` | `remove_suffix` |
 | `upcase` | `upper` | `rindex` | `last_index_of` |
-| `downcase` | `lower` | `positive?` | `is_positive` |
-| `strip` | `trim` | `negative?` | `is_negative` |
-| `include?` | `contains` | `zero?` | `is_zero` |
+| `downcase` | `lower` | `positive?` | `x > 0` |
+| `strip` | `trim` | `negative?` | `x < 0` |
+| `include?` | `contains` | `zero?` | `x == 0` |
 | `start_with?` | `starts_with` | `nan?` | `is_nan` |
 | `end_with?` | `ends_with` | `finite?` | `is_finite` |
 | `select` | `filter` | `detect` | `find` |
@@ -4003,7 +4003,7 @@ differently.
 | `any?` | `any` | `transform_keys` | `map_keys` |
 | `all?` | `all` | `each_pair` | `each` |
 | `empty?` | `is_empty` | `to_h` | `dict` |
-| `key?` | `has` | `subset?` | `is_subset` |
+| `key?` | `contains` | `subset?` | `is_subset` |
 | `lstrip` | `trim_start` | `disjoint?` | `is_disjoint` |
 | `rstrip` | `trim_end` | `warn` | `print_error` |
 | `casecmp?` | `equals_ignore_case` |  |  |
@@ -4022,6 +4022,21 @@ differently.
 | `map_each` | `map` | `wait` | `sleep` |
 | `remove_each` | `reject` | `quit` | `exit` |
 | `found?` | `is_some` |  |  |
+
+Functions that did what another way already does were removed too (`rythme fix`
+writes the new code when the shape of the call makes it exact):
+
+| Removed | Write |
+|---|---|
+| `each_with_index` | `enumerate(xs).each do \|[i x]\| ... end` |
+| `has` | `contains` |
+| `rest` | `drop(xs 1)` |
+| `is_positive` | `x > 0` |
+| `is_negative` | `x < 0` |
+| `is_zero` | `x == 0` |
+| `sort_desc` | `reverse(sort(xs))` |
+| `count_by` | `tally(map(xs f))` |
+| `std_dev` | `stats(xs).std_dev` |
 
 With method calls and blocks ([3.8](#38-fields-and-method-calls),
 [3.14](#314-blocks-given-to-calls)), Ruby code often only needs these new
@@ -4052,7 +4067,7 @@ print(split("a,b,c" ",") join(["a" "b"] "-") upper("été") replace("2024" "4" "
 print(len("été") chars("hé") trim("  hi  ") contains("hello" "ell") starts_with("rythme" "ry"))
 print(parse_int("42") parse_int("4x") int("42") float("2.5") text(3.0))
 print(abs(-3) min(3 1 2) max([4 8]) round(3.14159 2) floor(2.7) sqrt(16) 2 |> pow(10))
-print(keys({a: 1 b: 2}) put({a: 1} "b" 2) remove({a: 1 b: 2} "a") has({a: 1} "a"))
+print(keys({a: 1 b: 2}) put({a: 1} "b" 2) remove({a: 1 b: 2} "a") contains({a: 1} "a"))
 print(unwrap_or(get([] 0) "default") map(Some(2) fn(x) = x + 1) is_ok(Err("no")))
 ```
 

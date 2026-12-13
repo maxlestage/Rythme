@@ -827,11 +827,6 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
                 need(a, 1, Expected::Function)?;
                 Ty::Unit
             }
-            "each_with_index" => {
-                need(a, 0, Expected::List)?;
-                need(a, 1, Expected::Function)?;
-                Ty::Unit
-            }
             "any" | "all" => {
                 need(a, 0, Expected::List)?;
                 need(a, 1, Expected::Function)?;
@@ -893,7 +888,7 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
                 need(a, 0, Expected::ListOrText)?;
                 Ty::option(piece(&arg(0)))
             }
-            "rest" | "reverse" => {
+            "reverse" => {
                 need(a, 0, Expected::ListOrText)?;
                 same_list_or_text(&arg(0))
             }
@@ -1005,13 +1000,6 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
             "from_entries" => {
                 need(a, 0, Expected::List)?;
                 Ty::record(Vec::new(), false)
-            }
-            "has" => {
-                need(a, 0, Expected::RecordDictOrSet)?;
-                if arg(0).only(RECORD) {
-                    need(a, 1, Expected::Text)?;
-                }
-                Ty::Bool
             }
             "put" => {
                 need(a, 0, Expected::RecordOrDict)?;
@@ -1293,7 +1281,7 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
                 need(a, 1, Expected::List)?;
                 Ty::Float
             }
-            "norm" | "variance" | "std_dev" => {
+            "norm" | "variance" => {
                 need(a, 0, Expected::List)?;
                 Ty::Float
             }
@@ -1465,7 +1453,6 @@ pub fn callback(name: &str, index: usize, a: &[Ty]) -> Option<Callback> {
         }
         ("any" | "all" | "find" | "count" | "partition", 1) => (vec![elem], Some(BOOL)),
         ("sum", 1) => (vec![elem], Some(NUMBER)),
-        ("each_with_index", 1) => (vec![elem, Ty::Int], None),
         // Each element of a list, or each character of a text.
         ("take_while" | "drop_while", 1) => (vec![piece(&first)], Some(BOOL)),
         ("flat_map", 1) => (vec![elem], Some(LIST)),

@@ -1107,7 +1107,7 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("the text has {len} character(s)", "テキストは {len} 文字"),
         ("the list has {} element(s)", "リストの要素は {} 個"),
         ("this dict has no key {}", "この辞書にキー {} はない"),
-        ("use `get(dict key)` to receive an Option instead, or `has(dict key)` to check first", "代わりに Option を受け取るには `get(dict key)` を、先に確かめるには `has(dict key)` を使う"),
+        ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "代わりに Option を受け取るには `get(dict key)` を、先に確かめるには `contains(dict key)` を使う"),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` は Rythme の演算子ではない"),
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "範囲なら `1..10`（10 を含む）、リストの中なら `[first, ..rest]` と書く"),
@@ -2295,7 +2295,7 @@ Take apart
   fn greet({name}) = "Hello {name}"
 
 Useful functions
-  keys(ada)   values(ada)   has(ada "name")   get(ada "x")   put(ada "x" 1)
+  keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["name", "Ada"], ["born", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2324,7 +2324,7 @@ JSON, the format of data on the web
   fn greet({name}) = "Hello {name}"
 
 便利な関数
-  keys(ada)   values(ada)   has(ada "name")   get(ada "x")   put(ada "x" 1)
+  keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["name", "Ada"], ["born", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2354,7 +2354,7 @@ functions: numbers, texts, lists, records... They are kept in order.
 Dicts never change: functions give a new one, quickly (in O(log n))
   put(ages "Bob" 20)           # added (or replaced)
   remove(ages "Ada")            # without this key
-  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
   ages.each do |name age| print(name age) end   # filter and reject too
@@ -2362,7 +2362,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
 
 A set holds values without repetition, in order.
   s = set([3 1 3])             # set(1, 3)
-  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
+  contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
@@ -2383,7 +2383,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
 辞書は決して変わりません：関数が新しい辞書をすばやく（O(log n) で）返します
   put(ages "Bob" 20)           # 追加（または置き換え）
   remove(ages "Ada")            # このキーを除いたもの
-  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f はキーと値を受け取る
   ages.each do |name age| print(name age) end   # filter と reject も同様
@@ -2391,7 +2391,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
 
 集合は値を重複なしに、順番どおりに持ちます。
   s = set([3 1 3])             # set(1, 3)
-  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values：リスト
+  contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values：リスト
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
@@ -3415,12 +3415,12 @@ The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new one
   strip → trim, include? → contains, start_with? → starts_with,
   end_with? → ends_with, select → filter, reduce → fold, inject → fold,
   uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
-  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  all? → all, empty? → is_empty, key? → contains, lstrip → trim_start,
   rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
   swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
   chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
-  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
-  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  rindex → last_index_of, positive? → x > 0, negative? → x < 0,
+  zero? → x == 0, nan? → is_nan, finite? → is_finite, detect → find,
   collect → map, rotate → rotate_by, combination → combinations,
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
@@ -3506,12 +3506,12 @@ Rythme 1 の Ruby の名前（Rythme 2.0 で削除。rythme fix が新しい名�
   strip → trim, include? → contains, start_with? → starts_with,
   end_with? → ends_with, select → filter, reduce → fold, inject → fold,
   uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
-  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  all? → all, empty? → is_empty, key? → contains, lstrip → trim_start,
   rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
   swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
   chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
-  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
-  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  rindex → last_index_of, positive? → x > 0, negative? → x < 0,
+  zero? → x == 0, nan? → is_nan, finite? → is_finite, detect → find,
   collect → map, rotate → rotate_by, combination → combinations,
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
@@ -3626,7 +3626,7 @@ Methods are functions
   a.at(-1)                       get(a, -1) (an Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
-  new Set(a), s.has(x)           set(a), has(s x)
+  new Set(a), s.has(x)           set(a), contains(s x)
   JSON.parse, JSON.stringify     parse_json (a Result), to_json
   new URL(s)                     parse_url(s) (a Result)
   new URLSearchParams(s)         parse_query(s), format_query(record)
@@ -3700,7 +3700,7 @@ Rythme は落とし穴のない現代的な JavaScript のように見えます�
   a.at(-1)                       get(a, -1)（Option を返す）, last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
-  new Set(a), s.has(x)           set(a), has(s x)
+  new Set(a), s.has(x)           set(a), contains(s x)
   JSON.parse, JSON.stringify     parse_json（Result を返す）, to_json
   new URL(s)                     parse_url(s)（Result を返す）
   new URLSearchParams(s)         parse_query(s), format_query(record)
@@ -4616,7 +4616,7 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("Stops with an error showing both values if they are different. Mostly used in tests.", "2 つの値が違えば、両方の値を示すエラーで止まります。主にテストで使います。"),
         ("Stops the program with an error message. Prefer returning `Err(...)` for errors that can be handled.", "エラーメッセージとともにプログラムを止めます。扱えるエラーには `Err(...)` を返すほうが適しています。"),
         ("Returns the list of the words given after the file name on the command line.", "コマンドラインでファイル名の後に与えた単語のリストを返します。"),
-        ("Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts \"name\")` or `has(opts \"name\")` for an option that may be missing.", "コマンドラインのオプション（`args()` の単語、または渡したリスト）をレコードに読み込み、Result で返します：`--name=value` はテキスト `value` を、`--name` と `-n` は `true` を与え、名前の中の `-` は `_` になり、その他の単語はフィールド `args` に入ります（`--` の後はすべて）。2 回指定したオプションや `-abc` のような単語は `Err(message)` になります。ないかもしれないオプションには `get(opts \"name\")` か `has(opts \"name\")` を使います。"),
+        ("Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts \"name\")` or `contains(opts \"name\")` for an option that may be missing.", "コマンドラインのオプション（`args()` の単語、または渡したリスト）をレコードに読み込み、Result で返します：`--name=value` はテキスト `value` を、`--name` と `-n` は `true` を与え、名前の中の `-` は `_` になり、その他の単語はフィールド `args` に入ります（`--` の後はすべて）。2 回指定したオプションや `-abc` のような単語は `Err(message)` になります。ないかもしれないオプションには `get(opts \"name\")` か `contains(opts \"name\")` を使います。"),
         ("The value of an environment variable of the system, as an Option: `Some(text)`, or `None` if it is not set.", "システムの環境変数の値を Option で返します：`Some(text)`、設定されていなければ `None`。"),
         ("Stops the program immediately. The code (0 by default) tells the system if everything went well (0) or not; Rythme itself exits with 1 after an error in the program (see `rythme help system`).", "プログラムをすぐに止めます。コード（デフォルトは 0）は、すべてうまくいったか（0）どうかをシステムに伝えます。プログラムでエラーが起きると Rythme 自身は 1 で終了します（`rythme help system` を参照）。"),
         ("Returns the current time in seconds (a Float), counted from 1 January 1970. Subtract two times to measure a duration.", "1970 年 1 月 1 日から数えた現在の時刻を秒（Float）で返します。2 つの時刻を引き算すると経過時間を測れます。"),
@@ -4690,7 +4690,6 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("The product of the numbers of a list.", "リストの数の積。"),
         ("The first element of a list (or character of a text), as an Option: `Some(x)`, or `None` if there is none. With n, the first n elements (like `take`).", "リストの最初の要素（またはテキストの最初の文字）を Option で返します：`Some(x)`、なければ `None`。n を渡すと、最初の n 個の要素（`take` と同じ）。"),
         ("The last element of a list (or character of a text), as an Option. With n, the last n elements.", "リストの最後の要素（またはテキストの最後の文字）を Option で返します。n を渡すと、最後の n 個の要素。"),
-        ("The list (or text) without its first element.", "最初の要素を除いたリスト（またはテキスト）。"),
         ("The element at a position of a list or text, the field of a record, or the value of a key of a dict, as an Option (never an error). Negative positions count from the end.", "リストやテキストのある位置の要素、レコードのフィールド、辞書のキーの値を Option で返します（決してエラーにならない）。負の位置は末尾から数えます。"),
         ("A new list with x added at the end; or a new set with x added.", "x を末尾に加えた新しいリスト。または x を加えた新しい集合。"),
         ("A new list where the element at position i is replaced by x. Negative positions count from the end.", "位置 i の要素を x に置き換えた新しいリスト。負の位置は末尾から数えます。"),
@@ -4715,7 +4714,6 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("The first element for which f is true, as an Option.", "f が真になる最初の要素を Option で返します。"),
         ("How many elements make f true; without f, how many elements there are.", "f を真にする要素の数。f がなければ要素の数。"),
         ("The elements for which f is false: the opposite of `filter`. Also works on a set and on a dict, like `filter`.", "f が偽になる要素：`filter` の逆。`filter` と同じく、集合と辞書にも使えます。"),
-        ("Calls f(element position) for each element, in order (positions start at 0). For effects, like `print`.", "各要素について順に f(要素 位置) を呼びます（位置は 0 から）。`print` のような効果のためのものです。"),
         ("The position of an element in a list (or of a piece of text in a text), as an Option.", "リストの中の要素の位置（またはテキストの中の部分テキストの位置）を Option で返します。"),
         ("The element for which the function `key` gives the smallest value (the first one if there are several).", "関数 `key` が最小の値を返す要素（複数あれば最初のもの）。"),
         ("The element for which the function `key` gives the largest value (the first one if there are several).", "関数 `key` が最大の値を返す要素（複数あれば最初のもの）。"),
@@ -4728,12 +4726,11 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("The list of the values of a record or of a dict (in the order of its keys), or of the elements of a set (in order).", "レコードや辞書の値のリスト（キーの順）、または集合の要素のリスト（順番どおり）。"),
         ("The list of the [name, value] pairs of a record, or of the [key, value] pairs of a dict.", "レコードの [名前, 値] のペア、または辞書の [キー, 値] のペアのリスト。"),
         ("Builds a record from a list of [name, value] pairs: the opposite of `entries`.", "[名前, 値] のペアのリストからレコードを作ります：`entries` の逆。"),
-        ("Does the record have this field? Does the dict have this key, or the set this element?", "レコードにこのフィールドがあるか？ 辞書にこのキーが、集合にこの要素があるか？"),
         ("A new record with the field set to the value (added or replaced); or a new dict with the key set to the value.", "フィールドに値を設定した（追加または置き換えた）新しいレコード。またはキーに値を設定した新しい辞書。"),
         ("A new record without this field; or a new dict without this key, or a new set without this element.", "このフィールドを除いた新しいレコード。またはこのキーを除いた新しい辞書、この要素を除いた新しい集合。"),
         ("A new record (or dict) where f is applied to every value; the names (or keys) stay the same.", "すべての値に f を適用した新しいレコード（または辞書）。名前（またはキー）は同じままです。"),
-        ("A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, has, remove, keys, values, entries, len, map_values, filter, union...", "辞書：（関数以外の）どんな種類のキーにもそれぞれ値があり、キーの順に保たれます。[キー, 値] のペアのリスト（同じキーは最後の値が優先）、レコードから作るか、`dict()` で空の辞書を作ります。get、put、has、remove、keys、values、entries、len、map_values、filter、union などと使います。"),
-        ("A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with has, push, remove, len, values, filter, map, union, intersection, difference, is_subset.", "集合：（関数以外の）値を重複なしに、順番どおりに保ちます。リストから作るか、`set()` で空の集合を作ります。has、push、remove、len、values、filter、map、union、intersection、difference、is_subset と使います。"),
+        ("A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, contains, remove, keys, values, entries, len, map_values, filter, union...", "辞書：（関数以外の）どんな種類のキーにもそれぞれ値があり、キーの順に保たれます。[キー, 値] のペアのリスト（同じキーは最後の値が優先）、レコードから作るか、`dict()` で空の辞書を作ります。get、put、has、remove、keys、values、entries、len、map_values、filter、union などと使います。"),
+        ("A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with contains, push, remove, len, values, filter, map, union, intersection, difference, is_subset.", "集合：（関数以外の）値を重複なしに、順番どおりに保ちます。リストから作るか、`set()` で空の集合を作ります。has、push、remove、len、values、filter、map、union、intersection、difference、is_subset と使います。"),
         ("The elements of two sets together; or the pairs of two dicts, where the value of b wins for a key in both.", "2 つの集合の要素を合わせたもの。または 2 つの辞書のペアで、両方にあるキーは b の値が優先されます。"),
         ("The elements of the set a that are also in b; or the pairs of the dict a whose key is in b.", "集合 a の要素のうち b にもあるもの。または辞書 a のペアのうちキーが b にあるもの。"),
         ("The elements of the set a that are not in b; or the pairs of the dict a whose key is not in b.", "集合 a の要素のうち b にないもの。または辞書 a のペアのうちキーが b にないもの。"),
@@ -8929,7 +8926,6 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("The shape of a vector or a matrix (of lists nested in lists): its length at each level, `[3]` for a vector of 3 numbers, `[2, 3]` for 2 rows of 3 numbers.", "ベクトルや行列（リストの中に入れ子にしたリスト）の形：各段の長さで、3 つの数のベクトルなら `[3]`、3 つの数の行が 2 つなら `[2, 3]`。"),
         ("A summary of a list of numbers, as a record: `count`, `mean` (the average), `median` (the middle value), `std_dev`, `min` and `max`. `stats(xs).mean` is the mean.", "数のリストのまとめをレコードで返します：`count`、`mean`（平均）、`median`（中央値）、`std_dev`、`min`、`max`。`stats(xs).mean` が平均です。"),
         ("The variance of a list of numbers: the mean of the squares of their distances to their mean (of the whole population: divided by n).", "数のリストの分散：平均からの距離の 2 乗の平均（母集団全体として n で割る）。"),
-        ("The standard deviation of a list of numbers: the square root of their variance, how far they usually are from their mean.", "数のリストの標準偏差：分散の平方根で、数がふつう平均からどれだけ離れているかを表します。"),
         ("The number below which p percent of the numbers of the list are (p from 0 to 100), between the two closest ones when needed. `percentile(xs 50)` is the median, the middle value.", "リストの数の p パーセントがそれより小さくなる数（p は 0 から 100）。必要なら近い 2 つの数の間の値になります。`percentile(xs 50)` は中央値です。"),
         ("The position of the largest number of a list (the first one if several are equal).", "リストのいちばん大きい数の位置（等しいものが複数あれば最初のもの）。"),
         ("The position of the smallest number of a list (the first one if several are equal).", "リストのいちばん小さい数の位置（等しいものが複数あれば最初のもの）。"),
@@ -9569,7 +9565,7 @@ Neurons
 
 Statistics
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
+  variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # from 0.0 (smallest) to 1.0 (largest)
 
 Chance, the same on every run after random_seed(n)
@@ -9610,7 +9606,7 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
 
 統計
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
+  variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # 0.0（最小）から 1.0（最大）へ
 
 乱数（random_seed(n) の後は毎回同じ）
@@ -9899,9 +9895,6 @@ found:    {found}"#,
         ("The digits of a whole number (0 or more), the most significant first, in base 10 or in the base given (from 2 to 36).", "整数（0 以上）の各桁を、上の桁から、10 進数または指定した基数（2 から 36）で。"),
         ("Writes a whole number in a base from 2 to 36, with the digits 0 to 9 then the letters a to z.", "整数を 2 から 36 までの基数で、0〜9 の数字と a〜z の英字を使って書きます。"),
         ("Reads a whole number written in a base from 2 to 36: `Ok(number)`, or `Err(message)` if the text is not a number in this base. `0x`, `0o` and `0b` may come before a number in base 16, 8 and 2.", "2 から 36 までの基数で書いた整数を読みます：`Ok(数)`、その基数の数でなければ `Err(message)`。16 進数、8 進数、2 進数の前には `0x`、`0o`、`0b` を付けてもかまいません。"),
-        ("Is the number greater than 0?", "数は 0 より大きいか？"),
-        ("Is the number less than 0?", "数は 0 より小さいか？"),
-        ("Is the number 0 (or 0.0)?", "数は 0（または 0.0）か？"),
         ("Is the decimal number `nan` (\"not a number\")? It is never equal to anything, not even to itself.", "小数が `nan`（非数）か？ `nan` は何とも、自分自身とさえ等しくなりません。"),
         ("Is the number finite: neither an infinity nor `nan`? Whole numbers always are.", "数は有限か（無限大でも `nan` でもないか）？ 整数は常に有限です。"),
         ("Adds `fill` (a space by default) on both sides of the text until it is `width` characters long: titles and cells of tables stay centered. A character left over goes to the right.", "テキストが `width` 文字になるまで、両側に `fill`（デフォルトは空白）を加えます：表の見出しやセルが中央にそろいます。余った 1 文字は右に入ります。"),
@@ -9928,10 +9921,8 @@ found:    {found}"#,
         ("The list with `x` between every two elements.", "各要素の間に `x` を入れたリスト。"),
         ("The elements of two lists taken in turn, one from each; what is left of the longer list comes at the end.", "2 つのリストから 1 つずつ交互に取った要素。長いほうのリストの残りは最後に来ます。"),
         ("Counts how many times each value is in a list: a dict from each value to its count (like Python's `Counter`).", "リストの中に各値が何回あるかを数えます：各値からその個数への辞書（Python の `Counter` と同じ）。"),
-        ("Counts the elements by the key that f gives them: a dict from each key to how many elements have it.", "f が与えるキーで要素を数えます：各キーから、そのキーを持つ要素の数への辞書。"),
         ("The values that come most often, with their counts: a list of `[value count]` pairs, the most frequent first (on a tie, the one seen first). With n, only the first n.", "最もよく出てくる値とその個数：`[値 個数]` のペアのリストで、多い順（同数なら先に出てきたもの）。n を指定すると最初の n 個だけ。"),
         ("The list without the elements whose key (given by f) was already seen: the first element of each key stays.", "（f が与える）キーがすでに出てきた要素を除いたリスト：各キーの最初の要素が残ります。"),
-        ("The list sorted from the largest to the smallest.", "大きい順に並べたリスト。"),
         ("The list sorted by the key that the function gives, from the largest key to the smallest; elements with the same key keep their order.", "関数が与えるキーで、大きいキーから小さいキーの順に並べたリスト。同じキーの要素は元の順序を保ちます。"),
         ("Cuts a list into runs of neighbour elements that have the same key (given by f).", "リストを、（f が与える）同じキーを持つ隣り合う要素の連なりに切ります。"),
         ("Cuts a list or a text in two at position i: `[before, from i on]`. A negative position counts from the end.", "リストやテキストを位置 i で 2 つに切ります：`[前, i 以降]`。負の位置は末尾から数えます。"),
@@ -9981,7 +9972,7 @@ found:    {found}"#,
         (
             r#"More functions on lists
   find_index([3 8 5] is_even)          # Some(1)
-  sort_desc([3 1 2])                    # [3, 2, 1]  (sort_by_desc with a key)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
   tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
   most_common(words 3)                   # the 3 most frequent, with their counts
   split_at([1 2 3] 1)                  # [[1], [2, 3]]
@@ -9989,10 +9980,10 @@ found:    {found}"#,
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
-  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"#,
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"#,
             r#"リストのその他の関数
   find_index([3 8 5] is_even)          # Some(1)
-  sort_desc([3 1 2])                    # [3, 2, 1]  (sort_by_desc with a key)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
   tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
   most_common(words 3)                   # 最も多い 3 つとその個数
   split_at([1 2 3] 1)                  # [[1], [2, 3]]
@@ -10000,7 +9991,7 @@ found:    {found}"#,
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
-  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"#,
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"#,
         ),
         (
             r##"More functions on texts
@@ -10311,7 +10302,7 @@ never change and errors that are values:
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
-  questions                     is_empty file_exists is_some is_none is_zero
+  questions                     is_empty file_exists is_some is_none
                                 is_even is_odd (a question gives true or false)
   symbols                       :ok, like 'ok in REBOL (a word as a value)
   blocks without commas         [1 2 3], f(a b), print a b, {name: "Ada" age: 36};
@@ -10365,7 +10356,7 @@ REBOL は、言語が小さくても多くのことができると示しまし�
 
 REBOL と同じもの
   わかりやすい単語              print debug input read write_file now random
-  質問                          is_empty file_exists is_some is_none is_zero
+  質問                          is_empty file_exists is_some is_none
                                 is_even is_odd（質問は true か false を返す）
   シンボル                      :ok、REBOL の 'ok と同じ（値としての単語）
   カンマのいらないブロック      [1 2 3]、f(a b)、print a b、{name: "Ada" age: 36}。
@@ -11225,6 +11216,11 @@ program: {exe}
 JSON 出力（--format json）：バージョン {json}
 プログラム：{exe}
 "#,
+        ),
+        // Rythme 2.0: one way for each thing
+        (
+            r#"in Rythme, write `{new}`"#,
+            r#"Rythme では `{new}` と書きます"#,
         ),
     ],
 }

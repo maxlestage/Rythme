@@ -837,7 +837,7 @@ fonctions de la [bibliothèque standard](#6-bibliothèque-standard).
   `to_json`.
 - `dico[clé]` donne la valeur d'une clé, E010 s'il n'y en a pas (voir
   [3.7](#37-indices)) ; `get(dico clé)` donne une Option.
-- Ce sont des arbres équilibrés persistants : `get`, `has`, `[...]`, `put`,
+- Ce sont des arbres équilibrés persistants : `get`, `contains`, `[...]`, `put`,
   `push` et `remove` prennent un temps en O(log n), et un nouveau
   dictionnaire ou ensemble partage presque tout l'ancien au lieu de le
   copier.
@@ -887,7 +887,7 @@ ages = dict([[:ada 36] [:alan 41]])
 ages.each do |nom age|
   print(nom age)
 end
-print(ages.has(:ada) ages.len ages.filter { |_ age| age > 40 })
+print(ages.contains(:ada) ages.len ages.filter { |_ age| age > 40 })
 vus = set([10 ** 20 1 10 ** 20])
 print(vus vus.contains(1) vus.len to_json(ages))
 ```
@@ -1646,7 +1646,7 @@ total = [1 2 3].fold(0) do |somme x|
   somme + x
 end
 print(total [[1 2] [3 4]].map do |[a b]| a * b end)
-noms.each_with_index do |nom i| print(i nom) end
+enumerate(noms).each do |[i nom]| print(i nom) end
 ```
 
 ```text
@@ -3370,8 +3370,8 @@ détail de chaque fonction.
   `pad_left`, `takeWhile` → `take_while`, `stringify` → `to_json`...), et
   une valeur d'une sorte voisine renvoie vers la bonne fonction (un texte
   donné là où une liste est attendue : `chars` ; un enregistrement :
-  `entries`, `keys` ou `values` ; une liste donnée à `put`, `remove` ou
-  `has` : `set_at`, `remove_at` ou `contains` ; une Option donnée à
+  `entries`, `keys` ou `values` ; une liste donnée à `put` ou `remove` :
+  `set_at` ou `remove_at` ; une Option donnée à
   `flat_map` : `and_then`). Quand la nature des valeurs est certaine, ces
   erreurs sont trouvées avant l'exécution (voir
   [5.5](#55-la-vérification-avant-lexécution)).
@@ -3482,7 +3482,7 @@ f est fausse), `fold(liste depart f)`, `scan(liste depart f)` (chaque
 résultat intermédiaire de `fold`), `each`, `each_with_index(liste f)`
 (appelle `f(x i)`), `sum` (et `sum(liste f)`, la somme des `f(x)`),
 `product`, `first` et `last` (une Option ; `first(liste n)` et
-`last(liste n)` donnent les n premiers ou derniers éléments), `rest`, `get(x cle)`, `push(liste x)`,
+`last(liste n)` donnent les n premiers ou derniers éléments), `get(x cle)`, `push(liste x)`,
 `set_at(liste i x)`, `insert_at(liste i x)` et `remove_at(liste i)`
 (les positions négatives partent de la fin), `reverse`, `sort`,
 `sort_by(liste cle)` (stable), `unique`, `shuffle`, `slice(x debut fin)`,
@@ -3494,13 +3494,13 @@ résultat intermédiaire de `fold`), `each`, `each_with_index(liste f)`
 `max_by(liste cle)`, `flatten`, `flat_map`, `partition`,
 `group_by(liste cle)` (un enregistrement dont les noms de champs sont les
 clés sous forme de textes), `is_empty`. Beaucoup acceptent aussi des textes
-(`first`, `last`, `rest`, `get`, `reverse`, `slice`, `take`, `drop`,
+(`first`, `last`, `get`, `reverse`, `slice`, `take`, `drop`,
 `take_while`, `drop_while`, `step_by`, `chunks`, `windows`, `index_of`), des
 enregistrements (`len`, `contains`, `get`, `is_empty`) ou des Options et des
 Results (`map`).
 
 **Enregistrements.** `keys`, `values`, `entries` (une liste de
-`[nom valeur]`) et `from_entries` (l'inverse), `has(enregistrement nom)`,
+`[nom valeur]`) et `from_entries` (l'inverse), `contains(enregistrement nom)`,
 `put(enregistrement nom valeur)`, `remove(enregistrement nom)`,
 `map_values(enregistrement f)`.
 
@@ -3508,7 +3508,7 @@ Results (`map`).
 `dict(enregistrement)`, `set()` et `set(liste)` les construisent (voir
 [2.15](#215-dict-et-set)). Les fonctions des listes et des enregistrements
 marchent aussi sur eux : `len`, `is_empty`, `get(dico clé)` (une Option),
-`has(x clé)` et `contains(x clé)` (une clé d'un dictionnaire, un élément
+`contains(x clé)` (une clé d'un dictionnaire, un élément
 d'un ensemble), `put(dico clé valeur)`, `push(ensemble x)`,
 `remove(x clé)` (une clé d'un dictionnaire, un élément d'un ensemble),
 `keys(dico)`, `values(x)` (les valeurs d'un dictionnaire, ou les éléments
@@ -3529,7 +3529,7 @@ prennent pas : `values(x)` ou `entries(x)` donnent d'abord une liste.
 a = set([1 2 3])
 b = set([2 3 4])
 print(union(a b) intersection(a b) difference(a b) is_subset(set([2]) a))
-print(push(a 0) remove(a 2) has(a 2) values(a) map(a fn(x) = x % 2))
+print(push(a 0) remove(a 2) contains(a 2) values(a) map(a fn(x) = x % 2))
 prix = dict([["pomme" 3] ["poire" 5] ["figue" 9]])
 print(filter(prix fn(nom p) = p < 6) map_values(prix fn(p) = p * 2))
 print(union(prix dict([["figue" 1] ["kiwi" 4]])))
@@ -3589,7 +3589,7 @@ sont dans le champ `args`, comme tous les mots après `--`. Un nombre négatif
 comme `-5` est un mot. Une option donnée deux fois, un nom qui ne commence
 pas par une lettre, un mot comme `-abc` (plusieurs lettres après un seul
 `-`) et `--args` donnent `Err(message)`. Une option qui peut manquer se lit
-avec `get(opts "nom")` (une Option) ou se teste avec `has(opts "nom")`.
+avec `get(opts "nom")` (une Option) ou se teste avec `contains(opts "nom")`.
 
 Dans le playground, toutes les fonctions des fichiers et dossiers et
 `input_lines` donnent `Err("`read_file` n'est pas disponible dans le
@@ -3739,8 +3739,8 @@ matrice, ou par un vecteur, ce qui donne un vecteur), `transpose`,
 `zeros(n)` et `zeros(lignes colonnes)`, `ones`, `identity_matrix(n)`,
 `shape` (la longueur à chaque niveau : `[2, 3]` pour 2 lignes de 3
 nombres) ; `sigmoid`, `tanh`, `relu`, `softmax` ; `stats(xs)` (un
-enregistrement `{count mean median std_dev min max}`), `variance` et
-`std_dev` (de toute la population : divisées par n), `percentile(xs p)`
+enregistrement `{count mean median std_dev min max}` ; `stats(xs).std_dev`
+est l'écart type), `variance` (de toute la population : divisée par n), `percentile(xs p)`
 (p de 0 à 100, entre les deux nombres les plus proches en proportion, comme
 les tableurs), `argmax`, `argmin` (la première position du plus grand ou du
 plus petit nombre), `normalize` (de 0.0 pour le plus petit à 1.0 pour le
@@ -3957,12 +3957,11 @@ les a choisies est [`stdlib-audit.md`](stdlib-audit.md), en anglais) :
   valeurs comparables), `divmod(a b)` (`[a // b a % b]`),
   `binomial(n k)` (exact), `digits(n base)` (le plus significatif en
   premier), `to_base(n base)` et `from_base(texte base)` (bases 2 à 36,
-  nombres de toute taille ; un Result), `is_positive`, `is_negative`,
-  `is_zero`, `is_nan`, `is_finite` ;
+  nombres de toute taille ; un Result), `is_nan`, `is_finite` ;
 - listes : `find_index`, `update_at(liste i f)`, `rotate_by(x n)`,
-  `intersperse`, `interleave`, `tally` (un dictionnaire de comptes),
-  `count_by`, `most_common(liste n)`, `unique_by`, `sort_desc`,
-  `sort_by_desc` (stable), `chunk_by` (des suites de voisins de même clé),
+  `intersperse`, `interleave`, `tally` (un dictionnaire de comptes ;
+  `tally(map(xs f))` compte selon une clé), `most_common(liste n)`,
+  `unique_by`, `sort_by_desc` (stable), `chunk_by` (des suites de voisins de même clé),
   `split_at`, `combinations`, `permutations`, `cartesian_product` (au plus
   10 millions d'éléments en tout, sinon E023), `unzip`,
   `iterate(départ n f)`, `unfold(départ f)` (f donne
@@ -4002,7 +4001,7 @@ http_server userName hello-world Ada Lovelace
 ```rythme
 tokens = split("the cat and the dog and the bird")
 print(tally(tokens) most_common(tokens 2))
-print(sort_desc([3 1 2]) sort_by_desc(tokens len) |> take(2) find_index(tokens fn(w) = len(w) > 3))
+print(reverse(sort([3 1 2])) sort_by_desc(tokens len) |> take(2) find_index(tokens fn(w) = len(w) > 3))
 print(combinations([1 2 3] 2) cartesian_product([1 2] ["a" "b"]))
 print(chunk_by([1 1 2 3 3] fn(x) = x) split_at([1 2 3 4] 1) rotate_by([1 2 3] 1) unzip([[1 "a"] [2 "b"]]))
 print(iterate(1 6 fn(x) = x * 2) unfold(10 fn(n) = if n == 0 then None else Some([n n // 2])))
@@ -4178,9 +4177,9 @@ montrent le reste de ce qui est pareil et de ce qui s'écrit autrement.
 | `length` | `len` | `delete_prefix` | `remove_prefix` |
 | `size` | `len` | `delete_suffix` | `remove_suffix` |
 | `upcase` | `upper` | `rindex` | `last_index_of` |
-| `downcase` | `lower` | `positive?` | `is_positive` |
-| `strip` | `trim` | `negative?` | `is_negative` |
-| `include?` | `contains` | `zero?` | `is_zero` |
+| `downcase` | `lower` | `positive?` | `x > 0` |
+| `strip` | `trim` | `negative?` | `x < 0` |
+| `include?` | `contains` | `zero?` | `x == 0` |
 | `start_with?` | `starts_with` | `nan?` | `is_nan` |
 | `end_with?` | `ends_with` | `finite?` | `is_finite` |
 | `select` | `filter` | `detect` | `find` |
@@ -4192,7 +4191,7 @@ montrent le reste de ce qui est pareil et de ce qui s'écrit autrement.
 | `any?` | `any` | `transform_keys` | `map_keys` |
 | `all?` | `all` | `each_pair` | `each` |
 | `empty?` | `is_empty` | `to_h` | `dict` |
-| `key?` | `has` | `subset?` | `is_subset` |
+| `key?` | `contains` | `subset?` | `is_subset` |
 | `lstrip` | `trim_start` | `disjoint?` | `is_disjoint` |
 | `rstrip` | `trim_end` | `warn` | `print_error` |
 | `casecmp?` | `equals_ignore_case` |  |  |
@@ -4211,6 +4210,21 @@ montrent le reste de ce qui est pareil et de ce qui s'écrit autrement.
 | `map_each` | `map` | `wait` | `sleep` |
 | `remove_each` | `reject` | `quit` | `exit` |
 | `found?` | `is_some` |  |  |
+
+Les fonctions qui faisaient ce qu'une autre façon fait déjà ont été retirées aussi
+(`rythme fix` écrit le nouveau code quand la forme de l'appel le rend exact) :
+
+| Retiré | Écrire |
+|---|---|
+| `each_with_index` | `enumerate(xs).each do \|[i x]\| ... end` |
+| `has` | `contains` |
+| `rest` | `drop(xs 1)` |
+| `is_positive` | `x > 0` |
+| `is_negative` | `x < 0` |
+| `is_zero` | `x == 0` |
+| `sort_desc` | `reverse(sort(xs))` |
+| `count_by` | `tally(map(xs f))` |
+| `std_dev` | `stats(xs).std_dev` |
 
 Avec les appels de méthode et les blocs
 ([3.8](#38-champs-et-appels-de-méthode), [3.14](#314-blocs-donnés-aux-appels)),
@@ -4241,7 +4255,7 @@ print(split("a,b,c" ",") join(["a" "b"] "-") upper("été") replace("2024" "4" "
 print(len("été") chars("hé") trim("  salut  ") contains("bonjour" "jour") starts_with("rythme" "ry"))
 print(parse_int("42") parse_int("4x") int("42") float("2.5") text(3.0))
 print(abs(-3) min(3 1 2) max([4 8]) round(3.14159 2) floor(2.7) sqrt(16) 2 |> pow(10))
-print(keys({a: 1 b: 2}) put({a: 1} "b" 2) remove({a: 1 b: 2} "a") has({a: 1} "a"))
+print(keys({a: 1 b: 2}) put({a: 1} "b" 2) remove({a: 1 b: 2} "a") contains({a: 1} "a"))
 print(unwrap_or(get([] 0) "défaut") map(Some(2) fn(x) = x + 1) is_ok(Err("non")))
 ```
 

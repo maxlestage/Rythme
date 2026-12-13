@@ -1073,9 +1073,9 @@ pub fn help_for_value(it: &Interp, v: Option<&Value>) -> String {
                     }
                     Category::Records => "len, get, contains, is_empty, to_json",
                     Category::Dicts if matches!(other, Value::Set(_)) => {
-                        "has, push, remove, len, is_empty, values, filter, map, to_json"
+                        "contains, push, remove, len, is_empty, values, filter, map, to_json"
                     }
-                    Category::Dicts => "get, put, has, remove, keys, values, entries, len, is_empty, map_values, filter, to_json",
+                    Category::Dicts => "get, put, contains, remove, keys, values, entries, len, is_empty, map_values, filter, to_json",
                     Category::Options => "map",
                     _ => "",
                 };
@@ -1193,7 +1193,7 @@ Methods are functions
   a.at(-1)                       get(a, -1) (an Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
-  new Set(a), s.has(x)           set(a), has(s x)
+  new Set(a), s.has(x)           set(a), contains(s x)
   JSON.parse, JSON.stringify     parse_json (a Result), to_json
   new URL(s)                     parse_url(s) (a Result)
   new URLSearchParams(s)         parse_query(s), format_query(record)
@@ -1269,7 +1269,7 @@ Les méthodes sont des fonctions
   a.at(-1)                       get(a, -1) (une Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
-  new Set(a), s.has(x)           set(a), has(s x)
+  new Set(a), s.has(x)           set(a), contains(s x)
   JSON.parse, JSON.stringify     parse_json (un Result), to_json
   new URL(s)                     parse_url(s) (un Result)
   new URLSearchParams(s)         parse_query(s), format_query(enregistrement)
@@ -1317,12 +1317,12 @@ The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new one
   strip → trim, include? → contains, start_with? → starts_with,
   end_with? → ends_with, select → filter, reduce → fold, inject → fold,
   uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
-  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  all? → all, empty? → is_empty, key? → contains, lstrip → trim_start,
   rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
   swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
   chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
-  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
-  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  rindex → last_index_of, positive? → x > 0, negative? → x < 0,
+  zero? → x == 0, nan? → is_nan, finite? → is_finite, detect → find,
   collect → map, rotate → rotate_by, combination → combinations,
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
@@ -1411,12 +1411,12 @@ Les noms Ruby de Rythme 1, retirés dans Rythme 2.0 (rythme fix écrit les nouve
   strip → trim, include? → contains, start_with? → starts_with,
   end_with? → ends_with, select → filter, reduce → fold, inject → fold,
   uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
-  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  all? → all, empty? → is_empty, key? → contains, lstrip → trim_start,
   rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
   swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
   chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
-  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
-  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  rindex → last_index_of, positive? → x > 0, negative? → x < 0,
+  zero? → x == 0, nan? → is_nan, finite? → is_finite, detect → find,
   collect → map, rotate → rotate_by, combination → combinations,
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
@@ -1487,7 +1487,7 @@ never change and errors that are values:
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
-  questions                     is_empty file_exists is_some is_none is_zero
+  questions                     is_empty file_exists is_some is_none
                                 is_even is_odd (a question gives true or false)
   symbols                       :ok, like 'ok in REBOL (a word as a value)
   blocks without commas         [1 2 3], f(a b), print a b, {name: "Ada" age: 36};
@@ -1544,7 +1544,7 @@ avec des valeurs qui ne changent jamais et des erreurs qui sont des valeurs :
 
 Comme en REBOL
   des mots clairs               print debug input read write_file now random
-  des questions                 is_empty file_exists is_some is_none is_zero
+  des questions                 is_empty file_exists is_some is_none
                                 is_even is_odd (une question donne true ou false)
   les symboles                  :ok, comme 'ok en REBOL (un mot comme valeur)
   des blocs sans virgules       [1 2 3], f(a b), print a b, {nom: "Ada" age: 36} ;
@@ -2190,7 +2190,7 @@ Take apart
   fn greet({name}) = "Hello {name}"
 
 Useful functions
-  keys(ada)   values(ada)   has(ada "name")   get(ada "x")   put(ada "x" 1)
+  keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["name", "Ada"], ["born", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2220,7 +2220,7 @@ Décomposer
   fn saluer({nom}) = "Bonjour {nom}"
 
 Fonctions utiles
-  keys(ada)   values(ada)   has(ada "nom")   get(ada "x")   put(ada "x" 1)
+  keys(ada)   values(ada)   contains(ada "nom")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["nom", "Ada"], ["naissance", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2331,7 +2331,7 @@ functions: numbers, texts, lists, records... They are kept in order.
 Dicts never change: functions give a new one, quickly (in O(log n))
   put(ages "Bob" 20)           # added (or replaced)
   remove(ages "Ada")            # without this key
-  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
   ages.each do |name age| print(name age) end   # filter and reject too
@@ -2339,7 +2339,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
 
 A set holds values without repetition, in order.
   s = set([3 1 3])             # set(1, 3)
-  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
+  contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
@@ -2363,7 +2363,7 @@ Les dictionnaires ne changent jamais : les fonctions en donnent un nouveau,
 rapidement (en O(log n))
   put(ages "Bob" 20)           # ajoutée (ou remplacée)
   remove(ages "Ada")            # sans cette clé
-  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(nom age) = age > 40)   # f reçoit la clé et la valeur
   ages.each do |nom age| print(nom age) end   # filter et reject aussi
@@ -2371,7 +2371,7 @@ rapidement (en O(log n))
 
 Un ensemble (set) contient des valeurs sans répétition, dans l'ordre.
   e = set([3 1 3])             # set(1, 3)
-  has(e 3)   push(e 5)   remove(e 1)   len(e)   values(e)   # values : une liste
+  contains(e 3)   push(e 5)   remove(e 1)   len(e)   values(e)   # values : une liste
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(e is_odd)   map(e fn(x) = x * 10)
 
@@ -2616,7 +2616,7 @@ Neurons
 
 Statistics
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
+  variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # from 0.0 (smallest) to 1.0 (largest)
 
 Chance, the same on every run after random_seed(n)
@@ -2659,7 +2659,7 @@ Neurones
 
 Statistiques
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
+  variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # de 0.0 (le plus petit) à 1.0 (le plus grand)
 
 Le hasard, le même à chaque lancement après random_seed(n)

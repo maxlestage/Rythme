@@ -1548,8 +1548,8 @@ pub(crate) fn index(o: &Value, i: &Value, span: Span, idx_span: Span) -> Fallibl
                     ));
                 }
                 d.help(t!(
-                    "use `get(dict key)` to receive an Option instead, or `has(dict key)` to check first",
-                    "utilisez `get(dico clé)` pour obtenir une Option à la place, ou `has(dico clé)` pour vérifier d'abord"
+                    "use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first",
+                    "utilisez `get(dico clé)` pour obtenir une Option à la place, ou `contains(dico clé)` pour vérifier d'abord"
                 ))
                 .boxed()
             })

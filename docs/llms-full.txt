@@ -312,9 +312,6 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `digits(n base)`: The digits of a whole number (0 or more), the most significant first, in base 10 or in the base given (from 2 to 36).
 - `to_base(n base)`: Writes a whole number in a base from 2 to 36, with the digits 0 to 9 then the letters a to z.
 - `from_base(text base)`: Reads a whole number written in a base from 2 to 36: `Ok(number)`, or `Err(message)` if the text is not a number in this base.
-- `is_positive(x)`: Is the number greater than 0?
-- `is_negative(x)`: Is the number less than 0?
-- `is_zero(x)`: Is the number 0 (or 0.0)?
 - `is_nan(x)`: Is the decimal number `nan` ("not a number")? It is never equal to anything, not even to itself.
 - `is_finite(x)`: Is the number finite: neither an infinity nor `nan`? Whole numbers always are.
 - `cbrt(x)`: Cube root: the number whose cube is x, for negative numbers too.
@@ -399,7 +396,6 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `product(list)`: The product of the numbers of a list.
 - `first(list n)`: The first element of a list (or character of a text), as an Option: `Some(x)`, or `None` if there is none.
 - `last(list n)`: The last element of a list (or character of a text), as an Option.
-- `rest(list)`: The list (or text) without its first element.
 - `get(x key)`: The element at a position of a list or text, the field of a record, or the value of a key of a dict, as an Option (never an error).
 - `push(list x)`: A new list with x added at the end; or a new set with x added.
 - `set_at(list i x)`: A new list where the element at position i is replaced by x.
@@ -425,7 +421,6 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `find(list f)`: The first element for which f is true, as an Option.
 - `count(list f)`: How many elements make f true; without f, how many elements there are.
 - `reject(list f)`: The elements for which f is false: the opposite of `filter`.
-- `each_with_index(list f)`: Calls f(element position) for each element, in order (positions start at 0).
 - `index_of(x item)`: The position of an element in a list (or of a piece of text in a text), as an Option.
 - `min_by(list key)`: The element for which the function `key` gives the smallest value (the first one if there are several).
 - `max_by(list key)`: The element for which the function `key` gives the largest value (the first one if there are several).
@@ -441,10 +436,8 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `intersperse(list x)`: The list with `x` between every two elements.
 - `interleave(a b)`: The elements of two lists taken in turn, one from each; what is left of the longer list comes at the end.
 - `tally(list)`: Counts how many times each value is in a list: a dict from each value to its count (like Python's `Counter`).
-- `count_by(list f)`: Counts the elements by the key that f gives them: a dict from each key to how many elements have it.
 - `most_common(list n)`: The values that come most often, with their counts: a list of `[value count]` pairs, the most frequent first (on a tie, the one seen first).
 - `unique_by(list f)`: The list without the elements whose key (given by f) was already seen: the first element of each key stays.
-- `sort_desc(list)`: The list sorted from the largest to the smallest.
 - `sort_by_desc(list key)`: The list sorted by the key that the function gives, from the largest key to the smallest; elements with the same key keep their order.
 - `chunk_by(list f)`: Cuts a list into runs of neighbour elements that have the same key (given by f).
 - `split_at(x i)`: Cuts a list or a text in two at position i: `[before, from i on]`.
@@ -464,7 +457,6 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `values(record)`: The list of the values of a record or of a dict (in the order of its keys), or of the elements of a set (in order).
 - `entries(record)`: The list of the [name, value] pairs of a record, or of the [key, value] pairs of a dict.
 - `from_entries(list)`: Builds a record from a list of [name, value] pairs: the opposite of `entries`.
-- `has(record name)`: Does the record have this field? Does the dict have this key, or the set this element?
 - `put(record name value)`: A new record with the field set to the value (added or replaced); or a new dict with the key set to the value.
 - `remove(record name)`: A new record without this field; or a new dict without this key, or a new set without this element.
 - `map_values(record f)`: A new record (or dict) where f is applied to every value; the names (or keys) stay the same.
@@ -565,7 +557,6 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `shape(x)`: The shape of a vector or a matrix (of lists nested in lists): its length at each level, `[3]` for a vector of 3 numbers, `[2, 3]` for 2 rows of 3 numbers.
 - `stats(xs)`: A summary of a list of numbers, as a record: `count`, `mean` (the average), `median` (the middle value), `std_dev`, `min` and `max`.
 - `variance(xs)`: The variance of a list of numbers: the mean of the squares of their distances to their mean (of the whole population: divided by n).
-- `std_dev(xs)`: The standard deviation of a list of numbers: the square root of their variance, how far they usually are from their mean.
 - `percentile(xs p)`: The number below which p percent of the numbers of the list are (p from 0 to 100), between the two closest ones when needed.
 - `argmax(xs)`: The position of the largest number of a list (the first one if several are equal).
 - `argmin(xs)`: The position of the smallest number of a list (the first one if several are equal).
@@ -653,7 +644,7 @@ Ok(20.0)
 Some("#fdd835")
 ```
 
-Each function has one name. The Ruby and REBOL names of Rythme 1 were removed in Rythme 2.0 (`rythme fix` rewrites them): `puts` → `print`, `to_s` → `text`, `to_i` → `int`, `to_f` → `float`, `even?` → `is_even`, `odd?` → `is_odd`, `length` → `len`, `size` → `len`, `upcase` → `upper`, `downcase` → `lower`, `strip` → `trim`, `include?` → `contains`, `start_with?` → `starts_with`, `end_with?` → `ends_with`, `select` → `filter`, `reduce` → `fold`, `inject` → `fold`, `uniq` → `unique`, `each_slice` → `chunks`, `each_cons` → `windows`, `any?` → `any`, `all?` → `all`, `empty?` → `is_empty`, `key?` → `has`, `lstrip` → `trim_start`, `rstrip` → `trim_end`, `casecmp?` → `equals_ignore_case`, `clamp` → `constrain`, `swapcase` → `swap_case`, `ljust` → `pad_right`, `rjust` → `pad_left`, `ord` → `char_code`, `chr` → `char`, `delete_prefix` → `remove_prefix`, `delete_suffix` → `remove_suffix`, `rindex` → `last_index_of`, `positive?` → `is_positive`, `negative?` → `is_negative`, `zero?` → `is_zero`, `nan?` → `is_nan`, `finite?` → `is_finite`, `detect` → `find`, `collect` → `map`, `rotate` → `rotate_by`, `combination` → `combinations`, `permutation` → `permutations`, `transform_values` → `map_values`, `transform_keys` → `map_keys`, `each_pair` → `each`, `to_h` → `dict`, `subset?` → `is_subset`, `disjoint?` → `is_disjoint`, `warn` → `print_error`, `probe` → `debug`, `ask` → `input`, `form` → `text`, `mold` → `inspect`, `rejoin` → `join`, `length?` → `len`, `uppercase` → `upper`, `lowercase` → `lower`, `foreach` → `each`, `map_each` → `map`, `remove_each` → `reject`, `found?` → `is_some`, `none?` → `is_none`, `write` → `write_file`, `exists?` → `file_exists`, `info?` → `file_info`, `delete` → `delete_file`, `make_dir` → `create_folder`, `enbase` → `base64_encode`, `debase` → `base64_decode`, `dehex` → `url_decode`, `wait` → `sleep`, `quit` → `exit`.
+Each function has one name. The Ruby and REBOL names of Rythme 1 were removed in Rythme 2.0 (`rythme fix` rewrites them): `puts` → `print`, `to_s` → `text`, `to_i` → `int`, `to_f` → `float`, `even?` → `is_even`, `odd?` → `is_odd`, `length` → `len`, `size` → `len`, `upcase` → `upper`, `downcase` → `lower`, `strip` → `trim`, `include?` → `contains`, `start_with?` → `starts_with`, `end_with?` → `ends_with`, `select` → `filter`, `reduce` → `fold`, `inject` → `fold`, `uniq` → `unique`, `each_slice` → `chunks`, `each_cons` → `windows`, `any?` → `any`, `all?` → `all`, `empty?` → `is_empty`, `key?` → `contains`, `lstrip` → `trim_start`, `rstrip` → `trim_end`, `casecmp?` → `equals_ignore_case`, `clamp` → `constrain`, `swapcase` → `swap_case`, `ljust` → `pad_right`, `rjust` → `pad_left`, `ord` → `char_code`, `chr` → `char`, `delete_prefix` → `remove_prefix`, `delete_suffix` → `remove_suffix`, `rindex` → `last_index_of`, `positive?` → `x > 0`, `negative?` → `x < 0`, `zero?` → `x == 0`, `nan?` → `is_nan`, `finite?` → `is_finite`, `detect` → `find`, `collect` → `map`, `rotate` → `rotate_by`, `combination` → `combinations`, `permutation` → `permutations`, `transform_values` → `map_values`, `transform_keys` → `map_keys`, `each_pair` → `each`, `to_h` → `dict`, `subset?` → `is_subset`, `disjoint?` → `is_disjoint`, `warn` → `print_error`, `probe` → `debug`, `ask` → `input`, `form` → `text`, `mold` → `inspect`, `rejoin` → `join`, `length?` → `len`, `uppercase` → `upper`, `lowercase` → `lower`, `foreach` → `each`, `map_each` → `map`, `remove_each` → `reject`, `found?` → `is_some`, `none?` → `is_none`, `write` → `write_file`, `exists?` → `file_exists`, `info?` → `file_info`, `delete` → `delete_file`, `make_dir` → `create_folder`, `enbase` → `base64_encode`, `debase` → `base64_decode`, `dehex` → `url_decode`, `wait` → `sleep`, `quit` → `exit`, `each_with_index` → `enumerate(xs).each do |[i x]| ... end`, `has` → `contains`, `rest` → `drop(xs 1)`, `is_positive` → `x > 0`, `is_negative` → `x < 0`, `is_zero` → `x == 0`, `sort_desc` → `reverse(sort(xs))`, `count_by` → `tally(map(xs f))`, `std_dev` → `stats(xs).std_dev`.
 
 ## Keywords
 

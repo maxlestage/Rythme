@@ -105,7 +105,7 @@ fn builtin_section() -> String {
     out.push_str(
         "\nEach function has one name. The Ruby and REBOL names of Rythme 1 were removed in Rythme 2.0 (`rythme fix` rewrites them): ",
     );
-    let names: Vec<String> = builtins::REMOVED.iter().map(|(old, new)| format!("`{old}` → `{new}`")).collect();
+    let names: Vec<String> = builtins::REMOVED.iter().map(|r| format!("`{}` → `{}`", r.name, r.shown)).collect();
     out.push_str(&names.join(", "));
     out.push_str(".\n");
     out

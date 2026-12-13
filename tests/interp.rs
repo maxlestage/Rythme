@@ -47,7 +47,7 @@ fn records_keep_their_fields_in_order() {
         "{name: \"Ada\", age: 37} {age: 36, name: \"Ada\"} {x: 0, name: \"Ada\", age: 36, y: 2} {name: \"Ada\", age: 36}",
     );
     ok(
-        "fn build(0 r) = r\nfn build(n r) = build(n - 1 put(r \"k{n}\" n))\nbig = build(20 {})\nprint(len(big) big.k1 big[\"k20\"] has(big \"k21\") keys(remove(big \"k3\")) |> len {..big k1: 0}.k1)",
+        "fn build(0 r) = r\nfn build(n r) = build(n - 1 put(r \"k{n}\" n))\nbig = build(20 {})\nprint(len(big) big.k1 big[\"k20\"] contains(big \"k21\") keys(remove(big \"k3\")) |> len {..big k1: 0}.k1)",
         "20 1 20 false 19 0",
     );
     ok("print({a: 1 b: 2} == {b: 2 a: 1} {a: 1} == {a: 1 b: 2})", "true false");

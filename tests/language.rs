@@ -40,7 +40,7 @@ fn lists() {
 fn records() {
     ok("p = {name: \"Ada\", age: 36}\nprint(p.name p[\"age\"] {..p age: 37})", "Ada 36 {name: \"Ada\", age: 37}");
     ok("{name, age} = {name: \"Ada\", age: 36}\nprint(name age)", "Ada 36");
-    ok("r = {a: 1}\nprint(keys(put(r \"b\" 2)) has(r \"b\") remove({a: 1 b: 2} \"a\"))", "[\"a\", \"b\"] false {b: 2}");
+    ok("r = {a: 1}\nprint(keys(put(r \"b\" 2)) contains(r \"b\") remove({a: 1 b: 2} \"a\"))", "[\"a\", \"b\"] false {b: 2}");
     ok("print({type: 1 \"full name\": 2})", "{type: 1, \"full name\": 2}");
     ok("r = {double: fn(x) = x * 2}\nprint(r.double(21))", "42");
 }

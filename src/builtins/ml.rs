@@ -6,7 +6,7 @@
 //! - vectors and matrices: `dot`, `norm`, `vector_add`, `vector_sub`,
 //!   `vector_mul`, `vector_scale`, `zip_with`, `matmul`, `transpose`,
 //!   `zeros`, `ones`, `identity_matrix`, `shape`;
-//! - statistics: `stats` (a record: count, mean, median...), `variance`, `std_dev`, `percentile`, `argmax`,
+//! - statistics: `stats` (a record: count, mean, median...), `variance`, `percentile`, `argmax`,
 //!   `argmin`, `softmax`, `normalize`;
 //! - chance, following `random_seed`: `random_normal`,
 //!   `random_choice_weighted`, `train_test_split`.
@@ -576,10 +576,6 @@ fn quantile(sorted: &[f64], q: f64) -> f64 {
 
 pub(super) fn variance(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     Ok(Value::Float(variance_of(&sample(a, "variance", span)?)))
-}
-
-pub(super) fn std_dev(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    Ok(Value::Float(variance_of(&sample(a, "std_dev", span)?).sqrt()))
 }
 
 pub(super) fn percentile(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {

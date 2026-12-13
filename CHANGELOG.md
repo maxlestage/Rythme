@@ -37,6 +37,21 @@ Rythme name.
   removed name. `rythme help upcase` says which function to use. The
   `aliases` fields of `rythme help --format json` stay, empty.
 - `rythme version --verbose` no longer counts Ruby and REBOL names.
+- **Functions that did what another way already does are removed too**:
+  `has` (write `contains`, which does the same and more), `rest`
+  (`drop(xs 1)`), `each_with_index` (`enumerate(xs).each do |[i x]| ... end`),
+  `is_positive`, `is_negative` and `is_zero` (`x > 0`, `x < 0`, `x == 0`),
+  `sort_desc` (`reverse(sort(xs))`), `count_by` (`tally(map(xs f))`) and
+  `std_dev` (`stats(xs).std_dev`). Their error shows what to write, and
+  `rythme fix` rewrites the call when its shape makes the new code exact
+  (`rest(xs)`, `xs.sort_desc`, `filter(xs is_positive)`...), never when the
+  program defines its own `sort`, `drop`... Each pair was checked: functions
+  that only look alike stay (`equals_ignore_case` folds `ß` and `SS`,
+  `is_upper` needs letters, `sort_by_desc` keeps the order of equal keys,
+  `split_at` takes negative positions, `filter_map`, `unwrap_or_else`,
+  `intersperse`, `most_common`, `from_entries` (a record, where `dict` makes a
+  dict), `variance`, the `vector_*` functions, `time` and `now`, `inspect`,
+  `format_number` (languages), `replace_all` (regexes)).
 
 | Removed | Write |
 |---|---|
@@ -61,7 +76,7 @@ Rythme name.
 | `any?` | `any` |
 | `all?` | `all` |
 | `empty?` | `is_empty` |
-| `key?` | `has` |
+| `key?` | `contains` |
 | `lstrip` | `trim_start` |
 | `rstrip` | `trim_end` |
 | `casecmp?` | `equals_ignore_case` |
@@ -74,9 +89,9 @@ Rythme name.
 | `delete_prefix` | `remove_prefix` |
 | `delete_suffix` | `remove_suffix` |
 | `rindex` | `last_index_of` |
-| `positive?` | `is_positive` |
-| `negative?` | `is_negative` |
-| `zero?` | `is_zero` |
+| `positive?` | `x > 0` |
+| `negative?` | `x < 0` |
+| `zero?` | `x == 0` |
 | `nan?` | `is_nan` |
 | `finite?` | `is_finite` |
 | `detect` | `find` |
@@ -108,6 +123,13 @@ Rythme name.
 | `dehex` | `url_decode` |
 | `wait` | `sleep` |
 | `quit` | `exit` |
+| `has` | `contains` |
+| `rest` | `drop(xs 1)` |
+| `each_with_index` | `enumerate(xs).each do \|[i x]\| ... end` |
+| `is_positive`, `is_negative`, `is_zero` | `x > 0`, `x < 0`, `x == 0` |
+| `sort_desc` | `reverse(sort(xs))` |
+| `count_by` | `tally(map(xs f))` |
+| `std_dev` | `stats(xs).std_dev` |
 
 ### Added
 

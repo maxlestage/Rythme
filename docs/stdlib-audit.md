@@ -1,8 +1,12 @@
 # The standard library, compared
 
-> **Since Rythme 2.0**, each function has one name: the Ruby and REBOL
-> names written below as "(and ...)" were removed, and `rythme fix` writes
-> the Rythme name instead (see the [manual](reference.md#6-standard-library)).
+> **Since Rythme 2.0**, each function has one name and each thing one way:
+> the Ruby and REBOL names written below as "(and ...)" were removed, and so
+> were `has` (`contains`), `rest` (`drop(xs 1)`), `each_with_index`
+> (`enumerate`), `is_positive`, `is_negative` and `is_zero` (`x > 0`...),
+> `sort_desc` (`reverse(sort(xs))`), `count_by` (`tally(map(xs f))`) and
+> `std_dev` (`stats(xs).std_dev`); `rythme fix` writes the new code (see the
+> [manual](reference.md#6-standard-library)).
 
 *En français : l'inventaire de la bibliothèque standard de Rythme, comparée à
 celles de Ruby, Python et Elixir : ce qui existe, ce qui a été ajouté après la

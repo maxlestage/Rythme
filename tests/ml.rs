@@ -70,7 +70,7 @@ fn matrices() {
 
 #[test]
 fn statistics() {
-    ok("print(stats([1 2 3 4]).mean variance([2 4 4 4 5 5 7 9]) std_dev([2 4 4 4 5 5 7 9]))", "2.5 4.0 2.0");
+    ok("print(stats([1 2 3 4]).mean variance([2 4 4 4 5 5 7 9]) stats([2 4 4 4 5 5 7 9]).std_dev)", "2.5 4.0 2.0");
     ok("print(percentile([5 1 3] 50) percentile([1 2 3 4] 25) percentile([7] 90) percentile([1 2] 0))", "3.0 1.75 7.0 1.0");
     ok("print(argmax([1 5 5]) argmin([4 2 2]) argmax([-1]))", "1 1 0");
     ok(
@@ -99,7 +99,10 @@ fn chance_follows_the_seed() {
     ok("print(train_test_split([] 0.5) random_normal(5 0))", "{train: [], test: []} 5.0");
     ok("print(random_choice_weighted([1 2 3] [0 0 1]))", "3");
     // Many draws: the mean and the spread of the bell curve.
-    ok("random_seed(42)\nxs = map(1..20000 fn(_) = random_normal(3 2))\nprint(round(stats(xs).mean 1) round(std_dev(xs) 1))", "3.0 2.0");
+    ok(
+        "random_seed(42)\nxs = map(1..20000 fn(_) = random_normal(3 2))\nprint(round(stats(xs).mean 1) round(stats(xs).std_dev 1))",
+        "3.0 2.0",
+    );
     ok("random_seed(7)\nxs = map(1..10000 fn(_) = random_choice_weighted([:a :b] [1 3]))\nprint(round(count(xs fn(x) = x == :b) / 10000 1))", "0.8");
     fails("random_normal(0, -1)", "E023");
     fails("random_choice_weighted([1 2] [1])", "E023");

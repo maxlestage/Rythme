@@ -1105,7 +1105,7 @@ oder gib ein Result zurück: `if b == 0 then Err("Division durch null") else Ok(
         ("the text has {len} character(s)", "der Text hat {len} Zeichen"),
         ("the list has {} element(s)", "die Liste hat {} Element(e)"),
         ("this dict has no key {}", "dieses Dict hat keinen Schlüssel {}"),
-        ("use `get(dict key)` to receive an Option instead, or `has(dict key)` to check first", "verwende `get(dict key)`, um stattdessen eine Option zu bekommen, oder `has(dict key)`, um es vorher zu prüfen"),
+        ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "verwende `get(dict key)`, um stattdessen eine Option zu bekommen, oder `contains(dict key)`, um es vorher zu prüfen"),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` ist kein Operator in Rythme"),
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "schreib `1..10` für einen Bereich (10 inklusive), oder `[first, ..rest]` in einer Liste"),
@@ -2276,7 +2276,7 @@ Take apart
   fn greet({name}) = "Hello {name}"
 
 Useful functions
-  keys(ada)   values(ada)   has(ada "name")   get(ada "x")   put(ada "x" 1)
+  keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["name", "Ada"], ["born", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2305,7 +2305,7 @@ Zerlegen
   fn greet({name}) = "Hello {name}"
 
 Nützliche Funktionen
-  keys(ada)   values(ada)   has(ada "name")   get(ada "x")   put(ada "x" 1)
+  keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["name", "Ada"], ["born", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2335,7 +2335,7 @@ functions: numbers, texts, lists, records... They are kept in order.
 Dicts never change: functions give a new one, quickly (in O(log n))
   put(ages "Bob" 20)           # added (or replaced)
   remove(ages "Ada")            # without this key
-  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
   ages.each do |name age| print(name age) end   # filter and reject too
@@ -2343,7 +2343,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
 
 A set holds values without repetition, in order.
   s = set([3 1 3])             # set(1, 3)
-  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
+  contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
@@ -2365,7 +2365,7 @@ bleiben in ihrer Reihenfolge.
 Dicts ändern sich nie: Funktionen liefern schnell ein neues (in O(log n))
   put(ages "Bob" 20)           # hinzugefügt (oder ersetzt)
   remove(ages "Ada")            # ohne diesen Schlüssel
-  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f bekommt den Schlüssel und den Wert
   ages.each do |name age| print(name age) end   # filter und reject auch
@@ -2373,7 +2373,7 @@ Dicts ändern sich nie: Funktionen liefern schnell ein neues (in O(log n))
 
 Eine Menge enthält Werte ohne Wiederholung, der Reihe nach.
   s = set([3 1 3])             # set(1, 3)
-  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: eine Liste
+  contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: eine Liste
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
@@ -3404,12 +3404,12 @@ The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new one
   strip → trim, include? → contains, start_with? → starts_with,
   end_with? → ends_with, select → filter, reduce → fold, inject → fold,
   uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
-  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  all? → all, empty? → is_empty, key? → contains, lstrip → trim_start,
   rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
   swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
   chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
-  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
-  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  rindex → last_index_of, positive? → x > 0, negative? → x < 0,
+  zero? → x == 0, nan? → is_nan, finite? → is_finite, detect → find,
   collect → map, rotate → rotate_by, combination → combinations,
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
@@ -3495,12 +3495,12 @@ Die Ruby-Namen von Rythme 1, entfernt in Rythme 2.0 (rythme fix schreibt die neu
   strip → trim, include? → contains, start_with? → starts_with,
   end_with? → ends_with, select → filter, reduce → fold, inject → fold,
   uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
-  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  all? → all, empty? → is_empty, key? → contains, lstrip → trim_start,
   rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
   swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
   chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
-  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
-  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  rindex → last_index_of, positive? → x > 0, negative? → x < 0,
+  zero? → x == 0, nan? → is_nan, finite? → is_finite, detect → find,
   collect → map, rotate → rotate_by, combination → combinations,
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
@@ -3617,7 +3617,7 @@ Methods are functions
   a.at(-1)                       get(a, -1) (an Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
-  new Set(a), s.has(x)           set(a), has(s x)
+  new Set(a), s.has(x)           set(a), contains(s x)
   JSON.parse, JSON.stringify     parse_json (a Result), to_json
   new URL(s)                     parse_url(s) (a Result)
   new URLSearchParams(s)         parse_query(s), format_query(record)
@@ -3692,7 +3692,7 @@ Methoden sind Funktionen
   a.at(-1)                       get(a, -1) (eine Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
-  new Set(a), s.has(x)           set(a), has(s x)
+  new Set(a), s.has(x)           set(a), contains(s x)
   JSON.parse, JSON.stringify     parse_json (ein Result), to_json
   new URL(s)                     parse_url(s) (ein Result)
   new URLSearchParams(s)         parse_query(s), format_query(record)
@@ -4626,7 +4626,7 @@ Oder gib dem Parameter einen anderen Namen: fn twice(n) = n * 2"#,
         ("Stops with an error showing both values if they are different. Mostly used in tests.", "Hält mit einem Fehler an, der beide Werte zeigt, wenn sie verschieden sind. Meistens in Tests verwendet."),
         ("Stops the program with an error message. Prefer returning `Err(...)` for errors that can be handled.", "Hält das Programm mit einer Fehlermeldung an. Für Fehler, die behandelt werden können, gib besser `Err(...)` zurück."),
         ("Returns the list of the words given after the file name on the command line.", "Gibt die Liste der Wörter zurück, die auf der Kommandozeile nach dem Dateinamen stehen."),
-        ("Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts \"name\")` or `has(opts \"name\")` for an option that may be missing.", "Liest die Optionen der Kommandozeile (die Wörter von `args()`, oder die übergebene Liste) in einen Record, in einem Result: `--name=value` ergibt den Text `value`, `--name` und `-n` ergeben `true`, ein `-` in einem Namen wird zu `_`, und die anderen Wörter stehen im Feld `args` (alle nach `--`). Eine doppelt angegebene Option, oder ein Wort wie `-abc`, ergibt `Err(message)`. Verwende `get(opts \"name\")` oder `has(opts \"name\")` für eine Option, die fehlen kann."),
+        ("Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts \"name\")` or `contains(opts \"name\")` for an option that may be missing.", "Liest die Optionen der Kommandozeile (die Wörter von `args()`, oder die übergebene Liste) in einen Record, in einem Result: `--name=value` ergibt den Text `value`, `--name` und `-n` ergeben `true`, ein `-` in einem Namen wird zu `_`, und die anderen Wörter stehen im Feld `args` (alle nach `--`). Eine doppelt angegebene Option, oder ein Wort wie `-abc`, ergibt `Err(message)`. Verwende `get(opts \"name\")` oder `contains(opts \"name\")` für eine Option, die fehlen kann."),
         ("The value of an environment variable of the system, as an Option: `Some(text)`, or `None` if it is not set.", "Der Wert einer Umgebungsvariable des Systems, als Option: `Some(text)`, oder `None`, wenn sie nicht gesetzt ist."),
         ("Stops the program immediately. The code (0 by default) tells the system if everything went well (0) or not; Rythme itself exits with 1 after an error in the program (see `rythme help system`).", "Hält das Programm sofort an. Der Code (standardmäßig 0) sagt dem System, ob alles gut gegangen ist (0) oder nicht; Rythme selbst endet nach einem Fehler im Programm mit 1 (siehe `rythme help system`)."),
         ("Returns the current time in seconds (a Float), counted from 1 January 1970. Subtract two times to measure a duration.", "Gibt die aktuelle Zeit in Sekunden zurück (ein Float), gezählt ab dem 1. Januar 1970. Ziehe zwei Zeiten voneinander ab, um eine Dauer zu messen."),
@@ -4700,7 +4700,6 @@ Oder gib dem Parameter einen anderen Namen: fn twice(n) = n * 2"#,
         ("The product of the numbers of a list.", "Das Produkt der Zahlen einer Liste."),
         ("The first element of a list (or character of a text), as an Option: `Some(x)`, or `None` if there is none. With n, the first n elements (like `take`).", "Das erste Element einer Liste (oder Zeichen eines Textes), als Option: `Some(x)`, oder `None`, wenn es keines gibt. Mit n die ersten n Elemente (wie `take`)."),
         ("The last element of a list (or character of a text), as an Option. With n, the last n elements.", "Das letzte Element einer Liste (oder Zeichen eines Textes), als Option. Mit n die letzten n Elemente."),
-        ("The list (or text) without its first element.", "Die Liste (oder der Text) ohne ihr erstes Element."),
         ("The element at a position of a list or text, the field of a record, or the value of a key of a dict, as an Option (never an error). Negative positions count from the end.", "Das Element an einer Position einer Liste oder eines Textes, das Feld eines Records, oder der Wert eines Schlüssels eines Dicts, als Option (nie ein Fehler). Negative Positionen zählen vom Ende her."),
         ("A new list with x added at the end; or a new set with x added.", "Eine neue Liste mit x am Ende angefügt; oder eine neue Menge mit x hinzugefügt."),
         ("A new list where the element at position i is replaced by x. Negative positions count from the end.", "Eine neue Liste, in der das Element an Position i durch x ersetzt ist. Negative Positionen zählen vom Ende her."),
@@ -4725,7 +4724,6 @@ Oder gib dem Parameter einen anderen Namen: fn twice(n) = n * 2"#,
         ("The first element for which f is true, as an Option.", "Das erste Element, für das f wahr ist, als Option."),
         ("How many elements make f true; without f, how many elements there are.", "Wie viele Elemente f wahr machen; ohne f, wie viele Elemente es gibt."),
         ("The elements for which f is false: the opposite of `filter`. Also works on a set and on a dict, like `filter`.", "Die Elemente, für die f falsch ist: das Gegenteil von `filter`. Funktioniert auch mit einer Menge und einem Dict, wie `filter`."),
-        ("Calls f(element position) for each element, in order (positions start at 0). For effects, like `print`.", "Ruft f(element position) für jedes Element der Reihe nach auf (Positionen beginnen bei 0). Für Wirkungen, wie `print`."),
         ("The position of an element in a list (or of a piece of text in a text), as an Option.", "Die Position eines Elements in einer Liste (oder eines Textstücks in einem Text), als Option."),
         ("The element for which the function `key` gives the smallest value (the first one if there are several).", "Das Element, für das die Funktion `key` den kleinsten Wert liefert (das erste, wenn es mehrere gibt)."),
         ("The element for which the function `key` gives the largest value (the first one if there are several).", "Das Element, für das die Funktion `key` den größten Wert liefert (das erste, wenn es mehrere gibt)."),
@@ -4738,12 +4736,11 @@ Oder gib dem Parameter einen anderen Namen: fn twice(n) = n * 2"#,
         ("The list of the values of a record or of a dict (in the order of its keys), or of the elements of a set (in order).", "Die Liste der Werte eines Records oder eines Dicts (in der Reihenfolge seiner Schlüssel), oder der Elemente einer Menge (der Reihe nach)."),
         ("The list of the [name, value] pairs of a record, or of the [key, value] pairs of a dict.", "Die Liste der [Name, Wert]-Paare eines Records, oder der [Schlüssel, Wert]-Paare eines Dicts."),
         ("Builds a record from a list of [name, value] pairs: the opposite of `entries`.", "Baut einen Record aus einer Liste von [Name, Wert]-Paaren: das Gegenteil von `entries`."),
-        ("Does the record have this field? Does the dict have this key, or the set this element?", "Hat der Record dieses Feld? Hat das Dict diesen Schlüssel, oder die Menge dieses Element?"),
         ("A new record with the field set to the value (added or replaced); or a new dict with the key set to the value.", "Ein neuer Record, in dem das Feld auf den Wert gesetzt ist (hinzugefügt oder ersetzt); oder ein neues Dict, in dem der Schlüssel auf den Wert gesetzt ist."),
         ("A new record without this field; or a new dict without this key, or a new set without this element.", "Ein neuer Record ohne dieses Feld; oder ein neues Dict ohne diesen Schlüssel, oder eine neue Menge ohne dieses Element."),
         ("A new record (or dict) where f is applied to every value; the names (or keys) stay the same.", "Ein neuer Record (oder ein neues Dict), in dem f auf jeden Wert angewendet ist; die Namen (oder Schlüssel) bleiben gleich."),
-        ("A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, has, remove, keys, values, entries, len, map_values, filter, union...", "Ein Wörterbuch: Schlüssel jeder Art (außer Funktionen), jeder mit einem Wert, in der Reihenfolge der Schlüssel gehalten. Aus einer Liste von [Schlüssel, Wert]-Paaren gebaut (der letzte Wert eines Schlüssels gewinnt), aus einem Record, oder leer mit `dict()`. Verwende es mit get, put, has, remove, keys, values, entries, len, map_values, filter, union..."),
-        ("A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with has, push, remove, len, values, filter, map, union, intersection, difference, is_subset.", "Eine Menge: Werte (außer Funktionen) ohne Wiederholung, der Reihe nach gehalten. Aus einer Liste gebaut, oder leer mit `set()`. Verwende sie mit has, push, remove, len, values, filter, map, union, intersection, difference, is_subset."),
+        ("A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, contains, remove, keys, values, entries, len, map_values, filter, union...", "Ein Wörterbuch: Schlüssel jeder Art (außer Funktionen), jeder mit einem Wert, in der Reihenfolge der Schlüssel gehalten. Aus einer Liste von [Schlüssel, Wert]-Paaren gebaut (der letzte Wert eines Schlüssels gewinnt), aus einem Record, oder leer mit `dict()`. Verwende es mit get, put, contains, remove, keys, values, entries, len, map_values, filter, union..."),
+        ("A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with contains, push, remove, len, values, filter, map, union, intersection, difference, is_subset.", "Eine Menge: Werte (außer Funktionen) ohne Wiederholung, der Reihe nach gehalten. Aus einer Liste gebaut, oder leer mit `set()`. Verwende sie mit contains, push, remove, len, values, filter, map, union, intersection, difference, is_subset."),
         ("The elements of two sets together; or the pairs of two dicts, where the value of b wins for a key in both.", "Die Elemente zweier Mengen zusammen; oder die Paare zweier Dicts, wobei für einen Schlüssel in beiden der Wert von b gewinnt."),
         ("The elements of the set a that are also in b; or the pairs of the dict a whose key is in b.", "Die Elemente der Menge a, die auch in b sind; oder die Paare des Dicts a, deren Schlüssel in b ist."),
         ("The elements of the set a that are not in b; or the pairs of the dict a whose key is not in b.", "Die Elemente der Menge a, die nicht in b sind; oder die Paare des Dicts a, deren Schlüssel nicht in b ist."),
@@ -9141,10 +9138,6 @@ Cursor und andere: siehe Handbuch, Abschnitt 7.10."#,
             "Die Varianz einer Liste von Zahlen: der Mittelwert der Quadrate ihrer Abstände zu ihrem Mittelwert (der ganzen Population: geteilt durch n).",
         ),
         (
-            "The standard deviation of a list of numbers: the square root of their variance, how far they usually are from their mean.",
-            "Die Standardabweichung einer Liste von Zahlen: die Quadratwurzel ihrer Varianz, wie weit sie üblicherweise von ihrem Mittelwert entfernt sind.",
-        ),
-        (
             "The number below which p percent of the numbers of the list are (p from 0 to 100), between the two closest ones when needed. `percentile(xs 50)` is the median, the middle value.",
             "Die Zahl, unter der p Prozent der Zahlen der Liste liegen (p von 0 bis 100), bei Bedarf zwischen den beiden nächsten. `percentile(xs 50)` ist der Median, der mittlere Wert.",
         ),
@@ -9877,7 +9870,7 @@ Neurons
 
 Statistics
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
+  variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # from 0.0 (smallest) to 1.0 (largest)
 
 Chance, the same on every run after random_seed(n)
@@ -9919,7 +9912,7 @@ Neuronen
 
 Statistik
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
+  variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # von 0.0 (die kleinste) bis 1.0 (die größte)
 
 Zufall, bei jedem Lauf gleich nach random_seed(n)
@@ -10209,9 +10202,6 @@ gefunden: {found}"#,
         ("The digits of a whole number (0 or more), the most significant first, in base 10 or in the base given (from 2 to 36).", "Die Ziffern einer ganzen Zahl (größer oder gleich 0), die höchstwertige zuerst, zur Basis 10 oder zur angegebenen Basis (von 2 bis 36)."),
         ("Writes a whole number in a base from 2 to 36, with the digits 0 to 9 then the letters a to z.", "Schreibt eine ganze Zahl zu einer Basis von 2 bis 36, mit den Ziffern 0 bis 9 und dann den Buchstaben a bis z."),
         ("Reads a whole number written in a base from 2 to 36: `Ok(number)`, or `Err(message)` if the text is not a number in this base. `0x`, `0o` and `0b` may come before a number in base 16, 8 and 2.", "Liest eine ganze Zahl, die zu einer Basis von 2 bis 36 geschrieben ist: `Ok(number)`, oder `Err(message)`, wenn der Text keine Zahl zu dieser Basis ist. `0x`, `0o` und `0b` dürfen vor einer Zahl zur Basis 16, 8 und 2 stehen."),
-        ("Is the number greater than 0?", "Ist die Zahl größer als 0?"),
-        ("Is the number less than 0?", "Ist die Zahl kleiner als 0?"),
-        ("Is the number 0 (or 0.0)?", "Ist die Zahl 0 (oder 0.0)?"),
         ("Is the decimal number `nan` (\"not a number\")? It is never equal to anything, not even to itself.", "Ist die Dezimalzahl `nan` (\"keine Zahl\")? Sie ist nie gleich irgendetwas, nicht einmal sich selbst."),
         ("Is the number finite: neither an infinity nor `nan`? Whole numbers always are.", "Ist die Zahl endlich: weder unendlich noch `nan`? Ganze Zahlen sind es immer."),
         ("Adds `fill` (a space by default) on both sides of the text until it is `width` characters long: titles and cells of tables stay centered. A character left over goes to the right.", "Fügt `fill` (standardmäßig ein Leerzeichen) auf beiden Seiten des Textes hinzu, bis er `width` Zeichen lang ist: Titel und Tabellenzellen bleiben zentriert. Ein übriges Zeichen kommt nach rechts."),
@@ -10238,10 +10228,8 @@ gefunden: {found}"#,
         ("The list with `x` between every two elements.", "Die Liste mit `x` zwischen je zwei Elementen."),
         ("The elements of two lists taken in turn, one from each; what is left of the longer list comes at the end.", "Die Elemente zweier Listen abwechselnd, eines aus jeder; was von der längeren Liste übrig bleibt, kommt ans Ende."),
         ("Counts how many times each value is in a list: a dict from each value to its count (like Python's `Counter`).", "Zählt, wie oft jeder Wert in einer Liste vorkommt: ein Dict von jedem Wert zu seiner Anzahl (wie `Counter` in Python)."),
-        ("Counts the elements by the key that f gives them: a dict from each key to how many elements have it.", "Zählt die Elemente nach dem Schlüssel, den f ihnen gibt: ein Dict von jedem Schlüssel zur Zahl der Elemente, die ihn haben."),
         ("The values that come most often, with their counts: a list of `[value count]` pairs, the most frequent first (on a tie, the one seen first). With n, only the first n.", "Die Werte, die am häufigsten vorkommen, mit ihrer Anzahl: eine Liste von Paaren `[wert anzahl]`, der häufigste zuerst (bei Gleichstand der zuerst gesehene). Mit n nur die ersten n."),
         ("The list without the elements whose key (given by f) was already seen: the first element of each key stays.", "Die Liste ohne die Elemente, deren Schlüssel (von f gegeben) schon gesehen wurde: das erste Element jedes Schlüssels bleibt."),
-        ("The list sorted from the largest to the smallest.", "Die Liste vom größten zum kleinsten sortiert."),
         ("The list sorted by the key that the function gives, from the largest key to the smallest; elements with the same key keep their order.", "Die Liste nach dem Schlüssel sortiert, den die Funktion liefert, vom größten zum kleinsten Schlüssel; Elemente mit demselben Schlüssel behalten ihre Reihenfolge."),
         ("Cuts a list into runs of neighbour elements that have the same key (given by f).", "Teilt eine Liste in Folgen benachbarter Elemente, die denselben Schlüssel (von f gegeben) haben."),
         ("Cuts a list or a text in two at position i: `[before, from i on]`. A negative position counts from the end.", "Teilt eine Liste oder einen Text an Position i in zwei: `[vorher, ab i]`. Eine negative Position zählt vom Ende."),
@@ -10290,7 +10278,7 @@ gefunden: {found}"#,
         ("Writes a record or a dict as the query of a web address: `name=value` joined by `&`, encoded like `url_encode`. A value that is not a text is shown as `print` shows it; a list gives the name once for each element.", "Schreibt einen Record oder ein Dict als Query einer Webadresse: `name=value`, verbunden durch `&`, kodiert wie bei `url_encode`. Ein Wert, der kein Text ist, wird so gezeigt, wie `print` ihn zeigt; eine Liste gibt den Namen einmal für jedes Element."),
         (r#"More functions on lists
   find_index([3 8 5] is_even)          # Some(1)
-  sort_desc([3 1 2])                    # [3, 2, 1]  (sort_by_desc with a key)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
   tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
   most_common(words 3)                   # the 3 most frequent, with their counts
   split_at([1 2 3] 1)                  # [[1], [2, 3]]
@@ -10298,9 +10286,9 @@ gefunden: {found}"#,
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
-  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"#, r#"Weitere Funktionen für Listen
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"#, r#"Weitere Funktionen für Listen
   find_index([3 8 5] is_even)          # Some(1)
-  sort_desc([3 1 2])                    # [3, 2, 1]  (sort_by_desc mit einem Schlüssel)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
   tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
   most_common(woerter 3)                 # die 3 häufigsten, mit ihrer Anzahl
   split_at([1 2 3] 1)                  # [[1], [2, 3]]
@@ -10308,7 +10296,7 @@ gefunden: {found}"#,
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(paare)   zip(xs ys zs)
-  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"#),
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"#),
         (r##"More functions on texts
   format(3.14159 ".2f")         # "3.14"  (the format specs of Python: ">8", ",d", ".1%", "#x"...)
   center("hi" 6 "*")           # "**hi**"
@@ -10558,7 +10546,7 @@ never change and errors that are values:
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
-  questions                     is_empty file_exists is_some is_none is_zero
+  questions                     is_empty file_exists is_some is_none
                                 is_even is_odd (a question gives true or false)
   symbols                       :ok, like 'ok in REBOL (a word as a value)
   blocks without commas         [1 2 3], f(a b), print a b, {name: "Ada" age: 36};
@@ -10614,7 +10602,7 @@ Fehlern, die Werte sind:
 
 Wie in REBOL
   klare Wörter                  print debug input read write_file now random
-  Fragen                        is_empty file_exists is_some is_none is_zero
+  Fragen                        is_empty file_exists is_some is_none
                                 is_even is_odd (eine Frage gibt true oder false)
   Symbole                       :ok, wie 'ok in REBOL (ein Wort als Wert)
   Blöcke ohne Kommas            [1 2 3], f(a b), print a b, {name: "Ada" alter: 36};
@@ -11479,6 +11467,11 @@ Codes: {errors} Fehler ({e_range}), {warnings} Warnungen ({w_range})
 JSON-Ausgabe (--format json): Version {json}
 Programm: {exe}
 "#,
+        ),
+        // Rythme 2.0: one way for each thing
+        (
+            r#"in Rythme, write `{new}`"#,
+            r#"in Rythme schreibst du `{new}`"#,
         ),
     ],
 }

@@ -50,15 +50,204 @@ pub fn guess(d: Diagnostic, span: Span, old: &str, new: &str) -> Diagnostic {
 }
 
 /// Adds to a diagnostic about `name` written inside `span`, when it is a name
-/// removed in Rythme 2.0 (`"hi".upcase`), the help that names the function to
-/// use instead and the fix that writes it: safe, it is exactly that function.
+/// removed in Rythme 2.0 (`"hi".upcase`), the help that says what to write
+/// instead and, when the rewrite is exact, the fix that writes it.
 pub fn removed_name(d: Diagnostic, span: Span, name: &str) -> Diagnostic {
-    let (Some(new), Some(help)) = (crate::builtins::removed(name), suggest::alias_hint(name)) else { return d };
+    let (Some(_), Some(help)) = (crate::builtins::removed(name), suggest::alias_hint(name)) else { return d };
     let d = d.help(help);
-    match word_in(span, name) {
-        Some(at) => d.fix(Fix::replace(at, new, true)),
+    match word_in(span, name).and_then(|at| removed_fix(at, name)) {
+        Some(fix) => d.fix(fix),
         None => d,
     }
+}
+
+/// The fix of `name`, a name removed in Rythme 2.0, written at `at`: another
+/// name (`upcase` → `upper`) wherever it is; a call rewritten
+/// (`rest(xs)` → `drop(xs 1)`, `xs.sort_desc` → `xs.sort.reverse`,
+/// `is_zero(n)` → `n == 0`) only when its shape makes the rewrite exact, and
+/// a function given as a value (`filter(xs is_positive)`) as an anonymous one.
+/// Safe: the new code does exactly what the old one did.
+pub fn removed_fix(at: Span, name: &str) -> Option<Fix> {
+    let r = crate::builtins::removed(name)?;
+    if r.is_rename() {
+        return Some(Fix::replace(at, r.call, true));
+    }
+    if r.call.is_empty() {
+        return None;
+    }
+    let file = source::get(at.file)?;
+    let text: &str = &file.text;
+    let (s, e) = (at.start as usize, at.end as usize);
+    let (before, after) = (text.get(..s)?, text.get(e..)?);
+    // The rewrite uses built-in functions: not when the program has its own.
+    if template_names(r.call).chain(template_names(r.method)).any(|n| defines(text, n)) {
+        return None;
+    }
+    let sp = |a: usize, b: usize| Span::new(at.file, a, b);
+    if before.ends_with('.') {
+        if r.method.is_empty() {
+            return None;
+        }
+        if after.starts_with('(') {
+            let (args, len) = call_args(after)?;
+            if args.len() + 1 != r.arity {
+                return None;
+            }
+            let mut all = vec![String::new()];
+            all.extend(args);
+            return Some(Fix::replace(sp(s - 1, e + len), fill(r.method, &all), true));
+        }
+        if r.arity != 1 || after.starts_with('?') {
+            return None;
+        }
+        return Some(Fix::replace(sp(s - 1, e), r.method, true));
+    }
+    if after.starts_with('(') {
+        let (args, len) = call_args(after)?;
+        if args.len() != r.arity {
+            return None;
+        }
+        let mut new = fill(r.call, &args);
+        // Without commas, `(` right after a value would call it: `y (a - b) > 0`.
+        if r.operator && new.starts_with('(') && ends_value(before) {
+            return None;
+        }
+        if r.operator && needs_parentheses(before, &after[len..]) {
+            if ends_value(before) {
+                return None;
+            }
+            new = format!("({new})");
+        }
+        return Some(Fix::replace(sp(s, e + len), new, true));
+    }
+    // Given as the last argument, as a value: an anonymous function that does
+    // the same (its body goes on up to the `)`).
+    let last = after.trim_start_matches([' ', '\t']).starts_with([')', ']']);
+    if r.arity == 1 && last && !before.trim_end().ends_with("fn") {
+        return Some(Fix::replace(at, format!("fn(v) = {}", fill(r.call, &["v".to_string()])), true));
+    }
+    None
+}
+
+/// Does the code before end with a value (a name, a number, `)`, `]`, a text)?
+/// Then a `(` after it would call it.
+fn ends_value(before: &str) -> bool {
+    let b = before.trim_end_matches([' ', '\t']);
+    let word: String = b.chars().rev().take_while(|&c| is_name_char(c)).collect::<Vec<_>>().into_iter().rev().collect();
+    if !word.is_empty() {
+        return !matches!(word.as_str(), "not" | "and" | "or" | "if" | "then" | "else" | "unless" | "do" | "return");
+    }
+    b.ends_with([')', ']', '}', '"', '?'])
+}
+
+/// Does an operation written between `before` and `after` need parentheses:
+/// is it next to another operator (`not`, `+`, `==`)? `and` and `or` come
+/// after a comparison, and an argument ends at the next one.
+fn needs_parentheses(before: &str, after: &str) -> bool {
+    let b = before.trim_end_matches([' ', '\t']);
+    let a = after.trim_start_matches([' ', '\t']);
+    let not_before = b.ends_with("not") && !b[..b.len() - 3].ends_with(is_name_char);
+    let operator_before = b.ends_with(['+', '-', '*', '/', '%', '<', '>', '!', '|', '.'])
+        || (b.ends_with('=') && b.len() > 1 && b[..b.len() - 1].ends_with(['=', '!', '<', '>']));
+    let operator_after = a.starts_with(['+', '-', '*', '/', '%', '<', '>', '=', '!', '|', '?', '.', '[']) && !a.starts_with("->");
+    not_before || operator_before || operator_after
+}
+
+/// The names of functions that a rewrite of [`removed_fix`] writes.
+fn template_names(template: &str) -> impl Iterator<Item = &str> {
+    template.split(|c: char| !is_name_char(c)).filter(|w| w.chars().next().is_some_and(|c| c.is_alphabetic()))
+}
+
+/// Does the program define `name` itself (`fn name(`, `name = `)?
+fn defines(text: &str, name: &str) -> bool {
+    text.lines().any(|line| {
+        let line = line.trim_start();
+        let rest = line.strip_prefix("fn ").unwrap_or(line);
+        rest.strip_prefix(name).is_some_and(|after| {
+            let after = after.trim_start();
+            (line.starts_with("fn ") && after.starts_with('(')) || (after.starts_with('=') && !after.starts_with("=="))
+        })
+    })
+}
+
+/// `{0}`, `{1}`... of a rewrite replaced by the arguments of the call. An
+/// argument made of several words goes between parentheses, unless it ends
+/// a call of the rewrite (`reverse(sort({0}))`).
+fn fill(template: &str, args: &[String]) -> String {
+    let mut out = template.to_string();
+    for (i, arg) in args.iter().enumerate() {
+        let key = format!("{{{i}}}");
+        let closes = out.contains(&format!("{key})"));
+        let arg = if closes || !several_words(arg) { arg.clone() } else { format!("({arg})") };
+        out = out.replace(&key, &arg);
+    }
+    out
+}
+
+/// Does the code hold a space outside of texts and brackets (`a - b`, not `f(a b)`)?
+fn several_words(code: &str) -> bool {
+    let (mut depth, mut in_text, mut escaped) = (0i32, false, false);
+    for c in code.chars() {
+        if in_text {
+            match c {
+                _ if escaped => escaped = false,
+                '\\' => escaped = true,
+                '"' => in_text = false,
+                _ => {}
+            }
+            continue;
+        }
+        match c {
+            '"' => in_text = true,
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            c if c.is_whitespace() && depth == 0 => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+/// The arguments of the call that `after` starts (with its `(`), as written,
+/// and the length of the call; `None` when they cannot be read for sure.
+fn call_args(after: &str) -> Option<(Vec<String>, usize)> {
+    let (mut depth, mut in_text, mut escaped, mut end) = (0i32, false, false, None);
+    for (i, c) in after.char_indices() {
+        if in_text {
+            match c {
+                _ if escaped => escaped = false,
+                '\\' => escaped = true,
+                '"' => in_text = false,
+                _ => {}
+            }
+            continue;
+        }
+        match c {
+            '"' => in_text = true,
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    end = Some(i + 1);
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let end = end?;
+    // A block after the call is one more argument: not rewritten.
+    let rest = after[end..].trim_start_matches([' ', '\t']);
+    if rest.starts_with("do") && !rest[2..].starts_with(is_name_char) || rest.starts_with('{') {
+        return None;
+    }
+    let snippet = format!("f{}\n", &after[..end]);
+    let items = crate::parser::parse(crate::lexer::lex(&snippet, u32::MAX).ok()?).ok()?;
+    let [crate::ast::Item::Stmt(crate::ast::Stmt::Expr(call))] = &items[..] else { return None };
+    let crate::ast::ExprKind::Call(_, args) = &call.kind else { return None };
+    let args =
+        args.iter().map(|a| snippet.get(a.span.start as usize..a.span.end as usize).map(str::to_string)).collect::<Option<Vec<_>>>()?;
+    Some((args, end))
 }
 
 /// Adds to an "add `use stem`" diagnostic the fix: the line `use stem` at
@@ -524,11 +713,10 @@ fn name_fix(w: &str, before: &str, after: &str, span: Span, renamed: bool) -> Op
             crate::builtins::lookup(&name)?;
             Fix::replace(Span { end: span.end + 1, ..span }, "", true)
         }
-        // A name removed in Rythme 2.0 (`upcase`, `xs.select(f)`, `map(xs upcase)`):
-        // exactly the function it named, wherever it is written.
-        _ if renamed && crate::builtins::removed(w).is_some() => Fix::replace(span, crate::builtins::removed(w)?, true),
+        // A name removed in Rythme 2.0 (`upcase`, `xs.select(f)`, `rest(xs)`).
+        _ if renamed && crate::builtins::removed(w).is_some() => return removed_fix(span, w),
         _ if renamed && !after.starts_with('.') => {
-            let new = suggest::rythme_name(w).filter(|n| *n != "+")?;
+            let new = suggest::rythme_name(w).filter(|n| *n != "+" && crate::builtins::removed(n).is_none())?;
             // Called (`str(3)`, `xs.append(4)`): the function of Rythme is meant
             // (but `printf("%d", n)` needs more than a new name).
             let called = after.trim_start().starts_with('(') || before.ends_with('.');

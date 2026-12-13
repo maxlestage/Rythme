@@ -56,8 +56,8 @@ fn the_full_text_names_everything() {
         assert!(full.contains(&format!("- `{}`: ", b.sig)), "`{}` is missing", b.name);
     }
     // The names removed in Rythme 2.0, with the function to write instead.
-    for (old, new) in rythme::builtins::REMOVED {
-        assert!(full.contains(&format!("`{old}` → `{new}`")), "`{old}` is missing");
+    for r in rythme::builtins::REMOVED {
+        assert!(full.contains(&format!("`{}` → `{}`", r.name, r.shown)), "`{}` is missing", r.name);
     }
     for code in rythme::help::CODES {
         assert!(full.contains(&format!("- {code}: ")), "{code} is missing");

@@ -23,7 +23,7 @@ end
 
 print("#{books.len} books, #{books.sum do |b| b.pages end} pages")
 
-books.each_with_index do |book i|
+books.enumerate.each do |[i book]|
   mark = unless book.available? then "-" else "+"
   print("#{i + 1}. #{mark} #{book.title.upper} (#{book.year}): #{label(book.status)}")
 end

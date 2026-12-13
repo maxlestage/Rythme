@@ -1,6 +1,6 @@
 //! Dictionaries and sets: `dict`, `set`, `union`, `intersection`,
 //! `difference` and `is_subset`, and what the functions shared with lists
-//! and records (`get`, `put`, `has`, `filter`...) do with them.
+//! and records (`get`, `put`, `contains`, `filter`...) do with them.
 //!
 //! Both are [`Map`]s, persistent ordered trees: "changing" one builds a new
 //! one in O(log n), sharing almost everything with the old one.

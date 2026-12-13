@@ -119,7 +119,7 @@ pub const WORK_SAMPLES: [Sample; 4] = [
     },
     Sample {
         file: "greet.ry",
-        code: "fn greet(opts)\n  name = get(opts \"name\") |> unwrap_or(\"World\")\n  if has(opts \"loud\") then upper(\"Hello, {name}!\") else \"Hello, {name}!\"\nend\n\n# In a terminal: options(args()), with rythme greet.ry --name=Ada --loud\nmatch options([\"--name=Ada\" \"--loud\"])\n  Ok(opts) -> print(greet(opts))\n  Err(e) -> print_error(e)\nend\n",
+        code: "fn greet(opts)\n  name = get(opts \"name\") |> unwrap_or(\"World\")\n  if contains(opts \"loud\") then upper(\"Hello, {name}!\") else \"Hello, {name}!\"\nend\n\n# In a terminal: options(args()), with rythme greet.ry --name=Ada --loud\nmatch options([\"--name=Ada\" \"--loud\"])\n  Ok(opts) -> print(greet(opts))\n  Err(e) -> print_error(e)\nend\n",
         output: "HELLO, ADA!",
     },
 ];

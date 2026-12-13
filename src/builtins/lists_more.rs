@@ -131,16 +131,6 @@ pub(super) fn tally(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> 
     Ok(counts_dict(counted(l.as_slice().to_vec(), "tally", span)?))
 }
 
-pub(super) fn count_by(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    let l = list(a, 0, "count_by", span)?;
-    let f = func(a, 1, "count_by", span)?;
-    let mut keys = Vec::with_capacity(l.len());
-    for x in l.iter() {
-        keys.push(call_given1(it, "count_by", &f, x.clone(), span)?);
-    }
-    Ok(counts_dict(counted(keys, "count_by", span)?))
-}
-
 pub(super) fn most_common(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let l = list(a, 0, "most_common", span)?;
     let n = if a.len() == 2 { count_arg(a, 1, "most_common", span)? } else { usize::MAX };
@@ -186,16 +176,6 @@ fn sorted_desc(mut pairs: Vec<(Value, Value)>, name: &str, span: Span) -> Fallib
     sort_pairs(&mut pairs, name, span)?;
     pairs.reverse();
     Ok(Value::list(pairs.into_iter().map(|p| p.1).collect()))
-}
-
-pub(super) fn sort_desc(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    let l = list(a, 0, "sort_desc", span)?;
-    if l.iter().all(|v| matches!(v, Value::Int(_))) {
-        let mut ints: Vec<i64> = l.iter().map(|v| if let Value::Int(n) = v { *n } else { 0 }).collect();
-        ints.sort_unstable_by(|x, y| y.cmp(x));
-        return Ok(Value::list(ints.into_iter().map(Value::Int).collect()));
-    }
-    sorted_desc(l.iter().map(|v| (v.clone(), v.clone())).collect(), "sort_desc", span)
 }
 
 pub(super) fn sort_by_desc(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {

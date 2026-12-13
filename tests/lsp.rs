@@ -430,7 +430,7 @@ fn completion_offers_names_in_scope_keywords_and_snippets() {
 fn dicts_and_sets_in_the_editor() {
     let (mut lsp, _) = Lsp::start("en", INIT);
     let u = "file:///nowhere/dicts.ry";
-    let diags = lsp.open(u, "ages = dict([[\"Ada\", 36]])\nprint(union(set([1]), ages), has(ages, \"Ada\"))\n");
+    let diags = lsp.open(u, "ages = dict([[\"Ada\", 36]])\nprint(union(set([1]), ages), contains(ages, \"Ada\"))\n");
     assert_eq!(diags.len(), 1, "{diags:?}");
     let message = diags[0].get("message").as_str().unwrap();
     assert!(message.starts_with("`union` expects a set as argument 2, but got"), "{message}");

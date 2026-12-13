@@ -59,7 +59,10 @@ fn dicts_give_a_value_for_each_key() {
         "print(keys(dict([[\"b\" 1] [\"a\" 2]])) values(dict([[\"b\" 1] [\"a\" 2]])) entries(dict([[2 3]])))",
         "[\"a\", \"b\"] [2, 1] [[2, 3]]",
     );
-    ok("d = dict([[1 10]])\nprint(has(d 1) has(d 2) contains(d 1) has(d print) has(d float(\"nan\")))", "true false true false false");
+    ok(
+        "d = dict([[1 10]])\nprint(contains(d 1) contains(d 2) contains(d 1) contains(d print) contains(d float(\"nan\")))",
+        "true false true false false",
+    );
     ok(
         "d = dict([[1 10] [2 20]])\nprint(remove(d 1) remove(d 5) remove(d print) d)",
         "dict(2 => 20) dict(1 => 10, 2 => 20) dict(1 => 10, 2 => 20) dict(1 => 10, 2 => 20)",
@@ -87,7 +90,7 @@ fn dicts_merge_and_compare() {
 
 #[test]
 fn sets_hold_values_once() {
-    ok("s = set([3, 1, 3, 2, 1.0])\nprint(s len(s) has(s 2) contains(s 5) values(s))", "set(1, 2, 3) 3 true false [1, 2, 3]");
+    ok("s = set([3, 1, 3, 2, 1.0])\nprint(s len(s) contains(s 2) contains(s 5) values(s))", "set(1, 2, 3) 3 true false [1, 2, 3]");
     ok(
         "print(set() set([]) == set() push(set([1]) 0) push(set([1]) 1) remove(set([1 2]) 1) remove(set([1]) 7))",
         "set() true set(0, 1) set(1) set(2) set(1)",
@@ -195,14 +198,14 @@ fn dicts_and_sets_in_the_ruby_style() {
         "s = set([3, 1, 2])\ns.each { |x| print(x) }\nprint(s.reject(is_odd) s.filter(is_odd) s.contains(2) s.len s.is_empty)",
         "1\n2\n3\nset(2) set(1, 3) true 3 false",
     );
-    ok("d = dict([[\"a\" 1]])\nprint(d.has(\"a\") d.has(\"b\") d.contains(\"a\") d.len)", "true false true 1");
+    ok("d = dict([[\"a\" 1]])\nprint(d.contains(\"a\") d.contains(\"b\") d.contains(\"a\") d.len)", "true false true 1");
     // Symbols go after texts and before lists, by name; large whole numbers among the numbers.
     ok(
         "print(set([[1] :b \"z\" :a 10 ** 20 -(10 ** 20) 2.5]))",
         "set(-100000000000000000000, 2.5, 100000000000000000000, \"z\", :a, :b, [1])",
     );
     ok(
-        "d = dict([[10 ** 20 \"big\"]])\nprint(d[10 ** 20] has(d 10 ** 20 + 1) dict([[2 ** 63 1]]) == dict([[2.0 ** 63 1]]))",
+        "d = dict([[10 ** 20 \"big\"]])\nprint(d[10 ** 20] contains(d 10 ** 20 + 1) dict([[2 ** 63 1]]) == dict([[2.0 ** 63 1]]))",
         "big false true",
     );
     // A dict whose keys are all symbols is a JSON object; mixed with texts, it cannot be written.
@@ -218,7 +221,7 @@ fn the_checker_knows_dicts_in_the_ruby_style() {
     let r = check("print(reject(5 is_odd))");
     assert!(r.stderr.contains("`reject` expects"), "{}", r.stderr);
     // Parameters used as dicts or sets are never reported.
-    let good = "fn how_many(x) = len(x)\nfn known(d k) = has(d k)\nfn walk(d) = d.each do |k, v|\n  print(k v)\nend\nprint(how_many(dict([[1 2]])) how_many(set([1])) known(set([:a]) :a))\nwalk(dict([[10 ** 20 :big]]))\nprint(dict([[:a 1]]).filter { |k v| v > 0 } |> keys)\n";
+    let good = "fn how_many(x) = len(x)\nfn known(d k) = contains(d k)\nfn walk(d) = d.each do |k, v|\n  print(k v)\nend\nprint(how_many(dict([[1 2]])) how_many(set([1])) known(set([:a]) :a))\nwalk(dict([[10 ** 20 :big]]))\nprint(dict([[:a 1]]).filter { |k v| v > 0 } |> keys)\n";
     let r = check(good);
     assert_eq!(r.code, 0, "{}", r.stderr);
     assert!(r.stderr.is_empty(), "{}", r.stderr);
@@ -232,9 +235,9 @@ fn help_knows_dicts_and_sets() {
     assert!(r.stdout.contains("DICTIONNAIRES ET ENSEMBLES"), "{}", r.stdout);
     let r = rythme(&["help", "dict"]);
     assert!(r.stdout.contains("DICTIONARIES AND SETS") && r.stdout.contains("dict(pairs)"), "{}", r.stdout);
-    ok("help(set([1]))", "This is a value of type Set: set(1)\nUseful functions: dict, set, union, intersection, difference, is_subset, symmetric_difference, is_disjoint\nAlso: has, push, remove, len, is_empty, values, filter, map, to_json");
+    ok("help(set([1]))", "This is a value of type Set: set(1)\nUseful functions: dict, set, union, intersection, difference, is_subset, symmetric_difference, is_disjoint\nAlso: contains, push, remove, len, is_empty, values, filter, map, to_json");
     let r = rythme(&["-e", "help(dict([[1 2]]))"]);
-    assert!(r.stdout.contains("Also: get, put, has, remove, keys"), "{}", r.stdout);
+    assert!(r.stdout.contains("Also: get, put, contains, remove, keys"), "{}", r.stdout);
     let r = rythme(&["help", "builtins"]);
     assert!(r.stdout.contains("Dictionaries and sets\n  dict(pairs)"), "{}", r.stdout);
     let r = rythme(&["help", "hashset"]);

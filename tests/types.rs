@@ -740,7 +740,7 @@ fn errors_found_before_running_are_those_of_the_run_time() {
         "x = map_err([1] upper)",
         "x = ok_or(\"a\" \"e\")",
         "x = [1] != {a: 1} and len([1 2]) < [1]",
-        "x = has([1 2] \"a\")",
+        "x = contains(5 \"a\")",
         "x = min_by(\"ab\" len)",
         "x = set_at({a: 1} 0 1)",
         "x = and_then([1] fn(v) = Some(v))",

@@ -254,7 +254,7 @@ fn options_come_from_the_command_line() {
     let dir = folder("options");
     let code = r#"opts = unwrap(options())
 name = unwrap_or(get(opts "name") "World")
-print("Hello, {name}!" opts.args has(opts "loud") args())
+print("Hello, {name}!" opts.args contains(opts "loud") args())
 "#;
     let r = run_in(&dir, "en", code, &["--name=Ada", "notes.txt", "--loud"], "");
     assert_eq!(r.stdout.trim_end(), r#"Hello, Ada! ["notes.txt"] true ["--name=Ada", "notes.txt", "--loud"]"#, "{}", r.stderr);
@@ -327,7 +327,7 @@ fn the_checker_knows_what_these_functions_give() {
     // A correct program is never rejected.
     std::fs::write(
         dir.join("prog.ry"),
-        "o = unwrap(options())\nprint(o.args get(o \"x\") has(o \"verbose\"))\ninfo = file_info(\"prog.ry\")\nprint(map(info fn(i) = i.size + 1) join_path(split_path(\"a/b\")))\nprint(map(input_lines() len) map(list_folder(\".\") fn(names) = len(names)))\n",
+        "o = unwrap(options())\nprint(o.args get(o \"x\") contains(o \"verbose\"))\ninfo = file_info(\"prog.ry\")\nprint(map(info fn(i) = i.size + 1) join_path(split_path(\"a/b\")))\nprint(map(input_lines() len) map(list_folder(\".\") fn(names) = len(names)))\n",
     )
     .unwrap();
     let r = Command::new(env!("CARGO_BIN_EXE_rythme"))

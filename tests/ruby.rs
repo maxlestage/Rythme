@@ -126,7 +126,7 @@ fn chains_go_on_over_several_lines() {
 #[test]
 fn names_ending_with_a_question_mark() {
     ok("fn adult?(p) = p.age >= 18\nada = {age: 36}\nprint(adult?(ada) ada.adult? is_even(4) is_odd(4))", "true true true false");
-    ok("print([1 2 3 4].filter(is_even) [1 2].contains(2) \"abc\".starts_with(\"a\") {a: 1}.has(\"a\"))", "[2, 4] true true true");
+    ok("print([1 2 3 4].filter(is_even) [1 2].contains(2) \"abc\".starts_with(\"a\") {a: 1}.contains(\"a\"))", "[2, 4] true true true");
     ok("fn small?(n) = n < 3\nprint([1 5].reject(small?) [1 5] |> filter(small?))", "[5] [1]");
     // A local function defined with `fn` and a name ending with `?`.
     ok("fn f(xs)\n  fn big?(n) = n > 1\n  xs.filter(big?)\nend\nprint(f([1 2 3]))", "[2, 3]");
@@ -203,7 +203,7 @@ fn ruby_names_of_the_library() {
     // The Rythme names do the same.
     ok("print([1 2 2].unique [1 2].len \" x \".trim \"a\".upper \"B\".lower)", "[1, 2] 2 x A b");
     ok("print(reject([1 2 3] is_even) first([1 2 3] 2) last([1 2 3] 2) count([1 2]) sum([\"ab\" \"c\"] len))", "[1, 3] [1, 2] [2, 3] 2 3");
-    ok("each_with_index([\"a\" \"b\"] fn(x i) = print(i x))", "0 a\n1 b");
+    ok("enumerate([\"a\" \"b\"]).each do |[i x]| print(i x) end", "0 a\n1 b");
     ok("print(first(\"abc\" 2) last(\"abc\" 5))", "ab abc");
     // A program may use these names for itself, without a warning.
     let r = rythme(&["-e", "fn size(x) = 99\nselect = 1\nform = \"f\"\nprint(size([1]) select [1 2].size form)"]);

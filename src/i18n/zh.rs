@@ -1105,7 +1105,7 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("the text has {len} character(s)", "文本有 {len} 个字符"),
         ("the list has {} element(s)", "列表有 {} 个元素"),
         ("this dict has no key {}", "这个字典没有键 {}"),
-        ("use `get(dict key)` to receive an Option instead, or `has(dict key)` to check first", "如果想得到 Option，请使用 `get(dict key)`；或者先用 `has(dict key)` 检查"),
+        ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "如果想得到 Option，请使用 `get(dict key)`；或者先用 `contains(dict key)` 检查"),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` 不是 Rythme 的运算符"),
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "范围写作 `1..10`（包括 10），在列表中写作 `[first, ..rest]`"),
@@ -2274,7 +2274,7 @@ Take apart
   fn greet({name}) = "Hello {name}"
 
 Useful functions
-  keys(ada)   values(ada)   has(ada "name")   get(ada "x")   put(ada "x" 1)
+  keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["name", "Ada"], ["born", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2303,7 +2303,7 @@ JSON, the format of data on the web
   fn greet({name}) = "Hello {name}"
 
 有用的函数
-  keys(ada)   values(ada)   has(ada "name")   get(ada "x")   put(ada "x" 1)
+  keys(ada)   values(ada)   contains(ada "name")   get(ada "x")   put(ada "x" 1)
   entries(ada)                   # [["name", "Ada"], ["born", 1815]]
   from_entries([["x" 1]])       # {x: 1}
 
@@ -2333,7 +2333,7 @@ functions: numbers, texts, lists, records... They are kept in order.
 Dicts never change: functions give a new one, quickly (in O(log n))
   put(ages "Bob" 20)           # added (or replaced)
   remove(ages "Ada")            # without this key
-  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
   ages.each do |name age| print(name age) end   # filter and reject too
@@ -2341,7 +2341,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
 
 A set holds values without repetition, in order.
   s = set([3 1 3])             # set(1, 3)
-  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
+  contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values: a list
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
@@ -2362,7 +2362,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
 字典永远不会改变：函数会很快地给出一个新字典（O(log n)）
   put(ages "Bob" 20)           # 添加（或替换）
   remove(ages "Ada")            # 去掉这个键
-  has(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
+  contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f 接收键和值
   ages.each do |name age| print(name age) end   # filter 和 reject 也一样
@@ -2370,7 +2370,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
 
 集合保存不重复的值，并保持顺序。
   s = set([3 1 3])             # set(1, 3)
-  has(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values：一个列表
+  contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values：一个列表
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
@@ -3374,12 +3374,12 @@ The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new one
   strip → trim, include? → contains, start_with? → starts_with,
   end_with? → ends_with, select → filter, reduce → fold, inject → fold,
   uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
-  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  all? → all, empty? → is_empty, key? → contains, lstrip → trim_start,
   rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
   swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
   chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
-  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
-  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  rindex → last_index_of, positive? → x > 0, negative? → x < 0,
+  zero? → x == 0, nan? → is_nan, finite? → is_finite, detect → find,
   collect → map, rotate → rotate_by, combination → combinations,
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
@@ -3465,12 +3465,12 @@ Rythme 1 的 Ruby 名字，已在 Rythme 2.0 中移除（rythme fix 会写成新
   strip → trim, include? → contains, start_with? → starts_with,
   end_with? → ends_with, select → filter, reduce → fold, inject → fold,
   uniq → unique, each_slice → chunks, each_cons → windows, any? → any,
-  all? → all, empty? → is_empty, key? → has, lstrip → trim_start,
+  all? → all, empty? → is_empty, key? → contains, lstrip → trim_start,
   rstrip → trim_end, casecmp? → equals_ignore_case, clamp → constrain,
   swapcase → swap_case, ljust → pad_right, rjust → pad_left, ord → char_code,
   chr → char, delete_prefix → remove_prefix, delete_suffix → remove_suffix,
-  rindex → last_index_of, positive? → is_positive, negative? → is_negative,
-  zero? → is_zero, nan? → is_nan, finite? → is_finite, detect → find,
+  rindex → last_index_of, positive? → x > 0, negative? → x < 0,
+  zero? → x == 0, nan? → is_nan, finite? → is_finite, detect → find,
   collect → map, rotate → rotate_by, combination → combinations,
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
@@ -3584,7 +3584,7 @@ Methods are functions
   a.at(-1)                       get(a, -1) (an Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
-  new Set(a), s.has(x)           set(a), has(s x)
+  new Set(a), s.has(x)           set(a), contains(s x)
   JSON.parse, JSON.stringify     parse_json (a Result), to_json
   new URL(s)                     parse_url(s) (a Result)
   new URLSearchParams(s)         parse_query(s), format_query(record)
@@ -3658,7 +3658,7 @@ Rythme 看起来像没有陷阱的现代 JavaScript：每个值都是永远不�
   a.at(-1)                       get(a, -1)（一个 Option）, last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
-  new Set(a), s.has(x)           set(a), has(s x)
+  new Set(a), s.has(x)           set(a), contains(s x)
   JSON.parse, JSON.stringify     parse_json（一个 Result）, to_json
   new URL(s)                     parse_url(s)（一个 Result）
   new URLSearchParams(s)         parse_query(s), format_query(record)
@@ -4554,7 +4554,7 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("Stops with an error showing both values if they are different. Mostly used in tests.", "如果两个值不同，就以显示这两个值的错误停止。主要用于测试。"),
         ("Stops the program with an error message. Prefer returning `Err(...)` for errors that can be handled.", "以一条错误消息停止程序。对于可以处理的错误，最好返回 `Err(...)`。"),
         ("Returns the list of the words given after the file name on the command line.", "返回命令行中文件名后面给出的单词列表。"),
-        ("Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts \"name\")` or `has(opts \"name\")` for an option that may be missing.", "把命令行的选项（`args()` 的单词，或者给出的列表）读入一个记录，放在 Result 中：`--name=value` 给出文本 `value`，`--name` 和 `-n` 给出 `true`，名字中的 `-` 变成 `_`，其他单词放在字段 `args` 中（`--` 之后的所有单词也是）。给了两次的选项，或者像 `-abc` 这样的单词，会给出 `Err(message)`。对于可能缺失的选项，请使用 `get(opts \"name\")` 或 `has(opts \"name\")`。"),
+        ("Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts \"name\")` or `contains(opts \"name\")` for an option that may be missing.", "把命令行的选项（`args()` 的单词，或者给出的列表）读入一个记录，放在 Result 中：`--name=value` 给出文本 `value`，`--name` 和 `-n` 给出 `true`，名字中的 `-` 变成 `_`，其他单词放在字段 `args` 中（`--` 之后的所有单词也是）。给了两次的选项，或者像 `-abc` 这样的单词，会给出 `Err(message)`。对于可能缺失的选项，请使用 `get(opts \"name\")` 或 `contains(opts \"name\")`。"),
         ("The value of an environment variable of the system, as an Option: `Some(text)`, or `None` if it is not set.", "系统中某个环境变量的值，作为 Option：`Some(text)`，如果没有设置则为 `None`。"),
         ("Stops the program immediately. The code (0 by default) tells the system if everything went well (0) or not; Rythme itself exits with 1 after an error in the program (see `rythme help system`).", "立即停止程序。代码（默认为 0）告诉系统一切是否正常（0）；程序中出错后，Rythme 本身以 1 退出（参见 `rythme help system`）。"),
         ("Returns the current time in seconds (a Float), counted from 1 January 1970. Subtract two times to measure a duration.", "返回当前时间，以秒为单位（一个 Float），从 1970 年 1 月 1 日开始计算。把两个时间相减可以测量时长。"),
@@ -4628,7 +4628,6 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("The product of the numbers of a list.", "列表中数字的积。"),
         ("The first element of a list (or character of a text), as an Option: `Some(x)`, or `None` if there is none. With n, the first n elements (like `take`).", "列表的第一个元素（或文本的第一个字符），作为 Option：`Some(x)`，如果没有则为 `None`。带 n 时，是前 n 个元素（同 `take`）。"),
         ("The last element of a list (or character of a text), as an Option. With n, the last n elements.", "列表的最后一个元素（或文本的最后一个字符），作为 Option。带 n 时，是最后 n 个元素。"),
-        ("The list (or text) without its first element.", "去掉第一个元素的列表（或文本）。"),
         ("The element at a position of a list or text, the field of a record, or the value of a key of a dict, as an Option (never an error). Negative positions count from the end.", "列表或文本中某个位置的元素、记录的字段，或字典中某个键的值，作为 Option（永远不会出错）。负数位置从末尾开始数。"),
         ("A new list with x added at the end; or a new set with x added.", "在末尾添加了 x 的新列表；或者添加了 x 的新集合。"),
         ("A new list where the element at position i is replaced by x. Negative positions count from the end.", "把位置 i 的元素替换成 x 的新列表。负数位置从末尾开始数。"),
@@ -4653,7 +4652,6 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("The first element for which f is true, as an Option.", "第一个让 f 为真的元素，作为 Option。"),
         ("How many elements make f true; without f, how many elements there are.", "有多少个元素让 f 为真；不带 f 时，是元素的个数。"),
         ("The elements for which f is false: the opposite of `filter`. Also works on a set and on a dict, like `filter`.", "让 f 为假的元素：`filter` 的反面。和 `filter` 一样，也适用于集合和字典。"),
-        ("Calls f(element position) for each element, in order (positions start at 0). For effects, like `print`.", "按顺序对每个元素调用 f(element position)（位置从 0 开始）。用于产生效果，比如 `print`。"),
         ("The position of an element in a list (or of a piece of text in a text), as an Option.", "元素在列表中的位置（或一段文本在文本中的位置），作为 Option。"),
         ("The element for which the function `key` gives the smallest value (the first one if there are several).", "函数 `key` 给出最小值的元素（如果有多个，取第一个）。"),
         ("The element for which the function `key` gives the largest value (the first one if there are several).", "函数 `key` 给出最大值的元素（如果有多个，取第一个）。"),
@@ -4666,12 +4664,11 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("The list of the values of a record or of a dict (in the order of its keys), or of the elements of a set (in order).", "记录或字典的值列表（按键的顺序），或集合的元素列表（按顺序）。"),
         ("The list of the [name, value] pairs of a record, or of the [key, value] pairs of a dict.", "记录的 [名字, 值] 对列表，或字典的 [键, 值] 对列表。"),
         ("Builds a record from a list of [name, value] pairs: the opposite of `entries`.", "用 [名字, 值] 对的列表构造一个记录：`entries` 的反操作。"),
-        ("Does the record have this field? Does the dict have this key, or the set this element?", "记录有这个字段吗？字典有这个键吗，或者集合有这个元素吗？"),
         ("A new record with the field set to the value (added or replaced); or a new dict with the key set to the value.", "把字段设为这个值（添加或替换）的新记录；或者把键设为这个值的新字典。"),
         ("A new record without this field; or a new dict without this key, or a new set without this element.", "去掉这个字段的新记录；或者去掉这个键的新字典，或者去掉这个元素的新集合。"),
         ("A new record (or dict) where f is applied to every value; the names (or keys) stay the same.", "对每个值应用 f 的新记录（或字典）；名字（或键）保持不变。"),
-        ("A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, has, remove, keys, values, entries, len, map_values, filter, union...", "字典：任何种类的键（函数除外），每个键对应一个值，按键的顺序保存。可以由 [键, 值] 对的列表创建（同一个键以最后一个值为准），也可以由记录创建，或者用 `dict()` 创建空字典。可以配合 get、put、has、remove、keys、values、entries、len、map_values、filter、union 等使用。"),
-        ("A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with has, push, remove, len, values, filter, map, union, intersection, difference, is_subset.", "集合：不重复的值（函数除外），按顺序保存。可以由列表创建，或者用 `set()` 创建空集合。可以配合 has、push、remove、len、values、filter、map、union、intersection、difference、is_subset 使用。"),
+        ("A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, contains, remove, keys, values, entries, len, map_values, filter, union...", "字典：任何种类的键（函数除外），每个键对应一个值，按键的顺序保存。可以由 [键, 值] 对的列表创建（同一个键以最后一个值为准），也可以由记录创建，或者用 `dict()` 创建空字典。可以配合 get、put、has、remove、keys、values、entries、len、map_values、filter、union 等使用。"),
+        ("A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with contains, push, remove, len, values, filter, map, union, intersection, difference, is_subset.", "集合：不重复的值（函数除外），按顺序保存。可以由列表创建，或者用 `set()` 创建空集合。可以配合 has、push、remove、len、values、filter、map、union、intersection、difference、is_subset 使用。"),
         ("The elements of two sets together; or the pairs of two dicts, where the value of b wins for a key in both.", "两个集合的所有元素；或者两个字典的所有键值对，两边都有的键取 b 的值。"),
         ("The elements of the set a that are also in b; or the pairs of the dict a whose key is in b.", "集合 a 中也在 b 中的元素；或者字典 a 中键在 b 中的键值对。"),
         ("The elements of the set a that are not in b; or the pairs of the dict a whose key is not in b.", "集合 a 中不在 b 中的元素；或者字典 a 中键不在 b 中的键值对。"),
@@ -8907,10 +8904,6 @@ Cursor 等：见手册第 7.10 节。"#,
             "数字列表的方差：各数与平均值之差的平方的平均值（总体方差：除以 n）。",
         ),
         (
-            "The standard deviation of a list of numbers: the square root of their variance, how far they usually are from their mean.",
-            "数字列表的标准差：方差的平方根，表示各数通常离平均值有多远。",
-        ),
-        (
             "The number below which p percent of the numbers of the list are (p from 0 to 100), between the two closest ones when needed. `percentile(xs 50)` is the median, the middle value.",
             "列表中有 p% 的数字小于该数（p 从 0 到 100），必要时取两个最接近的数之间的值。`percentile(xs 50)` 是中位数，即中间的值。",
         ),
@@ -9611,7 +9604,7 @@ Neurons
 
 Statistics
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
+  variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # from 0.0 (smallest) to 1.0 (largest)
 
 Chance, the same on every run after random_seed(n)
@@ -9652,7 +9645,7 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
 
 统计
   stats(xs)                      # {count, mean, median, std_dev, min, max}
-  variance(xs)  std_dev(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
+  variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # 从 0.0（最小）到 1.0（最大）
 
 随机，在 random_seed(n) 之后每次运行都相同
@@ -9941,9 +9934,6 @@ found:    {found}"#,
         ("The digits of a whole number (0 or more), the most significant first, in base 10 or in the base given (from 2 to 36).", "整数（大于或等于 0）的各位数字，最高位在前，使用十进制或给定的进制（2 到 36）。"),
         ("Writes a whole number in a base from 2 to 36, with the digits 0 to 9 then the letters a to z.", "用 2 到 36 之间的进制写出整数，使用数字 0 到 9，然后是字母 a 到 z。"),
         ("Reads a whole number written in a base from 2 to 36: `Ok(number)`, or `Err(message)` if the text is not a number in this base. `0x`, `0o` and `0b` may come before a number in base 16, 8 and 2.", "读取用 2 到 36 之间的进制写的整数：`Ok(number)`，如果文本不是这个进制的数则为 `Err(message)`。16、8、2 进制的数前面可以有 `0x`、`0o`、`0b`。"),
-        ("Is the number greater than 0?", "这个数大于 0 吗？"),
-        ("Is the number less than 0?", "这个数小于 0 吗？"),
-        ("Is the number 0 (or 0.0)?", "这个数是 0（或 0.0）吗？"),
         ("Is the decimal number `nan` (\"not a number\")? It is never equal to anything, not even to itself.", "这个小数是 `nan`（“不是一个数”）吗？它不等于任何值，甚至不等于它自己。"),
         ("Is the number finite: neither an infinity nor `nan`? Whole numbers always are.", "这个数是有限的吗：既不是无穷大也不是 `nan`？整数总是有限的。"),
         ("Adds `fill` (a space by default) on both sides of the text until it is `width` characters long: titles and cells of tables stay centered. A character left over goes to the right.", "在文本两边添加 `fill`（默认是空格），直到它有 `width` 个字符：标题和表格单元格保持居中。多出的一个字符放在右边。"),
@@ -9970,10 +9960,8 @@ found:    {found}"#,
         ("The list with `x` between every two elements.", "在每两个相邻元素之间插入 `x` 的列表。"),
         ("The elements of two lists taken in turn, one from each; what is left of the longer list comes at the end.", "轮流从两个列表中各取一个元素；较长列表剩下的元素放在最后。"),
         ("Counts how many times each value is in a list: a dict from each value to its count (like Python's `Counter`).", "统计每个值在列表中出现的次数：从每个值到它的次数的字典（就像 Python 的 `Counter`）。"),
-        ("Counts the elements by the key that f gives them: a dict from each key to how many elements have it.", "按 f 给出的键统计元素：从每个键到具有该键的元素个数的字典。"),
         ("The values that come most often, with their counts: a list of `[value count]` pairs, the most frequent first (on a tie, the one seen first). With n, only the first n.", "出现最频繁的值及其次数：由 `[值 次数]` 组成的列表，最频繁的在前（次数相同时，先出现的在前）。给出 n 时，只取前 n 个。"),
         ("The list without the elements whose key (given by f) was already seen: the first element of each key stays.", "去掉键（由 f 给出）已经出现过的元素后的列表：每个键保留第一个元素。"),
-        ("The list sorted from the largest to the smallest.", "从大到小排序的列表。"),
         ("The list sorted by the key that the function gives, from the largest key to the smallest; elements with the same key keep their order.", "按函数给出的键排序的列表，键从大到小；键相同的元素保持原来的顺序。"),
         ("Cuts a list into runs of neighbour elements that have the same key (given by f).", "把列表切分成若干段，每段由键（由 f 给出）相同的相邻元素组成。"),
         ("Cuts a list or a text in two at position i: `[before, from i on]`. A negative position counts from the end.", "在位置 i 把列表或文本切成两段：`[之前, 从 i 开始]`。负数位置从末尾开始数。"),
@@ -10022,7 +10010,7 @@ found:    {found}"#,
         ("Writes a record or a dict as the query of a web address: `name=value` joined by `&`, encoded like `url_encode`. A value that is not a text is shown as `print` shows it; a list gives the name once for each element.", "把记录或字典写成网址的查询部分：用 `&` 连接的 `name=value`，编码方式和 `url_encode` 一样。不是文本的值按 `print` 显示它的方式写出；列表会为每个元素各写一次名字。"),
         (r#"More functions on lists
   find_index([3 8 5] is_even)          # Some(1)
-  sort_desc([3 1 2])                    # [3, 2, 1]  (sort_by_desc with a key)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
   tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
   most_common(words 3)                   # the 3 most frequent, with their counts
   split_at([1 2 3] 1)                  # [[1], [2, 3]]
@@ -10030,9 +10018,9 @@ found:    {found}"#,
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
-  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"#, r#"列表的更多函数
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"#, r#"列表的更多函数
   find_index([3 8 5] is_even)          # Some(1)
-  sort_desc([3 1 2])                    # [3, 2, 1]（带键时用 sort_by_desc）
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
   tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
   most_common(words 3)                   # 最频繁的 3 个，以及它们的次数
   split_at([1 2 3] 1)                  # [[1], [2, 3]]
@@ -10040,7 +10028,7 @@ found:    {found}"#,
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
-  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"#),
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"#),
         (r##"More functions on texts
   format(3.14159 ".2f")         # "3.14"  (the format specs of Python: ">8", ",d", ".1%", "#x"...)
   center("hi" 6 "*")           # "**hi**"
@@ -10289,7 +10277,7 @@ never change and errors that are values:
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
-  questions                     is_empty file_exists is_some is_none is_zero
+  questions                     is_empty file_exists is_some is_none
                                 is_even is_odd (a question gives true or false)
   symbols                       :ok, like 'ok in REBOL (a word as a value)
   blocks without commas         [1 2 3], f(a b), print a b, {name: "Ada" age: 36};
@@ -10343,7 +10331,7 @@ REBOL 证明了一门语言可以很小却能做很多事：几个说清自己�
 
 和 REBOL 一样
   清楚的单词                    print debug input read write_file now random
-  问题                          is_empty file_exists is_some is_none is_zero
+  问题                          is_empty file_exists is_some is_none
                                 is_even is_odd（问题给出 true 或 false）
   符号                          :ok，就像 REBOL 的 'ok（作为值的单词）
   不用逗号的块                  [1 2 3]、f(a b)、print a b、{name: "Ada" age: 36}；
@@ -11193,6 +11181,11 @@ program: {exe}
 JSON 输出（--format json）：版本 {json}
 程序：{exe}
 "#,
+        ),
+        // Rythme 2.0: one way for each thing
+        (
+            r#"in Rythme, write `{new}`"#,
+            r#"在 Rythme 中写成 `{new}`"#,
         ),
     ],
 }

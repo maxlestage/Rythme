@@ -1,7 +1,7 @@
 //! Numbers: keeping a value between two bounds (`constrain`, Ruby's
 //! `clamp`), the quotient and the remainder at once (`divmod`), binomial
 //! coefficients of any size, and the questions asked of a number
-//! (`is_positive`, `is_zero`, `is_nan`...).
+//! (`is_nan`, `is_finite`...).
 
 use super::*;
 use crate::ast::BinOp;
@@ -78,28 +78,6 @@ pub(super) fn binomial(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Valu
         c = q;
     }
     bigint::checked(c, span)
-}
-
-/// The sign of a number: -1, 0 or 1 (`None` for `nan`).
-fn sign(a: &[Value], f: &str, span: Span) -> Fallible<Option<Ordering>> {
-    Ok(match &a[0] {
-        Value::Int(n) => Some(n.cmp(&0)),
-        Value::Big(n) => Some(if n.is_negative() { Ordering::Less } else { Ordering::Greater }),
-        Value::Float(x) => x.partial_cmp(&0.0),
-        v => return Err(wrong(f, 0, Expected::Number, v, span)),
-    })
-}
-
-pub(super) fn is_positive(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    Ok(Value::Bool(sign(a, "is_positive", span)? == Some(Ordering::Greater)))
-}
-
-pub(super) fn is_negative(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    Ok(Value::Bool(sign(a, "is_negative", span)? == Some(Ordering::Less)))
-}
-
-pub(super) fn is_zero(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    Ok(Value::Bool(sign(a, "is_zero", span)? == Some(Ordering::Equal)))
 }
 
 pub(super) fn is_nan(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {

@@ -82,7 +82,7 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "stringify" | "toJSON" | "toJson" | "json_encode" | "dumps" | "json_dumps" => "to_json",
         "includes" | "include" | "contient" => "contains",
         "each_char" => "chars",
-        "has_key" | "haskey" | "hasOwnProperty" | "has_field" => "has",
+        "has_key" | "haskey" | "hasOwnProperty" | "has_field" => "contains",
         "items" | "pairs" => "entries",
         "fromEntries" | "from_pairs" | "fromPairs" | "to_record" => "from_entries",
         "hashmap" | "hash_map" | "to_dict" | "dictionary" | "dictionnaire" => "dict",
@@ -274,7 +274,7 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "isSubsetOf" => "is_subset",
         "toSorted" => "sort",
         "toReversed" => "reverse",
-        "hasOwn" => "has",
+        "hasOwn" => "contains",
         "groupBy" => "group_by",
         "log2" | "log10" => "log",
         "flat" => "flatten",
@@ -312,10 +312,16 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
 /// Names from other languages and what to use in Rythme instead.
 pub fn alias_hint(name: &str) -> Option<String> {
     // The second names of functions, removed in Rythme 2.0 (`upcase`, `probe`).
-    if let Some(new) = crate::builtins::removed(name) {
+    if let Some(r) = crate::builtins::removed(name) {
+        let new = r.shown;
         return Some(t!("`{name}` was removed in Rythme 2.0: use `{new}`", "`{name}` a été retiré dans Rythme 2.0 : utilisez `{new}`"));
     }
     if let Some(rythme) = rythme_name(name) {
+        // What Rythme 2.0 writes with other functions or an operator (`tail`: `drop(xs 1)`).
+        if let Some(r) = crate::builtins::removed(rythme).filter(|r| !r.is_rename()) {
+            let new = r.shown;
+            return Some(t!("in Rythme, write `{new}`", "en Rythme, écrivez `{new}`"));
+        }
         if rythme == "+" {
             return Some(t!(
                 "to join two lists or two texts, use `+`: `[1, 2] + [3]`; for a list of lists, use `flatten`",
@@ -393,7 +399,7 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "`either condition [a] [b]` is written `if condition then a else b`",
             "`either condition [a] [b]` s'écrit `if condition then a else b`"
         ),
-        "func" | "does" | "funct" | "has" => t!(
+        "func" | "does" | "funct" => t!(
             "functions are written `fn name(x) = x * 2`, without parameters `fn hello() = print(\"hi\")`, and anonymous ones `fn(x) = x * 2`",
             "les fonctions s'écrivent `fn nom(x) = x * 2`, sans paramètres `fn salut() = print(\"salut\")`, et les anonymes `fn(x) = x * 2`"
         ),

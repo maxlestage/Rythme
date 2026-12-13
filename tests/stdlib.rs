@@ -14,7 +14,6 @@ const EFFECTS: &[&str] = &[
     "print",
     "debug",
     "each",
-    "each_with_index",
     "input",
     "input_lines",
     "help",
@@ -598,7 +597,7 @@ fn lists_added_after_one_point_zero() {
         "[[]] [] [[]] [] [[1, 3, 4], [1, 3, 5], [2, 3, 4], [2, 3, 5]]",
     );
     ok("print(unzip([]) unzip([[1 2 3] [4 5]]) zip([1], [2], [3], [4]))", "[] [[1, 4], [2, 5]] [[1, 2, 3, 4]]");
-    ok("print(tally([1 1.0 2]) most_common([]) most_common([3 1 3 1 2] 1) count_by([] len))", "dict(1 => 2, 2 => 1) [] [[3, 2]] dict()");
+    ok("print(tally([1 1.0 2]) most_common([]) most_common([3 1 3 1 2] 1) tally(map([] len)))", "dict(1 => 2, 2 => 1) [] [[3, 2]] dict()");
     ok(
         "print(unique_by([1.5 2.5 -1.5] abs) chunk_by([] is_odd) split_at([1 2] 10) split_at(\"\", -1))",
         "[1.5, 2.5] [] [[1, 2], []] [\"\", \"\"]",
@@ -606,7 +605,7 @@ fn lists_added_after_one_point_zero() {
     ok("print(iterate(\"a\" 3 fn(s) = s + \"b\") iterate(0 0 fn(x) = x) unfold(0 fn(n) = None))", "[\"a\", \"ab\", \"abb\"] [] []");
     ok("print(interleave([], [1]) intersperse([1] 0) update_at([1 2] -1 fn(x) = x + 1) find_index([] is_even))", "[1] [1] [1, 3] None");
     ok(
-        "print(sort_desc([\"b\" \"a\" \"c\"]) sort_desc([2.5 1 3]) sort_by_desc([[1 \"a\"] [2 \"b\"] [1 \"c\"]] first))",
+        "print(reverse(sort([\"b\" \"a\" \"c\"])) reverse(sort([2.5 1 3])) sort_by_desc([[1 \"a\"] [2 \"b\"] [1 \"c\"]] first))",
         "[\"c\", \"b\", \"a\"] [3, 2.5, 1] [[2, \"b\"], [1, \"a\"], [1, \"c\"]]",
     );
     // Bounded: too many results is an error, not a full memory.
@@ -623,10 +622,7 @@ fn lists_added_after_one_point_zero() {
 #[test]
 fn numbers_keys_and_results_added_after_one_point_zero() {
     ok("print(constrain(\"m\" \"a\" \"k\") constrain(5 0.5 2) divmod(7.5 2) divmod(2 ** 70 3) binomial(100 50) binomial(5 7) binomial(0 0))", "k 2 [3.0, 1.5] [393530540239137101141, 1] 100891344545564193334812497256 0 1");
-    ok(
-        "print(is_positive(2 ** 70) is_negative(-(2 ** 70)) is_zero(-0.0) is_nan(1) is_finite(2 ** 70) 5.constrain(1 3))",
-        "true true true false true 3",
-    );
+    ok("print(2 ** 70 > 0, -(2 ** 70) < 0, -0.0 == 0, is_nan(1) is_finite(2 ** 70) 5.constrain(1 3))", "true true true false true 3");
     fails("constrain(1 3 2)", "E023");
     fails("constrain(1 \"a\" 2)", "E005");
     fails("divmod(1 0)", "E008");
@@ -695,12 +691,12 @@ fn dates_and_encodings_added_after_one_point_zero() {
 #[test]
 fn functions_added_after_one_point_zero_with_ruby_names() {
     ok(
-        "print([3 1 2].sort_desc \"hello\".center(9 \"-\") [1 2 3].rotate_by \"Hello\".swap_case 65.char \"A\".char_code \"x\".pad_left(3 \".\") \"x\".pad_right(2 \"!\"))",
+        "print([3 1 2].sort.reverse \"hello\".center(9 \"-\") [1 2 3].rotate_by \"Hello\".swap_case 65.char \"A\".char_code \"x\".pad_left(3 \".\") \"x\".pad_right(2 \"!\"))",
         "[3, 2, 1] --hello-- [2, 3, 1] hELLO A 65 ..x x!",
     );
     ok(
-        "print((-3).is_negative 0.is_zero 2.is_positive {a: 1}.dict set([1]).is_subset(set([1 2])) set([1]).is_disjoint(set([2])) [1 2].find(is_even) [1].map(fn(x) = x + 1))",
-        "true true true dict(\"a\" => 1) true true Some(2) [2]",
+        "print({a: 1}.dict set([1]).is_subset(set([1 2])) set([1]).is_disjoint(set([2])) [1 2].find(is_even) [1].map(fn(x) = x + 1))",
+        "dict(\"a\" => 1) true true Some(2) [2]",
     );
     // A program may still give these names to its own functions, without a warning.
     let r = common::rythme(&["check", "examples/cipher.ry"]);
@@ -713,11 +709,11 @@ fn functions_added_after_one_point_zero_with_ruby_names() {
 #[test]
 fn parts_of_texts_are_cut_by_characters() {
     ok(
-        "print(take(\"héllo😀\" 2) drop(\"héllo😀\" 4) slice(\"héllo😀\" 1 5) rest(\"é😀a\") last(\"abc😀\") first(\"😀b\"))",
+        "print(take(\"héllo😀\" 2) drop(\"héllo😀\" 4) slice(\"héllo😀\" 1 5) drop(\"é😀a\" 1) last(\"abc😀\") first(\"😀b\"))",
         "hé o😀 éllo 😀a Some(\"😀\") Some(\"😀\")",
     );
     ok(
-        "print([slice(\"héllo\" 3 99) slice(\"héllo\" 9 12) take(\"abc\" 0) rest(\"\") last(\"abc\" 2) first(\"é😀x\" 2) slice(\"abcdef\", -3)])",
+        "print([slice(\"héllo\" 3 99) slice(\"héllo\" 9 12) take(\"abc\" 0) drop(\"\" 1) last(\"abc\" 2) first(\"é😀x\" 2) slice(\"abcdef\", -3)])",
         "[\"lo\", \"\", \"\", \"\", \"bc\", \"é😀\", \"def\"]",
     );
     ok("print(last(\"\") first(\"\") chars(\"aé😀\") split(\"aé😀\" \"\"))", "None None [\"a\", \"é\", \"😀\"] [\"a\", \"é\", \"😀\"]");
@@ -727,4 +723,50 @@ fn parts_of_texts_are_cut_by_characters() {
         "print(text(0) text(-9223372036854775807 - 1) \"{12 * -3}\" text(9223372036854775807))",
         "0 -9223372036854775808 -36 9223372036854775807",
     );
+}
+
+/// The functions that did what another way already does were removed in
+/// Rythme 2.0: the error says what to write, and `rythme fix` writes it when
+/// the shape of the call makes it exact; the program prints the same.
+#[test]
+fn functions_removed_in_two_point_zero_say_what_to_write() {
+    for (code, help) in [
+        ("print(rest([1 2]))", "`rest` was removed in Rythme 2.0: use `drop(xs 1)`"),
+        ("print(has({a: 1} \"a\"))", "`has` was removed in Rythme 2.0: use `contains`"),
+        ("print(is_zero(0))", "`is_zero` was removed in Rythme 2.0: use `x == 0`"),
+        ("print(sort_desc([1 2]))", "`sort_desc` was removed in Rythme 2.0: use `reverse(sort(xs))`"),
+        ("print(count_by([1] is_odd))", "`count_by` was removed in Rythme 2.0: use `tally(map(xs f))`"),
+        ("print(std_dev([1 2]))", "`std_dev` was removed in Rythme 2.0: use `stats(xs).std_dev`"),
+        ("each_with_index([1] fn(x i) = print(x))", "use `enumerate(xs).each do |[i x]| ... end`"),
+        ("print(positive?(1))", "`positive?` was removed in Rythme 2.0: use `x > 0`"),
+    ] {
+        let r = common::rythme(&["-e", code]);
+        assert!(r.stderr.contains(help), "{code}\n{}", r.stderr);
+    }
+    let r = common::rythme_lang("fr", &["-e", "print(tail([1 2]))"]);
+    assert!(r.stderr.contains("en Rythme, écrivez `drop(xs 1)`"), "{}", r.stderr);
+
+    let dir = std::env::temp_dir().join(format!("rythme-duplicates-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("old.ry");
+    let code = "xs = [3 1 2]\nprint(rest(xs) xs.rest sort_desc(xs) xs.sort_desc std_dev(xs))\nprint(is_positive(1 - 2) is_zero(0) filter(xs is_positive) map([xs] rest))\nif is_negative(-1) then print(\"neg\") else print(\"pos\")\nprint(count_by([\"ox\" \"cat\"] len) [\"ox\" \"cat\"].count_by(len))\nprint(has({a: 1} \"a\") {b: 2}.has(\"b\") has(set([1]) 1))\nok = not is_zero(1)\nprint(ok)\n";
+    std::fs::write(&file, code).unwrap();
+    let r = common::rythme(&["fix", file.to_str().unwrap()]);
+    assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "xs = [3 1 2]\nprint(drop(xs 1) xs.drop(1) reverse(sort(xs)) xs.sort.reverse stats(xs).std_dev)\nprint((1 - 2) > 0 0 == 0 filter(xs fn(v) = v > 0) map([xs] fn(v) = drop(v 1)))\nif -1 < 0 then print(\"neg\") else print(\"pos\")\nprint(tally(map([\"ox\" \"cat\"] len)) [\"ox\" \"cat\"].map(len).tally)\nprint(contains({a: 1} \"a\") {b: 2}.contains(\"b\") contains(set([1]) 1))\nok = not (1 == 0)\nprint(ok)\n"
+    );
+    let r = common::rythme(&[file.to_str().unwrap()]);
+    assert_eq!(
+        r.stdout,
+        "[1, 2] [1, 2] [3, 2, 1] [3, 2, 1] 0.816496580927726\nfalse true [3, 1, 2] [[1, 2]]\nneg\ndict(2 => 1, 3 => 1) dict(2 => 1, 3 => 1)\ntrue true true\ntrue\n",
+        "{}",
+        r.stderr
+    );
+    // A program with its own `sort` gets no rewrite that would call it.
+    std::fs::write(&file, "fn sort(xs) = xs\nprint(sort_desc([1 2]))\n").unwrap();
+    common::rythme(&["fix", file.to_str().unwrap()]);
+    assert!(std::fs::read_to_string(&file).unwrap().contains("sort_desc([1 2])"));
+    std::fs::remove_dir_all(&dir).ok();
 }

@@ -113,12 +113,12 @@ function added for this audit; *absent* says why there is none on purpose.
 | `a.flat()`, `flatMap(f)` | `flatten`, `flat_map` |
 | `a.slice(i, j)` | `slice(a, i, j)` |
 | `a.concat(b)`, `[...a, ...b]` | `a + b`, `[..a, ..b]` |
-| `a.toSorted()`, `a.sort(cmp)` | `sort`, `sort_by(a, key)`, `sort_desc`, `sort_by_desc` |
+| `a.toSorted()`, `a.sort(cmp)` | `sort`, `sort_by(a, key)`, `reverse(sort(a))`, `sort_by_desc` |
 | `a.toReversed()`, `a.reverse()` | `reverse` |
 | `a.with(i, x)` | `set_at(a, i, x)` |
 | `a.toSpliced(i, n, ...xs)` | `remove_at`, `insert_at`, `slice` and `+` |
 | `a.push(x)`, `a.unshift(x)` | `push(a, x)`, `[x, ..a]`: new lists |
-| `a.pop()`, `a.shift()` | `last(a)`/`slice(a, 0, -1)`, `first(a)`/`rest(a)` |
+| `a.pop()`, `a.shift()` | `last(a)`/`slice(a, 0, -1)`, `first(a)`/`drop(a, 1)` |
 | `a.keys()`, `a.entries()` | `0..len(a) - 1`, `enumerate(a)` |
 | `Array.from({length: n}, f)`, `Array(n).fill(x)` | `map(0..n - 1, f)`, `repeat([x], n)` |
 | `Array.isArray(x)` | `type_of(x) == "List"` |
@@ -132,7 +132,7 @@ function added for this audit; *absent* says why there is none on purpose.
 |---|---|
 | `{a: 1}`, `obj.a`, `obj["a"]` | records `{a: 1}`, `r.a`; dicts `dict([["a", 1]])`, `get(d, "a")` |
 | `Object.keys`, `values`, `entries`, `fromEntries` | `keys`, `values`, `entries`, `from_entries` |
-| `Object.hasOwn(o, k)`, `map.has(k)`, `k in o` | `has(x, k)` |
+| `Object.hasOwn(o, k)`, `map.has(k)`, `k in o` | `contains(x, k)` |
 | `{...a, ...b}`, `Object.assign({}, a, b)` | `{..a, ..b}`, `union(a, b)` for dicts |
 | `delete o.k`, `map.delete(k)` | `remove(x, k)` (a new value) |
 | `new Map()`, `map.set(k, v)`, `map.get(k)`, `map.size` | `dict()`, `put(d, k, v)`, `get(d, k)`, `len(d)` |
@@ -143,7 +143,7 @@ function added for this audit; *absent* says why there is none on purpose.
 
 | JavaScript | Rythme |
 |---|---|
-| `new Set(a)`, `s.has(x)`, `s.size` | `set(a)`, `has(s, x)`, `len(s)` |
+| `new Set(a)`, `s.has(x)`, `s.size` | `set(a)`, `contains(s, x)`, `len(s)` |
 | `s.add(x)`, `s.delete(x)` | `union(s, set([x]))`, `remove(s, x)` |
 | `union`, `intersection`, `difference`, `symmetricDifference` | the same names in snake_case |
 | `s.isSubsetOf(t)`, `s.isSupersetOf(t)` | `is_subset(s, t)`, `is_subset(t, s)` |

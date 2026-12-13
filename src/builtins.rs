@@ -45,7 +45,7 @@ mod plot;
 use grad::{derivative, gradient};
 use ml::{
     argmax, argmin, dot, identity_matrix, matmul, norm, normalize, ones, percentile, random_choice_weighted, random_normal, relu, shape,
-    sigmoid, softmax, stats, std_dev, tanh, train_test_split, transpose, variance, vector_add, vector_mul, vector_scale, vector_sub, zeros,
+    sigmoid, softmax, stats, tanh, train_test_split, transpose, variance, vector_add, vector_mul, vector_scale, vector_sub, zeros,
     zip_with,
 };
 use plot::{histogram, plot};
@@ -63,13 +63,11 @@ use date::{add_months, day_of_year};
 use encoding::{base64_decode, base64_encode, url_decode, url_encode};
 use keyed::{dig, invert, is_disjoint, map_keys, merge_with, reject_keys, select_keys, symmetric_difference, update};
 use lists_more::{
-    cartesian_product, chunk_by, combinations, count_by, filter_map, find_index, find_last, find_last_index, interleave, intersperse,
-    iterate, most_common, permutations, rotate_by, sort_by_desc, sort_desc, split_at, tally, unfold, unique_by, unzip, update_at,
+    cartesian_product, chunk_by, combinations, filter_map, find_index, find_last, find_last_index, interleave, intersperse, iterate,
+    most_common, permutations, rotate_by, sort_by_desc, split_at, tally, unfold, unique_by, unzip, update_at,
 };
 use ml::{correlation, covariance, linspace};
-use numbers::{
-    acosh, asinh, atanh, binomial, cbrt, constrain, cosh, divmod, hypot, is_finite, is_nan, is_negative, is_positive, is_zero, sinh,
-};
+use numbers::{acosh, asinh, atanh, binomial, cbrt, constrain, cosh, divmod, hypot, is_finite, is_nan, sinh};
 use results::{all_ok, expect, unwrap_or_else};
 use spec::{digits, format, from_base, to_base};
 use text_more::{
@@ -187,95 +185,148 @@ pub fn lookup(name: &str) -> Option<&'static Builtin> {
     index.get(name).copied().flatten()
 }
 
-/// The second names that built-in functions had until Rythme 2.0, the names
-/// Ruby (`upcase`, `select`, `even?`) or REBOL (`probe`, `ask`, `length?`)
-/// gives them, and the function to write instead: one name for each thing.
-/// A program that still uses one gets an error that names the function
-/// (`suggest::alias_hint`), and `rythme fix` writes it. A program may give
-/// these names to its own things, as any other name.
-pub static REMOVED: &[(&str, &str)] = &[
-    ("puts", "print"),
-    ("to_s", "text"),
-    ("to_i", "int"),
-    ("to_f", "float"),
-    ("even?", "is_even"),
-    ("odd?", "is_odd"),
-    ("length", "len"),
-    ("size", "len"),
-    ("upcase", "upper"),
-    ("downcase", "lower"),
-    ("strip", "trim"),
-    ("include?", "contains"),
-    ("start_with?", "starts_with"),
-    ("end_with?", "ends_with"),
-    ("select", "filter"),
-    ("reduce", "fold"),
-    ("inject", "fold"),
-    ("uniq", "unique"),
-    ("each_slice", "chunks"),
-    ("each_cons", "windows"),
-    ("any?", "any"),
-    ("all?", "all"),
-    ("empty?", "is_empty"),
-    ("key?", "has"),
-    ("lstrip", "trim_start"),
-    ("rstrip", "trim_end"),
-    ("casecmp?", "equals_ignore_case"),
-    ("clamp", "constrain"),
-    ("swapcase", "swap_case"),
-    ("ljust", "pad_right"),
-    ("rjust", "pad_left"),
-    ("ord", "char_code"),
-    ("chr", "char"),
-    ("delete_prefix", "remove_prefix"),
-    ("delete_suffix", "remove_suffix"),
-    ("rindex", "last_index_of"),
-    ("positive?", "is_positive"),
-    ("negative?", "is_negative"),
-    ("zero?", "is_zero"),
-    ("nan?", "is_nan"),
-    ("finite?", "is_finite"),
-    ("detect", "find"),
-    ("collect", "map"),
-    ("rotate", "rotate_by"),
-    ("combination", "combinations"),
-    ("permutation", "permutations"),
-    ("transform_values", "map_values"),
-    ("transform_keys", "map_keys"),
-    ("each_pair", "each"),
-    ("to_h", "dict"),
-    ("subset?", "is_subset"),
-    ("disjoint?", "is_disjoint"),
-    ("warn", "print_error"),
-    ("probe", "debug"),
-    ("ask", "input"),
-    ("form", "text"),
-    ("mold", "inspect"),
-    ("rejoin", "join"),
-    ("length?", "len"),
-    ("uppercase", "upper"),
-    ("lowercase", "lower"),
-    ("foreach", "each"),
-    ("map_each", "map"),
-    ("remove_each", "reject"),
-    ("found?", "is_some"),
-    ("none?", "is_none"),
-    ("write", "write_file"),
-    ("exists?", "file_exists"),
-    ("info?", "file_info"),
-    ("delete", "delete_file"),
-    ("make_dir", "create_folder"),
-    ("enbase", "base64_encode"),
-    ("debase", "base64_decode"),
-    ("dehex", "url_decode"),
-    ("wait", "sleep"),
-    ("quit", "exit"),
+/// A name removed in Rythme 2.0, and what to write instead.
+pub struct Removed {
+    pub name: &'static str,
+    /// What to write instead, as the error shows it: `upper`, `drop(xs 1)`.
+    pub shown: &'static str,
+    /// The call that replaces `name(a b)`, with `{0}`, `{1}`... for its
+    /// arguments: `drop({0} 1)`; a single name when it is only another name
+    /// (`upper`); empty when no rewrite is exact.
+    pub call: &'static str,
+    /// What replaces `.name` or `.name(b)` after a value (`{1}` is `b`):
+    /// `.drop(1)`; empty when there is none.
+    pub method: &'static str,
+    /// How many arguments the call takes.
+    pub arity: usize,
+    /// The call becomes an operation (`x > 0`): put it between parentheses
+    /// unless it stands alone.
+    pub operator: bool,
+}
+
+impl Removed {
+    /// Is it only another name for the same function?
+    pub fn is_rename(&self) -> bool {
+        !self.call.is_empty() && self.call.chars().all(|c| c.is_alphanumeric() || c == '_')
+    }
+}
+
+const fn rename(name: &'static str, new: &'static str) -> Removed {
+    Removed { name, shown: new, call: new, method: "", arity: 0, operator: false }
+}
+
+const fn rewrite(
+    name: &'static str,
+    shown: &'static str,
+    call: &'static str,
+    method: &'static str,
+    arity: usize,
+    operator: bool,
+) -> Removed {
+    Removed { name, shown, call, method, arity, operator }
+}
+
+/// The names that Rythme 2.0 removed, and what to write instead: the second
+/// names that built-in functions had until then, the names Ruby (`upcase`,
+/// `select`, `even?`) or REBOL (`probe`, `ask`, `length?`) gives them, and
+/// the functions that did what another way already does (`rest` is
+/// `drop(xs 1)`, `has` is `contains`): one way for each thing. A program that
+/// still uses one gets an error that says what to write
+/// (`suggest::alias_hint`), and `rythme fix` writes it when the rewrite is
+/// exact. A program may give these names to its own things, as any other
+/// name.
+pub static REMOVED: &[Removed] = &[
+    rename("puts", "print"),
+    rename("to_s", "text"),
+    rename("to_i", "int"),
+    rename("to_f", "float"),
+    rename("even?", "is_even"),
+    rename("odd?", "is_odd"),
+    rename("length", "len"),
+    rename("size", "len"),
+    rename("upcase", "upper"),
+    rename("downcase", "lower"),
+    rename("strip", "trim"),
+    rename("include?", "contains"),
+    rename("start_with?", "starts_with"),
+    rename("end_with?", "ends_with"),
+    rename("select", "filter"),
+    rename("reduce", "fold"),
+    rename("inject", "fold"),
+    rename("uniq", "unique"),
+    rename("each_slice", "chunks"),
+    rename("each_cons", "windows"),
+    rename("any?", "any"),
+    rename("all?", "all"),
+    rename("empty?", "is_empty"),
+    rename("key?", "contains"),
+    rename("lstrip", "trim_start"),
+    rename("rstrip", "trim_end"),
+    rename("casecmp?", "equals_ignore_case"),
+    rename("clamp", "constrain"),
+    rename("swapcase", "swap_case"),
+    rename("ljust", "pad_right"),
+    rename("rjust", "pad_left"),
+    rename("ord", "char_code"),
+    rename("chr", "char"),
+    rename("delete_prefix", "remove_prefix"),
+    rename("delete_suffix", "remove_suffix"),
+    rename("rindex", "last_index_of"),
+    rewrite("positive?", "x > 0", "{0} > 0", "", 1, true),
+    rewrite("negative?", "x < 0", "{0} < 0", "", 1, true),
+    rewrite("zero?", "x == 0", "{0} == 0", "", 1, true),
+    rename("nan?", "is_nan"),
+    rename("finite?", "is_finite"),
+    rename("detect", "find"),
+    rename("collect", "map"),
+    rename("rotate", "rotate_by"),
+    rename("combination", "combinations"),
+    rename("permutation", "permutations"),
+    rename("transform_values", "map_values"),
+    rename("transform_keys", "map_keys"),
+    rename("each_pair", "each"),
+    rename("to_h", "dict"),
+    rename("subset?", "is_subset"),
+    rename("disjoint?", "is_disjoint"),
+    rename("warn", "print_error"),
+    rename("probe", "debug"),
+    rename("ask", "input"),
+    rename("form", "text"),
+    rename("mold", "inspect"),
+    rename("rejoin", "join"),
+    rename("length?", "len"),
+    rename("uppercase", "upper"),
+    rename("lowercase", "lower"),
+    rename("foreach", "each"),
+    rename("map_each", "map"),
+    rename("remove_each", "reject"),
+    rename("found?", "is_some"),
+    rename("none?", "is_none"),
+    rename("write", "write_file"),
+    rename("exists?", "file_exists"),
+    rename("info?", "file_info"),
+    rename("delete", "delete_file"),
+    rename("make_dir", "create_folder"),
+    rename("enbase", "base64_encode"),
+    rename("debase", "base64_decode"),
+    rename("dehex", "url_decode"),
+    rename("wait", "sleep"),
+    rename("quit", "exit"),
+    // Functions that did what another way already does, removed in 2.0 too.
+    rewrite("each_with_index", "enumerate(xs).each do |[i x]| ... end", "", "", 2, false),
+    rename("has", "contains"),
+    rewrite("rest", "drop(xs 1)", "drop({0} 1)", ".drop(1)", 1, false),
+    rewrite("is_positive", "x > 0", "{0} > 0", "", 1, true),
+    rewrite("is_negative", "x < 0", "{0} < 0", "", 1, true),
+    rewrite("is_zero", "x == 0", "{0} == 0", "", 1, true),
+    rewrite("sort_desc", "reverse(sort(xs))", "reverse(sort({0}))", ".sort.reverse", 1, false),
+    rewrite("count_by", "tally(map(xs f))", "tally(map({0} {1}))", ".map({1}).tally", 2, false),
+    rewrite("std_dev", "stats(xs).std_dev", "stats({0}).std_dev", ".stats.std_dev", 1, false),
 ];
 
-/// The function to write instead of `name`, a name removed in Rythme 2.0:
-/// `upper` for `upcase`.
-pub fn removed(name: &str) -> Option<&'static str> {
-    REMOVED.iter().find(|(old, _)| *old == name).map(|(_, new)| *new)
+/// What to write instead of `name`, a name removed in Rythme 2.0.
+pub fn removed(name: &str) -> Option<&'static Removed> {
+    REMOVED.iter().find(|r| r.name == name)
 }
 
 /// The essential functions: the ones most programs need, in the order of
@@ -366,8 +417,8 @@ pub static BUILTINS: &[Builtin] = &[
        "Renvoie la liste des mots donnés après le nom du fichier sur la ligne de commande.",
        "# rythme hello.ry Ada   ->   args() == [\"Ada\"]"),
     b!("options", "options(words)", 0, 1, Basics, options,
-       "Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts \"name\")` or `has(opts \"name\")` for an option that may be missing.",
-       "Lit les options de la ligne de commande (les mots de `args()`, ou la liste donnée) dans un enregistrement, dans un Result : `--nom=valeur` donne le texte `valeur`, `--nom` et `-n` donnent `true`, un `-` dans un nom devient `_`, et les autres mots sont dans le champ `args` (tous ceux après `--`). Une option donnée deux fois, ou un mot comme `-abc`, donne `Err(message)`. Utilisez `get(opts \"nom\")` ou `has(opts \"nom\")` pour une option qui peut manquer.",
+       "Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts \"name\")` or `contains(opts \"name\")` for an option that may be missing.",
+       "Lit les options de la ligne de commande (les mots de `args()`, ou la liste donnée) dans un enregistrement, dans un Result : `--nom=valeur` donne le texte `valeur`, `--nom` et `-n` donnent `true`, un `-` dans un nom devient `_`, et les autres mots sont dans le champ `args` (tous ceux après `--`). Une option donnée deux fois, ou un mot comme `-abc`, donne `Err(message)`. Utilisez `get(opts \"nom\")` ou `contains(opts \"nom\")` pour une option qui peut manquer.",
        "options([\"--dry-run\" \"--name=Ada\" \"notes.txt\"])   # Ok({args: [\"notes.txt\"], dry_run: true, name: \"Ada\"})\noptions([\"-v\" \"--\" \"-v\"])   # Ok({args: [\"-v\"], v: true})\noptions([\"--n=1\" \"--n=2\"])   # Err(\"the option `n` is given twice\")"),
     b!("env", "env(name)", 1, 1, Basics, env,
        "The value of an environment variable of the system, as an Option: `Some(text)`, or `None` if it is not set.",
@@ -653,10 +704,6 @@ pub static BUILTINS: &[Builtin] = &[
        "The last element of a list (or character of a text), as an Option. With n, the last n elements.",
        "Le dernier élément d'une liste (ou caractère d'un texte), sous forme d'Option. Avec n, les n derniers éléments.",
        "last([7 8])               # Some(8)\nlast([7 8 9] 2)         # [8, 9]"),
-    b!("rest", "rest(list)", 1, 1, Lists, rest,
-       "The list (or text) without its first element.",
-       "La liste (ou le texte) sans son premier élément.",
-       "rest([7 8 9])            # [8, 9]"),
     b!("get", "get(x key)", 2, 2, Lists, get,
        "The element at a position of a list or text, the field of a record, or the value of a key of a dict, as an Option (never an error). Negative positions count from the end.",
        "L'élément à une position d'une liste ou d'un texte, le champ d'un enregistrement, ou la valeur d'une clé d'un dictionnaire, sous forme d'Option (jamais d'erreur). Les positions négatives comptent depuis la fin.",
@@ -742,10 +789,6 @@ pub static BUILTINS: &[Builtin] = &[
        "The elements for which f is false: the opposite of `filter`. Also works on a set and on a dict, like `filter`.",
        "Les éléments pour lesquels f est fausse : le contraire de `filter`. Fonctionne aussi sur un ensemble et sur un dictionnaire, comme `filter`.",
        "reject([1 2 3 4] is_even) # [1, 3]"),
-    b!("each_with_index", "each_with_index(list f)", 2, 2, Lists, each_with_index,
-       "Calls f(element position) for each element, in order (positions start at 0). For effects, like `print`.",
-       "Appelle f(élément position) pour chaque élément, dans l'ordre (les positions commencent à 0). Pour des effets, comme `print`.",
-       "each_with_index([\"a\" \"b\"] fn(x i) = print(i x))"),
     b!("index_of", "index_of(x item)", 2, 2, Lists, index_of,
        "The position of an element in a list (or of a piece of text in a text), as an Option.",
        "La position d'un élément dans une liste (ou d'un morceau de texte dans un texte), sous forme d'Option.",
@@ -792,10 +835,6 @@ pub static BUILTINS: &[Builtin] = &[
        "Builds a record from a list of [name, value] pairs: the opposite of `entries`.",
        "Construit un enregistrement à partir d'une liste de paires [nom, valeur] : l'inverse de `entries`.",
        "from_entries([[\"a\" 1] [\"b\" 2]])   # {a: 1, b: 2}"),
-    b!("has", "has(record name)", 2, 2, Records, has,
-       "Does the record have this field? Does the dict have this key, or the set this element?",
-       "L'enregistrement a-t-il ce champ ? Le dictionnaire a-t-il cette clé, ou l'ensemble cet élément ?",
-       "has({a: 1} \"a\")           # true\nhas(set([1 2]) 3)        # false"),
     b!("put", "put(record name value)", 3, 3, Records, put,
        "A new record with the field set to the value (added or replaced); or a new dict with the key set to the value.",
        "Un nouvel enregistrement avec le champ fixé à la valeur (ajouté ou remplacé) ; ou un nouveau dictionnaire avec la clé fixée à la valeur.",
@@ -810,12 +849,12 @@ pub static BUILTINS: &[Builtin] = &[
        "map_values({a: 1 b: 2} fn(x) = x * 10)   # {a: 10, b: 20}"),
     // ----- Dictionaries and sets -----
     b!("dict", "dict(pairs)", 0, 1, Dicts, dict,
-       "A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, has, remove, keys, values, entries, len, map_values, filter, union...",
-       "Un dictionnaire : des clés de n'importe quelle sorte (sauf les fonctions), chacune avec une valeur, gardées dans l'ordre des clés. Fait d'une liste de paires [clé, valeur] (la dernière valeur d'une clé l'emporte), d'un enregistrement, ou vide avec `dict()`. S'utilise avec get, put, has, remove, keys, values, entries, len, map_values, filter, union...",
+       "A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, contains, remove, keys, values, entries, len, map_values, filter, union...",
+       "Un dictionnaire : des clés de n'importe quelle sorte (sauf les fonctions), chacune avec une valeur, gardées dans l'ordre des clés. Fait d'une liste de paires [clé, valeur] (la dernière valeur d'une clé l'emporte), d'un enregistrement, ou vide avec `dict()`. S'utilise avec get, put, contains, remove, keys, values, entries, len, map_values, filter, union...",
        "dict([[2 \"b\"] [1 \"a\"]])   # dict(1 => \"a\", 2 => \"b\")\ndict({x: 1})               # dict(\"x\" => 1)\nget(dict([[[0 0] \"origin\"]]) [0 0])   # Some(\"origin\")"),
     b!("set", "set(list)", 0, 1, Dicts, set,
-       "A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with has, push, remove, len, values, filter, map, union, intersection, difference, is_subset.",
-       "Un ensemble : des valeurs (sauf les fonctions) sans répétition, gardées dans l'ordre. Fait d'une liste, ou vide avec `set()`. S'utilise avec has, push, remove, len, values, filter, map, union, intersection, difference, is_subset.",
+       "A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with contains, push, remove, len, values, filter, map, union, intersection, difference, is_subset.",
+       "Un ensemble : des valeurs (sauf les fonctions) sans répétition, gardées dans l'ordre. Fait d'une liste, ou vide avec `set()`. S'utilise avec contains, push, remove, len, values, filter, map, union, intersection, difference, is_subset.",
        "set([3 1 3 2])          # set(1, 2, 3)\npush(set([1]) 5)          # set(1, 5)"),
     b!("union", "union(a b)", 2, 2, Dicts, union,
        "The elements of two sets together; or the pairs of two dicts, where the value of b wins for a key in both.",
@@ -1063,10 +1102,6 @@ pub static BUILTINS: &[Builtin] = &[
        "The variance of a list of numbers: the mean of the squares of their distances to their mean (of the whole population: divided by n).",
        "La variance d'une liste de nombres : la moyenne des carrés de leurs écarts à leur moyenne (de toute la population : divisée par n).",
        "variance([2 4 4 4 5 5 7 9])   # 4.0"),
-    b!("std_dev", "std_dev(xs)", 1, 1, Ml, std_dev,
-       "The standard deviation of a list of numbers: the square root of their variance, how far they usually are from their mean.",
-       "L'écart type d'une liste de nombres : la racine carrée de leur variance, la distance habituelle à leur moyenne.",
-       "std_dev([2 4 4 4 5 5 7 9])    # 2.0"),
     b!("percentile", "percentile(xs p)", 2, 2, Ml, percentile,
        "The number below which p percent of the numbers of the list are (p from 0 to 100), between the two closest ones when needed. `percentile(xs 50)` is the median, the middle value.",
        "Le nombre sous lequel se trouvent p pour cent des nombres de la liste (p de 0 à 100), entre les deux plus proches si besoin. `percentile(xs 50)` est la médiane, la valeur du milieu.",
@@ -1164,9 +1199,6 @@ pub static BUILTINS: &[Builtin] = &[
        "Reads a whole number written in a base from 2 to 36: `Ok(number)`, or `Err(message)` if the text is not a number in this base. `0x`, `0o` and `0b` may come before a number in base 16, 8 and 2.",
        "Lit un nombre entier écrit dans une base de 2 à 36 : `Ok(nombre)`, ou `Err(message)` si le texte n'est pas un nombre dans cette base. `0x`, `0o` et `0b` peuvent précéder un nombre en base 16, 8 et 2.",
        "from_base(\"ff\" 16)        # Ok(255)\nfrom_base(\"102\" 2)        # Err(...)"),
-    b!("is_positive", "is_positive(x)", 1, 1, Numbers, is_positive, "Is the number greater than 0?", "Le nombre est-il plus grand que 0 ?", "is_positive(3)             # true\nis_positive(0)             # false"),
-    b!("is_negative", "is_negative(x)", 1, 1, Numbers, is_negative, "Is the number less than 0?", "Le nombre est-il plus petit que 0 ?", "is_negative(-0.5)          # true"),
-    b!("is_zero", "is_zero(x)", 1, 1, Numbers, is_zero, "Is the number 0 (or 0.0)?", "Le nombre vaut-il 0 (ou 0.0) ?", "is_zero(0.0)               # true"),
     b!("is_nan", "is_nan(x)", 1, 1, Numbers, is_nan,
        "Is the decimal number `nan` (\"not a number\")? It is never equal to anything, not even to itself.",
        "Le nombre décimal est-il `nan` (« pas un nombre ») ? Il n'est jamais égal à rien, pas même à lui-même.",
@@ -1271,10 +1303,6 @@ pub static BUILTINS: &[Builtin] = &[
        "Counts how many times each value is in a list: a dict from each value to its count (like Python's `Counter`).",
        "Compte combien de fois chaque valeur est dans une liste : un dictionnaire de chaque valeur vers son nombre (comme `Counter` en Python).",
        "tally([\"a\" \"b\" \"a\"])      # dict(\"a\" => 2, \"b\" => 1)"),
-    b!("count_by", "count_by(list f)", 2, 2, Lists, count_by,
-       "Counts the elements by the key that f gives them: a dict from each key to how many elements have it.",
-       "Compte les éléments selon la clé que f leur donne : un dictionnaire de chaque clé vers le nombre d'éléments qui l'ont.",
-       "count_by([\"ox\" \"cat\" \"dog\"] len)   # dict(2 => 1, 3 => 2)"),
     b!("most_common", "most_common(list n)", 1, 2, Lists, most_common,
        "The values that come most often, with their counts: a list of `[value count]` pairs, the most frequent first (on a tie, the one seen first). With n, only the first n.",
        "Les valeurs qui reviennent le plus souvent, avec leur nombre : une liste de paires `[valeur nombre]`, la plus fréquente en premier (à égalité, celle vue en premier). Avec n, seulement les n premières.",
@@ -1283,10 +1311,6 @@ pub static BUILTINS: &[Builtin] = &[
        "The list without the elements whose key (given by f) was already seen: the first element of each key stays.",
        "La liste sans les éléments dont la clé (donnée par f) a déjà été vue : le premier élément de chaque clé reste.",
        "unique_by([\"one\" \"two\" \"three\" \"four\"] len)   # [\"one\", \"three\", \"four\"]"),
-    b!("sort_desc", "sort_desc(list)", 1, 1, Lists, sort_desc,
-       "The list sorted from the largest to the smallest.",
-       "La liste triée du plus grand au plus petit.",
-       "sort_desc([3 1 2])       # [3, 2, 1]"),
     b!("sort_by_desc", "sort_by_desc(list key)", 2, 2, Lists, sort_by_desc,
        "The list sorted by the key that the function gives, from the largest key to the smallest; elements with the same key keep their order.",
        "La liste triée selon la clé que donne la fonction, de la plus grande clé à la plus petite ; les éléments de même clé gardent leur ordre.",
@@ -3572,15 +3596,6 @@ fn reject(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     Ok(Value::list(out))
 }
 
-fn each_with_index(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    let l = list(a, 0, "each_with_index", span)?;
-    let f = func(a, 1, "each_with_index", span)?;
-    for (i, x) in l.iter().enumerate() {
-        call_given2(it, "each_with_index", &f, x.clone(), Value::Int(i as i64), span)?;
-    }
-    Ok(Value::Unit)
-}
-
 fn fold(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let l = list(a, 0, "fold", span)?;
     let f = func(a, 2, "fold", span)?;
@@ -3705,14 +3720,6 @@ fn last(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
         // From the end: `last` would read the whole text.
         Value::Text(s) => it.option(s.chars().next_back().map(char_value)),
         v => return Err(wrong("last", 0, Expected::ListOrText, v, span)),
-    })
-}
-
-fn rest(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    Ok(match &a[0] {
-        Value::List(l) => Value::List(l.slice(1, l.len())),
-        Value::Text(s) => text_value(chars_between(s, 1, usize::MAX)),
-        v => return Err(wrong("rest", 0, Expected::ListOrText, v, span)),
     })
 }
 
@@ -4281,15 +4288,6 @@ fn from_entries(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
         }
     }
     Ok(Value::Record(Rc::new(r)))
-}
-
-fn has(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    let r = match &a[0] {
-        Value::Record(r) => r,
-        Value::Dict(m) | Value::Set(m) => return Ok(Value::Bool(dicts::has(m, &a[1]))),
-        v => return Err(wrong("has", 0, Expected::RecordDictOrSet, v, span)),
-    };
-    Ok(Value::Bool(r.get(text(a, 1, "has", span)?).is_some()))
 }
 
 fn put(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {

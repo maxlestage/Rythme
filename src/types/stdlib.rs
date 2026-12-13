@@ -45,7 +45,7 @@ pub(super) fn call(name: &str, a: &[Ty]) -> Result<Ty, Outcome> {
             need(a, 1, Expected::Int)?;
             Ty::result(Ty::Int, Ty::Text)
         }
-        "is_positive" | "is_negative" | "is_zero" | "is_nan" | "is_finite" => {
+        "is_nan" | "is_finite" => {
             need(a, 0, Expected::Number)?;
             Ty::Bool
         }
@@ -138,19 +138,10 @@ pub(super) fn call(name: &str, a: &[Ty]) -> Result<Ty, Outcome> {
             need(a, 0, Expected::List)?;
             Ty::dict(arg(0).elem(), Ty::Int)
         }
-        "count_by" => {
-            need(a, 0, Expected::List)?;
-            need(a, 1, Expected::Function)?;
-            Ty::dict(arg(1).ret(), Ty::Int)
-        }
         "most_common" => {
             need(a, 0, Expected::List)?;
             need(a, 1, Expected::Int)?;
             Ty::list(Ty::list(arg(0).elem().join(&Ty::Int)))
-        }
-        "sort_desc" => {
-            need(a, 0, Expected::List)?;
-            Ty::list(arg(0).elem())
         }
         "unique_by" | "sort_by_desc" => {
             need(a, 0, Expected::List)?;
@@ -378,7 +369,7 @@ pub(super) fn callback(name: &str, index: usize, a: &[Ty]) -> Option<Callback> {
     let (params, returns) = match (name, index) {
         ("find_index" | "find_last" | "find_last_index", 1) => (vec![elem], Some(BOOL)),
         ("update_at", 2) => (vec![elem], None),
-        ("count_by" | "unique_by" | "sort_by_desc" | "chunk_by", 1) => (vec![elem], None),
+        ("unique_by" | "sort_by_desc" | "chunk_by", 1) => (vec![elem], None),
         ("filter_map", 1) => (vec![elem], Some(OPTION)),
         ("iterate", 2) => (vec![Ty::Any], None),
         ("unfold", 1) => (vec![Ty::Any], Some(OPTION)),

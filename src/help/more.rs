@@ -28,7 +28,7 @@ fn texts(name: &str) -> Option<(&'static str, &'static str)> {
 
 const LISTS_EN: &str = r##"More functions on lists
   find_index([3 8 5] is_even)          # Some(1)
-  sort_desc([3 1 2])                    # [3, 2, 1]  (sort_by_desc with a key)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
   tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
   most_common(words 3)                   # the 3 most frequent, with their counts
   split_at([1 2 3] 1)                  # [[1], [2, 3]]
@@ -36,11 +36,11 @@ const LISTS_EN: &str = r##"More functions on lists
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(pairs)   zip(xs ys zs)
-  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"##;
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"##;
 
 const LISTS_FR: &str = r##"D'autres fonctions sur les listes
   find_index([3 8 5] is_even)          # Some(1)
-  sort_desc([3 1 2])                    # [3, 2, 1]  (sort_by_desc avec une clé)
+  sort_by_desc(["a" "ccc" "bb"] len)    # ["ccc", "bb", "a"]
   tally(["a" "b" "a"])                  # dict("a" => 2, "b" => 1)
   most_common(mots 3)                    # les 3 plus fréquents, avec leur nombre
   split_at([1 2 3] 1)                  # [[1], [2, 3]]
@@ -48,7 +48,7 @@ const LISTS_FR: &str = r##"D'autres fonctions sur les listes
   combinations([1 2 3] 2)              # [[1, 2], [1, 3], [2, 3]]
   iterate(1 5 fn(x) = x * 2)            # [1, 2, 4, 8, 16]
   permutations(xs)   cartesian_product(xs ys)   unzip(paires)   zip(xs ys zs)
-  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)   count_by(xs f)"##;
+  filter_map(xs f)   chunk_by(xs f)   unique_by(xs f)"##;
 
 const TEXT_EN: &str = r##"More functions on texts
   format(3.14159 ".2f")         # "3.14"  (the format specs of Python: ">8", ",d", ".1%", "#x"...)
