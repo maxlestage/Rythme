@@ -1219,6 +1219,10 @@ impl Interp {
     #[inline(never)]
     fn record_sets(&mut self, site: &super::UpdateSite, base: usize, dst: Reg) {
         let first = base + site.first as usize;
+        if site.last {
+            // `r` is read no more: the record may change in place.
+            self.stack[base + site.from as usize] = Value::Unit;
+        }
         let mut r = match take(&mut self.stack[base + dst as usize]) {
             Value::Record(r) => r,
             _ => unreachable!("a record being built"),

@@ -493,6 +493,12 @@ pub struct UpdateSite {
     pub keys: Box<[Rc<str>]>,
     /// The register of the value of the first one; the others follow.
     pub first: Reg,
+    /// The register of `r`, copied to the record being updated.
+    pub from: Reg,
+    /// Nothing reads `from` after the update (see `gen::last_uses`): it is
+    /// freed first, so that the record updated, when no other value shares
+    /// it, changes in place instead of being copied.
+    pub last: bool,
     /// The positions of `keys` in the fields of the last record updated here.
     pub seen: ShapeSeen,
 }
@@ -939,6 +945,14 @@ pub(crate) mod tests {
             // Functions of a group that call each other last, in one frame;
             // the trace of an error names the one that failed.
             ("fn g(n)\n  fn a(k) = if k == 0 then [1, 2][k + 7] else b(k - 1)\n  fn b(k) = 1 * c(k)\n  fn c(k) = a(k)\n  fn d(k) = c(k)\n  1 + d(n)\nend\ng(3)", "error[E007] 5 a b b b g"),
+            // Values moved at their last use (`Take`, `CtorSite::last`,
+            // `UpdateSite::last`): those still read elsewhere stay as they are.
+            (
+                "type T = L | N(l, v, r)\nfn ins(L, x) = N(L, x, L)\nfn ins(N(l, v, r), x) = if x < v then N(ins(l, x), v, r) else N(l, v, ins(r, x))\n\
+                 fn up(s) = [{..s, a: s.a + 1}, s]\nfn keep(N(l, v, r)) = [l, N(l, v, r)]\nt = fold([2, 1, 3], L, ins)\nu = ins(t, 0)\n\
+                 [t, keep(t), up({a: 1, b: 2}), map([1, 2], fn(i) = {..{a: i, b: [i]}, a: i + 1}), u == t]",
+                "[N(N(L, 1, L), 2, N(L, 3, L)), [N(L, 1, L), N(N(L, 1, L), 2, N(L, 3, L))], [{a: 2, b: 2}, {a: 1, b: 2}], [{a: 2, b: [1]}, {a: 3, b: [2]}], false]",
+            ),
         ];
         // More stack than the budget of nested calls (4 MB), as `rythme` has.
         let runs = std::thread::Builder::new()
