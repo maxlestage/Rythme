@@ -31,7 +31,7 @@ artifact `rythme-release` of the run and upload its files to both folders.
 ## The registry of packages
 
 `rythme search`, `add`, `install`, `publish` and `yank` use the registry
-`https://rythme-paquets-8920fc92f8df.herokuapp.com` by default (the
+`https://rythme-paquets.onrender.com` by default (the
 constant `DEFAULT_REGISTRY` of `src/registry.rs`). Its code and how to
 deploy it are in [`registry/`](../registry). The git index of earlier
 versions is no longer needed: a project can still choose one with
@@ -80,7 +80,7 @@ fichiers dans les deux dossiers.
 ## Le registre des paquets
 
 `rythme search`, `add`, `install`, `publish` et `yank` utilisent par défaut
-le registre `https://rythme-paquets-8920fc92f8df.herokuapp.com` (la constante
+le registre `https://rythme-paquets.onrender.com` (la constante
 `DEFAULT_REGISTRY` de `src/registry.rs`). Son code, et comment le déployer,
 sont dans [`registry/`](../registry). L'index git des versions précédentes
 n'est plus nécessaire : un projet peut encore en choisir un avec

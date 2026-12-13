@@ -5619,14 +5619,14 @@ et quelles sont ses conventions.
 Le **registre** trouve et partage des paquets par leur nom, à côté des
 dépendances venant d'un dépôt git ou d'un dossier (voir
 [7.7](#77-projets-et-paquets)). C'est un serveur,
-`https://rythme-paquets-8920fc92f8df.herokuapp.com`, dont le code est dans
+`https://rythme-paquets.onrender.com`, dont le code est dans
 [`registry/`](../registry) de ce dépôt : ses pages montrent chaque paquet,
 et c'est là que se créent les comptes et leurs jetons d'API.
 
 ```text
 $ rythme search vecteurs
 mathlib 1.2.0   Vecteurs, matrices et quelques nombres
-1 paquet(s) trouvé(s) pour `vecteurs` dans https://rythme-paquets-8920fc92f8df.herokuapp.com
+1 paquet(s) trouvé(s) pour `vecteurs` dans https://rythme-paquets.onrender.com
 Plus sur l'un d'eux : `rythme info mathlib` ; l'ajouter à un projet : `rythme add mathlib`
 $ rythme add mathlib
 Installation des dépendances de `bonjour`
@@ -5697,7 +5697,7 @@ registre et la somme de contrôle de son archive :
 [[package]]
 name = "mathlib"
 version = "1.2.0"
-registry = "https://rythme-paquets-8920fc92f8df.herokuapp.com"
+registry = "https://rythme-paquets.onrender.com"
 checksum = "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 ```
 
@@ -5712,7 +5712,7 @@ précédentes de Rythme écrivaient pour un index des paquets (avec `index`,
 
 **Quel registre.** Dans cet ordre : `registry = "..."` en haut de
 `rythme.toml`, la variable `RYTHME_REGISTRY`, et sinon
-`https://rythme-paquets-8920fc92f8df.herokuapp.com`. Son adresse utilise
+`https://rythme-paquets.onrender.com`. Son adresse utilise
 `https://` (`http://` seulement sur cet ordinateur : `127.0.0.1` ou
 `localhost`). Un projet qui donne `index = "..."`, ou la variable
 `RYTHME_INDEX` quand `RYTHME_REGISTRY` n'est pas définie, utilise à la place
@@ -5740,7 +5740,7 @@ une ligne par registre, un fichier que seul son propriétaire peut lire :
 
 ```toml
 # The API tokens of `rythme login`, one per registry. Keep this file private.
-"https://rythme-paquets-8920fc92f8df.herokuapp.com" = "..."
+"https://rythme-paquets.onrender.com" = "..."
 ```
 
 `rythme logout` retire le jeton du registre. La variable `RYTHME_TOKEN`
@@ -5766,7 +5766,7 @@ montrés. Code de sortie 0 quand le paquet est publié (ou prêt, avec
 
 ```text
 $ rythme publish --dry-run
-Vérification de `formes` 0.1.0 avant de le publier sur https://rythme-paquets-8920fc92f8df.herokuapp.com
+Vérification de `formes` 0.1.0 avant de le publier sur https://rythme-paquets.onrender.com
 Lancement de `rythme check`
 ✓ src/main.ry : aucun problème trouvé
 ✓ src/salutation.ry : aucun problème trouvé
@@ -5783,7 +5783,7 @@ L'archive formes-0.1.0.tar.gz : 5 fichier(s), 646 octets
   src/salutation.ry (67 octets)
   tests/salutation_test.ry (149 octets)
   somme de contrôle : sha256:b170db784801207e20bb9911a97c48a1e8b26023c449c88a0577260b4d3590d0
-Rien n'a été envoyé (--dry-run) : `rythme publish` l'envoie à https://rythme-paquets-8920fc92f8df.herokuapp.com
+Rien n'a été envoyé (--dry-run) : `rythme publish` l'envoie à https://rythme-paquets.onrender.com
 ```
 
 Une version publiée ne change jamais : pour en corriger une, publiez une

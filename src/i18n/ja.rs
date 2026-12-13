@@ -10595,7 +10595,7 @@ A dependency from the registry gives a range of versions:
 and `rythme update` the newest one; a withdrawn version is never chosen,
 but a project whose rythme.lock has it still installs it.
 
-The registry is https://rythme-paquets-8920fc92f8df.herokuapp.com, where
+The registry is https://rythme-paquets.onrender.com, where
 accounts and their API tokens are made. Another one: `registry = "..."`
 in rythme.toml, or the variable RYTHME_REGISTRY. A package index of git or a
 folder, as before: `index = "..."` in rythme.toml, or RYTHME_INDEX.
@@ -10635,7 +10635,7 @@ version never changes."#,
 選ばれませんが、rythme.lock にそれがあるプロジェクトは引き続き
 インストールします。
 
-レジストリは https://rythme-paquets-8920fc92f8df.herokuapp.com で、
+レジストリは https://rythme-paquets.onrender.com で、
 アカウントとその API トークンはそこで作ります。別のレジストリ：
 rythme.toml に `registry = "..."`、または環境変数 RYTHME_REGISTRY。
 これまでどおり git のパッケージインデックスかフォルダーを使うには：

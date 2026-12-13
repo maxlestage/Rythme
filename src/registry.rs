@@ -46,7 +46,7 @@ pub use json::Json;
 
 /// The registry used when neither `rythme.toml` (`registry = "..."`) nor
 /// the variable `RYTHME_REGISTRY` gives another one.
-pub const DEFAULT_REGISTRY: &str = "https://rythme-paquets-8920fc92f8df.herokuapp.com";
+pub const DEFAULT_REGISTRY: &str = "https://rythme-paquets.onrender.com";
 
 /// The largest archive the registry takes (and that Rythme downloads).
 const MAX_ARCHIVE: usize = 10 * 1024 * 1024;

@@ -184,7 +184,7 @@ from its own registry.
 ### Packages come from the registry
 
 The package commands use the registry of packages
-(`https://rythme-paquets-8920fc92f8df.herokuapp.com`, its code in
+(`https://rythme-paquets.onrender.com`, its code in
 `registry/`) instead of the git index `rythme-index`, which was never
 created.
 

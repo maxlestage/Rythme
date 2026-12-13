@@ -10809,7 +10809,7 @@ A dependency from the registry gives a range of versions:
 and `rythme update` the newest one; a withdrawn version is never chosen,
 but a project whose rythme.lock has it still installs it.
 
-The registry is https://rythme-paquets-8920fc92f8df.herokuapp.com, where
+The registry is https://rythme-paquets.onrender.com, where
 accounts and their API tokens are made. Another one: `registry = "..."`
 in rythme.toml, or the variable RYTHME_REGISTRY. A package index of git or a
 folder, as before: `index = "..."` in rythme.toml, or RYTHME_INDEX.
@@ -10848,7 +10848,7 @@ Una dependencia del registro da un rango de versiones:
 y `rythme update` la más reciente; una versión retirada no se elige nunca,
 pero un proyecto cuyo rythme.lock la tiene la sigue instalando.
 
-El registro es https://rythme-paquets-8920fc92f8df.herokuapp.com, donde se
+El registro es https://rythme-paquets.onrender.com, donde se
 crean las cuentas y sus tokens de API. Otro: `registry = "..."` en
 rythme.toml, o la variable RYTHME_REGISTRY. Un índice de paquetes de git o
 una carpeta, como antes: `index = "..."` en rythme.toml, o RYTHME_INDEX.
