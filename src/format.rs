@@ -1903,11 +1903,15 @@ impl Printer<'_> {
     }
 
     fn put(&mut self, text: &str, role: Role) {
-        if !self.code.is_empty() && space_between(self.last_role, role) {
+        let first = self.code.is_empty();
+        if !first && space_between(self.last_role, role) {
             self.code.push(' ');
         }
         self.code.push_str(text);
-        self.last_role = role;
+        // A range continued on a new line, `\n  .. b`, keeps a space after
+        // its `..`: one with a space before that touches what follows starts
+        // a new element in a list (`[a ..b]`).
+        self.last_role = if first && role == Role::Range { Role::Word } else { role };
     }
 
     fn flush(&mut self) {

@@ -309,11 +309,14 @@ fn gaps(src: &str) -> Vec<(usize, usize, bool)> {
         let joined = match (before, &t.tok) {
             ([_, Some(Tok::Ident(_))], Tok::Question) => true,
             ([Some(Tok::Ident(_)), Some(Tok::Question)], Tok::LParen) => true,
-            ([_, Some(Tok::Ident(s))], Tok::LParen | Tok::LBracket) if &*s.name() == "unless" => true,
-            // A space before `[` or `-` after a name, and none after that `-`,
-            // may make a call without parentheses: `puts [1]`, `puts -1`.
-            ([_, Some(Tok::Ident(_) | Tok::Question)], Tok::LBracket | Tok::Minus) => true,
-            ([Some(Tok::Ident(_) | Tok::Question), Some(Tok::Minus)], _) => true,
+            // A space before `(` or `[` starts a new value in a sequence
+            // (`[f (x)]`, `[xs [0]]`), or makes a call without parentheses
+            // (`puts [1]`, `unless (x) then`).
+            (_, Tok::LParen | Tok::LBracket) => true,
+            // So does a space before `-` or `..` that touches what follows
+            // (`[a -1]`, `[a ..b]`), and a space after one that has one before.
+            (_, Tok::Minus | Tok::DotDot) => true,
+            ([_, Some(Tok::Minus | Tok::DotDot)], _) => true,
             _ => false,
         };
         out.push((end, t.span.start as usize, !joined));
@@ -364,10 +367,6 @@ fn respace(src: &str, rng: &mut Rng) -> String {
     out
 }
 
-fn lexer_layout(src: &str) -> Option<rythme::parser::Layout> {
-    rythme::lexer::lex(src, 0).and_then(rythme::parser::parse_with_layout).ok().map(|(_, l)| l)
-}
-
 fn random_spaces(rng: &mut Rng, min: usize) -> String {
     (0..min + rng.below(4)).map(|_| if rng.chance(15) { '\t' } else { ' ' }).collect()
 }
@@ -376,11 +375,6 @@ fn random_spaces(rng: &mut Rng, min: usize) -> String {
 fn spaces_do_not_change_the_result() {
     let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
     for (origin, src) in corpus() {
-        // Without commas, a space before `[`, `(`, `-x` or `..x` starts a new
-        // element (`[a [0]]`): only the spaces of code with commas never count.
-        if lexer_layout(&src).is_some_and(|l| !l.implied.is_empty()) {
-            continue;
-        }
         let expected = check(&src, &origin);
         for _ in 0..3 {
             let mutated = respace(&src, &mut rng);
