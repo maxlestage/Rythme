@@ -380,3 +380,83 @@ m = [[1 2] [3 4]]
       (list
         (integer)
         (integer)))))
+
+================================================================================
+A space separates the values of a sequence
+================================================================================
+
+a = [1 -2]
+b = [x -1 x - 1 x-1]
+c = [[1] [2] xs[0]]
+d = [f (1) f(1)]
+e = [first ..rest]
+print x -1
+y = x -1
+xs.sort_by { |v| -v }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (definition
+    (identifier)
+    (list
+      (integer)
+      (unary_expression
+        (integer))))
+  (definition
+    (identifier)
+    (list
+      (identifier)
+      (unary_expression
+        (integer))
+      (binary_expression
+        (identifier)
+        (integer))
+      (binary_expression
+        (identifier)
+        (integer))))
+  (definition
+    (identifier)
+    (list
+      (list
+        (integer))
+      (list
+        (integer))
+      (index_expression
+        (identifier)
+        (integer))))
+  (definition
+    (identifier)
+    (list
+      (identifier)
+      (parenthesized_expression
+        (integer))
+      (call
+        (identifier)
+        (arguments
+          (integer)))))
+  (definition
+    (identifier)
+    (list
+      (identifier)
+      (spread
+        (identifier))))
+  (command_call
+    (identifier)
+    (command_arguments
+      (identifier)
+      (unary_expression
+        (integer))))
+  (definition
+    (identifier)
+    (binary_expression
+      (identifier)
+      (integer)))
+  (method_call
+    (identifier)
+    (field_name)
+    (brace_block
+      (block_parameters
+        (identifier))
+      (unary_expression
+        (identifier)))))

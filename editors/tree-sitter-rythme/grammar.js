@@ -24,6 +24,12 @@
  * grammar always reads them as calls (`rythme fmt` writes the others
  * `x - 1` and `xs[0]`).
  *
+ * And it reads a `-` or a `..` that has a space before it and touches what
+ * follows (`[1 -2]`, `[a ..b]`): in a sequence (a list, the arguments of a
+ * call, a record...), it starts a new element, as a space before `[` or `(`
+ * does (`[[1] [2]]`, `[f (x)]`). Elsewhere a `-` is still a
+ * subtraction (`y = x -1`, which `rythme fmt` writes `x - 1`).
+ *
  * Types may be written in the code, for the checker: after a parameter, a
  * name given a value or a field of a variant (`w: Int`, `total: Float =
  * 0.0`, `Circle(radius: Float)`), and after the parameters of a function
@@ -78,7 +84,17 @@ function lines($, rule) {
 module.exports = grammar({
   name: 'rythme',
 
-  externals: $ => [$._newline, $.string_content, $._error_sentinel, $.predicate, $._unless, $._command_name, $._for_do],
+  externals: $ => [
+    $._newline,
+    $.string_content,
+    $._error_sentinel,
+    $.predicate,
+    $._unless,
+    $._command_name,
+    $._for_do,
+    $._spaced_minus,
+    $._spaced_dots,
+  ],
 
   extras: $ => [/[ \t\r\n\f﻿]/, ';', $.comment],
 
@@ -276,9 +292,13 @@ module.exports = grammar({
         $.lambda,
       ),
 
-    /** An element written without a comma before it: not `-x`, which continues the one before. */
+    /**
+     * An element written without a comma before it: `-x` only after a space
+     * (`[a -1]`); `[a - 1]` and `[a-1]` are one element.
+     */
     _loose_expression: $ =>
       choice(
+        alias($._spaced_negation, $.unary_expression),
         $.identifier,
         $.predicate,
         $.constructor,
@@ -315,7 +335,7 @@ module.exports = grammar({
 
     list: $ => seq('[', commaSep(choice($._expression, $.spread), choice($._loose_expression, $.spread)), ']'),
 
-    spread: $ => seq('..', $._expression),
+    spread: $ => seq(choice('..', alias($._spaced_dots, '..')), $._expression),
 
     record: $ => seq('{', commaSep(choice($.record_field, $.shorthand_field, $.spread)), '}'),
 
@@ -396,6 +416,9 @@ module.exports = grammar({
 
     unary_expression: $ => prec(PREC.unary, seq(field('operator', '-'), field('operand', $._expression))),
 
+    /** `-1` after a space, in a sequence: a new element (`[a -1]`). */
+    _spaced_negation: $ => prec(PREC.unary, seq(field('operator', alias($._spaced_minus, '-')), field('operand', $._expression))),
+
     not_expression: $ => prec(PREC.not, seq(field('operator', 'not'), field('operand', $._expression))),
 
     /** `await task`: the result of a task (the call of an `async fn`). */
@@ -414,6 +437,11 @@ module.exports = grammar({
       return choice(
         ...table.map(([p, op, assoc]) =>
           prec[assoc](p, seq(field('left', $._expression), field('operator', op), field('right', $._expression))),
+        ),
+        // `y = x -1` subtracts outside a sequence; in one, `-1` is a new element.
+        prec.dynamic(
+          -10,
+          prec.left(PREC.add, seq(field('left', $._expression), field('operator', alias($._spaced_minus, '-')), field('right', $._expression))),
         ),
       );
     },
@@ -506,6 +534,7 @@ module.exports = grammar({
     /** A pattern written without a comma before it: not `-1`, or a symbol that touches the name before. */
     _loose_pattern: $ =>
       choice(
+        alias($._spaced_negative_number, $.negative_number),
         $.identifier,
         $.constructor,
         $.constructor_pattern,
@@ -532,13 +561,21 @@ module.exports = grammar({
 
     negative_number: $ => seq('-', choice($.integer, $.float)),
 
+    /** `-1` after a space, in a sequence of patterns: a new element (`[a -1]`). */
+    _spaced_negative_number: $ => seq(alias($._spaced_minus, '-'), choice($.integer, $.float)),
+
     unit_pattern: _ => seq('(', ')'),
 
     parenthesized_pattern: $ => seq('(', $._pattern, ')'),
 
-    list_pattern: $ => seq('[', commaSep(choice($._pattern, $.rest_pattern)), ']'),
+    list_pattern: $ =>
+      seq(
+        '[',
+        commaSep(choice($._pattern, $.rest_pattern), choice($._pattern, alias($._spaced_negative_number, $.negative_number), $.rest_pattern)),
+        ']',
+      ),
 
-    rest_pattern: $ => seq('..', optional($.identifier)),
+    rest_pattern: $ => seq(choice('..', alias($._spaced_dots, '..')), optional($.identifier)),
 
     record_pattern: $ => seq('{', commaSep(choice($.field_pattern, $.rest_pattern)), '}'),
 

@@ -14,13 +14,17 @@
 // followed, on its line, by the start of a value; `unless(x)` is a call), and
 // the `do` of a `for` where the loop waits for it, which is then never the
 // start of a block given to a call (`for x in f(y) do`), as in src/parser.rs.
+//
+// And a `-` or a `..` with a space before it that touches what follows
+// (`[1 -2]`, `[a ..b]`): in a sequence it starts a new element, as in
+// src/parser.rs (`Parser::splits`); the grammar decides where.
 
 #include "tree_sitter/parser.h"
 
 #include <stdbool.h>
 #include <stdint.h>
 
-enum TokenType { NEWLINE, STRING_CONTENT, ERROR_SENTINEL, PREDICATE, UNLESS, COMMAND, FOR_DO };
+enum TokenType { NEWLINE, STRING_CONTENT, ERROR_SENTINEL, PREDICATE, UNLESS, COMMAND, FOR_DO, SPACED_MINUS, SPACED_DOTS };
 
 void *tree_sitter_rythme_external_scanner_create(void) { return NULL; }
 
@@ -307,6 +311,37 @@ bool tree_sitter_rythme_external_scanner_scan(void *payload, TSLexer *lexer, con
         return true;
       }
       return false;
+    }
+  }
+
+  if ((valid_symbols[SPACED_MINUS] || valid_symbols[SPACED_DOTS]) && (is_space(lexer->lookahead) || lexer->lookahead == '\n')) {
+    // A new line ends a statement where one may end: only spaces before.
+    while (is_space(lexer->lookahead) || (lexer->lookahead == '\n' && !valid_symbols[NEWLINE])) {
+      skip(lexer);
+    }
+    if (lexer->lookahead == '-' && valid_symbols[SPACED_MINUS]) {
+      advance(lexer);
+      int32_t c = lexer->lookahead;
+      if (c == '>' || c == '=' || c == '#' || c == '\n' || is_space(c) || lexer->eof(lexer)) {
+        return false;
+      }
+      lexer->mark_end(lexer);
+      lexer->result_symbol = SPACED_MINUS;
+      return true;
+    }
+    if (lexer->lookahead == '.' && valid_symbols[SPACED_DOTS]) {
+      advance(lexer);
+      if (lexer->lookahead != '.') {
+        return false;
+      }
+      advance(lexer);
+      int32_t c = lexer->lookahead;
+      if (c == '.' || c == '#' || c == '\n' || is_space(c) || lexer->eof(lexer)) {
+        return false;
+      }
+      lexer->mark_end(lexer);
+      lexer->result_symbol = SPACED_DOTS;
+      return true;
     }
   }
 
