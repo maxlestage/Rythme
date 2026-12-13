@@ -4,7 +4,7 @@ use super::{Texts, habit, item, step};
 
 pub const JA: Texts = Texts {
     meta_title: "Rythme — どこにでもヘルプがある、シンプルな純粋関数型言語",
-    meta_description: "Rythme はシンプルな純粋関数型プログラミング言語です。キーワードは 15 個、null も例外もなく、エラーは直し方まで説明します。ブラウザーで試せます。",
+    meta_description: "Rythme はシンプルな純粋関数型プログラミング言語です。キーワードは 16 個、null も例外もなく、エラーは直し方まで説明します。ブラウザーで試せます。",
     skip: "本文へ移動",
     brand_aria: "Rythme ホーム",
     nav_aria: "メインナビゲーション",
@@ -16,7 +16,7 @@ pub const JA: Texts = Texts {
     lang_aria: "言語",
     hero_eyebrow: "プログラミング言語 · v2.0",
     hero_title: "どのエラーも助けになる、シンプルな言語。",
-    hero_lead: "純粋関数型でシンプル。ループも null も例外もなく、どのエラーも直し方を 8 か国語で説明します。",
+    hero_lead: "純粋関数型でシンプル。ミューテーションも null も例外もなく、どのエラーも直し方を 8 か国語で説明します。",
     cta_try: "ブラウザーで試す",
     cta_start: "はじめる",
     hero_code: "# 値は決して変わらない。すべてが関数。\nfn square(x) = x * x\n\n[1 2 3 4]\n  |> filter(is_even)      # 偶数だけ残す\n  |> map(square)          # 2 乗する\n  |> sum                  # 合計する\n  |> print\n",
@@ -26,7 +26,7 @@ pub const JA: Texts = Texts {
     why: [
         item(
             "Python よりシンプル",
-            "キーワードは 15 個（Python は 35 個）、それぞれのことをする方法は 1 つだけ。クラスもループもミューテーションもありません。カンマもセミコロンも書かなくてかまいません：[1 2 3] や f(a b)。",
+            "キーワードは 16 個（Python は 35 個）、それぞれのことをする方法は 1 つだけ。クラスも while もミューテーションもありません。カンマもセミコロンも書かなくてかまいません：[1 2 3] や f(a b)。",
         ),
         item("純粋関数型", "値は不変、関数も値、if と match はすべて式です。末尾位置の再帰はスタックを使い果たしません。"),
         item(
@@ -51,7 +51,7 @@ pub const JA: Texts = Texts {
     habits_lead: "Rythme はあなたの癖に気づき、関数型のやり方を示します。",
     habits_head: ["他の言語", "Rythme では", "理由"],
     habits: [
-        habit("for x in list", "list |> each(print)", "ループはない：リスト全体を処理する。"),
+        habit("while x < 10", "for x in 1..10 do ... end", "while はない：for でリストをたどり、計算には map と fold。"),
         habit("x += 1", "y = x + 1", "値は変わらない：新しい値を作る。"),
         habit("return x", "fn f(x) = x * 2", "最後の式が結果になる。"),
         habit("null", "Some(x) | None", "ないかもしれない値は Option。"),
@@ -194,8 +194,8 @@ pub const JA: Texts = Texts {
         ),
         step(
             "リスト、範囲、レコード",
-            "|> は値を次の関数に渡します。レコードを更新すると新しいレコードができます。要素の間は空白 1 つで十分で、カンマは省略できます。",
-            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n",
+            "|> は値を次の関数に渡します。レコードを更新すると新しいレコードができます。要素の間は空白 1 つで十分で、カンマは省略できます。for x in list do ... end はリストを 1 要素ずつたどります。",
+            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n\nfor {name born} in [ada older] do\n  print(\"{name}: {born}\")\nend\n",
         ),
         step(
             "独自の型と match",

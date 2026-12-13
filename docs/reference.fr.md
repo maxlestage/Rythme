@@ -178,10 +178,11 @@ Some(10) None
 
 ### 1.5 Mots-clés et mots réservés
 
-Rythme a 15 mots-clés :
+Rythme a 16 mots-clés :
 
 ```text
-and  do  else  end  false  fn  if  match  not  or  test  then  true  type  use
+and  do  else  end  false  fn  for  if  match  not  or  test  then  true  type
+use
 ```
 
 Ils ne peuvent pas servir de noms. Ils peuvent servir de **noms de champs**,
@@ -197,7 +198,9 @@ plus ([4.11](#411-tâches--async-fn-et-await)) : `async` commence une
 `async fn` seulement juste devant `fn` et un nom de fonction, et `await` est
 la fonction prédéfinie `await`, qui peut aussi s'écrire sans parenthèses
 devant un nom, un constructeur ou une liste (`await tache`) ; partout
-ailleurs, ce sont des noms comme les autres.
+ailleurs, ce sont des noms comme les autres. `in` n'est pas un mot-clé : il
+n'a de sens qu'entre les noms d'un `for` et ce qu'il parcourt
+([3.17](#317-parcourir-une-liste--for)) ; partout ailleurs, c'est un nom.
 
 Les mots suivants, venus d'autres langages, sont **réservés** : en utiliser
 un comme nom est une erreur (E001) dont le message explique comment faire la
@@ -205,8 +208,8 @@ même chose en Rythme. Comme les mots-clés, ils sont permis comme noms de
 champs.
 
 ```text
-for  while  return  break  continue  let  var  const  def  function  class
-elif  elsif  import  try  catch  except  raise  throw  null  nil  lambda  switch
+while  return  break  continue  let  var  const  def  function  class  elif
+elsif  import  try  catch  except  raise  throw  null  nil  lambda  switch
 ```
 
 ### 1.6 Nombres
@@ -1504,7 +1507,8 @@ Les motifs servent aussi dans les définitions (`[a b] = liste`, voir
 
 Un **bloc** est une suite d'instructions, une par ligne, fermée par `end`. Le
 corps d'une fonction écrite sur plusieurs lignes, le corps d'un `test` écrit
-sur plusieurs lignes et `do ... end` sont des blocs. Une instruction est une
+sur plusieurs lignes, le corps d'un `for` ([3.17](#317-parcourir-une-liste--for)) et `do ... end` sont
+des blocs. Une instruction est une
 définition (`motif = expression`, une `fn` locale) ou une expression.
 
 - La valeur d'un bloc est celle de sa **dernière instruction**, quand c'est
@@ -1798,8 +1802,14 @@ omises : `[1 2 3]` est `[1, 2, 3]`, `f(a b)` est `f(a, b)`, `{nom: "Ada" age:
 arguments d'un appel, les enregistrements, les paramètres d'une fonction ou
 d'un bloc (`fn aire(l h)`, `do |acc x|`), les motifs (`[premier ..reste]`,
 `Rect(l h)`), les types (`Result(Int Text)`, `{nom: Text age: Int}`) et les
-champs d'une variante. `rythme fmt` écrit le code ainsi. Les valeurs
-s'affichent toujours avec des virgules : `print([1 2])` affiche `[1, 2]`.
+champs d'une variante. `rythme fmt` écrit le code ainsi, et les valeurs
+s'affichent ainsi aussi : `print([1 2])` affiche `[1 2]`. Une valeur
+s'affiche comme elle s'écrit dans le code, donc une virgule reste là où les
+éléments se liraient sinon comme un seul, comme l'écrit `rythme fmt` :
+`print([1, -2])` affiche `[1, -2]` (`[1 -2]` est la liste `[-1]`), et
+`[[1], [2]]` garde sa virgule (`[1] [2]` serait un indice), tandis que
+`[[1 2] [3 4]]` et `[1 -2 3]` n'en ont pas besoin. (Rythme 2.0 affichait
+toutes les valeurs avec des virgules : `[1, 2]`.)
 
 ```rythme
 xs = [3 1 2]
@@ -1833,6 +1843,87 @@ crochet qui se lit avec des virgules, `[n -1]` reste la soustraction `n - 1` :
 appel sans parenthèses, ce qui suit est un argument de plus, avec ou sans
 virgule : `[fn(v) = print v 2]` est une seule fonction, qui donne `v` et `2`
 à `print` ; écrivez `print(v)` pour finir l'appel.
+
+### 3.17 Parcourir une liste : `for`
+
+```text
+for motif in expression do
+  instructions
+end
+```
+
+`for x in xs do ... end` exécute son corps une fois pour chaque élément de
+`xs`, dans l'ordre, pour ce que fait le corps : afficher, écrire un fichier,
+dessiner. C'est `each(xs fn(x) ... end)` ([6](#6-bibliothèque-standard))
+écrit autrement : rien ne change hors de la boucle, un nom qui reçoit une
+valeur dans le corps appartient au corps, et la boucle donne `()`, comme
+`each`. Pour calculer une valeur à partir d'une liste, utilisez `map`,
+`filter`, `fold` ou `sum` ; pour s'arrêter avant la fin, `find`,
+`take_while` ou une fonction récursive. Il n'y a pas de `while`, ni de
+`break`, ni de `continue` (E001 explique quoi écrire à la place).
+
+- Ce qui suit `for` est un motif, comme pour les paramètres d'une fonction
+  ([3.10](#310-match-et-motifs)) : `for [i x] in enumerate(xs)` décompose
+  chaque paire, `for {nom age} in personnes` chaque enregistrement,
+  `for Some(x) in xs` chaque `Some` ; il peut avoir un type
+  (`for x: Int in xs`).
+- Ce que la boucle parcourt peut être une liste (`1..5` aussi), un
+  dictionnaire ou un ensemble ([2.15](#215-dict-et-set)). Un dictionnaire
+  donne deux noms, la clé et la valeur (`for cle valeur in ages`), dans
+  l'ordre de ses clés ; un ensemble donne ses éléments dans l'ordre.
+- Le corps est un bloc ([3.11](#311-blocs-et-do)) fermé par `end` ; il peut
+  s'écrire sur une ligne : `for x in xs do print(x) end`.
+- `in` n'a de sens que là : ailleurs, c'est un nom comme un autre.
+
+```rythme
+for x in [3 1 2] do
+  print("élément {x}")
+end
+for [i nom] in enumerate(["Ada" "Alan"]) do print("{i} : {nom}") end
+personnes = [{nom: "Ada" age: 36} {nom: "Alan" age: 41}]
+for {nom age} in personnes do
+  print("{nom} a {age} ans")
+end
+for nom age in dict([["Ada" 36] ["Alan" 41]]) do print(nom age) end
+for ligne in 1..3 do
+  print(map(1..3 fn(colonne) = ligne * colonne))
+end
+```
+
+```text
+élément 3
+élément 1
+élément 2
+0 : Ada
+1 : Alan
+Ada a 36 ans
+Alan a 41 ans
+Ada 36
+Alan 41
+[1 2 3]
+[2 4 6]
+[3 6 9]
+```
+
+Les erreurs disent quoi écrire : `for x in 5` est l'erreur E005 (la boucle
+parcourt une liste, un dictionnaire ou un ensemble), deux noms sur une liste
+ou un seul sur un dictionnaire font E004, et un `in` ou un `do` qui manque
+fait E001, avec la forme d'une boucle :
+
+```rythme
+for x in 5 do print(x) end
+```
+
+```text
+erreur[E005]: `for` parcourt une liste, un dictionnaire ou un ensemble, mais a reçu Int 5
+ --> boucle.ry:1:10
+  |
+1 | for x in 5 do print(x) end
+  |          ^ pas une liste
+  |
+  = aide: une boucle s'écrit `for x in liste do ... end` ; `for i in 1..5 do ... end` compte de 1 à 5
+  = en savoir plus : `rythme explain E005`
+```
 
 ---
 
@@ -2146,8 +2237,9 @@ erreur[E006]: aucune définition de `nom` n'accepte ces arguments : nom(3)
 
 ### 4.6 Récursion et appels terminaux
 
-Rythme n'a pas de boucles : la répétition s'écrit par récursion ou avec les
-fonctions de listes (`map`, `filter`, `fold`, `each`...).
+À part `for` ([3.17](#317-parcourir-une-liste--for)), qui parcourt une liste pour ce que fait son
+corps, la répétition s'écrit par récursion ou avec les fonctions de listes
+(`map`, `filter`, `fold`...).
 
 Un appel est un **appel terminal** quand c'est la toute dernière chose que
 fait une fonction. Les appels terminaux n'utilisent pas de pile : une
@@ -5991,6 +6083,7 @@ primary      = INT | FLOAT | TEXT | SYMBOL | "true" | "false" | NAME | CTOR
              | "if" expression "then" result "else" result
              | "unless" expression "then" result "else" result
              | "match" expression NL case { NL case } NL "end"
+             | "for" block_param { block_param } "in" expression "do" block_end
              | "do" block_end ;
 list_item    = [ ".." ] expression ;
 record_item  = ".." expression | KEY ":" expression | NAME ;

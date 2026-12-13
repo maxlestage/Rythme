@@ -44,7 +44,7 @@ Website und ihr Playground
 gibt es auch auf Deutsch: <https://maxlestage.github.io/Rythme/de/>.
 
 ```rythme
-# Werte ändern sich nie. Alles ist eine Funktion. Es gibt keine Schleifen.
+# Werte ändern sich nie. Alles ist eine Funktion.
 fn quadrat(x) = x * x
 
 [1 2 3 4]
@@ -56,8 +56,8 @@ fn quadrat(x) = x * x
 
 ## Warum Rythme?
 
-- **Einfacher als Python oder Ruby.** 15 Schlüsselwörter. Ein Weg für jede
-  Sache. Keine Klassen, kein `null`, keine Exceptions, keine Schleifen, keine
+- **Einfacher als Python oder Ruby.** 16 Schlüsselwörter. Ein Weg für jede
+  Sache. Keine Klassen, kein `null`, keine Exceptions, kein `while`, keine
   Mutation: weniger Begriffe zu lernen, weniger Fehler zu suchen.
 - **So angenehm wie Ruby.** Blöcke (`xs.map do |x| x * 2 end`),
   Methodenketten, Aufrufe ohne Klammern (`print "hallo"`), Namen mit `?` für
@@ -93,15 +93,15 @@ Fehler[E005]: `+` kann nicht mit Text und Int verwendet werden
 ```
 
 ```
-Fehler[E001]: `for` wird in Rythme nicht verwendet
+Fehler[E001]: `while` wird in Rythme nicht verwendet
  --> schleife.ry:1:1
   |
-1 | for x in zahlen
-  | ^^^ kommt aus einer anderen Sprache
+1 | while n > 0
+  | ^^^^^ kommt aus einer anderen Sprache
   |
-  = Hilfe: Rythme hat keine Schleifen. Arbeite stattdessen mit der ganzen Liste:
-        1..5 |> each(fn(i) = print(i))
-        [1, 2, 3] |> map(fn(x) = x * 2)
+  = Hilfe: Rythme hat kein `while`: durchlaufe eine Liste mit `for`, oder arbeite mit der ganzen Liste:
+        for i in 1..5 do print(i) end
+        [1 2 3] |> map(fn(x) = x * 2)
       oder schreib eine rekursive Funktion. Siehe `rythme help functional`.
   = mehr über diesen Fehler: `rythme explain E001`
 ```

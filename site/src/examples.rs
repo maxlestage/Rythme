@@ -64,6 +64,19 @@ pub const EXAMPLES: &[Example] = &[
         ]
     ),
     example!(
+        "loops",
+        [
+            "boucles for : décomposer chaque élément, un dictionnaire, des boucles imbriquées",
+            "for loops: taking each element apart, a dict, loops inside loops",
+            "bucles for: descomponer cada elemento, un diccionario, bucles anidados",
+            "for-Schleifen: jedes Element zerlegen, ein Dict, Schleifen in Schleifen",
+            "laços for: decompor cada elemento, um dicionário, laços aninhados",
+            "for 循环：拆开每个元素、字典、嵌套循环",
+            "cicli for: scomporre ogni elemento, un dizionario, cicli annidati",
+            "for ループ：各要素の分解、辞書、入れ子のループ",
+        ]
+    ),
+    example!(
         "fibonacci",
         [
             "définitions par cas, appels terminaux, documentation ##",

@@ -179,8 +179,8 @@ fn helpful_errors() {
     assert!(r.stderr.contains("`len`"), "{}", r.stderr);
     let r = fails("fn square(x) = x * x\nprint(sqaure(2))", "E003");
     assert!(r.stderr.contains("did you mean `square`?"), "{}", r.stderr);
-    let r = fails("for x in [1, 2]", "E001");
-    assert!(r.stderr.contains("no loops"), "{}", r.stderr);
+    let r = fails("while true do print(1) end", "E001");
+    assert!(r.stderr.contains("Rythme has no `while`") && r.stderr.contains("for i in 1..5 do"), "{}", r.stderr);
     fails("return 1", "E001");
     // `print "hi"` is a call without parentheses; a record after the name is not.
     ok("print \"hi\"", "hi");
@@ -236,4 +236,57 @@ fn french_messages() {
     assert!(r.stderr.contains("aide"), "{}", r.stderr);
     let r = common::rythme(&["--lang", "fr", "-e", "x = 1\nx = 2"]);
     assert!(r.stderr.contains("déjà défini"), "{}", r.stderr);
+}
+
+#[test]
+fn for_loops() {
+    ok("for x in [1 2 3] do print(x * 10) end", "10\n20\n30");
+    ok("for i in 1..3 do\n  print(i * i)\nend", "1\n4\n9");
+    // The loop gives what `each` gives, and mutates nothing.
+    ok("total = 0\nr = for x in [1 2] do total + x end\nprint(r total)", "() 0");
+    // The variable can be taken apart, with the patterns of parameters.
+    ok("for [i x] in enumerate([\"a\" \"b\"]) do print(\"{i}: {x}\") end", "0: a\n1: b");
+    ok("people = [{name: \"Ada\" age: 36} {name: \"Alan\" age: 41}]\nfor {name age} in people do print(name age) end", "Ada 36\nAlan 41");
+    ok("for Some(x) in [Some(1) Some(2)] do print(x) end", "1\n2");
+    ok("for x: Int in [1 2] do print(x) end", "1\n2");
+    // A dict gives its keys and values, a set its elements.
+    ok("for name age in dict([[\"Ada\" 36] [\"Alan\" 41]]) do print(name age) end", "Ada 36\nAlan 41");
+    ok("for x in set([3 1 3]) do print(x) end", "1\n3");
+    // Loops in functions, inside each other, and closures over the variable.
+    ok("fn show(xs) = for x in xs do print(x) end\nshow([1 2])", "1\n2");
+    ok("for x in [1 2] do for y in [3 4] do print(x * y) end end", "3\n4\n6\n8");
+    ok("for x in [1 2] do print(fn() = x) end", "<fn>\n<fn>");
+    // `each` given another meaning does not change the loop.
+    ok("fn each(xs f) = print(\"mine\")\nfor x in [1] do print(x) end", "1");
+    // `in` stays a name; `for` is a field name like the other keywords.
+    ok("in = 2\nprint(in)", "2");
+    ok("r = {for: 1}\nprint(r.for)", "1");
+}
+
+#[test]
+fn for_loops_explain_their_errors() {
+    let r = fails("for x in 5 do print(x) end", "E005");
+    assert!(r.stderr.contains("`for` goes through a list, a dict or a set, but got Int 5"), "{}", r.stderr);
+    let r = fails("fn f(n) = for x in n do print(x) end\nf(\"abc\")", "E005");
+    assert!(r.stderr.contains("`for` goes through a list, a dict or a set, but got Text"), "{}", r.stderr);
+    let r = fails("for k v in [1 2] do print(k) end", "E004");
+    assert!(r.stderr.contains("one element at a time") && r.stderr.contains("for [i x] in enumerate(xs) do"), "{}", r.stderr);
+    let r = fails("for k in dict([[\"a\" 1]]) do print(k) end", "E004");
+    assert!(r.stderr.contains("for key value in ages do"), "{}", r.stderr);
+    let r = fails("for x in [1 2] print(x) end", "E001");
+    assert!(r.stderr.contains("expected `do`") && r.stderr.contains("for x in list do"), "{}", r.stderr);
+    let r = fails("for x [1 2] do print(x) end", "E001");
+    assert!(r.stderr.contains("expected `in`"), "{}", r.stderr);
+    let r = fails("for x in [1 2] do print(x)", "E020");
+    assert!(r.stderr.contains("missing `end` to close this `for`"), "{}", r.stderr);
+    let r = fails("for x, y in [1] do print(x) end", "E001");
+    assert!(r.stderr.contains("write the names without commas"), "{}", r.stderr);
+    let r = fails("for x in [1]:\n  print(x)", "E001");
+    assert!(r.stderr.contains("not with `:` or braces"), "{}", r.stderr);
+    let r = fails("for (x in [1]) { print(x) }", "E001");
+    assert!(r.stderr.contains("needs no parentheses"), "{}", r.stderr);
+    let r = fails("for = 3", "E001");
+    assert!(r.stderr.contains("a name after `for`"), "{}", r.stderr);
+    let r = fails("for x in [1] do break end", "E001");
+    assert!(r.stderr.contains("goes through the whole list"), "{}", r.stderr);
 }

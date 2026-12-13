@@ -211,6 +211,14 @@ their opposites \D, \W, \S, \B, \n, \t, and `\` before a sign for the sign itsel
         ("an address `{scheme}:` names a host: write it like `{scheme}://example.com/page`", "`{scheme}:` のアドレスにはホストが必要：`{scheme}://example.com/page` のように書く"),
         ("the port `{port}` is not a number from 0 to 65535", "ポート `{port}` が 0 から 65535 までの数ではない"),
         // src/builtins.rs
+        ("`for` goes through {expected}, but got {got}", "`for` がたどるのは{expected}だが、{got} を受け取った"),
+        ("not a list", "リストではない"),
+        ("a loop is written `for x in list do ... end`; `for i in 1..5 do ... end` counts from 1 to 5", "ループは `for x in list do ... end` と書く。`for i in 1..5 do ... end` は 1 から 5 まで数える"),
+        ("this `for` goes through a dict: it gives a key and its value, but the loop has {given} name(s)", "この `for` は辞書をたどる：キーとその値を渡すが、ループの名前は {given} 個"),
+        ("write two names: `for key value in ages do ... end`", "名前を 2 つ書く：`for key value in ages do ... end`"),
+        ("this `for` gives one element at a time, but the loop has {given} names", "この `for` は要素を 1 つずつ渡すが、ループの名前は {given} 個"),
+        ("to take an element apart, write a pattern: `for [i x] in enumerate(xs) do ... end`; two names are for a dict", "要素を分解するにはパターンを書く：`for [i x] in enumerate(xs) do ... end`。名前 2 つは辞書用"),
+        ("the names of the loop", "ループの名前"),
         ("Basics", "基本"),
         ("Numbers", "数値"),
         ("Text", "テキスト"),
@@ -857,7 +865,7 @@ Topics (rythme help TOPIC)
   types       your own types, and types written in the code
   match       choosing according to the shape of a value
   errors      Option, Result and ?
-  functional  no loops: what to do instead
+  functional  the for loop, and what to do instead of while
   tests       writing and running tests
   exercises   exercises to learn, with their tests
   modules     using several files
@@ -922,7 +930,7 @@ A specific function: rythme help map
   types       独自の型と、コードに書く型
   match       値の形に応じて選ぶ
   errors      Option、Result、?
-  functional  ループなしでどうするか
+  functional  for ループと、while の代わりにどうするか
   tests       テストを書いて実行する
   exercises   テスト付きの学習用練習問題
   modules     複数のファイルを使う
@@ -1171,6 +1179,8 @@ to join two lists or two texts, use `+`: `[1] + [2]`"#,
         ("▶ Run the {n} tests", "▶ {n} 個のテストを実行"),
         ("▶ Run test", "▶ テストを実行"),
         // src/lsp/features.rs
+        ("list", "リスト"),
+        ("go through a list, a dict or a set", "リスト、辞書、集合をたどる"),
         (
             r#"
 more: `rythme explain {}`"#,
@@ -1322,6 +1332,22 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
 "#,
         ),
         // src/parser.rs
+        (
+            r#"a `for` loop is written:
+  for x in list do
+    print(x)
+  end"#,
+            r#"`for` ループはこう書く：
+  for x in list do
+    print(x)
+  end"#,
+        ),
+        ("a `for` loop needs no parentheses or braces: `for x in list do ... end`", "`for` ループに丸括弧も波括弧も要らない：`for x in list do ... end`"),
+        ("a name after `for`", "`for` の後の名前"),
+        ("`in`", "`in`"),
+        ("write the names without commas; with a dict, the key and the value: `for key value in ages do`", "名前はカンマなしで書く。辞書ならキーと値：`for key value in ages do`"),
+        ("`do`", "`do`"),
+        ("the body of a loop starts with `do` and ends with `end`, not with `:` or braces", "ループの本体は `do` で始まり `end` で終わる。`:` や波括弧ではない"),
         (
             r#"a case of `match` gives one expression; for a result on several lines, write `do` after `->`, then the lines, then `end`:
   Ok(x) -> do
@@ -1704,6 +1730,18 @@ example: rythme steps fibonacci.ry "fib(4)""#,
 例：rythme steps fibonacci.ry "fib(4)""#,
         ),
         // src/suggest.rs
+        ("go through a list with `for x in list do ... end` (`for i in 1..10 do ... end`), work on the whole list (`map`, `filter`, `fold`), or write a recursive function. See `rythme help functional`.", "`for x in list do ... end` でリストをたどる（`for i in 1..10 do ... end`）か、リスト全体を扱う（`map`、`filter`、`fold`）か、再帰関数を書く。`rythme help functional` を参照。"),
+        (
+            r#"Rythme has no `while`: go through a list with `for`, or work on the whole list:
+  for i in 1..5 do print(i) end
+  [1 2 3] |> map(fn(x) = x * 2)
+or write a recursive function. See `rythme help functional`."#,
+            r#"Rythme に `while` はない。`for` でリストをたどるか、リスト全体を処理する：
+  for i in 1..5 do print(i) end
+  [1 2 3] |> map(fn(x) = x * 2)
+または再帰関数を書く。`rythme help functional` を参照。"#,
+        ),
+        ("a `for` loop goes through the whole list: to stop early, use `find`, `take`, `take_while`, `filter`, or a recursive function", "`for` ループはリスト全体をたどる：途中で止めるには `find`、`take`、`take_while`、`filter` か再帰関数を使う"),
         ("to join two lists or two texts, use `+`: `[1 2] + [3]`; for a list of lists, use `flatten`", "2 つのリストやテキストをつなげるには `+` を使う：`[1 2] + [3]`。リストのリストには `flatten` を使う"),
         ("in Rythme, this is called `{rythme}`", "Rythme ではこれを `{rythme}` と呼ぶ"),
         ("booleans are written in lowercase: `true`", "真偽値は小文字で書く：`true`"),
@@ -1725,17 +1763,6 @@ example: rythme steps fibonacci.ry "fib(4)""#,
         ("to use another file, write `use other_file`, then `other_file.name`", "別のファイルを使うには `use other_file` と書き、`other_file.name` とする"),
         ("there is no `new`: build values directly, like `{{name: \"Ada\"}}` or `Circle(2.0)`", "`new` はない：`{{name: \"Ada\"}}` や `Circle(2.0)` のように値を直接作る"),
         ("values never change in Rythme: build a new value instead", "Rythme では値は変わらない：代わりに新しい値を作る"),
-        (
-            r#"Rythme has no loops. Work on the whole list instead:
-  1..5 |> each(fn(i) = print(i))
-  [1 2 3] |> map(fn(x) = x * 2)
-or write a recursive function. See `rythme help functional`."#,
-            r#"Rythme にループはない。代わりにリスト全体を処理する：
-  1..5 |> each(fn(i) = print(i))
-  [1 2 3] |> map(fn(x) = x * 2)
-または再帰関数を書く。`rythme help functional` を参照。"#,
-        ),
-        ("Rythme has no loops to interrupt: use `find`, `take`, `filter`, or a recursive function", "Rythme には中断するループがない：`find`、`take`、`filter` か再帰関数を使う"),
         (
             r#"no `return` needed: the last expression of a function is its result.
 To stop early with an error, return `Err(...)` and use `?`."#,
@@ -1950,6 +1977,12 @@ Choosing by shape
     [x ..rest] -> "{x}, then {len(rest)} more"
   end
 
+Going through a list
+  for x in [1 2 3] do            for each element, for what the body does
+    print(x)
+  end
+  for [i x] in enumerate(xs) do print("{i}: {x}") end
+
 Several steps inside an expression
   do
     a = 1
@@ -2026,6 +2059,12 @@ Comments
     [x] -> "one element: {x}"
     [x ..rest] -> "{x}, then {len(rest)} more"
   end
+
+リストをたどる
+  for x in [1 2 3] do            各要素について、本体がすることのために
+    print(x)
+  end
+  for [i x] in enumerate(xs) do print("{i}: {x}") end
 
 式の中の複数のステップ
   do
@@ -2162,6 +2201,12 @@ Work on the whole list (no loops needed)
   sort(numbers)                           # [1 2 3]
   numbers |> each(fn(x) = print(x))       # prints each element
 
+Go through a list, one element at a time
+  for x in numbers do                     # the body runs for each element
+    print(x)
+  end
+  for [i x] in enumerate(numbers) do print("{i}: {x}") end
+
 Safe access (never an error)
   first([])                      # None
   get(numbers 10)               # None
@@ -2199,6 +2244,12 @@ All the functions: rythme help builtins"#,
   fold(numbers 0 fn(acc x) = acc + x)  # 6
   sort(numbers)                           # [1 2 3]
   numbers |> each(fn(x) = print(x))       # 各要素を表示する
+
+リストを 1 要素ずつたどる
+  for x in numbers do                     # 各要素について本体を実行する
+    print(x)
+  end
+  for [i x] in enumerate(numbers) do print("{i}: {x}") end
 
 安全なアクセス（決してエラーにならない）
   first([])                      # None
@@ -2573,11 +2624,12 @@ Ok(value) か Err(message) です。扱い忘れることはありません。
         (
             r#"THINKING FUNCTIONALLY
 
-In Rythme, values never change and there are no loops. It may seem strange,
-but programs become easier to read, test and trust: a function always gives
-the same result for the same arguments.
+In Rythme, values never change. The only loop, `for`, goes through a list
+for what its body does (printing, for example): it changes nothing. It may
+seem strange, but programs become easier to read, test and trust: a function
+always gives the same result for the same arguments.
 
-Instead of a loop that prints:       1..5 |> each(fn(i) = print(i))
+To print each element:               for i in 1..5 do print(i) end
 Instead of a loop that transforms:   map(list f)
 Instead of a loop that selects:      filter(list f)
 Instead of a loop that accumulates:  fold(list start f)   or sum, product
@@ -2602,11 +2654,12 @@ Instead of changing a value, make a new one:
   list2 = push(list 4)"#,
             r#"関数型の考え方
 
-Rythme では値は決して変わらず、ループもありません。不思議に思えるかも
+Rythme では値は決して変わりません。唯一のループ `for` は、本体がすること
+（表示など）のためにリストをたどり、何も変更しません。不思議に思えるかも
 しれませんが、プログラムは読みやすく、テストしやすく、信頼しやすくなります：
 関数は同じ引数に対していつも同じ結果を返します。
 
-表示するループの代わりに：          1..5 |> each(fn(i) = print(i))
+各要素を表示するには：              for i in 1..5 do print(i) end
 変換するループの代わりに：          map(list f)
 選び出すループの代わりに：          filter(list f)
 積み上げるループの代わりに：        fold(list start f)   または sum、product
@@ -3435,7 +3488,8 @@ What is different
   if and unless   always have an else: they give a value; no `return`, the
                   last line of a function is its result
   no classes      records {name: "Ada"} and types: type Shape = Circle(r) | Square(s)
-  no loops        each, map, filter, fold, or a function that calls itself
+  for x in xs     the same, with do: for x in xs do ... end
+  no while        map, filter, fold, or a function that calls itself
   case/when       match value ... end, one case per line: pattern -> result
   hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
                   records {name: "Ada" age: 36}
@@ -3526,7 +3580,8 @@ Rythme 1 の Ruby の名前（Rythme 2.0 で削除。rythme fix が新しい名�
   if と unless    必ず else があり、値を返す。`return` はなく、
                   関数の最後の行がその結果になる
   クラス          レコード {name: "Ada"} と型：type Shape = Circle(r) | Square(s)
-  ループ          each、map、filter、fold、または自分自身を呼ぶ関数
+  for x in xs     同じ、do を付けて：for x in xs do ... end
+  while           なし：map、filter、fold、または自分自身を呼ぶ関数
   case/when       match value ... end。1 行に 1 ケース：pattern -> result
   ハッシュ        dict([[:ada 36]])（シンボルを含め、どんな種類のキーも可）
                   またはレコード {name: "Ada" age: 36}
@@ -3597,7 +3652,8 @@ The language
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
                                  type Shape = Circle(r) | Square(s)
-  for, while                     each, map, filter, fold, or recursion
+  for (const x of xs) { ... }    for x in xs do ... end
+  while                          map, filter, fold, or recursion
   x += 1, push, pop, sort()      new values: total2 = total + 1, push(xs x)
 
 Methods are functions
@@ -3671,7 +3727,8 @@ Rythme は落とし穴のない現代的な JavaScript のように見えます�
   import { f } from "./geo.js"   use geo のあと geo.f(x)
   class, new, this               レコード {name: "Ada"} と型：
                                  type Shape = Circle(r) | Square(s)
-  for, while                     each, map, filter, fold か再帰
+  for (const x of xs) { ... }    for x in xs do ... end
+  while                          map, filter, fold か再帰
   x += 1, push, pop, sort()      新しい値：total2 = total + 1, push(xs x)
 
 メソッドは関数
@@ -4596,7 +4653,9 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
         ("Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.", "条件が偽のときの `if` の値を与えます。常に必要です。`else if` で複数の条件をつなげます。"),
         ("The opposite of `if`: `unless condition then a else b` gives `b` when the condition is true, `a` otherwise. Like `if`, it always has an `else`.", "`if` の逆：`unless condition then a else b` は、条件が真なら `b`、そうでなければ `a` を返します。`if` と同じく、必ず `else` があります。"),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "値の形に応じて選びます：1 行に 1 ケースで `pattern -> result` と書き、`end` で終えます。ケースは順に試され、`rythme check` は忘れたケースを警告します。"),
-        ("Closes a block: a function written on several lines, a `match`, a `do` or a `test`.", "ブロックを閉じます：複数行で書いた関数、`match`、`do`、`test`。"),
+        ("Closes a block: a function written on several lines, a `match`, a `for`, a `do` or a `test`.", "ブロックを閉じます：複数行で書いた関数、`match`、`for`、`do`、`test`。"),
+        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, for its effect (like printing), and gives `()`. Nothing changes: it is `each(list fn(x) ... end)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "リストを 1 要素ずつたどります：`for x in list do ... end` は各要素について本体を実行し（表示などの効果のため）、`()` を返します。何も変更されません：`each(list fn(x) ... end)` と同じです。名前はパターンでもよく（`for [i x] in enumerate(xs)`）、辞書ならキーと値の 2 つの名前を渡します。集合も使えます。"),
+        ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other.", "`for` ループで、名前とループがたどるものを区切ります：`for x in list do ... end`。それ以外では `in` は普通の名前です。"),
         ("Groups several steps inside an expression, up to `end`. The last line gives the value. After a call, `do |x| ... end` is a block: a function given as the last argument.", "式の中の複数のステップを `end` までまとめます。最後の行が値になります。呼び出しの後の `do |x| ... end` はブロック、つまり最後の引数として渡す関数です。"),
         ("Defines your own type and its variants. Each variant is a constructor, with or without fields.", "独自の型とそのバリアントを定義します。各バリアントはフィールドのある、またはないコンストラクターです。"),
         ("Defines a test, next to the code. `rythme test file.ry` runs the tests of the file.", "コードのそばにテストを定義します。`rythme test file.ry` でファイルのテストを実行します。"),
@@ -5480,7 +5539,7 @@ end
         (
             r#"# Exercise 07 · Recursion  ★★☆
 #
-# Rythme has no loops: to repeat, a function calls itself. Every recursive
+# Rythme has no `while`: to repeat, a function calls itself. Every recursive
 # function needs a base case, which stops, and a recursive case, which
 # brings the problem closer to the base case:
 #   fn countdown(0) = "liftoff!"
@@ -5532,7 +5591,7 @@ end
 "#,
             r#"# 練習問題 07 · 再帰  ★★☆
 #
-# Rythme にループはありません：繰り返すには、関数が自分自身を呼びます。
+# Rythme に `while` はありません：繰り返すには、関数が自分自身を呼びます。
 # 再帰関数にはどれも、止まる基底ケースと、問題を基底ケースに近づける
 # 再帰ケースが必要です：
 #   fn countdown(0) = "発射！"
@@ -10282,7 +10341,6 @@ see `rythme completions --help`"#,
         ("to give `{name}` a value, write `{name} = ...`: `{name}: value` is how REBOL writes it, but in Rythme a `:` after a name starts its type, as in `total: Int = 10`", r#"`{name}` に値を与えるには `{name} = ...` と書きます：`{name}: 値` は REBOL の書き方ですが、Rythme では名前の後の `:` はその型の始まりです（`total: Int = 10` のように）"#),
         ("`either condition [a] [b]` is written `if condition then a else b`", r#"`either 条件 [a] [b]` は `if 条件 then a else b` と書きます"#),
         ("functions are written `fn name(x) = x * 2`, without parameters `fn hello() = print(\"hi\")`, and anonymous ones `fn(x) = x * 2`", r#"関数は `fn name(x) = x * 2`、引数なしなら `fn hello() = print("hi")`、無名関数は `fn(x) = x * 2` と書きます"#),
-        ("Rythme has no loops. Work on the whole list (`each`, `map`, `filter`, `fold`, `1..10`), or write a recursive function. See `rythme help functional`.", r#"Rythme にはループがありません。リスト全体を扱うか（`each`、`map`、`filter`、`fold`、`1..10`）、再帰関数を書いてください。`rythme help functional` を参照。"#),
         ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default", r#"Rythme ではエラーは値です：失敗するかもしれない操作は `Ok(値)` か `Err(メッセージ)` を返します。`unwrap_or(結果 既定値)` で既定値を残せます"#),
         ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"`make` はありません：レコードを直接書いてください（`{{name: "Ada", age: 36}}`）、または変更したコピー（`{{..person, age: 37}}`）"#),
         ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"`get(list i)` と書いてください：Option で、位置は 0 から数えます（`get(xs 1)` は 2 番目の要素）。`xs[1]` は要素がないとプログラムを止めます"#),
@@ -10329,8 +10387,8 @@ What is written differently
   either c [a] [b], if c [a]    if c then a else b: if gives a value, so
                                 it always has an else
   loop 3 [...], repeat i 3 [...]
-                                (1..3).each do |i| ... end
-  foreach x xs [...]            each xs do |x| ... end, or xs.each(f)
+                                for i in 1..3 do ... end
+  foreach x xs [...]            for x in xs do ... end, or xs.each(f)
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
@@ -10383,8 +10441,8 @@ Rythme 1 の REBOL の名前（Rythme 2.0 で削除。rythme fix が新しい名
   either c [a] [b], if c [a]    if c then a else b：if は値を返すので、
                                 必ず else がある
   loop 3 [...], repeat i 3 [...]
-                                (1..3).each do |i| ... end
-  foreach x xs [...]            each xs do |x| ... end、または xs.each(f)
+                                for i in 1..3 do ... end
+  foreach x xs [...]            for x in xs do ... end、または xs.each(f)
   f a b                         f(a b)、または行頭で f a b
   ; コメント                    # コメント
   obj/field, make object! [...] obj.field、そしてレコード
@@ -10814,7 +10872,7 @@ Keys, one at a time, without Enter
   terminal comes back as it was, as at the end of the program; `input`
   reads whole lines again.
 
-A game: no loops, a function that calls itself with the next state
+A game: a function that calls itself with the next state
   fn play(game) =
     match read_key_timeout(150)
       Ok(Some("q")) -> game.score
@@ -10855,7 +10913,7 @@ A whole game to read: the example snake."#, r#"端末：色、カーソル、キ
   押したキーは表示されない。Ctrl-C は今まで通りプログラムを止め、端末は
   プログラムの終わりと同じように元に戻る。`input` はまた行全体を読む。
 
-ゲーム：ループはなく、次の状態で自分を呼ぶ関数
+ゲーム：次の状態で自分を呼ぶ関数
   fn play(game) =
     match read_key_timeout(150)
       Ok(Some("q")) -> game.score
@@ -11128,7 +11186,8 @@ Lists
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # shows 1, then 2
-  sort([3 1 2])   reverse([1 2]) # [1, 2, 3]   [2, 1]
+  for x in [1 2] do print(x) end # the same, as a loop
+  sort([3 1 2])   reverse([1 2]) # [1 2 3]   [2 1]
   first([1 2])   get([1 2] 1)    # Some(1)   Some(2), or None if missing
   count([1 2 3] is_odd)          # 2
   find([1 2 3] is_even)          # Some(2)
@@ -11177,7 +11236,8 @@ Lists
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # 1、次に 2 と表示する
-  sort([3 1 2])   reverse([1 2]) # [1, 2, 3]   [2, 1]
+  for x in [1 2] do print(x) end # 同じことをループで
+  sort([3 1 2])   reverse([1 2]) # [1 2 3]   [2 1]
   first([1 2])   get([1 2] 1)    # Some(1)   Some(2)。ないときは None
   count([1 2 3] is_odd)          # 2
   find([1 2 3] is_even)          # Some(2)

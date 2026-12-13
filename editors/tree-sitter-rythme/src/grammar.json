@@ -1547,6 +1547,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "for_expression"
+        },
+        {
+          "type": "SYMBOL",
           "name": "do_expression"
         },
         {
@@ -1657,6 +1661,10 @@
         {
           "type": "SYMBOL",
           "name": "match_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "for_expression"
         },
         {
           "type": "SYMBOL",
@@ -2041,6 +2049,15 @@
           "content": {
             "type": "STRING",
             "value": "match"
+          },
+          "named": true,
+          "value": "field_name"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "for"
           },
           "named": true,
           "value": "field_name"
@@ -3451,6 +3468,73 @@
         }
       ]
     },
+    "for_expression": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "for"
+        },
+        {
+          "type": "FIELD",
+          "name": "pattern",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_for_patterns"
+            },
+            "named": true,
+            "value": "for_patterns"
+          }
+        },
+        {
+          "type": "STRING",
+          "value": "in"
+        },
+        {
+          "type": "FIELD",
+          "name": "value",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_expression"
+          }
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_for_do"
+          },
+          "named": false,
+          "value": "do"
+        },
+        {
+          "type": "FIELD",
+          "name": "body",
+          "content": {
+            "type": "SYMBOL",
+            "name": "block"
+          }
+        }
+      ]
+    },
+    "_for_patterns": {
+      "type": "REPEAT1",
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_block_parameter"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "typed_block_parameter"
+          }
+        ]
+      }
+    },
     "lambda": {
       "type": "PREC_RIGHT",
       "value": 1,
@@ -4435,6 +4519,10 @@
     {
       "type": "SYMBOL",
       "name": "_command_name"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_for_do"
     }
   ],
   "inline": [],

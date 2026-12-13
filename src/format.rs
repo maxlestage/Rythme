@@ -1362,6 +1362,7 @@ impl<'a> Shaper<'a> {
             Tok::Fn => self.fn_def(false),
             Tok::If => self.if_expr(),
             Tok::Match => self.match_expr(),
+            Tok::For => self.for_expr(),
             Tok::Do => {
                 let d = self.advance()?;
                 self.block(d)?;
@@ -1430,6 +1431,40 @@ impl<'a> Shaper<'a> {
         self.set(then, Indent::Branch(n));
         self.set(else_, Indent::Branch(n));
         Some(if_)
+    }
+
+    /// `for x in xs do ... end`: the body one level deeper than the line of
+    /// `for`; on one line, it stays on one line, as a block given to a call.
+    fn for_expr(&mut self) -> Option<usize> {
+        let f = self.advance()?;
+        loop {
+            match self.peek() {
+                Tok::Ident(s) if &*s.name() == "in" && self.pos > f + 1 => break,
+                Tok::Ident(_) | Tok::Ctor(_) | Tok::LBracket | Tok::LBrace | Tok::LParen => {
+                    let param = self.pattern_atom()?;
+                    self.set(param, Indent::Inner(f));
+                    if *self.peek() == Tok::Colon {
+                        self.typed(param)?;
+                    }
+                }
+                _ => return None,
+            }
+        }
+        let in_ = self.advance()?;
+        self.set(in_, Indent::Inner(f));
+        let no_do = std::mem::replace(&mut self.no_do, true);
+        let list = self.expr();
+        self.no_do = no_do;
+        let list = list?;
+        self.set(list, Indent::Inner(f));
+        if *self.raw() != Tok::Do {
+            return None;
+        }
+        let d = self.advance()?;
+        self.set(d, Indent::Inner(f));
+        let region = self.block_until(f, &Tok::End)?;
+        self.s.inline.push(region);
+        Some(f)
     }
 
     fn match_expr(&mut self) -> Option<usize> {
@@ -2228,6 +2263,26 @@ mod tests {
         gives("b = 2**-1\n", "b = 2 ** -1\n");
         same("r = {type: 1 \"full name\": 2}\n");
         gives("fn f(1 .. 9 | - 2.5 .. -1) = 1\nfn f(\"Mr \"+name) = name\n", "fn f(1..9 | -2.5..-1) = 1\nfn f(\"Mr \" + name) = name\n");
+    }
+
+    #[test]
+    fn for_loops() {
+        same("for x in xs do print(x) end\n");
+        gives("for  x  in  xs  do\nprint( x )\nend\n", "for x in xs do\n  print(x)\nend\n");
+        gives("for [ i , x ] in enumerate( xs ) do print(\"{i}: {x}\") end\n", "for [i x] in enumerate(xs) do print(\"{i}: {x}\") end\n");
+        gives(
+            "for {name,age} in people do\n print(name)\n  print(age)\nend\n",
+            "for {name age} in people do\n  print(name)\n  print(age)\nend\n",
+        );
+        same("for key value in ages do print(key value) end\n");
+        same("for x: Int in 1..3 do print(x) end\n");
+        gives(
+            "fn show(xs)\nfor x in xs do\nfor y in x do\nprint(y)\nend\nend\nend\n",
+            "fn show(xs)\n  for x in xs do\n    for y in x do\n      print(y)\n    end\n  end\nend\n",
+        );
+        gives("r = {for: 1}\nprint( r.for )\n", "r = {for: 1}\nprint(r.for)\n");
+        gives("x = 1\nfor x in xs do\n  print(x)\nend\ny = 2\n", "x = 1\n\nfor x in xs do\n  print(x)\nend\n\ny = 2\n");
+        gives("for x in xs do # each one\n  print(x) # here\nend\n", "for x in xs do  # each one\n  print(x)      # here\nend\n");
     }
 
     #[test]

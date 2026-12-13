@@ -617,6 +617,14 @@ impl<'a> Compiler<'a> {
                 let other = self.stop(other, b.span);
                 Kind::If(c, Box::new(then), Box::new(other))
             }
+            // `each(xs fn(x) ... end)`, with the built-in `each` whatever the
+            // program calls `each`; its messages (a wrong kind of value) are
+            // about `for`, and point at what it goes through.
+            ExprKind::For(list, body) => {
+                let func = Node { kind: Kind::Const(Value::Builtin(&crate::builtins::FOR)), span: list.span };
+                let args = vec![self.expr(list), self.expr(body)];
+                return Node { kind: Kind::Call(Box::new(func), args), span: list.span };
+            }
             ExprKind::Match(subject, arms) => {
                 let subject = self.boxed(subject);
                 let arms = arms

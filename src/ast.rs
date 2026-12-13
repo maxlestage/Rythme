@@ -70,6 +70,7 @@ impl ExprKind {
             ExprKind::Field(x, _, _) | ExprKind::Unary(_, x) | ExprKind::Try(x) => x.depth,
             ExprKind::Index(a, b) | ExprKind::Binary(_, a, b, _) | ExprKind::Range(a, b) => a.depth.max(b.depth),
             ExprKind::If(c, a, b) => c.depth.max(a.depth).max(b.depth),
+            ExprKind::For(xs, body) => xs.depth.max(body.depth),
             ExprKind::Match(subject, arms) => {
                 subject.depth.max(deepest(arms.iter().flat_map(|a| std::iter::once(&a.body).chain(a.guard.as_ref()))))
             }
@@ -113,6 +114,11 @@ pub enum ExprKind {
     Binary(BinOp, Box<Expr>, Box<Expr>, Span),
     If(Box<Expr>, Box<Expr>, Box<Expr>),
     Match(Box<Expr>, Vec<Arm>),
+    /// `for x in xs do ... end`: what it goes through, and the body as a
+    /// function of the loop names (`fn(x) ... end`). It runs like
+    /// `each(xs fn(x) ... end)`, with the built-in `each` even where a
+    /// program gives that name to something else.
+    For(Box<Expr>, Box<Expr>),
     Block(Vec<Stmt>),
     /// `expr?`
     Try(Box<Expr>),

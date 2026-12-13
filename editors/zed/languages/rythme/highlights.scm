@@ -16,6 +16,11 @@
 ] @keyword
 
 [
+  "for"
+  "in"
+] @keyword
+
+[
   "do"
   "end"
   "test"

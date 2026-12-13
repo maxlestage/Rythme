@@ -811,6 +811,10 @@ fn walk(e: &Expr, lines: &mut BTreeSet<(u32, usize)>, fns: &mut BTreeSet<String>
             walk(a, lines, fns);
             walk(b, lines, fns);
         }
+        ExprKind::For(list, body) => {
+            walk(list, lines, fns);
+            walk(body, lines, fns);
+        }
         ExprKind::If(c, a, b) => {
             walk(c, lines, fns);
             for x in [a, b] {

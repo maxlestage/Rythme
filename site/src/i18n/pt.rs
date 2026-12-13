@@ -4,7 +4,7 @@ use super::{Texts, habit, item, step};
 
 pub const PT: Texts = Texts {
     meta_title: "Rythme — uma linguagem simples, puramente funcional, com ajuda em todo lugar",
-    meta_description: "Rythme é uma linguagem simples e puramente funcional: 15 palavras-chave, sem null nem exceções, e erros que explicam como corrigi-los. Experimente no navegador.",
+    meta_description: "Rythme é uma linguagem simples e puramente funcional: 16 palavras-chave, sem null nem exceções, e erros que explicam como corrigi-los. Experimente no navegador.",
     skip: "Ir para o conteúdo",
     brand_aria: "Rythme, início",
     nav_aria: "Navegação principal",
@@ -16,7 +16,7 @@ pub const PT: Texts = Texts {
     lang_aria: "Idioma",
     hero_eyebrow: "Linguagem de programação · v2.0",
     hero_title: "Uma linguagem simples, onde cada erro ajuda você.",
-    hero_lead: "Puramente funcional e simples: sem laços, sem null, sem exceções, e cada erro explica como corrigi-lo, em oito idiomas.",
+    hero_lead: "Puramente funcional e simples: sem mutação, sem null, sem exceções, e cada erro explica como corrigi-lo, em oito idiomas.",
     cta_try: "Experimentar no navegador",
     cta_start: "Começar",
     hero_code: "# Os valores nunca mudam. Tudo é função.\nfn quadrado(x) = x * x\n\n[1 2 3 4]\n  |> filter(is_even)      # manter os números pares\n  |> map(quadrado)        # elevar cada um ao quadrado\n  |> sum                  # somar tudo\n  |> print\n",
@@ -26,7 +26,7 @@ pub const PT: Texts = Texts {
     why: [
         item(
             "Mais simples que Python",
-            "15 palavras-chave (Python tem 35) e um só jeito de fazer cada coisa. Sem classes, sem laços, sem modificação. Sem vírgulas nem ponto e vírgula para digitar: [1 2 3] ou f(a b).",
+            "16 palavras-chave (Python tem 35) e um só jeito de fazer cada coisa. Sem classes, sem while, sem modificação. Sem vírgulas nem ponto e vírgula para digitar: [1 2 3] ou f(a b).",
         ),
         item(
             "Puramente funcional",
@@ -54,7 +54,7 @@ pub const PT: Texts = Texts {
     habits_lead: "Rythme reconhece seus reflexos e mostra o equivalente funcional.",
     habits_head: ["Em outras", "Em Rythme", "Por quê"],
     habits: [
-        habit("for x in lista", "lista |> each(print)", "Sem laços: trabalhe com a lista inteira."),
+        habit("while x < 10", "for x in 1..10 do ... end", "Sem while: for percorre uma lista; para calcular, map e fold."),
         habit("x += 1", "y = x + 1", "Os valores não mudam: crie um novo."),
         habit("return x", "fn f(x) = x * 2", "A última expressão é o resultado."),
         habit("null", "Some(x) | None", "Um valor que pode faltar é uma Option."),
@@ -197,8 +197,8 @@ pub const PT: Texts = Texts {
         ),
         step(
             "Listas, intervalos, registros",
-            "|> passa um valor para a próxima função. Atualizar um registro cria um novo. Entre os elementos basta um espaço: as vírgulas são opcionais.",
-            "números = 1..10\nprint(números |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {nome: \"Ada\" nascimento: 1815}\noutra = {..ada nascimento: 1816}\nprint(ada.nascimento outra.nascimento)\n",
+            "|> passa um valor para a próxima função. Atualizar um registro cria um novo. Entre os elementos basta um espaço: as vírgulas são opcionais. for x in lista do ... end percorre uma lista, um elemento de cada vez.",
+            "números = 1..10\nprint(números |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {nome: \"Ada\" nascimento: 1815}\noutra = {..ada nascimento: 1816}\nprint(ada.nascimento outra.nascimento)\n\nfor {nome nascimento} in [ada outra] do\n  print(\"{nome}: {nascimento}\")\nend\n",
         ),
         step(
             "Seus próprios tipos, e match",

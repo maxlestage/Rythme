@@ -16,6 +16,11 @@
 ] @keyword.control.conditional
 
 [
+  "for"
+  "in"
+] @keyword.control.repeat
+
+[
   "do"
   "end"
   "test"

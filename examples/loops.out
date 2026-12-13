@@ -1,0 +1,18 @@
+1 × 1 = 1
+2 × 2 = 4
+3 × 3 = 9
+1. bread
+2. cheese
+3. apples
+Ada    1815
+Grace  1906
+Alan   1912
+apples: 12
+pears: sold out
+plums: 7
+  1  2  3  4  5
+  2  4  6  8 10
+  3  6  9 12 15
+[1 4 9 16 25]
+[{name: "Ada" century: 19} {name: "Alan" century: 20} {name: "Grace" century: 20}]
+[[1, -2] [3 4]] [-1, -2]

@@ -83,6 +83,16 @@
     },
     "keywords": {
       "patterns": [
+        {
+          "comment": "for x in xs do: `in` is a keyword only between the names of a `for` and what it goes through",
+          "match": "\\b(for)\\b([^\\n#]*?)\\b(in)\\b",
+          "captures": {
+            "1": { "name": "keyword.control.loop.rythme" },
+            "2": { "patterns": [{ "include": "$self" }] },
+            "3": { "name": "keyword.control.loop.rythme" }
+          }
+        },
+        { "name": "keyword.control.loop.rythme", "match": "\\bfor\\b" },
         { "name": "keyword.control.rythme", "match": "\\b(if|then|else|match|end|do)\\b" },
         { "name": "keyword.control.rythme", "match": "\\bunless\\b(?=[ \\t]+[^\\s=,)\\]}.|+\\-*/%<>!])" },
         { "name": "keyword.declaration.function.rythme", "match": "\\bfn\\b" },

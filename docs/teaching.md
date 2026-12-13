@@ -10,9 +10,9 @@ assistants.
 
 ## Why it fits a course
 
-- **Little to learn before writing real programs.** 15 keywords, one way to
-  define a function, one way to choose (`if`/`match`), no classes, no loops,
-  no mutation. Students can read the whole syntax on one page
+- **Little to learn before writing real programs.** 16 keywords, one way to
+  define a function, one way to choose (`if`/`match`), no classes, one loop
+  (`for`), no mutation. Students can read the whole syntax on one page
   (`rythme help syntax`).
 - **The interpreter is a teaching assistant.** Errors point at the exact
   place, explain the problem and propose a fix. Mistakes carried over from

@@ -1,6 +1,6 @@
 # Exercice 07 · Récursivité  ★★☆
 #
-# Rythme n'a pas de boucles : pour répéter, une fonction s'appelle
+# Rythme n'a pas de `while` : pour répéter, une fonction s'appelle
 # elle-même. Toute fonction récursive a besoin d'un cas de base, qui
 # s'arrête, et d'un cas récursif, qui rapproche le problème du cas de base :
 #   fn compte_a_rebours(0) = "décollage !"

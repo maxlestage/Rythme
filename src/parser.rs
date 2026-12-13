@@ -348,6 +348,18 @@ fn names_of_values(toks: &[Token], out: &mut HashMap<Sym, Span>) {
                     j += 1;
                 }
             }
+            // `for x in xs`, `for key value in ages`.
+            Tok::For => {
+                for t in toks[i + 1..].iter().take_while(|t| !matches!(&t.tok, Tok::Newline | Tok::Eof | Tok::Do)) {
+                    match &t.tok {
+                        Tok::Ident(s) if &*s.name() == "in" => break,
+                        Tok::Ident(s) => {
+                            out.entry(*s).or_insert(t.span);
+                        }
+                        _ => {}
+                    }
+                }
+            }
             // `do |x, y|` and `{ |x| ... }`.
             Tok::Do | Tok::LBrace if matches!(toks.get(i + 1).map(|t| &t.tok), Some(Tok::Bar)) => {
                 for t in toks[i + 2..].iter().take_while(|t| !matches!(t.tok, Tok::Bar | Tok::Newline | Tok::Eof)) {
@@ -558,7 +570,7 @@ pub(crate) fn is_continuation(t: &Tok) -> bool {
 /// before it)? An expression, a spread `..x`, a negative number, a pattern, a
 /// type or a field.
 fn starts_element(t: &Tok) -> bool {
-    starts_expression(t) || matches!(t, Tok::Minus | Tok::DotDot | Tok::Not | Tok::If | Tok::Match)
+    starts_expression(t) || matches!(t, Tok::Minus | Tok::DotDot | Tok::Not | Tok::If | Tok::Match | Tok::For)
 }
 
 /// Would this token, after an element, continue it if no comma separated
@@ -2560,6 +2572,7 @@ impl Parser {
             }
             Tok::If => self.if_expr(false),
             Tok::Match => self.match_expr(),
+            Tok::For => self.for_expr(),
             Tok::Do if self.block_follows() => Err(self.lone_block()),
             Tok::Do => {
                 self.advance();
@@ -2729,6 +2742,85 @@ impl Parser {
         let span = kw.span.to(else_branch.span);
         let (yes, no) = if unless { (else_branch, then_branch) } else { (then_branch, else_branch) };
         Ok(Expr::new(ExprKind::If(Box::new(cond), Box::new(yes), Box::new(no)), span))
+    }
+
+    /// `for x in xs do ... end`: the same as `each(xs fn(x) ... end)`. The
+    /// names are patterns, as the parameters of a block (`for [i x] in
+    /// enumerate(xs) do`), two for a dict (`for key value in ages do`). `in`
+    /// is a word like any other elsewhere: only here does it end the names.
+    fn for_expr(&mut self) -> Fallible<Expr> {
+        let kw = self.advance();
+        let shape = || {
+            t!(
+                "a `for` loop is written:\n  for x in list do\n    print(x)\n  end",
+                "une boucle `for` s'écrit :\n  for x in liste do\n    print(x)\n  end"
+            )
+        };
+        let mut params = Vec::new();
+        loop {
+            match self.peek() {
+                Tok::Ident(s) if &*s.name() == "in" && !params.is_empty() => break,
+                Tok::Ident(_) | Tok::Ctor(_) | Tok::LBracket | Tok::LBrace | Tok::LParen => {
+                    let paren = params.is_empty() && matches!(self.peek(), Tok::LParen);
+                    let param = self.deeper(|p| p.pattern_atom()).map_err(|mut d| {
+                        if paren {
+                            d.helps.push(t!(
+                                "a `for` loop needs no parentheses or braces: `for x in list do ... end`",
+                                "une boucle `for` n'a besoin ni de parenthèses ni d'accolades : `for x in liste do ... end`"
+                            ));
+                        }
+                        d
+                    })?;
+                    params.push(self.typed(param)?);
+                }
+                _ => {
+                    let what = if params.is_empty() { t!("a name after `for`", "un nom après `for`") } else { t!("`in`", "`in`") };
+                    let mut d = self.unexpected(what);
+                    d.helps.clear();
+                    if matches!(self.peek(), Tok::Comma) {
+                        d.helps.push(t!(
+                            "write the names without commas; with a dict, the key and the value: `for key value in ages do`",
+                            "écrivez les noms sans virgules ; avec un dictionnaire, la clé et la valeur : `for cle valeur in ages do`"
+                        ));
+                    }
+                    d.helps.push(shape());
+                    return Err(d);
+                }
+            }
+        }
+        let head = kw.span.to(self.last);
+        self.advance();
+        let no_do = std::mem::replace(&mut self.no_do, true);
+        let list = self.expr();
+        self.no_do = no_do;
+        let list = list?;
+        if !matches!(self.raw(), Tok::Do) {
+            let mut d = self.unexpected(t!("`do`", "`do`"));
+            d.helps.clear();
+            if matches!(self.peek(), Tok::Colon | Tok::LBrace) {
+                d.helps.push(t!(
+                    "the body of a loop starts with `do` and ends with `end`, not with `:` or braces",
+                    "le corps d'une boucle commence par `do` et finit par `end`, pas par `:` ni par des accolades"
+                ));
+            }
+            d.helps.push(shape());
+            return Err(d);
+        }
+        self.advance();
+        let stmts = self.block(kw.span, "for")?;
+        let span = kw.span.to(self.last);
+        let body = Expr::new(ExprKind::Block(stmts), span);
+        let arity = params.len();
+        let def = FnDef {
+            name: None,
+            clauses: vec![Rc::new(Clause { params, guard: None, body, span: head, ret: None })],
+            arity,
+            doc: None,
+            span: kw.span,
+            is_async: false,
+        };
+        let body = Expr::new(ExprKind::Lambda(Rc::new(def)), span);
+        Ok(Expr::new(ExprKind::For(Box::new(list), Box::new(body)), span))
     }
 
     fn match_expr(&mut self) -> Fallible<Expr> {

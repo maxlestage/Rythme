@@ -38,7 +38,7 @@ print(sum(filter(1..10 is_even)))  # 30
 この README は概要です。Rythme のメッセージ、ヘルプ、エラーの説明は日本語でも読めます（`--lang ja`）。[教師向けガイド](docs/teaching.ja.md)も日本語版があります。完全な[リファレンスマニュアル](docs/reference.md)は英語版とフランス語版です。Web サイトとプレイグラウンドも日本語で使えます：<https://maxlestage.github.io/Rythme/ja/>。
 
 ```rythme
-# 値は決して変わらない。すべてが関数。ループはない。
+# 値は決して変わらない。すべてが関数。
 fn square(x) = x * x
 
 [1 2 3 4]
@@ -50,7 +50,7 @@ fn square(x) = x * x
 
 ## なぜ Rythme？
 
-- **Python や Ruby よりシンプル。** キーワードは 15 個。それぞれのことをする方法は 1 つだけ。クラスも `null` も例外もループもミューテーションもありません：覚える概念も、探すバグも少なくなります。
+- **Python や Ruby よりシンプル。** キーワードは 16 個。それぞれのことをする方法は 1 つだけ。クラスも `null` も例外も `while` もミューテーションもありません：覚える概念も、探すバグも少なくなります。
 - **Ruby のように楽しい。** ブロック（`xs.map do |x| x * 2 end`）、メソッドチェーン、括弧なしの呼び出し（`print "hello"`）、自分で作る質問のための `?` で終わる名前（`fn adult?(p) = ...`）、`unless`、シンボル（`:ok`）。関数の名前はそれぞれ 1 つだけです：`rythme help ruby` で Ruby で知っているものの Rythme での名前がわかります。
 - **REBOL のように少ない単語で。** 1 つの単語でファイルや Web ページを読み（`read("notes.txt")`、`read("https://example.com")`）、`write_file` で書き戻します。`rythme help rebol` で同じところと違うところがわかります。カンマも不要です：`[1 2 3]`、`f(a b)`、`{name: "Ada" age: 36}`、`print x y`。
 - **Rust のように安全。** ないかもしれない値は `Option`（`Some(x)` か `None`）、失敗するかもしれない操作は `Result`（`Ok(x)` か `Err(e)`）を返し、`?` がエラーを呼び出し元に渡します。プログラムは実行**前**にチェックされます。
@@ -71,15 +71,15 @@ fn square(x) = x * x
 ```
 
 ```
-エラー[E001]: `for` は Rythme では使わない
+エラー[E001]: `while` は Rythme では使わない
  --> loop.ry:1:1
   |
-1 | for x in numbers
-  | ^^^ 別の言語のもの
+1 | while n > 0
+  | ^^^^^ 別の言語のもの
   |
-  = ヘルプ: Rythme にループはない。代わりにリスト全体を処理する：
-        1..5 |> each(fn(i) = print(i))
-        [1, 2, 3] |> map(fn(x) = x * 2)
+  = ヘルプ: Rythme に `while` はない。`for` でリストをたどるか、リスト全体を処理する：
+        for i in 1..5 do print(i) end
+        [1 2 3] |> map(fn(x) = x * 2)
       または再帰関数を書く。`rythme help functional` を参照。
   = このエラーについて詳しく：`rythme explain E001`
 ```

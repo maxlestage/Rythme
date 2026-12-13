@@ -9,16 +9,18 @@
 // or with `then`, `else` or `|` (an `if` or a `type` written on several
 // lines).
 //
-// It also reads the names that end with `?` (`even?(4)`, `xs.empty?`) and
-// the word `unless` when it starts `unless condition then a else b` (it is
-// followed, on its line, by the start of a value; `unless(x)` is a call).
+// It also reads the names that end with `?` (`even?(4)`, `xs.empty?`), the
+// word `unless` when it starts `unless condition then a else b` (it is
+// followed, on its line, by the start of a value; `unless(x)` is a call), and
+// the `do` of a `for` where the loop waits for it, which is then never the
+// start of a block given to a call (`for x in f(y) do`), as in src/parser.rs.
 
 #include "tree_sitter/parser.h"
 
 #include <stdbool.h>
 #include <stdint.h>
 
-enum TokenType { NEWLINE, STRING_CONTENT, ERROR_SENTINEL, PREDICATE, UNLESS, COMMAND };
+enum TokenType { NEWLINE, STRING_CONTENT, ERROR_SENTINEL, PREDICATE, UNLESS, COMMAND, FOR_DO };
 
 void *tree_sitter_rythme_external_scanner_create(void) { return NULL; }
 
@@ -50,8 +52,8 @@ static bool is_word_char(int32_t c) {
 static const char *const PREDICATES[] = {"even", "odd", "include", "start_with", "end_with", "any", "all", "empty", "key", "casecmp"};
 
 /// The keywords: never the name of a call without parentheses.
-static const char *const KEYWORDS[] = {"fn",  "if",  "then", "else", "match", "end",  "do",   "type",
-                                       "test", "use", "and",  "or",   "not",   "true", "false", "unless"};
+static const char *const KEYWORDS[] = {"fn",   "if",  "then", "else", "match", "for",   "end",   "do",    "type",
+                                       "test", "use", "and",  "or",   "not",   "true",  "false", "unless"};
 
 /// The words that cannot start the arguments of a call without parentheses.
 static const char *const NOT_VALUES[] = {"then", "else", "end", "do", "and", "or", "type", "test", "use"};
@@ -292,6 +294,20 @@ bool tree_sitter_rythme_external_scanner_scan(void *payload, TSLexer *lexer, con
     lexer->mark_end(lexer);
     lexer->result_symbol = STRING_CONTENT;
     return any;
+  }
+
+  if (valid_symbols[FOR_DO]) {
+    while (is_space(lexer->lookahead)) {
+      skip(lexer);
+    }
+    if (lexer->lookahead == 'd') {
+      if (is_word(lexer, "do")) {
+        lexer->mark_end(lexer);
+        lexer->result_symbol = FOR_DO;
+        return true;
+      }
+      return false;
+    }
   }
 
   if (valid_symbols[PREDICATE] || valid_symbols[UNLESS] || valid_symbols[COMMAND]) {

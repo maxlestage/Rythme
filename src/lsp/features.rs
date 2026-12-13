@@ -587,6 +587,7 @@ fn snippets() -> Vec<(&'static str, &'static str, String, String)> {
         t!("condition", "condition"),
         t!("file", "fichier"),
     );
+    let list = t!("list", "liste");
     vec![
         (
             "fn … end",
@@ -600,6 +601,12 @@ fn snippets() -> Vec<(&'static str, &'static str, String, String)> {
             "match",
             format!("match ${{1:{value}}}\n\t${{2:{pattern}}} -> ${{3:{result}}}\n\t_ -> ${{0:{other}}}\nend"),
             t!("choose according to the shape of a value", "choisir selon la forme d'une valeur"),
+        ),
+        (
+            "for … in … do … end",
+            "for",
+            format!("for ${{1:x}} in ${{2:{list}}} do\n\t$0\nend"),
+            t!("go through a list, a dict or a set", "parcourir une liste, un dictionnaire ou un ensemble"),
         ),
         (
             "test \"…\" = …",

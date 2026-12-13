@@ -4,7 +4,7 @@ use super::{Texts, habit, item, step};
 
 pub const EN: Texts = Texts {
     meta_title: "Rythme — a simple, purely functional language, with help everywhere",
-    meta_description: "Rythme is a simple, purely functional language: 15 keywords, no null, no exceptions, and errors that explain how to fix them. Try it in your browser.",
+    meta_description: "Rythme is a simple, purely functional language: 16 keywords, no null, no exceptions, and errors that explain how to fix them. Try it in your browser.",
     skip: "Skip to content",
     brand_aria: "Rythme, home",
     nav_aria: "Main navigation",
@@ -16,7 +16,7 @@ pub const EN: Texts = Texts {
     lang_aria: "Language",
     hero_eyebrow: "Programming language · v2.0",
     hero_title: "A simple language where every error helps you.",
-    hero_lead: "Purely functional and simple: no loops, no null, no exceptions, and every error explains how to fix it, in eight languages.",
+    hero_lead: "Purely functional and simple: no mutation, no null, no exceptions, and every error explains how to fix it, in eight languages.",
     cta_try: "Try it in your browser",
     cta_start: "Start",
     hero_code: "# Values never change. Everything is a function.\nfn square(x) = x * x\n\n[1 2 3 4]\n  |> filter(is_even)      # keep the even numbers\n  |> map(square)          # square each one\n  |> sum                  # add them up\n  |> print\n",
@@ -26,7 +26,7 @@ pub const EN: Texts = Texts {
     why: [
         item(
             "Simpler than Python",
-            "15 keywords (Python has 35) and one way to do each thing. No classes, no loops, no mutation. No commas or semicolons to type: [1 2 3] or f(a b).",
+            "16 keywords (Python has 35) and one way to do each thing. No classes, no while, no mutation. No commas or semicolons to type: [1 2 3] or f(a b).",
         ),
         item(
             "Purely functional",
@@ -54,7 +54,7 @@ pub const EN: Texts = Texts {
     habits_lead: "Rythme recognizes your reflexes and shows you the functional way.",
     habits_head: ["Elsewhere", "In Rythme", "Why"],
     habits: [
-        habit("for x in list", "list |> each(print)", "No loops: work on the whole list."),
+        habit("while x < 10", "for x in 1..10 do ... end", "No while: for goes through a list; to compute, map and fold."),
         habit("x += 1", "y = x + 1", "Values never change: make a new one."),
         habit("return x", "fn f(x) = x * 2", "The last expression is the result."),
         habit("null", "Some(x) | None", "A value that may be missing is an Option."),
@@ -197,8 +197,8 @@ pub const EN: Texts = Texts {
         ),
         step(
             "Lists, ranges, records",
-            "|> passes a value to the next function. Updating a record makes a new one. Between elements a space is enough: commas are optional.",
-            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n",
+            "|> passes a value to the next function. Updating a record makes a new one. Between elements a space is enough: commas are optional. for x in list do ... end goes through a list, one element at a time.",
+            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n\nfor {name born} in [ada older] do\n  print(\"{name}: {born}\")\nend\n",
         ),
         step(
             "Your own types, and match",

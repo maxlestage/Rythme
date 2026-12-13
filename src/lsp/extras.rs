@@ -270,6 +270,11 @@ impl Tree {
                 self.expr(a);
                 self.expr(b);
             }
+            ExprKind::For(list, body) => {
+                self.fold(e.span);
+                self.expr(list);
+                self.expr(body);
+            }
             ExprKind::If(c, a, b) => {
                 self.fold(e.span);
                 self.expr(c);

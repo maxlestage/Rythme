@@ -9,6 +9,7 @@
   (do_block)
   (brace_block)
   (match_arm)
+  (for_expression)
   (test_definition)
 ] @local.scope
 
@@ -17,5 +18,8 @@
 
 (block_parameters
   (identifier) @local.definition.variable.parameter)
+
+(for_patterns
+  (identifier) @local.definition.variable)
 
 (identifier) @local.reference

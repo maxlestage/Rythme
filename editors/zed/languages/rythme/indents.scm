@@ -24,6 +24,10 @@
 (match_expression
   "end" @end) @indent
 
+(for_expression
+  body: (block
+    "end" @end)) @indent
+
 (_
   "(" ")" @end) @indent
 

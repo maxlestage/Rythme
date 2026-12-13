@@ -24,6 +24,11 @@
     "body": ["match ${1:value}", "\t${2:pattern} -> ${3:result}", "\t_ -> ${0:other}", "end"],
     "description": "Choose according to the shape of a value"
   },
+  "For": {
+    "prefix": "for",
+    "body": ["for ${1:x} in ${2:list} do", "\t$0", "end"],
+    "description": "Go through a list, a dict or a set"
+  },
   "Type": {
     "prefix": "type",
     "body": ["type ${1:Name} = ${2:First}(${3:field}) | ${0:Second}"],

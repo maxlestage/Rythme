@@ -11,9 +11,9 @@ assistants d'IA.
 
 ## Pourquoi il convient à un cours
 
-- **Peu à apprendre avant d'écrire de vrais programmes.** 15 mots-clés, une
+- **Peu à apprendre avant d'écrire de vrais programmes.** 16 mots-clés, une
   seule façon de définir une fonction, une seule façon de choisir
-  (`if`/`match`), pas de classes, pas de boucles, pas de modification. Toute
+  (`if`/`match`), pas de classes, une seule boucle (`for`), pas de modification. Toute
   la syntaxe tient sur une page (`rythme help syntax`).
 - **L'interpréteur est un assistant pédagogique.** Les erreurs pointent
   l'endroit exact, expliquent le problème et proposent une correction. Les

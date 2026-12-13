@@ -10,9 +10,9 @@ como o código roda, e uma política para os assistentes de IA.
 
 ## Por que ele serve para um curso
 
-- **Pouco a aprender antes de escrever programas de verdade.** 15
+- **Pouco a aprender antes de escrever programas de verdade.** 16
   palavras-chave, uma só maneira de definir uma função, uma só maneira de
-  escolher (`if`/`match`), sem classes, sem laços, sem modificação. Toda a
+  escolher (`if`/`match`), sem classes, um único laço (`for`), sem modificação. Toda a
   sintaxe cabe em uma página (`rythme help syntax`).
 - **O interpretador é um assistente de ensino.** Os erros apontam o lugar
   exato, explicam o problema e propõem uma correção. Os hábitos vindos de

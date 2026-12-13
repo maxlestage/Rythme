@@ -44,7 +44,7 @@ pub fn index() -> String {
 
 How to work with Rythme as an AI assistant:
 
-- Read the full reference first: everything differs from Python, JavaScript and Ruby in small ways (no loops, no `return`, no mutation, `if` always has `else`).
+- Read the full reference first: everything differs from Python, JavaScript and Ruby in small ways (no `while`, no `return`, no mutation, `if` always has `else`).
 - After writing code, run `rythme check --format json FILE.ry`: each diagnostic has a stable code, a place, help in words and code, and often fixes as text edits.
 - `rythme fix FILE.ry` applies the safe fixes; `rythme explain CODE` explains a code; `rythme help NAME --format json` documents a built-in function.
 - Run `rythme test --format json` and `rythme run --format json FILE.ry`; repeat until there are no errors.
@@ -139,13 +139,13 @@ fn code_section() -> String {
 
 const HEAD: &str = r#"# Rythme {version}: the complete language for AI assistants
 
-> Rythme is a small, purely functional language: values never change, there are no loops, no `return`, no null and no exceptions, and `if` always has an `else`. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
+> Rythme is a small, purely functional language: values never change, the only loop is `for` (no `while`), there is no `return`, no null and no exceptions, and `if` always has an `else`. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
 
 Work in a loop: write the code, run `rythme check --format json file.ry`, apply the fixes it gives (or `rythme fix file.ry`), read the help of each diagnostic, run `rythme test --format json`, and repeat until there are no errors. Never guess a function name: they are all listed below.
 
 ## The rules that differ from Python, JavaScript and Ruby
 
-1. No loops. Work on whole lists with `map`, `filter`, `fold`, `each`, `sum`, ranges (`1..10`), or write a recursive function. `for`, `while`, `break` do not exist.
+1. One loop: `for x in xs do ... end` runs its body once for each element, for its effects (printing...), and changes nothing: it is `each(xs fn(x) ... end)`. The name may be a pattern (`for [i x] in enumerate(xs) do`, `for {name age} in people do`); a dict gives two names (`for key value in ages do`). To compute a value, work on whole lists with `map`, `filter`, `fold`, `sum`, ranges (`1..10`), or write a recursive function. `while`, `break`, `continue` do not exist.
 2. Values never change. A name is given a value once in a scope (`x = 1`, then `x = 2` is error E011). No `+=`, no `x++`, no `xs[0] = 1`. Functions such as `push(xs 4)`, `put(record "k" v)` or `set_at(xs 0 9)` give a new value and leave the old one as it was: give the result a name.
 3. No `return`: the last expression of a function is its result. To stop early with an error, give back `Err(...)` and use `?`.
 4. No null: a value that may be missing is `Some(x)` or `None` (an Option); an operation that may fail gives `Ok(x)` or `Err(message)` (a Result). Handle them with `match`, `unwrap_or`, or `?`.
@@ -154,14 +154,14 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 7. Functions: `fn name(x) = expression` on one line, or `fn name(x)` with the body on the next lines, finished by `end`. Anonymous: `fn(x) = x * 2`. Not `def`, `function`, `lambda` or `=>`.
 8. Texts are written with `"` and put values in with braces: `"total: {x}"`. No f-strings, no `%` or `.format`, and `"a" + 1` is an error: write `"a{1}"` or `"a" + text(1)`.
 9. Logic is written with words: `and`, `or`, `not`. Equality: `==` and `!=` (not `===`, `<>`). Booleans are `true` and `false` (lowercase).
-10. No braces or colons for blocks: a function body, `match`, `do` and blocks given to calls end with `end`.
+10. No braces or colons for blocks: a function body, `match`, `for`, `do` and blocks given to calls end with `end`.
 11. `value.f(args)` calls `f(value args)`: `xs.map(f)` is `map(xs f)`, `"hi".upper()` is `upper("hi")`, `xs.len` is `len(xs)`. Pipes too: `xs |> map(f)`.
 12. Choose by shape with `match value ... end` and cases `pattern -> result`.
 13. Records are `{name: "Ada" age: 36}`; read with `p.name`; a changed copy is `{..p age: 37}`. Your own types: `type Shape = Circle(radius) | Rect(w h)`. No classes, no `self`, no `new`.
 14. Tests are part of the language: `test "name" = assert_eq(actual expected)`, run by `rythme test`.
 15. Several files: `use geometry` (the file `geometry.ry`), then `geometry.area(2)`. Names starting with `_` stay private to their file. No `import`.
 16. Comments start with `#`; `##` above a function or a type documents it.
-17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print x y`. Keep one where the next element starts with `-`, `[`, `(` or `..` and would otherwise continue the one before: `[x, -1]`, `[xs, [0]]`, `[0 ..rest]`. Values are still shown with commas: `print([1 2])` shows `[1, 2]`.
+17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print x y`. Keep one where the next element starts with `-`, `[`, `(` or `..` and would otherwise continue the one before: `[x, -1]`, `[xs, [0]]`, `[0 ..rest]`. Values are shown the same way, as they are written in code: `print([1 2])` shows `[1 2]`, `print([1, -2])` shows `[1, -2]`.
 "#;
 
 const SYNTAX: &str = r#"
@@ -250,6 +250,37 @@ item 2
 ```
 
 `x |> f(y)` is `f(x y)`. A block `do |x| ... end` (or `{ |x| ... }`) is a function given as the last argument.
+
+### Going through a list: `for`
+
+```rythme
+for x in [3 1 2] do
+  print("item {x}")
+end
+for [i name] in enumerate(["Ada" "Alan"]) do print("{i}: {name}") end
+people = [{name: "Ada" age: 36} {name: "Alan" age: 41}]
+for {name age} in people do
+  print("{name} is {age}")
+end
+for name age in dict([["Ada" 36]]) do print(name age) end
+for i in 1..3 do print(i * i) end
+```
+
+```text
+item 3
+item 1
+item 2
+0: Ada
+1: Alan
+Ada is 36
+Alan is 41
+Ada 36
+1
+4
+9
+```
+
+`for x in xs do ... end` is `each(xs fn(x) ... end)`: the body runs once for each element of a list, a dict (two names: the key and the value) or a set, for its effects; the loop gives `()` and changes nothing outside. To build a value, use `map`, `filter` or `fold`; to stop early, `find` or `take_while`. `for x in 5` is error E005, and `for` must be followed by `in`, `do` and `end` (E001, E020).
 
 ### Conditions, `match` and patterns
 
@@ -427,9 +458,10 @@ const MISTAKES: &str = r#"
 
 | Wrong (other languages) | Right in Rythme |
 |---|---|
-| `for x in xs: print(x)` / `xs.forEach(...)` | `xs.each do \|x\| print(x) end` or `each(xs fn(x) = print(x))` |
-| `for i in range(10)` | `(0..9).each do \|i\| ... end` (`1..10` includes both ends) |
-| `total = 0; for x in xs: total += x` | `total = sum(xs)` or `fold(xs 0 fn(acc x) = acc + x)` |
+| `for x in xs: print(x)` / `xs.forEach(...)` | `for x in xs do print(x) end` (or `xs.each do \|x\| print(x) end`) |
+| `for i in range(10)` | `for i in 0..9 do ... end` (`1..10` includes both ends) |
+| `for i, x in enumerate(xs)`, `for k, v in d.items()` | `for [i x] in enumerate(xs) do ... end`, `for k v in d do ... end` |
+| `total = 0; for x in xs: total += x` | `total = sum(xs)` or `fold(xs 0 fn(acc x) = acc + x)` (a `for` changes nothing) |
 | `while n > 0: ...` | a recursive function: `fn countdown(n) = if n == 0 then ... else countdown(n - 1)` |
 | `x = x + 1` (again in the same scope), `x += 1`, `x++` | a new name: `next_x = x + 1` |
 | `xs.append(4)` / `xs.push(4)` alone on a line | `ys = push(xs 4)` (the result is a new list; W008 warns when it is lost) |

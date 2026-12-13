@@ -41,7 +41,7 @@ print(sum(filter(1..10 is_even)))  # 30
 <https://maxlestage.github.io/Rythme/zh/>。
 
 ```rythme
-# 值永远不会改变。一切都是函数。没有循环。
+# 值永远不会改变。一切都是函数。
 fn square(x) = x * x
 
 [1 2 3 4]
@@ -53,8 +53,8 @@ fn square(x) = x * x
 
 ## 为什么选择 Rythme？
 
-- **比 Python 或 Ruby 更简单。** 15 个关键字。每件事只有一种做法。没有类、
-  没有 `null`、没有异常、没有循环、没有修改：要学的概念更少，要找的错误也更少。
+- **比 Python 或 Ruby 更简单。** 16 个关键字。每件事只有一种做法。没有类、
+  没有 `null`、没有异常、没有 `while`、没有修改：要学的概念更少，要找的错误也更少。
 - **和 Ruby 一样好用。** 代码块（`xs.map do |x| x * 2 end`）、方法链、不带括号
   的调用（`print "hello"`）、用于你自己的问题的以 `?` 结尾的名字
   （`fn adult?(p) = ...`）、`unless`、符号（`:ok`）。每个函数只有一个名字：
@@ -86,16 +86,16 @@ fn square(x) = x * x
 ```
 
 ```
-错误[E001]: Rythme 中不使用 `for`
+错误[E001]: Rythme 中不使用 `while`
  --> loop.ry:1:1
   |
-1 | for x in numbers
-  | ^^^ 来自其他语言
+1 | while n > 0
+  | ^^^^^ 来自其他语言
   |
-  = 帮助: Rythme 没有循环。请改为处理整个列表：
-        1..5 |> each(fn(i) = print(i))
-        [1, 2, 3] |> map(fn(x) = x * 2)
-      或者编写一个递归函数。参见 `rythme help functional`。
+  = 帮助: Rythme 没有 `while`：用 `for` 遍历列表，或者处理整个列表：
+        for i in 1..5 do print(i) end
+        [1 2 3] |> map(fn(x) = x * 2)
+      或者写一个递归函数。见 `rythme help functional`。
   = 关于这个错误的更多信息：`rythme explain E001`
 ```
 

@@ -165,10 +165,11 @@ Some(10) None
 
 ### 1.5 Keywords and reserved words
 
-Rythme has 15 keywords:
+Rythme has 16 keywords:
 
 ```text
-and  do  else  end  false  fn  if  match  not  or  test  then  true  type  use
+and  do  else  end  false  fn  for  if  match  not  or  test  then  true  type
+use
 ```
 
 They cannot be used as names. They can be used as **field names**, after a dot
@@ -183,15 +184,17 @@ value follows it on the same line (a name, a number, a text, a symbol,
 `async` starts an `async fn` only right before `fn` and a function name, and
 `await` is the built-in function `await`, which can also be written without
 parentheses before a name, a constructor or a list (`await task`); anywhere
-else, both are names like any other.
+else, both are names like any other. `in` is not a keyword: it means
+something only between the names of a `for` and what it goes through
+([3.17](#317-going-through-a-list-for)); anywhere else it is a name.
 
 The following words, taken from other languages, are **reserved**: using one
 as a name is an error (E001) whose message explains how to do the same thing
 in Rythme. Like keywords, they are allowed as field names.
 
 ```text
-for  while  return  break  continue  let  var  const  def  function  class
-elif  elsif  import  try  catch  except  raise  throw  null  nil  lambda  switch
+while  return  break  continue  let  var  const  def  function  class  elif
+elsif  import  try  catch  except  raise  throw  null  nil  lambda  switch
 ```
 
 ### 1.6 Numbers
@@ -1441,7 +1444,8 @@ Patterns are also used in definitions (`[a b] = list`, see
 
 A **block** is a sequence of statements, one per line, closed by `end`. The
 body of a function written on several lines, the body of a `test` written on
-several lines and `do ... end` are blocks. A statement is a definition
+several lines, the body of a `for` ([3.17](#317-going-through-a-list-for))
+and `do ... end` are blocks. A statement is a definition
 (`pattern = expression`, a local `fn`) or an expression.
 
 - The value of a block is the value of its **last statement**, when it is an
@@ -1724,8 +1728,13 @@ It works everywhere elements follow each other: lists, the arguments of a
 call, records, the parameters of a function or a block (`fn area(w h)`,
 `do |acc x|`), patterns (`[first ..rest]`, `Rect(w h)`), types
 (`Result(Int Text)`, `{name: Text age: Int}`) and the fields of a variant.
-`rythme fmt` writes code this way. Values are still shown with commas:
-`print([1 2])` shows `[1, 2]`.
+`rythme fmt` writes code this way, and values are shown this way too:
+`print([1 2])` shows `[1 2]`. A value is shown as it is written in code, so
+a comma stays where the elements would otherwise be read as one, as
+`rythme fmt` writes it: `print([1, -2])` shows `[1, -2]` (`[1 -2]` is the
+list `[-1]`), and `[[1], [2]]` keeps its comma (`[1] [2]` would be an index),
+while `[[1 2] [3 4]]` and `[1 -2 3]` need none. (Rythme 2.0 showed every
+value with commas: `[1, 2]`.)
 
 ```rythme
 xs = [3 1 2]
@@ -1759,6 +1768,84 @@ elements, as `rythme fmt` does. After a call without
 parentheses, what follows is one more argument, with or without a comma:
 `[fn(v) = print v 2]` is one function, which gives `v` and `2` to `print`;
 write `print(v)` to end the call.
+
+### 3.17 Going through a list: `for`
+
+```text
+for pattern in expression do
+  statements
+end
+```
+
+`for x in xs do ... end` runs its body once for each element of `xs`, in
+order, for what the body does: printing, writing a file, drawing. It is the
+same as `each(xs fn(x) ... end)` ([6](#6-standard-library)), written another
+way: nothing changes outside the loop, a name given a value in the body
+belongs to the body, and the loop gives `()`, like `each`. To compute a
+value from a list, use `map`, `filter`, `fold` or `sum`; to stop before the
+end, `find`, `take_while` or a recursive function. There is no `while`, no
+`break` and no `continue` (E001 explains what to write instead).
+
+- What follows `for` is a pattern, as for the parameters of a function
+  ([3.10](#310-match-and-patterns)): `for [i x] in enumerate(xs)` takes each
+  pair apart, `for {name age} in people` each record, `for Some(x) in xs`
+  each `Some`; it may have a type (`for x: Int in xs`).
+- What the loop goes through may be a list (`1..5` too), a dict or a set
+  ([2.15](#215-dict-and-set)). A dict gives two names, the key and the value
+  (`for key value in ages`), in the order of its keys; a set gives its
+  elements in order.
+- The body is a block ([3.11](#311-blocks-and-do)) closed by `end`; it may
+  be written on one line: `for x in xs do print(x) end`.
+- `in` means something only there: elsewhere it is a name like any other.
+
+```rythme
+for x in [3 1 2] do
+  print("item {x}")
+end
+for [i name] in enumerate(["Ada" "Alan"]) do print("{i}: {name}") end
+people = [{name: "Ada" age: 36} {name: "Alan" age: 41}]
+for {name age} in people do
+  print("{name} is {age}")
+end
+for name age in dict([["Ada" 36] ["Alan" 41]]) do print(name age) end
+for row in 1..3 do
+  print(map(1..3 fn(col) = row * col))
+end
+```
+
+```text
+item 3
+item 1
+item 2
+0: Ada
+1: Alan
+Ada is 36
+Alan is 41
+Ada 36
+Alan 41
+[1 2 3]
+[2 4 6]
+[3 6 9]
+```
+
+The errors say what to write: `for x in 5` is error E005 (the loop goes
+through a list, a dict or a set), two names on a list or one on a dict are
+E004, and a missing `in` or `do` is E001, with the shape of a loop:
+
+```rythme
+for x in 5 do print(x) end
+```
+
+```text
+error[E005]: `for` goes through a list, a dict or a set, but got Int 5
+ --> loop.ry:1:10
+  |
+1 | for x in 5 do print(x) end
+  |          ^ not a list
+  |
+  = help: a loop is written `for x in list do ... end`; `for i in 1..5 do ... end` counts from 1 to 5
+  = more about this error: `rythme explain E005`
+```
 
 ---
 
@@ -2057,8 +2144,9 @@ error[E006]: no definition of `name` accepts these arguments: name(3)
 
 ### 4.6 Recursion and tail calls
 
-Rythme has no loops: repetition is written with recursion or with the list
-functions (`map`, `filter`, `fold`, `each`...).
+Apart from `for` ([3.17](#317-going-through-a-list-for)), which goes through
+a list for what its body does, repetition is written with recursion or with
+the list functions (`map`, `filter`, `fold`...).
 
 A call is a **tail call** when it is the very last thing a function does.
 Tail calls do not use stack space: a function may call itself (or another
@@ -5742,6 +5830,7 @@ primary      = INT | FLOAT | TEXT | SYMBOL | "true" | "false" | NAME | CTOR
              | "if" expression "then" result "else" result
              | "unless" expression "then" result "else" result
              | "match" expression NL case { NL case } NL "end"
+             | "for" block_param { block_param } "in" expression "do" block_end
              | "do" block_end ;
 list_item    = [ ".." ] expression ;
 record_item  = ".." expression | KEY ":" expression | NAME ;

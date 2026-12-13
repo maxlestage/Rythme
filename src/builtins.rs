@@ -1734,13 +1734,27 @@ impl std::fmt::Display for Expected {
 /// make this error with this function, so that it is the same before running.
 pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: Kinds, span: Span) -> Box<Diagnostic> {
     let pos = i + 1;
-    let mut d = Diagnostic::error(
-        "E005",
-        t!("`{f}` expects {expected} as argument {pos}, but got {got}", "`{f}` attend {expected} comme argument {pos}, mais a reçu {got}"),
-    )
-    .at(span)
-    .label(t!("wrong kind of value", "mauvaise sorte de valeur"))
-    .help(usage(f));
+    // `for x in 5 do ... end`, made with `each` (see `FOR`).
+    let mut d = if f == "for" {
+        Diagnostic::error("E005", t!("`for` goes through {expected}, but got {got}", "`for` parcourt {expected}, mais a reçu {got}"))
+            .at(span)
+            .label(t!("not a list", "pas une liste"))
+            .help(t!(
+                "a loop is written `for x in list do ... end`; `for i in 1..5 do ... end` counts from 1 to 5",
+                "une boucle s'écrit `for x in liste do ... end` ; `for i in 1..5 do ... end` compte de 1 à 5"
+            ))
+    } else {
+        Diagnostic::error(
+            "E005",
+            t!(
+                "`{f}` expects {expected} as argument {pos}, but got {got}",
+                "`{f}` attend {expected} comme argument {pos}, mais a reçu {got}"
+            ),
+        )
+        .at(span)
+        .label(t!("wrong kind of value", "mauvaise sorte de valeur"))
+        .help(usage(f))
+    };
     let is = |k: Kinds| kinds != 0 && kinds & !k == 0;
     // How to get a list out of a text or a record.
     if matches!(expected, Expected::List | Expected::ListOptionOrResult | Expected::ListDictOrSet | Expected::ListOrSet) {
@@ -1825,6 +1839,56 @@ pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: K
 
 fn wrong(f: &str, i: usize, expected: Expected, got: &Value, span: Span) -> Box<Diagnostic> {
     wrong_argument(f, i, expected, &got.describe(), types::kind_of(got), span)
+}
+
+/// The error for a `for` loop with a number of names that does not fit what
+/// it goes through: one for each element of a list or a set, two for each
+/// pair of a dict (its key and its value). `at` is the head of the loop.
+pub fn for_names(wanted: usize, given: usize, at: Span) -> Box<Diagnostic> {
+    let d = if wanted == 2 {
+        Diagnostic::error(
+            "E004",
+            t!(
+                "this `for` goes through a dict: it gives a key and its value, but the loop has {given} name(s)",
+                "ce `for` parcourt un dictionnaire : il donne une clé et sa valeur, mais la boucle a {given} nom(s)"
+            ),
+        )
+        .help(t!("write two names: `for key value in ages do ... end`", "écrivez deux noms : `for cle valeur in ages do ... end`"))
+    } else {
+        Diagnostic::error(
+            "E004",
+            t!(
+                "this `for` gives one element at a time, but the loop has {given} names",
+                "ce `for` donne un élément à la fois, mais la boucle a {given} noms"
+            ),
+        )
+        .help(t!(
+            "to take an element apart, write a pattern: `for [i x] in enumerate(xs) do ... end`; two names are for a dict",
+            "pour décomposer un élément, écrivez un motif : `for [i x] in enumerate(xs) do ... end` ; deux noms sont pour un dictionnaire"
+        ))
+    };
+    d.at(at).label(t!("the names of the loop", "les noms de la boucle")).boxed()
+}
+
+/// `for x in xs do ... end` runs as `each(xs fn(x) ... end)` (see
+/// `ast::ExprKind::For`), with this built-in function: `each`, with the
+/// messages of `for`. It is not in [`BUILTINS`], so no program can name it
+/// or hide it.
+pub static FOR: Builtin =
+    Builtin { name: "each", sig: "each(list f)", min: 2, max: 2, cat: Category::Lists, en: "", fr: "", example: "", func: for_loop };
+
+fn for_loop(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    let wanted = match &a[0] {
+        Value::List(_) | Value::Set(_) => 1,
+        Value::Dict(_) => 2,
+        v => return Err(wrong("for", 0, Expected::ListDictOrSet, v, span)),
+    };
+    if let Value::Func(c) = &a[1] {
+        if c.def.arity != wanted {
+            return Err(for_names(wanted, c.def.arity, c.def.clauses[0].span));
+        }
+    }
+    each(it, a, span)
 }
 
 /// The error for a function given to `f` that gives back a value of the

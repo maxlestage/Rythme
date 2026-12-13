@@ -408,8 +408,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "`print` écrit une ligne entière : construisez d'abord le texte, avec `\"{{a}}{{b}}\"` ou `join([a b] \"\")`"
         ),
         "forever" | "until" | "forall" | "forskip" => t!(
-            "Rythme has no loops. Work on the whole list (`each`, `map`, `filter`, `fold`, `1..10`), or write a recursive function. See `rythme help functional`.",
-            "Rythme n'a pas de boucles. Travaillez sur toute la liste (`each`, `map`, `filter`, `fold`, `1..10`), ou écrivez une fonction récursive. Voir `rythme help functional`."
+            "go through a list with `for x in list do ... end` (`for i in 1..10 do ... end`), work on the whole list (`map`, `filter`, `fold`), or write a recursive function. See `rythme help functional`.",
+            "parcourez une liste avec `for x in liste do ... end` (`for i in 1..10 do ... end`), travaillez sur toute la liste (`map`, `filter`, `fold`), ou écrivez une fonction récursive. Voir `rythme help functional`."
         ),
         "attempt" => t!(
             "errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default",
@@ -439,13 +439,13 @@ pub fn alias_hint(name: &str) -> Option<String> {
 /// Explains how to do in Rythme what a keyword of another language does.
 pub fn foreign_keyword_hint(word: &str) -> Option<String> {
     Some(match word {
-        "for" | "while" | "loop" => t!(
-            "Rythme has no loops. Work on the whole list instead:\n  1..5 |> each(fn(i) = print(i))\n  [1 2 3] |> map(fn(x) = x * 2)\nor write a recursive function. See `rythme help functional`.",
-            "Rythme n'a pas de boucles. Travaillez sur toute la liste à la place :\n  1..5 |> each(fn(i) = print(i))\n  [1 2 3] |> map(fn(x) = x * 2)\nou écrivez une fonction récursive. Voir `rythme help functional`."
+        "while" | "loop" => t!(
+            "Rythme has no `while`: go through a list with `for`, or work on the whole list:\n  for i in 1..5 do print(i) end\n  [1 2 3] |> map(fn(x) = x * 2)\nor write a recursive function. See `rythme help functional`.",
+            "Rythme n'a pas de `while` : parcourez une liste avec `for`, ou travaillez sur toute la liste :\n  for i in 1..5 do print(i) end\n  [1 2 3] |> map(fn(x) = x * 2)\nou écrivez une fonction récursive. Voir `rythme help functional`."
         ),
         "break" | "continue" => t!(
-            "Rythme has no loops to interrupt: use `find`, `take`, `filter`, or a recursive function",
-            "Rythme n'a pas de boucles à interrompre : utilisez `find`, `take`, `filter`, ou une fonction récursive"
+            "a `for` loop goes through the whole list: to stop early, use `find`, `take`, `take_while`, `filter`, or a recursive function",
+            "une boucle `for` parcourt toute la liste : pour s'arrêter avant, utilisez `find`, `take`, `take_while`, `filter`, ou une fonction récursive"
         ),
         "return" => t!(
             "no `return` needed: the last expression of a function is its result.\nTo stop early with an error, return `Err(...)` and use `?`.",

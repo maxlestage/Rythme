@@ -20,6 +20,11 @@
 ] @keyword.conditional
 
 [
+  "for"
+  "in"
+] @keyword.repeat
+
+[
   "do"
   "end"
   "test"

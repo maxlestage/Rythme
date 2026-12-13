@@ -4,7 +4,7 @@ use super::{Texts, habit, item, step};
 
 pub const ZH: Texts = Texts {
     meta_title: "Rythme — 一门简单、纯函数式、处处有帮助的语言",
-    meta_description: "Rythme 是一门简单的纯函数式编程语言：15 个关键字，没有 null，没有异常，错误信息会告诉你如何修正。在浏览器里试试吧。",
+    meta_description: "Rythme 是一门简单的纯函数式编程语言：16 个关键字，没有 null，没有异常，错误信息会告诉你如何修正。在浏览器里试试吧。",
     skip: "跳到正文",
     brand_aria: "Rythme，首页",
     nav_aria: "主导航",
@@ -16,7 +16,7 @@ pub const ZH: Texts = Texts {
     lang_aria: "语言",
     hero_eyebrow: "编程语言 · v2.0",
     hero_title: "一门简单的语言，每个错误都在帮你。",
-    hero_lead: "纯函数式，而且简单：没有循环，没有 null，没有异常，每个错误都会告诉你怎么改，支持八种语言。",
+    hero_lead: "纯函数式，而且简单：没有修改，没有 null，没有异常，每个错误都会告诉你怎么改，支持八种语言。",
     cta_try: "在浏览器中试用",
     cta_start: "开始",
     hero_code: "# 值永远不变。一切都是函数。\nfn square(x) = x * x\n\n[1 2 3 4]\n  |> filter(is_even)      # 保留偶数\n  |> map(square)          # 每个数求平方\n  |> sum                  # 加起来\n  |> print\n",
@@ -26,7 +26,7 @@ pub const ZH: Texts = Texts {
     why: [
         item(
             "比 Python 更简单",
-            "15 个关键字（Python 有 35 个），每件事只有一种做法。没有类，没有循环，没有修改。不用写逗号和分号：[1 2 3] 和 f(a b)。",
+            "16 个关键字（Python 有 35 个），每件事只有一种做法。没有类，没有 while，没有修改。不用写逗号和分号：[1 2 3] 和 f(a b)。",
         ),
         item("纯函数式", "不可变的值，函数也是值，每个 if 和 match 都是表达式。尾递归永远不会耗尽栈。"),
         item(
@@ -48,7 +48,7 @@ pub const ZH: Texts = Texts {
     habits_lead: "Rythme 认得你的习惯，并告诉你函数式的写法。",
     habits_head: ["其他语言", "在 Rythme 中", "为什么"],
     habits: [
-        habit("for x in list", "list |> each(print)", "没有循环：处理整个列表。"),
+        habit("while x < 10", "for x in 1..10 do ... end", "没有 while：for 遍历列表；要计算，用 map 和 fold。"),
         habit("x += 1", "y = x + 1", "值永远不变：创建一个新的。"),
         habit("return x", "fn f(x) = x * 2", "最后一个表达式就是结果。"),
         habit("null", "Some(x) | None", "可能缺失的值是一个 Option。"),
@@ -191,8 +191,8 @@ pub const ZH: Texts = Texts {
         ),
         step(
             "列表、区间、记录",
-            "|> 把一个值传给下一个函数。更新一个记录会得到一个新记录。元素之间一个空格就够了：逗号可以省略。",
-            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n",
+            "|> 把一个值传给下一个函数。更新一个记录会得到一个新记录。元素之间一个空格就够了：逗号可以省略。for x in list do ... end 逐个遍历列表中的元素。",
+            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n\nfor {name born} in [ada older] do\n  print(\"{name}: {born}\")\nend\n",
         ),
         step(
             "自定义类型与 match",

@@ -50,7 +50,7 @@ const PREC = {
 };
 
 /** Words that may name a field after `.` or in a record. */
-const KEYWORDS = ['fn', 'if', 'then', 'else', 'match', 'end', 'do', 'type', 'test', 'use', 'and', 'or', 'not', 'true', 'false'];
+const KEYWORDS = ['fn', 'if', 'then', 'else', 'match', 'for', 'end', 'do', 'type', 'test', 'use', 'and', 'or', 'not', 'true', 'false'];
 
 /**
  * `rule, rule, ...` with an optional trailing comma; the commas may be left
@@ -78,7 +78,7 @@ function lines($, rule) {
 module.exports = grammar({
   name: 'rythme',
 
-  externals: $ => [$._newline, $.string_content, $._error_sentinel, $.predicate, $._unless, $._command_name],
+  externals: $ => [$._newline, $.string_content, $._error_sentinel, $.predicate, $._unless, $._command_name, $._for_do],
 
   extras: $ => [/[ \t\r\n\f﻿]/, ';', $.comment],
 
@@ -271,6 +271,7 @@ module.exports = grammar({
         $.if_expression,
         $.unless_expression,
         $.match_expression,
+        $.for_expression,
         $.do_expression,
         $.lambda,
       ),
@@ -303,6 +304,7 @@ module.exports = grammar({
         $.if_expression,
         $.unless_expression,
         $.match_expression,
+        $.for_expression,
         $.do_expression,
         $.lambda,
       ),
@@ -454,6 +456,23 @@ module.exports = grammar({
       seq(field('pattern', $._pattern), optional(field('guard', $.guard)), '->', field('body', $._result)),
 
     do_expression: $ => seq('do', field('body', $.block)),
+
+    /**
+     * `for x in xs do ... end`: the names (patterns) of each element, what it goes
+     * through, the body. Its `do` is read by the scanner where the loop waits for it,
+     * so that it is never taken for a block given to a call (`for x in f(y) do`).
+     */
+    for_expression: $ =>
+      seq(
+        'for',
+        field('pattern', alias($._for_patterns, $.for_patterns)),
+        'in',
+        field('value', $._expression),
+        alias($._for_do, 'do'),
+        field('body', $.block),
+      ),
+
+    _for_patterns: $ => repeat1(choice($._block_parameter, $.typed_block_parameter)),
 
     lambda: $ =>
       prec.right(

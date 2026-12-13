@@ -39,7 +39,7 @@ print(sum(filter(1..10 is_even)))  # 30
 ## Why Rythme?
 
 ```rythme
-# Values never change. Everything is a function. There are no loops.
+# Values never change. Everything is a function.
 fn square(x) = x * x
 
 [1 2 3 4]
@@ -49,8 +49,8 @@ fn square(x) = x * x
   |> print                # 20
 ```
 
-- **Simpler than Python or Ruby.** 15 keywords (Python has 35). One way to do
-  each thing. No classes, no `null`, no exceptions, no loops, no mutation:
+- **Simpler than Python or Ruby.** 16 keywords (Python has 35). One way to do
+  each thing. No classes, no `null`, no exceptions, no `while`, no mutation:
   fewer concepts to learn, fewer bugs to chase.
 - **As pleasant as Ruby.** Blocks (`xs.map do |x| x * 2 end`,
   `xs.filter { |x| x > 2 }`), method chains (`xs.filter(is_even).sum`, one
@@ -74,7 +74,7 @@ fn square(x) = x * x
 - **Help everywhere, at all times.**
   - Every error says *where* it is, *why*, and *how to fix it*, the way Rust
     does, and suggests the right name when you make a typo.
-  - Coming from another language? `for`, `return`, `null`, `x += 1`, `&&`,
+  - Coming from another language? `while`, `return`, `null`, `x += 1`, `&&`,
     `def`, `class`... each gets an explanation of the Rythme way.
   - The program is checked **before** it runs: all the unknown names, wrong
     numbers of arguments, operations on the wrong kinds of values
@@ -107,16 +107,17 @@ error[E005]: cannot use `+` with Text and Int
 ```
 
 ```
-error[E001]: `for` is not used in Rythme
+error[E001]: `while` is not used in Rythme
  --> loop.ry:1:1
   |
-1 | for x in numbers
-  | ^^^ comes from another language
+1 | while n > 0
+  | ^^^^^ comes from another language
   |
-  = help: Rythme has no loops. Work on the whole list instead:
-        1..5 |> each(fn(i) = print(i))
-        [1, 2, 3] |> map(fn(x) = x * 2)
+  = help: Rythme has no `while`: go through a list with `for`, or work on the whole list:
+        for i in 1..5 do print(i) end
+        [1 2 3] |> map(fn(x) = x * 2)
       or write a recursive function. See `rythme help functional`.
+  = more about this error: `rythme explain E001`
 ```
 
 ## Try it in your browser
@@ -287,6 +288,7 @@ More: the [reference manual](docs/reference.md), [`examples/`](examples),
 |------|-------|
 | [`hello.ry`](examples/hello.ry) | the classic first program |
 | [`fizzbuzz.ry`](examples/fizzbuzz.ry) | `match` on a list, ranges, `each` |
+| [`loops.ry`](examples/loops.ry) | `for` loops: taking each element apart, a dict, loops inside loops |
 | [`fibonacci.ry`](examples/fibonacci.ry) | definitions by case, tail calls, `##` docs |
 | [`shapes.ry`](examples/shapes.ry) | your own types, guards, `sort_by` |
 | [`quicksort.ry`](examples/quicksort.ry) | list patterns, `filter`, `+` on lists |

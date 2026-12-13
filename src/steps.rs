@@ -279,6 +279,11 @@ fn convert(e: &Expr, sub: &mut Sub) -> Term {
         ExprKind::Binary(op @ (BinOp::And | BinOp::Or), l, r, _) => K::Logic(*op, bx(l, sub), bx(r, sub)),
         ExprKind::Binary(op, l, r, ospan) => K::Binary(*op, bx(l, sub), bx(r, sub), *ospan),
         ExprKind::If(c, a, b) => K::If(bx(c, sub), bx(a, sub), bx(b, sub)),
+        // Shown as what it does: `each(xs fn(x) ... end)`.
+        ExprKind::For(list, body) => {
+            let each = Box::new(Term::new(K::Val(Value::Builtin(&crate::builtins::FOR)), list.span));
+            K::Call(each, vec![convert(list, sub), convert(body, sub)], Look::Plain)
+        }
         ExprKind::Match(subject, arms) => {
             let subject = bx(subject, sub);
             let arms = arms

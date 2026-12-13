@@ -39,7 +39,7 @@ print(sum(filter(1..10 is_even)))  # 30
 ## Pourquoi Rythme ?
 
 ```rythme
-# Les valeurs ne changent jamais. Tout est fonction. Il n'y a pas de boucles.
+# Les valeurs ne changent jamais. Tout est fonction.
 fn carre(x) = x * x
 
 [1 2 3 4]
@@ -49,9 +49,9 @@ fn carre(x) = x * x
   |> print                # 20
 ```
 
-- **Plus simple que Python ou Ruby.** 15 mots-clés (Python en a 35). Une seule
+- **Plus simple que Python ou Ruby.** 16 mots-clés (Python en a 35). Une seule
   façon de faire chaque chose. Pas de classes, pas de `null`, pas
-  d'exceptions, pas de boucles, pas de modification : moins de concepts à
+  d'exceptions, pas de `while`, pas de modification : moins de concepts à
   apprendre, moins de bugs à traquer.
 - **Aussi agréable que Ruby.** Des blocs (`xs.map do |x| x * 2 end`,
   `xs.filter { |x| x > 2 }`), des enchaînements de méthodes
@@ -77,7 +77,7 @@ fn carre(x) = x * x
 - **De l'aide partout, tout le temps.**
   - Chaque erreur dit *où* elle est, *pourquoi*, et *comment la corriger*,
     comme Rust, et propose le bon nom en cas de faute de frappe.
-  - Vous venez d'un autre langage ? `for`, `return`, `null`, `x += 1`, `&&`,
+  - Vous venez d'un autre langage ? `while`, `return`, `null`, `x += 1`, `&&`,
     `def`, `class`... chacun reçoit une explication de la façon de faire en
     Rythme.
   - Le programme est vérifié **avant** d'être exécuté : tous les noms
@@ -287,6 +287,7 @@ Pour aller plus loin : le [manuel de référence](docs/reference.fr.md),
 |---------|--------|
 | [`hello.ry`](examples/hello.ry) | le premier programme classique |
 | [`fizzbuzz.ry`](examples/fizzbuzz.ry) | `match` sur une liste, intervalles, `each` |
+| [`loops.ry`](examples/loops.ry) | les boucles `for` : décomposer chaque élément, un dictionnaire, des boucles imbriquées |
 | [`fibonacci.ry`](examples/fibonacci.ry) | définitions par cas, appels terminaux, documentation `##` |
 | [`shapes.ry`](examples/shapes.ry) | vos propres types, gardes, `sort_by` |
 | [`quicksort.ry`](examples/quicksort.ry) | motifs de listes, `filter`, `+` sur les listes |

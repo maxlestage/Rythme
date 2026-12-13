@@ -10,9 +10,9 @@ ejecuta el código, y una política para los asistentes de IA.
 
 ## Por qué sirve para un curso
 
-- **Poco que aprender antes de escribir programas de verdad.** 15 palabras
+- **Poco que aprender antes de escribir programas de verdad.** 16 palabras
   clave, una sola manera de definir una función, una sola manera de elegir
-  (`if`/`match`), sin clases, sin bucles, sin modificación. Toda la sintaxis
+  (`if`/`match`), sin clases, un solo bucle (`for`), sin modificación. Toda la sintaxis
   cabe en una página (`rythme help syntax`).
 - **El intérprete es un asistente de enseñanza.** Los errores señalan el
   lugar exacto, explican el problema y proponen una corrección. Las

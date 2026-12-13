@@ -10,9 +10,9 @@ come gira il codice, e delle regole per gli assistenti di IA.
 
 ## Perché va bene per un corso
 
-- **Poco da imparare prima di scrivere veri programmi.** 15 parole chiave,
+- **Poco da imparare prima di scrivere veri programmi.** 16 parole chiave,
   un solo modo di definire una funzione, un solo modo di scegliere
-  (`if`/`match`), niente classi, niente cicli, niente mutazioni. Gli
+  (`if`/`match`), niente classi, un solo ciclo (`for`), niente mutazioni. Gli
   studenti possono leggere tutta la sintassi in una pagina
   (`rythme help syntax`).
 - **L'interprete è un assistente didattico.** Gli errori indicano il punto

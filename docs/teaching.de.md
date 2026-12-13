@@ -10,9 +10,9 @@ läuft, und eine Regelung für KI-Assistenten.
 
 ## Warum es zu einem Kurs passt
 
-- **Wenig zu lernen, bevor echte Programme entstehen.** 15
+- **Wenig zu lernen, bevor echte Programme entstehen.** 16
   Schlüsselwörter, ein Weg, eine Funktion zu definieren, ein Weg zu wählen
-  (`if`/`match`), keine Klassen, keine Schleifen, keine Mutation. Die
+  (`if`/`match`), keine Klassen, eine einzige Schleife (`for`), keine Mutation. Die
   ganze Syntax passt auf eine Seite (`rythme help syntax`).
 - **Der Interpreter ist ein Tutor.** Fehler zeigen auf die genaue Stelle,
   erklären das Problem und schlagen eine Korrektur vor. Gewohnheiten aus

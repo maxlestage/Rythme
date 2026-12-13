@@ -1,0 +1,163 @@
+================================================================================
+A for loop
+================================================================================
+
+for x in xs do print(x) end
+for i in 1..3 do
+  print(i * i)
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_expression
+    (for_patterns
+      (identifier))
+    (identifier)
+    (block
+      (call
+        (identifier)
+        (arguments
+          (identifier)))))
+  (for_expression
+    (for_patterns
+      (identifier))
+    (range_expression
+      (integer)
+      (integer))
+    (block
+      (call
+        (identifier)
+        (arguments
+          (binary_expression
+            (identifier)
+            (identifier)))))))
+
+================================================================================
+A for loop takes each element apart
+================================================================================
+
+for [i x] in enumerate(xs) do print(i x) end
+for {name age} in people |> sort_by(f) do
+  print(name age)
+end
+for key value in ages do print(key value) end
+for x: Int in xs.sorted() do print(x) end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_expression
+    (for_patterns
+      (list_pattern
+        (identifier)
+        (identifier)))
+    (call
+      (identifier)
+      (arguments
+        (identifier)))
+    (block
+      (call
+        (identifier)
+        (arguments
+          (identifier)
+          (identifier)))))
+  (for_expression
+    (for_patterns
+      (record_pattern
+        (field_pattern
+          (field_name))
+        (field_pattern
+          (field_name))))
+    (pipe_expression
+      (identifier)
+      (call
+        (identifier)
+        (arguments
+          (identifier))))
+    (block
+      (call
+        (identifier)
+        (arguments
+          (identifier)
+          (identifier)))))
+  (for_expression
+    (for_patterns
+      (identifier)
+      (identifier))
+    (identifier)
+    (block
+      (call
+        (identifier)
+        (arguments
+          (identifier)
+          (identifier)))))
+  (for_expression
+    (for_patterns
+      (typed_block_parameter
+        (identifier)
+        (type_annotation
+          (type_name))))
+    (method_call
+      (identifier)
+      (field_name)
+      (arguments))
+    (block
+      (call
+        (identifier)
+        (arguments
+          (identifier))))))
+
+================================================================================
+Its do is never a block given to a call
+================================================================================
+
+for x in f(y) do
+  xs.each do |z| print(z) end
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_expression
+    (for_patterns
+      (identifier))
+    (call
+      (identifier)
+      (arguments
+        (identifier)))
+    (block
+      (method_call
+        (identifier)
+        (field_name)
+        (do_block
+          (block_parameters
+            (identifier))
+          (block
+            (call
+              (identifier)
+              (arguments
+                (identifier)))))))))
+
+================================================================================
+for is a field name, in is a name
+================================================================================
+
+in = {for: 1}
+print(in.for)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (definition
+    (identifier)
+    (record
+      (record_field
+        (field_name)
+        (integer))))
+  (call
+    (identifier)
+    (arguments
+      (field_expression
+        (identifier)
+        (field_name)))))

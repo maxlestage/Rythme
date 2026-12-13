@@ -19,7 +19,7 @@ pub enum Tok {
     Ident(Sym),
     /// An uppercase name: a constructor such as `Some` or `Circle`.
     Ctor(Sym),
-    /// A keyword from another language (`for`, `return`...), reserved to give better help.
+    /// A keyword from another language (`while`, `return`...), reserved to give better help.
     Reserved(Sym),
     /// A symbol: `:ok`, `:error` (the name, without the `:`).
     Symbol(Sym),
@@ -29,6 +29,7 @@ pub enum Tok {
     Then,
     Else,
     Match,
+    For,
     End,
     Do,
     Type,
@@ -101,12 +102,12 @@ pub struct Lexed {
 }
 
 pub const KEYWORDS: &[&str] =
-    &["fn", "if", "then", "else", "match", "end", "do", "type", "test", "use", "and", "or", "not", "true", "false"];
+    &["fn", "if", "then", "else", "match", "for", "end", "do", "type", "test", "use", "and", "or", "not", "true", "false"];
 
 /// Keywords of other languages. Using them gives a message explaining the Rythme way.
 pub const RESERVED: &[&str] = &[
-    "for", "while", "return", "break", "continue", "let", "var", "const", "def", "function", "class", "elif", "elsif", "import", "try",
-    "catch", "except", "raise", "throw", "null", "nil", "lambda", "switch",
+    "while", "return", "break", "continue", "let", "var", "const", "def", "function", "class", "elif", "elsif", "import", "try", "catch",
+    "except", "raise", "throw", "null", "nil", "lambda", "switch",
 ];
 
 fn keyword(s: &str) -> Option<Tok> {
@@ -116,6 +117,7 @@ fn keyword(s: &str) -> Option<Tok> {
         "then" => Tok::Then,
         "else" => Tok::Else,
         "match" => Tok::Match,
+        "for" => Tok::For,
         "end" => Tok::End,
         "do" => Tok::Do,
         "type" => Tok::Type,
@@ -138,6 +140,7 @@ pub fn keyword_text(tok: &Tok) -> Option<&'static str> {
         Tok::Then => "then",
         Tok::Else => "else",
         Tok::Match => "match",
+        Tok::For => "for",
         Tok::End => "end",
         Tok::Do => "do",
         Tok::Type => "type",

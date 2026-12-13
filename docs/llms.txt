@@ -4,7 +4,7 @@
 
 How to work with Rythme as an AI assistant:
 
-- Read the full reference first: everything differs from Python, JavaScript and Ruby in small ways (no loops, no `return`, no mutation, `if` always has `else`).
+- Read the full reference first: everything differs from Python, JavaScript and Ruby in small ways (no `while`, no `return`, no mutation, `if` always has `else`).
 - After writing code, run `rythme check --format json FILE.ry`: each diagnostic has a stable code, a place, help in words and code, and often fixes as text edits.
 - `rythme fix FILE.ry` applies the safe fixes; `rythme explain CODE` explains a code; `rythme help NAME --format json` documents a built-in function.
 - Run `rythme test --format json` and `rythme run --format json FILE.ry`; repeat until there are no errors.

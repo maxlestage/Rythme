@@ -1423,3 +1423,28 @@ fn csv_and_random_seed_in_the_editor() {
         assert_eq!(lsp.stop(), 0);
     }
 }
+
+#[test]
+fn for_loops_are_understood() {
+    let init = r#"{"processId":null,"capabilities":{"textDocument":{"completion":{"completionItem":{"snippetSupport":true}}}}}"#;
+    let (mut lsp, _) = Lsp::start("en", init);
+    let u = "file:///nowhere/loops.ry";
+    let text = "people = [{name: \"Ada\" age: 36}]\nfor {name age} in people do\n  print(name age)\nend\nfor [i x] in enumerate([1 2]) do print(i + x) end\n";
+    assert!(lsp.open(u, text).is_empty());
+    // The keywords.
+    let h = hover_text(&lsp.at("textDocument/hover", u, 1, 1));
+    assert!(h.contains("**for**") && h.contains("keyword") && h.contains("rythme help lists"), "{h}");
+    let h = hover_text(&lsp.at("textDocument/hover", u, 1, 16));
+    assert!(h.contains("**in**"), "{h}");
+    // The names of the loop are defined by its pattern.
+    let d = lsp.at("textDocument/definition", u, 2, 9);
+    assert_eq!(range(&d), (1, 5, 1, 9), "{d}");
+    let d = lsp.at("textDocument/definition", u, 4, 43);
+    assert_eq!(range(&d), (4, 7, 4, 8), "{d}");
+    // A snippet writes a whole loop.
+    lsp.change(u, 2, &format!("{text}fo"));
+    let items = lsp.at("textDocument/completion", u, 5, 2);
+    let snippet = items.as_array().iter().find(|i| i.get("label").as_str() == Some("for … in … do … end")).expect("the snippet of `for`");
+    assert_eq!(snippet.get("insertText").as_str(), Some("for ${1:x} in ${2:list} do\n\t$0\nend"));
+    assert_eq!(lsp.stop(), 0);
+}

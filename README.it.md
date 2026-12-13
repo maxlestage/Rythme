@@ -43,7 +43,7 @@ francese. Il sito e il playground esistono anche in italiano:
 <https://maxlestage.github.io/Rythme/it/>.
 
 ```rythme
-# I valori non cambiano mai. Tutto è una funzione. Niente cicli.
+# I valori non cambiano mai. Tutto è una funzione.
 fn square(x) = x * x
 
 [1 2 3 4]
@@ -55,9 +55,9 @@ fn square(x) = x * x
 
 ## Perché Rythme?
 
-- **Più semplice di Python o di Ruby.** 15 parole chiave. Un solo modo di
+- **Più semplice di Python o di Ruby.** 16 parole chiave. Un solo modo di
   fare ogni cosa. Niente classi, niente `null`, niente eccezioni, niente
-  cicli, niente mutazioni: meno concetti da imparare, meno bug da cercare.
+  `while`, niente mutazioni: meno concetti da imparare, meno bug da cercare.
 - **Piacevole come Ruby.** Blocchi (`xs.map do |x| x * 2 end`), catene di
   metodi, chiamate senza parentesi (`print "ciao"`), nomi con `?` per le tue
   domande (`fn adulto?(p) = ...`), `unless` e simboli (`:ok`). Ogni funzione ha
@@ -91,15 +91,15 @@ errore[E005]: impossibile usare `+` con Text e Int
 ```
 
 ```
-errore[E001]: `for` non si usa in Rythme
+errore[E001]: `while` non si usa in Rythme
  --> loop.ry:1:1
   |
-1 | for x in numbers
-  | ^^^ viene da un altro linguaggio
+1 | while n > 0
+  | ^^^^^ viene da un altro linguaggio
   |
-  = aiuto: Rythme non ha cicli. Lavora invece sull'intera lista:
-        1..5 |> each(fn(i) = print(i))
-        [1, 2, 3] |> map(fn(x) = x * 2)
+  = aiuto: Rythme non ha `while`: scorri una lista con `for`, o lavora sull'intera lista:
+        for i in 1..5 do print(i) end
+        [1 2 3] |> map(fn(x) = x * 2)
       o scrivi una funzione ricorsiva. Vedi `rythme help functional`.
   = altro su questo errore: `rythme explain E001`
 ```

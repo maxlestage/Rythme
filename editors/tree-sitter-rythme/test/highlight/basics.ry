@@ -50,3 +50,11 @@ use shapes/circle as round
 fn size(round.Circle(r)) = r
 #       ^ module
 #             ^ constructor
+
+for [i x] in enumerate([1 2]) do
+# <- keyword.repeat
+#         ^ keyword.repeat
+#                             ^ keyword
+  print(i x)
+end
+# <- keyword

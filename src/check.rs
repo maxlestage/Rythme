@@ -1713,6 +1713,7 @@ impl<'a> Checker<'a> {
                 self.may_fail = true;
                 self.match_expr(e, subject, arms)
             }
+            ExprKind::For(list, body) => self.for_loop(list, body),
             ExprKind::Block(stmts) => {
                 self.scopes.push(Vec::new());
                 let t = self.stmts(stmts);
@@ -2196,6 +2197,34 @@ impl<'a> Checker<'a> {
         let t = self.func(def, Some(&[if stable { total } else { Ty::Any }, elem.clone()]));
         self.folds -= 1;
         t
+    }
+
+    /// `for x in xs do ... end`, checked as `each(xs fn(x) ... end)`, with
+    /// the messages of `for` (the same as when it runs, see `builtins::FOR`).
+    fn for_loop(&mut self, list: &Expr, body: &Expr) -> Ty {
+        let exprs = [list, body];
+        let tys = self.args(Some("each"), &exprs, Vec::new());
+        self.may_fail = true;
+        if tys.contains(&Ty::Never) {
+            return Ty::Never;
+        }
+        if let Some(Outcome::Wrong { index: 0, expected }) = types::builtin_call("each", &tys) {
+            let shown = what(Some(list), &tys[0]);
+            self.diags.push(*crate::builtins::wrong_argument("for", 0, expected, &shown, tys[0].kinds(), list.span));
+            return Ty::Never;
+        }
+        let wanted = match &tys[0] {
+            Ty::Dict(..) => 2,
+            Ty::List(_) | Ty::Set(_) => 1,
+            _ => return Ty::Unit,
+        };
+        if let ExprKind::Lambda(def) = &body.kind {
+            if def.arity != wanted {
+                self.diags.push(*crate::builtins::for_names(wanted, def.arity, def.clauses[0].span));
+                return Ty::Never;
+            }
+        }
+        Ty::Unit
     }
 
     /// What a call to a built-in function gives; reports an argument it
@@ -3884,6 +3913,10 @@ fn each_inner(e: &Expr, f: &mut dyn FnMut(&Expr)) {
             f(a);
             f(b);
         }
+        ExprKind::For(xs, body) => {
+            f(xs);
+            f(body);
+        }
         ExprKind::Match(s, arms) => {
             f(s);
             for arm in arms {
@@ -3943,7 +3976,7 @@ fn fields_in_expr(e: &Expr, out: &mut HashSet<Rc<str>>) {
 fn has_effect(e: &Expr, may_call: &dyn Fn(&str) -> bool) -> bool {
     let effect = |x: &Expr| has_effect(x, may_call);
     match &e.kind {
-        ExprKind::Call(..) | ExprKind::Method(..) | ExprKind::Try(_) => true,
+        ExprKind::Call(..) | ExprKind::Method(..) | ExprKind::Try(_) | ExprKind::For(..) => true,
         ExprKind::Template(parts) => parts.iter().any(|p| matches!(p, TemplatePart::Expr(x) if effect(x))),
         ExprKind::List(items) => items.iter().any(|it| match it {
             ListItem::One(x) | ListItem::Spread(x) => effect(x),

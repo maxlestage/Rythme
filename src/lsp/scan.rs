@@ -135,7 +135,7 @@ pub fn scan(text: &str, offset: usize) -> Scan {
         }
         ended_value = matches!(c, ')' | ']' | '}')
             || c.is_ascii_digit()
-            || (is_name_start(c) && !word_is(src, i, &["and", "or", "not", "then", "else", "do", "if", "fn", "match", "fn", "unless"]));
+            || (is_name_start(c) && !word_is(src, i, &["and", "or", "not", "then", "else", "do", "if", "fn", "match", "for", "unless"]));
         let starts_line = std::mem::replace(&mut line_start, false);
         let prev_starts_line = std::mem::replace(&mut last_starts_line, false);
         let name = last.take();

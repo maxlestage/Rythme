@@ -211,6 +211,14 @@ sus contrarios \D, \W, \S, \B, \n, \t, y `\` delante de un signo para el signo e
         ("an address `{scheme}:` names a host: write it like `{scheme}://example.com/page`", "una dirección `{scheme}:` nombra un host: escríbela como `{scheme}://example.com/page`"),
         ("the port `{port}` is not a number from 0 to 65535", "el puerto `{port}` no es un número de 0 a 65535"),
         // src/builtins.rs
+        ("`for` goes through {expected}, but got {got}", "`for` recorre {expected}, pero recibió {got}"),
+        ("not a list", "no es una lista"),
+        ("a loop is written `for x in list do ... end`; `for i in 1..5 do ... end` counts from 1 to 5", "un bucle se escribe `for x in lista do ... end`; `for i in 1..5 do ... end` cuenta de 1 a 5"),
+        ("this `for` goes through a dict: it gives a key and its value, but the loop has {given} name(s)", "este `for` recorre un diccionario: da una clave y su valor, pero el bucle tiene {given} nombre(s)"),
+        ("write two names: `for key value in ages do ... end`", "escribe dos nombres: `for clave valor in edades do ... end`"),
+        ("this `for` gives one element at a time, but the loop has {given} names", "este `for` da un elemento cada vez, pero el bucle tiene {given} nombres"),
+        ("to take an element apart, write a pattern: `for [i x] in enumerate(xs) do ... end`; two names are for a dict", "para descomponer un elemento, escribe un patrón: `for [i x] in enumerate(xs) do ... end`; dos nombres son para un diccionario"),
+        ("the names of the loop", "los nombres del bucle"),
         ("Basics", "Lo básico"),
         ("Numbers", "Números"),
         ("Text", "Texto"),
@@ -855,7 +863,7 @@ Topics (rythme help TOPIC)
   types       your own types, and types written in the code
   match       choosing according to the shape of a value
   errors      Option, Result and ?
-  functional  no loops: what to do instead
+  functional  the for loop, and what to do instead of while
   tests       writing and running tests
   exercises   exercises to learn, with their tests
   modules     using several files
@@ -920,7 +928,7 @@ Temas (rythme help TEMA)
   types       tus propios tipos, y los tipos escritos en el código
   match       elegir según la forma de un valor
   errors      Option, Result y ?
-  functional  sin bucles: qué hacer en su lugar
+  functional  el bucle for, y qué hacer en lugar de while
   tests       escribir y ejecutar pruebas
   exercises   ejercicios para aprender, con sus pruebas
   modules     usar varios archivos
@@ -1169,6 +1177,8 @@ para juntar dos listas o dos textos, usa `+`: `[1] + [2]`"#,
         ("▶ Run the {n} tests", "▶ Ejecutar las {n} pruebas"),
         ("▶ Run test", "▶ Ejecutar la prueba"),
         // src/lsp/features.rs
+        ("list", "lista"),
+        ("go through a list, a dict or a set", "recorrer una lista, un diccionario o un conjunto"),
         (
             r#"
 more: `rythme explain {}`"#,
@@ -1320,6 +1330,22 @@ Sus definiciones se usan con el nombre `{n}`: `{n}.nombre`"#,
 "#,
         ),
         // src/parser.rs
+        (
+            r#"a `for` loop is written:
+  for x in list do
+    print(x)
+  end"#,
+            r#"un bucle `for` se escribe:
+  for x in lista do
+    print(x)
+  end"#,
+        ),
+        ("a `for` loop needs no parentheses or braces: `for x in list do ... end`", "un bucle `for` no necesita paréntesis ni llaves: `for x in lista do ... end`"),
+        ("a name after `for`", "un nombre después de `for`"),
+        ("`in`", "`in`"),
+        ("write the names without commas; with a dict, the key and the value: `for key value in ages do`", "escribe los nombres sin comas; con un diccionario, la clave y el valor: `for clave valor in edades do`"),
+        ("`do`", "`do`"),
+        ("the body of a loop starts with `do` and ends with `end`, not with `:` or braces", "el cuerpo de un bucle empieza con `do` y termina con `end`, no con `:` ni con llaves"),
         ("a case of `match` gives one expression; for a result on several lines, write `do` after `->`, then the lines, then `end`:\n  Ok(x) -> do\n    y = x + 1\n    y * 2\n  end\nor move the lines into a function: `Ok(x) -> handle(x)`", "un caso de `match` da una sola expresión; para un resultado en varias líneas, escribe `do` después de `->`, luego las líneas, luego `end`:\n  Ok(x) -> do\n    y = x + 1\n    y * 2\n  end\no pon las líneas en una función: `Ok(x) -> tratar(x)`"),
         ("`{name}` is read as a value here, not called, because the code gives it a value (line {line}): to call it, put its argument in parentheses, like `{name}([1 2])`", "`{name}` se lee aquí como un valor, no se llama, porque el código le da un valor (línea {line}): para llamarla, pon su argumento entre paréntesis, como `{name}([1 2])`"),
         ("Rythme has no `condition ? a : b`", "Rythme no tiene `condición ? a : b`"),
@@ -1684,6 +1710,18 @@ example: rythme steps fibonacci.ry "fib(4)""#,
 ejemplo: rythme steps fibonacci.ry "fib(4)""#,
         ),
         // src/suggest.rs
+        ("go through a list with `for x in list do ... end` (`for i in 1..10 do ... end`), work on the whole list (`map`, `filter`, `fold`), or write a recursive function. See `rythme help functional`.", "recorre una lista con `for x in lista do ... end` (`for i in 1..10 do ... end`), trabaja con toda la lista (`map`, `filter`, `fold`), o escribe una función recursiva. Consulta `rythme help functional`."),
+        (
+            r#"Rythme has no `while`: go through a list with `for`, or work on the whole list:
+  for i in 1..5 do print(i) end
+  [1 2 3] |> map(fn(x) = x * 2)
+or write a recursive function. See `rythme help functional`."#,
+            r#"Rythme no tiene `while`: recorre una lista con `for`, o trabaja con la lista entera:
+  for i in 1..5 do print(i) end
+  [1 2 3] |> map(fn(x) = x * 2)
+o escribe una función recursiva. Consulta `rythme help functional`."#,
+        ),
+        ("a `for` loop goes through the whole list: to stop early, use `find`, `take`, `take_while`, `filter`, or a recursive function", "un bucle `for` recorre toda la lista: para parar antes, usa `find`, `take`, `take_while`, `filter`, o una función recursiva"),
         ("to join two lists or two texts, use `+`: `[1 2] + [3]`; for a list of lists, use `flatten`", "para juntar dos listas o dos textos, usa `+`: `[1 2] + [3]`; para una lista de listas, usa `flatten`"),
         ("in Rythme, this is called `{rythme}`", "en Rythme, esto se llama `{rythme}`"),
         ("booleans are written in lowercase: `true`", "los booleanos se escriben en minúsculas: `true`"),
@@ -1705,17 +1743,6 @@ ejemplo: rythme steps fibonacci.ry "fib(4)""#,
         ("to use another file, write `use other_file`, then `other_file.name`", "para usar otro archivo, escribe `use otro_archivo`, y luego `otro_archivo.nombre`"),
         ("there is no `new`: build values directly, like `{{name: \"Ada\"}}` or `Circle(2.0)`", "no hay `new`: construye los valores directamente, como `{{nombre: \"Ada\"}}` o `Circulo(2.0)`"),
         ("values never change in Rythme: build a new value instead", "los valores nunca cambian en Rythme: construye un valor nuevo en su lugar"),
-        (
-            r#"Rythme has no loops. Work on the whole list instead:
-  1..5 |> each(fn(i) = print(i))
-  [1 2 3] |> map(fn(x) = x * 2)
-or write a recursive function. See `rythme help functional`."#,
-            r#"Rythme no tiene bucles. Trabaja con la lista entera en su lugar:
-  1..5 |> each(fn(i) = print(i))
-  [1 2 3] |> map(fn(x) = x * 2)
-o escribe una función recursiva. Consulta `rythme help functional`."#,
-        ),
-        ("Rythme has no loops to interrupt: use `find`, `take`, `filter`, or a recursive function", "Rythme no tiene bucles que interrumpir: usa `find`, `take`, `filter`, o una función recursiva"),
         (
             r#"no `return` needed: the last expression of a function is its result.
 To stop early with an error, return `Err(...)` and use `?`."#,
@@ -1930,6 +1957,12 @@ Choosing by shape
     [x ..rest] -> "{x}, then {len(rest)} more"
   end
 
+Going through a list
+  for x in [1 2 3] do            for each element, for what the body does
+    print(x)
+  end
+  for [i x] in enumerate(xs) do print("{i}: {x}") end
+
 Several steps inside an expression
   do
     a = 1
@@ -2006,6 +2039,12 @@ Elegir según la forma
     [x] -> "un elemento: {x}"
     [x ..resto] -> "{x}, y {len(resto)} más"
   end
+
+Recorrer una lista
+  for x in [1 2 3] do            para cada elemento, por lo que hace el cuerpo
+    print(x)
+  end
+  for [i x] in enumerate(xs) do print("{i}: {x}") end
 
 Varios pasos dentro de una expresión
   do
@@ -2142,6 +2181,12 @@ Work on the whole list (no loops needed)
   sort(numbers)                           # [1 2 3]
   numbers |> each(fn(x) = print(x))       # prints each element
 
+Go through a list, one element at a time
+  for x in numbers do                     # the body runs for each element
+    print(x)
+  end
+  for [i x] in enumerate(numbers) do print("{i}: {x}") end
+
 Safe access (never an error)
   first([])                      # None
   get(numbers 10)               # None
@@ -2179,6 +2224,12 @@ Trabajar con la lista entera (sin bucles)
   fold(numeros 0 fn(acc x) = acc + x)  # 6
   sort(numeros)                           # [1 2 3]
   numeros |> each(fn(x) = print(x))       # muestra cada elemento
+
+Recorrer una lista, un elemento cada vez
+  for x in numeros do                     # el cuerpo se ejecuta para cada elemento
+    print(x)
+  end
+  for [i x] in enumerate(numeros) do print("{i}: {x}") end
 
 Acceso seguro (nunca un error)
   first([])                      # None
@@ -2554,11 +2605,12 @@ Para detener todo el programa: fail("mensaje")."#,
         (
             r#"THINKING FUNCTIONALLY
 
-In Rythme, values never change and there are no loops. It may seem strange,
-but programs become easier to read, test and trust: a function always gives
-the same result for the same arguments.
+In Rythme, values never change. The only loop, `for`, goes through a list
+for what its body does (printing, for example): it changes nothing. It may
+seem strange, but programs become easier to read, test and trust: a function
+always gives the same result for the same arguments.
 
-Instead of a loop that prints:       1..5 |> each(fn(i) = print(i))
+To print each element:               for i in 1..5 do print(i) end
 Instead of a loop that transforms:   map(list f)
 Instead of a loop that selects:      filter(list f)
 Instead of a loop that accumulates:  fold(list start f)   or sum, product
@@ -2583,11 +2635,13 @@ Instead of changing a value, make a new one:
   list2 = push(list 4)"#,
             r#"PENSAR DE FORMA FUNCIONAL
 
-En Rythme, los valores nunca cambian y no hay bucles. Puede parecer raro,
-pero los programas se vuelven más fáciles de leer, de probar y de entender:
-una función siempre da el mismo resultado para los mismos argumentos.
+En Rythme, los valores nunca cambian. El único bucle, `for`, recorre una
+lista por lo que hace su cuerpo (mostrar, por ejemplo): no cambia nada. Puede
+parecer raro, pero los programas se vuelven más fáciles de leer, de probar y
+de entender: una función siempre da el mismo resultado para los mismos
+argumentos.
 
-En vez de un bucle que muestra:        1..5 |> each(fn(i) = print(i))
+Para mostrar cada elemento:            for i in 1..5 do print(i) end
 En vez de un bucle que transforma:     map(lista f)
 En vez de un bucle que selecciona:     filter(lista f)
 En vez de un bucle que acumula:        fold(lista inicio f)   o sum, product
@@ -3422,7 +3476,8 @@ What is different
   if and unless   always have an else: they give a value; no `return`, the
                   last line of a function is its result
   no classes      records {name: "Ada"} and types: type Shape = Circle(r) | Square(s)
-  no loops        each, map, filter, fold, or a function that calls itself
+  for x in xs     the same, with do: for x in xs do ... end
+  no while        map, filter, fold, or a function that calls itself
   case/when       match value ... end, one case per line: pattern -> result
   hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
                   records {name: "Ada" age: 36}
@@ -3513,7 +3568,8 @@ Lo que cambia
   if y unless     siempre tienen un else: dan un valor; sin `return`, la última
                   línea de una función es su resultado
   sin clases      registros {nombre: "Ada"} y tipos: type Forma = Circulo(r) | Cuadrado(l)
-  sin bucles      each, map, filter, fold, o una función que se llama a sí misma
+  for x in xs     igual, con do: for x in xs do ... end
+  sin while       map, filter, fold, o una función que se llama a sí misma
   case/when       match valor ... end, un caso por línea: patrón -> resultado
   hashes          dict([[:ada 36]]) (claves de cualquier tipo, también símbolos), o
                   registros {nombre: "Ada" edad: 36}
@@ -3586,7 +3642,8 @@ The language
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
                                  type Shape = Circle(r) | Square(s)
-  for, while                     each, map, filter, fold, or recursion
+  for (const x of xs) { ... }    for x in xs do ... end
+  while                          map, filter, fold, or recursion
   x += 1, push, pop, sort()      new values: total2 = total + 1, push(xs x)
 
 Methods are functions
@@ -3661,7 +3718,8 @@ El lenguaje
   import { f } from "./geo.js"   use geo, y luego geo.f(x)
   class, new, this               registros {name: "Ada"} y tipos:
                                  type Shape = Circle(r) | Square(s)
-  for, while                     each, map, filter, fold, o la recursión
+  for (const x of xs) { ... }    for x in xs do ... end
+  while                          map, filter, fold, o la recursión
   x += 1, push, pop, sort()      valores nuevos: total2 = total + 1, push(xs x)
 
 Los métodos son funciones
@@ -4598,7 +4656,9 @@ O da otro nombre al parámetro: fn twice(n) = n * 2"#,
         ("Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.", "Da el valor de un `if` cuando la condición es falsa. Siempre es obligatorio; `else if` encadena varias condiciones."),
         ("The opposite of `if`: `unless condition then a else b` gives `b` when the condition is true, `a` otherwise. Like `if`, it always has an `else`.", "Lo contrario de `if`: `unless condición then a else b` da `b` cuando la condición es verdadera, y `a` si no. Como `if`, siempre tiene un `else`."),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "Elige según la forma de un valor: un caso por línea, `patrón -> resultado`, terminado con `end`. Los casos se prueban en orden, y `rythme check` avisa de los casos olvidados."),
-        ("Closes a block: a function written on several lines, a `match`, a `do` or a `test`.", "Cierra un bloque: una función escrita en varias líneas, un `match`, un `do` o un `test`."),
+        ("Closes a block: a function written on several lines, a `match`, a `for`, a `do` or a `test`.", "Cierra un bloque: una función escrita en varias líneas, un `match`, un `for`, un `do` o un `test`."),
+        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, for its effect (like printing), and gives `()`. Nothing changes: it is `each(list fn(x) ... end)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "Recorre una lista, un elemento cada vez: `for x in lista do ... end` ejecuta el cuerpo para cada elemento, por su efecto (como mostrar algo), y da `()`. Nada cambia: es `each(lista fn(x) ... end)`. El nombre puede ser un patrón (`for [i x] in enumerate(xs)`); un diccionario da dos nombres, su clave y su valor; un conjunto también sirve."),
+        ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other.", "En un bucle `for`, separa los nombres de lo que recorre el bucle: `for x in lista do ... end`. En otros sitios, `in` es un nombre como cualquier otro."),
         ("Groups several steps inside an expression, up to `end`. The last line gives the value. After a call, `do |x| ... end` is a block: a function given as the last argument.", "Agrupa varios pasos dentro de una expresión, hasta `end`. La última línea da el valor. Después de una llamada, `do |x| ... end` es un bloque: una función dada como último argumento."),
         ("Defines your own type and its variants. Each variant is a constructor, with or without fields.", "Define tu propio tipo y sus variantes. Cada variante es un constructor, con o sin campos."),
         ("Defines a test, next to the code. `rythme test file.ry` runs the tests of the file.", "Define una prueba, junto al código. `rythme test archivo.ry` ejecuta las pruebas del archivo."),
@@ -5487,7 +5547,7 @@ end
         (
             r#"# Exercise 07 · Recursion  ★★☆
 #
-# Rythme has no loops: to repeat, a function calls itself. Every recursive
+# Rythme has no `while`: to repeat, a function calls itself. Every recursive
 # function needs a base case, which stops, and a recursive case, which
 # brings the problem closer to the base case:
 #   fn countdown(0) = "liftoff!"
@@ -5539,7 +5599,7 @@ end
 "#,
             r#"# Ejercicio 07 · Recursión  ★★☆
 #
-# Rythme no tiene bucles: para repetir, una función se llama a sí misma.
+# Rythme no tiene `while`: para repetir, una función se llama a sí misma.
 # Toda función recursiva necesita un caso base, que se detiene, y un caso
 # recursivo, que acerca el problema al caso base:
 #   fn cuenta_atras(0) = "¡despegue!"
@@ -10495,7 +10555,6 @@ consulta `rythme completions --help`"#),
         ("to give `{name}` a value, write `{name} = ...`: `{name}: value` is how REBOL writes it, but in Rythme a `:` after a name starts its type, as in `total: Int = 10`", r#"para dar un valor a `{name}`, escribe `{name} = ...`: `{name}: valor` es como lo escribe REBOL, pero en Rythme un `:` después de un nombre empieza su tipo, como en `total: Int = 10`"#),
         ("`either condition [a] [b]` is written `if condition then a else b`", r#"`either condición [a] [b]` se escribe `if condición then a else b`"#),
         ("functions are written `fn name(x) = x * 2`, without parameters `fn hello() = print(\"hi\")`, and anonymous ones `fn(x) = x * 2`", r#"las funciones se escriben `fn nombre(x) = x * 2`, sin parámetros `fn hola() = print("hola")`, y las anónimas `fn(x) = x * 2`"#),
-        ("Rythme has no loops. Work on the whole list (`each`, `map`, `filter`, `fold`, `1..10`), or write a recursive function. See `rythme help functional`.", r#"Rythme no tiene bucles. Trabaja con toda la lista (`each`, `map`, `filter`, `fold`, `1..10`), o escribe una función recursiva. Consulta `rythme help functional`."#),
         ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default", r#"los errores son valores en Rythme: una operación que puede fallar da `Ok(valor)` o `Err(mensaje)`; `unwrap_or(resultado por_defecto)` guarda un valor por defecto"#),
         ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"no hay `make`: escribe directamente un registro, como `{{nombre: "Ada", edad: 36}}`, o una copia cambiada, `{{..persona, edad: 37}}`"#),
         ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"escribe `get(lista i)`: una Option, con las posiciones contadas desde 0 (`get(xs 1)` es el segundo elemento); `xs[1]` detiene el programa si falta"#),
@@ -10542,8 +10601,8 @@ What is written differently
   either c [a] [b], if c [a]    if c then a else b: if gives a value, so
                                 it always has an else
   loop 3 [...], repeat i 3 [...]
-                                (1..3).each do |i| ... end
-  foreach x xs [...]            each xs do |x| ... end, or xs.each(f)
+                                for i in 1..3 do ... end
+  foreach x xs [...]            for x in xs do ... end, or xs.each(f)
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
@@ -10597,8 +10656,8 @@ Lo que se escribe de otra forma
   either c [a] [b], if c [a]    if c then a else b: if da un valor, así que
                                 siempre tiene un else
   loop 3 [...], repeat i 3 [...]
-                                (1..3).each do |i| ... end
-  foreach x xs [...]            each xs do |x| ... end, o xs.each(f)
+                                for i in 1..3 do ... end
+  foreach x xs [...]            for x in xs do ... end, o xs.each(f)
   f a b                         f(a b), o f a b al principio de una línea
   ; un comentario               # un comentario
   obj/campo, make object! [...] obj.campo, y los registros
@@ -11026,7 +11085,7 @@ Keys, one at a time, without Enter
   terminal comes back as it was, as at the end of the program; `input`
   reads whole lines again.
 
-A game: no loops, a function that calls itself with the next state
+A game: a function that calls itself with the next state
   fn play(game) =
     match read_key_timeout(150)
       Ok(Some("q")) -> game.score
@@ -11068,7 +11127,7 @@ Las teclas, una a una, sin Intro
   la terminal vuelve a ser como antes, como al final del programa; `input`
   vuelve a leer líneas enteras.
 
-Un juego: sin bucles, una función que se llama con el estado siguiente
+Un juego: una función que se llama con el estado siguiente
   fn play(game) =
     match read_key_timeout(150)
       Ok(Some("q")) -> game.score
@@ -11340,7 +11399,8 @@ Lists
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # shows 1, then 2
-  sort([3 1 2])   reverse([1 2]) # [1, 2, 3]   [2, 1]
+  for x in [1 2] do print(x) end # the same, as a loop
+  sort([3 1 2])   reverse([1 2]) # [1 2 3]   [2 1]
   first([1 2])   get([1 2] 1)    # Some(1)   Some(2), or None if missing
   count([1 2 3] is_odd)          # 2
   find([1 2 3] is_even)          # Some(2)
@@ -11390,7 +11450,8 @@ Listas
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # muestra 1, luego 2
-  sort([3 1 2])   reverse([1 2]) # [1, 2, 3]   [2, 1]
+  for x in [1 2] do print(x) end # lo mismo, con un bucle
+  sort([3 1 2])   reverse([1 2]) # [1 2 3]   [2 1]
   first([1 2])   get([1 2] 1)    # Some(1)   Some(2), o None si falta
   count([1 2 3] is_odd)          # 2
   find([1 2 3] is_even)          # Some(2)

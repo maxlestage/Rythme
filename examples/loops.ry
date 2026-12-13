@@ -1,0 +1,35 @@
+# Going through lists with `for`: the body runs once for each element, for
+# what it prints. Nothing changes: to compute a new value, use `map`,
+# `filter` or `fold`.
+
+for i in 1..3 do
+  print("{i} × {i} = {i * i}")
+end
+
+# Taking each element apart: a list with `enumerate`, a record by its fields.
+shopping = ["bread" "cheese" "apples"]
+for [i item] in enumerate(shopping) do print("{i + 1}. {item}") end
+
+people = [{name: "Ada" born: 1815} {name: "Alan" born: 1912} {name: "Grace" born: 1906}]
+
+for {name born} in people |> sort_by(fn(p) = p.born) do
+  print(pad_right(name 6) born)
+end
+
+# A dict gives each key with its value.
+stock = dict([["apples" 12] ["pears" 0] ["plums" 7]])
+
+for fruit count in stock do
+  if count == 0 then print("{fruit}: sold out") else print("{fruit}: {count}")
+end
+
+# Loops inside each other: a small multiplication table.
+for row in 1..3 do
+  print(map(1..5 fn(col) = pad_left(text(row * col) 3)) |> join(""))
+end
+
+# The values computed are made with `map`, and printed as they are written.
+squares = map(1..5 fn(x) = x * x)
+print(squares)
+print(people |> map(fn(p) = {name: p.name century: p.born // 100 + 1}))
+print([[1, -2] [3 4]] [-1, -2])

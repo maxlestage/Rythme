@@ -1155,8 +1155,9 @@ rythme help llms
 ```
 
 (also at https://github.com/maxlestage/Rythme/blob/master/docs/llms-full.txt).
-Rythme is not Python, JavaScript or Ruby: no loops (use `map`, `filter`,
-`fold`, `each` or recursion), values never change (no `+=`, no `x = ...`
+Rythme is not Python, JavaScript or Ruby: no `while` (`for x in xs do ... end`
+goes through a list for its effects; to compute, use `map`, `filter`, `fold`
+or recursion), values never change (no `+=`, no `x = ...`
 twice), no `return` (the last expression is the result), no null (`Some`,
 `None`), no exceptions (`Ok`, `Err`, `?`), and `if` always has an `else`.
 Never guess a function name: `rythme help NAME` or `rythme help builtins`.

@@ -565,6 +565,10 @@ impl Indexer<'_> {
                 self.expr(a);
                 self.expr(b);
             }
+            ExprKind::For(list, body) => {
+                self.expr(list);
+                self.expr(body);
+            }
             ExprKind::Match(subject, arms) => {
                 self.expr(subject);
                 for arm in arms {
