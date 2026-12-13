@@ -150,6 +150,7 @@ Modus wechselt `:lang de` die Sprache.
 ## Stabilitätsversprechen
 
 Rythme 2.0 folgt der [semantischen Versionierung](https://semver.org/lang/de/).
+Ausnahme: 2.1 und 2.2 (am selben Tag erschienen) zeigen Werte so, wie man sie schreibt (`[1 2]` statt `[1, 2]`), machen `for` zum Schlüsselwort, und in Klammern trennt ein Leerzeichen die Werte (`[1 -2]` sind zwei Zahlen). Ab 2.2 gilt:
 In allen Versionen 2.x läuft ein Programm, das läuft, weiter, mit derselben
 Ausgabe (bei denselben Eingaben) und demselben Exit-Code; die Fehler- und
 Warnungscodes (`E003`, `W004`...) behalten ihre Bedeutung; was entfernt werden

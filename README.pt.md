@@ -150,7 +150,7 @@ muda o idioma.
 ## Promessa de estabilidade
 
 O Rythme 2.0 segue o [versionamento semântico](https://semver.org/lang/pt-BR/).
-Em todas as versões 2.x, um programa que funciona continua funcionando, com a
+Em todas as versões 2.x a partir da 2.2 (a 2.1 e a 2.2, lançadas no mesmo dia, mostram os valores como se escrevem, `[1 2]` e não `[1, 2]`, fazem de `for` uma palavra-chave, e entre colchetes um espaço separa os valores: `[1 -2]` são dois números), um programa que funciona continua funcionando, com a
 mesma saída (para as mesmas entradas) e o mesmo código de saída; os códigos de
 erro e de aviso (`E003`, `W004`...) mantêm o seu sentido; o que for removido
 primeiro dá um aviso durante pelo menos uma versão menor inteira, e só sai em

@@ -443,8 +443,14 @@ et des messages en huit langues. Son contenu est décrit dans
 Rythme suit le [versionnage sémantique](https://semver.org/lang/fr/). Rythme
 2.0 a retiré les seconds noms des fonctions et les fonctions qui faisaient ce
 qu'une autre façon fait déjà : `rythme fix` réécrit un programme de la 1.x
-(voir [`CHANGELOG.md`](CHANGELOG.md)). Pour toutes les versions 2.x (2.0,
-2.1, 2.2...) :
+(voir [`CHANGELOG.md`](CHANGELOG.md)). Rythme 2.1 et 2.2, sorties le même
+jour, ont terminé cette simplification : les valeurs s'affichent comme elles
+s'écrivent (`[1 2]`, plus `[1, 2]`), `for` est devenu un mot-clé, et entre
+crochets une espace sépare les valeurs (`[1 -2]` fait deux nombres, `x - 1`
+soustrait). Un programme de la 2.0 dont la sortie est comparée à un texte, ou
+qui écrivait `[x -1]` pour soustraire, peut demander un changement (voir
+[`CHANGELOG.md`](CHANGELOG.md)). À partir de la 2.2, pour toutes les versions
+2.x (2.2, 2.3, 2.4...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même
   sortie.** Le même programme, avec les mêmes entrées (arguments, fichiers,

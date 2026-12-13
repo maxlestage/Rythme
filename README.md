@@ -473,7 +473,13 @@ messages in eight languages. What it contains is in
 Rythme follows [semantic versioning](https://semver.org). Rythme 2.0 removed
 the second names of functions and the functions that did what another way
 already does: `rythme fix` rewrites a program of 1.x (see
-[`CHANGELOG.md`](CHANGELOG.md)). For every 2.x version (2.0, 2.1, 2.2...):
+[`CHANGELOG.md`](CHANGELOG.md)). Rythme 2.1 and 2.2, released the same day,
+finished that simplification: values print the way they are written
+(`[1 2]`, not `[1, 2]`), `for` became a keyword, and inside brackets a space
+separates the values (`[1 -2]` is two numbers, `x - 1` subtracts). A program
+of 2.0 whose output is compared to a text, or that wrote `[x -1]` to
+subtract, may need a change (see [`CHANGELOG.md`](CHANGELOG.md)). From 2.2
+on, for every 2.x version (2.2, 2.3, 2.4...):
 
 - **A program that runs keeps running, with the same output.** The same
   program, given the same input (arguments, files, standard input, clock),

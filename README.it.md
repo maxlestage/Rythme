@@ -148,7 +148,7 @@ comandi sono gli stessi in tutte le lingue. Nella modalità interattiva,
 ## Promessa di stabilità
 
 Rythme 2.0 segue il [versionamento semantico](https://semver.org/lang/it/).
-In tutte le versioni 2.x: un programma che funziona continua a funzionare,
+In tutte le versioni 2.x dalla 2.2 in poi (la 2.1 e la 2.2, uscite lo stesso giorno, mostrano i valori come si scrivono, `[1 2]` e non `[1, 2]`, fanno di `for` una parola chiave, e tra parentesi uno spazio separa i valori: `[1 -2]` sono due numeri): un programma che funziona continua a funzionare,
 con lo stesso output (a parità di input) e lo stesso codice di uscita; i
 codici di errore e di avviso (`E003`, `W004`...) mantengono il loro
 significato; una funzionalità da togliere riceve prima un avviso per almeno

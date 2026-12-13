@@ -149,7 +149,7 @@ interactivo, `:lang es` cambia el idioma.
 ## Promesa de estabilidad
 
 Rythme 2.0 sigue el [versionado semántico](https://semver.org/lang/es/). En
-todas las versiones 2.x, un programa que funciona sigue funcionando, con la
+todas las versiones 2.x a partir de la 2.2 (la 2.1 y la 2.2, publicadas el mismo día, muestran los valores como se escriben, `[1 2]` y no `[1, 2]`, hacen de `for` una palabra clave, y entre corchetes un espacio separa los valores: `[1 -2]` son dos números), un programa que funciona sigue funcionando, con la
 misma salida (para las mismas entradas) y el mismo código de salida; los
 códigos de error y de aviso (`E003`, `W004`...) no cambian de sentido; lo que
 vaya a retirarse primero da un aviso durante al menos una versión menor
