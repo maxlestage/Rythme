@@ -48,14 +48,10 @@ pub fn function(slots: usize, self_slot: Option<u32>, simple: bool, clauses: &[C
     if !simple {
         g.emit(Op::NoClause, Span::default());
     }
-    if !g.c.stops.is_empty() {
-        // Code prepared for the debugger, which shows the local names of
-        // the frame at each pause: they keep their values.
-        for op in &mut g.c.ops {
-            if let Op::Take { dst, src } = *op {
-                *op = Op::Move { dst, src };
-            }
-        }
+    // Code prepared for the debugger shows the local names of the frame at
+    // each pause: they keep their values there.
+    if g.c.stops.is_empty() {
+        last_uses(&mut g.c);
     }
     g.c.check();
     g.c
@@ -69,6 +65,157 @@ pub fn top(node: &Node, slots: usize) -> Chunk {
     g.emit(Op::Return { src: r }, node.span);
     g.c.check();
     g.c
+}
+
+/// Turns each `Move` whose source is read by no instruction that may run
+/// after it into a `Take`: the value goes to its new register instead of
+/// being copied (one more count of its memory, freed again with the frame).
+/// The arguments of a call are copies of local names, most often used for
+/// the last time there (`insert(l x)`, `size(l) + size(r)`).
+///
+/// Jumps only go forward (a function that calls itself last starts again
+/// with new arguments in its first registers and frees the others), so the
+/// registers read after each instruction are found in one pass from the
+/// end. Errors read nothing more: their messages show the values that the
+/// instruction that fails reads, and the debugger only shows the local
+/// names of code prepared for it (with `Stop`), which keeps every `Move`.
+fn last_uses(c: &mut Chunk) {
+    let n = c.ops.len();
+    let words = c.regs.div_ceil(64).max(1);
+    // The registers read by the instruction `i` or after it: `n` sets of `words` words.
+    let mut live = vec![0u64; (n + 1) * words];
+    for i in (0..n).rev() {
+        let op = c.ops[i];
+        let (head, tail) = live.split_at_mut((i + 1) * words);
+        let here = &mut head[i * words..];
+        // What runs next: the next instruction, the target of a jump.
+        let next = |pc: usize| &tail[(pc - i - 1) * words..(pc - i) * words];
+        let goes_on = !matches!(
+            op,
+            Op::Return { .. }
+                | Op::TailCall { .. }
+                | Op::TailCallGlobal { .. }
+                | Op::TailCallSibling { .. }
+                | Op::TailCallMethod { .. }
+                | Op::NoCase { .. }
+                | Op::NoClause
+                | Op::Jump { .. }
+        );
+        if goes_on && i + 1 < n {
+            here.copy_from_slice(next(i + 1));
+        }
+        let target = match op {
+            Op::Jump { to } | Op::JumpIf { to, .. } | Op::JumpCmp { to, .. } | Op::JumpCmpInt { to, .. } => Some(to),
+            Op::Match { fail, .. } | Op::MatchCtor { fail, .. } => Some(fail),
+            _ => None,
+        };
+        if let Some(to) = target {
+            let to = to as usize;
+            if to <= i {
+                // Not expected: then every value is copied, as before.
+                return;
+            }
+            for (w, x) in here.iter_mut().zip(next(to)) {
+                *w |= x;
+            }
+        }
+        // `Move` turns into `Take` when nothing after it reads its source.
+        if let Op::Move { dst, src } = op {
+            if here[src as usize / 64] & 1 << (src % 64) == 0 {
+                c.ops[i] = Op::Take { dst, src };
+            }
+        }
+        let read = |here: &mut [u64], r: Reg| here[r as usize / 64] |= 1 << (r % 64);
+        let range = |here: &mut [u64], from: Reg, len: u32| (from..from + len).for_each(|r| read(here, r));
+        match op {
+            Op::Move { src, .. } | Op::Take { src, .. } => read(here, src),
+            Op::Const { .. }
+            | Op::Captured { .. }
+            | Op::Global { .. }
+            | Op::Sibling { .. }
+            | Op::SetSelf { .. }
+            | Op::ListNew { .. }
+            | Op::RecordNew { .. }
+            | Op::Jump { .. } => {}
+            Op::Closure { f, .. } => c.lambdas[f as usize].1.captures.iter().for_each(|cap| {
+                if let crate::compile::Capture::Local(slot) = cap {
+                    read(here, *slot);
+                }
+            }),
+            Op::Group { g } => {
+                for s in c.groups[g as usize].group.iter() {
+                    for cap in &s.code.captures {
+                        if let crate::compile::Capture::Local(slot) = cap {
+                            read(here, *slot);
+                        }
+                    }
+                }
+            }
+            Op::Binary { a, b, .. }
+            | Op::Add { a, b, .. }
+            | Op::Index { obj: a, idx: b, .. }
+            | Op::Range { a, b, .. }
+            | Op::JumpCmp { a, b, .. } => {
+                read(here, a);
+                read(here, b);
+            }
+            Op::BinaryInt { a, .. }
+            | Op::AddInt { a, .. }
+            | Op::SubInt { a, .. }
+            | Op::Unary { src: a, .. }
+            | Op::Try { src: a, .. }
+            | Op::ListFrom { src: a, .. }
+            | Op::ListCheck { dst: a }
+            | Op::JumpIf { cond: a, .. }
+            | Op::JumpCmpInt { a, .. }
+            | Op::Match { src: a, .. }
+            | Op::MatchCtor { src: a, .. }
+            | Op::Let { src: a, .. }
+            | Op::NoCase { src: a }
+            | Op::Return { src: a } => read(here, a),
+            Op::ListPush { dst, src }
+            | Op::ListSpread { dst, src }
+            | Op::RecordSet { dst, src, .. }
+            | Op::RecordSpread { dst, src, .. }
+            | Op::TextVal { dst, src, .. } => {
+                read(here, dst);
+                read(here, src);
+            }
+            Op::TextLit { dst, .. } => read(here, dst),
+            Op::Field { src, site, .. } => {
+                read(here, src);
+                if let Callee::Local(r) = c.fields[site as usize].func {
+                    read(here, r);
+                }
+            }
+            Op::List { first, n, .. } => range(here, first, n),
+            Op::Record { shape, first, .. } => range(here, first, c.shapes[shape as usize].len() as u32),
+            Op::RecordSets { dst, site } => {
+                read(here, dst);
+                let u = &c.updates[site as usize];
+                range(here, u.first, u.keys.len() as u32);
+            }
+            Op::Call { f, argc, .. } | Op::TailCall { f, argc, .. } => range(here, f, argc + 1),
+            Op::CallGlobal { site, .. } | Op::TailCallGlobal { site, .. } => {
+                let s = &c.calls[site as usize];
+                range(here, s.args, s.argc);
+            }
+            Op::CallSibling { site, .. } | Op::TailCallSibling { site, .. } => {
+                let s = &c.siblings[site as usize];
+                range(here, s.args, s.argc);
+            }
+            Op::MethodFn { site, f } => {
+                read(here, f + 1);
+                if let Callee::Local(r) = c.methods[site as usize].func {
+                    read(here, r);
+                }
+            }
+            Op::CallMethod { site, f, .. } | Op::TailCallMethod { site, f, .. } => range(here, f, c.methods[site as usize].argc + 2),
+            // Every register: the arguments shown by the error, the names
+            // shown by the debugger.
+            Op::NoClause | Op::Stop { .. } => here.fill(u64::MAX),
+        }
+    }
 }
 
 struct Gen {
@@ -87,29 +234,6 @@ fn small_int(n: &Node) -> Option<i32> {
 
 fn is_comparison(op: BinOp) -> bool {
     matches!(op, BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge)
-}
-
-/// Whether evaluating `n` may read the slot `slot` of the frame (yes, when
-/// it is not sure).
-fn may_read(n: &Node, slot: u32) -> bool {
-    match &n.kind {
-        Kind::Const(_) | Kind::Captured(_) | Kind::Sibling(_) | Kind::Global(..) => false,
-        Kind::Local(s) => *s == slot,
-        Kind::Unary(_, x) | Kind::Try(x) => may_read(x, slot),
-        Kind::Binary(_, a, b, _) | Kind::Logic(_, a, b) | Kind::Index(a, b) | Kind::Range(a, b) => may_read(a, slot) || may_read(b, slot),
-        Kind::If(c, a, b) => may_read(c, slot) || may_read(a, slot) || may_read(b, slot),
-        Kind::Field(obj, _, _, func) => may_read(obj, slot) || may_read(func, slot),
-        Kind::Call(callee, args) => may_read(callee, slot) || args.iter().any(|a| may_read(a, slot)),
-        Kind::SiblingCall(_, args) => args.iter().any(|a| may_read(a, slot)),
-        Kind::Template(parts) => parts.iter().any(|p| matches!(p, Part::Expr(x) if may_read(x, slot))),
-        Kind::List(items) => items.iter().any(|it| match it {
-            Item::One(x) | Item::Spread(x) => may_read(x, slot),
-        }),
-        Kind::NewRecord(_, values) => values.iter().any(|x| may_read(x, slot)),
-        // Closures capture values from the frame, blocks and `match` give
-        // names theirs: not looked into.
-        Kind::Record(_) | Kind::Lambda(..) | Kind::Method(_) | Kind::Match(..) | Kind::Block(..) => true,
-    }
 }
 
 /// A call (or a method call) whose result must be true or false when it
@@ -476,7 +600,10 @@ impl Gen {
                 None
             }
         };
-        self.args(args, dst.is_none());
+        for a in args {
+            let r = self.temp();
+            self.expr(a, r);
+        }
         let argc = u32::try_from(args.len()).expect("fewer than 4 billion arguments");
         match (dst, global) {
             (Some(dst), None) => self.emit(Op::Call { dst, f, argc }, span),
@@ -492,26 +619,13 @@ impl Gen {
         };
     }
 
-    /// The arguments of a call, each in a new register. In tail position
-    /// (`last`), the frame ends with the call: a local name that no later
-    /// argument reads is taken from its slot rather than copied, which
-    /// saves counting a reference to its value and freeing it again.
-    fn args(&mut self, args: &[Node], last: bool) {
-        for (i, a) in args.iter().enumerate() {
-            let r = self.temp();
-            match a.kind {
-                Kind::Local(slot) if last && !args[i + 1..].iter().any(|b| may_read(b, slot)) => {
-                    self.emit(Op::Take { dst: r, src: slot }, a.span);
-                }
-                _ => self.expr(a, r),
-            }
-        }
-    }
-
     /// A call of the function number `i` of the group of the running function.
     fn sibling_call(&mut self, i: u32, args: &[Node], dst: Option<Reg>, test: bool, span: Span) {
         let first = self.next;
-        self.args(args, dst.is_none());
+        for a in args {
+            let r = self.temp();
+            self.expr(a, r);
+        }
         let argc = u32::try_from(args.len()).expect("fewer than 4 billion arguments");
         let site = Gen::index(&mut self.c.siblings, SiblingSite { i, args: first, argc });
         match dst {
