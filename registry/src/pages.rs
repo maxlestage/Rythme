@@ -23,7 +23,7 @@ pub const AUTH_JS: &str = include_str!("../assets/auth.js");
 /// The fonts of the website of Rythme.
 const FONTS: &str = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap";
 /// The website of Rythme.
-const RYTHME_SITE: &str = "https://rythme-6d6a3aaac0c6.herokuapp.com";
+const RYTHME_SITE: &str = "https://rythme-vy05.onrender.com";
 /// The installers of Rythme, on Cloudflare R2.
 const INSTALL_SH: &str = "https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh";
 
