@@ -22,7 +22,7 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 14. Tests are part of the language: `test "name" = assert_eq(actual expected)`, run by `rythme test`.
 15. Several files: `use geometry` (the file `geometry.ry`), then `geometry.area(2)`. Names starting with `_` stay private to their file. No `import`.
 16. Comments start with `#`; `##` above a function or a type documents it.
-17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print x y`. Keep one where the next element starts with `-`, `[`, `(` or `..` and would otherwise continue the one before: `[x, -1]`, `[xs, [0]]`, `[0 ..rest]`. Values are shown the same way, as they are written in code: `print([1 2])` shows `[1 2]`, `print([1, -2])` shows `[1, -2]`.
+17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print x y`. A space separates the elements, with or without commas: a `-`, `[`, `(` or `..` after a space starts a new one. `[x -1]` is two values and `[x - 1]` or `[x-1]` one; `[xs [0]]` is two lists and `[xs[0]]` an index; `f(g (x))` gives `f` two arguments and `f(g(x))` one; `[0 ..rest]` inserts a list. Elsewhere (`y = x -1`) it is one value, with a warning (W012): write `x - 1`, `xs[0]`, `f(x)`. Values are shown the same way, as they are written in code, without commas: `print([1 2])` shows `[1 2]`, `print([1 -2])` shows `[1 -2]`.
 
 ## The language by example
 
@@ -82,11 +82,11 @@ Several definitions of a function are tried in order (patterns as parameters, `i
 
 ```rythme
 xs = [3 1 2]
-print(xs[0] xs[-1] len(xs) xs + [9] [0, ..xs])
+print(xs[0] xs[-1] len(xs) xs + [9] [0 ..xs])
 print(xs |> map(fn(x) = x * 10) |> sort)
 print(xs.filter(fn(x) = x > 1).sum)
 print(fold(xs 0 fn(acc x) = acc + x))
-print(1..5, (1..10).step_by(3))
+print(1..5 (1..10).step_by(3))
 squares = xs.map do |x| x * x end
 print(squares)
 xs.each do |x|
@@ -784,6 +784,7 @@ Every diagnostic has a stable code; `rythme explain CODE` gives the long explana
 - W009: A function shown instead of its value
 - W010: Ranges that overlap
 - W011: Index or subtraction instead of a call
+- W012: A space between values
 
 ## Commands for the loop
 

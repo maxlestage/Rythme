@@ -1205,7 +1205,7 @@ Methods are functions
   a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
-  a.at(-1)                       get(a, -1) (an Option), last(a)
+  a.at(-1)                       get(a -1) (an Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
   new Set(a), s.has(x)           set(a), contains(s x)
@@ -1282,7 +1282,7 @@ Les méthodes sont des fonctions
   a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
-  a.at(-1)                       get(a, -1) (une Option), last(a)
+  a.at(-1)                       get(a -1) (une Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
   new Set(a), s.has(x)           set(a), contains(s x)
@@ -1714,6 +1714,7 @@ Notions
   name = "Ada"                   # a name for a value; it never changes
   "Hello {name}!"                # a text; {...} inserts a value
   [1 2 3]   1..5                 # lists; 1..5 is [1 2 3 4 5]
+  [1 -2]   [x - 1]               # a space separates values: two numbers, one subtraction
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
@@ -1817,6 +1818,7 @@ Values
   true   false                   booleans (Bool)
   :ok   :error                   symbols (Symbol): a name used as a value
   [1 2 3]                        lists; commas are optional, as in REBOL
+  [1 -2]   [x - 1]               a space separates values: two numbers, one subtraction
   {name: "Ada" age: 36}          records
   Some(3)   None                 a value that may be missing (Option)
   Ok(3)   Err("oops")            a result that may fail (Result)
@@ -1901,6 +1903,7 @@ Valeurs
   true   false                   booléens (Bool)
   :ok   :erreur                  symboles (Symbol) : un nom utilisé comme valeur
   [1 2 3]                        listes ; les virgules sont facultatives, comme en REBOL
+  [1 -2]   [x - 1]               une espace sépare les valeurs : deux nombres, une soustraction
   {nom: "Ada" age: 36}           enregistrements
   Some(3)   None                 une valeur qui peut manquer (Option)
   Ok(3)   Err("oups")            un résultat qui peut échouer (Result)
@@ -2080,6 +2083,7 @@ const LISTS_EN: &str = r#"LISTS
   1..5                           # [1 2 3 4 5]
   [0 ..numbers]                 # [0 3 1 2]   (.. inserts a whole list)
   numbers + [9]                  # [3 1 2 9]
+  [1 -2 numbers[0]]              # [1 -2 3]: a space separates values; x - 1 subtracts
 
 Work on the whole list (no loops needed)
   map(numbers fn(x) = x * 10)            # [30 10 20]
@@ -2101,7 +2105,7 @@ Safe access (never an error)
 "Change" a list: you get a new list, the old one stays the same
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
-  remove_at(numbers, -1)         # [3 1]
+  remove_at(numbers -1)          # [3 1]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -2125,6 +2129,7 @@ const LISTS_FR: &str = r#"LISTES
   1..5                           # [1 2 3 4 5]
   [0 ..nombres]                 # [0 3 1 2]   (.. insère toute une liste)
   nombres + [9]                  # [3 1 2 9]
+  [1 -2 nombres[0]]              # [1 -2 3] : une espace sépare les valeurs ; x - 1 soustrait
 
 Travailler sur toute la liste (pas besoin de boucles)
   map(nombres fn(x) = x * 10)            # [30 10 20]
@@ -2146,7 +2151,7 @@ Accès sûr (jamais d'erreur)
 « Modifier » une liste : on obtient une nouvelle liste, l'ancienne ne change pas
   set_at(nombres 0 9)          # [9 1 2]
   insert_at(nombres 1 7)       # [3 7 1 2]
-  remove_at(nombres, -1)         # [3 1]
+  remove_at(nombres -1)          # [3 1]
 
 Des morceaux d'une liste
   take_while(nombres fn(x) = x > 2)      # [3]
@@ -3841,7 +3846,7 @@ The style
         | Circle(radius)
         | Rect(width height)
   - no commas between elements, as in REBOL: [1 2]   f(a b)   print x y;
-    one stays where the next element would continue the one before: [x, -1]
+    a space separates them: [x -1] is two values, [x - 1] one
   - a block written on one line stays on one line:
       xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
     on several lines, its statements go one level deeper than `do`
@@ -3881,7 +3886,7 @@ Le style
         | Cercle(rayon)
         | Rect(largeur hauteur)
   - pas de virgules entre les éléments, comme en REBOL : [1 2]   f(a b)   print x y ;
-    il en reste une où l'élément suivant continuerait le précédent : [x, -1]
+    une espace les sépare : [x -1] fait deux valeurs, [x - 1] une seule
   - un bloc écrit sur une ligne reste sur une ligne :
       xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
     sur plusieurs lignes, ses instructions vont un niveau plus loin que `do`
@@ -4934,6 +4939,56 @@ Faux :   fn montre(xs) = print(xs)
 Juste :  montre([1 2])
 Ou donnez un autre nom au paramètre : fn double(n) = n * 2"#,
         ),
+        "W012" => (
+            r#"W012 — A space between values
+
+In a list, a record, the arguments of a call or of a call without
+parentheses, a space separates the values, with or without commas: a
+space before `-x`, `[` or `(` starts a new value. `[1 -2]` is two numbers,
+`[[1] [2]]` two lists, `[f (x)]` a function and a value. Without the
+space, or with spaces on both sides of `-`, it is one value: `x - 1`,
+`x-1`, `xs[0]`, `f(x)`.
+
+Elsewhere there is only one value: `y = x -1` subtracts, `xs [0]` is an
+index and `f (x)` a call, but they look like two values. `rythme fix`
+writes them `x - 1`, `xs[0]` and `f(x)`.
+
+In a list or a call, the warning points at a function followed by a value
+in parentheses, surely a call written with a space, and at a space that
+separates two values where the others are separated by commas: before
+Rythme 2.2, `[x -1, 2]` subtracted.
+
+Wrong:   y = x -1                    # W012: subtracts, looks like two values
+         print([f (2)])              # W012: f is not called
+         total = sum([a -b, c])      # W012: three values
+Right:   y = x - 1
+         print([f(2)])
+         total = sum([a - b, c])"#,
+            r#"W012 — Une espace entre des valeurs
+
+Dans une liste, un enregistrement, les arguments d'un appel ou d'un appel
+sans parenthèses, une espace sépare les valeurs, avec ou sans virgules :
+une espace avant `-x`, `[` ou `(` commence une nouvelle valeur. `[1 -2]`
+fait deux nombres, `[[1] [2]]` deux listes, `[f (x)]` une fonction et une
+valeur. Sans l'espace, ou avec des espaces des deux côtés de `-`, c'est une
+seule valeur : `x - 1`, `x-1`, `xs[0]`, `f(x)`.
+
+Ailleurs, il n'y a qu'une valeur : `y = x -1` soustrait, `xs [0]` est un
+indice et `f (x)` un appel, mais ils ressemblent à deux valeurs.
+`rythme fix` les écrit `x - 1`, `xs[0]` et `f(x)`.
+
+Dans une liste ou un appel, l'avertissement montre une fonction suivie
+d'une valeur entre parenthèses, sûrement un appel écrit avec une espace, et
+une espace qui sépare deux valeurs là où les autres sont séparées par des
+virgules : avant Rythme 2.2, `[x -1, 2]` soustrayait.
+
+Faux :   y = x -1                    # W012 : soustrait, ressemble à deux valeurs
+         print([f (2)])              # W012 : f n'est pas appelée
+         total = sum([a -b, c])      # W012 : trois valeurs
+Juste :  y = x - 1
+         print([f(2)])
+         total = sum([a - b, c])"#,
+        ),
         _ => return None,
     })
 }
@@ -4957,5 +5012,5 @@ pub fn fixed_texts() -> Vec<&'static str> {
 pub const CODES: &[&str] = &[
     "E001", "E002", "E003", "E004", "E005", "E006", "E007", "E008", "E009", "E010", "E011", "E012", "E013", "E014", "E015", "E016", "E017",
     "E018", "E019", "E020", "E021", "E022", "E023", "E024", "E025", "E026", "E027", "W001", "W002", "W003", "W004", "W005", "W006", "W007",
-    "W008", "W009", "W010", "W011",
+    "W008", "W009", "W010", "W011", "W012",
 ];

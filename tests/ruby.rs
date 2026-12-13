@@ -65,7 +65,7 @@ fn blocks_are_the_last_argument_of_a_call() {
     ok("print(\"{[1 2].map { |x| x * 3 }}\")", "[3 6]");
     ok("print(len([1 2].filter do |x| x > 1 end))", "1");
     // A block is a function: a pipe step too.
-    ok("print([1 2] |> map do |x| -x end)", "[-1, -2]");
+    ok("print([1 2] |> map do |x| -x end)", "[-1 -2]");
 }
 
 #[test]
@@ -312,12 +312,12 @@ fn calls_without_parentheses_and_values_that_look_like_them() {
     // `-` after a space and right before a number or a name, and `[` after a
     // space: a call when the name is not a value of the code...
     ok("print -1\nprint [1 2]\nfn show(v) = print(v)\nshow -5\nshow [0]", "-1\n[1 2]\n-5\n[0]");
-    // Not inside an argument: there, a name and `-` subtract.
-    let r = fails("fn neg(v) = -v\nprint neg -5", "E005");
-    assert!(r.stderr.contains("to call `neg`, write `neg(-x)`"), "{}", r.stderr);
+    // The arguments are a sequence: a space before `-x` starts a new one.
+    let r = warns("fn neg(v) = -v\nprint neg -5", "W009");
+    assert_eq!(r.stdout, "<fn neg> -5\n");
     // ...but a subtraction or an index when it is, as before.
     ok("fn dec(n) = do\n  n -1\nend\nfn first(xs) = do\n  xs [0]\nend\nprint dec(5), first([4 5])", "4 4");
-    ok("x = 10\nxs = [7]\nprint x -1, xs [0]\nprint x - 1, x-1", "9 7\n9 9");
+    ok("x = 10\nxs = [7]\nprint x -1, xs [0]\nprint x - 1, x-1", "10 -1 [7] [0]\n9 9");
     // Parameters, block parameters, names of patterns and `=` all make values.
     ok("fn f(g) = do\n  g -1\nend\nprint f(5)", "4");
     ok("[5].each do |v| print(do\n  v -1\nend) end", "4");
@@ -348,7 +348,8 @@ fn calls_without_parentheses_are_checked_and_explained() {
     // The formatter keeps them as they are written.
     let fmt = |code: &str| rythme::format::format(code).unwrap_or_else(|d| panic!("{code}: {}", d[0].render(false)));
     assert_eq!(fmt("print  \"a\"\nprint(1)\nprint 1 ,2\n"), "print \"a\"\nprint(1)\nprint 1 2\n");
-    assert_eq!(fmt("x = 1\nprint x -1\nxs = [x]\nprint xs [0]\n"), "x = 1\nprint x - 1\nxs = [x]\nprint xs[0]\n");
+    // Its arguments are a sequence: `print x -1` gives two.
+    assert_eq!(fmt("x = 1\nprint x -1\nxs = [x]\nprint xs [0]\n"), "x = 1\nprint x -1\nxs = [x]\nprint xs [0]\n");
     let r = rythme(&["help", "ruby"]);
     assert!(r.stdout.contains("print \"hi\"   print x y") && r.stdout.contains("Calls without parentheses"), "{}", r.stdout);
     let r = common::rythme_lang("fr", &["help", "ruby"]);
@@ -381,11 +382,14 @@ fn calls_without_parentheses_in_results() {
 
 #[test]
 fn values_in_results_keep_their_meaning() {
-    // `-` and `[` after a value: a subtraction and an index, as before.
-    ok("x = 10\nxs = [7]\nprint(if x > 5 then x -1 else xs [0])", "9");
+    // `-` and `[` after a value: a subtraction and an index, as before,
+    // except where a value may end in a sequence (`else xs [0]`: two values).
+    ok("x = 10\nxs = [7]\nprint(if x > 5 then x -1 else xs [0])", "9 [0]");
     ok("fn f(n) = n -1\nprint f(5)", "4");
     ok("fn f(xs) = match xs\n  [_, ..] -> xs [0]\n  _ -> 0\nend\nprint f([4])", "4");
-    ok("print([5].map { |v| v -1 }, [[6]].map(fn(v) = v [0]))", "[4] [6]");
+    ok("print([5].map { |v| v -1 }, [[6]].map(fn(v) = v[0]))", "[4] [6]");
+    let r = fails("print([[6]].map(fn(v) = v [0]))", "E004");
+    assert!(r.stderr.contains("`fn(v) = v [0]` gives two arguments"), "{}", r.stderr);
     let r = fails("double = fn(v) = v * 2\nf = fn(v) = double -3", "E005");
     assert!(r.stderr.contains("to call `double`, write `double(-x)`"), "{}", r.stderr);
     // A name that is not a value: a call, as at the start of a statement.
@@ -430,7 +434,7 @@ fn a_name_given_a_value_elsewhere_is_not_called_without_parentheses() {
     let r = fails("fn show(xs) = print(xs)\nfn twice(show) = show * 2\nshow [1 2]", "E001");
     assert!(r.stderr.contains("`show` is read as a value here, not called, because the code gives it a value (line 2)"), "{}", r.stderr);
     // Where the name is a value, or has none in the file, nothing is said.
-    ok("xs = [7 8]\nfn f(x) = x -1\nprint(xs [0], f(3))\nprint [1 2]\nprint -1", "7 2\n[1 2]\n-1");
+    ok("xs = [7 8]\nfn f(x) = x -1\nprint(xs [0], f(3))\nprint [1 2]\nprint -1", "[7 8] [0] 2\n[1 2]\n-1");
     let r = rythme(&["-e", "xs = [7 8]\nfn first(xs) = xs [0]\nprint(first(xs))"]);
     assert_eq!(r.stdout, "7\n");
     assert!(!r.stderr.contains("W011"), "{}", r.stderr);

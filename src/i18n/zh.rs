@@ -405,6 +405,32 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("fails every time", "每次都失败"),
         ("defined here", "在这里定义"),
         ("from how `{name}` uses `{p}`, it needs: `{sig}`", "从 `{name}` 使用 `{p}` 的方式来看，它需要：`{sig}`"),
+        // src/check/spaces.rs
+        ("`{s} ({arg})` is two values here", "`{s} ({arg})` 在这里是两个值"),
+        ("`{s}` is not called", "`{s}` 没有被调用"),
+        ("to call `{s}`, write `{s}({arg})`, without a space", "要调用 `{s}`，请写 `{s}({arg})`，不要空格"),
+        ("to subtract, write `{one}`", "要做减法，请写 `{one}`"),
+        ("for an index, write `{one}`", "要取索引，请写 `{one}`"),
+        ("for a call, write `{one}`", "要调用，请写 `{one}`"),
+        ("for a range, write `{one}`", "要写区间，请写 `{one}`"),
+        ("`{shown}` is two values here", "`{shown}` 在这里是两个值"),
+        ("a space before `{two}` separates them", "`{two}` 前面的空格把它们分开了"),
+        ("{one}; to keep two values, separate them with a comma, like the others", "{one}；要保留两个值，请像其他值一样用逗号分开"),
+        ("this `-` subtracts", "这个 `-` 是减法"),
+        ("written like a negative number", "写得像一个负数"),
+        ("write a space after `-` too: `{one}`; for two values, put them in a list: `[{two}]`", "在 `-` 后面也加一个空格：`{one}`；如果是两个值，请把它们放进列表：`[{two}]`"),
+        ("Add a space after `-`", "在 `-` 后面加一个空格"),
+        ("this `[` takes an element of the value before it", "这个 `[` 取前面那个值的一个元素"),
+        ("an index, written like a new list", "一个索引，写得像一个新列表"),
+        ("write the index without a space: `{one}`", "索引不要加空格：`{one}`"),
+        ("Remove the space", "删除空格"),
+        ("this `(` calls `{name}`", "这个 `(` 调用了 `{name}`"),
+        ("a call, written like a new value", "一个调用，写得像一个新值"),
+        ("write the call without a space: `{name}(...)`", "调用不要加空格：`{name}(...)`"),
+        ("`{shown}` gives two arguments: a space before `-`, `[` or `(` starts a new value; for one, write `{one}`", "`{shown}` 给出两个参数：`-`、`[` 或 `(` 前面的空格开始一个新值；如果只要一个，请写 `{one}`"),
+        ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "在列表、记录或调用的参数中，`-x`、`[` 或 `(` 前面的空格开始一个新值：`[1 -2]` 是两个数，`[x - 1]` 是一个"),
+        // src/parser.rs
+        ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "要调用 `{f}`，请写 `{f}(...)`，不要空格：在列表或调用的参数中，`(` 前面的空格开始一个新值"),
         // src/check.rs
         ("`{s} [...]` is read as an index, not as a call", "`{s} [...]` 被读作索引，而不是调用"),
         ("to call `{s}`, put its argument in parentheses: `{s}([...])`; for an index, write `{s}[...]` without a space", "要调用 `{s}`，请把参数放进括号：`{s}([...])`；要取索引，请写 `{s}[...]`，不加空格"),
@@ -1910,6 +1936,7 @@ Values
   true   false                   booleans (Bool)
   :ok   :error                   symbols (Symbol): a name used as a value
   [1 2 3]                        lists; commas are optional, as in REBOL
+  [1 -2]   [x - 1]               a space separates values: two numbers, one subtraction
   {name: "Ada" age: 36}          records
   Some(3)   None                 a value that may be missing (Option)
   Ok(3)   Err("oops")            a result that may fail (Result)
@@ -1993,6 +2020,7 @@ Comments
   true   false                   布尔值（Bool）
   :ok   :error                   符号（Symbol）：当作值使用的名字
   [1 2 3]                        列表；逗号可以省略，就像 REBOL
+  [1 -2]   [x - 1]               空格分隔值：两个数，一个减法
   {name: "Ada" age: 36}          记录
   Some(3)   None                 可能缺失的值（Option）
   Ok(3)   Err("oops")            可能失败的结果（Result）
@@ -2172,6 +2200,7 @@ Recursion without limit
   1..5                           # [1 2 3 4 5]
   [0 ..numbers]                 # [0 3 1 2]   (.. inserts a whole list)
   numbers + [9]                  # [3 1 2 9]
+  [1 -2 numbers[0]]              # [1 -2 3]: a space separates values; x - 1 subtracts
 
 Work on the whole list (no loops needed)
   map(numbers fn(x) = x * 10)            # [30 10 20]
@@ -2193,7 +2222,7 @@ Safe access (never an error)
 "Change" a list: you get a new list, the old one stays the same
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
-  remove_at(numbers, -1)         # [3 1]
+  remove_at(numbers -1)          # [3 1]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -2216,6 +2245,7 @@ All the functions: rythme help builtins"#,
   1..5                           # [1 2 3 4 5]
   [0 ..numbers]                 # [0 3 1 2]   （.. 插入整个列表）
   numbers + [9]                  # [3 1 2 9]
+  [1 -2 numbers[0]]              # [1 -2 3]：空格分隔值；x - 1 是减法
 
 处理整个列表（不需要循环）
   map(numbers fn(x) = x * 10)            # [30 10 20]
@@ -2237,7 +2267,7 @@ All the functions: rythme help builtins"#,
 “修改”列表：你会得到一个新列表，旧列表保持不变
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
-  remove_at(numbers, -1)         # [3 1]
+  remove_at(numbers -1)          # [3 1]
 
 列表的片段
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -3156,7 +3186,7 @@ The style
         | Circle(radius)
         | Rect(width height)
   - no commas between elements, as in REBOL: [1 2]   f(a b)   print x y;
-    one stays where the next element would continue the one before: [x, -1]
+    a space separates them: [x -1] is two values, [x - 1] one
   - a block written on one line stays on one line:
       xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
     on several lines, its statements go one level deeper than `do`
@@ -3193,7 +3223,7 @@ a syntax error is left as it is, and the error is shown."#,
         | Circle(radius)
         | Rect(width height)
   - 像 REBOL 一样，元素之间不写逗号：[1 2]   f(a b)   print x y；
-    只有下一个元素会接到前一个元素上时才保留一个：[x, -1]
+    空格分隔它们：[x -1] 是两个值，[x - 1] 是一个
   - 写在一行的代码块保持在一行：
       xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
     写成多行时，其中的语句比 `do` 深一级
@@ -3637,7 +3667,7 @@ Methods are functions
   a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
-  a.at(-1)                       get(a, -1) (an Option), last(a)
+  a.at(-1)                       get(a -1) (an Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
   new Set(a), s.has(x)           set(a), contains(s x)
@@ -3712,7 +3742,7 @@ Rythme 看起来像没有陷阱的现代 JavaScript：每个值都是永远不�
   a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
-  a.at(-1)                       get(a, -1)（一个 Option）, last(a)
+  a.at(-1)                       get(a -1)（一个 Option）, last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
   new Set(a), s.has(x)           set(a), contains(s x)
@@ -4582,6 +4612,52 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
          show [1 2]                  # W011：对函数取索引
 正确：   show([1 2])
 或者给参数换个名字：fn twice(n) = n * 2"#,
+        ),
+        (
+            r#"W012 — A space between values
+
+In a list, a record, the arguments of a call or of a call without
+parentheses, a space separates the values, with or without commas: a
+space before `-x`, `[` or `(` starts a new value. `[1 -2]` is two numbers,
+`[[1] [2]]` two lists, `[f (x)]` a function and a value. Without the
+space, or with spaces on both sides of `-`, it is one value: `x - 1`,
+`x-1`, `xs[0]`, `f(x)`.
+
+Elsewhere there is only one value: `y = x -1` subtracts, `xs [0]` is an
+index and `f (x)` a call, but they look like two values. `rythme fix`
+writes them `x - 1`, `xs[0]` and `f(x)`.
+
+In a list or a call, the warning points at a function followed by a value
+in parentheses, surely a call written with a space, and at a space that
+separates two values where the others are separated by commas: before
+Rythme 2.2, `[x -1, 2]` subtracted.
+
+Wrong:   y = x -1                    # W012: subtracts, looks like two values
+         print([f (2)])              # W012: f is not called
+         total = sum([a -b, c])      # W012: three values
+Right:   y = x - 1
+         print([f(2)])
+         total = sum([a - b, c])"#,
+            r#"W012 — 值之间的空格
+
+在列表、记录、调用的参数或不带括号的调用的参数中，空格分隔各个值，
+不管有没有逗号：`-x`、`[` 或 `(` 前面的空格开始一个新值。`[1 -2]` 是两个数，
+`[[1] [2]]` 是两个列表，`[f (x)]` 是一个函数和一个值。没有空格，或者 `-`
+两边都有空格时，就是一个值：`x - 1`、`x-1`、`xs[0]`、`f(x)`。
+
+在其他地方只有一个值：`y = x -1` 是减法，`xs [0]` 是索引，`f (x)` 是调用，
+但它们看起来像两个值。`rythme fix` 会把它们写成 `x - 1`、`xs[0]` 和 `f(x)`。
+
+在列表或调用中，这个警告会指出后面跟着括号里的值的函数（这多半是一个
+写了空格的调用），以及在其他值都用逗号分隔时分隔两个值的空格：在
+Rythme 2.2 之前，`[x -1, 2]` 是减法。
+
+错误：   y = x -1                    # W012：减法，看起来像两个值
+         print([f (2)])              # W012：f 没有被调用
+         total = sum([a -b, c])      # W012：三个值
+正确：   y = x - 1
+         print([f(2)])
+         total = sum([a - b, c])"#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "定义一个函数：`fn name(x) = expression`，或者把函数体写在后面几行，并以 `end` 结束。没有名字的 `fn(x) = x * 2` 是匿名函数。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "写在 `fn` 前面，位于文件的最外层：`async fn name(x) = ...` 定义一个函数，调用它会立即启动它并给出一个 Task；`await task` 给出它的结果。任务在其他核心上同时运行：先启动几个，再等待它们。`async` 只有在 `fn` 前面才是关键字；在别处它是一个普通的名字。"),
@@ -11117,6 +11193,7 @@ Notions
   name = "Ada"                   # a name for a value; it never changes
   "Hello {name}!"                # a text; {...} inserts a value
   [1 2 3]   1..5                 # lists; 1..5 is [1 2 3 4 5]
+  [1 -2]   [x - 1]               # a space separates values: two numbers, one subtraction
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
@@ -11167,6 +11244,7 @@ Lists
   name = "Ada"                   # 给一个值起名字；它永远不变
   "Hello {name}!"                # 文本；{...} 插入一个值
   [1 2 3]   1..5                 # 列表；1..5 就是 [1 2 3 4 5]
+  [1 -2]   [x - 1]               # 空格分隔值：两个数，一个减法
   {name: "Ada" age: 36}          # 记录；person.age 读取一个字段
   fn double(x) = x * 2           # 函数；最后一个值就是它的结果
   [1 2 3] |> map(double)         # |> 把值传下去：map([1 2 3] double)

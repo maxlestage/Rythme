@@ -517,7 +517,7 @@ fn tools() -> Vec<Json> {
         tool(
             "explain",
             "Explain an error code",
-            "The long explanation of an error or warning code (E001...E027, W001...W011), with wrong and right examples. Without a code: the list of all codes with their titles.",
+            "The long explanation of an error or warning code (E001...E027, W001...W012), with wrong and right examples. Without a code: the list of all codes with their titles.",
             vec![("code", prop("string", "the code, like E005"))],
             &[],
         ),

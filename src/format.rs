@@ -13,9 +13,8 @@
 //!   first; a type written on several lines gets one variant per line, each
 //!   after `|`;
 //! - no commas between the elements of a bracket, as in REBOL (`[1 2 3]`,
-//!   `f(a b)`, `{name: "Ada" age: 36}`, `print x y`), except where the next
-//!   element would otherwise continue the one before (`[x, -1]`, `[a, [0]]`,
-//!   `[0, ..xs]`); never one after the last element;
+//!   `f(a b)`, `{name: "Ada" age: 36}`, `print x y`, `[x -1]`, `[a [0]]`,
+//!   `[0 ..xs]`); never one after the last element;
 //! - a block given to a call (`do |x| ... end`, `{ |x| ... }`) written on one
 //!   line stays on one line, with one space around its parts
 //!   (`xs.map do |x| x * 2 end`, `xs.map { |x| x * 2 }`); on several lines,
@@ -154,32 +153,19 @@ pub fn without_commas(code: &str) -> Option<String> {
 
 /// The commas of the code (their offsets, in order) that can be left out,
 /// as in REBOL: `[1 2]` is written `[1 2]`, `f(a, b)` `f(a b)`, `print x,
-/// y` `print x y`. A comma stays where the next element would otherwise
-/// continue the one before (`[x, -1]`, `[a, [0]]`, `[1, ..xs]`), unless the
-/// bracket is read without commas anyway, because an element there or in a
-/// bracket inside it follows without one: `[[1 2] [3 4]]`. After a call
-/// without parentheses, what follows is one more argument with or without
-/// a comma (`[fn(v) = puts v 2]` gives `v` and `2` to `puts`). A comma after
-/// the last element always goes.
+/// y` `print x y`. Among values a space separates as well as a comma
+/// (`[x, -1]` is `[x -1]`), so every comma goes, except after a call
+/// without parentheses, which takes what follows as one more argument with
+/// or without a comma (`[fn(v) = puts v, 2]`), and between parameters,
+/// patterns or types where the next one would continue the one before
+/// (`fn best(scores, :x)`). A comma after the last element always goes.
 fn needless_commas(code: &str) -> Option<Vec<u32>> {
     let (_, layout) = lexer::lex(code, UNSHOWN).and_then(parser::parse_with_layout).ok()?;
-    let brackets = &layout.brackets;
-    // A bracket is read without commas when one of its separators, or one of
-    // a bracket inside it, has its comma taken out without continuing the
-    // element before.
-    let loose = |b: &parser::Bracket| !b.free && b.seps.iter().any(|s| s.comma.is_some() && !s.trailing && !s.joins && !s.absorbs);
-    let mut starts: Vec<u32> = brackets.iter().filter(|b| loose(b)).map(|b| b.start).collect();
-    starts.sort_unstable();
     let mut drop = Vec::new();
-    for b in brackets {
-        let forced = b.free || {
-            // A loose bracket starts inside this one (or is this one).
-            let i = starts.partition_point(|&s| s < b.start);
-            starts.get(i).is_some_and(|&s| s <= b.end)
-        };
+    for b in &layout.brackets {
         for sep in &b.seps {
             let Some(at) = sep.comma else { continue };
-            let keep = !sep.trailing && (!forced || sep.absorbs || (sep.joins && (b.free || !b.values)));
+            let keep = !sep.trailing && (sep.absorbs || (sep.joins && !b.values));
             if !keep {
                 drop.push(at);
             }
@@ -435,10 +421,7 @@ enum Role {
 }
 
 fn space_between(a: Role, b: Role) -> bool {
-    // `- -x`, not `--x`.
-    if a == Role::Minus && b == Role::Minus {
-        return true;
-    }
+    // `--x`, never `- -x`: in a list, `[a - -x]` subtracts, `[a --x]` is two values.
     !matches!(b, Role::Close | Role::Comma | Role::Dot | Role::Question | Role::Call | Role::Range | Role::Colon)
         && !(a == Role::SpacedQuestion && b == Role::Call)
         && !matches!(a, Role::Open | Role::Call | Role::Dot | Role::Minus | Role::Spread | Role::Range)
@@ -2258,10 +2241,14 @@ mod tests {
     #[test]
     fn spaces() {
         gives("x=1+2*3\n", "x = 1 + 2 * 3\n");
-        gives("print( f (1 ,2) , [ 1,2 ] , { a : 1 , ..r } )\n", "print(f(1 2) [1 2] {a: 1, ..r})\n");
+        gives("print( f(1 ,2) , [ 1,2 ] , { a : 1 , ..r } )\n", "print(f(1 2) [1 2] {a: 1 ..r})\n");
+        // A space separates the values of a sequence: commas are never needed.
+        gives("x = [ 1 , -2 , [3] , (4) , ..xs ]\n", "x = [1 -2 [3] (4) ..xs]\n");
+        gives("x = [a - 1, a -1, a-1, xs[0], xs [0], f(1), f (1)]\n", "x = [a - 1 a -1 a - 1 xs[0] xs [0] f(1) f (1)]\n");
         gives("y = - x + -1 - - 2\n", "y = -x + -1 - -2\n");
-        gives("y = --x\n", "y = - -x\n");
-        gives("z = 1 .. 10\nw = [ p , .. rest ]\n", "z = 1..10\nw = [p, ..rest]\n");
+        gives("y = - -x\n", "y = --x\n");
+        same("xs = [a - -x a --x]\n");
+        gives("z = 1 .. 10\nw = [ p , .. rest ]\n", "z = 1..10\nw = [p ..rest]\n");
         gives("v = xs . map ( f ) [ 0 ] ?\n", "v = xs.map(f)[0]?\n");
         gives("f = fn ( x ) = not x and(x or  y)\n", "f = fn(x) = not x and (x or y)\n");
         gives("b = 2**-1\n", "b = 2 ** -1\n");
@@ -2306,8 +2293,9 @@ mod tests {
         gives("puts\"a\"\nprint  x ,y\n", "puts \"a\"\nprint x y\n");
         // The author's choice stays: with or without parentheses.
         same("puts(\"a\")\nputs \"a\"\n");
-        // Values: an index and a subtraction, written as such.
-        gives("xs = [1]\nputs xs [0]\nxs [0]\n", "xs = [1]\nputs xs[0]\nxs[0]\n");
+        // Its arguments are a sequence: `puts xs [0]` gives two. Elsewhere, an
+        // index and a subtraction are written as such.
+        gives("xs = [1]\nputs xs [0]\nxs [0]\n", "xs = [1]\nputs xs [0]\nxs[0]\n");
         gives("x = 1\nx -1\n", "x = 1\nx - 1\n");
         gives("each xs do |v|\nprint v\n  end\n", "each xs do |v|\n  print v\nend\n");
         // In results: branches, cases, the body after `=`.

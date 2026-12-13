@@ -38,10 +38,7 @@ pub fn parse_with_layout(lexed: Lexed) -> Fallible<(Vec<Item>, Layout)> {
         commands: HashSet::new(),
         command_ends: HashSet::new(),
         jux: false,
-        fallbacks: 0,
-        commaless: HashSet::new(),
         layout: Layout::default(),
-        split_wanted: false,
     };
     let items = p.program().map_err(|d| {
         let mut d = ternary(&p.toks, d);
@@ -479,20 +476,12 @@ struct Parser {
     commands: HashSet<Span>,
     /// Where those calls end, to know that one ends just before a comma.
     command_ends: HashSet<u32>,
-    /// Reading the elements of a bracket written without commas, as REBOL
-    /// does (`[1 2 3]`): a `[`, `(`, `-x` or `..x` after a space starts the
-    /// next element instead of continuing this one.
+    /// Reading the elements of a sequence (a list, the arguments of a call, a
+    /// record...): a `[`, `(`, `-x` or `..x` after a space starts the next
+    /// element instead of continuing this one (`[1 -2]`, `[[1] [2]]`).
     jux: bool,
-    /// How many brackets were read without commas so far: a bracket inside
-    /// which one was is read without commas too (see `comma_list`).
-    fallbacks: u32,
-    /// The brackets (by the position of their first element) known to be
-    /// written without commas, so that reading them again goes straight there.
-    commaless: HashSet<usize>,
     /// The brackets and their separators, for the formatter.
     layout: Layout,
-    /// An index failed where a list without commas would not have: `[a [1 2]]`.
-    split_wanted: bool,
 }
 
 /// What the formatter needs to know of the separators of a program: where a
@@ -514,9 +503,6 @@ pub struct Bracket {
     pub end: u32,
     /// Its elements are expressions, read with the rules of `jux`.
     pub values: bool,
-    /// Read the same with or without commas, never depending on the brackets
-    /// around (the parameters of a block, a list pattern).
-    pub free: bool,
     pub seps: Vec<Sep>,
 }
 
@@ -752,9 +738,21 @@ impl Parser {
         r
     }
 
-    /// In a bracket written without commas, does the token here start the
-    /// next element, after a space, rather than continue this one? `[a [0]]`,
-    /// `[a (b)]`, `[a -1]`, `[a ..b]` (a `-` or `..` touching what follows).
+    /// Reads a part of an element that a keyword closes (the condition of an
+    /// `if`, its `then` branch, what a `for` goes through): no element can
+    /// end there, so a space separates nothing (`[if x -1 > 0 then a else
+    /// b]` subtracts).
+    fn whole<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        let jux = std::mem::replace(&mut self.jux, false);
+        let r = f(self);
+        self.jux = jux;
+        r
+    }
+
+    /// In a sequence (a list, the arguments of a call...), does the token
+    /// here start the next element, after a space, rather than continue this
+    /// one? `[a [0]]`, `[a (b)]`, `[a -1]`, `[a ..b]` (a `-` or `..` touching
+    /// what follows).
     fn splits(&self) -> bool {
         if !self.jux {
             return false;
@@ -765,7 +763,7 @@ impl Parser {
         }
         match t.tok {
             Tok::LBracket | Tok::LParen => true,
-            Tok::Minus | Tok::DotDot => self.toks.get(self.pos + 1).is_some_and(|n| n.span.start == t.span.end),
+            Tok::Minus | Tok::DotDot => self.toks.get(self.pos + 1).is_some_and(|n| n.span.start == t.span.end && n.tok != Tok::Newline),
             _ => false,
         }
     }
@@ -1139,40 +1137,19 @@ impl Parser {
         self.value_spans.get(&name).map(|at| (name, self.toks[self.pos].span.start, *at))
     }
 
-    /// `a, b, c`: the arguments of a call without parentheses, up to the end
-    /// of the line (a new line may follow a comma).
-    /// The commas may be left out, as in REBOL (`print a b`): read as in
-    /// [`comma_list`](Self::comma_list), with commas first.
-    fn command_args(&mut self) -> Fallible<Vec<Expr>> {
-        let (pos, last, fallbacks, marks) = (self.pos, self.last, self.fallbacks, self.layout_marks());
-        if !self.commaless.contains(&pos) {
-            let wanted = std::mem::replace(&mut self.split_wanted, false);
-            let strict = self.command_items(false);
-            let split = std::mem::replace(&mut self.split_wanted, wanted);
-            match strict {
-                Ok(args) if self.fallbacks == fallbacks && !self.command_goes_on() => return Ok(args),
-                Err(d) if self.fallbacks == fallbacks && !split => return Err(d),
-                _ => {}
-            }
-            self.commaless.insert(pos);
-        }
-        self.pos = pos;
-        self.last = last;
-        self.layout_reset(marks);
-        let r = self.command_items(true);
-        self.fallbacks += 1;
-        r
-    }
-
     /// After the arguments of a call without parentheses, on the same line,
     /// the start of one more (a `do` block is given to the call).
     fn command_goes_on(&self) -> bool {
         starts_element(self.raw()) && !matches!(self.raw(), Tok::Do)
     }
 
-    fn command_items(&mut self, commaless: bool) -> Fallible<Vec<Expr>> {
+    /// `a b c`: the arguments of a call without parentheses, up to the end
+    /// of the line, a sequence like the elements of a list (see
+    /// [`comma_list`](Self::comma_list)): `print x -1` gives two arguments.
+    /// Commas may separate them (`print a, b`), and a new line may follow one.
+    fn command_args(&mut self) -> Fallible<Vec<Expr>> {
         let start = self.toks[self.pos].span.start;
-        let jux = std::mem::replace(&mut self.jux, commaless);
+        let jux = std::mem::replace(&mut self.jux, true);
         let r = (|| {
             let mut seps = Vec::new();
             let mut args = vec![self.expr()?];
@@ -1183,12 +1160,12 @@ impl Parser {
                     self.skip_newlines();
                     seps.push(Sep { comma: Some(comma.span.start), joins: joins(self.raw()), absorbs, trailing: false });
                     args.push(self.expr()?);
-                } else if commaless && self.command_goes_on() {
+                } else if self.command_goes_on() {
                     self.layout.implied.push(self.last.end);
                     seps.push(Sep { comma: None, joins: joins(self.raw()), absorbs, trailing: false });
                     args.push(self.expr()?);
                 } else {
-                    self.push_bracket(start, true, false, seps);
+                    self.push_bracket(start, true, seps);
                     return Ok(args);
                 }
             }
@@ -1846,8 +1823,9 @@ impl Parser {
     fn or_expr(&mut self) -> Fallible<Expr> {
         let mut l = self.and_expr()?;
         loop {
+            let key = self.key_follows();
             match self.peek_cont() {
-                Tok::Or => {
+                Tok::Or if !key => {
                     let op = self.take_cont();
                     self.skip_newlines();
                     let r = self.and_expr()?;
@@ -1859,11 +1837,22 @@ impl Parser {
         }
     }
 
+    /// Is the next token (past new lines that do not count) followed by `:`?
+    /// Then it is the name of the next field of a record, even a keyword that
+    /// would otherwise continue the value before: `{a: 1 and: 2}`, `{a:
+    /// Some(1) do: 2}`.
+    fn key_follows(&mut self) -> bool {
+        self.skip_soft();
+        let i = self.next_pos();
+        matches!(self.toks.get(i + 1).map(|t| &t.tok), Some(Tok::Colon))
+    }
+
     fn and_expr(&mut self) -> Fallible<Expr> {
         let mut l = self.not_expr()?;
         loop {
+            let key = self.key_follows();
             match self.peek_cont() {
-                Tok::And => {
+                Tok::And if !key => {
                     let op = self.take_cont();
                     self.skip_newlines();
                     let r = self.not_expr()?;
@@ -2019,7 +2008,7 @@ impl Parser {
                         let mut seps = Vec::new();
                         loop {
                             if p.eat(&Tok::Bar) {
-                                p.push_bracket(start, false, true, seps);
+                                p.push_bracket(start, false, seps);
                                 return Ok(params);
                             }
                             let param = p.deeper(|p| p.pattern_atom())?;
@@ -2036,7 +2025,7 @@ impl Parser {
                                 continue;
                             }
                             if p.eat(&Tok::Bar) {
-                                p.push_bracket(start, false, true, seps);
+                                p.push_bracket(start, false, seps);
                                 return Ok(params);
                             }
                             // `do |acc x|`: the parameters without commas.
@@ -2219,7 +2208,9 @@ impl Parser {
         loop {
             e = self.limit(e, self.last)?;
             // A block starts on the line of the call it is given to.
-            if (matches!(self.raw(), Tok::Do) && !self.no_do) || (matches!(self.raw(), Tok::LBrace) && self.block_follows()) {
+            let do_block =
+                matches!(self.raw(), Tok::Do) && !self.no_do && !matches!(self.toks.get(self.pos + 1).map(|t| &t.tok), Some(Tok::Colon));
+            if do_block || (matches!(self.raw(), Tok::LBrace) && self.block_follows()) {
                 if !matches!(e.kind, ExprKind::Call(..) | ExprKind::Method(..) | ExprKind::Field(..) | ExprKind::Var(_)) {
                     return Ok(e);
                 }
@@ -2239,7 +2230,6 @@ impl Parser {
                     e = Expr::new(ExprKind::Call(Box::new(e), args), span);
                 }
                 Tok::LBracket => {
-                    let spaced = self.toks[self.pos].span.start > self.last.end;
                     self.advance();
                     let idx = self.nested(false, |p| {
                         let i = p.expr()?;
@@ -2248,11 +2238,6 @@ impl Parser {
                         }
                         Ok(i)
                     });
-                    // `[xs ["a" "b"]]`, `f(xs [] g)`: a list without commas
-                    // after a space, read as an index while commas are expected.
-                    if idx.is_err() && spaced {
-                        self.split_wanted = true;
-                    }
                     let idx = idx?;
                     let span = e.span.to(self.last);
                     e = Expr::new(ExprKind::Index(Box::new(e), Box::new(idx)), span);
@@ -2268,7 +2253,7 @@ impl Parser {
                     }
                     self.take_cont();
                     let (name, name_span) = self.member()?;
-                    if matches!(self.raw(), Tok::LParen) {
+                    if matches!(self.raw(), Tok::LParen) && !self.splits() {
                         self.advance();
                         let args = self.value_list(&Tok::RParen, |p| p.expr())?;
                         let span = e.span.to(self.last);
@@ -2282,14 +2267,13 @@ impl Parser {
         }
     }
 
-    /// Parses `item, item, ...` up to `close` (the opening bracket is already
+    /// Parses `item item ...` up to `close` (the opening bracket is already
     /// consumed). The commas may be left out, as in REBOL: `[1 2 3]`,
-    /// `f(a b)`, `{name: "Ada" age: 36}`. Every program written with commas
-    /// keeps its meaning: the bracket is read with commas first, and read
-    /// again without them only when that fails between two elements (`[1 2]`)
-    /// or when a bracket inside it was itself written without commas
-    /// (`[[1 2] [3 4]]`, two lists, not an index). Without commas, a `[`, a
-    /// `(`, a `-x` or a `..x` after a space starts the next element.
+    /// `f(a b)`, `{name: "Ada" age: 36}`; a comma, when there is one, separates
+    /// too. Among expressions, a space separates: a `[`, a `(`, a `-x` or a
+    /// `..x` after a space starts the next element (`[1 -2]` is two numbers,
+    /// `[[1] [2]]` two lists, `[f (x)]` a function and a value), while `x - 1`,
+    /// `x-1`, `xs[0]` and `f(x)` stay one.
     fn comma_list<T>(&mut self, close: &Tok, item: impl FnMut(&mut Self) -> Fallible<T>) -> Fallible<Vec<T>> {
         self.separated(close, false, item)
     }
@@ -2302,50 +2286,29 @@ impl Parser {
 
     fn separated<T>(&mut self, close: &Tok, values: bool, mut item: impl FnMut(&mut Self) -> Fallible<T>) -> Fallible<Vec<T>> {
         let open_span = self.last;
-        let close = close.clone();
-        let (pos, last, fallbacks, marks) = (self.pos, self.last, self.fallbacks, self.layout_marks());
-        if !self.commaless.contains(&pos) {
-            let wanted = std::mem::replace(&mut self.split_wanted, false);
-            let strict = self.nested(false, |p| p.items(&close, values, false, open_span, &mut item));
-            let split = std::mem::replace(&mut self.split_wanted, wanted);
-            match strict {
-                Ok(items) if self.fallbacks == fallbacks => return Ok(items),
-                Err((d, false)) if self.fallbacks == fallbacks && !split => return Err(d),
-                _ => {}
-            }
-            self.commaless.insert(pos);
-        }
-        self.pos = pos;
-        self.last = last;
-        self.layout_reset(marks);
-        let r = self.nested(false, |p| p.items(&close, values, true, open_span, &mut item)).map_err(|(d, _)| d);
-        self.fallbacks += 1;
-        r
+        self.nested(false, |p| p.items(close, values, open_span, &mut item))
     }
 
-    /// The elements of a bracket, with commas (`commaless` false) or without.
-    /// An error between two elements says so (`true`): the bracket may be
-    /// written without commas.
+    /// The elements of a bracket, separated by commas or not.
     fn items<T>(
         &mut self,
         close: &Tok,
         values: bool,
-        commaless: bool,
         open_span: Span,
         item: &mut impl FnMut(&mut Self) -> Fallible<T>,
-    ) -> Result<Vec<T>, (Box<Diagnostic>, bool)> {
+    ) -> Fallible<Vec<T>> {
         let start = self.next_offset();
         let mut seps = Vec::new();
         let mut items = Vec::new();
         loop {
             if self.eat(close) {
-                self.push_bracket(start, values, false, seps);
+                self.push_bracket(start, values, seps);
                 return Ok(items);
             }
-            let jux = std::mem::replace(&mut self.jux, commaless && values);
+            let jux = std::mem::replace(&mut self.jux, values);
             let one = item(self);
             self.jux = jux;
-            items.push(one.map_err(|d| (d, false))?);
+            items.push(one?);
             let absorbs = self.command_ends.contains(&self.last.end);
             if matches!(self.peek(), Tok::Comma) {
                 let before = self.toks[self.pos - 1].tok.clone();
@@ -2368,26 +2331,25 @@ impl Parser {
                 continue;
             }
             if self.eat(close) {
-                self.push_bracket(start, values, false, seps);
+                self.push_bracket(start, values, seps);
                 return Ok(items);
             }
-            if commaless && self.element_follows() {
-                self.layout.implied.push(self.last.end);
-                seps.push(Sep { comma: None, joins: joins(self.peek()), absorbs, trailing: false });
-                continue;
-            }
-            let closing = lexer::symbol_text(close);
             // `xs.map { x -> x * 2 }`: a block written as in another language,
             // not a record without a comma before it.
             let block = matches!(self.peek(), Tok::LBrace)
                 && matches!(self.toks.get(self.pos + 1).map(|t| &t.tok), Some(Tok::Ident(_)))
                 && matches!(self.toks.get(self.pos + 2).map(|t| &t.tok), Some(Tok::Arrow | Tok::FatArrow | Tok::Comma));
-            let between = self.element_follows() && !block;
+            if !block && self.element_follows() {
+                self.layout.implied.push(self.last.end);
+                seps.push(Sep { comma: None, joins: joins(self.peek()), absorbs, trailing: false });
+                continue;
+            }
+            let closing = lexer::symbol_text(close);
             let mut d = self.unexpected(t!("`,` or `{closing}`", "`,` ou `{closing}`"));
             if d.incomplete {
                 d.secondary.push((open_span, t!("opened here", "ouvert ici")));
             }
-            return Err((d, between));
+            return Err(d);
         }
     }
 
@@ -2406,18 +2368,9 @@ impl Parser {
         self.toks[self.next_pos()].span.start
     }
 
-    fn push_bracket(&mut self, start: u32, values: bool, free: bool, seps: Vec<Sep>) {
+    fn push_bracket(&mut self, start: u32, values: bool, seps: Vec<Sep>) {
         let end = self.last.end;
-        self.layout.brackets.push(Bracket { start, end, values, free, seps });
-    }
-
-    fn layout_marks(&self) -> (usize, usize) {
-        (self.layout.implied.len(), self.layout.brackets.len())
-    }
-
-    fn layout_reset(&mut self, (implied, brackets): (usize, usize)) {
-        self.layout.implied.truncate(implied);
-        self.layout.brackets.truncate(brackets);
+        self.layout.brackets.push(Bracket { start, end, values, seps });
     }
 
     /// Runs `f` one nesting level deeper, refusing absurdly deep code.
@@ -2512,8 +2465,14 @@ impl Parser {
             }
             Tok::Reserved(s) => Err(self.reserved_error(s, span)),
             Tok::LParen => {
+                // `[f (1, 2)]`: in a sequence, a function and a value in
+                // parentheses, maybe a call written with a space.
+                let called = match self.toks.get(self.pos.wrapping_sub(1)) {
+                    Some(Token { tok: Tok::Ident(s) | Tok::Ctor(s), span: before }) if self.jux && before.end < span.start => Some(*s),
+                    _ => None,
+                };
                 self.advance();
-                self.nested(false, |p| {
+                let group = self.nested(false, |p| {
                     if p.eat(&Tok::RParen) {
                         return Ok(Expr::new(ExprKind::Unit, span.to(p.last)));
                     }
@@ -2532,6 +2491,15 @@ impl Parser {
                         return Err(p.unexpected(t!("`)`", "`)`")));
                     }
                     Ok(e)
+                });
+                group.map_err(|mut d| {
+                    if let (Some(f), "E001") = (called, d.code) {
+                        d.helps.insert(0, t!(
+                            "to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value",
+                            "pour appeler `{f}`, écrivez `{f}(...)` sans espace : dans une liste ou les arguments d'un appel, une espace avant `(` commence une nouvelle valeur"
+                        ));
+                    }
+                    d
                 })
             }
             Tok::LBracket => {
@@ -2644,10 +2612,7 @@ impl Parser {
                         commands: HashSet::new(),
                         command_ends: HashSet::new(),
                         jux: false,
-                        fallbacks: 0,
-                        commaless: HashSet::new(),
                         layout: Layout::default(),
-                        split_wanted: false,
                     };
                     let e =
                         sub.expr().and_then(
@@ -2678,7 +2643,7 @@ impl Parser {
     fn if_expr(&mut self, unless: bool) -> Fallible<Expr> {
         let kw = self.advance();
         let word = if unless { "unless" } else { "if" };
-        let cond = self.expr()?;
+        let cond = self.whole(|p| p.expr())?;
         if matches!(self.past_newlines(), Tok::Then) {
             self.skip_newlines();
         }
@@ -2691,7 +2656,7 @@ impl Parser {
             return Err(d);
         }
         self.skip_newlines();
-        let then_branch = self.result()?;
+        let then_branch = self.whole(|p| p.result())?;
         if matches!(self.past_newlines(), Tok::Else) {
             self.skip_newlines();
         }
@@ -2791,7 +2756,7 @@ impl Parser {
         let head = kw.span.to(self.last);
         self.advance();
         let no_do = std::mem::replace(&mut self.no_do, true);
-        let list = self.expr();
+        let list = self.whole(|p| p.expr());
         self.no_do = no_do;
         let list = list?;
         if !matches!(self.raw(), Tok::Do) {
@@ -3160,7 +3125,7 @@ impl Parser {
                     if !p.eat(&Tok::RBracket) {
                         return Err(p.unexpected(t!("`,` or `]`", "`,` ou `]`")));
                     }
-                    p.push_bracket(start, false, true, seps);
+                    p.push_bracket(start, false, seps);
                     Ok(Pattern::new(PatKind::List(elems, rest), span.to(p.last)))
                 });
             }

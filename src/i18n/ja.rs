@@ -405,6 +405,32 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("fails every time", "毎回失敗する"),
         ("defined here", "ここで定義"),
         ("from how `{name}` uses `{p}`, it needs: `{sig}`", "`{name}` での `{p}` の使い方から、次が必要：`{sig}`"),
+        // src/check/spaces.rs
+        ("`{s} ({arg})` is two values here", "`{s} ({arg})` はここでは 2 つの値です"),
+        ("`{s}` is not called", "`{s}` は呼び出されていません"),
+        ("to call `{s}`, write `{s}({arg})`, without a space", "`{s}` を呼び出すには、スペースなしで `{s}({arg})` と書きます"),
+        ("to subtract, write `{one}`", "引き算なら `{one}` と書きます"),
+        ("for an index, write `{one}`", "インデックスなら `{one}` と書きます"),
+        ("for a call, write `{one}`", "呼び出しなら `{one}` と書きます"),
+        ("for a range, write `{one}`", "範囲なら `{one}` と書きます"),
+        ("`{shown}` is two values here", "`{shown}` はここでは 2 つの値です"),
+        ("a space before `{two}` separates them", "`{two}` の前のスペースが値を区切っています"),
+        ("{one}; to keep two values, separate them with a comma, like the others", "{one}。2 つの値のままにするなら、ほかと同じようにカンマで区切ります"),
+        ("this `-` subtracts", "この `-` は引き算です"),
+        ("written like a negative number", "負の数のように書かれています"),
+        ("write a space after `-` too: `{one}`; for two values, put them in a list: `[{two}]`", "`-` の後にもスペースを入れます：`{one}`。2 つの値ならリストに入れます：`[{two}]`"),
+        ("Add a space after `-`", "`-` の後にスペースを入れる"),
+        ("this `[` takes an element of the value before it", "この `[` は前の値の要素を取り出します"),
+        ("an index, written like a new list", "インデックスが新しいリストのように書かれています"),
+        ("write the index without a space: `{one}`", "インデックスはスペースなしで書きます：`{one}`"),
+        ("Remove the space", "スペースを取り除く"),
+        ("this `(` calls `{name}`", "この `(` は `{name}` を呼び出します"),
+        ("a call, written like a new value", "呼び出しが新しい値のように書かれています"),
+        ("write the call without a space: `{name}(...)`", "呼び出しはスペースなしで書きます：`{name}(...)`"),
+        ("`{shown}` gives two arguments: a space before `-`, `[` or `(` starts a new value; for one, write `{one}`", "`{shown}` は 2 つの引数になります：`-`、`[`、`(` の前のスペースは新しい値を始めます。1 つにするなら `{one}` と書きます"),
+        ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "リスト、レコード、呼び出しの引数の中では、`-x`、`[`、`(` の前のスペースが新しい値を始めます：`[1 -2]` は 2 つの数、`[x - 1]` は 1 つです"),
+        // src/parser.rs
+        ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "`{f}` を呼び出すには、スペースなしで `{f}(...)` と書きます：リストや呼び出しの引数の中では、`(` の前のスペースが新しい値を始めます"),
         // src/check.rs
         ("`{s} [...]` is read as an index, not as a call", "`{s} [...]` は呼び出しではなくインデックスとして読まれる"),
         ("to call `{s}`, put its argument in parentheses: `{s}([...])`; for an index, write `{s}[...]` without a space", "`{s}` を呼ぶには引数を括弧に入れる：`{s}([...])`。インデックスなら空白なしで `{s}[...]` と書く"),
@@ -1930,6 +1956,7 @@ Values
   true   false                   booleans (Bool)
   :ok   :error                   symbols (Symbol): a name used as a value
   [1 2 3]                        lists; commas are optional, as in REBOL
+  [1 -2]   [x - 1]               a space separates values: two numbers, one subtraction
   {name: "Ada" age: 36}          records
   Some(3)   None                 a value that may be missing (Option)
   Ok(3)   Err("oops")            a result that may fail (Result)
@@ -2013,6 +2040,7 @@ Comments
   true   false                   真偽値（Bool）
   :ok   :error                   シンボル（Symbol）：値として使う名前
   [1 2 3]                        リスト。REBOL のようにカンマは省略できる
+  [1 -2]   [x - 1]               空白が値を区切る：2 つの数、1 つの引き算
   {name: "Ada" age: 36}          レコード
   Some(3)   None                 ないかもしれない値（Option）
   Ok(3)   Err("oops")            失敗するかもしれない結果（Result）
@@ -2193,6 +2221,7 @@ Recursion without limit
   1..5                           # [1 2 3 4 5]
   [0 ..numbers]                 # [0 3 1 2]   (.. inserts a whole list)
   numbers + [9]                  # [3 1 2 9]
+  [1 -2 numbers[0]]              # [1 -2 3]: a space separates values; x - 1 subtracts
 
 Work on the whole list (no loops needed)
   map(numbers fn(x) = x * 10)            # [30 10 20]
@@ -2214,7 +2243,7 @@ Safe access (never an error)
 "Change" a list: you get a new list, the old one stays the same
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
-  remove_at(numbers, -1)         # [3 1]
+  remove_at(numbers -1)          # [3 1]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -2237,6 +2266,7 @@ All the functions: rythme help builtins"#,
   1..5                           # [1 2 3 4 5]
   [0 ..numbers]                 # [0 3 1 2]   （.. はリスト全体を挿入する）
   numbers + [9]                  # [3 1 2 9]
+  [1 -2 numbers[0]]              # [1 -2 3]：空白が値を区切る。x - 1 は引き算
 
 リスト全体を処理する（ループは要らない）
   map(numbers fn(x) = x * 10)            # [30 10 20]
@@ -2258,7 +2288,7 @@ All the functions: rythme help builtins"#,
 リストを「変更する」：新しいリストが得られ、元のリストはそのまま
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
-  remove_at(numbers, -1)         # [3 1]
+  remove_at(numbers -1)          # [3 1]
 
 リストの一部
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -3190,7 +3220,7 @@ The style
         | Circle(radius)
         | Rect(width height)
   - no commas between elements, as in REBOL: [1 2]   f(a b)   print x y;
-    one stays where the next element would continue the one before: [x, -1]
+    a space separates them: [x -1] is two values, [x - 1] one
   - a block written on one line stays on one line:
       xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
     on several lines, its statements go one level deeper than `do`
@@ -3227,7 +3257,7 @@ a syntax error is left as it is, and the error is shown."#,
         | Circle(radius)
         | Rect(width height)
   - REBOL のように要素の間にカンマを書かない：[1 2]   f(a b)   print x y
-    次の要素が前の要素の続きになってしまう所にだけ残す：[x, -1]
+    空白で区切る：[x -1] は 2 つの値、[x - 1] は 1 つ
   - 1 行で書いたブロックは 1 行のまま：
       xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
     複数行なら、その文は `do` より 1 段深くなる
@@ -3679,7 +3709,7 @@ Methods are functions
   a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
-  a.at(-1)                       get(a, -1) (an Option), last(a)
+  a.at(-1)                       get(a -1) (an Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
   new Set(a), s.has(x)           set(a), contains(s x)
@@ -3754,7 +3784,7 @@ Rythme は落とし穴のない現代的な JavaScript のように見えます�
   a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
-  a.at(-1)                       get(a, -1)（Option を返す）, last(a)
+  a.at(-1)                       get(a -1)（Option を返す）, last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
   new Set(a), s.has(x)           set(a), contains(s x)
@@ -4644,6 +4674,55 @@ Or give the parameter another name: fn twice(n) = n * 2"#,
          show [1 2]                  # W011：関数のインデックスになる
 正しい： show([1 2])
 または引数に別の名前を付ける：fn twice(n) = n * 2"#,
+        ),
+        (
+            r#"W012 — A space between values
+
+In a list, a record, the arguments of a call or of a call without
+parentheses, a space separates the values, with or without commas: a
+space before `-x`, `[` or `(` starts a new value. `[1 -2]` is two numbers,
+`[[1] [2]]` two lists, `[f (x)]` a function and a value. Without the
+space, or with spaces on both sides of `-`, it is one value: `x - 1`,
+`x-1`, `xs[0]`, `f(x)`.
+
+Elsewhere there is only one value: `y = x -1` subtracts, `xs [0]` is an
+index and `f (x)` a call, but they look like two values. `rythme fix`
+writes them `x - 1`, `xs[0]` and `f(x)`.
+
+In a list or a call, the warning points at a function followed by a value
+in parentheses, surely a call written with a space, and at a space that
+separates two values where the others are separated by commas: before
+Rythme 2.2, `[x -1, 2]` subtracted.
+
+Wrong:   y = x -1                    # W012: subtracts, looks like two values
+         print([f (2)])              # W012: f is not called
+         total = sum([a -b, c])      # W012: three values
+Right:   y = x - 1
+         print([f(2)])
+         total = sum([a - b, c])"#,
+            r#"W012 — 値の間のスペース
+
+リスト、レコード、呼び出しの引数、括弧なしの呼び出しの引数の中では、
+カンマがあってもなくても、スペースが値を区切ります：`-x`、`[`、`(` の前の
+スペースは新しい値を始めます。`[1 -2]` は 2 つの数、`[[1] [2]]` は 2 つの
+リスト、`[f (x)]` は関数と値です。スペースがない場合や、`-` の両側に
+スペースがある場合は 1 つの値です：`x - 1`、`x-1`、`xs[0]`、`f(x)`。
+
+それ以外の場所では値は 1 つだけです：`y = x -1` は引き算、`xs [0]` は
+インデックス、`f (x)` は呼び出しですが、2 つの値のように見えます。
+`rythme fix` はこれらを `x - 1`、`xs[0]`、`f(x)` と書き直します。
+
+リストや呼び出しの中では、括弧に入った値が後に続く関数（スペースを入れて
+書いた呼び出しでしょう）と、ほかの値がカンマで区切られているのに 2 つの
+値を区切っているスペースを警告します：Rythme 2.2 より前は、`[x -1, 2]` は
+引き算でした。
+
+誤り：   y = x -1                    # W012：引き算、2 つの値に見える
+         print([f (2)])              # W012：f は呼び出されない
+         total = sum([a -b, c])      # W012：3 つの値
+正しい： y = x - 1
+         print([f(2)])
+         total = sum([a - b, c])"#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "関数を定義します：`fn name(x) = expression`、または本体を次の行から書いて `end` で終えます。名前なしの `fn(x) = x * 2` は無名関数です。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "`fn` の前、ファイルの最上位に書きます：`async fn name(x) = ...` は、呼び出すとすぐに動き始めて Task を返す関数を定義します。`await task` はその結果を返します。タスクは別のコアで同時に動きます：いくつか開始してから、それらを await します。`async` は `fn` の前でだけキーワードで、それ以外の場所では普通の名前です。"),
@@ -11152,6 +11231,7 @@ Notions
   name = "Ada"                   # a name for a value; it never changes
   "Hello {name}!"                # a text; {...} inserts a value
   [1 2 3]   1..5                 # lists; 1..5 is [1 2 3 4 5]
+  [1 -2]   [x - 1]               # a space separates values: two numbers, one subtraction
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
@@ -11202,6 +11282,7 @@ Lists
   name = "Ada"                   # 値の名前。決して変わらない
   "Hello {name}!"                # テキスト。{...} で値を埋め込む
   [1 2 3]   1..5                 # リスト。1..5 は [1 2 3 4 5]
+  [1 -2]   [x - 1]               # 空白が値を区切る：2 つの数、1 つの引き算
   {name: "Ada" age: 36}          # レコード。person.age でフィールドを読む
   fn double(x) = x * 2           # 関数。最後の値が結果になる
   [1 2 3] |> map(double)         # |> は値を渡す：map([1 2 3] double)

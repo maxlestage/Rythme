@@ -23,6 +23,7 @@ use crate::value::{Record, Value};
 
 mod annot;
 mod needs;
+mod spaces;
 pub use annot::Written;
 pub use needs::Signature;
 
@@ -1671,12 +1672,15 @@ impl<'a> Checker<'a> {
                 }
                 self.field(obj, &t, name, *name_span)
             }
-            ExprKind::Index(a, b) => {
-                let ta = self.expr(a);
-                let tb = self.expr(b);
-                self.may_fail = true;
-                self.need_index(a, &ta, b, &tb);
-                self.index(e, a, &ta, b, &tb)
+            ExprKind::Index(a, b) => self.spaced_operation(a.span, b.span, spaces::Join::Bracket, |c| {
+                let ta = c.expr(a);
+                let tb = c.expr(b);
+                c.may_fail = true;
+                c.need_index(a, &ta, b, &tb);
+                c.index(e, a, &ta, b, &tb)
+            }),
+            ExprKind::Binary(BinOp::Sub, a, b, op_span) => {
+                self.spaced_operation(a.span, b.span, spaces::Join::Minus, |c| c.binary(BinOp::Sub, a, b, *op_span))
             }
             ExprKind::Binary(op, a, b, op_span) => self.binary(*op, a, b, *op_span),
             ExprKind::Range(a, b) => {
@@ -1839,6 +1843,13 @@ impl<'a> Checker<'a> {
     }
 
     fn list(&mut self, items: &[ListItem]) -> Ty {
+        let values: Vec<&Expr> = items
+            .iter()
+            .map(|it| match it {
+                ListItem::One(x) | ListItem::Spread(x) => x,
+            })
+            .collect();
+        self.sequence_spaces(&values);
         let mut elem = Ty::Never;
         let mut stops = false;
         for it in items {
@@ -1941,6 +1952,8 @@ impl<'a> Checker<'a> {
     }
 
     fn call(&mut self, callee: &Expr, args: &[Expr], span: Span) -> Ty {
+        self.spaced_value(callee.span, span, spaces::Join::Paren);
+        self.sequence_spaces(&args.iter().collect::<Vec<_>>());
         match &callee.kind {
             ExprKind::Var(s) | ExprKind::Ctor(s) if &*s.name() != "_" => {
                 let (res, ty) = self.resolve(*s, callee.span);
@@ -2024,6 +2037,9 @@ impl<'a> Checker<'a> {
             (Some(name), Res::Global(g) | Res::Local(Some(g), _)) if g.kind != GKind::Value => self.check_arity(name, g, n, span),
             _ => self.check_value_arity(name, &fty, n, span),
         };
+        if !arity_ok {
+            self.arguments_help(&exprs, span);
+        }
         if !arity_ok || fty == Ty::Never || tys.contains(&Ty::Never) {
             return Ty::Never;
         }
@@ -2398,6 +2414,8 @@ impl<'a> Checker<'a> {
     /// `value.name(args)` calls the field `name` of a record, or else the
     /// function `name` with the value first.
     fn method_call(&mut self, e: &Expr, recv: &Expr, name: Sym, args: &[Expr], name_span: Span) -> Ty {
+        self.spaced_value(name_span, e.span, spaces::Join::Paren);
+        self.sequence_spaces(&args.iter().collect::<Vec<_>>());
         let rt = self.expr(recv);
         let field = match &rt {
             Ty::Record(r) => match r.get(&name.name()) {

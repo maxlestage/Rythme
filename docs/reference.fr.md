@@ -1709,6 +1709,9 @@ parenthèses : `print "Bonjour"` est `print("Bonjour")`, et `print x y` est
   ailleurs, `fn autre(montre)`), le vérificateur avertit (W011) et montre où
   le nom reçoit sa valeur ; écrivez les parenthèses, `montre([1 2])`, pour
   l'appeler.
+- Parmi les arguments, une espace sépare les valeurs, comme dans une liste
+  ([3.16](#316-sans-virgules--une-espace-sépare-les-valeurs)) : `print x -1`
+  donne `x` et `-1` à `print`, `print x - 1` donne `9`.
 - `rythme fmt` garde le choix de l'auteur, avec ou sans parenthèses, et
   écrit les autres lectures comme ce qu'elles sont : `x - 1`, `xs[0]`.
 
@@ -1720,8 +1723,9 @@ print -1
 print [1 2]
 x = 10
 xs = [7 8]
-print x -1
-print xs [0]
+print x - 1
+print xs[0]
+print x -1 xs [0]
 [1 2].each do |n| print n * 10 end
 each ["a" "b"] do |s|
   print s.upper s.len
@@ -1735,6 +1739,7 @@ somme : 6
 [1 2]
 9
 7
+10 -1 [7 8] [0]
 10
 20
 A 1
@@ -1759,7 +1764,7 @@ titre "Alan"
 montrer = fn(v) = print "v :" v
 montrer(3)
 x = 10
-print(if x > 5 then x -1 else 0)
+print(if x > 5 then x - 1 else 0)
 ```
 
 ```text
@@ -1793,7 +1798,7 @@ erreur[E005]: impossible d'utiliser `-` avec Function et Int
   = en savoir plus : `rythme explain E005`
 ```
 
-### 3.16 Sans virgules
+### 3.16 Sans virgules : une espace sépare les valeurs
 
 Comme en REBOL, les virgules entre les éléments d'un crochet peuvent être
 omises : `[1 2 3]` est `[1, 2, 3]`, `f(a b)` est `f(a, b)`, `{nom: "Ada" age:
@@ -1802,14 +1807,22 @@ omises : `[1 2 3]` est `[1, 2, 3]`, `f(a b)` est `f(a, b)`, `{nom: "Ada" age:
 arguments d'un appel, les enregistrements, les paramètres d'une fonction ou
 d'un bloc (`fn aire(l h)`, `do |acc x|`), les motifs (`[premier ..reste]`,
 `Rect(l h)`), les types (`Result(Int Text)`, `{nom: Text age: Int}`) et les
-champs d'une variante. `rythme fmt` écrit le code ainsi, et les valeurs
-s'affichent ainsi aussi : `print([1 2])` affiche `[1 2]`. Une valeur
-s'affiche comme elle s'écrit dans le code, donc une virgule reste là où les
-éléments se liraient sinon comme un seul, comme l'écrit `rythme fmt` :
-`print([1, -2])` affiche `[1, -2]` (`[1 -2]` est la liste `[-1]`), et
-`[[1], [2]]` garde sa virgule (`[1] [2]` serait un indice), tandis que
-`[[1 2] [3 4]]` et `[1 -2 3]` n'en ont pas besoin. (Rythme 2.0 affichait
-toutes les valeurs avec des virgules : `[1, 2]`.)
+champs d'une variante.
+
+**Une espace sépare les valeurs.** Parmi des éléments, un `-` ou un `..`
+après une espace et collé à ce qui suit, un `[` après une espace et une `(`
+après une espace commencent un nouvel élément : `[1 -2]` fait deux nombres,
+`[x -1]` deux valeurs, `[[1] [2]]` deux listes, `[xs [0]]` une liste et
+`[0]`, `[f (x)]` une fonction et une valeur, `[0 ..reste]` met les éléments
+de `reste` après `0`. Sans l'espace, ou avec une espace de chaque côté du
+`-`, c'est une seule valeur : `x - 1`, `x-1`, `xs[0]`, `f(x)`. La règle est
+la même avec des virgules : `[x -1, 2]` fait trois valeurs, `[x - 1, 2]`
+deux.
+
+`rythme fmt` écrit le code sans virgules, et les valeurs s'affichent de la
+même façon, comme elles s'écrivent dans le code : `print([1 -2])` affiche
+`[1 -2]`, `print([[1] [2]])` affiche `[[1] [2]]`. Aucune valeur ne
+s'affiche avec une virgule.
 
 ```rythme
 xs = [3 1 2]
@@ -1821,28 +1834,37 @@ fn total([]) = 0
 fn total([x ..rest]) = x + total(rest)
 print total(xs) xs.map(fn(x) = x * 10)
 n = 10
-print "n:" n [n - 1] [n, -1] [0, ..xs]
+print "n:" n [n - 1] [n -1] [0 ..xs] max(3 -1)
 ```
 
 ```text
 3 6 Ada
 [[1 2] [3 4]] {nom: "Ada" age: 37}
 6 [30 10 20]
-n: 10 [9] [10, -1] [0 3 1 2]
+n: 10 [9] [10 -1] [0 3 1 2] 3
 ```
 
-Tout programme écrit avec des virgules garde son sens : un crochet est lu
-d'abord avec ses virgules, et relu sans elles seulement quand cela échoue
-entre deux éléments (`[1 2]`), ou quand un crochet qu'il contient est écrit
-sans virgules (`[[1 2] [3 4]]` est deux listes, pas un indice). Sans
-virgules, un `[`, une `(`, un `-` collé à ce qui suit ou un `..` collé à ce
-qui suit, après une espace, commence l'élément suivant : `[a [0]]` fait deux
-éléments, comme `[a -1]` et `[a ..reste]`, dans un tel crochet. Dans un
-crochet qui se lit avec des virgules, `[n -1]` reste la soustraction `n - 1` :
-écrivez `[n, -1]` pour deux éléments, comme le fait `rythme fmt`. Après un
-appel sans parenthèses, ce qui suit est un argument de plus, avec ou sans
-virgule : `[fn(v) = print v 2]` est une seule fonction, qui donne `v` et `2`
-à `print` ; écrivez `print(v)` pour finir l'appel.
+Hors d'une suite d'éléments, il n'y a qu'une valeur : après `=`, dans une
+opération, dans la condition d'un `if`, sa branche après `then` et ce que
+parcourt un `for`, `x -1` soustrait, `xs [0]` est un indice et `f (x)` un
+appel. Ils ressemblent à deux valeurs, donc le vérificateur avertit (W012),
+et `rythme fix` et `rythme fmt` les écrivent `x - 1`, `xs[0]` et `f(x)`.
+Parmi des éléments, W012 signale aussi une fonction suivie d'une valeur
+entre parenthèses (`[f (x)]`, sûrement un appel), et une espace qui sépare
+deux valeurs dans un crochet dont les autres éléments sont séparés par des
+virgules (`[x -1, 2]`).
+
+Après un appel sans parenthèses, ce qui suit est un argument de plus, avec
+ou sans virgule : `[fn(v) = print v 2]` est une seule fonction, qui donne
+`v` et `2` à `print` ; écrivez `print(v)` pour finir l'appel.
+
+**Avant Rythme 2.2.** Rythme 2.1 lisait un crochet d'abord avec ses
+virgules, et sans elles seulement quand cela échouait : `[1 -2]` était
+`[-1]`, `[x -1]` était `[x - 1]`, `max(3 -1)` était `max(2)`, `[[1] [2]]` un
+indice et `[xs [0]]` était `[xs[0]]` ; les valeurs s'affichaient avec une
+virgule à cet endroit : `[1, -2]`. W012 trouve ce qui change de sens dans du
+code écrit pour la 2.1 (`[x -1, 2]`, `[f (x)]`), et `rythme fmt` écrit la
+nouvelle forme.
 
 ### 3.17 Parcourir une liste : `for`
 
@@ -2513,7 +2535,7 @@ erreur[E015]: la propriété est fausse pour [-1]
 5 | test "le plus grand est dans la liste" = check_all(fn(l) = is_empty(l) or contains(l mon_max(l)) lists_of(ints()))
   |                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ fausse pour [-1]
   |
-  = note: trouvé à l'essai 16 sur 100, puis simplifié depuis [-29, -8] en 6 étape(s)
+  = note: trouvé à l'essai 16 sur 100, puis simplifié depuis [-29 -8] en 6 étape(s)
   = note: graine 42 : chaque lancement essaie les mêmes valeurs ; `rythme test --seed N` en essaie d'autres
   = aide: la fonction doit être vraie pour chaque valeur du générateur : corrigez la fonction, ou donnez au générateur un intervalle plus petit, comme `ints(1 100)`
   = en savoir plus : `rythme explain E015`
@@ -2533,7 +2555,7 @@ erreur[E015]: assertion échouée : les valeurs sont différentes
 Tests échoués :
   ✗ le plus grand est dans la liste (47-proprietes.ry:5:1)
   ✗ un enregistrement (47-proprietes.ry:7:1)
-3 test(s) : 1 réussi(s), 2 échoué(s) (5 ms)
+3 test(s) : 1 réussi(s), 2 échoué(s) (3 ms)
 ```
 
 ### 4.9 Modules : `use`
@@ -3423,6 +3445,7 @@ minuscules.
 | W009 | Fonction affichée | une fonction affichée dans un texte ou par `print` (`<fn nom>`) au lieu de ce qu'elle donne |
 | W010 | Intervalles qui se chevauchent | un motif d'intervalle a des nombres en commun avec un intervalle d'un cas ou d'une définition placé avant lui : ils vont toujours au premier |
 | W011 | Indice ou soustraction au lieu d'un appel | `montre [1 2]` ou `montre -1` commence une instruction là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction ([3.15](#315-appels-sans-parenthèses)) |
+| W012 | Une espace entre des valeurs | hors d'une liste ou des arguments d'un appel, `x -1` soustrait, `xs [0]` est un indice et `f (x)` un appel, bien qu'ils ressemblent à deux valeurs ; dans une liste, `[f (x)]` donne une fonction et une valeur, et une espace sépare deux valeurs dans un crochet qui utilise des virgules (`[x -1, 2]` fait trois valeurs) ([3.16](#316-sans-virgules--une-espace-sépare-les-valeurs)) |
 
 ---
 

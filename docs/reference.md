@@ -1636,6 +1636,9 @@ As in Ruby, a **statement** may call a function without parentheses:
   (`show [1 2]` with `fn show(xs)` and, elsewhere, `fn other(show)`), the
   checker warns (W011) and shows where the name gets its value; write the
   parentheses, `show([1 2])`, to call it.
+- Among the arguments, a space separates the values, as in a list
+  ([3.16](#316-without-commas-a-space-separates-the-values)): `print x -1`
+  gives `x` and `-1` to `print`, `print x - 1` gives `9`.
 - `rythme fmt` keeps the choice of the author, with or without parentheses,
   and writes the other readings as what they are: `x - 1`, `xs[0]`.
 
@@ -1647,8 +1650,9 @@ print -1
 print [1 2]
 x = 10
 xs = [7 8]
-print x -1
-print xs [0]
+print x - 1
+print xs[0]
+print x -1 xs [0]
 [1 2].each do |n| print n * 10 end
 each ["a" "b"] do |s|
   print s.upper s.len
@@ -1662,6 +1666,7 @@ sum: 6
 [1 2]
 9
 7
+10 -1 [7 8] [0]
 10
 20
 A 1
@@ -1686,7 +1691,7 @@ title "Alan"
 show = fn(v) = print "v:" v
 show(3)
 x = 10
-print(if x > 5 then x -1 else 0)
+print(if x > 5 then x - 1 else 0)
 ```
 
 ```text
@@ -1719,7 +1724,7 @@ error[E005]: cannot use `-` with Function and Int
   = more about this error: `rythme explain E005`
 ```
 
-### 3.16 Without commas
+### 3.16 Without commas: a space separates the values
 
 As in REBOL, the commas between the elements of a bracket may be left out:
 `[1 2 3]` is `[1, 2, 3]`, `f(a b)` is `f(a, b)`, `{name: "Ada" age: 36}` is
@@ -1728,13 +1733,19 @@ It works everywhere elements follow each other: lists, the arguments of a
 call, records, the parameters of a function or a block (`fn area(w h)`,
 `do |acc x|`), patterns (`[first ..rest]`, `Rect(w h)`), types
 (`Result(Int Text)`, `{name: Text age: Int}`) and the fields of a variant.
-`rythme fmt` writes code this way, and values are shown this way too:
-`print([1 2])` shows `[1 2]`. A value is shown as it is written in code, so
-a comma stays where the elements would otherwise be read as one, as
-`rythme fmt` writes it: `print([1, -2])` shows `[1, -2]` (`[1 -2]` is the
-list `[-1]`), and `[[1], [2]]` keeps its comma (`[1] [2]` would be an index),
-while `[[1 2] [3 4]]` and `[1 -2 3]` need none. (Rythme 2.0 showed every
-value with commas: `[1, 2]`.)
+
+**A space separates the values.** Among elements, a `-` or a `..` after a
+space and touching what follows, a `[` after a space and a `(` after a
+space start a new element: `[1 -2]` is two numbers, `[x -1]` two values,
+`[[1] [2]]` two lists, `[xs [0]]` a list and `[0]`, `[f (x)]` a function and
+a value, `[0 ..rest]` puts the elements of `rest` after `0`. Without the
+space, or with a space on both sides of `-`, it is one value: `x - 1`,
+`x-1`, `xs[0]`, `f(x)`. The rule is the same with commas: `[x -1, 2]` is
+three values, `[x - 1, 2]` two.
+
+`rythme fmt` writes code without commas, and values are shown the same way,
+as they are written in code: `print([1 -2])` shows `[1 -2]`,
+`print([[1] [2]])` shows `[[1] [2]]`. No value is shown with a comma.
 
 ```rythme
 xs = [3 1 2]
@@ -1746,28 +1757,35 @@ fn total([]) = 0
 fn total([x ..rest]) = x + total(rest)
 print total(xs) xs.map(fn(x) = x * 10)
 n = 10
-print "n:" n [n - 1] [n, -1] [0, ..xs]
+print "n:" n [n - 1] [n -1] [0 ..xs] max(3 -1)
 ```
 
 ```text
 3 6 Ada
 [[1 2] [3 4]] {name: "Ada" age: 37}
 6 [30 10 20]
-n: 10 [9] [10, -1] [0 3 1 2]
+n: 10 [9] [10 -1] [0 3 1 2] 3
 ```
 
-Every program written with commas keeps its meaning: a bracket is read
-with its commas first, and read without them only when that fails between
-two elements (`[1 2]`), or when a bracket inside it is written without
-commas (`[[1 2] [3 4]]` is two lists, not an index). Without commas, a `[`, a
-`(`, a `-` touching what follows or a `..` touching what follows, after a
-space, starts the next element: `[a [0]]` is two elements, as are `[a -1]`
-and `[a ..rest]`, in such a bracket. In a bracket that can be read with
-commas, `[n -1]` stays the subtraction `n - 1`: write `[n, -1]` for two
-elements, as `rythme fmt` does. After a call without
-parentheses, what follows is one more argument, with or without a comma:
-`[fn(v) = print v 2]` is one function, which gives `v` and `2` to `print`;
-write `print(v)` to end the call.
+Outside a sequence of elements, there is only one value: after `=`, in an
+operation, in the condition of an `if`, its branch after `then` and what a
+`for` goes through, `x -1` subtracts, `xs [0]` is an index and `f (x)` a
+call. They look like two values, so the checker warns (W012), and
+`rythme fix` and `rythme fmt` write them `x - 1`, `xs[0]` and `f(x)`. Among
+elements, W012 also points at a function followed by a value in parentheses
+(`[f (x)]`, surely a call), and at a space that separates two values in a
+bracket whose other elements are separated by commas (`[x -1, 2]`).
+
+After a call without parentheses, what follows is one more argument, with
+or without a comma: `[fn(v) = print v 2]` is one function, which gives `v`
+and `2` to `print`; write `print(v)` to end the call.
+
+**Before Rythme 2.2.** Rythme 2.1 read a bracket with its commas first, and
+without them only when that failed: `[1 -2]` was `[-1]`, `[x -1]` was
+`[x - 1]`, `max(3 -1)` was `max(2)`, `[[1] [2]]` an index and `[xs [0]]` was
+`[xs[0]]`; values were shown with a comma there: `[1, -2]`. W012 finds what
+changes meaning in code written for 2.1 (`[x -1, 2]`, `[f (x)]`), and
+`rythme fmt` writes the new form.
 
 ### 3.17 Going through a list: `for`
 
@@ -3285,6 +3303,7 @@ with examples; the code may be written in lowercase.
 | W009 | Function shown | a function shown in a text or printed (`<fn name>`) instead of what it gives |
 | W010 | Ranges that overlap | a range pattern shares numbers with a range of a case or definition before it: they always go to the first one |
 | W011 | Index or subtraction instead of a call | `show [1 2]` or `show -1` starts a statement where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction ([3.15](#315-calls-without-parentheses)) |
+| W012 | A space between values | outside a list or the arguments of a call, `x -1` subtracts, `xs [0]` is an index and `f (x)` a call, though they look like two values; in a list, `[f (x)]` gives a function and a value, and a space separates two values in a bracket that uses commas (`[x -1, 2]` is three values) ([3.16](#316-without-commas-a-space-separates-the-values)) |
 
 ---
 

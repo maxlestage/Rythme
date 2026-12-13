@@ -405,6 +405,32 @@ trasforma prima il tuo valore in un record, come {{kind: "Circle", radius: r}}"#
         ("fails every time", "fallisce ogni volta"),
         ("defined here", "definita qui"),
         ("from how `{name}` uses `{p}`, it needs: `{sig}`", "da come `{name}` usa `{p}`, richiede: `{sig}`"),
+        // src/check/spaces.rs
+        ("`{s} ({arg})` is two values here", "`{s} ({arg})` sono due valori qui"),
+        ("`{s}` is not called", "`{s}` non viene chiamata"),
+        ("to call `{s}`, write `{s}({arg})`, without a space", "per chiamare `{s}`, scrivi `{s}({arg})`, senza spazio"),
+        ("to subtract, write `{one}`", "per sottrarre, scrivi `{one}`"),
+        ("for an index, write `{one}`", "per un indice, scrivi `{one}`"),
+        ("for a call, write `{one}`", "per una chiamata, scrivi `{one}`"),
+        ("for a range, write `{one}`", "per un intervallo, scrivi `{one}`"),
+        ("`{shown}` is two values here", "`{shown}` sono due valori qui"),
+        ("a space before `{two}` separates them", "uno spazio prima di `{two}` li separa"),
+        ("{one}; to keep two values, separate them with a comma, like the others", "{one}; per tenere due valori, separali con una virgola, come gli altri"),
+        ("this `-` subtracts", "questo `-` sottrae"),
+        ("written like a negative number", "scritto come un numero negativo"),
+        ("write a space after `-` too: `{one}`; for two values, put them in a list: `[{two}]`", "scrivi anche uno spazio dopo `-`: `{one}`; per due valori, mettili in una lista: `[{two}]`"),
+        ("Add a space after `-`", "Aggiungere uno spazio dopo `-`"),
+        ("this `[` takes an element of the value before it", "questo `[` prende un elemento del valore che lo precede"),
+        ("an index, written like a new list", "un indice, scritto come una nuova lista"),
+        ("write the index without a space: `{one}`", "scrivi l'indice senza spazio: `{one}`"),
+        ("Remove the space", "Togliere lo spazio"),
+        ("this `(` calls `{name}`", "questo `(` chiama `{name}`"),
+        ("a call, written like a new value", "una chiamata, scritta come un nuovo valore"),
+        ("write the call without a space: `{name}(...)`", "scrivi la chiamata senza spazio: `{name}(...)`"),
+        ("`{shown}` gives two arguments: a space before `-`, `[` or `(` starts a new value; for one, write `{one}`", "`{shown}` dà due argomenti: uno spazio prima di `-`, `[` o `(` inizia un nuovo valore; per uno solo, scrivi `{one}`"),
+        ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "in una lista, un record o gli argomenti di una chiamata, uno spazio prima di `-x`, `[` o `(` inizia un nuovo valore: `[1 -2]` sono due numeri, `[x - 1]` uno solo"),
+        // src/parser.rs
+        ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "per chiamare `{f}`, scrivi `{f}(...)` senza spazio: in una lista o negli argomenti di una chiamata, uno spazio prima di `(` inizia un nuovo valore"),
         // src/check.rs
         ("`{s} [...]` is read as an index, not as a call", "`{s} [...]` viene letto come un indice, non come una chiamata"),
         ("to call `{s}`, put its argument in parentheses: `{s}([...])`; for an index, write `{s}[...]` without a space", "per chiamare `{s}`, metti il suo argomento tra parentesi: `{s}([...])`; per un indice, scrivi `{s}[...]` senza spazio"),
@@ -1928,6 +1954,7 @@ Values
   true   false                   booleans (Bool)
   :ok   :error                   symbols (Symbol): a name used as a value
   [1 2 3]                        lists; commas are optional, as in REBOL
+  [1 -2]   [x - 1]               a space separates values: two numbers, one subtraction
   {name: "Ada" age: 36}          records
   Some(3)   None                 a value that may be missing (Option)
   Ok(3)   Err("oops")            a result that may fail (Result)
@@ -2011,6 +2038,7 @@ Valori
   true   false                   booleani (Bool)
   :ok   :error                   simboli (Symbol): un nome usato come valore
   [1 2 3]                        liste; le virgole sono facoltative, come in REBOL
+  [1 -2]   [x - 1]               uno spazio separa i valori: due numeri, una sottrazione
   {name: "Ada" age: 36}          record
   Some(3)   None                 un valore che può mancare (Option)
   Ok(3)   Err("oops")            un risultato che può fallire (Result)
@@ -2191,6 +2219,7 @@ Ricorsione senza limiti
   1..5                           # [1 2 3 4 5]
   [0 ..numbers]                 # [0 3 1 2]   (.. inserts a whole list)
   numbers + [9]                  # [3 1 2 9]
+  [1 -2 numbers[0]]              # [1 -2 3]: a space separates values; x - 1 subtracts
 
 Work on the whole list (no loops needed)
   map(numbers fn(x) = x * 10)            # [30 10 20]
@@ -2212,7 +2241,7 @@ Safe access (never an error)
 "Change" a list: you get a new list, the old one stays the same
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
-  remove_at(numbers, -1)         # [3 1]
+  remove_at(numbers -1)          # [3 1]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -2235,6 +2264,7 @@ All the functions: rythme help builtins"#,
   1..5                           # [1 2 3 4 5]
   [0 ..numbers]                 # [0 3 1 2]   (.. inserisce un'intera lista)
   numbers + [9]                  # [3 1 2 9]
+  [1 -2 numbers[0]]              # [1 -2 3]: uno spazio separa i valori; x - 1 sottrae
 
 Lavorare sull'intera lista (non servono cicli)
   map(numbers fn(x) = x * 10)            # [30 10 20]
@@ -2256,7 +2286,7 @@ Accesso sicuro (mai un errore)
 "Cambiare" una lista: ottieni una nuova lista, quella vecchia resta uguale
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
-  remove_at(numbers, -1)         # [3 1]
+  remove_at(numbers -1)          # [3 1]
 
 Pezzi di una lista
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -3190,7 +3220,7 @@ The style
         | Circle(radius)
         | Rect(width height)
   - no commas between elements, as in REBOL: [1 2]   f(a b)   print x y;
-    one stays where the next element would continue the one before: [x, -1]
+    a space separates them: [x -1] is two values, [x - 1] one
   - a block written on one line stays on one line:
       xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
     on several lines, its statements go one level deeper than `do`
@@ -3227,7 +3257,7 @@ Lo stile
         | Circle(radius)
         | Rect(width height)
   - nessuna virgola tra gli elementi, come in REBOL: [1 2]   f(a b)   print x y;
-    ne resta una dove l'elemento seguente continuerebbe il precedente: [x, -1]
+    uno spazio li separa: [x -1] sono due valori, [x - 1] uno solo
   - un blocco scritto su una riga resta su una riga:
       xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
     su più righe, le sue istruzioni vanno un livello più in profondità di `do`
@@ -3688,7 +3718,7 @@ Methods are functions
   a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
-  a.at(-1)                       get(a, -1) (an Option), last(a)
+  a.at(-1)                       get(a -1) (an Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
   new Set(a), s.has(x)           set(a), contains(s x)
@@ -3764,7 +3794,7 @@ I metodi sono funzioni
   a.reduce(f, init)              fold(a init f)
   a.flat(), a.flatMap(f)         flatten, flat_map
   a.toSorted(), a.toReversed()   sort, reverse
-  a.at(-1)                       get(a, -1) (un Option), last(a)
+  a.at(-1)                       get(a -1) (un Option), last(a)
   Object.keys, values, entries   keys, values, entries
   new Map(), get, set            dict(), get(d k), put(d k v)
   new Set(a), s.has(x)           set(a), contains(s x)
@@ -4665,6 +4695,56 @@ Errato:  fn show(xs) = print(xs)
          show [1 2]                  # W011: un indice della funzione
 Giusto:  show([1 2])
 Oppure dai al parametro un altro nome: fn twice(n) = n * 2"#,
+        ),
+        (
+            r#"W012 — A space between values
+
+In a list, a record, the arguments of a call or of a call without
+parentheses, a space separates the values, with or without commas: a
+space before `-x`, `[` or `(` starts a new value. `[1 -2]` is two numbers,
+`[[1] [2]]` two lists, `[f (x)]` a function and a value. Without the
+space, or with spaces on both sides of `-`, it is one value: `x - 1`,
+`x-1`, `xs[0]`, `f(x)`.
+
+Elsewhere there is only one value: `y = x -1` subtracts, `xs [0]` is an
+index and `f (x)` a call, but they look like two values. `rythme fix`
+writes them `x - 1`, `xs[0]` and `f(x)`.
+
+In a list or a call, the warning points at a function followed by a value
+in parentheses, surely a call written with a space, and at a space that
+separates two values where the others are separated by commas: before
+Rythme 2.2, `[x -1, 2]` subtracted.
+
+Wrong:   y = x -1                    # W012: subtracts, looks like two values
+         print([f (2)])              # W012: f is not called
+         total = sum([a -b, c])      # W012: three values
+Right:   y = x - 1
+         print([f(2)])
+         total = sum([a - b, c])"#,
+            r#"W012 — Uno spazio tra valori
+
+In una lista, un record, gli argomenti di una chiamata o di una chiamata
+senza parentesi, uno spazio separa i valori, con o senza virgole: uno spazio
+prima di `-x`, `[` o `(` inizia un nuovo valore. `[1 -2]` sono due numeri,
+`[[1] [2]]` due liste, `[f (x)]` una funzione e un valore. Senza lo spazio,
+o con spazi da entrambi i lati di `-`, è un solo valore: `x - 1`, `x-1`,
+`xs[0]`, `f(x)`.
+
+Altrove c'è un solo valore: `y = x -1` sottrae, `xs [0]` è un indice e
+`f (x)` una chiamata, ma sembrano due valori. `rythme fix` li scrive
+`x - 1`, `xs[0]` e `f(x)`.
+
+In una lista o una chiamata, l'avviso indica una funzione seguita da un
+valore tra parentesi, di sicuro una chiamata scritta con uno spazio, e uno
+spazio che separa due valori dove gli altri sono separati da virgole: prima
+di Rythme 2.2, `[x -1, 2]` sottraeva.
+
+Sbagliato: y = x -1                  # W012: sottrae, sembrano due valori
+         print([f (2)])              # W012: f non viene chiamata
+         total = sum([a -b, c])      # W012: tre valori
+Giusto:  y = x - 1
+         print([f(2)])
+         total = sum([a - b, c])"#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "Definisce una funzione: `fn name(x) = expression`, o con il corpo sulle righe seguenti, chiuso da `end`. Senza nome, `fn(x) = x * 2` è una funzione anonima."),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "Davanti a `fn`, al livello principale di un file: `async fn name(x) = ...` definisce una funzione la cui chiamata la avvia subito e dà un Task; `await task` ne dà il risultato. I task girano nello stesso momento, su altri core: avviane diversi, poi attendili. `async` è una parola chiave solo davanti a `fn`; altrove è un nome come un altro."),
@@ -11219,6 +11299,7 @@ Notions
   name = "Ada"                   # a name for a value; it never changes
   "Hello {name}!"                # a text; {...} inserts a value
   [1 2 3]   1..5                 # lists; 1..5 is [1 2 3 4 5]
+  [1 -2]   [x - 1]               # a space separates values: two numbers, one subtraction
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
@@ -11270,6 +11351,7 @@ Nozioni
   name = "Ada"                   # un nome per un valore; non cambia mai
   "Hello {name}!"                # un testo; {...} inserisce un valore
   [1 2 3]   1..5                 # liste; 1..5 è [1 2 3 4 5]
+  [1 -2]   [x - 1]               # uno spazio separa i valori: due numeri, una sottrazione
   {name: "Ada" age: 36}          # un record; person.age legge un campo
   fn double(x) = x * 2           # una funzione; il suo ultimo valore è il risultato
   [1 2 3] |> map(double)         # |> passa un valore: map([1 2 3] double)
