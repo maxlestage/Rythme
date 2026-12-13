@@ -876,6 +876,12 @@ impl Interp {
                             continue;
                         }
                     }
+                    // A value built last (`Node(l v r)`), by a constructor seen here already.
+                    if !test {
+                        if let Some(v) = self.built_global(chunk!(), s.g, base + args, argc) {
+                            return Exec::Return(v);
+                        }
+                    }
                     let callee = fail!(self.global(chunk!(), s.g, pc!()));
                     if let (Value::Ctor(_), false) = (&callee, test) {
                         if let Some(v) = self.built_last(&callee, base + args, argc, test) {
@@ -1018,6 +1024,25 @@ impl Interp {
     fn built_last(&mut self, callee: &Value, args: usize, argc: usize, test: bool) -> Option<Value> {
         match callee {
             Value::Ctor(c) if c.fields.len() == argc && !test => {
+                let fields = Fields::take_from(&mut self.stack[args..args + argc]);
+                Some(Value::Variant(Rc::new(Variant { ctor: c.clone(), fields })))
+            }
+            _ => None,
+        }
+    }
+
+    /// `built_last` for the constructor that the name of the program
+    /// `chunk.globals[g]` has as its value, when the instruction saw it
+    /// already: built with it where it is kept, without a copy of it.
+    #[inline(never)]
+    fn built_global(&mut self, chunk: &Chunk, g: u32, args: usize, argc: usize) -> Option<Value> {
+        let site = &chunk.globals[g as usize];
+        if site.seen.get() != self.globals.stamp() {
+            return None;
+        }
+        let seen = site.value.borrow();
+        match &*seen {
+            super::Seen::Plain(Value::Ctor(c)) if c.fields.len() == argc => {
                 let fields = Fields::take_from(&mut self.stack[args..args + argc]);
                 Some(Value::Variant(Rc::new(Variant { ctor: c.clone(), fields })))
             }
