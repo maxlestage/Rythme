@@ -4415,7 +4415,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMAND] [ARGUMENTS...]
 | `help [NAME] [--all]` | `aide`, `--help`, `-h` | a short help for a newcomer (the commands and topics to start with), with `--all` every command and topic, or the help of a topic, a built-in function or an error code |
 | `explain [CODE]` | `expliquer` | the explanation of an error or warning code; without a code, the list of codes |
 | `learn` | `apprendre`, `tutorial`, `tutoriel` | the guided tour: the 13 topics in order, with a pause after each one when run in a terminal |
-| `version` | `--version`, `-V` | prints `rythme 2.0.0` |
+| `version` | `--version`, `-V` | prints `rythme 2.1.0` |
 | `version --verbose` | | also the system, the languages, the numbers of built-in functions and of codes, and the version of the JSON output |
 | `completions SHELL` | | a completion script for `bash`, `zsh`, `fish` or `powershell` (see below) |
 | `man` | | the manual page of the command, in roff: `rythme man > rythme.1` |
@@ -4609,7 +4609,7 @@ the help of the REPL; `exit`, `quit` (or `quitter`) leaves.
 A session (the inputs are shown after the prompts):
 
 ```text
-Rythme 2.0.0 — :help for help, :quit to leave
+Rythme 2.1.0 — :help for help, :quit to leave
 ry> 1 + 2
 3
 ry> name = "Ada"

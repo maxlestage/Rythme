@@ -12,6 +12,83 @@ dit ce qu'une version 2.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-13
+
+Rythme 2.1 has one loop, `for`, to go through a list for its effects, and
+shows every value the way it is written in code, without commas. Programs
+whose output is compared to a text (`.out` files, tests of a course, scripts
+that read the output of another) may need updating: see below.
+
+### The `for` loop
+
+`for x in xs do ... end` goes through a list, a dictionary or a set, one
+element at a time, for its effects: it is `each(xs fn(x) ... end)` written
+as a loop. Nothing changes: the body runs once for each element, and the
+loop gives what `each` gives. To compute a value, use `map`, `filter`, `fold`
+or recursion, as before.
+
+```rythme
+for x in [1 2 3] do
+  print(x * 10)
+end
+for [i name] in enumerate(["Ada" "Alan"]) do
+  print("{i}: {name}")
+end
+for {name age} in people do
+  print(name age)
+end
+for k v in dict({"a": 1}) do
+  print(k v)
+end
+```
+
+- The name after `for` is a pattern, as the parameter of a function: a list
+  (`[i x]`), a record (`{name age}`), a constructor... A dictionary gives
+  two names, its key and its value.
+- `for` is a keyword (16 now); `in` is one only after the names of a `for`,
+  and stays a name everywhere else. A program that used `for` as a name gets
+  an error that says so. `for` is no longer among the words of other
+  languages that Rythme explains (E001): `while`, `loop`, `break` and
+  `return` still are, and their help now shows `for` beside `map` and `fold`.
+- Errors that say what to write: `for x in 5` (E005, a list, a dictionary or
+  a set, as `each`), the wrong number of names for a dictionary (E004), a
+  missing `in`, `do` or `end`, commas between the names, parentheses or
+  braces as in other languages (E001, E020), in the eight languages.
+- `rythme fmt` writes `for x in xs do`, without commas between the names,
+  and keeps the body on its own lines. The steps view shows the loop as the
+  `each` it is.
+- The language server completes the keyword (and a snippet), explains `for`
+  and `in` on hover, colors them, and finds the names of the loop (go to
+  definition). The grammars of tree-sitter, VS Code, Zed and Helix,
+  the website and the playground color them too.
+- `rythme help loops`, `lists`, `essentials` and `learn`, the manual
+  (3.17), the READMEs, the website, `docs/llms-full.txt` and a new example,
+  `examples/loops.ry`, show it.
+
+### Values are shown as they are written in code (output changes)
+
+Rythme 2.0 showed lists, records, dictionaries and sets with commas:
+`print([1 2 3])` showed `[1, 2, 3]`. **Rythme 2.1 shows every value the way
+it is written in code, as `rythme fmt` writes it**: `[1 2 3]`,
+`{name: "Ada" age: 36}`, `Some([1 2])`, `dict("a" => 1 "b" => 2)`,
+`set(1 2)`, `[[1 2] [3 4]]`. Text inside a value keeps its quotes
+(`["a" "b c"]`).
+
+- Everywhere a value is shown: `print`, the REPL, `inspect`, `debug`, `text`,
+  `"{xs}"` in a text, the messages of errors (E006), the differences of
+  `rythme test`, the steps view and the debugger.
+- A comma stays only where, without it, the code would mean something else,
+  so that the text of a value read back as code gives the same value:
+  `[1, -2]` (`[1 -2]` is `[-1]`), `[[1], [2]]` (`[1] [2]` is an index),
+  `[(), ()]`; `[1 -2 3]` and `[[1 2] [3 4]]` need none. A record keeps a
+  comma before a field named `and` or `or`.
+- **Programs whose output is compared to a text may need updating**: an
+  expected output written with 2.0 (`[1, 2]`) no longer matches (`[1 2]`).
+  Run the program again and compare by eye, then write the new output; what
+  a program computes is the same, only how a list, a record, a dictionary
+  or a set is shown changes. A program that only prints numbers and texts
+  shows the same thing as before.
+
 ### Performance
 
 - **Values move at their last use instead of being copied**, printing the
@@ -1294,7 +1371,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.1.0
 [2.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.0.0
 [1.2.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.2.0
 [1.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v1.1.0

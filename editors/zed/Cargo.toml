@@ -1,6 +1,6 @@
 [package]
 name = "zed-rythme"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2021"
 description = "Rythme for the Zed editor: colors with the Tree-sitter grammar, and the language server `rythme lsp`."
 license = "MIT"
