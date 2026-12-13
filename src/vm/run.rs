@@ -579,6 +579,12 @@ impl Interp {
             super::tests::saw(op);
             match *op {
                 Op::Move { dst, src } => w!(dst, dup(r!(src))),
+                Op::Take { dst, src } => {
+                    // SAFETY: a register of the frame (`Chunk::check`), not
+                    // `dst`; the reference ends at once.
+                    let v = take(unsafe { &mut *regs.add(src as usize) });
+                    w!(dst, v);
+                }
                 Op::Const { dst, k } => w!(dst, dup(&chunk!().consts[k as usize])),
                 Op::Captured { dst, i } => w!(dst, dup(&clo.expect("a closure").captured[i as usize])),
                 Op::Global { dst, g } => {

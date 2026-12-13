@@ -64,6 +64,13 @@ pub enum Op {
         dst: Reg,
         src: Reg,
     },
+    /// `dst = src`, leaving `()` in `src`: its last use, an argument of a
+    /// call in tail position (the frame ends with the call, and nothing
+    /// after it in the call reads `src`).
+    Take {
+        dst: Reg,
+        src: Reg,
+    },
     /// `dst = consts[k]`
     Const {
         dst: Reg,
@@ -558,6 +565,11 @@ impl Chunk {
                     one(dst);
                     one(src);
                 }
+                Op::Take { dst, src } => {
+                    one(dst);
+                    one(src);
+                    assert_ne!(dst, src, "a value taken to its own register");
+                }
                 Op::Const { dst, k } => {
                     one(dst);
                     assert!((k as usize) < self.consts.len());
@@ -710,7 +722,7 @@ pub(crate) mod tests {
     use crate::interp::{Interp, Mode};
 
     /// The name of each kind of instruction, in the order of `kind`.
-    const KINDS: [&str; 51] = [
+    const KINDS: [&str; 52] = [
         "Move",
         "Const",
         "Captured",
@@ -762,6 +774,7 @@ pub(crate) mod tests {
         "CallMethod",
         "TailCallMethod",
         "Return",
+        "Take",
     ];
 
     /// The number of the kind of `op` in `KINDS` (a new instruction must be added to both).
@@ -818,6 +831,7 @@ pub(crate) mod tests {
             Op::CallMethod { .. } => 48,
             Op::TailCallMethod { .. } => 49,
             Op::Return { .. } => 50,
+            Op::Take { .. } => 51,
         }
     }
 

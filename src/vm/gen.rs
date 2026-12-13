@@ -48,6 +48,15 @@ pub fn function(slots: usize, self_slot: Option<u32>, simple: bool, clauses: &[C
     if !simple {
         g.emit(Op::NoClause, Span::default());
     }
+    if !g.c.stops.is_empty() {
+        // Code prepared for the debugger, which shows the local names of
+        // the frame at each pause: they keep their values.
+        for op in &mut g.c.ops {
+            if let Op::Take { dst, src } = *op {
+                *op = Op::Move { dst, src };
+            }
+        }
+    }
     g.c.check();
     g.c
 }
@@ -78,6 +87,29 @@ fn small_int(n: &Node) -> Option<i32> {
 
 fn is_comparison(op: BinOp) -> bool {
     matches!(op, BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge)
+}
+
+/// Whether evaluating `n` may read the slot `slot` of the frame (yes, when
+/// it is not sure).
+fn may_read(n: &Node, slot: u32) -> bool {
+    match &n.kind {
+        Kind::Const(_) | Kind::Captured(_) | Kind::Sibling(_) | Kind::Global(..) => false,
+        Kind::Local(s) => *s == slot,
+        Kind::Unary(_, x) | Kind::Try(x) => may_read(x, slot),
+        Kind::Binary(_, a, b, _) | Kind::Logic(_, a, b) | Kind::Index(a, b) | Kind::Range(a, b) => may_read(a, slot) || may_read(b, slot),
+        Kind::If(c, a, b) => may_read(c, slot) || may_read(a, slot) || may_read(b, slot),
+        Kind::Field(obj, _, _, func) => may_read(obj, slot) || may_read(func, slot),
+        Kind::Call(callee, args) => may_read(callee, slot) || args.iter().any(|a| may_read(a, slot)),
+        Kind::SiblingCall(_, args) => args.iter().any(|a| may_read(a, slot)),
+        Kind::Template(parts) => parts.iter().any(|p| matches!(p, Part::Expr(x) if may_read(x, slot))),
+        Kind::List(items) => items.iter().any(|it| match it {
+            Item::One(x) | Item::Spread(x) => may_read(x, slot),
+        }),
+        Kind::NewRecord(_, values) => values.iter().any(|x| may_read(x, slot)),
+        // Closures capture values from the frame, blocks and `match` give
+        // names theirs: not looked into.
+        Kind::Record(_) | Kind::Lambda(..) | Kind::Method(_) | Kind::Match(..) | Kind::Block(..) => true,
+    }
 }
 
 /// A call (or a method call) whose result must be true or false when it
@@ -444,10 +476,7 @@ impl Gen {
                 None
             }
         };
-        for a in args {
-            let r = self.temp();
-            self.expr(a, r);
-        }
+        self.args(args, dst.is_none());
         let argc = u32::try_from(args.len()).expect("fewer than 4 billion arguments");
         match (dst, global) {
             (Some(dst), None) => self.emit(Op::Call { dst, f, argc }, span),
@@ -463,13 +492,26 @@ impl Gen {
         };
     }
 
+    /// The arguments of a call, each in a new register. In tail position
+    /// (`last`), the frame ends with the call: a local name that no later
+    /// argument reads is taken from its slot rather than copied, which
+    /// saves counting a reference to its value and freeing it again.
+    fn args(&mut self, args: &[Node], last: bool) {
+        for (i, a) in args.iter().enumerate() {
+            let r = self.temp();
+            match a.kind {
+                Kind::Local(slot) if last && !args[i + 1..].iter().any(|b| may_read(b, slot)) => {
+                    self.emit(Op::Take { dst: r, src: slot }, a.span);
+                }
+                _ => self.expr(a, r),
+            }
+        }
+    }
+
     /// A call of the function number `i` of the group of the running function.
     fn sibling_call(&mut self, i: u32, args: &[Node], dst: Option<Reg>, test: bool, span: Span) {
         let first = self.next;
-        for a in args {
-            let r = self.temp();
-            self.expr(a, r);
-        }
+        self.args(args, dst.is_none());
         let argc = u32::try_from(args.len()).expect("fewer than 4 billion arguments");
         let site = Gen::index(&mut self.c.siblings, SiblingSite { i, args: first, argc });
         match dst {
