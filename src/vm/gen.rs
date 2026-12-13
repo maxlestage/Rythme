@@ -71,7 +71,8 @@ pub fn top(node: &Node, slots: usize) -> Chunk {
 /// after it into a `Take`: the value goes to its new register instead of
 /// being copied (one more count of its memory, freed again with the frame).
 /// The arguments of a call are copies of local names, most often used for
-/// the last time there (`insert(l x)`, `size(l) + size(r)`).
+/// the last time there (`insert(l x)`, `size(l) + size(r)`). The same for
+/// the value matched by a constructor pattern (`CtorSite::last`).
 ///
 /// Jumps only go forward (a function that calls itself last starts again
 /// with new arguments in its first registers and frees the others), so the
@@ -103,6 +104,12 @@ fn last_uses(c: &mut Chunk) {
         );
         if goes_on && i + 1 < n {
             here.copy_from_slice(next(i + 1));
+        }
+        // A constructor pattern whose value is read by nothing after it
+        // matches (the instructions that follow; not those of the next
+        // pattern, tried when it does not match).
+        if let Op::MatchCtor { src, site, .. } = op {
+            c.ctors[site as usize].last = here[src as usize / 64] & 1 << (src % 64) == 0;
         }
         let target = match op {
             Op::Jump { to } | Op::JumpIf { to, .. } | Op::JumpCmp { to, .. } | Op::JumpCmpInt { to, .. } => Some(to),
@@ -323,7 +330,7 @@ impl Gen {
             // their slots at once.
             Pat::Ctor(id, parts) if parts.iter().all(|p| matches!(p, Pat::Bind(_) | Pat::Any)) => {
                 let binds = parts.iter().map(|p| if let Pat::Bind(slot) = p { Some(*slot) } else { None }).collect();
-                let site = Gen::index(&mut self.c.ctors, super::CtorSite { id: *id, binds });
+                let site = Gen::index(&mut self.c.ctors, super::CtorSite { id: *id, binds, last: false });
                 self.emit(Op::MatchCtor { src, site, fail: 0 }, span)
             }
             // A whole number matches the numbers equal to it: what `==` says.

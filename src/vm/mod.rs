@@ -482,6 +482,10 @@ pub struct CtorSite {
     pub id: Sym,
     /// For each field, the slot of its name (none for `_`).
     pub binds: Box<[Option<Reg>]>,
+    /// Nothing reads the value matched once it matches (see
+    /// `gen::last_uses`): when no other value shares it, its fields move
+    /// to the names instead of being copied.
+    pub last: bool,
 }
 
 /// The fields set by `{..r a: x b: y}` (`Op::RecordSets`).

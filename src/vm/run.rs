@@ -806,12 +806,25 @@ impl Interp {
                 }
                 Op::MatchCtor { src, site, fail } => {
                     let s = &chunk!().ctors[site as usize];
-                    match r!(src) {
+                    // SAFETY: a register of the frame; the names written
+                    // below take other slots than `src`.
+                    match unsafe { &mut *regs.add(src as usize) } {
                         Value::Variant(var) if var.ctor.id == s.id && var.fields.len() == s.binds.len() => {
-                            for (bind, v) in s.binds.iter().zip(&var.fields) {
-                                if let Some(slot) = *bind {
-                                    // A slot of a name, never `src`: `var` stays as it is.
-                                    w!(slot, dup(v));
+                            // Nothing reads the value after it matches, and
+                            // no other value shares it: its fields move to the names.
+                            let only = if s.last { Rc::get_mut(var) } else { None };
+                            if let Some(only) = only {
+                                for (bind, v) in s.binds.iter().zip(only.fields.iter_mut()) {
+                                    if let Some(slot) = *bind {
+                                        w!(slot, take(v));
+                                    }
+                                }
+                            } else {
+                                for (bind, v) in s.binds.iter().zip(&var.fields) {
+                                    if let Some(slot) = *bind {
+                                        // A slot of a name, never `src`: `var` stays as it is.
+                                        w!(slot, dup(v));
+                                    }
                                 }
                             }
                         }
