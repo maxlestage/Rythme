@@ -375,8 +375,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "calculez la moyenne avec `sum(liste) / len(liste)`"
         ),
         "times" => t!(
-            "`n.times do |i| ... end` is written `(0..n - 1).each do |i| ... end`",
-            "`n.times do |i| ... end` s'écrit `(0..n - 1).each do |i| ... end`"
+            "`n.times do |i| ... end` is written `for i in 0..n - 1 do ... end`",
+            "`n.times do |i| ... end` s'écrit `for i in 0..n - 1 do ... end`"
         ),
         "Math" | "math" => t!(
             "the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`",

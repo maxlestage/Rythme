@@ -154,14 +154,14 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 7. Functions: `fn name(x) = expression` on one line, or `fn name(x)` with the body on the next lines, finished by `end`. Anonymous: `fn(x) = x * 2`. Not `def`, `function`, `lambda` or `=>`.
 8. Texts are written with `"` and put values in with braces: `"total: {x}"`. No f-strings, no `%` or `.format`, and `"a" + 1` is an error: write `"a{1}"` or `"a" + text(1)`.
 9. Logic is written with words: `and`, `or`, `not`. Equality: `==` and `!=` (not `===`, `<>`). Booleans are `true` and `false` (lowercase).
-10. No braces or colons for blocks: a function body, `match`, `for`, `do` and blocks given to calls end with `end`.
-11. `value.f(args)` calls `f(value args)`: `xs.map(f)` is `map(xs f)`, `"hi".upper()` is `upper("hi")`, `xs.len` is `len(xs)`. Pipes too: `xs |> map(f)`.
+10. No braces or colons for blocks: a function body, `match`, `for` and `do` end with `end`.
+11. One way to write each thing (Rythme 3.0). A call always has parentheses: `print(x)`, never `print x`. A function without a name is always `fn(x) = ...`. To pass a value from step to step, use `|>`: `xs |> filter(is_even) |> sum` is `sum(filter(xs is_even))`. A `.` after a value only reads a field (`p.name`) or a function of a module (`geometry.area(2)`): `xs.len`, `xs.map(f)` and `"hi".upper` are errors (E028); write `len(xs)`, `xs |> map(f)`, `upper("hi")`. No blocks `do |x| ... end` or `{ |x| ... }`, no `unless` (write `if not`), no `#{x}` in a text (write `{x}`). `rythme fix` rewrites them all.
 12. Choose by shape with `match value ... end` and cases `pattern -> result`.
 13. Records are `{name: "Ada" age: 36}`; read with `p.name`; a changed copy is `{..p age: 37}`. Your own types: `type Shape = Circle(radius) | Rect(w h)`. No classes, no `self`, no `new`.
 14. Tests are part of the language: `test "name" = assert_eq(actual expected)`, run by `rythme test`.
 15. Several files: `use geometry` (the file `geometry.ry`), then `geometry.area(2)`. Names starting with `_` stay private to their file. No `import`.
 16. Comments start with `#`; `##` above a function or a type documents it.
-17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print x y`. A space separates the elements, with or without commas: a `-`, `[`, `(` or `..` after a space starts a new one. `[x -1]` is two values and `[x - 1]` or `[x-1]` one; `[xs [0]]` is two lists and `[xs[0]]` an index; `f(g (x))` gives `f` two arguments and `f(g(x))` one; `[0 ..rest]` inserts a list. Elsewhere (`y = x -1`) it is one value, with a warning (W012): write `x - 1`, `xs[0]`, `f(x)`. Values are shown the same way, as they are written in code, without commas: `print([1 2])` shows `[1 2]`, `print([1 -2])` shows `[1 -2]`.
+17. Commas between elements are optional, as in REBOL, and `rythme fmt` leaves them out: `[1 2 3]`, `f(a b)`, `{name: "Ada" age: 36}`, `fn add(a b)`, `print(x y)`. A space separates the elements, with or without commas: a `-`, `[`, `(` or `..` after a space starts a new one. `[x -1]` is two values and `[x - 1]` or `[x-1]` one; `[xs [0]]` is two lists and `[xs[0]]` an index; `f(g (x))` gives `f` two arguments and `f(g(x))` one; `[0 ..rest]` inserts a list. Elsewhere (`y = x -1`) it is one value, with a warning (W012): write `x - 1`, `xs[0]`, `f(x)`. Values are shown the same way, as they are written in code, without commas: `print([1 2])` shows `[1 2]`, `print([1 -2])` shows `[1 -2]`.
 "#;
 
 const SYNTAX: &str = r#"
@@ -219,21 +219,21 @@ true
 
 Several definitions of a function are tried in order (patterns as parameters, `if` for a condition). A name may end with `?`.
 
-### Lists, pipes and blocks
+### Lists, pipes and functions
 
 ```rythme
 xs = [3 1 2]
 print(xs[0] xs[-1] len(xs) xs + [9] [0 ..xs])
 print(xs |> map(fn(x) = x * 10) |> sort)
-print(xs.filter(fn(x) = x > 1).sum)
+print(xs |> filter(fn(x) = x > 1) |> sum)
 print(fold(xs 0 fn(acc x) = acc + x))
-print(1..5 (1..10).step_by(3))
-squares = xs.map do |x| x * x end
+print(1..5 ((1..10) |> step_by(3)))
+squares = xs |> map(fn(x) = x * x)
 print(squares)
-xs.each do |x|
+for x in xs do
   print("item {x}")
 end
-print(xs.filter { |x| x >= 2 })
+print(xs |> filter(fn(x) = x >= 2))
 ```
 
 ```text
@@ -249,7 +249,7 @@ item 2
 [3 2]
 ```
 
-`x |> f(y)` is `f(x y)`. A block `do |x| ... end` (or `{ |x| ... }`) is a function given as the last argument.
+`x |> f(y)` is `f(x y)`. A function without a name, `fn(x) = ...`, is given like any other value.
 
 ### Going through a list: `for`
 
@@ -478,7 +478,7 @@ const MISTAKES: &str = r#"
 | `===`, `<>` | `==`, `!=` |
 | `True`, `False` | `true`, `false` |
 | `f"hi {name}"`, `"hi %s" % name`, `"hi " + name + "!"` with numbers | `"hi {name}"` |
-| `len(xs)` / `xs.length` / `xs.size()` | `len(xs)` or `xs.len` (`length` and `size` were removed in Rythme 2.0) |
+| `len(xs)` / `xs.length` / `xs.size()` | `len(xs)` |
 | `str(3)` / `String(3)` / `3.toString()` | `text(3)` |
 | `int("3")` that may fail | `parse_int("3")` gives `Ok(3)` or `Err(...)`; `int(3.7)` cuts a number |
 | `s.toUpperCase()`, `s.strip()` | `upper(s)`, `trim(s)` |
@@ -493,6 +493,7 @@ const MISTAKES: &str = r#"
 | `x: 10`, `%notes.txt`, `'ok` (REBOL) | `x = 10`, `"notes.txt"`, `:ok` |
 | `either c [a] [b]`, `func [x] [x * 2]` (REBOL) | `if c then a else b`, `fn(x) = x * 2` |
 | `{ ... }` for a block | `do ... end` |
+| `puts "hi"`, `#{x}` in a text, `unless c` (Ruby) | `print("hi")`, `{x}`, `if not c` |
 "#;
 
 const TOOLS: &str = r#"

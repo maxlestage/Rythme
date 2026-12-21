@@ -908,8 +908,8 @@ impl Parser {
             }
             (_, Tok::Do) => {
                 d = d.help(t!(
-                    "a block `do |x| ... end` is given to a call, on its line: `names.each do |name| print(name) end`",
-                    "un bloc `do |x| ... end` est donné à un appel, sur sa ligne : `noms.each do |nom| print(nom) end`"
+                    "to go through a list, write `for name in names do print(name) end`; to give a function, `fn(x) = ...`",
+                    "pour parcourir une liste, écrivez `for nom in noms do print(nom) end` ; pour donner une fonction, `fn(x) = ...`"
                 ));
             }
             (_, Tok::Else) => {
@@ -1987,8 +1987,8 @@ impl Parser {
             .at(t.span)
             .label(t!("not given to a function", "donné à aucune fonction"))
             .help(t!(
-                "write the block on the line of the call it is given to: `xs.map do |x| x * 2 end`;\nfor a function as a value, write `fn(x) = x * 2`",
-                "écrivez le bloc sur la ligne de l'appel auquel il est donné : `xs.map do |x| x * 2 end` ;\npour une fonction comme valeur, écrivez `fn(x) = x * 2`"
+                "a function without a name is written `fn(x) = x * 2`: `xs |> map(fn(x) = x * 2)`",
+                "une fonction sans nom s'écrit `fn(x) = x * 2` : `xs |> map(fn(x) = x * 2)`"
             ))
             .boxed()
     }

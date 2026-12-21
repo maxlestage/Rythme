@@ -414,7 +414,7 @@ fn pipe_errors(mut pipes: Vec<(Span, Span, Span, Sym, bool)>) -> Vec<Diagnostic>
             let d = crate::removed::pipe_error(name_span, &name.name(), args);
             // The receiver of another step of the chain: that step ends the chain.
             let inner = recvs.contains(&call);
-            let parens = !inner && !crate::removed::stands_alone(call);
+            let parens = !inner && !crate::removed::stands_alone(call, name_span);
             match crate::removed::pipe_edits(call, name_span, parens) {
                 Some(edits) => d.fix(Fix { title: t!("Write it with `|>`", "L'écrire avec `|>`"), edits, safe: true }),
                 None => d,

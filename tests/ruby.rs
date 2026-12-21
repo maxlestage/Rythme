@@ -270,7 +270,7 @@ fn help_says_what_ruby_ways_became() {
     let r = rythme(&["help", "syntax"]);
     assert!(r.stdout.contains("fn(x) = x * 2") && r.stdout.contains(":ok   :error") && !r.stdout.contains("do |x|"), "{}", r.stdout);
     let r = rythme(&["help", "unless"]);
-    assert!(r.stdout.contains("removed in Rythme 3.0"), "{}", r.stdout);
+    assert!(r.stdout.contains("Removed in Rythme 3.0"), "{}", r.stdout);
     let r = rythme(&["help", "empty?"]);
     assert!(r.stderr.contains("`empty?` was removed in Rythme 2.0: use `is_empty`"), "{}", r.stderr);
     let r = rythme(&["help", "ruby"]);

@@ -109,6 +109,22 @@ fn pipe_diagnostic(name: crate::source::Span, fname: &str, args: bool) -> Diagno
     )
 }
 
+/// Where the code of a call `value.name(...)` starts: the span of a value
+/// written in parentheses, `(1..10).step_by(3)`, leaves them out.
+fn call_start(text: &str, call: crate::source::Span, dot: usize) -> usize {
+    let inside = &text[call.start as usize..dot];
+    let open = inside.matches(')').count().saturating_sub(inside.matches('(').count());
+    let mut start = call.start as usize;
+    for _ in 0..open {
+        let before = text[..start].trim_end();
+        if !before.ends_with('(') {
+            break;
+        }
+        start = before.len() - 1;
+    }
+    start
+}
+
 /// The edits that write `value.name(...)` as `value |> name(...)`, with
 /// parentheses around the whole when `parens`.
 pub fn pipe_edits(call: crate::source::Span, name: crate::source::Span, parens: bool) -> Option<Vec<(crate::source::Span, String)>> {
@@ -126,7 +142,8 @@ pub fn pipe_edits(call: crate::source::Span, name: crate::source::Span, parens: 
         edits.push((Span::new(call.file, name.end as usize, end), String::new()));
     }
     if parens {
-        edits.insert(0, (Span::new(call.file, call.start as usize, call.start as usize), "(".to_string()));
+        let start = call_start(&file.text, call, dot);
+        edits.insert(0, (Span::new(call.file, start, start), "(".to_string()));
         edits.push((Span::new(call.file, call.end as usize, call.end as usize), ")".to_string()));
     }
     Some(edits)
@@ -136,10 +153,11 @@ pub fn pipe_edits(call: crate::source::Span, name: crate::source::Span, parens: 
 /// where it is? Only where it is a whole value: alone on its line, after `=`,
 /// as the only or the last argument of a call... `|>` takes everything on
 /// its left, and a space after it would start another value of a sequence.
-pub fn stands_alone(span: crate::source::Span) -> bool {
+pub fn stands_alone(span: crate::source::Span, name: crate::source::Span) -> bool {
     let Some(file) = crate::source::get(span.file) else { return false };
     let text: &str = &file.text;
-    let before = text[..span.start as usize].trim_end_matches([' ', '\t']);
+    let start = call_start(text, span, (name.start as usize).saturating_sub(1));
+    let before = text[..start].trim_end_matches([' ', '\t']);
     let after = text[span.end as usize..].trim_start_matches([' ', '\t']);
     let word_before =
         |w: &str| before.ends_with(w) && !before[..before.len() - w.len()].ends_with(|c: char| c.is_alphanumeric() || c == '_');
