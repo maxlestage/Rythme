@@ -2482,7 +2482,7 @@ impl<'a> Checker<'a> {
             // Surely the function.
             Some(None) => match self.lookup_method(name) {
                 Some((res, fty)) => {
-                    self.pipes.push((e.span, recv.span, name_span, name, true));
+                    self.pipes.push((e.span, recv.span, name_span, name, !args.is_empty()));
                     self.call_target(Some(name), &res, fty, Some((recv, rt)), args, e.span)
                 }
                 None => {

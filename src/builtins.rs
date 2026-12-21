@@ -313,7 +313,7 @@ pub static REMOVED: &[Removed] = &[
     rename("wait", "sleep"),
     rename("quit", "exit"),
     // Functions that did what another way already does, removed in 2.0 too.
-    rewrite("each_with_index", "enumerate(xs).each do |[i x]| ... end", "", "", 2, false),
+    rewrite("each_with_index", "for [i x] in enumerate(xs) do ... end", "", "", 2, false),
     rename("has", "contains"),
     rewrite("rest", "drop(xs 1)", "drop({0} 1)", ".drop(1)", 1, false),
     rewrite("is_positive", "x > 0", "{0} > 0", "", 1, true),

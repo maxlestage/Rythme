@@ -1400,7 +1400,7 @@ impl Interp {
             (None, func) => self.callee_value(func, base, clo),
         };
         if func.is_callable() {
-            return Err(crate::removed::pipe_error_at_run(name_span, &site.key, true).boxed());
+            return Err(crate::removed::pipe_error_at_run(name_span, &site.key, site.argc > 0).boxed());
         }
         Err(self.field(recv, &site.key, name_span).err().expect("no such field"))
     }
