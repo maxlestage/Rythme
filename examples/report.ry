@@ -15,7 +15,7 @@ fn row(cells) = cells |> map(fn([value spec]) = format(value spec)) |> join(" | 
 print(center(" Sales " 33 "="))
 print(row([["item" "<8"] ["city" "<6"] ["amount" ">13"]]))
 
-sales.each do |s|
+for s in sales do
   print(row([[s.item "<8"] [s.city "<6"] [s.amount ">13,.2f"]]))
 end
 

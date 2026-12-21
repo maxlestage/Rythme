@@ -4615,6 +4615,49 @@ les accolades \{ et \} ("[0-9]\{4\}"). `rythme help regex` montre tout ce
 qu'une regex peut dire. Quand la regex est écrite dans le code,
 `rythme check` trouve l'erreur avant de lancer le programme."#,
         ),
+        "E028" => (
+            r#"E028 — A way of writing removed in Rythme 3.0
+
+Rythme 3.0 has one way to write each thing. The other ways, borrowed from
+Ruby, were removed; each one gives this error, which shows what to write,
+and `rythme fix file.ry` rewrites them all.
+
+Removed:  "Hello #{name}"                Write:  "Hello {name}"
+Removed:  unless done then a else b      Write:  if not done then a else b
+Removed:  print "hi"   print x y         Write:  print("hi")   print(x y)
+Removed:  xs.map do |x| x * 2 end        Write:  xs |> map(fn(x) = x * 2)
+Removed:  xs.filter { |x| x > 2 }        Write:  xs |> filter(fn(x) = x > 2)
+Removed:  xs.sum   xs.filter(is_even)    Write:  xs |> sum   xs |> filter(is_even)
+          name.upper                             upper(name)
+
+A function without a name is always `fn(x) = ...` (or `fn(x)`, its lines,
+then `end`); a call always has parentheses; to pass a value from step to
+step, use `|>`. A `.` after a value reads one of its fields (`person.name`)
+or a function of a module (`geometry.area(2)`): nothing else.
+
+More: `rythme help syntax`."#,
+            r#"E028 — Une façon d'écrire retirée dans Rythme 3.0
+
+Rythme 3.0 a une seule façon d'écrire chaque chose. Les autres, venues de
+Ruby, ont été retirées ; chacune donne cette erreur, qui montre quoi écrire,
+et `rythme fix fichier.ry` les réécrit toutes.
+
+Retiré :  "Bonjour #{nom}"               Écrivez :  "Bonjour {nom}"
+Retiré :  unless fini then a else b      Écrivez :  if not fini then a else b
+Retiré :  print "salut"   print x y      Écrivez :  print("salut")   print(x y)
+Retiré :  xs.map do |x| x * 2 end        Écrivez :  xs |> map(fn(x) = x * 2)
+Retiré :  xs.filter { |x| x > 2 }        Écrivez :  xs |> filter(fn(x) = x > 2)
+Retiré :  xs.sum   xs.filter(is_even)    Écrivez :  xs |> sum   xs |> filter(is_even)
+          nom.upper                                 upper(nom)
+
+Une fonction sans nom s'écrit toujours `fn(x) = ...` (ou `fn(x)`, ses
+lignes, puis `end`) ; un appel a toujours des parenthèses ; pour passer une
+valeur d'étape en étape, utilisez `|>`. Un `.` après une valeur lit un de
+ses champs (`personne.nom`) ou une fonction d'un module (`geometrie.aire(2)`) :
+rien d'autre.
+
+Plus : `rythme help syntax`."#,
+        ),
         "E027" => (
             r#"E027 — A type written in the code does not fit
 
@@ -5011,6 +5054,6 @@ pub fn fixed_texts() -> Vec<&'static str> {
 
 pub const CODES: &[&str] = &[
     "E001", "E002", "E003", "E004", "E005", "E006", "E007", "E008", "E009", "E010", "E011", "E012", "E013", "E014", "E015", "E016", "E017",
-    "E018", "E019", "E020", "E021", "E022", "E023", "E024", "E025", "E026", "E027", "W001", "W002", "W003", "W004", "W005", "W006", "W007",
-    "W008", "W009", "W010", "W011", "W012",
+    "E018", "E019", "E020", "E021", "E022", "E023", "E024", "E025", "E026", "E027", "E028", "W001", "W002", "W003", "W004", "W005", "W006",
+    "W007", "W008", "W009", "W010", "W011", "W012",
 ];

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use crate::bigint::{self, BigInt};
-use crate::diagnostic::{Diagnostic, Fallible};
+use crate::diagnostic::{Diagnostic, Fallible, Fix};
 use crate::source::Span;
 use crate::suggest;
 use crate::symbol::Sym;
@@ -158,6 +158,7 @@ pub fn keyword_text(tok: &Tok) -> Option<&'static str> {
 pub fn lex(src: &str, file: u32) -> Fallible<Lexed> {
     // Some editors (Notepad) start files with an invisible byte order mark.
     let pos = if src.starts_with('\u{FEFF}') { '\u{FEFF}'.len_utf8() } else { 0 };
+    crate::removed::clear(file);
     let mut lx = Lexer { src, pos, file, docs: HashMap::new(), pending_doc: Vec::new(), depth: 0 };
     let tokens = lx.tokens(None).map_err(|mut d| {
         crate::fix::complete(&mut d);
@@ -706,6 +707,19 @@ impl<'a> Lexer<'a> {
                 '{' | '#' if c == '{' || self.peek() == Some('{') => {
                     if c == '#' {
                         self.bump();
+                        let sharp = Span::new(self.file, at, at + 1);
+                        crate::removed::note(
+                            crate::removed::error(
+                                sharp,
+                                t!("`#{{...}}` was removed in Rythme 3.0", "`#{{...}}` a été retiré dans Rythme 3.0"),
+                                t!("write the braces alone", "écrivez les accolades seules"),
+                                t!(
+                                    "a value goes inside a text between braces: \"Hello {{name}}\"",
+                                    "une valeur se met dans un texte entre accolades : \"Bonjour {{nom}}\""
+                                ),
+                            )
+                            .fix(Fix::replace(sharp, "", true)),
+                        );
                     }
                     if !cur.is_empty() {
                         parts.push(StrPart::Lit(std::mem::take(&mut cur)));

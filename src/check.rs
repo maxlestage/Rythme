@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::ast::*;
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Fix};
 use crate::interp::{arity_error, Interp};
 use crate::parser::immutable_help;
 use crate::source::Span;
@@ -392,10 +392,35 @@ pub fn analyze_all(items: &[Item], know: &Knowledge, repl: bool, signatures: boo
         // Only the last walk counts: the types of the top-level names are known by then.
         c.name_types = Some(HashMap::new());
     }
+    c.diags.extend(crate::removed::found(items));
     c.walk(items);
     c.top_signatures();
+    let pipes = pipe_errors(std::mem::take(&mut c.pipes));
+    c.diags.extend(pipes);
     c.diags.iter_mut().for_each(crate::fix::complete);
     Analysis { diagnostics: c.diags, signatures: c.needs.signatures.unwrap_or_default(), types: c.name_types.unwrap_or_default() }
+}
+
+/// The errors of the method chains that call a function (E028), with the
+/// fix that writes them with `|>`. In a chain (`xs.filter(f).sum`), every
+/// step becomes a `|>` and only the whole chain may need parentheses.
+fn pipe_errors(mut pipes: Vec<(Span, Span, Span, Sym, bool)>) -> Vec<Diagnostic> {
+    pipes.sort_by_key(|p| (p.0.file, p.0.start, p.0.end));
+    pipes.dedup_by_key(|p| p.0);
+    let recvs: HashSet<Span> = pipes.iter().map(|p| p.1).collect();
+    pipes
+        .iter()
+        .map(|&(call, _, name_span, name, args)| {
+            let d = crate::removed::pipe_error(name_span, &name.name(), args);
+            // The receiver of another step of the chain: that step ends the chain.
+            let inner = recvs.contains(&call);
+            let parens = !inner && !crate::removed::stands_alone(call);
+            match crate::removed::pipe_edits(call, name_span, parens) {
+                Some(edits) => d.fix(Fix { title: t!("Write it with `|>`", "L'écrire avec `|>`"), edits, safe: true }),
+                None => d,
+            }
+        })
+        .collect()
 }
 
 /// The signatures inferred for the functions of a module, by the place of
@@ -468,6 +493,10 @@ struct Checker<'a> {
     scopes: Vec<Vec<Local>>,
     fn_depth: usize,
     diags: Vec<Diagnostic>,
+    /// The method chains that call a function (`xs.sum`, `xs.map(f)`),
+    /// removed in Rythme 3.0: the whole call, its receiver, the name after
+    /// the `.` and whether it has arguments (see `pipe_errors`).
+    pipes: Vec<(Span, Span, Span, Sym, bool)>,
     repl: bool,
     /// Names bound by a record pattern under the field's own name (`{age}`).
     field_binds: HashSet<Span>,
@@ -580,6 +609,7 @@ impl<'a> Checker<'a> {
             early: Vec::new(),
             block_defs: Vec::new(),
             may_fail: false,
+            pipes: Vec::new(),
             folds: 0,
             pure_call: None,
             types_defined_again: know.types_defined_again.clone(),
@@ -1665,6 +1695,7 @@ impl<'a> Checker<'a> {
                     let sym = Sym::new(name);
                     if let Some((res, fty)) = self.lookup_method(sym).filter(|(_, fty)| !fty.never(FUNC)) {
                         if has == Some(false) {
+                            self.pipes.push((e.span, obj.span, *name_span, sym, false));
                             return self.call_target(Some(sym), &res, fty, Some((obj, t)), &[], e.span);
                         }
                         return Ty::Any;
@@ -2450,7 +2481,10 @@ impl<'a> Checker<'a> {
             }
             // Surely the function.
             Some(None) => match self.lookup_method(name) {
-                Some((res, fty)) => self.call_target(Some(name), &res, fty, Some((recv, rt)), args, e.span),
+                Some((res, fty)) => {
+                    self.pipes.push((e.span, recv.span, name_span, name, true));
+                    self.call_target(Some(name), &res, fty, Some((recv, rt)), args, e.span)
+                }
                 None => {
                     for a in args {
                         self.expr(a);

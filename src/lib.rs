@@ -50,6 +50,7 @@ pub mod parser;
 pub mod project;
 // The registry of packages: `rythme search`, `add`, `install`, `publish` and `yank` through its API, with curl and tar.
 pub mod registry;
+pub mod removed;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod repl;
 pub mod semver;

@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use crate::ast::*;
 use crate::bigint::{self, BigInt};
-use crate::diagnostic::{Diagnostic, Fallible};
+use crate::diagnostic::{Diagnostic, Fallible, Fix};
 use crate::lexer::{self, describe, Lexed, StrPart, Tok, Token};
 use crate::source::Span;
 use crate::symbol::Sym;
@@ -1084,9 +1084,13 @@ impl Parser {
             p.no_do = no_do;
             let args = args?;
             let span = start.to(p.last);
+            if let (Some(a), Some(b)) = (args.first(), args.last()) {
+                crate::removed::note(command_removed(&callee, a.span, b.span));
+            }
             let mut e = p.limit(Expr::new(ExprKind::Call(Box::new(callee), args), span), span)?;
             if matches!(p.raw(), Tok::Do) {
                 let block = p.block_arg()?;
+                crate::removed::note(block_removed(&e, &block, true));
                 e = with_block(e, block);
             }
             p.commands.insert(e.span);
@@ -2215,6 +2219,7 @@ impl Parser {
                     return Ok(e);
                 }
                 let block = self.block_arg()?;
+                crate::removed::note(block_removed(&e, &block, false));
                 e = with_block(e, block);
                 continue;
             }
@@ -2705,6 +2710,9 @@ impl Parser {
         self.skip_newlines();
         let else_branch = self.result()?;
         let span = kw.span.to(else_branch.span);
+        if unless {
+            crate::removed::note(unless_removed(kw.span, &cond));
+        }
         let (yes, no) = if unless { (else_branch, then_branch) } else { (then_branch, else_branch) };
         Ok(Expr::new(ExprKind::If(Box::new(cond), Box::new(yes), Box::new(no)), span))
     }
@@ -3199,6 +3207,139 @@ fn negated(kind: ExprKind) -> ExprKind {
 }
 
 /// `call(args)` followed by a block: the block is its last argument.
+/// `unless c then a else b`, removed in Rythme 3.0: `if not c then a else b`.
+fn unless_removed(kw: Span, cond: &Expr) -> Diagnostic {
+    // `not` takes the whole comparison after it (`not a == b`), but not `and` or `or`.
+    let alone = !matches!(cond.kind, ExprKind::Binary(BinOp::And | BinOp::Or, ..) | ExprKind::If(..) | ExprKind::Match(..));
+    let mut edits = vec![(kw, "if not".to_string())];
+    if !alone {
+        edits.push((Span::new(cond.span.file, cond.span.start as usize, cond.span.start as usize), "(".to_string()));
+        edits.push((Span::new(cond.span.file, cond.span.end as usize, cond.span.end as usize), ")".to_string()));
+    }
+    crate::removed::error(
+        kw,
+        t!("`unless` was removed in Rythme 3.0", "`unless` a été retiré dans Rythme 3.0"),
+        t!("write `if not`", "écrivez `if not`"),
+        t!(
+            "write the opposite with `not`: `if not ready then \"wait\" else \"go\"`",
+            "écrivez le contraire avec `not` : `if not pret then \"attendre\" else \"partir\"`"
+        ),
+    )
+    .fix(Fix { title: t!("Replace with `if not`", "Remplacer par `if not`"), edits, safe: true })
+}
+
+/// A call without parentheses (`print "hi"`, `print x y`), removed in
+/// Rythme 3.0: `print("hi")`.
+fn command_removed(callee: &Expr, first: Span, last: Span) -> Diagnostic {
+    let name = match &callee.kind {
+        ExprKind::Var(s) => s.name().to_string(),
+        _ => "f".to_string(),
+    };
+    let file = callee.span.file;
+    let edits = vec![
+        (Span::new(file, callee.span.end as usize, first.start as usize), "(".to_string()),
+        (Span::new(file, last.end as usize, last.end as usize), ")".to_string()),
+    ];
+    crate::removed::error(
+        callee.span,
+        t!("a call without parentheses was removed in Rythme 3.0", "un appel sans parenthèses a été retiré dans Rythme 3.0"),
+        t!("write `{name}(...)`", "écrivez `{name}(...)`"),
+        t!(
+            "a call always puts its arguments between parentheses: `print(\"Hello\")`, `print(x y)`",
+            "un appel met toujours ses arguments entre parenthèses : `print(\"Bonjour\")`, `print(x y)`"
+        ),
+    )
+    .fix(Fix { title: t!("Write `{name}(...)`", "Écrire `{name}(...)`"), edits, safe: true })
+}
+
+/// A block given to a call (`xs.map do |x| x * 2 end`, `{ |x| ... }`),
+/// removed in Rythme 3.0: the same function written `fn(x) = x * 2`, inside
+/// the parentheses of the call. A call without parentheses gets them first
+/// (its own fix), then this one.
+fn block_removed(call: &Expr, block: &Expr, command: bool) -> Diagnostic {
+    let brace = crate::source::get(block.span.file).is_some_and(|f| f.text[block.span.start as usize..].starts_with('{'));
+    let opener = Span::new(block.span.file, block.span.start as usize, block.span.start as usize + if brace { 1 } else { 2 });
+    let (what, label) = if brace {
+        (
+            t!("a block `{{ |x| ... }}` was removed in Rythme 3.0", "un bloc `{{ |x| ... }}` a été retiré dans Rythme 3.0"),
+            t!("a block", "un bloc"),
+        )
+    } else {
+        (
+            t!("a block `do |x| ... end` was removed in Rythme 3.0", "un bloc `do |x| ... end` a été retiré dans Rythme 3.0"),
+            t!("a block", "un bloc"),
+        )
+    };
+    let d = crate::removed::error(
+        opener,
+        what,
+        label,
+        t!(
+            "give the function inside the parentheses of the call: `xs |> map(fn(x) = x * 2)`",
+            "donnez la fonction entre les parenthèses de l'appel : `xs |> map(fn(x) = x * 2)`"
+        ),
+    );
+    if command {
+        return d;
+    }
+    match block_fix(call, block, brace) {
+        Some(edits) => d.fix(Fix { title: t!("Write the block as `fn(...)`", "Écrire le bloc avec `fn(...)`"), edits, safe: true }),
+        None => d,
+    }
+}
+
+fn block_fix(call: &Expr, block: &Expr, brace: bool) -> Option<Vec<(Span, String)>> {
+    let file = crate::source::get(block.span.file)?;
+    let text = file.text.get(block.span.start as usize..block.span.end as usize)?;
+    let inner = text.strip_prefix(if brace { "{" } else { "do" })?.trim_start_matches([' ', '\t']);
+    let (params, rest) = if let Some(r) = inner.strip_prefix("||") {
+        ("", r)
+    } else {
+        let r = inner.strip_prefix('|')?;
+        let close = r.find('|')?;
+        (r[..close].trim(), &r[close + 1..])
+    };
+    let body = rest.strip_suffix(if brace { "}" } else { "end" })?;
+    let ExprKind::Lambda(def) = &block.kind else { return None };
+    let one = matches!(&def.clauses[0].body.kind, ExprKind::Block(stmts) if matches!(stmts.as_slice(), [Stmt::Expr(_)]));
+    let function = if one && !body.contains('\n') && !body.trim().is_empty() {
+        format!("fn({params}) = {}", body.trim())
+    } else {
+        format!("fn({params}){body}end")
+    };
+    // `xs.each do |x| ... end` is the loop `for x in xs do ... end`.
+    let each = |e: &Expr| matches!(&e.kind, ExprKind::Var(s) if &*s.name() == "each");
+    let looped = match &call.kind {
+        ExprKind::Method(recv, name, args, _) if &*name.name() == "each" && args.is_empty() => Some(&**recv),
+        ExprKind::Field(recv, name, _) if &**name == "each" => Some(&**recv),
+        ExprKind::Call(f, args) if each(f) && args.len() == 1 => Some(&args[0]),
+        _ => None,
+    };
+    let names = params.split(',').map(str::trim).collect::<Vec<_>>().join(" ");
+    let list = looped.and_then(|l| file.text.get(l.span.start as usize..l.span.end as usize));
+    // Only a plain list: a chain (`xs.enumerate`) is first written with `|>`.
+    let plain =
+        |list: &str| !(names.is_empty() || params.contains(['[', '{', '(']) && params.contains(',') || list.contains(['.', '\n', '{']));
+    if let Some(list) = list.filter(|l| plain(l)) {
+        let body = if brace { format!(" {} end", body.trim()) } else { format!("{body}end") };
+        let span = Span::new(block.span.file, call.span.start as usize, block.span.end as usize);
+        return Some(vec![(span, format!("for {names} in {list} do{body}"))]);
+    }
+    let (span_end, call_end) = (block.span.end as usize, call.span.end as usize);
+    let call_text = file.text.get(call.span.start as usize..call_end)?;
+    let has_args = matches!(&call.kind, ExprKind::Call(_, a) | ExprKind::Method(_, _, a, _) if !a.is_empty());
+    if call_text.ends_with(')') && matches!(call.kind, ExprKind::Call(..) | ExprKind::Method(..)) {
+        let sep = match (has_args, call_text.contains(',')) {
+            (false, _) => "",
+            (true, false) => " ",
+            (true, true) => ", ",
+        };
+        Some(vec![(Span::new(block.span.file, call_end - 1, span_end), format!("{sep}{function})"))])
+    } else {
+        Some(vec![(Span::new(block.span.file, call_end, span_end), format!("({function})"))])
+    }
+}
+
 fn with_block(e: Expr, block: Expr) -> Expr {
     let span = e.span.to(block.span);
     let kind = match e.kind {
