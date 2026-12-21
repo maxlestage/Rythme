@@ -14,7 +14,7 @@ pub const IT: Texts = Texts {
     nav_teach: "Insegna",
     menu: "Menu",
     lang_aria: "Lingua",
-    hero_eyebrow: "Linguaggio di programmazione · v2.2",
+    hero_eyebrow: "Linguaggio di programmazione · v3.0",
     hero_title: "Un linguaggio semplice in cui ogni errore ti aiuta.",
     hero_lead: "Puramente funzionale e semplice: niente mutazioni, niente null, niente eccezioni, e ogni errore spiega come correggerlo, in otto lingue.",
     cta_try: "Provalo nel browser",

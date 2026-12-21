@@ -392,7 +392,7 @@ Détails dans [`site/README.md`](site/README.md#heroku).
 
 ## État
 
-Rythme 2.2 est un langage complet et testé : l'interpréteur, le vérificateur,
+Rythme 3.0 est un langage complet et testé : l'interpréteur, le vérificateur,
 le formateur, le serveur de langage, les éditeurs, le bac à sable, le manuel
 et des messages en huit langues. Son contenu est décrit dans
 [`CHANGELOG.md`](CHANGELOG.md) ; des idées pour la suite sont à la fin de
@@ -443,24 +443,19 @@ et des messages en huit langues. Son contenu est décrit dans
 
 ## Promesse de stabilité
 
-Rythme 3.0 garde une seule façon d'écrire chaque chose : il retire les
-secondes façons venues de Ruby, les blocs (`do |x| ... end`, `{ |x| ... }`),
-les appels sans parenthèses
-(`print "salut"`), `unless` et `#{x}` dans les textes. Chacune est
-maintenant une erreur (E028) qui montre quoi écrire, et `rythme fix`
-réécrit un programme de la 2.x.
-
 Rythme suit le [versionnage sémantique](https://semver.org/lang/fr/). Rythme
 2.0 a retiré les seconds noms des fonctions et les fonctions qui faisaient ce
-qu'une autre façon fait déjà : `rythme fix` réécrit un programme de la 1.x
-(voir [`CHANGELOG.md`](CHANGELOG.md)). Rythme 2.1 et 2.2, sorties le même
-jour, ont terminé cette simplification : les valeurs s'affichent comme elles
-s'écrivent (`[1 2]`, plus `[1, 2]`), `for` est devenu un mot-clé, et entre
-crochets une espace sépare les valeurs (`[1 -2]` fait deux nombres, `x - 1`
-soustrait). Un programme de la 2.0 dont la sortie est comparée à un texte, ou
-qui écrivait `[x -1]` pour soustraire, peut demander un changement (voir
-[`CHANGELOG.md`](CHANGELOG.md)). À partir de la 2.2, pour toutes les versions
-2.x (2.2, 2.3, 2.4...) :
+qu'une autre façon fait déjà : `rythme fix` réécrit un programme de la 1.x.
+Rythme 2.1 et 2.2 ont terminé cette simplification : les valeurs s'affichent
+comme elles s'écrivent (`[1 2]`, plus `[1, 2]`), `for` est devenu un
+mot-clé, et entre crochets une espace sépare les valeurs (`[1 -2]` fait deux
+nombres, `x - 1` soustrait). Rythme 3.0 a retiré les secondes façons
+d'écrire venues de Ruby : les blocs (`do |x| ... end`, `{ |x| ... }`), les
+appels sans parenthèses (`print "salut"`), `unless` et `#{x}` dans les
+textes. Chacune est maintenant une erreur (E028) qui montre quoi écrire, et
+`rythme fix` réécrit un programme de la 2.x (voir
+[`CHANGELOG.md`](CHANGELOG.md)). À partir de la 3.0, pour toutes les versions
+3.x (3.0, 3.1, 3.2...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même
   sortie.** Le même programme, avec les mêmes entrées (arguments, fichiers,
@@ -479,10 +474,10 @@ qui écrivait `[x -1]` pour soustraire, peut demander un changement (voir
 - **Rien ne disparaît sans prévenir.** Ce qui doit être retiré est d'abord
   *déprécié* : cela continue de fonctionner et donne un avertissement, avec
   la façon de le remplacer, pendant au moins une version mineure entière
-  (déprécié en 2.1, encore là et signalé pendant toute la 2.2). Les retraits
-  n'arrivent que dans une 3.0.
+  (déprécié en 3.1, encore là et signalé pendant toute la 3.2). Les retraits
+  n'arrivent que dans une 4.0.
 
-Ce qui peut changer dans une version 2.x :
+Ce qui peut changer dans une version 3.x :
 
 - la formulation des messages, des conseils et des pages d'aide, dans toutes
   les langues (comptez sur les codes, pas sur le texte) ;

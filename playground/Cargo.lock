@@ -471,7 +471,7 @@ dependencies = [
 
 [[package]]
 name = "rythme"
-version = "2.2.0"
+version = "3.0.0"
 dependencies = [
  "minifb",
  "rustyline",
@@ -480,11 +480,11 @@ dependencies = [
 
 [[package]]
 name = "rythme-macros"
-version = "2.2.0"
+version = "3.0.0"
 
 [[package]]
 name = "rythme-playground"
-version = "2.2.0"
+version = "3.0.0"
 dependencies = [
  "rythme",
 ]

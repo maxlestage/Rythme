@@ -156,23 +156,24 @@ Modus wechselt `:lang de` die Sprache.
 
 ## Stabilitätsversprechen
 
-Rythme 3.0 behält eine Schreibweise für jede Sache: Es entfernt die
-zweiten Schreibweisen aus Ruby, die Blöcke (`do |x| ... end`,
-`{ |x| ... }`), die Aufrufe ohne Klammern
-(`print "hallo"`), `unless` und `#{x}` in Texten. Jede ist jetzt ein Fehler
-(E028), der zeigt, was zu schreiben ist, und `rythme fix` schreibt ein
-Programm von 2.x um.
-
-Rythme 2.0 folgt der [semantischen Versionierung](https://semver.org/lang/de/).
-Ausnahme: 2.1 und 2.2 (am selben Tag erschienen) zeigen Werte so, wie man sie schreibt (`[1 2]` statt `[1, 2]`), machen `for` zum Schlüsselwort, und in Klammern trennt ein Leerzeichen die Werte (`[1 -2]` sind zwei Zahlen). Ab 2.2 gilt:
-In allen Versionen 2.x läuft ein Programm, das läuft, weiter, mit derselben
-Ausgabe (bei denselben Eingaben) und demselben Exit-Code; die Fehler- und
-Warnungscodes (`E003`, `W004`...) behalten ihre Bedeutung; was entfernt werden
-soll, gibt zuerst mindestens eine ganze Nebenversion lang eine Warnung und
-verschwindet erst in einer 3.0. Ändern können sich der Wortlaut der Meldungen,
-die Geschwindigkeit und neue Warnungen von `rythme check`. Die Einzelheiten
-stehen im [englischen README](README.md#stability-promise), der Inhalt von 2.0
-in [`CHANGELOG.md`](CHANGELOG.md).
+Rythme folgt der [semantischen Versionierung](https://semver.org/lang/de/).
+2.0 hat die zweiten Namen von Funktionen entfernt (`rythme fix` schreibt ein
+Programm von 1.x um); 2.1 und 2.2 haben diese Vereinfachung abgeschlossen:
+Werte erscheinen so, wie man sie schreibt (`[1 2]` statt `[1, 2]`), `for` ist
+ein Schlüsselwort, und in Klammern trennt ein Leerzeichen die Werte (`[1 -2]`
+sind zwei Zahlen). 3.0 hat die zweiten Schreibweisen aus Ruby entfernt: die
+Blöcke (`do |x| ... end`, `{ |x| ... }`), die Aufrufe ohne Klammern (`print
+"hallo"`), `unless` und `#{x}` in Texten. Jede ist jetzt ein Fehler (E028),
+der zeigt, was zu schreiben ist, und `rythme fix` schreibt ein Programm von
+2.x um. Ab 3.0 gilt: In allen Versionen 3.x (3.0, 3.1, 3.2...) läuft ein
+Programm, das läuft, weiter, mit derselben Ausgabe (bei denselben Eingaben)
+und demselben Exit-Code; die Fehler- und Warnungscodes (`E003`, `W004`...)
+behalten ihre Bedeutung; was entfernt werden soll, gibt zuerst mindestens eine
+ganze Nebenversion lang eine Warnung und verschwindet erst in einer 4.0.
+Ändern können sich der Wortlaut der Meldungen, die Geschwindigkeit und neue
+Warnungen von `rythme check`. Die Einzelheiten stehen im [englischen
+README](README.md#stability-promise), der Inhalt jeder Version in
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ## Lizenz
 

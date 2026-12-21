@@ -4,13 +4,15 @@ All notable changes to Rythme are written down here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Rythme follows
 [semantic versioning](https://semver.org): the
 [stability promise](README.md#stability-promise) says what a version may and
-may not change within 2.x (and said it for 1.x).
+may not change within 3.x (and said it for 1.x and 2.x).
 
 *En français : le journal des modifications de Rythme. La version 1.0 réunit
 tout ce qui suit ; la [promesse de stabilité](README.fr.md#promesse-de-stabilité)
-dit ce qu'une version 2.x peut changer ou non.*
+dit ce qu'une version 3.x peut changer ou non.*
 
 ## [Unreleased]
+
+## [3.0.0] - 2026-12-21
 
 Rythme 3.0 has **one way to write each thing**. The ways of writing borrowed
 from Ruby that did what another way already does are removed: each one is an
@@ -1489,7 +1491,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v3.0.0
 [2.2.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.2.0
 [2.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.1.0
 [2.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.0.0

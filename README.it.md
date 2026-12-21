@@ -154,21 +154,23 @@ comandi sono gli stessi in tutte le lingue. Nella modalità interattiva,
 
 ## Promessa di stabilità
 
-Rythme 3.0 tiene un solo modo di scrivere ogni cosa: toglie i secondi modi
-venuti da Ruby, i blocchi (`do |x| ... end`, `{ |x| ... }`), le
-chiamate senza parentesi (`print "ciao"`), `unless` e
-`#{x}` nei testi. Ognuno ora è un errore (E028) che mostra cosa scrivere, e
-`rythme fix` riscrive un programma della 2.x.
-
-Rythme 2.0 segue il [versionamento semantico](https://semver.org/lang/it/).
-In tutte le versioni 2.x dalla 2.2 in poi (la 2.1 e la 2.2, uscite lo stesso giorno, mostrano i valori come si scrivono, `[1 2]` e non `[1, 2]`, fanno di `for` una parola chiave, e tra parentesi uno spazio separa i valori: `[1 -2]` sono due numeri): un programma che funziona continua a funzionare,
-con lo stesso output (a parità di input) e lo stesso codice di uscita; i
-codici di errore e di avviso (`E003`, `W004`...) mantengono il loro
+Rythme segue il [versionamento semantico](https://semver.org/lang/it/). La 2.0
+ha tolto i secondi nomi delle funzioni (`rythme fix` riscrive un programma
+della 1.x); la 2.1 e la 2.2 hanno completato questa semplificazione: i valori
+si mostrano come si scrivono (`[1 2]` e non `[1, 2]`), `for` è una parola
+chiave e tra parentesi uno spazio separa i valori (`[1 -2]` sono due numeri).
+La 3.0 ha tolto i secondi modi di scrivere venuti da Ruby: i blocchi (`do |x|
+... end`, `{ |x| ... }`), le chiamate senza parentesi (`print "ciao"`),
+`unless` e `#{x}` nei testi. Ognuno ora è un errore (E028) che mostra cosa
+scrivere, e `rythme fix` riscrive un programma della 2.x. Dalla 3.0 in poi, in
+tutte le versioni 3.x (3.0, 3.1, 3.2...): un programma che funziona continua a
+funzionare, con lo stesso output (a parità di input) e lo stesso codice di
+uscita; i codici di errore e di avviso (`E003`, `W004`...) mantengono il loro
 significato; una funzionalità da togliere riceve prima un avviso per almeno
-una versione minore intera, e viene tolta solo nella 3.0. Possono cambiare
-la formulazione dei messaggi, le prestazioni e i nuovi avvisi di
-`rythme check`. Dettagli nel [README in inglese](README.md#stability-promise),
-il contenuto della 2.0 in [`CHANGELOG.md`](CHANGELOG.md).
+una versione minore intera, e viene tolta solo in una 4.0. Possono cambiare la
+formulazione dei messaggi, le prestazioni e i nuovi avvisi di `rythme check`.
+Dettagli nel [README in inglese](README.md#stability-promise), il contenuto di
+ogni versione in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licenza
 

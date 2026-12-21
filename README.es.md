@@ -154,22 +154,24 @@ interactivo, `:lang es` cambia el idioma.
 
 ## Promesa de estabilidad
 
-Rythme 3.0 deja una sola forma de escribir cada cosa: quita las segundas
-formas que venían de Ruby, los bloques (`do |x| ... end`, `{ |x| ... }`),
-las llamadas sin paréntesis
-(`print "hola"`), `unless` y `#{x}` en los textos. Cada una es ahora un
-error (E028) que muestra qué escribir, y `rythme fix` reescribe un programa
-de la 2.x.
-
-Rythme 2.0 sigue el [versionado semántico](https://semver.org/lang/es/). En
-todas las versiones 2.x a partir de la 2.2 (la 2.1 y la 2.2, publicadas el mismo día, muestran los valores como se escriben, `[1 2]` y no `[1, 2]`, hacen de `for` una palabra clave, y entre corchetes un espacio separa los valores: `[1 -2]` son dos números), un programa que funciona sigue funcionando, con la
-misma salida (para las mismas entradas) y el mismo código de salida; los
-códigos de error y de aviso (`E003`, `W004`...) no cambian de sentido; lo que
-vaya a retirarse primero da un aviso durante al menos una versión menor
-completa, y solo se retira en una 3.0. Pueden cambiar la redacción de los
-mensajes, el rendimiento y los avisos nuevos de `rythme check`. Los detalles
-están en el [README en inglés](README.md#stability-promise) y el contenido de
-la 2.0 en [`CHANGELOG.md`](CHANGELOG.md).
+Rythme sigue el [versionado semántico](https://semver.org/lang/es/). La 2.0
+quitó los segundos nombres de las funciones (`rythme fix` reescribe un
+programa de la 1.x); la 2.1 y la 2.2 terminaron esa simplificación: los
+valores se muestran como se escriben (`[1 2]` y no `[1, 2]`), `for` es una
+palabra clave y entre corchetes un espacio separa los valores (`[1 -2]` son
+dos números). La 3.0 quitó las segundas formas de escribir que venían de Ruby:
+los bloques (`do |x| ... end`, `{ |x| ... }`), las llamadas sin paréntesis
+(`print "hola"`), `unless` y `#{x}` en los textos. Cada una es ahora un error
+(E028) que muestra qué escribir, y `rythme fix` reescribe un programa de la
+2.x. A partir de la 3.0, en todas las versiones 3.x (3.0, 3.1, 3.2...), un
+programa que funciona sigue funcionando, con la misma salida (para las mismas
+entradas) y el mismo código de salida; los códigos de error y de aviso
+(`E003`, `W004`...) no cambian de sentido; lo que vaya a retirarse primero da
+un aviso durante al menos una versión menor completa, y solo se retira en una
+4.0. Pueden cambiar la redacción de los mensajes, el rendimiento y los avisos
+nuevos de `rythme check`. Los detalles están en el [README en
+inglés](README.md#stability-promise) y el contenido de cada versión en
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licencia
 

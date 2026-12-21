@@ -154,21 +154,23 @@ muda o idioma.
 
 ## Promessa de estabilidade
 
-O Rythme 3.0 deixa um só jeito de escrever cada coisa: ele remove os
-segundos jeitos vindos do Ruby, os blocos (`do |x| ... end`, `{ |x| ... }`),
-as chamadas sem parênteses
-(`print "olá"`), `unless` e `#{x}` nos textos. Cada um agora é um erro
-(E028) que mostra o que escrever, e `rythme fix` reescreve um programa da
-2.x.
-
-O Rythme 2.0 segue o [versionamento semântico](https://semver.org/lang/pt-BR/).
-Em todas as versões 2.x a partir da 2.2 (a 2.1 e a 2.2, lançadas no mesmo dia, mostram os valores como se escrevem, `[1 2]` e não `[1, 2]`, fazem de `for` uma palavra-chave, e entre colchetes um espaço separa os valores: `[1 -2]` são dois números), um programa que funciona continua funcionando, com a
-mesma saída (para as mesmas entradas) e o mesmo código de saída; os códigos de
-erro e de aviso (`E003`, `W004`...) mantêm o seu sentido; o que for removido
-primeiro dá um aviso durante pelo menos uma versão menor inteira, e só sai em
-uma 3.0. Podem mudar a redação das mensagens, o desempenho e os avisos novos
-do `rythme check`. Os detalhes estão no [README em inglês](README.md#stability-promise)
-e o conteúdo da 2.0 em [`CHANGELOG.md`](CHANGELOG.md).
+O Rythme segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A
+2.0 removeu os segundos nomes das funções (`rythme fix` reescreve um programa
+da 1.x); a 2.1 e a 2.2 terminaram essa simplificação: os valores aparecem como
+se escrevem (`[1 2]` e não `[1, 2]`), `for` é uma palavra-chave e entre
+colchetes um espaço separa os valores (`[1 -2]` são dois números). A 3.0
+removeu os segundos jeitos de escrever vindos do Ruby: os blocos (`do |x| ...
+end`, `{ |x| ... }`), as chamadas sem parênteses (`print "olá"`), `unless` e
+`#{x}` nos textos. Cada um agora é um erro (E028) que mostra o que escrever, e
+`rythme fix` reescreve um programa da 2.x. A partir da 3.0, em todas as
+versões 3.x (3.0, 3.1, 3.2...), um programa que funciona continua funcionando,
+com a mesma saída (para as mesmas entradas) e o mesmo código de saída; os
+códigos de erro e de aviso (`E003`, `W004`...) mantêm o seu sentido; o que for
+removido primeiro dá um aviso durante pelo menos uma versão menor inteira, e
+só sai em uma 4.0. Podem mudar a redação das mensagens, o desempenho e os
+avisos novos do `rythme check`. Os detalhes estão no [README em
+inglês](README.md#stability-promise) e o conteúdo de cada versão em
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licença
 
