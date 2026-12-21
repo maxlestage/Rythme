@@ -61,7 +61,8 @@ fn cuadrado(x) = x * x
   menos fallos que buscar.
 - **Una sola forma de escribir cada cosa.** Una llamada siempre lleva
   paréntesis (`print("hola")`), una función sin nombre siempre es
-  `fn(x) = x * 2`, un valor pasa de paso en paso con `|>`, un paso por
+  `fn(x) = x * 2`, un valor pasa de paso en paso con una cadena
+  (`xs.filter(is_even).sum`) o con `|>`, un paso por
   línea, y un bucle es `for x in xs do ... end`. Lo que lees en el código de
   otros es lo que aprendiste.
 - **Fácil si vienes de Ruby.** Nombres con `?` para tus propias preguntas
@@ -155,7 +156,7 @@ interactivo, `:lang es` cambia el idioma.
 
 Rythme 3.0 deja una sola forma de escribir cada cosa: quita las segundas
 formas que venían de Ruby, los bloques (`do |x| ... end`, `{ |x| ... }`),
-las cadenas de métodos (`xs.sum`), las llamadas sin paréntesis
+las llamadas sin paréntesis
 (`print "hola"`), `unless` y `#{x}` en los textos. Cada una es ahora un
 error (E028) que muestra qué escribir, y `rythme fix` reescribe un programa
 de la 2.x.

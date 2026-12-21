@@ -230,8 +230,8 @@ ou sans chiffre (`0b12`, `0x`) est l'erreur E018.
 
 Les **nombres décimaux (Float)** ont des chiffres des deux côtés du point
 (`3.14`, `2.0`), un exposant (`1e3`, `1.5e-3`, `6.02E23`), ou les deux. `.5`
-et `5.` ne sont pas des nombres : `5.max` est l'erreur E028
-([3.8](#38-champs)). `_` est permis dans la partie entière et la partie
+et `5.` ne sont pas des nombres ; `5.max(3)` est un appel de méthode sur
+l'Int 5 ([3.8](#38-champs-et-appels-de-méthode)). `_` est permis dans la partie entière et la partie
 décimale, pas dans l'exposant. Un littéral Float trop grand pour être
 représenté devient `inf`.
 
@@ -1086,7 +1086,7 @@ une fonction, éventuellement suivie de ses autres arguments :
 | `x \|> f` | `f(x)` |
 | `x \|> f(a b)` | `f(x a b)` |
 | `x \|> e.f` | `e.f(x)` : la fonction rangée dans le champ `f` de `e` |
-| `x \|> geometrie.aire(a)` | `geometrie.aire(x a)` : une fonction d'un module, voir [3.8](#38-champs) |
+| `x \|> geometrie.aire(a)` | `geometrie.aire(x a)` : une fonction d'un module, voir [3.8](#38-champs-et-appels-de-méthode) |
 | `x \|> fn(v) = ...` | la fonction anonyme appliquée à `x` |
 | `x \|> f?`, `x \|> f[0]`, `x \|> f(a).nom` | `f(x)?`, `f(x)[0]`, `f(x a).nom` : ce qui suit l'étape s'applique à son résultat |
 
@@ -1141,40 +1141,43 @@ Ok(5) Err("\"deux\" n'est pas un nombre entier")
 
 `get(x i)` fait la même chose, mais renvoie une Option au lieu d'échouer.
 
-### 3.8 Champs
+### 3.8 Champs et appels de méthode
 
 `valeur.nom` lit un champ : le champ d'un enregistrement, ou le champ d'une
 variante nommé dans son `type` (`Cercle(2).rayon`). Un champ absent est
 l'erreur E010. Le nom après le point peut être n'importe quel nom, un
 mot-clé ou un mot réservé.
 
-`valeur.nom(args)` appelle la fonction rangée dans le champ `nom` d'un
-enregistrement, avec `args` (l'enregistrement lui-même n'est pas passé) :
-`calcul.deux_fois(21)`. Après le nom d'un module, `.` atteint l'une de ses
-définitions : `geometrie.aire(2)` appelle la fonction `aire` du fichier
-`geometrie.ry` ([4.9](#49-modules--use)).
+`valeur.nom(args)` est un **appel en style méthode** :
 
-Un `.` ne fait rien d'autre. Pour donner une valeur à une fonction,
-appelez la fonction (`upper("salut")`, `len(xs)`) ou utilisez `|>`
-([3.6](#36-enchaînements-)) : `xs |> filter(is_even) |> sum`. Une ligne qui
-commence par `.` ou par `|>` continue la ligne précédente : un long
-enchaînement s'écrit donc une étape par ligne (des lignes vides et des
-commentaires peuvent venir entre les étapes).
+- si `valeur` est un enregistrement qui a un champ `nom`, il appelle la
+  fonction rangée dans ce champ avec `args` (l'enregistrement lui-même n'est
+  pas passé) ;
+- sinon il appelle la fonction `nom` visible à cet endroit avec
+  `(valeur, args...)` : `"salut".upper()` vaut `upper("salut")`, `10.max(20)`
+  vaut `max(10 20)`.
 
-**Avant Rythme 3.0**, un `.` pouvait aussi appeler une fonction, comme en
-Ruby : `xs.sum` valait `sum(xs)`, `"salut".upper()` valait
-`upper("salut")`, `xs.filter(is_even).map(f)` valait
-`xs |> filter(is_even) |> map(f)`. C'est retiré dans 3.0 : quand la valeur
-n'a pas de champ de ce nom et qu'une fonction le porte, c'est l'erreur
-E028, et `rythme fix` écrit le `|>` (ou l'appel). Quand aucune fonction ni
-aucun champ d'enregistrement du fichier ne porte ce nom non plus, le
-vérificateur avertit (W005) : c'est sans doute une faute de frappe.
+`valeur.nom` **sans parenthèses** lit le champ `nom` quand la valeur en a un
+(un champ d'enregistrement, ou un champ d'une variante) ; quand elle n'en a
+pas, il appelle la fonction `nom` avec la valeur : `xs.sum` vaut `sum(xs)`,
+`"salut".upper` vaut `upper("salut")`, `forme.aire` vaut `aire(forme)`
+quand `Cercle` n'a pas de champ `aire`. Le champ gagne toujours : les
+enregistrements gardent leur sens. Un nom qui finit par `?` marche de la même
+façon : `ada.majeur?`, `xs.is_empty`. Quand il n'y a ni champ ni fonction, c'est
+l'erreur E010.
+
+Le vérificateur avertit (W005) quand aucune fonction ni aucun champ
+d'enregistrement du fichier ne porte ce nom. Une ligne qui commence par `.`
+continue la ligne précédente : on peut donc enchaîner les appels de méthode
+sur plusieurs lignes, une étape par ligne, comme on écrit en Ruby (des lignes
+vides et des commentaires peuvent venir entre les étapes).
 
 ```rythme
 type Forme = Cercle(rayon)
 xs = [10 20 30]
 ada = {nom: "Ada" "nom complet": "Ada Lovelace"}
 print(xs[0] xs[-1] "été"[1] ada.nom ada["nom complet"] Cercle(2).rayon)
+print("salut".upper() [3 1 2].sort() 10.max(20))
 calcul = {deux_fois: fn(x) = x * 2}
 print(calcul.deux_fois(21))             # la fonction rangée dans le champ
 print(get(xs 5))
@@ -1183,12 +1186,13 @@ print(xs[5])
 
 ```text
 10 30 t Ada Ada Lovelace 2
+SALUT [1 2 3] 20
 42
 None
 erreur[E007]: l'indice 5 est hors limites : la liste a 3 élément(s)
- --> 25-acces.ry:8:10
+ --> 25-acces.ry:9:10
   |
-8 | print(xs[5])
+9 | print(xs[5])
   |          ^ aucun élément ici
   |
   = aide: les indices valides vont de 0 à 2 (ou -1 pour le dernier élément)
@@ -1196,41 +1200,25 @@ erreur[E007]: l'indice 5 est hors limites : la liste a 3 élément(s)
   = en savoir plus : `rythme explain E007`
 ```
 
-Sur plusieurs lignes, et un champ qui porte le nom d'une fonction :
+Sans parenthèses, et sur plusieurs lignes :
 
 ```rythme
 xs = [3 1 4 1 5 9 2 6]
+print(xs.sum xs.len xs.sort.first "rythme".upper xs.unique.len)
 top = xs
-  |> sort
-  |> reverse
+  .sort
+  .reverse
   # les trois plus grands
-  |> first(3)
+  .first(3)
+print(top)
 point = {x: 1 sum: "un champ"}
-print(top sum(xs) point.sum)            # `point.sum` lit le champ
+print(point.sum)                        # le champ gagne sur la fonction
 ```
 
 ```text
-[9 6 5] 31 un champ
-```
-
-La façon Ruby d'appeler une fonction :
-
-```rythme
-xs = [3 1 4]
-print(xs.sum)
-```
-
-```text
-erreur[E028]: `.sum` appelle une fonction : c'est retiré dans Rythme 3.0
- --> 26-point.ry:2:9
-  |
-2 | print(xs.sum)
-  |         ^^^^ écrivez `valeur |> sum`
-  |
-  = note: Rythme 3.0 a une seule façon d'écrire chaque chose ; `rythme fix` réécrit ceci pour vous
-  = aide: un `.` lit un champ (`personne.nom`) ; pour donner une valeur à une fonction, utilisez `|>` : `xs |> filter(is_even) |> sum`, ou appelez-la : `sum(xs)`
-  = en savoir plus : `rythme explain E028`
-
+31 8 Some(1) RYTHME 7
+[9 6 5]
+un champ
 ```
 
 ### 3.9 `if`
@@ -1684,7 +1672,7 @@ for [i nom] in enumerate(noms) do print(i nom) end
 **bloc** Ruby, écrit après l'appel : `xs.map do |x| x * 2 end`,
 `xs.filter { |x| x > 2 }`, `f(xs) do |x| ... end`. Les blocs ont été
 retirés dans 3.0 : chacun est l'erreur E028, et `rythme fix` met la
-fonction entre les parenthèses (`xs |> map(fn(x) = x * 2)`,
+fonction entre les parenthèses (`xs.map(fn(x) = x * 2)`,
 `f(xs fn(x) ...)`) et écrit un bloc donné à `each` sous forme de boucle
 `for`.
 
@@ -1694,16 +1682,6 @@ print(xs.map do |x| x * 2 end)
 ```
 
 ```text
-erreur[E028]: `.map` appelle une fonction : c'est retiré dans Rythme 3.0
- --> 30-bloc.ry:2:9
-  |
-2 | print(xs.map do |x| x * 2 end)
-  |         ^^^^ écrivez `valeur |> map(...)`
-  |
-  = note: Rythme 3.0 a une seule façon d'écrire chaque chose ; `rythme fix` réécrit ceci pour vous
-  = aide: un `.` lit un champ (`personne.nom`) ; pour donner une valeur à une fonction, utilisez `|>` : `xs |> filter(is_even) |> sum`, ou appelez-la : `sum(xs)`
-  = en savoir plus : `rythme explain E028`
-
 erreur[E028]: un bloc `do |x| ... end` a été retiré dans Rythme 3.0
  --> 30-bloc.ry:2:14
   |
@@ -1711,7 +1689,7 @@ erreur[E028]: un bloc `do |x| ... end` a été retiré dans Rythme 3.0
   |              ^^ un bloc
   |
   = note: Rythme 3.0 a une seule façon d'écrire chaque chose ; `rythme fix` réécrit ceci pour vous
-  = aide: donnez la fonction entre les parenthèses de l'appel : `xs |> map(fn(x) = x * 2)`
+  = aide: donnez la fonction entre les parenthèses de l'appel : `xs.map(fn(x) = x * 2)`
   = en savoir plus : `rythme explain E028`
 
 ```
@@ -3112,9 +3090,7 @@ Le vérificateur trouve :
 - les noms, types, constructeurs et champs définis deux fois, et les noms
   donnés deux fois dans un motif (E011) ;
 - `?` hors d'une fonction (E016) ;
-- les façons d'écrire retirées dans Rythme 3.0 (E028), dont une fonction
-  appelée après un `.` sur une valeur qui n'a sûrement pas ce champ
-  (`xs.sum`) ;
+- les façons d'écrire retirées dans Rythme 3.0 (E028) ;
 - les lignes dont la valeur est perdue (E024), `_` utilisé comme valeur et
   les possibilités de motifs qui donnent des noms (E001) ;
 - les noms locaux inutilisés (W001), les cas oubliés (W002), les fonctions
@@ -3272,7 +3248,7 @@ avertissement[W005]: il n'existe pas de fonction nommée `taille`
 13 | print([1 2].taille())
    |             ^^^^^^ inconnue
    |
-   = note: `valeur.taille(...)` appelle le champ `taille` d'un enregistrement ; pour donner une valeur à la fonction `taille`, écrivez `valeur |> taille(...)`
+   = note: `valeur.taille(...)` appelle `taille(valeur, ...)`, ou le champ `taille` d'un enregistrement
    = aide: en Rythme, cela s'appelle `len`
 
 ✓ 53-avertissements.ry : aucune erreur, 5 avertissement(s)
@@ -3381,7 +3357,7 @@ minuscules.
 | E025 | Problème de projet ou de paquet | un `rythme.toml` ou un `rythme.lock` illisible, une dépendance non installée, ou `rythme install` qui ne peut pas en obtenir une (voir [7.7](#77-projets-et-paquets)) |
 | E026 | Regex invalide | une regex qui ne respecte pas une règle (une `(` jamais fermée, `*` sans rien à répéter, un `\q` inconnu...), ou un remplacement de `replace_all` avec un groupe qui n'existe pas |
 | E027 | Un type écrit ne correspond pas | une valeur qui a sûrement un autre type que celui écrit pour elle (`total: Float = 0`, un argument, un résultat), ou un type écrit qui n'existe pas ([4.10](#410-types-écrits)) |
-| E028 | Une façon d'écrire retirée dans Rythme 3.0 | une seconde façon d'écrire la même chose, venue de Ruby : `"#{x}"`, `unless`, un appel sans parenthèses (`print "salut"`), un bloc (`xs.map do \|x\| ... end`, `{ \|x\| ... }`) ou une fonction appelée après un point (`xs.sum`) ; `rythme fix` les réécrit en `"{x}"`, `if not`, `print("salut")`, `fn(x) = ...` et `\|>` ([3.8](#38-champs), [3.14](#314-fonctions-données-aux-appels)) |
+| E028 | Une façon d'écrire retirée dans Rythme 3.0 | une seconde façon d'écrire la même chose, venue de Ruby : `"#{x}"`, `unless`, un appel sans parenthèses (`print "salut"`), un bloc (`xs.map do \|x\| ... end`, `{ \|x\| ... }`) ; `rythme fix` les réécrit en `"{x}"`, `if not`, `print("salut")` et `fn(x) = ...` ([3.14](#314-fonctions-données-aux-appels)) |
 | W001 | Nom inutilisé | un nom local est défini mais jamais utilisé |
 | W002 | Cas oublié | un `match` ou une fonction à un paramètre ne traite pas toutes les valeurs possibles |
 | W003 | Fonction intégrée masquée | une définition du premier niveau prend le nom d'une fonction intégrée |
@@ -6095,7 +6071,7 @@ Remarques :
   aussi un `primary`.
 - Les formes retirées dans Rythme 3.0 (`#{` dans un texte,
   `unless ... then`, un appel sans parenthèses, un bloc `do |x| ... end` ou
-  `{ |x| ... }` après un appel, une fonction appelée après un `.`) ne font
+  `{ |x| ... }` après un appel) ne font
   pas partie de la grammaire : l'interpréteur les reconnaît seulement pour
   signaler E028 et le code à écrire à la place
   ([5.6](#56-codes-derreur-et-davertissement)).
@@ -6122,7 +6098,7 @@ Remarques :
   `a` (voir [3.6](#36-enchaînements-)).
 - `"." MEMBER` lit un champ d'un enregistrement ou d'une variante, ou une
   définition d'un module donné par `use` ; un appel qui le suit appelle ce
-  qu'il lit ([3.8](#38-champs)).
+  qu'il lit ([3.8](#38-champs-et-appels-de-méthode)).
 - Parenthèses, blocs et autres constructions s'imbriquent sur au plus 256
   niveaux, et une expression a au plus 1000 niveaux de profondeur, chaque
   opérateur, appel, indice et champ comptant pour un (E001, voir

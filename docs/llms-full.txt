@@ -16,7 +16,7 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 8. Texts are written with `"` and put values in with braces: `"total: {x}"`. No f-strings, no `%` or `.format`, and `"a" + 1` is an error: write `"a{1}"` or `"a" + text(1)`.
 9. Logic is written with words: `and`, `or`, `not`. Equality: `==` and `!=` (not `===`, `<>`). Booleans are `true` and `false` (lowercase).
 10. No braces or colons for blocks: a function body, `match`, `for` and `do` end with `end`.
-11. One way to write each thing (Rythme 3.0). A call always has parentheses: `print(x)`, never `print x`. A function without a name is always `fn(x) = ...`. To pass a value from step to step, use `|>`: `xs |> filter(is_even) |> sum` is `sum(filter(xs is_even))`. A `.` after a value only reads a field (`p.name`) or a function of a module (`geometry.area(2)`): `xs.len`, `xs.map(f)` and `"hi".upper` are errors (E028); write `len(xs)`, `xs |> map(f)`, `upper("hi")`. No blocks `do |x| ... end` or `{ |x| ... }`, no `unless` (write `if not`), no `#{x}` in a text (write `{x}`). `rythme fix` rewrites them all.
+11. One way to write each thing (Rythme 3.0). A call always has parentheses: `print(x)`, never `print x`. A function without a name is always `fn(x) = ...`, given inside the parentheses of the call: `xs.map(fn(x) = x * 2)`. `value.f(args)` calls `f(value args)` when the value has no field `f`: `xs.map(f)` is `map(xs f)`, `"hi".upper()` is `upper("hi")`, `xs.len` is `len(xs)`; `xs |> map(f)` is the same too. No blocks `do |x| ... end` or `{ |x| ... }`, no `unless` (write `if not`), no `#{x}` in a text (write `{x}`): `rythme fix` rewrites them.
 12. Choose by shape with `match value ... end` and cases `pattern -> result`.
 13. Records are `{name: "Ada" age: 36}`; read with `p.name`; a changed copy is `{..p age: 37}`. Your own types: `type Shape = Circle(radius) | Rect(w h)`. No classes, no `self`, no `new`.
 14. Tests are part of the language: `test "name" = assert_eq(actual expected)`, run by `rythme test`.
@@ -726,7 +726,7 @@ Reserved because other languages use them (each gives a message saying what to w
 | `===`, `<>` | `==`, `!=` |
 | `True`, `False` | `true`, `false` |
 | `f"hi {name}"`, `"hi %s" % name`, `"hi " + name + "!"` with numbers | `"hi {name}"` |
-| `len(xs)` / `xs.length` / `xs.size()` | `len(xs)` |
+| `len(xs)` / `xs.length` / `xs.size()` | `len(xs)` or `xs.len` (`length` and `size` were removed in Rythme 2.0) |
 | `str(3)` / `String(3)` / `3.toString()` | `text(3)` |
 | `int("3")` that may fail | `parse_int("3")` gives `Ok(3)` or `Err(...)`; `int(3.7)` cuts a number |
 | `s.toUpperCase()`, `s.strip()` | `upper(s)`, `trim(s)` |
@@ -787,7 +787,6 @@ Every diagnostic has a stable code; `rythme explain CODE` gives the long explana
 - W010: Ranges that overlap
 - W011: Index or subtraction instead of a call
 - W012: A space between values
-- W013: A `.` that probably calls a function
 
 ## Commands for the loop
 

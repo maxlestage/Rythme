@@ -1343,15 +1343,21 @@ fn names_with_a_question_mark_and_completion_after_a_dot() {
     // `adult?` is one name, a function of the file.
     let h = hover_text(&lsp.at("textDocument/hover", u, 3, 8));
     assert!(h.contains("fn adult?(p)"), "{h}");
-    // After a value and `.`: its fields only, never a function (Rythme 3.0).
-    lsp.change(u, 2, "p = {name: \"Ada\" age: 36}\nprint(p.)");
-    let l = labels(&lsp.at("textDocument/completion", u, 1, 8));
-    assert!(l.iter().any(|x| x == "name") && l.iter().any(|x| x == "age"), "{l:?}");
-    assert!(!l.iter().any(|x| x == "upper" || x == "sum" || x == "len"), "{l:?}");
+    // After `"text".`: the functions that take a text first, each under its one name.
+    lsp.change(u, 2, "\"abc\".");
+    let l = labels(&lsp.at("textDocument/completion", u, 0, 6));
+    for name in ["upper", "split", "len"] {
+        assert!(l.iter().any(|x| x == name), "{name} missing in {l:?}");
+    }
+    assert!(!l.iter().any(|x| x == "sum" || x == "upcase" || x == "size" || x == "empty?"), "a text has no sum: {l:?}");
+    // After a list, the functions on lists.
+    lsp.change(u, 3, "[1, 2].");
+    let l = labels(&lsp.at("textDocument/completion", u, 0, 7));
+    assert!(l.iter().any(|x| x == "sum") && l.iter().any(|x| x == "filter") && !l.iter().any(|x| x == "select"), "{l:?}");
     // A way of writing removed in Rythme 3.0: the problem says what to write.
-    let diags = lsp.open("file:///nowhere/old.ry", "print([1 2].sum)\nprint \"hi\"\n");
+    let diags = lsp.open("file:///nowhere/old.ry", "print([1 2].map do |x| x end)\nprint \"hi\"\n");
     let all = format!("{diags:?}");
-    assert!(all.contains("`.sum` calls a function: this was removed in Rythme 3.0") && all.contains("a call without parentheses"), "{all}");
+    assert!(all.contains("a block `do |x| ... end` was removed in Rythme 3.0") && all.contains("a call without parentheses"), "{all}");
     // A name removed in Rythme 2.0: the problem names the function to use.
     let diags = lsp.open("file:///nowhere/older.ry", "print(upcase(\"hi\") puts)\n");
     let all = format!("{diags:?}");

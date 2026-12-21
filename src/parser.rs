@@ -3277,8 +3277,8 @@ fn block_removed(call: &Expr, block: &Expr, command: bool) -> Diagnostic {
         what,
         label,
         t!(
-            "give the function inside the parentheses of the call: `xs |> map(fn(x) = x * 2)`",
-            "donnez la fonction entre les parenthèses de l'appel : `xs |> map(fn(x) = x * 2)`"
+            "give the function inside the parentheses of the call: `xs.map(fn(x) = x * 2)`",
+            "donnez la fonction entre les parenthèses de l'appel : `xs.map(fn(x) = x * 2)`"
         ),
     );
     if command {

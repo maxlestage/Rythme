@@ -54,7 +54,8 @@ fn square(x) = x * x
   fewer bugs to chase.
 - **One way to write each thing.** A call always has parentheses
   (`print("hi")`), a function without a name is always `fn(x) = x * 2`, a
-  value goes from step to step with `|>`, one step per line, and a loop is
+  value goes from step to step with a chain (`xs.filter(is_even).sum`) or
+  with `|>`, one step per line, and a loop is
   `for x in xs do ... end`. What you read in someone else's code is what you
   learned.
 - **Easy coming from Ruby.** Names ending with `?` for your own questions
@@ -476,7 +477,7 @@ messages in eight languages. What it contains is in
 
 Rythme 3.0 keeps one way to write each thing: it removes the second ways
 that came from Ruby, the blocks (`do |x| ... end`, `{ |x| ... }`), the
-method chains (`xs.sum`), the calls without parentheses (`print "hi"`),
+calls without parentheses (`print "hi"`),
 `unless` and `#{x}` in texts. Each one is now an error (E028) that shows
 what to write, and `rythme fix` rewrites a program of 2.x.
 

@@ -54,7 +54,8 @@ fn carre(x) = x * x
   moins de concepts à apprendre, moins de bugs à traquer.
 - **Une seule façon d'écrire chaque chose.** Un appel a toujours des
   parenthèses (`print("salut")`), une fonction sans nom s'écrit toujours
-  `fn(x) = x * 2`, une valeur passe d'étape en étape avec `|>`, une étape par
+  `fn(x) = x * 2`, une valeur passe d'étape en étape par un enchaînement
+  (`xs.filter(is_even).sum`) ou avec `|>`, une étape par
   ligne, et une boucle s'écrit `for x in xs do ... end`. Ce que vous lisez
   dans le code des autres, c'est ce que vous avez appris.
 - **Facile en venant de Ruby.** Des noms en `?` pour vos propres questions
@@ -444,7 +445,7 @@ et des messages en huit langues. Son contenu est décrit dans
 
 Rythme 3.0 garde une seule façon d'écrire chaque chose : il retire les
 secondes façons venues de Ruby, les blocs (`do |x| ... end`, `{ |x| ... }`),
-les enchaînements de méthodes (`xs.sum`), les appels sans parenthèses
+les appels sans parenthèses
 (`print "salut"`), `unless` et `#{x}` dans les textes. Chacune est
 maintenant une erreur (E028) qui montre quoi écrire, et `rythme fix`
 réécrit un programme de la 2.x.

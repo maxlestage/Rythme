@@ -682,15 +682,11 @@ impl<'a> Stepper<'a> {
                 let mut args = std::mem::take(args);
                 let (f, look) = match field {
                     Some(f) => (f, Look::Field(rv, name)),
-                    // Rythme 3.0: a `.` reads a field, nothing else (`xs |> map(f)`).
                     None => {
                         let f = match &func.k {
                             K::Val(f) => f.clone(),
                             _ => fail!(self.method_function(name, nspan)),
                         };
-                        if f.is_callable() {
-                            fail!(Err::<Value, _>(crate::removed::pipe_error_at_run(nspan, &name.name(), true).boxed()));
-                        }
                         args.insert(0, Term::val(rv, recv.span));
                         (f, Look::Method(name))
                     }
@@ -710,10 +706,10 @@ impl<'a> Stepper<'a> {
                     K::Global(s) => self.lookup(*s, *nspan).ok(),
                     _ => None,
                 };
-                // Rythme 3.0: a `.` reads a field, nothing else (`xs |> sum`).
                 match f {
                     Some(f) if f.is_callable() => {
-                        fail!(Err::<Value, _>(crate::removed::pipe_error_at_run(*nspan, name, false).boxed()));
+                        let x = std::mem::replace(&mut **x, Term::val(Value::Unit, span));
+                        t.k = K::Call(Box::new(Term::val(f, *nspan)), vec![x], Look::Plain);
                     }
                     _ => t.k = K::Val(fail!(self.it.field(v(x), name, *nspan))),
                 }

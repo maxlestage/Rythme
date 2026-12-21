@@ -61,7 +61,8 @@ fn quadrat(x) = x * x
   lernen, weniger Fehler zu suchen.
 - **Eine Schreibweise für jede Sache.** Ein Aufruf hat immer Klammern
   (`print("hallo")`), eine Funktion ohne Namen ist immer `fn(x) = x * 2`,
-  ein Wert geht mit `|>` von Schritt zu Schritt, ein Schritt pro Zeile, und
+  ein Wert geht mit einer Kette (`xs.filter(is_even).sum`) oder mit `|>`
+  von Schritt zu Schritt, ein Schritt pro Zeile, und
   eine Schleife ist `for x in xs do ... end`. Was du im Code anderer liest,
   hast du schon gelernt.
 - **Leicht, wenn du von Ruby kommst.** Namen mit `?` für eigene Fragen
@@ -157,7 +158,7 @@ Modus wechselt `:lang de` die Sprache.
 
 Rythme 3.0 behält eine Schreibweise für jede Sache: Es entfernt die
 zweiten Schreibweisen aus Ruby, die Blöcke (`do |x| ... end`,
-`{ |x| ... }`), die Methodenketten (`xs.sum`), die Aufrufe ohne Klammern
+`{ |x| ... }`), die Aufrufe ohne Klammern
 (`print "hallo"`), `unless` und `#{x}` in Texten. Jede ist jetzt ein Fehler
 (E028), der zeigt, was zu schreiben ist, und `rythme fix` schreibt ein
 Programm von 2.x um.

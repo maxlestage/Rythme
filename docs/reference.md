@@ -213,7 +213,7 @@ digit (`0b12`, `0x`) is error E018.
 
 **Decimal numbers (Float)** have digits on both sides of the point (`3.14`,
 `2.0`), an exponent (`1e3`, `1.5e-3`, `6.02E23`), or both. `.5` and `5.` are
-not numbers: `5.max` is error E028 ([3.8](#38-fields)). `_` is
+not numbers; `5.max(3)` is a method call on the Int 5 (see [3.8](#38-fields-and-method-calls)). `_` is
 allowed in the integer and decimal parts but not in the exponent. A Float
 literal too large to represent becomes `inf`.
 
@@ -1036,7 +1036,7 @@ function, possibly followed by its other arguments:
 | `x \|> f` | `f(x)` |
 | `x \|> f(a b)` | `f(x a b)` |
 | `x \|> r.f` | `r.f(x)`: the function stored in the field `f` of `r` |
-| `x \|> geometry.area(a)` | `geometry.area(x a)`: a function of a module, see [3.8](#38-fields) |
+| `x \|> geometry.area(a)` | `geometry.area(x a)`: a function of a module, see [3.8](#38-fields-and-method-calls) |
 | `x \|> fn(v) = ...` | the anonymous function applied to `x` |
 | `x \|> f?`, `x \|> f[0]`, `x \|> f(a).name` | `f(x)?`, `f(x)[0]`, `f(x a).name`: what follows the step applies to its result |
 
@@ -1090,37 +1090,39 @@ Ok(5) Err("\"two\" is not a whole number")
 
 `get(x i)` does the same but returns an Option instead of failing.
 
-### 3.8 Fields
+### 3.8 Fields and method calls
 
 `value.name` reads a field: the field of a record, or the field of a variant
 named in its `type` (`Circle(2).radius`). A missing field is error E010. The
 name after the dot may be any name, a keyword or a reserved word.
 
-`value.name(args)` calls the function stored in the field `name` of a record,
-with `args` (the record itself is not passed): `calc.twice(21)`. After the
-name of a module, `.` reaches one of its definitions:
-`geometry.area(2)` calls the function `area` of the file `geometry.ry`
-([4.9](#49-modules-use)).
+`value.name(args)` is a **method-style call**:
 
-A `.` does nothing else. To give a value to a function, call the function
-(`upper("hi")`, `len(xs)`) or use `|>` ([3.6](#36-pipes-)):
-`xs |> filter(is_even) |> sum`. A line that starts with `.` or with `|>`
-continues the previous line, so a long chain is written one step per line
-(blank lines and comments may come between the steps).
+- if `value` is a record that has a field `name`, it calls the function stored
+  in that field with `args` (the record itself is not passed);
+- otherwise it calls the function `name` visible at that place with
+  `(value, args...)`: `"hi".upper()` is `upper("hi")`, `10.max(20)` is
+  `max(10 20)`.
 
-**Before Rythme 3.0**, a `.` could also call a function, as in Ruby:
-`xs.sum` was `sum(xs)`, `"hi".upper()` was `upper("hi")`,
-`xs.filter(is_even).map(f)` was `xs |> filter(is_even) |> map(f)`. This
-was removed in 3.0: when the value has no field of that name and a function
-has it, it is error E028, and `rythme fix` writes the `|>` (or the call).
-When no function and no record field of the file has the name either, the
-checker warns (W005): it is probably a typo.
+`value.name` **without parentheses** reads the field `name` when the value
+has one (a record field, or a field of a variant); when it has none, it calls
+the function `name` with the value: `xs.sum` is `sum(xs)`, `"hi".upper` is
+`upper("hi")`, `shape.area` is `area(shape)` when `Circle` has no field
+`area`. The field always wins, so existing records keep their meaning. A
+name ending with `?` works the same way: `ada.adult?`, `xs.is_empty`. When there
+is neither a field nor a function, it is error E010.
+
+The checker warns (W005) when no function and no record field of the file has
+this name. A line that starts with `.` continues the previous line, so method
+calls can be chained over several lines, one step per line, the way Ruby
+programs are written (blank lines and comments may come between the steps).
 
 ```rythme
 type Shape = Circle(radius)
 xs = [10 20 30]
 ada = {name: "Ada" "full name": "Ada Lovelace"}
 print(xs[0] xs[-1] "été"[1] ada.name ada["full name"] Circle(2).radius)
+print("hello".upper() [3 1 2].sort() 10.max(20))
 calc = {twice: fn(x) = x * 2}
 print(calc.twice(21))                   # the function stored in the field
 print(get(xs 5))
@@ -1129,12 +1131,13 @@ print(xs[5])
 
 ```text
 10 30 t Ada Ada Lovelace 2
+HELLO [1 2 3] 20
 42
 None
 error[E007]: index 5 is out of range: the list has 3 element(s)
- --> 25-access.ry:8:10
+ --> 25-access.ry:9:10
   |
-8 | print(xs[5])
+9 | print(xs[5])
   |          ^ no element here
   |
   = help: valid indices go from 0 to 2 (or -1 for the last element)
@@ -1142,41 +1145,25 @@ error[E007]: index 5 is out of range: the list has 3 element(s)
   = more about this error: `rythme explain E007`
 ```
 
-Over several lines, and a field named like a function:
+Without parentheses, and over several lines:
 
 ```rythme
 xs = [3 1 4 1 5 9 2 6]
+print(xs.sum xs.len xs.sort.first "rythme".upper xs.unique.len)
 top = xs
-  |> sort
-  |> reverse
+  .sort
+  .reverse
   # the three largest
-  |> first(3)
+  .first(3)
+print(top)
 point = {x: 1 sum: "a field"}
-print(top sum(xs) point.sum)            # `point.sum` reads the field
+print(point.sum)                        # the field wins over the function
 ```
 
 ```text
-[9 6 5] 31 a field
-```
-
-The Ruby way of calling a function:
-
-```rythme
-xs = [3 1 4]
-print(xs.sum)
-```
-
-```text
-error[E028]: `.sum` calls a function: this was removed in Rythme 3.0
- --> 26-dot.ry:2:9
-  |
-2 | print(xs.sum)
-  |         ^^^^ write `value |> sum`
-  |
-  = note: Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you
-  = help: a `.` reads a field (`person.name`); to give a value to a function, use `|>`: `xs |> filter(is_even) |> sum`, or call it: `sum(xs)`
-  = more about this error: `rythme explain E028`
-
+31 8 Some(1) RYTHME 7
+[9 6 5]
+a field
 ```
 
 ### 3.9 `if`
@@ -1618,7 +1605,7 @@ for [i name] in enumerate(names) do print(i name) end
 written after the call: `xs.map do |x| x * 2 end`, `xs.filter { |x| x > 2 }`,
 `f(xs) do |x| ... end`. Blocks were removed in 3.0: each one is error E028,
 and `rythme fix` moves the function inside the parentheses
-(`xs |> map(fn(x) = x * 2)`, `f(xs fn(x) ...)`) and writes a block given
+(`xs.map(fn(x) = x * 2)`, `f(xs fn(x) ...)`) and writes a block given
 to `each` as a `for` loop.
 
 ```rythme
@@ -1627,16 +1614,6 @@ print(xs.map do |x| x * 2 end)
 ```
 
 ```text
-error[E028]: `.map` calls a function: this was removed in Rythme 3.0
- --> 30-block.ry:2:9
-  |
-2 | print(xs.map do |x| x * 2 end)
-  |         ^^^^ write `value |> map(...)`
-  |
-  = note: Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you
-  = help: a `.` reads a field (`person.name`); to give a value to a function, use `|>`: `xs |> filter(is_even) |> sum`, or call it: `sum(xs)`
-  = more about this error: `rythme explain E028`
-
 error[E028]: a block `do |x| ... end` was removed in Rythme 3.0
  --> 30-block.ry:2:14
   |
@@ -1644,7 +1621,7 @@ error[E028]: a block `do |x| ... end` was removed in Rythme 3.0
   |              ^^ a block
   |
   = note: Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you
-  = help: give the function inside the parentheses of the call: `xs |> map(fn(x) = x * 2)`
+  = help: give the function inside the parentheses of the call: `xs.map(fn(x) = x * 2)`
   = more about this error: `rythme explain E028`
 ```
 
@@ -2983,8 +2960,7 @@ The checker finds:
 - names, types, constructors and fields defined twice, and names bound twice
   in one pattern (E011);
 - `?` outside a function (E016);
-- the ways of writing removed in Rythme 3.0 (E028), among them a function
-  called after a `.` on a value that surely has no such field (`xs.sum`);
+- the ways of writing removed in Rythme 3.0 (E028);
 - lines whose value is lost (E024), `_` used as a value and alternatives that
   bind names (E001);
 - unused local names (W001), forgotten cases (W002), built-in functions
@@ -3139,7 +3115,7 @@ warning[W005]: there is no function named `strlen`
 13 | print([1 2].strlen())
    |             ^^^^^^ unknown
    |
-   = note: `value.strlen(...)` calls the field `strlen` of a record; to give a value to the function `strlen`, write `value |> strlen(...)`
+   = note: `value.strlen(...)` calls `strlen(value, ...)`, or the field `strlen` of a record
    = help: in Rythme, this is called `len`
 
 ✓ 53-warnings.ry: no errors, 5 warning(s)
@@ -3244,7 +3220,7 @@ with examples; the code may be written in lowercase.
 | E025 | Project or package problem | a `rythme.toml` or `rythme.lock` that cannot be read, a dependency not installed, or `rythme install` that cannot get one (see [7.7](#77-projects-and-packages)) |
 | E026 | Invalid regex | a regex that breaks a rule (a `(` never closed, `*` with nothing to repeat, an unknown `\q`...), or a replacement of `replace_all` with a group that does not exist |
 | E027 | A written type does not fit | a value that surely has another type than the one written for it (`total: Float = 0`, an argument, a result), or a written type that does not exist ([4.10](#410-written-types)) |
-| E028 | A way of writing removed in Rythme 3.0 | a second way of writing the same thing, taken from Ruby: `"#{x}"`, `unless`, a call without parentheses (`print "hi"`), a block (`xs.map do \|x\| ... end`, `{ \|x\| ... }`) or a function called after a dot (`xs.sum`); `rythme fix` rewrites them as `"{x}"`, `if not`, `print("hi")`, `fn(x) = ...` and `\|>` ([3.8](#38-fields), [3.14](#314-functions-given-to-calls)) |
+| E028 | A way of writing removed in Rythme 3.0 | a second way of writing the same thing, taken from Ruby: `"#{x}"`, `unless`, a call without parentheses (`print "hi"`), a block (`xs.map do \|x\| ... end`, `{ \|x\| ... }`); `rythme fix` rewrites them as `"{x}"`, `if not`, `print("hi")` and `fn(x) = ...` ([3.14](#314-functions-given-to-calls)) |
 | W001 | Unused name | a local name is defined but never used |
 | W002 | Forgotten case | a `match` or a one-parameter function does not handle every possible value |
 | W003 | Built-in function hidden | a top-level definition takes the name of a built-in function |
@@ -5841,7 +5817,7 @@ Notes:
   A `NAME` followed by `?` that is a name (`adult?`) is a `primary` too.
 - The forms removed in Rythme 3.0 (`#{` in a text, `unless ... then`, a
   call without parentheses, a block `do |x| ... end` or `{ |x| ... }` after
-  a call, a function called after a `.`) are not part of the grammar: the
+  a call) are not part of the grammar: the
   interpreter recognizes them only to report E028 and the code to write
   instead ([5.6](#56-error-and-warning-codes)).
 - `SYMBOL`: `:` directly followed by a name, except the `:` that follows a
@@ -5865,7 +5841,7 @@ Notes:
   [3.6](#36-pipes-)).
 - `"." MEMBER` reads a field of a record or of a variant, or a definition of
   a module given by `use`; a call after it calls what it reads
-  ([3.8](#38-fields)).
+  ([3.8](#38-fields-and-method-calls)).
 - Brackets, blocks and other constructs may be nested at most 256 levels
   deep, and an expression may be at most 1000 levels deep, counting each
   operator, call, index and field (E001, see

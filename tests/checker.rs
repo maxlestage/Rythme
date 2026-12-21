@@ -113,7 +113,7 @@ fn fields_that_records_and_constructors_do_not_have() {
         "E010",
         "no variant of `Shape` has a field `depth`",
     );
-    finds("print(\"abc\".uper)", "E010", "did you mean the function `upper`? Give it the value with `|>`: `value |> upper`");
+    finds("print(\"abc\".uper)", "E010", "did you mean `.upper`?");
 }
 
 #[test]
@@ -415,8 +415,8 @@ fn calls_that_always_fail_from_what_functions_do_with_their_parameters() {
     finds("fn shout(t) = t |> upper\nprint(shout(5))", "E005", "`upper` expects a text as argument 1, but got Int 5");
     finds("fn double(x) = x * 2\nfn quad(x) = double(double(x))\nprint(quad(\"a\"))", "E005", "cannot use `*` with Text and Int");
     finds("fn name_of(p) = p.name\nprint(name_of(3))", "E010", "Int 3 has no fields");
-    // `t.upper` reads the field `upper`: a record that has it is fine.
-    quiet("fn shout(t) = t.upper + \"!\"\nprint(shout({upper: \"HO\"}))");
+    // Method style: `t.upper` calls `upper(t)` when `t` has no such field.
+    quiet("fn shout(t) = t.upper + \"!\"\nprint(shout(\"hi\") shout({upper: \"HO\"}))");
     finds("fn shout(t) = t |> upper\nprint(shout(3))", "E005", "`upper` expects a text as argument 1, but got Int 3");
     finds("fn total(xs) = xs |> sum(fn(x) = x * 2)\nprint(total(\"abc\"))", "E005", "`sum` expects a list as argument 1");
     // Symbols in patterns: the parameter must be one.

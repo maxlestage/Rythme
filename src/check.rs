@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::ast::*;
-use crate::diagnostic::{Diagnostic, Fix};
+use crate::diagnostic::Diagnostic;
 use crate::interp::{arity_error, Interp};
 use crate::parser::immutable_help;
 use crate::source::Span;
@@ -395,38 +395,8 @@ pub fn analyze_all(items: &[Item], know: &Knowledge, repl: bool, signatures: boo
     c.diags.extend(crate::removed::found(items));
     c.walk(items);
     c.top_signatures();
-    let pipes = pipe_errors(std::mem::take(&mut c.pipes));
-    c.diags.extend(pipes);
     c.diags.iter_mut().for_each(crate::fix::complete);
     Analysis { diagnostics: c.diags, signatures: c.needs.signatures.unwrap_or_default(), types: c.name_types.unwrap_or_default() }
-}
-
-/// The errors of the method chains that call a function (E028), with the
-/// fix that writes them with `|>`. In a chain (`xs.filter(f).sum`), every
-/// step becomes a `|>` and only the whole chain may need parentheses.
-fn pipe_errors(mut pipes: Vec<(Span, Span, Span, Sym, bool, bool)>) -> Vec<Diagnostic> {
-    pipes.sort_by_key(|p| (p.0.file, p.0.start, p.0.end));
-    pipes.dedup_by_key(|p| p.0);
-    // The receivers of the steps of a chain, and whether that step is sure.
-    let recvs: HashMap<Span, bool> = pipes.iter().map(|p| (p.1, p.5)).collect();
-    pipes
-        .iter()
-        .map(|&(call, _, name_span, name, args, sure)| {
-            let d = if sure {
-                crate::removed::pipe_error(name_span, &name.name(), args)
-            } else {
-                crate::removed::pipe_warning(name_span, &name.name(), args)
-            };
-            // The receiver of another step of the chain: that step ends the chain.
-            // (A sure step inside a guessed one keeps its parentheses: `rythme fix` writes it alone.)
-            let inner = recvs.get(&call).is_some_and(|outer_sure| *outer_sure || !sure);
-            let parens = !inner && !crate::removed::stands_alone(call, name_span);
-            match crate::removed::pipe_edits(call, name_span, parens) {
-                Some(edits) => d.fix(Fix { title: t!("Write it with `|>`", "L'écrire avec `|>`"), edits, safe: sure }),
-                None => d,
-            }
-        })
-        .collect()
 }
 
 /// The signatures inferred for the functions of a module, by the place of
@@ -499,12 +469,6 @@ struct Checker<'a> {
     scopes: Vec<Vec<Local>>,
     fn_depth: usize,
     diags: Vec<Diagnostic>,
-    /// The method chains that call a function (`xs.sum`, `xs.map(f)`),
-    /// removed in Rythme 3.0: the whole call, its receiver, the name after
-    /// the `.`, whether it has arguments, and whether it surely calls the
-    /// function (E028) or probably does (W013: the value is not known, see
-    /// `pipe_errors`).
-    pipes: Vec<(Span, Span, Span, Sym, bool, bool)>,
     repl: bool,
     /// Names bound by a record pattern under the field's own name (`{age}`).
     field_binds: HashSet<Span>,
@@ -617,7 +581,6 @@ impl<'a> Checker<'a> {
             early: Vec::new(),
             block_defs: Vec::new(),
             may_fail: false,
-            pipes: Vec::new(),
             folds: 0,
             pure_call: None,
             types_defined_again: know.types_defined_again.clone(),
@@ -1703,7 +1666,6 @@ impl<'a> Checker<'a> {
                     let sym = Sym::new(name);
                     if let Some((res, fty)) = self.lookup_method(sym).filter(|(_, fty)| !fty.never(FUNC)) {
                         if has == Some(false) {
-                            self.pipes.push((e.span, obj.span, *name_span, sym, false, true));
                             return self.call_target(Some(sym), &res, fty, Some((obj, t)), &[], e.span);
                         }
                         return Ty::Any;
@@ -2489,10 +2451,7 @@ impl<'a> Checker<'a> {
             }
             // Surely the function.
             Some(None) => match self.lookup_method(name) {
-                Some((res, fty)) => {
-                    self.pipes.push((e.span, recv.span, name_span, name, !args.is_empty(), true));
-                    self.call_target(Some(name), &res, fty, Some((recv, rt)), args, e.span)
-                }
+                Some((res, fty)) => self.call_target(Some(name), &res, fty, Some((recv, rt)), args, e.span),
                 None => {
                     for a in args {
                         self.expr(a);
@@ -2506,16 +2465,6 @@ impl<'a> Checker<'a> {
                 }
             },
             None => {
-                // Not known: a record may have this field, but a function of this
-                // name, which no record of the program has, is probably called
-                // (with parentheses only: `r.time` is surely a field of some data).
-                if rt == Ty::Any && !self.record_fields.contains(&*name.name()) {
-                    if let Some((_, fty)) = self.lookup_method(name) {
-                        if !fty.never(FUNC) {
-                            self.pipes.push((e.span, recv.span, name_span, name, !args.is_empty(), false));
-                        }
-                    }
-                }
                 let tys: Vec<Ty> = args.iter().map(|a| self.expr(a)).collect();
                 if rt != Ty::Never && !tys.contains(&Ty::Never) {
                     let exprs: Vec<&Expr> = args.iter().collect();
@@ -2594,8 +2543,8 @@ impl<'a> Checker<'a> {
             }
         }
         self.diags.push(d.note(t!(
-            "`value.{shown}(...)` calls the field `{shown}` of a record; to give a value to the function `{shown}`, write `value |> {shown}(...)`",
-            "`valeur.{shown}(...)` appelle le champ `{shown}` d'un enregistrement ; pour donner une valeur à la fonction `{shown}`, écrivez `valeur |> {shown}(...)`"
+            "`value.{shown}(...)` calls `{shown}(value, ...)`, or the field `{shown}` of a record",
+            "`valeur.{shown}(...)` appelle `{shown}(valeur, ...)`, ou le champ `{shown}` d'un enregistrement"
         )));
     }
 
@@ -2683,8 +2632,8 @@ impl<'a> Checker<'a> {
                     .collect();
                 if let Some(best) = suggest::closest(name, funcs.iter().map(|s| &**s)) {
                     d = d.help(t!(
-                        "did you mean the function `{best}`? Give it the value with `|>`: `value |> {best}`",
-                        "vouliez-vous dire la fonction `{best}` ? Donnez-lui la valeur avec `|>` : `valeur |> {best}`"
+                        "did you mean `.{best}`? (`value.{best}` calls `{best}(value)`)",
+                        "vouliez-vous dire `.{best}` ? (`valeur.{best}` appelle `{best}(valeur)`)"
                     ));
                     d = crate::fix::guess(d, span, name, &best);
                 }

@@ -60,7 +60,8 @@ fn square(x) = x * x
   da imparare, meno bug da cercare.
 - **Un solo modo di scrivere ogni cosa.** Una chiamata ha sempre le
   parentesi (`print("ciao")`), una funzione senza nome è sempre
-  `fn(x) = x * 2`, un valore passa di passo in passo con `|>`, un passo per
+  `fn(x) = x * 2`, un valore passa di passo in passo con una catena
+  (`xs.filter(is_even).sum`) o con `|>`, un passo per
   riga, e un ciclo è `for x in xs do ... end`. Quello che leggi nel codice
   degli altri è quello che hai imparato.
 - **Facile se vieni da Ruby.** Nomi con `?` per le tue domande
@@ -154,8 +155,8 @@ comandi sono gli stessi in tutte le lingue. Nella modalità interattiva,
 ## Promessa di stabilità
 
 Rythme 3.0 tiene un solo modo di scrivere ogni cosa: toglie i secondi modi
-venuti da Ruby, i blocchi (`do |x| ... end`, `{ |x| ... }`), le catene di
-metodi (`xs.sum`), le chiamate senza parentesi (`print "ciao"`), `unless` e
+venuti da Ruby, i blocchi (`do |x| ... end`, `{ |x| ... }`), le
+chiamate senza parentesi (`print "ciao"`), `unless` e
 `#{x}` nei testi. Ognuno ora è un errore (E028) che mostra cosa scrivere, e
 `rythme fix` riscrive un programma della 2.x.
 

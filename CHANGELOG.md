@@ -13,12 +13,11 @@ dit ce qu'une version 2.x peut changer ou non.*
 ## [Unreleased]
 
 Rythme 3.0 has **one way to write each thing**. The ways of writing borrowed
-from Ruby, which did what another way already does, are removed: each one is
-an error (E028, new) that says what to write, and `rythme fix` rewrites them.
-A newcomer learns one form for each idea: a call has parentheses, a function
-without a name is `fn(x) = ...`, a value goes from step to step with `|>`, a
-`.` reads a field. This is a major version: programs written for 2.x may need
-`rythme fix` (see the table).
+from Ruby that did what another way already does are removed: each one is an
+error (E028, new) that says what to write, and `rythme fix` rewrites them. A
+newcomer learns one form for each idea: a call has parentheses, a function
+without a name is `fn(x) = ...`, a loop is `for`. This is a major version:
+programs written for 2.x may need `rythme fix` (see the table).
 
 ### Removed (E028, rewritten by `rythme fix`)
 
@@ -27,34 +26,28 @@ without a name is `fn(x) = ...`, a value goes from step to step with `|>`, a
 | `"Hello #{name}"` | `"Hello {name}"` |
 | `unless done then a else b` | `if not done then a else b` |
 | `print "hi"`, `print x y`, `assert_eq a b` | `print("hi")`, `print(x y)`, `assert_eq(a b)` |
-| `xs.map do \|x\| x * 2 end`, `xs.filter { \|x\| x > 2 }` | `xs \|> map(fn(x) = x * 2)`, `xs \|> filter(fn(x) = x > 2)` |
+| `xs.map do \|x\| x * 2 end`, `xs.filter { \|x\| x > 2 }` | `xs.map(fn(x) = x * 2)`, `xs.filter(fn(x) = x > 2)` |
+| `db.transaction do ... end` | `db.transaction(fn() ... end)` |
 | `xs.each do \|x\| ... end` | `for x in xs do ... end` |
-| `xs.sum`, `xs.filter(is_even).sum`, `"hi".upper` | `xs \|> sum`, `xs \|> filter(is_even) \|> sum`, `upper("hi")` |
 
-- **A `.` after a value reads a field**, of a record or of a constructor
-  (`person.name`, `r.handler(1)` when the field holds a function), or a
-  function of a module (`geometry.area(2)`): nothing else. When the checker
-  knows that the value has no such field (a list, a text, a number...), the
-  error comes before running, with its fix; otherwise the program stops
-  where it runs, with the same error and what to write. A chain over several
-  lines starts each line with `|>`.
-- **The fixes are exact**: `rythme fix` writes `|>` with parentheses only
-  where they are needed (`total + (xs |> len)`), a whole chain as one
-  (`xs |> filter(is_even) |> map(f) |> sum`), a block as `fn(x) = x * 2`
+- **The fixes are exact**: `rythme fix` writes a block as `fn(x) = x * 2`
   inside the parentheses of its call (or `fn(x)`, its lines, `end`), a block
-  given to `each` as a `for` loop, and the opposite of `unless` with `not`
-  (`if not (a and b)`). It applies them in turn: `each xs do |x| print x
-  end` becomes `for x in xs do print(x) end`.
-- The warnings and helps that were about calls without parentheses or
-  blocks now show the 3.0 way: "did you mean the function `upper`? Give it
-  the value with `|>`". The language server offers only fields after a `.`,
-  and no longer offers `unless`.
+  given to `each` as a `for` loop, a call with its parentheses, and the
+  opposite of `unless` with `not` (`if not (a and b)`). It applies them in
+  turn: `each xs do |x| print x end` becomes `for x in xs do print(x) end`.
+- `await task` is still written without parentheses.
+- **Chains stay**: `xs.filter(is_even).sum`, `"hi".upper`, `xs.len` call
+  the function with the value when it has no such field, as before, and
+  `xs |> filter(is_even) |> sum` is the same.
+- The language server no longer offers `unless`, and `rythme explain E001`
+  no longer lists `for` among the words of other languages.
 - `rythme help syntax`, `ruby` (now a table Ruby → Rythme), `essentials`,
   `fmt`, `explain E028`, the manual, `docs/llms-full.txt`, the READMEs, the
   examples and the website show only the 3.0 way.
 
-Kept: names ending with `?` (`fn adult?(p)`), symbols (`:ok`), `for`, `do ...
-end`, optional commas, `each(xs f)` and every function of the library.
+Kept: method chains, `|>`, names ending with `?` (`fn adult?(p)`), symbols
+(`:ok`), `for`, `do ... end`, optional commas, `each(xs f)` and every
+function of the library.
 
 ## [2.2.0] - 2026-12-13
 

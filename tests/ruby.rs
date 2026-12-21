@@ -101,39 +101,24 @@ fn blocks_were_removed_in_three_point_zero() {
 }
 
 #[test]
-fn method_chains_were_removed_in_three_point_zero() {
-    for (code, name) in [
-        ("print([1 2 3].sum)", "sum"),
-        ("print(\"hi\".upper)", "upper"),
-        ("print([1 2 3 4].filter(is_even))", "filter"),
-        ("fn double(x) = x * 2\nprint(21.double)", "double"),
-        ("type Shape = Circle(radius)\nfn area(s) = 3 * s.radius * s.radius\nprint(Circle(2).area)", "area"),
-    ] {
-        let r = fails(code, "E028");
-        assert!(r.stderr.contains(&format!("`.{name}` calls a function: this was removed in Rythme 3.0")), "{code}\n{}", r.stderr);
-        assert!(r.stdout.is_empty(), "{code}\n{}", r.stdout);
-    }
-    // When the checker cannot know the value, the program stops where it runs.
-    let r = fails("fn total(xs) = xs.sum\nprint(\"start\")\nprint(total([1 2]))", "E028");
-    assert_eq!(r.stdout, "start\n");
-    assert!(r.stderr.contains("this value has no field `sum`") && r.stderr.contains("`xs |> filter(is_even) |> sum`"), "{}", r.stderr);
-    // A `.` reads a field, even one that holds a function, and a variant's field.
-    ok("r = {sum: \"field\" len: 3 add: fn(a b) = a + b}\nprint(r.sum r.len r.add(1 2))", "field 3 3");
-    ok("fn get_total(r) = r.sum\nprint(get_total({sum: 1}))", "1");
-    ok("type Shape = Circle(radius)\nprint(Circle(2).radius)", "2");
-    // Neither a field nor a function: E010 as before.
+fn a_dot_reads_a_field_or_calls_a_function() {
+    ok("print([1 2 3].sum [3 1].sort \"hi\".upper [1 2].first [].is_empty)", "6 [1 3] HI Some(1) true");
+    // A chain, on one line or several, and the same with `|>`.
+    ok("xs = [1 2 3 4]\nprint(xs.filter(is_even).map(fn(x) = x * x).sum xs |> filter(is_even) |> len)", "20 2");
+    ok("total = [1 2 3 4]\n  .filter(is_even)\n  # the squares\n  .map(fn(x) = x * x)\n\n  .sum\nprint(total)", "20");
+    // The field wins over the function.
+    ok("r = {sum: \"field\" len: 3 add: fn(a b) = a + b}\nprint(r.sum r.len r.keys r.add(1 2))", "field 3 [\"sum\" \"len\" \"add\"] 3");
+    ok("type Shape = Circle(radius)\nfn area(s) = 3 * s.radius * s.radius\nprint(Circle(2).area Circle(2).radius)", "12 2");
+    // A function of the file, a local one.
+    ok("fn double(x) = x * 2\nprint(21.double)", "42");
+    ok("fn f(xs)\n  twice = fn(v) = v + v\n  xs.len.twice\nend\nprint(f([1 2]))", "4");
+    // Neither a field nor a function: E010, before running when certain.
+    let r = fails("print([1].summ)", "E010");
+    assert!(r.stderr.contains("did you mean `.sum`?"), "{}", r.stderr);
     let r = fails("print({a: 1}.b)", "E010");
     assert!(r.stderr.contains("this record has no field `b`"), "{}", r.stderr);
-    // `rythme fix` writes a chain with `|>`, with parentheses only where they are needed.
-    let (code, out) = fixed(
-        "chains",
-        "xs = [1 2 3 4]\nprint(xs.filter(is_even).map(fn(x) = x * x).sum)\ntotal = xs\n  .filter(is_even)\n  .sum\nprint(total + xs.len)\nprint(\"{\"ada\".upper} has {xs.len}\")\n",
-    );
-    assert_eq!(
-        code,
-        "xs = [1 2 3 4]\nprint(xs |> filter(is_even) |> map(fn(x) = x * x) |> sum)\ntotal = xs\n  |> filter(is_even)\n  |> sum\nprint(total + (xs |> len))\nprint(\"{\"ada\" |> upper} has {xs |> len}\")\n"
-    );
-    assert_eq!(out, "20\n10\nADA has 4\n");
+    // A record that may have more fields: no error.
+    ok("fn get_total(r) = r.sum\nprint(get_total({sum: 1}) get_total([1 2]))", "1 3");
 }
 
 #[test]
@@ -254,7 +239,7 @@ fn rythme_fix_writes_the_names_removed_in_two_point_zero() {
     );
     assert_eq!(
         code,
-        "names = [\"ada\" \"alan\"]\nfor n in names do\n  print(n |> upper)\nend\nprint(map(names upper) ([1 2 3] |> filter(is_even) |> size))\ndebug(join([\"a\" \"b\"]))\nfn size(x) = 0\nprint(size(names))\n"
+        "names = [\"ada\" \"alan\"]\nfor n in names do\n  print(n.upper)\nend\nprint(map(names upper) [1 2 3].filter(is_even).size)\ndebug(join([\"a\" \"b\"]))\nfn size(x) = 0\nprint(size(names))\n"
     );
     // The program defines its own `size`: it stays.
     assert_eq!(out, "ADA\nALAN\n[\"ADA\" \"ALAN\"] 0\n0\n");
@@ -280,7 +265,11 @@ fn help_says_what_ruby_ways_became() {
     let r = rythme(&["help", "empty?"]);
     assert!(r.stderr.contains("`empty?` was removed in Rythme 2.0: use `is_empty`"), "{}", r.stderr);
     let r = rythme(&["help", "ruby"]);
-    assert!(r.stdout.contains("upcase → upper") && r.stdout.contains("xs.map do |x| x * 2 end"), "{}", r.stdout);
+    assert!(
+        r.stdout.contains("upcase → upper") && r.stdout.contains("xs.map do |x| x * 2 end") && r.stdout.contains("How x.name works"),
+        "{}",
+        r.stdout
+    );
     let r = rythme(&["help", "rebol"]);
     assert!(r.stdout.contains("probe → debug") && r.stdout.contains("write_file(\"copy.html\""), "{}", r.stdout);
 }

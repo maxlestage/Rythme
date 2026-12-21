@@ -1194,8 +1194,11 @@ impl Interp {
             func => Some(self.callee_value(func, base, clo)),
         };
         match f {
-            // Rythme 3.0: a `.` reads a field, nothing else (`xs |> sum`).
-            Some(f) if f.is_callable() => Err(crate::removed::pipe_error_at_run(chunk.spans[at].1, &s.key, false).boxed()),
+            Some(f) if f.is_callable() => {
+                let v = v.clone();
+                set(&mut self.stack[base + s.arg as usize], v);
+                Ok(Err((f, s.arg)))
+            }
             _ => Err(self.field(v, &s.key, chunk.spans[at].1).err().expect("no such field")),
         }
     }
@@ -1383,26 +1386,21 @@ impl Interp {
     #[inline(never)]
     fn method_fn(&self, chunk: &Chunk, site: u32, base: usize, f: Reg, clo: Option<&Rc<Closure>>, at: usize) -> Fallible<Value> {
         let site = &chunk.methods[site as usize];
-        let recv = &self.stack[base + f as usize + 1];
-        let field = crate::interp::field_of(recv, &site.key);
-        let name_span = chunk.spans[at].1;
-        // Rythme 3.0: a `.` reads a field, nothing else; a function is given
-        // the value with `|>` (`xs |> map(f)`).
-        let func = match (field, site.func) {
-            (Some(func), _) => return Ok(func),
+        let field = match &self.stack[base + f as usize + 1] {
+            Value::Record(r) => r.get(&site.key).cloned(),
+            _ => None,
+        };
+        Ok(match (field, site.func) {
+            (Some(func), _) => func,
             (None, Callee::Global(g)) => {
                 let global = &chunk.globals[g as usize];
                 match self.globals.get(&global.name) {
                     Some(func) => func.clone(),
-                    None => return Err(self.no_method(site.name, &global.scope, name_span)),
+                    None => return Err(self.no_method(site.name, &global.scope, chunk.spans[at].1)),
                 }
             }
             (None, func) => self.callee_value(func, base, clo),
-        };
-        if func.is_callable() {
-            return Err(crate::removed::pipe_error_at_run(name_span, &site.key, site.argc > 0).boxed());
-        }
-        Err(self.field(recv, &site.key, name_span).err().expect("no such field"))
+        })
     }
 
     /// The arguments of a method call whose receiver is at `recv`: after it
@@ -1410,7 +1408,7 @@ impl Interp {
     #[inline(never)]
     fn method_args(&mut self, chunk: &Chunk, site: u32, recv: usize) -> (usize, usize) {
         let site = &chunk.methods[site as usize];
-        let field = crate::interp::field_of(&self.stack[recv], &site.key).is_some();
+        let field = matches!(&self.stack[recv], Value::Record(r) if r.get(&site.key).is_some());
         if field {
             set(&mut self.stack[recv], Value::Unit);
             (recv + 1, site.argc as usize)

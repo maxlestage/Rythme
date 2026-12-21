@@ -619,8 +619,8 @@ impl Interp {
                     self.globals.iter().filter(|(s, f)| f.is_callable() && !s.is_stored() && !s.is_ctor()).map(|(s, _)| s.name()).collect();
                 if let Some(best) = suggest::closest(name, funcs.iter().map(|s| &**s)) {
                     d = d.help(t!(
-                        "did you mean the function `{best}`? Give it the value with `|>`: `value |> {best}`",
-                        "vouliez-vous dire la fonction `{best}` ? Donnez-lui la valeur avec `|>` : `valeur |> {best}`"
+                        "did you mean `.{best}`? (`value.{best}` calls `{best}(value)`)",
+                        "vouliez-vous dire `.{best}` ? (`valeur.{best}` appelle `{best}(valeur)`)"
                     ));
                 }
                 Err(d.boxed())
