@@ -557,10 +557,7 @@ come `assert_eq(parse_int("3") Ok(3))`"#,
         ("`{name}` is {}", "`{name}` è {}"),
         ("to read the field, write it without parentheses: `.{name}`", "per leggere il campo, scrivilo senza parentesi: `.{name}`"),
         ("there is no function named `{shown}`", "non esiste una funzione chiamata `{shown}`"),
-        (
-            "`value.{shown}(...)` calls the field `{shown}` of a record; to give a value to the function `{shown}`, write `value |> {shown}(...)`",
-            "`value.{shown}(...)` chiama il campo `{shown}` di un record; per dare un valore alla funzione `{shown}`, scrivi `value |> {shown}(...)`",
-        ),
+        ("`value.{shown}(...)` calls `{shown}(value, ...)`, or the field `{shown}` of a record", "`value.{shown}(...)` chiama `{shown}(value, ...)`, o il campo `{shown}` di un record"),
         ("`{name}` is a value, not a function", "`{name}` è un valore, non una funzione"),
         ("write `{name}` without parentheses", "scrivi `{name}` senza parentesi"),
         ("this record has no field `{name}`", "questo record non ha il campo `{name}`"),
@@ -570,8 +567,7 @@ come `assert_eq(parse_int("3") Ok(3))`"#,
         ("to get an Option instead of an error, use `get(record \"{name}\")`", "per ottenere un Option invece di un errore, usa `get(record \"{name}\")`"),
         ("{} has no fields", "{} non ha campi"),
         ("no field `{name}` here", "nessun campo `{name}` qui"),
-        ("did you mean the function `{best}`? Give it the value with `|>`: `value |> {best}`", "intendevi la funzione `{best}`? Dalle il valore con `|>`: `value |> {best}`"),
-        ("Write it with `|>`", "Scriverlo con `|>`"),
+        ("did you mean `.{best}`? (`value.{best}` calls `{best}(value)`)", "intendevi `.{best}`? (`value.{best}` chiama `{best}(value)`)"),
         ("did you mean `.{best}`? (a field of this record)", "intendevi `.{best}`? (un campo di questo record)"),
         ("`{c}` has no field `{name}`", "`{c}` non ha il campo `{name}`"),
         ("no variant of `{tn}` has a field `{name}`", "nessuna variante di `{tn}` ha un campo `{name}`"),
@@ -1236,10 +1232,10 @@ altro: `rythme explain {}`"#,
         (
             r#"
 
-`value.{n}` reads the field `{n}` of a record; to give a value to the function `{n}`, write `value |> {n}`"#,
+`value.{n}(...)` calls `{n}(value, ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`"#,
             r#"
 
-`value.{n}` legge il campo `{n}` di un record; per dare un valore alla funzione `{n}`, scrivi `value |> {n}`"#,
+`value.{n}(...)` chiama `{n}(value, ...)`, o il campo `{n}` di un record; `value.{n}` legge il campo `{n}`, o chiama `{n}(value)`"#,
         ),
         ("the file `{p}` is not found", "il file `{p}` non è stato trovato"),
         (
@@ -1493,7 +1489,7 @@ come `(x |> f) {sym} 1`, o continuala con una funzione: `x |> f |> fn(v) = v {sy
         ("a block `{{ |x| ... }}` was removed in Rythme 3.0", "il blocco `{{ |x| ... }}` è stato rimosso in Rythme 3.0"),
         ("a block", "un blocco"),
         ("a block `do |x| ... end` was removed in Rythme 3.0", "il blocco `do |x| ... end` è stato rimosso in Rythme 3.0"),
-        ("give the function inside the parentheses of the call: `xs |> map(fn(x) = x * 2)`", "dai la funzione tra le parentesi della chiamata: `xs |> map(fn(x) = x * 2)`"),
+        ("give the function inside the parentheses of the call: `xs.map(fn(x) = x * 2)`", "dai la funzione tra le parentesi della chiamata: `xs.map(fn(x) = x * 2)`"),
         ("Write the block as `fn(...)`", "Scrivere il blocco con `fn(...)`"),
         ("`,` or `|`", "`,` o `|`"),
         ("the parameters of a block go between bars: `do |name, age| ... end`", "i parametri di un blocco vanno tra barre: `do |name, age| ... end`"),
@@ -1735,22 +1731,6 @@ Thumbs.db
         ("tests/greeting_test.ry", "tests/greeting_test.ry"),
         // src/removed.rs
         ("Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you", "Rythme 3.0 ha un solo modo di scrivere ogni cosa; `rythme fix` lo riscrive per te"),
-        (
-            "this value has no field `{fname}`; Rythme 3.0 has one way to write each thing: a function is given a value with `|>`",
-            "questo valore non ha il campo `{fname}`; Rythme 3.0 ha un solo modo di scrivere ogni cosa: un valore si dà a una funzione con `|>`",
-        ),
-        ("`.{fname}` calls a function: this was removed in Rythme 3.0", "`.{fname}` chiama una funzione: questo è stato rimosso in Rythme 3.0"),
-        ("write `{written}`", "scrivi `{written}`"),
-        ("`.{fname}` probably calls the function `{fname}`", "`.{fname}` probabilmente chiama la funzione `{fname}`"),
-        (
-            "a `.` only reads a field since Rythme 3.0; unless this value is a record with a field `{fname}`, the program stops here",
-            "da Rythme 3.0 un `.` legge solo un campo; a meno che questo valore non sia un record con un campo `{fname}`, il programma si ferma qui",
-        ),
-        ("to give the value to the function, use `|>`; `rythme fix --all` writes it", "per dare il valore alla funzione, usa `|>`; `rythme fix --all` lo scrive"),
-        (
-            "a `.` reads a field (`person.name`); to give a value to a function, use `|>`: `xs |> filter(is_even) |> sum`, or call it: `sum(xs)`",
-            "un `.` legge un campo (`person.name`); per dare un valore a una funzione, usa `|>`: `xs |> filter(is_even) |> sum`, o chiamala: `sum(xs)`",
-        ),
         // src/repl.rs
         ("usage: :explain CODE, like :explain E003   (codes: {})", "uso: :explain CODICE, come :explain E003   (codici: {})"),
         (":help for help, :quit to leave", ":help per l'aiuto, :quit per uscire"),
@@ -2009,6 +1989,8 @@ Operators
     |> filter(is_even)
     |> sum
   person.name                    the field name of a record
+  x.f(y)                         also the same as f(x y), when x has no field f:
+  xs.filter(is_even).len         a chain of calls, from left to right
 
 Functions
   fn double(x) = x * 2           on one line, with =
@@ -2089,6 +2071,8 @@ Operatori
     |> filter(is_even)           inizia con |>
     |> sum
   person.name                    il campo name di un record
+  x.f(y)                         anche uguale a f(x y), se x non ha un campo f:
+  xs.filter(is_even).len         una catena di chiamate, da sinistra a destra
 
 Funzioni
   fn double(x) = x * 2           su una riga, con =
@@ -3509,14 +3493,15 @@ never change: no mutation, no nil, no exceptions.
   end
 
   [1 2 3 4 5 6]
-    |> filter(is_even)
-    |> map(fn(x) = x * x)
-    |> sum                       # 56
+    .filter(is_even)
+    .map(fn(x) = x * x)
+    .sum                         # 56
 
   fn adult?(person) = person.age >= 18
   kind = if adult?(ada) then :adult else :minor
 
 The same as in Ruby
+  method calls    xs.sum   name.upper   xs.first(2)   xs.filter(is_even).len
   names with ?    fn adult?(p) = ...   adult?(ada)
   symbols         :ok   :error (compared with ==, used in match)
   for             for x in xs do ... end
@@ -3524,10 +3509,9 @@ The same as in Ruby
 
 Ruby                                Rythme
   puts "hi"                           print("hi")
-  xs.map do |x| x * 2 end             xs |> map(fn(x) = x * 2)
-  xs.select { |x| x > 2 }             xs |> filter(fn(x) = x > 2)
+  xs.map do |x| x * 2 end             xs.map(fn(x) = x * 2)
+  xs.select { |x| x > 2 }             xs.filter(fn(x) = x > 2)
   xs.each do |x| ... end              for x in xs do ... end
-  xs.sum   name.upcase                xs |> sum   upper(name)
   "Hello #{name}"                     "Hello {name}"
   unless done then a else b           if not done then a else b
   x += 1                              x2 = x + 1 (a new name)
@@ -3537,13 +3521,16 @@ Ruby                                Rythme
   class                               records {name: "Ada"} and types
   { ada: 36 }                         dict([[:ada 36]]) or {ada: 36}
 
-Rythme 3.0 removed the Ruby ways it accepted until then (blocks, method
-chains, calls without parentheses, unless, #{}): each one is an error
-(E028) that shows what to write, and `rythme fix` rewrites them.
+Rythme 3.0 removed the Ruby ways it accepted until then that did what
+another way already does (blocks, calls without parentheses, unless, #{}):
+each one is an error (E028) that shows what to write, and `rythme fix`
+rewrites them.
 
-A `.` after a value reads one of its fields (person.name) or a function
-of a module (geometry.area(2)), nothing else: to give a value to a
-function, use |>.
+How x.name works
+  x.name reads the field `name` of a record; when x has no such field, it
+  calls the function `name` with x: xs.sum is sum(xs), xs.first(2) is
+  first(xs 2), the same as xs |> first(2). A chain may go on over several
+  lines, each starting with `.`.
 
 The Ruby names removed in Rythme 2.0 (rythme fix writes the new ones)
   puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
@@ -3578,14 +3565,15 @@ eccezioni.
   end
 
   [1 2 3 4 5 6]
-    |> filter(is_even)
-    |> map(fn(x) = x * x)
-    |> sum                       # 56
+    .filter(is_even)
+    .map(fn(x) = x * x)
+    .sum                         # 56
 
   fn adult?(person) = person.age >= 18
   kind = if adult?(ada) then :adult else :minor
 
 Come in Ruby
+  metodi          xs.sum   name.upper   xs.first(2)   xs.filter(is_even).len
   nomi con ?      fn adult?(p) = ...   adult?(ada)
   simboli         :ok   :error (confrontati con ==, usati in match)
   for             for x in xs do ... end
@@ -3593,10 +3581,9 @@ Come in Ruby
 
 Ruby                                Rythme
   puts "hi"                           print("hi")
-  xs.map do |x| x * 2 end             xs |> map(fn(x) = x * 2)
-  xs.select { |x| x > 2 }             xs |> filter(fn(x) = x > 2)
+  xs.map do |x| x * 2 end             xs.map(fn(x) = x * 2)
+  xs.select { |x| x > 2 }             xs.filter(fn(x) = x > 2)
   xs.each do |x| ... end              for x in xs do ... end
-  xs.sum   name.upcase                xs |> sum   upper(name)
   "Hello #{name}"                     "Hello {name}"
   unless done then a else b           if not done then a else b
   x += 1                              x2 = x + 1 (un nuovo nome)
@@ -3606,13 +3593,16 @@ Ruby                                Rythme
   class                               record {name: "Ada"} e tipi
   { ada: 36 }                         dict([[:ada 36]]) o {ada: 36}
 
-Rythme 3.0 ha rimosso i modi di Ruby che accettava fino ad allora (blocchi,
-catene di metodi, chiamate senza parentesi, unless, #{}): ognuno è un
-errore (E028) che mostra cosa scrivere, e `rythme fix` li riscrive.
+Rythme 3.0 ha rimosso i modi di Ruby che accettava fino ad allora e che
+facevano ciò che un altro modo fa già (blocchi, chiamate senza parentesi,
+unless, #{}): ognuno è un errore (E028) che mostra cosa scrivere, e
+`rythme fix` li riscrive.
 
-Un `.` dopo un valore legge uno dei suoi campi (person.name) o una funzione
-di un modulo (geometry.area(2)), nient'altro: per dare un valore a una
-funzione, usa |>.
+Come funziona x.name
+  x.name legge il campo `name` di un record; quando x non ha questo campo,
+  chiama la funzione `name` con x: xs.sum è sum(xs), xs.first(2) è
+  first(xs 2), come xs |> first(2). Una catena può continuare su più righe,
+  ognuna che inizia con `.`.
 
 I nomi Ruby rimossi in Rythme 2.0 (rythme fix scrive quelli nuovi)
   puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
@@ -4506,21 +4496,20 @@ Per guardare i caratteri di un testo, usa `chars(name)`."#,
         (
             r#"W005 — Unknown function after a dot
 
-`value.name(args)` calls the field `name` of a record. No record of the file
-has such a field, and no function has this name either: it is probably a
-typo. (To give a value to a function, write `|>`: see E028.)
+`value.name(args)` calls the function `name(value args)`, or the field `name`
+of a record. No function has this name, and no record of the file has such a
+field: it is probably a typo.
 
-Wrong:   fn size(xs) = xs.lenght()
-Right:   fn size(xs) = xs |> len"#,
+Wrong:   [1 2].lenght()
+Right:   [1 2].len()"#,
             r#"W005 — Funzione sconosciuta dopo un punto
 
-`value.name(args)` chiama il campo `name` di un record. Nessun record del
-file ha un tale campo, e nessuna funzione ha questo nome: probabilmente è un
-errore di battitura. (Per dare un valore a una funzione, scrivi `|>`: vedi
-E028.)
+`value.name(args)` chiama la funzione `name(value args)`, o il campo `name` di
+un record. Nessuna funzione ha questo nome, e nessun record del file ha un tale
+campo: probabilmente è un errore di battitura.
 
-Errato:  fn size(xs) = xs.lenght()
-Giusto:  fn size(xs) = xs |> len"#,
+Errato:  [1 2].lenght()
+Giusto:  [1 2].len()"#,
         ),
         (
             r#"W006 — Comparison always false
@@ -4726,44 +4715,6 @@ Sbagliato: y = x -1                  # W012: sottrae, sembrano due valori
 Giusto:  y = x - 1
          print([f(2)])
          total = sum([a - b, c])"#,
-        ),
-        (
-            r#"W013 — A `.` that probably calls a function
-
-Since Rythme 3.0, a `.` after a value reads one of its fields, nothing else:
-to give a value to a function, write `|>` (see E028). When `rythme check`
-does not know the value (a parameter, a value read from JSON...), it cannot
-be sure: a record may have a field of this name. It warns when a function
-has the name and no record of the program has such a field, and the `.`
-is followed by parentheses (`xs.map(f)`, `xs.len()`), because the program
-then stops there.
-
-Warned:  fn total(xs) = xs.sum()
-Write:   fn total(xs) = xs |> sum
-Warned:  fn names(people) = people.map(fn(p) = p.name)
-Write:   fn names(people) = people |> map(fn(p) = p.name)
-
-`rythme fix --all` writes them with `|>`. If the value really is a record
-with this field, the code is right: give the field another name, or read
-it with `get(record "sum")`."#,
-            r#"W013 — Un `.` che probabilmente chiama una funzione
-
-Da Rythme 3.0, un `.` dopo un valore legge uno dei suoi campi, nient'altro:
-per dare un valore a una funzione, scrivi `|>` (vedi E028). Quando
-`rythme check` non conosce il valore (un parametro, un valore letto da
-JSON...), non può esserne sicuro: un record può avere un campo con questo
-nome. Avvisa quando una funzione ha questo nome e nessun record del
-programma ha un tale campo, perché allora il programma si ferma lì.
-Solo quando il `.` è seguito da parentesi (`xs.map(f)`, `xs.len()`).
-
-Avviso:  fn total(xs) = xs.sum()
-Scrivi:  fn total(xs) = xs |> sum
-Avviso:  fn names(people) = people.map(fn(p) = p.name)
-Scrivi:  fn names(people) = people |> map(fn(p) = p.name)
-
-`rythme fix --all` li scrive con `|>`. Se il valore è davvero un record con
-questo campo, il codice è giusto: dai al campo un altro nome, o leggilo con
-`get(record "sum")`."#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "Definisce una funzione: `fn name(x) = expression`, o con il corpo sulle righe seguenti, chiuso da `end`. Senza nome, `fn(x) = x * 2` è una funzione anonima."),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "Davanti a `fn`, al livello principale di un file: `async fn name(x) = ...` definisce una funzione la cui chiamata la avvia subito e dà un Task; `await task` ne dà il risultato. I task girano nello stesso momento, su altri core: avviane diversi, poi attendili. `async` è una parola chiave solo davanti a `fn`; altrove è un nome come un altro."),
@@ -8971,15 +8922,14 @@ and `rythme fix file.ry` rewrites them all.
 Removed:  "Hello #{name}"                Write:  "Hello {name}"
 Removed:  unless done then a else b      Write:  if not done then a else b
 Removed:  print "hi"   print x y         Write:  print("hi")   print(x y)
-Removed:  xs.map do |x| x * 2 end        Write:  xs |> map(fn(x) = x * 2)
-Removed:  xs.filter { |x| x > 2 }        Write:  xs |> filter(fn(x) = x > 2)
-Removed:  xs.sum   xs.filter(is_even)    Write:  xs |> sum   xs |> filter(is_even)
-          name.upper                             upper(name)
+Removed:  xs.map do |x| x * 2 end        Write:  xs.map(fn(x) = x * 2)
+Removed:  xs.filter { |x| x > 2 }        Write:  xs.filter(fn(x) = x > 2)
+Removed:  xs.each do |x| ... end         Write:  for x in xs do ... end
 
 A function without a name is always `fn(x) = ...` (or `fn(x)`, its lines,
-then `end`); a call always has parentheses; to pass a value from step to
-step, use `|>`. A `.` after a value reads one of its fields (`person.name`)
-or a function of a module (`geometry.area(2)`): nothing else.
+then `end`), given inside the parentheses of the call; a call always has
+parentheses. Chains stay: `xs.filter(is_even).sum` and
+`xs |> filter(is_even) |> sum` are the same.
 
 More: `rythme help syntax`."#,
             r#"E028 — Un modo di scrivere rimosso in Rythme 3.0
@@ -8991,16 +8941,14 @@ sono stati rimossi; ognuno dà questo errore, che mostra cosa scrivere, e
 Rimosso:  "Hello #{name}"                Scrivi:  "Hello {name}"
 Rimosso:  unless done then a else b      Scrivi:  if not done then a else b
 Rimosso:  print "hi"   print x y         Scrivi:  print("hi")   print(x y)
-Rimosso:  xs.map do |x| x * 2 end        Scrivi:  xs |> map(fn(x) = x * 2)
-Rimosso:  xs.filter { |x| x > 2 }        Scrivi:  xs |> filter(fn(x) = x > 2)
-Rimosso:  xs.sum   xs.filter(is_even)    Scrivi:  xs |> sum   xs |> filter(is_even)
-          name.upper                              upper(name)
+Rimosso:  xs.map do |x| x * 2 end        Scrivi:  xs.map(fn(x) = x * 2)
+Rimosso:  xs.filter { |x| x > 2 }        Scrivi:  xs.filter(fn(x) = x > 2)
+Rimosso:  xs.each do |x| ... end         Scrivi:  for x in xs do ... end
 
 Una funzione senza nome è sempre `fn(x) = ...` (o `fn(x)`, le sue righe,
-poi `end`); una chiamata ha sempre le parentesi; per passare un valore da
-un passo all'altro, usa `|>`. Un `.` dopo un valore legge uno dei suoi campi
-(`person.name`) o una funzione di un modulo (`geometry.area(2)`):
-nient'altro.
+poi `end`), data tra le parentesi della chiamata; una chiamata ha sempre le
+parentesi. Le catene restano: `xs.filter(is_even).sum` e
+`xs |> filter(is_even) |> sum` sono la stessa cosa.
 
 Altro: `rythme help syntax`."#,
         ),

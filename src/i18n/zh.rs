@@ -557,10 +557,7 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
         ("`{name}` is {}", "`{name}` 是 {}"),
         ("to read the field, write it without parentheses: `.{name}`", "要读取这个字段，请不带括号地写：`.{name}`"),
         ("there is no function named `{shown}`", "没有名为 `{shown}` 的函数"),
-        (
-            "`value.{shown}(...)` calls the field `{shown}` of a record; to give a value to the function `{shown}`, write `value |> {shown}(...)`",
-            "`value.{shown}(...)` 会调用记录的字段 `{shown}`；要把一个值交给函数 `{shown}`，请写 `value |> {shown}(...)`",
-        ),
+        ("`value.{shown}(...)` calls `{shown}(value, ...)`, or the field `{shown}` of a record", "`value.{shown}(...)` 会调用 `{shown}(value, ...)`，或者记录的字段 `{shown}`"),
         ("`{name}` is a value, not a function", "`{name}` 是一个值，不是函数"),
         ("write `{name}` without parentheses", "写 `{name}` 时不要加括号"),
         ("this record has no field `{name}`", "这个记录没有字段 `{name}`"),
@@ -570,8 +567,7 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
         ("to get an Option instead of an error, use `get(record \"{name}\")`", "如果想得到 Option 而不是错误，请使用 `get(record \"{name}\")`"),
         ("{} has no fields", "{} 没有字段"),
         ("no field `{name}` here", "这里没有字段 `{name}`"),
-        ("did you mean the function `{best}`? Give it the value with `|>`: `value |> {best}`", "你是想用函数 `{best}` 吗？用 `|>` 把值交给它：`value |> {best}`"),
-        ("Write it with `|>`", "用 `|>` 来写"),
+        ("did you mean `.{best}`? (`value.{best}` calls `{best}(value)`)", "你是想写 `.{best}` 吗？（`value.{best}` 会调用 `{best}(value)`）"),
         ("did you mean `.{best}`? (a field of this record)", "你是想写 `.{best}` 吗？（这个记录的一个字段）"),
         ("`{c}` has no field `{name}`", "`{c}` 没有字段 `{name}`"),
         ("no variant of `{tn}` has a field `{name}`", "`{tn}` 的所有变体都没有字段 `{name}`"),
@@ -1236,10 +1232,10 @@ more: `rythme explain {}`"#,
         (
             r#"
 
-`value.{n}` reads the field `{n}` of a record; to give a value to the function `{n}`, write `value |> {n}`"#,
+`value.{n}(...)` calls `{n}(value, ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`"#,
             r#"
 
-`value.{n}` 读取记录的字段 `{n}`；要把一个值交给函数 `{n}`，请写 `value |> {n}`"#,
+`value.{n}(...)` 会调用 `{n}(value, ...)`，或者记录的字段 `{n}`；`value.{n}` 会读取字段 `{n}`，或者调用 `{n}(value)`"#,
         ),
         ("the file `{p}` is not found", "找不到文件 `{p}`"),
         (
@@ -1477,7 +1473,7 @@ like `(x |> f) {sym} 1`, or continue it with a function: `x |> f |> fn(v) = v {s
         ("a block `{{ |x| ... }}` was removed in Rythme 3.0", "代码块 `{{ |x| ... }}` 已在 Rythme 3.0 中移除"),
         ("a block", "代码块"),
         ("a block `do |x| ... end` was removed in Rythme 3.0", "代码块 `do |x| ... end` 已在 Rythme 3.0 中移除"),
-        ("give the function inside the parentheses of the call: `xs |> map(fn(x) = x * 2)`", "把函数写在调用的括号里：`xs |> map(fn(x) = x * 2)`"),
+        ("give the function inside the parentheses of the call: `xs.map(fn(x) = x * 2)`", "把函数写在调用的括号里：`xs.map(fn(x) = x * 2)`"),
         ("Write the block as `fn(...)`", "用 `fn(...)` 写出这个代码块"),
         ("`,` or `|`", "`,` 或 `|`"),
         ("the parameters of a block go between bars: `do |name, age| ... end`", "代码块的参数写在两条竖线之间：`do |name, age| ... end`"),
@@ -1719,16 +1715,6 @@ Thumbs.db
         ("tests/greeting_test.ry", "tests/greeting_test.ry"),
         // src/removed.rs
         ("Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you", "Rythme 3.0 中每件事只有一种写法；`rythme fix` 会帮你改写"),
-        ("this value has no field `{fname}`; Rythme 3.0 has one way to write each thing: a function is given a value with `|>`", "这个值没有字段 `{fname}`；Rythme 3.0 中每件事只有一种写法：用 `|>` 把值交给函数"),
-        ("`.{fname}` calls a function: this was removed in Rythme 3.0", "`.{fname}` 调用了一个函数：这种写法已在 Rythme 3.0 中移除"),
-        ("write `{written}`", "请写 `{written}`"),
-        ("`.{fname}` probably calls the function `{fname}`", "`.{fname}` 很可能是在调用函数 `{fname}`"),
-        ("a `.` only reads a field since Rythme 3.0; unless this value is a record with a field `{fname}`, the program stops here", "从 Rythme 3.0 起，`.` 只读取字段；除非这个值是带有字段 `{fname}` 的记录，否则程序会在这里停止"),
-        ("to give the value to the function, use `|>`; `rythme fix --all` writes it", "要把值交给函数，请用 `|>`；`rythme fix --all` 会这样写"),
-        (
-            "a `.` reads a field (`person.name`); to give a value to a function, use `|>`: `xs |> filter(is_even) |> sum`, or call it: `sum(xs)`",
-            "`.` 用来读取字段（`person.name`）；要把值交给函数，请用 `|>`：`xs |> filter(is_even) |> sum`，或者直接调用它：`sum(xs)`",
-        ),
         // src/repl.rs
         ("usage: :explain CODE, like :explain E003   (codes: {})", "用法：:explain 代码，例如 :explain E003   （代码：{}）"),
         (":help for help, :quit to leave", "输入 :help 查看帮助，:quit 退出"),
@@ -1982,6 +1968,8 @@ Operators
     |> filter(is_even)
     |> sum
   person.name                    the field name of a record
+  x.f(y)                         also the same as f(x y), when x has no field f:
+  xs.filter(is_even).len         a chain of calls, from left to right
 
 Functions
   fn double(x) = x * 2           on one line, with =
@@ -2062,6 +2050,8 @@ Comments
     |> filter(is_even)
     |> sum
   person.name                    记录的字段 name
+  x.f(y)                         当 x 没有字段 f 时，也等同于 f(x y)：
+  xs.filter(is_even).len         链式调用，从左到右
 
 函数
   fn double(x) = x * 2           写在一行，用 =
@@ -3452,14 +3442,15 @@ never change: no mutation, no nil, no exceptions.
   end
 
   [1 2 3 4 5 6]
-    |> filter(is_even)
-    |> map(fn(x) = x * x)
-    |> sum                       # 56
+    .filter(is_even)
+    .map(fn(x) = x * x)
+    .sum                         # 56
 
   fn adult?(person) = person.age >= 18
   kind = if adult?(ada) then :adult else :minor
 
 The same as in Ruby
+  method calls    xs.sum   name.upper   xs.first(2)   xs.filter(is_even).len
   names with ?    fn adult?(p) = ...   adult?(ada)
   symbols         :ok   :error (compared with ==, used in match)
   for             for x in xs do ... end
@@ -3467,10 +3458,9 @@ The same as in Ruby
 
 Ruby                                Rythme
   puts "hi"                           print("hi")
-  xs.map do |x| x * 2 end             xs |> map(fn(x) = x * 2)
-  xs.select { |x| x > 2 }             xs |> filter(fn(x) = x > 2)
+  xs.map do |x| x * 2 end             xs.map(fn(x) = x * 2)
+  xs.select { |x| x > 2 }             xs.filter(fn(x) = x > 2)
   xs.each do |x| ... end              for x in xs do ... end
-  xs.sum   name.upcase                xs |> sum   upper(name)
   "Hello #{name}"                     "Hello {name}"
   unless done then a else b           if not done then a else b
   x += 1                              x2 = x + 1 (a new name)
@@ -3480,13 +3470,16 @@ Ruby                                Rythme
   class                               records {name: "Ada"} and types
   { ada: 36 }                         dict([[:ada 36]]) or {ada: 36}
 
-Rythme 3.0 removed the Ruby ways it accepted until then (blocks, method
-chains, calls without parentheses, unless, #{}): each one is an error
-(E028) that shows what to write, and `rythme fix` rewrites them.
+Rythme 3.0 removed the Ruby ways it accepted until then that did what
+another way already does (blocks, calls without parentheses, unless, #{}):
+each one is an error (E028) that shows what to write, and `rythme fix`
+rewrites them.
 
-A `.` after a value reads one of its fields (person.name) or a function
-of a module (geometry.area(2)), nothing else: to give a value to a
-function, use |>.
+How x.name works
+  x.name reads the field `name` of a record; when x has no such field, it
+  calls the function `name` with x: xs.sum is sum(xs), xs.first(2) is
+  first(xs 2), the same as xs |> first(2). A chain may go on over several
+  lines, each starting with `.`.
 
 The Ruby names removed in Rythme 2.0 (rythme fix writes the new ones)
   puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
@@ -3520,14 +3513,15 @@ Rythme 保留了 Ruby 的简单，每件事只有一种写法，而且值永远�
   end
 
   [1 2 3 4 5 6]
-    |> filter(is_even)
-    |> map(fn(x) = x * x)
-    |> sum                       # 56
+    .filter(is_even)
+    .map(fn(x) = x * x)
+    .sum                         # 56
 
   fn adult?(person) = person.age >= 18
   kind = if adult?(ada) then :adult else :minor
 
 和 Ruby 一样的地方
+  方法调用        xs.sum   name.upper   xs.first(2)   xs.filter(is_even).len
   带 ? 的名字     fn adult?(p) = ...   adult?(ada)
   符号            :ok   :error（用 == 比较，在 match 中使用）
   for             for x in xs do ... end
@@ -3535,10 +3529,9 @@ Rythme 保留了 Ruby 的简单，每件事只有一种写法，而且值永远�
 
 Ruby                                Rythme
   puts "hi"                           print("hi")
-  xs.map do |x| x * 2 end             xs |> map(fn(x) = x * 2)
-  xs.select { |x| x > 2 }             xs |> filter(fn(x) = x > 2)
+  xs.map do |x| x * 2 end             xs.map(fn(x) = x * 2)
+  xs.select { |x| x > 2 }             xs.filter(fn(x) = x > 2)
   xs.each do |x| ... end              for x in xs do ... end
-  xs.sum   name.upcase                xs |> sum   upper(name)
   "Hello #{name}"                     "Hello {name}"
   unless done then a else b           if not done then a else b
   x += 1                              x2 = x + 1（一个新名字）
@@ -3548,12 +3541,14 @@ Ruby                                Rythme
   class                               记录 {name: "Ada"} 和类型
   { ada: 36 }                         dict([[:ada 36]]) 或 {ada: 36}
 
-Rythme 3.0 移除了它此前接受的 Ruby 写法（代码块、方法链、不带括号的调用、
-unless、#{}）：每一种都是一个错误（E028），会说明该怎么写，`rythme fix`
-会改写它们。
+Rythme 3.0 移除了它此前接受的、与另一种写法作用相同的 Ruby 写法（代码块、
+不带括号的调用、unless、#{}）：每一种都是一个错误（E028），会说明该怎么写，
+`rythme fix` 会改写它们。
 
-值后面的 `.` 读取它的一个字段（person.name）或模块的一个函数
-（geometry.area(2)），仅此而已：要把值交给函数，请用 |>。
+x.name 是怎么工作的
+  x.name 读取记录的字段 `name`；如果 x 没有这个字段，就用 x 调用函数 `name`：
+  xs.sum 就是 sum(xs)，xs.first(2) 就是 first(xs 2)，和 xs |> first(2)
+  一样。链式调用可以跨越多行，每行以 `.` 开头。
 
 在 Rythme 2.0 中移除的 Ruby 名字（rythme fix 会写成新名字）
   puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
@@ -4422,20 +4417,19 @@ To look at the characters of a text, use `chars(name)`."#,
         (
             r#"W005 — Unknown function after a dot
 
-`value.name(args)` calls the field `name` of a record. No record of the file
-has such a field, and no function has this name either: it is probably a
-typo. (To give a value to a function, write `|>`: see E028.)
+`value.name(args)` calls the function `name(value args)`, or the field `name`
+of a record. No function has this name, and no record of the file has such a
+field: it is probably a typo.
 
-Wrong:   fn size(xs) = xs.lenght()
-Right:   fn size(xs) = xs |> len"#,
+Wrong:   [1 2].lenght()
+Right:   [1 2].len()"#,
             r#"W005 — 点后面是未知的函数
 
-`value.name(args)` 会调用记录的字段 `name`。文件中没有记录有这样的字段，
-也没有函数叫这个名字：很可能是拼写错误。（要把值交给函数，请写 `|>`：参见
-E028。）
+`value.name(args)` 会调用函数 `name(value args)`，或者记录的字段 `name`。
+没有函数叫这个名字，文件中也没有记录有这样的字段：很可能是拼写错误。
 
-错误：   fn size(xs) = xs.lenght()
-正确：   fn size(xs) = xs |> len"#,
+错误：   [1 2].lenght()
+正确：   [1 2].len()"#,
         ),
         (
             r#"W006 — Comparison always false
@@ -4631,41 +4625,6 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
 正确：   y = x - 1
          print([f(2)])
          total = sum([a - b, c])"#,
-        ),
-        (
-            r#"W013 — A `.` that probably calls a function
-
-Since Rythme 3.0, a `.` after a value reads one of its fields, nothing else:
-to give a value to a function, write `|>` (see E028). When `rythme check`
-does not know the value (a parameter, a value read from JSON...), it cannot
-be sure: a record may have a field of this name. It warns when a function
-has the name and no record of the program has such a field, and the `.`
-is followed by parentheses (`xs.map(f)`, `xs.len()`), because the program
-then stops there.
-
-Warned:  fn total(xs) = xs.sum()
-Write:   fn total(xs) = xs |> sum
-Warned:  fn names(people) = people.map(fn(p) = p.name)
-Write:   fn names(people) = people |> map(fn(p) = p.name)
-
-`rythme fix --all` writes them with `|>`. If the value really is a record
-with this field, the code is right: give the field another name, or read
-it with `get(record "sum")`."#,
-            r#"W013 — 很可能在调用函数的 `.`
-
-从 Rythme 3.0 起，值后面的 `.` 只读取它的一个字段，仅此而已：要把值交给函数，
-请写 `|>`（参见 E028）。当 `rythme check` 不知道这个值（一个参数、一个从 JSON
-读取的值……）时，它无法确定：记录可能有这个名字的字段。当有函数叫这个名字、
-而程序中没有记录有这样的字段时，它会发出警告，因为程序会在那里停止。
-只在 `.` 后面跟着括号时（`xs.map(f)`、`xs.len()`）。
-
-警告：   fn total(xs) = xs.sum()
-写成：   fn total(xs) = xs |> sum
-警告：   fn names(people) = people.map(fn(p) = p.name)
-写成：   fn names(people) = people |> map(fn(p) = p.name)
-
-`rythme fix --all` 会用 `|>` 改写它们。如果这个值真的是带有这个字段的记录，
-代码就是对的：给字段换个名字，或者用 `get(record "sum")` 读取它。"#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "定义一个函数：`fn name(x) = expression`，或者把函数体写在后面几行，并以 `end` 结束。没有名字的 `fn(x) = x * 2` 是匿名函数。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "写在 `fn` 前面，位于文件的最外层：`async fn name(x) = ...` 定义一个函数，调用它会立即启动它并给出一个 Task；`await task` 给出它的结果。任务在其他核心上同时运行：先启动几个，再等待它们。`async` 只有在 `fn` 前面才是关键字；在别处它是一个普通的名字。"),
@@ -8786,15 +8745,14 @@ and `rythme fix file.ry` rewrites them all.
 Removed:  "Hello #{name}"                Write:  "Hello {name}"
 Removed:  unless done then a else b      Write:  if not done then a else b
 Removed:  print "hi"   print x y         Write:  print("hi")   print(x y)
-Removed:  xs.map do |x| x * 2 end        Write:  xs |> map(fn(x) = x * 2)
-Removed:  xs.filter { |x| x > 2 }        Write:  xs |> filter(fn(x) = x > 2)
-Removed:  xs.sum   xs.filter(is_even)    Write:  xs |> sum   xs |> filter(is_even)
-          name.upper                             upper(name)
+Removed:  xs.map do |x| x * 2 end        Write:  xs.map(fn(x) = x * 2)
+Removed:  xs.filter { |x| x > 2 }        Write:  xs.filter(fn(x) = x > 2)
+Removed:  xs.each do |x| ... end         Write:  for x in xs do ... end
 
 A function without a name is always `fn(x) = ...` (or `fn(x)`, its lines,
-then `end`); a call always has parentheses; to pass a value from step to
-step, use `|>`. A `.` after a value reads one of its fields (`person.name`)
-or a function of a module (`geometry.area(2)`): nothing else.
+then `end`), given inside the parentheses of the call; a call always has
+parentheses. Chains stay: `xs.filter(is_even).sum` and
+`xs |> filter(is_even) |> sum` are the same.
 
 More: `rythme help syntax`."#,
             r#"E028 — Rythme 3.0 中移除的写法
@@ -8805,14 +8763,13 @@ Rythme 3.0 中每件事只有一种写法。其他来自 Ruby 的写法已被移
 已移除：  "Hello #{name}"                写成：  "Hello {name}"
 已移除：  unless done then a else b      写成：  if not done then a else b
 已移除：  print "hi"   print x y         写成：  print("hi")   print(x y)
-已移除：  xs.map do |x| x * 2 end        写成：  xs |> map(fn(x) = x * 2)
-已移除：  xs.filter { |x| x > 2 }        写成：  xs |> filter(fn(x) = x > 2)
-已移除：  xs.sum   xs.filter(is_even)    写成：  xs |> sum   xs |> filter(is_even)
-          name.upper                             upper(name)
+已移除：  xs.map do |x| x * 2 end        写成：  xs.map(fn(x) = x * 2)
+已移除：  xs.filter { |x| x > 2 }        写成：  xs.filter(fn(x) = x > 2)
+已移除：  xs.each do |x| ... end         写成：  for x in xs do ... end
 
-没有名字的函数总是写作 `fn(x) = ...`（或者 `fn(x)`、它的各行，再加 `end`）；
-调用总是带括号；要把值一步一步传下去，请用 `|>`。值后面的 `.` 读取它的一个
-字段（`person.name`）或模块的一个函数（`geometry.area(2)`）：仅此而已。
+没有名字的函数总是写作 `fn(x) = ...`（或者 `fn(x)`、它的各行，再加 `end`），
+放在调用的括号里；调用总是带括号。链式调用保留：`xs.filter(is_even).sum` 和
+`xs |> filter(is_even) |> sum` 是一样的。
 
 更多：`rythme help syntax`。"#,
         ),
