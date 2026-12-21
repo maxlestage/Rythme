@@ -749,7 +749,7 @@ fn functions_removed_in_two_point_zero_say_what_to_write() {
     assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
     assert_eq!(
         std::fs::read_to_string(&file).unwrap(),
-        "xs = [3 1 2]\nprint(drop(xs 1) (xs |> drop(1)) reverse(sort(xs)) (xs |> sort |> reverse) stats(xs).std_dev)\nprint((1 - 2) > 0 0 == 0 filter(xs fn(v) = v > 0) map([xs] fn(v) = drop(v 1)))\nif -1 < 0 then print(\"neg\") else print(\"pos\")\nprint(tally(map([\"ox\" \"cat\"] len)) ([\"ox\" \"cat\"] |> map(len) |> tally))\nprint(contains({a: 1} \"a\") ({b: 2} |> contains(\"b\")) contains(set([1]) 1))\nok = not (1 == 0)\nprint(ok)\n"
+        "xs = [3 1 2]\nprint(drop(xs 1) xs.drop(1) reverse(sort(xs)) xs.sort.reverse stats(xs).std_dev)\nprint((1 - 2) > 0 0 == 0 filter(xs fn(v) = v > 0) map([xs] fn(v) = drop(v 1)))\nif -1 < 0 then print(\"neg\") else print(\"pos\")\nprint(tally(map([\"ox\" \"cat\"] len)) [\"ox\" \"cat\"].map(len).tally)\nprint(contains({a: 1} \"a\") {b: 2}.contains(\"b\") contains(set([1]) 1))\nok = not (1 == 0)\nprint(ok)\n"
     );
     let r = common::rythme(&[file.to_str().unwrap()]);
     assert_eq!(
