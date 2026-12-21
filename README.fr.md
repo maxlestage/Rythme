@@ -299,6 +299,7 @@ Pour aller plus loin : le [manuel de référence](docs/reference.fr.md),
 | [`results.ry`](examples/results.ry) | `Option`, `Result`, `?` |
 | [`students.ry`](examples/students.ry) | enregistrements, mise à jour, regroupements, moyennes |
 | [`library.ry`](examples/library.ry) | des listes d'enregistrements, `\|>` d'étape en étape, `for`, noms en `?`, symboles |
+| [`bibliotheque.ry`](examples/bibliotheque.ry) | une bibliothèque en français : enchaînements avec `.` et avec `\|>`, `for`, un test |
 | [`sales.ry`](examples/sales.ry) | un rapport : `scan`, colonnes alignées avec `pad_left`, `windows`, `chunks`, JSON |
 | [`calendar.ry`](examples/calendar.ry) | des dates : la page d'un mois, des textes ISO 8601, `days_between`, `add_days` |
 | [`logs.ry`](examples/logs.ry) | lire un journal avec des regex : `named_captures`, `matches`, `find_all`, `replace_all`, `format_number` |

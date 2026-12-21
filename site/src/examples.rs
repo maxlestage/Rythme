@@ -181,6 +181,19 @@ pub const EXAMPLES: &[Example] = &[
         ]
     ),
     example!(
+        "bibliotheque",
+        [
+            "une bibliothèque en français : enchaînements avec . et avec |>, for, un test",
+            "a library in French: chains with . and with |>, for, a test",
+            "una biblioteca en francés: cadenas con . y con |>, for, un test",
+            "eine Bibliothek auf Französisch: Ketten mit . und mit |>, for, ein Test",
+            "uma biblioteca em francês: cadeias com . e com |>, for, um teste",
+            "一个法语的图书馆：用 . 和 |> 链式调用、for、一个测试",
+            "una biblioteca in francese: catene con . e con |>, for, un test",
+            "フランス語の図書館：. と |> のチェーン、for、テスト",
+        ]
+    ),
+    example!(
         "sales",
         [
             "un rapport : scan, colonnes alignées avec pad_left, windows, chunks, JSON",

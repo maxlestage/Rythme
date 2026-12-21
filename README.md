@@ -302,6 +302,7 @@ More: the [reference manual](docs/reference.md), [`examples/`](examples),
 | [`results.ry`](examples/results.ry) | `Option`, `Result`, `?` |
 | [`students.ry`](examples/students.ry) | records, record update, grouping, averages |
 | [`library.ry`](examples/library.ry) | lists of records, `\|>` from step to step, `for`, names ending with `?`, symbols |
+| [`bibliotheque.ry`](examples/bibliotheque.ry) | the same in French: chains with `.` and with `\|>`, `for`, a test |
 | [`sales.ry`](examples/sales.ry) | a report: `scan`, columns lined up with `pad_left`, `windows`, `chunks`, JSON |
 | [`calendar.ry`](examples/calendar.ry) | dates: the page of a month, ISO 8601 texts, `days_between`, `add_days` |
 | [`logs.ry`](examples/logs.ry) | reading a log with regexes: `named_captures`, `matches`, `find_all`, `replace_all`, `format_number` |

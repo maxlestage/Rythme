@@ -1,0 +1,33 @@
+# Une petite bibliothèque, écrite en Rythme 3.0
+
+livres = [
+  {titre: "Dune" auteur: "Herbert" annee: 1965 pages: 412 dispo: true}
+  {titre: "Fondation" auteur: "Asimov" annee: 1951 pages: 255 dispo: true}
+  {titre: "Hypérion" auteur: "Simmons" annee: 1989 pages: 482 dispo: false}
+  {titre: "Les Robots" auteur: "Asimov" annee: 1950 pages: 253 dispo: true}
+]
+
+## Un livre est long au-delà de 400 pages.
+fn long?(livre) = livre.pages > 400
+
+fn etat(livre) = if livre.dispo then "en rayon" else "emprunté"
+
+print("{livres.len} livres, {livres.map(fn(l) = l.pages).sum} pages")
+
+# Une boucle pour afficher
+for [i livre] in enumerate(livres) do
+  print("{i + 1}. {livre.titre.upper} ({livre.annee}) : {etat(livre)}")
+end
+
+# Des enchaînements avec un point...
+courts = livres.reject(long?).map(fn(l) = l.titre)
+print("Courts : {courts.join(", ")}")
+
+# ...ou avec |>, c'est la même chose
+plus_ancien = livres
+  |> sort_by(fn(l) = l.annee)
+  |> first
+
+print("Le plus ancien : {plus_ancien |> map(fn(l) = l.titre) |> unwrap_or("aucun")}")
+
+test "deux livres d'Asimov" = assert_eq(livres.count(fn(l) = l.auteur == "Asimov") 2)
