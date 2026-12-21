@@ -120,6 +120,11 @@ pub fn pipe_edits(call: crate::source::Span, name: crate::source::Span, parens: 
     }
     let spaced = file.text[..dot].ends_with([' ', '\t', '\n']);
     let mut edits = vec![(Span::new(call.file, dot, dot + 1), if spaced { "|> ".to_string() } else { " |> ".to_string() })];
+    // `xs.len()`: `xs |> len`.
+    let end = call.end as usize;
+    if file.text[name.end as usize..end].trim() == "()" {
+        edits.push((Span::new(call.file, name.end as usize, end), String::new()));
+    }
     if parens {
         edits.insert(0, (Span::new(call.file, call.start as usize, call.start as usize), "(".to_string()));
         edits.push((Span::new(call.file, call.end as usize, call.end as usize), ")".to_string()));

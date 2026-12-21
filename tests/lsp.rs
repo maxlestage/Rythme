@@ -612,37 +612,6 @@ fn type_names_of_used_files() {
 }
 
 #[test]
-fn signature_help_for_calls_without_parentheses() {
-    let (mut lsp, _) = Lsp::start("en", INIT);
-    let u = "file:///nowhere/command.ry";
-    lsp.open(
-        u,
-        "fn add(a, b) = a + b
-add 1, 
-assert_eq 
-x = 1
-",
-    );
-    let sig = lsp.at("textDocument/signatureHelp", u, 1, 7);
-    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("add(a b)"));
-    assert_eq!(sig.get("activeParameter").as_u64(), Some(1));
-    // Right after the space that follows the name.
-    let sig = lsp.at("textDocument/signatureHelp", u, 2, 10);
-    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("assert_eq(actual expected)"));
-    assert_eq!(sig.get("activeParameter").as_u64(), Some(0));
-    // A definition is not a call.
-    assert!(lsp.at("textDocument/signatureHelp", u, 3, 4).is_null());
-    // In a result: a branch, a case, the body of a function, a block.
-    lsp.change(u, 2, "fn add(a, b) = a + b\ny = if x > 0 then add 1, 2 else add 3, \nfn f(v) = assert_eq \n");
-    let sig = lsp.at("textDocument/signatureHelp", u, 1, 39);
-    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("add(a b)"));
-    assert_eq!(sig.get("activeParameter").as_u64(), Some(1));
-    let sig = lsp.at("textDocument/signatureHelp", u, 2, 20);
-    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("assert_eq(actual expected)"));
-    assert_eq!(lsp.stop(), 0);
-}
-
-#[test]
 fn definition_symbols_and_highlights() {
     let init = r#"{"processId":null,"capabilities":{"textDocument":{"documentSymbol":{"hierarchicalDocumentSymbolSupport":true}}}}"#;
     let (mut lsp, _) = Lsp::start("en", init);
@@ -1343,53 +1312,48 @@ fn folding_and_growing_the_selection() {
 }
 
 #[test]
-fn ruby_style_in_hints_and_semantic_tokens() {
+fn names_with_a_question_mark_and_symbols_in_hints_and_semantic_tokens() {
     let (mut lsp, _) = Lsp::start("en", INIT);
     let u = "file:///nowhere/ruby_extras.ry";
-    let text = "fn adult?(p) = p.age >= 18\nfn status(n) = if n > 0 then :ok else :error\nfn name(:ok) = \"fine\"\nfn name(:error) = \"bad\"\ns = status(2)\ndoubled = [1, 2].map { |x| x * 2 }\nprint(adult?({age: 20}), name(s), doubled)\n";
+    let text = "fn adult?(p) = p.age >= 18\nfn status(n) = if n > 0 then :ok else :error\nfn name(:ok) = \"fine\"\nfn name(:error) = \"bad\"\ns = status(2)\ndoubled = [1, 2] |> map(fn(x) = x * 2)\nprint(adult?({age: 20}), name(s), doubled)\n";
     let diags = lsp.open(u, text);
     assert!(diags.is_empty(), "{diags:?}");
     let found = hints(&mut lsp, u);
-    for want in [(0, 11, ": Record"), (1, 12, "→ Symbol"), (4, 1, ": Symbol"), (5, 7, ": List(Int)"), (5, 25, ": Int")] {
+    for want in [(0, 11, ": Record"), (1, 12, "→ Symbol"), (4, 1, ": Symbol"), (5, 7, ": List(Int)"), (5, 28, ": Int")] {
         assert!(found.contains(&(want.0, want.1, want.2.to_string())), "{want:?} in {found:?}");
     }
     let tokens = decode(lsp.result("textDocument/semanticTokens/full", &doc(u)).get("data"));
     // `adult?` is one name, `?` included; `:ok` is colored like a constructor.
     assert!(tokens.contains(&[0, 3, 6, 0, 1]), "{tokens:?}");
     assert!(tokens.contains(&[1, 29, 3, 4, 0]) && tokens.contains(&[2, 8, 3, 4, 0]), "{tokens:?}");
-    // The parameter of a block.
-    assert!(tokens.contains(&[5, 24, 1, 2, 1]), "{tokens:?}");
+    // The parameter of an anonymous function.
+    assert!(tokens.contains(&[5, 27, 1, 2, 1]), "{tokens:?}");
     assert_eq!(lsp.stop(), 0);
 }
 
 #[test]
-fn ruby_style_names_blocks_and_completion_after_a_dot() {
+fn names_with_a_question_mark_and_completion_after_a_dot() {
     let (mut lsp, _) = Lsp::start("en", INIT);
     let u = "file:///nowhere/ruby.ry";
-    let text = "xs = [1, 2, 3]\nprint(xs.sum, \"hi\".upper, xs.filter do |x| x.is_even end)\nfn adult?(p) = p.age >= 18\nprint(adult?({age: 20}), :ok)\n";
+    let text = "xs = [1, 2, 3]\nprint(xs |> sum, \"hi\" |> upper, xs |> filter(fn(x) = x |> is_even))\nfn adult?(p) = p.age >= 18\nprint(adult?({age: 20}), :ok)\n";
     let diags = lsp.open(u, text);
     assert!(diags.is_empty(), "{diags:?}");
-    // `xs.sum` calls `sum`; `"hi".upper` calls `upper`.
-    let h = hover_text(&lsp.at("textDocument/hover", u, 1, 10));
-    assert!(h.contains("sum(list f)") && h.contains("`value.sum` reads the field `sum`, or calls `sum(value)`"), "{h}");
-    let h = hover_text(&lsp.at("textDocument/hover", u, 1, 22));
-    assert!(h.contains("upper(text)") && !h.contains("Ruby"), "{h}");
+    let h = hover_text(&lsp.at("textDocument/hover", u, 1, 13));
+    assert!(h.contains("sum(list f)"), "{h}");
     // `adult?` is one name, a function of the file.
     let h = hover_text(&lsp.at("textDocument/hover", u, 3, 8));
     assert!(h.contains("fn adult?(p)"), "{h}");
-    // After `"text".`: the functions that take a text first, each under its one name.
-    lsp.change(u, 2, "\"abc\".");
-    let l = labels(&lsp.at("textDocument/completion", u, 0, 6));
-    for name in ["upper", "split", "len"] {
-        assert!(l.iter().any(|x| x == name), "{name} missing in {l:?}");
-    }
-    assert!(!l.iter().any(|x| x == "sum" || x == "upcase" || x == "size" || x == "empty?"), "a text has no sum: {l:?}");
-    // After a list, the functions on lists.
-    lsp.change(u, 3, "[1, 2].");
-    let l = labels(&lsp.at("textDocument/completion", u, 0, 7));
-    assert!(l.iter().any(|x| x == "sum") && l.iter().any(|x| x == "filter") && !l.iter().any(|x| x == "select"), "{l:?}");
+    // After a value and `.`: its fields only, never a function (Rythme 3.0).
+    lsp.change(u, 2, "p = {name: \"Ada\" age: 36}\nprint(p.)");
+    let l = labels(&lsp.at("textDocument/completion", u, 1, 8));
+    assert!(l.iter().any(|x| x == "name") && l.iter().any(|x| x == "age"), "{l:?}");
+    assert!(!l.iter().any(|x| x == "upper" || x == "sum" || x == "len"), "{l:?}");
+    // A way of writing removed in Rythme 3.0: the problem says what to write.
+    let diags = lsp.open("file:///nowhere/old.ry", "print([1 2].sum)\nprint \"hi\"\n");
+    let all = format!("{diags:?}");
+    assert!(all.contains("`.sum` calls a function: this was removed in Rythme 3.0") && all.contains("a call without parentheses"), "{all}");
     // A name removed in Rythme 2.0: the problem names the function to use.
-    let diags = lsp.open("file:///nowhere/old.ry", "print(\"hi\".upcase puts)\n");
+    let diags = lsp.open("file:///nowhere/older.ry", "print(upcase(\"hi\") puts)\n");
     let all = format!("{diags:?}");
     assert!(all.contains("`upcase` was removed in Rythme 2.0: use `upper`") && all.contains("`puts` was removed"), "{all}");
     assert_eq!(lsp.stop(), 0);

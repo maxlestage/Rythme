@@ -20,8 +20,8 @@ fn local_names_are_found_in_the_right_scope() {
 #[test]
 fn methods_and_messages_see_local_names() {
     // A local name hides the function of the same name.
-    fails("fn f(len) = [1].len()\nprint(f(3))", "E009");
-    ok("fn f(x)\n  foo = fn(a b) = a * b\n  3.foo(x)\nend\nprint(f(4))", "12");
+    fails("fn f(len) = [1] |> len\nprint(f(3))", "E009");
+    ok("fn f(x)\n  foo = fn(a b) = a * b\n  3 |> foo(x)\nend\nprint(f(4))", "12");
     let r = fails("fn f(totalx) = [1].totalz()\nprint(f(1))", "E003");
     assert!(r.stderr.contains("did you mean `totalx`?"), "{}", r.stderr);
 }

@@ -83,7 +83,7 @@ fn built_in_functions_given_the_wrong_kind_of_value() {
     finds("print(upper(3))", "E005", "`upper` expects a text as argument 1");
     finds("print(map(5 fn(x) = x))", "E005", "`map` expects a list, a set, an Option or a Result as argument 1");
     finds("print(map([1] 5))", "E005", "`map` expects a function as argument 2");
-    finds("print(\"a,b\".split(1))", "E005", "`split` expects a text as argument 2");
+    finds("print(\"a,b\" |> split(1))", "E005", "`split` expects a text as argument 2");
     finds("n = 3\nprint(n |> upper)", "E005", "`upper` expects a text as argument 1, but got a value of type Int");
     finds("print(unwrap(3))", "E005", "an Option or a Result");
     finds("print([1 2] |> filter(fn(x) = x * 2))", "E005", "the function given to `filter` must return true or false");
@@ -234,7 +234,7 @@ fn tests_that_check_nothing() {
 #[test]
 fn results_of_functions_without_effect_that_are_lost() {
     warns("numbers = [1 2]\npush(numbers 4)\nprint(numbers)", "W008", "the result of `push` is lost");
-    warns("numbers = [3 1]\nnumbers.reverse()\nprint(numbers)", "W008", "`reverse(x)` gives a new value");
+    warns("numbers = [3 1]\nnumbers |> reverse\nprint(numbers)", "W008", "`reverse(x)` gives a new value");
     warns("fn f(name)\n  name |> upper\n  name\nend\nprint(f(\"a\"))", "W008", "the result of `upper` is lost");
     // The last line gives the value; effects, and conversions that may stop the program, are not lost.
     quiet("fn add(xs) = push(xs 4)\nfn f(xs)\n  print(len(xs))\n  push(xs 1)\nend\nprint(add([1]) f([2]))");
@@ -284,7 +284,7 @@ fn functions_that_are_never_called_are_not_checked_against_their_caller() {
 fn a_value_hiding_a_built_in_is_the_built_in_until_its_line_runs() {
     let r = rythme(&[
         "-e",
-        "fn label(x) = text(x)\na = label(1)\ntext = \"hello\"\nfn c() = [1 2].len()\nb = c()\nlen = 3\nprint(a b text len)",
+        "fn label(x) = text(x)\na = label(1)\ntext = \"hello\"\nfn c() = [1 2] |> len\nb = c()\nlen = 3\nprint(a b text len)",
     ]);
     assert_eq!(r.stdout.trim(), "1 2 hello 3", "{}", r.stderr);
     assert!(!r.stderr.contains("error"), "{}", r.stderr);
@@ -382,7 +382,7 @@ fn names_that_hide_others_have_their_own_type() {
     quiet("fn f()\n  len = fn(t) = 0\n  len(5)\nend\nprint(f())");
     quiet("fn f(len) = len(3)\nprint(f(fn(n) = n + 1))");
     // A function of the program that hides a built-in one is not checked like it.
-    let r = rythme(&["-e", "fn upper(n) = n * 2\nprint(upper(21) 3.upper())"]);
+    let r = rythme(&["-e", "fn upper(n) = n * 2\nprint(upper(21) (3 |> upper))"]);
     assert_eq!(r.stdout.trim(), "42 6", "{}", r.stderr);
     assert!(r.stderr.contains("W003") && !r.stderr.contains("error"), "{}", r.stderr);
 }
@@ -412,16 +412,16 @@ fn calls_that_always_fail_from_what_functions_do_with_their_parameters() {
         "{e}"
     );
     finds("fn shout(t) = upper(t) + \"!\"\nprint(shout(5))", "E005", "`upper` expects a text as argument 1, but got Int 5");
-    finds("fn shout(t) = t.upper()\nprint(shout(5))", "E005", "`upper` expects a text as argument 1, but got Int 5");
+    finds("fn shout(t) = t |> upper\nprint(shout(5))", "E005", "`upper` expects a text as argument 1, but got Int 5");
     finds("fn double(x) = x * 2\nfn quad(x) = double(double(x))\nprint(quad(\"a\"))", "E005", "cannot use `*` with Text and Int");
     finds("fn name_of(p) = p.name\nprint(name_of(3))", "E010", "Int 3 has no fields");
-    // Method style: `t.upper` calls `upper(t)` when `t` has no such field.
-    quiet("fn shout(t) = t.upper + \"!\"\nprint(shout(\"hi\") shout({upper: \"HO\"}))");
-    finds("fn shout(t) = t.upper\nprint(shout(3))", "E005", "`upper` expects a text as argument 1, but got Int 3");
-    finds("fn total(xs) = xs.sum { |x| x * 2 }\nprint(total(\"abc\"))", "E005", "`sum` expects a list as argument 1");
+    // `t.upper` reads the field `upper`: a record that has it is fine.
+    quiet("fn shout(t) = t.upper + \"!\"\nprint(shout({upper: \"HO\"}))");
+    finds("fn shout(t) = t |> upper\nprint(shout(3))", "E005", "`upper` expects a text as argument 1, but got Int 3");
+    finds("fn total(xs) = xs |> sum(fn(x) = x * 2)\nprint(total(\"abc\"))", "E005", "`sum` expects a list as argument 1");
     // Symbols in patterns: the parameter must be one.
     finds("fn name(:ok) = \"fine\"\nfn name(:error) = \"bad\"\nprint(name(1))", "E006", "name(1)");
-    quiet("fn name(:ok) = \"fine\"\nfn name(_) = \"bad\"\nprint(name(:ok) name(1) [10 ** 20].sum { |x| x * 2 })");
+    quiet("fn name(:ok) = \"fine\"\nfn name(_) = \"bad\"\nprint(name(:ok) name(1) ([10 ** 20] |> sum(fn(x) = x * 2)))");
     finds("fn twice(f x) = f(f(x))\nprint(twice(3 4))", "E009", "`f` is not a function");
     finds("fn count([]) = 0\nfn count([_ ..rest]) = 1 + count(rest)\nfn size(xs) = count(xs)\nprint(size(\"ab\"))", "E006", "count");
     finds("fn sign(n) if n < 0 = -1\nfn sign(_) = 1\nprint(sign(\"a\"))", "E005", "cannot use `<` with Text and Int");

@@ -68,7 +68,7 @@ fn dicts_give_a_value_for_each_key() {
         "dict(2 => 20) dict(1 => 10 2 => 20) dict(1 => 10 2 => 20) dict(1 => 10 2 => 20)",
     );
     ok("print(map_values(dict([[1 10]]) fn(x) = x + 1) filter(dict([[1 10] [2 20]]) fn(k v) = k + v > 15))", "dict(1 => 11) dict(2 => 20)");
-    ok("d = dict([[1 10]])\nprint(d.get(1) d.len() d |> put(2 0) |> keys)", "Some(10) 1 [1 2]");
+    ok("d = dict([[1 10]])\nprint((d |> get(1)) (d |> len) d |> put(2 0) |> keys)", "Some(10) 1 [1 2]");
 }
 
 #[test]
@@ -191,14 +191,17 @@ fn the_checker_knows_dicts_and_sets() {
 fn dicts_and_sets_in_the_ruby_style() {
     // `each`, `filter` and `reject` give the key and the value of each pair.
     ok(
-        "ages = dict([[:ada 36] [:alan 41]])\nages.each do |name, age|\n  print(name age)\nend\nprint(ages.filter { |_ a| a > 40 } ages.reject { |_ a| a > 40 })",
+        "ages = dict([[:ada 36] [:alan 41]])\nfor name age in ages do\n  print(name age)\nend\nprint((ages |> filter(fn(_ a) = a > 40)) (ages |> reject(fn(_ a) = a > 40)))",
         ":ada 36\n:alan 41\ndict(:alan => 41) dict(:ada => 36)",
     );
     ok(
-        "s = set([3 1 2])\ns.each { |x| print(x) }\nprint(s.reject(is_odd) s.filter(is_odd) s.contains(2) s.len s.is_empty)",
+        "s = set([3 1 2])\nfor x in s do print(x) end\nprint((s |> reject(is_odd)) (s |> filter(is_odd)) (s |> contains(2)) (s |> len) (s |> is_empty))",
         "1\n2\n3\nset(2) set(1 3) true 3 false",
     );
-    ok("d = dict([[\"a\" 1]])\nprint(d.contains(\"a\") d.contains(\"b\") d.contains(\"a\") d.len)", "true false true 1");
+    ok(
+        "d = dict([[\"a\" 1]])\nprint((d |> contains(\"a\")) (d |> contains(\"b\")) (d |> contains(\"a\")) (d |> len))",
+        "true false true 1",
+    );
     // Symbols go after texts and before lists, by name; large whole numbers among the numbers.
     ok("print(set([[1] :b \"z\" :a 10 ** 20 -(10 ** 20) 2.5]))", "set(-100000000000000000000 2.5 100000000000000000000 \"z\" :a :b [1])");
     ok(
@@ -208,17 +211,17 @@ fn dicts_and_sets_in_the_ruby_style() {
     // A dict whose keys are all symbols is a JSON object; mixed with texts, it cannot be written.
     ok("print(to_json(dict([[:b 1] [:a, [:x]]])))", "{\"a\": [\"x\"], \"b\": 1}");
     fails("print(to_json(dict([[:a 1] [\"a\" 2]])))", "E023");
-    fails("dict([[1 2]]).each do |x| print(x) end", "E004");
+    fails("for x in dict([[1 2]]) do print(x) end", "E004");
 }
 
 #[test]
 fn the_checker_knows_dicts_in_the_ruby_style() {
-    let r = check("dict([[1 2]]).each do |x| print(x) end");
-    assert!(r.stderr.contains("gives 2 argument(s) to this function, but it takes 1"), "{}", r.stderr);
+    let r = check("for x in dict([[1 2]]) do print(x) end");
+    assert!(r.stderr.contains("it gives a key and its value, but the loop has 1 name(s)"), "{}", r.stderr);
     let r = check("print(reject(5 is_odd))");
     assert!(r.stderr.contains("`reject` expects"), "{}", r.stderr);
     // Parameters used as dicts or sets are never reported.
-    let good = "fn how_many(x) = len(x)\nfn known(d k) = contains(d k)\nfn walk(d) = d.each do |k, v|\n  print(k v)\nend\nprint(how_many(dict([[1 2]])) how_many(set([1])) known(set([:a]) :a))\nwalk(dict([[10 ** 20 :big]]))\nprint(dict([[:a 1]]).filter { |k v| v > 0 } |> keys)\n";
+    let good = "fn how_many(x) = len(x)\nfn known(d k) = contains(d k)\nfn walk(d) = for k v in d do\n  print(k v)\nend\nprint(how_many(dict([[1 2]])) how_many(set([1])) known(set([:a]) :a))\nwalk(dict([[10 ** 20 :big]]))\nprint((dict([[:a 1]]) |> filter(fn(k v) = v > 0)) |> keys)\n";
     let r = check(good);
     assert_eq!(r.code, 0, "{}", r.stderr);
     assert!(r.stderr.is_empty(), "{}", r.stderr);

@@ -44,6 +44,7 @@ prolific = books
   |> group_by(fn(b) = b.author)
   |> entries
   |> filter(fn([_ written]) = len(written) > 1)
+
 for [author written] in prolific do
   print("{author} wrote {len(written)} of them")
 end

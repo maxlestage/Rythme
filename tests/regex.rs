@@ -541,7 +541,7 @@ fn numbers_written_for_people() {
     ok("print(format_number(10 ** 20) format_number(-(2 ** 64) 1 \"fr\"))", "100,000,000,000,000,000,000 -18 446 744 073 709 551 616,0");
     // The Ruby names, and the text tools as methods with blocks.
     ok(
-        "print(\"  hi  \".trim_start + \"|\" \"  hi  \".trim_end + \"|\" \"Été\".equals_ignore_case(\"éTÉ\") \"a cat\".replace_all(\"\\\\w+\") { |w| w.upper })",
+        "print((\"  hi  \" |> trim_start) + \"|\" (\"  hi  \" |> trim_end) + \"|\" (\"Été\" |> equals_ignore_case(\"éTÉ\")) (\"a cat\" |> replace_all(\"\\\\w+\" fn(w) = w |> upper)))",
         "hi  |   hi| true A CAT",
     );
     fails("format_number(\"12\")", "E005");

@@ -766,7 +766,7 @@ fn errors_found_before_running_are_those_of_the_run_time() {
         "fn sign(n) if n < 0 = -1\nfn sign(n) = 1\nx = sign(\"a\")",
         "fn add_one(x) = x + 1\nfn add_two(x) = add_one(add_one(x))\nx = add_two(\"a\")",
         "fn get_or(o d) = o?\nx = get_or(5 0)",
-        "fn shout(t) = t.upper()\nx = shout(5)",
+        "fn shout(t) = t |> upper\nx = shout(5)",
         "fn f(x)\n  print(\"start\")\n  -x\nend\nx = f(\"a\")",
     ];
     for code in cases {

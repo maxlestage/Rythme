@@ -3302,11 +3302,8 @@ fn block_fix(call: &Expr, block: &Expr, brace: bool) -> Option<Vec<(Span, String
     let body = rest.strip_suffix(if brace { "}" } else { "end" })?;
     let ExprKind::Lambda(def) = &block.kind else { return None };
     let one = matches!(&def.clauses[0].body.kind, ExprKind::Block(stmts) if matches!(stmts.as_slice(), [Stmt::Expr(_)]));
-    let function = if one && !body.contains('\n') && !body.trim().is_empty() {
-        format!("fn({params}) = {}", body.trim())
-    } else {
-        format!("fn({params}){body}end")
-    };
+    let function =
+        if one && !body.trim().is_empty() { format!("fn({params}) = {}", body.trim()) } else { format!("fn({params}){body}end") };
     // `xs.each do |x| ... end` is the loop `for x in xs do ... end`.
     let each = |e: &Expr| matches!(&e.kind, ExprKind::Var(s) if &*s.name() == "each");
     let looped = match &call.kind {

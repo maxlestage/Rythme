@@ -209,7 +209,7 @@ fn check_gives_codes_places_and_fixes() {
             ("bad.ry", "x = 3\nprint(pritn)\ny = x > 2 ? \"a\" : \"b\"\n"),
             ("typo.ry", "fn total(xs) = sum(xs)\nprint(totl([1, 2]))\n"),
             ("fine.ry", "print(1 + 2)\n"),
-            ("warn.ry", "xs = [1]\nxs.push(2)\nprint(xs)\n"),
+            ("warn.ry", "xs = [1]\nxs |> push(2)\nprint(xs)\n"),
         ],
     );
     let (doc, code) = json(&dir, "en", &["check", "--format", "json", "typo.ry", "fine.ry", "warn.ry"], "check");
@@ -506,13 +506,13 @@ const FIXED: &[(&str, &str)] = &[
     ("f = lambda x: x * 2\nprint(f(2))\n", "f = fn(x) = x * 2\nprint(f(2))\n"),
     ("print(True, False)\n", "print(true, false)\n"),
     ("print(str(3))\n", "print(text(3))\n"),
-    ("xs = [1]\nprint(xs.append(2))\n", "xs = [1]\nprint(xs.push(2))\n"),
+    ("xs = [1]\nprint(xs.append(2))\n", "xs = [1]\nprint(xs |> push(2))\n"),
     ("console.log(\"hi\")\n", "print(\"hi\")\n"),
     ("x = 1\nif x > 0:\n  print(x)\nelse\n  print(0)\n", "x = 1\nif x > 0 then\n  print(x)\nelse\n  print(0)\n"),
     ("fn area(r: float) = r * r\nprint(area(2.0))\n", "fn area(r: Float) = r * r\nprint(area(2.0))\n"),
     ("double = (x) -> x * 2\nprint(double(2))\n", "double = fn(x) = x * 2\nprint(double(2))\n"),
-    ("print([1, 2].map(|x| x * 2))\n", "print([1, 2].map(fn(x) = x * 2))\n"),
-    ("print([1, 2].map { x -> x * 2 })\n", "print([1, 2].map { |x| x * 2 })\n"),
+    ("print([1, 2].map(|x| x * 2))\n", "print([1, 2] |> map(fn(x) = x * 2))\n"),
+    ("print([1, 2].map { x -> x * 2 })\n", "print([1, 2] |> map(fn(x) = x * 2))\n"),
     ("x = 3.14159\nprint(f\"{x:.2f}\")\n", "x = 3.14159\nprint(\"{text(x, 2)}\")\n"),
     ("print(Math.sqrt(4), math.abs(-1))\n", "print(sqrt(4), abs(-1))\n"),
     (
@@ -521,7 +521,7 @@ const FIXED: &[(&str, &str)] = &[
     ),
     ("print(1 ~= 2)\n", "print(1 != 2)\n"),
     ("p = {name = \"Ada\", age = 36}\nprint(p)\n", "p = {name: \"Ada\", age: 36}\nprint(p)\n"),
-    ("print([1, 2].reduce(:+))\n", "print([1, 2].sum)\n"),
+    ("print([1, 2].reduce(:+))\n", "print([1, 2] |> sum)\n"),
 ];
 
 /// Habits from other languages that have no exact fix: the message says what to write.

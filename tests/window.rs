@@ -120,7 +120,7 @@ start = {draft: \"\" items: [] picked: -1}\n";
     ok(&format!("{program}print(app({{events: [{events}]}} start step view))"), "Ok({draft: \"\" items: [\"milk\" \"tea\"] picked: -1})");
     // The list is under the field (y = 58): its second item from y = 87.
     let events = "{click: {x: 30 y: 30}} {text: \"a\"} {key: :enter} {text: \"b\"} {key: :enter} {click: {x: 30 y: 95}}";
-    ok(&format!("{program}print(app({{events: [{events}]}} start step view).map(fn(s) = s.picked))"), "Ok(1)");
+    ok(&format!("{program}print(app({{events: [{events}]}} start step view) |> map(fn(s) = s.picked))"), "Ok(1)");
 }
 
 #[test]

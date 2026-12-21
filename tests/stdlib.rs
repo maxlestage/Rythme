@@ -616,7 +616,7 @@ fn lists_added_after_one_point_zero() {
 #[test]
 fn numbers_keys_and_results_added_after_one_point_zero() {
     ok("print(constrain(\"m\" \"a\" \"k\") constrain(5 0.5 2) divmod(7.5 2) divmod(2 ** 70 3) binomial(100 50) binomial(5 7) binomial(0 0))", "k 2 [3.0 1.5] [393530540239137101141 1] 100891344545564193334812497256 0 1");
-    ok("print(2 ** 70 > 0, -(2 ** 70) < 0, -0.0 == 0, is_nan(1) is_finite(2 ** 70) 5.constrain(1 3))", "true true true false true 3");
+    ok("print(2 ** 70 > 0, -(2 ** 70) < 0, -0.0 == 0, is_nan(1) is_finite(2 ** 70) (5 |> constrain(1 3)))", "true true true false true 3");
     fails("constrain(1 3 2)", "E023");
     fails("constrain(1 \"a\" 2)", "E005");
     fails("divmod(1 0)", "E008");
@@ -685,11 +685,11 @@ fn dates_and_encodings_added_after_one_point_zero() {
 #[test]
 fn functions_added_after_one_point_zero_with_ruby_names() {
     ok(
-        "print([3 1 2].sort.reverse \"hello\".center(9 \"-\") [1 2 3].rotate_by \"Hello\".swap_case 65.char \"A\".char_code \"x\".pad_left(3 \".\") \"x\".pad_right(2 \"!\"))",
+        "print(([3 1 2] |> sort |> reverse) (\"hello\" |> center(9 \"-\")) ([1 2 3] |> rotate_by) (\"Hello\" |> swap_case) (65 |> char) (\"A\" |> char_code) (\"x\" |> pad_left(3 \".\")) (\"x\" |> pad_right(2 \"!\")))",
         "[3 2 1] --hello-- [2 3 1] hELLO A 65 ..x x!",
     );
     ok(
-        "print({a: 1}.dict set([1]).is_subset(set([1 2])) set([1]).is_disjoint(set([2])) [1 2].find(is_even) [1].map(fn(x) = x + 1))",
+        "print(({a: 1} |> dict) (set([1]) |> is_subset(set([1 2]))) (set([1]) |> is_disjoint(set([2]))) ([1 2] |> find(is_even)) ([1] |> map(fn(x) = x + 1)))",
         "dict(\"a\" => 1) true true Some(2) [2]",
     );
     // A program may still give these names to its own functions, without a warning.
@@ -731,7 +731,7 @@ fn functions_removed_in_two_point_zero_say_what_to_write() {
         ("print(sort_desc([1 2]))", "`sort_desc` was removed in Rythme 2.0: use `reverse(sort(xs))`"),
         ("print(count_by([1] is_odd))", "`count_by` was removed in Rythme 2.0: use `tally(map(xs f))`"),
         ("print(std_dev([1 2]))", "`std_dev` was removed in Rythme 2.0: use `stats(xs).std_dev`"),
-        ("each_with_index([1] fn(x i) = print(x))", "use `enumerate(xs).each do |[i x]| ... end`"),
+        ("each_with_index([1] fn(x i) = print(x))", "use `for [i x] in enumerate(xs) do ... end`"),
         ("print(positive?(1))", "`positive?` was removed in Rythme 2.0: use `x > 0`"),
     ] {
         let r = common::rythme(&["-e", code]);
@@ -749,7 +749,7 @@ fn functions_removed_in_two_point_zero_say_what_to_write() {
     assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
     assert_eq!(
         std::fs::read_to_string(&file).unwrap(),
-        "xs = [3 1 2]\nprint(drop(xs 1) xs.drop(1) reverse(sort(xs)) xs.sort.reverse stats(xs).std_dev)\nprint((1 - 2) > 0 0 == 0 filter(xs fn(v) = v > 0) map([xs] fn(v) = drop(v 1)))\nif -1 < 0 then print(\"neg\") else print(\"pos\")\nprint(tally(map([\"ox\" \"cat\"] len)) [\"ox\" \"cat\"].map(len).tally)\nprint(contains({a: 1} \"a\") {b: 2}.contains(\"b\") contains(set([1]) 1))\nok = not (1 == 0)\nprint(ok)\n"
+        "xs = [3 1 2]\nprint(drop(xs 1) (xs |> drop(1)) reverse(sort(xs)) (xs |> sort |> reverse) stats(xs).std_dev)\nprint((1 - 2) > 0 0 == 0 filter(xs fn(v) = v > 0) map([xs] fn(v) = drop(v 1)))\nif -1 < 0 then print(\"neg\") else print(\"pos\")\nprint(tally(map([\"ox\" \"cat\"] len)) ([\"ox\" \"cat\"] |> map(len) |> tally))\nprint(contains({a: 1} \"a\") ({b: 2} |> contains(\"b\")) contains(set([1]) 1))\nok = not (1 == 0)\nprint(ok)\n"
     );
     let r = common::rythme(&[file.to_str().unwrap()]);
     assert_eq!(

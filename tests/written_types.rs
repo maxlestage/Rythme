@@ -75,7 +75,7 @@ fn runs(code: &str, printed: &str) {
 #[test]
 fn types_are_read_where_they_are_written() {
     let items = parse(
-        "fn area(w: Int h: Int) -> Int = w * h\ntotal: Float = 0.0\ntype Shape = Circle(radius: Float) | Dot\nxs = [1].map do |n: Int| n end\nf = fn(x: [Int]) -> {a: Int} = {a: 1}\n",
+        "fn area(w: Int h: Int) -> Int = w * h\ntotal: Float = 0.0\ntype Shape = Circle(radius: Float) | Dot\nxs = [1] |> map(fn(n: Int) = n)\nf = fn(x: [Int]) -> {a: Int} = {a: 1}\n",
     );
     let Item::Stmt(Stmt::Fn(area)) = &items[0] else { panic!() };
     assert_eq!(area.signature(), "area(w: Int h: Int) -> Int");
@@ -158,16 +158,16 @@ fn a_name_with_a_type_is_given_its_value_right_away() {
 
 #[test]
 fn written_types_change_nothing_when_the_program_runs() {
-    let typed = "type Shape = Circle(radius: Float) | Rect(w: Float, h: Float)\nfn area(s: Shape) -> Float = match s\n  Circle(r) -> 3.0 * r * r\n  Rect(w h) -> w * h\nend\ntotal: Float = 0.5\nxs: List(Int) = [1 2 3].map do |n: Int| n * 2 end\nf: fn(Int) -> Int = fn(x: Int) -> Int = x + 1\nprint(area(Circle(1.0)) + total xs f(1))\n";
-    let plain = "type Shape = Circle(radius) | Rect(w h)\nfn area(s) = match s\n  Circle(r) -> 3.0 * r * r\n  Rect(w h) -> w * h\nend\ntotal = 0.5\nxs = [1 2 3].map do |n| n * 2 end\nf = fn(x) = x + 1\nprint(area(Circle(1.0)) + total xs f(1))\n";
+    let typed = "type Shape = Circle(radius: Float) | Rect(w: Float, h: Float)\nfn area(s: Shape) -> Float = match s\n  Circle(r) -> 3.0 * r * r\n  Rect(w h) -> w * h\nend\ntotal: Float = 0.5\nxs: List(Int) = [1 2 3] |> map(fn(n: Int) = n * 2)\nf: fn(Int) -> Int = fn(x: Int) -> Int = x + 1\nprint(area(Circle(1.0)) + total xs f(1))\n";
+    let plain = "type Shape = Circle(radius) | Rect(w h)\nfn area(s) = match s\n  Circle(r) -> 3.0 * r * r\n  Rect(w h) -> w * h\nend\ntotal = 0.5\nxs = [1 2 3] |> map(fn(n) = n * 2)\nf = fn(x) = x + 1\nprint(area(Circle(1.0)) + total xs f(1))\n";
     runs(typed, "3.5 [2 4 6] 2\n");
     runs(plain, "3.5 [2 4 6] 2\n");
 }
 
 #[test]
 fn the_formatter_keeps_written_types_and_spaces_them() {
-    let src = "fn area( w:Int,h : Int )->Int = w*h\ntotal:  Float=0.0\nr : {name :Text, age:Int} = {name: \"Ada\" age: 36}\nf: fn( Int )->[ Int ] = fn(x) = [x]\ntype Shape = Circle( radius:Float )|Dot\nys = [1].map do |n:Int| n end\n";
-    let want = "fn area(w: Int h: Int) -> Int = w * h\ntotal: Float = 0.0\nr: {name: Text age: Int} = {name: \"Ada\" age: 36}\nf: fn(Int) -> [Int] = fn(x) = [x]\ntype Shape = Circle(radius: Float) | Dot\nys = [1].map do |n: Int| n end\n";
+    let src = "fn area( w:Int,h : Int )->Int = w*h\ntotal:  Float=0.0\nr : {name :Text, age:Int} = {name: \"Ada\" age: 36}\nf: fn( Int )->[ Int ] = fn(x) = [x]\ntype Shape = Circle( radius:Float )|Dot\nys = [1] |> map(fn(n:Int) = n)\n";
+    let want = "fn area(w: Int h: Int) -> Int = w * h\ntotal: Float = 0.0\nr: {name: Text age: Int} = {name: \"Ada\" age: 36}\nf: fn(Int) -> [Int] = fn(x) = [x]\ntype Shape = Circle(radius: Float) | Dot\nys = [1] |> map(fn(n: Int) = n)\n";
     assert_eq!(format(src).unwrap(), want);
     assert_eq!(format(want).unwrap(), want);
     let multi = "fn pick(xs: List(a)) -> a\n  xs[0]\nend\n";
@@ -203,7 +203,7 @@ fn arguments_are_checked_against_the_types_of_the_parameters() {
     finds("type Shape = Circle(radius: Float) | Dot\nprint(Circle(1))", &["`Circle` expects `Float` for `radius`, but receives Int 1"]);
     finds("fn apply(f: fn(Int) -> Int x: Int) -> Int = f(x)\nprint(apply(print 1))", &["`apply` expects `fn(Int) -> Int` for `f`"]);
     finds("fn total(xs: List(Int)) -> Int = sum(xs)\nprint(total([\"a\"]))", &["`total` expects `List(Int)` for `xs`"]);
-    finds("print([1 2].map do |x: Text| x end)", &["this function receives a value of type Int, but `x` is written `Text`"]);
+    finds("print([1 2] |> map(fn(x: Text) = x))", &["this function receives a value of type Int, but `x` is written `Text`"]);
     finds("fn outer()\n  fn inner(n: Int) = n + 1\n  inner(\"a\")\nend\nprint(outer())", &["`inner` expects `Int` for `n`"]);
 }
 
@@ -258,7 +258,7 @@ fn types_that_do_not_exist_are_reported() {
 #[test]
 fn correct_programs_with_written_types_are_not_reported() {
     runs(
-        "fn fact(n: Int) -> Int = if n == 0 then 1 else n * fact(n - 1)\nfn half(x: Int) -> Float = x / 2\nfn avg(xs: List(Float)) -> Float = sum(xs) / len(xs)\nfn first_one(xs: List(Int)) -> Option(Int) = first(xs)\nfn name_of(p: {name: Text}) -> Text = p.name\nfn twice(f: fn(Int) -> Int x: Int) -> Int = f(f(x))\nfn double(x: Int) -> Int = x * 2\nfn parse(t: Text) -> Result(Int Text) = parse_int(t)\nfn next_of(xs: List(Int)) -> Option(Int)\n  n = first(xs)?\n  Some(n + 1)\nend\nfn count_of(d: Dict(Text Int) k: Text) -> Int = get(d k).unwrap_or(0)\nfn evens(xs: [Int]) -> [Int] = xs.filter do |x: Int| x % 2 == 0 end\nfn sizes(xs: List(Text)) -> List(Int) = map(xs len)\nfn same(a: t) -> t = a\nxs: List(Float) = [1.0 2.5]\ne: List(Int) = []\nnone: Option(Int) = None\nz: Int = same(3) + 1\ns: Set(Int) = set([1 2])\nf: fn(Int) -> Int = fn(x) = x + 1\nh: Record = {a: 1}\nprint(fact(5) half(3) avg([1.0 2.0]) first_one([1]) name_of({name: \"Ada\" age: 3}) twice(double 3))\nprint(parse(\"4\") next_of([]) count_of(dict([[\"a\" 1]]) \"a\") evens([1 2 3 4]) sizes([\"ab\"]) xs e none z same(\"a\") s f(1) h)\n",
+        "fn fact(n: Int) -> Int = if n == 0 then 1 else n * fact(n - 1)\nfn half(x: Int) -> Float = x / 2\nfn avg(xs: List(Float)) -> Float = sum(xs) / len(xs)\nfn first_one(xs: List(Int)) -> Option(Int) = first(xs)\nfn name_of(p: {name: Text}) -> Text = p.name\nfn twice(f: fn(Int) -> Int x: Int) -> Int = f(f(x))\nfn double(x: Int) -> Int = x * 2\nfn parse(t: Text) -> Result(Int Text) = parse_int(t)\nfn next_of(xs: List(Int)) -> Option(Int)\n  n = first(xs)?\n  Some(n + 1)\nend\nfn count_of(d: Dict(Text Int) k: Text) -> Int = get(d k) |> unwrap_or(0)\nfn evens(xs: [Int]) -> [Int] = xs |> filter(fn(x: Int) = x % 2 == 0)\nfn sizes(xs: List(Text)) -> List(Int) = map(xs len)\nfn same(a: t) -> t = a\nxs: List(Float) = [1.0 2.5]\ne: List(Int) = []\nnone: Option(Int) = None\nz: Int = same(3) + 1\ns: Set(Int) = set([1 2])\nf: fn(Int) -> Int = fn(x) = x + 1\nh: Record = {a: 1}\nprint(fact(5) half(3) avg([1.0 2.0]) first_one([1]) name_of({name: \"Ada\" age: 3}) twice(double 3))\nprint(parse(\"4\") next_of([]) count_of(dict([[\"a\" 1]]) \"a\") evens([1 2 3 4]) sizes([\"ab\"]) xs e none z same(\"a\") s f(1) h)\n",
         "120 1.5 1.5 Some(1) Ada 12\nOk(4) None 1 [2 4] [2] [1.0 2.5] [] None 4 a set(1 2) 2 {a: 1}\n",
     );
     // A value the checker does not know is never reported.

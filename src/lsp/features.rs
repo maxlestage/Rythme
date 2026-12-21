@@ -14,7 +14,6 @@ use crate::builtins::{self, Builtin, BUILTINS};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::lexer::{Tok, KEYWORDS, RESERVED};
 use crate::source::{self, Span};
-use crate::types::Ty;
 use crate::{help, suggest};
 
 /// What the editor can show, learnt at start-up.
@@ -152,56 +151,10 @@ pub fn builtin_markdown(b: &Builtin) -> String {
     )
 }
 
-/// The kind of the value written just before `.`, when it is a literal:
-/// `"abc".`, `[1 2].`, `42.`, `:ok.`, `{a: 1}.`.
-fn receiver_type(before_dot: &str) -> Option<Ty> {
-    let s = before_dot.trim_end();
-    let last = s.chars().last()?;
-    let opener = |open: char, close: char| {
-        let mut depth = 0usize;
-        for (i, c) in s.char_indices().rev() {
-            if c == close {
-                depth += 1;
-            } else if c == open {
-                depth -= 1;
-                if depth == 0 {
-                    // A literal, not an index (`xs[0]`) or a call.
-                    return !s[..i].trim_end().ends_with(|c: char| scan::is_name_char(c) || matches!(c, ')' | ']' | '}' | '?'));
-                }
-            }
-        }
-        false
-    };
-    match last {
-        '"' => Some(Ty::Text),
-        ']' if opener('[', ']') => Some(Ty::list(Ty::Any)),
-        '}' if opener('{', '}') => Some(Ty::record(Vec::new(), false)),
-        c if c.is_ascii_digit() => {
-            let word = &s[run_start(s, |c| scan::is_name_char(c) || c == '.')..];
-            if word.starts_with(|c: char| c.is_ascii_digit()) {
-                Some(if word.contains('.') { Ty::Float } else { Ty::Int })
-            } else {
-                None
-            }
-        }
-        _ => {
-            let start = run_start(s, scan::is_name_char);
-            (start > 0 && s[..start].ends_with(':') && !s[..start - 1].ends_with(':')).then_some(Ty::Symbol)
-        }
-    }
-}
-
 /// Where the characters that `keep` accepts at the end of `text` start:
 /// after the last other one, which may take several bytes (`👍`).
 fn run_start(text: &str, keep: impl Fn(char) -> bool) -> usize {
     text.char_indices().rev().find(|(_, c)| !keep(*c)).map_or(0, |(i, c)| i + c.len_utf8())
-}
-
-/// Can the built-in function `name` take a value of type `t` first?
-fn takes_first(name: &str, min: usize, t: &Ty) -> bool {
-    let mut args = vec![Ty::Any; min.max(1)];
-    args[0] = t.clone();
-    !matches!(crate::types::builtin_call(name, &args), Some(crate::types::Outcome::Wrong { index: 0, .. }))
 }
 
 fn prelude_markdown(name: &str) -> String {
@@ -414,8 +367,8 @@ fn target_markdown(a: &Analysis, occ: &Occ) -> Option<String> {
     if occ.method {
         let n = &occ.name;
         text.push_str(&t!(
-            "\n\n`value.{n}(...)` calls `{n}(value, ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`",
-            "\n\n`valeur.{n}(...)` appelle `{n}(valeur, ...)`, ou le champ `{n}` d'un enregistrement ; `valeur.{n}` lit le champ `{n}`, ou appelle `{n}(valeur)`"
+            "\n\n`value.{n}` reads the field `{n}` of a record; to give a value to the function `{n}`, write `value |> {n}`",
+            "\n\n`valeur.{n}` lit le champ `{n}` d'un enregistrement ; pour donner une valeur à la fonction `{n}`, écrivez `valeur |> {n}`"
         ));
     }
     Some(text)
@@ -699,40 +652,37 @@ pub fn completion(cx: &Ctx, a: &Analysis, offset: usize, trigger: Option<&str>) 
     }
     let mut items = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
-    let wanted = |d: &Def| !after_dot || d.kind == DefKind::Function || d.sig.is_some() && d.kind == DefKind::Local;
+    // After a value and `.`: its fields, nothing else (a function is given the value with `|>`).
+    if after_dot {
+        for f in &a.index().fields {
+            if seen.insert(f.to_string()) {
+                items.push(item(f, kind::FIELD, Some(t!("field", "champ")), None, "1", cx));
+            }
+        }
+        return Json::Arr(items);
+    }
     for (idx, d) in a.index().locals_at(offset) {
-        if d.kind != DefKind::Test && wanted(d) && seen.insert(d.name.to_string()) {
+        if d.kind != DefKind::Test && seen.insert(d.name.to_string()) {
             items.push(def_item(cx, a, DefId { file: a.module.file, idx }, d, "0"));
         }
     }
     let ix = a.index();
     for (_, idx) in &ix.tops {
         if let Some(d) = ix.def(*idx) {
-            if wanted(d) && seen.insert(d.name.to_string()) {
+            if seen.insert(d.name.to_string()) {
                 items.push(def_item(cx, a, DefId { file: ix.file, idx: *idx }, d, "1"));
             }
         }
     }
     for (id, d) in a.dep_tops() {
-        if wanted(d) && seen.insert(d.name.to_string()) {
+        if seen.insert(d.name.to_string()) {
             items.push(def_item(cx, a, id, d, "2"));
         }
     }
-    // After `"abc".`, only the functions that take a text first.
-    let receiver = if after_dot { receiver_type(&before[..before.len() - 1]) } else { None };
-    let fits = |b: &Builtin| !after_dot || (b.max > 0 && receiver.as_ref().is_none_or(|t| takes_first(b.name, b.min, t)));
     for b in BUILTINS {
-        if fits(b) && seen.insert(b.name.to_string()) {
+        if seen.insert(b.name.to_string()) {
             items.push(item(b.name, kind::FUNCTION, Some(b.sig.to_string()), Some(builtin_markdown(b)), "3", cx));
         }
-    }
-    if after_dot {
-        for f in &ix.fields {
-            if seen.insert(f.to_string()) {
-                items.push(item(f, kind::FIELD, Some(t!("field", "champ")), None, "1", cx));
-            }
-        }
-        return Json::Arr(items);
     }
     if seen.insert("pi".into()) {
         items.push(item("pi", kind::CONSTANT, Some("3.141592653589793".into()), Some(t!("The number π.", "Le nombre π.")), "3", cx));
@@ -742,7 +692,7 @@ pub fn completion(cx: &Ctx, a: &Analysis, offset: usize, trigger: Option<&str>) 
             items.push(item(p, kind::ENUM_MEMBER, None, Some(prelude_markdown(p)), "3", cx));
         }
     }
-    for k in KEYWORDS.iter().chain(&["unless"]) {
+    for k in KEYWORDS {
         items.push(item(k, kind::KEYWORD, Some(t!("keyword", "mot-clé")), keyword_markdown(k), "4", cx));
     }
     if cx.snippets {

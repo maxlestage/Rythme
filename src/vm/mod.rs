@@ -924,16 +924,16 @@ pub(crate) mod tests {
             ("r = {a: 1 b: [2]}\ns = {..r, a: r.a + 1, c: \"x{r.b}\"}\n[s, s.c, s[\"a\"]]", "[{a: 2 b: [2] c: \"x[2]\"} \"x[2]\" 2]"),
             ("fn f(xs)\n  [a, ..rest] = xs\n  m = match a\n    0 -> \"zero\"\n    k if k > 1 -> \"big {k}\"\n    _ -> \"one\"\n  end\n  [m, ..rest, len(rest)]\nend\nf([2 7 9])", "[\"big 2\" 7 9 2]"),
             ("fn even(0) = true\nfn even(n) = odd(n - 1)\nfn odd(0) = false\nfn odd(n) = even(n - 1)\n[even(10), odd(7), not even(3)]", "[true true true]"),
-            ("fn g(n)\n  fn a(0) = 0\n  fn a(k) = b(k - 1) + 1\n  fn b(k) = a(k)\n  a(n)\nend\n[g(20), 1..3, [1 2].sum, \"ab\".upper()]", "[20 [1 2 3] 3 \"AB\"]"),
+            ("fn g(n)\n  fn a(0) = 0\n  fn a(k) = b(k - 1) + 1\n  fn b(k) = a(k)\n  a(n)\nend\n[g(20), 1..3, [1 2] |> sum, (\"ab\" |> upper)]", "[20 [1 2 3] 3 \"AB\"]"),
             ("fn h(x) = Some(x)?\nfn k(x) = None?\n[h(1), k(2)]", "[1 None]"),
             ("fn bad(n) = n + \"a\"\nfn outer(n) = 1 + bad(n)\nouter(1)", "error[E005] 2 bad outer"),
             ("fn deep(n) = 1 + deep(n + 1)\ndeep(0)", "error[E014] 40"),
             (
                 "fn outer(n)\n  fn a(k) = k + 1\n  fn b(k) = map([k, n], a)\n  go = fn(k) = if k == 0 then 0 else go(k - 1)\n  [b(n), go(3)]\nend\n\
-                 fn app(f, x) = f(x) * x\nfn up(s) = s.upper()\nfn pick(b, x) = if b then x * 2 else x == 3\n\
+                 fn app(f, x) = f(x) * x\nfn up(r) = r.go(\"ab\")\nfn pick(b, x) = if b then x * 2 else x == 3\n\
                  fn ends(xs, r) = [[..xs, 1], {a: len(xs), ..r}, {..r, b: 2, c: 3}]\nfn firsts([a, ..rest]) = a\nfn firsts([]) = 0\n\
-                 [outer(4), app(fn(x) = x + 1, 5), up(\"ab\"), pick(true, 4), pick(false, 3), ends([7], {b: 1}), firsts([5 6]), firsts([])]",
-                "[[[5 5] 0] 30 \"AB\" 8 true [[7 1] {a: 1 b: 1} {b: 2 c: 3}] 5 0]",
+                 [outer(4), app(fn(x) = x + 1, 5), up({go: upper}), {go: lower}.go(\"CD\"), pick(true, 4), pick(false, 3), ends([7], {b: 1}), firsts([5 6]), firsts([])]",
+                "[[[5 5] 0] 30 \"AB\" \"cd\" 8 true [[7 1] {a: 1 b: 1} {b: 2 c: 3}] 5 0]",
             ),
             ("fn f(0) = 1\nfn g(n) = f(n) + 1\ng(2)", "error[E006] 1 g"),
             // The positions of fields kept by the instructions that read and update them.

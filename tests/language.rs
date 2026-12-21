@@ -53,7 +53,7 @@ fn functions() {
     ok("fn sign(n) if n < 0 = \"neg\"\nfn sign(0) = \"zero\"\nfn sign(_) = \"pos\"\nprint(sign(-1) sign(0) sign(1))", "neg zero pos");
     ok("fn adder(n) = fn(x) = x + n\nadd2 = adder(2)\nprint(add2(40))", "42");
     ok("fn outer(n)\n  fn helper(0) = 0\n  fn helper(k) = k + helper(k - 1)\n  helper(n)\nend\nprint(outer(4))", "10");
-    ok("print(\"  hi \" |> trim |> upper \"abc\".upper() [3 1].sort())", "HI ABC [1 3]");
+    ok("print((\"  hi \" |> trim |> upper) (\"abc\" |> upper) ([3 1] |> sort))", "HI ABC [1 3]");
     ok("print(10 |> fn(x) = x + 1)", "11");
 }
 
@@ -121,9 +121,9 @@ fn patterns_on_ranges_with_large_numbers_and_blocks() {
     let r = fails("print(match 1\n  0..100000000000000000000 -> 1\n  _ -> 2\nend)", "E001");
     assert!(r.stderr.contains("64 bits"), "{}", r.stderr);
     // The parameters of blocks are patterns too.
-    ok("[[1 \"Mr A\"] [2 \"Mr B\"]].each do |[1..9, \"Mr \" + who]| print(who) end", "A\nB");
-    fails("[[20 \"Mr B\"]].each do |[1..9, \"Mr \" + who]| print(who) end", "E006");
-    ok("print([3 30].map { |n| match n\n  1..9 -> \"one\"\n  _ -> \"more\"\nend })", "[\"one\" \"more\"]");
+    ok("[[1 \"Mr A\"] [2 \"Mr B\"]] |> each(fn([1..9, \"Mr \" + who]) = print(who))", "A\nB");
+    fails("[[20 \"Mr B\"]] |> each(fn([1..9, \"Mr \" + who]) = print(who))", "E006");
+    ok("print([3 30] |> map(fn(n) = match n\n  1..9 -> \"one\"\n  _ -> \"more\"\nend))", "[\"one\" \"more\"]");
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn helpful_errors() {
     assert!(r.stderr.contains("Rythme has no `while`") && r.stderr.contains("for i in 1..5 do"), "{}", r.stderr);
     fails("return 1", "E001");
     // `print "hi"` is a call without parentheses; a record after the name is not.
-    ok("print \"hi\"", "hi");
+    ok("print(\"hi\")", "hi");
     let r = fails("print {a: 1}", "E001");
     assert!(r.stderr.contains("print(...)"), "{}", r.stderr);
     fails("fn add(a b) = a + b\nadd(1)", "E004");

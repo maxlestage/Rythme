@@ -392,7 +392,7 @@ fn local_functions_are_checked_before_running() {
 
 #[test]
 fn misspelled_method_names_are_reported_before_running() {
-    ok("print([1 2].len())", "2");
+    ok("print([1 2] |> len)", "2");
     let r = rythme(&["check", temp_file("method.ry", "print([1 2].lenght())\n").to_str().unwrap()]);
     assert!(r.stderr.contains("warning[W005]") && r.stderr.contains("`len`"), "{}", r.stderr);
 }

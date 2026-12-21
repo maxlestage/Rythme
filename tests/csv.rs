@@ -84,7 +84,7 @@ fn records_from_a_header() {
     ok("print(csv_records(\"x;y\\n1;2\" \";\"))", "Ok([{x: \"1\" y: \"2\"}])");
     // The fields are texts: numbers come from parse_int and parse_float.
     ok(
-        "total = unwrap(csv_records(\"item,price\\nbread,1.5\\nmilk,2\")).map { |r| unwrap(parse_float(r.price)) }.sum\nprint(total)",
+        "total = unwrap(csv_records(\"item,price\\nbread,1.5\\nmilk,2\")) |> map(fn(r) = unwrap(parse_float(r.price))) |> sum\nprint(total)",
         "3.5",
     );
     ok("print(csv_records(\"a,b\\n1,2\\n3\\n\"))", "Err(\"line 3: 1 field(s), but the header has 2 column(s)\")");
@@ -148,7 +148,7 @@ fn with_files() {
     let path = file.to_string_lossy().replace('\\', "/");
     let out = dir.join("out.csv").to_string_lossy().replace('\\', "/");
     let program = format!(
-        "fn table(t) = csv_records(t \";\")\n\nrows = unwrap(read_file(\"{path}\").and_then(table))\nprint(rows.map {{ |r| r.élève }})\nprint(write_file(\"{out}\" csv_format(rows)))\nprint(read_file(\"{out}\"))"
+        "fn table(t) = csv_records(t \";\")\n\nrows = unwrap(read_file(\"{path}\") |> and_then(table))\nprint(rows |> map(fn(r) = r.élève))\nprint(write_file(\"{out}\" csv_format(rows)))\nprint(read_file(\"{out}\"))"
     );
     let file_ry = dir.join("grades.ry");
     std::fs::write(&file_ry, program).unwrap();

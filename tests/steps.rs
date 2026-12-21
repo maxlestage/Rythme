@@ -212,11 +212,11 @@ fn large_whole_numbers_symbols_and_blocks() {
     assert!(r.stdout.ends_with("  → 51090942171709440000 // 2432902008176640000\n  → 21\n"), "{}", r.stdout);
     let r = rythme(&["steps", path.to_str().unwrap(), "status(-1)"]);
     assert_eq!(r.stdout, "status(-1)\n  → :error\n", "{}", r.stderr);
-    // A block is the function it stands for; `xs.sum` calls `sum(xs)`.
-    let r = rythme(&["steps", path.to_str().unwrap(), "xs.map { |x| x * 2 }.sum"]);
+    // `|>` gives the value to the function: `xs |> sum` is `sum(xs)`.
+    let r = rythme(&["steps", path.to_str().unwrap(), "xs |> map(fn(x) = x * 2) |> sum"]);
     assert_eq!(
         r.stdout,
-        "xs.map(fn(x) = x * 2).sum\n  → [10000000000000000000 2].map(fn(x) = x * 2).sum\n  → [20000000000000000000 4].sum\n  → sum([20000000000000000000 4])\n  → 20000000000000000004\n",
+        "sum(map(xs fn(x) = x * 2))\n  → sum(map([10000000000000000000 2] fn(x) = x * 2))\n  → sum([20000000000000000000 4])\n  → 20000000000000000004\n",
         "{}",
         r.stderr
     );
