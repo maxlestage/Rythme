@@ -2576,8 +2576,8 @@ impl<'a> Checker<'a> {
             }
         }
         self.diags.push(d.note(t!(
-            "`value.{shown}(...)` calls `{shown}(value, ...)`, or the field `{shown}` of a record",
-            "`valeur.{shown}(...)` appelle `{shown}(valeur, ...)`, ou le champ `{shown}` d'un enregistrement"
+            "`value.{shown}(...)` calls the field `{shown}` of a record; to give a value to the function `{shown}`, write `value |> {shown}(...)`",
+            "`valeur.{shown}(...)` appelle le champ `{shown}` d'un enregistrement ; pour donner une valeur à la fonction `{shown}`, écrivez `valeur |> {shown}(...)`"
         )));
     }
 
@@ -2665,8 +2665,8 @@ impl<'a> Checker<'a> {
                     .collect();
                 if let Some(best) = suggest::closest(name, funcs.iter().map(|s| &**s)) {
                     d = d.help(t!(
-                        "did you mean `.{best}`? (`value.{best}` calls `{best}(value)`)",
-                        "vouliez-vous dire `.{best}` ? (`valeur.{best}` appelle `{best}(valeur)`)"
+                        "did you mean the function `{best}`? Give it the value with `|>`: `value |> {best}`",
+                        "vouliez-vous dire la fonction `{best}` ? Donnez-lui la valeur avec `|>` : `valeur |> {best}`"
                     ));
                     d = crate::fix::guess(d, span, name, &best);
                 }
