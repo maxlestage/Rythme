@@ -94,7 +94,6 @@
         },
         { "name": "keyword.control.loop.rythme", "match": "\\bfor\\b" },
         { "name": "keyword.control.rythme", "match": "\\b(if|then|else|match|end|do)\\b" },
-        { "name": "keyword.control.rythme", "match": "\\bunless\\b(?=[ \\t]+[^\\s=,)\\]}.|+\\-*/%<>!])" },
         { "name": "keyword.declaration.function.rythme", "match": "\\bfn\\b" },
         { "name": "keyword.declaration.function.rythme", "match": "\\basync\\b(?=[ \\t]+fn\\b)" },
         { "name": "keyword.control.rythme", "match": "\\bawait\\b(?=[ \\t]+[A-Za-z_\\[])" },

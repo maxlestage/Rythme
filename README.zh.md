@@ -1,6 +1,6 @@
 # Rythme
 
-**比 Python 和 Ruby 更简单，和 Ruby 一样好用：一门纯函数式编程语言，处处都有帮助。**
+**比 Python 更简单，每件事只有一种写法：一门纯函数式编程语言，处处都有帮助。**
 程序是以 `.ry` 结尾的文件。解释器用 Rust 编写。
 
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
@@ -53,16 +53,20 @@ fn square(x) = x * x
 
 ## 为什么选择 Rythme？
 
-- **比 Python 或 Ruby 更简单。** 16 个关键字。每件事只有一种做法。没有类、
-  没有 `null`、没有异常、没有 `while`、没有修改：要学的概念更少，要找的错误也更少。
-- **和 Ruby 一样好用。** 代码块（`xs.map do |x| x * 2 end`）、方法链、不带括号
-  的调用（`print "hello"`）、用于你自己的问题的以 `?` 结尾的名字
-  （`fn adult?(p) = ...`）、`unless`、符号（`:ok`）。每个函数只有一个名字：
-  `rythme help ruby` 给出你在 Ruby 中熟悉的东西在 Rythme 中的名字。
+- **比 Python 更简单。** 16 个关键字。没有类、没有 `null`、没有异常、没有
+  `while`、没有修改：要学的概念更少，要找的错误也更少。
+- **每件事只有一种写法。** 调用总是带括号（`print("hello")`），没有名字的函数
+  总是写成 `fn(x) = x * 2`，值用 `|>` 一步一步传下去，每行一步，循环写成
+  `for x in xs do ... end`。你在别人代码里读到的，就是你学过的。
+- **从 Ruby 过来很容易。** 用于你自己的问题的以 `?` 结尾的名字
+  （`fn adult?(p) = ...`）、符号（`:ok`）、`do ... end`。`rythme help ruby`
+  给出你在 Ruby 中熟悉的写法在 Rythme 中怎么写；Ruby 的习惯写法
+  （`xs.each do |x|`、`unless`、`"#{name}"`）会得到一个错误，告诉你该写什么，
+  `rythme fix` 会替你改写。
 - **和 REBOL 一样用词少。** 一个单词就能读文件或网页（`read("notes.txt")`、
   `read("https://example.com")`），`write_file` 把它写回去，`rythme help rebol`
   说明哪些相同、哪些不同。也不需要逗号：`[1 2 3]`、`f(a b)`、
-  `{name: "Ada" age: 36}`、`print x y`。
+  `{name: "Ada" age: 36}`。
 - **像 Rust 一样安全。** 可能缺失的值是 `Option`（`Some(x)` 或 `None`）；可能
   失败的操作返回 `Result`（`Ok(x)` 或 `Err(e)`），`?` 会把错误向上传递。程序在
   运行**之前**就会被检查。
@@ -141,6 +145,11 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 在所有语言中都一样。在交互模式中，`:lang zh` 可以切换语言。
 
 ## 稳定性承诺
+
+Rythme 3.0 让每件事只有一种写法：它去掉了来自 Ruby 的第二种写法，即代码块
+（`do |x| ... end`、`{ |x| ... }`）、方法链（`xs.sum`）、不带括号的调用
+（`print "hello"`）、`unless` 和文本中的 `#{x}`。现在每一种都是一个错误
+（E028），告诉你该写什么，`rythme fix` 会改写 2.x 的程序。
 
 Rythme 2.0 遵循[语义化版本](https://semver.org/lang/zh-CN/)。从 2.2 起，在所有 2.x
 版本中（2.1 和 2.2 在同一天发布：值按书写方式显示，`[1 2]` 而不是 `[1, 2]`；`for` 成为关键字；方括号内空格分隔值，`[1 -2]` 是两个数）：能运行的程序会继续运行，输出相同（输入相同时），退出码也相同；错误和

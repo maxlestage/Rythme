@@ -26,8 +26,9 @@ Rythme is purely functional, which explains most of the differences:
   (`Some(x)` or `None`); what throws is a `Result` (`Ok(x)` or `Err(message)`).
 - **No objects with methods, `this` or prototypes.** Records (`{name: "Ada"}`)
   and types (`type Shape = Circle(r) | Square(s)`); a "method" is a function
-  whose first argument is the value: `xs.map(f)` is `map(xs, f)`, and both
-  are written in Rythme.
+  whose first argument is the value: `xs.map(f)` is `map(xs, f)` in Rythme,
+  or `xs |> map(f)` to pass the value from step to step (a `.` after a value
+  only reads a field).
 - **snake_case names**: `to_upper_case` is not needed, `upper` is the name; the
   JavaScript names are known to the messages (`toUpperCase` gives "did you mean
   `upper`?") and listed below.

@@ -706,7 +706,7 @@ Reserved because other languages use them (each gives a message saying what to w
 
 | Wrong (other languages) | Right in Rythme |
 |---|---|
-| `for x in xs: print(x)` / `xs.forEach(...)` | `for x in xs do print(x) end` (or `xs.each do \|x\| print(x) end`) |
+| `for x in xs: print(x)` / `xs.forEach(...)` | `for x in xs do print(x) end` |
 | `for i in range(10)` | `for i in 0..9 do ... end` (`1..10` includes both ends) |
 | `for i, x in enumerate(xs)`, `for k, v in d.items()` | `for [i x] in enumerate(xs) do ... end`, `for k v in d do ... end` |
 | `total = 0; for x in xs: total += x` | `total = sum(xs)` or `fold(xs 0 fn(acc x) = acc + x)` (a `for` changes nothing) |

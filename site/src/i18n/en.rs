@@ -26,7 +26,7 @@ pub const EN: Texts = Texts {
     why: [
         item(
             "Simpler than Python",
-            "16 keywords (Python has 35) and one way to do each thing. No classes, no while, no mutation. No commas or semicolons to type: [1 2 3] or f(a b).",
+            "16 keywords (Python has 35) and one way to write each thing: a call always has parentheses, a function without a name is fn(x) = ..., and |> passes a value from step to step. No classes, no while, no mutation. No commas or semicolons to type: [1 2 3] or f(a b).",
         ),
         item(
             "Purely functional",

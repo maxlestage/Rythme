@@ -1,7 +1,7 @@
 # Rythme
 
-**Plus simple que Python et Ruby, aussi agréable que Ruby : un langage de
-programmation purement fonctionnel, avec de l'aide partout.**
+**Plus simple que Python, avec une seule façon d'écrire chaque chose : un
+langage de programmation purement fonctionnel, avec de l'aide partout.**
 Les programmes sont des fichiers qui finissent par `.ry`. L'interpréteur est écrit en Rust.
 
 *[English version →](README.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
@@ -49,22 +49,24 @@ fn carre(x) = x * x
   |> print                # 20
 ```
 
-- **Plus simple que Python ou Ruby.** 16 mots-clés (Python en a 35). Une seule
-  façon de faire chaque chose. Pas de classes, pas de `null`, pas
-  d'exceptions, pas de `while`, pas de modification : moins de concepts à
-  apprendre, moins de bugs à traquer.
-- **Aussi agréable que Ruby.** Des blocs (`xs.map do |x| x * 2 end`,
-  `xs.filter { |x| x > 2 }`), des enchaînements de méthodes
-  (`xs.filter(is_even).sum`, une étape par ligne), des appels sans
-  parenthèses (`print "salut"`, `print x y`), des noms en `?` pour vos
-  propres questions (`fn majeur?(p) = ...`), `unless`, des symboles (`:ok`),
-  `"Bonjour #{nom}"`. Chaque fonction a un seul nom : `rythme help ruby`
-  donne le nom Rythme de ce que vous connaissez de Ruby.
+- **Plus simple que Python.** 16 mots-clés (Python en a 35). Pas de classes,
+  pas de `null`, pas d'exceptions, pas de `while`, pas de modification :
+  moins de concepts à apprendre, moins de bugs à traquer.
+- **Une seule façon d'écrire chaque chose.** Un appel a toujours des
+  parenthèses (`print("salut")`), une fonction sans nom s'écrit toujours
+  `fn(x) = x * 2`, une valeur passe d'étape en étape avec `|>`, une étape par
+  ligne, et une boucle s'écrit `for x in xs do ... end`. Ce que vous lisez
+  dans le code des autres, c'est ce que vous avez appris.
+- **Facile en venant de Ruby.** Des noms en `?` pour vos propres questions
+  (`fn majeur?(p) = ...`), des symboles (`:ok`), `do ... end`.
+  `rythme help ruby` donne la façon Rythme d'écrire ce que vous connaissez de
+  Ruby, et une habitude de Ruby (`xs.each do |x|`, `unless`, `"#{nom}"`)
+  reçoit une erreur qui montre quoi écrire ; `rythme fix` la réécrit pour
+  vous.
 - **Aussi peu de mots que REBOL.** Un mot lit un fichier ou une page web
   (`read("notes.txt")`, `read("https://example.com")`), `write_file`
   l'écrit, et `rythme help rebol` montre ce qui est pareil et ce qui change.
-  Et plus besoin de virgules : `[1 2 3]`, `f(a b)`, `{nom: "Ada" age: 36}`,
-  `print x y`.
+  Et plus besoin de virgules : `[1 2 3]`, `f(a b)`, `{nom: "Ada" age: 36}`.
 - **Purement fonctionnel.** Les valeurs sont immuables, les fonctions sont des
   valeurs, chaque `if` et chaque `match` est une expression. La récursion en
   position terminale n'épuise jamais la pile.
@@ -295,7 +297,7 @@ Pour aller plus loin : le [manuel de référence](docs/reference.fr.md),
 | [`cipher.ry`](examples/cipher.ry) | le chiffre de César : `char_code`, `char`, compter les lettres |
 | [`results.ry`](examples/results.ry) | `Option`, `Result`, `?` |
 | [`students.ry`](examples/students.ry) | enregistrements, mise à jour, regroupements, moyennes |
-| [`library.ry`](examples/library.ry) | le style Ruby : blocs `do \|x\| ... end`, enchaînements de méthodes, noms en `?`, `unless`, symboles |
+| [`library.ry`](examples/library.ry) | des listes d'enregistrements, `\|>` d'étape en étape, `for`, noms en `?`, symboles |
 | [`sales.ry`](examples/sales.ry) | un rapport : `scan`, colonnes alignées avec `pad_left`, `windows`, `chunks`, JSON |
 | [`calendar.ry`](examples/calendar.ry) | des dates : la page d'un mois, des textes ISO 8601, `days_between`, `add_days` |
 | [`logs.ry`](examples/logs.ry) | lire un journal avec des regex : `named_captures`, `matches`, `find_all`, `replace_all`, `format_number` |
@@ -439,6 +441,13 @@ et des messages en huit langues. Son contenu est décrit dans
   vite ; les nombres décimaux sont sur 64 bits.
 
 ## Promesse de stabilité
+
+Rythme 3.0 garde une seule façon d'écrire chaque chose : il retire les
+secondes façons venues de Ruby, les blocs (`do |x| ... end`, `{ |x| ... }`),
+les enchaînements de méthodes (`xs.sum`), les appels sans parenthèses
+(`print "salut"`), `unless` et `#{x}` dans les textes. Chacune est
+maintenant une erreur (E028) qui montre quoi écrire, et `rythme fix`
+réécrit un programme de la 2.x.
 
 Rythme suit le [versionnage sémantique](https://semver.org/lang/fr/). Rythme
 2.0 a retiré les seconds noms des fonctions et les fonctions qui faisaient ce

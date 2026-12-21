@@ -26,7 +26,7 @@ pub const DE: Texts = Texts {
     why: [
         item(
             "Einfacher als Python",
-            "16 Schlüsselwörter (Python hat 35) und ein einziger Weg für jede Sache. Keine Klassen, kein while, keine Veränderung. Keine Kommas, keine Semikolons zu tippen: [1 2 3] oder f(a b).",
+            "16 Schlüsselwörter (Python hat 35) und eine einzige Schreibweise für jede Sache: ein Aufruf hat immer Klammern, eine Funktion ohne Namen ist fn(x) = ..., und |> gibt einen Wert von Schritt zu Schritt weiter. Keine Klassen, kein while, keine Veränderung. Keine Kommas, keine Semikolons zu tippen: [1 2 3] oder f(a b).",
         ),
         item(
             "Rein funktional",

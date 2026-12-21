@@ -170,14 +170,14 @@ pub const EXAMPLES: &[Example] = &[
     example!(
         "library",
         [
-            "le style Ruby : blocs do |x| ... end, enchaînements de méthodes, noms en ?, unless, symboles",
-            "the Ruby style: do |x| ... end blocks, method chains, names ending with ?, unless, symbols",
-            "el estilo Ruby: bloques do |x| ... end, cadenas de métodos, nombres terminados en ?, unless, símbolos",
-            "der Ruby-Stil: do |x| ... end-Blöcke, Methodenketten, Namen mit ? am Ende, unless, Symbole",
-            "o estilo Ruby: blocos do |x| ... end, encadeamento de métodos, nomes terminados em ?, unless, símbolos",
-            "Ruby 风格：do |x| ... end 块、方法链、以 ? 结尾的名字、unless、符号",
-            "lo stile Ruby: blocchi do |x| ... end, catene di metodi, nomi che finiscono con ?, unless, simboli",
-            "Ruby 風の書き方：do |x| ... end ブロック、メソッドチェーン、? で終わる名前、unless、シンボル",
+            "des listes d'enregistrements, |> d'étape en étape, for, noms en ?, symboles",
+            "lists of records, |> from step to step, for, names ending with ?, symbols",
+            "listas de registros, |> de paso en paso, for, nombres terminados en ?, símbolos",
+            "Listen von Records, |> von Schritt zu Schritt, for, Namen mit ? am Ende, Symbole",
+            "listas de registros, |> de etapa em etapa, for, nomes terminados em ?, símbolos",
+            "记录的列表、用 |> 一步一步传值、for、以 ? 结尾的名字、符号",
+            "liste di record, |> di passo in passo, for, nomi che finiscono con ?, simboli",
+            "レコードのリスト、|> でステップごとに渡す、for、? で終わる名前、シンボル",
         ]
     ),
     example!(

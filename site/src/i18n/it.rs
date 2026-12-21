@@ -26,7 +26,7 @@ pub const IT: Texts = Texts {
     why: [
         item(
             "Più semplice di Python",
-            "16 parole chiave (Python ne ha 35) e un solo modo di fare ogni cosa. Niente classi, niente while, niente mutazioni. Niente virgole né punti e virgola da scrivere: [1 2 3] o f(a b).",
+            "16 parole chiave (Python ne ha 35) e un solo modo di scrivere ogni cosa: una chiamata ha sempre le parentesi, una funzione senza nome è fn(x) = ..., e |> passa un valore di passo in passo. Niente classi, niente while, niente mutazioni. Niente virgole né punti e virgola da scrivere: [1 2 3] o f(a b).",
         ),
         item(
             "Puramente funzionale",

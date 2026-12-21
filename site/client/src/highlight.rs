@@ -6,7 +6,7 @@
 
 /// The keywords of Rythme.
 pub const KEYWORDS: &[&str] =
-    &["fn", "if", "then", "else", "match", "for", "in", "end", "do", "type", "test", "use", "and", "or", "not", "true", "false", "unless"];
+    &["fn", "if", "then", "else", "match", "for", "in", "end", "do", "type", "test", "use", "and", "or", "not", "true", "false"];
 
 /// The built-in functions, in the order of the interpreter's `BUILTINS` (a test of the
 /// interpreter checks it), colored as `t-fn`.

@@ -1,7 +1,7 @@
 # Rythme
 
-**Mais simples que Python e Ruby, tão agradável quanto Ruby: uma linguagem de
-programação puramente funcional, com ajuda em todo lugar.**
+**Mais simples que Python, com um só jeito de escrever cada coisa: uma
+linguagem de programação puramente funcional, com ajuda em todo lugar.**
 Os programas são arquivos que terminam em `.ry`. O interpretador é escrito em Rust.
 
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
@@ -56,19 +56,23 @@ fn quadrado(x) = x * x
 
 ## Por que Rythme?
 
-- **Mais simples que Python ou Ruby.** 16 palavras-chave. Um jeito de fazer
-  cada coisa. Sem classes, sem `null`, sem exceções, sem `while`, sem mutação:
-  menos conceitos para aprender, menos bugs para procurar.
-- **Tão agradável quanto Ruby.** Blocos (`xs.map do |x| x * 2 end`), cadeias de
-  métodos, chamadas sem parênteses (`print "olá"`), nomes com `?` para suas
-  próprias perguntas (`fn adulto?(p) = ...`), `unless` e símbolos (`:ok`). Cada
-  função tem um só nome: `rythme help ruby` dá o nome Rythme do que você
-  conhece do Ruby.
+- **Mais simples que Python.** 16 palavras-chave. Sem classes, sem `null`,
+  sem exceções, sem `while`, sem mutação: menos conceitos para aprender,
+  menos bugs para procurar.
+- **Um só jeito de escrever cada coisa.** Uma chamada sempre tem parênteses
+  (`print("olá")`), uma função sem nome é sempre `fn(x) = x * 2`, um valor
+  passa de etapa em etapa com `|>`, uma etapa por linha, e um laço é
+  `for x in xs do ... end`. O que você lê no código dos outros é o que você
+  aprendeu.
+- **Fácil para quem vem do Ruby.** Nomes com `?` para suas próprias
+  perguntas (`fn adulto?(p) = ...`), símbolos (`:ok`), `do ... end`.
+  `rythme help ruby` dá o jeito Rythme de escrever o que você conhece do
+  Ruby, e um hábito do Ruby (`xs.each do |x|`, `unless`, `"#{nome}"`) recebe
+  um erro que mostra o que escrever; `rythme fix` o reescreve para você.
 - **Tão poucas palavras quanto o REBOL.** Uma palavra lê um arquivo ou uma
   página web (`read("notas.txt")`, `read("https://example.com")`),
   `write_file` o escreve, e `rythme help rebol` mostra o que é igual e o que
-  muda. E sem vírgulas: `[1 2 3]`, `f(a b)`, `{nome: "Ada" idade: 36}`,
-  `print x y`.
+  muda. E sem vírgulas: `[1 2 3]`, `f(a b)`, `{nome: "Ada" idade: 36}`.
 - **Seguro como Rust.** Um valor que pode faltar é uma `Option` (`Some(x)` ou
   `None`); uma operação que pode falhar devolve um `Result` (`Ok(x)` ou
   `Err(e)`), e `?` repassa os erros para cima. O programa é verificado
@@ -148,6 +152,13 @@ comandos são os mesmos em todos os idiomas. No modo interativo, `:lang pt`
 muda o idioma.
 
 ## Promessa de estabilidade
+
+O Rythme 3.0 deixa um só jeito de escrever cada coisa: ele remove os
+segundos jeitos vindos do Ruby, os blocos (`do |x| ... end`, `{ |x| ... }`),
+as cadeias de métodos (`xs.sum`), as chamadas sem parênteses
+(`print "olá"`), `unless` e `#{x}` nos textos. Cada um agora é um erro
+(E028) que mostra o que escrever, e `rythme fix` reescreve um programa da
+2.x.
 
 O Rythme 2.0 segue o [versionamento semântico](https://semver.org/lang/pt-BR/).
 Em todas as versões 2.x a partir da 2.2 (a 2.1 e a 2.2, lançadas no mesmo dia, mostram os valores como se escrevem, `[1 2]` e não `[1, 2]`, fazem de `for` uma palavra-chave, e entre colchetes um espaço separa os valores: `[1 -2]` são dois números), um programa que funciona continua funcionando, com a

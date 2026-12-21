@@ -26,7 +26,7 @@ pub const ES: Texts = Texts {
     why: [
         item(
             "Más sencillo que Python",
-            "16 palabras clave (Python tiene 35) y una sola manera de hacer cada cosa. Sin clases, sin while, sin modificación. Sin comas ni puntos y coma que escribir: [1 2 3] o f(a b).",
+            "16 palabras clave (Python tiene 35) y una sola manera de escribir cada cosa: una llamada siempre lleva paréntesis, una función sin nombre es fn(x) = ..., y |> pasa un valor de paso en paso. Sin clases, sin while, sin modificación. Sin comas ni puntos y coma que escribir: [1 2 3] o f(a b).",
         ),
         item(
             "Puramente funcional",

@@ -1,7 +1,7 @@
 # Rythme
 
-**Simpler than Python and Ruby, as pleasant as Ruby: a purely functional
-programming language, with help everywhere.**
+**Simpler than Python, with one way to write each thing: a purely
+functional programming language, with help everywhere.**
 Programs are files ending in `.ry`. The interpreter is written in Rust.
 
 *[Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
@@ -49,20 +49,24 @@ fn square(x) = x * x
   |> print                # 20
 ```
 
-- **Simpler than Python or Ruby.** 16 keywords (Python has 35). One way to do
-  each thing. No classes, no `null`, no exceptions, no `while`, no mutation:
-  fewer concepts to learn, fewer bugs to chase.
-- **As pleasant as Ruby.** Blocks (`xs.map do |x| x * 2 end`,
-  `xs.filter { |x| x > 2 }`), method chains (`xs.filter(is_even).sum`, one
-  step per line), calls without parentheses (`print "hi"`, `print x y`),
-  names ending with `?` for your own questions (`fn adult?(p) = ...`),
-  `unless`, symbols (`:ok`), `"Hello #{name}"`. Each function has one name:
-  `rythme help ruby` gives the Rythme name of what you know from Ruby.
+- **Simpler than Python.** 16 keywords (Python has 35). No classes, no
+  `null`, no exceptions, no `while`, no mutation: fewer concepts to learn,
+  fewer bugs to chase.
+- **One way to write each thing.** A call always has parentheses
+  (`print("hi")`), a function without a name is always `fn(x) = x * 2`, a
+  value goes from step to step with `|>`, one step per line, and a loop is
+  `for x in xs do ... end`. What you read in someone else's code is what you
+  learned.
+- **Easy coming from Ruby.** Names ending with `?` for your own questions
+  (`fn adult?(p) = ...`), symbols (`:ok`), `do ... end`. `rythme help ruby`
+  gives the Rythme way of writing what you know from Ruby, and a Ruby habit
+  (`xs.each do |x|`, `unless`, `"#{name}"`) gets an error that shows what to
+  write; `rythme fix` rewrites it for you.
 - **As few words as REBOL.** One word reads a file or a web page
   (`read("notes.txt")`, `read("https://example.com")`), `write_file` writes
   it back, and `rythme help rebol` shows what is the same and what is
   different. And no commas needed: `[1 2 3]`, `f(a b)`,
-  `{name: "Ada" age: 36}`, `print x y`.
+  `{name: "Ada" age: 36}`.
 - **Purely functional.** Values are immutable, functions are values, every
   `if` and `match` is an expression. Recursion in tail position never runs
   out of stack.
@@ -296,7 +300,7 @@ More: the [reference manual](docs/reference.md), [`examples/`](examples),
 | [`cipher.ry`](examples/cipher.ry) | the Caesar cipher: `char_code`, `char`, counting letters |
 | [`results.ry`](examples/results.ry) | `Option`, `Result`, `?` |
 | [`students.ry`](examples/students.ry) | records, record update, grouping, averages |
-| [`library.ry`](examples/library.ry) | the Ruby style: `do \|x\| ... end` blocks, method chains, names ending with `?`, `unless`, symbols |
+| [`library.ry`](examples/library.ry) | lists of records, `\|>` from step to step, `for`, names ending with `?`, symbols |
 | [`sales.ry`](examples/sales.ry) | a report: `scan`, columns lined up with `pad_left`, `windows`, `chunks`, JSON |
 | [`calendar.ry`](examples/calendar.ry) | dates: the page of a month, ISO 8601 texts, `days_between`, `add_days` |
 | [`logs.ry`](examples/logs.ry) | reading a log with regexes: `named_captures`, `matches`, `find_all`, `replace_all`, `format_number` |
@@ -469,6 +473,12 @@ messages in eight languages. What it contains is in
   digits), the usual 64-bit ones computed fastest; decimal numbers are 64-bit.
 
 ## Stability promise
+
+Rythme 3.0 keeps one way to write each thing: it removes the second ways
+that came from Ruby, the blocks (`do |x| ... end`, `{ |x| ... }`), the
+method chains (`xs.sum`), the calls without parentheses (`print "hi"`),
+`unless` and `#{x}` in texts. Each one is now an error (E028) that shows
+what to write, and `rythme fix` rewrites a program of 2.x.
 
 Rythme follows [semantic versioning](https://semver.org). Rythme 2.0 removed
 the second names of functions and the functions that did what another way

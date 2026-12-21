@@ -1225,7 +1225,7 @@ erreur[E028]: `.sum` appelle une fonction : c'est retiré dans Rythme 3.0
  --> 26-point.ry:2:9
   |
 2 | print(xs.sum)
-  |         ^^^^ écrivez `value |> sum`
+  |         ^^^^ écrivez `valeur |> sum`
   |
   = note: Rythme 3.0 a une seule façon d'écrire chaque chose ; `rythme fix` réécrit ceci pour vous
   = aide: un `.` lit un champ (`personne.nom`) ; pour donner une valeur à une fonction, utilisez `|>` : `xs |> filter(is_even) |> sum`, ou appelez-la : `sum(xs)`
@@ -1698,7 +1698,7 @@ erreur[E028]: `.map` appelle une fonction : c'est retiré dans Rythme 3.0
  --> 30-bloc.ry:2:9
   |
 2 | print(xs.map do |x| x * 2 end)
-  |         ^^^^ écrivez `value |> map(...)`
+  |         ^^^^ écrivez `valeur |> map(...)`
   |
   = note: Rythme 3.0 a une seule façon d'écrire chaque chose ; `rythme fix` réécrit ceci pour vous
   = aide: un `.` lit un champ (`personne.nom`) ; pour donner une valeur à une fonction, utilisez `|>` : `xs |> filter(is_even) |> sum`, ou appelez-la : `sum(xs)`
