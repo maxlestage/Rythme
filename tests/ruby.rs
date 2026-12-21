@@ -89,6 +89,10 @@ fn blocks_were_removed_in_three_point_zero() {
         "xs = [1 2 3]\nprint(map(xs fn(x) = x * 2))\nprint(fold(xs 0 fn(acc x) = acc + x))\nprint(filter(xs fn(x) = x > 1))\nfor x in xs do\n  y = x * 10\n  print(y)\nend\nfn run(f) = f()\nprint(run(fn() = 7))\n"
     );
     assert_eq!(out, "[2 4 6]\n6\n[2 3]\n10\n20\n30\n7\n");
+    // A block without parameters is a function without parameters.
+    let (code, out) = fixed("no-parameters", "fn run(f) = f()\nx = run do\n  a = 1\n  a + 1\nend\nprint(x run do 5 end)\n");
+    assert_eq!(code, "fn run(f) = f()\nx = run(fn()\n  a = 1\n  a + 1\nend)\nprint(x run(fn() = 5))\n");
+    assert_eq!(out, "2 5\n");
     // The `do ... end` of several steps keeps its meaning, and a block alone is still refused.
     ok("x = do\n  a = 1\n  a + 1\nend\nprint(x)", "2");
     ok("print(if true then do 1 end else 2)", "1");
@@ -145,6 +149,8 @@ fn calls_without_parentheses_were_removed_in_three_point_zero() {
     );
     assert_eq!(code, "x = 3\nprint(\"hi\")\nprint(x, 2)\nprint(-1)\nfn f(n) = if n > 0 then print(\"pos\") else print(\"neg\")\nf(2)\ntest \"t\" = assert_eq(x 3)\n");
     assert_eq!(out, "hi\n3 2\n-1\npos\n");
+    // `await` is still written without parentheses.
+    ok("async fn f() = 21\nprint(await f() * 2)", "42");
     // A call without parentheses and its block: both rewritten, in turn.
     let (code, out) = fixed("command-block", "each [1 2] do |v|\n  print v\nend\n");
     assert_eq!(code, "for v in [1 2] do\n  print(v)\nend\n");

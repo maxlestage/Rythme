@@ -1084,7 +1084,9 @@ impl Parser {
             p.no_do = no_do;
             let args = args?;
             let span = start.to(p.last);
-            if let (Some(a), Some(b)) = (args.first(), args.last()) {
+            // `await task` keeps its word without parentheses, as a keyword would.
+            let awaits = matches!(&callee.kind, ExprKind::Var(s) if &*s.name() == "await");
+            if let (Some(a), Some(b), false) = (args.first(), args.last(), awaits) {
                 crate::removed::note(command_removed(&callee, a.span, b.span));
             }
             let mut e = p.limit(Expr::new(ExprKind::Call(Box::new(callee), args), span), span)?;
@@ -3294,10 +3296,12 @@ fn block_fix(call: &Expr, block: &Expr, brace: bool) -> Option<Vec<(Span, String
     let inner = text.strip_prefix(if brace { "{" } else { "do" })?.trim_start_matches([' ', '\t']);
     let (params, rest) = if let Some(r) = inner.strip_prefix("||") {
         ("", r)
-    } else {
-        let r = inner.strip_prefix('|')?;
+    } else if let Some(r) = inner.strip_prefix('|') {
         let close = r.find('|')?;
         (r[..close].trim(), &r[close + 1..])
+    } else {
+        // `db.transaction do ... end`: a function without parameters.
+        ("", inner)
     };
     let body = rest.strip_suffix(if brace { "}" } else { "end" })?;
     let ExprKind::Lambda(def) = &block.kind else { return None };
