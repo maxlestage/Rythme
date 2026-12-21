@@ -557,7 +557,10 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
         ("`{name}` is {}", "`{name}` 是 {}"),
         ("to read the field, write it without parentheses: `.{name}`", "要读取这个字段，请不带括号地写：`.{name}`"),
         ("there is no function named `{shown}`", "没有名为 `{shown}` 的函数"),
-        ("`value.{shown}(...)` calls `{shown}(value, ...)`, or the field `{shown}` of a record", "`value.{shown}(...)` 会调用 `{shown}(value, ...)`，或者记录的字段 `{shown}`"),
+        (
+            "`value.{shown}(...)` calls the field `{shown}` of a record; to give a value to the function `{shown}`, write `value |> {shown}(...)`",
+            "`value.{shown}(...)` 会调用记录的字段 `{shown}`；要把一个值交给函数 `{shown}`，请写 `value |> {shown}(...)`",
+        ),
         ("`{name}` is a value, not a function", "`{name}` 是一个值，不是函数"),
         ("write `{name}` without parentheses", "写 `{name}` 时不要加括号"),
         ("this record has no field `{name}`", "这个记录没有字段 `{name}`"),
@@ -567,7 +570,8 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
         ("to get an Option instead of an error, use `get(record \"{name}\")`", "如果想得到 Option 而不是错误，请使用 `get(record \"{name}\")`"),
         ("{} has no fields", "{} 没有字段"),
         ("no field `{name}` here", "这里没有字段 `{name}`"),
-        ("did you mean `.{best}`? (`value.{best}` calls `{best}(value)`)", "你是想写 `.{best}` 吗？（`value.{best}` 会调用 `{best}(value)`）"),
+        ("did you mean the function `{best}`? Give it the value with `|>`: `value |> {best}`", "你是想用函数 `{best}` 吗？用 `|>` 把值交给它：`value |> {best}`"),
+        ("Write it with `|>`", "用 `|>` 来写"),
         ("did you mean `.{best}`? (a field of this record)", "你是想写 `.{best}` 吗？（这个记录的一个字段）"),
         ("`{c}` has no field `{name}`", "`{c}` 没有字段 `{name}`"),
         ("no variant of `{tn}` has a field `{name}`", "`{tn}` 的所有变体都没有字段 `{name}`"),
@@ -595,7 +599,7 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
         ("cannot use `{sym}` with {ln} and {rn}", "不能对 {ln} 和 {rn} 使用 `{sym}`"),
         ("cannot use `{sym}` with {ln}", "不能对 {ln} 使用 `{sym}`"),
         ("cannot use `{sym}` with {rn}", "不能对 {rn} 使用 `{sym}`"),
-        ("`{name} -x` subtracts here; to call `{name}`, write `{name}(-x)` (a call without parentheses starts a statement or a result, such as a branch of `if` or the body after the `=` of a function, and its name is not given a value with `=` or as a parameter)", "`{name} -x` 在这里表示减法；要调用 `{name}`，请写 `{name}(-x)`（不带括号的调用出现在语句或结果的开头，例如 `if` 的分支或函数 `=` 后面的函数体，而且它的名字没有通过 `=` 或作为参数获得值）"),
+        ("`{name} -x` subtracts here; to call `{name}`, write `{name}(-x)`", "`{name} -x` 在这里表示减法；要调用 `{name}`，请写 `{name}(-x)`"),
         ("to join two sets or two dicts, use `union(a b)`; to take one away from the other, `difference(a b)`", "要合并两个集合或两个字典，请使用 `union(a b)`；要从一个中去掉另一个，请使用 `difference(a b)`"),
         (
             r#"to build a text with a value inside, use braces: "total: {{x}}"
@@ -1193,6 +1197,9 @@ to join two lists or two texts, use `+`: `[1] + [2]`"#,
         ("the end of the line", "行尾"),
         ("the end of the code", "代码结尾"),
         ("the keyword `{k}`", "关键字 `{k}`"),
+        ("`#{{...}}` was removed in Rythme 3.0", "`#{{...}}` 已在 Rythme 3.0 中移除"),
+        ("write the braces alone", "只写花括号"),
+        (r#"a value goes inside a text between braces: "Hello {{name}}""#, r#"值写在文本中的花括号里："你好 {{name}}""#),
         // src/lsp/analysis.rs
         ("cannot read the file `{shown}`", "无法读取文件 `{shown}`"),
         ("the file `{p}` has {n} error(s)", "文件 `{p}` 有 {n} 个错误"),
@@ -1229,10 +1236,10 @@ more: `rythme explain {}`"#,
         (
             r#"
 
-`value.{n}(...)` calls `{n}(value, ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`"#,
+`value.{n}` reads the field `{n}` of a record; to give a value to the function `{n}`, write `value |> {n}`"#,
             r#"
 
-`value.{n}(...)` 会调用 `{n}(value, ...)`，或者记录的字段 `{n}`；`value.{n}` 会读取字段 `{n}`，或者调用 `{n}(value)`"#,
+`value.{n}` 读取记录的字段 `{n}`；要把一个值交给函数 `{n}`，请写 `value |> {n}`"#,
         ),
         ("the file `{p}` is not found", "找不到文件 `{p}`"),
         (
@@ -1394,7 +1401,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("unexpected here: {found}", "这里不应出现：{found}"),
         ("the statement should end before this", "语句应该在这之前结束"),
         ("to call a function, use parentheses: `{name}(...)`", "要调用函数，请使用括号：`{name}(...)`"),
-        ("a block `do |x| ... end` is given to a call, on its line: `names.each do |name| print(name) end`", "代码块 `do |x| ... end` 要在调用所在的那一行传给调用：`names.each do |name| print(name) end`"),
+        ("to go through a list, write `for name in names do print(name) end`; to give a function, `fn(x) = ...`", "要遍历列表，请写 `for name in names do print(name) end`；要传入函数，请写 `fn(x) = ...`"),
         ("`else` must follow `if condition then value` (an `if` branch holds one expression; use `do ... end` for several lines)", "`else` 必须跟在 `if 条件 then 值` 后面（`if` 的分支只包含一个表达式；多行请用 `do ... end`）"),
         ("put each statement on its own line", "每条语句单独占一行"),
         ("`{word}` can only be used at the top level of a file", "`{word}` 只能在文件的最外层使用"),
@@ -1458,12 +1465,20 @@ like `(x |> f) {sym} 1`, or continue it with a function: `x |> f |> fn(v) = v {s
         ),
         ("a block must follow a call", "代码块必须跟在调用后面"),
         ("not given to a function", "没有传给任何函数"),
-        (
-            r#"write the block on the line of the call it is given to: `xs.map do |x| x * 2 end`;
-for a function as a value, write `fn(x) = x * 2`"#,
-            r#"把代码块写在它所传给的调用的那一行：`xs.map do |x| x * 2 end`；
-如果要把函数当作值，请写 `fn(x) = x * 2`"#,
-        ),
+        ("a function without a name is written `fn(x) = x * 2`: `xs |> map(fn(x) = x * 2)`", "没有名字的函数写作 `fn(x) = x * 2`：`xs |> map(fn(x) = x * 2)`"),
+        ("`unless` was removed in Rythme 3.0", "`unless` 已在 Rythme 3.0 中移除"),
+        ("write `if not`", "请写 `if not`"),
+        (r#"write the opposite with `not`: `if not ready then "wait" else "go"`"#, r#"用 `not` 写出相反的条件：`if not ready then "wait" else "go"`"#),
+        ("Replace with `if not`", "替换为 `if not`"),
+        ("a call without parentheses was removed in Rythme 3.0", "不带括号的调用已在 Rythme 3.0 中移除"),
+        ("write `{name}(...)`", "请写 `{name}(...)`"),
+        (r#"a call always puts its arguments between parentheses: `print("Hello")`, `print(x y)`"#, r#"调用总是把参数放在括号里：`print("你好")`、`print(x y)`"#),
+        ("Write `{name}(...)`", "写成 `{name}(...)`"),
+        ("a block `{{ |x| ... }}` was removed in Rythme 3.0", "代码块 `{{ |x| ... }}` 已在 Rythme 3.0 中移除"),
+        ("a block", "代码块"),
+        ("a block `do |x| ... end` was removed in Rythme 3.0", "代码块 `do |x| ... end` 已在 Rythme 3.0 中移除"),
+        ("give the function inside the parentheses of the call: `xs |> map(fn(x) = x * 2)`", "把函数写在调用的括号里：`xs |> map(fn(x) = x * 2)`"),
+        ("Write the block as `fn(...)`", "用 `fn(...)` 写出这个代码块"),
         ("`,` or `|`", "`,` 或 `|`"),
         ("the parameters of a block go between bars: `do |name, age| ... end`", "代码块的参数写在两条竖线之间：`do |name, age| ... end`"),
         ("`}}`", "`}}`"),
@@ -1702,6 +1717,18 @@ Thumbs.db
         ),
         ("src/greeting.ry", "src/greeting.ry"),
         ("tests/greeting_test.ry", "tests/greeting_test.ry"),
+        // src/removed.rs
+        ("Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you", "Rythme 3.0 中每件事只有一种写法；`rythme fix` 会帮你改写"),
+        ("this value has no field `{fname}`; Rythme 3.0 has one way to write each thing: a function is given a value with `|>`", "这个值没有字段 `{fname}`；Rythme 3.0 中每件事只有一种写法：用 `|>` 把值交给函数"),
+        ("`.{fname}` calls a function: this was removed in Rythme 3.0", "`.{fname}` 调用了一个函数：这种写法已在 Rythme 3.0 中移除"),
+        ("write `{written}`", "请写 `{written}`"),
+        ("`.{fname}` probably calls the function `{fname}`", "`.{fname}` 很可能是在调用函数 `{fname}`"),
+        ("a `.` only reads a field since Rythme 3.0; unless this value is a record with a field `{fname}`, the program stops here", "从 Rythme 3.0 起，`.` 只读取字段；除非这个值是带有字段 `{fname}` 的记录，否则程序会在这里停止"),
+        ("to give the value to the function, use `|>`; `rythme fix --all` writes it", "要把值交给函数，请用 `|>`；`rythme fix --all` 会这样写"),
+        (
+            "a `.` reads a field (`person.name`); to give a value to a function, use `|>`: `xs |> filter(is_even) |> sum`, or call it: `sum(xs)`",
+            "`.` 用来读取字段（`person.name`）；要把值交给函数，请用 `|>`：`xs |> filter(is_even) |> sum`，或者直接调用它：`sum(xs)`",
+        ),
         // src/repl.rs
         ("usage: :explain CODE, like :explain E003   (codes: {})", "用法：:explain 代码，例如 :explain E003   （代码：{}）"),
         (":help for help, :quit to leave", "输入 :help 查看帮助，:quit 退出"),
@@ -1765,7 +1792,7 @@ or write a recursive function. See `rythme help functional`."#,
         ("to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`", "要合并两个记录，请写 `{{..a, ..b}}`：`b` 的字段会替换 `a` 的字段；对于两个字典或两个集合，请用 `union(a b)`"),
         ("write `unwrap_or(get(x key) default)`: the value, or the default if it is missing", "请写 `unwrap_or(get(x key) default)`：得到这个值，如果缺失则得到默认值"),
         ("compute the average with `sum(list) / len(list)`", "用 `sum(list) / len(list)` 计算平均值"),
-        ("`n.times do |i| ... end` is written `(0..n - 1).each do |i| ... end`", "`n.times do |i| ... end` 写作 `(0..n - 1).each do |i| ... end`"),
+        ("`n.times do |i| ... end` is written `for i in 0..n - 1 do ... end`", "`n.times do |i| ... end` 写作 `for i in 0..n - 1 do ... end`"),
         ("to use another file, write `use other_file`, then `other_file.name`", "要使用另一个文件，请写 `use other_file`，然后 `other_file.name`"),
         ("there is no `new`: build values directly, like `{{name: \"Ada\"}}` or `Circle(2.0)`", "没有 `new`：直接构造值，例如 `{{name: \"Ada\"}}` 或 `Circle(2.0)`"),
         ("values never change in Rythme: build a new value instead", "在 Rythme 中值永远不会改变：请改为构造一个新值"),
@@ -1932,7 +1959,7 @@ Rythme 一直在帮助你：每个错误都会说明它在哪里、为什么出�
 Values
   42   -7   1_000_000            whole numbers (Int), of any size
   3.14   2.0                     decimal numbers (Float)
-  "hello"   "total: {x}"         texts (Text); {...} (or #{...}) inserts a value
+  "hello"   "total: {x}"         texts (Text); {...} inserts a value
   true   false                   booleans (Bool)
   :ok   :error                   symbols (Symbol): a name used as a value
   [1 2 3]                        lists; commas are optional, as in REBOL
@@ -1951,11 +1978,10 @@ Operators
   + - * /   // (whole division)   % (remainder)   ** (power)
   == != < <= > >=   and   or   not
   x |> f(y)                      same as f(x y): steps from left to right
-  x.f(y)                         also the same as f(x y)
-  x.f                            the field f of x; if x has none, f(x): xs.sum
-  xs                             a chain may go on, each line starting with .
-    .filter(is_even)
-    .sum
+  xs                             the steps may go on, each line starting with |>
+    |> filter(is_even)
+    |> sum
+  person.name                    the field name of a record
 
 Functions
   fn double(x) = x * 2           on one line, with =
@@ -1963,19 +1989,16 @@ Functions
     message = "Hello {name}"
     print(message)               the last line gives the result
   end
-  fn(x) = x + 1                  an anonymous function
-  fn adult?(p) = p.age >= 18     a name may end with ? (see rythme help ruby)
-
-Blocks: a function given as the last argument of a call
-  xs.map do |x| x * 2 end        same as map(xs fn(x) = x * 2)
-  xs.each do |x|                 on several lines, finished by `end`
+  fn(x) = x + 1                  a function without a name
+  xs |> map(fn(x) = x * 2)       given to another function
+  fn(x)                          on several lines, finished by `end`
     print(x)
   end
-  xs.filter { |x| x > 2 }        with braces
+  fn adult?(p) = p.age >= 18     a name may end with ?
 
 Conditions (every if has an else)
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
-  unless x > 0 then "small" else "big"     the opposite of if
+  if not ready then "wait" else "go"
 
 Choosing by shape
   match list
@@ -2016,7 +2039,7 @@ Comments
 值
   42   -7   1_000_000            整数（Int），任意大小
   3.14   2.0                     小数（Float）
-  "hello"   "total: {x}"         文本（Text）；{...}（或 #{...}）插入一个值
+  "hello"   "total: {x}"         文本（Text）；{...} 插入一个值
   true   false                   布尔值（Bool）
   :ok   :error                   符号（Symbol）：当作值使用的名字
   [1 2 3]                        列表；逗号可以省略，就像 REBOL
@@ -2035,11 +2058,10 @@ Comments
   + - * /   //（整数除法）   %（余数）   **（幂）
   == != < <= > >=   and   or   not
   x |> f(y)                      等同于 f(x y)：从左到右的步骤
-  x.f(y)                         也等同于 f(x y)
-  x.f                            x 的字段 f；如果 x 没有这个字段，则是 f(x)：xs.sum
-  xs                             链式调用可以继续，每行以 . 开头
-    .filter(is_even)
-    .sum
+  xs                             步骤可以继续，每行以 |> 开头
+    |> filter(is_even)
+    |> sum
+  person.name                    记录的字段 name
 
 函数
   fn double(x) = x * 2           写在一行，用 =
@@ -2047,19 +2069,16 @@ Comments
     message = "Hello {name}"
     print(message)               最后一行给出结果
   end
-  fn(x) = x + 1                  匿名函数
-  fn adult?(p) = p.age >= 18     名字可以以 ? 结尾（参见 rythme help ruby）
-
-代码块：作为调用的最后一个参数传入的函数
-  xs.map do |x| x * 2 end        等同于 map(xs fn(x) = x * 2)
-  xs.each do |x|                 写在多行，以 `end` 结束
+  fn(x) = x + 1                  没有名字的函数
+  xs |> map(fn(x) = x * 2)       传给另一个函数
+  fn(x)                          写在多行，以 `end` 结束
     print(x)
   end
-  xs.filter { |x| x > 2 }        用花括号
+  fn adult?(p) = p.age >= 18     名字可以以 ? 结尾
 
 条件（每个 if 都有 else）
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
-  unless x > 0 then "small" else "big"     if 的反面
+  if not ready then "wait" else "go"
 
 根据形状选择
   match list
@@ -2417,7 +2436,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
-  ages.each do |name age| print(name age) end   # filter and reject too
+  for name age in ages do print(name age) end   # filter and reject too
   union(a b)                    # both; for a key in both, b's value wins
 
 A set holds values without repetition, in order.
@@ -2446,7 +2465,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f 接收键和值
-  ages.each do |name age| print(name age) end   # filter 和 reject 也一样
+  for name age in ages do print(name age) end   # filter 和 reject 也一样
   union(a b)                    # 两者合并；两边都有的键取 b 的值
 
 集合保存不重复的值，并保持顺序。
@@ -3185,11 +3204,11 @@ The style
       type Shape =
         | Circle(radius)
         | Rect(width height)
-  - no commas between elements, as in REBOL: [1 2]   f(a b)   print x y;
+  - no commas between elements, as in REBOL: [1 2]   f(a b)   print(x y);
     a space separates them: [x -1] is two values, [x - 1] one
-  - a block written on one line stays on one line:
-      xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
-    on several lines, its statements go one level deeper than `do`
+  - a function written on one line stays on one line:
+      xs |> map(fn(x) = x * 2)
+    on several lines, its statements go one level deeper than `fn`
   - one statement per line (no `;`), and `end` on its own line
   - a blank line around a definition written on several lines; never two
     blank lines in a row
@@ -3222,11 +3241,11 @@ a syntax error is left as it is, and the error is shown."#,
       type Shape =
         | Circle(radius)
         | Rect(width height)
-  - 像 REBOL 一样，元素之间不写逗号：[1 2]   f(a b)   print x y；
+  - 像 REBOL 一样，元素之间不写逗号：[1 2]   f(a b)   print(x y)；
     空格分隔它们：[x -1] 是两个值，[x - 1] 是一个
-  - 写在一行的代码块保持在一行：
-      xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
-    写成多行时，其中的语句比 `do` 深一级
+  - 写在一行的函数保持在一行：
+      xs |> map(fn(x) = x * 2)
+    写成多行时，其中的语句比 `fn` 深一级
   - 每行一条语句（没有 `;`），`end` 单独占一行
   - 写成多行的定义前后各有一个空行；从不出现连续两个空行
   - 所有注释都会保留；连续几行末尾的注释会对齐
@@ -3424,34 +3443,52 @@ RYTHME_LANG 指定：rythme --lang zh lsp"#,
         (
             r#"COMING FROM RUBY
 
-Rythme reads like Ruby, but its values never change: no mutation, no nil,
-no exceptions. What you know from Ruby mostly works:
+Rythme keeps Ruby's ease, with one way to write each thing, and values that
+never change: no mutation, no nil, no exceptions.
 
   names = ["Ada" "Grace" "Alan"]
-  names.each do |name|
-    print "Hello, #{name}!"
+  for name in names do
+    print("Hello, {name}!")
   end
 
   [1 2 3 4 5 6]
-    .filter(is_even)
-    .map { |x| x * x }
-    .sum                         # 56
+    |> filter(is_even)
+    |> map(fn(x) = x * x)
+    |> sum                       # 56
 
   fn adult?(person) = person.age >= 18
-  kind = unless adult?(ada) then :minor else :adult
+  kind = if adult?(ada) then :adult else :minor
 
 The same as in Ruby
-  calls           print "hi"   print x y   assert_eq total 42
-                  (at the start of a statement or a result; see below)
-  blocks          xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
-                  a block is a function: the same as fn(x) = x * 2
-  method calls    xs.sum   name.upper   xs.first(2)   xs.contains(3)
   names with ?    fn adult?(p) = ...   adult?(ada)
   symbols         :ok   :error (compared with ==, used in match)
-  texts           "Hello #{name}" (or "Hello {name}"); "\#{" writes #{
-  unless          unless cond then a else b
+  for             for x in xs do ... end
+  texts           "Hello {name}"
 
-The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new ones)
+Ruby                                Rythme
+  puts "hi"                           print("hi")
+  xs.map do |x| x * 2 end             xs |> map(fn(x) = x * 2)
+  xs.select { |x| x > 2 }             xs |> filter(fn(x) = x > 2)
+  xs.each do |x| ... end              for x in xs do ... end
+  xs.sum   name.upcase                xs |> sum   upper(name)
+  "Hello #{name}"                     "Hello {name}"
+  unless done then a else b           if not done then a else b
+  x += 1                              x2 = x + 1 (a new name)
+  nil                                 None, and Some(x) for a value
+  raise / rescue                      Err(message) and Ok(x), passed on with ?
+  case x when ... end                 match x ... end, one case per line
+  class                               records {name: "Ada"} and types
+  { ada: 36 }                         dict([[:ada 36]]) or {ada: 36}
+
+Rythme 3.0 removed the Ruby ways it accepted until then (blocks, method
+chains, calls without parentheses, unless, #{}): each one is an error
+(E028) that shows what to write, and `rythme fix` rewrites them.
+
+A `.` after a value reads one of its fields (person.name) or a function
+of a module (geometry.area(2)), nothing else: to give a value to a
+function, use |>.
+
+The Ruby names removed in Rythme 2.0 (rythme fix writes the new ones)
   puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
   odd? → is_odd, length → len, size → len, upcase → upper, downcase → lower,
   strip → trim, include? → contains, start_with? → starts_with,
@@ -3467,48 +3504,6 @@ The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new one
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
   subset? → is_subset, disjoint? → is_disjoint, warn → print_error.
-
-What is different
-  parentheses     a call inside an expression needs them: x = len(xs),
-                  not x = len xs
-  no mutation     no x += 1: give the new value a new name, total2 = total + 1
-  no nil          a missing value is None, a present one Some(x)
-  no exceptions   errors are values, Ok(x) or Err(message), passed on with ?
-  if and unless   always have an else: they give a value; no `return`, the
-                  last line of a function is its result
-  no classes      records {name: "Ada"} and types: type Shape = Circle(r) | Square(s)
-  for x in xs     the same, with do: for x in xs do ... end
-  no while        map, filter, fold, or a function that calls itself
-  case/when       match value ... end, one case per line: pattern -> result
-  hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
-                  records {name: "Ada" age: 36}
-
-Calls without parentheses
-  A statement that starts with a name, followed on its line by the start of
-  a value (a number, a text, a symbol, a name, a constructor, not, if,
-  match, fn), is a call: print x y is print(x y). A do block after the
-  arguments is given to the call: each xs do |x| ... end. Like Ruby, a [ or
-  a - after a space, without a space after the -, starts the arguments too
-  (print [1 2], print -1), except when the code gives the name a value (with
-  =, as a parameter or in a pattern): then x -1 is x - 1 and xs [0] is
-  xs[0], as before. `rythme fmt` writes those as x - 1 and xs[0].
-
-  A result may start the same way: a branch of if or unless, a case of
-  match, the body after the = of a function or a test. Its arguments end
-  at else, end, }, ) or the end of the line:
-
-  fn greet(name) = print "Hello, #{name}!"
-  fn check(ok) = if ok then print "yes" else print "no"
-  match name
-    "Dr " + rest -> print "doctor", rest
-    _ -> print name
-  end
-  xs.each { |x| print x }
-
-How x.name works
-  x.name reads the field `name` of a record; when x has no such field, it
-  calls the function `name` with x: xs.sum is sum(xs), xs.first(2) is
-  first(xs 2). A chain may go on over several lines, each starting with `.`.
 
 When ? is part of a name
   adult?(ada), fn adult?(p): right after a name, before `(`. adult? without
@@ -3516,34 +3511,51 @@ When ? is part of a name
   is the ? that stops on None or Err, and (value)? always is."#,
             r#"从 RUBY 转过来
 
-Rythme 读起来像 Ruby，但它的值永远不会改变：没有修改，没有 nil，没有异常。
-你在 Ruby 中学到的大部分东西都能用：
+Rythme 保留了 Ruby 的简单，每件事只有一种写法，而且值永远不会改变：没有修改，
+没有 nil，没有异常。
 
   names = ["Ada" "Grace" "Alan"]
-  names.each do |name|
-    print "Hello, #{name}!"
+  for name in names do
+    print("Hello, {name}!")
   end
 
   [1 2 3 4 5 6]
-    .filter(is_even)
-    .map { |x| x * x }
-    .sum                         # 56
+    |> filter(is_even)
+    |> map(fn(x) = x * x)
+    |> sum                       # 56
 
   fn adult?(person) = person.age >= 18
-  kind = unless adult?(ada) then :minor else :adult
+  kind = if adult?(ada) then :adult else :minor
 
 和 Ruby 一样的地方
-  调用            print "hi"   print x y   assert_eq total 42
-                  （在语句或结果的开头；见下文）
-  代码块          xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
-                  代码块就是函数：等同于 fn(x) = x * 2
-  方法调用        xs.sum   name.upper   xs.first(2)   xs.contains(3)
   带 ? 的名字     fn adult?(p) = ...   adult?(ada)
   符号            :ok   :error（用 == 比较，在 match 中使用）
-  文本            "Hello #{name}"（或 "Hello {name}"）；"\#{" 写出 #{
-  unless          unless cond then a else b
+  for             for x in xs do ... end
+  文本            "Hello {name}"
 
-Rythme 1 的 Ruby 名字，已在 Rythme 2.0 中移除（rythme fix 会写成新名字）
+Ruby                                Rythme
+  puts "hi"                           print("hi")
+  xs.map do |x| x * 2 end             xs |> map(fn(x) = x * 2)
+  xs.select { |x| x > 2 }             xs |> filter(fn(x) = x > 2)
+  xs.each do |x| ... end              for x in xs do ... end
+  xs.sum   name.upcase                xs |> sum   upper(name)
+  "Hello #{name}"                     "Hello {name}"
+  unless done then a else b           if not done then a else b
+  x += 1                              x2 = x + 1（一个新名字）
+  nil                                 None，有值时用 Some(x)
+  raise / rescue                      Err(message) 和 Ok(x)，用 ? 传递出去
+  case x when ... end                 match x ... end，每行一种情况
+  class                               记录 {name: "Ada"} 和类型
+  { ada: 36 }                         dict([[:ada 36]]) 或 {ada: 36}
+
+Rythme 3.0 移除了它此前接受的 Ruby 写法（代码块、方法链、不带括号的调用、
+unless、#{}）：每一种都是一个错误（E028），会说明该怎么写，`rythme fix`
+会改写它们。
+
+值后面的 `.` 读取它的一个字段（person.name）或模块的一个函数
+（geometry.area(2)），仅此而已：要把值交给函数，请用 |>。
+
+在 Rythme 2.0 中移除的 Ruby 名字（rythme fix 会写成新名字）
   puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
   odd? → is_odd, length → len, size → len, upcase → upper, downcase → lower,
   strip → trim, include? → contains, start_with? → starts_with,
@@ -3559,46 +3571,6 @@ Rythme 1 的 Ruby 名字，已在 Rythme 2.0 中移除（rythme fix 会写成新
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
   subset? → is_subset, disjoint? → is_disjoint, warn → print_error.
-
-不同的地方
-  括号            表达式内部的调用需要括号：x = len(xs)，
-                  而不是 x = len xs
-  没有修改        没有 x += 1：给新值起一个新名字，total2 = total + 1
-  没有 nil        缺失的值是 None，存在的值是 Some(x)
-  没有异常        错误也是值，Ok(x) 或 Err(message)，用 ? 传递出去
-  if 和 unless    总是有 else：它们给出一个值；没有 `return`，
-                  函数的最后一行就是它的结果
-  没有类          记录 {name: "Ada"} 和类型：type Shape = Circle(r) | Square(s)
-  for x in xs     一样，加上 do：for x in xs do ... end
-  没有 while      map、filter、fold，或者调用自身的函数
-  case/when       match value ... end，每行一种情况：模式 -> 结果
-  哈希            dict([[:ada 36]])（任何种类的键，包括符号），或者
-                  记录 {name: "Ada" age: 36}
-
-不带括号的调用
-  如果一条语句以一个名字开头，同一行后面跟着一个值的开头（数字、文本、符号、
-  名字、构造器、not、if、match、fn），它就是一次调用：print x y 就是
-  print(x y)。参数后面的 do 代码块会传给这次调用：each xs do |x| ... end。
-  和 Ruby 一样，空格后面的 [ 或 -（- 后面没有空格）也会开始参数
-  （print [1 2]、print -1），除非代码给这个名字赋了值（用 =、作为参数或在
-  模式中）：这时 x -1 就是 x - 1，xs [0] 就是 xs[0]，和以前一样。
-  `rythme fmt` 会把它们写成 x - 1 和 xs[0]。
-
-  结果也可以这样开始：if 或 unless 的分支、match 的情况、函数或测试的 =
-  后面的部分。它的参数在 else、end、}、) 或行尾结束：
-
-  fn greet(name) = print "Hello, #{name}!"
-  fn check(ok) = if ok then print "yes" else print "no"
-  match name
-    "Dr " + rest -> print "doctor", rest
-    _ -> print name
-  end
-  xs.each { |x| print x }
-
-x.name 是怎么工作的
-  x.name 读取记录的字段 `name`；如果 x 没有这个字段，就用 x 调用函数 `name`：
-  xs.sum 就是 sum(xs)，xs.first(2) 就是 first(xs 2)。链式调用可以跨越
-  多行，每行以 `.` 开头。
 
 什么时候 ? 是名字的一部分
   adult?(ada)、fn adult?(p)：紧跟在名字后面、在 `(` 前面。不带 `(` 的 adult?：
@@ -3766,7 +3738,7 @@ says what was expected. Frequent causes:
   - a missing `)`, `]` or `,`
   - `then` or `else` missing in an `if`
   - braces { } used for a block (Rythme uses a new line and `end`)
-  - a keyword from another language (for, while, return, let, def...)
+  - a keyword from another language (while, return, let, def...)
 
 Wrong:   if x > 0 { print(x) }
 Right:   if x > 0 then print(x) else print("not positive")"#,
@@ -3776,7 +3748,7 @@ Right:   if x > 0 then print(x) else print("not positive")"#,
   - 缺少 `)`、`]` 或 `,`
   - `if` 中缺少 `then` 或 `else`
   - 用花括号 { } 表示代码块（Rythme 使用换行和 `end`）
-  - 使用了其他语言的关键字（for、while、return、let、def……）
+  - 使用了其他语言的关键字（while、return、let、def……）
 
 错误：   if x > 0 { print(x) }
 正确：   if x > 0 then print(x) else print("not positive")"#,
@@ -4450,19 +4422,20 @@ To look at the characters of a text, use `chars(name)`."#,
         (
             r#"W005 — Unknown function after a dot
 
-`value.name(args)` calls the function `name(value args)`, or the field `name`
-of a record. No function has this name, and no record of the file has such a
-field: it is probably a typo.
+`value.name(args)` calls the field `name` of a record. No record of the file
+has such a field, and no function has this name either: it is probably a
+typo. (To give a value to a function, write `|>`: see E028.)
 
-Wrong:   [1 2].lenght()
-Right:   [1 2].len()"#,
+Wrong:   fn size(xs) = xs.lenght()
+Right:   fn size(xs) = xs |> len"#,
             r#"W005 — 点后面是未知的函数
 
-`value.name(args)` 会调用函数 `name(value args)`，或者记录的字段 `name`。
-没有函数叫这个名字，文件中也没有记录有这样的字段：很可能是拼写错误。
+`value.name(args)` 会调用记录的字段 `name`。文件中没有记录有这样的字段，
+也没有函数叫这个名字：很可能是拼写错误。（要把值交给函数，请写 `|>`：参见
+E028。）
 
-错误：   [1 2].lenght()
-正确：   [1 2].len()"#,
+错误：   fn size(xs) = xs.lenght()
+正确：   fn size(xs) = xs |> len"#,
         ),
         (
             r#"W006 — Comparison always false
@@ -4659,18 +4632,53 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
          print([f(2)])
          total = sum([a - b, c])"#,
         ),
+        (
+            r#"W013 — A `.` that probably calls a function
+
+Since Rythme 3.0, a `.` after a value reads one of its fields, nothing else:
+to give a value to a function, write `|>` (see E028). When `rythme check`
+does not know the value (a parameter, a value read from JSON...), it cannot
+be sure: a record may have a field of this name. It warns when a function
+has the name and no record of the program has such a field, and the `.`
+is followed by parentheses (`xs.map(f)`, `xs.len()`), because the program
+then stops there.
+
+Warned:  fn total(xs) = xs.sum()
+Write:   fn total(xs) = xs |> sum
+Warned:  fn names(people) = people.map(fn(p) = p.name)
+Write:   fn names(people) = people |> map(fn(p) = p.name)
+
+`rythme fix --all` writes them with `|>`. If the value really is a record
+with this field, the code is right: give the field another name, or read
+it with `get(record "sum")`."#,
+            r#"W013 — 很可能在调用函数的 `.`
+
+从 Rythme 3.0 起，值后面的 `.` 只读取它的一个字段，仅此而已：要把值交给函数，
+请写 `|>`（参见 E028）。当 `rythme check` 不知道这个值（一个参数、一个从 JSON
+读取的值……）时，它无法确定：记录可能有这个名字的字段。当有函数叫这个名字、
+而程序中没有记录有这样的字段时，它会发出警告，因为程序会在那里停止。
+只在 `.` 后面跟着括号时（`xs.map(f)`、`xs.len()`）。
+
+警告：   fn total(xs) = xs.sum()
+写成：   fn total(xs) = xs |> sum
+警告：   fn names(people) = people.map(fn(p) = p.name)
+写成：   fn names(people) = people |> map(fn(p) = p.name)
+
+`rythme fix --all` 会用 `|>` 改写它们。如果这个值真的是带有这个字段的记录，
+代码就是对的：给字段换个名字，或者用 `get(record "sum")` 读取它。"#,
+        ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "定义一个函数：`fn name(x) = expression`，或者把函数体写在后面几行，并以 `end` 结束。没有名字的 `fn(x) = x * 2` 是匿名函数。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "写在 `fn` 前面，位于文件的最外层：`async fn name(x) = ...` 定义一个函数，调用它会立即启动它并给出一个 Task；`await task` 给出它的结果。任务在其他核心上同时运行：先启动几个，再等待它们。`async` 只有在 `fn` 前面才是关键字；在别处它是一个普通的名字。"),
         ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "写在一个值前面：`await task` 等待一个任务（一次 `async fn` 调用）并给出它的结果，和 `await(task)` 一样。任务中的错误会让程序在这个 `await` 处停止。`await_all(tasks)` 等待一个任务列表。"),
         ("Chooses between two values: `if condition then value else other`. Every `if` has an `else`, because an `if` always gives a value.", "在两个值之间选择：`if condition then value else other`。每个 `if` 都有 `else`，因为 `if` 总是给出一个值。"),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "把 `if` 的条件和条件为真时给出的值分开。"),
         ("Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.", "给出条件为假时 `if` 的值。它总是必需的；`else if` 可以串联多个条件。"),
-        ("The opposite of `if`: `unless condition then a else b` gives `b` when the condition is true, `a` otherwise. Like `if`, it always has an `else`.", "`if` 的反面：`unless condition then a else b` 在条件为真时给出 `b`，否则给出 `a`。和 `if` 一样，它总是有 `else`。"),
+        ("Removed in Rythme 3.0: write the opposite with `not`, `if not condition then a else b`. `rythme fix` rewrites it.", "已在 Rythme 3.0 中移除：用 `not` 写出相反的条件，`if not condition then a else b`。`rythme fix` 会改写它。"),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "根据值的形状进行选择：每行一种情况，`pattern -> result`，以 `end` 结束。情况按顺序尝试，`rythme check` 会对遗漏的情况发出警告。"),
         ("Closes a block: a function written on several lines, a `match`, a `for`, a `do` or a `test`.", "结束一个代码块：写成多行的函数、`match`、`for`、`do` 或 `test`。"),
         ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, for its effect (like printing), and gives `()`. Nothing changes: it is `each(list fn(x) ... end)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "逐个元素遍历列表：`for x in list do ... end` 对每个元素执行循环体，为了它的效果（比如打印），并给出 `()`。什么都不会被修改：它就是 `each(list fn(x) ... end)`。名字可以是一个模式（`for [i x] in enumerate(xs)`）；字典给出两个名字，键和值；集合也可以。"),
         ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other.", "在 `for` 循环中，把名字和循环遍历的对象分开：`for x in list do ... end`。在其他地方，`in` 和别的名字一样。"),
-        ("Groups several steps inside an expression, up to `end`. The last line gives the value. After a call, `do |x| ... end` is a block: a function given as the last argument.", "把表达式中的多个步骤组合在一起，直到 `end`。最后一行给出值。在调用之后，`do |x| ... end` 是一个代码块：作为最后一个参数传入的函数。"),
+        ("Groups several steps inside an expression, up to `end`. The last line gives the value. It also opens the body of a `for` loop.", "把表达式中的多个步骤组合在一起，直到 `end`。最后一行给出值。它也用来开始 `for` 循环的循环体。"),
         ("Defines your own type and its variants. Each variant is a constructor, with or without fields.", "定义你自己的类型及其变体。每个变体都是一个构造器，可以带字段，也可以不带。"),
         ("Defines a test, next to the code. `rythme test file.ry` runs the tests of the file.", "在代码旁边定义一个测试。`rythme test file.ry` 会运行文件中的测试。"),
         ("Uses another file through its name: `use geometry`, then `geometry.area(2)`. The path is relative to the folder of the file that contains `use`.", "通过名字使用另一个文件：`use geometry`，然后 `geometry.area(2)`。路径是相对于包含 `use` 的文件所在的文件夹。"),
@@ -4837,7 +4845,10 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
         ("The day of the week of a date, from 1 (Monday) to 7 (Sunday), as in ISO 8601.", "日期是星期几，从 1（星期一）到 7（星期日），和 ISO 8601 一样。"),
         ("The number of days of a month (from 1 to 12) of a year: 28 to 31.", "某年某月（1 到 12）的天数：28 到 31。"),
         ("Does the year have a 29 February? Every 4 years, except every 100 years, except every 400 years.", "这一年有 2 月 29 日吗？每 4 年一次，但每 100 年除外，而每 400 年又不除外。"),
-        ("Checks that a property holds for many values made by a generator (100, or `cases`): the function is called with each value and must give `true` (or `()`, `Some(...)`, `Ok(...)`). When a value makes it false or stops it with an error, that value is simplified as much as possible (shrinking) and shown, with the seed that made it: the same values come back on every run. The property may also come last, as a block: `check_all(ints()) { |x| x + 0 == x }`.", "检查某个性质对生成器产生的许多值（100 个，或 `cases` 个）都成立：用每个值调用函数，它必须给出 `true`（或 `()`、`Some(...)`、`Ok(...)`）。当某个值让它为假或以错误停止时，这个值会被尽可能地简化（shrinking）并显示出来，同时显示产生它的种子：每次运行都会得到同样的值。性质也可以作为代码块放在最后：`check_all(ints()) { |x| x + 0 == x }`。"),
+        (
+            "Checks that a property holds for many values made by a generator (100, or `cases`): the function is called with each value and must give `true` (or `()`, `Some(...)`, `Ok(...)`). When a value makes it false or stops it with an error, that value is simplified as much as possible (shrinking) and shown, with the seed that made it: the same values come back on every run. The property may also come last: `check_all(ints() fn(x) = x + 0 == x)`.",
+            "检查某个性质对生成器产生的许多值（100 个，或 `cases` 个）都成立：用每个值调用函数，它必须给出 `true`（或 `()`、`Some(...)`、`Ok(...)`）。当某个值让它为假或以错误停止时，这个值会被尽可能地简化（shrinking）并显示出来，同时显示产生它的种子：每次运行都会得到同样的值。性质也可以放在最后：`check_all(ints() fn(x) = x + 0 == x)`。",
+        ),
         ("A list of `n` values (10 if not given) made by a generator, to see what `check_all` will try.", "由生成器产生的 `n` 个值（没有给出时为 10 个）组成的列表，用来查看 `check_all` 会尝试什么。"),
         ("A generator of whole numbers from `min` to `max` (from -1000 to 1000 if not given), often near 0 and at the edges. A failing number is simplified towards 0.", "从 `min` 到 `max` 的整数生成器（没有给出时为 -1000 到 1000），经常接近 0 和边界。导致失败的数会向 0 简化。"),
         ("A generator of decimal numbers from `min` to `max` (from -1000.0 to 1000.0 if not given).", "从 `min` 到 `max` 的小数生成器（没有给出时为 -1000.0 到 1000.0）。"),
@@ -8766,6 +8777,46 @@ More: `rythme help types`."#,
 更多：`rythme help types`。"#,
         ),
         (
+            r#"E028 — A way of writing removed in Rythme 3.0
+
+Rythme 3.0 has one way to write each thing. The other ways, borrowed from
+Ruby, were removed; each one gives this error, which shows what to write,
+and `rythme fix file.ry` rewrites them all.
+
+Removed:  "Hello #{name}"                Write:  "Hello {name}"
+Removed:  unless done then a else b      Write:  if not done then a else b
+Removed:  print "hi"   print x y         Write:  print("hi")   print(x y)
+Removed:  xs.map do |x| x * 2 end        Write:  xs |> map(fn(x) = x * 2)
+Removed:  xs.filter { |x| x > 2 }        Write:  xs |> filter(fn(x) = x > 2)
+Removed:  xs.sum   xs.filter(is_even)    Write:  xs |> sum   xs |> filter(is_even)
+          name.upper                             upper(name)
+
+A function without a name is always `fn(x) = ...` (or `fn(x)`, its lines,
+then `end`); a call always has parentheses; to pass a value from step to
+step, use `|>`. A `.` after a value reads one of its fields (`person.name`)
+or a function of a module (`geometry.area(2)`): nothing else.
+
+More: `rythme help syntax`."#,
+            r#"E028 — Rythme 3.0 中移除的写法
+
+Rythme 3.0 中每件事只有一种写法。其他来自 Ruby 的写法已被移除；每一种都会
+给出这个错误，并说明该怎么写，`rythme fix file.ry` 会把它们全部改写。
+
+已移除：  "Hello #{name}"                写成：  "Hello {name}"
+已移除：  unless done then a else b      写成：  if not done then a else b
+已移除：  print "hi"   print x y         写成：  print("hi")   print(x y)
+已移除：  xs.map do |x| x * 2 end        写成：  xs |> map(fn(x) = x * 2)
+已移除：  xs.filter { |x| x > 2 }        写成：  xs |> filter(fn(x) = x > 2)
+已移除：  xs.sum   xs.filter(is_even)    写成：  xs |> sum   xs |> filter(is_even)
+          name.upper                             upper(name)
+
+没有名字的函数总是写作 `fn(x) = ...`（或者 `fn(x)`、它的各行，再加 `end`）；
+调用总是带括号；要把值一步一步传下去，请用 `|>`。值后面的 `.` 读取它的一个
+字段（`person.name`）或模块的一个函数（`geometry.area(2)`）：仅此而已。
+
+更多：`rythme help syntax`。"#,
+        ),
+        (
             r#"TYPES WRITTEN IN THE CODE (optional)
 
 Rythme finds the types by itself. You may also write them where they help
@@ -8773,7 +8824,7 @@ to read the code; `rythme check` then verifies them (E027):
   fn area(width: Int height: Int) -> Int = width * height
   total: Float = 0.0
   type Shape = Circle(radius: Float) | Rect(width: Float, height: Float)
-  [1 2].map do |n: Int| n * 2 end
+  [1 2] |> map(fn(n: Int) = n * 2)
 
 The types
   Int  Float  Text  Bool  Unit  Symbol
@@ -8813,7 +8864,7 @@ Rythme 会自己推断类型。你也可以在有助于阅读代码的地方把�
   fn area(width: Int height: Int) -> Int = width * height
   total: Float = 0.0
   type Shape = Circle(radius: Float) | Rect(width: Float, height: Float)
-  [1 2].map do |n: Int| n * 2 end
+  [1 2] |> map(fn(n: Int) = n * 2)
 
 类型
   Int  Float  Text  Bool  Unit  Symbol
@@ -10396,7 +10447,8 @@ see `rythme completions --help`"#, r#"{what} 请写 bash、zsh、fish、powershe
         ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"没有 `make`：直接写一个记录，比如 `{{name: "Ada", age: 36}}`，或者一个修改过的副本，`{{..person, age: 37}}`"#),
         ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"写 `get(list i)`：一个 Option，位置从 0 开始数（`get(xs 1)` 是第二个元素）；如果缺少，`xs[1]` 会停止程序"#),
         ("`rythme help builtins` lists every built-in function, and `help(f)` explains one", r#"`rythme help builtins` 列出所有内置函数，`help(f)` 解释其中一个"#),
-        (r#"COMING FROM REBOL
+        (
+            r#"COMING FROM REBOL
 
 REBOL showed that a language can be small and still do a lot: a few words
 that say what they do, one word to read a file or a web page, values that
@@ -10414,7 +10466,7 @@ The same as in REBOL
   questions                     is_empty file_exists is_some is_none
                                 is_even is_odd (a question gives true or false)
   symbols                       :ok, like 'ok in REBOL (a word as a value)
-  blocks without commas         [1 2 3], f(a b), print a b, {name: "Ada" age: 36};
+  blocks without commas         [1 2 3], f(a b), print(a b), {name: "Ada" age: 36};
                                 first, last, reverse, sort, unique (first and
                                 last give an Option)
   help                          help(map), rythme help map; rythme help
@@ -10439,7 +10491,7 @@ What is written differently
                                 it always has an else
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
-  foreach x xs [...]            for x in xs do ... end, or xs.each(f)
+  foreach x xs [...]            for x in xs do ... end, or each(xs f)
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
@@ -10451,7 +10503,8 @@ What is written differently
                                 expressions (rythme help regex)
 
 Operators follow the rules of mathematics, not the order of the line:
-1 + 2 * 3 is 7 (REBOL gives 9). Write (1 + 2) * 3 for 9."#, r#"从 REBOL 转过来
+1 + 2 * 3 is 7 (REBOL gives 9). Write (1 + 2) * 3 for 9."#,
+            r#"从 REBOL 转过来
 
 REBOL 证明了一门语言可以很小却能做很多事：几个说清自己做什么的单词，用一个
 单词读文件或网页，值可以打印出来再读回去。Rythme 保留了这种精神，同时值永
@@ -10468,7 +10521,7 @@ REBOL 证明了一门语言可以很小却能做很多事：几个说清自己�
   问题                          is_empty file_exists is_some is_none
                                 is_even is_odd（问题给出 true 或 false）
   符号                          :ok，就像 REBOL 的 'ok（作为值的单词）
-  不用逗号的块                  [1 2 3]、f(a b)、print a b、{name: "Ada" age: 36}；
+  不用逗号的块                  [1 2 3]、f(a b)、print(a b)、{name: "Ada" age: 36}；
                                 first、last、reverse、sort、unique（first 和
                                 last 给出 Option）
   帮助                          help(map)、rythme help map；rythme help
@@ -10493,7 +10546,7 @@ Rythme 1 的 REBOL 名字，已在 Rythme 2.0 中移除（rythme fix 会写成�
                                 总是有 else
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
-  foreach x xs [...]            for x in xs do ... end，或 xs.each(f)
+  foreach x xs [...]            for x in xs do ... end，或 each(xs f)
   f a b                         f(a b)，或在行首写 f a b
   ; 注释                        # 注释
   obj/field, make object! [...] obj.field，以及记录 {name: "Ada" age: 36}
@@ -10505,7 +10558,8 @@ Rythme 1 的 REBOL 名字，已在 Rythme 2.0 中移除（rythme fix 会写成�
                                 （rythme help regex）
 
 运算符遵循数学规则，而不是这一行的顺序：1 + 2 * 3 是 7（REBOL 给出 9）。
-要得到 9，写 (1 + 2) * 3。"#),
+要得到 9，写 (1 + 2) * 3。"#,
+        ),
         ("Reads a whole text from a file or from a web address (http:// or https://), as REBOL does: `Ok(text)`, or `Err(message)`. The same as `read_file` for a file and `http_get` for a web address; `write` writes it back.", r#"从文件或网址（http:// 或 https://）读取整个文本，就像 REBOL 那样：`Ok(文本)`，或 `Err(消息)`。对文件等同于 `read_file`，对网址等同于 `http_get`；`write` 把它写回去。"#),
         // src/tools.rs, src/project.rs, src/cli.rs: rythme install facile
         ("download the dependencies of the project; rythme install facile installs Facile, the web framework", "下载项目的依赖；rythme install facile 安装 Web 框架 Facile"),

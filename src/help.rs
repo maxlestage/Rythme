@@ -3945,7 +3945,7 @@ says what was expected. Frequent causes:
   - a missing `)`, `]` or `,`
   - `then` or `else` missing in an `if`
   - braces { } used for a block (Rythme uses a new line and `end`)
-  - a keyword from another language (for, while, return, let, def...)
+  - a keyword from another language (while, return, let, def...)
 
 Wrong:   if x > 0 { print(x) }
 Right:   if x > 0 then print(x) else print("not positive")"#,
@@ -3956,7 +3956,7 @@ qui était attendu. Causes fréquentes :
   - un `)`, `]` ou `,` manquant
   - `then` ou `else` manquant dans un `if`
   - des accolades { } pour un bloc (Rythme utilise une nouvelle ligne et `end`)
-  - un mot-clé d'un autre langage (for, while, return, let, def...)
+  - un mot-clé d'un autre langage (while, return, let, def...)
 
 Faux :   if x > 0 { print(x) }
 Juste :  if x > 0 then print(x) else print("pas positif")"#,
@@ -4750,20 +4750,21 @@ Pour parcourir les caractères d'un texte, utilisez `chars(nom)`."#,
         "W005" => (
             r#"W005 — Unknown function after a dot
 
-`value.name(args)` calls the function `name(value args)`, or the field `name`
-of a record. No function has this name, and no record of the file has such a
-field: it is probably a typo.
+`value.name(args)` calls the field `name` of a record. No record of the file
+has such a field, and no function has this name either: it is probably a
+typo. (To give a value to a function, write `|>`: see E028.)
 
-Wrong:   [1 2].lenght()
-Right:   [1 2].len()"#,
+Wrong:   fn size(xs) = xs.lenght()
+Right:   fn size(xs) = xs |> len"#,
             r#"W005 — Fonction inconnue après un point
 
-`valeur.nom(args)` appelle la fonction `nom(valeur args)`, ou le champ `nom`
-d'un enregistrement. Aucune fonction ne porte ce nom, et aucun enregistrement
-du fichier n'a un tel champ : c'est sans doute une faute de frappe.
+`valeur.nom(args)` appelle le champ `nom` d'un enregistrement. Aucun
+enregistrement du fichier n'a un tel champ, et aucune fonction ne porte ce
+nom non plus : c'est sans doute une faute de frappe. (Pour donner une valeur
+à une fonction, écrivez `|>` : voir E028.)
 
-Faux :   [1 2].lenght()
-Juste :  [1 2].len()"#,
+Faux :   fn taille(xs) = xs.lenght()
+Juste :  fn taille(xs) = xs |> len"#,
         ),
         "W006" => (
             r#"W006 — Comparison always false
@@ -4921,6 +4922,44 @@ Faux :   fn montre(xs) = print(xs)
 Juste :  montre([1 2])
 Ou donnez un autre nom au paramètre : fn double(n) = n * 2"#,
         ),
+        "W013" => (
+            r#"W013 — A `.` that probably calls a function
+
+Since Rythme 3.0, a `.` after a value reads one of its fields, nothing else:
+to give a value to a function, write `|>` (see E028). When `rythme check`
+does not know the value (a parameter, a value read from JSON...), it cannot
+be sure: a record may have a field of this name. It warns when a function
+has the name and no record of the program has such a field, and the `.`
+is followed by parentheses (`xs.map(f)`, `xs.len()`), because the program
+then stops there.
+
+Warned:  fn total(xs) = xs.sum()
+Write:   fn total(xs) = xs |> sum
+Warned:  fn names(people) = people.map(fn(p) = p.name)
+Write:   fn names(people) = people |> map(fn(p) = p.name)
+
+`rythme fix --all` writes them with `|>`. If the value really is a record
+with this field, the code is right: give the field another name, or read
+it with `get(record "sum")`."#,
+            r#"W013 — Un `.` qui appelle probablement une fonction
+
+Depuis Rythme 3.0, un `.` après une valeur lit un de ses champs, rien
+d'autre : pour donner une valeur à une fonction, écrivez `|>` (voir E028).
+Quand `rythme check` ne connaît pas la valeur (un paramètre, une valeur lue
+en JSON...), il ne peut pas en être sûr : un enregistrement peut avoir un
+champ de ce nom. Il avertit quand une fonction a ce nom, qu'aucun
+enregistrement du programme n'a un tel champ et que le `.` est suivi de
+parenthèses (`xs.map(f)`, `xs.len()`), car le programme s'arrête alors là.
+
+Averti :  fn total(xs) = xs.sum()
+Écrivez : fn total(xs) = xs |> sum
+Averti :  fn noms(gens) = gens.map(fn(p) = p.nom)
+Écrivez : fn noms(gens) = gens |> map(fn(p) = p.nom)
+
+`rythme fix --all` les écrit avec `|>`. Si la valeur est vraiment un
+enregistrement avec ce champ, le code est juste : donnez un autre nom au
+champ, ou lisez-le avec `get(enregistrement "sum")`."#,
+        ),
         "W012" => (
             r#"W012 — A space between values
 
@@ -4994,5 +5033,5 @@ pub fn fixed_texts() -> Vec<&'static str> {
 pub const CODES: &[&str] = &[
     "E001", "E002", "E003", "E004", "E005", "E006", "E007", "E008", "E009", "E010", "E011", "E012", "E013", "E014", "E015", "E016", "E017",
     "E018", "E019", "E020", "E021", "E022", "E023", "E024", "E025", "E026", "E027", "E028", "W001", "W002", "W003", "W004", "W005", "W006",
-    "W007", "W008", "W009", "W010", "W011", "W012",
+    "W007", "W008", "W009", "W010", "W011", "W012", "W013",
 ];

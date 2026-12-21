@@ -19,11 +19,15 @@ qu'il affiche réellement, messages d'erreur compris, suivi du code de sortie
 quand il compte. Si une règle et l'interpréteur ne sont pas d'accord, c'est
 l'interpréteur qui a raison et ce manuel qui a un bug.
 
-**Stabilité.** Rythme 1.0 a été la première version stable, et Rythme 2.0 la
-première à retirer des choses (voir [6](#6-bibliothèque-standard)). Ce que
-décrit ce manuel (la syntaxe, les valeurs, les règles d'évaluation, les
-fonctions intégrées, les codes d'erreur et d'avertissement, `rythme.toml` et
-les commandes) vaut pour toutes les versions 2.x, comme le dit la [promesse de
+**Stabilité.** Rythme 1.0 a été la première version stable. Rythme 2.0 a
+été la première à retirer des choses : d'anciens noms de fonctions (voir
+[6](#6-bibliothèque-standard)). Rythme 3.0 a retiré les secondes façons
+d'écrire la même chose, venues de Ruby, pour que chaque chose ait une seule
+façon de s'écrire (erreur E028, voir
+[5.6](#56-codes-derreur-et-davertissement)). Ce que décrit ce manuel (la
+syntaxe, les valeurs, les règles d'évaluation, les fonctions intégrées, les
+codes d'erreur et d'avertissement, `rythme.toml` et les commandes) vaut pour
+toutes les versions 3.x, comme le dit la [promesse de
 stabilité](../README.fr.md#promesse-de-stabilité) : les versions suivantes y
 ajoutent, et ce qui doit être retiré donne d'abord un avertissement pendant
 une version mineure entière. La formulation des messages montrés dans les
@@ -146,7 +150,7 @@ suivi directement de `?` (sans espace entre les deux) est un seul nom qui
 finit par `?`
 
 - après `fn` (`fn majeur?(p)`), ou quand `(` suit directement le `?`
-  (`majeur?(ada)`, `ada.majeur?(...)`) ;
+  (`majeur?(ada)`) ;
 - sinon, quand une fonction de ce nom est définie avec `fn` dans le même
   fichier, ou quand c'est l'un des noms retirés dans Rythme 2.0 (`even?`,
   `empty?`... voir [6](#6-bibliothèque-standard)), pour que son erreur
@@ -161,8 +165,9 @@ et `is_even` et les autres noms marchent toujours.
 ```rythme
 fn majeur?(personne) = personne.age >= 18
 ada = {nom: "Ada" age: 36}
-print(majeur?(ada) ada.majeur? is_even(4) [1 2].contains(2) [].is_empty)
-print([1 2 3 4].filter(is_even))
+print(majeur?(ada) is_even(4) contains([1 2] 2) is_empty([]))
+print(ada |> majeur?)
+print([1 2 3 4] |> filter(is_even))
 fn premier_double(xs)
   x = first(xs)?             # `first` n'est pas suivi de `(` : l'opérateur
   Some(x * 2)
@@ -171,7 +176,8 @@ print(premier_double([5]) premier_double([]))
 ```
 
 ```text
-true true true true true
+true true true true
+true
 [2 4]
 Some(10) None
 ```
@@ -189,11 +195,10 @@ Ils ne peuvent pas servir de noms. Ils peuvent servir de **noms de champs**,
 après un point ou devant `:` dans un enregistrement (`e.type`, `{type: 1}`),
 mais pas dans la forme courte `{type}`. `as` n'est pas un mot-clé : il n'a
 de sens qu'après le chemin d'un `use` (`use geometrie as geo`). `unless`
-n'en est pas un non plus : il commence `unless condition then a else b`
-([3.9](#39-if)) seulement quand le début d'une valeur le suit sur la même
-ligne (un nom, un nombre, un texte, un symbole, `not`, `if`, `match`, `fn`,
-ou un crochet après une espace) ; `unless(x)` et `unless[0]`, sans espace,
-utilisent une valeur nommée `unless`. `async` et `await` n'en sont pas non
+n'en est pas un non plus : la forme Ruby `unless condition then a else b` a
+été retirée dans Rythme 3.0 (E028, `rythme fix` écrit
+`if not condition then a else b`) ; partout ailleurs, `unless` est un nom
+comme un autre. `async` et `await` n'en sont pas non
 plus ([4.11](#411-tâches--async-fn-et-await)) : `async` commence une
 `async fn` seulement juste devant `fn` et un nom de fonction, et `await` est
 la fonction prédéfinie `await`, qui peut aussi s'écrire sans parenthèses
@@ -225,8 +230,8 @@ ou sans chiffre (`0b12`, `0x`) est l'erreur E018.
 
 Les **nombres décimaux (Float)** ont des chiffres des deux côtés du point
 (`3.14`, `2.0`), un exposant (`1e3`, `1.5e-3`, `6.02E23`), ou les deux. `.5`
-et `5.` ne sont pas des nombres ; `5.max(3)` est un appel de méthode sur
-l'Int 5 (voir 3.8). `_` est permis dans la partie entière et la partie
+et `5.` ne sont pas des nombres : `5.max` est l'erreur E028
+([3.8](#38-champs)). `_` est permis dans la partie entière et la partie
 décimale, pas dans l'exposant. Un littéral Float trop grand pour être
 représenté devient `inf`.
 
@@ -273,8 +278,9 @@ Toute expression est permise, enregistrements et autres textes compris ; les
 accolades qu'elle contient sont appariées, et les retours à la ligne entre
 les accolades sont ignorés. Un `{}` vide est une erreur (E001). Pour écrire
 une `{`, utilisez `\{`. Une `}` qui ne ferme pas d'insertion est un caractère
-ordinaire (`\}` est aussi accepté). Comme en Ruby, `#{expression}` est
-pareil que `{expression}` ; `\#{` écrit `#{` tel quel.
+ordinaire (`\}` est aussi accepté). La forme Ruby `#{expression}` a été
+retirée dans Rythme 3.0 (E028, `rythme fix` écrit `{expression}`) ; `\#{`
+écrit toujours `#{` tel quel.
 
 Les textes utilisés comme motif, comme nom de test ou comme chemin de `use`
 doivent être des textes simples, sans insertion.
@@ -287,7 +293,7 @@ print("\u{e9}t\u{e9} \u{1F3B5}")
 print("un texte peut tenir
 sur plusieurs lignes")
 print("{ {x: 1}.x } et {"imbriqué {nom}"}")
-print("style Ruby : #{nom}, #{2 * 21}, \#{nom}")
+print("{nom}, {2 * 21}, \#{nom}")
 ```
 
 ```text
@@ -297,7 +303,7 @@ tab :	| guillemet : " | barre : \ | accolades : { et }
 un texte peut tenir
 sur plusieurs lignes
 1 et imbriqué Ada
-style Ruby : Ada, 42, #{nom}
+Ada, 42, #{nom}
 ```
 
 ### 1.8 Opérateurs et ponctuation
@@ -881,19 +887,20 @@ true [set() set(1 3) set(2)]
 set(() 2 "x" [1] Rouge Vert)
 ```
 
-Dans le style Ruby (voir [3.14](#314-blocs-donnés-aux-appels)), `each`, `filter`
-et `reject` donnent à un bloc la clé et la valeur de chaque paire d'un
-dictionnaire. Les symboles et les entiers de toute taille sont des
+`for k v in d do ... end` ([3.17](#317-parcourir-une-liste--for)) parcourt
+les paires d'un dictionnaire, et `each`, `filter` et `reject` donnent à une
+fonction de deux paramètres la clé et la valeur de chaque paire
+(`filter(d fn(k v) = v > 40)`). Les symboles et les entiers de toute taille sont des
 clés comme les autres :
 
 ```rythme
 ages = dict([[:ada 36] [:alan 41]])
-ages.each do |nom age|
+for nom age in ages do
   print(nom age)
 end
-print(ages.contains(:ada) ages.len ages.filter { |_ age| age > 40 })
+print(contains(ages :ada) len(ages) filter(ages fn(_ age) = age > 40))
 vus = set([10 ** 20 1 10 ** 20])
-print(vus vus.contains(1) vus.len to_json(ages))
+print(vus contains(vus 1) len(vus) to_json(ages))
 ```
 
 ```text
@@ -936,7 +943,7 @@ Du plus prioritaire au moins prioritaire :
 
 | Niveau | Opérateurs | Associativité |
 |--------|------------|---------------|
-| 1 | appel `f(...)`, indice `x[i]`, champ `x.f`, méthode `x.f(...)`, `?` | de gauche à droite |
+| 1 | appel `f(...)`, indice `x[i]`, champ `x.f`, `?` | de gauche à droite |
 | 2 | `**` | à droite (`2 ** 3 ** 2` vaut `2 ** 9`) ; son opérande de droite peut commencer par `-` |
 | 3 | `-` unaire | préfixe (`-a * b` vaut `(-a) * b` ; `-2 ** 2` vaut `-(2 ** 2)`) |
 | 4 | `*` `/` `//` `%` | à gauche |
@@ -1064,8 +1071,10 @@ nombre de paramètres (E004 ; certaines fonctions intégrées acceptent un
 nombre variable d'arguments). Appeler une valeur qui n'est pas une fonction
 est l'erreur E009, et `None()` aussi : un constructeur sans champs est une
 valeur, pas une fonction. Il n'y a ni arguments nommés, ni valeurs par
-défaut, ni application partielle. Une instruction, ou un résultat comme une
-branche de `if`, peut aussi appeler une fonction sans parenthèses : `print x, y` (voir [3.15](#315-appels-sans-parenthèses)).
+défaut, ni application partielle. Un appel a toujours ses parenthèses
+([3.15](#315-les-appels-ont-toujours-des-parenthèses)) ; pour donner une
+valeur à une fonction d'étape en étape, utilisez `|>`
+([3.6](#36-enchaînements-)).
 
 ### 3.6 Enchaînements `|>`
 
@@ -1077,7 +1086,7 @@ une fonction, éventuellement suivie de ses autres arguments :
 | `x \|> f` | `f(x)` |
 | `x \|> f(a b)` | `f(x a b)` |
 | `x \|> e.f` | `e.f(x)` : la fonction rangée dans le champ `f` de `e` |
-| `x \|> v.m(a)` | `v.m(x a)`, voir [3.8](#38-champs-et-appels-de-méthode) |
+| `x \|> geometrie.aire(a)` | `geometrie.aire(x a)` : une fonction d'un module, voir [3.8](#38-champs) |
 | `x \|> fn(v) = ...` | la fonction anonyme appliquée à `x` |
 | `x \|> f?`, `x \|> f[0]`, `x \|> f(a).nom` | `f(x)?`, `f(x)[0]`, `f(x a).nom` : ce qui suit l'étape s'applique à son résultat |
 
@@ -1132,43 +1141,40 @@ Ok(5) Err("\"deux\" n'est pas un nombre entier")
 
 `get(x i)` fait la même chose, mais renvoie une Option au lieu d'échouer.
 
-### 3.8 Champs et appels de méthode
+### 3.8 Champs
 
 `valeur.nom` lit un champ : le champ d'un enregistrement, ou le champ d'une
 variante nommé dans son `type` (`Cercle(2).rayon`). Un champ absent est
 l'erreur E010. Le nom après le point peut être n'importe quel nom, un
 mot-clé ou un mot réservé.
 
-`valeur.nom(args)` est un **appel en style méthode** :
+`valeur.nom(args)` appelle la fonction rangée dans le champ `nom` d'un
+enregistrement, avec `args` (l'enregistrement lui-même n'est pas passé) :
+`calcul.deux_fois(21)`. Après le nom d'un module, `.` atteint l'une de ses
+définitions : `geometrie.aire(2)` appelle la fonction `aire` du fichier
+`geometrie.ry` ([4.9](#49-modules--use)).
 
-- si `valeur` est un enregistrement qui a un champ `nom`, il appelle la
-  fonction rangée dans ce champ avec `args` (l'enregistrement lui-même n'est
-  pas passé) ;
-- sinon il appelle la fonction `nom` visible à cet endroit avec
-  `(valeur, args...)` : `"salut".upper()` vaut `upper("salut")`, `10.max(20)`
-  vaut `max(10 20)`.
+Un `.` ne fait rien d'autre. Pour donner une valeur à une fonction,
+appelez la fonction (`upper("salut")`, `len(xs)`) ou utilisez `|>`
+([3.6](#36-enchaînements-)) : `xs |> filter(is_even) |> sum`. Une ligne qui
+commence par `.` ou par `|>` continue la ligne précédente : un long
+enchaînement s'écrit donc une étape par ligne (des lignes vides et des
+commentaires peuvent venir entre les étapes).
 
-`valeur.nom` **sans parenthèses** lit le champ `nom` quand la valeur en a un
-(un champ d'enregistrement, ou un champ d'une variante) ; quand elle n'en a
-pas, il appelle la fonction `nom` avec la valeur : `xs.sum` vaut `sum(xs)`,
-`"salut".upper` vaut `upper("salut")`, `forme.aire` vaut `aire(forme)`
-quand `Cercle` n'a pas de champ `aire`. Le champ gagne toujours : les
-enregistrements gardent leur sens. Un nom qui finit par `?` marche de la même
-façon : `ada.majeur?`, `xs.is_empty`. Quand il n'y a ni champ ni fonction, c'est
-l'erreur E010.
-
-Le vérificateur avertit (W005) quand aucune fonction ni aucun champ
-d'enregistrement du fichier ne porte ce nom. Une ligne qui commence par `.`
-continue la ligne précédente : on peut donc enchaîner les appels de méthode
-sur plusieurs lignes, une étape par ligne, comme on écrit en Ruby (des lignes
-vides et des commentaires peuvent venir entre les étapes).
+**Avant Rythme 3.0**, un `.` pouvait aussi appeler une fonction, comme en
+Ruby : `xs.sum` valait `sum(xs)`, `"salut".upper()` valait
+`upper("salut")`, `xs.filter(is_even).map(f)` valait
+`xs |> filter(is_even) |> map(f)`. C'est retiré dans 3.0 : quand la valeur
+n'a pas de champ de ce nom et qu'une fonction le porte, c'est l'erreur
+E028, et `rythme fix` écrit le `|>` (ou l'appel). Quand aucune fonction ni
+aucun champ d'enregistrement du fichier ne porte ce nom non plus, le
+vérificateur avertit (W005) : c'est sans doute une faute de frappe.
 
 ```rythme
 type Forme = Cercle(rayon)
 xs = [10 20 30]
 ada = {nom: "Ada" "nom complet": "Ada Lovelace"}
 print(xs[0] xs[-1] "été"[1] ada.nom ada["nom complet"] Cercle(2).rayon)
-print("salut".upper() [3 1 2].sort() 10.max(20))
 calcul = {deux_fois: fn(x) = x * 2}
 print(calcul.deux_fois(21))             # la fonction rangée dans le champ
 print(get(xs 5))
@@ -1177,13 +1183,12 @@ print(xs[5])
 
 ```text
 10 30 t Ada Ada Lovelace 2
-SALUT [1 2 3] 20
 42
 None
 erreur[E007]: l'indice 5 est hors limites : la liste a 3 élément(s)
- --> 25-acces.ry:9:10
+ --> 25-acces.ry:8:10
   |
-9 | print(xs[5])
+8 | print(xs[5])
   |          ^ aucun élément ici
   |
   = aide: les indices valides vont de 0 à 2 (ou -1 pour le dernier élément)
@@ -1191,25 +1196,41 @@ erreur[E007]: l'indice 5 est hors limites : la liste a 3 élément(s)
   = en savoir plus : `rythme explain E007`
 ```
 
-Sans parenthèses, et sur plusieurs lignes :
+Sur plusieurs lignes, et un champ qui porte le nom d'une fonction :
 
 ```rythme
 xs = [3 1 4 1 5 9 2 6]
-print(xs.sum xs.len xs.sort.first "rythme".upper xs.unique.len)
 top = xs
-  .sort
-  .reverse
+  |> sort
+  |> reverse
   # les trois plus grands
-  .first(3)
-print(top)
+  |> first(3)
 point = {x: 1 sum: "un champ"}
-print(point.sum)                        # le champ gagne sur la fonction
+print(top sum(xs) point.sum)            # `point.sum` lit le champ
 ```
 
 ```text
-31 8 Some(1) RYTHME 7
-[9 6 5]
-un champ
+[9 6 5] 31 un champ
+```
+
+La façon Ruby d'appeler une fonction :
+
+```rythme
+xs = [3 1 4]
+print(xs.sum)
+```
+
+```text
+erreur[E028]: `.sum` appelle une fonction : c'est retiré dans Rythme 3.0
+ --> 26-point.ry:2:9
+  |
+2 | print(xs.sum)
+  |         ^^^^ écrivez `value |> sum`
+  |
+  = note: Rythme 3.0 a une seule façon d'écrire chaque chose ; `rythme fix` réécrit ceci pour vous
+  = aide: un `.` lit un champ (`personne.nom`) ; pour donner une valeur à une fonction, utilisez `|>` : `xs |> filter(is_even) |> sum`, ou appelez-la : `sum(xs)`
+  = en savoir plus : `rythme explain E028`
+
 ```
 
 ### 3.9 `if`
@@ -1265,15 +1286,14 @@ erreur[E019]: ce `if` n'a pas de `else`
 Quand il n'y a rien à faire dans un des cas, donnez la valeur unité :
 `if x > 0 then print("positif") else ()`.
 
-**`unless`**, comme en Ruby, est le contraire de `if` :
-`unless condition then a else b` donne `b` quand la condition est vraie et
-`a` quand elle est fausse ; c'est exactement `if condition then b else a`.
-Comme `if`, il a toujours un `else` (E019). Voir
-[1.5](#15-mots-clés-et-mots-réservés) pour savoir quand le mot `unless` le
-commence.
+**`if not`** teste le contraire d'une condition : `not` passe après les
+comparaisons ([3.1](#31-opérateurs--priorité-et-associativité)), donc
+`if not stock > 0` vaut `if not (stock > 0)`. La forme Ruby
+`unless condition then a else b` a été retirée dans Rythme 3.0 : c'est
+l'erreur E028, et `rythme fix` écrit `if not condition then a else b`.
 
 ```rythme
-fn decrire(stock) = unless stock > 0 then "épuisé" else "{stock} restant(s)"
+fn decrire(stock) = if not stock > 0 then "épuisé" else "{stock} restant(s)"
 print(decrire(0) decrire(3))
 ```
 
@@ -1561,6 +1581,9 @@ et pas de garde : utilisez `match` à l'intérieur pour choisir entre des cas.
 Quand elle est définie par `nom = fn(...) ...`, au premier niveau ou dans un
 bloc, la fonction peut s'appeler elle-même par `nom`. Une fonction nommée
 (`fn nom(...)`) ne peut pas s'écrire à l'intérieur d'une expression (E001).
+Une fonction anonyme est la seule façon d'écrire une fonction sans nom : les
+blocs de Ruby ont été retirés dans Rythme 3.0
+([3.14](#314-fonctions-données-aux-appels)).
 
 ```rythme
 double = fn(x) = x * 2
@@ -1617,195 +1640,119 @@ print([0 ..xs 3] xs + [9] 1..5 5..1)
 [0 1 2 3] [1 2 9] [1 2 3 4 5] []
 ```
 
-### 3.14 Blocs donnés aux appels
+### 3.14 Fonctions données aux appels
 
-Comme en Ruby, on peut donner une fonction à un appel sous forme de **bloc**,
-écrit après l'appel : `do |paramètres| ... end`, ou `{ |paramètres| ... }`.
-Un bloc est le **dernier argument** de l'appel, et c'est exactement une
-fonction anonyme : `xs.map do |x| x * 2 end` vaut `map(xs fn(x) = x * 2)`.
+Une fonction donnée à une autre fonction est un argument comme un autre,
+écrit entre les parenthèses de l'appel : le nom d'une fonction
+(`map(xs len)`), ou une fonction anonyme
+([3.12](#312-fonctions-anonymes)), sur une ligne (`fn(x) = x * 2`) ou sur
+plusieurs lignes, de `fn(x)` jusqu'à son `end`.
 
-- Il suit un appel (`map(xs) do ... end`), un appel de méthode
-  (`xs.fold(0) do |somme, x| ... end`), un `.nom` sans parenthèses
-  (`xs.each do |x| ... end` vaut `xs.each(fn(x) = ...)`), ou un nom
-  (`lancer do ... end` vaut `lancer(fn() = ...)`).
-- `do` (ou `{`) doit être sur la ligne de l'appel ; le bloc peut ensuite
-  continuer sur plusieurs lignes, jusqu'à `end` (ou `}`), ou tenir sur une
-  ligne.
-- Les paramètres vont entre deux barres, séparés par des virgules ; ce
-  peuvent être des motifs (`|[cle valeur]|`, `|{nom ..}|`, `|Some(x)|`) ;
-  sans paramètres, écrivez `do ... end` ou `{ || ... }`.
-- `{ |x| ... }` n'est jamais un enregistrement : un enregistrement ne
-  commence jamais par `|`. Un bloc écrit seul, pas après un appel, est
-  l'erreur E001.
-- La valeur du bloc est sa dernière ligne, comme dans une fonction. La suite
-  de l'enchaînement s'applique au résultat de l'appel :
-  `xs.map do |x| x end.sum`.
+- Le corps de `fn(x) = ...` s'étend aussi loin que possible vers la
+  droite : donnez une telle fonction comme dernier argument
+  (`fold(xs 0 fn(somme x) = somme + x)`), ou mettez-la entre parenthèses.
+- Ses paramètres sont des motifs, comme dans toute fonction :
+  `fn([a b]) = a * b`, `fn({nom ..}) = nom` ; un dictionnaire donne à
+  `each`, `filter` et `reject` la clé et la valeur (`fn(k v) = ...`).
+- Pour faire quelque chose de chaque élément (l'afficher, l'écrire dans un
+  fichier), une boucle `for` ([3.17](#317-parcourir-une-liste--for)) est
+  plus simple que `each` avec une fonction.
 
 ```rythme
 noms = ["Ada" "Grace" "Alan"]
-noms.each do |nom|
-  print("Bonjour, #{nom} !")
-end
-print(noms.map { |n| n.len })
-total = [1 2 3].fold(0) do |somme x|
-  somme + x
-end
-print(total [[1 2] [3 4]].map do |[a b]| a * b end)
-enumerate(noms).each do |[i nom]| print(i nom) end
+print(noms |> map(len))                       # le nom d'une fonction
+print(noms |> filter(fn(n) = len(n) > 3))     # une fonction sur une ligne
+total = [1 2 3] |> fold(0 fn(somme x) = somme + x)
+decrits = noms |> map(fn(nom)                 # sur plusieurs lignes, jusqu'à `end`
+  n = len(nom)
+  "{nom} : {n} lettres"
+end)
+print(total decrits)
+for [i nom] in enumerate(noms) do print(i nom) end
 ```
 
 ```text
-Bonjour, Ada !
-Bonjour, Grace !
-Bonjour, Alan !
 [3 5 4]
-6 [2 12]
+["Grace" "Alan"]
+6 ["Ada : 3 lettres" "Grace : 5 lettres" "Alan : 4 lettres"]
 0 Ada
 1 Grace
 2 Alan
 ```
 
-### 3.15 Appels sans parenthèses
-
-Comme en Ruby, une **instruction** peut appeler une fonction sans
-parenthèses : `print "Bonjour"` est `print("Bonjour")`, et `print x y` est
-`print(x y)`.
-
-- L'instruction commence par un nom (`majeur?` aussi), suivi sur la même
-  ligne du début de son premier argument : un nombre, un texte, un symbole,
-  un nom, un constructeur, `true`, `false`, `not`, `if`, `match` ou `fn`.
-  Les arguments sont des expressions séparées par des virgules, jusqu'à la
-  fin de la ligne ; un retour à la ligne peut suivre une virgule.
-- Seule une instruction commence ainsi : une ligne du premier niveau, ou
-  d'une fonction, d'un bloc ou d'un test ; ou un **résultat**, qui contient
-  une expression entière comme une instruction : une branche de `if` ou de
-  `unless` (`if ok then print "oui" else print "non"`), ce que donne un cas de
-  `match` (`"Dr " + nom -> print nom`), et le corps après le `=` d'une
-  fonction ou d'un test (`fn saluer(n) = print "Salut #{n}"`,
-  `fn(x) = print x`, `test "somme" = assert_eq 1 + 1, 2`). Les arguments
-  d'un résultat s'arrêtent là où l'expression s'arrêterait : à `else`,
-  `end`, `}`, `)` ou à un retour à la ligne (donc au cas suivant d'un
-  `match`). Partout ailleurs dans une expression, les parenthèses restent :
-  `x = len(xs)`, `print(len(xs))`, `1 + f(x)`.
-- Une virgule après les arguments appartient à l'appel, entre parenthèses
-  aussi : `print(if ok then print 1, 2 else 0)` donne `1, 2` à `print`.
-  Écrivez `print(1)` pour terminer l'appel avant la virgule.
-- Un bloc `do` écrit après les arguments est donné à l'appel lui-même,
-  comme dernier argument : `each xs do |x| ... end`. Un bloc `{ |x| ... }`
-  appartient à l'expression juste avant lui, comme partout.
-- `(` garde son sens : `print (1 + 2) * 3` est `print(1 + 2) * 3`.
-- `[` et `-` peuvent se lire de deux façons. Comme en Ruby, un `[` après une
-  espace (`print [1 2]`), et un `-` après une espace mais juste avant un
-  nombre ou un nom (`print -1`), commencent les arguments, **sauf si le code
-  donne une valeur à ce nom** : avec `=` (`x = 5`, `f = fn(v) = v`,
-  `[a b] = xs`), comme paramètre d'une fonction ou d'un bloc, ou dans un
-  motif de `match` (les noms avant `=` ou `->` sur leur ligne comptent).
-  Alors `x -1` est `x - 1` et `xs [0]` est `xs[0]`, comme toujours, dans un
-  résultat aussi. Sans
-  espace avant (`x-1`, `xs[0]`), ou avec une espace après le `-` (`x - 1`),
-  ce n'est jamais un appel. La valeur peut être donnée n'importe où dans le
-  fichier, même à un paramètre d'une autre fonction : quand le nom est une
-  fonction là où il est écrit (`montre [1 2]` avec `fn montre(xs)` et,
-  ailleurs, `fn autre(montre)`), le vérificateur avertit (W011) et montre où
-  le nom reçoit sa valeur ; écrivez les parenthèses, `montre([1 2])`, pour
-  l'appeler.
-- Parmi les arguments, une espace sépare les valeurs, comme dans une liste
-  ([3.16](#316-sans-virgules--une-espace-sépare-les-valeurs)) : `print x -1`
-  donne `x` et `-1` à `print`, `print x - 1` donne `9`.
-- `rythme fmt` garde le choix de l'auteur, avec ou sans parenthèses, et
-  écrit les autres lectures comme ce qu'elles sont : `x - 1`, `xs[0]`.
+**Avant Rythme 3.0**, une fonction pouvait aussi être donnée sous forme de
+**bloc** Ruby, écrit après l'appel : `xs.map do |x| x * 2 end`,
+`xs.filter { |x| x > 2 }`, `f(xs) do |x| ... end`. Les blocs ont été
+retirés dans 3.0 : chacun est l'erreur E028, et `rythme fix` met la
+fonction entre les parenthèses (`xs |> map(fn(x) = x * 2)`,
+`f(xs fn(x) ...)`) et écrit un bloc donné à `each` sous forme de boucle
+`for`.
 
 ```rythme
-fn saluer(nom salut) = print("#{salut}, #{nom} !")
-saluer "Ada" "Bonjour"
-print "somme :" [1 2 3].sum
-print -1
-print [1 2]
-x = 10
-xs = [7 8]
-print x - 1
-print xs[0]
-print x -1 xs [0]
-[1 2].each do |n| print n * 10 end
-each ["a" "b"] do |s|
-  print s.upper s.len
-end
+xs = [1 2 3]
+print(xs.map do |x| x * 2 end)
 ```
 
 ```text
-Bonjour, Ada !
-somme : 6
--1
-[1 2]
-9
-7
-10 -1 [7 8] [0]
-10
-20
-A 1
-B 1
-```
-
-Dans des résultats :
-
-```rythme
-fn saluer(nom) = print "Bonjour, #{nom} !"
-fn verifier(ok) = if ok then print "oui" else print "non"
-fn titre(nom) =
-  match nom
-    "Dr " + reste -> print "docteur" reste
-    _ -> print nom
-  end
-saluer "Ada"
-verifier 1 > 2
-titre "Dr Grace"
-titre "Alan"
-[1 2].each { |n| print n * 10 }
-montrer = fn(v) = print "v :" v
-montrer(3)
-x = 10
-print(if x > 5 then x - 1 else 0)
-```
-
-```text
-Bonjour, Ada !
-non
-docteur Grace
-Alan
-10
-20
-v : 3
-9
-```
-
-Un nom qui reçoit une valeur avec `=` est une valeur, même quand il contient
-une fonction :
-
-```rythme
-double = fn(v) = v * 2
-print double(4)
-double -3
-```
-
-```text
-erreur[E005]: impossible d'utiliser `-` avec Function et Int
- --> sample.ry:3:8
+erreur[E028]: `.map` appelle une fonction : c'est retiré dans Rythme 3.0
+ --> 30-bloc.ry:2:9
   |
-3 | double -3
-  |        ^ Function - Int 3
+2 | print(xs.map do |x| x * 2 end)
+  |         ^^^^ écrivez `value |> map(...)`
   |
-  = aide: `double -x` soustrait ici ; pour appeler `double`, écrivez `double(-x)` (un appel sans parenthèses commence une instruction ou un résultat, comme une branche de `if` ou le corps après le `=` d'une fonction, et son nom ne reçoit pas de valeur avec `=` ni comme paramètre)
-  = en savoir plus : `rythme explain E005`
+  = note: Rythme 3.0 a une seule façon d'écrire chaque chose ; `rythme fix` réécrit ceci pour vous
+  = aide: un `.` lit un champ (`personne.nom`) ; pour donner une valeur à une fonction, utilisez `|>` : `xs |> filter(is_even) |> sum`, ou appelez-la : `sum(xs)`
+  = en savoir plus : `rythme explain E028`
+
+erreur[E028]: un bloc `do |x| ... end` a été retiré dans Rythme 3.0
+ --> 30-bloc.ry:2:14
+  |
+2 | print(xs.map do |x| x * 2 end)
+  |              ^^ un bloc
+  |
+  = note: Rythme 3.0 a une seule façon d'écrire chaque chose ; `rythme fix` réécrit ceci pour vous
+  = aide: donnez la fonction entre les parenthèses de l'appel : `xs |> map(fn(x) = x * 2)`
+  = en savoir plus : `rythme explain E028`
+
+```
+
+### 3.15 Les appels ont toujours des parenthèses
+
+Un appel met toujours ses arguments entre parenthèses, même quand il n'y en
+a qu'un ou aucun : `print("Bonjour")`, `print(x y)`, `today()`.
+`await tache` ([4.11](#411-tâches--async-fn-et-await)) est le seul appel qui
+s'écrit sans elles.
+
+**Avant Rythme 3.0**, une instruction pouvait appeler une fonction sans
+parenthèses, comme en Ruby : `print "Bonjour"`, `print x y`,
+`assert_eq a b`. C'est retiré dans 3.0 : c'est l'erreur E028, et
+`rythme fix` ajoute les parenthèses (`print("Bonjour")`, `print(x y)`).
+
+```rythme
+nom = "Ada"
+print "Bonjour, {nom} !"
+```
+
+```text
+erreur[E028]: un appel sans parenthèses a été retiré dans Rythme 3.0
+ --> sample.ry:2:1
+  |
+2 | print "Bonjour, {nom} !"
+  | ^^^^^ écrivez `print(...)`
+  |
+  = note: Rythme 3.0 a une seule façon d'écrire chaque chose ; `rythme fix` réécrit ceci pour vous
+  = aide: un appel met toujours ses arguments entre parenthèses : `print("Bonjour")`, `print(x y)`
+  = en savoir plus : `rythme explain E028`
+
 ```
 
 ### 3.16 Sans virgules : une espace sépare les valeurs
 
 Comme en REBOL, les virgules entre les éléments d'un crochet peuvent être
 omises : `[1 2 3]` est `[1, 2, 3]`, `f(a b)` est `f(a, b)`, `{nom: "Ada" age:
-36}` est `{nom: "Ada", age: 36}`, et un appel sans parenthèses accepte
-`print x y`. Cela marche partout où des éléments se suivent : les listes, les
-arguments d'un appel, les enregistrements, les paramètres d'une fonction ou
-d'un bloc (`fn aire(l h)`, `do |acc x|`), les motifs (`[premier ..reste]`,
+36}` est `{nom: "Ada", age: 36}`. Cela marche partout où des éléments se
+suivent : les listes, les arguments d'un appel, les enregistrements, les
+paramètres d'une fonction (`fn aire(l h)`, `fn(acc x)`), les motifs (`[premier ..reste]`,
 `Rect(l h)`), les types (`Result(Int Text)`, `{nom: Text age: Int}`) et les
 champs d'une variante.
 
@@ -1829,12 +1776,12 @@ xs = [3 1 2]
 p = {nom: "Ada" age: 36}
 fn area(w h) = w * h
 print(len(xs) area(2 3) p.nom)
-print [[1 2] [3 4]] {..p age: 37}
+print([[1 2] [3 4]] {..p age: 37})
 fn total([]) = 0
 fn total([x ..rest]) = x + total(rest)
-print total(xs) xs.map(fn(x) = x * 10)
+print(total(xs) map(xs fn(x) = x * 10))
 n = 10
-print "n:" n [n - 1] [n -1] [0 ..xs] max(3 -1)
+print("n:" n [n - 1] [n -1] [0 ..xs] max(3 -1))
 ```
 
 ```text
@@ -1854,10 +1801,6 @@ entre parenthèses (`[f (x)]`, sûrement un appel), et une espace qui sépare
 deux valeurs dans un crochet dont les autres éléments sont séparés par des
 virgules (`[x -1, 2]`).
 
-Après un appel sans parenthèses, ce qui suit est un argument de plus, avec
-ou sans virgule : `[fn(v) = print v 2]` est une seule fonction, qui donne
-`v` et `2` à `print` ; écrivez `print(v)` pour finir l'appel.
-
 **Avant Rythme 2.2.** Rythme 2.1 lisait un crochet d'abord avec ses
 virgules, et sans elles seulement quand cela échouait : `[1 -2]` était
 `[-1]`, `[x -1]` était `[x - 1]`, `max(3 -1)` était `max(2)`, `[[1] [2]]` un
@@ -1876,10 +1819,10 @@ end
 
 `for x in xs do ... end` exécute son corps une fois pour chaque élément de
 `xs`, dans l'ordre, pour ce que fait le corps : afficher, écrire un fichier,
-dessiner. C'est `each(xs fn(x) ... end)` ([6](#6-bibliothèque-standard))
-écrit autrement : rien ne change hors de la boucle, un nom qui reçoit une
-valeur dans le corps appartient au corps, et la boucle donne `()`, comme
-`each`. Pour calculer une valeur à partir d'une liste, utilisez `map`,
+dessiner. C'est la boucle de Rythme : `each(xs f)`
+([6](#6-bibliothèque-standard)) fait la même chose pour une fonction `f`
+déjà écrite. Rien ne change hors de la boucle, un nom qui reçoit une valeur
+dans le corps appartient au corps, et la boucle donne `()`, comme `each`. Pour calculer une valeur à partir d'une liste, utilisez `map`,
 `filter`, `fold` ou `sum` ; pour s'arrêter avant la fin, `find`,
 `take_while` ou une fonction récursive. Il n'y a pas de `while`, ni de
 `break`, ni de `continue` (E001 explique quoi écrire à la place).
@@ -2276,7 +2219,7 @@ c'est :
 - la partie droite d'un `and` ou d'un `or` en position terminale, quand cette
   partie droite est un appel.
 
-Une étape `x |> f(a)` et un appel de méthode `x.f(a)` sont des appels. Un
+Une étape `x |> f(a)` est un appel. Un
 appel qui sert d'argument, d'opérande (`n * fact(n - 1)`), de condition, ou
 qui est suivi de `?`, n'est pas en position terminale.
 
@@ -2495,8 +2438,9 @@ s'appelle trop profondément s'arrête aussitôt avec E014, sans simplifier. Les
 dépendent que de la graine et de la place de l'appel dans son fichier : chaque
 lancement, sur chaque machine, essaie les mêmes valeurs ;
 `rythme test --seed N` en essaie d'autres. La propriété peut aussi venir en
-dernier, comme un bloc (voir [3.14](#314-blocs-donnés-aux-appels)) :
-`check_all(ints(0 9)) { |x| x * 0 == 0 }`.
+dernier, ce qui se lit mieux quand elle est longue (voir
+[3.14](#314-fonctions-données-aux-appels)) :
+`check_all(ints(0 9) fn(x) = x * 0 == 0)`.
 
 Les générateurs sont des enregistrements, fabriqués par `ints(min max)`
 (nombres entiers, de -1000 à 1000 sans arguments), `floats(min max)`
@@ -2697,7 +2641,7 @@ fn nom(parametre: Type, ...) -> Type = ...
 nom: Type = valeur
 type Nom = Variante(champ: Type, ...) | ...
 type Nom(a, b) = Variante(champ: a, ...) | ...
-xs.map do |x: Type| ... end
+fn(parametre: Type, ...) = ...
 ```
 
 Rythme trouve les types tout seul (voir
@@ -2707,8 +2651,8 @@ code : `rythme check` (et chaque exécution, qui vérifie d'abord) les vérifie
 alors. L'exécution d'un programme ne les regarde jamais : en retirer un ne
 change rien.
 
-- **Où** : après un paramètre d'une fonction, d'une fonction anonyme ou d'un
-  bloc (`|x: Int|`) ; après un nom qui reçoit une valeur (`total: Float =
+- **Où** : après un paramètre d'une fonction ou d'une fonction anonyme
+  (`xs |> map(fn(x: Int) = x * 2)`) ; après un nom qui reçoit une valeur (`total: Float =
   0.0`) ou un motif entre crochets (`[a, b]: List(Int) = xs`), qui reçoit
   alors sa valeur tout de suite ; après un champ d'une variante
   (`Cercle(rayon: Float)`) ; et après les paramètres d'une fonction pour son
@@ -2728,8 +2672,8 @@ change rien.
 - **Ce que fait le vérificateur** : une valeur qui a sûrement un autre type
   est E027, là où elle est donnée : la valeur d'un nom, un argument (le
   message nomme le paramètre et montre son type), le résultat d'une fonction
-  ou ce que son `?` peut renvoyer, une valeur donnée à un bloc dont le
-  paramètre a un type. Un nombre entier n'est pas un `Float` (écrivez
+  ou ce que son `?` peut renvoyer, une valeur donnée à une fonction anonyme
+  dont le paramètre a un type. Un nombre entier n'est pas un `Float` (écrivez
   `2.0`). Un type qui n'existe pas, ou qui prend un mauvais nombre de types
   (`List(Int Text)`), est aussi E027, avec le nom Rythme de `int`,
   `String`, `Array`... Comme partout dans le vérificateur, une valeur dont
@@ -2741,7 +2685,7 @@ change rien.
   constructeur ont leurs types écrits dans les motifs. Cela marche aussi à
   travers les fichiers donnés à `use`.
 - Un `:` collé au type après le premier paramètre (`fn f(x:Int)`,
-  `do |x:Int|`) commence un type, comme après une `,` ; ailleurs `nom:mot`
+  `fn(x:Int) = ...`) commence un type, comme après une `,` ; ailleurs `nom:mot`
   reste un [symbole](#214-symbol) (`puts:ok`) : un nom et son type
   s'écrivent donc `total: Float`.
 - `rythme fmt` les écrit `l: Int`, `-> Int`, `{nom: Text}` ; le survol du
@@ -2763,7 +2707,7 @@ fn premier(xs: List(a)) -> a = xs[0]
 formes: List(Forme) = [Cercle(1.0) Rect(2.0 3.0)]
 total: Float = formes |> map(aire) |> sum
 print(round(total 2) premier(["a" "b"]))
-print([1 2 3].map do |n: Int| n * 10 end)
+print([1 2 3] |> map(fn(n: Int) = n * 10))
 ```
 
 ```text
@@ -2922,7 +2866,7 @@ fn en_liste(t: Arbre(a)) -> List(a) = match t
   Noeud(g v d) -> en_liste(g) + [v] + en_liste(d)
 end
 
-arbre = [5 2 8 1].fold(Feuille) do |t x| inserer(t x) end
+arbre = [5 2 8 1] |> fold(Feuille fn(t x) = inserer(t x))
 print(en_liste(arbre) arbre.valeur)
 help(Noeud)
 ```
@@ -3168,6 +3112,9 @@ Le vérificateur trouve :
 - les noms, types, constructeurs et champs définis deux fois, et les noms
   donnés deux fois dans un motif (E011) ;
 - `?` hors d'une fonction (E016) ;
+- les façons d'écrire retirées dans Rythme 3.0 (E028), dont une fonction
+  appelée après un `.` sur une valeur qui n'a sûrement pas ce champ
+  (`xs.sum`) ;
 - les lignes dont la valeur est perdue (E024), `_` utilisé comme valeur et
   les possibilités de motifs qui donnent des noms (E001) ;
 - les noms locaux inutilisés (W001), les cas oubliés (W002), les fonctions
@@ -3325,7 +3272,7 @@ avertissement[W005]: il n'existe pas de fonction nommée `taille`
 13 | print([1 2].taille())
    |             ^^^^^^ inconnue
    |
-   = note: `valeur.taille(...)` appelle `taille(valeur, ...)`, ou le champ `taille` d'un enregistrement
+   = note: `valeur.taille(...)` appelle le champ `taille` d'un enregistrement ; pour donner une valeur à la fonction `taille`, écrivez `valeur |> taille(...)`
    = aide: en Rythme, cela s'appelle `len`
 
 ✓ 53-avertissements.ry : aucune erreur, 5 avertissement(s)
@@ -3407,7 +3354,7 @@ minuscules.
 
 | Code | Nom | Quand |
 |------|-----|-------|
-| E001 | Erreur de syntaxe | le code ne suit pas la grammaire : une parenthèse ou un `then` manquant, des accolades pour un bloc, un mot-clé d'un autre langage, des comparaisons enchaînées, `_` utilisé comme valeur, `{nom, ..autres}`, une expression trop longue ou imbriquée trop profondément... |
+| E001 | Erreur de syntaxe | le code ne suit pas la grammaire : une parenthèse ou un `then` manquant, des accolades pour un bloc (`if x { ... }`), un mot-clé d'un autre langage, des comparaisons enchaînées, `_` utilisé comme valeur, `{nom, ..autres}`, une expression trop longue ou imbriquée trop profondément... |
 | E002 | Texte jamais fermé | un `"` ou une `{` dans un texte n'est jamais fermé |
 | E003 | Nom inconnu | un nom ou un constructeur qui n'est pas défini à cet endroit, une valeur utilisée avant sa définition, ou un nom privé (`_nom`) d'un autre fichier |
 | E004 | Mauvais nombre d'arguments | un appel ou un motif de constructeur avec trop ou trop peu de valeurs ; des définitions d'une même fonction avec des nombres de paramètres différents |
@@ -3426,7 +3373,7 @@ minuscules.
 | E017 | Problème de fichier | un fichier illisible ou introuvable, un dossier donné à la place d'un fichier, des fichiers qui s'utilisent en cercle, ou `input()` à la fin de l'entrée |
 | E018 | Caractère inattendu | un caractère ou un nombre qui n'a pas de sens ici (`'`, `&`, `2x`, `...`, `++`, une séquence d'échappement inconnue, un sosie comme `×` ou un caractère invisible copié depuis un document) |
 | E019 | `if` sans `else` | un `if` sans `else` |
-| E020 | Il manque `end` | une fonction, un `test`, un `match` ou un bloc `do` jamais fermé |
+| E020 | Il manque `end` | une fonction (nommée ou anonyme), un `test`, un `match`, un `for` ou un bloc `do` jamais fermé |
 | E021 | Programme arrêté par `fail` | `fail(message)` a été appelé |
 | E022 | Conversion impossible | `int(t)` ou `float(t)` sur un texte qui n'est pas un nombre |
 | E023 | Valeur invalide | une valeur de la bonne sorte mais hors de ce qui est accepté (un nombre négatif d'éléments, `min` d'une liste vide, `sqrt(-1)`, un intervalle, une liste ou un texte trop grand, un nombre entier de plus de 100000 chiffres, un code de sortie hors de 0–255...) |
@@ -3434,6 +3381,7 @@ minuscules.
 | E025 | Problème de projet ou de paquet | un `rythme.toml` ou un `rythme.lock` illisible, une dépendance non installée, ou `rythme install` qui ne peut pas en obtenir une (voir [7.7](#77-projets-et-paquets)) |
 | E026 | Regex invalide | une regex qui ne respecte pas une règle (une `(` jamais fermée, `*` sans rien à répéter, un `\q` inconnu...), ou un remplacement de `replace_all` avec un groupe qui n'existe pas |
 | E027 | Un type écrit ne correspond pas | une valeur qui a sûrement un autre type que celui écrit pour elle (`total: Float = 0`, un argument, un résultat), ou un type écrit qui n'existe pas ([4.10](#410-types-écrits)) |
+| E028 | Une façon d'écrire retirée dans Rythme 3.0 | une seconde façon d'écrire la même chose, venue de Ruby : `"#{x}"`, `unless`, un appel sans parenthèses (`print "salut"`), un bloc (`xs.map do \|x\| ... end`, `{ \|x\| ... }`) ou une fonction appelée après un point (`xs.sum`) ; `rythme fix` les réécrit en `"{x}"`, `if not`, `print("salut")`, `fn(x) = ...` et `\|>` ([3.8](#38-champs), [3.14](#314-fonctions-données-aux-appels)) |
 | W001 | Nom inutilisé | un nom local est défini mais jamais utilisé |
 | W002 | Cas oublié | un `match` ou une fonction à un paramètre ne traite pas toutes les valeurs possibles |
 | W003 | Fonction intégrée masquée | une définition du premier niveau prend le nom d'une fonction intégrée |
@@ -3444,7 +3392,7 @@ minuscules.
 | W008 | Résultat perdu | une ligne qui ne fait qu'appeler une fonction sans effet, comme `push(liste x)` : les valeurs ne changent jamais |
 | W009 | Fonction affichée | une fonction affichée dans un texte ou par `print` (`<fn nom>`) au lieu de ce qu'elle donne |
 | W010 | Intervalles qui se chevauchent | un motif d'intervalle a des nombres en commun avec un intervalle d'un cas ou d'une définition placé avant lui : ils vont toujours au premier |
-| W011 | Indice ou soustraction au lieu d'un appel | `montre [1 2]` ou `montre -1` commence une instruction là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction ([3.15](#315-appels-sans-parenthèses)) |
+| W011 | Indice ou soustraction au lieu d'un appel | `montre [1 2]` ou `montre -1` commence une instruction là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction, pas un appel ; écrivez `montre([1 2])` ([3.15](#315-les-appels-ont-toujours-des-parenthèses)) |
 | W012 | Une espace entre des valeurs | hors d'une liste ou des arguments d'un appel, `x -1` soustrait, `xs [0]` est un indice et `f (x)` un appel, bien qu'ils ressemblent à deux valeurs ; dans une liste, `[f (x)]` donne une fonction et une valeur, et une espace sépare deux valeurs dans un crochet qui utilise des virgules (`[x -1, 2]` fait trois valeurs) ([3.16](#316-sans-virgules--une-espace-sépare-les-valeurs)) |
 
 ---
@@ -3464,8 +3412,8 @@ détail de chaque fonction.
 **Conventions.**
 
 - La donnée vient en premier : `map(liste f)`, `split(texte separateur)`,
-  `put(enregistrement nom valeur)`. C'est ce qui fait marcher `|>` et les
-  appels en style méthode : `liste |> map(f)`, `liste.map(f)`.
+  `put(enregistrement nom valeur)`. C'est ce qui fait marcher `|>` :
+  `liste |> map(f)` vaut `map(liste f)`.
 - Les fonctions ne modifient jamais leurs arguments ; elles renvoient de
   nouvelles valeurs.
 - Une fonction qui peut ne rien trouver renvoie une Option ; une fonction qui
@@ -4332,7 +4280,7 @@ Les fonctions qui faisaient ce qu'une autre façon fait déjà ont été retiré
 
 | Retiré | Écrire |
 |---|---|
-| `each_with_index` | `enumerate(xs).each do \|[i x]\| ... end` |
+| `each_with_index` | `for [i x] in enumerate(xs) do ... end` |
 | `has` | `contains` |
 | `rest` | `drop(xs 1)` |
 | `is_positive` | `x > 0` |
@@ -4342,19 +4290,24 @@ Les fonctions qui faisaient ce qu'une autre façon fait déjà ont été retiré
 | `count_by` | `tally(map(xs f))` |
 | `std_dev` | `stats(xs).std_dev` |
 
-Avec les appels de méthode et les blocs
-([3.8](#38-champs-et-appels-de-méthode), [3.14](#314-blocs-donnés-aux-appels)),
-du code Ruby n'a souvent besoin que de ces nouveaux noms :
+Le code Ruby change aussi de forme : un appel de méthode devient un appel
+ou une étape de `|>` ([3.6](#36-enchaînements-)), et un bloc une fonction
+anonyme donnée entre les parenthèses
+([3.14](#314-fonctions-données-aux-appels)) : `mots.uniq.size` vaut
+`mots |> unique |> len`, et `mots.select { |w| w.size > 3 }` vaut
+`filter(mots fn(w) = len(w) > 3)`.
 
 ```rythme
 fruits = ["poire" "figue" "banane" "figue"]
-print(fruits.unique.len fruits.filter { |w| w.len > 5 } fruits.reject { |w| w.contains("a") })
-print(fruits.first(2) fruits.last(1) fruits.count fruits.sum { |w| w.len })
-print([1 2 3].fold(0) do |acc x| acc + x end [3 1 2].sort_by { |x| -x })
+print(fruits |> unique |> len)
+print(filter(fruits fn(w) = len(w) > 5) reject(fruits fn(w) = contains(w "a")))
+print(first(fruits 2) last(fruits 1) count(fruits) sum(fruits fn(w) = len(w)))
+print(fold([1 2 3] 0 fn(acc x) = acc + x) sort_by([3 1 2] fn(x) = -x))
 ```
 
 ```text
-3 ["banane"] ["poire" "figue" "figue"]
+3
+["banane"] ["poire" "figue" "figue"]
 ["poire" "figue"] ["figue"] 4 21
 6 [3 2 1]
 ```
@@ -4935,11 +4888,10 @@ une variante par ligne ; une liste ou un enregistrement écrit sur plusieurs
 lignes finit par une virgule ; une instruction par ligne, et `end` sur sa
 propre ligne ; une ligne vide autour d'une définition écrite sur plusieurs
 lignes, et jamais deux lignes vides de suite ; chaque commentaire est gardé,
-et les commentaires en fin de lignes consécutives sont alignés ; un bloc
-donné à un appel écrit sur une ligne reste sur une ligne, avec une espace
-autour de ses parties (`xs.map do |x| x * 2 end`, `xs.map { |x| x * 2 }`),
-et sur plusieurs lignes ses instructions vont un niveau plus loin que la
-ligne de `do`. Là où le langage laisse le choix, les retours à la ligne sont gardés, et les lignes
+et les commentaires en fin de lignes consécutives sont alignés ; une
+fonction anonyme écrite sur une ligne reste sur une ligne
+(`xs |> map(fn(x) = x * 2)`), et sur plusieurs lignes ses instructions vont
+un niveau plus loin que la ligne de `fn`. Là où le langage laisse le choix, les retours à la ligne sont gardés, et les lignes
 longues sont gardées telles quelles.
 
 Avec `brouillon.ry` :
@@ -6059,18 +6011,15 @@ virgule finale est permise dans toute liste séparée par des virgules.
 ```text
 program      = { NL } { item ( NL | EOF ) } ;
 item         = type_def | test_def | use_def | statement ;
-statement    = fn_def | binding | command | expression ;
-command      = NAME [ "?" ] expression { "," { NL } expression }
-               [ "do" [ params ] block_end ] ;     (* 3.15 *)
+statement    = fn_def | binding | expression ;
 
 binding      = pattern_atom [ ":" type ] "=" expression ;
 fn_def       = "fn" NAME [ "?" ] "(" [ parameters ] ")" [ "->" type ]
                [ "if" expression ] body ;
 parameters   = parameter { "," parameter } ;
 parameter    = pattern [ ":" type ] ;
-body         = "=" result
+body         = "=" expression
              | NL block_end ;
-result       = command | expression ;              (* 3.15 *)
 block_end    = { statement NL } [ statement ] "end" ;
 type_def     = "type" CTOR [ "(" NAME { "," NAME } ")" ] "=" [ "|" ] variant { "|" variant } ;
 variant      = CTOR [ "(" [ field { "," field } ] ")" ] ;
@@ -6091,11 +6040,7 @@ product      = unary { ( "*" | "/" | "//" | "%" ) unary } ;
 unary        = "-" unary | power ;
 power        = primary { postfix } [ "**" unary ] ;
 postfix      = "(" [ arguments ] ")" | "[" expression "]" | "?"
-             | "." MEMBER [ "(" [ arguments ] ")" ] | block ;
-block        = "do" [ params ] block_end
-             | "{" params { statement NL } [ statement ] "}" ;
-params       = "|" [ block_param { "," block_param } ] "|" | "||" ;
-block_param  = pattern_atom [ ":" type ] ;
+             | "." MEMBER ;                         (* 3.8 *)
 arguments    = expression { "," expression } ;
 
 primary      = INT | FLOAT | TEXT | SYMBOL | "true" | "false" | NAME | CTOR
@@ -6103,14 +6048,14 @@ primary      = INT | FLOAT | TEXT | SYMBOL | "true" | "false" | NAME | CTOR
              | "[" [ list_item { "," list_item } ] "]"
              | "{" [ record_item { "," record_item } ] "}"
              | "fn" "(" [ parameters ] ")" [ "->" type ] body
-             | "if" expression "then" result "else" result
-             | "unless" expression "then" result "else" result
+             | "if" expression "then" expression "else" expression
              | "match" expression NL case { NL case } NL "end"
-             | "for" block_param { block_param } "in" expression "do" block_end
+             | "for" for_param { for_param } "in" expression "do" block_end
              | "do" block_end ;
 list_item    = [ ".." ] expression ;
 record_item  = ".." expression | KEY ":" expression | NAME ;
-case         = pattern [ "if" expression ] "->" result ;
+case         = pattern [ "if" expression ] "->" expression ;
+for_param    = pattern_atom [ ":" type ] ;
 
 patterns     = pattern { "," pattern } ;
 pattern      = pattern_atom { "|" pattern_atom } ;
@@ -6148,17 +6093,15 @@ Remarques :
   les règles de [1.4](#14-noms) le disent ; sinon le `?` est l'opérateur
   `postfix`. Un `NAME` suivi d'un `?` qui fait partie du nom (`majeur?`) est
   aussi un `primary`.
-- `block` : seulement après un appel, un appel de méthode, un `.` MEMBER ou
-  un NAME, avec `do` ou `{` sur la même ligne
-  ([3.14](#314-blocs-donnés-aux-appels)) ; c'est le dernier argument de
-  l'appel. `{` suivi de `|` ou `||` commence toujours un bloc, jamais un
-  enregistrement.
-- `"unless"` : le mot commence un `unless` seulement comme décrit en
-  [1.5](#15-mots-clés-et-mots-réservés) ; ailleurs c'est un NAME.
+- Les formes retirées dans Rythme 3.0 (`#{` dans un texte,
+  `unless ... then`, un appel sans parenthèses, un bloc `do |x| ... end` ou
+  `{ |x| ... }` après un appel, une fonction appelée après un `.`) ne font
+  pas partie de la grammaire : l'interpréteur les reconnaît seulement pour
+  signaler E028 et le code à écrire à la place
+  ([5.6](#56-codes-derreur-et-davertissement)).
 - `SYMBOL` : `:` suivi directement d'un nom, sauf le `:` qui suit un nom de
   champ après `{` ou `,` ([2.14](#214-symbol)), et le `:` qui suit un nom
-  (autre que `unless`) juste après `(` ou après la `|` de `do |` et `{ |`
-  (`fn f(x:Int)`, un type) ; un `?` collé au nom fait partie du symbole
+  juste après `(` (`fn f(x:Int)`, un type) ; un `?` collé au nom fait partie du symbole
   (`:pair?`), jamais l'opérateur `postfix`.
 - `binding` avec un type : une instruction qui commence par un NAME suivi
   de `:` est un nom avec son type, et `=` doit suivre le type ; après un
@@ -6174,9 +6117,12 @@ Remarques :
 - `then` et `else` peuvent être précédés de retours à la ligne ; les retours
   à la ligne sont sautés après `then`, `else`, `->`, `=` et chaque opérateur
   binaire.
-- Dans `step`, un `.MEMBER (arguments)` fait un appel de méthode dont les
-  arguments sont la valeur enchaînée suivie de `arguments` (voir
-  [3.6](#36-enchaînements-)).
+- Dans `step`, `x |> e.f(a)` appelle `e.f`, le champ `f` de
+  l'enregistrement `e` ou la fonction `f` du module `e`, avec `x` suivi de
+  `a` (voir [3.6](#36-enchaînements-)).
+- `"." MEMBER` lit un champ d'un enregistrement ou d'une variante, ou une
+  définition d'un module donné par `use` ; un appel qui le suit appelle ce
+  qu'il lit ([3.8](#38-champs)).
 - Parenthèses, blocs et autres constructions s'imbriquent sur au plus 256
   niveaux, et une expression a au plus 1000 niveaux de profondeur, chaque
   opérateur, appel, indice et champ comptant pour un (E001, voir

@@ -18,11 +18,14 @@ real output, error messages included, followed by the exit code when it
 matters. When a rule and the interpreter disagree, the interpreter is right
 and this manual has a bug.
 
-**Stability.** Rythme 1.0 was the first stable version, and Rythme 2.0 the
-first to remove things (see [6](#6-standard-library)). What this manual
-describes (the syntax, the values, the rules of evaluation, the built-in
-functions, the error and warning codes, `rythme.toml` and the commands)
-holds for every 2.x version, as the [stability
+**Stability.** Rythme 1.0 was the first stable version. Rythme 2.0 was the
+first to remove things: old names of functions (see
+[6](#6-standard-library)). Rythme 3.0 removed the second ways of writing
+the same thing, taken from Ruby, so that each thing has one way to be
+written (error E028, see [5.6](#56-error-and-warning-codes)). What this
+manual describes (the syntax, the values, the rules of evaluation, the
+built-in functions, the error and warning codes, `rythme.toml` and the
+commands) holds for every 3.x version, as the [stability
 promise](../README.md#stability-promise) says: later versions add to it,
 and anything to be removed first gives a warning for a whole minor version.
 The wording of the messages shown in the examples may still improve; their
@@ -133,7 +136,7 @@ Since `?` is also the operator that stops on `None` or `Err`
 `?` (no space between them) is one name ending with `?`
 
 - after `fn` (`fn adult?(p)`), or when `(` directly follows the `?`
-  (`adult?(ada)`, `ada.adult?(...)`);
+  (`adult?(ada)`);
 - otherwise, when a function of that name is defined with `fn` in the same
   file, or when it is one of the names removed in Rythme 2.0 (`even?`,
   `empty?`... see [6](#6-standard-library)), so that its error names the
@@ -148,8 +151,9 @@ other names keep working.
 ```rythme
 fn adult?(person) = person.age >= 18
 ada = {name: "Ada" age: 36}
-print(adult?(ada) ada.adult? is_even(4) [1 2].contains(2) [].is_empty)
-print([1 2 3 4].filter(is_even))
+print(adult?(ada) is_even(4) contains([1 2] 2) is_empty([]))
+print(ada |> adult?)
+print([1 2 3 4] |> filter(is_even))
 fn first_double(xs)
   x = first(xs)?             # `first` is not followed by `(`: the operator
   Some(x * 2)
@@ -158,7 +162,8 @@ print(first_double([5]) first_double([]))
 ```
 
 ```text
-true true true true true
+true true true true
+true
 [2 4]
 Some(10) None
 ```
@@ -175,11 +180,10 @@ use
 They cannot be used as names. They can be used as **field names**, after a dot
 or before `:` in a record (`r.type`, `{type: 1}`), but not in the short form
 `{type}`. `as` is not a keyword: it means something only after the path of
-a `use` (`use geometry as geo`). `unless` is not a keyword either: it starts
-`unless condition then a else b` ([3.9](#39-if)) only when the start of a
-value follows it on the same line (a name, a number, a text, a symbol,
-`not`, `if`, `match`, `fn`, or a bracket after a space); `unless(x)` and
-`unless[0]`, without a space, use a value named `unless`. `async` and
+a `use` (`use geometry as geo`). `unless` is not a keyword either: the Ruby
+form `unless condition then a else b` was removed in Rythme 3.0 (E028,
+`rythme fix` writes `if not condition then a else b`); anywhere else,
+`unless` is a name like any other. `async` and
 `await` are not keywords either ([4.11](#411-tasks-async-fn-and-await)):
 `async` starts an `async fn` only right before `fn` and a function name, and
 `await` is the built-in function `await`, which can also be written without
@@ -209,7 +213,7 @@ digit (`0b12`, `0x`) is error E018.
 
 **Decimal numbers (Float)** have digits on both sides of the point (`3.14`,
 `2.0`), an exponent (`1e3`, `1.5e-3`, `6.02E23`), or both. `.5` and `5.` are
-not numbers; `5.max(3)` is a method call on the Int 5 (see 3.8). `_` is
+not numbers: `5.max` is error E028 ([3.8](#38-fields)). `_` is
 allowed in the integer and decimal parts but not in the exponent. A Float
 literal too large to represent becomes `inf`.
 
@@ -255,8 +259,9 @@ expression, shown as `print` would show it (texts without quotes). Any
 expression is allowed, including records and other texts; braces inside it
 are matched, and new lines inside the braces are ignored. An empty `{}` is an
 error (E001). To write a literal `{`, use `\{`. A `}` that does not close an
-interpolation is an ordinary character (`\}` is also accepted). As in Ruby,
-`#{expression}` is the same as `{expression}`; `\#{` writes `#{` as it is.
+interpolation is an ordinary character (`\}` is also accepted). The Ruby
+form `#{expression}` was removed in Rythme 3.0 (E028, `rythme fix` writes
+`{expression}`); `\#{` still writes `#{` as it is.
 
 Texts used as a pattern, as the name of a test or as the path of `use` must
 be plain texts, without interpolation.
@@ -269,7 +274,7 @@ print("\u{e9}t\u{e9} \u{1F3B5}")
 print("a text can span
 several lines")
 print("{ {x: 1}.x } and {"nested {name}"}")
-print("Ruby style: #{name}, #{2 * 21}, \#{name}")
+print("{name}, {2 * 21}, \#{name}")
 ```
 
 ```text
@@ -279,7 +284,7 @@ tab:	| quote: " | backslash: \ | braces: { and }
 a text can span
 several lines
 1 and nested Ada
-Ruby style: Ada, 42, #{name}
+Ada, 42, #{name}
 ```
 
 ### 1.8 Operators and punctuation
@@ -836,17 +841,20 @@ true [set() set(1 3) set(2)]
 set(() 2 "x" [1] Red Green)
 ```
 
-In the Ruby style (see [3.14](#314-blocks-given-to-calls)), `each`, `filter`
-and `reject` give a block the key and the value of each pair of a dict. Symbols and whole numbers of any size are keys like the others:
+`for k v in d do ... end` ([3.17](#317-going-through-a-list-for)) goes
+through the pairs of a dict, and `each`, `filter` and `reject` give a
+function of two parameters the key and the value of each pair
+(`filter(d fn(k v) = v > 40)`). Symbols and whole numbers of any size are
+keys like the others:
 
 ```rythme
 ages = dict([[:ada 36] [:alan 41]])
-ages.each do |name age|
+for name age in ages do
   print(name age)
 end
-print(ages.contains(:ada) ages.len ages.filter { |_ age| age > 40 })
+print(contains(ages :ada) len(ages) filter(ages fn(_ age) = age > 40))
 seen = set([10 ** 20 1 10 ** 20])
-print(seen seen.contains(1) seen.len to_json(ages))
+print(seen contains(seen 1) len(seen) to_json(ages))
 ```
 
 ```text
@@ -888,7 +896,7 @@ From the tightest binding to the loosest:
 
 | Level | Operators | Associativity |
 |-------|-----------|---------------|
-| 1 | call `f(...)`, index `x[i]`, field `x.f`, method `x.f(...)`, `?` | left to right |
+| 1 | call `f(...)`, index `x[i]`, field `x.f`, `?` | left to right |
 | 2 | `**` | right (`2 ** 3 ** 2` is `2 ** 9`); its right operand may start with `-` |
 | 3 | unary `-` | prefix (`-a * b` is `(-a) * b`; `-2 ** 2` is `-(2 ** 2)`) |
 | 4 | `*` `/` `//` `%` | left |
@@ -1014,8 +1022,9 @@ parentheses are ignored. The number of arguments must be exactly the number
 of parameters (E004; some built-ins accept a range of counts). Calling a value
 that is not a function is error E009, and so is `None()`: a constructor
 without fields is a value, not a function. There are no named arguments,
-default values or partial application. A statement, or a result such as a
-branch of `if`, may also call a function without parentheses: `print x, y` (see [3.15](#315-calls-without-parentheses)).
+default values or partial application. A call always has its parentheses
+([3.15](#315-calls-always-have-parentheses)); to give a value to a function
+step after step, use `|>` ([3.6](#36-pipes-)).
 
 ### 3.6 Pipes `|>`
 
@@ -1027,7 +1036,7 @@ function, possibly followed by its other arguments:
 | `x \|> f` | `f(x)` |
 | `x \|> f(a b)` | `f(x a b)` |
 | `x \|> r.f` | `r.f(x)`: the function stored in the field `f` of `r` |
-| `x \|> v.m(a)` | `v.m(x a)`, see [3.8](#38-fields-and-method-calls) |
+| `x \|> geometry.area(a)` | `geometry.area(x a)`: a function of a module, see [3.8](#38-fields) |
 | `x \|> fn(v) = ...` | the anonymous function applied to `x` |
 | `x \|> f?`, `x \|> f[0]`, `x \|> f(a).name` | `f(x)?`, `f(x)[0]`, `f(x a).name`: what follows the step applies to its result |
 
@@ -1081,39 +1090,37 @@ Ok(5) Err("\"two\" is not a whole number")
 
 `get(x i)` does the same but returns an Option instead of failing.
 
-### 3.8 Fields and method calls
+### 3.8 Fields
 
 `value.name` reads a field: the field of a record, or the field of a variant
 named in its `type` (`Circle(2).radius`). A missing field is error E010. The
 name after the dot may be any name, a keyword or a reserved word.
 
-`value.name(args)` is a **method-style call**:
+`value.name(args)` calls the function stored in the field `name` of a record,
+with `args` (the record itself is not passed): `calc.twice(21)`. After the
+name of a module, `.` reaches one of its definitions:
+`geometry.area(2)` calls the function `area` of the file `geometry.ry`
+([4.9](#49-modules-use)).
 
-- if `value` is a record that has a field `name`, it calls the function stored
-  in that field with `args` (the record itself is not passed);
-- otherwise it calls the function `name` visible at that place with
-  `(value, args...)`: `"hi".upper()` is `upper("hi")`, `10.max(20)` is
-  `max(10 20)`.
+A `.` does nothing else. To give a value to a function, call the function
+(`upper("hi")`, `len(xs)`) or use `|>` ([3.6](#36-pipes-)):
+`xs |> filter(is_even) |> sum`. A line that starts with `.` or with `|>`
+continues the previous line, so a long chain is written one step per line
+(blank lines and comments may come between the steps).
 
-`value.name` **without parentheses** reads the field `name` when the value
-has one (a record field, or a field of a variant); when it has none, it calls
-the function `name` with the value: `xs.sum` is `sum(xs)`, `"hi".upper` is
-`upper("hi")`, `shape.area` is `area(shape)` when `Circle` has no field
-`area`. The field always wins, so existing records keep their meaning. A
-name ending with `?` works the same way: `ada.adult?`, `xs.is_empty`. When there
-is neither a field nor a function, it is error E010.
-
-The checker warns (W005) when no function and no record field of the file has
-this name. A line that starts with `.` continues the previous line, so method
-calls can be chained over several lines, one step per line, the way Ruby
-programs are written (blank lines and comments may come between the steps).
+**Before Rythme 3.0**, a `.` could also call a function, as in Ruby:
+`xs.sum` was `sum(xs)`, `"hi".upper()` was `upper("hi")`,
+`xs.filter(is_even).map(f)` was `xs |> filter(is_even) |> map(f)`. This
+was removed in 3.0: when the value has no field of that name and a function
+has it, it is error E028, and `rythme fix` writes the `|>` (or the call).
+When no function and no record field of the file has the name either, the
+checker warns (W005): it is probably a typo.
 
 ```rythme
 type Shape = Circle(radius)
 xs = [10 20 30]
 ada = {name: "Ada" "full name": "Ada Lovelace"}
 print(xs[0] xs[-1] "été"[1] ada.name ada["full name"] Circle(2).radius)
-print("hello".upper() [3 1 2].sort() 10.max(20))
 calc = {twice: fn(x) = x * 2}
 print(calc.twice(21))                   # the function stored in the field
 print(get(xs 5))
@@ -1122,13 +1129,12 @@ print(xs[5])
 
 ```text
 10 30 t Ada Ada Lovelace 2
-HELLO [1 2 3] 20
 42
 None
 error[E007]: index 5 is out of range: the list has 3 element(s)
- --> 25-access.ry:9:10
+ --> 25-access.ry:8:10
   |
-9 | print(xs[5])
+8 | print(xs[5])
   |          ^ no element here
   |
   = help: valid indices go from 0 to 2 (or -1 for the last element)
@@ -1136,25 +1142,41 @@ error[E007]: index 5 is out of range: the list has 3 element(s)
   = more about this error: `rythme explain E007`
 ```
 
-Without parentheses, and over several lines:
+Over several lines, and a field named like a function:
 
 ```rythme
 xs = [3 1 4 1 5 9 2 6]
-print(xs.sum xs.len xs.sort.first "rythme".upper xs.unique.len)
 top = xs
-  .sort
-  .reverse
+  |> sort
+  |> reverse
   # the three largest
-  .first(3)
-print(top)
+  |> first(3)
 point = {x: 1 sum: "a field"}
-print(point.sum)                        # the field wins over the function
+print(top sum(xs) point.sum)            # `point.sum` reads the field
 ```
 
 ```text
-31 8 Some(1) RYTHME 7
-[9 6 5]
-a field
+[9 6 5] 31 a field
+```
+
+The Ruby way of calling a function:
+
+```rythme
+xs = [3 1 4]
+print(xs.sum)
+```
+
+```text
+error[E028]: `.sum` calls a function: this was removed in Rythme 3.0
+ --> 26-dot.ry:2:9
+  |
+2 | print(xs.sum)
+  |         ^^^^ write `value |> sum`
+  |
+  = note: Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you
+  = help: a `.` reads a field (`person.name`); to give a value to a function, use `|>`: `xs |> filter(is_even) |> sum`, or call it: `sum(xs)`
+  = more about this error: `rythme explain E028`
+
 ```
 
 ### 3.9 `if`
@@ -1209,14 +1231,14 @@ error[E019]: this `if` has no `else`
 When there is nothing to do in one case, give the unit value:
 `if x > 0 then print("positive") else ()`.
 
-**`unless`**, as in Ruby, is the opposite of `if`:
-`unless condition then a else b` gives `b` when the condition is true and `a`
-when it is false; it is exactly `if condition then b else a`. Like `if`, it
-always has an `else` (E019). See [1.5](#15-keywords-and-reserved-words) for
-when the word `unless` starts it.
+**`if not`** tests the opposite of a condition: `not` comes after the
+comparisons ([3.1](#31-operators-precedence-and-associativity)), so
+`if not stock > 0` is `if not (stock > 0)`. The Ruby form
+`unless condition then a else b` was removed in Rythme 3.0: it is error
+E028, and `rythme fix` writes `if not condition then a else b`.
 
 ```rythme
-fn describe(stock) = unless stock > 0 then "sold out" else "{stock} left"
+fn describe(stock) = if not stock > 0 then "sold out" else "{stock} left"
 print(describe(0) describe(3))
 ```
 
@@ -1495,7 +1517,9 @@ the one-line form extends as far right as possible. An anonymous function has
 a single definition and no guard: use `match` inside it to choose between
 cases. When it is defined by `name = fn(...) ...`, at the top level or
 inside a block, the function can call itself by `name`. A named function (`fn name(...)`) cannot be written
-inside an expression (E001).
+inside an expression (E001). An anonymous function is the only way to write
+a function without a name: Ruby blocks were removed in Rythme 3.0
+([3.14](#314-functions-given-to-calls)).
 
 ```rythme
 double = fn(x) = x * 2
@@ -1551,187 +1575,115 @@ print([0 ..xs 3] xs + [9] 1..5 5..1)
 [0 1 2 3] [1 2 9] [1 2 3 4 5] []
 ```
 
-### 3.14 Blocks given to calls
+### 3.14 Functions given to calls
 
-As in Ruby, a function can be given to a call as a **block**, written after
-the call: `do |parameters| ... end`, or `{ |parameters| ... }`. A block is
-the **last argument** of the call, and it is exactly an anonymous function:
-`xs.map do |x| x * 2 end` is `map(xs fn(x) = x * 2)`.
+A function given to another function is an argument like any other, written
+inside the parentheses of the call: the name of a function (`map(xs len)`),
+or an anonymous function ([3.12](#312-anonymous-functions)), on one line
+(`fn(x) = x * 2`) or on several lines, from `fn(x)` to its `end`.
 
-- It follows a call (`map(xs) do ... end`), a method call
-  (`xs.fold(0) do |sum, x| ... end`), a `.name` without parentheses
-  (`xs.each do |x| ... end` is `xs.each(fn(x) = ...)`), or a name
-  (`run do ... end` is `run(fn() = ...)`).
-- `do` (or `{`) must be on the line of the call; the block can then go on over
-  several lines, up to `end` (or `}`), or stay on one line.
-- The parameters go between bars, separated by commas; they may be patterns
-  (`|[key value]|`, `|{name ..}|`, `|Some(x)|`); without parameters, write
-  `do ... end` or `{ || ... }`.
-- `{ |x| ... }` is never a record: a record never starts with `|`. A block
-  written alone, not after a call, is error E001.
-- The value of the block is its last line, as in a function. The rest of the
-  chain applies to the result of the call: `xs.map do |x| x end.sum`.
+- The body of `fn(x) = ...` extends as far right as possible: give such a
+  function as the last argument (`fold(xs 0 fn(sum x) = sum + x)`), or put
+  it between parentheses.
+- Its parameters are patterns, as in any function: `fn([a b]) = a * b`,
+  `fn({name ..}) = name`; a dict gives `each`, `filter` and `reject` the key
+  and the value (`fn(k v) = ...`).
+- To do something with each element (print it, write it to a file), a `for`
+  loop ([3.17](#317-going-through-a-list-for)) is simpler than `each` with a
+  function.
 
 ```rythme
 names = ["Ada" "Grace" "Alan"]
-names.each do |name|
-  print("Hello, #{name}!")
-end
-print(names.map { |n| n.len })
-total = [1 2 3].fold(0) do |sum x|
-  sum + x
-end
-print(total [[1 2] [3 4]].map do |[a b]| a * b end)
-enumerate(names).each do |[i name]| print(i name) end
+print(names |> map(len))                      # the name of a function
+print(names |> filter(fn(n) = len(n) > 3))    # a function on one line
+total = [1 2 3] |> fold(0 fn(sum x) = sum + x)
+described = names |> map(fn(name)             # on several lines, up to `end`
+  n = len(name)
+  "{name}: {n} letters"
+end)
+print(total described)
+for [i name] in enumerate(names) do print(i name) end
 ```
 
 ```text
-Hello, Ada!
-Hello, Grace!
-Hello, Alan!
 [3 5 4]
-6 [2 12]
+["Grace" "Alan"]
+6 ["Ada: 3 letters" "Grace: 5 letters" "Alan: 4 letters"]
 0 Ada
 1 Grace
 2 Alan
 ```
 
-### 3.15 Calls without parentheses
-
-As in Ruby, a **statement** may call a function without parentheses:
-`print "Hello"` is `print("Hello")`, and `print x y` is `print(x y)`.
-
-- The statement starts with a name (`adult?` too), followed on the same line
-  by the start of its first argument: a number, a text, a symbol, a name, a
-  constructor, `true`, `false`, `not`, `if`, `match` or `fn`. The arguments
-  are expressions separated by commas, up to the end of the line; a new line
-  may follow a comma.
-- Only a statement starts this way: a line at the top level, or in a
-  function, a block or a test; or a **result**, which holds a whole
-  expression the way a statement does: a branch of `if` or `unless`
-  (`if ok then print "yes" else print "no"`), what a case of `match` gives
-  (`"Dr " + name -> print name`), and the body after the `=` of a function
-  or a test (`fn greet(n) = print "Hi #{n}"`, `fn(x) = print x`,
-  `test "sum" = assert_eq 1 + 1, 2`). The arguments of a result end where
-  the expression would: at `else`, `end`, `}`, `)` or a new line (so at the
-  next case of `match`). Anywhere else in an expression, the parentheses
-  stay: `x = len(xs)`, `print(len(xs))`, `1 + f(x)`.
-- A comma after the arguments belongs to the call, inside brackets too:
-  `print(if ok then print 1, 2 else 0)` gives `1, 2` to `print`. Write
-  `print(1)` to end the call before the comma.
-- A `do` block written after the arguments is given to the call itself, as
-  its last argument: `each xs do |x| ... end`. A `{ |x| ... }` block belongs
-  to the expression right before it, as everywhere.
-- `(` keeps its meaning: `print (1 + 2) * 3` is `print(1 + 2) * 3`.
-- `[` and `-` can be read in two ways. As in Ruby, a `[` after a space
-  (`print [1 2]`), and a `-` after a space but right before a number or a
-  name (`print -1`), start the arguments, **unless the code gives this name a
-  value**: with `=` (`x = 5`, `f = fn(v) = v`, `[a b] = xs`), as a
-  parameter of a function or a block, or in a pattern of `match` (the names
-  before `=` or `->` on their line count). Then `x -1` is `x - 1` and
-  `xs [0]` is `xs[0]`, as they always were, in a result too. Without a space before
-  (`x-1`, `xs[0]`), or with a space after the `-` (`x - 1`), it is never a
-  call. The value may be given anywhere in the file, even to a parameter of
-  another function: when the name is a function where it is written
-  (`show [1 2]` with `fn show(xs)` and, elsewhere, `fn other(show)`), the
-  checker warns (W011) and shows where the name gets its value; write the
-  parentheses, `show([1 2])`, to call it.
-- Among the arguments, a space separates the values, as in a list
-  ([3.16](#316-without-commas-a-space-separates-the-values)): `print x -1`
-  gives `x` and `-1` to `print`, `print x - 1` gives `9`.
-- `rythme fmt` keeps the choice of the author, with or without parentheses,
-  and writes the other readings as what they are: `x - 1`, `xs[0]`.
+**Before Rythme 3.0**, a function could also be given as a Ruby **block**,
+written after the call: `xs.map do |x| x * 2 end`, `xs.filter { |x| x > 2 }`,
+`f(xs) do |x| ... end`. Blocks were removed in 3.0: each one is error E028,
+and `rythme fix` moves the function inside the parentheses
+(`xs |> map(fn(x) = x * 2)`, `f(xs fn(x) ...)`) and writes a block given
+to `each` as a `for` loop.
 
 ```rythme
-fn greet(name greeting) = print("#{greeting}, #{name}!")
-greet "Ada" "Hello"
-print "sum:" [1 2 3].sum
-print -1
-print [1 2]
-x = 10
-xs = [7 8]
-print x - 1
-print xs[0]
-print x -1 xs [0]
-[1 2].each do |n| print n * 10 end
-each ["a" "b"] do |s|
-  print s.upper s.len
-end
+xs = [1 2 3]
+print(xs.map do |x| x * 2 end)
 ```
 
 ```text
-Hello, Ada!
-sum: 6
--1
-[1 2]
-9
-7
-10 -1 [7 8] [0]
-10
-20
-A 1
-B 1
-```
-
-In results:
-
-```rythme
-fn greet(name) = print "Hello, #{name}!"
-fn check(ok) = if ok then print "yes" else print "no"
-fn title(name) =
-  match name
-    "Dr " + rest -> print "doctor" rest
-    _ -> print name
-  end
-greet "Ada"
-check 1 > 2
-title "Dr Grace"
-title "Alan"
-[1 2].each { |n| print n * 10 }
-show = fn(v) = print "v:" v
-show(3)
-x = 10
-print(if x > 5 then x - 1 else 0)
-```
-
-```text
-Hello, Ada!
-no
-doctor Grace
-Alan
-10
-20
-v: 3
-9
-```
-
-A name given a value with `=` is a value, even when it holds a function:
-
-```rythme
-double = fn(v) = v * 2
-print double(4)
-double -3
-```
-
-```text
-error[E005]: cannot use `-` with Function and Int
- --> sample.ry:3:8
+error[E028]: `.map` calls a function: this was removed in Rythme 3.0
+ --> 30-block.ry:2:9
   |
-3 | double -3
-  |        ^ Function - Int 3
+2 | print(xs.map do |x| x * 2 end)
+  |         ^^^^ write `value |> map(...)`
   |
-  = help: `double -x` subtracts here; to call `double`, write `double(-x)` (a call without parentheses starts a statement or a result, such as a branch of `if` or the body after the `=` of a function, and its name is not given a value with `=` or as a parameter)
-  = more about this error: `rythme explain E005`
+  = note: Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you
+  = help: a `.` reads a field (`person.name`); to give a value to a function, use `|>`: `xs |> filter(is_even) |> sum`, or call it: `sum(xs)`
+  = more about this error: `rythme explain E028`
+
+error[E028]: a block `do |x| ... end` was removed in Rythme 3.0
+ --> 30-block.ry:2:14
+  |
+2 | print(xs.map do |x| x * 2 end)
+  |              ^^ a block
+  |
+  = note: Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you
+  = help: give the function inside the parentheses of the call: `xs |> map(fn(x) = x * 2)`
+  = more about this error: `rythme explain E028`
+```
+
+### 3.15 Calls always have parentheses
+
+A call always puts its arguments between parentheses, even when there is
+only one or none: `print("Hello")`, `print(x y)`, `today()`. `await task`
+([4.11](#411-tasks-async-fn-and-await)) is the only call written without
+them.
+
+**Before Rythme 3.0**, a statement could call a function without
+parentheses, as in Ruby: `print "Hello"`, `print x y`, `assert_eq a b`.
+This was removed in 3.0: it is error E028, and `rythme fix` adds the
+parentheses (`print("Hello")`, `print(x y)`).
+
+```rythme
+name = "Ada"
+print "Hello, {name}!"
+```
+
+```text
+error[E028]: a call without parentheses was removed in Rythme 3.0
+ --> sample.ry:2:1
+  |
+2 | print "Hello, {name}!"
+  | ^^^^^ write `print(...)`
+  |
+  = note: Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you
+  = help: a call always puts its arguments between parentheses: `print("Hello")`, `print(x y)`
+  = more about this error: `rythme explain E028`
 ```
 
 ### 3.16 Without commas: a space separates the values
 
 As in REBOL, the commas between the elements of a bracket may be left out:
 `[1 2 3]` is `[1, 2, 3]`, `f(a b)` is `f(a, b)`, `{name: "Ada" age: 36}` is
-`{name: "Ada", age: 36}`, and a call without parentheses takes `print x y`.
-It works everywhere elements follow each other: lists, the arguments of a
-call, records, the parameters of a function or a block (`fn area(w h)`,
-`do |acc x|`), patterns (`[first ..rest]`, `Rect(w h)`), types
+`{name: "Ada", age: 36}`. It works everywhere elements follow each other:
+lists, the arguments of a call, records, the parameters of a function
+(`fn area(w h)`, `fn(acc x)`), patterns (`[first ..rest]`, `Rect(w h)`), types
 (`Result(Int Text)`, `{name: Text age: Int}`) and the fields of a variant.
 
 **A space separates the values.** Among elements, a `-` or a `..` after a
@@ -1752,12 +1704,12 @@ xs = [3 1 2]
 p = {name: "Ada" age: 36}
 fn area(w h) = w * h
 print(len(xs) area(2 3) p.name)
-print [[1 2] [3 4]] {..p age: 37}
+print([[1 2] [3 4]] {..p age: 37})
 fn total([]) = 0
 fn total([x ..rest]) = x + total(rest)
-print total(xs) xs.map(fn(x) = x * 10)
+print(total(xs) map(xs fn(x) = x * 10))
 n = 10
-print "n:" n [n - 1] [n -1] [0 ..xs] max(3 -1)
+print("n:" n [n - 1] [n -1] [0 ..xs] max(3 -1))
 ```
 
 ```text
@@ -1776,10 +1728,6 @@ elements, W012 also points at a function followed by a value in parentheses
 (`[f (x)]`, surely a call), and at a space that separates two values in a
 bracket whose other elements are separated by commas (`[x -1, 2]`).
 
-After a call without parentheses, what follows is one more argument, with
-or without a comma: `[fn(v) = print v 2]` is one function, which gives `v`
-and `2` to `print`; write `print(v)` to end the call.
-
 **Before Rythme 2.2.** Rythme 2.1 read a bracket with its commas first, and
 without them only when that failed: `[1 -2]` was `[-1]`, `[x -1]` was
 `[x - 1]`, `max(3 -1)` was `max(2)`, `[[1] [2]]` an index and `[xs [0]]` was
@@ -1797,9 +1745,10 @@ end
 
 `for x in xs do ... end` runs its body once for each element of `xs`, in
 order, for what the body does: printing, writing a file, drawing. It is the
-same as `each(xs fn(x) ... end)` ([6](#6-standard-library)), written another
-way: nothing changes outside the loop, a name given a value in the body
-belongs to the body, and the loop gives `()`, like `each`. To compute a
+loop of Rythme: `each(xs f)` ([6](#6-standard-library)) does the same for a
+function `f` already written. Nothing changes outside the loop, a name given
+a value in the body belongs to the body, and the loop gives `()`, like
+`each`. To compute a
 value from a list, use `map`, `filter`, `fold` or `sum`; to stop before the
 end, `find`, `take_while` or a recursive function. There is no `while`, no
 `break` and no `continue` (E001 explains what to write instead).
@@ -2178,7 +2127,7 @@ when it is:
 - the right side of an `and` or `or` in tail position, when that right side is
   a call.
 
-A pipe step `x |> f(a)` and a method call `x.f(a)` are calls. A call that is
+A pipe step `x |> f(a)` is a call. A call that is
 an argument, an operand (`n * fact(n - 1)`), a condition, or followed by `?`
 is not in tail position.
 
@@ -2387,8 +2336,8 @@ found, the value it came from and the **seed**. A property that recurses too
 deep stops at once with E014, without simplifying. The values depend only on
 the seed and on the place of the call in its file, so every run, on every
 machine, tries the same values; `rythme test --seed N` tries others. The
-property may also be given last, as a block (see
-[3.14](#314-blocks-given-to-calls)): `check_all(ints(0 9)) { |x| x * 0 == 0 }`.
+property may also be given last, which reads better when it is long (see
+[3.14](#314-functions-given-to-calls)): `check_all(ints(0 9) fn(x) = x * 0 == 0)`.
 
 The generators are records, made by `ints(min max)` (whole numbers, from
 -1000 to 1000 without arguments), `floats(min max)` (decimal numbers),
@@ -2582,7 +2531,7 @@ fn name(parameter: Type, ...) -> Type = ...
 name: Type = value
 type Name = Variant(field: Type, ...) | ...
 type Name(a, b) = Variant(field: a, ...) | ...
-xs.map do |x: Type| ... end
+fn(parameter: Type, ...) = ...
 ```
 
 Rythme finds the types by itself (see [5.5](#55-the-check-before-running)),
@@ -2591,8 +2540,8 @@ read the code: `rythme check` (and every run, which checks first) then
 verifies them. Running a program never looks at them, so removing one
 changes nothing.
 
-- **Where**: after a parameter of a function, of an anonymous function or of
-  a block (`|x: Int|`); after a name given a value (`total: Float = 0.0`) or
+- **Where**: after a parameter of a function or of an anonymous function
+  (`xs |> map(fn(x: Int) = x * 2)`); after a name given a value (`total: Float = 0.0`) or
   a bracketed pattern (`[a b]: List(Int) = xs`), which then gets its value
   right away; after a field of a variant (`Circle(radius: Float)`); and after
   the parameters of a function for its result (`fn area(r: Float) -> Float =
@@ -2610,7 +2559,8 @@ changes nothing.
 - **What the checker does**: a value that surely has another type is E027,
   where it is given: the value of a name, an argument (the message names
   the parameter and shows its type), the result of a function or what its
-  `?` may give back, a value given to a block whose parameter has a type.
+  `?` may give back, a value given to an anonymous function whose parameter
+  has a type.
   A whole number is not a `Float` (write `2.0`). A type that does not exist,
   or that takes a wrong number of types (`List(Int Text)`), is E027 too,
   with the Rythme name of `int`, `String`, `Array`... As everywhere in the
@@ -2621,7 +2571,7 @@ changes nothing.
   arguments (`first_of([1 2])` is an Int); the fields of a constructor have
   their written types in patterns. This works across files given to `use`.
 - A `:` touching the type after the first parameter (`fn f(x:Int)`,
-  `do |x:Int|`) starts a type, as after a `,`; elsewhere `name:word` stays
+  `fn(x:Int) = ...`) starts a type, as after a `,`; elsewhere `name:word` stays
   a [symbol](#214-symbol) (`puts:ok`), so a name and its type are written
   `total: Float`.
 - `rythme fmt` writes them `w: Int`, `-> Int`, `{name: Text}`; the hover of
@@ -2642,7 +2592,7 @@ fn first_of(xs: List(a)) -> a = xs[0]
 shapes: List(Shape) = [Circle(1.0) Rect(2.0 3.0)]
 total: Float = shapes |> map(area) |> sum
 print(round(total 2) first_of(["a" "b"]))
-print([1 2 3].map do |n: Int| n * 10 end)
+print([1 2 3] |> map(fn(n: Int) = n * 10))
 ```
 
 ```text
@@ -2797,7 +2747,7 @@ fn to_list(t: Tree(a)) -> List(a) = match t
   Node(l v r) -> to_list(l) + [v] + to_list(r)
 end
 
-tree = [5 2 8 1].fold(Leaf) do |t x| insert(t x) end
+tree = [5 2 8 1] |> fold(Leaf fn(t x) = insert(t x))
 print(to_list(tree) tree.value)
 help(Node)
 ```
@@ -3033,6 +2983,8 @@ The checker finds:
 - names, types, constructors and fields defined twice, and names bound twice
   in one pattern (E011);
 - `?` outside a function (E016);
+- the ways of writing removed in Rythme 3.0 (E028), among them a function
+  called after a `.` on a value that surely has no such field (`xs.sum`);
 - lines whose value is lost (E024), `_` used as a value and alternatives that
   bind names (E001);
 - unused local names (W001), forgotten cases (W002), built-in functions
@@ -3187,7 +3139,7 @@ warning[W005]: there is no function named `strlen`
 13 | print([1 2].strlen())
    |             ^^^^^^ unknown
    |
-   = note: `value.strlen(...)` calls `strlen(value, ...)`, or the field `strlen` of a record
+   = note: `value.strlen(...)` calls the field `strlen` of a record; to give a value to the function `strlen`, write `value |> strlen(...)`
    = help: in Rythme, this is called `len`
 
 ✓ 53-warnings.ry: no errors, 5 warning(s)
@@ -3265,7 +3217,7 @@ with examples; the code may be written in lowercase.
 
 | Code | Name | When |
 |------|------|------|
-| E001 | Syntax error | the code does not follow the grammar: a missing bracket or `then`, braces used for a block, a keyword from another language, chained comparisons, `_` used as a value, `{name, ..others}`, an expression too long or nested too deeply... |
+| E001 | Syntax error | the code does not follow the grammar: a missing bracket or `then`, braces used for a block (`if x { ... }`), a keyword from another language, chained comparisons, `_` used as a value, `{name, ..others}`, an expression too long or nested too deeply... |
 | E002 | Text never closed | a `"` or a `{` inside a text is never closed |
 | E003 | Unknown name | a name or constructor that is not defined at this place, a value used before its definition, or a private name (`_name`) of another file |
 | E004 | Wrong number of arguments | a call or a constructor pattern with too many or too few values; definitions of one function with different numbers of parameters |
@@ -3284,7 +3236,7 @@ with examples; the code may be written in lowercase.
 | E017 | File problem | a file that cannot be read or is not found, a folder given instead of a file, files that use each other in a circle, or `input()` at the end of the input |
 | E018 | Unexpected character | a character or a number with no meaning here (`'`, `&`, `2x`, `...`, `++`, an unknown escape sequence, a lookalike such as `×` or an invisible character copied from a document) |
 | E019 | `if` without `else` | an `if` with no `else` |
-| E020 | Missing `end` | a function, `test`, `match` or `do` block that is never closed |
+| E020 | Missing `end` | a function (named or anonymous), `test`, `match`, `for` or `do` block that is never closed |
 | E021 | Program stopped by `fail` | `fail(message)` was called |
 | E022 | Impossible conversion | `int(t)` or `float(t)` on a text that is not a number |
 | E023 | Invalid value | a value of the right kind but outside what is accepted (a negative count, `min` of an empty list, `sqrt(-1)`, a range, a list or a text too large, a whole number of more than 100000 digits, an exit code outside 0–255...) |
@@ -3292,6 +3244,7 @@ with examples; the code may be written in lowercase.
 | E025 | Project or package problem | a `rythme.toml` or `rythme.lock` that cannot be read, a dependency not installed, or `rythme install` that cannot get one (see [7.7](#77-projects-and-packages)) |
 | E026 | Invalid regex | a regex that breaks a rule (a `(` never closed, `*` with nothing to repeat, an unknown `\q`...), or a replacement of `replace_all` with a group that does not exist |
 | E027 | A written type does not fit | a value that surely has another type than the one written for it (`total: Float = 0`, an argument, a result), or a written type that does not exist ([4.10](#410-written-types)) |
+| E028 | A way of writing removed in Rythme 3.0 | a second way of writing the same thing, taken from Ruby: `"#{x}"`, `unless`, a call without parentheses (`print "hi"`), a block (`xs.map do \|x\| ... end`, `{ \|x\| ... }`) or a function called after a dot (`xs.sum`); `rythme fix` rewrites them as `"{x}"`, `if not`, `print("hi")`, `fn(x) = ...` and `\|>` ([3.8](#38-fields), [3.14](#314-functions-given-to-calls)) |
 | W001 | Unused name | a local name is defined but never used |
 | W002 | Forgotten case | a `match` or a one-parameter function does not handle every possible value |
 | W003 | Built-in function hidden | a top-level definition takes the name of a built-in function |
@@ -3302,7 +3255,7 @@ with examples; the code may be written in lowercase.
 | W008 | Result lost | a line that only calls a function without effect, like `push(list x)`: values never change |
 | W009 | Function shown | a function shown in a text or printed (`<fn name>`) instead of what it gives |
 | W010 | Ranges that overlap | a range pattern shares numbers with a range of a case or definition before it: they always go to the first one |
-| W011 | Index or subtraction instead of a call | `show [1 2]` or `show -1` starts a statement where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction ([3.15](#315-calls-without-parentheses)) |
+| W011 | Index or subtraction instead of a call | `show [1 2]` or `show -1` starts a statement where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction, not a call; write `show([1 2])` ([3.15](#315-calls-always-have-parentheses)) |
 | W012 | A space between values | outside a list or the arguments of a call, `x -1` subtracts, `xs [0]` is an index and `f (x)` a call, though they look like two values; in a list, `[f (x)]` gives a function and a value, and a space separates two values in a bracket that uses commas (`[x -1, 2]` is three values) ([3.16](#316-without-commas-a-space-separates-the-values)) |
 
 ---
@@ -3320,8 +3273,8 @@ reference for the details of each function.
 **Conventions.**
 
 - The data comes first: `map(list f)`, `split(text separator)`,
-  `put(record name value)`. This is what makes `|>` and method-style calls
-  work: `list |> map(f)`, `list.map(f)`.
+  `put(record name value)`. This is what makes `|>` work:
+  `list |> map(f)` is `map(list f)`.
 - Functions never change their arguments; they return new values.
 - A function that may find nothing returns an Option; a function that may
   fail for reasons outside the program (a text typed by a user, a file)
@@ -4136,7 +4089,7 @@ writes the new code when the shape of the call makes it exact):
 
 | Removed | Write |
 |---|---|
-| `each_with_index` | `enumerate(xs).each do \|[i x]\| ... end` |
+| `each_with_index` | `for [i x] in enumerate(xs) do ... end` |
 | `has` | `contains` |
 | `rest` | `drop(xs 1)` |
 | `is_positive` | `x > 0` |
@@ -4146,19 +4099,23 @@ writes the new code when the shape of the call makes it exact):
 | `count_by` | `tally(map(xs f))` |
 | `std_dev` | `stats(xs).std_dev` |
 
-With method calls and blocks ([3.8](#38-fields-and-method-calls),
-[3.14](#314-blocks-given-to-calls)), Ruby code often only needs these new
-names:
+Ruby code also changes its shape: a method call becomes a call or a step of
+`|>` ([3.6](#36-pipes-)), and a block an anonymous function given inside
+the parentheses ([3.14](#314-functions-given-to-calls)):
+`words.uniq.size` is `words |> unique |> len`, and
+`words.select { |w| w.size > 3 }` is `filter(words fn(w) = len(w) > 3)`.
 
 ```rythme
 fruits = ["pear" "fig" "banana" "fig"]
-print(fruits.unique.len fruits.filter { |w| w.len > 3 } fruits.reject { |w| w.contains("a") })
-print(fruits.first(2) fruits.last(1) fruits.count fruits.sum { |w| w.len })
-print([1 2 3].fold(0) do |acc x| acc + x end [3 1 2].sort_by { |x| -x })
+print(fruits |> unique |> len)
+print(filter(fruits fn(w) = len(w) > 3) reject(fruits fn(w) = contains(w "a")))
+print(first(fruits 2) last(fruits 1) count(fruits) sum(fruits fn(w) = len(w)))
+print(fold([1 2 3] 0 fn(acc x) = acc + x) sort_by([3 1 2] fn(x) = -x))
 ```
 
 ```text
-3 ["pear" "banana"] ["fig" "fig"]
+3
+["pear" "banana"] ["fig" "fig"]
 ["pear" "fig"] ["fig"] 4 16
 6 [3 2 1]
 ```
@@ -4727,10 +4684,9 @@ on several lines one variant per line; a list or a record written on several
 lines ends with a comma; one statement per line, and `end` on its own line;
 a blank line around a definition written on several lines, and never two
 blank lines in a row; every comment is kept, and the comments at the end of
-consecutive lines are aligned; a block given to a call written on one line
-stays on one line, with a space around its parts (`xs.map do |x| x * 2 end`,
-`xs.map { |x| x * 2 }`), and on several lines its statements are one level
-deeper than the line of `do`. Where the language allows a choice, line
+consecutive lines are aligned; an anonymous function written on one line
+stays on one line (`xs |> map(fn(x) = x * 2)`), and on several lines its
+statements are one level deeper than the line of `fn`. Where the language allows a choice, line
 breaks are kept, and long lines are kept as written.
 
 With `messy.ry`:
@@ -5802,18 +5758,15 @@ allowed in every comma-separated list.
 ```text
 program      = { NL } { item ( NL | EOF ) } ;
 item         = type_def | test_def | use_def | statement ;
-statement    = fn_def | binding | command | expression ;
-command      = NAME [ "?" ] expression { "," { NL } expression }
-               [ "do" [ params ] block_end ] ;     (* 3.15 *)
+statement    = fn_def | binding | expression ;
 
 binding      = pattern_atom [ ":" type ] "=" expression ;
 fn_def       = "fn" NAME [ "?" ] "(" [ parameters ] ")" [ "->" type ]
                [ "if" expression ] body ;
 parameters   = parameter { "," parameter } ;
 parameter    = pattern [ ":" type ] ;
-body         = "=" result
+body         = "=" expression
              | NL block_end ;
-result       = command | expression ;              (* 3.15 *)
 block_end    = { statement NL } [ statement ] "end" ;
 type_def     = "type" CTOR [ "(" NAME { "," NAME } ")" ] "=" [ "|" ] variant { "|" variant } ;
 variant      = CTOR [ "(" [ field { "," field } ] ")" ] ;
@@ -5834,11 +5787,7 @@ product      = unary { ( "*" | "/" | "//" | "%" ) unary } ;
 unary        = "-" unary | power ;
 power        = primary { postfix } [ "**" unary ] ;
 postfix      = "(" [ arguments ] ")" | "[" expression "]" | "?"
-             | "." MEMBER [ "(" [ arguments ] ")" ] | block ;
-block        = "do" [ params ] block_end
-             | "{" params { statement NL } [ statement ] "}" ;
-params       = "|" [ block_param { "," block_param } ] "|" | "||" ;
-block_param  = pattern_atom [ ":" type ] ;
+             | "." MEMBER ;                         (* 3.8 *)
 arguments    = expression { "," expression } ;
 
 primary      = INT | FLOAT | TEXT | SYMBOL | "true" | "false" | NAME | CTOR
@@ -5846,14 +5795,14 @@ primary      = INT | FLOAT | TEXT | SYMBOL | "true" | "false" | NAME | CTOR
              | "[" [ list_item { "," list_item } ] "]"
              | "{" [ record_item { "," record_item } ] "}"
              | "fn" "(" [ parameters ] ")" [ "->" type ] body
-             | "if" expression "then" result "else" result
-             | "unless" expression "then" result "else" result
+             | "if" expression "then" expression "else" expression
              | "match" expression NL case { NL case } NL "end"
-             | "for" block_param { block_param } "in" expression "do" block_end
+             | "for" for_param { for_param } "in" expression "do" block_end
              | "do" block_end ;
 list_item    = [ ".." ] expression ;
 record_item  = ".." expression | KEY ":" expression | NAME ;
-case         = pattern [ "if" expression ] "->" result ;
+case         = pattern [ "if" expression ] "->" expression ;
+for_param    = pattern_atom [ ":" type ] ;
 
 patterns     = pattern { "," pattern } ;
 pattern      = pattern_atom { "|" pattern_atom } ;
@@ -5890,16 +5839,14 @@ Notes:
 - `NAME [ "?" ]`: one name only when the `?` touches the name and the rules
   of [1.4](#14-names) say so; otherwise the `?` is the `postfix` operator.
   A `NAME` followed by `?` that is a name (`adult?`) is a `primary` too.
-- `block`: only after a call, a method call, a `.` MEMBER or a NAME, with
-  `do` or `{` on the same line ([3.14](#314-blocks-given-to-calls)); it is
-  the last argument of the call. `{` followed by `|` or `||` always starts a
-  block, never a record.
-- `"unless"`: the word starts an `unless` only as described in
-  [1.5](#15-keywords-and-reserved-words); elsewhere it is a NAME.
+- The forms removed in Rythme 3.0 (`#{` in a text, `unless ... then`, a
+  call without parentheses, a block `do |x| ... end` or `{ |x| ... }` after
+  a call, a function called after a `.`) are not part of the grammar: the
+  interpreter recognizes them only to report E028 and the code to write
+  instead ([5.6](#56-error-and-warning-codes)).
 - `SYMBOL`: `:` directly followed by a name, except the `:` that follows a
   field name after `{` or `,` ([2.14](#214-symbol)), and the `:` that
-  follows a name (other than `unless`) right after `(` or after the `|` of
-  `do |` and `{ |` (`fn f(x:Int)`, a type); a `?` that touches the name is
+  follows a name right after `(` (`fn f(x:Int)`, a type); a `?` that touches the name is
   part of the symbol (`:even?`), never the `postfix` operator.
 - `binding` with a type: a statement that starts with a NAME followed by
   `:` is a name with its type, and `=` must follow the type; after a
@@ -5913,8 +5860,12 @@ Notes:
   line. In blocks, `end` may follow the last statement on the same line.
 - `then` and `else` may be preceded by new lines; new lines are skipped after
   `then`, `else`, `->`, `=` and every binary operator.
-- In `step`, a `.MEMBER (arguments)` makes a method call whose arguments are
-  the piped value followed by `arguments` (see [3.6](#36-pipes-)).
+- In `step`, `x |> r.f(a)` calls `r.f`, the field `f` of the record `r` or
+  the function `f` of the module `r`, with `x` followed by `a` (see
+  [3.6](#36-pipes-)).
+- `"." MEMBER` reads a field of a record or of a variant, or a definition of
+  a module given by `use`; a call after it calls what it reads
+  ([3.8](#38-fields)).
 - Brackets, blocks and other constructs may be nested at most 256 levels
   deep, and an expression may be at most 1000 levels deep, counting each
   operator, call, index and field (E001, see

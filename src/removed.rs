@@ -95,8 +95,30 @@ pub fn pipe_error_at_run(name: crate::source::Span, fname: &str, args: bool) -> 
     d
 }
 
+/// `value.name` where the checker does not know `value`: no record of the
+/// program has a field `name`, and a function has this name, so it is
+/// probably a method chain written for Rythme 2 (W013). Its fix is a guess,
+/// applied by `rythme fix --all`.
+pub fn pipe_warning(name: crate::source::Span, fname: &str, args: bool) -> Diagnostic {
+    let value = t!("value", "valeur");
+    let written = if args { format!("{value} |> {fname}(...)") } else { format!("{value} |> {fname}") };
+    let at = crate::source::Span::new(name.file, (name.start as usize).saturating_sub(1), name.end as usize);
+    Diagnostic::warning("W013", t!("`.{fname}` probably calls the function `{fname}`", "`.{fname}` appelle probablement la fonction `{fname}`"))
+        .at(at)
+        .label(t!("write `{written}`", "écrivez `{written}`"))
+        .note(t!(
+            "a `.` only reads a field since Rythme 3.0; unless this value is a record with a field `{fname}`, the program stops here",
+            "un `.` ne lit plus qu'un champ depuis Rythme 3.0 ; sauf si cette valeur est un enregistrement avec un champ `{fname}`, le programme s'arrête ici"
+        ))
+        .help(t!(
+            "to give the value to the function, use `|>`; `rythme fix --all` writes it",
+            "pour donner la valeur à la fonction, utilisez `|>` ; `rythme fix --all` l'écrit"
+        ))
+}
+
 fn pipe_diagnostic(name: crate::source::Span, fname: &str, args: bool) -> Diagnostic {
-    let written = if args { format!("value |> {fname}(...)") } else { format!("value |> {fname}") };
+    let value = t!("value", "valeur");
+    let written = if args { format!("{value} |> {fname}(...)") } else { format!("{value} |> {fname}") };
     let at = crate::source::Span::new(name.file, (name.start as usize).saturating_sub(1), name.end as usize);
     error(
         at,

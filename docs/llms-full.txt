@@ -787,6 +787,7 @@ Every diagnostic has a stable code; `rythme explain CODE` gives the long explana
 - W010: Ranges that overlap
 - W011: Index or subtraction instead of a call
 - W012: A space between values
+- W013: A `.` that probably calls a function
 
 ## Commands for the loop
 

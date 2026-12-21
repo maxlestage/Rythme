@@ -557,7 +557,10 @@ como `assert_eq(parse_int("3") Ok(3))`"#,
         ("`{name}` is {}", "`{name}` é {}"),
         ("to read the field, write it without parentheses: `.{name}`", "para ler o campo, escreva-o sem parênteses: `.{name}`"),
         ("there is no function named `{shown}`", "não existe nenhuma função chamada `{shown}`"),
-        ("`value.{shown}(...)` calls `{shown}(value, ...)`, or the field `{shown}` of a record", "`value.{shown}(...)` chama `{shown}(value, ...)`, ou o campo `{shown}` de um registro"),
+        (
+            "`value.{shown}(...)` calls the field `{shown}` of a record; to give a value to the function `{shown}`, write `value |> {shown}(...)`",
+            "`value.{shown}(...)` chama o campo `{shown}` de um registro; para dar um valor à função `{shown}`, escreva `value |> {shown}(...)`",
+        ),
         ("`{name}` is a value, not a function", "`{name}` é um valor, não uma função"),
         ("write `{name}` without parentheses", "escreva `{name}` sem parênteses"),
         ("this record has no field `{name}`", "este registro não tem o campo `{name}`"),
@@ -567,7 +570,8 @@ como `assert_eq(parse_int("3") Ok(3))`"#,
         ("to get an Option instead of an error, use `get(record \"{name}\")`", "para receber uma Option em vez de um erro, use `get(record \"{name}\")`"),
         ("{} has no fields", "{} não tem campos"),
         ("no field `{name}` here", "nenhum campo `{name}` aqui"),
-        ("did you mean `.{best}`? (`value.{best}` calls `{best}(value)`)", "você quis dizer `.{best}`? (`value.{best}` chama `{best}(value)`)"),
+        ("did you mean the function `{best}`? Give it the value with `|>`: `value |> {best}`", "você quis dizer a função `{best}`? Dê o valor a ela com `|>`: `value |> {best}`"),
+        ("Write it with `|>`", "Escrever com `|>`"),
         ("did you mean `.{best}`? (a field of this record)", "você quis dizer `.{best}`? (um campo deste registro)"),
         ("`{c}` has no field `{name}`", "`{c}` não tem o campo `{name}`"),
         ("no variant of `{tn}` has a field `{name}`", "nenhuma variante de `{tn}` tem o campo `{name}`"),
@@ -595,7 +599,7 @@ como `assert_eq(parse_int("3") Ok(3))`"#,
         ("cannot use `{sym}` with {ln} and {rn}", "não é possível usar `{sym}` com {ln} e {rn}"),
         ("cannot use `{sym}` with {ln}", "não é possível usar `{sym}` com {ln}"),
         ("cannot use `{sym}` with {rn}", "não é possível usar `{sym}` com {rn}"),
-        ("`{name} -x` subtracts here; to call `{name}`, write `{name}(-x)` (a call without parentheses starts a statement or a result, such as a branch of `if` or the body after the `=` of a function, and its name is not given a value with `=` or as a parameter)", "`{name} -x` subtrai aqui; para chamar `{name}`, escreva `{name}(-x)` (uma chamada sem parênteses começa uma instrução ou um resultado, como um ramo de `if` ou o corpo depois do `=` de uma função, e o nome dela não recebe um valor com `=` nem como parâmetro)"),
+        ("`{name} -x` subtracts here; to call `{name}`, write `{name}(-x)`", "`{name} -x` subtrai aqui; para chamar `{name}`, escreva `{name}(-x)`"),
         ("to join two sets or two dicts, use `union(a b)`; to take one away from the other, `difference(a b)`", "para juntar dois conjuntos ou dois dicionários, use `union(a b)`; para tirar um do outro, `difference(a b)`"),
         (
             r#"to build a text with a value inside, use braces: "total: {{x}}"
@@ -1193,6 +1197,9 @@ para juntar duas listas ou dois textos, use `+`: `[1] + [2]`"#,
         ("the end of the line", "o fim da linha"),
         ("the end of the code", "o fim do código"),
         ("the keyword `{k}`", "a palavra-chave `{k}`"),
+        ("`#{{...}}` was removed in Rythme 3.0", "`#{{...}}` foi removido no Rythme 3.0"),
+        ("write the braces alone", "escreva só as chaves"),
+        (r#"a value goes inside a text between braces: "Hello {{name}}""#, r#"um valor vai dentro de um texto entre chaves: "Olá {{nome}}""#),
         // src/lsp/analysis.rs
         ("cannot read the file `{shown}`", "não é possível ler o arquivo `{shown}`"),
         ("the file `{p}` has {n} error(s)", "o arquivo `{p}` tem {n} erro(s)"),
@@ -1229,10 +1236,10 @@ mais: `rythme explain {}`"#,
         (
             r#"
 
-`value.{n}(...)` calls `{n}(value, ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`"#,
+`value.{n}` reads the field `{n}` of a record; to give a value to the function `{n}`, write `value |> {n}`"#,
             r#"
 
-`value.{n}(...)` chama `{n}(value, ...)`, ou o campo `{n}` de um registro; `value.{n}` lê o campo `{n}`, ou chama `{n}(value)`"#,
+`value.{n}` lê o campo `{n}` de um registro; para dar um valor à função `{n}`, escreva `value |> {n}`"#,
         ),
         ("the file `{p}` is not found", "o arquivo `{p}` não foi encontrado"),
         (
@@ -1394,7 +1401,10 @@ As definições dele são usadas pelo nome `{n}`: `{n}.name`"#,
         ("unexpected here: {found}", "inesperado aqui: {found}"),
         ("the statement should end before this", "a instrução deveria terminar antes disto"),
         ("to call a function, use parentheses: `{name}(...)`", "para chamar uma função, use parênteses: `{name}(...)`"),
-        ("a block `do |x| ... end` is given to a call, on its line: `names.each do |name| print(name) end`", "um bloco `do |x| ... end` é dado a uma chamada, na linha dela: `names.each do |name| print(name) end`"),
+        (
+            "to go through a list, write `for name in names do print(name) end`; to give a function, `fn(x) = ...`",
+            "para percorrer uma lista, escreva `for name in names do print(name) end`; para dar uma função, `fn(x) = ...`",
+        ),
         ("`else` must follow `if condition then value` (an `if` branch holds one expression; use `do ... end` for several lines)", "`else` deve vir depois de `if condição then valor` (um ramo de `if` contém uma expressão; use `do ... end` para várias linhas)"),
         ("put each statement on its own line", "coloque cada instrução na sua própria linha"),
         ("`{word}` can only be used at the top level of a file", "`{word}` só pode ser usado no nível mais alto de um arquivo"),
@@ -1458,12 +1468,20 @@ como `(x |> f) {sym} 1`, ou continue-o com uma função: `x |> f |> fn(v) = v {s
         ),
         ("a block must follow a call", "um bloco deve vir depois de uma chamada"),
         ("not given to a function", "não foi dado a uma função"),
-        (
-            r#"write the block on the line of the call it is given to: `xs.map do |x| x * 2 end`;
-for a function as a value, write `fn(x) = x * 2`"#,
-            r#"escreva o bloco na linha da chamada a que ele é dado: `xs.map do |x| x * 2 end`;
-para uma função como valor, escreva `fn(x) = x * 2`"#,
-        ),
+        ("a function without a name is written `fn(x) = x * 2`: `xs |> map(fn(x) = x * 2)`", "uma função sem nome se escreve `fn(x) = x * 2`: `xs |> map(fn(x) = x * 2)`"),
+        ("`unless` was removed in Rythme 3.0", "`unless` foi removido no Rythme 3.0"),
+        ("write `if not`", "escreva `if not`"),
+        (r#"write the opposite with `not`: `if not ready then "wait" else "go"`"#, r#"escreva o contrário com `not`: `if not pronto then "esperar" else "ir"`"#),
+        ("Replace with `if not`", "Substituir por `if not`"),
+        ("a call without parentheses was removed in Rythme 3.0", "uma chamada sem parênteses foi removida no Rythme 3.0"),
+        ("write `{name}(...)`", "escreva `{name}(...)`"),
+        (r#"a call always puts its arguments between parentheses: `print("Hello")`, `print(x y)`"#, r#"uma chamada sempre põe os argumentos entre parênteses: `print("Olá")`, `print(x y)`"#),
+        ("Write `{name}(...)`", "Escrever `{name}(...)`"),
+        ("a block `{{ |x| ... }}` was removed in Rythme 3.0", "um bloco `{{ |x| ... }}` foi removido no Rythme 3.0"),
+        ("a block", "um bloco"),
+        ("a block `do |x| ... end` was removed in Rythme 3.0", "um bloco `do |x| ... end` foi removido no Rythme 3.0"),
+        ("give the function inside the parentheses of the call: `xs |> map(fn(x) = x * 2)`", "dê a função entre os parênteses da chamada: `xs |> map(fn(x) = x * 2)`"),
+        ("Write the block as `fn(...)`", "Escrever o bloco com `fn(...)`"),
         ("`,` or `|`", "`,` ou `|`"),
         ("the parameters of a block go between bars: `do |name, age| ... end`", "os parâmetros de um bloco ficam entre barras: `do |name, age| ... end`"),
         ("`}}`", "`}}`"),
@@ -1702,6 +1720,24 @@ Thumbs.db
         ),
         ("src/greeting.ry", "src/saudacao.ry"),
         ("tests/greeting_test.ry", "tests/saudacao_test.ry"),
+        // src/removed.rs
+        ("Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you", "o Rythme 3.0 tem uma só forma de escrever cada coisa; `rythme fix` reescreve isto para você"),
+        (
+            "this value has no field `{fname}`; Rythme 3.0 has one way to write each thing: a function is given a value with `|>`",
+            "este valor não tem o campo `{fname}`; o Rythme 3.0 tem uma só forma de escrever cada coisa: um valor é dado a uma função com `|>`",
+        ),
+        ("`.{fname}` calls a function: this was removed in Rythme 3.0", "`.{fname}` chama uma função: isso foi removido no Rythme 3.0"),
+        ("write `{written}`", "escreva `{written}`"),
+        ("`.{fname}` probably calls the function `{fname}`", "`.{fname}` provavelmente chama a função `{fname}`"),
+        (
+            "a `.` only reads a field since Rythme 3.0; unless this value is a record with a field `{fname}`, the program stops here",
+            "desde o Rythme 3.0 um `.` só lê um campo; a não ser que este valor seja um registro com um campo `{fname}`, o programa para aqui",
+        ),
+        ("to give the value to the function, use `|>`; `rythme fix --all` writes it", "para dar o valor à função, use `|>`; `rythme fix --all` o escreve"),
+        (
+            "a `.` reads a field (`person.name`); to give a value to a function, use `|>`: `xs |> filter(is_even) |> sum`, or call it: `sum(xs)`",
+            "um `.` lê um campo (`person.name`); para dar um valor a uma função, use `|>`: `xs |> filter(is_even) |> sum`, ou chame-a: `sum(xs)`",
+        ),
         // src/repl.rs
         ("usage: :explain CODE, like :explain E003   (codes: {})", "uso: :explain CÓDIGO, como :explain E003   (códigos: {})"),
         (":help for help, :quit to leave", ":help para ajuda, :quit para sair"),
@@ -1765,7 +1801,7 @@ ou escreva uma função recursiva. Veja `rythme help functional`."#,
         ("to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`", "para juntar dois registros, escreva `{{..a, ..b}}`: os campos de `b` substituem os de `a`; para dois dicionários ou dois conjuntos, `union(a b)`"),
         ("write `unwrap_or(get(x key) default)`: the value, or the default if it is missing", "escreva `unwrap_or(get(x key) default)`: o valor, ou o valor padrão se ele faltar"),
         ("compute the average with `sum(list) / len(list)`", "calcule a média com `sum(list) / len(list)`"),
-        ("`n.times do |i| ... end` is written `(0..n - 1).each do |i| ... end`", "`n.times do |i| ... end` se escreve `(0..n - 1).each do |i| ... end`"),
+        ("`n.times do |i| ... end` is written `for i in 0..n - 1 do ... end`", "`n.times do |i| ... end` se escreve `for i in 0..n - 1 do ... end`"),
         ("to use another file, write `use other_file`, then `other_file.name`", "para usar outro arquivo, escreva `use other_file`, depois `other_file.name`"),
         ("there is no `new`: build values directly, like `{{name: \"Ada\"}}` or `Circle(2.0)`", "não existe `new`: crie os valores diretamente, como `{{name: \"Ada\"}}` ou `Circle(2.0)`"),
         ("values never change in Rythme: build a new value instead", "os valores nunca mudam no Rythme: crie um novo valor em vez disso"),
@@ -1932,7 +1968,7 @@ corrigi-lo. `rythme explain E003` explica um código de erro em detalhe."#,
 Values
   42   -7   1_000_000            whole numbers (Int), of any size
   3.14   2.0                     decimal numbers (Float)
-  "hello"   "total: {x}"         texts (Text); {...} (or #{...}) inserts a value
+  "hello"   "total: {x}"         texts (Text); {...} inserts a value
   true   false                   booleans (Bool)
   :ok   :error                   symbols (Symbol): a name used as a value
   [1 2 3]                        lists; commas are optional, as in REBOL
@@ -1951,11 +1987,10 @@ Operators
   + - * /   // (whole division)   % (remainder)   ** (power)
   == != < <= > >=   and   or   not
   x |> f(y)                      same as f(x y): steps from left to right
-  x.f(y)                         also the same as f(x y)
-  x.f                            the field f of x; if x has none, f(x): xs.sum
-  xs                             a chain may go on, each line starting with .
-    .filter(is_even)
-    .sum
+  xs                             the steps may go on, each line starting with |>
+    |> filter(is_even)
+    |> sum
+  person.name                    the field name of a record
 
 Functions
   fn double(x) = x * 2           on one line, with =
@@ -1963,19 +1998,16 @@ Functions
     message = "Hello {name}"
     print(message)               the last line gives the result
   end
-  fn(x) = x + 1                  an anonymous function
-  fn adult?(p) = p.age >= 18     a name may end with ? (see rythme help ruby)
-
-Blocks: a function given as the last argument of a call
-  xs.map do |x| x * 2 end        same as map(xs fn(x) = x * 2)
-  xs.each do |x|                 on several lines, finished by `end`
+  fn(x) = x + 1                  a function without a name
+  xs |> map(fn(x) = x * 2)       given to another function
+  fn(x)                          on several lines, finished by `end`
     print(x)
   end
-  xs.filter { |x| x > 2 }        with braces
+  fn adult?(p) = p.age >= 18     a name may end with ?
 
 Conditions (every if has an else)
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
-  unless x > 0 then "small" else "big"     the opposite of if
+  if not ready then "wait" else "go"
 
 Choosing by shape
   match list
@@ -2016,7 +2048,7 @@ Comments
 Valores
   42   -7   1_000_000            números inteiros (Int), de qualquer tamanho
   3.14   2.0                     números decimais (Float)
-  "olá"   "total: {x}"           textos (Text); {...} (ou #{...}) insere um valor
+  "olá"   "total: {x}"           textos (Text); {...} insere um valor
   true   false                   booleanos (Bool)
   :ok   :error                   símbolos (Symbol): um nome usado como valor
   [1 2 3]                        listas; as vírgulas são opcionais, como no REBOL
@@ -2035,11 +2067,10 @@ Operadores
   + - * /   // (divisão inteira)   % (resto)   ** (potência)
   == != < <= > >=   and   or   not
   x |> f(y)                      o mesmo que f(x y): etapas da esquerda para a direita
-  x.f(y)                         também o mesmo que f(x y)
-  x.f                            o campo f de x; se x não tiver, f(x): xs.sum
-  xs                             uma cadeia pode continuar, cada linha começando com .
-    .filter(is_even)
-    .sum
+  xs                             as etapas podem continuar, cada linha
+    |> filter(is_even)           começando com |>
+    |> sum
+  person.name                    o campo name de um registro
 
 Funções
   fn dobro(x) = x * 2            em uma linha, com =
@@ -2047,19 +2078,16 @@ Funções
     mensagem = "Olá {nome}"
     print(mensagem)              a última linha dá o resultado
   end
-  fn(x) = x + 1                  uma função anônima
-  fn adult?(p) = p.age >= 18     um nome pode terminar com ? (veja rythme help ruby)
-
-Blocos: uma função dada como último argumento de uma chamada
-  xs.map do |x| x * 2 end        o mesmo que map(xs fn(x) = x * 2)
-  xs.each do |x|                 em várias linhas, terminado por `end`
+  fn(x) = x + 1                  uma função sem nome
+  xs |> map(fn(x) = x * 2)       dada a outra função
+  fn(x)                          em várias linhas, terminada por `end`
     print(x)
   end
-  xs.filter { |x| x > 2 }        com chaves
+  fn adult?(p) = p.age >= 18     um nome pode terminar com ?
 
 Condições (todo if tem um else)
   if x > 0 then "positivo" else if x == 0 then "zero" else "negativo"
-  unless x > 0 then "pequeno" else "grande"     o contrário de if
+  if not pronto then "esperar" else "ir"
 
 Escolher pela forma
   match list
@@ -2418,7 +2446,7 @@ Dicts never change: functions give a new one, quickly (in O(log n))
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f receives the key and the value
-  ages.each do |name age| print(name age) end   # filter and reject too
+  for name age in ages do print(name age) end   # filter and reject too
   union(a b)                    # both; for a key in both, b's value wins
 
 A set holds values without repetition, in order.
@@ -2447,7 +2475,7 @@ Os dicionários nunca mudam: as funções dão um novo, rapidamente (em O(log n)
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
   filter(ages fn(name age) = age > 40)   # f recebe a chave e o valor
-  ages.each do |name age| print(name age) end   # filter e reject também
+  for name age in ages do print(name age) end   # filter e reject também
   union(a b)                    # os dois; para uma chave nos dois, ganha o valor de b
 
 Um conjunto guarda valores sem repetição, em ordem.
@@ -3195,11 +3223,11 @@ The style
       type Shape =
         | Circle(radius)
         | Rect(width height)
-  - no commas between elements, as in REBOL: [1 2]   f(a b)   print x y;
+  - no commas between elements, as in REBOL: [1 2]   f(a b)   print(x y);
     a space separates them: [x -1] is two values, [x - 1] one
-  - a block written on one line stays on one line:
-      xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
-    on several lines, its statements go one level deeper than `do`
+  - a function written on one line stays on one line:
+      xs |> map(fn(x) = x * 2)
+    on several lines, its statements go one level deeper than `fn`
   - one statement per line (no `;`), and `end` on its own line
   - a blank line around a definition written on several lines; never two
     blank lines in a row
@@ -3232,11 +3260,11 @@ O estilo
       type Shape =
         | Circle(radius)
         | Rect(width height)
-  - sem vírgulas entre os elementos, como no REBOL: [1 2]   f(a b)   print x y;
+  - sem vírgulas entre os elementos, como no REBOL: [1 2]   f(a b)   print(x y);
     um espaço os separa: [x -1] são dois valores, [x - 1] um só
-  - um bloco escrito em uma linha fica em uma linha:
-      xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
-    em várias linhas, as instruções dele vão um nível mais fundo que `do`
+  - uma função escrita em uma linha fica em uma linha:
+      xs |> map(fn(x) = x * 2)
+    em várias linhas, as instruções dela vão um nível mais fundo que `fn`
   - uma instrução por linha (sem `;`), e `end` em uma linha própria
   - uma linha em branco em volta de uma definição escrita em várias linhas;
     nunca duas linhas em branco seguidas
@@ -3445,34 +3473,52 @@ ou RYTHME_LANG o escolha: rythme --lang pt lsp"#,
         (
             r#"COMING FROM RUBY
 
-Rythme reads like Ruby, but its values never change: no mutation, no nil,
-no exceptions. What you know from Ruby mostly works:
+Rythme keeps Ruby's ease, with one way to write each thing, and values that
+never change: no mutation, no nil, no exceptions.
 
   names = ["Ada" "Grace" "Alan"]
-  names.each do |name|
-    print "Hello, #{name}!"
+  for name in names do
+    print("Hello, {name}!")
   end
 
   [1 2 3 4 5 6]
-    .filter(is_even)
-    .map { |x| x * x }
-    .sum                         # 56
+    |> filter(is_even)
+    |> map(fn(x) = x * x)
+    |> sum                       # 56
 
   fn adult?(person) = person.age >= 18
-  kind = unless adult?(ada) then :minor else :adult
+  kind = if adult?(ada) then :adult else :minor
 
 The same as in Ruby
-  calls           print "hi"   print x y   assert_eq total 42
-                  (at the start of a statement or a result; see below)
-  blocks          xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
-                  a block is a function: the same as fn(x) = x * 2
-  method calls    xs.sum   name.upper   xs.first(2)   xs.contains(3)
   names with ?    fn adult?(p) = ...   adult?(ada)
   symbols         :ok   :error (compared with ==, used in match)
-  texts           "Hello #{name}" (or "Hello {name}"); "\#{" writes #{
-  unless          unless cond then a else b
+  for             for x in xs do ... end
+  texts           "Hello {name}"
 
-The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new ones)
+Ruby                                Rythme
+  puts "hi"                           print("hi")
+  xs.map do |x| x * 2 end             xs |> map(fn(x) = x * 2)
+  xs.select { |x| x > 2 }             xs |> filter(fn(x) = x > 2)
+  xs.each do |x| ... end              for x in xs do ... end
+  xs.sum   name.upcase                xs |> sum   upper(name)
+  "Hello #{name}"                     "Hello {name}"
+  unless done then a else b           if not done then a else b
+  x += 1                              x2 = x + 1 (a new name)
+  nil                                 None, and Some(x) for a value
+  raise / rescue                      Err(message) and Ok(x), passed on with ?
+  case x when ... end                 match x ... end, one case per line
+  class                               records {name: "Ada"} and types
+  { ada: 36 }                         dict([[:ada 36]]) or {ada: 36}
+
+Rythme 3.0 removed the Ruby ways it accepted until then (blocks, method
+chains, calls without parentheses, unless, #{}): each one is an error
+(E028) that shows what to write, and `rythme fix` rewrites them.
+
+A `.` after a value reads one of its fields (person.name) or a function
+of a module (geometry.area(2)), nothing else: to give a value to a
+function, use |>.
+
+The Ruby names removed in Rythme 2.0 (rythme fix writes the new ones)
   puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
   odd? → is_odd, length → len, size → len, upcase → upper, downcase → lower,
   strip → trim, include? → contains, start_with? → starts_with,
@@ -3488,48 +3534,6 @@ The Ruby names of Rythme 1, removed in Rythme 2.0 (rythme fix writes the new one
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
   subset? → is_subset, disjoint? → is_disjoint, warn → print_error.
-
-What is different
-  parentheses     a call inside an expression needs them: x = len(xs),
-                  not x = len xs
-  no mutation     no x += 1: give the new value a new name, total2 = total + 1
-  no nil          a missing value is None, a present one Some(x)
-  no exceptions   errors are values, Ok(x) or Err(message), passed on with ?
-  if and unless   always have an else: they give a value; no `return`, the
-                  last line of a function is its result
-  no classes      records {name: "Ada"} and types: type Shape = Circle(r) | Square(s)
-  for x in xs     the same, with do: for x in xs do ... end
-  no while        map, filter, fold, or a function that calls itself
-  case/when       match value ... end, one case per line: pattern -> result
-  hashes          dict([[:ada 36]]) (keys of any kind, symbols too), or
-                  records {name: "Ada" age: 36}
-
-Calls without parentheses
-  A statement that starts with a name, followed on its line by the start of
-  a value (a number, a text, a symbol, a name, a constructor, not, if,
-  match, fn), is a call: print x y is print(x y). A do block after the
-  arguments is given to the call: each xs do |x| ... end. Like Ruby, a [ or
-  a - after a space, without a space after the -, starts the arguments too
-  (print [1 2], print -1), except when the code gives the name a value (with
-  =, as a parameter or in a pattern): then x -1 is x - 1 and xs [0] is
-  xs[0], as before. `rythme fmt` writes those as x - 1 and xs[0].
-
-  A result may start the same way: a branch of if or unless, a case of
-  match, the body after the = of a function or a test. Its arguments end
-  at else, end, }, ) or the end of the line:
-
-  fn greet(name) = print "Hello, #{name}!"
-  fn check(ok) = if ok then print "yes" else print "no"
-  match name
-    "Dr " + rest -> print "doctor", rest
-    _ -> print name
-  end
-  xs.each { |x| print x }
-
-How x.name works
-  x.name reads the field `name` of a record; when x has no such field, it
-  calls the function `name` with x: xs.sum is sum(xs), xs.first(2) is
-  first(xs 2). A chain may go on over several lines, each starting with `.`.
 
 When ? is part of a name
   adult?(ada), fn adult?(p): right after a name, before `(`. adult? without
@@ -3537,34 +3541,52 @@ When ? is part of a name
   is the ? that stops on None or Err, and (value)? always is."#,
             r#"VINDO DO RUBY
 
-O Rythme se lê como Ruby, mas os seus valores nunca mudam: sem mutação, sem nil,
-sem exceções. O que você sabe de Ruby funciona quase sempre:
+O Rythme mantém a facilidade do Ruby, com uma só forma de escrever cada
+coisa, e valores que nunca mudam: sem mutação, sem nil, sem exceções.
 
   names = ["Ada" "Grace" "Alan"]
-  names.each do |name|
-    print "Hello, #{name}!"
+  for name in names do
+    print("Hello, {name}!")
   end
 
   [1 2 3 4 5 6]
-    .filter(is_even)
-    .map { |x| x * x }
-    .sum                         # 56
+    |> filter(is_even)
+    |> map(fn(x) = x * x)
+    |> sum                       # 56
 
   fn adult?(person) = person.age >= 18
-  kind = unless adult?(ada) then :minor else :adult
+  kind = if adult?(ada) then :adult else :minor
 
 Igual ao Ruby
-  chamadas        print "hi"   print x y   assert_eq total 42
-                  (no início de uma instrução ou de um resultado; veja abaixo)
-  blocos          xs.map do |x| x * 2 end      xs.map { |x| x * 2 }
-                  um bloco é uma função: o mesmo que fn(x) = x * 2
-  métodos         xs.sum   name.upper   xs.first(2)   xs.contains(3)
   nomes com ?     fn adult?(p) = ...   adult?(ada)
   símbolos        :ok   :error (comparados com ==, usados em match)
-  textos          "Hello #{name}" (ou "Hello {name}"); "\#{" escreve #{
-  unless          unless cond then a else b
+  for             for x in xs do ... end
+  textos          "Hello {name}"
 
-Os nomes Ruby do Rythme 1, removidos no Rythme 2.0 (rythme fix escreve os novos)
+Ruby                                Rythme
+  puts "hi"                           print("hi")
+  xs.map do |x| x * 2 end             xs |> map(fn(x) = x * 2)
+  xs.select { |x| x > 2 }             xs |> filter(fn(x) = x > 2)
+  xs.each do |x| ... end              for x in xs do ... end
+  xs.sum   name.upcase                xs |> sum   upper(name)
+  "Hello #{name}"                     "Hello {name}"
+  unless done then a else b           if not done then a else b
+  x += 1                              x2 = x + 1 (um novo nome)
+  nil                                 None, e Some(x) para um valor
+  raise / rescue                      Err(message) e Ok(x), repassados com ?
+  case x when ... end                 match x ... end, um caso por linha
+  class                               registros {name: "Ada"} e tipos
+  { ada: 36 }                         dict([[:ada 36]]) ou {ada: 36}
+
+O Rythme 3.0 removeu as formas do Ruby que aceitava até então (blocos,
+cadeias de métodos, chamadas sem parênteses, unless, #{}): cada uma é um
+erro (E028) que mostra o que escrever, e `rythme fix` as reescreve.
+
+Um `.` depois de um valor lê um dos campos dele (person.name) ou uma
+função de um módulo (geometry.area(2)), nada mais: para dar um valor a uma
+função, use |>.
+
+Os nomes Ruby removidos no Rythme 2.0 (rythme fix escreve os novos)
   puts → print, to_s → text, to_i → int, to_f → float, even? → is_even,
   odd? → is_odd, length → len, size → len, upcase → upper, downcase → lower,
   strip → trim, include? → contains, start_with? → starts_with,
@@ -3580,48 +3602,6 @@ Os nomes Ruby do Rythme 1, removidos no Rythme 2.0 (rythme fix escreve os novos)
   permutation → permutations, transform_values → map_values,
   transform_keys → map_keys, each_pair → each, to_h → dict,
   subset? → is_subset, disjoint? → is_disjoint, warn → print_error.
-
-O que é diferente
-  parênteses      uma chamada dentro de uma expressão precisa deles: x = len(xs),
-                  não x = len xs
-  sem mutação     sem x += 1: dê um novo nome ao novo valor, total2 = total + 1
-  sem nil         um valor ausente é None, um presente é Some(x)
-  sem exceções    os erros são valores, Ok(x) ou Err(message), repassados com ?
-  if e unless     sempre têm um else: eles dão um valor; sem `return`, a
-                  última linha de uma função é o seu resultado
-  sem classes     registros {name: "Ada"} e tipos: type Shape = Circle(r) | Square(s)
-  for x in xs     igual, com do: for x in xs do ... end
-  sem while       map, filter, fold, ou uma função que chama a si mesma
-  case/when       match value ... end, um caso por linha: padrão -> resultado
-  hashes          dict([[:ada 36]]) (chaves de qualquer tipo, símbolos também), ou
-                  registros {name: "Ada" age: 36}
-
-Chamadas sem parênteses
-  Uma instrução que começa com um nome, seguido na mesma linha do início de um
-  valor (um número, um texto, um símbolo, um nome, um construtor, not, if,
-  match, fn), é uma chamada: print x y é print(x y). Um bloco do depois dos
-  argumentos é dado à chamada: each xs do |x| ... end. Como no Ruby, um [ ou
-  um - depois de um espaço, sem espaço depois do -, também começa os argumentos
-  (print [1 2], print -1), a não ser quando o código dá um valor ao nome (com
-  =, como parâmetro ou em um padrão): aí x -1 é x - 1 e xs [0] é xs[0], como
-  antes. `rythme fmt` os escreve como x - 1 e xs[0].
-
-  Um resultado pode começar da mesma forma: um ramo de if ou unless, um caso de
-  match, o corpo depois do = de uma função ou de um teste. Os argumentos dele
-  terminam em else, end, }, ) ou no fim da linha:
-
-  fn greet(name) = print "Hello, #{name}!"
-  fn check(ok) = if ok then print "yes" else print "no"
-  match name
-    "Dr " + rest -> print "doctor", rest
-    _ -> print name
-  end
-  xs.each { |x| print x }
-
-Como x.name funciona
-  x.name lê o campo `name` de um registro; quando x não tem esse campo, ele
-  chama a função `name` com x: xs.sum é sum(xs), xs.first(2) é
-  first(xs 2). Uma cadeia pode continuar por várias linhas, cada uma começando com `.`.
 
 Quando ? faz parte de um nome
   adult?(ada), fn adult?(p): logo depois de um nome, antes de `(`. adult? sem
@@ -3790,7 +3770,7 @@ says what was expected. Frequent causes:
   - a missing `)`, `]` or `,`
   - `then` or `else` missing in an `if`
   - braces { } used for a block (Rythme uses a new line and `end`)
-  - a keyword from another language (for, while, return, let, def...)
+  - a keyword from another language (while, return, let, def...)
 
 Wrong:   if x > 0 { print(x) }
 Right:   if x > 0 then print(x) else print("not positive")"#,
@@ -3801,7 +3781,7 @@ esperado. Causas frequentes:
   - falta um `)`, um `]` ou uma `,`
   - falta `then` ou `else` em um `if`
   - chaves { } usadas para um bloco (o Rythme usa uma nova linha e `end`)
-  - uma palavra-chave de outra linguagem (for, while, return, let, def...)
+  - uma palavra-chave de outra linguagem (while, return, let, def...)
 
 Errado:  if x > 0 { print(x) }
 Certo:   if x > 0 then print(x) else print("not positive")"#,
@@ -4490,20 +4470,21 @@ Para olhar os caracteres de um texto, use `chars(name)`."#,
         (
             r#"W005 — Unknown function after a dot
 
-`value.name(args)` calls the function `name(value args)`, or the field `name`
-of a record. No function has this name, and no record of the file has such a
-field: it is probably a typo.
+`value.name(args)` calls the field `name` of a record. No record of the file
+has such a field, and no function has this name either: it is probably a
+typo. (To give a value to a function, write `|>`: see E028.)
 
-Wrong:   [1 2].lenght()
-Right:   [1 2].len()"#,
+Wrong:   fn size(xs) = xs.lenght()
+Right:   fn size(xs) = xs |> len"#,
             r#"W005 — Função desconhecida depois de um ponto
 
-`value.name(args)` chama a função `name(value args)`, ou o campo `name` de um
-registro. Nenhuma função tem este nome, e nenhum registro do arquivo tem esse
-campo: provavelmente é um erro de digitação.
+`value.name(args)` chama o campo `name` de um registro. Nenhum registro do
+arquivo tem esse campo, e nenhuma função tem este nome: provavelmente é um
+erro de digitação. (Para dar um valor a uma função, escreva `|>`: veja
+E028.)
 
-Errado:  [1 2].lenght()
-Certo:   [1 2].len()"#,
+Errado:  fn size(xs) = xs.lenght()
+Certo:   fn size(xs) = xs |> len"#,
         ),
         (
             r#"W006 — Comparison always false
@@ -4710,18 +4691,62 @@ Certo:   y = x - 1
          print([f(2)])
          total = sum([a - b, c])"#,
         ),
+        (
+            r#"W013 — A `.` that probably calls a function
+
+Since Rythme 3.0, a `.` after a value reads one of its fields, nothing else:
+to give a value to a function, write `|>` (see E028). When `rythme check`
+does not know the value (a parameter, a value read from JSON...), it cannot
+be sure: a record may have a field of this name. It warns when a function
+has the name and no record of the program has such a field, and the `.`
+is followed by parentheses (`xs.map(f)`, `xs.len()`), because the program
+then stops there.
+
+Warned:  fn total(xs) = xs.sum()
+Write:   fn total(xs) = xs |> sum
+Warned:  fn names(people) = people.map(fn(p) = p.name)
+Write:   fn names(people) = people |> map(fn(p) = p.name)
+
+`rythme fix --all` writes them with `|>`. If the value really is a record
+with this field, the code is right: give the field another name, or read
+it with `get(record "sum")`."#,
+            r#"W013 — Um `.` que provavelmente chama uma função
+
+Desde o Rythme 3.0, um `.` depois de um valor lê um dos campos dele, nada
+mais: para dar um valor a uma função, escreva `|>` (veja E028). Quando o
+`rythme check` não conhece o valor (um parâmetro, um valor lido de JSON...),
+ele não pode ter certeza: um registro pode ter um campo com esse nome. Ele
+avisa quando uma função tem esse nome e nenhum registro do programa tem esse
+campo, porque o programa então para ali.
+Só quando o `.` é seguido de parênteses (`xs.map(f)`, `xs.len()`).
+
+Avisado: fn total(xs) = xs.sum()
+Escreva: fn total(xs) = xs |> sum
+Avisado: fn names(people) = people.map(fn(p) = p.name)
+Escreva: fn names(people) = people |> map(fn(p) = p.name)
+
+`rythme fix --all` os escreve com `|>`. Se o valor é mesmo um registro com
+esse campo, o código está certo: dê outro nome ao campo, ou leia-o com
+`get(record "sum")`."#,
+        ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "Define uma função: `fn name(x) = expression`, ou com o corpo nas linhas seguintes, terminado por `end`. Sem nome, `fn(x) = x * 2` é uma função anônima."),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "Antes de `fn`, no nível mais alto de um arquivo: `async fn name(x) = ...` define uma função cuja chamada a inicia na hora e dá uma Task; `await task` dá o seu resultado. As tarefas rodam ao mesmo tempo, em outros núcleos: inicie várias e depois espere por elas. `async` só é uma palavra-chave antes de `fn`; em outros lugares é um nome como qualquer outro."),
         ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "Antes de um valor: `await task` espera uma tarefa (a chamada de uma `async fn`) e dá o seu resultado, como `await(task)`. Um erro na tarefa para o programa no `await`. `await_all(tasks)` espera uma lista de tarefas."),
         ("Chooses between two values: `if condition then value else other`. Every `if` has an `else`, because an `if` always gives a value.", "Escolhe entre dois valores: `if condition then value else other`. Todo `if` tem um `else`, porque um `if` sempre dá um valor."),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "Separa a condição de um `if` do valor que ele dá quando a condição é verdadeira."),
         ("Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.", "Dá o valor de um `if` quando a condição é falsa. É sempre obrigatório; `else if` encadeia várias condições."),
-        ("The opposite of `if`: `unless condition then a else b` gives `b` when the condition is true, `a` otherwise. Like `if`, it always has an `else`.", "O contrário de `if`: `unless condition then a else b` dá `b` quando a condição é verdadeira, e `a` caso contrário. Como `if`, sempre tem um `else`."),
+        (
+            "Removed in Rythme 3.0: write the opposite with `not`, `if not condition then a else b`. `rythme fix` rewrites it.",
+            "Removido no Rythme 3.0: escreva o contrário com `not`, `if not condition then a else b`. `rythme fix` o reescreve.",
+        ),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "Escolhe de acordo com a forma de um valor: um caso por linha, `pattern -> result`, terminado por `end`. Os casos são testados em ordem, e `rythme check` avisa sobre casos esquecidos."),
         ("Closes a block: a function written on several lines, a `match`, a `for`, a `do` or a `test`.", "Fecha um bloco: uma função escrita em várias linhas, um `match`, um `for`, um `do` ou um `test`."),
         ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, for its effect (like printing), and gives `()`. Nothing changes: it is `each(list fn(x) ... end)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "Percorre uma lista, um elemento de cada vez: `for x in lista do ... end` executa o corpo para cada elemento, pelo seu efeito (como mostrar algo), e dá `()`. Nada muda: é `each(lista fn(x) ... end)`. O nome pode ser um padrão (`for [i x] in enumerate(xs)`); um dicionário dá dois nomes, a chave e o valor; um conjunto também serve."),
         ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other.", "Num laço `for`, separa os nomes daquilo que o laço percorre: `for x in lista do ... end`. Fora disso, `in` é um nome como qualquer outro."),
-        ("Groups several steps inside an expression, up to `end`. The last line gives the value. After a call, `do |x| ... end` is a block: a function given as the last argument.", "Agrupa várias etapas dentro de uma expressão, até `end`. A última linha dá o valor. Depois de uma chamada, `do |x| ... end` é um bloco: uma função dada como último argumento."),
+        (
+            "Groups several steps inside an expression, up to `end`. The last line gives the value. It also opens the body of a `for` loop.",
+            "Agrupa várias etapas dentro de uma expressão, até `end`. A última linha dá o valor. Também abre o corpo de um laço `for`.",
+        ),
         ("Defines your own type and its variants. Each variant is a constructor, with or without fields.", "Define o seu próprio tipo e as suas variantes. Cada variante é um construtor, com ou sem campos."),
         ("Defines a test, next to the code. `rythme test file.ry` runs the tests of the file.", "Define um teste, ao lado do código. `rythme test arquivo.ry` executa os testes do arquivo."),
         ("Uses another file through its name: `use geometry`, then `geometry.area(2)`. The path is relative to the folder of the file that contains `use`.", "Usa outro arquivo pelo nome dele: `use geometry`, depois `geometry.area(2)`. O caminho é relativo à pasta do arquivo que contém `use`."),
@@ -4888,7 +4913,10 @@ Certo:   y = x - 1
         ("The day of the week of a date, from 1 (Monday) to 7 (Sunday), as in ISO 8601.", "O dia da semana de uma data, de 1 (segunda-feira) a 7 (domingo), como na ISO 8601."),
         ("The number of days of a month (from 1 to 12) of a year: 28 to 31.", "O número de dias de um mês (de 1 a 12) de um ano: de 28 a 31."),
         ("Does the year have a 29 February? Every 4 years, except every 100 years, except every 400 years.", "O ano tem um 29 de fevereiro? A cada 4 anos, exceto a cada 100 anos, exceto a cada 400 anos."),
-        ("Checks that a property holds for many values made by a generator (100, or `cases`): the function is called with each value and must give `true` (or `()`, `Some(...)`, `Ok(...)`). When a value makes it false or stops it with an error, that value is simplified as much as possible (shrinking) and shown, with the seed that made it: the same values come back on every run. The property may also come last, as a block: `check_all(ints()) { |x| x + 0 == x }`.", "Verifica que uma propriedade vale para muitos valores criados por um gerador (100, ou `cases`): a função é chamada com cada valor e deve dar `true` (ou `()`, `Some(...)`, `Ok(...)`). Quando um valor a torna falsa ou a para com um erro, esse valor é simplificado o máximo possível (shrinking) e mostrado, com a semente que o gerou: os mesmos valores voltam a cada execução. A propriedade também pode vir por último, como um bloco: `check_all(ints()) { |x| x + 0 == x }`."),
+        (
+            "Checks that a property holds for many values made by a generator (100, or `cases`): the function is called with each value and must give `true` (or `()`, `Some(...)`, `Ok(...)`). When a value makes it false or stops it with an error, that value is simplified as much as possible (shrinking) and shown, with the seed that made it: the same values come back on every run. The property may also come last: `check_all(ints() fn(x) = x + 0 == x)`.",
+            "Verifica que uma propriedade vale para muitos valores criados por um gerador (100, ou `cases`): a função é chamada com cada valor e deve dar `true` (ou `()`, `Some(...)`, `Ok(...)`). Quando um valor a torna falsa ou a para com um erro, esse valor é simplificado o máximo possível (shrinking) e mostrado, com a semente que o gerou: os mesmos valores voltam a cada execução. A propriedade também pode vir por último: `check_all(ints() fn(x) = x + 0 == x)`.",
+        ),
         ("A list of `n` values (10 if not given) made by a generator, to see what `check_all` will try.", "Uma lista de `n` valores (10 se não for dado) criados por um gerador, para ver o que `check_all` vai testar."),
         ("A generator of whole numbers from `min` to `max` (from -1000 to 1000 if not given), often near 0 and at the edges. A failing number is simplified towards 0.", "Um gerador de números inteiros de `min` a `max` (de -1000 a 1000 se não forem dados), muitas vezes perto de 0 e nas bordas. Um número que falha é simplificado em direção a 0."),
         ("A generator of decimal numbers from `min` to `max` (from -1000.0 to 1000.0 if not given).", "Um gerador de números decimais de `min` a `max` (de -1000.0 a 1000.0 se não forem dados)."),
@@ -8916,6 +8944,48 @@ Os tipos escritos são opcionais: tirar um nunca muda o que um programa faz.
 Mais: `rythme help types`."#,
         ),
         (
+            r#"E028 — A way of writing removed in Rythme 3.0
+
+Rythme 3.0 has one way to write each thing. The other ways, borrowed from
+Ruby, were removed; each one gives this error, which shows what to write,
+and `rythme fix file.ry` rewrites them all.
+
+Removed:  "Hello #{name}"                Write:  "Hello {name}"
+Removed:  unless done then a else b      Write:  if not done then a else b
+Removed:  print "hi"   print x y         Write:  print("hi")   print(x y)
+Removed:  xs.map do |x| x * 2 end        Write:  xs |> map(fn(x) = x * 2)
+Removed:  xs.filter { |x| x > 2 }        Write:  xs |> filter(fn(x) = x > 2)
+Removed:  xs.sum   xs.filter(is_even)    Write:  xs |> sum   xs |> filter(is_even)
+          name.upper                             upper(name)
+
+A function without a name is always `fn(x) = ...` (or `fn(x)`, its lines,
+then `end`); a call always has parentheses; to pass a value from step to
+step, use `|>`. A `.` after a value reads one of its fields (`person.name`)
+or a function of a module (`geometry.area(2)`): nothing else.
+
+More: `rythme help syntax`."#,
+            r#"E028 — Uma forma de escrever removida no Rythme 3.0
+
+O Rythme 3.0 tem uma só forma de escrever cada coisa. As outras, vindas do
+Ruby, foram removidas; cada uma dá este erro, que mostra o que escrever, e
+`rythme fix arquivo.ry` reescreve todas.
+
+Removido:  "Olá #{nome}"                  Escreva:  "Olá {nome}"
+Removido:  unless feito then a else b     Escreva:  if not feito then a else b
+Removido:  print "oi"   print x y         Escreva:  print("oi")   print(x y)
+Removido:  xs.map do |x| x * 2 end        Escreva:  xs |> map(fn(x) = x * 2)
+Removido:  xs.filter { |x| x > 2 }        Escreva:  xs |> filter(fn(x) = x > 2)
+Removido:  xs.sum   xs.filter(is_even)    Escreva:  xs |> sum   xs |> filter(is_even)
+           nome.upper                               upper(nome)
+
+Uma função sem nome é sempre `fn(x) = ...` (ou `fn(x)`, as linhas dela,
+depois `end`); uma chamada sempre tem parênteses; para passar um valor de
+etapa em etapa, use `|>`. Um `.` depois de um valor lê um dos campos dele
+(`pessoa.nome`) ou uma função de um módulo (`geometria.area(2)`): nada mais.
+
+Mais: `rythme help syntax`."#,
+        ),
+        (
             r#"TYPES WRITTEN IN THE CODE (optional)
 
 Rythme finds the types by itself. You may also write them where they help
@@ -8923,7 +8993,7 @@ to read the code; `rythme check` then verifies them (E027):
   fn area(width: Int height: Int) -> Int = width * height
   total: Float = 0.0
   type Shape = Circle(radius: Float) | Rect(width: Float, height: Float)
-  [1 2].map do |n: Int| n * 2 end
+  [1 2] |> map(fn(n: Int) = n * 2)
 
 The types
   Int  Float  Text  Bool  Unit  Symbol
@@ -8963,7 +9033,7 @@ ajudam a ler o código; `rythme check` então os verifica (E027):
   fn area(largura: Int altura: Int) -> Int = largura * altura
   total: Float = 0.0
   type Forma = Circulo(raio: Float) | Ret(largura: Float, altura: Float)
-  [1 2].map do |n: Int| n * 2 end
+  [1 2] |> map(fn(n: Int) = n * 2)
 
 Os tipos
   Int  Float  Text  Bool  Unit  Symbol
@@ -10605,7 +10675,8 @@ veja `rythme completions --help`"#),
         ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"não existe `make`: escreva diretamente um registro, como `{{nome: "Ada", idade: 36}}`, ou uma cópia alterada, `{{..pessoa, idade: 37}}`"#),
         ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"escreva `get(lista i)`: uma Option, com as posições contadas a partir de 0 (`get(xs 1)` é o segundo elemento); `xs[1]` para o programa se ele faltar"#),
         ("`rythme help builtins` lists every built-in function, and `help(f)` explains one", r#"`rythme help builtins` lista todas as funções embutidas, e `help(f)` explica uma"#),
-        (r#"COMING FROM REBOL
+        (
+            r#"COMING FROM REBOL
 
 REBOL showed that a language can be small and still do a lot: a few words
 that say what they do, one word to read a file or a web page, values that
@@ -10623,7 +10694,7 @@ The same as in REBOL
   questions                     is_empty file_exists is_some is_none
                                 is_even is_odd (a question gives true or false)
   symbols                       :ok, like 'ok in REBOL (a word as a value)
-  blocks without commas         [1 2 3], f(a b), print a b, {name: "Ada" age: 36};
+  blocks without commas         [1 2 3], f(a b), print(a b), {name: "Ada" age: 36};
                                 first, last, reverse, sort, unique (first and
                                 last give an Option)
   help                          help(map), rythme help map; rythme help
@@ -10648,7 +10719,7 @@ What is written differently
                                 it always has an else
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
-  foreach x xs [...]            for x in xs do ... end, or xs.each(f)
+  foreach x xs [...]            for x in xs do ... end, or each(xs f)
   f a b                         f(a b), or f a b at the start of a line
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
@@ -10660,7 +10731,8 @@ What is written differently
                                 expressions (rythme help regex)
 
 Operators follow the rules of mathematics, not the order of the line:
-1 + 2 * 3 is 7 (REBOL gives 9). Write (1 + 2) * 3 for 9."#, r#"VINDO DO REBOL
+1 + 2 * 3 is 7 (REBOL gives 9). Write (1 + 2) * 3 for 9."#,
+            r#"VINDO DO REBOL
 
 O REBOL mostrou que uma linguagem pode ser pequena e fazer muito: poucas
 palavras que dizem o que fazem, uma só palavra para ler um arquivo ou uma
@@ -10678,7 +10750,7 @@ Igual ao REBOL
   perguntas                     is_empty file_exists is_some is_none
                                 is_even is_odd (uma pergunta dá true ou false)
   símbolos                      :ok, como 'ok no REBOL (uma palavra como valor)
-  blocos sem vírgulas           [1 2 3], f(a b), print a b, {nome: "Ada" idade: 36};
+  blocos sem vírgulas           [1 2 3], f(a b), print(a b), {nome: "Ada" idade: 36};
                                 first, last, reverse, sort, unique (first e
                                 last dão uma Option)
   a ajuda                       help(map), rythme help map; rythme help
@@ -10703,7 +10775,7 @@ O que se escreve de outro jeito
                                 sempre tem um else
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
-  foreach x xs [...]            for x in xs do ... end, ou xs.each(f)
+  foreach x xs [...]            for x in xs do ... end, ou each(xs f)
   f a b                         f(a b), ou f a b no começo de uma linha
   ; um comentário               # um comentário
   obj/campo, make object! [...] obj.campo, e os registros
@@ -10716,7 +10788,8 @@ O que se escreve de outro jeito
                                 regulares (rythme help regex)
 
 Os operadores seguem as regras da matemática, não a ordem da linha:
-1 + 2 * 3 vale 7 (o REBOL dá 9). Escreva (1 + 2) * 3 para ter 9."#),
+1 + 2 * 3 vale 7 (o REBOL dá 9). Escreva (1 + 2) * 3 para ter 9."#,
+        ),
         ("Reads a whole text from a file or from a web address (http:// or https://), as REBOL does: `Ok(text)`, or `Err(message)`. The same as `read_file` for a file and `http_get` for a web address; `write` writes it back.", r#"Lê um texto inteiro de um arquivo ou de um endereço web (http:// ou https://), como o REBOL: `Ok(texto)`, ou `Err(mensagem)`. O mesmo que `read_file` para um arquivo e `http_get` para um endereço web; `write` o escreve de volta."#),
         // src/tools.rs, src/project.rs, src/cli.rs: rythme install facile
         ("download the dependencies of the project; rythme install facile installs Facile, the web framework", "baixar as dependências do projeto; rythme install facile instala o Facile, o framework web"),
