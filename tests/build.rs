@@ -3,12 +3,15 @@
 //! like the options of rythme; `--for` is tried against a fake release
 //! served by a local HTTP server.
 
+#[cfg(unix)]
 use std::io::{BufRead, BufReader, Write};
+#[cfg(unix)]
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+#[cfg(unix)]
 use rythme::standalone::{payload_of, Payload};
 
 fn temp_dir(name: &str) -> PathBuf {
@@ -167,6 +170,7 @@ fn a_project_is_built_with_its_packages() {
 // --for: the rythme of another system, from a fake release folder.
 
 /// Serves the files under `dir` and returns the base URL.
+#[cfg(unix)]
 fn serve(dir: PathBuf) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
