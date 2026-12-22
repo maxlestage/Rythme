@@ -325,7 +325,7 @@ async function referenceFilter(browser, base, mode) {
     `${mode}: "csv" keeps the functions about CSV, and their groups`, csv);
   await page.fill("#ref-search", "sort desc");
   const two = await state();
-  check(two.shown.includes("sort_desc") && !two.shown.includes("sort"), `${mode}: every word typed must be found`, two.shown);
+  check(two.shown.includes("sort_by_desc") && !two.shown.includes("sort"), `${mode}: every word typed must be found`, two.shown);
   await page.fill("#ref-search", "zzzz");
   const none = await state();
   check(none.shown.length === 0 && none.groups.length === 0 && none.none, `${mode}: nothing matches: a message says so`, none);

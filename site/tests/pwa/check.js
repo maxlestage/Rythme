@@ -95,7 +95,7 @@ async function shareLinks(context, page, base) {
   const other = await context.newPage();
   await open(other, link);
   const opened = await other.evaluate(() => ({ code: document.getElementById("source").value, out: document.getElementById("output").textContent }));
-  check(opened.code === SHARED && opened.out.includes("[3, 6, 9]") && opened.out.includes("été, 中文"), "share: the link opens the same program, which runs", opened);
+  check(opened.code === SHARED && opened.out.includes("[3 6 9]") && opened.out.includes("été, 中文"), "share: the link opens the same program, which runs", opened);
   check((await noteShown(other)) && (await draftOf(other)) === DRAFT, "share: the draft is kept, and a notice says so");
   await other.reload();
   await ran(other);
@@ -157,7 +157,7 @@ async function shareLinks(context, page, base) {
   for (const [what, code, level] of [["the link of Share", SHARED, null], ["stored", SHARED, 0], ["fixed", SHARED, 1], ["dynamic", long, 9]]) {
     const url = level === null ? link : `${base}/fr/playground/#code=1:${zlib.deflateRawSync(Buffer.from(code), { level }).toString("base64url")}`;
     await open(old, url);
-    check((await old.$eval("#source", (e) => e.value)) === code && (await old.textContent("#output")).includes("[3, 6, 9]"), `share: without DecompressionStream, a compressed link opens (${what})`);
+    check((await old.$eval("#source", (e) => e.value)) === code && (await old.textContent("#output")).includes("[3 6 9]"), `share: without DecompressionStream, a compressed link opens (${what})`);
   }
   const plain = await share(old);
   check(plain.includes("#code=0:") && Buffer.from(plain.split("#code=0:")[1], "base64url").toString() === long, "share: without CompressionStream, Share makes a plain link", plain);
@@ -440,7 +440,7 @@ async function forAssistants(page, base) {
   await runAndRead(page, "#run");
   let got = await copy();
   const fence = (kind, text) => `\`\`\`${kind}\n${text}\n\`\`\``;
-  let expected = `${intro}\n\n\`${got.name}\`:\n\n${fence("rythme", program.trimEnd())}\n\n\`rythme run ${got.name}\`:\n\n${fence("text", "[2, 4, 6]")}\n`;
+  let expected = `${intro}\n\n\`${got.name}\`:\n\n${fence("rythme", program.trimEnd())}\n\n\`rythme run ${got.name}\`:\n\n${fence("text", "[2 4 6]")}\n`;
   check(got.text === expected && got.msg === got.ui.aiCopied && got.expanded === "true" && !got.row, "offline playground: Copy for AI copies the program and its output as Markdown", got);
   await setCode(page, "fn double(x) = x * 2\nprint(doubel(2))\n");
   await runAndRead(page, "#check");
@@ -591,9 +591,9 @@ async function verify(mode) {
   // The playground runs, checks, tests and formats, from the saved interpreter.
   await page.goto(`${base}/en/playground/`);
   await ran(page);
-  check(/\[1, 9, 25\]/.test(await page.$eval("#output", (e) => e.textContent)), "offline playground: the welcome program runs");
+  check(/\[1 9 25\]/.test(await page.$eval("#output", (e) => e.textContent)), "offline playground: the welcome program runs");
   await setCode(page, "fn double(x) = x * 2\nprint(map([1, 2, 3], double))\n");
-  check((await runAndRead(page, "#run")).includes("[2, 4, 6]"), "offline playground: Run");
+  check((await runAndRead(page, "#run")).includes("[2 4 6]"), "offline playground: Run");
   // A program that never stops (tail calls have no limit): Stop ends its worker, and
   // the next one, given the interpreter the page compiled, runs at once.
   await setCode(page, "fn spin(n) = spin(n + 1)\nspin(0)\n");

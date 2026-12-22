@@ -22,7 +22,7 @@ jobs:
       - name: Lint
         run: cargo clippy --all-targets -- -D warnings
       - name: Test
-        run: cargo test
+        run: cargo test --no-fail-fast
       - name: Run the examples with the release build
         shell: bash
         run: |

@@ -681,7 +681,7 @@ fn repl_names_are_those_of_the_session() {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("lib.ry");
     std::fs::write(&file, "for i in 1..2 do\n  total = i\nend\n").unwrap();
-    let out = repl(&format!("total = 1000\nuse \"{}\"\ntotal\n", file.display()));
+    let out = repl(&format!("total = 1000\nuse \"{}\"\ntotal\n", file.display().to_string().replace('\\', "/")));
     let _ = std::fs::remove_dir_all(&dir);
     assert!(out.contains("1000\n"), "{out}");
     // A value that became a function is not changed by a block anymore.

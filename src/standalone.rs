@@ -696,7 +696,7 @@ mod tests {
     #[test]
     fn files_outside_of_the_root_go_to_deps() {
         let root = Path::new("/p/app");
-        let files = [PathBuf::from("/p/app/src/main.ry"), PathBuf::from("/p/lib/util.ry"), PathBuf::from("/p/app/a:b.ry")];
+        let files = [PathBuf::from("/p/app/src/main.ry"), PathBuf::from("/p/lib/util.ry"), PathBuf::from("/p/app/a?b.ry")];
         let names = names(&files, root);
         assert_eq!(names[&files[0]], "src/main.ry");
         assert_eq!(names[&files[1]], "deps/lib/util.ry");
