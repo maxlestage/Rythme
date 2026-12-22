@@ -23,29 +23,70 @@ pub fn parse_with_layout(lexed: Lexed) -> Fallible<(Vec<Item>, Layout)> {
     let preds = Rc::new(predicates(&lexed.tokens));
     let value_spans = Rc::new(value_places(&lexed.tokens));
     let values = Rc::new(value_spans.keys().copied().collect());
-    let mut p = Parser {
-        toks: lexed.tokens,
-        pos: 0,
-        sig: vec![true],
-        docs: lexed.docs,
-        last: Span::default(),
-        depth: 0,
-        in_text: false,
-        preds,
-        values,
-        value_spans,
-        no_do: false,
-        commands: HashSet::new(),
-        command_ends: HashSet::new(),
-        jux: false,
-        layout: Layout::default(),
-    };
-    let items = p.program().map_err(|d| {
-        let mut d = ternary(&p.toks, d);
-        crate::fix::complete(&mut d);
-        d
-    })?;
-    Ok((items, p.layout))
+    let places: Rc<[lexer::Place]> = lexed.places.into();
+    // An `if` on several lines may be closed by `end` or not, so an `end` could
+    // close it or what is around it. The code is first read without any of
+    // these `end`s: a program that can be read so keeps this meaning. When it
+    // cannot, the indentation says which `if` each `end` closes, and last,
+    // every `if` on several lines is closed by one.
+    let mut worst: Option<(usize, Box<Diagnostic>)> = None;
+    for ends in [IfEnds::None, IfEnds::Indented, IfEnds::All, IfEnds::Unfinished] {
+        let mut p = Parser {
+            toks: lexed.tokens.clone(),
+            pos: 0,
+            sig: vec![true],
+            docs: lexed.docs.clone(),
+            last: Span::default(),
+            depth: 0,
+            in_text: false,
+            preds: preds.clone(),
+            values: Rc::clone(&values),
+            value_spans: Rc::clone(&value_spans),
+            no_do: false,
+            commands: HashSet::new(),
+            command_ends: HashSet::new(),
+            jux: false,
+            layout: Layout::default(),
+            places: Rc::clone(&places),
+            if_ends: ends,
+            action: None,
+        };
+        match p.program() {
+            Ok(items) => return Ok((items, p.layout)),
+            // The reading that goes the furthest is the one the author meant.
+            Err(d) if ends != IfEnds::All && worst.as_ref().is_none_or(|(at, _)| p.pos > *at) => worst = Some((p.pos, d)),
+            Err(_) => {}
+        }
+        if !lexed.tokens.iter().any(|t| t.tok == Tok::If) {
+            break;
+        }
+    }
+    let (_, d) = worst.expect("an error, since no reading works");
+    let mut d = ternary(&lexed.tokens, d);
+    crate::fix::complete(&mut d);
+    Err(d)
+}
+
+/// Which `if`s written on several lines are closed by `end`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum IfEnds {
+    None,
+    /// Those with an `end` at their own indentation, before anything else there.
+    Indented,
+    All,
+    /// Like `Indented`, and the one that the end of the code leaves open: only
+    /// to say that its `end` is missing.
+    Unfinished,
+}
+
+/// How an `if` is written, for the formatter.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct IfForm {
+    /// Its branches hold lines, up to `else` or `end`, instead of one expression.
+    pub lines: (bool, bool),
+    pub has_else: bool,
+    /// Closed by its own `end` (in a chain, the first `if` has it).
+    pub end: bool,
 }
 
 /// Marks the name that starts `e` with the place where the code gives it a
@@ -482,6 +523,12 @@ struct Parser {
     jux: bool,
     /// The brackets and their separators, for the formatter.
     layout: Layout,
+    /// Where each token is on its line (empty inside a text).
+    places: Rc<[lexer::Place]>,
+    if_ends: IfEnds,
+    /// The place of a token that starts a statement or a result: an `if` there
+    /// is an action, which may have no `else`.
+    action: Option<usize>,
 }
 
 /// What the formatter needs to know of the separators of a program: where a
@@ -492,6 +539,11 @@ pub struct Layout {
     /// implied, because the next element follows without one.
     pub implied: Vec<u32>,
     pub brackets: Vec<Bracket>,
+    /// How each `if` is written, by its place in the file.
+    pub ifs: HashMap<u32, IfForm>,
+    /// Where the last `if` on several lines without its `end` stops: at the
+    /// end of what is typed in the interactive mode, its `end` may still come.
+    pub open_if: Option<u32>,
 }
 
 /// A list of things separated by commas: `[a b]`, `f(a b)`, `{a: 1}`,
@@ -914,8 +966,8 @@ impl Parser {
             }
             (_, Tok::Else) => {
                 d = d.help(t!(
-                    "`else` must follow `if condition then value` (an `if` branch holds one expression; use `do ... end` for several lines)",
-                    "`else` doit suivre `if condition then valeur` (une branche de `if` contient une seule expression ; utilisez `do ... end` pour plusieurs lignes)"
+                    "`else` must follow `if condition then value`; on several lines, an `if` is closed by `end`, after its `else`",
+                    "`else` doit suivre `if condition then valeur` ; sur plusieurs lignes, un `if` est fermé par `end`, après son `else`"
                 ));
             }
             _ => {
@@ -1016,6 +1068,7 @@ impl Parser {
             return Ok(Stmt::Let(pat, value));
         }
         let far = self.value_elsewhere();
+        self.action = Some(self.pos);
         let mut e = self.expr().map_err(|d| far_help(d, far))?;
         mark_value_elsewhere(&mut e, far);
         match self.raw() {
@@ -1122,6 +1175,7 @@ impl Parser {
             return self.command(first);
         }
         let far = self.value_elsewhere();
+        self.action = Some(self.pos);
         let mut e = self.expr().map_err(|d| far_help(d, far))?;
         mark_value_elsewhere(&mut e, far);
         // `else name`: a value written after it without a comma would make
@@ -2562,8 +2616,8 @@ impl Parser {
             Tok::Else => {
                 let mut d = self.unexpected(t!("an expression", "une expression"));
                 d.helps.push(t!(
-                    "`else` must follow `if condition then value`; a branch holds a single expression (use `do ... end` for several lines)",
-                    "`else` doit suivre `if condition then valeur` ; une branche contient une seule expression (utilisez `do ... end` pour plusieurs lignes)"
+                    "`else` must follow `if condition then value`; on several lines, an `if` is closed by `end`, after its `else`",
+                    "`else` doit suivre `if condition then valeur` ; sur plusieurs lignes, un `if` est fermé par `end`, après son `else`"
                 ));
                 Err(d)
             }
@@ -2620,6 +2674,9 @@ impl Parser {
                         command_ends: HashSet::new(),
                         jux: false,
                         layout: Layout::default(),
+                        places: Rc::from([]),
+                        if_ends: self.if_ends,
+                        action: None,
                     };
                     let e =
                         sub.expr().and_then(
@@ -2645,9 +2702,19 @@ impl Parser {
         Ok(Expr::new(ExprKind::Template(out), span))
     }
 
-    /// `if c then a else b`, or `unless c then a else b` (the same as
-    /// `if c then b else a`).
+    /// `if c then a else b`, on one line, or on several lines closed by `end`:
+    /// each branch then holds statements. Where it is an action (a statement,
+    /// the last line of a function...), `else` may be left out. `unless c then
+    /// a else b`, removed in Rythme 3.0, is still read to say what to write.
     fn if_expr(&mut self, unless: bool) -> Fallible<Expr> {
+        let action = self.action.take() == Some(self.pos);
+        self.if_chain(unless, action, None, self.pos)
+    }
+
+    /// `action`: it may have no `else`. `chain`: the `if` after an `else`; the
+    /// first `if` of the chain, at `top`, knows if an `end` closes them all.
+    fn if_chain(&mut self, unless: bool, action: bool, chain: Option<bool>, top: usize) -> Fallible<Expr> {
+        let at = self.pos;
         let kw = self.advance();
         let word = if unless { "unless" } else { "if" };
         let cond = self.whole(|p| p.expr())?;
@@ -2662,61 +2729,247 @@ impl Parser {
             ));
             return Err(d);
         }
-        self.skip_newlines();
-        let then_branch = self.whole(|p| p.result())?;
-        if matches!(self.past_newlines(), Tok::Else) {
+        let mut form = IfForm::default();
+        // Do the branches hold lines, up to an `end`?
+        let mut closed = chain.unwrap_or(false);
+        let on_lines = matches!(self.raw(), Tok::Newline);
+        closed |= on_lines && chain.is_none() && self.closed_by_end(at);
+        let then_branch = if closed {
+            form.lines.0 = true;
+            self.branch(kw.span, word)?
+        } else {
+            self.skip_newlines();
+            self.whole(|p| p.result())?
+        };
+        if matches!(self.past_newlines(), Tok::Else) && (closed || self.else_is_mine(top)) {
             self.skip_newlines();
         }
-        if !self.eat(&Tok::Else) {
-            let comma = self.after_command();
-            let next = self.past_newlines().clone();
-            let at = {
-                let mut i = self.pos;
-                while matches!(self.toks[i].tok, Tok::Newline) {
-                    i += 1;
-                }
-                self.toks[i].span
-            };
-            let mut d = Diagnostic::error("E019", t!("this `{word}` has no `else`", "ce `{word}` n'a pas de `else`"))
-                .at(kw.span)
-                .label(t!("every `{word}` must have an `else`", "chaque `{word}` doit avoir un `else`"))
-                .secondary(at, t!("expected `else` here", "`else` attendu ici"));
-            match next {
-                Tok::Reserved(s) if matches!(&*s.name(), "elif" | "elsif") => {
-                    d = d.help(t!("write `else if`", "écrivez `else if`"));
-                }
-                Tok::Eof => d = d.incomplete(),
-                _ => {}
+        if !matches!(self.peek(), Tok::Else) {
+            // `if ready then print("go")`: nothing to do otherwise. On several
+            // lines, only an `end` says where the branch stops.
+            let elif = matches!(self.past_newlines(), Tok::Reserved(s) if matches!(&*s.name(), "elif" | "elsif"));
+            let ends = closed && matches!(self.raw(), Tok::End);
+            if action && !unless && !elif && (ends || !on_lines) {
+                form.end = chain.is_none() && self.eat_if_end(closed, at);
+                self.layout.ifs.insert(kw.span.start, form);
+                let after = then_branch.span.end as usize;
+                let nothing = Expr::new(ExprKind::Unit, Span::new(kw.span.file, after, after));
+                let span = kw.span.to(if form.end { self.last } else { then_branch.span });
+                return Ok(Expr::new(ExprKind::If(Box::new(cond), Box::new(then_branch), Box::new(nothing)), span));
             }
-            d = d.help(if unless {
-                t!(
-                    "in Rythme, `unless` always gives a value, so it needs both cases:\n  unless age >= 18 then \"minor\" else \"adult\"",
-                    "en Rythme, `unless` donne toujours une valeur, il lui faut donc les deux cas :\n  unless age >= 18 then \"mineur\" else \"majeur\""
-                )
-            } else {
-                t!(
-                    "in Rythme, `if` always gives a value, so it needs both cases:\n  if age >= 18 then \"adult\" else \"minor\"",
-                    "en Rythme, `if` donne toujours une valeur, il lui faut donc les deux cas :\n  if age >= 18 then \"majeur\" else \"mineur\""
-                )
-            });
-            if comma {
-                d = d.help(commas_help());
-            } else if !matches!(next, Tok::Eof | Tok::End | Tok::RParen) {
-                d = d.help(t!(
-                    "a branch holds a single expression; for several lines, use `do ... end`",
-                    "une branche contient une seule expression ; pour plusieurs lignes, utilisez `do ... end`"
-                ));
+            // An action on several lines: its `end` is missing, not its `else`.
+            if action && on_lines && !unless && !elif {
+                let next = (self.pos..self.toks.len()).find(|&i| self.toks[i].tok != Tok::Newline).unwrap_or(self.pos);
+                let mut d = missing_end(self.toks[next].span, kw.span, word);
+                if self.toks[next].tok != Tok::Eof {
+                    d.incomplete = false;
+                    d.secondary.clear();
+                }
+                return Err(d);
             }
-            return Err(d.boxed());
+            return Err(self.no_else(kw.span, word, unless, on_lines));
         }
-        self.skip_newlines();
-        let else_branch = self.result()?;
-        let span = kw.span.to(else_branch.span);
+        self.advance();
+        form.has_else = true;
+        let else_branch = if matches!(self.past_newlines(), Tok::If) && !(closed && matches!(self.raw(), Tok::Newline)) {
+            self.skip_newlines();
+            self.if_chain(false, action, Some(closed), top)?
+        } else {
+            if !closed && matches!(self.raw(), Tok::Newline) && chain.is_none() {
+                closed = self.closed_by_end(at);
+            }
+            if closed {
+                form.lines.1 = true;
+                self.branch(kw.span, word)?
+            } else {
+                let below = matches!(self.raw(), Tok::Newline);
+                self.skip_newlines();
+                let e = self.result()?;
+                if below {
+                    self.layout.open_if = Some(e.span.end);
+                }
+                e
+            }
+        };
+        if closed && chain.is_none() && !matches!(self.raw(), Tok::End) {
+            return Err(self.unexpected(t!("`end`", "`end`")));
+        }
+        form.end = chain.is_none() && self.eat_if_end(closed, at);
+        self.layout.ifs.insert(kw.span.start, form);
+        let span = kw.span.to(if form.end { self.last } else { else_branch.span });
         if unless {
             crate::removed::note(unless_removed(kw.span, &cond));
         }
         let (yes, no) = if unless { (else_branch, then_branch) } else { (then_branch, else_branch) };
         Ok(Expr::new(ExprKind::If(Box::new(cond), Box::new(yes), Box::new(no)), span))
+    }
+
+    /// The error of an `if` whose value is used, without its `else`.
+    fn no_else(&mut self, kw: Span, word: &str, unless: bool, on_lines: bool) -> Box<Diagnostic> {
+        let comma = self.after_command();
+        let next = self.past_newlines().clone();
+        let at = {
+            let mut i = self.pos;
+            while matches!(self.toks[i].tok, Tok::Newline) {
+                i += 1;
+            }
+            self.toks[i].span
+        };
+        let mut d = Diagnostic::error("E019", t!("this `{word}` has no `else`", "ce `{word}` n'a pas de `else`"))
+            .at(kw)
+            .label(match &next {
+                Tok::Reserved(s) if matches!(&*s.name(), "elif" | "elsif") => {
+                    t!("its next case is not read", "son cas suivant n'est pas lu")
+                }
+                _ => t!("its value is used: it needs both cases", "sa valeur est utilisée : il lui faut les deux cas"),
+            })
+            .secondary(at, t!("expected `else` here", "`else` attendu ici"));
+        match next {
+            Tok::Reserved(s) if matches!(&*s.name(), "elif" | "elsif") => {
+                d = d.help(t!("write `else if`", "écrivez `else if`"));
+            }
+            Tok::Eof => d = d.incomplete(),
+            _ => {}
+        }
+        d = d.help(if unless {
+            t!(
+                "in Rythme, `unless` always gives a value, so it needs both cases:\n  unless age >= 18 then \"minor\" else \"adult\"",
+                "en Rythme, `unless` donne toujours une valeur, il lui faut donc les deux cas :\n  unless age >= 18 then \"mineur\" else \"majeur\""
+            )
+        } else {
+            t!(
+                "to give a value, `if` needs both cases:\n  if age >= 18 then \"adult\" else \"minor\"",
+                "pour donner une valeur, `if` a besoin des deux cas :\n  if age >= 18 then \"majeur\" else \"mineur\""
+            )
+        });
+        if comma {
+            d = d.help(commas_help());
+        } else if on_lines && !matches!(next, Tok::RParen) {
+            d = d.help(t!(
+                "on several lines, an `if` is closed by `end`:\n  if age >= 18 then\n    print(\"adult\")\n  end",
+                "sur plusieurs lignes, un `if` est fermé par `end` :\n  if age >= 18 then\n    print(\"majeur\")\n  end"
+            ));
+        }
+        d.boxed()
+    }
+
+    /// The lines of a branch, up to `else` or `end` (left to read). A single
+    /// expression is itself, as in a branch without `end`.
+    fn branch(&mut self, opener: Span, what: &str) -> Fallible<Expr> {
+        self.deeper(|p| {
+            let start = p.toks[p.pos].span;
+            let mut stmts = p.nested(true, |p| {
+                let mut stmts = Vec::new();
+                loop {
+                    p.skip_newlines();
+                    match p.raw() {
+                        Tok::Else | Tok::End => return Ok(stmts),
+                        Tok::Eof => return Err(missing_end(p.toks[p.pos].span, opener, what)),
+                        // `elif`: said by the `if`.
+                        Tok::Reserved(s) if matches!(&*s.name(), "elif" | "elsif") => return Ok(stmts),
+                        _ => {}
+                    }
+                    let s = p.stmt()?;
+                    if !matches!(p.raw(), Tok::Else) {
+                        p.stmt_end(Some(&s))?;
+                    }
+                    push_stmt(&mut stmts, s)?;
+                }
+            })?;
+            if matches!(stmts.as_slice(), [Stmt::Expr(_)]) {
+                let Some(Stmt::Expr(e)) = stmts.pop() else { unreachable!("one expression") };
+                return Ok(e);
+            }
+            Ok(Expr::new(ExprKind::Block(stmts), start.to(p.last)))
+        })
+    }
+
+    /// Is the `if` at `at`, whose branch starts on a new line, closed by an
+    /// `end`? See [`IfEnds`].
+    fn closed_by_end(&self, at: usize) -> bool {
+        match self.if_ends {
+            IfEnds::None => false,
+            IfEnds::All => true,
+            IfEnds::Indented | IfEnds::Unfinished => {
+                let Some(&lexer::Place { column, indent, .. }) = self.places.get(at) else { return false };
+                // `x = if ready then` may have its `end` under `x` or under `if`:
+                // there only when every line before it is further right.
+                let mut under_if = true;
+                // `else do`, `else match x`, `|> each(fn(x)`: what such a line
+                // opens is closed first.
+                let mut open = 0;
+                for (i, (t, p)) in self.toks.iter().zip(self.places.iter()).enumerate().skip(self.pos) {
+                    if !p.first && t.tok != Tok::Eof {
+                        continue;
+                    }
+                    let here = p.column == indent || under_if && p.column == column;
+                    match t.tok {
+                        Tok::Eof => return self.if_ends == IfEnds::Unfinished,
+                        Tok::End if here && open == 0 => return true,
+                        Tok::End if here => open -= 1,
+                        _ if p.column < indent => return false,
+                        Tok::Else if here => open += self.left_open(i),
+                        _ if p.column == indent && !is_continuation(&t.tok) => return false,
+                        _ if p.column == indent => open += self.left_open(i),
+                        _ => under_if &= p.column > column,
+                    }
+                }
+                false
+            }
+        }
+    }
+
+    /// How many blocks does the line that starts at the token `i` leave open?
+    fn left_open(&self, i: usize) -> usize {
+        let line: Vec<&Tok> = self.toks[i..].iter().map(|t| &t.tok).take_while(|t| !matches!(t, Tok::Newline | Tok::Eof)).collect();
+        // `fn(x)` at the end of the line: its body is on the next ones.
+        let body =
+            line.iter().rposition(|t| **t == Tok::Fn).is_some_and(|f| line.last() == Some(&&Tok::RParen) && !line[f..].contains(&&Tok::Eq));
+        let opened = line.iter().filter(|t| matches!(t, Tok::Do | Tok::Match)).count() + usize::from(body);
+        opened.saturating_sub(line.iter().filter(|t| ***t == Tok::End).count())
+    }
+
+    /// Reads the `end` of the `if` at `at`: always when its branches hold
+    /// lines; on one line, `if ready then go() end`, only when no `do` or
+    /// `match` of this line needs it.
+    fn eat_if_end(&mut self, closed: bool, at: usize) -> bool {
+        // (Between brackets, new lines are already read.)
+        if !matches!(self.raw(), Tok::End) || !closed && matches!(self.toks[self.pos - 1].tok, Tok::Newline) {
+            return false;
+        }
+        let mine = closed
+            || match self.if_ends {
+                IfEnds::None => false,
+                IfEnds::All => true,
+                IfEnds::Indented | IfEnds::Unfinished => {
+                    let opens = |t: &&Token| matches!(t.tok, Tok::Do | Tok::Match);
+                    let ends = |t: &&Token| t.tok == Tok::End;
+                    let first = (0..=at).rev().find(|&i| self.places.get(i).is_some_and(|p| p.first)).unwrap_or(at);
+                    let before = &self.toks[first..at];
+                    let after: Vec<&Token> = self.toks[self.pos..].iter().take_while(|t| t.tok != Tok::Newline).collect();
+                    let needed = before.iter().filter(opens).count().saturating_sub(before.iter().filter(ends).count());
+                    let left = after.iter().copied().filter(|t| ends(t)).count();
+                    left > needed + after.iter().copied().filter(|t| opens(t)).count()
+                }
+            };
+        if mine {
+            self.advance();
+        }
+        mine
+    }
+
+    /// May the `else` on a line below belong to the `if` at `at`, whose branch
+    /// is one expression? Not when it is less indented: it is then the `else`
+    /// of an `if` around it.
+    fn else_is_mine(&self, at: usize) -> bool {
+        if self.if_ends == IfEnds::None || matches!(self.raw(), Tok::Else) {
+            return true;
+        }
+        let next = (self.pos..self.toks.len()).find(|&i| self.toks[i].tok != Tok::Newline);
+        match (self.places.get(at), next.and_then(|i| self.places.get(i))) {
+            (Some(me), Some(other)) => other.column >= me.indent,
+            _ => true,
+        }
     }
 
     /// `for x in xs do ... end`: the same as `each(xs fn(x) ... end)`. The

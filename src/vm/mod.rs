@@ -926,7 +926,7 @@ pub(crate) mod tests {
             ("fn even(0) = true\nfn even(n) = odd(n - 1)\nfn odd(0) = false\nfn odd(n) = even(n - 1)\n[even(10), odd(7), not even(3)]", "[true true true]"),
             ("fn g(n)\n  fn a(0) = 0\n  fn a(k) = b(k - 1) + 1\n  fn b(k) = a(k)\n  a(n)\nend\n[g(20), 1..3, [1 2] |> sum, (\"ab\" |> upper)]", "[20 [1 2 3] 3 \"AB\"]"),
             ("fn h(x) = Some(x)?\nfn k(x) = None?\n[h(1), k(2)]", "[1 None]"),
-            ("fn bad(n) = n + \"a\"\nfn outer(n) = 1 + bad(n)\nouter(1)", "error[E005] 2 bad outer"),
+            ("fn bad(n) = n - \"a\"\nfn outer(n) = 1 + bad(n)\nouter(1)", "error[E005] 2 bad outer"),
             ("fn deep(n) = 1 + deep(n + 1)\ndeep(0)", "error[E014] 40"),
             (
                 "fn outer(n)\n  fn a(k) = k + 1\n  fn b(k) = map([k, n], a)\n  go = fn(k) = if k == 0 then 0 else go(k - 1)\n  [b(n), go(3)]\nend\n\

@@ -168,8 +168,8 @@ fn wrong_dates_are_explained() {
 fn the_checker_knows_the_dates() {
     // Found before running, in code that never runs.
     fails("fn later() = format_date(42)\nprint(1)", "E005");
-    fails("fn later() = now().year + \"!\"\nprint(1)", "E005");
-    fails("fn later() = unwrap(parse_date(\"2024-01-01\")).day + \"!\"\nprint(1)", "E005");
+    fails("fn later() = now().year - \"!\"\nprint(1)", "E005");
+    fails("fn later() = unwrap(parse_date(\"2024-01-01\")).day - \"!\"\nprint(1)", "E005");
     // No false alarm: a date in a name, built or computed.
     ok(
         "fn next_week(d) = add_days(d 7)\nd = {year: 2024 month: 2 day: 29}\nprint(next_week(d).month + 1 {..d day: 1} |> day_of_week today().year > 2000)",

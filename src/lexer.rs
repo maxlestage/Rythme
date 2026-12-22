@@ -97,6 +97,8 @@ pub struct Token {
 
 pub struct Lexed {
     pub tokens: Vec<Token>,
+    /// Where each token is on its line (see [`Place`]), in the same order.
+    pub places: Vec<Place>,
     /// Documentation comments (`## ...`), keyed by the index of the token they precede.
     pub docs: HashMap<usize, String>,
 }
@@ -164,7 +166,39 @@ pub fn lex(src: &str, file: u32) -> Fallible<Lexed> {
         crate::fix::complete(&mut d);
         d
     })?;
-    Ok(Lexed { tokens, docs: lx.docs })
+    let places = places(src, &tokens);
+    Ok(Lexed { tokens, places, docs: lx.docs })
+}
+
+/// Where a token is on its line. The parser only looks at it to know which
+/// `if` an `end` closes, when the code alone could be read in two ways.
+#[derive(Clone, Copy, Debug)]
+pub struct Place {
+    /// The first token of its line.
+    pub first: bool,
+    /// Its column, and the column of the first token of its line.
+    pub column: u32,
+    pub indent: u32,
+}
+
+fn places(src: &str, tokens: &[Token]) -> Vec<Place> {
+    let mut line = usize::MAX;
+    let mut indent = 0;
+    tokens
+        .iter()
+        .map(|t| {
+            let at = (t.span.start as usize).min(src.len());
+            let start = src[..at].rfind('\n').map_or(0, |i| i + 1);
+            let column = src[start..at].chars().count() as u32;
+            // (A new line is never the first of its line: it ends the one before.)
+            let first = start != line && t.tok != Tok::Newline;
+            if first {
+                line = start;
+                indent = column;
+            }
+            Place { first, column, indent }
+        })
+        .collect()
 }
 
 struct Lexer<'a> {

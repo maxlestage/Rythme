@@ -146,11 +146,15 @@ fn names(driver: &Driver) -> Vec<String> {
 }
 
 /// Is this input unfinished (an open bracket, a block without `end`...)?
-fn incomplete(code: &str) -> bool {
+pub(crate) fn incomplete(code: &str) -> bool {
     let file = source::add("<repl>", code);
     match lexer::lex(code, file) {
         Err(d) => d.incomplete,
-        Ok(lexed) => matches!(parser::parse(lexed), Err(d) if d.incomplete),
+        Ok(lexed) => match parser::parse_with_layout(lexed) {
+            Err(d) => d.incomplete,
+            // `if ... else` on several lines: its `end`, or a blank line.
+            Ok((_, layout)) => layout.open_if.is_some_and(|at| code.get(at as usize..) == Some("\n")),
+        },
     }
 }
 
@@ -320,7 +324,7 @@ fn command(driver: &mut Driver, input: &str) -> Next {
                 crate::io::out_line(&t!("usage: :lang fr  (or another of {codes})", "utilisation : :lang fr  (ou une autre de {codes})"))
             }
         },
-        ":learn" | ":apprendre" => help::learn(),
+        ":learn" | ":apprendre" => crate::learn::learn(arg.parse().unwrap_or(1)),
         ":explain" | ":expliquer" => match arg.split_whitespace().next() {
             None => crate::io::out_line(&t!(
                 "usage: :explain CODE, like :explain E003   (codes: {})",

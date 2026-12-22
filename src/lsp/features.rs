@@ -622,6 +622,12 @@ fn snippets() -> Vec<(&'static str, &'static str, String, String)> {
             t!("choose between two values", "choisir entre deux valeurs"),
         ),
         (
+            "if … end",
+            "if",
+            format!("if ${{1:{condition}}} then\n\t$0\nend"),
+            t!("do something when a condition is true", "faire quelque chose quand une condition est vraie"),
+        ),
+        (
             "type … = …",
             "type",
             t!(

@@ -111,7 +111,7 @@ fn file_info_tells_what_a_path_is() {
     );
     prints(&dir, r#"print(file_exists("photos") file_exists("notes.txt") file_exists("nope"))"#, "true true false");
     // The checker knows the fields: a mistake is found before running.
-    let r = run_in(&dir, "en", "info = unwrap(file_info(\"notes.txt\"))\nprint(info.size + \"bytes\")\n", &[], "");
+    let r = run_in(&dir, "en", "info = unwrap(file_info(\"notes.txt\"))\nprint(info.size - \"bytes\")\n", &[], "");
     assert_eq!(r.code, 1, "{}", r.stderr);
     let _ = std::fs::remove_dir_all(&dir);
 }

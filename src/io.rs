@@ -86,6 +86,14 @@ pub fn capture() {
     CAPTURE.with(|c| *c.borrow_mut() = Some(String::new()));
 }
 
+/// What `f` writes, instead of printing it (or adding it to what is captured
+/// around it).
+pub fn captured_by<T>(f: impl FnOnce() -> T) -> (T, String) {
+    let outer = CAPTURE.with(|c| c.borrow_mut().replace(String::new()));
+    let r = f();
+    (r, CAPTURE.with(|c| std::mem::replace(&mut *c.borrow_mut(), outer)).unwrap_or_default())
+}
+
 /// Stops capturing and returns what was written. Error messages are wrapped
 /// in `ERR_START` ... `ERR_END`.
 pub fn take_captured() -> String {

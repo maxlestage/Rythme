@@ -49,7 +49,7 @@ fn quiet(code: &str) {
 
 #[test]
 fn operators_used_with_the_wrong_kinds_of_values() {
-    let e = finds("age = 36\nprint(\"age: \" + age)", "E005", "cannot use `+` with Text and Int");
+    let e = finds("adult = true\nprint(\"adult: \" + adult)", "E005", "cannot use `+` with Text and Bool");
     assert!(e.contains("use braces"), "{e}");
     finds("print(1 + [2])", "E005", "cannot use `+` with Int and List");
     finds("print(-\"a\")", "E005", "cannot use `-` on Text \"a\"");
@@ -63,8 +63,8 @@ fn operators_used_with_the_wrong_kinds_of_values() {
     assert!(e.contains("only values of the same kind can be compared"), "{e}");
     finds("print(None < Ok(1))", "E005", "cannot use `<` with Option and Result");
     // The exact message the program would stop with.
-    let ran = rythme(&["-e", "print(\"age: \" + 36)"]);
-    let checked = finds("print(\"age: \" + 36)", "E005", "Text \"age: \" + Int 36");
+    let ran = rythme(&["-e", "print(\"age: \" - 36)"]);
+    let checked = finds("print(\"age: \" - 36)", "E005", "Text \"age: \" - Int 36");
     let message = |s: &str| s.lines().find(|l| l.starts_with("error")).unwrap_or_default().to_string();
     assert_eq!(message(&ran.stderr), message(&checked));
 }
@@ -138,13 +138,13 @@ fn question_mark_on_a_value_that_is_neither_an_option_nor_a_result() {
 
 #[test]
 fn errors_in_code_that_does_not_run_every_time_are_found_too() {
-    finds("fn f(x) = if x > 0 then x else \"neg: \" + 0\nprint(f(1))", "E005", "cannot use `+` with Text and Int");
+    finds("fn f(x) = if x > 0 then x else \"neg: \" - 0\nprint(f(1))", "E005", "cannot use `-` with Text and Int");
     finds("fn never_called() = len(5)", "E005", "`len` expects");
 }
 
 #[test]
 fn several_mistakes_are_reported_at_once() {
-    let e = finds("print(len(5))\nprint(\"a\" + 1)\nprint({a: 1}.b)", "E005", "`len` expects");
+    let e = finds("print(len(5))\nprint(\"a\" - 1)\nprint({a: 1}.b)", "E005", "`len` expects");
     assert_eq!(e.matches("error[").count(), 3, "{e}");
 }
 
@@ -213,7 +213,7 @@ fn texts_that_start_with_a_text() {
     warns(&m("  \"MR\" + _ -> \"a\"\n  \"MR \" + n -> n"), "W004", "this case already handles these values");
     warns("print(match 5\n  \"5\" + _ -> 1\n  _ -> 2\nend)", "W004", "a value of type Int never matches this pattern");
     // The rest is a Text.
-    finds("fn f(\"a\" + rest) = rest + 1\nprint(f(\"ab\"))", "E005", "cannot use `+` with Text and Int");
+    finds("fn f(\"a\" + rest) = rest - 1\nprint(f(\"ab\"))", "E005", "cannot use `-` with Text and Int");
     quiet(&m("  \"MR X\" -> \"exact\"\n  \"MR \" + n -> n\n  \"MRS \" + n -> n"));
     quiet("fn f(\"a\" + rest) = rest\nfn f(other) = other\nprint(f(\"ab\"))");
 }
@@ -367,8 +367,8 @@ fn every_new_code_is_explained_in_both_languages() {
         let r = common::rythme_lang("fr", &["explain", code]);
         assert!(r.stdout.starts_with(code), "{code} (fr)");
     }
-    let r = common::rythme_lang("fr", &["-e", "print(\"âge : \" + len(\"ab\"))"]);
-    assert!(r.stderr.contains("impossible d'utiliser `+` avec Text et Int"), "{}", r.stderr);
+    let r = common::rythme_lang("fr", &["-e", "print(\"âge : \" - len(\"ab\"))"]);
+    assert!(r.stderr.contains("impossible d'utiliser `-` avec Text et Int"), "{}", r.stderr);
     let r = common::rythme_lang("fr", &["-e", "x = 1\nprint(x == \"1\")"]);
     assert!(r.stderr.contains("cette comparaison est toujours fausse"), "{}", r.stderr);
 }
@@ -401,7 +401,7 @@ fn recursive_functions_get_their_types() {
     quiet("fn even(0) = true\nfn even(n) = odd(n - 1)\nfn odd(0) = false\nfn odd(n) = even(n - 1)\nprint(even(10) and odd(3))");
     quiet("fn countdown(0 acc) = acc\nfn countdown(n acc) = countdown(n - 1 acc + 1)\nprint(countdown(10 0) + 1)");
     quiet("fn wrap(0) = []\nfn wrap(n) = [wrap(n - 1)]\nprint(wrap(3) len(wrap(2)))");
-    finds("fn fact(0) = 1\nfn fact(n) = n * fact(n - 1)\nprint(fact(3) + \"!\")", "E005", "cannot use `+` with Int/Float and Text");
+    finds("fn fact(0) = 1\nfn fact(n) = n * fact(n - 1)\nprint(fact(3) - \"!\")", "E005", "cannot use `-` with Int/Float and Text");
 }
 
 #[test]
@@ -554,7 +554,7 @@ fn the_interactive_mode_knows_values_can_be_defined_again() {
         .unwrap();
     // In the loaded file, `x` is still 5 on the first line: the new definition comes after.
     let file = temp_file("redefine.ry", "print(x + 1)\nx = \"a\"\nprint(x + \"b\")\n");
-    let input = format!("x = 5\n:load {}\nx + 1\n:quit\n", file.display());
+    let input = format!("x = 5\n:load {}\nx - 1\n:quit\n", file.display());
     child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
     let out = child.wait_with_output().unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);

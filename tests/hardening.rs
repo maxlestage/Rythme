@@ -84,8 +84,8 @@ fn fixed(name: &str, code: &str) -> String {
 #[test]
 fn the_missing_else_goes_where_it_was_expected() {
     assert_eq!(fixed("else", "x = 1\nprint(if x > 0 then \"yes\")\n"), "x = 1\nprint(if x > 0 then \"yes\" else ())\n");
-    assert_eq!(fixed("else-line", "x = 1\nif x > 0 then print(x)\n"), "x = 1\nif x > 0 then print(x) else ()\n");
-    assert_eq!(fixed("else-comment", "x = 1\nif x > 0 then print(x) # why\n"), "x = 1\nif x > 0 then print(x) else () # why\n");
+    assert_eq!(fixed("else-line", "x = 1\ny = if x > 0 then x\n"), "x = 1\ny = if x > 0 then x else ()\n");
+    assert_eq!(fixed("else-comment", "x = 1\ny = if x > 0 then x # why\n"), "x = 1\ny = if x > 0 then x else () # why\n");
 }
 
 /// `then` went inside the comment that ends the line.

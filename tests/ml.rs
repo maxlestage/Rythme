@@ -125,7 +125,7 @@ fn deep_and_large_values_are_refused_without_crashing() {
 fn the_checker_knows_them() {
     let r = rythme(&["-e", "x = dot(1, [2])"]);
     assert!(r.stderr.contains("error[E005]") && r.stderr.contains("`dot` expects a list as argument 1, but got Int 1"), "{}", r.stderr);
-    let r = rythme(&["-e", "x = variance([1 2]) + \"a\""]);
+    let r = rythme(&["-e", "x = variance([1 2]) - \"a\""]);
     assert!(r.stderr.contains("error[E005]"), "{}", r.stderr);
 }
 

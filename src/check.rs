@@ -4,7 +4,7 @@
 //!
 //! It also infers the types of expressions when they are certain (see
 //! [`crate::types`]), to report operations that would fail every time they
-//! run: `"age: " + 36`, `len(5)`, a field that a record does not have...
+//! run: `"3" * 2`, `len(5)`, a field that a record does not have...
 //! When the checker is not sure, it says nothing.
 
 use std::borrow::Cow;
@@ -909,6 +909,31 @@ impl<'a> Checker<'a> {
         );
     }
 
+    /// `if ready then "go"`: without an `else`, an `if` is only for what it
+    /// does. A branch that only computes a value was meant to give it.
+    fn value_without_else(&mut self, branch: &Expr, whole: Span) {
+        let mut last = branch;
+        while let ExprKind::Block(stmts) = &last.kind {
+            let Some(Stmt::Expr(e)) = stmts.last() else { return };
+            last = e;
+        }
+        if matches!(last.kind, ExprKind::Unit)
+            || has_effect(last, &|n| self.own.contains_key(&Sym::new(n)) || crate::builtins::lookup(n).is_some())
+        {
+            return;
+        }
+        self.diags.push(
+            Diagnostic::error("E019", t!("this `if` has no `else`", "ce `if` n'a pas de `else`"))
+                .at(last.span)
+                .label(t!("this value is only given in one case", "cette valeur n'est donnée que dans un cas"))
+                .secondary(Span::new(whole.file, whole.start as usize, whole.start as usize + 2), t!("in this `if`", "dans ce `if`"))
+                .help(t!(
+                    "to give a value, `if` needs both cases:\n  if age >= 18 then \"adult\" else \"minor\"",
+                    "pour donner une valeur, `if` a besoin des deux cas :\n  if age >= 18 then \"majeur\" else \"mineur\""
+                )),
+        );
+    }
+
     /// A test fails when it stops with an error, or ends with `false`,
     /// `None` or `Err(...)`. One that can do none of these never fails.
     fn test_checks_something(&mut self, body: &Expr, t: &Ty, span: Span) {
@@ -1702,6 +1727,9 @@ impl<'a> Checker<'a> {
                 let tc = self.expr(c);
                 let ok = self.condition(c, &tc);
                 self.require(c, BOOL);
+                if no_else(b) {
+                    self.value_without_else(a, e.span);
+                }
                 // One of the two branches runs.
                 let before = self.ways();
                 let ta = self.expr(a);
@@ -2347,8 +2375,8 @@ impl<'a> Checker<'a> {
             ))
         } else {
             d.help(t!(
-                "values of different kinds are never equal: Rythme never converts values silently",
-                "des valeurs de natures différentes ne sont jamais égales : Rythme ne convertit jamais les valeurs en silence"
+                "values of different kinds are never equal: Rythme never converts values to compare them",
+                "des valeurs de natures différentes ne sont jamais égales : Rythme ne convertit jamais les valeurs pour les comparer"
             ))
         };
         self.diags.push(d);
@@ -2953,7 +2981,7 @@ impl<'a> Checker<'a> {
         self.need_arith(op, l, lt, r, rt);
         let (lk, rk) = (lt.kinds(), rt.kinds());
         let numbers = lk & NUMBER != 0 && rk & NUMBER != 0;
-        let texts = op == BinOp::Add && lk & TEXT != 0 && rk & TEXT != 0;
+        let texts = op == BinOp::Add && text_and(lk, rk);
         let lists = op == BinOp::Add && lk & LIST != 0 && rk & LIST != 0;
         if !(numbers || texts || lists) {
             self.op_error(op, l, lt, r, rt, at);
@@ -3088,13 +3116,13 @@ impl<'a> Checker<'a> {
             ));
         } else if (text(lt) && num(rt)) || (num(lt) && text(rt)) {
             d = d.help(t!(
-                "Rythme never converts values silently: convert one side first, with `text(x)` or `int(t)`",
-                "Rythme ne convertit jamais les valeurs en silence : convertissez d'abord un côté, avec `text(x)` ou `int(t)`"
+                "Rythme never converts values to compare them: convert one side first, with `text(x)` or `int(t)`",
+                "Rythme ne convertit jamais les valeurs pour les comparer : convertissez d'abord un côté, avec `text(x)` ou `int(t)`"
             ));
         } else {
             d = d.help(t!(
-                "values of different kinds are never equal: Rythme never converts values silently",
-                "des valeurs de natures différentes ne sont jamais égales : Rythme ne convertit jamais les valeurs en silence"
+                "values of different kinds are never equal: Rythme never converts values to compare them",
+                "des valeurs de natures différentes ne sont jamais égales : Rythme ne convertit jamais les valeurs pour les comparer"
             ));
         }
         self.diags.push(d);
@@ -3987,6 +4015,16 @@ fn fields_in_expr(e: &Expr, out: &mut HashSet<Rc<str>>) {
         }
     }
     each_inner(e, &mut |x| fields_in_expr(x, out));
+}
+
+/// May `+` join two values of these kinds into a text: two texts, or a text and a number?
+fn text_and(l: types::Kinds, r: types::Kinds) -> bool {
+    l & TEXT != 0 && r & (TEXT | NUMBER) != 0 || l & NUMBER != 0 && r & TEXT != 0
+}
+
+/// Is this the `else` that the author did not write (see `Parser::if_chain`)?
+fn no_else(e: &Expr) -> bool {
+    matches!(e.kind, ExprKind::Unit) && e.span.start == e.span.end
 }
 
 /// Can evaluating this expression do anything besides computing a value

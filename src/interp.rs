@@ -1374,6 +1374,9 @@ pub fn binop(op: BinOp, l: &Value, r: &Value, span: Span) -> Fallible<Value> {
             }
             Ok(Text(a.concat(b)))
         }
+        // `"age: " + 36` is `"age: 36"`.
+        (Text(_), Int(_) | Big(_) | Float(_)) if op == BinOp::Add => binop(op, l, &Value::text(&r.display()), span),
+        (Int(_) | Big(_) | Float(_), Text(_)) if op == BinOp::Add => binop(op, &Value::text(&l.display()), r, span),
         (List(a), List(b)) if op == BinOp::Add => {
             if a.len() + b.len() > MAX_LIST {
                 return Err(too_big(true, span));

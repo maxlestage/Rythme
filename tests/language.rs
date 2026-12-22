@@ -188,7 +188,7 @@ fn helpful_errors() {
     assert!(r.stderr.contains("print(...)"), "{}", r.stderr);
     fails("fn add(a b) = a + b\nadd(1)", "E004");
     fails("len(1 2)", "E004");
-    let r = fails("print(\"age: \" + 36)", "E005");
+    let r = fails("print(\"adult: \" + true)", "E005");
     assert!(r.stderr.contains("{x}"), "{}", r.stderr);
     fails("if 1 then 2 else 3", "E005");
     fails("fn f(0) = 0\nf(1)", "E006");

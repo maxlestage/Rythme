@@ -4,7 +4,6 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::io::{BufRead, IsTerminal, Write};
 
 use crate::ast::Item;
 use crate::builtins::{self, Builtin, Category, BUILTINS};
@@ -831,9 +830,9 @@ const KEYWORD_DOCS: &[(&str, &str, &str, &str, &str)] = &[
     ),
     (
         "if",
-        "Chooses between two values: `if condition then value else other`. Every `if` has an `else`, because an `if` always gives a value.",
-        "Choisit entre deux valeurs : `if condition then valeur else autre`. Chaque `if` a un `else`, car un `if` donne toujours une valeur.",
-        "if n < 0 then \"negative\" else \"positive\"",
+        "Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.",
+        "Choisit entre deux valeurs, `if condition then valeur else autre`, ou ne fait quelque chose que si une condition est vraie, sans `else`. Sur plusieurs lignes, il est fermé par `end`.",
+        "sign = if n < 0 then \"negative\" else \"positive\"\nif n > 9 then print(\"big\")\nif n > 9 then\n  print(\"big\")\n  print(n)\nend",
         "syntax",
     ),
     (
@@ -1109,39 +1108,6 @@ pub fn help_for_value(it: &Interp, v: Option<&Value>) -> String {
             out
         }
     }
-}
-
-/// The guided tour: every topic, one after the other.
-pub fn learn() {
-    let interactive = std::io::stdin().is_terminal();
-    let order =
-        ["start", "syntax", "functions", "lists", "text", "records", "types", "match", "errors", "functional", "tests", "modules", "repl"];
-    for (i, name) in order.iter().enumerate() {
-        crate::io::out_line(&format!("── {}/{} ──\n", i + 1, order.len()));
-        crate::io::out_line(topic_text(name).trim_end());
-        if *name == "types" {
-            crate::io::out_line(&format!(
-                "\n{}",
-                t!(
-                    "Types may also be written in the code, where they help to read it:\n  fn area(s: Shape) -> Float\n`rythme check` verifies them; they are never needed (rythme help types).",
-                    "Les types peuvent aussi être écrits dans le code, là où ils aident à le lire :\n  fn aire(f: Forme) -> Float\n`rythme check` les vérifie ; ils ne sont jamais obligatoires (rythme help types)."
-                )
-            ));
-        }
-        if interactive && i + 1 < order.len() {
-            crate::io::out(&format!("\n{}", t!("[Enter] next   [q] quit > ", "[Entrée] suite   [q] quitter > ")));
-            let _ = std::io::stdout().flush();
-            let mut line = String::new();
-            if std::io::stdin().lock().read_line(&mut line).unwrap_or(0) == 0 || line.trim().eq_ignore_ascii_case("q") {
-                break;
-            }
-        }
-        crate::io::out_line("");
-    }
-    crate::io::out_line(&t!(
-        "To practice, run `rythme` and type code, or do the exercises: `rythme exercise list`. `rythme help builtins` lists every function.",
-        "Pour pratiquer, lancez `rythme` et tapez du code, ou faites les exercices : `rythme exercise list`. `rythme help builtins` liste toutes les fonctions."
-    ));
 }
 
 const JAVASCRIPT_EN: &str = r#"COMING FROM JAVASCRIPT
@@ -1482,8 +1448,7 @@ What is written differently
   'ok                           :ok
   func [x] [x * 2]              fn(x) = x * 2, or fn double(x) = x * 2
   does [print "hi"]             fn hello() = print("hi")
-  either c [a] [b], if c [a]    if c then a else b: if gives a value, so
-                                it always has an else
+  either c [a] [b], if c [a]    if c then a else b, if c then a
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, or each(xs f)
@@ -1539,8 +1504,7 @@ Ce qui s'écrit autrement
   'ok                           :ok
   func [x] [x * 2]              fn(x) = x * 2, ou fn double(x) = x * 2
   does [print "salut"]          fn salut() = print("salut")
-  either c [a] [b], if c [a]    if c then a else b : if donne une valeur, il
-                                a donc toujours un else
+  either c [a] [b], if c [a]    if c then a else b, if c then a
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, ou each(xs f)
@@ -1671,7 +1635,7 @@ Notions
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
-  if n > 0 then "+" else "-"     # every if has an else (rythme help match)
+  if n > 0 then print("+")       # else is optional; on several lines, end closes it
   Some(1) None   Ok(1) Err("?")  # no null, no exceptions (rythme help errors)
   test "double" = assert_eq(double(2) 4)   # a test, run by rythme test
 
@@ -1723,7 +1687,7 @@ Notions
   {nom: "Ada" age: 36}           # un enregistrement ; personne.age lit un champ
   fn double(x) = x * 2           # une fonction ; sa dernière valeur est son résultat
   [1 2 3] |> map(double)         # |> passe une valeur : map([1 2 3] double)
-  if n > 0 then "+" else "-"     # chaque if a un else (rythme help match)
+  if n > 0 then print("+")       # else est facultatif ; sur plusieurs lignes, end le ferme
   Some(1) None   Ok(1) Err("?")  # ni null ni exceptions (rythme help errors)
   test "double" = assert_eq(double(2) 4)   # un test, lancé par rythme test
 
@@ -1806,8 +1770,14 @@ Functions
   end
   fn adult?(p) = p.age >= 18     a name may end with ?
 
-Conditions (every if has an else)
+Conditions
+  if x > 0 then print("positive")          to do something, or nothing
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
+  if x > 0 then                            on several lines, closed by `end`
+    print("positive")
+  else
+    print("not positive")
+  end
   if not ready then "wait" else "go"
 
 Choosing by shape
@@ -1889,8 +1859,14 @@ Fonctions
   end
   fn majeur?(p) = p.age >= 18    un nom peut finir par ?
 
-Conditions (chaque if a un else)
+Conditions
+  if x > 0 then print("positif")           pour faire quelque chose, ou rien
   if x > 0 then "positif" else if x == 0 then "zéro" else "négatif"
+  if x > 0 then                            sur plusieurs lignes, fermé par `end`
+    print("positif")
+  else
+    print("pas positif")
+  end
   if not pret then "attendre" else "partir"
 
 Choisir selon la forme
@@ -2121,7 +2097,7 @@ const TEXT_EN: &str = r#"TEXT
   name = "Ada"
   "Hello, {name}!"               # "Hello, Ada!"  ({...} inserts any expression)
   "2 + 2 = {2 + 2}"              # "2 + 2 = 4"
-  "a" + "b"                      # "ab"
+  "a" + "b"   "age: " + 36       # "ab"   "age: 36"  (a text and a number make a text)
   len("été")                     # 3 (characters, accents included)
   upper("abc")   lower("ABC")   trim("  x  ")
   split("a,b,c" ",")            # ["a" "b" "c"]
@@ -2149,7 +2125,7 @@ const TEXT_FR: &str = r#"TEXTE
   nom = "Ada"
   "Bonjour, {nom} !"             # "Bonjour, Ada !"  ({...} insère n'importe quelle expression)
   "2 + 2 = {2 + 2}"              # "2 + 2 = 4"
-  "a" + "b"                      # "ab"
+  "a" + "b"   "âge : " + 36      # "ab"   "âge : 36"  (un texte et un nombre font un texte)
   len("été")                     # 3 (caractères, accents compris)
   upper("abc")   lower("ABC")   trim("  x  ")
   split("a,b,c" ",")            # ["a" "b" "c"]
@@ -4056,12 +4032,15 @@ Juste aussi :  1 |> ajouter(2)
         "E005" => (
             r#"E005 — Wrong kind of value
 
-The operation does not work with this kind of value. Rythme never converts
-values silently: "1" + 1 is an error, not "11" or 2.
+The operation does not work with this kind of value.
 
-Wrong:   "age: " + 36
-Right:   "age: {36}"              (insert the value in the text)
-Right:   "age: " + text(36)       (convert it first)
+Wrong:   "3" * 2                  ("3" is a text)
+Right:   int("3") * 2             (convert it first)
+Wrong:   "adult: " + true
+Right:   "adult: {true}"          (insert the value in the text)
+
+Only `+` joins a text and a number, into a text: "age: " + 36 is "age: 36",
+and "1" + 1 is "11".
 
 Conditions must be true or false:
 Wrong:   if len(list) then ... else ...
@@ -4073,12 +4052,15 @@ the calls that give a function what it cannot use: `area("big")` when
 `area(side)` computes `side * side`."#,
             r#"E005 — Mauvaise sorte de valeur
 
-L'opération ne fonctionne pas avec cette sorte de valeur. Rythme ne convertit
-jamais les valeurs en silence : "1" + 1 est une erreur, ni "11" ni 2.
+L'opération ne fonctionne pas avec cette sorte de valeur.
 
-Faux :   "âge : " + 36
-Juste :  "âge : {36}"             (insérer la valeur dans le texte)
-Juste :  "âge : " + text(36)      (la convertir d'abord)
+Faux :   "3" * 2                  ("3" est un texte)
+Juste :  int("3") * 2             (le convertir d'abord)
+Faux :   "majeur : " + true
+Juste :  "majeur : {true}"        (insérer la valeur dans le texte)
+
+Seul `+` assemble un texte et un nombre, en un texte : "âge : " + 36 donne
+"âge : 36", et "1" + 1 donne "11".
 
 Les conditions doivent être true ou false :
 Faux :   if len(liste) then ... else ...
@@ -4447,21 +4429,63 @@ par #."#,
         "E019" => (
             r#"E019 — if without else
 
-In Rythme, `if` is an expression: it always gives a value, so both cases are
-needed. Each branch holds a single expression; use `do ... end` for several.
+An `if` without `else` is for doing something, or nothing:
 
-Wrong:   if x > 0 then print("positive")
-Right:   if x > 0 then print("positive") else ()
-Right:   if x > 0 then "positive" else if x == 0 then "zero" else "negative""#,
+  if x > 0 then print("positive")
+
+When its value is used, it needs both cases, so that there is always one:
+
+Wrong:   sign = if x > 0 then "positive"
+Right:   sign = if x > 0 then "positive" else "negative"
+
+The last line of a function is its value too:
+
+Wrong:   fn sign(x)
+           if x > 0 then "positive"
+         end
+Right:   fn sign(x)
+           if x > 0 then "positive" else "negative"
+         end
+
+On several lines, an `if` is closed by `end`:
+
+  if x > 0 then
+    print("positive")
+  else if x == 0 then
+    print("zero")
+  else
+    print("negative")
+  end"#,
             r#"E019 — if sans else
 
-En Rythme, `if` est une expression : il donne toujours une valeur, il faut
-donc les deux cas. Chaque branche contient une seule expression ; utilisez
-`do ... end` pour en mettre plusieurs.
+Un `if` sans `else` sert à faire quelque chose, ou rien :
 
-Faux :   if x > 0 then print("positif")
-Juste :  if x > 0 then print("positif") else ()
-Juste :  if x > 0 then "positif" else if x == 0 then "zéro" else "négatif""#,
+  if x > 0 then print("positif")
+
+Quand sa valeur est utilisée, il lui faut les deux cas, pour qu'il y en ait
+toujours une :
+
+Faux :   signe = if x > 0 then "positif"
+Juste :  signe = if x > 0 then "positif" else "négatif"
+
+La dernière ligne d'une fonction est aussi sa valeur :
+
+Faux :   fn signe(x)
+           if x > 0 then "positif"
+         end
+Juste :  fn signe(x)
+           if x > 0 then "positif" else "négatif"
+         end
+
+Sur plusieurs lignes, un `if` est fermé par `end` :
+
+  if x > 0 then
+    print("positif")
+  else if x == 0 then
+    print("zéro")
+  else
+    print("négatif")
+  end"#,
         ),
         "E020" => (
             r#"E020 — Missing end

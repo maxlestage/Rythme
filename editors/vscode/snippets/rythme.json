@@ -19,6 +19,11 @@
     "body": ["if ${1:condition} then ${2:value} else ${0:other}"],
     "description": "if ... then ... else ..."
   },
+  "If on several lines": {
+    "prefix": "if",
+    "body": ["if ${1:condition} then", "\t$0", "end"],
+    "description": "Do something when a condition is true"
+  },
   "Match": {
     "prefix": "match",
     "body": ["match ${1:value}", "\t${2:pattern} -> ${3:result}", "\t_ -> ${0:other}", "end"],

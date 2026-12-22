@@ -237,8 +237,8 @@ fn results_are_checked_against_the_written_result_type() {
         &["`get_n` is written to give `Int`, but its `?` may give back", "-> Option(Int)"],
     );
     // Inside the function, a parameter has its written type.
-    let e = rythme(&["check", temp_file("inside.ry", "fn shout(t: Text) = t + 1\nprint(shout(\"a\"))\n").to_str().unwrap()]).stderr;
-    assert!(e.contains("error[E005]") && e.contains("Text + Int"), "{e}");
+    let e = rythme(&["check", temp_file("inside.ry", "fn shout(t: Text) = t - 1\nprint(shout(\"a\"))\n").to_str().unwrap()]).stderr;
+    assert!(e.contains("error[E005]") && e.contains("Text - Int"), "{e}");
     // Outside, a call gives the written type of the result.
     finds("fn seven() -> Int = 7\nt: Text = seven()\nprint(t)", &["`t` is written `Text`, but its value is a value of type Int"]);
 }
@@ -264,20 +264,20 @@ fn correct_programs_with_written_types_are_not_reported() {
     // A value the checker does not know is never reported.
     runs("n: Int = unwrap(parse_json(\"1\"))\nprint(n)\n", "1\n");
     // The fields of a constructor have their written types in patterns.
-    let e = rythme(&["check", temp_file("fields.ry", "type Shape = Circle(radius: Float) | Dot\nfn f(s: Shape) = match s\n  Circle(r) -> r + \"cm\"\n  Dot -> \"\"\nend\nprint(f(Dot))\n").to_str().unwrap()]).stderr;
-    assert!(e.contains("error[E005]") && e.contains("Float + Text"), "{e}");
+    let e = rythme(&["check", temp_file("fields.ry", "type Shape = Circle(radius: Float) | Dot\nfn f(s: Shape) = match s\n  Circle(r) -> r - \"cm\"\n  Dot -> \"\"\nend\nprint(f(Dot))\n").to_str().unwrap()]).stderr;
+    assert!(e.contains("error[E005]") && e.contains("Float - Text"), "{e}");
 }
 
 #[test]
 fn types_written_in_used_files_are_checked_too() {
     let dir = temp_file("geometry.ry", "type Shape = Circle(radius: Float) | Square(side: Float)\n\nfn area(s: Shape) -> Float =\n  match s\n    Circle(r) -> 3.0 * r * r\n    Square(c) -> c * c\n  end\n\nfn twice(x: Int) -> Int = x * 2\n");
     let dir = dir.parent().unwrap();
-    std::fs::write(dir.join("main.ry"), "use geometry\n\ntype Shape = Dot\n\nprint(geometry.area(geometry.Circle(1.0)))\nprint(geometry.area(Dot))\nprint(geometry.twice(\"a\"))\nx = geometry.twice(2) + \"a\"\n").unwrap();
+    std::fs::write(dir.join("main.ry"), "use geometry\n\ntype Shape = Dot\n\nprint(geometry.area(geometry.Circle(1.0)))\nprint(geometry.area(Dot))\nprint(geometry.twice(\"a\"))\nx = geometry.twice(2) - \"a\"\n").unwrap();
     let r = rythme(&["check", dir.join("main.ry").to_str().unwrap()]);
     assert!(r.stderr.contains("`geometry.area` expects `geometry.Shape` for `s`, but receives a value of type Shape"), "{}", r.stderr);
     assert!(r.stderr.contains("`geometry.twice` expects `Int` for `x`, but receives Text \"a\""), "{}", r.stderr);
     assert!(r.stderr.contains("geometry.ry:9:13"), "{}", r.stderr);
-    assert!(r.stderr.contains("cannot use `+` with Int and Text"), "{}", r.stderr);
+    assert!(r.stderr.contains("cannot use `-` with Int and Text"), "{}", r.stderr);
     assert!(!r.stderr.contains("Circle(1.0)"), "{}", r.stderr);
     std::fs::write(dir.join("plain.ry"), "use \"geometry.ry\"\n\nprint(area(Circle(1.0)))\nprint(twice(2.5))\n").unwrap();
     let r = rythme(&["check", dir.join("plain.ry").to_str().unwrap()]);

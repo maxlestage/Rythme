@@ -355,24 +355,18 @@ pub fn complete(d: &mut Diagnostic) {
         "E001" => {
             if w == ">" && before.ends_with('<') {
                 d.helps.push(not_equal_help());
-            } else if w == "=>" || (w == "," && arrow_after(text, s)) || (w == "->" && arrow_fix(text, s, e, sp).is_some()) {
+            } else if matches!(w, "=>" | "|")
+                || (w == "," && arrow_after(text, s))
+                || (w == "->" && arrow_fix(text, s, e, sp).is_some())
+                || (w == "{" && kotlin_block(after).is_some())
+            {
                 d.helps.push(t!("an anonymous function is written `fn(x) = x * 2`", "une fonction anonyme s'écrit `fn(x) = x * 2`"));
-            } else if w == "|" {
-                d.helps.push(t!(
-                    "an anonymous function is written `fn(x) = x * 2`; a block given to a call is written `xs.map do |x| x * 2 end` or `xs.map {{ |x| x * 2 }}`",
-                    "une fonction anonyme s'écrit `fn(x) = x * 2` ; un bloc donné à un appel s'écrit `xs.map do |x| x * 2 end` ou `xs.map {{ |x| x * 2 }}`"
-                ));
-            } else if w == "{" && kotlin_block(after).is_some() {
-                d.helps.push(t!(
-                    "the parameters of a block are written between bars: `xs.map {{ |x| x * 2 }}`",
-                    "les paramètres d'un bloc s'écrivent entre barres : `xs.map {{ |x| x * 2 }}`"
-                ));
             } else if f_prefix(w, before) {
                 d.helps.push(f_string_help());
             } else if missing_then(text, s, w) {
                 d.helps.push(t!(
-                    "on several lines, `if` is written:\n  if x > 0 then\n    \"positive\"\n  else if x == 0 then\n    \"zero\"\n  else\n    \"negative\"\n(no `end`; for several statements in a branch, use `do ... end`)",
-                    "sur plusieurs lignes, `if` s'écrit :\n  if x > 0 then\n    \"positif\"\n  else if x == 0 then\n    \"zéro\"\n  else\n    \"négatif\"\n(sans `end` ; pour plusieurs instructions dans une branche, utilisez `do ... end`)"
+                    "on several lines, `if` is written:\n  if x > 0 then\n    \"positive\"\n  else if x == 0 then\n    \"zero\"\n  else\n    \"negative\"\n  end",
+                    "sur plusieurs lignes, `if` s'écrit :\n  if x > 0 then\n    \"positif\"\n  else if x == 0 then\n    \"zéro\"\n  else\n    \"négatif\"\n  end"
                 ));
             } else if w == ":" && (open_bracket(text, s) == Some('[') || after.starts_with(['+', '*'])) {
                 // Not a block: a slice, or a symbol of Ruby.
@@ -413,10 +407,6 @@ pub fn complete(d: &mut Diagnostic) {
         "E018" if format_spec(text, s).is_some() => d.helps.push(t!(
             "texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`",
             "les textes n'ont pas de spécificateurs de format comme `{{x:.2f}}` : écrivez `{{text(x 2)}}` pour 2 décimales, ou utilisez `format_number`"
-        )),
-        "E019" if one_line_if(text, s) => d.helps.push(t!(
-            "when there is nothing to do otherwise, give the unit value: `if x > 0 then print(x) else ()`",
-            "quand il n'y a rien à faire sinon, donnez la valeur unité : `if x > 0 then print(x) else ()`"
         )),
         // `n = n + 1`: a new name for the new value.
         "E011" if !d.secondary.is_empty() && redefined_from_itself(text, e, w) => d.helps.push(t!(

@@ -178,7 +178,7 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "learn",
         aliases: &["apprendre", "tutorial", "tutoriel"],
-        synopsis: "rythme learn",
+        synopsis: "rythme learn [LESSON]",
         options: &[],
         usage: Usage::Anywhere,
         topic: None,

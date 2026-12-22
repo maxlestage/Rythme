@@ -172,7 +172,7 @@ fn the_checker_knows_dicts_and_sets() {
         ("print(set([1]) |> sum)", "`sum` expects a list as argument 1"),
         ("print(filter(dict([[1 2]]) fn(x) = x > 1))", "`filter` gives 2 argument(s) to this function, but it takes 1"),
         ("print(filter(set([1]) fn(x) = x + 1))", "must return true or false"),
-        ("print(len(dict()) + \"a\")", "cannot use `+` with Int and Text"),
+        ("print(len(dict()) - \"a\")", "cannot use `-` with Int and Text"),
         ("print(upper(get(dict([[1 2]]) 1)))", "`upper` expects a text as argument 1"),
         ("print(upper(values(set([1]))[0]))", "`upper` expects a text as argument 1"),
         ("print(5[1] put([1] 0 1))", "`[...]` works on lists, texts, records and dicts"),

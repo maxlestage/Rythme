@@ -20,7 +20,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
-use super::{comparable, literal, may_be_equal, Checker, GKind, Res};
+use super::{comparable, literal, may_be_equal, text_and, Checker, GKind, Res};
 use crate::ast::*;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -382,7 +382,7 @@ impl Checker<'_> {
         self.need_operands(&[(l, lt), (r, rt)], |t| {
             let (lk, rk) = (t[0].kinds(), t[1].kinds());
             let numbers = lk & NUMBER != 0 && rk & NUMBER != 0;
-            let texts = op == BinOp::Add && lk & TEXT != 0 && rk & TEXT != 0;
+            let texts = op == BinOp::Add && text_and(lk, rk);
             let lists = op == BinOp::Add && lk & LIST != 0 && rk & LIST != 0;
             !(numbers || texts || lists)
         });

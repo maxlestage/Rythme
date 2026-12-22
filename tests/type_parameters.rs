@@ -143,13 +143,13 @@ fn values_of_another_type_of_contents_are_reported() {
         "check",
         temp_file(
             "fields.ry",
-            &format!("{TREE}fn f(t: Tree(Int)) = match t\n  Leaf -> \"\"\n  Node(_ v _) -> v + \"!\"\nend\nprint(f(Leaf))\n"),
+            &format!("{TREE}fn f(t: Tree(Int)) = match t\n  Leaf -> \"\"\n  Node(_ v _) -> v - \"!\"\nend\nprint(f(Leaf))\n"),
         )
         .to_str()
         .unwrap(),
     ])
     .stderr;
-    assert!(e.contains("error[E005]") && e.contains("Int + Text"), "{e}");
+    assert!(e.contains("error[E005]") && e.contains("Int - Text"), "{e}");
 }
 
 #[test]
@@ -158,8 +158,8 @@ fn what_a_call_gives_follows_the_types_of_the_contents() {
         "type Pair(a b) = Pair(first: a, second: b)\nfn first_of(p: Pair(a b)) -> a = p.first\nn: Text = first_of(Pair(1 \"x\"))\nprint(n)",
         &["`n` is written `Text`, but its value is a value of type Int"],
     );
-    let e = rythme(&["check", temp_file("root.ry", &format!("{TREE}fn root(t: Tree(a)) -> Option(a) = match t\n  Leaf -> None\n  Node(_ v _) -> Some(v)\nend\nprint(unwrap(root(Node(Leaf 3 Leaf))) + \"!\")\n")).to_str().unwrap()]).stderr;
-    assert!(e.contains("error[E005]") && e.contains("Int + Text"), "{e}");
+    let e = rythme(&["check", temp_file("root.ry", &format!("{TREE}fn root(t: Tree(a)) -> Option(a) = match t\n  Leaf -> None\n  Node(_ v _) -> Some(v)\nend\nprint(unwrap(root(Node(Leaf 3 Leaf))) - \"!\")\n")).to_str().unwrap()]).stderr;
+    assert!(e.contains("error[E005]") && e.contains("Int - Text"), "{e}");
     runs(
         &format!("{TREE}type Pair(a b) = Pair(first: a, second: b)\nfn first_of(p: Pair(a b)) -> a = p.first\nfn depth(t: Tree(a)) -> Int = match t\n  Leaf -> 0\n  Node(l _ r) -> 1 + max(depth(l) depth(r))\nend\nprint(first_of(Pair(1 \"x\")) + 1 first_of(Pair(\"a\" 2)) + \"b\" depth(Node(Leaf \"x\" Node(Leaf \"y\" Leaf))))\n"),
         "2 ab 2\n",

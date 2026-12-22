@@ -19,6 +19,13 @@ for [i livre] in enumerate(livres) do
   print("{i + 1}. {livre.titre.upper} ({livre.annee}) : {etat(livre)}")
 end
 
+# Une condition, et un nombre ajouté à un texte
+place = 6 - livres.len
+
+if place > 0 then
+  print("Places libres : " + place)
+end
+
 # Des enchaînements avec un point...
 courts = livres.reject(long?).map(fn(l) = l.titre)
 print("Courts : {courts.join(", ")}")

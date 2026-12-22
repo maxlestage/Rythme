@@ -4,7 +4,7 @@
 //! Rythme checks values while the program runs, but many expressions have a
 //! type that is certain before: `"age: "` is always a Text, `len(x)` always
 //! gives an Int. The checker infers these types to report, before running,
-//! operations that would fail every time they run, like `"age: " + 36`.
+//! operations that would fail every time they run, like `"3" * 2`.
 //!
 //! A type only says what is certain. When nothing is known, it is `Any`, and
 //! nothing is reported: a correct program must never be rejected.

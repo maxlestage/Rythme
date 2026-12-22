@@ -706,7 +706,7 @@ fn errors_found_before_running_are_those_of_the_run_time() {
     rythme::lang::set(rythme::lang::Lang::En);
     let know = Knowledge::from_interp(&Interp::new());
     let cases = [
-        "x = \"age: \" + 36",
+        "x = \"age: \" - 36",
         "x = 1 + [2]",
         "x = [1] + 2",
         "x = [1] - 2",
@@ -764,7 +764,7 @@ fn errors_found_before_running_are_those_of_the_run_time() {
         "fn pick(c a b) = if c then a else b\nx = pick(1 2 3)",
         "fn count(xs) = match xs\n  [] -> 0\n  [_, ..rest] -> 1 + count(rest)\nend\nx = count(\"ab\")",
         "fn sign(n) if n < 0 = -1\nfn sign(n) = 1\nx = sign(\"a\")",
-        "fn add_one(x) = x + 1\nfn add_two(x) = add_one(add_one(x))\nx = add_two(\"a\")",
+        "fn add_one(x) = x - 1\nfn add_two(x) = add_one(add_one(x))\nx = add_two(\"a\")",
         "fn get_or(o d) = o?\nx = get_or(5 0)",
         "fn shout(t) = t |> upper\nx = shout(5)",
         "fn f(x)\n  print(\"start\")\n  -x\nend\nx = f(\"a\")",

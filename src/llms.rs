@@ -44,7 +44,7 @@ pub fn index() -> String {
 
 How to work with Rythme as an AI assistant:
 
-- Read the full reference first: everything differs from Python, JavaScript and Ruby in small ways (no `while`, no `return`, no mutation, `if` always has `else`).
+- Read the full reference first: everything differs from Python, JavaScript and Ruby in small ways (no `while`, no `return`, no mutation, `if` gives a value).
 - After writing code, run `rythme check --format json FILE.ry`: each diagnostic has a stable code, a place, help in words and code, and often fixes as text edits.
 - `rythme fix FILE.ry` applies the safe fixes; `rythme explain CODE` explains a code; `rythme help NAME --format json` documents a built-in function.
 - Run `rythme test --format json` and `rythme run --format json FILE.ry`; repeat until there are no errors.
@@ -139,7 +139,7 @@ fn code_section() -> String {
 
 const HEAD: &str = r#"# Rythme {version}: the complete language for AI assistants
 
-> Rythme is a small, purely functional language: values never change, the only loop is `for` (no `while`), there is no `return`, no null and no exceptions, and `if` always has an `else`. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
+> Rythme is a small, purely functional language: values never change, the only loop is `for` (no `while`), there is no `return`, no null and no exceptions, and `if` can give a value. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
 
 Work in a loop: write the code, run `rythme check --format json file.ry`, apply the fixes it gives (or `rythme fix file.ry`), read the help of each diagnostic, run `rythme test --format json`, and repeat until there are no errors. Never guess a function name: they are all listed below.
 
@@ -150,9 +150,9 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 3. No `return`: the last expression of a function is its result. To stop early with an error, give back `Err(...)` and use `?`.
 4. No null: a value that may be missing is `Some(x)` or `None` (an Option); an operation that may fail gives `Ok(x)` or `Err(message)` (a Result). Handle them with `match`, `unwrap_or`, or `?`.
 5. No exceptions: errors are values (`Err(...)`); `fail("message")` stops the whole program.
-6. `if` is an expression and always has an `else`: `if x > 0 then "positive" else "other"`. Chain with `else if` (not `elif`). For several statements in a branch, use `do ... end`.
+6. `if` gives a value: `sign = if x > 0 then "positive" else "other"`. To do something or nothing, leave out `else`: `if x > 0 then print(x)` (when the value is used, a missing `else` is error E019). On several lines, each branch holds statements and one `end` closes the whole `if ... else if ... else ... end`. Chain with `else if` (not `elif`).
 7. Functions: `fn name(x) = expression` on one line, or `fn name(x)` with the body on the next lines, finished by `end`. Anonymous: `fn(x) = x * 2`. Not `def`, `function`, `lambda` or `=>`.
-8. Texts are written with `"` and put values in with braces: `"total: {x}"`. No f-strings, no `%` or `.format`, and `"a" + 1` is an error: write `"a{1}"` or `"a" + text(1)`.
+8. Texts are written with `"` and put values in with braces: `"total: {x}"`. No f-strings, no `%` or `.format`, `+` joins a text and a number into a text (`"age: " + 36` is `"age: 36"`), nothing else: `"3" * 2` and `"a" + true` are errors.
 9. Logic is written with words: `and`, `or`, `not`. Equality: `==` and `!=` (not `===`, `<>`). Booleans are `true` and `false` (lowercase).
 10. No braces or colons for blocks: a function body, `match`, `for` and `do` end with `end`.
 11. One way to write each thing (Rythme 3.0). A call always has parentheses: `print(x)`, never `print x`. A function without a name is always `fn(x) = ...`, given inside the parentheses of the call: `xs.map(fn(x) = x * 2)`. `value.f(args)` calls `f(value args)` when the value has no field `f`: `xs.map(f)` is `map(xs f)`, `"hi".upper()` is `upper("hi")`, `xs.len` is `len(xs)`; `xs |> map(f)` is the same too. No blocks `do |x| ... end` or `{ |x| ... }`, no `unless` (write `if not`), no `#{x}` in a text (write `{x}`): `rythme fix` rewrites them.
@@ -306,8 +306,15 @@ fn greet(name)
     "nobody"
   else
     "hi {name}"
+  end
 end
 print(greet("Bo"))
+n = 7
+if n > 5 then print("n: " + n)
+if n > 5 then
+  half = n / 2
+  print(half)
+end
 ```
 
 ```text
@@ -315,6 +322,8 @@ small medium large
 small a few negative many
 empty only 1 1 and 2, then 2 more
 hi Bo
+n: 7
+3.5
 ```
 
 ### Records and your own types

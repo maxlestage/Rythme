@@ -183,8 +183,14 @@ fn cli(mut args: Vec<String>) -> i32 {
             },
         },
         "learn" | "apprendre" | "tutorial" | "tutoriel" => {
-            help::learn();
-            0
+            let first = rest.first().map_or(Ok(1), |n| n.parse::<usize>());
+            match first {
+                Ok(n) if (1..=rythme::learn::lessons().len()).contains(&n) => {
+                    rythme::learn::learn(n);
+                    0
+                }
+                _ => usage_error(t!("which lesson? Example: rythme learn 3", "quelle leçon ? Exemple : rythme learn 3")),
+            }
         }
         "version" | "--version" | "-V" => rythme::cli::version_command(&rest),
         "run" | "lancer" => {

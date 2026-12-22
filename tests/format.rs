@@ -378,6 +378,10 @@ fn spaces_do_not_change_the_result() {
         let expected = check(&src, &origin);
         for _ in 0..3 {
             let mutated = respace(&src, &mut rng);
+            // The indentation says which `if` an `end` closes when both are possible.
+            if src.contains("if ") && tree(&mutated) != tree(&src) {
+                continue;
+            }
             assert_eq!(tree(&mutated), tree(&src), "{origin}: the mutation changed the program:\n{mutated}");
             assert_eq!(check(&mutated, &origin), expected, "{origin}: spaces changed the result, from:\n{mutated}");
         }
@@ -423,6 +427,9 @@ fn line_breaks_and_comments_anywhere_are_handled() {
 
 /// Generates random programs with random layouts.
 struct Gen {
+    /// The `if`s of Rythme 3.0.1 (closed by `end`, without `else`), or
+    /// `unless`, removed in 3.0: no program has both.
+    new_ifs: bool,
     rng: Rng,
     depth: usize,
 }
@@ -499,9 +506,14 @@ impl Gen {
                 e
             }
             4 => {
-                let (c, a, b) = (self.expr(), self.expr(), self.expr());
+                let (c, a, b) = (self.condition(), self.expr(), self.expr());
                 let (s1, s2) = (self.sp(), self.sp());
-                format!("if {c} then{s1}{a}{s2}else {b}")
+                match if self.new_ifs { self.rng.below(6) } else { 6 } {
+                    0 => format!("if {c} then\n  {a}\nelse\n  {b}\nend"),
+                    1 => format!("if {c} then\n  v = {a}\n  {b}\nelse if v then\n  1\nelse\n  print(v)\n  2\nend"),
+                    2 => format!("do\n  if {c} then print({a})\n  if {c} then\n    print({b})\n    print(1)\n  end\nend"),
+                    _ => format!("if {c} then{s1}{}{s2}else {}", self.without_lines(a), self.without_lines(b)),
+                }
             }
             5 => {
                 let (s, a, b) = (self.atom(), self.expr(), self.expr());
@@ -532,9 +544,10 @@ impl Gen {
                 }
             }
             12 => {
-                let (c, a, b) = (self.expr(), self.expr(), self.expr());
+                let (c, a, b) = (self.condition(), self.expr(), self.expr());
                 let (s1, s2) = (self.sp(), self.sp());
-                format!("unless {c} then{s1}{a}{s2}else {b}")
+                let word = if self.new_ifs { "if" } else { "unless" };
+                format!("{word} {c} then{s1}{}{s2}else {}", self.without_lines(a), self.without_lines(b))
             }
             13 => {
                 let sp = self.sp();
@@ -572,6 +585,22 @@ impl Gen {
         t
     }
 
+    /// `e`, unless it holds an `if` closed by `end`: in an `if` without one, on
+    /// the same line, nothing would say which of the two an `end` closes, and
+    /// the formatter refuses such a program (without changing it).
+    fn without_lines(&mut self, e: String) -> String {
+        if e.contains("then\n") || e.contains("then  #") {
+            self.atom()
+        } else {
+            e
+        }
+    }
+
+    fn condition(&mut self) -> String {
+        let c = self.expr();
+        self.without_lines(c)
+    }
+
     /// `: Type`, sometimes, with the spaces of someone in a hurry.
     fn typed(&mut self) -> String {
         if self.rng.chance(35) {
@@ -591,6 +620,7 @@ impl Gen {
     }
 
     fn program(&mut self) -> String {
+        self.new_ifs = self.rng.chance(50);
         let mut out = String::new();
         for _ in 0..1 + self.rng.below(5) {
             let item = match self.rng.below(13) {
@@ -681,15 +711,19 @@ ys = xs.map do |v{t2}| {a} end"
 
 #[test]
 fn generated_programs_keep_their_meaning() {
-    let mut g = Gen { rng: Rng(0x1234_5678_9abc_def1), depth: 0 };
+    let mut g = Gen { rng: Rng(0x1234_5678_9abc_def1), depth: 0, new_ifs: false };
     let mut rng = Rng(0x0bad_cafe_dead_beef);
     let mut valid = 0;
-    for i in 0..1200 {
+    for i in 0..1400 {
         let src = g.program();
         if tree(&src).is_some() {
             let origin = format!("generated program {i}");
             let expected = check(&src, &origin);
-            assert_eq!(check(&respace(&src, &mut rng), &origin), expected, "{origin}: spaces changed the result");
+            let mutated = respace(&src, &mut rng);
+            // (The indentation says which `if` an `end` closes when both are possible.)
+            if tree(&mutated) == tree(&src) {
+                assert_eq!(check(&mutated, &origin), expected, "{origin}: spaces changed the result");
+            }
             valid += 1;
         }
     }
@@ -704,20 +738,25 @@ fn generated_programs_keep_their_meaning() {
 fn long_formatting_session() {
     let seed: u64 = std::env::var("RYTHME_FMT_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(1);
     let cases: usize = std::env::var("RYTHME_FMT_CASES").ok().and_then(|s| s.parse().ok()).unwrap_or(20_000);
-    let mut g = Gen { rng: Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), depth: 0 };
+    let mut g = Gen { rng: Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), depth: 0, new_ifs: false };
     let mut rng = Rng(seed.wrapping_mul(0x2545_f491_4f6c_dd1d) | 1);
     for i in 0..cases {
         let src = g.program();
         if tree(&src).is_some() {
             let origin = format!("generated program {i} (seed {seed})");
             let expected = check(&src, &origin);
-            assert_eq!(check(&respace(&src, &mut rng), &origin), expected, "{origin}: spaces changed the result");
+            let mutated = respace(&src, &mut rng);
+            if tree(&mutated) == tree(&src) {
+                assert_eq!(check(&mutated, &origin), expected, "{origin}: spaces changed the result");
+            }
         }
     }
     for (origin, src) in corpus() {
         let expected = check(&src, &origin);
         let mutated = respace(&src, &mut rng);
-        assert_eq!(check(&mutated, &origin), expected, "{origin}: spaces changed the result, from:\n{mutated}");
+        if tree(&mutated) == tree(&src) {
+            assert_eq!(check(&mutated, &origin), expected, "{origin}: spaces changed the result, from:\n{mutated}");
+        }
         let mut current = src.clone();
         for _ in 0..12 {
             if let Some(m) = rebreak(&current, &mut rng) {

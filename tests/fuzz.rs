@@ -326,7 +326,11 @@ impl Gen<'_> {
                 self.rng.pick(&["v", "a, b", "", "[h, ..t]", "_", "v: Int", "v: List(a)", "a: Text, b"]),
                 self.expr(d)
             ),
-            9 => format!("if {} then {} else {}", self.expr(d), self.expr(d), self.expr(d)),
+            9 => match self.rng.below(5) {
+                0 => format!("if {} then\n  {}\nelse\n  v = {}\n  v\nend", self.expr(d), self.expr(d), self.expr(d)),
+                1 => format!("do\n  if {} then print({})\n  {}\nend", self.expr(d), self.expr(d), self.expr(d)),
+                _ => format!("if {} then {} else {}", self.expr(d), self.expr(d), self.expr(d)),
+            },
             10 => {
                 let mut s = format!("match {}\n", self.expr(d));
                 for _ in 0..1 + self.rng.below(4) {

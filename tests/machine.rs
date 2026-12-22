@@ -497,8 +497,8 @@ const FIXED: &[(&str, &str)] = &[
         "x = 3\ny = if x > 2 then 1 elif x > 1 then 2 else 3\nprint(y)\n",
         "x = 3\ny = if x > 2 then 1 else if x > 1 then 2 else 3\nprint(y)\n",
     ),
-    ("n = 3\nprint(\"n = \" + n)\n", "n = 3\nprint(\"n = {n}\")\n"),
-    ("n = 3\nprint(n + \" items\")\n", "n = 3\nprint(\"{n} items\")\n"),
+    ("n = true\nprint(\"n = \" + n)\n", "n = true\nprint(\"n = {n}\")\n"),
+    ("n = true\nprint(n + \" items\")\n", "n = true\nprint(\"{n} items\")\n"),
     ("name = \"Ada\"\nprint(f\"hi {name}\")\n", "name = \"Ada\"\nprint(\"hi {name}\")\n"),
     ("name = \"Ada\"\nprint(\"hi %s\" % name)\n", "name = \"Ada\"\nprint(\"hi {name}\")\n"),
     ("f = x => x + 1\nprint(f(2))\n", "f = fn(x) = x + 1\nprint(f(2))\n"),
@@ -528,7 +528,6 @@ const FIXED: &[(&str, &str)] = &[
 const HINTS: &[(&str, &str)] = &[
     ("print(\"a\", end=\"\")\n", "Rythme has no named arguments (`name=value`)"),
     ("print(round(2.5, digits=1))\n", "Rythme has no named arguments (`name=value`)"),
-    ("x = 1\nif x > 0 then print(x)\n", "when there is nothing to do otherwise, give the unit value: `if x > 0 then print(x) else ()`"),
     ("n = 0\nn = n + 1\n", "here: `new_n = ...`, then use `new_n`"),
     ("total = 0\ntotal += 5\n", "here: `new_total = total + 5`, then use `new_total`"),
     ("print(yield)\n", "Rythme has no generators"),

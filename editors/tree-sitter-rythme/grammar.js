@@ -124,6 +124,7 @@ module.exports = grammar({
     [$._expression, $.prefix_pattern],
     [$._expression, $.rest_pattern],
     [$._expression, $.qualified_constructor],
+    [$.if_expression, $.branch],
   ],
 
   supertypes: $ => [$._expression, $._pattern],
@@ -450,18 +451,49 @@ module.exports = grammar({
 
     range_expression: $ => prec.left(PREC.range, seq(field('start', $._expression), '..', field('end', $._expression))),
 
+    /**
+     * On one line, or with one expression in each branch, `else` is optional
+     * (`if ready then go()`). On several lines, the branches hold statements
+     * and one `end` closes the whole chain.
+     */
     if_expression: $ =>
-      prec.right(
-        PREC.lambda,
+      choice(
+        prec.right(
+          PREC.lambda,
+          seq(
+            'if',
+            field('condition', $._expression),
+            'then',
+            field('consequence', $._result),
+            optional(seq('else', field('alternative', $._result))),
+          ),
+        ),
+        // One expression below `then` or `else`, without `end`.
         seq(
           'if',
           field('condition', $._expression),
           'then',
-          field('consequence', $._result),
-          'else',
-          field('alternative', $._result),
+          choice(
+            seq($._newline, field('consequence', $._result), 'else', optional($._newline), field('alternative', $._result)),
+            seq(field('consequence', $._result), 'else', $._newline, field('alternative', $._result)),
+          ),
+        ),
+        prec.dynamic(
+          1,
+          seq(
+            'if',
+            field('condition', $._expression),
+            'then',
+            field('consequence', $.branch),
+            repeat(seq('else', 'if', field('condition', $._expression), 'then', field('consequence', $.branch))),
+            optional(seq('else', field('alternative', $.branch))),
+            'end',
+          ),
         ),
       ),
+
+    /** The lines of a branch, on the lines after `then` or `else`. */
+    branch: $ => seq(repeat1($._newline), $._statement, repeat(seq(repeat1($._newline), $._statement)), repeat($._newline)),
 
     /** `unless c then a else b`: the same as `if c then b else a`. */
     unless_expression: $ =>

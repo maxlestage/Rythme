@@ -56,7 +56,7 @@
     ]
   ],
   "indentationRules": {
-    "increaseIndentPattern": "^\\s*(fn\\s+[^\\s(]+\\s*\\(.*\\)(\\s+if\\s+.*)?|test\\s+\".*\")\\s*(#.*)?$|\\b(do|match\\s+.+)\\s*(#.*)?$|=\\s*(#.*)?$|[(\\[{]\\s*$",
-    "decreaseIndentPattern": "^\\s*(end\\b|[)\\]}])"
+    "increaseIndentPattern": "^\\s*(fn\\s+[^\\s(]+\\s*\\(.*\\)(\\s+if\\s+.*)?|test\\s+\".*\")\\s*(#.*)?$|\\b(do|then|else|match\\s+.+)\\s*(#.*)?$|=\\s*(#.*)?$|[(\\[{]\\s*$",
+    "decreaseIndentPattern": "^\\s*((end|else)\\b|[)\\]}])"
   }
 }

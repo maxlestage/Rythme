@@ -277,3 +277,59 @@ and_then(x)
     (identifier)
     (arguments
       (identifier))))
+
+================================================================================
+An if closed by end, and an if without else
+================================================================================
+
+if a then print(1)
+if a then
+  b = 1
+  print(b)
+else if c then
+  2
+else
+  d()
+end
+fn f(x)
+  if x then
+    1
+  else
+    2
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_expression
+    (identifier)
+    (call
+      (identifier)
+      (arguments
+        (integer))))
+  (if_expression
+    (identifier)
+    (branch
+      (definition
+        (identifier)
+        (integer))
+      (call
+        (identifier)
+        (arguments
+          (identifier))))
+    (identifier)
+    (branch
+      (integer))
+    (branch
+      (call
+        (identifier)
+        (arguments))))
+  (function_definition
+    (identifier)
+    (parameters
+      (identifier))
+    (block
+      (if_expression
+        (identifier)
+        (integer)
+        (integer)))))

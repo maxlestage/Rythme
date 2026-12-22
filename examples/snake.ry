@@ -60,11 +60,12 @@ fn step(game key)
   body = if eats then game.snake else take(game.snake len(game.snake) - 1)
   if not inside(head) or contains(body head) then
     {..game over: true}
-  else if eats then do
+  else if eats then
     snake = [head] + body
     {..game snake: snake direction: direction fruit: free_square(snake) score: game.score + 1}
-  end else
+  else
     {..game snake: [head] + body direction: direction}
+  end
 end
 
 fn square(game p) =
