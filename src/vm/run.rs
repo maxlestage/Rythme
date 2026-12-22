@@ -1465,7 +1465,7 @@ impl Interp {
 
     /// The stack of the machine is used beyond its budget.
     #[inline(always)]
-    fn stack_too_deep(&self) -> bool {
+    pub(crate) fn stack_too_deep(&self) -> bool {
         stack_position().abs_diff(self.stack_base) > STACK_BUDGET.load(std::sync::atomic::Ordering::Relaxed)
     }
 }

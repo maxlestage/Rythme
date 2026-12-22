@@ -512,6 +512,8 @@ struct Checker<'a> {
     block_names: HashSet<Span>,
     gone: Vec<(Sym, Span, usize)>,
     lost_names: HashSet<Sym>,
+    /// The names already said to have no value yet, and where.
+    without_value: HashMap<Sym, Span>,
     /// For each block being checked, the functions and names it defines, to
     /// explain a name used before the line that defines it.
     block_defs: Vec<Vec<(Sym, Span, bool)>>,
@@ -617,6 +619,7 @@ impl<'a> Checker<'a> {
             block_names: HashSet::new(),
             gone: Vec::new(),
             lost_names: HashSet::new(),
+            without_value: HashMap::new(),
             block_defs: Vec::new(),
             may_fail: false,
             folds: 0,
@@ -934,22 +937,24 @@ impl<'a> Checker<'a> {
         t
     }
 
-    /// `total += x` for a `total` without a value: it needs a first one,
-    /// unless it is another name, badly written.
+    /// `total += x` for a `total` without a value: it needs a first one, or
+    /// it is another name, badly written.
     fn no_value_yet(&mut self, s: Sym, span: Span) {
         self.giving.retain(|n| *n != s);
-        let name = s.name();
+        // Said once. (What is checked twice loses the messages of the first time.)
+        if let Some(at) = self.without_value.get(&s) {
+            if self.diags.iter().any(|d| d.code == "E003" && d.span == Some(*at)) {
+                return;
+            }
+        }
+        self.without_value.insert(s, span);
         let values = self.scopes.iter().flatten().filter(|l| l.info.is_none()).map(|l| l.sym);
         let values: Vec<Rc<str>> = values.chain(self.defined.iter().copied()).filter(|v| *v != s).map(|v| v.name()).collect();
-        self.diags.push(match suggest::closest(&name, values.iter().map(|v| &**v)) {
-            Some(best) => {
-                let d = Diagnostic::error("E003", t!("unknown name `{name}`", "nom inconnu `{name}`"))
-                    .at(span)
-                    .label(t!("not defined", "non défini"));
-                crate::fix::guess(d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?")), span, &name, &best)
-            }
-            None => no_value_yet(s, span),
-        });
+        let mut d = no_value_yet(s, span);
+        if let Some(best) = suggest::closest(&s.name(), values.iter().map(|v| &**v)) {
+            d = d.note(t!("if you meant `{best}`, write that name instead", "si vous vouliez dire `{best}`, écrivez plutôt ce nom"));
+        }
+        self.diags.push(d);
     }
 
     /// `sum = sum(xs)` at the top level: `sum` is the name of the file there.
@@ -1231,7 +1236,7 @@ impl<'a> Checker<'a> {
         if let Some(g) = self.own.get(&s) {
             if g.kind == GKind::Value && self.fn_depth == 0 && !self.defined.contains(&s) && !self.repl {
                 if g.span.is_some_and(|def| def.file == span.file && def.start <= span.start) {
-                    if self.know.globals.contains_key(&s) {
+                    if called && self.know.globals.contains_key(&s) {
                         self.hidden_by_its_line(s, span);
                     } else if called {
                         self.giving.retain(|n| *n != s);
@@ -1420,7 +1425,7 @@ impl<'a> Checker<'a> {
             );
             return;
         }
-        if self.giving.contains(&s) {
+        if self.giving.contains(&s) || self.without_value.contains_key(&s) {
             self.no_value_yet(s, span);
             return;
         }
@@ -2579,8 +2584,7 @@ impl<'a> Checker<'a> {
     fn nothing_done(&mut self, e: &Expr) {
         let mut names = Vec::new();
         new_names(e, &self.assigned.sites, &mut names);
-        let last = names.last().map(|(s, _)| *s);
-        let Some(&(s, at)) = names.iter().find(|(s, _)| Some(*s) == last) else {
+        let Some(&(s, at)) = names.first() else {
             self.diags.push(unused_value(e));
             return;
         };
@@ -4395,8 +4399,8 @@ fn has_effect(e: &Expr, may_call: &dyn Fn(&str) -> bool, changed: &HashSet<Span>
     }
 }
 
-/// The names that the blocks of `e` give for themselves (not those of a
-/// function written in it).
+/// The names that the last lines of the blocks of `e` give for themselves,
+/// so that their values are lost (not those of a function written in it).
 fn new_names(e: &Expr, changed: &HashSet<Span>, out: &mut Vec<(Sym, Span)>) {
     match &e.kind {
         ExprKind::If(_, yes, no) => {
@@ -4404,19 +4408,15 @@ fn new_names(e: &Expr, changed: &HashSet<Span>, out: &mut Vec<(Sym, Span)>) {
             new_names(no, changed, out);
         }
         ExprKind::Match(_, arms) => arms.iter().for_each(|a| new_names(&a.body, changed, out)),
-        ExprKind::Block(stmts) => {
-            for s in stmts {
-                match s {
-                    Stmt::Let(p, _) => {
-                        let mut names = Vec::new();
-                        p.bindings(&mut names);
-                        out.extend(names.into_iter().filter(|(_, at)| !changed.contains(at)));
-                    }
-                    Stmt::Expr(x) => new_names(x, changed, out),
-                    Stmt::Fn(_) => {}
-                }
+        ExprKind::Block(stmts) => match stmts.last() {
+            Some(Stmt::Let(p, _)) => {
+                let mut names = Vec::new();
+                p.bindings(&mut names);
+                out.extend(names.into_iter().filter(|(_, at)| !changed.contains(at)));
             }
-        }
+            Some(Stmt::Expr(x)) => new_names(x, changed, out),
+            _ => {}
+        },
         _ => {}
     }
 }

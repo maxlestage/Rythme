@@ -79,9 +79,24 @@ enum Plain {
     Task(Box<Result<Plain, Failure>>),
 }
 
-/// The value as a `Plain`, or `None` when it holds a function or a running task.
-fn plain(v: &Value) -> Option<Plain> {
-    Some(match v {
+/// Why a value cannot be sent.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stuck {
+    /// It holds a function, and always will.
+    Function,
+    /// It holds a task that still runs.
+    Running,
+    /// It has too many levels.
+    Deep,
+}
+
+/// The value as a `Plain`, when it can be sent.
+fn plain(it: &Interp, v: &Value) -> Result<Plain, Stuck> {
+    if it.stack_too_deep() {
+        return Err(Stuck::Deep);
+    }
+    let all = |vs: &mut dyn Iterator<Item = &Value>| vs.map(|v| plain(it, v)).collect::<Result<Vec<_>, _>>();
+    Ok(match v {
         Value::Unit => Plain::Unit,
         Value::Bool(b) => Plain::Bool(*b),
         Value::Int(n) => Plain::Int(*n),
@@ -89,22 +104,29 @@ fn plain(v: &Value) -> Option<Plain> {
         Value::Float(x) => Plain::Float(*x),
         Value::Symbol(s) => Plain::Symbol(s.name().to_string()),
         Value::Text(t) => Plain::Text(t.as_str().to_string()),
-        Value::List(l) => Plain::List(l.iter().map(plain).collect::<Option<_>>()?),
-        Value::Record(r) => Plain::Record(r.iter().map(|(k, v)| Some((k.to_string(), plain(v)?))).collect::<Option<_>>()?),
+        Value::List(l) => Plain::List(all(&mut l.iter())?),
+        Value::Record(r) => Plain::Record(r.iter().map(|(k, v)| Ok((k.to_string(), plain(it, v)?))).collect::<Result<_, _>>()?),
         Value::Variant(var) if is_task(var) => {
-            let Some(Value::Int(id)) = var.fields.first() else { return None };
-            Plain::Task(Box::new(TASKS.with(|t| match t.borrow().get(*id as usize)? {
-                State::Done(v) => Some(Ok(plain(v)?)),
-                State::Failed(f) => Some(Err(f.clone())),
-                State::Running(_) | State::Taken => None,
-            })?))
+            // (Its result is copied once `TASKS` is free again: it may be a task too.)
+            let done = match var.fields.first() {
+                Some(Value::Int(id)) => TASKS.with(|t| match t.borrow().get(*id as usize) {
+                    Some(State::Done(v)) => Ok(Ok(v.clone())),
+                    Some(State::Failed(f)) => Ok(Err(f.clone())),
+                    _ => Err(Stuck::Running),
+                })?,
+                _ => return Err(Stuck::Running),
+            };
+            Plain::Task(Box::new(match done {
+                Ok(v) => Ok(plain(it, &v)?),
+                Err(f) => Err(f),
+            }))
         }
-        Value::Variant(var) => Plain::Variant(var.ctor.id.name().to_string(), var.fields.iter().map(plain).collect::<Option<_>>()?),
-        Value::Dict(m) => Plain::Dict(m.iter().map(|(k, v)| Some((plain(k)?, plain(v)?))).collect::<Option<_>>()?),
-        Value::Set(m) => Plain::Set(m.keys().map(plain).collect::<Option<_>>()?),
+        Value::Variant(var) => Plain::Variant(var.ctor.id.name().to_string(), all(&mut var.fields.iter())?),
+        Value::Dict(m) => Plain::Dict(m.iter().map(|(k, v)| Ok((plain(it, k)?, plain(it, v)?))).collect::<Result<_, _>>()?),
+        Value::Set(m) => Plain::Set(all(&mut m.keys())?),
         Value::Builtin(b) => Plain::Builtin(b),
         Value::Ctor(c) => Plain::Ctor(c.id.name().to_string()),
-        Value::Func(_) => return None,
+        Value::Func(_) => return Err(Stuck::Function),
     })
 }
 
@@ -225,8 +247,8 @@ fn spawn(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let name = Sym::new(name.as_str());
     let args: Vec<Value> = args.iter().cloned().collect();
     #[cfg(not(target_arch = "wasm32"))]
-    if !IN_WORKER.with(Cell::get) && pool::ready() {
-        if let Some(sent) = args.iter().map(plain).collect::<Option<Vec<_>>>() {
+    if !IN_WORKER.with(Cell::get) && !it.is_alone() && pool::ready() {
+        if let Ok(sent) = args.iter().map(|a| plain(it, a)).collect::<Result<Vec<_>, _>>() {
             if let Some(values) = values_read(it, name) {
                 if let Some(rx) = pool::submit(&name.name(), sent, values) {
                     return Ok(new_task(State::Running(rx)));
@@ -256,21 +278,26 @@ enum Given {
 #[cfg(not(target_arch = "wasm32"))]
 thread_local! {
     /// The copies already made, and the values they are copies of: a table
-    /// that a thousand tasks read is copied once.
-    static SENT: RefCell<crate::symbol::SymMap<(Value, Arc<Plain>)>> = RefCell::default();
+    /// that a thousand tasks read is copied once (`None`: it cannot be).
+    static SENT: RefCell<crate::symbol::SymMap<(Value, Option<Arc<Plain>>)>> = RefCell::default();
 }
 
 /// The copy of the value of the name `s`: the one made for an earlier task,
 /// when the name still has the same value.
 #[cfg(not(target_arch = "wasm32"))]
-fn copied(s: Sym, v: &Value) -> Option<Arc<Plain>> {
+fn copied(it: &Interp, s: Sym, v: &Value) -> Option<Arc<Plain>> {
     let known = SENT.with(|m| m.borrow().get(&s).filter(|(old, _)| old.is_same(v)).map(|(_, p)| p.clone()));
-    if known.is_some() {
+    if let Some(known) = known {
         return known;
     }
-    let p = Arc::new(plain(v)?);
+    let p = match plain(it, v) {
+        Ok(p) => Some(Arc::new(p)),
+        // The task it holds may be finished next time.
+        Err(Stuck::Running) => return None,
+        Err(Stuck::Function | Stuck::Deep) => None,
+    };
     SENT.with(|m| m.borrow_mut().insert(s, (v.clone(), p.clone())));
-    Some(p)
+    p
 }
 
 /// The values of the top level that the body of the task `name` may read, in
@@ -291,7 +318,7 @@ fn values_read(it: &Interp, name: Sym) -> Option<Vec<(String, Given)>> {
             continue;
         };
         if it.bound.contains_key(&s) {
-            match copied(s, v) {
+            match copied(it, s, v) {
                 Some(p) => values.push((s.name().to_string(), Given::Value(p))),
                 None => {
                     let d = it.made_again(s)?;
@@ -570,12 +597,18 @@ mod pool {
         let body = it.globals.get(&Sym::new(name)).cloned().unwrap_or(Value::Unit);
         let args = args.iter().map(|a| value(it, a)).collect();
         match it.call(body, args, Span::default()) {
-            Ok(v) => plain(&v).ok_or_else(|| Failure {
+            Ok(v) => plain(it, &v).map_err(|why| Failure {
                 code: "E023",
-                message: t!(
-                    "an `async fn` cannot give a function as its result",
-                    "une `async fn` ne peut pas donner une fonction comme résultat"
-                ),
+                message: match why {
+                    Stuck::Deep => t!(
+                        "the result of an `async fn` has too many values inside each other",
+                        "le résultat d'une `async fn` a trop de valeurs les unes dans les autres"
+                    ),
+                    Stuck::Function | Stuck::Running => t!(
+                        "an `async fn` cannot give a function as its result",
+                        "une `async fn` ne peut pas donner une fonction comme résultat"
+                    ),
+                },
                 shown: String::new(),
             }),
             Err(d) => Err(failure(&d)),

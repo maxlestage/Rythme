@@ -363,3 +363,18 @@ fn tests_do_not_talk_with_the_outside() {
         assert!(r.stdout.contains("1 passed"), "{}", r.stdout);
     }
 }
+
+#[test]
+fn only_what_really_uses_the_outside_does_not_run() {
+    // Tasks, and fields that have the name of a built-in function, run.
+    let code = "async fn f(x) = x * 2\ntotal = 0\nfor i in 1..3 do total += await f(i)\nfor r in await_all(map(1..3 f)) do total += r\n\
+        door = {exit: fn(n) = n + 1  read: 4}\nn = 0\nif true then n = door.exit(door.read)\n\
+        test \"total\" = assert_eq([total n] [24 5])\n";
+    let r = test_code(code, &[]);
+    assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
+    // A file is not read, and the names keep the values they had.
+    let code = "seen = 0\nlong = 0\nfor l in [\"a\" \"b\"] do\n  seen += 1\n  long += len(unwrap(read_file(\"missing.txt\")))\nend\n\
+        test \"names\" = assert_eq([seen long] [0 0])\n";
+    let r = test_code(code, &[]);
+    assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
+}

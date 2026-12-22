@@ -474,7 +474,14 @@ fn a_name_that_its_line_gives_or_a_block_gave() {
     let r = fails("fn f(a b)\n  total += a\n  total += b\n  total\nend\nprint(f(1 2))", "E003");
     assert!(r.stderr.contains("`total` has no value yet") && !r.stderr.contains("further down"), "{}", r.stderr);
     let r = fails("total = 0\nfor x in [1 2] do totl += x\nprint(total)", "E003");
-    assert!(r.stderr.contains("did you mean `total`?") && !r.stderr.contains("totl = 0"), "{}", r.stderr);
+    assert!(r.stderr.contains("if you meant `total`") && r.stderr.contains("totl = 0"), "{}", r.stderr);
+    let r = fails("min_x = 100\nfor x in [3 5] do\n  max_x = if x > max_x then x else max_x\nend\nprint(min_x)", "E003");
+    assert!(r.stderr.contains("max_x = 0") && r.stderr.matches("error[").count() == 1, "{}", r.stderr);
+    let r = fails("count += 1\nprint(count)", "E003");
+    assert!(r.stderr.contains("count = 0") && !r.stderr.contains("my_count"), "{}", r.stderr);
+    // The block uses its new name: what is lost is the last line.
+    let r = fails("n = 3\nif n > 1 then\n  y = 2\n  y * 2\nelse\n  n\nend\nprint(n)", "E024");
+    assert!(r.stderr.contains("this line computes a value") && !r.stderr.contains("new name"), "{}", r.stderr);
     // Given in a branch, used after it: one message, and what to do.
     let r = fails("n = 5\nif n > 1 then\n  msg = \"big\"\nelse\n  msg = \"small\"\nend\nprint(msg)", "E024");
     assert!(r.stderr.contains("`msg` is a new name of this block") && r.stderr.contains("  msg = ..."), "{}", r.stderr);

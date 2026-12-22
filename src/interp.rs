@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use crate::ast::*;
 use crate::bigint::{self, BigInt};
-use crate::builtins::{Builtin, BUILTINS};
+use crate::builtins::{Builtin, Outside as Kind, BUILTINS};
 use crate::compile::{self, Pat, Scope};
 use crate::diagnostic::{Diagnostic, Fallible};
 use crate::source::Span;
@@ -166,6 +166,16 @@ impl IntoIterator for Globals {
     }
 }
 
+/// What the code that runs at the top level uses of the outside.
+#[derive(Default)]
+struct Outside {
+    /// Something wants to know it.
+    watched: bool,
+    /// Nothing of it may be used.
+    alone: bool,
+    used: bool,
+}
+
 /// A definition of the top level, `name = value`.
 pub(crate) struct Made {
     /// Its place among those of the program, in the order they ran.
@@ -174,6 +184,10 @@ pub(crate) struct Made {
     pub names: Vec<Sym>,
     /// A function written there: making it runs nothing.
     function: bool,
+    /// Making it used nothing of the outside.
+    alone: bool,
+    /// Does nothing change the names it uses (found when a task needs it)?
+    fixed: std::cell::Cell<Option<bool>>,
 }
 
 pub struct Interp {
@@ -224,6 +238,7 @@ pub struct Interp {
     /// The debugger evaluates an expression: built-in functions with an
     /// effect (output, files, input) are refused.
     pub(crate) pure_only: bool,
+    outside: Outside,
     rng: u64,
     some: Rc<CtorInfo>,
     none_info: Rc<CtorInfo>,
@@ -301,6 +316,7 @@ impl Interp {
             debugger: None,
             watched: false,
             pure_only: false,
+            outside: Outside::default(),
             rng: seed,
             some,
             none_info,
@@ -459,8 +475,15 @@ impl Interp {
             match item {
                 Item::Stmt(Stmt::Let(pat, e)) => {
                     let mut names = Vec::new();
-                    let v = self.eval_top_noting(e, Some(&mut names))?;
-                    let made = Made { order: self.made.len(), names, function: matches!(e.kind, ExprKind::Lambda(_)) };
+                    let (v, outside) = self.watching_outside(false, |it| it.eval_top_noting(e, Some(&mut names)));
+                    let v = v?;
+                    let made = Made {
+                        order: self.made.len(),
+                        names,
+                        function: matches!(e.kind, ExprKind::Lambda(_)),
+                        alone: !outside,
+                        fixed: Default::default(),
+                    };
                     self.note_made(pat, made);
                     self.bind_global(pat, v)?;
                 }
@@ -546,27 +569,28 @@ impl Interp {
 
     /// The definition of the name `s`, when running it again somewhere else
     /// surely gives the same value: nothing changes the names it uses, and
-    /// it asks nothing of the outside.
+    /// it asked nothing of the outside.
     pub(crate) fn made_again(&self, s: Sym) -> Option<&Made> {
         let made = &**self.made.get(&s).filter(|_| !self.changed.contains_key(&s))?;
-        let outside = |b: &'static Builtin| {
-            crate::debug::has_effect(b.name)
-                || matches!(b.name, "read_file" | "list_folder" | "file_info" | "file_exists" | "now" | "today" | "time" | "env" | "await")
-        };
-        let fixed = made.function || !self.reaches(&made.names, &|s| self.changed.contains_key(&s), &outside);
-        fixed.then_some(made)
+        // (What it uses keeps its value: looked at once.)
+        let same = made.function
+            || made.alone && {
+                let fixed = made.fixed.get().unwrap_or_else(|| !self.reaches_changed(&made.names));
+                made.fixed.set(Some(fixed));
+                fixed
+            };
+        same.then_some(made)
     }
 
     /// Do these names of the program, or what the functions they stand for
-    /// use, include one that `name` or `builtin` accepts?
-    fn reaches(&self, names: &[Sym], name: &dyn Fn(Sym) -> bool, builtin: &dyn Fn(&'static Builtin) -> bool) -> bool {
+    /// use, include one that the program changes?
+    fn reaches_changed(&self, names: &[Sym]) -> bool {
         let mut seen = SymMap::default();
         let mut todo = names.to_vec();
         let mut values: Vec<&Value> = Vec::new();
         loop {
             if let Some(v) = values.pop() {
                 match v {
-                    Value::Builtin(b) if builtin(b) => return true,
                     Value::Func(f) => {
                         f.code.names(&mut todo);
                         f.siblings.iter().flat_map(|g| g.iter()).for_each(|g| g.code.names(&mut todo));
@@ -580,12 +604,10 @@ impl Interp {
                 }
             } else if let Some(s) = todo.pop() {
                 if seen.insert(s, ()).is_none() {
-                    if name(s) {
+                    if self.changed.contains_key(&s) {
                         return true;
                     }
                     values.extend(self.globals.get(&s));
-                    // The body of an `async fn`, which its code calls by a text.
-                    values.extend(self.globals.get(&crate::tasks::body_name(s)));
                 }
             } else {
                 return false;
@@ -593,27 +615,60 @@ impl Interp {
         }
     }
 
+    /// Runs code of the top level, and says whether it used something of the
+    /// outside. `alone`: such a use stops it.
+    fn watching_outside<T>(&mut self, alone: bool, f: impl FnOnce(&mut Interp) -> T) -> (T, bool) {
+        let around = std::mem::replace(&mut self.outside, Outside { watched: true, alone, used: false });
+        let r = f(self);
+        let used = std::mem::replace(&mut self.outside, around).used;
+        self.outside.used |= used;
+        (r, used)
+    }
+
+    /// Only the names of the program matter, and nothing of the outside may
+    /// be used (see `eval_for_names`): tasks run at once.
+    pub(crate) fn is_alone(&self) -> bool {
+        self.outside.alone
+    }
+
+    /// A built-in function is called while `outside` is watched.
+    #[cold]
+    #[inline(never)]
+    fn note_builtin(&mut self, b: &'static Builtin, span: Span) -> Fallible<()> {
+        let kind = crate::builtins::outside(b);
+        if self.outside.alone && matches!(kind, Kind::Talks | Kind::Host) {
+            self.outside.used = true;
+            // (Not shown: see `eval_for_names`.)
+            return Err(crate::debug::effect_refused(b.name, span));
+        }
+        if !self.outside.alone && matches!(kind, Kind::Talks | Kind::Varies) {
+            self.outside.used = true;
+        }
+        Ok(())
+    }
+
     /// Evaluates code of the top level that is not a definition, when only
     /// the values of the names matter (`rythme test`, `rythme steps FILE
     /// EXPRESSION`): what gives a new value to a name of the program runs,
-    /// and what it writes is not shown. The part of a program that talks with
-    /// the outside (`input`, `sleep`, files, `exit`...) does not run.
+    /// and what it writes is not shown. If it comes to talk with the outside
+    /// (`input`, `sleep`, files, `exit`...), it stops there, and the names
+    /// keep the values they had before it.
     pub(crate) fn eval_for_names(&mut self, e: &Expr) -> Fallible<()> {
         if !crate::check::gives_values(e, &|s| self.values.contains_key(&self.stored(s))) {
             return Ok(());
         }
-        let mut names = Vec::new();
-        self.top_code(e).code.names(&mut names);
-        let outside = |b: &'static Builtin| match b.name {
-            "print" | "debug" | "print_error" | "random" | "shuffle" | "random_seed" | "random_normal" => false,
-            "random_choice_weighted" | "train_test_split" | "uuid" => false,
-            // (A function that the host of the program gives: a database...)
-            name => crate::debug::has_effect(name) || !crate::builtins::lookup(name).is_some_and(|known| std::ptr::eq(known, b)),
-        };
-        if self.reaches(&names, &|_| false, &outside) {
-            return Ok(());
+        let before: Vec<(Sym, Option<Value>)> = self.changed.keys().map(|s| (*s, self.globals.get(s).cloned())).collect();
+        let (r, stopped) = self.watching_outside(true, |it| crate::io::captured_by(|| it.eval_top(e)).0);
+        if !stopped {
+            return r.map(|_| ());
         }
-        crate::io::captured_by(|| self.eval_top(e)).0.map(|_| ())
+        for (s, v) in before {
+            match v {
+                Some(v) => drop(self.globals.insert(s, v)),
+                None => self.globals.remove(s),
+            }
+        }
+        Ok(())
     }
 
     fn top_code(&self, e: &Expr) -> compile::Code {
@@ -810,6 +865,9 @@ impl Interp {
     pub(crate) fn call_builtin(&mut self, b: &'static crate::builtins::Builtin, base: usize, argc: usize, span: Span) -> Fallible<Value> {
         if argc < b.min || argc > b.max {
             return Err(builtin_arity_error(b, argc, span));
+        }
+        if self.outside.watched {
+            self.note_builtin(b, span)?;
         }
         if self.watched {
             return self.call_builtin_watched(b, base, argc, span);

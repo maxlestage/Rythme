@@ -139,3 +139,27 @@ fn a_task_asks_nothing_again() {
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(String::from_utf8_lossy(&out.stdout), "hello Ada\nParis\n");
 }
+
+#[test]
+fn what_a_worker_would_not_make_the_same_is_not_made_there() {
+    let path = std::env::temp_dir().join(format!("rythme-tasks-args-{}.ry", std::process::id()));
+    std::fs::write(
+        &path,
+        "fn greeter(name) = fn(x) = \"{name} {x}\"\nhi = greeter(args()[0])\nasync fn h(x) = hi(x)\nn = 0\nn += 1\nprint(await h(n))\n",
+    )
+    .unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_rythme")).arg(&path).arg("Ada").output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "Ada 1\n", "{}", String::from_utf8_lossy(&out.stderr));
+}
+
+#[test]
+fn a_task_can_read_large_and_deep_values() {
+    // Many tasks that read a large table with a function in it.
+    let code = "world = {data: map(1..20000 fn(i) = {id: i}) id_of: fn(r) = r.id}\nasync fn f(i) = world.id_of(world.data[i])\n\
+        print(sum(await_all(map(1..300 f))))";
+    let t = std::time::Instant::now();
+    ok(code, "45450");
+    assert!(t.elapsed().as_secs() < 5, "{:?}", t.elapsed());
+    ok("nums = fold(1..200000 None fn(acc i) = Some([i acc]))\nasync fn f() = nums == None\nprint(await f())", "false");
+}

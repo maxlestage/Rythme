@@ -185,6 +185,44 @@ pub fn lookup(name: &str) -> Option<&'static Builtin> {
     index.get(name).copied().flatten()
 }
 
+/// What a built-in function has to do with the outside of the program.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Outside {
+    /// Nothing: its result only depends on its arguments (what it prints can
+    /// be left out).
+    Nothing,
+    /// It may give something else on another thread or at another time.
+    Varies,
+    /// It asks, waits, reads or writes files, uses the web, a window...
+    Talks,
+    /// A function given by the host of the program: a database...
+    Host,
+}
+
+pub fn outside(b: &'static Builtin) -> Outside {
+    static KINDS: std::sync::OnceLock<Vec<Outside>> = std::sync::OnceLock::new();
+    let kinds = KINDS.get_or_init(|| {
+        let kind = |b: &Builtin| match b.name {
+            "print" | "debug" | "print_error" => Outside::Nothing,
+            "random" | "shuffle" | "random_seed" | "random_normal" | "random_choice_weighted" | "train_test_split" | "uuid" => {
+                Outside::Varies
+            }
+            "now" | "today" | "time" | "env" | "args" | "options" | "await" | "await_all" | "terminal_size" => Outside::Varies,
+            "read_file" | "list_folder" | "file_info" | "file_exists" => Outside::Talks,
+            name if crate::debug::has_effect(name) => Outside::Talks,
+            _ => Outside::Nothing,
+        };
+        BUILTINS.iter().map(kind).collect()
+    });
+    // Its place in the table.
+    let at = (b as *const Builtin as usize).wrapping_sub(BUILTINS.as_ptr() as usize) / std::mem::size_of::<Builtin>();
+    match kinds.get(at) {
+        Some(kind) => *kind,
+        None if std::ptr::eq(b, &crate::tasks::SPAWN) => Outside::Varies,
+        None => Outside::Host,
+    }
+}
+
 /// A name removed in Rythme 2.0, and what to write instead.
 pub struct Removed {
     pub name: &'static str,
