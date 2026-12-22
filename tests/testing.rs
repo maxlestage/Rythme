@@ -349,3 +349,17 @@ fn tests_see_the_names_as_the_program_makes_them() {
     assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
     assert!(!r.stdout.contains("adding") && !r.stdout.contains("not run"), "{}", r.stdout);
 }
+
+#[test]
+fn tests_do_not_talk_with_the_outside() {
+    // A game that asks, ends or waits: its tests run, and it does not.
+    let test = "fn double(x) = x * 2\ntest \"double\" = assert_eq(double(2) 4)\n";
+    let ask = "guess = 0\nfn ask() = int(input(\"Guess: \"))\nwhile guess != 7 do guess = ask()\n";
+    let quit = "n = 0\nwhile true do\n  n += 1\n  if n == 3 then exit(0)\nend\n";
+    let wait = "n = 0\nwhile true do\n  n += 1\n  sleep(0.1)\nend\n";
+    for game in [ask, quit, wait] {
+        let r = test_code(&format!("{game}{test}"), &[]);
+        assert_eq!(r.code, 0, "{game}\n{}{}", r.stdout, r.stderr);
+        assert!(r.stdout.contains("1 passed"), "{}", r.stdout);
+    }
+}

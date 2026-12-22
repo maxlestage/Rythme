@@ -198,6 +198,16 @@ pub struct FnCode {
     pub chunk: Chunk,
 }
 
+impl FnCode {
+    /// The names of the program that this code uses, in the functions
+    /// written in it too.
+    pub fn names(&self, out: &mut Vec<Sym>) {
+        out.extend(self.chunk.globals.iter().map(|g| g.name));
+        self.chunk.lambdas.iter().for_each(|(_, c)| c.names(out));
+        self.chunk.groups.iter().flat_map(|g| g.group.iter()).for_each(|f| f.code.names(out));
+    }
+}
+
 /// A definition of a function, before it becomes instructions.
 pub struct ClauseCode {
     /// The parameters that are not plain names: their position and pattern.
@@ -411,6 +421,8 @@ struct Compiler<'a> {
     /// In the code of the top level of a file, the names of the program that
     /// it may change (a function or a test may change none).
     values: Option<Known<'a>>,
+    /// How many statements give a new value to a name of the program.
+    global_sets: usize,
     /// A `pattern = value` is being prepared: its names that have a value
     /// already are changed, not hidden.
     assigning: bool,
@@ -428,6 +440,7 @@ impl<'a> Compiler<'a> {
             debug,
             known,
             values: None,
+            global_sets: 0,
             assigning: false,
             global_binds: Vec::new(),
         }
@@ -593,6 +606,7 @@ impl<'a> Compiler<'a> {
                     // The value goes through a slot of its own.
                     let slot = self.new_slot();
                     self.global_binds.push((s, slot));
+                    self.global_sets += 1;
                     return slot;
                 }
                 Target::New => {}
@@ -706,7 +720,17 @@ impl<'a> Compiler<'a> {
                 let callee = self.boxed(callee);
                 match callee.kind {
                     Kind::Sibling(i) => Kind::SiblingCall(i, self.exprs(args)),
-                    _ => Kind::Call(callee, self.exprs(args)),
+                    _ => {
+                        let sets = self.global_sets;
+                        let args = self.exprs(args);
+                        let mut callee = callee;
+                        // An argument changes a name of the program: the
+                        // function is read before it, not at the call.
+                        if let (Kind::Global(_, _, known), true) = (&mut callee.kind, self.global_sets > sets) {
+                            *known = false;
+                        }
+                        Kind::Call(callee, args)
+                    }
                 }
             }
             ExprKind::Method(recv, name, args, name_span) => {
@@ -832,7 +856,10 @@ impl<'a> Compiler<'a> {
                                 self.current().changed.push(slot);
                                 Stmt::Assign(slot, value)
                             }
-                            _ => Stmt::SetGlobal(self.names.get(name).copied().unwrap_or(*name), value),
+                            _ => {
+                                self.global_sets += 1;
+                                Stmt::SetGlobal(self.names.get(name).copied().unwrap_or(*name), value)
+                            }
                         });
                     }
                     (PatKind::Bind(name), _) => {

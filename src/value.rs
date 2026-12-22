@@ -41,6 +41,35 @@ pub enum Value {
     Ctor(Rc<CtorInfo>),
 }
 
+impl Value {
+    /// Surely the same value, seen without reading it: the same memory for
+    /// what is kept in memory (two equal lists may be said different).
+    pub fn is_same(&self, other: &Value) -> bool {
+        match (self, other) {
+            (Value::Unit, Value::Unit) => true,
+            (Value::Bool(a), Value::Bool(b)) => a == b,
+            (Value::Int(a), Value::Int(b)) => a == b,
+            (Value::Float(a), Value::Float(b)) => a.to_bits() == b.to_bits(),
+            (Value::Symbol(a), Value::Symbol(b)) => a == b,
+            (Value::Builtin(a), Value::Builtin(b)) => std::ptr::eq(*a, *b),
+            (Value::Big(a), Value::Big(b)) => Rc::ptr_eq(a, b),
+            (Value::Text(a), Value::Text(b)) => std::ptr::eq(a.as_str(), b.as_str()),
+            (Value::List(a), Value::List(b)) => std::ptr::eq(a.shared(), b.shared()) && a.start() == b.start() && a.len() == b.len(),
+            (Value::Record(a), Value::Record(b)) => Rc::ptr_eq(a, b),
+            (Value::Variant(a), Value::Variant(b)) => Rc::ptr_eq(a, b),
+            (Value::Dict(a), Value::Dict(b)) | (Value::Set(a), Value::Set(b)) => a.is_same(b),
+            (Value::Func(a), Value::Func(b)) => Rc::ptr_eq(a, b),
+            (Value::Ctor(a), Value::Ctor(b)) => Rc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
+
+    /// A function, or a value that may have one in it.
+    pub(crate) fn may_hold_functions(&self) -> bool {
+        matches!(self, Value::Builtin(_) | Value::Func(_) | Value::List(_) | Value::Record(_) | Value::Variant(_) | Value::Dict(_))
+    }
+}
+
 impl Clone for Value {
     /// Whole numbers are copied in place, the other values by a call.
     #[inline(always)]

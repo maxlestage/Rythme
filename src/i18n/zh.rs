@@ -1153,6 +1153,12 @@ or use `fold`, `map`, `filter`, which have no limit."#,
         ("the value of this `if` is used", "这个 `if` 的值被使用了"),
         ("give the value of the `if` to the name:\n  x = if ready then 1 else 2\nor write the `if` alone on its line:\n  if ready then x = 1 else x = 2", "把 `if` 的值赋给名字：\n  x = if ready then 1 else 2\n或者让 `if` 单独占一行：\n  if ready then x = 1 else x = 2"),
         ("`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}", "`{name}` 是另一个文件中的名字，只有那个文件能改变它：请把新值赋给本文件中的名字：\n  {name} = {new}"),
+        ("on this line, `{s}` is already the new name, which has no value yet", "在这一行，`{s}` 已经是新的名字，它还没有值"),
+        ("choose another name, so that `{s}` keeps its meaning, like\n  my_{s} = ...", "请换一个名字，让 `{s}` 保持原来的含义，例如\n  my_{s} = ..."),
+        ("`{s}` is a new name of this block, which ends without using it", "`{s}` 是这个代码块的新名字，但代码块结束时并没有用到它"),
+        ("a name of this block only", "只属于这个代码块的名字"),
+        ("a name given for the first time in a block is gone after it. To keep it, give it a first value before the block:\n  {s} = ...", "在代码块中第一次给出的名字，在代码块之后就不存在了。要保留它，请在代码块之前先给它一个值：\n  {s} = ..."),
+        ("a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})", "字典不会被原地修改：请给它的名字一个新的字典，内容相同，只换掉一个元素：\n  {old} = put({old} {i} {new})"),
         ("the program was stopped: this loop goes on for longer than allowed for this run", "程序被停止了：这个循环的运行时间超过了这次运行允许的上限"),
         ("does something change in the loop, so that it ends? `while` repeats as long as its condition is true", "循环中有什么在变化，让它能结束吗？只要条件为真，`while` 就会一直重复"),
         ("name of the `for` loop", "`for` 循环的名字"),
@@ -2969,9 +2975,10 @@ Run them:
 
 While testing, top-level expressions such as print(...) are not run: the
 definitions are loaded, then each test runs. (A loop or an `if` that changes a
-name does run, without showing anything.) A test passes if it ends without
-error, and its value is not false, Err(...) or None. The summary gives the
-counts and the time; the exit code is 0 when every test passes.
+name does run, without showing anything, unless it uses `input`, `sleep`,
+`exit`, files or the web.) A test passes if it ends without error, and its
+value is not false, Err(...) or None. The summary gives the counts and the
+time; the exit code is 0 when every test passes.
 
 Property tests: check that something holds for many values
   test "reversing twice gives the list back" =
@@ -3004,7 +3011,9 @@ same values come back on every run, and `--seed N` tries others
   rythme test                       在项目中：运行项目里带测试的文件
 
 测试时，最外层的表达式（例如 print(...)）不会运行：先加载定义，然后运行每个
-测试。（改变名字的循环或 `if` 会运行，但不显示任何内容。）测试在没有错误地结束、并且它的值不是 false、Err(...) 或 None 时通过。
+测试。（改变名字的循环或 `if` 会运行，但不显示任何内容；
+使用 `input`、`sleep`、`exit`、文件或网络的除外。）
+测试在没有错误地结束、并且它的值不是 false、Err(...) 或 None 时通过。
 摘要会给出数量和时间；所有测试都通过时退出码为 0。
 
 属性测试：检查某个性质对许多值都成立

@@ -2230,8 +2230,8 @@ pub fn run_items(it: &mut Interp, items: &[Item], opts: Options, first_shown: us
             if let Some(pat) = pat {
                 let v = st.it.eval_top(e)?;
                 st.it.bind_global(pat, v)?;
-            } else if st.it.gives_values(e) {
-                st.it.eval_quietly(e)?;
+            } else {
+                st.it.eval_for_names(e)?;
             }
             continue;
         }

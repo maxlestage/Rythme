@@ -96,3 +96,46 @@ fn a_task_sees_the_names_as_they_are_when_it_is_called() {
     // A function cannot be sent: the task runs at once, with the same result.
     ok("n = 1\nadd = fn(x) = x + n\nasync fn f(x) = add(x)\nprint(await f(1))\nn = 5\nprint(await f(1))", "2\n6");
 }
+
+#[test]
+fn a_task_sees_the_same_values_as_the_program() {
+    // The program is not run again: the same number, one line asked.
+    ok("secret = random(1 1000000000)\nasync fn see() = secret\nprint(secret == await see())", "true");
+    // What has no value yet at the call has none, as anywhere else.
+    fails("async fn early() = later\nt = early()\nlater = 3\nprint(await t)", "E003");
+    // A task kept in a name, awaited by another one, with a name that changes or not.
+    let code =
+        |last: &str| format!("async fn load(n) = n * 100\nconfig = load(3)\nasync fn page(n) = (await config) + n\nshown = 0\n{last}");
+    ok(&code("print(await page(1))"), "301");
+    ok(&code("for i in 1..2 do shown += await page(i)\nprint(shown)"), "603");
+    // A task may give another one.
+    ok("async fn f(x) = x * 2\nasync fn g() = f(4)\nprint(await await g())", "8");
+    // Functions of the top level: made again when nothing changes them.
+    ok("fn after(f g) = fn(x) = g(f(x))\ninc = fn(x) = x + 1\nboth = after(inc fn(x) = x * 10)\nasync fn f(x) = both(x)\nprint(await_all(map(1..3 f)))", "[20 30 40]");
+    ok("k = 1\nfn plus(n) = fn(x) = x + n\nadd = plus(k)\nk = 5\nasync fn f(x) = add(x) + k\nprint(await f(1))", "7");
+    ok("show = upper\nasync fn f(x) = show(x)\nprint(await f(\"a\"))", "A");
+    // A type of the program may be called Task.
+    ok("type Job = Task(n)\nasync fn next(Task(n)) = Task(n + 1)\nprint(await next(Task(4)))", "Task(5)");
+}
+
+#[test]
+fn a_task_asks_nothing_again() {
+    let dir = std::env::temp_dir().join(format!("rythme-tasks-input-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("ask.ry"), "name = input(\"\")\n").unwrap();
+    std::fs::write(
+        dir.join("main.ry"),
+        "use \"ask.ry\"\nasync fn hello() = \"hello {name}\"\nt = hello()\nprint(await t)\nprint(input(\"\"))\n",
+    )
+    .unwrap();
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_rythme"))
+        .arg(dir.join("main.ry"))
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    std::io::Write::write_all(&mut child.stdin.take().unwrap(), b"Ada\nParis\n").unwrap();
+    let out = child.wait_with_output().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "hello Ada\nParis\n");
+}

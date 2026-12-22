@@ -1155,6 +1155,12 @@ or use `fold`, `map`, `filter`, which have no limit."#,
         ("the value of this `if` is used", "この `if` の値が使われている"),
         ("give the value of the `if` to the name:\n  x = if ready then 1 else 2\nor write the `if` alone on its line:\n  if ready then x = 1 else x = 2", "`if` の値を名前に与えよう：\n  x = if ready then 1 else 2\nまたは `if` だけを 1 行に書こう：\n  if ready then x = 1 else x = 2"),
         ("`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}", "`{name}` は別のファイルの名前で、変更できるのはそのファイルだけ。このファイルの名前に新しい値を与えよう：\n  {name} = {new}"),
+        ("on this line, `{s}` is already the new name, which has no value yet", "この行では、`{s}` はもう新しい名前で、まだ値がない"),
+        ("choose another name, so that `{s}` keeps its meaning, like\n  my_{s} = ...", "別の名前を選んで、`{s}` の意味を残そう。例：\n  my_{s} = ..."),
+        ("`{s}` is a new name of this block, which ends without using it", "`{s}` はこのブロックの新しい名前だが、ブロックは使わずに終わっている"),
+        ("a name of this block only", "このブロックだけの名前"),
+        ("a name given for the first time in a block is gone after it. To keep it, give it a first value before the block:\n  {s} = ...", "ブロックの中で初めて付けた名前は、ブロックの後では消える。残すには、ブロックの前で最初の値を与えよう：\n  {s} = ..."),
+        ("a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})", "辞書はその場で変更できない。名前に、要素を 1 つ変えた新しい辞書を与えよう：\n  {old} = put({old} {i} {new})"),
         ("the program was stopped: this loop goes on for longer than allowed for this run", "プログラムを停止した：このループは、この実行で許された長さを超えて続いている"),
         ("does something change in the loop, so that it ends? `while` repeats as long as its condition is true", "ループが終わるように、中で何かが変わっているか？`while` は条件が正しい間くり返す"),
         ("name of the `for` loop", "`for` ループの名前"),
@@ -2996,9 +3002,10 @@ Run them:
 
 While testing, top-level expressions such as print(...) are not run: the
 definitions are loaded, then each test runs. (A loop or an `if` that changes a
-name does run, without showing anything.) A test passes if it ends without
-error, and its value is not false, Err(...) or None. The summary gives the
-counts and the time; the exit code is 0 when every test passes.
+name does run, without showing anything, unless it uses `input`, `sleep`,
+`exit`, files or the web.) A test passes if it ends without error, and its
+value is not false, Err(...) or None. The summary gives the counts and the
+time; the exit code is 0 when every test passes.
 
 Property tests: check that something holds for many values
   test "reversing twice gives the list back" =
@@ -3032,7 +3039,9 @@ same values come back on every run, and `--seed N` tries others
 
 テスト中は、print(...) のような最上位の式は実行されません：定義が
 読み込まれ、それから各テストが実行されます。（名前を変更するループや
-`if` は実行されますが、何も表示しません。）テストが成功するのは、
+`if` は実行されますが、何も表示しません。`input`、`sleep`、`exit`、ファイル、
+ウェブを使うものは実行されません。）
+テストが成功するのは、
 エラーなしで終わり、その値が false、Err(...)、None でないときです。
 まとめには件数と時間が表示され、すべてのテストが成功すると終了コードは
 0 になります。

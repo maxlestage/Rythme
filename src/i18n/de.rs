@@ -1153,6 +1153,12 @@ oder verwende `fold`, `map`, `filter`, die keine Grenze haben."#,
         ("the value of this `if` is used", "der Wert dieses `if` wird benutzt"),
         ("give the value of the `if` to the name:\n  x = if ready then 1 else 2\nor write the `if` alone on its line:\n  if ready then x = 1 else x = 2", "gib dem Namen den Wert des `if`:\n  x = if ready then 1 else 2\noder schreib das `if` allein auf seine Zeile:\n  if ready then x = 1 else x = 2"),
         ("`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}", "`{name}` ist ein Name einer anderen Datei, den nur diese Datei ändert: gib den neuen Wert einem Namen dieser Datei hier:\n  {name} = {new}"),
+        ("on this line, `{s}` is already the new name, which has no value yet", "in dieser Zeile ist `{s}` schon der neue Name, der noch keinen Wert hat"),
+        ("choose another name, so that `{s}` keeps its meaning, like\n  my_{s} = ...", "wähle einen anderen Namen, damit `{s}` seine Bedeutung behält, zum Beispiel\n  mein_{s} = ..."),
+        ("`{s}` is a new name of this block, which ends without using it", "`{s}` ist ein neuer Name dieses Blocks, der endet, ohne ihn zu benutzen"),
+        ("a name of this block only", "ein Name nur dieses Blocks"),
+        ("a name given for the first time in a block is gone after it. To keep it, give it a first value before the block:\n  {s} = ...", "ein Name, der in einem Block zum ersten Mal vergeben wird, ist danach weg. Um ihn zu behalten, gib ihm vor dem Block einen ersten Wert:\n  {s} = ..."),
+        ("a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})", "ein Dictionary wird nicht an Ort und Stelle geändert: gib seinem Namen ein neues, dasselbe mit einem anderen Element:\n  {old} = put({old} {i} {new})"),
         ("the program was stopped: this loop goes on for longer than allowed for this run", "das Programm wurde angehalten: diese Schleife läuft länger, als für diesen Lauf erlaubt ist"),
         ("does something change in the loop, so that it ends? `while` repeats as long as its condition is true", "ändert sich etwas in der Schleife, damit sie endet? `while` wiederholt, solange seine Bedingung wahr ist"),
         ("name of the `for` loop", "Name der `for`-Schleife"),
@@ -2981,9 +2987,10 @@ Run them:
 
 While testing, top-level expressions such as print(...) are not run: the
 definitions are loaded, then each test runs. (A loop or an `if` that changes a
-name does run, without showing anything.) A test passes if it ends without
-error, and its value is not false, Err(...) or None. The summary gives the
-counts and the time; the exit code is 0 when every test passes.
+name does run, without showing anything, unless it uses `input`, `sleep`,
+`exit`, files or the web.) A test passes if it ends without error, and its
+value is not false, Err(...) or None. The summary gives the counts and the
+time; the exit code is 0 when every test passes.
 
 Property tests: check that something holds for many values
   test "reversing twice gives the list back" =
@@ -3017,8 +3024,8 @@ Ausführen:
 
 Beim Testen werden Ausdrücke auf oberster Ebene wie print(...) nicht ausgeführt:
 die Definitionen werden geladen, dann läuft jeder Test. (Eine Schleife oder ein
-`if`, das einen Namen ändert, läuft doch, ohne etwas zu zeigen.) Ein Test
-besteht, wenn
+`if`, das einen Namen ändert, läuft doch, ohne etwas zu zeigen, außer es
+benutzt `input`, `sleep`, `exit`, Dateien oder das Web.) Ein Test besteht, wenn
 er ohne Fehler endet und sein Wert nicht false, Err(...) oder None ist. Die
 Zusammenfassung zeigt die Anzahlen und die Zeit; der Exit-Code ist 0, wenn
 alle Tests bestehen.

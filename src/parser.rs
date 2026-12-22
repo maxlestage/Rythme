@@ -1431,12 +1431,23 @@ impl Parser {
                         let mut new = written_after(eq).unwrap_or_else(|| "value".into());
                         let mut i = written(index.span).unwrap_or_else(|| "i".into());
                         let mut old = written_name(&obj);
+                        // A text is the key of a dict, a number most often a place in a list.
+                        let is_key = |e: &Expr| matches!(e.kind, ExprKind::Text(_) | ExprKind::Template(_) | ExprKind::Symbol(_));
+                        let mut key = is_key(&index);
                         // `grid[0][1] = 9`: a new row.
                         if let ExprKind::Index(whole, row) = &obj.kind {
-                            if let (Some(whole), Some(row)) = (written_name(whole), written(row.span)) {
-                                new = format!("set_at({whole}[{row}] {i} {new})");
-                                (old, i) = (Some(whole), row);
+                            if let (Some(whole), Some(at)) = (written_name(whole), written(row.span)) {
+                                new = format!("{}({whole}[{at}] {i} {new})", if key { "put" } else { "set_at" });
+                                (old, i, key) = (Some(whole), at, is_key(row));
                             }
+                        }
+                        if let (Some(old), true) = (&old, key) {
+                            return Err(d
+                                .help(t!(
+                                    "a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})",
+                                    "un dictionnaire ne se change pas sur place : donnez à son nom un nouveau dictionnaire, le même avec un autre élément :\n  {old} = put({old} {i} {new})"
+                                ))
+                                .boxed());
                         }
                         // Anything else: the general form only.
                         let (old, i, new) = match old {
@@ -2824,8 +2835,8 @@ impl Parser {
             if action && on_lines && !unless && !elif {
                 let next = (self.pos..self.toks.len()).find(|&i| self.toks[i].tok != Tok::Newline).unwrap_or(self.pos);
                 let mut d = missing_end(self.toks[next].span, kw.span, word);
+                // (Typed line by line, that `end` may still come.)
                 if self.toks[next].tok != Tok::Eof {
-                    d.incomplete = false;
                     d.secondary.clear();
                 }
                 return Err(d);

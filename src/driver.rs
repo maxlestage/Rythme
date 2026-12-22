@@ -139,6 +139,11 @@ pub struct Module {
     pub file: Rc<str>,
 }
 
+/// The definitions of the top-level names of a program, by stored name: the
+/// file, the place in it, and how its names are stored.
+#[derive(Default)]
+pub struct Definitions(HashMap<Sym, (Rc<Module>, usize, crate::compile::Names)>);
+
 pub struct Driver {
     pub interp: Interp,
     modules: HashMap<UnitKey, Rc<Module>>,
@@ -541,7 +546,11 @@ impl Driver {
             }
             self.executed.insert(dep.clone());
             if let Some(dm) = self.modules.get(dep).cloned() {
-                self.execute(&dm, mode)?;
+                // A file changes its own names only, not those of a session.
+                let session = std::mem::take(&mut self.interp.values);
+                let done = self.execute(&dm, mode);
+                self.interp.values = session;
+                done?;
             }
         }
         if let Some(p) = &m.path {
@@ -556,29 +565,44 @@ impl Driver {
         Ok(())
     }
 
-    /// Makes a checked module ready for its tasks: the modules it uses run,
-    /// its types, functions and top-level names are defined, but its other
-    /// statements (`print`...) do not run, and nothing is shown.
-    pub fn prepare_definitions(&mut self, m: &Rc<Module>) -> Result<(), Reported> {
-        crate::io::capture();
-        let done = self.prepare(m, Mode::Run).and_then(|()| {
-            self.interp.define_items(&m.items);
-            // When a name of the program changes, each task comes with the
-            // values it reads (see `tasks`): those of the end of the file
-            // would not be the right ones.
-            let items: &[Item] = if self.interp.reassigns { &[] } else { &m.items };
-            for item in items {
-                if let Item::Stmt(Stmt::Let(pat, e)) = item {
-                    let bound = self.interp.eval_top(e).and_then(|v| self.interp.bind_global(pat, v));
-                    if let Err(d) = bound {
-                        self.report(&d);
-                        return Err(Reported);
-                    }
+    /// Makes a checked module ready for its tasks: its types and functions
+    /// are defined, and those of the files it uses, but no line of them runs.
+    /// Gives the definitions of its top-level names (see [`Driver::make`]).
+    pub fn definitions(&mut self, m: &Rc<Module>) -> Definitions {
+        let mut lets = Definitions::default();
+        self.define_only(m, &mut lets);
+        lets
+    }
+
+    fn define_only(&mut self, m: &Rc<Module>, lets: &mut Definitions) {
+        for dep in m.deps.iter().chain(m.named.iter().map(|(_, k)| k)) {
+            if self.executed.insert(dep.clone()) {
+                if let Some(dm) = self.modules.get(dep).cloned() {
+                    self.define_only(&dm, lets);
                 }
             }
-            Ok(())
-        });
-        crate::io::take_captured();
+        }
+        self.interp.names = self.names_of(m);
+        self.interp.define_items(&m.items);
+        for (i, item) in m.items.iter().enumerate() {
+            if let Item::Stmt(Stmt::Let(pat, _)) = item {
+                let mut names = Vec::new();
+                pat.bindings(&mut names);
+                for (s, _) in names {
+                    lets.0.insert(self.interp.stored(s), (m.clone(), i, self.interp.names.clone()));
+                }
+            }
+        }
+    }
+
+    /// Runs the definition of the name `stored`, without showing anything.
+    pub(crate) fn make(&mut self, lets: &Definitions, stored: Sym) -> Result<(), Box<Diagnostic>> {
+        let Some((m, i, names)) = lets.0.get(&stored) else { return Ok(()) };
+        let Item::Stmt(Stmt::Let(pat, e)) = &m.items[*i] else { return Ok(()) };
+        let it = &mut self.interp;
+        let around = std::mem::replace(&mut it.names, names.clone());
+        let done = crate::io::captured_by(|| it.eval_top(e).and_then(|v| it.bind_global(pat, v))).0;
+        it.names = around;
         done
     }
 

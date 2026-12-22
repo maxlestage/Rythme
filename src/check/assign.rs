@@ -304,7 +304,9 @@ fn reads(e: &Expr, s: Sym) -> bool {
             false
         }
         _ => {
-            let mut found = matches!(&e.kind, ExprKind::Method(_, n, _, _) if *n == s);
+            // (`cart.total()` calls the field `total` of `cart`: not a reading
+            // of the `total` defined around it.)
+            let mut found = false;
             each_inner(e, &mut |x| found = found || reads(x, s));
             found
         }
@@ -371,10 +373,10 @@ pub fn gives_values(e: &Expr, value: &dyn Fn(Sym) -> bool) -> bool {
     !w.out.globals.is_empty()
 }
 
-/// Does a file give a new value to a name of its top level that already has
-/// one, in a line of its own, a loop or a branch?
-pub fn changes_values(items: &[Item]) -> bool {
-    !find(items, &|_| false, false).globals.is_empty()
+/// The names of the top level of a file that get a new value: in a line of
+/// their own, a loop or a branch.
+pub fn changed_values(items: &[Item]) -> HashSet<Sym> {
+    find(items, &|_| false, false).globals
 }
 
 /// A `while`, a `return`, or a `?` in a loop.

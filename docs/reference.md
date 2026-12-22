@@ -2504,7 +2504,9 @@ ignored when the program is run normally, and run by `rythme test file.ry`:
    (in every file), so that a test run does not print or ask for input. A
    loop, an `if` or a `match` that gives a new value to a name of the top
    level does run, without showing what it prints: the tests see the names
-   as the program makes them;
+   as the program makes them. (One that uses `input`, `sleep`, `exit`, files,
+   the web, a window or the keys, itself or in a function it calls, does not
+   run: the names keep the values they had before it.)
 3. the tests run in order: those of the used files first, then those of the
    file.
 
@@ -3095,15 +3097,14 @@ print(await slow_fib(10) + 1)
   A task sees the names of the top level as they are when it is called.
 - Each task runs in an interpreter of its own, with the program loaded
   again: its arguments and its result are copied, so they cannot be
-  functions. The definitions of the program (functions, types, names given a
-  value at the top level) are there; its other top-level statements (`print`
-  ...) do not run again. When the program gives new values to such names, the
-  ones the task reads are copied with its arguments.
+  functions (the built-in ones can). The functions and the types of the
+  program are there, and the values of the top level that the task reads are
+  copied with its arguments; no line of the program runs a second time.
 - An error in a task stops the program at the `await` that waits for it,
   with the message of the task.
 - Where tasks cannot run elsewhere (the REPL, the playground in a browser,
-  an argument that is a function, or a name of the top level that holds one
-  in a program that gives new values to its names), the task runs at once,
+  an argument that is a function, or a value of the top level that holds one
+  and that a worker cannot make again surely the same), the task runs at once,
   when it is called,
   and `await` gives its result: the program prints the same thing.
 - `rythme check` knows that the call of an `async fn` gives a `Task`:
@@ -4614,7 +4615,7 @@ error[E017]: `input` found the end of the input
 ### 7.1 The command line
 
 ```text
-rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMAND] [ARGUMENTS...]
+rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMAND] [ARGUMENTS...]
 ```
 
 | Command | Aliases | What it does |
@@ -5317,8 +5318,8 @@ the result remains.
   are defined, as when the file runs. With `EXPRESSION` (`rythme steps fib.ry
   "fib(5)"`), the definitions of the file are made without being shown, its
   expressions are skipped (but for those that change a name of the top
-  level, like a loop, which run without being shown), and only the
-  expression is shown.
+  level, like a loop, which run without being shown, as for `rythme test`:
+  see [4.8](#48-tests)), and only the expression is shown.
 - The first line is the expression as written (pipes are shown as the calls
   they make); each next line, after `→`, is the expression after one more
   step, written like `rythme fmt` writes code.

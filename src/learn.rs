@@ -339,17 +339,24 @@ fn read_code(input: &mut dyn BufRead) -> Option<String> {
 }
 
 /// Can this code show nothing by itself: functions, values given to names
-/// (`n = 1`, `n -= 1`, `{name} = city`), or a loop that prints nothing?
+/// (`n = 1`, `n -= 1`, `{name} = city`), then loops or branches that print
+/// nothing?
 fn shows_nothing(code: &str) -> bool {
     let Ok(items) = crate::lexer::lex(code, crate::source::add("<learn>", code)).and_then(crate::parser::parse) else {
         return false;
     };
-    let defines = |i: &Item| matches!(i, Item::Stmt(Stmt::Fn(_) | Stmt::Let(..)) | Item::Type(_));
-    match items.iter().find(|i| !defines(i)) {
-        None => !items.is_empty(),
-        Some(Item::Stmt(Stmt::Expr(e))) => matches!(e.kind, ExprKind::For(..) | ExprKind::While(..)) && !code.contains("print"),
-        Some(_) => false,
-    }
+    let shown = code.contains("print");
+    !items.is_empty()
+        && items.iter().enumerate().all(|(i, item)| match item {
+            Item::Stmt(Stmt::Fn(_) | Stmt::Let(..)) | Item::Type(_) => true,
+            Item::Stmt(Stmt::Expr(e)) if !shown => match e.kind {
+                ExprKind::For(..) | ExprKind::While(..) => true,
+                // Its value may be the whole answer, or it may give one to a name.
+                ExprKind::If(..) | ExprKind::Match(..) => i > 0 || crate::check::code_changes(e, &|_| true, false),
+                _ => false,
+            },
+            _ => false,
+        })
 }
 
 fn what_next() {

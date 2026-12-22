@@ -581,7 +581,7 @@ impl Checker<'_> {
         let scopes = if top { std::mem::take(&mut self.scopes) } else { Vec::new() };
         let block_defs = if top { std::mem::take(&mut self.block_defs) } else { Vec::new() };
         let reported = self.diags.len();
-        let (may_fail, pure_call, last) = (self.may_fail, self.pure_call.take(), self.needs.last.clone());
+        let (may_fail, pure_calls, last) = (self.may_fail, std::mem::take(&mut self.pure_calls), self.needs.last.clone());
         let mut args = Vec::new();
         for c in &def.clauses {
             for (p, e) in c.params.iter().zip(exprs) {
@@ -598,7 +598,7 @@ impl Checker<'_> {
         ARGS.with(|a| a.borrow_mut().pop());
         let found = self.diags[reported..].iter().find(|d| d.is_error()).cloned();
         self.diags.truncate(reported);
-        (self.may_fail, self.pure_call, self.needs.last) = (may_fail, pure_call, last);
+        (self.may_fail, self.pure_calls, self.needs.last) = (may_fail, pure_calls, last);
         if top {
             self.scopes = scopes;
             self.block_defs = block_defs;

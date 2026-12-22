@@ -455,3 +455,37 @@ fn for_loops_explain_their_errors() {
     let r = fails("for x in [1] do\n  continue\nend", "E001");
     assert!(r.stderr.contains("put the rest of the loop in an `if`"), "{}", r.stderr);
 }
+
+#[test]
+fn a_call_reads_its_function_first() {
+    let body = "f = fn(x) = x\nh = fn(x) = x * 100\n";
+    ok(&format!("{body}do\n  print(f(do\n    f = h\n    2\n  end))\nend\nprint(f(2))"), "2\n200");
+}
+
+#[test]
+fn a_name_that_its_line_gives_or_a_block_gave() {
+    // The help is the one of the name that is called.
+    let r = fails("fn f(xs)\n  length = length(xs)\n  length\nend\nprint(f([1]))", "E003");
+    assert!(r.stderr.contains("use `len`") && !r.stderr.contains("length = 0"), "{}", r.stderr);
+    let r = fails("xs = [1 2]\nsum = sum(xs)\nprint(sum)", "E003");
+    assert!(r.stderr.contains("`sum` is already the new name") && r.stderr.contains("my_sum = ..."), "{}", r.stderr);
+    ok("fn f(xs)\n  sum = sum(xs)\n  sum\nend\nprint(f([1 2]))", "3");
+    // Two lines that need the first value; a name badly written.
+    let r = fails("fn f(a b)\n  total += a\n  total += b\n  total\nend\nprint(f(1 2))", "E003");
+    assert!(r.stderr.contains("`total` has no value yet") && !r.stderr.contains("further down"), "{}", r.stderr);
+    let r = fails("total = 0\nfor x in [1 2] do totl += x\nprint(total)", "E003");
+    assert!(r.stderr.contains("did you mean `total`?") && !r.stderr.contains("totl = 0"), "{}", r.stderr);
+    // Given in a branch, used after it: one message, and what to do.
+    let r = fails("n = 5\nif n > 1 then\n  msg = \"big\"\nelse\n  msg = \"small\"\nend\nprint(msg)", "E024");
+    assert!(r.stderr.contains("`msg` is a new name of this block") && r.stderr.contains("  msg = ..."), "{}", r.stderr);
+    assert!(!r.stderr.contains("E003") && !r.stderr.contains("W001"), "{}", r.stderr);
+    ok("n = 5\nmsg = \"\"\nif n > 1 then\n  msg = \"big\"\nelse\n  msg = \"small\"\nend\nprint(msg)", "big");
+    let r = fails("for x in [1 5] do\n  big = x\n  print(x)\nend\nprint(big)", "E003");
+    assert!(r.stderr.contains("a name of this block only") && !r.stderr.contains("W001"), "{}", r.stderr);
+    // A name of a function says nothing of the lines after it.
+    let r = fails("fn f()\n  if true then\n    big = 1\n    print(big)\n  end\nend\nf()\nprint(big)", "E003");
+    assert!(!r.stderr.contains("a name of this block only"), "{}", r.stderr);
+    // A key of a dict is given with `put`.
+    let r = fails("d = dict([[\"a\" dict([[\"n\" 1]])]])\nd[\"a\"][\"n\"] = 5", "E001");
+    assert!(r.stderr.contains("d = put(d \"a\" put(d[\"a\"] \"n\" 5))") && !r.stderr.contains("set_at"), "{}", r.stderr);
+}

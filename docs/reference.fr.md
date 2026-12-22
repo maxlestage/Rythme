@@ -2609,7 +2609,9 @@ Ils sont ignorés quand le programme est lancé normalement, et exécutés par
    n'affiche rien et ne demande rien. Une boucle, un `if` ou un `match` qui
    donne une nouvelle valeur à un nom du premier niveau s'exécute, sans
    montrer ce qu'il affiche : les tests voient les noms tels que le programme
-   les fait ;
+   les fait. (Celui qui utilise `input`, `sleep`, `exit`, des fichiers, le web,
+   une fenêtre ou les touches, lui-même ou dans une fonction qu'il appelle, ne
+   s'exécute pas : les noms gardent les valeurs qu'ils avaient avant lui.)
 3. les tests s'exécutent dans l'ordre : ceux des fichiers utilisés d'abord,
    puis ceux du fichier.
 
@@ -3222,17 +3224,16 @@ print(await fib_lent(10) + 1)
   noms du premier niveau tels qu'ils sont quand on l'appelle.
 - Chaque tâche tourne dans un interpréteur à elle, avec le programme chargé
   à nouveau : ses arguments et son résultat sont copiés, ils ne peuvent donc
-  pas être des fonctions. Les définitions du programme (fonctions, types, noms
-  qui reçoivent une valeur au premier niveau) y sont ; ses autres
-  instructions du premier niveau (`print`...) ne sont pas exécutées à nouveau.
-  Quand le programme donne de nouvelles valeurs à de tels noms, celles que la
-  tâche lit sont copiées avec ses arguments.
+  pas être des fonctions (celles de la bibliothèque le peuvent). Les fonctions
+  et les types du programme y sont, et les valeurs du premier niveau que la
+  tâche lit sont copiées avec ses arguments ; aucune ligne du programme n'est
+  exécutée une seconde fois.
 - Une erreur dans une tâche arrête le programme au `await` qui l'attend, avec
   le message de la tâche.
 - Là où les tâches ne peuvent pas tourner ailleurs (le REPL, le playground
-  dans un navigateur, un argument qui est une fonction, ou un nom du premier
-  niveau qui en contient une dans un programme qui donne de nouvelles valeurs
-  à ses noms), la tâche tourne tout
+  dans un navigateur, un argument qui est une fonction, ou une valeur du premier
+  niveau qui en contient une et qui ne peut pas être refaite à l'identique),
+  la tâche tourne tout
   de suite, quand on l'appelle, et `await` donne son résultat : le programme
   affiche la même chose.
 - `rythme check` sait que l'appel d'une `async fn` donne une `Task` :
@@ -4814,7 +4815,7 @@ erreur[E017]: `input` a atteint la fin de l'entrée
 ### 7.1 La ligne de commande
 
 ```text
-rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMANDE] [ARGUMENTS...]
+rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 ```
 
 | Commande | Autres noms | Ce qu'elle fait |
@@ -5544,7 +5545,8 @@ paramètres, jusqu'à ce qu'il ne reste que le résultat.
   `EXPRESSION` (`rythme etapes fib.ry "fib(5)"`), les définitions du fichier
   sont faites sans être montrées, ses expressions sont sautées (sauf
   celles qui changent un nom du premier niveau, comme une boucle, qui
-  s'exécutent sans être montrées), et seule l'expression est montrée.
+  s'exécutent sans être montrées, comme pour `rythme test` : voir
+  [4.8](#48-tests)), et seule l'expression est montrée.
 - La première ligne est l'expression telle qu'elle est écrite (les pipes sont
   montrés comme les appels qu'ils font) ; chaque ligne suivante, après `→`,
   est l'expression après une étape de plus, écrite comme `rythme fmt` écrit

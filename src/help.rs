@@ -3317,9 +3317,10 @@ Run them:
 
 While testing, top-level expressions such as print(...) are not run: the
 definitions are loaded, then each test runs. (A loop or an `if` that changes a
-name does run, without showing anything.) A test passes if it ends without
-error, and its value is not false, Err(...) or None. The summary gives the
-counts and the time; the exit code is 0 when every test passes.
+name does run, without showing anything, unless it uses `input`, `sleep`,
+`exit`, files or the web.) A test passes if it ends without error, and its
+value is not false, Err(...) or None. The summary gives the counts and the
+time; the exit code is 0 when every test passes.
 
 Property tests: check that something holds for many values
   test "reversing twice gives the list back" =
@@ -3354,9 +3355,9 @@ Lancez-les :
 
 Pendant les tests, les expressions du premier niveau comme print(...) ne sont
 pas exécutées : les définitions sont chargées, puis chaque test est lancé. (Une
-boucle ou un `if` qui change un nom s'exécute, sans rien afficher.) Un test
-réussit s'il se termine sans erreur, et que sa valeur n'est ni false, ni
-Err(...), ni None. Le résumé donne les nombres et le temps ; le code de sortie
+boucle ou un `if` qui change un nom s'exécute, sans rien afficher, sauf s'il
+utilise `input`, `sleep`, `exit`, des fichiers ou le web.) Un test réussit s'il
+se termine sans erreur, et que sa valeur n'est ni false, ni Err(...), ni None. Le résumé donne les nombres et le temps ; le code de sortie
 est 0 quand tous les tests réussissent.
 
 Tests de propriétés : vérifier qu'une chose est vraie pour beaucoup de valeurs

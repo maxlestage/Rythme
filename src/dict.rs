@@ -33,6 +33,17 @@ pub struct Map {
     root: Link,
 }
 
+impl Map {
+    /// The same memory (see `Value::is_same`).
+    pub(crate) fn is_same(&self, other: &Map) -> bool {
+        match (&self.root, &other.root) {
+            (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+
 /// A side is rebalanced when it is more than `DELTA` times larger than the
 /// other; `RATIO` chooses between a single and a double rotation. These are
 /// the values proven correct for insertion and deletion (Hirai and Yamamoto, 2011).

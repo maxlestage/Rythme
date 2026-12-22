@@ -5,12 +5,16 @@
 //! nothing outside of it, so tasks can run on other threads without any
 //! lock: each worker thread has an interpreter of its own, with the program
 //! loaded, and tasks send it their arguments and get their results back as
-//! copies. When the program gives new values to names of its top level, a
-//! task also comes with those its code reads, as they are when it is called.
+//! copies. A task also comes with the values of the top level that its code
+//! reads, as they are when it is called: the workers run no line of the
+//! program by themselves (a second `input` or `random` would not give the
+//! same value). One that holds a function cannot be sent: when nothing
+//! changes it, the worker makes it itself from its definition.
 //!
 //! Where threads are not available (WebAssembly, the REPL, a worker running
-//! a task) or a value cannot be sent (a function), the task runs at once, on
-//! the calling thread: the result is the same, only the waiting changes.
+//! a task) or a value can neither be sent nor made again, the task runs at
+//! once, on the calling thread: the result is the same, only the waiting
+//! changes.
 
 // In WebAssembly there are no threads: tasks run when they are called, and
 // what sends them elsewhere is not used.
@@ -19,6 +23,7 @@
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::builtins::{Builtin, Category};
 use crate::diagnostic::{Diagnostic, Fallible};
@@ -51,8 +56,9 @@ pub static SPAWN: Builtin = Builtin {
 
 // ----- values that travel between threads -----------------------------------
 
-/// A copy of a value that can be sent to another thread: everything but
-/// functions (a function may hold values of its own interpreter).
+/// A copy of a value that can be sent to another thread: everything but the
+/// functions of the program (they may hold values of their interpreter) and
+/// the tasks that still run.
 enum Plain {
     Unit,
     Bool(bool),
@@ -66,9 +72,14 @@ enum Plain {
     Variant(String, Vec<Plain>),
     Dict(Vec<(Plain, Plain)>),
     Set(Vec<Plain>),
+    Builtin(&'static Builtin),
+    /// A constructor with fields, not called: `Some`.
+    Ctor(String),
+    /// A finished task.
+    Task(Box<Result<Plain, Failure>>),
 }
 
-/// The value as a `Plain`, or `None` when it holds a function.
+/// The value as a `Plain`, or `None` when it holds a function or a running task.
 fn plain(v: &Value) -> Option<Plain> {
     Some(match v {
         Value::Unit => Plain::Unit,
@@ -80,52 +91,63 @@ fn plain(v: &Value) -> Option<Plain> {
         Value::Text(t) => Plain::Text(t.as_str().to_string()),
         Value::List(l) => Plain::List(l.iter().map(plain).collect::<Option<_>>()?),
         Value::Record(r) => Plain::Record(r.iter().map(|(k, v)| Some((k.to_string(), plain(v)?))).collect::<Option<_>>()?),
+        Value::Variant(var) if is_task(var) => {
+            let Some(Value::Int(id)) = var.fields.first() else { return None };
+            Plain::Task(Box::new(TASKS.with(|t| match t.borrow().get(*id as usize)? {
+                State::Done(v) => Some(Ok(plain(v)?)),
+                State::Failed(f) => Some(Err(f.clone())),
+                State::Running(_) | State::Taken => None,
+            })?))
+        }
         Value::Variant(var) => Plain::Variant(var.ctor.id.name().to_string(), var.fields.iter().map(plain).collect::<Option<_>>()?),
         Value::Dict(m) => Plain::Dict(m.iter().map(|(k, v)| Some((plain(k)?, plain(v)?))).collect::<Option<_>>()?),
         Value::Set(m) => Plain::Set(m.keys().map(plain).collect::<Option<_>>()?),
-        Value::Builtin(_) | Value::Func(_) | Value::Ctor(_) => return None,
+        Value::Builtin(b) => Plain::Builtin(b),
+        Value::Ctor(c) => Plain::Ctor(c.id.name().to_string()),
+        Value::Func(_) => return None,
     })
 }
 
 /// The value a `Plain` stands for, in the interpreter `it`.
-fn value(it: &Interp, p: Plain) -> Value {
+fn value(it: &Interp, p: &Plain) -> Value {
     match p {
         Plain::Unit => Value::Unit,
-        Plain::Bool(b) => Value::Bool(b),
-        Plain::Int(n) => Value::Int(n),
-        Plain::Big(s) => match crate::bigint::BigInt::parse(&s, 10) {
+        Plain::Bool(b) => Value::Bool(*b),
+        Plain::Int(n) => Value::Int(*n),
+        Plain::Big(s) => match crate::bigint::BigInt::parse(s, 10) {
             Some(Ok(n)) => Value::Big(Rc::new(n)),
             _ => Value::Unit,
         },
-        Plain::Float(x) => Value::Float(x),
-        Plain::Symbol(s) => Value::Symbol(Sym::new(&s)),
-        Plain::Text(s) => Value::text(&s),
-        Plain::List(xs) => Value::list(xs.into_iter().map(|x| value(it, x)).collect()),
+        Plain::Float(x) => Value::Float(*x),
+        Plain::Symbol(s) => Value::Symbol(Sym::new(s)),
+        Plain::Text(s) => Value::text(s),
+        Plain::List(xs) => Value::list(xs.iter().map(|x| value(it, x)).collect()),
         Plain::Record(fields) => {
             let keys = fields.iter().map(|(k, _)| Rc::from(k.as_str())).collect();
-            let vals = fields.into_iter().map(|(_, v)| value(it, v)).collect();
+            let vals = fields.iter().map(|(_, v)| value(it, v)).collect();
             Value::Record(Rc::new(Record::with_shape(Rc::new(Shape::new(keys)), vals)))
         }
         Plain::Variant(id, fields) => {
-            let fields: Fields = fields.into_iter().map(|x| value(it, x)).collect();
-            match ctor(it, &id) {
+            let fields: Fields = fields.iter().map(|x| value(it, x)).collect();
+            match ctor(it, id) {
                 Some(ctor) => Value::Variant(Rc::new(Variant { ctor, fields })),
                 None => Value::Unit,
             }
         }
-        Plain::Dict(pairs) => {
-            Value::Dict(crate::dict::Map::from_pairs(pairs.into_iter().map(|(k, v)| (value(it, k), value(it, v))).collect()))
-        }
-        Plain::Set(keys) => Value::Set(crate::dict::Map::from_pairs(keys.into_iter().map(|k| (value(it, k), Value::Unit)).collect())),
+        Plain::Dict(pairs) => Value::Dict(crate::dict::Map::from_pairs(pairs.iter().map(|(k, v)| (value(it, k), value(it, v))).collect())),
+        Plain::Set(keys) => Value::Set(crate::dict::Map::from_pairs(keys.iter().map(|k| (value(it, k), Value::Unit)).collect())),
+        Plain::Builtin(b) => Value::Builtin(b),
+        Plain::Ctor(id) => ctor(it, id).map_or(Value::Unit, Value::Ctor),
+        Plain::Task(done) => new_task(match &**done {
+            Ok(v) => State::Done(value(it, v)),
+            Err(f) => State::Failed(f.clone()),
+        }),
     }
 }
 
 /// The constructor stored as `id` in the interpreter: `Some`, `Ok`, a
-/// constructor of the program, or `Task`.
+/// constructor of the program.
 fn ctor(it: &Interp, id: &str) -> Option<Rc<CtorInfo>> {
-    if id == "Task" {
-        return Some(task_ctor());
-    }
     let found = it.types.values().flatten().find(|c| &*c.id.name() == id).cloned();
     found.or_else(|| match it.globals.get(&Sym::new(id))? {
         Value::Ctor(c) => Some(c.clone()),
@@ -137,6 +159,7 @@ fn ctor(it: &Interp, id: &str) -> Option<Rc<CtorInfo>> {
 // ----- tasks ------------------------------------------------------------------
 
 /// What `await` gets from a task that stopped with an error.
+#[derive(Clone)]
 struct Failure {
     code: &'static str,
     message: String,
@@ -180,6 +203,11 @@ fn task_ctor() -> Rc<CtorInfo> {
     })
 }
 
+/// (A type of the program may have a constructor named `Task` too.)
+fn is_task(v: &Variant) -> bool {
+    Rc::ptr_eq(&v.ctor, &task_ctor())
+}
+
 fn new_task(state: State) -> Value {
     let id = TASKS.with(|t| {
         let mut t = t.borrow_mut();
@@ -197,7 +225,7 @@ fn spawn(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let name = Sym::new(name.as_str());
     let args: Vec<Value> = args.iter().cloned().collect();
     #[cfg(not(target_arch = "wasm32"))]
-    if !IN_WORKER.with(Cell::get) {
+    if !IN_WORKER.with(Cell::get) && pool::ready() {
         if let Some(sent) = args.iter().map(plain).collect::<Option<Vec<_>>>() {
             if let Some(values) = values_read(it, name) {
                 if let Some(rx) = pool::submit(&name.name(), sent, values) {
@@ -214,39 +242,72 @@ fn spawn(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     }
 }
 
-/// The values of the top level that the body of the task `name` may read, in
-/// the functions it calls too, as they are now (`None`: no value yet), when
-/// the program changes some; `None` when one of them cannot be sent.
+/// How a worker gets the value of a name of the top level.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+enum Given {
+    /// A copy, shared by the tasks that read it.
+    Value(Arc<Plain>),
+    /// The name has no value yet.
+    Nothing,
+    /// The worker makes it from its definition.
+    Made,
+}
+
 #[cfg(not(target_arch = "wasm32"))]
-fn values_read(it: &Interp, name: Sym) -> Option<Vec<(String, Option<Plain>)>> {
-    use crate::compile::FnCode;
-    fn names(code: &FnCode, out: &mut Vec<Sym>) {
-        out.extend(code.chunk.globals.iter().map(|g| g.name));
-        code.chunk.lambdas.iter().for_each(|(_, c)| names(c, out));
-        code.chunk.groups.iter().flat_map(|g| g.group.iter()).for_each(|f| names(&f.code, out));
+thread_local! {
+    /// The copies already made, and the values they are copies of: a table
+    /// that a thousand tasks read is copied once.
+    static SENT: RefCell<crate::symbol::SymMap<(Value, Arc<Plain>)>> = RefCell::default();
+}
+
+/// The copy of the value of the name `s`: the one made for an earlier task,
+/// when the name still has the same value.
+#[cfg(not(target_arch = "wasm32"))]
+fn copied(s: Sym, v: &Value) -> Option<Arc<Plain>> {
+    let known = SENT.with(|m| m.borrow().get(&s).filter(|(old, _)| old.is_same(v)).map(|(_, p)| p.clone()));
+    if known.is_some() {
+        return known;
     }
+    let p = Arc::new(plain(v)?);
+    SENT.with(|m| m.borrow_mut().insert(s, (v.clone(), p.clone())));
+    Some(p)
+}
+
+/// The values of the top level that the body of the task `name` may read, in
+/// the functions it calls too, as they are now; `None` when a worker cannot
+/// have one of them.
+#[cfg(not(target_arch = "wasm32"))]
+fn values_read(it: &Interp, name: Sym) -> Option<Vec<(String, Given)>> {
     let mut values = Vec::new();
-    if !it.reassigns {
-        // The workers have the same values: each is given once.
-        return Some(values);
-    }
+    let mut made = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut todo = vec![name];
     while let Some(s) = todo.pop() {
         if !seen.insert(s) {
             continue;
         }
+        let Some(v) = it.globals.get(&s) else {
+            values.push((s.name().to_string(), Given::Nothing));
+            continue;
+        };
         if it.bound.contains_key(&s) {
-            let sent = it.globals.get(&s).map(plain)?;
-            values.push((s.name().to_string(), Some(sent?)));
-        } else if let Some(Value::Func(f)) = it.globals.get(&s) {
-            names(&f.code, &mut todo);
+            match copied(s, v) {
+                Some(p) => values.push((s.name().to_string(), Given::Value(p))),
+                None => {
+                    let d = it.made_again(s)?;
+                    todo.extend(d.names.iter().copied());
+                    made.push((d.order, s));
+                }
+            }
+        } else if let Value::Func(f) = v {
+            f.code.names(&mut todo);
             // The body of an `async fn`, which its code calls by a text.
             todo.extend(Some(body_name(s)).filter(|b| it.globals.contains_key(b)));
-        } else if !it.globals.contains_key(&s) {
-            values.push((s.name().to_string(), None));
         }
     }
+    // In the order of the program: a definition may use those before it.
+    made.sort_unstable_by_key(|(order, _)| *order);
+    values.extend(made.into_iter().map(|(_, s)| (s.name().to_string(), Given::Made)));
     Some(values)
 }
 
@@ -257,7 +318,7 @@ fn failure(d: &Diagnostic) -> Failure {
 /// The task a value stands for, or an error saying what `await` expects.
 fn task_id(v: &Value, f: &str, span: Span) -> Fallible<usize> {
     if let Value::Variant(var) = v {
-        if var.ctor.id == Sym::new("Task") {
+        if is_task(var) {
             if let Some(Value::Int(n)) = var.fields.first() {
                 return Ok(*n as usize);
             }
@@ -286,7 +347,7 @@ fn wait(it: &Interp, id: usize, span: Span) -> Fallible<Value> {
         Some(State::Done(v)) => Ok(v),
         Some(State::Failed(f)) => Err(f),
         Some(State::Running(rx)) => match rx.recv() {
-            Ok(Ok(p)) => Ok(value(it, p)),
+            Ok(Ok(p)) => Ok(value(it, &p)),
             Ok(Err(f)) => Err(f),
             Err(_) => Err(Failure {
                 code: "E023",
@@ -311,7 +372,7 @@ fn wait(it: &Interp, id: usize, span: Span) -> Fallible<Value> {
         if let Some(s) = t.borrow_mut().get_mut(id) {
             *s = match &done {
                 Ok(v) => State::Done(v.clone()),
-                Err(f) => State::Failed(Failure { code: f.code, message: f.message.clone(), shown: f.shown.clone() }),
+                Err(f) => State::Failed(f.clone()),
             };
         }
     });
@@ -382,13 +443,12 @@ pub fn set_program(p: Option<Program>) {
 mod pool {
     use super::*;
     use std::sync::mpsc::{channel, Receiver, Sender};
-    use std::sync::{Arc, Mutex};
+    use std::sync::Mutex;
 
     struct Job {
         name: String,
         args: Vec<Plain>,
-        /// See `values_read`.
-        values: Vec<(String, Option<Plain>)>,
+        values: Vec<(String, Given)>,
         reply: Sender<Result<Plain, Failure>>,
     }
 
@@ -398,11 +458,17 @@ mod pool {
 
     pub(super) fn reset() {
         POOL.with(|p| *p.borrow_mut() = None);
+        SENT.with(|s| s.borrow_mut().clear());
+    }
+
+    /// Is there a program that workers can load (not in the REPL...)?
+    pub(super) fn ready() -> bool {
+        PROGRAM.with(|c| c.borrow().is_some())
     }
 
     /// Sends a task to the workers of this thread's program (started the first
     /// time); `None` when there is no program to load (the REPL...).
-    pub(super) fn submit(name: &str, args: Vec<Plain>, values: Vec<(String, Option<Plain>)>) -> Option<Receiver<Result<Plain, Failure>>> {
+    pub(super) fn submit(name: &str, args: Vec<Plain>, values: Vec<(String, Given)>) -> Option<Receiver<Result<Plain, Failure>>> {
         let tx = POOL.with(|p| {
             let mut p = p.borrow_mut();
             if p.is_none() {
@@ -433,7 +499,16 @@ mod pool {
         Some(tx)
     }
 
-    /// A worker: loads the program once (without running its statements),
+    /// What a worker knows of the program.
+    struct Loaded {
+        driver: crate::driver::Driver,
+        /// Its top-level definitions, by the names they give.
+        lets: crate::driver::Definitions,
+        /// The value each name was last given, or `None` when it was made here.
+        given: std::collections::HashMap<String, Option<Arc<Plain>>>,
+    }
+
+    /// A worker: loads the program once (without running any line of it),
     /// then runs the tasks it is given.
     fn work(program: Program, lang: crate::lang::Lang, jobs: Arc<Mutex<Receiver<Job>>>) {
         crate::lang::set(lang);
@@ -443,45 +518,57 @@ mod pool {
         if let Some(setup) = WORKER_SETUP.get() {
             setup(&mut driver.interp);
         }
-        let loaded = driver
+        let mut loaded = driver
             .load_source(&program.name, &program.src, program.path.clone(), &program.base)
-            .filter(|m| driver.prepare_definitions(m).is_ok());
+            .map(|m| driver.definitions(&m))
+            .map(|lets| Loaded { driver, lets, given: Default::default() });
         loop {
             let job = match jobs.lock() {
                 Ok(rx) => rx.recv(),
                 Err(_) => return,
             };
             let Ok(job) = job else { return };
-            let result = if loaded.is_none() {
-                Err(Failure {
+            let result = match &mut loaded {
+                Some(l) => run(l, &job.name, job.args, job.values),
+                None => Err(Failure {
                     code: "E023",
                     message: t!(
                         "the program could not be loaded to run the task",
                         "le programme n'a pas pu être chargé pour lancer la tâche"
                     ),
                     shown: String::new(),
-                })
-            } else {
-                run(&mut driver.interp, &job.name, job.args, job.values)
+                }),
             };
             let _ = job.reply.send(result);
         }
     }
 
-    fn run(it: &mut Interp, name: &str, args: Vec<Plain>, values: Vec<(String, Option<Plain>)>) -> Result<Plain, Failure> {
+    fn run(l: &mut Loaded, name: &str, args: Vec<Plain>, values: Vec<(String, Given)>) -> Result<Plain, Failure> {
         // The names of the top level, as they were where the task was called.
         for (name, v) in values {
-            let name = Sym::new(&name);
+            let sym = Sym::new(&name);
             match v {
-                Some(v) => {
-                    let v = value(it, v);
-                    it.globals.insert(name, v);
+                // Already there, from an earlier task.
+                Given::Value(v) if matches!(l.given.get(&name), Some(Some(old)) if Arc::ptr_eq(old, &v)) => {}
+                Given::Value(v) => {
+                    let there = value(&l.driver.interp, &v);
+                    l.driver.interp.globals.insert(sym, there);
+                    l.given.insert(name, Some(v));
                 }
-                None => it.globals.remove(name),
+                Given::Nothing => {
+                    l.driver.interp.globals.remove(sym);
+                    l.given.remove(&name);
+                }
+                Given::Made if matches!(l.given.get(&name), Some(None)) => {}
+                Given::Made => {
+                    l.driver.make(&l.lets, sym).map_err(|d| failure(&d))?;
+                    l.given.insert(name, None);
+                }
             }
         }
+        let it = &mut l.driver.interp;
         let body = it.globals.get(&Sym::new(name)).cloned().unwrap_or(Value::Unit);
-        let args = args.into_iter().map(|a| value(it, a)).collect();
+        let args = args.iter().map(|a| value(it, a)).collect();
         match it.call(body, args, Span::default()) {
             Ok(v) => plain(&v).ok_or_else(|| Failure {
                 code: "E023",

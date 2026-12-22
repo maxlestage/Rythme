@@ -602,6 +602,7 @@ fn a_name_of_its_own_is_not_the_one_of_outside() {
     quiet("x = 10\nfn first_or(xs)\n  x = match xs\n    [x ..] -> x\n    [] -> 0\n  end\n  x\nend\nprint(first_or([1 2]) x)");
     quiet("n = 5\nfn size(xs)\n  n = do\n    n = len(xs)\n    n * 2\n  end\n  n\nend\nprint(size([1 2]) n)");
     quiet("down = 5\nfn f()\n  down = fn(n) = if n == 0 then \"end\" else down(n - 1)\n  down(3)\nend\nprint(f() down)");
+    quiet("total = 10\nfn f(cart)\n  total = cart.total()\n  total + 1\nend\nprint(f({total: fn() = 5}) total)");
     finds("x = 10\nfn f(xs)\n  x = map(xs fn(y) = y + x)\n  x\nend\nprint(f([1]))", "E011", "outside of this function");
     finds(
         "x = 10\nfn f(xs)\n  x = match xs\n    [y ..] -> x + y\n    [] -> 0\n  end\n  x\nend\nprint(f([1]))",
@@ -625,6 +626,13 @@ fn what_return_gives_counts() {
 fn the_last_line_of_a_loop_does_something() {
     warns("out = []\nfor x in [1 2] do push(out x)\nprint(out)", "W008", "out = push(out x)");
     warns("out = []\nn = 0\nwhile n < 2 do\n  n += 1\n  push(out n)\nend\nprint(out)", "W008", "out = push(out n)");
+    warns("evens = []\nfor x in 1..4 do\n  if x % 2 == 0 then push(evens x)\nend\nprint(evens)", "W008", "evens = push(evens x)");
+    warns(
+        "xs = []\nfor x in [1 2] do\n  match x\n    1 -> push(xs x)\n    _ -> print(x)\n  end\nend\nprint(xs)",
+        "W008",
+        "xs = push(xs x)",
+    );
+    quiet("fn keep(xs x) = if x > 1 then push(xs x) else xs\nprint(keep([] 2))");
     finds("total = 0\nfor x in [1 2] do total + x\nprint(total)", "E024", "does nothing with it");
     quiet("total = 0\nfor x in [Some(1) None] do\n  match x\n    Some(n) -> total += n\n    None -> ()\n  end\nend\nprint(total)");
     quiet("for _ in [1 2] do ()");

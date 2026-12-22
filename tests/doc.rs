@@ -191,11 +191,12 @@ fn doc_follows_named_modules() {
 fn a_name_that_changes_is_documented_once() {
     let dir = temp_dir("changes");
     let file = dir.join("e.ry");
-    std::fs::write(&file, "## The best score.\nbest = 0\nfor x in [3 9 2] do if x > best then best = x\nbest = best * 2\nprint(best)\n")
+    std::fs::write(&file, "## The best score.\nbest = 0\nfor x in [3 9 2] do if x > best then best = x\n## Doubled at the end.\nbest = best * 2\nprint(best)\n[low high] = [1 2]\nlow = 0\nprint(low high)\n")
         .unwrap();
     let r = rythme(&["doc", file.to_str().unwrap()]);
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(r.code, 0, "{}", r.stderr);
     assert_eq!(r.stdout.matches("### best").count(), 1, "{}", r.stdout);
-    assert!(r.stdout.contains("best = 0") && r.stdout.contains("The best score."), "{}", r.stdout);
+    assert!(r.stdout.contains("best = 0") && r.stdout.contains("The best score.\n\nDoubled at the end."), "{}", r.stdout);
+    assert!(!r.stdout.contains("low = 0"), "{}", r.stdout);
 }

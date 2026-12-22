@@ -1153,6 +1153,12 @@ oppure usa `fold`, `map`, `filter`, che non hanno limiti."#,
         ("the value of this `if` is used", "il valore di questo `if` viene usato"),
         ("give the value of the `if` to the name:\n  x = if ready then 1 else 2\nor write the `if` alone on its line:\n  if ready then x = 1 else x = 2", "da' il valore dell'`if` al nome:\n  x = if ready then 1 else 2\no scrivi l'`if` da solo sulla sua riga:\n  if ready then x = 1 else x = 2"),
         ("`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}", "`{name}` è un nome di un altro file, che solo quel file cambia: da' il nuovo valore a un nome di questo file:\n  {name} = {new}"),
+        ("on this line, `{s}` is already the new name, which has no value yet", "in questa riga, `{s}` è già il nuovo nome, che non ha ancora un valore"),
+        ("choose another name, so that `{s}` keeps its meaning, like\n  my_{s} = ...", "scegli un altro nome, perché `{s}` conservi il suo significato, come\n  mio_{s} = ..."),
+        ("`{s}` is a new name of this block, which ends without using it", "`{s}` è un nome nuovo di questo blocco, che finisce senza usarlo"),
+        ("a name of this block only", "un nome solo di questo blocco"),
+        ("a name given for the first time in a block is gone after it. To keep it, give it a first value before the block:\n  {s} = ...", "un nome dato per la prima volta in un blocco sparisce dopo di esso. Per tenerlo, dagli un primo valore prima del blocco:\n  {s} = ..."),
+        ("a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})", "un dizionario non si cambia sul posto: da' al suo nome uno nuovo, lo stesso con un altro elemento:\n  {old} = put({old} {i} {new})"),
         ("the program was stopped: this loop goes on for longer than allowed for this run", "il programma è stato fermato: questo ciclo dura più di quanto permesso per questa esecuzione"),
         ("does something change in the loop, so that it ends? `while` repeats as long as its condition is true", "cambia qualcosa nel ciclo, perché finisca? `while` ripete finché la sua condizione è vera"),
         ("name of the `for` loop", "nome del ciclo `for`"),
@@ -3000,9 +3006,10 @@ Run them:
 
 While testing, top-level expressions such as print(...) are not run: the
 definitions are loaded, then each test runs. (A loop or an `if` that changes a
-name does run, without showing anything.) A test passes if it ends without
-error, and its value is not false, Err(...) or None. The summary gives the
-counts and the time; the exit code is 0 when every test passes.
+name does run, without showing anything, unless it uses `input`, `sleep`,
+`exit`, files or the web.) A test passes if it ends without error, and its
+value is not false, Err(...) or None. The summary gives the counts and the
+time; the exit code is 0 when every test passes.
 
 Property tests: check that something holds for many values
   test "reversing twice gives the list back" =
@@ -3036,8 +3043,8 @@ Eseguili:
 
 Durante i test, le espressioni al livello principale come print(...) non
 vengono eseguite: si caricano le definizioni, poi parte ogni test. (Un ciclo o
-un `if` che cambia un nome viene eseguito, senza mostrare nulla.) Un test
-passa se finisce senza errori, e il suo valore non è false, Err(...) o None.
+un `if` che cambia un nome viene eseguito, senza mostrare nulla, a meno che usi
+`input`, `sleep`, `exit`, file o il web.) Un test passa se finisce senza errori, e il suo valore non è false, Err(...) o None.
 Il riepilogo dà i conteggi e il tempo; il codice di uscita è 0 quando ogni
 test passa.
 

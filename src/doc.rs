@@ -228,12 +228,23 @@ impl Docs {
                     doc.functions.push(Entry { name, code: code.join("\n"), doc: f.doc.as_deref().map(str::to_string) });
                 }
                 Item::Stmt(Stmt::Let(p, e)) => {
+                    let mut names = Vec::new();
+                    p.bindings(&mut names);
+                    let again = names.iter().filter(|(s, _)| !given.insert(*s)).count() > 0;
                     let PatKind::Bind(s) = &p.kind else { continue };
-                    // A new value for a name that has one defines nothing.
-                    if !given.insert(*s) {
+                    let name = s.name().to_string();
+                    // A new value for a name that has one defines nothing; what
+                    // is written about it goes with the name.
+                    if again {
+                        let known = doc.values.iter_mut().chain(&mut doc.functions).find(|v| v.name == name);
+                        if let (Some(v), Some(more)) = (known, doc_at.get(&p.span.start)) {
+                            v.doc = Some(match v.doc.take() {
+                                Some(first) => format!("{first}\n\n{more}"),
+                                None => more.clone(),
+                            });
+                        }
                         continue;
                     }
-                    let name = s.name().to_string();
                     if name.starts_with('_') {
                         continue;
                     }

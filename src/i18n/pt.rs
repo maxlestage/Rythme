@@ -1153,6 +1153,12 @@ ou use `fold`, `map`, `filter`, que não têm limite."#,
         ("the value of this `if` is used", "o valor deste `if` é usado"),
         ("give the value of the `if` to the name:\n  x = if ready then 1 else 2\nor write the `if` alone on its line:\n  if ready then x = 1 else x = 2", "dê o valor do `if` ao nome:\n  x = if ready then 1 else 2\nou escreva o `if` sozinho na linha dele:\n  if ready then x = 1 else x = 2"),
         ("`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}", "`{name}` é um nome de outro arquivo, que só aquele arquivo muda: dê o novo valor a um nome deste arquivo:\n  {name} = {new}"),
+        ("on this line, `{s}` is already the new name, which has no value yet", "nesta linha, `{s}` já é o novo nome, que ainda não tem valor"),
+        ("choose another name, so that `{s}` keeps its meaning, like\n  my_{s} = ...", "escolha outro nome, para que `{s}` mantenha o significado dele, como\n  meu_{s} = ..."),
+        ("`{s}` is a new name of this block, which ends without using it", "`{s}` é um nome novo deste bloco, que termina sem usá-lo"),
+        ("a name of this block only", "um nome só deste bloco"),
+        ("a name given for the first time in a block is gone after it. To keep it, give it a first value before the block:\n  {s} = ...", "um nome dado pela primeira vez em um bloco desaparece depois dele. Para mantê-lo, dê a ele um primeiro valor antes do bloco:\n  {s} = ..."),
+        ("a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})", "um dicionário não é alterado no lugar: dê ao nome dele um novo, o mesmo com outro elemento:\n  {old} = put({old} {i} {new})"),
         ("the program was stopped: this loop goes on for longer than allowed for this run", "o programa foi parado: este laço dura mais do que o permitido para esta execução"),
         ("does something change in the loop, so that it ends? `while` repeats as long as its condition is true", "alguma coisa muda no laço, para que ele termine? `while` repete enquanto a condição dele é verdadeira"),
         ("name of the `for` loop", "nome do laço `for`"),
@@ -2979,9 +2985,10 @@ Run them:
 
 While testing, top-level expressions such as print(...) are not run: the
 definitions are loaded, then each test runs. (A loop or an `if` that changes a
-name does run, without showing anything.) A test passes if it ends without
-error, and its value is not false, Err(...) or None. The summary gives the
-counts and the time; the exit code is 0 when every test passes.
+name does run, without showing anything, unless it uses `input`, `sleep`,
+`exit`, files or the web.) A test passes if it ends without error, and its
+value is not false, Err(...) or None. The summary gives the counts and the
+time; the exit code is 0 when every test passes.
 
 Property tests: check that something holds for many values
   test "reversing twice gives the list back" =
@@ -3015,8 +3022,10 @@ Para executá-los:
 
 Durante os testes, as expressões do nível mais alto como print(...) não são
 executadas: as definições são carregadas, depois cada teste roda. (Um laço ou um
-`if` que muda um nome é executado, sem mostrar nada.) Um teste passa se termina sem erro e o valor dele não é false, Err(...) nem None. O resumo dá as
-contagens e o tempo; o código de saída é 0 quando todos os testes passam.
+`if` que muda um nome é executado, sem mostrar nada, a não ser que use `input`,
+`sleep`, `exit`, arquivos ou a web.) Um teste passa se termina
+sem erro e o valor dele não é false, Err(...) nem None. O resumo dá as contagens
+e o tempo; o código de saída é 0 quando todos os testes passam.
 
 Testes de propriedades: verifique que algo vale para muitos valores
   test "reversing twice gives the list back" =

@@ -1153,6 +1153,12 @@ o usa `fold`, `map`, `filter`, que no tienen límite."#,
         ("the value of this `if` is used", "el valor de este `if` se usa"),
         ("give the value of the `if` to the name:\n  x = if ready then 1 else 2\nor write the `if` alone on its line:\n  if ready then x = 1 else x = 2", "da el valor del `if` al nombre:\n  x = if ready then 1 else 2\no escribe el `if` solo en su línea:\n  if ready then x = 1 else x = 2"),
         ("`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}", "`{name}` es un nombre de otro archivo, que solo ese archivo cambia: da el nuevo valor a un nombre de este archivo:\n  {name} = {new}"),
+        ("on this line, `{s}` is already the new name, which has no value yet", "en esta línea, `{s}` ya es el nuevo nombre, que todavía no tiene valor"),
+        ("choose another name, so that `{s}` keeps its meaning, like\n  my_{s} = ...", "elige otro nombre, para que `{s}` conserve su significado, como\n  mi_{s} = ..."),
+        ("`{s}` is a new name of this block, which ends without using it", "`{s}` es un nombre nuevo de este bloque, que termina sin usarlo"),
+        ("a name of this block only", "un nombre solo de este bloque"),
+        ("a name given for the first time in a block is gone after it. To keep it, give it a first value before the block:\n  {s} = ...", "un nombre dado por primera vez en un bloque desaparece después de él. Para conservarlo, dale un primer valor antes del bloque:\n  {s} = ..."),
+        ("a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})", "un diccionario no se cambia en el sitio: da a su nombre uno nuevo, el mismo con otro elemento:\n  {old} = put({old} {i} {new})"),
         ("the program was stopped: this loop goes on for longer than allowed for this run", "el programa se detuvo: este bucle dura más de lo permitido para esta ejecución"),
         ("does something change in the loop, so that it ends? `while` repeats as long as its condition is true", "¿cambia algo en el bucle, para que termine? `while` repite mientras su condición sea verdadera"),
         ("name of the `for` loop", "nombre del bucle `for`"),
@@ -2981,9 +2987,10 @@ Run them:
 
 While testing, top-level expressions such as print(...) are not run: the
 definitions are loaded, then each test runs. (A loop or an `if` that changes a
-name does run, without showing anything.) A test passes if it ends without
-error, and its value is not false, Err(...) or None. The summary gives the
-counts and the time; the exit code is 0 when every test passes.
+name does run, without showing anything, unless it uses `input`, `sleep`,
+`exit`, files or the web.) A test passes if it ends without error, and its
+value is not false, Err(...) or None. The summary gives the counts and the
+time; the exit code is 0 when every test passes.
 
 Property tests: check that something holds for many values
   test "reversing twice gives the list back" =
@@ -3017,7 +3024,8 @@ Ejecútalas:
 
 Al probar, las expresiones del nivel superior como print(...) no se ejecutan:
 se cargan las definiciones, y luego se ejecuta cada prueba. (Un bucle o un `if`
-que cambia un nombre sí se ejecuta, sin mostrar nada.) Una prueba pasa si
+que cambia un nombre sí se ejecuta, sin mostrar nada, salvo si usa `input`,
+`sleep`, `exit`, archivos o la web.) Una prueba pasa si
 termina sin error, y su valor no es false, Err(...) ni None. El resumen da las
 cuentas y el tiempo; el código de salida es 0 cuando pasan todas las pruebas.
 

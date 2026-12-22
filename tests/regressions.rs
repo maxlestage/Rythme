@@ -667,3 +667,24 @@ fn the_fix_of_an_arrow_function_after_a_character_of_several_bytes() {
     }
     fails("print(map([1], éa => 1))", "E001");
 }
+
+#[test]
+fn repl_waits_for_the_end_of_an_if_without_indentation() {
+    let out = repl("if true then\nprint(2)\nprint(3)\nend\n");
+    assert!(out.contains("2\n3\n") && !out.contains("E020") && !out.contains("E001"), "{out}");
+}
+
+#[test]
+fn repl_names_are_those_of_the_session() {
+    // A file changes its own names, not those of the session.
+    let dir = std::env::temp_dir().join(format!("rythme-repl-names-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("lib.ry");
+    std::fs::write(&file, "for i in 1..2 do\n  total = i\nend\n").unwrap();
+    let out = repl(&format!("total = 1000\nuse \"{}\"\ntotal\n", file.display()));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(out.contains("1000\n"), "{out}");
+    // A value that became a function is not changed by a block anymore.
+    let out = repl("area = 3\nfn area(r) = r * 2\nfor r in [1] do\n  area = r * 10\n  print(area)\nend\narea(5)\n");
+    assert!(out.contains("10\n10\n") && !out.contains("E009"), "{out}");
+}

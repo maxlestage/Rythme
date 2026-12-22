@@ -124,9 +124,15 @@ for a program of 3.x*).
   function.
 - **`rythme test`** and `rythme steps FILE EXPRESSION` also run the loops and
   branches of the top level that change a name, without showing what they
-  print: a test sees the names as the program makes them.
+  print: a test sees the names as the program makes them. Those that use
+  `input`, `sleep`, `exit`, files or the web still do not run.
 - **An `async fn`** sees the names of the top level as they are when it is
-  called, even in a program that changes them.
+  called. The threads of the tasks no longer run the definitions of the
+  program again: with `n = input()` at the top level, a task had asked for
+  another line, and with `n = random()`, it had another number. A task may
+  also be given, or give back, another task that is finished.
+- **A name given in a block and used after it** is explained: "a name given
+  for the first time in a block is gone after it", with the line to add.
 - **`rythme learn`** has 14 lessons: two new ones, *Change a value* and
   *Repeat while*. A loop that never ends is stopped, with a message.
 - `rythme fmt`, the language server, the Tree-sitter grammar and the

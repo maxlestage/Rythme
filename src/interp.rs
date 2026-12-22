@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use crate::ast::*;
 use crate::bigint::{self, BigInt};
-use crate::builtins::BUILTINS;
+use crate::builtins::{Builtin, BUILTINS};
 use crate::compile::{self, Pat, Scope};
 use crate::diagnostic::{Diagnostic, Fallible};
 use crate::source::Span;
@@ -166,6 +166,16 @@ impl IntoIterator for Globals {
     }
 }
 
+/// A definition of the top level, `name = value`.
+pub(crate) struct Made {
+    /// Its place among those of the program, in the order they ran.
+    pub order: usize,
+    /// The names of the program its code uses.
+    pub names: Vec<Sym>,
+    /// A function written there: making it runs nothing.
+    function: bool,
+}
+
 pub struct Interp {
     pub globals: Globals,
     pub types: HashMap<Sym, Vec<Rc<CtorInfo>>>,
@@ -199,9 +209,10 @@ pub struct Interp {
     pub(crate) values: SymMap<()>,
     /// The same for every file run so far.
     pub(crate) bound: SymMap<()>,
-    /// A name of the top level gets a new value somewhere in the program: a
-    /// task is then sent the values it reads (see `tasks`).
-    pub(crate) reassigns: bool,
+    /// The names of the top level that get a new value somewhere in the
+    /// program, and how the other ones were made (see `tasks`).
+    changed: SymMap<()>,
+    made: SymMap<Rc<Made>>,
     /// Calls that may still be made (see `set_step_limit`). A debugger keeps
     /// it at 0, so that each call goes through `call_hook`.
     pub(crate) steps_left: u64,
@@ -284,7 +295,8 @@ impl Interp {
             pending: SymMap::default(),
             values: SymMap::default(),
             bound: SymMap::default(),
-            reassigns: false,
+            changed: SymMap::default(),
+            made: SymMap::default(),
             steps_left: u64::MAX,
             debugger: None,
             watched: false,
@@ -397,7 +409,9 @@ impl Interp {
             } else {
                 Value::Ctor(info.clone())
             };
-            self.globals.insert(self.stored(v.name), value);
+            let name = self.stored(v.name);
+            self.globals.insert(name, value);
+            self.not_a_value(name);
             ctors.push(info);
         }
         self.types.insert(self.stored(t.name), ctors);
@@ -412,6 +426,7 @@ impl Interp {
     /// value already, needs no check (see `compile::Known`).
     fn define_fn_known(&mut self, def: &Rc<FnDef>, defined: &SymMap<()>) {
         if let Some(name) = def.name {
+            self.not_a_value(self.stored(name));
             let known = |s: Sym| self.globals.contains_key(&s) || defined.contains_key(&s);
             let code = compile::function_known(def, &self.names, self.watched, &known);
             let clo = Closure { def: def.clone(), code: Rc::new(code), captured: Vec::new(), siblings: None };
@@ -443,14 +458,17 @@ impl Interp {
             last = None;
             match item {
                 Item::Stmt(Stmt::Let(pat, e)) => {
-                    let v = self.eval_top(e)?;
+                    let mut names = Vec::new();
+                    let v = self.eval_top_noting(e, Some(&mut names))?;
+                    let made = Made { order: self.made.len(), names, function: matches!(e.kind, ExprKind::Lambda(_)) };
+                    self.note_made(pat, made);
                     self.bind_global(pat, v)?;
                 }
                 Item::Stmt(Stmt::Expr(e)) => {
                     if mode != Mode::Test {
                         last = Some(self.eval_top(e)?);
-                    } else if self.gives_values(e) {
-                        self.eval_quietly(e)?;
+                    } else {
+                        self.eval_for_names(e)?;
                     }
                 }
                 Item::Test(name, body, span) if mode == Mode::Test => {
@@ -465,7 +483,7 @@ impl Interp {
     /// Defines the types and functions of a module, and notes the names its
     /// top-level definitions will give (for "not defined yet").
     pub fn define_items(&mut self, items: &[Item]) {
-        self.reassigns = self.reassigns || crate::check::changes_values(items);
+        self.changed.extend(crate::check::changed_values(items).into_iter().map(|s| (self.names.get(&s).copied().unwrap_or(s), ())));
         let mut defined = SymMap::default();
         for item in items {
             match item {
@@ -508,23 +526,113 @@ impl Interp {
         Ok(())
     }
 
-    /// Does this code of the top level (a loop, a branch) give a new value to
-    /// a name of the program?
-    pub(crate) fn gives_values(&self, e: &Expr) -> bool {
-        crate::check::gives_values(e, &|s| self.values.contains_key(&self.stored(s)))
+    /// This name of the program is now a function or a constructor: a block
+    /// does not change it anymore (in the interactive mode).
+    fn not_a_value(&mut self, stored: Sym) {
+        self.values.remove(&stored);
+        self.bound.remove(&stored);
+        self.made.remove(&stored);
     }
 
-    /// Evaluates an expression outside of any function for the names it
-    /// changes only: what it writes is not shown.
-    pub(crate) fn eval_quietly(&mut self, e: &Expr) -> Fallible<()> {
+    /// Notes how the names of a definition are made.
+    fn note_made(&mut self, pat: &Pattern, made: Made) {
+        let made = Rc::new(made);
+        let mut names = Vec::new();
+        pat.bindings(&mut names);
+        for (s, _) in names {
+            self.made.insert(self.stored(s), made.clone());
+        }
+    }
+
+    /// The definition of the name `s`, when running it again somewhere else
+    /// surely gives the same value: nothing changes the names it uses, and
+    /// it asks nothing of the outside.
+    pub(crate) fn made_again(&self, s: Sym) -> Option<&Made> {
+        let made = &**self.made.get(&s).filter(|_| !self.changed.contains_key(&s))?;
+        let outside = |b: &'static Builtin| {
+            crate::debug::has_effect(b.name)
+                || matches!(b.name, "read_file" | "list_folder" | "file_info" | "file_exists" | "now" | "today" | "time" | "env" | "await")
+        };
+        let fixed = made.function || !self.reaches(&made.names, &|s| self.changed.contains_key(&s), &outside);
+        fixed.then_some(made)
+    }
+
+    /// Do these names of the program, or what the functions they stand for
+    /// use, include one that `name` or `builtin` accepts?
+    fn reaches(&self, names: &[Sym], name: &dyn Fn(Sym) -> bool, builtin: &dyn Fn(&'static Builtin) -> bool) -> bool {
+        let mut seen = SymMap::default();
+        let mut todo = names.to_vec();
+        let mut values: Vec<&Value> = Vec::new();
+        loop {
+            if let Some(v) = values.pop() {
+                match v {
+                    Value::Builtin(b) if builtin(b) => return true,
+                    Value::Func(f) => {
+                        f.code.names(&mut todo);
+                        f.siblings.iter().flat_map(|g| g.iter()).for_each(|g| g.code.names(&mut todo));
+                        values.extend(&f.captured);
+                    }
+                    Value::List(l) => values.extend(l.iter().filter(|v| v.may_hold_functions())),
+                    Value::Record(r) => values.extend(r.iter().map(|(_, v)| v)),
+                    Value::Variant(v) => values.extend(v.fields.iter()),
+                    Value::Dict(m) => values.extend(m.iter().map(|(_, v)| v)),
+                    _ => {}
+                }
+            } else if let Some(s) = todo.pop() {
+                if seen.insert(s, ()).is_none() {
+                    if name(s) {
+                        return true;
+                    }
+                    values.extend(self.globals.get(&s));
+                    // The body of an `async fn`, which its code calls by a text.
+                    values.extend(self.globals.get(&crate::tasks::body_name(s)));
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    /// Evaluates code of the top level that is not a definition, when only
+    /// the values of the names matter (`rythme test`, `rythme steps FILE
+    /// EXPRESSION`): what gives a new value to a name of the program runs,
+    /// and what it writes is not shown. The part of a program that talks with
+    /// the outside (`input`, `sleep`, files, `exit`...) does not run.
+    pub(crate) fn eval_for_names(&mut self, e: &Expr) -> Fallible<()> {
+        if !crate::check::gives_values(e, &|s| self.values.contains_key(&self.stored(s))) {
+            return Ok(());
+        }
+        let mut names = Vec::new();
+        self.top_code(e).code.names(&mut names);
+        let outside = |b: &'static Builtin| match b.name {
+            "print" | "debug" | "print_error" | "random" | "shuffle" | "random_seed" | "random_normal" => false,
+            "random_choice_weighted" | "train_test_split" | "uuid" => false,
+            // (A function that the host of the program gives: a database...)
+            name => crate::debug::has_effect(name) || !crate::builtins::lookup(name).is_some_and(|known| std::ptr::eq(known, b)),
+        };
+        if self.reaches(&names, &|_| false, &outside) {
+            return Ok(());
+        }
         crate::io::captured_by(|| self.eval_top(e)).0.map(|_| ())
+    }
+
+    fn top_code(&self, e: &Expr) -> compile::Code {
+        let known = |s: Sym| self.globals.contains_key(&s);
+        let values = |s: Sym| self.values.contains_key(&s);
+        compile::top_known(e, &self.names, self.watched, &known, &values)
     }
 
     /// Evaluates an expression outside of any function.
     pub fn eval_top(&mut self, e: &Expr) -> Fallible<Value> {
-        let known = |s: Sym| self.globals.contains_key(&s);
-        let values = |s: Sym| self.values.contains_key(&s);
-        let code = compile::top_known(e, &self.names, self.watched, &known, &values);
+        self.eval_top_noting(e, None)
+    }
+
+    /// The same, with the names of the program that its code uses.
+    fn eval_top_noting(&mut self, e: &Expr, names: Option<&mut Vec<Sym>>) -> Fallible<Value> {
+        let code = self.top_code(e);
+        if let Some(names) = names {
+            code.code.names(names);
+        }
         let base = self.stack.len();
         let mut r = self.run_top(&code.code, Vec::new(), e.span, false);
         // A `?` outside of a function is not an error the debugger pauses on.
