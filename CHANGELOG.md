@@ -4,13 +4,132 @@ All notable changes to Rythme are written down here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Rythme follows
 [semantic versioning](https://semver.org): the
 [stability promise](README.md#stability-promise) says what a version may and
-may not change within 3.x (and said it for 1.x and 2.x).
+may not change within 4.x (and said it for 1.x, 2.x and 3.x).
 
 *En français : le journal des modifications de Rythme. La version 1.0 réunit
 tout ce qui suit ; la [promesse de stabilité](README.fr.md#promesse-de-stabilité)
-dit ce qu'une version 3.x peut changer ou non.*
+dit ce qu'une version 4.x peut changer ou non.*
 
 ## [Unreleased]
+
+## [4.0.0] - 2026-12-22
+
+Rythme 4.0 works **the way a beginner expects**: a name can be given a new
+value, loops change the names around them, and `while` and `return` exist.
+What made Rythme safe stays: a list or a record is never changed in place,
+and a function cannot change the names outside of it. This is a major
+version: a few programs written for 3.x change meaning (see *What changes
+for a program of 3.x*).
+
+### A name can change
+
+- **`name = value` again gives the name a new value**: `total = total + 1`
+  was error E011, and now does what it says. A pattern changes the names
+  that exist: `[a b] = [b a]` swaps two values.
+- **`+=`, `-=`, `*=`, `/=`**: `total += 1` is `total = total + 1`.
+- **In a branch on one line too**: `if x > best then best = x`, and in a
+  case of a `match`, `Some(n) -> total += n`.
+- **Values still never change.** `xs = push(xs 4)` gives `xs` a new list;
+  the old one, kept under another name or given to a function, stays as it
+  was. `xs[0] = 5` and `p.age = 37` are errors that show what to write:
+  `xs = set_at(xs 0 5)`, `p = {..p age: 37}`.
+- **A function cannot change a name defined outside of it.** In a function
+  or a test, `score = score + 1` for a `score` of outside is error E011,
+  with the way to write it: the function gives the new value back, and the
+  code that calls it keeps it (`score = hit(score)`). A function reads the
+  names of the top level when it runs; an anonymous function made inside a
+  function keeps the values that the names of that function had when it
+  was made.
+
+### Loops
+
+- **`for` and `while` run in the code they are written in**: their body
+  gives new values to the names around the loop.
+
+  ```rythme
+  total = 0
+  for x in [1 2 3] do
+    total += x
+  end
+  print(total)                  # 6
+  ```
+
+- **`while condition do ... end`** repeats while a condition is true.
+- **A loop on one line needs no `end`**: when its body follows `do` on the
+  same line, the loop is that one statement.
+
+  ```rythme
+  for x in [1 2 3] do print(x)
+  while n < 100 do n *= 2
+  ```
+
+  `for x in xs do print(x) end`, as written before, is still accepted.
+- `break` and `continue` do not exist: their message says what to write (the
+  condition of the `while`, an `if`, or a function left with `return`).
+
+### `return`
+
+- **`return value` leaves a function at once**, from an `if` or a loop;
+  `return` alone gives `()`. The last line of a function is still its
+  result, without `return`.
+
+  ```rythme
+  fn first_negative(xs)
+    for x in xs do
+      if x < 0 then return Some(x)
+    end
+    None
+  end
+  ```
+
+### What changes for a program of 3.x
+
+- **A block that reused a name of the function around it now changes it.**
+  In 3.x, `y = 100` inside a `do ... end`, a branch of an `if` or the body of
+  a `for` made a new `y` for that block; it now gives a new value to the `y`
+  of the same function (or of the top level). Names that do not exist
+  outside the block are still its own.
+- **`?` in the body of a `for` leaves the function the loop is in**, with
+  the `Err` or the `None`; in 3.x it only ended that turn of the loop.
+- **A function that reads an outer name and gives it a value on the same
+  line is refused**: `fn f() ... score = score + 1` made a local `score` in
+  3.x, and is now E011, because it looks like a change of the outer name,
+  which a function cannot make. Give the local another name.
+- **A loop whose body starts on the line of `do` ends with that line.**
+  `for x in xs do print(x)`, then more lines, then `end`, is now an error at
+  the `end`, which explains it: start the body on the line after `do`.
+  (`rythme fmt` always wrote such loops that way.)
+- Defining a value twice is no longer E011. E011 remains for functions,
+  types, constructors, fields, and names given twice in one pattern.
+
+### Tools
+
+- **The checker** knows the new forms: a `while` whose condition is not
+  true or false, `return` outside a function (E016), a line whose result is
+  lost when a name should receive it (W008 now proposes `xs = push(xs 4)`).
+  A name that is given several values is not followed by the checker: it
+  says nothing about it rather than something wrong.
+- **`rythme steps`** runs in one step the code that works by changing names
+  (a line or a function that reassigns, loops with `while` or uses
+  `return`): `rythme debug` follows such code line by line. The errors of a
+  `for` (a value that is not a list, names that do not match an element)
+  are now the same in `rythme steps` as when the program runs.
+- **`rythme debug`** pauses at each turn of a loop, even when its body is on
+  the line of `do`, and shows the names of the loop with those of the
+  function.
+- **`rythme learn`** has 14 lessons: two new ones, *Change a value* and
+  *Repeat while*.
+- `rythme fmt`, the language server, the Tree-sitter grammar and the
+  extensions for VS Code, Zed and Helix know `while`, `return`, `+=` and
+  loops on one line. `rythme help functional`, `rythme help syntax`,
+  `rythme help javascript`, `rythme help ruby`, the page for AI assistants
+  (`rythme help llms`) and the explanations of E001, E011, E016, E020, E024
+  and W008 are rewritten. The help for `x++` proposes `x += 1`.
+- `rythme fmt` no longer leaves a file aside when an `else` on its own line
+  follows an inner `if` without `else`: it writes that `else` under the
+  line of its own `if`, where it keeps its meaning.
+- The site, the READMEs, the teaching guides and the messages are up to
+  date in the eight languages.
 
 ## [3.0.1] - 2026-12-22
 
@@ -1541,7 +1660,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v3.0.1...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v4.0.0...HEAD
+[4.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.0
 [3.0.1]: https://github.com/maxlestage/Rythme/releases/tag/v3.0.1
 [3.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v3.0.0
 [2.2.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.2.0

@@ -439,21 +439,21 @@ pub fn alias_hint(name: &str) -> Option<String> {
 /// Explains how to do in Rythme what a keyword of another language does.
 pub fn foreign_keyword_hint(word: &str) -> Option<String> {
     Some(match word {
-        "while" | "loop" => t!(
-            "Rythme has no `while`: go through a list with `for`, or work on the whole list:\n  for i in 1..5 do print(i) end\n  [1 2 3] |> map(fn(x) = x * 2)\nor write a recursive function. See `rythme help functional`.",
-            "Rythme n'a pas de `while` : parcourez une liste avec `for`, ou travaillez sur toute la liste :\n  for i in 1..5 do print(i) end\n  [1 2 3] |> map(fn(x) = x * 2)\nou écrivez une fonction récursive. Voir `rythme help functional`."
+        "loop" => t!(
+            "a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list",
+            "une boucle s'écrit `while condition do ... end`, ou `for x in liste do ... end` pour parcourir une liste"
         ),
-        "break" | "continue" => t!(
-            "a `for` loop goes through the whole list: to stop early, use `find`, `take`, `take_while`, `filter`, or a recursive function",
-            "une boucle `for` parcourt toute la liste : pour s'arrêter avant, utilisez `find`, `take`, `take_while`, `filter`, ou une fonction récursive"
+        "break" => t!(
+            "Rythme has no `break`: say when the loop goes on in its condition (`while not found and i < n do`),\nor put the loop in a function and leave it with `return`",
+            "Rythme n'a pas de `break` : dites dans la condition quand la boucle continue (`while not trouve and i < n do`),\nou mettez la boucle dans une fonction et quittez-la avec `return`"
         ),
-        "return" => t!(
-            "no `return` needed: the last expression of a function is its result.\nTo stop early with an error, return `Err(...)` and use `?`.",
-            "pas besoin de `return` : la dernière expression d'une fonction est son résultat.\nPour arrêter plus tôt avec une erreur, renvoyez `Err(...)` et utilisez `?`."
+        "continue" => t!(
+            "Rythme has no `continue`: put the rest of the loop in an `if`, which the elements to skip do not enter:\n  for x in xs do\n    if x > 0 then\n      print(x)\n    end\n  end",
+            "Rythme n'a pas de `continue` : mettez la suite de la boucle dans un `if`, où les éléments à passer n'entrent pas :\n  for x in xs do\n    if x > 0 then\n      print(x)\n    end\n  end"
         ),
         "let" | "var" | "const" => t!(
-            "just write `name = value` (values never change, so no keyword is needed)",
-            "écrivez simplement `nom = valeur` (les valeurs ne changent jamais, aucun mot-clé n'est nécessaire)"
+            "just write `name = value`: no keyword is needed, and `name = other` changes it later",
+            "écrivez simplement `nom = valeur` : aucun mot-clé n'est nécessaire, et `nom = autre` le change plus tard"
         ),
         "def" | "function" | "lambda" => t!(
             "functions are written `fn name(x) = x * 2`, and anonymous ones `fn(x) = x * 2`",

@@ -10,18 +10,22 @@ como o código roda, e uma política para os assistentes de IA.
 
 ## Por que ele serve para um curso
 
-- **Pouco a aprender antes de escrever programas de verdade.** 16
+- **Pouco a aprender antes de escrever programas de verdade.** 18
   palavras-chave, uma só maneira de definir uma função, uma só maneira de
-  escolher (`if`/`match`), sem classes, um único laço (`for`), sem modificação. Toda a
+  escolher (`if`/`match`), dois laços (`for`, `while`), sem classes. Toda a
   sintaxe cabe em uma página (`rythme help syntax`).
 - **O interpretador é um assistente de ensino.** Os erros apontam o lugar
   exato, explicam o problema e propõem uma correção. Os hábitos vindos de
-  outras linguagens (`for`, `return`, `x += 1`, `null`...) recebem uma
-  explicação do jeito funcional. `rythme explain E0xx` dá a versão longa
+  outras linguagens (`break`, `x++`, `xs[0] = 5`, `null`...) recebem uma
+  explicação do jeito Rythme. `rythme explain E0xx` dá a versão longa
   com exemplos. `rythme check` encontra os problemas sem rodar o programa,
   inclusive as operações que sempre falhariam, como `"3" * 2`.
-- **Pensamento funcional desde o primeiro dia.** Imutabilidade, funções
-  como valores, recursão, padrões, tipos algébricos, erros como valores
+- **Duas portas de entrada, uma só linguagem.** Um primeiro curso pode
+  começar como os alunos esperam, com nomes que mudam e laços
+  (`total += x`, `for`, `while`, `return`). Um curso de programação
+  funcional tem o que precisa: valores que nunca mudam no próprio lugar,
+  funções que não podem mudar os nomes definidos fora delas, funções como
+  valores, recursão, padrões, tipos algébricos, erros como valores
   (`Option`, `Result`): os conceitos de Haskell, OCaml, Elm, Elixir ou
   Rust, sem a sintaxe deles nem um sistema de tipos para combater no
   primeiro dia. Os tipos são opcionais: o verificador os encontra sozinho,
@@ -48,7 +52,7 @@ como o código roda, e uma política para os assistentes de IA.
 |---|------|---------------------|------------|---------|
 | 1 | Expressões e valores | números, textos, `print`, `{...}` nos textos, o modo interativo | 01, 03 | [`hello.ry`](../examples/hello.ry) |
 | 2 | Funções | `fn f(x) = ...`, blocos com `end`, chamadas, `help(f)` | 02 | |
-| 3 | Escolher | `if ... then ... else`, booleanos, `and`/`or`/`not` | 04–06 | |
+| 3 | Escolher e repetir | `if ... then ... else`, booleanos, `and`/`or`/`not`, `for`, `while`, `total += x` | 04–06 | [`loops.ry`](../examples/loops.ry) |
 | 4 | Recursão | caso base, definições por casos `fn fib(0) = 0`, guardas | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
 | 5 | Listas | literais, intervalos `1..10`, padrões `[x ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Funções de ordem superior | `map`, `filter`, `fold`, funções anônimas, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
@@ -176,7 +180,9 @@ submissions/grace.ry: não roda
 `rythme steps` mostra um cálculo passo a passo, no modelo de substituição:
 cada chamada é substituída pelo corpo da sua função, até restar só o
 resultado. A recursão, os acumuladores e as chamadas de cauda ficam
-visíveis.
+visíveis. (O código que avança mudando nomes, com `while` ou `total += x`,
+roda em um só passo: `rythme debug`, mais abaixo, o acompanha linha por
+linha.)
 
 ```rythme
 fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
@@ -257,8 +263,8 @@ Os alunos têm assistentes à mão. O Rythme não tenta detectá-los; eis o que
 ele oferece, e uma política que um curso pode adaptar.
 
 **O que o Rythme oferece.** Os assistentes foram treinados antes de o
-Rythme existir: sozinhos, escrevem hábitos de Python ou JavaScript (`for`,
-`return`, `x += 1`), que o Rythme recusa com uma mensagem que diz o que
+Rythme existir: sozinhos, escrevem hábitos de Python ou JavaScript (`def`,
+`x++`, `xs.append(x)`), que o Rythme recusa com uma mensagem que diz o que
 escrever. Com `rythme help llms`, a linguagem inteira em um texto (também
 na página *IA* do site), eles escrevem Rythme correto. `rythme mcp` deixa
 um assistente rodar, verificar e testar código sozinho, numa sandbox. No
@@ -292,7 +298,7 @@ mostra.
 
 - Comece pelo modo interativo (`rythme`): cada linha mostra o seu valor.
   `:doc map` mostra a documentação de uma função, Tab completa os nomes.
-- `rythme learn` é um curso de 12 lições curtas que os alunos podem seguir
+- `rythme learn` é um curso de 14 lições curtas que os alunos podem seguir
   sozinhos: ele executa o que digitam e corrige na hora.
 - `rythme help builtins` lista todas as funções integradas por categoria,
   e cada comando responde a `--help` (`rythme test --help`).

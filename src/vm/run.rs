@@ -777,6 +777,41 @@ impl Interp {
 
                 // SAFETY (the jumps): an instruction of the chunk (`Chunk::check`).
                 Op::Jump { to } => ip = unsafe { start.add(to as usize) },
+                Op::Loop { to } => {
+                    if self.steps_left != 0 {
+                        self.steps_left -= 1;
+                    } else if !self.watched {
+                        fail!(Err(crate::interp::out_of_steps(at!())));
+                    } else {
+                        crate::debug::turn(self);
+                    }
+                    ip = unsafe { start.add(to as usize) };
+                }
+                Op::ForPrep { list, names } => {
+                    if let Some(items) = fail!(crate::builtins::for_items(r!(list), names as usize, at!(), at2!())) {
+                        w!(list, items);
+                    }
+                }
+                Op::ForNext { list, dst, to } => {
+                    let index = list + 1;
+                    let (Value::List(l), Value::Int(i)) = (r!(list), r!(index)) else {
+                        unreachable!("the list and the position of a `for`")
+                    };
+                    let i = *i;
+                    match l.as_slice().get(i as usize) {
+                        Some(x) => {
+                            let x = dup(x);
+                            w!(dst, x);
+                            w_int!(index, i + 1);
+                        }
+                        None => ip = unsafe { start.add(to as usize) },
+                    }
+                }
+                Op::SetGlobal { g, src } => {
+                    let name = chunk!().globals[g as usize].name;
+                    let v = dup(r!(src));
+                    self.globals.insert(name, v);
+                }
                 Op::JumpIf { cond, when, to } => match r!(cond) {
                     Value::Bool(b) => {
                         if *b == when {

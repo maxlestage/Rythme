@@ -1,7 +1,7 @@
 # Exercise 01 · First values  ★☆☆
 #
-# A name receives a value with `=` and keeps it forever: in Rythme, values
-# never change.
+# A name receives a value with `=`, and keeps it until it is given another
+# one.
 #
 # Statement
 #   `seconds_per_minute` is given. Replace each `0` (and the empty text)

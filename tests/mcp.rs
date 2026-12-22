@@ -184,6 +184,10 @@ fn programs_stay_in_the_sandbox_and_within_their_limits() {
     let (texts, error) = mcp.call("run", &format!(r#"{{"code":{},"timeout_seconds":0.5}}"#, q("fn f(n) = f(n + 1)\nf(0)\n")));
     assert!(error);
     assert!(texts[0].contains("stopped after 0.5 seconds"), "{texts:?}");
+    // A loop that never ends makes no call: it is stopped the same way.
+    let (texts, error) = mcp.call("run", &format!(r#"{{"code":{},"timeout_seconds":0.5}}"#, q("n = 0\nwhile true do n += 1\n")));
+    assert!(error);
+    assert!(texts[0].contains("stopped after 0.5 seconds"), "{texts:?}");
     if cfg!(target_os = "linux") {
         let (texts, error) =
             mcp.call("run", &format!(r#"{{"code":{},"timeout_seconds":30}}"#, q("fn grow(xs) = grow(xs + xs)\ngrow([1])\n")));

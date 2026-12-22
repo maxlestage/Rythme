@@ -24,7 +24,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum TokenType { NEWLINE, STRING_CONTENT, ERROR_SENTINEL, PREDICATE, UNLESS, COMMAND, FOR_DO, SPACED_MINUS, SPACED_DOTS };
+enum TokenType { NEWLINE, STRING_CONTENT, ERROR_SENTINEL, PREDICATE, UNLESS, COMMAND, FOR_DO, SPACED_MINUS, SPACED_DOTS, LOOP_DO_LINE };
 
 void *tree_sitter_rythme_external_scanner_create(void) { return NULL; }
 
@@ -57,7 +57,8 @@ static const char *const PREDICATES[] = {"even", "odd", "include", "start_with",
 
 /// The keywords: never the name of a call without parentheses.
 static const char *const KEYWORDS[] = {"fn",   "if",  "then", "else", "match", "for",   "end",   "do",    "type",
-                                       "test", "use", "and",  "or",   "not",   "true",  "false", "unless"};
+                                       "test", "use", "and",  "or",   "not",   "true",  "false", "unless",
+                                       "while", "return"};
 
 /// The words that cannot start the arguments of a call without parentheses.
 static const char *const NOT_VALUES[] = {"then", "else", "end", "do", "and", "or", "type", "test", "use"};
@@ -241,6 +242,107 @@ static bool is_word(TSLexer *lexer, const char *word) {
   return !is_word_char(lexer->lookahead);
 }
 
+/// Moves past a text, whose `"` was just read: to its closing `"`, past the
+/// values written in it between braces (which may hold texts).
+static void skip_text(TSLexer *lexer, int depth) {
+  while (!lexer->eof(lexer)) {
+    int32_t c = lexer->lookahead;
+    advance(lexer);
+    if (c == '"') {
+      return;
+    }
+    if (c == '\\') {
+      if (!lexer->eof(lexer)) {
+        advance(lexer);
+      }
+    } else if (c == '{' && depth < 8) {
+      int braces = 1;
+      while (!lexer->eof(lexer) && braces > 0) {
+        int32_t d = lexer->lookahead;
+        advance(lexer);
+        if (d == '{') {
+          braces++;
+        } else if (d == '}') {
+          braces--;
+        } else if (d == '"') {
+          skip_text(lexer, depth + 1);
+        }
+      }
+    }
+  }
+}
+
+/// Is the loop whose `do` was just read written on one line, without `end`
+/// (`for x in xs do print(x)`)? As in src/parser.rs (`Parser::on_one_line`):
+/// its body starts on the line of `do`, and this line has no `end` for it.
+/// (The lexer is moved; the token end was marked before.)
+static bool on_one_line(TSLexer *lexer) {
+  while (is_space(lexer->lookahead)) {
+    advance(lexer);
+  }
+  if (lexer->eof(lexer) || lexer->lookahead == '\n' || lexer->lookahead == '#') {
+    return false;
+  }
+  // Brackets and blocks opened after `do`: their lines are part of the statement.
+  int brackets = 0;
+  int blocks = 0;
+  for (;;) {
+    if (lexer->eof(lexer)) {
+      return true;
+    }
+    int32_t c = lexer->lookahead;
+    if (c == '\n') {
+      if (brackets == 0 && blocks == 0) {
+        return true;
+      }
+      advance(lexer);
+    } else if (c == '#') {
+      while (lexer->lookahead != '\n' && !lexer->eof(lexer)) {
+        advance(lexer);
+      }
+    } else if (c == '"') {
+      advance(lexer);
+      skip_text(lexer, 0);
+    } else if (is_word_char(c)) {
+      // A word: `end`, `do` and `match` count.
+      char word[8];
+      unsigned n = 0;
+      while (is_word_char(lexer->lookahead)) {
+        if (n < 7) {
+          word[n] = (char)lexer->lookahead;
+        }
+        n++;
+        advance(lexer);
+      }
+      word[n < 7 ? n : 7] = 0;
+      bool end = n == 3 && word[0] == 'e' && word[1] == 'n' && word[2] == 'd';
+      bool opens = (n == 2 && word[0] == 'd' && word[1] == 'o') || (n == 5 && word[0] == 'm' && word[1] == 'a' && word[2] == 't' && word[3] == 'c' && word[4] == 'h');
+      if (brackets == 0) {
+        if (opens) {
+          blocks++;
+        } else if (end) {
+          // An `end` on the line of the loop closes it.
+          if (blocks == 0) {
+            return false;
+          }
+          blocks--;
+        }
+      }
+    } else {
+      advance(lexer);
+      if (c == '(' || c == '[' || c == '{') {
+        brackets++;
+      } else if (c == ')' || c == ']' || c == '}') {
+        // The bracket around the loop closes: the loop ends there.
+        if (brackets == 0) {
+          return true;
+        }
+        brackets--;
+      }
+    }
+  }
+}
+
 /// Does the code at the lexer's position continue the previous line?
 /// (The lexer is moved; the token end was marked before.)
 static bool starts_continuation(TSLexer *lexer) {
@@ -300,15 +402,15 @@ bool tree_sitter_rythme_external_scanner_scan(void *payload, TSLexer *lexer, con
     return any;
   }
 
-  if (valid_symbols[FOR_DO]) {
+  if (valid_symbols[FOR_DO] || valid_symbols[LOOP_DO_LINE]) {
     while (is_space(lexer->lookahead)) {
       skip(lexer);
     }
     if (lexer->lookahead == 'd') {
       if (is_word(lexer, "do")) {
         lexer->mark_end(lexer);
-        lexer->result_symbol = FOR_DO;
-        return true;
+        lexer->result_symbol = on_one_line(lexer) ? LOOP_DO_LINE : FOR_DO;
+        return valid_symbols[lexer->result_symbol];
       }
       return false;
     }

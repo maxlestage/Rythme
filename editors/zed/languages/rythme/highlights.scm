@@ -17,12 +17,14 @@
 
 [
   "for"
+  "while"
   "in"
 ] @keyword
 
 [
   "do"
   "end"
+  "return"
   "test"
 ] @keyword
 
@@ -163,6 +165,10 @@
   ".."
   "->"
   "="
+  "+="
+  "-="
+  "*="
+  "/="
   "?"
   "|"
 ] @operator

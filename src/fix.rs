@@ -351,6 +351,8 @@ pub fn complete(d: &mut Diagnostic) {
     let sp = |a: usize, b: usize| Span::new(span.file, a, b);
     let (before, after) = (&text[..s], &text[e..]);
     let named_value = after.trim_start().starts_with('=') && !after.trim_start().starts_with("==");
+    // `f"{x}"` written as a pattern: the error is the `{x}`, not the `f`.
+    let in_pattern = d.message == crate::parser::template_in_pattern();
     match d.code {
         "E001" => {
             if w == ">" && before.ends_with('<') {
@@ -361,7 +363,7 @@ pub fn complete(d: &mut Diagnostic) {
                 || (w == "{" && kotlin_block(after).is_some())
             {
                 d.helps.push(t!("an anonymous function is written `fn(x) = x * 2`", "une fonction anonyme s'écrit `fn(x) = x * 2`"));
-            } else if f_prefix(w, before) {
+            } else if f_prefix(w, before) && !in_pattern {
                 d.helps.push(f_string_help());
             } else if missing_then(text, s, w) {
                 d.helps.push(t!(
@@ -408,17 +410,14 @@ pub fn complete(d: &mut Diagnostic) {
             "texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`",
             "les textes n'ont pas de spécificateurs de format comme `{{x:.2f}}` : écrivez `{{text(x 2)}}` pour 2 décimales, ou utilisez `format_number`"
         )),
-        // `n = n + 1`: a new name for the new value.
-        "E011" if !d.secondary.is_empty() && redefined_from_itself(text, e, w) => d.helps.push(t!(
-            "here: `new_{w} = ...`, then use `new_{w}`; to repeat a step, use `fold`, `map` or a recursive function",
-            "ici : `nouveau_{w} = ...`, puis utilisez `nouveau_{w}` ; pour répéter une étape, utilisez `fold`, `map` ou une fonction récursive"
-        )),
         _ => {}
     }
     if !d.fixes.is_empty() {
         return;
     }
     let fix = match d.code {
+        // (Taking the `f` away would leave the same error.)
+        "E001" if in_pattern => None,
         "E001" => syntax_fix(text, s, e, w, sp),
         "E003" | "W005" => {
             let renamed = suggest::alias_hint(w).is_some_and(|h| d.helps.contains(&h));
@@ -524,14 +523,6 @@ fn one_line_if(text: &str, at: usize) -> bool {
     text[at..].starts_with("if") && words.contains(&"then") && !words.contains(&"else") && !line.trim_end().ends_with("then")
 }
 
-/// `name = ... name ...` after the name `w` that ends at `end`: the new value
-/// is computed from the old one.
-fn redefined_from_itself(text: &str, end: usize, w: &str) -> bool {
-    let rest = text[end..].lines().next().unwrap_or("").trim_start();
-    let Some(value) = rest.strip_prefix('=').filter(|v| !v.starts_with('=')) else { return false };
-    value.split(|c: char| !is_name_char(c)).any(|word| word == w)
-}
-
 /// `{x:.2f}` in a text, where the lexer stops at `at`: the start and end of
 /// the braces, and what to write instead (`{text(x, 2)}`).
 fn format_spec(text: &str, at: usize) -> Option<(usize, usize, String)> {
@@ -595,14 +586,6 @@ fn syntax_fix(text: &str, s: usize, e: usize, w: &str, sp: impl Fn(usize, usize)
         "def" | "function" => Fix::replace(sp(s, e), "fn", true),
         "elif" | "elsif" => Fix::replace(sp(s, e), "else if", true),
         "null" | "nil" => Fix::replace(sp(s, e), "None", false),
-        "return" => {
-            // Safe when it is the last line of a function or of a branch.
-            let next = text[e..].find('\n').map(|i| &text[e + i + 1..]);
-            let rest = next.and_then(|n| n.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#')));
-            let last = rest.is_none_or(|l| l == "end" || l.starts_with("end ") || l.starts_with("else"));
-            let has_value = !text[e..].lines().next().unwrap_or("").trim().is_empty();
-            Fix::replace(sp(s, e + spaces_after), "", last && has_value)
-        }
         "lambda" => {
             let (_, end) = line_around(text, s);
             let colon = text[e..end].find(':')?;

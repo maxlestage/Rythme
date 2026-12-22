@@ -58,6 +58,26 @@ pub enum Kind {
     Block(Vec<Stmt>, Option<Box<Node>>),
     Try(Box<Node>),
     Range(Box<Node>, Box<Node>),
+    For(Box<ForLoop>),
+    /// `while condition do ... end`: the condition, the body.
+    While(Box<Node>, Box<Node>),
+    /// `return value`: the running function gives the value now.
+    Return(Box<Node>),
+}
+
+/// `for x in xs do ... end`, run in the frame of the function it is in: a
+/// name of the function that the body changes is changed for the function.
+pub struct ForLoop {
+    /// What the loop goes through.
+    pub items: Node,
+    /// The slot of the list it goes through, and of the position in it.
+    pub list: u32,
+    pub index: u32,
+    /// The names of the loop: one for a list or a set, two for a dict.
+    pub pats: Vec<Pat>,
+    pub body: Node,
+    /// The place of `for` and its names, for errors.
+    pub head: Span,
 }
 
 /// What the debugger needs to know at a place where it may pause.
@@ -105,8 +125,14 @@ pub struct Arm {
 }
 
 pub enum Stmt {
-    /// `name = value`
+    /// `name = value`, for a new name: the value is computed right into its slot.
     Set(u32, Node),
+    /// `name = value`, for a name that already has a value: the new one is
+    /// computed while the name still has the old one (`xs = push(xs x)`).
+    Assign(u32, Node),
+    /// The same for a name of the program, changed by the code of the top
+    /// level of a file (in a loop, a branch).
+    SetGlobal(Sym, Node),
     /// `pattern = value`; the span of the pattern is for errors.
     Let(Pat, Node, Span),
     Expr(Node),
@@ -197,8 +223,8 @@ pub struct Code {
 
 impl Code {
     /// The instructions of `node`, whose local names take `slots` slots.
-    fn new(node: &Node, slots: u32) -> Code {
-        let chunk = gen::top(node, slots as usize);
+    fn new(node: &Node, slots: u32, changed: &[u32]) -> Code {
+        let chunk = gen::top(node, slots as usize, changed);
         let code = FnCode { arity: 0, self_slot: None, captures: Vec::new(), capture_names: Vec::new(), simple: true, chunk };
         Code { code: Rc::new(code), span: node.span }
     }
@@ -286,12 +312,23 @@ pub fn top_for(e: &Expr, names: &Names, debug: bool) -> Code {
 
 /// Like [`top_for`], knowing the names that have a value.
 pub fn top_known(e: &Expr, names: &Names, debug: bool, known: Known) -> Code {
+    code_known(e, names, debug, known, true)
+}
+
+/// Prepares the body of a test: like the body of a function, it changes no
+/// name of the program.
+pub fn test_known(e: &Expr, names: &Names, known: Known) -> Code {
+    code_known(e, names, false, known, false)
+}
+
+fn code_known(e: &Expr, names: &Names, debug: bool, known: Known, top: bool) -> Code {
     let mut c = Compiler::new(names, debug, known);
+    c.top = top;
     c.funcs.push(Func::new(0));
     let node = c.expr(e);
     let node = c.stop(node, e.span);
     let f = c.funcs.pop().unwrap();
-    Code::new(&node, f.max)
+    Code::new(&node, f.max, &f.changed)
 }
 
 /// Prepares an expression that sees the local names `locals`, whose values
@@ -305,13 +342,21 @@ pub fn with_locals(e: &Expr, names: &Names, locals: &[Sym]) -> Code {
     }
     let node = c.expr(e);
     let f = c.funcs.pop().unwrap();
-    Code::new(&node, f.max)
+    Code::new(&node, f.max, &f.changed)
 }
 
 /// The same name of a record field everywhere in the code (finding a field
 /// then often only compares addresses).
 fn key(k: &str) -> Rc<str> {
     Sym::new(k).name()
+}
+
+/// What `name = value` does (see `Compiler::target`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Target {
+    Local(u32),
+    Global,
+    New,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -333,6 +378,8 @@ struct Func {
     self_used: bool,
     captures: Vec<Capture>,
     capture_names: Vec<Sym>,
+    /// The slots of the names that get a new value somewhere.
+    changed: Vec<u32>,
 }
 
 impl Func {
@@ -346,6 +393,7 @@ impl Func {
             self_used: false,
             captures: Vec::new(),
             capture_names: Vec::new(),
+            changed: Vec::new(),
         }
     }
 }
@@ -358,11 +406,29 @@ struct Compiler<'a> {
     /// Add the places where the debugger may pause.
     debug: bool,
     known: Known<'a>,
+    /// The code of the top level of a file: it may change the names of the
+    /// program that have a value (a function or a test may not).
+    top: bool,
+    /// A `pattern = value` is being prepared: its names that have a value
+    /// already are changed, not hidden.
+    assigning: bool,
+    /// The names of the program that the pattern being prepared changes,
+    /// with the slot where it leaves their new value.
+    global_binds: Vec<(Sym, u32)>,
 }
 
 impl<'a> Compiler<'a> {
     fn new(names: &Names, debug: bool, known: Known<'a>) -> Compiler<'a> {
-        Compiler { funcs: Vec::new(), scope: Scope::default(), names: names.clone(), debug, known }
+        Compiler {
+            funcs: Vec::new(),
+            scope: Scope::default(),
+            names: names.clone(),
+            debug,
+            known,
+            top: false,
+            assigning: false,
+            global_binds: Vec::new(),
+        }
     }
 
     /// Prepares a function that captures at least `captures` and sees the
@@ -407,7 +473,7 @@ impl<'a> Compiler<'a> {
         let simple = matches!(def.clauses.as_slice(), [c] if c.guard.is_none()
             && c.params.iter().all(|p| matches!(p.kind, PatKind::Bind(_) | PatKind::Wildcard)));
         let self_slot = if f.self_used { self_slot } else { None };
-        let chunk = gen::function(f.max as usize, self_slot, simple, &clauses);
+        let chunk = gen::function(f.max as usize, self_slot, simple, &clauses, &f.changed);
         FnCode { arity, self_slot, captures: f.captures, capture_names: f.capture_names, simple, chunk }
     }
 
@@ -489,11 +555,7 @@ impl<'a> Compiler<'a> {
     fn pattern(&mut self, p: &Pattern) -> Pat {
         match &p.kind {
             PatKind::Wildcard => Pat::Any,
-            PatKind::Bind(s) => {
-                let slot = self.new_slot();
-                self.bind(*s, slot);
-                Pat::Bind(slot)
-            }
+            PatKind::Bind(s) => Pat::Bind(self.bind_slot(*s)),
             PatKind::Unit => Pat::Unit,
             PatKind::Bool(b) => Pat::Bool(*b),
             PatKind::Int(n) => Pat::Int(*n),
@@ -508,18 +570,63 @@ impl<'a> Compiler<'a> {
             }
             PatKind::List(ps, rest) => {
                 let items = ps.iter().map(|p| self.pattern(p)).collect();
-                let rest = rest.map(|r| {
-                    r.map(|(s, _)| {
-                        let slot = self.new_slot();
-                        self.bind(s, slot);
-                        slot
-                    })
-                });
+                let rest = rest.map(|r| r.map(|(s, _)| self.bind_slot(s)));
                 Pat::List(items, rest)
             }
             PatKind::Record(fields) => Pat::Record(fields.iter().map(|(k, p)| (key(k), self.pattern(p))).collect()),
             PatKind::Or(alts) => Pat::Or(alts.iter().map(|p| self.pattern(p)).collect()),
         }
+    }
+
+    /// The slot of a name that a pattern gives: a new one, or, in `pattern =
+    /// value`, the slot of a name that already has a value.
+    fn bind_slot(&mut self, s: Sym) -> u32 {
+        if self.assigning {
+            match self.target(s) {
+                Target::Local(slot) => {
+                    self.current().changed.push(slot);
+                    return slot;
+                }
+                Target::Global => {
+                    // The value goes through a slot of its own.
+                    let slot = self.new_slot();
+                    self.global_binds.push((s, slot));
+                    return slot;
+                }
+                Target::New => {}
+            }
+        }
+        let slot = self.new_slot();
+        self.bind(s, slot);
+        slot
+    }
+
+    /// What `name = value` does here: it changes a name of the running
+    /// function (not the function itself, nor what a closure captured), a
+    /// name of the program in the code of the top level, or makes a new name.
+    fn target(&self, s: Sym) -> Target {
+        let f = self.funcs.last().expect("a function being prepared");
+        match f.names.iter().rev().find(|(name, _)| *name == s) {
+            Some(&(_, Loc::Local(slot))) if f.self_slot != Some(slot) => Target::Local(slot),
+            Some(_) => Target::New,
+            None if self.top && self.funcs.len() == 1 && (self.known)(self.names.get(&s).copied().unwrap_or(s)) => Target::Global,
+            None => Target::New,
+        }
+    }
+
+    /// A loop runs in the frame of its function: its hidden values and its
+    /// names take slots that the rest of the function does not use.
+    fn for_loop(&mut self, list: &Expr, body: &Expr) -> Kind {
+        let ExprKind::Lambda(def) = &body.kind else { unreachable!("the body of a `for` is written as a function") };
+        let clause = &def.clauses[0];
+        let items = self.expr(list);
+        let mark = self.mark();
+        let (list, index) = (self.new_slot(), self.new_slot());
+        let pats = clause.params.iter().map(|p| self.pattern(p)).collect();
+        let body = self.expr(&clause.body);
+        let body = self.stop(body, clause.body.span);
+        self.restore(mark);
+        Kind::For(Box::new(ForLoop { items, list, index, pats, body, head: clause.span }))
     }
 
     fn boxed(&mut self, e: &Expr) -> Box<Node> {
@@ -620,11 +727,13 @@ impl<'a> Compiler<'a> {
             // `each(xs fn(x) ... end)`, with the built-in `each` whatever the
             // program calls `each`; its messages (a wrong kind of value) are
             // about `for`, and point at what it goes through.
-            ExprKind::For(list, body) => {
-                let func = Node { kind: Kind::Const(Value::Builtin(&crate::builtins::FOR)), span: list.span };
-                let args = vec![self.expr(list), self.expr(body)];
-                return Node { kind: Kind::Call(Box::new(func), args), span: list.span };
+            ExprKind::For(list, body) => self.for_loop(list, body),
+            ExprKind::While(cond, body) => {
+                let cond = self.boxed(cond);
+                let node = self.expr(body);
+                Kind::While(cond, Box::new(self.stop(node, body.span)))
             }
+            ExprKind::Return(x) => Kind::Return(self.boxed(x)),
             ExprKind::Match(subject, arms) => {
                 let subject = self.boxed(subject);
                 let arms = arms
@@ -698,11 +807,32 @@ impl<'a> Compiler<'a> {
                 }
                 AstStmt::Let(p, x) => match (&p.kind, &x.kind) {
                     // `name = fn(...) = ...` can call itself by its name.
-                    (PatKind::Bind(name), ExprKind::Lambda(def)) => {
+                    (PatKind::Bind(name), ExprKind::Lambda(def)) if self.target(*name) != Target::Global => {
                         let code = self.func(def, Some(*name), Vec::new(), Vec::new());
-                        let slot = self.new_slot();
-                        self.bind(*name, slot);
+                        let slot = match self.target(*name) {
+                            Target::Local(slot) => {
+                                self.current().changed.push(slot);
+                                slot
+                            }
+                            _ => {
+                                let slot = self.new_slot();
+                                self.bind(*name, slot);
+                                slot
+                            }
+                        };
                         out.push(Stmt::Fn(slot, def.clone(), Rc::new(code)));
+                    }
+                    (PatKind::Bind(name), _) if self.target(*name) != Target::New => {
+                        self.stop_before(&mut out, p.span.to(x.span));
+                        let target = self.target(*name);
+                        let value = self.expr(x);
+                        out.push(match target {
+                            Target::Local(slot) => {
+                                self.current().changed.push(slot);
+                                Stmt::Assign(slot, value)
+                            }
+                            _ => Stmt::SetGlobal(self.names.get(name).copied().unwrap_or(*name), value),
+                        });
                     }
                     (PatKind::Bind(name), _) => {
                         self.stop_before(&mut out, p.span.to(x.span));
@@ -717,7 +847,14 @@ impl<'a> Compiler<'a> {
                     _ => {
                         self.stop_before(&mut out, p.span.to(x.span));
                         let value = self.expr(x);
-                        out.push(Stmt::Let(self.pattern(p), value, p.span));
+                        self.assigning = true;
+                        let pat = self.pattern(p);
+                        self.assigning = false;
+                        out.push(Stmt::Let(pat, value, p.span));
+                        for (name, slot) in std::mem::take(&mut self.global_binds) {
+                            let value = Node { kind: Kind::Local(slot), span: p.span };
+                            out.push(Stmt::SetGlobal(self.names.get(&name).copied().unwrap_or(name), value));
+                        }
                     }
                 },
                 AstStmt::Expr(x) if i + 1 == stmts.len() => {

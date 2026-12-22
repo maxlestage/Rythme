@@ -18,7 +18,8 @@ in every supported language, `rythme help`, the reference manual in English
 and French, tests, CI green) before it was checked.
 
 The rules of the language stay the rules of every item: simpler than Python,
-purely functional, safe like Rust (no `null`, no exceptions), help everywhere.
+values that never change in place, safe like Rust (no `null`, no exceptions),
+help everywhere.
 No new keyword or syntax unless an item says so and nothing simpler works.
 
 ## Language

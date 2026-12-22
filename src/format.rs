@@ -85,15 +85,25 @@ pub fn format_named(name: &str, source: &str) -> Result<String, Vec<Diagnostic>>
         ifs.sort_unstable_by_key(|(at, _)| **at);
         ifs.into_iter().map(|(_, form)| *form).collect()
     };
-    let out = match layout(&short, false, &forms) {
+    let loops: Vec<bool> = {
+        let mut loops: Vec<_> = seps.loops.iter().collect();
+        loops.sort_unstable_by_key(|(at, _)| **at);
+        loops.into_iter().map(|(_, one_line)| *one_line).collect()
+    };
+    let forms = (forms.as_slice(), loops.as_slice());
+    let out = match layout(&short, false, forms, false) {
         Some(out) if same(&out) => Some(out),
         without => {
             if std::env::var_os("RYTHME_FMT_DEBUG").is_some() {
                 eprintln!("--- commas kept, the code without them would be:\n{}", without.unwrap_or_default());
             }
-            layout(&short, true, &forms).filter(|out| *out == with_commas || same(out))
+            layout(&short, true, forms, false).filter(|out| *out == with_commas || same(out))
         }
     };
+    // An `else` on its own line after an `if` without `else` belongs to an
+    // `if` around it only while it is written to the left of that inner
+    // `if`: it then goes under the line of its own `if`.
+    let out = out.or_else(|| layout(&short, false, forms, true).filter(&same)).or_else(|| layout(&short, true, forms, true).filter(&same));
     match out {
         Some(out) if uses_crlf(source) => Ok(out.replace('\n', "\r\n")),
         Some(out) => Ok(out),
@@ -510,12 +520,23 @@ struct Shaper<'a> {
     no_do: bool,
     /// How each `if` still to read is written, in the order of the code.
     ifs: std::slice::Iter<'a, parser::IfForm>,
+    /// The same for each loop: is it written on one line, without `end`?
+    loops: std::slice::Iter<'a, bool>,
+    /// Where the last `if` without `else` nor `end` stops: an `else` right
+    /// after it, on a later line, is the one of an `if` around it.
+    dangling: Option<usize>,
+    /// Write such an `else` under the line of its `if`, not under the `if`
+    /// inside, which would take it (see `format_named`).
+    else_out: bool,
 }
 
 type Item<'a> = fn(&mut Shaper<'a>) -> Option<usize>;
 
+/// How the `if`s and the loops of the code are written, in its order.
+type Forms<'a> = (&'a [parser::IfForm], &'a [bool]);
+
 impl<'a> Shaper<'a> {
-    fn new(toks: &'a [Token], piece_of: &'a [usize], pieces: usize, ifs: &'a [parser::IfForm]) -> Shaper<'a> {
+    fn new(toks: &'a [Token], piece_of: &'a [usize], pieces: usize, (ifs, loops): Forms<'a>) -> Shaper<'a> {
         let indent = (0..pieces).map(|i| if i == 0 || i + 1 == pieces { Indent::Top } else { Indent::Inner(i - 1) }).collect();
         let s = Shape {
             role: vec![Role::Word; pieces],
@@ -543,6 +564,9 @@ impl<'a> Shaper<'a> {
             values: parser::value_names(toks),
             no_do: false,
             ifs: ifs.iter(),
+            loops: loops.iter(),
+            dangling: None,
+            else_out: false,
         }
     }
 
@@ -682,13 +706,27 @@ impl<'a> Shaper<'a> {
         if *self.raw() == Tok::Colon {
             self.typed(first)?;
         }
-        if *self.raw() == Tok::Eq {
+        self.assignment(first)?;
+        Some(first)
+    }
+
+    /// `= 0` or `+= x` after the name `first`, if it is there.
+    fn assignment(&mut self, first: usize) -> Option<()> {
+        if matches!(self.raw(), Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq) {
             let eq = self.advance()?;
             self.set(eq, Indent::Inner(first));
             self.skip_newlines();
             let value = self.expr()?;
             self.set(value, Indent::Inner(eq));
         }
+        Some(())
+    }
+
+    /// A branch after `then`, `else` or `->`: it may give a value to a name
+    /// (`if x > max then max = x`).
+    fn branch_on_line(&mut self) -> Option<usize> {
+        let first = self.result()?;
+        self.assignment(first)?;
         Some(first)
     }
 
@@ -1355,6 +1393,19 @@ impl<'a> Shaper<'a> {
             Tok::If => self.if_expr(),
             Tok::Match => self.match_expr(),
             Tok::For => self.for_expr(),
+            Tok::While => self.while_expr(),
+            Tok::Return => {
+                let r = self.advance()?;
+                // Alone on its line, or with the value the function gives back.
+                if !matches!(
+                    self.raw(),
+                    Tok::Newline | Tok::Eof | Tok::End | Tok::Else | Tok::RParen | Tok::RBracket | Tok::RBrace | Tok::Comma
+                ) {
+                    let value = self.expr()?;
+                    self.set(value, Indent::Inner(r));
+                }
+                Some(r)
+            }
             Tok::Do => {
                 let d = self.advance()?;
                 self.block(d)?;
@@ -1411,6 +1462,7 @@ impl<'a> Shaper<'a> {
         }
         let then = self.advance()?;
         let then_body = self.if_branch(form.lines.0, then)?;
+        let dangling = self.else_out && self.dangling == Some(self.pos);
         let mut last = then_body;
         let mut else_ = None;
         if form.has_else {
@@ -1437,8 +1489,10 @@ impl<'a> Shaper<'a> {
         self.set(then, Indent::Branch(n));
         let on_lines = form.lines.0 || form.lines.1;
         if let Some(e) = else_ {
-            self.set(e, if on_lines { Indent::Same(top) } else { Indent::Branch(n) });
-            self.s.force[e] |= form.lines.0;
+            self.set(e, if on_lines || dangling { Indent::Same(top) } else { Indent::Branch(n) });
+            self.s.force[e] |= form.lines.0 || dangling;
+        } else if !form.end {
+            self.dangling = Some(self.pos);
         }
         if form.end {
             let end = self.advance()?;
@@ -1456,7 +1510,7 @@ impl<'a> Shaper<'a> {
     fn if_branch(&mut self, lines: bool, anchor: usize) -> Option<usize> {
         if !lines {
             self.skip_newlines();
-            let body = self.result()?;
+            let body = self.branch_on_line()?;
             self.set(body, Indent::Inner(anchor));
             return Some(body);
         }
@@ -1509,9 +1563,38 @@ impl<'a> Shaper<'a> {
         }
         let d = self.advance()?;
         self.set(d, Indent::Inner(f));
-        let region = self.block_until(f, &Tok::End)?;
-        self.s.inline.push(region);
+        self.loop_body(f)?;
         Some(f)
+    }
+
+    /// The body of a loop after its `do`: lines up to `end`, or, for a loop
+    /// written on one line without `end`, what follows on the line.
+    fn loop_body(&mut self, anchor: usize) -> Option<()> {
+        if *self.loops.next()? {
+            let body = self.stmt()?;
+            self.set(body, Indent::Inner(anchor));
+        } else {
+            let region = self.block_until(anchor, &Tok::End)?;
+            self.s.inline.push(region);
+        }
+        Some(())
+    }
+
+    /// `while condition do ... end`, laid out like a `for`.
+    fn while_expr(&mut self) -> Option<usize> {
+        let w = self.advance()?;
+        let no_do = std::mem::replace(&mut self.no_do, true);
+        let cond = self.expr();
+        self.no_do = no_do;
+        let cond = cond?;
+        self.set(cond, Indent::Inner(w));
+        if *self.raw() != Tok::Do {
+            return None;
+        }
+        let d = self.advance()?;
+        self.set(d, Indent::Inner(w));
+        self.loop_body(w)?;
+        Some(w)
     }
 
     fn match_expr(&mut self) -> Option<usize> {
@@ -1555,7 +1638,7 @@ impl<'a> Shaper<'a> {
                 let arrow = p.advance()?;
                 p.set(arrow, Indent::Inner(pat));
                 p.skip_newlines();
-                let body = p.result()?;
+                let body = p.branch_on_line()?;
                 p.set(body, Indent::Inner(arrow));
                 if !matches!(p.raw(), Tok::Newline | Tok::End) {
                     return None;
@@ -1711,10 +1794,11 @@ struct Edits {
 
 /// The formatted code, or `None` if the shape of the program was not
 /// understood. Without `commas`, the commas that can be left out are.
-fn layout(src: &str, commas: bool, forms: &[parser::IfForm]) -> Option<String> {
+fn layout(src: &str, commas: bool, forms: Forms, else_out: bool) -> Option<String> {
     let (tokens, mut pieces, piece_of) = read(src)?;
     // (The `if` of a guard has no form: only those with a `then` do.)
     let mut shaper = Shaper::new(&tokens, &piece_of, pieces.len(), forms);
+    shaper.else_out = else_out;
     shaper.program()?;
     let shape = shaper.s;
     let mut dropped = Vec::new();

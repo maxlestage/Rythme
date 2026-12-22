@@ -251,6 +251,32 @@ pub enum Op {
     Jump {
         to: Pc,
     },
+    /// Jumps back to the start of a loop, counted as a call is (a loop that
+    /// never ends is stopped where calls are limited). Span: the loop.
+    Loop {
+        to: Pc,
+    },
+    /// What a `for` with `names` names goes through, in `list`, becomes a
+    /// list: a list as it is, the elements of a set, the `[key value]` pairs
+    /// of a dict. E005 for anything else, E004 for the wrong number of
+    /// names. Spans: what it goes through, the `for` and its names.
+    ForPrep {
+        list: Reg,
+        names: u8,
+    },
+    /// The element of `list` at the position kept in the register after
+    /// `list` (a whole number) goes to `dst`, and the position to the next
+    /// one; after the last element, jumps to `to`.
+    ForNext {
+        list: Reg,
+        dst: Reg,
+        to: Pc,
+    },
+    /// The name of the program `globals[g]` gets the value of `src`.
+    SetGlobal {
+        g: u32,
+        src: Reg,
+    },
     /// Jumps when `cond` is `when`; E005 when it is not a Bool. Span: the condition.
     JumpIf {
         cond: Reg,
@@ -626,7 +652,14 @@ impl Chunk {
                     one(dst);
                     range(first, first as u64 + self.shapes[shape as usize].len() as u64);
                 }
-                Op::Jump { to } => target(to),
+                Op::Jump { to } | Op::Loop { to } => target(to),
+                Op::ForPrep { list, .. } => one(list),
+                Op::ForNext { list, dst, to } => {
+                    range(list, list as u64 + 2);
+                    one(dst);
+                    target(to);
+                }
+                Op::SetGlobal { src, .. } => one(src),
                 Op::JumpIf { cond, to, .. } => {
                     one(cond);
                     target(to);
@@ -732,7 +765,7 @@ pub(crate) mod tests {
     use crate::interp::{Interp, Mode};
 
     /// The name of each kind of instruction, in the order of `kind`.
-    const KINDS: [&str; 52] = [
+    const KINDS: [&str; 56] = [
         "Move",
         "Const",
         "Captured",
@@ -785,6 +818,10 @@ pub(crate) mod tests {
         "TailCallMethod",
         "Return",
         "Take",
+        "Loop",
+        "ForPrep",
+        "ForNext",
+        "SetGlobal",
     ];
 
     /// The number of the kind of `op` in `KINDS` (a new instruction must be added to both).
@@ -842,6 +879,10 @@ pub(crate) mod tests {
             Op::TailCallMethod { .. } => 49,
             Op::Return { .. } => 50,
             Op::Take { .. } => 51,
+            Op::Loop { .. } => 52,
+            Op::ForPrep { .. } => 53,
+            Op::ForNext { .. } => 54,
+            Op::SetGlobal { .. } => 55,
         }
     }
 
@@ -918,6 +959,13 @@ pub(crate) mod tests {
     fn programs_run_through_the_registers() {
         let cases = [
             ("fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)\nfib(12)", "144"),
+            // Loops in the frame of their function, and names that change.
+            (
+                "total = 0\nfor x in [1 2 3] do total += x\nfor k v in dict([[\"a\" 1]]) do total += v\nfor [a b] in [[1 2]] do total += a * b\n\
+                 fn first(xs)\n  i = 0\n  while i < len(xs) do\n    if xs[i] > 1 then return [i xs[i]]\n    i += 1\n  end\n  None\nend\n\
+                 [total first([1 5]) first([])]",
+                "[9 [1 5] None]",
+            ),
             ("fn count(0, acc) = acc\nfn count(n, acc) = count(n - 1, acc + 1)\ncount(300, 0)", "300"),
             ("fn add(n) = fn(x) = x + n\nmap([1 2 3], add(10))", "[11 12 13]"),
             ("type T = L | N(l, v, r)\nfn ins(L, x) = N(L, x, L)\nfn ins(N(l, v, r), x) = if x < v then N(ins(l, x), v, r) else N(l, v, ins(r, x))\nfn sum(L) = 0\nfn sum(N(l, v, r)) = sum(l) + v + sum(r)\nsum(fold([5 3 8 1], L, ins))", "17"),
@@ -960,7 +1008,7 @@ pub(crate) mod tests {
             .spawn(move || {
                 let got = cases.map(|(code, _)| run(code));
                 // The places where the debugger pauses, with what it reads there.
-                let debugged = debug(cases[7].0);
+                let debugged = debug(cases[8].0);
                 (got, debugged, not_seen())
             })
             .unwrap();

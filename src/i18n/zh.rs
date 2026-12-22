@@ -432,6 +432,28 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "在列表、记录或调用的参数中，`-x`、`[` 或 `(` 前面的空格开始一个新值：`[1 -2]` 是两个数，`[x - 1]` 是一个"),
         // src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "要调用 `{f}`，请写 `{f}(...)`，不要空格：在列表或调用的参数中，`(` 前面的空格开始一个新值"),
+        // src/check/assign.rs
+        ("`{s}` is a function: it keeps its value", "`{s}` 是一个函数：它的值保持不变"),
+        ("given another value here", "在这里得到了另一个值"),
+        ("defined as a function here", "在这里定义为函数"),
+        ("choose another name for this value", "给这个值换个名字"),
+        ("`{s}` is defined outside of this test, which cannot change it", "`{s}` 是在这个测试外面定义的，这个测试不能改变它"),
+        ("`{s}` is defined outside of this function, which cannot change it", "`{s}` 是在这个函数外面定义的，这个函数不能改变它"),
+        ("changed here", "在这里被改变"),
+        (
+            r#"a test has its own names, so that tests do not depend on each other: give this value another name, like
+  new_{s} = ..."#,
+            r#"每个测试都有它自己的名字，这样各个测试就不会互相依赖：请给这个值另起一个名字，例如
+  new_{s} = ..."#,
+        ),
+        (
+            r#"a function gives the new value back, and the code that calls it keeps it:
+  {s} = f({s})
+A loop (`for`, `while`) does change the names of the code it is in."#,
+            r#"函数返回新值，由调用它的代码保存：
+  {s} = f({s})
+而循环（`for`、`while`）确实会改变它所在代码中的名字。"#,
+        ),
         // src/check.rs
         ("`{s} [...]` is read as an index, not as a call", "`{s} [...]` 被读作索引，而不是调用"),
         ("to call `{s}`, put its argument in parentheses: `{s}([...])`; for an index, write `{s}[...]` without a space", "要调用 `{s}`，请把参数放进括号：`{s}([...])`；要取索引，请写 `{s}[...]`，不加空格"),
@@ -458,12 +480,21 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("in this file, `{s}` will now mean your definition; choose another name to keep the built-in one", "在这个文件中，`{s}` 现在表示你的定义；如果想保留内置的那个，请换个名字"),
         ("`{s}` is part of Rythme", "`{s}` 是 Rythme 自带的"),
         ("choose another name", "换个名字"),
+        ("choose another name for one of them", "给其中一个换个名字"),
         ("the result of `{name}` is lost", "`{name}` 的结果丢失了"),
         ("this value is lost", "这个值丢失了"),
         (
-            r#"values never change: `{sig}` gives a new value, and changes nothing.
+            r#"`{sig}` gives a new value, and changes nothing: `{name}` stays as it is.
+To change `{name}`, give it the new value:
+  {name} = {call}"#,
+            r#"`{sig}` 给出一个新值，不会改变任何东西：`{name}` 保持原样。
+要改变 `{name}`，请把新值给它：
+  {name} = {call}"#,
+        ),
+        (
+            r#"`{sig}` gives a new value, and changes nothing.
 To keep it, give it a name: `new = {sig}`"#,
-            r#"值永远不会改变：`{sig}` 给出一个新值，不会改变任何东西。
+            r#"`{sig}` 给出一个新值，不会改变任何东西。
 要保留它，请给它一个名字：`new = {sig}`"#,
         ),
         ("this test can never fail", "这个测试永远不会失败"),
@@ -667,6 +698,8 @@ Values never change: `x + 1` does not change `x`."#,
             r#"要给出一个值，`if` 需要两种情况：
   if age >= 18 then "adult" else "minor""#,
         ),
+        ("`return` can only be used inside a function", "`return` 只能在函数内部使用"),
+        ("outside of a function, the code runs to its last line: put what follows in an `if`", "在函数外面，代码会一直运行到最后一行：请把后面的内容放进一个 `if`"),
         // src/diagnostic.rs
         ("error", "错误"),
         ("warning", "警告"),
@@ -899,7 +932,7 @@ Topics (rythme help TOPIC)
   types       your own types, and types written in the code
   match       choosing according to the shape of a value
   errors      Option, Result and ?
-  functional  the for loop, and what to do instead of while
+  functional  loops (for, while), and the functions that replace them
   tests       writing and running tests
   exercises   exercises to learn, with their tests
   modules     using several files
@@ -964,7 +997,7 @@ A specific function: rythme help map
   types       你自己的类型，以及写在代码中的类型
   match       根据值的形状进行选择
   errors      Option、Result 和 ?
-  functional  for 循环，以及如何不用 while
+  functional  循环（for、while），以及可以代替它们的函数
   tests       编写和运行测试
   exercises   用来学习的练习，带有测试
   modules     使用多个文件
@@ -1158,6 +1191,9 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("Give a name", "起名字"),
         ("`=` gives a name to a value. The name is then used in its place.", "`=` 给一个值起名字。之后就可以用这个名字代替它。"),
         ("show 3 times `price`", "显示 `price` 的 3 倍"),
+        ("Change a value", "改变一个值"),
+        ("`=` again gives the name a new value. `+=` adds to it, `-=` takes away from it.", "再用一次 `=`，名字就得到一个新值。`+=` 给它加上一些，`-=` 从它减去一些。"),
+        ("take 1 away from `lives`, then show it", "从 `lives` 中减去 1，然后显示它"),
         ("Join texts", "连接文本"),
         ("`+` joins a text with another text or a number. Inside a text, braces insert a value.", "`+` 把一段文本和另一段文本或一个数连接起来。在文本里，花括号可以插入一个值。"),
         ("with `name`, show `Hello Ada!`", "用 `name` 显示 `Hello Ada!`"),
@@ -1168,8 +1204,11 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("A list goes between brackets, with spaces between its values. After a value, a dot gives it to a function.", "列表写在方括号里，值之间用空格隔开。 在一个值后面加一个点，就把它交给一个函数。"),
         ("show the sum of `marks` (the function is called `sum`)", "显示 `marks` 的总和（函数名是 `sum`）"),
         ("Repeat", "重复"),
-        ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`.", "`for` 对列表里的每个值做同样的事。`1..3` 就是列表 `[1 2 3]`。"),
+        ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.", "`for` 对列表里的每个值做同样的事。`1..3` 就是列表 `[1 2 3]`。多行时用 `end` 结束。"),
         ("show the numbers from 1 to 5, one per line", "显示从 1 到 5 的数，每行一个"),
+        ("Repeat while", "只要条件为真就重复"),
+        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.", "`while` 只要条件为真就一直重复。循环里必须有东西发生变化，否则它永远不会停止。"),
+        ("double `n` while it is less than 100, then show it", "只要 `n` 小于 100 就把它翻倍，然后显示它"),
         ("Write a function", "编写函数"),
         ("`fn` gives a name to a calculation, to use it again.", "`fn` 给一个计算起名字，方便以后再用。"),
         ("write a function `triple`, and show `triple(7)`", "写一个函数 `triple`，然后显示 `triple(7)`"),
@@ -1210,9 +1249,9 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "范围写作 `1..10`（包括 10），在列表中写作 `[first, ..rest]`"),
         ("`++` is not an operator in Rythme", "`++` 不是 Rythme 的运算符"),
         (
-            r#"to add one, write `x + 1` and give the result a new name (values never change);
+            r#"to add one, write `x += 1`;
 to join two lists or two texts, use `+`: `[1] + [2]`"#,
-            r#"要加一，请写 `x + 1` 并给结果起一个新名字（值永远不会改变）；
+            r#"要加一，请写 `x += 1`；
 要连接两个列表或两个文本，请使用 `+`：`[1] + [2]`"#,
         ),
         ("unexpected character `&`", "意外的字符 `&`"),
@@ -1331,8 +1370,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("type ${{1:Name}} = ${{2:First}}(${{3:field}}) | ${{0:Second}}", "type ${{1:Name}} = ${{2:First}}(${{3:field}}) | ${{0:Second}}"),
         ("your own type", "你自己的类型"),
         ("several steps inside an expression", "表达式中的多个步骤"),
-        ("a block: a function given as the last argument of a call", "代码块：作为调用的最后一个参数传入的函数"),
-        ("the opposite of `if`", "`if` 的反面"),
+        ("repeat while a condition is true", "只要条件为真就重复"),
         ("use another file: `use geometry`, then `geometry.area(2)`", "使用另一个文件：`use geometry`，然后 `geometry.area(2)`"),
         ("field", "字段"),
         ("package", "包"),
@@ -1472,7 +1510,8 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("move it outside of the function or block: its task runs on its own, apart from the values around it", "把它移到函数或代码块外面：它的任务独立运行，与周围的值分开"),
         ("before `=` comes a name or a pattern, like `[first ..rest]`, `{{name ..}}` or `Some(x)`", "`=` 前面是一个名字或一个模式，例如 `[first ..rest]`、`{{name ..}}` 或 `Some(x)`"),
         ("`=`", "`=`"),
-        ("values cannot be changed in Rythme", "在 Rythme 中值不能被修改"),
+        ("`{sign}=` changes a name, and this is not a name", "`{sign}=` 改变的是一个名字，而这不是名字"),
+        ("not a name", "不是名字"),
         ("a record pattern cannot give a name to the other fields", "记录模式不能给其他字段命名"),
         ("write `{{name ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`", "写 `{{name ..}}` 来忽略其他字段；如果想要去掉某些字段的记录，请使用 `remove(record \"name\")`"),
         ("only a function can have a name that ends with `?`", "只有函数的名字才能以 `?` 结尾"),
@@ -1483,8 +1522,20 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("this is not a name", "这不是一个名字"),
         ("`=` gives a name to a value", "`=` 给一个值起名字"),
         ("to define a function, write `fn name(x) = ...`", "要定义函数，请写 `fn name(x) = ...`"),
-        ("records cannot be changed; build a new one: `new = {{..old, {name}: value}}`", "记录不能被修改；请创建一个新的：`new = {{..old, {name}: value}}`"),
-        ("values cannot be changed; build a new one: `set_at(list i x)` for a list, `put(record name x)` for a record", "值不能被修改；请创建一个新的：列表用 `set_at(list i x)`，记录用 `put(record name x)`"),
+        (
+            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
+  {old} = {{..{old} {name}: {new}}}"#,
+            r#"记录不能在原处修改：请给它的名字一个新记录，和原来一样，只是 `{name}` 不同：
+  {old} = {{..{old} {name}: {new}}}"#,
+        ),
+        (
+            r#"a list or a dict is not changed in place: give its name a new one, the same with another element:
+  {old} = set_at({old} {i} {new})    for a list
+  {old} = put({old} {i} {new})       for a dict"#,
+            r#"列表或字典不能在原处修改：请给它的名字一个新的值，和原来一样，只是有一个元素不同：
+  {old} = set_at({old} {i} {new})    用于列表
+  {old} = put({old} {i} {new})       用于字典"#,
+        ),
         ("a function name", "函数名"),
         ("`(` and the parameters", "`(` 和参数"),
         ("even without parameters, write the parentheses: `fn greet() = print(\"hi\")`", "即使没有参数，也要写括号：`fn greet() = print(\"hi\")`"),
@@ -1631,7 +1682,38 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
         ("this `{what}` is never closed", "这个 `{what}` 一直没有闭合"),
         ("the code ends here", "代码在这里结束"),
         ("add `end` on its own line after the last line of the block", "在代码块最后一行的后面单独写一行 `end`"),
-        ("values never change in Rythme: give the new value a new name, like `total2 = total + 1`", "在 Rythme 中值永远不会改变：给新值起一个新名字，例如 `total2 = total + 1`"),
+        (
+            r#"a list or a record is not changed in place: give its name a new value, like
+  xs = set_at(xs 0 xs[0] + 1)
+  person = {{..person age: person.age + 1}}"#,
+            r#"列表或记录不能在原处修改：请给它的名字一个新值，例如
+  xs = set_at(xs 0 xs[0] + 1)
+  person = {{..person age: person.age + 1}}"#,
+        ),
+        (
+            r#"a `while` loop is written:
+  while i < 10 do
+    i += 1
+  end"#,
+            r#"`while` 循环这样写：
+  while i < 10 do
+    i += 1
+  end"#,
+        ),
+        (
+            r#"this `end` closes nothing. A loop or an `if` whose body follows on the same line is complete without `end`:
+  for x in xs do print(x)
+To give it several lines, start them on the line after `do` (or `then`):
+  for x in xs do
+    print(x)
+  end"#,
+            r#"这个 `end` 没有闭合任何东西。如果循环或 `if` 的主体紧跟在同一行，它不需要 `end` 就已经完整：
+  for x in xs do print(x)
+要让它有多行，请从 `do`（或 `then`）后面的那一行开始写：
+  for x in xs do
+    print(x)
+  end"#,
+        ),
         // src/project.rs
         ("no folder to keep the packages in", "没有存放包的文件夹"),
         ("set the variable RYTHME_HOME to a folder, like `RYTHME_HOME=~/.rythme`", "把变量 RYTHME_HOME 设置为一个文件夹，例如 `RYTHME_HOME=~/.rythme`"),
@@ -1818,19 +1900,30 @@ example: rythme steps fibonacci.ry "fib(4)""#,
             r#"用法：rythme steps file.ry [表达式] [--max N] [--width N]
 例如：rythme steps fibonacci.ry "fib(4)""#,
         ),
+        ("this code changes names as it runs, and cannot be shown step by step", "这段代码在运行时会改变名字，无法一步一步显示"),
         // src/suggest.rs
         ("go through a list with `for x in list do ... end` (`for i in 1..10 do ... end`), work on the whole list (`map`, `filter`, `fold`), or write a recursive function. See `rythme help functional`.", "用 `for x in list do ... end` 遍历列表（`for i in 1..10 do ... end`），处理整个列表（`map`、`filter`、`fold`），或者写一个递归函数。见 `rythme help functional`。"),
+        ("a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list", "循环写作 `while condition do ... end`，要遍历列表则写作 `for x in list do ... end`"),
         (
-            r#"Rythme has no `while`: go through a list with `for`, or work on the whole list:
-  for i in 1..5 do print(i) end
-  [1 2 3] |> map(fn(x) = x * 2)
-or write a recursive function. See `rythme help functional`."#,
-            r#"Rythme 没有 `while`：用 `for` 遍历列表，或者处理整个列表：
-  for i in 1..5 do print(i) end
-  [1 2 3] |> map(fn(x) = x * 2)
-或者写一个递归函数。见 `rythme help functional`。"#,
+            r#"Rythme has no `break`: say when the loop goes on in its condition (`while not found and i < n do`),
+or put the loop in a function and leave it with `return`"#,
+            r#"Rythme 没有 `break`：请在循环的条件里说明循环什么时候继续（`while not found and i < n do`），
+或者把循环放进一个函数，用 `return` 离开它"#,
         ),
-        ("a `for` loop goes through the whole list: to stop early, use `find`, `take`, `take_while`, `filter`, or a recursive function", "`for` 循环会遍历整个列表：要提前停止，请使用 `find`、`take`、`take_while`、`filter` 或递归函数"),
+        (
+            r#"Rythme has no `continue`: put the rest of the loop in an `if`, which the elements to skip do not enter:
+  for x in xs do
+    if x > 0 then
+      print(x)
+    end
+  end"#,
+            r#"Rythme 没有 `continue`：请把循环剩下的部分放进一个 `if`，要跳过的元素不会进入它：
+  for x in xs do
+    if x > 0 then
+      print(x)
+    end
+  end"#,
+        ),
         ("to join two lists or two texts, use `+`: `[1 2] + [3]`; for a list of lists, use `flatten`", "要连接两个列表或两个文本，请使用 `+`：`[1 2] + [3]`；对于由列表组成的列表，请使用 `flatten`"),
         ("in Rythme, this is called `{rythme}`", "在 Rythme 中，它叫 `{rythme}`"),
         ("booleans are written in lowercase: `true`", "布尔值用小写：`true`"),
@@ -1852,13 +1945,7 @@ or write a recursive function. See `rythme help functional`."#,
         ("to use another file, write `use other_file`, then `other_file.name`", "要使用另一个文件，请写 `use other_file`，然后 `other_file.name`"),
         ("there is no `new`: build values directly, like `{{name: \"Ada\"}}` or `Circle(2.0)`", "没有 `new`：直接构造值，例如 `{{name: \"Ada\"}}` 或 `Circle(2.0)`"),
         ("values never change in Rythme: build a new value instead", "在 Rythme 中值永远不会改变：请改为构造一个新值"),
-        (
-            r#"no `return` needed: the last expression of a function is its result.
-To stop early with an error, return `Err(...)` and use `?`."#,
-            r#"不需要 `return`：函数的最后一个表达式就是它的结果。
-如果要因错误而提前停止，请返回 `Err(...)` 并使用 `?`。"#,
-        ),
-        ("just write `name = value` (values never change, so no keyword is needed)", "直接写 `name = value` 就行（值永远不会改变，所以不需要关键字）"),
+        ("just write `name = value`: no keyword is needed, and `name = other` changes it later", "直接写 `name = value` 就行：不需要关键字，以后写 `name = other` 就能改变它"),
         ("functions are written `fn name(x) = x * 2`, and anonymous ones `fn(x) = x * 2`", "函数写作 `fn name(x) = x * 2`，匿名函数写作 `fn(x) = x * 2`"),
         (
             r#"Rythme has no classes. Describe your data with `type`:
@@ -1962,15 +2049,20 @@ Watching {} file(s): the tests run again when one changes (Ctrl+C to stop)."#,
         (
             r#"RYTHME IN ONE MINUTE
 
-Rythme is a simple language where values never change and everything is a
-function. Programs are files ending with .ry.
+Rythme is a simple language, made to be read: names for values, functions,
+and messages that say how to fix a mistake. Programs are files ending with
+.ry.
 
   # A comment
-  name = "World"                 # a name for a value (it never changes)
+  name = "World"                 # a name for a value
   print("Hello, {name}!")        # {...} inserts a value in a text
 
   fn square(x) = x * x           # a function
   print(square(4))               # 16
+
+  total = 0
+  for x in [1 2 3] do total += x # a loop; `total` gets a new value each time
+  print(total)                   # 6
 
   [1 2 3 4]
     |> filter(is_even)           # keep the even numbers
@@ -1986,15 +2078,20 @@ Rythme helps you all the time: every error says where it is, why, and how
 to fix it. `rythme explain E003` explains an error code in detail."#,
             r#"一分钟了解 RYTHME
 
-Rythme 是一门简单的语言，其中的值永远不会改变，一切都是函数。
+Rythme 是一门简单的语言，为便于阅读而设计：值有名字，有函数，
+还有告诉你如何修正错误的消息。
 程序是以 .ry 结尾的文件。
 
   # 一条注释
-  name = "World"                 # 给一个值起名字（它永远不会改变）
+  name = "World"                 # 给一个值起名字
   print("Hello, {name}!")        # {...} 把一个值插入文本中
 
   fn square(x) = x * x           # 一个函数
   print(square(4))               # 16
+
+  total = 0
+  for x in [1 2 3] do total += x # 一个循环；`total` 每次得到一个新值
+  print(total)                   # 6
 
   [1 2 3 4]
     |> filter(is_even)           # 保留偶数
@@ -2026,7 +2123,8 @@ Values
   1..5                           the list [1 2 3 4 5]
 
 Names
-  x = 5                          a name for a value; it never changes
+  x = 5                          a name for a value
+  x = x + 1   x += 1             the name gets a new value (also -= *= /=)
   [a b] = [1 2]                  take a value apart
   {name age} = person
 
@@ -2056,6 +2154,7 @@ Functions
 
 Conditions
   if x > 0 then print("positive")          to do something, or nothing
+  if x > best then best = x                or to give a name a new value
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
   if x > 0 then                            on several lines, closed by `end`
     print("positive")
@@ -2072,10 +2171,18 @@ Choosing by shape
   end
 
 Going through a list
-  for x in [1 2 3] do            for each element, for what the body does
+  for x in [1 2 3] do            for each element
     print(x)
   end
-  for [i x] in enumerate(xs) do print("{i}: {x}") end
+  for [i x] in enumerate(xs) do print("{i}: {x}")   # on one line: no `end`
+
+Repeating while a condition is true
+  while n > 0 do
+    n -= 1
+  end
+
+Leaving a function early
+  return value                   the last line gives the result anyway
 
 Several steps inside an expression
   do
@@ -2114,7 +2221,8 @@ Comments
   1..5                           列表 [1 2 3 4 5]
 
 名字
-  x = 5                          给一个值起名字；它永远不会改变
+  x = 5                          给一个值起名字
+  x = x + 1   x += 1             名字得到一个新值（还有 -= *= /=）
   [a b] = [1 2]                  拆开一个值
   {name age} = person
 
@@ -2144,6 +2252,7 @@ Comments
 
 条件
   if x > 0 then print("positive")          做某件事，或者什么都不做
+  if x > best then best = x                或者给一个名字赋新值
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
   if x > 0 then                            写成多行，以 `end` 结束
     print("positive")
@@ -2160,10 +2269,18 @@ Comments
   end
 
 遍历列表
-  for x in [1 2 3] do            对每个元素，为了循环体所做的事
+  for x in [1 2 3] do            对每个元素
     print(x)
   end
-  for [i x] in enumerate(xs) do print("{i}: {x}") end
+  for [i x] in enumerate(xs) do print("{i}: {x}")   # 写在一行：不需要 `end`
+
+只要条件为真就重复
+  while n > 0 do
+    n -= 1
+  end
+
+提前离开函数
+  return value                   最后一行本来就会给出结果
 
 表达式中的多个步骤
   do
@@ -2304,7 +2421,7 @@ Go through a list, one element at a time
   for x in numbers do                     # the body runs for each element
     print(x)
   end
-  for [i x] in enumerate(numbers) do print("{i}: {x}") end
+  for [i x] in enumerate(numbers) do print("{i}: {x}")
 
 Safe access (never an error)
   first([])                      # None
@@ -2349,7 +2466,7 @@ All the functions: rythme help builtins"#,
   for x in numbers do                     # 对每个元素执行循环体
     print(x)
   end
-  for [i x] in enumerate(numbers) do print("{i}: {x}") end
+  for [i x] in enumerate(numbers) do print("{i}: {x}")
 
 安全访问（永远不会出错）
   first([])                      # None
@@ -2719,65 +2836,105 @@ Rythme 没有 null，也没有异常。可能缺失的值是 Option：Some(value
 要停止整个程序：fail("message")。"#,
         ),
         (
-            r#"THINKING FUNCTIONALLY
+            r#"LOOPS, AND THE FUNCTIONS THAT REPLACE THEM
 
-In Rythme, values never change. The only loop, `for`, goes through a list
-for what its body does (printing, for example): it changes nothing. It may
-seem strange, but programs become easier to read, test and trust: a function
-always gives the same result for the same arguments.
+A value never changes in Rythme: `push(list 4)` gives a new list, and the
+old one stays as it is. A name, however, can be given a new value, and a
+loop does it again and again:
 
-To print each element:               for i in 1..5 do print(i) end
-Instead of a loop that transforms:   map(list f)
-Instead of a loop that selects:      filter(list f)
-Instead of a loop that accumulates:  fold(list start f)   or sum, product
-Instead of running totals:           scan(list start f)
-Instead of a loop that searches:     find, any, all, index_of, min_by, max_by
-Instead of "break":                  take_while(list f)
-Instead of "while":                  a recursive function
+  total = 0
+  for x in numbers do total += x * x    # total = total + x * x
 
-  # Python:  total = 0
-  #          for x in numbers: total += x * x
+  n = 27
+  steps = 0
+  while n != 1 do                       # while the condition is true
+    n = if n % 2 == 0 then n // 2 else 3 * n + 1
+    steps += 1
+  end
+
+  fn first_negative(xs)
+    for [i x] in enumerate(xs) do
+      if x < 0 then return i            # leaves the function at once
+    end
+    -1
+  end
+
+A loop whose body follows `do` on the same line is complete without `end`.
+On one line, a branch of an `if` may give a value to a name too:
+
+  best = 0
+  for x in numbers do
+    if x > best then best = x
+  end
+
+Many loops are one function of the library, which says what is done rather
+than how:
+
+A loop that transforms:   map(list f)
+A loop that selects:      filter(list f)
+A loop that accumulates:  fold(list start f)   or sum, product
+Running totals:           scan(list start f)
+A loop that searches:     find, any, all, index_of, min_by, max_by
+A loop that stops early:  take_while(list f)
+
   total = numbers |> map(fn(x) = x * x) |> sum
 
-  # A "while" loop as a recursive function:
-  fn collatz(1 steps) = steps
-  fn collatz(n steps) =
-    if n % 2 == 0 then collatz(n // 2 steps + 1) else collatz(3 * n + 1 steps + 1)
-  collatz(27 0)                 # 111
+What stays true everywhere: a function cannot change the names of the code
+that calls it. It gives a value back, and the caller keeps it. A function
+then always gives the same result for the same arguments, which makes
+programs easy to read, test and trust:
 
-Instead of changing a value, make a new one:
-  x2 = x + 1
-  person2 = {..person age: 37}
-  list2 = push(list 4)"#,
-            r#"函数式思维
+  fn older(person) = {..person age: person.age + 1}
+  ada = older(ada)
+  list = push(list 4)"#,
+            r#"循环，以及可以代替它们的函数
 
-在 Rythme 中，值永远不会改变。唯一的循环 `for` 遍历一个列表，是为了循环体
-所做的事（比如打印）：它不改变任何东西。这可能看起来很奇怪，但程序会变得
-更容易阅读、测试和信任：同样的参数，函数总是给出同样的结果。
+在 Rythme 中，值永远不会改变：`push(list 4)` 给出一个新列表，旧列表保持
+原样。不过，名字可以得到一个新值，而循环就是一遍又一遍地这样做：
 
-打印每个元素：            for i in 1..5 do print(i) end
-代替转换的循环：          map(list f)
-代替筛选的循环：          filter(list f)
-代替累加的循环：          fold(list start f)   或 sum、product
-代替累计和：              scan(list start f)
-代替查找的循环：          find, any, all, index_of, min_by, max_by
-代替 "break"：            take_while(list f)
-代替 "while"：            递归函数
+  total = 0
+  for x in numbers do total += x * x    # total = total + x * x
 
-  # Python:  total = 0
-  #          for x in numbers: total += x * x
+  n = 27
+  steps = 0
+  while n != 1 do                       # 只要条件为真
+    n = if n % 2 == 0 then n // 2 else 3 * n + 1
+    steps += 1
+  end
+
+  fn first_negative(xs)
+    for [i x] in enumerate(xs) do
+      if x < 0 then return i            # 立刻离开函数
+    end
+    -1
+  end
+
+循环体紧跟在 `do` 后面、写在同一行的循环，不需要 `end` 就已经完整。
+写在一行时，`if` 的一个分支也可以给名字赋值：
+
+  best = 0
+  for x in numbers do
+    if x > best then best = x
+  end
+
+许多循环其实就是库里的一个函数，它说的是做什么，而不是怎么做：
+
+转换的循环：              map(list f)
+筛选的循环：              filter(list f)
+累加的循环：              fold(list start f)   或 sum、product
+累计和：                  scan(list start f)
+查找的循环：              find, any, all, index_of, min_by, max_by
+提前停止的循环：          take_while(list f)
+
   total = numbers |> map(fn(x) = x * x) |> sum
 
-  # 用递归函数实现 "while" 循环：
-  fn collatz(1 steps) = steps
-  fn collatz(n steps) =
-    if n % 2 == 0 then collatz(n // 2 steps + 1) else collatz(3 * n + 1 steps + 1)
-  collatz(27 0)                 # 111
+有一点在任何地方都成立：函数不能改变调用它的代码中的名字。它返回一个值，
+由调用者保存。这样，同样的参数，函数总是给出同样的结果，程序也就容易
+阅读、测试和信任：
 
-不要修改值，而是创建一个新值：
-  x2 = x + 1
-  person2 = {..person age: 37}
-  list2 = push(list 4)"#,
+  fn older(person) = {..person age: person.age + 1}
+  ada = older(ada)
+  list = push(list 4)"#,
         ),
         (
             r#"TESTS
@@ -3516,7 +3673,7 @@ RYTHME_LANG 指定：rythme --lang zh lsp"#,
             r#"COMING FROM RUBY
 
 Rythme keeps Ruby's ease, with one way to write each thing, and values that
-never change: no mutation, no nil, no exceptions.
+never change (`xs << 4` is `xs = push(xs 4)`): no nil, no exceptions.
 
   names = ["Ada" "Grace" "Alan"]
   for name in names do
@@ -3545,7 +3702,10 @@ Ruby                                Rythme
   xs.each do |x| ... end              for x in xs do ... end
   "Hello #{name}"                     "Hello {name}"
   unless done then a else b           if not done then a else b
-  x += 1                              x2 = x + 1 (a new name)
+  x += 1                              x += 1
+  while c do ... end                  while c do ... end
+  xs << 4                             xs = push(xs 4)
+  return x                            return x, or just x on the last line
   nil                                 None, and Some(x) for a value
   raise / rescue                      Err(message) and Ok(x), passed on with ?
   case x when ... end                 match x ... end, one case per line
@@ -3586,8 +3746,8 @@ When ? is part of a name
   is the ? that stops on None or Err, and (value)? always is."#,
             r#"从 RUBY 转过来
 
-Rythme 保留了 Ruby 的简单，每件事只有一种写法，而且值永远不会改变：没有修改，
-没有 nil，没有异常。
+Rythme 保留了 Ruby 的简单，每件事只有一种写法，而且值永远不会改变
+（`xs << 4` 就是 `xs = push(xs 4)`）：没有 nil，没有异常。
 
   names = ["Ada" "Grace" "Alan"]
   for name in names do
@@ -3616,7 +3776,10 @@ Ruby                                Rythme
   xs.each do |x| ... end              for x in xs do ... end
   "Hello #{name}"                     "Hello {name}"
   unless done then a else b           if not done then a else b
-  x += 1                              x2 = x + 1（一个新名字）
+  x += 1                              x += 1
+  while c do ... end                  while c do ... end
+  xs << 4                             xs = push(xs 4)
+  return x                            return x，或者只在最后一行写 x
   nil                                 None，有值时用 Some(x)
   raise / rescue                      Err(message) 和 Ok(x)，用 ? 传递出去
   case x when ... end                 match x ... end，每行一种情况
@@ -3657,9 +3820,9 @@ x.name 是怎么工作的
         (
             r#"COMING FROM JAVASCRIPT
 
-Rythme looks like modern JavaScript without its traps: every value is a
-const that never changes (arrays and objects too), there is no null, no
-undefined and no exceptions, and == never converts. What you write every
+Rythme looks like modern JavaScript without its traps: a value never
+changes (arrays and objects too: `push` gives a new one), there is no null,
+no undefined and no exceptions, and == never converts. What you write every
 day has a short equivalent:
 
   names = ["Ada" "Grace" "Alan"]
@@ -3674,11 +3837,11 @@ day has a short equivalent:
   older = {..person age: 36}    # {...person, age: 36}
 
 The language
-  const x = 1                    x = 1 (a name never changes)
+  let x = 1, const x = 1         x = 1 (no keyword; x = 2 changes it later)
   x => x * 2                     fn(x) = x * 2
   `Hi ${name}!`                  "Hi {name}!"
   a === b                        a == b (never converts: 1 == "1" is false)
-  c ? a : b, if/else             if c then a else b (always with else)
+  c ? a : b, if/else             if c then a else b (else is optional)
   switch                         match value ... end, one case per line
   null, undefined                None, or Some(x)
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
@@ -3690,8 +3853,11 @@ The language
   class, new, this               records {name: "Ada"} and types:
                                  type Shape = Circle(r) | Square(s)
   for (const x of xs) { ... }    for x in xs do ... end
-  while                          map, filter, fold, or recursion
-  x += 1, push, pop, sort()      new values: total2 = total + 1, push(xs x)
+  while (c) { ... }              while c do ... end
+  x += 1                         x += 1
+  xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs): new values
+  return x                       return x, or just x on the last line
+  break, continue                a condition of the loop, or return
 
 Methods are functions
   xs.map(f) is map(xs f), and both are written in Rythme: x.name(...)
@@ -3733,9 +3899,9 @@ and why: docs/javascript.md in the sources of Rythme; on its site, the page
 of each function says what JavaScript writes for it."#,
             r#"从 JAVASCRIPT 转过来
 
-Rythme 看起来像没有陷阱的现代 JavaScript：每个值都是永远不会改变的常量
-（数组和对象也是），没有 null，没有 undefined，也没有异常，而且 == 从不
-做类型转换。你每天写的东西都有简短的对应写法：
+Rythme 看起来像没有陷阱的现代 JavaScript：值永远不会改变（数组和对象
+也是：`push` 给出一个新的），没有 null，没有 undefined，也没有异常，
+而且 == 从不做类型转换。你每天写的东西都有简短的对应写法：
 
   names = ["Ada" "Grace" "Alan"]
   names.each(fn(n) = print("Hi {n}!"))
@@ -3749,11 +3915,11 @@ Rythme 看起来像没有陷阱的现代 JavaScript：每个值都是永远不�
   older = {..person age: 36}    # {...person, age: 36}
 
 语言本身
-  const x = 1                    x = 1（名字永远不会改变）
+  let x = 1, const x = 1         x = 1（不需要关键字；以后 x = 2 会改变它）
   x => x * 2                     fn(x) = x * 2
   `Hi ${name}!`                  "Hi {name}!"
   a === b                        a == b（从不转换：1 == "1" 是 false）
-  c ? a : b, if/else             if c then a else b（总是带 else）
+  c ? a : b, if/else             if c then a else b（else 可以省略）
   switch                         match value ... end，每行一种情况
   null, undefined                None 或 Some(x)
   try/catch, throw               Ok(x) 或 Err(message)，用 ? 传递出去
@@ -3765,8 +3931,11 @@ Rythme 看起来像没有陷阱的现代 JavaScript：每个值都是永远不�
   class, new, this               记录 {name: "Ada"} 和类型：
                                  type Shape = Circle(r) | Square(s)
   for (const x of xs) { ... }    for x in xs do ... end
-  while                          map, filter, fold 或递归
-  x += 1, push, pop, sort()      新的值：total2 = total + 1, push(xs x)
+  while (c) { ... }              while c do ... end
+  x += 1                         x += 1
+  xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs)：新的值
+  return x                       return x，或者只在最后一行写 x
+  break, continue                循环的条件，或者 return
 
 方法就是函数
   xs.map(f) 就是 map(xs f)，两种写法在 Rythme 中都可以：x.name(...) 以 x
@@ -3815,7 +3984,7 @@ says what was expected. Frequent causes:
   - a missing `)`, `]` or `,`
   - `then` or `else` missing in an `if`
   - braces { } used for a block (Rythme uses a new line and `end`)
-  - a keyword from another language (while, return, let, def...)
+  - a keyword from another language (let, def, elif, break...)
 
 Wrong:   if x > 0 { print(x) }
 Right:   if x > 0 then print(x) else print("not positive")"#,
@@ -3825,7 +3994,7 @@ Right:   if x > 0 then print(x) else print("not positive")"#,
   - 缺少 `)`、`]` 或 `,`
   - `if` 中缺少 `then` 或 `else`
   - 用花括号 { } 表示代码块（Rythme 使用换行和 `end`）
-  - 使用了其他语言的关键字（while、return、let、def……）
+  - 使用了其他语言的关键字（let、def、elif、break……）
 
 错误：   if x > 0 { print(x) }
 正确：   if x > 0 then print(x) else print("not positive")"#,
@@ -4051,15 +4220,26 @@ before the program runs, and suggests the closest field."#,
 最接近的字段。"#,
         ),
         (
-            r#"E011 — Already defined
+            r#"E011 — Already defined, or changed from a function
 
-In Rythme a name always means the same value: it cannot be changed or defined
-twice in the same place. This is what makes programs easy to follow.
+A name can be given a new value (`x = x + 1`, `x += 1`), with two limits:
 
-Wrong:   x = 1
-         x = x + 1
-Right:   x = 1
-         y = x + 1
+  - a function, a type or a used file keeps its name: nothing else can take
+    it;
+  - a function cannot change a name defined outside of it. It gives the new
+    value back, and the code that calls it keeps it.
+
+Wrong:   score = 0
+         fn hit()
+           score = score + 1     # `score` is outside of `hit`
+         end
+Right:   fn hit(score) = score + 1
+         score = hit(score)
+
+A loop is not a function: `for` and `while` do change the names of the code
+they are in.
+  total = 0
+  for x in [1 2 3] do total += x
 
 For a function with several cases, write the definitions one right after the
 other:
@@ -4071,15 +4251,23 @@ The name given to a used file (`use geometry`, `use ... as geo`) cannot name
 anything else in the file; and two files used with quotes (`use "a.ry"`)
 cannot define the same name: use them by their names instead
 (`use a`, then `a.area`)."#,
-            r#"E011 — 已经定义过了
+            r#"E011 — 已经定义过了，或者在函数中被改变
 
-在 Rythme 中，一个名字总是表示同一个值：它不能被修改，也不能在同一个地方
-定义两次。正是这一点让程序容易理解。
+名字可以得到一个新值（`x = x + 1`、`x += 1`），但有两个限制：
 
-错误：   x = 1
-         x = x + 1
-正确：   x = 1
-         y = x + 1
+  - 函数、类型或被使用的文件会保留自己的名字：别的东西不能占用它；
+  - 函数不能改变在它外面定义的名字。它返回新值，由调用它的代码保存。
+
+错误：   score = 0
+         fn hit()
+           score = score + 1     # `score` 在 `hit` 的外面
+         end
+正确：   fn hit(score) = score + 1
+         score = hit(score)
+
+循环不是函数：`for` 和 `while` 确实会改变它们所在代码中的名字。
+  total = 0
+  for x in [1 2 3] do total += x
 
 对于有多种情况的函数，请把各个定义一个接一个地写在一起：
   fn fib(0) = 0
@@ -4189,7 +4377,7 @@ property false: it shows the simplest value found, and the seed that gave it
 `rythme test --seed N` 会尝试其他值）。"#,
         ),
         (
-            r#"E016 — Wrong use of ?
+            r#"E016 — Wrong use of ? or return
 
 `x?` takes the value out of Some(...) or Ok(...); on None or Err(...), it makes
 the current function return it immediately. So it only works inside a
@@ -4199,8 +4387,12 @@ function, on an Option or a Result.
     x = parse_int(a)?
     y = parse_int(b)?
     Ok(x + y)
-  end"#,
-            r#"E016 — ? 用错了
+  end
+
+`return value` leaves a function too, so it is only written inside one.
+Outside of a function, the code runs to its last line: put what must not
+always run in an `if`."#,
+            r#"E016 — ? 或 return 用错了
 
 `x?` 从 Some(...) 或 Ok(...) 中取出值；遇到 None 或 Err(...) 时，它会让当前
 函数立即返回这个值。所以它只能在函数内部、对 Option 或 Result 使用。
@@ -4209,7 +4401,10 @@ function, on an Option or a Result.
     x = parse_int(a)?
     y = parse_int(b)?
     Ok(x + y)
-  end"#,
+  end
+
+`return value` 也会离开函数，所以它只能写在函数内部。在函数外面，代码会
+一直运行到最后一行：请把不应该每次都运行的部分放进一个 `if`。"#,
         ),
         (
             r#"E017 — File problem
@@ -4304,19 +4499,35 @@ On several lines, an `if` is closed by `end`:
         (
             r#"E020 — Missing end
 
-A function written on several lines, a `match` or a `do` block must finish
-with `end` on its own line.
+A function written on several lines, a `match`, a `do` block, or a loop or
+an `if` whose body is on the following lines must finish with `end` on its
+own line.
 
   fn greet(name)
     print("Hello {name}")
-  end"#,
+  end
+
+  for x in [1 2 3] do
+    print(x)
+  end
+
+On one line, a loop or an `if` is complete without it:
+  for x in [1 2 3] do print(x)"#,
             r#"E020 — 缺少 end
 
-写成多行的函数、`match` 或 `do` 代码块必须以单独一行的 `end` 结束。
+写成多行的函数、`match`、`do` 代码块，以及主体写在后面几行的循环或 `if`，
+必须以单独一行的 `end` 结束。
 
   fn greet(name)
     print("Hello {name}")
-  end"#,
+  end
+
+  for x in [1 2 3] do
+    print(x)
+  end
+
+写在一行时，循环或 `if` 不需要它就已经完整：
+  for x in [1 2 3] do print(x)"#,
         ),
         (
             r#"E021 — Program stopped by fail
@@ -4366,26 +4577,26 @@ message explains the limit."#,
             r#"E024 — A value is lost
 
 A line computes a value, but nothing uses it: only the last line of a block
-gives its value, and values never change, so the result is simply lost.
+gives its value, so the result is simply lost.
 
 Wrong:   total = price
          - discount              # a new line: this is a separate statement
 Right:   total = price -
            discount              # end the line with the operator to continue
 Wrong:   x + 1                   # does not change x
-Right:   y = x + 1
+Right:   x = x + 1               # or x += 1
 To show a value, print it:  print(x + 1)"#,
             r#"E024 — 一个值丢失了
 
 某一行计算了一个值，但没有任何东西使用它：只有代码块的最后一行会给出它的值，
-而值永远不会改变，所以这个结果就丢失了。
+所以这个结果就丢失了。
 
 错误：   total = price
          - discount              # 新的一行：这是一条单独的语句
 正确：   total = price -
            discount              # 用运算符结束这一行，才能接着写
 错误：   x + 1                   # 不会改变 x
-正确：   y = x + 1
+正确：   x = x + 1               # 或者 x += 1
 要显示一个值，请打印它：  print(x + 1)"#,
         ),
         (
@@ -4616,7 +4827,7 @@ gives a new list. A line that only calls such a function, and does nothing
 with what it gives, does nothing at all.
 
 Wrong:   push(numbers 4)               # `numbers` is unchanged
-Right:   more = push(numbers 4)
+Right:   numbers = push(numbers 4)     # the name gets the new list
 Wrong:   name.upper()
 Right:   print(name.upper())"#,
             r#"W008 — 结果丢失了
@@ -4626,7 +4837,7 @@ Right:   print(name.upper())"#,
 什么也没做。
 
 错误：   push(numbers 4)               # `numbers` 没有改变
-正确：   more = push(numbers 4)
+正确：   numbers = push(numbers 4)     # 名字得到新的列表
 错误：   name.upper()
 正确：   print(name.upper())"#,
         ),
@@ -4760,11 +4971,13 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
         ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "写在一个值前面：`await task` 等待一个任务（一次 `async fn` 调用）并给出它的结果，和 `await(task)` 一样。任务中的错误会让程序在这个 `await` 处停止。`await_all(tasks)` 等待一个任务列表。"),
         ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "在两个值之间选择：`if condition then value else other`；或者不写 `else`，只在条件为真时做某件事。写成多行时，用 `end` 结束。"),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "把 `if` 的条件和条件为真时给出的值分开。"),
-        ("Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.", "给出条件为假时 `if` 的值。它总是必需的；`else if` 可以串联多个条件。"),
+        ("Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.", "给出条件为假时 `if` 的值；`else if` 可以串联多个条件。只是做某件事的 `if`（`if ready then print(x)`）不需要 `else`。"),
         ("Removed in Rythme 3.0: write the opposite with `not`, `if not condition then a else b`. `rythme fix` rewrites it.", "已在 Rythme 3.0 中移除：用 `not` 写出相反的条件，`if not condition then a else b`。`rythme fix` 会改写它。"),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "根据值的形状进行选择：每行一种情况，`pattern -> result`，以 `end` 结束。情况按顺序尝试，`rythme check` 会对遗漏的情况发出警告。"),
-        ("Closes a block: a function written on several lines, a `match`, a `for`, a `do` or a `test`.", "结束一个代码块：写成多行的函数、`match`、`for`、`do` 或 `test`。"),
-        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, for its effect (like printing), and gives `()`. Nothing changes: it is `each(list fn(x) ... end)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "逐个元素遍历列表：`for x in list do ... end` 对每个元素执行循环体，为了它的效果（比如打印），并给出 `()`。什么都不会被修改：它就是 `each(list fn(x) ... end)`。名字可以是一个模式（`for [i x] in enumerate(xs)`）；字典给出两个名字，键和值；集合也可以。"),
+        ("Closes a block: a function written on several lines, a `match`, a `for` or a `while`, an `if` on several lines, a `do` or a `test`.", "结束一个代码块：写成多行的函数、`match`、`for` 或 `while`、多行的 `if`、`do` 或 `test`。"),
+        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "逐个元素遍历列表：`for x in list do ... end` 对每个元素执行循环体，并给出 `()`。循环体可以给循环周围代码中的名字赋新值（`total += x`）。如果循环体紧跟在 `do` 后面、写在同一行，循环不需要 `end` 就已经完整：`for x in list do print(x)`。名字可以是一个模式（`for [i x] in enumerate(xs)`）；字典给出两个名字，键和值；集合也可以。"),
+        ("Repeats its body while a condition is true: `while condition do ... end`. The body gives a new value to a name the condition reads, or the loop never ends. When the body follows `do` on the same line, the loop is complete without `end`. It gives `()`.", "只要条件为真就重复执行循环体：`while condition do ... end`。循环体要给条件读取的某个名字一个新值，否则循环永远不会结束。如果循环体紧跟在 `do` 后面、写在同一行，循环不需要 `end` 就已经完整。它给出 `()`。"),
+        ("Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop.", "立刻离开函数，并带回一个值：`return value`（单独的 `return` 给出 `()`）。函数的最后一行本来就会给出它的值：`return` 用来提前离开，比如从 `if` 或循环里。"),
         ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other.", "在 `for` 循环中，把名字和循环遍历的对象分开：`for x in list do ... end`。在其他地方，`in` 和别的名字一样。"),
         ("Groups several steps inside an expression, up to `end`. The last line gives the value. It also opens the body of a `for` loop.", "把表达式中的多个步骤组合在一起，直到 `end`。最后一行给出值。它也用来开始 `for` 循环的循环体。"),
         ("Defines your own type and its variants. Each variant is a constructor, with or without fields.", "定义你自己的类型及其变体。每个变体都是一个构造器，可以带字段，也可以不带。"),
@@ -4964,8 +5177,8 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
         (
             r#"# Exercise 01 · First values  ★☆☆
 #
-# A name receives a value with `=` and keeps it forever: in Rythme, values
-# never change.
+# A name receives a value with `=`, and keeps it until it is given another
+# one.
 #
 # Statement
 #   `seconds_per_minute` is given. Replace each `0` (and the empty text)
@@ -5003,7 +5216,7 @@ test "the summary" = assert_eq(summary "A week has 604800 seconds.")
 "#,
             r#"# 练习 01 · 最初的值  ★☆☆
 #
-# 用 `=` 给一个名字赋值，它会永远保持这个值：在 Rythme 中，值永远不会改变。
+# 用 `=` 给一个名字赋值，它会保持这个值，直到得到另一个值为止。
 #
 # 题目
 #   `seconds_per_minute` 已经给出。把下面的每个 `0`（以及空文本）替换成
@@ -5646,7 +5859,7 @@ end
         (
             r#"# Exercise 07 · Recursion  ★★☆
 #
-# Rythme has no `while`: to repeat, a function calls itself. Every recursive
+# To repeat without a loop, a function calls itself. Every recursive
 # function needs a base case, which stops, and a recursive case, which
 # brings the problem closer to the base case:
 #   fn countdown(0) = "liftoff!"
@@ -5698,7 +5911,7 @@ end
 "#,
             r#"# 练习 07 · 递归  ★★☆
 #
-# Rythme 没有 `while`：要重复做某件事，函数就调用它自己。每个递归函数都需要
+# 要不用循环来重复做某件事，函数就调用它自己。每个递归函数都需要
 # 一个停止的基本情况，以及一个让问题更接近基本情况的递归情况：
 #   fn countdown(0) = "发射！"
 #   fn countdown(n) = "{n} " + countdown(n - 1)
@@ -9016,7 +9229,6 @@ Rythme 会自己推断类型。你也可以在有助于阅读代码的地方把�
         ("{shown}: {n} fix(es) to apply", "{shown}：有 {n} 处修正可以应用"),
         ("{shown}: {n} fix(es) applied", "{shown}：已应用 {n} 处修正"),
         ("; {errors} error(s) and {warnings} warning(s) left: `rythme check {shown}`", "；还剩 {errors} 个错误和 {warnings} 个警告：`rythme check {shown}`"),
-        ("here: `new_{name} = {name} {op} {rest}`, then use `new_{name}`; to add up a list, use `sum(list)` or `fold`", "这里写：`new_{name} = {name} {op} {rest}`，然后使用 `new_{name}`；要对列表求和，用 `sum(list)` 或 `fold`"),
         // src/mcp.rs: the server for AI assistants
         ("`rythme mcp` takes no argument, not `{bad}`", "`rythme mcp` 不接受参数，`{bad}` 也不行"),
         (
@@ -9035,7 +9247,6 @@ Cursor 等：见手册第 7.10 节。"#,
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "记录的字段用 `:` 写：`{{{field}: value}}`"),
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme 没有命名参数（`name=value`）：按顺序给出值，比如 `round(x 2)`（`rythme help NAME` 会显示顺序）"),
         ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`", "文本没有 `{{x:.2f}}` 这样的格式说明符：保留两位小数写 `{{text(x 2)}}`，或者用 `format_number`"),
-        ("here: `new_{w} = ...`, then use `new_{w}`; to repeat a step, use `fold`, `map` or a recursive function", "这里写：`new_{w} = ...`，然后使用 `new_{w}`；要重复一个步骤，用 `fold`、`map` 或递归函数"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "数字相关的函数是内置的：直接写 `sqrt(x)`、`abs(x)`、`floor(x)`、`pi`……不需要 `Math.`"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme 没有生成器：直接构造整个列表（`map`、`filter`、`1..n`），或者传入一个要调用的函数"),
         // src/builtins/ml.rs: vectors, matrices, statistics, chance
@@ -10489,7 +10700,7 @@ see `rythme completions --help`"#, r#"{what} 请写 bash、zsh、fish、powershe
 参见 `rythme completions --help`"#),
         ("`rythme man` takes no argument, not `{bad}`", "`rythme man` 不接受参数，`{bad}` 也不行"),
         ("Name", "名称"),
-        ("rythme - a small, purely functional language with help everywhere", "rythme - 一门小巧的纯函数式语言，处处有帮助"),
+        ("rythme - a small programming language with help everywhere", "rythme - 一门小巧的编程语言，处处有帮助"),
         ("Synopsis", "概要"),
         ("Description", "描述"),
         ("Rythme runs, checks, tests and formats programs written in Rythme. Without a command, `rythme` starts the interactive mode; `rythme file.ry` runs a program. Every message has a code explained by `rythme explain CODE`, and `rythme help` shows help on the language and its functions.", "Rythme 运行、检查、测试并格式化用 Rythme 写的程序。不带命令时，`rythme` 启动交互模式；`rythme file.ry` 运行一个程序。每条消息都有一个代码，可以用 `rythme explain CODE` 查看解释，`rythme help` 显示关于语言及其函数的帮助。"),
@@ -11269,8 +11480,8 @@ examples/window/todo.ry（一个应用）。"##),
         ("Widgets of `app` one under the other (a list of widgets is a column too).", "`app` 的控件上下排列（控件的列表也是一列）。"),
         // rythme help: the short overview, the essentials
         (
-            r##"Rythme {v} — help
-A simple, purely functional language, where every error explains itself.
+            r#"Rythme {v} — help
+A simple programming language, where every error explains itself.
 
 Start
   rythme file.ry            run a program
@@ -11288,9 +11499,9 @@ Topics to begin with
   errors      Option, Result and ?
 
 Every command, topic and tool: rythme help --all
-"##,
-            r##"Rythme {v} — 帮助
-一门简单、纯函数式的语言，每个错误都会解释自己。
+"#,
+            r#"Rythme {v} — 帮助
+一门简单的编程语言，每个错误都会解释自己。
 
 开始
   rythme file.ry            运行程序
@@ -11308,7 +11519,7 @@ Every command, topic and tool: rythme help --all
   errors      Option、Result 和 ?
 
 所有命令、主题和工具：rythme help --all
-"##,
+"#,
         ),
         (
             r#"ESSENTIALS: WHAT MOST PROGRAMS NEED
@@ -11317,7 +11528,8 @@ A few notions and about thirty functions are enough for most programs.
 Every other function: rythme help builtins. One in detail: rythme help map.
 
 Notions
-  name = "Ada"                   # a name for a value; it never changes
+  name = "Ada"                   # a name for a value
+  score = score + 1   score += 1 # the name gets a new value
   "Hello {name}!"                # a text; {...} inserts a value
   [1 2 3]   1..5                 # lists; 1..5 is [1 2 3 4 5]
   [1 -2]   [x - 1]               # a space separates values: two numbers, one subtraction
@@ -11325,6 +11537,7 @@ Notions
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
   if n > 0 then print("+")       # else is optional; on several lines, end closes it
+  while n > 0 do n -= 1          # repeats while the condition is true
   Some(1) None   Ok(1) Err("?")  # no null, no exceptions (rythme help errors)
   test "double" = assert_eq(double(2) 4)   # a test, run by rythme test
 
@@ -11355,7 +11568,7 @@ Lists
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # shows 1, then 2
-  for x in [1 2] do print(x) end # the same, as a loop
+  for x in [1 2] do print(x)     # the same, as a loop (on one line: no end)
   sort([3 1 2])   reverse([1 2]) # [1 2 3]   [2 1]
   first([1 2])   get([1 2] 1)    # Some(1)   Some(2), or None if missing
   count([1 2 3] is_odd)          # 2
@@ -11368,7 +11581,8 @@ Lists
 其他所有函数：rythme help builtins。查看某一个的详细说明：rythme help map。
 
 概念
-  name = "Ada"                   # 给一个值起名字；它永远不变
+  name = "Ada"                   # 给一个值起名字
+  score = score + 1   score += 1 # 名字得到一个新值
   "Hello {name}!"                # 文本；{...} 插入一个值
   [1 2 3]   1..5                 # 列表；1..5 就是 [1 2 3 4 5]
   [1 -2]   [x - 1]               # 空格分隔值：两个数，一个减法
@@ -11376,6 +11590,7 @@ Lists
   fn double(x) = x * 2           # 函数；最后一个值就是它的结果
   [1 2 3] |> map(double)         # |> 把值传下去：map([1 2 3] double)
   if n > 0 then print("+")       # else 可以省略；写成多行时，用 end 结束
+  while n > 0 do n -= 1          # 只要条件为真就重复
   Some(1) None   Ok(1) Err("?")  # 没有 null，没有异常（rythme help errors）
   test "double" = assert_eq(double(2) 4)   # 一个测试，由 rythme test 运行
 
@@ -11406,7 +11621,7 @@ Lists
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # 显示 1，然后显示 2
-  for x in [1 2] do print(x) end # 同样，用循环
+  for x in [1 2] do print(x)     # 同样，用循环（写在一行：不需要 end）
   sort([3 1 2])   reverse([1 2]) # [1 2 3]   [2 1]
   first([1 2])   get([1 2] 1)    # Some(1)   Some(2)，缺少时为 None
   count([1 2 3] is_odd)          # 2

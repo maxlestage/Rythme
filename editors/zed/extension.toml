@@ -1,7 +1,7 @@
 id = "rythme"
 name = "Rythme"
 description = "Rythme: colors, indentation, outline, and the language server (`rythme lsp`): problems as you type, documentation, completion, go to definition, rename, formatting."
-version = "3.0.1"
+version = "4.0.0"
 schema_version = 1
 authors = ["The Rythme authors"]
 repository = "https://github.com/maxlestage/Rythme"

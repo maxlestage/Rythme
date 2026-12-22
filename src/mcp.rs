@@ -420,7 +420,7 @@ fn json_answer(r: Child) -> Answer {
 }
 
 /// What the server tells the assistant when it connects.
-const INSTRUCTIONS: &str = "Rythme is a small, purely functional language that you probably do not know well: read the resource rythme://docs/llms-full.txt (or call the tool `reference`) before writing Rythme. Then work in a loop: `check` the code, apply its fixes (or call `fix`), `test` it, `run` it, until there are no errors. Every diagnostic has a stable code (`explain` it), a range and a help that names the fix. `help` documents a built-in function. Programs run in a sandbox: no files, folders or environment variables.";
+const INSTRUCTIONS: &str = "Rythme is a small programming language that you probably do not know well: read the resource rythme://docs/llms-full.txt (or call the tool `reference`) before writing Rythme. Then work in a loop: `check` the code, apply its fixes (or call `fix`), `test` it, `run` it, until there are no errors. Every diagnostic has a stable code (`explain` it), a range and a help that names the fix. `help` documents a built-in function. Programs run in a sandbox: no files, folders or environment variables.";
 
 /// The resources: uri, name, description, text.
 type Resource = (&'static str, &'static str, &'static str, fn() -> String);

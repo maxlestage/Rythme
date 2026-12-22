@@ -776,8 +776,8 @@ pub fn man_page() -> String {
     let section = |title: String| format!(".SH {}\n", title.to_uppercase());
     out.push_str(&section(t!("Name", "Nom")));
     out.push_str(&roff(&t!(
-        "rythme - a small, purely functional language with help everywhere",
-        "rythme - un petit langage purement fonctionnel, avec de l'aide partout"
+        "rythme - a small programming language with help everywhere",
+        "rythme - un petit langage de programmation, avec de l'aide partout"
     )));
     out.push('\n');
     out.push_str(&section(t!("Synopsis", "Synopsis")));

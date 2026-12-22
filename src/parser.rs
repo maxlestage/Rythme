@@ -541,6 +541,9 @@ pub struct Layout {
     pub brackets: Vec<Bracket>,
     /// How each `if` is written, by its place in the file.
     pub ifs: HashMap<u32, IfForm>,
+    /// Each loop, by its place in the file: is it written on one line,
+    /// without `end` (`for x in xs do print(x)`)?
+    pub loops: HashMap<u32, bool>,
     /// Where the last `if` on several lines without its `end` stops: at the
     /// end of what is typed in the interactive mode, its `end` may still come.
     pub open_if: Option<u32>,
@@ -863,8 +866,12 @@ impl Parser {
             Tok::AmpAmp => d.help(t!("use `and` to combine conditions", "utilisez `and` pour combiner des conditions")),
             Tok::BarBar => d.help(t!("use `or` to combine conditions", "utilisez `or` pour combiner des conditions")),
             Tok::Bang => d.help(t!("use `not` to negate a condition: `not done`", "utilisez `not` pour inverser une condition : `not fini`")),
-            Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq => d.help(immutable_help()),
             Tok::Reserved(s) => d.help(lexer::reserved_help(&s.name())),
+            // `for x in xs do print(x)`, more lines, then `end`.
+            Tok::End => d.help(t!(
+                "this `end` closes nothing. A loop or an `if` whose body follows on the same line is complete without `end`:\n  for x in xs do print(x)\nTo give it several lines, start them on the line after `do` (or `then`):\n  for x in xs do\n    print(x)\n  end",
+                "ce `end` ne ferme rien. Une boucle ou un `if` dont le corps suit sur la même ligne est complet sans `end` :\n  for x in xs do print(x)\nPour lui donner plusieurs lignes, commencez-les sur la ligne après `do` (ou `then`) :\n  for x in xs do\n    print(x)\n  end"
+            )),
             // Inside `"{...}"`, braces and `:` are rather meant literally (see `text`).
             Tok::LBrace | Tok::Colon if self.in_text => d,
             Tok::LBrace => d.help(t!(
@@ -1071,6 +1078,13 @@ impl Parser {
         self.action = Some(self.pos);
         let mut e = self.expr().map_err(|d| far_help(d, far))?;
         mark_value_elsewhere(&mut e, far);
+        self.assignment(e)
+    }
+
+    /// What follows an expression that starts a statement: `= value` makes
+    /// it the name (or the pattern) that receives the value, `+= value`
+    /// changes the name; anything else leaves the expression as it is.
+    fn assignment(&mut self, e: Expr) -> Fallible<Stmt> {
         match self.raw() {
             Tok::Eq => {
                 let eq = self.advance();
@@ -1079,31 +1093,33 @@ impl Parser {
                 let value = self.expr()?;
                 Ok(Stmt::Let(pat, value))
             }
+            // `total += x` is `total = total + x`.
             Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq => {
                 let t = self.advance();
-                let mut d = Diagnostic::error(
-                    "E011",
-                    t!("values cannot be changed in Rythme", "les valeurs ne peuvent pas être modifiées en Rythme"),
-                )
-                .at(t.span)
-                .help(immutable_help());
-                // `total += x`: the exact new name to write.
-                if let (ExprKind::Var(name), Some(file)) = (&e.kind, crate::source::get(t.span.file)) {
-                    let rest = file.text[t.span.end as usize..].lines().next().unwrap_or("").trim();
-                    let op = match t.tok {
-                        Tok::PlusEq => "+",
-                        Tok::MinusEq => "-",
-                        Tok::StarEq => "*",
-                        _ => "/",
-                    };
-                    if !rest.is_empty() {
-                        d = d.help(t!(
-                            "here: `new_{name} = {name} {op} {rest}`, then use `new_{name}`; to add up a list, use `sum(list)` or `fold`",
-                            "ici : `nouveau_{name} = {name} {op} {rest}`, puis utilisez `nouveau_{name}` ; pour additionner une liste, utilisez `sum(liste)` ou `fold`"
-                        ));
-                    }
-                }
-                Err(d.boxed())
+                let (op, sign) = match t.tok {
+                    Tok::PlusEq => (BinOp::Add, "+"),
+                    Tok::MinusEq => (BinOp::Sub, "-"),
+                    Tok::StarEq => (BinOp::Mul, "*"),
+                    _ => (BinOp::Div, "/"),
+                };
+                let ExprKind::Var(name) = e.kind else {
+                    return Err(Diagnostic::error(
+                        "E001",
+                        t!("`{sign}=` changes a name, and this is not a name", "`{sign}=` change un nom, et ceci n'est pas un nom"),
+                    )
+                    .at(e.span)
+                    .label(t!("not a name", "pas un nom"))
+                    .help(in_place_help())
+                    .boxed());
+                };
+                let target = e.span;
+                self.skip_newlines();
+                let value = self.expr()?;
+                let span = target.to(value.span);
+                let old = Expr::new(ExprKind::Var(name), target);
+                let new = Expr::new(ExprKind::Binary(op, Box::new(old), Box::new(value), t.span), span);
+                let pat = self.expr_to_pattern(Expr::new(ExprKind::Var(name), target), t.span)?;
+                Ok(Stmt::Let(pat, new))
             }
             _ => Ok(Stmt::Expr(e)),
         }
@@ -1376,18 +1392,28 @@ impl Parser {
                     .label(t!("this is not a name", "ceci n'est pas un nom"))
                     .secondary(eq, t!("`=` gives a name to a value", "`=` donne un nom à une valeur"));
                 d = match other {
-                    ExprKind::Call(callee, _) if matches!(callee.kind, ExprKind::Var(_)) => d.help(t!(
-                        "to define a function, write `fn name(x) = ...`",
-                        "pour définir une fonction, écrivez `fn nom(x) = ...`"
-                    )),
-                    ExprKind::Field(_, name, _) => d.help(t!(
-                        "records cannot be changed; build a new one: `new = {{..old, {name}: value}}`",
-                        "les enregistrements ne peuvent pas être modifiés ; construisez-en un nouveau : `nouveau = {{..ancien, {name}: valeur}}`"
-                    )),
-                    ExprKind::Index(..) => d.help(t!(
-                        "values cannot be changed; build a new one: `set_at(list i x)` for a list, `put(record name x)` for a record",
-                        "les valeurs ne peuvent pas être modifiées ; construisez-en une nouvelle : `set_at(liste i x)` pour une liste, `put(enreg nom x)` pour un enregistrement"
-                    )),
+                    ExprKind::Call(callee, _) if matches!(callee.kind, ExprKind::Var(_)) => {
+                        d.help(t!("to define a function, write `fn name(x) = ...`", "pour définir une fonction, écrivez `fn nom(x) = ...`"))
+                    }
+                    // `person.age = 37`: with the names of the program when they are simple.
+                    ExprKind::Field(obj, name, _) => {
+                        let (obj, value) = (written_name(&obj), written_after(eq));
+                        let (old, new) = (obj.clone().unwrap_or_else(|| "person".into()), value.unwrap_or_else(|| "value".into()));
+                        d.help(t!(
+                            "a record is not changed in place: give its name a new record, the same with another `{name}`:\n  {old} = {{..{old} {name}: {new}}}",
+                            "un enregistrement ne se change pas sur place : donnez à son nom un nouvel enregistrement, le même avec un autre `{name}` :\n  {old} = {{..{old} {name}: {new}}}"
+                        ))
+                    }
+                    // `xs[0] = 5`.
+                    ExprKind::Index(obj, index) => {
+                        let (old, i) =
+                            (written_name(&obj).unwrap_or_else(|| "xs".into()), written(index.span).unwrap_or_else(|| "i".into()));
+                        let new = written_after(eq).unwrap_or_else(|| "value".into());
+                        d.help(t!(
+                            "a list or a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = set_at({old} {i} {new})    for a list\n  {old} = put({old} {i} {new})       for a dict",
+                            "une liste ou un dictionnaire ne se change pas sur place : donnez à son nom une nouvelle valeur, la même avec un autre élément :\n  {old} = set_at({old} {i} {new})    pour une liste\n  {old} = put({old} {i} {new})       pour un dictionnaire"
+                        ))
+                    }
                     _ => d.help(t!("to compare two values, use `==`", "pour comparer deux valeurs, utilisez `==`")),
                 };
                 return Err(d.boxed());
@@ -2602,6 +2628,8 @@ impl Parser {
             Tok::If => self.if_expr(false),
             Tok::Match => self.match_expr(),
             Tok::For => self.for_expr(),
+            Tok::While => self.while_expr(),
+            Tok::Return => self.return_expr(),
             Tok::Do if self.block_follows() => Err(self.lone_block()),
             Tok::Do => {
                 self.advance();
@@ -2739,7 +2767,7 @@ impl Parser {
             self.branch(kw.span, word)?
         } else {
             self.skip_newlines();
-            self.whole(|p| p.result())?
+            self.whole(|p| p.branch_on_line(action))?
         };
         if matches!(self.past_newlines(), Tok::Else) && (closed || self.else_is_mine(top)) {
             self.skip_newlines();
@@ -2784,7 +2812,7 @@ impl Parser {
             } else {
                 let below = matches!(self.raw(), Tok::Newline);
                 self.skip_newlines();
-                let e = self.result()?;
+                let e = self.branch_on_line(action)?;
                 if below {
                     self.layout.open_if = Some(e.span.end);
                 }
@@ -2802,6 +2830,19 @@ impl Parser {
         }
         let (yes, no) = if unless { (else_branch, then_branch) } else { (then_branch, else_branch) };
         Ok(Expr::new(ExprKind::If(Box::new(cond), Box::new(yes), Box::new(no)), span))
+    }
+
+    /// A branch written after `then`, `else` or `->`, without `end`. When
+    /// nothing uses its value (`gives`), it may give a value to a name:
+    /// `if x > max then max = x`, `Some(v) -> total += v`.
+    fn branch_on_line(&mut self, gives: bool) -> Fallible<Expr> {
+        let e = self.result()?;
+        if !gives || !matches!(self.raw(), Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq) {
+            return Ok(e);
+        }
+        let start = e.span;
+        let s = self.assignment(e)?;
+        Ok(Expr::new(ExprKind::Block(vec![s]), start.to(self.last)))
     }
 
     /// The error of an `if` whose value is used, without its `else`.
@@ -3035,7 +3076,7 @@ impl Parser {
             return Err(d);
         }
         self.advance();
-        let stmts = self.block(kw.span, "for")?;
+        let stmts = self.loop_body(kw.span, "for")?;
         let span = kw.span.to(self.last);
         let body = Expr::new(ExprKind::Block(stmts), span);
         let arity = params.len();
@@ -3049,6 +3090,96 @@ impl Parser {
         };
         let body = Expr::new(ExprKind::Lambda(Rc::new(def)), span);
         Ok(Expr::new(ExprKind::For(Box::new(list), Box::new(body)), span))
+    }
+
+    /// The body of a loop, after its `do`: the lines up to its `end`, or the
+    /// statement that follows on the same line when the loop is written on
+    /// one line (`for x in xs do print(x)`).
+    fn loop_body(&mut self, opener: Span, what: &str) -> Fallible<Vec<Stmt>> {
+        let one_line = self.on_one_line();
+        self.layout.loops.insert(opener.start, one_line);
+        if !one_line {
+            return self.block(opener, what);
+        }
+        let s = self.deeper(|p| p.nested(true, |p| p.stmt()))?;
+        let mut stmts = Vec::new();
+        push_stmt(&mut stmts, s)?;
+        Ok(stmts)
+    }
+
+    /// Is the loop being read written on one line, without `end`? Its body
+    /// starts right after `do`, and the line has no `end` for it: the loop
+    /// is then this one statement (`for x in xs do print(x)`).
+    fn on_one_line(&self) -> bool {
+        if matches!(self.raw(), Tok::Newline | Tok::Eof | Tok::End) {
+            return false;
+        }
+        // Brackets and blocks opened after `do`: their lines are part of the statement.
+        let (mut brackets, mut blocks) = (0usize, 0usize);
+        for (t, p) in self.toks.iter().zip(self.places.iter()).skip(self.pos) {
+            if p.first && brackets == 0 && blocks == 0 {
+                return true;
+            }
+            match t.tok {
+                Tok::Eof => return true,
+                Tok::LParen | Tok::LBracket | Tok::LBrace => brackets += 1,
+                // The bracket around the loop closes: the loop ends there.
+                Tok::RParen | Tok::RBracket | Tok::RBrace if brackets == 0 => return true,
+                Tok::RParen | Tok::RBracket | Tok::RBrace => brackets -= 1,
+                Tok::Do | Tok::Match if brackets == 0 => blocks += 1,
+                // An `end` on the line of the loop closes it.
+                Tok::End if brackets == 0 && blocks == 0 => return false,
+                Tok::End if brackets == 0 => blocks -= 1,
+                _ => {}
+            }
+        }
+        true
+    }
+
+    fn while_expr(&mut self) -> Fallible<Expr> {
+        let kw = self.advance();
+        let shape = || {
+            t!(
+                "a `while` loop is written:\n  while i < 10 do\n    i += 1\n  end",
+                "une boucle `while` s'écrit :\n  while i < 10 do\n    i += 1\n  end"
+            )
+        };
+        let no_do = std::mem::replace(&mut self.no_do, true);
+        let cond = self.whole(|p| p.expr());
+        self.no_do = no_do;
+        let cond = cond.map_err(|mut d| {
+            if d.code == "E001" && !d.incomplete {
+                d.helps.push(shape());
+            }
+            d
+        })?;
+        if !matches!(self.raw(), Tok::Do) {
+            let mut d = self.unexpected(t!("`do`", "`do`"));
+            d.helps.clear();
+            if matches!(self.peek(), Tok::Colon | Tok::LBrace) {
+                d.helps.push(t!(
+                    "the body of a loop starts with `do` and ends with `end`, not with `:` or braces",
+                    "le corps d'une boucle commence par `do` et finit par `end`, pas par `:` ni par des accolades"
+                ));
+            }
+            d.helps.push(shape());
+            return Err(d);
+        }
+        self.advance();
+        let stmts = self.loop_body(kw.span, "while")?;
+        let span = kw.span.to(self.last);
+        let body = Expr::new(ExprKind::Block(stmts), span);
+        Ok(Expr::new(ExprKind::While(Box::new(cond), Box::new(body)), span))
+    }
+
+    /// `return value`, or `return` alone at the end of a line.
+    fn return_expr(&mut self) -> Fallible<Expr> {
+        let kw = self.advance();
+        let alone =
+            matches!(self.raw(), Tok::Newline | Tok::Eof | Tok::End | Tok::Else | Tok::RParen | Tok::RBracket | Tok::RBrace | Tok::Comma);
+        let value = if alone { Expr::new(ExprKind::Unit, Span { start: kw.span.end, ..kw.span }) } else { self.expr()? };
+        let span = kw.span.to(self.last);
+        Ok(Expr::new(ExprKind::Return(Box::new(value)), span))
     }
 
     fn match_expr(&mut self) -> Fallible<Expr> {
@@ -3106,7 +3237,7 @@ impl Parser {
                 let arrow_line = line_of(p.last);
                 p.skip_newlines();
                 let next_line = line_of(p.toks[p.pos].span) > arrow_line;
-                let body = p.result()?;
+                let body = p.branch_on_line(true)?;
                 arms.push(Arm { pat, guard, body });
                 previous = Some((column, next_line));
                 match p.raw() {
@@ -3297,16 +3428,13 @@ impl Parser {
             Tok::Str(parts) => {
                 self.advance();
                 if !parts.iter().all(|p| matches!(p, StrPart::Lit(_))) {
-                    return Err(Diagnostic::error(
-                        "E001",
-                        t!("a pattern cannot contain `{{...}}`", "un motif ne peut pas contenir `{{...}}`"),
-                    )
-                    .at(span)
-                    .help(t!(
-                        "use a guard instead: `s if s == \"...\" -> ...`",
-                        "utilisez plutôt une condition : `s if s == \"...\" -> ...`"
-                    ))
-                    .boxed());
+                    return Err(Diagnostic::error("E001", template_in_pattern())
+                        .at(span)
+                        .help(t!(
+                            "use a guard instead: `s if s == \"...\" -> ...`",
+                            "utilisez plutôt une condition : `s if s == \"...\" -> ...`"
+                        ))
+                        .boxed());
                 }
                 PatKind::Text(Rc::from(parts.iter().map(|p| if let StrPart::Lit(s) = p { s.as_str() } else { "" }).collect::<String>()))
             }
@@ -3731,11 +3859,37 @@ fn missing_end(at: Span, opener: Span, what: &str) -> Box<Diagnostic> {
         .boxed()
 }
 
-pub fn immutable_help() -> String {
+/// The message for `"total: {x}"` written as a pattern.
+pub fn template_in_pattern() -> String {
+    t!("a pattern cannot contain `{{...}}`", "un motif ne peut pas contenir `{{...}}`")
+}
+
+/// A list or a record is not changed in place: its name gets a new value.
+pub fn in_place_help() -> String {
     t!(
-        "values never change in Rythme: give the new value a new name, like `total2 = total + 1`",
-        "les valeurs ne changent jamais en Rythme : donnez un nouveau nom à la nouvelle valeur, comme `total2 = total + 1`"
+        "a list or a record is not changed in place: give its name a new value, like\n  xs = set_at(xs 0 xs[0] + 1)\n  person = {{..person age: person.age + 1}}",
+        "une liste ou un enregistrement ne se change pas sur place : donnez une nouvelle valeur à son nom, comme\n  xs = set_at(xs 0 xs[0] + 1)\n  personne = {{..personne age: personne.age + 1}}"
     )
+}
+
+/// The text of a short piece of the program, on one line.
+fn written(span: Span) -> Option<String> {
+    let file = crate::source::get(span.file)?;
+    let text = file.text.get(span.start as usize..span.end as usize)?.trim();
+    (!text.is_empty() && text.len() <= 30 && !text.contains('\n')).then(|| text.to_string())
+}
+
+/// The name written there, when it is just a name.
+fn written_name(e: &Expr) -> Option<String> {
+    matches!(e.kind, ExprKind::Var(_)).then(|| written(e.span)).flatten()
+}
+
+/// What is written after the `=` at `eq`, to the end of its line.
+fn written_after(eq: Span) -> Option<String> {
+    let file = crate::source::get(eq.file)?;
+    let rest = file.text.get(eq.end as usize..)?.lines().next()?;
+    let rest = rest.split(" #").next().unwrap_or(rest).trim();
+    (!rest.is_empty() && rest.len() <= 30).then(|| rest.to_string())
 }
 
 fn capitalize(s: &str) -> String {

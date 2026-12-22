@@ -1,7 +1,7 @@
 # Rythme
 
 **Einfacher als Python, mit genau einer Schreibweise für jede Sache: eine
-rein funktionale Programmiersprache, mit Hilfe überall.**
+kleine Programmiersprache mit Hilfe überall.**
 Programme sind Dateien, die auf `.ry` enden. Der Interpreter ist in Rust geschrieben.
 
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
@@ -28,9 +28,9 @@ print("Hallo! In 10 Jahren: " + (alter + 10))   # Hallo! In 10 Jahren: 46
 
 if alter >= 18 then print("volljährig")         # volljährig
 
-for x in [1 2 3] do
-  print(x * 10)                                 # 10, dann 20, dann 30
-end
+summe = 0
+for x in [1 2 3] do summe += x                  # eine Schleife in einer Zeile braucht kein `end`
+print(summe)                                    # 6
 ```
 
 **3. Ausführen**: `rythme hallo.ry`. Wenn etwas nicht stimmt, sagt der Fehler wo, warum und wie man ihn behebt.
@@ -47,7 +47,7 @@ Website und ihr Playground
 gibt es auch auf Deutsch: <https://maxlestage.github.io/Rythme/de/>.
 
 ```rythme
-# Werte ändern sich nie. Alles ist eine Funktion.
+# Funktionen sind Werte: gib eine an eine andere, Schritt für Schritt.
 fn quadrat(x) = x * x
 
 [1 2 3 4]
@@ -59,9 +59,11 @@ fn quadrat(x) = x * x
 
 ## Warum Rythme?
 
-- **Einfacher als Python.** 16 Schlüsselwörter. Keine Klassen, kein `null`,
-  keine Exceptions, kein `while`, keine Mutation: weniger Begriffe zu
-  lernen, weniger Fehler zu suchen.
+- **Einfacher als Python.** 18 Schlüsselwörter. Keine Klassen, kein `null`,
+  keine Exceptions: weniger Begriffe zu lernen, weniger Fehler zu suchen.
+  Und was ein Anfänger erwartet, funktioniert: `summe = summe + 1` oder
+  `summe += 1` ändert einen Namen, `for` und `while` wiederholen, `return`
+  verlässt eine Funktion.
 - **Eine Schreibweise für jede Sache.** Ein Aufruf hat immer Klammern
   (`print("hallo")`), eine Funktion ohne Namen ist immer `fn(x) = x * 2`,
   ein Wert geht mit einer Kette (`xs.filter(is_even).sum`) oder mit `|>`
@@ -103,16 +105,14 @@ Fehler[E003]: unbekannter Name `altr`
 ```
 
 ```
-Fehler[E001]: `while` wird in Rythme nicht verwendet
- --> schleife.ry:1:1
+Fehler[E001]: `break` wird in Rythme nicht verwendet
+ --> schleife.ry:3:18
   |
-1 | while n > 0
-  | ^^^^^ kommt aus einer anderen Sprache
+3 |   if x > 10 then break
+  |                  ^^^^^ kommt aus einer anderen Sprache
   |
-  = Hilfe: Rythme hat kein `while`: durchlaufe eine Liste mit `for`, oder arbeite mit der ganzen Liste:
-        for i in 1..5 do print(i) end
-        [1 2 3] |> map(fn(x) = x * 2)
-      oder schreib eine rekursive Funktion. Siehe `rythme help functional`.
+  = Hilfe: Rythme hat kein `break`: sag in der Bedingung, wann die Schleife weiterläuft (`while not gefunden and i < n do`),
+      oder setz die Schleife in eine Funktion und verlasse sie mit `return`
   = mehr über diesen Fehler: `rythme explain E001`
 ```
 
@@ -147,7 +147,7 @@ Weitere Möglichkeiten in der [englischen README](README.md#install).
 | `rythme help [thema]`       | Hilfe zu einem Thema oder einer Funktion (`rythme help listen`) |
 | `rythme help --all`         | alle Befehle und Themen (`rythme help` allein: die kurze Hilfe) |
 | `rythme explain E003`       | einen Fehlercode erklären                         |
-| `rythme learn`              | ein Kurs in 12 kurzen Lektionen, sofort korrigiert |
+| `rythme learn`              | ein Kurs in 14 kurzen Lektionen, sofort korrigiert |
 | `rythme steps fib.ry "fib(4)"` | die Rechnung Schritt für Schritt              |
 | `rythme debug fib.ry`          | der Debugger: Haltepunkte, Zeile für Zeile, Werte |
 
@@ -168,11 +168,17 @@ sind zwei Zahlen). 3.0 hat die zweiten Schreibweisen aus Ruby entfernt: die
 Blöcke (`do |x| ... end`, `{ |x| ... }`), die Aufrufe ohne Klammern (`print
 "hallo"`), `unless` und `#{x}` in Texten. Jede ist jetzt ein Fehler (E028),
 der zeigt, was zu schreiben ist, und `rythme fix` schreibt ein Programm von
-2.x um. Ab 3.0 gilt: In allen Versionen 3.x (3.0, 3.1, 3.2...) läuft ein
+2.x um. 4.0 hat die Sprache näher an das gebracht, was ein Anfänger
+erwartet: ein Name kann einen neuen Wert bekommen (`summe += 1`), Schleifen
+ändern die Namen des Codes um sie herum, es gibt `while` und `return`, und
+eine Schleife in einer Zeile braucht kein `end`. Einige Programme von 3.x
+ändern ihre Bedeutung (ein Block, der den Namen des Codes um ihn herum
+wiederverwendete, ändert ihn jetzt): [`CHANGELOG.md`](CHANGELOG.md) nennt
+sie. Ab 4.0 gilt: In allen Versionen 4.x (4.0, 4.1, 4.2...) läuft ein
 Programm, das läuft, weiter, mit derselben Ausgabe (bei denselben Eingaben)
 und demselben Exit-Code; die Fehler- und Warnungscodes (`E003`, `W004`...)
 behalten ihre Bedeutung; was entfernt werden soll, gibt zuerst mindestens eine
-ganze Nebenversion lang eine Warnung und verschwindet erst in einer 4.0.
+ganze Nebenversion lang eine Warnung und verschwindet erst in einer 5.0.
 Ändern können sich der Wortlaut der Meldungen, die Geschwindigkeit und neue
 Warnungen von `rythme check`. Die Einzelheiten stehen im [englischen
 README](README.md#stability-promise), der Inhalt jeder Version in

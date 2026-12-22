@@ -1,8 +1,8 @@
 [package]
 name = "rythme"
-version = "3.0.1"
+version = "4.0.0"
 edition = "2021"
-description = "Rythme: a simple, purely functional programming language with help everywhere."
+description = "Rythme: a simple programming language with help everywhere."
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/maxlestage/Rythme"
@@ -31,7 +31,7 @@ path = "src/main.rs"
 
 [dependencies]
 # The `t!` macro: each message in every language of src/i18n/ (no dependency).
-rythme-macros = { path = "macros", version = "3.0.1" }
+rythme-macros = { path = "macros", version = "4.0.0" }
 
 [features]
 # Only English and French compiled in; the catalogs of the other languages are

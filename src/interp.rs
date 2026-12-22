@@ -504,7 +504,7 @@ impl Interp {
     /// Evaluates the body of a test (like a function body: `?` is allowed).
     pub fn eval_test(&mut self, test: &TestCase) -> Fallible<Value> {
         let known = |s: Sym| self.globals.contains_key(&s);
-        let code = compile::top_known(&test.body, &test.names, false, &known);
+        let code = compile::test_known(&test.body, &test.names, &known);
         let base = self.stack.len();
         let r = self.run_top(&code.code, Vec::new(), code.span, true);
         self.end_top(base);
@@ -963,7 +963,7 @@ pub(crate) fn too_deep(depth: usize, span: Span) -> Box<Diagnostic> {
 }
 
 #[inline(never)]
-fn out_of_steps(span: Span) -> Box<Diagnostic> {
+pub(crate) fn out_of_steps(span: Span) -> Box<Diagnostic> {
     Diagnostic::error(
         "",
         t!(

@@ -13,6 +13,9 @@ plums: 7
   1  2  3  4  5
   2  4  6  8 10
   3  6  9 12 15
+17 letters, the longest word is cheese
+27 reaches 1 in 111 steps
+Some("pears")
 [1 4 9 16 25]
 [{name: "Ada" century: 19} {name: "Alan" century: 20} {name: "Grace" century: 20}]
 [[1 -2] [3 4]] [-1 -2]

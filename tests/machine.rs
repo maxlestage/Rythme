@@ -491,7 +491,6 @@ const FIXED: &[(&str, &str)] = &[
     ("print(1 <> 2)\n", "print(1 != 2)\n"),
     ("let x = 1\nvar y = 2\nconst z = 3\nprint(x + y + z)\n", "x = 1\ny = 2\nz = 3\nprint(x + y + z)\n"),
     ("def double(x)\n  x * 2\nend\nprint(double(2))\n", "fn double(x)\n  x * 2\nend\nprint(double(2))\n"),
-    ("fn f(x)\n  return x + 1\nend\nprint(f(1))\n", "fn f(x)\n  x + 1\nend\nprint(f(1))\n"),
     ("x = 3\nprint(x > 2 ? \"big\" : \"small\")\n", "x = 3\nprint(if x > 2 then \"big\" else \"small\")\n"),
     (
         "x = 3\ny = if x > 2 then 1 elif x > 1 then 2 else 3\nprint(y)\n",
@@ -528,8 +527,10 @@ const FIXED: &[(&str, &str)] = &[
 const HINTS: &[(&str, &str)] = &[
     ("print(\"a\", end=\"\")\n", "Rythme has no named arguments (`name=value`)"),
     ("print(round(2.5, digits=1))\n", "Rythme has no named arguments (`name=value`)"),
-    ("n = 0\nn = n + 1\n", "here: `new_n = ...`, then use `new_n`"),
-    ("total = 0\ntotal += 5\n", "here: `new_total = total + 5`, then use `new_total`"),
+    ("n = 0\nfn up()\n  n = n + 1\nend\nup()\n", "a function gives the new value back, and the code that calls it keeps it"),
+    ("xs = [1]\nxs[0] = 2\n", "xs = set_at(xs 0 2)"),
+    ("p = {age: 1}\np.age = 2\n", "p = {..p age: 2}"),
+    ("for x in [1] do\n  break\nend\n", "leave it with `return`"),
     ("print(yield)\n", "Rythme has no generators"),
     ("x = 1\ncase x\nwhen 1 then 2\nend\n", "use `match`"),
     ("print(\"%d items\" % 3)\n", "to put values in a text, use braces"),

@@ -134,21 +134,26 @@ fn the_course_corrects_what_is_typed() {
         rythme::io::take_captured()
     };
     let out = play("print(\"Bob\")\n12 * 11\nprint(12 * 11)\nprint(144)\nq\n", 1);
-    for part in ["Bob\n✓", "Try again.", "Not yet: it should show `144`.", "144\n✓", "── 3/12"] {
+    for part in ["Bob\n✓", "Try again.", "Not yet: it should show `144`.", "144\n✓", "── 3/14"] {
         assert!(out.contains(part), "{part}:\n{out}");
     }
-    assert!(!out.contains("── 4/12"), "{out}");
+    assert!(!out.contains("── 4/14"), "{out}");
     // A block, up to its `end`; [Enter] alone shows the answer.
-    let out = play("if n > 5 then\nprint(\"big\")\nend\n\nq\n", 5);
+    let out = play("if n > 5 then\nprint(\"big\")\nend\n\nq\n", 6);
     assert!(out.contains("big\n✓") && out.contains("One answer:") && out.contains("print(marks.sum)"), "{out}");
+    // A new value, or a loop, then what shows it: the answer is the lines together.
+    let out = play("lives -= 1\nprint(lives)\nq\n", 4);
+    assert!(out.contains("2\n✓") && out.contains("── 5/14"), "{out}");
+    let out = play("while n < 100 do n *= 2\nprint(n)\nwhile n < 100 do\nn = n * 2\nend\nprint(n)\nq\n", 9);
+    assert!(out.contains("128\n✓") && out.contains("── 10/14"), "{out}");
 }
 
 #[test]
 fn rythme_learn_prints_the_course_without_a_terminal() {
     let r = rythme(&["learn"]);
-    assert!(r.code == 0 && r.stdout.contains("── 1/12 · Show something ──") && r.stdout.contains("print(12 * 12)"), "{}", r.stdout);
-    let r = rythme(&["learn", "12"]);
-    assert!(!r.stdout.contains("── 1/12") && r.stdout.contains("── 12/12"), "{}", r.stdout);
+    assert!(r.code == 0 && r.stdout.contains("── 1/14 · Show something ──") && r.stdout.contains("print(12 * 12)"), "{}", r.stdout);
+    let r = rythme(&["learn", "14"]);
+    assert!(!r.stdout.contains("── 1/14") && r.stdout.contains("── 14/14"), "{}", r.stdout);
     let r = rythme(&["learn", "99"]);
     assert_eq!(r.code, 2);
 }

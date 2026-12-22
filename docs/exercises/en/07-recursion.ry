@@ -1,6 +1,6 @@
 # Exercise 07 · Recursion  ★★☆
 #
-# Rythme has no `while`: to repeat, a function calls itself. Every recursive
+# To repeat without a loop, a function calls itself. Every recursive
 # function needs a base case, which stops, and a recursive case, which
 # brings the problem closer to the base case:
 #   fn countdown(0) = "liftoff!"

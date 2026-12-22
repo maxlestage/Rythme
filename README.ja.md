@@ -1,6 +1,6 @@
 # Rythme
 
-**Python よりシンプルで、それぞれのことの書き方は 1 つだけ：どこにでもヘルプがある純粋関数型プログラミング言語。**
+**Python よりシンプルで、それぞれのことの書き方は 1 つだけ：どこにでもヘルプがある小さなプログラミング言語。**
 プログラムは `.ry` で終わるファイルです。インタープリターは Rust で書かれています。
 
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md)*
@@ -27,9 +27,9 @@ print("こんにちは！10 年後：" + (age + 10))   # こんにちは！10 �
 
 if age >= 18 then print("成人")               # 成人
 
-for x in [1 2 3] do
-  print(x * 10)                               # 10、次に 20、次に 30
-end
+total = 0
+for x in [1 2 3] do total += x                # 1 行のループに `end` は要らない
+print(total)                                  # 6
 ```
 
 **3. 実行する**：`rythme hello.ry`。何かがおかしければ、エラーが場所と理由と直し方を教えてくれます。
@@ -41,7 +41,7 @@ end
 この README は概要です。Rythme のメッセージ、ヘルプ、エラーの説明は日本語でも読めます（`--lang ja`）。[教師向けガイド](docs/teaching.ja.md)も日本語版があります。完全な[リファレンスマニュアル](docs/reference.md)は英語版とフランス語版です。Web サイトとプレイグラウンドも日本語で使えます：<https://maxlestage.github.io/Rythme/ja/>。
 
 ```rythme
-# 値は決して変わらない。すべてが関数。
+# 関数は値：別の関数に渡して、1 ステップずつ進める。
 fn square(x) = x * x
 
 [1 2 3 4]
@@ -53,7 +53,7 @@ fn square(x) = x * x
 
 ## なぜ Rythme？
 
-- **Python よりシンプル。** キーワードは 16 個。クラスも `null` も例外も `while` もミューテーションもありません：覚える概念も、探すバグも少なくなります。
+- **Python よりシンプル。** キーワードは 18 個。クラスも `null` も例外もありません：覚える概念も、探すバグも少なくなります。そして、初心者が期待するものはそのまま動きます：`total = total + 1` や `total += 1` は名前を変え、`for` と `while` は繰り返し、`return` は関数を抜けます。
 - **それぞれのことの書き方は 1 つだけ。** 呼び出しには必ず括弧を付け（`print("hello")`）、名前のない関数はいつも `fn(x) = x * 2`、値はチェーン（`xs.filter(is_even).sum`）か `|>` で 1 行に 1 ステップずつ渡し、ループは `for x in xs do ... end` です。他の人のコードで読むものは、あなたが学んだものと同じです。
 - **Ruby から来ても簡単。** 自分で作る質問のための `?` で終わる名前（`fn adult?(p) = ...`）、シンボル（`:ok`）、`do ... end`。`rythme help ruby` で Ruby で知っている書き方の Rythme での書き方がわかります。Ruby の習慣（`xs.each do |x|`、`unless`、`"#{name}"`）には何を書けばよいかを示すエラーが出て、`rythme fix` が書き直してくれます。
 - **REBOL のように少ない単語で。** 1 つの単語でファイルや Web ページを読み（`read("notes.txt")`、`read("https://example.com")`）、`write_file` で書き戻します。`rythme help rebol` で同じところと違うところがわかります。カンマも不要です：`[1 2 3]`、`f(a b)`、`{name: "Ada" age: 36}`。
@@ -74,16 +74,14 @@ fn square(x) = x * x
 ```
 
 ```
-エラー[E001]: `while` は Rythme では使わない
- --> loop.ry:1:1
+エラー[E001]: `break` は Rythme では使わない
+ --> loop.ry:3:18
   |
-1 | while n > 0
-  | ^^^^^ 別の言語のもの
+3 |   if x > 10 then break
+  |                  ^^^^^ 別の言語のもの
   |
-  = ヘルプ: Rythme に `while` はない。`for` でリストをたどるか、リスト全体を処理する：
-        for i in 1..5 do print(i) end
-        [1 2 3] |> map(fn(x) = x * 2)
-      または再帰関数を書く。`rythme help functional` を参照。
+  = ヘルプ: Rythme に `break` はない：ループを続ける場合を条件に書く（`while not found and i < n do`）か、
+      ループを関数に入れて `return` で抜ける
   = このエラーについて詳しく：`rythme explain E001`
 ```
 
@@ -120,7 +118,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme help [トピック]`    | トピックや関数のヘルプ（`rythme help リスト`）   |
 | `rythme help --all`         | すべてのコマンドとトピック（`rythme help` だけなら短いヘルプ） |
 | `rythme explain E003`       | エラーコードを説明する                           |
-| `rythme learn`              | 12 の短いレッスンのコース。その場で答え合わせ    |
+| `rythme learn`              | 14 の短いレッスンのコース。その場で答え合わせ    |
 | `rythme steps fib.ry "fib(4)"` | 計算を 1 ステップずつ表示する                 |
 | `rythme debug fib.ry`          | デバッガー：ブレークポイント、1 行ずつの実行、値 |
 
@@ -128,7 +126,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 
 ## 安定性の約束
 
-Rythme は[セマンティックバージョニング](https://semver.org/lang/ja/)に従います。2.0 では関数の 2 つ目の名前を取り除きました（`rythme fix` が 1.x のプログラムを書き直します）。2.1 と 2.2 でこの単純化を終えました：値は書いたとおりに表示され（`[1 2]`、`[1, 2]` ではない）、`for` がキーワードになり、括弧の中では空白が値を区切ります（`[1 -2]` は 2 つの数）。3.0 では Ruby から来た 2 つ目の書き方、つまりブロック（`do |x| ... end`、`{ |x| ... }`）、括弧なしの呼び出し（`print "hello"`）、`unless`、テキストの中の `#{x}` を取り除きました。どれも何を書けばよいかを示すエラー（E028）になり、`rythme fix` が 2.x のプログラムを書き直します。3.0 以降の 3.x のすべてのバージョン（3.0、3.1、3.2 など）で：動くプログラムは同じ出力（入力が同じなら）と同じ終了コードで動き続けます。エラーと警告のコード（`E003`、`W004` など）の意味は変わりません。取り除く機能には、少なくともマイナーバージョン 1 つの間、先に警告が出され、取り除かれるのは 4.0 だけです。変わりうるのは、メッセージの言い回し、性能、`rythme check` の新しい警告です。詳しくは[英語の README](README.md#stability-promise)を、各バージョンの内容は [`CHANGELOG.md`](CHANGELOG.md) を参照してください。
+Rythme は[セマンティックバージョニング](https://semver.org/lang/ja/)に従います。2.0 では関数の 2 つ目の名前を取り除きました（`rythme fix` が 1.x のプログラムを書き直します）。2.1 と 2.2 でこの単純化を終えました：値は書いたとおりに表示され（`[1 2]`、`[1, 2]` ではない）、`for` がキーワードになり、括弧の中では空白が値を区切ります（`[1 -2]` は 2 つの数）。3.0 では Ruby から来た 2 つ目の書き方、つまりブロック（`do |x| ... end`、`{ |x| ... }`）、括弧なしの呼び出し（`print "hello"`）、`unless`、テキストの中の `#{x}` を取り除きました。どれも何を書けばよいかを示すエラー（E028）になり、`rythme fix` が 2.x のプログラムを書き直します。4.0 では、言語を初心者が期待するものに近づけました：名前に新しい値を与えられ（`total += 1`）、ループは周りのコードの名前を変更し、`while` と `return` があり、1 行のループに `end` は要りません。3.x のプログラムの一部は意味が変わります（周りのコードの名前をもう一度使っていたブロックは、今はその名前を変更します）：[`CHANGELOG.md`](CHANGELOG.md) に一覧があります。4.0 以降の 4.x のすべてのバージョン（4.0、4.1、4.2 など）で：動くプログラムは同じ出力（入力が同じなら）と同じ終了コードで動き続けます。エラーと警告のコード（`E003`、`W004` など）の意味は変わりません。取り除く機能には、少なくともマイナーバージョン 1 つの間、先に警告が出され、取り除かれるのは 5.0 だけです。変わりうるのは、メッセージの言い回し、性能、`rythme check` の新しい警告です。詳しくは[英語の README](README.md#stability-promise)を、各バージョンの内容は [`CHANGELOG.md`](CHANGELOG.md) を参照してください。
 
 ## ライセンス
 

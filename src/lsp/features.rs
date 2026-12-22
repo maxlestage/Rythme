@@ -609,6 +609,12 @@ fn snippets() -> Vec<(&'static str, &'static str, String, String)> {
             t!("go through a list, a dict or a set", "parcourir une liste, un dictionnaire ou un ensemble"),
         ),
         (
+            "while … do … end",
+            "while",
+            format!("while ${{1:{condition}}} do\n\t$0\nend"),
+            t!("repeat while a condition is true", "répéter tant qu'une condition est vraie"),
+        ),
+        (
             "test \"…\" = …",
             "test",
             format!("test \"${{1:{what}}}\" = assert_eq(${{2:{actual}}}, ${{0:{expected}}})"),
@@ -637,21 +643,6 @@ fn snippets() -> Vec<(&'static str, &'static str, String, String)> {
             t!("your own type", "votre propre type"),
         ),
         ("do … end", "do", "do\n\t$0\nend".to_string(), t!("several steps inside an expression", "plusieurs étapes dans une expression")),
-        (
-            "do |x| … end",
-            "do",
-            "do |${1:x}|\n\t$0\nend".to_string(),
-            t!(
-                "a block: a function given as the last argument of a call",
-                "un bloc : une fonction donnée comme dernier argument d'un appel"
-            ),
-        ),
-        (
-            "unless … then … else",
-            "unless",
-            format!("unless ${{1:{condition}}} then ${{2:{value}}} else ${{0:{other}}}"),
-            t!("the opposite of `if`", "le contraire de `if`"),
-        ),
         (
             "use …",
             "use",

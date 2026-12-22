@@ -22,10 +22,14 @@ and this manual has a bug.
 first to remove things: old names of functions (see
 [6](#6-standard-library)). Rythme 3.0 removed the second ways of writing
 the same thing, taken from Ruby, so that each thing has one way to be
-written (error E028, see [5.6](#56-error-and-warning-codes)). What this
+written (error E028, see [5.6](#56-error-and-warning-codes)). Rythme 4.0
+made the language closer to what a beginner expects: a name can be given a
+new value ([4.2](#42-giving-a-name-a-new-value)), loops change the names
+around them, and `while` and `return` exist
+([3.18](#318-repeating-while), [3.19](#319-leaving-a-function-return)). What this
 manual describes (the syntax, the values, the rules of evaluation, the
 built-in functions, the error and warning codes, `rythme.toml` and the
-commands) holds for every 3.x version, as the [stability
+commands) holds for every 4.x version, as the [stability
 promise](../README.md#stability-promise) says: later versions add to it,
 and anything to be removed first gives a warning for a whole minor version.
 The wording of the messages shown in the examples may still improve; their
@@ -170,11 +174,11 @@ Some(10) None
 
 ### 1.5 Keywords and reserved words
 
-Rythme has 16 keywords:
+Rythme has 18 keywords:
 
 ```text
-and  do  else  end  false  fn  for  if  match  not  or  test  then  true  type
-use
+and  do  else  end  false  fn  for  if  match  not  or  return  test  then
+true  type  use  while
 ```
 
 They cannot be used as names. They can be used as **field names**, after a dot
@@ -197,8 +201,8 @@ as a name is an error (E001) whose message explains how to do the same thing
 in Rythme. Like keywords, they are allowed as field names.
 
 ```text
-while  return  break  continue  let  var  const  def  function  class  elif
-elsif  import  try  catch  except  raise  throw  null  nil  lambda  switch
+break  continue  let  var  const  def  function  class  elif  elsif  import
+try  catch  except  raise  throw  null  nil  lambda  switch
 ```
 
 ### 1.6 Numbers
@@ -291,11 +295,11 @@ Ada, 42, #{name}
 
 ```text
 +  -  *  /  //  %  **  ==  !=  <  <=  >  >=  |>  ..  .  ,  :  =  ->  ?  |
-(  )  [  ]  {  }  ;
++=  -=  *=  /=  (  )  [  ]  {  }  ;
 ```
 
 Some symbols of other languages are recognized only to explain what to write
-instead, and are always errors: `=>`, `+=`, `-=`, `*=`, `/=`, `++`, `&&`,
+instead, and are always errors: `=>`, `++`, `&&`,
 `||`, `!` (alone), `&`, `...`, `'`, `` ` ``, `^`, `$`, and typographic quotes.
 
 Characters often copied from a document or a web page are errors too
@@ -1181,7 +1185,10 @@ end
 ```
 
 The condition must be a Bool (E005). Only the chosen branch is evaluated.
-On one line, each branch is a single expression. When a branch starts on
+On one line, each branch is a single expression; when the `if` is a
+statement, a branch may also give a value to a name
+(`if x > best then best = x`, see
+[4.2](#42-giving-a-name-a-new-value)). When a branch starts on
 the line after `then` or `else`, the branches hold statements, like a block
 ([3.11](#311-blocks-and-do)), and one `end` closes the whole chain. The value
 of the `if` is the value of the chosen branch.
@@ -1490,16 +1497,18 @@ Patterns are also used in definitions (`[a b] = list`, see
 
 A **block** is a sequence of statements, one per line, closed by `end`. The
 body of a function written on several lines, the body of a `test` written on
-several lines, the body of a `for` ([3.17](#317-going-through-a-list-for))
-and `do ... end` are blocks. A statement is a definition
-(`pattern = expression`, a local `fn`) or an expression.
+several lines, the body of a `for` or of a `while` written on several lines
+([3.17](#317-going-through-a-list-for)) and `do ... end` are blocks. A
+statement gives a value to names (`pattern = expression`,
+`name += expression`), defines a local `fn`, or is an expression.
 
 - The value of a block is the value of its **last statement**, when it is an
   expression. When the last statement is a definition, or the block is empty,
   the value is `()`.
 - An expression statement that is not the last one must have an effect: it
-  must call a function (or use `?`). Otherwise its value would be lost, and
-  this is error E024.
+  must call a function, use `?` or `return`, loop, or give a new value to a
+  name of the code around it. Otherwise its value would be lost, and this
+  is error E024.
 - `do ... end` is an expression: a block written anywhere a value is
   expected. It opens a new scope (see [4.3](#43-scopes-and-shadowing)). It
   may be written on one line: `do 1 + 1 end`.
@@ -1758,14 +1767,21 @@ end
 ```
 
 `for x in xs do ... end` runs its body once for each element of `xs`, in
-order, for what the body does: printing, writing a file, drawing. It is the
-loop of Rythme: `each(xs f)` ([6](#6-standard-library)) does the same for a
-function `f` already written. Nothing changes outside the loop, a name given
-a value in the body belongs to the body, and the loop gives `()`, like
-`each`. To compute a
-value from a list, use `map`, `filter`, `fold` or `sum`; to stop before the
-end, `find`, `take_while` or a recursive function. There is no `while`, no
-`break` and no `continue` (E001 explains what to write instead).
+order: `each(xs f)` ([6](#6-standard-library)) does the same for a function
+`f` already written. The loop gives `()`.
+
+The body runs **in the code the loop is written in**: it reads the names
+around the loop, and it may give them new values
+([4.2](#42-giving-a-name-a-new-value)). A name first given a value in the
+body, like the names after `for`, belongs to the body: it is new at each
+turn and gone after the loop. `return` ([3.19](#319-leaving-a-function-return))
+and `?` in the body leave the function the loop is in. What the loop goes
+through is computed once, before the first turn.
+
+To compute a value from a whole list, `map`, `filter`, `fold` or `sum` are
+often shorter than a loop; to stop before the end, `find`, `take_while`, or
+a `return` in a function. There is no `break` and no `continue` (E001
+explains what to write instead).
 
 - What follows `for` is a pattern, as for the parameters of a function
   ([3.10](#310-match-and-patterns)): `for [i x] in enumerate(xs)` takes each
@@ -1775,23 +1791,32 @@ end, `find`, `take_while` or a recursive function. There is no `while`, no
   ([2.15](#215-dict-and-set)). A dict gives two names, the key and the value
   (`for key value in ages`), in the order of its keys; a set gives its
   elements in order.
-- The body is a block ([3.11](#311-blocks-and-do)) closed by `end`; it may
-  be written on one line: `for x in xs do print(x) end`.
+- The body is a block ([3.11](#311-blocks-and-do)) closed by `end`. **On
+  one line, `end` is not needed**: when a statement follows `do` on the same
+  line, the loop is that one statement (`for x in xs do print(x)`), and the
+  next line is not part of it. (`for x in xs do print(x) end`, with its
+  `end` on the same line, is accepted too.)
 - `in` means something only there: elsewhere it is a name like any other.
 
 ```rythme
 for x in [3 1 2] do
   print("item {x}")
 end
-for [i name] in enumerate(["Ada" "Alan"]) do print("{i}: {name}") end
+for [i name] in enumerate(["Ada" "Alan"]) do print("{i}: {name}")
 people = [{name: "Ada" age: 36} {name: "Alan" age: 41}]
-for {name age} in people do
-  print("{name} is {age}")
+oldest = people[0]
+for person in people do
+  if person.age > oldest.age then
+    oldest = person
+  end
 end
-for name age in dict([["Ada" 36] ["Alan" 41]]) do print(name age) end
+print("the oldest is {oldest.name}")
+for name age in dict([["Ada" 36] ["Alan" 41]]) do print(name age)
+total = 0
 for row in 1..3 do
-  print(map(1..3 fn(col) = row * col))
+  for col in 1..3 do total += row * col
 end
+print(total)
 ```
 
 ```text
@@ -1800,13 +1825,10 @@ item 1
 item 2
 0: Ada
 1: Alan
-Ada is 36
-Alan is 41
+the oldest is Alan
 Ada 36
 Alan 41
-[1 2 3]
-[2 4 6]
-[3 6 9]
+36
 ```
 
 The errors say what to write: `for x in 5` is error E005 (the loop goes
@@ -1814,18 +1836,94 @@ through a list, a dict or a set), two names on a list or one on a dict are
 E004, and a missing `in` or `do` is E001, with the shape of a loop:
 
 ```rythme
-for x in 5 do print(x) end
+for x in 5 do print(x)
 ```
 
 ```text
 error[E005]: `for` goes through a list, a dict or a set, but got Int 5
  --> loop.ry:1:10
   |
-1 | for x in 5 do print(x) end
+1 | for x in 5 do print(x)
   |          ^ not a list
   |
   = help: a loop is written `for x in list do ... end`; `for i in 1..5 do ... end` counts from 1 to 5
   = more about this error: `rythme explain E005`
+```
+
+### 3.18 Repeating: `while`
+
+```text
+while condition do
+  statements
+end
+```
+
+`while condition do ... end` computes the condition; while it is `true`, it
+runs its body and starts again. Like `for`, it runs in the code it is
+written in, gives `()`, and is complete without `end` when its body follows
+`do` on the same line. The condition must be `true` or `false` (E005). A
+loop whose body changes nothing the condition reads never ends: stop the
+program with Ctrl+C (in the playground, with the **Stop** button).
+
+```rythme
+n = 27
+steps = 0
+while n != 1 do
+  n = if n % 2 == 0 then n // 2 else 3 * n + 1
+  steps += 1
+end
+print("{steps} steps")
+power = 1
+while power < 1000 do power *= 2
+print(power)
+```
+
+```text
+111 steps
+1024
+```
+
+### 3.19 Leaving a function: `return`
+
+The value of a function is the value of its last line ([4.5](#45-functions)):
+most functions need no `return`. `return value` leaves the function at
+once, with this value, from anywhere in its body: a branch of an `if`, a
+loop. `return` alone gives `()`. It leaves the function it is written in (an
+anonymous function, when it is in one), and it is only allowed inside a
+function or a test (E016).
+
+```rythme
+fn index_of_first_negative(xs)
+  for [i x] in enumerate(xs) do
+    if x < 0 then return i
+  end
+  -1
+end
+fn describe(n)
+  if n < 0 then return "negative"
+  if n == 0 then return "zero"
+  "positive"
+end
+print(index_of_first_negative([3 -1 -2]) index_of_first_negative([]) describe(0))
+```
+
+```text
+1 -1 zero
+```
+
+```rythme
+return 1
+```
+
+```text
+error[E016]: `return` can only be used inside a function
+ --> return.ry:1:1
+  |
+1 | return 1
+  | ^^^^^^^^
+  |
+  = help: outside of a function, the code runs to its last line: put what follows in an `if`
+  = more about this error: `rythme explain E016`
 ```
 
 ---
@@ -1887,45 +1985,177 @@ error[E001]: a record pattern cannot give a name to the other fields
   = more about this error: `rythme explain E001`
 ```
 
-### 4.2 Names never change
+### 4.2 Giving a name a new value
 
-A name means one value for its whole scope: defining it again in the same
-scope is error E011, found before the program runs. `x += 1` and similar
-forms are errors too (E011). Give the new value a new name.
+`name = expression`, for a name that already has a value, gives it a new
+one: the expression is computed first (it may read the old value), then the
+name means the new value. `name += expression` is `name = name + expression`,
+and `-=`, `*=`, `/=` work the same way. A pattern gives new values to those
+of its names that have one: `[a b] = [b a]` swaps `a` and `b`.
 
 ```rythme
 total = 1
 total = total + 1
+total += 10
+total *= 2
+name = "Ada"
+name += " Lovelace"
+[a b] = [1 2]
+[a b] = [b a]
+print(total name a b)
 ```
 
 ```text
-error[E011]: `total` is already defined
- --> 41-redefine.ry:2:1
+24 Ada Lovelace 2 1
+```
+
+On one line, a branch of an `if` that is a statement, and a case of a
+`match`, may give a value to a name:
+
+```rythme
+best = 0
+evens = 0
+for x in [3 8 5] do
+  if x > best then best = x
+  match x % 2
+    0 -> evens += 1
+    _ -> ()
+  end
+end
+print(best evens)
+```
+
+```text
+8 1
+```
+
+**Values themselves never change.** A list, a record or a dict is never
+changed in place: `push(xs 4)` gives a new list, and `xs` stays as it is
+until the name is given the new list. Another name for the old value keeps
+it, so that a value given to a function, or kept in a list, is never changed
+behind your back.
+
+```rythme
+xs = [1 2]
+ys = xs
+xs = push(xs 3)
+print(xs ys)
+```
+
+```text
+[1 2 3] [1 2]
+```
+
+```rythme
+xs = [1 2]
+xs[0] = 9
+```
+
+```text
+error[E001]: cannot give a value to this
+ --> 41-in-place.ry:2:1
   |
-2 | total = total + 1
-  | ^^^^^ defined again here
+2 | xs[0] = 9
+  | ^^^^^ this is not a name
   |
-1 | total = 1
-  | ----- first defined here
+2 | xs[0] = 9
+  |       - `=` gives a name to a value
   |
-  = help: values never change in Rythme: give the new value a new name, like `total2 = total + 1`
-  = help: here: `new_total = ...`, then use `new_total`; to repeat a step, use `fold`, `map` or a recursive function
+  = help: a list or a dict is not changed in place: give its name a new one, the same with another element:
+        xs = set_at(xs 0 9)    for a list
+        xs = put(xs 0 9)       for a dict
+  = more about this error: `rythme explain E001`
+```
+
+**A function cannot change a name defined outside of it.** In a function
+(named or anonymous) and in a test, `name = expression` gives a new value
+to a name of this function (a parameter, or a name it has given a value
+to), or else makes a new name that belongs to it: what a function does to
+its names stays inside it. To change a name of the code
+that calls it, a function gives the new value back, and the caller keeps it.
+Writing `score = score + 1` in a function, for a `score` of outside, is
+error E011, found before the program runs:
+
+```rythme
+score = 0
+fn hit()
+  score = score + 1
+end
+hit()
+```
+
+```text
+error[E011]: `score` is defined outside of this function, which cannot change it
+ --> 41-outside.ry:3:3
+  |
+3 |   score = score + 1
+  |   ^^^^^ changed here
+  |
+1 | score = 0
+  | ----- defined here
+  |
+  = help: a function gives the new value back, and the code that calls it keeps it:
+        score = f(score)
+      A loop (`for`, `while`) does change the names of the code it is in.
   = more about this error: `rythme explain E011`
 ```
 
-In the REPL, names can be defined again (see [7.2](#72-the-interactive-mode-repl)).
+```rythme
+score = 0
+fn hit(score) = score + 1
+score = hit(score)
+score = hit(score)
+print(score)
+```
+
+```text
+2
+```
+
+A function reads the names of the top level **when it runs**: it sees the
+values they have then. An anonymous function made inside a function keeps
+the values that the names of that function had **when it was made**: a
+later change of these names does not change what it sees.
+
+```rythme
+factor = 2
+fn scale(x) = x * factor
+factor = 10
+print(scale(4))
+fn make()
+  n = 1
+  get = fn() = n
+  n = 2
+  [get() n]
+end
+print(make())
+```
+
+```text
+40
+[1 2]
+```
+
+A function, a type, a constructor and a used file keep their names: giving
+a value to the name of a function of the same scope is E011.
 
 ### 4.3 Scopes and shadowing
 
 A scope is: the top level of a file; one definition of a function (its
 parameters and the statements of its body share a single scope); each `do`
-block; each `match` case; each anonymous function.
+block, each branch of an `if` on several lines, each body of a loop; each
+`match` case; each anonymous function.
 
-- Inside one scope, a name is defined only once (E011), and a pattern cannot
-  bind the same name twice (E011).
-- An inner scope **may reuse a name** of an outer scope, which then hides the
-  outer one: a parameter may have the name of a top-level value, a `do` block
-  may define a name that exists outside.
+- `name = value` gives a new value to the name when the same function (or,
+  outside of functions, the top level) already has it, in this scope or in
+  a scope around it; otherwise it makes a new name, which belongs to the
+  scope it is written in and is gone at its end.
+- A function is a border: its parameters and the names it makes are its
+  own. They **may reuse a name** of the outside, which then hides the outer
+  one in the function: a parameter may have the name of a top-level value.
+  The names of a pattern of `match` and the names of a `for` are always new
+  too.
+- A pattern cannot bind the same name twice (E011).
 - A local name may hide a built-in function silently; a top-level definition
   that hides a built-in function gives warning W003.
 - The names brought in by `use "file.ry"` count as top-level names:
@@ -1938,8 +2168,9 @@ fn times_ten(x) = x * 10     # a parameter may reuse an outer name
 fn g(n)
   y = n + 1
   z = do
-    y = 100                  # a nested block may reuse a name
-    y + 1
+    y = 100                  # `y` exists in `g`: it gets a new value
+    w = 5                    # `w` is new: it belongs to this block
+    y + w
   end
   [y z]
 end
@@ -1947,7 +2178,7 @@ print(x times_ten(2) g(1))
 ```
 
 ```text
-1 20 [2 101]
+1 20 [100 105]
 ```
 
 ### 4.4 The order of the top level
@@ -2992,9 +3223,10 @@ The checker finds:
 - wrong numbers of arguments to functions and constructors known by name,
   and constructor patterns with the wrong number of fields (E004);
 - calls of things that are not functions: `None()`, `2(x + 1)` (E009);
-- names, types, constructors and fields defined twice, and names bound twice
-  in one pattern (E011);
-- `?` outside a function (E016);
+- functions, types, constructors and fields defined twice, names bound
+  twice in one pattern, and a function that changes a name defined outside
+  of it (E011);
+- `?` or `return` outside a function (E016);
 - the ways of writing removed in Rythme 3.0 (E028);
 - lines whose value is lost (E024), `_` used as a value and alternatives that
   bind names (E001);
@@ -3027,7 +3259,7 @@ fn main()
   total = area(2)
   print(totl)
 end
-x = 1
+fn x() = 1
 x = 2
 ```
 
@@ -3070,10 +3302,10 @@ error[E011]: `x` is already defined
 7 | x = 2
   | ^ defined again here
   |
-6 | x = 1
-  | - first defined here
+6 | fn x() = 1
+  |    - first defined here
   |
-  = help: values never change in Rythme: give the new value a new name, like `total2 = total + 1`
+  = help: choose another name for one of them
   = more about this error: `rythme explain E011`
 
 warning[W001]: `total` is never used
@@ -3238,16 +3470,16 @@ with examples; the code may be written in lowercase.
 | E008 | Division by zero | `/`, `//` or `%` by zero, or `0 ** -n` |
 | E009 | Not a function | a value that is not a function is called (`x(3)`, `None()`) |
 | E010 | Unknown field | the record or the variant has no field with this name |
-| E011 | Already defined | a name, type, constructor or field defined twice in the same place, or an attempt to change a value (`x += 1`) |
+| E011 | Already defined, or changed from a function | a function, type, constructor or field defined twice in the same place, or a function that changes a name defined outside of it |
 | E012 | Number too large | no longer given: whole numbers have no size limit (a number of more than 100000 digits is E023) |
 | E013 | `unwrap` found no value | `unwrap` on `None` or `Err(...)` |
 | E014 | Too many nested calls | calls nested deeper than the stack allows |
 | E015 | Assertion failed | `assert`, `assert_eq`, or a test that ended with `false`, `Err(...)` or `None` |
-| E016 | Wrong use of `?` | `?` outside a function, or on a value that is not an Option or a Result |
+| E016 | Wrong use of `?` or `return` | `?` or `return` outside a function, or `?` on a value that is not an Option or a Result |
 | E017 | File problem | a file that cannot be read or is not found, a folder given instead of a file, files that use each other in a circle, or `input()` at the end of the input |
 | E018 | Unexpected character | a character or a number with no meaning here (`'`, `&`, `2x`, `...`, `++`, an unknown escape sequence, a lookalike such as `×` or an invisible character copied from a document) |
 | E019 | `if` without `else` | an `if` with no `else` whose value is used, or whose branch only computes a value ([3.9](#39-if)) |
-| E020 | Missing `end` | a function (named or anonymous), `test`, `match`, `for` or `do` block that is never closed |
+| E020 | Missing `end` | a function (named or anonymous), `test`, `match`, `for`, `while` or `do` block that is never closed |
 | E021 | Program stopped by `fail` | `fail(message)` was called |
 | E022 | Impossible conversion | `int(t)` or `float(t)` on a text that is not a number |
 | E023 | Invalid value | a value of the right kind but outside what is accepted (a negative count, `min` of an empty list, `sqrt(-1)`, a range, a list or a text too large, a whole number of more than 100000 digits, an exit code outside 0–255...) |
@@ -3263,7 +3495,7 @@ with examples; the code may be written in lowercase.
 | W005 | Unknown function after a dot | `value.name(...)` where no function and no record field has this name |
 | W006 | Comparison always false | `==` or `!=` between values of kinds that are never equal (`count == "3"`) |
 | W007 | Test that can never fail | a test that only computes or shows a value, and never compares it with what is expected |
-| W008 | Result lost | a line that only calls a function without effect, like `push(list x)`: values never change |
+| W008 | Result lost | a line that only calls a function without effect, like `push(list x)`: it gives a new value, and changes nothing |
 | W009 | Function shown | a function shown in a text or printed (`<fn name>`) instead of what it gives |
 | W010 | Ranges that overlap | a range pattern shares numbers with a range of a case or definition before it: they always go to the first one |
 | W011 | Index or subtraction instead of a call | `show [1 2]` or `show -1` starts a statement where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction, not a call; write `show([1 2])` ([3.15](#315-calls-always-have-parentheses)) |
@@ -4401,7 +4633,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMAND] [ARGUMENTS...]
 | `dap` | | the debugger for editors, with the Debug Adapter Protocol (see [7.9](#79-the-debugger-rythme-debug)) |
 | `help [NAME] [--all]` | `aide`, `--help`, `-h` | a short help for a newcomer (the commands and topics to start with), with `--all` every command and topic, or the help of a topic, a built-in function or an error code |
 | `explain [CODE]` | `expliquer` | the explanation of an error or warning code; without a code, the list of codes |
-| `learn [LESSON]` | `apprendre`, `tutorial`, `tutoriel` | the course, 12 short lessons: each one shows a few lines, then asks for a few more, runs them and corrects them at once (`rythme learn 5` starts at lesson 5); without a terminal, it prints the lessons with their answers |
+| `learn [LESSON]` | `apprendre`, `tutorial`, `tutoriel` | the course, 14 short lessons: each one shows a few lines, then asks for a few more, runs them and corrects them at once (`rythme learn 5` starts at lesson 5); without a terminal, it prints the lessons with their answers |
 | `version` | `--version`, `-V` | prints `rythme 3.0.1` |
 | `version --verbose` | | also the system, the languages, the numbers of built-in functions and of codes, and the version of the JSON output |
 | `completions SHELL` | | a completion script for `bash`, `zsh`, `fish` or `powershell` (see below) |
@@ -4564,7 +4796,8 @@ run like a small file; the value of its last expression is shown in code form
 
 Differences with a file:
 
-- names may be defined again (no E011);
+- a function may be defined again, and a name may be given to something else
+  (no E011 for these);
 - a single `fn` with the same name and number of parameters as the function
   defined by the previous input adds a definition (a case) to it;
 - the checker does not report forgotten cases of functions (W002);
@@ -5081,7 +5314,11 @@ the result remains.
   function: the operations on known values are done, the branch of `if` and
   the case of `match` are chosen. A name of the program is replaced by its
   value when it is needed. Built-in functions, and the functions of other
-  files, give their result in one step.
+  files, give their result in one step. So does the code that works by
+  changing names: a top-level line or a function that gives a new value to
+  a name, loops with `while`, or leaves with `return`. What it computes is
+  not one expression that becomes simpler; `rythme debug`
+  ([7.9](#79-the-debugger-rythme-debug)) follows it line by line.
 - What the program prints appears between the steps, where it happens; an
   error stops the evaluation with the same message as when the program runs.
 - `--max N` shows at most `N` steps of each expression (200 by default):
@@ -5769,9 +6006,10 @@ allowed in every comma-separated list.
 ```text
 program      = { NL } { item ( NL | EOF ) } ;
 item         = type_def | test_def | use_def | statement ;
-statement    = fn_def | binding | expression ;
+statement    = fn_def | binding | change | expression ;
 
 binding      = pattern_atom [ ":" type ] "=" expression ;
+change       = NAME ( "+=" | "-=" | "*=" | "/=" ) expression ;
 fn_def       = "fn" NAME [ "?" ] "(" [ parameters ] ")" [ "->" type ]
                [ "if" expression ] body ;
 parameters   = parameter { "," parameter } ;
@@ -5807,15 +6045,21 @@ primary      = INT | FLOAT | TEXT | SYMBOL | "true" | "false" | NAME | CTOR
              | "{" [ record_item { "," record_item } ] "}"
              | "fn" "(" [ parameters ] ")" [ "->" type ] body
              | "if" expression "then" expression [ "else" expression ]
+             | "if" expression "then" ( binding | change )   (* as a statement *)
+               [ "else" ( expression | binding | change ) ]
              | "if" expression "then" lines
                { "else" "if" expression "then" lines } [ "else" lines ] "end"
              | "match" expression NL case { NL case } NL "end"
-             | "for" for_param { for_param } "in" expression "do" block_end
+             | "for" for_param { for_param } "in" expression "do" loop_body
+             | "while" expression "do" loop_body
+             | "return" [ expression ]
              | "do" block_end ;
+loop_body    = block_end
+             | statement ;            (* on the line of "do", without "end" *)
 lines        = NL { statement NL } ;
 list_item    = [ ".." ] expression ;
 record_item  = ".." expression | KEY ":" expression | NAME ;
-case         = pattern [ "if" expression ] "->" expression ;
+case         = pattern [ "if" expression ] "->" ( expression | binding | change ) ;
 for_param    = pattern_atom [ ":" type ] ;
 
 patterns     = pattern { "," pattern } ;

@@ -24,10 +24,15 @@ l'interpréteur qui a raison et ce manuel qui a un bug.
 [6](#6-bibliothèque-standard)). Rythme 3.0 a retiré les secondes façons
 d'écrire la même chose, venues de Ruby, pour que chaque chose ait une seule
 façon de s'écrire (erreur E028, voir
-[5.6](#56-codes-derreur-et-davertissement)). Ce que décrit ce manuel (la
+[5.6](#56-codes-derreur-et-davertissement)). Rythme 4.0 a rapproché le
+langage de ce qu'attend un débutant : un nom peut recevoir une nouvelle
+valeur ([4.2](#42-donner-une-nouvelle-valeur-à-un-nom)), les boucles
+changent les noms qui les entourent, et `while` et `return` existent
+([3.18](#318-répéter--while), [3.19](#319-quitter-une-fonction--return)).
+Ce que décrit ce manuel (la
 syntaxe, les valeurs, les règles d'évaluation, les fonctions intégrées, les
 codes d'erreur et d'avertissement, `rythme.toml` et les commandes) vaut pour
-toutes les versions 3.x, comme le dit la [promesse de
+toutes les versions 4.x, comme le dit la [promesse de
 stabilité](../README.fr.md#promesse-de-stabilité) : les versions suivantes y
 ajoutent, et ce qui doit être retiré donne d'abord un avertissement pendant
 une version mineure entière. La formulation des messages montrés dans les
@@ -184,11 +189,11 @@ Some(10) None
 
 ### 1.5 Mots-clés et mots réservés
 
-Rythme a 16 mots-clés :
+Rythme a 18 mots-clés :
 
 ```text
-and  do  else  end  false  fn  for  if  match  not  or  test  then  true  type
-use
+and  do  else  end  false  fn  for  if  match  not  or  return  test  then
+true  type  use  while
 ```
 
 Ils ne peuvent pas servir de noms. Ils peuvent servir de **noms de champs**,
@@ -213,8 +218,8 @@ même chose en Rythme. Comme les mots-clés, ils sont permis comme noms de
 champs.
 
 ```text
-while  return  break  continue  let  var  const  def  function  class  elif
-elsif  import  try  catch  except  raise  throw  null  nil  lambda  switch
+break  continue  let  var  const  def  function  class  elif  elsif  import
+try  catch  except  raise  throw  null  nil  lambda  switch
 ```
 
 ### 1.6 Nombres
@@ -310,12 +315,11 @@ Ada, 42, #{nom}
 
 ```text
 +  -  *  /  //  %  **  ==  !=  <  <=  >  >=  |>  ..  .  ,  :  =  ->  ?  |
-(  )  [  ]  {  }  ;
++=  -=  *=  /=  (  )  [  ]  {  }  ;
 ```
 
 Certains symboles d'autres langages ne sont reconnus que pour expliquer quoi
-écrire à la place, et sont toujours des erreurs : `=>`, `+=`, `-=`, `*=`,
-`/=`, `++`, `&&`, `||`, `!` (seul), `&`, `...`, `'`, `` ` ``, `^`, `$`, et les
+écrire à la place, et sont toujours des erreurs : `=>`, `++`, `&&`, `||`, `!` (seul), `&`, `...`, `'`, `` ` ``, `^`, `$`, et les
 guillemets typographiques.
 
 Les caractères souvent copiés depuis un document ou une page web sont aussi
@@ -1236,7 +1240,10 @@ end
 ```
 
 La condition doit être un Bool (E005). Seule la branche choisie est évaluée.
-Sur une ligne, chaque branche est une seule expression. Quand une branche
+Sur une ligne, chaque branche est une seule expression ; quand le `if` est
+une instruction, une branche peut aussi donner une valeur à un nom
+(`if x > record then record = x`, voir
+[4.2](#42-donner-une-nouvelle-valeur-à-un-nom)). Quand une branche
 commence sur la ligne après `then` ou `else`, les branches contiennent des
 instructions, comme un bloc ([3.11](#311-blocs-et-do)), et un seul `end`
 ferme toute la chaîne. La valeur du `if` est celle de la branche choisie.
@@ -1552,16 +1559,19 @@ Les motifs servent aussi dans les définitions (`[a b] = liste`, voir
 
 Un **bloc** est une suite d'instructions, une par ligne, fermée par `end`. Le
 corps d'une fonction écrite sur plusieurs lignes, le corps d'un `test` écrit
-sur plusieurs lignes, le corps d'un `for` ([3.17](#317-parcourir-une-liste--for)) et `do ... end` sont
-des blocs. Une instruction est une
-définition (`motif = expression`, une `fn` locale) ou une expression.
+sur plusieurs lignes, le corps d'un `for` ou d'un `while` écrit sur
+plusieurs lignes ([3.17](#317-parcourir-une-liste--for)) et `do ... end`
+sont des blocs. Une instruction donne une valeur à des noms
+(`motif = expression`, `nom += expression`), définit une `fn` locale, ou
+est une expression.
 
 - La valeur d'un bloc est celle de sa **dernière instruction**, quand c'est
   une expression. Quand la dernière instruction est une définition, ou que le
   bloc est vide, la valeur est `()`.
 - Une instruction-expression qui n'est pas la dernière doit avoir un effet :
-  elle doit appeler une fonction (ou utiliser `?`). Sinon sa valeur serait
-  perdue, et c'est l'erreur E024.
+  elle doit appeler une fonction, utiliser `?` ou `return`, boucler, ou
+  donner une nouvelle valeur à un nom du code qui l'entoure. Sinon sa valeur
+  serait perdue, et c'est l'erreur E024.
 - `do ... end` est une expression : un bloc écrit partout où une valeur est
   attendue. Il ouvre une nouvelle portée (voir
   [4.3](#43-portées-et-masquage)). Il peut tenir sur une ligne :
@@ -1833,14 +1843,22 @@ end
 ```
 
 `for x in xs do ... end` exécute son corps une fois pour chaque élément de
-`xs`, dans l'ordre, pour ce que fait le corps : afficher, écrire un fichier,
-dessiner. C'est la boucle de Rythme : `each(xs f)`
-([6](#6-bibliothèque-standard)) fait la même chose pour une fonction `f`
-déjà écrite. Rien ne change hors de la boucle, un nom qui reçoit une valeur
-dans le corps appartient au corps, et la boucle donne `()`, comme `each`. Pour calculer une valeur à partir d'une liste, utilisez `map`,
-`filter`, `fold` ou `sum` ; pour s'arrêter avant la fin, `find`,
-`take_while` ou une fonction récursive. Il n'y a pas de `while`, ni de
-`break`, ni de `continue` (E001 explique quoi écrire à la place).
+`xs`, dans l'ordre : `each(xs f)` ([6](#6-bibliothèque-standard)) fait la
+même chose pour une fonction `f` déjà écrite. La boucle donne `()`.
+
+Le corps s'exécute **dans le code où la boucle est écrite** : il lit les
+noms qui entourent la boucle, et il peut leur donner de nouvelles valeurs
+([4.2](#42-donner-une-nouvelle-valeur-à-un-nom)). Un nom qui reçoit sa
+première valeur dans le corps, comme les noms qui suivent `for`, appartient
+au corps : il est nouveau à chaque tour, et n'existe plus après la boucle.
+`return` ([3.19](#319-quitter-une-fonction--return)) et `?` dans le corps
+quittent la fonction où se trouve la boucle. Ce que la boucle parcourt est
+calculé une seule fois, avant le premier tour.
+
+Pour calculer une valeur à partir de toute une liste, `map`, `filter`,
+`fold` ou `sum` sont souvent plus courts qu'une boucle ; pour s'arrêter
+avant la fin, `find`, `take_while`, ou un `return` dans une fonction. Il n'y
+a ni `break` ni `continue` (E001 explique quoi écrire à la place).
 
 - Ce qui suit `for` est un motif, comme pour les paramètres d'une fonction
   ([3.10](#310-match-et-motifs)) : `for [i x] in enumerate(xs)` décompose
@@ -1851,23 +1869,33 @@ dans le corps appartient au corps, et la boucle donne `()`, comme `each`. Pour c
   dictionnaire ou un ensemble ([2.15](#215-dict-et-set)). Un dictionnaire
   donne deux noms, la clé et la valeur (`for cle valeur in ages`), dans
   l'ordre de ses clés ; un ensemble donne ses éléments dans l'ordre.
-- Le corps est un bloc ([3.11](#311-blocs-et-do)) fermé par `end` ; il peut
-  s'écrire sur une ligne : `for x in xs do print(x) end`.
+- Le corps est un bloc ([3.11](#311-blocs-et-do)) fermé par `end`. **Sur
+  une ligne, `end` est inutile** : quand une instruction suit `do` sur la
+  même ligne, la boucle est cette seule instruction
+  (`for x in xs do print(x)`), et la ligne suivante n'en fait pas partie.
+  (`for x in xs do print(x) end`, avec son `end` sur la même ligne, est
+  accepté aussi.)
 - `in` n'a de sens que là : ailleurs, c'est un nom comme un autre.
 
 ```rythme
 for x in [3 1 2] do
   print("élément {x}")
 end
-for [i nom] in enumerate(["Ada" "Alan"]) do print("{i} : {nom}") end
+for [i nom] in enumerate(["Ada" "Alan"]) do print("{i} : {nom}")
 personnes = [{nom: "Ada" age: 36} {nom: "Alan" age: 41}]
-for {nom age} in personnes do
-  print("{nom} a {age} ans")
+doyen = personnes[0]
+for personne in personnes do
+  if personne.age > doyen.age then
+    doyen = personne
+  end
 end
-for nom age in dict([["Ada" 36] ["Alan" 41]]) do print(nom age) end
+print("le doyen est {doyen.nom}")
+for nom age in dict([["Ada" 36] ["Alan" 41]]) do print(nom age)
+total = 0
 for ligne in 1..3 do
-  print(map(1..3 fn(colonne) = ligne * colonne))
+  for colonne in 1..3 do total += ligne * colonne
 end
+print(total)
 ```
 
 ```text
@@ -1876,13 +1904,10 @@ end
 élément 2
 0 : Ada
 1 : Alan
-Ada a 36 ans
-Alan a 41 ans
+le doyen est Alan
 Ada 36
 Alan 41
-[1 2 3]
-[2 4 6]
-[3 6 9]
+36
 ```
 
 Les erreurs disent quoi écrire : `for x in 5` est l'erreur E005 (la boucle
@@ -1891,18 +1916,96 @@ ou un seul sur un dictionnaire font E004, et un `in` ou un `do` qui manque
 fait E001, avec la forme d'une boucle :
 
 ```rythme
-for x in 5 do print(x) end
+for x in 5 do print(x)
 ```
 
 ```text
 erreur[E005]: `for` parcourt une liste, un dictionnaire ou un ensemble, mais a reçu Int 5
  --> boucle.ry:1:10
   |
-1 | for x in 5 do print(x) end
+1 | for x in 5 do print(x)
   |          ^ pas une liste
   |
   = aide: une boucle s'écrit `for x in liste do ... end` ; `for i in 1..5 do ... end` compte de 1 à 5
   = en savoir plus : `rythme explain E005`
+```
+
+### 3.18 Répéter : `while`
+
+```text
+while condition do
+  instructions
+end
+```
+
+`while condition do ... end` calcule la condition ; tant qu'elle vaut
+`true`, il exécute son corps et recommence. Comme `for`, il s'exécute dans
+le code où il est écrit, donne `()`, et se passe de `end` quand son corps
+suit `do` sur la même ligne. La condition doit valoir `true` ou `false`
+(E005). Une boucle dont le corps ne change rien de ce que lit la condition
+ne finit jamais : arrêtez le programme avec Ctrl+C (dans le playground, avec
+le bouton **Arrêter**).
+
+```rythme
+n = 27
+etapes = 0
+while n != 1 do
+  n = if n % 2 == 0 then n // 2 else 3 * n + 1
+  etapes += 1
+end
+print("{etapes} étapes")
+puissance = 1
+while puissance < 1000 do puissance *= 2
+print(puissance)
+```
+
+```text
+111 étapes
+1024
+```
+
+### 3.19 Quitter une fonction : `return`
+
+La valeur d'une fonction est celle de sa dernière ligne
+([4.5](#45-fonctions)) : la plupart des fonctions n'ont pas besoin de
+`return`. `return valeur` quitte la fonction aussitôt, avec cette valeur,
+de n'importe où dans son corps : une branche d'un `if`, une boucle.
+`return` seul donne `()`. Il quitte la fonction où il est écrit (une
+fonction anonyme, quand il est dans l'une d'elles), et il n'est permis que
+dans une fonction ou un test (E016).
+
+```rythme
+fn indice_du_premier_negatif(xs)
+  for [i x] in enumerate(xs) do
+    if x < 0 then return i
+  end
+  -1
+end
+fn decrire(n)
+  if n < 0 then return "négatif"
+  if n == 0 then return "zéro"
+  "positif"
+end
+print(indice_du_premier_negatif([3 -1 -2]) indice_du_premier_negatif([]) decrire(0))
+```
+
+```text
+1 -1 zéro
+```
+
+```rythme
+return 1
+```
+
+```text
+erreur[E016]: `return` ne peut être utilisé que dans une fonction
+ --> return.ry:1:1
+  |
+1 | return 1
+  | ^^^^^^^^
+  |
+  = aide: en dehors d'une fonction, le code s'exécute jusqu'à sa dernière ligne : mettez la suite dans un `if`
+  = en savoir plus : `rythme explain E016`
 ```
 
 ---
@@ -1967,48 +2070,180 @@ erreur[E001]: un motif d'enregistrement ne peut pas nommer les autres champs
   = en savoir plus : `rythme explain E001`
 ```
 
-### 4.2 Les noms ne changent jamais
+### 4.2 Donner une nouvelle valeur à un nom
 
-Un nom désigne une seule valeur dans toute sa portée : le définir à nouveau
-dans la même portée est l'erreur E011, trouvée avant l'exécution. `x += 1` et
-les formes semblables sont aussi des erreurs (E011). Donnez un nouveau nom à
-la nouvelle valeur.
+`nom = expression`, pour un nom qui a déjà une valeur, lui en donne une
+nouvelle : l'expression est calculée d'abord (elle peut lire l'ancienne
+valeur), puis le nom désigne la nouvelle. `nom += expression` est
+`nom = nom + expression`, et `-=`, `*=`, `/=` fonctionnent de la même façon.
+Un motif donne de nouvelles valeurs à ceux de ses noms qui en ont une :
+`[a b] = [b a]` échange `a` et `b`.
 
 ```rythme
 total = 1
 total = total + 1
+total += 10
+total *= 2
+nom = "Ada"
+nom += " Lovelace"
+[a b] = [1 2]
+[a b] = [b a]
+print(total nom a b)
 ```
 
 ```text
-erreur[E011]: `total` est déjà défini
- --> 41-redefinir.ry:2:1
+24 Ada Lovelace 2 1
+```
+
+Sur une ligne, une branche d'un `if` qui est une instruction, et un cas
+d'un `match`, peuvent donner une valeur à un nom :
+
+```rythme
+record = 0
+pairs = 0
+for x in [3 8 5] do
+  if x > record then record = x
+  match x % 2
+    0 -> pairs += 1
+    _ -> ()
+  end
+end
+print(record pairs)
+```
+
+```text
+8 1
+```
+
+**Les valeurs, elles, ne changent jamais.** Une liste, un enregistrement ou
+un dictionnaire n'est jamais modifié sur place : `push(xs 4)` donne une
+nouvelle liste, et `xs` reste tel quel tant que le nom n'a pas reçu la
+nouvelle liste. Un autre nom de l'ancienne valeur la garde : une valeur
+donnée à une fonction, ou rangée dans une liste, n'est jamais modifiée dans
+votre dos.
+
+```rythme
+xs = [1 2]
+ys = xs
+xs = push(xs 3)
+print(xs ys)
+```
+
+```text
+[1 2 3] [1 2]
+```
+
+```rythme
+xs = [1 2]
+xs[0] = 9
+```
+
+```text
+erreur[E001]: impossible de donner une valeur à ceci
+ --> 41-sur-place.ry:2:1
   |
-2 | total = total + 1
-  | ^^^^^ défini à nouveau ici
+2 | xs[0] = 9
+  | ^^^^^ ceci n'est pas un nom
   |
-1 | total = 1
-  | ----- défini une première fois ici
+2 | xs[0] = 9
+  |       - `=` donne un nom à une valeur
   |
-  = aide: les valeurs ne changent jamais en Rythme : donnez un nouveau nom à la nouvelle valeur, comme `total2 = total + 1`
-  = aide: ici : `nouveau_total = ...`, puis utilisez `nouveau_total` ; pour répéter une étape, utilisez `fold`, `map` ou une fonction récursive
+  = aide: une liste ou un dictionnaire ne se change pas sur place : donnez à son nom une nouvelle valeur, la même avec un autre élément :
+        xs = set_at(xs 0 9)    pour une liste
+        xs = put(xs 0 9)       pour un dictionnaire
+  = en savoir plus : `rythme explain E001`
+```
+
+**Une fonction ne peut pas changer un nom défini hors d'elle.** Dans une
+fonction (nommée ou anonyme) et dans un test, `nom = expression` donne une
+nouvelle valeur à un nom de cette fonction (un paramètre, ou un nom auquel
+elle a donné une valeur), ou sinon crée un nouveau nom qui lui appartient :
+ce qu'une fonction fait de ses noms reste chez elle. Pour changer un nom du code qui l'appelle, une fonction rend la
+nouvelle valeur, et celui qui l'appelle la garde. Écrire
+`compteur = compteur + 1` dans une fonction, pour un `compteur` du dehors,
+est l'erreur E011, trouvée avant l'exécution :
+
+```rythme
+compteur = 0
+fn compter()
+  compteur = compteur + 1
+end
+compter()
+```
+
+```text
+erreur[E011]: `compteur` est défini en dehors de cette fonction, qui ne peut pas le changer
+ --> 41-dehors.ry:3:3
+  |
+3 |   compteur = compteur + 1
+  |   ^^^^^^^^ changé ici
+  |
+1 | compteur = 0
+  | -------- défini ici
+  |
+  = aide: une fonction renvoie la nouvelle valeur, et le code qui l'appelle la garde :
+        compteur = f(compteur)
+      Une boucle (`for`, `while`), elle, change les noms du code où elle se trouve.
   = en savoir plus : `rythme explain E011`
 ```
 
-Dans le mode interactif, on peut redéfinir un nom (voir
-[7.2](#72-le-mode-interactif-repl)).
+```rythme
+compteur = 0
+fn compter(compteur) = compteur + 1
+compteur = compter(compteur)
+compteur = compter(compteur)
+print(compteur)
+```
+
+```text
+2
+```
+
+Une fonction lit les noms du premier niveau **quand elle s'exécute** : elle
+voit les valeurs qu'ils ont à ce moment-là. Une fonction anonyme créée dans
+une fonction garde les valeurs que les noms de cette fonction avaient
+**quand elle a été créée** : un changement ultérieur de ces noms ne change
+pas ce qu'elle voit.
+
+```rythme
+facteur = 2
+fn agrandir(x) = x * facteur
+facteur = 10
+print(agrandir(4))
+fn fabriquer()
+  n = 1
+  lire = fn() = n
+  n = 2
+  [lire() n]
+end
+print(fabriquer())
+```
+
+```text
+40
+[1 2]
+```
+
+Une fonction, un type, un constructeur et un fichier utilisé gardent leur
+nom : donner une valeur au nom d'une fonction de la même portée est E011.
 
 ### 4.3 Portées et masquage
 
 Une portée, c'est : le premier niveau d'un fichier ; une définition d'une
 fonction (ses paramètres et les instructions de son corps partagent une seule
-portée) ; chaque bloc `do` ; chaque cas d'un `match` ; chaque fonction
-anonyme.
+portée) ; chaque bloc `do`, chaque branche d'un `if` sur plusieurs lignes,
+chaque corps de boucle ; chaque cas d'un `match` ; chaque fonction anonyme.
 
-- Dans une même portée, un nom n'est défini qu'une fois (E011), et un motif
-  ne peut pas donner deux fois le même nom (E011).
-- Une portée intérieure **peut reprendre un nom** d'une portée extérieure,
-  qui est alors masqué : un paramètre peut porter le nom d'une valeur du
-  premier niveau, un bloc `do` peut définir un nom qui existe déjà dehors.
+- `nom = valeur` donne une nouvelle valeur au nom quand la même fonction
+  (ou, hors des fonctions, le premier niveau) l'a déjà, dans cette portée
+  ou dans une portée qui l'entoure ; sinon il crée un nouveau nom, qui
+  appartient à la portée où il est écrit et disparaît à sa fin.
+- Une fonction est une frontière : ses paramètres et les noms qu'elle crée
+  sont à elle. Ils **peuvent reprendre un nom** du dehors, qui est alors
+  masqué dans la fonction : un paramètre peut porter le nom d'une valeur du
+  premier niveau. Les noms d'un motif de `match` et ceux d'un `for` sont
+  toujours nouveaux, eux aussi.
+- Un motif ne peut pas donner deux fois le même nom (E011).
 - Un nom local peut masquer une fonction intégrée sans rien dire ; une
   définition du premier niveau qui masque une fonction intégrée donne
   l'avertissement W003.
@@ -2022,8 +2257,9 @@ fn fois_dix(x) = x * 10      # un paramètre peut reprendre un nom extérieur
 fn g(n)
   y = n + 1
   z = do
-    y = 100                  # un bloc imbriqué peut reprendre un nom
-    y + 1
+    y = 100                  # `y` existe dans `g` : il reçoit une nouvelle valeur
+    w = 5                    # `w` est nouveau : il appartient à ce bloc
+    y + w
   end
   [y z]
 end
@@ -2031,7 +2267,7 @@ print(x fois_dix(2) g(1))
 ```
 
 ```text
-1 20 [2 101]
+1 20 [100 105]
 ```
 
 ### 4.4 L'ordre du premier niveau
@@ -3122,9 +3358,10 @@ Le vérificateur trouve :
   de champs (E004) ;
 - les appels de choses qui ne sont pas des fonctions : `None()`, `2(x + 1)`
   (E009) ;
-- les noms, types, constructeurs et champs définis deux fois, et les noms
-  donnés deux fois dans un motif (E011) ;
-- `?` hors d'une fonction (E016) ;
+- les fonctions, types, constructeurs et champs définis deux fois, les noms
+  donnés deux fois dans un motif, et une fonction qui change un nom défini
+  hors d'elle (E011) ;
+- `?` ou `return` hors d'une fonction (E016) ;
 - les façons d'écrire retirées dans Rythme 3.0 (E028) ;
 - les lignes dont la valeur est perdue (E024), `_` utilisé comme valeur et
   les possibilités de motifs qui donnent des noms (E001) ;
@@ -3160,7 +3397,7 @@ fn principal()
   total = aire(2)
   print(totl)
 end
-x = 1
+fn x() = 1
 x = 2
 ```
 
@@ -3203,10 +3440,10 @@ erreur[E011]: `x` est déjà défini
 7 | x = 2
   | ^ défini à nouveau ici
   |
-6 | x = 1
-  | - défini une première fois ici
+6 | fn x() = 1
+  |    - défini une première fois ici
   |
-  = aide: les valeurs ne changent jamais en Rythme : donnez un nouveau nom à la nouvelle valeur, comme `total2 = total + 1`
+  = aide: choisissez un autre nom pour l'un des deux
   = en savoir plus : `rythme explain E011`
 
 avertissement[W001]: `total` n'est jamais utilisé
@@ -3375,16 +3612,16 @@ minuscules.
 | E008 | Division par zéro | `/`, `//` ou `%` par zéro, ou `0 ** -n` |
 | E009 | Pas une fonction | on appelle une valeur qui n'est pas une fonction (`x(3)`, `None()`) |
 | E010 | Champ inconnu | l'enregistrement ou la variante n'a pas de champ de ce nom |
-| E011 | Déjà défini | un nom, un type, un constructeur ou un champ défini deux fois au même endroit, ou une tentative de modifier une valeur (`x += 1`) |
+| E011 | Déjà défini, ou changé depuis une fonction | une fonction, un type, un constructeur ou un champ défini deux fois au même endroit, ou une fonction qui change un nom défini hors d'elle |
 | E012 | Nombre trop grand | plus donnée : les nombres entiers n'ont pas de limite de taille (un nombre de plus de 100000 chiffres est E023) |
 | E013 | `unwrap` n'a pas trouvé de valeur | `unwrap` sur `None` ou `Err(...)` |
 | E014 | Trop d'appels imbriqués | des appels imbriqués plus profondément que la pile ne le permet |
 | E015 | Assertion échouée | `assert`, `assert_eq`, ou un test qui s'est terminé avec `false`, `Err(...)` ou `None` |
-| E016 | Mauvaise utilisation de `?` | `?` hors d'une fonction, ou sur une valeur qui n'est ni une Option ni un Result |
+| E016 | Mauvaise utilisation de `?` ou de `return` | `?` ou `return` hors d'une fonction, ou `?` sur une valeur qui n'est ni une Option ni un Result |
 | E017 | Problème de fichier | un fichier illisible ou introuvable, un dossier donné à la place d'un fichier, des fichiers qui s'utilisent en cercle, ou `input()` à la fin de l'entrée |
 | E018 | Caractère inattendu | un caractère ou un nombre qui n'a pas de sens ici (`'`, `&`, `2x`, `...`, `++`, une séquence d'échappement inconnue, un sosie comme `×` ou un caractère invisible copié depuis un document) |
 | E019 | `if` sans `else` | un `if` sans `else` dont la valeur est utilisée, ou dont la branche ne fait que calculer une valeur ([3.9](#39-if)) |
-| E020 | Il manque `end` | une fonction (nommée ou anonyme), un `test`, un `match`, un `for` ou un bloc `do` jamais fermé |
+| E020 | Il manque `end` | une fonction (nommée ou anonyme), un `test`, un `match`, un `for`, un `while` ou un bloc `do` jamais fermé |
 | E021 | Programme arrêté par `fail` | `fail(message)` a été appelé |
 | E022 | Conversion impossible | `int(t)` ou `float(t)` sur un texte qui n'est pas un nombre |
 | E023 | Valeur invalide | une valeur de la bonne sorte mais hors de ce qui est accepté (un nombre négatif d'éléments, `min` d'une liste vide, `sqrt(-1)`, un intervalle, une liste ou un texte trop grand, un nombre entier de plus de 100000 chiffres, un code de sortie hors de 0–255...) |
@@ -3400,7 +3637,7 @@ minuscules.
 | W005 | Fonction inconnue après un point | `valeur.nom(...)` alors qu'aucune fonction ni aucun champ d'enregistrement ne porte ce nom |
 | W006 | Comparaison toujours fausse | `==` ou `!=` entre des valeurs de natures qui ne sont jamais égales (`nombre == "3"`) |
 | W007 | Test qui ne peut jamais échouer | un test qui ne fait que calculer ou afficher une valeur, sans jamais la comparer à ce qui est attendu |
-| W008 | Résultat perdu | une ligne qui ne fait qu'appeler une fonction sans effet, comme `push(liste x)` : les valeurs ne changent jamais |
+| W008 | Résultat perdu | une ligne qui ne fait qu'appeler une fonction sans effet, comme `push(liste x)` : elle donne une nouvelle valeur, et ne change rien |
 | W009 | Fonction affichée | une fonction affichée dans un texte ou par `print` (`<fn nom>`) au lieu de ce qu'elle donne |
 | W010 | Intervalles qui se chevauchent | un motif d'intervalle a des nombres en commun avec un intervalle d'un cas ou d'une définition placé avant lui : ils vont toujours au premier |
 | W011 | Indice ou soustraction au lieu d'un appel | `montre [1 2]` ou `montre -1` commence une instruction là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction, pas un appel ; écrivez `montre([1 2])` ([3.15](#315-les-appels-ont-toujours-des-parenthèses)) |
@@ -4594,7 +4831,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `dap` | | le débogueur pour les éditeurs, avec le Debug Adapter Protocol (voir [7.9](#79-le-débogueur--rythme-debug)) |
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
-| `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 12 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
+| `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
 | `version` | `--version`, `-V` | affiche `rythme 3.0.1` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
@@ -4763,7 +5000,8 @@ d'une saisie à l'autre.
 
 Différences avec un fichier :
 
-- on peut redéfinir un nom (pas de E011) ;
+- on peut redéfinir une fonction, et donner un nom à autre chose (pas de
+  E011 pour cela) ;
 - une `fn` seule, avec le même nom et le même nombre de paramètres que la
   fonction définie par la saisie précédente, lui ajoute une définition (un
   cas) ;
@@ -5302,7 +5540,12 @@ paramètres, jusqu'à ce qu'il ne reste que le résultat.
   fonction : les opérations sur des valeurs connues sont faites, la branche
   de `if` et le cas de `match` sont choisis. Un nom du programme est remplacé
   par sa valeur quand elle est nécessaire. Les fonctions intégrées, et les
-  fonctions d'autres fichiers, donnent leur résultat en une étape.
+  fonctions d'autres fichiers, donnent leur résultat en une étape. Il en va
+  de même du code qui avance en changeant des noms : une ligne du premier
+  niveau ou une fonction qui donne une nouvelle valeur à un nom, boucle avec
+  `while`, ou sort avec `return`. Ce qu'il calcule n'est pas une expression
+  qui se simplifie ; `rythme debug`
+  ([7.9](#79-le-débogueur--rythme-debug)) le suit ligne par ligne.
 - Ce que le programme affiche apparaît entre les étapes, là où cela se
   produit ; une erreur arrête l'évaluation avec le même message que quand le
   programme s'exécute.
@@ -6022,9 +6265,10 @@ virgule finale est permise dans toute liste séparée par des virgules.
 ```text
 program      = { NL } { item ( NL | EOF ) } ;
 item         = type_def | test_def | use_def | statement ;
-statement    = fn_def | binding | expression ;
+statement    = fn_def | binding | change | expression ;
 
 binding      = pattern_atom [ ":" type ] "=" expression ;
+change       = NAME ( "+=" | "-=" | "*=" | "/=" ) expression ;
 fn_def       = "fn" NAME [ "?" ] "(" [ parameters ] ")" [ "->" type ]
                [ "if" expression ] body ;
 parameters   = parameter { "," parameter } ;
@@ -6060,15 +6304,21 @@ primary      = INT | FLOAT | TEXT | SYMBOL | "true" | "false" | NAME | CTOR
              | "{" [ record_item { "," record_item } ] "}"
              | "fn" "(" [ parameters ] ")" [ "->" type ] body
              | "if" expression "then" expression [ "else" expression ]
+             | "if" expression "then" ( binding | change )   (* comme instruction *)
+               [ "else" ( expression | binding | change ) ]
              | "if" expression "then" lignes
                { "else" "if" expression "then" lignes } [ "else" lignes ] "end"
              | "match" expression NL case { NL case } NL "end"
-             | "for" for_param { for_param } "in" expression "do" block_end
+             | "for" for_param { for_param } "in" expression "do" loop_body
+             | "while" expression "do" loop_body
+             | "return" [ expression ]
              | "do" block_end ;
+loop_body    = block_end
+             | statement ;            (* sur la ligne de "do", sans "end" *)
 lignes       = NL { statement NL } ;
 list_item    = [ ".." ] expression ;
 record_item  = ".." expression | KEY ":" expression | NAME ;
-case         = pattern [ "if" expression ] "->" expression ;
+case         = pattern [ "if" expression ] "->" ( expression | binding | change ) ;
 for_param    = pattern_atom [ ":" type ] ;
 
 patterns     = pattern { "," pattern } ;

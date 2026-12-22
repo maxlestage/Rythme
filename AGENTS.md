@@ -8,10 +8,10 @@ says the same at length. To *write Rythme programs* instead, read
 
 ## What Rythme is
 
-A small, purely functional language with help everywhere: simpler than
-Python, one way to write each thing, safe like Rust (no null, no exceptions, values never change), with
+A small language with help everywhere: simpler than
+Python, one way to write each thing, safe like Rust (no null, no exceptions, values that never change in place), with
 Rust-style diagnostics that have a stable code (`E001`...`E028`,
-`W001`...`W012`) explained by `rythme explain CODE`. Version 2.x has a
+`W001`...`W012`) explained by `rythme explain CODE`. Version 4.x has a
 [stability promise](README.md#stability-promise): add, never break.
 
 ## Build and test

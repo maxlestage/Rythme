@@ -505,7 +505,7 @@ pub(super) fn read_key(it: &mut Interp, _: &[Value], _: Span) -> Fallible<Value>
 
 pub(super) fn read_key_timeout(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let ms = number(a, 0, "read_key_timeout", span)?;
-    if ms.is_nan() || ms < 0.0 || ms > 86_400_000.0 {
+    if ms.is_nan() || !(0.0..=86_400_000.0).contains(&ms) {
         return Err(invalid(
             t!(
                 "`read_key_timeout` waits a number of milliseconds from 0 to 86400000 (a day), not {ms}",

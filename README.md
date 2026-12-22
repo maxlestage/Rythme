@@ -1,7 +1,7 @@
 # Rythme
 
-**Simpler than Python, with one way to write each thing: a purely
-functional programming language, with help everywhere.**
+**Simpler than Python, with one way to write each thing: a small
+programming language with help everywhere.**
 Programs are files ending in `.ry`. The interpreter is written in Rust.
 
 *[Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
@@ -28,9 +28,9 @@ print("Hello! In 10 years: " + (age + 10))   # Hello! In 10 years: 46
 
 if age >= 18 then print("adult")             # adult
 
-for x in [1 2 3] do
-  print(x * 10)                              # 10, then 20, then 30
-end
+total = 0
+for x in [1 2 3] do total += x               # a loop on one line needs no `end`
+print(total)                                 # 6
 ```
 
 **3. Run** it: `rythme hello.ry`. If something is wrong, the error says where, why, and how to fix it.
@@ -42,7 +42,7 @@ end
 ## Why Rythme?
 
 ```rythme
-# Values never change. Everything is a function.
+# Functions are values: give one to another, step after step.
 fn square(x) = x * x
 
 [1 2 3 4]
@@ -52,9 +52,10 @@ fn square(x) = x * x
   |> print                # 20
 ```
 
-- **Simpler than Python.** 16 keywords (Python has 35). No classes, no
-  `null`, no exceptions, no `while`, no mutation: fewer concepts to learn,
-  fewer bugs to chase.
+- **Simpler than Python.** 18 keywords (Python has 35). No classes, no
+  `null`, no exceptions: fewer concepts to learn, fewer bugs to chase. And
+  what a beginner expects works: `total = total + 1` or `total += 1` changes
+  a name, `for` and `while` repeat, `return` leaves a function.
 - **One way to write each thing.** A call always has parentheses
   (`print("hi")`), a function without a name is always `fn(x) = x * 2`, a
   value goes from step to step with a chain (`xs.filter(is_even).sum`) or
@@ -71,9 +72,11 @@ fn square(x) = x * x
   it back, and `rythme help rebol` shows what is the same and what is
   different. And no commas needed: `[1 2 3]`, `f(a b)`,
   `{name: "Ada" age: 36}`.
-- **Purely functional.** Values are immutable, functions are values, every
-  `if` and `match` is an expression. Recursion in tail position never runs
-  out of stack.
+- **Values you can trust.** A list or a record is never changed in place,
+  and a function cannot change the names outside of it: what you gave to a
+  function is still what you had. Functions are values, every `if` and
+  `match` is an expression, and recursion in tail position never runs out
+  of stack.
 - **Safe like Rust.** No `null`: a missing value is an `Option` (`Some(x)` or
   `None`). No exceptions: an operation that may fail returns a `Result`
   (`Ok(x)` or `Err(e)`), and `?` passes errors on. Algebraic types, pattern
@@ -82,8 +85,8 @@ fn square(x) = x * x
 - **Help everywhere, at all times.**
   - Every error says *where* it is, *why*, and *how to fix it*, the way Rust
     does, and suggests the right name when you make a typo.
-  - Coming from another language? `while`, `return`, `null`, `x += 1`, `&&`,
-    `def`, `class`... each gets an explanation of the Rythme way.
+  - Coming from another language? `break`, `null`, `x++`, `&&`, `def`,
+    `class`, `xs[0] = 5`... each gets an explanation of the Rythme way.
   - The program is checked **before** it runs: all the unknown names, wrong
     numbers of arguments, operations on the wrong kinds of values
     (`"3" * 2`, `len(5)`, a misspelled field), calls that always fail
@@ -114,16 +117,14 @@ error[E003]: unknown name `agee`
 ```
 
 ```
-error[E001]: `while` is not used in Rythme
- --> loop.ry:1:1
+error[E001]: `break` is not used in Rythme
+ --> loop.ry:3:18
   |
-1 | while n > 0
-  | ^^^^^ comes from another language
+3 |   if x > 10 then break
+  |                  ^^^^^ comes from another language
   |
-  = help: Rythme has no `while`: go through a list with `for`, or work on the whole list:
-        for i in 1..5 do print(i) end
-        [1 2 3] |> map(fn(x) = x * 2)
-      or write a recursive function. See `rythme help functional`.
+  = help: Rythme has no `break`: say when the loop goes on in its condition (`while not found and i < n do`),
+      or put the loop in a function and leave it with `return`
   = more about this error: `rythme explain E001`
 ```
 
@@ -218,7 +219,7 @@ cargo install --path .       # or install it in your PATH
 | `rythme help [topic]`       | help on a topic or a function                  |
 | `rythme help --all`         | every command and every topic (`rythme help` alone: the short help) |
 | `rythme explain E003`       | explain an error code                          |
-| `rythme learn`              | a course in 12 short lessons, corrected at once |
+| `rythme learn`              | a course in 14 short lessons, corrected at once |
 | `rythme exercise`           | [36 graded exercises](docs/exercises/README.md): `list`, `start 1`, `check FILE` |
 | `rythme steps fib.ry "fib(4)"` | the calculation step by step: `fib(4)` → `fib(3) + fib(2)` → ... |
 | `rythme debug fib.ry`       | the debugger: `break 12`, `run`, `next`, `step`, `where`, `print n * 2` ([manual](docs/reference.md#79-the-debugger-rythme-debug)) |
@@ -234,16 +235,31 @@ command to choose the language of the messages, or set `RYTHME_LANG`.
 ## The language in two minutes
 
 ```rythme
-# Names and values (they never change)
+# Names and values
 name = "Ada"
 born = 1815
 print("{name} was born in {born}")       # {...} inserts a value
+
+# A name can get a new value; `for` and `while` repeat
+total = 0
+for n in [1 2 3] do total += n            # on one line: no `end`
+while total < 100 do
+  total *= 2
+end
 
 # Functions
 fn double(x) = x * 2
 fn greet(name)
   message = "Hello, {name}!"
   print(message)                          # the last line is the result
+end
+
+# `return` leaves a function early
+fn first_big(xs)
+  for x in xs do
+    if x > 100 then return Some(x)
+  end
+  None
 end
 
 # One definition per case, tried in order
@@ -435,7 +451,7 @@ Details in [`site/README.md`](site/README.md#heroku).
 
 ## Status
 
-Rythme 3.0 is a complete, tested language: the interpreter, the checker, the
+Rythme 4.0 is a complete, tested language: the interpreter, the checker, the
 formatter, the language server, the editors, the playground, the manual and
 messages in eight languages. What it contains is in
 [`CHANGELOG.md`](CHANGELOG.md); ideas for what comes next are at the end of
@@ -490,8 +506,13 @@ removed the second ways of writing that came from Ruby: the blocks
 (`do |x| ... end`, `{ |x| ... }`), the calls without parentheses
 (`print "hi"`), `unless` and `#{x}` in texts. Each one is now an error (E028)
 that shows what to write, and `rythme fix` rewrites a program of 2.x (see
-[`CHANGELOG.md`](CHANGELOG.md)). From 3.0 on, for every 3.x version (3.0,
-3.1, 3.2...):
+[`CHANGELOG.md`](CHANGELOG.md)). Rythme 4.0 made the language closer to
+what a beginner expects: a name can be given a new value (`total += 1`),
+loops change the names of the code around them, `while` and `return` exist,
+and a loop on one line needs no `end`. A few programs of 3.x change meaning
+(a block that reused the name of the code around it now changes it):
+[`CHANGELOG.md`](CHANGELOG.md) lists them. From 4.0 on, for every 4.x
+version (4.0, 4.1, 4.2...):
 
 - **A program that runs keeps running, with the same output.** The same
   program, given the same input (arguments, files, standard input, clock),
@@ -507,10 +528,10 @@ that shows what to write, and `rythme fix` rewrites a program of 2.x (see
   added, never reused.
 - **Nothing disappears without notice.** A feature to be removed is first
   *deprecated*: it keeps working and gives a warning, with the way to
-  replace it, during at least one whole minor version (deprecated in 3.1,
-  still there and warning in all of 3.2). Removals only happen in a 4.0.
+  replace it, during at least one whole minor version (deprecated in 4.1,
+  still there and warning in all of 4.2). Removals only happen in a 5.0.
 
-What may change in a 3.x version:
+What may change in a 4.x version:
 
 - the wording of messages, hints and help pages, in every language (rely on
   the codes, not on the text);

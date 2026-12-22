@@ -15,12 +15,13 @@ documents each one, with an example that the tests run. The names come from
 the ECMAScript specification and the habits of the language; the texts here
 are Rythme's own.
 
-Rythme is purely functional, which explains most of the differences:
+Values never change in Rythme, which explains most of the differences:
 
 - **Nothing changes a value in place.** `push`, `pop`, `shift`, `unshift`,
   `splice`, `sort`, `reverse`, `fill`, `copyWithin`, `Object.assign` change
   their array or object in JavaScript; in Rythme every function returns a new
   value (`push(xs, x)` is a new list, like `xs.concat([x])` or `toSpliced`).
+  To keep it under the same name, give it to the name: `xs = push(xs x)`.
 - **No `null`, `undefined` or exceptions.** What JavaScript gives as
   `undefined`, `-1` or `null` when nothing is found is an `Option`
   (`Some(x)` or `None`); what throws is a `Result` (`Ok(x)` or `Err(message)`).
@@ -208,13 +209,17 @@ function added for this audit; *absent* says why there is none on purpose.
 
 | JavaScript | Rythme |
 |---|---|
-| `let`, `const`, `var` | `x = 1`: a name for a value that never changes |
-| `x += 1`, `i++` | a new name: `total2 = total + 1` |
-| `for`, `while` | `each`, `map`, `fold`, or a function that calls itself (tail calls do not grow the stack) |
-| `if (...) {} else {}`, `c ? a : b` | `if c then a else b`: an expression, always with `else` |
+| `let`, `const`, `var` | `x = 1`: no keyword; `x = 2` later gives the name a new value |
+| `x += 1`, `i++` | `x += 1`, `i += 1` (there is no `++`) |
+| `xs[0] = 5`, `p.age = 37` | `xs = set_at(xs 0 5)`, `p = {..p age: 37}`: a new value for the name |
+| `for (const x of xs) {}`, `while (c) {}` | `for x in xs do ... end`, `while c do ... end`; often `map`, `filter` or `fold` say it shorter |
+| `break`, `continue` | the condition of the `while`, an `if` around the rest of the body, or `return` in a function |
+| `return x` | `return x` to leave early; the last line of a function is its result |
+| a function that changes an outer variable | it gives the new value back: `score = hit(score)` |
+| `if (...) {} else {}`, `c ? a : b` | `if c then a else b`: an expression; `else` may be left out when the `if` only does something |
 | `switch` | `match value ... end`, with patterns |
 | `try`/`catch`, `throw` | `Result` values, `?` to pass an error on |
 | `class`, `new` | records and types: `type Shape = Circle(r) \| Square(s)` |
 | `===`, `!==` | `==`, `!=`, never with conversions: `1 == "1"` is `false` |
 | `import`, `export` | `use geometry`; names starting with `_` stay private |
-| arrow functions `x => x * 2` | `fn(x) = x * 2`, or a block `do \|x\| x * 2 end` |
+| arrow functions `x => x * 2` | `fn(x) = x * 2` |

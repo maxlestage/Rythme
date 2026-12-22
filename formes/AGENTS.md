@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is **formes**, a project in [Rythme](https://github.com/maxlestage/Rythme),
-a small, purely functional language. AI assistants do not know Rythme well:
+a small programming language. AI assistants do not know Rythme well:
 before writing code, read the whole language in one text with
 
 ```sh
@@ -9,11 +9,13 @@ rythme help llms
 ```
 
 (also at https://github.com/maxlestage/Rythme/blob/master/docs/llms-full.txt).
-Rythme is not Python, JavaScript or Ruby: no `while` (`for x in xs do ... end`
-goes through a list for its effects; to compute, use `map`, `filter`, `fold`
-or recursion), values never change (no `+=`, no `x = ...`
-twice), no `return` (the last expression is the result), no null (`Some`,
-`None`), no exceptions (`Ok`, `Err`, `?`), and `if` always has an `else`.
+Rythme is not Python, JavaScript or Ruby: a list or a record is never changed
+in place (`xs = push(xs 4)`, not `xs.append(4)`; no `xs[0] = 1`), a function
+cannot change a name defined outside of it (it gives the new value back), the
+loops are `for x in xs do ... end` and `while condition do ... end` (no
+`break`, no `continue`; often `map`, `filter` or `fold` say it shorter), the
+last expression of a function is its result (`return` only to leave early),
+no null (`Some`, `None`), no exceptions (`Ok`, `Err`, `?`).
 Never guess a function name: `rythme help NAME` or `rythme help builtins`.
 
 ## The loop

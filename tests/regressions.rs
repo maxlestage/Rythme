@@ -412,7 +412,7 @@ fn messages_give_the_right_advice() {
     let r = fails("print(\"a\" * 3)", "E005");
     assert!(r.stderr.contains("repeat"), "{}", r.stderr);
     let r = fails("x = 1\nx++", "E018");
-    assert!(r.stderr.contains("x + 1"), "{}", r.stderr);
+    assert!(r.stderr.contains("x += 1"), "{}", r.stderr);
     let r = fails("fn f(x) => x", "E001");
     assert!(r.stderr.contains("functions use `=`"), "{}", r.stderr);
     let r = warns("fn f(r)\n  {name, age} = r\n  name\nend\nprint(f({name: 1 age: 2}))", "W001");

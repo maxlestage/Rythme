@@ -1870,6 +1870,25 @@ pub fn for_names(wanted: usize, given: usize, at: Span) -> Box<Diagnostic> {
     d.at(at).label(t!("the names of the loop", "les noms de la boucle")).boxed()
 }
 
+/// What a `for` with `names` names goes through, as a list to go through:
+/// `None` for a list (itself), the elements of a set, the `[key value]`
+/// pairs of a dict. `span`: what it goes through; `head`: `for` and its names.
+pub(crate) fn for_items(v: &Value, names: usize, span: Span, head: Span) -> Fallible<Option<Value>> {
+    let wanted = match v {
+        Value::List(_) | Value::Set(_) => 1,
+        Value::Dict(_) => 2,
+        v => return Err(wrong("for", 0, Expected::ListDictOrSet, v, span)),
+    };
+    if names != wanted {
+        return Err(for_names(wanted, names, head));
+    }
+    Ok(match v {
+        Value::Set(m) => Some(Value::List(List::new(m.keys().cloned().collect()))),
+        Value::Dict(m) => Some(Value::List(List::new(m.iter().map(|(k, v)| Value::List(List::new(vec![k.clone(), v.clone()]))).collect()))),
+        _ => None,
+    })
+}
+
 /// `for x in xs do ... end` runs as `each(xs fn(x) ... end)` (see
 /// `ast::ExprKind::For`), with this built-in function: `each`, with the
 /// messages of `for`. It is not in [`BUILTINS`], so no program can name it

@@ -432,6 +432,28 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "リスト、レコード、呼び出しの引数の中では、`-x`、`[`、`(` の前のスペースが新しい値を始めます：`[1 -2]` は 2 つの数、`[x - 1]` は 1 つです"),
         // src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "`{f}` を呼び出すには、スペースなしで `{f}(...)` と書きます：リストや呼び出しの引数の中では、`(` の前のスペースが新しい値を始めます"),
+        // src/check/assign.rs
+        ("`{s}` is a function: it keeps its value", "`{s}` は関数：その値は変わらない"),
+        ("given another value here", "ここで別の値が与えられている"),
+        ("defined as a function here", "ここで関数として定義"),
+        ("choose another name for this value", "この値には別の名前を選ぶ"),
+        ("`{s}` is defined outside of this test, which cannot change it", "`{s}` はこのテストの外で定義されていて、テストからは変更できない"),
+        ("`{s}` is defined outside of this function, which cannot change it", "`{s}` はこの関数の外で定義されていて、関数からは変更できない"),
+        ("changed here", "ここで変更"),
+        (
+            r#"a test has its own names, so that tests do not depend on each other: give this value another name, like
+  new_{s} = ..."#,
+            r#"テストはそれぞれ自分の名前を持つので、テスト同士は依存し合わない：この値には別の名前を付ける。例：
+  new_{s} = ..."#,
+        ),
+        (
+            r#"a function gives the new value back, and the code that calls it keeps it:
+  {s} = f({s})
+A loop (`for`, `while`) does change the names of the code it is in."#,
+            r#"関数は新しい値を返し、それを呼び出したコードが受け取る：
+  {s} = f({s})
+ループ（`for`、`while`）は、それが書かれているコードの名前を変更できる。"#,
+        ),
         // src/check.rs
         ("`{s} [...]` is read as an index, not as a call", "`{s} [...]` は呼び出しではなくインデックスとして読まれる"),
         ("to call `{s}`, put its argument in parentheses: `{s}([...])`; for an index, write `{s}[...]` without a space", "`{s}` を呼ぶには引数を括弧に入れる：`{s}([...])`。インデックスなら空白なしで `{s}[...]` と書く"),
@@ -451,6 +473,7 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("choose another name here, or give the file another one: `use ... as other_name`", "ここで別の名前を選ぶか、ファイルに別の名前を付ける：`use ... as other_name`"),
         ("`{s}` is already defined", "`{s}` はすでに定義されている"),
         ("defined again here", "ここで再定義"),
+        ("choose another name for one of them", "どちらかに別の名前を選ぶ"),
         ("a constructor belongs to a single type: rename one of them", "コンストラクターは 1 つの型にだけ属する：どちらかの名前を変える"),
         ("to give several definitions to a function (one per case), write them one right after the other", "関数に複数の定義（ケースごとに 1 つ）を与えるには、続けて並べて書く"),
         ("`{s}` hides the built-in function `{s}`", "`{s}` が組み込み関数 `{s}` を隠している"),
@@ -461,9 +484,17 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("the result of `{name}` is lost", "`{name}` の結果が失われる"),
         ("this value is lost", "この値は失われる"),
         (
-            r#"values never change: `{sig}` gives a new value, and changes nothing.
+            r#"`{sig}` gives a new value, and changes nothing: `{name}` stays as it is.
+To change `{name}`, give it the new value:
+  {name} = {call}"#,
+            r#"`{sig}` は新しい値を返すだけで、何も変えない：`{name}` はそのまま。
+`{name}` を変えるには、新しい値を与える：
+  {name} = {call}"#,
+        ),
+        (
+            r#"`{sig}` gives a new value, and changes nothing.
 To keep it, give it a name: `new = {sig}`"#,
-            r#"値は変わらない：`{sig}` は新しい値を返すだけで、何も変えない。
+            r#"`{sig}` は新しい値を返すだけで、何も変えない。
 残すには名前を付ける：`new = {sig}`"#,
         ),
         ("this test can never fail", "このテストは決して失敗しない"),
@@ -525,6 +556,8 @@ nothing in this one can"#,
         ("`_` means \"anything, ignored\"; give the value a real name to use it", "`_` は「何でもよく、無視する」という意味。値を使うにはちゃんとした名前を付ける"),
         ("`?` can only be used inside a function", "`?` は関数の中でしか使えない"),
         ("outside of a function, handle the value with `match` or `unwrap_or`", "関数の外では、値を `match` か `unwrap_or` で扱う"),
+        ("`return` can only be used inside a function", "`return` は関数の中でしか使えない"),
+        ("outside of a function, the code runs to its last line: put what follows in an `if`", "関数の外では、コードは最後の行まで実行される：続きは `if` の中に入れる"),
         ("`?` needs an Option or a Result, but got {}", "`?` には Option か Result が必要だが、{} を受け取った"),
         ("`?` takes the value out of `Some(x)` / `Ok(x)`, and returns `None` / `Err(e)` from the current function", "`?` は `Some(x)` / `Ok(x)` から値を取り出し、`None` / `Err(e)` なら今の関数からそれを返す"),
         ("the field `{k}` appears twice", "フィールド `{k}` が 2 回出てくる"),
@@ -901,7 +934,7 @@ Topics (rythme help TOPIC)
   types       your own types, and types written in the code
   match       choosing according to the shape of a value
   errors      Option, Result and ?
-  functional  the for loop, and what to do instead of while
+  functional  loops (for, while), and the functions that replace them
   tests       writing and running tests
   exercises   exercises to learn, with their tests
   modules     using several files
@@ -966,7 +999,7 @@ A specific function: rythme help map
   types       独自の型と、コードに書く型
   match       値の形に応じて選ぶ
   errors      Option、Result、?
-  functional  for ループと、while の代わりにどうするか
+  functional  ループ（for、while）と、その代わりになる関数
   tests       テストを書いて実行する
   exercises   テスト付きの学習用練習問題
   modules     複数のファイルを使う
@@ -1160,6 +1193,9 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("Give a name", "名前を付ける"),
         ("`=` gives a name to a value. The name is then used in its place.", "`=` は値に名前を付けます。そのあとは、値の代わりに名前を使えます。"),
         ("show 3 times `price`", "`price` の 3 倍を表示しましょう"),
+        ("Change a value", "値を変える"),
+        ("`=` again gives the name a new value. `+=` adds to it, `-=` takes away from it.", "もう一度 `=` を使うと、名前に新しい値を与えます。`+=` は値を足し、`-=` は値を引きます。"),
+        ("take 1 away from `lives`, then show it", "`lives` から 1 を引いて、表示しましょう"),
         ("Join texts", "テキストをつなぐ"),
         ("`+` joins a text with another text or a number. Inside a text, braces insert a value.", "`+` はテキストに、別のテキストや数をつなぎます。 テキストの中では、波かっこで値を埋め込めます。"),
         ("with `name`, show `Hello Ada!`", "`name` を使って `Hello Ada!` と表示しましょう"),
@@ -1170,8 +1206,11 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("A list goes between brackets, with spaces between its values. After a value, a dot gives it to a function.", "リストは角かっこで囲み、値の間に空白を入れます。 値のあとに点を付けると、その値を関数に渡せます。"),
         ("show the sum of `marks` (the function is called `sum`)", "`marks` の合計を表示しましょう（関数の名前は `sum` です）"),
         ("Repeat", "くり返す"),
-        ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`.", "`for` はリストの各値に同じことをします。`1..3` はリスト `[1 2 3]` です。"),
+        ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.", "`for` はリストの各値に同じことをします。`1..3` はリスト `[1 2 3]` です。複数行なら `end` で閉じます。"),
         ("show the numbers from 1 to 5, one per line", "1 から 5 までの数を 1 行に 1 つずつ表示しましょう"),
+        ("Repeat while", "条件が正しい間くり返す"),
+        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.", "`while` は条件が正しい間くり返します。ループの中で何かが変わらなければ、いつまでも止まりません。"),
+        ("double `n` while it is less than 100, then show it", "`n` が 100 より小さい間 `n` を 2 倍にして、表示しましょう"),
         ("Write a function", "関数を書く"),
         ("`fn` gives a name to a calculation, to use it again.", "`fn` は計算に名前を付けて、何度も使えるようにします。"),
         ("write a function `triple`, and show `triple(7)`", "関数 `triple` を書いて、`triple(7)` を表示しましょう"),
@@ -1212,9 +1251,9 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "範囲なら `1..10`（10 を含む）、リストの中なら `[first, ..rest]` と書く"),
         ("`++` is not an operator in Rythme", "`++` は Rythme の演算子ではない"),
         (
-            r#"to add one, write `x + 1` and give the result a new name (values never change);
+            r#"to add one, write `x += 1`;
 to join two lists or two texts, use `+`: `[1] + [2]`"#,
-            r#"1 を足すには `x + 1` と書き、結果に新しい名前を付ける（値は変わらない）。
+            r#"1 を足すには `x += 1` と書く。
 2 つのリストやテキストをつなげるには `+` を使う：`[1] + [2]`"#,
         ),
         ("unexpected character `&`", "予期しない文字 `&`"),
@@ -1333,8 +1372,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("type ${{1:Name}} = ${{2:First}}(${{3:field}}) | ${{0:Second}}", "type ${{1:Name}} = ${{2:First}}(${{3:field}}) | ${{0:Second}}"),
         ("your own type", "独自の型"),
         ("several steps inside an expression", "式の中の複数のステップ"),
-        ("a block: a function given as the last argument of a call", "ブロック：呼び出しの最後の引数として渡す関数"),
-        ("the opposite of `if`", "`if` の逆"),
+        ("repeat while a condition is true", "条件が正しい間、繰り返す"),
         ("use another file: `use geometry`, then `geometry.area(2)`", "別のファイルを使う：`use geometry` の後に `geometry.area(2)`"),
         ("field", "フィールド"),
         ("package", "パッケージ"),
@@ -1471,6 +1509,20 @@ or move the lines into a function: `Ok(x) -> handle(x)`"#,
         ("use `and` to combine conditions", "条件を組み合わせるには `and` を使う"),
         ("use `or` to combine conditions", "条件を組み合わせるには `or` を使う"),
         ("use `not` to negate a condition: `not done`", "条件を否定するには `not` を使う：`not done`"),
+        (
+            r#"this `end` closes nothing. A loop or an `if` whose body follows on the same line is complete without `end`:
+  for x in xs do print(x)
+To give it several lines, start them on the line after `do` (or `then`):
+  for x in xs do
+    print(x)
+  end"#,
+            r#"この `end` は何も閉じていない。本体が同じ行に続くループや `if` は、`end` なしで完結する：
+  for x in xs do print(x)
+複数行にするには、`do`（または `then`）の次の行から書き始める：
+  for x in xs do
+    print(x)
+  end"#,
+        ),
         ("Rythme does not use braces for blocks: write `do` ... `end`, or put a function body on the following lines and finish with `end`", "Rythme はブロックに波かっこを使わない：`do` ... `end` と書くか、関数の本体を次の行から書いて `end` で終える"),
         ("Rythme does not use `:` to start a block; see `rythme help syntax`", "Rythme はブロックを始めるのに `:` を使わない。`rythme help syntax` を参照"),
         ("`{word}` is not used in Rythme", "`{word}` は Rythme では使わない"),
@@ -1487,7 +1539,8 @@ or move the lines into a function: `Ok(x) -> handle(x)`"#,
         ("move it outside of the function or block: its task runs on its own, apart from the values around it", "関数やブロックの外に移す：そのタスクは周りの値から切り離されて単独で動く"),
         ("before `=` comes a name or a pattern, like `[first ..rest]`, `{{name ..}}` or `Some(x)`", "`=` の前には名前かパターンを書く。例：`[first ..rest]`、`{{name ..}}`、`Some(x)`"),
         ("`=`", "`=`"),
-        ("values cannot be changed in Rythme", "Rythme では値を変更できない"),
+        ("`{sign}=` changes a name, and this is not a name", "`{sign}=` は名前を変更するが、これは名前ではない"),
+        ("not a name", "名前ではない"),
         ("a record pattern cannot give a name to the other fields", "レコードのパターンでは残りのフィールドに名前を付けられない"),
         ("write `{{name ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`", "残りのフィールドを無視するには `{{name ..}}` と書く。一部のフィールドを除いたレコードには `remove(record \"name\")` を使う"),
         ("only a function can have a name that ends with `?`", "名前が `?` で終わってよいのは関数だけ"),
@@ -1498,8 +1551,20 @@ or move the lines into a function: `Ok(x) -> handle(x)`"#,
         ("this is not a name", "これは名前ではない"),
         ("`=` gives a name to a value", "`=` は値に名前を付ける"),
         ("to define a function, write `fn name(x) = ...`", "関数を定義するには `fn name(x) = ...` と書く"),
-        ("records cannot be changed; build a new one: `new = {{..old, {name}: value}}`", "レコードは変更できない。新しいレコードを作る：`new = {{..old, {name}: value}}`"),
-        ("values cannot be changed; build a new one: `set_at(list i x)` for a list, `put(record name x)` for a record", "値は変更できない。新しい値を作る：リストなら `set_at(list i x)`、レコードなら `put(record name x)`"),
+        (
+            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
+  {old} = {{..{old} {name}: {new}}}"#,
+            r#"レコードはその場では変更できない：その名前に、`{name}` だけが違う新しいレコードを与える：
+  {old} = {{..{old} {name}: {new}}}"#,
+        ),
+        (
+            r#"a list or a dict is not changed in place: give its name a new one, the same with another element:
+  {old} = set_at({old} {i} {new})    for a list
+  {old} = put({old} {i} {new})       for a dict"#,
+            r#"リストや辞書はその場では変更できない：その名前に、要素を 1 つ変えた新しいものを与える：
+  {old} = set_at({old} {i} {new})    リストの場合
+  {old} = put({old} {i} {new})       辞書の場合"#,
+        ),
         ("a function name", "関数名"),
         ("`(` and the parameters", "`(` と引数"),
         ("even without parameters, write the parentheses: `fn greet() = print(\"hi\")`", "引数がなくても括弧は書く：`fn greet() = print(\"hi\")`"),
@@ -1646,7 +1711,24 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
         ("this `{what}` is never closed", "この `{what}` が閉じられていない"),
         ("the code ends here", "コードはここで終わっている"),
         ("add `end` on its own line after the last line of the block", "ブロックの最後の行の後に、`end` だけの行を加える"),
-        ("values never change in Rythme: give the new value a new name, like `total2 = total + 1`", "Rythme では値は変わらない：新しい値には新しい名前を付ける。例：`total2 = total + 1`"),
+        (
+            r#"a `while` loop is written:
+  while i < 10 do
+    i += 1
+  end"#,
+            r#"`while` ループはこう書く：
+  while i < 10 do
+    i += 1
+  end"#,
+        ),
+        (
+            r#"a list or a record is not changed in place: give its name a new value, like
+  xs = set_at(xs 0 xs[0] + 1)
+  person = {{..person age: person.age + 1}}"#,
+            r#"リストやレコードはその場では変更できない：その名前に新しい値を与える。例：
+  xs = set_at(xs 0 xs[0] + 1)
+  person = {{..person age: person.age + 1}}"#,
+        ),
         // src/project.rs
         ("no folder to keep the packages in", "パッケージを保管するフォルダーがない"),
         ("set the variable RYTHME_HOME to a folder, like `RYTHME_HOME=~/.rythme`", "環境変数 RYTHME_HOME にフォルダーを設定する。例：`RYTHME_HOME=~/.rythme`"),
@@ -1838,19 +1920,9 @@ example: rythme steps fibonacci.ry "fib(4)""#,
             r#"使い方：rythme steps file.ry [expression] [--max N] [--width N]
 例：rythme steps fibonacci.ry "fib(4)""#,
         ),
+        ("this code changes names as it runs, and cannot be shown step by step", "このコードは実行中に名前を変更するため、ステップごとに表示できない"),
         // src/suggest.rs
         ("go through a list with `for x in list do ... end` (`for i in 1..10 do ... end`), work on the whole list (`map`, `filter`, `fold`), or write a recursive function. See `rythme help functional`.", "`for x in list do ... end` でリストをたどる（`for i in 1..10 do ... end`）か、リスト全体を扱う（`map`、`filter`、`fold`）か、再帰関数を書く。`rythme help functional` を参照。"),
-        (
-            r#"Rythme has no `while`: go through a list with `for`, or work on the whole list:
-  for i in 1..5 do print(i) end
-  [1 2 3] |> map(fn(x) = x * 2)
-or write a recursive function. See `rythme help functional`."#,
-            r#"Rythme に `while` はない。`for` でリストをたどるか、リスト全体を処理する：
-  for i in 1..5 do print(i) end
-  [1 2 3] |> map(fn(x) = x * 2)
-または再帰関数を書く。`rythme help functional` を参照。"#,
-        ),
-        ("a `for` loop goes through the whole list: to stop early, use `find`, `take`, `take_while`, `filter`, or a recursive function", "`for` ループはリスト全体をたどる：途中で止めるには `find`、`take`、`take_while`、`filter` か再帰関数を使う"),
         ("to join two lists or two texts, use `+`: `[1 2] + [3]`; for a list of lists, use `flatten`", "2 つのリストやテキストをつなげるには `+` を使う：`[1 2] + [3]`。リストのリストには `flatten` を使う"),
         ("in Rythme, this is called `{rythme}`", "Rythme ではこれを `{rythme}` と呼ぶ"),
         ("booleans are written in lowercase: `true`", "真偽値は小文字で書く：`true`"),
@@ -1872,13 +1944,28 @@ or write a recursive function. See `rythme help functional`."#,
         ("to use another file, write `use other_file`, then `other_file.name`", "別のファイルを使うには `use other_file` と書き、`other_file.name` とする"),
         ("there is no `new`: build values directly, like `{{name: \"Ada\"}}` or `Circle(2.0)`", "`new` はない：`{{name: \"Ada\"}}` や `Circle(2.0)` のように値を直接作る"),
         ("values never change in Rythme: build a new value instead", "Rythme では値は変わらない：代わりに新しい値を作る"),
+        ("a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list", "ループは `while condition do ... end` と書く。リストをたどるなら `for x in list do ... end`"),
         (
-            r#"no `return` needed: the last expression of a function is its result.
-To stop early with an error, return `Err(...)` and use `?`."#,
-            r#"`return` は要らない：関数の最後の式がその結果になる。
-エラーで早めに止めるには `Err(...)` を返し、`?` を使う。"#,
+            r#"Rythme has no `break`: say when the loop goes on in its condition (`while not found and i < n do`),
+or put the loop in a function and leave it with `return`"#,
+            r#"Rythme に `break` はない：ループを続ける場合を条件に書く（`while not found and i < n do`）か、
+ループを関数に入れて `return` で抜ける"#,
         ),
-        ("just write `name = value` (values never change, so no keyword is needed)", "`name = value` と書くだけでよい（値は変わらないので、キーワードは要らない）"),
+        (
+            r#"Rythme has no `continue`: put the rest of the loop in an `if`, which the elements to skip do not enter:
+  for x in xs do
+    if x > 0 then
+      print(x)
+    end
+  end"#,
+            r#"Rythme に `continue` はない：ループの残りを `if` の中に入れる。飛ばす要素はそこに入らない：
+  for x in xs do
+    if x > 0 then
+      print(x)
+    end
+  end"#,
+        ),
+        ("just write `name = value`: no keyword is needed, and `name = other` changes it later", "`name = value` と書くだけでよい：キーワードは要らず、後で `name = other` と書けば変更できる"),
         ("functions are written `fn name(x) = x * 2`, and anonymous ones `fn(x) = x * 2`", "関数は `fn name(x) = x * 2`、無名関数は `fn(x) = x * 2` と書く"),
         (
             r#"Rythme has no classes. Describe your data with `type`:
@@ -1982,15 +2069,20 @@ Watching {} file(s): the tests run again when one changes (Ctrl+C to stop)."#,
         (
             r#"RYTHME IN ONE MINUTE
 
-Rythme is a simple language where values never change and everything is a
-function. Programs are files ending with .ry.
+Rythme is a simple language, made to be read: names for values, functions,
+and messages that say how to fix a mistake. Programs are files ending with
+.ry.
 
   # A comment
-  name = "World"                 # a name for a value (it never changes)
+  name = "World"                 # a name for a value
   print("Hello, {name}!")        # {...} inserts a value in a text
 
   fn square(x) = x * x           # a function
   print(square(4))               # 16
+
+  total = 0
+  for x in [1 2 3] do total += x # a loop; `total` gets a new value each time
+  print(total)                   # 6
 
   [1 2 3 4]
     |> filter(is_even)           # keep the even numbers
@@ -2006,15 +2098,20 @@ Rythme helps you all the time: every error says where it is, why, and how
 to fix it. `rythme explain E003` explains an error code in detail."#,
             r#"1 分でわかる RYTHME
 
-Rythme はシンプルな言語で、値は決して変わらず、すべてが関数です。
-プログラムは .ry で終わるファイルです。
+Rythme は読みやすく作られたシンプルな言語です：値に付ける名前、関数、
+そして誤りの直し方を教えてくれるメッセージ。プログラムは .ry で終わる
+ファイルです。
 
   # コメント
-  name = "World"                 # 値に名前を付ける（決して変わらない）
+  name = "World"                 # 値に名前を付ける
   print("Hello, {name}!")        # {...} はテキストに値を埋め込む
 
   fn square(x) = x * x           # 関数
   print(square(4))               # 16
+
+  total = 0
+  for x in [1 2 3] do total += x # ループ。`total` は毎回新しい値を受け取る
+  print(total)                   # 6
 
   [1 2 3 4]
     |> filter(is_even)           # 偶数だけ残す
@@ -2046,7 +2143,8 @@ Values
   1..5                           the list [1 2 3 4 5]
 
 Names
-  x = 5                          a name for a value; it never changes
+  x = 5                          a name for a value
+  x = x + 1   x += 1             the name gets a new value (also -= *= /=)
   [a b] = [1 2]                  take a value apart
   {name age} = person
 
@@ -2076,6 +2174,7 @@ Functions
 
 Conditions
   if x > 0 then print("positive")          to do something, or nothing
+  if x > best then best = x                or to give a name a new value
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
   if x > 0 then                            on several lines, closed by `end`
     print("positive")
@@ -2092,10 +2191,18 @@ Choosing by shape
   end
 
 Going through a list
-  for x in [1 2 3] do            for each element, for what the body does
+  for x in [1 2 3] do            for each element
     print(x)
   end
-  for [i x] in enumerate(xs) do print("{i}: {x}") end
+  for [i x] in enumerate(xs) do print("{i}: {x}")   # on one line: no `end`
+
+Repeating while a condition is true
+  while n > 0 do
+    n -= 1
+  end
+
+Leaving a function early
+  return value                   the last line gives the result anyway
 
 Several steps inside an expression
   do
@@ -2134,7 +2241,8 @@ Comments
   1..5                           リスト [1 2 3 4 5]
 
 名前
-  x = 5                          値に名前を付ける。決して変わらない
+  x = 5                          値に名前を付ける
+  x = x + 1   x += 1             名前が新しい値を受け取る（-= *= /= も同じ）
   [a b] = [1 2]                  値を分解する
   {name age} = person
 
@@ -2164,6 +2272,7 @@ Comments
 
 条件
   if x > 0 then print("positive")          何かをする、または何もしない
+  if x > best then best = x                または名前に新しい値を与える
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
   if x > 0 then                            複数行なら `end` で閉じる
     print("positive")
@@ -2180,10 +2289,18 @@ Comments
   end
 
 リストをたどる
-  for x in [1 2 3] do            各要素について、本体がすることのために
+  for x in [1 2 3] do            各要素について
     print(x)
   end
-  for [i x] in enumerate(xs) do print("{i}: {x}") end
+  for [i x] in enumerate(xs) do print("{i}: {x}")   # 1 行なら `end` は不要
+
+条件が真の間、繰り返す
+  while n > 0 do
+    n -= 1
+  end
+
+関数を早めに抜ける
+  return value                   return がなくても、最後の行が結果になる
 
 式の中の複数のステップ
   do
@@ -2325,7 +2442,7 @@ Go through a list, one element at a time
   for x in numbers do                     # the body runs for each element
     print(x)
   end
-  for [i x] in enumerate(numbers) do print("{i}: {x}") end
+  for [i x] in enumerate(numbers) do print("{i}: {x}")
 
 Safe access (never an error)
   first([])                      # None
@@ -2370,7 +2487,7 @@ All the functions: rythme help builtins"#,
   for x in numbers do                     # 各要素について本体を実行する
     print(x)
   end
-  for [i x] in enumerate(numbers) do print("{i}: {x}") end
+  for [i x] in enumerate(numbers) do print("{i}: {x}")
 
 安全なアクセス（決してエラーにならない）
   first([])                      # None
@@ -2743,66 +2860,108 @@ Ok(value) か Err(message) です。扱い忘れることはありません。
 プログラム全体を止めるには：fail("message")。"#,
         ),
         (
-            r#"THINKING FUNCTIONALLY
+            r#"LOOPS, AND THE FUNCTIONS THAT REPLACE THEM
 
-In Rythme, values never change. The only loop, `for`, goes through a list
-for what its body does (printing, for example): it changes nothing. It may
-seem strange, but programs become easier to read, test and trust: a function
-always gives the same result for the same arguments.
+A value never changes in Rythme: `push(list 4)` gives a new list, and the
+old one stays as it is. A name, however, can be given a new value, and a
+loop does it again and again:
 
-To print each element:               for i in 1..5 do print(i) end
-Instead of a loop that transforms:   map(list f)
-Instead of a loop that selects:      filter(list f)
-Instead of a loop that accumulates:  fold(list start f)   or sum, product
-Instead of running totals:           scan(list start f)
-Instead of a loop that searches:     find, any, all, index_of, min_by, max_by
-Instead of "break":                  take_while(list f)
-Instead of "while":                  a recursive function
+  total = 0
+  for x in numbers do total += x * x    # total = total + x * x
 
-  # Python:  total = 0
-  #          for x in numbers: total += x * x
+  n = 27
+  steps = 0
+  while n != 1 do                       # while the condition is true
+    n = if n % 2 == 0 then n // 2 else 3 * n + 1
+    steps += 1
+  end
+
+  fn first_negative(xs)
+    for [i x] in enumerate(xs) do
+      if x < 0 then return i            # leaves the function at once
+    end
+    -1
+  end
+
+A loop whose body follows `do` on the same line is complete without `end`.
+On one line, a branch of an `if` may give a value to a name too:
+
+  best = 0
+  for x in numbers do
+    if x > best then best = x
+  end
+
+Many loops are one function of the library, which says what is done rather
+than how:
+
+A loop that transforms:   map(list f)
+A loop that selects:      filter(list f)
+A loop that accumulates:  fold(list start f)   or sum, product
+Running totals:           scan(list start f)
+A loop that searches:     find, any, all, index_of, min_by, max_by
+A loop that stops early:  take_while(list f)
+
   total = numbers |> map(fn(x) = x * x) |> sum
 
-  # A "while" loop as a recursive function:
-  fn collatz(1 steps) = steps
-  fn collatz(n steps) =
-    if n % 2 == 0 then collatz(n // 2 steps + 1) else collatz(3 * n + 1 steps + 1)
-  collatz(27 0)                 # 111
+What stays true everywhere: a function cannot change the names of the code
+that calls it. It gives a value back, and the caller keeps it. A function
+then always gives the same result for the same arguments, which makes
+programs easy to read, test and trust:
 
-Instead of changing a value, make a new one:
-  x2 = x + 1
-  person2 = {..person age: 37}
-  list2 = push(list 4)"#,
-            r#"関数型の考え方
+  fn older(person) = {..person age: person.age + 1}
+  ada = older(ada)
+  list = push(list 4)"#,
+            r#"ループと、その代わりになる関数
 
-Rythme では値は決して変わりません。唯一のループ `for` は、本体がすること
-（表示など）のためにリストをたどり、何も変更しません。不思議に思えるかも
-しれませんが、プログラムは読みやすく、テストしやすく、信頼しやすくなります：
-関数は同じ引数に対していつも同じ結果を返します。
+Rythme では値は決して変わりません：`push(list 4)` は新しいリストを返し、
+元のリストはそのままです。けれども、名前は新しい値を受け取れます。
+ループはそれを何度も繰り返します：
 
-各要素を表示するには：              for i in 1..5 do print(i) end
-変換するループの代わりに：          map(list f)
-選び出すループの代わりに：          filter(list f)
-積み上げるループの代わりに：        fold(list start f)   または sum、product
-累計の代わりに：                    scan(list start f)
-探すループの代わりに：              find、any、all、index_of、min_by、max_by
-"break" の代わりに：                take_while(list f)
-"while" の代わりに：                再帰関数
+  total = 0
+  for x in numbers do total += x * x    # total = total + x * x
 
-  # Python:  total = 0
-  #          for x in numbers: total += x * x
+  n = 27
+  steps = 0
+  while n != 1 do                       # 条件が真の間
+    n = if n % 2 == 0 then n // 2 else 3 * n + 1
+    steps += 1
+  end
+
+  fn first_negative(xs)
+    for [i x] in enumerate(xs) do
+      if x < 0 then return i            # すぐに関数を抜ける
+    end
+    -1
+  end
+
+本体が同じ行で `do` に続くループは、`end` なしで完結します。
+1 行なら、`if` の分岐でも名前に値を与えられます：
+
+  best = 0
+  for x in numbers do
+    if x > best then best = x
+  end
+
+多くのループは、ライブラリの関数 1 つで書けます。関数は、どうやるかでは
+なく、何をするかを伝えます：
+
+変換するループ：          map(list f)
+選び出すループ：          filter(list f)
+積み上げるループ：        fold(list start f)   または sum、product
+累計：                    scan(list start f)
+探すループ：              find、any、all、index_of、min_by、max_by
+早めに止まるループ：      take_while(list f)
+
   total = numbers |> map(fn(x) = x * x) |> sum
 
-  # "while" ループを再帰関数で：
-  fn collatz(1 steps) = steps
-  fn collatz(n steps) =
-    if n % 2 == 0 then collatz(n // 2 steps + 1) else collatz(3 * n + 1 steps + 1)
-  collatz(27 0)                 # 111
+どこでも変わらないこと：関数は、それを呼び出すコードの名前を変更できません。
+関数は値を返し、呼び出した側がそれを受け取ります。だから関数は、同じ引数に
+対していつも同じ結果を返します。プログラムは読みやすく、テストしやすく、
+信頼しやすくなります：
 
-値を変える代わりに、新しい値を作ります：
-  x2 = x + 1
-  person2 = {..person age: 37}
-  list2 = push(list 4)"#,
+  fn older(person) = {..person age: person.age + 1}
+  ada = older(ada)
+  list = push(list 4)"#,
         ),
         (
             r#"TESTS
@@ -3557,7 +3716,7 @@ Neovim、Helix、Zed での色分け
             r#"COMING FROM RUBY
 
 Rythme keeps Ruby's ease, with one way to write each thing, and values that
-never change: no mutation, no nil, no exceptions.
+never change (`xs << 4` is `xs = push(xs 4)`): no nil, no exceptions.
 
   names = ["Ada" "Grace" "Alan"]
   for name in names do
@@ -3586,7 +3745,10 @@ Ruby                                Rythme
   xs.each do |x| ... end              for x in xs do ... end
   "Hello #{name}"                     "Hello {name}"
   unless done then a else b           if not done then a else b
-  x += 1                              x2 = x + 1 (a new name)
+  x += 1                              x += 1
+  while c do ... end                  while c do ... end
+  xs << 4                             xs = push(xs 4)
+  return x                            return x, or just x on the last line
   nil                                 None, and Some(x) for a value
   raise / rescue                      Err(message) and Ok(x), passed on with ?
   case x when ... end                 match x ... end, one case per line
@@ -3627,8 +3789,8 @@ When ? is part of a name
   is the ? that stops on None or Err, and (value)? always is."#,
             r#"RUBY から来た人へ
 
-Rythme は Ruby の手軽さを保ちつつ、どのことにも書き方はひとつだけで、
-値は決して変わりません：ミューテーションも nil も例外もありません。
+Rythme は Ruby の手軽さを保ちつつ、どのことにも書き方はひとつだけで、値は
+決して変わりません（`xs << 4` は `xs = push(xs 4)`）：nil も例外もありません。
 
   names = ["Ada" "Grace" "Alan"]
   for name in names do
@@ -3657,7 +3819,10 @@ Ruby                                Rythme
   xs.each do |x| ... end              for x in xs do ... end
   "Hello #{name}"                     "Hello {name}"
   unless done then a else b           if not done then a else b
-  x += 1                              x2 = x + 1（新しい名前）
+  x += 1                              x += 1
+  while c do ... end                  while c do ... end
+  xs << 4                             xs = push(xs 4)
+  return x                            return x。最後の行なら x だけでよい
   nil                                 None、値があれば Some(x)
   raise / rescue                      Err(message) と Ok(x)。? で渡す
   case x when ... end                 match x ... end。1 行に 1 ケース
@@ -3699,9 +3864,9 @@ Rythme 2.0 で削除された Ruby の名前（rythme fix が新しい名前に�
         (
             r#"COMING FROM JAVASCRIPT
 
-Rythme looks like modern JavaScript without its traps: every value is a
-const that never changes (arrays and objects too), there is no null, no
-undefined and no exceptions, and == never converts. What you write every
+Rythme looks like modern JavaScript without its traps: a value never
+changes (arrays and objects too: `push` gives a new one), there is no null,
+no undefined and no exceptions, and == never converts. What you write every
 day has a short equivalent:
 
   names = ["Ada" "Grace" "Alan"]
@@ -3716,11 +3881,11 @@ day has a short equivalent:
   older = {..person age: 36}    # {...person, age: 36}
 
 The language
-  const x = 1                    x = 1 (a name never changes)
+  let x = 1, const x = 1         x = 1 (no keyword; x = 2 changes it later)
   x => x * 2                     fn(x) = x * 2
   `Hi ${name}!`                  "Hi {name}!"
   a === b                        a == b (never converts: 1 == "1" is false)
-  c ? a : b, if/else             if c then a else b (always with else)
+  c ? a : b, if/else             if c then a else b (else is optional)
   switch                         match value ... end, one case per line
   null, undefined                None, or Some(x)
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
@@ -3732,8 +3897,11 @@ The language
   class, new, this               records {name: "Ada"} and types:
                                  type Shape = Circle(r) | Square(s)
   for (const x of xs) { ... }    for x in xs do ... end
-  while                          map, filter, fold, or recursion
-  x += 1, push, pop, sort()      new values: total2 = total + 1, push(xs x)
+  while (c) { ... }              while c do ... end
+  x += 1                         x += 1
+  xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs): new values
+  return x                       return x, or just x on the last line
+  break, continue                a condition of the loop, or return
 
 Methods are functions
   xs.map(f) is map(xs f), and both are written in Rythme: x.name(...)
@@ -3775,9 +3943,10 @@ and why: docs/javascript.md in the sources of Rythme; on its site, the page
 of each function says what JavaScript writes for it."#,
             r#"JAVASCRIPT から来た人へ
 
-Rythme は落とし穴のない現代的な JavaScript のように見えます：どの値も決して
-変わらない定数で（配列もオブジェクトも）、null も undefined も例外もなく、
-== は決して型を変換しません。毎日書くものには短い書き方があります：
+Rythme は落とし穴のない現代的な JavaScript のように見えます：値は決して
+変わらず（配列もオブジェクトも：`push` は新しいものを返します）、null も
+undefined も例外もなく、== は決して型を変換しません。毎日書くものには
+短い書き方があります：
 
   names = ["Ada" "Grace" "Alan"]
   names.each(fn(n) = print("Hi {n}!"))
@@ -3791,11 +3960,11 @@ Rythme は落とし穴のない現代的な JavaScript のように見えます�
   older = {..person age: 36}    # {...person, age: 36}
 
 言語
-  const x = 1                    x = 1（名前は決して変わらない）
+  let x = 1, const x = 1         x = 1（キーワードなし。後で x = 2 で変更）
   x => x * 2                     fn(x) = x * 2
   `Hi ${name}!`                  "Hi {name}!"
   a === b                        a == b（変換しない：1 == "1" は false）
-  c ? a : b, if/else             if c then a else b（必ず else を付ける）
+  c ? a : b, if/else             if c then a else b（else は省略できる）
   switch                         match value ... end。1 行に 1 ケース
   null, undefined                None か Some(x)
   try/catch, throw               Ok(x) か Err(message)。? で呼び出し元に渡す
@@ -3807,8 +3976,11 @@ Rythme は落とし穴のない現代的な JavaScript のように見えます�
   class, new, this               レコード {name: "Ada"} と型：
                                  type Shape = Circle(r) | Square(s)
   for (const x of xs) { ... }    for x in xs do ... end
-  while                          map, filter, fold か再帰
-  x += 1, push, pop, sort()      新しい値：total2 = total + 1, push(xs x)
+  while (c) { ... }              while c do ... end
+  x += 1                         x += 1
+  xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs)：新しい値
+  return x                       return x。最後の行なら x だけでよい
+  break, continue                ループの条件、または return
 
 メソッドは関数
   xs.map(f) は map(xs f) で、どちらも Rythme で書けます：x.name(...) は x を
@@ -3857,7 +4029,7 @@ says what was expected. Frequent causes:
   - a missing `)`, `]` or `,`
   - `then` or `else` missing in an `if`
   - braces { } used for a block (Rythme uses a new line and `end`)
-  - a keyword from another language (while, return, let, def...)
+  - a keyword from another language (let, def, elif, break...)
 
 Wrong:   if x > 0 { print(x) }
 Right:   if x > 0 then print(x) else print("not positive")"#,
@@ -3868,7 +4040,7 @@ Right:   if x > 0 then print(x) else print("not positive")"#,
   - `)`、`]`、`,` が足りない
   - `if` に `then` や `else` がない
   - ブロックに波かっこ { } を使っている（Rythme は改行と `end` を使う）
-  - 他の言語のキーワード（while、return、let、def など）
+  - 他の言語のキーワード（let、def、elif、break など）
 
 誤り：   if x > 0 { print(x) }
 正しい： if x > 0 then print(x) else print("正ではない")"#,
@@ -4098,15 +4270,26 @@ before the program runs, and suggests the closest field."#,
 実行前に見つけ、いちばん近いフィールドを提案します。"#,
         ),
         (
-            r#"E011 — Already defined
+            r#"E011 — Already defined, or changed from a function
 
-In Rythme a name always means the same value: it cannot be changed or defined
-twice in the same place. This is what makes programs easy to follow.
+A name can be given a new value (`x = x + 1`, `x += 1`), with two limits:
 
-Wrong:   x = 1
-         x = x + 1
-Right:   x = 1
-         y = x + 1
+  - a function, a type or a used file keeps its name: nothing else can take
+    it;
+  - a function cannot change a name defined outside of it. It gives the new
+    value back, and the code that calls it keeps it.
+
+Wrong:   score = 0
+         fn hit()
+           score = score + 1     # `score` is outside of `hit`
+         end
+Right:   fn hit(score) = score + 1
+         score = hit(score)
+
+A loop is not a function: `for` and `while` do change the names of the code
+they are in.
+  total = 0
+  for x in [1 2 3] do total += x
 
 For a function with several cases, write the definitions one right after the
 other:
@@ -4118,15 +4301,26 @@ The name given to a used file (`use geometry`, `use ... as geo`) cannot name
 anything else in the file; and two files used with quotes (`use "a.ry"`)
 cannot define the same name: use them by their names instead
 (`use a`, then `a.area`)."#,
-            r#"E011 — すでに定義されている
+            r#"E011 — すでに定義されている、または関数から変更している
 
-Rythme では、名前はいつも同じ値を指します：同じ場所で変更したり 2 回
-定義したりはできません。これがプログラムを追いやすくしています。
+名前には新しい値を与えられます（`x = x + 1`、`x += 1`）。制限は 2 つです：
 
-誤り：   x = 1
-         x = x + 1
-正しい： x = 1
-         y = x + 1
+  - 関数、型、使うファイルの名前はそのままです：ほかのものにその名前は
+    付けられません。
+  - 関数は、その外で定義された名前を変更できません。関数は新しい値を返し、
+    それを呼び出したコードが受け取ります。
+
+誤り：   score = 0
+         fn hit()
+           score = score + 1     # `score` は `hit` の外にある
+         end
+正しい： fn hit(score) = score + 1
+         score = hit(score)
+
+ループは関数ではありません：`for` と `while` は、それが書かれているコードの
+名前を変更します。
+  total = 0
+  for x in [1 2 3] do total += x
 
 複数のケースを持つ関数は、定義を続けて並べて書きます：
   fn fib(0) = 0
@@ -4238,7 +4432,7 @@ property false: it shows the simplest value found, and the seed that gave it
 （毎回同じ値が出てきます。`rythme test --seed N` で別の値を試せます）。"#,
         ),
         (
-            r#"E016 — Wrong use of ?
+            r#"E016 — Wrong use of ? or return
 
 `x?` takes the value out of Some(...) or Ok(...); on None or Err(...), it makes
 the current function return it immediately. So it only works inside a
@@ -4248,8 +4442,12 @@ function, on an Option or a Result.
     x = parse_int(a)?
     y = parse_int(b)?
     Ok(x + y)
-  end"#,
-            r#"E016 — ? の使い方の誤り
+  end
+
+`return value` leaves a function too, so it is only written inside one.
+Outside of a function, the code runs to its last line: put what must not
+always run in an `if`."#,
+            r#"E016 — ? や return の使い方の誤り
 
 `x?` は Some(...) や Ok(...) から値を取り出し、None や Err(...) なら今の関数から
 すぐにそれを返します。そのため、関数の中で、Option か Result に対してしか
@@ -4259,7 +4457,11 @@ function, on an Option or a Result.
     x = parse_int(a)?
     y = parse_int(b)?
     Ok(x + y)
-  end"#,
+  end
+
+`return value` も関数を抜けるので、関数の中にしか書けません。関数の外では、
+コードは最後の行まで実行されます：いつも実行するとは限らない部分は、
+`if` の中に入れます。"#,
         ),
         (
             r#"E017 — File problem
@@ -4356,20 +4558,35 @@ On several lines, an `if` is closed by `end`:
         (
             r#"E020 — Missing end
 
-A function written on several lines, a `match` or a `do` block must finish
-with `end` on its own line.
+A function written on several lines, a `match`, a `do` block, or a loop or
+an `if` whose body is on the following lines must finish with `end` on its
+own line.
 
   fn greet(name)
     print("Hello {name}")
-  end"#,
+  end
+
+  for x in [1 2 3] do
+    print(x)
+  end
+
+On one line, a loop or an `if` is complete without it:
+  for x in [1 2 3] do print(x)"#,
             r#"E020 — end がない
 
-複数行で書いた関数、`match`、`do` ブロックは、単独の行の `end` で
-終えなければなりません。
+複数行で書いた関数、`match`、`do` ブロック、そして本体が次の行から始まる
+ループや `if` は、単独の行の `end` で終えなければなりません。
 
   fn greet(name)
     print("こんにちは {name}")
-  end"#,
+  end
+
+  for x in [1 2 3] do
+    print(x)
+  end
+
+1 行なら、ループや `if` は `end` なしで完結します：
+  for x in [1 2 3] do print(x)"#,
         ),
         (
             r#"E021 — Program stopped by fail
@@ -4420,26 +4637,26 @@ message explains the limit."#,
             r#"E024 — A value is lost
 
 A line computes a value, but nothing uses it: only the last line of a block
-gives its value, and values never change, so the result is simply lost.
+gives its value, so the result is simply lost.
 
 Wrong:   total = price
          - discount              # a new line: this is a separate statement
 Right:   total = price -
            discount              # end the line with the operator to continue
 Wrong:   x + 1                   # does not change x
-Right:   y = x + 1
+Right:   x = x + 1               # or x += 1
 To show a value, print it:  print(x + 1)"#,
             r#"E024 — 値が失われる
 
 行が値を計算していますが、何もそれを使っていません：ブロックで値を返すのは
-最後の行だけで、値は変わらないので、結果はただ失われます。
+最後の行だけなので、結果はただ失われます。
 
 誤り：   total = price
          - discount              # 新しい行：別の文になる
 正しい： total = price -
            discount              # 続けるには行を演算子で終える
 誤り：   x + 1                   # x は変わらない
-正しい： y = x + 1
+正しい： x = x + 1               # または x += 1
 値を表示するには print を使う：  print(x + 1)"#,
         ),
         (
@@ -4677,7 +4894,7 @@ gives a new list. A line that only calls such a function, and does nothing
 with what it gives, does nothing at all.
 
 Wrong:   push(numbers 4)               # `numbers` is unchanged
-Right:   more = push(numbers 4)
+Right:   numbers = push(numbers 4)     # the name gets the new list
 Wrong:   name.upper()
 Right:   print(name.upper())"#,
             r#"W008 — 結果が失われる
@@ -4687,7 +4904,7 @@ Rythme では値は変わりません：`push(list 4)` は `list` に 4 を加�
 何も使わない行は、まったく何もしません。
 
 誤り：   push(numbers 4)               # `numbers` は変わらない
-正しい： more = push(numbers 4)
+正しい： numbers = push(numbers 4)     # 名前が新しいリストを受け取る
 誤り：   name.upper()
 正しい： print(name.upper())"#,
         ),
@@ -4826,14 +5043,16 @@ Right:   y = x - 1
         ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "値の前に書きます：`await task` はタスク（`async fn` の呼び出し）を待ち、その結果を返します。`await(task)` と同じです。タスクの中でエラーが起きると、プログラムはその `await` で停止します。`await_all(tasks)` はタスクのリストを待ちます。"),
         ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "2 つの値から選びます：`if condition then value else other`。`else` を書かなければ、条件が正しいときだけ何かをします。複数行なら `end` で閉じます。"),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "`if` の条件と、条件が真のときに返す値を区切ります。"),
-        ("Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.", "条件が偽のときの `if` の値を与えます。常に必要です。`else if` で複数の条件をつなげます。"),
+        ("Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.", "条件が偽のときの `if` の値を与えます。`else if` で複数の条件をつなげます。何かをするだけの `if`（`if ready then print(x)`）に `else` は要りません。"),
         (
             "Removed in Rythme 3.0: write the opposite with `not`, `if not condition then a else b`. `rythme fix` rewrites it.",
             "Rythme 3.0 で削除されました：`not` で逆を書きます（`if not condition then a else b`）。`rythme fix` が書き換えます。",
         ),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "値の形に応じて選びます：1 行に 1 ケースで `pattern -> result` と書き、`end` で終えます。ケースは順に試され、`rythme check` は忘れたケースを警告します。"),
-        ("Closes a block: a function written on several lines, a `match`, a `for`, a `do` or a `test`.", "ブロックを閉じます：複数行で書いた関数、`match`、`for`、`do`、`test`。"),
-        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, for its effect (like printing), and gives `()`. Nothing changes: it is `each(list fn(x) ... end)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "リストを 1 要素ずつたどります：`for x in list do ... end` は各要素について本体を実行し（表示などの効果のため）、`()` を返します。何も変更されません：`each(list fn(x) ... end)` と同じです。名前はパターンでもよく（`for [i x] in enumerate(xs)`）、辞書ならキーと値の 2 つの名前を渡します。集合も使えます。"),
+        ("Closes a block: a function written on several lines, a `match`, a `for` or a `while`, an `if` on several lines, a `do` or a `test`.", "ブロックを閉じます：複数行で書いた関数、`match`、`for` や `while`、複数行の `if`、`do`、`test`。"),
+        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "リストを 1 要素ずつたどります：`for x in list do ... end` は各要素について本体を実行し、`()` を返します。本体は、ループの周りのコードの名前に新しい値を与えられます（`total += x`）。本体が同じ行で `do` に続くとき、ループは `end` なしで完結します：`for x in list do print(x)`。名前はパターンでもよく（`for [i x] in enumerate(xs)`）、辞書ならキーと値の 2 つの名前を渡します。集合も使えます。"),
+        ("Repeats its body while a condition is true: `while condition do ... end`. The body gives a new value to a name the condition reads, or the loop never ends. When the body follows `do` on the same line, the loop is complete without `end`. It gives `()`.", "条件が真の間、本体を繰り返します：`while condition do ... end`。本体は、条件が読む名前に新しい値を与えます。そうしないと、ループは終わりません。本体が同じ行で `do` に続くとき、ループは `end` なしで完結します。`()` を返します。"),
+        ("Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop.", "値を持って、すぐに関数を抜けます：`return value`（`return` だけなら `()` を返します）。関数の最後の行は、もともとその値を返します：`return` は、`if` やループの中からもっと早く抜けるためのものです。"),
         ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other.", "`for` ループで、名前とループがたどるものを区切ります：`for x in list do ... end`。それ以外では `in` は普通の名前です。"),
         ("Groups several steps inside an expression, up to `end`. The last line gives the value. It also opens the body of a `for` loop.", "式の中の複数のステップを `end` までまとめます。最後の行が値になります。`for` ループの本体を始めるのにも使います。"),
         ("Defines your own type and its variants. Each variant is a constructor, with or without fields.", "独自の型とそのバリアントを定義します。各バリアントはフィールドのある、またはないコンストラクターです。"),
@@ -5033,8 +5252,8 @@ Right:   y = x - 1
         (
             r#"# Exercise 01 · First values  ★☆☆
 #
-# A name receives a value with `=` and keeps it forever: in Rythme, values
-# never change.
+# A name receives a value with `=`, and keeps it until it is given another
+# one.
 #
 # Statement
 #   `seconds_per_minute` is given. Replace each `0` (and the empty text)
@@ -5072,8 +5291,8 @@ test "the summary" = assert_eq(summary "A week has 604800 seconds.")
 "#,
             r#"# 練習問題 01 · 最初の値  ★☆☆
 #
-# 名前は `=` で値を受け取り、それをずっと持ち続けます。Rythme では値は
-# 決して変わりません。
+# 名前は `=` で値を受け取り、別の値が与えられるまで、その値を
+# 持ち続けます。
 #
 # 問題
 #   `seconds_per_minute` は与えられています。下のそれぞれの `0`（と空の
@@ -5721,7 +5940,7 @@ end
         (
             r#"# Exercise 07 · Recursion  ★★☆
 #
-# Rythme has no `while`: to repeat, a function calls itself. Every recursive
+# To repeat without a loop, a function calls itself. Every recursive
 # function needs a base case, which stops, and a recursive case, which
 # brings the problem closer to the base case:
 #   fn countdown(0) = "liftoff!"
@@ -5773,7 +5992,7 @@ end
 "#,
             r#"# 練習問題 07 · 再帰  ★★☆
 #
-# Rythme に `while` はありません：繰り返すには、関数が自分自身を呼びます。
+# ループを使わずに繰り返すには、関数が自分自身を呼びます。
 # 再帰関数にはどれも、止まる基底ケースと、問題を基底ケースに近づける
 # 再帰ケースが必要です：
 #   fn countdown(0) = "発射！"
@@ -9132,7 +9351,6 @@ Rythme は型を自分で見つけます。コードが読みやすくなる場�
         ("{shown}: {n} fix(es) to apply", "{shown}：適用する修正が {n} 件"),
         ("{shown}: {n} fix(es) applied", "{shown}：修正を {n} 件適用した"),
         ("; {errors} error(s) and {warnings} warning(s) left: `rythme check {shown}`", "。残りはエラー {errors} 件、警告 {warnings} 件：`rythme check {shown}`"),
-        ("here: `new_{name} = {name} {op} {rest}`, then use `new_{name}`; to add up a list, use `sum(list)` or `fold`", "ここでは：`new_{name} = {name} {op} {rest}` と書き、`new_{name}` を使う。リストを合計するには `sum(list)` か `fold` を使う"),
         // src/mcp.rs: the server for AI assistants
         ("`rythme mcp` takes no argument, not `{bad}`", "`rythme mcp` は引数を取らない（`{bad}` は不可）"),
         (
@@ -9151,7 +9369,6 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "レコードのフィールドは `:` で書く：`{{{field}: value}}`"),
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme に名前付き引数（`name=value`）はない：`round(x 2)` のように値を順に渡す（順番は `rythme help NAME` で確認できる）"),
         ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`", "テキストに `{{x:.2f}}` のような書式指定はない：小数点以下 2 桁なら `{{text(x 2)}}` と書くか、`format_number` を使う"),
-        ("here: `new_{w} = ...`, then use `new_{w}`; to repeat a step, use `fold`, `map` or a recursive function", "ここでは：`new_{w} = ...` と書き、`new_{w}` を使う。ステップを繰り返すには `fold`、`map`、再帰関数のどれかを使う"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "数の関数は組み込み：`Math.` を付けずに `sqrt(x)`、`abs(x)`、`floor(x)`、`pi` などと書く"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme にこの種のジェネレーターはない：リスト全体を作る（`map`、`filter`、`1..n`）か、呼び出す関数を渡す"),
         // src/builtins/ml.rs: vectors, matrices, statistics, chance
@@ -10520,7 +10737,7 @@ see `rythme completions --help`"#,
         ),
         ("`rythme man` takes no argument, not `{bad}`", "`rythme man` は引数を取らない（`{bad}` は不可）"),
         ("Name", "名前"),
-        ("rythme - a small, purely functional language with help everywhere", "rythme - どこにでもヘルプがある、小さな純粋関数型言語"),
+        ("rythme - a small programming language with help everywhere", "rythme - どこにでもヘルプがある、小さなプログラミング言語"),
         ("Synopsis", "書式"),
         ("Description", "説明"),
         ("Rythme runs, checks, tests and formats programs written in Rythme. Without a command, `rythme` starts the interactive mode; `rythme file.ry` runs a program. Every message has a code explained by `rythme explain CODE`, and `rythme help` shows help on the language and its functions.", "Rythme は Rythme で書いたプログラムを実行、チェック、テスト、整形します。コマンドなしの `rythme` は対話モードを始め、`rythme file.ry` はプログラムを実行します。どのメッセージにも `rythme explain CODE` で説明されるコードがあり、`rythme help` は言語とその関数のヘルプを表示します。"),
@@ -11313,8 +11530,8 @@ examples/window/todo.ry（アプリケーション）。"##),
         ("Widgets of `app` one under the other (a list of widgets is a column too).", "縦に並べた `app` のウィジェット（ウィジェットのリストも列です）。"),
         // rythme help: the short overview, the essentials
         (
-            r##"Rythme {v} — help
-A simple, purely functional language, where every error explains itself.
+            r#"Rythme {v} — help
+A simple programming language, where every error explains itself.
 
 Start
   rythme file.ry            run a program
@@ -11332,9 +11549,9 @@ Topics to begin with
   errors      Option, Result and ?
 
 Every command, topic and tool: rythme help --all
-"##,
-            r##"Rythme {v} — ヘルプ
-シンプルな純粋関数型言語。どのエラーも自分で理由を説明します。
+"#,
+            r#"Rythme {v} — ヘルプ
+シンプルなプログラミング言語。どのエラーも自分で理由を説明します。
 
 はじめる
   rythme file.ry            プログラムを実行する
@@ -11352,7 +11569,7 @@ Every command, topic and tool: rythme help --all
   errors      Option、Result、?
 
 すべてのコマンド、トピック、ツール：rythme help --all
-"##,
+"#,
         ),
         (
             r#"ESSENTIALS: WHAT MOST PROGRAMS NEED
@@ -11361,7 +11578,8 @@ A few notions and about thirty functions are enough for most programs.
 Every other function: rythme help builtins. One in detail: rythme help map.
 
 Notions
-  name = "Ada"                   # a name for a value; it never changes
+  name = "Ada"                   # a name for a value
+  score = score + 1   score += 1 # the name gets a new value
   "Hello {name}!"                # a text; {...} inserts a value
   [1 2 3]   1..5                 # lists; 1..5 is [1 2 3 4 5]
   [1 -2]   [x - 1]               # a space separates values: two numbers, one subtraction
@@ -11369,6 +11587,7 @@ Notions
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
   if n > 0 then print("+")       # else is optional; on several lines, end closes it
+  while n > 0 do n -= 1          # repeats while the condition is true
   Some(1) None   Ok(1) Err("?")  # no null, no exceptions (rythme help errors)
   test "double" = assert_eq(double(2) 4)   # a test, run by rythme test
 
@@ -11399,7 +11618,7 @@ Lists
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # shows 1, then 2
-  for x in [1 2] do print(x) end # the same, as a loop
+  for x in [1 2] do print(x)     # the same, as a loop (on one line: no end)
   sort([3 1 2])   reverse([1 2]) # [1 2 3]   [2 1]
   first([1 2])   get([1 2] 1)    # Some(1)   Some(2), or None if missing
   count([1 2 3] is_odd)          # 2
@@ -11412,7 +11631,8 @@ Lists
 ほかのすべての関数：rythme help builtins。1 つを詳しく：rythme help map。
 
 考え方
-  name = "Ada"                   # 値の名前。決して変わらない
+  name = "Ada"                   # 値の名前
+  score = score + 1   score += 1 # 名前が新しい値を受け取る
   "Hello {name}!"                # テキスト。{...} で値を埋め込む
   [1 2 3]   1..5                 # リスト。1..5 は [1 2 3 4 5]
   [1 -2]   [x - 1]               # 空白が値を区切る：2 つの数、1 つの引き算
@@ -11420,6 +11640,7 @@ Lists
   fn double(x) = x * 2           # 関数。最後の値が結果になる
   [1 2 3] |> map(double)         # |> は値を渡す：map([1 2 3] double)
   if n > 0 then print("+")       # else は省略できる。複数行なら end で閉じる
+  while n > 0 do n -= 1          # 条件が真の間、繰り返す
   Some(1) None   Ok(1) Err("?")  # null も例外もない（rythme help errors）
   test "double" = assert_eq(double(2) 4)   # テスト。rythme test で実行する
 
@@ -11450,7 +11671,7 @@ Lists
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # 1、次に 2 と表示する
-  for x in [1 2] do print(x) end # 同じことをループで
+  for x in [1 2] do print(x)     # 同じことをループで（1 行なら end は不要）
   sort([3 1 2])   reverse([1 2]) # [1 2 3]   [2 1]
   first([1 2])   get([1 2] 1)    # Some(1)   Some(2)。ないときは None
   count([1 2 3] is_odd)          # 2

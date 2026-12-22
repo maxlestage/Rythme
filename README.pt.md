@@ -1,7 +1,7 @@
 # Rythme
 
 **Mais simples que Python, com um só jeito de escrever cada coisa: uma
-linguagem de programação puramente funcional, com ajuda em todo lugar.**
+pequena linguagem de programação, com ajuda em todo lugar.**
 Os programas são arquivos que terminam em `.ry`. O interpretador é escrito em Rust.
 
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
@@ -28,9 +28,9 @@ print("Olá! Daqui a 10 anos: " + (idade + 10))   # Olá! Daqui a 10 anos: 46
 
 if idade >= 18 then print("adulto")              # adulto
 
-for x in [1 2 3] do
-  print(x * 10)                                  # 10, depois 20, depois 30
-end
+total = 0
+for x in [1 2 3] do total += x                   # um laço em uma linha não precisa de `end`
+print(total)                                     # 6
 ```
 
 **3. Executar**: `rythme ola.ry`. Se algo estiver errado, o erro diz onde, por quê e como corrigir.
@@ -47,7 +47,7 @@ francês. O site e o playground também estão
 em português: <https://maxlestage.github.io/Rythme/pt/>.
 
 ```rythme
-# Os valores nunca mudam. Tudo é uma função.
+# As funções são valores: passe uma para outra, etapa por etapa.
 fn quadrado(x) = x * x
 
 [1 2 3 4]
@@ -59,9 +59,10 @@ fn quadrado(x) = x * x
 
 ## Por que Rythme?
 
-- **Mais simples que Python.** 16 palavras-chave. Sem classes, sem `null`,
-  sem exceções, sem `while`, sem mutação: menos conceitos para aprender,
-  menos bugs para procurar.
+- **Mais simples que Python.** 18 palavras-chave. Sem classes, sem `null`,
+  sem exceções: menos conceitos para aprender, menos bugs para procurar. E o
+  que um iniciante espera funciona: `total = total + 1` ou `total += 1` muda
+  um nome, `for` e `while` repetem, `return` sai de uma função.
 - **Um só jeito de escrever cada coisa.** Uma chamada sempre tem parênteses
   (`print("olá")`), uma função sem nome é sempre `fn(x) = x * 2`, um valor
   passa de etapa em etapa com uma cadeia
@@ -101,16 +102,14 @@ erro[E003]: nome desconhecido `idad`
 ```
 
 ```
-erro[E001]: `while` não é usado no Rythme
- --> laco.ry:1:1
+erro[E001]: `break` não é usado no Rythme
+ --> laco.ry:3:18
   |
-1 | while n > 0
-  | ^^^^^ vem de outra linguagem
+3 |   if x > 10 then break
+  |                  ^^^^^ vem de outra linguagem
   |
-  = ajuda: o Rythme não tem `while`: percorra uma lista com `for`, ou trabalhe com a lista inteira:
-        for i in 1..5 do print(i) end
-        [1 2 3] |> map(fn(x) = x * 2)
-      ou escreva uma função recursiva. Veja `rythme help functional`.
+  = ajuda: o Rythme não tem `break`: diga na condição quando o laço continua (`while not achou and i < n do`),
+      ou coloque o laço em uma função e saia dela com `return`
   = mais sobre este erro: `rythme explain E001`
 ```
 
@@ -145,7 +144,7 @@ Mais opções no [README em inglês](README.md#install).
 | `rythme help [tema]`        | ajuda sobre um tema ou uma função (`rythme help listas`) |
 | `rythme help --all`         | todos os comandos e temas (`rythme help` sozinho: a ajuda curta) |
 | `rythme explain E003`       | explicar um código de erro                       |
-| `rythme learn`              | um curso de 12 lições curtas, corrigidas na hora |
+| `rythme learn`              | um curso de 14 lições curtas, corrigidas na hora |
 | `rythme steps fib.ry "fib(4)"` | o cálculo passo a passo                       |
 | `rythme debug fib.ry`          | o depurador: pontos de parada, linha por linha, valores |
 
@@ -165,15 +164,20 @@ colchetes um espaço separa os valores (`[1 -2]` são dois números). A 3.0
 removeu os segundos jeitos de escrever vindos do Ruby: os blocos (`do |x| ...
 end`, `{ |x| ... }`), as chamadas sem parênteses (`print "olá"`), `unless` e
 `#{x}` nos textos. Cada um agora é um erro (E028) que mostra o que escrever, e
-`rythme fix` reescreve um programa da 2.x. A partir da 3.0, em todas as
-versões 3.x (3.0, 3.1, 3.2...), um programa que funciona continua funcionando,
-com a mesma saída (para as mesmas entradas) e o mesmo código de saída; os
-códigos de erro e de aviso (`E003`, `W004`...) mantêm o seu sentido; o que for
-removido primeiro dá um aviso durante pelo menos uma versão menor inteira, e
-só sai em uma 4.0. Podem mudar a redação das mensagens, o desempenho e os
-avisos novos do `rythme check`. Os detalhes estão no [README em
-inglês](README.md#stability-promise) e o conteúdo de cada versão em
-[`CHANGELOG.md`](CHANGELOG.md).
+`rythme fix` reescreve um programa da 2.x. A 4.0 aproximou a linguagem do que
+um iniciante espera: um nome pode receber um novo valor (`total += 1`), os
+laços mudam os nomes do código em volta deles, `while` e `return` existem, e
+um laço em uma linha não precisa de `end`. Alguns programas da 3.x mudam de
+sentido (um bloco que reutilizava um nome do código em volta dele agora o
+muda): o [`CHANGELOG.md`](CHANGELOG.md) os lista. A partir da 4.0, em todas
+as versões 4.x (4.0, 4.1, 4.2...), um programa que funciona continua
+funcionando, com a mesma saída (para as mesmas entradas) e o mesmo código de
+saída; os códigos de erro e de aviso (`E003`, `W004`...) mantêm o seu sentido;
+o que for removido primeiro dá um aviso durante pelo menos uma versão menor
+inteira, e só sai em uma 5.0. Podem mudar a redação das mensagens, o
+desempenho e os avisos novos do `rythme check`. Os detalhes estão no
+[README em inglês](README.md#stability-promise) e o conteúdo de cada versão
+em [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licença
 

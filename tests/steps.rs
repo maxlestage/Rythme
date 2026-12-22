@@ -293,6 +293,44 @@ fn errors_are_the_errors_of_the_interpreter() {
     assert!(r.stderr.contains("in `inverse` called at"), "{}", r.stderr);
 }
 
+/// A `for` that cannot go through its value, or whose names do not match an
+/// element, says so as when the program runs: the same message, at the same
+/// place.
+#[test]
+fn the_errors_of_a_loop_are_those_of_the_interpreter() {
+    for (name, code, error, place) in [
+        (
+            "text",
+            "fn show(n) = for x in n do print(x) end\nshow(\"abc\")\n",
+            "error[E005]: `for` goes through a list, a dict or a set, but got Text \"abc\"\n",
+            "text.ry:1:23\n",
+        ),
+        (
+            "shape",
+            "for [i x] in [[1 2] \"a\"] do print(i x)\n",
+            "error[E006]: the value Text \"a\" does not match this pattern\n",
+            "shape.ry:1:1\n",
+        ),
+        (
+            "names",
+            "ages = dict([[\"a\" 1]])\nfor k in ages do print(k)\n",
+            "error[E004]: this `for` goes through a dict: it gives a key and its value, but the loop has 1 name(s)\n",
+            "names.ry:2:1\n",
+        ),
+    ] {
+        let path = program(name, code);
+        let ran = rythme(&[path.to_str().unwrap()]);
+        let stepped = rythme(&["steps", path.to_str().unwrap()]);
+        for r in [&ran, &stepped] {
+            assert!(r.stderr.contains(error) && r.stderr.contains(place), "{name}: {}", r.stderr);
+        }
+        assert_eq!((ran.code, stepped.code), (1, 1), "{name}");
+    }
+    // What the loop printed before the error is printed in both.
+    let path = program("shape", "for [i x] in [[1 2] \"a\"] do print(i x)\n");
+    assert!(rythme(&["steps", path.to_str().unwrap()]).stdout.contains("1 2\n"));
+}
+
 #[test]
 fn the_command_explains_its_usage() {
     let r = rythme(&["steps"]);

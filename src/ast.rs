@@ -67,10 +67,10 @@ impl ExprKind {
             })),
             ExprKind::Lambda(def) => clauses(def),
             ExprKind::Call(f, args) | ExprKind::Method(f, _, args, _) => f.depth.max(deepest(args.iter())),
-            ExprKind::Field(x, _, _) | ExprKind::Unary(_, x) | ExprKind::Try(x) => x.depth,
+            ExprKind::Field(x, _, _) | ExprKind::Unary(_, x) | ExprKind::Try(x) | ExprKind::Return(x) => x.depth,
             ExprKind::Index(a, b) | ExprKind::Binary(_, a, b, _) | ExprKind::Range(a, b) => a.depth.max(b.depth),
             ExprKind::If(c, a, b) => c.depth.max(a.depth).max(b.depth),
-            ExprKind::For(xs, body) => xs.depth.max(body.depth),
+            ExprKind::For(xs, body) | ExprKind::While(xs, body) => xs.depth.max(body.depth),
             ExprKind::Match(subject, arms) => {
                 subject.depth.max(deepest(arms.iter().flat_map(|a| std::iter::once(&a.body).chain(a.guard.as_ref()))))
             }
@@ -119,6 +119,11 @@ pub enum ExprKind {
     /// `each(xs fn(x) ... end)`, with the built-in `each` even where a
     /// program gives that name to something else.
     For(Box<Expr>, Box<Expr>),
+    /// `while condition do ... end`: the condition and the body, a block.
+    While(Box<Expr>, Box<Expr>),
+    /// `return value`: the running function gives `value` now (`return`
+    /// alone gives `()`, written as a `Unit` with an empty span).
+    Return(Box<Expr>),
     Block(Vec<Stmt>),
     /// `expr?`
     Try(Box<Expr>),

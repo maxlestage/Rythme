@@ -24,8 +24,8 @@ use crate::value::{Record, Shape, Value};
 /// The instructions of a function whose local names take `slots` slots.
 /// `self_slot`: where it sees itself by its name; `simple`: one definition
 /// whose parameters are plain names, without guard.
-pub fn function(slots: usize, self_slot: Option<u32>, simple: bool, clauses: &[ClauseCode]) -> Chunk {
-    let mut g = Gen::new(slots);
+pub fn function(slots: usize, self_slot: Option<u32>, simple: bool, clauses: &[ClauseCode], changed: &[u32]) -> Chunk {
+    let mut g = Gen::new(slots, changed);
     if let Some(slot) = self_slot {
         g.emit(Op::SetSelf { dst: slot }, Span::default());
     }
@@ -59,8 +59,8 @@ pub fn function(slots: usize, self_slot: Option<u32>, simple: bool, clauses: &[C
 
 /// The instructions of an expression outside of any function, whose local
 /// names take `slots` slots: it gives its value.
-pub fn top(node: &Node, slots: usize) -> Chunk {
-    let mut g = Gen::new(slots);
+pub fn top(node: &Node, slots: usize, changed: &[u32]) -> Chunk {
+    let mut g = Gen::new(slots, changed);
     let r = g.operand(node);
     g.emit(Op::Return { src: r }, node.span);
     g.c.check();
@@ -102,6 +102,7 @@ fn last_uses(c: &mut Chunk) {
                 | Op::NoCase { .. }
                 | Op::NoClause
                 | Op::Jump { .. }
+                | Op::Loop { .. }
         );
         if goes_on && i + 1 < n {
             here.copy_from_slice(next(i + 1));
@@ -119,7 +120,12 @@ fn last_uses(c: &mut Chunk) {
             u.last = u.from != dst && !fields.contains(&u.from) && here[u.from as usize / 64] & 1 << (u.from % 64) == 0;
         }
         let target = match op {
-            Op::Jump { to } | Op::JumpIf { to, .. } | Op::JumpCmp { to, .. } | Op::JumpCmpInt { to, .. } => Some(to),
+            Op::Jump { to }
+            | Op::Loop { to }
+            | Op::ForNext { to, .. }
+            | Op::JumpIf { to, .. }
+            | Op::JumpCmp { to, .. }
+            | Op::JumpCmpInt { to, .. } => Some(to),
             Op::Match { fail, .. } | Op::MatchCtor { fail, .. } => Some(fail),
             _ => None,
         };
@@ -150,7 +156,12 @@ fn last_uses(c: &mut Chunk) {
             | Op::SetSelf { .. }
             | Op::ListNew { .. }
             | Op::RecordNew { .. }
-            | Op::Jump { .. } => {}
+            | Op::Jump { .. }
+            | Op::Loop { .. } => {}
+            Op::ForNext { list, .. } => {
+                read(here, list);
+                read(here, list + 1);
+            }
             Op::Closure { f, .. } => c.lambdas[f as usize].1.captures.iter().for_each(|cap| {
                 if let crate::compile::Capture::Local(slot) = cap {
                     read(here, *slot);
@@ -186,6 +197,8 @@ fn last_uses(c: &mut Chunk) {
             | Op::MatchCtor { src: a, .. }
             | Op::Let { src: a, .. }
             | Op::NoCase { src: a }
+            | Op::ForPrep { list: a, .. }
+            | Op::SetGlobal { src: a, .. }
             | Op::Return { src: a } => read(here, a),
             Op::ListPush { dst, src }
             | Op::ListSpread { dst, src }
@@ -236,6 +249,8 @@ struct Gen {
     c: Chunk,
     /// The first free register.
     next: Reg,
+    /// The slots of the names that get a new value somewhere in the code.
+    changed: Vec<u32>,
 }
 
 /// A small whole number written in the code, given inside an instruction.
@@ -257,9 +272,9 @@ fn is_call(n: &Node) -> bool {
 }
 
 impl Gen {
-    fn new(slots: usize) -> Gen {
+    fn new(slots: usize, changed: &[u32]) -> Gen {
         let next = Reg::try_from(slots).expect("a function with fewer than 4 billion names");
-        Gen { c: Chunk { regs: slots, ..Chunk::default() }, next }
+        Gen { c: Chunk { regs: slots, ..Chunk::default() }, next, changed: changed.to_vec() }
     }
 
     fn emit(&mut self, op: Op, span: Span) -> usize {
@@ -282,6 +297,7 @@ impl Gen {
         for at in from {
             match &mut self.c.ops[at] {
                 Op::Jump { to: t }
+                | Op::ForNext { to: t, .. }
                 | Op::JumpIf { to: t, .. }
                 | Op::JumpCmp { to: t, .. }
                 | Op::JumpCmpInt { to: t, .. }
@@ -374,6 +390,23 @@ impl Gen {
         r
     }
 
+    /// The register that holds the value of `n`, read before `later` runs:
+    /// a name that `later` may change is copied first (`x + f()` reads `x`
+    /// where it is; in `x + do x = 5; 1 end`, the left `x` is the old one).
+    fn before(&mut self, n: &Node, later: &Node) -> Reg {
+        match n.kind {
+            Kind::Local(slot)
+                if self.changed.contains(&slot)
+                    && !matches!(later.kind, Kind::Const(_) | Kind::Local(_) | Kind::Captured(_) | Kind::Sibling(_) | Kind::Global(..)) =>
+            {
+                let r = self.temp();
+                self.emit(Op::Move { dst: r, src: slot }, n.span);
+                r
+            }
+            _ => self.operand(n),
+        }
+    }
+
     /// Code that leaves the value of `n` in `dst`.
     fn expr(&mut self, n: &Node, dst: Reg) {
         let mark = self.next;
@@ -423,7 +456,7 @@ impl Gen {
                 self.emit2(Op::Unary { op: *op, dst, src }, span, x.span);
             }
             Kind::Binary(op, l, r, op_span) => {
-                let a = self.operand(l);
+                let a = self.before(l, r);
                 match (op, small_int(r)) {
                     (BinOp::Add, Some(n)) => self.emit(Op::AddInt { dst, a, n }, *op_span),
                     (BinOp::Sub, Some(n)) => self.emit(Op::SubInt { dst, a, n }, *op_span),
@@ -470,10 +503,47 @@ impl Gen {
                 self.emit(Op::Try { dst, src }, span);
             }
             Kind::Range(a, b) => {
-                let a = self.operand(a);
+                let a = self.before(a, b);
                 let b = self.operand(b);
                 self.emit(Op::Range { dst, a, b }, span);
             }
+            Kind::For(f) => {
+                self.expr(&f.items, f.list);
+                let names = u8::try_from(f.pats.len()).unwrap_or(u8::MAX);
+                self.emit2(Op::ForPrep { list: f.list, names }, f.items.span, f.head);
+                self.konst(Value::Int(0), f.index, span);
+                let start = self.here();
+                // One plain name receives each element; a pattern, or the
+                // two names of a dict, take it apart.
+                let (elem, pat) = match f.pats.as_slice() {
+                    [Pat::Bind(slot)] => (*slot, None),
+                    [Pat::Any] => (self.temp(), None),
+                    [p] => (self.temp(), Some(self.pat(p))),
+                    ps => (self.temp(), Some(self.pat(&Pat::List(ps.to_vec(), None)))),
+                };
+                debug_assert_eq!(f.index, f.list + 1, "the position of a loop follows its list");
+                let done = self.emit(Op::ForNext { list: f.list, dst: elem, to: 0 }, span);
+                if let Some(pat) = pat {
+                    self.emit(Op::Let { src: elem, pat }, f.head);
+                }
+                self.operand(&f.body);
+                self.emit(Op::Loop { to: start }, span);
+                self.land(vec![done]);
+                self.konst(Value::Unit, dst, span);
+            }
+            Kind::While(c, body) => {
+                let start = self.here();
+                let mut done = Vec::new();
+                self.cond(c, false, &mut done);
+                let inner = self.next;
+                self.operand(body);
+                self.next = inner;
+                self.emit(Op::Loop { to: start }, span);
+                self.land(done);
+                self.konst(Value::Unit, dst, span);
+            }
+            // The code after it never runs.
+            Kind::Return(x) => self.tail(x),
         }
         self.next = mark;
     }
@@ -490,6 +560,7 @@ impl Gen {
                 self.land(no);
                 self.tail(b);
             }
+            Kind::Return(x) => self.tail(x),
             Kind::Match(subject, arms) => self.match_(subject, arms, None),
             Kind::Block(stmts, last) => {
                 self.stmts(stmts);
@@ -576,6 +647,25 @@ impl Gen {
             let mark = self.next;
             match s {
                 Stmt::Set(slot, x) => self.expr(x, *slot),
+                // These write their register last, after they read the
+                // name: the others may write it before, so they get one of
+                // their own.
+                Stmt::Assign(slot, x)
+                    if matches!(x.kind, Kind::Const(_) | Kind::Binary(..) | Kind::Unary(..) | Kind::Index(..) | Kind::Range(..)) =>
+                {
+                    self.expr(x, *slot)
+                }
+                Stmt::Assign(slot, x) => {
+                    let r = self.operand(x);
+                    if r != *slot {
+                        self.emit(Op::Move { dst: *slot, src: r }, x.span);
+                    }
+                }
+                Stmt::SetGlobal(name, x) => {
+                    let src = self.operand(x);
+                    let g = self.global(*name, &crate::compile::Scope::default());
+                    self.emit(Op::SetGlobal { g, src }, x.span);
+                }
                 Stmt::Let(p, x, span) => {
                     let src = self.operand(x);
                     let pat = self.pat(p);

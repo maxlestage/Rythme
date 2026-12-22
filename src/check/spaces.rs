@@ -230,7 +230,8 @@ fn spaced(before: Span, after: Span, join: Join) -> Option<Diagnostic> {
     let d = match join {
         Join::Minus => {
             // `x - 1` and `x-1` are fine: only a `-` that touches what follows.
-            if text.get(at + 1).is_none_or(|c| c.is_ascii_whitespace()) {
+            // (`x -= 1` is `x = x - 1`.)
+            if text.get(at + 1).is_none_or(|c| c.is_ascii_whitespace() || *c == b'=') {
                 return None;
             }
             let minus = Span { file: before.file, start: at as u32, end: at as u32 + 1 };

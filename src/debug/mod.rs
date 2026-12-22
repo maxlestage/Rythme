@@ -391,6 +391,12 @@ fn with_session<A>(it: &mut Interp, arg: A, f: impl FnOnce(&mut Session, &mut In
     r
 }
 
+/// A loop goes round: its lines pause again at each turn, even when the
+/// body is one line.
+pub(crate) fn turn(it: &mut Interp) {
+    with_session(it, (), |s, _, ()| s.last = None);
+}
+
 /// A place where the program may pause: `at`, with the names of `info`, in
 /// the frame starting at `base`.
 pub(crate) fn stop(it: &mut Interp, at: Span, info: &Rc<StopInfo>, base: usize) {
@@ -806,12 +812,12 @@ fn walk(e: &Expr, lines: &mut BTreeSet<(u32, usize)>, fns: &mut BTreeSet<String>
             walk(f, lines, fns);
             args.iter().for_each(|a| walk(a, lines, fns));
         }
-        ExprKind::Field(x, _, _) | ExprKind::Unary(_, x) | ExprKind::Try(x) => walk(x, lines, fns),
+        ExprKind::Field(x, _, _) | ExprKind::Unary(_, x) | ExprKind::Try(x) | ExprKind::Return(x) => walk(x, lines, fns),
         ExprKind::Index(a, b) | ExprKind::Binary(_, a, b, _) | ExprKind::Range(a, b) => {
             walk(a, lines, fns);
             walk(b, lines, fns);
         }
-        ExprKind::For(list, body) => {
+        ExprKind::For(list, body) | ExprKind::While(list, body) => {
             walk(list, lines, fns);
             walk(body, lines, fns);
         }

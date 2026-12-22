@@ -1,6 +1,6 @@
 {
   "name": "Rythme",
-  "description": "The website of Rythme, a simple, purely functional programming language with help everywhere: tour of the language, examples, guide for teachers and a playground running the real interpreter in WebAssembly, in English and French.",
+  "description": "The website of Rythme, a simple programming language with help everywhere: tour of the language, examples, guide for teachers and a playground running the real interpreter in WebAssembly, in English and French.",
   "repository": "https://github.com/maxlestage/Rythme",
   "website": "https://github.com/maxlestage/Rythme",
   "logo": "https://raw.githubusercontent.com/maxlestage/Rythme/master/site/public/assets/logo.svg",

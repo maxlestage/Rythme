@@ -434,7 +434,40 @@ impl Gen<'_> {
     }
 
     fn item(&mut self) -> String {
-        match self.rng.below(10) {
+        match self.rng.below(13) {
+            // Names that change, loops that change them, `return`.
+            10 => {
+                let v = self.rng.pick(VALUES);
+                match self.rng.below(7) {
+                    0 => format!("{v} = {}", self.expr(2)),
+                    1 => format!("{v} {} {}", self.rng.pick(&["+=", "-=", "*=", "/="]), self.atom()),
+                    2 => format!("for v in {} do {v} = {}", self.expr(2), self.expr(2)),
+                    3 => format!("for [i v] in enumerate(xs) do\n  if {} then {v} += v else n -= i\n  print(i)\nend", self.expr(1)),
+                    4 => format!("k = 0\nwhile k < {} do\n  k += 1\n  {v} = {}\nend\nprint(k)", self.rng.below(5), self.expr(2)),
+                    5 => format!("[x y] = [y x]\nmatch {}\n  Some(q) -> {v} = q\n  _ -> {v} += 1\nend", self.expr(2)),
+                    _ => format!("while {} do {v} = {}", self.expr(1), self.expr(2)),
+                }
+            }
+            11 => {
+                let name = format!("f{}", self.fns.len());
+                self.fns.push((name.clone(), 1));
+                let (a, b, c, d, e) = (self.expr(2), self.expr(2), self.expr(1), self.expr(2), self.expr(2));
+                let stop = self.atom();
+                format!(
+                    "fn {name}(p)\n  acc = {a}\n  for v in {b} do\n    if {c} then return {d}\n    acc = {e}\n  end\n  while acc == {stop} do acc += 1\n  match p\n    0 -> acc = p\n    _ -> p += 1\n  end\n  [acc p]\nend\nprint({name}({}))",
+                    self.expr(2)
+                )
+            }
+            12 => {
+                let (g, v) = (self.name(), self.rng.pick(VALUES));
+                let (a, b, c) = (self.atom(), self.expr(2), self.expr(2));
+                // A function made in a function keeps what it saw; one that
+                // changes a name of outside is refused.
+                let outside = if self.rng.chance(20) { format!("\nfn h{g}()\n  {v} = {v} + 1\nend") } else { String::new() };
+                format!(
+                    "fn g{g}(q)\n  c = q\n  keep = fn() = c\n  c += {v}\n  if q == {a} then return keep()\n  [c keep()]\nend\n{v} = {b}\nprint(g{g}({c})){outside}"
+                )
+            }
             0..=2 => {
                 let name = format!("f{}", self.fns.len());
                 let arity = self.rng.below(3);
@@ -1324,6 +1357,159 @@ fn the_checker_never_rejects_what_runs() {
         "{} false positive(s), the shortest of each kind:\n\n{}",
         failures.len(),
         failures.iter().take(30).cloned().collect::<Vec<_>>().join("\n\n")
+    );
+}
+
+// ----- names that change ------------------------------------------------------
+
+/// Kinds of values: one way to write a value of each, and lines that work
+/// on a name `a` holding one (each prints something, and never fails).
+const KINDS: &[(&str, &[&str])] = &[
+    ("7", &["print(@ + 1)", "print(@ % 2 == 0)", "print(abs(@) * 2)", "print(@ - 1 < 3)", "@ += 2", "@ *= 3", "@ -= 1"]),
+    ("\"abc\"", &["print(upper(@))", "print(len(@))", "print(@ + \"!\")", "print(@[0])", "@ += \"d\"", "@ += 1"]),
+    ("[4 5 6]", &["print(len(@))", "print(first(@))", "print(map(@ fn(v) = v + 1))", "print(@[0] + 1)", "print(sum(@))", "@ = push(@ 7)"]),
+    ("{name: \"Ada\" age: 36}", &["print(@.name)", "print(@.age + 1)", "print(upper(@.name))", "@ = {..@ age: 37}"]),
+    ("fn(v) = v * 2", &["print(@(2))", "print(map([1 2] @))", "print(@(1) + 1)"]),
+    ("true", &["print(not @)", "print(@ and true)", "if @ then print(\"yes\")", "@ = not @ or true"]),
+    ("Some(3)", &["print(unwrap_or(@ 0) + 1)", "print(is_some(@))", "match @\n  Some(v) -> print(v + 1)\n  None -> print(0)\nend"]),
+    ("2.5", &["print(@ * 2)", "print(round(@))", "print(@ < 3)", "@ /= 2", "@ += 0.5"]),
+];
+
+/// A program whose every line runs, and where the names `a` and `b` get
+/// values of other kinds in every way the language has: at the top level
+/// and in a function, directly, in a branch, in a loop, in a case, through
+/// a pattern. After each change come lines that only work on the new kind.
+fn changing_program(rng: &mut Rng) -> String {
+    fn uses(rng: &mut Rng, name: &str, kind: usize, indent: &str, out: &mut String) {
+        for _ in 0..1 + rng.below(3) {
+            let line = rng.pick(KINDS[kind].1).replace('@', name);
+            for l in line.lines() {
+                out.push_str(indent);
+                out.push_str(l);
+                out.push('\n');
+            }
+        }
+    }
+    fn body(rng: &mut Rng, indent: &str, mut kinds: [usize; 2], out: &mut String) {
+        let top = indent.is_empty();
+        let names = ["a", "b"];
+        for step in 0..2 + rng.below(5) {
+            let n = rng.below(2);
+            let name = names[n];
+            let kind = rng.below(KINDS.len());
+            let value = KINDS[kind].0;
+            let i = indent;
+            match rng.below(11) {
+                0 | 1 => out.push_str(&format!("{i}{name} = {value}\n")),
+                2 => out.push_str(&format!("{i}if hide(true) then {name} = {value}\n")),
+                3 => out.push_str(&format!("{i}if hide(1) > 0 then\n{i}  {name} = {value}\n{i}end\n")),
+                4 => out.push_str(&format!("{i}for i{step} in 1..2 do {name} = {value}\n")),
+                5 => out
+                    .push_str(&format!("{i}for i{step} in [1 2] do\n{i}  if i{step} == 2 then {name} = {value} else {name} = 0\n{i}end\n")),
+                6 => out.push_str(&format!("{i}k{step} = 0\n{i}while k{step} < 2 do\n{i}  {name} = {value}\n{i}  k{step} += 1\n{i}end\n")),
+                7 => out.push_str(&format!("{i}match hide(Some(1))\n{i}  Some(_) -> {name} = {value}\n{i}  None -> print(0)\n{i}end\n")),
+                8 => {
+                    let other = rng.below(KINDS.len());
+                    out.push_str(&format!(
+                        "{i}[a b] = [{} {}]\n",
+                        if n == 0 { value } else { KINDS[other].0 },
+                        if n == 1 { value } else { KINDS[other].0 }
+                    ));
+                    kinds[1 - n] = other;
+                }
+                9 => {
+                    // A function reads the names of the top level when it runs;
+                    // made in a function, it keeps what the names of that function were.
+                    let old = if top { kind } else { kinds[n] };
+                    out.push_str(&format!("{i}keep{step} = fn() = {name}\n{i}{name} = {value}\n{i}old{step} = keep{step}()\n"));
+                    uses(rng, &format!("old{step}"), old, indent, out);
+                }
+                _ => {
+                    // The two names exchange their values.
+                    out.push_str(&format!("{i}[a b] = [b a]\n"));
+                    kinds.swap(0, 1);
+                    uses(rng, names[1 - n], kinds[1 - n], indent, out);
+                    continue;
+                }
+            }
+            kinds[n] = kind;
+            uses(rng, name, kind, indent, out);
+            if rng.chance(30) {
+                uses(rng, names[1 - n], kinds[1 - n], indent, out);
+            }
+        }
+    }
+    let mut out = String::from("fn hide(v) = v\n");
+    let kinds = [rng.below(KINDS.len()), rng.below(KINDS.len())];
+    if rng.chance(50) {
+        out.push_str(&format!("a = {}\nb = {}\n", KINDS[kinds[0]].0, KINDS[kinds[1]].0));
+        body(rng, "", kinds, &mut out);
+    } else {
+        // The same in a function: its parameters are names like the others.
+        out.push_str("fn work(a b)\n");
+        body(rng, "  ", kinds, &mut out);
+        out.push_str(&format!(
+            "  if hide(false) then return 0\n  print(\"done\")\nend\nwork({} {})\n",
+            KINDS[kinds[0]].0, KINDS[kinds[1]].0
+        ));
+    }
+    out
+}
+
+/// The checker follows no name that changes: on such programs, which run
+/// to their end, it reports no error, and the stepper prints the same.
+#[test]
+fn names_that_change_never_fool_the_checker() {
+    let cases: u64 = std::env::var("RYTHME_CHANGE_CASES").ok().and_then(|s| s.parse().ok()).unwrap_or(1500);
+    let failures: Vec<String> = std::thread::Builder::new()
+        .stack_size(1 << 30)
+        .spawn(move || {
+            rythme::interp::set_stack_budget(768 << 20);
+            lang::set(Lang::En);
+            let mut failures = Vec::new();
+            for i in 0..cases {
+                let mut rng = Rng(0x4348_4e47 ^ i.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+                let src = changing_program(&mut rng);
+                let file = source::add("change.ry", &src);
+                let items = match lexer::lex(&src, file).and_then(parser::parse) {
+                    Ok(items) => items,
+                    Err(d) => {
+                        failures.push(format!("{src}\nis not read: {}", d.message));
+                        continue;
+                    }
+                };
+                let diags = check::check(&items, &Knowledge::from_interp(&sandboxed_interp()), false);
+                if let Some(d) = diags.iter().find(|d| d.is_error()) {
+                    failures.push(format!("{src}\nthe checker says: [{}] {}", d.code, d.message));
+                    continue;
+                }
+                io::capture();
+                let ran = sandboxed_interp().exec_items(&items, Mode::Run);
+                let printed = io::take_captured();
+                io::capture();
+                match ran {
+                    Ok(_) => {
+                        if let Err(e) = same_as_the_stepper(&items, &printed, None, file, &src) {
+                            failures.push(format!("{src}\n{e}"));
+                        }
+                    }
+                    Err(d) => failures.push(format!("{src}\ndoes not run: [{}] {}", d.code, d.message)),
+                }
+                let _ = io::take_captured();
+            }
+            failures
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+    let mut failures = failures;
+    failures.sort_by_key(|f| f.len());
+    failures.dedup_by(|a, b| a.lines().last() == b.lines().last());
+    assert!(
+        failures.is_empty(),
+        "{} failure(s), the shortest of each kind:\n\n{}",
+        failures.len(),
+        failures.iter().take(12).cloned().collect::<Vec<_>>().join("\n\n")
     );
 }
 

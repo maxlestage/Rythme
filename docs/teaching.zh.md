@@ -6,9 +6,9 @@ Rythme 是为课堂设计的：一门小语言，配上会教人的消息，让�
 
 ## 为什么适合上课
 
-- **写出真正的程序之前，要学的东西很少。** 16 个关键字，定义函数只有一种方式，做选择只有一种方式（`if`/`match`），没有类、只有一种循环（`for`）、没有修改。整个语法一页就能写下（`rythme help syntax`）。
-- **解释器就是助教。** 错误会指出确切的位置，解释问题，并给出修正建议。从其他语言带来的习惯（`for`、`return`、`x += 1`、`null`……）会得到函数式做法的解释。`rythme explain E0xx` 给出带例子的详细说明。`rythme check` 不运行程序就能找出问题，包括一定会失败的操作，比如 `"3" * 2`。
-- **从第一天起就用函数式的方式思考。** 不可变性、函数作为值、递归、模式匹配、代数类型、错误作为值（`Option`、`Result`）：这些是 Haskell、OCaml、Elm、Elixir 和 Rust 的概念，但没有它们的语法，第一天也不用和类型系统较劲。类型是可选的：检查器会自己推断出来；课程讲到时，学生可以写出类型（`fn area(w: Int h: Int) -> Int`、`type Tree(a)`），由检查器来核对。
+- **写出真正的程序之前，要学的东西很少。** 18 个关键字，定义函数只有一种方式，做选择只有一种方式（`if`/`match`），两种循环（`for`、`while`），没有类。整个语法一页就能写下（`rythme help syntax`）。
+- **解释器就是助教。** 错误会指出确切的位置，解释问题，并给出修正建议。从其他语言带来的习惯（`break`、`x++`、`xs[0] = 5`、`null`……）会得到 Rythme 做法的解释。`rythme explain E0xx` 给出带例子的详细说明。`rythme check` 不运行程序就能找出问题，包括一定会失败的操作，比如 `"3" * 2`。
+- **两种入门方式，同一门语言。** 入门课可以按学生期待的方式开始：会改变的名字和循环（`total += x`、`for`、`while`、`return`）。函数式课程需要的东西也都有：值永远不会在原处改变、函数不能改变它外面的名字、函数作为值、递归、模式匹配、代数类型、错误作为值（`Option`、`Result`）：这些是 Haskell、OCaml、Elm、Elixir 和 Rust 的概念，但没有它们的语法，第一天也不用和类型系统较劲。类型是可选的：检查器会自己推断出来；课程讲到时，学生可以写出类型（`fn area(w: Int h: Int) -> Int`、`type Tree(a)`），由检查器来核对。
 - **测试是内置的。** 在代码旁边写 `test "..." = assert_eq(实际值 期望值)`，用 `rythme test file.ry` 运行。练习可以连同测试一起发给学生。
 - **学生熟悉的标准库。** 文本、列表、字典、日期、CSV、正则表达式，还有用于机器学习单元的向量、统计和斜率（`rythme help ml`）。每个函数只有一个名字；会 Ruby 或 Python 的学生可以用 `rythme help ruby` 和[标准库对比](stdlib-audit.md)（英文）找到熟悉的东西在 Rythme 中的名字（`upcase` 是 `upper`，`strip` 是 `trim`）。
 - **使用学生的语言**，而且**易于安装、免费、开放**：一个程序，没有依赖，MIT 许可证，支持 Linux、macOS 和 Windows；用网站上的在线试玩则什么都不用装。
@@ -19,7 +19,7 @@ Rythme 是为课堂设计的：一门小语言，配上会教人的消息，让�
 |---|------|-------------|------|------|
 | 1 | 表达式和值 | 数字、文本、`print`、文本中的 `{...}`、交互模式 | 01、03 | [`hello.ry`](../examples/hello.ry) |
 | 2 | 函数 | `fn f(x) = ...`、以 `end` 结束的块、调用、`help(f)` | 02 | |
-| 3 | 做选择 | `if ... then ... else`、布尔值、`and`/`or`/`not` | 04–06 | |
+| 3 | 做选择和重复 | `if ... then ... else`、布尔值、`and`/`or`/`not`、`for`、`while`、`total += x` | 04–06 | [`loops.ry`](../examples/loops.ry) |
 | 4 | 递归 | 基本情况、按情况定义 `fn fib(0) = 0`、守卫 | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
 | 5 | 列表 | 字面量、区间 `1..10`、模式 `[x ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | 高阶函数 | `map`、`filter`、`fold`、匿名函数、`\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
@@ -111,7 +111,7 @@ submissions/grace.ry：无法运行
 
 ## 展示代码如何运行
 
-`rythme steps` 用代换模型一步一步地展示计算过程：每个调用都被替换成它的函数体，直到只剩下结果。递归、累加器和尾调用都变得看得见。
+`rythme steps` 用代换模型一步一步地展示计算过程：每个调用都被替换成它的函数体，直到只剩下结果。递归、累加器和尾调用都变得看得见。（靠改变名字来工作的代码，比如用 `while` 或 `total += x`，会一步运行完：下面的 `rythme debug` 可以逐行跟踪它。）
 
 ```rythme
 fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
@@ -162,7 +162,7 @@ fib(4)
 
 学生手边都有 AI 助手。Rythme 不尝试检测它们；下面是 Rythme 提供的东西，以及一门课可以调整采用的规则。
 
-**Rythme 提供什么。** AI 助手是在 Rythme 出现之前训练的：任其自由发挥时，它们会写出 Python 或 JavaScript 的习惯（`for`、`return`、`x += 1`），Rythme 会拒绝这些代码，并用消息说明应该怎么写。给它们 `rythme help llms`（一份文本包含整个语言，网站的 *AI* 页面上也有），它们就能写出正确的 Rythme。`rythme mcp` 让 AI 助手在沙箱中自己运行、检查和测试代码。在线试玩中的 *复制给 AI* 会复制程序及其输出或错误，可以直接粘贴到对话里。`rythme fix` 会应用安全修复（`&&` → `and`、`let x = 3` → `x = 3`），`rythme fix --dry-run` 只显示这些修复。
+**Rythme 提供什么。** AI 助手是在 Rythme 出现之前训练的：任其自由发挥时，它们会写出 Python 或 JavaScript 的习惯（`def`、`x++`、`xs.append(x)`），Rythme 会拒绝这些代码，并用消息说明应该怎么写。给它们 `rythme help llms`（一份文本包含整个语言，网站的 *AI* 页面上也有），它们就能写出正确的 Rythme。`rythme mcp` 让 AI 助手在沙箱中自己运行、检查和测试代码。在线试玩中的 *复制给 AI* 会复制程序及其输出或错误，可以直接粘贴到对话里。`rythme fix` 会应用安全修复（`&&` → `and`、`let x = 3` → `x = 3`），`rythme fix --dry-run` 只显示这些修复。
 
 **一种可行的规则。**
 
@@ -175,7 +175,7 @@ fib(4)
 ## 实用建议
 
 - 从交互模式开始（`rythme`）：每一行都会显示它的值。`:doc map` 显示一个函数的文档，按 Tab 补全名字。
-- `rythme learn` 是一门由 12 节短课组成的课程，学生可以自己跟着学：它会运行学生输入的代码，并立即批改。
+- `rythme learn` 是一门由 14 节短课组成的课程，学生可以自己跟着学：它会运行学生输入的代码，并立即批改。
 - `rythme help builtins` 按类别列出所有内置函数，每个命令都支持 `--help`（`rythme test --help`）。`rythme completions bash`（或 `zsh`、`fish`、`powershell`）可以在终端中补全命令。
 - 安装 [VS Code 扩展](../editors/vscode)：语法着色、代码片段、输入时显示的问题及其快速修复、鼠标悬停时的文档，以及调试器。其他编辑器也可以使用语言服务器（[`editors/README.md`](../editors/README.md)，英文）。
 - `rythme fmt` 让所有文件都使用相同的格式：学生可以在交作业之前运行它（或 `rythme fmt --check .`）。

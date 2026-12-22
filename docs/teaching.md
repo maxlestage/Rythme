@@ -10,19 +10,22 @@ assistants.
 
 ## Why it fits a course
 
-- **Little to learn before writing real programs.** 16 keywords, one way to
-  define a function, one way to choose (`if`/`match`), no classes, one loop
-  (`for`), no mutation. Students can read the whole syntax on one page
+- **Little to learn before writing real programs.** 18 keywords, one way to
+  define a function, one way to choose (`if`/`match`), two loops (`for`,
+  `while`), no classes. Students can read the whole syntax on one page
   (`rythme help syntax`).
 - **The interpreter is a teaching assistant.** Errors point at the exact
   place, explain the problem and propose a fix. Mistakes carried over from
-  other languages (`for`, `return`, `x += 1`, `null`...) get an explanation
-  of the functional way. `rythme explain E0xx` gives the long version with
+  other languages (`break`, `x++`, `xs[0] = 5`, `null`...) get an explanation
+  of the Rythme way. `rythme explain E0xx` gives the long version with
   examples. `rythme check` finds problems without running the program,
   including operations that would always fail, such as `"3" * 2`.
-- **Functional thinking from day one.** Immutability, functions as values,
-  recursion, pattern matching, algebraic types, errors as values (`Option`,
-  `Result`): the concepts of Haskell, OCaml, Elm, Elixir or Rust, without
+- **Two ways in, one language.** A first course can start the way students
+  expect, with names that change and loops (`total += x`, `for`, `while`,
+  `return`). A functional course has what it needs: values that never change
+  in place, functions that cannot change the names outside of them,
+  functions as values, recursion, pattern matching, algebraic types, errors
+  as values (`Option`, `Result`): the concepts of Haskell, OCaml, Elm, Elixir or Rust, without
   their syntax or a type system to fight on the first day. Types are
   optional: the checker finds them by itself, and once the course gets
   there, students write them (`fn area(w: Int h: Int) -> Int`,
@@ -45,7 +48,7 @@ assistants.
 |---|-------|-----------------|-----------|---------|
 | 1 | Expressions and values | numbers, texts, `print`, `{...}` in texts, the REPL | 01, 03 | [`hello.ry`](../examples/hello.ry) |
 | 2 | Functions | `fn f(x) = ...`, blocks with `end`, calling, `help(f)` | 02 | |
-| 3 | Choosing | `if ... then ... else`, booleans, `and`/`or`/`not` | 04–06 | |
+| 3 | Choosing and repeating | `if ... then ... else`, booleans, `and`/`or`/`not`, `for`, `while`, `total += x` | 04–06 | [`loops.ry`](../examples/loops.ry) |
 | 4 | Recursion | base case, definitions by case `fn fib(0) = 0`, guards | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
 | 5 | Lists | literals, ranges `1..10`, `[x ..rest]` patterns | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Higher-order functions | `map`, `filter`, `fold`, anonymous functions, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
@@ -169,6 +172,8 @@ submissions/grace.ry: does not run
 `rythme steps` shows a calculation one step at a time, in the substitution
 model: each call is replaced by the body of its function, until only the
 result is left. Recursion, accumulators and tail calls become visible.
+(Code that works by changing names, with `while` or `total += x`, is run in
+one step: `rythme debug`, below, follows it line by line.)
 
 ```rythme
 fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
@@ -247,8 +252,8 @@ Students have assistants at hand. Rythme does not try to detect them; here
 is what it offers, and a policy that a course can adapt.
 
 **What Rythme offers.** Assistants were trained before Rythme existed:
-left alone, they write habits of Python or JavaScript (`for`, `return`,
-`x += 1`), which Rythme rejects with a message that says what to write.
+left alone, they write habits of Python or JavaScript (`def`, `x++`,
+`xs.append(x)`), which Rythme rejects with a message that says what to write.
 Given `rythme help llms`, the whole language in one text (also on the
 website's *AI* page), they write correct Rythme. `rythme mcp` lets an
 assistant run, check and test code by itself, in a sandbox. In the
@@ -279,7 +284,7 @@ shows them.
 
 - Start with the interactive mode (`rythme`): every line shows its value.
   `:doc map` shows the documentation of a function, Tab completes names.
-- `rythme learn` is a course in 12 short lessons that students can follow
+- `rythme learn` is a course in 14 short lessons that students can follow
   alone: it runs what they type and corrects it at once.
 - `rythme help builtins` lists every built-in function by category, and
   every command answers `--help` (`rythme test --help`).

@@ -10,21 +10,25 @@ come gira il codice, e delle regole per gli assistenti di IA.
 
 ## Perché va bene per un corso
 
-- **Poco da imparare prima di scrivere veri programmi.** 16 parole chiave,
+- **Poco da imparare prima di scrivere veri programmi.** 18 parole chiave,
   un solo modo di definire una funzione, un solo modo di scegliere
-  (`if`/`match`), niente classi, un solo ciclo (`for`), niente mutazioni. Gli
+  (`if`/`match`), due cicli (`for`, `while`), niente classi. Gli
   studenti possono leggere tutta la sintassi in una pagina
   (`rythme help syntax`).
 - **L'interprete è un assistente didattico.** Gli errori indicano il punto
   esatto, spiegano il problema e propongono una correzione. Gli errori
-  portati da altri linguaggi (`for`, `return`, `x += 1`, `null`...)
-  ricevono una spiegazione del modo funzionale. `rythme explain E0xx` dà
+  portati da altri linguaggi (`break`, `x++`, `xs[0] = 5`, `null`...)
+  ricevono una spiegazione del modo di Rythme. `rythme explain E0xx` dà
   la versione lunga con esempi. `rythme check` trova i problemi senza
   eseguire il programma, comprese le operazioni che fallirebbero sempre,
   come `"3" * 2`.
-- **Pensare in modo funzionale dal primo giorno.** Immutabilità, funzioni
-  come valori, ricorsione, pattern matching, tipi algebrici, errori come
-  valori (`Option`, `Result`): i concetti di Haskell, OCaml, Elm, Elixir o
+- **Due ingressi, un solo linguaggio.** Un primo corso può cominciare come
+  gli studenti si aspettano, con nomi che cambiano e cicli (`total += x`,
+  `for`, `while`, `return`). Un corso di programmazione funzionale ha ciò
+  che gli serve: valori che non cambiano mai sul posto, funzioni che non
+  possono cambiare i nomi definiti fuori da esse, funzioni come valori,
+  ricorsione, pattern matching, tipi algebrici, errori come valori
+  (`Option`, `Result`): i concetti di Haskell, OCaml, Elm, Elixir o
   Rust, senza la loro sintassi né un sistema di tipi da combattere il primo
   giorno. I tipi sono facoltativi: il controllo li trova da solo, e quando
   il corso ci arriva, gli studenti li scrivono
@@ -49,7 +53,7 @@ come gira il codice, e delle regole per gli assistenti di IA.
 |---|------|--------------------|----------|---------|
 | 1 | Espressioni e valori | numeri, testi, `print`, `{...}` nei testi, la REPL | 01, 03 | [`hello.ry`](../examples/hello.ry) |
 | 2 | Funzioni | `fn f(x) = ...`, blocchi con `end`, chiamate, `help(f)` | 02 | |
-| 3 | Scegliere | `if ... then ... else`, booleani, `and`/`or`/`not` | 04–06 | |
+| 3 | Scegliere e ripetere | `if ... then ... else`, booleani, `and`/`or`/`not`, `for`, `while`, `total += x` | 04–06 | [`loops.ry`](../examples/loops.ry) |
 | 4 | Ricorsione | caso base, definizioni per caso `fn fib(0) = 0`, guardie | 07–10 | [`fibonacci.ry`](../examples/fibonacci.ry) |
 | 5 | Liste | letterali, intervalli `1..10`, pattern `[x ..rest]` | 11–13 | [`quicksort.ry`](../examples/quicksort.ry) |
 | 6 | Funzioni di ordine superiore | `map`, `filter`, `fold`, funzioni anonime, `\|>` | 14–19 | [`fizzbuzz.ry`](../examples/fizzbuzz.ry) |
@@ -175,7 +179,9 @@ submissions/grace.ry: non funziona
 `rythme steps` mostra un calcolo un passo alla volta, nel modello di
 sostituzione: ogni chiamata viene sostituita dal corpo della sua funzione,
 finché resta solo il risultato. Ricorsione, accumulatori e chiamate in coda
-diventano visibili.
+diventano visibili. (Il codice che funziona cambiando dei nomi, con `while` o
+`total += x`, viene eseguito in un solo passo: `rythme debug`, più sotto, lo
+segue riga per riga.)
 
 ```rythme
 fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
@@ -256,7 +262,7 @@ scoprirli; ecco cosa offre, e delle regole che un corso può adattare.
 
 **Cosa offre Rythme.** Gli assistenti sono stati addestrati prima che
 Rythme esistesse: lasciati da soli, scrivono abitudini di Python o di
-JavaScript (`for`, `return`, `x += 1`), che Rythme rifiuta con un messaggio
+JavaScript (`def`, `x++`, `xs.append(x)`), che Rythme rifiuta con un messaggio
 che dice cosa scrivere. Con `rythme help llms`, tutto il linguaggio in un
 solo testo (anche nella pagina *IA* del sito), scrivono Rythme corretto.
 `rythme mcp` permette a un assistente di eseguire, controllare e testare il
@@ -290,7 +296,7 @@ programma e il suo output o i suoi errori, pronti per una chat.
 - Comincia con la modalità interattiva (`rythme`): ogni riga mostra il suo
   valore. `:doc map` mostra la documentazione di una funzione, Tab completa
   i nomi.
-- `rythme learn` è un corso di 12 brevi lezioni che gli studenti possono
+- `rythme learn` è un corso di 14 brevi lezioni che gli studenti possono
   seguire da soli: esegue quello che scrivono e lo corregge subito.
 - `rythme help builtins` elenca tutte le funzioni predefinite per
   categoria, e ogni comando risponde a `--help` (`rythme test --help`).

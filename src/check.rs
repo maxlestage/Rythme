@@ -14,7 +14,6 @@ use std::rc::Rc;
 use crate::ast::*;
 use crate::diagnostic::Diagnostic;
 use crate::interp::{arity_error, Interp};
-use crate::parser::immutable_help;
 use crate::source::Span;
 use crate::suggest;
 use crate::symbol::{Sym, SymMap};
@@ -22,7 +21,16 @@ use crate::types::{self, Outcome, Ty, BOOL, DATA, DICT, FUNC, INT, LIST, NUMBER,
 use crate::value::{Record, Value};
 
 mod annot;
+mod assign;
 mod needs;
+
+pub use assign::{code_changes, fn_changes};
+
+/// The names, in the `name = value` written inside functions, blocks and
+/// loops, that get a new value there, not their first one.
+pub fn changed_sites(items: &[Item]) -> HashSet<Span> {
+    assign::find(items, &|_| false, false).sites
+}
 mod spaces;
 pub use annot::Written;
 pub use needs::Signature;
@@ -467,6 +475,8 @@ struct Checker<'a> {
     /// Top-level values already defined at this point of the file.
     defined: HashSet<Sym>,
     scopes: Vec<Vec<Local>>,
+    /// The names that get a new value after their first one.
+    assigned: assign::Assigned,
     fn_depth: usize,
     diags: Vec<Diagnostic>,
     repl: bool,
@@ -571,6 +581,7 @@ impl<'a> Checker<'a> {
             types: know.types.clone(),
             defined: HashSet::new(),
             scopes: Vec::new(),
+            assigned: assign::find(items, &|s| know.globals.get(&s).is_some_and(|g| g.kind == GKind::Value), repl),
             fn_depth: 0,
             diags: Vec::new(),
             repl,
@@ -598,6 +609,7 @@ impl<'a> Checker<'a> {
                 _ => {}
             }
         }
+        c.diags.append(&mut c.assigned.diags);
         c.collect(items);
         c
     }
@@ -626,7 +638,9 @@ impl<'a> Checker<'a> {
                     for (s, sp) in b {
                         let info = GlobalInfo { kind: GKind::Value, arity: None, sig: Cow::Borrowed(""), span: Some(sp) };
                         if self.declare_global(s, sp, info, &mut first) {
-                            self.gtypes.insert(s, Ty::Never);
+                            // A value that changes may be anything.
+                            let t = if self.assigned.globals.contains(&s) { Ty::Any } else { Ty::Never };
+                            self.gtypes.insert(s, t);
                         }
                     }
                 }
@@ -703,6 +717,10 @@ impl<'a> Checker<'a> {
         self.hides_module(s, span);
         if !self.repl {
             if let Some(prev) = first.get(&s) {
+                // `total = 0`, then `total = total + 1`: a new value for the same name.
+                if info.kind == GKind::Value && self.own.get(&s).is_some_and(|g| g.kind == GKind::Value) {
+                    return false;
+                }
                 let mut d = Diagnostic::error("E011", t!("`{s}` is already defined", "`{s}` est déjà défini"))
                     .at(span)
                     .label(t!("defined again here", "défini à nouveau ici"))
@@ -718,7 +736,7 @@ impl<'a> Checker<'a> {
                         "pour donner plusieurs définitions à une fonction (une par cas), écrivez-les les unes juste après les autres"
                     ))
                 } else {
-                    d.help(immutable_help())
+                    d.help(t!("choose another name for one of them", "choisissez un autre nom pour l'un des deux"))
                 };
                 self.diags.push(d);
                 return false;
@@ -825,7 +843,7 @@ impl<'a> Checker<'a> {
         self.check_written_types(items);
         for (i, item) in items.iter().enumerate() {
             if let Item::Stmt(Stmt::Expr(e)) = item {
-                if Some(i) != last_expr && !has_effect(e, &|name| self.may_call(name)) {
+                if Some(i) != last_expr && !has_effect(e, &|name| self.may_call(name), &self.assigned.sites) {
                     self.diags.push(unused_value(e));
                 }
             }
@@ -902,10 +920,17 @@ impl<'a> Checker<'a> {
             Diagnostic::warning("W008", t!("the result of `{name}` is lost", "le résultat de `{name}` est perdu"))
                 .at(span)
                 .label(t!("this value is lost", "cette valeur est perdue"))
-                .help(t!(
-                    "values never change: `{sig}` gives a new value, and changes nothing.\nTo keep it, give it a name: `new = {sig}`",
-                    "les valeurs ne changent jamais : `{sig}` donne une nouvelle valeur, et ne modifie rien.\nPour la garder, donnez-lui un nom : `nouveau = {sig}`"
-                )),
+                .help(match changed_name(e) {
+                    // `push(xs 4)`: `xs = push(xs 4)`.
+                    Some((name, call)) => t!(
+                        "`{sig}` gives a new value, and changes nothing: `{name}` stays as it is.\nTo change `{name}`, give it the new value:\n  {name} = {call}",
+                        "`{sig}` donne une nouvelle valeur, et ne modifie rien : `{name}` reste comme il est.\nPour changer `{name}`, donnez-lui la nouvelle valeur :\n  {name} = {call}"
+                    ),
+                    None => t!(
+                        "`{sig}` gives a new value, and changes nothing.\nTo keep it, give it a name: `new = {sig}`",
+                        "`{sig}` donne une nouvelle valeur, et ne modifie rien.\nPour la garder, donnez-lui un nom : `nouveau = {sig}`"
+                    ),
+                }),
         );
     }
 
@@ -918,7 +943,7 @@ impl<'a> Checker<'a> {
             last = e;
         }
         if matches!(last.kind, ExprKind::Unit)
-            || has_effect(last, &|n| self.own.contains_key(&Sym::new(n)) || crate::builtins::lookup(n).is_some())
+            || has_effect(last, &|n| self.own.contains_key(&Sym::new(n)) || crate::builtins::lookup(n).is_some(), &self.assigned.sites)
         {
             return;
         }
@@ -984,6 +1009,13 @@ impl<'a> Checker<'a> {
     }
 
     fn declare_local_fn(&mut self, s: Sym, span: Span, warn: bool, info: Option<GlobalInfo>, ty: Ty, def: Option<Rc<FnDef>>) {
+        // A new value for a name that has one: nothing new to declare.
+        if self.assigned.sites.contains(&span) {
+            return;
+        }
+        // What is known of a name that changes is only known where it is
+        // given: the checker knows nothing of it.
+        let (info, ty, def) = if self.assigned.locals.contains(&span) { (None, Ty::Any, None) } else { (info, ty, def) };
         self.hides_module(s, span);
         let scope = self.scopes.last_mut().expect("scope");
         if let Some(prev) = scope.iter().find(|l| l.sym == s).map(|l| l.span) {
@@ -992,7 +1024,7 @@ impl<'a> Checker<'a> {
                     .at(span)
                     .label(t!("defined again here", "défini à nouveau ici"))
                     .secondary(prev, t!("first defined here", "défini une première fois ici"))
-                    .help(immutable_help()),
+                    .help(t!("choose another name for one of them", "choisissez un autre nom pour l'un des deux")),
             );
             return;
         }
@@ -1016,7 +1048,7 @@ impl<'a> Checker<'a> {
         let Some(scope) = self.scopes.pop() else { return };
         for l in scope {
             let name = l.sym.name();
-            if l.warn && !l.used && !name.starts_with('_') {
+            if l.warn && !l.used && !name.starts_with('_') && !self.assigned.refused.contains(&l.span) {
                 // In `{name age} = person`, renaming `age` would read another field.
                 let help = if self.field_binds.contains(&l.span) {
                     t!(
@@ -1550,7 +1582,10 @@ impl<'a> Checker<'a> {
             match s {
                 Stmt::Let(p, e) => {
                     last = Ty::Unit;
-                    if let (PatKind::Bind(name), ExprKind::Lambda(def)) = (&p.kind, &e.kind) {
+                    // A new value for a name that has one; a name that gets one later.
+                    let again = self.assigned.sites.contains(&p.span);
+                    let new = !again && !self.assigned.locals.contains(&p.span);
+                    if let (PatKind::Bind(name), ExprKind::Lambda(def), false) = (&p.kind, &e.kind, again) {
                         // `name = fn(...)` sees its own name, so that it can be recursive.
                         let info = GlobalInfo { sig: def.signature().replacen("fn(", &format!("{name}("), 1).into(), ..func_info(def) };
                         let first = Ty::func(Some((def.arity, def.arity)), Ty::Any, Some(Rc::from(&*info.sig)));
@@ -1558,8 +1593,11 @@ impl<'a> Checker<'a> {
                         self.forget_local(def);
                         let t = self.func(def, None);
                         let t = self.written_value(p, e, &t);
-                        self.note_local_signature(def, &t);
-                        self.set_local_type(*name, p.span, t);
+                        // (Nothing is known of a name that changes.)
+                        if new {
+                            self.note_local_signature(def, &t);
+                            self.set_local_type(*name, p.span, t);
+                        }
                     } else {
                         let t = self.expr(e);
                         stops |= t == Ty::Never;
@@ -1569,7 +1607,9 @@ impl<'a> Checker<'a> {
                         let k = self.pattern_kinds(p);
                         self.require(e, k);
                         self.bind_pattern(p, true, &t);
-                        self.alias(p, e);
+                        if new {
+                            self.alias(p, e);
+                        }
                     }
                 }
                 Stmt::Expr(e) => {
@@ -1577,7 +1617,7 @@ impl<'a> Checker<'a> {
                     stops |= t == Ty::Never;
                     // Only the last line of a block gives its value.
                     if i + 1 < n {
-                        if !has_effect(e, &|name| self.may_call(name)) {
+                        if !has_effect(e, &|name| self.may_call(name), &self.assigned.sites) {
                             self.diags.push(unused_value(e));
                         }
                         self.lost_result(e);
@@ -1747,6 +1787,42 @@ impl<'a> Checker<'a> {
                 self.match_expr(e, subject, arms)
             }
             ExprKind::For(list, body) => self.for_loop(list, body),
+            ExprKind::While(c, body) => {
+                let tc = self.expr(c);
+                let ok = self.condition(c, &tc);
+                self.require(c, BOOL);
+                self.may_fail = true;
+                // The body may not run at all.
+                let before = self.ways();
+                self.expr(body);
+                let after = self.set_ways(before);
+                self.join_ways(after);
+                if tc == Ty::Never || !ok {
+                    Ty::Never
+                } else {
+                    Ty::Unit
+                }
+            }
+            ExprKind::Return(x) => {
+                let t = self.expr(x);
+                if self.fn_depth == 0 {
+                    self.diags.push(
+                        Diagnostic::error(
+                            "E016",
+                            t!("`return` can only be used inside a function", "`return` ne peut être utilisé que dans une fonction"),
+                        )
+                        .at(e.span)
+                        .help(t!(
+                            "outside of a function, the code runs to its last line: put what follows in an `if`",
+                            "en dehors d'une fonction, le code s'exécute jusqu'à sa dernière ligne : mettez la suite dans un `if`"
+                        )),
+                    );
+                } else {
+                    self.leaves_early();
+                    self.return_early(t);
+                }
+                Ty::Never
+            }
             ExprKind::Block(stmts) => {
                 self.scopes.push(Vec::new());
                 let t = self.stmts(stmts);
@@ -2246,30 +2322,65 @@ impl<'a> Checker<'a> {
 
     /// `for x in xs do ... end`, checked as `each(xs fn(x) ... end)`, with
     /// the messages of `for` (the same as when it runs, see `builtins::FOR`).
+    /// `for names in list do body end`: the body runs in the function the
+    /// loop is in (its `?` and its `return` leave that function), with the
+    /// names of the loop for each element.
     fn for_loop(&mut self, list: &Expr, body: &Expr) -> Ty {
-        let exprs = [list, body];
-        let tys = self.args(Some("each"), &exprs, Vec::new());
+        let ExprKind::Lambda(def) = &body.kind else { return Ty::Unit };
+        let clause = &def.clauses[0];
+        let t = self.expr(list);
         self.may_fail = true;
-        if tys.contains(&Ty::Never) {
-            return Ty::Never;
-        }
-        if let Some(Outcome::Wrong { index: 0, expected }) = types::builtin_call("each", &tys) {
-            let shown = what(Some(list), &tys[0]);
-            self.diags.push(*crate::builtins::wrong_argument("for", 0, expected, &shown, tys[0].kinds(), list.span));
-            return Ty::Never;
-        }
-        let wanted = match &tys[0] {
-            Ty::Dict(..) => 2,
-            Ty::List(_) | Ty::Set(_) => 1,
-            _ => return Ty::Unit,
-        };
-        if let ExprKind::Lambda(def) = &body.kind {
-            if def.arity != wanted {
-                self.diags.push(*crate::builtins::for_names(wanted, def.arity, def.clauses[0].span));
-                return Ty::Never;
+        let tys = [t.clone(), Ty::Any];
+        let mut never = t == Ty::Never;
+        if !never {
+            if let Some(Outcome::Wrong { index: 0, expected }) = types::builtin_call("each", &tys) {
+                let shown = what(Some(list), &t);
+                self.diags.push(*crate::builtins::wrong_argument("for", 0, expected, &shown, t.kinds(), list.span));
+                never = true;
             }
         }
-        Ty::Unit
+        let wanted = match &t {
+            Ty::Dict(..) => Some(2),
+            Ty::List(_) | Ty::Set(_) => Some(1),
+            _ => None,
+        };
+        if wanted.is_some_and(|n| n != def.arity) && !never {
+            self.diags.push(*crate::builtins::for_names(wanted.unwrap_or(1), def.arity, clause.span));
+            never = true;
+        }
+        // The names of the loop are the elements (the key and the value of a dict).
+        let elems = match types::callback("each", 1, &tys) {
+            Some(cb) if cb.params.len() == def.arity && !never => cb.params,
+            _ => vec![Ty::Any; def.arity],
+        };
+        // The body may not run at all.
+        let before = self.ways();
+        self.scopes.push(Vec::new());
+        let (mut b, mut btys) = (Vec::new(), Vec::new());
+        for (i, (p, elem)) in clause.params.iter().zip(&elems).enumerate() {
+            let elem = if elem.is_known() { elem.clone() } else { self.written_param(def, i).unwrap_or(Ty::Any) };
+            self.pattern(p);
+            p.bindings(&mut b);
+            self.binding_types(p, &elem, &mut btys);
+        }
+        let ok = self.check_duplicates(&b);
+        for (((s, sp), ok), t) in b.into_iter().zip(ok).zip(btys) {
+            if ok {
+                self.declare_local(s, sp, false, t);
+            }
+        }
+        match &clause.body.kind {
+            ExprKind::Block(stmts) => self.stmts(stmts),
+            _ => self.expr(&clause.body),
+        };
+        self.pop_scope();
+        let after = self.set_ways(before);
+        self.join_ways(after);
+        if never {
+            Ty::Never
+        } else {
+            Ty::Unit
+        }
     }
 
     /// What a call to a built-in function gives; reports an argument it
@@ -3950,7 +4061,7 @@ fn each_inner(e: &Expr, f: &mut dyn FnMut(&Expr)) {
                 f(a);
             }
         }
-        ExprKind::Field(x, _, _) | ExprKind::Unary(_, x) | ExprKind::Try(x) => f(x),
+        ExprKind::Field(x, _, _) | ExprKind::Unary(_, x) | ExprKind::Try(x) | ExprKind::Return(x) => f(x),
         ExprKind::Index(a, b) | ExprKind::Binary(_, a, b, _) | ExprKind::Range(a, b) => {
             f(a);
             f(b);
@@ -3960,7 +4071,7 @@ fn each_inner(e: &Expr, f: &mut dyn FnMut(&Expr)) {
             f(a);
             f(b);
         }
-        ExprKind::For(xs, body) => {
+        ExprKind::For(xs, body) | ExprKind::While(xs, body) => {
             f(xs);
             f(body);
         }
@@ -4028,12 +4139,16 @@ fn no_else(e: &Expr) -> bool {
 }
 
 /// Can evaluating this expression do anything besides computing a value
-/// (call a function, or leave the function with `?`)? `may_call(name)`:
-/// may `value.name` call a function named `name` (`"Ada".greet`)?
-fn has_effect(e: &Expr, may_call: &dyn Fn(&str) -> bool) -> bool {
-    let effect = |x: &Expr| has_effect(x, may_call);
+/// (call a function, leave the function with `?`, give a new value to a
+/// name of the code around it)? `may_call(name)`: may `value.name` call a
+/// function named `name` (`"Ada".greet`)? `changed`: the names, in
+/// `name = value`, that get a new value there.
+fn has_effect(e: &Expr, may_call: &dyn Fn(&str) -> bool, changed: &HashSet<Span>) -> bool {
+    let effect = |x: &Expr| has_effect(x, may_call, changed);
     match &e.kind {
-        ExprKind::Call(..) | ExprKind::Method(..) | ExprKind::Try(_) | ExprKind::For(..) => true,
+        ExprKind::Call(..) | ExprKind::Method(..) | ExprKind::Try(_) | ExprKind::For(..) | ExprKind::While(..) | ExprKind::Return(_) => {
+            true
+        }
         ExprKind::Template(parts) => parts.iter().any(|p| matches!(p, TemplatePart::Expr(x) if effect(x))),
         ExprKind::List(items) => items.iter().any(|it| match it {
             ListItem::One(x) | ListItem::Spread(x) => effect(x),
@@ -4047,7 +4162,12 @@ fn has_effect(e: &Expr, may_call: &dyn Fn(&str) -> bool) -> bool {
         ExprKind::If(c, a, b) => effect(c) || effect(a) || effect(b),
         ExprKind::Match(s, arms) => effect(s) || arms.iter().any(|a| effect(&a.body) || a.guard.as_ref().is_some_and(effect)),
         ExprKind::Block(stmts) => stmts.iter().any(|s| match s {
-            Stmt::Let(_, x) | Stmt::Expr(x) => effect(x),
+            Stmt::Let(p, x) => {
+                let mut names = Vec::new();
+                p.bindings(&mut names);
+                effect(x) || names.iter().any(|(_, at)| changed.contains(at))
+            }
+            Stmt::Expr(x) => effect(x),
             Stmt::Fn(_) => false,
         }),
         _ => false,
@@ -4064,6 +4184,20 @@ fn starts_with_minus(e: &Expr) -> bool {
         ExprKind::Binary(_, l, _, _) | ExprKind::Range(l, _) | ExprKind::Index(l, _) | ExprKind::Field(l, _, _) => starts_with_minus(l),
         _ => false,
     }
+}
+
+/// `push(xs 4)`, alone on its line: the name its first argument is, and the
+/// call as it is written, when it is short.
+fn changed_name(e: &Expr) -> Option<(Sym, String)> {
+    let first = match &e.kind {
+        ExprKind::Call(_, args) => args.first()?,
+        ExprKind::Method(recv, ..) => recv,
+        _ => return None,
+    };
+    let ExprKind::Var(name) = first.kind else { return None };
+    let file = crate::source::get(e.span.file)?;
+    let call = file.text.get(e.span.start as usize..e.span.end as usize)?;
+    (call.len() <= 60 && !call.contains('\n')).then(|| (name, call.to_string()))
 }
 
 /// An error for an expression statement whose value is thrown away.

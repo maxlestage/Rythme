@@ -378,7 +378,14 @@ fn every_new_code_is_explained_in_both_languages() {
 #[test]
 fn names_that_hide_others_have_their_own_type() {
     quiet("x = 5\nfn shout(x) = upper(x) + \"!\"\nprint(shout(\"hey\") x + 1)");
-    quiet("x = 5\ny = do\n  x = \"inner\"\n  x + \"!\"\nend\nprint(y x * 2)");
+    quiet("x = 5\ny = do\n  inner = \"inner\"\n  inner + \"!\"\nend\nprint(y x * 2)");
+    // A name that changes may hold values of several types, one after the other.
+    quiet("x = 5\nprint(x * 2)\nx = \"text\"\nprint(upper(x))");
+    quiet("x = 5\ny = do\n  x = \"inner\"\n  x + \"!\"\nend\nprint(y upper(x))");
+    quiet("fn f(n)\n  n = text(n)\n  n + \"!\"\nend\nprint(f(5))");
+    quiet("fn f(xs)\n  r = None\n  for x in xs do r = Some(x)\n  r\nend\nprint(unwrap_or(f([1 2]) 0) + 1)");
+    quiet("x = 1\nif true then\n  x = 2\nend\nwhile x < 5 do x += 1\nprint(x)");
+    quiet("fn f(n)\n  if n > 3 then return \"big\"\n  n\nend\nprint(f(1) + 1 f(5) + \"!\")");
     quiet("fn f()\n  len = fn(t) = 0\n  len(5)\nend\nprint(f())");
     quiet("fn f(len) = len(3)\nprint(f(fn(n) = n + 1))");
     // A function of the program that hides a built-in one is not checked like it.

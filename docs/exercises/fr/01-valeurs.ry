@@ -1,7 +1,7 @@
 # Exercice 01 · Premières valeurs  ★☆☆
 #
-# Un nom reçoit une valeur avec `=` et la garde pour toujours : en Rythme,
-# les valeurs ne changent jamais.
+# Un nom reçoit une valeur avec `=`, et la garde tant qu'on ne lui en donne
+# pas une autre.
 #
 # Énoncé
 #   `secondes_par_minute` est donné. Remplacez chaque `0` (et le texte

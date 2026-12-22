@@ -164,13 +164,13 @@ impl Qualify<'_> {
                 self.expr(a);
                 self.expr(b);
             }
-            ExprKind::Unary(_, x) | ExprKind::Try(x) => self.expr(x),
+            ExprKind::Unary(_, x) | ExprKind::Try(x) | ExprKind::Return(x) => self.expr(x),
             ExprKind::If(c, a, b) => {
                 self.expr(c);
                 self.expr(a);
                 self.expr(b);
             }
-            ExprKind::For(list, body) => {
+            ExprKind::For(list, body) | ExprKind::While(list, body) => {
                 self.expr(list);
                 self.expr(body);
             }

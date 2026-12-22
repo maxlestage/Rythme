@@ -22,7 +22,7 @@ the functions marked **new** were added then (72 functions, 26 Ruby names);
 The same inventory for JavaScript is [`javascript.md`](javascript.md).
 
 Legend: a name is the Rythme function; **new** marks one added after 1.0;
-*absent* says why Rythme has none on purpose. Rythme is purely functional:
+*absent* says why Rythme has none on purpose. In Rythme,
 nothing changes a value in place, so `push!`, `pop`, `shift`, `sort!`,
 `list.append` have no equivalent, and every function below returns a new
 value. Iterators, generators and laziness are absent too: lists are built

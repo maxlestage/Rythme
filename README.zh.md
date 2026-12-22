@@ -1,6 +1,6 @@
 # Rythme
 
-**比 Python 更简单，每件事只有一种写法：一门纯函数式编程语言，处处都有帮助。**
+**比 Python 更简单，每件事只有一种写法：一门小巧的编程语言，处处都有帮助。**
 程序是以 `.ry` 结尾的文件。解释器用 Rust 编写。
 
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
@@ -27,9 +27,9 @@ print("你好！10 年后：" + (age + 10))   # 你好！10 年后：46
 
 if age >= 18 then print("成年")         # 成年
 
-for x in [1 2 3] do
-  print(x * 10)                         # 10，然后 20，然后 30
-end
+total = 0
+for x in [1 2 3] do total += x          # 写在一行的循环不需要 `end`
+print(total)                            # 6
 ```
 
 **3. 运行**：`rythme hello.ry`。如果有问题，错误信息会告诉你在哪里、为什么，以及怎么改。
@@ -44,7 +44,7 @@ end
 <https://maxlestage.github.io/Rythme/zh/>。
 
 ```rythme
-# 值永远不会改变。一切都是函数。
+# 函数也是值：把一个函数交给另一个函数，一步接一步。
 fn square(x) = x * x
 
 [1 2 3 4]
@@ -56,8 +56,9 @@ fn square(x) = x * x
 
 ## 为什么选择 Rythme？
 
-- **比 Python 更简单。** 16 个关键字。没有类、没有 `null`、没有异常、没有
-  `while`、没有修改：要学的概念更少，要找的错误也更少。
+- **比 Python 更简单。** 18 个关键字。没有类、没有 `null`、没有异常：要学的
+  概念更少，要找的错误也更少。而且初学者期待的写法都能用：`total = total + 1`
+  或 `total += 1` 改变一个名字，`for` 和 `while` 用来重复，`return` 离开函数。
 - **每件事只有一种写法。** 调用总是带括号（`print("hello")`），没有名字的函数
   总是写成 `fn(x) = x * 2`，值用链式调用（`xs.filter(is_even).sum`）或 `|>` 一步一步传下去，每行一步，循环写成
   `for x in xs do ... end`。你在别人代码里读到的，就是你学过的。
@@ -92,16 +93,14 @@ fn square(x) = x * x
 ```
 
 ```
-错误[E001]: Rythme 中不使用 `while`
- --> loop.ry:1:1
+错误[E001]: Rythme 中不使用 `break`
+ --> loop.ry:3:18
   |
-1 | while n > 0
-  | ^^^^^ 来自其他语言
+3 |   if x > 10 then break
+  |                  ^^^^^ 来自其他语言
   |
-  = 帮助: Rythme 没有 `while`：用 `for` 遍历列表，或者处理整个列表：
-        for i in 1..5 do print(i) end
-        [1 2 3] |> map(fn(x) = x * 2)
-      或者写一个递归函数。见 `rythme help functional`。
+  = 帮助: Rythme 没有 `break`：请在循环的条件里说明循环什么时候继续（`while not found and i < n do`），
+      或者把循环放进一个函数，用 `return` 离开它
   = 关于这个错误的更多信息：`rythme explain E001`
 ```
 
@@ -138,7 +137,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme help [主题]`        | 某个主题或函数的帮助（`rythme help 列表`）       |
 | `rythme help --all`         | 所有命令和主题（只写 `rythme help`：简短的帮助） |
 | `rythme explain E003`       | 解释错误代码                                     |
-| `rythme learn`              | 12 节短课，输入后立即批改                        |
+| `rythme learn`              | 14 节短课，输入后立即批改                        |
 | `rythme steps fib.ry "fib(4)"` | 一步一步显示计算过程                          |
 | `rythme debug fib.ry`          | 调试器：断点、逐行执行、查看值                |
 
@@ -153,10 +152,14 @@ Rythme 遵循[语义化版本](https://semver.org/lang/zh-CN/)。2.0 去掉了�
 （`[1 2]` 而不是 `[1, 2]`），`for` 成为关键字，方括号内空格分隔值（`[1 -2]` 是两个数）。
 3.0 去掉了来自 Ruby 的第二种写法：代码块（`do |x| ... end`、`{ |x| ... }`）、不带括号的
 调用（`print "hello"`）、`unless` 和文本中的 `#{x}`。现在每一种都是一个错误（E028），
-告诉你该写什么，`rythme fix` 会改写 2.x 的程序。从 3.0 起，在所有 3.x 版本中
-（3.0、3.1、3.2……）：能运行的程序会继续运行，输出相同（输入相同时），退出码也相同；错误和
+告诉你该写什么，`rythme fix` 会改写 2.x 的程序。4.0 让这门语言更接近初学者的期待：
+名字可以得到新值（`total += 1`），循环会改变它周围代码中的名字，有了 `while` 和
+`return`，写在一行的循环不需要 `end`。少数 3.x 的程序含义会改变（重用了周围代码中
+名字的代码块，现在会改变这个名字）：[`CHANGELOG.md`](CHANGELOG.md) 列出了它们。
+从 4.0 起，在所有 4.x 版本中
+（4.0、4.1、4.2……）：能运行的程序会继续运行，输出相同（输入相同时），退出码也相同；错误和
 警告代码（`E003`、`W004`……）的含义不变；要移除的功能会先给出警告，至少持续
-一个完整的次版本，并且只会在 4.0 中移除。可能变化的是消息的措辞、性能，以及
+一个完整的次版本，并且只会在 5.0 中移除。可能变化的是消息的措辞、性能，以及
 `rythme check` 的新警告。详情见[英文 README](README.md#stability-promise)，
 每个版本的内容见 [`CHANGELOG.md`](CHANGELOG.md)。
 

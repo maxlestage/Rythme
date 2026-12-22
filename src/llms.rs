@@ -40,11 +40,11 @@ pub fn index() -> String {
     format!(
         r#"# Rythme
 
-> Rythme is a small, purely functional programming language with help everywhere: simpler than Python, safe like Rust (no null, no exceptions, values never change), with Rust-style error messages that name the fix. Version {version}. Models do not know it yet: read `llms-full.txt` (the whole language in one file) before writing Rythme, then check the code with `rythme check --format json` and fix it until it is clean.
+> Rythme is a small programming language with help everywhere: simpler than Python, safe like Rust (no null, no exceptions, lists and records that never change in place), with Rust-style error messages that name the fix. Version {version}. Models do not know it yet: read `llms-full.txt` (the whole language in one file) before writing Rythme, then check the code with `rythme check --format json` and fix it until it is clean.
 
 How to work with Rythme as an AI assistant:
 
-- Read the full reference first: everything differs from Python, JavaScript and Ruby in small ways (no `while`, no `return`, no mutation, `if` gives a value).
+- Read the full reference first: everything differs from Python, JavaScript and Ruby in small ways (lists and records are never changed in place, a function cannot change the names outside of it, `if` gives a value).
 - After writing code, run `rythme check --format json FILE.ry`: each diagnostic has a stable code, a place, help in words and code, and often fixes as text edits.
 - `rythme fix FILE.ry` applies the safe fixes; `rythme explain CODE` explains a code; `rythme help NAME --format json` documents a built-in function.
 - Run `rythme test --format json` and `rythme run --format json FILE.ry`; repeat until there are no errors.
@@ -139,18 +139,18 @@ fn code_section() -> String {
 
 const HEAD: &str = r#"# Rythme {version}: the complete language for AI assistants
 
-> Rythme is a small, purely functional language: values never change, the only loop is `for` (no `while`), there is no `return`, no null and no exceptions, and `if` can give a value. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
+> Rythme is a small language: values (lists, records, texts) never change, names can be given new values, the loops are `for` and `while`, there is no null and no exceptions, and `if` can give a value. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
 
 Work in a loop: write the code, run `rythme check --format json file.ry`, apply the fixes it gives (or `rythme fix file.ry`), read the help of each diagnostic, run `rythme test --format json`, and repeat until there are no errors. Never guess a function name: they are all listed below.
 
 ## The rules that differ from Python, JavaScript and Ruby
 
-1. One loop: `for x in xs do ... end` runs its body once for each element, for its effects (printing...), and changes nothing: it is `each(xs fn(x) ... end)`. The name may be a pattern (`for [i x] in enumerate(xs) do`, `for {name age} in people do`); a dict gives two names (`for key value in ages do`). To compute a value, work on whole lists with `map`, `filter`, `fold`, `sum`, ranges (`1..10`), or write a recursive function. `while`, `break`, `continue` do not exist.
-2. Values never change. A name is given a value once in a scope (`x = 1`, then `x = 2` is error E011). No `+=`, no `x++`, no `xs[0] = 1`. Functions such as `push(xs 4)`, `put(record "k" v)` or `set_at(xs 0 9)` give a new value and leave the old one as it was: give the result a name.
-3. No `return`: the last expression of a function is its result. To stop early with an error, give back `Err(...)` and use `?`.
+1. Two loops: `for x in xs do ... end` runs its body once for each element, and `while condition do ... end` repeats it while the condition is true. Both run in the code they are written in: the body may give new values to the names around it (`total += x`). A loop whose body follows `do` on the same line is complete without `end` (`for x in xs do print(x)`). The name of a `for` may be a pattern (`for [i x] in enumerate(xs) do`, `for {name age} in people do`); a dict gives two names (`for key value in ages do`). `break` and `continue` do not exist: put the condition in the `while`, an `if` around the rest of the body, or the loop in a function that leaves with `return`. To compute a value from a whole list, `map`, `filter`, `fold`, `sum` and ranges (`1..10`) are shorter than a loop.
+2. Values never change, names do. After `x = 1`, the lines `x = 2`, `x = x + 1` or `x += 1` (also `-=`, `*=`, `/=`) give the name a new value; there is no `x++`. A list, a record or a dict is never changed in place: no `xs[0] = 1`, no `p.age = 37`. Functions such as `push(xs 4)`, `put(record "k" v)` or `set_at(xs 0 9)` give a new value and leave the old one as it was: give it to the name (`xs = push(xs 4)`). A function, named or anonymous, cannot change a name defined outside of it (error E011): it gives the new value back, and the code that calls it keeps it (`score = hit(score)`). A function reads the top-level names when it runs (their current values); an anonymous function made inside a function keeps the values that the names of that function had when it was made.
+3. `return value` leaves a function early, from an `if` or a loop; otherwise the last expression of a function is its result, without `return`. To stop early with an error, give back `Err(...)` and use `?`.
 4. No null: a value that may be missing is `Some(x)` or `None` (an Option); an operation that may fail gives `Ok(x)` or `Err(message)` (a Result). Handle them with `match`, `unwrap_or`, or `?`.
 5. No exceptions: errors are values (`Err(...)`); `fail("message")` stops the whole program.
-6. `if` gives a value: `sign = if x > 0 then "positive" else "other"`. To do something or nothing, leave out `else`: `if x > 0 then print(x)` (when the value is used, a missing `else` is error E019). On several lines, each branch holds statements and one `end` closes the whole `if ... else if ... else ... end`. Chain with `else if` (not `elif`).
+6. `if` gives a value: `sign = if x > 0 then "positive" else "other"`. To do something or nothing, leave out `else`: `if x > 0 then print(x)` (when the value is used, a missing `else` is error E019). Such a branch, or a case of a `match`, may give a name a new value: `if x > best then best = x`. On several lines, each branch holds statements and one `end` closes the whole `if ... else if ... else ... end`. Chain with `else if` (not `elif`).
 7. Functions: `fn name(x) = expression` on one line, or `fn name(x)` with the body on the next lines, finished by `end`. Anonymous: `fn(x) = x * 2`. Not `def`, `function`, `lambda` or `=>`.
 8. Texts are written with `"` and put values in with braces: `"total: {x}"`. No f-strings, no `%` or `.format`, `+` joins a text and a number into a text (`"age: " + 36` is `"age: 36"`), nothing else: `"3" * 2` and `"a" + true` are errors.
 9. Logic is written with words: `and`, `or`, `not`. Equality: `==` and `!=` (not `===`, `<>`). Booleans are `true` and `false` (lowercase).
@@ -262,8 +262,24 @@ people = [{name: "Ada" age: 36} {name: "Alan" age: 41}]
 for {name age} in people do
   print("{name} is {age}")
 end
-for name age in dict([["Ada" 36]]) do print(name age) end
-for i in 1..3 do print(i * i) end
+for name age in dict([["Ada" 36]]) do print(name age)
+total = 0
+for i in 1..3 do total += i * i
+print(total)
+n = 27
+steps = 0
+while n != 1 do
+  n = if n % 2 == 0 then n // 2 else 3 * n + 1
+  steps += 1
+end
+print(steps)
+fn first_negative(xs)
+  for [i x] in enumerate(xs) do
+    if x < 0 then return i
+  end
+  -1
+end
+print(first_negative([3 -1 -2]))
 ```
 
 ```text
@@ -275,12 +291,12 @@ item 2
 Ada is 36
 Alan is 41
 Ada 36
+14
+111
 1
-4
-9
 ```
 
-`for x in xs do ... end` is `each(xs fn(x) ... end)`: the body runs once for each element of a list, a dict (two names: the key and the value) or a set, for its effects; the loop gives `()` and changes nothing outside. To build a value, use `map`, `filter` or `fold`; to stop early, `find` or `take_while`. `for x in 5` is error E005, and `for` must be followed by `in`, `do` and `end` (E001, E020).
+The body of `for x in xs do ... end` runs once for each element of a list, a dict (two names: the key and the value) or a set; `while condition do ... end` repeats its body while the condition is true (E005 if it is not `true` or `false`). Both give `()`, and their body may give new values to the names of the code around the loop. When the body follows `do` on the same line, no `end` is written. `return value` leaves the function the loop is in. To build a value, `map`, `filter` or `fold` are often shorter; to stop early, `find`, `take_while`, or `return` in a function. `for x in 5` is error E005, and `for` must be followed by `in` and `do` (E001); a body on the following lines is closed by `end` (E020).
 
 ### Conditions, `match` and patterns
 
@@ -467,15 +483,17 @@ const MISTAKES: &str = r#"
 
 | Wrong (other languages) | Right in Rythme |
 |---|---|
-| `for x in xs: print(x)` / `xs.forEach(...)` | `for x in xs do print(x) end` |
+| `for x in xs: print(x)` / `xs.forEach(...)` | `for x in xs do print(x)` |
 | `for i in range(10)` | `for i in 0..9 do ... end` (`1..10` includes both ends) |
 | `for i, x in enumerate(xs)`, `for k, v in d.items()` | `for [i x] in enumerate(xs) do ... end`, `for k v in d do ... end` |
-| `total = 0; for x in xs: total += x` | `total = sum(xs)` or `fold(xs 0 fn(acc x) = acc + x)` (a `for` changes nothing) |
-| `while n > 0: ...` | a recursive function: `fn countdown(n) = if n == 0 then ... else countdown(n - 1)` |
-| `x = x + 1` (again in the same scope), `x += 1`, `x++` | a new name: `next_x = x + 1` |
-| `xs.append(4)` / `xs.push(4)` alone on a line | `ys = push(xs 4)` (the result is a new list; W008 warns when it is lost) |
-| `xs[0] = 9`, `p.age = 37` | `set_at(xs 0 9)`, `{..p age: 37}` |
-| `return x` | `x` as the last line of the function |
+| `total = 0; for x in xs: total += x` | `total = 0`, then `for x in xs do total += x`; or `total = sum(xs)` |
+| `while n > 0: ...` | `while n > 0 do ... end` |
+| `break`, `continue` | the condition of the `while`, an `if` around the rest of the body, or `return` in a function |
+| `x++` | `x += 1` |
+| `global score`, a function that changes an outer variable | give the new value back: `score = hit(score)` (E011) |
+| `xs.append(4)` / `xs.push(4)` alone on a line | `xs = push(xs 4)` (the result is a new list; W008 warns when it is lost) |
+| `xs[0] = 9`, `p.age = 37` | `xs = set_at(xs 0 9)`, `p = {..p age: 37}` |
+| `return x` on the last line | just `x` (`return x` is for leaving earlier) |
 | `def f(x):` / `function f(x) {` / `const f = (x) => ...` | `fn f(x) = ...` or `fn f(x)` ... `end` |
 | `lambda x: x * 2` / `x => x * 2` | `fn(x) = x * 2` |
 | `null`, `nil`, `None` as "nothing", `undefined` | `None` (with `Some(x)`): an Option |

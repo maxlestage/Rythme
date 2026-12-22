@@ -107,6 +107,9 @@ enum K {
     Block(Vec<St>),
     Try(Box<Term>),
     Range(Box<Term>, Box<Term>),
+    /// Only shown: code with a `while` or a `return` runs in one step.
+    While(Box<Term>, Box<Term>),
+    Return(Box<Term>),
     /// The body of a called function: where a `?` returns to, and the
     /// function named in the call trace of an error. Not shown.
     Frame(Box<Term>, Option<(Rc<FnDef>, Span)>),
@@ -150,6 +153,8 @@ enum Look {
     Method(Sym),
     /// `record.name(args)`, calling the function in the field `name`.
     Field(Value, Sym),
+    /// `for x in list do ... end`: the list, and the body as a function.
+    For,
 }
 
 /// The values of names, for the functions made while stepping.
@@ -279,10 +284,10 @@ fn convert(e: &Expr, sub: &mut Sub) -> Term {
         ExprKind::Binary(op @ (BinOp::And | BinOp::Or), l, r, _) => K::Logic(*op, bx(l, sub), bx(r, sub)),
         ExprKind::Binary(op, l, r, ospan) => K::Binary(*op, bx(l, sub), bx(r, sub), *ospan),
         ExprKind::If(c, a, b) => K::If(bx(c, sub), bx(a, sub), bx(b, sub)),
-        // Shown as what it does: `each(xs fn(x) ... end)`.
+        // Runs as `each(xs fn(x) ... end)`, and is shown as it is written.
         ExprKind::For(list, body) => {
             let each = Box::new(Term::new(K::Val(Value::Builtin(&crate::builtins::FOR)), list.span));
-            K::Call(each, vec![convert(list, sub), convert(body, sub)], Look::Plain)
+            K::Call(each, vec![convert(list, sub), convert(body, sub)], Look::For)
         }
         ExprKind::Match(subject, arms) => {
             let subject = bx(subject, sub);
@@ -302,6 +307,8 @@ fn convert(e: &Expr, sub: &mut Sub) -> Term {
         ExprKind::Block(stmts) => K::Block(convert_block(stmts, sub)),
         ExprKind::Try(x) => K::Try(bx(x, sub)),
         ExprKind::Range(a, b) => K::Range(bx(a, sub), bx(b, sub)),
+        ExprKind::While(c, body) => K::While(bx(c, sub), bx(body, sub)),
+        ExprKind::Return(x) => K::Return(bx(x, sub)),
     };
     Term::new(k, span)
 }
@@ -402,8 +409,8 @@ fn subst(t: &mut Term, b: &[(Sym, Value)]) {
             subst(x, b);
             subst(func, b);
         }
-        K::Unary(_, x) | K::Truth(x) | K::Try(x) | K::Frame(x, _) => subst(x, b),
-        K::Index(x, y) | K::Binary(_, x, y, _) | K::Logic(_, x, y) | K::Range(x, y) => {
+        K::Unary(_, x) | K::Truth(x) | K::Try(x) | K::Frame(x, _) | K::Return(x) => subst(x, b),
+        K::Index(x, y) | K::Binary(_, x, y, _) | K::Logic(_, x, y) | K::Range(x, y) | K::While(x, y) => {
             subst(x, b);
             subst(y, b);
         }
@@ -492,6 +499,8 @@ pub struct Stepper<'a> {
     /// In the REPL, the functions of the earlier inputs too.
     repl: bool,
     left: u64,
+    /// Whether each function met changes names (see `check::fn_changes`).
+    changes: HashMap<usize, bool>,
 }
 
 /// A function made while stepping.
@@ -524,7 +533,7 @@ macro_rules! fail {
 
 impl<'a> Stepper<'a> {
     pub fn new(it: &'a mut Interp, opts: Options) -> Stepper<'a> {
-        Stepper { it, left: opts.limit, opts, known: HashMap::new(), files: HashSet::new(), repl: false }
+        Stepper { it, left: opts.limit, opts, known: HashMap::new(), files: HashSet::new(), repl: false, changes: HashMap::new() }
     }
 
     /// The functions of this file are shown step by step.
@@ -661,13 +670,18 @@ impl<'a> Stepper<'a> {
                 t.k = K::Val(fail!(self.lambda(&def, &env, span)));
                 S::Did
             }
-            K::Call(f, args, _) => {
+            K::Call(f, args, look) => {
                 sub!(self, f, d);
                 for a in args.iter_mut() {
                     sub!(self, a, d);
                 }
                 let fv = v(f).clone();
                 let av: Vec<Value> = args.iter().map(|a| v(a).clone()).collect();
+                if matches!(look, Look::For) {
+                    let done = fail!(self.for_loop(&av[0], &av[1], args[0].span, span));
+                    replace(t, Term::val(done, span));
+                    return S::Did;
+                }
                 replace(t, fail!(self.call(fv, av, span, d)));
                 S::Did
             }
@@ -831,6 +845,8 @@ impl<'a> Stepper<'a> {
                 replace(t, rest);
                 S::Did
             }
+            // Never reached: the code they are in runs in one step (see `changes`).
+            K::While(..) | K::Return(_) => S::Err(not_stepped(span)),
             K::Try(x) => {
                 sub!(self, x, d);
                 let val = v(x).clone();
@@ -889,8 +905,43 @@ impl<'a> Stepper<'a> {
 
     /// A call: the body of the function, with its arguments in place and
     /// simplified, or the result of a built-in function.
+    /// A `for` whose body changes no name, in one step: `body` (the function
+    /// of its names and its body) runs for each element of `xs`, with the
+    /// errors of the machine, at the places it gives them (`xs` is at
+    /// `list_span`).
+    fn for_loop(&mut self, xs: &Value, body: &Value, list_span: Span, span: Span) -> Fallible<Value> {
+        let Value::Func(clo) = body else {
+            return self.it.call(Value::Builtin(&crate::builtins::FOR), vec![xs.clone(), body.clone()], span);
+        };
+        let clause = &clo.def.clauses[0];
+        let made = crate::builtins::for_items(xs, clo.def.arity, list_span, clause.span)?;
+        let Value::List(items) = made.as_ref().unwrap_or(xs) else { unreachable!("`for_items` gives a list") };
+        for x in items.iter() {
+            let mut binds = Vec::new();
+            let args = match (clause.params.as_slice(), x) {
+                ([p], _) if interp::match_pattern(p, x, &self.it.names, &mut binds) => vec![x.clone()],
+                ([_], _) => return Err(interp::pattern_mismatch(clause.span, x)),
+                (ps, Value::List(pair))
+                    if pair.len() == ps.len()
+                        && ps.iter().zip(pair.iter()).all(|(p, v)| interp::match_pattern(p, v, &self.it.names, &mut binds)) =>
+                {
+                    pair.iter().cloned().collect()
+                }
+                _ => return Err(interp::pattern_mismatch(clause.span, x)),
+            };
+            self.it.call(body.clone(), args, span)?;
+        }
+        Ok(Value::Unit)
+    }
+
     fn call(&mut self, f: Value, args: Vec<Value>, span: Span, depth: u32) -> Fallible<Term> {
         let Value::Func(clo) = &f else { return Ok(Term::val(self.it.call(f, args, span)?, span)) };
+        // A function written in steps that change names gives its result in one step.
+        let key = Rc::as_ptr(&clo.def) as usize;
+        let changes = *self.changes.entry(key).or_insert_with(|| crate::check::fn_changes(&clo.def));
+        if changes {
+            return Ok(Term::val(self.it.call(f, args, span)?, span));
+        }
         let Some(env) = self.env_for(clo) else { return Ok(Term::val(self.it.call(f, args, span)?, span)) };
         let def = clo.def.clone();
         if args.len() != def.arity {
@@ -1195,6 +1246,7 @@ impl<'a> Stepper<'a> {
                         },
                     }
                 }
+                K::While(..) | K::Return(_) => return false,
                 K::Try(x) => {
                     if !self.pure(x, d) {
                         return false;
@@ -1240,6 +1292,16 @@ impl<'a> Stepper<'a> {
                 let head = if i == 0 { head } else { "" };
                 crate::io::out_line(&clip(&format!("{head}{line}"), self.opts.width));
             }
+        }
+        // Code that changes names, or loops with `while`, runs in one step.
+        let globals = &self.it.globals;
+        if !in_function && crate::check::code_changes(e, &|s| globals.contains_key(&s), false) {
+            let result = self.it.eval_top(e)?;
+            if show {
+                let lines = self.render(&Term::val(result.clone(), e.span));
+                self.write_step(&lines);
+            }
+            return Ok(result);
         }
         let mut shown = 0;
         let mut hid = false;
@@ -1455,9 +1517,23 @@ fn clone_term(t: &Term) -> Term {
         ),
         K::Try(x) => K::Try(b(x)),
         K::Range(x, y) => K::Range(b(x), b(y)),
+        K::While(x, y) => K::While(b(x), b(y)),
+        K::Return(x) => K::Return(b(x)),
         K::Frame(x, info) => K::Frame(b(x), info.clone()),
     };
     Term { k, span: t.span, outer: t.outer }
+}
+
+fn not_stepped(span: Span) -> Box<Diagnostic> {
+    Diagnostic::error(
+        "",
+        t!(
+            "this code changes names as it runs, and cannot be shown step by step",
+            "ce code change des noms en s'exécutant, et ne peut pas être montré étape par étape"
+        ),
+    )
+    .at(span)
+    .boxed()
 }
 
 fn too_deep(span: Span) -> Box<Diagnostic> {
@@ -1573,7 +1649,7 @@ impl Printer<'_> {
     fn level(&self, t: &Term) -> u8 {
         match &t.k {
             K::Val(v) => self.value_level(v),
-            K::Lambda(..) | K::If(..) => LOW,
+            K::Lambda(..) | K::If(..) | K::While(..) | K::Return(_) => LOW,
             K::Unary(UnOp::Neg, _) => NEG,
             K::Unary(UnOp::Not, _) => NOT,
             K::Binary(op, ..) | K::Logic(op, ..) => op_level(*op),
@@ -1679,6 +1755,35 @@ impl Printer<'_> {
                     self.push(&name.name());
                     self.args(args);
                 }
+                Look::For => {
+                    let body = match &args[1].k {
+                        K::Lambda(def, env) => Some((def.clone(), env.clone())),
+                        K::Val(Value::Func(clo)) => {
+                            let env = self.known.get(&(Rc::as_ptr(clo) as usize)).map(|k| k.env.clone());
+                            Some((clo.def.clone(), env.unwrap_or_default()))
+                        }
+                        _ => None,
+                    };
+                    match body.as_ref().and_then(|(def, env)| def.clauses.first().map(|c| (c, env))) {
+                        Some((clause, env)) => {
+                            self.push("for ");
+                            for (i, p) in clause.params.iter().enumerate() {
+                                if i > 0 {
+                                    self.push(" ");
+                                }
+                                self.pattern(p);
+                            }
+                            self.push(" in ");
+                            self.term(&args[0], OR);
+                            self.push(" do");
+                            self.loop_body(clause, env);
+                        }
+                        None => {
+                            self.term(f, ATOM);
+                            self.args(args);
+                        }
+                    }
+                }
             },
             K::Method(recv, name, _, args, _) => {
                 self.term(recv, ATOM);
@@ -1755,6 +1860,26 @@ impl Printer<'_> {
             K::Try(x) => {
                 self.term(x, ATOM);
                 self.push("?");
+            }
+            K::While(c, body) => {
+                self.push("while ");
+                self.term(c, OR);
+                self.push(" ");
+                match &body.k {
+                    K::Block(_) => self.bare(body),
+                    _ => {
+                        self.push("do ");
+                        self.term(body, LOW);
+                        self.push(" end");
+                    }
+                }
+            }
+            K::Return(x) => {
+                self.push("return");
+                if !matches!(x.k, K::Val(Value::Unit)) {
+                    self.push(" ");
+                    self.term(x, LOW);
+                }
             }
         }
     }
@@ -1973,6 +2098,29 @@ impl Printer<'_> {
         }
     }
 
+    /// The body of a loop, after its `do`: on the line (without `end`), or
+    /// on the next ones.
+    fn loop_body(&mut self, clause: &Clause, env: &Env) {
+        let mut sub: Sub = env.iter().map(|(s, v)| (*s, Some(v.clone()))).collect();
+        for p in &clause.params {
+            sub.extend(bound_names(p).into_iter().map(|s| (s, None)));
+        }
+        let body = convert(&clause.body, &mut sub);
+        match &body.k {
+            K::Block(stmts) if matches!(stmts.as_slice(), [St::Expr(_)]) => {
+                if let [St::Expr(x)] = stmts.as_slice() {
+                    self.push(" ");
+                    self.term(x, LOW);
+                }
+            }
+            K::Block(stmts) => self.statements(stmts),
+            _ => {
+                self.push(" ");
+                self.term(&body, LOW);
+            }
+        }
+    }
+
     /// The statements of a block, one per line, then `end`.
     fn statements(&mut self, stmts: &[St]) {
         self.indent += 1;
@@ -2114,6 +2262,9 @@ fn pattern_text(p: &Pattern) -> String {
 /// compare with the interpreter).
 pub fn eval_test(it: &mut Interp, test: &interp::TestCase, opts: Options) -> Fallible<Value> {
     it.names = test.names.clone();
+    if crate::check::code_changes(&test.body, &|_| false, true) {
+        return it.eval_test(test);
+    }
     let mut st = Stepper::new(it, opts);
     st.files.insert(test.span.file);
     st.eval(&test.body, "", true)

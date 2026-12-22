@@ -240,7 +240,9 @@ exercise in every language.
 
 - One way to do each thing. Before adding syntax, check whether a function
   would do.
-- Values never change. No feature may mutate a value in place.
+- Values never change. No feature may mutate a value in place: a name can
+  be given a new value (`xs = push(xs 4)`), and a function never changes a
+  name defined outside of it.
 - No silent conversion, but one: `+` writes a number in the text it is added
   to (`"age: " + 36`). `"3" * 2` is an error with a helpful message.
 - Prefer a warning from the checker over a surprise at run time.

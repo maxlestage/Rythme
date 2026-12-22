@@ -21,12 +21,14 @@
 
 [
   "for"
+  "while"
   "in"
 ] @keyword.repeat
 
 [
   "do"
   "end"
+  "return"
   "test"
 ] @keyword
 
@@ -167,6 +169,10 @@
   ".."
   "->"
   "="
+  "+="
+  "-="
+  "*="
+  "/="
   "?"
   "|"
 ] @operator

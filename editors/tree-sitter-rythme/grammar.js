@@ -56,7 +56,7 @@ const PREC = {
 };
 
 /** Words that may name a field after `.` or in a record. */
-const KEYWORDS = ['fn', 'if', 'then', 'else', 'match', 'for', 'end', 'do', 'type', 'test', 'use', 'and', 'or', 'not', 'true', 'false'];
+const KEYWORDS = ['fn', 'if', 'then', 'else', 'match', 'for', 'while', 'return', 'end', 'do', 'type', 'test', 'use', 'and', 'or', 'not', 'true', 'false'];
 
 /**
  * `rule, rule, ...` with an optional trailing comma; the commas may be left
@@ -94,6 +94,7 @@ module.exports = grammar({
     $._for_do,
     $._spaced_minus,
     $._spaced_dots,
+    $._loop_do_line,
   ],
 
   extras: $ => [/[ \t\r\n\f﻿]/, ';', $.comment],
@@ -129,12 +130,14 @@ module.exports = grammar({
 
   supertypes: $ => [$._expression, $._pattern],
 
+  inline: $ => [$._branch_result],
+
   rules: {
     source_file: $ => lines($, $._item),
 
     _item: $ => choice($.use_declaration, $.type_definition, $.test_definition, $._statement),
 
-    _statement: $ => choice($.function_definition, $.definition, $.command_call, $._expression),
+    _statement: $ => choice($.function_definition, $.definition, $.assignment, $.command_call, $._expression),
 
     /** `print x, y`: a call without parentheses, then a `do` block given to it. */
     command_call: $ =>
@@ -218,10 +221,20 @@ module.exports = grammar({
      */
     _result: $ => choice($.command_call, $._expression),
 
+    /**
+     * A branch written after `then`, `else` or `->`: it may also give a value
+     * to a name (`if x > max then max = x`, `Some(n) -> total += n`).
+     */
+    _branch_result: $ => choice($.definition, $.assignment, $._result),
+
     block: $ => seq(lines($, $._statement), 'end'),
 
     definition: $ =>
       seq(field('pattern', $._pattern), optional(field('type', $.type_annotation)), '=', field('value', $._expression)),
+
+    /** `total += x`: the name gets a new value, computed from the one it has. */
+    assignment: $ =>
+      seq(field('name', $.identifier), field('operator', choice('+=', '-=', '*=', '/=')), field('value', $._expression)),
 
     // ----- written types ----------------------------------------------------
 
@@ -289,6 +302,8 @@ module.exports = grammar({
         $.unless_expression,
         $.match_expression,
         $.for_expression,
+        $.while_expression,
+        $.return_expression,
         $.do_expression,
         $.lambda,
       ),
@@ -326,6 +341,8 @@ module.exports = grammar({
         $.unless_expression,
         $.match_expression,
         $.for_expression,
+        $.while_expression,
+        $.return_expression,
         $.do_expression,
         $.lambda,
       ),
@@ -464,8 +481,8 @@ module.exports = grammar({
             'if',
             field('condition', $._expression),
             'then',
-            field('consequence', $._result),
-            optional(seq('else', field('alternative', $._result))),
+            field('consequence', $._branch_result),
+            optional(seq('else', field('alternative', $._branch_result))),
           ),
         ),
         // One expression below `then` or `else`, without `end`.
@@ -513,7 +530,7 @@ module.exports = grammar({
       seq('match', field('subject', $._expression), $._newline, lines($, $.match_arm), 'end'),
 
     match_arm: $ =>
-      seq(field('pattern', $._pattern), optional(field('guard', $.guard)), '->', field('body', $._result)),
+      seq(field('pattern', $._pattern), optional(field('guard', $.guard)), '->', field('body', $._branch_result)),
 
     do_expression: $ => seq('do', field('body', $.block)),
 
@@ -528,9 +545,25 @@ module.exports = grammar({
         field('pattern', alias($._for_patterns, $.for_patterns)),
         'in',
         field('value', $._expression),
-        alias($._for_do, 'do'),
-        field('body', $.block),
+        $._loop_body,
       ),
+
+    /** `while condition do ... end`: its `do` is read like the one of a `for`. */
+    while_expression: $ => seq('while', field('condition', $._expression), $._loop_body),
+
+    /**
+     * The body of a loop: lines up to `end`, or one statement on the line of
+     * `do`, without `end` (`for x in xs do print(x)`). The scanner tells them
+     * apart, as src/parser.rs does (`Parser::on_one_line`).
+     */
+    _loop_body: $ =>
+      choice(
+        seq(alias($._for_do, 'do'), field('body', $.block)),
+        seq(alias($._loop_do_line, 'do'), field('body', choice($.definition, $.assignment, $.command_call, $._expression))),
+      ),
+
+    /** `return value`: leaves the function with this value (`return` alone: `()`). */
+    return_expression: $ => prec.right(PREC.lambda, seq('return', optional($._result))),
 
     _for_patterns: $ => repeat1(choice($._block_parameter, $.typed_block_parameter)),
 

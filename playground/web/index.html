@@ -253,7 +253,7 @@ select {
   // ----- texts of the page, in both languages -----
   const UI = {
     en: {
-      tagline: "A simple, purely functional language where every error explains itself. Edit the code, press <code>Run</code>.",
+      tagline: "A simple programming language where every error explains itself. Edit the code, press <code>Run</code>.",
       example: "Example", run: "Run", check: "Check", test: "Test", stop: "Stop",
       steps: "Steps", stepsTitle: "Show the calculation step by step, like rythme steps: fib(3) → fib(2) + fib(1) → ...",
       format: "Format", formatTitle: "Give the code the layout of rythme fmt (Shift+Alt+F)",
@@ -271,7 +271,7 @@ select {
       explain: "explain",
     },
     fr: {
-      tagline: "Un langage simple, purement fonctionnel, où chaque erreur s'explique d'elle-même. Modifiez le code, appuyez sur <code>Lancer</code>.",
+      tagline: "Un langage de programmation simple, où chaque erreur s'explique d'elle-même. Modifiez le code, appuyez sur <code>Lancer</code>.",
       example: "Exemple", run: "Lancer", check: "Vérifier", test: "Tester", stop: "Arrêter",
       steps: "Étapes", stepsTitle: "Montrer le calcul étape par étape, comme rythme etapes : fib(3) → fib(2) + fib(1) → ...",
       format: "Formater", formatTitle: "Mettre le code en forme comme rythme fmt (Maj+Alt+F)",
@@ -292,8 +292,7 @@ select {
 
   const WELCOME = {
     en: `# Welcome to Rythme! Press Run (Ctrl+Enter).
-# Values never change, everything is a function,
-# and every error explains itself.
+# Simple to write, and every error explains itself.
 
 fn square(x) = x * x
 
@@ -317,8 +316,7 @@ print(safe_divide(10, 4), safe_divide(1, 0))
 # Make a mistake on purpose: change square to sqaure above, then Run.
 `,
     fr: `# Bienvenue dans Rythme ! Appuyez sur Lancer (Ctrl+Entrée).
-# Les valeurs ne changent jamais, tout est fonction,
-# et chaque erreur s'explique d'elle-même.
+# Simple à écrire, et chaque erreur s'explique d'elle-même.
 
 fn carre(x) = x * x
 

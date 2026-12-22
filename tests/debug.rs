@@ -119,6 +119,28 @@ fn step_into_modules_local_functions_and_blocks() {
     );
 }
 
+/// A loop runs in the function it is written in: each turn pauses on its
+/// lines again, even when the body is one line, and its names are shown.
+#[test]
+fn loops_pause_at_each_turn() {
+    let main = "fn total(xs)\n  t = 0\n  for x in xs do\n    t += x\n  end\n  while t < 10 do t *= 2\n  t\nend\nprint(total([1 2]))\n";
+    let (out, code) =
+        session("en", &[("main.ry", main)], "break 4\nrun\nlocals\ncontinue\nlocals\nstep\nstep\nlocals\nstep\ncontinue\nquit\n");
+    assert_eq!(code, 0, "{out}");
+    has(
+        &out,
+        &[
+            "→ main.ry:4  total(xs = [1 2]) · depth 1\n  4 |     t += x\n",
+            "(debug) locals\n  xs = [1 2]\n  t = 0\n  x = 1\n",
+            "(debug) locals\n  xs = [1 2]\n  t = 1\n  x = 2\n",
+            "(debug) step\n→ main.ry:6  total(xs = [1 2]) · depth 1\n  6 |   while t < 10 do t *= 2\n(debug) step\n→ main.ry:6",
+            "(debug) locals\n  xs = [1 2]\n  t = 6\n",
+            "(debug) step\n→ main.ry:7  total(xs = [1 2]) · depth 1\n",
+            "12\nThe program finished.",
+        ],
+    );
+}
+
 #[test]
 fn an_error_pauses_where_it_happens() {
     let main = "fn ratio(a b)\n  half = b // 2\n  a / (b - half * 2)\nend\nprint(ratio(10 4))\n";

@@ -54,6 +54,18 @@ pub fn lessons() -> Vec<Lesson> {
             "print(price * 3)",
         ),
         lesson(
+            t!("Change a value", "Changer une valeur"),
+            t!(
+                "`=` again gives the name a new value. `+=` adds to it, `-=` takes away from it.",
+                "`=` à nouveau donne au nom une nouvelle valeur. `+=` lui ajoute, `-=` lui enlève."
+            ),
+            "score = 10\nscore = score + 5\nscore += 1\nprint(score)              # 16",
+            "lives = 3",
+            t!("take 1 away from `lives`, then show it", "enlevez 1 à `lives`, puis affichez-le"),
+            "2",
+            "lives -= 1\nprint(lives)",
+        ),
+        lesson(
             t!("Join texts", "Assembler des textes"),
             t!(
                 "`+` joins a text with another text or a number. Inside a text, braces insert a value.",
@@ -92,14 +104,26 @@ pub fn lessons() -> Vec<Lesson> {
         lesson(
             t!("Repeat", "Répéter"),
             t!(
-                "`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`.",
-                "`for` fait la même chose pour chaque valeur d'une liste. `1..3` est la liste `[1 2 3]`."
+                "`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.",
+                "`for` fait la même chose pour chaque valeur d'une liste. `1..3` est la liste `[1 2 3]`. Sur plusieurs lignes, fermez-le avec `end`."
             ),
-            "for x in [1 2] do\n  print(x * 10)           # 10, then 20\nend",
+            "for x in [1 2] do print(x * 10)     # 10, then 20\n\ntotal = 0\nfor x in [1 2 3] do\n  total += x\nend\nprint(total)                        # 6",
             "",
             t!("show the numbers from 1 to 5, one per line", "affichez les nombres de 1 à 5, un par ligne"),
             "1\n2\n3\n4\n5",
-            "for x in 1..5 do print(x) end",
+            "for x in 1..5 do print(x)",
+        ),
+        lesson(
+            t!("Repeat while", "Répéter tant que"),
+            t!(
+                "`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.",
+                "`while` répète tant qu'une condition est vraie. Quelque chose doit changer dans la boucle, sinon elle ne s'arrête jamais."
+            ),
+            "n = 3\nwhile n > 0 do\n  print(n)                # 3, then 2, then 1\n  n -= 1\nend",
+            "n = 1",
+            t!("double `n` while it is less than 100, then show it", "doublez `n` tant qu'il est plus petit que 100, puis affichez-le"),
+            "128",
+            "while n < 100 do n *= 2\nprint(n)",
         ),
         lesson(
             t!("Write a function", "Écrire une fonction"),
@@ -296,12 +320,23 @@ fn read_code(input: &mut dyn BufRead) -> Option<String> {
         }
         let blank = line.trim().is_empty();
         code.push_str(&line);
-        // A function alone is only the start of the answer.
-        let definition = code.trim_start().starts_with("fn ") && !code.contains("print");
-        if blank || !(crate::repl::incomplete(&code) || definition) {
+        // A function, a loop or a new value alone is only the start of the answer.
+        let started = shows_nothing(code.trim_start()) && !code.contains("print");
+        if blank || !(crate::repl::incomplete(&code) || started) {
             return Some(code);
         }
     }
+}
+
+/// Does this code start with a line that cannot show anything by itself: a
+/// function, a loop, or a value given to a name (`n = 1`, `n -= 1`)?
+fn shows_nothing(code: &str) -> bool {
+    let line = code.lines().next().unwrap_or("");
+    let name = line.trim_start_matches(|c: char| c.is_alphanumeric() || c == '_');
+    let rest = name.trim_start();
+    ["fn ", "while ", "for "].iter().any(|w| line.starts_with(w))
+        || (name.len() < line.len()
+            && (["+=", "-=", "*=", "/="].iter().any(|op| rest.starts_with(op)) || (rest.starts_with('=') && !rest.starts_with("=="))))
 }
 
 fn what_next() {

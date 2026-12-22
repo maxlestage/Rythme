@@ -432,6 +432,28 @@ mach deinen Wert zuerst zu einem Record, wie {{kind: "Circle", radius: r}}"#,
         ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "in einer Liste, einem Record oder den Argumenten eines Aufrufs beginnt ein Leerzeichen vor `-x`, `[` oder `(` einen neuen Wert: `[1 -2]` sind zwei Zahlen, `[x - 1]` eine"),
         // src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "um `{f}` aufzurufen, schreibe `{f}(...)` ohne Leerzeichen: in einer Liste oder den Argumenten eines Aufrufs beginnt ein Leerzeichen vor `(` einen neuen Wert"),
+        // src/check/assign.rs
+        ("`{s}` is a function: it keeps its value", "`{s}` ist eine Funktion: sie behält ihren Wert"),
+        ("given another value here", "bekommt hier einen anderen Wert"),
+        ("defined as a function here", "hier als Funktion definiert"),
+        ("choose another name for this value", "wähle einen anderen Namen für diesen Wert"),
+        ("`{s}` is defined outside of this test, which cannot change it", "`{s}` ist außerhalb dieses Tests definiert, der es nicht ändern kann"),
+        ("`{s}` is defined outside of this function, which cannot change it", "`{s}` ist außerhalb dieser Funktion definiert, die es nicht ändern kann"),
+        ("changed here", "hier geändert"),
+        (
+            r#"a test has its own names, so that tests do not depend on each other: give this value another name, like
+  new_{s} = ..."#,
+            r#"ein Test hat seine eigenen Namen, damit Tests nicht voneinander abhängen: gib diesem Wert einen anderen Namen, wie
+  neu_{s} = ..."#,
+        ),
+        (
+            r#"a function gives the new value back, and the code that calls it keeps it:
+  {s} = f({s})
+A loop (`for`, `while`) does change the names of the code it is in."#,
+            r#"eine Funktion gibt den neuen Wert zurück, und der Code, der sie aufruft, behält ihn:
+  {s} = f({s})
+Eine Schleife (`for`, `while`) ändert dagegen die Namen des Codes, in dem sie steht."#,
+        ),
         // src/check.rs
         ("`{s} [...]` is read as an index, not as a call", "`{s} [...]` wird als Index gelesen, nicht als Aufruf"),
         ("to call `{s}`, put its argument in parentheses: `{s}([...])`; for an index, write `{s}[...]` without a space", "um `{s}` aufzurufen, setz sein Argument in Klammern: `{s}([...])`; für einen Index schreib `{s}[...]` ohne Leerzeichen"),
@@ -452,6 +474,7 @@ mach deinen Wert zuerst zu einem Record, wie {{kind: "Circle", radius: r}}"#,
         ("`{s}` is already defined", "`{s}` ist schon definiert"),
         ("defined again here", "hier noch einmal definiert"),
         ("a constructor belongs to a single type: rename one of them", "ein Konstruktor gehört zu einem einzigen Typ: benenne einen von ihnen um"),
+        ("choose another name for one of them", "wähle für eines von beiden einen anderen Namen"),
         ("to give several definitions to a function (one per case), write them one right after the other", "um einer Funktion mehrere Definitionen zu geben (eine pro Fall), schreib sie direkt hintereinander"),
         ("`{s}` hides the built-in function `{s}`", "`{s}` verdeckt die eingebaute Funktion `{s}`"),
         ("`{s}` hides the built-in value `{s}`", "`{s}` verdeckt den eingebauten Wert `{s}`"),
@@ -461,9 +484,17 @@ mach deinen Wert zuerst zu einem Record, wie {{kind: "Circle", radius: r}}"#,
         ("the result of `{name}` is lost", "das Ergebnis von `{name}` geht verloren"),
         ("this value is lost", "dieser Wert geht verloren"),
         (
-            r#"values never change: `{sig}` gives a new value, and changes nothing.
+            r#"`{sig}` gives a new value, and changes nothing: `{name}` stays as it is.
+To change `{name}`, give it the new value:
+  {name} = {call}"#,
+            r#"`{sig}` liefert einen neuen Wert und ändert nichts: `{name}` bleibt, wie es ist.
+Um `{name}` zu ändern, gib ihm den neuen Wert:
+  {name} = {call}"#,
+        ),
+        (
+            r#"`{sig}` gives a new value, and changes nothing.
 To keep it, give it a name: `new = {sig}`"#,
-            r#"Werte ändern sich nie: `{sig}` liefert einen neuen Wert und ändert nichts.
+            r#"`{sig}` liefert einen neuen Wert und ändert nichts.
 Um ihn zu behalten, gib ihm einen Namen: `new = {sig}`"#,
         ),
         ("this test can never fail", "dieser Test kann nie fehlschlagen"),
@@ -523,6 +554,8 @@ nichts in diesem Test kann das"#,
         ("a value of type {} never matches this pattern", "ein Wert vom Typ {} passt nie zu diesem Muster"),
         ("`_` can only be used in patterns", "`_` kann nur in Mustern verwendet werden"),
         ("`_` means \"anything, ignored\"; give the value a real name to use it", "`_` bedeutet „irgendetwas, ignoriert“; gib dem Wert einen echten Namen, um ihn zu verwenden"),
+        ("`return` can only be used inside a function", "`return` kann nur innerhalb einer Funktion verwendet werden"),
+        ("outside of a function, the code runs to its last line: put what follows in an `if`", "außerhalb einer Funktion läuft der Code bis zu seiner letzten Zeile: setz das, was folgt, in ein `if`"),
         ("`?` can only be used inside a function", "`?` kann nur innerhalb einer Funktion verwendet werden"),
         ("outside of a function, handle the value with `match` or `unwrap_or`", "außerhalb einer Funktion behandle den Wert mit `match` oder `unwrap_or`"),
         ("`?` needs an Option or a Result, but got {}", "`?` braucht eine Option oder ein Result, erhalten: {}"),
@@ -899,7 +932,7 @@ Topics (rythme help TOPIC)
   types       your own types, and types written in the code
   match       choosing according to the shape of a value
   errors      Option, Result and ?
-  functional  the for loop, and what to do instead of while
+  functional  loops (for, while), and the functions that replace them
   tests       writing and running tests
   exercises   exercises to learn, with their tests
   modules     using several files
@@ -964,7 +997,7 @@ Themen (rythme help THEMA)
   types       eigene Typen, und im Code geschriebene Typen
   match       je nach Form eines Werts entscheiden
   errors      Option, Result und ?
-  functional  die for-Schleife, und was man statt while tut
+  functional  Schleifen (for, while), und die Funktionen, die sie ersetzen
   tests       Tests schreiben und ausführen
   exercises   Übungen zum Lernen, mit ihren Tests
   modules     mehrere Dateien verwenden
@@ -1158,6 +1191,9 @@ oder gib ein Result zurück: `if b == 0 then Err("Division durch null") else Ok(
         ("Give a name", "Einen Namen geben"),
         ("`=` gives a name to a value. The name is then used in its place.", "`=` gibt einem Wert einen Namen. Danach steht der Name für den Wert."),
         ("show 3 times `price`", "zeige 3 mal `price` an"),
+        ("Change a value", "Einen Wert ändern"),
+        ("`=` again gives the name a new value. `+=` adds to it, `-=` takes away from it.", "Ein weiteres `=` gibt dem Namen einen neuen Wert. `+=` zählt etwas dazu, `-=` zieht etwas ab."),
+        ("take 1 away from `lives`, then show it", "zieh 1 von `lives` ab und zeige es dann an"),
         ("Join texts", "Texte verbinden"),
         ("`+` joins a text with another text or a number. Inside a text, braces insert a value.", "`+` verbindet einen Text mit einem anderen Text oder einer Zahl. In einem Text fügen geschweifte Klammern einen Wert ein."),
         ("with `name`, show `Hello Ada!`", "zeige mit `name` den Text `Hello Ada!` an"),
@@ -1168,8 +1204,11 @@ oder gib ein Result zurück: `if b == 0 then Err("Division durch null") else Ok(
         ("A list goes between brackets, with spaces between its values. After a value, a dot gives it to a function.", "Eine Liste steht in eckigen Klammern, mit Leerzeichen zwischen ihren Werten. Ein Punkt nach einem Wert gibt ihn an eine Funktion."),
         ("show the sum of `marks` (the function is called `sum`)", "zeige die Summe von `marks` an (die Funktion heißt `sum`)"),
         ("Repeat", "Wiederholen"),
-        ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`.", "`for` tut für jeden Wert einer Liste dasselbe. Die Liste `[1 2 3]` schreibt man auch `1..3`."),
+        ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.", "`for` tut für jeden Wert einer Liste dasselbe. Die Liste `[1 2 3]` schreibt man auch `1..3`. Über mehrere Zeilen schließt du es mit `end` ab."),
         ("show the numbers from 1 to 5, one per line", "zeige die Zahlen von 1 bis 5 an, eine pro Zeile"),
+        ("Repeat while", "Wiederholen, solange"),
+        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.", "`while` wiederholt, solange eine Bedingung wahr ist. In der Schleife muss sich etwas ändern, sonst hört sie nie auf."),
+        ("double `n` while it is less than 100, then show it", "verdopple `n`, solange es kleiner als 100 ist, und zeige es dann an"),
         ("Write a function", "Eine Funktion schreiben"),
         ("`fn` gives a name to a calculation, to use it again.", "`fn` gibt einer Rechnung einen Namen, damit du sie wieder verwenden kannst."),
         ("write a function `triple`, and show `triple(7)`", "schreib eine Funktion `triple` und zeige `triple(7)` an"),
@@ -1210,9 +1249,9 @@ oder gib ein Result zurück: `if b == 0 then Err("Division durch null") else Ok(
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "schreib `1..10` für einen Bereich (10 inklusive), oder `[first, ..rest]` in einer Liste"),
         ("`++` is not an operator in Rythme", "`++` ist kein Operator in Rythme"),
         (
-            r#"to add one, write `x + 1` and give the result a new name (values never change);
+            r#"to add one, write `x += 1`;
 to join two lists or two texts, use `+`: `[1] + [2]`"#,
-            r#"um eins zu addieren, schreib `x + 1` und gib dem Ergebnis einen neuen Namen (Werte ändern sich nie);
+            r#"um eins zu addieren, schreib `x += 1`;
 um zwei Listen oder zwei Texte zu verbinden, verwende `+`: `[1] + [2]`"#,
         ),
         ("unexpected character `&`", "unerwartetes Zeichen `&`"),
@@ -1331,8 +1370,7 @@ Ihre Definitionen werden über den Namen `{n}` verwendet: `{n}.name`"#,
         ("type ${{1:Name}} = ${{2:First}}(${{3:field}}) | ${{0:Second}}", "type ${{1:Name}} = ${{2:Erste}}(${{3:feld}}) | ${{0:Zweite}}"),
         ("your own type", "dein eigener Typ"),
         ("several steps inside an expression", "mehrere Schritte innerhalb eines Ausdrucks"),
-        ("a block: a function given as the last argument of a call", "ein Block: eine Funktion, die als letztes Argument eines Aufrufs übergeben wird"),
-        ("the opposite of `if`", "das Gegenteil von `if`"),
+        ("repeat while a condition is true", "wiederholen, solange eine Bedingung wahr ist"),
         ("use another file: `use geometry`, then `geometry.area(2)`", "eine andere Datei verwenden: `use geometry`, dann `geometry.area(2)`"),
         ("field", "Feld"),
         ("package", "Paket"),
@@ -1435,6 +1473,16 @@ Ihre Definitionen werden über den Namen `{n}` verwendet: `{n}.name`"#,
     print(x)
   end"#,
         ),
+        (
+            r#"a `while` loop is written:
+  while i < 10 do
+    i += 1
+  end"#,
+            r#"eine `while`-Schleife schreibt man so:
+  while i < 10 do
+    i += 1
+  end"#,
+        ),
         ("a `for` loop needs no parentheses or braces: `for x in list do ... end`", "eine `for`-Schleife braucht weder runde noch geschweifte Klammern: `for x in liste do ... end`"),
         ("a name after `for`", "einen Namen nach `for`"),
         ("`in`", "`in`"),
@@ -1475,7 +1523,8 @@ Ihre Definitionen werden über den Namen `{n}` verwendet: `{n}.name`"#,
         ("move it outside of the function or block: its task runs on its own, apart from the values around it", "verschiebe sie aus der Funktion oder dem Block heraus: ihr Task läuft für sich, getrennt von den Werten um sie herum"),
         ("before `=` comes a name or a pattern, like `[first ..rest]`, `{{name ..}}` or `Some(x)`", "vor `=` steht ein Name oder ein Muster, wie `[first ..rest]`, `{{name ..}}` oder `Some(x)`"),
         ("`=`", "`=`"),
-        ("values cannot be changed in Rythme", "Werte können in Rythme nicht geändert werden"),
+        ("`{sign}=` changes a name, and this is not a name", "`{sign}=` ändert einen Namen, und das hier ist kein Name"),
+        ("not a name", "kein Name"),
         ("a record pattern cannot give a name to the other fields", "ein Record-Muster kann den anderen Feldern keinen Namen geben"),
         ("write `{{name ..}}` to ignore the other fields; for a record without some fields, use `remove(record \"name\")`", "schreib `{{name ..}}`, um die anderen Felder zu ignorieren; für einen Record ohne bestimmte Felder verwende `remove(record \"name\")`"),
         ("only a function can have a name that ends with `?`", "nur eine Funktion kann einen Namen haben, der auf `?` endet"),
@@ -1486,8 +1535,20 @@ Ihre Definitionen werden über den Namen `{n}` verwendet: `{n}.name`"#,
         ("this is not a name", "das ist kein Name"),
         ("`=` gives a name to a value", "`=` gibt einem Wert einen Namen"),
         ("to define a function, write `fn name(x) = ...`", "um eine Funktion zu definieren, schreib `fn name(x) = ...`"),
-        ("records cannot be changed; build a new one: `new = {{..old, {name}: value}}`", "Records können nicht geändert werden; bau einen neuen: `new = {{..old, {name}: value}}`"),
-        ("values cannot be changed; build a new one: `set_at(list i x)` for a list, `put(record name x)` for a record", "Werte können nicht geändert werden; bau einen neuen: `set_at(list i x)` für eine Liste, `put(record name x)` für einen Record"),
+        (
+            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
+  {old} = {{..{old} {name}: {new}}}"#,
+            r#"ein Record wird nicht an Ort und Stelle geändert: gib seinem Namen einen neuen Record, denselben mit einem anderen `{name}`:
+  {old} = {{..{old} {name}: {new}}}"#,
+        ),
+        (
+            r#"a list or a dict is not changed in place: give its name a new one, the same with another element:
+  {old} = set_at({old} {i} {new})    for a list
+  {old} = put({old} {i} {new})       for a dict"#,
+            r#"eine Liste oder ein Dict wird nicht an Ort und Stelle geändert: gib dem Namen einen neuen Wert, denselben mit einem anderen Element:
+  {old} = set_at({old} {i} {new})    für eine Liste
+  {old} = put({old} {i} {new})       für ein Dict"#,
+        ),
         ("a function name", "ein Funktionsname"),
         ("`(` and the parameters", "`(` und die Parameter"),
         ("even without parameters, write the parentheses: `fn greet() = print(\"hi\")`", "auch ohne Parameter schreib die Klammern: `fn greet() = print(\"hi\")`"),
@@ -1634,7 +1695,28 @@ um viele Werte zu verbinden, setze sie in eine Liste: `sum([a b c])`, `join([x y
         ("this `{what}` is never closed", "dieses `{what}` wird nie geschlossen"),
         ("the code ends here", "der Code endet hier"),
         ("add `end` on its own line after the last line of the block", "füge `end` in einer eigenen Zeile nach der letzten Zeile des Blocks hinzu"),
-        ("values never change in Rythme: give the new value a new name, like `total2 = total + 1`", "Werte ändern sich in Rythme nie: gib dem neuen Wert einen neuen Namen, wie `total2 = total + 1`"),
+        (
+            r#"this `end` closes nothing. A loop or an `if` whose body follows on the same line is complete without `end`:
+  for x in xs do print(x)
+To give it several lines, start them on the line after `do` (or `then`):
+  for x in xs do
+    print(x)
+  end"#,
+            r#"dieses `end` schließt nichts. Eine Schleife oder ein `if` mit dem Rumpf in derselben Zeile ist ohne `end` vollständig:
+  for x in xs do print(x)
+Soll der Rumpf mehrere Zeilen haben, beginne sie in der Zeile nach `do` (oder `then`):
+  for x in xs do
+    print(x)
+  end"#,
+        ),
+        (
+            r#"a list or a record is not changed in place: give its name a new value, like
+  xs = set_at(xs 0 xs[0] + 1)
+  person = {{..person age: person.age + 1}}"#,
+            r#"eine Liste oder ein Record wird nicht an Ort und Stelle geändert: gib dem Namen einen neuen Wert, wie
+  xs = set_at(xs 0 xs[0] + 1)
+  person = {{..person age: person.age + 1}}"#,
+        ),
         // src/project.rs
         ("no folder to keep the packages in", "kein Ordner, um die Pakete aufzubewahren"),
         ("set the variable RYTHME_HOME to a folder, like `RYTHME_HOME=~/.rythme`", "setze die Variable RYTHME_HOME auf einen Ordner, wie `RYTHME_HOME=~/.rythme`"),
@@ -1813,6 +1895,7 @@ Thumbs.db
         ("try it with smaller values, or run the program normally: `rythme file.ry`", "versuch es mit kleineren Werten, oder führe das Programm normal aus: `rythme datei.ry`"),
         ("the evaluation was stopped after {limit} steps: does it ever end?", "die Auswertung wurde nach {limit} Schritten angehalten: endet sie überhaupt?"),
         ("a function that calls itself must always reach a case where it stops", "eine Funktion, die sich selbst aufruft, muss immer einen Fall erreichen, in dem sie aufhört"),
+        ("this code changes names as it runs, and cannot be shown step by step", "dieser Code ändert beim Ausführen Namen und kann nicht Schritt für Schritt gezeigt werden"),
         ("Nothing to show: this file only has definitions. Give an expression to compute, like: rythme steps file.ry \"fib(5)\"", "Nichts zu zeigen: diese Datei hat nur Definitionen. Gib einen Ausdruck zum Berechnen an, wie: rythme steps datei.ry \"fib(5)\""),
         ("`{flag}` needs a number, like `--max 50` or `--width 80` (20 at least)", "`{flag}` braucht eine Zahl, wie `--max 50` oder `--width 80` (mindestens 20)"),
         (
@@ -1823,17 +1906,27 @@ Beispiel: rythme steps fibonacci.ry "fib(4)""#,
         ),
         // src/suggest.rs
         ("go through a list with `for x in list do ... end` (`for i in 1..10 do ... end`), work on the whole list (`map`, `filter`, `fold`), or write a recursive function. See `rythme help functional`.", "durchlaufe eine Liste mit `for x in liste do ... end` (`for i in 1..10 do ... end`), arbeite mit der ganzen Liste (`map`, `filter`, `fold`), oder schreib eine rekursive Funktion. Siehe `rythme help functional`."),
+        ("a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list", "eine Schleife schreibt man `while bedingung do ... end`, oder `for x in liste do ... end`, um eine Liste zu durchlaufen"),
         (
-            r#"Rythme has no `while`: go through a list with `for`, or work on the whole list:
-  for i in 1..5 do print(i) end
-  [1 2 3] |> map(fn(x) = x * 2)
-or write a recursive function. See `rythme help functional`."#,
-            r#"Rythme hat kein `while`: durchlaufe eine Liste mit `for`, oder arbeite mit der ganzen Liste:
-  for i in 1..5 do print(i) end
-  [1 2 3] |> map(fn(x) = x * 2)
-oder schreib eine rekursive Funktion. Siehe `rythme help functional`."#,
+            r#"Rythme has no `break`: say when the loop goes on in its condition (`while not found and i < n do`),
+or put the loop in a function and leave it with `return`"#,
+            r#"Rythme hat kein `break`: sag in der Bedingung, wann die Schleife weiterläuft (`while not gefunden and i < n do`),
+oder setz die Schleife in eine Funktion und verlasse sie mit `return`"#,
         ),
-        ("a `for` loop goes through the whole list: to stop early, use `find`, `take`, `take_while`, `filter`, or a recursive function", "eine `for`-Schleife durchläuft die ganze Liste: um früher aufzuhören, verwende `find`, `take`, `take_while`, `filter` oder eine rekursive Funktion"),
+        (
+            r#"Rythme has no `continue`: put the rest of the loop in an `if`, which the elements to skip do not enter:
+  for x in xs do
+    if x > 0 then
+      print(x)
+    end
+  end"#,
+            r#"Rythme hat kein `continue`: setz den Rest der Schleife in ein `if`, in das die Elemente, die übersprungen werden, nicht hineinkommen:
+  for x in xs do
+    if x > 0 then
+      print(x)
+    end
+  end"#,
+        ),
         ("to join two lists or two texts, use `+`: `[1 2] + [3]`; for a list of lists, use `flatten`", "um zwei Listen oder zwei Texte zu verbinden, verwende `+`: `[1 2] + [3]`; für eine Liste von Listen verwende `flatten`"),
         ("in Rythme, this is called `{rythme}`", "in Rythme heißt das `{rythme}`"),
         ("booleans are written in lowercase: `true`", "Wahrheitswerte werden kleingeschrieben: `true`"),
@@ -1855,13 +1948,7 @@ oder schreib eine rekursive Funktion. Siehe `rythme help functional`."#,
         ("to use another file, write `use other_file`, then `other_file.name`", "um eine andere Datei zu verwenden, schreib `use other_file`, dann `other_file.name`"),
         ("there is no `new`: build values directly, like `{{name: \"Ada\"}}` or `Circle(2.0)`", "es gibt kein `new`: baue Werte direkt, wie `{{name: \"Ada\"}}` oder `Circle(2.0)`"),
         ("values never change in Rythme: build a new value instead", "Werte ändern sich in Rythme nie: baue stattdessen einen neuen Wert"),
-        (
-            r#"no `return` needed: the last expression of a function is its result.
-To stop early with an error, return `Err(...)` and use `?`."#,
-            r#"kein `return` nötig: der letzte Ausdruck einer Funktion ist ihr Ergebnis.
-Um früh mit einem Fehler aufzuhören, gib `Err(...)` zurück und verwende `?`."#,
-        ),
-        ("just write `name = value` (values never change, so no keyword is needed)", "schreib einfach `name = value` (Werte ändern sich nie, also ist kein Schlüsselwort nötig)"),
+        ("just write `name = value`: no keyword is needed, and `name = other` changes it later", "schreib einfach `name = value`: es ist kein Schlüsselwort nötig, und `name = other` ändert ihn später"),
         ("functions are written `fn name(x) = x * 2`, and anonymous ones `fn(x) = x * 2`", "Funktionen werden `fn name(x) = x * 2` geschrieben, anonyme `fn(x) = x * 2`"),
         (
             r#"Rythme has no classes. Describe your data with `type`:
@@ -1965,15 +2052,20 @@ Beobachte {} Datei(en): die Tests laufen erneut, wenn sich eine ändert (Strg+C 
         (
             r#"RYTHME IN ONE MINUTE
 
-Rythme is a simple language where values never change and everything is a
-function. Programs are files ending with .ry.
+Rythme is a simple language, made to be read: names for values, functions,
+and messages that say how to fix a mistake. Programs are files ending with
+.ry.
 
   # A comment
-  name = "World"                 # a name for a value (it never changes)
+  name = "World"                 # a name for a value
   print("Hello, {name}!")        # {...} inserts a value in a text
 
   fn square(x) = x * x           # a function
   print(square(4))               # 16
+
+  total = 0
+  for x in [1 2 3] do total += x # a loop; `total` gets a new value each time
+  print(total)                   # 6
 
   [1 2 3 4]
     |> filter(is_even)           # keep the even numbers
@@ -1989,15 +2081,20 @@ Rythme helps you all the time: every error says where it is, why, and how
 to fix it. `rythme explain E003` explains an error code in detail."#,
             r#"RYTHME IN EINER MINUTE
 
-Rythme ist eine einfache Sprache, in der sich Werte nie ändern und alles eine
-Funktion ist. Programme sind Dateien, die auf .ry enden.
+Rythme ist eine einfache Sprache, gemacht, um gelesen zu werden: Namen für
+Werte, Funktionen, und Meldungen, die sagen, wie man einen Fehler behebt.
+Programme sind Dateien, die auf .ry enden.
 
   # Ein Kommentar
-  name = "Welt"                  # ein Name für einen Wert (er ändert sich nie)
+  name = "Welt"                  # ein Name für einen Wert
   print("Hallo, {name}!")        # {...} fügt einen Wert in einen Text ein
 
   fn quadrat(x) = x * x          # eine Funktion
   print(quadrat(4))              # 16
+
+  total = 0
+  for x in [1 2 3] do total += x # eine Schleife; `total` ändert sich jedes Mal
+  print(total)                   # 6
 
   [1 2 3 4]
     |> filter(is_even)           # die geraden Zahlen behalten
@@ -2029,7 +2126,8 @@ Values
   1..5                           the list [1 2 3 4 5]
 
 Names
-  x = 5                          a name for a value; it never changes
+  x = 5                          a name for a value
+  x = x + 1   x += 1             the name gets a new value (also -= *= /=)
   [a b] = [1 2]                  take a value apart
   {name age} = person
 
@@ -2059,6 +2157,7 @@ Functions
 
 Conditions
   if x > 0 then print("positive")          to do something, or nothing
+  if x > best then best = x                or to give a name a new value
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
   if x > 0 then                            on several lines, closed by `end`
     print("positive")
@@ -2075,10 +2174,18 @@ Choosing by shape
   end
 
 Going through a list
-  for x in [1 2 3] do            for each element, for what the body does
+  for x in [1 2 3] do            for each element
     print(x)
   end
-  for [i x] in enumerate(xs) do print("{i}: {x}") end
+  for [i x] in enumerate(xs) do print("{i}: {x}")   # on one line: no `end`
+
+Repeating while a condition is true
+  while n > 0 do
+    n -= 1
+  end
+
+Leaving a function early
+  return value                   the last line gives the result anyway
 
 Several steps inside an expression
   do
@@ -2117,7 +2224,8 @@ Werte
   1..5                           die Liste [1 2 3 4 5]
 
 Namen
-  x = 5                          ein Name für einen Wert; er ändert sich nie
+  x = 5                          ein Name für einen Wert
+  x = x + 1   x += 1             der Name bekommt einen neuen Wert (auch -= *= /=)
   [a b] = [1 2]                  einen Wert zerlegen
   {name age} = person
 
@@ -2147,6 +2255,7 @@ Funktionen
 
 Bedingungen
   if x > 0 then print("positiv")           um etwas zu tun, oder nichts
+  if x > best then best = x                oder einem Namen einen neuen Wert zu geben
   if x > 0 then "positiv" else if x == 0 then "null" else "negativ"
   if x > 0 then                            mehrere Zeilen, abgeschlossen mit `end`
     print("positiv")
@@ -2163,10 +2272,18 @@ Nach Form entscheiden
   end
 
 Eine Liste durchlaufen
-  for x in [1 2 3] do            für jedes Element, wegen dem, was der Rumpf tut
+  for x in [1 2 3] do            für jedes Element
     print(x)
   end
-  for [i x] in enumerate(xs) do print("{i}: {x}") end
+  for [i x] in enumerate(xs) do print("{i}: {x}")   # in einer Zeile: kein `end`
+
+Wiederholen, solange eine Bedingung wahr ist
+  while n > 0 do
+    n -= 1
+  end
+
+Eine Funktion früher verlassen
+  return value                   die letzte Zeile liefert ohnehin das Ergebnis
 
 Mehrere Schritte innerhalb eines Ausdrucks
   do
@@ -2308,7 +2425,7 @@ Go through a list, one element at a time
   for x in numbers do                     # the body runs for each element
     print(x)
   end
-  for [i x] in enumerate(numbers) do print("{i}: {x}") end
+  for [i x] in enumerate(numbers) do print("{i}: {x}")
 
 Safe access (never an error)
   first([])                      # None
@@ -2353,7 +2470,7 @@ Eine Liste durchlaufen, ein Element nach dem anderen
   for x in numbers do                     # der Rumpf läuft für jedes Element
     print(x)
   end
-  for [i x] in enumerate(numbers) do print("{i}: {x}") end
+  for [i x] in enumerate(numbers) do print("{i}: {x}")
 
 Sicherer Zugriff (nie ein Fehler)
   first([])                      # None
@@ -2728,67 +2845,108 @@ Schnelle Werkzeuge
 Um das ganze Programm anzuhalten: fail("message")."#,
         ),
         (
-            r#"THINKING FUNCTIONALLY
+            r#"LOOPS, AND THE FUNCTIONS THAT REPLACE THEM
 
-In Rythme, values never change. The only loop, `for`, goes through a list
-for what its body does (printing, for example): it changes nothing. It may
-seem strange, but programs become easier to read, test and trust: a function
-always gives the same result for the same arguments.
+A value never changes in Rythme: `push(list 4)` gives a new list, and the
+old one stays as it is. A name, however, can be given a new value, and a
+loop does it again and again:
 
-To print each element:               for i in 1..5 do print(i) end
-Instead of a loop that transforms:   map(list f)
-Instead of a loop that selects:      filter(list f)
-Instead of a loop that accumulates:  fold(list start f)   or sum, product
-Instead of running totals:           scan(list start f)
-Instead of a loop that searches:     find, any, all, index_of, min_by, max_by
-Instead of "break":                  take_while(list f)
-Instead of "while":                  a recursive function
+  total = 0
+  for x in numbers do total += x * x    # total = total + x * x
 
-  # Python:  total = 0
-  #          for x in numbers: total += x * x
+  n = 27
+  steps = 0
+  while n != 1 do                       # while the condition is true
+    n = if n % 2 == 0 then n // 2 else 3 * n + 1
+    steps += 1
+  end
+
+  fn first_negative(xs)
+    for [i x] in enumerate(xs) do
+      if x < 0 then return i            # leaves the function at once
+    end
+    -1
+  end
+
+A loop whose body follows `do` on the same line is complete without `end`.
+On one line, a branch of an `if` may give a value to a name too:
+
+  best = 0
+  for x in numbers do
+    if x > best then best = x
+  end
+
+Many loops are one function of the library, which says what is done rather
+than how:
+
+A loop that transforms:   map(list f)
+A loop that selects:      filter(list f)
+A loop that accumulates:  fold(list start f)   or sum, product
+Running totals:           scan(list start f)
+A loop that searches:     find, any, all, index_of, min_by, max_by
+A loop that stops early:  take_while(list f)
+
   total = numbers |> map(fn(x) = x * x) |> sum
 
-  # A "while" loop as a recursive function:
-  fn collatz(1 steps) = steps
-  fn collatz(n steps) =
-    if n % 2 == 0 then collatz(n // 2 steps + 1) else collatz(3 * n + 1 steps + 1)
-  collatz(27 0)                 # 111
+What stays true everywhere: a function cannot change the names of the code
+that calls it. It gives a value back, and the caller keeps it. A function
+then always gives the same result for the same arguments, which makes
+programs easy to read, test and trust:
 
-Instead of changing a value, make a new one:
-  x2 = x + 1
-  person2 = {..person age: 37}
-  list2 = push(list 4)"#,
-            r#"FUNKTIONAL DENKEN
+  fn older(person) = {..person age: person.age + 1}
+  ada = older(ada)
+  list = push(list 4)"#,
+            r#"SCHLEIFEN, UND DIE FUNKTIONEN, DIE SIE ERSETZEN
 
-In Rythme ändern sich Werte nie. Die einzige Schleife, `for`, durchläuft eine
-Liste wegen dem, was ihr Rumpf tut (etwa eine Ausgabe): sie ändert nichts.
-Das mag seltsam wirken, aber Programme werden leichter zu lesen, zu testen
-und zu verstehen: eine Funktion liefert für dieselben Argumente immer
-dasselbe Ergebnis.
+Ein Wert ändert sich in Rythme nie: `push(list 4)` liefert eine neue Liste,
+und die alte bleibt, wie sie ist. Ein Name dagegen kann einen neuen Wert
+bekommen, und eine Schleife tut das immer wieder:
 
-Um jedes Element auszugeben:            for i in 1..5 do print(i) end
-Statt einer Schleife, die umwandelt:    map(list f)
-Statt einer Schleife, die auswählt:     filter(list f)
-Statt einer Schleife, die aufsummiert:  fold(list start f)   oder sum, product
-Statt laufender Summen:                 scan(list start f)
-Statt einer Schleife, die sucht:        find, any, all, index_of, min_by, max_by
-Statt "break":                          take_while(list f)
-Statt "while":                          eine rekursive Funktion
+  total = 0
+  for x in numbers do total += x * x    # total = total + x * x
 
-  # Python:  total = 0
-  #          for x in numbers: total += x * x
+  n = 27
+  steps = 0
+  while n != 1 do                       # solange die Bedingung wahr ist
+    n = if n % 2 == 0 then n // 2 else 3 * n + 1
+    steps += 1
+  end
+
+  fn first_negative(xs)
+    for [i x] in enumerate(xs) do
+      if x < 0 then return i            # verlässt die Funktion sofort
+    end
+    -1
+  end
+
+Eine Schleife mit dem Rumpf nach `do` in derselben Zeile braucht kein `end`.
+In einer Zeile kann auch ein Zweig eines `if` einem Namen einen Wert geben:
+
+  best = 0
+  for x in numbers do
+    if x > best then best = x
+  end
+
+Viele Schleifen sind eine Funktion der Bibliothek, die sagt, was getan wird,
+statt wie:
+
+Eine Schleife, die umwandelt:      map(list f)
+Eine Schleife, die auswählt:       filter(list f)
+Eine Schleife, die aufsummiert:    fold(list start f)   oder sum, product
+Laufende Summen:                   scan(list start f)
+Eine Schleife, die sucht:          find, any, all, index_of, min_by, max_by
+Eine Schleife, die früh aufhört:   take_while(list f)
+
   total = numbers |> map(fn(x) = x * x) |> sum
 
-  # Eine "while"-Schleife als rekursive Funktion:
-  fn collatz(1 steps) = steps
-  fn collatz(n steps) =
-    if n % 2 == 0 then collatz(n // 2 steps + 1) else collatz(3 * n + 1 steps + 1)
-  collatz(27 0)                 # 111
+Was überall wahr bleibt: eine Funktion kann die Namen des Codes, der sie
+aufruft, nicht ändern. Sie gibt einen Wert zurück, und der Aufrufer behält
+ihn. Eine Funktion liefert dann für dieselben Argumente immer dasselbe
+Ergebnis, und das macht Programme leicht zu lesen, zu testen und zu verstehen:
 
-Statt einen Wert zu ändern, erzeuge einen neuen:
-  x2 = x + 1
-  person2 = {..person age: 37}
-  list2 = push(list 4)"#,
+  fn older(person) = {..person age: person.age + 1}
+  ada = older(ada)
+  list = push(list 4)"#,
         ),
         (
             r#"TESTS
@@ -3550,7 +3708,7 @@ oder RYTHME_LANG sie festlegt: rythme --lang de lsp"#,
             r#"COMING FROM RUBY
 
 Rythme keeps Ruby's ease, with one way to write each thing, and values that
-never change: no mutation, no nil, no exceptions.
+never change (`xs << 4` is `xs = push(xs 4)`): no nil, no exceptions.
 
   names = ["Ada" "Grace" "Alan"]
   for name in names do
@@ -3579,7 +3737,10 @@ Ruby                                Rythme
   xs.each do |x| ... end              for x in xs do ... end
   "Hello #{name}"                     "Hello {name}"
   unless done then a else b           if not done then a else b
-  x += 1                              x2 = x + 1 (a new name)
+  x += 1                              x += 1
+  while c do ... end                  while c do ... end
+  xs << 4                             xs = push(xs 4)
+  return x                            return x, or just x on the last line
   nil                                 None, and Some(x) for a value
   raise / rescue                      Err(message) and Ok(x), passed on with ?
   case x when ... end                 match x ... end, one case per line
@@ -3621,8 +3782,8 @@ When ? is part of a name
             r#"VON RUBY KOMMEND
 
 Rythme behält die Leichtigkeit von Ruby, mit einer einzigen Schreibweise
-für jede Sache, und Werten, die sich nie ändern: keine Mutation, kein nil,
-keine Exceptions.
+für jede Sache, und Werten, die sich nie ändern (`xs << 4` ist
+`xs = push(xs 4)`): kein nil, keine Exceptions.
 
   names = ["Ada" "Grace" "Alan"]
   for name in names do
@@ -3651,7 +3812,10 @@ Ruby                                Rythme
   xs.each do |x| ... end              for x in xs do ... end
   "Hello #{name}"                     "Hello {name}"
   unless done then a else b           if not done then a else b
-  x += 1                              x2 = x + 1 (ein neuer Name)
+  x += 1                              x += 1
+  while c do ... end                  while c do ... end
+  xs << 4                             xs = push(xs 4)
+  return x                            return x, oder nur x in der letzten Zeile
   nil                                 None, und Some(x) für einen Wert
   raise / rescue                      Err(message) und Ok(x), weitergegeben mit ?
   case x when ... end                 match x ... end, ein Fall pro Zeile
@@ -3694,9 +3858,9 @@ Wann ? Teil eines Namens ist
         (
             r#"COMING FROM JAVASCRIPT
 
-Rythme looks like modern JavaScript without its traps: every value is a
-const that never changes (arrays and objects too), there is no null, no
-undefined and no exceptions, and == never converts. What you write every
+Rythme looks like modern JavaScript without its traps: a value never
+changes (arrays and objects too: `push` gives a new one), there is no null,
+no undefined and no exceptions, and == never converts. What you write every
 day has a short equivalent:
 
   names = ["Ada" "Grace" "Alan"]
@@ -3711,11 +3875,11 @@ day has a short equivalent:
   older = {..person age: 36}    # {...person, age: 36}
 
 The language
-  const x = 1                    x = 1 (a name never changes)
+  let x = 1, const x = 1         x = 1 (no keyword; x = 2 changes it later)
   x => x * 2                     fn(x) = x * 2
   `Hi ${name}!`                  "Hi {name}!"
   a === b                        a == b (never converts: 1 == "1" is false)
-  c ? a : b, if/else             if c then a else b (always with else)
+  c ? a : b, if/else             if c then a else b (else is optional)
   switch                         match value ... end, one case per line
   null, undefined                None, or Some(x)
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
@@ -3727,8 +3891,11 @@ The language
   class, new, this               records {name: "Ada"} and types:
                                  type Shape = Circle(r) | Square(s)
   for (const x of xs) { ... }    for x in xs do ... end
-  while                          map, filter, fold, or recursion
-  x += 1, push, pop, sort()      new values: total2 = total + 1, push(xs x)
+  while (c) { ... }              while c do ... end
+  x += 1                         x += 1
+  xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs): new values
+  return x                       return x, or just x on the last line
+  break, continue                a condition of the loop, or return
 
 Methods are functions
   xs.map(f) is map(xs f), and both are written in Rythme: x.name(...)
@@ -3770,8 +3937,8 @@ and why: docs/javascript.md in the sources of Rythme; on its site, the page
 of each function says what JavaScript writes for it."#,
             r#"VON JAVASCRIPT KOMMEND
 
-Rythme sieht aus wie modernes JavaScript ohne seine Fallen: jeder Wert ist
-eine Konstante, die sich nie ändert (Arrays und Objekte auch), es gibt kein
+Rythme sieht aus wie modernes JavaScript ohne seine Fallen: ein Wert ändert
+sich nie (Arrays und Objekte auch: `push` liefert ein neues), es gibt kein
 null, kein undefined und keine Exceptions, und == wandelt nie um. Was du
 jeden Tag schreibst, hat eine kurze Entsprechung:
 
@@ -3787,11 +3954,11 @@ jeden Tag schreibst, hat eine kurze Entsprechung:
   older = {..person age: 36}    # {...person, age: 36}
 
 Die Sprache
-  const x = 1                    x = 1 (ein Name ändert sich nie)
+  let x = 1, const x = 1         x = 1 (kein Schlüsselwort; x = 2 ändert es)
   x => x * 2                     fn(x) = x * 2
   `Hi ${name}!`                  "Hi {name}!"
   a === b                        a == b (wandelt nie um: 1 == "1" ist false)
-  c ? a : b, if/else             if c then a else b (immer mit else)
+  c ? a : b, if/else             if c then a else b (else ist freiwillig)
   switch                         match value ... end, ein Fall pro Zeile
   null, undefined                None, oder Some(x)
   try/catch, throw               Ok(x) oder Err(message), und ? gibt es weiter
@@ -3803,8 +3970,11 @@ Die Sprache
   class, new, this               Records {name: "Ada"} und Typen:
                                  type Shape = Circle(r) | Square(s)
   for (const x of xs) { ... }    for x in xs do ... end
-  while                          map, filter, fold, oder Rekursion
-  x += 1, push, pop, sort()      neue Werte: total2 = total + 1, push(xs x)
+  while (c) { ... }              while c do ... end
+  x += 1                         x += 1
+  xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs): neue Werte
+  return x                       return x, oder nur x in der letzten Zeile
+  break, continue                eine Bedingung der Schleife, oder return
 
 Methoden sind Funktionen
   xs.map(f) ist map(xs f), und beide Schreibweisen gibt es in Rythme:
@@ -3853,7 +4023,7 @@ says what was expected. Frequent causes:
   - a missing `)`, `]` or `,`
   - `then` or `else` missing in an `if`
   - braces { } used for a block (Rythme uses a new line and `end`)
-  - a keyword from another language (while, return, let, def...)
+  - a keyword from another language (let, def, elif, break...)
 
 Wrong:   if x > 0 { print(x) }
 Right:   if x > 0 then print(x) else print("not positive")"#,
@@ -3864,7 +4034,7 @@ sagt, was erwartet wurde. Häufige Ursachen:
   - eine fehlende `)`, `]` oder `,`
   - `then` oder `else` fehlt in einem `if`
   - geschweifte Klammern { } für einen Block (Rythme verwendet eine neue Zeile und `end`)
-  - ein Schlüsselwort aus einer anderen Sprache (while, return, let, def...)
+  - ein Schlüsselwort aus einer anderen Sprache (let, def, elif, break...)
 
 Falsch:  if x > 0 { print(x) }
 Richtig: if x > 0 then print(x) else print("not positive")"#,
@@ -4099,15 +4269,26 @@ Wenn die Felder des Records sicher sind, findet `rythme check` diesen Fehler,
 bevor das Programm läuft, und schlägt das ähnlichste Feld vor."#,
         ),
         (
-            r#"E011 — Already defined
+            r#"E011 — Already defined, or changed from a function
 
-In Rythme a name always means the same value: it cannot be changed or defined
-twice in the same place. This is what makes programs easy to follow.
+A name can be given a new value (`x = x + 1`, `x += 1`), with two limits:
 
-Wrong:   x = 1
-         x = x + 1
-Right:   x = 1
-         y = x + 1
+  - a function, a type or a used file keeps its name: nothing else can take
+    it;
+  - a function cannot change a name defined outside of it. It gives the new
+    value back, and the code that calls it keeps it.
+
+Wrong:   score = 0
+         fn hit()
+           score = score + 1     # `score` is outside of `hit`
+         end
+Right:   fn hit(score) = score + 1
+         score = hit(score)
+
+A loop is not a function: `for` and `while` do change the names of the code
+they are in.
+  total = 0
+  for x in [1 2 3] do total += x
 
 For a function with several cases, write the definitions one right after the
 other:
@@ -4119,16 +4300,26 @@ The name given to a used file (`use geometry`, `use ... as geo`) cannot name
 anything else in the file; and two files used with quotes (`use "a.ry"`)
 cannot define the same name: use them by their names instead
 (`use a`, then `a.area`)."#,
-            r#"E011 — Schon definiert
+            r#"E011 — Schon definiert, oder aus einer Funktion geändert
 
-In Rythme bedeutet ein Name immer denselben Wert: er kann nicht geändert oder
-zweimal an derselben Stelle definiert werden. Das macht Programme leicht
-nachvollziehbar.
+Ein Name kann einen neuen Wert bekommen (`x = x + 1`, `x += 1`). Zwei Grenzen:
 
-Falsch:  x = 1
-         x = x + 1
-Richtig: x = 1
-         y = x + 1
+  - eine Funktion, ein Typ oder eine verwendete Datei behält ihren Namen:
+    nichts anderes kann ihn bekommen;
+  - eine Funktion kann keinen Namen ändern, der außerhalb von ihr definiert
+    ist. Sie gibt den neuen Wert zurück, und der aufrufende Code behält ihn.
+
+Falsch:  score = 0
+         fn hit()
+           score = score + 1     # `score` ist außerhalb von `hit`
+         end
+Richtig: fn hit(score) = score + 1
+         score = hit(score)
+
+Eine Schleife ist keine Funktion: `for` und `while` ändern sehr wohl die
+Namen des Codes, in dem sie stehen.
+  total = 0
+  for x in [1 2 3] do total += x
 
 Für eine Funktion mit mehreren Fällen schreib die Definitionen direkt
 hintereinander:
@@ -4244,7 +4435,7 @@ geliefert hat (dieselben Werte kommen bei jedem Lauf wieder; `rythme test --seed
 probiert andere)."#,
         ),
         (
-            r#"E016 — Wrong use of ?
+            r#"E016 — Wrong use of ? or return
 
 `x?` takes the value out of Some(...) or Ok(...); on None or Err(...), it makes
 the current function return it immediately. So it only works inside a
@@ -4254,8 +4445,12 @@ function, on an Option or a Result.
     x = parse_int(a)?
     y = parse_int(b)?
     Ok(x + y)
-  end"#,
-            r#"E016 — Falsche Verwendung von ?
+  end
+
+`return value` leaves a function too, so it is only written inside one.
+Outside of a function, the code runs to its last line: put what must not
+always run in an `if`."#,
+            r#"E016 — Falsche Verwendung von ? oder return
 
 `x?` holt den Wert aus Some(...) oder Ok(...) heraus; bei None oder Err(...)
 lässt es die aktuelle Funktion diesen sofort zurückgeben. Es funktioniert also
@@ -4265,7 +4460,11 @@ nur innerhalb einer Funktion, bei einer Option oder einem Result.
     x = parse_int(a)?
     y = parse_int(b)?
     Ok(x + y)
-  end"#,
+  end
+
+Auch `return value` verlässt eine Funktion, also steht es nur in einer
+Funktion. Außerhalb einer Funktion läuft der Code bis zu seiner letzten
+Zeile: setz das, was nicht immer laufen soll, in ein `if`."#,
         ),
         (
             r#"E017 — File problem
@@ -4363,20 +4562,36 @@ Richtig: fn sign(x)
         (
             r#"E020 — Missing end
 
-A function written on several lines, a `match` or a `do` block must finish
-with `end` on its own line.
+A function written on several lines, a `match`, a `do` block, or a loop or
+an `if` whose body is on the following lines must finish with `end` on its
+own line.
 
   fn greet(name)
     print("Hello {name}")
-  end"#,
+  end
+
+  for x in [1 2 3] do
+    print(x)
+  end
+
+On one line, a loop or an `if` is complete without it:
+  for x in [1 2 3] do print(x)"#,
             r#"E020 — Fehlendes end
 
-Eine Funktion über mehrere Zeilen, ein `match` oder ein `do`-Block muss mit
-`end` in einer eigenen Zeile enden.
+Eine Funktion über mehrere Zeilen, ein `match`, ein `do`-Block, oder eine
+Schleife oder ein `if` mit dem Rumpf in den folgenden Zeilen muss mit `end`
+in einer eigenen Zeile enden.
 
   fn greet(name)
     print("Hello {name}")
-  end"#,
+  end
+
+  for x in [1 2 3] do
+    print(x)
+  end
+
+In einer Zeile ist eine Schleife oder ein `if` ohne `end` vollständig:
+  for x in [1 2 3] do print(x)"#,
         ),
         (
             r#"E021 — Program stopped by fail
@@ -4428,27 +4643,26 @@ mehr als 100000 Ziffern... Die Meldung erklärt die Grenze."#,
             r#"E024 — A value is lost
 
 A line computes a value, but nothing uses it: only the last line of a block
-gives its value, and values never change, so the result is simply lost.
+gives its value, so the result is simply lost.
 
 Wrong:   total = price
          - discount              # a new line: this is a separate statement
 Right:   total = price -
            discount              # end the line with the operator to continue
 Wrong:   x + 1                   # does not change x
-Right:   y = x + 1
+Right:   x = x + 1               # or x += 1
 To show a value, print it:  print(x + 1)"#,
             r#"E024 — Ein Wert geht verloren
 
 Eine Zeile berechnet einen Wert, aber nichts verwendet ihn: nur die letzte Zeile
-eines Blocks liefert ihren Wert, und Werte ändern sich nie, also geht das
-Ergebnis einfach verloren.
+eines Blocks liefert ihren Wert, also geht das Ergebnis einfach verloren.
 
 Falsch:  total = price
          - discount              # eine neue Zeile: das ist eine eigene Anweisung
 Richtig: total = price -
            discount              # beende die Zeile mit dem Operator, um fortzufahren
 Falsch:  x + 1                   # ändert x nicht
-Richtig: y = x + 1
+Richtig: x = x + 1               # oder x += 1
 Um einen Wert anzuzeigen, gib ihn aus:  print(x + 1)"#,
         ),
         (
@@ -4689,7 +4903,7 @@ gives a new list. A line that only calls such a function, and does nothing
 with what it gives, does nothing at all.
 
 Wrong:   push(numbers 4)               # `numbers` is unchanged
-Right:   more = push(numbers 4)
+Right:   numbers = push(numbers 4)     # the name gets the new list
 Wrong:   name.upper()
 Right:   print(name.upper())"#,
             r#"W008 — Ergebnis geht verloren
@@ -4699,7 +4913,7 @@ liefert eine neue Liste. Eine Zeile, die nur eine solche Funktion aufruft und
 nichts mit ihrem Ergebnis macht, tut überhaupt nichts.
 
 Falsch:  push(numbers 4)               # `numbers` bleibt unverändert
-Richtig: more = push(numbers 4)
+Richtig: numbers = push(numbers 4)     # der Name bekommt die neue Liste
 Falsch:  name.upper()
 Richtig: print(name.upper())"#,
         ),
@@ -4841,14 +5055,16 @@ Richtig: y = x - 1
         ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "Vor einem Wert: `await task` wartet auf einen Task (den Aufruf einer `async fn`) und liefert sein Ergebnis, wie `await(task)`. Ein Fehler im Task beendet das Programm beim `await`. `await_all(tasks)` wartet auf eine Liste von Tasks."),
         ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "Wählt zwischen zwei Werten, `if condition then value else other`, oder tut ohne `else` etwas nur dann, wenn eine Bedingung wahr ist. Über mehrere Zeilen wird es mit `end` abgeschlossen."),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "Trennt die Bedingung eines `if` von dem Wert, den es liefert, wenn die Bedingung wahr ist."),
-        ("Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.", "Gibt den Wert eines `if` an, wenn die Bedingung falsch ist. Es ist immer nötig; `else if` verkettet mehrere Bedingungen."),
+        ("Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.", "Gibt den Wert eines `if` an, wenn die Bedingung falsch ist; `else if` verkettet mehrere Bedingungen. Ein `if`, das nur etwas tut (`if ready then print(x)`), braucht kein `else`."),
         (
             "Removed in Rythme 3.0: write the opposite with `not`, `if not condition then a else b`. `rythme fix` rewrites it.",
             "In Rythme 3.0 entfernt: schreib das Gegenteil mit `not`, `if not condition then a else b`. `rythme fix` schreibt es um.",
         ),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "Entscheidet nach der Form eines Werts: ein Fall pro Zeile, `pattern -> result`, abgeschlossen mit `end`. Fälle werden der Reihe nach ausprobiert, und `rythme check` warnt vor vergessenen Fällen."),
-        ("Closes a block: a function written on several lines, a `match`, a `for`, a `do` or a `test`.", "Schließt einen Block: eine Funktion über mehrere Zeilen, ein `match`, ein `for`, ein `do` oder ein `test`."),
-        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, for its effect (like printing), and gives `()`. Nothing changes: it is `each(list fn(x) ... end)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "Durchläuft eine Liste, ein Element nach dem anderen: `for x in liste do ... end` führt den Rumpf für jedes Element aus, wegen seiner Wirkung (etwa einer Ausgabe), und gibt `()`. Nichts wird verändert: es ist `each(liste fn(x) ... end)`. Der Name darf ein Muster sein (`for [i x] in enumerate(xs)`); ein Dict gibt zwei Namen, Schlüssel und Wert; eine Menge geht auch."),
+        ("Closes a block: a function written on several lines, a `match`, a `for` or a `while`, an `if` on several lines, a `do` or a `test`.", "Schließt einen Block: eine Funktion über mehrere Zeilen, ein `match`, ein `for` oder ein `while`, ein `if` über mehrere Zeilen, ein `do` oder ein `test`."),
+        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "Durchläuft eine Liste, ein Element nach dem anderen: `for x in liste do ... end` führt den Rumpf für jedes Element aus und gibt `()`. Der Rumpf darf den Namen des Codes um die Schleife herum neue Werte geben (`total += x`). Wenn der Rumpf in derselben Zeile auf `do` folgt, ist die Schleife ohne `end` vollständig: `for x in liste do print(x)`. Der Name darf ein Muster sein (`for [i x] in enumerate(xs)`); ein Dict gibt zwei Namen, Schlüssel und Wert; eine Menge geht auch."),
+        ("Repeats its body while a condition is true: `while condition do ... end`. The body gives a new value to a name the condition reads, or the loop never ends. When the body follows `do` on the same line, the loop is complete without `end`. It gives `()`.", "Wiederholt seinen Rumpf, solange eine Bedingung wahr ist: `while condition do ... end`. Der Rumpf gibt einem Namen, den die Bedingung liest, einen neuen Wert, sonst endet die Schleife nie. Wenn der Rumpf in derselben Zeile auf `do` folgt, ist die Schleife ohne `end` vollständig. Es gibt `()`."),
+        ("Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop.", "Verlässt die Funktion sofort, mit einem Wert: `return value` (`return` allein gibt `()`). Die letzte Zeile einer Funktion liefert schon ihren Wert: `return` ist dafür da, sie früher zu verlassen, aus einem `if` oder einer Schleife heraus."),
         ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other.", "Trennt in einer `for`-Schleife die Namen von dem, was die Schleife durchläuft: `for x in liste do ... end`. Anderswo ist `in` ein Name wie jeder andere."),
         (
             "Groups several steps inside an expression, up to `end`. The last line gives the value. It also opens the body of a `for` loop.",
@@ -5051,8 +5267,8 @@ Richtig: y = x - 1
         (
             r#"# Exercise 01 · First values  ★☆☆
 #
-# A name receives a value with `=` and keeps it forever: in Rythme, values
-# never change.
+# A name receives a value with `=`, and keeps it until it is given another
+# one.
 #
 # Statement
 #   `seconds_per_minute` is given. Replace each `0` (and the empty text)
@@ -5090,8 +5306,8 @@ test "the summary" = assert_eq(summary "A week has 604800 seconds.")
 "#,
             r#"# Übung 01 · Erste Werte  ★☆☆
 #
-# Ein Name bekommt mit `=` einen Wert und behält ihn für immer: In Rythme
-# ändern sich Werte nie.
+# Ein Name bekommt mit `=` einen Wert und behält ihn, bis er einen anderen
+# bekommt.
 #
 # Aufgabe
 #   `sekunden_pro_minute` ist gegeben. Ersetze jede `0` (und den leeren
@@ -5750,7 +5966,7 @@ end
         (
             r#"# Exercise 07 · Recursion  ★★☆
 #
-# Rythme has no `while`: to repeat, a function calls itself. Every recursive
+# To repeat without a loop, a function calls itself. Every recursive
 # function needs a base case, which stops, and a recursive case, which
 # brings the problem closer to the base case:
 #   fn countdown(0) = "liftoff!"
@@ -5802,10 +6018,9 @@ end
 "#,
             r#"# Übung 07 · Rekursion  ★★☆
 #
-# Rythme hat kein `while`: Um etwas zu wiederholen, ruft sich eine
-# Funktion selbst auf. Jede rekursive Funktion braucht einen Basisfall, der
-# anhält, und einen rekursiven Fall, der das Problem dem Basisfall näher
-# bringt:
+# Um etwas ohne Schleife zu wiederholen, ruft sich eine Funktion selbst
+# auf. Jede rekursive Funktion braucht einen Basisfall, der anhält, und
+# einen rekursiven Fall, der das Problem dem Basisfall näher bringt:
 #   fn countdown(0) = "Start!"
 #   fn countdown(n) = "{n} " + countdown(n - 1)
 #
@@ -9234,7 +9449,6 @@ läuft; die Editoren und `rythme doc` zeigen sie."#,
         ("{shown}: {n} fix(es) to apply", "{shown}: {n} Korrektur(en) anzuwenden"),
         ("{shown}: {n} fix(es) applied", "{shown}: {n} Korrektur(en) angewendet"),
         ("; {errors} error(s) and {warnings} warning(s) left: `rythme check {shown}`", "; {errors} Fehler und {warnings} Warnung(en) bleiben: `rythme check {shown}`"),
-        ("here: `new_{name} = {name} {op} {rest}`, then use `new_{name}`; to add up a list, use `sum(list)` or `fold`", "hier: `neu_{name} = {name} {op} {rest}`, dann nimm `neu_{name}`; um eine Liste aufzusummieren, nimm `sum(liste)` oder `fold`"),
         // src/mcp.rs: the server for AI assistants
         ("`rythme mcp` takes no argument, not `{bad}`", "`rythme mcp` nimmt kein Argument, also nicht `{bad}`"),
         (
@@ -9253,7 +9467,6 @@ Cursor und andere: siehe Handbuch, Abschnitt 7.10."#,
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "die Felder eines Records schreibt man mit `:`: `{{{field}: wert}}`"),
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme hat keine benannten Argumente (`name=wert`): gib die Werte der Reihe nach an, wie `round(x 2)` (`rythme help NAME` zeigt die Reihenfolge)"),
         ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`", "Texte haben keine Formatangaben wie `{{x:.2f}}`: schreib `{{text(x 2)}}` für 2 Nachkommastellen, oder nimm `format_number`"),
-        ("here: `new_{w} = ...`, then use `new_{w}`; to repeat a step, use `fold`, `map` or a recursive function", "hier: `neu_{w} = ...`, dann nimm `neu_{w}`; um einen Schritt zu wiederholen, nimm `fold`, `map` oder eine rekursive Funktion"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "die Funktionen für Zahlen sind eingebaut: schreib `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... ohne `Math.`"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme hat keine Generatoren: bau die ganze Liste (`map`, `filter`, `1..n`) oder gib eine Funktion zum Aufrufen mit"),
         // src/builtins/ml.rs: vectors, matrices, statistics, chance
@@ -10775,7 +10988,7 @@ see `rythme completions --help`"#, r#"{what} Schreib eine von bash, zsh, fish, p
 siehe `rythme completions --help`"#),
         ("`rythme man` takes no argument, not `{bad}`", "`rythme man` nimmt kein Argument, nicht `{bad}`"),
         ("Name", "Name"),
-        ("rythme - a small, purely functional language with help everywhere", "rythme - eine kleine, rein funktionale Sprache mit Hilfe überall"),
+        ("rythme - a small programming language with help everywhere", "rythme - eine kleine Programmiersprache mit Hilfe überall"),
         ("Synopsis", "Übersicht"),
         ("Description", "Beschreibung"),
         ("Rythme runs, checks, tests and formats programs written in Rythme. Without a command, `rythme` starts the interactive mode; `rythme file.ry` runs a program. Every message has a code explained by `rythme explain CODE`, and `rythme help` shows help on the language and its functions.", "Rythme führt in Rythme geschriebene Programme aus, prüft, testet und formatiert sie. Ohne Befehl startet `rythme` den interaktiven Modus; `rythme datei.ry` führt ein Programm aus. Jede Meldung hat einen Code, den `rythme explain CODE` erklärt, und `rythme help` zeigt Hilfe zur Sprache und ihren Funktionen."),
@@ -11571,8 +11784,8 @@ Funktion von Rythme, für Wörterbücher. Beispiele: examples/window/pong.ry
         ("Widgets of `app` one under the other (a list of widgets is a column too).", "Widgets von `app` untereinander (eine Liste von Widgets ist auch eine Spalte)."),
         // rythme help: the short overview, the essentials
         (
-            r##"Rythme {v} — help
-A simple, purely functional language, where every error explains itself.
+            r#"Rythme {v} — help
+A simple programming language, where every error explains itself.
 
 Start
   rythme file.ry            run a program
@@ -11590,9 +11803,9 @@ Topics to begin with
   errors      Option, Result and ?
 
 Every command, topic and tool: rythme help --all
-"##,
-            r##"Rythme {v} — Hilfe
-Eine einfache, rein funktionale Sprache, in der sich jeder Fehler selbst erklärt.
+"#,
+            r#"Rythme {v} — Hilfe
+Eine einfache Programmiersprache, in der sich jeder Fehler selbst erklärt.
 
 Loslegen
   rythme datei.ry           ein Programm ausführen
@@ -11610,7 +11823,7 @@ Themen für den Anfang
   errors      Option, Result und ?
 
 Alle Befehle, Themen und Werkzeuge: rythme help --all
-"##,
+"#,
         ),
         (
             r#"ESSENTIALS: WHAT MOST PROGRAMS NEED
@@ -11619,7 +11832,8 @@ A few notions and about thirty functions are enough for most programs.
 Every other function: rythme help builtins. One in detail: rythme help map.
 
 Notions
-  name = "Ada"                   # a name for a value; it never changes
+  name = "Ada"                   # a name for a value
+  score = score + 1   score += 1 # the name gets a new value
   "Hello {name}!"                # a text; {...} inserts a value
   [1 2 3]   1..5                 # lists; 1..5 is [1 2 3 4 5]
   [1 -2]   [x - 1]               # a space separates values: two numbers, one subtraction
@@ -11627,6 +11841,7 @@ Notions
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
   if n > 0 then print("+")       # else is optional; on several lines, end closes it
+  while n > 0 do n -= 1          # repeats while the condition is true
   Some(1) None   Ok(1) Err("?")  # no null, no exceptions (rythme help errors)
   test "double" = assert_eq(double(2) 4)   # a test, run by rythme test
 
@@ -11657,7 +11872,7 @@ Lists
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # shows 1, then 2
-  for x in [1 2] do print(x) end # the same, as a loop
+  for x in [1 2] do print(x)     # the same, as a loop (on one line: no end)
   sort([3 1 2])   reverse([1 2]) # [1 2 3]   [2 1]
   first([1 2])   get([1 2] 1)    # Some(1)   Some(2), or None if missing
   count([1 2 3] is_odd)          # 2
@@ -11671,7 +11886,8 @@ Programme. Alle anderen Funktionen: rythme help builtins. Eine im Detail:
 rythme help map.
 
 Begriffe
-  name = "Ada"                   # ein Name für einen Wert; er ändert sich nie
+  name = "Ada"                   # ein Name für einen Wert
+  score = score + 1   score += 1 # der Name bekommt einen neuen Wert
   "Hello {name}!"                # ein Text; {...} fügt einen Wert ein
   [1 2 3]   1..5                 # Listen; 1..5 ist [1 2 3 4 5]
   [1 -2]   [x - 1]               # ein Leerzeichen trennt Werte: zwei Zahlen, eine Subtraktion
@@ -11679,6 +11895,7 @@ Begriffe
   fn double(x) = x * 2           # eine Funktion; ihr letzter Wert ist ihr Ergebnis
   [1 2 3] |> map(double)         # |> reicht einen Wert weiter: map([1 2 3] double)
   if n > 0 then print("+")       # else ist freiwillig; mehrere Zeilen schließt end ab
+  while n > 0 do n -= 1          # wiederholt, solange die Bedingung wahr ist
   Some(1) None   Ok(1) Err("?")  # kein null, keine Ausnahmen (rythme help errors)
   test "double" = assert_eq(double(2) 4)   # ein Test, ausgeführt von rythme test
 
@@ -11709,7 +11926,7 @@ Listen
   fold([1 2 3] 0 fn(acc x) = acc + x)   # 6
   sum([1 2 3])                   # 6
   each([1 2] print)              # zeigt 1, dann 2
-  for x in [1 2] do print(x) end # dasselbe, als Schleife
+  for x in [1 2] do print(x)     # dasselbe, als Schleife (in einer Zeile: kein end)
   sort([3 1 2])   reverse([1 2]) # [1 2 3]   [2 1]
   first([1 2])   get([1 2] 1)    # Some(1)   Some(2), oder None, wenn es fehlt
   count([1 2 3] is_odd)          # 2

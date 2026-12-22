@@ -1,7 +1,7 @@
 # Rythme
 
 **Plus simple que Python, avec une seule façon d'écrire chaque chose : un
-langage de programmation purement fonctionnel, avec de l'aide partout.**
+petit langage de programmation, avec de l'aide partout.**
 Les programmes sont des fichiers qui finissent par `.ry`. L'interpréteur est écrit en Rust.
 
 *[English version →](README.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
@@ -28,9 +28,9 @@ print("Bonjour ! Dans 10 ans : " + (age + 10))   # Bonjour ! Dans 10 ans : 46
 
 if age >= 18 then print("majeur")                # majeur
 
-for x in [1 2 3] do
-  print(x * 10)                                  # 10, puis 20, puis 30
-end
+total = 0
+for x in [1 2 3] do total += x                   # sur une ligne, une boucle se passe de `end`
+print(total)                                     # 6
 ```
 
 **3. Lancer** : `rythme bonjour.ry`. Si quelque chose ne va pas, l'erreur dit où, pourquoi, et comment corriger.
@@ -42,7 +42,7 @@ end
 ## Pourquoi Rythme ?
 
 ```rythme
-# Les valeurs ne changent jamais. Tout est fonction.
+# Les fonctions sont des valeurs : on les donne à d'autres, étape après étape.
 fn carre(x) = x * x
 
 [1 2 3 4]
@@ -52,9 +52,11 @@ fn carre(x) = x * x
   |> print                # 20
 ```
 
-- **Plus simple que Python.** 16 mots-clés (Python en a 35). Pas de classes,
-  pas de `null`, pas d'exceptions, pas de `while`, pas de modification :
-  moins de concepts à apprendre, moins de bugs à traquer.
+- **Plus simple que Python.** 18 mots-clés (Python en a 35). Pas de classes,
+  pas de `null`, pas d'exceptions : moins de concepts à apprendre, moins de
+  bugs à traquer. Et ce qu'attend un débutant fonctionne :
+  `total = total + 1` ou `total += 1` change un nom, `for` et `while`
+  répètent, `return` quitte une fonction.
 - **Une seule façon d'écrire chaque chose.** Un appel a toujours des
   parenthèses (`print("salut")`), une fonction sans nom s'écrit toujours
   `fn(x) = x * 2`, une valeur passe d'étape en étape par un enchaînement
@@ -71,9 +73,12 @@ fn carre(x) = x * x
   (`read("notes.txt")`, `read("https://example.com")`), `write_file`
   l'écrit, et `rythme help rebol` montre ce qui est pareil et ce qui change.
   Et plus besoin de virgules : `[1 2 3]`, `f(a b)`, `{nom: "Ada" age: 36}`.
-- **Purement fonctionnel.** Les valeurs sont immuables, les fonctions sont des
-  valeurs, chaque `if` et chaque `match` est une expression. La récursion en
-  position terminale n'épuise jamais la pile.
+- **Des valeurs sûres.** Une liste ou un enregistrement n'est jamais modifié
+  sur place, et une fonction ne peut pas changer les noms définis hors
+  d'elle : ce que vous avez donné à une fonction est toujours ce que vous
+  aviez. Les fonctions sont des valeurs, chaque `if` et chaque `match` est
+  une expression, et la récursion en position terminale n'épuise jamais la
+  pile.
 - **Sûr comme Rust.** Pas de `null` : une valeur qui peut manquer est une
   `Option` (`Some(x)` ou `None`). Pas d'exceptions : une opération qui peut
   échouer renvoie un `Result` (`Ok(x)` ou `Err(e)`), et `?` transmet les
@@ -83,9 +88,9 @@ fn carre(x) = x * x
 - **De l'aide partout, tout le temps.**
   - Chaque erreur dit *où* elle est, *pourquoi*, et *comment la corriger*,
     comme Rust, et propose le bon nom en cas de faute de frappe.
-  - Vous venez d'un autre langage ? `while`, `return`, `null`, `x += 1`, `&&`,
-    `def`, `class`... chacun reçoit une explication de la façon de faire en
-    Rythme.
+  - Vous venez d'un autre langage ? `break`, `null`, `x++`, `&&`, `def`,
+    `class`, `xs[0] = 5`... chacun reçoit une explication de la façon de
+    faire en Rythme.
   - Le programme est vérifié **avant** d'être exécuté : tous les noms
     inconnus, les mauvais nombres d'arguments, les opérations sur de mauvaises
     sortes de valeurs (`"3" * 2`, `len(5)`, un champ mal écrit), les
@@ -114,6 +119,18 @@ erreur[E003]: nom inconnu `agge`
   |
   = aide: vouliez-vous dire `age` ?
   = en savoir plus : `rythme explain E003`
+```
+
+```
+erreur[E001]: `break` n'est pas utilisé en Rythme
+ --> boucle.ry:3:18
+  |
+3 |   if x > 10 then break
+  |                  ^^^^^ vient d'un autre langage
+  |
+  = aide: Rythme n'a pas de `break` : dites dans la condition quand la boucle continue (`while not trouve and i < n do`),
+      ou mettez la boucle dans une fonction et quittez-la avec `return`
+  = en savoir plus : `rythme explain E001`
 ```
 
 ## Essayer dans le navigateur
@@ -206,7 +223,7 @@ cargo install --path .       # ou l'installer dans le PATH
 | `rythme help [sujet]`       | aide sur un sujet ou une fonction                   |
 | `rythme help --all`         | toutes les commandes et tous les sujets (`rythme help` seul : l'aide courte) |
 | `rythme explain E003`       | expliquer un code d'erreur                          |
-| `rythme learn`              | un cours en 12 petites leçons, corrigées aussitôt   |
+| `rythme learn`              | un cours en 14 petites leçons, corrigées aussitôt   |
 | `rythme new bonjour`        | un nouveau projet : `rythme.toml`, `src/`, `tests/` ; puis `rythme run`, `rythme test`... sans fichier |
 | `rythme install`            | télécharger les dépendances de `rythme.toml` (le registre, git ou dossiers), et écrire `rythme.lock` |
 | `rythme search vecteurs`    | trouver des paquets sur le [registre](docs/reference.fr.md#711-les-paquets-et-le-registre) ; `rythme add mathlib` en ajoute un au projet, `rythme update` prend les versions les plus récentes, `rythme login` puis `rythme publish` partage les vôtres |
@@ -226,16 +243,31 @@ commande pour choisir la langue des messages, ou définissez `RYTHME_LANG`.
 ## Le langage en deux minutes
 
 ```rythme
-# Noms et valeurs (ils ne changent jamais)
+# Noms et valeurs
 nom = "Ada"
 naissance = 1815
 print("{nom} est née en {naissance}")    # {...} insère une valeur
+
+# Un nom peut recevoir une nouvelle valeur ; `for` et `while` répètent
+total = 0
+for n in [1 2 3] do total += n            # sur une ligne : pas de `end`
+while total < 100 do
+  total *= 2
+end
 
 # Fonctions
 fn double(x) = x * 2
 fn saluer(nom)
   message = "Bonjour, {nom} !"
   print(message)                          # la dernière ligne est le résultat
+end
+
+# `return` quitte une fonction avant la fin
+fn premier_grand(xs)
+  for x in xs do
+    if x > 100 then return Some(x)
+  end
+  None
 end
 
 # Une définition par cas, essayées dans l'ordre
@@ -396,7 +428,7 @@ Détails dans [`site/README.md`](site/README.md#heroku).
 
 ## État
 
-Rythme 3.0 est un langage complet et testé : l'interpréteur, le vérificateur,
+Rythme 4.0 est un langage complet et testé : l'interpréteur, le vérificateur,
 le formateur, le serveur de langage, les éditeurs, le bac à sable, le manuel
 et des messages en huit langues. Son contenu est décrit dans
 [`CHANGELOG.md`](CHANGELOG.md) ; des idées pour la suite sont à la fin de
@@ -458,8 +490,14 @@ d'écrire venues de Ruby : les blocs (`do |x| ... end`, `{ |x| ... }`), les
 appels sans parenthèses (`print "salut"`), `unless` et `#{x}` dans les
 textes. Chacune est maintenant une erreur (E028) qui montre quoi écrire, et
 `rythme fix` réécrit un programme de la 2.x (voir
-[`CHANGELOG.md`](CHANGELOG.md)). À partir de la 3.0, pour toutes les versions
-3.x (3.0, 3.1, 3.2...) :
+[`CHANGELOG.md`](CHANGELOG.md)). Rythme 4.0 a rapproché le langage de ce
+qu'attend un débutant : un nom peut recevoir une nouvelle valeur
+(`total += 1`), les boucles changent les noms du code qui les entoure,
+`while` et `return` existent, et une boucle sur une ligne se passe de `end`.
+Quelques programmes de la 3.x changent de sens (un bloc qui reprenait un nom
+du code autour de lui le change maintenant) : [`CHANGELOG.md`](CHANGELOG.md)
+en donne la liste. À partir de la 4.0, pour toutes les versions 4.x (4.0,
+4.1, 4.2...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même
   sortie.** Le même programme, avec les mêmes entrées (arguments, fichiers,
@@ -478,10 +516,10 @@ textes. Chacune est maintenant une erreur (E028) qui montre quoi écrire, et
 - **Rien ne disparaît sans prévenir.** Ce qui doit être retiré est d'abord
   *déprécié* : cela continue de fonctionner et donne un avertissement, avec
   la façon de le remplacer, pendant au moins une version mineure entière
-  (déprécié en 3.1, encore là et signalé pendant toute la 3.2). Les retraits
-  n'arrivent que dans une 4.0.
+  (déprécié en 4.1, encore là et signalé pendant toute la 4.2). Les retraits
+  n'arrivent que dans une 5.0.
 
-Ce qui peut changer dans une version 3.x :
+Ce qui peut changer dans une version 4.x :
 
 - la formulation des messages, des conseils et des pages d'aide, dans toutes
   les langues (comptez sur les codes, pas sur le texte) ;

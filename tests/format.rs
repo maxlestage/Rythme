@@ -623,7 +623,21 @@ impl Gen {
         self.new_ifs = self.rng.chance(50);
         let mut out = String::new();
         for _ in 0..1 + self.rng.below(5) {
-            let item = match self.rng.below(13) {
+            let item = match self.rng.below(15) {
+                // Names that change, loops on one line or closed by `end`, `return`.
+                13 | 14 => {
+                    let (a, b, c, sp) = (self.condition(), self.condition(), self.comment(), self.sp());
+                    let op = self.pick(&["=", "+=", "-=", "*=", "/=", " =", "+= "]);
+                    match self.rng.below(7) {
+                        0 => format!("for v in xs do{sp}total {op} {a}{c}"),
+                        1 => format!("for [i v]   in enumerate(xs) do\n  total{op}v\n  if v > {a} then total = {b}\nend"),
+                        2 => format!("while {a} do\n  x -= 1;  y*=2{c}\nend"),
+                        3 => format!("while {a} do x {op}{sp}{b}\nprint(x)"),
+                        4 => format!("fn early(v)\n  for w in v do\n    if w then return {a}\n    return\n  end\n  return{sp}{b}\nend"),
+                        5 => format!("match x\n  1 -> total += {a}\n  _ -> total ={sp}{b}\nend\nif x then y = {a} else y -= 1"),
+                        _ => format!("for k v in d do for w in v do if w then total {op} {a}\nwhile x do while y do y = {b}"),
+                    }
+                }
                 // Types written in the code.
                 12 => {
                     let (t1, t2, r, e, a) = (self.typed(), self.typed(), self.typed(), self.expr(), self.expr());
@@ -707,6 +721,20 @@ ys = xs.map do |v{t2}| {a} end"
         }
         out
     }
+}
+
+/// An `else` on its own line, after an `if` without `else` that is written
+/// further right, is the `else` of the `if` around it: it stays to the left
+/// of the inner `if`, which would take it otherwise.
+#[test]
+fn an_else_stays_the_else_of_its_if() {
+    let src = "t = if c then fn(v) =\n      if a then show(v)\n  else d\n";
+    let out = check(src, "an else after an inner if");
+    assert_eq!(out, "t = if c then fn(v) =\n  if a then show(v)\nelse d\n");
+    assert_eq!(check(&out, "the same, formatted"), out);
+    // An `else` that the inner `if` takes is written as before.
+    let inner = "t = if c then fn(v) =\n  if a then show(v)\n  else d\n  else e\n";
+    assert_eq!(check(inner, "an inner if with its else"), inner);
 }
 
 #[test]

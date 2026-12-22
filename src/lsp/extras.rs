@@ -265,12 +265,12 @@ impl Tree {
                 self.expr(x);
                 self.node(*name);
             }
-            ExprKind::Unary(_, x) | ExprKind::Try(x) => self.expr(x),
+            ExprKind::Unary(_, x) | ExprKind::Try(x) | ExprKind::Return(x) => self.expr(x),
             ExprKind::Index(a, b) | ExprKind::Binary(_, a, b, _) | ExprKind::Range(a, b) => {
                 self.expr(a);
                 self.expr(b);
             }
-            ExprKind::For(list, body) => {
+            ExprKind::For(list, body) | ExprKind::While(list, body) => {
                 self.fold(e.span);
                 self.expr(list);
                 self.expr(body);

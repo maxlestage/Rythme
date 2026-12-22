@@ -165,12 +165,101 @@ fn option_result_and_question_mark() {
 }
 
 #[test]
-fn values_never_change() {
-    let r = fails("x = 1\nx = x + 1", "E011");
-    assert!(r.stderr.contains("first defined here"));
-    fails("x = 1\nx += 1", "E011");
-    fails("fn f(x)\n  x = 2\n  x\nend", "E011");
-    fails("p = {a: 1}\np.a = 2", "E001");
+fn names_change() {
+    ok("x = 1\nx = x + 1\nprint(x)", "2");
+    ok("x = 1\nx += 1\nx -= 5\nx *= 4\nx /= 2\nprint(x)", "-6.0");
+    ok("name = \"a\"\nname += \"b\"\nname += 1\nprint(name)", "ab1");
+    ok("fn f(x)\n  x = x * 2\n  x\nend\nprint(f(2))", "4");
+    // A block changes the names of the code around it; a new name stays in it.
+    ok("x = 1\nif true then\n  x = 2\n  y = 3\nend\nprint(x)", "2");
+    ok("fn f(n)\n  r = \"small\"\n  if n > 10 then\n    r = \"big\"\n  end\n  r\nend\nprint(f(1) f(100))", "small big");
+    // On the line of `then`, `else` or `->`, a branch may give a value to a name.
+    ok("best = 0\nfor x in [3 9 4] do\n  if x > best then best = x\nend\nprint(best)", "9");
+    ok("t = 0\nfor x in 1..4 do if x % 2 == 0 then t += x else t -= 1\nprint(t)", "4");
+    ok("n = 0\nfor v in [Some(2) None Some(5)] do\n  match v\n    Some(x) -> n += x\n    None -> n = n - 1\n  end\nend\nprint(n)", "6");
+    ok("fn sign(n)\n  s = \"zero\"\n  if n > 0 then s = \"plus\" else if n < 0 then s = \"minus\"\n  s\nend\nprint(sign(4) sign(-2) sign(0))", "plus minus zero");
+    ok("a = 1\nb = 2\nif a < b then [a b] = [b a]\nprint(a b)", "2 1");
+    // Where the value of the `if` is used, a branch is a value.
+    fails("x = 1\ny = if x > 0 then z = 2 else 3", "E019");
+    // Several names at once: the values are computed first.
+    ok("a = 1\nb = 2\n[a b] = [b a]\nprint(a b)", "2 1");
+    // The value read before a change is the old one.
+    ok("x = 1\ny = x + (do\n  x = 10\n  1\nend)\nprint(y x)", "2 10");
+    ok("fn f(a)\n  b = a + (do\n    a = 100\n    1\n  end)\n  [a b]\nend\nprint(f(1))", "[100 2]");
+    // A function keeps the values it saw when it was made.
+    ok("fn f()\n  n = 1\n  g = fn() = n\n  n = 2\n  [g() n]\nend\nprint(f())", "[1 2]");
+    ok("fs = []\nfor i in 1..3 do fs = push(fs fn() = i * 10)\nprint(map(fs fn(f) = f()))", "[10 20 30]");
+    // A value itself never changes: another name for it keeps it.
+    ok("xs = [1 2]\nys = xs\nxs = push(xs 3)\nprint(xs ys)", "[1 2 3] [1 2]");
+    // Tests are like functions: they have their own names.
+    let r = fails("p = {a: 1}\np.a = 2", "E001");
+    assert!(r.stderr.contains("p = {..p a: 2}"), "{}", r.stderr);
+    let r = fails("xs = [1 2]\nxs[0] = 5", "E001");
+    assert!(r.stderr.contains("xs = set_at(xs 0 5)"), "{}", r.stderr);
+    let r = fails("xs = [1 2]\nxs[0] += 5", "E001");
+    assert!(r.stderr.contains("`+=` changes a name"), "{}", r.stderr);
+}
+
+#[test]
+fn a_function_does_not_change_the_names_outside_of_it() {
+    let r = fails("count = 0\nfn hit()\n  count = count + 1\nend\nhit()", "E011");
+    assert!(r.stderr.contains("`count` is defined outside of this function, which cannot change it"), "{}", r.stderr);
+    assert!(r.stderr.contains("count = f(count)"), "{}", r.stderr);
+    let r = fails("fn f(xs)\n  n = 0\n  each(xs fn(x)\n    n += x\n  end)\n  n\nend\nprint(f([1]))", "E011");
+    assert!(r.stderr.contains("A loop (`for`, `while`) does change the names"), "{}", r.stderr);
+    // Without reading it, it is a new name of the function.
+    ok("count = 0\nfn f()\n  count = 5\n  count\nend\nprint(f() count)", "5 0");
+    // The loop written with `for` is not a function.
+    ok("fn f(xs)\n  n = 0\n  for x in xs do n += x\n  n\nend\nprint(f([1 2 3]))", "6");
+    // A function keeps its value.
+    let r = fails("fn f() = 1\nf = 2", "E011");
+    assert!(r.stderr.contains("already defined"), "{}", r.stderr);
+    let r = fails("fn f()\n  fn g() = 2\n  g = 3\n  g\nend", "E011");
+    assert!(r.stderr.contains("`g` is a function: it keeps its value"), "{}", r.stderr);
+}
+
+#[test]
+fn while_loops() {
+    ok("i = 0\nwhile i < 3 do\n  print(i)\n  i += 1\nend", "0\n1\n2");
+    ok("i = 0\nwhile i < 3 do i += 1\nprint(i)", "3");
+    ok("i = 0\nr = while i < 3 do i += 1 end\nprint(r i)", "() 3");
+    ok("while false do print(1)\nprint(2)", "2");
+    ok(
+        "fn sum_to(n)\n  total = 0\n  i = 1\n  while i <= n do\n    total += i\n    i += 1\n  end\n  total\nend\nprint(sum_to(100))",
+        "5050",
+    );
+    // Many turns do not grow the stack.
+    ok("i = 0\nwhile i < 300000 do i += 1\nprint(i)", "300000");
+    let r = fails("i = 0\nwhile i do i += 1", "E005");
+    assert!(r.stderr.contains("a condition must be `true` or `false`"), "{}", r.stderr);
+    let r = fails("while true print(1) end", "E001");
+    assert!(r.stderr.contains("expected `do`") && r.stderr.contains("while i < 10 do"), "{}", r.stderr);
+    let r = fails("i = 0\nwhile i < 3 do\n  i += 1", "E020");
+    assert!(r.stderr.contains("missing `end` to close this `while`"), "{}", r.stderr);
+    ok("r = {while: 1 return: 2}\nprint(r.while r.return)", "1 2");
+}
+
+#[test]
+fn return_leaves_the_function() {
+    ok(
+        "fn first_big(xs)\n  for x in xs do\n    if x > 10 then return x\n  end\n  -1\nend\nprint(first_big([1 20 30]) first_big([1]))",
+        "20 -1",
+    );
+    ok("fn f(xs)\n  i = 0\n  while i < len(xs) do\n    if xs[i] == 3 then return i\n    i += 1\n  end\n  None\nend\nprint(f([1 2 3]) f([]))", "2 None");
+    ok("fn g()\n  return\nend\nprint(g())", "()");
+    ok("fn h(x)\n  if x then\n    return 1\n  end\n  2\nend\nprint(h(true) h(false))", "1 2");
+    ok(
+        "fn sign(n)\n  if n < 0 then return \"minus\"\n  if n == 0 then return \"zero\"\n  \"plus\"\nend\nprint(sign(-1) sign(0) sign(5))",
+        "minus zero plus",
+    );
+    // Of the function it is written in, not of the one that calls it.
+    ok("fn f(xs) = map(xs fn(x)\n  if x > 1 then return 0\n  x\nend)\nprint(f([1 2 3]))", "[1 0 0]");
+    // `?` leaves the function from inside a loop too.
+    ok("fn all(xs)\n  out = []\n  for x in xs do\n    n = parse_int(x)?\n    out = push(out n)\n  end\n  Ok(out)\nend\nprint(all([\"1\" \"2\"]) is_err(all([\"1\" \"b\"])))", "Ok([1 2]) true");
+    let r = fails("return 1", "E016");
+    assert!(r.stderr.contains("`return` can only be used inside a function"), "{}", r.stderr);
+    let r = fails("for x in [1] do return x", "E016");
+    assert!(r.stderr.contains("inside a function"), "{}", r.stderr);
 }
 
 #[test]
@@ -179,9 +268,8 @@ fn helpful_errors() {
     assert!(r.stderr.contains("`len`"), "{}", r.stderr);
     let r = fails("fn square(x) = x * x\nprint(sqaure(2))", "E003");
     assert!(r.stderr.contains("did you mean `square`?"), "{}", r.stderr);
-    let r = fails("while true do print(1) end", "E001");
-    assert!(r.stderr.contains("Rythme has no `while`") && r.stderr.contains("for i in 1..5 do"), "{}", r.stderr);
-    fails("return 1", "E001");
+    let r = fails("let x = 1", "E001");
+    assert!(r.stderr.contains("`name = other` changes it later"), "{}", r.stderr);
     // `print "hi"` is a call without parentheses; a record after the name is not.
     ok("print(\"hi\")", "hi");
     let r = fails("print {a: 1}", "E001");
@@ -234,7 +322,7 @@ fn french_messages() {
     let r = common::rythme_lang("fr", &["-e", "print(lenght([1]))"]);
     assert!(r.stderr.contains("erreur[E003]: nom inconnu `lenght`"), "{}", r.stderr);
     assert!(r.stderr.contains("aide"), "{}", r.stderr);
-    let r = common::rythme(&["--lang", "fr", "-e", "x = 1\nx = 2"]);
+    let r = common::rythme(&["--lang", "fr", "-e", "fn f() = 1\nf = 2"]);
     assert!(r.stderr.contains("déjà défini"), "{}", r.stderr);
 }
 
@@ -242,8 +330,19 @@ fn french_messages() {
 fn for_loops() {
     ok("for x in [1 2 3] do print(x * 10) end", "10\n20\n30");
     ok("for i in 1..3 do\n  print(i * i)\nend", "1\n4\n9");
-    // The loop gives what `each` gives, and mutates nothing.
+    // On one line, `end` is not needed; the next line is not in the loop.
+    ok("for x in [1 2 3] do print(x * 10)\nprint(\"after\")", "10\n20\n30\nafter");
+    ok("fn show(xs)\n  for x in xs do print(x)\n  \"done\"\nend\nprint(show([1]))", "1\ndone");
+    ok("print([for x in [1] do print(x)])", "1\n[()]");
+    // The loop gives `()`, and changes the names of the code around it.
     ok("total = 0\nr = for x in [1 2] do total + x end\nprint(r total)", "() 0");
+    ok("total = 0\nfor x in [1 2 3] do\n  total = total + x\nend\nprint(total)", "6");
+    ok("total = 0\nfor x in [1 2 3] do total += x\nprint(total)", "6");
+    ok("old = 0\nfor name age in dict([[\"Ada\" 36] [\"Alan\" 41]]) do\n  if age > old then\n    old = age\n  end\nend\nprint(old)", "41");
+    // The names of the loop are new at each turn, and gone after it.
+    ok("x = 5\nfor x in [1 2] do print(x)\nprint(x)", "1\n2\n5");
+    // The list is read once, before the first turn.
+    ok("xs = [1 2]\nfor x in xs do xs = push(xs x)\nprint(xs)", "[1 2 1 2]");
     // The variable can be taken apart, with the patterns of parameters.
     ok("for [i x] in enumerate([\"a\" \"b\"]) do print(\"{i}: {x}\") end", "0: a\n1: b");
     ok("people = [{name: \"Ada\" age: 36} {name: \"Alan\" age: 41}]\nfor {name age} in people do print(name age) end", "Ada 36\nAlan 41");
@@ -277,7 +376,7 @@ fn for_loops_explain_their_errors() {
     assert!(r.stderr.contains("expected `do`") && r.stderr.contains("for x in list do"), "{}", r.stderr);
     let r = fails("for x [1 2] do print(x) end", "E001");
     assert!(r.stderr.contains("expected `in`"), "{}", r.stderr);
-    let r = fails("for x in [1 2] do print(x)", "E020");
+    let r = fails("for x in [1 2] do\n  print(x)", "E020");
     assert!(r.stderr.contains("missing `end` to close this `for`"), "{}", r.stderr);
     let r = fails("for x, y in [1] do print(x) end", "E001");
     assert!(r.stderr.contains("write the names without commas"), "{}", r.stderr);
@@ -288,5 +387,7 @@ fn for_loops_explain_their_errors() {
     let r = fails("for = 3", "E001");
     assert!(r.stderr.contains("a name after `for`"), "{}", r.stderr);
     let r = fails("for x in [1] do break end", "E001");
-    assert!(r.stderr.contains("goes through the whole list"), "{}", r.stderr);
+    assert!(r.stderr.contains("leave it with `return`"), "{}", r.stderr);
+    let r = fails("for x in [1] do\n  continue\nend", "E001");
+    assert!(r.stderr.contains("put the rest of the loop in an `if`"), "{}", r.stderr);
 }

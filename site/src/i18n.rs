@@ -299,7 +299,7 @@ pub struct Texts {
     /// The link of a step of the tour that opens the playground on the steps of a
     /// calculation.
     pub learn_steps: &'static str,
-    pub tour: [Step; 9],
+    pub tour: [Step; 10],
     pub learn_names: &'static str,
     pub learn_next_title: &'static str,
     pub learn_next: [Item; 3],

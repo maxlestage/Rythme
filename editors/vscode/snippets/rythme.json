@@ -34,6 +34,16 @@
     "body": ["for ${1:x} in ${2:list} do", "\t$0", "end"],
     "description": "Go through a list, a dict or a set"
   },
+  "For on one line": {
+    "prefix": "for",
+    "body": ["for ${1:x} in ${2:list} do ${0:print(x)}"],
+    "description": "A loop whose body fits on the line: no `end`"
+  },
+  "While": {
+    "prefix": "while",
+    "body": ["while ${1:condition} do", "\t$0", "end"],
+    "description": "Repeat while a condition is true"
+  },
   "Type": {
     "prefix": "type",
     "body": ["type ${1:Name} = ${2:First}(${3:field}) | ${0:Second}"],

@@ -30,6 +30,8 @@ pub enum Tok {
     Else,
     Match,
     For,
+    While,
+    Return,
     End,
     Do,
     Type,
@@ -103,13 +105,14 @@ pub struct Lexed {
     pub docs: HashMap<usize, String>,
 }
 
-pub const KEYWORDS: &[&str] =
-    &["fn", "if", "then", "else", "match", "for", "end", "do", "type", "test", "use", "and", "or", "not", "true", "false"];
+pub const KEYWORDS: &[&str] = &[
+    "fn", "if", "then", "else", "match", "for", "while", "return", "end", "do", "type", "test", "use", "and", "or", "not", "true", "false",
+];
 
 /// Keywords of other languages. Using them gives a message explaining the Rythme way.
 pub const RESERVED: &[&str] = &[
-    "while", "return", "break", "continue", "let", "var", "const", "def", "function", "class", "elif", "elsif", "import", "try", "catch",
-    "except", "raise", "throw", "null", "nil", "lambda", "switch",
+    "break", "continue", "let", "var", "const", "def", "function", "class", "elif", "elsif", "import", "try", "catch", "except", "raise",
+    "throw", "null", "nil", "lambda", "switch",
 ];
 
 fn keyword(s: &str) -> Option<Tok> {
@@ -120,6 +123,8 @@ fn keyword(s: &str) -> Option<Tok> {
         "else" => Tok::Else,
         "match" => Tok::Match,
         "for" => Tok::For,
+        "while" => Tok::While,
+        "return" => Tok::Return,
         "end" => Tok::End,
         "do" => Tok::Do,
         "type" => Tok::Type,
@@ -143,6 +148,8 @@ pub fn keyword_text(tok: &Tok) -> Option<&'static str> {
         Tok::Else => "else",
         Tok::Match => "match",
         Tok::For => "for",
+        Tok::While => "while",
+        Tok::Return => "return",
         Tok::End => "end",
         Tok::Do => "do",
         Tok::Type => "type",
@@ -420,8 +427,8 @@ impl<'a> Lexer<'a> {
                         return Err(self
                             .error("E018", start, t!("`++` is not an operator in Rythme", "`++` n'est pas un opérateur en Rythme"))
                             .help(t!(
-                                "to add one, write `x + 1` and give the result a new name (values never change);\nto join two lists or two texts, use `+`: `[1] + [2]`",
-                                "pour ajouter un, écrivez `x + 1` et donnez un nouveau nom au résultat (les valeurs ne changent jamais) ;\npour joindre deux listes ou deux textes, utilisez `+` : `[1] + [2]`"
+                                "to add one, write `x += 1`;\nto join two lists or two texts, use `+`: `[1] + [2]`",
+                                "pour ajouter un, écrivez `x += 1` ;\npour joindre deux listes ou deux textes, utilisez `+` : `[1] + [2]`"
                             ))
                             .boxed());
                     }

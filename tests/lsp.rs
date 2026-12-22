@@ -796,6 +796,41 @@ fn rename_keeps_the_meaning_or_refuses() {
     assert_eq!(lsp.stop(), 0);
 }
 
+/// `total = 0`, then `total += x`: one name, whose every value is found.
+#[test]
+fn a_name_that_changes_is_one_name() {
+    let (mut lsp, _) = Lsp::start("en", r#"{"processId":null,"capabilities":{}}"#);
+    let u = "file:///nowhere/change.ry";
+    let text = "total = 0\nfor x in [1 2] do total += x\ntotal = total * 2\nprint(total)\nfn sum_of(xs)\n  acc = 0\n  for x in xs do\n    if x > 0 then acc = acc + x\n  end\n  while acc > 100 do acc -= 100\n  acc\nend\nprint(sum_of([1 2]))\n";
+    assert!(lsp.open(u, text).is_empty());
+    let rename = |lsp: &mut Lsp, line: u32, ch: u32, new: &str| {
+        let r = lsp.request(
+            "textDocument/rename",
+            &format!(r#"{{"textDocument":{{"uri":{}}},"position":{{"line":{line},"character":{ch}}},"newName":{}}}"#, s(u), s(new)),
+        );
+        let mut at: Vec<(u64, u64)> = r.get_path(&["result", "changes", u]).as_array().iter().map(|e| (range(e).0, range(e).1)).collect();
+        at.sort();
+        at
+    };
+    // At the top level: from the first value, and from a later one.
+    let all = vec![(0, 0), (1, 18), (2, 0), (2, 8), (3, 6)];
+    assert_eq!(rename(&mut lsp, 0, 1, "amount"), all);
+    assert_eq!(rename(&mut lsp, 2, 1, "amount"), all);
+    // In a function, through a loop, an `if` on one line and a `while`.
+    let all = vec![(5, 2), (7, 18), (7, 24), (9, 8), (9, 21), (10, 2)];
+    assert_eq!(rename(&mut lsp, 5, 3, "result"), all);
+    assert_eq!(rename(&mut lsp, 9, 22, "result"), all);
+    // The definition is where the name got its first value.
+    let d = lsp.at("textDocument/definition", u, 3, 7);
+    assert_eq!(range(&d), (0, 0, 0, 5), "{d}");
+    let d = lsp.at("textDocument/definition", u, 10, 3);
+    assert_eq!(range(&d), (5, 2, 5, 5), "{d}");
+    // The words of the loops are explained, and `while` has its snippet.
+    let h = hover_text(&lsp.at("textDocument/hover", u, 9, 3));
+    assert!(h.contains("**while**") && h.contains("keyword"), "{h}");
+    assert_eq!(lsp.stop(), 0);
+}
+
 #[test]
 fn formatting_gives_the_layout_of_rythme_fmt() {
     let (mut lsp, _) = Lsp::start("en", INIT);

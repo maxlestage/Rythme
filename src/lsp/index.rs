@@ -4,7 +4,7 @@
 //! innermost local name first, then the definitions of the file, then those
 //! of the files it uses, then the built-in functions.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::ast::*;
@@ -146,6 +146,7 @@ pub fn build(items: &[Item], file: u32, text: &str, deps: &HashMap<Sym, DefId>, 
         deps,
         dep_types,
         owner: None,
+        changed: crate::check::changed_sites(items),
     };
     ix.collect(items);
     ix.walk(items);
@@ -166,6 +167,9 @@ struct Indexer<'a> {
     dep_types: &'a HashMap<Sym, DefId>,
     /// The function whose parameters are being read.
     owner: Option<Rc<str>>,
+    /// The names, in `name = value`, that get a new value there: they are
+    /// uses of the name, not definitions.
+    changed: HashSet<Span>,
 }
 
 impl Indexer<'_> {
@@ -212,6 +216,13 @@ impl Indexer<'_> {
                     let mut binds = Vec::new();
                     self.binds(p, &mut binds);
                     for (s, sp, punned) in binds {
+                        // `total = total + 1`, again at the top level: the same name.
+                        if let Some(&first) = self.own.get(&s).filter(|i| self.out.defs[**i as usize].kind == DefKind::Value) {
+                            self.changed.insert(sp);
+                            let target = Target::Def(DefId { file: self.file, idx: first });
+                            self.out.occs.push(Occ { span: sp, name: s.name(), target, def: false, punned, method: false });
+                            continue;
+                        }
                         let mut d = Self::new_def(s.name(), DefKind::Value, sp, p.span.to(e.span), true);
                         d.punned = punned;
                         let idx = self.add(d);
@@ -337,7 +348,19 @@ impl Indexer<'_> {
                 continue;
             }
             seen.push(s);
+            if self.changed.contains(&sp) {
+                self.change(s, sp, punned);
+                continue;
+            }
             self.local(s, sp, kind, visible, full, punned);
+        }
+    }
+
+    /// `name = value` for a name that has one: a use of the name. (In
+    /// `total += x`, the name is also read at the same place: once is enough.)
+    fn change(&mut self, s: Sym, span: Span, punned: bool) {
+        if !self.out.occs.iter().rev().take(64).any(|o| o.span == span) {
+            self.reference(s, span, punned, false);
         }
     }
 
@@ -448,7 +471,10 @@ impl Indexer<'_> {
         for (i, s) in stmts.iter().enumerate() {
             match s {
                 Stmt::Let(p, e) => {
-                    if let (PatKind::Bind(name), ExprKind::Lambda(lambda)) = (&p.kind, &e.kind) {
+                    if let (PatKind::Bind(name), true) = (&p.kind, self.changed.contains(&p.span)) {
+                        self.expr(e);
+                        self.change(*name, p.span, false);
+                    } else if let (PatKind::Bind(name), ExprKind::Lambda(lambda)) = (&p.kind, &e.kind) {
                         // `name = fn(...)` sees its own name, so that it can be recursive.
                         let idx = self.local(*name, p.span, DefKind::Local, (p.span.start, end), p.span.to(e.span), false);
                         let sig = lambda.signature().replacen("fn(", &format!("{name}("), 1);
@@ -559,13 +585,13 @@ impl Indexer<'_> {
                 self.expr(a);
                 self.expr(b);
             }
-            ExprKind::Unary(_, x) | ExprKind::Try(x) => self.expr(x),
+            ExprKind::Unary(_, x) | ExprKind::Try(x) | ExprKind::Return(x) => self.expr(x),
             ExprKind::If(c, a, b) => {
                 self.expr(c);
                 self.expr(a);
                 self.expr(b);
             }
-            ExprKind::For(list, body) => {
+            ExprKind::For(list, body) | ExprKind::While(list, body) => {
                 self.expr(list);
                 self.expr(body);
             }

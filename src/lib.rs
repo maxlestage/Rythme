@@ -1,4 +1,4 @@
-//! Rythme: a simple, purely functional programming language, with help
+//! Rythme: a simple programming language, with help
 //! everywhere. This crate contains the whole interpreter.
 //!
 //! The pipeline: [`lexer`] → [`parser`] → [`check`] → [`compile`] →

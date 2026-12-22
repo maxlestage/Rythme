@@ -260,6 +260,10 @@ impl Checker<'_> {
 
     /// Marks the name just declared for a parameter of the function being checked.
     pub(super) fn mark_param(&mut self, s: Sym, span: Span, i: usize) {
+        // A name that changes is not the argument any more.
+        if self.assigned.locals.contains(&span) {
+            return;
+        }
         let frame = self.needs.frames.len().wrapping_sub(1);
         if let Some(l) = self.scopes.last_mut().and_then(|scope| scope.iter_mut().rev().find(|l| l.sym == s && l.span == span)) {
             l.param = Some((frame, i));

@@ -161,3 +161,100 @@ print(in.for)
       (field_expression
         (identifier)
         (field_name)))))
+
+================================================================================
+A loop on one line, without end
+================================================================================
+
+for x in xs do print(x)
+print("after")
+fn f(xs)
+  n = 0
+  for x in xs do n += x
+  while n > 10 do n -= 1
+  n
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_expression
+    (for_patterns
+      (identifier))
+    (identifier)
+    (call
+      (identifier)
+      (arguments
+        (identifier))))
+  (call
+    (identifier)
+    (arguments
+      (string
+        (string_content))))
+  (function_definition
+    (identifier)
+    (parameters
+      (identifier))
+    (block
+      (definition
+        (identifier)
+        (integer))
+      (for_expression
+        (for_patterns
+          (identifier))
+        (identifier)
+        (assignment
+          (identifier)
+          (identifier)))
+      (while_expression
+        (binary_expression
+          (identifier)
+          (integer))
+        (assignment
+          (identifier)
+          (integer)))
+      (identifier))))
+
+================================================================================
+A branch that gives a value to a name
+================================================================================
+
+if x > best then best = x
+if ok then total += 1 else total = 0
+match v
+  Some(n) -> count += n
+  None -> count = 0
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_expression
+    (binary_expression
+      (identifier)
+      (identifier))
+    (definition
+      (identifier)
+      (identifier)))
+  (if_expression
+    (identifier)
+    (assignment
+      (identifier)
+      (integer))
+    (definition
+      (identifier)
+      (integer)))
+  (match_expression
+    (identifier)
+    (match_arm
+      (constructor_pattern
+        (constructor)
+        (identifier))
+      (assignment
+        (identifier)
+        (identifier)))
+    (match_arm
+      (constructor)
+      (definition
+        (identifier)
+        (integer)))))
