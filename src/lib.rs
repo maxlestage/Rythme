@@ -30,6 +30,8 @@ pub mod index;
 pub mod interp;
 pub mod io;
 pub mod javascript;
+// The course reads the terminal, line by line, as the interactive mode does.
+#[cfg(not(target_arch = "wasm32"))]
 pub mod learn;
 pub mod lexer;
 pub mod llms;
