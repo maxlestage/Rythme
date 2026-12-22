@@ -146,6 +146,9 @@ fn the_course_corrects_what_is_typed() {
     assert!(out.contains("2\n✓") && out.contains("── 5/14"), "{out}");
     let out = play("while n < 100 do n *= 2\nprint(n)\nwhile n < 100 do\nn = n * 2\nend\nprint(n)\nq\n", 9);
     assert!(out.contains("128\n✓") && out.contains("── 10/14"), "{out}");
+    // A loop that never ends is stopped, and the lesson goes on.
+    let out = play("while n < 100 do print(n)\nwhile n < 100 do n *= 2\nprint(n)\nq\n", 9);
+    assert!(out.contains("or repeat a `while`, forever?") && out.len() < 5000 && out.contains("128\n✓"), "{out}");
 }
 
 #[test]

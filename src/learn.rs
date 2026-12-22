@@ -4,6 +4,7 @@
 
 use std::io::{BufRead, IsTerminal, Write};
 
+use crate::ast::{ExprKind, Item, Stmt};
 use crate::driver::Driver;
 use crate::interp::Mode;
 use crate::io;
@@ -229,6 +230,8 @@ fn wrap(text: &str) -> String {
 pub fn run(given: &str, code: &str) -> Option<String> {
     let mut driver = Driver::new();
     let cwd = std::env::current_dir().unwrap_or_default();
+    // A `while` that never ends must not end the course.
+    driver.interp.set_step_limit(1_000_000);
     let (done, all) = io::captured_by(|| {
         let module = driver.load_source("<learn>", &format!("{given}\n{code}\n"), None, &cwd)?;
         driver.execute(&module, Mode::Run).ok()
@@ -246,7 +249,14 @@ pub fn run(given: &str, code: &str) -> Option<String> {
             }
         }
     }
-    let shown: String = all.chars().filter(|c| !matches!(*c, io::ERR_START | io::ERR_END)).collect();
+    let mut shown: String = all.chars().filter(|c| !matches!(*c, io::ERR_START | io::ERR_END)).collect();
+    if driver.interp.out_of_steps() {
+        // Only the start of what an endless loop writes, and the message.
+        let start: Vec<&str> = printed.lines().take(5).collect();
+        let message = all.split(io::ERR_START).skip(1).map(|e| e.split(io::ERR_END).next().unwrap_or(e)).collect::<String>();
+        let more = if printed.lines().nth(5).is_some() { "\n…" } else { "" };
+        shown = format!("{}{more}\n{message}", start.join("\n"));
+    }
     if !shown.trim().is_empty() {
         io::out_line(shown.trim_end());
     }
@@ -320,23 +330,26 @@ fn read_code(input: &mut dyn BufRead) -> Option<String> {
         }
         let blank = line.trim().is_empty();
         code.push_str(&line);
-        // A function, a loop or a new value alone is only the start of the answer.
-        let started = shows_nothing(code.trim_start()) && !code.contains("print");
+        // Functions, new values, or a loop without `print` are only the start of the answer.
+        let started = shows_nothing(&code);
         if blank || !(crate::repl::incomplete(&code) || started) {
             return Some(code);
         }
     }
 }
 
-/// Does this code start with a line that cannot show anything by itself: a
-/// function, a loop, or a value given to a name (`n = 1`, `n -= 1`)?
+/// Can this code show nothing by itself: functions, values given to names
+/// (`n = 1`, `n -= 1`, `{name} = city`), or a loop that prints nothing?
 fn shows_nothing(code: &str) -> bool {
-    let line = code.lines().next().unwrap_or("");
-    let name = line.trim_start_matches(|c: char| c.is_alphanumeric() || c == '_');
-    let rest = name.trim_start();
-    ["fn ", "while ", "for "].iter().any(|w| line.starts_with(w))
-        || (name.len() < line.len()
-            && (["+=", "-=", "*=", "/="].iter().any(|op| rest.starts_with(op)) || (rest.starts_with('=') && !rest.starts_with("=="))))
+    let Ok(items) = crate::lexer::lex(code, crate::source::add("<learn>", code)).and_then(crate::parser::parse) else {
+        return false;
+    };
+    let defines = |i: &Item| matches!(i, Item::Stmt(Stmt::Fn(_) | Stmt::Let(..)) | Item::Type(_));
+    match items.iter().find(|i| !defines(i)) {
+        None => !items.is_empty(),
+        Some(Item::Stmt(Stmt::Expr(e))) => matches!(e.kind, ExprKind::For(..) | ExprKind::While(..)) && !code.contains("print"),
+        Some(_) => false,
+    }
 }
 
 fn what_next() {

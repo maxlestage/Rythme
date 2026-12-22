@@ -1146,8 +1146,18 @@ or use `fold`, `map`, `filter`, which have no limit."#,
   fn sum([x ..rest] acc) = sum(rest acc + x)
 或者使用没有限制的 `fold`、`map`、`filter`。"#,
         ),
+        ("`{s}` has no value yet", "`{s}` 还没有值"),
+        ("give it a first value before this line, for example:\n  {s} = 0", "请在这一行之前先给它一个值，例如：\n  {s} = 0"),
+        ("a branch of this `if` gives a value to a name, but the value of the `if` is used", "这个 `if` 的一个分支给名字赋值，但 `if` 的值被使用了"),
+        ("write a value here", "请在这里写一个值"),
+        ("the value of this `if` is used", "这个 `if` 的值被使用了"),
+        ("give the value of the `if` to the name:\n  x = if ready then 1 else 2\nor write the `if` alone on its line:\n  if ready then x = 1 else x = 2", "把 `if` 的值赋给名字：\n  x = if ready then 1 else 2\n或者让 `if` 单独占一行：\n  if ready then x = 1 else x = 2"),
+        ("`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}", "`{name}` 是另一个文件中的名字，只有那个文件能改变它：请把新值赋给本文件中的名字：\n  {name} = {new}"),
+        ("the program was stopped: this loop goes on for longer than allowed for this run", "程序被停止了：这个循环的运行时间超过了这次运行允许的上限"),
+        ("does something change in the loop, so that it ends? `while` repeats as long as its condition is true", "循环中有什么在变化，让它能结束吗？只要条件为真，`while` 就会一直重复"),
+        ("name of the `for` loop", "`for` 循环的名字"),
         ("the program was stopped: it made more calls than allowed for this run", "程序被停止了：它的调用次数超过了这次运行允许的上限"),
-        ("does it call itself forever? Check that it always reaches a base case", "它是不是在无限地调用自己？请检查它是否总能到达基本情况"),
+        ("does it call itself, or repeat a `while`, forever? Check that it always reaches an end", "它是不是在无限地调用自己，或者有一个永不结束的 `while`？请检查它是否总能到达终点"),
         ("{} is not a function", "{} 不是函数"),
         ("`{0}` is a value, not a function: write `{0}` without parentheses", "`{0}` 是一个值，不是函数：写 `{0}` 时不要加括号"),
         ("`..` expects {what} here, but got {}", "`..` 在这里需要{what}，但得到的是 {}"),
@@ -1207,7 +1217,7 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.", "`for` 对列表里的每个值做同样的事。`1..3` 就是列表 `[1 2 3]`。多行时用 `end` 结束。"),
         ("show the numbers from 1 to 5, one per line", "显示从 1 到 5 的数，每行一个"),
         ("Repeat while", "只要条件为真就重复"),
-        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.", "`while` 只要条件为真就一直重复。循环里必须有东西发生变化，否则它永远不会停止。"),
+        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.", "`while` 只要条件为真就一直重复。 循环里必须有东西发生变化，否则它永远不会停止。"),
         ("double `n` while it is less than 100, then show it", "只要 `n` 小于 100 就把它翻倍，然后显示它"),
         ("Write a function", "编写函数"),
         ("`fn` gives a name to a calculation, to use it again.", "`fn` 给一个计算起名字，方便以后再用。"),
@@ -2881,8 +2891,8 @@ A loop that stops early:  take_while(list f)
 
 What stays true everywhere: a function cannot change the names of the code
 that calls it. It gives a value back, and the caller keeps it. A function
-then always gives the same result for the same arguments, which makes
-programs easy to read, test and trust:
+that only uses its arguments always gives the same result for the same ones,
+which makes programs easy to read, test and trust:
 
   fn older(person) = {..person age: person.age + 1}
   ada = older(ada)
@@ -2929,8 +2939,8 @@ programs easy to read, test and trust:
   total = numbers |> map(fn(x) = x * x) |> sum
 
 有一点在任何地方都成立：函数不能改变调用它的代码中的名字。它返回一个值，
-由调用者保存。这样，同样的参数，函数总是给出同样的结果，程序也就容易
-阅读、测试和信任：
+由调用者保存。只使用自己参数的函数，对同样的参数总是给出同样的结果，
+程序也就容易阅读、测试和信任：
 
   fn older(person) = {..person age: person.age + 1}
   ada = older(ada)
@@ -2958,7 +2968,8 @@ Run them:
   rythme test                       in a project: its files with tests
 
 While testing, top-level expressions such as print(...) are not run: the
-definitions are loaded, then each test runs. A test passes if it ends without
+definitions are loaded, then each test runs. (A loop or an `if` that changes a
+name does run, without showing anything.) A test passes if it ends without
 error, and its value is not false, Err(...) or None. The summary gives the
 counts and the time; the exit code is 0 when every test passes.
 
@@ -2993,7 +3004,7 @@ same values come back on every run, and `--seed N` tries others
   rythme test                       在项目中：运行项目里带测试的文件
 
 测试时，最外层的表达式（例如 print(...)）不会运行：先加载定义，然后运行每个
-测试。测试在没有错误地结束、并且它的值不是 false、Err(...) 或 None 时通过。
+测试。（改变名字的循环或 `if` 会运行，但不显示任何内容。）测试在没有错误地结束、并且它的值不是 false、Err(...) 或 None 时通过。
 摘要会给出数量和时间；所有测试都通过时退出码为 0。
 
 属性测试：检查某个性质对许多值都成立
@@ -10686,12 +10697,12 @@ Tools
 To install the latest version, type:
   {how}
 The versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-Within 2.x, a program that runs keeps running, with the same output.
+Within 4.x, a program that runs keeps running, with the same output.
 "#, r#"这是 rythme {v}（{exe}）。
 要安装最新版本，请输入：
   {how}
 各个版本及其变化：https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-在 2.x 版本中，能运行的程序会一直能运行，并且输出相同。
+在 4.x 版本中，能运行的程序会一直能运行，并且输出相同。
 "#),
         ("unknown shell `{s}`.", "未知的 shell `{s}`。"),
         ("which shell?", "哪个 shell？"),
@@ -10777,7 +10788,7 @@ What is written differently
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, or each(xs f)
-  f a b                         f(a b), or f a b at the start of a line
+  f a b                         f(a b)
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
   append xs 4                   push(xs 4): a new list, xs stays as it was
@@ -10831,7 +10842,7 @@ Rythme 1 的 REBOL 名字，已在 Rythme 2.0 中移除（rythme fix 会写成�
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end，或 each(xs f)
-  f a b                         f(a b)，或在行首写 f a b
+  f a b                         f(a b)
   ; 注释                        # 注释
   obj/field, make object! [...] obj.field，以及记录 {name: "Ada" age: 36}
   append xs 4                   push(xs 4)：一个新列表，xs 保持不变

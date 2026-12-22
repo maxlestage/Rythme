@@ -307,23 +307,25 @@ pub fn top(e: &Expr, names: &Names) -> Code {
 
 /// Like [`top`], with the places where the debugger may pause when `debug`.
 pub fn top_for(e: &Expr, names: &Names, debug: bool) -> Code {
-    top_known(e, names, debug, &none_known)
+    top_known(e, names, debug, &none_known, &none_known)
 }
 
-/// Like [`top_for`], knowing the names that have a value.
-pub fn top_known(e: &Expr, names: &Names, debug: bool, known: Known) -> Code {
-    code_known(e, names, debug, known, true)
+/// Like [`top_for`], knowing the names that have a value. `values`: is this
+/// name a value of the top level that `name = value` changes in a block?
+/// (Not a function, nor a built-in: a block makes a name of its own then.)
+pub fn top_known(e: &Expr, names: &Names, debug: bool, known: Known, values: Known) -> Code {
+    code_known(e, names, debug, known, Some(values))
 }
 
 /// Prepares the body of a test: like the body of a function, it changes no
 /// name of the program.
 pub fn test_known(e: &Expr, names: &Names, known: Known) -> Code {
-    code_known(e, names, false, known, false)
+    code_known(e, names, false, known, None)
 }
 
-fn code_known(e: &Expr, names: &Names, debug: bool, known: Known, top: bool) -> Code {
+fn code_known(e: &Expr, names: &Names, debug: bool, known: Known, values: Option<Known>) -> Code {
     let mut c = Compiler::new(names, debug, known);
-    c.top = top;
+    c.values = values;
     c.funcs.push(Func::new(0));
     let node = c.expr(e);
     let node = c.stop(node, e.span);
@@ -406,9 +408,9 @@ struct Compiler<'a> {
     /// Add the places where the debugger may pause.
     debug: bool,
     known: Known<'a>,
-    /// The code of the top level of a file: it may change the names of the
-    /// program that have a value (a function or a test may not).
-    top: bool,
+    /// In the code of the top level of a file, the names of the program that
+    /// it may change (a function or a test may change none).
+    values: Option<Known<'a>>,
     /// A `pattern = value` is being prepared: its names that have a value
     /// already are changed, not hidden.
     assigning: bool,
@@ -425,7 +427,7 @@ impl<'a> Compiler<'a> {
             names: names.clone(),
             debug,
             known,
-            top: false,
+            values: None,
             assigning: false,
             global_binds: Vec::new(),
         }
@@ -609,8 +611,10 @@ impl<'a> Compiler<'a> {
         match f.names.iter().rev().find(|(name, _)| *name == s) {
             Some(&(_, Loc::Local(slot))) if f.self_slot != Some(slot) => Target::Local(slot),
             Some(_) => Target::New,
-            None if self.top && self.funcs.len() == 1 && (self.known)(self.names.get(&s).copied().unwrap_or(s)) => Target::Global,
-            None => Target::New,
+            None => match self.values {
+                Some(values) if self.funcs.len() == 1 && values(self.names.get(&s).copied().unwrap_or(s)) => Target::Global,
+                _ => Target::New,
+            },
         }
     }
 
@@ -619,9 +623,13 @@ impl<'a> Compiler<'a> {
     fn for_loop(&mut self, list: &Expr, body: &Expr) -> Kind {
         let ExprKind::Lambda(def) = &body.kind else { unreachable!("the body of a `for` is written as a function") };
         let clause = &def.clauses[0];
-        let items = self.expr(list);
         let mark = self.mark();
-        let (list, index) = (self.new_slot(), self.new_slot());
+        // The slots of the loop are taken before the list is prepared: it is
+        // computed right into the first one, so the names of its own blocks
+        // and cases must have other slots.
+        let (slot, index) = (self.new_slot(), self.new_slot());
+        let items = self.expr(list);
+        let list = slot;
         let pats = clause.params.iter().map(|p| self.pattern(p)).collect();
         let body = self.expr(&clause.body);
         let body = self.stop(body, clause.body.span);
@@ -806,20 +814,13 @@ impl<'a> Compiler<'a> {
                     out.push(self.group(&defs));
                 }
                 AstStmt::Let(p, x) => match (&p.kind, &x.kind) {
-                    // `name = fn(...) = ...` can call itself by its name.
-                    (PatKind::Bind(name), ExprKind::Lambda(def)) if self.target(*name) != Target::Global => {
+                    // `name = fn(...) = ...` can call itself by its name. (A
+                    // name that already has a value is read as it was, like
+                    // in any other new value.)
+                    (PatKind::Bind(name), ExprKind::Lambda(def)) if self.target(*name) == Target::New => {
                         let code = self.func(def, Some(*name), Vec::new(), Vec::new());
-                        let slot = match self.target(*name) {
-                            Target::Local(slot) => {
-                                self.current().changed.push(slot);
-                                slot
-                            }
-                            _ => {
-                                let slot = self.new_slot();
-                                self.bind(*name, slot);
-                                slot
-                            }
-                        };
+                        let slot = self.new_slot();
+                        self.bind(*name, slot);
                         out.push(Stmt::Fn(slot, def.clone(), Rc::new(code)));
                     }
                     (PatKind::Bind(name), _) if self.target(*name) != Target::New => {

@@ -27,7 +27,7 @@ pub const IT: Sections = Sections {
         ),
     ],
     inst_keep_title: "Aggiornato, e a portata di mano nella shell",
-    inst_keep_lead: "Rythme non scarica mai nulla da solo. Nelle versioni 2.x, un programma che funziona continua a funzionare, con lo stesso output.",
+    inst_keep_lead: "Rythme non scarica mai nulla da solo. Nelle versioni 4.x, un programma che funziona continua a funzionare, con lo stesso output.",
     inst_keep: [
         "dice quale comando installa l'ultima versione, dedotto da dove è installato Rythme",
         "la versione, il sistema, le lingue, il numero di funzioni e di codici",
@@ -108,7 +108,7 @@ pub const IT: Sections = Sections {
     ref_example: "Esempio",
     ref_jump: "Vai a un gruppo",
     ref_codes_title: "Codici di errore e di avviso",
-    ref_codes_lead: "I {n} codici dei messaggi, stabili nelle versioni 2.x: cosa significa ciascuno e come correggerlo, come lo dice rythme explain.",
+    ref_codes_lead: "I {n} codici dei messaggi, stabili nelle versioni 4.x: cosa significa ciascuno e come correggerlo, come lo dice rythme explain.",
     ref_errors: "Errori",
     ref_warnings: "Avvisi",
     ref_generated: "Generato da Rythme {version}: le stesse funzioni e spiegazioni di rythme help e rythme explain.",
@@ -210,8 +210,8 @@ pub const IT: Sections = Sections {
         "un programma letto dallo standard input: il suo output, i suoi errori e il suo codice di uscita",
         "ogni test con passed e il suo fallimento",
     ],
-    work_stable_title: "La promessa di stabilità 2.x",
-    work_stable_lead: "Rythme segue il versionamento semantico: un aggiornamento dentro la 2.x è sicuro per il codice in produzione e per un corso scritto una volta.",
+    work_stable_title: "La promessa di stabilità 4.x",
+    work_stable_lead: "Rythme segue il versionamento semantico: un aggiornamento dentro la 4.x è sicuro per il codice in produzione e per un corso scritto una volta.",
     work_stable: [
         "Un programma che funziona continua a funzionare, con lo stesso output e lo stesso codice di uscita.",
         "I codici di errore e di avviso mantengono il loro significato; se ne aggiungono, non se ne riusano.",

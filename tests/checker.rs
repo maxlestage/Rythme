@@ -594,3 +594,40 @@ fn the_interactive_mode_checks_the_last_definition_of_a_function() {
     assert!(stdout.contains("0 0\n") && stdout.contains("loaded\n0\n"), "{stdout}{stderr}");
     assert!(!stdout.contains("error[") && !stderr.contains("error["), "{stdout}{stderr}");
 }
+
+#[test]
+fn a_name_of_its_own_is_not_the_one_of_outside() {
+    // Only the value that reads the outer `x` looks like a change of it.
+    quiet("x = 10\nfn double_all(xs)\n  x = map(xs fn(x) = x * 2)\n  x\nend\nprint(double_all([1 2]) x)");
+    quiet("x = 10\nfn first_or(xs)\n  x = match xs\n    [x ..] -> x\n    [] -> 0\n  end\n  x\nend\nprint(first_or([1 2]) x)");
+    quiet("n = 5\nfn size(xs)\n  n = do\n    n = len(xs)\n    n * 2\n  end\n  n\nend\nprint(size([1 2]) n)");
+    quiet("down = 5\nfn f()\n  down = fn(n) = if n == 0 then \"end\" else down(n - 1)\n  down(3)\nend\nprint(f() down)");
+    finds("x = 10\nfn f(xs)\n  x = map(xs fn(y) = y + x)\n  x\nend\nprint(f([1]))", "E011", "outside of this function");
+    finds(
+        "x = 10\nfn f(xs)\n  x = match xs\n    [y ..] -> x + y\n    [] -> 0\n  end\n  x\nend\nprint(f([1]))",
+        "E011",
+        "outside of this function",
+    );
+}
+
+#[test]
+fn what_return_gives_counts() {
+    quiet("test \"t\"\n  if 2 > 1 then return false\n  ()\nend");
+    quiet("test \"t\"\n  n = 3\n  if n > 2 then return Err(\"too big\")\n  ()\nend");
+    warns("test \"t\"\n  if 2 > 1 then return\n  ()\nend", "W007", "never fail");
+    let shown =
+        finds("fn bad(n: Int) -> Int\n  if n < 0 then return \"neg\"\n  n\nend\nprint(bad(-1))", "E027", "but gives a value of type Text");
+    assert!(shown.contains(":3:24") && !shown.contains("`?`"), "{shown}");
+    finds("fn bad(n: Int) -> Int\n  parse_int(\"{n}\")? + 1\nend\nprint(bad(1))", "E027", "its `?` may give back");
+}
+
+#[test]
+fn the_last_line_of_a_loop_does_something() {
+    warns("out = []\nfor x in [1 2] do push(out x)\nprint(out)", "W008", "out = push(out x)");
+    warns("out = []\nn = 0\nwhile n < 2 do\n  n += 1\n  push(out n)\nend\nprint(out)", "W008", "out = push(out n)");
+    finds("total = 0\nfor x in [1 2] do total + x\nprint(total)", "E024", "does nothing with it");
+    quiet("total = 0\nfor x in [Some(1) None] do\n  match x\n    Some(n) -> total += n\n    None -> ()\n  end\nend\nprint(total)");
+    quiet("for _ in [1 2] do ()");
+    // The help does not propose what a function cannot do.
+    warns("items = []\nfn add(x)\n  push(items x)\n  x\nend\nprint(add(1))", "W008", "`new = push(list x)`");
+}

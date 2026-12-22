@@ -1478,7 +1478,7 @@ What is written differently
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, or each(xs f)
-  f a b                         f(a b), or f a b at the start of a line
+  f a b                         f(a b)
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
   append xs 4                   push(xs 4): a new list, xs stays as it was
@@ -1534,7 +1534,7 @@ Ce qui s'écrit autrement
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, ou each(xs f)
-  f a b                         f(a b), ou f a b en début de ligne
+  f a b                         f(a b)
   ; un commentaire              # un commentaire
   obj/champ, make object! [...] obj.champ, et les enregistrements
                                 {nom: "Ada" age: 36}
@@ -3234,8 +3234,8 @@ A loop that stops early:  take_while(list f)
 
 What stays true everywhere: a function cannot change the names of the code
 that calls it. It gives a value back, and the caller keeps it. A function
-then always gives the same result for the same arguments, which makes
-programs easy to read, test and trust:
+that only uses its arguments always gives the same result for the same ones,
+which makes programs easy to read, test and trust:
 
   fn older(person) = {..person age: person.age + 1}
   ada = older(ada)
@@ -3287,8 +3287,9 @@ Une boucle qui s'arrête tôt :  take_while(liste f)
 
 Ce qui reste vrai partout : une fonction ne peut pas changer les noms du
 code qui l'appelle. Elle renvoie une valeur, et celui qui l'appelle la
-garde. Une fonction donne alors toujours le même résultat pour les mêmes
-arguments, ce qui rend les programmes faciles à lire, à tester et à croire :
+garde. Une fonction qui n'utilise que ses arguments donne toujours le même
+résultat pour les mêmes, ce qui rend les programmes faciles à lire, à tester
+et à croire :
 
   fn vieillir(personne) = {..personne age: personne.age + 1}
   ada = vieillir(ada)
@@ -3315,7 +3316,8 @@ Run them:
   rythme test                       in a project: its files with tests
 
 While testing, top-level expressions such as print(...) are not run: the
-definitions are loaded, then each test runs. A test passes if it ends without
+definitions are loaded, then each test runs. (A loop or an `if` that changes a
+name does run, without showing anything.) A test passes if it ends without
 error, and its value is not false, Err(...) or None. The summary gives the
 counts and the time; the exit code is 0 when every test passes.
 
@@ -3351,8 +3353,9 @@ Lancez-les :
   rythme test                       dans un projet : ses fichiers avec des tests
 
 Pendant les tests, les expressions du premier niveau comme print(...) ne sont
-pas exécutées : les définitions sont chargées, puis chaque test est lancé. Un
-test réussit s'il se termine sans erreur, et que sa valeur n'est ni false, ni
+pas exécutées : les définitions sont chargées, puis chaque test est lancé. (Une
+boucle ou un `if` qui change un nom s'exécute, sans rien afficher.) Un test
+réussit s'il se termine sans erreur, et que sa valeur n'est ni false, ni
 Err(...), ni None. Le résumé donne les nombres et le temps ; le code de sortie
 est 0 quand tous les tests réussissent.
 

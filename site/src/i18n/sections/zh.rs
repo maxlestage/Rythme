@@ -27,7 +27,7 @@ pub const ZH: Sections = Sections {
         ),
     ],
     inst_keep_title: "保持最新，并在终端里随手可用",
-    inst_keep_lead: "Rythme 从不自行下载任何东西。在 2.x 版本中，能运行的程序会继续运行，输出不变。",
+    inst_keep_lead: "Rythme 从不自行下载任何东西。在 4.x 版本中，能运行的程序会继续运行，输出不变。",
     inst_keep: [
         "根据 Rythme 的安装位置，告诉你用哪条命令安装最新版本",
         "版本、系统、语言、函数和代码的数量",
@@ -102,7 +102,7 @@ pub const ZH: Sections = Sections {
     ref_example: "示例",
     ref_jump: "跳到某个分组",
     ref_codes_title: "错误和警告代码",
-    ref_codes_lead: "消息中的 {n} 个代码，在 2.x 中保持稳定：每个代码的含义以及如何修复，与 rythme explain 给出的一致。",
+    ref_codes_lead: "消息中的 {n} 个代码，在 4.x 中保持稳定：每个代码的含义以及如何修复，与 rythme explain 给出的一致。",
     ref_errors: "错误",
     ref_warnings: "警告",
     ref_generated: "由 Rythme {version} 生成：与 rythme help 和 rythme explain 相同的函数和解释。",
@@ -195,8 +195,8 @@ pub const ZH: Sections = Sections {
         "从标准输入读取的程序：它的输出、错误和退出码",
         "每个测试的 passed 和失败信息",
     ],
-    work_stable_title: "2.x 稳定性承诺",
-    work_stable_lead: "Rythme 遵循语义化版本：2.x 内的更新对生产中的代码和一次写好的课程都是安全的。",
+    work_stable_title: "4.x 稳定性承诺",
+    work_stable_lead: "Rythme 遵循语义化版本：4.x 内的更新对生产中的代码和一次写好的课程都是安全的。",
     work_stable: [
         "能运行的程序会继续运行，输出和退出码都不变。",
         "错误和警告代码保持原有含义；只会新增，绝不复用。",

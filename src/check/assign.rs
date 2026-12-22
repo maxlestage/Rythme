@@ -11,8 +11,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::{each_inner, names_in_expr};
-use crate::ast::{Expr, ExprKind, FnDef, Item, Pattern, Stmt};
+use super::each_inner;
+use crate::ast::{Expr, ExprKind, FnDef, Item, PatKind, Pattern, Stmt};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::symbol::Sym;
@@ -183,8 +183,10 @@ impl Walk<'_> {
             match s {
                 Stmt::Let(p, e) => {
                     self.expr(e);
+                    // In `f = fn(x) = ... f(...)`, a new `f` is the function itself.
+                    let itself = matches!((&p.kind, &e.kind), (PatKind::Bind(_), ExprKind::Lambda(_)));
                     for (s, sp) in bindings(p) {
-                        self.give(s, sp, e);
+                        self.give(s, sp, !itself && reads(e, s));
                     }
                 }
                 Stmt::Expr(e) => self.expr(e),
@@ -198,8 +200,9 @@ impl Walk<'_> {
         }
     }
 
-    /// `s = value`, at `at`: a new value for a name, or a new name.
-    fn give(&mut self, s: Sym, at: Span, value: &Expr) {
+    /// `s = value`, at `at`: a new value for a name, or a new name. `read`:
+    /// does the value read a `s` defined around it?
+    fn give(&mut self, s: Sym, at: Span, read: bool) {
         let start = self.funcs.last().copied().unwrap_or(0);
         if let Some(n) = self.scopes[start..].iter().flatten().rev().find(|n| n.sym == s) {
             if n.function {
@@ -232,7 +235,7 @@ impl Walk<'_> {
             // outside would silently stay as it is.
             let around = self.scopes[..start].iter().flatten().rev().find(|n| n.sym == s).map(|n| n.span);
             let known = around.or(self.values.get(&s).copied());
-            if (known.is_some() || (self.outside)(s)) && reads(value, s) {
+            if (known.is_some() || (self.outside)(s)) && read {
                 // (A function written in a test is a function.)
                 let message = if self.test && self.funcs.len() == 1 {
                     t!(
@@ -267,11 +270,45 @@ impl Walk<'_> {
     }
 }
 
-/// Does `e` read the name `s`?
+/// Does `e` read a name `s` defined outside of it? (Not one of its own: a
+/// parameter of a function written in it, a name of a case or of a block.)
 fn reads(e: &Expr, s: Sym) -> bool {
-    let mut names = Vec::new();
-    names_in_expr(e, &mut names);
-    names.contains(&s)
+    let binds = |p: &Pattern| bindings(p).iter().any(|(n, _)| *n == s);
+    let func = |def: &FnDef| {
+        def.clauses.iter().any(|c| !c.params.iter().any(binds) && (c.guard.as_ref().is_some_and(|g| reads(g, s)) || reads(&c.body, s)))
+    };
+    match &e.kind {
+        ExprKind::Var(n) => *n == s,
+        ExprKind::Lambda(def) => func(def),
+        ExprKind::Match(subject, arms) => {
+            reads(subject, s) || arms.iter().any(|a| !binds(&a.pat) && (a.guard.as_ref().is_some_and(|g| reads(g, s)) || reads(&a.body, s)))
+        }
+        ExprKind::Block(stmts) => {
+            for stmt in stmts {
+                match stmt {
+                    Stmt::Let(p, x) => {
+                        let itself = matches!((&p.kind, &x.kind), (PatKind::Bind(n), ExprKind::Lambda(_)) if *n == s);
+                        if !itself && reads(x, s) {
+                            return true;
+                        }
+                        if binds(p) {
+                            return false;
+                        }
+                    }
+                    Stmt::Expr(x) if reads(x, s) => return true,
+                    Stmt::Fn(def) if def.name == Some(s) => return false,
+                    Stmt::Fn(def) if func(def) => return true,
+                    Stmt::Expr(_) | Stmt::Fn(_) => {}
+                }
+            }
+            false
+        }
+        _ => {
+            let mut found = matches!(&e.kind, ExprKind::Method(_, n, _, _) if *n == s);
+            each_inner(e, &mut |x| found = found || reads(x, s));
+            found
+        }
+    }
 }
 
 /// Is this function written in steps that change something: a name that
@@ -315,6 +352,29 @@ pub fn code_changes(e: &Expr, value: &dyn Fn(Sym) -> bool, test: bool) -> bool {
         w.expr(e);
     }
     !w.out.sites.is_empty() || jumps(e)
+}
+
+/// Does this code of the top level (a loop, a branch) give a new value to a
+/// name of the program? `value`: is this name a value of the program?
+pub fn gives_values(e: &Expr, value: &dyn Fn(Sym) -> bool) -> bool {
+    let mut w = Walk {
+        out: Assigned::default(),
+        scopes: Vec::new(),
+        funcs: Vec::new(),
+        values: HashMap::new(),
+        defined: HashSet::new(),
+        outside: value,
+        repl: true,
+        test: false,
+    };
+    w.expr(e);
+    !w.out.globals.is_empty()
+}
+
+/// Does a file give a new value to a name of its top level that already has
+/// one, in a line of its own, a loop or a branch?
+pub fn changes_values(items: &[Item]) -> bool {
+    !find(items, &|_| false, false).globals.is_empty()
 }
 
 /// A `while`, a `return`, or a `?` in a loop.

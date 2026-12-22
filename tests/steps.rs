@@ -436,3 +436,12 @@ end
         assert_eq!(rythme::format::format(&code).ok().as_deref(), Some(code.as_str()), "{}", r.stdout);
     }
 }
+
+#[test]
+fn an_expression_sees_the_names_as_the_program_makes_them() {
+    let file = program("names", "total = 0\nfor x in [1 2 3] do\n  print(\"adding {x}\")\n  total += x\nend\nfn double(n) = n * 2\n");
+    let r = rythme(&["steps", file.to_str().unwrap(), "double(total)"]);
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    assert!(r.stdout.contains("double(6)") && r.stdout.trim_end().ends_with("12"), "{}", r.stdout);
+    assert!(!r.stdout.contains("adding"), "{}", r.stdout);
+}

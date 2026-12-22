@@ -27,7 +27,7 @@ pub const DE: Sections = Sections {
         ),
     ],
     inst_keep_title: "Aktuell und griffbereit in der Shell",
-    inst_keep_lead: "Rythme lädt nie selbst etwas herunter. Innerhalb von 2.x läuft ein Programm, das läuft, weiter, mit derselben Ausgabe.",
+    inst_keep_lead: "Rythme lädt nie selbst etwas herunter. Innerhalb von 4.x läuft ein Programm, das läuft, weiter, mit derselben Ausgabe.",
     inst_keep: [
         "sagt, welcher Befehl die neueste Version installiert, erraten aus dem Ort, an dem Rythme installiert ist",
         "die Version, das System, die Sprachen, die Zahl der Funktionen und Codes",
@@ -108,7 +108,7 @@ pub const DE: Sections = Sections {
     ref_example: "Beispiel",
     ref_jump: "Zu einer Gruppe springen",
     ref_codes_title: "Fehler- und Warnungscodes",
-    ref_codes_lead: "Die {n} Codes der Meldungen, stabil innerhalb von 2.x: was jeder bedeutet und wie man ihn behebt, wie rythme explain es sagt.",
+    ref_codes_lead: "Die {n} Codes der Meldungen, stabil innerhalb von 4.x: was jeder bedeutet und wie man ihn behebt, wie rythme explain es sagt.",
     ref_errors: "Fehler",
     ref_warnings: "Warnungen",
     ref_generated: "Erzeugt aus Rythme {version}: dieselben Funktionen und Erklärungen wie rythme help und rythme explain.",
@@ -210,8 +210,8 @@ pub const DE: Sections = Sections {
         "ein Programm von der Standardeingabe: seine Ausgabe, seine Fehler und sein Exit-Code",
         "jeder Test mit passed und seinem Fehlschlag",
     ],
-    work_stable_title: "Das Stabilitätsversprechen für 2.x",
-    work_stable_lead: "Rythme folgt der semantischen Versionierung: Ein Update innerhalb von 2.x ist sicher für Code in Produktion und für einen einmal geschriebenen Kurs.",
+    work_stable_title: "Das Stabilitätsversprechen für 4.x",
+    work_stable_lead: "Rythme folgt der semantischen Versionierung: Ein Update innerhalb von 4.x ist sicher für Code in Produktion und für einen einmal geschriebenen Kurs.",
     work_stable: [
         "Ein Programm, das läuft, läuft weiter, mit derselben Ausgabe und demselben Exit-Code.",
         "Fehler- und Warnungscodes behalten ihre Bedeutung; neue kommen hinzu, keiner wird wiederverwendet.",

@@ -1053,7 +1053,8 @@ fn pipeline(src: &str) -> Result<Stage, String> {
 /// Whether a message says that a run reached its limits (number of calls or
 /// steps, depth), in any language.
 fn stopped_by_a_limit(message: &str) -> bool {
-    const LIMITS: [(&str, &str); 3] = [
+    const LIMITS: [(&str, &str); 4] = [
+        ("the program was stopped: this loop goes on for longer than allowed for this run", "le programme a été arrêté"),
         ("the program was stopped: it made more calls than allowed for this run", "le programme a été arrêté"),
         (
             "this calculation became too deep to be shown step by step (more than {MAX_DEPTH} operations inside each other)",

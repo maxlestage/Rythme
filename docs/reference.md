@@ -1508,7 +1508,8 @@ statement gives a value to names (`pattern = expression`,
 - An expression statement that is not the last one must have an effect: it
   must call a function, use `?` or `return`, loop, or give a new value to a
   name of the code around it. Otherwise its value would be lost, and this
-  is error E024.
+  is error E024. In the body of a loop, whose value nothing uses, this is
+  true of the last one too: `for x in xs do total + x` is an error.
 - `do ... end` is an expression: a block written anywhere a value is
   expected. It opens a new scope (see [4.3](#43-scopes-and-shadowing)). It
   may be written on one line: `do 1 + 1 end`.
@@ -1545,11 +1546,15 @@ end
 
 An anonymous function is a value. Its parameters are patterns, like those of
 named functions. It can use the names visible where it is written (it is a
-**closure**; since values never change, it simply keeps them). The body of
-the one-line form extends as far right as possible. An anonymous function has
+**closure**): made inside a function, it keeps the values that the names of
+that function had when it was made; the names of the top level are read when
+it runs ([4.2](#42-giving-a-name-a-new-value)). The body of the one-line form
+extends as far right as possible. An anonymous function has
 a single definition and no guard: use `match` inside it to choose between
 cases. When it is defined by `name = fn(...) ...`, at the top level or
-inside a block, the function can call itself by `name`. A named function (`fn name(...)`) cannot be written
+inside a block, the function can call itself by `name` (in a function, a
+name that already had a value is read as it was: `f = fn(x) = f(x) + 1`
+calls the function that `f` was). A named function (`fn name(...)`) cannot be written
 inside an expression (E001). An anonymous function is the only way to write
 a function without a name: Ruby blocks were removed in Rythme 3.0
 ([3.14](#314-functions-given-to-calls)).
@@ -2496,7 +2501,10 @@ ignored when the program is run normally, and run by `rythme test file.ry`:
 
 1. the file and the files it uses are loaded and checked;
 2. the definitions `name = ...` run, but **top-level expressions are skipped**
-   (in every file), so that a test run does not print or ask for input;
+   (in every file), so that a test run does not print or ask for input. A
+   loop, an `if` or a `match` that gives a new value to a name of the top
+   level does run, without showing what it prints: the tests see the names
+   as the program makes them;
 3. the tests run in order: those of the used files first, then those of the
    file.
 
@@ -3082,17 +3090,21 @@ print(await slow_fib(10) + 1)
 
 - `await task` and `await(task)` are the same call. A task can be awaited
   again: it gives the same result.
-- A task cannot change anything outside of it: values never change, so tasks
+- A task cannot change anything outside of it, and values never change: tasks
   need no locks and give the same results as if they ran one after the other.
+  A task sees the names of the top level as they are when it is called.
 - Each task runs in an interpreter of its own, with the program loaded
   again: its arguments and its result are copied, so they cannot be
   functions. The definitions of the program (functions, types, names given a
   value at the top level) are there; its other top-level statements (`print`
-  ...) do not run again.
+  ...) do not run again. When the program gives new values to such names, the
+  ones the task reads are copied with its arguments.
 - An error in a task stops the program at the `await` that waits for it,
   with the message of the task.
 - Where tasks cannot run elsewhere (the REPL, the playground in a browser,
-  an argument that is a function), the task runs at once, when it is called,
+  an argument that is a function, or a name of the top level that holds one
+  in a program that gives new values to its names), the task runs at once,
+  when it is called,
   and `await` gives its result: the program prints the same thing.
 - `rythme check` knows that the call of an `async fn` gives a `Task`:
   `slow_fib(10) + 1` is an error (E005) whose help says to write `await`.
@@ -4634,7 +4646,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMAND] [ARGUMENTS...]
 | `help [NAME] [--all]` | `aide`, `--help`, `-h` | a short help for a newcomer (the commands and topics to start with), with `--all` every command and topic, or the help of a topic, a built-in function or an error code |
 | `explain [CODE]` | `expliquer` | the explanation of an error or warning code; without a code, the list of codes |
 | `learn [LESSON]` | `apprendre`, `tutorial`, `tutoriel` | the course, 14 short lessons: each one shows a few lines, then asks for a few more, runs them and corrects them at once (`rythme learn 5` starts at lesson 5); without a terminal, it prints the lessons with their answers |
-| `version` | `--version`, `-V` | prints `rythme 3.0.1` |
+| `version` | `--version`, `-V` | prints `rythme 4.0.0` |
 | `version --verbose` | | also the system, the languages, the numbers of built-in functions and of codes, and the version of the JSON output |
 | `completions SHELL` | | a completion script for `bash`, `zsh`, `fish` or `powershell` (see below) |
 | `man` | | the manual page of the command, in roff: `rythme man > rythme.1` |
@@ -4829,7 +4841,7 @@ the help of the REPL; `exit`, `quit` (or `quitter`) leaves.
 A session (the inputs are shown after the prompts):
 
 ```text
-Rythme 3.0.1 — :help for help, :quit to leave
+Rythme 4.0.0 — :help for help, :quit to leave
 ry> 1 + 2
 3
 ry> name = "Ada"
@@ -5304,7 +5316,9 @@ the result remains.
   expression of the file is shown, in order, after its functions and types
   are defined, as when the file runs. With `EXPRESSION` (`rythme steps fib.ry
   "fib(5)"`), the definitions of the file are made without being shown, its
-  expressions are skipped, and only the expression is shown.
+  expressions are skipped (but for those that change a name of the top
+  level, like a loop, which run without being shown), and only the
+  expression is shown.
 - The first line is the expression as written (pipes are shown as the calls
   they make); each next line, after `→`, is the expression after one more
   step, written like `rythme fmt` writes code.

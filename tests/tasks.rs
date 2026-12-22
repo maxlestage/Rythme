@@ -85,3 +85,14 @@ fn the_formatter_keeps_async_and_await() {
     assert_eq!(r.code, 0, "{}", r.stderr);
     assert_eq!(out, "async fn double(x) = x * 2\nprint(await double(21) await(double(1)))\n");
 }
+
+#[test]
+fn a_task_sees_the_names_as_they_are_when_it_is_called() {
+    ok("total = 0\nfor x in [1 2 3] do total += x\nasync fn show() = total\nprint(await show())", "6");
+    ok("rate = 2\nasync fn scaled(x) = x * rate\nprint(await scaled(10))\nrate = 3\nprint(await scaled(10))", "20\n30");
+    // In the functions it calls too, and in values made from the ones that change.
+    ok("xs = []\nfor i in [1 2 3] do xs = push(xs i * 10)\nfirst_x = xs[0]\nfn more(n) = n + first_x\nasync fn f(n) = more(n)\nprint(await f(1))", "11");
+    ok("rate = 2\nfn helper(x) = x * rate\nasync fn a(x) = helper(x)\ntasks = []\nfor i in 1..3 do\n  tasks = push(tasks a(i))\n  rate += 1\nend\nprint(await_all(tasks))", "[2 6 12]");
+    // A function cannot be sent: the task runs at once, with the same result.
+    ok("n = 1\nadd = fn(x) = x + n\nasync fn f(x) = add(x)\nprint(await f(1))\nn = 5\nprint(await f(1))", "2\n6");
+}

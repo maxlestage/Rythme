@@ -27,7 +27,7 @@ pub const FR: Sections = Sections {
         ),
     ],
     inst_keep_title: "À jour, et à portée dans le terminal",
-    inst_keep_lead: "Rythme ne télécharge jamais rien de lui-même. Dans les versions 2.x, un programme qui fonctionne continue de fonctionner, avec la même sortie.",
+    inst_keep_lead: "Rythme ne télécharge jamais rien de lui-même. Dans les versions 4.x, un programme qui fonctionne continue de fonctionner, avec la même sortie.",
     inst_keep: [
         "dit quelle commande installe la dernière version, devinée d'après l'endroit où Rythme est installé",
         "la version, le système, les langues, les nombres de fonctions et de codes",
@@ -108,7 +108,7 @@ pub const FR: Sections = Sections {
     ref_example: "Exemple",
     ref_jump: "Aller à un groupe",
     ref_codes_title: "Codes d'erreur et d'avertissement",
-    ref_codes_lead: "Les {n} codes des messages, stables dans les versions 2.x : ce que chacun veut dire et comment corriger, comme rythme explain le donne.",
+    ref_codes_lead: "Les {n} codes des messages, stables dans les versions 4.x : ce que chacun veut dire et comment corriger, comme rythme explain le donne.",
     ref_errors: "Erreurs",
     ref_warnings: "Avertissements",
     ref_generated: "Fait à partir de Rythme {version} : les mêmes fonctions et explications que rythme help et rythme explain.",
@@ -213,8 +213,8 @@ pub const FR: Sections = Sections {
         "un programme lu sur l'entrée standard : sa sortie, ses erreurs et son code de sortie",
         "chaque test avec passed et son échec",
     ],
-    work_stable_title: "La promesse de stabilité 2.x",
-    work_stable_lead: "Rythme suit le versionnage sémantique : une mise à jour dans les versions 2.x est sûre pour du code en production et pour un cours écrit une fois.",
+    work_stable_title: "La promesse de stabilité 4.x",
+    work_stable_lead: "Rythme suit le versionnage sémantique : une mise à jour dans les versions 4.x est sûre pour du code en production et pour un cours écrit une fois.",
     work_stable: [
         "Un programme qui fonctionne continue de fonctionner, avec la même sortie et le même code de sortie.",
         "Les codes d'erreur et d'avertissement gardent leur sens ; on en ajoute, on n'en réutilise jamais.",

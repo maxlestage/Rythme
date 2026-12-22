@@ -186,3 +186,16 @@ fn doc_follows_named_modules() {
     assert!(r.stdout.contains("</a> sous le nom <code>round</code>"), "{}", r.stdout);
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn a_name_that_changes_is_documented_once() {
+    let dir = temp_dir("changes");
+    let file = dir.join("e.ry");
+    std::fs::write(&file, "## The best score.\nbest = 0\nfor x in [3 9 2] do if x > best then best = x\nbest = best * 2\nprint(best)\n")
+        .unwrap();
+    let r = rythme(&["doc", file.to_str().unwrap()]);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    assert_eq!(r.stdout.matches("### best").count(), 1, "{}", r.stdout);
+    assert!(r.stdout.contains("best = 0") && r.stdout.contains("The best score."), "{}", r.stdout);
+}

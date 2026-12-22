@@ -447,7 +447,7 @@ impl Gen {
                 self.emit2(Op::Field { dst, src, site }, span, *name_span);
             }
             Kind::Index(obj, idx) => {
-                let o = self.operand(obj);
+                let o = self.before(obj, idx);
                 let i = self.operand(idx);
                 self.emit2(Op::Index { dst, obj: o, idx: i }, span, idx.span);
             }
@@ -623,7 +623,7 @@ impl Gen {
             // `not x`: an error names `x`, as when it is evaluated.
             Kind::Unary(UnOp::Not, x) => self.cond(x, !when, out),
             Kind::Binary(op, l, r, op_span) if is_comparison(*op) => {
-                let a = self.operand(l);
+                let a = self.before(l, r);
                 let jumps = super::jumps(*op, when);
                 let at = match small_int(r) {
                     Some(n) => self.emit(Op::JumpCmpInt { op: *op, jumps, when, a, n, to: 0 }, *op_span),
@@ -667,7 +667,16 @@ impl Gen {
                     self.emit(Op::SetGlobal { g, src }, x.span);
                 }
                 Stmt::Let(p, x, span) => {
-                    let src = self.operand(x);
+                    // The value is taken apart from a register of its own when
+                    // the pattern may change the name that holds it (`[x ..xs] = xs`).
+                    let src = match x.kind {
+                        Kind::Local(slot) if self.changed.contains(&slot) => {
+                            let r = self.temp();
+                            self.emit(Op::Move { dst: r, src: slot }, x.span);
+                            r
+                        }
+                        _ => self.operand(x),
+                    };
                     let pat = self.pat(p);
                     self.emit(Op::Let { src, pat }, *span);
                 }

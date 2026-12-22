@@ -50,6 +50,7 @@ pub fn parse_with_layout(lexed: Lexed) -> Fallible<(Vec<Item>, Layout)> {
             places: Rc::clone(&places),
             if_ends: ends,
             action: None,
+            uses: Vec::new(),
         };
         match p.program() {
             Ok(items) => return Ok((items, p.layout)),
@@ -529,6 +530,8 @@ struct Parser {
     /// The place of a token that starts a statement or a result: an `if` there
     /// is an action, which may have no `else`.
     action: Option<usize>,
+    /// The names of the files used so far (`use geometry`).
+    uses: Vec<Sym>,
 }
 
 /// What the formatter needs to know of the separators of a program: where a
@@ -919,6 +922,9 @@ impl Parser {
             };
             let stmt = if let Item::Stmt(s) = &item { Some(s) } else { None };
             self.stmt_end(stmt)?;
+            if let Item::Use(u) = &item {
+                self.uses.extend(u.name.map(|(n, _)| n));
+            }
             push_item(&mut items, item)?;
         }
     }
@@ -1395,10 +1401,26 @@ impl Parser {
                     ExprKind::Call(callee, _) if matches!(callee.kind, ExprKind::Var(_)) => {
                         d.help(t!("to define a function, write `fn name(x) = ...`", "pour définir une fonction, écrivez `fn nom(x) = ...`"))
                     }
+                    // `geometry.unit = 5`.
+                    ExprKind::Field(obj, name, _) if matches!(&obj.kind, ExprKind::Var(s) if self.uses.contains(s)) => {
+                        let new = written_after(eq).unwrap_or_else(|| "value".into());
+                        d.help(t!(
+                            "`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}",
+                            "`{name}` est un nom d'un autre fichier, que seul ce fichier change : donnez la nouvelle valeur à un nom de ce fichier-ci :\n  {name} = {new}"
+                        ))
+                    }
                     // `person.age = 37`: with the names of the program when they are simple.
                     ExprKind::Field(obj, name, _) => {
-                        let (obj, value) = (written_name(&obj), written_after(eq));
-                        let (old, new) = (obj.clone().unwrap_or_else(|| "person".into()), value.unwrap_or_else(|| "value".into()));
+                        let mut new = written_after(eq).unwrap_or_else(|| "value".into());
+                        let (mut old, mut name) = (written_name(&obj), name);
+                        // `person.home.city = "Paris"`: a new `home`.
+                        if let ExprKind::Field(whole, part, _) = &obj.kind {
+                            if let Some(whole) = written_name(whole) {
+                                new = format!("{{..{whole}.{part} {name}: {new}}}");
+                                (old, name) = (Some(whole), part.clone());
+                            }
+                        }
+                        let old = old.unwrap_or_else(|| "person".into());
                         d.help(t!(
                             "a record is not changed in place: give its name a new record, the same with another `{name}`:\n  {old} = {{..{old} {name}: {new}}}",
                             "un enregistrement ne se change pas sur place : donnez à son nom un nouvel enregistrement, le même avec un autre `{name}` :\n  {old} = {{..{old} {name}: {new}}}"
@@ -1406,9 +1428,21 @@ impl Parser {
                     }
                     // `xs[0] = 5`.
                     ExprKind::Index(obj, index) => {
-                        let (old, i) =
-                            (written_name(&obj).unwrap_or_else(|| "xs".into()), written(index.span).unwrap_or_else(|| "i".into()));
-                        let new = written_after(eq).unwrap_or_else(|| "value".into());
+                        let mut new = written_after(eq).unwrap_or_else(|| "value".into());
+                        let mut i = written(index.span).unwrap_or_else(|| "i".into());
+                        let mut old = written_name(&obj);
+                        // `grid[0][1] = 9`: a new row.
+                        if let ExprKind::Index(whole, row) = &obj.kind {
+                            if let (Some(whole), Some(row)) = (written_name(whole), written(row.span)) {
+                                new = format!("set_at({whole}[{row}] {i} {new})");
+                                (old, i) = (Some(whole), row);
+                            }
+                        }
+                        // Anything else: the general form only.
+                        let (old, i, new) = match old {
+                            Some(old) => (old, i, new),
+                            None => ("xs".into(), "i".into(), "value".into()),
+                        };
                         d.help(t!(
                             "a list or a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = set_at({old} {i} {new})    for a list\n  {old} = put({old} {i} {new})       for a dict",
                             "une liste ou un dictionnaire ne se change pas sur place : donnez à son nom une nouvelle valeur, la même avec un autre élément :\n  {old} = set_at({old} {i} {new})    pour une liste\n  {old} = put({old} {i} {new})       pour un dictionnaire"
@@ -2705,6 +2739,7 @@ impl Parser {
                         places: Rc::from([]),
                         if_ends: self.if_ends,
                         action: None,
+                        uses: Vec::new(),
                     };
                     let e =
                         sub.expr().and_then(
@@ -2795,6 +2830,9 @@ impl Parser {
                 }
                 return Err(d);
             }
+            if self.at_assignment() {
+                return Err(self.assignment_in_value(kw.span));
+            }
             return Err(self.no_else(kw.span, word, unless, on_lines));
         }
         self.advance();
@@ -2813,6 +2851,9 @@ impl Parser {
                 let below = matches!(self.raw(), Tok::Newline);
                 self.skip_newlines();
                 let e = self.branch_on_line(action)?;
+                if !action && self.at_assignment() {
+                    return Err(self.assignment_in_value(kw.span));
+                }
                 if below {
                     self.layout.open_if = Some(e.span.end);
                 }
@@ -2837,12 +2878,36 @@ impl Parser {
     /// `if x > max then max = x`, `Some(v) -> total += v`.
     fn branch_on_line(&mut self, gives: bool) -> Fallible<Expr> {
         let e = self.result()?;
-        if !gives || !matches!(self.raw(), Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq) {
+        if !gives || !self.at_assignment() {
             return Ok(e);
         }
         let start = e.span;
         let s = self.assignment(e)?;
         Ok(Expr::new(ExprKind::Block(vec![s]), start.to(self.last)))
+    }
+
+    fn at_assignment(&self) -> bool {
+        matches!(self.raw(), Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq)
+    }
+
+    /// `y = if c then x = 1 else x = 2`: the value of the `if` is used, and
+    /// its branches give none.
+    fn assignment_in_value(&mut self, kw: Span) -> Box<Diagnostic> {
+        Diagnostic::error(
+            "E019",
+            t!(
+                "a branch of this `if` gives a value to a name, but the value of the `if` is used",
+                "une branche de ce `if` donne une valeur à un nom, alors que la valeur du `if` est utilisée"
+            ),
+        )
+        .at(self.toks[self.pos].span)
+        .label(t!("write a value here", "écrivez une valeur ici"))
+        .secondary(kw, t!("the value of this `if` is used", "la valeur de ce `if` est utilisée"))
+        .help(t!(
+            "give the value of the `if` to the name:\n  x = if ready then 1 else 2\nor write the `if` alone on its line:\n  if ready then x = 1 else x = 2",
+            "donnez la valeur du `if` au nom :\n  x = if ok then 1 else 2\nou écrivez le `if` seul sur sa ligne :\n  if ok then x = 1 else x = 2"
+        ))
+        .boxed()
     }
 
     /// The error of an `if` whose value is used, without its `else`.

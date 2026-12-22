@@ -129,6 +129,13 @@ impl Globals {
         self.map.insert(name, v)
     }
 
+    /// Takes the value of `name` away: it has none yet.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn remove(&mut self, name: Sym) {
+        self.stamp = new_stamp();
+        self.map.remove(&name);
+    }
+
     /// Different after every change (and for every map).
     #[inline(always)]
     pub fn stamp(&self) -> u64 {
@@ -187,6 +194,14 @@ pub struct Interp {
     pub(crate) scratch: String,
     /// Top-level names of the running file that are not defined yet.
     pending: SymMap<Span>,
+    /// Those that `name = value` gave a value to: a block of the top level
+    /// changes them (in the interactive mode, those of the earlier lines too).
+    pub(crate) values: SymMap<()>,
+    /// The same for every file run so far.
+    pub(crate) bound: SymMap<()>,
+    /// A name of the top level gets a new value somewhere in the program: a
+    /// task is then sent the values it reads (see `tasks`).
+    pub(crate) reassigns: bool,
     /// Calls that may still be made (see `set_step_limit`). A debugger keeps
     /// it at 0, so that each call goes through `call_hook`.
     pub(crate) steps_left: u64,
@@ -267,6 +282,9 @@ impl Interp {
             question_at_top: false,
             scratch: String::new(),
             pending: SymMap::default(),
+            values: SymMap::default(),
+            bound: SymMap::default(),
+            reassigns: false,
             steps_left: u64::MAX,
             debugger: None,
             watched: false,
@@ -431,6 +449,8 @@ impl Interp {
                 Item::Stmt(Stmt::Expr(e)) => {
                     if mode != Mode::Test {
                         last = Some(self.eval_top(e)?);
+                    } else if self.gives_values(e) {
+                        self.eval_quietly(e)?;
                     }
                 }
                 Item::Test(name, body, span) if mode == Mode::Test => {
@@ -445,6 +465,7 @@ impl Interp {
     /// Defines the types and functions of a module, and notes the names its
     /// top-level definitions will give (for "not defined yet").
     pub fn define_items(&mut self, items: &[Item]) {
+        self.reassigns = self.reassigns || crate::check::changes_values(items);
         let mut defined = SymMap::default();
         for item in items {
             match item {
@@ -480,15 +501,30 @@ impl Interp {
         for (s, v) in binds {
             let s = self.stored(s);
             self.pending.remove(&s);
+            self.values.insert(s, ());
+            self.bound.insert(s, ());
             self.globals.insert(s, v);
         }
         Ok(())
     }
 
+    /// Does this code of the top level (a loop, a branch) give a new value to
+    /// a name of the program?
+    pub(crate) fn gives_values(&self, e: &Expr) -> bool {
+        crate::check::gives_values(e, &|s| self.values.contains_key(&self.stored(s)))
+    }
+
+    /// Evaluates an expression outside of any function for the names it
+    /// changes only: what it writes is not shown.
+    pub(crate) fn eval_quietly(&mut self, e: &Expr) -> Fallible<()> {
+        crate::io::captured_by(|| self.eval_top(e)).0.map(|_| ())
+    }
+
     /// Evaluates an expression outside of any function.
     pub fn eval_top(&mut self, e: &Expr) -> Fallible<Value> {
         let known = |s: Sym| self.globals.contains_key(&s);
-        let code = compile::top_known(e, &self.names, self.watched, &known);
+        let values = |s: Sym| self.values.contains_key(&s);
+        let code = compile::top_known(e, &self.names, self.watched, &known, &values);
         let base = self.stack.len();
         let mut r = self.run_top(&code.code, Vec::new(), e.span, false);
         // A `?` outside of a function is not an error the debugger pauses on.
@@ -540,6 +576,10 @@ impl Interp {
     pub fn unknown_name(&self, s: Sym, scope: &Scope, span: Span) -> Box<Diagnostic> {
         let name = s.shown().name();
         if let Some(def) = self.pending.get(&s) {
+            // `total += 1` for a `total` without a value.
+            if def.file == span.file && def.start <= span.start {
+                return crate::check::no_value_yet(s, span).boxed();
+            }
             return Diagnostic::error("E003", t!("`{name}` is not defined yet", "`{name}` n'est pas encore défini"))
                 .at(span)
                 .label(t!("used here", "utilisé ici"))
@@ -973,8 +1013,26 @@ pub(crate) fn out_of_steps(span: Span) -> Box<Diagnostic> {
     )
     .at(span)
     .help(t!(
-        "does it call itself forever? Check that it always reaches a base case",
-        "s'appelle-t-il sans fin ? Vérifiez qu'il atteint toujours un cas de base"
+        "does it call itself, or repeat a `while`, forever? Check that it always reaches an end",
+        "s'appelle-t-il, ou répète-t-il un `while`, sans fin ? Vérifiez qu'il atteint toujours une fin"
+    ))
+    .boxed()
+}
+
+/// The same for a loop.
+#[inline(never)]
+pub(crate) fn endless_loop(span: Span) -> Box<Diagnostic> {
+    Diagnostic::error(
+        "",
+        t!(
+            "the program was stopped: this loop goes on for longer than allowed for this run",
+            "le programme a été arrêté : cette boucle dure plus longtemps que permis pour cette exécution"
+        ),
+    )
+    .at(span)
+    .help(t!(
+        "does something change in the loop, so that it ends? `while` repeats as long as its condition is true",
+        "quelque chose change-t-il dans la boucle, pour qu'elle s'arrête ? `while` répète tant que sa condition est vraie"
     ))
     .boxed()
 }

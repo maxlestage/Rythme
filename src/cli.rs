@@ -524,8 +524,8 @@ pub fn upgrade(args: &[String]) -> i32 {
     let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
     let (v, how) = (crate::VERSION, installed_by());
     crate::io::out(&t!(
-        "This is rythme {v} ({exe}).\nTo install the latest version, type:\n  {how}\nThe versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md\nWithin 2.x, a program that runs keeps running, with the same output.\n",
-        "Ceci est rythme {v} ({exe}).\nPour installer la dernière version, tapez :\n  {how}\nLes versions et ce qui a changé : https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md\nDans les versions 2.x, un programme qui fonctionne continue de fonctionner, avec la même sortie.\n"
+        "This is rythme {v} ({exe}).\nTo install the latest version, type:\n  {how}\nThe versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md\nWithin 4.x, a program that runs keeps running, with the same output.\n",
+        "Ceci est rythme {v} ({exe}).\nPour installer la dernière version, tapez :\n  {how}\nLes versions et ce qui a changé : https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md\nDans les versions 4.x, un programme qui fonctionne continue de fonctionner, avec la même sortie.\n"
     ));
     0
 }

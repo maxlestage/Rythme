@@ -76,7 +76,7 @@ After a change to the interpreter: `bench/run.sh` before and after.
   `help::CODES` and its translations.
 - **The checker has zero false positives.** When it is not sure, it says
   nothing: a correct program is never rejected.
-- **Stability (2.x).** No change of behavior or of existing output; only new
+- **Stability (4.x).** No change of behavior or of existing output; only new
   commands, options, functions, fields of the JSON output (version 1) and
   messages. No new keyword or syntax unless nothing simpler works.
 - **No new dependencies** unless clearly justified (the interpreter depends

@@ -780,8 +780,9 @@ impl Interp {
                 Op::Loop { to } => {
                     if self.steps_left != 0 {
                         self.steps_left -= 1;
-                    } else if !self.watched {
-                        fail!(Err(crate::interp::out_of_steps(at!())));
+                    } else if self.debugger.is_none() {
+                        // (The debugger's `print` runs without it: it always ends.)
+                        fail!(Err(crate::interp::endless_loop(at!())));
                     } else {
                         crate::debug::turn(self);
                     }

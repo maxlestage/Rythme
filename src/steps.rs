@@ -903,8 +903,6 @@ impl<'a> Stepper<'a> {
         })
     }
 
-    /// A call: the body of the function, with its arguments in place and
-    /// simplified, or the result of a built-in function.
     /// A `for` whose body changes no name, in one step: `body` (the function
     /// of its names and its body) runs for each element of `xs`, with the
     /// errors of the machine, at the places it gives them (`xs` is at
@@ -929,11 +927,19 @@ impl<'a> Stepper<'a> {
                 }
                 _ => return Err(interp::pattern_mismatch(clause.span, x)),
             };
-            self.it.call(body.clone(), args, span)?;
+            // A loop is not a function: it is not shown in the calls of an error.
+            self.it.call(body.clone(), args, span).map_err(|mut d| {
+                if d.trace_omitted == 0 {
+                    d.trace.pop();
+                }
+                d
+            })?;
         }
         Ok(Value::Unit)
     }
 
+    /// A call: the body of the function, with its arguments in place and
+    /// simplified, or the result of a built-in function.
     fn call(&mut self, f: Value, args: Vec<Value>, span: Span, depth: u32) -> Fallible<Term> {
         let Value::Func(clo) = &f else { return Ok(Term::val(self.it.call(f, args, span)?, span)) };
         // A function written in steps that change names gives its result in one step.
@@ -1294,8 +1300,8 @@ impl<'a> Stepper<'a> {
             }
         }
         // Code that changes names, or loops with `while`, runs in one step.
-        let globals = &self.it.globals;
-        if !in_function && crate::check::code_changes(e, &|s| globals.contains_key(&s), false) {
+        let it = &*self.it;
+        if !in_function && crate::check::code_changes(e, &|s| it.values.contains_key(&it.stored(s)), false) {
             let result = self.it.eval_top(e)?;
             if show {
                 let lines = self.render(&Term::val(result.clone(), e.span));
@@ -2204,7 +2210,8 @@ pub fn run_module(driver: &mut Driver, m: &Rc<Module>, opts: Options, only_last:
 
 /// Runs checked items like `Interp::exec_items` in `Mode::Run`, with the
 /// stepper, from the item `first_shown` on (the definitions before it are
-/// made by the interpreter, and the expressions before it are skipped).
+/// made by the interpreter; of the expressions before it, only those that
+/// change a name run, and nothing they write is shown).
 /// `repl`: the functions typed in earlier inputs are shown step by step too.
 /// Returns whether an expression was shown.
 pub fn run_items(it: &mut Interp, items: &[Item], opts: Options, first_shown: usize, repl: bool) -> Fallible<bool> {
@@ -2223,6 +2230,8 @@ pub fn run_items(it: &mut Interp, items: &[Item], opts: Options, first_shown: us
             if let Some(pat) = pat {
                 let v = st.it.eval_top(e)?;
                 st.it.bind_global(pat, v)?;
+            } else if st.it.gives_values(e) {
+                st.it.eval_quietly(e)?;
             }
             continue;
         }

@@ -354,6 +354,7 @@ fn def_markdown(a: &Analysis, id: DefId, def: &Def) -> String {
         DefKind::Param => {
             parts.push(code_block(def.sig.as_deref().unwrap_or(&def.name)));
             parts.push(match &def.owner {
+                _ if def.in_loop => t!("name of the `for` loop", "nom de la boucle `for`"),
                 Some(f) => t!("parameter of `{f}`", "paramètre de `{f}`"),
                 None => t!("parameter of an anonymous function", "paramètre d'une fonction anonyme"),
             });

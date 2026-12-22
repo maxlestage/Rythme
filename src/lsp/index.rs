@@ -54,6 +54,8 @@ pub struct Def {
     pub visible: (u32, u32),
     /// Written `{name}` in a record pattern: the name is also a field name.
     pub punned: bool,
+    /// A name of a `for` loop.
+    pub in_loop: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -197,6 +199,7 @@ impl Indexer<'_> {
             top,
             visible: (0, u32::MAX),
             punned: false,
+            in_loop: false,
         }
     }
 
@@ -523,7 +526,9 @@ impl Indexer<'_> {
                 }
             }
             ExprKind::Var(s) => {
-                if &*s.name() != "_" {
+                // (In `total += x`, `total` was noted where it gets its value.)
+                let noted = self.changed.contains(&e.span) && self.out.occs.iter().any(|o| o.span == e.span);
+                if &*s.name() != "_" && !noted {
                     self.reference(*s, e.span, false, false);
                 }
             }
@@ -593,7 +598,16 @@ impl Indexer<'_> {
             }
             ExprKind::For(list, body) | ExprKind::While(list, body) => {
                 self.expr(list);
+                let first = self.out.defs.len();
                 self.expr(body);
+                // The names of a `for` are written like those of a function.
+                if let ExprKind::Lambda(def) = &body.kind {
+                    let mut names = Vec::new();
+                    def.clauses.iter().flat_map(|c| &c.params).for_each(|p| p.bindings(&mut names));
+                    for d in &mut self.out.defs[first..] {
+                        d.in_loop |= names.iter().any(|(_, at)| *at == d.span);
+                    }
+                }
             }
             ExprKind::Match(subject, arms) => {
                 self.expr(subject);

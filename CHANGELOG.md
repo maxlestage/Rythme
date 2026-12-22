@@ -90,7 +90,9 @@ for a program of 3.x*).
   of the same function (or of the top level). Names that do not exist
   outside the block are still its own.
 - **`?` in the body of a `for` leaves the function the loop is in**, with
-  the `Err` or the `None`; in 3.x it only ended that turn of the loop.
+  the `Err` or the `None`; in 3.x it only ended that turn of the loop. In a
+  `for` of the top level, outside any function, `?` is now error E016: use
+  `match` or `unwrap_or`, or put the loop in a function.
 - **A function that reads an outer name and gives it a value on the same
   line is refused**: `fn f() ... score = score + 1` made a local `score` in
   3.x, and is now E011, because it looks like a change of the outer name,
@@ -99,6 +101,9 @@ for a program of 3.x*).
   `for x in xs do print(x)`, then more lines, then `end`, is now an error at
   the `end`, which explains it: start the body on the line after `do`.
   (`rythme fmt` always wrote such loops that way.)
+- **The last line of the body of a loop must do something**, like the lines
+  before it: `for x in xs do total + x`, whose value was lost in silence, is
+  now error E024 (and `for x in xs do push(ys x)` warning W008).
 - Defining a value twice is no longer E011. E011 remains for functions,
   types, constructors, fields, and names given twice in one pattern.
 
@@ -117,14 +122,21 @@ for a program of 3.x*).
 - **`rythme debug`** pauses at each turn of a loop, even when its body is on
   the line of `do`, and shows the names of the loop with those of the
   function.
+- **`rythme test`** and `rythme steps FILE EXPRESSION` also run the loops and
+  branches of the top level that change a name, without showing what they
+  print: a test sees the names as the program makes them.
+- **An `async fn`** sees the names of the top level as they are when it is
+  called, even in a program that changes them.
 - **`rythme learn`** has 14 lessons: two new ones, *Change a value* and
-  *Repeat while*.
+  *Repeat while*. A loop that never ends is stopped, with a message.
 - `rythme fmt`, the language server, the Tree-sitter grammar and the
   extensions for VS Code, Zed and Helix know `while`, `return`, `+=` and
   loops on one line. `rythme help functional`, `rythme help syntax`,
   `rythme help javascript`, `rythme help ruby`, the page for AI assistants
   (`rythme help llms`) and the explanations of E001, E011, E016, E020, E024
-  and W008 are rewritten. The help for `x++` proposes `x += 1`.
+  and W008 are rewritten. The help for `x++` proposes `x += 1`. `total += x`
+  for a `total` without a value says to give it a first one, and
+  `grid[0][1] = 9` shows how to make the new row.
 - `rythme fmt` no longer leaves a file aside when an `else` on its own line
   follows an inner `if` without `else`: it writes that `else` under the
   line of its own `if`, where it keeps its meaning.

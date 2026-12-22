@@ -1148,8 +1148,18 @@ or use `fold`, `map`, `filter`, which have no limit."#,
   fn sum([x ..rest] acc) = sum(rest acc + x)
 または制限のない `fold`、`map`、`filter` を使う。"#,
         ),
+        ("`{s}` has no value yet", "`{s}` にはまだ値がない"),
+        ("give it a first value before this line, for example:\n  {s} = 0", "この行より前で最初の値を与えよう。例：\n  {s} = 0"),
+        ("a branch of this `if` gives a value to a name, but the value of the `if` is used", "この `if` の分岐が名前に値を与えているが、`if` の値が使われている"),
+        ("write a value here", "ここには値を書く"),
+        ("the value of this `if` is used", "この `if` の値が使われている"),
+        ("give the value of the `if` to the name:\n  x = if ready then 1 else 2\nor write the `if` alone on its line:\n  if ready then x = 1 else x = 2", "`if` の値を名前に与えよう：\n  x = if ready then 1 else 2\nまたは `if` だけを 1 行に書こう：\n  if ready then x = 1 else x = 2"),
+        ("`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}", "`{name}` は別のファイルの名前で、変更できるのはそのファイルだけ。このファイルの名前に新しい値を与えよう：\n  {name} = {new}"),
+        ("the program was stopped: this loop goes on for longer than allowed for this run", "プログラムを停止した：このループは、この実行で許された長さを超えて続いている"),
+        ("does something change in the loop, so that it ends? `while` repeats as long as its condition is true", "ループが終わるように、中で何かが変わっているか？`while` は条件が正しい間くり返す"),
+        ("name of the `for` loop", "`for` ループの名前"),
         ("the program was stopped: it made more calls than allowed for this run", "プログラムを停止した：この実行で許された回数より多く呼び出しを行った"),
-        ("does it call itself forever? Check that it always reaches a base case", "自分自身を永遠に呼んでいないか？ 必ず基底ケースに到達するか確かめる"),
+        ("does it call itself, or repeat a `while`, forever? Check that it always reaches an end", "自分自身を永遠に呼んでいないか、または `while` が永遠にくり返していないか？ 必ず終わりに到達するか確かめる"),
         ("{} is not a function", "{} は関数ではない"),
         ("`{0}` is a value, not a function: write `{0}` without parentheses", "`{0}` は関数ではなく値：`{0}` は括弧なしで書く"),
         ("`..` expects {what} here, but got {}", "ここで `..` には{what}が必要だが、{} を受け取った"),
@@ -1209,7 +1219,7 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.", "`for` はリストの各値に同じことをします。`1..3` はリスト `[1 2 3]` です。複数行なら `end` で閉じます。"),
         ("show the numbers from 1 to 5, one per line", "1 から 5 までの数を 1 行に 1 つずつ表示しましょう"),
         ("Repeat while", "条件が正しい間くり返す"),
-        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.", "`while` は条件が正しい間くり返します。ループの中で何かが変わらなければ、いつまでも止まりません。"),
+        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.", "`while` は条件が正しい間くり返します。 ループの中で何かが変わらなければ、いつまでも止まりません。"),
         ("double `n` while it is less than 100, then show it", "`n` が 100 より小さい間 `n` を 2 倍にして、表示しましょう"),
         ("Write a function", "関数を書く"),
         ("`fn` gives a name to a calculation, to use it again.", "`fn` は計算に名前を付けて、何度も使えるようにします。"),
@@ -2905,8 +2915,8 @@ A loop that stops early:  take_while(list f)
 
 What stays true everywhere: a function cannot change the names of the code
 that calls it. It gives a value back, and the caller keeps it. A function
-then always gives the same result for the same arguments, which makes
-programs easy to read, test and trust:
+that only uses its arguments always gives the same result for the same ones,
+which makes programs easy to read, test and trust:
 
   fn older(person) = {..person age: person.age + 1}
   ada = older(ada)
@@ -2955,8 +2965,8 @@ Rythme では値は決して変わりません：`push(list 4)` は新しいリ�
   total = numbers |> map(fn(x) = x * x) |> sum
 
 どこでも変わらないこと：関数は、それを呼び出すコードの名前を変更できません。
-関数は値を返し、呼び出した側がそれを受け取ります。だから関数は、同じ引数に
-対していつも同じ結果を返します。プログラムは読みやすく、テストしやすく、
+関数は値を返し、呼び出した側がそれを受け取ります。引数だけを使う関数は、
+同じ引数に対していつも同じ結果を返します。だからプログラムは読みやすく、テストしやすく、
 信頼しやすくなります：
 
   fn older(person) = {..person age: person.age + 1}
@@ -2985,7 +2995,8 @@ Run them:
   rythme test                       in a project: its files with tests
 
 While testing, top-level expressions such as print(...) are not run: the
-definitions are loaded, then each test runs. A test passes if it ends without
+definitions are loaded, then each test runs. (A loop or an `if` that changes a
+name does run, without showing anything.) A test passes if it ends without
 error, and its value is not false, Err(...) or None. The summary gives the
 counts and the time; the exit code is 0 when every test passes.
 
@@ -3020,7 +3031,8 @@ same values come back on every run, and `--seed N` tries others
   rythme test                       プロジェクトでは、テストのあるファイル
 
 テスト中は、print(...) のような最上位の式は実行されません：定義が
-読み込まれ、それから各テストが実行されます。テストが成功するのは、
+読み込まれ、それから各テストが実行されます。（名前を変更するループや
+`if` は実行されますが、何も表示しません。）テストが成功するのは、
 エラーなしで終わり、その値が false、Err(...)、None でないときです。
 まとめには件数と時間が表示され、すべてのテストが成功すると終了コードは
 0 になります。
@@ -10718,13 +10730,13 @@ Tools
 To install the latest version, type:
   {how}
 The versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-Within 2.x, a program that runs keeps running, with the same output.
+Within 4.x, a program that runs keeps running, with the same output.
 "#,
             r#"これは rythme {v}（{exe}）です。
 最新版をインストールするには、次のように入力します：
   {how}
 バージョンと変更点：https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-2.x の間は、動くプログラムは同じ出力で動き続けます。
+4.x の間は、動くプログラムは同じ出力で動き続けます。
 "#,
         ),
         ("unknown shell `{s}`.", "不明なシェル `{s}`。"),
@@ -10817,7 +10829,7 @@ What is written differently
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, or each(xs f)
-  f a b                         f(a b), or f a b at the start of a line
+  f a b                         f(a b)
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
   append xs 4                   push(xs 4): a new list, xs stays as it was
@@ -10871,7 +10883,7 @@ Rythme 1 の REBOL の名前（Rythme 2.0 で削除。rythme fix が新しい名
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end、または each(xs f)
-  f a b                         f(a b)、または行頭で f a b
+  f a b                         f(a b)
   ; コメント                    # コメント
   obj/field, make object! [...] obj.field、そしてレコード
                                 {name: "Ada" age: 36}

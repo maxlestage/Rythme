@@ -341,3 +341,11 @@ fn watch_runs_the_tests_again_when_a_file_changes() {
     let _ = child.wait();
     assert!(again, "{}", seen.join("\n"));
 }
+
+#[test]
+fn tests_see_the_names_as_the_program_makes_them() {
+    let code = "total = 0\nfor x in [1 2 3] do\n  print(\"adding {x}\")\n  total += x\nend\nif total > 5 then total = total * 10\nprint(\"not run\")\ntest \"the total\" = assert_eq(total 60)\n";
+    let r = test_code(code, &[]);
+    assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
+    assert!(!r.stdout.contains("adding") && !r.stdout.contains("not run"), "{}", r.stdout);
+}

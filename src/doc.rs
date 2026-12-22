@@ -206,6 +206,7 @@ impl Docs {
             tests: Vec::new(),
         };
         let mut used = Vec::new();
+        let mut given = std::collections::HashSet::new();
         for item in &items {
             match item {
                 Item::Type(t) => {
@@ -228,6 +229,10 @@ impl Docs {
                 }
                 Item::Stmt(Stmt::Let(p, e)) => {
                     let PatKind::Bind(s) = &p.kind else { continue };
+                    // A new value for a name that has one defines nothing.
+                    if !given.insert(*s) {
+                        continue;
+                    }
                     let name = s.name().to_string();
                     if name.starts_with('_') {
                         continue;

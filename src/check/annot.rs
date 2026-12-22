@@ -554,6 +554,24 @@ impl Checker<'_> {
         self.report(d);
     }
 
+    /// The same for `return value`, at `at`.
+    pub(super) fn written_return(&mut self, def: &FnDef, at: Span, t: &Ty) {
+        let Some(ret) = def.ret_type() else { return };
+        let wt = self.written(ret, &Vars::new(), None);
+        if !conflicts(t, &wt) {
+            return;
+        }
+        let (f, what, w) = (def.name.map_or_else(|| "fn".to_string(), |n| n.to_string()), self.shown(None, t), ret.to_string());
+        let d = Diagnostic::error(
+            "E027",
+            t!("`{f}` is written to give `{w}`, but gives {what}", "`{f}` est écrite pour donner `{w}`, mais donne {what}"),
+        )
+        .at(at)
+        .label(t!("not `{w}`", "pas `{w}`"))
+        .secondary(ret.span, t!("the type written for the result of `{f}`", "le type écrit pour le résultat de `{f}`"));
+        self.report(d.help(number_help(t, &wt).unwrap_or_else(written_help)));
+    }
+
     /// What `?` may give back from a function with a written result type: it must fit.
     pub(super) fn written_early(&mut self, def: &FnDef, early: &Ty) {
         let Some(ret) = def.ret_type() else { return };

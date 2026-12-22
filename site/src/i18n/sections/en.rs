@@ -27,7 +27,7 @@ pub const EN: Sections = Sections {
         ),
     ],
     inst_keep_title: "Up to date, and at hand in the shell",
-    inst_keep_lead: "Rythme never downloads anything by itself. Within 2.x, a program that runs keeps running, with the same output.",
+    inst_keep_lead: "Rythme never downloads anything by itself. Within 4.x, a program that runs keeps running, with the same output.",
     inst_keep: [
         "says which command installs the latest version, guessed from where Rythme is installed",
         "the version, the system, the languages, the numbers of functions and codes",
@@ -108,7 +108,7 @@ pub const EN: Sections = Sections {
     ref_example: "Example",
     ref_jump: "Jump to a group",
     ref_codes_title: "Error and warning codes",
-    ref_codes_lead: "The {n} codes of the messages, stable within 2.x: what each one means and how to fix it, as rythme explain gives it.",
+    ref_codes_lead: "The {n} codes of the messages, stable within 4.x: what each one means and how to fix it, as rythme explain gives it.",
     ref_errors: "Errors",
     ref_warnings: "Warnings",
     ref_generated: "Generated from Rythme {version}: the same functions and explanations as rythme help and rythme explain.",
@@ -210,8 +210,8 @@ pub const EN: Sections = Sections {
         "a program read from the standard input: its output, its errors and its exit code",
         "each test with passed and its failure",
     ],
-    work_stable_title: "The 2.x stability promise",
-    work_stable_lead: "Rythme follows semantic versioning: an update within 2.x is safe for code in production and for a course written once.",
+    work_stable_title: "The 4.x stability promise",
+    work_stable_lead: "Rythme follows semantic versioning: an update within 4.x is safe for code in production and for a course written once.",
     work_stable: [
         "A program that runs keeps running, with the same output and the same exit code.",
         "Error and warning codes keep their meaning; new ones are added, never reused.",

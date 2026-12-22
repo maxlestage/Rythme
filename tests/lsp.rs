@@ -825,6 +825,15 @@ fn a_name_that_changes_is_one_name() {
     assert_eq!(range(&d), (0, 0, 0, 5), "{d}");
     let d = lsp.at("textDocument/definition", u, 10, 3);
     assert_eq!(range(&d), (5, 2, 5, 5), "{d}");
+    // `total += x` is one use of the name, not two.
+    let refs = lsp.request(
+        "textDocument/references",
+        &format!(r#"{{"textDocument":{{"uri":{}}},"position":{{"line":0,"character":1}},"context":{{"includeDeclaration":true}}}}"#, s(u)),
+    );
+    assert_eq!(refs.get_path(&["result"]).as_array().len(), 5, "{refs}");
+    // The name of a loop is not a parameter.
+    let h = hover_text(&lsp.at("textDocument/hover", u, 6, 6));
+    assert!(h.contains("name of the `for` loop"), "{h}");
     // The words of the loops are explained, and `while` has its snippet.
     let h = hover_text(&lsp.at("textDocument/hover", u, 9, 3));
     assert!(h.contains("**while**") && h.contains("keyword"), "{h}");

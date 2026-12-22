@@ -1146,8 +1146,18 @@ Sonst mach den rekursiven Aufruf zum allerletzten Schritt der Funktion
   fn sum([x ..rest] acc) = sum(rest acc + x)
 oder verwende `fold`, `map`, `filter`, die keine Grenze haben."#,
         ),
+        ("`{s}` has no value yet", "`{s}` hat noch keinen Wert"),
+        ("give it a first value before this line, for example:\n  {s} = 0", "gib ihm vor dieser Zeile einen ersten Wert, zum Beispiel:\n  {s} = 0"),
+        ("a branch of this `if` gives a value to a name, but the value of the `if` is used", "ein Zweig dieses `if` gibt einem Namen einen Wert, aber der Wert des `if` wird benutzt"),
+        ("write a value here", "schreib hier einen Wert"),
+        ("the value of this `if` is used", "der Wert dieses `if` wird benutzt"),
+        ("give the value of the `if` to the name:\n  x = if ready then 1 else 2\nor write the `if` alone on its line:\n  if ready then x = 1 else x = 2", "gib dem Namen den Wert des `if`:\n  x = if ready then 1 else 2\noder schreib das `if` allein auf seine Zeile:\n  if ready then x = 1 else x = 2"),
+        ("`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}", "`{name}` ist ein Name einer anderen Datei, den nur diese Datei ändert: gib den neuen Wert einem Namen dieser Datei hier:\n  {name} = {new}"),
+        ("the program was stopped: this loop goes on for longer than allowed for this run", "das Programm wurde angehalten: diese Schleife läuft länger, als für diesen Lauf erlaubt ist"),
+        ("does something change in the loop, so that it ends? `while` repeats as long as its condition is true", "ändert sich etwas in der Schleife, damit sie endet? `while` wiederholt, solange seine Bedingung wahr ist"),
+        ("name of the `for` loop", "Name der `for`-Schleife"),
         ("the program was stopped: it made more calls than allowed for this run", "das Programm wurde angehalten: es hat mehr Aufrufe gemacht, als für diesen Lauf erlaubt sind"),
-        ("does it call itself forever? Check that it always reaches a base case", "ruft es sich endlos selbst auf? Prüfe, ob es immer einen Basisfall erreicht"),
+        ("does it call itself, or repeat a `while`, forever? Check that it always reaches an end", "ruft es sich endlos selbst auf, oder endet ein `while` nie? Prüfe, ob es immer ein Ende erreicht"),
         ("{} is not a function", "{} ist keine Funktion"),
         ("`{0}` is a value, not a function: write `{0}` without parentheses", "`{0}` ist ein Wert, keine Funktion: schreib `{0}` ohne Klammern"),
         ("`..` expects {what} here, but got {}", "`..` erwartet hier {what}, erhalten: {}"),
@@ -2890,8 +2900,8 @@ A loop that stops early:  take_while(list f)
 
 What stays true everywhere: a function cannot change the names of the code
 that calls it. It gives a value back, and the caller keeps it. A function
-then always gives the same result for the same arguments, which makes
-programs easy to read, test and trust:
+that only uses its arguments always gives the same result for the same ones,
+which makes programs easy to read, test and trust:
 
   fn older(person) = {..person age: person.age + 1}
   ada = older(ada)
@@ -2941,8 +2951,8 @@ Eine Schleife, die früh aufhört:   take_while(list f)
 
 Was überall wahr bleibt: eine Funktion kann die Namen des Codes, der sie
 aufruft, nicht ändern. Sie gibt einen Wert zurück, und der Aufrufer behält
-ihn. Eine Funktion liefert dann für dieselben Argumente immer dasselbe
-Ergebnis, und das macht Programme leicht zu lesen, zu testen und zu verstehen:
+ihn. Eine Funktion, die nur ihre Argumente benutzt, liefert für dieselben immer
+dasselbe Ergebnis, und das macht Programme leicht zu lesen, zu testen und zu verstehen:
 
   fn older(person) = {..person age: person.age + 1}
   ada = older(ada)
@@ -2970,7 +2980,8 @@ Run them:
   rythme test                       in a project: its files with tests
 
 While testing, top-level expressions such as print(...) are not run: the
-definitions are loaded, then each test runs. A test passes if it ends without
+definitions are loaded, then each test runs. (A loop or an `if` that changes a
+name does run, without showing anything.) A test passes if it ends without
 error, and its value is not false, Err(...) or None. The summary gives the
 counts and the time; the exit code is 0 when every test passes.
 
@@ -3005,7 +3016,9 @@ Ausführen:
   rythme test                       in einem Projekt: seine Dateien mit Tests
 
 Beim Testen werden Ausdrücke auf oberster Ebene wie print(...) nicht ausgeführt:
-die Definitionen werden geladen, dann läuft jeder Test. Ein Test besteht, wenn
+die Definitionen werden geladen, dann läuft jeder Test. (Eine Schleife oder ein
+`if`, das einen Namen ändert, läuft doch, ohne etwas zu zeigen.) Ein Test
+besteht, wenn
 er ohne Fehler endet und sein Wert nicht false, Err(...) oder None ist. Die
 Zusammenfassung zeigt die Anzahlen und die Zeit; der Exit-Code ist 0, wenn
 alle Tests bestehen.
@@ -10974,12 +10987,12 @@ Werkzeuge
 To install the latest version, type:
   {how}
 The versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-Within 2.x, a program that runs keeps running, with the same output.
+Within 4.x, a program that runs keeps running, with the same output.
 "#, r#"Das ist rythme {v} ({exe}).
 Um die neueste Version zu installieren, gib ein:
   {how}
 Die Versionen und was sich geändert hat: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-In den Versionen 2.x läuft ein Programm, das läuft, weiter, mit derselben Ausgabe.
+In den Versionen 4.x läuft ein Programm, das läuft, weiter, mit derselben Ausgabe.
 "#),
         ("unknown shell `{s}`.", "unbekannte Shell `{s}`."),
         ("which shell?", "welche Shell?"),
@@ -11065,7 +11078,7 @@ What is written differently
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, or each(xs f)
-  f a b                         f(a b), or f a b at the start of a line
+  f a b                         f(a b)
   ; a comment                   # a comment
   obj/field, make object! [...] obj.field, and records {name: "Ada" age: 36}
   append xs 4                   push(xs 4): a new list, xs stays as it was
@@ -11122,7 +11135,7 @@ Was anders geschrieben wird
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, oder each(xs f)
-  f a b                         f(a b), oder f a b am Anfang einer Zeile
+  f a b                         f(a b)
   ; ein Kommentar               # ein Kommentar
   obj/feld, make object! [...]  obj.feld, und Records {name: "Ada" alter: 36}
   append xs 4                   push(xs 4): eine neue Liste, xs bleibt

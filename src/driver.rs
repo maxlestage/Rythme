@@ -547,6 +547,9 @@ impl Driver {
         if let Some(p) = &m.path {
             self.executed.insert((p.clone(), m.ns));
         }
+        if !self.repl {
+            self.interp.values.clear();
+        }
         self.interp.names = self.names_of(m);
         let interp = &self.interp;
         crate::help::note_types(&m.items, |s| interp.stored(s));
@@ -560,7 +563,11 @@ impl Driver {
         crate::io::capture();
         let done = self.prepare(m, Mode::Run).and_then(|()| {
             self.interp.define_items(&m.items);
-            for item in &m.items {
+            // When a name of the program changes, each task comes with the
+            // values it reads (see `tasks`): those of the end of the file
+            // would not be the right ones.
+            let items: &[Item] = if self.interp.reassigns { &[] } else { &m.items };
+            for item in items {
                 if let Item::Stmt(Stmt::Let(pat, e)) = item {
                     let bound = self.interp.eval_top(e).and_then(|v| self.interp.bind_global(pat, v));
                     if let Err(d) = bound {

@@ -1,14 +1,16 @@
 //! `async fn` and `await`: tasks that run at the same time as the program.
 //!
 //! Calling an `async fn` starts it and gives a `Task` at once; `await task`
-//! waits for its result. Rythme values never change and functions have no
-//! hidden state, so tasks can run on other threads without any lock: each
-//! worker thread has an interpreter of its own, with the program loaded, and
-//! tasks send it their arguments and get their results back as copies.
+//! waits for its result. Rythme values never change and a function changes
+//! nothing outside of it, so tasks can run on other threads without any
+//! lock: each worker thread has an interpreter of its own, with the program
+//! loaded, and tasks send it their arguments and get their results back as
+//! copies. When the program gives new values to names of its top level, a
+//! task also comes with those its code reads, as they are when it is called.
 //!
 //! Where threads are not available (WebAssembly, the REPL, a worker running
-//! a task, arguments that are functions), the task runs at once, on the
-//! calling thread: the result is the same, only the waiting changes.
+//! a task) or a value cannot be sent (a function), the task runs at once, on
+//! the calling thread: the result is the same, only the waiting changes.
 
 // In WebAssembly there are no threads: tasks run when they are called, and
 // what sends them elsewhere is not used.
@@ -197,8 +199,10 @@ fn spawn(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     #[cfg(not(target_arch = "wasm32"))]
     if !IN_WORKER.with(Cell::get) {
         if let Some(sent) = args.iter().map(plain).collect::<Option<Vec<_>>>() {
-            if let Some(rx) = pool::submit(&name.name(), sent) {
-                return Ok(new_task(State::Running(rx)));
+            if let Some(values) = values_read(it, name) {
+                if let Some(rx) = pool::submit(&name.name(), sent, values) {
+                    return Ok(new_task(State::Running(rx)));
+                }
             }
         }
     }
@@ -208,6 +212,42 @@ fn spawn(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
         Ok(v) => Ok(new_task(State::Done(v))),
         Err(d) => Ok(new_task(State::Failed(failure(&d)))),
     }
+}
+
+/// The values of the top level that the body of the task `name` may read, in
+/// the functions it calls too, as they are now (`None`: no value yet), when
+/// the program changes some; `None` when one of them cannot be sent.
+#[cfg(not(target_arch = "wasm32"))]
+fn values_read(it: &Interp, name: Sym) -> Option<Vec<(String, Option<Plain>)>> {
+    use crate::compile::FnCode;
+    fn names(code: &FnCode, out: &mut Vec<Sym>) {
+        out.extend(code.chunk.globals.iter().map(|g| g.name));
+        code.chunk.lambdas.iter().for_each(|(_, c)| names(c, out));
+        code.chunk.groups.iter().flat_map(|g| g.group.iter()).for_each(|f| names(&f.code, out));
+    }
+    let mut values = Vec::new();
+    if !it.reassigns {
+        // The workers have the same values: each is given once.
+        return Some(values);
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut todo = vec![name];
+    while let Some(s) = todo.pop() {
+        if !seen.insert(s) {
+            continue;
+        }
+        if it.bound.contains_key(&s) {
+            let sent = it.globals.get(&s).map(plain)?;
+            values.push((s.name().to_string(), Some(sent?)));
+        } else if let Some(Value::Func(f)) = it.globals.get(&s) {
+            names(&f.code, &mut todo);
+            // The body of an `async fn`, which its code calls by a text.
+            todo.extend(Some(body_name(s)).filter(|b| it.globals.contains_key(b)));
+        } else if !it.globals.contains_key(&s) {
+            values.push((s.name().to_string(), None));
+        }
+    }
+    Some(values)
 }
 
 fn failure(d: &Diagnostic) -> Failure {
@@ -347,6 +387,8 @@ mod pool {
     struct Job {
         name: String,
         args: Vec<Plain>,
+        /// See `values_read`.
+        values: Vec<(String, Option<Plain>)>,
         reply: Sender<Result<Plain, Failure>>,
     }
 
@@ -360,7 +402,7 @@ mod pool {
 
     /// Sends a task to the workers of this thread's program (started the first
     /// time); `None` when there is no program to load (the REPL...).
-    pub(super) fn submit(name: &str, args: Vec<Plain>) -> Option<Receiver<Result<Plain, Failure>>> {
+    pub(super) fn submit(name: &str, args: Vec<Plain>, values: Vec<(String, Option<Plain>)>) -> Option<Receiver<Result<Plain, Failure>>> {
         let tx = POOL.with(|p| {
             let mut p = p.borrow_mut();
             if p.is_none() {
@@ -369,7 +411,7 @@ mod pool {
             p.clone()
         })?;
         let (reply, rx) = channel();
-        tx.send(Job { name: name.to_string(), args, reply }).ok()?;
+        tx.send(Job { name: name.to_string(), args, values, reply }).ok()?;
         Some(rx)
     }
 
@@ -420,13 +462,24 @@ mod pool {
                     shown: String::new(),
                 })
             } else {
-                run(&mut driver.interp, &job.name, job.args)
+                run(&mut driver.interp, &job.name, job.args, job.values)
             };
             let _ = job.reply.send(result);
         }
     }
 
-    fn run(it: &mut Interp, name: &str, args: Vec<Plain>) -> Result<Plain, Failure> {
+    fn run(it: &mut Interp, name: &str, args: Vec<Plain>, values: Vec<(String, Option<Plain>)>) -> Result<Plain, Failure> {
+        // The names of the top level, as they were where the task was called.
+        for (name, v) in values {
+            let name = Sym::new(&name);
+            match v {
+                Some(v) => {
+                    let v = value(it, v);
+                    it.globals.insert(name, v);
+                }
+                None => it.globals.remove(name),
+            }
+        }
         let body = it.globals.get(&Sym::new(name)).cloned().unwrap_or(Value::Unit);
         let args = args.into_iter().map(|a| value(it, a)).collect();
         match it.call(body, args, Span::default()) {

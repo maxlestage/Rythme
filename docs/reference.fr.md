@@ -1571,7 +1571,9 @@ est une expression.
 - Une instruction-expression qui n'est pas la dernière doit avoir un effet :
   elle doit appeler une fonction, utiliser `?` ou `return`, boucler, ou
   donner une nouvelle valeur à un nom du code qui l'entoure. Sinon sa valeur
-  serait perdue, et c'est l'erreur E024.
+  serait perdue, et c'est l'erreur E024. Dans le corps d'une boucle, dont
+  rien n'utilise la valeur, c'est vrai aussi de la dernière :
+  `for x in xs do total + x` est une erreur.
 - `do ... end` est une expression : un bloc écrit partout où une valeur est
   attendue. Il ouvre une nouvelle portée (voir
   [4.3](#43-portées-et-masquage)). Il peut tenir sur une ligne :
@@ -1609,12 +1611,16 @@ end
 
 Une fonction anonyme est une valeur. Ses paramètres sont des motifs, comme
 ceux des fonctions nommées. Elle peut utiliser les noms visibles là où elle
-est écrite (c'est une **fermeture** ; comme les valeurs ne changent jamais,
-elle les garde simplement). Le corps de la forme sur une ligne s'étend aussi
+est écrite (c'est une **fermeture**) : créée dans une fonction, elle garde les
+valeurs qu'avaient les noms de cette fonction à ce moment-là ; les noms du
+premier niveau sont lus quand elle s'exécute
+([4.2](#42-donner-une-nouvelle-valeur-à-un-nom)). Le corps de la forme sur une ligne s'étend aussi
 loin que possible vers la droite. Une fonction anonyme n'a qu'une définition
 et pas de garde : utilisez `match` à l'intérieur pour choisir entre des cas.
 Quand elle est définie par `nom = fn(...) ...`, au premier niveau ou dans un
-bloc, la fonction peut s'appeler elle-même par `nom`. Une fonction nommée
+bloc, la fonction peut s'appeler elle-même par `nom` (dans une fonction, un
+nom qui avait déjà une valeur est lu tel qu'il était : `f = fn(x) = f(x) + 1`
+appelle la fonction que `f` était). Une fonction nommée
 (`fn nom(...)`) ne peut pas s'écrire à l'intérieur d'une expression (E001).
 Une fonction anonyme est la seule façon d'écrire une fonction sans nom : les
 blocs de Ruby ont été retirés dans Rythme 3.0
@@ -2600,7 +2606,10 @@ Ils sont ignorés quand le programme est lancé normalement, et exécutés par
 1. le fichier et les fichiers qu'il utilise sont chargés et vérifiés ;
 2. les définitions `nom = ...` s'exécutent, mais **les expressions du premier
    niveau sont sautées** (dans tous les fichiers), pour qu'un passage de tests
-   n'affiche rien et ne demande rien ;
+   n'affiche rien et ne demande rien. Une boucle, un `if` ou un `match` qui
+   donne une nouvelle valeur à un nom du premier niveau s'exécute, sans
+   montrer ce qu'il affiche : les tests voient les noms tels que le programme
+   les fait ;
 3. les tests s'exécutent dans l'ordre : ceux des fichiers utilisés d'abord,
    puis ceux du fichier.
 
@@ -3207,18 +3216,23 @@ print(await fib_lent(10) + 1)
 
 - `await tache` et `await(tache)` sont le même appel. Une tâche peut être
   attendue à nouveau : elle donne le même résultat.
-- Une tâche ne peut rien changer en dehors d'elle : les valeurs ne changent
-  jamais, donc les tâches n'ont besoin d'aucun verrou et donnent les mêmes
-  résultats que si elles tournaient l'une après l'autre.
+- Une tâche ne peut rien changer en dehors d'elle, et les valeurs ne changent
+  jamais : les tâches n'ont besoin d'aucun verrou et donnent les mêmes
+  résultats que si elles tournaient l'une après l'autre. Une tâche voit les
+  noms du premier niveau tels qu'ils sont quand on l'appelle.
 - Chaque tâche tourne dans un interpréteur à elle, avec le programme chargé
   à nouveau : ses arguments et son résultat sont copiés, ils ne peuvent donc
   pas être des fonctions. Les définitions du programme (fonctions, types, noms
   qui reçoivent une valeur au premier niveau) y sont ; ses autres
   instructions du premier niveau (`print`...) ne sont pas exécutées à nouveau.
+  Quand le programme donne de nouvelles valeurs à de tels noms, celles que la
+  tâche lit sont copiées avec ses arguments.
 - Une erreur dans une tâche arrête le programme au `await` qui l'attend, avec
   le message de la tâche.
 - Là où les tâches ne peuvent pas tourner ailleurs (le REPL, le playground
-  dans un navigateur, un argument qui est une fonction), la tâche tourne tout
+  dans un navigateur, un argument qui est une fonction, ou un nom du premier
+  niveau qui en contient une dans un programme qui donne de nouvelles valeurs
+  à ses noms), la tâche tourne tout
   de suite, quand on l'appelle, et `await` donne son résultat : le programme
   affiche la même chose.
 - `rythme check` sait que l'appel d'une `async fn` donne une `Task` :
@@ -4832,7 +4846,7 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
-| `version` | `--version`, `-V` | affiche `rythme 3.0.1` |
+| `version` | `--version`, `-V` | affiche `rythme 4.0.0` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -5035,7 +5049,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 3.0.1 — :help pour l'aide, :quit pour quitter
+Rythme 4.0.0 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"
@@ -5528,8 +5542,9 @@ paramètres, jusqu'à ce qu'il ne reste que le résultat.
   principal du fichier est montrée, dans l'ordre, après la définition de ses
   fonctions et de ses types, comme quand le fichier s'exécute. Avec
   `EXPRESSION` (`rythme etapes fib.ry "fib(5)"`), les définitions du fichier
-  sont faites sans être montrées, ses expressions sont sautées, et seule
-  l'expression est montrée.
+  sont faites sans être montrées, ses expressions sont sautées (sauf
+  celles qui changent un nom du premier niveau, comme une boucle, qui
+  s'exécutent sans être montrées), et seule l'expression est montrée.
 - La première ligne est l'expression telle qu'elle est écrite (les pipes sont
   montrés comme les appels qu'ils font) ; chaque ligne suivante, après `→`,
   est l'expression après une étape de plus, écrite comme `rythme fmt` écrit

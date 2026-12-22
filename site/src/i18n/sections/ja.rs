@@ -27,7 +27,7 @@ pub const JA: Sections = Sections {
         ),
     ],
     inst_keep_title: "最新に保ち、シェルで手軽に",
-    inst_keep_lead: "Rythme は自分から何かをダウンロードすることはありません。2.x の間、動いているプログラムは同じ出力のまま動き続けます。",
+    inst_keep_lead: "Rythme は自分から何かをダウンロードすることはありません。4.x の間、動いているプログラムは同じ出力のまま動き続けます。",
     inst_keep: [
         "Rythme のインストール場所から推測して、最新版をインストールするコマンドを教えます",
         "バージョン、システム、言語、関数とコードの数",
@@ -108,7 +108,7 @@ pub const JA: Sections = Sections {
     ref_example: "例",
     ref_jump: "グループへ移動",
     ref_codes_title: "エラーと警告のコード",
-    ref_codes_lead: "メッセージの {n} 個のコードは 2.x の間変わりません。それぞれの意味と直し方を、rythme explain と同じように示します。",
+    ref_codes_lead: "メッセージの {n} 個のコードは 4.x の間変わりません。それぞれの意味と直し方を、rythme explain と同じように示します。",
     ref_errors: "エラー",
     ref_warnings: "警告",
     ref_generated: "Rythme {version} から生成：rythme help と rythme explain と同じ関数と説明です。",
@@ -213,8 +213,8 @@ pub const JA: Sections = Sections {
         "標準入力から読んだプログラム：その出力、エラー、終了コード",
         "passed と失敗内容付きの各テスト",
     ],
-    work_stable_title: "2.x の安定性の約束",
-    work_stable_lead: "Rythme はセマンティックバージョニングに従います。2.x 内の更新は、本番のコードにも、一度書いた授業にも安全です。",
+    work_stable_title: "4.x の安定性の約束",
+    work_stable_lead: "Rythme はセマンティックバージョニングに従います。4.x 内の更新は、本番のコードにも、一度書いた授業にも安全です。",
     work_stable: [
         "動いているプログラムは、同じ出力と同じ終了コードのまま動き続けます。",
         "エラーと警告のコードは意味を保ちます。新しいコードは追加されますが、再利用はされません。",

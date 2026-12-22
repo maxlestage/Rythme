@@ -142,6 +142,14 @@ fn loops_pause_at_each_turn() {
 }
 
 #[test]
+fn a_loop_typed_in_the_debugger_ends() {
+    let (out, code) =
+        session("en", &[("main.ry", "x = 1\nprint(x)\n")], "break 2\nrun\nprint while x < 3 do x += 1\nprint x\ncontinue\nquit\n");
+    assert_eq!(code, 0, "{out}");
+    has(&out, &["this loop goes on for longer than allowed for this run", "(debug) print x\n1\n"]);
+}
+
+#[test]
 fn an_error_pauses_where_it_happens() {
     let main = "fn ratio(a b)\n  half = b // 2\n  a / (b - half * 2)\nend\nprint(ratio(10 4))\n";
     let (out, code) = session("en", &[("main.ry", main)], "run\nwhere\nlocals\nprint b % 2\ncontinue\nquit\n");

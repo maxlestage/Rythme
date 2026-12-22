@@ -24,7 +24,7 @@ mod annot;
 mod assign;
 mod needs;
 
-pub use assign::{code_changes, fn_changes};
+pub use assign::{changes_values, code_changes, fn_changes, gives_values};
 
 /// The names, in the `name = value` written inside functions, blocks and
 /// loops, that get a new value there, not their first one.
@@ -463,6 +463,18 @@ enum Res {
     Unknown,
 }
 
+/// A function, or a test, being checked.
+struct Running {
+    /// What it may give before its last line, with `return` or `?`.
+    early: Ty,
+    /// What its `?` may give.
+    tries: Ty,
+    /// What each `return` gives, and where.
+    returns: Vec<(Span, Ty)>,
+    /// Where its names start in `scopes`.
+    scope: usize,
+}
+
 struct Checker<'a> {
     know: &'a Knowledge,
     own: HashMap<Sym, GlobalInfo>,
@@ -488,8 +500,10 @@ struct Checker<'a> {
     gtypes: HashMap<Sym, Ty>,
     /// The definitions of the top-level functions of this module.
     fn_defs: HashMap<Sym, Rc<FnDef>>,
-    /// For each function being checked, what its `?` may return early.
-    early: Vec<Ty>,
+    /// The functions (and tests) being checked, innermost last.
+    running: Vec<Running>,
+    /// The names that the `name = value` being checked gives.
+    giving: Vec<Sym>,
     /// For each block being checked, the functions and names it defines, to
     /// explain a name used before the line that defines it.
     block_defs: Vec<Vec<(Sym, Span, bool)>>,
@@ -589,7 +603,8 @@ impl<'a> Checker<'a> {
             record_fields: HashSet::new(),
             gtypes: HashMap::new(),
             fn_defs: HashMap::new(),
-            early: Vec::new(),
+            running: Vec::new(),
+            giving: Vec::new(),
             block_defs: Vec::new(),
             may_fail: false,
             folds: 0,
@@ -858,7 +873,7 @@ impl<'a> Checker<'a> {
                 }
                 Item::Test(_, body, span) => {
                     self.fn_depth += 1;
-                    self.early.push(Ty::Never);
+                    self.enter();
                     self.scopes.push(Vec::new());
                     self.may_fail = false;
                     let t = match &body.kind {
@@ -866,9 +881,10 @@ impl<'a> Checker<'a> {
                         _ => self.expr(body),
                     };
                     self.pop_scope();
-                    self.early.pop();
+                    // A `return false` makes it fail too.
+                    let early = self.running.pop().expect("the test").early;
                     self.fn_depth -= 1;
-                    self.test_checks_something(body, &t, *span);
+                    self.test_checks_something(body, &t.join(&early), *span);
                 }
                 Item::Type(_) | Item::Use(..) => {}
             }
@@ -889,8 +905,30 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn top_let(&mut self, p: &Pattern, e: &Expr) {
+    /// The value of `pattern = value`, before the names of the pattern have it.
+    fn given(&mut self, p: &Pattern, e: &Expr) -> Ty {
+        let mut names = Vec::new();
+        p.bindings(&mut names);
+        let around = std::mem::replace(&mut self.giving, names.iter().map(|(s, _)| *s).collect());
         let t = self.expr(e);
+        // Read without a value (said there): not also "never used".
+        for (s, at) in names {
+            if !self.giving.contains(&s) {
+                self.assigned.refused.insert(at);
+            }
+        }
+        self.giving = around;
+        t
+    }
+
+    /// `total += x` for a `total` without a value: it needs a first one.
+    fn no_value_yet(&mut self, s: Sym, span: Span) {
+        self.giving.retain(|n| *n != s);
+        self.diags.push(no_value_yet(s, span));
+    }
+
+    fn top_let(&mut self, p: &Pattern, e: &Expr) {
+        let t = self.given(p, e);
         let t = self.written_value(p, e, &t);
         self.pattern(p);
         self.let_pattern(p, e, &t);
@@ -920,7 +958,7 @@ impl<'a> Checker<'a> {
             Diagnostic::warning("W008", t!("the result of `{name}` is lost", "le résultat de `{name}` est perdu"))
                 .at(span)
                 .label(t!("this value is lost", "cette valeur est perdue"))
-                .help(match changed_name(e) {
+                .help(match changed_name(e).filter(|(name, _)| self.can_change(*name)) {
                     // `push(xs 4)`: `xs = push(xs 4)`.
                     Some((name, call)) => t!(
                         "`{sig}` gives a new value, and changes nothing: `{name}` stays as it is.\nTo change `{name}`, give it the new value:\n  {name} = {call}",
@@ -1123,6 +1161,10 @@ impl<'a> Checker<'a> {
         }
         if let Some(g) = self.own.get(&s) {
             if g.kind == GKind::Value && self.fn_depth == 0 && !self.defined.contains(&s) && !self.repl {
+                if g.span.is_some_and(|def| def.file == span.file && def.start <= span.start) {
+                    self.no_value_yet(s, span);
+                    return (Res::Unknown, Ty::Never);
+                }
                 let mut d = Diagnostic::error("E003", t!("`{s}` is used before being defined", "`{s}` est utilisé avant d'être défini"))
                     .at(span)
                     .label(t!("used here", "utilisé ici"));
@@ -1300,6 +1342,10 @@ impl<'a> Checker<'a> {
         }
         // Defined further down in a block around it: say so first.
         let later = self.block_defs.iter().rev().flatten().find(|(n, at, _)| *n == s && at.start > span.start).copied();
+        if later.is_none() && self.giving.contains(&s) {
+            self.no_value_yet(s, span);
+            return;
+        }
         // Defined by a file used with a name, or by another file of the folder.
         let mut modules: Vec<(&Sym, &ModuleMeta)> = self.know.modules.iter().filter(|(_, m)| m.names.contains(&s)).collect();
         modules.sort_by_key(|(n, _)| n.name());
@@ -1374,7 +1420,7 @@ impl<'a> Checker<'a> {
         // Checked again with the arguments of a call: only the definitions that match them speak.
         let quiet = self.take_quiet();
         self.fn_depth += 1;
-        self.early.push(Ty::Never);
+        self.enter();
         self.need_enter(def.arity);
         let mut ret = Ty::Never;
         let mut catch_all: Option<Span> = None;
@@ -1543,9 +1589,12 @@ impl<'a> Checker<'a> {
                 );
             }
         }
-        let early = self.early.pop().unwrap_or(Ty::Never);
+        let Running { early, tries, returns, .. } = self.running.pop().expect("the function");
         if speaks {
-            self.written_early(def, &early);
+            self.written_early(def, &tries);
+            for (at, t) in &returns {
+                self.written_return(def, *at, t);
+            }
         }
         self.fn_depth -= 1;
         self.need_leave(def);
@@ -1599,7 +1648,7 @@ impl<'a> Checker<'a> {
                             self.set_local_type(*name, p.span, t);
                         }
                     } else {
-                        let t = self.expr(e);
+                        let t = self.given(p, e);
                         stops |= t == Ty::Never;
                         let t = self.written_value(p, e, &t);
                         self.let_pattern(p, e, &t);
@@ -1617,10 +1666,7 @@ impl<'a> Checker<'a> {
                     stops |= t == Ty::Never;
                     // Only the last line of a block gives its value.
                     if i + 1 < n {
-                        if !has_effect(e, &|name| self.may_call(name), &self.assigned.sites) {
-                            self.diags.push(unused_value(e));
-                        }
-                        self.lost_result(e);
+                        self.lost_value(e);
                     }
                     last = t;
                 }
@@ -1794,7 +1840,9 @@ impl<'a> Checker<'a> {
                 self.may_fail = true;
                 // The body may not run at all.
                 let before = self.ways();
-                self.expr(body);
+                self.scopes.push(Vec::new());
+                self.loop_body(body);
+                self.pop_scope();
                 let after = self.set_ways(before);
                 self.join_ways(after);
                 if tc == Ty::Never || !ok {
@@ -1819,7 +1867,10 @@ impl<'a> Checker<'a> {
                     );
                 } else {
                     self.leaves_early();
-                    self.return_early(t);
+                    if let Some(f) = self.running.last_mut() {
+                        f.early = f.early.join(&t);
+                        f.returns.push((if matches!(x.kind, ExprKind::Unit) { e.span } else { x.span }, t));
+                    }
                 }
                 Ty::Never
             }
@@ -1941,9 +1992,24 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// A `?` may give `t` back from the running function.
     fn return_early(&mut self, t: Ty) {
-        if let Some(early) = self.early.last_mut() {
-            *early = early.join(&t);
+        if let Some(f) = self.running.last_mut() {
+            f.early = f.early.join(&t);
+            f.tries = f.tries.join(&t);
+        }
+    }
+
+    fn enter(&mut self) {
+        let scope = self.scopes.len();
+        self.running.push(Running { early: Ty::Never, tries: Ty::Never, returns: Vec::new(), scope });
+    }
+
+    /// Does `name = value` change this name here, or make one of its own?
+    fn can_change(&self, s: Sym) -> bool {
+        match self.running.last() {
+            Some(f) => self.scopes[f.scope..].iter().flatten().any(|l| l.sym == s),
+            None => self.repl || self.scopes.iter().flatten().any(|l| l.sym == s) || self.defined.contains(&s),
         }
     }
 
@@ -2369,10 +2435,7 @@ impl<'a> Checker<'a> {
                 self.declare_local(s, sp, false, t);
             }
         }
-        match &clause.body.kind {
-            ExprKind::Block(stmts) => self.stmts(stmts),
-            _ => self.expr(&clause.body),
-        };
+        self.loop_body(&clause.body);
         self.pop_scope();
         let after = self.set_ways(before);
         self.join_ways(after);
@@ -2381,6 +2444,33 @@ impl<'a> Checker<'a> {
         } else {
             Ty::Unit
         }
+    }
+
+    /// The body of a loop, whose value nothing uses: its last line must do
+    /// something too (`for x in xs do push(ys x)` loses each list).
+    fn loop_body(&mut self, body: &Expr) {
+        let last = match &body.kind {
+            ExprKind::Block(stmts) => {
+                self.stmts(stmts);
+                let Some(Stmt::Expr(e)) = stmts.last() else { return };
+                e
+            }
+            _ => {
+                self.expr(body);
+                body
+            }
+        };
+        if !matches!(last.kind, ExprKind::Unit) {
+            self.lost_value(last);
+        }
+    }
+
+    /// A line whose value nothing uses.
+    fn lost_value(&mut self, e: &Expr) {
+        if !has_effect(e, &|name| self.may_call(name), &self.assigned.sites) {
+            self.diags.push(unused_value(e));
+        }
+        self.lost_result(e);
     }
 
     /// What a call to a built-in function gives; reports an argument it
@@ -4198,6 +4288,18 @@ fn changed_name(e: &Expr) -> Option<(Sym, String)> {
     let file = crate::source::get(e.span.file)?;
     let call = file.text.get(e.span.start as usize..e.span.end as usize)?;
     (call.len() <= 60 && !call.contains('\n')).then(|| (name, call.to_string()))
+}
+
+/// The error of a name read in the value that would be its first one.
+pub(crate) fn no_value_yet(s: Sym, span: Span) -> Diagnostic {
+    let s = s.shown();
+    Diagnostic::error("E003", t!("`{s}` has no value yet", "`{s}` n'a pas encore de valeur"))
+        .at(span)
+        .label(t!("used here", "utilisé ici"))
+        .help(t!(
+            "give it a first value before this line, for example:\n  {s} = 0",
+            "donnez-lui une première valeur avant cette ligne, par exemple :\n  {s} = 0"
+        ))
 }
 
 /// An error for an expression statement whose value is thrown away.

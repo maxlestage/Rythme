@@ -219,6 +219,70 @@ fn a_function_does_not_change_the_names_outside_of_it() {
 }
 
 #[test]
+fn a_name_changes_with_a_value_that_reads_it() {
+    // The value is taken apart before its name changes.
+    let take = "  sum = 0\n  while len(xs) > 0 do\n    [x ..xs] = xs\n    sum += x\n  end\n";
+    ok(&format!("fn total(xs)\n{take}  [sum xs]\nend\nprint(total([1 2 3]))"), "[6 []]");
+    ok("fn f()\n  a = [1 2]\n  b = 0\n  [a b] = a\n  [a b]\nend\nprint(f())", "[1 2]");
+    ok("fn f(p)\n  {inner: p} = p\n  p\nend\nprint(f({inner: 3}))", "3");
+    // A function given to a name that has a value reads the old one.
+    ok("fn twice(f)\n  f = fn(x) = f(f(x))\n  f\nend\ng = twice(fn(x) = x + 1)\nprint(g(0))", "2");
+    ok("fn all(fs)\n  acc = fn(x) = x\n  for f in fs do acc = fn(x) = f(acc(x))\n  acc\nend\nh = all([fn(x) = x + 1 fn(x) = x * 2])\nprint(h(5))", "12");
+    // A new name is the function itself.
+    ok("fn f()\n  down = fn(n) = if n == 0 then \"end\" else down(n - 1)\n  down(3)\nend\nprint(f())", "end");
+    // What is on the left is read first.
+    ok("fn f()\n  x = [10 20 30]\n  x[do\n    x = [1 2 3]\n    1\n  end]\nend\nprint(f())", "20");
+    ok("fn f()\n  c = 3\n  if c <= (do\n    c = -1\n    0\n  end) then \"then\" else \"else\"\nend\nprint(f())", "else");
+}
+
+#[test]
+fn a_block_of_the_top_level_changes_only_its_values() {
+    // A built-in, a function or a type keeps its meaning after the block.
+    ok("for xs in [[1 2] [3 4]] do\n  sum = xs[0] + xs[1]\n  print(sum)\nend\nprint(sum([1 2 3]))", "3\n7\n6");
+    ok("fn area(w h) = w * h\nfor [w h] in [[1 2] [3 4]] do\n  area = w * h\n  print(area)\nend\nprint(area(2 3))", "2\n12\n6");
+    ok("fn biggest(xs) = max(xs)\nif true then\n  max = 5\n  print(max)\nend\nprint(biggest([1 7]))", "5\n7");
+    ok("do\n  pi = 3\n  print(pi)\nend\nprint(pi > 3.1)", "3\ntrue");
+    // Names of its own, new at each turn: each function keeps its own.
+    ok(
+        "fs = []\nfor x in [1 2] do\n  label = \"item {x}\"\n  fs = push(fs fn() = label)\nend\nprint(map(fs fn(f) = f()))",
+        "[\"item 1\" \"item 2\"]",
+    );
+    // The value may be given further down: this one is the block's.
+    ok("if true then\n  later = 1\n  print(later)\nend\nlater = 2\nprint(later)", "1\n2");
+}
+
+#[test]
+fn the_list_of_a_loop_is_computed_apart_from_its_names() {
+    let pick =
+        |list: &str| format!("base = [1 2]\nopt = Some(9)\nfor y in (match opt\n  Some(n) -> {list}\n  None -> base\nend) do print(y)");
+    ok(&pick("[..base n]"), "1\n2\n9");
+    ok(&pick("[n ..base]"), "9\n1\n2");
+    ok(
+        "fn f(xs)\n  out = []\n  for y in (do\n    n = 9\n    [n ..xs]\n  end) do out = push(out y)\n  out\nend\nprint(f([1 2]))",
+        "[9 1 2]",
+    );
+}
+
+#[test]
+fn a_name_without_a_value_needs_a_first_one() {
+    for code in ["total += 1", "total = total + 1", "for x in [1 2] do total += x", "fn f(x)\n  total += x\n  total\nend\nprint(f(1))"] {
+        let r = fails(code, "E003");
+        assert!(r.stderr.contains("`total` has no value yet") && r.stderr.contains("total = 0"), "{}", r.stderr);
+        assert!(!r.stderr.contains("defined later") && !r.stderr.contains("W001"), "{}", r.stderr);
+    }
+    let r = fails("print(total)\ntotal = 1", "E003");
+    assert!(r.stderr.contains("defined later, here"), "{}", r.stderr);
+    let r = fails("x = 1\nbest = 0\nr = if x > best then best = x else best = 0\nprint(r)", "E019");
+    assert!(r.stderr.contains("a branch of this `if` gives a value to a name"), "{}", r.stderr);
+    let r = fails("grid = [[1 2] [3 4]]\ngrid[0][1] = 9", "E001");
+    assert!(r.stderr.contains("grid = set_at(grid 0 set_at(grid[0] 1 9))"), "{}", r.stderr);
+    ok("grid = [[1 2] [3 4]]\ngrid = set_at(grid 0 set_at(grid[0] 1 9))\nprint(grid)", "[[1 9] [3 4]]");
+    let r = fails("p = {home: {city: \"Rome\"}}\np.home.city = \"Paris\"", "E001");
+    assert!(r.stderr.contains("p = {..p home: {..p.home city: \"Paris\"}}"), "{}", r.stderr);
+    ok("p = {home: {city: \"Rome\"}}\np = {..p home: {..p.home city: \"Paris\"}}\nprint(p.home.city)", "Paris");
+}
+
+#[test]
 fn while_loops() {
     ok("i = 0\nwhile i < 3 do\n  print(i)\n  i += 1\nend", "0\n1\n2");
     ok("i = 0\nwhile i < 3 do i += 1\nprint(i)", "3");
@@ -335,7 +399,7 @@ fn for_loops() {
     ok("fn show(xs)\n  for x in xs do print(x)\n  \"done\"\nend\nprint(show([1]))", "1\ndone");
     ok("print([for x in [1] do print(x)])", "1\n[()]");
     // The loop gives `()`, and changes the names of the code around it.
-    ok("total = 0\nr = for x in [1 2] do total + x end\nprint(r total)", "() 0");
+    ok("total = 0\nr = for x in [1 2] do print(total + x) end\nprint(r total)", "1\n2\n() 0");
     ok("total = 0\nfor x in [1 2 3] do\n  total = total + x\nend\nprint(total)", "6");
     ok("total = 0\nfor x in [1 2 3] do total += x\nprint(total)", "6");
     ok("old = 0\nfor name age in dict([[\"Ada\" 36] [\"Alan\" 41]]) do\n  if age > old then\n    old = age\n  end\nend\nprint(old)", "41");
