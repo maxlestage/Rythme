@@ -207,7 +207,9 @@ pub fn outside(b: &'static Builtin) -> Outside {
             "random" | "shuffle" | "random_seed" | "random_normal" | "random_choice_weighted" | "train_test_split" | "uuid" => {
                 Outside::Varies
             }
-            "now" | "today" | "time" | "env" | "args" | "options" | "await" | "await_all" | "terminal_size" => Outside::Varies,
+            "now" | "today" | "time" | "env" | "args" | "options" | "await" | "await_all" | "terminal_size" | "style" | "sample" => {
+                Outside::Varies
+            }
             "read_file" | "list_folder" | "file_info" | "file_exists" => Outside::Talks,
             name if crate::debug::has_effect(name) => Outside::Talks,
             _ => Outside::Nothing,

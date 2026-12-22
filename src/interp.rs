@@ -130,7 +130,6 @@ impl Globals {
     }
 
     /// Takes the value of `name` away: it has none yet.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn remove(&mut self, name: Sym) {
         self.stamp = new_stamp();
         self.map.remove(&name);
@@ -177,6 +176,7 @@ struct Outside {
 }
 
 /// A definition of the top level, `name = value`.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) struct Made {
     /// Its place among those of the program, in the order they ran.
     pub order: usize,
@@ -239,6 +239,9 @@ pub struct Interp {
     /// effect (output, files, input) are refused.
     pub(crate) pure_only: bool,
     outside: Outside,
+    /// Code of the top level was stopped (see `eval_for_names`): the names
+    /// may miss the values it gives.
+    incomplete: bool,
     rng: u64,
     some: Rc<CtorInfo>,
     none_info: Rc<CtorInfo>,
@@ -317,6 +320,7 @@ impl Interp {
             watched: false,
             pure_only: false,
             outside: Outside::default(),
+            incomplete: false,
             rng: seed,
             some,
             none_info,
@@ -476,7 +480,7 @@ impl Interp {
                 Item::Stmt(Stmt::Let(pat, e)) => {
                     let mut names = Vec::new();
                     let (v, outside) = self.watching_outside(false, |it| it.eval_top_noting(e, Some(&mut names)));
-                    let v = v?;
+                    let v = v.map_err(|d| self.explain_incomplete(d))?;
                     let made = Made {
                         order: self.made.len(),
                         names,
@@ -570,6 +574,7 @@ impl Interp {
     /// The definition of the name `s`, when running it again somewhere else
     /// surely gives the same value: nothing changes the names it uses, and
     /// it asked nothing of the outside.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub(crate) fn made_again(&self, s: Sym) -> Option<&Made> {
         let made = &**self.made.get(&s).filter(|_| !self.changed.contains_key(&s))?;
         // (What it uses keeps its value: looked at once.)
@@ -584,6 +589,7 @@ impl Interp {
 
     /// Do these names of the program, or what the functions they stand for
     /// use, include one that the program changes?
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     fn reaches_changed(&self, names: &[Sym]) -> bool {
         let mut seen = SymMap::default();
         let mut todo = names.to_vec();
@@ -627,6 +633,7 @@ impl Interp {
 
     /// Only the names of the program matter, and nothing of the outside may
     /// be used (see `eval_for_names`): tasks run at once.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub(crate) fn is_alone(&self) -> bool {
         self.outside.alone
     }
@@ -659,8 +666,12 @@ impl Interp {
         }
         let before: Vec<(Sym, Option<Value>)> = self.changed.keys().map(|s| (*s, self.globals.get(s).cloned())).collect();
         let (r, stopped) = self.watching_outside(true, |it| crate::io::captured_by(|| it.eval_top(e)).0);
-        if !stopped {
-            return r.map(|_| ());
+        self.incomplete |= stopped;
+        match r {
+            Ok(_) if !stopped => return Ok(()),
+            // (An error may come from a value that was not given.)
+            Err(d) if !self.incomplete => return Err(d),
+            _ => {}
         }
         for (s, v) in before {
             match v {
@@ -669,6 +680,18 @@ impl Interp {
             }
         }
         Ok(())
+    }
+
+    /// An error of a definition that may miss what an earlier line gives.
+    pub(crate) fn explain_incomplete(&self, d: Box<Diagnostic>) -> Box<Diagnostic> {
+        if !self.incomplete {
+            return d;
+        }
+        d.note(t!(
+            "in `rythme test` and `rythme steps`, the loops and branches that use `input`, files... do not run: a name may miss the value they give it",
+            "dans `rythme test` et `rythme steps`, les boucles et les branches qui utilisent `input`, des fichiers... ne s'exécutent pas : la valeur qu'elles donnent à un nom peut manquer"
+        ))
+        .boxed()
     }
 
     fn top_code(&self, e: &Expr) -> compile::Code {

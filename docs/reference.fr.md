@@ -2609,9 +2609,10 @@ Ils sont ignorés quand le programme est lancé normalement, et exécutés par
    n'affiche rien et ne demande rien. Une boucle, un `if` ou un `match` qui
    donne une nouvelle valeur à un nom du premier niveau s'exécute, sans
    montrer ce qu'il affiche : les tests voient les noms tels que le programme
-   les fait. (Celui qui utilise `input`, `sleep`, `exit`, des fichiers, le web,
-   une fenêtre ou les touches, lui-même ou dans une fonction qu'il appelle, ne
-   s'exécute pas : les noms gardent les valeurs qu'ils avaient avant lui.)
+   les fait. (Celui qui en vient à utiliser `input`, `sleep`, `exit`, des
+   fichiers, le web, une fenêtre ou les touches, lui-même ou dans une fonction
+   qu'il appelle, s'arrête là : les noms gardent les valeurs qu'ils avaient
+   avant lui.)
 3. les tests s'exécutent dans l'ordre : ceux des fichiers utilisés d'abord,
    puis ceux du fichier.
 

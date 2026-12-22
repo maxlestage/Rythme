@@ -163,3 +163,12 @@ fn a_task_can_read_large_and_deep_values() {
     assert!(t.elapsed().as_secs() < 5, "{:?}", t.elapsed());
     ok("nums = fold(1..200000 None fn(acc i) = Some([i acc]))\nasync fn f() = nums == None\nprint(await f())", "false");
 }
+
+#[test]
+fn a_task_sees_a_text_with_its_style() {
+    let path = std::env::temp_dir().join(format!("rythme-tasks-style-{}.ry", std::process::id()));
+    std::fs::write(&path, "theme = {title: style(\"x\" :bold) id: fn(x) = x}\nasync fn title() = theme.id(theme.title)\nprint(theme.title == await title())\n").unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_rythme")).arg(&path).env("CLICOLOR_FORCE", "1").output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "true\n", "{}", String::from_utf8_lossy(&out.stderr));
+}

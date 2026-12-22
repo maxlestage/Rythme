@@ -2228,7 +2228,7 @@ pub fn run_items(it: &mut Interp, items: &[Item], opts: Options, first_shown: us
         };
         if i < first_shown {
             if let Some(pat) = pat {
-                let v = st.it.eval_top(e)?;
+                let v = st.it.eval_top(e).map_err(|d| st.it.explain_incomplete(d))?;
                 st.it.bind_global(pat, v)?;
             } else {
                 st.it.eval_for_names(e)?;

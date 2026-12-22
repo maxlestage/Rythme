@@ -378,3 +378,18 @@ fn only_what_really_uses_the_outside_does_not_run() {
     let r = test_code(code, &[]);
     assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
 }
+
+#[test]
+fn what_misses_the_input_does_not_stop_the_tests() {
+    // `names` stays empty: the second loop fails before its `sleep`.
+    let code = "names = []\nwhile len(names) < 2 do names = push(names input(\"\"))\nlongest = \"\"\nfor i in 0..1 do\n  \
+        if len(names[i]) > len(longest) then longest = names[i]\n  sleep(0.01)\nend\ntest \"sum\" = assert_eq(1 + 1 2)\n";
+    let r = test_code(code, &[]);
+    assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
+    // A definition that needs it says why.
+    let r = test_code(
+        "names = []\nwhile len(names) < 2 do names = push(names input(\"\"))\none = names[0]\ntest \"a\" = assert_eq(one 1)\n",
+        &[],
+    );
+    assert!(r.code == 1 && r.stderr.contains("a name may miss the value"), "{}{}", r.stdout, r.stderr);
+}

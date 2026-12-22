@@ -479,6 +479,17 @@ fn a_name_that_its_line_gives_or_a_block_gave() {
     assert!(r.stderr.contains("max_x = 0") && r.stderr.matches("error[").count() == 1, "{}", r.stderr);
     let r = fails("count += 1\nprint(count)", "E003");
     assert!(r.stderr.contains("count = 0") && !r.stderr.contains("my_count"), "{}", r.stderr);
+    // A function given to another one, and a name that a block hides.
+    let r = fails("ws = [\"a\"]\nupper = map(ws upper)\nprint(upper)", "E003");
+    assert!(r.stderr.contains("my_upper = ..."), "{}", r.stderr);
+    let r = fails("for w in [\"a\"] do\n  length = len(w)\n  print(length)\nend\nprint(length(\"abc\"))", "E003");
+    assert!(r.stderr.contains("use `len`") && !r.stderr.contains("this block only"), "{}", r.stderr);
+    let r = fails("x = do\n  print(big)\n  big = 3\n  big + 1\nend\nprint(x)", "E003");
+    assert!(r.stderr.contains("further down") && !r.stderr.contains("this block only"), "{}", r.stderr);
+    let r = fails("fn f(0)\n  big = 1\n  print(big)\nend\nfn f(n)\n  print(big + n)\nend\nf(2)", "E003");
+    assert!(!r.stderr.contains("this block only"), "{}", r.stderr);
+    let r = fails("score = 0\nfn hit(n)\n  if n > 0 then score = score + 1\n  print(score)\nend\nhit(2)", "E011");
+    assert!(!r.stderr.contains("E024"), "{}", r.stderr);
     // The block uses its new name: what is lost is the last line.
     let r = fails("n = 3\nif n > 1 then\n  y = 2\n  y * 2\nelse\n  n\nend\nprint(n)", "E024");
     assert!(r.stderr.contains("this line computes a value") && !r.stderr.contains("new name"), "{}", r.stderr);

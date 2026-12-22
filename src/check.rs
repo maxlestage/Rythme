@@ -512,6 +512,7 @@ struct Checker<'a> {
     block_names: HashSet<Span>,
     gone: Vec<(Sym, Span, usize)>,
     lost_names: HashSet<Sym>,
+    lost_spans: HashSet<Span>,
     /// The names already said to have no value yet, and where.
     without_value: HashMap<Sym, Span>,
     /// For each block being checked, the functions and names it defines, to
@@ -619,6 +620,7 @@ impl<'a> Checker<'a> {
             block_names: HashSet::new(),
             gone: Vec::new(),
             lost_names: HashSet::new(),
+            lost_spans: HashSet::new(),
             without_value: HashMap::new(),
             block_defs: Vec::new(),
             may_fail: false,
@@ -839,6 +841,9 @@ impl<'a> Checker<'a> {
                 }
                 self.diags.truncate(reported);
                 self.defined.clear();
+                self.gone.clear();
+                self.lost_names.clear();
+                self.without_value.clear();
                 changed = self.gtypes.iter().filter(|(s, t)| before.get(s) != Some(t)).map(|(s, _)| *s).collect();
                 if changed.is_empty() {
                     return;
@@ -999,16 +1004,30 @@ impl<'a> Checker<'a> {
     /// A line that only calls a built-in function without effect, like
     /// `push(list 4)`, does nothing: values never change.
     fn lost_result(&mut self, e: &Expr) {
+        self.lost_result_among(e, &mut Vec::new());
+    }
+
+    /// `hidden`: the names of the cases of `match` around it, which are not
+    /// those to change.
+    fn lost_result_among(&mut self, e: &Expr, hidden: &mut Vec<(Sym, Span)>) {
         // The value of a branch is lost with the one of the whole.
         match &e.kind {
             ExprKind::If(_, yes, no) => {
-                self.lost_result(yes);
-                return self.lost_result(no);
+                self.lost_result_among(yes, hidden);
+                return self.lost_result_among(no, hidden);
             }
-            ExprKind::Match(_, arms) => return arms.iter().for_each(|a| self.lost_result(&a.body)),
+            ExprKind::Match(_, arms) => {
+                for a in arms {
+                    let around = hidden.len();
+                    a.pat.bindings(hidden);
+                    self.lost_result_among(&a.body, hidden);
+                    hidden.truncate(around);
+                }
+                return;
+            }
             ExprKind::Block(stmts) => {
                 if let Some(Stmt::Expr(last)) = stmts.last() {
-                    self.lost_result(last);
+                    self.lost_result_among(last, hidden);
                 }
                 return;
             }
@@ -1021,7 +1040,7 @@ impl<'a> Checker<'a> {
             Diagnostic::warning("W008", t!("the result of `{name}` is lost", "le résultat de `{name}` est perdu"))
                 .at(span)
                 .label(t!("this value is lost", "cette valeur est perdue"))
-                .help(match changed_name(e).filter(|(name, _)| self.can_change(*name)) {
+                .help(match changed_name(e).filter(|(name, _)| self.can_change(*name) && !hidden.iter().any(|(h, _)| h == name)) {
                     // `push(xs 4)`: `xs = push(xs 4)`.
                     Some((name, call)) => t!(
                         "`{sig}` gives a new value, and changes nothing: `{name}` stays as it is.\nTo change `{name}`, give it the new value:\n  {name} = {call}",
@@ -1153,7 +1172,8 @@ impl<'a> Checker<'a> {
                 self.gone.push((l.sym, l.span, depth));
             }
             let name = l.sym.name();
-            if l.warn && !l.used && !name.starts_with('_') && !self.assigned.refused.contains(&l.span) {
+            if l.warn && !l.used && !name.starts_with('_') && !self.assigned.refused.contains(&l.span) && !self.lost_spans.contains(&l.span)
+            {
                 // In `{name age} = person`, renaming `age` would read another field.
                 let help = if self.field_binds.contains(&l.span) {
                     t!(
@@ -1240,7 +1260,7 @@ impl<'a> Checker<'a> {
                         self.hidden_by_its_line(s, span);
                     } else if called {
                         self.giving.retain(|n| *n != s);
-                        self.unknown(s, span);
+                        self.unknown(s, span, called);
                     } else {
                         self.no_value_yet(s, span);
                     }
@@ -1288,7 +1308,7 @@ impl<'a> Checker<'a> {
             // `length = length(xs)`: not the first value of `length`.
             self.giving.retain(|n| *n != s);
         }
-        self.unknown(s, span);
+        self.unknown(s, span, called);
         (Res::Unknown, Ty::Never)
     }
 
@@ -1406,7 +1426,9 @@ impl<'a> Checker<'a> {
         true
     }
 
-    fn unknown(&mut self, s: Sym, span: Span) {
+    /// `called`: it is the function of a call (what a line or a block gave to
+    /// such a name was not a function: this says nothing of it).
+    fn unknown(&mut self, s: Sym, span: Span, called: bool) {
         if let Some((m, x)) = s.split_module() {
             if self.unknown_in_module(m, x, span) {
                 return;
@@ -1425,12 +1447,12 @@ impl<'a> Checker<'a> {
             );
             return;
         }
-        if self.giving.contains(&s) || self.without_value.contains_key(&s) {
+        if !called && (self.giving.contains(&s) || self.without_value.contains_key(&s)) {
             self.no_value_yet(s, span);
             return;
         }
         // Given in a block that is over: it was a name of that block.
-        if let Some(&(_, at, _)) = self.gone.iter().rev().find(|(n, ..)| *n == s) {
+        if let Some(&(_, at, _)) = self.gone.iter().rev().find(|(n, at, _)| *n == s && at.start < span.start && !called) {
             if self.lost_names.contains(&s) {
                 return;
             }
@@ -1603,6 +1625,9 @@ impl<'a> Checker<'a> {
             {
                 catch_all = Some(clause.span);
             }
+            // The names of the definition before this one are not here.
+            let depth = self.running.len();
+            self.gone.retain(|(.., d)| *d < depth);
             self.scopes.push(Vec::new());
             self.need_clause(&clause.params);
             let reported = self.diags.len();
@@ -2409,6 +2434,8 @@ impl<'a> Checker<'a> {
                     continue;
                 }
             }
+            // `upper = map(words upper)`: this `upper` is a function.
+            self.called = matches!(a.kind, ExprKind::Var(_)) && builtin.is_some_and(|b| types::callback(b, i, &[]).is_some());
             tys.push(self.expr(a));
         }
         let Some(b) = builtin else { return tys };
@@ -2584,13 +2611,16 @@ impl<'a> Checker<'a> {
     fn nothing_done(&mut self, e: &Expr) {
         let mut names = Vec::new();
         new_names(e, &self.assigned.sites, &mut names);
-        let Some(&(s, at)) = names.first() else {
+        if names.is_empty() {
             self.diags.push(unused_value(e));
             return;
-        };
+        }
+        // (A name of outside that a function cannot change: said there.)
+        names.retain(|(_, at)| !self.assigned.refused.contains(at));
+        let Some(&(s, at)) = names.first() else { return };
         for (s, at) in &names {
             self.lost_names.insert(*s);
-            self.assigned.refused.insert(*at);
+            self.lost_spans.insert(*at);
         }
         // Said here, once.
         self.diags.retain(|d| d.code != "W001" || !names.iter().any(|(_, at)| d.span == Some(*at)));

@@ -2504,9 +2504,9 @@ ignored when the program is run normally, and run by `rythme test file.ry`:
    (in every file), so that a test run does not print or ask for input. A
    loop, an `if` or a `match` that gives a new value to a name of the top
    level does run, without showing what it prints: the tests see the names
-   as the program makes them. (One that uses `input`, `sleep`, `exit`, files,
-   the web, a window or the keys, itself or in a function it calls, does not
-   run: the names keep the values they had before it.)
+   as the program makes them. (One that comes to use `input`, `sleep`,
+   `exit`, files, the web, a window or the keys, itself or in a function it
+   calls, stops there: the names keep the values they had before it.)
 3. the tests run in order: those of the used files first, then those of the
    file.
 

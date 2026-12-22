@@ -596,6 +596,7 @@ impl Driver {
     }
 
     /// Runs the definition of the name `stored`, without showing anything.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub(crate) fn make(&mut self, lets: &Definitions, stored: Sym) -> Result<(), Box<Diagnostic>> {
         let Some((m, i, names)) = lets.0.get(&stored) else { return Ok(()) };
         let Item::Stmt(Stmt::Let(pat, e)) = &m.items[*i] else { return Ok(()) };
