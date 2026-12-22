@@ -14,7 +14,7 @@ repository = "https://github.com/maxlestage/Rythme"
 # commit of the default branch that has the grammar.
 [grammars.rythme]
 repository = "https://github.com/maxlestage/Rythme"
-rev = "decd27efc1a2403299a82dc83db57b204a972479"
+rev = "6f7bb07a5406133dbf8fdee4e5d9af38ffe96e0b"
 path = "editors/tree-sitter-rythme"
 
 [language_servers.rythme]
