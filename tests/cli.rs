@@ -386,7 +386,8 @@ fn version_upgrade_completions_and_manual_page() {
     assert!(r.stdout.contains("JSON output (--format json): version 1"), "{}", r.stdout);
     assert_eq!(rythme(&["version", "--bogus"]).code, 2);
     let r = rythme(&["upgrade"]);
-    assert!(r.stdout.contains("To install the latest version") && r.stdout.contains("r2.dev/install.sh | sh"), "{}", r.stdout);
+    let install = if cfg!(windows) { "r2.dev/install.ps1 | iex" } else { "r2.dev/install.sh | sh" };
+    assert!(r.stdout.contains("To install the latest version") && r.stdout.contains(install), "{}", r.stdout);
     for shell in ["bash", "zsh", "fish", "powershell"] {
         let r = rythme(&["completions", shell]);
         assert_eq!(r.code, 0, "{shell}");
