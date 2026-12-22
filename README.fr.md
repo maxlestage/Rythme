@@ -23,16 +23,19 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 **2. Écrire** `bonjour.ry` :
 
 ```rythme
-fn carre(x) = x * x
+age = 36
+print("Bonjour ! Dans 10 ans : " + (age + 10))   # Bonjour ! Dans 10 ans : 46
 
-print("Bonjour, le monde !")
-print(map([1 2 3 4] carre))        # [1 4 9 16]
-print(sum(filter(1..10 is_even)))  # 30
+if age >= 18 then print("majeur")                # majeur
+
+for x in [1 2 3] do
+  print(x * 10)                                  # 10, puis 20, puis 30
+end
 ```
 
 **3. Lancer** : `rythme bonjour.ry`. Si quelque chose ne va pas, l'erreur dit où, pourquoi, et comment corriger.
 
-**4. Apprendre** : `rythme learn` est une visite guidée du langage, `rythme help` l'aide courte, `rythme help essentials` les fonctions dont la plupart des programmes ont besoin. Rien à installer : le [playground](https://maxlestage.github.io/Rythme/fr/) lance Rythme dans votre navigateur.
+**4. Apprendre** : `rythme learn` est un petit cours qui corrige ce que vous tapez, `rythme help` l'aide courte, `rythme help essentials` les fonctions dont la plupart des programmes ont besoin. Rien à installer : le [playground](https://maxlestage.github.io/Rythme/fr/) lance Rythme dans votre navigateur.
 
 **Ensuite :** [le manuel](docs/reference.fr.md) · [les exemples](examples/) · [Facile, pour le web](https://github.com/maxlestage/Facile) (`rythme install facile`)
 
@@ -75,7 +78,7 @@ fn carre(x) = x * x
   `Option` (`Some(x)` ou `None`). Pas d'exceptions : une opération qui peut
   échouer renvoie un `Result` (`Ok(x)` ou `Err(e)`), et `?` transmet les
   erreurs. Types algébriques, filtrage par motifs, un vérificateur qui signale
-  les cas oubliés, aucune conversion silencieuse, des nombres entiers qui ne
+  les cas oubliés, des nombres entiers qui ne
   débordent jamais.
 - **De l'aide partout, tout le temps.**
   - Chaque erreur dit *où* elle est, *pourquoi*, et *comment la corriger*,
@@ -85,13 +88,13 @@ fn carre(x) = x * x
     Rythme.
   - Le programme est vérifié **avant** d'être exécuté : tous les noms
     inconnus, les mauvais nombres d'arguments, les opérations sur de mauvaises
-    sortes de valeurs (`"âge : " + 36`, `len(5)`, un champ mal écrit), les
+    sortes de valeurs (`"3" * 2`, `len(5)`, un champ mal écrit), les
     appels qui échouent à coup sûr (`aire("grand")` quand `aire` multiplie son
     paramètre) et les cas oubliés sont signalés d'un coup.
   - `rythme explain E003` explique n'importe quel code d'erreur en détail,
     avec des exemples.
   - `rythme help`, `rythme help map`, `help(x)` dans le code, `:doc` dans le
-    mode interactif, `rythme learn` pour une visite guidée.
+    mode interactif, `rythme learn` pour un cours, une petite étape à la fois.
   - Dans votre éditeur : les problèmes pendant la frappe, la documentation
     sous la souris, la complétion, aller à la définition, renommer
     (`rythme lsp`, le serveur de langage, pour VS Code, Neovim, Helix, Emacs...).
@@ -103,15 +106,14 @@ fn carre(x) = x * x
 Voici à quoi ressemble une erreur :
 
 ```
-erreur[E005]: impossible d'utiliser `+` avec Text et Int
- --> rapport.ry:3:16
+erreur[E003]: nom inconnu `agge`
+ --> rapport.ry:3:20
   |
-3 | print("âge : " + 36)
-  |                ^ Text "âge : " + Int 36
+3 |   print("âge : " + agge)
+  |                    ^^^^ non défini
   |
-  = aide: pour construire un texte contenant une valeur, utilisez des accolades : "total : {x}"
-      ou convertissez d'abord la valeur : text(x)
-  = en savoir plus : `rythme explain E005`
+  = aide: vouliez-vous dire `age` ?
+  = en savoir plus : `rythme explain E003`
 ```
 
 ## Essayer dans le navigateur
@@ -204,7 +206,7 @@ cargo install --path .       # ou l'installer dans le PATH
 | `rythme help [sujet]`       | aide sur un sujet ou une fonction                   |
 | `rythme help --all`         | toutes les commandes et tous les sujets (`rythme help` seul : l'aide courte) |
 | `rythme explain E003`       | expliquer un code d'erreur                          |
-| `rythme learn`              | visite guidée du langage                            |
+| `rythme learn`              | un cours en 12 petites leçons, corrigées aussitôt   |
 | `rythme new bonjour`        | un nouveau projet : `rythme.toml`, `src/`, `tests/` ; puis `rythme run`, `rythme test`... sans fichier |
 | `rythme install`            | télécharger les dépendances de `rythme.toml` (le registre, git ou dossiers), et écrire `rythme.lock` |
 | `rythme search vecteurs`    | trouver des paquets sur le [registre](docs/reference.fr.md#711-les-paquets-et-le-registre) ; `rythme add mathlib` en ajoute un au projet, `rythme update` prend les versions les plus récentes, `rythme login` puis `rythme publish` partage les vôtres |
@@ -241,8 +243,9 @@ fn fib(0) = 0
 fn fib(1) = 1
 fn fib(n) = fib(n - 1) + fib(n - 2)
 
-# Les conditions sont des expressions : chaque if a un else
+# Une condition donne une valeur, ou fait quelque chose (fermée par `end` sur plusieurs lignes)
 fn signe(n) = if n < 0 then "négatif" else if n == 0 then "zéro" else "positif"
+if signe(3) == "positif" then print("oui")
 
 # Listes, intervalles, enregistrements, dictionnaires et ensembles
 nombres = 1..10                           # [1, 2, ..., 10]
@@ -412,8 +415,8 @@ et des messages en huit langues. Son contenu est décrit dans
   prennent 0,1 s, au lieu de 23 s (textes) et 150 s (listes) avant. Les
   fonctions locales qui s'appellent entre elles ne créent plus de fermeture
   à chaque appel (deux fois plus rapide).
-- **Types.** Les valeurs sont vérifiées à l'exécution (strictement : aucune
-  conversion silencieuse), et `rythme check` infère leurs types quand ils
+- **Types.** Les valeurs sont vérifiées à l'exécution (strictement : seul `+`
+  convertit, un nombre ajouté à un texte), et `rythme check` infère leurs types quand ils
   sont certains, pour signaler avant l'exécution les opérations qui
   échoueraient à coup sûr ; il déduit aussi ce que doivent être les
   paramètres de chaque fonction, pour signaler les appels qui échouent à

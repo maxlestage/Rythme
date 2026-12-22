@@ -1,6 +1,6 @@
-# Rythme 3.0.0: the complete language for AI assistants
+# Rythme 3.0.1: the complete language for AI assistants
 
-> Rythme is a small, purely functional language: values never change, the only loop is `for` (no `while`), there is no `return`, no null and no exceptions, and `if` always has an `else`. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
+> Rythme is a small, purely functional language: values never change, the only loop is `for` (no `while`), there is no `return`, no null and no exceptions, and `if` can give a value. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
 
 Work in a loop: write the code, run `rythme check --format json file.ry`, apply the fixes it gives (or `rythme fix file.ry`), read the help of each diagnostic, run `rythme test --format json`, and repeat until there are no errors. Never guess a function name: they are all listed below.
 
@@ -11,9 +11,9 @@ Work in a loop: write the code, run `rythme check --format json file.ry`, apply 
 3. No `return`: the last expression of a function is its result. To stop early with an error, give back `Err(...)` and use `?`.
 4. No null: a value that may be missing is `Some(x)` or `None` (an Option); an operation that may fail gives `Ok(x)` or `Err(message)` (a Result). Handle them with `match`, `unwrap_or`, or `?`.
 5. No exceptions: errors are values (`Err(...)`); `fail("message")` stops the whole program.
-6. `if` is an expression and always has an `else`: `if x > 0 then "positive" else "other"`. Chain with `else if` (not `elif`). For several statements in a branch, use `do ... end`.
+6. `if` gives a value: `sign = if x > 0 then "positive" else "other"`. To do something or nothing, leave out `else`: `if x > 0 then print(x)` (when the value is used, a missing `else` is error E019). On several lines, each branch holds statements and one `end` closes the whole `if ... else if ... else ... end`. Chain with `else if` (not `elif`).
 7. Functions: `fn name(x) = expression` on one line, or `fn name(x)` with the body on the next lines, finished by `end`. Anonymous: `fn(x) = x * 2`. Not `def`, `function`, `lambda` or `=>`.
-8. Texts are written with `"` and put values in with braces: `"total: {x}"`. No f-strings, no `%` or `.format`, and `"a" + 1` is an error: write `"a{1}"` or `"a" + text(1)`.
+8. Texts are written with `"` and put values in with braces: `"total: {x}"`. No f-strings, no `%` or `.format`, `+` joins a text and a number into a text (`"age: " + 36` is `"age: 36"`), nothing else: `"3" * 2` and `"a" + true` are errors.
 9. Logic is written with words: `and`, `or`, `not`. Equality: `==` and `!=` (not `===`, `<>`). Booleans are `true` and `false` (lowercase).
 10. No braces or colons for blocks: a function body, `match`, `for` and `do` end with `end`.
 11. One way to write each thing (Rythme 3.0). A call always has parentheses: `print(x)`, never `print x`. A function without a name is always `fn(x) = ...`, given inside the parentheses of the call: `xs.map(fn(x) = x * 2)`. `value.f(args)` calls `f(value args)` when the value has no field `f`: `xs.map(f)` is `map(xs f)`, `"hi".upper()` is `upper("hi")`, `xs.len` is `len(xs)`; `xs |> map(f)` is the same too. No blocks `do |x| ... end` or `{ |x| ... }`, no `unless` (write `if not`), no `#{x}` in a text (write `{x}`): `rythme fix` rewrites them.
@@ -165,8 +165,15 @@ fn greet(name)
     "nobody"
   else
     "hi {name}"
+  end
 end
 print(greet("Bo"))
+n = 7
+if n > 5 then print("n: " + n)
+if n > 5 then
+  half = n / 2
+  print(half)
+end
 ```
 
 ```text
@@ -174,6 +181,8 @@ small medium large
 small a few negative many
 empty only 1 1 and 2, then 2 more
 hi Bo
+n: 7
+3.5
 ```
 
 ### Records and your own types
@@ -682,7 +691,7 @@ Each function has one name. The Ruby and REBOL names of Rythme 1 were removed in
 - `fn`: Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.
 - `async`: Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.
 - `await`: Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.
-- `if`: Chooses between two values: `if condition then value else other`. Every `if` has an `else`, because an `if` always gives a value.
+- `if`: Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.
 - `then`: Separates the condition of an `if` from the value it gives when the condition is true.
 - `else`: Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.
 - `unless`: Removed in Rythme 3.0: write the opposite with `not`, `if not condition then a else b`. `rythme fix` rewrites it.

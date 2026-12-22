@@ -20,7 +20,7 @@ läuft, und eine Regelung für KI-Assistenten.
   Erklärung des funktionalen Wegs. `rythme explain E0xx` gibt die lange
   Fassung mit Beispielen. `rythme check` findet Probleme, ohne das Programm
   auszuführen, auch Operationen, die immer scheitern würden, wie
-  `"Alter: " + 36`.
+  `"3" * 2`.
 - **Funktional denken vom ersten Tag an.** Unveränderlichkeit, Funktionen
   als Werte, Rekursion, Muster, algebraische Typen, Fehler als Werte
   (`Option`, `Result`): die Begriffe von Haskell, OCaml, Elm, Elixir oder
@@ -298,8 +298,9 @@ Programm und seine Ausgabe oder seine Fehler, bereit für einen Chat.
 - Fang mit dem interaktiven Modus an (`rythme`): jede Zeile zeigt ihren
   Wert. `:doc map` zeigt die Dokumentation einer Funktion, Tab ergänzt
   Namen.
-- `rythme learn` ist eine geführte Tour, der die Lernenden allein folgen
-  können.
+- `rythme learn` ist ein Kurs in 12 kurzen Lektionen, dem die Lernenden
+  allein folgen können: er führt aus, was sie tippen, und korrigiert es
+  sofort.
 - `rythme help builtins` listet alle eingebauten Funktionen nach
   Kategorie, und jeder Befehl antwortet auf `--help`
   (`rythme test --help`). `rythme completions bash` (oder `zsh`, `fish`,

@@ -14,7 +14,7 @@ pub const ZH: Texts = Texts {
     nav_teach: "教学",
     menu: "菜单",
     lang_aria: "语言",
-    hero_eyebrow: "编程语言 · v3.0",
+    hero_eyebrow: "编程语言 · v3.0.1",
     hero_title: "一门简单的语言，每个错误都在帮你。",
     hero_lead: "纯函数式，而且简单：没有修改，没有 null，没有异常，每个错误都会告诉你怎么改，支持八种语言。",
     cta_try: "在浏览器中试用",
@@ -186,8 +186,8 @@ pub const ZH: Texts = Texts {
         ),
         step(
             "条件是表达式",
-            "每个 if 都有 else，并且产生一个值。",
-            "fn sign(n) = if n < 0 then \"负数\" else if n == 0 then \"零\" else \"正数\"\n\nprint(sign(-4) sign(0) sign(7))\n",
+            "if 产生一个值，或者在条件为真时做某件事。写成多行时，用 end 结束。",
+            "fn sign(n) = if n < 0 then \"负数\" else if n == 0 then \"零\" else \"正数\"\n\nprint(sign(-4) sign(0) sign(7))\nif sign(7) == \"正数\" then print(\"是\")\n",
         ),
         step(
             "列表、区间、记录",

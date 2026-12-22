@@ -37,6 +37,7 @@ consulta `rythme help`"#,
         ("✓ {shown}: no problems found", "✓ {shown}: no se encontró ningún problema"),
         ("✓ {shown}: no errors, {n} warning(s)", "✓ {shown}: sin errores, {n} advertencia(s)"),
         ("✗ {shown}: {n} error(s)", "✗ {shown}: {n} error(es)"),
+        ("which lesson? Example: rythme learn 3", "¿qué lección? Ejemplo: rythme learn 3"),
         // src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "este número entero sería demasiado grande (más de {MAX_DIGITS} cifras)"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "¿crece sin fin, en una función que se llama a sí misma? Para un valor aproximado, usa un número decimal (Float), como `2.0 ** 1000`"),
@@ -543,7 +544,7 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
             r#"uno de los valores está dentro de una Option o un Result: compáralo con `Some(...)` u `Ok(...)`,
 como `assert_eq(parse_int("3") Ok(3))`"#,
         ),
-        ("values of different kinds are never equal: Rythme never converts values silently", "los valores de tipos distintos nunca son iguales: Rythme nunca convierte los valores sin avisar"),
+        ("values of different kinds are never equal: Rythme never converts values to compare them", "los valores de tipos distintos nunca son iguales: Rythme nunca convierte los valores para compararlos"),
         ("these are two different types named `{name}`, defined in two files: their values are never equal", "son dos tipos diferentes llamados `{name}`, definidos en dos archivos: sus valores nunca son iguales"),
         ("a constructor, shown as `<constructor ...>`", "un constructor, mostrado como `<constructor ...>`"),
         ("a function, shown as `<fn ...>`", "una función, mostrada como `<fn ...>`"),
@@ -610,7 +611,7 @@ o convierte antes el valor: text(x)"#,
         ("this comparison is always false: {ln} and {rn} are never equal", "esta comparación siempre es falsa: {ln} y {rn} nunca son iguales"),
         ("this comparison is always true: {ln} and {rn} are never equal", "esta comparación siempre es verdadera: {ln} y {rn} nunca son iguales"),
         ("to look inside an Option, use `match`, `unwrap_or(x default)` or `is_some(x)`", "para mirar dentro de una Option, usa `match`, `unwrap_or(x por_defecto)` o `is_some(x)`"),
-        ("Rythme never converts values silently: convert one side first, with `text(x)` or `int(t)`", "Rythme nunca convierte los valores sin avisar: convierte antes uno de los lados, con `text(x)` o `int(t)`"),
+        ("Rythme never converts values to compare them: convert one side first, with `text(x)` or `int(t)`", "Rythme nunca convierte los valores para compararlos: convierte antes uno de los lados, con `text(x)` o `int(t)`"),
         ("this case can never be reached", "este caso nunca se puede alcanzar"),
         ("this case already handles everything", "este caso ya lo trata todo"),
         ("cases are tried in order: put `_` last", "los casos se prueban en orden: pon `_` al final"),
@@ -657,6 +658,15 @@ Values never change: `x + 1` does not change `x`."#,
 Los valores nunca cambian: `x + 1` no cambia `x`."#,
         ),
         ("this is a task, the call of an `async fn`: write `await` before it to use its result, like `await total(x) + 1`", "esto es una tarea, la llamada de una `async fn`: escribe `await` delante para usar su resultado, como `await total(x) + 1`"),
+        ("this `if` has no `else`", "este `if` no tiene `else`"),
+        ("this value is only given in one case", "este valor solo se da en un caso"),
+        ("in this `if`", "en este `if`"),
+        (
+            r#"to give a value, `if` needs both cases:
+  if age >= 18 then "adult" else "minor""#,
+            r#"para dar un valor, `if` necesita los dos casos:
+  if edad >= 18 then "adulto" else "menor""#,
+        ),
         // src/diagnostic.rs
         ("error", "error"),
         ("warning", "advertencia"),
@@ -1072,8 +1082,6 @@ Temas: start, syntax, functions, lists, text, records, types, match, errors, fun
             r#"Usa `match` para tratar cada variante de `{}`.
 "#,
         ),
-        ("[Enter] next   [q] quit > ", "[Intro] siguiente   [q] salir > "),
-        ("To practice, run `rythme` and type code, or do the exercises: `rythme exercise list`. `rythme help builtins` lists every function.", "Para practicar, ejecuta `rythme` y escribe código, o haz los ejercicios: `rythme exercise list`. `rythme help builtins` lista todas las funciones."),
         // src/interp.rs
         ("record", "registro"),
         ("`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r} \"{field}\")` to receive an Option", "`:{field}` es un símbolo, no un texto: escribe `{r}.{field}` o `{r}[\"{field}\"]`, o `get({r} \"{field}\")` para recibir una Option"),
@@ -1140,6 +1148,63 @@ o devuelve un Result: `if b == 0 then Err("división entre cero") else Ok(a / b)
         ("the list has {} element(s)", "la lista tiene {} elemento(s)"),
         ("this dict has no key {}", "este diccionario no tiene la clave {}"),
         ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "usa `get(dic clave)` para recibir una Option en su lugar, o `contains(dic clave)` para comprobarlo antes"),
+        // src/learn.rs
+        ("Show something", "Mostrar algo"),
+        ("`print` shows a value. A text goes between quotes.", "`print` muestra un valor. Un texto va entre comillas."),
+        ("show your first name", "muestra tu nombre"),
+        ("Calculate", "Calcular"),
+        ("The signs are `+`, `-`, `*` (times) and `/` (divided by).", "Los signos son `+`, `-`, `*` (por) y `/` (dividido entre)."),
+        ("show 12 times 12", "muestra 12 por 12"),
+        ("Give a name", "Dar un nombre"),
+        ("`=` gives a name to a value. The name is then used in its place.", "`=` da un nombre a un valor. Después, el nombre se usa en su lugar."),
+        ("show 3 times `price`", "muestra 3 veces `price`"),
+        ("Join texts", "Unir textos"),
+        ("`+` joins a text with another text or a number. Inside a text, braces insert a value.", "`+` une un texto con otro texto o con un número. Dentro de un texto, las llaves insertan un valor."),
+        ("with `name`, show `Hello Ada!`", "con `name`, muestra `Hello Ada!`"),
+        ("Choose", "Elegir"),
+        ("`if` does something only when a condition is true, and `else` says what to do otherwise. On several lines, close it with `end`.", "`if` hace algo solo cuando una condición es verdadera, y `else` dice qué hacer si no. En varias líneas, ciérralo con `end`."),
+        ("show `big` if `n` is greater than 5, and `small` otherwise", "muestra `big` si `n` es mayor que 5, y `small` si no"),
+        ("Make a list", "Hacer una lista"),
+        ("A list goes between brackets, with spaces between its values. After a value, a dot gives it to a function.", "Una lista va entre corchetes, con espacios entre sus valores. Después de un valor, un punto se lo da a una función."),
+        ("show the sum of `marks` (the function is called `sum`)", "muestra la suma de `marks` (la función se llama `sum`)"),
+        ("Repeat", "Repetir"),
+        ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`.", "`for` hace lo mismo con cada valor de una lista. La lista `[1 2 3]` también se escribe `1..3`."),
+        ("show the numbers from 1 to 5, one per line", "muestra los números del 1 al 5, uno por línea"),
+        ("Write a function", "Escribir una función"),
+        ("`fn` gives a name to a calculation, to use it again.", "`fn` da un nombre a un cálculo, para volver a usarlo."),
+        ("write a function `triple`, and show `triple(7)`", "escribe una función `triple`, y muestra `triple(7)`"),
+        ("Change a whole list", "Cambiar toda una lista"),
+        ("`map` makes a new list by giving each value to a function; `filter` keeps some of the values.", "`map` hace una lista nueva dando cada valor a una función; `filter` se queda con algunos de los valores."),
+        ("show the list of `xs` with 10 added to each value", "muestra la lista `xs` con 10 sumado a cada valor"),
+        ("Describe a thing", "Describir una cosa"),
+        ("A record holds values with a name. A dot reads one of them.", "Un registro contiene valores que tienen un nombre. Un punto lee uno de ellos."),
+        ("show the name of `city`", "muestra el nombre de `city`"),
+        ("When there is nothing", "Cuando no hay nada"),
+        ("The first value of an empty list does not exist: `first` gives `None`, or `Some(value)`. `unwrap_or` takes the value inside, or another one.", "El primer valor de una lista vacía no existe: `first` da `None`, o `Some(valor)`. `unwrap_or` toma el valor que hay dentro, u otro."),
+        ("show the first value of `xs`, or 0 if there is none", "muestra el primer valor de `xs`, o 0 si no hay ninguno"),
+        ("All together", "Todo junto"),
+        ("You know enough to write a real program.", "Ya sabes lo suficiente para escribir un programa de verdad."),
+        ("show the name of each person older than 30, one per line", "muestra el nombre de cada persona de más de 30 años, uno por línea"),
+        ("This is already written:", "Esto ya está escrito:"),
+        ("Your turn: {}.", "Te toca: {}."),
+        ("Type your code, then [Enter]. [Enter] alone shows the answer, `q` stops: `rythme learn 5` starts again at lesson 5.", "Escribe tu código y pulsa [Intro]. [Intro] a solas muestra la respuesta, `q` termina: `rythme learn 5` vuelve a empezar en la lección 5."),
+        ("One answer:", "Una respuesta:"),
+        ("Well done!", "¡Muy bien!"),
+        ("Nothing is shown: use `print(...)`. Try again.", "No se muestra nada: usa `print(...)`. Inténtalo de nuevo."),
+        ("Not yet: it should show `{wanted}`. Try again.", "Todavía no: debería mostrar `{wanted}`. Inténtalo de nuevo."),
+        ("Try again.", "Inténtalo de nuevo."),
+        (
+            r#"That is the whole base of Rythme. Now:
+  write a program in a file, hello.ry, and run it: rythme hello.ry
+  try code line by line:                           rythme
+  practice with exercises:                         rythme exercise list
+  go further:                                      rythme help essentials"#,
+            r#"Esta es toda la base de Rythme. Ahora:
+  escribe un programa en un archivo, hola.ry, y ejecútalo: rythme hola.ry
+  prueba código línea por línea:                           rythme
+  practica con ejercicios:                                 rythme exercise list
+  ve más lejos:                                            rythme help essentials"#,
+        ),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` no es un operador en Rythme"),
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "escribe `1..10` para un intervalo (10 incluido), o `[primero, ..resto]` en una lista"),
@@ -1274,6 +1339,7 @@ Sus definiciones se usan con el nombre `{n}`: `{n}.nombre`"#,
         ("folder", "carpeta"),
         ("Add `use {file}` and write `{stem}.{written}`", "Añadir `use {file}` y escribir `{stem}.{written}`"),
         ("Replace with `{new}`", "Reemplazar por `{new}`"),
+        ("do something when a condition is true", "hacer algo cuando una condición es verdadera"),
         // src/lsp/mod.rs
         ("rythme lsp: unknown option `{other}` (ignored)", "rythme lsp: opción desconocida `{other}` (ignorada)"),
         ("rythme lsp is the language server: your editor starts it and talks to it. See `rythme help editors`. (Ctrl-C to quit)", "rythme lsp es el servidor de lenguaje: tu editor lo inicia y habla con él. Consulta `rythme help editors`. (Ctrl-C para salir)"),
@@ -1401,7 +1467,7 @@ Sus definiciones se usan con el nombre `{n}`: `{n}.nombre`"#,
             "to go through a list, write `for name in names do print(name) end`; to give a function, `fn(x) = ...`",
             "para recorrer una lista, escribe `for nombre in nombres do print(nombre) end`; para dar una función, `fn(x) = ...`",
         ),
-        ("`else` must follow `if condition then value` (an `if` branch holds one expression; use `do ... end` for several lines)", "`else` debe seguir a `if condición then valor` (una rama de `if` contiene una sola expresión; usa `do ... end` para varias líneas)"),
+        ("`else` must follow `if condition then value`; on several lines, an `if` is closed by `end`, after its `else`", "`else` debe seguir a `if condición then valor`; en varias líneas, un `if` se cierra con `end`, después de su `else`"),
         ("put each statement on its own line", "pon cada instrucción en su propia línea"),
         ("`{word}` can only be used at the top level of a file", "`{word}` solo se puede usar en el nivel superior de un archivo"),
         ("move it outside of the function or block", "sácalo de la función o del bloque"),
@@ -1501,13 +1567,14 @@ para combinar muchos valores, ponlos en una lista: `sum([a b c])`, `join([x y z]
         ("a named function cannot be used inside an expression", "una función con nombre no se puede usar dentro de una expresión"),
         ("define it on its own line, or use an anonymous function: `fn(x) = x * 2`", "defínela en su propia línea, o usa una función anónima: `fn(x) = x * 2`"),
         ("comments start with `#`", "los comentarios empiezan por `#`"),
-        ("`else` must follow `if condition then value`; a branch holds a single expression (use `do ... end` for several lines)", "`else` debe seguir a `if condición then valor`; una rama contiene una sola expresión (usa `do ... end` para varias líneas)"),
         ("a record is written `{{name: \"Ada\", age: 36}}`; for a block of code, use `do ... end`", "un registro se escribe `{{nombre: \"Ada\", edad: 36}}`; para un bloque de código, usa `do ... end`"),
         ("`:` and a value", "`:` y un valor"),
         ("`then`", "`then`"),
         ("an `{word}` is written: `{word} condition then value else other_value`", "un `{word}` se escribe: `{word} condición then valor else otro_valor`"),
         ("this `{word}` has no `else`", "este `{word}` no tiene `else`"),
-        ("every `{word}` must have an `else`", "todo `{word}` debe tener un `else`"),
+        ("`end`", "`end`"),
+        ("its next case is not read", "su caso siguiente no se lee"),
+        ("its value is used: it needs both cases", "su valor se usa: necesita los dos casos"),
         ("expected `else` here", "se esperaba `else` aquí"),
         ("write `else if`", "escribe `else if`"),
         (
@@ -1517,12 +1584,15 @@ para combinar muchos valores, ponlos en una lista: `sum([a b c])`, `join([x y z]
   unless edad >= 18 then "menor" else "adulto""#,
         ),
         (
-            r#"in Rythme, `if` always gives a value, so it needs both cases:
-  if age >= 18 then "adult" else "minor""#,
-            r#"en Rythme, `if` siempre da un valor, así que necesita los dos casos:
-  if edad >= 18 then "adulto" else "menor""#,
+            r#"on several lines, an `if` is closed by `end`:
+  if age >= 18 then
+    print("adult")
+  end"#,
+            r#"en varias líneas, un `if` se cierra con `end`:
+  if edad >= 18 then
+    print("adulto")
+  end"#,
         ),
-        ("a branch holds a single expression; for several lines, use `do ... end`", "una rama contiene una sola expresión; para varias líneas, usa `do ... end`"),
         ("a new line", "una línea nueva"),
         (
             r#"write each case on its own line, then `end`:
@@ -1987,8 +2057,14 @@ Functions
   end
   fn adult?(p) = p.age >= 18     a name may end with ?
 
-Conditions (every if has an else)
+Conditions
+  if x > 0 then print("positive")          to do something, or nothing
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
+  if x > 0 then                            on several lines, closed by `end`
+    print("positive")
+  else
+    print("not positive")
+  end
   if not ready then "wait" else "go"
 
 Choosing by shape
@@ -2069,8 +2145,14 @@ Funciones
   end
   fn adulto?(p) = p.edad >= 18   un nombre puede terminar en ?
 
-Condiciones (todo if tiene un else)
+Condiciones
+  if x > 0 then print("positivo")          para hacer algo, o nada
   if x > 0 then "positivo" else if x == 0 then "cero" else "negativo"
+  if x > 0 then                            en varias líneas, cerrado con `end`
+    print("positivo")
+  else
+    print("no positivo")
+  end
   if not listo then "esperar" else "salir"
 
 Elegir según la forma
@@ -2302,7 +2384,7 @@ Todas las funciones: rythme help builtins"#,
   name = "Ada"
   "Hello, {name}!"               # "Hello, Ada!"  ({...} inserts any expression)
   "2 + 2 = {2 + 2}"              # "2 + 2 = 4"
-  "a" + "b"                      # "ab"
+  "a" + "b"   "age: " + 36       # "ab"   "age: 36"  (a text and a number make a text)
   len("été")                     # 3 (characters, accents included)
   upper("abc")   lower("ABC")   trim("  x  ")
   split("a,b,c" ",")            # ["a" "b" "c"]
@@ -2329,7 +2411,7 @@ Special characters: \n (new line), \t (tab), \r (carriage return),
   nombre = "Ada"
   "Hola, {nombre}!"              # "Hola, Ada!"  ({...} inserta cualquier expresión)
   "2 + 2 = {2 + 2}"              # "2 + 2 = 4"
-  "a" + "b"                      # "ab"
+  "a" + "b"   "edad: " + 36      # "ab"   "edad: 36"  (texto + número da un texto)
   len("año")                     # 3 (caracteres, tildes incluidas)
   upper("abc")   lower("ABC")   trim("  x  ")
   split("a,b,c" ",")            # ["a" "b" "c"]
@@ -3868,12 +3950,15 @@ También bien:  1 |> sumar(2)
         (
             r#"E005 — Wrong kind of value
 
-The operation does not work with this kind of value. Rythme never converts
-values silently: "1" + 1 is an error, not "11" or 2.
+The operation does not work with this kind of value.
 
-Wrong:   "age: " + 36
-Right:   "age: {36}"              (insert the value in the text)
-Right:   "age: " + text(36)       (convert it first)
+Wrong:   "3" * 2                  ("3" is a text)
+Right:   int("3") * 2             (convert it first)
+Wrong:   "adult: " + true
+Right:   "adult: {true}"          (insert the value in the text)
+
+Only `+` joins a text and a number, into a text: "age: " + 36 is "age: 36",
+and "1" + 1 is "11".
 
 Conditions must be true or false:
 Wrong:   if len(list) then ... else ...
@@ -3885,12 +3970,15 @@ the calls that give a function what it cannot use: `area("big")` when
 `area(side)` computes `side * side`."#,
             r#"E005 — Tipo de valor incorrecto
 
-La operación no funciona con este tipo de valor. Rythme nunca convierte los
-valores sin avisar: "1" + 1 es un error, no "11" ni 2.
+La operación no funciona con este tipo de valor.
 
-Mal:     "edad: " + 36
-Bien:    "edad: {36}"             (insertar el valor en el texto)
-Bien:    "edad: " + text(36)      (convertirlo antes)
+Mal:     "3" * 2                  ("3" es un texto)
+Bien:    int("3") * 2             (convertirlo antes)
+Mal:     "adulto: " + true
+Bien:    "adulto: {true}"         (insertar el valor en el texto)
+
+Solo `+` une un texto y un número, en un texto: "edad: " + 36 es "edad: 36",
+y "1" + 1 es "11".
 
 Las condiciones deben ser true o false:
 Mal:     if len(lista) then ... else ...
@@ -4209,20 +4297,62 @@ dobles rectas "...", las potencias usan **, y los comentarios empiezan por #."#,
         (
             r#"E019 — if without else
 
-In Rythme, `if` is an expression: it always gives a value, so both cases are
-needed. Each branch holds a single expression; use `do ... end` for several.
+An `if` without `else` is for doing something, or nothing:
 
-Wrong:   if x > 0 then print("positive")
-Right:   if x > 0 then print("positive") else ()
-Right:   if x > 0 then "positive" else if x == 0 then "zero" else "negative""#,
+  if x > 0 then print("positive")
+
+When its value is used, it needs both cases, so that there is always one:
+
+Wrong:   sign = if x > 0 then "positive"
+Right:   sign = if x > 0 then "positive" else "negative"
+
+The last line of a function is its value too:
+
+Wrong:   fn sign(x)
+           if x > 0 then "positive"
+         end
+Right:   fn sign(x)
+           if x > 0 then "positive" else "negative"
+         end
+
+On several lines, an `if` is closed by `end`:
+
+  if x > 0 then
+    print("positive")
+  else if x == 0 then
+    print("zero")
+  else
+    print("negative")
+  end"#,
             r#"E019 — if sin else
 
-En Rythme, `if` es una expresión: siempre da un valor, así que hacen falta los
-dos casos. Cada rama contiene una sola expresión; usa `do ... end` para varias.
+Un `if` sin `else` sirve para hacer algo, o nada:
 
-Mal:     if x > 0 then print("positivo")
-Bien:    if x > 0 then print("positivo") else ()
-Bien:    if x > 0 then "positivo" else if x == 0 then "cero" else "negativo""#,
+  if x > 0 then print("positivo")
+
+Cuando se usa su valor, necesita los dos casos, para que siempre haya uno:
+
+Mal:     signo = if x > 0 then "positivo"
+Bien:    signo = if x > 0 then "positivo" else "negativo"
+
+La última línea de una función también es su valor:
+
+Mal:     fn signo(x)
+           if x > 0 then "positivo"
+         end
+Bien:    fn signo(x)
+           if x > 0 then "positivo" else "negativo"
+         end
+
+En varias líneas, un `if` se cierra con `end`:
+
+  if x > 0 then
+    print("positivo")
+  else if x == 0 then
+    print("cero")
+  else
+    print("negativo")
+  end"#,
         ),
         (
             r#"E020 — Missing end
@@ -4700,7 +4830,7 @@ Bien:    y = x - 1
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "Define una función: `fn nombre(x) = expresión`, o con su cuerpo en las líneas siguientes, terminado con `end`. Sin nombre, `fn(x) = x * 2` es una función anónima."),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "Delante de `fn`, en el nivel superior de un archivo: `async fn nombre(x) = ...` define una función cuya llamada la inicia enseguida y da una Task; `await tarea` da su resultado. Las tareas se ejecutan al mismo tiempo, en otros núcleos: inicia varias y luego espéralas. `async` solo es una palabra clave delante de `fn`; en otros sitios es un nombre como cualquier otro."),
         ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "Delante de un valor: `await tarea` espera una tarea (la llamada de una `async fn`) y da su resultado, como `await(tarea)`. Un error en la tarea detiene el programa en el `await`. `await_all(tareas)` espera una lista de tareas."),
-        ("Chooses between two values: `if condition then value else other`. Every `if` has an `else`, because an `if` always gives a value.", "Elige entre dos valores: `if condición then valor else otro`. Todo `if` tiene un `else`, porque un `if` siempre da un valor."),
+        ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "Elige entre dos valores, `if condición then valor else otro`, o hace algo solo cuando una condición es verdadera, sin `else`. En varias líneas, se cierra con `end`."),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "Separa la condición de un `if` del valor que da cuando la condición es verdadera."),
         ("Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.", "Da el valor de un `if` cuando la condición es falsa. Siempre es obligatorio; `else if` encadena varias condiciones."),
         (
@@ -9057,7 +9187,7 @@ programa; los editores y `rythme doc` los muestran."#,
     "zero"
   else
     "negative"
-(no `end`; for several statements in a branch, use `do ... end`)"#,
+  end"#,
             r#"en varias líneas, `if` se escribe:
   if x > 0 then
     "positivo"
@@ -9065,7 +9195,7 @@ programa; los editores y `rythme doc` los muestran."#,
     "cero"
   else
     "negativo"
-(sin `end`; para varias instrucciones en una rama, usa `do ... end`)"#,
+  end"#,
         ),
         (r#"Rythme texts put values in by themselves: write `"total: {{x}}"`, without `f` in front"#, r#"los textos de Rythme insertan los valores por sí solos: escribe `"total: {{x}}"`, sin `f` delante"#),
         ("`--format` takes `json` or `text`, not `{v}`: `rythme check --format json file.ry`", "`--format` admite `json` o `text`, no `{v}`: `rythme check --format json archivo.ry`"),
@@ -9091,14 +9221,11 @@ Cursor y otros: consulta el manual, sección 7.10."#,
         ("the program was stopped after {seconds} seconds: it may never end (a recursion without a base case?)", "el programa se detuvo después de {seconds} segundos: puede que no termine nunca (¿una recursión sin caso base?)"),
         ("the program was stopped: it took more than {mb} MB of memory", "el programa se detuvo: ocupaba más de {mb} MB de memoria"),
         // src/fix.rs, src/suggest.rs: habits from other languages
-        ("an anonymous function is written `fn(x) = x * 2`; a block given to a call is written `xs.map do |x| x * 2 end` or `xs.map {{ |x| x * 2 }}`", "una función anónima se escribe `fn(x) = x * 2`; un bloque dado a una llamada se escribe `xs.map do |x| x * 2 end` o `xs.map {{ |x| x * 2 }}`"),
-        ("the parameters of a block are written between bars: `xs.map {{ |x| x * 2 }}`", "los parámetros de un bloque se escriben entre barras: `xs.map {{ |x| x * 2 }}`"),
         ("to add up a list, write `sum(xs)`; to combine its elements, `fold(xs 0 fn(acc x) = acc + x)`", "para sumar una lista, escribe `sum(xs)`; para combinar sus elementos, `fold(xs 0 fn(acc x) = acc + x)`"),
         ("a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)", "una parte de una lista o de un texto se toma con una función: `slice(xs 1 3)`, `drop(xs 1)` (todo menos el primero), `take(xs 2)` (los dos primeros)"),
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "los campos de un registro se escriben con `:`: `{{{field}: valor}}`"),
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme no tiene argumentos con nombre (`nombre=valor`): da los valores en orden, como `round(x 2)` (`rythme help NOMBRE` muestra el orden)"),
         ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`", "los textos no tienen especificadores de formato como `{{x:.2f}}`: escribe `{{text(x 2)}}` para 2 decimales, o usa `format_number`"),
-        ("when there is nothing to do otherwise, give the unit value: `if x > 0 then print(x) else ()`", "cuando no hay nada que hacer en el otro caso, da el valor unidad: `if x > 0 then print(x) else ()`"),
         ("here: `new_{w} = ...`, then use `new_{w}`; to repeat a step, use `fold`, `map` or a recursive function", "aquí: `nuevo_{w} = ...`, y luego usa `nuevo_{w}`; para repetir un paso, usa `fold`, `map` o una función recursiva"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "las funciones de los números están integradas: escribe `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... sin `Math.`"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme no tiene generadores: construye toda la lista (`map`, `filter`, `1..n`), o pasa una función a la que llamar"),
@@ -10072,14 +10199,6 @@ list)."#,
         ("not among `{header}`", "no está entre `{header}`"),
         ("add it to the parameters of the type: `type {with} = ...`", "añádela a los parámetros del tipo: `type {with} = ...`"),
         ("`{name}` takes {count} types: `{example}`", "`{name}` toma {count} tipos: `{example}`"),
-        (
-            r#"Types may also be written in the code, where they help to read it:
-  fn area(s: Shape) -> Float
-`rythme check` verifies them; they are never needed (rythme help types)."#,
-            r#"Los tipos también se pueden escribir en el código, donde ayudan a leerlo:
-  fn area(f: Forma) -> Float
-`rythme check` los comprueba; nunca son obligatorios (rythme help types)."#,
-        ),
         ("A whole number, as large as needed: `42`, `-7`.", "Un número entero, tan grande como haga falta: `42`, `-7`."),
         ("A decimal number: `3.14`, `2.0`.", "Un número decimal: `3.14`, `2.0`."),
         ("A text: `\"hello\"`.", "Un texto: `\"hola\"`."),
@@ -10697,8 +10816,7 @@ What is written differently
   'ok                           :ok
   func [x] [x * 2]              fn(x) = x * 2, or fn double(x) = x * 2
   does [print "hi"]             fn hello() = print("hi")
-  either c [a] [b], if c [a]    if c then a else b: if gives a value, so
-                                it always has an else
+  either c [a] [b], if c [a]    if c then a else b, if c then a
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, or each(xs f)
@@ -10753,8 +10871,7 @@ Lo que se escribe de otra forma
   'ok                           :ok
   func [x] [x * 2]              fn(x) = x * 2, o fn double(x) = x * 2
   does [print "hola"]           fn hola() = print("hola")
-  either c [a] [b], if c [a]    if c then a else b: if da un valor, así que
-                                siempre tiene un else
+  either c [a] [b], if c [a]    if c then a else b, if c then a
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, o each(xs f)
@@ -11457,7 +11574,7 @@ Todos los comandos, temas y herramientas: rythme help --all
 "##,
         ),
         (
-            r##"ESSENTIALS: WHAT MOST PROGRAMS NEED
+            r#"ESSENTIALS: WHAT MOST PROGRAMS NEED
 
 A few notions and about thirty functions are enough for most programs.
 Every other function: rythme help builtins. One in detail: rythme help map.
@@ -11470,7 +11587,7 @@ Notions
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
-  if n > 0 then "+" else "-"     # every if has an else (rythme help match)
+  if n > 0 then print("+")       # else is optional; on several lines, end closes it
   Some(1) None   Ok(1) Err("?")  # no null, no exceptions (rythme help errors)
   test "double" = assert_eq(double(2) 4)   # a test, run by rythme test
 
@@ -11507,8 +11624,8 @@ Lists
   count([1 2 3] is_odd)          # 2
   find([1 2 3] is_even)          # Some(2)
   unwrap_or(first([]) 0)         # 0: the value inside, or this one
-  assert_eq(double(2) 4)         # in a test: fails if they differ"##,
-            r##"LO ESENCIAL: LO QUE NECESITAN LA MAYORÍA DE LOS PROGRAMAS
+  assert_eq(double(2) 4)         # in a test: fails if they differ"#,
+            r#"LO ESENCIAL: LO QUE NECESITAN LA MAYORÍA DE LOS PROGRAMAS
 
 Unas pocas nociones y una treintena de funciones bastan para la mayoría
 de los programas. Las demás funciones: rythme help builtins. Una en detalle:
@@ -11522,7 +11639,7 @@ Nociones
   {name: "Ada" age: 36}          # un registro; person.age lee un campo
   fn double(x) = x * 2           # una función; su último valor es su resultado
   [1 2 3] |> map(double)         # |> pasa un valor: map([1 2 3] double)
-  if n > 0 then "+" else "-"     # todo if tiene un else (rythme help match)
+  if n > 0 then print("+")       # else es opcional; en varias líneas, end lo cierra
   Some(1) None   Ok(1) Err("?")  # ni null ni excepciones (rythme help errors)
   test "double" = assert_eq(double(2) 4)   # una prueba, ejecutada por rythme test
 
@@ -11559,7 +11676,7 @@ Listas
   count([1 2 3] is_odd)          # 2
   find([1 2 3] is_even)          # Some(2)
   unwrap_or(first([]) 0)         # 0: el valor de dentro, o este
-  assert_eq(double(2) 4)         # en una prueba: falla si son distintos"##,
+  assert_eq(double(2) 4)         # en una prueba: falla si son distintos"#,
         ),
         (
             r##"Essentials (with an example each: rythme help essentials)"##,

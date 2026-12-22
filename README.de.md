@@ -23,16 +23,19 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 **2. Schreiben** `hallo.ry`:
 
 ```rythme
-fn square(x) = x * x
+alter = 36
+print("Hallo! In 10 Jahren: " + (alter + 10))   # Hallo! In 10 Jahren: 46
 
-print("Hallo, Welt!")
-print(map([1 2 3 4] square))       # [1 4 9 16]
-print(sum(filter(1..10 is_even)))  # 30
+if alter >= 18 then print("volljährig")         # volljährig
+
+for x in [1 2 3] do
+  print(x * 10)                                 # 10, dann 20, dann 30
+end
 ```
 
 **3. Ausführen**: `rythme hallo.ry`. Wenn etwas nicht stimmt, sagt der Fehler wo, warum und wie man ihn behebt.
 
-**4. Lernen**: `rythme learn` ist eine geführte Tour durch die Sprache, `rythme help` die kurze Hilfe, `rythme help essentials` die Funktionen, die die meisten Programme brauchen. Nichts zu installieren: der [Playground](https://maxlestage.github.io/Rythme/de/) führt Rythme im Browser aus.
+**4. Lernen**: `rythme learn` ist ein kurzer Kurs, der korrigiert, was du tippst, `rythme help` die kurze Hilfe, `rythme help essentials` die Funktionen, die die meisten Programme brauchen. Nichts zu installieren: der [Playground](https://maxlestage.github.io/Rythme/de/) führt Rythme im Browser aus.
 
 **Weiter:** [das Handbuch](docs/reference.md) · [die Beispiele](examples/) · [Facile, für das Web](https://github.com/maxlestage/Facile) (`rythme install facile`)
 
@@ -82,21 +85,21 @@ fn quadrat(x) = x * x
   Programm wird **vor** dem Ausführen geprüft.
 - **Hilfe überall.** Jeder Fehler sagt, *wo* er ist, *warum*, und *wie* man
   ihn behebt. `rythme explain E003` erklärt jeden Fehlercode, `rythme help`
-  und `rythme learn` (eine geführte Tour) bringen dir die Sprache bei, und
-  der Sprachserver (`rythme lsp`) bringt dieselbe Hilfe in deinen Editor.
+  und `rythme learn` (ein Kurs in kleinen Schritten) bringen dir die Sprache
+  bei, und der Sprachserver (`rythme lsp`) bringt dieselbe Hilfe in deinen
+  Editor.
 
 So sieht ein Fehler aus, auf Deutsch:
 
 ```
-Fehler[E005]: `+` kann nicht mit Text und Int verwendet werden
- --> bericht.ry:2:17
+Fehler[E003]: unbekannter Name `altr`
+ --> bericht.ry:3:21
   |
-2 | print("Alter: " + alter)
-  |                 ^ Text "Alter: " + Int
+3 |   print("Alter: " + altr)
+  |                     ^^^^ nicht definiert
   |
-  = Hilfe: um einen Text mit einem Wert darin zu bauen, verwende geschweifte Klammern: "total: {x}"
-      oder wandle den Wert zuerst um: text(x)
-  = mehr über diesen Fehler: `rythme explain E005`
+  = Hilfe: meintest du `alter`?
+  = mehr über diesen Fehler: `rythme explain E003`
 ```
 
 ```
@@ -144,7 +147,7 @@ Weitere Möglichkeiten in der [englischen README](README.md#install).
 | `rythme help [thema]`       | Hilfe zu einem Thema oder einer Funktion (`rythme help listen`) |
 | `rythme help --all`         | alle Befehle und Themen (`rythme help` allein: die kurze Hilfe) |
 | `rythme explain E003`       | einen Fehlercode erklären                         |
-| `rythme learn`              | geführte Tour durch die Sprache                   |
+| `rythme learn`              | ein Kurs in 12 kurzen Lektionen, sofort korrigiert |
 | `rythme steps fib.ry "fib(4)"` | die Rechnung Schritt für Schritt              |
 | `rythme debug fib.ry`          | der Debugger: Haltepunkte, Zeile für Zeile, Werte |
 

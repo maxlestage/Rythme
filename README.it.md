@@ -22,16 +22,19 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 **2. Scrivere** `ciao.ry`:
 
 ```rythme
-fn square(x) = x * x
+eta = 36
+print("Ciao! Tra 10 anni: " + (eta + 10))   # Ciao! Tra 10 anni: 46
 
-print("Ciao, mondo!")
-print(map([1 2 3 4] square))       # [1 4 9 16]
-print(sum(filter(1..10 is_even)))  # 30
+if eta >= 18 then print("maggiorenne")      # maggiorenne
+
+for x in [1 2 3] do
+  print(x * 10)                             # 10, poi 20, poi 30
+end
 ```
 
 **3. Eseguire**: `rythme ciao.ry`. Se qualcosa non va, l'errore dice dove, perché e come correggerlo.
 
-**4. Imparare**: `rythme learn` è una visita guidata del linguaggio, `rythme help` l'aiuto breve, `rythme help essentials` le funzioni che servono alla maggior parte dei programmi. Niente da installare: il [playground](https://maxlestage.github.io/Rythme/it/) esegue Rythme nel browser.
+**4. Imparare**: `rythme learn` è un breve corso che corregge quello che scrivi, `rythme help` l'aiuto breve, `rythme help essentials` le funzioni che servono alla maggior parte dei programmi. Niente da installare: il [playground](https://maxlestage.github.io/Rythme/it/) esegue Rythme nel browser.
 
 **Poi:** [il manuale](docs/reference.md) · [gli esempi](examples/) · [Facile, per il web](https://github.com/maxlestage/Facile) (`rythme install facile`)
 
@@ -79,22 +82,21 @@ fn square(x) = x * x
   **prima** di partire.
 - **Aiuto ovunque.** Ogni errore dice *dove* si trova, *perché*, e *come*
   correggerlo. `rythme explain E003` spiega ogni codice di errore,
-  `rythme help` e `rythme learn` (una visita guidata) insegnano il
+  `rythme help` e `rythme learn` (un corso a piccoli passi) insegnano il
   linguaggio, e il server del linguaggio (`rythme lsp`) porta lo stesso aiuto
   nel tuo editor.
 
 Ecco come appaiono gli errori (in italiano):
 
 ```
-errore[E005]: impossibile usare `+` con Text e Int
- --> report.ry:2:15
+errore[E003]: nome sconosciuto `etaa`
+ --> report.ry:3:19
   |
-2 | print("età: " + age)
-  |               ^ Text "età: " + Int
+3 |   print("età: " + etaa)
+  |                   ^^^^ non definito
   |
-  = aiuto: per costruire un testo con dentro un valore, usa le graffe: "totale: {x}"
-      o converti prima il valore: text(x)
-  = altro su questo errore: `rythme explain E005`
+  = aiuto: intendevi `eta`?
+  = altro su questo errore: `rythme explain E003`
 ```
 
 ```
@@ -142,7 +144,7 @@ Altri modi nel [README in inglese](README.md#install).
 | `rythme help [argomento]`   | aiuto su un argomento o una funzione (`rythme help liste`) |
 | `rythme help --all`         | tutti i comandi e gli argomenti (`rythme help` da solo: l'aiuto breve) |
 | `rythme explain E003`       | spiega un codice di errore                       |
-| `rythme learn`              | visita guidata del linguaggio                    |
+| `rythme learn`              | un corso di 12 brevi lezioni, corrette subito    |
 | `rythme steps fib.ry "fib(4)"` | mostra il calcolo passo per passo             |
 | `rythme debug fib.ry`          | il debugger: punti di interruzione, riga per riga, valori |
 

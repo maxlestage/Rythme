@@ -37,6 +37,7 @@ see `rythme help`"#,
         ("✓ {shown}: no problems found", "✓ {shown}：没有发现问题"),
         ("✓ {shown}: no errors, {n} warning(s)", "✓ {shown}：没有错误，{n} 个警告"),
         ("✗ {shown}: {n} error(s)", "✗ {shown}：{n} 个错误"),
+        ("which lesson? Example: rythme learn 3", "哪一课？例如：rythme learn 3"),
         // src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "这个整数会太大（超过 {MAX_DIGITS} 位）"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "它是不是在一个调用自身的函数里无限增长？如果只需要近似值，请使用小数（Float），例如 `2.0 ** 1000`"),
@@ -543,7 +544,7 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
             r#"其中一个值在 Option 或 Result 里面：请把它和 `Some(...)` 或 `Ok(...)` 比较，
 例如 `assert_eq(parse_int("3") Ok(3))`"#,
         ),
-        ("values of different kinds are never equal: Rythme never converts values silently", "不同种类的值永远不相等：Rythme 从不悄悄地转换值"),
+        ("values of different kinds are never equal: Rythme never converts values to compare them", "不同种类的值永远不相等：Rythme 从不为了比较而转换值"),
         ("these are two different types named `{name}`, defined in two files: their values are never equal", "这是两个不同的类型，都叫 `{name}`，定义在两个文件中：它们的值永远不相等"),
         ("a constructor, shown as `<constructor ...>`", "一个构造器，显示为 `<constructor ...>`"),
         ("a function, shown as `<fn ...>`", "一个函数，显示为 `<fn ...>`"),
@@ -610,7 +611,7 @@ or convert the value first: text(x)"#,
         ("this comparison is always false: {ln} and {rn} are never equal", "这个比较总是为假：{ln} 和 {rn} 永远不相等"),
         ("this comparison is always true: {ln} and {rn} are never equal", "这个比较总是为真：{ln} 和 {rn} 永远不相等"),
         ("to look inside an Option, use `match`, `unwrap_or(x default)` or `is_some(x)`", "要查看 Option 里面的内容，请使用 `match`、`unwrap_or(x default)` 或 `is_some(x)`"),
-        ("Rythme never converts values silently: convert one side first, with `text(x)` or `int(t)`", "Rythme 从不悄悄地转换值：请先用 `text(x)` 或 `int(t)` 转换其中一边"),
+        ("Rythme never converts values to compare them: convert one side first, with `text(x)` or `int(t)`", "Rythme 从不为了比较而转换值：请先用 `text(x)` 或 `int(t)` 转换其中一边"),
         ("this case can never be reached", "这个情况永远不会被执行到"),
         ("this case already handles everything", "这个情况已经处理了所有值"),
         ("cases are tried in order: put `_` last", "情况是按顺序尝试的：请把 `_` 放在最后"),
@@ -657,6 +658,15 @@ Values never change: `x + 1` does not change `x`."#,
 值永远不会改变：`x + 1` 不会改变 `x`。"#,
         ),
         ("this is a task, the call of an `async fn`: write `await` before it to use its result, like `await total(x) + 1`", "这是一个任务，即一次 `async fn` 调用：在它前面写 `await` 才能使用它的结果，例如 `await total(x) + 1`"),
+        ("this `if` has no `else`", "这个 `if` 没有 `else`"),
+        ("this value is only given in one case", "只有一种情况会给出这个值"),
+        ("in this `if`", "在这个 `if` 里"),
+        (
+            r#"to give a value, `if` needs both cases:
+  if age >= 18 then "adult" else "minor""#,
+            r#"要给出一个值，`if` 需要两种情况：
+  if age >= 18 then "adult" else "minor""#,
+        ),
         // src/diagnostic.rs
         ("error", "错误"),
         ("warning", "警告"),
@@ -1072,8 +1082,6 @@ Topics: start, syntax, functions, lists, text, records, types, match, errors, fu
             r#"用 `match` 处理 `{}` 的每个变体。
 "#,
         ),
-        ("[Enter] next   [q] quit > ", "[Enter] 下一步   [q] 退出 > "),
-        ("To practice, run `rythme` and type code, or do the exercises: `rythme exercise list`. `rythme help builtins` lists every function.", "要练习的话，运行 `rythme` 并输入代码，或者做练习：`rythme exercise list`。`rythme help builtins` 会列出所有函数。"),
         // src/interp.rs
         ("record", "record"),
         ("`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r} \"{field}\")` to receive an Option", "`:{field}` 是符号，不是文本：请写 `{r}.{field}` 或 `{r}[\"{field}\"]`，或用 `get({r} \"{field}\")` 得到 Option"),
@@ -1140,6 +1148,63 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("the list has {} element(s)", "列表有 {} 个元素"),
         ("this dict has no key {}", "这个字典没有键 {}"),
         ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "如果想得到 Option，请使用 `get(dict key)`；或者先用 `contains(dict key)` 检查"),
+        // src/learn.rs
+        ("Show something", "显示内容"),
+        ("`print` shows a value. A text goes between quotes.", "`print` 显示一个值。文本要写在引号里。"),
+        ("show your first name", "显示你的名字"),
+        ("Calculate", "计算"),
+        ("The signs are `+`, `-`, `*` (times) and `/` (divided by).", "运算符号有 `+`、`-`、`*`（乘）和 `/`（除以）。"),
+        ("show 12 times 12", "显示 12 乘 12"),
+        ("Give a name", "起名字"),
+        ("`=` gives a name to a value. The name is then used in its place.", "`=` 给一个值起名字。之后就可以用这个名字代替它。"),
+        ("show 3 times `price`", "显示 `price` 的 3 倍"),
+        ("Join texts", "连接文本"),
+        ("`+` joins a text with another text or a number. Inside a text, braces insert a value.", "`+` 把一段文本和另一段文本或一个数连接起来。在文本里，花括号可以插入一个值。"),
+        ("with `name`, show `Hello Ada!`", "用 `name` 显示 `Hello Ada!`"),
+        ("Choose", "选择"),
+        ("`if` does something only when a condition is true, and `else` says what to do otherwise. On several lines, close it with `end`.", "`if` 只在条件为真时才做某件事，`else` 说明否则做什么。多行时用 `end` 结束。"),
+        ("show `big` if `n` is greater than 5, and `small` otherwise", "如果 `n` 大于 5，就显示 `big`，否则显示 `small`"),
+        ("Make a list", "创建列表"),
+        ("A list goes between brackets, with spaces between its values. After a value, a dot gives it to a function.", "列表写在方括号里，值之间用空格隔开。 在一个值后面加一个点，就把它交给一个函数。"),
+        ("show the sum of `marks` (the function is called `sum`)", "显示 `marks` 的总和（函数名是 `sum`）"),
+        ("Repeat", "重复"),
+        ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`.", "`for` 对列表里的每个值做同样的事。`1..3` 就是列表 `[1 2 3]`。"),
+        ("show the numbers from 1 to 5, one per line", "显示从 1 到 5 的数，每行一个"),
+        ("Write a function", "编写函数"),
+        ("`fn` gives a name to a calculation, to use it again.", "`fn` 给一个计算起名字，方便以后再用。"),
+        ("write a function `triple`, and show `triple(7)`", "写一个函数 `triple`，然后显示 `triple(7)`"),
+        ("Change a whole list", "改变整个列表"),
+        ("`map` makes a new list by giving each value to a function; `filter` keeps some of the values.", "`map` 把每个值交给一个函数，做出一个新列表；`filter` 只保留其中一些值。"),
+        ("show the list of `xs` with 10 added to each value", "显示列表 `xs`，其中每个值都加上 10"),
+        ("Describe a thing", "描述一个事物"),
+        ("A record holds values with a name. A dot reads one of them.", "记录里放着有名字的值。用一个点来读取其中一个。"),
+        ("show the name of `city`", "显示 `city` 的名字"),
+        ("When there is nothing", "什么都没有的时候"),
+        ("The first value of an empty list does not exist: `first` gives `None`, or `Some(value)`. `unwrap_or` takes the value inside, or another one.", "空列表没有第一个值：`first` 给出 `None`，或者 `Some(值)`。`unwrap_or` 取出里面的值，没有时就用另一个值。"),
+        ("show the first value of `xs`, or 0 if there is none", "显示 `xs` 的第一个值，如果没有就显示 0"),
+        ("All together", "综合运用"),
+        ("You know enough to write a real program.", "你学到的已经足够写一个真正的程序了。"),
+        ("show the name of each person older than 30, one per line", "显示每个年龄大于 30 岁的人的名字，每行一个"),
+        ("This is already written:", "这些已经写好了："),
+        ("Your turn: {}.", "轮到你了：{}。"),
+        ("Type your code, then [Enter]. [Enter] alone shows the answer, `q` stops: `rythme learn 5` starts again at lesson 5.", "输入你的代码，然后按 [Enter]。只按 [Enter] 会显示答案，输入 `q` 停止：`rythme learn 5` 从第 5 课重新开始。"),
+        ("One answer:", "一个答案："),
+        ("Well done!", "做得好！"),
+        ("Nothing is shown: use `print(...)`. Try again.", "什么都没有显示：请用 `print(...)`。再试一次。"),
+        ("Not yet: it should show `{wanted}`. Try again.", "还不对：应该显示 `{wanted}`。再试一次。"),
+        ("Try again.", "再试一次。"),
+        (
+            r#"That is the whole base of Rythme. Now:
+  write a program in a file, hello.ry, and run it: rythme hello.ry
+  try code line by line:                           rythme
+  practice with exercises:                         rythme exercise list
+  go further:                                      rythme help essentials"#,
+            r#"这就是 Rythme 的全部基础。接下来：
+  把程序写进文件 hello.ry，然后运行它：rythme hello.ry
+  一行一行地试代码：                   rythme
+  用练习来巩固：                       rythme exercise list
+  继续深入：                           rythme help essentials"#,
+        ),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` 不是 Rythme 的运算符"),
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "范围写作 `1..10`（包括 10），在列表中写作 `[first, ..rest]`"),
@@ -1274,6 +1339,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("folder", "文件夹"),
         ("Add `use {file}` and write `{stem}.{written}`", "添加 `use {file}` 并写 `{stem}.{written}`"),
         ("Replace with `{new}`", "替换为 `{new}`"),
+        ("do something when a condition is true", "条件为真时做某件事"),
         // src/lsp/mod.rs
         ("rythme lsp: unknown option `{other}` (ignored)", "rythme lsp：未知选项 `{other}`（已忽略）"),
         ("rythme lsp is the language server: your editor starts it and talks to it. See `rythme help editors`. (Ctrl-C to quit)", "rythme lsp 是语言服务器：由你的编辑器启动并与它通信。参见 `rythme help editors`。（按 Ctrl-C 退出）"),
@@ -1398,7 +1464,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("the statement should end before this", "语句应该在这之前结束"),
         ("to call a function, use parentheses: `{name}(...)`", "要调用函数，请使用括号：`{name}(...)`"),
         ("to go through a list, write `for name in names do print(name) end`; to give a function, `fn(x) = ...`", "要遍历列表，请写 `for name in names do print(name) end`；要传入函数，请写 `fn(x) = ...`"),
-        ("`else` must follow `if condition then value` (an `if` branch holds one expression; use `do ... end` for several lines)", "`else` 必须跟在 `if 条件 then 值` 后面（`if` 的分支只包含一个表达式；多行请用 `do ... end`）"),
+        ("`else` must follow `if condition then value`; on several lines, an `if` is closed by `end`, after its `else`", "`else` 必须跟在 `if 条件 then 值` 后面；写成多行时，`if` 在它的 `else` 之后用 `end` 结束"),
         ("put each statement on its own line", "每条语句单独占一行"),
         ("`{word}` can only be used at the top level of a file", "`{word}` 只能在文件的最外层使用"),
         ("move it outside of the function or block", "把它移到函数或代码块外面"),
@@ -1498,13 +1564,14 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
         ("a named function cannot be used inside an expression", "有名字的函数不能在表达式内部使用"),
         ("define it on its own line, or use an anonymous function: `fn(x) = x * 2`", "把它定义在单独的一行，或者使用匿名函数：`fn(x) = x * 2`"),
         ("comments start with `#`", "注释以 `#` 开头"),
-        ("`else` must follow `if condition then value`; a branch holds a single expression (use `do ... end` for several lines)", "`else` 必须跟在 `if 条件 then 值` 后面；一个分支只包含一个表达式（多行请用 `do ... end`）"),
         ("a record is written `{{name: \"Ada\", age: 36}}`; for a block of code, use `do ... end`", "记录写作 `{{name: \"Ada\", age: 36}}`；代码块请用 `do ... end`"),
         ("`:` and a value", "`:` 和一个值"),
         ("`then`", "`then`"),
         ("an `{word}` is written: `{word} condition then value else other_value`", "`{word}` 的写法是：`{word} 条件 then 值 else 另一个值`"),
         ("this `{word}` has no `else`", "这个 `{word}` 没有 `else`"),
-        ("every `{word}` must have an `else`", "每个 `{word}` 都必须有 `else`"),
+        ("`end`", "`end`"),
+        ("its next case is not read", "它的下一种情况没有被读取"),
+        ("its value is used: it needs both cases", "它的值会被使用：两种情况都需要"),
         ("expected `else` here", "这里需要 `else`"),
         ("write `else if`", "请写 `else if`"),
         (
@@ -1514,12 +1581,15 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
   unless age >= 18 then "minor" else "adult""#,
         ),
         (
-            r#"in Rythme, `if` always gives a value, so it needs both cases:
-  if age >= 18 then "adult" else "minor""#,
-            r#"在 Rythme 中，`if` 总是给出一个值，所以两种情况都需要：
-  if age >= 18 then "adult" else "minor""#,
+            r#"on several lines, an `if` is closed by `end`:
+  if age >= 18 then
+    print("adult")
+  end"#,
+            r#"写成多行时，`if` 用 `end` 结束：
+  if age >= 18 then
+    print("adult")
+  end"#,
         ),
-        ("a branch holds a single expression; for several lines, use `do ... end`", "一个分支只包含一个表达式；多行请用 `do ... end`"),
         ("a new line", "换行"),
         (
             r#"write each case on its own line, then `end`:
@@ -1984,8 +2054,14 @@ Functions
   end
   fn adult?(p) = p.age >= 18     a name may end with ?
 
-Conditions (every if has an else)
+Conditions
+  if x > 0 then print("positive")          to do something, or nothing
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
+  if x > 0 then                            on several lines, closed by `end`
+    print("positive")
+  else
+    print("not positive")
+  end
   if not ready then "wait" else "go"
 
 Choosing by shape
@@ -2066,8 +2142,14 @@ Comments
   end
   fn adult?(p) = p.age >= 18     名字可以以 ? 结尾
 
-条件（每个 if 都有 else）
+条件
+  if x > 0 then print("positive")          做某件事，或者什么都不做
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
+  if x > 0 then                            写成多行，以 `end` 结束
+    print("positive")
+  else
+    print("not positive")
+  end
   if not ready then "wait" else "go"
 
 根据形状选择
@@ -2298,7 +2380,7 @@ All the functions: rythme help builtins"#,
   name = "Ada"
   "Hello, {name}!"               # "Hello, Ada!"  ({...} inserts any expression)
   "2 + 2 = {2 + 2}"              # "2 + 2 = 4"
-  "a" + "b"                      # "ab"
+  "a" + "b"   "age: " + 36       # "ab"   "age: 36"  (a text and a number make a text)
   len("été")                     # 3 (characters, accents included)
   upper("abc")   lower("ABC")   trim("  x  ")
   split("a,b,c" ",")            # ["a" "b" "c"]
@@ -2325,7 +2407,7 @@ Special characters: \n (new line), \t (tab), \r (carriage return),
   name = "Ada"
   "Hello, {name}!"               # "Hello, Ada!"  （{...} 可以插入任何表达式）
   "2 + 2 = {2 + 2}"              # "2 + 2 = 4"
-  "a" + "b"                      # "ab"
+  "a" + "b"   "age: " + 36       # "ab"   "age: 36"  （文本加上数，得到文本）
   len("été")                     # 3（字符数，带重音的字母也算一个）
   upper("abc")   lower("ABC")   trim("  x  ")
   split("a,b,c" ",")            # ["a" "b" "c"]
@@ -3830,12 +3912,15 @@ Also right:  1 |> add(2)
         (
             r#"E005 — Wrong kind of value
 
-The operation does not work with this kind of value. Rythme never converts
-values silently: "1" + 1 is an error, not "11" or 2.
+The operation does not work with this kind of value.
 
-Wrong:   "age: " + 36
-Right:   "age: {36}"              (insert the value in the text)
-Right:   "age: " + text(36)       (convert it first)
+Wrong:   "3" * 2                  ("3" is a text)
+Right:   int("3") * 2             (convert it first)
+Wrong:   "adult: " + true
+Right:   "adult: {true}"          (insert the value in the text)
+
+Only `+` joins a text and a number, into a text: "age: " + 36 is "age: 36",
+and "1" + 1 is "11".
 
 Conditions must be true or false:
 Wrong:   if len(list) then ... else ...
@@ -3847,12 +3932,14 @@ the calls that give a function what it cannot use: `area("big")` when
 `area(side)` computes `side * side`."#,
             r#"E005 — 值的类型不对
 
-这个操作不能用于这种类型的值。Rythme 从不悄悄地转换值："1" + 1 是错误，
-而不是 "11" 或 2。
+这个操作不能用于这种类型的值。
 
-错误：   "age: " + 36
-正确：   "age: {36}"              （把值插入文本中）
-正确：   "age: " + text(36)       （先转换它）
+错误：   "3" * 2                  （"3" 是文本）
+正确：   int("3") * 2             （先转换它）
+错误：   "adult: " + true
+正确：   "adult: {true}"          （把值插入文本中）
+
+只有 `+` 能把文本和数连接成文本："age: " + 36 是 "age: 36"，"1" + 1 是 "11"。
 
 条件必须是 true 或 false：
 错误：   if len(list) then ... else ...
@@ -4157,20 +4244,62 @@ quotes "...", powers use **, and comments start with #."#,
         (
             r#"E019 — if without else
 
-In Rythme, `if` is an expression: it always gives a value, so both cases are
-needed. Each branch holds a single expression; use `do ... end` for several.
+An `if` without `else` is for doing something, or nothing:
 
-Wrong:   if x > 0 then print("positive")
-Right:   if x > 0 then print("positive") else ()
-Right:   if x > 0 then "positive" else if x == 0 then "zero" else "negative""#,
+  if x > 0 then print("positive")
+
+When its value is used, it needs both cases, so that there is always one:
+
+Wrong:   sign = if x > 0 then "positive"
+Right:   sign = if x > 0 then "positive" else "negative"
+
+The last line of a function is its value too:
+
+Wrong:   fn sign(x)
+           if x > 0 then "positive"
+         end
+Right:   fn sign(x)
+           if x > 0 then "positive" else "negative"
+         end
+
+On several lines, an `if` is closed by `end`:
+
+  if x > 0 then
+    print("positive")
+  else if x == 0 then
+    print("zero")
+  else
+    print("negative")
+  end"#,
             r#"E019 — if 没有 else
 
-在 Rythme 中，`if` 是一个表达式：它总是给出一个值，所以两种情况都需要。每个
-分支只包含一个表达式；多个请用 `do ... end`。
+没有 `else` 的 `if` 用来做某件事，或者什么都不做：
 
-错误：   if x > 0 then print("positive")
-正确：   if x > 0 then print("positive") else ()
-正确：   if x > 0 then "positive" else if x == 0 then "zero" else "negative""#,
+  if x > 0 then print("positive")
+
+当它的值会被使用时，两种情况都需要，这样才总有一个值：
+
+错误：   sign = if x > 0 then "positive"
+正确：   sign = if x > 0 then "positive" else "negative"
+
+函数的最后一行也是它的值：
+
+错误：   fn sign(x)
+           if x > 0 then "positive"
+         end
+正确：   fn sign(x)
+           if x > 0 then "positive" else "negative"
+         end
+
+写成多行时，`if` 用 `end` 结束：
+
+  if x > 0 then
+    print("positive")
+  else if x == 0 then
+    print("zero")
+  else
+    print("negative")
+  end"#,
         ),
         (
             r#"E020 — Missing end
@@ -4629,7 +4758,7 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "定义一个函数：`fn name(x) = expression`，或者把函数体写在后面几行，并以 `end` 结束。没有名字的 `fn(x) = x * 2` 是匿名函数。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "写在 `fn` 前面，位于文件的最外层：`async fn name(x) = ...` 定义一个函数，调用它会立即启动它并给出一个 Task；`await task` 给出它的结果。任务在其他核心上同时运行：先启动几个，再等待它们。`async` 只有在 `fn` 前面才是关键字；在别处它是一个普通的名字。"),
         ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "写在一个值前面：`await task` 等待一个任务（一次 `async fn` 调用）并给出它的结果，和 `await(task)` 一样。任务中的错误会让程序在这个 `await` 处停止。`await_all(tasks)` 等待一个任务列表。"),
-        ("Chooses between two values: `if condition then value else other`. Every `if` has an `else`, because an `if` always gives a value.", "在两个值之间选择：`if condition then value else other`。每个 `if` 都有 `else`，因为 `if` 总是给出一个值。"),
+        ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "在两个值之间选择：`if condition then value else other`；或者不写 `else`，只在条件为真时做某件事。写成多行时，用 `end` 结束。"),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "把 `if` 的条件和条件为真时给出的值分开。"),
         ("Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.", "给出条件为假时 `if` 的值。它总是必需的；`else if` 可以串联多个条件。"),
         ("Removed in Rythme 3.0: write the opposite with `not`, `if not condition then a else b`. `rythme fix` rewrites it.", "已在 Rythme 3.0 中移除：用 `not` 写出相反的条件，`if not condition then a else b`。`rythme fix` 会改写它。"),
@@ -8867,7 +8996,7 @@ Rythme 会自己推断类型。你也可以在有助于阅读代码的地方把�
     "zero"
   else
     "negative"
-(no `end`; for several statements in a branch, use `do ... end`)"#,
+  end"#,
             r#"写成多行时，`if` 这样写：
   if x > 0 then
     "positive"
@@ -8875,7 +9004,7 @@ Rythme 会自己推断类型。你也可以在有助于阅读代码的地方把�
     "zero"
   else
     "negative"
-（没有 `end`；一个分支里有多条语句时，用 `do ... end`）"#,
+  end"#,
         ),
         (r#"Rythme texts put values in by themselves: write `"total: {{x}}"`, without `f` in front"#, r#"Rythme 的文本会自己插入值：写 `"total: {{x}}"`，前面不要 `f`"#),
         ("`--format` takes `json` or `text`, not `{v}`: `rythme check --format json file.ry`", "`--format` 只接受 `json` 或 `text`，不能是 `{v}`：`rythme check --format json file.ry`"),
@@ -8901,14 +9030,11 @@ Cursor 等：见手册第 7.10 节。"#,
         ("the program was stopped after {seconds} seconds: it may never end (a recursion without a base case?)", "程序在 {seconds} 秒后被停止：它可能永远不会结束（递归缺少基本情况？）"),
         ("the program was stopped: it took more than {mb} MB of memory", "程序被停止：它占用了超过 {mb} MB 的内存"),
         // src/fix.rs, src/suggest.rs: habits from other languages
-        ("an anonymous function is written `fn(x) = x * 2`; a block given to a call is written `xs.map do |x| x * 2 end` or `xs.map {{ |x| x * 2 }}`", "匿名函数写作 `fn(x) = x * 2`；传给调用的代码块写作 `xs.map do |x| x * 2 end` 或 `xs.map {{ |x| x * 2 }}`"),
-        ("the parameters of a block are written between bars: `xs.map {{ |x| x * 2 }}`", "代码块的参数写在两条竖线之间：`xs.map {{ |x| x * 2 }}`"),
         ("to add up a list, write `sum(xs)`; to combine its elements, `fold(xs 0 fn(acc x) = acc + x)`", "要对列表求和，写 `sum(xs)`；要组合它的元素，写 `fold(xs 0 fn(acc x) = acc + x)`"),
         ("a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)", "取列表或文本的一部分要用函数：`slice(xs 1 3)`、`drop(xs 1)`（去掉第一个）、`take(xs 2)`（前两个）"),
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "记录的字段用 `:` 写：`{{{field}: value}}`"),
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme 没有命名参数（`name=value`）：按顺序给出值，比如 `round(x 2)`（`rythme help NAME` 会显示顺序）"),
         ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`", "文本没有 `{{x:.2f}}` 这样的格式说明符：保留两位小数写 `{{text(x 2)}}`，或者用 `format_number`"),
-        ("when there is nothing to do otherwise, give the unit value: `if x > 0 then print(x) else ()`", "如果否则时什么也不用做，就给出单元值：`if x > 0 then print(x) else ()`"),
         ("here: `new_{w} = ...`, then use `new_{w}`; to repeat a step, use `fold`, `map` or a recursive function", "这里写：`new_{w} = ...`，然后使用 `new_{w}`；要重复一个步骤，用 `fold`、`map` 或递归函数"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "数字相关的函数是内置的：直接写 `sqrt(x)`、`abs(x)`、`floor(x)`、`pi`……不需要 `Math.`"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme 没有生成器：直接构造整个列表（`map`、`filter`、`1..n`），或者传入一个要调用的函数"),
@@ -9820,14 +9946,6 @@ knn、naive_bayes、markov、tictactoe、pathfinding 和 genetic；练习 31 到
         ("not among `{header}`", "不在 `{header}` 之中"),
         ("add it to the parameters of the type: `type {with} = ...`", "把它加到类型的参数中：`type {with} = ...`"),
         ("`{name}` takes {count} types: `{example}`", "`{name}` 接受 {count} 个类型：`{example}`"),
-        (
-            r#"Types may also be written in the code, where they help to read it:
-  fn area(s: Shape) -> Float
-`rythme check` verifies them; they are never needed (rythme help types)."#,
-            r#"类型也可以写在代码中，在有助于阅读的地方：
-  fn area(s: Shape) -> Float
-`rythme check` 会检查它们；它们从来不是必需的（rythme help types）。"#,
-        ),
         ("A whole number, as large as needed: `42`, `-7`.", "一个整数，要多大有多大：`42`、`-7`。"),
         ("A decimal number: `3.14`, `2.0`.", "一个小数：`3.14`、`2.0`。"),
         ("A text: `\"hello\"`.", "一个文本：`\"你好\"`。"),
@@ -10444,8 +10562,7 @@ What is written differently
   'ok                           :ok
   func [x] [x * 2]              fn(x) = x * 2, or fn double(x) = x * 2
   does [print "hi"]             fn hello() = print("hi")
-  either c [a] [b], if c [a]    if c then a else b: if gives a value, so
-                                it always has an else
+  either c [a] [b], if c [a]    if c then a else b, if c then a
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, or each(xs f)
@@ -10499,8 +10616,7 @@ Rythme 1 的 REBOL 名字，已在 Rythme 2.0 中移除（rythme fix 会写成�
   'ok                           :ok
   func [x] [x * 2]              fn(x) = x * 2，或 fn double(x) = x * 2
   does [print "hi"]             fn hello() = print("hi")
-  either c [a] [b], if c [a]    if c then a else b：if 给出一个值，所以
-                                总是有 else
+  either c [a] [b], if c [a]    if c then a else b，if c then a
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end，或 each(xs f)
@@ -11195,7 +11311,7 @@ Every command, topic and tool: rythme help --all
 "##,
         ),
         (
-            r##"ESSENTIALS: WHAT MOST PROGRAMS NEED
+            r#"ESSENTIALS: WHAT MOST PROGRAMS NEED
 
 A few notions and about thirty functions are enough for most programs.
 Every other function: rythme help builtins. One in detail: rythme help map.
@@ -11208,7 +11324,7 @@ Notions
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
-  if n > 0 then "+" else "-"     # every if has an else (rythme help match)
+  if n > 0 then print("+")       # else is optional; on several lines, end closes it
   Some(1) None   Ok(1) Err("?")  # no null, no exceptions (rythme help errors)
   test "double" = assert_eq(double(2) 4)   # a test, run by rythme test
 
@@ -11245,8 +11361,8 @@ Lists
   count([1 2 3] is_odd)          # 2
   find([1 2 3] is_even)          # Some(2)
   unwrap_or(first([]) 0)         # 0: the value inside, or this one
-  assert_eq(double(2) 4)         # in a test: fails if they differ"##,
-            r##"基本要点：大多数程序需要的东西
+  assert_eq(double(2) 4)         # in a test: fails if they differ"#,
+            r#"基本要点：大多数程序需要的东西
 
 几个概念和大约三十个函数就足够写大多数程序。
 其他所有函数：rythme help builtins。查看某一个的详细说明：rythme help map。
@@ -11259,7 +11375,7 @@ Lists
   {name: "Ada" age: 36}          # 记录；person.age 读取一个字段
   fn double(x) = x * 2           # 函数；最后一个值就是它的结果
   [1 2 3] |> map(double)         # |> 把值传下去：map([1 2 3] double)
-  if n > 0 then "+" else "-"     # 每个 if 都有 else（rythme help match）
+  if n > 0 then print("+")       # else 可以省略；写成多行时，用 end 结束
   Some(1) None   Ok(1) Err("?")  # 没有 null，没有异常（rythme help errors）
   test "double" = assert_eq(double(2) 4)   # 一个测试，由 rythme test 运行
 
@@ -11296,7 +11412,7 @@ Lists
   count([1 2 3] is_odd)          # 2
   find([1 2 3] is_even)          # Some(2)
   unwrap_or(first([]) 0)         # 0：里面的值，或者这个值
-  assert_eq(double(2) 4)         # 在测试中：两者不同就失败"##,
+  assert_eq(double(2) 4)         # 在测试中：两者不同就失败"#,
         ),
         (
             r##"Essentials (with an example each: rythme help essentials)"##,

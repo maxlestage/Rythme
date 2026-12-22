@@ -22,16 +22,19 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 **2. 書く** `hello.ry`：
 
 ```rythme
-fn square(x) = x * x
+age = 36
+print("こんにちは！10 年後：" + (age + 10))   # こんにちは！10 年後：46
 
-print("こんにちは、世界！")
-print(map([1 2 3 4] square))       # [1 4 9 16]
-print(sum(filter(1..10 is_even)))  # 30
+if age >= 18 then print("成人")               # 成人
+
+for x in [1 2 3] do
+  print(x * 10)                               # 10、次に 20、次に 30
+end
 ```
 
 **3. 実行する**：`rythme hello.ry`。何かがおかしければ、エラーが場所と理由と直し方を教えてくれます。
 
-**4. 学ぶ**：`rythme learn` は言語のガイドツアー、`rythme help` は短いヘルプ、`rythme help essentials` はほとんどのプログラムに必要な関数です。インストール不要：[プレイグラウンド](https://maxlestage.github.io/Rythme/ja/)でブラウザーから Rythme を実行できます。
+**4. 学ぶ**：`rythme learn` は入力したコードをその場で直してくれる短いコース、`rythme help` は短いヘルプ、`rythme help essentials` はほとんどのプログラムに必要な関数です。インストール不要：[プレイグラウンド](https://maxlestage.github.io/Rythme/ja/)でブラウザーから Rythme を実行できます。
 
 **次に：** [マニュアル](docs/reference.md) · [例](examples/) · [Facile（Web 用）](https://github.com/maxlestage/Facile)（`rythme install facile`）
 
@@ -55,20 +58,19 @@ fn square(x) = x * x
 - **Ruby から来ても簡単。** 自分で作る質問のための `?` で終わる名前（`fn adult?(p) = ...`）、シンボル（`:ok`）、`do ... end`。`rythme help ruby` で Ruby で知っている書き方の Rythme での書き方がわかります。Ruby の習慣（`xs.each do |x|`、`unless`、`"#{name}"`）には何を書けばよいかを示すエラーが出て、`rythme fix` が書き直してくれます。
 - **REBOL のように少ない単語で。** 1 つの単語でファイルや Web ページを読み（`read("notes.txt")`、`read("https://example.com")`）、`write_file` で書き戻します。`rythme help rebol` で同じところと違うところがわかります。カンマも不要です：`[1 2 3]`、`f(a b)`、`{name: "Ada" age: 36}`。
 - **Rust のように安全。** ないかもしれない値は `Option`（`Some(x)` か `None`）、失敗するかもしれない操作は `Result`（`Ok(x)` か `Err(e)`）を返し、`?` がエラーを呼び出し元に渡します。プログラムは実行**前**にチェックされます。
-- **どこにでもヘルプ。** どのエラーも、*どこで*、*なぜ*起きたか、*どう*直すかを伝えます。`rythme explain E003` はどのエラーコードも説明し、`rythme help` と `rythme learn`（ガイドツアー）が言語を教え、言語サーバー（`rythme lsp`）が同じヘルプをエディターに届けます。
+- **どこにでもヘルプ。** どのエラーも、*どこで*、*なぜ*起きたか、*どう*直すかを伝えます。`rythme explain E003` はどのエラーコードも説明し、`rythme help` と `rythme learn`（一歩ずつ進むコース）が言語を教え、言語サーバー（`rythme lsp`）が同じヘルプをエディターに届けます。
 
 エラーはこのように表示されます（日本語）：
 
 ```
-エラー[E005]: `+` は Text と Int には使えない
- --> report.ry:2:13
+エラー[E003]: 不明な名前 `agee`
+ --> report.ry:3:17
   |
-2 | print("年齢：" + age)
-  |                ^ Text "年齢：" + Int
+3 |   print("年齢：" + agee)
+  |                    ^^^^ 未定義
   |
-  = ヘルプ: 値を含むテキストを作るには波かっこを使う："total: {x}"
-      または先に値を変換する：text(x)
-  = このエラーについて詳しく：`rythme explain E005`
+  = ヘルプ: もしかして `age`？
+  = このエラーについて詳しく：`rythme explain E003`
 ```
 
 ```
@@ -118,7 +120,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme help [トピック]`    | トピックや関数のヘルプ（`rythme help リスト`）   |
 | `rythme help --all`         | すべてのコマンドとトピック（`rythme help` だけなら短いヘルプ） |
 | `rythme explain E003`       | エラーコードを説明する                           |
-| `rythme learn`              | 言語のガイドツアー                               |
+| `rythme learn`              | 12 の短いレッスンのコース。その場で答え合わせ    |
 | `rythme steps fib.ry "fib(4)"` | 計算を 1 ステップずつ表示する                 |
 | `rythme debug fib.ry`          | デバッガー：ブレークポイント、1 行ずつの実行、値 |
 

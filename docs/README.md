@@ -20,7 +20,7 @@
   [Chinese](teaching.zh.md).
 - [**Exercises**](exercises/README.md): 36 graded exercises for a first
   course (six about AI), with hints and tests, built into `rythme exercise`.
-- **Inside the interpreter**: `rythme learn` (a guided tour),
+- **Inside the interpreter**: `rythme learn` (a course),
   `rythme help` (topics and functions), `rythme help builtins` (every built-in
   function), `rythme explain E003` (any error code), `rythme help fmt` (the
   official layout), `rythme help editors`, `help(x)` in a program, `:doc` in
@@ -54,7 +54,7 @@
   [portugais](teaching.pt.md) et [chinois](teaching.zh.md).
 - [**Exercices**](exercises/README.fr.md) : 36 exercices gradués pour un
   premier cours (dont six sur l'IA), avec des indices et des tests, intégrés à `rythme exercise`.
-- **Dans l'interpréteur** : `rythme learn` (une visite guidée),
+- **Dans l'interpréteur** : `rythme learn` (un cours),
   `rythme help` (sujets et fonctions), `rythme help builtins` (toutes les
   fonctions intégrées), `rythme explain E003` (n'importe quel code d'erreur),
   `rythme help fmt` (la mise en forme officielle), `rythme help editors`,

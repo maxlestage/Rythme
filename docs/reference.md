@@ -8,7 +8,7 @@ precise: someone who wants to write a second implementation of Rythme should
 find every rule here. It is also meant to be read by students: each rule
 comes with a short program and the exact output it gives.
 
-For a gentler introduction, run `rythme learn` (a guided tour), read the
+For a gentler introduction, run `rythme learn` (a course, step by step), read the
 [README](../README.md) and the [examples](../examples), or try the
 playground on the [website](https://maxlestage.github.io/Rythme/).
 
@@ -396,8 +396,8 @@ error[E024]: this line computes a value but does nothing with it
 
 All values are **immutable**: no operation changes a value; "changing"
 something means building a new value. Rythme is dynamically typed: values
-carry their type, and every operation checks the types it receives, without
-ever converting a value silently.
+carry their type, and every operation checks the types it receives, and
+converts nothing, except `+`, which writes a number in the text it joins.
 
 | Type (`type_of`) | Values | Examples |
 |------------------|--------|----------|
@@ -973,7 +973,7 @@ error[E001]: `+` cannot follow a `|>` step directly
 
 | Operation | Ints | With a Float | Other values |
 |-----------|------|--------------|--------------|
-| `a + b` | Int, exact at any size | Float | two texts: joined; two lists: joined; otherwise E005 |
+| `a + b` | Int, exact at any size | Float | two texts: joined; a text and a number, in any order: joined, the number written as `text` does (`"age: " + 36` is `"age: 36"`, `"1" + 1` is `"11"`); two lists: joined; otherwise E005 |
 | `a - b`, `a * b` | Int, exact at any size | Float | E005 |
 | `a / b` | **always a Float** (`6 / 3` is `2.0`) | Float | E005 |
 | `a // b` | Int, rounded down (toward −∞) | Float, rounded down | E005 |
@@ -1170,21 +1170,33 @@ a field
 
 ```text
 if condition then value else other_value
+
+if condition then
+  statements
+else if other_condition then
+  statements
+else
+  statements
+end
 ```
 
 The condition must be a Bool (E005). Only the chosen branch is evaluated.
-**`else` is mandatory** (E019), because `if` always gives a value. Each
-branch is a single expression; for several statements use `do ... end`.
-`else if` chains conditions. `then` and `else` may start a new line.
+On one line, each branch is a single expression. When a branch starts on
+the line after `then` or `else`, the branches hold statements, like a block
+([3.11](#311-blocks-and-do)), and one `end` closes the whole chain. The value
+of the `if` is the value of the chosen branch.
 
 ```rythme
 fn sign(n) = if n < 0 then "negative" else if n == 0 then "zero" else "positive"
 print(sign(-2) sign(0) sign(3))
-fn describe(n) =
-  if n > 100 then do
+fn describe(n)
+  if n > 100 then
     print("a big number")
     "big"
-  end else "small"
+  else
+    "small"
+  end
+end
 print(describe(500))
 ```
 
@@ -1194,29 +1206,54 @@ a big number
 big
 ```
 
+**Without `else`**, an `if` does something, or nothing. It may be a
+statement, the last line of a function or of a block, the body after the `=`
+of a function, a branch or a case. It gives `()` when the condition is false.
+
+```rythme
+stock = 3
+if stock < 5 then print("only {stock} left")
+if stock == 0 then
+  print("sold out")
+end
+for n in 1..5 do if n > 3 then print(n) end
+```
+
+```text
+only 3 left
+4
+5
+```
+
+When the value of an `if` is used, the `else` is needed (E019): after a `=`,
+as an argument, in a text... and in the last line of a function, when the
+branch only computes a value.
+
 ```rythme
 x = 5
-if x > 0 then print("positive")
+label = if x > 0 then "positive"
 ```
 
 ```text
 error[E019]: this `if` has no `else`
- --> 26b-if-error.ry:2:1
+ --> 26b-if-error.ry:2:9
   |
-2 | if x > 0 then print("positive")
-  | ^^ every `if` must have an `else`
+2 | label = if x > 0 then "positive"
+  |         ^^ its value is used: it needs both cases
   |
 3 | 
   | - expected `else` here
   |
-  = help: in Rythme, `if` always gives a value, so it needs both cases:
+  = help: to give a value, `if` needs both cases:
         if age >= 18 then "adult" else "minor"
-  = help: when there is nothing to do otherwise, give the unit value: `if x > 0 then print(x) else ()`
   = more about this error: `rythme explain E019`
 ```
 
-When there is nothing to do in one case, give the unit value:
-`if x > 0 then print("positive") else ()`.
+**The `end` may be left out** when each branch is a single expression, with an
+`else`, as before Rythme 3.0.1: a program is first read this way, so that it
+keeps its meaning. When it cannot be, an `end` closes the `if` at the same
+indentation; when the code is not indented, every `if` on several lines
+needs its `end`. `rythme fmt` keeps the form of the author.
 
 **`if not`** tests the opposite of a condition: `not` comes after the
 comparisons ([3.1](#31-operators-precedence-and-associativity)), so
@@ -2635,7 +2672,7 @@ uppercase letter:
 fn pair(a: t b: t) -> List(t) = [a b]
 fn first_of(xs: List(a)) -> a = xs[0]
 fn half(n: int) = n / 2
-print(pair(1 "one") first_of([1 2]) + "!" half(4))
+print(pair(1 "one") first_of([1 2]) - "!" half(4))
 ```
 
 `rythme check`:
@@ -2654,23 +2691,22 @@ error[E027]: unknown type `int`
 error[E027]: `t` cannot be both Int and Text in this call to `pair`
  --> sample.ry:4:14
   |
-4 | print(pair(1 "one") first_of([1 2]) + "!" half(4))
+4 | print(pair(1 "one") first_of([1 2]) - "!" half(4))
   |              ^^^^^ `t` is Text here
   |
-4 | print(pair(1 "one") first_of([1 2]) + "!" half(4))
+4 | print(pair(1 "one") first_of([1 2]) - "!" half(4))
   |            - `t` is Int here
   |
   = note: a type variable like `t` stands for the same type everywhere in the types written for `pair`
   = more about this error: `rythme explain E027`
 
-error[E005]: cannot use `+` with Int and Text
+error[E005]: cannot use `-` with Int and Text
  --> sample.ry:4:37
   |
-4 | print(pair(1 "one") first_of([1 2]) + "!" half(4))
-  |                                     ^ Int + Text "!"
+4 | print(pair(1 "one") first_of([1 2]) - "!" half(4))
+  |                                     ^ Int - Text "!"
   |
-  = help: to build a text with a value inside, use braces: "total: {x}"
-      or convert the value first: text(x)
+  = help: convert the text to a number first, with `int(t)` or `float(t)`
   = more about this error: `rythme explain E005`
 
 ✗ sample.ry: 3 error(s)
@@ -2751,7 +2787,7 @@ fn first_of(p: Pair(a b)) -> a = p.first
 fn size(t: Tree(Int Text)) -> Int = 0
 
 print(total(Node(Leaf "two" Leaf)))
-print(first_of(Pair(1 "one")) + "!")
+print(first_of(Pair(1 "one")) - "!")
 ```
 
 `rythme check`:
@@ -2777,14 +2813,13 @@ error[E027]: `total` expects `Tree(Int)` for `t`, but receives a value of type T
    = help: change the value, or the type written for it; types written in the code are checked before running, and are never needed (see `rythme help types`)
    = more about this error: `rythme explain E027`
 
-error[E005]: cannot use `+` with Int and Text
+error[E005]: cannot use `-` with Int and Text
   --> sample.ry:13:31
    |
-13 | print(first_of(Pair(1 "one")) + "!")
-   |                               ^ Int + Text "!"
+13 | print(first_of(Pair(1 "one")) - "!")
+   |                               ^ Int - Text "!"
    |
-   = help: to build a text with a value inside, use braces: "total: {x}"
-       or convert the value first: text(x)
+   = help: convert the text to a number first, with `int(t)` or `float(t)`
    = more about this error: `rythme explain E005`
 
 ✗ sample.ry: 3 error(s)
@@ -3197,7 +3232,7 @@ with examples; the code may be written in lowercase.
 | E002 | Text never closed | a `"` or a `{` inside a text is never closed |
 | E003 | Unknown name | a name or constructor that is not defined at this place, a value used before its definition, or a private name (`_name`) of another file |
 | E004 | Wrong number of arguments | a call or a constructor pattern with too many or too few values; definitions of one function with different numbers of parameters |
-| E005 | Wrong kind of value | an operation or a function received a kind of value it does not accept (`"a" + 1`, a condition that is not a Bool, values that cannot be compared...) |
+| E005 | Wrong kind of value | an operation or a function received a kind of value it does not accept (`"a" * 2`, a condition that is not a Bool, values that cannot be compared...) |
 | E006 | No case matches | no `match` case, no definition of a function, or no definition pattern accepts the value |
 | E007 | Index out of range | `list[i]` or `text[i]` outside the valid positions |
 | E008 | Division by zero | `/`, `//` or `%` by zero, or `0 ** -n` |
@@ -3211,7 +3246,7 @@ with examples; the code may be written in lowercase.
 | E016 | Wrong use of `?` | `?` outside a function, or on a value that is not an Option or a Result |
 | E017 | File problem | a file that cannot be read or is not found, a folder given instead of a file, files that use each other in a circle, or `input()` at the end of the input |
 | E018 | Unexpected character | a character or a number with no meaning here (`'`, `&`, `2x`, `...`, `++`, an unknown escape sequence, a lookalike such as `×` or an invisible character copied from a document) |
-| E019 | `if` without `else` | an `if` with no `else` |
+| E019 | `if` without `else` | an `if` with no `else` whose value is used, or whose branch only computes a value ([3.9](#39-if)) |
 | E020 | Missing `end` | a function (named or anonymous), `test`, `match`, `for` or `do` block that is never closed |
 | E021 | Program stopped by `fail` | `fail(message)` was called |
 | E022 | Impossible conversion | `int(t)` or `float(t)` on a text that is not a number |
@@ -4366,8 +4401,8 @@ rythme [--lang en|fr|es|de|pt|zh] [--no-color] [COMMAND] [ARGUMENTS...]
 | `dap` | | the debugger for editors, with the Debug Adapter Protocol (see [7.9](#79-the-debugger-rythme-debug)) |
 | `help [NAME] [--all]` | `aide`, `--help`, `-h` | a short help for a newcomer (the commands and topics to start with), with `--all` every command and topic, or the help of a topic, a built-in function or an error code |
 | `explain [CODE]` | `expliquer` | the explanation of an error or warning code; without a code, the list of codes |
-| `learn` | `apprendre`, `tutorial`, `tutoriel` | the guided tour: the 13 topics in order, with a pause after each one when run in a terminal |
-| `version` | `--version`, `-V` | prints `rythme 3.0.0` |
+| `learn [LESSON]` | `apprendre`, `tutorial`, `tutoriel` | the course, 12 short lessons: each one shows a few lines, then asks for a few more, runs them and corrects them at once (`rythme learn 5` starts at lesson 5); without a terminal, it prints the lessons with their answers |
+| `version` | `--version`, `-V` | prints `rythme 3.0.1` |
 | `version --verbose` | | also the system, the languages, the numbers of built-in functions and of codes, and the version of the JSON output |
 | `completions SHELL` | | a completion script for `bash`, `zsh`, `fish` or `powershell` (see below) |
 | `man` | | the manual page of the command, in roff: `rythme man > rythme.1` |
@@ -4553,7 +4588,7 @@ the help of the REPL; `exit`, `quit` (or `quitter`) leaves.
 | `:load FILE` | `:charger` | load (again) a file and run it (`.ry` is added if needed) |
 | `:reset` | | forget everything |
 | `:lang en\|fr\|es\|de\|pt\|zh` | `:langue` | change the language of the messages |
-| `:learn` | `:apprendre` | the guided tour |
+| `:learn` | `:apprendre` | the course |
 | `:explain CODE` | `:expliquer` | explain an error code |
 | `:names` | `:noms` | the names defined so far |
 | `:steps EXPRESSION` | `:etapes`, `:étapes` | shows the evaluation of the expression step by step (see [7.8](#78-step-by-step-rythme-steps)) |
@@ -4561,7 +4596,7 @@ the help of the REPL; `exit`, `quit` (or `quitter`) leaves.
 A session (the inputs are shown after the prompts):
 
 ```text
-Rythme 3.0.0 — :help for help, :quit to leave
+Rythme 3.0.1 — :help for help, :quit to leave
 ry> 1 + 2
 3
 ry> name = "Ada"
@@ -5771,10 +5806,13 @@ primary      = INT | FLOAT | TEXT | SYMBOL | "true" | "false" | NAME | CTOR
              | "[" [ list_item { "," list_item } ] "]"
              | "{" [ record_item { "," record_item } ] "}"
              | "fn" "(" [ parameters ] ")" [ "->" type ] body
-             | "if" expression "then" expression "else" expression
+             | "if" expression "then" expression [ "else" expression ]
+             | "if" expression "then" lines
+               { "else" "if" expression "then" lines } [ "else" lines ] "end"
              | "match" expression NL case { NL case } NL "end"
              | "for" for_param { for_param } "in" expression "do" block_end
              | "do" block_end ;
+lines        = NL { statement NL } ;
 list_item    = [ ".." ] expression ;
 record_item  = ".." expression | KEY ":" expression | NAME ;
 case         = pattern [ "if" expression ] "->" expression ;

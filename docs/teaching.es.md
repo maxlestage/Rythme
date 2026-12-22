@@ -20,7 +20,7 @@ ejecuta el código, y una política para los asistentes de IA.
   `null`...) reciben una explicación de la manera funcional de hacerlo.
   `rythme explain E0xx` da la versión larga con ejemplos. `rythme check`
   encuentra los problemas sin ejecutar el programa, incluidas las
-  operaciones que fallarían siempre, como `"edad: " + 36`.
+  operaciones que fallarían siempre, como `"3" * 2`.
 - **Pensamiento funcional desde el primer día.** Inmutabilidad, funciones
   como valores, recursión, patrones, tipos algebraicos, errores como valores
   (`Option`, `Result`): los conceptos de Haskell, OCaml, Elm, Elixir o Rust,
@@ -296,8 +296,8 @@ programa y su salida o sus errores, listos para una conversación.
 - Empieza con el modo interactivo (`rythme`): cada línea muestra su valor.
   `:doc map` muestra la documentación de una función, Tab completa los
   nombres.
-- `rythme learn` es una visita guiada que los estudiantes pueden seguir
-  solos.
+- `rythme learn` es un curso de 12 lecciones cortas que los estudiantes
+  pueden seguir solos: ejecuta lo que escriben y lo corrige al momento.
 - `rythme help builtins` lista todas las funciones integradas por
   categoría, y cada comando responde a `--help` (`rythme test --help`).
   `rythme completions bash` (o `zsh`, `fish`, `powershell`) completa los

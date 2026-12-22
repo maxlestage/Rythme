@@ -22,16 +22,19 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 **2. 编写** `hello.ry`：
 
 ```rythme
-fn square(x) = x * x
+age = 36
+print("你好！10 年后：" + (age + 10))   # 你好！10 年后：46
 
-print("你好，世界！")
-print(map([1 2 3 4] square))       # [1 4 9 16]
-print(sum(filter(1..10 is_even)))  # 30
+if age >= 18 then print("成年")         # 成年
+
+for x in [1 2 3] do
+  print(x * 10)                         # 10，然后 20，然后 30
+end
 ```
 
 **3. 运行**：`rythme hello.ry`。如果有问题，错误信息会告诉你在哪里、为什么，以及怎么改。
 
-**4. 学习**：`rythme learn` 是语言的导览，`rythme help` 是简短的帮助，`rythme help essentials` 列出大多数程序需要的函数。无需安装：[在线试玩](https://maxlestage.github.io/Rythme/zh/)直接在浏览器里运行 Rythme。
+**4. 学习**：`rythme learn` 是一门简短的课程，会批改你输入的代码，`rythme help` 是简短的帮助，`rythme help essentials` 列出大多数程序需要的函数。无需安装：[在线试玩](https://maxlestage.github.io/Rythme/zh/)直接在浏览器里运行 Rythme。
 
 **接下来：** [手册](docs/reference.md) · [示例](examples/) · [Facile，用于 Web](https://github.com/maxlestage/Facile)（`rythme install facile`）
 
@@ -72,21 +75,20 @@ fn square(x) = x * x
   运行**之前**就会被检查。
 - **处处都有帮助。** 每个错误都会说明它在*哪里*、*为什么*，以及*如何*修正。
   `rythme explain E003` 解释每个错误代码，`rythme help` 和 `rythme learn`
-  （一次导览）教你这门语言，语言服务器（`rythme lsp`）把同样的帮助带到你的
+  （一步一步的课程）教你这门语言，语言服务器（`rythme lsp`）把同样的帮助带到你的
   编辑器中。
 
 错误看起来是这样的（简体中文）：
 
 ```
-错误[E005]: 不能对 Text 和 Int 使用 `+`
- --> report.ry:2:13
+错误[E003]: 未知名字 `agee`
+ --> report.ry:3:17
   |
-2 | print("年龄：" + age)
-  |                ^ Text "年龄：" + Int
+3 |   print("年龄：" + agee)
+  |                    ^^^^ 未定义
   |
-  = 帮助: 要构造一个包含值的文本，请使用花括号："total: {x}"
-      或者先转换这个值：text(x)
-  = 关于这个错误的更多信息：`rythme explain E005`
+  = 帮助: 你是想写 `age` 吗？
+  = 关于这个错误的更多信息：`rythme explain E003`
 ```
 
 ```
@@ -136,7 +138,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme help [主题]`        | 某个主题或函数的帮助（`rythme help 列表`）       |
 | `rythme help --all`         | 所有命令和主题（只写 `rythme help`：简短的帮助） |
 | `rythme explain E003`       | 解释错误代码                                     |
-| `rythme learn`              | 语言导览                                         |
+| `rythme learn`              | 12 节短课，输入后立即批改                        |
 | `rythme steps fib.ry "fib(4)"` | 一步一步显示计算过程                          |
 | `rythme debug fib.ry`          | 调试器：断点、逐行执行、查看值                |
 

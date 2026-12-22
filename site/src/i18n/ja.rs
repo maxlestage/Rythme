@@ -14,7 +14,7 @@ pub const JA: Texts = Texts {
     nav_teach: "教える",
     menu: "メニュー",
     lang_aria: "言語",
-    hero_eyebrow: "プログラミング言語 · v3.0",
+    hero_eyebrow: "プログラミング言語 · v3.0.1",
     hero_title: "どのエラーも助けになる、シンプルな言語。",
     hero_lead: "純粋関数型でシンプル。ミューテーションも null も例外もなく、どのエラーも直し方を 8 か国語で説明します。",
     cta_try: "ブラウザーで試す",
@@ -189,8 +189,8 @@ pub const JA: Texts = Texts {
         ),
         step(
             "条件は式",
-            "どの if にも else があり、値を返します。",
-            "fn sign(n) = if n < 0 then \"負\" else if n == 0 then \"ゼロ\" else \"正\"\n\nprint(sign(-4) sign(0) sign(7))\n",
+            "if は値を返すか、条件が正しいときに何かをします。複数行なら end で閉じます。",
+            "fn sign(n) = if n < 0 then \"負\" else if n == 0 then \"ゼロ\" else \"正\"\n\nprint(sign(-4) sign(0) sign(7))\nif sign(7) == \"正\" then print(\"はい\")\n",
         ),
         step(
             "リスト、範囲、レコード",

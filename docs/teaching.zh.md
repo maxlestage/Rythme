@@ -7,7 +7,7 @@ Rythme 是为课堂设计的：一门小语言，配上会教人的消息，让�
 ## 为什么适合上课
 
 - **写出真正的程序之前，要学的东西很少。** 16 个关键字，定义函数只有一种方式，做选择只有一种方式（`if`/`match`），没有类、只有一种循环（`for`）、没有修改。整个语法一页就能写下（`rythme help syntax`）。
-- **解释器就是助教。** 错误会指出确切的位置，解释问题，并给出修正建议。从其他语言带来的习惯（`for`、`return`、`x += 1`、`null`……）会得到函数式做法的解释。`rythme explain E0xx` 给出带例子的详细说明。`rythme check` 不运行程序就能找出问题，包括一定会失败的操作，比如 `"年龄：" + 36`。
+- **解释器就是助教。** 错误会指出确切的位置，解释问题，并给出修正建议。从其他语言带来的习惯（`for`、`return`、`x += 1`、`null`……）会得到函数式做法的解释。`rythme explain E0xx` 给出带例子的详细说明。`rythme check` 不运行程序就能找出问题，包括一定会失败的操作，比如 `"3" * 2`。
 - **从第一天起就用函数式的方式思考。** 不可变性、函数作为值、递归、模式匹配、代数类型、错误作为值（`Option`、`Result`）：这些是 Haskell、OCaml、Elm、Elixir 和 Rust 的概念，但没有它们的语法，第一天也不用和类型系统较劲。类型是可选的：检查器会自己推断出来；课程讲到时，学生可以写出类型（`fn area(w: Int h: Int) -> Int`、`type Tree(a)`），由检查器来核对。
 - **测试是内置的。** 在代码旁边写 `test "..." = assert_eq(实际值 期望值)`，用 `rythme test file.ry` 运行。练习可以连同测试一起发给学生。
 - **学生熟悉的标准库。** 文本、列表、字典、日期、CSV、正则表达式，还有用于机器学习单元的向量、统计和斜率（`rythme help ml`）。每个函数只有一个名字；会 Ruby 或 Python 的学生可以用 `rythme help ruby` 和[标准库对比](stdlib-audit.md)（英文）找到熟悉的东西在 Rythme 中的名字（`upcase` 是 `upper`，`strip` 是 `trim`）。
@@ -175,7 +175,7 @@ fib(4)
 ## 实用建议
 
 - 从交互模式开始（`rythme`）：每一行都会显示它的值。`:doc map` 显示一个函数的文档，按 Tab 补全名字。
-- `rythme learn` 是一次语言导览，学生可以自己跟着学。
+- `rythme learn` 是一门由 12 节短课组成的课程，学生可以自己跟着学：它会运行学生输入的代码，并立即批改。
 - `rythme help builtins` 按类别列出所有内置函数，每个命令都支持 `--help`（`rythme test --help`）。`rythme completions bash`（或 `zsh`、`fish`、`powershell`）可以在终端中补全命令。
 - 安装 [VS Code 扩展](../editors/vscode)：语法着色、代码片段、输入时显示的问题及其快速修复、鼠标悬停时的文档，以及调试器。其他编辑器也可以使用语言服务器（[`editors/README.md`](../editors/README.md)，英文）。
 - `rythme fmt` 让所有文件都使用相同的格式：学生可以在交作业之前运行它（或 `rythme fmt --check .`）。

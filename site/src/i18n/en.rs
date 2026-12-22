@@ -14,7 +14,7 @@ pub const EN: Texts = Texts {
     nav_teach: "Teach",
     menu: "Menu",
     lang_aria: "Language",
-    hero_eyebrow: "Programming language · v3.0",
+    hero_eyebrow: "Programming language · v3.0.1",
     hero_title: "A simple language where every error helps you.",
     hero_lead: "Purely functional and simple: no mutation, no null, no exceptions, and every error explains how to fix it, in eight languages.",
     cta_try: "Try it in your browser",
@@ -192,8 +192,8 @@ pub const EN: Texts = Texts {
         ),
         step(
             "Conditions are expressions",
-            "Every if has an else, and gives a value.",
-            "fn sign(n) = if n < 0 then \"negative\" else if n == 0 then \"zero\" else \"positive\"\n\nprint(sign(-4) sign(0) sign(7))\n",
+            "An if gives a value, or does something when a condition is true. On several lines, it is closed by end.",
+            "fn sign(n) = if n < 0 then \"negative\" else if n == 0 then \"zero\" else \"positive\"\n\nprint(sign(-4) sign(0) sign(7))\nif sign(7) == \"positive\" then print(\"yes\")\n",
         ),
         step(
             "Lists, ranges, records",

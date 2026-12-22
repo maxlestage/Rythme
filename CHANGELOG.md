@@ -12,6 +12,56 @@ dit ce qu'une version 3.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-22
+
+Rythme 3.0.1 is easier to begin with: three things that stopped a beginner
+now work. Every program that ran with 3.0.0 gives the same result.
+
+### `if` to do something
+
+- **`else` may be left out** when an `if` does something, or nothing: `if age
+  >= 18 then print("adult")`. When its value is used (`x = if ...`, an
+  argument, a branch that only computes a value at the end of a function),
+  a missing `else` is still E019, with a clearer message.
+- **On several lines, an `if` is closed by `end`**, as `for`, `match` and
+  `fn` are, and its branches hold as many lines as needed, without `do`:
+
+  ```rythme
+  if age >= 18 then
+    print("adult")
+    print("welcome")
+  else
+    print("too young")
+  end
+  ```
+
+  One `end` closes a whole `if ... else if ... else`. The form of before,
+  with one expression in each branch and no `end`, keeps its meaning: a
+  program is read this way first.
+
+### A text and a number
+
+- **`+` joins a text and a number**, in any order: `"age: " + 36` is `"age:
+  36"` (it was E005). Only `+`, and only numbers: `"3" * 2` and `"a" + true`
+  are still errors. The checker knows it: `fn next(x) = x + 1` accepts a
+  text too.
+
+### `rythme learn` is a course
+
+- Twelve short lessons instead of 13 pages of help: each one shows one idea
+  in a few lines, asks for a few more, runs what is typed and corrects it at
+  once. [Enter] alone shows the answer, `rythme learn 5` starts at lesson 5.
+  The pages it showed are still in `rythme help`.
+
+### Editors and tools
+
+- `rythme fmt`, the language server (a snippet for `if ... end`), the
+  indentation of VS Code and the Tree-sitter grammar know the new `if`. In
+  the interactive mode, an `if ... else` on several lines waits for its `end`
+  (or a blank line).
+- Two messages about anonymous functions no longer show the blocks removed
+  in 3.0.
+
 ## [3.0.0] - 2026-12-21
 
 Rythme 3.0 has **one way to write each thing**. The ways of writing borrowed
@@ -1491,7 +1541,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v3.0.1...HEAD
+[3.0.1]: https://github.com/maxlestage/Rythme/releases/tag/v3.0.1
 [3.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v3.0.0
 [2.2.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.2.0
 [2.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v2.1.0

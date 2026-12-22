@@ -37,6 +37,7 @@ see `rythme help`"#,
         ("✓ {shown}: no problems found", "✓ {shown}：問題なし"),
         ("✓ {shown}: no errors, {n} warning(s)", "✓ {shown}：エラーなし、警告 {n} 件"),
         ("✗ {shown}: {n} error(s)", "✗ {shown}：エラー {n} 件"),
+        ("which lesson? Example: rythme learn 3", "どのレッスン？ 例：rythme learn 3"),
         // src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "この整数は大きすぎる（{MAX_DIGITS} 桁を超える）"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "自分自身を呼ぶ関数の中で、際限なく大きくなっていないか？ 近似値でよければ小数（Float）を使う。例：`2.0 ** 1000`"),
@@ -543,7 +544,7 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
             r#"片方の値が Option か Result の中にある：`Some(...)` か `Ok(...)` と比較する。
 例：`assert_eq(parse_int("3") Ok(3))`"#,
         ),
-        ("values of different kinds are never equal: Rythme never converts values silently", "種類の違う値は決して等しくならない：Rythme は値を黙って変換しない"),
+        ("values of different kinds are never equal: Rythme never converts values to compare them", "種類の違う値は決して等しくならない：Rythme は比較のために値を変換しない"),
         ("these are two different types named `{name}`, defined in two files: their values are never equal", "これは 2 つのファイルで定義された、`{name}` という名前の別々の型：その値は決して等しくならない"),
         ("a constructor, shown as `<constructor ...>`", "コンストラクター（`<constructor ...>` と表示される）"),
         ("a function, shown as `<fn ...>`", "関数（`<fn ...>` と表示される）"),
@@ -610,7 +611,7 @@ or convert the value first: text(x)"#,
         ("this comparison is always false: {ln} and {rn} are never equal", "この比較は常に偽：{ln} と {rn} は決して等しくならない"),
         ("this comparison is always true: {ln} and {rn} are never equal", "この比較は常に真：{ln} と {rn} は決して等しくならない"),
         ("to look inside an Option, use `match`, `unwrap_or(x default)` or `is_some(x)`", "Option の中を見るには `match`、`unwrap_or(x default)`、`is_some(x)` のどれかを使う"),
-        ("Rythme never converts values silently: convert one side first, with `text(x)` or `int(t)`", "Rythme は値を黙って変換しない：`text(x)` や `int(t)` で先に片方を変換する"),
+        ("Rythme never converts values to compare them: convert one side first, with `text(x)` or `int(t)`", "Rythme は比較のために値を変換しない：`text(x)` や `int(t)` で先に片方を変換する"),
         ("this case can never be reached", "このケースには決して到達しない"),
         ("this case already handles everything", "このケースはすでにすべてを扱っている"),
         ("cases are tried in order: put `_` last", "ケースは順に試される：`_` を最後に置く"),
@@ -657,6 +658,15 @@ Values never change: `x + 1` does not change `x`."#,
 値は変わらない：`x + 1` は `x` を変えない。"#,
         ),
         ("this is a task, the call of an `async fn`: write `await` before it to use its result, like `await total(x) + 1`", "これはタスク（`async fn` の呼び出し）：結果を使うには前に `await` を書く。例：`await total(x) + 1`"),
+        ("this `if` has no `else`", "この `if` に `else` がない"),
+        ("this value is only given in one case", "この値は片方のケースでしか得られない"),
+        ("in this `if`", "この `if` の中"),
+        (
+            r#"to give a value, `if` needs both cases:
+  if age >= 18 then "adult" else "minor""#,
+            r#"値を返すには、`if` に両方のケースが必要：
+  if age >= 18 then "成人" else "未成年""#,
+        ),
         // src/diagnostic.rs
         ("error", "エラー"),
         ("warning", "警告"),
@@ -1074,8 +1084,6 @@ Topics: start, syntax, functions, lists, text, records, types, match, errors, fu
             r#"`{}` の各バリアントを扱うには `match` を使います。
 "#,
         ),
-        ("[Enter] next   [q] quit > ", "[Enter] 次へ   [q] 終了 > "),
-        ("To practice, run `rythme` and type code, or do the exercises: `rythme exercise list`. `rythme help builtins` lists every function.", "練習するには、`rythme` を起動してコードを入力するか、練習問題に取り組みましょう：`rythme exercise list`。`rythme help builtins` ですべての関数を一覧できます。"),
         // src/interp.rs
         ("record", "レコード"),
         ("`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r} \"{field}\")` to receive an Option", "`:{field}` はテキストではなくシンボル：`{r}.{field}` か `{r}[\"{field}\"]` と書くか、Option を受け取るなら `get({r} \"{field}\")` を使う"),
@@ -1142,6 +1150,63 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("the list has {} element(s)", "リストの要素は {} 個"),
         ("this dict has no key {}", "この辞書にキー {} はない"),
         ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "代わりに Option を受け取るには `get(dict key)` を、先に確かめるには `contains(dict key)` を使う"),
+        // src/learn.rs
+        ("Show something", "表示する"),
+        ("`print` shows a value. A text goes between quotes.", "`print` は値を表示します。テキストは引用符で囲みます。"),
+        ("show your first name", "自分の名前を表示しましょう"),
+        ("Calculate", "計算する"),
+        ("The signs are `+`, `-`, `*` (times) and `/` (divided by).", "記号は `+`、`-`、`*`（かける）、`/`（わる）です。"),
+        ("show 12 times 12", "12 かける 12 を表示しましょう"),
+        ("Give a name", "名前を付ける"),
+        ("`=` gives a name to a value. The name is then used in its place.", "`=` は値に名前を付けます。そのあとは、値の代わりに名前を使えます。"),
+        ("show 3 times `price`", "`price` の 3 倍を表示しましょう"),
+        ("Join texts", "テキストをつなぐ"),
+        ("`+` joins a text with another text or a number. Inside a text, braces insert a value.", "`+` はテキストに、別のテキストや数をつなぎます。 テキストの中では、波かっこで値を埋め込めます。"),
+        ("with `name`, show `Hello Ada!`", "`name` を使って `Hello Ada!` と表示しましょう"),
+        ("Choose", "選ぶ"),
+        ("`if` does something only when a condition is true, and `else` says what to do otherwise. On several lines, close it with `end`.", "`if` は条件が正しいときだけ何かをし、`else` はそうでないときのことをします。 複数行なら `end` で閉じます。"),
+        ("show `big` if `n` is greater than 5, and `small` otherwise", "`n` が 5 より大きければ `big`、そうでなければ `small` を表示しましょう"),
+        ("Make a list", "リストを作る"),
+        ("A list goes between brackets, with spaces between its values. After a value, a dot gives it to a function.", "リストは角かっこで囲み、値の間に空白を入れます。 値のあとに点を付けると、その値を関数に渡せます。"),
+        ("show the sum of `marks` (the function is called `sum`)", "`marks` の合計を表示しましょう（関数の名前は `sum` です）"),
+        ("Repeat", "くり返す"),
+        ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`.", "`for` はリストの各値に同じことをします。`1..3` はリスト `[1 2 3]` です。"),
+        ("show the numbers from 1 to 5, one per line", "1 から 5 までの数を 1 行に 1 つずつ表示しましょう"),
+        ("Write a function", "関数を書く"),
+        ("`fn` gives a name to a calculation, to use it again.", "`fn` は計算に名前を付けて、何度も使えるようにします。"),
+        ("write a function `triple`, and show `triple(7)`", "関数 `triple` を書いて、`triple(7)` を表示しましょう"),
+        ("Change a whole list", "リスト全体を変える"),
+        ("`map` makes a new list by giving each value to a function; `filter` keeps some of the values.", "`map` は値を 1 つずつ関数に渡して、新しいリストを作ります。 値の一部だけを残すのは `filter` です。"),
+        ("show the list of `xs` with 10 added to each value", "`xs` のそれぞれの値に 10 を足したリストを表示しましょう"),
+        ("Describe a thing", "ものを表す"),
+        ("A record holds values with a name. A dot reads one of them.", "レコードには、名前の付いた値が入ります。点を使うと、その 1 つを読めます。"),
+        ("show the name of `city`", "`city` の名前を表示しましょう"),
+        ("When there is nothing", "何もないとき"),
+        ("The first value of an empty list does not exist: `first` gives `None`, or `Some(value)`. `unwrap_or` takes the value inside, or another one.", "空のリストには最初の値がありません：`first` は `None` か `Some(値)` を返します。`unwrap_or` は中の値を取り出し、なければ別の値を使います。"),
+        ("show the first value of `xs`, or 0 if there is none", "`xs` の最初の値を、なければ 0 を表示しましょう"),
+        ("All together", "全部まとめて"),
+        ("You know enough to write a real program.", "もう本物のプログラムを書けるだけの知識があります。"),
+        ("show the name of each person older than 30, one per line", "30 歳より年上の人の名前を 1 行に 1 人ずつ表示しましょう"),
+        ("This is already written:", "これはすでに書いてあります："),
+        ("Your turn: {}.", "あなたの番です：{}。"),
+        ("Type your code, then [Enter]. [Enter] alone shows the answer, `q` stops: `rythme learn 5` starts again at lesson 5.", "コードを入力して [Enter] を押します。[Enter] だけなら答えを表示し、`q` で終わります。`rythme learn 5` でレッスン 5 から再開できます。"),
+        ("One answer:", "答えの例："),
+        ("Well done!", "よくできました！"),
+        ("Nothing is shown: use `print(...)`. Try again.", "何も表示されていません：`print(...)` を使いましょう。もう一度どうぞ。"),
+        ("Not yet: it should show `{wanted}`. Try again.", "まだです：`{wanted}` と表示されるはずです。もう一度どうぞ。"),
+        ("Try again.", "もう一度どうぞ。"),
+        (
+            r#"That is the whole base of Rythme. Now:
+  write a program in a file, hello.ry, and run it: rythme hello.ry
+  try code line by line:                           rythme
+  practice with exercises:                         rythme exercise list
+  go further:                                      rythme help essentials"#,
+            r#"これで Rythme の基本はすべてです。次は：
+  ファイル hello.ry にプログラムを書いて実行する：rythme hello.ry
+  コードを 1 行ずつ試す：                         rythme
+  練習問題に取り組む：                            rythme exercise list
+  さらに先へ進む：                                rythme help essentials"#,
+        ),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` は Rythme の演算子ではない"),
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "範囲なら `1..10`（10 を含む）、リストの中なら `[first, ..rest]` と書く"),
@@ -1276,6 +1341,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("folder", "フォルダー"),
         ("Add `use {file}` and write `{stem}.{written}`", "`use {file}` を加えて `{stem}.{written}` と書く"),
         ("Replace with `{new}`", "`{new}` に置き換える"),
+        ("do something when a condition is true", "条件が正しいときに何かをする"),
         // src/lsp/mod.rs
         ("rythme lsp: unknown option `{other}` (ignored)", "rythme lsp：不明なオプション `{other}`（無視する）"),
         ("rythme lsp is the language server: your editor starts it and talks to it. See `rythme help editors`. (Ctrl-C to quit)", "rythme lsp は言語サーバーです：エディターがこれを起動して通信します。`rythme help editors` を参照してください。（終了は Ctrl-C）"),
@@ -1413,7 +1479,7 @@ or move the lines into a function: `Ok(x) -> handle(x)`"#,
         ("the statement should end before this", "文はこの前で終わるはず"),
         ("to call a function, use parentheses: `{name}(...)`", "関数を呼ぶには括弧を使う：`{name}(...)`"),
         ("to go through a list, write `for name in names do print(name) end`; to give a function, `fn(x) = ...`", "リストをたどるなら `for name in names do print(name) end` と書く。関数を渡すなら `fn(x) = ...`"),
-        ("`else` must follow `if condition then value` (an `if` branch holds one expression; use `do ... end` for several lines)", "`else` は `if condition then value` の後に続く（`if` の分岐は 1 つの式。複数行なら `do ... end` を使う）"),
+        ("`else` must follow `if condition then value`; on several lines, an `if` is closed by `end`, after its `else`", "`else` は `if condition then value` の後に続く。複数行の `if` は、`else` の後に `end` で閉じる"),
         ("put each statement on its own line", "文は 1 行に 1 つずつ書く"),
         ("`{word}` can only be used at the top level of a file", "`{word}` はファイルの最上位でしか使えない"),
         ("move it outside of the function or block", "関数やブロックの外に移す"),
@@ -1513,13 +1579,14 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
         ("a named function cannot be used inside an expression", "名前付きの関数は式の中では使えない"),
         ("define it on its own line, or use an anonymous function: `fn(x) = x * 2`", "独立した行で定義するか、無名関数を使う：`fn(x) = x * 2`"),
         ("comments start with `#`", "コメントは `#` で始める"),
-        ("`else` must follow `if condition then value`; a branch holds a single expression (use `do ... end` for several lines)", "`else` は `if condition then value` の後に続く。分岐は 1 つの式だけ（複数行なら `do ... end` を使う）"),
         ("a record is written `{{name: \"Ada\", age: 36}}`; for a block of code, use `do ... end`", "レコードは `{{name: \"Ada\", age: 36}}` と書く。コードのブロックには `do ... end` を使う"),
         ("`:` and a value", "`:` と値"),
         ("`then`", "`then`"),
         ("an `{word}` is written: `{word} condition then value else other_value`", "`{word}` は `{word} condition then value else other_value` と書く"),
         ("this `{word}` has no `else`", "この `{word}` に `else` がない"),
-        ("every `{word}` must have an `else`", "`{word}` には必ず `else` が必要"),
+        ("`end`", "`end`"),
+        ("its next case is not read", "次のケースが読まれない"),
+        ("its value is used: it needs both cases", "この値は使われるので、両方のケースが必要"),
         ("expected `else` here", "ここには `else` が必要"),
         ("write `else if`", "`else if` と書く"),
         (
@@ -1529,12 +1596,15 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
   unless age >= 18 then "未成年" else "成人""#,
         ),
         (
-            r#"in Rythme, `if` always gives a value, so it needs both cases:
-  if age >= 18 then "adult" else "minor""#,
-            r#"Rythme の `if` は必ず値を返すので、両方のケースが必要：
-  if age >= 18 then "成人" else "未成年""#,
+            r#"on several lines, an `if` is closed by `end`:
+  if age >= 18 then
+    print("adult")
+  end"#,
+            r#"複数行の `if` は `end` で閉じる：
+  if age >= 18 then
+    print("成人")
+  end"#,
         ),
-        ("a branch holds a single expression; for several lines, use `do ... end`", "分岐は 1 つの式だけ。複数行なら `do ... end` を使う"),
         ("a new line", "改行"),
         (
             r#"write each case on its own line, then `end`:
@@ -2004,8 +2074,14 @@ Functions
   end
   fn adult?(p) = p.age >= 18     a name may end with ?
 
-Conditions (every if has an else)
+Conditions
+  if x > 0 then print("positive")          to do something, or nothing
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
+  if x > 0 then                            on several lines, closed by `end`
+    print("positive")
+  else
+    print("not positive")
+  end
   if not ready then "wait" else "go"
 
 Choosing by shape
@@ -2086,8 +2162,14 @@ Comments
   end
   fn adult?(p) = p.age >= 18     名前の最後に ? も使える
 
-条件（if には必ず else がある）
+条件
+  if x > 0 then print("positive")          何かをする、または何もしない
   if x > 0 then "positive" else if x == 0 then "zero" else "negative"
+  if x > 0 then                            複数行なら `end` で閉じる
+    print("positive")
+  else
+    print("not positive")
+  end
   if not ready then "wait" else "go"
 
 形で選ぶ
@@ -2319,7 +2401,7 @@ All the functions: rythme help builtins"#,
   name = "Ada"
   "Hello, {name}!"               # "Hello, Ada!"  ({...} inserts any expression)
   "2 + 2 = {2 + 2}"              # "2 + 2 = 4"
-  "a" + "b"                      # "ab"
+  "a" + "b"   "age: " + 36       # "ab"   "age: 36"  (a text and a number make a text)
   len("été")                     # 3 (characters, accents included)
   upper("abc")   lower("ABC")   trim("  x  ")
   split("a,b,c" ",")            # ["a" "b" "c"]
@@ -2346,7 +2428,7 @@ Special characters: \n (new line), \t (tab), \r (carriage return),
   name = "Ada"
   "Hello, {name}!"               # "Hello, Ada!"  （{...} はどんな式でも埋め込む）
   "2 + 2 = {2 + 2}"              # "2 + 2 = 4"
-  "a" + "b"                      # "ab"
+  "a" + "b"   "age: " + 36       # "ab"   "age: 36"  （テキストと数はテキストになる）
   len("été")                     # 3（文字数。アクセント付きの文字も 1 文字）
   upper("abc")   lower("ABC")   trim("  x  ")
   split("a,b,c" ",")            # ["a" "b" "c"]
@@ -3873,12 +3955,15 @@ Also right:  1 |> add(2)
         (
             r#"E005 — Wrong kind of value
 
-The operation does not work with this kind of value. Rythme never converts
-values silently: "1" + 1 is an error, not "11" or 2.
+The operation does not work with this kind of value.
 
-Wrong:   "age: " + 36
-Right:   "age: {36}"              (insert the value in the text)
-Right:   "age: " + text(36)       (convert it first)
+Wrong:   "3" * 2                  ("3" is a text)
+Right:   int("3") * 2             (convert it first)
+Wrong:   "adult: " + true
+Right:   "adult: {true}"          (insert the value in the text)
+
+Only `+` joins a text and a number, into a text: "age: " + 36 is "age: 36",
+and "1" + 1 is "11".
 
 Conditions must be true or false:
 Wrong:   if len(list) then ... else ...
@@ -3890,12 +3975,15 @@ the calls that give a function what it cannot use: `area("big")` when
 `area(side)` computes `side * side`."#,
             r#"E005 — 値の種類が違う
 
-この操作はこの種類の値には使えません。Rythme は値を黙って変換しません：
-"1" + 1 はエラーで、"11" にも 2 にもなりません。
+この操作はこの種類の値には使えません。
 
-誤り：   "age: " + 36
-正しい： "age: {36}"              （値をテキストに埋め込む）
-正しい： "age: " + text(36)       （先に変換する）
+誤り：   "3" * 2                  （"3" はテキスト）
+正しい： int("3") * 2             （先に変換する）
+誤り：   "adult: " + true
+正しい： "adult: {true}"          （値をテキストに埋め込む）
+
+テキストと数をつないでテキストにできるのは `+` だけです："age: " + 36 は
+"age: 36"、"1" + 1 は "11" になります。
 
 条件は true か false でなければなりません：
 誤り：   if len(list) then ... else ...
@@ -4208,20 +4296,62 @@ quotes "...", powers use **, and comments start with #."#,
         (
             r#"E019 — if without else
 
-In Rythme, `if` is an expression: it always gives a value, so both cases are
-needed. Each branch holds a single expression; use `do ... end` for several.
+An `if` without `else` is for doing something, or nothing:
 
-Wrong:   if x > 0 then print("positive")
-Right:   if x > 0 then print("positive") else ()
-Right:   if x > 0 then "positive" else if x == 0 then "zero" else "negative""#,
+  if x > 0 then print("positive")
+
+When its value is used, it needs both cases, so that there is always one:
+
+Wrong:   sign = if x > 0 then "positive"
+Right:   sign = if x > 0 then "positive" else "negative"
+
+The last line of a function is its value too:
+
+Wrong:   fn sign(x)
+           if x > 0 then "positive"
+         end
+Right:   fn sign(x)
+           if x > 0 then "positive" else "negative"
+         end
+
+On several lines, an `if` is closed by `end`:
+
+  if x > 0 then
+    print("positive")
+  else if x == 0 then
+    print("zero")
+  else
+    print("negative")
+  end"#,
             r#"E019 — else のない if
 
-Rythme の `if` は式です：必ず値を返すので、両方のケースが必要です。各分岐は
-1 つの式だけです。複数行なら `do ... end` を使います。
+`else` のない `if` は、何かをするため、または何もしないためのものです：
 
-誤り：   if x > 0 then print("正")
-正しい： if x > 0 then print("正") else ()
-正しい： if x > 0 then "正" else if x == 0 then "ゼロ" else "負""#,
+  if x > 0 then print("正")
+
+その値を使うときは、いつも値があるように、両方のケースが必要です：
+
+誤り：   sign = if x > 0 then "正"
+正しい： sign = if x > 0 then "正" else "負"
+
+関数の最後の行も、その関数の値です：
+
+誤り：   fn sign(x)
+           if x > 0 then "正"
+         end
+正しい： fn sign(x)
+           if x > 0 then "正" else "負"
+         end
+
+複数行の `if` は `end` で閉じます：
+
+  if x > 0 then
+    print("正")
+  else if x == 0 then
+    print("ゼロ")
+  else
+    print("負")
+  end"#,
         ),
         (
             r#"E020 — Missing end
@@ -4694,7 +4824,7 @@ Right:   y = x - 1
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "関数を定義します：`fn name(x) = expression`、または本体を次の行から書いて `end` で終えます。名前なしの `fn(x) = x * 2` は無名関数です。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "`fn` の前、ファイルの最上位に書きます：`async fn name(x) = ...` は、呼び出すとすぐに動き始めて Task を返す関数を定義します。`await task` はその結果を返します。タスクは別のコアで同時に動きます：いくつか開始してから、それらを await します。`async` は `fn` の前でだけキーワードで、それ以外の場所では普通の名前です。"),
         ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "値の前に書きます：`await task` はタスク（`async fn` の呼び出し）を待ち、その結果を返します。`await(task)` と同じです。タスクの中でエラーが起きると、プログラムはその `await` で停止します。`await_all(tasks)` はタスクのリストを待ちます。"),
-        ("Chooses between two values: `if condition then value else other`. Every `if` has an `else`, because an `if` always gives a value.", "2 つの値から選びます：`if condition then value else other`。`if` は必ず値を返すので、どの `if` にも `else` があります。"),
+        ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "2 つの値から選びます：`if condition then value else other`。`else` を書かなければ、条件が正しいときだけ何かをします。複数行なら `end` で閉じます。"),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "`if` の条件と、条件が真のときに返す値を区切ります。"),
         ("Gives the value of an `if` when the condition is false. It is always required; `else if` chains several conditions.", "条件が偽のときの `if` の値を与えます。常に必要です。`else if` で複数の条件をつなげます。"),
         (
@@ -8982,7 +9112,7 @@ Rythme は型を自分で見つけます。コードが読みやすくなる場�
     "zero"
   else
     "negative"
-(no `end`; for several statements in a branch, use `do ... end`)"#,
+  end"#,
             r#"複数行の `if` は次のように書く：
   if x > 0 then
     "正"
@@ -8990,7 +9120,7 @@ Rythme は型を自分で見つけます。コードが読みやすくなる場�
     "ゼロ"
   else
     "負"
-（`end` はない。分岐に複数の文を書くなら `do ... end` を使う）"#,
+  end"#,
         ),
         ("Rythme texts put values in by themselves: write `\"total: {{x}}\"`, without `f` in front", "Rythme のテキストは値を自分で埋め込む：前に `f` を付けずに `\"total: {{x}}\"` と書く"),
         ("`--format` takes `json` or `text`, not `{v}`: `rythme check --format json file.ry`", "`--format` が取るのは `json` か `text`（`{v}` は不可）：`rythme check --format json file.ry`"),
@@ -9016,14 +9146,11 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("the program was stopped after {seconds} seconds: it may never end (a recursion without a base case?)", "{seconds} 秒でプログラムを止めた：終わらないのかもしれない（基底ケースのない再帰？）"),
         ("the program was stopped: it took more than {mb} MB of memory", "プログラムを止めた：{mb} MB を超えるメモリを使った"),
         // src/fix.rs, src/suggest.rs: habits from other languages
-        ("an anonymous function is written `fn(x) = x * 2`; a block given to a call is written `xs.map do |x| x * 2 end` or `xs.map {{ |x| x * 2 }}`", "無名関数は `fn(x) = x * 2` と書く。呼び出しに渡すブロックは `xs.map do |x| x * 2 end` か `xs.map {{ |x| x * 2 }}` と書く"),
-        ("the parameters of a block are written between bars: `xs.map {{ |x| x * 2 }}`", "ブロックの引数は縦棒で囲んで書く：`xs.map {{ |x| x * 2 }}`"),
         ("to add up a list, write `sum(xs)`; to combine its elements, `fold(xs 0 fn(acc x) = acc + x)`", "リストを合計するには `sum(xs)`、要素をまとめるには `fold(xs 0 fn(acc x) = acc + x)` と書く"),
         ("a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)", "リストやテキストの一部は関数で取る：`slice(xs 1 3)`、`drop(xs 1)`（最初以外すべて）、`take(xs 2)`（最初の 2 つ）"),
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "レコードのフィールドは `:` で書く：`{{{field}: value}}`"),
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme に名前付き引数（`name=value`）はない：`round(x 2)` のように値を順に渡す（順番は `rythme help NAME` で確認できる）"),
         ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`", "テキストに `{{x:.2f}}` のような書式指定はない：小数点以下 2 桁なら `{{text(x 2)}}` と書くか、`format_number` を使う"),
-        ("when there is nothing to do otherwise, give the unit value: `if x > 0 then print(x) else ()`", "それ以外に何もすることがないときは、unit 値を与える：`if x > 0 then print(x) else ()`"),
         ("here: `new_{w} = ...`, then use `new_{w}`; to repeat a step, use `fold`, `map` or a recursive function", "ここでは：`new_{w} = ...` と書き、`new_{w}` を使う。ステップを繰り返すには `fold`、`map`、再帰関数のどれかを使う"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "数の関数は組み込み：`Math.` を付けずに `sqrt(x)`、`abs(x)`、`floor(x)`、`pi` などと書く"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme にこの種のジェネレーターはない：リスト全体を作る（`map`、`filter`、`1..n`）か、呼び出す関数を渡す"),
@@ -9789,14 +9916,6 @@ knn、naive_bayes、markov、tictactoe、pathfinding、genetic。練習問題 31
         ("not among `{header}`", "`{header}` の中にない"),
         ("add it to the parameters of the type: `type {with} = ...`", "型のパラメーターに加える：`type {with} = ...`"),
         ("`{name}` takes {count} types: `{example}`", "`{name}` は型を {count} 個取る：`{example}`"),
-        (
-            r#"Types may also be written in the code, where they help to read it:
-  fn area(s: Shape) -> Float
-`rythme check` verifies them; they are never needed (rythme help types)."#,
-            r#"型は、読みやすくなる場所ではコードに書くこともできます：
-  fn area(s: Shape) -> Float
-`rythme check` がそれを確かめます。決して必須ではありません（rythme help types）。"#,
-        ),
         ("A whole number, as large as needed: `42`, `-7`.", "必要なだけ大きくなる整数：`42`、`-7`。"),
         ("A decimal number: `3.14`, `2.0`.", "小数：`3.14`、`2.0`。"),
         ("A text: `\"hello\"`.", "テキスト：`\"hello\"`。"),
@@ -10477,8 +10596,7 @@ What is written differently
   'ok                           :ok
   func [x] [x * 2]              fn(x) = x * 2, or fn double(x) = x * 2
   does [print "hi"]             fn hello() = print("hi")
-  either c [a] [b], if c [a]    if c then a else b: if gives a value, so
-                                it always has an else
+  either c [a] [b], if c [a]    if c then a else b, if c then a
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end, or each(xs f)
@@ -10532,8 +10650,7 @@ Rythme 1 の REBOL の名前（Rythme 2.0 で削除。rythme fix が新しい名
   'ok                           :ok
   func [x] [x * 2]              fn(x) = x * 2、または fn double(x) = x * 2
   does [print "hi"]             fn hello() = print("hi")
-  either c [a] [b], if c [a]    if c then a else b：if は値を返すので、
-                                必ず else がある
+  either c [a] [b], if c [a]    if c then a else b、if c then a
   loop 3 [...], repeat i 3 [...]
                                 for i in 1..3 do ... end
   foreach x xs [...]            for x in xs do ... end、または each(xs f)
@@ -11238,7 +11355,7 @@ Every command, topic and tool: rythme help --all
 "##,
         ),
         (
-            r##"ESSENTIALS: WHAT MOST PROGRAMS NEED
+            r#"ESSENTIALS: WHAT MOST PROGRAMS NEED
 
 A few notions and about thirty functions are enough for most programs.
 Every other function: rythme help builtins. One in detail: rythme help map.
@@ -11251,7 +11368,7 @@ Notions
   {name: "Ada" age: 36}          # a record; person.age reads a field
   fn double(x) = x * 2           # a function; its last value is its result
   [1 2 3] |> map(double)         # |> passes a value on: map([1 2 3] double)
-  if n > 0 then "+" else "-"     # every if has an else (rythme help match)
+  if n > 0 then print("+")       # else is optional; on several lines, end closes it
   Some(1) None   Ok(1) Err("?")  # no null, no exceptions (rythme help errors)
   test "double" = assert_eq(double(2) 4)   # a test, run by rythme test
 
@@ -11288,8 +11405,8 @@ Lists
   count([1 2 3] is_odd)          # 2
   find([1 2 3] is_even)          # Some(2)
   unwrap_or(first([]) 0)         # 0: the value inside, or this one
-  assert_eq(double(2) 4)         # in a test: fails if they differ"##,
-            r##"基本：ほとんどのプログラムに必要なもの
+  assert_eq(double(2) 4)         # in a test: fails if they differ"#,
+            r#"基本：ほとんどのプログラムに必要なもの
 
 いくつかの考え方と約 30 の関数で、ほとんどのプログラムが書けます。
 ほかのすべての関数：rythme help builtins。1 つを詳しく：rythme help map。
@@ -11302,7 +11419,7 @@ Lists
   {name: "Ada" age: 36}          # レコード。person.age でフィールドを読む
   fn double(x) = x * 2           # 関数。最後の値が結果になる
   [1 2 3] |> map(double)         # |> は値を渡す：map([1 2 3] double)
-  if n > 0 then "+" else "-"     # if には必ず else がある（rythme help match）
+  if n > 0 then print("+")       # else は省略できる。複数行なら end で閉じる
   Some(1) None   Ok(1) Err("?")  # null も例外もない（rythme help errors）
   test "double" = assert_eq(double(2) 4)   # テスト。rythme test で実行する
 
@@ -11339,7 +11456,7 @@ Lists
   count([1 2 3] is_odd)          # 2
   find([1 2 3] is_even)          # Some(2)
   unwrap_or(first([]) 0)         # 0：中の値、なければこの値
-  assert_eq(double(2) 4)         # テストの中で：違えば失敗する"##,
+  assert_eq(double(2) 4)         # テストの中で：違えば失敗する"#,
         ),
         (
             r##"Essentials (with an example each: rythme help essentials)"##,

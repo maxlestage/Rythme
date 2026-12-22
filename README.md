@@ -23,16 +23,19 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 **2. Write** `hello.ry`:
 
 ```rythme
-fn square(x) = x * x
+age = 36
+print("Hello! In 10 years: " + (age + 10))   # Hello! In 10 years: 46
 
-print("Hello, World!")
-print(map([1 2 3 4] square))       # [1 4 9 16]
-print(sum(filter(1..10 is_even)))  # 30
+if age >= 18 then print("adult")             # adult
+
+for x in [1 2 3] do
+  print(x * 10)                              # 10, then 20, then 30
+end
 ```
 
 **3. Run** it: `rythme hello.ry`. If something is wrong, the error says where, why, and how to fix it.
 
-**4. Learn**: `rythme learn` is a guided tour of the language, `rythme help` the short help, `rythme help essentials` the functions most programs need. Nothing to install: the [playground](https://maxlestage.github.io/Rythme/) runs Rythme in your browser.
+**4. Learn**: `rythme learn` is a short course that corrects what you type, `rythme help` the short help, `rythme help essentials` the functions most programs need. Nothing to install: the [playground](https://maxlestage.github.io/Rythme/) runs Rythme in your browser.
 
 **Next:** [the manual](docs/reference.md) · [the examples](examples/) · [Facile, for the web](https://github.com/maxlestage/Facile) (`rythme install facile`)
 
@@ -74,8 +77,8 @@ fn square(x) = x * x
 - **Safe like Rust.** No `null`: a missing value is an `Option` (`Some(x)` or
   `None`). No exceptions: an operation that may fail returns a `Result`
   (`Ok(x)` or `Err(e)`), and `?` passes errors on. Algebraic types, pattern
-  matching, a checker that warns about forgotten cases, no silent conversion,
-  whole numbers that never overflow.
+  matching, a checker that warns about forgotten cases, whole numbers that
+  never overflow.
 - **Help everywhere, at all times.**
   - Every error says *where* it is, *why*, and *how to fix it*, the way Rust
     does, and suggests the right name when you make a typo.
@@ -83,12 +86,12 @@ fn square(x) = x * x
     `def`, `class`... each gets an explanation of the Rythme way.
   - The program is checked **before** it runs: all the unknown names, wrong
     numbers of arguments, operations on the wrong kinds of values
-    (`"age: " + 36`, `len(5)`, a misspelled field), calls that always fail
+    (`"3" * 2`, `len(5)`, a misspelled field), calls that always fail
     (`area("big")` when `area` multiplies its parameter) and forgotten cases
     are reported at once.
   - `rythme explain E003` explains any error code in detail, with examples.
   - `rythme help`, `rythme help map`, `help(x)` in code, `:doc` in the REPL,
-    `rythme learn` for a guided tour.
+    `rythme learn` for a course, one small step at a time.
   - Inside your editor: the problems as you type, the documentation under
     the mouse, completion, go to definition, rename (`rythme lsp`, the
     language server, for VS Code, Neovim, Helix, Emacs...).
@@ -100,15 +103,14 @@ fn square(x) = x * x
 Here is what a mistake looks like:
 
 ```
-error[E005]: cannot use `+` with Text and Int
- --> report.ry:3:15
+error[E003]: unknown name `agee`
+ --> report.ry:3:19
   |
-3 | print("age: " + 36)
-  |               ^ Text "age: " + Int 36
+3 |   print("age: " + agee)
+  |                   ^^^^ not defined
   |
-  = help: to build a text with a value inside, use braces: "total: {x}"
-      or convert the value first: text(x)
-  = more about this error: `rythme explain E005`
+  = help: did you mean `age`?
+  = more about this error: `rythme explain E003`
 ```
 
 ```
@@ -216,7 +218,7 @@ cargo install --path .       # or install it in your PATH
 | `rythme help [topic]`       | help on a topic or a function                  |
 | `rythme help --all`         | every command and every topic (`rythme help` alone: the short help) |
 | `rythme explain E003`       | explain an error code                          |
-| `rythme learn`              | guided tour of the language                    |
+| `rythme learn`              | a course in 12 short lessons, corrected at once |
 | `rythme exercise`           | [36 graded exercises](docs/exercises/README.md): `list`, `start 1`, `check FILE` |
 | `rythme steps fib.ry "fib(4)"` | the calculation step by step: `fib(4)` → `fib(3) + fib(2)` → ... |
 | `rythme debug fib.ry`       | the debugger: `break 12`, `run`, `next`, `step`, `where`, `print n * 2` ([manual](docs/reference.md#79-the-debugger-rythme-debug)) |
@@ -249,8 +251,9 @@ fn fib(0) = 0
 fn fib(1) = 1
 fn fib(n) = fib(n - 1) + fib(n - 2)
 
-# Conditions are expressions: every if has an else
+# A condition gives a value, or does something (closed by `end` on several lines)
 fn sign(n) = if n < 0 then "negative" else if n == 0 then "zero" else "positive"
+if sign(3) == "positive" then print("yes")
 
 # Lists, ranges, records, dicts and sets
 numbers = 1..10                           # [1, 2, ..., 10]
@@ -449,8 +452,9 @@ messages in eight languages. What it contains is in
   `xs + [x]`, `[..xs x]`) take constant time per addition: 100 000 of them
   take 0.1 s, instead of 23 s (texts) and 150 s (lists) before. Local
   functions that call each other make no closure per call (twice as fast).
-- **Types.** Values are checked at run time (strongly: no silent
-  conversions), and `rythme check` infers their types when they are certain,
+- **Types.** Values are checked at run time (strongly: only `+` converts,
+  a number added to a text), and `rythme check` infers their types when they
+  are certain,
   to report before running the operations that would always fail; it also
   infers what the parameters of each function must be, to report the calls
   that always fail, and the editor shows these signatures on hover. Types

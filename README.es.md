@@ -23,16 +23,19 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 **2. Escribir** `hola.ry`:
 
 ```rythme
-fn square(x) = x * x
+edad = 36
+print("¡Hola! Dentro de 10 años: " + (edad + 10))   # ¡Hola! Dentro de 10 años: 46
 
-print("¡Hola, mundo!")
-print(map([1 2 3 4] square))       # [1 4 9 16]
-print(sum(filter(1..10 is_even)))  # 30
+if edad >= 18 then print("adulto")                  # adulto
+
+for x in [1 2 3] do
+  print(x * 10)                                     # 10, luego 20, luego 30
+end
 ```
 
 **3. Ejecutar**: `rythme hola.ry`. Si algo va mal, el error dice dónde, por qué y cómo corregirlo.
 
-**4. Aprender**: `rythme learn` es una visita guiada del lenguaje, `rythme help` la ayuda corta, `rythme help essentials` las funciones que necesitan la mayoría de los programas. Nada que instalar: el [playground](https://maxlestage.github.io/Rythme/es/) ejecuta Rythme en tu navegador.
+**4. Aprender**: `rythme learn` es un curso corto que corrige lo que escribes, `rythme help` la ayuda corta, `rythme help essentials` las funciones que necesitan la mayoría de los programas. Nada que instalar: el [playground](https://maxlestage.github.io/Rythme/es/) ejecuta Rythme en tu navegador.
 
 **Después:** [el manual](docs/reference.md) · [los ejemplos](examples/) · [Facile, para la web](https://github.com/maxlestage/Facile) (`rythme install facile`)
 
@@ -80,21 +83,21 @@ fn cuadrado(x) = x * x
   **antes** de ejecutarse.
 - **Ayuda en todas partes.** Cada error dice *dónde* está, *por qué*, y *cómo
   corregirlo*. `rythme explain E003` explica cada código de error,
-  `rythme help` y `rythme learn` (una visita guiada) enseñan el lenguaje, y el
-  servidor de lenguaje (`rythme lsp`) trae la misma ayuda a tu editor.
+  `rythme help` y `rythme learn` (un curso, pasito a pasito) enseñan el
+  lenguaje, y el servidor de lenguaje (`rythme lsp`) trae la misma ayuda a tu
+  editor.
 
 Así se ve un error, en español:
 
 ```
-error[E005]: no se puede usar `+` con Text y Int
- --> informe.ry:2:16
+error[E003]: nombre desconocido `eda`
+ --> informe.ry:3:20
   |
-2 | print("edad: " + 36)
-  |                ^ Text "edad: " + Int 36
+3 |   print("edad: " + eda)
+  |                    ^^^ no definido
   |
-  = ayuda: para construir un texto con un valor dentro, usa llaves: "total: {x}"
-      o convierte antes el valor: text(x)
-  = más sobre este error: `rythme explain E005`
+  = ayuda: ¿quisiste decir `edad`?
+  = más sobre este error: `rythme explain E003`
 ```
 
 ```
@@ -142,7 +145,7 @@ Más opciones en el [README en inglés](README.md#install).
 | `rythme help [tema]`        | ayuda sobre un tema o una función (`rythme help listas`) |
 | `rythme help --all`         | todos los comandos y temas (`rythme help` solo: la ayuda corta) |
 | `rythme explain E003`       | explicar un código de error                      |
-| `rythme learn`              | visita guiada del lenguaje                       |
+| `rythme learn`              | un curso de 12 lecciones cortas, corregidas al momento |
 | `rythme steps fib.ry "fib(4)"` | el cálculo paso a paso                        |
 | `rythme debug fib.ry`          | el depurador: puntos de interrupción, línea a línea, valores |
 

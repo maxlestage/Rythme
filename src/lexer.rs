@@ -182,19 +182,26 @@ pub struct Place {
 }
 
 fn places(src: &str, tokens: &[Token]) -> Vec<Place> {
-    let mut line = usize::MAX;
-    let mut indent = 0;
+    // The text is read once, from one token to the next.
+    let (mut at, mut column, mut new_line, mut indent) = (0, 0, true, 0);
     tokens
         .iter()
         .map(|t| {
-            let at = (t.span.start as usize).min(src.len());
-            let start = src[..at].rfind('\n').map_or(0, |i| i + 1);
-            let column = src[start..at].chars().count() as u32;
+            let start = (t.span.start as usize).clamp(at, src.len());
+            for c in src[at..start].chars() {
+                if c == '\n' {
+                    column = 0;
+                    new_line = true;
+                } else {
+                    column += 1;
+                }
+            }
+            at = start;
             // (A new line is never the first of its line: it ends the one before.)
-            let first = start != line && t.tok != Tok::Newline;
+            let first = new_line && t.tok != Tok::Newline;
             if first {
-                line = start;
                 indent = column;
+                new_line = false;
             }
             Place { first, column, indent }
         })

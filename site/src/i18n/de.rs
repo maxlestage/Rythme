@@ -14,7 +14,7 @@ pub const DE: Texts = Texts {
     nav_teach: "Unterrichten",
     menu: "Menü",
     lang_aria: "Sprache",
-    hero_eyebrow: "Programmiersprache · v3.0",
+    hero_eyebrow: "Programmiersprache · v3.0.1",
     hero_title: "Eine einfache Sprache, in der dir jeder Fehler hilft.",
     hero_lead: "Rein funktional und einfach: keine Veränderung, kein null, keine Ausnahmen, und jeder Fehler erklärt, wie man ihn behebt, in acht Sprachen.",
     cta_try: "Im Browser ausprobieren",
@@ -192,8 +192,8 @@ pub const DE: Texts = Texts {
         ),
         step(
             "Bedingungen sind Ausdrücke",
-            "Jedes if hat ein else und ergibt einen Wert.",
-            "fn vorzeichen(n) = if n < 0 then \"negativ\" else if n == 0 then \"null\" else \"positiv\"\n\nprint(vorzeichen(-4) vorzeichen(0) vorzeichen(7))\n",
+            "Ein if ergibt einen Wert oder tut etwas, wenn eine Bedingung wahr ist. Über mehrere Zeilen wird es mit end abgeschlossen.",
+            "fn vorzeichen(n) = if n < 0 then \"negativ\" else if n == 0 then \"null\" else \"positiv\"\n\nprint(vorzeichen(-4) vorzeichen(0) vorzeichen(7))\nif vorzeichen(7) == \"positiv\" then print(\"ja\")\n",
         ),
         step(
             "Listen, Bereiche, Records",

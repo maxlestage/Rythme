@@ -14,7 +14,7 @@ pub const FR: Texts = Texts {
     nav_teach: "Enseigner",
     menu: "Menu",
     lang_aria: "Langue",
-    hero_eyebrow: "Langage de programmation · v3.0",
+    hero_eyebrow: "Langage de programmation · v3.0.1",
     hero_title: "Un langage simple, où chaque erreur vous aide.",
     hero_lead: "Purement fonctionnel et simple : ni modification, ni null, ni exceptions, et chaque erreur explique comment la corriger, en huit langues.",
     cta_try: "Essayer dans le navigateur",
@@ -192,8 +192,8 @@ pub const FR: Texts = Texts {
         ),
         step(
             "Les conditions sont des expressions",
-            "Chaque if a un else, et donne une valeur.",
-            "fn signe(n) = if n < 0 then \"négatif\" else if n == 0 then \"zéro\" else \"positif\"\n\nprint(signe(-4) signe(0) signe(7))\n",
+            "Un if donne une valeur, ou fait quelque chose quand une condition est vraie. Sur plusieurs lignes, il est fermé par end.",
+            "fn signe(n) = if n < 0 then \"négatif\" else if n == 0 then \"zéro\" else \"positif\"\n\nprint(signe(-4) signe(0) signe(7))\nif signe(7) == \"positif\" then print(\"oui\")\n",
         ),
         step(
             "Listes, intervalles, enregistrements",

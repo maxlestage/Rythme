@@ -19,7 +19,7 @@ assistants.
   other languages (`for`, `return`, `x += 1`, `null`...) get an explanation
   of the functional way. `rythme explain E0xx` gives the long version with
   examples. `rythme check` finds problems without running the program,
-  including operations that would always fail, such as `"age: " + 36`.
+  including operations that would always fail, such as `"3" * 2`.
 - **Functional thinking from day one.** Immutability, functions as values,
   recursion, pattern matching, algebraic types, errors as values (`Option`,
   `Result`): the concepts of Haskell, OCaml, Elm, Elixir or Rust, without
@@ -279,7 +279,8 @@ shows them.
 
 - Start with the interactive mode (`rythme`): every line shows its value.
   `:doc map` shows the documentation of a function, Tab completes names.
-- `rythme learn` is a guided tour that students can follow alone.
+- `rythme learn` is a course in 12 short lessons that students can follow
+  alone: it runs what they type and corrects it at once.
 - `rythme help builtins` lists every built-in function by category, and
   every command answers `--help` (`rythme test --help`).
   `rythme completions bash` (or `zsh`, `fish`, `powershell`) completes the
