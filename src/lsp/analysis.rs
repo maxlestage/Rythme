@@ -209,6 +209,7 @@ impl<'a> Loader<'a> {
                 all.extend(inner.iter().map(|d| d.items.as_slice()));
                 know.add_module(*n, Rc::from(short_name(&m.uri)), &inside, &all);
             }
+            know.last_is_lost = true;
             if let Some(analysis) = guard(|| check::analyze_all(&items, &know, false, true, true)) {
                 let mut found = analysis.diagnostics;
                 signatures = analysis.signatures;
@@ -224,6 +225,9 @@ impl<'a> Loader<'a> {
                     }
                 }
                 diags.extend(found);
+                if let Some(p) = path.filter(|_| !diags.iter().any(|d| d.is_error())) {
+                    diags.extend(check::main_never_called(&items).filter(|_| !driver::used_nearby(p)));
+                }
             }
         }
         let mut tops: HashMap<Sym, DefId> = HashMap::new();

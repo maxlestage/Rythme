@@ -22,6 +22,8 @@ pub(super) struct Assigned {
     /// The names, in `pattern = value`, that get a new value there, not
     /// their first one (the place of the name in the pattern).
     pub sites: HashSet<Span>,
+    /// For those that are local names: where each got its first value.
+    pub first: HashMap<Span, Span>,
     /// Where the local names that get a new value later got their first one.
     pub locals: HashSet<Span>,
     /// The values of the top level that get a new value later.
@@ -219,6 +221,7 @@ impl Walk<'_> {
             }
             self.out.locals.insert(n.span);
             self.out.sites.insert(at);
+            self.out.first.insert(at, n.span);
             return;
         }
         if self.funcs.is_empty() {

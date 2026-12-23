@@ -185,6 +185,8 @@ pub struct Driver {
     pub warnings: usize,
     /// In the REPL, names can be defined again.
     pub repl: bool,
+    /// The values of the lines of a file are shown (`rythme steps`).
+    pub shows_values: bool,
     /// The function defined by the previous REPL input: typing `fn fib(0) = 0`
     /// then `fn fib(n) = ...` gives one function with two definitions.
     last_repl_fn: Option<Rc<FnDef>>,
@@ -227,6 +229,7 @@ impl Driver {
             errors: 0,
             warnings: 0,
             repl: false,
+            shows_values: false,
             last_repl_fn: None,
             tail: None,
             quiet: false,
@@ -495,7 +498,13 @@ impl Driver {
                 self.add_module_knowledge(*n, key, base_know, &mut know);
             }
         }
+        know.last_is_lost = path.is_some() && !self.repl && !self.shows_values;
+        know.all_is_shown = self.shows_values;
         let mut diags = check::check(&items, &know, self.repl);
+        // (Errors first: the last lines are perhaps not written yet.)
+        if let Some(file) = path.as_ref().filter(|_| !used && !self.repl && !self.shows_values && !diags.iter().any(|d| d.is_error())) {
+            diags.extend(check::main_never_called(&items).filter(|_| !used_nearby(file)));
+        }
         if diags.iter().any(|d| d.code == "E003") {
             // A name defined by another file of the folder: say which one.
             let mut skip: Vec<PathBuf> = seen.iter().map(|(p, _)| p.clone()).collect();
@@ -883,6 +892,31 @@ fn short_name(file: &str) -> Option<&str> {
         && stem.chars().all(|c| c.is_alphanumeric() || c == '_')
         && crate::lexer::lex(stem, u32::MAX).is_ok_and(|l| matches!(l.tokens.first().map(|t| &t.tok), Some(crate::lexer::Tok::Ident(_))));
     ok.then_some(stem)
+}
+
+/// Does another file around this one use it (`use shop`, `use "lib/shop"`)?
+/// Its functions may then be called from there.
+pub fn used_nearby(path: &Path) -> bool {
+    let Some(stem) = path.file_stem().map(|s| s.to_string_lossy().to_string()) else { return false };
+    let folder = |p: Option<&Path>| match p {
+        Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+        _ => PathBuf::from("."),
+    };
+    let here = folder(path.parent());
+    let read =
+        |dir: &Path| -> Vec<PathBuf> { std::fs::read_dir(dir).map(|es| es.flatten().map(|e| e.path()).collect()).unwrap_or_default() };
+    // The folder, the one around it, and the folders of both.
+    let around = here.canonicalize().ok().and_then(|p| p.parent().map(Path::to_path_buf));
+    let mut dirs: Vec<PathBuf> = std::iter::once(here).chain(around).collect();
+    for i in 0..dirs.len() {
+        let inner = read(&dirs[i]).into_iter().filter(|p| p.is_dir()).take(64);
+        dirs.extend(inner.collect::<Vec<_>>());
+    }
+    let files = dirs.iter().flat_map(|d| read(d)).filter(|p| p.extension().is_some_and(|e| e == "ry"));
+    files.take(256).any(|p| {
+        let Ok(src) = std::fs::read_to_string(&p) else { return false };
+        src.lines().any(|l| l.trim_start().strip_prefix("use ").is_some_and(|rest| rest.contains(&stem)))
+    })
 }
 
 /// The public names defined by the Rythme files of the folder `base` (not

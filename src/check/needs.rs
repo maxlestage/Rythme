@@ -575,7 +575,7 @@ impl Checker<'_> {
     /// Checks a function again with arguments of these types (the values
     /// written in the code of a call are `exprs`), without reporting
     /// anything: what it gives, and its first error.
-    fn check_again(&mut self, def: &FnDef, exprs: &[&Expr], tys: &[Ty]) -> (Ty, Option<Diagnostic>) {
+    pub(super) fn check_again(&mut self, def: &FnDef, exprs: &[&Expr], tys: &[Ty]) -> (Ty, Option<Diagnostic>) {
         let top = def.name.is_some_and(|n| self.fn_defs.get(&n).is_some_and(|d| std::ptr::eq(&**d, def)));
         // A top-level function sees the top-level names, not the ones around the call.
         let scopes = if top { std::mem::take(&mut self.scopes) } else { Vec::new() };

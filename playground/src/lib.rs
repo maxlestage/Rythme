@@ -132,6 +132,7 @@ fn run_mode(code: &str, mode: u32) -> String {
     rythme::interp::set_stack_budget(12 << 20);
     io::capture();
     let mut driver = new_driver(mode == 2);
+    driver.shows_values = mode == 4;
     let module = driver.load_source("main.ry", code, None, Path::new("."));
     match (module, mode) {
         (Some(_), 1) => {

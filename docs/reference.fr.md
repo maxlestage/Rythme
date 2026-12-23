@@ -3239,6 +3239,10 @@ print(await fib_lent(10) + 1)
   affiche la même chose.
 - `rythme check` sait que l'appel d'une `async fn` donne une `Task` :
   `fib_lent(10) + 1` est une erreur (E005) dont l'aide dit d'écrire `await`.
+- Un programme qui finit arrête les tâches encore en cours, et l'erreur d'une
+  tâche que personne n'attend est perdue : `rythme check` prévient d'un tel
+  appel, seul sur sa ligne au premier niveau (W008). Pour laisser une tâche
+  seule exprès, écrivez `_ = fib_lent(10)`.
 - `async fn` n'est permise qu'au premier niveau d'un fichier (E001) : une
   tâche tourne à part des valeurs qui l'entourent.
 
@@ -3402,8 +3406,8 @@ fonction (E009), un `assert_eq` qui ne peut jamais réussir (E015), une
 fonction donnée à une fonction intégrée avec un mauvais nombre de paramètres
 (E004). Il prévient aussi des comparaisons toujours fausses ou toujours
 vraies (W006), des tests qui ne peuvent jamais échouer (W007), des résultats
-perdus de fonctions sans effet, comme `push(liste x)` seul sur sa ligne
-(W008), et des fonctions affichées au lieu de leur valeur, comme `print(f)`
+perdus de fonctions sans effet, comme `push(liste x)` seul sur sa ligne, des
+erreurs perdues, comme `write_file(chemin texte)` seul sur sa ligne (W008), et des fonctions affichées au lieu de leur valeur, comme `print(f)`
 (W009). Quand il n'est pas sûr, il ne dit rien : le reste (valeurs dont la
 nature varie, indices hors limites, division par zéro...) est trouvé pendant
 l'exécution.
@@ -3647,14 +3651,14 @@ minuscules.
 | E026 | Regex invalide | une regex qui ne respecte pas une règle (une `(` jamais fermée, `*` sans rien à répéter, un `\q` inconnu...), ou un remplacement de `replace_all` avec un groupe qui n'existe pas |
 | E027 | Un type écrit ne correspond pas | une valeur qui a sûrement un autre type que celui écrit pour elle (`total: Float = 0`, un argument, un résultat), ou un type écrit qui n'existe pas ([4.10](#410-types-écrits)) |
 | E028 | Une façon d'écrire retirée dans Rythme 3.0 | une seconde façon d'écrire la même chose, venue de Ruby : `"#{x}"`, `unless`, un appel sans parenthèses (`print "salut"`), un bloc (`xs.map do \|x\| ... end`, `{ \|x\| ... }`) ; `rythme fix` les réécrit en `"{x}"`, `if not`, `print("salut")` et `fn(x) = ...` ([3.14](#314-fonctions-données-aux-appels)) |
-| W001 | Nom inutilisé | un nom local est défini mais jamais utilisé |
+| W001 | Nom inutilisé | un nom local est défini mais jamais utilisé, sa nouvelle valeur est perdue à la fin de la fonction, ou un fichier ne fait que définir des fonctions et n'appelle jamais son `main` |
 | W002 | Cas oublié | un `match` ou une fonction à un paramètre ne traite pas toutes les valeurs possibles |
 | W003 | Fonction intégrée masquée | une définition du premier niveau prend le nom d'une fonction intégrée |
-| W004 | Cas jamais atteint | un cas ou une définition vient après un autre qui accepte tout ou les mêmes valeurs (ou après des intervalles qui contiennent ensemble tous ses nombres), ne peut jamais correspondre à la valeur, ou est un intervalle vide (`9..1`) |
+| W004 | Cas jamais atteint | un cas ou une définition vient après un autre qui accepte tout ou les mêmes valeurs (ou après des intervalles qui contiennent ensemble tous ses nombres), ne peut jamais correspondre à la valeur, ou est un intervalle vide (`9..1`), aussi dans un `for` ; ou une fonction qui utilise `?` ne donne jamais le `Some` ou le `Ok` qu'on attend d'elle |
 | W005 | Fonction inconnue après un point | `valeur.nom(...)` alors qu'aucune fonction ni aucun champ d'enregistrement ne porte ce nom |
 | W006 | Comparaison toujours fausse | `==` ou `!=` entre des valeurs de natures qui ne sont jamais égales (`nombre == "3"`) |
 | W007 | Test qui ne peut jamais échouer | un test qui ne fait que calculer ou afficher une valeur, sans jamais la comparer à ce qui est attendu |
-| W008 | Résultat perdu | une ligne qui ne fait qu'appeler une fonction sans effet, comme `push(liste x)` : elle donne une nouvelle valeur, et ne change rien |
+| W008 | Résultat perdu | une ligne qui ne fait qu'appeler une fonction sans effet, comme `push(liste x)` : elle donne une nouvelle valeur, et ne change rien ; ou dont l'erreur (`write_file(chemin texte)`) ou la tâche est perdue ; ou qui nomme une fonction sans l'appeler |
 | W009 | Fonction affichée | une fonction affichée dans un texte ou par `print` (`<fn nom>`) au lieu de ce qu'elle donne |
 | W010 | Intervalles qui se chevauchent | un motif d'intervalle a des nombres en commun avec un intervalle d'un cas ou d'une définition placé avant lui : ils vont toujours au premier |
 | W011 | Indice ou soustraction au lieu d'un appel | `montre [1 2]` ou `montre -1` commence une instruction là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction, pas un appel ; écrivez `montre([1 2])` ([3.15](#315-les-appels-ont-toujours-des-parenthèses)) |
