@@ -466,6 +466,11 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "a date is a record: `{{year: 2026 month: 12 day: 25}}`; `today()` and `now()` give the current one (`rythme help dates`)",
             "une date est un enregistrement : `{{year: 2026 month: 12 day: 25}}` ; `today()` et `now()` donnent celle du moment (`rythme help dates`)"
         ),
+        "json" => t!("JSON is built in: `parse_json(text)` and `to_json(value)`", "JSON est intégré : `parse_json(texte)` et `to_json(valeur)`"),
+        "race" | "timeout" => t!(
+            "a task always runs to its end, without a race or a time limit: `await task` waits for it (`http_get` gives an `Err` after 30 seconds)",
+            "une tâche va toujours au bout, sans course ni délai limite : `await tache` l'attend (`http_get` donne un `Err` après 30 secondes)"
+        ),
         "yield" => t!(
             "Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call",
             "Rythme n'a pas de générateurs : construisez toute la liste (`map`, `filter`, `1..n`), ou donnez une fonction à appeler"
@@ -521,8 +526,49 @@ pub fn alias_hint(name: &str) -> Option<String> {
     })
 }
 
+/// The functions of Rythme that do the work of a library of Python or
+/// JavaScript, which needs no `use`: `csv`, `json`, `math`...
+pub fn library_hint(name: &str) -> Option<String> {
+    let (functions, topic) = match name {
+        "csv" => ("`csv_parse`, `csv_records`, `csv_format`", "csv"),
+        "json" => ("`parse_json`, `to_json`", "json"),
+        "math" | "cmath" => ("`sqrt`, `floor`, `sin`, `pi`", "builtins"),
+        "random" => ("`random`, `shuffle`, `random_seed`", "random"),
+        "re" | "regex" => ("`matches`, `find_all`, `replace_all`", "regex"),
+        "datetime" | "date" | "calendar" => ("`now`, `today`, `add_days`", "dates"),
+        "time" => ("`time`, `sleep`, `now`", "dates"),
+        "os" | "sys" | "io" | "pathlib" | "shutil" | "glob" | "fs" => ("`read_file`, `write_file`, `list_folder`, `args`", "system"),
+        "statistics" => ("`stats`, `percentile`, `std_dev`", "ml"),
+        "requests" | "urllib" => ("`http_get`, `http_post`", "http_get"),
+        "itertools" | "collections" | "functools" => ("`permutations`, `tally`, `fold`", "builtins"),
+        _ => return None,
+    };
+    Some(t!(
+        "{functions}... are built in: no `import`, no `use` (see `rythme help {topic}`)",
+        "{functions}... sont intégrées : ni `import`, ni `use` (voir `rythme help {topic}`)"
+    ))
+}
+
 /// Explains how to do in Rythme what a keyword of another language does.
 pub fn foreign_keyword_hint(word: &str) -> Option<String> {
+    let hint = keyword_hint(word)?;
+    // Words that only, or mostly, Python has.
+    Some(match word {
+        "import" => format!(
+            "{}\n{hint}",
+            t!(
+                "the built-in functions need no import: `rythme help builtins`",
+                "les fonctions intégrées n'ont pas besoin d'import : `rythme help builtins`"
+            )
+        ),
+        "def" | "lambda" | "except" | "elif" => {
+            format!("{hint}\n{}", t!("coming from Python? `rythme help python`", "vous venez de Python ? `rythme help python`"))
+        }
+        _ => hint,
+    })
+}
+
+fn keyword_hint(word: &str) -> Option<String> {
     Some(match word {
         "loop" => t!(
             "a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list",

@@ -3,7 +3,7 @@
 *[English version →](reference.md)*
 
 Ce manuel décrit le langage Rythme et ses outils, tels que les réalise
-l'interpréteur `rythme`, version 1.0.0. Il se veut complet et précis :
+l'interpréteur `rythme`, version 4.0.0. Il se veut complet et précis :
 quelqu'un qui voudrait écrire une seconde implémentation de Rythme doit y
 trouver toutes les règles. Il se veut aussi lisible par des étudiants :
 chaque règle est accompagnée d'un petit programme et de ce qu'il affiche
@@ -4936,8 +4936,9 @@ inconnu donne le code de sortie 2.
 **Sujets d'aide.** `rythme help SUJET` accepte `start`, `essentials`, `syntax`,
 `functions`, `lists`, `text`, `records`, `types`, `match`, `errors`,
 `functional`, `tests`, `exercises`, `modules`, `system`, `projects`, `packages`, `dates`, `csv`, `random`,
-`repl`, `fmt`, `doc`, `steps`, `editors`, `ruby` et `builtins`, ainsi que des
-noms français ou alternatifs : `syntaxe`, `fonctions`, `listes`, `texte`,
+`repl`, `fmt`, `doc`, `steps`, `editors`, `python`, `javascript`, `ruby`, `rebol` et
+`builtins`, des mots de tous les jours (`boucle`, `fichier`, `json`, `nombre`,
+`si`, `question`...), ainsi que des noms français ou alternatifs : `syntaxe`, `fonctions`, `listes`, `texte`,
 `enregistrements`, `motifs`, `erreurs`, `fonctionnel`, `boucles`, `exercices`,
 `fichiers`, `système`, `dossiers`, `chemins`, `projets`, `paquets`,
 `interactif`, `formater`, `documentation`, `etapes`, `lsp`, `vscode`,
@@ -4994,7 +4995,7 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 
 ```text
 $ rythme version
-rythme 1.0.0
+rythme 4.0.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("bonjour")'
@@ -5816,7 +5817,7 @@ $ rythme check --format json somme.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "1.0.0", "language": "fr",
+{"version": 1, "command": "check", "rythme": "4.0.0", "language": "fr",
  "ok": false, "exit_code": 1,
  "files": [{"file": "somme.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},

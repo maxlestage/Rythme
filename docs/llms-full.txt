@@ -423,7 +423,7 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `csv_records(text separator)`: Reads a CSV table whose first line names the columns: `Ok(list of records)`, one record for each other line, with one field for each column, in their order, holding a text.
 - `csv_format(rows separator)`: Writes rows as a CSV text, each one on its line, ended by a line break.
 - `center(text width fill)`: Adds `fill` (a space by default) on both sides of the text until it is `width` characters long: titles and cells of tables stay centered.
-- `format(value spec)`: Writes a value following a format spec, like Python's `format`: ".2f" for 2 decimals, ">8" to fill 8 characters on the right ("<" on the left, "^" centered), "08.2f" with zeros before, "," with the thousands separated, "%" as a percentage, "x", "o" and "b" in hexadecimal, octal and binary ("#" adds 0x, 0o, 0b), "e" with an exponent.
+- `format(value spec)`: Writes a value following a format spec, like Python's `format`: ".2f" for 2 decimals, ">8" for a width of 8, aligned on the right ("<" on the left, "^" centered), "08.2f" with zeros before, "," with the thousands separated, "%" as a percentage, "x", "o" and "b" in hexadecimal, octal and binary ("#" adds 0x, 0o, 0b), "e" with an exponent.
 - `replace_first(text old new)`: Replaces the first occurrence of `old` by `new`, and only that one.
 - `occurrences(x item)`: How many times an element is in a list, or a piece of text in a text (pieces that do not overlap).
 - `last_index_of(x item)`: The position of the last occurrence of an element in a list, or of a piece of text in a text: `Some(position)`, or `None` if it is not there.
@@ -458,7 +458,7 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `insert_at(list i x)`: A new list with x inserted so that it is at position i (-1 adds it at the end).
 - `remove_at(list i)`: A new list without the element at position i.
 - `reverse(x)`: The list or text in reverse order.
-- `sort(list)`: The list sorted from smallest to largest (numbers, texts in alphabetical order...).
+- `sort(list)`: The list sorted from smallest to largest (numbers; texts letter by letter: capitals first, accented letters after z).
 - `sort_by(list key)`: Sorts the list by the value that the function `key` gives for each element.
 - `unique(list)`: The list without duplicates (the first occurrence is kept).
 - `shuffle(list)`: The elements of the list in a random order.
@@ -606,7 +606,7 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `vector_mul(a b)`: Multiplies two vectors, or two matrices, of the same shape, number by number (not the product of matrices: that is `matmul`).
 - `vector_scale(a k)`: Multiplies every number of a vector, or of a matrix, by the number k.
 - `matmul(a b)`: Product of two matrices (lists of rows): a matrix of r rows and n columns times a matrix of n rows and c columns gives r rows and c columns.
-- `transpose(m)`: Swaps the rows and the columns of a matrix.
+- `transpose(m)`: Swaps the rows and the columns of a matrix of numbers.
 - `zeros(rows columns)`: A vector of `rows` zeros, or with `columns`, a matrix full of zeros.
 - `ones(rows columns)`: A vector of `rows` ones, or with `columns`, a matrix full of ones.
 - `identity_matrix(n)`: The identity matrix of n rows and n columns: ones on the diagonal, zeros elsewhere.
@@ -712,9 +712,9 @@ Each function has one name. The Ruby and REBOL names of Rythme 1 were removed in
 - `else`: Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.
 - `unless`: Removed in Rythme 3.0: write the opposite with `not`, `if not condition then a else b`. `rythme fix` rewrites it.
 - `match`: Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.
-- `for`: Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.
+- `for`: Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`.
 - `while`: Repeats its body while a condition is true: `while condition do ... end`. The body gives a new value to a name the condition reads, or the loop never ends. When the body follows `do` on the same line, the loop is complete without `end`. It gives `()`.
-- `return`: Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop.
+- `return`: Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop. In a `fn(x) ... end` given to `each`, it leaves only that `fn`: to leave the whole function, use a `for` loop.
 - `in`: In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other: to know if a list, a text or a dict contains a value, write `contains(xs x)`.
 - `end`: Closes a block: a function written on several lines, a `match`, a `for` or a `while`, an `if` on several lines, a `do` or a `test`.
 - `do`: Groups several steps inside an expression, up to `end`. The last line gives the value. It also opens the body of a `for` loop.
@@ -764,7 +764,8 @@ Reserved because other languages use them (each gives a message saying what to w
 | `d["key"]` on a missing key, `d.get("k", 0)` | `get(d "key")` gives an Option: `unwrap_or(get(d "key") 0)` |
 | `{"a": 1}` as a dictionary with any keys | a record `{a: 1}` for names, or `dict([["a" 1]])` |
 | `class Point: ...` | `type Point = Point(x y)` or a record `{x: 1 y: 2}` |
-| `import math` / `require "x"` | `use math` (a file `math.ry`), then `math.f(...)` |
+| `import math`, `import csv`, `import json` | nothing: `sqrt`, `csv_parse`, `parse_json`... are built in |
+| `import shop` / `require "shop"` | `use shop` (a file `shop.ry`), then `shop.f(...)` |
 | `print("a", end="")` | `print("a")` writes a line; build the text first |
 | `switch x { case 1: ... }` | `match x` with `1 -> ...` cases, then `end` |
 | `x: 10`, `%notes.txt`, `'ok` (REBOL) | `x = 10`, `"notes.txt"`, `:ok` |

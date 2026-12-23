@@ -398,3 +398,35 @@ fn a_file_of_another_folder_of_the_project() {
     let r = rythme_lang("fr", &["check", &f.path("src/net/node.ry")]);
     assert!(r.stderr.contains("introuvable") && !r.stderr.contains("vouliez-vous"), "{}", r.stderr);
 }
+
+/// `use csv`, `import csv`: functions of the language, not a file.
+#[test]
+fn a_library_of_another_language_is_built_in() {
+    let f = Folder::new(
+        "library",
+        &[
+            ("use.ry", "use csv\n"),
+            ("import.ry", "import csv\n"),
+            ("other.ry", "import shop\n"),
+            ("typo.ry", "use shap\n"),
+            ("shape.ry", "x = 1\n"),
+            ("csw.ry", "x = 1\n"),
+        ],
+    );
+    let csv = "= help: `csv_parse`, `csv_records`, `csv_format`... are built in: no `import`, no `use` (see `rythme help csv`)";
+    let r = rythme(&["check", &f.path("use.ry")]);
+    assert!(r.stderr.contains(csv) && !r.stderr.contains("did you mean"), "{}", r.stderr);
+    let r = rythme(&["check", &f.path("import.ry")]);
+    assert!(r.stderr.contains(csv) && !r.stderr.contains("other_file"), "{}", r.stderr);
+    let r = rythme_lang("fr", &["check", &f.path("import.ry")]);
+    assert!(r.stderr.contains("`csv_format`... sont intégrées : ni `import`, ni `use` (voir `rythme help csv`)"), "{}", r.stderr);
+    // A file of one's own: how to use it, after what needs no import.
+    let r = rythme(&["check", &f.path("other.ry")]);
+    assert!(r.stderr.contains("= help: the built-in functions need no import: `rythme help builtins`\n"), "{}", r.stderr);
+    assert!(r.stderr.contains("to use another file, write `use other_file`, then `other_file.name`"), "{}", r.stderr);
+    let r = rythme(&["check", &f.path("typo.ry")]);
+    assert!(r.stderr.contains("did you mean `use shape`?") && !r.stderr.contains("built in"), "{}", r.stderr);
+    // One's own csv.ry is used like any other file.
+    let f = Folder::new("own-csv", &[("csv.ry", "fn f(x) = x + 1\n"), ("main.ry", "use csv\nprint(csv.f(1))\n")]);
+    assert_eq!(rythme(&[&f.path("main.ry")]).stdout, "2\n");
+}

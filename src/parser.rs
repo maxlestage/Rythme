@@ -903,10 +903,15 @@ impl Parser {
 
     fn reserved_error(&self, s: Sym, span: Span) -> Box<Diagnostic> {
         let word = s.name();
+        // `import csv`: functions of the language, not a file to use.
+        let library = match self.toks.get(self.pos + 1).map(|t| &t.tok) {
+            Some(Tok::Ident(name)) if &*word == "import" && self.toks[self.pos].span == span => crate::suggest::library_hint(&name.name()),
+            _ => None,
+        };
         Diagnostic::error("E001", t!("`{word}` is not used in Rythme", "`{word}` n'est pas utilisé en Rythme"))
             .at(span)
             .label(t!("comes from another language", "vient d'un autre langage"))
-            .help(lexer::reserved_help(&word))
+            .help(library.unwrap_or_else(|| lexer::reserved_help(&word)))
             .boxed()
     }
 

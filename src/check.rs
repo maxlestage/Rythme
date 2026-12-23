@@ -23,9 +23,9 @@ use crate::value::{Record, Value};
 
 mod annot;
 mod assign;
+mod indent;
 mod kept;
 mod lost;
-mod indent;
 mod needs;
 
 pub use assign::{changed_values, code_changes, fn_changes, gives_values};

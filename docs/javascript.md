@@ -186,7 +186,7 @@ function added for this audit; *absent* says why there is none on purpose.
 |---|---|
 | `async function f()`, `await p` | `async fn f()`, `await task` (tasks run on other cores) |
 | `Promise.all(ps)` | `await_all(tasks)` |
-| `Promise.allSettled`, `Promise.any`, `Promise.race` | *absent*: a task returns a `Result` when it may fail, and `await_all` gives every result |
+| `Promise.allSettled`, `Promise.any`, `Promise.race` | *absent*: a task returns a `Result` when it may fail, and `await_all` gives every result. No timeout either: a task always runs to its end (`http_get` gives an `Err` after 30 seconds) |
 | `setTimeout(f, ms)`, `await new Promise(r => setTimeout(r, ms))` | **new** `sleep(seconds)` (waits, then the program goes on) |
 | `setInterval` | *absent*: no callbacks; `each` over a list, with `sleep` between |
 | `console.log`, `console.error`, `console.debug` | `print`, `print_error`, `debug` |

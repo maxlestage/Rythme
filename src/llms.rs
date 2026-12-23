@@ -514,7 +514,8 @@ const MISTAKES: &str = r#"
 | `d["key"]` on a missing key, `d.get("k", 0)` | `get(d "key")` gives an Option: `unwrap_or(get(d "key") 0)` |
 | `{"a": 1}` as a dictionary with any keys | a record `{a: 1}` for names, or `dict([["a" 1]])` |
 | `class Point: ...` | `type Point = Point(x y)` or a record `{x: 1 y: 2}` |
-| `import math` / `require "x"` | `use math` (a file `math.ry`), then `math.f(...)` |
+| `import math`, `import csv`, `import json` | nothing: `sqrt`, `csv_parse`, `parse_json`... are built in |
+| `import shop` / `require "shop"` | `use shop` (a file `shop.ry`), then `shop.f(...)` |
 | `print("a", end="")` | `print("a")` writes a line; build the text first |
 | `switch x { case 1: ... }` | `match x` with `1 -> ...` cases, then `end` |
 | `x: 10`, `%notes.txt`, `'ok` (REBOL) | `x = 10`, `"notes.txt"`, `:ok` |

@@ -8,9 +8,10 @@ use crate::ast::{ExprKind, Item, Stmt};
 use crate::driver::Driver;
 use crate::interp::Mode;
 use crate::io;
+use crate::lang::pick;
 
-/// One lesson. Its texts are in the language of the messages; its code, in
-/// Rythme, is the same for everyone.
+/// One lesson. Its texts, and the names in its code, are in the language of
+/// the messages.
 pub struct Lesson {
     pub title: String,
     pub text: String,
@@ -30,7 +31,7 @@ pub fn lessons() -> Vec<Lesson> {
         lesson(
             t!("Show something", "Afficher"),
             t!("`print` shows a value. A text goes between quotes.", "`print` affiche une valeur. Un texte se met entre guillemets."),
-            "print(\"Hello\")            # Hello",
+            pick("print(\"Hello\")            # Hello", "print(\"Bonjour\")          # Bonjour"),
             "",
             t!("show your first name", "affichez votre prénom"),
             "",
@@ -49,10 +50,10 @@ pub fn lessons() -> Vec<Lesson> {
             t!("Give a name", "Donner un nom"),
             t!("`=` gives a name to a value. The name is then used in its place.", "`=` donne un nom à une valeur. Le nom s'utilise ensuite à sa place."),
             "age = 20\nprint(age + 1)            # 21",
-            "price = 5",
-            t!("show 3 times `price`", "affichez 3 fois `price`"),
+            pick("price = 5", "prix = 5"),
+            t!("show 3 times `price`", "affichez 3 fois `prix`"),
             "15",
-            "print(price * 3)",
+            pick("print(price * 3)", "print(prix * 3)"),
         ),
         lesson(
             t!("Change a value", "Changer une valeur"),
@@ -61,10 +62,10 @@ pub fn lessons() -> Vec<Lesson> {
                 "`=` à nouveau donne au nom une nouvelle valeur. `+=` lui ajoute, `-=` lui enlève."
             ),
             "score = 10\nscore = score + 5\nscore += 1\nprint(score)              # 16",
-            "lives = 3",
-            t!("take 1 away from `lives`, then show it", "enlevez 1 à `lives`, puis affichez-le"),
+            pick("lives = 3", "vies = 3"),
+            t!("take 1 away from `lives`, then show it", "enlevez 1 à `vies`, puis affichez-le"),
             "2",
-            "lives -= 1\nprint(lives)",
+            pick("lives -= 1\nprint(lives)", "vies -= 1\nprint(vies)"),
         ),
         lesson(
             t!("Join texts", "Assembler des textes"),
@@ -72,11 +73,11 @@ pub fn lessons() -> Vec<Lesson> {
                 "`+` joins a text with another text or a number. Inside a text, braces insert a value.",
                 "`+` assemble un texte avec un autre texte ou un nombre. Dans un texte, des accolades insèrent une valeur."
             ),
-            "age = 20\nprint(\"Age: \" + age)       # Age: 20\nprint(\"Age: {age}\")        # Age: 20",
-            "name = \"Ada\"",
-            t!("with `name`, show `Hello Ada!`", "avec `name`, affichez `Hello Ada!`"),
-            "Hello Ada!",
-            "print(\"Hello {name}!\")",
+            pick("age = 20\nprint(\"Age: \" + age)       # Age: 20\nprint(\"Age: {age}\")        # Age: 20\nprint(\"Total: {2 + 3}\")    # Total: 5", "age = 20\nprint(\"Âge : \" + age)      # Âge : 20\nprint(\"Âge : {age}\")       # Âge : 20\nprint(\"Total : {2 + 3}\")   # Total : 5"),
+            pick("name = \"Ada\"", "nom = \"Ada\""),
+            t!("with `name`, show `Hello Ada!`", "avec `nom`, affichez `Bonjour Ada !`"),
+            pick("Hello Ada!", "Bonjour Ada !"),
+            pick("print(\"Hello {name}!\")", "print(\"Bonjour {nom} !\")"),
         ),
         lesson(
             t!("Choose", "Choisir"),
@@ -84,11 +85,11 @@ pub fn lessons() -> Vec<Lesson> {
                 "`if` does something only when a condition is true, and `else` says what to do otherwise. On several lines, close it with `end`.",
                 "`if` ne fait quelque chose que si une condition est vraie, et `else` dit quoi faire sinon. Sur plusieurs lignes, fermez-le avec `end`."
             ),
-            "age = 20\nif age >= 18 then print(\"adult\")     # adult\n\nif age >= 65 then\n  print(\"senior\")\nelse\n  print(\"not yet\")                   # not yet\nend",
+            pick("age = 20\nif age >= 18 then print(\"adult\")     # adult\n\nif age >= 65 then\n  print(\"senior\")\nelse\n  print(\"not yet\")                   # not yet\nend", "age = 20\nif age >= 18 then print(\"majeur\")    # majeur\n\nif age >= 65 then\n  print(\"senior\")\nelse\n  print(\"pas encore\")                # pas encore\nend"),
             "n = 7",
-            t!("show `big` if `n` is greater than 5, and `small` otherwise", "affichez `big` si `n` est plus grand que 5, et `small` sinon"),
-            "big",
-            "if n > 5 then print(\"big\") else print(\"small\")",
+            t!("show `big` if `n` is greater than 5, and `small` otherwise", "affichez `grand` si `n` est plus grand que 5, et `petit` sinon"),
+            pick("big", "grand"),
+            pick("if n > 5 then print(\"big\") else print(\"small\")", "if n > 5 then print(\"grand\") else print(\"petit\")"),
         ),
         lesson(
             t!("Make a list", "Faire une liste"),
@@ -97,10 +98,10 @@ pub fn lessons() -> Vec<Lesson> {
                 "Une liste se met entre crochets, avec des espaces entre ses valeurs. Après une valeur, un point la donne à une fonction."
             ),
             "xs = [3 1 2]\nprint(xs.len)             # 3\nprint(xs.sort)            # [1 2 3]",
-            "marks = [12 8 15]",
-            t!("show the sum of `marks` (the function is called `sum`)", "affichez la somme de `marks` (la fonction s'appelle `sum`)"),
+            pick("marks = [12 8 15]", "notes = [12 8 15]"),
+            t!("show the sum of `marks` (the function is called `sum`)", "affichez la somme de `notes` (la fonction s'appelle `sum`)"),
             "35",
-            "print(marks.sum)",
+            pick("print(marks.sum)", "print(notes.sum)"),
         ),
         lesson(
             t!("Repeat", "Répéter"),
@@ -108,7 +109,7 @@ pub fn lessons() -> Vec<Lesson> {
                 "`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.",
                 "`for` fait la même chose pour chaque valeur d'une liste. `1..3` est la liste `[1 2 3]`. Sur plusieurs lignes, fermez-le avec `end`."
             ),
-            "for x in [1 2] do print(x * 10)     # 10, then 20\n\ntotal = 0\nfor x in [1 2 3] do\n  total += x\nend\nprint(total)                        # 6",
+            pick("for x in [1 2] do print(x * 10)     # 10, then 20\n\ntotal = 0\nfor x in [1 2 3] do\n  total += x\nend\nprint(total)                        # 6", "for x in [1 2] do print(x * 10)     # 10, puis 20\n\ntotal = 0\nfor x in [1 2 3] do\n  total += x\nend\nprint(total)                        # 6"),
             "",
             t!("show the numbers from 1 to 5, one per line", "affichez les nombres de 1 à 5, un par ligne"),
             "1\n2\n3\n4\n5",
@@ -120,7 +121,7 @@ pub fn lessons() -> Vec<Lesson> {
                 "`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.",
                 "`while` répète tant qu'une condition est vraie. Quelque chose doit changer dans la boucle, sinon elle ne s'arrête jamais."
             ),
-            "n = 3\nwhile n > 0 do\n  print(n)                # 3, then 2, then 1\n  n -= 1\nend",
+            pick("n = 3\nwhile n > 0 do\n  print(n)                # 3, then 2, then 1\n  n -= 1\nend", "n = 3\nwhile n > 0 do\n  print(n)                # 3, puis 2, puis 1\n  n -= 1\nend"),
             "n = 1",
             t!("double `n` while it is less than 100, then show it", "doublez `n` tant qu'il est plus petit que 100, puis affichez-le"),
             "128",
@@ -150,11 +151,11 @@ pub fn lessons() -> Vec<Lesson> {
         lesson(
             t!("Describe a thing", "Décrire une chose"),
             t!("A record holds values with a name. A dot reads one of them.", "Un enregistrement contient des valeurs qui ont un nom. Un point lit l'une d'elles."),
-            "ada = {name: \"Ada\" age: 36}\nprint(ada.age)            # 36",
-            "city = {name: \"Paris\" country: \"France\"}",
-            t!("show the name of `city`", "affichez le nom de `city`"),
+            pick("ada = {name: \"Ada\" age: 36}\nprint(ada.age)            # 36", "ada = {nom: \"Ada\" age: 36}\nprint(ada.age)            # 36"),
+            pick("city = {name: \"Paris\" country: \"France\"}", "ville = {nom: \"Paris\" pays: \"France\"}"),
+            t!("show the name of `city`", "affichez le nom de `ville`"),
             "Paris",
-            "print(city.name)",
+            pick("print(city.name)", "print(ville.nom)"),
         ),
         lesson(
             t!("When there is nothing", "Quand il n'y a rien"),
@@ -171,11 +172,11 @@ pub fn lessons() -> Vec<Lesson> {
         lesson(
             t!("All together", "Tout ensemble"),
             t!("You know enough to write a real program.", "Vous en savez assez pour écrire un vrai programme."),
-            "people = [{name: \"Ada\" age: 36} {name: \"Tom\" age: 9}]\nfor p in people do\n  if p.age < 18 then print(p.name)  # Tom\nend",
-            "people = [{name: \"Ada\" age: 36} {name: \"Tom\" age: 9} {name: \"Zoe\" age: 41}]",
+            pick("people = [{name: \"Ada\" age: 36} {name: \"Tom\" age: 9}]\nfor p in people do\n  if p.age < 18 then print(p.name)  # Tom\nend", "gens = [{nom: \"Ada\" age: 36} {nom: \"Tom\" age: 9}]\nfor p in gens do\n  if p.age < 18 then print(p.nom)   # Tom\nend"),
+            pick("people = [{name: \"Ada\" age: 36} {name: \"Tom\" age: 9} {name: \"Zoe\" age: 41}]", "gens = [{nom: \"Ada\" age: 36} {nom: \"Tom\" age: 9} {nom: \"Zoé\" age: 41}]"),
             t!("show the name of each person older than 30, one per line", "affichez le nom de chaque personne de plus de 30 ans, un par ligne"),
-            "Ada\nZoe",
-            "for p in people do\n  if p.age > 30 then print(p.name)\nend",
+            pick("Ada\nZoe", "Ada\nZoé"),
+            pick("for p in people do\n  if p.age > 30 then print(p.name)\nend", "for p in gens do\n  if p.age > 30 then print(p.nom)\nend"),
         ),
     ]
 }
@@ -233,7 +234,9 @@ pub fn run(given: &str, code: &str) -> Option<String> {
     // A `while` that never ends must not end the course.
     driver.interp.set_step_limit(1_000_000);
     let (done, all) = io::captured_by(|| {
-        let module = driver.load_source("<learn>", &format!("{given}\n{code}\n"), None, &cwd)?;
+        // Line 1 is the first line written: what is given, or what is typed.
+        let given = if given.is_empty() { String::new() } else { format!("{given}\n") };
+        let module = driver.load_source("<learn>", &format!("{given}{code}\n"), None, &cwd)?;
         driver.execute(&module, Mode::Run).ok()
     });
     let mut printed = String::new();
@@ -277,10 +280,11 @@ pub fn play(input: &mut dyn BufRead, first: usize) {
         "Tapez votre code, puis [Entrée]. [Entrée] seule montre la réponse, `q` arrête : `rythme learn 5` reprend à la leçon 5."
     )));
     io::out_line("");
+    let mut told = false;
     for (i, l) in all.iter().enumerate().skip(first.saturating_sub(1)) {
         show(l, i + 1, all.len());
         loop {
-            let Some(code) = read_code(input) else {
+            let Some(code) = read_code(input, &mut told) else {
                 io::out_line("");
                 return;
             };
@@ -318,8 +322,9 @@ pub fn play(input: &mut dyn BufRead, first: usize) {
     what_next();
 }
 
-/// One line, or the lines of a block up to its `end`. `None` at the end of the input.
-fn read_code(input: &mut dyn BufRead) -> Option<String> {
+/// One line, or the lines of a block up to its `end`. `None` at the end of the
+/// input. `told`: has `...`, which asks for the next line, been explained?
+fn read_code(input: &mut dyn BufRead, told: &mut bool) -> Option<String> {
     let mut code = String::new();
     loop {
         io::out(if code.is_empty() { "> " } else { "... " });
@@ -332,10 +337,22 @@ fn read_code(input: &mut dyn BufRead) -> Option<String> {
         code.push_str(&line);
         // Functions, new values, or a loop without `print` are only the start of the answer.
         let started = shows_nothing(&code);
-        if blank || !(crate::repl::incomplete(&code) || started) {
+        // An answer has no text on several lines: a quote is missing.
+        if blank || open_text(&code) || !(crate::repl::incomplete(&code) || started) {
             return Some(code);
         }
+        if !std::mem::replace(told, true) {
+            io::out_line(&t!(
+                "(this is not finished: go on, or type [Enter] alone to try it as it is)",
+                "(ce n'est pas fini : continuez, ou tapez [Entrée] seule pour l'essayer tel quel)"
+            ));
+        }
     }
+}
+
+/// Does this code open a text that it never closes?
+fn open_text(code: &str) -> bool {
+    crate::lexer::lex(code, crate::source::add("<learn>", code)).is_err_and(|d| d.code == "E002")
 }
 
 /// Can this code show nothing by itself: functions, values given to names
@@ -361,7 +378,7 @@ fn shows_nothing(code: &str) -> bool {
 
 fn what_next() {
     io::out_line(&t!(
-        "That is the whole base of Rythme. Now:\n  write a program in a file, hello.ry, and run it: rythme hello.ry\n  try code line by line:                           rythme\n  practice with exercises:                         rythme exercise list\n  go further:                                      rythme help essentials",
-        "Voilà toute la base de Rythme. Maintenant :\n  écrivez un programme dans un fichier, bonjour.ry, et lancez-le : rythme bonjour.ry\n  essayez du code ligne par ligne :                                rythme\n  entraînez-vous avec des exercices :                              rythme exercise list\n  allez plus loin :                                                rythme help essentials"
+        "That is the whole base of Rythme. Now:\n  write a program in a file, hello.ry, and run it: rythme hello.ry\n  ask a question in it:                            name = input(\"Your name? \")\n  ask for a number:                                age = int(input(\"Your age? \"))\n  try code line by line:                           rythme\n  practice with exercises:                         rythme exercise list\n  go further:                                      rythme help essentials",
+        "Voilà toute la base de Rythme. Maintenant :\n  écrivez un programme dans un fichier, bonjour.ry, et lancez-le : rythme bonjour.ry\n  posez-y une question :                                           nom = input(\"Votre nom ? \")\n  demandez un nombre :                                             age = int(input(\"Votre âge ? \"))\n  essayez du code ligne par ligne :                                rythme\n  entraînez-vous avec des exercices :                              rythme exercise list\n  allez plus loin :                                                rythme help essentials"
     ));
 }

@@ -820,7 +820,11 @@ pub fn find_use(u: &Use, base: &Path) -> Result<PathBuf, Box<Diagnostic>> {
     // (Not the file that contains this `use`.)
     let itself = source::get(span.file).and_then(|f| Path::new(&f.name).file_name().map(|n| n.to_string_lossy().to_string()));
     let others = files.iter().filter(|f| shown.contains('/') || itself.as_ref() != Some(f));
-    if let Some(best) = suggest::closest(&wanted, others.map(|s| s.as_str())) {
+    // `use csv`: a library elsewhere, functions of the language here.
+    let library = suggest::library_hint(shown).filter(|_| u.short);
+    if let Some(h) = library {
+        d = d.help(h);
+    } else if let Some(best) = suggest::closest(&wanted, others.map(|s| s.as_str())) {
         let best = written(&best);
         d = d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?"));
     } else if !files.is_empty() {
