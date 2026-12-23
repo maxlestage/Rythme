@@ -201,12 +201,34 @@ pub struct Driver {
     /// When `Some`, each `use` found: the file that has it, the path written
     /// and the file it names, as canonical paths (for `rythme build`).
     pub used: Option<Vec<(PathBuf, String, PathBuf)>>,
-    /// With `shown`, the file and the severity of each problem reported while
-    /// loading (a problem of a used file is its own, not the program's).
-    pub found: Vec<(PathBuf, Severity)>,
+    /// With `shown`, each problem reported while loading (a problem of a used
+    /// file is its own, not the program's).
+    pub found: Vec<Found>,
     /// When `Some`, a problem already in it is counted but not shown again
     /// (`rythme check` of several files that use each other).
     pub shown: Option<Shown>,
+    /// In the REPL, the session before the files read again after a change
+    /// run: it comes back if they stop with an error.
+    before: Option<Before>,
+}
+
+/// See `Driver::before`; `files`: the files read again.
+struct Before {
+    modules: HashMap<UnitKey, Rc<Module>>,
+    executed: HashSet<UnitKey>,
+    repl_modules: Vec<(Sym, UnitKey)>,
+    names: crate::interp::Kept,
+    files: String,
+}
+
+/// A problem of a file (see `Driver::found`).
+pub struct Found {
+    pub path: PathBuf,
+    /// The file, as shown in messages.
+    pub file: Rc<str>,
+    pub severity: Severity,
+    /// It was in `shown` already.
+    pub again: bool,
 }
 
 impl Default for Driver {
@@ -237,6 +259,7 @@ impl Driver {
             used: None,
             found: Vec::new(),
             shown: None,
+            before: None,
         }
     }
 
@@ -246,9 +269,11 @@ impl Driver {
             Severity::Warning => self.warnings += 1,
         }
         if let Some(shown) = &mut self.shown {
-            let file = self.loading.last().map(|(p, _)| p.clone());
-            self.found.extend(file.iter().map(|p| (p.clone(), d.severity)));
-            if !shown.insert((file, d.code, d.span.map(|s| s.start), d.message.clone())) {
+            let loading = self.loading.last();
+            let path = loading.map(|(p, _)| p.clone());
+            let again = !shown.insert((path, d.code, d.span.map(|s| s.start), d.message.clone()));
+            self.found.extend(loading.map(|(p, f)| Found { path: p.clone(), file: f.clone(), severity: d.severity, again }));
+            if again {
                 return;
             }
         }
@@ -330,22 +355,24 @@ impl Driver {
         // A `use` typed again may read changed files again: when they have
         // errors, the session keeps what it had.
         let before = (self.modules.clone(), self.executed.clone());
+        let repl_modules = self.repl_modules.clone();
+        self.before = None;
         let m = self.load_in(name, src, path, base, 0, false);
         if m.is_none() {
             (self.modules, self.executed) = before;
             return None;
         }
         let mut again: Vec<Rc<str>> = Vec::new();
-        for (key, old) in before.0 {
-            match self.modules.get(&key) {
-                Some(new) if Rc::ptr_eq(new, &old) => {}
+        for (key, old) in &before.0 {
+            match self.modules.get(key) {
+                Some(new) if Rc::ptr_eq(new, old) => {}
                 Some(new) => again.push(new.file.clone()),
                 // Forgotten, and no longer used by the new version: other files may use it.
                 None => {
-                    if before.1.contains(&key) {
+                    if before.1.contains(key) {
                         self.executed.insert(key.clone());
                     }
-                    self.modules.insert(key, old);
+                    self.modules.insert(key.clone(), old.clone());
                 }
             }
         }
@@ -354,6 +381,8 @@ impl Driver {
         if !again.is_empty() {
             let files = again.iter().map(|f| crate::project::shown(Path::new(&**f))).collect::<Vec<_>>().join(", ");
             out_line(&t!("(read again after a change: {files})", "(relu après un changement : {files})"));
+            let (modules, executed) = before;
+            self.before = Some(Before { modules, executed, repl_modules, names: self.interp.keep(), files });
         }
         m
     }
@@ -661,6 +690,30 @@ impl Driver {
     /// Runs the modules that a checked module uses, and makes the interpreter
     /// ready to run its own items (`execute` without the items themselves).
     pub fn prepare(&mut self, m: &Rc<Module>, mode: Mode) -> Result<(), Reported> {
+        let before = self.before.take();
+        let done = self.run_used(m, mode);
+        if let (Err(_), Some(before)) = (&done, before) {
+            // The new version of a file stopped: the session keeps the old one.
+            (self.modules, self.executed, self.repl_modules) = (before.modules, before.executed, before.repl_modules);
+            self.interp.put_kept(before.names);
+            let files = before.files;
+            out_line(&t!("(the old version is kept: {files})", "(l'ancienne version est gardée : {files})"));
+        }
+        done?;
+        if let Some(p) = &m.path {
+            self.executed.insert((p.clone(), m.ns));
+        }
+        if !self.repl {
+            self.interp.values.clear();
+        }
+        self.interp.names = self.names_of(m);
+        let interp = &self.interp;
+        crate::help::note_types(&m.items, |s| interp.stored(s));
+        Ok(())
+    }
+
+    /// Runs the files that a checked module uses, those that did not run yet.
+    fn run_used(&mut self, m: &Rc<Module>, mode: Mode) -> Result<(), Reported> {
         for dep in m.deps.iter().chain(m.named.iter().map(|(_, k)| k)) {
             if self.executed.contains(dep) {
                 continue;
@@ -674,15 +727,6 @@ impl Driver {
                 done?;
             }
         }
-        if let Some(p) = &m.path {
-            self.executed.insert((p.clone(), m.ns));
-        }
-        if !self.repl {
-            self.interp.values.clear();
-        }
-        self.interp.names = self.names_of(m);
-        let interp = &self.interp;
-        crate::help::note_types(&m.items, |s| interp.stored(s));
         Ok(())
     }
 

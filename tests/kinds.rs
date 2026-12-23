@@ -206,6 +206,25 @@ fn a_range_includes_its_end() {
         let shown = fails(code, "E007").stderr;
         assert!(!shown.contains("range: it"), "{code}\n{shown}");
     }
+    // Every way to write the call names the list and the position.
+    helps("xs = [1 2 3]\nbest = 9\nfor i in 0..len(xs) do xs = xs |> set_at(i best)", "E007", help);
+    helps("xs = [1 2 3]\nfor i in 0..len(xs) do xs = xs.set_at(i 0)", "E007", help);
+    helps("xs = [1 2 3]\nfor i in 0..len(xs) do xs = xs |> update_at(i fn(x) = x + 1)", "E007", help);
+    helps("xs = [1 2 3]\nfor i in 0..len(xs) do xs = set_at(xs i -1)", "E007", help);
+    helps("xs = [1 2 3]\nfor i in 0..len(xs) do xs = set_at(xs, i, (i + 1) * 2)", "E007", help);
+    // Not when the position is computed, nor when it cannot be told.
+    for call in [
+        "set_at(xs i + 1 0)",
+        "xs |> set_at(i + 1 0)",
+        "xs.set_at(i + 1 0)",
+        "set_at(xs i+1 0)",
+        "xs |> push(i) |> set_at(j 0)",
+        "set_at(push(xs i) j 0)",
+    ] {
+        let code = format!("xs = [1 2 3]\nfor i in 0..len(xs) - 1 do\n  j = i + 4\n  xs = {call}\nend");
+        let shown = fails(&code, "E007").stderr;
+        assert!(!shown.contains("range: it"), "{code}\n{shown}");
+    }
     let includes = "`a..b` includes `b`: `0..2` is `[0 1 2]`; to stop before `n`, write `0..n - 1`";
     helps("for i in 0..<3 do print(i)", "E001", includes);
     helps("for i in 0..=3 do print(i)", "E001", includes);

@@ -188,3 +188,13 @@ fn a_set_at_that_fails_leaves_the_list_as_it_was() {
     let r = fails("l = [1 2]\nfor i in 0..2 do l = set_at(l i 0)", "E007");
     assert!(r.stderr.contains("position 2 is out of range: the list has 2 element(s)"), "{}", r.stderr);
 }
+
+/// How many calls nest depends on the machine's stack that each one takes in
+/// `Interp::exec`: these programs ran in Rythme 4.0, and must still run. (Their
+/// limits are 15% higher or more without optimizations, the case where a
+/// call takes the most.)
+#[test]
+fn deep_programs_still_run() {
+    ok("fn depth(0) = 0\nfn depth(n) = 1 + sum(map([n - 1] depth))\nprint(depth(27000))", "27000");
+    ok("fn depth(0) = 0\nfn depth(n) = 1 + fold([n - 1] 0 fn(a x) = a + depth(x))\nprint(depth(15500))", "15500");
+}

@@ -583,7 +583,62 @@ fn run_gives_arguments_to_the_program_of_the_project() {
     // Outside of a project, as before.
     let r = t.rythme("en", "", &["run", "remove", "A1"]);
     assert!(r.stderr.starts_with("error[E017]: file `remove` not found\n") && helps(&r).is_empty(), "{}", r.stderr);
-    assert!(t.rythme("en", "", &["run", "--", "a"]).stderr.contains("file `--` not found"));
+    let r = t.rythme("en", "", &["run", "--", "a"]);
+    let says = "no `rythme.toml` in this folder or above it: `rythme run --` runs the program of a project\nto run a file with arguments: rythme run hello.ry one two\n";
+    assert_eq!((r.code, r.stderr.as_str()), (2, says));
+    t.write(&[("--.ry", "print(\"dashes\" args())\n")]);
+    assert_eq!(t.rythme("en", "", &["run", "--", "a"]).stdout, "dashes [\"a\"]\n");
+}
+
+#[test]
+fn a_problem_shown_before_is_not_counted_again() {
+    let t = Temp::new("shown");
+    t.write(&[
+        ("bad.ry", "fn b() = zork\n"),
+        ("a1.ry", "use bad\nprint(bad.b())\n"),
+        ("a2.ry", "use bad\nprint(bad.b())\n"),
+        ("a3.ry", "use bad\nprint(zut)\n"),
+        ("ww.ry", "fn w(x)\n y=1\n x\nend\n"),
+        ("w1.ry", "use ww\nprint(ww.w(1))\n"),
+        ("w2.ry", "use ww\nprint(ww.w(1))\n"),
+    ]);
+    // The file that has the problem is not in the command: the next line names it.
+    let r = t.rythme("en", "", &["check", "a1.ry", "a2.ry"]);
+    assert_eq!(r.stdout, "✗ a1.ry: 1 error(s)\n✗ a2.ry: uses bad.ry, which has errors\n");
+    assert_eq!((r.code, r.stderr.matches("error[E003]").count()), (1, 1), "{}", r.stderr);
+    // Checked alone, as before.
+    assert_eq!(t.rythme("en", "", &["check", "a2.ry"]).stdout, "✗ a2.ry: 1 error(s)\n");
+    // Warnings, also after a file that does not exist.
+    let warned = "✓ w1.ry: no errors, 1 warning(s)\n✓ w2.ry: no problems found\n";
+    for files in [&["check", "w1.ry", "w2.ry"][..], &["check", "w1.ry", "nofile", "w2.ry"], &["check", "nofile", "w1.ry", "w2.ry"]] {
+        let r = t.rythme("en", "", files);
+        assert_eq!((r.stdout.as_str(), r.stderr.matches("warning[W001]").count()), (warned, 1), "{}", r.stderr);
+        assert_eq!(r.stderr.matches("file `nofile` not found").count(), files.len() - 3, "{}", r.stderr);
+    }
+}
+
+/// The command given by the help, typed in a terminal, gives the same words.
+#[cfg(unix)]
+#[test]
+fn the_words_of_a_command_are_those_that_were_typed() {
+    let t = Temp::new("quotes");
+    t.write(&[("app/rythme.toml", APP_TOML), ("app/src/main.ry", "print(args())\n")]);
+    let words = ["cost $5", "$HOME", "he \"hi\"", "`id`", "it's $1", "a\\b", "hey!", "it's", "~", "", "a*", "x=1", "100%"];
+    for word in words {
+        let r = t.rythme("en", "app", &["run", "say", word]);
+        let help = helps(&r);
+        let command = help[0].rsplit_once(": `").unwrap().1.strip_suffix('`').unwrap();
+        let sh = std::process::Command::new("sh")
+            .args(["-c", &format!("rythme() {{ \"$RYTHME\" \"$@\"; }}; {command}")])
+            .env("RYTHME", env!("CARGO_BIN_EXE_rythme"))
+            .current_dir(t.path("app"))
+            .output()
+            .unwrap();
+        let direct = t.rythme("en", "app", &["run", "--", "say", word]);
+        assert_eq!(String::from_utf8_lossy(&sh.stdout), direct.stdout, "{command}");
+        assert!(direct.stdout.starts_with("[\"say\" "), "{}", direct.stdout);
+    }
+    assert_eq!(helps(&t.rythme("en", "app", &["run", "say", "cost $5"]))[0].rsplit_once("-- ").unwrap().1, "say 'cost $5'`");
 }
 
 #[test]

@@ -187,7 +187,16 @@ fn cli(mut args: Vec<String>) -> i32 {
             match rest.first() {
                 // `rythme run -- ARGS...`: arguments for the program of the project.
                 Some(dashes) if dashes == "--" => {
-                    in_project(Cmd::Run, |files| run(&files[0], rest[1..].to_vec())).unwrap_or_else(|| run(dashes, rest[1..].to_vec()))
+                    in_project(Cmd::Run, |files| run(&files[0], rest[1..].to_vec())).unwrap_or_else(|| {
+                        // (A file may have this name.)
+                        if find_program(dashes, &[]).is_ok() {
+                            return run(dashes, rest[1..].to_vec());
+                        }
+                        usage_error(t!(
+                            "no `rythme.toml` in this folder or above it: `rythme run --` runs the program of a project\nto run a file with arguments: rythme run hello.ry one two",
+                            "aucun `rythme.toml` dans ce dossier ni au-dessus : `rythme run --` lance le programme d'un projet\npour lancer un fichier avec des arguments : rythme run bonjour.ry un deux"
+                        ))
+                    })
                 }
                 Some(file) if file == "-" && opts.format == Format::Text => {
                     rythme::cli::run_stdin(rest[1..].to_vec(), opts.seed, opts.sandbox)
@@ -487,7 +496,6 @@ fn check_files(files: &[String]) -> i32 {
 
 fn check_file(name: &str, checked: &HashMap<PathBuf, String>, already: &mut Shown) -> i32 {
     let mut driver = Driver::new();
-    driver.shown = Some(std::mem::take(already));
     let path = match find_script(name) {
         Ok(p) => p,
         Err(d) => {
@@ -495,14 +503,16 @@ fn check_file(name: &str, checked: &HashMap<PathBuf, String>, already: &mut Show
             return 1;
         }
     };
+    driver.shown = Some(std::mem::take(already));
     let ok = driver.load_file(&path).is_some();
     *already = driver.shown.take().unwrap_or_default();
     let shown = path.display();
-    // The problems of the other files of the command have their own line.
+    // The problems of the other files of the command have their own line, and
+    // those already shown for a file before were counted there.
     let own = path.canonicalize().unwrap_or_else(|_| path.clone());
     let elsewhere = |severity: Severity| {
-        let of = driver.found.iter().filter(move |(p, s)| *s == severity && *p != own);
-        of.filter_map(|(p, _)| checked.get(p)).collect::<Vec<_>>()
+        let of = driver.found.iter().filter(move |f| f.severity == severity && f.path != own);
+        of.filter_map(|f| checked.get(&f.path).cloned().or_else(|| f.again.then(|| f.file.to_string()))).collect::<Vec<_>>()
     };
     if ok {
         let n = driver.warnings - elsewhere(Severity::Warning).len();

@@ -380,12 +380,18 @@ pub fn package_help(written: &str, base: &Path) -> Option<String> {
 }
 
 /// A word of a command typed in a terminal, in quotes if it needs them.
-fn quoted(word: &str) -> String {
-    let plain = |c: char| c.is_alphanumeric() || "_-./\\:=,+@~".contains(c);
+/// `None`: Windows has several terminals, which do not read it the same way.
+fn quoted(word: &str) -> Option<String> {
+    let plain = |c: char| c.is_alphanumeric() || "_-./:=,+@".contains(c) || (cfg!(windows) && c == '\\');
     if !word.is_empty() && word.chars().all(plain) {
-        word.to_string()
+        Some(word.to_string())
+    } else if cfg!(windows) {
+        (!word.contains(['$', '"', '`', '%']) && !word.ends_with('\\')).then(|| format!("\"{word}\""))
+    } else if word.contains(['$', '"', '`', '\\', '!']) {
+        // Double quotes would change these.
+        Some(format!("'{}'", word.replace('\'', r"'\''")))
     } else {
-        format!("\"{word}\"")
+        Some(format!("\"{word}\""))
     }
 }
 
@@ -402,7 +408,7 @@ pub fn folder_help(path: &Path) -> Option<String> {
             "c'est le projet du dossier actuel : `rythme run` le lance, sans nom"
         ));
     }
-    let folder = quoted(&path.display().to_string());
+    let folder = quoted(&path.display().to_string())?;
     Some(t!(
         "it is a project: `cd {folder}`, then `rythme run` (or `rythme test`, `rythme build`)",
         "c'est un projet : `cd {folder}`, puis `rythme run` (ou `rythme test`, `rythme build`)"
@@ -416,8 +422,8 @@ pub fn arguments_help(name: &str, args: &[String]) -> Option<String> {
         return None;
     }
     find_root(Path::new(""))?;
-    let words: Vec<String> = std::iter::once(name).chain(args.iter().map(String::as_str)).map(quoted).collect();
-    let words = words.join(" ");
+    let words: Option<Vec<String>> = std::iter::once(name).chain(args.iter().map(String::as_str)).map(quoted).collect();
+    let words = words.map_or("...".into(), |w| w.join(" "));
     Some(t!(
         "to give arguments to the program of the project: `rythme run -- {words}`",
         "pour donner des arguments au programme du projet : `rythme run -- {words}`"

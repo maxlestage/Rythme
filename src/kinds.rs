@@ -312,16 +312,35 @@ pub fn past_the_end(xs: Option<&str>, i: Option<&str>) -> Option<String> {
     ))
 }
 
-/// The same for a call: `set_at(xs i x)`, `xs.set_at(i x)`.
+/// The same for a call: `set_at(xs i x)`, `xs.set_at(i x)`, `xs |> set_at(i x)`.
 pub fn past_the_end_of_call(call: Span) -> Option<String> {
     let text = written(call)?;
     let (before, args) = text.split_once('(')?;
-    let mut words = args.split([' ', ',', ')']).filter(|w| !w.is_empty());
-    let xs = match before.rsplit_once('.') {
-        Some((xs, _)) => xs,
+    // The first parenthesis is the one of the call when it closes at its end:
+    // not for `xs |> push(4) |> set_at(i x)`.
+    let mut open = 1;
+    let closes = args.find(|c| {
+        open += (c == '(') as i32 - (c == ')') as i32;
+        open == 0
+    })?;
+    if closes + 1 != args.len() {
+        return None;
+    }
+    let mut words = args[..closes].split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty());
+    let xs = match before.rsplit_once("|>").or_else(|| before.rsplit_once('.')) {
+        Some((xs, _)) => xs.trim(),
         None => words.next()?,
     };
-    past_the_end(Some(xs), words.next())
+    // A list written in several words: the next one is not the position.
+    if xs.matches(['(', '[', '{']).count() != xs.matches([')', ']', '}']).count() {
+        return None;
+    }
+    let i = words.next()?;
+    // `set_at(xs i + 1 x)`: the position is not the name of a loop.
+    if words.next().is_some_and(|w| matches!(w, "+" | "-" | "*" | "/" | "//" | "%" | "**" | "|>")) {
+        return None;
+    }
+    past_the_end(Some(xs), Some(i))
 }
 
 /// `r == "Paris" or "paris"`: the comparison to write again, for the wrong
