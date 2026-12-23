@@ -12,7 +12,7 @@ dit ce qu'une version 4.x peut changer ou non.*
 
 ## [Unreleased]
 
-## [4.0.0] - 2026-12-22
+## [4.0.0] - 2026-12-23
 
 Rythme 4.0 works **the way a beginner expects**: a name can be given a new
 value, loops change the names around them, and `while` and `return` exist.
@@ -81,6 +81,47 @@ for a program of 3.x*).
     None
   end
   ```
+
+### Messages made for beginners
+
+Newcomers (people who never programmed, pupils, developers coming from Python,
+JavaScript or C) wrote their first programs with nothing but the help of
+Rythme. Every place where they got stuck, about 120, was corrected. No
+program that runs gives another result.
+
+- **Forgotten quotes, capitals, names.** `print(Zoe)` says to write `"Zoe"`,
+  `Print("hi")` asks `did you mean `print`?`, `my score = 3` gives
+  `my_score = 3`, and `MAX = 3` says that a name starts with a small letter.
+- **What is not closed is shown where it opens**: a text without its last
+  quote, a `(` without its `)`, with the line to correct.
+- **A number that was typed.** `total * 2` after `total = input(...)` says to
+  convert the text; `45,50` says to write `45.50`.
+- **Option and Result.** `first(xs) + 1` or `len(read_file(f))` says how to
+  take the value out, with your own names: `unwrap_or(x 0)`, or `match`.
+- **Habits of other languages** get the Rythme code to write: `x if c else y`,
+  `x in xs`, `[f(x) for x in xs]`, `a, b = b, a`, `f"{x:.2f}"`, `a ?? b`,
+  `x => x + 1`, `xs.pop()`, `counts[w] += 1`, `// comment`, `elseif`,
+  `print(x, end="")`, default values, keywords in French (`si`, `pour`...)
+  and in other languages. `rythme help python` puts Python and Rythme side
+  by side.
+- **What is lost is said** (warnings; the program still runs): `xs.sort()` or
+  `add(list 2)` alone on a line, a `write_file` whose error nobody sees, a
+  task never awaited, a new value lost at the end of a function, a `main`
+  that nothing calls, `for i in 5..1`, and a line indented under an `else`
+  that is not in it (new code W013).
+- **The help and the course** say early how to ask a question (`input`), how
+  to read a number, and how to write a price (`text(x 2)`). `rythme help`
+  finds everyday words (file, loop, json, boucle, fonction...).
+
+### Tools
+
+- `rythme run -- ARGS...` gives arguments to the program of a project.
+- `--lang CODE` and `--no-color` are accepted after the command too.
+- `rythme check` on several files shows a problem of a shared file once.
+- In the interactive mode, `use geo` typed again reads geo.ry again when it
+  changed.
+- `xs = set_at(xs i x)` and `xs = update_at(xs i f)` in a loop no longer copy
+  the whole list at each turn when nothing else uses it.
 
 ### What changes for a program of 3.x
 
