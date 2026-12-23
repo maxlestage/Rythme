@@ -254,7 +254,26 @@ fn call_args(after: &str) -> Option<(Vec<String>, usize)> {
 /// the top of the file (after its other `use` lines), and `stem.name`
 /// instead of `name` at `span`. Safe: only that file defines the name.
 pub fn add_use(d: Diagnostic, span: Span, stem: &str, name: &str) -> Diagnostic {
-    let Some(file) = source::get(span.file) else { return d };
+    let (Some((at, line)), Some(name_at)) = (use_line(span, stem), word_in(span, name)) else { return d };
+    let (file, written) = (stem, name);
+    let fix = Fix {
+        title: t!("Add `use {file}` and write `{stem}.{written}`", "Ajouter `use {file}` et écrire `{stem}.{written}`"),
+        edits: vec![(at, line), (name_at, format!("{stem}.{name}"))],
+        safe: true,
+    };
+    d.fix(fix)
+}
+
+/// Adds the fix that writes `use stem` at the top of the file, for a name
+/// already written `stem.name`.
+pub fn only_use(d: Diagnostic, span: Span, stem: &str) -> Diagnostic {
+    let Some((at, line)) = use_line(span, stem) else { return d };
+    d.fix(Fix { title: t!("Add `use {stem}`", "Ajouter `use {stem}`"), edits: vec![(at, line)], safe: true })
+}
+
+/// Where the line `use stem` goes, after the other `use` lines, and its text.
+fn use_line(span: Span, stem: &str) -> Option<(Span, String)> {
+    let file = source::get(span.file)?;
     let text: &str = &file.text;
     let mut at = 0;
     let mut offset = 0;
@@ -268,14 +287,65 @@ pub fn add_use(d: Diagnostic, span: Span, stem: &str, name: &str) -> Diagnostic 
         offset += line.len();
     }
     let nl = if at > 0 && !text[..at].ends_with('\n') { "\n" } else { "" };
-    let Some(name_at) = word_in(span, name) else { return d };
-    let (file, written) = (stem, name);
-    let fix = Fix {
-        title: t!("Add `use {file}` and write `{stem}.{written}`", "Ajouter `use {file}` et écrire `{stem}.{written}`"),
-        edits: vec![(Span::new(span.file, at, at), format!("{nl}use {stem}\n")), (name_at, format!("{stem}.{name}"))],
-        safe: true,
+    Some((Span::new(span.file, at, at), format!("{nl}use {stem}\n")))
+}
+
+/// The word right after the name at `span` and a dot: `area` for `geometry.area`.
+pub fn word_after_dot(span: Span) -> Option<String> {
+    let file = source::get(span.file)?;
+    let after = file.text.get(span.end as usize..)?.strip_prefix('.')?;
+    let word: String = after.chars().take_while(|&c| is_name_char(c)).collect();
+    (!word.is_empty()).then_some(word)
+}
+
+/// Does the code go on with `next` right after `span`?
+pub fn followed_by(span: Span, next: &str) -> bool {
+    source::get(span.file).is_some_and(|f| f.text.get(span.end as usize..).is_some_and(|after| after.starts_with(next)))
+}
+
+/// May the unknown name at `span` be a text written without its quotes, like
+/// `print(hello)`? Not a name that is no word (`x`, `total_price`, `maxSize`).
+pub fn may_be_text(span: Span) -> bool {
+    let Some(file) = source::get(span.file) else { return false };
+    let (Some(before), Some(word)) = (file.text.get(..span.start as usize), file.text.get(span.start as usize..span.end as usize)) else {
+        return false;
     };
-    d.fix(fix)
+    let compared = before.trim_end().ends_with("==") || before.trim_end().ends_with("!=");
+    let one_word = word.chars().all(char::is_alphabetic) && !word.chars().skip(1).any(char::is_uppercase);
+    let all_capitals = word.chars().all(char::is_uppercase);
+    (one_word || all_capitals) && (word.chars().count() > 1 || compared) && any_value_fits(span)
+}
+
+/// Can the name at `span` be any value? Not where only a number, a list or a
+/// condition can be (`x * 2`, `for n in xs`, `if ready then`).
+pub fn any_value_fits(span: Span) -> bool {
+    let Some(file) = source::get(span.file) else { return false };
+    let text: &str = &file.text;
+    let (Some(before), Some(after)) = (text.get(..span.start as usize), text.get(span.end as usize..)) else { return false };
+    if after.starts_with(['(', '[', '.', '"']) || (before.ends_with('{') && after.starts_with('}')) {
+        return false;
+    }
+    let (before, after) = (before.trim_end_matches([' ', '\t']), after.trim_start_matches([' ', '\t']));
+    // `"Hello " + name`, but not `total + tax`.
+    if let Some(left) = before.strip_suffix('+') {
+        return left.trim_end().ends_with('"');
+    }
+    if let Some(right) = after.strip_prefix('+') {
+        return right.trim_start().starts_with('"');
+    }
+    if after.starts_with(['-', '*', '/', '%', '<', '>', '?']) && !after.starts_with("->") {
+        return false;
+    }
+    if before.ends_with(['-', '*', '/', '%', '<', '>', '.']) && !before.ends_with("->") && !before.ends_with("|>") {
+        return false;
+    }
+    let previous = &before[name_start(before)..];
+    !matches!(previous, "if" | "while" | "not" | "and" | "or" | "in" | "await" | "match" | "unless")
+}
+
+/// Is this a name that a program may give (not a word of the language)?
+pub fn is_name(name: &str) -> bool {
+    crate::lexer::lex(name, u32::MAX).is_ok_and(|l| matches!(l.tokens.first().map(|t| &t.tok), Some(crate::lexer::Tok::Ident(_))))
 }
 
 /// The code of a span, if it is a simple expression that can go inside the
@@ -676,6 +746,8 @@ fn name_fix(w: &str, before: &str, after: &str, span: Span, renamed: bool) -> Op
     Some(match w {
         "True" => Fix::replace(span, "true", true),
         "False" => Fix::replace(span, "false", true),
+        "vrai" | "Vrai" => Fix::replace(span, "true", false),
+        "faux" | "Faux" => Fix::replace(span, "false", false),
         "Just" => Fix::replace(span, "Some", true),
         "NULL" | "Nil" | "undefined" | "nullptr" | "Nothing" => Fix::replace(span, "None", false),
         "f" if after.starts_with('"') => Fix::replace(span, "", true),

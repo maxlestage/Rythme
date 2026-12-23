@@ -28,8 +28,7 @@ pub fn closest<'a, I>(word: &str, candidates: I) -> Option<String>
 where
     I: IntoIterator<Item = &'a str>,
 {
-    let len = word.chars().count();
-    let max = match len {
+    let max = match word.chars().count() {
         // Every one-letter name is one edit away from any other, and changing
         // two letters of a three-letter name gives an unrelated name.
         0..=1 => return None,
@@ -39,6 +38,38 @@ where
         6..=64 => 3,
         _ => return None,
     };
+    closest_within(word, max, candidates).map(|(_, c)| c)
+}
+
+/// The closest name to `word`, among those of the program and the built-in
+/// ones. There are hundreds of built-in names: a short word is always two
+/// letters away from one of them (`prix` → `trim`), which says nothing.
+pub fn closest_name<'a>(word: &str, own: impl IntoIterator<Item = &'a str>, builtin: impl IntoIterator<Item = &'a str>) -> Option<String> {
+    let own = closest(word, own);
+    let built_in = match word.chars().count() {
+        0..=2 | 65.. => None,
+        3..=6 => closest_within(word, 1, builtin),
+        _ => closest_within(word, 2, builtin),
+    };
+    match (own, built_in) {
+        (Some(o), Some((d, b))) => Some(if distance(word, &o) <= d { o } else { b }),
+        (o, b) => o.or(b.map(|(_, b)| b)),
+    }
+}
+
+/// The same name with other capitals: `Print` and `print`.
+pub fn other_case(a: &str, b: &str) -> bool {
+    a != b && a.to_lowercase() == b.to_lowercase()
+}
+
+/// Is one of these names the other with a single mistake (`nmo` for `nom`)?
+pub fn nearly(a: &str, b: &str) -> bool {
+    a.chars().count() >= 3 && a.chars().count().abs_diff(b.chars().count()) <= 1 && distance(a, b) <= 1
+}
+
+/// The closest candidate at `max` edits or less, and at how many.
+fn closest_within<'a>(word: &str, max: usize, candidates: impl IntoIterator<Item = &'a str>) -> Option<(usize, String)> {
+    let len = word.chars().count();
     let mut best: Option<(usize, &str)> = None;
     for c in candidates {
         if c == word || c.starts_with('_') && !word.starts_with('_') || c.chars().count().abs_diff(len) > max {
@@ -51,7 +82,7 @@ where
             best = Some((d, c));
         }
     }
-    best.map(|(_, c)| c.to_string())
+    best.map(|(d, c)| (d, c.to_string()))
 }
 
 /// The built-in function of Rythme that a name from another language means:
@@ -59,8 +90,8 @@ where
 pub fn rythme_name(name: &str) -> Option<&'static str> {
     let rythme = match name {
         "strlen" | "lenght" => "len",
-        "println" | "echo" | "printf" | "console" | "printLn" | "say" | "afficher" => "print",
-        "str" | "string" | "to_string" | "toString" | "tostring" | "String" => "text",
+        "println" | "echo" | "printf" | "console" | "printLn" | "say" | "afficher" | "affiche" | "écrire" | "ecrire" => "print",
+        "str" | "string" | "to_string" | "toString" | "tostring" | "String" | "texte" => "text",
         "append" | "push_back" | "add" | "ajouter" => "push",
         "chomp" => "trim",
         "toUpperCase" | "uppercase" | "to_upper" | "toupper" | "majuscules" => "upper",
@@ -119,7 +150,7 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "removeAt" | "delete_at" | "deleteAt" | "pop" => "remove_at",
         "even" | "isEven" => "is_even",
         "odd" | "isOdd" => "is_odd",
-        "trunc" | "truncate" => "int",
+        "trunc" | "truncate" | "entier" => "int",
         "pgcd" | "greatest_common_divisor" => "gcd",
         "ppcm" | "least_common_multiple" => "lcm",
         "arcsin" => "asin",
@@ -130,7 +161,7 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "andThen" | "bind" => "and_then",
         "okOr" | "ok_or_else" => "ok_or",
         "mapErr" | "map_error" | "mapError" => "map_err",
-        "readline" | "gets" | "raw_input" | "scanf" | "lire" => "input",
+        "readline" | "gets" | "raw_input" | "scanf" | "lire" | "demander" | "saisir" | "saisie" => "input",
         "open" | "readFile" | "read" | "slurp" => "read_file",
         "appendFile" | "append_to_file" => "append_file",
         "exists" | "path_exists" | "existsSync" | "is_file" | "isfile" => "file_exists",
@@ -152,6 +183,8 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "power" | "puissance" => "pow",
         "racine" => "sqrt",
         "somme" => "sum",
+        "hasard" | "aleatoire" | "aléatoire" => "random",
+        "arrondir" | "arrondi" => "round",
         "utcnow" | "datetime_now" | "date_now" | "maintenant" => "now",
         "date_today" | "aujourdhui" => "today",
         "strptime" | "fromisoformat" | "parse_datetime" | "parseDate" => "parse_date",
@@ -333,6 +366,10 @@ pub fn alias_hint(name: &str) -> Option<String> {
     Some(match name {
         "True" => t!("booleans are written in lowercase: `true`", "les booléens s'écrivent en minuscules : `true`"),
         "False" => t!("booleans are written in lowercase: `false`", "les booléens s'écrivent en minuscules : `false`"),
+        "vrai" | "Vrai" | "faux" | "Faux" => {
+            let new = if name.eq_ignore_ascii_case("vrai") { "true" } else { "false" };
+            t!("in Rythme, write `{new}`", "en Rythme, écrivez `{new}`")
+        }
         "NULL" | "Nil" | "undefined" | "nullptr" | "Nothing" => t!(
             "Rythme has no null: use `None` for \"no value\" and `Some(x)` for a value",
             "Rythme n'a pas de null : utilisez `None` pour « pas de valeur » et `Some(x)` pour une valeur"
@@ -366,7 +403,11 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`",
             "pour fusionner deux enregistrements, écrivez `{{..a, ..b}}` : les champs de `b` remplacent ceux de `a` ; pour deux dictionnaires ou deux ensembles, `union(a b)`"
         ),
-        "get_or" | "getOrDefault" | "get_or_default" | "fetch" => t!(
+        "fetch" => t!(
+            "to read a page of the web, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`",
+            "pour lire une page du web, écrivez `http_get(url)` ; pour une valeur ou sa valeur par défaut, `unwrap_or(get(x cle) defaut)`"
+        ),
+        "get_or" | "getOrDefault" | "get_or_default" => t!(
             "write `unwrap_or(get(x key) default)`: the value, or the default if it is missing",
             "écrivez `unwrap_or(get(x cle) defaut)` : la valeur, ou la valeur par défaut si elle manque"
         ),
@@ -381,6 +422,34 @@ pub fn alias_hint(name: &str) -> Option<String> {
         "Math" | "math" => t!(
             "the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`",
             "les fonctions des nombres sont intégrées : écrivez `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... sans `Math.`"
+        ),
+        "JSON" => t!(
+            "in Rythme, write `parse_json(text)` to read JSON, and `to_json(value)` to write it",
+            "en Rythme, écrivez `parse_json(texte)` pour lire du JSON, et `to_json(valeur)` pour en écrire"
+        ),
+        "Promise" => t!(
+            "an `async fn` gives a task: `await task` gives its result, and `await_all(tasks)` those of a list",
+            "une `async fn` donne une tâche : `await tache` donne son résultat, et `await_all(taches)` ceux d'une liste"
+        ),
+        "Object" => t!(
+            "the functions of records are built in: write `keys(x)`, `values(x)`, `entries(x)`... without `Object.`",
+            "les fonctions des enregistrements sont intégrées : écrivez `keys(x)`, `values(x)`, `entries(x)`... sans `Object.`"
+        ),
+        "async" => t!(
+            "`async fn` needs a name, at the top level of the file: `async fn load(x) = ...`, then `await load(1)`",
+            "`async fn` a besoin d'un nom, au premier niveau du fichier : `async fn charger(x) = ...`, puis `await charger(1)`"
+        ),
+        "then" => t!(
+            "to use the result of a task, write `await`: `result = await task`",
+            "pour utiliser le résultat d'une tâche, écrivez `await` : `resultat = await tache`"
+        ),
+        "match" => t!(
+            "to look for a pattern in a text, use `find_first(text pattern)`, `find_all` or `captures`: `rythme help regex`",
+            "pour chercher un motif dans un texte, utilisez `find_first(texte motif)`, `find_all` ou `captures` : `rythme help regex`"
+        ),
+        "date" | "Date" | "datetime" | "DateTime" => t!(
+            "a date is a record: `{{year: 2026 month: 12 day: 25}}`; `today()` and `now()` give the current one (`rythme help dates`)",
+            "une date est un enregistrement : `{{year: 2026 month: 12 day: 25}}` ; `today()` et `now()` donnent celle du moment (`rythme help dates`)"
         ),
         "yield" => t!(
             "Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call",

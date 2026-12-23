@@ -12,7 +12,7 @@ pub fn extra(name: &str) -> Option<&'static str> {
 
 /// Every English block, for the catalogs of the other languages.
 pub fn fixed_texts() -> Vec<&'static str> {
-    ["lists", "text", "dicts", "errors", "dates"].iter().filter_map(|t| texts(t)).map(|(en, _)| en).collect()
+    ["lists", "text", "dicts", "errors", "dates", "modules"].iter().filter_map(|t| texts(t)).map(|(en, _)| en).collect()
 }
 
 fn texts(name: &str) -> Option<(&'static str, &'static str)> {
@@ -22,6 +22,7 @@ fn texts(name: &str) -> Option<(&'static str, &'static str)> {
         "dicts" => (DICTS_EN, DICTS_FR),
         "errors" => (ERRORS_EN, ERRORS_FR),
         "dates" => (DATES_EN, DATES_FR),
+        "modules" => (MODULES_EN, MODULES_FR),
         _ => return None,
     })
 }
@@ -115,3 +116,7 @@ const DATES_FR: &str = r##"Encore sur les dates
   day_of_year(date)                         # de 1 à 366
   format_date(date "%d/%m/%Y %H:%M")       # avec un motif : %Y %m %d %H %M %S %B %A...
   parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024 month: 2 day: 29})"##;
+
+const MODULES_EN: &str = r#"A file of the folder above: `use ../model`, then `model.name`."#;
+
+const MODULES_FR: &str = r#"Un fichier du dossier au-dessus : `use ../modele`, puis `modele.nom`."#;

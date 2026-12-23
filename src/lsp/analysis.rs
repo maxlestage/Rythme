@@ -213,13 +213,13 @@ impl<'a> Loader<'a> {
                 let mut found = analysis.diagnostics;
                 signatures = analysis.signatures;
                 types = analysis.types;
-                if found.iter().any(|d| d.code == "E003") {
+                if found.iter().any(|d| matches!(d.code, "E003" | "E027")) {
                     // As the driver does: say which file of the folder defines an unknown name.
                     let mut skip: Vec<PathBuf> = order.iter().filter_map(|m| m.path.clone()).collect();
                     skip.extend(named.iter().map(|(_, p)| p.clone()));
                     skip.extend(path.map(Path::to_path_buf));
                     know.nearby = driver::nearby_names(&base, &skip);
-                    if !know.nearby.is_empty() {
+                    if !know.nearby.files.is_empty() {
                         found = guard(|| check::check(&items, &know, false)).unwrap_or(found);
                     }
                 }

@@ -4083,6 +4083,12 @@ other; at the top level, all functions are visible everywhere.
 Wrong:   print(lenght([1 2]))
 Right:   print(len([1 2]))
 
+A text goes between quotes, and a name for a value starts with a small
+letter: capitals are for types and their cases.
+
+Wrong:   print(Zoe)              MAX = 3
+Right:   print("Zoe")            max_size = 3
+
 Rythme suggests the closest existing name when there is one, and the file
 that defines it when it is another file of the folder:
 
@@ -4101,6 +4107,12 @@ visibles partout.
 
 Faux :   print(lenght([1 2]))
 Juste :  print(len([1 2]))
+
+Un texte s'écrit entre guillemets, et le nom d'une valeur commence par une
+minuscule : les majuscules sont pour les types et leurs cas.
+
+Faux :   print(Zoe)              MAX = 3
+Juste :  print("Zoe")            taille_max = 3
 
 Rythme propose le nom existant le plus proche quand il y en a un, et le
 fichier qui le définit quand c'est un autre fichier du dossier :
