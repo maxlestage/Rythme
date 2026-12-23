@@ -875,8 +875,14 @@ select {
 .foot__links a, .foot__meta a { color: var(--ink-soft); text-decoration: none; min-height: 44px; min-width: 44px; justify-content: center; display: inline-flex; align-items: center; font-size: 15px; }
 .foot__links a:hover, .foot__meta a:hover { color: var(--accent); }
 .foot__meta { font-size: 14px; }
-.foot__legal { display: grid; gap: 14px; color: var(--ink-soft); font-size: 14px; }
+.foot__legal { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; color: var(--ink-soft); font-size: 14px; }
+.foot__notes { display: grid; gap: 14px; min-width: 0; max-width: 68ch; }
 .foot__legal p { margin: 0; }
+.foot__top {
+  display: flex; flex: none; align-items: center; justify-content: center; width: 56px; height: 56px;
+  border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); color: var(--ink);
+}
+.foot__top:hover { color: var(--accent); border-color: var(--accent); }
 .foot__author { display: flex; align-items: center; gap: 14px; color: var(--ink); font-size: 15px; font-weight: 600; }
 .foot__author::before { content: ""; flex: none; width: 32px; height: 3px; background: var(--accent); }
 @media (min-width: 860px) {

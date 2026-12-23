@@ -337,7 +337,7 @@ fn site_header(ctx: &Ctx) -> Element {
         .text(x.nav_more);
     let toggle = if here { toggle.class("is-active") } else { toggle };
     let more = li().class("nav__item--more").child(toggle).child(ul().class("nav__sub").id("nav-more").children(more.map(item)));
-    header().class("bar").id("top").child(
+    header().class("bar").child(
         div()
             .class("bar__inner")
             .child(
@@ -384,6 +384,19 @@ fn site_header(ctx: &Ctx) -> Element {
     )
 }
 
+/// The arrow of the button that goes back to the top of the page.
+fn arrow_up() -> Element {
+    svg().attr("viewBox", "0 0 24 24").attr("width", "22").attr("height", "22").attr("aria-hidden", "true").child(
+        path()
+            .attr("d", "M12 19V5M6 11l6-6 6 6")
+            .attr("fill", "none")
+            .attr("stroke", "currentColor")
+            .attr("stroke-width", "2")
+            .attr("stroke-linecap", "round")
+            .attr("stroke-linejoin", "round"),
+    )
+}
+
 fn site_footer(ctx: &Ctx) -> Element {
     let t = ctx.t();
     footer().class("foot").child(
@@ -420,8 +433,15 @@ fn site_footer(ctx: &Ctx) -> Element {
             .child(
                 div()
                     .class("foot__legal")
-                    .child(p().text(format!("© 2026 Maxime Nathan Lestage. {}", t.footer_rights)))
-                    .child(p().class("foot__author").text(t.footer_author)),
+                    .child(
+                        div()
+                            .class("foot__notes")
+                            .child(p().text(format!("© 2026 Maxime Nathan Lestage. {}", t.footer_rights)))
+                            .child(p().text(t.footer_independent))
+                            .child(p().class("foot__author").text(t.footer_author)),
+                    )
+                    // `#top` is the top of any page, without an element of that name.
+                    .child(a().class("foot__top").href("#top").attr("aria-label", t.footer_top).child(arrow_up())),
             ),
     )
 }

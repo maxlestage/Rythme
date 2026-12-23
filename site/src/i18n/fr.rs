@@ -98,6 +98,8 @@ pub const FR: Texts = Texts {
     footer_license: "Licence",
     footer_rights: "Tous droits réservés.",
     footer_author: "Conçu et développé par Maxime Nathan Lestage",
+    footer_independent: "Rythme est un projet indépendant, sans lien avec Python ni Ruby. Les noms et marques cités appartiennent à leurs propriétaires.",
+    footer_top: "Haut de page",
     footer_source: "Code source",
     pg_title: "Playground",
     pg_lead: "Le vrai interpréteur Rythme, compilé en WebAssembly. Modifiez le code, appuyez sur Lancer.",

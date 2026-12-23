@@ -261,6 +261,9 @@ async fn a_share_card_and_a_full_footer() {
         "Le manuel",
         "© 2026 Maxime Nathan Lestage. Tous droits réservés.",
         "programmer de tout",
+        "Rythme est un projet indépendant",
+        "Conçu et développé par Maxime Nathan Lestage",
+        r##"href="#top" aria-label="Haut de page""##,
     ] {
         assert!(home.contains(text), "{text}");
     }

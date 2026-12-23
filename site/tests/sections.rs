@@ -198,6 +198,10 @@ async fn the_sections_are_in_the_menu_the_footer_and_the_sitemap() {
             "{route:?}: the button of More"
         );
         assert!(html.contains(&format!(">{}</button>", unescape(x.nav_more))) || html.contains(x.nav_more), "{route:?}");
+        // The round button of the footer: `#top` is the top of the page as long as no
+        // element has that name (the bar stays in view: going to it would go nowhere).
+        assert!(html.contains(r##"class="foot__top" href="#top""##) && !html.contains(r#"id="top""#), "{route:?}");
+        assert!(html.contains("© 2026 Maxime Nathan Lestage. "), "{route:?}");
         let footer = &html[html.find(r#"<nav class="foot__links""#).expect("the links of the footer")..];
         let footer = &footer[..footer.find("</nav>").unwrap()];
         for page in SECTIONS {

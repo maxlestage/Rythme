@@ -95,6 +95,8 @@ pub const ZH: Texts = Texts {
     footer_license: "许可证",
     footer_rights: "保留所有权利。",
     footer_author: "由 Maxime Nathan Lestage 设计和开发",
+    footer_independent: "Rythme 是一个独立项目，与 Python 和 Ruby 没有关联。文中提到的名称和商标归其所有者所有。",
+    footer_top: "返回顶部",
     footer_source: "源代码",
     pg_title: "在线试玩",
     pg_lead: "真正的 Rythme 解释器，编译成 WebAssembly。修改代码，然后按运行。",

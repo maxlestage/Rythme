@@ -98,6 +98,8 @@ pub const JA: Texts = Texts {
     footer_license: "ライセンス",
     footer_rights: "All rights reserved.",
     footer_author: "設計・開発：Maxime Nathan Lestage",
+    footer_independent: "Rythme は独立したプロジェクトで、Python や Ruby とは関係ありません。記載されている名称と商標は、それぞれの所有者に帰属します。",
+    footer_top: "ページの先頭へ",
     footer_source: "ソースコード",
     pg_title: "プレイグラウンド",
     pg_lead: "WebAssembly にコンパイルした本物の Rythme インタープリターです。コードを編集して「実行」を押してください。",

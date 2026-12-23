@@ -259,10 +259,33 @@ fn site_footer(lang: Lang, path: &str) -> Element {
     let other = lang.other();
     let bottom = div()
         .class("foot__bottom")
-        .child(p().class("foot__legal").text(lang.t(
-            "© 2026 Maxime Nathan Lestage. All rights reserved. Built in Rust with Paquets, data in Nuage DB.",
-            "© 2026 Maxime Nathan Lestage. Tous droits réservés. Construit en Rust avec Paquets, données dans Nuage DB.",
-        )))
+        .child(
+            div()
+                .class("foot__legal")
+                .child(
+                    div()
+                        .class("foot__notes")
+                        .child(p().text(lang.t(
+                            "© 2026 Maxime Nathan Lestage. All rights reserved. Built in Rust with Paquets, data in Nuage DB.",
+                            "© 2026 Maxime Nathan Lestage. Tous droits réservés. Construit en Rust avec Paquets, données dans Nuage DB.",
+                        )))
+                        .child(p().text(lang.t(
+                            "Rythme is an independent project, not affiliated with Python or Ruby. The names and trademarks quoted belong to their owners.",
+                            "Rythme est un projet indépendant, sans lien avec Python ni Ruby. Les noms et marques cités appartiennent à leurs propriétaires.",
+                        )))
+                        .child(p().class("foot__author").text(lang.t(
+                            "Designed and developed by Maxime Nathan Lestage",
+                            "Conçu et développé par Maxime Nathan Lestage",
+                        ))),
+                )
+                // `#top` is the top of any page, without an element of that name.
+                .child(
+                    a().class("foot__top")
+                        .href("#top")
+                        .attr("aria-label", lang.t("Back to top", "Haut de page"))
+                        .child(span().attr("aria-hidden", "true").text("↑")),
+                ),
+        )
         .child(
             p().class("foot__meta")
                 .child(
