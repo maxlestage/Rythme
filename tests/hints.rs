@@ -107,7 +107,8 @@ fn print_has_no_end_and_no_sep() {
     );
     ok("print(join([1, 2] \",\"))", "1,2");
     helps("x = f(1 end=3)", "E001", "Rythme has no named arguments");
-    helps("x = end", "E001", "this `end` closes nothing");
+    let r = fails("x = end", "E001");
+    assert!(r.stderr.contains("a value is missing after `=`"), "{}", r.stderr);
 }
 
 #[test]
