@@ -548,4 +548,9 @@ What may change in a 4.x version:
 
 ## License
 
-[MIT](LICENSE).
+Rythme is proprietary: © 2026 Maxime Nathan Lestage, all rights reserved. Using
+the official versions is free, and the programs you write are yours. Copying,
+modifying or redistributing Rythme needs a written permission: see the
+[license](LICENSE).
+
+Designed and developed by Maxime Nathan Lestage.

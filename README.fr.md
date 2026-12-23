@@ -536,4 +536,9 @@ Ce qui peut changer dans une version 4.x :
 
 ## Licence
 
-[MIT](LICENSE).
+Rythme est propriétaire : © 2026 Maxime Nathan Lestage, tous droits réservés.
+Utiliser les versions officielles est gratuit, et les programmes que vous
+écrivez sont à vous. Copier, modifier ou redistribuer Rythme demande un accord
+écrit : voir la [licence](LICENSE).
+
+Conçu et développé par Maxime Nathan Lestage.

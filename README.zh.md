@@ -165,4 +165,6 @@ Rythme 遵循[语义化版本](https://semver.org/lang/zh-CN/)。2.0 去掉了�
 
 ## 许可证
 
-[MIT](LICENSE).
+Rythme 是专有软件：© 2026 Maxime Nathan Lestage，保留所有权利。官方版本可以免费使用，您编写的程序归您所有。复制、修改或再分发 Rythme 需要书面许可：请参阅[许可证](LICENSE)。
+
+由 Maxime Nathan Lestage 设计和开发。

@@ -43,9 +43,9 @@ läuft, und eine Regelung für KI-Assistenten.
   Python kennt, findet den Rythme-Namen des Bekannten (`upper` für `upcase`,
   `trim` für `strip`) mit `rythme help ruby` und
   [die Bibliothek im Vergleich](stdlib-audit.md) (auf Englisch).
-- **In der Sprache deiner Lernenden**, und **leicht zu installieren,
-  kostenlos, offen**: ein einziges Programm, keine Abhängigkeit,
-  MIT-Lizenz, für Linux, macOS und Windows, oder gar nichts zu
+- **In der Sprache deiner Lernenden**, und **leicht zu installieren
+  und kostenlos**: ein einziges Programm, keine Abhängigkeit,
+  für Linux, macOS und Windows, oder gar nichts zu
   installieren mit dem Playground der Website.
 
 ## Ein möglicher Kurs (12 Sitzungen)

@@ -164,7 +164,7 @@ et en anglais.
 ## Installer
 
 1. **Installez Rythme** lui-même (le programme `rythme`), comme expliqué
-   dans le [README principal](https://github.com/maxlestage/Rythme/blob/main/README.fr.md#installer) :
+   dans le [README principal](https://github.com/maxlestage/Rythme/blob/master/README.fr.md#installer) :
    son installeur (`install.sh`, `install.ps1`), ou
    `cargo install --git https://github.com/maxlestage/Rythme rythme`.
    Vérifiez dans un terminal : `rythme version`.

@@ -42,8 +42,8 @@ como o código roda, e uma política para os assistentes de IA.
   Python encontra o nome Rythme do que já conhece (`upper` para `upcase`,
   `trim` para `strip`) com `rythme help ruby` e
   [a biblioteca, comparada](stdlib-audit.md) (em inglês).
-- **No idioma dos seus alunos**, e **fácil de instalar, gratuito,
-  aberto**: um só programa, nenhuma dependência, licença MIT, para Linux,
+- **No idioma dos seus alunos**, e **fácil de instalar e
+  gratuito**: um só programa, nenhuma dependência, para Linux,
   macOS e Windows, ou nada para instalar com o playground do site.
 
 ## Um curso possível (12 aulas)

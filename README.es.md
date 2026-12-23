@@ -182,4 +182,9 @@ cada versión en [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licencia
 
-[MIT](LICENSE).
+Rythme es propietario: © 2026 Maxime Nathan Lestage, todos los derechos
+reservados. Usar las versiones oficiales es gratis, y los programas que escribes
+son tuyos. Copiar, modificar o redistribuir Rythme requiere un permiso por
+escrito: consulta la [licencia](LICENSE).
+
+Diseñado y desarrollado por Maxime Nathan Lestage.

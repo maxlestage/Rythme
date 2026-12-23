@@ -45,8 +45,8 @@ assistants d'IA.
   connaissent Ruby ou Python trouvent le nom Rythme de ce qu'ils connaissent
   (`upper` pour `upcase`, `trim` pour `strip`) avec `rythme help ruby` et
   [la bibliothèque, comparée](stdlib-audit.md) (en anglais).
-- **Dans la langue des étudiants**, et **facile à installer, gratuit,
-  ouvert** : un seul programme, aucune dépendance, licence MIT, pour Linux,
+- **Dans la langue des étudiants**, et **facile à installer et
+  gratuit** : un seul programme, aucune dépendance, pour Linux,
   macOS et Windows, ou rien à installer du tout avec le playground du site.
 
 ## Un cours possible (12 séances)

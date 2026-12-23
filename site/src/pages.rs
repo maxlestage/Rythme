@@ -416,6 +416,12 @@ fn site_footer(ctx: &Ctx) -> Element {
                     .child(external(a().href(format!("{REPO}/blob/master/LICENSE")).text(t.footer_license)))
                     .child(external(a().href(PAQUETS).text(t.footer_made)))
                     .child(lang_list(ctx)),
+            )
+            .child(
+                div()
+                    .class("foot__legal")
+                    .child(p().text(format!("© 2026 Maxime Nathan Lestage. {}", t.footer_rights)))
+                    .child(p().class("foot__author").text(t.footer_author)),
             ),
     )
 }

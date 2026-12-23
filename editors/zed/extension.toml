@@ -3,7 +3,7 @@ name = "Rythme"
 description = "Rythme: colors, indentation, outline, and the language server (`rythme lsp`): problems as you type, documentation, completion, go to definition, rename, formatting."
 version = "4.0.0"
 schema_version = 1
-authors = ["The Rythme authors"]
+authors = ["Maxime Nathan Lestage"]
 repository = "https://github.com/maxlestage/Rythme"
 
 # The grammar is in the same repository (editors/tree-sitter-rythme), at

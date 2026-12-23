@@ -243,6 +243,7 @@ select {
   <footer class="foot">
     <p id="install"></p>
     <p id="limits"></p>
+    <p id="rights"></p>
   </footer>
 </div>
 
@@ -266,8 +267,9 @@ select {
       nothing: "The program printed nothing.",
       tooDeep: "The browser ran out of stack: too many nested calls. Make the function tail-recursive, or use fold, map or filter. The installed rythme allows several hundred thousand nested calls.",
       lines: (n) => `${n} line${n === 1 ? "" : "s"}`,
-      install: "Install: <code>cargo install --git https://github.com/maxlestage/Rythme rythme</code>, then <code>rythme hello.ry</code>.",
+      install: "Install: <code>curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh</code>, then <code>rythme hello.ry</code>.",
       limits: "In the browser, files cannot be read, input() returns an empty text, and nested calls stop at 600 (tail calls have no limit).",
+      rights: "© 2026 Maxime Nathan Lestage. All rights reserved. Designed and developed by Maxime Nathan Lestage.",
       explain: "explain",
     },
     fr: {
@@ -284,8 +286,9 @@ select {
       nothing: "Le programme n'a rien affiché.",
       tooDeep: "Le navigateur manque de pile : trop d'appels imbriqués. Rendez la fonction récursive terminale, ou utilisez fold, map ou filter. Le rythme installé permet plusieurs centaines de milliers d'appels imbriqués.",
       lines: (n) => `${n} ligne${n > 1 ? "s" : ""}`,
-      install: "Installer : <code>cargo install --git https://github.com/maxlestage/Rythme rythme</code>, puis <code>rythme bonjour.ry</code>.",
+      install: "Installer : <code>curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh</code>, puis <code>rythme bonjour.ry</code>.",
       limits: "Dans le navigateur, les fichiers ne peuvent pas être lus, input() renvoie un texte vide, et les appels imbriqués s'arrêtent à 600 (les appels terminaux n'ont pas de limite).",
+      rights: "© 2026 Maxime Nathan Lestage. Tous droits réservés. Conçu et développé par Maxime Nathan Lestage.",
       explain: "expliquer",
     },
   };
@@ -754,6 +757,7 @@ print(diviser(10, 4), diviser(1, 0))
     $("search-go").textContent = t.searchGo;
     $("install").innerHTML = t.install;
     $("limits").textContent = t.limits;
+    $("rights").textContent = t.rights;
     fillExamples();
     refreshEditor();
   }

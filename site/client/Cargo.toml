@@ -3,7 +3,7 @@ name = "rythme-site-client"
 version = "1.0.0"
 edition = "2024"
 publish = false
-license = "MIT"
+license-file = "../../LICENSE"
 description = "The browser side of the Rythme website, in Rust compiled to WebAssembly: the menus, the themes, the installable app, the playground and its interpreter, the service worker."
 
 # Three bundles are built from this crate (see ../build.sh), each with its feature:

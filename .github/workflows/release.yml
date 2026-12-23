@@ -75,11 +75,11 @@ jobs:
         run: cargo build --release --target ${{ matrix.target }}
       - name: Package (Linux, macOS)
         if: runner.os != 'Windows'
-        run: tar -czf ${{ matrix.archive }} -C target/${{ matrix.target }}/release rythme
+        run: tar -czf ${{ matrix.archive }} -C target/${{ matrix.target }}/release rythme -C "$PWD" LICENSE
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Compress-Archive -Path target/${{ matrix.target }}/release/rythme.exe -DestinationPath ${{ matrix.archive }}
+        run: Compress-Archive -Path target/${{ matrix.target }}/release/rythme.exe, LICENSE -DestinationPath ${{ matrix.archive }}
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.archive }}
@@ -104,8 +104,8 @@ jobs:
           done
       - name: Package
         run: |
-          tar -czf rythme-macos-arm64.tar.gz -C target/aarch64-apple-darwin/release rythme
-          tar -czf rythme-macos-x86_64.tar.gz -C target/x86_64-apple-darwin/release rythme
+          tar -czf rythme-macos-arm64.tar.gz -C target/aarch64-apple-darwin/release rythme -C "$PWD" LICENSE
+          tar -czf rythme-macos-x86_64.tar.gz -C target/x86_64-apple-darwin/release rythme -C "$PWD" LICENSE
       - uses: actions/upload-artifact@v4
         with:
           name: rythme-macos-arm64.tar.gz

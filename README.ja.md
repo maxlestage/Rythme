@@ -130,4 +130,7 @@ Rythme は[セマンティックバージョニング](https://semver.org/lang/j
 
 ## ライセンス
 
-[MIT](LICENSE).
+Rythme は独占的ソフトウェアです。© 2026 Maxime Nathan Lestage. All rights reserved.
+公式バージョンの利用は無料で、あなたが書いたプログラムはあなたのものです。Rythme の複製、変更、再配布には書面による許可が必要です。詳しくは[ライセンス](LICENSE)をご覧ください。
+
+設計・開発：Maxime Nathan Lestage

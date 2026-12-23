@@ -2,7 +2,7 @@
   "name": "tree-sitter-rythme",
   "version": "4.0.0",
   "description": "Rythme grammar for Tree-sitter",
-  "license": "MIT",
+  "license": "SEE LICENSE IN ../../LICENSE",
   "private": true,
   "repository": {
     "type": "git",

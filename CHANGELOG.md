@@ -14,6 +14,11 @@ dit ce qu'une version 4.x peut changer ou non.*
 
 ## [4.0.0] - 2026-12-23
 
+**New license.** Rythme is now proprietary: © 2026 Maxime Nathan Lestage, all
+rights reserved. Using the official versions stays free, and your programs stay
+yours; copying, modifying or redistributing Rythme needs a written permission
+([LICENSE](LICENSE)). Copies published before under the MIT license keep it.
+
 Rythme 4.0 works **the way a beginner expects**: a name can be given a new
 value, loops change the names around them, and `while` and `return` exist.
 What made Rythme safe stays: a list or a record is never changed in place,

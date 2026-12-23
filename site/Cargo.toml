@@ -3,7 +3,7 @@ name = "rythme-site"
 version = "4.0.0"
 edition = "2024"
 publish = false
-license = "MIT"
+license-file = "../LICENSE"
 description = "The website of Rythme, written with Paquets: home, playground, examples, guide, install, reference, packages, work and exercises, in eight languages."
 
 # Standalone crate, with its own workspace: the interpreter does not depend on it. The

@@ -254,7 +254,7 @@ async fn a_share_card_and_a_full_footer() {
     assert_eq!(card.status(), 200);
     assert!(card.bytes().starts_with(b"\x89PNG"));
     assert_eq!(client.get("/pwa/nothing.png").await.status(), 404);
-    for text in ["Registre", "Publier un paquet", "Installer Rythme", "Le manuel", "© 2026 Rythme", "programmer de tout"] {
+    for text in ["Registre", "Publier un paquet", "Installer Rythme", "Le manuel", "© 2026 Maxime Nathan Lestage. Tous droits réservés.", "programmer de tout"] {
         assert!(home.contains(text), "{text}");
     }
     assert!(!home.contains("github.io"));

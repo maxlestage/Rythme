@@ -38,8 +38,8 @@ assistants.
   know Ruby or Python find the Rythme name of what they know (`upper` for
   `upcase`, `trim` for `strip`) with `rythme help ruby` and
   [the library, compared](stdlib-audit.md).
-- **In your students' language**, and **easy to install, free, open**: one
-  program, no dependency, MIT license, for Linux, macOS and Windows, or
+- **In your students' language**, and **easy to install, free to use**: one
+  program, no dependency, for Linux, macOS and Windows, or
   nothing to install at all with the playground of the website.
 
 ## A possible course (12 sessions)

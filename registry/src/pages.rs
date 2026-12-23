@@ -23,7 +23,7 @@ pub const AUTH_JS: &str = include_str!("../assets/auth.js");
 /// The fonts of the website of Rythme.
 const FONTS: &str = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap";
 /// The website of Rythme.
-const RYTHME_SITE: &str = "https://rythme-vy05.onrender.com";
+const RYTHME_SITE: &str = "https://maxlestage.github.io/Rythme";
 /// The installers of Rythme, on Cloudflare R2.
 const INSTALL_SH: &str = "https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh";
 
@@ -260,8 +260,8 @@ fn site_footer(lang: Lang, path: &str) -> Element {
     let bottom = div()
         .class("foot__bottom")
         .child(p().class("foot__legal").text(lang.t(
-            "© 2026 Rythme. Built in Rust with Paquets, data in Nuage DB.",
-            "© 2026 Rythme. Construit en Rust avec Paquets, données dans Nuage DB.",
+            "© 2026 Maxime Nathan Lestage. All rights reserved. Built in Rust with Paquets, data in Nuage DB.",
+            "© 2026 Maxime Nathan Lestage. Tous droits réservés. Construit en Rust avec Paquets, données dans Nuage DB.",
         )))
         .child(
             p().class("foot__meta")

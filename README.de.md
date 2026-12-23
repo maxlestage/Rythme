@@ -186,4 +186,9 @@ README](README.md#stability-promise), der Inhalt jeder Version in
 
 ## Lizenz
 
-[MIT](LICENSE).
+Rythme ist proprietär: © 2026 Maxime Nathan Lestage, alle Rechte vorbehalten.
+Die offiziellen Versionen zu benutzen ist kostenlos, und deine Programme
+gehören dir. Rythme zu kopieren, zu ändern oder weiterzugeben braucht eine
+schriftliche Erlaubnis: siehe die [Lizenz](LICENSE).
+
+Entworfen und entwickelt von Maxime Nathan Lestage.

@@ -4,6 +4,10 @@ Thank you for helping! Rythme aims to be the simplest language to learn, with
 help everywhere. Every change should keep that in mind: if a beginner can be
 confused, a message should explain.
 
+Rythme is proprietary ([LICENSE](LICENSE)). Open an issue before writing code: a
+change needs the agreement of its author, Maxime Nathan Lestage, and by
+proposing one you accept that it becomes part of Rythme, under its license.
+
 AI coding agents: read [AGENTS.md](AGENTS.md) first.
 
 ## Build and test

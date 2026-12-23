@@ -21,7 +21,7 @@ impl zed::Extension for Rythme {
         let path = binary.as_ref().and_then(|b| b.path.clone()).or_else(|| worktree.which("rythme"));
         let Some(command) = path else {
             return Err("Rythme is not installed: `rythme` is not on the PATH (see https://github.com/maxlestage/Rythme#install)\n\
-                 Rythme n'est pas installé : `rythme` n'est pas dans le PATH (voir https://github.com/maxlestage/Rythme/blob/main/README.fr.md)"
+                 Rythme n'est pas installé : `rythme` n'est pas dans le PATH (voir https://github.com/maxlestage/Rythme/blob/master/README.fr.md)"
                 .into());
         };
         let args = binary.as_ref().and_then(|b| b.arguments.clone()).unwrap_or_else(|| vec!["lsp".into()]);

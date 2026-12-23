@@ -1,6 +1,6 @@
 /**
  * @file Tree-sitter grammar for Rythme, a simple, purely functional language.
- * @license MIT
+ * @license Proprietary, see ../../LICENSE
  *
  * It follows src/lexer.rs and src/parser.rs. New lines end statements,
  * except inside `()`, `[]`, `{}` and texts, after an operator, or when the

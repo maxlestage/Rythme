@@ -43,8 +43,8 @@ come gira il codice, e delle regole per gli assistenti di IA.
   nome; chi conosce Ruby o Python trova il nome Rythme di ciò che conosce
   (`upper` per `upcase`, `trim` per `strip`) con `rythme help ruby` e
   [la libreria a confronto](stdlib-audit.md) (in inglese).
-- **Nella lingua dei tuoi studenti**, e **facile da installare, gratuito,
-  aperto**: un solo programma, nessuna dipendenza, licenza MIT, per Linux,
+- **Nella lingua dei tuoi studenti**, e **facile da installare e
+  gratuito**: un solo programma, nessuna dipendenza, per Linux,
   macOS e Windows, o niente da installare con il playground del sito.
 
 ## Un possibile corso (12 lezioni)

@@ -201,6 +201,8 @@ pub struct Texts {
     pub footer_tagline: &'static str,
     pub footer_made: &'static str,
     pub footer_license: &'static str,
+    pub footer_rights: &'static str,
+    pub footer_author: &'static str,
     pub footer_source: &'static str,
     // Playground
     pub pg_title: &'static str,

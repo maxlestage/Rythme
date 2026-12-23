@@ -3,7 +3,7 @@ name = "rythme-macros"
 version = "4.0.0"
 edition = "2021"
 description = "The `t!` macro of Rythme: each message in every language of src/i18n/."
-license = "MIT"
+license-file = "../LICENSE"
 repository = "https://github.com/maxlestage/Rythme"
 
 # No dependency: the catalogs are read with the tokenizer of the compiler.
