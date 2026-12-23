@@ -704,6 +704,32 @@ fn a_use_typed_again_reads_a_changed_file_again() {
         ],
     );
     assert_eq!(out, "(relu après un changement : a.ry, base.ry)\n[2 20]\n(relu après un changement : a.ry)\n[7 20]\n");
+    // The new version stops while it runs: the version before is kept, and
+    // the error comes back until the file is corrected.
+    let first = "x = 1\ny = 1\ntype T = A(v)\nfn a() = 1\n";
+    let out = session(
+        &dir,
+        "en",
+        &[
+            Err(("stop.ry", first)),
+            Ok("use stop"),
+            Ok("mine = [1 2]"),
+            Err(("stop.ry", "x = 2\nz = [1][5]\ny = 2\nfn a() = 2\n")),
+            Ok("use stop"),
+            Ok("[stop.x stop.y stop.a() stop.A(4).v mine]"),
+            Ok("use stop"),
+            Ok("[stop.x stop.y stop.a()]"),
+            Err(("stop.ry", "x = 3\ny = 3\nfn a() = 3\n")),
+            Ok("use stop"),
+            Ok("[stop.x stop.y stop.a()]"),
+            // The input after the `use` stops: the new version stays.
+            Err(("stop.ry", "x = 4\n")),
+            Ok("use stop\n[1][5]"),
+            Ok("stop.x"),
+        ],
+    );
+    let (again, kept) = ("(read again after a change: stop.ry)\n", "(the old version is kept: stop.ry)\n");
+    assert_eq!(out, format!("{again}{kept}[1 1 1 4 [1 2]]\n{again}{kept}[1 1 1]\n{again}[3 3 3]\n{again}4\n"));
     // `:load` again replaces the only function of a file, without adding a definition to it.
     let out = session(
         &dir,

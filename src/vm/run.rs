@@ -225,8 +225,10 @@ impl Interp {
         }
     }
 
-    /// `call_fast` for a function of the program.
-    #[inline(always)]
+    /// `call_fast` for a function of the program. (Not in place without
+    /// optimizations: `exec`, which nests with the calls of the program,
+    /// would keep room on the machine's stack for each copy.)
+    #[cfg_attr(not(debug_assertions), inline(always))]
     fn call_closure(&mut self, clo: Rc<Closure>, member: Option<u32>, args: usize, argc: usize, span: Span) -> Fallible<Value> {
         let (calls, values) = call_limits();
         let code = member_code(&clo, member).1;
@@ -913,8 +915,14 @@ impl Interp {
                     let v = match self.global_fn(chunk!(), s.g) {
                         Some(clo) => self.call_closure(clo, None, args, argc, at!()),
                         None => {
-                            let callee = fail!(self.global(chunk!(), s.g, pc!()));
-                            self.call_fast(callee, None, args, argc, at!())
+                            // A function of the program comes here the first
+                            // time only: no need of its fast path, which
+                            // would make the frame of `exec` larger.
+                            match fail!(self.global(chunk!(), s.g, pc!())) {
+                                Value::Builtin(b) => self.call_builtin_fast(b, args, argc, at!()),
+                                Value::Ctor(c) => self.construct_fast(c, args, argc, at!()),
+                                callee => self.call_member(callee, None, args, argc, at!()),
+                            }
                         }
                     };
                     refresh!();
@@ -950,8 +958,8 @@ impl Interp {
                 Op::CallSibling { dst, site } => {
                     let s = &chunk!().siblings[site as usize];
                     let (i, args, argc) = (s.i, base + s.args as usize, s.argc as usize);
-                    let group = Value::Func(clo.expect("a function of a group").clone());
-                    let v = self.call_fast(group, Some(i), args, argc, at!());
+                    let group = clo.expect("a function of a group").clone();
+                    let v = self.call_closure(group, Some(i), args, argc, at!());
                     refresh!();
                     w!(dst, fail!(v));
                 }
@@ -1294,33 +1302,54 @@ impl Interp {
     /// made as any other: it fails, another function has this name, a
     /// debugger watches, a limit is reached. An error is the one of the
     /// function given to `update_at`; `xs` keeps its value then.
+    ///
+    /// That function may call this again: what comes before and after its
+    /// call is in functions of its own, which are not on the machine's stack
+    /// while it runs.
     #[inline(never)]
     fn replace(&mut self, chunk: &Chunk, site: u32, base: usize, at: usize) -> Fallible<bool> {
         let s = &chunk.replaces[site as usize];
-        let f = match s.func {
-            super::ReplaceFn::Global(g) => self.global(chunk, g, at)?,
-            super::ReplaceFn::Reg(f) => self.stack[base + f as usize].clone(),
-        };
-        let Value::Builtin(b) = f else { return Ok(false) };
+        let Some((list, i, calls)) = self.replaces(chunk, s, base, at)? else { return Ok(false) };
         let args = base + s.args as usize;
-        let Some((i, calls)) = crate::builtins::replaces(b, &self.stack[args..args + 3]) else { return Ok(false) };
-        // The same calls are counted and limited as in `call_builtin_fast`.
-        let (depth, values) = call_limits();
-        if self.watched || self.steps_left < 2 || self.depth >= depth || self.stack.len() > values || self.stack_too_deep() {
-            return Ok(false);
-        }
-        let Value::List(list) = self.stack[args].clone() else { return Ok(false) };
-        let x = if calls {
+        if calls {
             // Everything stays in place while the function runs: it may read `xs`.
-            self.call_builtin_fast(&crate::builtins::UPDATED, args, 3, chunk.spans[at].0)?
+            let x = self.call_builtin_fast(&crate::builtins::UPDATED, args, 3, chunk.spans[at].0)?;
+            self.replaced(s, base, list, i, x);
         } else {
             self.steps_left -= 1;
             let x = take(&mut self.stack[args + 2]);
             self.reset(args, args + 2);
-            x
+            self.replaced(s, base, list, i, x);
+        }
+        Ok(true)
+    }
+
+    /// The list and the position that the call after an `Op::Replace`
+    /// changes, and whether it calls a function (`update_at`); `None` when
+    /// the call must be made as any other (see `replace`).
+    #[inline(never)]
+    fn replaces(&mut self, chunk: &Chunk, s: &super::ReplaceSite, base: usize, at: usize) -> Fallible<Option<(List, usize, bool)>> {
+        let f = match s.func {
+            super::ReplaceFn::Global(g) => self.global(chunk, g, at)?,
+            super::ReplaceFn::Reg(f) => self.stack[base + f as usize].clone(),
         };
-        // The name leaves its list, when it still has this one: what is left
-        // is `list`, alone if nothing else shares it.
+        let Value::Builtin(b) = f else { return Ok(None) };
+        let args = base + s.args as usize;
+        let Some((i, calls)) = crate::builtins::replaces(b, &self.stack[args..args + 3]) else { return Ok(None) };
+        // The same calls are counted and limited as in `call_builtin_fast`.
+        let (depth, values) = call_limits();
+        if self.watched || self.steps_left < 2 || self.depth >= depth || self.stack.len() > values || self.stack_too_deep() {
+            return Ok(None);
+        }
+        let Value::List(list) = &self.stack[args] else { return Ok(None) };
+        Ok(Some((list.clone(), i, calls)))
+    }
+
+    /// The name of `s` gets `list` with `x` at the position `i`. It leaves
+    /// its list first, when it still has this one: what is left is `list`,
+    /// alone if nothing else shares it.
+    #[inline(never)]
+    fn replaced(&mut self, s: &super::ReplaceSite, base: usize, list: List, i: usize, x: Value) {
         match s.name {
             super::ReplaceName::Local(slot) => {
                 let slot = base + slot as usize;
@@ -1335,7 +1364,6 @@ impl Interp {
                 None => drop(self.globals.insert(name, Value::List(list.replace(i, x)))),
             },
         }
-        Ok(true)
     }
 
     /// The field `chunk.strs[key]` of the record at `dst` becomes the value at `src`.

@@ -163,6 +163,12 @@ impl Globals {
     }
 }
 
+impl Clone for Globals {
+    fn clone(&self) -> Globals {
+        Globals { map: self.map.clone(), stamp: new_stamp() }
+    }
+}
+
 impl Default for Globals {
     fn default() -> Globals {
         Globals { map: SymMap::default(), stamp: new_stamp() }
@@ -269,6 +275,13 @@ pub struct Interp {
     none: Value,
     ok: Rc<CtorInfo>,
     err: Rc<CtorInfo>,
+}
+
+/// The names of a session, their values and its types: to come back to them.
+pub(crate) struct Kept {
+    globals: Globals,
+    types: HashMap<Sym, Vec<Rc<CtorInfo>>>,
+    bound: SymMap<()>,
 }
 
 impl Default for Interp {
@@ -526,6 +539,14 @@ impl Interp {
             }
         }
         Ok(last)
+    }
+
+    pub(crate) fn keep(&self) -> Kept {
+        Kept { globals: self.globals.clone(), types: self.types.clone(), bound: self.bound.clone() }
+    }
+
+    pub(crate) fn put_kept(&mut self, kept: Kept) {
+        (self.globals, self.types, self.bound) = (kept.globals, kept.types, kept.bound);
     }
 
     /// Defines the types and functions of a module, and notes the names its
