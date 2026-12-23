@@ -525,7 +525,7 @@ const FIXED: &[(&str, &str)] = &[
 
 /// Habits from other languages that have no exact fix: the message says what to write.
 const HINTS: &[(&str, &str)] = &[
-    ("print(\"a\", end=\"\")\n", "Rythme has no named arguments (`name=value`)"),
+    ("print(\"a\", end=\"\")\n", "`print` always goes to the next line: build the whole line first"),
     ("print(round(2.5, digits=1))\n", "Rythme has no named arguments (`name=value`)"),
     ("n = 0\nfn up()\n  n = n + 1\nend\nup()\n", "a function gives the new value back, and the code that calls it keeps it"),
     ("xs = [1]\nxs[0] = 2\n", "xs = set_at(xs 0 2)"),

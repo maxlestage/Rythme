@@ -116,7 +116,7 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "maxBy" | "max_by_key" | "maximum_by" => "max_by",
         "setAt" | "set_item" | "replace_at" => "set_at",
         "insert" | "insertAt" | "inserer" | "insérer" => "insert_at",
-        "removeAt" | "delete_at" | "deleteAt" | "pop" => "remove_at",
+        "removeAt" | "delete_at" | "deleteAt" => "remove_at",
         "even" | "isEven" => "is_even",
         "odd" | "isOdd" => "is_odd",
         "trunc" | "truncate" => "int",
@@ -315,6 +315,12 @@ pub fn alias_hint(name: &str) -> Option<String> {
     if let Some(r) = crate::builtins::removed(name) {
         let new = r.shown;
         return Some(t!("`{name}` was removed in Rythme 2.0: use `{new}`", "`{name}` a été retiré dans Rythme 2.0 : utilisez `{new}`"));
+    }
+    if crate::hints::takes_out(name) {
+        return Some(t!(
+            "a list does not change: take an element, then keep the rest:\n  x = xs[0], then xs = drop(xs 1)            for the first\n  x = xs[-1], then xs = remove_at(xs -1)     for the last",
+            "une liste ne change pas : prenez un élément, puis gardez le reste :\n  x = xs[0], puis xs = drop(xs 1)            pour le premier\n  x = xs[-1], puis xs = remove_at(xs -1)     pour le dernier"
+        ));
     }
     if let Some(rythme) = rythme_name(name) {
         // What Rythme 2.0 writes with other functions or an operator (`tail`: `drop(xs 1)`).

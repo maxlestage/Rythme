@@ -480,7 +480,6 @@ fn names_from_other_languages() {
         ("accumulate", "scan"),
         ("maxBy", "max_by"),
         ("insert", "insert_at"),
-        ("pop", "remove_at"),
         ("fromEntries", "from_entries"),
         ("mapValues", "map_values"),
         ("andThen", "and_then"),

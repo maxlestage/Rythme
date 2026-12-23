@@ -478,7 +478,7 @@ impl Checker<'_> {
                 .at(e.span)
                 .label(t!("not `{ws}`", "pas `{ws}`"))
                 .secondary(written.span, t!("the type written for `{param}`", "le type écrit pour `{param}`"));
-                d = match number_help(t, &wt) {
+                d = match number_help(t, &wt).or_else(|| self.not_an_alias(&wt)) {
                     Some(h) => d.help(h),
                     None => d.help(written_help()),
                 };
@@ -487,6 +487,22 @@ impl Checker<'_> {
             }
         }
         (reported, vars)
+    }
+
+    /// `type Name = Text` does not give another name to `Text`: it defines a
+    /// constructor of that name.
+    fn not_an_alias(&self, t: &Ty) -> Option<String> {
+        let Ty::Data(d) = t else { return None };
+        let [only] = &self.types.get(&d.name)?[..] else { return None };
+        let fields = self.ctors.get(only).map_or(0, |c| c.arity);
+        if fields > 0 || *only == d.name || !super::BUILTIN_TYPES.contains(&&*only.name()) {
+            return None;
+        }
+        let name = d.name;
+        Some(t!(
+            "`type {name} = {only}` does not give another name to `{only}`: it makes a new value, called `{only}`. Write `{only}` instead of `{name}`",
+            "`type {name} = {only}` ne donne pas un autre nom à `{only}` : il crée une nouvelle valeur, appelée `{only}`. Écrivez `{only}` à la place de `{name}`"
+        ))
     }
 
     /// What a call gives, with the type written for the result: with type

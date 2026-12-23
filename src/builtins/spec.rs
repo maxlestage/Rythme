@@ -34,6 +34,11 @@ fn spec_error(spec: &str, why: String, span: Span) -> Box<Diagnostic> {
         .boxed()
 }
 
+/// Is it a format spec that `format` reads: `>5`, `05d`, `,.2f`?
+pub(crate) fn is_format_spec(s: &str) -> bool {
+    parse_spec(s, Span::default()).is_ok()
+}
+
 fn parse_spec(s: &str, span: Span) -> Fallible<Spec> {
     let chars: Vec<char> = s.chars().collect();
     let mut spec = Spec::default();
