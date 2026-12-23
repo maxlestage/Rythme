@@ -347,7 +347,7 @@ pub fn alias_hint(name: &str) -> Option<String> {
         "range" => t!(
             "write a range with `..`: `1..10` is the list from 1 to 10 (included), and `0..10 |> step_by(2)` counts by 2",
             "écrivez un intervalle avec `..` : `1..10` est la liste de 1 à 10 (inclus), et `0..10 |> step_by(2)` compte de 2 en 2"
-        ),
+        ) + &t!("; to count down: `reverse(1..10)`", " ; pour compter à rebours : `reverse(1..10)`"),
         "div" | "floor_div" | "floordiv" | "intdiv" | "quot" | "quotient" => {
             t!("use the operator `//` for a whole division: `7 // 2` is 3", "utilisez l'opérateur `//` pour une division entière : `7 // 2` vaut 3")
         }

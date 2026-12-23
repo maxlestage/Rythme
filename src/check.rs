@@ -22,9 +22,12 @@ use crate::value::{Record, Value};
 
 mod annot;
 mod assign;
+mod kept;
+mod lost;
 mod needs;
 
 pub use assign::{changed_values, code_changes, fn_changes, gives_values};
+pub use lost::main_never_called;
 
 /// The names, in the `name = value` written inside functions, blocks and
 /// loops, that get a new value there, not their first one.
@@ -97,6 +100,11 @@ pub struct Knowledge {
     /// the REPL, known only by the interpreter. Any written type arguments
     /// are accepted for them.
     pub params_unknown: HashSet<Sym>,
+    /// The code is a file that runs on its own: nothing shows the value of
+    /// its last line (the REPL and `rythme -e` do).
+    pub last_is_lost: bool,
+    /// The value of each line is shown (`rythme steps`).
+    pub all_is_shown: bool,
 }
 
 /// What the checker knows of a file used with a name.
@@ -402,6 +410,7 @@ pub fn analyze_all(items: &[Item], know: &Knowledge, repl: bool, signatures: boo
     }
     c.diags.extend(crate::removed::found(items));
     c.walk(items);
+    c.lost_values(items);
     c.top_signatures();
     c.diags.iter_mut().for_each(crate::fix::complete);
     Analysis { diagnostics: c.diags, signatures: c.needs.signatures.unwrap_or_default(), types: c.name_types.unwrap_or_default() }
@@ -473,6 +482,12 @@ struct Running {
     returns: Vec<(Span, Ty)>,
     /// Where its names start in `scopes`.
     scope: usize,
+    /// Its name (none: a function without a name, or a test).
+    name: Option<Sym>,
+    /// It is a test.
+    test: bool,
+    /// Where it may first leave with an `Err(...)`.
+    fails: Option<Span>,
 }
 
 struct Checker<'a> {
@@ -510,6 +525,8 @@ struct Checker<'a> {
     /// block is over, with how many functions were being checked; and those
     /// already said to be lost.
     block_names: HashSet<Span>,
+    /// Those written `name = value`, not in a pattern.
+    plain_names: HashSet<Span>,
     gone: Vec<(Sym, Span, usize)>,
     lost_names: HashSet<Sym>,
     lost_spans: HashSet<Span>,
@@ -523,8 +540,22 @@ struct Checker<'a> {
     may_fail: bool,
     /// How many `fold` functions are being checked inside each other.
     folds: usize,
-    /// The calls to a built-in function without effect.
-    pure_calls: HashMap<Span, &'static str>,
+    /// The calls to a built-in function without effect, and whether what it
+    /// gives is of the kind of its first argument (`push(xs 4)`).
+    pure_calls: HashMap<Span, (&'static str, bool)>,
+    /// The names that the file defines, anywhere: they may hide a built-in function.
+    bound: HashSet<Sym>,
+    /// The kinds of the names that get new values, for warnings only.
+    kept: kept::Kept,
+    /// What a call to a function may lose, by the place of its definition.
+    ends: HashMap<Span, lost::Ends>,
+    /// What each `return` of the last function checked gives, and where.
+    returned: Vec<(Span, Ty)>,
+    /// The last line of a file is being checked (see `lost_failure`).
+    last_line: bool,
+    /// The program opens a window, serves pages, or repeats a `while` at the
+    /// top level: a task may work beside it.
+    goes_on: bool,
     /// Names of types defined more than once: their constructors may be those of any of them.
     types_defined_again: HashSet<Sym>,
     /// The types of the built-in functions used as values, computed once.
@@ -596,6 +627,10 @@ const WITHOUT_EFFECT: &[&str] = &[
     "ok_or",
 ];
 
+/// The built-in functions whose second argument is a regex.
+const TAKE_A_REGEX: &[&str] =
+    &["matches", "find_first", "find_all", "captures", "captures_all", "named_captures", "split_by", "replace_all"];
+
 impl<'a> Checker<'a> {
     fn new(items: &[Item], know: &'a Knowledge, repl: bool) -> Checker<'a> {
         let mut c = Checker {
@@ -618,6 +653,7 @@ impl<'a> Checker<'a> {
             giving: Vec::new(),
             called: false,
             block_names: HashSet::new(),
+            plain_names: HashSet::new(),
             gone: Vec::new(),
             lost_names: HashSet::new(),
             lost_spans: HashSet::new(),
@@ -626,6 +662,12 @@ impl<'a> Checker<'a> {
             may_fail: false,
             folds: 0,
             pure_calls: HashMap::new(),
+            bound: lost::bound_names(items),
+            kept: kept::Kept::default(),
+            ends: HashMap::new(),
+            returned: Vec::new(),
+            last_line: false,
+            goes_on: false,
             types_defined_again: know.types_defined_again.clone(),
             builtin_types: HashMap::new(),
             needs: needs::Needs::default(),
@@ -642,6 +684,9 @@ impl<'a> Checker<'a> {
             }
         }
         c.diags.append(&mut c.assigned.diags);
+        if !repl {
+            c.kept = kept::find(items, &c.assigned, &|s| c.surely_builtin(s).is_some());
+        }
         c.collect(items);
         c
     }
@@ -875,11 +920,14 @@ impl<'a> Checker<'a> {
         // the values of the other top-level expressions are lost.
         let last_expr = items.iter().rposition(|it| matches!(it, Item::Stmt(Stmt::Expr(_))));
         self.needs.reporting = true;
+        self.goes_on = goes_on(items);
         self.check_written_types(items);
         for (i, item) in items.iter().enumerate() {
             if let Item::Stmt(Stmt::Expr(e)) = item {
                 if Some(i) != last_expr && !has_effect(e, &|name| self.may_call(name), &self.assigned.sites) {
                     self.nothing_done(e);
+                } else if Some(i) == last_expr && self.know.last_is_lost {
+                    self.not_called(e);
                 }
             }
             match item {
@@ -889,11 +937,16 @@ impl<'a> Checker<'a> {
                     self.expr(e);
                     if Some(i) != last_expr {
                         self.lost_result(e);
+                    } else if self.know.last_is_lost {
+                        self.lost_failure(e);
                     }
                 }
                 Item::Test(_, body, span) => {
                     self.fn_depth += 1;
                     self.enter();
+                    if let Some(f) = self.running.last_mut() {
+                        f.test = true;
+                    }
                     self.scopes.push(Vec::new());
                     self.may_fail = false;
                     let t = match &body.kind {
@@ -1034,24 +1087,13 @@ impl<'a> Checker<'a> {
             _ => {}
         }
         let span = e.span;
-        let Some(name) = self.pure_calls.remove(&span) else { return };
+        if self.last_line {
+            return self.lost_call(e, hidden);
+        }
+        let Some((name, same_kind)) = self.pure_calls.remove(&span) else { return self.lost_call(e, hidden) };
         let sig = crate::builtins::lookup(name).map(|b| b.sig).unwrap_or(name);
-        self.diags.push(
-            Diagnostic::warning("W008", t!("the result of `{name}` is lost", "le résultat de `{name}` est perdu"))
-                .at(span)
-                .label(t!("this value is lost", "cette valeur est perdue"))
-                .help(match changed_name(e).filter(|(name, _)| self.can_change(*name) && !hidden.iter().any(|(h, _)| h == name)) {
-                    // `push(xs 4)`: `xs = push(xs 4)`.
-                    Some((name, call)) => t!(
-                        "`{sig}` gives a new value, and changes nothing: `{name}` stays as it is.\nTo change `{name}`, give it the new value:\n  {name} = {call}",
-                        "`{sig}` donne une nouvelle valeur, et ne modifie rien : `{name}` reste comme il est.\nPour changer `{name}`, donnez-lui la nouvelle valeur :\n  {name} = {call}"
-                    ),
-                    None => t!(
-                        "`{sig}` gives a new value, and changes nothing.\nTo keep it, give it a name: `new = {sig}`",
-                        "`{sig}` donne une nouvelle valeur, et ne modifie rien.\nPour la garder, donnez-lui un nom : `nouveau = {sig}`"
-                    ),
-                }),
-        );
+        let changed = changed_name(e).filter(|(name, _)| same_kind && self.can_change(*name) && !hidden.iter().any(|(h, _)| h == name));
+        self.diags.push(result_lost(name, sig, changed).at(span));
     }
 
     /// `if ready then "go"`: without an `else`, an `if` is only for what it
@@ -1174,6 +1216,10 @@ impl<'a> Checker<'a> {
             let name = l.sym.name();
             if l.warn && !l.used && !name.starts_with('_') && !self.assigned.refused.contains(&l.span) && !self.lost_spans.contains(&l.span)
             {
+                if let Some(d) = self.name_of_outside(l.sym, l.span).filter(|_| l.info.is_none()) {
+                    self.diags.push(d);
+                    continue;
+                }
                 // In `{name age} = person`, renaming `age` would read another field.
                 let help = if self.field_binds.contains(&l.span) {
                     t!(
@@ -1544,6 +1590,9 @@ impl<'a> Checker<'a> {
         let quiet = self.take_quiet();
         self.fn_depth += 1;
         self.enter();
+        if let Some(f) = self.running.last_mut() {
+            f.name = def.name;
+        }
         self.need_enter(def.arity);
         let mut ret = Ty::Never;
         let mut catch_all: Option<Span> = None;
@@ -1715,7 +1764,8 @@ impl<'a> Checker<'a> {
                 );
             }
         }
-        let Running { early, tries, returns, .. } = self.running.pop().expect("the function");
+        let Running { early, tries, returns, fails, .. } = self.running.pop().expect("the function");
+        self.note_ends(def, &ret, &tries, &returns, fails);
         self.forget_gone();
         if speaks {
             self.written_early(def, &tries);
@@ -1764,6 +1814,9 @@ impl<'a> Checker<'a> {
                     let mut names = Vec::new();
                     p.bindings(&mut names);
                     self.block_names.extend(names.into_iter().map(|(_, at)| at));
+                    if matches!(p.kind, PatKind::Bind(_)) {
+                        self.plain_names.insert(p.span);
+                    }
                     if let (PatKind::Bind(name), ExprKind::Lambda(def), false) = (&p.kind, &e.kind, again) {
                         // `name = fn(...)` sees its own name, so that it can be recursive.
                         let info = GlobalInfo { sig: def.signature().replacen("fn(", &format!("{name}("), 1).into(), ..func_info(def) };
@@ -1909,6 +1962,7 @@ impl<'a> Checker<'a> {
                         if has == Some(false) {
                             return self.call_target(Some(sym), &res, fty, Some((obj, t)), &[], e.span);
                         }
+                        self.lost_on_kept(obj, sym, &[], e.span);
                         return Ty::Any;
                     }
                 }
@@ -1998,6 +2052,9 @@ impl<'a> Checker<'a> {
                 } else {
                     self.leaves_early();
                     if let Some(f) = self.running.last_mut() {
+                        if lost::may_be_err(&t) {
+                            f.fails.get_or_insert(e.span);
+                        }
                         f.early = f.early.join(&t);
                         f.returns.push((if matches!(x.kind, ExprKind::Unit) { e.span } else { x.span }, t));
                     }
@@ -2019,17 +2076,26 @@ impl<'a> Checker<'a> {
                 }
                 // In `x??`, the inner `?` is already reported.
                 if self.fn_depth == 0 && !matches!(x.kind, ExprKind::Try(_)) {
-                    self.diags.push(
-                        Diagnostic::error(
-                            "E016",
-                            t!("`?` can only be used inside a function", "`?` ne peut être utilisé que dans une fonction"),
-                        )
-                        .at(e.span)
-                        .help(t!(
+                    let mut d = Diagnostic::error(
+                        "E016",
+                        t!("`?` can only be used inside a function", "`?` ne peut être utilisé que dans une fonction"),
+                    )
+                    .at(e.span);
+                    let path = lost::path_help(e, x, &t);
+                    let is_path = path.is_some();
+                    if let Some(path) = path {
+                        d = d.help(path);
+                    } else {
+                        d = d.help(t!(
                             "outside of a function, handle the value with `match` or `unwrap_or`",
                             "en dehors d'une fonction, traitez la valeur avec `match` ou `unwrap_or`"
-                        )),
-                    );
+                        ));
+                    }
+                    self.diags.push(d);
+                    // One error is enough: not also that the value is not an Option.
+                    if is_path {
+                        return Ty::Never;
+                    }
                 }
                 self.question(e, x, &t)
             }
@@ -2098,6 +2164,9 @@ impl<'a> Checker<'a> {
                 Ty::Any
             }
             Ty::Data(d) if matches!(d.kind(), OPTION | RESULT) => {
+                if let Some(f) = self.running.last_mut().filter(|_| lost::may_be_err(t)) {
+                    f.fails.get_or_insert(e.span);
+                }
                 self.return_early(d.failure());
                 d.payload()
             }
@@ -2112,10 +2181,12 @@ impl<'a> Checker<'a> {
                         ),
                     )
                     .at(e.span)
-                    .help(t!(
-                        "`?` takes the value out of `Some(x)` / `Ok(x)`, and returns `None` / `Err(e)` from the current function",
-                        "`?` sort la valeur de `Some(x)` / `Ok(x)`, et renvoie `None` / `Err(e)` depuis la fonction en cours"
-                    )),
+                    .help(lost::path_help(e, x, t).unwrap_or_else(|| {
+                        t!(
+                            "`?` takes the value out of `Some(x)` / `Ok(x)`, and returns `None` / `Err(e)` from the current function",
+                            "`?` sort la valeur de `Some(x)` / `Ok(x)`, et renvoie `None` / `Err(e)` depuis la fonction en cours"
+                        )
+                    })),
                 );
                 Ty::Never
             }
@@ -2132,7 +2203,7 @@ impl<'a> Checker<'a> {
 
     fn enter(&mut self) {
         let scope = self.scopes.len();
-        self.running.push(Running { early: Ty::Never, tries: Ty::Never, returns: Vec::new(), scope });
+        self.running.push(Running { early: Ty::Never, tries: Ty::Never, returns: Vec::new(), scope, name: None, test: false, fails: None });
     }
 
     /// Does `name = value` change this name here, or make one of its own?
@@ -2367,8 +2438,9 @@ impl<'a> Checker<'a> {
             let t = self.builtin_result(b, &exprs, &tys, span);
             if t != Ty::Never {
                 self.callbacks(b, &exprs, &tys);
-                if WITHOUT_EFFECT.contains(&b) {
-                    self.pure_calls.insert(span, b);
+                self.wrapped_value(b, &exprs);
+                if WITHOUT_EFFECT.contains(&b) || self.changes_nothing(b, &exprs) {
+                    self.pure_calls.insert(span, (b, tys.first().is_none_or(|a| !a.is_known() || a.kinds() & t.kinds() != 0)));
                 }
             }
             if !(WITHOUT_EFFECT.contains(&b) || matches!(b, "print" | "debug" | "help")) {
@@ -2444,6 +2516,9 @@ impl<'a> Checker<'a> {
             let Some(mut cb) = types::callback(b, i, &tys) else {
                 // What the function receives depends on what it is given (`filter`).
                 tys[i] = self.func(def, None);
+                if b == "each" {
+                    self.return_in_each(def, exprs[0]);
+                }
                 continue;
             };
             if no_character_given(b, exprs) {
@@ -2456,6 +2531,9 @@ impl<'a> Checker<'a> {
             } else {
                 self.func(def, Some(&cb.params))
             };
+            if b == "each" {
+                self.return_in_each(def, exprs[0]);
+            }
         }
         tys
     }
@@ -2528,6 +2606,7 @@ impl<'a> Checker<'a> {
         let ExprKind::Lambda(def) = &body.kind else { return Ty::Unit };
         let clause = &def.clauses[0];
         let t = self.expr(list);
+        self.empty_range(list, &clause.params);
         self.may_fail = true;
         let tys = [t.clone(), Ty::Any];
         let mut never = t == Ty::Never;
@@ -2612,7 +2691,11 @@ impl<'a> Checker<'a> {
         let mut names = Vec::new();
         new_names(e, &self.assigned.sites, &mut names);
         if names.is_empty() {
-            self.diags.push(unused_value(e));
+            let mut d = unused_value(e);
+            if let Some(h) = self.function_help(e) {
+                d.helps = vec![h];
+            }
+            self.diags.push(d);
             return;
         }
         // (A name of outside that a function cannot change: said there.)
@@ -2634,7 +2717,7 @@ impl<'a> Checker<'a> {
             )
             .at(at)
             .label(t!("this value is lost", "cette valeur est perdue"))
-            .help(first_value_help(s)),
+            .help(self.outside(s).and_then(|_| self.give_back_help(s)).unwrap_or_else(|| first_value_help(s))),
         );
     }
 
@@ -2656,6 +2739,7 @@ impl<'a> Checker<'a> {
         match types::builtin_call(name, tys) {
             None => Ty::Any,
             Some(Outcome::Gives(t)) => {
+                self.regex_braces(name, exprs);
                 if let Some(t) = self.regex_call(name, exprs) {
                     return t;
                 }
@@ -2685,8 +2769,6 @@ impl<'a> Checker<'a> {
     /// `named_captures` gives a record with the names of its groups.
     fn regex_call(&mut self, name: &str, exprs: &[&Expr]) -> Option<Ty> {
         use crate::builtins::regex::{regex_error, replacement, span_in_text, Regex};
-        const TAKE_A_REGEX: &[&str] =
-            &["matches", "find_first", "find_all", "captures", "captures_all", "named_captures", "split_by", "replace_all"];
         if !TAKE_A_REGEX.contains(&name) {
             return None;
         }
@@ -2860,6 +2942,10 @@ impl<'a> Checker<'a> {
             },
             None => {
                 let tys: Vec<Ty> = args.iter().map(|a| self.expr(a)).collect();
+                self.lost_on_kept(recv, name, args, e.span);
+                if let Some(b) = self.surely_builtin(name).filter(|_| !self.may_be_field(name)) {
+                    self.wrapped_value(b, &[recv]);
+                }
                 if rt != Ty::Never && !tys.contains(&Ty::Never) {
                     let exprs: Vec<&Expr> = args.iter().collect();
                     self.need_method(recv, name, &exprs, &tys);
@@ -3454,6 +3540,11 @@ impl<'a> Checker<'a> {
 
     /// `==` and `!=` never fail, but values of different kinds are never equal.
     fn equality(&mut self, op: BinOp, l: &Expr, lt: &Ty, r: &Expr, rt: &Ty, at: Span) {
+        // A name that gets new values, all of kinds that are never equal to the other side.
+        let (lt, rt) = (&self.kept_kind(l, lt), &self.kept_kind(r, rt));
+        let (left, right) = (self.never_given(l, lt, r, rt), self.never_given(r, rt, l, lt));
+        let lt = left.as_ref().map_or(lt, |(t, _)| t);
+        let rt = right.as_ref().map_or(rt, |(t, _)| t);
         // `print(1 == "1")` shows on purpose that Rythme does not convert values.
         if !lt.is_known() || !rt.is_known() || (literal(l).is_some() && literal(r).is_some()) || may_be_equal(lt, rt) {
             return;
@@ -3491,6 +3582,9 @@ impl<'a> Checker<'a> {
                 "des valeurs de natures différentes ne sont jamais égales : Rythme ne convertit jamais les valeurs pour les comparer"
             ));
         }
+        if let Some((t, given)) = left.or(right) {
+            d = d.secondary(given, t!("this gives it a {}", "ceci lui donne un {}", t.name()));
+        }
         self.diags.push(d);
     }
 
@@ -3506,6 +3600,9 @@ impl<'a> Checker<'a> {
         let before = self.ways();
         let mut after: Option<Vec<types::Kinds>> = None;
         let subject_param = self.tracked(subject);
+        if arms.iter().any(|a| matches!(&a.pat.kind, PatKind::Ctor(c, _) if matches!(&*c.name(), "Some" | "Ok"))) {
+            self.never_wrapped(subject);
+        }
         for (i, arm) in arms.iter().enumerate() {
             if let (Some(prev), false) = (catch_all, reported) {
                 reported = true;
@@ -4280,8 +4377,8 @@ fn callees_first(items: &[Item]) -> Vec<Rc<FnDef>> {
 }
 
 /// Calls `f` on each expression directly inside `e`, guards included.
-fn each_inner(e: &Expr, f: &mut dyn FnMut(&Expr)) {
-    let clauses = |def: &FnDef, f: &mut dyn FnMut(&Expr)| {
+fn each_inner<'e>(e: &'e Expr, f: &mut dyn FnMut(&'e Expr)) {
+    let clauses = |def: &'e FnDef, f: &mut dyn FnMut(&'e Expr)| {
         for c in &def.clauses {
             if let Some(g) = &c.guard {
                 f(g);
@@ -4349,6 +4446,29 @@ fn each_inner(e: &Expr, f: &mut dyn FnMut(&Expr)) {
         }
         _ => {}
     }
+}
+
+/// Does this program open a window, serve pages, or repeat a `while` at the top level?
+fn goes_on(items: &[Item]) -> bool {
+    fn repeats(e: &Expr) -> bool {
+        let mut found = matches!(e.kind, ExprKind::While(..));
+        each_inner(e, &mut |x| found = found || repeats(x));
+        found
+    }
+    let mut names = Vec::new();
+    let mut found = false;
+    for item in items {
+        match item {
+            Item::Stmt(Stmt::Expr(e)) => {
+                names_in_expr(e, &mut names);
+                found |= repeats(e);
+            }
+            Item::Stmt(Stmt::Let(_, e)) => names_in_expr(e, &mut names),
+            Item::Stmt(Stmt::Fn(def)) => def.clauses.iter().for_each(|c| names_in_expr(&c.body, &mut names)),
+            _ => {}
+        }
+    }
+    found || names.iter().any(|s| matches!(&*s.name(), "serve" | "play" | "app"))
 }
 
 /// Collects the names used in an expression.
@@ -4476,13 +4596,30 @@ fn starts_with_minus(e: &Expr) -> bool {
 fn changed_name(e: &Expr) -> Option<(Sym, String)> {
     let first = match &e.kind {
         ExprKind::Call(_, args) => args.first()?,
-        ExprKind::Method(recv, ..) => recv,
+        ExprKind::Method(recv, ..) | ExprKind::Field(recv, ..) => recv,
         _ => return None,
     };
     let ExprKind::Var(name) = first.kind else { return None };
     let file = crate::source::get(e.span.file)?;
     let call = file.text.get(e.span.start as usize..e.span.end as usize)?;
     (call.len() <= 60 && !call.contains('\n')).then(|| (name, call.to_string()))
+}
+
+/// The result of `name` is lost. `changed`: the name that was meant to
+/// change, and the call that gives its new value (`push(xs 4)`: `xs = push(xs 4)`).
+fn result_lost(name: &str, sig: &str, changed: Option<(Sym, String)>) -> Diagnostic {
+    Diagnostic::warning("W008", t!("the result of `{name}` is lost", "le résultat de `{name}` est perdu"))
+        .label(t!("this value is lost", "cette valeur est perdue"))
+        .help(match changed {
+            Some((name, call)) => t!(
+                "`{sig}` gives a new value, and changes nothing: `{name}` stays as it is.\nTo change `{name}`, give it the new value:\n  {name} = {call}",
+                "`{sig}` donne une nouvelle valeur, et ne modifie rien : `{name}` reste comme il est.\nPour changer `{name}`, donnez-lui la nouvelle valeur :\n  {name} = {call}"
+            ),
+            None => t!(
+                "`{sig}` gives a new value, and changes nothing.\nTo keep it, give it a name: `new = {sig}`",
+                "`{sig}` donne une nouvelle valeur, et ne modifie rien.\nPour la garder, donnez-lui un nom : `nouveau = {sig}`"
+            ),
+        })
 }
 
 /// The error of a name read in the value that would be its first one.

@@ -2338,6 +2338,7 @@ pub fn command(args: &[String]) -> i32 {
         }
     };
     let mut driver = Driver::new();
+    driver.shows_values = true;
     let mut path = std::path::PathBuf::from(file);
     if !path.is_file() && path.extension().is_none() {
         path.set_extension("ry");

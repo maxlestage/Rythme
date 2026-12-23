@@ -3109,6 +3109,10 @@ print(await slow_fib(10) + 1)
   and `await` gives its result: the program prints the same thing.
 - `rythme check` knows that the call of an `async fn` gives a `Task`:
   `slow_fib(10) + 1` is an error (E005) whose help says to write `await`.
+- A program that ends stops the tasks still running, and the error of a task
+  that nobody awaits is lost: `rythme check` warns about such a call, alone on
+  its line at the top level (W008). To leave a task alone on purpose, write
+  `_ = slow_fib(10)`.
 - `async fn` is only allowed at the top level of a file (E001): a task runs
   apart from the values around it.
 
@@ -3261,8 +3265,9 @@ an Option nor a Result (E016), a value called as a function (E009), an
 function with the wrong number of parameters (E004). It also warns about
 comparisons that are always false or always true (W006), tests that can never
 fail (W007), results of functions without effect that are lost, like
-`push(list x)` alone on its line (W008), and functions shown instead of
-their value, like `print(f)` (W009). When it is not sure, it says nothing:
+`push(list x)` alone on its line, errors that are lost, like
+`write_file(path text)` alone on its line (W008), and functions shown
+instead of their value, like `print(f)` (W009). When it is not sure, it says nothing:
 the rest (values whose kind varies, indexes out of range, division by
 zero...) is found while running.
 
@@ -3501,14 +3506,14 @@ with examples; the code may be written in lowercase.
 | E026 | Invalid regex | a regex that breaks a rule (a `(` never closed, `*` with nothing to repeat, an unknown `\q`...), or a replacement of `replace_all` with a group that does not exist |
 | E027 | A written type does not fit | a value that surely has another type than the one written for it (`total: Float = 0`, an argument, a result), or a written type that does not exist ([4.10](#410-written-types)) |
 | E028 | A way of writing removed in Rythme 3.0 | a second way of writing the same thing, taken from Ruby: `"#{x}"`, `unless`, a call without parentheses (`print "hi"`), a block (`xs.map do \|x\| ... end`, `{ \|x\| ... }`); `rythme fix` rewrites them as `"{x}"`, `if not`, `print("hi")` and `fn(x) = ...` ([3.14](#314-functions-given-to-calls)) |
-| W001 | Unused name | a local name is defined but never used |
+| W001 | Unused name | a local name is defined but never used, its new value is lost when the function ends, or a file only defines functions and never calls its `main` |
 | W002 | Forgotten case | a `match` or a one-parameter function does not handle every possible value |
 | W003 | Built-in function hidden | a top-level definition takes the name of a built-in function |
-| W004 | Case never reached | a case or definition comes after one that accepts everything or the same values (or after ranges that together hold all its numbers), can never match the value, or is an empty range (`9..1`) |
+| W004 | Case never reached | a case or definition comes after one that accepts everything or the same values (or after ranges that together hold all its numbers), can never match the value, or is an empty range (`9..1`), also in `for`; or a function that uses `?` never gives the `Some` or the `Ok` that is expected from it |
 | W005 | Unknown function after a dot | `value.name(...)` where no function and no record field has this name |
 | W006 | Comparison always false | `==` or `!=` between values of kinds that are never equal (`count == "3"`) |
 | W007 | Test that can never fail | a test that only computes or shows a value, and never compares it with what is expected |
-| W008 | Result lost | a line that only calls a function without effect, like `push(list x)`: it gives a new value, and changes nothing |
+| W008 | Result lost | a line that only calls a function without effect, like `push(list x)`: it gives a new value, and changes nothing; or whose error (`write_file(path text)`) or task is lost; or that names a function without calling it |
 | W009 | Function shown | a function shown in a text or printed (`<fn name>`) instead of what it gives |
 | W010 | Ranges that overlap | a range pattern shares numbers with a range of a case or definition before it: they always go to the first one |
 | W011 | Index or subtraction instead of a call | `show [1 2]` or `show -1` starts a statement where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction, not a call; write `show([1 2])` ([3.15](#315-calls-always-have-parentheses)) |

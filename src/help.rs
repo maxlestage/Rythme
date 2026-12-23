@@ -796,7 +796,12 @@ pub fn unknown_topic(name: &str) -> String {
     let mut names: Vec<&str> = TOPICS.iter().map(|(t, _)| *t).collect();
     names.extend(BUILTINS.iter().map(|b| b.name));
     let mut out = t!("No help found for `{name}`.", "Aucune aide trouvée pour `{name}`.");
-    if let Some(h) = suggest::alias_hint(name) {
+    if name == "main" {
+        out.push_str(&t!(
+            "\n`main` is a name like any other: a program runs its lines from top to bottom.\nIf you write a function `main`, call it on the last line: `main()`",
+            "\n`main` est un nom comme un autre : un programme exécute ses lignes de haut en bas.\nSi vous écrivez une fonction `main`, appelez-la à la dernière ligne : `main()`"
+        ));
+    } else if let Some(h) = suggest::alias_hint(name) {
         out.push_str(&format!("\n{h}"));
     } else if let Some(best) = suggest::closest(name, names) {
         out.push_str(&t!("\nDid you mean `{best}`?", "\nVouliez-vous dire `{best}` ?"));
@@ -879,8 +884,8 @@ const KEYWORD_DOCS: &[(&str, &str, &str, &str, &str)] = &[
     ),
     (
         "return",
-        "Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop.",
-        "Quitte la fonction tout de suite, avec une valeur : `return valeur` (`return` seul donne `()`). La dernière ligne d'une fonction donne déjà sa valeur : `return` sert à partir plus tôt, depuis un `if` ou une boucle.",
+        "Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop. In a `fn(x) ... end` given to `each`, it leaves only that `fn`: to leave the whole function, use a `for` loop.",
+        "Quitte la fonction tout de suite, avec une valeur : `return valeur` (`return` seul donne `()`). La dernière ligne d'une fonction donne déjà sa valeur : `return` sert à partir plus tôt, depuis un `if` ou une boucle. Dans une `fn(x) ... end` donnée à `each`, il ne quitte que cette `fn` : pour quitter toute la fonction, utilisez une boucle `for`.",
         "fn first_negative(xs)\n  for x in xs do\n    if x < 0 then return Some(x)\n  end\n  None\nend\nprint(first_negative([3 -1 -2]))",
         "functions",
     ),
@@ -3131,7 +3136,7 @@ const ERRORS_EN: &str = r#"ERRORS ARE VALUES (Option, Result, ?)
 
 Rythme has no null and no exceptions. A value that may be missing is an
 Option: Some(value) or None. An operation that may fail gives a Result:
-Ok(value) or Err(message). You cannot forget to handle them.
+Ok(value) or Err(message). `rythme check` warns when an error is lost.
 
   fn divide(a b) = if b == 0 then Err("division by zero") else Ok(a / b)
 
@@ -3144,8 +3149,9 @@ The ? operator: take the value, or stop and pass the error on
   fn average(a b)
     x = parse_float(a)?          # if this is Err(...), average returns it
     y = parse_float(b)?
-    Ok((x + y) / 2)
+    Ok((x + y) / 2)            # its own value goes in Ok(...)
   end
+  print(unwrap(average("4" "8")))   # 6.0, or stops with the reason
 
 Quick tools
   unwrap_or(get(list 5) 0)     # the value, or a default
@@ -3162,7 +3168,8 @@ const ERRORS_FR: &str = r#"LES ERREURS SONT DES VALEURS (Option, Result, ?)
 
 Rythme n'a ni null ni exceptions. Une valeur qui peut manquer est une
 Option : Some(valeur) ou None. Une opération qui peut échouer donne un
-Result : Ok(valeur) ou Err(message). Impossible d'oublier de les traiter.
+Result : Ok(valeur) ou Err(message). `rythme check` prévient quand une
+erreur est perdue.
 
   fn diviser(a b) = if b == 0 then Err("division par zéro") else Ok(a / b)
 
@@ -3175,8 +3182,9 @@ L'opérateur ? : prendre la valeur, ou s'arrêter et transmettre l'erreur
   fn moyenne(a b)
     x = parse_float(a)?          # si c'est Err(...), moyenne le renvoie
     y = parse_float(b)?
-    Ok((x + y) / 2)
+    Ok((x + y) / 2)            # sa propre valeur va dans Ok(...)
   end
+  print(unwrap(moyenne("4" "8")))   # 6.0, ou s'arrête en disant pourquoi
 
 Outils rapides
   unwrap_or(get(liste 5) 0)    # la valeur, ou une valeur par défaut
@@ -4852,11 +4860,28 @@ Pour afficher une valeur, affichez-la :  print(x + 1)"#,
             r#"W001 — Unused name
 
 A name is defined but never used. It is often a typo or a forgotten step.
-If it is on purpose, start the name with `_`: `_unused = ...`."#,
+If it is on purpose, start the name with `_`: `_unused = ...`.
+
+A function cannot change a name of outside: it gives the new value back.
+
+Wrong:   fn add_one(n)
+           n = n + 1             # lost when the function ends
+         end
+Right:   fn add_one(n) = n + 1
+         count = add_one(count)"#,
             r#"W001 — Nom inutilisé
 
 Un nom est défini mais jamais utilisé. C'est souvent une faute de frappe ou
-une étape oubliée. Si c'est voulu, commencez le nom par `_` : `_inutile = ...`."#,
+une étape oubliée. Si c'est voulu, commencez le nom par `_` : `_inutile = ...`.
+
+Une fonction ne peut pas changer un nom du dehors : elle renvoie la nouvelle
+valeur.
+
+Faux :   fn plus_un(n)
+           n = n + 1             # perdu à la fin de la fonction
+         end
+Juste :  fn plus_un(n) = n + 1
+         total = plus_un(total)"#,
         ),
         "W002" => (
             r#"W002 — Forgotten case
@@ -5007,7 +5032,14 @@ with what it gives, does nothing at all.
 Wrong:   push(numbers 4)               # `numbers` is unchanged
 Right:   numbers = push(numbers 4)     # the name gets the new list
 Wrong:   name.upper()
-Right:   print(name.upper())"#,
+Right:   print(name.upper())
+
+An error can be lost too: `write_file` gives `Err(message)` when it fails,
+and does not stop the program. So can a task (`async fn`) never awaited.
+
+Wrong:   write_file("a.txt" "hi")            # nothing says that it failed
+Right:   unwrap(write_file("a.txt" "hi"))    # stops, and says why
+On purpose:   _ = write_file("a.txt" "hi")"#,
             r#"W008 — Résultat perdu
 
 Les valeurs ne changent jamais en Rythme : `push(liste 4)` n'ajoute pas 4
@@ -5017,7 +5049,15 @@ telle fonction, sans rien faire de ce qu'elle donne, ne fait rien du tout.
 Faux :   push(nombres 4)               # `nombres` ne change pas
 Juste :  nombres = push(nombres 4)     # le nom reçoit la nouvelle liste
 Faux :   nom.upper()
-Juste :  print(nom.upper())"#,
+Juste :  print(nom.upper())
+
+Une erreur peut aussi se perdre : `write_file` donne `Err(message)` quand il
+échoue, et n'arrête pas le programme. Une tâche (`async fn`) jamais attendue
+aussi.
+
+Faux :   write_file("a.txt" "salut")            # rien ne dit qu'il a échoué
+Juste :  unwrap(write_file("a.txt" "salut"))    # s'arrête, et dit pourquoi
+Exprès :  _ = write_file("a.txt" "salut")"#,
         ),
         "W009" => (
             r#"W009 — A function shown instead of its value
