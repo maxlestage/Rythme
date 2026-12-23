@@ -115,7 +115,7 @@ pub const RESERVED: &[&str] = &[
     "throw", "null", "nil", "lambda", "switch",
 ];
 
-fn keyword(s: &str) -> Option<Tok> {
+pub fn keyword(s: &str) -> Option<Tok> {
     Some(match s {
         "fn" => Tok::Fn,
         "if" => Tok::If,
@@ -513,10 +513,36 @@ impl<'a> Lexer<'a> {
         let line = self.src[..start].matches('\n').count() + 1;
         let mut e = Diagnostic::error("E002", t!("this text is never closed", "ce texte n'est jamais fermé"))
             .at(Span::new(self.file, start, start + 1))
-            .label(t!("this text is not closed on its line", "ce texte n'est pas fermé sur sa ligne"))
-            .help(t!("add a `\"` at the end of the text, on line {line}", "ajoutez un `\"` à la fin du texte, ligne {line}"));
+            .label(t!("this text is not closed on its line", "ce texte n'est pas fermé sur sa ligne"));
+        e = match self.lone_quote(start) {
+            Some(help) => e.help(help),
+            None => e.help(t!("add a `\"` at the end of the text, on line {line}", "ajoutez un `\"` à la fin du texte, ligne {line}")),
+        };
         e.incomplete = d.incomplete;
         e.boxed()
+    }
+
+    /// The `"` at `start` opens a text that nothing closes, but only closing
+    /// brackets follow it on its line: it was meant to end a text, or nothing.
+    fn lone_quote(&self, start: usize) -> Option<String> {
+        let rest = self.src[start + 1..].lines().next().unwrap_or("");
+        let rest = rest.split(" #").next().unwrap_or(rest).trim();
+        let before = self.line_before(start);
+        let word = &before[before.trim_end_matches(is_ident_continue).len()..];
+        if !rest.chars().all(|c| matches!(c, ')' | ']' | '}')) || before.ends_with("\"\"") {
+            return None;
+        }
+        if word.is_empty() && !before.ends_with(['"', ')', ']']) {
+            return None;
+        }
+        // `print(Hello")`: the first `"` is missing. (`print("Score: " score")`,
+        // or a name written higher: this one is too many.)
+        let inside = before.rfind(['(', '[', '=', ',']).map_or("", |i| before[i + 1..].trim());
+        let known = || self.src[..start - word.len()].split(|c| !is_ident_continue(c)).any(|w| w == word);
+        if word.starts_with(is_ident_start) && !inside.is_empty() && !inside.contains('"') && !known() {
+            return Some(crate::check::quotes_help(inside));
+        }
+        Some(t!("remove this `\"`, which opens another text", "supprimez ce `\"`, qui ouvre un autre texte"))
     }
 
     /// The `{` at `brace`, which starts a value inserted in a text, is never closed.
@@ -539,6 +565,30 @@ impl<'a> Lexer<'a> {
         let after = rest[word.len()..].chars().next();
         let first = word.chars().next()?;
         (is_ident_start(first) && after != Some('\'')).then_some(word)
+    }
+
+    /// `print(J'ai 12 ans)`: the `'` at `start` follows a letter, in a text
+    /// written without its quotes: this text, up to the bracket around it.
+    fn prose(&self, start: usize) -> Option<String> {
+        let before = self.line_before(start);
+        let word = &before[before.trim_end_matches(is_ident_continue).len()..];
+        // (`f'...'`: a text of Python.)
+        if !word.ends_with(char::is_alphabetic) || matches!(word, "f" | "r" | "b" | "u" | "F" | "R" | "B" | "U") {
+            return None;
+        }
+        let rest = self.src[start..].lines().next().unwrap_or("");
+        let rest = rest.split(" #").next().unwrap_or(rest);
+        if !rest.chars().nth(1).is_some_and(is_ident_start) {
+            return None;
+        }
+        let open = before.rfind(['(', '[', '=']);
+        let end = match open.map(|i| before.as_bytes()[i]) {
+            Some(b'(') => rest.rfind(')')?,
+            Some(b'[') => rest.rfind(']')?,
+            _ => rest.len(),
+        };
+        let text = format!("{}{}", &before[open.map_or(0, |i| i + 1)..], &rest[..end]).trim().to_string();
+        (text.chars().count() <= 60 && !text.contains(['"', '{', '}', '\\'])).then_some(text)
     }
 
     fn unexpected_char(&self, c: char, start: usize) -> Diagnostic {
@@ -564,7 +614,8 @@ impl<'a> Lexer<'a> {
         let d = self.error("E018", start, t!("unexpected character `{c}`", "caractère inattendu `{c}`"));
         let instead = |s: &str| d.clone().help(t!("write `{s}` instead", "écrivez plutôt `{s}`"));
         match c {
-            '\'' if self.lit_word(start).is_some() => {
+            '\'' | '’' if self.prose(start).is_some() => d.help(crate::check::quotes_help(&self.prose(start).unwrap_or_default())),
+            '\'' if self.lit_word(start).is_some() && !self.line_before(start).ends_with(is_ident_continue) => {
                 // `'ok`, a word not closed by a quote: a lit-word of REBOL, a symbol of Lisp.
                 let word = self.lit_word(start).unwrap_or_default();
                 let d = d.help(t!(
@@ -691,16 +742,29 @@ impl<'a> Lexer<'a> {
                         .help(crate::hints::times_help(&numbers))
                         .boxed());
                 }
-                return Err(self
-                    .error(
-                        "E018",
-                        start,
-                        t!(
-                            "a name cannot start with a digit: `{}`",
-                            "un nom ne peut pas commencer par un chiffre : `{}`",
-                            &self.src[start..self.pos]
-                        ),
-                    )
+                let d = self.error(
+                    "E018",
+                    start,
+                    t!(
+                        "a name cannot start with a digit: `{}`",
+                        "un nom ne peut pas commencer par un chiffre : `{}`",
+                        &self.src[start..self.pos]
+                    ),
+                );
+                // `if x>3then`.
+                if keyword(word).is_some() {
+                    return Err(d
+                        .help(t!("put a space before `{word}`: `{num} {word}`", "mettez une espace avant `{word}` : `{num} {word}`"))
+                        .fix(Fix::replace(self.span(start), format!("{num} {word}"), true))
+                        .boxed());
+                }
+                // `1er = "Marie"`: a name.
+                let after = self.src[self.pos..].trim_start_matches([' ', '\t']);
+                if after.starts_with('=') && !after.starts_with("==") && self.line_before(start).trim().is_empty() && !num.contains('.') {
+                    let s = format!("{word}{num}");
+                    return Err(d.help(t!("write `{s}` instead", "écrivez plutôt `{s}`")).boxed());
+                }
+                return Err(d
                     .help(t!(
                         "to multiply, write it explicitly: `{num} * {word}`",
                         "pour multiplier, écrivez-le explicitement : `{num} * {word}`"
@@ -750,10 +814,11 @@ impl<'a> Lexer<'a> {
         loop {
             let at = self.pos;
             let Some(c) = self.bump() else {
+                let help = self.lone_quote(start);
                 return Err(Diagnostic::error("E002", t!("this text is never closed", "ce texte n'est jamais fermé"))
                     .at(Span::new(self.file, start, start + 1))
                     .label(t!("the text starts here", "le texte commence ici"))
-                    .help(t!("add a `\"` at the end of the text", "ajoutez un `\"` à la fin du texte"))
+                    .help(help.unwrap_or_else(|| t!("add a `\"` at the end of the text", "ajoutez un `\"` à la fin du texte")))
                     .incomplete()
                     .boxed());
             };
@@ -807,6 +872,20 @@ impl<'a> Lexer<'a> {
                                 at,
                                 t!("unknown escape sequence in text", "séquence d'échappement inconnue dans le texte"),
                             );
+                            // `"C:\Users\ada"`: a path of Windows (and not the regex `"T:\d+"`).
+                            let text = self.src[start + 1..].split(['"', '\n']).next().unwrap_or("");
+                            let path = text.replace("\\\\", "/").replace('\\', "/");
+                            let folder = path.split_once(":/").filter(|(disk, _)| disk.len() == 1).map_or("", |(_, folder)| folder);
+                            if folder.chars().take_while(|&c| is_ident_continue(c)).count() > 1 {
+                                let whole = Span::new(self.file, start + 1, start + 1 + text.len());
+                                return Err(d
+                                    .help(t!(
+                                        "in the path of a file, write `/` instead of `\\`: \"{path}\"",
+                                        "dans le chemin d'un fichier, écrivez `/` au lieu de `\\` : \"{path}\""
+                                    ))
+                                    .fix(Fix::replace(whole, path, true))
+                                    .boxed());
+                            }
                             // `"\d+"` for a regex: the backslash must be written twice.
                             if let Some(c) = esc.filter(|c| "dDwWsSbB.()[]*+?|^$-/".contains(*c)) {
                                 d = d.help(t!(

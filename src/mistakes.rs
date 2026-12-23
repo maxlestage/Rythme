@@ -110,6 +110,17 @@ fn defines_fn(toks: &[Token], name: Sym) -> bool {
     toks.windows(2).any(|w| w[0].tok == Tok::Fn && name_of(&w[1].tok) == Some(name))
 }
 
+/// Does the code define a constructor of this name (`type T = Name(x) | Name`)?
+fn defines_ctor(toks: &[Token], name: Sym) -> bool {
+    let own = |t: &Token| matches!(t.tok, Tok::Ctor(s) if s == name);
+    toks.iter().enumerate().any(|(i, t)| {
+        i > 0 && own(t) && matches!(toks[..i].iter().rev().find(|t| t.tok != Tok::Newline).map(|t| &t.tok), Some(Tok::Eq | Tok::Bar)) && {
+            let start = toks[..i].iter().rposition(|t| t.tok == Tok::Type);
+            start.is_some_and(|s| !toks[s + 1..i].iter().any(|t| t.tok == Tok::Fn))
+        }
+    })
+}
+
 // ----- brackets never closed --------------------------------------------------
 
 /// A bracket that nothing closes, up to the end of the code: every line after
@@ -238,16 +249,161 @@ fn closing_place(toks: &[Token], places: &[Place], open: usize, params: bool) ->
     (last > open && (ends_value(&toks[last].tok) || toks[last].tok == Tok::End)).then_some(last)
 }
 
+// ----- blocks never closed ----------------------------------------------------
+
+/// A block whose `end` is missing, says the indentation: a line further left
+/// than its own lines, or at its own column, comes before any `end` there.
+/// Without this, the first block of the code takes the blame, and an `end`
+/// added at the end gives another program.
+pub fn open_block(toks: &[Token], places: &[Place], d: Box<Diagnostic>) -> Box<Diagnostic> {
+    let Some(at) = d.span.filter(|_| d.code == "E020") else { return d };
+    let Some((what, start, last)) = left_open(toks, places, at) else { return d };
+    let after = toks[last].span;
+    let line = source::get(after.file).map_or(0, |f| f.line_col(after.start as usize).0);
+    let mut new = crate::parser::missing_end(toks[start].span, toks[start].span, what);
+    new.secondary.clear();
+    new.helps = vec![t!("add `end` on its own line, after line {line}", "ajoutez `end` sur sa propre ligne, après la ligne {line}")];
+    new.incomplete = d.incomplete;
+    new
+}
+
+/// The first block that the indentation closes without an `end`: its keyword,
+/// where it starts, and its last token. Nothing as soon as the layout is not clear.
+/// `at`: the block that the parser found open.
+fn left_open(toks: &[Token], places: &[Place], at: Span) -> Option<(&'static str, usize, usize)> {
+    struct Block {
+        what: &'static str,
+        start: usize,
+        column: u32,
+        /// How many brackets are open around it.
+        depth: usize,
+        /// Is one of its lines further right?
+        indented: bool,
+    }
+    let mut open: Vec<Block> = Vec::new();
+    let (mut depth, mut last, mut i) = (0usize, 0usize, 0usize);
+    while toks.get(i)?.tok != Tok::Eof {
+        let end = line_end(toks, i);
+        let Place { first, column, indent } = *places.get(i)?;
+        let word = &toks[i].tok;
+        if first && open.last().map_or(0, |b| b.depth) == depth {
+            while let Some(b) = open.last().filter(|b| b.column >= column) {
+                let same = b.column == column;
+                if same && (*word == Tok::End || b.what == "if" && *word == Tok::Else || crate::parser::is_continuation(word)) {
+                    break;
+                }
+                // (Another `if` may do without its `end`.)
+                if b.what != "if" || toks[b.start].span == at {
+                    return b.indented.then_some((b.what, b.start, last));
+                }
+                open.pop();
+            }
+            if let Some(b) = open.last_mut() {
+                b.indented |= column > b.column;
+            }
+        }
+        // The `do`s and the `then`s followed by something on their line.
+        let mut inline = 0usize;
+        for k in i..end {
+            let ends_line = k + 1 == end;
+            let mut push = |what, start| open.push(Block { what, start, column: indent, depth, indented: false });
+            match toks[k].tok {
+                Tok::Do if ends_line => {
+                    let head = (i..k).rev().take_while(|&j| toks[j].tok != Tok::Do).find(|&j| matches!(toks[j].tok, Tok::For | Tok::While));
+                    match head {
+                        Some(j) => push(if toks[j].tok == Tok::For { "for" } else { "while" }, j),
+                        None => push("do", k),
+                    }
+                }
+                Tok::Then if ends_line && *word != Tok::Else => push("if", (i..k).rev().find(|&j| toks[j].tok == Tok::If)?),
+                Tok::Then if ends_line => {}
+                Tok::Do | Tok::Then => inline += 1,
+                Tok::Match => push("match", k),
+                Tok::Test if k == i && !toks[i..end].iter().any(|t| t.tok == Tok::Eq) => push("test", k),
+                Tok::Fn if *word != Tok::Type && has_lines(&toks[k..end]) => push("fn", k),
+                Tok::End if k == i && first => {
+                    open.pop().filter(|b| b.column == column)?;
+                }
+                Tok::End => inline = inline.checked_sub(1)?,
+                ref t if opens(t) => depth += 1,
+                ref t if closes(t) => {
+                    depth = depth.checked_sub(1)?;
+                    if open.last().is_some_and(|b| b.depth > depth) {
+                        return None;
+                    }
+                }
+                _ => {}
+            }
+        }
+        if end > i {
+            last = end - 1;
+        }
+        i = end + usize::from(toks.get(end)?.tok == Tok::Newline);
+    }
+    None
+}
+
+/// Does the function that starts this end of a line have its body below:
+/// `fn f(x)`, `fn f(x: Int) -> Int`, and not `fn(x) = x`, nor the type `fn(Int) -> Int`?
+fn has_lines(line: &[Token]) -> bool {
+    let mut depth = 0i32;
+    for t in line {
+        depth += i32::from(opens(&t.tok)) - i32::from(closes(&t.tok));
+        if depth < 0 || t.tok == Tok::Eq {
+            return false;
+        }
+    }
+    depth == 0
+}
+
+/// `fn greet(n) =`, then several lines, then `end`: the `=` of the header is
+/// the mistake. The error found, at the token `i`, is about another line.
+fn one_expression(toks: &[Token], places: &[Place], i: usize) -> Option<Box<Diagnostic>> {
+    let header = |start: usize, column: u32| {
+        let eq = line_end(toks, start).checked_sub(1)?;
+        let named = toks[start].tok == Tok::Fn && matches!(toks[start + 1].tok, Tok::Ident(_)) && toks[eq].tok == Tok::Eq;
+        (named && places[start].first && places[start].column == column).then_some((start, eq))
+    };
+    let line = line_start(toks, i);
+    let column = places.get(line)?.column;
+    let (start, eq) = if toks[i].tok == Tok::End && i == line {
+        // The line above that is not inside: `fn greet(n) =`.
+        header((0..i).rev().find(|&j| places[j].first && places[j].column <= column)?, column)?
+    } else if matches!(toks[i].tok, Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq) {
+        // `name = value` on the first line, and more lines.
+        let start = line_start(toks, line.checked_sub(1)?);
+        let (start, eq) = header(start, places[start].column)?;
+        let next = places.get(line_end(toks, i) + 1)?;
+        let more = next.column > places[start].column || toks[line_end(toks, i) + 1].tok == Tok::End;
+        (column > places[start].column && more).then_some((start, eq))?
+    } else {
+        return None;
+    };
+    let new = code(toks, start, eq).unwrap_or_else(|| "fn name(x)".into());
+    let sign = Span { start: toks[eq - 1].span.end, ..toks[eq].span };
+    Some(
+        Diagnostic::error(
+            "E001",
+            t!("after `=`, a function has only one expression", "après `=`, une fonction n'a qu'une seule expression"),
+        )
+        .at(toks[eq].span)
+        .label(t!("remove this `=` to write several lines", "supprimez ce `=` pour écrire plusieurs lignes"))
+        .help(fn_lines(&new))
+        .fix(Fix::replace(sign, "", true))
+        .boxed(),
+    )
+}
+
 // ----- words of other languages -----------------------------------------------
 
 /// The keyword of Rythme that this word translates: `si` is `if`.
 fn keyword_for(word: &str) -> Option<&'static str> {
     Some(match word {
-        "si" | "wenn" | "falls" => "if",
+        "si" | "se" | "wenn" | "falls" => "if",
         "alors" | "entonces" | "dann" | "então" | "entao" | "allora" => "then",
         "sinon" | "sino" | "sonst" | "senão" | "senao" | "altrimenti" => "else",
-        "fin" | "ende" | "fim" => "end",
-        "pour" | "para" | "für" | "fuer" => "for",
+        "fin" | "ende" | "fim" | "fine" => "end",
+        "pour" | "para" | "per" | "für" | "fuer" => "for",
         "tant" | "tantque" | "tant_que" | "mientras" | "solange" | "enquanto" | "mentre" => "while",
         "faire" | "hacer" | "fazer" => "do",
         "dans" => "in",
@@ -261,6 +417,12 @@ fn keyword_for(word: &str) -> Option<&'static str> {
 
 fn written_as(word: &str, new: &str) -> String {
     t!("`{word}` is written `{new}`", "`{word}` s'écrit `{new}`")
+}
+
+/// The word of a token, in lowercase: phones write `Si` at the start of a line.
+fn lower(t: &Tok) -> Option<String> {
+    let (Tok::Ident(s) | Tok::Ctor(s)) = t else { return None };
+    Some(s.name().to_lowercase())
 }
 
 /// The words that start a function in other languages.
@@ -333,8 +495,9 @@ pub fn foreign_statement(toks: &[Token], start: usize, is_value: impl Fn(Sym) ->
     if matches!(word, "struct" | "record" | "enum") {
         return Some(not_used(word, tok.span, "struct").boxed());
     }
-    let new = keyword_for(word)?;
-    if matches!(new, "and" | "or" | "in") {
+    let word = lower(&tok.tok)?;
+    let new = keyword_for(&word)?;
+    if matches!(new, "and" | "or" | "in") || defines_ctor(toks, s) {
         return None;
     }
     // `tant que` and `sinon si` are two words.
@@ -430,10 +593,10 @@ fn typed_function(toks: &[Token], start: usize) -> Option<Box<Diagnostic>> {
 pub fn foreign_end(toks: &[Token], values: impl Fn(Sym) -> bool, d: Box<Diagnostic>) -> Box<Diagnostic> {
     let Some(at) = d.span.filter(|_| d.code == "E020") else { return d };
     let alone = |i: usize| {
-        let s = name_of(&toks[i].tok)?;
+        let (Tok::Ident(s) | Tok::Ctor(s)) = toks[i].tok else { return None };
         let single = (i == 0 || toks[i - 1].tok == Tok::Newline) && matches!(toks[i + 1].tok, Tok::Newline | Tok::Eof);
-        let new = keyword_for(&s.name()).filter(|k| matches!(*k, "end" | "else"))?;
-        (single && !values(s) && !defines_fn(toks, s)).then_some((toks[i].span, new))
+        let new = keyword_for(&lower(&toks[i].tok)?).filter(|k| matches!(*k, "end" | "else"))?;
+        (single && !values(s) && !defines_fn(toks, s) && !defines_ctor(toks, s)).then_some((toks[i].span, new))
     };
     match (index_of(toks, at)..toks.len()).find_map(alone) {
         Some((span, new)) => foreign_keyword(span, new),
@@ -443,7 +606,7 @@ pub fn foreign_end(toks: &[Token], values: impl Fn(Sym) -> bool, d: Box<Diagnost
 
 /// A line `fin` or `sinon`, read as an unknown name, at `span`: its help and its fix.
 pub fn end_word(line: &str, span: Span) -> Option<(String, Fix)> {
-    let new = keyword_for(line.trim()).filter(|k| matches!(*k, "end" | "else"))?;
+    let new = keyword_for(&line.trim().to_lowercase()).filter(|k| matches!(*k, "end" | "else"))?;
     Some((written_as(line.trim(), new), Fix::replace(span, new, true)))
 }
 
@@ -610,9 +773,67 @@ pub fn spaced_name(toks: &[Token], start: usize, eq: usize) -> Option<(String, O
             Some(Fix::replace(del, "", true)),
         ));
     }
+    let first = lower(&words[0].tok)?;
+    let joined = |a: usize| (a..eq).map(|i| code(toks, i, i + 1)).collect::<Option<Vec<String>>>().map(|words| words.join("_"));
+    // `print x = 3`: two statements.
+    if first == "print" {
+        name_of(&words[1].tok)?;
+        let name = joined(start + 1)?;
+        return Some((two_lines(&format!("{name} {sign} {value}"), &format!("print({name})")), None));
+    }
+    // `soit x = 5`: a word that no other language needs here.
+    if is_let_word(&first) && name_of(&words[1].tok).is_some() {
+        let name = joined(start + 1)?;
+        if words.len() > 2 {
+            return Some((one_word(&name, sign, &value), None));
+        }
+        let ty = code(toks, start, start + 1)?;
+        let del = Span { end: words[1].span.start, ..words[0].span };
+        return Some((
+            t!("write `{name} {sign} {value}`, without `{ty}`", "écrivez `{name} {sign} {value}`, sans `{ty}`"),
+            Some(Fix::replace(del, "", true)),
+        ));
+    }
     name_of(&words[0].tok)?;
-    let words: Option<Vec<String>> = (start..eq).map(|i| code(toks, i, i + 1)).collect();
-    Some((one_word(&words?.join("_"), sign, &value), None))
+    Some((one_word(&joined(start)?, sign, &value), None))
+}
+
+/// The words that give a value to a name, in other languages or in words.
+fn is_let_word(word: &str) -> bool {
+    matches!(word, "soit" | "mettre" | "set" | "define" | "let" | "var" | "dim" | "sea" | "seja" | "sei" | "sia")
+}
+
+fn two_lines(first: &str, second: &str) -> String {
+    t!("write `{first}`, then `{second}`", "écrivez `{first}`, puis `{second}`")
+}
+
+/// `a = b = 3`, from `start` to the second `=` at `i`: `b = 3`, then `a = b`;
+/// or a comparison, when the code gives `b` a value before. Adds its helps to `d`.
+pub fn given_twice(toks: &[Token], start: usize, i: usize, d: &mut Diagnostic) -> Option<String> {
+    let mut names = vec![name_of(&toks[start].tok)?];
+    let (mut at, end) = (start + 1, line_end(toks, i));
+    while toks[at].tok == Tok::Eq && toks.get(at + 2).is_some_and(|t| t.tok == Tok::Eq) {
+        names.push(name_of(&toks[at + 1].tok)?);
+        at += 2;
+    }
+    if at < i {
+        return None;
+    }
+    let (last, value) = (*names.last()?, code(toks, at + 1, end)?);
+    let mut lines = vec![format!("{last} = {value}")];
+    lines.extend(names.windows(2).rev().map(|w| format!("{} = {}", w[0], w[1])));
+    let known = toks[..start].windows(2).any(|w| name_of(&w[0].tok) == Some(last) && w[1].tok == Tok::Eq);
+    Some(match lines.as_slice() {
+        [first, second] if known => {
+            d.helps.push(two_lines(first, second));
+            t!("to compare two values, use `==`", "pour comparer deux valeurs, utilisez `==`")
+        }
+        [first, second] => two_lines(first, second),
+        _ => {
+            let new = lines.join("; ");
+            t!("write `{new}`", "écrivez `{new}`")
+        }
+    })
 }
 
 fn one_word(name: &str, sign: &str, value: &str) -> String {
@@ -674,6 +895,10 @@ pub fn comma_help(toks: &[Token], start: usize, i: usize) -> Option<String> {
         return Some(in_list(format!("return {}", list(&between_commas(toks, start + 1, end)?))));
     }
     let eq = find(toks, start, end, |t| *t == Tok::Eq)?;
+    // `x = 5, y = 3`: two statements.
+    if find(toks, eq + 1, end, |t| *t == Tok::Eq).is_some() {
+        return None;
+    }
     let (left, right) = (between_commas(toks, start, eq)?, between_commas(toks, eq + 1, end)?);
     // `xs[0], xs[1] = xs[1], xs[0]`: two elements of one list.
     if let ([a, b], [v, w]) = (left.as_slice(), right.as_slice()) {
@@ -691,6 +916,92 @@ pub fn comma_help(toks: &[Token], start: usize, i: usize) -> Option<String> {
     }
     let names = left.len() == 1 || left.iter().all(|p| p.chars().all(|c| c.is_alphanumeric() || c == '_'));
     names.then(|| in_list(format!("{} = {}", list(&left), list(&right))))
+}
+
+/// The statement that starts at `start` should end before the token at `i`,
+/// and nothing better was found: the help that this token gives, if any.
+pub fn end_help(toks: &[Token], start: usize, i: usize, is_value: impl Fn(Sym) -> bool, d: &mut Diagnostic) {
+    let (sign, end) = (lexer::symbol_text(&toks[i].tok), line_end(toks, i));
+    let free = |s: Sym| !is_value(s) && !defines_fn(toks, s) && !defines_ctor(toks, s);
+    // `If x > 2 then`, written by a phone.
+    if let (Tok::Ctor(s), Some(word)) = (&toks[start].tok, lower(&toks[start].tok)) {
+        if start + 1 == i && lexer::keyword(&word).is_some() && free(*s) {
+            d.helps.push(written_as(&s.name(), &word));
+            d.fixes.push(Fix::replace(toks[start].span, word, true));
+            return;
+        }
+    }
+    match toks[i].tok {
+        // `print("a"))`.
+        ref t if closes(t) => {
+            let mut depth = 0i32;
+            // (`each(xs fn(x)`, a line, then `)`: it closes the one of `each`.)
+            if toks[..i].iter().rev().any(|t| {
+                depth += i32::from(closes(&t.tok)) - i32::from(opens(&t.tok));
+                depth < 0
+            }) {
+                return;
+            }
+            let opening = match t {
+                Tok::RParen => "(",
+                Tok::RBracket => "[",
+                _ => "{",
+            };
+            d.helps.push(if i + 1 == end && toks[start..i].iter().any(|t| lexer::symbol_text(&t.tok) == opening) {
+                t!("remove this `{sign}`", "supprimez ce `{sign}`")
+            } else {
+                t!(
+                    "nothing opens this `{sign}`: remove it, or write the missing `{opening}` before it",
+                    "rien n'ouvre ce `{sign}` : supprimez-le, ou écrivez avant lui le `{opening}` qui manque"
+                )
+            });
+            return;
+        }
+        // `print("a"),`.
+        Tok::Comma if i + 1 == end => {
+            d.helps.push(t!("remove this `{sign}`", "supprimez ce `{sign}`"));
+            d.fixes.push(Fix::replace(toks[i].span, "", true));
+            return;
+        }
+        // `if x > 1 then print(1) sinon print(2)`.
+        Tok::Ident(s) | Tok::Ctor(s) => {
+            let new = lower(&toks[i].tok).and_then(|word| keyword_for(&word));
+            if let Some(new) = new.filter(|new| matches!(*new, "then" | "else" | "end" | "and" | "or" | "do") && free(s)) {
+                d.helps.push(written_as(&s.name(), new));
+                d.fixes.push(Fix::replace(toks[i].span, new, true));
+                return;
+            }
+        }
+        _ => {}
+    }
+    // `name = input "Name?"`.
+    let simple = |t: &Tok| ends_value(t) && !closes(t);
+    let callee =
+        name_of(&toks[i - 1].tok).filter(|&s| !is_value(s) && (defines_fn(toks, s) || crate::builtins::lookup(&s.name()).is_some()));
+    if let Some(name) = callee.filter(|_| simple(&toks[i].tok) && (i < 2 || toks[i - 2].tok != Tok::Dot)) {
+        let whole = toks[i..end].iter().all(|t| simple(&t.tok));
+        let args = code(toks, i, end).filter(|_| whole).unwrap_or_else(|| "...".into());
+        d.helps.push(call_help(&format!("{name}({args})")));
+        return;
+    }
+    let next = if toks[i].tok == Tok::Comma { i + 1 } else { i };
+    let starts = match toks[next].tok {
+        Tok::If | Tok::For | Tok::While | Tok::Return | Tok::Fn | Tok::Match | Tok::Type | Tok::Test | Tok::Use => true,
+        Tok::Ident(_) => {
+            let t = &toks[next + 1];
+            matches!(t.tok, Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq)
+                || matches!(t.tok, Tok::LParen | Tok::Dot) && touch(&toks[next], t)
+        }
+        _ => false,
+    };
+    if starts {
+        d.helps.push(t!("put each statement on its own line", "mettez chaque instruction sur sa propre ligne"));
+    }
+}
+
+/// `input "Name?"`: a call needs its parentheses.
+pub fn call_help(call: &str) -> String {
+    t!("to call a function, use parentheses: `{call}`", "pour appeler une fonction, utilisez des parenthèses : `{call}`")
 }
 
 /// `grade = "A" if note > 10 else "B"`, `print(x) if ready`: the `if` at `i`
@@ -765,9 +1076,19 @@ pub fn change_help(name: &str, params: &[Sym], total: &str, op: &str, toks: &[To
         ));
     }
     let all = [&[total.to_string()], given.as_slice()].concat().join(" ");
+    // The arguments of a call of the program: `add(3)`.
+    let called = |i: &usize| {
+        is_name(toks.get(*i), name) && toks[*i + 1].tok == Tok::LParen && touch(&toks[*i], &toks[*i + 1]) && toks[i - 1].tok != Tok::Fn
+    };
+    let args = (1..toks.len() - 1).find(called).and_then(|i| code(toks, i + 2, find(toks, i + 2, toks.len(), closes)?));
+    let call = match args {
+        _ if given.is_empty() => format!("{name}({total})"),
+        Some(args) => format!("{name}({total} {args})"),
+        None => format!("{name}({total} ...)"),
+    };
     Some(t!(
-        "a function cannot change `{total}`, it gives the new value back: `fn {name}({all}) = {total} {op} {added}`, then `{total} = {name}({all})`",
-        "une fonction ne peut pas changer `{total}`, elle donne la nouvelle valeur : `fn {name}({all}) = {total} {op} {added}`, puis `{total} = {name}({all})`"
+        "a function cannot change `{total}`, it gives the new value back: `fn {name}({all}) = {total} {op} {added}`, then `{total} = {call}`",
+        "une fonction ne peut pas changer `{total}`, elle donne la nouvelle valeur : `fn {name}({all}) = {total} {op} {added}`, puis `{total} = {call}`"
     ))
 }
 
@@ -779,7 +1100,9 @@ pub fn missing_value(toks: &[Token], i: usize) -> Option<Diagnostic> {
     let before = toks[..i].iter().rposition(|t| t.tok != Tok::Newline)?;
     let last = matches!(toks[i].tok, Tok::End | Tok::Eof);
     let op = &toks[before];
-    if op.tok == Tok::Percent && (last || closes(&toks[i].tok)) {
+    // (`20% - 3` is the remainder of a division by -3.)
+    let goes_on = |t: &Tok| crate::parser::is_continuation(t) || matches!(t, Tok::Comma | Tok::Then | Tok::Do | Tok::Else);
+    if op.tok == Tok::Percent && (last || closes(&toks[i].tok) || goes_on(&toks[i].tok)) {
         if let Some(n) = before.checked_sub(1).filter(|&n| matches!(toks[n].tok, Tok::Int(_) | Tok::Float(_))) {
             let n = code(toks, n, before)?;
             return Some(after(op).help(t!(
@@ -890,19 +1213,14 @@ pub fn for_help(toks: &[Token], first: usize, i: usize) -> Option<(String, Optio
     if let Some(t) = toks[first..i].iter().find(|t| name_of(&t.tok).is_some_and(|s| keyword_for(&s.name()) == Some("in"))) {
         return Some((written_as(&name_of(&t.tok)?.name(), "in"), Some(Fix::replace(t.span, "in", true))));
     }
+    // `for n of xs do`, as in JavaScript.
+    if let Some(t) = toks[first..i].iter().skip(1).find(|t| is_name(Some(t), "of")) {
+        return Some((written_as("of", "in"), Some(Fix::replace(t.span, "in", true))));
+    }
     let name = name_of(&toks.get(i.checked_sub(1)?)?.tok);
     match toks[i].tok {
         // `for i = 0; i < 10; i += 1`
-        Tok::Eq => {
-            let i = name?;
-            Some((
-                t!(
-                    "to count, write `for {i} in 1..10 do` (10 is included), or `for {i} in 0..10 |> step_by(2) do` to count by 2; for another condition, use `while`",
-                    "pour compter, écrivez `for {i} in 1..10 do` (10 est compris), ou `for {i} in 0..10 |> step_by(2) do` pour compter de 2 en 2 ; pour une autre condition, utilisez `while`"
-                ),
-                None,
-            ))
-        }
+        Tok::Eq => Some((count_help(&name?.name()), None)),
         // `for i, x in enumerate(xs)`
         Tok::Comma => {
             let (a, b) = match (name, name_of(&toks[i + 1].tok)) {
@@ -921,10 +1239,18 @@ pub fn for_help(toks: &[Token], first: usize, i: usize) -> Option<(String, Optio
     }
 }
 
+/// `for i = 0; i < 10; i += 1`.
+pub fn count_help(i: &str) -> String {
+    t!(
+        "to count, write `for {i} in 1..10 do` (10 is included), or `for {i} in 0..10 |> step_by(2) do` to count by 2; for another condition, use `while`",
+        "pour compter, écrivez `for {i} in 1..10 do` (10 est compris), ou `for {i} in 0..10 |> step_by(2) do` pour compter de 2 en 2 ; pour une autre condition, utilisez `while`"
+    )
+}
+
 // ----- written types ----------------------------------------------------------
 
-/// `List<Text>` or `Int?`, whose `<` or `?` is at `i`, right after the name of
-/// the type at `start`.
+/// `List<Text>`, `List[Text]` or `Int?`, whose `<`, `[` or `?` is at `i`,
+/// right after the name of the type at `start`.
 pub fn type_error(toks: &[Token], start: usize, i: usize) -> Option<Box<Diagnostic>> {
     if !touch(&toks[i - 1], &toks[i]) {
         return None;
@@ -942,7 +1268,10 @@ pub fn type_error(toks: &[Token], start: usize, i: usize) -> Option<Box<Diagnost
                 .boxed(),
         );
     }
-    if toks[i].tok != Tok::Lt {
+    // `fn f(a: List[b])`: a parameter, then a pattern. Not with the name of a
+    // type of the language, which no pattern can hold.
+    let ty_name = |t: &Tok| matches!(t, Tok::Ctor(s) if is_type_name(&s.name()) && !defines_ctor(toks, *s));
+    if toks[i].tok != Tok::Lt && !(toks[i].tok == Tok::LBracket && toks.get(i + 1).is_some_and(|t| ty_name(&t.tok))) {
         return None;
     }
     let d =
@@ -953,8 +1282,8 @@ pub fn type_error(toks: &[Token], start: usize, i: usize) -> Option<Box<Diagnost
     let mut close = None;
     for (k, t) in toks.iter().enumerate().take(line_end(toks, i)).skip(i) {
         match t.tok {
-            Tok::Lt => depth += 1,
-            Tok::Gt => depth -= 1,
+            Tok::Lt | Tok::LBracket => depth += 1,
+            Tok::Gt | Tok::RBracket => depth -= 1,
             Tok::Ident(_) | Tok::Ctor(_) | Tok::Comma | Tok::Dot => {}
             _ => break,
         }
@@ -965,11 +1294,15 @@ pub fn type_error(toks: &[Token], start: usize, i: usize) -> Option<Box<Diagnost
     }
     Some(match close.and_then(|k| Some((k, code(toks, start, k + 1)?))) {
         Some((k, written)) => {
-            let new = written.replace('<', "(").replace('>', ")").replace(',', "");
+            let new = written.replace(['<', '['], "(").replace(['>', ']'], ")").replace(',', "");
             d.help(t!("write `{new}`", "écrivez `{new}`")).fix(Fix::replace(toks[start].span.to(toks[k].span), new, true)).boxed()
         }
         None => d.help(t!("write `List(Text)`", "écrivez `List(Text)`")).boxed(),
     })
+}
+
+fn is_type_name(name: &str) -> bool {
+    matches!(name, "Int" | "Float" | "Text" | "Bool" | "List" | "Dict" | "Option" | "Result")
 }
 
 /// The help for a parameter given twice because its type is written after it,
@@ -987,4 +1320,140 @@ pub fn repeated_type(name: Sym) -> Option<String> {
         "the type of a parameter comes after a colon, and may be left out: `a: {ty}`, or just `a`",
         "le type d'un paramètre vient après deux-points, et n'est pas obligatoire : `a: {ty}`, ou seulement `a`"
     ))
+}
+
+// ----- signs ------------------------------------------------------------------
+
+/// The error `d` of the parser, with all its helps: when the signs around it
+/// say what was meant (`x =< 2`, `name := 3`, `10 : 2`, `type = 3`), its help
+/// is that alone, instead of those of the sign where the parser stopped.
+pub fn meant(toks: &[Token], places: &[Place], mut d: Box<Diagnostic>) -> Box<Diagnostic> {
+    let Some(at) = d.span.filter(|_| d.code == "E001") else { return d };
+    let i = index_of(toks, at);
+    if toks[i].span.start != at.start {
+        return d;
+    }
+    if let Some(new) = reserved_name(toks, i).or_else(|| one_expression(toks, places, i)) {
+        return new;
+    }
+    let (start, end) = (line_start(toks, i), line_end(toks, i));
+    let before = i.checked_sub(1).filter(|&b| b >= start);
+    let found = match toks[i].tok {
+        // `x =< 2`.
+        Tok::Eq if i + 1 < end && toks[i + 1].tok == Tok::Lt && touch(&toks[i], &toks[i + 1]) => {
+            Some((written_as("=<", "<="), Some(Fix::replace(toks[i].span.to(toks[i + 1].span), "<=", true))))
+        }
+        // `if x => 2 then`.
+        Tok::FatArrow => {
+            let test = toks[start..i].iter().rposition(|t| matches!(t.tok, Tok::If | Tok::While)).map(|k| start + k);
+            let direct = test.is_some_and(|k| find(toks, k + 1, i + 1, |t| *t == Tok::FatArrow) == Some(i));
+            let opened = find(toks, i, end, |t| matches!(t, Tok::Then | Tok::Do)).is_some();
+            (direct && opened).then(|| (written_as("=>", ">="), Some(Fix::replace(toks[i].span, ">=", true))))
+        }
+        // `name := "Ada"`.
+        Tok::Eq if before.is_some_and(|b| b == start + 1 && toks[b].tok == Tok::Colon && touch(&toks[b], &toks[i])) => {
+            name_of(&toks[start].tok).map(|name| {
+                let new = format!("{name} = {}", code(toks, i + 1, end).unwrap_or_else(|| "...".into()));
+                (
+                    t!("write `{new}`", "écrivez `{new}`"),
+                    Some(Fix::replace(toks[i - 1].span.to(toks[i].span), if touch(&toks[start], &toks[i - 1]) { " =" } else { "=" }, true)),
+                )
+            })
+        }
+        Tok::Ident(_) | Tok::Colon | Tok::SlashSlash => address(toks, start, i),
+        // `print(Hello world!)`, and not `if !ready`.
+        Tok::Bang => {
+            let after_value =
+                before.is_some_and(|b| ends_value(&toks[b].tok) && (touch(&toks[b], &toks[i]) || i + 1 == end || closes(&toks[i + 1].tok)));
+            if !after_value {
+                return d;
+            }
+            d.helps.clear();
+            d.fixes.clear();
+            exclamation(toks, start, i).map(|help| (help, None))
+        }
+        _ => None,
+    };
+    if let Some((help, fix)) = found {
+        d.helps = vec![help];
+        d.fixes = fix.into_iter().collect();
+    } else if toks[i].tok == Tok::Colon {
+        not_a_block(toks, start, i, &mut d);
+    }
+    d
+}
+
+/// `type = "a"`, `end = 5`: a word of the language is not a name.
+fn reserved_name(toks: &[Token], i: usize) -> Option<Box<Diagnostic>> {
+    let at = if toks[i].tok == Tok::Eq { i.checked_sub(1)? } else { i };
+    let word = lexer::keyword_text(&toks[at].tok)?;
+    // (`print(`, then a line `end="")`: a named argument.)
+    let inside = toks[..at].iter().map(|t| i32::from(opens(&t.tok)) - i32::from(closes(&t.tok))).sum::<i32>() > 0;
+    if line_start(toks, at) != at || toks.get(at + 1)?.tok != Tok::Eq || inside {
+        return None;
+    }
+    Some(
+        Diagnostic::error("E001", t!("`{word}` is a word of the language, not a name", "`{word}` est un mot du langage, pas un nom"))
+            .at(toks[at].span)
+            .help(t!("choose another name, like `{word}_`", "choisissez un autre nom, comme `{word}_`"))
+            .boxed(),
+    )
+}
+
+/// `url = https://www.example.com`, whose token at `i` is one of `https`, `:` and `//`.
+fn address(toks: &[Token], start: usize, i: usize) -> Option<(String, Option<Fix>)> {
+    let is_one = |&k: &usize| {
+        let Some([name, colon, slashes]) = toks.get(k..k + 3) else { return false };
+        matches!(name.tok, Tok::Ident(_))
+            && colon.tok == Tok::Colon
+            && slashes.tok == Tok::SlashSlash
+            && touch(name, colon)
+            && touch(colon, slashes)
+    };
+    let first = (start.max(i.saturating_sub(2))..=i).find(is_one)?;
+    let from = toks[first].span;
+    let text = source::get(from.file)?.text.get(from.start as usize..)?.to_string();
+    let text = text.split(|c: char| c.is_whitespace() || matches!(c, '"' | ')' | ']' | ',')).next()?;
+    let whole = Span { end: from.start + text.len() as u32, ..from };
+    Some((crate::check::quotes_help(text), Some(Fix::replace(whole, format!("\"{text}\""), true))))
+}
+
+/// `print(Hello world!)`, with the `!` at `i`: the text without its quotes.
+fn exclamation(toks: &[Token], start: usize, i: usize) -> Option<String> {
+    if !matches!(toks[i - 1].tok, Tok::Ident(_) | Tok::Ctor(_)) {
+        return None;
+    }
+    let mut depth = 0i32;
+    let open = (start..i).rev().find(|&k| {
+        depth += i32::from(closes(&toks[k].tok)) - i32::from(opens(&toks[k].tok));
+        depth < 0 || depth == 0 && toks[k].tok == Tok::Eq
+    })?;
+    let end = line_end(toks, i);
+    let close = if toks[open].tok == Tok::Eq { end } else { find(toks, open + 1, end, closes)? };
+    let text = code(toks, open + 1, close).filter(|text| !text.contains(['"', '{', '}', '\\']))?;
+    Some(crate::check::quotes_help(&text))
+}
+
+/// The `:` at `i` was not meant to start a block when it is in the middle of a
+/// line that is not the start of one: `print(10 : 2)`.
+fn not_a_block(toks: &[Token], start: usize, i: usize, d: &mut Diagnostic) {
+    let block = matches!(toks[start].tok, Tok::If | Tok::For | Tok::While | Tok::Fn | Tok::Match | Tok::Else | Tok::Test);
+    let Some(k) = d.helps.iter().position(|h| *h == block_help()).filter(|_| i + 1 < line_end(toks, i) && !block) else { return };
+    d.helps.remove(k);
+    let number = |t: &Token| matches!(t.tok, Tok::Int(_) | Tok::Float(_));
+    // (`12:30` is rather a time.)
+    if i > start && number(&toks[i - 1]) && number(&toks[i + 1]) && !(touch(&toks[i - 1], &toks[i]) && touch(&toks[i], &toks[i + 1])) {
+        if let (Some(a), Some(b)) = (code(toks, i - 1, i), code(toks, i + 1, i + 2)) {
+            d.helps.push(t!("the sign that divides is `/`: `{a} / {b}`", "le signe qui divise est `/` : `{a} / {b}`"));
+            d.fixes = vec![Fix::replace(toks[i].span, "/", false)];
+        }
+    }
+}
+
+/// `if x > 2:`, as in Python.
+pub fn block_help() -> String {
+    t!(
+        "Rythme does not use `:` to start a block; see `rythme help syntax`",
+        "Rythme n'utilise pas `:` pour commencer un bloc ; voir `rythme help syntax`"
+    )
 }

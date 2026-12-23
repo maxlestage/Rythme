@@ -445,10 +445,7 @@ pub fn complete(d: &mut Diagnostic) {
                 ));
             } else if w == ":" && (open_bracket(text, s) == Some('[') || after.starts_with(['+', '*'])) {
                 // Not a block: a slice, or a symbol of Ruby.
-                let block = t!(
-                    "Rythme does not use `:` to start a block; see `rythme help syntax`",
-                    "Rythme n'utilise pas `:` pour commencer un bloc ; voir `rythme help syntax`"
-                );
+                let block = crate::mistakes::block_help();
                 d.helps.retain(|h| *h != block);
                 d.helps.push(if after.starts_with(['+', '*']) {
                     t!(

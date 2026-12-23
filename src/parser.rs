@@ -67,9 +67,10 @@ pub fn parse_with_layout(lexed: Lexed) -> Fallible<(Vec<Item>, Layout)> {
     let d = ternary(&lexed.tokens, d);
     let d = mistakes::stray_end(&lexed.tokens, &places, d);
     let d = mistakes::foreign_end(&lexed.tokens, |s| values.contains(&s), d);
-    let mut d = mistakes::unclosed(&lexed.tokens, &places, d);
+    let d = mistakes::unclosed(&lexed.tokens, &places, d);
+    let mut d = mistakes::open_block(&lexed.tokens, &places, d);
     crate::fix::complete(&mut d);
-    Err(d)
+    Err(mistakes::meant(&lexed.tokens, &places, d))
 }
 
 /// Which `if`s written on several lines are closed by `end`.
@@ -888,10 +889,7 @@ impl Parser {
                 "Rythme does not use braces for blocks: write `do` ... `end`, or put a function body on the following lines and finish with `end`",
                 "Rythme n'utilise pas d'accolades pour les blocs : écrivez `do` ... `end`, ou mettez le corps d'une fonction sur les lignes suivantes et terminez par `end`"
             )),
-            Tok::Colon => d.help(t!(
-                "Rythme does not use `:` to start a block; see `rythme help syntax`",
-                "Rythme n'utilise pas `:` pour commencer un bloc ; voir `rythme help syntax`"
-            )),
+            Tok::Colon => d.help(mistakes::block_help()),
             // `read %notes.txt`: REBOL names its files with `%`.
             Tok::Percent => d.help(t!(
                 "a file is named by a text: `read(\"notes.txt\")` (REBOL writes `%notes.txt`); `%` gives the remainder of a division: `7 % 3`",
@@ -979,10 +977,7 @@ impl Parser {
             _ if stmt.is_some_and(|s| self.meant_help(&mut d, s)) => {}
             (None, _) if self.after_command() => d = d.help(commas_help()),
             (Some(name), t) if starts_expression(t) => {
-                d = d.help(t!(
-                    "to call a function, use parentheses: `{name}(...)`",
-                    "pour appeler une fonction, utilisez des parenthèses : `{name}(...)`"
-                ));
+                d = d.help(mistakes::call_help(&format!("{name}(...)")));
             }
             (_, Tok::LBrace) | (_, Tok::Colon) | (_, Tok::PlusEq) | (_, Tok::MinusEq) | (_, Tok::StarEq) | (_, Tok::SlashEq) => {
                 d = self.hint_for(d, &tok.tok);
@@ -1002,7 +997,8 @@ impl Parser {
             _ => {
                 d = self.hint_for(d, &tok.tok);
                 if d.helps.is_empty() {
-                    d = d.help(t!("put each statement on its own line", "mettez chaque instruction sur sa propre ligne"));
+                    let start = stmt.map_or(self.pos, |s| self.start_of(s));
+                    mistakes::end_help(&self.toks, start, self.pos, |s| self.values.contains(&s), &mut d);
                 }
             }
         }
@@ -1033,10 +1029,12 @@ impl Parser {
         let help = match &toks[i].tok {
             Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq => match stmt {
                 Stmt::Fn(def) if toks[i].tok != Tok::Eq => self.change_help(def),
-                _ => mistakes::spaced_name(toks, start, i).map(|(help, fix)| {
-                    d.fixes.extend(fix);
-                    help
-                }),
+                _ => mistakes::spaced_name(toks, start, i)
+                    .map(|(help, fix)| {
+                        d.fixes.extend(fix);
+                        help
+                    })
+                    .or_else(|| mistakes::given_twice(toks, start, i, d)),
             },
             Tok::Comma => mistakes::comma_help(toks, start, i),
             Tok::Str(_) => mistakes::triple_quotes(toks, start, i),
@@ -1775,8 +1773,12 @@ impl Parser {
             Ok(t) if matches!(self.raw(), Tok::Eq | Tok::Newline) || (named && matches!(self.raw(), Tok::If)) => {
                 return Ok(Some(Rc::new(t)));
             }
+            // `fn f(x: Int) -> Int:`: the mistake is what follows the type.
+            Ok(t) if named && !matches!(t.kind, TypeKind::Var(_)) && matches!(self.raw(), Tok::Colon | Tok::LBrace) => {
+                return Ok(Some(Rc::new(t)));
+            }
             // `-> List<Text>`: surely a type.
-            Err(d) if named && matches!(self.raw(), Tok::Lt | Tok::Question) => return Err(d),
+            Err(d) if named && matches!(self.raw(), Tok::Lt | Tok::Question | Tok::LBracket) => return Err(d),
             _ => {}
         }
         (self.pos, self.last) = (pos, last);
@@ -1868,7 +1870,7 @@ impl Parser {
     /// `List(Int)`: the types a type name takes, between parentheses.
     fn type_args(&mut self, name: Sym) -> Fallible<TypeKind> {
         let mut args = Vec::new();
-        if matches!(self.raw(), Tok::Lt | Tok::Question) {
+        if matches!(self.raw(), Tok::Lt | Tok::Question | Tok::LBracket) {
             let start = if self.pos > 2 && matches!(self.toks[self.pos - 2].tok, Tok::Dot) { self.pos - 3 } else { self.pos - 1 };
             if let Some(d) = mistakes::type_error(&self.toks, start, self.pos) {
                 return Err(d);
