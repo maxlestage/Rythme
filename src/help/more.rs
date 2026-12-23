@@ -12,19 +12,34 @@ pub fn extra(name: &str) -> Option<&'static str> {
 
 /// Every English block, for the catalogs of the other languages.
 pub fn fixed_texts() -> Vec<&'static str> {
-    ["lists", "text", "dicts", "errors", "dates"].iter().filter_map(|t| texts(t)).map(|(en, _)| en).collect()
+    ["functions", "lists", "text", "records", "dicts", "errors", "dates"].iter().filter_map(|t| texts(t)).map(|(en, _)| en).collect()
 }
 
 fn texts(name: &str) -> Option<(&'static str, &'static str)> {
     Some(match name {
+        "functions" => (FUNCTIONS_EN, FUNCTIONS_FR),
         "lists" => (LISTS_EN, LISTS_FR),
         "text" => (TEXT_EN, TEXT_FR),
+        "records" => (JSON_EN, JSON_FR),
         "dicts" => (DICTS_EN, DICTS_FR),
         "errors" => (ERRORS_EN, ERRORS_FR),
         "dates" => (DATES_EN, DATES_FR),
         _ => return None,
     })
 }
+
+const FUNCTIONS_EN: &str = r##"A function keeps nothing from one call to the next, and cannot change the
+names around it (an `if` or a loop can): the caller keeps the new value
+  fn next(n) = n + 1
+  n = next(0)
+  n = next(n)                    # 2"##;
+
+const FUNCTIONS_FR: &str = r##"Une fonction ne garde rien d'un appel à l'autre, et ne peut pas changer les
+noms autour d'elle (un `if` ou une boucle, oui) : celui qui l'appelle garde
+la nouvelle valeur
+  fn suivant(n) = n + 1
+  n = suivant(0)
+  n = suivant(n)                 # 2"##;
 
 const LISTS_EN: &str = r##"More functions on lists
   find_index([3 8 5] is_even)          # Some(1)
@@ -75,6 +90,27 @@ const TEXT_FR: &str = r##"D'autres fonctions sur les textes
   word_wrap(texte 40)           # des lignes d'au plus 40 caractères
   to_base(255 16)   from_base("ff" 16)    # "ff" et Ok(255)
   edit_distance("chien" "chine")           # 2"##;
+
+/// After the lines on JSON, which end the page of records.
+const JSON_EN: &str = r##"JSON from a file, and what is deep inside
+  read_file("data.json")         # Ok(the text to give to parse_json), or Err(why)
+  dig(data ["user" "age"])       # Some(36), or None if one of them is missing
+
+A field that may be missing, or null (null is read as None)
+  match get(data "age")
+    None | Some(None) -> 0
+    Some(age) -> age
+  end"##;
+
+const JSON_FR: &str = r##"Du JSON depuis un fichier, et ce qui est tout au fond
+  read_file("donnees.json")      # Ok(le texte à donner à parse_json), ou Err(pourquoi)
+  dig(donnees ["user" "age"])    # Some(36), ou None si l'un d'eux manque
+
+Un champ qui peut manquer, ou être null (null est lu comme None)
+  match get(donnees "age")
+    None | Some(None) -> 0
+    Some(age) -> age
+  end"##;
 
 const DICTS_EN: &str = r##"More functions on records and dicts
   dig(data ["user" "langs" 0])           # Some(...), or None: deep inside

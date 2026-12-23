@@ -23,8 +23,9 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 **2. Write** `hello.ry`:
 
 ```rythme
-age = 36
-print("Hello! In 10 years: " + (age + 10))   # Hello! In 10 years: 46
+name = input("Your name? ")                  # asks, and waits for the answer
+age = int(input("Your age? "))               # `int` reads a number in the answer
+print("Hello {name}! In 10 years: " + (age + 10))
 
 if age >= 18 then print("adult")             # adult
 
@@ -86,7 +87,8 @@ fn square(x) = x * x
   - Every error says *where* it is, *why*, and *how to fix it*, the way Rust
     does, and suggests the right name when you make a typo.
   - Coming from another language? `break`, `null`, `x++`, `&&`, `def`,
-    `class`, `xs[0] = 5`... each gets an explanation of the Rythme way.
+    `class`, `xs[0] = 5`... each gets an explanation of the Rythme way, and
+    `rythme help python` (or `ruby`, `javascript`) shows both side by side.
   - The program is checked **before** it runs: all the unknown names, wrong
     numbers of arguments, operations on the wrong kinds of values
     (`"3" * 2`, `len(5)`, a misspelled field), calls that always fail
@@ -272,7 +274,7 @@ fn sign(n) = if n < 0 then "negative" else if n == 0 then "zero" else "positive"
 if sign(3) == "positive" then print("yes")
 
 # Lists, ranges, records, dicts and sets
-numbers = 1..10                           # [1, 2, ..., 10]
+numbers = 1..10                           # [1 2 ... 10]
 ada = {name: "Ada" born: 1815}
 older = {..ada born: 1816}               # a new record; ada is unchanged
 ages = dict([["Ada" 36] ["Alan" 41]])  # a dictionary: keys of any kind

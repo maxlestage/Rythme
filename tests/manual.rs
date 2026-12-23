@@ -193,6 +193,19 @@ fn the_english_manual_shows_real_output() {
     check_samples(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/reference.md"), "en", 30);
 }
 
+/// The introduction and the samples of both manuals give this version.
+#[test]
+fn the_manuals_give_this_version() {
+    let version = env!("CARGO_PKG_VERSION");
+    for file in ["reference.md", "reference.fr.md"] {
+        let manual = std::fs::read_to_string(format!("{}/docs/{file}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let intro: String = manual.lines().take(12).collect::<Vec<_>>().join(" ");
+        assert!(intro.contains(&format!("version {version}.")), "{file}: {intro}");
+        assert!(manual.contains(&format!("\nrythme {version}\n")), "{file}");
+        assert!(manual.contains(&format!("\"rythme\": \"{version}\"")), "{file}");
+    }
+}
+
 #[test]
 fn the_french_manual_shows_real_output() {
     check_samples(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/reference.fr.md"), "fr", 30);

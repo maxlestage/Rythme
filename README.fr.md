@@ -23,8 +23,9 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 **2. Écrire** `bonjour.ry` :
 
 ```rythme
-age = 36
-print("Bonjour ! Dans 10 ans : " + (age + 10))   # Bonjour ! Dans 10 ans : 46
+nom = input("Votre nom ? ")                      # demande, et attend la réponse
+age = int(input("Votre âge ? "))                 # `int` lit un nombre dans la réponse
+print("Bonjour {nom} ! Dans 10 ans : " + (age + 10))
 
 if age >= 18 then print("majeur")                # majeur
 
@@ -90,7 +91,8 @@ fn carre(x) = x * x
     comme Rust, et propose le bon nom en cas de faute de frappe.
   - Vous venez d'un autre langage ? `break`, `null`, `x++`, `&&`, `def`,
     `class`, `xs[0] = 5`... chacun reçoit une explication de la façon de
-    faire en Rythme.
+    faire en Rythme, et `rythme help python` (ou `ruby`, `javascript`) montre
+    les deux côte à côte.
   - Le programme est vérifié **avant** d'être exécuté : tous les noms
     inconnus, les mauvais nombres d'arguments, les opérations sur de mauvaises
     sortes de valeurs (`"3" * 2`, `len(5)`, un champ mal écrit), les
@@ -280,7 +282,7 @@ fn signe(n) = if n < 0 then "négatif" else if n == 0 then "zéro" else "positif
 if signe(3) == "positif" then print("oui")
 
 # Listes, intervalles, enregistrements, dictionnaires et ensembles
-nombres = 1..10                           # [1, 2, ..., 10]
+nombres = 1..10                           # [1 2 ... 10]
 ada = {nom: "Ada" naissance: 1815}
 autre = {..ada naissance: 1816}          # un nouvel enregistrement ; ada ne change pas
 ages = dict([["Ada" 36] ["Alan" 41]])  # un dictionnaire : des clés de toute sorte

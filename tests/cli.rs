@@ -58,6 +58,7 @@ fn help_overview_and_topics() {
         "debug",
         "editors",
         "ruby",
+        "python",
         "javascript",
         "builtins",
     ] {
@@ -94,6 +95,174 @@ fn help_overview_and_topics() {
     for b in rythme::builtins::BUILTINS {
         assert!(r.stdout.contains(&format!("\n  {} ", b.sig)), "{}", b.name);
     }
+}
+
+/// What a beginner types after `rythme help`, in English and in French,
+/// leads to the page that answers.
+#[test]
+fn help_finds_everyday_words() {
+    let first = |lang, word: &str| {
+        let r = common::rythme_lang(lang, &["help", word]);
+        assert_eq!(r.code, 0, "{word}: {}", r.stderr);
+        r.stdout.lines().next().unwrap_or("").to_string()
+    };
+    for (word, start) in [
+        ("json", "JSON, the format of data on the web"),
+        ("file", "FILES AND THE SYSTEM"),
+        ("io", "FILES AND THE SYSTEM"),
+        ("files", "SEVERAL FILES"),
+        ("python", "COMING FROM PYTHON"),
+        ("Python", "COMING FROM PYTHON"),
+        ("strings", "TEXT"),
+        ("loop", "LOOPS, AND THE FUNCTIONS THAT REPLACE THEM"),
+        ("number", "ESSENTIALS: WHAT MOST PROGRAMS NEED"),
+        ("closure", "FUNCTIONS"),
+        ("scope", "FUNCTIONS"),
+        ("format", "format(value spec)"),
+        ("align", "format(value spec)"),
+        ("fmt", "FORMATTING: rythme fmt"),
+        ("sorting", "sort(list)"),
+        ("tasks", "async  (keyword)"),
+        ("promise", "async  (keyword)"),
+        ("parallel", "async  (keyword)"),
+    ] {
+        assert_eq!(first("en", word), start, "{word}");
+    }
+    for (word, start) in [
+        ("boucle", "LES BOUCLES, ET LES FONCTIONS QUI LES REMPLACENT"),
+        ("fonction", "FONCTIONS"),
+        ("fichier", "FICHIERS ET SYSTÈME"),
+        ("variable", "L'ESSENTIEL : CE DONT LA PLUPART DES PROGRAMMES ONT BESOIN"),
+        ("nombres", "L'ESSENTIEL : CE DONT LA PLUPART DES PROGRAMMES ONT BESOIN"),
+        ("calcul", "L'ESSENTIEL : CE DONT LA PLUPART DES PROGRAMMES ONT BESOIN"),
+        ("si", "if  (mot-clé)"),
+        ("condition", "if  (mot-clé)"),
+        ("pour", "for  (mot-clé)"),
+        ("tant que", "while  (mot-clé)"),
+        ("demander", "input(prompt)"),
+        ("question", "input(prompt)"),
+        ("arrondir", "round(x digits)"),
+        ("json", "JSON, le format des données du web"),
+    ] {
+        assert_eq!(first("fr", word), start, "{word}");
+    }
+    // `help files` says where reading a file is explained.
+    assert!(rythme(&["help", "files"]).stdout.contains("rythme help system"));
+    // The page of JSON alone, in every language.
+    for lang in ["en", "fr", "es", "de", "pt", "zh", "it", "ja"] {
+        let page = common::rythme_lang(lang, &["help", "json"]).stdout;
+        assert!(page.starts_with("JSON") && page.contains("parse_json(") && page.contains("to_json("), "{lang}: {page}");
+    }
+}
+
+/// No page: an answer all the same, and never a name that has nothing in common.
+#[test]
+fn an_unknown_topic_gets_a_useful_answer() {
+    let unknown = |word: &str| {
+        let r = rythme(&["help", word]);
+        assert_eq!(r.code, 2, "{word}: {}", r.stdout);
+        r.stderr
+    };
+    assert!(unknown("break").contains("\nRythme has no `break`"));
+    assert!(unknown("elif").contains("\nwrite `else if`\ncoming from Python? `rythme help python`\n"));
+    assert!(unknown("switch").contains("\nuse `match`"));
+    assert!(unknown("timeout").contains("\na task always runs to its end"));
+    assert!(unknown("race").contains("\na task always runs to its end"));
+    assert!(unknown("case").contains("\nFunctions with this word: `equals_ignore_case`, `snake_case`"));
+    // Still there: the names of other languages, and the typos.
+    assert!(unknown("range").contains("write a range with `..`"));
+    assert!(unknown("lenth").contains("Did you mean `len`?"));
+    assert!(unknown("prnit").contains("Did you mean `print`?"));
+    assert!(!unknown("pjson").contains("Did you mean"));
+}
+
+/// A word leads to one page: no alias is in two topics.
+#[test]
+fn a_word_leads_to_one_page() {
+    let mut seen = std::collections::HashMap::new();
+    for (topic, aliases) in rythme::help::TOPICS {
+        for word in std::iter::once(topic).chain(*aliases) {
+            assert_eq!(*word, word.to_lowercase());
+            if let Some(other) = seen.insert(*word, *topic) {
+                panic!("`{word}` is in `{other}` and in `{topic}`");
+            }
+        }
+    }
+}
+
+/// A counter kept in a function (E011): where it stays instead.
+#[test]
+fn a_counter_stays_out_of_the_function() {
+    for (lang, says, code) in [
+        ("en", "A function keeps nothing from one call to the next", "fn next(n) = n + 1\n  n = next(0)\n  n = next(n) "),
+        ("fr", "Une fonction ne garde rien d'un appel à l'autre", "fn suivant(n) = n + 1\n  n = suivant(0)\n  n = suivant(n) "),
+    ] {
+        for page in ["E011", "functions"] {
+            let text = common::rythme_lang(lang, &["help", page]).stdout;
+            assert!(text.contains(says) && text.contains(code), "{lang} {page}: {text}");
+        }
+        assert_eq!(rythme(&["-e", &format!("{code}\nprint(n)").replace("\n  ", "\n")]).stdout, "2\n");
+    }
+    // The other trap of a beginner: `+` from left to right.
+    assert!(rythme(&["explain", "E005"]).stdout.contains("\"Total: {a + b}\""));
+}
+
+/// What `rythme help python` writes in Rythme works.
+#[test]
+fn the_page_for_python_is_right() {
+    let page = rythme(&["help", "python"]).stdout;
+    // As short as the page for JavaScript.
+    assert!(page.lines().count() <= rythme(&["help", "javascript"]).stdout.lines().count(), "{page}");
+    for (code, prints) in [
+        ("map(xs fn(x) = x * 2)", "[2 4 6]"),
+        ("filter(xs fn(x) = x > 1)", "[2 3]"),
+        ("contains(xs x)", "true"),
+        ("not contains(xs x)", "false"),
+        ("text(x 2)", "2.00"),
+        ("format(n \">8\")", "       3"),
+        ("split(s \",\")", "[\"b\" \"a\"]"),
+        ("xs[-1]", "3"),
+        ("slice(xs 1 3)", "[2 3]"),
+        ("dict([[\"Ada\" 36]])", "dict(\"Ada\" => 36)"),
+        ("unwrap_or(get(d k) 0)", "0"),
+    ] {
+        assert!(page.contains(code), "{code}: {page}");
+        let r = rythme(&["-e", &format!("xs = [1 2 3]\nx = 2\nn = 3\ns = \"b,a\"\nd = dict()\nk = \"k\"\nprint({code})")]);
+        assert_eq!(r.stdout, format!("{prints}\n"), "{code}: {}", r.stderr);
+    }
+    let r = rythme(&["-e", "a = 1\nb = 2\n[a b] = [b a]\nx = None\nn = 0\nfor i in 0..n - 1 do print(i)\nprint(a b x == None)"]);
+    assert_eq!(r.stdout, "2 1 true\n", "{}", r.stderr);
+}
+
+/// The first pages show how to ask for a text and for a number, and how to
+/// write a price.
+#[test]
+fn the_first_pages_ask_and_show_numbers() {
+    for (lang, topic, line) in [
+        ("en", "start", "age = int(input(\"Your age? \"))"),
+        ("fr", "start", "nom = input(\"Votre nom ? \")"),
+        ("en", "essentials", "age = int(input(\"Age? \"))"),
+        ("fr", "essentials", "text(2.5 2)                    # \"2.50\""),
+        ("en", "input", "`age = int(input(\"Your age? \"))`"),
+        ("fr", "int", "int(\"45.50\")               # 45"),
+        ("en", "round", "`text(x 2)`"),
+        ("fr", "sort", "les lettres accentuées après z"),
+        ("en", "read", "`write_file` writes it back"),
+        ("en", "for", "to skip some, use a `while`"),
+        ("fr", "dicts", "Elles sont toujours triées"),
+        ("en", "dicts", "dict(k => v ...) and\nset(a b ...)"),
+        ("en", "system", "split_path(\"C:\\\\Users\\\\ada\")           # [\"C:\\\\\" \"Users\" \"ada\"]"),
+        ("fr", "json", "None | Some(None) -> 0"),
+        ("en", "javascript", "Promise.race, a timeout"),
+    ] {
+        let page = common::rythme_lang(lang, &["help", topic]).stdout;
+        assert!(page.contains(line), "{lang} {topic}: {line}\n{page}");
+    }
+    let r =
+        rythme(&["-e", "print(split_path(\"C:\\\\Users\\\\ada\") text(2.5 2) int(\"45.50\"))\nprint(dict([[\"Alan\" 41] [\"Ada\" 36]]))"]);
+    assert_eq!(r.stdout, "[\"C:\\\\\" \"Users\" \"ada\"] 2.50 45\ndict(\"Ada\" => 36 \"Alan\" => 41)\n", "{}", r.stderr);
+    let r = rythme(&["-e", "for t in [\"\\{}\" \"\\{\\\"age\\\": null}\" \"\\{\\\"age\\\": 7}\"] do\n  print(match get(unwrap(parse_json(t)) \"age\")\n    None | Some(None) -> 0\n    Some(age) -> age\n  end)\nend"]);
+    assert_eq!(r.stdout, "0\n0\n7\n", "{}", r.stderr);
 }
 
 /// `rythme help essentials` shows each function of `builtins::ESSENTIALS`,

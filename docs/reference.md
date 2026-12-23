@@ -3,7 +3,7 @@
 *[Version française →](reference.fr.md)*
 
 This manual describes the Rythme language and its tools, as implemented by
-the `rythme` interpreter, version 1.0.0. It is meant to be complete and
+the `rythme` interpreter, version 4.0.0. It is meant to be complete and
 precise: someone who wants to write a second implementation of Rythme should
 find every rule here. It is also meant to be read by students: each rule
 comes with a short program and the exact output it gives.
@@ -4721,11 +4721,12 @@ unknown action or exercise is exit code 2.
 **Help topics.** `rythme help TOPIC` accepts `start`, `essentials`, `syntax`, `functions`,
 `lists`, `text`, `records`, `types`, `match`, `errors`, `functional`,
 `tests`, `exercises`, `modules`, `system`, `projects`, `packages`, `dates`, `csv`, `random`, `repl`,
-`fmt`, `doc`, `steps`, `editors`, `ruby` and `builtins`, and French or
+`fmt`, `doc`, `steps`, `editors`, `python`, `javascript`, `ruby`, `rebol` and `builtins`, everyday
+words (`loop`, `file`, `json`, `number`, `scope`...), and French or
 alternative names: `syntaxe`, `fonctions`, `listes`, `texte`,
 `enregistrements`, `motifs`, `erreurs`, `fonctionnel`, `boucles`,
 `exercices`, `fichiers`, `système`, `dossiers`, `chemins`, `projets`,
-`paquets`, `interactif`, `format`, `documentation`, `etapes`, `lsp`,
+`paquets`, `interactif`, `formater`, `documentation`, `etapes`, `lsp`,
 `vscode`, `éditeurs`, `blocs`, `symboles`, `bibliothèque`..., Spanish
 names: `sintaxis`, `funciones`, `listas`, `registros`, `tipos`, `patrones`,
 `errores`, `pruebas`, `ejercicios`, `proyectos`, `fechas`, `pasos`..., German
@@ -4778,7 +4779,7 @@ warning messages and `debug` go to the error output.
 
 ```text
 $ rythme version
-rythme 1.0.0
+rythme 4.0.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("hello")'
@@ -5564,7 +5565,7 @@ $ rythme check --format json sum.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "1.0.0", "language": "en",
+{"version": 1, "command": "check", "rythme": "4.0.0", "language": "en",
  "ok": false, "exit_code": 1,
  "files": [{"file": "sum.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},

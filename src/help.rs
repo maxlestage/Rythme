@@ -85,12 +85,91 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "essenziale",
             "essenziali",
             "基本",
+            "variable",
+            "variables",
+            "name",
+            "names",
+            "nom",
+            "noms",
+            "number",
+            "numbers",
+            "nombre",
+            "nombres",
+            "calcul",
+            "calculs",
+            "argent",
+            "money",
         ],
     ),
-    ("syntax", &["syntaxe", "sintaxis", "sintaxe", "语法", "sintassi", "構文"]),
-    ("functions", &["fonctions", "fn", "funciones", "funktionen", "funcoes", "funções", "函数", "funzioni", "関数"]),
+    (
+        "syntax",
+        &[
+            "syntaxe",
+            "sintaxis",
+            "sintaxe",
+            "语法",
+            "sintassi",
+            "構文",
+            "operator",
+            "operators",
+            "operateurs",
+            "opérateurs",
+            "comment",
+            "comments",
+            "commentaire",
+            "commentaires",
+        ],
+    ),
+    (
+        "functions",
+        &[
+            "fonctions",
+            "fn",
+            "funciones",
+            "funktionen",
+            "funcoes",
+            "funções",
+            "函数",
+            "funzioni",
+            "関数",
+            "function",
+            "fonction",
+            "funcion",
+            "función",
+            "funktion",
+            "funcao",
+            "função",
+            "funzione",
+            "scope",
+            "portee",
+            "portée",
+            "closure",
+            "closures",
+            "fermeture",
+        ],
+    ),
     ("lists", &["listes", "list", "liste", "listas", "listen", "列表", "lista", "リスト"]),
-    ("text", &["texte", "texts", "textes", "string", "texto", "textos", "文本", "testo", "testi", "テキスト", "文字列"]),
+    (
+        "text",
+        &[
+            "texte",
+            "texts",
+            "textes",
+            "string",
+            "texto",
+            "textos",
+            "文本",
+            "testo",
+            "testi",
+            "テキスト",
+            "文字列",
+            "strings",
+            "chaine",
+            "chaîne",
+            "chaines",
+            "chaînes",
+        ],
+    ),
     (
         "records",
         &[
@@ -104,6 +183,7 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "datensätze",
             "记录",
             "レコード",
+            "json",
         ],
     ),
     (
@@ -165,7 +245,7 @@ pub const TOPICS: &[(&str, &[&str])] = &[
         ],
     ),
     ("match", &["patterns", "motifs", "patrones", "muster", "padroes", "padrões", "模式", "匹配", "パターン"]),
-    ("errors", &["erreurs", "option", "result", "?", "errores", "fehler", "erros", "错误", "errori", "エラー"]),
+    ("errors", &["erreurs", "option", "result", "?", "errores", "fehler", "erros", "错误", "errori", "エラー", "exception", "exceptions"]),
     (
         "functional",
         &[
@@ -184,6 +264,13 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "cicli",
             "関数型",
             "ループ",
+            "loop",
+            "boucle",
+            "bucle",
+            "schleife",
+            "laco",
+            "laço",
+            "ciclo",
         ],
     ),
     ("tests", &["test", "pruebas", "prueba", "testes", "teste", "测试", "テスト"]),
@@ -251,6 +338,12 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "cartelle",
             "percorsi",
             "システム",
+            "file",
+            "fichier",
+            "io",
+            "archivo",
+            "datei",
+            "arquivo",
         ],
     ),
     (
@@ -361,6 +454,7 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "planilha",
             "planilhas",
             "表格",
+            "excel",
         ],
     ),
     (
@@ -428,7 +522,6 @@ pub const TOPICS: &[(&str, &[&str])] = &[
     (
         "fmt",
         &[
-            "format",
             "formater",
             "formatage",
             "formatting",
@@ -507,6 +600,7 @@ pub const TOPICS: &[(&str, &[&str])] = &[
         "editors",
         &["editor", "lsp", "editeurs", "éditeurs", "editeur", "éditeur", "vscode", "ide", "editores", "editoren", "编辑器", "エディター"],
     ),
+    ("python", &["py", "python3"]),
     ("ruby", &["rb", "rubyist", "blocks", "blocs", "symbols", "symboles"]),
     ("javascript", &["js", "node", "nodejs", "deno", "typescript", "ts", "ecmascript", "mdn"]),
     ("rebol", &["rebol2", "rebol3", "r3"]),
@@ -560,6 +654,23 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "ゲーム",
         ],
     ),
+];
+
+/// Everyday words, and those of other languages, that a keyword or a
+/// function answers: `rythme help si` shows the page of `if`.
+const WORDS: &[(&str, &[&str])] = &[
+    ("if", &["si", "condition", "conditions", "wenn", "se"]),
+    ("then", &["alors", "entonces", "dann", "entao", "então", "allora"]),
+    ("else", &["sinon", "sino", "sonst", "senao", "senão", "altrimenti"]),
+    ("for", &["pour", "para", "fuer", "für", "per"]),
+    ("while", &["tant", "tant que", "tantque", "tant_que", "mientras", "solange", "enquanto", "mentre"]),
+    ("end", &["fin", "fim", "ende", "fine"]),
+    ("async", &["task", "tasks", "tache", "tâche", "taches", "tâches", "parallel", "parallele", "parallèle", "concurrency"]),
+    ("async", &["promise", "promises", "thread", "threads"]),
+    ("input", &["question", "questions", "demander", "ask", "prompt", "saisie", "saisir"]),
+    ("round", &["arrondir", "arrondi", "rounding", "decimals", "decimales", "décimales"]),
+    ("sort", &["sorting", "tri", "trier"]),
+    ("format", &["align", "alignment", "aligner", "alignement"]),
 ];
 
 fn canonical_topic(name: &str) -> Option<&'static str> {
@@ -628,6 +739,7 @@ Topics (rythme help TOPIC)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
+  python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
   javascript  coming from JavaScript: its standard library in Rythme
   rebol       coming from REBOL: a few words, read and write, probe
@@ -693,6 +805,7 @@ Sujets (rythme help SUJET)
   steps       le calcul montré étape par étape (rythme etapes)
   debug       le débogueur : points d'arrêt, ligne par ligne, valeurs (rythme debug)
   editors     Rythme dans votre éditeur (VS Code, Neovim, Helix...)
+  python      venir de Python : ce qui change, côte à côte
   ruby        venir de Ruby : blocs, symboles, enchaînements de méthodes
   javascript  venir de JavaScript : sa bibliothèque standard en Rythme
   rebol       venir de REBOL : quelques mots, read et write, probe
@@ -772,6 +885,10 @@ pub fn topic(name: &str) -> Option<String> {
         if let Some(text) = crate::cli::usage(name.trim()) {
             return Some(text);
         }
+        let word = name.trim().to_lowercase();
+        if let Some((own, _)) = WORDS.iter().find(|(_, words)| words.contains(&word.as_str())) {
+            return topic(own);
+        }
     }
     let t = canonical_topic(name)?;
     if t == "builtins" {
@@ -783,6 +900,12 @@ pub fn topic(name: &str) -> Option<String> {
     }
     if let Some(extra) = more::extra(t) {
         text.push_str(&format!("\n\n{extra}"));
+    }
+    if name.trim().eq_ignore_ascii_case("json") {
+        // The end of the page of records, which is about JSON only.
+        if let Some(at) = text.find("\n\nJSON") {
+            text = text[at..].trim_start().to_string();
+        }
     }
     if let Some(b) = builtin {
         // `text` is both a topic and a function: show both.
@@ -796,9 +919,22 @@ pub fn unknown_topic(name: &str) -> String {
     let mut names: Vec<&str> = TOPICS.iter().map(|(t, _)| *t).collect();
     names.extend(BUILTINS.iter().map(|b| b.name));
     let mut out = t!("No help found for `{name}`.", "Aucune aide trouvée pour `{name}`.");
-    if let Some(h) = suggest::alias_hint(name) {
+    // The functions with this word in their name: `case` for `snake_case`.
+    let word = name.trim().to_lowercase();
+    let related: Vec<String> = BUILTINS
+        .iter()
+        .filter(|b| word.len() > 2 && b.name.split('_').any(|part| part == word))
+        .take(8)
+        .map(|b| format!("`{}`", b.name))
+        .collect();
+    // A typo rarely changes the first letter: `lenth` is `len`, `json` is not `asin`.
+    let first = |s: &str| s.chars().next().map(|c| c.to_ascii_lowercase());
+    let typo = |best: &String| first(best) == first(name) || suggest::distance(name, best) < 2;
+    if let Some(h) = suggest::alias_hint(name).or_else(|| suggest::foreign_keyword_hint(name)) {
         out.push_str(&format!("\n{h}"));
-    } else if let Some(best) = suggest::closest(name, names) {
+    } else if !related.is_empty() {
+        out.push_str(&t!("\nFunctions with this word: {}", "\nFonctions avec ce mot : {}", related.join(", ")));
+    } else if let Some(best) = suggest::closest(name, names).filter(typo) {
         out.push_str(&t!("\nDid you mean `{best}`?", "\nVouliez-vous dire `{best}` ?"));
     }
     out.push_str(&t!("\nSee the list of topics with `rythme help`.", "\nVoyez la liste des sujets avec `rythme help`."));
@@ -865,8 +1001,8 @@ const KEYWORD_DOCS: &[(&str, &str, &str, &str, &str)] = &[
     ),
     (
         "for",
-        "Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.",
-        "Parcourt une liste, un élément à la fois : `for x in liste do ... end` exécute le corps pour chaque élément, et donne `()`. Le corps peut donner de nouvelles valeurs aux noms du code autour de la boucle (`total += x`). Quand le corps suit `do` sur la même ligne, la boucle est complète sans `end` : `for x in liste do print(x)`. Le nom peut être un motif (`for [i x] in enumerate(xs)`) ; un dictionnaire donne deux noms, sa clé et sa valeur ; un ensemble marche aussi.",
+        "Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`.",
+        "Parcourt une liste, un élément à la fois : `for x in liste do ... end` exécute le corps pour chaque élément, et donne `()`. Le corps peut donner de nouvelles valeurs aux noms du code autour de la boucle (`total += x`). Quand le corps suit `do` sur la même ligne, la boucle est complète sans `end` : `for x in liste do print(x)`. Le nom peut être un motif (`for [i x] in enumerate(xs)`) ; un dictionnaire donne deux noms, sa clé et sa valeur ; un ensemble marche aussi. Le tour suivant donne toujours au nom l'élément suivant, même si le corps l'a changé : pour en sauter, utilisez un `while`.",
         "for name in [\"Ada\" \"Alan\"] do\n  print(\"Hello, {name}!\")\nend\ntotal = 0\nfor i in 1..3 do total += i * i\nprint(total)",
         "lists",
     ),
@@ -1124,6 +1260,123 @@ pub fn help_for_value(it: &Interp, v: Option<&Value>) -> String {
     }
 }
 
+const PYTHON_EN: &str = r#"COMING FROM PYTHON
+
+Much stays the same: for, while, lists, input, len, sum. Four differences:
+
+  - a block ends with `end`, not with its indentation;
+  - values never change: xs = push(xs 4), not xs.append(4);
+  - 1..5 includes 5, unlike range(1, 5);
+  - no exceptions: what may fail gives Ok(value) or Err(message).
+
+  fn greet(name)                 # def greet(name):
+    if name == "" then
+      print("Who are you?")
+    else
+      print("Hello {name}!")     # print(f"Hello {name}!")
+    end
+  end
+  for name in ["Ada" ""] do greet(name)
+
+The language
+  def f(x): return x * 2         fn f(x) = x * 2
+  lambda x: x * 2                fn(x) = x * 2
+  a if c else b                  if c then a else b
+  elif                           else if
+  [x * 2 for x in xs]            map(xs fn(x) = x * 2)
+  [x for x in xs if x > 1]       filter(xs fn(x) = x > 1)
+  for i in range(n):             for i in 0..n - 1 do ... end
+  for i, x in enumerate(xs):     for [i x] in enumerate(xs) do ... end
+  a, b = b, a                    [a b] = [b a]
+  x in xs, x not in xs           contains(xs x), not contains(xs x)
+  x is None                      x == None (a value that is there is Some(x))
+  True, False                    true, false
+  try/except, raise              match on Ok(x) and Err(e), and ? to pass it on
+  break, continue                a condition of the loop, or return
+  class                          records {name: "Ada"} and types
+  import math, csv, json         nothing: their functions are built in
+  import shop                    use shop, then shop.f(x)
+  if __name__ == "__main__":     nothing: a program runs from its first line
+  """docstring"""                ## comment, above the function
+
+Values and functions
+  f"{x:.2f}", f"{n:>8}"          text(x 2), format(n ">8")
+  str(n), int(s), float(s)       text(n), int(s), float(s); parse_int(s)
+                                 gives Ok(42) or Err(message)
+  print(x, end="")               print writes a line: build the text first
+  s.upper(), s.strip()           upper(s), trim(s)
+  s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
+  xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
+  xs[0] = 9                      xs = set_at(xs 0 9)
+  sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
+  {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
+  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
+  for k, v in d.items():         for k v in d do ... end
+  random.randint(1, 6)           random(1 6)
+  json.loads, json.dumps         parse_json (a Result), to_json
+  open(p).read()                 read_file(p) (a Result)
+  datetime.now(), sys.argv       now(), args()"#;
+
+const PYTHON_FR: &str = r#"VENIR DE PYTHON
+
+Beaucoup de choses restent pareilles : for, while, les listes, input, len,
+sum. Quatre différences :
+
+  - un bloc finit par `end`, et non par son indentation ;
+  - les valeurs ne changent jamais : xs = push(xs 4), et non xs.append(4) ;
+  - 1..5 contient 5, contrairement à range(1, 5) ;
+  - pas d'exceptions : ce qui peut échouer donne Ok(valeur) ou Err(message).
+
+  fn saluer(nom)                 # def saluer(nom):
+    if nom == "" then
+      print("Qui êtes-vous ?")
+    else
+      print("Bonjour {nom} !")   # print(f"Bonjour {nom} !")
+    end
+  end
+  for nom in ["Ada" ""] do saluer(nom)
+
+Le langage
+  def f(x): return x * 2         fn f(x) = x * 2
+  lambda x: x * 2                fn(x) = x * 2
+  a if c else b                  if c then a else b
+  elif                           else if
+  [x * 2 for x in xs]            map(xs fn(x) = x * 2)
+  [x for x in xs if x > 1]       filter(xs fn(x) = x > 1)
+  for i in range(n):             for i in 0..n - 1 do ... end
+  for i, x in enumerate(xs):     for [i x] in enumerate(xs) do ... end
+  a, b = b, a                    [a b] = [b a]
+  x in xs, x not in xs           contains(xs x), not contains(xs x)
+  x is None                      x == None (une valeur présente est Some(x))
+  True, False                    true, false
+  try/except, raise              match sur Ok(x) et Err(e), et ? pour transmettre
+  break, continue                une condition de la boucle, ou return
+  class                          des enregistrements {nom: "Ada"} et des types
+  import math, csv, json         rien : leurs fonctions sont intégrées
+  import magasin                 use magasin, puis magasin.f(x)
+  if __name__ == "__main__":     rien : un programme part de sa première ligne
+  """docstring"""                ## commentaire, au-dessus de la fonction
+
+Valeurs et fonctions
+  f"{x:.2f}", f"{n:>8}"          text(x 2), format(n ">8")
+  str(n), int(s), float(s)       text(n), int(s), float(s) ; parse_int(s)
+                                 donne Ok(42) ou Err(message)
+  print(x, end="")               print écrit une ligne : faites d'abord le texte
+  s.upper(), s.strip()           upper(s), trim(s)
+  s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
+  xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
+  xs[0] = 9                      xs = set_at(xs 0 9)
+  sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
+  {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
+  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
+  for k, v in d.items():         for k v in d do ... end
+  random.randint(1, 6)           random(1 6)
+  json.loads, json.dumps         parse_json (un Result), to_json
+  open(p).read()                 read_file(p) (un Result)
+  datetime.now(), sys.argv       now(), args()"#;
+
 const JAVASCRIPT_EN: &str = r#"COMING FROM JAVASCRIPT
 
 Rythme looks like modern JavaScript without its traps: a value never
@@ -1153,6 +1406,8 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
+  Promise.race, a timeout        none: a task always runs to its end (http_get
+                                 gives an Err after 30 seconds)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   import { f } from "./geo.js"   use geo, then geo.f(x)
@@ -1233,6 +1488,8 @@ Le langage
   try/catch, throw               Ok(x) ou Err(message), et ? pour le transmettre
   async function, await          async fn, await (des tâches sur d'autres cœurs)
   Promise.all(ps)                await_all(taches)
+  Promise.race, un délai limite  rien : une tâche va toujours au bout (http_get
+                                 donne un Err après 30 secondes)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   import { f } from "./geo.js"   use geo, puis geo.f(x)
@@ -1588,6 +1845,7 @@ fn topic_texts(name: &str) -> (&'static str, &'static str) {
         "steps" => (STEPS_EN, STEPS_FR),
         "debug" => (DEBUG_EN, DEBUG_FR),
         "editors" => (EDITORS_EN, EDITORS_FR),
+        "python" => (PYTHON_EN, PYTHON_FR),
         "ruby" => (RUBY_EN, RUBY_FR),
         "javascript" => (JAVASCRIPT_EN, JAVASCRIPT_FR),
         "rebol" => (REBOL_EN, REBOL_FR),
@@ -1605,6 +1863,8 @@ and messages that say how to fix a mistake. Programs are files ending with
   # A comment
   name = "World"                 # a name for a value
   print("Hello, {name}!")        # {...} inserts a value in a text
+  name = input("Your name? ")    # asks, and waits for the answer: a text
+  age = int(input("Your age? ")) # a number: int reads it
 
   fn square(x) = x * x           # a function
   print(square(4))               # 16
@@ -1635,6 +1895,8 @@ programmes sont des fichiers qui finissent par .ry.
   # Un commentaire
   nom = "Monde"                  # un nom pour une valeur
   print("Bonjour, {nom} !")      # {...} insère une valeur dans un texte
+  nom = input("Votre nom ? ")    # demande, et attend la réponse : un texte
+  age = int(input("Votre âge ? "))   # un nombre : int le lit dans le texte
 
   fn carre(x) = x * x            # une fonction
   print(carre(4))                # 16
@@ -1679,15 +1941,17 @@ Notions
 
 Show and read
   print("Total:" 42)             # shows Total: 42
-  input("Name? ")                # the line the user types
+  input("Name? ")                # the line the user types: always a text
+  age = int(input("Age? "))      # a number: `int` reads it in the text
   read_file("notes.txt")         # Ok(its text), or Err(why)
 
 Numbers
   text(42)                       # "42"
-  int("42")   int(3.9)           # 42   3
-  float(2)                       # 2.0
+  int("42")   int("45.50")       # 42   45: a whole number, the decimals are lost
+  float("45.50")                 # 45.5: a decimal number
   parse_int("42")                # Ok(42), or Err(why) if it is not a number
   round(2.567 2)                 # 2.57
+  text(2.5 2)                    # "2.50": a text with 2 decimals, for a price
 
 Texts
   len("hello")                   # 5
@@ -1733,15 +1997,17 @@ Notions
 
 Afficher et lire
   print("Total :" 42)            # affiche Total : 42
-  input("Nom ? ")                # la ligne que tape l'utilisateur
+  input("Nom ? ")                # la ligne que tape l'utilisateur : toujours un texte
+  age = int(input("Âge ? "))     # un nombre : `int` le lit dans le texte
   read_file("notes.txt")         # Ok(son texte), ou Err(pourquoi)
 
 Nombres
   text(42)                       # "42"
-  int("42")   int(3.9)           # 42   3
-  float(2)                       # 2.0
+  int("42")   int("45.50")       # 42   45 : un nombre entier, les décimales sont perdues
+  float("45.50")                 # 45.5 : un nombre décimal
   parse_int("42")                # Ok(42), ou Err(pourquoi) si ce n'est pas un nombre
   round(2.567 2)                 # 2.57
+  text(2.5 2)                    # "2.50" : un texte avec 2 décimales, pour un prix
 
 Textes
   len("bonjour")                 # 7
@@ -2288,7 +2554,7 @@ Files and folders (relative paths start in the current folder)
 Paths that work on Linux, macOS and Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
   split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
-  split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
+  split_path("C:\\Users\\ada")           # ["C:\\" "Users" "ada"]
 
 The command line: rythme tool.ry --verbose --name=Ada notes.txt
   args()                         # ["--verbose" "--name=Ada" "notes.txt"]
@@ -2329,7 +2595,7 @@ Fichiers et dossiers (les chemins relatifs partent du dossier courant)
 Des chemins qui marchent sous Linux, macOS et Windows
   join_path(["données" "notes.txt"])    # "données/notes.txt"
   split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
-  split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
+  split_path("C:\\Users\\ada")           # ["C:\\" "Users" "ada"]
 
 La ligne de commande : rythme outil.ry --verbose --name=Ada notes.txt
   args()                         # ["--verbose" "--name=Ada" "notes.txt"]
@@ -2354,8 +2620,10 @@ fonctions donnent Err("... n'est pas disponible dans le navigateur ...")."#;
 const DICTS_EN: &str = r#"DICTIONARIES AND SETS
 
 A dict (dictionary) gives a value for each key. Keys can be any value but
-functions: numbers, texts, lists, records... They are kept in order.
-  ages = dict([["Ada" 36] ["Alan" 41]])
+functions: numbers, texts, lists, records... They are always sorted,
+whatever the order they were added in (a record keeps the order it is
+written in).
+  ages = dict([["Alan" 41] ["Ada" 36]])
   ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36 (an error if the key is missing)
   get(ages "Bob")               # None: an Option, never an error
@@ -2377,16 +2645,17 @@ A set holds values without repetition, in order.
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
-Dicts and sets compare with == and <, and print as dict(k => v, ...) and
-set(a, b, ...). `to_json` writes a dict whose keys are all texts (or all symbols) as an
+Dicts and sets compare with == and <, and print as dict(k => v ...) and
+set(a b ...). `to_json` writes a dict whose keys are all texts (or all symbols) as an
 object, a set as an array; `dict(parse_json(text)?)` reads an object back."#;
 
 const DICTS_FR: &str = r#"DICTIONNAIRES ET ENSEMBLES
 
 Un dict (dictionnaire) donne une valeur pour chaque clé. Les clés peuvent
 être n'importe quelle valeur sauf les fonctions : nombres, textes, listes,
-enregistrements... Elles sont gardées dans l'ordre.
-  ages = dict([["Ada" 36] ["Alan" 41]])
+enregistrements... Elles sont toujours triées, quel que soit l'ordre dans
+lequel on les ajoute (un enregistrement garde l'ordre où il est écrit).
+  ages = dict([["Alan" 41] ["Ada" 36]])
   ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36 (une erreur si la clé manque)
   get(ages "Bob")               # None : une Option, jamais d'erreur
@@ -2410,7 +2679,7 @@ Un ensemble (set) contient des valeurs sans répétition, dans l'ordre.
   filter(e is_odd)   map(e fn(x) = x * 10)
 
 Dictionnaires et ensembles se comparent avec == et <, et s'affichent comme
-dict(k => v, ...) et set(a, b, ...). `to_json` écrit un dictionnaire dont
+dict(k => v ...) et set(a b ...). `to_json` écrit un dictionnaire dont
 toutes les clés sont des textes (ou toutes des symboles) comme un objet, un ensemble comme un
 tableau ; `dict(parse_json(texte)?)` relit un objet."#;
 
@@ -3411,6 +3680,8 @@ français."#;
 
 const MODULES_EN: &str = r#"SEVERAL FILES
 
+To read and write files from a program: rythme help system.
+
   # geometry.ry
   ## Area of a rectangle.
   fn area(w h) = w * h
@@ -3434,6 +3705,8 @@ Older form: `use "geometry.ry"` (with quotes) gives its definitions directly,
 as `area(2 3)`; prefer `use geometry`."#;
 
 const MODULES_FR: &str = r#"PLUSIEURS FICHIERS
+
+Pour lire et écrire des fichiers depuis un programme : rythme help system.
 
   # geometrie.ry
   ## Aire d'un rectangle.
@@ -4146,7 +4419,8 @@ Wrong:   "adult: " + true
 Right:   "adult: {true}"          (insert the value in the text)
 
 Only `+` joins a text and a number, into a text: "age: " + 36 is "age: 36",
-and "1" + 1 is "11".
+and "1" + 1 is "11". So "Total: " + a + b glues a, then b: to add them
+first, write "Total: {a + b}".
 
 Conditions must be true or false:
 Wrong:   if len(list) then ... else ...
@@ -4166,7 +4440,8 @@ Faux :   "majeur : " + true
 Juste :  "majeur : {true}"        (insérer la valeur dans le texte)
 
 Seul `+` assemble un texte et un nombre, en un texte : "âge : " + 36 donne
-"âge : 36", et "1" + 1 donne "11".
+"âge : 36", et "1" + 1 donne "11". Ainsi "Total : " + a + b colle a, puis b :
+pour les additionner d'abord, écrivez "Total : {a + b}".
 
 Les conditions doivent être true ou false :
 Faux :   if len(liste) then ... else ...
@@ -4300,6 +4575,12 @@ Wrong:   score = 0
 Right:   fn hit(score) = score + 1
          score = hit(score)
 
+A function keeps nothing from one call to the next: a counter stays in the
+code that calls it.
+  fn next(n) = n + 1
+  n = next(0)
+  n = next(n)                    # 2
+
 A loop is not a function: `for` and `while` do change the names of the code
 they are in.
   total = 0
@@ -4331,6 +4612,12 @@ Faux :   compte = 0
          end
 Juste :  fn toucher(compte) = compte + 1
          compte = toucher(compte)
+
+Une fonction ne garde rien d'un appel à l'autre : un compteur reste dans le
+code qui l'appelle.
+  fn suivant(n) = n + 1
+  n = suivant(0)
+  n = suivant(n)                 # 2
 
 Une boucle n'est pas une fonction : `for` et `while` changent bien les noms
 du code où elles se trouvent.

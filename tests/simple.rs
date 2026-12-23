@@ -153,6 +153,19 @@ fn the_course_corrects_what_is_typed() {
     assert!(out.contains("2\n✓"), "{out}");
     let out = play("12 + 1\nq\n", 6);
     assert!(out.contains("Nothing is shown"), "{out}");
+    // The first line typed is line 1, and what is given comes before.
+    let out = play("Zoe\nq\n", 1);
+    assert!(out.contains("--> <learn>:1:1\n") && out.contains("\n1 | Zoe\n"), "{out}");
+    let out = play("print(prize * 3)\nq\n", 3);
+    assert!(out.contains("--> <learn>:2:7\n"), "{out}");
+    // `...` is explained, once.
+    let note = "(this is not finished: go on, or type [Enter] alone to try it as it is)\n... ";
+    let out = play("if n > 5 then\nprint(\"big\")\nend\nfor x in xs do\n\nq\n", 6);
+    assert_eq!(out.matches(note).count(), 1, "{out}");
+    assert!(!play("print(\"Bob\")\nq\n", 1).contains(note));
+    // A quote is missing: said at once, instead of waiting for the end of the text.
+    let out = play("print(\"Zoe)\nprint(\"Zoe\")\nq\n", 1);
+    assert!(out.contains("this text is never closed") && !out.contains(note) && out.contains("Zoe\n✓"), "{out}");
     // A loop that never ends is stopped, and the lesson goes on.
     let out = play("while n < 100 do print(n)\nwhile n < 100 do n *= 2\nprint(n)\nq\n", 9);
     assert!(out.contains("or repeat a `while`, forever?") && out.len() < 5000 && out.contains("128\n✓"), "{out}");
@@ -162,6 +175,16 @@ fn the_course_corrects_what_is_typed() {
 fn rythme_learn_prints_the_course_without_a_terminal() {
     let r = rythme(&["learn"]);
     assert!(r.code == 0 && r.stdout.contains("── 1/14 · Show something ──") && r.stdout.contains("print(12 * 12)"), "{}", r.stdout);
+    assert!(r.stdout.contains("name = input(\"Your name? \")") && r.stdout.contains("age = int(input(\"Your age? \"))"), "{}", r.stdout);
+    let r = common::rythme_lang("fr", &["learn"]);
+    assert!(
+        r.stdout.contains("# 10, puis 20") && r.stdout.contains("prix = 5") && r.stdout.contains("affichez 3 fois `prix`"),
+        "{}",
+        r.stdout
+    );
+    for word in ["price", "marks", "lives", "Hello", "then 20", "small", "people"] {
+        assert!(!r.stdout.contains(word), "{word}: {}", r.stdout);
+    }
     let r = rythme(&["learn", "14"]);
     assert!(!r.stdout.contains("── 1/14") && r.stdout.contains("── 14/14"), "{}", r.stdout);
     let r = rythme(&["learn", "99"]);

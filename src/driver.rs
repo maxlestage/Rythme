@@ -685,7 +685,11 @@ pub fn find_use(u: &Use, base: &Path) -> Result<PathBuf, Box<Diagnostic>> {
             format!("use \"{folder}{f}\"")
         }
     };
-    if let Some(best) = suggest::closest(&wanted, files.iter().map(|s| s.as_str())) {
+    // `use csv`: a library elsewhere, functions of the language here.
+    let library = suggest::library_hint(shown).filter(|_| u.short);
+    if let Some(h) = library {
+        d = d.help(h);
+    } else if let Some(best) = suggest::closest(&wanted, files.iter().map(|s| s.as_str())) {
         let best = written(&best);
         d = d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?"));
     } else if !files.is_empty() {
