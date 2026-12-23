@@ -113,16 +113,6 @@ program that runs gives another result.
   to read a number, and how to write a price (`text(x 2)`). `rythme help`
   finds everyday words (file, loop, json, boucle, fonction...).
 
-### Tools
-
-- `rythme run -- ARGS...` gives arguments to the program of a project.
-- `--lang CODE` and `--no-color` are accepted after the command too.
-- `rythme check` on several files shows a problem of a shared file once.
-- In the interactive mode, `use geo` typed again reads geo.ry again when it
-  changed.
-- `xs = set_at(xs i x)` and `xs = update_at(xs i f)` in a loop no longer copy
-  the whole list at each turn when nothing else uses it.
-
 ### What changes for a program of 3.x
 
 - **A block that reused a name of the function around it now changes it.**
@@ -150,6 +140,13 @@ program that runs gives another result.
 
 ### Tools
 
+- `rythme run -- ARGS...` gives arguments to the program of a project.
+- `--lang CODE` and `--no-color` are accepted after the command too.
+- `rythme check` on several files shows a problem of a shared file once.
+- In the interactive mode, `use geo` typed again reads geo.ry again when it
+  changed.
+- `xs = set_at(xs i x)` and `xs = update_at(xs i f)` in a loop no longer copy
+  the whole list at each turn when nothing else uses it.
 - **The checker** knows the new forms: a `while` whose condition is not
   true or false, `return` outside a function (E016), a line whose result is
   lost when a name should receive it (W008 now proposes `xs = push(xs 4)`).
