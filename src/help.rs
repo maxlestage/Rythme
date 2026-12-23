@@ -89,7 +89,7 @@ pub const TOPICS: &[(&str, &[&str])] = &[
     ),
     ("syntax", &["syntaxe", "sintaxis", "sintaxe", "语法", "sintassi", "構文"]),
     ("functions", &["fonctions", "fn", "funciones", "funktionen", "funcoes", "funções", "函数", "funzioni", "関数"]),
-    ("lists", &["listes", "list", "liste", "listas", "listen", "列表", "lista", "リスト"]),
+    ("lists", &["listes", "list", "liste", "listas", "listen", "列表", "lista", "リスト", "comprehension", "compréhension"]),
     ("text", &["texte", "texts", "textes", "string", "texto", "textos", "文本", "testo", "testi", "テキスト", "文字列"]),
     (
         "records",
@@ -886,8 +886,8 @@ const KEYWORD_DOCS: &[(&str, &str, &str, &str, &str)] = &[
     ),
     (
         "in",
-        "In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other.",
-        "Dans une boucle `for`, sépare les noms de ce que la boucle parcourt : `for x in liste do ... end`. Ailleurs, `in` est un nom comme un autre.",
+        "In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other: to know if a list, a text or a dict contains a value, write `contains(xs x)`.",
+        "Dans une boucle `for`, sépare les noms de ce que la boucle parcourt : `for x in liste do ... end`. Ailleurs, `in` est un nom comme un autre : pour savoir si une liste, un texte ou un dictionnaire contient une valeur, écrivez `contains(xs x)`.",
         "for [i x] in enumerate([\"a\" \"b\"]) do\n  print(\"{i}: {x}\")\nend",
         "lists",
     ),
@@ -1688,6 +1688,7 @@ Numbers
   float(2)                       # 2.0
   parse_int("42")                # Ok(42), or Err(why) if it is not a number
   round(2.567 2)                 # 2.57
+  45.50                          # a decimal number: a point, never a comma
 
 Texts
   len("hello")                   # 5
@@ -1742,6 +1743,7 @@ Nombres
   float(2)                       # 2.0
   parse_int("42")                # Ok(42), ou Err(pourquoi) si ce n'est pas un nombre
   round(2.567 2)                 # 2.57
+  45.50                          # un nombre décimal : un point, jamais une virgule
 
 Textes
   len("bonjour")                 # 7
@@ -5153,6 +5155,46 @@ Juste :  y = x - 1
          print([f(2)])
          total = sum([a - b, c])"#,
         ),
+        "W013" => (
+            r#"W013 — A line outside the `else`
+
+On several lines, `end` closes an `if`. Without it, each branch holds one
+expression: a second line under the `else` is not part of it, and runs in
+every case, even when the condition is true.
+
+Wrong:   if age >= 18 then
+           print("adult")
+         else
+           print("minor")
+           print("no entry")      # W013: also shown to adults
+Right:   if age >= 18 then
+           print("adult")
+         else
+           print("minor")
+           print("no entry")
+         end
+
+If the line does come after the `if`, align it with the `if`."#,
+            r#"W013 — Une ligne en dehors du `else`
+
+Sur plusieurs lignes, `end` ferme un `if`. Sans lui, chaque branche tient en
+une expression : une deuxième ligne sous le `else` n'en fait pas partie, et
+s'exécute dans tous les cas, même quand la condition est vraie.
+
+Faux :   if age >= 18 then
+           print("majeur")
+         else
+           print("mineur")
+           print("entrée interdite")   # W013 : affiché aussi aux majeurs
+Juste :  if age >= 18 then
+           print("majeur")
+         else
+           print("mineur")
+           print("entrée interdite")
+         end
+
+Si la ligne vient bien après le `if`, alignez-la avec le `if`."#,
+        ),
         _ => return None,
     })
 }
@@ -5176,5 +5218,5 @@ pub fn fixed_texts() -> Vec<&'static str> {
 pub const CODES: &[&str] = &[
     "E001", "E002", "E003", "E004", "E005", "E006", "E007", "E008", "E009", "E010", "E011", "E012", "E013", "E014", "E015", "E016", "E017",
     "E018", "E019", "E020", "E021", "E022", "E023", "E024", "E025", "E026", "E027", "E028", "W001", "W002", "W003", "W004", "W005", "W006",
-    "W007", "W008", "W009", "W010", "W011", "W012",
+    "W007", "W008", "W009", "W010", "W011", "W012", "W013",
 ];

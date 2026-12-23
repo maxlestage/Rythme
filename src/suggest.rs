@@ -432,7 +432,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "values never change in Rythme: build a new value instead",
             "les valeurs ne changent jamais en Rythme : construisez une nouvelle valeur à la place"
         ),
-        _ => return None,
+        // `print(1 in xs)`.
+        _ => return crate::mistakes::word_hint(name),
     })
 }
 
@@ -462,6 +463,10 @@ pub fn foreign_keyword_hint(word: &str) -> Option<String> {
         "class" => t!(
             "Rythme has no classes. Describe your data with `type`:\n  type Shape = Circle(radius) | Square(side)\nor use a record: {{name: \"Ada\", age: 36}}",
             "Rythme n'a pas de classes. Décrivez vos données avec `type` :\n  type Forme = Cercle(rayon) | Carre(cote)\nou utilisez un enregistrement : {{nom: \"Ada\", age: 36}}"
+        ),
+        "struct" => t!(
+            "describe your data with `type`: `type Point = Point(x y)`, or write a record: `{{x: 1 y: 2}}`",
+            "décrivez vos données avec `type` : `type Point = Point(x y)`, ou écrivez un enregistrement : `{{x: 1 y: 2}}`"
         ),
         "elif" | "elsif" => t!("write `else if`", "écrivez `else if`"),
         "switch" => t!(

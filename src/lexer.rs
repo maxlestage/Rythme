@@ -570,6 +570,13 @@ impl<'a> Lexer<'a> {
             '→' => instead("->"),
             // Full-width forms of `,` `(` `)`..., typed with an Asian keyboard layout.
             '\u{ff01}'..='\u{ff5e}' => instead(&char::from_u32(c as u32 - 0xfee0).unwrap_or(c).to_string()),
+            '€' | '£' | '¥' => d.help(money_help(c)),
+            // `$45`, but not `$name`.
+            '$' if self.src[start + 1..].starts_with(|c: char| c.is_ascii_digit())
+                || self.src[..start].trim_end().ends_with(|c: char| c.is_ascii_digit()) =>
+            {
+                d.help(money_help(c))
+            }
             '$' => d.help(t!(
                 "to insert a value in a text, use braces: \"total: {{x}}\"",
                 "pour insérer une valeur dans un texte, utilisez des accolades : \"total : {{x}}\""
@@ -936,6 +943,14 @@ pub fn symbol_text(tok: &Tok) -> &'static str {
         Tok::Bang => "!",
         _ => "?",
     }
+}
+
+/// `45 €`: a number and its unit.
+fn money_help(sign: char) -> String {
+    t!(
+        "write the number alone, and put `{sign}` in a text to show it: `\"{{price}} {sign}\"`",
+        "écrivez le nombre seul, et mettez `{sign}` dans un texte pour l'afficher : `\"{{prix}} {sign}\"`"
+    )
 }
 
 /// Help for a keyword borrowed from another language.

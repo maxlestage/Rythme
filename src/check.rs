@@ -22,6 +22,7 @@ use crate::value::{Record, Value};
 
 mod annot;
 mod assign;
+mod indent;
 mod needs;
 
 pub use assign::{changed_values, code_changes, fn_changes, gives_values};
@@ -877,6 +878,9 @@ impl<'a> Checker<'a> {
         self.needs.reporting = true;
         self.check_written_types(items);
         for (i, item) in items.iter().enumerate() {
+            if let (Item::Stmt(s), Some(Item::Stmt(next))) = (item, items.get(i + 1)) {
+                self.outside_else(s, indent::start_of(next));
+            }
             if let Item::Stmt(Stmt::Expr(e)) = item {
                 if Some(i) != last_expr && !has_effect(e, &|name| self.may_call(name), &self.assigned.sites) {
                     self.nothing_done(e);
@@ -1203,10 +1207,12 @@ impl<'a> Checker<'a> {
                     Diagnostic::error("E011", t!("`{s}` appears twice in this pattern", "`{s}` apparaît deux fois dans ce motif"))
                         .at(*sp)
                         .secondary(*prev, t!("first here", "une première fois ici"))
-                        .help(t!(
-                            "use two different names, then compare them with `==` in a condition: `[a, b] if a == b -> ...`",
-                            "utilisez deux noms différents, puis comparez-les avec `==` dans une condition : `[a, b] if a == b -> ...`"
-                        )),
+                        .help(crate::mistakes::repeated_type(*s).unwrap_or_else(|| {
+                            t!(
+                                "use two different names, then compare them with `==` in a condition: `[a, b] if a == b -> ...`",
+                                "utilisez deux noms différents, puis comparez-les avec `==` dans une condition : `[a, b] if a == b -> ...`"
+                            )
+                        })),
                 );
                 ok.push(false);
             } else {
@@ -1755,6 +1761,9 @@ impl<'a> Checker<'a> {
         let mut last = Ty::Unit;
         let mut stops = false;
         for (i, s) in stmts.iter().enumerate() {
+            if let Some(next) = stmts.get(i + 1) {
+                self.outside_else(s, indent::start_of(next));
+            }
             match s {
                 Stmt::Let(p, e) => {
                     last = Ty::Unit;

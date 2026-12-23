@@ -86,7 +86,7 @@
       "type": "object",
       "required": ["code", "severity", "message", "file", "range", "label", "labels", "notes", "help", "fixes", "trace", "explain"],
       "properties": {
-        "code": { "type": ["string", "null"], "pattern": "^[EW][0-9]{3}$", "description": "E001...E027 (errors), W001...W012 (warnings): stable. `rythme explain CODE`." },
+        "code": { "type": ["string", "null"], "pattern": "^[EW][0-9]{3}$", "description": "E001...E027 (errors), W001...W013 (warnings): stable. `rythme explain CODE`." },
         "severity": { "enum": ["error", "warning"] },
         "message": { "type": "string" },
         "file": { "type": ["string", "null"] },
