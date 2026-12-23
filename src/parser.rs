@@ -1421,6 +1421,16 @@ impl Parser {
                             }
                         }
                         let old = old.unwrap_or_else(|| "person".into());
+                        // A type of the program has this field: a value of this type is not a record.
+                        if let Some((ctor, fields)) = self.constructor_with(&name) {
+                            let args: Vec<String> =
+                                fields.iter().map(|f| if **f == *name { new.clone() } else { format!("{old}.{f}") }).collect();
+                            let args = args.join(" ");
+                            d = d.help(t!(
+                                "if `{old}` was made with `{ctor}(...)`, build it again:\n  {old} = {ctor}({args})",
+                                "si `{old}` a été construit avec `{ctor}(...)`, construisez-le à nouveau :\n  {old} = {ctor}({args})"
+                            ));
+                        }
                         d.help(t!(
                             "a record is not changed in place: give its name a new record, the same with another `{name}`:\n  {old} = {{..{old} {name}: {new}}}",
                             "un enregistrement ne se change pas sur place : donnez à son nom un nouvel enregistrement, le même avec un autre `{name}` :\n  {old} = {{..{old} {name}: {new}}}"
@@ -1465,6 +1475,47 @@ impl Parser {
             }
         };
         Ok(Pattern::new(kind, span))
+    }
+
+    /// The first constructor written in this file (`type Item = Item(name qty)`)
+    /// that has the field `name`, with its fields.
+    fn constructor_with(&self, name: &str) -> Option<(Sym, Vec<Rc<str>>)> {
+        let toks: Vec<&Tok> = self.toks.iter().map(|t| &t.tok).filter(|t| !matches!(t, Tok::Newline | Tok::Comma)).collect();
+        for start in toks.iter().enumerate().filter(|(_, t)| matches!(t, Tok::Type)).map(|(i, _)| i) {
+            // The variants, after `=` and each `|`.
+            let mut i = start + 1 + toks[start..].iter().position(|t| matches!(t, Tok::Eq))?;
+            loop {
+                i += usize::from(matches!(toks.get(i), Some(Tok::Bar)));
+                let Some(Tok::Ctor(ctor)) = toks.get(i) else { break };
+                i += 1;
+                if matches!(toks.get(i), Some(Tok::LParen)) {
+                    let mut depth = 0;
+                    let (mut names, mut typed) = (Vec::new(), Vec::new());
+                    while let Some(t) = toks.get(i) {
+                        match t {
+                            Tok::LParen => depth += 1,
+                            Tok::RParen => depth -= 1,
+                            // `Item(name: Text qty: Int)`: the types are not fields.
+                            Tok::Ident(s) if depth == 1 && matches!(toks.get(i + 1), Some(Tok::Colon)) => typed.push(s.name()),
+                            Tok::Ident(s) if depth == 1 => names.push(s.name()),
+                            _ => {}
+                        }
+                        i += 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    let fields = if typed.is_empty() { names } else { typed };
+                    if fields.iter().any(|f| **f == *name) {
+                        return Some((*ctor, fields));
+                    }
+                }
+                if !matches!(toks.get(i), Some(Tok::Bar)) {
+                    break;
+                }
+            }
+        }
+        None
     }
 
     fn block(&mut self, opener: Span, what: &str) -> Fallible<Vec<Stmt>> {
@@ -2236,6 +2287,15 @@ impl Parser {
         if matches!(self.peek_cont(), Tok::DotDot) && !self.splits() {
             self.take_cont();
             self.skip_newlines();
+            // Rust's `0..=9`, Swift's and Ruby's ranges without their end.
+            if matches!(self.raw(), Tok::Lt | Tok::Eq) {
+                let mut d = self.unexpected(t!("an expression", "une expression"));
+                d.helps.push(t!(
+                    "`a..b` includes `b`: `0..2` is `[0 1 2]`; to stop before `n`, write `0..n - 1`",
+                    "`a..b` comprend `b` : `0..2` donne `[0 1 2]` ; pour s'arrêter avant `n`, écrivez `0..n - 1`"
+                ));
+                return Err(d);
+            }
             let r = self.add_expr()?;
             let span = l.span.to(r.span);
             return Ok(Expr::new(ExprKind::Range(Box::new(l), Box::new(r)), span));
@@ -2704,6 +2764,16 @@ impl Parser {
         }
         let t = self.advance();
         let Some(key) = field_key(&t.tok) else {
+            // `{1: "a"}`: a dict, for Python.
+            if matches!(t.tok, Tok::Int(_) | Tok::Float(_) | Tok::Minus) {
+                let mut d = self.unexpected_token(&t, t!("a field name", "un nom de champ"));
+                let key = written(t.span).filter(|_| matches!(self.raw(), Tok::Colon)).unwrap_or_else(|| "1".into());
+                d.helps.push(t!(
+                    "the fields of a record are names; for any other key, use a dict: `dict([[{key} \"a\"]])`",
+                    "les champs d'un enregistrement sont des noms ; pour toute autre clé, utilisez un dictionnaire : `dict([[{key} \"a\"]])`"
+                ));
+                return Err(d);
+            }
             let mut d = self.unexpected_token(&t, t!("a field name", "un nom de champ"));
             d.helps.push(t!(
                 "a record is written `{{name: \"Ada\", age: 36}}`; for a block of code, use `do ... end`",

@@ -28,8 +28,10 @@ pub mod help;
 // The package index: finding and sharing packages by name (`rythme search`, `add`, `publish`).
 pub mod index;
 pub mod interp;
+// Helps for a value of the wrong kind, the same before running (`check`) and while running.
 pub mod io;
 pub mod javascript;
+pub mod kinds;
 // The course reads the terminal, line by line, as the interactive mode does.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod learn;

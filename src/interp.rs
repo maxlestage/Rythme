@@ -15,6 +15,7 @@ use crate::bigint::{self, BigInt};
 use crate::builtins::{Builtin, Outside as Kind, BUILTINS};
 use crate::compile::{self, Pat, Scope};
 use crate::diagnostic::{Diagnostic, Fallible};
+use crate::kinds::{self, Held};
 use crate::source::Span;
 use crate::suggest;
 use crate::symbol::{Sym, SymMap};
@@ -1161,9 +1162,10 @@ pub(crate) fn unary(op: UnOp, v: &Value, span: Span, operand: Span) -> Fallible<
         (UnOp::Neg, Value::Float(f)) => Ok(Value::Float(-f)),
         (UnOp::Not, Value::Bool(b)) => Ok(Value::Bool(!b)),
         (UnOp::Neg, other) => {
-            Err(Diagnostic::error("E005", t!("cannot use `-` on {}", "impossible d'utiliser `-` sur {}", other.describe()))
-                .at(span)
-                .boxed())
+            let mut d =
+                Diagnostic::error("E005", t!("cannot use `-` on {}", "impossible d'utiliser `-` sur {}", other.describe())).at(span);
+            d.helps.extend(Held::of_value(other, kinds::written(operand)).map(|h| h.help(crate::types::INT)));
+            Err(d.boxed())
         }
         (UnOp::Not, other) => Err(condition_error(other, operand)),
     }
@@ -1329,9 +1331,15 @@ pub(crate) fn question_outside(span: Span) -> Box<Diagnostic> {
 
 pub(crate) fn spread_error(v: &Value, span: Span, list: bool) -> Box<Diagnostic> {
     let what = if list { t!("a list", "une liste") } else { t!("a record", "un enregistrement") };
-    Diagnostic::error("E005", t!("`..` expects {what} here, but got {}", "`..` attend {what} ici, mais a reçu {}", v.describe()))
-        .at(span)
-        .boxed()
+    let mut d =
+        Diagnostic::error("E005", t!("`..` expects {what} here, but got {}", "`..` attend {what} ici, mais a reçu {}", v.describe()))
+            .at(span);
+    if let Some(held) = Held::of_value(v, None) {
+        d = d.help(held.help(if list { crate::types::LIST } else { 0 }));
+    } else if let (Some(help), false) = (kinds::build_again_value(v), list) {
+        d = d.help(help);
+    }
+    d.boxed()
 }
 
 pub fn truth(v: &Value, span: Span) -> Fallible<bool> {
@@ -1417,32 +1425,74 @@ fn op_error(op: BinOp, l: &Value, r: &Value, span: Span) -> Box<Diagnostic> {
     let is_list = |v: &Value| matches!(v, Value::List(_));
     let is_num = |v: &Value| matches!(v, Value::Int(_) | Value::Big(_) | Value::Float(_));
     let is_dict_or_set = |v: &Value| matches!(v, Value::Dict(_) | Value::Set(_));
+    let (ln, rn) = kinds::operands(span);
+    let held = Held::of_value(l, ln.clone()).or_else(|| Held::of_value(r, rn.clone()));
+    let dates = kinds::date_value(l).zip(kinds::date_value(r));
     if let Some(note) = l.homonym_types(r) {
         d = d.note(note);
+    } else if let Some(held) = held {
+        let other = if matches!(l, Value::Variant(_)) { r } else { l };
+        d = d.help(held.help(crate::types::kind_of(other)));
+    } else if let Some(help) = dates.and_then(|(a, b)| kinds::dates(op, ln.clone(), rn, a || b)) {
+        d = d.help(help);
+    } else if op == BinOp::Add && is_list(l) && is_text(r) {
+        d = d.help(add_to_list(ln.filter(|_| kinds::changes_name(span)), kinds::added(span)));
+        // `print(names + "!")`.
+        if !kinds::changes_name(span) {
+            d = d.help(value_in_text());
+        }
+    } else if op == BinOp::Mul && is_text(l) && is_num(r) && !kinds::after_text(span) {
+        d = d.help(convert_first()).help(repeat());
     } else if matches!(op, BinOp::Add | BinOp::Sub) && is_dict_or_set(l) && is_dict_or_set(r) {
         d = d.help(t!(
             "to join two sets or two dicts, use `union(a b)`; to take one away from the other, `difference(a b)`",
             "pour réunir deux ensembles ou deux dictionnaires, utilisez `union(a b)` ; pour retirer l'un de l'autre, `difference(a b)`"
         ));
     } else if op == BinOp::Add && (is_text(l) || is_text(r)) {
-        d = d.help(t!(
-            "to build a text with a value inside, use braces: \"total: {{x}}\"\nor convert the value first: text(x)",
-            "pour construire un texte contenant une valeur, utilisez des accolades : \"total : {{x}}\"\nou convertissez d'abord la valeur : text(x)"
-        ));
+        d = d.help(value_in_text());
     } else if op == BinOp::Add && (is_list(l) || is_list(r)) {
-        d = d.help(t!(
-            "to add one element to a list, use `push(list x)` or `[..list x]`",
-            "pour ajouter un élément à une liste, utilisez `push(liste x)` ou `[..liste x]`"
-        ));
+        d = d.help(add_to_list(ln.filter(|_| kinds::changes_name(span)), kinds::added(span)));
     } else if op == BinOp::Mul && (is_text(l) || is_list(l)) && is_num(r) {
-        d = d.help(t!("to repeat a text or a list, use `repeat(x n)`", "pour répéter un texte ou une liste, utilisez `repeat(x n)`"));
+        d = d.help(repeat());
     } else if (is_text(l) && is_num(r)) || (is_num(l) && is_text(r)) {
-        d = d.help(t!(
-            "convert the text to a number first, with `int(t)` or `float(t)`",
-            "convertissez d'abord le texte en nombre, avec `int(t)` ou `float(t)`"
-        ));
+        d = d.help(convert_first());
     }
     d.boxed()
+}
+
+pub(crate) fn value_in_text() -> String {
+    t!(
+        "to build a text with a value inside, use braces: \"total: {{x}}\"\nor convert the value first: text(x)",
+        "pour construire un texte contenant une valeur, utilisez des accolades : \"total : {{x}}\"\nou convertissez d'abord la valeur : text(x)"
+    )
+}
+
+/// `xs + x` where `xs` is a list. `name`: the one that `xs += x` changes.
+pub(crate) fn add_to_list(name: Option<String>, x: Option<String>) -> String {
+    match name {
+        Some(name) => {
+            let x = x.unwrap_or_else(|| "x".into());
+            t!(
+                "to add an element to a list: `{name} = push({name} {x})`",
+                "pour ajouter un élément à une liste : `{name} = push({name} {x})`"
+            )
+        }
+        None => t!(
+            "to add one element to a list, use `push(list x)` or `[..list x]`",
+            "pour ajouter un élément à une liste, utilisez `push(liste x)` ou `[..liste x]`"
+        ),
+    }
+}
+
+pub(crate) fn repeat() -> String {
+    t!("to repeat a text or a list, use `repeat(x n)`", "pour répéter un texte ou une liste, utilisez `repeat(x n)`")
+}
+
+pub(crate) fn convert_first() -> String {
+    t!(
+        "convert the text to a number first, with `int(t)` or `float(t)`",
+        "convertissez d'abord le texte en nombre, avec `int(t)` ou `float(t)`"
+    )
 }
 
 /// Puts a value in a slot, dropping the one it replaces (looked at first:
@@ -1507,7 +1557,8 @@ pub fn binop(op: BinOp, l: &Value, r: &Value, span: Span) -> Fallible<Value> {
                     .boxed());
                 }
                 let mut d = op_error(op, l, r, span);
-                if l.type_name() != r.type_name() {
+                let held = |v| Held::of_value(v, None).is_some();
+                if l.type_name() != r.type_name() && !held(l) && !held(r) {
                     d.helps.push(t!(
                         "only values of the same kind can be compared",
                         "seules des valeurs de même nature peuvent être comparées"
@@ -1704,7 +1755,18 @@ pub(crate) fn range(a: &Value, b: &Value, span: Span) -> Fallible<Value> {
             ),
         )
         .at(span)
-        .help(t!("example: `1..10` is the list of the numbers from 1 to 10", "exemple : `1..10` est la liste des nombres de 1 à 10"))
+        .help(
+            match (a, b) {
+                (Value::Float(_), _) => kinds::whole_number(None, kinds::range_side(span, true)),
+                (_, Value::Float(_)) => kinds::whole_number(None, kinds::range_side(span, false)),
+                _ => Held::of_value(a, kinds::range_side(span, true))
+                    .or_else(|| Held::of_value(b, kinds::range_side(span, false)))
+                    .map(|h| h.help(crate::types::INT)),
+            }
+            .unwrap_or_else(|| {
+                t!("example: `1..10` is the list of the numbers from 1 to 10", "exemple : `1..10` est la liste des nombres de 1 à 10")
+            }),
+        )
         .boxed()),
     }
 }
@@ -1724,6 +1786,10 @@ pub(crate) fn index(o: &Value, i: &Value, span: Span, idx_span: Span) -> Fallibl
         let mut d = Diagnostic::error("E007", t!("index {n} is out of range: {what}", "l'indice {n} est hors limites : {what}"))
             .at(idx_span)
             .label(t!("no element here", "aucun élément ici"));
+        if len > 0 && n.to_string() == len.to_string() {
+            let list = Span { end: idx_span.start.saturating_sub(1).max(span.start), ..span };
+            d.helps.extend(kinds::past_the_end(kinds::written(list).as_deref(), kinds::written(idx_span).as_deref()));
+        }
         if len > 0 {
             d = d.help(t!(
                 "valid indices go from 0 to {} (or -1 for the last element)",
@@ -1824,19 +1890,30 @@ pub(crate) fn index(o: &Value, i: &Value, span: Span, idx_span: Span) -> Fallibl
                 .boxed()
             })
         }
-        (Value::List(_) | Value::Text(_), other) => Err(Diagnostic::error(
-            "E005",
-            t!(
-                "an index must be a whole number (Int), but got {}",
-                "un indice doit être un nombre entier (Int), mais a reçu {}",
-                other.describe()
-            ),
-        )
-        .at(idx_span)
-        .boxed()),
+        (Value::List(_) | Value::Text(_), other) => {
+            let mut d = Diagnostic::error(
+                "E005",
+                t!(
+                    "an index must be a whole number (Int), but got {}",
+                    "un indice doit être un nombre entier (Int), mais a reçu {}",
+                    other.describe()
+                ),
+            )
+            .at(idx_span);
+            if let Value::Float(_) = other {
+                d.helps.extend(kinds::whole_number(None, kinds::written(idx_span)));
+            } else if let Some(held) = Held::of_value(other, kinds::written(idx_span)) {
+                d = d.help(held.help(crate::types::INT));
+            }
+            Err(d.boxed())
+        }
         (other, _) => {
-            Err(Diagnostic::error("E005", t!("cannot use `[...]` on {}", "impossible d'utiliser `[...]` sur {}", other.describe()))
-                .at(span)
+            let list = Span { end: idx_span.start.saturating_sub(1).max(span.start), ..span };
+            let held = Held::of_value(other, kinds::written(list));
+            let mut d = Diagnostic::error("E005", t!("cannot use `[...]` on {}", "impossible d'utiliser `[...]` sur {}", other.describe()))
+                .at(span);
+            d.helps.extend(held.map(|h| h.help(if matches!(i, Value::Int(_)) { crate::types::LIST } else { 0 })));
+            Err(d
                 .help(t!(
                     "`[...]` works on lists, texts, records and dicts",
                     "`[...]` fonctionne sur les listes, les textes, les enregistrements et les dictionnaires"

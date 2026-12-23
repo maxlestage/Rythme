@@ -42,6 +42,7 @@ pub fn note_types(items: &[Item], stored: impl Fn(Sym) -> Sym) {
 }
 
 mod more;
+mod notes;
 mod window;
 
 /// Topic names, in the order of the guided tour, with their aliases in the other languages.
@@ -87,7 +88,7 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "基本",
         ],
     ),
-    ("syntax", &["syntaxe", "sintaxis", "sintaxe", "语法", "sintassi", "構文"]),
+    ("syntax", &["//", "division", "operators", "opérateurs", "operateurs", "syntaxe", "sintaxis", "sintaxe", "语法", "sintassi", "構文"]),
     ("functions", &["fonctions", "fn", "funciones", "funktionen", "funcoes", "funções", "函数", "funzioni", "関数"]),
     ("lists", &["listes", "list", "liste", "listas", "listen", "列表", "lista", "リスト"]),
     ("text", &["texte", "texts", "textes", "string", "texto", "textos", "文本", "testo", "testi", "テキスト", "文字列"]),
@@ -783,6 +784,9 @@ pub fn topic(name: &str) -> Option<String> {
     }
     if let Some(extra) = more::extra(t) {
         text.push_str(&format!("\n\n{extra}"));
+    }
+    if let Some(note) = notes::note(t) {
+        text.push_str(&format!("\n\n{note}"));
     }
     if let Some(b) = builtin {
         // `text` is both a topic and a function: show both.
@@ -4008,7 +4012,11 @@ les lignes qui commencent par `- ` forment une liste."#;
 
 /// Long explanation of an error or warning code.
 pub fn explain(code: &str) -> Option<String> {
-    explanation(code).map(|(en, fr)| pick(en, fr).to_string())
+    let text = explanation(code).map(|(en, fr)| pick(en, fr))?;
+    Some(match notes::note(&code.trim().to_uppercase()) {
+        Some(note) => format!("{text}\n\n{note}"),
+        None => text.to_string(),
+    })
 }
 
 /// The same in a given language, without changing the current one: the website
@@ -5170,6 +5178,7 @@ pub fn fixed_texts() -> Vec<&'static str> {
     texts.extend(builtins::date::MONTHS_EN);
     texts.extend(crate::exercise::fixed_texts());
     texts.extend(more::fixed_texts());
+    texts.extend(notes::fixed_texts());
     texts
 }
 

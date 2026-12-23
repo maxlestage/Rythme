@@ -14,6 +14,7 @@ use std::rc::Rc;
 use crate::ast::*;
 use crate::diagnostic::Diagnostic;
 use crate::interp::{arity_error, Interp};
+use crate::kinds::{self, Held};
 use crate::source::Span;
 use crate::suggest;
 use crate::symbol::{Sym, SymMap};
@@ -2168,7 +2169,7 @@ impl<'a> Checker<'a> {
                         self.may_fail = true;
                     }
                     if t.never(LIST) {
-                        self.spread_error(x, &t, true);
+                        self.spread_error(x, &t, true, None);
                         stops = true;
                     }
                     elem = elem.join(&t.elem());
@@ -2222,7 +2223,12 @@ impl<'a> Checker<'a> {
                             }
                         }
                         t if t.never(RECORD) => {
-                            self.spread_error(x, t, false);
+                            let new: Vec<(String, &Expr)> = items
+                                .iter()
+                                .filter_map(|it| if let RecordItem::Field(k, _, x) = it { Some((k.to_string(), x)) } else { None })
+                                .collect();
+                            let help = self.build_again(t, x, &new);
+                            self.spread_error(x, t, false, help);
                             stops = true;
                         }
                         _ => {
@@ -2241,15 +2247,38 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn spread_error(&mut self, x: &Expr, t: &Ty, list: bool) {
+    fn spread_error(&mut self, x: &Expr, t: &Ty, list: bool, help: Option<String>) {
         let expected = if list { t!("a list", "une liste") } else { t!("a record", "un enregistrement") };
-        self.diags.push(
-            Diagnostic::error(
-                "E005",
-                t!("`..` expects {expected} here, but got {}", "`..` attend {expected} ici, mais a reçu {}", what(Some(x), t)),
-            )
-            .at(x.span),
-        );
+        let mut d = Diagnostic::error(
+            "E005",
+            t!("`..` expects {expected} here, but got {}", "`..` attend {expected} ici, mais a reçu {}", what(Some(x), t)),
+        )
+        .at(x.span);
+        d.helps.extend(help);
+        if let Some(held) = Held::of_type(t, Some(x)) {
+            d = d.help(held.help(if list { LIST } else { 0 }));
+        }
+        self.diags.push(d);
+    }
+
+    /// `{..i qty: 2}` or `put(i "qty" 2)` where `i` is a value of a type of
+    /// the program (see `kinds::build_again`).
+    fn build_again(&self, t: &Ty, old: &Expr, new: &[(String, &Expr)]) -> Option<String> {
+        let Ty::Data(d) = t else { return None };
+        if t.kinds() != DATA {
+            return None;
+        }
+        let ctors: Vec<Sym> = match &d.ctors {
+            Some(cs) => cs.iter().map(|(c, _)| *c).collect(),
+            None => self.types.get(&d.name)?.clone(),
+        };
+        let new: Vec<(String, String)> = new.iter().map(|(k, x)| Some((k.clone(), kinds::written(x.span)?))).collect::<Option<_>>()?;
+        let old = kinds::simple(old);
+        // The first constructor that has these fields.
+        ctors.iter().find_map(|c| {
+            let fields: Vec<String> = self.ctors.get(c)?.fields.iter().map(|f| f.to_string()).collect();
+            kinds::build_again(&d.name.shown().to_string(), &c.shown().to_string(), &fields, old.as_deref(), &new)
+        })
     }
 
     fn call(&mut self, callee: &Expr, args: &[Expr], span: Span) -> Ty {
@@ -2341,6 +2370,10 @@ impl<'a> Checker<'a> {
         };
         if !arity_ok {
             self.arguments_help(&exprs, span);
+            let kinds: Vec<types::Kinds> = tys.iter().map(Ty::kinds).collect();
+            if let (Some(help), Some(d)) = (builtin.and_then(|b| kinds::too_many(b, &exprs, &kinds)), self.diags.last_mut()) {
+                d.helps.insert(0, help);
+            }
         }
         if !arity_ok || fty == Ty::Never || tys.contains(&Ty::Never) {
             return Ty::Never;
@@ -2534,7 +2567,11 @@ impl<'a> Checker<'a> {
         if !never {
             if let Some(Outcome::Wrong { index: 0, expected }) = types::builtin_call("each", &tys) {
                 let shown = what(Some(list), &t);
-                self.diags.push(*crate::builtins::wrong_argument("for", 0, expected, &shown, t.kinds(), list.span));
+                let mut d = crate::builtins::wrong_argument("for", 0, expected, &shown, t.kinds(), list.span);
+                if let Some(held) = Held::of_type(&t, Some(list)) {
+                    held.argument(&mut d, "for", expected.kinds());
+                }
+                self.diags.push(*d);
                 never = true;
             }
         }
@@ -2674,7 +2711,17 @@ impl<'a> Checker<'a> {
             Some(Outcome::Wrong { index, expected }) => {
                 // The error the function stops with, hints included.
                 let (got, shown) = (&tys[index], what(Some(exprs[index]), &tys[index]));
-                self.diags.push(*crate::builtins::wrong_argument(name, index, expected, &shown, got.kinds(), exprs[index].span));
+                let mut d = crate::builtins::wrong_argument(name, index, expected, &shown, got.kinds(), exprs[index].span);
+                if let Some(held) = Held::of_type(got, Some(exprs[index])) {
+                    held.argument(&mut d, name, expected.kinds());
+                } else if let ("put", 0, [old, key, new]) = (name, index, exprs) {
+                    if let ExprKind::Text(k) = &key.kind {
+                        if let Some(help) = self.build_again(got, old, &[(k.to_string(), new)]) {
+                            d.helps.insert(0, help);
+                        }
+                    }
+                }
+                self.diags.push(*d);
                 Ty::Never
             }
         }
@@ -3007,7 +3054,7 @@ impl<'a> Checker<'a> {
                 }
                 None => Ty::Any,
             },
-            Ty::Data(d) => self.data_field(d, name, span),
+            Ty::Data(d) => self.data_field(obj, d, name, span),
             other => {
                 let mut d = Diagnostic::error("E010", t!("{} has no fields", "{} n'a pas de champs", what(Some(obj), other)))
                     .at(span)
@@ -3066,7 +3113,7 @@ impl<'a> Checker<'a> {
     }
 
     /// `value.name` on a value built with a constructor.
-    fn data_field(&mut self, d: &types::DataTy, name: &str, span: Span) -> Ty {
+    fn data_field(&mut self, obj: &Expr, d: &types::DataTy, name: &str, span: Span) -> Ty {
         let ctors: Vec<(Sym, Option<Vec<Ty>>)> = match &d.ctors {
             Some(cs) => cs.iter().map(|(c, fs)| (*c, Some(fs.clone()))).collect(),
             None if self.types_defined_again.contains(&d.name) => return Ty::Any,
@@ -3112,6 +3159,11 @@ impl<'a> Checker<'a> {
             (_, true) => diag.note(t!("the variants of `{tn}` have no fields", "les variantes de `{tn}` n'ont aucun champ")),
             (_, false) => diag.note(t!("their fields are: {}", "leurs champs sont : {}", shown.join(", "))),
         };
+        // `person.name` where `person` is the Option that `find` gave.
+        if let Some(held) = Held::of_type(&Ty::Data(Rc::new(d.clone())), Some(obj)) {
+            self.diags.push(diag.help(held.help(0)));
+            return Ty::Never;
+        }
         self.diags.push(diag.help(t!(
             "a value of type `{tn}` may be another variant: use `match` to handle each case",
             "une valeur du type `{tn}` peut être une autre variante : utilisez `match` pour traiter chaque cas"
@@ -3124,28 +3176,32 @@ impl<'a> Checker<'a> {
             return Ty::Never;
         }
         if ta.never(LIST | TEXT | RECORD | DICT) {
-            self.diags.push(
+            let mut d =
                 Diagnostic::error("E005", t!("cannot use `[...]` on {}", "impossible d'utiliser `[...]` sur {}", what(Some(a), ta)))
-                    .at(e.span)
-                    .help(t!(
-                        "`[...]` works on lists, texts, records and dicts",
-                        "`[...]` fonctionne sur les listes, les textes, les enregistrements et les dictionnaires"
-                    )),
-            );
+                    .at(e.span);
+            d.helps.extend(Held::of_type(ta, Some(a)).map(|h| h.help(if tb.only(INT) { LIST } else { 0 })));
+            self.diags.push(d.help(t!(
+                "`[...]` works on lists, texts, records and dicts",
+                "`[...]` fonctionne sur les listes, les textes, les enregistrements et les dictionnaires"
+            )));
             return Ty::Never;
         }
         if ta.only(LIST | TEXT) && tb.never(INT) {
-            self.diags.push(
-                Diagnostic::error(
-                    "E005",
-                    t!(
-                        "an index must be a whole number (Int), but got {}",
-                        "un indice doit être un nombre entier (Int), mais a reçu {}",
-                        what(Some(b), tb)
-                    ),
-                )
-                .at(b.span),
-            );
+            let mut d = Diagnostic::error(
+                "E005",
+                t!(
+                    "an index must be a whole number (Int), but got {}",
+                    "un indice doit être un nombre entier (Int), mais a reçu {}",
+                    what(Some(b), tb)
+                ),
+            )
+            .at(b.span);
+            if *tb == Ty::Float {
+                d.helps.extend(kinds::whole_number(Some(b), None));
+            } else if let Some(held) = Held::of_type(tb, Some(b)) {
+                d = d.help(held.help(INT));
+            }
+            self.diags.push(d);
             return Ty::Never;
         }
         if ta.only(RECORD) && tb.never(TEXT) {
@@ -3223,7 +3279,16 @@ impl<'a> Checker<'a> {
                 t!("a range needs whole numbers, but got {got}", "un intervalle a besoin de nombres entiers, mais a reçu {got}"),
             )
             .at(e.span)
-            .help(t!("example: `1..10` is the list of the numbers from 1 to 10", "exemple : `1..10` est la liste des nombres de 1 à 10")),
+            .help(
+                if let Some((x, _)) = [(a, ta), (b, tb)].into_iter().find(|(_, t)| **t == Ty::Float) {
+                    kinds::whole_number(Some(x), None)
+                } else {
+                    Held::of_type(ta, Some(a)).or_else(|| Held::of_type(tb, Some(b))).map(|h| h.help(INT))
+                }
+                .unwrap_or_else(|| {
+                    t!("example: `1..10` is the list of the numbers from 1 to 10", "exemple : `1..10` est la liste des nombres de 1 à 10")
+                }),
+            ),
         );
         Ty::Never
     }
@@ -3239,10 +3304,10 @@ impl<'a> Checker<'a> {
                     self.may_fail = true;
                 }
                 if t.never(NUMBER) {
-                    self.diags.push(
-                        Diagnostic::error("E005", t!("cannot use `-` on {}", "impossible d'utiliser `-` sur {}", what(Some(x), t)))
-                            .at(e.span),
-                    );
+                    let mut d = Diagnostic::error("E005", t!("cannot use `-` on {}", "impossible d'utiliser `-` sur {}", what(Some(x), t)))
+                        .at(e.span);
+                    d.helps.extend(Held::of_type(t, Some(x)).map(|h| h.help(INT)));
+                    self.diags.push(d);
                     return Ty::Never;
                 }
                 match t {
@@ -3310,7 +3375,12 @@ impl<'a> Checker<'a> {
                 let left = self.condition(l, &lt);
                 // The right side runs only when needed, but when it runs, it
                 // must be a Bool too, even a call there (a tail call).
-                self.condition(r, &rt);
+                if !self.condition(r, &rt) {
+                    // `r == "Paris" or "paris"`.
+                    if let (Some(help), Some(d)) = (kinds::repeat_comparison(op, l, r), self.diags.last_mut()) {
+                        d.helps = vec![help];
+                    }
+                }
                 if lt == Ty::Never || !left {
                     Ty::Never
                 } else {
@@ -3402,6 +3472,13 @@ impl<'a> Checker<'a> {
             _ => None,
         };
         let task = |t: &Ty| matches!(t, Ty::Data(d) if d.name == Sym::new("Task"));
+        // Nothing says what the other side is, but only a number could go there.
+        let maybe_num = |t: &Ty| num(t) || !t.is_known();
+        let held = Held::of_type(lt, l).map(|h| (h, l, rt)).or_else(|| Held::of_type(rt, r).map(|h| (h, r, lt)));
+        let is_held = held.is_some();
+        let dates = kinds::date_type(lt)
+            .zip(kinds::date_type(rt))
+            .and_then(|(a, b)| kinds::dates(op, l.and_then(kinds::simple), r.and_then(kinds::simple), a || b));
         if task(lt) || task(rt) {
             d = d.help(t!(
                 "this is a task, the call of an `async fn`: write `await` before it to use its result, like `await total(x) + 1`",
@@ -3412,16 +3489,28 @@ impl<'a> Checker<'a> {
                 "`{name} -x` subtracts here; to call `{name}`, write `{name}(-x)`",
                 "`{name} -x` soustrait ici ; pour appeler `{name}`, écrivez `{name}(-x)`"
             ));
+        } else if let Some((held, e, other)) = held {
+            d = d.help(held.help(if other.is_known() { other.kinds() } else { 0 }));
+            d.helps.extend(kinds::first_or_last(e));
+        } else if let Some(help) = dates {
+            d = d.help(help);
+        } else if op == BinOp::Add && list(lt) && text(rt) {
+            let name = l.filter(|l| matches!(l.kind, ExprKind::Var(_)) && kinds::changes_name(at)).and_then(kinds::simple);
+            d = d.help(crate::interp::add_to_list(name, r.and_then(kinds::simple)));
+            // `print(names + "!")`.
+            if !kinds::changes_name(at) {
+                d = d.help(crate::interp::value_in_text());
+                if let (Some(l), Some(r @ Expr { kind: ExprKind::Text(_) | ExprKind::Template(_), .. })) = (l, r) {
+                    d = crate::fix::concat(d, l.span, false, r.span);
+                }
+            }
         } else if matches!(op, BinOp::Add | BinOp::Sub) && dict_or_set(lt) && dict_or_set(rt) {
             d = d.help(t!(
                 "to join two sets or two dicts, use `union(a b)`; to take one away from the other, `difference(a b)`",
                 "pour réunir deux ensembles ou deux dictionnaires, utilisez `union(a b)` ; pour retirer l'un de l'autre, `difference(a b)`"
             ));
         } else if op == BinOp::Add && (text(lt) || text(rt)) {
-            d = d.help(t!(
-                "to build a text with a value inside, use braces: \"total: {{x}}\"\nor convert the value first: text(x)",
-                "pour construire un texte contenant une valeur, utilisez des accolades : \"total : {{x}}\"\nou convertissez d'abord la valeur : text(x)"
-            ));
+            d = d.help(crate::interp::value_in_text());
             if let (Some(l), Some(r)) = (l, r) {
                 let is_text = |e: &Expr| matches!(e.kind, ExprKind::Text(_) | ExprKind::Template(_));
                 if is_text(l) != is_text(r) {
@@ -3434,19 +3523,18 @@ impl<'a> Checker<'a> {
                 d = crate::fix::percent(d, l.span, r.span);
             }
         } else if op == BinOp::Add && (list(lt) || list(rt)) {
-            d = d.help(t!(
-                "to add one element to a list, use `push(list x)` or `[..list x]`",
-                "pour ajouter un élément à une liste, utilisez `push(liste x)` ou `[..liste x]`"
-            ));
-        } else if op == BinOp::Mul && (text(lt) || list(lt)) && num(rt) {
-            d = d.help(t!("to repeat a text or a list, use `repeat(x n)`", "pour répéter un texte ou une liste, utilisez `repeat(x n)`"));
-        } else if (text(lt) && num(rt)) || (num(lt) && text(rt)) {
-            d = d.help(t!(
-                "convert the text to a number first, with `int(t)` or `float(t)`",
-                "convertissez d'abord le texte en nombre, avec `int(t)` ou `float(t)`"
-            ));
+            let name = l.filter(|l| matches!(l.kind, ExprKind::Var(_)) && kinds::changes_name(at)).and_then(kinds::simple);
+            d = d.help(crate::interp::add_to_list(name, r.and_then(kinds::simple)));
+        } else if op == BinOp::Mul && (text(lt) || list(lt)) && maybe_num(rt) {
+            // A name most often holds what `input` gave: a number to convert.
+            if text(lt) && !l.is_some_and(|l| matches!(l.kind, ExprKind::Text(_) | ExprKind::Template(_))) {
+                d = d.help(crate::interp::convert_first());
+            }
+            d = d.help(crate::interp::repeat());
+        } else if (text(lt) && maybe_num(rt)) || (maybe_num(lt) && text(rt)) {
+            d = d.help(crate::interp::convert_first());
         }
-        if matches!(op, BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge) && lt.is_known() && rt.is_known() && ln != rn {
+        if !is_held && matches!(op, BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge) && lt.is_known() && rt.is_known() && ln != rn {
             d = d.help(t!("only values of the same kind can be compared", "seules des valeurs de même nature peuvent être comparées"));
         }
         self.diags.push(d);

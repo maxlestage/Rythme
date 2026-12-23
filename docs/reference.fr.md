@@ -4806,6 +4806,7 @@ erreur[E017]: `input` a atteint la fin de l'entrée
   |       ^^^^^^^ plus aucune ligne à lire
   |
   = note: la saisie au clavier a été fermée (Ctrl-D), ou le texte envoyé au programme est terminé
+  = aide: pour lire toutes les lignes jusqu'à la fin, utilisez `input_lines()` : elle donne `Ok(liste des lignes)`
   = en savoir plus : `rythme explain E017`
 ```
 

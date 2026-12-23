@@ -748,7 +748,7 @@ pub static BUILTINS: &[Builtin] = &[
     b!("get", "get(x key)", 2, 2, Lists, get,
        "The element at a position of a list or text, the field of a record, or the value of a key of a dict, as an Option (never an error). Negative positions count from the end.",
        "L'élément à une position d'une liste ou d'un texte, le champ d'un enregistrement, ou la valeur d'une clé d'un dictionnaire, sous forme d'Option (jamais d'erreur). Les positions négatives comptent depuis la fin.",
-       "get([7 8] 5)             # None\nget({a: 1} \"a\")           # Some(1)\nget(dict([[1 \"one\"]]) 1)   # Some(\"one\")"),
+       "get([7 8] 5)             # None\nget({a: 1} \"a\")           # Some(1)\nget(dict([[1 \"one\"]]) 1)   # Some(\"one\")\nunwrap_or(get({a: 1} \"b\") 0)   # 0"),
     b!("push", "push(list x)", 2, 2, Lists, push,
        "A new list with x added at the end; or a new set with x added.",
        "Une nouvelle liste avec x ajouté à la fin ; ou un nouvel ensemble avec x ajouté.",
@@ -1777,13 +1777,18 @@ pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: K
     let pos = i + 1;
     // `for x in 5 do ... end`, made with `each` (see `FOR`).
     let mut d = if f == "for" {
-        Diagnostic::error("E005", t!("`for` goes through {expected}, but got {got}", "`for` parcourt {expected}, mais a reçu {got}"))
-            .at(span)
-            .label(t!("not a list", "pas une liste"))
-            .help(t!(
+        let mut d =
+            Diagnostic::error("E005", t!("`for` goes through {expected}, but got {got}", "`for` parcourt {expected}, mais a reçu {got}"))
+                .at(span)
+                .label(t!("not a list", "pas une liste"));
+        // How a loop is written: not the question for a record, which has its own help below.
+        if kinds != RECORD {
+            d = d.help(t!(
                 "a loop is written `for x in list do ... end`; `for i in 1..5 do ... end` counts from 1 to 5",
                 "une boucle s'écrit `for x in liste do ... end` ; `for i in 1..5 do ... end` compte de 1 à 5"
-            ))
+            ));
+        }
+        d
     } else {
         Diagnostic::error(
             "E005",
@@ -1809,6 +1814,9 @@ pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: K
                 "a record is not a list: `entries(record)`, `keys(record)` or `values(record)` give one",
                 "un enregistrement n'est pas une liste : `entries(enreg)`, `keys(enreg)` ou `values(enreg)` en donnent une"
             ));
+            if f == "for" {
+                d = d.help(crate::kinds::record_or_dict());
+            }
         }
     }
     // How to get a list out of a dictionary or a set.
@@ -1879,7 +1887,15 @@ pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: K
 }
 
 fn wrong(f: &str, i: usize, expected: Expected, got: &Value, span: Span) -> Box<Diagnostic> {
-    wrong_argument(f, i, expected, &got.describe(), types::kind_of(got), span)
+    let mut d = wrong_argument(f, i, expected, &got.describe(), types::kind_of(got), span);
+    // What a loop goes through is written at `span`; for another function, `span` is the whole call.
+    let x = if f == "for" { crate::kinds::written(span) } else { None };
+    if let Some(held) = crate::kinds::Held::of_value(got, x) {
+        held.argument(&mut d, f, expected.kinds());
+    } else if let (Some(help), "put", 0) = (crate::kinds::build_again_value(got), f, i) {
+        d.helps.insert(0, help);
+    }
+    d
 }
 
 /// The error for a `for` loop with a number of names that does not fit what
@@ -2115,9 +2131,12 @@ fn out_of_range(n: i64, len: usize, last: Option<usize>, span: Span) -> Box<Diag
     } else {
         t!("the list has {len} element(s)", "la liste a {len} élément(s)")
     };
-    let d = Diagnostic::error("E007", t!("position {n} is out of range: {what}", "la position {n} est hors limites : {what}"))
+    let mut d = Diagnostic::error("E007", t!("position {n} is out of range: {what}", "la position {n} est hors limites : {what}"))
         .at(span)
         .label(t!("no element here", "aucun élément ici"));
+    if len > 0 && n == len as i64 {
+        d.helps.extend(crate::kinds::past_the_end_of_call(span));
+    }
     match last {
         Some(last) => d
             .help(t!(
@@ -2335,6 +2354,10 @@ fn input(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
             .note(t!(
                 "the keyboard input was closed (Ctrl-D), or the text sent to the program has ended",
                 "la saisie au clavier a été fermée (Ctrl-D), ou le texte envoyé au programme est terminé"
+            ))
+            .help(t!(
+                "to read every line until the end, use `input_lines()`: it gives `Ok(list of lines)`",
+                "pour lire toutes les lignes jusqu'à la fin, utilisez `input_lines()` : elle donne `Ok(liste des lignes)`"
             ))
             .boxed());
     }
@@ -2600,12 +2623,13 @@ fn extreme(a: &[Value], name: &str, want: Ordering, span: Span) -> Fallible<Valu
             Some(o) if o == want => best = v,
             Some(_) => {}
             None => {
-                return Err(Diagnostic::error(
+                let mut d = Diagnostic::error(
                     "E005",
                     t!("`{name}` cannot compare {} and {}", "`{name}` ne peut pas comparer {} et {}", v.describe(), best.describe()),
                 )
-                .at(span)
-                .boxed())
+                .at(span);
+                d.helps.extend(crate::kinds::sort_key(name, &v, &best));
+                return Err(d.boxed());
             }
         }
     }
@@ -2690,16 +2714,18 @@ fn to_int(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
             if let Ok(x) = t.replace('_', "").parse::<f64>() {
                 return f64_to_int(x.trunc(), span);
             }
-            Err(Diagnostic::error(
+            let mut d = Diagnostic::error(
                 "E022",
                 t!("cannot convert \"{s}\" to a whole number", "impossible de convertir \"{s}\" en nombre entier"),
             )
-            .at(span)
-            .help(t!(
+            .at(span);
+            d.helps.extend(crate::kinds::comma(s, "int"));
+            Err(d
+                .help(t!(
                 "if the text may not be a number, use `parse_int(t)`: it gives `Ok(n)` or `Err(...)` that you can check",
                 "si le texte peut ne pas être un nombre, utilisez `parse_int(t)` : il donne `Ok(n)` ou `Err(...)` que vous pouvez vérifier"
             ))
-            .boxed())
+                .boxed())
         }
         v => Err(wrong("int", 0, Expected::ToInt, v, span)),
     }
@@ -2711,13 +2737,17 @@ fn to_float(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
         Value::Big(n) => Ok(Value::Float(n.to_f64())),
         Value::Float(x) => Ok(Value::Float(*x)),
         Value::Text(s) => s.trim().replace('_', "").parse::<f64>().map(Value::Float).map_err(|_| {
-            Diagnostic::error("E022", t!("cannot convert \"{s}\" to a decimal number", "impossible de convertir \"{s}\" en nombre décimal"))
-                .at(span)
-                .help(t!(
-                    "if the text may not be a number, use `parse_float(t)`, which gives `Ok(x)` or `Err(...)`",
-                    "si le texte peut ne pas être un nombre, utilisez `parse_float(t)`, qui donne `Ok(x)` ou `Err(...)`"
-                ))
-                .boxed()
+            let mut d = Diagnostic::error(
+                "E022",
+                t!("cannot convert \"{s}\" to a decimal number", "impossible de convertir \"{s}\" en nombre décimal"),
+            )
+            .at(span);
+            d.helps.extend(crate::kinds::comma(s, "float"));
+            d.help(t!(
+                "if the text may not be a number, use `parse_float(t)`, which gives `Ok(x)` or `Err(...)`",
+                "si le texte peut ne pas être un nombre, utilisez `parse_float(t)`, qui donne `Ok(x)` ou `Err(...)`"
+            ))
+            .boxed()
         }),
         v => Err(wrong("float", 0, Expected::ToFloat, v, span)),
     }
@@ -3972,10 +4002,12 @@ fn sort_pairs(pairs: &mut [(Value, Value)], name: &str, span: Span) -> Fallible<
             t!("`{name}` cannot compare {} and {}", "`{name}` ne peut pas comparer {} et {}", x.describe(), y.describe()),
         )
         .at(span)
-        .help(t!(
-            "all the elements must be of the same kind: all numbers, or all texts...",
-            "tous les éléments doivent être de même nature : tous des nombres, ou tous des textes..."
-        ));
+        .help(crate::kinds::sort_key(name, &x, &y).unwrap_or_else(|| {
+            t!(
+                "all the elements must be of the same kind: all numbers, or all texts...",
+                "tous les éléments doivent être de même nature : tous des nombres, ou tous des textes..."
+            )
+        }));
         if let Some(note) = x.homonym_types(&y) {
             d = d.note(note);
         }
