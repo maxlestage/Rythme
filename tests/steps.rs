@@ -380,7 +380,7 @@ fn unknown_options_and_mistakes_in_the_expression() {
     assert_eq!(r.code, 1);
     assert!(r.stderr.contains("--> <expression>:1:1\n  |\n1 | fob(2)"), "{}", r.stderr);
     let r = rythme(&["steps", file, "fib("]);
-    assert!(r.stderr.contains("--> <expression>:1:5"), "{}", r.stderr);
+    assert!(r.stderr.contains("--> <expression>:1:4"), "{}", r.stderr);
     let r = rythme(&["steps", file, "fib(2) + 1 / 0"]);
     assert!(r.stderr.contains("--> <expression>:1:12"), "{}", r.stderr);
     // Mistakes in the file stay in the file.

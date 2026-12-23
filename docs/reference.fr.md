@@ -1316,7 +1316,9 @@ erreur[E019]: ce `if` n'a pas de `else`
 un `else`, comme avant Rythme 3.0.1 : un programme est d'abord lu ainsi, pour
 garder son sens. Quand ce n'est pas possible, un `end` ferme le `if` de même
 indentation ; quand le code n'est pas indenté, chaque `if` sur plusieurs
-lignes a besoin de son `end`. `rythme fmt` garde la forme de l'auteur.
+lignes a besoin de son `end`. `rythme fmt` garde la forme de l'auteur. Sans `end`,
+une deuxième ligne sous le `else` n'en fait pas partie : le vérificateur
+avertit (W013).
 
 **`if not`** teste le contraire d'une condition : `not` passe après les
 comparaisons ([3.1](#31-opérateurs--priorité-et-associativité)), donc
@@ -3663,6 +3665,7 @@ minuscules.
 | W010 | Intervalles qui se chevauchent | un motif d'intervalle a des nombres en commun avec un intervalle d'un cas ou d'une définition placé avant lui : ils vont toujours au premier |
 | W011 | Indice ou soustraction au lieu d'un appel | `montre [1 2]` ou `montre -1` commence une instruction là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction, pas un appel ; écrivez `montre([1 2])` ([3.15](#315-les-appels-ont-toujours-des-parenthèses)) |
 | W012 | Une espace entre des valeurs | hors d'une liste ou des arguments d'un appel, `x -1` soustrait, `xs [0]` est un indice et `f (x)` un appel, bien qu'ils ressemblent à deux valeurs ; dans une liste, `[f (x)]` donne une fonction et une valeur, et une espace sépare deux valeurs dans un crochet qui utilise des virgules (`[x -1, 2]` fait trois valeurs) ([3.16](#316-sans-virgules--une-espace-sépare-les-valeurs)) |
+| W013 | Une ligne en dehors du `else` | un `if` sur plusieurs lignes sans son `end`, suivi d'une ligne décalée comme si elle était dans le `else` : cette ligne s'exécute dans tous les cas ; ajoutez `end`, ou alignez la ligne avec le `if` ([3.9](#39-if)) |
 
 ---
 

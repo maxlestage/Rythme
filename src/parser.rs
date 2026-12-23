@@ -10,6 +10,7 @@ use crate::ast::*;
 use crate::bigint::{self, BigInt};
 use crate::diagnostic::{Diagnostic, Fallible, Fix};
 use crate::lexer::{self, describe, Lexed, StrPart, Tok, Token};
+use crate::mistakes;
 use crate::source::Span;
 use crate::symbol::Sym;
 use crate::value::Value;
@@ -63,7 +64,10 @@ pub fn parse_with_layout(lexed: Lexed) -> Fallible<(Vec<Item>, Layout)> {
         }
     }
     let (_, d) = worst.expect("an error, since no reading works");
-    let mut d = ternary(&lexed.tokens, d);
+    let d = ternary(&lexed.tokens, d);
+    let d = mistakes::stray_end(&lexed.tokens, &places, d);
+    let d = mistakes::foreign_end(&lexed.tokens, |s| values.contains(&s), d);
+    let mut d = mistakes::unclosed(&lexed.tokens, &places, d);
     crate::fix::complete(&mut d);
     Err(d)
 }
@@ -849,9 +853,9 @@ impl Parser {
 
     fn unexpected_token(&self, tok: &Token, expected: String) -> Box<Diagnostic> {
         let found = describe(&tok.tok);
-        let mut d = Diagnostic::error("E001", t!("expected {expected}, found {found}", "{expected} attendu, mais trouvé {found}"))
+        let mut d = Diagnostic::error("E001", t!("expected {expected}, found {found}", "il faut ici {expected}, mais il y a {found}"))
             .at(tok.span)
-            .label(t!("expected {expected} here", "{expected} attendu ici"));
+            .label(t!("expected {expected} here", "il faut ici {expected}"));
         d = self.hint_for(d, &tok.tok);
         if tok.tok == Tok::Eof {
             d = d.incomplete();
@@ -870,6 +874,8 @@ impl Parser {
             Tok::BarBar => d.help(t!("use `or` to combine conditions", "utilisez `or` pour combiner des conditions")),
             Tok::Bang => d.help(t!("use `not` to negate a condition: `not done`", "utilisez `not` pour inverser une condition : `not fini`")),
             Tok::Reserved(s) => d.help(lexer::reserved_help(&s.name())),
+            // `print("a", end="")`: a name, for its author.
+            Tok::End if matches!(self.toks.get(self.next_pos() + 1).map(|t| &t.tok), Some(Tok::Eq)) => d,
             // `for x in xs do print(x)`, more lines, then `end`.
             Tok::End => d.help(t!(
                 "this `end` closes nothing. A loop or an `if` whose body follows on the same line is complete without `end`:\n  for x in xs do print(x)\nTo give it several lines, start them on the line after `do` (or `then`):\n  for x in xs do\n    print(x)\n  end",
@@ -937,6 +943,9 @@ impl Parser {
         if let Tok::Reserved(s) = tok.tok {
             return Err(self.reserved_error(s, tok.span));
         }
+        if let Some(d) = self.foreign_end_of(stmt) {
+            return Err(d);
+        }
         let found = describe(&tok.tok);
         let mut d = Diagnostic::error("E001", t!("unexpected here: {found}", "inattendu ici : {found}"))
             .at(tok.span)
@@ -961,6 +970,7 @@ impl Parser {
                     "pour écrire le type de `{name}`, mettez une espace après `:` : `{name}: {ty} = ...`"
                 ));
             }
+            _ if stmt.is_some_and(|s| self.meant_help(&mut d, s)) => {}
             (None, _) if self.after_command() => d = d.help(commas_help()),
             (Some(name), t) if starts_expression(t) => {
                 d = d.help(t!(
@@ -991,6 +1001,73 @@ impl Parser {
             }
         }
         Err(d.boxed())
+    }
+
+    /// The first token of a statement just read.
+    fn start_of(&self, stmt: &Stmt) -> usize {
+        let span = match stmt {
+            Stmt::Let(p, _) => p.span,
+            Stmt::Expr(e) => e.span,
+            Stmt::Fn(def) => def.clauses.last().map_or(def.span, |c| c.span),
+        };
+        self.toks.partition_point(|t| t.span.start < span.start).min(self.pos)
+    }
+
+    /// `si (x > 2) alors`, `String greet(String name)`: a statement that starts
+    /// with a word of another language, and does not end where it should.
+    fn foreign_end_of(&self, stmt: Option<&Stmt>) -> Option<Box<Diagnostic>> {
+        let start = self.start_of(stmt.filter(|s| matches!(s, Stmt::Expr(_)))?);
+        mistakes::foreign_statement(&self.toks, start, |s| self.values.contains(&s))
+    }
+
+    /// The statement does not end where it should: adds to `d` the help that
+    /// fits what is written there, if any (see [`mistakes`]).
+    fn meant_help(&self, d: &mut Diagnostic, stmt: &Stmt) -> bool {
+        let (toks, i, start) = (&self.toks, self.pos, self.start_of(stmt));
+        let help = match &toks[i].tok {
+            Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq => match stmt {
+                Stmt::Fn(def) if toks[i].tok != Tok::Eq => self.change_help(def),
+                _ => mistakes::spaced_name(toks, start, i).map(|(help, fix)| {
+                    d.fixes.extend(fix);
+                    help
+                }),
+            },
+            Tok::Comma => mistakes::comma_help(toks, start, i),
+            Tok::Str(_) => mistakes::triple_quotes(toks, start, i),
+            // `String name = "Ada"`.
+            Tok::Ident(_) if start + 1 == i && matches!(toks[i + 1].tok, Tok::Eq) => {
+                mistakes::spaced_name(toks, start, i + 1).map(|(help, fix)| {
+                    d.fixes.extend(fix);
+                    help
+                })
+            }
+            Tok::Ident(_) | Tok::Not => mistakes::test_help(toks, i),
+            Tok::If => {
+                let value = match stmt {
+                    Stmt::Let(_, e) => e,
+                    Stmt::Expr(Expr { kind: ExprKind::Return(e), .. }) => e,
+                    Stmt::Expr(e) => e,
+                    Stmt::Fn(def) => &def.clauses.last().expect("a clause").body,
+                };
+                let at = toks.partition_point(|t| t.span.start < value.span.start);
+                let at = Some(at).filter(|&at| at > start || !matches!(stmt, Stmt::Let(..)));
+                Some(mistakes::if_after(toks, start, at, i, !matches!(stmt, Stmt::Fn(_))))
+            }
+            _ => None,
+        };
+        let found = help.is_some();
+        d.helps.extend(help);
+        found
+    }
+
+    /// `fn add(n) = total += n`: the change of a name at the end of a function
+    /// written on one line.
+    fn change_help(&self, def: &FnDef) -> Option<String> {
+        let clause = def.clauses.last()?;
+        let ExprKind::Var(total) = clause.body.kind else { return None };
+        let params: Option<Vec<Sym>> = clause.params.iter().map(|p| if let PatKind::Bind(s) = p.kind { Some(s) } else { None }).collect();
+        let op = lexer::symbol_text(self.raw()).trim_end_matches('=');
+        mistakes::change_help(&def.name?.name(), &params?, &total.name(), op, &self.toks, self.pos)
     }
 
     /// `async fn name(...)`: `async` is a word like any other, except right
@@ -1150,6 +1227,20 @@ impl Parser {
     /// A call without parentheses (see [`command_at`]): `print x, y`, then
     /// a `do` block that is given to it, as its last argument.
     fn command(&mut self, first: usize) -> Fallible<Expr> {
+        if let Some(d) = mistakes::foreign_statement(&self.toks, self.pos, |s| self.values.contains(&s)) {
+            return Err(d);
+        }
+        // `x in xs`, `x is None`, where `x` has a value: not a call of `x`.
+        if matches!(&self.toks[self.pos].tok, Tok::Ident(s) if self.values.contains(s)) {
+            if let Some(help) = mistakes::test_help(&self.toks, first) {
+                let tok = &self.toks[first];
+                let found = describe(&tok.tok);
+                return Err(Diagnostic::error("E001", t!("unexpected here: {found}", "inattendu ici : {found}"))
+                    .at(tok.span)
+                    .help(help)
+                    .boxed());
+            }
+        }
         self.deeper(|p| {
             let callee = p.primary()?;
             debug_assert_eq!(p.pos, first);
@@ -1469,6 +1560,10 @@ impl Parser {
                             "une liste ou un dictionnaire ne se change pas sur place : donnez à son nom une nouvelle valeur, la même avec un autre élément :\n  {old} = set_at({old} {i} {new})    pour une liste\n  {old} = put({old} {i} {new})       pour un dictionnaire"
                         ))
                     }
+                    // `ma-note = 12`.
+                    ExprKind::Binary(BinOp::Sub, ..) if mistakes::hyphen_name(&self.toks, span, eq).is_some() => {
+                        d.help(mistakes::hyphen_name(&self.toks, span, eq).unwrap_or_default())
+                    }
                     _ => d.help(t!("to compare two values, use `==`", "pour comparer deux valeurs, utilisez `==`")),
                 };
                 return Err(d.boxed());
@@ -1582,7 +1677,7 @@ impl Parser {
             let pat = p.pattern()?;
             p.typed(pat)
         })?;
-        let ret = self.result_type(named);
+        let ret = self.result_type(named)?;
         let guard = if named && matches!(self.raw(), Tok::If) {
             self.advance();
             Some(self.expr()?)
@@ -1661,19 +1756,22 @@ impl Parser {
     /// when `=`, a new line or (for a named function) `if` follows it.
     /// Otherwise nothing is read, and `fn(x) -> x * 2` keeps its message
     /// (functions use `=`).
-    fn result_type(&mut self, named: bool) -> Option<Rc<TypeExpr>> {
+    fn result_type(&mut self, named: bool) -> Fallible<Option<Rc<TypeExpr>>> {
         if !matches!(self.raw(), Tok::Arrow) {
-            return None;
+            return Ok(None);
         }
         let (pos, last) = (self.pos, self.last);
         self.advance();
-        if let Ok(t) = self.type_expr() {
-            if matches!(self.raw(), Tok::Eq | Tok::Newline) || (named && matches!(self.raw(), Tok::If)) {
-                return Some(Rc::new(t));
+        match self.type_expr() {
+            Ok(t) if matches!(self.raw(), Tok::Eq | Tok::Newline) || (named && matches!(self.raw(), Tok::If)) => {
+                return Ok(Some(Rc::new(t)));
             }
+            // `-> List<Text>`: surely a type.
+            Err(d) if named && matches!(self.raw(), Tok::Lt | Tok::Question) => return Err(d),
+            _ => {}
         }
         (self.pos, self.last) = (pos, last);
-        None
+        Ok(None)
     }
 
     /// A written type: `Int`, `List(Int)`, `[Int]`, `{name: Text}`,
@@ -1761,6 +1859,12 @@ impl Parser {
     /// `List(Int)`: the types a type name takes, between parentheses.
     fn type_args(&mut self, name: Sym) -> Fallible<TypeKind> {
         let mut args = Vec::new();
+        if matches!(self.raw(), Tok::Lt | Tok::Question) {
+            let start = if self.pos > 2 && matches!(self.toks[self.pos - 2].tok, Tok::Dot) { self.pos - 3 } else { self.pos - 1 };
+            if let Some(d) = mistakes::type_error(&self.toks, start, self.pos) {
+                return Err(d);
+            }
+        }
         if matches!(self.raw(), Tok::LParen) {
             self.advance();
             args = self.comma_list(&Tok::RParen, |p| p.type_expr())?;
@@ -2359,7 +2463,7 @@ impl Parser {
                     kind => Expr::new(ExprKind::Unary(UnOp::Neg, Box::new(Expr::new(kind, e.span))), span),
                 })
             }
-            Tok::Bang => Err(self.unexpected(t!("an expression", "une expression"))),
+            Tok::Bang => Err(self.unexpected(t!("an expression", "une valeur"))),
             _ => self.power(),
         }
     }
@@ -2742,19 +2846,25 @@ impl Parser {
                 Ok(Expr::new(ExprKind::Block(stmts), span.to(self.last)))
             }
             Tok::SlashSlash => {
-                let mut d = self.unexpected(t!("an expression", "une expression"));
+                let mut d = self.unexpected(t!("an expression", "une valeur"));
                 d.helps.push(t!("comments start with `#`", "les commentaires commencent par `#`"));
                 Err(d)
             }
             Tok::Else => {
-                let mut d = self.unexpected(t!("an expression", "une expression"));
+                let mut d = self.unexpected(t!("an expression", "une valeur"));
                 d.helps.push(t!(
                     "`else` must follow `if condition then value`; on several lines, an `if` is closed by `end`, after its `else`",
                     "`else` doit suivre `if condition then valeur` ; sur plusieurs lignes, un `if` est fermé par `end`, après son `else`"
                 ));
                 Err(d)
             }
-            _ => Err(self.unexpected(t!("an expression", "une expression"))),
+            _ => {
+                if let Some(mut d) = mistakes::missing_value(&self.toks, self.pos) {
+                    d.incomplete = matches!(self.raw(), Tok::Eof);
+                    return Err(d.boxed());
+                }
+                Err(self.unexpected(t!("an expression", "une valeur")))
+            }
         }
     }
 
@@ -2763,6 +2873,12 @@ impl Parser {
             return Ok(RecordItem::Spread(self.expr()?));
         }
         let t = self.advance();
+        // `{x: x * x for x in xs}`, as in Python.
+        if t.tok == Tok::For && matches!(self.peek(), Tok::Ident(_)) {
+            if let Some(d) = mistakes::comprehension(&self.toks, t.span) {
+                return Err(d);
+            }
+        }
         let Some(key) = field_key(&t.tok) else {
             // `{1: "a"}`: a dict, for Python.
             if matches!(t.tok, Tok::Int(_) | Tok::Float(_) | Tok::Minus) {
@@ -2871,6 +2987,7 @@ impl Parser {
                 "an `{word}` is written: `{word} condition then value else other_value`",
                 "un `{word}` s'écrit : `{word} condition then valeur else autre_valeur`"
             ));
+            mistakes::after_condition(&self.toks, self.pos, "then", &mut d);
             return Err(d);
         }
         let mut form = IfForm::default();
@@ -2904,6 +3021,14 @@ impl Parser {
             // An action on several lines: its `end` is missing, not its `else`.
             if action && on_lines && !unless && !elif {
                 let next = (self.pos..self.toks.len()).find(|&i| self.toks[i].tok != Tok::Newline).unwrap_or(self.pos);
+                // `elseif x > 1 then`, `sinon si x > 1 alors`.
+                let tested = self.toks[next..].iter().take_while(|t| t.tok != Tok::Newline).any(|t| t.tok == Tok::Then);
+                if tested || command_at(&self.toks, next, &self.preds, &self.values).is_some() {
+                    if let Some(d) = mistakes::foreign_statement(&self.toks, next, |s| self.values.contains(&s)) {
+                        self.pos = next;
+                        return Err(d);
+                    }
+                }
                 let mut d = missing_end(self.toks[next].span, kw.span, word);
                 // (Typed line by line, that `end` may still come.)
                 if self.toks[next].tok != Tok::Eof {
@@ -3172,13 +3297,18 @@ impl Parser {
             )
         };
         let mut params = Vec::new();
+        let first = self.pos;
         loop {
             match self.peek() {
                 Tok::Ident(s) if &*s.name() == "in" && !params.is_empty() => break,
                 Tok::Ident(_) | Tok::Ctor(_) | Tok::LBracket | Tok::LBrace | Tok::LParen => {
                     let paren = params.is_empty() && matches!(self.peek(), Tok::LParen);
                     let param = self.deeper(|p| p.pattern_atom()).map_err(|mut d| {
-                        if paren {
+                        let meant =
+                            if paren && first + 2 < self.toks.len() { mistakes::for_help(&self.toks, first, first + 2) } else { None };
+                        if let Some((help, _)) = meant {
+                            d.helps = vec![help];
+                        } else if paren {
                             d.helps.push(t!(
                                 "a `for` loop needs no parentheses or braces: `for x in list do ... end`",
                                 "une boucle `for` n'a besoin ni de parenthèses ni d'accolades : `for x in liste do ... end`"
@@ -3192,13 +3322,14 @@ impl Parser {
                     let what = if params.is_empty() { t!("a name after `for`", "un nom après `for`") } else { t!("`in`", "`in`") };
                     let mut d = self.unexpected(what);
                     d.helps.clear();
-                    if matches!(self.peek(), Tok::Comma) {
-                        d.helps.push(t!(
-                            "write the names without commas; with a dict, the key and the value: `for key value in ages do`",
-                            "écrivez les noms sans virgules ; avec un dictionnaire, la clé et la valeur : `for cle valeur in ages do`"
-                        ));
+                    let here = self.pos;
+                    match mistakes::for_help(&self.toks, first, here) {
+                        Some((help, fix)) if here > first => {
+                            d.helps.push(help);
+                            d.fixes.extend(fix);
+                        }
+                        _ => d.helps.push(shape()),
                     }
-                    d.helps.push(shape());
                     return Err(d);
                 }
             }
@@ -3212,6 +3343,9 @@ impl Parser {
         if !matches!(self.raw(), Tok::Do) {
             let mut d = self.unexpected(t!("`do`", "`do`"));
             d.helps.clear();
+            if let Some(d) = mistakes::comprehension(&self.toks, kw.span) {
+                return Err(d);
+            }
             if matches!(self.peek(), Tok::Colon | Tok::LBrace) {
                 d.helps.push(t!(
                     "the body of a loop starts with `do` and ends with `end`, not with `:` or braces",
@@ -3219,6 +3353,7 @@ impl Parser {
                 ));
             }
             d.helps.push(shape());
+            mistakes::after_condition(&self.toks, self.pos, "do", &mut d);
             return Err(d);
         }
         self.advance();
@@ -3309,6 +3444,7 @@ impl Parser {
                 ));
             }
             d.helps.push(shape());
+            mistakes::after_condition(&self.toks, self.pos, "do", &mut d);
             return Err(d);
         }
         self.advance();
@@ -3992,7 +4128,7 @@ fn binary(op: BinOp, l: Expr, r: Expr, op_span: Span) -> Expr {
     Expr::new(ExprKind::Binary(op, Box::new(l), Box::new(r), op_span), span)
 }
 
-fn missing_end(at: Span, opener: Span, what: &str) -> Box<Diagnostic> {
+pub(crate) fn missing_end(at: Span, opener: Span, what: &str) -> Box<Diagnostic> {
     Diagnostic::error("E020", t!("missing `end` to close this `{what}`", "il manque `end` pour fermer ce `{what}`"))
         .at(opener)
         .label(t!("this `{what}` is never closed", "ce `{what}` n'est jamais fermé"))

@@ -464,7 +464,11 @@ pub fn complete(d: &mut Diagnostic) {
                     "the fields of a record are written with `:`: `{{{field}: value}}`",
                     "les champs d'un enregistrement s'écrivent avec `:` : `{{{field}: valeur}}`"
                 ));
-            } else if (named_value || (w == "=" && before.trim_end().ends_with(is_name_char))) && open_bracket(text, s) == Some('(') {
+            } else if (named_value || (w == "=" && before.trim_end().ends_with(is_name_char)))
+                && open_bracket(text, s) == Some('(')
+                // (`for (i = 0; ...`: no call.)
+                && !starts_line(text, s, &["for (", "for("])
+            {
                 d.helps.retain(|h| !h.contains("`==`"));
                 d.helps.push(t!(
                     "Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)",
@@ -475,6 +479,14 @@ pub fn complete(d: &mut Diagnostic) {
             }
         }
         "E003" if w == "f" && after.starts_with('"') => d.helps.push(f_string_help()),
+        // `sinon` or `fin`, alone on its line.
+        "E003" => {
+            let (start, end) = line_around(text, s);
+            if let Some((help, fix)) = crate::mistakes::end_word(&text[start..end], span) {
+                d.helps = vec![help];
+                d.fixes = vec![fix];
+            }
+        }
         "E018" if w == "~" && after.starts_with('=') => d.helps.push(not_equal_help()),
         "E018" if format_spec(text, s).is_some() => d.helps.push(t!(
             "texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`",

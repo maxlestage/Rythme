@@ -1260,7 +1260,8 @@ error[E019]: this `if` has no `else`
 `else`, as before Rythme 3.0.1: a program is first read this way, so that it
 keeps its meaning. When it cannot be, an `end` closes the `if` at the same
 indentation; when the code is not indented, every `if` on several lines
-needs its `end`. `rythme fmt` keeps the form of the author.
+needs its `end`. `rythme fmt` keeps the form of the author. Without `end`, a
+second line under the `else` is not part of it: the checker warns (W013).
 
 **`if not`** tests the opposite of a condition: `not` comes after the
 comparisons ([3.1](#31-operators-precedence-and-associativity)), so
@@ -3519,6 +3520,7 @@ with examples; the code may be written in lowercase.
 | W010 | Ranges that overlap | a range pattern shares numbers with a range of a case or definition before it: they always go to the first one |
 | W011 | Index or subtraction instead of a call | `show [1 2]` or `show -1` starts a statement where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction, not a call; write `show([1 2])` ([3.15](#315-calls-always-have-parentheses)) |
 | W012 | A space between values | outside a list or the arguments of a call, `x -1` subtracts, `xs [0]` is an index and `f (x)` a call, though they look like two values; in a list, `[f (x)]` gives a function and a value, and a space separates two values in a bracket that uses commas (`[x -1, 2]` is three values) ([3.16](#316-without-commas-a-space-separates-the-values)) |
+| W013 | A line outside the `else` | an `if` on several lines without its `end`, followed by a line indented as if it were in the `else`: that line runs in every case; add `end`, or align the line with the `if` ([3.9](#39-if)) |
 
 ---
 

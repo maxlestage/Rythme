@@ -41,6 +41,7 @@ pub mod llms;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod machine;
 pub mod manifest;
+pub mod mistakes;
 // The server of the Model Context Protocol, for AI assistants (on the standard input and output).
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mcp;
