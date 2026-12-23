@@ -16,7 +16,7 @@ use crate::builtins::Category;
 use crate::diagnostic::{Diagnostic, Fix};
 use crate::source::Span;
 use crate::symbol::Sym;
-use crate::types::{self, Outcome, Ty, DATA, OPTION, RECORD, RESULT, UNIT};
+use crate::types::{self, Outcome, Ty, DATA, DICT, LIST, OPTION, RECORD, RESULT, SET, UNIT};
 
 /// Like [`WITHOUT_EFFECT`], but they may stop the program on a bad value: a
 /// line that calls one of them on a name (`sort(notes)`) was meant to change it.
@@ -98,8 +98,40 @@ fn may_be_wrapped(t: &Ty) -> bool {
     }
 }
 
+/// `None`, `false`, `:ok`: a function written to do nothing, or not written yet.
+fn does_nothing(def: &FnDef) -> bool {
+    def.clauses.iter().all(|c| {
+        let mut e = &c.body;
+        while let ExprKind::Block(stmts) = &e.kind {
+            let [Stmt::Expr(only)] = stmts.as_slice() else { return false };
+            e = only;
+        }
+        if let ExprKind::Call(f, args) = &e.kind {
+            // `Ok(())`.
+            return matches!(f.kind, ExprKind::Ctor(_)) && args.iter().all(|a| matches!(a.kind, ExprKind::Unit));
+        }
+        matches!(e.kind, ExprKind::Unit | ExprKind::Bool(_) | ExprKind::Symbol(_) | ExprKind::Ctor(_))
+    })
+}
+
+/// Is what a function gives a new version of its argument (`xs = add(xs 2)`),
+/// a value of the same kind that holds others? Two numbers prove nothing: `area(w h)`.
+fn new_version(argument: &Ty, gives: &Ty) -> bool {
+    let same = |a: &Ty, b: &Ty| {
+        let known = |t: &Ty| t.is_known() && *t != Ty::Never;
+        !(known(a) && known(b)) || a.kinds() & b.kinds() != 0
+    };
+    argument.is_known()
+        && match (argument, gives) {
+            (Ty::List(a), Ty::List(b)) | (Ty::Set(a), Ty::Set(b)) => same(a, b),
+            (Ty::Data(a), Ty::Data(b)) => a.name == b.name,
+            (Ty::Record(a), Ty::Record(b)) => a.fields.iter().all(|(k, _)| b.get(k).is_some()),
+            _ => argument.kinds() & gives.kinds() & (LIST | DICT | SET | RECORD) != 0,
+        }
+}
+
 /// The code of `span`, when it is short and on one line.
-fn written(span: Span) -> Option<String> {
+pub(super) fn written(span: Span) -> Option<String> {
     let file = crate::source::get(span.file)?;
     let text = file.text.get(span.start as usize..span.end as usize)?;
     (text.len() <= 60 && !text.contains('\n')).then(|| text.to_string())
@@ -242,7 +274,7 @@ impl Checker<'_> {
     /// the function `push`, not a field of a record.
     pub(super) fn lost_on_kept(&mut self, recv: &Expr, name: Sym, args: &[Expr], span: Span) {
         let t = self.kept_kind(recv, &Ty::Any);
-        if !t.is_known() || !t.never(RECORD | DATA) {
+        if self.in_test() || !t.is_known() || !t.never(RECORD | DATA) {
             return;
         }
         let Some(b) = self.surely_builtin(name) else { return };
@@ -270,9 +302,16 @@ impl Checker<'_> {
                 _ => false,
             }
         }
-        exprs.first().is_some_and(|e| on_a_name(e))
+        !self.in_test()
+            && exprs.first().is_some_and(|e| on_a_name(e))
             && (MEANT_TO_CHANGE.contains(&b)
                 || MEANT_TO_CHANGE_WITH.contains(&b) && exprs.get(1).is_some_and(|f| self.computing_function(f, false)))
+    }
+
+    /// In a test, a call alone may be there to check that it does not stop
+    /// the program, or that it changes nothing; an error is seen by what follows.
+    fn in_test(&self) -> bool {
+        self.running.iter().any(|f| f.test)
     }
 
     /// Does this function, given to another one, surely only compute a value?
@@ -355,7 +394,7 @@ impl Checker<'_> {
     /// A call, alone on its line, that is not one of a built-in function
     /// without effect: its error, its task, or all that it does may be lost.
     pub(super) fn lost_call(&mut self, e: &Expr, hidden: &[(Sym, Span)]) {
-        if self.know.all_is_shown {
+        if self.know.all_is_shown || self.in_test() {
             return;
         }
         let (s, args): (Sym, Vec<&Expr>) = match &e.kind {
@@ -370,25 +409,27 @@ impl Checker<'_> {
         let call = written(e.span).unwrap_or_else(|| format!("{s}(...)"));
         if let Some(b) = self.surely_builtin(s) {
             // (`delete_file` often fails only because there is nothing to delete.)
-            if matches!(b, "write_file" | "append_file" | "create_folder") {
+            if matches!(b, "write_file" | "append_file" | "create_folder") && !args.first().is_some_and(|p| self.used_below(e.span, p)) {
                 self.lost_error(e.span, s, &call, None);
             }
             return;
         }
         let Some((def, ret)) = self.function_of(s) else { return };
         if def.is_async {
-            self.lost_task(e, s, &def, &call);
+            self.lost_task(e, s, &call);
         } else if may_be_err(&ret) {
             let deletes = |c: &Rc<Clause>| {
                 matches!(last_expr(&c.body).map(|e| &e.kind), Some(ExprKind::Call(f, _))
                     if matches!(f.kind, ExprKind::Var(f) if self.surely_builtin(f) == Some("delete_file")))
             };
-            if !def.clauses.iter().all(deletes) {
+            if !def.clauses.iter().all(deletes) && !self.says_why(&def) {
                 self.lost_error(e.span, s, &call, None);
             }
         } else if let Some(at) = self.ends.get(&def.span).and_then(|x| x.fails) {
-            self.lost_error(e.span, s, &call, Some(at));
-        } else if !self.last_line && def.arity == args.len() && self.computing_def(&def, true) {
+            if !self.says_why(&def) {
+                self.lost_error(e.span, s, &call, Some(at));
+            }
+        } else if !self.last_line && def.arity == args.len() && !does_nothing(&def) && self.computing_def(&def, true) {
             // What it gives for these arguments.
             let tys: Vec<Ty> = args.iter().map(|a| self.type_of_argument(a)).collect();
             let (ret, error) = self.check_again(&def, &args, &tys);
@@ -397,7 +438,7 @@ impl Checker<'_> {
             }
             let changed = args.iter().zip(&tys).find_map(|(a, t)| {
                 let ExprKind::Var(n) = a.kind else { return None };
-                (t.is_known() && t.kinds() & ret.kinds() != 0 && self.can_change(n) && !hidden.iter().any(|(h, _)| *h == n)).then_some(n)
+                (new_version(t, &ret) && self.can_change(n) && !hidden.iter().any(|(h, _)| *h == n)).then_some(n)
             });
             let d = super::result_lost(&s.shown().to_string(), &def.signature(), changed.map(|n| (n, call)));
             self.diags.push(d.at(e.span));
@@ -436,8 +477,8 @@ impl Checker<'_> {
     /// Only for the lines of the top level, and for a task that ends: one
     /// that works beside a program that goes on (a server, a window, an
     /// endless loop) is left alone.
-    fn lost_task(&mut self, e: &Expr, s: Sym, def: &FnDef, call: &str) {
-        if self.repl || self.goes_on || !self.running.is_empty() || self.may_not_end(def, &mut Vec::new()) {
+    fn lost_task(&mut self, e: &Expr, s: Sym, call: &str) {
+        if self.repl || !self.running.is_empty() || e.span.start < self.reach.goes_on {
             return;
         }
         let call = if matches!(e.kind, ExprKind::Call(..)) { format!("await {call}") } else { format!("await({call})") };
@@ -453,27 +494,6 @@ impl Checker<'_> {
                     "pour attendre qu'elle ait fini, écrivez :\n  {call}\nPour la laisser seule exprès : `_ = ...`"
                 )),
         );
-    }
-
-    /// A `while`, or functions that call each other in a circle.
-    fn may_not_end(&self, def: &FnDef, around: &mut Vec<Span>) -> bool {
-        fn look(c: &Checker, e: &Expr, around: &mut Vec<Span>) -> bool {
-            if let ExprKind::Var(s) | ExprKind::Method(_, s, _, _) = &e.kind {
-                if c.fn_defs.get(s).is_some_and(|def| c.may_not_end(def, around)) {
-                    return true;
-                }
-            }
-            let mut found = matches!(e.kind, ExprKind::While(..));
-            each_inner(e, &mut |x| found = found || look(c, x, around));
-            found
-        }
-        if around.contains(&def.span) || around.len() > 20 {
-            return true;
-        }
-        around.push(def.span);
-        let found = def.clauses.iter().any(|c| look(self, &c.body, around));
-        around.pop();
-        found
     }
 
     // ----- functions that are not called ----------------------------------
@@ -532,11 +552,7 @@ impl Checker<'_> {
                 "une fonction renvoie la nouvelle valeur, et le code qui l'appelle la garde :\n  {s} = f({s})\nUne boucle (`for`, `while`), elle, change les noms du code où elle se trouve."
             ));
         };
-        let call = if def.arity == 0 { format!("{f}()") } else { format!("{f}(...)") };
-        Some(t!(
-            "a function cannot change the `{s}` of outside: make the new value the last line of `{f}`, and keep it where you call it:\n  {s} = {call}",
-            "une fonction ne peut pas changer le `{s}` du dehors : faites de la nouvelle valeur la dernière ligne de `{f}`, et gardez-la là où vous l'appelez :\n  {s} = {call}"
-        ))
+        Some(super::assign::give_back(s, f, def.arity))
     }
 
     /// `done = true` in a function, for a `done` of outside: a new name,
@@ -784,7 +800,7 @@ impl Checker<'_> {
         self.push_once(
             Diagnostic::warning("W004", t!("`{s}` never gives `{wrap}(...)`", "`{s}` ne donne jamais `{wrap}(...)`"))
                 .at(at)
-                .label(t!("this gives a {ty} alone", "ceci donne un {ty} tout seul"))
+                .label(t!("this gives the value alone: {ty}", "ceci donne la valeur seule : {ty}"))
                 .secondary(e.span, t!("`{wrap}(...)` is expected here", "`{wrap}(...)` est attendu ici"))
                 .help(t!(
                     "a function that uses `?` gives its own value in `{wrap}(...)`:\n  {wrap}({last})",

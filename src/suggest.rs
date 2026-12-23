@@ -419,7 +419,7 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "pour fusionner deux enregistrements, écrivez `{{..a, ..b}}` : les champs de `b` remplacent ceux de `a` ; pour deux dictionnaires ou deux ensembles, `union(a b)`"
         ),
         "fetch" => t!(
-            "to read a page of the web, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`",
+            "to read a web page, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`",
             "pour lire une page du web, écrivez `http_get(url)` ; pour une valeur ou sa valeur par défaut, `unwrap_or(get(x cle) defaut)`"
         ),
         "get_or" | "getOrDefault" | "get_or_default" => t!(
@@ -468,8 +468,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
         ),
         "json" => t!("JSON is built in: `parse_json(text)` and `to_json(value)`", "JSON est intégré : `parse_json(texte)` et `to_json(valeur)`"),
         "race" | "timeout" => t!(
-            "a task always runs to its end, without a race or a time limit: `await task` waits for it (`http_get` gives an `Err` after 30 seconds)",
-            "une tâche va toujours au bout, sans course ni délai limite : `await tache` l'attend (`http_get` donne un `Err` après 30 secondes)"
+            "there is no race and no time limit for tasks: `await task` waits until it is done (`http_get` gives an `Err` after 30 seconds)",
+            "il n'y a ni course ni délai limite pour les tâches : `await tache` attend qu'elle ait fini (`http_get` donne un `Err` après 30 secondes)"
         ),
         "yield" => t!(
             "Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call",

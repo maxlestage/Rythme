@@ -2079,7 +2079,7 @@ to a name of this function (a parameter, or a name it has given a value
 to), or else makes a new name that belongs to it: what a function does to
 its names stays inside it. To change a name of the code
 that calls it, a function gives the new value back, and the caller keeps it.
-Writing `score = score + 1` in a function, for a `score` of outside, is
+Writing `score = score + 1` in a function, for a `score` defined outside of it, is
 error E011, found before the program runs:
 
 ```rythme
@@ -2100,9 +2100,8 @@ error[E011]: `score` is defined outside of this function, which cannot change it
 1 | score = 0
   | ----- defined here
   |
-  = help: a function gives the new value back, and the code that calls it keeps it:
-        score = f(score)
-      A loop (`for`, `while`) does change the names of the code it is in.
+  = help: a function cannot change a `score` defined outside of it: make the new value the last line of `hit`, and keep it where you call it:
+        score = hit()
   = more about this error: `rythme explain E011`
 ```
 
@@ -5372,7 +5371,7 @@ fn describe(n)
 end
 print(fib(3))
 t = total([10 20 30])
-describe(t // 4)
+print(describe(t // 4))
 [1 2 3] |> map(fn(x) = x * t)
 ```
 
@@ -5399,10 +5398,12 @@ t = total([10 20 30])
   → 10 + 50
   → 60
 
-describe(t // 4)
-  → describe(60 // 4)
-  → describe(15)
-  → "15 is odd"
+print(describe(t // 4))
+  → print(describe(60 // 4))
+  → print(describe(15))
+  → print("15 is odd")
+15 is odd
+  → ()
 
 map([1 2 3] fn(x) = x * t)
   → [60 120 180]

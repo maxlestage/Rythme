@@ -453,7 +453,7 @@ To leave it alone on purpose: `_ = ...`"#,
         ("`{s}` is a function: to call it, write `{call}`", "`{s}` 是函数：要调用它，请写 `{call}`"),
         ("this line does nothing", "这一行什么也没做"),
         (
-            r#"a function cannot change the `{s}` of outside: make the new value the last line of `{f}`, and keep it where you call it:
+            r#"a function cannot change a `{s}` defined outside of it: make the new value the last line of `{f}`, and keep it where you call it:
   {s} = {call}"#,
             r#"函数不能改变外面的 `{s}`：请让新值成为 `{f}` 的最后一行，并在调用它的地方保存这个值：
   {s} = {call}"#,
@@ -468,7 +468,7 @@ To leave it alone on purpose: `_ = ...`"#,
   {s}"#,
         ),
         ("`{s}` never gives `{wrap}(...)`", "`{s}` 从不给出 `{wrap}(...)`"),
-        ("this gives a {ty} alone", "这里只给出一个单独的 {ty}"),
+        ("this gives the value alone: {ty}", "这里只给出值本身：{ty}"),
         ("`{wrap}(...)` is expected here", "这里需要 `{wrap}(...)`"),
         (
             r#"a function that uses `?` gives its own value in `{wrap}(...)`:
@@ -794,12 +794,12 @@ then write `last_{name} = {name}` in the loop"#,
   my_{s} = ..."#,
         ),
         (
-            r#"`{s}` is a built-in function: give a name of your own a first value before, like
+            r#"`{s}` is a built-in function: first give a value to a name of your own, like
   my_{s} = {first}"#,
             r#"`{s}` 是内置函数：请先给你自己的一个名字一个初始值，例如
   my_{s} = {first}"#,
         ),
-        ("this gives it a {}", "这里给它的是一个 {}"),
+        ("here, it gets a value of type {}", "这里给它的是 {} 类型的值"),
         ("{low}_value", "{low}_value"),
         ("`{shown}` cannot name a value: it starts with a capital letter", "`{shown}` 不能作为值的名字：它以大写字母开头"),
         ("a capital letter", "大写字母"),
@@ -2324,7 +2324,7 @@ Thumbs.db
         ("like `rythme new hello`", "例如 `rythme new hello`"),
         ("this folder is already a project: it has a `rythme.toml`", "这个文件夹已经是一个项目：它有 `rythme.toml`"),
         (
-            r#"to make a project of a folder that exists, write in it a file `rythme.toml`, with your names:
+            r#"to turn an existing folder into a project, write a file `rythme.toml` in it, with your names:
 name = "{name}"
 version = "0.1.0"
 entry = "{entry}""#,
@@ -2455,7 +2455,7 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
   x = xs[-1]，然后 xs = remove_at(xs -1)     取最后一个"#,
         ),
         ("; to count down: `reverse(1..10)`", "；要倒着数：`reverse(1..10)`"),
-        ("to read a page of the web, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "要读取网页，请写 `http_get(url)`；要取一个值或它的默认值，请写 `unwrap_or(get(x key) default)`"),
+        ("to read a web page, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "要读取网页，请写 `http_get(url)`；要取一个值或它的默认值，请写 `unwrap_or(get(x key) default)`"),
         ("in Rythme, write `parse_json(text)` to read JSON, and `to_json(value)` to write it", "在 Rythme 中，读取 JSON 请写 `parse_json(text)`，写出 JSON 请写 `to_json(value)`"),
         ("an `async fn` gives a task: `await task` gives its result, and `await_all(tasks)` those of a list", "`async fn` 给出一个任务：`await task` 给出它的结果，`await_all(tasks)` 给出一个列表中所有任务的结果"),
         ("the functions of records are built in: write `keys(x)`, `values(x)`, `entries(x)`... without `Object.`", "处理记录的函数是内置的：请写 `keys(x)`、`values(x)`、`entries(x)`……不加 `Object.`"),
@@ -2464,7 +2464,7 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
         ("to look for a pattern in a text, use `find_first(text pattern)`, `find_all` or `captures`: `rythme help regex`", "要在文本中查找一个模式，请使用 `find_first(text pattern)`、`find_all` 或 `captures`：`rythme help regex`"),
         ("a date is a record: `{{year: 2026 month: 12 day: 25}}`; `today()` and `now()` give the current one (`rythme help dates`)", "日期是记录：`{{year: 2026 month: 12 day: 25}}`；`today()` 和 `now()` 给出当前的日期（`rythme help dates`）"),
         ("JSON is built in: `parse_json(text)` and `to_json(value)`", "JSON 是内置的：`parse_json(text)` 和 `to_json(value)`"),
-        ("a task always runs to its end, without a race or a time limit: `await task` waits for it (`http_get` gives an `Err` after 30 seconds)", "任务总是会运行到结束，没有 race，也没有时间限制：`await task` 会等待它（`http_get` 在 30 秒后给出 `Err`）"),
+        ("there is no race and no time limit for tasks: `await task` waits until it is done (`http_get` gives an `Err` after 30 seconds)", "任务没有 race，也没有时间限制：`await task` 会一直等到任务完成（`http_get` 在 30 秒后给出 `Err`）"),
         ("{functions}... are built in: no `import`, no `use` (see `rythme help {topic}`)", "{functions}……是内置的：不需要 `import`，也不需要 `use`（参见 `rythme help {topic}`）"),
         ("the built-in functions need no import: `rythme help builtins`", "内置函数不需要导入：`rythme help builtins`"),
         ("coming from Python? `rythme help python`", "你用过 Python？请看 `rythme help python`"),
@@ -3568,8 +3568,8 @@ To read and write files from a program: rythme help system.
 `use geometry` gives the definitions of geometry.ry through its name:
 `geometry.area`, `geometry.Circle(1)`, and in a `match`, `geometry.Circle(r)`.
 So you always see where a name comes from. A file in a folder:
-`use shapes/circle`, then `circle.perimeter(1)`. Another name: `use
-geometry as geo`, then `geo.area(2, 3)`. Names starting with `_` stay
+`use shapes/circle`, then `circle.perimeter(1)`. Another name:
+`use geometry as geo`, then `geo.area(2 3)`. Names starting with `_` stay
 private to their file.
 
 The path is relative to the folder of the file that contains `use`. Each file
@@ -3610,12 +3610,12 @@ Err(message) with a message that says what went wrong.
 
 Files and folders (relative paths start in the current folder)
   read_file("notes.txt")         # Ok("...") or Err("file not found: notes.txt")
-  write_file("out.txt" "hi")    # Ok(()), replaces the content
-  append_file("log.txt" "done\n")
+  unwrap(write_file("out.txt" "hi"))       # replaces the content
+  unwrap(append_file("log.txt" "done\n"))  # adds at the end
   file_exists("notes.txt")       # true or false
   file_info("notes.txt")         # Ok({is_folder: false size: 11}), in bytes
   list_folder(".")               # Ok(["notes.txt" "photos"]), in order
-  create_folder("backup/2024")   # Ok(()), with the missing folders around it
+  unwrap(create_folder("backup/2024"))     # with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
 
 Paths that work on Linux, macOS and Windows
@@ -3650,12 +3650,12 @@ functions give Err("... is not available in the browser ...")."#,
 
 文件和文件夹（相对路径从当前文件夹开始）
   read_file("notes.txt")         # Ok("...") 或 Err("file not found: notes.txt")
-  write_file("out.txt" "hi")    # Ok(())，替换原有内容
-  append_file("log.txt" "done\n")
+  unwrap(write_file("out.txt" "hi"))       # 替换原有内容
+  unwrap(append_file("log.txt" "done\n"))  # 添加到末尾
   file_exists("notes.txt")       # true 或 false
   file_info("notes.txt")         # Ok({is_folder: false size: 11})，单位是字节
   list_folder(".")               # Ok(["notes.txt" "photos"])，按顺序排列
-  create_folder("backup/2024")   # Ok(())，同时创建缺少的上级文件夹
+  unwrap(create_folder("backup/2024"))     # 同时创建缺少的上级文件夹
   delete_file("old.txt")         # Ok(())；从不删除文件夹
 
 在 Linux、macOS 和 Windows 上都能用的路径
@@ -3689,7 +3689,8 @@ Err("... is not available in the browser ...")。"#,
 
   rythme new hello        # a folder hello/ with a new project:
                           #   rythme.toml, src/main.ry, src/greeting.ry,
-                          #   tests/greeting_test.ry, README.md, .gitignore
+                          #   tests/greeting_test.ry, README.md, .gitignore,
+                          #   AGENTS.md (for AI assistants)
   cd hello
   rythme run              # runs the program: `entry` of rythme.toml
   rythme run -- a b       # the same, with the arguments a and b
@@ -3725,7 +3726,8 @@ by name and sharing yours: `rythme help packages`."#,
 
   rythme new hello        # 创建一个文件夹 hello/，其中是一个新项目：
                           #   rythme.toml、src/main.ry、src/greeting.ry、
-                          #   tests/greeting_test.ry、README.md、.gitignore
+                          #   tests/greeting_test.ry、README.md、.gitignore、
+                          #   AGENTS.md（供 AI 助手使用）
   cd hello
   rythme run              # 运行程序：rythme.toml 中的 `entry`
   rythme run -- a b       # 同上，并传入参数 a 和 b
@@ -3760,10 +3762,10 @@ rythme.toml 描述了这个项目：
         (
             r#"DATES AND TIMES
 
-A date is a record: {year, month, day}, with hour, minute and second for a
+A date is a record: {year month day}, with hour, minute and second for a
 moment of the day, and offset (minutes ahead of UTC) when it is known.
   today()                        # {year: 2026 month: 10 day: 18}
-  now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
+  now()                          # {year: 2026 ... hour: 14 minute: 5 second: 9 offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
@@ -3788,10 +3790,10 @@ The local offset comes from the system (UTC when it does not tell); time()
 gives seconds since 1970 as a Float, to measure durations."#,
             r#"日期和时间
 
-日期是一个记录：{year, month, day}，表示一天中的某个时刻时还有 hour、minute
+日期是一个记录：{year month day}，表示一天中的某个时刻时还有 hour、minute
 和 second，已知时差时还有 offset（比 UTC 快的分钟数）。
   today()                        # {year: 2026 month: 10 day: 18}
-  now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
+  now()                          # {year: 2026 ... hour: 14 minute: 5 second: 9 offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
@@ -4483,8 +4485,8 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
-  Promise.race, a timeout        none: a task always runs to its end (http_get
-                                 gives an Err after 30 seconds)
+  Promise.race, a timeout        none: `await` waits until the task is done
+                                 (http_get gives an Err after 30 seconds)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -4567,7 +4569,7 @@ Rythme 看起来像没有陷阱的现代 JavaScript：值永远不会改变（�
   try/catch, throw               Ok(x) 或 Err(message)，用 ? 传递出去
   async function, await          async fn, await（任务在其他核心上运行）
   Promise.all(ps)                await_all(tasks)
-  Promise.race、超时             没有：任务总是会运行到结束（http_get 在
+  Promise.race、超时             没有：`await` 会等到任务完成（http_get 在
                                  30 秒后给出 Err）
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
@@ -5357,7 +5359,8 @@ regex）违反了它的某条规则，或者 `replace_all` 的替换文本使用
 A name is defined but never used. It is often a typo or a forgotten step.
 If it is on purpose, start the name with `_`: `_unused = ...`.
 
-A function cannot change a name of outside: it gives the new value back.
+A function cannot change a name defined outside of it: it gives the new
+value back.
 
 Wrong:   fn add_one(n)
            n = n + 1             # lost when the function ends
@@ -5521,7 +5524,8 @@ Wrong:   name.upper()
 Right:   print(name.upper())
 
 An error can be lost too: `write_file` gives `Err(message)` when it fails,
-and does not stop the program. So can a task (`async fn`) never awaited.
+and does not stop the program. So can the error of a task (`async fn`) that
+is never awaited.
 
 Wrong:   write_file("a.txt" "hi")            # nothing says that it failed
 Right:   unwrap(write_file("a.txt" "hi"))    # stops, and says why
@@ -5538,7 +5542,7 @@ On purpose:   _ = write_file("a.txt" "hi")"#,
 正确：   print(name.upper())
 
 错误也可能丢失：`write_file` 失败时给出 `Err(message)`，但不会停止程序。
-从未被等待的任务（`async fn`）也是这样。
+从未被等待的任务（`async fn`）的错误也是这样。
 
 错误：   write_file("a.txt" "hi")            # 失败了也没有任何提示
 正确：   unwrap(write_file("a.txt" "hi"))    # 停止，并说明原因
@@ -9468,7 +9472,7 @@ With files
     Ok(rows) -> print(len(rows) "students")
     Err(e) -> print("Error: {e}")
   end
-  write_file("copy.csv" csv_format(rows))
+  unwrap(write_file("copy.csv" csv_format(rows)))
 
 The rules (RFC 4180)
   A field between quotes may hold commas, line breaks and quotes, written
@@ -9503,7 +9507,7 @@ CSV 文本就是一个表格：每行文本是表格的一行，字段用逗号�
     Ok(rows) -> print(len(rows) "students")
     Err(e) -> print("Error: {e}")
   end
-  write_file("copy.csv" csv_format(rows))
+  unwrap(write_file("copy.csv" csv_format(rows)))
 
 规则（RFC 4180）
   引号中的字段可以包含逗号、换行和引号（引号写两次）："say ""hi""" 就是字段
@@ -11622,11 +11626,11 @@ that say what they do, one word to read a file or a web page, values that
 can be printed and read again. Rythme keeps that spirit, with values that
 never change and errors that are values:
 
-  page = read("https://example.com")          # read http://example.com
-  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = input("Your name? ")                 # name: ask "Your name? "
-  print(join(["Hello, " name "!"]))           # print rejoin ["Hello, " name "!"]
-  [1 2 3] |> debug |> sum |> print            # probe shows [1 2 3], then 6
+  page = read("https://example.com")                  # read http://example.com
+  unwrap(write_file("copy.html" unwrap_or(page "")))  # write %copy.html page
+  name = input("Your name? ")                         # name: ask "Your name? "
+  print(join(["Hello, " name "!"]))                   # print rejoin ["Hello, " name "!"]
+  [1 2 3] |> debug |> sum |> print                    # probe shows [1 2 3], then 6
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
@@ -11676,11 +11680,11 @@ REBOL 证明了一门语言可以很小却能做很多事：几个说清自己�
 单词读文件或网页，值可以打印出来再读回去。Rythme 保留了这种精神，同时值永
 远不变，错误也是值：
 
-  page = read("https://example.com")          # read http://example.com
-  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = input("你的名字？")                  # name: ask "你的名字？"
-  print(join(["你好，" name "！"]))           # print rejoin ["你好，" name "！"]
-  [1 2 3] |> debug |> sum |> print            # probe 显示 [1 2 3]，然后 6
+  page = read("https://example.com")                  # read http://example.com
+  unwrap(write_file("copy.html" unwrap_or(page "")))  # write %copy.html page
+  name = input("你的名字？")                               # name: ask "你的名字？"
+  print(join(["你好，" name "！"]))                       # print rejoin ["你好，" name "！"]
+  [1 2 3] |> debug |> sum |> print                    # probe 显示 [1 2 3]，然后 6
 
 和 REBOL 一样
   清楚的单词                    print debug input read write_file now random

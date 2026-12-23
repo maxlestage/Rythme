@@ -204,7 +204,7 @@ fn names_change() {
 fn a_function_does_not_change_the_names_outside_of_it() {
     let r = fails("count = 0\nfn hit()\n  count = count + 1\nend\nhit()", "E011");
     assert!(r.stderr.contains("`count` is defined outside of this function, which cannot change it"), "{}", r.stderr);
-    assert!(r.stderr.contains("count = f(count)"), "{}", r.stderr);
+    assert!(r.stderr.contains("the last line of `hit`") && r.stderr.contains("\n        count = hit()\n"), "{}", r.stderr);
     let r = fails("fn f(xs)\n  n = 0\n  each(xs fn(x)\n    n += x\n  end)\n  n\nend\nprint(f([1]))", "E011");
     assert!(r.stderr.contains("A loop (`for`, `while`) does change the names"), "{}", r.stderr);
     // Without reading it, it is a new name of the function.
