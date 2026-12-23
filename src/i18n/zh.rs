@@ -38,6 +38,7 @@ see `rythme help`"#,
         ("✓ {shown}: no errors, {n} warning(s)", "✓ {shown}：没有错误，{n} 个警告"),
         ("✗ {shown}: {n} error(s)", "✗ {shown}：{n} 个错误"),
         ("which lesson? Example: rythme learn 3", "哪一课？例如：rythme learn 3"),
+        ("✗ {shown}: uses {other}, which has errors", "✗ {shown}：使用了有错误的 {other}"),
         // src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "这个整数会太大（超过 {MAX_DIGITS} 位）"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "它是不是在一个调用自身的函数里无限增长？如果只需要近似值，请使用小数（Float），例如 `2.0 ** 1000`"),
@@ -398,6 +399,8 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("handle the missing value with `match`, or give a default: `unwrap_or(x default)`", "用 `match` 处理缺失的值，或者给一个默认值：`unwrap_or(x default)`"),
         ("`unwrap` found an error: {}", "`unwrap` 遇到了一个错误：{}"),
         ("handle the error with `match`, pass it on with `?`, or give a default: `unwrap_or(x default)`", "用 `match` 处理这个错误，用 `?` 把它传递出去，或者给一个默认值：`unwrap_or(x default)`"),
+        ("for a dict or a record, use `{cousin}`", "对于字典或记录，请用 `{cousin}`"),
+        ("to read every line until the end, use `input_lines()`: it gives `Ok(list of lines)`", "要读取直到结尾的所有行，请用 `input_lines()`：它给出 `Ok(由各行组成的列表)`"),
         // src/check/needs.rs
         ("`{name}` stops with this error, every time", "`{name}` 每次都会因这个错误而停止"),
         ("here", "这里"),
@@ -406,6 +409,82 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("fails every time", "每次都失败"),
         ("defined here", "在这里定义"),
         ("from how `{name}` uses `{p}`, it needs: `{sig}`", "从 `{name}` 使用 `{p}` 的方式来看，它需要：`{sig}`"),
+        // src/check/indent.rs
+        ("this line is not in the `else`", "这一行不在 `else` 里"),
+        ("runs in every case, after the `if`", "在 `if` 之后，任何情况下都会运行"),
+        ("this `if` has no `end`", "这个 `if` 没有 `end`"),
+        ("to put it in the `else`, add `end` after the last line of the `if`; otherwise, align it with the `if`", "如果要把它放进 `else`，请在 `if` 的最后一行后面加上 `end`；否则，请让它和 `if` 对齐"),
+        // src/check/lost.rs
+        ("to read a path that may be missing, write `dig({root} [{path}])`: it gives `Some(value)` or `None`", "要读取可能不存在的路径，请写 `dig({root} [{path}])`：它给出 `Some(值)` 或 `None`"),
+        ("`main` is never called", "`main` 从未被调用"),
+        (
+            r#"a program runs its lines from top to bottom, and does not call `main` by itself: add a last line
+  {call}"#,
+            r#"程序从上到下运行每一行，不会自动调用 `main`：请在最后加上一行
+  {call}"#,
+        ),
+        ("if `{s}` fails, nothing says so", "如果 `{s}` 失败了，没有任何提示"),
+        ("this may give an `Err(...)`, which is lost", "这里可能给出 `Err(...)`，而它丢失了"),
+        ("the error may come from here", "错误可能来自这里"),
+        (
+            r#"to stop the program with the reason, make the last line of `{s}` an `Ok(...)` (`Ok(())` if it has nothing to give), then write:
+  unwrap({call})"#,
+            r#"要让程序停止并说明原因，请让 `{s}` 的最后一行成为 `Ok(...)`（如果没有要给出的值，就写 `Ok(())`），然后写：
+  unwrap({call})"#,
+        ),
+        (
+            r#"to stop the program with the reason, write:
+  unwrap({call})
+To go on, handle both cases with `match`; to ignore an error on purpose: `_ = {call}`"#,
+            r#"要让程序停止并说明原因，请写：
+  unwrap({call})
+要让程序继续运行，请用 `match` 处理两种情况；如果是故意忽略错误：`_ = {call}`"#,
+        ),
+        ("the task of `{s}` is never awaited", "`{s}` 的任务从未被等待"),
+        ("stopped if the program ends first, and its error is lost", "如果程序先结束，任务就会中断，它的错误也会丢失"),
+        (
+            r#"to wait until it is done, write:
+  {call}
+To leave it alone on purpose: `_ = ...`"#,
+            r#"要等到它完成，请写：
+  {call}
+如果是故意不管它：`_ = ...`"#,
+        ),
+        ("`{s}` is a function: to call it, write `{call}`", "`{s}` 是函数：要调用它，请写 `{call}`"),
+        ("this line does nothing", "这一行什么也没做"),
+        (
+            r#"a function cannot change the `{s}` of outside: make the new value the last line of `{f}`, and keep it where you call it:
+  {s} = {call}"#,
+            r#"函数不能改变外面的 `{s}`：请让新值成为 `{f}` 的最后一行，并在调用它的地方保存这个值：
+  {s} = {call}"#,
+        ),
+        ("this `{s}` is a new name of the function, and nothing uses it", "这个 `{s}` 是函数自己的一个新名字，没有任何地方使用它"),
+        ("this `{s}` stays as it is", "这个 `{s}` 保持原样"),
+        ("the new value of `{s}` is lost when the function ends", "函数结束时，`{s}` 的新值就丢失了"),
+        (
+            r#"to give it back, add a last line to the function, just before its `end`:
+  {s}"#,
+            r#"要返回它，请在函数末尾加上一行，就写在 `end` 的前面：
+  {s}"#,
+        ),
+        ("`{s}` never gives `{wrap}(...)`", "`{s}` 从不给出 `{wrap}(...)`"),
+        ("this gives a {ty} alone", "这里只给出一个单独的 {ty}"),
+        ("`{wrap}(...)` is expected here", "这里需要 `{wrap}(...)`"),
+        (
+            r#"a function that uses `?` gives its own value in `{wrap}(...)`:
+  {wrap}({last})"#,
+            r#"使用 `?` 的函数要把自己的值放在 `{wrap}(...)` 里：
+  {wrap}({last})"#,
+        ),
+        ("this `return` leaves only this `fn`, and `each` ignores its value", "这个 `return` 只离开这个 `fn`，而 `each` 会忽略它的值"),
+        ("in a loop, `return` leaves the whole function: `for {name} in {list} do ... end`", "在循环里，`return` 会离开整个函数：`for {name} in {list} do ... end`"),
+        ("to go on to the next element, write `return` alone", "要继续处理下一个元素，请只写 `return`"),
+        ("`{a}..{b}` is empty: this loop never runs", "`{a}..{b}` 是空的：这个循环一次也不会运行"),
+        ("{a} is more than {b}", "{a} 大于 {b}"),
+        ("to count down, write `for {name} in reverse({b}..{a}) do`", "要倒着数，请写 `for {name} in reverse({b}..{a}) do`"),
+        ("in a text, `{{{n}}}` inserts the value {n}", "在文本中，`{{{n}}}` 会插入值 {n}"),
+        ("the regex gets `{n}`", "正则表达式得到的是 `{n}`"),
+        ("to repeat {n} times in a regex, write `\\{{{n}\\}}`", "要在正则表达式中重复 {n} 次，请写 `\\{{{n}\\}}`"),
         // src/check/spaces.rs
         ("`{s} ({arg})` is two values here", "`{s} ({arg})` 在这里是两个值"),
         ("`{s}` is not called", "`{s}` 没有被调用"),
@@ -700,6 +779,33 @@ Values never change: `x + 1` does not change `x`."#,
         ),
         ("`return` can only be used inside a function", "`return` 只能在函数内部使用"),
         ("outside of a function, the code runs to its last line: put what follows in an `if`", "在函数外面，代码会一直运行到最后一行：请把后面的内容放进一个 `if`"),
+        ("add `use {s}` at the top of the file: `{x}` is defined in `{file}`, in this folder", "请在文件开头加上 `use {s}`：`{x}` 定义在这个文件夹的 `{file}` 中"),
+        ("a name of this loop only", "只属于这个循环的名字"),
+        (
+            r#"to keep the last `{name}`, give another name a first value before the loop, like `last_{name} = {first}`,
+then write `last_{name} = {name}` in the loop"#,
+            r#"要保留最后一个 `{name}`，请在循环之前给另一个名字一个初始值，例如 `last_{name} = {first}`，
+然后在循环里写 `last_{name} = {name}`"#,
+        ),
+        (
+            r#"after the block, `{s}` is the built-in function again. To keep a value, give another name a first value before the block, like
+  my_{s} = ..."#,
+            r#"在代码块之后，`{s}` 又是内置函数了。要保留一个值，请在代码块之前给另一个名字一个初始值，例如
+  my_{s} = ..."#,
+        ),
+        (
+            r#"`{s}` is a built-in function: give a name of your own a first value before, like
+  my_{s} = {first}"#,
+            r#"`{s}` 是内置函数：请先给你自己的一个名字一个初始值，例如
+  my_{s} = {first}"#,
+        ),
+        ("this gives it a {}", "这里给它的是一个 {}"),
+        ("{low}_value", "{low}_value"),
+        ("`{shown}` cannot name a value: it starts with a capital letter", "`{shown}` 不能作为值的名字：它以大写字母开头"),
+        ("a capital letter", "大写字母"),
+        ("a name for a value starts with a small letter: `{low} = {value}` (capitals are for types and their cases)", "值的名字以小写字母开头：`{low} = {value}`（大写字母用于类型和构造器）"),
+        ("did you mean `{best}`? (capital and small letters are different)", "你是想写 `{best}` 吗？（大写和小写字母是不同的）"),
+        ("if it is a text, write it between quotes: `\"{name}\"`", "如果它是文本，请写在引号里：`\"{name}\"`"),
         // src/diagnostic.rs
         ("error", "错误"),
         ("warning", "警告"),
@@ -777,6 +883,8 @@ see `rythme help doc`"#,
         ("give this one another name: `use ... as other_name`", "给这个文件换个名字：`use ... as other_name`"),
         ("`{s}` is defined by two used files: `{first}` and `{second}`", "`{s}` 在两个被使用的文件中都有定义：`{first}` 和 `{second}`"),
         ("use the files with their names, without quotes, and write which one you mean: `use geometry`, then `geometry.{s}`", "用名字（不带引号）使用这些文件，并写明你指的是哪一个：`use geometry`，然后 `geometry.{s}`"),
+        ("(read again after a change: {files})", "（修改后已重新读取：{files}）"),
+        ("this file is elsewhere: write `{right}`", "这个文件在别的地方：请写 `{right}`"),
         // src/exercise.rs
         ("which exercise? Example: rythme exercise start 1   (`rythme exercise list` shows them all)", "哪个练习？例如：rythme exercise start 1   （`rythme exercise list` 会列出全部练习）"),
         ("which file? Example: rythme exercise check 01-values.ry", "哪个文件？例如：rythme exercise check 01-values.ry"),
@@ -952,6 +1060,7 @@ Topics (rythme help TOPIC)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
+  python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
   javascript  coming from JavaScript: its standard library in Rythme
   rebol       coming from REBOL: a few words, read and write, probe
@@ -1017,6 +1126,7 @@ A specific function: rythme help map
   steps       一步一步显示计算过程（rythme steps）
   debug       调试器：断点、逐行执行、查看值（rythme debug）
   editors     在你的编辑器中使用 Rythme（VS Code、Neovim、Helix……）
+  python      从 Python 转过来：有哪些不同，逐项对照
   ruby        从 Ruby 转过来：代码块、符号、方法链
   javascript  从 JavaScript 转过来：它的标准库在 Rythme 中的写法
   rebol       从 REBOL 转过来：几个单词，read 和 write，probe
@@ -1115,6 +1225,85 @@ Topics: start, syntax, functions, lists, text, records, types, match, errors, fu
             r#"用 `match` 处理 `{}` 的每个变体。
 "#,
         ),
+        (
+            r#"
+`main` is a name like any other: a program runs its lines from top to bottom.
+If you write a function `main`, call it on the last line: `main()`"#,
+            r#"
+`main` 和别的名字一样：程序从上到下运行每一行。
+如果你写了函数 `main`，请在最后一行调用它：`main()`"#,
+        ),
+        (
+            r#"
+Functions with this word: {}"#,
+            r#"
+包含这个词的函数：{}"#,
+        ),
+        // src/hints.rs
+        ("a comment starts with `#`: `# {words}`", "注释以 `#` 开头：`# {words}`"),
+        ("`//` is the whole division; a comment starts with `#`: `# {words}`", "`//` 是整数除法；注释以 `#` 开头：`# {words}`"),
+        ("the sign that multiplies is `*`: `{product}`", "乘号是 `*`：`{product}`"),
+        ("a regex is a text: write `{text}`, and give it to `matches`, `find_all` or `replace_all` (see `rythme help regex`)", "正则表达式是文本：请写 `{text}`，并把它交给 `matches`、`find_all` 或 `replace_all`（参见 `rythme help regex`）"),
+        ("to choose how a value is written in a text, use a function: `{new}`", "要选择值在文本中的写法，请使用函数：`{new}`"),
+        ("`print` puts a space between the values; to put something else, join them first: `print(join([{values}] \"{sep}\"))`", "`print` 会在值之间放一个空格；要放别的东西，请先把它们连接起来：`print(join([{values}] \"{sep}\"))`"),
+        ("`print` already goes to the next line: write `print({values})`", "`print` 本来就会换行：请写 `print({values})`"),
+        (
+            r#"`print` always goes to the next line: build the whole line first, then print it:
+  line = ""
+  for i in 1..3 do line += {piece}
+  print(line)"#,
+            r#"`print` 总是会换行：请先拼出整行，再显示它：
+  line = ""
+  for i in 1..3 do line += {piece}
+  print(line)"#,
+        ),
+        (
+            r#"a parameter has no default value: give every argument, or write a second function:
+  {second}"#,
+            r#"参数没有默认值：请给出所有参数，或者再写一个函数：
+  {second}"#,
+        ),
+        ("a parameter has no default value: give every argument in the call", "参数没有默认值：请在调用时给出所有参数"),
+        ("default", "default"),
+        ("Rythme has no named arguments (`name: value`): give only the values, in order: `{call}`", "Rythme 没有命名参数（`名字: 值`）：请只按顺序给出值：`{call}`"),
+        (
+            r#"a function cannot change `{target}`: use a loop:
+  for {x} in {list} do {target} {sign} {value}"#,
+            r#"函数不能改变 `{target}`：请使用循环：
+  for {x} in {list} do {target} {sign} {value}"#,
+        ),
+        ("write the value again after `{word}`: `{left} {word} {value} {right}`", "请在 `{word}` 后面再写一次这个值：`{left} {word} {value} {right}`"),
+        ("a function is not written with `{sign}`", "函数不是用 `{sign}` 来写的"),
+        ("write `{}`", "请写 `{}`"),
+        (
+            r#"write the function on several lines, up to `end`:
+  fn({params})
+    ...
+  end"#,
+            r#"请把函数写成多行，一直到 `end`：
+  fn({params})
+    ...
+  end"#,
+        ),
+        ("to count, `update` also takes the value of a new key, here 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`", "要计数，`update` 还可以接受新键的值，这里是 1：`{dict} = update({dict} {key} 1 fn(n) = n + 1)`"),
+        (
+            r#"a list does not change: take the last element, then keep the rest:
+  {x} = {list}[-1]
+  {list} = remove_at({list} -1)"#,
+            r#"列表不会改变：请取出最后一个元素，然后保留其余的：
+  {x} = {list}[-1]
+  {list} = remove_at({list} -1)"#,
+        ),
+        (
+            r#"a list does not change: take the first element, then keep the rest:
+  {x} = {list}[0]
+  {list} = drop({list} 1)"#,
+            r#"列表不会改变：请取出第一个元素，然后保留其余的：
+  {x} = {list}[0]
+  {list} = drop({list} 1)"#,
+        ),
+        ("`fold` takes the start before the function: `.{new}`", "`fold` 的初始值写在函数前面：`.{new}`"),
+        ("write `.fold(0 {f})`: the value to start from (here `0`) comes before the function", "请写 `.fold(0 {f})`：初始值（这里是 `0`）写在函数前面"),
         // src/interp.rs
         ("record", "record"),
         ("`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r} \"{field}\")` to receive an Option", "`:{field}` 是符号，不是文本：请写 `{r}.{field}` 或 `{r}[\"{field}\"]`，或用 `get({r} \"{field}\")` 得到 Option"),
@@ -1200,6 +1389,33 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("the list has {} element(s)", "列表有 {} 个元素"),
         ("this dict has no key {}", "这个字典没有键 {}"),
         ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "如果想得到 Option，请使用 `get(dict key)`；或者先用 `contains(dict key)` 检查"),
+        ("to add an element to a list: `{name} = push({name} {x})`", "要给列表添加一个元素：`{name} = push({name} {x})`"),
+        // src/kinds.rs
+        ("a Result is `Ok(value)` or `Err(why)`: `unwrap_or({x} {or})` takes the value, or `{or}` after a failure (`match` handles both cases)", "Result 是 `Ok(值)` 或 `Err(原因)`：`unwrap_or({x} {or})` 取出里面的值，失败时则用 `{or}`（`match` 可以处理两种情况）"),
+        ("an Option is `Some(value)` or `None`: `unwrap_or({x} {or})` takes the value, or `{or}` if there is none (`match` handles both cases)", "Option 是 `Some(值)` 或 `None`：`unwrap_or({x} {or})` 取出里面的值，没有值时则用 `{or}`（`match` 可以处理两种情况）"),
+        (
+            r#"a Result is `Ok(text)` or `Err(why)`; for each line of the text (no line after a failure):
+  for line in lines(unwrap_or({x} "")) do ... end"#,
+            r#"Result 是 `Ok(文本)` 或 `Err(原因)`；要处理文本的每一行（失败时一行也没有）：
+  for line in lines(unwrap_or({x} "")) do ... end"#,
+        ),
+        ("`{xs}[{i}]` gives the element itself (an error if there is none)", "`{xs}[{i}]` 直接给出这个元素（如果没有就会出错）"),
+        ("between two dates, use `{f}`: `{f}({b} {a})`", "两个日期之间请用 `{f}`：`{f}({b} {a})`"),
+        ("to compare two dates: `{f}({b} {a}) {sym} 0`", "要比较两个日期：`{f}({b} {a}) {sym} 0`"),
+        ("`/` always gives a Float: `{text}` divides in whole numbers", "`/` 总是给出 Float：`{text}` 做整数除法"),
+        ("`/` always gives a Float: for a whole number, divide with `//`, like `(a + b) // 2`, or cut the decimals: `int({x})`", "`/` 总是给出 Float：要得到整数，请用 `//` 来除，例如 `(a + b) // 2`，或者截掉小数部分：`int({x})`"),
+        ("if `{i}` comes from a range: it includes its end, so write `0..len({xs}) - 1`", "如果 `{i}` 来自一个范围：范围包括它的终点，所以请写 `0..len({xs}) - 1`"),
+        ("write the whole comparison again: `{whole} {word} {a} {cmp} {r}`", "请把整个比较再写一遍：`{whole} {word} {a} {cmp} {r}`"),
+        ("a value of type `{ty}` is not a record: build it again, with its constructor: `{call}`", "类型为 `{ty}` 的值不是记录：请用它的构造器重新创建一个：`{call}`"),
+        ("a date is a record, without an order: give a text instead, with `format_date(date)`", "日期是记录，没有大小顺序：请改为给出文本，用 `format_date(date)`"),
+        ("for dates: `{key}(list format_date)`", "对于日期：`{key}(list format_date)`"),
+        ("records have no order: choose a field, like `{key}(list fn(x) = x.{field})`", "记录没有大小顺序：请选择一个字段，例如 `{key}(list fn(x) = x.{field})`"),
+        ("dict", "dict"),
+        ("key", "key"),
+        ("with a default value: `unwrap_or(get({d} {key}) {or})`", "使用默认值：`unwrap_or(get({d} {key}) {or})`"),
+        ("to choose what to sort by, give a function of one element: `{by}({xs} fn({param}) = {key})`", "要选择按什么排序，请给出一个接受一个元素的函数：`{by}({xs} fn({param}) = {key})`"),
+        ("for keys that are data, use a dict: start with `dict()`, not `{{}}` (an empty record), or write `for key value in dict(record) do`", "如果键本身就是数据，请使用字典：从 `dict()` 开始，而不是 `{{}}`（空记录），或者写 `for key value in dict(record) do`"),
+        ("decimal numbers are written with a point: `{point}`; to accept a comma too: `{f}(replace(t \",\" \".\"))`", "小数用点号书写：`{point}`；如果也要接受逗号：`{f}(replace(t \",\" \".\"))`"),
         // src/learn.rs
         ("Show something", "显示内容"),
         ("`print` shows a value. A text goes between quotes.", "`print` 显示一个值。文本要写在引号里。"),
@@ -1254,15 +1470,126 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         (
             r#"That is the whole base of Rythme. Now:
   write a program in a file, hello.ry, and run it: rythme hello.ry
+  ask a question in it:                            name = input("Your name? ")
+  ask for a number:                                age = int(input("Your age? "))
   try code line by line:                           rythme
   practice with exercises:                         rythme exercise list
   go further:                                      rythme help essentials"#,
             r#"这就是 Rythme 的全部基础。接下来：
   把程序写进文件 hello.ry，然后运行它：rythme hello.ry
+  在程序里提一个问题：                 name = input("Your name? ")
+  询问一个数：                         age = int(input("Your age? "))
   一行一行地试代码：                   rythme
   用练习来巩固：                       rythme exercise list
   继续深入：                           rythme help essentials"#,
         ),
+        ("print(\"Hello\")            # Hello", "print(\"Hello\")            # Hello"),
+        ("price = 5", "price = 5"),
+        ("print(price * 3)", "print(price * 3)"),
+        ("lives = 3", "lives = 3"),
+        (
+            r#"lives -= 1
+print(lives)"#,
+            r#"lives -= 1
+print(lives)"#,
+        ),
+        (
+            r#"age = 20
+print("Age: " + age)       # Age: 20
+print("Age: {age}")        # Age: 20
+print("Total: {2 + 3}")    # Total: 5"#,
+            r#"age = 20
+print("Age: " + age)       # Age: 20
+print("Age: {age}")        # Age: 20
+print("Total: {2 + 3}")    # Total: 5"#,
+        ),
+        ("name = \"Ada\"", "name = \"Ada\""),
+        ("Hello Ada!", "Hello Ada!"),
+        ("print(\"Hello {name}!\")", "print(\"Hello {name}!\")"),
+        (
+            r#"age = 20
+if age >= 18 then print("adult")     # adult
+
+if age >= 65 then
+  print("senior")
+else
+  print("not yet")                   # not yet
+end"#,
+            r#"age = 20
+if age >= 18 then print("adult")     # adult
+
+if age >= 65 then
+  print("senior")
+else
+  print("not yet")                   # not yet
+end"#,
+        ),
+        ("big", "big"),
+        ("if n > 5 then print(\"big\") else print(\"small\")", "if n > 5 then print(\"big\") else print(\"small\")"),
+        ("marks = [12 8 15]", "marks = [12 8 15]"),
+        ("print(marks.sum)", "print(marks.sum)"),
+        (
+            r#"for x in [1 2] do print(x * 10)     # 10, then 20
+
+total = 0
+for x in [1 2 3] do
+  total += x
+end
+print(total)                        # 6"#,
+            r#"for x in [1 2] do print(x * 10)     # 10，然后 20
+
+total = 0
+for x in [1 2 3] do
+  total += x
+end
+print(total)                        # 6"#,
+        ),
+        (
+            r#"n = 3
+while n > 0 do
+  print(n)                # 3, then 2, then 1
+  n -= 1
+end"#,
+            r#"n = 3
+while n > 0 do
+  print(n)                # 3，然后 2，然后 1
+  n -= 1
+end"#,
+        ),
+        (
+            r#"ada = {name: "Ada" age: 36}
+print(ada.age)            # 36"#,
+            r#"ada = {name: "Ada" age: 36}
+print(ada.age)            # 36"#,
+        ),
+        ("city = {name: \"Paris\" country: \"France\"}", "city = {name: \"Paris\" country: \"France\"}"),
+        ("print(city.name)", "print(city.name)"),
+        (
+            r#"people = [{name: "Ada" age: 36} {name: "Tom" age: 9}]
+for p in people do
+  if p.age < 18 then print(p.name)  # Tom
+end"#,
+            r#"people = [{name: "Ada" age: 36} {name: "Tom" age: 9}]
+for p in people do
+  if p.age < 18 then print(p.name)  # Tom
+end"#,
+        ),
+        (r#"people = [{name: "Ada" age: 36} {name: "Tom" age: 9} {name: "Zoe" age: 41}]"#, r#"people = [{name: "Ada" age: 36} {name: "Tom" age: 9} {name: "Zoe" age: 41}]"#),
+        (
+            r#"Ada
+Zoe"#,
+            r#"Ada
+Zoe"#,
+        ),
+        (
+            r#"for p in people do
+  if p.age > 30 then print(p.name)
+end"#,
+            r#"for p in people do
+  if p.age > 30 then print(p.name)
+end"#,
+        ),
+        ("(this is not finished: go on, or type [Enter] alone to try it as it is)", "（还没有写完：请继续，或者只按 [Enter] 就这样试一试）"),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` 不是 Rythme 的运算符"),
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "范围写作 `1..10`（包括 10），在列表中写作 `[first, ..rest]`"),
@@ -1319,6 +1646,10 @@ to join two lists or two texts, use `+`: `[1] + [2]`"#,
         ("`#{{...}}` was removed in Rythme 3.0", "`#{{...}}` 已在 Rythme 3.0 中移除"),
         ("write the braces alone", "只写花括号"),
         (r#"a value goes inside a text between braces: "Hello {{name}}""#, r#"值写在文本中的花括号里："你好 {{name}}""#),
+        ("this text is not closed on its line", "这个文本在它所在的行没有闭合"),
+        ("add a `\"` at the end of the text, on line {line}", "请在第 {line} 行的文本末尾加上 `\"`"),
+        ("a text is written between double quotes, and a value in it between braces, without `$`: \"{text}\"", "文本写在英文双引号里，其中的值写在花括号里，不加 `$`：\"{text}\""),
+        ("write the number alone, and put `{sign}` in a text to show it: `\"{{price}} {sign}\"`", "请只写数字，要显示 `{sign}` 就把它写在文本里：`\"{{price}} {sign}\"`"),
         // src/lsp/analysis.rs
         ("cannot read the file `{shown}`", "无法读取文件 `{shown}`"),
         ("the file `{p}` has {n} error(s)", "文件 `{p}` 有 {n} 个错误"),
@@ -1481,6 +1812,47 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
 # 请把这个文件和项目放在一起，让每个人都得到相同的代码。
 "#,
         ),
+        // src/mistakes.rs
+        ("missing `{close}`", "缺少 `{close}`"),
+        ("this `{bracket}` is never closed", "这个 `{bracket}` 一直没有闭合"),
+        ("add `{close}` before `{next}`", "请在 `{next}` 前面加上 `{close}`"),
+        ("add `{close}` at the end of line {line}", "请在第 {line} 行的末尾加上 `{close}`"),
+        ("Add `{close}`", "添加 `{close}`"),
+        ("add `{close}` after its last element", "请在它的最后一个元素后面加上 `{close}`"),
+        ("`{word}` is written `{new}`", "`{word}` 要写成 `{new}`"),
+        ("write `{new}`", "请写 `{new}`"),
+        ("the keywords of Rythme are in English", "Rythme 的关键字是英文的"),
+        ("write `if condition then ... else ... end`", "请写 `if 条件 then ... else ... end`"),
+        ("write `for x in list do ... end`", "请写 `for x in list do ... end`"),
+        ("write `while condition do ... end`", "请写 `while 条件 do ... end`"),
+        ("a function starts with `fn`, not with `{word}`", "函数以 `fn` 开头，而不是 `{word}`"),
+        ("write `{new}`, then its lines, then `end`", "先写 `{new}`，再写函数的各行，最后写 `end`"),
+        ("to know if a list, a text or a dict contains a value, write `{new}`", "要知道列表、文本或字典是否包含某个值，请写 `{new}`"),
+        ("to compare two values, write `{new}`", "要比较两个值，请写 `{new}`"),
+        ("write `{name} {sign} {value}`, without `{ty}`", "请写 `{name} {sign} {value}`，不加 `{ty}`"),
+        ("a name is written in one word: `{name} {sign} {value}`", "名字要写成一个单词，中间没有空格：`{name} {sign} {value}`"),
+        ("a number is written without commas: `{new}`", "数字中不写逗号：`{new}`"),
+        ("a decimal number is written with a point: `{whole}.{digits}`; thousands are written without a comma: `{new}`", "小数用点号书写：`{whole}.{digits}`；千位之间不写逗号：`{new}`"),
+        ("a decimal number is written with a point: `{whole}.{digits}`", "小数用点号书写：`{whole}.{digits}`"),
+        ("several values go in a list, between `[` and `]`: `{new}`", "多个值要放在列表里，写在 `[` 和 `]` 之间：`{new}`"),
+        ("to change two elements, give the name a new list: `{xs} = {set}({set}({xs} {at_a} {v}) {at_b} {w})`", "要改变两个元素，请给这个名字一个新列表：`{xs} = {set}({set}({xs} {at_a} {v}) {at_b} {w})`"),
+        ("if condition then value else other_value", "if 条件 then 值 else 另一个值"),
+        ("the condition comes first: `{new}`", "条件写在最前面：`{new}`"),
+        ("comments start with `#`, and the documentation of a function with `##`, on the line above its `fn`", "注释以 `#` 开头，函数的文档以 `##` 开头，写在 `fn` 的上一行"),
+        ("a text starts and ends with one `\"`, even on several lines", "文本的开头和结尾各写一个 `\"`，写成多行时也一样"),
+        ("a function gives the new value back: `fn {name}({given}) = {total} {op} {added}`", "函数返回新值：`fn {name}({given}) = {total} {op} {added}`"),
+        ("a function cannot change `{total}`, it gives the new value back: `fn {name}({all}) = {total} {op} {added}`, then `{total} = {name}({all})`", "函数不能改变 `{total}`，它返回新值：`fn {name}({all}) = {total} {op} {added}`，然后 `{total} = {name}({all})`"),
+        ("`{n}%` is written `{n} / 100`: `%` gives the remainder of a division", "`{n}%` 要写成 `{n} / 100`：`%` 给出除法的余数"),
+        ("a value is missing after `{sign}`", "`{sign}` 后面缺少一个值"),
+        ("write the rest here", "请在这里写完剩下的部分"),
+        ("a `for` cannot build a list or a dict", "`for` 不能用来构建列表或字典"),
+        ("use `map` and `filter`: `map(xs fn(x) = x * 2)`, `filter(xs fn(x) = x > 1)`", "请使用 `map` 和 `filter`：`map(xs fn(x) = x * 2)`、`filter(xs fn(x) = x > 1)`"),
+        ("to count, write `for {i} in 1..10 do` (10 is included), or `for {i} in 0..10 |> step_by(2) do` to count by 2; for another condition, use `while`", "要计数，请写 `for {i} in 1..10 do`（包括 10），要以 2 为步长则写 `for {i} in 0..10 |> step_by(2) do`；如果是其他条件，请使用 `while`"),
+        ("a type does not end with `?`", "类型不以 `?` 结尾"),
+        ("a value that may be missing is an `Option`: write `Option({ty})`", "可能缺失的值是 `Option`：请写 `Option({ty})`"),
+        ("the types inside a type go between parentheses", "类型里面的类型要写在括号里"),
+        ("write `List(Text)`", "请写 `List(Text)`"),
+        ("the type of a parameter comes after a colon, and may be left out: `a: {ty}`, or just `a`", "参数的类型写在冒号后面，也可以省略：`a: {ty}`，或者只写 `a`"),
         // src/parser.rs
         (
             r#"a `for` loop is written:
@@ -1495,7 +1867,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("a `for` loop needs no parentheses or braces: `for x in list do ... end`", "`for` 循环不需要圆括号或花括号：`for x in list do ... end`"),
         ("a name after `for`", "`for` 后面的名字"),
         ("`in`", "`in`"),
-        ("write the names without commas; with a dict, the key and the value: `for key value in ages do`", "名字之间不要写逗号；对于字典，写键和值：`for key value in ages do`"),
+        ("write the names without commas: `for [{a} {b}] in` for a list of pairs, like `enumerate(xs)`, or `for {a} {b} in` for a dict (its key and its value)", "名字之间不要写逗号：对于由成对的值组成的列表，例如 `enumerate(xs)`，写 `for [{a} {b}] in`；对于字典（键和值），写 `for {a} {b} in`"),
         ("`do`", "`do`"),
         ("the body of a loop starts with `do` and ends with `end`, not with `:` or braces", "循环体以 `do` 开始、以 `end` 结束，而不是用 `:` 或花括号"),
         ("a case of `match` gives one expression; for a result on several lines, write `do` after `->`, then the lines, then `end`:\n  Ok(x) -> do\n    y = x + 1\n    y * 2\n  end\nor move the lines into a function: `Ok(x) -> handle(x)`", "`match` 的一个分支只给出一个表达式；要让结果占多行，请在 `->` 后写 `do`，然后写这些行，最后写 `end`：\n  Ok(x) -> do\n    y = x + 1\n    y * 2\n  end\n或者把这些行放进一个函数：`Ok(x) -> handle(x)`"),
@@ -1733,6 +2105,61 @@ To give it several lines, start them on the line after `do` (or `then`):
     print(x)
   end"#,
         ),
+        ("to keep both, give one of them another name", "要保留两者，请给其中一个换个名字"),
+        (
+            r#"if `{old}` was made with `{ctor}(...)`, build it again:
+  {old} = {ctor}({args})"#,
+            r#"如果 `{old}` 是用 `{ctor}(...)` 创建的，请重新创建它：
+  {old} = {ctor}({args})"#,
+        ),
+        (
+            r#"a record needs no type: write it directly, like `{{name: "Ada" age: 36}}`;
+to make a type of your own, give it a constructor: `type {name} = {name}({fields})`"#,
+            r#"记录不需要类型：请直接写出来，例如 `{{name: "Ada" age: 36}}`；
+要创建你自己的类型，请给它一个构造器：`type {name} = {name}({fields})`"#,
+        ),
+        ("`a..b` includes `b`: `0..2` is `[0 1 2]`; to stop before `n`, write `0..n - 1`", "`a..b` 包括 `b`：`0..2` 就是 `[0 1 2]`；要在 `n` 之前停下，请写 `0..n - 1`"),
+        ("for a default value, write `unwrap_or({left} {default})`", "要使用默认值，请写 `unwrap_or({left} {default})`"),
+        ("`??` is not an operator in Rythme: this is `?` twice, then another value", "`??` 不是 Rythme 的运算符：这里是两个 `?`，后面跟着另一个值"),
+        ("`??` is not an operator in Rythme", "`??` 不是 Rythme 的运算符"),
+        ("the fields of a record are names; for any other key, use a dict: `dict([[{key} \"a\"]])`", "记录的字段是名字；其他任何键都请使用字典：`dict([[{key} \"a\"]])`"),
+        ("for a field whose name is in `{key}`, write `put(record {key} value)`, or `from_entries([[{key} value]])`", "如果字段的名字在 `{key}` 里，请写 `put(record {key} value)`，或 `from_entries([[{key} value]])`"),
+        (
+            r#"on several lines, write `then`, then `end` after the last line:
+  {word} {cond} then
+    ...
+  end"#,
+            r#"写成多行时，请写 `then`，并在最后一行之后写 `end`：
+  {word} {cond} then
+    ...
+  end"#,
+        ),
+        (
+            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
+  {old} = {{..{old} {name}: {}}}"#,
+            r#"记录不能在原处修改：请给它的名字一个新记录，和原来一样，只是 `{name}` 不同：
+  {old} = {{..{old} {name}: {}}}"#,
+        ),
+        (
+            r#"a dict is not changed in place: give its name a new one, the same with another element:
+  {dict}"#,
+            r#"字典不能在原处修改：请给它的名字一个新字典，和原来一样，只是有一个元素不同：
+  {dict}"#,
+        ),
+        (
+            r#"a list is not changed in place: give its name a new one, the same with another element:
+  {list}"#,
+            r#"列表不能在原处修改：请给它的名字一个新列表，和原来一样，只是有一个元素不同：
+  {list}"#,
+        ),
+        (
+            r#"a dict or a list is not changed in place: give its name a new one, the same with another element:
+  for a dict: {dict}
+  for a list: {list}"#,
+            r#"字典或列表不能在原处修改：请给它的名字一个新的值，和原来一样，只是有一个元素不同：
+  对于字典：{dict}
+  对于列表：{list}"#,
+        ),
         // src/project.rs
         ("no folder to keep the packages in", "没有存放包的文件夹"),
         ("set the variable RYTHME_HOME to a folder, like `RYTHME_HOME=~/.rythme`", "把变量 RYTHME_HOME 设置为一个文件夹，例如 `RYTHME_HOME=~/.rythme`"),
@@ -1852,6 +2279,7 @@ rythme run        # run the program (src/main.ry)
 rythme test       # run the tests (tests/)
 rythme check      # find problems without running
 rythme fmt        # give the code its official layout
+rythme build      # make one program to give away
 rythme install    # download the dependencies of rythme.toml
 ```
 "#,
@@ -1864,6 +2292,7 @@ rythme run        # 运行程序（src/main.ry）
 rythme test       # 运行测试（tests/）
 rythme check      # 不运行，找出问题
 rythme fmt        # 把代码整理成官方格式
+rythme build      # 制作一个可以分发的程序
 rythme install    # 下载 rythme.toml 中的依赖
 ```
 "#,
@@ -1884,6 +2313,27 @@ Thumbs.db
         ),
         ("src/greeting.ry", "src/greeting.ry"),
         ("tests/greeting_test.ry", "tests/greeting_test.ry"),
+        ("if `{first}` is a package, add it to [dependencies] of rythme.toml: `rythme add {first}`", "如果 `{first}` 是一个包，请把它加入 rythme.toml 的 [dependencies]：`rythme add {first}`"),
+        ("it is the project of the current folder: `rythme run` runs it, without a name", "它是当前文件夹的项目：`rythme run` 就会运行它，不用写名字"),
+        ("it is a project: `cd {folder}`, then `rythme run` (or `rythme test`, `rythme build`)", "它是一个项目：`cd {folder}`，然后 `rythme run`（或 `rythme test`、`rythme build`）"),
+        ("to give arguments to the program of the project: `rythme run -- {words}`", "要给项目的程序传递参数：`rythme run -- {words}`"),
+        ("it is the program of the project: write this file, or name another one in rythme.toml, like `entry = \"{other}\"`", "它是项目的程序：请创建这个文件，或者在 rythme.toml 中写上另一个文件，例如 `entry = \"{other}\"`"),
+        ("the program of the project", "项目的程序"),
+        ("write this file, or correct its name here", "请创建这个文件，或者在这里改正它的名字"),
+        ("`rythme new` creates the folder of the project: give its name", "`rythme new` 会创建项目的文件夹：请给出它的名字"),
+        ("like `rythme new hello`", "例如 `rythme new hello`"),
+        ("this folder is already a project: it has a `rythme.toml`", "这个文件夹已经是一个项目：它有 `rythme.toml`"),
+        (
+            r#"to make a project of a folder that exists, write in it a file `rythme.toml`, with your names:
+name = "{name}"
+version = "0.1.0"
+entry = "{entry}""#,
+            r#"要把已有的文件夹变成项目，请在里面创建文件 `rythme.toml`，并写上你自己的名字：
+name = "{name}"
+version = "0.1.0"
+entry = "{entry}""#,
+        ),
+        ("# The program made by `rythme build` (a folder {name}/ is kept).", "# `rythme build` 生成的程序（名为 {name}/ 的文件夹仍会保存）。"),
         // src/removed.rs
         ("Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you", "Rythme 3.0 中每件事只有一种写法；`rythme fix` 会帮你改写"),
         // src/repl.rs
@@ -1903,6 +2353,9 @@ Thumbs.db
         ("unknown command `{other}`", "未知命令 `{other}`"),
         (" — did you mean `{best}`?", " — 你是想输入 `{best}` 吗？"),
         (":help lists the commands", ":help 会列出所有命令"),
+        ("you are already in Rythme: type :quit to go back to the terminal, then `{line}`", "你已经在 Rythme 里了：输入 :quit 回到终端，然后输入 `{line}`"),
+        ("you are already in Rythme: type some code, or :quit to go back to the terminal", "你已经在 Rythme 里了：请输入代码，或者输入 :quit 回到终端"),
+        ("you are already in Rythme: type {here}, or :quit to go back to the terminal", "你已经在 Rythme 里了：请输入 {here}，或者输入 :quit 回到终端"),
         // src/steps.rs
         ("unknown option `{flag}` for `rythme steps`", "`rythme steps` 的未知选项 `{flag}`"),
         ("\nthe options are: --max N, --width N (see `rythme help steps`)", "\n选项有：--max N、--width N（见 `rythme help steps`）"),
@@ -1992,6 +2445,30 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
             r#"在 Rythme 中错误也是值：返回 `Ok(value)` 或 `Err(message)`，
 然后用 `match` 处理它们，或者用 `?` 把它们传递出去。`fail(message)` 会停止程序。"#,
         ),
+        ("for a list of Results, `all_ok(list)` gives one Result", "对于由 Result 组成的列表，`all_ok(list)` 给出一个 Result"),
+        (
+            r#"a list does not change: take an element, then keep the rest:
+  x = xs[0], then xs = drop(xs 1)            for the first
+  x = xs[-1], then xs = remove_at(xs -1)     for the last"#,
+            r#"列表不会改变：请取出一个元素，然后保留其余的：
+  x = xs[0]，然后 xs = drop(xs 1)            取第一个
+  x = xs[-1]，然后 xs = remove_at(xs -1)     取最后一个"#,
+        ),
+        ("; to count down: `reverse(1..10)`", "；要倒着数：`reverse(1..10)`"),
+        ("to read a page of the web, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "要读取网页，请写 `http_get(url)`；要取一个值或它的默认值，请写 `unwrap_or(get(x key) default)`"),
+        ("in Rythme, write `parse_json(text)` to read JSON, and `to_json(value)` to write it", "在 Rythme 中，读取 JSON 请写 `parse_json(text)`，写出 JSON 请写 `to_json(value)`"),
+        ("an `async fn` gives a task: `await task` gives its result, and `await_all(tasks)` those of a list", "`async fn` 给出一个任务：`await task` 给出它的结果，`await_all(tasks)` 给出一个列表中所有任务的结果"),
+        ("the functions of records are built in: write `keys(x)`, `values(x)`, `entries(x)`... without `Object.`", "处理记录的函数是内置的：请写 `keys(x)`、`values(x)`、`entries(x)`……不加 `Object.`"),
+        ("`async fn` needs a name, at the top level of the file: `async fn load(x) = ...`, then `await load(1)`", "`async fn` 需要一个名字，并写在文件的最外层：`async fn load(x) = ...`，然后 `await load(1)`"),
+        ("to use the result of a task, write `await`: `result = await task`", "要使用任务的结果，请写 `await`：`result = await task`"),
+        ("to look for a pattern in a text, use `find_first(text pattern)`, `find_all` or `captures`: `rythme help regex`", "要在文本中查找一个模式，请使用 `find_first(text pattern)`、`find_all` 或 `captures`：`rythme help regex`"),
+        ("a date is a record: `{{year: 2026 month: 12 day: 25}}`; `today()` and `now()` give the current one (`rythme help dates`)", "日期是记录：`{{year: 2026 month: 12 day: 25}}`；`today()` 和 `now()` 给出当前的日期（`rythme help dates`）"),
+        ("JSON is built in: `parse_json(text)` and `to_json(value)`", "JSON 是内置的：`parse_json(text)` 和 `to_json(value)`"),
+        ("a task always runs to its end, without a race or a time limit: `await task` waits for it (`http_get` gives an `Err` after 30 seconds)", "任务总是会运行到结束，没有 race，也没有时间限制：`await task` 会等待它（`http_get` 在 30 秒后给出 `Err`）"),
+        ("{functions}... are built in: no `import`, no `use` (see `rythme help {topic}`)", "{functions}……是内置的：不需要 `import`，也不需要 `use`（参见 `rythme help {topic}`）"),
+        ("the built-in functions need no import: `rythme help builtins`", "内置函数不需要导入：`rythme help builtins`"),
+        ("coming from Python? `rythme help python`", "你用过 Python？请看 `rythme help python`"),
+        ("describe your data with `type`: `type Point = Point(x y)`, or write a record: `{{x: 1 y: 2}}`", "请用 `type` 描述你的数据：`type Point = Point(x y)`，或者写一个记录：`{{x: 1 y: 2}}`"),
         // src/tasks.rs
         ("`{f}` expects a Task, the result of a call to an `async fn`, not {shown}", "`{f}` 需要一个 Task，即调用 `async fn` 的结果，而不是 {shown}"),
         ("define the function with `async fn`, then `await` what its call gives", "用 `async fn` 定义这个函数，然后对它的调用结果使用 `await`"),
@@ -2075,6 +2552,8 @@ and messages that say how to fix a mistake. Programs are files ending with
   # A comment
   name = "World"                 # a name for a value
   print("Hello, {name}!")        # {...} inserts a value in a text
+  name = input("Your name? ")    # asks, and waits for the answer: a text
+  age = int(input("Your age? ")) # a number: int reads it
 
   fn square(x) = x * x           # a function
   print(square(4))               # 16
@@ -2104,6 +2583,8 @@ Rythme 是一门简单的语言，为便于阅读而设计：值有名字，有�
   # 一条注释
   name = "World"                 # 给一个值起名字
   print("Hello, {name}!")        # {...} 把一个值插入文本中
+  name = input("Your name? ")    # 提问，并等待回答：得到一个文本
+  age = int(input("Your age? ")) # 一个数：由 int 读取
 
   fn square(x) = x * x           # 一个函数
   print(square(4))               # 16
@@ -2630,8 +3111,10 @@ JSON，网络上的数据格式
             r#"DICTIONARIES AND SETS
 
 A dict (dictionary) gives a value for each key. Keys can be any value but
-functions: numbers, texts, lists, records... They are kept in order.
-  ages = dict([["Ada" 36] ["Alan" 41]])
+functions: numbers, texts, lists, records... They are always sorted,
+whatever the order they were added in (a record keeps the order it is
+written in).
+  ages = dict([["Alan" 41] ["Ada" 36]])
   ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36 (an error if the key is missing)
   get(ages "Bob")               # None: an Option, never an error
@@ -2653,14 +3136,15 @@ A set holds values without repetition, in order.
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
-Dicts and sets compare with == and <, and print as dict(k => v, ...) and
-set(a, b, ...). `to_json` writes a dict whose keys are all texts (or all symbols) as an
+Dicts and sets compare with == and <, and print as dict(k => v ...) and
+set(a b ...). `to_json` writes a dict whose keys are all texts (or all symbols) as an
 object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
             r#"字典和集合
 
 字典（dict）为每个键给出一个值。键可以是除函数以外的任何值：数字、文本、
-列表、记录……它们会保持顺序。
-  ages = dict([["Ada" 36] ["Alan" 41]])
+列表、记录……它们总是排好序的，不管添加时的顺序如何（记录则保持书写时的
+顺序）。
+  ages = dict([["Alan" 41] ["Ada" 36]])
   ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36（如果键不存在则出错）
   get(ages "Bob")               # None：一个 Option，永远不会出错
@@ -2676,13 +3160,13 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
   for name age in ages do print(name age) end   # filter 和 reject 也一样
   union(a b)                    # 两者合并；两边都有的键取 b 的值
 
-集合保存不重复的值，并保持顺序。
+集合保存不重复的值，并按顺序排列。
   s = set([3 1 3])             # set(1 3)
   contains(s 3)   push(s 5)   remove(s 1)   len(s)   values(s)   # values：一个列表
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
-字典和集合可以用 == 和 < 比较，打印出来是 dict(k => v, ...) 和 set(a, b, ...)。
+字典和集合可以用 == 和 < 比较，打印出来是 dict(k => v ...) 和 set(a b ...)。
 `to_json` 会把键全是文本（或全是符号）的字典写成对象，把集合写成数组；
 `dict(parse_json(text)?)` 可以把对象读回来。"#,
         ),
@@ -2798,7 +3282,7 @@ Patterns work everywhere a name is given:
 
 Rythme has no null and no exceptions. A value that may be missing is an
 Option: Some(value) or None. An operation that may fail gives a Result:
-Ok(value) or Err(message). You cannot forget to handle them.
+Ok(value) or Err(message). `rythme check` warns when an error is lost.
 
   fn divide(a b) = if b == 0 then Err("division by zero") else Ok(a / b)
 
@@ -2811,8 +3295,9 @@ The ? operator: take the value, or stop and pass the error on
   fn average(a b)
     x = parse_float(a)?          # if this is Err(...), average returns it
     y = parse_float(b)?
-    Ok((x + y) / 2)
+    Ok((x + y) / 2)            # its own value goes in Ok(...)
   end
+  print(unwrap(average("4" "8")))   # 6.0, or stops with the reason
 
 Quick tools
   unwrap_or(get(list 5) 0)     # the value, or a default
@@ -2827,7 +3312,8 @@ To stop the whole program: fail("message")."#,
             r#"错误也是值（Option、Result、?）
 
 Rythme 没有 null，也没有异常。可能缺失的值是 Option：Some(value) 或 None。
-可能失败的操作给出 Result：Ok(value) 或 Err(message)。你不会忘记处理它们。
+可能失败的操作给出 Result：Ok(value) 或 Err(message)。
+如果一个错误丢失了，`rythme check` 会发出警告。
 
   fn divide(a b) = if b == 0 then Err("division by zero") else Ok(a / b)
 
@@ -2840,8 +3326,9 @@ Rythme 没有 null，也没有异常。可能缺失的值是 Option：Some(value
   fn average(a b)
     x = parse_float(a)?          # 如果这是 Err(...)，average 就返回它
     y = parse_float(b)?
-    Ok((x + y) / 2)
+    Ok((x + y) / 2)            # 它自己的值放在 Ok(...) 里
   end
+  print(unwrap(average("4" "8")))   # 6.0，或者停止并说明原因
 
 便捷工具
   unwrap_or(get(list 5) 0)     # 这个值，或者一个默认值
@@ -3067,6 +3554,8 @@ Rythme 自带 36 个分级练习，适合入门课程，内容从最初的值到
         (
             r#"SEVERAL FILES
 
+To read and write files from a program: rythme help system.
+
   # geometry.ry
   ## Area of a rectangle.
   fn area(w h) = w * h
@@ -3089,6 +3578,8 @@ runs only once. Rythme says which file defines a name you forgot to use.
 Older form: `use "geometry.ry"` (with quotes) gives its definitions directly,
 as `area(2 3)`; prefer `use geometry`."#,
             r#"多个文件
+
+要在程序中读写文件：rythme help system。
 
   # geometry.ry
   ## Area of a rectangle.
@@ -3130,7 +3621,7 @@ Files and folders (relative paths start in the current folder)
 Paths that work on Linux, macOS and Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
   split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
-  split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
+  split_path("C:\\Users\\ada")           # ["C:\\" "Users" "ada"]
 
 The command line: rythme tool.ry --verbose --name=Ada notes.txt
   args()                         # ["--verbose" "--name=Ada" "notes.txt"]
@@ -3170,7 +3661,7 @@ functions give Err("... is not available in the browser ...")."#,
 在 Linux、macOS 和 Windows 上都能用的路径
   join_path(["data" "notes.txt"])       # "data/notes.txt"
   split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
-  split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
+  split_path("C:\\Users\\ada")           # ["C:\\" "Users" "ada"]
 
 命令行：rythme tool.ry --verbose --name=Ada notes.txt
   args()                         # ["--verbose" "--name=Ada" "notes.txt"]
@@ -3201,8 +3692,10 @@ Err("... is not available in the browser ...")。"#,
                           #   tests/greeting_test.ry, README.md, .gitignore
   cd hello
   rythme run              # runs the program: `entry` of rythme.toml
+  rythme run -- a b       # the same, with the arguments a and b
   rythme test             # runs the files with tests of src/ and tests/
   rythme check            # checks every file; also `rythme fmt`, `rythme doc`
+  rythme build            # makes one program to give away
 
 rythme.toml describes the project:
 
@@ -3235,8 +3728,10 @@ by name and sharing yours: `rythme help packages`."#,
                           #   tests/greeting_test.ry、README.md、.gitignore
   cd hello
   rythme run              # 运行程序：rythme.toml 中的 `entry`
+  rythme run -- a b       # 同上，并传入参数 a 和 b
   rythme test             # 运行 src/ 和 tests/ 中带测试的文件
   rythme check            # 检查所有文件；还有 `rythme fmt`、`rythme doc`
+  rythme build            # 制作一个可以分发的程序
 
 rythme.toml 描述了这个项目：
 
@@ -3415,6 +3910,7 @@ Commands
   :reset          forget everything      :lang fr       change the language (en, fr, es, de, pt, zh, it, ja)
   :learn          guided tour            :explain E003  explain an error
   :steps fib(4)   show the calculation step by step
+After a change in geometry.ry, type `use geometry` again: it is read again.
 The Tab key completes names."#,
             r#"交互模式
 
@@ -3430,6 +3926,7 @@ The Tab key completes names."#,
   :reset          清除所有内容           :lang zh       切换语言（en、fr、es、de、pt、zh、it、ja）
   :learn          导览                   :explain E003  解释一个错误
   :steps fib(4)   一步一步显示计算过程
+修改 geometry.ry 之后，再输入一次 `use geometry`：它会被重新读取。
 Tab 键可以补全名字。"#,
         ),
         (
@@ -3841,6 +4338,122 @@ x.name 是怎么工作的
   停止的 ?，而 (value)? 总是如此。"#,
         ),
         (
+            r#"COMING FROM PYTHON
+
+Much stays the same: for, while, lists, input, len, sum. Four differences:
+
+  - a block ends with `end`, not with its indentation;
+  - values never change: xs = push(xs 4), not xs.append(4);
+  - 1..5 includes 5, unlike range(1, 5);
+  - no exceptions: what may fail gives Ok(value) or Err(message).
+
+  fn greet(name)                 # def greet(name):
+    if name == "" then
+      print("Who are you?")
+    else
+      print("Hello {name}!")     # print(f"Hello {name}!")
+    end
+  end
+  for name in ["Ada" ""] do greet(name)
+
+The language
+  def f(x): return x * 2         fn f(x) = x * 2
+  lambda x: x * 2                fn(x) = x * 2
+  a if c else b                  if c then a else b
+  elif                           else if
+  [x * 2 for x in xs]            map(xs fn(x) = x * 2)
+  [x for x in xs if x > 1]       filter(xs fn(x) = x > 1)
+  for i in range(n):             for i in 0..n - 1 do ... end
+  for i, x in enumerate(xs):     for [i x] in enumerate(xs) do ... end
+  a, b = b, a                    [a b] = [b a]
+  x in xs, x not in xs           contains(xs x), not contains(xs x)
+  x is None                      x == None (a value that is there is Some(x))
+  True, False                    true, false
+  try/except, raise              match on Ok(x) and Err(e), and ? to pass it on
+  break, continue                a condition of the loop, or return
+  class                          records {name: "Ada"} and types
+  import math, csv, json         nothing: their functions are built in
+  import shop                    use shop, then shop.f(x)
+  if __name__ == "__main__":     nothing: a program runs from its first line
+  """docstring"""                ## comment, above the function
+
+Values and functions
+  f"{x:.2f}", f"{n:>8}"          text(x 2), format(n ">8")
+  str(n), int(s), float(s)       text(n), int(s), float(s); parse_int(s)
+                                 gives Ok(42) or Err(message)
+  print(x, end="")               print writes a line: build the text first
+  s.upper(), s.strip()           upper(s), trim(s)
+  s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
+  xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
+  xs[0] = 9                      xs = set_at(xs 0 9)
+  sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
+  {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
+  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
+  for k, v in d.items():         for k v in d do ... end
+  random.randint(1, 6)           random(1 6)
+  json.loads, json.dumps         parse_json (a Result), to_json
+  open(p).read()                 read_file(p) (a Result)
+  datetime.now(), sys.argv       now(), args()"#,
+            r#"从 PYTHON 转过来
+
+很多东西都一样：for、while、列表、input、len、sum。有四点不同：
+
+  - 代码块以 `end` 结束，而不是靠缩进；
+  - 值永远不会改变：写 xs = push(xs 4)，而不是 xs.append(4)；
+  - 1..5 包括 5，和 range(1, 5) 不同；
+  - 没有异常：可能失败的操作给出 Ok(value) 或 Err(message)。
+
+  fn greet(name)                 # def greet(name):
+    if name == "" then
+      print("Who are you?")
+    else
+      print("Hello {name}!")     # print(f"Hello {name}!")
+    end
+  end
+  for name in ["Ada" ""] do greet(name)
+
+语言本身
+  def f(x): return x * 2         fn f(x) = x * 2
+  lambda x: x * 2                fn(x) = x * 2
+  a if c else b                  if c then a else b
+  elif                           else if
+  [x * 2 for x in xs]            map(xs fn(x) = x * 2)
+  [x for x in xs if x > 1]       filter(xs fn(x) = x > 1)
+  for i in range(n):             for i in 0..n - 1 do ... end
+  for i, x in enumerate(xs):     for [i x] in enumerate(xs) do ... end
+  a, b = b, a                    [a b] = [b a]
+  x in xs, x not in xs           contains(xs x), not contains(xs x)
+  x is None                      x == None（存在的值是 Some(x)）
+  True, False                    true, false
+  try/except, raise              用 match 处理 Ok(x) 和 Err(e)，用 ? 传递出去
+  break, continue                循环的条件，或者 return
+  class                          记录 {name: "Ada"} 和类型
+  import math, csv, json         不需要：它们的函数是内置的
+  import shop                    use shop，然后 shop.f(x)
+  if __name__ == "__main__":     不需要：程序从第一行开始运行
+  """docstring"""                ## 注释，写在函数上面
+
+值和函数
+  f"{x:.2f}", f"{n:>8}"          text(x 2), format(n ">8")
+  str(n), int(s), float(s)       text(n), int(s), float(s)；parse_int(s)
+                                 给出 Ok(42) 或 Err(message)
+  print(x, end="")               print 会写出一整行：请先拼好文本
+  s.upper(), s.strip()           upper(s), trim(s)
+  s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
+  xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
+  xs[0] = 9                      xs = set_at(xs 0 9)
+  sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
+  {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
+  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
+  for k, v in d.items():         for k v in d do ... end
+  random.randint(1, 6)           random(1 6)
+  json.loads, json.dumps         parse_json（一个 Result）, to_json
+  open(p).read()                 read_file(p)（一个 Result）
+  datetime.now(), sys.argv       now(), args()"#,
+        ),
+        (
             r#"COMING FROM JAVASCRIPT
 
 Rythme looks like modern JavaScript without its traps: a value never
@@ -3862,7 +4475,7 @@ day has a short equivalent:
 The language
   let x = 1, const x = 1         x = 1 (no keyword; x = 2 changes it later)
   x => x * 2                     fn(x) = x * 2
-  `Hi ${name}!`                  "Hi {name}!"
+  `Hi ${name}!`                  "Hi {name}!" (without `$`)
   a === b                        a == b (never converts: 1 == "1" is false)
   c ? a : b, if/else             if c then a else b (else is optional)
   switch                         match value ... end, one case per line
@@ -3870,8 +4483,14 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
+  Promise.race, a timeout        none: a task always runs to its end (http_get
+                                 gives an Err after 30 seconds)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
+  a.b ?? 0                       unwrap_or(get(a "b") 0)
+  function f(x, y = 2)           no default value: a second function
+  {...a, [k]: v}                 put(a k v)
+  s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (see rythme help regex)
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
                                  type Shape = Circle(r) | Square(s)
@@ -3940,7 +4559,7 @@ Rythme 看起来像没有陷阱的现代 JavaScript：值永远不会改变（�
 语言本身
   let x = 1, const x = 1         x = 1（不需要关键字；以后 x = 2 会改变它）
   x => x * 2                     fn(x) = x * 2
-  `Hi ${name}!`                  "Hi {name}!"
+  `Hi ${name}!`                  "Hi {name}!"（不用 `$`）
   a === b                        a == b（从不转换：1 == "1" 是 false）
   c ? a : b, if/else             if c then a else b（else 可以省略）
   switch                         match value ... end，每行一种情况
@@ -3948,8 +4567,14 @@ Rythme 看起来像没有陷阱的现代 JavaScript：值永远不会改变（�
   try/catch, throw               Ok(x) 或 Err(message)，用 ? 传递出去
   async function, await          async fn, await（任务在其他核心上运行）
   Promise.all(ps)                await_all(tasks)
+  Promise.race、超时             没有：任务总是会运行到结束（http_get 在
+                                 30 秒后给出 Err）
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
+  a.b ?? 0                       unwrap_or(get(a "b") 0)
+  function f(x, y = 2)           没有默认值：再写一个函数
+  {...a, [k]: v}                 put(a k v)
+  s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "")（见 rythme help regex）
   import { f } from "./geo.js"   use geo，然后 geo.f(x)
   class, new, this               记录 {name: "Ada"} 和类型：
                                  type Shape = Circle(r) | Square(s)
@@ -4052,6 +4677,12 @@ other; at the top level, all functions are visible everywhere.
 Wrong:   print(lenght([1 2]))
 Right:   print(len([1 2]))
 
+A text goes between quotes, and a name for a value starts with a small
+letter: capitals are for types and their cases.
+
+Wrong:   print(Zoe)              MAX = 3
+Right:   print("Zoe")            max_size = 3
+
 Rythme suggests the closest existing name when there is one, and the file
 that defines it when it is another file of the folder:
 
@@ -4068,6 +4699,11 @@ A name starting with `_` is private to its file: other files cannot use it."#,
 
 错误：   print(lenght([1 2]))
 正确：   print(len([1 2]))
+
+文本要写在引号里，值的名字以小写字母开头：大写字母用于类型和构造器。
+
+错误：   print(Zoe)              MAX = 3
+正确：   print("Zoe")            max_size = 3
 
 如果有最接近的已有名字，Rythme 会建议它；如果名字定义在同一文件夹的另一个
 文件中，Rythme 会告诉你是哪个文件：
@@ -4112,7 +4748,8 @@ Wrong:   "adult: " + true
 Right:   "adult: {true}"          (insert the value in the text)
 
 Only `+` joins a text and a number, into a text: "age: " + 36 is "age: 36",
-and "1" + 1 is "11".
+and "1" + 1 is "11". So "Total: " + a + b glues a, then b: to add them
+first, write "Total: {a + b}".
 
 Conditions must be true or false:
 Wrong:   if len(list) then ... else ...
@@ -4132,6 +4769,8 @@ the calls that give a function what it cannot use: `area("big")` when
 正确：   "adult: {true}"          （把值插入文本中）
 
 只有 `+` 能把文本和数连接成文本："age: " + 36 是 "age: 36"，"1" + 1 是 "11"。
+所以 "Total: " + a + b 会先接上 a，再接上 b：要先把它们相加，请写
+"Total: {a + b}"。
 
 条件必须是 true 或 false：
 错误：   if len(list) then ... else ...
@@ -4259,6 +4898,12 @@ Wrong:   score = 0
 Right:   fn hit(score) = score + 1
          score = hit(score)
 
+A function keeps nothing from one call to the next: a counter stays in the
+code that calls it.
+  fn next(n) = n + 1
+  n = next(0)
+  n = next(n)                    # 2
+
 A loop is not a function: `for` and `while` do change the names of the code
 they are in.
   total = 0
@@ -4287,6 +4932,11 @@ cannot define the same name: use them by their names instead
          end
 正确：   fn hit(score) = score + 1
          score = hit(score)
+
+函数在两次调用之间什么也不保留：计数器要放在调用它的代码里。
+  fn next(n) = n + 1
+  n = next(0)
+  n = next(n)                    # 2
 
 循环不是函数：`for` 和 `while` 确实会改变它们所在代码中的名字。
   total = 0
@@ -4705,11 +5355,27 @@ regex）违反了它的某条规则，或者 `replace_all` 的替换文本使用
             r#"W001 — Unused name
 
 A name is defined but never used. It is often a typo or a forgotten step.
-If it is on purpose, start the name with `_`: `_unused = ...`."#,
+If it is on purpose, start the name with `_`: `_unused = ...`.
+
+A function cannot change a name of outside: it gives the new value back.
+
+Wrong:   fn add_one(n)
+           n = n + 1             # lost when the function ends
+         end
+Right:   fn add_one(n) = n + 1
+         count = add_one(count)"#,
             r#"W001 — 未使用的名字
 
 一个名字被定义了，但从未使用。这通常是拼写错误或者漏掉了某个步骤。
-如果是故意的，请让名字以 `_` 开头：`_unused = ...`。"#,
+如果是故意的，请让名字以 `_` 开头：`_unused = ...`。
+
+函数不能改变外面的名字：它返回新值。
+
+错误：   fn add_one(n)
+           n = n + 1             # 函数结束时就丢失了
+         end
+正确：   fn add_one(n) = n + 1
+         count = add_one(count)"#,
         ),
         (
             r#"W002 — Forgotten case
@@ -4852,7 +5518,14 @@ with what it gives, does nothing at all.
 Wrong:   push(numbers 4)               # `numbers` is unchanged
 Right:   numbers = push(numbers 4)     # the name gets the new list
 Wrong:   name.upper()
-Right:   print(name.upper())"#,
+Right:   print(name.upper())
+
+An error can be lost too: `write_file` gives `Err(message)` when it fails,
+and does not stop the program. So can a task (`async fn`) never awaited.
+
+Wrong:   write_file("a.txt" "hi")            # nothing says that it failed
+Right:   unwrap(write_file("a.txt" "hi"))    # stops, and says why
+On purpose:   _ = write_file("a.txt" "hi")"#,
             r#"W008 — 结果丢失了
 
 在 Rythme 中值永远不会改变：`push(list 4)` 不会把 4 加到 `list` 中，它会
@@ -4862,7 +5535,14 @@ Right:   print(name.upper())"#,
 错误：   push(numbers 4)               # `numbers` 没有改变
 正确：   numbers = push(numbers 4)     # 名字得到新的列表
 错误：   name.upper()
-正确：   print(name.upper())"#,
+正确：   print(name.upper())
+
+错误也可能丢失：`write_file` 失败时给出 `Err(message)`，但不会停止程序。
+从未被等待的任务（`async fn`）也是这样。
+
+错误：   write_file("a.txt" "hi")            # 失败了也没有任何提示
+正确：   unwrap(write_file("a.txt" "hi"))    # 停止，并说明原因
+故意忽略时：  _ = write_file("a.txt" "hi")"#,
         ),
         (
             r#"W009 — A function shown instead of its value
@@ -4989,6 +5669,45 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
          print([f(2)])
          total = sum([a - b, c])"#,
         ),
+        (
+            r#"W013 — A line outside the `else`
+
+On several lines, `end` closes an `if`. Without it, each branch holds one
+expression: a second line under the `else` is not part of it, and runs in
+every case, even when the condition is true.
+
+Wrong:   if age >= 18 then
+           print("adult")
+         else
+           print("minor")
+           print("no entry")      # W013: also shown to adults
+Right:   if age >= 18 then
+           print("adult")
+         else
+           print("minor")
+           print("no entry")
+         end
+
+If the line does come after the `if`, align it with the `if`."#,
+            r#"W013 — `else` 外面的一行
+
+写成多行时，用 `end` 结束 `if`。没有 `end` 时，每个分支只有一个表达式：
+`else` 下面的第二行不属于它，任何情况下都会运行，即使条件为真。
+
+错误：   if age >= 18 then
+           print("adult")
+         else
+           print("minor")
+           print("no entry")      # W013：成年人也会看到
+正确：   if age >= 18 then
+           print("adult")
+         else
+           print("minor")
+           print("no entry")
+         end
+
+如果这一行确实是接在 `if` 之后的，请让它和 `if` 对齐。"#,
+        ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "定义一个函数：`fn name(x) = expression`，或者把函数体写在后面几行，并以 `end` 结束。没有名字的 `fn(x) = x * 2` 是匿名函数。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "写在 `fn` 前面，位于文件的最外层：`async fn name(x) = ...` 定义一个函数，调用它会立即启动它并给出一个 Task；`await task` 给出它的结果。任务在其他核心上同时运行：先启动几个，再等待它们。`async` 只有在 `fn` 前面才是关键字；在别处它是一个普通的名字。"),
         ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "写在一个值前面：`await task` 等待一个任务（一次 `async fn` 调用）并给出它的结果，和 `await(task)` 一样。任务中的错误会让程序在这个 `await` 处停止。`await_all(tasks)` 等待一个任务列表。"),
@@ -4998,10 +5717,10 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
         ("Removed in Rythme 3.0: write the opposite with `not`, `if not condition then a else b`. `rythme fix` rewrites it.", "已在 Rythme 3.0 中移除：用 `not` 写出相反的条件，`if not condition then a else b`。`rythme fix` 会改写它。"),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "根据值的形状进行选择：每行一种情况，`pattern -> result`，以 `end` 结束。情况按顺序尝试，`rythme check` 会对遗漏的情况发出警告。"),
         ("Closes a block: a function written on several lines, a `match`, a `for` or a `while`, an `if` on several lines, a `do` or a `test`.", "结束一个代码块：写成多行的函数、`match`、`for` 或 `while`、多行的 `if`、`do` 或 `test`。"),
-        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "逐个元素遍历列表：`for x in list do ... end` 对每个元素执行循环体，并给出 `()`。循环体可以给循环周围代码中的名字赋新值（`total += x`）。如果循环体紧跟在 `do` 后面、写在同一行，循环不需要 `end` 就已经完整：`for x in list do print(x)`。名字可以是一个模式（`for [i x] in enumerate(xs)`）；字典给出两个名字，键和值；集合也可以。"),
+        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`.", "逐个元素遍历列表：`for x in list do ... end` 对每个元素执行循环体，并给出 `()`。循环体可以给循环周围代码中的名字赋新值（`total += x`）。如果循环体紧跟在 `do` 后面、写在同一行，循环不需要 `end` 就已经完整：`for x in list do print(x)`。名字可以是一个模式（`for [i x] in enumerate(xs)`）；字典给出两个名字，键和值；集合也可以。到了下一轮，名字总会得到下一个元素，即使循环体改变过它：要跳过一些元素，请使用 `while`。"),
         ("Repeats its body while a condition is true: `while condition do ... end`. The body gives a new value to a name the condition reads, or the loop never ends. When the body follows `do` on the same line, the loop is complete without `end`. It gives `()`.", "只要条件为真就重复执行循环体：`while condition do ... end`。循环体要给条件读取的某个名字一个新值，否则循环永远不会结束。如果循环体紧跟在 `do` 后面、写在同一行，循环不需要 `end` 就已经完整。它给出 `()`。"),
-        ("Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop.", "立刻离开函数，并带回一个值：`return value`（单独的 `return` 给出 `()`）。函数的最后一行本来就会给出它的值：`return` 用来提前离开，比如从 `if` 或循环里。"),
-        ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other.", "在 `for` 循环中，把名字和循环遍历的对象分开：`for x in list do ... end`。在其他地方，`in` 和别的名字一样。"),
+        ("Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop. In a `fn(x) ... end` given to `each`, it leaves only that `fn`: to leave the whole function, use a `for` loop.", "立刻离开函数，并带回一个值：`return value`（单独的 `return` 给出 `()`）。函数的最后一行本来就会给出它的值：`return` 用来提前离开，比如从 `if` 或循环里。在交给 `each` 的 `fn(x) ... end` 中，它只离开这个 `fn`：要离开整个函数，请使用 `for` 循环。"),
+        ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other: to know if a list, a text or a dict contains a value, write `contains(xs x)`.", "在 `for` 循环中，把名字和循环遍历的对象分开：`for x in list do ... end`。在其他地方，`in` 和别的名字一样：要知道列表、文本或字典是否包含某个值，请写 `contains(xs x)`。"),
         ("Groups several steps inside an expression, up to `end`. The last line gives the value. It also opens the body of a `for` loop.", "把表达式中的多个步骤组合在一起，直到 `end`。最后一行给出值。它也用来开始 `for` 循环的循环体。"),
         ("Defines your own type and its variants. Each variant is a constructor, with or without fields.", "定义你自己的类型及其变体。每个变体都是一个构造器，可以带字段，也可以不带。"),
         ("Defines a test, next to the code. `rythme test file.ry` runs the tests of the file.", "在代码旁边定义一个测试。`rythme test file.ry` 会运行文件中的测试。"),
@@ -5010,10 +5729,10 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
         ("True when at least one of the conditions is true. The second one is computed only if the first one is false.", "当至少一个条件为真时为真。只有第一个条件为假时，才会计算第二个。"),
         ("Inverts a condition: `not true` is `false`.", "对条件取反：`not true` 是 `false`。"),
         ("One of the two values of the type Bool.", "Bool 类型的两个值之一。"),
-        ("Shows values on the screen, separated by spaces, then goes to the next line.", "在屏幕上显示值，用空格分隔，然后换行。"),
+        ("Shows values on the screen, separated by spaces, then always goes to the next line. To write a line piece by piece, build it in a text first, then print it.", "在屏幕上显示值，用空格分隔，然后总是会换行。如果想一段一段地写出一行，请先把它拼成一个文本，再显示出来。"),
         ("Shows a value with its position in the code (on the error output) and returns it unchanged. Handy in the middle of a pipeline.", "显示一个值及其在代码中的位置（输出到错误输出），并原样返回它。在管道中间很方便。"),
         ("Converts any value to text. With a number of decimals, writes a number with exactly that many digits after the point.", "把任意值转换成文本。如果给出小数位数，会把数字写成小数点后正好有这么多位。"),
-        ("Shows the prompt, then reads a line typed on the keyboard and returns it as text.", "显示提示语，然后读取键盘输入的一行，并把它作为文本返回。"),
+        ("Shows the prompt, then reads a line typed on the keyboard and returns it as text. For a number, convert it: `age = int(input(\"Your age? \"))`.", "显示提示语，然后读取键盘输入的一行，并把它作为文本返回。如果需要数字，请转换它：`age = int(input(\"Your age? \"))`。"),
         ("Reads all the lines of the standard input, until its end: `Ok(list of texts)`, or `Err(message)` if it cannot be read. For `rythme count.ry < names.txt`, or text typed until Ctrl-D (Ctrl-Z then Enter on Windows).", "读取标准输入的所有行，直到结尾：`Ok(list of texts)`，如果无法读取则为 `Err(message)`。用于 `rythme count.ry < names.txt`，或者一直输入到 Ctrl-D（Windows 上是 Ctrl-Z 再按回车）的文本。"),
         ("Returns the name of the type of a value: \"Int\", \"Float\", \"Text\", \"Bool\", \"List\", \"Record\", \"Function\", \"Unit\" (for `()`), \"Symbol\" (for `:ok`), \"Option\", \"Result\", or the name of your own type.", "返回值的类型名：\"Int\"、\"Float\"、\"Text\"、\"Bool\"、\"List\"、\"Record\"、\"Function\"、\"Unit\"（表示 `()`）、\"Symbol\"（表示 `:ok`）、\"Option\"、\"Result\"，或者你自己的类型的名字。"),
         ("Shows help: about a function (`help(map)`), a topic (`help(\"lists\")`), or what you can do with a value (`help([1 2])`).", "显示帮助：关于一个函数（`help(map)`）、一个主题（`help(\"lists\")`），或者一个值能做什么（`help([1 2])`）。"),
@@ -5033,8 +5752,8 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
         ("x to the power n (same as `x ** n`).", "x 的 n 次幂（等同于 `x ** n`）。"),
         ("Rounds down to a whole number.", "向下取整。"),
         ("Rounds up to a whole number.", "向上取整。"),
-        ("Rounds to the nearest whole number, or to the given number of decimal digits.", "四舍五入到最接近的整数，或者到给定的小数位数。"),
-        ("Converts to a whole number (Int): decimals are cut, texts are read.", "转换成整数（Int）：小数部分被截掉，文本会被读取。"),
+        ("Rounds to the nearest whole number, or to the given number of decimal digits. To always show 2 decimals, as in a price: `text(x 2)`.", "四舍五入到最接近的整数，或者到给定的小数位数。如果总是要显示 2 位小数，比如价格：`text(x 2)`。"),
+        ("Converts to a whole number (Int): decimals are cut, texts are read. To keep the decimals, as in a price: `float`.", "转换成整数（Int）：小数部分被截掉，文本会被读取。如果要保留小数，比如价格：`float`。"),
         ("Converts to a decimal number (Float).", "转换成小数（Float）。"),
         ("Sine (x in radians).", "正弦（x 的单位是弧度）。"),
         ("Cosine (x in radians).", "余弦（x 的单位是弧度）。"),
@@ -5071,7 +5790,7 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
         ("A text or a list repeated n times.", "重复 n 次的文本或列表。"),
         ("Reads a whole number from a text: `Ok(number)`, or `Err(message)` if the text is not a number.", "从文本中读取整数：`Ok(number)`，如果文本不是数字则为 `Err(message)`。"),
         ("Reads a decimal number from a text: `Ok(number)` or `Err(message)`.", "从文本中读取小数：`Ok(number)` 或 `Err(message)`。"),
-        ("Reads a JSON text: `Ok(value)`, or `Err(message)` if the text is not valid JSON. Objects become records, arrays lists, and null `None`.", "读取 JSON 文本：`Ok(value)`，如果文本不是有效的 JSON 则为 `Err(message)`。对象变成记录，数组变成列表，null 变成 `None`。"),
+        ("Reads a JSON text: `Ok(value)`, or `Err(message)` if the text is not valid JSON. Objects become records, arrays lists, and null `None`: a field that is null gives `Some(None)` with `get` and `dig` (what to do with it: `rythme help json`).", "读取 JSON 文本：`Ok(value)`，如果文本不是有效的 JSON 则为 `Err(message)`。对象变成记录，数组变成列表，null 变成 `None`：对于值为 null 的字段，`get` 和 `dig` 给出 `Some(None)`（怎么处理它：`rythme help json`）。"),
         ("Writes a value as JSON text: records become objects, lists arrays, and `None` null. With `indent`, one element per line, shifted by that many spaces.", "把一个值写成 JSON 文本：记录变成对象，列表变成数组，`None` 变成 null。带 `indent` 时，每行一个元素，缩进这么多个空格。"),
         ("The text without spaces and line breaks at the start.", "去掉开头的空格和换行的文本。"),
         ("The text without spaces and line breaks at the end.", "去掉结尾的空格和换行的文本。"),
@@ -5101,7 +5820,7 @@ Rythme 2.2 之前，`[x -1, 2]` 是减法。
         ("A new list with x inserted so that it is at position i (-1 adds it at the end).", "插入 x 使它位于位置 i 的新列表（-1 表示添加到末尾）。"),
         ("A new list without the element at position i. Negative positions count from the end.", "去掉位置 i 的元素的新列表。负数位置从末尾开始数。"),
         ("The list or text in reverse order.", "顺序反转的列表或文本。"),
-        ("The list sorted from smallest to largest (numbers, texts in alphabetical order...). For the largest first: `sort(list) |> reverse`.", "从小到大排序的列表（数字、按字母顺序排列的文本……）。如果要从大到小：`sort(list) |> reverse`。"),
+        ("The list sorted from smallest to largest (numbers; texts letter by letter: capitals first, accented letters after z). For the largest first: `sort(list) |> reverse`.", "从小到大排序的列表（数字按大小；文本逐个字母比较：大写字母在前，带重音符号的字母排在 z 之后）。如果要从大到小：`sort(list) |> reverse`。"),
         ("Sorts the list by the value that the function `key` gives for each element. Elements with the same value keep their order.", "按函数 `key` 为每个元素给出的值对列表排序。值相同的元素保持原来的顺序。"),
         ("The list without duplicates (the first occurrence is kept).", "去掉重复元素的列表（保留第一次出现的元素）。"),
         ("The elements of the list in a random order.", "随机排列的列表元素。"),
@@ -9219,6 +9938,7 @@ Rythme 会自己推断类型。你也可以在有助于阅读代码的地方把�
 写出的类型从来不是必需的，程序运行时也不会因此有任何不同；
 编辑器和 `rythme doc` 会显示它们。"#,
         ),
+        ("`type {name} = {only}` does not give another name to `{only}`: it makes a new value, called `{only}`. Write `{only}` instead of `{name}`", "`type {name} = {only}` 并不是给 `{only}` 起另一个名字：它会创建一个新的值，叫做 `{only}`。请用 `{only}` 代替 `{name}`"),
         // src/fix.rs, src/machine.rs: fixes and output for programs
         ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot touch files or folders. Run it yourself: rythme file.ry", "`{f}` 在沙箱中不可用：由工具运行的程序（`--sandbox`）不能访问文件或文件夹。请自己运行它：rythme file.ry"),
         ("Remove `{}`", "删除 `{}`"),
@@ -9252,6 +9972,7 @@ Rythme 会自己推断类型。你也可以在有助于阅读代码的地方把�
         ("{shown}: {n} fix(es) to apply", "{shown}：有 {n} 处修正可以应用"),
         ("{shown}: {n} fix(es) applied", "{shown}：已应用 {n} 处修正"),
         ("; {errors} error(s) and {warnings} warning(s) left: `rythme check {shown}`", "；还剩 {errors} 个错误和 {warnings} 个警告：`rythme check {shown}`"),
+        ("Add `use {stem}`", "添加 `use {stem}`"),
         // src/mcp.rs: the server for AI assistants
         ("`rythme mcp` takes no argument, not `{bad}`", "`rythme mcp` 不接受参数，`{bad}` 也不行"),
         (
@@ -9269,7 +9990,6 @@ Cursor 等：见手册第 7.10 节。"#,
         ("a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)", "取列表或文本的一部分要用函数：`slice(xs 1 3)`、`drop(xs 1)`（去掉第一个）、`take(xs 2)`（前两个）"),
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "记录的字段用 `:` 写：`{{{field}: value}}`"),
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme 没有命名参数（`name=value`）：按顺序给出值，比如 `round(x 2)`（`rythme help NAME` 会显示顺序）"),
-        ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`", "文本没有 `{{x:.2f}}` 这样的格式说明符：保留两位小数写 `{{text(x 2)}}`，或者用 `format_number`"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "数字相关的函数是内置的：直接写 `sqrt(x)`、`abs(x)`、`floor(x)`、`pi`……不需要 `Math.`"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme 没有生成器：直接构造整个列表（`map`、`filter`、`1..n`），或者传入一个要调用的函数"),
         // src/builtins/ml.rs: vectors, matrices, statistics, chance
@@ -9377,11 +10097,8 @@ Cursor 等：见手册第 7.10 节。"#,
             "Calls f with the elements of two lists of the same length, one pair at a time, and gives the list of the results.",
             "用两个长度相同的列表的元素逐对调用 f，并给出结果列表。",
         ),
-        (
-            "Product of two matrices (lists of rows): a matrix of r rows and n columns times a matrix of n rows and c columns gives r rows and c columns. With a vector as `b`, gives a vector.",
-            "两个矩阵（行的列表）的乘积：r 行 n 列的矩阵乘以 n 行 c 列的矩阵，得到 r 行 c 列。若 `b` 是向量，则得到向量。",
-        ),
-        ("Swaps the rows and the columns of a matrix.", "交换矩阵的行和列。"),
+        ("Product of two matrices (lists of rows): a matrix of r rows and n columns times a matrix of n rows and c columns gives r rows and c columns. With a vector as `b`, gives a vector. The result is always made of Floats.", "两个矩阵（行的列表）的乘积：r 行 n 列的矩阵乘以 n 行 c 列的矩阵，得到 r 行 c 列。若 `b` 是向量，则得到向量。结果总是由 Float 组成。"),
+        ("Swaps the rows and the columns of a matrix of numbers. The result is always made of Floats.", "交换数字矩阵的行和列。结果总是由 Float 组成。"),
         (
             "A vector of `rows` zeros, or with `columns`, a matrix full of zeros.",
             "由 `rows` 个零组成的向量；给出 `columns` 时，得到全为零的矩阵。",
@@ -10199,6 +10916,138 @@ knn、naive_bayes、markov、tictactoe、pathfinding 和 genetic；练习 31 到
         ("a type variable, like `a`", "一个类型变量，比如 `a`"),
         ("a type without parameters is written without parentheses: `type {name} = ...`", "没有参数的类型写的时候不带括号：`type {name} = ...`"),
         ("the parameters of a type are type variables, one lowercase letter each: `type Box(a) = Box(value: a)`", "类型的参数是类型变量，每个都是一个小写字母：`type Box(a) = Box(value: a)`"),
+        // src/help/more.rs, src/help/notes.rs: blocks at the end of the help topics
+        (
+            r#"A function keeps nothing from one call to the next, and cannot change the
+names around it (an `if` or a loop can): the caller keeps the new value
+  fn next(n) = n + 1
+  n = next(0)
+  n = next(n)                    # 2"#,
+            r#"函数在两次调用之间什么也不保留，也不能改变它周围的名字（`if` 或循环可以）：
+由调用它的代码保存新值
+  fn next(n) = n + 1
+  n = next(0)
+  n = next(n)                    # 2"#,
+        ),
+        (
+            r#"JSON from a file, and what is deep inside
+  read_file("data.json")         # Ok(the text to give to parse_json), or Err(why)
+  dig(data ["user" "age"])       # Some(36), or None if one of them is missing
+
+A field that may be missing, or null (null is read as None)
+  match get(data "age")
+    None | Some(None) -> 0
+    Some(age) -> age
+  end"#,
+            r#"从文件读取 JSON，以及读取深处的内容
+  read_file("data.json")         # Ok(可以交给 parse_json 的文本)，或 Err(原因)
+  dig(data ["user" "age"])       # Some(36)，其中任何一个缺失时为 None
+
+可能缺失或者为 null 的字段（null 读取后是 None）
+  match get(data "age")
+    None | Some(None) -> 0
+    Some(age) -> age
+  end"#,
+        ),
+        ("A file of the folder above: `use ../model`, then `model.name`.", "上一级文件夹中的文件：`use ../model`，然后 `model.name`。"),
+        (
+            r#"Change one field: a value of your type is built again, with its constructor
+  type Item = Item(name qty)
+  i = Item("pen" 1)
+  i = Item(i.name 2)
+
+Use a record for data whose fields change ({..item qty: 2}), and a type when
+a value has several possible shapes."#,
+            r#"改变一个字段：用构造器重新创建你自己类型的值
+  type Item = Item(name qty)
+  i = Item("pen" 1)
+  i = Item(i.name 2)
+
+如果数据的字段会改变，请使用记录（{..item qty: 2}）；如果一个值可能有几种
+不同的形状，请使用类型。"#,
+        ),
+        (
+            r#"Start empty, then add
+  counts = dict()                 # {} is an empty record, not a dict
+  counts = put(counts "a" 1)
+  unwrap_or(get(counts "b") 0)    # 0: the value, or this one if it is missing"#,
+            r#"从空字典开始，然后添加
+  counts = dict()                 # {} 是空记录，不是字典
+  counts = put(counts "a" 1)
+  unwrap_or(get(counts "b") 0)    # 0：键对应的值，没有这个键时用 0"#,
+        ),
+        (
+            r#"Compare and sort
+  days_between(a b) > 0           # b is after a
+  sort_by(dates format_date)      # from the oldest to the newest"#,
+            r#"比较和排序
+  days_between(a b) > 0           # b 在 a 之后
+  sort_by(dates format_date)      # 从最早到最晚"#,
+        ),
+        (
+            r#"Sort records by one of their fields
+  sort_by(people fn(p) = p.age)   # sort_by_desc: from the largest"#,
+            r#"按某个字段给记录排序
+  sort_by(people fn(p) = p.age)   # sort_by_desc：从大到小"#,
+        ),
+        (
+            r#"Divide
+  7 / 2                          # 3.5: always a Float
+  7 // 2   7 % 2                 # 3   1: in whole numbers, and what is left"#,
+            r#"除法
+  7 / 2                          # 3.5：总是 Float
+  7 // 2   7 % 2                 # 3   1：整数除法，以及余数"#,
+        ),
+        (
+            r#"Sort with a function
+  a.sort((x, y) => x.age - y.age)   sort_by(a fn(x) = x.age)"#,
+            r#"用函数排序
+  a.sort((x, y) => x.age - y.age)   sort_by(a fn(x) = x.age)"#,
+        ),
+        (
+            r#"Some functions give an Option, `Some(value)` or `None` (first, last, find, get,
+index_of), or a Result, `Ok(value)` or `Err(why)` (parse_int, read_file). Take
+the value out before using it:
+Wrong:   parse_int("3") * 2
+Right:   unwrap_or(parse_int("3") 0) * 2     (0 after a failure)
+Right:   match parse_int("3")                (both cases)
+           Ok(n) -> print(n * 2)
+           Err(why) -> print(why)
+         end
+In a function, `parse_int(t)?` takes the value, or returns the Err at once."#,
+            r#"有些函数给出 Option，即 `Some(value)` 或 `None`（first、last、find、get、
+index_of），或者给出 Result，即 `Ok(value)` 或 `Err(why)`（parse_int、
+read_file）。使用之前请先取出里面的值：
+错误：   parse_int("3") * 2
+正确：   unwrap_or(parse_int("3") 0) * 2     （失败时为 0）
+正确：   match parse_int("3")                （处理两种情况）
+           Ok(n) -> print(n * 2)
+           Err(why) -> print(why)
+         end
+在函数中，`parse_int(t)?` 会取出值，或者立刻返回 Err。"#,
+        ),
+        (
+            r#"A range includes its end, so `0..len(xs)` goes one position too far:
+Wrong:   for i in 0..len(xs) do print(xs[i])
+Right:   for i in 0..len(xs) - 1 do print(xs[i])
+Simpler: for x in xs do print(x)"#,
+            r#"范围包括它的终点，所以 `0..len(xs)` 会多走一个位置：
+错误：   for i in 0..len(xs) do print(xs[i])
+正确：   for i in 0..len(xs) - 1 do print(xs[i])
+更简单： for x in xs do print(x)"#,
+        ),
+        (
+            r#"To read every line until the end, use `input_lines()`: it gives
+`Ok(list of lines)`."#,
+            r#"要读取直到结尾的所有行，请用 `input_lines()`：它给出
+`Ok(由各行组成的列表)`。"#,
+        ),
+        (
+            r#"Decimal numbers are written with a point. To accept a comma too ("45,50"):
+  float(replace(t "," "."))"#,
+            r#"小数用点号书写。如果也要接受逗号（"45,50"）：
+  float(replace(t "," "."))"#,
+        ),
         // src/index.rs, src/packages.rs, src/project.rs, src/manifest.rs, src/help.rs: the package index
         ("the address is empty", "地址是空的"),
         ("`{a}` is not an address that Rythme accepts: no spaces, and no `-` at the start", "`{a}` 不是 Rythme 接受的地址：不能有空格，开头也不能是 `-`"),
@@ -10432,7 +11281,7 @@ found:    {found}"#,
         ("Is the decimal number `nan` (\"not a number\")? It is never equal to anything, not even to itself.", "这个小数是 `nan`（“不是一个数”）吗？它不等于任何值，甚至不等于它自己。"),
         ("Is the number finite: neither an infinity nor `nan`? Whole numbers always are.", "这个数是有限的吗：既不是无穷大也不是 `nan`？整数总是有限的。"),
         ("Adds `fill` (a space by default) on both sides of the text until it is `width` characters long: titles and cells of tables stay centered. A character left over goes to the right.", "在文本两边添加 `fill`（默认是空格），直到它有 `width` 个字符：标题和表格单元格保持居中。多出的一个字符放在右边。"),
-        (r##"Writes a value following a format spec, like Python's `format`: ".2f" for 2 decimals, ">8" to fill 8 characters on the right ("<" on the left, "^" centered), "08.2f" with zeros before, "," with the thousands separated, "%" as a percentage, "x", "o" and "b" in hexadecimal, octal and binary ("#" adds 0x, 0o, 0b), "e" with an exponent. To put values in a text, use braces."##, r##"按格式说明写出值，就像 Python 的 `format`：".2f" 表示 2 位小数，">8" 表示在右边对齐占 8 个字符（"<" 靠左，"^" 居中），"08.2f" 前面补零，"," 分隔千位，"%" 写成百分比，"x"、"o"、"b" 分别是十六进制、八进制和二进制（"#" 会加上 0x、0o、0b），"e" 带指数。要把值放进文本里，请使用花括号。"##),
+        (r##"Writes a value following a format spec, like Python's `format`: ".2f" for 2 decimals, ">8" for a width of 8, aligned on the right ("<" on the left, "^" centered), "08.2f" with zeros before, "," with the thousands separated, "%" as a percentage, "x", "o" and "b" in hexadecimal, octal and binary ("#" adds 0x, 0o, 0b), "e" with an exponent. To put values in a text, use braces. To lay out code: `rythme help fmt`."##, r##"按格式说明写出值，就像 Python 的 `format`：".2f" 表示 2 位小数，">8" 表示宽度为 8、靠右对齐（"<" 靠左，"^" 居中），"08.2f" 前面补零，"," 分隔千位，"%" 写成百分比，"x"、"o"、"b" 分别是十六进制、八进制和二进制（"#" 会加上 0x、0o、0b），"e" 带指数。要把值放进文本里，请使用花括号。要整理代码的格式：`rythme help fmt`。"##),
         ("Replaces the first occurrence of `old` by `new`, and only that one.", "把第一次出现的 `old` 替换为 `new`，只替换这一次。"),
         ("How many times an element is in a list, or a piece of text in a text (pieces that do not overlap).", "一个元素在列表中出现几次，或一段文本在文本中出现几次（互不重叠的片段）。"),
         ("The position of the last occurrence of an element in a list, or of a piece of text in a text: `Some(position)`, or `None` if it is not there.", "元素在列表中最后一次出现的位置，或一段文本在文本中最后一次出现的位置：`Some(position)`，如果不存在则为 `None`。"),
@@ -10740,6 +11589,15 @@ see `rythme completions --help`"#, r#"{what} 请写 bash、zsh、fish、powershe
         ("See also", "另见"),
         ("no .ry file in `{a}`", "`{a}` 中没有 .ry 文件"),
         ("the standard input cannot be read: {e}", "无法读取标准输入：{e}"),
+        ("  `rythme run -- ARGS...` gives arguments to this program.", "  `rythme run -- ARGS...` 把参数传给这个程序。"),
+        (
+            r#"  Only the Rythme files (`use`) are inside. The files that the program reads
+  (read_file...) are not: give them with it. They are looked for in the current
+  folder, the one where the program is started."#,
+            r#"  里面只包含 Rythme 文件（`use`）。程序读取的文件（read_file……）不在里面：
+  请把它们和程序一起分发。程序会在当前文件夹中寻找它们，也就是启动程序时
+  所在的文件夹。"#,
+        ),
         // src/cli.rs: the commands of the package index
         ("take the newest versions that the ranges of rythme.toml allow", "采用 rythme.toml 中的版本范围所允许的最新版本"),
         (r#"  Without names, every dependency. rythme.toml does not change;
@@ -10867,7 +11725,7 @@ Rythme 1 的 REBOL 名字，已在 Rythme 2.0 中移除（rythme fix 会写成�
 运算符遵循数学规则，而不是这一行的顺序：1 + 2 * 3 是 7（REBOL 给出 9）。
 要得到 9，写 (1 + 2) * 3。"#,
         ),
-        ("Reads a whole text from a file or from a web address (http:// or https://), as REBOL does: `Ok(text)`, or `Err(message)`. The same as `read_file` for a file and `http_get` for a web address; `write` writes it back.", r#"从文件或网址（http:// 或 https://）读取整个文本，就像 REBOL 那样：`Ok(文本)`，或 `Err(消息)`。对文件等同于 `read_file`，对网址等同于 `http_get`；`write` 把它写回去。"#),
+        ("Reads a whole text from a file or from a web address (http:// or https://), as REBOL does: `Ok(text)`, or `Err(message)`. The same as `read_file` for a file and `http_get` for a web address; `write_file` writes it back.", "从文件或网址（http:// 或 https://）读取整个文本，就像 REBOL 那样：`Ok(文本)`，或 `Err(消息)`。对文件等同于 `read_file`，对网址等同于 `http_get`；`write_file` 把它写回去。"),
         // src/tools.rs, src/project.rs, src/cli.rs: rythme install facile
         ("download the dependencies of the project; rythme install facile installs Facile, the web framework", "下载项目的依赖；rythme install facile 安装 Web 框架 Facile"),
         (r#"`rythme install` installs the dependencies of `rythme.toml`, or Facile with `rythme install facile` (not `{a}`)
@@ -11566,15 +12424,17 @@ Notions
 
 Show and read
   print("Total:" 42)             # shows Total: 42
-  input("Name? ")                # the line the user types
+  input("Name? ")                # the line the user types: always a text
+  age = int(input("Age? "))      # a number: `int` reads it in the text
   read_file("notes.txt")         # Ok(its text), or Err(why)
 
 Numbers
   text(42)                       # "42"
-  int("42")   int(3.9)           # 42   3
-  float(2)                       # 2.0
+  int("42")   int("45.50")       # 42   45: a whole number, the decimals are lost
+  float("45.50")                 # 45.5: a decimal number (a point, never a comma)
   parse_int("42")                # Ok(42), or Err(why) if it is not a number
   round(2.567 2)                 # 2.57
+  text(2.5 2)                    # "2.50": a text with 2 decimals, for a price
 
 Texts
   len("hello")                   # 5
@@ -11619,15 +12479,17 @@ Lists
 
 显示和读取
   print("Total:" 42)             # 显示 Total: 42
-  input("Name? ")                # 用户输入的那一行
+  input("Name? ")                # 用户输入的那一行：总是文本
+  age = int(input("Age? "))      # 一个数：`int` 从文本中读取它
   read_file("notes.txt")         # Ok(它的文本)，或 Err(原因)
 
 数字
   text(42)                       # "42"
-  int("42")   int(3.9)           # 42   3
-  float(2)                       # 2.0
+  int("42")   int("45.50")       # 42   45：整数，小数部分会丢失
+  float("45.50")                 # 45.5：小数（用点号，不用逗号）
   parse_int("42")                # Ok(42)，不是数字时为 Err(原因)
   round(2.567 2)                 # 2.57
+  text(2.5 2)                    # "2.50"：带 2 位小数的文本，用于价格
 
 文本
   len("hello")                   # 5
