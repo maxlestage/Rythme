@@ -505,13 +505,13 @@ impl Driver {
         if let Some(file) = path.as_ref().filter(|_| !used && !self.repl && !self.shows_values && !diags.iter().any(|d| d.is_error())) {
             diags.extend(check::main_never_called(&items).filter(|_| !used_nearby(file)));
         }
-        if diags.iter().any(|d| d.code == "E003") {
+        if diags.iter().any(|d| matches!(d.code, "E003" | "E027")) {
             // A name defined by another file of the folder: say which one.
             let mut skip: Vec<PathBuf> = seen.iter().map(|(p, _)| p.clone()).collect();
             skip.extend(named.iter().map(|(_, (p, _))| p.clone()));
             skip.extend(path.clone());
             know.nearby = nearby_names(base, &skip);
-            if !know.nearby.is_empty() {
+            if !know.nearby.files.is_empty() {
                 diags = check::check(&items, &know, self.repl);
             }
         }
@@ -787,6 +787,17 @@ pub fn find_use(u: &Use, base: &Path) -> Result<PathBuf, Box<Diagnostic>> {
     ));
     let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
     let wanted = path.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
+    // `use model` in src/io/, for the file src/model.ry.
+    if let Some(right) = crate::project::path_from(p, base) {
+        let right = if u.short { format!("use {right}") } else { format!("use \"{right}.ry\"") };
+        return Err(d
+            .help(t!("this file is elsewhere: write `{right}`", "ce fichier est ailleurs : écrivez `{right}`"))
+            .help(t!(
+                "the path is relative to the folder of the file that contains `use`",
+                "le chemin est relatif au dossier du fichier qui contient `use`"
+            ))
+            .boxed());
+    }
     let mut files = Vec::new();
     if let Ok(entries) = std::fs::read_dir(if dir.as_os_str().is_empty() { Path::new(".") } else { &dir }) {
         for e in entries.flatten() {
@@ -806,7 +817,10 @@ pub fn find_use(u: &Use, base: &Path) -> Result<PathBuf, Box<Diagnostic>> {
             format!("use \"{folder}{f}\"")
         }
     };
-    if let Some(best) = suggest::closest(&wanted, files.iter().map(|s| s.as_str())) {
+    // (Not the file that contains this `use`.)
+    let itself = source::get(span.file).and_then(|f| Path::new(&f.name).file_name().map(|n| n.to_string_lossy().to_string()));
+    let others = files.iter().filter(|f| shown.contains('/') || itself.as_ref() != Some(f));
+    if let Some(best) = suggest::closest(&wanted, others.map(|s| s.as_str())) {
         let best = written(&best);
         d = d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?"));
     } else if !files.is_empty() {
@@ -922,8 +936,8 @@ pub fn used_nearby(path: &Path) -> bool {
 /// The public names defined by the Rythme files of the folder `base` (not
 /// those of `skip`), with how to use each file: to say where an unknown
 /// name is defined.
-pub fn nearby_names(base: &Path, skip: &[PathBuf]) -> HashMap<Sym, (Rc<str>, Rc<str>)> {
-    let mut out = HashMap::new();
+pub fn nearby_names(base: &Path, skip: &[PathBuf]) -> check::Nearby {
+    let mut out = check::Nearby::default();
     let dir = if base.as_os_str().is_empty() { Path::new(".") } else { base };
     let Ok(entries) = std::fs::read_dir(dir) else { return out };
     let mut files: Vec<PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "ry")).collect();
@@ -938,11 +952,27 @@ pub fn nearby_names(base: &Path, skip: &[PathBuf]) -> HashMap<Sym, (Rc<str>, Rc<
         let Ok(src) = std::fs::read_to_string(&path) else { continue };
         let Ok(items) = lexer::lex(&src, u32::MAX).and_then(parser::parse) else { continue };
         let (stem, file): (Rc<str>, Rc<str>) = (Rc::from(stem), Rc::from(file));
-        for (s, _) in crate::modules::top_names(&items) {
-            if !crate::modules::is_private(s) {
-                out.entry(s).or_insert_with(|| (stem.clone(), file.clone()));
+        let mut names: Vec<Sym> = crate::modules::top_names(&items).into_iter().map(|(s, _)| s).collect();
+        names.retain(|s| !crate::modules::is_private(*s));
+        // A file with other lines than definitions is a program: its `name`
+        // or its `total` is not what another program of the folder wants.
+        let program = items.iter().any(|it| matches!(it, Item::Stmt(Stmt::Expr(_))));
+        let mut values = Vec::new();
+        for item in &items {
+            match item {
+                Item::Stmt(Stmt::Let(p, _)) if program => p.bindings(&mut values),
+                Item::Type(t) => {
+                    out.types.entry(t.name).or_insert_with(|| (stem.clone(), file.clone()));
+                }
+                _ => {}
             }
         }
+        for s in &names {
+            if !values.iter().any(|(v, _)| v == s) {
+                out.names.entry(*s).or_insert_with(|| (stem.clone(), file.clone()));
+            }
+        }
+        out.files.insert(Sym::new(&stem), (file, names));
     }
     out
 }

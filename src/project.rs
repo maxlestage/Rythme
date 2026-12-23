@@ -319,6 +319,28 @@ pub fn packages(base: &Path) -> Vec<(String, PathBuf)> {
     out
 }
 
+/// Where the file named by `use written` really is, when it is not in the
+/// folder `base` but in one above it, or in the `src/` of the project: the
+/// path to write, without `.ry` (`../model`, `stock/model`).
+pub fn path_from(written: &str, base: &Path) -> Option<String> {
+    let name = written.strip_suffix(".ry").unwrap_or(written).trim_start_matches("./").trim_start_matches("../");
+    let base = if base.as_os_str().is_empty() { Path::new(".") } else { base }.canonicalize().ok()?;
+    let root = find_root(&base);
+    // Without a project, only the folder just above: the others are not of this program.
+    let above = match &root {
+        Some(root) => base.strip_prefix(root.canonicalize().ok()?).ok()?.components().count(),
+        None => 1,
+    };
+    for (n, dir) in base.ancestors().enumerate().skip(1).take(above) {
+        if dir.join(format!("{name}.ry")).is_file() {
+            return Some(format!("{}{name}", "../".repeat(n))).filter(|p| p != written.trim_end_matches(".ry"));
+        }
+    }
+    let root = root?;
+    let package = manifest::load(&root).ok()?.name;
+    root.join("src").join(format!("{name}.ry")).is_file().then(|| format!("{package}/{name}"))
+}
+
 /// For a `use` that names nothing, in a project: a package with a close
 /// name (`Ok`, a help), or the packages there are (`Err`, a note).
 pub fn use_hint(written: &str, base: &Path) -> Option<Result<String, String>> {

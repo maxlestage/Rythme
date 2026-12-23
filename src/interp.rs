@@ -862,9 +862,11 @@ impl Interp {
                     return Err(d.help(h).boxed());
                 }
                 // Neither a field nor a function: maybe a function with a close name.
-                let funcs: Vec<Rc<str>> =
-                    self.globals.iter().filter(|(s, f)| f.is_callable() && !s.is_stored() && !s.is_ctor()).map(|(s, _)| s.name()).collect();
-                if let Some(best) = suggest::closest(name, funcs.iter().map(|s| &**s)) {
+                let funcs = self.globals.iter().filter(|(s, f)| f.is_callable() && !s.is_stored() && !s.is_ctor());
+                let (builtin, own): (Vec<_>, Vec<_>) = funcs.partition(|(_, f)| matches!(f, Value::Builtin(_)));
+                let names = |fs: Vec<(&Sym, &Value)>| fs.into_iter().map(|(s, _)| s.name()).collect::<Vec<_>>();
+                let (own, builtin) = (names(own), names(builtin));
+                if let Some(best) = suggest::closest_name(name, own.iter().map(|s| &**s), builtin.iter().map(|s| &**s)) {
                     d = d.help(t!(
                         "did you mean `.{best}`? (`value.{best}` calls `{best}(value)`)",
                         "vouliez-vous dire `.{best}` ? (`valeur.{best}` appelle `{best}(valeur)`)"

@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::rythme;
+use common::{rythme, rythme_lang};
 
 /// A new file for each call: the tests run at the same time.
 fn temp_file(name: &str, content: &str) -> std::path::PathBuf {
@@ -638,4 +638,156 @@ fn the_last_line_of_a_loop_does_something() {
     quiet("for _ in [1 2] do ()");
     // The help does not propose what a function cannot do.
     warns("items = []\nfn add(x)\n  push(items x)\n  x\nend\nprint(add(1))", "W008", "`new = push(list x)`");
+}
+
+/// The errors of a program (no line runs), in a language.
+#[track_caller]
+fn errors(lang: &str, code: &str) -> String {
+    let file = temp_file("names.ry", code);
+    let r = rythme_lang(lang, &["check", file.to_str().unwrap()]);
+    assert_eq!(r.code, 1, "code:\n{code}\n{}", r.stderr);
+    r.stderr
+}
+
+#[test]
+fn a_text_without_its_quotes() {
+    for (code, word) in [
+        ("print(Zoe)", "Zoe"),
+        ("print(zoé)", "zoé"),
+        ("print(bonjour)", "bonjour"),
+        ("mot = kayak\nprint(mot)", "kayak"),
+        ("r = input()\nif r == oui then print(1)", "oui"),
+        ("r = input()\nif r == o then print(1)", "o"),
+        ("print(\"Bonjour \" + Zoe)", "Zoe"),
+        // Not `char`, `trim`, `Some` or `sum`, which nothing calls.
+        ("print(chat)", "chat"),
+        ("print(prix)", "prix"),
+        ("print(Rome)", "Rome"),
+        ("print(somme)", "somme"),
+        ("print(MAX)", "MAX"),
+    ] {
+        let e = errors("en", code);
+        assert!(e.contains(&format!("= help: if it is a text, write it between quotes: `\"{word}\"`\n")), "{code}\n{e}");
+        assert!(!e.contains("define a type") && !e.contains("did you mean"), "{code}\n{e}");
+    }
+    let e = errors("fr", "print(Zoé)");
+    assert!(e.contains("= aide: si c'est un texte, écrivez-le entre guillemets : `\"Zoé\"`\n"), "{e}");
+    // Close to a function by more than chance: both.
+    let e = errors("en", "print(pritn)");
+    assert!(e.contains("did you mean `print`?") && e.contains("between quotes: `\"pritn\"`"), "{e}");
+    assert!(errors("en", "fn twice(f) = f(1)\nprint(twice(revrese))").contains("did you mean `reverse`?"));
+    // Where no text can be, or for a name that is no word: only the definition.
+    for code in [
+        "print(x)",
+        "print(3 * tax)",
+        "for n in numbers do print(n) end",
+        "if ready then print(1)",
+        "print(total_price)",
+        "print(\"Hello {friend}\")",
+        "print(1 + tax)",
+        "print(friend(1))",
+        "print(friend.age)",
+    ] {
+        let e = errors("en", code);
+        assert!(!e.contains("between quotes") && e.contains("define it before using it"), "{code}\n{e}");
+    }
+    let e = errors("en", "print(Zoe(1))");
+    assert!(e.contains("`type Name = Zoe(field) | Other`") && !e.contains("between quotes"), "{e}");
+}
+
+#[test]
+fn names_with_other_capitals() {
+    for (code, name) in [
+        ("Print(\"end\")", "print"),
+        ("PRINT(\"end\")", "print"),
+        ("prénom = \"Zoé\"\nprint(Prénom)", "prénom"),
+        ("fn somme(a b) = a + b\nprint(Somme(1 2))", "somme"),
+        ("type Shape = Triangle(r)\nprint(triangle(2))", "Triangle"),
+        ("print(TRUE)", "true"),
+        ("fn f(x) = match x\n  SOME(n) -> n\n  _ -> 0\nend\nprint(f(None))", "Some"),
+    ] {
+        let e = errors("en", code);
+        assert!(e.contains(&format!("= help: did you mean `{name}`? (capital and small letters are different)\n")), "{code}\n{e}");
+    }
+    let e = errors("fr", "Print(\"fin\")");
+    assert!(e.contains("= aide: vouliez-vous dire `print` ? (majuscules et minuscules sont différentes)\n"), "{e}");
+    // In JavaScript, `Map()` is a dict.
+    assert!(errors("en", "print(Map())").contains("in Rythme, this is called `dict`"));
+    assert!(errors("en", "print(String(3))").contains("in Rythme, this is called `text`"));
+}
+
+#[test]
+fn a_value_named_in_capitals() {
+    let e = errors("en", "MAX_SIZE = 3\nfn f() = MAX_SIZE\nprint(MAX_SIZE f())");
+    assert!(e.contains("error[E003]: `MAX_SIZE` cannot name a value: it starts with a capital letter"), "{e}");
+    assert!(e.contains("= help: a name for a value starts with a small letter: `max_size = 3` (capitals"), "{e}");
+    assert_eq!(e.matches("error[").count(), 1, "said once: {e}");
+    let e = errors("fr", "fn f()\n  Total = 5\n  Total * 2\nend\nprint(f())");
+    assert!(e.contains("un nom de valeur commence par une minuscule : `total = 5`") && e.matches("erreur[").count() == 1, "{e}");
+    // `max` is a function of Rythme, `end` one of its words.
+    assert!(errors("en", "MAX = 5\nprint(MAX)").contains("`max_value = 5`"));
+    assert!(errors("en", "END = 5").contains("`end_value = 5`"));
+    // A pattern with fields is one.
+    assert!(errors("en", "Foo(x) = 3\nprint(x)").contains("constructors are defined with `type`"));
+    quiet("type Box = Box(n)\nBox(x) = Box(3)\nprint(x)\n");
+}
+
+#[test]
+fn names_of_other_languages_and_everyday_words() {
+    for (code, help) in [
+        ("x = demander(\"?\")", "in Rythme, this is called `input`"),
+        ("x = saisir(\"?\")", "in Rythme, this is called `input`"),
+        ("affiche(1)", "in Rythme, this is called `print`"),
+        ("x = entier(\"3\")", "in Rythme, this is called `int`"),
+        ("x = arrondir(3.2)", "in Rythme, this is called `round`"),
+        ("x = vrai", "in Rythme, write `true`"),
+        ("x = Faux", "in Rythme, write `false`"),
+        ("x = flase", "did you mean `false`?"),
+        ("d = date(2026, 12, 25)", "a date is a record: `{year: 2026 month: 12 day: 25}`"),
+        ("print(datetime.now())", "a date is a record:"),
+        ("print(JSON.parse(\"[1]\"))", "write `parse_json(text)` to read JSON"),
+        ("print(Object.keys({a: 1}))", "write `keys(x)`"),
+        ("print(Promise.all([1]))", "`await_all(tasks)`"),
+        ("print([1 2].map(async fn(x) = x))", "`async fn` needs a name"),
+        ("x = fetch(\"https://a.b\")", "write `http_get(url)`"),
+        ("print(os.path.join(\"a\" \"b\"))", "define it before using it"),
+    ] {
+        let e = errors("en", code);
+        assert!(e.contains(help), "{code}\n{e}");
+        // Only the unknown name: not what follows from it.
+        assert_eq!(e.matches("error[").count() + e.matches("warning[").count(), 1, "{code}\n{e}");
+    }
+    // `total` has no value yet: not `total` itself.
+    assert!(!errors("en", "total = total(3)").contains("did you mean"));
+    // Far from every name.
+    for code in ["triple(3)", "nombre(3)", "fois(3)", "pour(3)", "prenom(1)"] {
+        assert!(!errors("en", code).contains("did you mean"), "{code}");
+    }
+    warns("x = \"a1\"\nif false then print(x.match(\"1\"))", "W005", "use `find_first(text pattern)`");
+}
+
+#[test]
+fn names_of_a_loop_after_it() {
+    let e = errors("en", "for i in 1..3 do\n  print(i)\nend\nprint(i)");
+    assert!(e.contains("a name of this loop only") && e.contains("like `last_i = 0`,") && e.contains("`last_i = i` in the loop"), "{e}");
+    let e = errors("fr", "for mot in [\"a\"] do\n  print(mot)\nend\nprint(mot)");
+    assert!(e.contains("un nom de cette boucle seulement") && e.contains("comme `dernier_mot = \"\"`,"), "{e}");
+    quiet("for i in 1..2 do print(i) end\nfor i in 1..2 do print(i) end\ni = 3\nprint(i)\n");
+}
+
+#[test]
+fn a_built_in_name_given_in_a_loop() {
+    let code = "for x in [4 9 6] do\n  max = x\nend\nprint(max)";
+    warns(code, "W009", "after the block, `max` is the built-in function again");
+    let r = rythme(&["-e", code]);
+    assert!(r.stderr.contains("\n        my_max = ...\n") || r.stderr.contains("my_max = ..."), "{}", r.stderr);
+    assert!(!r.stderr.contains("W001") && !r.stderr.contains("call it"), "{}", r.stderr);
+    let e = finds(
+        "for x in [4 9 6] do\n  count += 1\nend",
+        "E005",
+        "`count` is a built-in function: give a name of your own a first value before",
+    );
+    assert!(e.contains("my_count = 0"), "{e}");
+    // Without such a name, the function itself.
+    warns("print(max)", "W009", "to show what it gives, call it: `max(...)`");
 }

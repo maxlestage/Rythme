@@ -305,3 +305,96 @@ fn help_explains_use() {
     let r = rythme_lang("fr", &["help", "modules"]);
     assert!(r.stdout.contains("use geometrie") && r.stdout.contains("privés"), "{}", r.stdout);
 }
+
+/// The errors of `main.ry` next to these files, one help each, in a language.
+#[track_caller]
+fn advice(lang: &str, files: &[(&str, &str)], main: &str) -> String {
+    let f = Folder::new("advice", files);
+    std::fs::write(f.0.join("main.ry"), main).unwrap();
+    let r = rythme_lang(lang, &["check", &f.path("main.ry")]);
+    assert_eq!(r.code, 1, "{main}\n{}{}", r.stdout, r.stderr);
+    r.stderr
+}
+
+const TYPES: (&str, &str) = ("ty.ry", "type T = A(n) | B\n");
+
+#[test]
+fn constructors_and_types_of_another_file() {
+    let cases = "fn f(x) = match x\n  A(n) -> n\n  B -> 0\nend\nprint(f(1))\n";
+    let e = advice("en", &[TYPES], &format!("use ty\n{cases}"));
+    assert!(e.contains("ty.ry`: write `ty.A`") && e.contains("ty.ry`: write `ty.B`"), "{e}");
+    let e = advice("fr", &[TYPES], cases);
+    assert!(e.contains("`A` est défini dans `ty.ry` : ajoutez `use ty` en haut du fichier, puis écrivez `ty.A`"), "{e}");
+    let e = advice("en", &[TYPES], "use ty\nfn f(s: T) = s\nprint(1)\n");
+    assert!(e.contains("error[E027]: unknown type `T`") && e.contains("ty.ry`: write `ty.T`"), "{e}");
+    let e = advice("en", &[TYPES], "fn f(s: T) = s\nprint(1)\n");
+    assert!(e.contains("`T` is defined in `ty.ry`: add `use ty` at the top of the file, then write `ty.T`"), "{e}");
+    // Known nowhere: the usual advice.
+    let e = advice("en", &[TYPES], "fn f(s: Zzz) = s\nprint(f(1))\n");
+    assert!(e.contains("a type is one of Rythme's"), "{e}");
+}
+
+#[test]
+fn a_forgotten_use() {
+    let geometry = ("geometry.ry", "fn there(a) = a\n");
+    let other = ("other.ry", "geometry = 3\n");
+    let e = advice("en", &[geometry, other], "print(geometry.there(1))\n");
+    assert!(e.contains("= help: add `use geometry` at the top of the file: `there` is defined in `geometry.ry`, in this folder\n"), "{e}");
+    assert!(!e.contains("W005") && !e.contains("other"), "{e}");
+    // A name of this program, or a function that the file does not have.
+    let e = advice("en", &[geometry], "print(geometry.upper())\n");
+    assert!(!e.contains("add `use geometry`"), "{e}");
+    // The fix writes only the `use`.
+    let f = Folder::new("fix", &[geometry, ("main.ry", "print(geometry.there(1))\n")]);
+    let r = rythme(&["fix", &f.path("main.ry")]);
+    assert_eq!(std::fs::read_to_string(f.0.join("main.ry")).unwrap(), "use geometry\nprint(geometry.there(1))\n", "{}", r.stderr);
+}
+
+#[test]
+fn small_programs_in_the_same_folder() {
+    let hello = ("hello.ry", "name = input(\"Name? \")\nprint(\"Hello \" + name)\nfn greet(n) = \"Hi \" + n\n");
+    // The misspelled name of this file, not the one of another program.
+    let e = advice("en", &[hello], "nmae = \"Zoe\"\nprint(\"Bye \" + name)\n");
+    assert!(e.contains("did you mean `nmae`?") && !e.contains("hello"), "{e}");
+    let e = advice("en", &[hello], "print(\"Bye \" + name)\n");
+    assert!(!e.contains("hello") && e.contains("define it before using it"), "{e}");
+    // Its functions, and the values of a file of definitions, may be wanted.
+    let e = advice("en", &[hello], "print(greet(\"Zoe\"))\n");
+    assert!(e.contains("add `use hello` at the top of the file, then write `hello.greet`"), "{e}");
+    let e = advice("en", &[("prices.ry", "bread = 1\n")], "print(bread)\n");
+    assert!(e.contains("add `use prices` at the top of the file, then write `prices.bread`"), "{e}");
+    // The name of a loop, after it: not the one of another file.
+    let e = advice("en", &[("other.ry", "i = 0\n")], "for i in 1..3 do\n  print(i)\nend\nprint(i)\n");
+    assert!(e.contains("a name of this loop only") && !e.contains("other.ry"), "{e}");
+}
+
+#[test]
+fn a_file_of_another_folder_of_the_project() {
+    let f = Folder::new(
+        "above",
+        &[
+            ("rythme.toml", "name = \"stock\"\nversion = \"0.1.0\"\nentry = \"src/main.ry\"\n"),
+            ("src/model.ry", "a = 1\n"),
+            ("src/main.ry", "print(1)\n"),
+            ("src/io/loader.ry", "use model\nprint(model.a)\n"),
+            ("src/io/right.ry", "use ../model\nprint(model.a)\n"),
+            ("src/io/quoted.ry", "use \"model.ry\"\nprint(a)\n"),
+            ("src/net/node.ry", "use mode\nprint(1)\n"),
+            ("tests/model_test.ry", "use model\nprint(model.a)\n"),
+            ("tests/right_test.ry", "use stock/model\nprint(model.a)\n"),
+        ],
+    );
+    for (file, right) in
+        [("src/io/loader.ry", "use ../model"), ("src/io/quoted.ry", "use \"../model.ry\""), ("tests/model_test.ry", "use stock/model")]
+    {
+        let r = rythme(&["check", &f.path(file)]);
+        assert!(r.stderr.contains(&format!("= help: this file is elsewhere: write `{right}`\n")), "{file}: {}", r.stderr);
+        assert!(!r.stderr.contains("did you mean"), "{file}: {}", r.stderr);
+    }
+    for file in ["src/io/right.ry", "tests/right_test.ry"] {
+        assert_eq!(rythme(&[&f.path(file)]).stdout, "1\n", "{file}");
+    }
+    // Never the file that contains the `use`.
+    let r = rythme_lang("fr", &["check", &f.path("src/net/node.ry")]);
+    assert!(r.stderr.contains("introuvable") && !r.stderr.contains("vouliez-vous"), "{}", r.stderr);
+}

@@ -88,9 +88,8 @@ pub struct Knowledge {
     pub modules: HashMap<Sym, ModuleMeta>,
     /// Private names (`_helper`) of the used files, with the file of each.
     pub private: HashMap<Sym, Rc<str>>,
-    /// Names defined by the other files of the folder, not used yet: the
-    /// name, then how to use the file (`geometry`) and its file name.
-    pub nearby: HashMap<Sym, (Rc<str>, Rc<str>)>,
+    /// What the other files of the folder define, not used yet.
+    pub nearby: Nearby,
     /// The functions and constructors defined before whose code writes
     /// types (`fn area(w: Int)`, `Circle(radius: Float)`).
     pub written: HashMap<Sym, Rc<Written>>,
@@ -106,6 +105,16 @@ pub struct Knowledge {
     pub last_is_lost: bool,
     /// The value of each line is shown (`rythme steps`).
     pub all_is_shown: bool,
+}
+
+/// The names of the other files of the folder, each with how to use its file
+/// (`geometry`) and the name of the file (`geometry.ry`).
+#[derive(Clone, Debug, Default)]
+pub struct Nearby {
+    pub names: HashMap<Sym, (Rc<str>, Rc<str>)>,
+    pub types: HashMap<Sym, (Rc<str>, Rc<str>)>,
+    /// The public names of each file, by how to use it.
+    pub files: HashMap<Sym, (Rc<str>, Vec<Sym>)>,
 }
 
 /// What the checker knows of a file used with a name.
@@ -529,6 +538,11 @@ struct Checker<'a> {
     /// Those written `name = value`, not in a pattern.
     plain_names: HashSet<Span>,
     gone: Vec<(Sym, Span, usize)>,
+    /// Those of a `for`, with a first value of the same kind (`0`).
+    loop_names: HashMap<Span, &'static str>,
+    /// `MAX = 3`: the capitalized names that were meant to name a value,
+    /// and where the first one is, already refused.
+    capitals: HashMap<Sym, Span>,
     lost_names: HashSet<Sym>,
     lost_spans: HashSet<Span>,
     /// The names already said to have no value yet, and where.
@@ -656,6 +670,8 @@ impl<'a> Checker<'a> {
             block_names: HashSet::new(),
             plain_names: HashSet::new(),
             gone: Vec::new(),
+            loop_names: HashMap::new(),
+            capitals: HashMap::new(),
             lost_names: HashSet::new(),
             lost_spans: HashSet::new(),
             without_value: HashMap::new(),
@@ -682,6 +698,11 @@ impl<'a> Checker<'a> {
                 Item::Stmt(s) => fields_in_stmt(s, &mut c.record_fields),
                 Item::Test(_, body, _) => fields_in_expr(body, &mut c.record_fields),
                 _ => {}
+            }
+        }
+        for item in items {
+            if let Item::Stmt(Stmt::Let(p, _)) = item {
+                c.note_capital(p);
             }
         }
         c.diags.append(&mut c.assigned.diags);
@@ -1039,6 +1060,9 @@ impl<'a> Checker<'a> {
     fn top_let(&mut self, p: &Pattern, e: &Expr) {
         let t = self.given(p, e);
         let t = self.written_value(p, e, &t);
+        if self.capital_name(p, e) {
+            return;
+        }
         self.pattern(p);
         self.let_pattern(p, e, &t);
         let mut b = Vec::new();
@@ -1287,6 +1311,17 @@ impl<'a> Checker<'a> {
             || self.own.get(&s).or_else(|| self.know.globals.get(&s)).is_some_and(|g| g.kind != GKind::Ctor && g.kind != GKind::CtorValue)
     }
 
+    /// Not a name of the program that is surely a text, a number...
+    fn may_be_function(&self, s: Sym) -> bool {
+        match self.scopes.iter().flatten().rev().find(|l| l.sym == s) {
+            Some(l) => !l.ty.is_known() || !l.ty.never(FUNC),
+            None => {
+                self.own.get(&s).is_none_or(|g| g.kind != GKind::Value)
+                    || self.gtypes.get(&s).is_none_or(|t| !t.is_known() || !t.never(FUNC))
+            }
+        }
+    }
+
     fn find_local(&mut self, s: Sym) -> Option<(Res, Ty)> {
         let l = self.scopes.iter_mut().rev().flat_map(|scope| scope.iter_mut().rev()).find(|l| l.sym == s)?;
         l.used = true;
@@ -1418,14 +1453,58 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn visible_names(&self) -> Vec<Rc<str>> {
-        let mut names: Vec<Rc<str>> = Vec::new();
-        for scope in &self.scopes {
-            names.extend(scope.iter().map(|l| l.sym.name()));
+    /// The names of the program, then the built-in ones.
+    fn visible_names(&self) -> (Vec<Rc<str>>, Vec<Rc<str>>) {
+        let (mut own, mut builtin) = self.top_names();
+        builtin.extend([Rc::from("true"), Rc::from("false")]);
+        own.extend(self.scopes.iter().flatten().map(|l| l.sym.name()));
+        (own, builtin)
+    }
+
+    /// The same, without those of the functions and blocks around.
+    fn top_names(&self) -> (Vec<Rc<str>>, Vec<Rc<str>>) {
+        let own = self.own.keys().map(|s| s.name());
+        let (builtin, used): (Vec<_>, Vec<_>) =
+            self.know.globals.iter().partition(|(s, g)| g.kind == GKind::Builtin || is_builtin_ctor(**s));
+        let names = |known: Vec<(&Sym, &GlobalInfo)>| known.into_iter().map(|(s, _)| s.name()).collect::<Vec<_>>();
+        (own.chain(names(used)).collect(), names(builtin))
+    }
+
+    /// `geometry.area(2)` without `use geometry`, when the file is there.
+    fn unused_file(&self, s: Sym, span: Span, d: &Diagnostic) -> Option<Diagnostic> {
+        let (file, names) = self.know.nearby.files.get(&s)?;
+        let x = crate::fix::word_after_dot(span).filter(|x| names.contains(&Sym::new(x)))?;
+        let d = d.clone().help(t!(
+            "add `use {s}` at the top of the file: `{x}` is defined in `{file}`, in this folder",
+            "ajoutez `use {s}` en haut du fichier : `{x}` est défini dans `{file}`, dans ce dossier"
+        ));
+        Some(crate::fix::only_use(d, span, &s.name()))
+    }
+
+    /// The name `s` is defined by a file used with a name, or by another
+    /// file of the folder: which one, and how to write it.
+    fn defined_elsewhere(&self, s: Sym, span: Span, called: bool, d: &Diagnostic) -> Option<Diagnostic> {
+        let name = s.name();
+        let mut modules: Vec<(&Sym, &ModuleMeta)> = self.know.modules.iter().filter(|(_, m)| m.names.contains(&s)).collect();
+        modules.sort_by_key(|(n, _)| n.name());
+        if let Some((m, meta)) = modules.first() {
+            let file = &meta.file;
+            return Some(d.clone().help(t!(
+                "`{name}` is defined in `{file}`: write `{m}.{name}`",
+                "`{name}` est défini dans `{file}` : écrivez `{m}.{name}`"
+            )));
         }
-        names.extend(self.own.keys().map(|s| s.name()));
-        names.extend(self.know.globals.keys().map(|s| s.name()));
-        names
+        let (stem, file) = self.know.nearby.names.get(&s)?;
+        // A name of this file with nearly the same letters is what was meant.
+        let near = |n: &Sym| suggest::nearly(&name, &n.name()) && n.is_ctor() == s.is_ctor() && (!called || self.may_call(&n.name()));
+        if self.own.keys().any(near) || self.scopes.iter().flatten().any(|l| near(&l.sym)) {
+            return None;
+        }
+        let d = d.clone().help(t!(
+            "`{name}` is defined in `{file}`: add `use {stem}` at the top of the file, then write `{stem}.{name}`",
+            "`{name}` est défini dans `{file}` : ajoutez `use {stem}` en haut du fichier, puis écrivez `{stem}.{name}`"
+        ));
+        Some(crate::fix::add_use(d, span, stem, &name))
     }
 
     /// `geo.x` where `geo` names a used file: `x` is private, or not there.
@@ -1498,9 +1577,26 @@ impl<'a> Checker<'a> {
             self.no_value_yet(s, span);
             return;
         }
+        // `MAX = 3`, refused: said there.
+        if self.capitals.contains_key(&s) {
+            return;
+        }
         // Given in a block that is over: it was a name of that block.
         if let Some(&(_, at, _)) = self.gone.iter().rev().find(|(n, at, _)| *n == s && at.start < span.start && !called) {
             if self.lost_names.contains(&s) {
+                return;
+            }
+            if let Some(first) = self.loop_names.get(&at) {
+                self.diags.push(
+                    Diagnostic::error("E003", t!("unknown name `{name}`", "nom inconnu `{name}`"))
+                        .at(span)
+                        .label(t!("not defined here", "non défini ici"))
+                        .secondary(at, t!("a name of this loop only", "un nom de cette boucle seulement"))
+                        .help(t!(
+                            "to keep the last `{name}`, give another name a first value before the loop, like `last_{name} = {first}`,\nthen write `last_{name} = {name}` in the loop",
+                            "pour garder le dernier `{name}`, donnez une première valeur à un autre nom avant la boucle, comme `dernier_{name} = {first}`,\npuis écrivez `dernier_{name} = {name}` dans la boucle"
+                        )),
+                );
                 return;
             }
             // Used, but too late: not also "never used".
@@ -1517,31 +1613,14 @@ impl<'a> Checker<'a> {
         // Defined further down in a block around it: say so first.
         let later = self.block_defs.iter().rev().flatten().find(|(n, at, _)| *n == s && at.start > span.start).copied();
         // Defined by a file used with a name, or by another file of the folder.
-        let mut modules: Vec<(&Sym, &ModuleMeta)> = self.know.modules.iter().filter(|(_, m)| m.names.contains(&s)).collect();
-        modules.sort_by_key(|(n, _)| n.name());
-        if let Some((m, meta)) = modules.first().filter(|_| later.is_none()) {
-            let file = &meta.file;
-            self.diags.push(
-                Diagnostic::error("E003", t!("unknown name `{name}`", "nom inconnu `{name}`"))
-                    .at(span)
-                    .label(t!("not defined here", "non défini ici"))
-                    .help(t!(
-                        "`{name}` is defined in `{file}`: write `{m}.{name}`",
-                        "`{name}` est défini dans `{file}` : écrivez `{m}.{name}`"
-                    )),
-            );
-            return;
-        }
-        if let Some((stem, file)) = self.know.nearby.get(&s).filter(|_| later.is_none()) {
+        if later.is_none() {
             let d = Diagnostic::error("E003", t!("unknown name `{name}`", "nom inconnu `{name}`"))
                 .at(span)
-                .label(t!("not defined here", "non défini ici"))
-                .help(t!(
-                    "`{name}` is defined in `{file}`: add `use {stem}` at the top of the file, then write `{stem}.{name}`",
-                    "`{name}` est défini dans `{file}` : ajoutez `use {stem}` en haut du fichier, puis écrivez `{stem}.{name}`"
-                ));
-            self.diags.push(crate::fix::add_use(d, span, stem, &name));
-            return;
+                .label(t!("not defined here", "non défini ici"));
+            if let Some(d) = self.unused_file(s, span, &d).or_else(|| self.defined_elsewhere(s, span, called, &d)) {
+                self.diags.push(d);
+                return;
+            }
         }
         let mut d =
             Diagnostic::error("E003", t!("unknown name `{name}`", "nom inconnu `{name}`")).at(span).label(t!("not defined", "non défini"));
@@ -1558,20 +1637,44 @@ impl<'a> Checker<'a> {
                     "dans un bloc, un nom ne s'utilise qu'après la ligne qui le définit : remontez `{name} = ...`"
                 )
             });
-        } else if let Some(h) = suggest::alias_hint(&name) {
-            d = d.help(h);
         } else {
-            let names = self.visible_names();
-            let wanted_ctor = s.is_ctor();
-            let candidates = names.iter().filter(|n| n.chars().next().is_some_and(|c| c.is_uppercase()) == wanted_ctor);
-            if let Some(best) = suggest::closest(&name, candidates.map(|n| &**n)) {
+            let (own, builtin) = self.visible_names();
+            // May it be a text without its quotes?
+            let text = !called && crate::fix::may_be_text(span);
+            let same = |names: &[Rc<str>]| names.iter().filter(|n| suggest::other_case(&name, n)).min().cloned();
+            // (`print(somme)`: not the function `sum`, which nothing calls here.)
+            let hint = suggest::alias_hint(&name).filter(|_| !text || suggest::rythme_name(&name).is_none());
+            // (`Map()` in JavaScript: not the function `map`.)
+            let hint = hint.or_else(|| (&*name == "Map" && crate::fix::followed_by(span, "()")).then(|| suggest::alias_hint("hashmap"))?);
+            let kind = |n: &&Rc<str>| Sym::new(n).is_ctor() == s.is_ctor() && (!called || self.may_be_function(Sym::new(n)));
+            // (Nor `char` for `print(chat)`, `max` for `3 * tax` or `Some` for
+            // `print(Rome)`; a longer name is not close to a function by chance.)
+            let given = name.chars().count() >= 5 && crate::fix::any_value_fits(span);
+            let function = |n: &str| crate::builtins::lookup(n).is_some() || matches!(n, "Some" | "Ok" | "Err");
+            let meant = |n: &&Rc<str>| kind(n) && (called || given || !function(n));
+            // (`print(MAX)`: not the function `max` either.)
+            if let Some(best) = same(&own).or_else(|| same(&builtin).filter(|n| hint.is_none() && (called || !function(n)))) {
+                d = crate::fix::guess(d.help(other_case(&best)), span, &name, &best);
+            } else if let Some(h) = hint {
+                d = d.help(h);
+            } else if let Some(best) =
+                suggest::closest_name(&name, own.iter().filter(kind).map(|n| &**n), builtin.iter().filter(meant).map(|n| &**n))
+            {
                 d = crate::fix::guess(d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?")), span, &name, &best);
-            } else if wanted_ctor {
+                if text && (best == "None" || function(&best)) {
+                    d = d.help(quotes_help(&name));
+                }
+            } else if s.is_ctor() && text {
+                d = crate::fix::guess(d.help(quotes_help(&name)), span, &name, &format!("\"{name}\""));
+            } else if s.is_ctor() {
                 d = d.help(t!(
                     "to create your own kind of value, define a type: `type Name = {name}(field) | Other`",
                     "pour créer votre propre sorte de valeur, définissez un type : `type Nom = {name}(champ) | Autre`"
                 ));
             } else {
+                if text {
+                    d = crate::fix::guess(d.help(quotes_help(&name)), span, &name, &format!("\"{name}\""));
+                }
                 d = d.help(t!(
                     "define it before using it: `{name} = ...` or `fn {name}(...) = ...`",
                     "définissez-le avant de l'utiliser : `{name} = ...` ou `fn {name}(...) = ...`"
@@ -1835,6 +1938,9 @@ impl<'a> Checker<'a> {
                         let t = self.given(p, e);
                         stops |= t == Ty::Never;
                         let t = self.written_value(p, e, &t);
+                        if self.capital_name(p, e) {
+                            continue;
+                        }
                         self.let_pattern(p, e, &t);
                         // A value that does not match the pattern stops the program.
                         let k = self.pattern_kinds(p);
@@ -2435,6 +2541,10 @@ impl<'a> Checker<'a> {
         let pre: Vec<Ty> = first.map(|(_, t)| t).into_iter().collect();
         let tys = self.args(builtin, &exprs, pre);
         let n = tys.len();
+        // `map(xs async fn(x) = x)`: an unknown name, said there, not an argument too many.
+        if exprs.iter().any(|e| matches!(e.kind, ExprKind::Var(s) if &*s.name() == "async")) && tys.contains(&Ty::Never) {
+            return Ty::Never;
+        }
         let arity_ok = match (name, res) {
             (Some(name), Res::Global(g) | Res::Local(Some(g), _)) if g.kind != GKind::Value => self.check_arity(name, g, n, span),
             _ => self.check_value_arity(name, &fty, n, span),
@@ -2681,6 +2791,8 @@ impl<'a> Checker<'a> {
         let ok = self.check_duplicates(&b);
         for (((s, sp), ok), t) in b.into_iter().zip(ok).zip(btys) {
             if ok {
+                self.block_names.insert(sp);
+                self.loop_names.insert(sp, first_value(&t).unwrap_or("..."));
                 self.declare_local(s, sp, false, t);
             }
         }
@@ -2881,6 +2993,9 @@ impl<'a> Checker<'a> {
     /// probably meant to be called.
     fn shown_function(&mut self, e: &Expr, t: &Ty) {
         let Ty::Func(f) = t else { return };
+        if self.shown_after_block(e) {
+            return;
+        }
         let call = match (&e.kind, f.arity) {
             (ExprKind::Var(s), Some((0, _))) => format!("{s}()"),
             (ExprKind::Var(s) | ExprKind::Ctor(s), _) => format!("{s}(...)"),
@@ -2897,6 +3012,35 @@ impl<'a> Checker<'a> {
                 .label(label)
                 .help(t!("to show what it gives, call it: `{call}`", "pour afficher ce qu'elle donne, appelez-la : `{call}`")),
         );
+    }
+
+    /// `for x in xs do max = x end`, then `print(max)`: this is the built-in
+    /// function again, not the value given in the block.
+    fn shown_after_block(&mut self, e: &Expr) -> bool {
+        let ExprKind::Var(s) = e.kind else { return false };
+        let Some(&(_, at, _)) = self.gone.iter().rev().find(|(n, at, _)| *n == s && at.start < e.span.start) else { return false };
+        if !self.is_builtin_here(s) {
+            return false;
+        }
+        self.diags.retain(|d| d.code != "W001" || d.span != Some(at));
+        self.diags.push(
+            Diagnostic::warning("W009", t!("this shows a function, not a value", "ceci affiche une fonction, pas une valeur"))
+                .at(e.span)
+                .label(t!("a function, shown as `<fn ...>`", "une fonction, affichée comme `<fn ...>`"))
+                .secondary(at, t!("a name of this block only", "un nom de ce bloc seulement"))
+                .help(t!(
+                    "after the block, `{s}` is the built-in function again. To keep a value, give another name a first value before the block, like\n  my_{s} = ...",
+                    "après le bloc, `{s}` est de nouveau la fonction intégrée. Pour garder une valeur, donnez une première valeur à un autre nom avant le bloc, comme\n  mon_{s} = ..."
+                )),
+        );
+        true
+    }
+
+    /// Does this name mean a built-in function here?
+    fn is_builtin_here(&self, s: Sym) -> bool {
+        !self.scopes.iter().flatten().any(|l| l.sym == s)
+            && !self.own.contains_key(&s)
+            && self.know.globals.get(&s).is_some_and(|g| g.kind == GKind::Builtin)
     }
 
     /// Can at least one definition of the function accept arguments of these types?
@@ -2997,7 +3141,10 @@ impl<'a> Checker<'a> {
                     let exprs: Vec<&Expr> = args.iter().collect();
                     self.need_method(recv, name, &exprs, &tys);
                 }
-                if matches!(rt, Ty::Record(_)) {
+                if rt == Ty::Never && is_path(recv) {
+                    // An unknown name (`JSON.parse(t)`): said there, and enough.
+                    self.find_local(name);
+                } else if matches!(rt, Ty::Record(_)) {
                     // A record that may have more fields: `name` may be one of them.
                     self.lookup_method(name);
                 } else {
@@ -3064,8 +3211,8 @@ impl<'a> Checker<'a> {
         } else if let Some(h) = suggest::alias_hint(&shown) {
             d = d.help(h);
         } else {
-            let names: Vec<Rc<str>> = self.own.keys().chain(self.know.globals.keys()).map(|s| s.name()).collect();
-            if let Some(best) = suggest::closest(&shown, names.iter().map(|s| &**s)) {
+            let (own, builtin) = self.top_names();
+            if let Some(best) = suggest::closest_name(&shown, own.iter().map(|s| &**s), builtin.iter().map(|s| &**s)) {
                 d = crate::fix::guess(d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?")), name_span, &shown, &best);
             }
         }
@@ -3150,14 +3297,12 @@ impl<'a> Checker<'a> {
                     return Ty::Never;
                 }
                 // Neither a field nor a function: maybe a function with a close name.
-                let funcs: Vec<Rc<str>> = self
-                    .own
-                    .iter()
-                    .chain(self.know.globals.iter())
-                    .filter(|(s, g)| matches!(g.kind, GKind::Builtin | GKind::Func) && !s.is_stored())
-                    .map(|(s, _)| s.name())
-                    .collect();
-                if let Some(best) = suggest::closest(name, funcs.iter().map(|s| &**s)) {
+                let funcs = self.own.iter().chain(self.know.globals.iter());
+                let funcs = funcs.filter(|(s, g)| matches!(g.kind, GKind::Builtin | GKind::Func) && !s.is_stored());
+                let (builtin, own): (Vec<_>, Vec<_>) = funcs.partition(|(_, g)| g.kind == GKind::Builtin);
+                let names = |fs: Vec<(&Sym, &GlobalInfo)>| fs.into_iter().map(|(s, _)| s.name()).collect::<Vec<_>>();
+                let (own, builtin) = (names(own), names(builtin));
+                if let Some(best) = suggest::closest_name(name, own.iter().map(|s| &**s), builtin.iter().map(|s| &**s)) {
                     d = d.help(t!(
                         "did you mean `.{best}`? (`value.{best}` calls `{best}(value)`)",
                         "vouliez-vous dire `.{best}` ? (`valeur.{best}` appelle `{best}(valeur)`)"
@@ -3557,6 +3702,11 @@ impl<'a> Checker<'a> {
             }
             _ => None,
         };
+        // `count += 1`, without a first value: the function `count`.
+        let counted = [(l, rt), (r, lt)].into_iter().find_map(|(e, other)| match e.map(|e| &e.kind) {
+            Some(ExprKind::Var(s)) if self.giving.contains(s) && self.is_builtin_here(*s) => Some((*s, other)),
+            _ => None,
+        });
         let task = |t: &Ty| matches!(t, Ty::Data(d) if d.name == Sym::new("Task"));
         // Nothing says what the other side is, but only a number could go there.
         let maybe_num = |t: &Ty| num(t) || !t.is_known();
@@ -3574,6 +3724,12 @@ impl<'a> Checker<'a> {
             d = d.help(t!(
                 "`{name} -x` subtracts here; to call `{name}`, write `{name}(-x)`",
                 "`{name} -x` soustrait ici ; pour appeler `{name}`, écrivez `{name}(-x)`"
+            ));
+        } else if let Some((s, other)) = counted {
+            let first = first_value(other).unwrap_or(if op == BinOp::Add { "..." } else { "0" });
+            d = d.help(t!(
+                "`{s}` is a built-in function: give a name of your own a first value before, like\n  my_{s} = {first}",
+                "`{s}` est une fonction intégrée : donnez d'abord une première valeur à un nom à vous, comme\n  mon_{s} = {first}"
             ));
         } else if let Some((held, e, other)) = held {
             d = d.help(held.help(if other.is_known() { other.kinds() } else { 0 }));
@@ -3807,6 +3963,60 @@ impl<'a> Checker<'a> {
 
     // ----- patterns ----------------------------------------------------
 
+    /// Is this pattern, on the left of `=`, only an unknown capitalized name
+    /// (`MAX`)? Then notes where the first one is.
+    fn note_capital(&mut self, p: &Pattern) -> bool {
+        match &p.kind {
+            PatKind::Ctor(name, args) if args.is_empty() && !self.ctors.contains_key(name) && name.split_module().is_none() => {
+                self.capitals.entry(*name).or_insert(p.span);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// `MAX = 3`: the rule, said once for each name.
+    fn capital_name(&mut self, p: &Pattern, e: &Expr) -> bool {
+        let PatKind::Ctor(name, _) = &p.kind else { return false };
+        if !self.note_capital(p) {
+            return false;
+        }
+        if self.capitals.get(name) != Some(&p.span) {
+            return true;
+        }
+        let shown = name.name();
+        let mut low = if shown.chars().any(char::is_lowercase) {
+            let mut rest = shown.chars();
+            rest.next().into_iter().flat_map(char::to_lowercase).chain(rest).collect()
+        } else {
+            shown.to_lowercase()
+        };
+        // `max` is a function of Rythme, and `end` a word of the language.
+        if crate::builtins::lookup(&low).is_some() || !crate::fix::is_name(&low) {
+            low = t!("{low}_value", "valeur_{low}");
+        }
+        let value = crate::source::get(e.span.file)
+            .and_then(|f| f.text.get(e.span.start as usize..e.span.end as usize).map(str::to_string))
+            .filter(|v| e.span.start > p.span.end && v.len() <= 30 && !v.contains(['\n', '`']))
+            .unwrap_or_else(|| "...".to_string());
+        self.diags.push(
+            Diagnostic::error(
+                "E003",
+                t!(
+                    "`{shown}` cannot name a value: it starts with a capital letter",
+                    "`{shown}` ne peut pas nommer une valeur : il commence par une majuscule"
+                ),
+            )
+            .at(p.span)
+            .label(t!("a capital letter", "une majuscule"))
+            .help(t!(
+                "a name for a value starts with a small letter: `{low} = {value}` (capitals are for types and their cases)",
+                "un nom de valeur commence par une minuscule : `{low} = {value}` (les majuscules sont pour les types et leurs cas)"
+            )),
+        );
+        true
+    }
+
     fn pattern(&mut self, p: &Pattern) {
         match &p.kind {
             PatKind::Ctor(name, args) => {
@@ -3817,11 +4027,17 @@ impl<'a> Checker<'a> {
                         let mut d = Diagnostic::error("E003", t!("unknown constructor `{n}`", "constructeur inconnu `{n}`"))
                             .at(p.span)
                             .label(t!("not defined", "non défini"));
-                        if let Some(h) = suggest::alias_hint(&n) {
+                        let (builtin, own): (Vec<Sym>, Vec<Sym>) = self.ctors.keys().partition(|c| is_builtin_ctor(**c));
+                        let same = own.iter().chain(&builtin).map(|c| c.name()).filter(|c| suggest::other_case(&n, c)).min();
+                        let names = |cs: &[Sym]| cs.iter().map(|c| c.name()).collect::<Vec<_>>();
+                        let (own, builtin) = (names(&own), names(&builtin));
+                        if let Some(there) = self.defined_elsewhere(*name, p.span, false, &d) {
+                            d = there;
+                        } else if let Some(best) = same {
+                            d = crate::fix::guess(d.help(other_case(&best)), p.span, &n, &best);
+                        } else if let Some(h) = suggest::alias_hint(&n) {
                             d = d.help(h);
-                        } else if let Some(best) =
-                            suggest::closest(&n, self.ctors.keys().map(|k| k.name()).collect::<Vec<_>>().iter().map(|s| &**s))
-                        {
+                        } else if let Some(best) = suggest::closest_name(&n, own.iter().map(|s| &**s), builtin.iter().map(|s| &**s)) {
                             d = crate::fix::guess(d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?")), p.span, &n, &best);
                         } else {
                             d = d.help(t!(
@@ -4656,6 +4872,44 @@ fn new_names(e: &Expr, changed: &HashSet<Span>, out: &mut Vec<(Sym, Span)>) {
             _ => {}
         },
         _ => {}
+    }
+}
+
+/// The help for a name written with other capitals: `Print` for `print`.
+fn other_case(best: &str) -> String {
+    t!(
+        "did you mean `{best}`? (capital and small letters are different)",
+        "vouliez-vous dire `{best}` ? (majuscules et minuscules sont différentes)"
+    )
+}
+
+/// The help for a text that may miss its quotes: `print(hello)`.
+fn quotes_help(name: &str) -> String {
+    t!("if it is a text, write it between quotes: `\"{name}\"`", "si c'est un texte, écrivez-le entre guillemets : `\"{name}\"`")
+}
+
+/// A first value of this type, for a name that will change.
+fn first_value(t: &Ty) -> Option<&'static str> {
+    match t {
+        Ty::Int | Ty::Num => Some("0"),
+        Ty::Float => Some("0.0"),
+        Ty::Text => Some("\"\""),
+        Ty::List(_) => Some("[]"),
+        _ => None,
+    }
+}
+
+/// A constructor of Rythme's own types: `Some`, `None`, `Ok`, `Err`.
+fn is_builtin_ctor(s: Sym) -> bool {
+    matches!(&*s.name(), "Some" | "None" | "Ok" | "Err")
+}
+
+/// A name, or the fields of one: `os`, `os.path`.
+fn is_path(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::Var(_) | ExprKind::Ctor(_) => true,
+        ExprKind::Field(x, ..) => is_path(x),
+        _ => false,
     }
 }
 

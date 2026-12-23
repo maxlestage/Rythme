@@ -752,6 +752,19 @@ impl Checker<'_> {
                         d = d.help(t!("in Rythme, write `{best}`", "en Rythme, écrivez `{best}`"));
                         d = crate::fix::guess(d, t.span, &name, best);
                         d.fixes.iter_mut().for_each(|f| f.safe = true);
+                    } else if let Some((m, file)) = self.used_type(*n) {
+                        d = d.help(t!(
+                            "`{name}` is defined in `{file}`: write `{m}.{name}`",
+                            "`{name}` est défini dans `{file}` : écrivez `{m}.{name}`"
+                        ));
+                        d = crate::fix::guess(d, t.span, &name, &format!("{m}.{name}"));
+                        d.fixes.iter_mut().for_each(|f| f.safe = true);
+                    } else if let Some((stem, file)) = self.know.nearby.types.get(n) {
+                        d = d.help(t!(
+                            "`{name}` is defined in `{file}`: add `use {stem}` at the top of the file, then write `{stem}.{name}`",
+                            "`{name}` est défini dans `{file}` : ajoutez `use {stem}` en haut du fichier, puis écrivez `{stem}.{name}`"
+                        ));
+                        d = crate::fix::add_use(d, t.span, stem, &name);
                     } else if let Some(best) = crate::suggest::closest(&name, self.type_names().iter().map(|s| &**s)) {
                         d = crate::fix::guess(d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?")), t.span, &name, &best);
                     } else {
@@ -795,6 +808,13 @@ impl Checker<'_> {
     /// `Option` and `Result` are Rythme's, and take types.
     fn is_program_type(&self, name: Sym) -> bool {
         self.types.contains_key(&name) && !matches!(&*name.name(), "Option" | "Result")
+    }
+
+    /// The file used with a name that defines the type `n`: its name here, and its path.
+    fn used_type(&self, n: Sym) -> Option<(Sym, Rc<str>)> {
+        let mut found: Vec<_> = self.know.modules.iter().filter(|(m, _)| self.types.contains_key(&own_type(n, Some(**m)))).collect();
+        found.sort_by_key(|(m, _)| m.name());
+        found.first().map(|(m, meta)| (**m, meta.file.clone()))
     }
 
     /// The names of the types a written type may name.
