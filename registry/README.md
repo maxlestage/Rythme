@@ -110,8 +110,8 @@ What to know when running it:
   accounts with two-factor authentication then log in with a passkey or a recovery code
   (their recovery codes do not depend on it), then turn it on again.
 - The WebAuthn challenges and the throttles of failed attempts live in the memory of the
-  process: the registry runs on one dyno. On several dynos, a passkey ceremony could reach
-  another dyno than its challenge (it fails, and the user tries again).
+  process: the registry runs as one process. With several, a passkey ceremony could reach
+  another process than its challenge (it fails, and the user tries again).
 
 ## Endpoints
 
@@ -165,8 +165,8 @@ and address, then 15 minutes; the same for wrong second-factor codes.
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | the keys of an R2 API token with **Object Read & Write** on that bucket only (Cloudflare → R2 → Manage API tokens). They never leave the server: clients get links signed for ten minutes. |
 | `APP_KEY` | the secret that signs sessions and encrypts the TOTP secrets, 32 bytes or more (`openssl rand -base64 48`). Without it, a random one: sessions end at each restart. |
 | `SITE_URL` | the public address, for absolute links and the rpId of passkeys (set it in production; else taken from each request). |
-| `PORT` | the port (Heroku sets it), 3000 otherwise. |
-| `REPOS_TOKEN` | build only, optional: a GitHub token if some git dependencies are private. |
+| `PORT` | the port, 3000 otherwise. |
+| `BEHIND_PROXY` | `1` when the registry is behind a proxy (HTTPS usually ends there): it then trusts `X-Forwarded-Proto` and `X-Forwarded-Host`, for the public address when `SITE_URL` is not set, and the last address of `X-Forwarded-For`, which the proxy adds, for the limits per visitor and the list of sessions. Never set it when visitors reach the registry directly: they could write these headers themselves. |
 
 ## The tables in Nuage DB
 
@@ -226,14 +226,18 @@ application: it writes to it); otherwise it does nothing.
 | `src/markdown.rs` | README rendering without raw HTML |
 | `src/store/` | the `Store` trait, `NuageStore`, `MemoryStore` |
 
-## Deploy on Heroku
+## Run it on a server
 
-Like the website of Rythme: the `heroku-26` stack and the `emk/rust` buildpack
-([`app.json`](app.json), [`RustConfig`](RustConfig), [`heroku-build.sh`](heroku-build.sh),
-[`Procfile`](Procfile)). Create the Nuage application first
-(`nuage apps create rythme-paquets "Rythme packages"`) and the R2 API token of the bucket,
-then set `NUAGE_URL`, `NUAGE_TOKEN`, the four `R2_*` and `APP_KEY` in the Config Vars of the
-Heroku app.
+The registry is one program that listens on `PORT`; from this folder:
+
+```sh
+cargo run --release
+```
+
+Create the Nuage application first (`nuage apps create rythme-paquets "Rythme packages"`)
+and the R2 API token of the bucket, then set `NUAGE_URL`, `NUAGE_TOKEN`, the four `R2_*`,
+`APP_KEY` and `SITE_URL`, and `BEHIND_PROXY=1` behind a proxy. A project uses it with
+`registry = "https://..."` in its `rythme.toml`, or the variable `RYTHME_REGISTRY`.
 
 ---
 
@@ -308,20 +312,24 @@ plus, `rythme.toml` est à sa racine, et une version publiée ne change plus jam
 - En production : définir `SITE_URL` (les clés d'accès sont liées à son hôte). Changer
   `APP_KEY` déconnecte tout le monde et rend illisibles les secrets TOTP (les comptes
   concernés entrent alors par clé d'accès ou code de secours). Les défis WebAuthn et les
-  compteurs d'essais sont en mémoire : le registre tourne sur un seul dyno.
+  compteurs d'essais sont en mémoire : le registre tourne en un seul processus.
 
 **Variables d'environnement** : `NUAGE_URL` (le serveur Nuage DB ; sans elle, tout est en
 mémoire), `NUAGE_TOKEN` (un jeton lecture-écriture de l'application Nuage `rythme-paquets`),
 `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` et `R2_SECRET_ACCESS_KEY` (le bucket R2 du
 registre pour les archives, `rythme-paquets`, et les clés d'un jeton R2 « Object Read & Write »
 limité à ce bucket ; sans elles, les archives vont dans Nuage Files), `APP_KEY` (le secret des sessions et des secrets TOTP, 32 octets ou plus),
-`SITE_URL` (l'adresse publique, et le rpId des clés d'accès : à définir en production), `PORT`, et `REPOS_TOKEN` au build seulement, si des dépendances git
-sont privées.
+`SITE_URL` (l'adresse publique, et le rpId des clés d'accès : à définir en production), `PORT` (3000 sinon), et `BEHIND_PROXY` : `1` quand le registre est
+derrière un proxy (qui s'occupe en général du HTTPS). Il croit alors `X-Forwarded-Proto` et
+`X-Forwarded-Host`, pour l'adresse publique quand `SITE_URL` n'est pas définie, et la dernière
+adresse de `X-Forwarded-For`, que le proxy ajoute, pour les limites par visiteur et la liste des sessions. Ne la définissez jamais quand les visiteurs
+joignent le registre directement : ils pourraient écrire eux-mêmes ces en-têtes.
 
 **Développement** : `cargo run` (en mémoire, http://localhost:3000), `cargo test`,
 `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`.
 
-**Heroku** : comme le site de Rythme, pile `heroku-26` et buildpack `emk/rust` (`app.json`,
-`RustConfig`, `heroku-build.sh`, `Procfile`). Créez d'abord l'application Nuage
-`rythme-paquets` et le jeton R2 du bucket, puis renseignez `NUAGE_URL`, `NUAGE_TOKEN`, les
-quatre `R2_*` et `APP_KEY` dans les Config Vars.
+**Sur un serveur** : le registre est un seul programme, qui écoute sur `PORT` ; depuis ce
+dossier, `cargo run --release`. Créez d'abord l'application Nuage `rythme-paquets` et le jeton
+R2 du bucket, puis définissez `NUAGE_URL`, `NUAGE_TOKEN`, les quatre `R2_*`, `APP_KEY` et
+`SITE_URL`, et `BEHIND_PROXY=1` derrière un proxy. Un projet l'utilise avec
+`registry = "https://..."` dans son `rythme.toml`, ou la variable `RYTHME_REGISTRY`.

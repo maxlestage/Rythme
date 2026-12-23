@@ -397,8 +397,28 @@ fn arrow_up() -> Element {
     )
 }
 
+/// A column of the footer: its heading and its links.
+fn column(title: &str, links: Vec<Element>) -> Element {
+    nav()
+        .class("foot__col")
+        .attr("aria-label", title.to_owned())
+        .child(h2().text(title.to_owned()))
+        .child(ul().children(links.into_iter().map(|a| li().child(a))))
+}
+
 fn site_footer(ctx: &Ctx) -> Element {
     let t = ctx.t();
+    let f = crate::foot::texts(ctx.lang());
+    let colon = match ctx.lang() {
+        Lang::Fr => " : ",
+        Lang::Zh | Lang::Ja => "：",
+        _ => ": ",
+    };
+    let pages = nav_pages(t)
+        .into_iter()
+        .chain(crate::sections::nav_pages(ctx.lang().sections()))
+        .map(|(page, text)| a().href(ctx.href(page)).text(text))
+        .collect();
     footer().class("foot").child(
         div()
             .class("foot__inner")
@@ -414,22 +434,39 @@ fn site_footer(ctx: &Ctx) -> Element {
                     )
                     .child(p().text(t.footer_tagline)),
             )
-            .child(
-                nav().class("foot__links").attr("aria-label", t.nav_aria).children(
-                    nav_pages(t)
-                        .into_iter()
-                        .chain(crate::sections::nav_pages(ctx.lang().sections()))
-                        .map(|(page, text)| a().href(ctx.href(page)).text(text)),
-                ),
-            )
+            // How to install the site as an app, without a script; the menu has the button
+            // of the browsers that offer it.
+            .child(details().class("foot__app").child(summary().child(install_icon()).child(span().text(t.app_install))).child(
+                ul().children(f.install.iter().map(|(on, how)| li().child(strong().text(*on)).child(span().text(format!("{colon}{how}"))))),
+            ))
             .child(
                 div()
-                    .class("foot__meta")
-                    .child(external(a().href(REPO).text(t.footer_source)))
-                    .child(external(a().href(format!("{REPO}/blob/master/LICENSE")).text(t.footer_license)))
-                    .child(external(a().href(PAQUETS).text(t.footer_made)))
-                    .child(lang_list(ctx)),
+                    .class("foot__cols")
+                    .child(column(f.heads[0], pages))
+                    .child(column(
+                        f.heads[1],
+                        vec![
+                            external(a().href(REPO).text(t.footer_source)),
+                            external(a().href(format!("{REPO}/issues")).text(f.links[0])),
+                            external(a().href(format!("{REPO}/blob/master/CHANGELOG.md")).text(f.links[1])),
+                            a().href(link(crate::ai::LLMS_PATH)).text("llms.txt"),
+                            a().href(link("/sitemap.xml")).text(f.links[2]),
+                            external(a().href(PAQUETS).text(t.footer_made)),
+                        ],
+                    ))
+                    .child(column(
+                        f.heads[2],
+                        crate::foot::PROJECTS.map(|p| a().href(format!("https://maxlestage.github.io/{p}/")).text(p)).into(),
+                    ))
+                    .child(column(
+                        f.heads[3],
+                        vec![
+                            a().href(ctx.href(PageKind::Legal)).text(f.legal),
+                            external(a().href(format!("{REPO}/blob/master/LICENSE")).text(t.footer_license)),
+                        ],
+                    )),
             )
+            .child(div().class("foot__meta").child(lang_list(ctx)))
             .child(
                 div()
                     .class("foot__legal")
@@ -1350,6 +1387,7 @@ pub fn render(ctx: &Ctx) -> Page {
         PageKind::Packages => crate::sections::packages(ctx),
         PageKind::Work => crate::sections::work(ctx),
         PageKind::Exercises => crate::sections::exercises(ctx),
+        PageKind::Legal => crate::foot::legal(ctx),
         PageKind::Function(name) => crate::sections::function(ctx, name),
         PageKind::Offline => offline(ctx),
         PageKind::NotFound => not_found(ctx),

@@ -3,7 +3,7 @@
 *[Version française →](reference.fr.md)*
 
 This manual describes the Rythme language and its tools, as implemented by
-the `rythme` interpreter, version 4.0.0. It is meant to be complete and
+the `rythme` interpreter, version 4.0.1. It is meant to be complete and
 precise: someone who wants to write a second implementation of Rythme should
 find every rule here. It is also meant to be read by students: each rule
 comes with a short program and the exact output it gives.
@@ -4655,7 +4655,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMAND] [ARGUMENTS...]
 | `help [NAME] [--all]` | `aide`, `--help`, `-h` | a short help for a newcomer (the commands and topics to start with), with `--all` every command and topic, or the help of a topic, a built-in function or an error code |
 | `explain [CODE]` | `expliquer` | the explanation of an error or warning code; without a code, the list of codes |
 | `learn [LESSON]` | `apprendre`, `tutorial`, `tutoriel` | the course, 14 short lessons: each one shows a few lines, then asks for a few more, runs them and corrects them at once (`rythme learn 5` starts at lesson 5); without a terminal, it prints the lessons with their answers |
-| `version` | `--version`, `-V` | prints `rythme 4.0.0` |
+| `version` | `--version`, `-V` | prints `rythme 4.0.1` |
 | `version --verbose` | | also the system, the languages, the numbers of built-in functions and of codes, and the version of the JSON output |
 | `completions SHELL` | | a completion script for `bash`, `zsh`, `fish` or `powershell` (see below) |
 | `man` | | the manual page of the command, in roff: `rythme man > rythme.1` |
@@ -4774,11 +4774,11 @@ names: `sintassi`, `funzioni`, `liste`, `testo`, `tipi`, `errori`, `esercizi`,
 - `RYTHME_HOME`: another folder for the packages (`RYTHME_HOME/packages`),
   the API tokens of `rythme login` (`RYTHME_HOME/credentials.toml`) and the
   copy of a package index (`RYTHME_HOME/index`).
-- `RYTHME_REGISTRY`: another registry of packages, `https://...` (see
+- `RYTHME_REGISTRY`: the registry of packages, `https://...` (see
   [7.11](#711-packages-and-the-registry)); `registry = "..."` in `rythme.toml` wins over it.
 - `RYTHME_TOKEN`: the API token of the registry, instead of the one of
   `rythme login`.
-- `RYTHME_INDEX`: a package index instead of the registry, an address or a
+- `RYTHME_INDEX`: a package index instead of a registry, an address or a
   folder (see [7.11](#711-packages-and-the-registry)); `index = "..."` in `rythme.toml` wins over it,
   and `RYTHME_REGISTRY` over both.
 
@@ -4788,7 +4788,7 @@ warning messages and `debug` go to the error output.
 
 ```text
 $ rythme version
-rythme 4.0.0
+rythme 4.0.1
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("hello")'
@@ -4854,7 +4854,7 @@ the help of the REPL; `exit`, `quit` (or `quitter`) leaves.
 A session (the inputs are shown after the prompts):
 
 ```text
-Rythme 4.0.0 — :help for help, :quit to leave
+Rythme 4.0.1 — :help for help, :quit to leave
 ry> 1 + 2
 3
 ry> name = "Ada"
@@ -5219,8 +5219,8 @@ plot = { version = "^1.2.0" }
 
 A dependency from git gives its address and a fixed version: a `tag` or a
 `commit` (at least 4 hexadecimal digits). A dependency from a folder gives
-its `path`, relative to the project. A dependency from the package index
-gives a range of versions (see [7.11](#711-packages-and-the-registry)). The name
+its `path`, relative to the project. A dependency from a registry (or
+a package index) gives a range of versions (see [7.11](#711-packages-and-the-registry)). The name
 before `=` is the name used in `use`. The keys `description`, `license`,
 `repository`, `keywords`, `authors`, `registry` and `index` are for the
 registry (see [7.11](#711-packages-and-the-registry)). This is a small part of TOML, read by
@@ -5578,7 +5578,7 @@ $ rythme check --format json sum.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "4.0.0", "language": "en",
+{"version": 1, "command": "check", "rythme": "4.0.1", "language": "en",
  "ok": false, "exit_code": 1,
  "files": [{"file": "sum.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -5719,16 +5719,37 @@ Rythme and what its conventions are.
 
 ### 7.11 Packages and the registry
 
-The **registry** finds and shares packages by name, beside the dependencies
+A **registry** finds and shares packages by name, beside the dependencies
 from a git repository or a folder (see [7.7](#77-projects-and-packages)).
-It is a server, `https://rythme-paquets.onrender.com`, whose
-code is in [`registry/`](../registry) of this repository: its pages show
-each package, and are where accounts and their API tokens are made.
+It is a server, whose code is in [`registry/`](../registry) of this
+repository: its pages show each package, and are where accounts and their API
+tokens are made.
+
+**There is no public registry for now.** A dependency from git or from a
+folder needs none. To use a registry, your own for example, give its address:
+`registry = "https://..."` at the top of `rythme.toml`, or the variable
+`RYTHME_REGISTRY`. In this section, `https://packages.example.org` stands for
+that address. Without one, the commands that need a registry say so (E025),
+with what works:
+
+```text
+$ rythme add mathlib
+error[E025]: there is no public registry of packages for now
+  = note: neither `rythme.toml` nor the variable RYTHME_REGISTRY chooses a registry
+  = help: without a registry, a package comes from git or from a folder, in `rythme.toml`:
+      [dependencies]
+      mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
+      tools = { path = "../tools" }
+  = help: to use a registry, write `registry = "https://packages.example.org"` at the top of `rythme.toml`, with its address, or set the variable RYTHME_REGISTRY (see `rythme help packages`)
+  = more about this error: `rythme explain E025`
+```
+
+With a registry:
 
 ```text
 $ rythme search vectors
 mathlib 1.2.0   Vectors, matrices and a few numbers
-1 package(s) found for `vectors` in https://rythme-paquets.onrender.com
+1 package(s) found for `vectors` in https://packages.example.org
 More about one: `rythme info mathlib`; add it to a project: `rythme add mathlib`
 $ rythme add mathlib
 Installing the dependencies of `hello`
@@ -5797,7 +5818,7 @@ registry and the checksum of its archive:
 [[package]]
 name = "mathlib"
 version = "1.2.0"
-registry = "https://rythme-paquets.onrender.com"
+registry = "https://packages.example.org"
 checksum = "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 ```
 
@@ -5810,9 +5831,10 @@ the project that uses it. The entries that earlier versions of Rythme wrote
 for a package index (with `index`, `git` and `commit`) are still read.
 
 **Which registry.** In this order: `registry = "..."` at the top of
-`rythme.toml`, the variable `RYTHME_REGISTRY`, and otherwise
-`https://rythme-paquets.onrender.com`. Its address uses
-`https://` (`http://` only on this computer: `127.0.0.1` or `localhost`).
+`rythme.toml`, then the variable `RYTHME_REGISTRY`; there is no default one.
+Its address uses `https://` (`http://` only on this computer: `127.0.0.1` or
+`localhost`). When neither gives one, `rythme install` still takes the
+versions of `rythme.lock` from the registry that it names.
 A project that gives `index = "..."`, or the variable `RYTHME_INDEX` when
 `RYTHME_REGISTRY` is not set, uses a package index instead (below).
 
@@ -5826,8 +5848,8 @@ package; `rythme publish` needs the first two:
 | `repository` | the address of its git repository, shown on its page |
 | `keywords` | at most five words in lower case, like `["math", "vectors"]` |
 | `authors` | like `["Ada Lovelace <ada@example.com>"]` |
-| `registry` | another registry for the project |
-| `index` | a package index for the project, instead of the registry |
+| `registry` | the registry of the project |
+| `index` | a package index for the project, instead of a registry |
 
 **API tokens.** Make an account on the registry, then an API token on its
 account page. `rythme login` reads the token on its standard input (pasted
@@ -5838,7 +5860,7 @@ per registry, a file that only its owner can read:
 
 ```toml
 # The API tokens of `rythme login`, one per registry. Keep this file private.
-"https://rythme-paquets.onrender.com" = "..."
+"https://packages.example.org" = "..."
 ```
 
 `rythme logout` removes the token of the registry. The variable
@@ -5864,7 +5886,7 @@ them. Exit code 0 when the package is published (or ready, with
 
 ```text
 $ rythme publish --dry-run
-Checking `shapes` 0.1.0 before publishing it on https://rythme-paquets.onrender.com
+Checking `shapes` 0.1.0 before publishing it on https://packages.example.org
 Running `rythme check`
 ✓ src/main.ry: no problems found
 ✓ src/greeting.ry: no problems found
@@ -5881,7 +5903,7 @@ The archive shapes-0.1.0.tar.gz: 5 file(s), 640 bytes
   src/main.ry (103 bytes)
   tests/greeting_test.ry (140 bytes)
   checksum: sha256:3bbc4536b53490693a92ec61478b4159cb2f144cbff1c205e0bdd0a43258fe0b
-Nothing was sent (--dry-run): `rythme publish` sends it to https://rythme-paquets.onrender.com
+Nothing was sent (--dry-run): `rythme publish` sends it to https://packages.example.org
 ```
 
 A published version never changes: to fix one, publish a new version. Every

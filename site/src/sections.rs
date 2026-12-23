@@ -69,7 +69,7 @@ pub const MCP: &str = crate::ai::COMMAND;
 pub const PACKAGE_COMMANDS: [&str; 6] =
     ["rythme search vectors", "rythme info mathlib", "rythme add mathlib", "rythme add mathlib@1.1", "rythme update", "rythme install"];
 
-/// A `rythme.toml` ready for the registry, with a dependency from it and one from git
+/// A `rythme.toml` ready for a registry, with a dependency from it and one from git
 /// (the manual, 7.7 and 7.11).
 pub const TOML: &str = "name = \"hello\"\nversion = \"0.1.0\"\ndescription = \"Greetings in every language\"\nlicense = \"MIT\"\nrepository = \"https://github.com/someone/hello\"\nkeywords = [\"text\" \"greetings\"]\n\n[dependencies]\nmathlib = { version = \"^1.2.0\" }\ngeometry = { git = \"https://github.com/someone/geometry\", tag = \"v1.0.0\" }";
 
@@ -80,16 +80,17 @@ pub const RANGES: [&str; 5] = ["^1.2.0", "~0.3.1", "=1.0.0", ">=1.2.0, <1.5.0", 
 pub const PUBLISH: [&str; 5] =
     ["rythme check . && rythme test .", "rythme login", "rythme publish --dry-run", "rythme publish", "rythme yank hello@0.1.0"];
 
-/// The registry of packages, used when nothing else is given.
-pub const REGISTRY: &str = "https://rythme-paquets.onrender.com";
+/// The code of the server of a registry (there is no public registry for now).
+pub const REGISTRY_CODE: &str = "https://github.com/maxlestage/Rythme/tree/master/registry";
 
-/// Where the packages come from, in the order Rythme looks and of `Sections::pkg_source`.
+/// Where the packages come from: a registry or an index, in the order Rythme looks, then
+/// without them; in the order of `Sections::pkg_source`.
 pub const SOURCES: [&str; 5] = [
     "registry = \"https://packages.example.org\"",
     "index = \"../shared-index\"",
     "RYTHME_REGISTRY=https://packages.example.org",
     "RYTHME_INDEX=https://git.example.org/our-index.git",
-    REGISTRY,
+    "mathlib = { path = \"../mathlib\" }",
 ];
 
 /// A program of *Rythme at work*: its file, its code, what it prints.
@@ -722,7 +723,7 @@ pub fn packages(ctx: &Ctx) -> Page {
         div()
             .class("more__links")
             .child(external(button_link(MANUAL_PACKAGES, "btn--ghost", "docs/reference.md §7.11 →")))
-            .child(external(button_link(REGISTRY, "btn--ghost", &format!("{} →", REGISTRY.trim_start_matches("https://"))))),
+            .child(external(button_link(REGISTRY_CODE, "btn--ghost", "registry/ →"))),
     );
     let source = part("source", x.pkg_source_title, x.pkg_source_lead)
         .child(commands(SOURCES.iter().zip(x.pkg_source).map(|(c, w)| (c.to_string(), w.to_owned()))));

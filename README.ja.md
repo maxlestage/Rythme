@@ -114,7 +114,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme test hello.ry`      | ファイルに書いたテストを実行する                 |
 | `rythme fmt hello.ry`       | コードを公式のレイアウトに整形する               |
 | `rythme new hello`          | 新しいプロジェクト：`rythme.toml`、`src/`、`tests/` |
-| `rythme add mathlib`        | [パッケージインデックス](docs/reference.md#711-the-package-index)のパッケージを加える（`rythme search WORDS` で探す） |
+| `rythme install`            | `rythme.toml` のパッケージを git やフォルダーからインストールする（[マニュアル](docs/reference.md#77-projects-and-packages)） |
 | `rythme help [トピック]`    | トピックや関数のヘルプ（`rythme help リスト`）   |
 | `rythme help --all`         | すべてのコマンドとトピック（`rythme help` だけなら短いヘルプ） |
 | `rythme explain E003`       | エラーコードを説明する                           |

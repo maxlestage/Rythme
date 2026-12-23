@@ -45,14 +45,14 @@ fn project() -> Result<Option<Manifest>, Box<Diagnostic>> {
 }
 
 /// The registry or the index of the project of the current folder, or of
-/// the variables, or the usual registry (see `registry::place_for`).
+/// the variables (see `registry::place_for`).
 fn current_place() -> Result<Place, Box<Diagnostic>> {
     registry::place(project()?.as_ref())
 }
 
 /// The registry of the project of the current folder (`registry` of its
-/// `rythme.toml`), or of `RYTHME_REGISTRY`, or the usual one: for `login`,
-/// `logout` and `yank`, which only a registry knows.
+/// `rythme.toml`), or of `RYTHME_REGISTRY`: for `login`, `logout` and
+/// `yank`, which only a registry knows.
 fn current_registry() -> Result<Registry, Box<Diagnostic>> {
     let m = project()?;
     Registry::chosen(m.as_ref().and_then(|m| m.registry.as_deref()))

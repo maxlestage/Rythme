@@ -11,6 +11,7 @@ pub mod client;
 pub mod compress;
 pub mod examples;
 pub mod export;
+pub mod foot;
 pub mod highlight;
 pub mod i18n;
 pub mod json;

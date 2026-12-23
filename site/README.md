@@ -28,7 +28,8 @@ page as Markdown and structured data (see [For AI assistants](#for-ai-assistants
 | `/{lang}/packages/` | the package index: `search`, `info`, `add`, `update`, `publish`, `rythme.toml` and versions |
 | `/{lang}/work/` | *Rythme at work*: scripts and data that run in the playground, tests and CI, `--format json`, stability, performance |
 | `/{lang}/exercises/` | the 36 exercises of `rythme exercise` by level, each opening in the playground with its tests |
-| `/{lang}/index.md`, `/{lang}/{page}/index.md` | every page but the playground as Markdown (`text/markdown`) |
+| `/{lang}/legal/` | *Legal notice and privacy*: publisher, host, license, what stays on the device; linked from the footer |
+| `/{lang}/index.md`, `/{lang}/{page}/index.md` | every page but the playground and the legal page as Markdown (`text/markdown`) |
 | `/llms.txt`, `/llms-full.txt` | the index and the whole language for AI assistants (`docs/llms.txt`, `docs/llms-full.txt`) |
 | `/{lang}/offline/` | shown by the service worker for a page it has not saved, without network |
 | `/examples.json`, `/sitemap.xml`, `/robots.txt` | for the playground and search engines |
@@ -39,6 +40,7 @@ page as Markdown and structured data (see [For AI assistants](#for-ai-assistants
 | The languages, their texts | `src/i18n.rs`, `src/i18n/<code>.rs` (a missing translation does not compile) |
 | Pages, header with the burger menu and the language menu | `src/pages.rs` |
 | The five sections (install, reference, packages, at work, exercises), their texts | `src/sections.rs`, `src/i18n/sections/<code>.rs` |
+| The footer's columns, the legal page, their texts in every language | `src/foot.rs` |
 | Server and routes | `src/server.rs`, `src/routes.rs` |
 | Rythme code colors, code blocks that wrap line by line | `src/highlight.rs` |
 | Color themes: names, `theme-color`, the inline script of the head | `src/themes.rs` (colors in `public/site.css`) |
@@ -66,7 +68,7 @@ From this folder:
 
 ```sh
 ./build.sh                 # public/pkg/: the browser side, compiled to WebAssembly
-cargo run --release        # http://localhost:3000 (PORT on Heroku)
+cargo run --release        # http://localhost:3000 (or PORT)
 ```
 
 `./build.sh` needs the `wasm32-unknown-unknown` target of Rust and `wasm-bindgen-cli` at
@@ -151,7 +153,7 @@ visitor is waiting for.
 A phone on a slow network is the case the site is made for. Measured with
 [`tests/pwa/speed.js`](tests/pwa/README.md#speedjs-how-fast-on-a-slow-phone): Chromium
 with Lighthouse's mobile profile (the CPU 4× slower, 1.6 Mb/s, 150 ms of latency),
-nothing cached, the server (as on Heroku), from the start of the navigation, median
+nothing cached, the server, from the start of the navigation, median
 of 3:
 
 | | Before | Now |
@@ -277,7 +279,7 @@ its line in `Lang` (and every array the compiler then asks for), the screenshots
 
 ## The installable app
 
-The site is a Progressive Web App, on Heroku (at `/`) and on GitHub Pages (behind
+The site is a Progressive Web App, on a server (at `/`) and on GitHub Pages (behind
 `/Rythme`) alike: every link, the manifests and the service worker are generated
 behind `BASE_PATH`.
 
@@ -330,7 +332,7 @@ behind `BASE_PATH`.
 
 *Share*, in the playground, makes a link that opens the program: the program is in
 the fragment of the link itself (`#code=…`), which browsers never send to a server.
-Nothing is stored anywhere, so the links work on Heroku, on GitHub Pages and offline
+Nothing is stored anywhere, so the links work on a server, on GitHub Pages and offline
 alike.
 
 - **Format.** `#code=1:` then the program compressed with deflate (raw, RFC 1951),
@@ -575,36 +577,25 @@ The response of a text (`llms.txt`, Markdown) has a policy of its own: nothing r
 in it, and the browser may style the text it shows. `tests/ai.rs` serves all of it
 through Paquets' test client; `tests/pwa/check.js` uses it offline in Chromium.
 
-## Heroku
+## Deploy
 
-The repository deploys this site, with its playground, on Heroku in two ways:
+The site is published on GitHub Pages (below). It also runs as a server, on any Docker
+host:
 
-| Way | Files | Stack |
-|---|---|---|
-| emk/rust buildpack (default) | `app.json`, `RustConfig`, `heroku-build.sh`, `Procfile` | `heroku-26` |
-| Docker | `heroku.yml`, `Dockerfile` | `container` |
+```sh
+docker build -t rythme-site . && docker run --rm -p 8080:8080 rythme-site
+```
 
-`heroku-build.sh` (run by the buildpack once Rust is installed, or by hand from the
-repository) builds the browser side into `site/public/pkg/` (`site/build.sh`, with the
-compressed copies of `site/public/`), then the server to
-`site/target/release/rythme-site`; the `Procfile` starts it from `site/`. The
-`Dockerfile` does the same in an image of about 120 MB, run as a non-root user.
-The server listens on `PORT`, set by Heroku.
+`Dockerfile`, at the root of the repository, builds the browser side and the server, in an
+image of about 120 MB, run as a non-root user. Without Docker, `./build-site.sh` does the
+same from the repository: the browser side into `site/public/pkg/` (`site/build.sh`, with
+the compressed copies of `site/public/`), then the server to
+`site/target/release/rythme-site`, to start from `site/`. The server listens on `PORT`.
 
-- **One tap:** the *Deploy to Heroku* button of the main README
-  (`https://heroku.com/deploy?template=https://github.com/maxlestage/Rythme`).
-- **Every merge into `master`:** the secret `HEROKU_API_KEY` and the variable
-  `HEROKU_APP_NAME` in *Settings → Secrets and variables → Actions*; the workflow
-  `.github/workflows/heroku.yml` builds through the Heroku Platform API and creates the
-  app if needed. Optional variables: `HEROKU_REGION` (`us` or `eu`), `HEROKU_BUILD`
-  (`buildpack` or `docker`). Without the secret, the workflow does nothing.
-- **Command line:** `heroku create --stack heroku-26 --buildpack emk/rust` (or
-  `--stack container` for Docker), then `git push heroku master`.
-
-Config vars, all optional: `SITE_URL` (the public address, e.g. a custom domain;
-taken from each request otherwise), `REPOS_TOKEN` (a GitHub token, only if some git
-dependencies of Paquets are private; buildpack only). Heroku has no free plan: an Eco
-dyno costs about $5 a month.
+Variables, all optional: `PORT` (3000 otherwise, 8080 in the image), `SITE_URL` (the
+public address, e.g. a custom domain; taken from each request otherwise), and for
+`./build-site.sh`, `REPOS_TOKEN` (a GitHub token, only if some git dependencies of Paquets
+are private).
 
 ## GitHub Pages
 

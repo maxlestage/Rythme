@@ -3,7 +3,7 @@
 *[English version →](reference.md)*
 
 Ce manuel décrit le langage Rythme et ses outils, tels que les réalise
-l'interpréteur `rythme`, version 4.0.0. Il se veut complet et précis :
+l'interpréteur `rythme`, version 4.0.1. Il se veut complet et précis :
 quelqu'un qui voudrait écrire une seconde implémentation de Rythme doit y
 trouver toutes les règles. Il se veut aussi lisible par des étudiants :
 chaque règle est accompagnée d'un petit programme et de ce qu'il affiche
@@ -4856,7 +4856,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
-| `version` | `--version`, `-V` | affiche `rythme 4.0.0` |
+| `version` | `--version`, `-V` | affiche `rythme 4.0.1` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -4980,11 +4980,11 @@ noms italiens : `sintassi`, `funzioni`, `liste`, `testo`, `tipi`, `errori`,
 - `RYTHME_HOME` : un autre dossier pour les paquets (`RYTHME_HOME/packages`),
   les jetons d'API de `rythme login` (`RYTHME_HOME/credentials.toml`) et la
   copie d'un index des paquets (`RYTHME_HOME/index`).
-- `RYTHME_REGISTRY` : un autre registre des paquets, `https://...` (voir
+- `RYTHME_REGISTRY` : le registre des paquets, `https://...` (voir
   [7.11](#711-les-paquets-et-le-registre)) ; `registry = "..."` dans `rythme.toml` l'emporte sur elle.
 - `RYTHME_TOKEN` : le jeton d'API du registre, à la place de celui de
   `rythme login`.
-- `RYTHME_INDEX` : un index des paquets à la place du registre, une adresse
+- `RYTHME_INDEX` : un index des paquets à la place d'un registre, une adresse
   ou un dossier (voir [7.11](#711-les-paquets-et-le-registre)) ; `index = "..."` dans `rythme.toml`
   l'emporte sur elle, et `RYTHME_REGISTRY` sur les deux.
 
@@ -4994,7 +4994,7 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 
 ```text
 $ rythme version
-rythme 4.0.0
+rythme 4.0.1
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("bonjour")'
@@ -5063,7 +5063,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 4.0.0 — :help pour l'aide, :quit pour quitter
+Rythme 4.0.1 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"
@@ -5818,7 +5818,7 @@ $ rythme check --format json somme.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "4.0.0", "language": "fr",
+{"version": 1, "command": "check", "rythme": "4.0.1", "language": "fr",
  "ok": false, "exit_code": 1,
  "files": [{"file": "somme.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -5969,17 +5969,37 @@ et quelles sont ses conventions.
 
 ### 7.11 Les paquets et le registre
 
-Le **registre** trouve et partage des paquets par leur nom, à côté des
+Un **registre** trouve et partage des paquets par leur nom, à côté des
 dépendances venant d'un dépôt git ou d'un dossier (voir
-[7.7](#77-projets-et-paquets)). C'est un serveur,
-`https://rythme-paquets.onrender.com`, dont le code est dans
+[7.7](#77-projets-et-paquets)). C'est un serveur, dont le code est dans
 [`registry/`](../registry) de ce dépôt : ses pages montrent chaque paquet,
 et c'est là que se créent les comptes et leurs jetons d'API.
+
+**Il n'y a pas de registre public pour l'instant.** Une dépendance venant de
+git ou d'un dossier n'en a pas besoin. Pour utiliser un registre, le vôtre
+par exemple, donnez son adresse : `registry = "https://..."` en haut de
+`rythme.toml`, ou la variable `RYTHME_REGISTRY`. Dans cette partie,
+`https://packages.example.org` représente cette adresse. Sans elle, les
+commandes qui demandent un registre le disent (E025), avec ce qui marche :
+
+```text
+$ rythme add mathlib
+erreur[E025]: il n'y a pas de registre public des paquets pour l'instant
+  = note: ni `rythme.toml` ni la variable RYTHME_REGISTRY ne choisit un registre
+  = aide: sans registre, un paquet vient de git ou d'un dossier, dans `rythme.toml` :
+      [dependencies]
+      mathlib = { git = "https://github.com/quelqu-un/mathlib", tag = "v1.0.0" }
+      outils = { path = "../outils" }
+  = aide: pour utiliser un registre, écrivez `registry = "https://packages.example.org"` en haut de `rythme.toml`, avec son adresse, ou définissez la variable RYTHME_REGISTRY (voir `rythme help packages`)
+  = en savoir plus : `rythme explain E025`
+```
+
+Avec un registre :
 
 ```text
 $ rythme search vecteurs
 mathlib 1.2.0   Vecteurs, matrices et quelques nombres
-1 paquet(s) trouvé(s) pour `vecteurs` dans https://rythme-paquets.onrender.com
+1 paquet(s) trouvé(s) pour `vecteurs` dans https://packages.example.org
 Plus sur l'un d'eux : `rythme info mathlib` ; l'ajouter à un projet : `rythme add mathlib`
 $ rythme add mathlib
 Installation des dépendances de `bonjour`
@@ -6050,7 +6070,7 @@ registre et la somme de contrôle de son archive :
 [[package]]
 name = "mathlib"
 version = "1.2.0"
-registry = "https://rythme-paquets.onrender.com"
+registry = "https://packages.example.org"
 checksum = "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 ```
 
@@ -6064,10 +6084,11 @@ précédentes de Rythme écrivaient pour un index des paquets (avec `index`,
 `git` et `commit`) se lisent toujours.
 
 **Quel registre.** Dans cet ordre : `registry = "..."` en haut de
-`rythme.toml`, la variable `RYTHME_REGISTRY`, et sinon
-`https://rythme-paquets.onrender.com`. Son adresse utilise
-`https://` (`http://` seulement sur cet ordinateur : `127.0.0.1` ou
-`localhost`). Un projet qui donne `index = "..."`, ou la variable
+`rythme.toml`, puis la variable `RYTHME_REGISTRY` ; il n'y en a pas par
+défaut. Son adresse utilise `https://` (`http://` seulement sur cet
+ordinateur : `127.0.0.1` ou `localhost`). Quand ni l'un ni l'autre n'en
+donne, `rythme install` prend encore les versions de `rythme.lock` sur le
+registre qu'il nomme. Un projet qui donne `index = "..."`, ou la variable
 `RYTHME_INDEX` quand `RYTHME_REGISTRY` n'est pas définie, utilise à la place
 un index des paquets (plus bas).
 
@@ -6081,8 +6102,8 @@ un index des paquets (plus bas).
 | `repository` | l'adresse de son dépôt git, montrée sur sa page |
 | `keywords` | au plus cinq mots en minuscules, comme `["maths", "vecteurs"]` |
 | `authors` | comme `["Ada Lovelace <ada@example.com>"]` |
-| `registry` | un autre registre pour le projet |
-| `index` | un index des paquets pour le projet, à la place du registre |
+| `registry` | le registre du projet |
+| `index` | un index des paquets pour le projet, à la place d'un registre |
 
 **Jetons d'API.** Créez un compte sur le registre, puis un jeton d'API sur
 la page de son compte. `rythme login` lit le jeton sur son entrée standard
@@ -6093,7 +6114,7 @@ une ligne par registre, un fichier que seul son propriétaire peut lire :
 
 ```toml
 # The API tokens of `rythme login`, one per registry. Keep this file private.
-"https://rythme-paquets.onrender.com" = "..."
+"https://packages.example.org" = "..."
 ```
 
 `rythme logout` retire le jeton du registre. La variable `RYTHME_TOKEN`
@@ -6119,7 +6140,7 @@ montrés. Code de sortie 0 quand le paquet est publié (ou prêt, avec
 
 ```text
 $ rythme publish --dry-run
-Vérification de `formes` 0.1.0 avant de le publier sur https://rythme-paquets.onrender.com
+Vérification de `formes` 0.1.0 avant de le publier sur https://packages.example.org
 Lancement de `rythme check`
 ✓ src/main.ry : aucun problème trouvé
 ✓ src/salutation.ry : aucun problème trouvé
@@ -6136,7 +6157,7 @@ L'archive formes-0.1.0.tar.gz : 5 fichier(s), 646 octets
   src/salutation.ry (67 octets)
   tests/salutation_test.ry (149 octets)
   somme de contrôle : sha256:b170db784801207e20bb9911a97c48a1e8b26023c449c88a0577260b4d3590d0
-Rien n'a été envoyé (--dry-run) : `rythme publish` l'envoie à https://rythme-paquets.onrender.com
+Rien n'a été envoyé (--dry-run) : `rythme publish` l'envoie à https://packages.example.org
 ```
 
 Une version publiée ne change jamais : pour en corriger une, publiez une

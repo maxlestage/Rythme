@@ -582,6 +582,15 @@ pub async fn package(req: Request) -> Response {
     let install = div()
         .class("install")
         .child(p_text("install__label", lang.t("Add it to your project", "Ajoutez-le à votre projet")))
+        .child(p_text(
+            "note",
+            lang.t(
+                "At the top of rythme.toml, the address of this registry (or in the variable RYTHME_REGISTRY):",
+                "En haut de rythme.toml, l'adresse de ce registre (ou dans la variable RYTHME_REGISTRY) :",
+            ),
+        ))
+        .child(pre().class("cmd").child(code().text(format!("registry = \"{}\"", registry(&req).origin(&req)))))
+        .child(p_text("note", lang.t("Then, in its folder:", "Puis, dans son dossier :")))
         .child(pre().class("cmd").child(code().text(format!("rythme add {}", pkg.name))))
         .child(p_text(
             "note",

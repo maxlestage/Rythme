@@ -361,6 +361,11 @@ fn new_app(t: &Temp) {
     t.write(&[("app/src/main.ry", "use mathlib/vectors\nuse mathlib\nprint(vectors.add(1 2) mathlib.version)\n")]);
 }
 
+/// This `rythme.toml` with a dependency from the registry, `mathlib`.
+fn with_mathlib(toml: &str) -> String {
+    toml.replacen("[dependencies]\n", "[dependencies]\nmathlib = { version = \"^1.0.0\" }\n", 1)
+}
+
 #[test]
 fn search_and_info_ask_the_registry() {
     let t = Temp::new("search");
@@ -734,4 +739,105 @@ fn the_registry_of_rythme_toml_and_an_index_instead() {
     // ... unless RYTHME_REGISTRY is set too.
     let r = t.run_with("en", "", &["search"], &[("RYTHME_INDEX", &folder), ("RYTHME_REGISTRY", &t.url)], None);
     assert!(r.stdout.contains(&format!("1 package(s) in {}", t.url)), "{}", r.stdout);
+}
+
+#[test]
+fn without_a_registry_the_message_says_what_works() {
+    let t = Temp::new("none");
+    new_app(&t);
+    let none = [("RYTHME_REGISTRY", "")];
+    let toml = t.read("app/rythme.toml");
+    for args in [
+        &["search", "vectors"][..],
+        &["info", "mathlib"],
+        &["add", "mathlib"],
+        &["login"],
+        &["logout"],
+        &["publish", "--dry-run"],
+        &["publish"],
+        &["yank", "mathlib@1.0.0"],
+    ] {
+        let r = t.run_with("en", "app", args, &none, None);
+        assert_eq!(r.code, 1, "{args:?}: {}", r.stderr);
+        for part in [
+            "error[E025]: there is no public registry of packages for now",
+            "mathlib = { git = \"https://github.com/someone/mathlib\", tag = \"v1.0.0\" }",
+            "tools = { path = \"../tools\" }",
+            "registry = \"https://packages.example.org\"",
+            "RYTHME_REGISTRY",
+            "rythme help packages",
+        ] {
+            assert!(r.stderr.contains(part), "{args:?}: {part}\n{}", r.stderr);
+        }
+    }
+    assert_eq!(t.read("app/rythme.toml"), toml, "`rythme add` changed nothing");
+    assert!(!t.path("home/credentials.toml").exists(), "no token was kept");
+
+    // For programs: the same diagnostic, and no registry.
+    for args in [&["search", "vectors", "--format", "json"][..], &["info", "mathlib", "--format", "json"]] {
+        let r = t.run_with("en", "", args, &none, None);
+        assert_eq!(r.code, 1, "{args:?}");
+        assert!(
+            r.stdout.contains("\"registry\":null") && r.stdout.contains("there is no public registry of packages for now"),
+            "{}",
+            r.stdout
+        );
+    }
+
+    // A dependency with a range of versions: at its line of rythme.toml.
+    t.write(&[("app/rythme.toml", &with_mathlib(&toml))]);
+    for command in ["install", "update"] {
+        let r = t.run_with("en", "app", &[command], &none, None);
+        assert_eq!(r.code, 1, "{command}");
+        assert!(
+            r.stderr.contains("there is no public registry of packages for now") && r.stderr.contains("--> rythme.toml:"),
+            "{}",
+            r.stderr
+        );
+    }
+    assert!(t.log().is_empty(), "no registry was asked");
+
+    // In every language.
+    for (lang, wanted) in [
+        ("fr", "il n'y a pas de registre public des paquets pour l'instant"),
+        ("es", "por ahora no hay un registro público de paquetes"),
+        ("de", "zurzeit gibt es keine öffentliche Registry für Pakete"),
+        ("pt", "por enquanto não há um registro público de pacotes"),
+        ("it", "per ora non c'è un registro pubblico dei pacchetti"),
+        ("zh", "目前没有公共的包注册表"),
+        ("ja", "今のところ、パッケージの公開レジストリはない"),
+    ] {
+        let r = t.run_with(lang, "", &["search"], &none, None);
+        assert!(r.stderr.contains(wanted) && r.stderr.contains("https://packages.example.org"), "{lang}: {}", r.stderr);
+    }
+}
+
+#[test]
+fn the_registry_of_rythme_lock_and_the_tokens_kept_still_work() {
+    let t = Temp::new("lock");
+    t.release("mathlib", "1.0.0", ADD);
+    new_app(&t);
+    t.write(&[("app/rythme.toml", &with_mathlib(&t.read("app/rythme.toml")))]);
+    ok(&t.rythme("app", &["install"]));
+    t.release("mathlib", "1.1.0", ADD);
+    let lock = t.read("app/rythme.lock");
+    let none = [("RYTHME_REGISTRY", "")];
+
+    // Already downloaded, then from the registry that rythme.lock names: the same version.
+    ok(&t.run_with("en", "app", &["install"], &none, None));
+    std::fs::remove_dir_all(t.path("home/packages")).unwrap();
+    let r = t.run_with("en", "app", &["install"], &none, None);
+    ok(&r);
+    assert!(r.stdout.contains("mathlib 1.0.0: ^1.0.0 from the registry (downloaded)"), "{}", r.stdout);
+    assert_eq!(t.read("app/rythme.lock"), lock);
+    // A newer version needs a registry that is chosen.
+    let r = t.run_with("en", "app", &["update"], &none, None);
+    assert_eq!(r.code, 1);
+    assert!(r.stderr.contains("there is no public registry of packages for now"), "{}", r.stderr);
+    assert_eq!(t.read("app/rythme.lock"), lock);
+
+    // A token kept for an address is used when that address is chosen again.
+    ok(&t.run_with("en", "", &["login"], &[], Some(&format!("{TOKEN}\n"))));
+    ok(&t.rythme("", &["yank", "mathlib@1.1.0"]));
+    assert!(t.version("mathlib", "1.1.0").yanked);
 }

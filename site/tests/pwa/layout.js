@@ -1,5 +1,5 @@
-// The layout and the color themes in a real Chromium, as deployed on Heroku (the server,
-// at the root) and on GitHub Pages (the static export behind /Rythme), see README.md:
+// The layout and the color themes in a real Chromium, as deployed with the server
+// (at the root) and on GitHub Pages (the static export behind /Rythme), see README.md:
 //
 //   node layout.js <rythme-site binary> [server|export]
 //
@@ -16,7 +16,7 @@ const BIN = binary(process.argv[2]);
 const MODES = process.argv[3] ? [process.argv[3]] : ["server", "export"];
 // Every language of the site (src/i18n.rs).
 const LANGS = ["fr", "en", "es", "de", "pt", "zh", "it", "ja"];
-const PAGES = ["", "learn/", "examples/", "playground/", "teach/", "ai/", "install/", "reference/", "reference/parse_url/", "packages/", "work/", "exercises/", "offline/", "nothing-here/"];
+const PAGES = ["", "learn/", "examples/", "playground/", "teach/", "ai/", "install/", "reference/", "reference/parse_url/", "packages/", "work/", "exercises/", "legal/", "offline/", "nothing-here/"];
 const WIDTHS = [320, 360, 375, 390, 414, 600, 768, 1024, 1280, 1440, 1920];
 // The color themes, as `site.css` defines them; `auto` follows the system.
 const THEMES = ["auto", "light", "dark", "contrast", "sepia", "tempo"];

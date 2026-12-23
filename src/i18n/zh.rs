@@ -3738,7 +3738,7 @@ rythme.toml describes the project:
   plot = { version = "^1.2.0" }
 
 A dependency comes from git, at a `tag` or a `commit`, from a folder, or
-from the registry (a range of versions: `rythme help packages`).
+from a registry (a range of versions: `rythme help packages`).
 `rythme install` downloads them and writes rythme.lock, the exact commit
 or version of each one: keep it with the project, so that everyone gets the
 same code. Then:
@@ -5309,6 +5309,8 @@ The `rythme.toml` of the project (or the `rythme.lock` written by
 `rythme install`) cannot be read, a dependency is not installed,
 `rythme install` cannot download one, or the package index (`rythme
 search`, `add`, `publish`) cannot be read or does not have what was asked.
+There is no public registry for now: a dependency with a `version` needs a
+registry or an index that you choose.
 A `rythme.toml` looks like this:
 
   name = "hello"                 # a Rythme name in lower case
@@ -5318,7 +5320,7 @@ A `rythme.toml` looks like this:
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
-  geometry = { version = "^1.2.0" }   # from the package index
+  geometry = { version = "^1.2.0" }   # from a registry
 
 Every value is a text, in quotes. A dependency from git needs a fixed
 version, a `tag` or a `commit`, and the program `git`
@@ -5330,6 +5332,7 @@ and `rythme help packages`."#,
 无法读取项目的 `rythme.toml`（或者由 `rythme install` 写入的 `rythme.lock`），
 某个依赖没有安装，`rythme install` 无法下载某个依赖，或者无法读取包索引
 （`rythme search`、`add`、`publish`），或者包索引中没有所要的东西。
+目前没有公共注册表：带 `version` 的依赖需要你选择的注册表或包索引。
 `rythme.toml` 的样子是这样的：
 
   name = "hello"                 # 小写的 Rythme 名字
@@ -5339,7 +5342,7 @@ and `rythme help packages`."#,
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
-  geometry = { version = "^1.2.0" }   # 来自包索引
+  geometry = { version = "^1.2.0" }   # 来自注册表
 
 每个值都是写在引号里的文本。来自 git 的依赖需要固定的版本（`tag` 或
 `commit`），还需要程序 `git`（https://git-scm.com）。修改 `[dependencies]`
@@ -11085,6 +11088,10 @@ Simpler: for x in xs do print(x)"#,
         ("`{a}` is not an address that Rythme accepts: no spaces, and no `-` at the start", "`{a}` 不是 Rythme 接受的地址：不能有空格，开头也不能是 `-`"),
         ("Rythme downloads packages only with `https://`, `ssh://` or from this computer (`file://`), not with `{other}`", "Rythme 只通过 `https://`、`ssh://` 或从这台电脑（`file://`）下载包，不用 `{other}`"),
         ("`{a}` is not the address of a repository: write `https://...`, `ssh://...` or `file://...`", "`{a}` 不是仓库的地址：请写 `https://...`、`ssh://...` 或 `file://...`"),
+        ("there is no public registry of packages for now", "目前没有公共的包注册表"),
+        ("neither `rythme.toml` nor the variable RYTHME_REGISTRY chooses a registry", "`rythme.toml` 和变量 RYTHME_REGISTRY 都没有指定注册表"),
+        ("without a registry, a package comes from git or from a folder, in `rythme.toml`:\n[dependencies]\nmathlib = {{ git = \"https://github.com/someone/mathlib\", tag = \"v1.0.0\" }}\ntools = {{ path = \"../tools\" }}", "没有注册表时，包来自 git 或文件夹，在 `rythme.toml` 中写：\n[dependencies]\nmathlib = {{ git = \"https://github.com/someone/mathlib\", tag = \"v1.0.0\" }}\ntools = {{ path = \"../tools\" }}"),
+        ("to use a registry, write `registry = \"https://packages.example.org\"` at the top of `rythme.toml`, with its address, or set the variable RYTHME_REGISTRY (see `rythme help packages`)", "要使用注册表，请在 `rythme.toml` 顶部写 `registry = \"https://packages.example.org\"`（换成它的地址），或设置变量 RYTHME_REGISTRY（见 `rythme help packages`）"),
         ("set by `index` in `rythme.toml`", "由 `rythme.toml` 中的 `index` 指定"),
         ("set by the variable RYTHME_INDEX", "由变量 RYTHME_INDEX 指定"),
         ("`{url}` is not a package index: it has no folder `packages`", "`{url}` 不是包索引：它没有 `packages` 文件夹"),
@@ -11933,6 +11940,15 @@ found:    {found}"#,
         (
             r#"PACKAGES AND THE REGISTRY
 
+There is no public registry for now: a package comes from git or from a
+folder (`rythme help projects`), or from a registry that you choose, with
+`registry = "https://packages.example.org"` in rythme.toml or the variable
+RYTHME_REGISTRY. Accounts and their API tokens are made on its pages. A
+package index of git or a folder, as before: `index = "..."` in rythme.toml,
+or RYTHME_INDEX.
+
+With a registry chosen:
+
   rythme search vectors      # the packages whose name, description or keywords say it
   rythme info mathlib        # its description, license, owners, versions
   rythme add mathlib         # adds `mathlib = { version = "^1.2.0" }` to rythme.toml,
@@ -11954,11 +11970,6 @@ A dependency from the registry gives a range of versions:
 and `rythme update` the newest one; a withdrawn version is never chosen,
 but a project whose rythme.lock has it still installs it.
 
-The registry is https://rythme-paquets.onrender.com, where
-accounts and their API tokens are made. Another one: `registry = "..."`
-in rythme.toml, or the variable RYTHME_REGISTRY. A package index of git or a
-folder, as before: `index = "..."` in rythme.toml, or RYTHME_INDEX.
-
 Safety: names are Rythme names (no `/`, no `..`), the registry is reached
 with https, each archive must have the checksum of the registry (and of
 rythme.lock), its files must stay in their folder, and nothing of a package
@@ -11971,6 +11982,14 @@ you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
 rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
 version never changes."#,
             r#"包和注册表
+
+目前没有公共注册表：包来自 git 或文件夹（`rythme help projects`），
+或者来自你选择的注册表：在 rythme.toml 中写
+`registry = "https://packages.example.org"`，或设置变量 RYTHME_REGISTRY。
+账户和它们的 API 令牌在该注册表的页面上创建。和以前一样使用 git 包索引
+或文件夹：在 rythme.toml 中写 `index = "..."`，或设置 RYTHME_INDEX。
+
+选好注册表之后：
 
   rythme search vectors      # 名字、描述或关键词中含有它的包
   rythme info mathlib        # 它的描述、许可证、所有者、版本
@@ -11992,11 +12011,6 @@ version never changes."#,
 只要 rythme.lock 中的版本还在范围内，`rythme install` 就用它，
 `rythme update` 则取最新的版本；撤回的版本永远不会被选中，
 但 rythme.lock 中有它的项目仍然会安装它。
-
-注册表是 https://rythme-paquets.onrender.com，账户和它们的
-API 令牌在那里创建。使用别的注册表：在 rythme.toml 中写 `registry = "..."`，
-或设置变量 RYTHME_REGISTRY。和以前一样使用 git 包索引或文件夹：
-在 rythme.toml 中写 `index = "..."`，或设置 RYTHME_INDEX。
 
 安全：名字都是 Rythme 名字（没有 `/`，没有 `..`），通过 https 访问注册表，
 每个归档都必须符合注册表（以及 rythme.lock）给出的校验和，其中的文件必须

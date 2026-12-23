@@ -12,6 +12,38 @@ dit ce qu'une version 4.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-23
+
+### Packages
+
+- **There is no public registry of packages for now**: the one that Rythme
+  used by default is closed. When neither `rythme.toml` (`registry`, `index`)
+  nor the variables `RYTHME_REGISTRY` and `RYTHME_INDEX` choose a place, the
+  commands that need one (`search`, `info`, `add`, `login`, `logout`,
+  `publish`, `yank`, and `install` or `update` for a dependency with a
+  `version`) stop with error E025, which shows what works: a dependency from
+  git or from a folder, or the address of a registry.
+- A `rythme.lock` that names a registry still installs from it, and the
+  tokens kept by `rythme login` still work for their address.
+- `rythme help packages`, `rythme explain E025`, the manual and the website
+  say it, in every language. On a registry, the page of a package shows the
+  `registry = "..."` line to write before `rythme add`.
+
+### Website
+
+- The footer of every page has the links of the site in columns, how to
+  install the site as an app, the author's other projects, and a new page,
+  *Legal notice and privacy* (`/{lang}/legal/`), in the eight languages.
+
+### Hosting
+
+- The website is deployed with GitHub Pages or with Docker;
+  `build-site.sh` builds it without Docker. The files for other hosting
+  services are gone.
+- The registry server trusts the `X-Forwarded-Proto`, `X-Forwarded-Host` and
+  `X-Forwarded-For` headers only with the new variable `BEHIND_PROXY=1`, to
+  set when it runs behind a proxy.
+
 ## [4.0.0] - 2026-12-23
 
 **New license.** Rythme is now proprietary: © 2026 Maxime Nathan Lestage, all
@@ -632,8 +664,7 @@ from its own registry.
 
 ### Packages come from the registry
 
-The package commands use the registry of packages
-(`https://rythme-paquets.onrender.com`, its code in
+The package commands use the registry of packages (its code is in
 `registry/`) instead of the git index `rythme-index`, which was never
 created.
 
@@ -1645,8 +1676,8 @@ It gathers the pull requests #3 to #10 and the 1.0 release itself.
 - The website is written in Rust with Paquets, mobile first: home page,
   tour, examples, the guide for teachers and the playground, which runs the
   interpreter compiled to WebAssembly.
-- Published on GitHub Pages as a static export, and deployable on Heroku in
-  one tap (buildpack or container).
+- Published on GitHub Pages as a static export, and deployable as a server
+  with Docker.
 - An installable app (PWA) that works offline.
 - Color themes, and no page scrolls sideways.
 - In six languages (`/en/`, `/fr/`, `/es/`, `/de/`, `/pt/`, `/zh/`), with
@@ -1721,7 +1752,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v4.0.1...HEAD
+[4.0.1]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.1
 [4.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.0
 [3.0.1]: https://github.com/maxlestage/Rythme/releases/tag/v3.0.1
 [3.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v3.0.0

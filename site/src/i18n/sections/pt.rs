@@ -124,9 +124,9 @@ pub const PT: Sections = Sections {
     fn_all: "Todas as funções embutidas",
 
     pkg_title: "Pacotes",
-    pkg_lead: "Encontre pacotes no registro, adicione-os com uma faixa de versões e publique os seus com um só comando.",
+    pkg_lead: "Os pacotes vêm do git, de uma pasta ou de um registro que você escolhe: adicione-os com uma faixa de versões e publique com um só comando.",
     pkg_find_title: "Encontrar e adicionar",
-    pkg_find_lead: "O registro é um servidor com uma página por pacote. O Rythme o consulta por https e guarda o que baixa.",
+    pkg_find_lead: "Por enquanto não há um registro público: estes comandos usam o que você escolhe, como mostrado mais abaixo. Um registro é um servidor com uma página por pacote. O Rythme o consulta por https e guarda o que baixa.",
     pkg_find: [
         "os pacotes cujo nome, descrição ou palavras-chave contêm as palavras, os mais recentes primeiro",
         "a descrição, o repositório, a licença, os proprietários e as versões de um pacote, e a página dele",
@@ -167,13 +167,13 @@ pub const PT: Sections = Sections {
         ),
     ],
     pkg_source_title: "Qual fonte",
-    pkg_source_lead: "Nesta ordem: registry no rythme.toml, index no rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX e, senão, o registro padrão.",
+    pkg_source_lead: "Para uma dependência com versão, nesta ordem: registry no rythme.toml, index no rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX. Não há registro padrão: sem registro, uma dependência vem do git ou de uma pasta.",
     pkg_source: [
-        "outro registro, para este projeto",
+        "um registro, para este projeto",
         "um índice de pacotes do git ou uma pasta, como antes: uma pasta serve a uma escola ou equipe",
-        "outro registro, para todos os projetos",
+        "um registro, para todos os projetos",
         "um índice de pacotes, para todos os projetos",
-        "o registro padrão: uma página por pacote, e as contas com seus tokens de API",
+        "sem registro: uma dependência de uma pasta, ou do git como no rythme.toml acima",
     ],
     pkg_safety_title: "Segurança",
     pkg_safety: [

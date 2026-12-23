@@ -323,7 +323,7 @@ pub fn app(site: Arc<Site>) -> App {
     app
 }
 
-/// `cargo run`: the server, on `PORT` (Heroku) or 3000.
+/// `cargo run`: the server, on `PORT`, or 3000.
 pub fn run() -> io::Result<()> {
     // Paquets serves `public/` from the current directory.
     let dir = site_dir();

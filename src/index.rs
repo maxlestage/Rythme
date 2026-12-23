@@ -1,7 +1,7 @@
 //! The package index: finding and sharing packages by name, with no server
-//! of Rythme's own. Packages come from the registry (`registry.rs`) by
-//! default; an index is used when a project chooses one (`index = "..."`
-//! in `rythme.toml`) or the variable `RYTHME_INDEX` gives one.
+//! of Rythme's own. An index is used when a project chooses one (`index =
+//! "..."` in `rythme.toml`) or the variable `RYTHME_INDEX` gives one;
+//! otherwise packages come from a registry (`registry.rs`).
 //!
 //! The index is a git repository that anyone can read, with one file per
 //! package, `packages/NAME.toml` (the same small TOML as `rythme.toml`):
@@ -159,7 +159,7 @@ fn said(e: GitError) -> Option<String> {
 impl Index {
     /// The index of a project (its `index` and its folder), or else of the
     /// variable `RYTHME_INDEX` (see `registry::place_for`, which chooses
-    /// between an index and the registry). Nothing is downloaded.
+    /// between an index and a registry). Nothing is downloaded.
     pub fn new(project: Option<(&str, &Path)>) -> Result<Index, Box<Diagnostic>> {
         let cwd = std::env::current_dir().unwrap_or_default();
         let (url, setting, base) = match project {
@@ -446,7 +446,7 @@ pub fn check_name(name: &str) -> Result<(), Box<Diagnostic>> {
 
 // ----- entries -----------------------------------------------------------------------
 
-/// A package of the index (or of the registry, `registry.rs`).
+/// A package of the index (or of a registry, `registry.rs`).
 #[derive(Clone)]
 pub struct Entry {
     pub name: String,

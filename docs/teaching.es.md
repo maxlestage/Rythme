@@ -318,5 +318,6 @@ programa y su salida o sus errores, listos para una conversación.
   trabajo.
 - Para un proyecto más grande, `rythme new NOMBRE` crea una carpeta con
   `src/`, `tests/` y `rythme.toml`; `rythme test` solo ejecuta entonces
-  todas las pruebas del proyecto, y `rythme add` añade un paquete del
-  [índice de paquetes](reference.md#711-the-package-index) (en inglés).
+  todas las pruebas del proyecto, y `rythme install` instala los
+  [paquetes](reference.md#77-projects-and-packages) de `rythme.toml`, de git o de una
+  carpeta (en inglés).

@@ -1,6 +1,6 @@
 // The site as real phones show it, in a real Chromium emulating them (`isMobile`,
 // `hasTouch`: the meta viewport applies, and an element wider than the screen widens
-// the page, which the phone then zooms out), as deployed on Heroku (the server, at the
+// the page, which the phone then zooms out), as deployed with the server (at the
 // root) and on GitHub Pages (the static export behind /Rythme), see README.md:
 //
 //   node mobile.js <rythme-site binary> [server|export]
@@ -22,7 +22,7 @@ const { SITE, workspace, freePort, startServer, startExport, binary, checker, st
 const BIN = binary(process.argv[2]);
 const MODES = process.argv[3] ? [process.argv[3]] : ["server", "export"];
 const LANGS = ["fr", "en", "es", "de", "pt", "zh", "it", "ja"];
-const PAGES = ["", "learn/", "examples/", "playground/", "teach/", "ai/", "install/", "reference/", "reference/parse_url/", "packages/", "work/", "exercises/", "offline/", "nothing-here/"];
+const PAGES = ["", "learn/", "examples/", "playground/", "teach/", "ai/", "install/", "reference/", "reference/parse_url/", "packages/", "work/", "exercises/", "legal/", "offline/", "nothing-here/"];
 const SHOTS = process.env.MOBILE_SHOTS || null;
 
 // The phones: portrait and landscape, the page zoomed (a narrower window, as Chrome on

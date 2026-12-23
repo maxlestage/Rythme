@@ -124,9 +124,9 @@ pub const DE: Sections = Sections {
     fn_all: "Alle eingebauten Funktionen",
 
     pkg_title: "Pakete",
-    pkg_lead: "Finde Pakete in der Registry, füge sie mit einem Versionsbereich hinzu und veröffentliche deine mit einem Befehl.",
+    pkg_lead: "Pakete kommen aus Git, einem Ordner oder einer Registry, die du wählst: mit einem Versionsbereich hinzufügen, mit einem Befehl veröffentlichen.",
     pkg_find_title: "Finden und hinzufügen",
-    pkg_find_lead: "Die Registry ist ein Server mit einer Seite pro Paket. Rythme fragt sie über https und behält, was es herunterlädt.",
+    pkg_find_lead: "Zurzeit gibt es keine öffentliche Registry: Diese Befehle benutzen die, die du wählst, wie unten gezeigt. Eine Registry ist ein Server mit einer Seite pro Paket. Rythme fragt sie über https und behält, was es herunterlädt.",
     pkg_find: [
         "die Pakete, deren Name, Beschreibung oder Schlüsselwörter die Wörter enthalten, die neuesten zuerst",
         "Beschreibung, Repository, Lizenz, Eigentümer und Versionen eines Pakets, und seine Seite",
@@ -167,13 +167,13 @@ pub const DE: Sections = Sections {
         ),
     ],
     pkg_source_title: "Welche Quelle",
-    pkg_source_lead: "In dieser Reihenfolge: registry in rythme.toml, index in rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX, sonst die Standard-Registry.",
+    pkg_source_lead: "Für eine Abhängigkeit mit Version, in dieser Reihenfolge: registry in rythme.toml, index in rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX. Es gibt keine Standard-Registry: Ohne Registry kommt eine Abhängigkeit aus Git oder einem Ordner.",
     pkg_source: [
-        "eine andere Registry, für dieses Projekt",
+        "eine Registry, für dieses Projekt",
         "ein Paketindex aus Git oder ein Ordner, wie bisher: ein Ordner passt für eine Schule oder ein Team",
-        "eine andere Registry, für alle Projekte",
+        "eine Registry, für alle Projekte",
         "ein Paketindex, für alle Projekte",
-        "die Standard-Registry: eine Seite pro Paket, und die Konten mit ihren API-Tokens",
+        "ohne Registry: eine Abhängigkeit aus einem Ordner, oder aus Git wie in der rythme.toml oben",
     ],
     pkg_safety_title: "Sicherheit",
     pkg_safety: [

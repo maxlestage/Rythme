@@ -179,4 +179,4 @@ fib(4)
 - `rythme help builtins` はすべての組み込み関数を分類して一覧し、どのコマンドも `--help` に答えます（`rythme test --help`）。`rythme completions bash`（または `zsh`、`fish`、`powershell`）でターミナルでのコマンドの補完ができます。
 - [VS Code 拡張機能](../editors/vscode)をインストールしましょう：色分け、スニペット、入力中に表示される問題とそのクイックフィックス、マウスを重ねたときのドキュメント、デバッガー。他のエディターも言語サーバーを使えます（[`editors/README.md`](../editors/README.md)）。
 - `rythme fmt` はどのファイルも同じレイアウトにします：学生は提出前にそれ（または `rythme fmt --check .`）を実行できます。
-- 大きめのプロジェクトには、`rythme new NAME` が `src/`、`tests/`、`rythme.toml` のあるフォルダーを作ります。そうすると `rythme test` だけでプロジェクトのすべてのテストが実行され、`rythme add` で[パッケージインデックス](reference.md#711-the-package-index)のパッケージを加えられます。
+- 大きめのプロジェクトには、`rythme new NAME` が `src/`、`tests/`、`rythme.toml` のあるフォルダーを作ります。そうすると `rythme test` だけでプロジェクトのすべてのテストが実行され、`rythme install` で `rythme.toml` に書いた[パッケージ](reference.md#77-projects-and-packages)を git やフォルダーからインストールできます。

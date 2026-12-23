@@ -417,10 +417,10 @@ pub struct Manifest {
     pub repository: Option<String>,
     pub keywords: Vec<String>,
     pub authors: Vec<String>,
-    /// The package index of the project, instead of the registry: an
+    /// The package index of the project, instead of a registry: an
     /// address, or a folder relative to the project.
     pub index: Option<String>,
-    /// The registry of the project, instead of the usual one (`registry.rs`).
+    /// The registry of the project, instead of the one of `RYTHME_REGISTRY` (`registry.rs`).
     pub registry: Option<String>,
     /// The id of `rythme.toml` for messages, and where each key is written.
     pub file: u32,

@@ -18,7 +18,7 @@ cargo build --release
 NODE_PATH=/path/to/node_modules node tests/pwa/check.js target/release/rythme-site
 ```
 
-It runs twice: the server at the root (as on Heroku: the bundles from the copies
+It runs twice: the server at the root (the bundles from the copies
 `./build.sh` compressed, the rest compressed on the fly), then the static export behind
 `/Rythme` served like GitHub Pages (gzip, an `ETag`, a cache of 10 minutes); add `server` or
 `export` to run one of them. Each run works on a copy of `public/` in a temporary

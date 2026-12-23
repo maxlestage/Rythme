@@ -29,7 +29,7 @@ Before you finish, everything CI runs must pass:
 cargo fmt --check && cargo clippy --all-targets -- -D warnings
 cargo test && cargo test --release
 (cd playground && cargo build --release)      # the interpreter in WebAssembly
-./heroku-build.sh && (cd site && cargo test)  # the website and its playground
+./build-site.sh && (cd site && cargo test)    # the website and its playground
 (cd editors/vscode && npm ci && npm run check)            # after cargo build
 (cd editors/tree-sitter-rythme && npm ci && npm test)     # if the syntax changed
 ```

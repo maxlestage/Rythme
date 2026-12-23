@@ -467,3 +467,27 @@ fn the_steps_of_the_tour_are_shown() {
         assert!(!out.contains('[') && lines.len() > 4, "{lang:?}: {out}");
     }
 }
+
+/// Every page ends with the same complete footer, in its language: columns with a
+/// heading, how to install the app, the legal page, the author's other projects.
+#[tokio::test]
+async fn the_footer_is_complete_in_every_language() {
+    let client = client().await;
+    for route in Route::all() {
+        let html = client.get(&route.path()).await.text();
+        let foot = &html[html.find(r#"<footer class="foot">"#).expect("the footer")..];
+        let f = rythme_site::foot::texts(route.lang);
+        let t = route.lang.texts();
+        for heading in &f.heads[..4] {
+            assert!(foot.contains(&format!("<h2>{heading}</h2>")), "{route:?}: {heading}");
+        }
+        for text in [t.footer_rights, t.footer_author, t.app_install] {
+            assert!(foot.contains(&text.replace('\'', "&#x27;")), "{route:?}: {text}");
+        }
+        assert!(foot.contains(r#"<details class="foot__app">"#), "{route:?}");
+        assert!(foot.contains(&format!(r#"href="{}""#, Route::new(route.lang, Page::Legal).path())), "{route:?}");
+        for project in rythme_site::foot::PROJECTS {
+            assert!(foot.contains(&format!(r#"href="https://maxlestage.github.io/{project}/""#)), "{route:?}: {project}");
+        }
+    }
+}

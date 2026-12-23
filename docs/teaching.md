@@ -298,5 +298,6 @@ shows them.
   `rythme fmt --check .`) before handing in their work.
 - For a larger project, `rythme new NAME` creates a folder with `src/`,
   `tests/` and `rythme.toml`; `rythme test` alone then runs every test of
-  the project, and `rythme add` brings in a package of the
-  [package index](reference.md#711-the-package-index).
+  the project, and `rythme install` brings in the
+  [packages](reference.md#77-projects-and-packages) of `rythme.toml`, from git or from a
+  folder.

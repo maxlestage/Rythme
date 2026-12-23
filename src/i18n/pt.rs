@@ -3757,7 +3757,7 @@ rythme.toml describes the project:
   plot = { version = "^1.2.0" }
 
 A dependency comes from git, at a `tag` or a `commit`, from a folder, or
-from the registry (a range of versions: `rythme help packages`).
+from a registry (a range of versions: `rythme help packages`).
 `rythme install` downloads them and writes rythme.lock, the exact commit
 or version of each one: keep it with the project, so that everyone gets the
 same code. Then:
@@ -3794,7 +3794,7 @@ O rythme.toml descreve o projeto:
   plot = { version = "^1.2.0" }
 
 Uma dependência vem do git, em uma `tag` ou em um `commit`, de uma pasta,
-ou do registro (uma faixa de versões: `rythme help packages`).
+ou de um registro (uma faixa de versões: `rythme help packages`).
 `rythme install` baixa as dependências e escreve o rythme.lock, o commit ou a
 versão exata de cada uma: mantenha-o com o projeto, para que todos recebam o
 mesmo código. Depois:
@@ -5366,6 +5366,8 @@ The `rythme.toml` of the project (or the `rythme.lock` written by
 `rythme install`) cannot be read, a dependency is not installed,
 `rythme install` cannot download one, or the package index (`rythme
 search`, `add`, `publish`) cannot be read or does not have what was asked.
+There is no public registry for now: a dependency with a `version` needs a
+registry or an index that you choose.
 A `rythme.toml` looks like this:
 
   name = "hello"                 # a Rythme name in lower case
@@ -5375,7 +5377,7 @@ A `rythme.toml` looks like this:
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
-  geometry = { version = "^1.2.0" }   # from the package index
+  geometry = { version = "^1.2.0" }   # from a registry
 
 Every value is a text, in quotes. A dependency from git needs a fixed
 version, a `tag` or a `commit`, and the program `git`
@@ -5387,7 +5389,9 @@ and `rythme help packages`."#,
 O `rythme.toml` do projeto (ou o `rythme.lock` escrito por `rythme install`) não
 pode ser lido, uma dependência não está instalada, `rythme install` não
 consegue baixar uma, ou o índice de pacotes (`rythme search`, `add`,
-`publish`) não pode ser lido ou não tem o que foi pedido. Um `rythme.toml` é assim:
+`publish`) não pode ser lido ou não tem o que foi pedido. Por enquanto
+não há um registro público: uma dependência com `version` precisa de um
+registro ou de um índice que você escolhe. Um `rythme.toml` é assim:
 
   name = "hello"                 # um nome do Rythme em minúsculas
   version = "0.1.0"              # três números
@@ -5396,7 +5400,7 @@ consegue baixar uma, ou o índice de pacotes (`rythme search`, `add`,
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
-  geometry = { version = "^1.2.0" }   # do índice de pacotes
+  geometry = { version = "^1.2.0" }   # de um registro
 
 Cada valor é um texto, entre aspas. Uma dependência do git precisa de uma versão
 fixa, uma `tag` ou um `commit`, e do programa `git` (https://git-scm.com).
@@ -11189,6 +11193,10 @@ pathfinding e genetic; os exercícios 31 a 36 (rythme exercise list)."#,
         ("`{a}` is not an address that Rythme accepts: no spaces, and no `-` at the start", "`{a}` não é um endereço que o Rythme aceite: sem espaços, e sem `-` no começo"),
         ("Rythme downloads packages only with `https://`, `ssh://` or from this computer (`file://`), not with `{other}`", "O Rythme só baixa pacotes com `https://`, `ssh://` ou deste computador (`file://`), não com `{other}`"),
         ("`{a}` is not the address of a repository: write `https://...`, `ssh://...` or `file://...`", "`{a}` não é o endereço de um repositório: escreva `https://...`, `ssh://...` ou `file://...`"),
+        ("there is no public registry of packages for now", "por enquanto não há um registro público de pacotes"),
+        ("neither `rythme.toml` nor the variable RYTHME_REGISTRY chooses a registry", "nem o `rythme.toml` nem a variável RYTHME_REGISTRY escolhem um registro"),
+        ("without a registry, a package comes from git or from a folder, in `rythme.toml`:\n[dependencies]\nmathlib = {{ git = \"https://github.com/someone/mathlib\", tag = \"v1.0.0\" }}\ntools = {{ path = \"../tools\" }}", "sem registro, um pacote vem do git ou de uma pasta, no `rythme.toml`:\n[dependencies]\nmathlib = {{ git = \"https://github.com/someone/mathlib\", tag = \"v1.0.0\" }}\ntools = {{ path = \"../tools\" }}"),
+        ("to use a registry, write `registry = \"https://packages.example.org\"` at the top of `rythme.toml`, with its address, or set the variable RYTHME_REGISTRY (see `rythme help packages`)", "para usar um registro, escreva `registry = \"https://packages.example.org\"` no início do `rythme.toml`, com o endereço dele, ou defina a variável RYTHME_REGISTRY (veja `rythme help packages`)"),
         ("set by `index` in `rythme.toml`", "definido por `index` no `rythme.toml`"),
         ("set by the variable RYTHME_INDEX", "definido pela variável RYTHME_INDEX"),
         ("`{url}` is not a package index: it has no folder `packages`", "`{url}` não é um índice de pacotes: não tem a pasta `packages`"),
@@ -12040,6 +12048,15 @@ encontrada: {found}"#,
         (
             r#"PACKAGES AND THE REGISTRY
 
+There is no public registry for now: a package comes from git or from a
+folder (`rythme help projects`), or from a registry that you choose, with
+`registry = "https://packages.example.org"` in rythme.toml or the variable
+RYTHME_REGISTRY. Accounts and their API tokens are made on its pages. A
+package index of git or a folder, as before: `index = "..."` in rythme.toml,
+or RYTHME_INDEX.
+
+With a registry chosen:
+
   rythme search vectors      # the packages whose name, description or keywords say it
   rythme info mathlib        # its description, license, owners, versions
   rythme add mathlib         # adds `mathlib = { version = "^1.2.0" }` to rythme.toml,
@@ -12061,11 +12078,6 @@ A dependency from the registry gives a range of versions:
 and `rythme update` the newest one; a withdrawn version is never chosen,
 but a project whose rythme.lock has it still installs it.
 
-The registry is https://rythme-paquets.onrender.com, where
-accounts and their API tokens are made. Another one: `registry = "..."`
-in rythme.toml, or the variable RYTHME_REGISTRY. A package index of git or a
-folder, as before: `index = "..."` in rythme.toml, or RYTHME_INDEX.
-
 Safety: names are Rythme names (no `/`, no `..`), the registry is reached
 with https, each archive must have the checksum of the registry (and of
 rythme.lock), its files must stay in their folder, and nothing of a package
@@ -12078,6 +12090,15 @@ you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
 rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
 version never changes."#,
             r#"PACOTES E O REGISTRO
+
+Por enquanto não há um registro público: um pacote vem do git ou de uma
+pasta (`rythme help projects`), ou de um registro que você escolhe, com
+`registry = "https://packages.example.org"` no rythme.toml ou a variável
+RYTHME_REGISTRY. As contas e os tokens de API delas são criados nas páginas
+dele. Um índice de pacotes do git ou uma pasta, como antes: `index = "..."`
+no rythme.toml, ou RYTHME_INDEX.
+
+Com um registro escolhido:
 
   rythme search vectors      # os pacotes cujo nome, descrição ou palavras-chave dizem isso
   rythme info mathlib        # a descrição, a licença, os proprietários e as versões dele
@@ -12099,11 +12120,6 @@ Uma dependência do registro dá uma faixa de versões:
 `rythme install` pega a versão do rythme.lock enquanto ela estiver na faixa,
 e `rythme update` a mais recente; uma versão retirada nunca é escolhida, mas
 um projeto cujo rythme.lock a tem continua a instalá-la.
-
-O registro é https://rythme-paquets.onrender.com, onde são
-criadas as contas e os tokens de API delas. Outro: `registry = "..."` no
-rythme.toml, ou a variável RYTHME_REGISTRY. Um índice de pacotes do git ou
-uma pasta, como antes: `index = "..."` no rythme.toml, ou RYTHME_INDEX.
 
 Segurança: os nomes são nomes Rythme (sem `/`, sem `..`), o registro é
 acessado com https, cada arquivo deve ter a soma de verificação do registro

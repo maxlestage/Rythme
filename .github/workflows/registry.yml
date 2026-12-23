@@ -1,7 +1,5 @@
 # The package registry of Rythme (registry/, a Paquets app whose data lives in
-# Nuage DB): checked on every change. Render (rythme-paquets, root directory
-# registry/) redeploys it by itself from master; the service keeps its own
-# environment variables (NUAGE_URL, NUAGE_TOKEN, APP_KEY, SITE_URL).
+# Nuage DB): checked on every change. Nothing is deployed from here.
 
 name: Registry
 

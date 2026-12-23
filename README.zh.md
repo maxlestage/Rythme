@@ -133,7 +133,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme test hello.ry`      | 运行文件中写的测试                               |
 | `rythme fmt hello.ry`       | 把代码整理成官方格式                             |
 | `rythme new hello`          | 新项目：`rythme.toml`、`src/`、`tests/`          |
-| `rythme add mathlib`        | 从[包索引](docs/reference.md#711-the-package-index)添加一个包（`rythme search 关键词` 查找包） |
+| `rythme install`            | 安装 `rythme.toml` 中的包，来自 git 或文件夹（[手册](docs/reference.md#77-projects-and-packages)） |
 | `rythme help [主题]`        | 某个主题或函数的帮助（`rythme help 列表`）       |
 | `rythme help --all`         | 所有命令和主题（只写 `rythme help`：简短的帮助） |
 | `rythme explain E003`       | 解释错误代码                                     |

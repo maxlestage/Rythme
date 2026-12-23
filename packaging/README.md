@@ -15,7 +15,6 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 |---|---|---|
 | Cloudflare R2, bucket `rythme`: archives, `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (else the artifact `rythme-release`) |
 | VS Code Marketplace | [`vscode.yml`](../.github/workflows/vscode.yml) | secret `VSCE_PAT` (else skipped) |
-| The registry of packages | [`registry/`](../registry), on Heroku (below) | Nuage DB |
 
 ## Cloudflare R2
 
@@ -30,12 +29,13 @@ artifact `rythme-release` of the run and upload its files to both folders.
 
 ## The registry of packages
 
-`rythme search`, `add`, `install`, `publish` and `yank` use the registry
-`https://rythme-paquets.onrender.com` by default (the
-constant `DEFAULT_REGISTRY` of `src/registry.rs`). Its code and how to
-deploy it are in [`registry/`](../registry). The git index of earlier
-versions is no longer needed: a project can still choose one with
-`index = "..."` or `RYTHME_INDEX`, laid out as the manual says (7.11).
+There is no public registry for now: packages come from git, from a folder,
+or from a registry that a project chooses (`registry = "https://..."` in
+`rythme.toml`, or the variable `RYTHME_REGISTRY`), which `rythme search`,
+`add`, `install`, `publish` and `yank` then use. The code of the server and
+how to run it are in [`registry/`](../registry). A project can also choose a
+git index with `index = "..."` or `RYTHME_INDEX`, laid out as the manual
+says (7.11).
 
 ## VS Code
 
@@ -63,7 +63,6 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 |---|---|---|
 | Cloudflare R2, bucket `rythme` : archives, `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (sinon l'artefact `rythme-release`) |
 | VS Code Marketplace | [`vscode.yml`](../.github/workflows/vscode.yml) | secret `VSCE_PAT` (sinon sauté) |
-| Le registre des paquets | [`registry/`](../registry), sur Heroku (plus bas) | Nuage DB |
 
 ## Cloudflare R2
 
@@ -79,12 +78,13 @@ fichiers dans les deux dossiers.
 
 ## Le registre des paquets
 
-`rythme search`, `add`, `install`, `publish` et `yank` utilisent par défaut
-le registre `https://rythme-paquets.onrender.com` (la constante
-`DEFAULT_REGISTRY` de `src/registry.rs`). Son code, et comment le déployer,
-sont dans [`registry/`](../registry). L'index git des versions précédentes
-n'est plus nécessaire : un projet peut encore en choisir un avec
-`index = "..."` ou `RYTHME_INDEX`, organisé comme le dit le manuel (7.11).
+Il n'y a pas de registre public pour l'instant : les paquets viennent de git,
+d'un dossier, ou d'un registre que le projet choisit (`registry =
+"https://..."` dans `rythme.toml`, ou la variable `RYTHME_REGISTRY`), que
+`rythme search`, `add`, `install`, `publish` et `yank` utilisent alors. Le
+code du serveur, et comment le lancer, sont dans [`registry/`](../registry).
+Un projet peut aussi choisir un index git avec `index = "..."` ou
+`RYTHME_INDEX`, organisé comme le dit le manuel (7.11).
 
 ## VS Code
 

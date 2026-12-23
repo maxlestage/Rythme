@@ -3778,7 +3778,7 @@ rythme.toml describes the project:
   plot = { version = "^1.2.0" }
 
 A dependency comes from git, at a `tag` or a `commit`, from a folder, or
-from the registry (a range of versions: `rythme help packages`).
+from a registry (a range of versions: `rythme help packages`).
 `rythme install` downloads them and writes rythme.lock, the exact commit
 or version of each one: keep it with the project, so that everyone gets the
 same code. Then:
@@ -3792,6 +3792,15 @@ are kept in ~/.rythme/packages (or RYTHME_HOME/packages). Finding packages
 by name and sharing yours: `rythme help packages`."#;
 
 const PACKAGES_EN: &str = r#"PACKAGES AND THE REGISTRY
+
+There is no public registry for now: a package comes from git or from a
+folder (`rythme help projects`), or from a registry that you choose, with
+`registry = "https://packages.example.org"` in rythme.toml or the variable
+RYTHME_REGISTRY. Accounts and their API tokens are made on its pages. A
+package index of git or a folder, as before: `index = "..."` in rythme.toml,
+or RYTHME_INDEX.
+
+With a registry chosen:
 
   rythme search vectors      # the packages whose name, description or keywords say it
   rythme info mathlib        # its description, license, owners, versions
@@ -3814,11 +3823,6 @@ A dependency from the registry gives a range of versions:
 and `rythme update` the newest one; a withdrawn version is never chosen,
 but a project whose rythme.lock has it still installs it.
 
-The registry is https://rythme-paquets.onrender.com, where
-accounts and their API tokens are made. Another one: `registry = "..."`
-in rythme.toml, or the variable RYTHME_REGISTRY. A package index of git or a
-folder, as before: `index = "..."` in rythme.toml, or RYTHME_INDEX.
-
 Safety: names are Rythme names (no `/`, no `..`), the registry is reached
 with https, each archive must have the checksum of the registry (and of
 rythme.lock), its files must stay in their folder, and nothing of a package
@@ -3832,6 +3836,15 @@ rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
 version never changes."#;
 
 const PACKAGES_FR: &str = r#"LES PAQUETS ET LE REGISTRE
+
+Il n'y a pas de registre public pour l'instant : un paquet vient de git ou
+d'un dossier (`rythme help projects`), ou d'un registre que vous choisissez,
+avec `registry = "https://packages.example.org"` dans rythme.toml ou la
+variable RYTHME_REGISTRY. Les comptes et leurs jetons d'API se créent sur ses
+pages. Un index des paquets de git ou un dossier, comme avant :
+`index = "..."` dans rythme.toml, ou RYTHME_INDEX.
+
+Avec un registre choisi :
 
   rythme search vecteurs     # les paquets dont le nom, la description ou les mots-clés le disent
   rythme info mathlib        # sa description, sa licence, ses propriétaires, ses versions
@@ -3853,11 +3866,6 @@ Une dépendance venant du registre donne un intervalle de versions :
 `rythme install` prend la version de rythme.lock tant qu'elle est dans
 l'intervalle, et `rythme update` la plus récente ; une version retirée n'est
 jamais choisie, mais un projet dont le rythme.lock l'a l'installe encore.
-
-Le registre est https://rythme-paquets.onrender.com, où se
-créent les comptes et leurs jetons d'API. Un autre : `registry = "..."` dans
-rythme.toml, ou la variable RYTHME_REGISTRY. Un index des paquets de git ou
-un dossier, comme avant : `index = "..."` dans rythme.toml, ou RYTHME_INDEX.
 
 Sécurité : les noms sont des noms Rythme (pas de `/`, pas de `..`), le
 registre est joint en https, chaque archive doit avoir la somme de contrôle
@@ -3896,7 +3904,7 @@ rythme.toml décrit le projet :
   graphes = { version = "^1.2.0" }
 
 Une dépendance vient de git, à un `tag` ou à un `commit`, d'un dossier, ou
-du registre (un intervalle de versions : `rythme help packages`).
+d'un registre (un intervalle de versions : `rythme help packages`).
 `rythme install` les télécharge et écrit rythme.lock, le commit ou la
 version exacte de chacune : gardez-le avec le projet, pour que tout le monde
 ait le même code. Ensuite :
@@ -4845,6 +4853,8 @@ The `rythme.toml` of the project (or the `rythme.lock` written by
 `rythme install`) cannot be read, a dependency is not installed,
 `rythme install` cannot download one, or the package index (`rythme
 search`, `add`, `publish`) cannot be read or does not have what was asked.
+There is no public registry for now: a dependency with a `version` needs a
+registry or an index that you choose.
 A `rythme.toml` looks like this:
 
   name = "hello"                 # a Rythme name in lower case
@@ -4854,7 +4864,7 @@ A `rythme.toml` looks like this:
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
-  geometry = { version = "^1.2.0" }   # from the package index
+  geometry = { version = "^1.2.0" }   # from a registry
 
 Every value is a text, in quotes. A dependency from git needs a fixed
 version, a `tag` or a `commit`, and the program `git`
@@ -4866,8 +4876,10 @@ and `rythme help packages`."#,
 Le `rythme.toml` du projet (ou le `rythme.lock` écrit par `rythme install`)
 ne peut pas être lu, une dépendance n'est pas installée, `rythme install`
 ne peut pas en télécharger une, ou l'index des paquets (`rythme search`,
-`add`, `publish`) ne peut pas être lu ou n'a pas ce qui est demandé. Un
-`rythme.toml` ressemble à ceci :
+`add`, `publish`) ne peut pas être lu ou n'a pas ce qui est demandé. Il n'y a
+pas de registre public pour l'instant : une dépendance avec une `version` a
+besoin d'un registre ou d'un index que vous choisissez. Un `rythme.toml`
+ressemble à ceci :
 
   name = "bonjour"               # un nom Rythme en minuscules
   version = "0.1.0"              # trois nombres
@@ -4876,7 +4888,7 @@ ne peut pas en télécharger une, ou l'index des paquets (`rythme search`,
   [dependencies]
   mathlib = { git = "https://github.com/quelqu-un/mathlib", tag = "v1.0.0" }
   outils = { path = "../outils" }
-  geometrie = { version = "^1.2.0" }  # depuis l'index des paquets
+  geometrie = { version = "^1.2.0" }  # depuis un registre
 
 Chaque valeur est un texte, entre guillemets. Une dépendance venant de git
 a besoin d'une version fixe, un `tag` ou un `commit`, et du programme `git`

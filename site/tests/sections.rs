@@ -202,7 +202,7 @@ async fn the_sections_are_in_the_menu_the_footer_and_the_sitemap() {
         // element has that name (the bar stays in view: going to it would go nowhere).
         assert!(html.contains(r##"class="foot__top" href="#top""##) && !html.contains(r#"id="top""#), "{route:?}");
         assert!(html.contains("© 2026 Maxime Nathan Lestage. "), "{route:?}");
-        let footer = &html[html.find(r#"<nav class="foot__links""#).expect("the links of the footer")..];
+        let footer = &html[html.find(r#"<div class="foot__cols""#).expect("the links of the footer")..];
         let footer = &footer[..footer.find("</nav>").unwrap()];
         for page in SECTIONS {
             let path = Route::new(route.lang, page).path();
@@ -222,6 +222,26 @@ async fn the_sections_are_in_the_menu_the_footer_and_the_sitemap() {
         for page in SECTIONS {
             assert!(sitemap.contains(&format!("<loc>http://localhost{}</loc>", Route::new(lang, page).path())), "{lang:?} {page:?}");
         }
+    }
+}
+
+/// There is no public registry of packages for now: the page says it, in every language
+/// (as Markdown too), and shows how to choose one, or to do without.
+#[tokio::test]
+async fn the_packages_need_no_registry() {
+    let client = client().await;
+    for lang in Lang::ALL {
+        let x = lang.sections();
+        let route = Route::new(lang, Page::Packages);
+        let html = text_of(&get(&client, &route.path()).await);
+        let markdown = get(&client, &route.markdown_path()).await;
+        for text in [x.pkg_find_lead, x.pkg_source_lead, x.pkg_source[4]] {
+            assert!(html.contains(text), "{lang:?}: {text}");
+        }
+        for source in sections::SOURCES {
+            assert!(html.contains(source) && markdown.contains(source), "{lang:?}: {source}");
+        }
+        assert!(html.contains("geometry = { git = ") && markdown.contains(sections::REGISTRY_CODE), "{lang:?}");
     }
 }
 

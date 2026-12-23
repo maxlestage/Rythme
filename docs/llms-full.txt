@@ -1,4 +1,4 @@
-# Rythme 4.0.0: the complete language for AI assistants
+# Rythme 4.0.1: the complete language for AI assistants
 
 > Rythme is a small language: values (lists, records, texts) never change, names can be given new values, the loops are `for` and `while`, there is no null and no exceptions, and `if` can give a value. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
 
@@ -298,7 +298,7 @@ print(add(2 2))
 
 In `geometry.ry`: `fn area(r) = r * r` (names starting with `_` stay private). In `main.ry`: `use geometry` then `print(geometry.area(2))`. Also `use shapes/circle` (a folder) and `use "lib.ry" as l`. `rythme new name` creates a project (`rythme.toml`, `src/main.ry`, `tests/`); `rythme run`, `rythme test` and `rythme check` then work without a file name.
 
-Packages: `rythme search WORDS` finds them on the registry of packages, `rythme add NAME` adds one to `rythme.toml` (`NAME = { version = "^1.2.0" }`) and installs it; then `use NAME/file` uses its file `src/file.ry`. Never invent a package: search first (`rythme search --format json WORDS`).
+Packages: a dependency in `rythme.toml` comes from git (`NAME = { git = "https://...", tag = "v1.0.0" }`) or a folder (`NAME = { path = "../NAME" }`); `rythme install` installs it, then `use NAME/file` uses its file `src/file.ry`. There is no public registry of packages for now: `rythme search WORDS` and `rythme add NAME` need `registry = "https://..."` in `rythme.toml` or the variable `RYTHME_REGISTRY`. Never invent a package.
 
 ### Written types (optional)
 

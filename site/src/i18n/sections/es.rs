@@ -124,9 +124,9 @@ pub const ES: Sections = Sections {
     fn_all: "Todas las funciones integradas",
 
     pkg_title: "Paquetes",
-    pkg_lead: "Encuentra paquetes en el registro, añádelos con un rango de versiones y publica los tuyos con un solo comando.",
+    pkg_lead: "Los paquetes vienen de git, de una carpeta o de un registro que tú eliges: añádelos con un rango de versiones y publica con un solo comando.",
     pkg_find_title: "Buscar y añadir",
-    pkg_find_lead: "El registro es un servidor con una página por paquete. Rythme le pregunta por https y guarda lo que descarga.",
+    pkg_find_lead: "Por ahora no hay un registro público: estos comandos usan el que tú eliges, como se muestra más abajo. Un registro es un servidor con una página por paquete. Rythme le pregunta por https y guarda lo que descarga.",
     pkg_find: [
         "los paquetes cuyo nombre, descripción o palabras clave contienen las palabras, los más recientes primero",
         "la descripción, el repositorio, la licencia, los propietarios y las versiones de un paquete, y su página",
@@ -170,13 +170,13 @@ pub const ES: Sections = Sections {
         ),
     ],
     pkg_source_title: "Qué fuente",
-    pkg_source_lead: "En este orden: registry en rythme.toml, index en rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX y, si no, el registro por defecto.",
+    pkg_source_lead: "Para una dependencia con versión, en este orden: registry en rythme.toml, index en rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX. No hay registro por defecto: sin registro, una dependencia viene de git o de una carpeta.",
     pkg_source: [
-        "otro registro, para este proyecto",
+        "un registro, para este proyecto",
         "un índice de paquetes de git o una carpeta, como antes: una carpeta sirve a una escuela o un equipo",
-        "otro registro, para todos los proyectos",
+        "un registro, para todos los proyectos",
         "un índice de paquetes, para todos los proyectos",
-        "el registro por defecto: una página por paquete, y las cuentas con sus tokens de API",
+        "sin registro: una dependencia de una carpeta, o de git como en el rythme.toml de arriba",
     ],
     pkg_safety_title: "Seguridad",
     pkg_safety: [

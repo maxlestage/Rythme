@@ -311,5 +311,6 @@ programma e il suo output o i suoi errori, pronti per una chat.
   eseguirlo (o `rythme fmt --check .`) prima di consegnare il loro lavoro.
 - Per un progetto più grande, `rythme new NOME` crea una cartella con
   `src/`, `tests/` e `rythme.toml`; `rythme test` da solo esegue allora
-  tutti i test del progetto, e `rythme add` porta un pacchetto
-  dell'[indice dei pacchetti](reference.md#711-the-package-index).
+  tutti i test del progetto, e `rythme install` installa i
+  [pacchetti](reference.md#77-projects-and-packages) di `rythme.toml`, da git o da una
+  cartella.

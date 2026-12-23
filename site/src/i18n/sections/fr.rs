@@ -124,9 +124,9 @@ pub const FR: Sections = Sections {
     fn_all: "Toutes les fonctions intégrées",
 
     pkg_title: "Paquets",
-    pkg_lead: "Trouvez des paquets sur le registre, ajoutez-les avec un intervalle de versions et publiez les vôtres en une commande.",
+    pkg_lead: "Les paquets viennent de git, d'un dossier ou d'un registre que vous choisissez : ajoutez-les avec un intervalle de versions, publiez en une commande.",
     pkg_find_title: "Trouver et ajouter",
-    pkg_find_lead: "Le registre est un serveur avec une page par paquet. Rythme l'interroge en https et garde ce qu'il télécharge.",
+    pkg_find_lead: "Il n'y a pas de registre public pour l'instant : ces commandes utilisent celui que vous choisissez, comme montré plus bas. Un registre est un serveur avec une page par paquet. Rythme l'interroge en https et garde ce qu'il télécharge.",
     pkg_find: [
         "les paquets dont le nom, la description ou les mots-clés contiennent les mots, les plus récents d'abord",
         "la description, le dépôt, la licence, les propriétaires et les versions d'un paquet, et sa page",
@@ -170,13 +170,13 @@ pub const FR: Sections = Sections {
         ),
     ],
     pkg_source_title: "Quelle source",
-    pkg_source_lead: "Dans cet ordre : registry dans rythme.toml, index dans rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX, sinon le registre par défaut.",
+    pkg_source_lead: "Pour une dépendance avec une version, dans cet ordre : registry dans rythme.toml, index dans rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX. Il n'y a pas de registre par défaut : sans registre, une dépendance vient de git ou d'un dossier.",
     pkg_source: [
-        "un autre registre, pour ce projet",
+        "un registre, pour ce projet",
         "un index des paquets de git ou un dossier, comme avant : un dossier convient à une école ou une équipe",
-        "un autre registre, pour tous les projets",
+        "un registre, pour tous les projets",
         "un index des paquets, pour tous les projets",
-        "le registre par défaut : une page par paquet, et les comptes avec leurs jetons d'API",
+        "sans registre : une dépendance venant d'un dossier, ou de git comme dans le rythme.toml plus haut",
     ],
     pkg_safety_title: "Sécurité",
     pkg_safety: [

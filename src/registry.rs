@@ -1,7 +1,9 @@
 //! The registry of packages: the server that keeps the packages of Rythme
 //! (its code is in `registry/` of this repository), and where `rythme
-//! search`, `info`, `add`, `install`, `update`, `publish` and `yank` go by
-//! default.
+//! search`, `info`, `add`, `install`, `update`, `publish` and `yank` go. There
+//! is no public one for now: `rythme.toml` or the variable `RYTHME_REGISTRY`
+//! chooses a registry, and without one these commands say what works instead
+//! ([`none_chosen`]).
 //!
 //! It speaks the JSON API v1 of `registry/src/api.rs`: `GET
 //! /api/v1/packages?q=WORDS`, `GET /api/v1/packages/NAME` (its versions, the
@@ -44,10 +46,6 @@ mod json;
 #[cfg(target_arch = "wasm32")]
 pub use json::Json;
 
-/// The registry used when neither `rythme.toml` (`registry = "..."`) nor
-/// the variable `RYTHME_REGISTRY` gives another one.
-pub const DEFAULT_REGISTRY: &str = "https://rythme-paquets.onrender.com";
-
 /// The largest archive the registry takes (and that Rythme downloads).
 const MAX_ARCHIVE: usize = 10 * 1024 * 1024;
 /// The most files in an archive.
@@ -60,7 +58,8 @@ pub enum Setting {
     Project,
     /// The variable `RYTHME_REGISTRY`.
     Variable,
-    Default,
+    /// The `rythme.lock` of a project that chooses no registry.
+    Lock,
 }
 
 pub struct Registry {
@@ -81,15 +80,39 @@ fn variable(name: &str) -> Option<String> {
 }
 
 /// Does a project with these keys (or the variables) use a package index
-/// instead of the registry? In this order: `registry` of `rythme.toml`,
-/// `index` of `rythme.toml`, `RYTHME_REGISTRY`, `RYTHME_INDEX`, and otherwise
-/// the registry.
+/// instead of a registry? In this order: `registry` of `rythme.toml`,
+/// `index` of `rythme.toml`, `RYTHME_REGISTRY`, `RYTHME_INDEX`.
 pub fn uses_index(registry: Option<&str>, index: Option<&str>) -> bool {
     registry.is_none() && (index.is_some() || (variable("RYTHME_REGISTRY").is_none() && variable("RYTHME_INDEX").is_some()))
 }
 
+/// Is there no registry and no package index at all, neither in these keys of
+/// `rythme.toml` nor in the variables?
+pub fn is_none_chosen(registry: Option<&str>, index: Option<&str>) -> bool {
+    registry.is_none() && index.is_none() && variable("RYTHME_REGISTRY").is_none() && variable("RYTHME_INDEX").is_none()
+}
+
+/// The message of a command that needs a registry when none is chosen: there
+/// is no public one, and what works.
+pub fn none_chosen() -> Box<Diagnostic> {
+    error(t!("there is no public registry of packages for now", "il n'y a pas de registre public des paquets pour l'instant"))
+        .note(t!(
+            "neither `rythme.toml` nor the variable RYTHME_REGISTRY chooses a registry",
+            "ni `rythme.toml` ni la variable RYTHME_REGISTRY ne choisit un registre"
+        ))
+        .help(t!(
+            "without a registry, a package comes from git or from a folder, in `rythme.toml`:\n[dependencies]\nmathlib = {{ git = \"https://github.com/someone/mathlib\", tag = \"v1.0.0\" }}\ntools = {{ path = \"../tools\" }}",
+            "sans registre, un paquet vient de git ou d'un dossier, dans `rythme.toml` :\n[dependencies]\nmathlib = {{ git = \"https://github.com/quelqu-un/mathlib\", tag = \"v1.0.0\" }}\noutils = {{ path = \"../outils\" }}"
+        ))
+        .help(t!(
+            "to use a registry, write `registry = \"https://packages.example.org\"` at the top of `rythme.toml`, with its address, or set the variable RYTHME_REGISTRY (see `rythme help packages`)",
+            "pour utiliser un registre, écrivez `registry = \"https://packages.example.org\"` en haut de `rythme.toml`, avec son adresse, ou définissez la variable RYTHME_REGISTRY (voir `rythme help packages`)"
+        ))
+        .boxed()
+}
+
 /// The packages of a project (its `registry`, its `index` and its folder),
-/// or of the variables, or the usual registry. Nothing is downloaded.
+/// or of the variables. Nothing is downloaded.
 pub fn place_for(registry: Option<&str>, index: Option<(&str, &Path)>) -> Result<Place, Box<Diagnostic>> {
     if uses_index(registry, index.map(|(i, _)| i)) {
         return Index::new(index).map(Place::Index);
@@ -248,12 +271,12 @@ fn safe_path(p: &str) -> bool {
 
 impl Registry {
     /// The registry of `rythme.toml` (`registry`), or of the variable
-    /// `RYTHME_REGISTRY`, or the usual one.
+    /// `RYTHME_REGISTRY`, or the message that none is chosen.
     pub fn chosen(project: Option<&str>) -> Result<Registry, Box<Diagnostic>> {
         let (url, setting) = match (project, variable("RYTHME_REGISTRY")) {
             (Some(p), _) => (p.trim().to_string(), Setting::Project),
             (None, Some(v)) => (v, Setting::Variable),
-            (None, None) => (DEFAULT_REGISTRY.to_string(), Setting::Default),
+            (None, None) => return Err(none_chosen()),
         };
         let url = url.trim_end_matches('/').to_string();
         if let Err(msg) = check_url(&url) {
@@ -261,11 +284,16 @@ impl Registry {
             let d = match setting {
                 Setting::Project => d.note(t!("set by `registry` in `rythme.toml`", "donné par `registry` dans `rythme.toml`")),
                 Setting::Variable => d.note(t!("set by the variable RYTHME_REGISTRY", "donné par la variable RYTHME_REGISTRY")),
-                Setting::Default => d,
+                Setting::Lock => d,
             };
             return Err(d.boxed());
         }
         Ok(Registry { url, setting })
+    }
+
+    /// The registry that `rythme.lock` names (its address was checked when it was read).
+    pub fn locked(url: &str) -> Registry {
+        Registry { url: url.to_string(), setting: Setting::Lock }
     }
 
     /// The page of the account, where API tokens are made.

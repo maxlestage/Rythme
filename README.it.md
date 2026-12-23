@@ -140,7 +140,7 @@ Altri modi nel [README in inglese](README.md#install).
 | `rythme test hello.ry`      | esegue i test scritti nel file                   |
 | `rythme fmt hello.ry`       | dà al codice il suo formato ufficiale            |
 | `rythme new hello`          | nuovo progetto: `rythme.toml`, `src/`, `tests/`  |
-| `rythme add mathlib`        | aggiunge un pacchetto dell'[indice dei pacchetti](docs/reference.md#711-the-package-index) (`rythme search PAROLE` li trova) |
+| `rythme install`            | installa i pacchetti di `rythme.toml`, da git o da una cartella ([manuale](docs/reference.md#77-projects-and-packages)) |
 | `rythme help [argomento]`   | aiuto su un argomento o una funzione (`rythme help liste`) |
 | `rythme help --all`         | tutti i comandi e gli argomenti (`rythme help` da solo: l'aiuto breve) |
 | `rythme explain E003`       | spiega un codice di errore                       |

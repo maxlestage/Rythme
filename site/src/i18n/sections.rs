@@ -120,8 +120,8 @@ pub struct Sections {
     pub pkg_publish: [Item; 5],
     pub pkg_source_title: &'static str,
     pub pkg_source_lead: &'static str,
-    /// What each line of `sections::SOURCES` gives: another registry, an index, the same
-    /// two for every project, the default registry.
+    /// What each line of `sections::SOURCES` gives: a registry, an index, the same two for
+    /// every project, a dependency without a registry.
     pub pkg_source: [&'static str; 5],
     pub pkg_safety_title: &'static str,
     pub pkg_safety: [&'static str; 5],

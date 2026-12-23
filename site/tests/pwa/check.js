@@ -1,4 +1,4 @@
-// Checks the installable app in a real Chromium, as deployed on Heroku (the server, at
+// Checks the installable app in a real Chromium, as deployed with the server (at
 // the root) and on GitHub Pages (the static export behind /Rythme), see README.md:
 //
 //   node check.js <rythme-site binary> [server|export]

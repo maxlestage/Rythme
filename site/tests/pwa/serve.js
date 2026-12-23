@@ -1,5 +1,5 @@
 // The site as deployed, for the scripts of this folder: the server at the root (as on
-// Heroku) or the static export behind /Rythme served like GitHub Pages does. Each run
+// a Docker host) or the static export behind /Rythme served like GitHub Pages does. Each run
 // works on a copy of public/ in a temporary folder, which a "deployment" may change.
 "use strict";
 
@@ -41,7 +41,7 @@ function workspace() {
   return dir;
 }
 
-// The server, as on Heroku.
+// The server, at the root.
 async function startServer(bin, dir, port) {
   const child = spawn(bin, [], { cwd: dir, env: { ...process.env, PORT: String(port), SITE_DIR: dir }, stdio: "ignore" });
   await waitFor(`http://localhost:${port}/fr/`);

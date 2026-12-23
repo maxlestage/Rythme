@@ -322,5 +322,6 @@ contente de les montrer.
   leur travail.
 - Pour un projet plus grand, `rythme new NOM` crée un dossier avec `src/`,
   `tests/` et `rythme.toml` ; `rythme test` seul lance alors tous les tests
-  du projet, et `rythme add` ajoute un paquet de
-  l'[index des paquets](reference.fr.md#711-lindex-des-paquets).
+  du projet, et `rythme install` installe les
+  [paquets](reference.fr.md#77-projets-et-paquets) de `rythme.toml`, depuis git
+  ou depuis un dossier.

@@ -215,8 +215,8 @@ cargo install --path .       # or install it in your PATH
 | `rythme fmt --check .`      | list the files to format, without changing them (for CI) |
 | `rythme doc hello.ry`       | its documentation from the `##` comments, in Markdown (`--html`: one web page) |
 | `rythme new hello`          | a new project: `rythme.toml`, `src/`, `tests/`; then `rythme run`, `rythme test`... without a file |
-| `rythme install`            | download the dependencies of `rythme.toml` (the registry, git or folders), and write `rythme.lock` |
-| `rythme search vectors`     | find packages on the [registry](docs/reference.md#711-packages-and-the-registry); `rythme add mathlib` adds one to the project, `rythme update` takes the newest versions, `rythme login` then `rythme publish` shares yours |
+| `rythme install`            | download the dependencies of `rythme.toml` (git, folders or a registry), and write `rythme.lock` |
+| `rythme search vectors`     | find packages on a [registry](docs/reference.md#711-packages-and-the-registry) that you choose (there is no public one for now); `rythme add mathlib` adds one to the project, `rythme update` takes the newest versions, `rythme login` then `rythme publish` shares yours |
 | `rythme build hello.ry`     | one executable that runs the program on a computer without Rythme (`--for windows-x86_64`: for another system; [manual](docs/reference.md#712-one-program-to-give-away-rythme-build)) |
 | `rythme help [topic]`       | help on a topic or a function                  |
 | `rythme help --all`         | every command and every topic (`rythme help` alone: the short help) |
@@ -429,27 +429,17 @@ library gives the value it shows and that every sample of the
 200 tests of the language, the library, the checker, the messages, the
 formatter, the language server and the commands, fuzzing included.
 
-## Deploy the website on Heroku
+## Deploy the website
 
-[![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/maxlestage/Rythme)
+The website is on [GitHub Pages](https://maxlestage.github.io/Rythme/): the
+[`Website`](.github/workflows/pages.yml) workflow publishes every push to
+`master`. To run it on your own host, with Docker ([`Dockerfile`](Dockerfile)):
 
-1. Tap the button (it works from a phone), choose an app name, tap **Deploy
-   app**. Heroku reads [`app.json`](app.json) and builds the playground (the
-   interpreter in WebAssembly) and the server with the
-   [emk/rust buildpack](https://elements.heroku.com/buildpacks/emk/heroku-buildpack-rust)
-   ([`RustConfig`](RustConfig), [`heroku-build.sh`](heroku-build.sh),
-   [`Procfile`](Procfile)). The first build takes a few minutes.
-2. To deploy every merge into `master`: in GitHub, *Settings → Secrets and
-   variables → Actions*, add the secret `HEROKU_API_KEY` (Heroku → *Account
-   settings* → *API Key*) and the variable `HEROKU_APP_NAME`. The
-   [`Deploy to Heroku`](.github/workflows/heroku.yml) workflow does the rest,
-   and creates the app if it does not exist.
+```sh
+docker build -t rythme-site . && docker run --rm -p 8080:8080 rythme-site
+```
 
-Command line: `heroku create --stack heroku-26 --buildpack emk/rust`, then
-`git push heroku master`. With Docker instead: `heroku create --stack container`
-([`heroku.yml`](heroku.yml), [`Dockerfile`](Dockerfile)), or on any host,
-`docker build -t rythme-site . && docker run --rm -p 8080:8080 rythme-site`.
-Details in [`site/README.md`](site/README.md#heroku).
+Details in [`site/README.md`](site/README.md#deploy).
 
 ## Status
 
@@ -485,7 +475,8 @@ messages in eight languages. What it contains is in
   folders from their `##` comments (see `rythme help doc`), `rythme new` and
   `rythme install` make projects with dependencies (see `rythme help
   projects`), `rythme search`, `add` and `publish` find and share packages
-  through the registry of packages (see `rythme help packages`), and the language server (`rythme lsp`) brings errors and
+  through a registry that you choose, as there is no public one for now (see
+  `rythme help packages`), and the language server (`rythme lsp`) brings errors and
   documentation inside every editor (see `rythme help editors`). The web
   playground runs the interpreter compiled to WebAssembly.
 - **Languages.** Messages exist in English, French, Spanish, German,

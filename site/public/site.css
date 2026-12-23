@@ -871,10 +871,25 @@ select {
 }
 .foot__brand { display: grid; gap: 6px; }
 .foot__brand p { color: var(--ink-soft); font-size: 15px; max-width: 40ch; }
-.foot__links, .foot__meta { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
-.foot__links a, .foot__meta a { color: var(--ink-soft); text-decoration: none; min-height: 44px; min-width: 44px; justify-content: center; display: inline-flex; align-items: center; font-size: 15px; }
-.foot__links a:hover, .foot__meta a:hover { color: var(--accent); }
-.foot__meta { font-size: 14px; }
+.foot__cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; border-top: 1px solid var(--rule); padding-top: 24px; }
+.foot__col h2 { font: 600 13px/1.4 var(--mono); letter-spacing: 0.04em; color: var(--ink); margin: 0 0 6px; }
+.foot__col ul { list-style: none; margin: 0; padding: 0; }
+.foot__col a, .foot__meta a { color: var(--ink-soft); text-decoration: none; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; padding: 3px 0; font-size: 15px; line-height: 1.35; }
+.foot__col a:hover, .foot__meta a:hover { color: var(--accent); }
+/* The pages of the site, ten of them, take the width of a phone in two columns; so do
+   the legal links, the last ones. */
+.foot__col:first-child, .foot__col:last-child { grid-column: 1 / -1; }
+.foot__col:first-child ul, .foot__col:last-child ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+.foot__meta { border-top: 1px solid var(--rule); padding-top: 12px; font-size: 14px; }
+.foot__meta .lang__link { justify-content: center; }
+.foot__app { align-self: start; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); color: var(--ink-soft); font-size: 15px; }
+.foot__app summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; cursor: pointer; color: var(--ink); font-weight: 600; list-style: none; }
+.foot__app summary::-webkit-details-marker { display: none; }
+.foot__app summary::after { content: "+"; margin-left: auto; font: 600 18px/1 var(--mono); color: var(--accent); }
+.foot__app[open] summary::after { content: "−"; }
+.foot__app ul { margin: 0; padding: 0 16px 16px 34px; display: grid; gap: 8px; line-height: 1.55; }
+.foot__app strong { color: var(--ink); }
+@media (display-mode: standalone) { .foot__app { display: none; } }
 .foot__legal { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; color: var(--ink-soft); font-size: 14px; }
 .foot__notes { display: grid; gap: 14px; min-width: 0; max-width: 68ch; }
 .foot__legal p { margin: 0; }
@@ -886,9 +901,12 @@ select {
 .foot__author { display: flex; align-items: center; gap: 14px; color: var(--ink); font-size: 15px; font-weight: 600; }
 .foot__author::before { content: ""; flex: none; width: 32px; height: 3px; background: var(--accent); }
 @media (min-width: 860px) {
-  .foot__inner { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-  .foot__meta { grid-column: 1 / -1; border-top: 1px solid var(--rule); padding-top: 16px; }
-  .foot__meta .lang { margin-left: auto; }
+  .foot__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: start; }
+  .foot__cols { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .foot__col:first-child, .foot__col:last-child { grid-column: auto; }
+  .foot__col:last-child ul { display: block; }
+  .foot__col a { min-height: 34px; }
+  .foot__meta { grid-column: 1 / -1; }
   .foot__legal { grid-column: 1 / -1; }
 }
 

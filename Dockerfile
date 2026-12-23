@@ -1,7 +1,6 @@
 # The website of Rythme (site/, a Paquets app): its server, and its browser side in
-# Rust compiled to WebAssembly (with the interpreter for the playground). Heroku builds
-# it with the emk/rust buildpack (RustConfig, Procfile); this image is the other way:
-# the container stack (heroku.yml), or any Docker host.
+# Rust compiled to WebAssembly (with the interpreter for the playground), for any Docker
+# host.
 #
 #   docker build -t rythme-site . && docker run --rm -p 8080:8080 rythme-site
 
@@ -25,7 +24,7 @@ WORKDIR /app
 COPY --from=build /server /usr/local/bin/rythme-site
 COPY --from=build /src/site/public ./public
 USER rythme
-# Heroku sets PORT at startup; 8080 elsewhere.
+# The host may set another PORT at startup.
 ENV PORT=8080
 EXPOSE 8080
 CMD ["rythme-site"]

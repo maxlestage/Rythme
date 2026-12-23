@@ -6,6 +6,7 @@ use std::io;
 use std::sync::Arc;
 
 use paquets::prelude::*;
+use paquets::securite::ClientIpSource;
 use paquets::securite::prelude::{BodyLimit, Quota, RateLimit};
 
 use crate::accounts::Accounts;
@@ -39,12 +40,13 @@ impl Registry {
         if let Some(url) = &self.site_url {
             return url.clone();
         }
-        let header = |name: &str| req.header(name).map(|v| v.split(',').next().unwrap_or("").trim().to_owned());
-        let host = header("x-forwarded-host").or_else(|| header("host")).unwrap_or_default();
+        let first = |name: &str| req.header(name).map(|v| v.split(',').next().unwrap_or("").trim().to_owned());
+        let forwarded = |name: &str| if behind_proxy() { first(name) } else { None };
+        let host = forwarded("x-forwarded-host").or_else(|| first("host")).unwrap_or_default();
         if host.is_empty() || !host.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':')) {
             return "http://localhost:3000".into();
         }
-        let https = header("x-forwarded-proto").as_deref() == Some("https") || req.secure();
+        let https = forwarded("x-forwarded-proto").as_deref() == Some("https") || req.secure();
         format!("{}://{host}", if https { "https" } else { "http" })
     }
 }
@@ -54,15 +56,21 @@ pub fn registry(req: &Request) -> &'static Registry {
     req.state::<Registry>()
 }
 
-/// Is the request made over HTTPS (Heroku says it in `X-Forwarded-Proto`)?
-pub fn secure(req: &Request) -> bool {
-    req.secure() || (std::env::var_os("DYNO").is_some() && req.header("x-forwarded-proto") == Some("https"))
+/// Is the registry behind a proxy (`BEHIND_PROXY=1`)? Only then are the headers
+/// `X-Forwarded-*` trusted: anybody can send them.
+fn behind_proxy() -> bool {
+    std::env::var("BEHIND_PROXY").is_ok_and(|v| v.trim() == "1")
 }
 
-/// The address of the visitor: on Heroku, the last one of `X-Forwarded-For`, which its
-/// router adds (the connection itself comes from the router).
+/// Is the request made over HTTPS (a proxy says it in `X-Forwarded-Proto`)?
+pub fn secure(req: &Request) -> bool {
+    req.secure() || (behind_proxy() && req.header("x-forwarded-proto") == Some("https"))
+}
+
+/// The address of the visitor: behind a proxy, the last one of `X-Forwarded-For`, which
+/// the proxy adds (the connection itself comes from the proxy).
 pub fn client_ip(req: &Request) -> Option<std::net::IpAddr> {
-    if std::env::var_os("DYNO").is_some()
+    if behind_proxy()
         && let Some(ip) = req.header("x-forwarded-for").and_then(|v| v.rsplit(',').next()).and_then(|ip| ip.trim().parse().ok())
     {
         return Some(ip);
@@ -83,7 +91,13 @@ fn shield() -> paquets::securite::Shield {
         // every passkey request of the pages.
         .route_methods("/fr/", writes.clone(), Quota::per_minute(20).burst(20))
         .route_methods("/en/", writes, Quota::per_minute(20).burst(20));
-    paquets::shield().guard(BodyLimit::new(64 * 1024).route("/api/v1/packages/", (MAX_ARCHIVE + 1) as u64)).guard(rate).build()
+    // The visitor of each rate limit, as `client_ip` finds it.
+    let visitor = if behind_proxy() { ClientIpSource::XForwardedFor { trusted_hops: 0 } } else { ClientIpSource::Peer };
+    paquets::shield()
+        .client_ip(visitor)
+        .guard(BodyLimit::new(64 * 1024).route("/api/v1/packages/", (MAX_ARCHIVE + 1) as u64))
+        .guard(rate)
+        .build()
 }
 
 /// The application, ready to run or to test.
@@ -177,7 +191,7 @@ pub fn store_from_env() -> io::Result<Arc<dyn Store>> {
             Ok(Arc::new(store))
         }
         None => {
-            if std::env::var_os("DYNO").is_some() {
+            if behind_proxy() {
                 eprintln!("rythme-registry: NUAGE_URL is not set: the data is kept in memory and lost at each restart");
             }
             Ok(Arc::new(MemoryStore::new()))
@@ -185,7 +199,7 @@ pub fn store_from_env() -> io::Result<Arc<dyn Store>> {
     }
 }
 
-/// `cargo run`: the server, on `PORT` (Heroku) or 3000.
+/// `cargo run`: the server, on `PORT`, or 3000.
 pub fn run() -> io::Result<()> {
     let store = store_from_env()?;
     // The tables, before the first request.

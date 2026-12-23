@@ -25,7 +25,7 @@ use crate::diagnostic::Diagnostic;
 use crate::driver::join_use;
 use crate::index;
 use crate::io::out_line;
-use crate::manifest::{self, Dep, IndexLock, Locked, Manifest, Rev, Source, LOCK, MANIFEST};
+use crate::manifest::{self, Dep, IndexLock, Locked, Manifest, RegistryLock, Rev, Source, LOCK, MANIFEST};
 use crate::registry::{self, Place, Registry};
 use crate::semver::Version;
 use crate::source::Span;
@@ -814,12 +814,19 @@ struct LazyIndex {
     /// The `registry` and the `index` of the `rythme.toml` of the project, and its folder.
     setting: (Option<String>, Option<String>, PathBuf),
     place: Option<Place>,
+    /// The registry of `rythme.lock` for the last dependency, when nothing is chosen.
+    locked: Option<Place>,
 }
 
 impl LazyIndex {
-    fn get(&mut self) -> Result<&mut Place, Box<Diagnostic>> {
+    /// `locked`: the registry that `rythme.lock` names for the dependency,
+    /// used when the project and the variables choose nothing.
+    fn get(&mut self, locked: Option<&str>) -> Result<&mut Place, Box<Diagnostic>> {
         if self.place.is_none() {
             let (registry, index, dir) = &self.setting;
+            if let Some(url) = locked.filter(|_| registry::is_none_chosen(registry.as_deref(), index.as_deref())) {
+                return Ok(self.locked.insert(Place::Registry(Registry::locked(url))));
+            }
             self.place = Some(registry::place_for(registry.as_deref(), index.as_deref().map(|s| (s, dir.as_path())))?);
         }
         Ok(self.place.as_mut().expect("just made"))
@@ -872,6 +879,16 @@ fn pin(
     })
 }
 
+/// What `rythme.lock` says of a dependency from a registry (from this one,
+/// `url`, when it is given), while its version is in the range.
+fn locked_registry<'a>(name: &str, range: &crate::semver::Range, lock: &'a [Locked], url: Option<&str>) -> Option<&'a RegistryLock> {
+    lock.iter()
+        .filter(|l| l.name == name)
+        .filter_map(|l| l.from_registry.as_ref())
+        .filter(|r| url.is_none_or(|u| r.registry == u))
+        .find(|r| Version::parse(&r.version).is_some_and(|v| range.matches(&v)))
+}
+
 /// The version of a dependency from the registry to install, and the
 /// checksum of its archive: the one of `rythme.lock` while it is in the range
 /// (unless `update`; even withdrawn), else the newest one of the registry in
@@ -883,13 +900,8 @@ fn pin_registry(
     reg: &Registry,
     update: bool,
 ) -> Result<(String, String, bool), Box<Diagnostic>> {
-    let kept = lock.iter().filter(|_| !update).find_map(|l| {
-        let r = l.from_registry.as_ref().filter(|r| l.name == name && r.registry == reg.url)?;
-        Version::parse(&r.version).filter(|v| range.matches(v))?;
-        Some((r.version.clone(), r.checksum.clone(), true))
-    });
-    if let Some(p) = kept {
-        return Ok(p);
+    if let Some(r) = locked_registry(name, range, lock, Some(&reg.url)).filter(|_| !update) {
+        return Ok((r.version.clone(), r.checksum.clone(), true));
     }
     let entry = reg.find(name)?;
     let Some(release) = index::choose(&entry, range) else { return Err(index::no_version(&entry, range, Some(&reg.url))) };
@@ -914,7 +926,7 @@ pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagno
         out_line(&t!("Installing the dependencies of `{name}`", "Installation des dépendances de `{name}`"));
     }
     let updating = |n: &str| update.is_some_and(|names| names.is_empty() || names.iter().any(|u| u == n));
-    let mut index = LazyIndex { setting: (m.registry.clone(), m.index.clone(), m.dir.clone()), place: None };
+    let mut index = LazyIndex { setting: (m.registry.clone(), m.index.clone(), m.dir.clone()), place: None, locked: None };
     let mut queue: Vec<(Manifest, usize)> = Vec::new();
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let mut locked: Vec<Locked> = Vec::new();
@@ -927,7 +939,10 @@ pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagno
         let mut from_index = None;
         let mut from_registry = None;
         let (dir, line) = match &dep.source {
-            Source::Index(range) => match index.get().map_err(|d| at_dep(d, dep.span))? {
+            Source::Index(range) => match index
+                .get(locked_registry(&dep_name, range, &lock, None).filter(|_| !updating(&dep_name)).map(|r| r.registry.as_str()))
+                .map_err(|d| at_dep(d, dep.span))?
+            {
                 Place::Registry(reg) => {
                     let (version, checksum, locked_there) =
                         pin_registry(&dep_name, range, &lock, reg, updating(&dep_name)).map_err(|d| at_dep(d, dep.span))?;

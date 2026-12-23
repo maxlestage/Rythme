@@ -118,9 +118,9 @@ pub const ZH: Sections = Sections {
     fn_all: "全部内置函数",
 
     pkg_title: "包",
-    pkg_lead: "在注册表上查找包，用版本范围添加它们，并用一条命令发布你自己的包。",
+    pkg_lead: "包来自 git、文件夹或你选择的注册表：用版本范围添加它们，并用一条命令发布你自己的包。",
     pkg_find_title: "查找和添加",
-    pkg_find_lead: "注册表是一个服务器，每个包一个页面。Rythme 通过 https 访问它，并保存下载的内容。",
+    pkg_find_lead: "目前没有公共注册表：这些命令使用你选择的注册表，方法见下文。注册表是一个服务器，每个包一个页面。Rythme 通过 https 访问它，并保存下载的内容。",
     pkg_find: [
         "名字、描述或关键字包含这些词的包，最新的在前",
         "一个包的描述、仓库、许可证、所有者和版本，以及它的页面",
@@ -152,13 +152,13 @@ pub const ZH: Sections = Sections {
         item("撤回一个版本", "rythme yank 撤回一个版本：它不会再被选中，但含有它的 rythme.lock 仍会安装它。--undo 恢复它。"),
     ],
     pkg_source_title: "使用哪个来源",
-    pkg_source_lead: "按以下顺序：rythme.toml 中的 registry、rythme.toml 中的 index、RYTHME_REGISTRY、RYTHME_INDEX，否则使用默认注册表。",
+    pkg_source_lead: "对于带版本的依赖，按以下顺序：rythme.toml 中的 registry、rythme.toml 中的 index、RYTHME_REGISTRY、RYTHME_INDEX。没有默认注册表：没有注册表时，依赖来自 git 或文件夹。",
     pkg_source: [
-        "另一个注册表，用于这个项目",
+        "一个注册表，用于这个项目",
         "像以前一样的 git 或文件夹包索引：文件夹适合学校或团队",
-        "另一个注册表，用于所有项目",
+        "一个注册表，用于所有项目",
         "一个包索引，用于所有项目",
-        "默认注册表：每个包一个页面，以及账户和它们的 API 令牌",
+        "没有注册表时：来自文件夹的依赖，或像上面的 rythme.toml 那样来自 git",
     ],
     pkg_safety_title: "安全",
     pkg_safety: [

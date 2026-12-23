@@ -320,5 +320,6 @@ Programm und seine Ausgabe oder seine Fehler, bereit für einen Chat.
   es (oder `rythme fmt --check .`) vor der Abgabe ausführen.
 - Für ein größeres Projekt erzeugt `rythme new NAME` einen Ordner mit
   `src/`, `tests/` und `rythme.toml`; `rythme test` allein führt dann alle
-  Tests des Projekts aus, und `rythme add` holt ein Paket aus dem
-  [Paketindex](reference.md#711-the-package-index) (auf Englisch).
+  Tests des Projekts aus, und `rythme install` holt die
+  [Pakete](reference.md#77-projects-and-packages) aus `rythme.toml`, aus git oder aus einem
+  Ordner (auf Englisch).

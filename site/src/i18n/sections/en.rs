@@ -124,9 +124,9 @@ pub const EN: Sections = Sections {
     fn_all: "All the built-in functions",
 
     pkg_title: "Packages",
-    pkg_lead: "Find packages on the registry, add them with a range of versions, and publish yours with one command.",
+    pkg_lead: "Packages come from git, a folder, or a registry that you choose: add them with a range of versions, and publish yours with one command.",
     pkg_find_title: "Find and add",
-    pkg_find_lead: "The registry is a server with a page for each package. Rythme asks it over https and keeps what it downloads.",
+    pkg_find_lead: "There is no public registry for now: these commands use the one that you choose, as shown below. A registry is a server with a page for each package. Rythme asks it over https and keeps what it downloads.",
     pkg_find: [
         "the packages whose name, description or keywords hold the words, the newest first",
         "the description, repository, license, owners and versions of a package, and its page",
@@ -167,13 +167,13 @@ pub const EN: Sections = Sections {
         ),
     ],
     pkg_source_title: "Which source",
-    pkg_source_lead: "In this order: registry in rythme.toml, index in rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX, otherwise the default registry.",
+    pkg_source_lead: "For a dependency with a version, in this order: registry in rythme.toml, index in rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX. There is no default registry: without one, a dependency comes from git or a folder.",
     pkg_source: [
-        "another registry, for this project",
+        "a registry, for this project",
         "a package index of git or a folder, as before: a folder suits a school or a team",
-        "another registry, for every project",
+        "a registry, for every project",
         "a package index, for every project",
-        "the default registry: a page for each package, and the accounts with their API tokens",
+        "without a registry: a dependency from a folder, or from git as in the rythme.toml above",
     ],
     pkg_safety_title: "Safety",
     pkg_safety: [

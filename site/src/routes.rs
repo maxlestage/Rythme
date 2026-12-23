@@ -53,6 +53,8 @@ pub enum Page {
     Work,
     /// The exercises of `rythme exercise`, by level.
     Exercises,
+    /// Legal notice and privacy: linked from the footer, not in the navigation.
+    Legal,
     /// The page of one built-in function (`/{lang}/reference/map/`), like MDN's:
     /// under the reference, not in the navigation.
     Function(&'static str),
@@ -62,8 +64,8 @@ pub enum Page {
 }
 
 impl Page {
-    /// Every page that has an address, in the order of the navigation.
-    pub const ALL: [Page; 11] = [
+    /// Every page that has an address, in the order of the navigation, then the legal page.
+    pub const ALL: [Page; 12] = [
         Page::Home,
         Page::Learn,
         Page::Examples,
@@ -75,6 +77,7 @@ impl Page {
         Page::Packages,
         Page::Work,
         Page::Exercises,
+        Page::Legal,
     ];
     /// The pages that have an address but are not in the navigation nor the sitemap.
     pub const EXTRA: [Page; 1] = [Page::Offline];
@@ -93,6 +96,7 @@ impl Page {
             Page::Packages => "packages",
             Page::Work => "work",
             Page::Exercises => "exercises",
+            Page::Legal => "legal",
             Page::Offline => "offline",
             Page::NotFound => "404",
         }
@@ -112,9 +116,10 @@ impl Page {
         rythme::builtins::BUILTINS.iter().find(|b| b.name == name).map(|b| Page::Function(b.name))
     }
 
-    /// The pages that also exist as Markdown (`index.md`): those with content to read.
+    /// The pages that also exist as Markdown (`index.md`): those with content to read
+    /// about the language.
     pub fn has_markdown(self) -> bool {
-        !matches!(self, Page::Playground | Page::Offline | Page::NotFound)
+        !matches!(self, Page::Playground | Page::Legal | Page::Offline | Page::NotFound)
     }
 }
 

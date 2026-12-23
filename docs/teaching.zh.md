@@ -179,4 +179,4 @@ fib(4)
 - `rythme help builtins` 按类别列出所有内置函数，每个命令都支持 `--help`（`rythme test --help`）。`rythme completions bash`（或 `zsh`、`fish`、`powershell`）可以在终端中补全命令。
 - 安装 [VS Code 扩展](../editors/vscode)：语法着色、代码片段、输入时显示的问题及其快速修复、鼠标悬停时的文档，以及调试器。其他编辑器也可以使用语言服务器（[`editors/README.md`](../editors/README.md)，英文）。
 - `rythme fmt` 让所有文件都使用相同的格式：学生可以在交作业之前运行它（或 `rythme fmt --check .`）。
-- 对于更大的项目，`rythme new NAME` 会创建一个包含 `src/`、`tests/` 和 `rythme.toml` 的文件夹；这时单独运行 `rythme test` 就会运行项目的所有测试，`rythme add` 可以从[包索引](reference.md#711-the-package-index)（英文）中添加一个包。
+- 对于更大的项目，`rythme new NAME` 会创建一个包含 `src/`、`tests/` 和 `rythme.toml` 的文件夹；这时单独运行 `rythme test` 就会运行项目的所有测试，`rythme install` 会从 git 或文件夹安装 `rythme.toml` 中写的[包](reference.md#77-projects-and-packages)（英文）。

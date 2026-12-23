@@ -3778,7 +3778,7 @@ rythme.toml describes the project:
   plot = { version = "^1.2.0" }
 
 A dependency comes from git, at a `tag` or a `commit`, from a folder, or
-from the registry (a range of versions: `rythme help packages`).
+from a registry (a range of versions: `rythme help packages`).
 `rythme install` downloads them and writes rythme.lock, the exact commit
 or version of each one: keep it with the project, so that everyone gets the
 same code. Then:
@@ -5261,6 +5261,8 @@ The `rythme.toml` of the project (or the `rythme.lock` written by
 `rythme install`) cannot be read, a dependency is not installed,
 `rythme install` cannot download one, or the package index (`rythme
 search`, `add`, `publish`) cannot be read or does not have what was asked.
+There is no public registry for now: a dependency with a `version` needs a
+registry or an index that you choose.
 A `rythme.toml` looks like this:
 
   name = "hello"                 # a Rythme name in lower case
@@ -5270,7 +5272,7 @@ A `rythme.toml` looks like this:
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
-  geometry = { version = "^1.2.0" }   # from the package index
+  geometry = { version = "^1.2.0" }   # from a registry
 
 Every value is a text, in quotes. A dependency from git needs a fixed
 version, a `tag` or a `commit`, and the program `git`
@@ -5282,8 +5284,9 @@ and `rythme help packages`."#,
 プロジェクトの `rythme.toml`（または `rythme install` が書いた `rythme.lock`）
 を読めないか、依存関係がインストールされていないか、`rythme install` が
 それをダウンロードできないか、パッケージインデックス（`rythme search`、`add`、
-`publish`）を読めない、または求めたものがありません。`rythme.toml` は
-次のような形です：
+`publish`）を読めない、または求めたものがありません。今のところ公開レジストリは
+ありません。`version` を指定した依存関係には、自分で選んだレジストリか
+インデックスが必要です。`rythme.toml` は次のような形です：
 
   name = "hello"                 # 小文字の Rythme の名前
   version = "0.1.0"              # 3 つの数
@@ -5292,7 +5295,7 @@ and `rythme help packages`."#,
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
   tools = { path = "../tools" }
-  geometry = { version = "^1.2.0" }   # パッケージインデックスから
+  geometry = { version = "^1.2.0" }   # レジストリから
 
 値はすべて引用符で囲んだテキストです。git からの依存関係には、固定の
 バージョン（`tag` か `commit`）とプログラム `git`（https://git-scm.com）が
@@ -10784,6 +10787,10 @@ knn、naive_bayes、markov、tictactoe、pathfinding、genetic。練習問題 31
         ("`{a}` is not an address that Rythme accepts: no spaces, and no `-` at the start", "`{a}` は Rythme が受け付けるアドレスではない：空白なし、先頭に `-` なし"),
         ("Rythme downloads packages only with `https://`, `ssh://` or from this computer (`file://`), not with `{other}`", "Rythme がパッケージをダウンロードするのは `https://`、`ssh://`、このコンピューター（`file://`）からだけ（`{other}` は不可）"),
         ("`{a}` is not the address of a repository: write `https://...`, `ssh://...` or `file://...`", "`{a}` はリポジトリのアドレスではない：`https://...`、`ssh://...`、`file://...` のどれかを書く"),
+        ("there is no public registry of packages for now", "今のところ、パッケージの公開レジストリはない"),
+        ("neither `rythme.toml` nor the variable RYTHME_REGISTRY chooses a registry", "`rythme.toml` も環境変数 RYTHME_REGISTRY もレジストリを選んでいない"),
+        ("without a registry, a package comes from git or from a folder, in `rythme.toml`:\n[dependencies]\nmathlib = {{ git = \"https://github.com/someone/mathlib\", tag = \"v1.0.0\" }}\ntools = {{ path = \"../tools\" }}", "レジストリがなくても、パッケージは git かフォルダーから使える。`rythme.toml` に：\n[dependencies]\nmathlib = {{ git = \"https://github.com/someone/mathlib\", tag = \"v1.0.0\" }}\ntools = {{ path = \"../tools\" }}"),
+        ("to use a registry, write `registry = \"https://packages.example.org\"` at the top of `rythme.toml`, with its address, or set the variable RYTHME_REGISTRY (see `rythme help packages`)", "レジストリを使うには、`rythme.toml` の先頭にそのアドレスを `registry = \"https://packages.example.org\"` のように書くか、環境変数 RYTHME_REGISTRY を設定する（`rythme help packages` を参照）"),
         ("set by `index` in `rythme.toml`", "`rythme.toml` の `index` で設定"),
         ("set by the variable RYTHME_INDEX", "環境変数 RYTHME_INDEX で設定"),
         ("`{url}` is not a package index: it has no folder `packages`", "`{url}` はパッケージインデックスではない：フォルダー `packages` がない"),
@@ -11697,6 +11704,15 @@ found:    {found}"#,
         (
             r#"PACKAGES AND THE REGISTRY
 
+There is no public registry for now: a package comes from git or from a
+folder (`rythme help projects`), or from a registry that you choose, with
+`registry = "https://packages.example.org"` in rythme.toml or the variable
+RYTHME_REGISTRY. Accounts and their API tokens are made on its pages. A
+package index of git or a folder, as before: `index = "..."` in rythme.toml,
+or RYTHME_INDEX.
+
+With a registry chosen:
+
   rythme search vectors      # the packages whose name, description or keywords say it
   rythme info mathlib        # its description, license, owners, versions
   rythme add mathlib         # adds `mathlib = { version = "^1.2.0" }` to rythme.toml,
@@ -11718,11 +11734,6 @@ A dependency from the registry gives a range of versions:
 and `rythme update` the newest one; a withdrawn version is never chosen,
 but a project whose rythme.lock has it still installs it.
 
-The registry is https://rythme-paquets.onrender.com, where
-accounts and their API tokens are made. Another one: `registry = "..."`
-in rythme.toml, or the variable RYTHME_REGISTRY. A package index of git or a
-folder, as before: `index = "..."` in rythme.toml, or RYTHME_INDEX.
-
 Safety: names are Rythme names (no `/`, no `..`), the registry is reached
 with https, each archive must have the checksum of the registry (and of
 rythme.lock), its files must stay in their folder, and nothing of a package
@@ -11735,6 +11746,15 @@ you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
 rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
 version never changes."#,
             r#"パッケージとレジストリ
+
+今のところ公開レジストリはありません。パッケージは git かフォルダーから
+（`rythme help projects`）、または自分で選んだレジストリから入れます：
+rythme.toml に `registry = "https://packages.example.org"`、または環境変数
+RYTHME_REGISTRY。アカウントとその API トークンはそのレジストリのページで
+作ります。これまでどおり git のパッケージインデックスかフォルダーを使うには：
+rythme.toml に `index = "..."`、または RYTHME_INDEX。
+
+レジストリを選んだら：
 
   rythme search vectors      # 名前、説明、キーワードにその語があるパッケージ
   rythme info mathlib        # その説明、ライセンス、所有者、バージョン
@@ -11757,12 +11777,6 @@ version never changes."#,
 `rythme update` は最新のものを使います。取り下げたバージョンは決して
 選ばれませんが、rythme.lock にそれがあるプロジェクトは引き続き
 インストールします。
-
-レジストリは https://rythme-paquets.onrender.com で、
-アカウントとその API トークンはそこで作ります。別のレジストリ：
-rythme.toml に `registry = "..."`、または環境変数 RYTHME_REGISTRY。
-これまでどおり git のパッケージインデックスかフォルダーを使うには：
-rythme.toml に `index = "..."`、または RYTHME_INDEX。
 
 安全性：名前は Rythme の名前（`/` も `..` もなし）、レジストリには https で
 接続し、各アーカイブはレジストリ（と rythme.lock）のチェックサムと一致し、

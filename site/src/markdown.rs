@@ -13,7 +13,7 @@ use crate::routes::{Page, Route, base, link};
 use crate::sections;
 
 /// The Markdown of a page; `None` for the pages without one (the playground, the
-/// offline page).
+/// legal page, the offline page).
 pub fn render(ctx: &Ctx) -> Option<String> {
     let body = match ctx.route.page {
         Page::Home => home(ctx),
@@ -447,7 +447,7 @@ fn packages(ctx: &Ctx) -> String {
     out.push_str(&format!(
         "- {}\n- {}\n\n",
         md_link("docs/reference.md §7.11", sections::MANUAL_PACKAGES),
-        md_link(sections::REGISTRY.trim_start_matches("https://"), sections::REGISTRY)
+        md_link("registry/", sections::REGISTRY_CODE)
     ));
     heading(&mut out, x.pkg_source_title, x.pkg_source_lead);
     command_list(&mut out, sections::SOURCES.iter().copied().zip(x.pkg_source));

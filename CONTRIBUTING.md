@@ -295,8 +295,7 @@ What the tag starts:
   `VSCE_PAT`, publishes it on the Visual Studio Marketplace (a version
   already there is skipped).
 - The website is not tied to tags: [`pages.yml`](.github/workflows/pages.yml)
-  and [`heroku.yml`](.github/workflows/heroku.yml) publish every push to
-  `master`.
+  publishes every push to `master`.
 
 Rythme is published nowhere else: no Homebrew, winget or crates.io
 ([`packaging/README.md`](packaging/README.md)).

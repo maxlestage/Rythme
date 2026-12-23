@@ -58,6 +58,7 @@ async fn the_page_of_a_package() {
         assert_eq!(res.status(), 200);
         let html = res.text();
         assert!(html.contains("rythme add mathlib"), "{html}");
+        assert!(html.contains("registry = ") && html.contains("RYTHME_REGISTRY"), "the address of this registry: {html}");
         assert!(html.contains("<h2>Mathlib</h2>"), "the README, rendered: {html}");
         assert!(html.contains("<strong>Rythme</strong>"));
         assert!(!html.contains("<script>alert"), "raw HTML is escaped");
@@ -267,8 +268,9 @@ async fn a_share_card_and_a_full_footer() {
     ] {
         assert!(home.contains(text), "{text}");
     }
-    // The website of Rythme is on GitHub Pages; the one on Render is closed.
-    assert!(home.contains("https://maxlestage.github.io/Rythme/fr/reference/") && !home.contains("rythme-vy05"));
+    // The website of Rythme is on GitHub Pages, and every link to its manual goes there.
+    let manual = home.matches("https://maxlestage.github.io/Rythme/fr/reference/").count();
+    assert!(manual > 0 && manual == home.matches("/fr/reference/").count(), "{home}");
     let en = client.get("/en/publish").await.text();
     assert!(en.contains("Registry") && en.contains("Install Rythme") && en.contains(r#"href="/fr/publish""#));
 }

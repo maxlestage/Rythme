@@ -313,5 +313,6 @@ mostra.
   rodá-lo (ou `rythme fmt --check .`) antes de entregar o trabalho.
 - Para um projeto maior, `rythme new NOME` cria uma pasta com `src/`,
   `tests/` e `rythme.toml`; `rythme test` sozinho roda então todos os
-  testes do projeto, e `rythme add` traz um pacote do
-  [índice de pacotes](reference.md#711-the-package-index) (em inglês).
+  testes do projeto, e `rythme install` instala os
+  [pacotes](reference.md#77-projects-and-packages) do `rythme.toml`, do git ou de uma pasta
+  (em inglês).

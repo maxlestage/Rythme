@@ -124,9 +124,9 @@ pub const IT: Sections = Sections {
     fn_all: "Tutte le funzioni integrate",
 
     pkg_title: "Pacchetti",
-    pkg_lead: "Trova pacchetti sul registro, aggiungili con un intervallo di versioni e pubblica i tuoi con un solo comando.",
+    pkg_lead: "I pacchetti vengono da git, da una cartella o da un registro che scegli tu: aggiungili con un intervallo di versioni e pubblica con un comando.",
     pkg_find_title: "Trovare e aggiungere",
-    pkg_find_lead: "Il registro è un server con una pagina per pacchetto. Rythme lo interroga via https e tiene ciò che scarica.",
+    pkg_find_lead: "Per ora non c'è un registro pubblico: questi comandi usano quello che scegli tu, come mostrato più sotto. Un registro è un server con una pagina per pacchetto. Rythme lo interroga via https e tiene ciò che scarica.",
     pkg_find: [
         "i pacchetti il cui nome, descrizione o parole chiave contengono le parole, i più recenti prima",
         "la descrizione, il repository, la licenza, i proprietari e le versioni di un pacchetto, e la sua pagina",
@@ -167,13 +167,13 @@ pub const IT: Sections = Sections {
         ),
     ],
     pkg_source_title: "Quale fonte",
-    pkg_source_lead: "In quest'ordine: registry in rythme.toml, index in rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX, altrimenti il registro predefinito.",
+    pkg_source_lead: "Per una dipendenza con una versione, in quest'ordine: registry in rythme.toml, index in rythme.toml, RYTHME_REGISTRY, RYTHME_INDEX. Non c'è un registro predefinito: senza registro, una dipendenza viene da git o da una cartella.",
     pkg_source: [
-        "un altro registro, per questo progetto",
+        "un registro, per questo progetto",
         "un indice dei pacchetti da git o una cartella, come prima: una cartella va bene per una scuola o un team",
-        "un altro registro, per tutti i progetti",
+        "un registro, per tutti i progetti",
         "un indice dei pacchetti, per tutti i progetti",
-        "il registro predefinito: una pagina per pacchetto, e gli account con i loro token API",
+        "senza registro: una dipendenza da una cartella, o da git come nel rythme.toml qui sopra",
     ],
     pkg_safety_title: "Sicurezza",
     pkg_safety: [

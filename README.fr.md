@@ -227,8 +227,8 @@ cargo install --path .       # ou l'installer dans le PATH
 | `rythme explain E003`       | expliquer un code d'erreur                          |
 | `rythme learn`              | un cours en 14 petites leçons, corrigées aussitôt   |
 | `rythme new bonjour`        | un nouveau projet : `rythme.toml`, `src/`, `tests/` ; puis `rythme run`, `rythme test`... sans fichier |
-| `rythme install`            | télécharger les dépendances de `rythme.toml` (le registre, git ou dossiers), et écrire `rythme.lock` |
-| `rythme search vecteurs`    | trouver des paquets sur le [registre](docs/reference.fr.md#711-les-paquets-et-le-registre) ; `rythme add mathlib` en ajoute un au projet, `rythme update` prend les versions les plus récentes, `rythme login` puis `rythme publish` partage les vôtres |
+| `rythme install`            | télécharger les dépendances de `rythme.toml` (git, dossiers ou un registre), et écrire `rythme.lock` |
+| `rythme search vecteurs`    | trouver des paquets sur un [registre](docs/reference.fr.md#711-les-paquets-et-le-registre) que vous choisissez (il n'y en a pas de public pour l'instant) ; `rythme add mathlib` en ajoute un au projet, `rythme update` prend les versions les plus récentes, `rythme login` puis `rythme publish` partage les vôtres |
 | `rythme build bonjour.ry`   | un exécutable qui lance le programme sur un ordinateur sans Rythme (`--for windows-x86_64` : pour un autre système ; [manuel](docs/reference.fr.md#712-un-programme-à-donner--rythme-build)) |
 | `rythme exercise`           | [36 exercices gradués](docs/exercises/README.fr.md) : `list`, `start 1`, `check FICHIER` |
 | `rythme etapes fib.ry "fib(4)"` | le calcul étape par étape : `fib(4)` → `fib(3) + fib(2)` → ... |
@@ -405,28 +405,18 @@ et une politique pour les assistants d'IA. Il existe aussi en
 gradués (dont six sur l'IA), avec énoncé, indices, tests et solutions, que `rythme exercise`
 distribue et vérifie dans chaque langue des messages.
 
-## Déployer le site sur Heroku
+## Déployer le site
 
-[![Déployer sur Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/maxlestage/Rythme)
+Le site est sur [GitHub Pages](https://maxlestage.github.io/Rythme/) : le
+workflow [`Website`](.github/workflows/pages.yml) publie chaque push sur
+`master`. Pour le lancer sur votre propre hôte, avec Docker
+([`Dockerfile`](Dockerfile)) :
 
-1. Touchez le bouton (ça marche depuis un téléphone), choisissez un nom
-   d'application, touchez **Deploy app**. Heroku lit [`app.json`](app.json) et
-   construit le playground (l'interpréteur en WebAssembly) et le serveur avec le
-   [buildpack emk/rust](https://elements.heroku.com/buildpacks/emk/heroku-buildpack-rust)
-   ([`RustConfig`](RustConfig), [`heroku-build.sh`](heroku-build.sh),
-   [`Procfile`](Procfile)). Le premier build prend quelques minutes.
-2. Pour déployer chaque fusion dans `master` : dans GitHub, *Settings → Secrets
-   and variables → Actions*, ajoutez le secret `HEROKU_API_KEY` (Heroku →
-   *Account settings* → *API Key*) et la variable `HEROKU_APP_NAME`. Le workflow
-   [`Deploy to Heroku`](.github/workflows/heroku.yml) fait le reste, et crée
-   l'application si elle n'existe pas.
+```sh
+docker build -t rythme-site . && docker run --rm -p 8080:8080 rythme-site
+```
 
-En ligne de commande : `heroku create --stack heroku-26 --buildpack emk/rust`,
-puis `git push heroku master`. Avec Docker à la place :
-`heroku create --stack container` ([`heroku.yml`](heroku.yml),
-[`Dockerfile`](Dockerfile)), ou sur n'importe quel hôte,
-`docker build -t rythme-site . && docker run --rm -p 8080:8080 rythme-site`.
-Détails dans [`site/README.md`](site/README.md#heroku).
+Détails dans [`site/README.md`](site/README.md#deploy).
 
 ## État
 
@@ -464,8 +454,8 @@ et des messages en huit langues. Son contenu est décrit dans
   dossiers à partir de leurs commentaires `##` (voir `rythme help doc`),
   `rythme new` et `rythme install` créent des projets avec leurs dépendances
   (voir `rythme help projets`), `rythme search`, `add` et `publish` trouvent
-  et partagent des paquets grâce au registre des paquets (voir
-  `rythme help paquets`), et le serveur de langage (`rythme lsp`)
+  et partagent des paquets grâce à un registre que vous choisissez, car il n'y en a pas de
+  public pour l'instant (voir `rythme help paquets`), et le serveur de langage (`rythme lsp`)
   apporte les erreurs et la documentation dans tous les éditeurs (voir
   `rythme help editors`). Le bac à sable en ligne fait tourner l'interpréteur
   compilé en WebAssembly.
