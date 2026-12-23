@@ -69,6 +69,7 @@ use lists_more::{
 use ml::{correlation, covariance, linspace};
 use numbers::{acosh, asinh, atanh, binomial, cbrt, constrain, cosh, divmod, hypot, is_finite, is_nan, sinh};
 use results::{all_ok, expect, unwrap_or_else};
+pub(crate) use spec::is_format_spec;
 use spec::{digits, format, from_base, to_base};
 use text_more::{
     bytes, camel_case, capitalize_words, center, edit_distance, inspect, is_lower, is_upper, kebab_case, last_index_of, occurrences,
@@ -414,9 +415,9 @@ pub fn is_essential(name: &str) -> bool {
 pub static BUILTINS: &[Builtin] = &[
     // ----- Basics -----
     b!("print", "print(value ...)", 0, MANY, Basics, print,
-       "Shows values on the screen, separated by spaces, then goes to the next line.",
-       "Affiche des valeurs à l'écran, séparées par des espaces, puis passe à la ligne.",
-       "print(\"Hello\" 42)        # Hello 42"),
+       "Shows values on the screen, separated by spaces, then always goes to the next line. To write a line piece by piece, build it in a text first, then print it.",
+       "Affiche des valeurs à l'écran, séparées par des espaces, puis passe toujours à la ligne. Pour écrire une ligne morceau par morceau, construisez-la d'abord dans un texte, puis affichez-la.",
+       "print(\"Hello\" 42)             # Hello 42\nprint(join([1 2 3] \"-\"))      # 1-2-3\nprint(repeat(\"*\" 5))          # *****"),
     b!("debug", "debug(value)", 1, 1, Basics, debug,
        "Shows a value with its position in the code (on the error output) and returns it unchanged. Handy in the middle of a pipeline.",
        "Affiche une valeur avec sa position dans le code (sur la sortie d'erreur) et la renvoie telle quelle. Pratique au milieu d'un enchaînement.",
@@ -1850,6 +1851,11 @@ pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: K
         if !cousin.is_empty() {
             d = d.help(t!("for a list, use `{cousin}`", "pour une liste, utilisez `{cousin}`"));
         }
+    }
+    // The list functions that have a cousin for records and dicts.
+    if matches!(f, "set_at" | "remove_at") && (i == 0 && is(RECORD | DICT) || i == 1 && is(TEXT)) {
+        let cousin = if f == "set_at" { "put(dict key value)" } else { "remove(dict key)" };
+        d.helps.insert(0, t!("for a dict or a record, use `{cousin}`", "pour un dictionnaire ou un enregistrement, utilisez `{cousin}`"));
     }
     if expected == Expected::Date && is(TEXT) {
         d = d.help(t!(

@@ -210,7 +210,7 @@ fn several_words(code: &str) -> bool {
 
 /// The arguments of the call that `after` starts (with its `(`), as written,
 /// and the length of the call; `None` when they cannot be read for sure.
-fn call_args(after: &str) -> Option<(Vec<String>, usize)> {
+pub fn call_args(after: &str) -> Option<(Vec<String>, usize)> {
     let (mut depth, mut in_text, mut escaped, mut end) = (0i32, false, false, None);
     for (i, c) in after.char_indices() {
         if in_text {
@@ -410,6 +410,9 @@ fn after_last_token(text: &str, at: usize) -> Option<usize> {
 /// Adds the help and the fix that the text around a diagnostic gives, when
 /// it has none: called on every error of the lexer, the parser and the checker.
 pub fn complete(d: &mut Diagnostic) {
+    if crate::hints::rewrite(d) {
+        return;
+    }
     let Some(span) = d.span else { return };
     let Some(file) = source::get(span.file) else { return };
     let text: &str = &file.text;
@@ -453,10 +456,7 @@ pub fn complete(d: &mut Diagnostic) {
                         "pour additionner une liste, écrivez `sum(xs)` ; pour combiner ses éléments, `fold(xs 0 fn(acc x) = acc + x)`"
                     )
                 } else {
-                    t!(
-                        "a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)",
-                        "une partie d'une liste ou d'un texte se prend avec une fonction : `slice(xs 1 3)`, `drop(xs 1)` (tout sauf le premier), `take(xs 2)` (les deux premiers)"
-                    )
+                    slice_help()
                 });
             } else if let Some(field) = record_equal(text, s, w) {
                 d.helps.retain(|h| !h.contains("`==`"));
@@ -470,10 +470,7 @@ pub fn complete(d: &mut Diagnostic) {
                 && !starts_line(text, s, &["for (", "for("])
             {
                 d.helps.retain(|h| !h.contains("`==`"));
-                d.helps.push(t!(
-                    "Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)",
-                    "Rythme n'a pas d'arguments nommés (`nom=valeur`) : donnez les valeurs dans l'ordre, comme `round(x 2)` (`rythme help NOM` montre l'ordre)"
-                ));
+                d.helps.push(named_arguments_help());
             } else if starts_line(text, s, &["case ", "when "]) {
                 d.helps.extend(suggest::foreign_keyword_hint("switch"));
             }
@@ -488,10 +485,6 @@ pub fn complete(d: &mut Diagnostic) {
             }
         }
         "E018" if w == "~" && after.starts_with('=') => d.helps.push(not_equal_help()),
-        "E018" if format_spec(text, s).is_some() => d.helps.push(t!(
-            "texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`",
-            "les textes n'ont pas de spécificateurs de format comme `{{x:.2f}}` : écrivez `{{text(x 2)}}` pour 2 décimales, ou utilisez `format_number`"
-        )),
         _ => {}
     }
     if !d.fixes.is_empty() {
@@ -506,7 +499,6 @@ pub fn complete(d: &mut Diagnostic) {
             name_fix(w, before, after, span, renamed)
         }
         "E018" if w == "~" && after.starts_with('=') => Some(Fix::replace(sp(s, e + 1), "!=", true)),
-        "E018" => format_spec(text, s).map(|(a, b, new)| Fix::replace(sp(a, b), new, true)),
         // `if a then b elif c then d else e`: the `elif` is shown as a second place.
         "E019" => d
             .secondary
@@ -530,6 +522,22 @@ pub fn complete(d: &mut Diagnostic) {
         _ => None,
     };
     d.fixes.extend(fix);
+}
+
+/// `round(x digits=2)` of Python.
+pub fn named_arguments_help() -> String {
+    t!(
+        "Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)",
+        "Rythme n'a pas d'arguments nommés (`nom=valeur`) : donnez les valeurs dans l'ordre, comme `round(x 2)` (`rythme help NOM` montre l'ordre)"
+    )
+}
+
+/// `xs[1:3]` of Python, `xs[1..]` of Rust.
+pub fn slice_help() -> String {
+    t!(
+        "a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)",
+        "une partie d'une liste ou d'un texte se prend avec une fonction : `slice(xs 1 3)`, `drop(xs 1)` (tout sauf le premier), `take(xs 2)` (les deux premiers)"
+    )
 }
 
 fn not_equal_help() -> String {
@@ -603,19 +611,6 @@ fn one_line_if(text: &str, at: usize) -> bool {
     let line = &text[start..end];
     let words: Vec<&str> = line.split_whitespace().collect();
     text[at..].starts_with("if") && words.contains(&"then") && !words.contains(&"else") && !line.trim_end().ends_with("then")
-}
-
-/// `{x:.2f}` in a text, where the lexer stops at `at`: the start and end of
-/// the braces, and what to write instead (`{text(x, 2)}`).
-fn format_spec(text: &str, at: usize) -> Option<(usize, usize, String)> {
-    let open = text[..at].rfind('{')?;
-    let close = at + text[at..].find('}')?;
-    let inside = &text[open + 1..close];
-    let (expr, spec) = inside.split_once(':')?;
-    let digits = spec.strip_prefix('.')?.strip_suffix('f')?;
-    let expr = expr.trim();
-    let ok = !expr.is_empty() && !expr.contains(['"', '{', '\n']) && !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit());
-    ok.then(|| (open, close + 1, format!("{{text({expr}, {digits})}}")))
 }
 
 /// The line of `at` starts an `if` (or an `else if`, an `unless`) and has no
@@ -728,7 +723,7 @@ fn arrow_after(text: &str, at: usize) -> bool {
 }
 
 /// `x => x + 1` and `(a, b) => a + b` (or with `->`): `fn(x) = x + 1`.
-fn arrow_fix(text: &str, s: usize, e: usize, sp: impl Fn(usize, usize) -> Span) -> Option<Fix> {
+pub fn arrow_fix(text: &str, s: usize, e: usize, sp: impl Fn(usize, usize) -> Span) -> Option<Fix> {
     let head = text[..s].trim_end();
     if text[e..].trim_start().starts_with('{') {
         return None;

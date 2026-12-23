@@ -314,7 +314,7 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 
 ### Basics
 
-- `print(value ...)`: Shows values on the screen, separated by spaces, then goes to the next line.
+- `print(value ...)`: Shows values on the screen, separated by spaces, then always goes to the next line.
 - `debug(value)`: Shows a value with its position in the code (on the error output) and returns it unchanged.
 - `text(value decimals)`: Converts any value to text.
 - `input(prompt)`: Shows the prompt, then reads a line typed on the keyboard and returns it as text.

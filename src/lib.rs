@@ -25,6 +25,7 @@ pub mod exercise;
 pub mod fix;
 pub mod format;
 pub mod help;
+pub mod hints;
 // The package index: finding and sharing packages by name (`rythme search`, `add`, `publish`).
 pub mod index;
 pub mod interp;

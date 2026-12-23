@@ -899,6 +899,7 @@ impl<'a> Stepper<'a> {
         self.lookup(name, nspan).map_err(|mut d| {
             d.message = t!("no function named `{}`", "aucune fonction nommée `{}`", name);
             d.notes.push(t!("`value.{0}(...)` calls `{0}(value, ...)`", "`valeur.{0}(...)` appelle `{0}(valeur, ...)`", name));
+            crate::hints::rewrite(&mut d);
             d
         })
     }

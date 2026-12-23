@@ -1154,7 +1154,7 @@ day has a short equivalent:
 The language
   let x = 1, const x = 1         x = 1 (no keyword; x = 2 changes it later)
   x => x * 2                     fn(x) = x * 2
-  `Hi ${name}!`                  "Hi {name}!"
+  `Hi ${name}!`                  "Hi {name}!" (without `$`)
   a === b                        a == b (never converts: 1 == "1" is false)
   c ? a : b, if/else             if c then a else b (else is optional)
   switch                         match value ... end, one case per line
@@ -1164,6 +1164,10 @@ The language
   Promise.all(ps)                await_all(tasks)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
+  a.b ?? 0                       unwrap_or(get(a "b") 0)
+  function f(x, y = 2)           no default value: a second function
+  {...a, [k]: v}                 put(a k v)
+  s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (see rythme help regex)
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
                                  type Shape = Circle(r) | Square(s)
@@ -1234,7 +1238,7 @@ que vous écrivez tous les jours a un équivalent court :
 Le langage
   let x = 1, const x = 1         x = 1 (sans mot-clé ; x = 2 le change ensuite)
   x => x * 2                     fn(x) = x * 2
-  `Salut ${nom} !`               "Salut {nom} !"
+  `Salut ${nom} !`               "Salut {nom} !" (sans `$`)
   a === b                        a == b (ne convertit jamais : 1 == "1" est false)
   c ? a : b, if/else             if c then a else b (else est facultatif)
   switch                         match valeur ... end, un cas par ligne
@@ -1244,6 +1248,10 @@ Le langage
   Promise.all(ps)                await_all(taches)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
+  a.b ?? 0                       unwrap_or(get(a "b") 0)
+  function f(x, y = 2)           pas de valeur par défaut : une deuxième fonction
+  {...a, [k]: v}                 put(a k v)
+  s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (voir rythme help regex)
   import { f } from "./geo.js"   use geo, puis geo.f(x)
   class, new, this               des enregistrements {name: "Ada"} et des types :
                                  type Shape = Circle(r) | Square(s)

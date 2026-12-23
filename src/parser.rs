@@ -663,6 +663,7 @@ fn merge_fn(prev: &mut Rc<FnDef>, new: &mut Option<Rc<FnDef>>) -> Fallible<()> {
         .at(n.span)
         .label(t!("{} parameter(s) here", "{} paramètre(s) ici", n.arity))
         .secondary(prev.span, t!("{} parameter(s) here", "{} paramètre(s) ici", prev.arity))
+        .help(t!("to keep both, give one of them another name", "pour garder les deux, donnez un autre nom à l'une d'elles"))
         .boxed());
     }
     let n = Rc::try_unwrap(new.take().unwrap()).expect("fresh definition");
@@ -1186,13 +1187,14 @@ impl Parser {
                     _ => (BinOp::Div, "/"),
                 };
                 let ExprKind::Var(name) = e.kind else {
+                    let help = change_help(&e, sign, t.span).unwrap_or_else(in_place_help);
                     return Err(Diagnostic::error(
                         "E001",
                         t!("`{sign}=` changes a name, and this is not a name", "`{sign}=` change un nom, et ceci n'est pas un nom"),
                     )
                     .at(e.span)
                     .label(t!("not a name", "pas un nom"))
-                    .help(in_place_help())
+                    .help(help)
                     .boxed());
                 };
                 let target = e.span;
@@ -1504,12 +1506,14 @@ impl Parser {
                     ExprKind::Field(obj, name, _) => {
                         let mut new = written_after(eq).unwrap_or_else(|| "value".into());
                         let (mut old, mut name) = (written_name(&obj), name);
-                        // `person.home.city = "Paris"`: a new `home`.
-                        if let ExprKind::Field(whole, part, _) = &obj.kind {
-                            if let Some(whole) = written_name(whole) {
-                                new = format!("{{..{whole}.{part} {name}: {new}}}");
-                                (old, name) = (Some(whole), part.clone());
+                        // `person.home.city = "Paris"`: a new `home`, and so on up to the name.
+                        if let (None, Some(whole)) = (&old, written_path(&obj)) {
+                            let mut whole = whole.as_str();
+                            while let Some((rest, part)) = whole.rsplit_once('.') {
+                                new = format!("{{..{whole} {name}: {new}}}");
+                                (whole, name) = (rest, Rc::from(part));
                             }
+                            old = Some(whole.to_string());
                         }
                         let old = old.unwrap_or_else(|| "person".into());
                         // A type of the program has this field: a value of this type is not a record.
@@ -1945,7 +1949,13 @@ impl Parser {
                     .help(t!("write `{cap}`", "écrivez `{cap}`"))
                     .boxed());
                 }
-                _ => return Err(self.unexpected_token(&t, t!("a variant name, like `Circle`", "un nom de variante, comme `Cercle`"))),
+                _ => {
+                    let mut d = self.unexpected_token(&t, t!("a variant name, like `Circle`", "un nom de variante, comme `Cercle`"));
+                    if t.tok == Tok::LBrace && variants.is_empty() {
+                        d.helps = vec![self.record_type_help(name)];
+                    }
+                    return Err(d);
+                }
             };
             let mut fields = Vec::new();
             if matches!(self.raw(), Tok::LParen) {
@@ -1986,6 +1996,50 @@ impl Parser {
             break;
         }
         Ok(Item::Type(TypeDef { name, params, variants, doc, span: kw.span.to(t.span) }))
+    }
+
+    /// `type Account = {owner: String, balance: Int}`, after its `{`: a type
+    /// has constructors, and a record needs no type.
+    fn record_type_help(&self, name: Sym) -> String {
+        let at = |i: usize| self.toks.get(i).map(|t| &t.tok);
+        let named = |i: usize| matches!((at(i), at(i + 1)), (Some(Tok::Ident(_)), Some(Tok::Colon)));
+        let mut fields = Vec::new();
+        let mut i = self.pos;
+        while named(i) {
+            let (field, from, mut depth) = (self.toks[i].tok.clone(), i + 2, 0);
+            i = from;
+            // The type goes up to a comma, the next field or the `}`.
+            while let Some(t) = at(i) {
+                match t {
+                    Tok::Eof => break,
+                    Tok::Comma | Tok::Newline | Tok::RBrace if depth == 0 => break,
+                    Tok::Ident(_) if depth == 0 && named(i) => break,
+                    Tok::LParen | Tok::LBracket | Tok::LBrace => depth += 1,
+                    Tok::RParen | Tok::RBracket | Tok::RBrace => depth -= 1,
+                    _ => {}
+                }
+                i += 1;
+            }
+            let ty = if i > from { written(self.toks[from].span.to(self.toks[i - 1].span)) } else { None };
+            let (Tok::Ident(field), Some(ty)) = (field, ty) else { break };
+            let ty = match &*ty {
+                "String" | "string" | "str" | "Str" => "Text",
+                "int" | "Integer" | "integer" => "Int",
+                "float" | "double" | "Double" | "number" | "Number" => "Float",
+                "bool" | "Boolean" | "boolean" => "Bool",
+                other => other,
+            };
+            fields.push(format!("{field}: {ty}"));
+            while matches!(at(i), Some(Tok::Comma | Tok::Newline)) {
+                i += 1;
+            }
+        }
+        let read = matches!(at(i), Some(Tok::RBrace)) && !fields.is_empty();
+        let fields = if read { fields.join(" ") } else { "name: Text age: Int".into() };
+        t!(
+            "a record needs no type: write it directly, like `{{name: \"Ada\" age: 36}}`;\nto make a type of your own, give it a constructor: `type {name} = {name}({fields})`",
+            "un enregistrement n'a pas besoin de type : écrivez-le directement, comme `{{nom: \"Ada\" age: 36}}` ;\npour créer votre propre type, donnez-lui un constructeur : `type {name} = {name}({fields})`"
+        )
     }
 
     fn test_def(&mut self) -> Fallible<Item> {
@@ -2540,6 +2594,9 @@ impl Parser {
                 }
                 Tok::Question => {
                     let t = self.advance();
+                    if matches!(e.kind, ExprKind::Try(_)) && e.span.end == t.span.start {
+                        self.default_after(&e, t.span)?;
+                    }
                     let span = e.span.to(t.span);
                     e = Expr::new(ExprKind::Try(Box::new(e)), span);
                 }
@@ -2561,6 +2618,47 @@ impl Parser {
                 }
             }
         }
+    }
+
+    /// `get(p "age") ?? 0`, the default value of other languages, once its
+    /// second `?` is read (`e` is what is before it). Between values, it reads
+    /// as `?` twice, then another value: such a program runs, with a warning.
+    fn default_after(&self, e: &Expr, second: Span) -> Fallible<()> {
+        let ExprKind::Try(value) = &e.kind else { return Ok(()) };
+        let marks = Span::new(second.file, second.start as usize - 1, second.end as usize);
+        let next = &self.toks[self.pos];
+        let spaced = (value.span.end < marks.start, second.end < next.span.start);
+        // `x??` with its two `?` on `x` is an Option in an Option; `x??(1)` calls what it holds.
+        let calls = matches!(next.tok, Tok::LParen | Tok::LBracket) && !(self.jux && spaced.1);
+        if !starts_expression(&next.tok) || calls || spaced == (false, true) {
+            return Ok(());
+        }
+        let left = match &value.kind {
+            ExprKind::Index(x, i) => written(x.span).zip(written(i.span)).map(|(x, i)| format!("get({x} {i})")),
+            ExprKind::Field(x, name, _) => written(x.span).map(|x| format!("get({x} \"{name}\")")),
+            _ => written(value.span),
+        };
+        let more = self.toks.get(self.pos + 1).is_some_and(|t| t.span.start == next.span.end && !matches!(t.tok, Tok::Newline | Tok::Eof));
+        let closed = self.toks.get(self.pos + 1).is_some_and(|t| matches!(t.tok, Tok::RParen | Tok::RBracket | Tok::RBrace | Tok::Comma));
+        let default = if more && !closed { None } else { written(next.span) };
+        let left = left.unwrap_or_else(|| "get(x i)".into());
+        let default = default.unwrap_or_else(|| t!("default", "defaut"));
+        let help = t!(
+            "for a default value, write `unwrap_or({left} {default})`",
+            "pour une valeur par défaut, écrivez `unwrap_or({left} {default})`"
+        );
+        if self.jux {
+            let what = t!(
+                "`??` is not an operator in Rythme: this is `?` twice, then another value",
+                "`??` n'est pas un opérateur en Rythme : c'est `?` deux fois, puis une autre valeur"
+            );
+            crate::removed::note(Diagnostic::warning("W012", what).at(marks).help(help));
+            return Ok(());
+        }
+        Err(Diagnostic::error("E018", t!("`??` is not an operator in Rythme", "`??` n'est pas un opérateur en Rythme"))
+            .at(marks)
+            .help(help)
+            .boxed())
     }
 
     /// Parses `item item ...` up to `close` (the opening bracket is already
@@ -2891,6 +2989,16 @@ impl Parser {
                 return Err(d);
             }
             let mut d = self.unexpected_token(&t, t!("a field name", "un nom de champ"));
+            // `{[key]: 1}` of JavaScript.
+            if let (Tok::LBracket, Some(Tok::Ident(key)), Some(Tok::RBracket)) =
+                (&t.tok, self.toks.get(self.pos).map(|t| &t.tok), self.toks.get(self.pos + 1).map(|t| &t.tok))
+            {
+                d.helps.push(t!(
+                    "for a field whose name is in `{key}`, write `put(record {key} value)`, or `from_entries([[{key} value]])`",
+                    "pour un champ dont le nom est dans `{key}`, écrivez `put(enregistrement {key} valeur)`, ou `from_entries([[{key} valeur]])`"
+                ));
+                return Err(d);
+            }
             d.helps.push(t!(
                 "a record is written `{{name: \"Ada\", age: 36}}`; for a block of code, use `do ... end`",
                 "un enregistrement s'écrit `{{nom: \"Ada\", age: 36}}` ; pour un bloc de code, utilisez `do ... end`"
@@ -2983,6 +3091,15 @@ impl Parser {
         }
         if !self.eat(&Tok::Then) {
             let mut d = self.unexpected(t!("`then`", "`then`"));
+            // `if (x > 2) {`, `if x > 2 do`.
+            if matches!(self.raw(), Tok::LBrace | Tok::Do) {
+                let cond = written(cond.span).unwrap_or_else(|| "x > 2".into());
+                d.helps = vec![t!(
+                    "on several lines, write `then`, then `end` after the last line:\n  {word} {cond} then\n    ...\n  end",
+                    "sur plusieurs lignes, écrivez `then`, puis `end` après la dernière ligne :\n  {word} {cond} then\n    ...\n  end"
+                )];
+                return Err(d);
+            }
             d.helps.push(t!(
                 "an `{word}` is written: `{word} condition then value else other_value`",
                 "un `{word}` s'écrit : `{word} condition then valeur else autre_valeur`"
@@ -4152,6 +4269,60 @@ pub fn in_place_help() -> String {
         "a list or a record is not changed in place: give its name a new value, like\n  xs = set_at(xs 0 xs[0] + 1)\n  person = {{..person age: person.age + 1}}",
         "une liste ou un enregistrement ne se change pas sur place : donnez une nouvelle valeur à son nom, comme\n  xs = set_at(xs 0 xs[0] + 1)\n  personne = {{..personne age: personne.age + 1}}"
     )
+}
+
+/// `counts[w] += 1`, `person.age += 1`: the new value, with the names of the
+/// program when they are simple. `eq` is the `+=`.
+fn change_help(e: &Expr, sign: &str, eq: Span) -> Option<String> {
+    let new = written_after(eq)?;
+    // `x - 1 + 2` would not subtract what `x -= 1 + 2` does.
+    let new = if sign == "+" || !new.contains(' ') { new } else { format!("({new})") };
+    match &e.kind {
+        ExprKind::Field(obj, name, _) => {
+            let old = written_name(obj)?;
+            Some(t!(
+                "a record is not changed in place: give its name a new record, the same with another `{name}`:\n  {old} = {{..{old} {name}: {}}}",
+                "un enregistrement ne se change pas sur place : donnez à son nom un nouvel enregistrement, le même avec un autre `{name}` :\n  {old} = {{..{old} {name}: {}}}",
+                format!("{old}.{name} {sign} {new}")
+            ))
+        }
+        ExprKind::Index(obj, index) => {
+            let (old, i) = (written_name(obj)?, written(index.span)?);
+            // The value of a key that is not there yet: `0 + 1`.
+            let first = match sign {
+                "+" => new.clone(),
+                "-" if new.starts_with(|c: char| c.is_ascii_digit()) => format!("-{new}"),
+                "-" => format!("(0 - {new})"),
+                _ => "0".into(),
+            };
+            let list = format!("{old} = set_at({old} {i} {old}[{i}] {sign} {new})");
+            let dict = format!("{old} = update({old} {i} {first} fn(n) = n {sign} {new})");
+            Some(match index.kind {
+                ExprKind::Text(_) | ExprKind::Template(_) | ExprKind::Symbol(_) => t!(
+                    "a dict is not changed in place: give its name a new one, the same with another element:\n  {dict}",
+                    "un dictionnaire ne se change pas sur place : donnez à son nom un nouveau dictionnaire, le même avec un autre élément :\n  {dict}"
+                ),
+                ExprKind::Int(_) => t!(
+                    "a list is not changed in place: give its name a new one, the same with another element:\n  {list}",
+                    "une liste ne se change pas sur place : donnez à son nom une nouvelle liste, la même avec un autre élément :\n  {list}"
+                ),
+                _ => t!(
+                    "a dict or a list is not changed in place: give its name a new one, the same with another element:\n  for a dict: {dict}\n  for a list: {list}",
+                    "un dictionnaire ou une liste ne se change pas sur place : donnez à son nom une nouvelle valeur, la même avec un autre élément :\n  pour un dictionnaire : {dict}\n  pour une liste : {list}"
+                ),
+            })
+        }
+        _ => None,
+    }
+}
+
+/// `person.home.city`, when it is a name and its fields.
+fn written_path(e: &Expr) -> Option<String> {
+    match &e.kind {
+        ExprKind::Var(_) => written_name(e),
+        ExprKind::Field(obj, name, _) => Some(format!("{}.{name}", written_path(obj)?)),
+        _ => None,
+    }
 }
 
 /// The text of a short piece of the program, on one line.

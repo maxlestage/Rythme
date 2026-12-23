@@ -1844,8 +1844,9 @@ pub(crate) fn index(o: &Value, i: &Value, span: Span, idx_span: Span) -> Fallibl
             Err(out_of_range(n, len, t!("the text has {len} character(s)", "le texte a {len} caractère(s)")))
         }
         (Value::Record(r), Value::Text(k)) => r.get(k).cloned().ok_or_else(|| {
-            Diagnostic::error("E010", t!("this record has no field `{k}`", "cet enregistrement n'a pas de champ `{k}`"))
-                .at(idx_span)
+            let mut d = Diagnostic::error("E010", t!("this record has no field `{k}`", "cet enregistrement n'a pas de champ `{k}`"));
+            d.helps.extend(crate::hints::counting(idx_span));
+            d.at(idx_span)
                 .help(t!(
                     "use `get(record key)` to receive an Option instead",
                     "utilisez `get(enregistrement clé)` pour obtenir une Option à la place"
@@ -1872,6 +1873,7 @@ pub(crate) fn index(o: &Value, i: &Value, span: Span, idx_span: Span) -> Fallibl
             found.cloned().ok_or_else(|| {
                 let mut d =
                     Diagnostic::error("E010", t!("this dict has no key {}", "ce dictionnaire n'a pas de clé {}", k.repr())).at(idx_span);
+                d.helps.extend(crate::hints::counting(idx_span));
                 // `:a` for `"a"`, or `"a"` for `:a`.
                 let other = match k {
                     Value::Symbol(s) => Some(Value::text(&s.name())),

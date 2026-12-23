@@ -424,6 +424,7 @@ pub fn analyze_all(items: &[Item], know: &Knowledge, repl: bool, signatures: boo
     c.lost_values(items);
     c.top_signatures();
     c.diags.iter_mut().for_each(crate::fix::complete);
+    crate::hints::default_values(&mut c.diags);
     Analysis { diagnostics: c.diags, signatures: c.needs.signatures.unwrap_or_default(), types: c.name_types.unwrap_or_default() }
 }
 

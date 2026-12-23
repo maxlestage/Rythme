@@ -1518,6 +1518,7 @@ impl Interp {
         let mut d = *self.unknown_name(name, scope, span);
         d.message = t!("no function named `{}`", "aucune fonction nommée `{}`", name);
         d.notes.push(t!("`value.{0}(...)` calls `{0}(value, ...)`", "`valeur.{0}(...)` appelle `{0}(valeur, ...)`", name));
+        crate::hints::rewrite(&mut d);
         d.boxed()
     }
 

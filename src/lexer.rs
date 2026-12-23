@@ -168,8 +168,9 @@ pub fn lex(src: &str, file: u32) -> Fallible<Lexed> {
     // Some editors (Notepad) start files with an invisible byte order mark.
     let pos = if src.starts_with('\u{FEFF}') { '\u{FEFF}'.len_utf8() } else { 0 };
     crate::removed::clear(file);
-    let mut lx = Lexer { src, pos, file, docs: HashMap::new(), pending_doc: Vec::new(), depth: 0 };
-    let tokens = lx.tokens(None).map_err(|mut d| {
+    let mut lx = Lexer { src, pos, file, docs: HashMap::new(), pending_doc: Vec::new(), depth: 0, unclosed: None };
+    let tokens = lx.tokens(None).map_err(|d| {
+        let mut d = lx.missing_quote(d);
         crate::fix::complete(&mut d);
         d
     })?;
@@ -223,6 +224,9 @@ struct Lexer<'a> {
     pending_doc: Vec<String>,
     /// How many texts are being read inside `{...}` of other texts.
     depth: usize,
+    /// The first text that goes over a line and seems to end at the `"` that
+    /// starts another one: its own `"` is probably missing.
+    unclosed: Option<usize>,
 }
 
 fn is_ident_start(c: char) -> bool {
@@ -499,6 +503,22 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    /// `print("Hello)`, then `print("bye")` on the next line: the `"` of this
+    /// one closes the first text, and the mistake shows only further on.
+    fn missing_quote(&self, d: Box<Diagnostic>) -> Box<Diagnostic> {
+        let (Some(start), Some(at)) = (self.unclosed, d.span) else { return d };
+        if start >= at.start as usize {
+            return d;
+        }
+        let line = self.src[..start].matches('\n').count() + 1;
+        let mut e = Diagnostic::error("E002", t!("this text is never closed", "ce texte n'est jamais fermé"))
+            .at(Span::new(self.file, start, start + 1))
+            .label(t!("this text is not closed on its line", "ce texte n'est pas fermé sur sa ligne"))
+            .help(t!("add a `\"` at the end of the text, on line {line}", "ajoutez un `\"` à la fin du texte, ligne {line}"));
+        e.incomplete = d.incomplete;
+        e.boxed()
+    }
+
     /// The `{` at `brace`, which starts a value inserted in a text, is never closed.
     fn unclosed_brace(&self, brace: usize) -> Diagnostic {
         Diagnostic::error("E002", t!("this `{{` in a text is never closed", "cette `{{` dans un texte n'est jamais fermée"))
@@ -557,6 +577,15 @@ impl<'a> Lexer<'a> {
                 d.help(t!("texts use double quotes: \"hello\"", "les textes s'écrivent entre guillemets droits : \"bonjour\""))
             }
             '^' => d.help(t!("use `**` for powers: `2 ** 10`", "utilisez `**` pour les puissances : `2 ** 10`")),
+            // `Hello ${name}` of JavaScript.
+            '`' if self.src[start..].lines().next().is_some_and(|line| line.contains("${")) => {
+                let line = self.src[start + 1..].lines().next().unwrap_or("");
+                let text = line.split('`').next().filter(|text| !text.contains('"')).unwrap_or("Hello ${name}").replace("${", "{");
+                d.help(t!(
+                    "a text is written between double quotes, and a value in it between braces, without `$`: \"{text}\"",
+                    "un texte s'écrit entre guillemets droits, et une valeur dedans entre accolades, sans `$` : \"{text}\""
+                ))
+            }
             '`' => d.help(t!("texts use double quotes: \"hello\"", "les textes s'écrivent entre guillemets droits : \"bonjour\"")),
             '“' | '”' | '„' | '«' | '»' => {
                 d.help(t!("use straight double quotes `\"` for texts", "utilisez des guillemets droits `\"` pour les textes"))
@@ -641,6 +670,27 @@ impl<'a> Lexer<'a> {
                     self.bump();
                 }
                 let word = &self.src[word_start..self.pos];
+                // `12x12`: the `x` of a multiplication.
+                if word.starts_with(['x', 'X'])
+                    && word.split(['x', 'X']).skip(1).all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+                {
+                    if self.peek() == Some('.') && self.peek_at(1).is_some_and(|c| c.is_ascii_digit()) {
+                        self.bump();
+                        while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+                            self.bump();
+                        }
+                    }
+                    let code = &self.src[start..self.pos];
+                    let numbers: Vec<&str> = code.split(['x', 'X']).collect();
+                    return Err(self
+                        .error(
+                            "E018",
+                            start,
+                            t!("a name cannot start with a digit: `{}`", "un nom ne peut pas commencer par un chiffre : `{}`", code),
+                        )
+                        .help(crate::hints::times_help(&numbers))
+                        .boxed());
+                }
                 return Err(self
                     .error(
                         "E018",
@@ -684,6 +734,16 @@ impl<'a> Lexer<'a> {
         r
     }
 
+    /// Does the `"` at `at` look like the start of a text, not like the end of
+    /// one: `("fin`, `= "a`, and not `fin")`?
+    fn starts_a_text(&self, at: usize) -> bool {
+        let before = self.src[..at].chars().next_back();
+        let after = self.src[at + 1..].chars().next();
+        !self.src[at..].starts_with("\"\"\"")
+            && before.is_none_or(|c| matches!(c, '(' | '[' | '{' | ',' | '=' | '+' | ' ' | '\n'))
+            && after.is_some_and(|c| !c.is_whitespace() && !matches!(c, ')' | ']' | '}' | ',' | '.' | '|' | '?' | ':'))
+    }
+
     fn string_inner(&mut self, start: usize) -> Fallible<Tok> {
         let mut parts = Vec::new();
         let mut cur = String::new();
@@ -698,7 +758,12 @@ impl<'a> Lexer<'a> {
                     .boxed());
             };
             match c {
-                '"' => break,
+                '"' => {
+                    if self.unclosed.is_none() && self.src[start..at].contains('\n') && self.starts_a_text(at) {
+                        self.unclosed = Some(start);
+                    }
+                    break;
+                }
                 '\\' => {
                     let esc = self.bump();
                     match esc {
