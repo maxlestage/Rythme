@@ -257,7 +257,8 @@ async fn a_share_card_and_a_full_footer() {
     for text in ["Registre", "Publier un paquet", "Installer Rythme", "Le manuel", "© 2026 Maxime Nathan Lestage. Tous droits réservés.", "programmer de tout"] {
         assert!(home.contains(text), "{text}");
     }
-    assert!(!home.contains("github.io"));
+    // The website of Rythme is on GitHub Pages; the one on Render is closed.
+    assert!(home.contains("https://maxlestage.github.io/Rythme/fr/reference/") && !home.contains("rythme-vy05"));
     let en = client.get("/en/publish").await.text();
     assert!(en.contains("Registry") && en.contains("Install Rythme") && en.contains(r#"href="/fr/publish""#));
 }
