@@ -38,6 +38,7 @@ vedi `rythme help`"#,
         ("✓ {shown}: no errors, {n} warning(s)", "✓ {shown}: nessun errore, {n} avviso/i"),
         ("✗ {shown}: {n} error(s)", "✗ {shown}: {n} errore/i"),
         ("which lesson? Example: rythme learn 3", "quale lezione? Esempio: rythme learn 3"),
+        ("✗ {shown}: uses {other}, which has errors", "✗ {shown}: usa {other}, che ha degli errori"),
         // src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "questo numero intero sarebbe troppo grande (più di {MAX_DIGITS} cifre)"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "cresce senza fine, in una funzione che chiama se stessa? Per un valore approssimato, usa un numero decimale (Float), come `2.0 ** 1000`"),
@@ -398,6 +399,84 @@ trasforma prima il tuo valore in un record, come {{kind: "Circle", radius: r}}"#
         ("handle the missing value with `match`, or give a default: `unwrap_or(x default)`", "gestisci il valore mancante con `match`, o dai un valore predefinito: `unwrap_or(x default)`"),
         ("`unwrap` found an error: {}", "`unwrap` ha trovato un errore: {}"),
         ("handle the error with `match`, pass it on with `?`, or give a default: `unwrap_or(x default)`", "gestisci l'errore con `match`, passalo avanti con `?`, o dai un valore predefinito: `unwrap_or(x default)`"),
+        ("for a dict or a record, use `{cousin}`", "per un dizionario o un record, usa `{cousin}`"),
+        ("to read every line until the end, use `input_lines()`: it gives `Ok(list of lines)`", "per leggere tutte le righe fino alla fine, usa `input_lines()`: dà `Ok(lista delle righe)`"),
+        // src/check/indent.rs
+        ("this line is not in the `else`", "questa riga non è dentro l'`else`"),
+        ("runs in every case, after the `if`", "viene eseguita in ogni caso, dopo l'`if`"),
+        ("this `if` has no `end`", "questo `if` non ha `end`"),
+        ("to put it in the `else`, add `end` after the last line of the `if`; otherwise, align it with the `if`", "per metterla nell'`else`, aggiungi `end` dopo l'ultima riga dell'`if`; altrimenti, allineala con l'`if`"),
+        // src/check/lost.rs
+        ("to read a path that may be missing, write `dig({root} [{path}])`: it gives `Some(value)` or `None`", "per leggere un percorso che può mancare, scrivi `dig({root} [{path}])`: dà `Some(valore)` o `None`"),
+        ("`main` is never called", "`main` non viene mai chiamata"),
+        (
+            r#"a program runs its lines from top to bottom, and does not call `main` by itself: add a last line
+  {call}"#,
+            r#"un programma esegue le sue righe dall'alto in basso, e non chiama `main` da solo: aggiungi un'ultima riga
+  {call}"#,
+        ),
+        ("if `{s}` fails, nothing says so", "se `{s}` fallisce, niente lo segnala"),
+        ("this may give an `Err(...)`, which is lost", "questo può dare un `Err(...)`, che va perso"),
+        ("the error may come from here", "l'errore può venire da qui"),
+        (
+            r#"to stop the program with the reason, make the last line of `{s}` an `Ok(...)` (`Ok(())` if it has nothing to give), then write:
+  unwrap({call})"#,
+            r#"per fermare il programma dicendo il motivo, fai dell'ultima riga di `{s}` un `Ok(...)` (`Ok(())` se non ha niente da dare), poi scrivi:
+  unwrap({call})"#,
+        ),
+        (
+            r#"to stop the program with the reason, write:
+  unwrap({call})
+To go on, handle both cases with `match`; to ignore an error on purpose: `_ = {call}`"#,
+            r#"per fermare il programma dicendo il motivo, scrivi:
+  unwrap({call})
+Per continuare, gestisci i due casi con `match`; per ignorare un errore apposta: `_ = {call}`"#,
+        ),
+        ("the task of `{s}` is never awaited", "il task di `{s}` non viene mai atteso"),
+        ("stopped if the program ends first, and its error is lost", "viene fermato se il programma finisce prima, e il suo errore va perso"),
+        (
+            r#"to wait until it is done, write:
+  {call}
+To leave it alone on purpose: `_ = ...`"#,
+            r#"per aspettare che finisca, scrivi:
+  {call}
+Per lasciarlo andare da solo, apposta: `_ = ...`"#,
+        ),
+        ("`{s}` is a function: to call it, write `{call}`", "`{s}` è una funzione: per chiamarla, scrivi `{call}`"),
+        ("this line does nothing", "questa riga non fa niente"),
+        (
+            r#"a function cannot change the `{s}` of outside: make the new value the last line of `{f}`, and keep it where you call it:
+  {s} = {call}"#,
+            r#"una funzione non può cambiare il nome `{s}` definito fuori: fai del nuovo valore l'ultima riga di `{f}`, e conservalo dove la chiami:
+  {s} = {call}"#,
+        ),
+        ("this `{s}` is a new name of the function, and nothing uses it", "questo `{s}` è un nome nuovo, interno alla funzione, e niente lo usa"),
+        ("this `{s}` stays as it is", "questo `{s}` resta com'è"),
+        ("the new value of `{s}` is lost when the function ends", "il nuovo valore di `{s}` va perso quando la funzione finisce"),
+        (
+            r#"to give it back, add a last line to the function, just before its `end`:
+  {s}"#,
+            r#"per restituirlo, aggiungi un'ultima riga alla funzione, subito prima del suo `end`:
+  {s}"#,
+        ),
+        ("`{s}` never gives `{wrap}(...)`", "`{s}` non dà mai `{wrap}(...)`"),
+        ("this gives a {ty} alone", "questo dà un {ty} da solo"),
+        ("`{wrap}(...)` is expected here", "qui ci si aspetta `{wrap}(...)`"),
+        (
+            r#"a function that uses `?` gives its own value in `{wrap}(...)`:
+  {wrap}({last})"#,
+            r#"una funzione che usa `?` dà il proprio valore dentro `{wrap}(...)`:
+  {wrap}({last})"#,
+        ),
+        ("this `return` leaves only this `fn`, and `each` ignores its value", "questo `return` esce solo da questa `fn`, e `each` ignora il suo valore"),
+        ("in a loop, `return` leaves the whole function: `for {name} in {list} do ... end`", "in un ciclo, `return` esce dall'intera funzione: `for {name} in {list} do ... end`"),
+        ("to go on to the next element, write `return` alone", "per passare all'elemento successivo, scrivi `return` da solo"),
+        ("`{a}..{b}` is empty: this loop never runs", "`{a}..{b}` è vuoto: questo ciclo non viene mai eseguito"),
+        ("{a} is more than {b}", "{a} è più grande di {b}"),
+        ("to count down, write `for {name} in reverse({b}..{a}) do`", "per contare all'indietro, scrivi `for {name} in reverse({b}..{a}) do`"),
+        ("in a text, `{{{n}}}` inserts the value {n}", "in un testo, `{{{n}}}` inserisce il valore {n}"),
+        ("the regex gets `{n}`", "la regex riceve `{n}`"),
+        ("to repeat {n} times in a regex, write `\\{{{n}\\}}`", "per ripetere {n} volte in una regex, scrivi `\\{{{n}\\}}`"),
         // src/check/needs.rs
         ("`{name}` stops with this error, every time", "`{name}` si ferma con questo errore, ogni volta"),
         ("here", "qui"),
@@ -432,6 +511,61 @@ trasforma prima il tuo valore in un record, come {{kind: "Circle", radius: r}}"#
         ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "in una lista, un record o gli argomenti di una chiamata, uno spazio prima di `-x`, `[` o `(` inizia un nuovo valore: `[1 -2]` sono due numeri, `[x - 1]` uno solo"),
         // src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "per chiamare `{f}`, scrivi `{f}(...)` senza spazio: in una lista o negli argomenti di una chiamata, uno spazio prima di `(` inizia un nuovo valore"),
+        ("to keep both, give one of them another name", "per tenerle entrambe, dai un altro nome a una delle due"),
+        (
+            r#"if `{old}` was made with `{ctor}(...)`, build it again:
+  {old} = {ctor}({args})"#,
+            r#"se `{old}` è stato creato con `{ctor}(...)`, costruiscilo di nuovo:
+  {old} = {ctor}({args})"#,
+        ),
+        (
+            r#"a record needs no type: write it directly, like `{{name: "Ada" age: 36}}`;
+to make a type of your own, give it a constructor: `type {name} = {name}({fields})`"#,
+            r#"un record non ha bisogno di un tipo: scrivilo direttamente, come `{{nome: "Ada" anni: 36}}`;
+per creare un tipo tuo, dagli un costruttore: `type {name} = {name}({fields})`"#,
+        ),
+        ("`a..b` includes `b`: `0..2` is `[0 1 2]`; to stop before `n`, write `0..n - 1`", "`a..b` include `b`: `0..2` è `[0 1 2]`; per fermarti prima di `n`, scrivi `0..n - 1`"),
+        ("for a default value, write `unwrap_or({left} {default})`", "per un valore predefinito, scrivi `unwrap_or({left} {default})`"),
+        ("`??` is not an operator in Rythme: this is `?` twice, then another value", "`??` non è un operatore in Rythme: è `?` due volte, poi un altro valore"),
+        ("`??` is not an operator in Rythme", "`??` non è un operatore in Rythme"),
+        ("the fields of a record are names; for any other key, use a dict: `dict([[{key} \"a\"]])`", "i campi di un record sono nomi; per qualsiasi altra chiave, usa un dizionario: `dict([[{key} \"a\"]])`"),
+        ("for a field whose name is in `{key}`, write `put(record {key} value)`, or `from_entries([[{key} value]])`", "per un campo il cui nome è in `{key}`, scrivi `put(record {key} valore)`, o `from_entries([[{key} valore]])`"),
+        (
+            r#"on several lines, write `then`, then `end` after the last line:
+  {word} {cond} then
+    ...
+  end"#,
+            r#"su più righe, scrivi `then`, poi `end` dopo l'ultima riga:
+  {word} {cond} then
+    ...
+  end"#,
+        ),
+        (
+            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
+  {old} = {{..{old} {name}: {}}}"#,
+            r#"un record non si cambia sul posto: dai al suo nome un nuovo record, uguale ma con un altro `{name}`:
+  {old} = {{..{old} {name}: {}}}"#,
+        ),
+        (
+            r#"a dict is not changed in place: give its name a new one, the same with another element:
+  {dict}"#,
+            r#"un dizionario non si cambia sul posto: dai al suo nome un nuovo dizionario, uguale ma con un altro elemento:
+  {dict}"#,
+        ),
+        (
+            r#"a list is not changed in place: give its name a new one, the same with another element:
+  {list}"#,
+            r#"una lista non si cambia sul posto: dai al suo nome una nuova lista, uguale ma con un altro elemento:
+  {list}"#,
+        ),
+        (
+            r#"a dict or a list is not changed in place: give its name a new one, the same with another element:
+  for a dict: {dict}
+  for a list: {list}"#,
+            r#"un dizionario o una lista non si cambia sul posto: dai al suo nome un nuovo valore, uguale ma con un altro elemento:
+  per un dizionario: {dict}
+  per una lista: {list}"#,
+        ),
         // src/check/assign.rs
         ("`{s}` is a function: it keeps its value", "`{s}` è una funzione: tiene il suo valore"),
         ("given another value here", "riceve un altro valore qui"),
@@ -700,6 +834,33 @@ I valori non cambiano mai: `x + 1` non cambia `x`."#,
             r#"per dare un valore, `if` richiede entrambi i casi:
   if age >= 18 then "maggiorenne" else "minorenne""#,
         ),
+        ("add `use {s}` at the top of the file: `{x}` is defined in `{file}`, in this folder", "aggiungi `use {s}` in cima al file: `{x}` è definito in `{file}`, in questa cartella"),
+        ("a name of this loop only", "un nome che vale solo in questo ciclo"),
+        (
+            r#"to keep the last `{name}`, give another name a first value before the loop, like `last_{name} = {first}`,
+then write `last_{name} = {name}` in the loop"#,
+            r#"per conservare l'ultimo `{name}`, dai un primo valore a un altro nome prima del ciclo, come `ultimo_{name} = {first}`,
+poi scrivi `ultimo_{name} = {name}` nel ciclo"#,
+        ),
+        (
+            r#"after the block, `{s}` is the built-in function again. To keep a value, give another name a first value before the block, like
+  my_{s} = ..."#,
+            r#"dopo il blocco, `{s}` è di nuovo la funzione predefinita. Per conservare un valore, dai un primo valore a un altro nome prima del blocco, come
+  mio_{s} = ..."#,
+        ),
+        (
+            r#"`{s}` is a built-in function: give a name of your own a first value before, like
+  my_{s} = {first}"#,
+            r#"`{s}` è una funzione predefinita: scegli un nome tuo e dagli un valore prima, come
+  mio_{s} = {first}"#,
+        ),
+        ("this gives it a {}", "questo gli dà un {}"),
+        ("{low}_value", "valore_{low}"),
+        ("`{shown}` cannot name a value: it starts with a capital letter", "`{shown}` non può essere il nome di un valore: inizia con una maiuscola"),
+        ("a capital letter", "una maiuscola"),
+        ("a name for a value starts with a small letter: `{low} = {value}` (capitals are for types and their cases)", "il nome di un valore inizia con una minuscola: `{low} = {value}` (le maiuscole sono per i tipi e i loro casi)"),
+        ("did you mean `{best}`? (capital and small letters are different)", "intendevi `{best}`? (maiuscole e minuscole sono diverse)"),
+        ("if it is a text, write it between quotes: `\"{name}\"`", "se è un testo, scrivilo tra virgolette: `\"{name}\"`"),
         // src/diagnostic.rs
         ("error", "errore"),
         ("warning", "avviso"),
@@ -777,6 +938,8 @@ vedi `rythme help doc`"#,
         ("give this one another name: `use ... as other_name`", "dai a questo un altro nome: `use ... as other_name`"),
         ("`{s}` is defined by two used files: `{first}` and `{second}`", "`{s}` è definito da due file usati: `{first}` e `{second}`"),
         ("use the files with their names, without quotes, and write which one you mean: `use geometry`, then `geometry.{s}`", "usa i file con i loro nomi, senza virgolette, e scrivi quale intendi: `use geometry`, poi `geometry.{s}`"),
+        ("(read again after a change: {files})", "(riletto dopo una modifica: {files})"),
+        ("this file is elsewhere: write `{right}`", "questo file si trova altrove: scrivi `{right}`"),
         // src/exercise.rs
         ("which exercise? Example: rythme exercise start 1   (`rythme exercise list` shows them all)", "quale esercizio? Esempio: rythme exercise start 1   (`rythme exercise list` li mostra tutti)"),
         ("which file? Example: rythme exercise check 01-values.ry", "quale file? Esempio: rythme exercise check 01-values.ry"),
@@ -952,6 +1115,7 @@ Topics (rythme help TOPIC)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
+  python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
   javascript  coming from JavaScript: its standard library in Rythme
   rebol       coming from REBOL: a few words, read and write, probe
@@ -1017,6 +1181,7 @@ Argomenti (rythme help ARGOMENTO)
   steps       il calcolo mostrato passo per passo (rythme steps)
   debug       il debugger: punti di interruzione, riga per riga, valori (rythme debug)
   editors     Rythme nel tuo editor (VS Code, Neovim, Helix...)
+  python      se vieni da Python: che cosa cambia, fianco a fianco
   ruby        se vieni da Ruby: blocchi, simboli, catene di metodi
   javascript  se vieni da JavaScript: la sua libreria standard in Rythme
   rebol       se vieni da REBOL: poche parole, read e write, probe
@@ -1115,6 +1280,84 @@ Argomenti: start, syntax, functions, lists, text, records, types, match, errors,
             r#"Usa `match` per gestire ogni variante di `{}`.
 "#,
         ),
+        (
+            r#"
+`main` is a name like any other: a program runs its lines from top to bottom.
+If you write a function `main`, call it on the last line: `main()`"#,
+            r#"
+`main` è un nome come un altro: un programma esegue le sue righe dall'alto in basso.
+Se scrivi una funzione `main`, chiamala nell'ultima riga: `main()`"#,
+        ),
+        (
+            r#"
+Functions with this word: {}"#,
+            r#"
+Funzioni con questa parola: {}"#,
+        ),
+        // src/hints.rs
+        ("a comment starts with `#`: `# {words}`", "un commento inizia con `#`: `# {words}`"),
+        ("`//` is the whole division; a comment starts with `#`: `# {words}`", "`//` è la divisione intera; un commento inizia con `#`: `# {words}`"),
+        ("the sign that multiplies is `*`: `{product}`", "il segno che moltiplica è `*`: `{product}`"),
+        ("a regex is a text: write `{text}`, and give it to `matches`, `find_all` or `replace_all` (see `rythme help regex`)", "una regex è un testo: scrivi `{text}`, e dalla a `matches`, `find_all` o `replace_all` (vedi `rythme help regex`)"),
+        ("`print` puts a space between the values; to put something else, join them first: `print(join([{values}] \"{sep}\"))`", "`print` mette uno spazio tra i valori; per mettere qualcos'altro, prima uniscili: `print(join([{values}] \"{sep}\"))`"),
+        ("`print` already goes to the next line: write `print({values})`", "`print` va già a capo: scrivi `print({values})`"),
+        (
+            r#"`print` always goes to the next line: build the whole line first, then print it:
+  line = ""
+  for i in 1..3 do line += {piece}
+  print(line)"#,
+            r#"`print` va sempre a capo: costruisci prima tutta la riga, poi mostrala:
+  riga = ""
+  for i in 1..3 do riga += {piece}
+  print(riga)"#,
+        ),
+        (
+            r#"a parameter has no default value: give every argument, or write a second function:
+  {second}"#,
+            r#"un parametro non ha un valore predefinito: dai tutti gli argomenti, o scrivi una seconda funzione:
+  {second}"#,
+        ),
+        ("a parameter has no default value: give every argument in the call", "un parametro non ha un valore predefinito: dai tutti gli argomenti nella chiamata"),
+        ("default", "predefinito"),
+        ("Rythme has no named arguments (`name: value`): give only the values, in order: `{call}`", "Rythme non ha argomenti con nome (`nome: valore`): dai solo i valori, in ordine: `{call}`"),
+        (
+            r#"a function cannot change `{target}`: use a loop:
+  for {x} in {list} do {target} {sign} {value}"#,
+            r#"una funzione non può cambiare `{target}`: usa un ciclo:
+  for {x} in {list} do {target} {sign} {value}"#,
+        ),
+        ("write the value again after `{word}`: `{left} {word} {value} {right}`", "ripeti il valore dopo `{word}`: `{left} {word} {value} {right}`"),
+        ("a function is not written with `{sign}`", "una funzione non si scrive con `{sign}`"),
+        ("write `{}`", "scrivi `{}`"),
+        (
+            r#"write the function on several lines, up to `end`:
+  fn({params})
+    ...
+  end"#,
+            r#"scrivi la funzione su più righe, fino a `end`:
+  fn({params})
+    ...
+  end"#,
+        ),
+        ("to count, `update` also takes the value of a new key, here 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`", "per contare, `update` prende anche il valore di una chiave nuova, qui 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`"),
+        (
+            r#"a list does not change: take the last element, then keep the rest:
+  {x} = {list}[-1]
+  {list} = remove_at({list} -1)"#,
+            r#"una lista non cambia: prendi l'ultimo elemento, poi tieni il resto:
+  {x} = {list}[-1]
+  {list} = remove_at({list} -1)"#,
+        ),
+        (
+            r#"a list does not change: take the first element, then keep the rest:
+  {x} = {list}[0]
+  {list} = drop({list} 1)"#,
+            r#"una lista non cambia: prendi il primo elemento, poi tieni il resto:
+  {x} = {list}[0]
+  {list} = drop({list} 1)"#,
+        ),
+        ("`fold` takes the start before the function: `.{new}`", "`fold` prende il valore di partenza prima della funzione: `.{new}`"),
+        ("write `.fold(0 {f})`: the value to start from (here `0`) comes before the function", "scrivi `.fold(0 {f})`: il valore di partenza (qui `0`) viene prima della funzione"),
         // src/interp.rs
         ("record", "record"),
         ("`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r} \"{field}\")` to receive an Option", "`:{field}` è un simbolo, non un testo: scrivi `{r}.{field}` o `{r}[\"{field}\"]`, o `get({r} \"{field}\")` per ricevere un Option"),
@@ -1200,6 +1443,33 @@ o restituisci un Result: `if b == 0 then Err("divisione per zero") else Ok(a / b
         ("the list has {} element(s)", "la lista ha {} elemento/i"),
         ("this dict has no key {}", "questo dizionario non ha la chiave {}"),
         ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "usa `get(dict key)` per ricevere invece un Option, o `contains(dict key)` per controllare prima"),
+        ("to add an element to a list: `{name} = push({name} {x})`", "per aggiungere un elemento a una lista: `{name} = push({name} {x})`"),
+        // src/kinds.rs
+        ("a Result is `Ok(value)` or `Err(why)`: `unwrap_or({x} {or})` takes the value, or `{or}` after a failure (`match` handles both cases)", "un Result è `Ok(valore)` o `Err(perché)`: `unwrap_or({x} {or})` prende il valore, o `{or}` dopo un fallimento (`match` gestisce i due casi)"),
+        ("an Option is `Some(value)` or `None`: `unwrap_or({x} {or})` takes the value, or `{or}` if there is none (`match` handles both cases)", "un Option è `Some(valore)` o `None`: `unwrap_or({x} {or})` prende il valore, o `{or}` se non c'è (`match` gestisce i due casi)"),
+        (
+            r#"a Result is `Ok(text)` or `Err(why)`; for each line of the text (no line after a failure):
+  for line in lines(unwrap_or({x} "")) do ... end"#,
+            r#"un Result è `Ok(testo)` o `Err(perché)`; per ogni riga del testo (nessuna dopo un fallimento):
+  for riga in lines(unwrap_or({x} "")) do ... end"#,
+        ),
+        ("`{xs}[{i}]` gives the element itself (an error if there is none)", "`{xs}[{i}]` dà l'elemento stesso (un errore se non c'è)"),
+        ("between two dates, use `{f}`: `{f}({b} {a})`", "tra due date, usa `{f}`: `{f}({b} {a})`"),
+        ("to compare two dates: `{f}({b} {a}) {sym} 0`", "per confrontare due date: `{f}({b} {a}) {sym} 0`"),
+        ("`/` always gives a Float: `{text}` divides in whole numbers", "`/` dà sempre un Float: `{text}` fa una divisione intera"),
+        ("`/` always gives a Float: for a whole number, divide with `//`, like `(a + b) // 2`, or cut the decimals: `int({x})`", "`/` dà sempre un Float: per un numero intero, dividi con `//`, come `(a + b) // 2`, o taglia i decimali: `int({x})`"),
+        ("if `{i}` comes from a range: it includes its end, so write `0..len({xs}) - 1`", "se `{i}` viene da un intervallo: la fine è inclusa, quindi scrivi `0..len({xs}) - 1`"),
+        ("write the whole comparison again: `{whole} {word} {a} {cmp} {r}`", "riscrivi tutto il confronto: `{whole} {word} {a} {cmp} {r}`"),
+        ("a value of type `{ty}` is not a record: build it again, with its constructor: `{call}`", "un valore di tipo `{ty}` non è un record: costruiscilo di nuovo, con il suo costruttore: `{call}`"),
+        ("a date is a record, without an order: give a text instead, with `format_date(date)`", "una data è un record, e i record non hanno un ordine: dai invece un testo, con `format_date(data)`"),
+        ("for dates: `{key}(list format_date)`", "per delle date: `{key}(lista format_date)`"),
+        ("records have no order: choose a field, like `{key}(list fn(x) = x.{field})`", "i record non hanno un ordine: scegli un campo, come `{key}(lista fn(x) = x.{field})`"),
+        ("dict", "dizionario"),
+        ("key", "chiave"),
+        ("with a default value: `unwrap_or(get({d} {key}) {or})`", "con un valore predefinito: `unwrap_or(get({d} {key}) {or})`"),
+        ("to choose what to sort by, give a function of one element: `{by}({xs} fn({param}) = {key})`", "per scegliere in base a cosa ordinare, dai una funzione di un elemento: `{by}({xs} fn({param}) = {key})`"),
+        ("for keys that are data, use a dict: start with `dict()`, not `{{}}` (an empty record), or write `for key value in dict(record) do`", "se le chiavi sono dati, usa un dizionario: parti da `dict()`, non da `{{}}` (un record vuoto), o scrivi `for chiave valore in dict(record) do`"),
+        ("decimal numbers are written with a point: `{point}`; to accept a comma too: `{f}(replace(t \",\" \".\"))`", "i numeri decimali si scrivono con un punto: `{point}`; per accettare anche una virgola: `{f}(replace(t \",\" \".\"))`"),
         // src/learn.rs
         ("Show something", "Mostrare qualcosa"),
         ("`print` shows a value. A text goes between quotes.", "`print` mostra un valore. Un testo va tra virgolette."),
@@ -1209,19 +1479,19 @@ o restituisci un Result: `if b == 0 then Err("divisione per zero") else Ok(a / b
         ("show 12 times 12", "mostra 12 per 12"),
         ("Give a name", "Dare un nome"),
         ("`=` gives a name to a value. The name is then used in its place.", "`=` dà un nome a un valore. Poi si usa il nome al suo posto."),
-        ("show 3 times `price`", "mostra 3 volte `price`"),
+        ("show 3 times `price`", "mostra 3 volte `prezzo`"),
         ("Change a value", "Cambiare un valore"),
         ("`=` again gives the name a new value. `+=` adds to it, `-=` takes away from it.", "Usato di nuovo, `=` dà al nome un nuovo valore. `+=` gli aggiunge qualcosa, `-=` gli toglie qualcosa."),
-        ("take 1 away from `lives`, then show it", "togli 1 a `lives`, poi mostralo"),
+        ("take 1 away from `lives`, then show it", "togli 1 a `vite`, poi mostra quante ne restano"),
         ("Join texts", "Unire dei testi"),
         ("`+` joins a text with another text or a number. Inside a text, braces insert a value.", "`+` unisce un testo a un altro testo o a un numero. Dentro un testo, le graffe inseriscono un valore."),
-        ("with `name`, show `Hello Ada!`", "con `name`, mostra `Hello Ada!`"),
+        ("with `name`, show `Hello Ada!`", "con `nome`, mostra `Ciao Ada!`"),
         ("Choose", "Scegliere"),
         ("`if` does something only when a condition is true, and `else` says what to do otherwise. On several lines, close it with `end`.", "`if` fa qualcosa solo quando una condizione è vera, e `else` dice cosa fare altrimenti. Su più righe, chiudilo con `end`."),
-        ("show `big` if `n` is greater than 5, and `small` otherwise", "mostra `big` se `n` è maggiore di 5, e `small` altrimenti"),
+        ("show `big` if `n` is greater than 5, and `small` otherwise", "mostra `grande` se `n` è maggiore di 5, e `piccolo` altrimenti"),
         ("Make a list", "Fare una lista"),
         ("A list goes between brackets, with spaces between its values. After a value, a dot gives it to a function.", "Una lista va tra parentesi quadre, con spazi tra i suoi valori. Dopo un valore, un punto lo dà a una funzione."),
-        ("show the sum of `marks` (the function is called `sum`)", "mostra la somma di `marks` (la funzione si chiama `sum`)"),
+        ("show the sum of `marks` (the function is called `sum`)", "mostra la somma di `voti` (la funzione si chiama `sum`)"),
         ("Repeat", "Ripetere"),
         ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.", "`for` fa la stessa cosa per ogni valore di una lista. La lista `[1 2 3]` si scrive anche `1..3`. Su più righe, chiudilo con `end`."),
         ("show the numbers from 1 to 5, one per line", "mostra i numeri da 1 a 5, uno per riga"),
@@ -1236,7 +1506,7 @@ o restituisci un Result: `if b == 0 then Err("divisione per zero") else Ok(a / b
         ("show the list of `xs` with 10 added to each value", "mostra la lista `xs` con 10 aggiunto a ogni valore"),
         ("Describe a thing", "Descrivere una cosa"),
         ("A record holds values with a name. A dot reads one of them.", "Un record contiene valori che hanno un nome. Un punto ne legge uno."),
-        ("show the name of `city`", "mostra il nome di `city`"),
+        ("show the name of `city`", "mostra il nome di `hotel`"),
         ("When there is nothing", "Quando non c'è niente"),
         ("The first value of an empty list does not exist: `first` gives `None`, or `Some(value)`. `unwrap_or` takes the value inside, or another one.", "Il primo valore di una lista vuota non esiste: `first` dà `None`, o `Some(valore)`. `unwrap_or` prende il valore che c'è dentro, o un altro."),
         ("show the first value of `xs`, or 0 if there is none", "mostra il primo valore di `xs`, o 0 se non ce n'è nessuno"),
@@ -1254,15 +1524,126 @@ o restituisci un Result: `if b == 0 then Err("divisione per zero") else Ok(a / b
         (
             r#"That is the whole base of Rythme. Now:
   write a program in a file, hello.ry, and run it: rythme hello.ry
+  ask a question in it:                            name = input("Your name? ")
+  ask for a number:                                age = int(input("Your age? "))
   try code line by line:                           rythme
   practice with exercises:                         rythme exercise list
   go further:                                      rythme help essentials"#,
             r#"Questa è tutta la base di Rythme. Adesso:
   scrivi un programma in un file, hello.ry, e avvialo: rythme hello.ry
+  fai una domanda nel programma:                       nome = input("Come ti chiami? ")
+  chiedi un numero:                                    anni = int(input("Quanti anni hai? "))
   prova del codice riga per riga:                      rythme
   esercitati con gli esercizi:                         rythme exercise list
   vai oltre:                                           rythme help essentials"#,
         ),
+        ("print(\"Hello\")            # Hello", "print(\"Ciao\")             # Ciao"),
+        ("price = 5", "prezzo = 5"),
+        ("print(price * 3)", "print(prezzo * 3)"),
+        ("lives = 3", "vite = 3"),
+        (
+            r#"lives -= 1
+print(lives)"#,
+            r#"vite -= 1
+print(vite)"#,
+        ),
+        (
+            r#"age = 20
+print("Age: " + age)       # Age: 20
+print("Age: {age}")        # Age: 20
+print("Total: {2 + 3}")    # Total: 5"#,
+            r#"anni = 20
+print("Anni: " + anni)     # Anni: 20
+print("Anni: {anni}")      # Anni: 20
+print("Totale: {2 + 3}")   # Totale: 5"#,
+        ),
+        ("name = \"Ada\"", "nome = \"Ada\""),
+        ("Hello Ada!", "Ciao Ada!"),
+        ("print(\"Hello {name}!\")", "print(\"Ciao {nome}!\")"),
+        (
+            r#"age = 20
+if age >= 18 then print("adult")     # adult
+
+if age >= 65 then
+  print("senior")
+else
+  print("not yet")                   # not yet
+end"#,
+            r#"anni = 20
+if anni >= 18 then print("maggiorenne")   # maggiorenne
+
+if anni >= 65 then
+  print("senior")
+else
+  print("non ancora")                     # non ancora
+end"#,
+        ),
+        ("big", "grande"),
+        ("if n > 5 then print(\"big\") else print(\"small\")", "if n > 5 then print(\"grande\") else print(\"piccolo\")"),
+        ("marks = [12 8 15]", "voti = [12 8 15]"),
+        ("print(marks.sum)", "print(voti.sum)"),
+        (
+            r#"for x in [1 2] do print(x * 10)     # 10, then 20
+
+total = 0
+for x in [1 2 3] do
+  total += x
+end
+print(total)                        # 6"#,
+            r#"for x in [1 2] do print(x * 10)     # 10, poi 20
+
+totale = 0
+for x in [1 2 3] do
+  totale += x
+end
+print(totale)                       # 6"#,
+        ),
+        (
+            r#"n = 3
+while n > 0 do
+  print(n)                # 3, then 2, then 1
+  n -= 1
+end"#,
+            r#"n = 3
+while n > 0 do
+  print(n)                # 3, poi 2, poi 1
+  n -= 1
+end"#,
+        ),
+        (
+            r#"ada = {name: "Ada" age: 36}
+print(ada.age)            # 36"#,
+            r#"ada = {nome: "Ada" anni: 36}
+print(ada.anni)           # 36"#,
+        ),
+        ("city = {name: \"Paris\" country: \"France\"}", "hotel = {nome: \"Paris\" stelle: 3}"),
+        ("print(city.name)", "print(hotel.nome)"),
+        (
+            r#"people = [{name: "Ada" age: 36} {name: "Tom" age: 9}]
+for p in people do
+  if p.age < 18 then print(p.name)  # Tom
+end"#,
+            r#"persone = [{nome: "Ada" anni: 36} {nome: "Tom" anni: 9}]
+for p in persone do
+  if p.anni < 18 then print(p.nome)  # Tom
+end"#,
+        ),
+        ("people = [{name: \"Ada\" age: 36} {name: \"Tom\" age: 9} {name: \"Zoe\" age: 41}]", "persone = [{nome: \"Ada\" anni: 36} {nome: \"Tom\" anni: 9} {nome: \"Zoe\" anni: 41}]"),
+        (
+            r#"Ada
+Zoe"#,
+            r#"Ada
+Zoe"#,
+        ),
+        (
+            r#"for p in people do
+  if p.age > 30 then print(p.name)
+end"#,
+            r#"for p in persone do
+  if p.anni > 30 then print(p.nome)
+end"#,
+        ),
+        ("(this is not finished: go on, or type [Enter] alone to try it as it is)", "(non è finito: continua, o premi solo [Invio] per provarlo così com'è)"),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` non è un operatore in Rythme"),
         ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "scrivi `1..10` per un intervallo (10 incluso), o `[first, ..rest]` in una lista"),
@@ -1319,6 +1700,10 @@ per unire due liste o due testi, usa `+`: `[1] + [2]`"#,
         ("`#{{...}}` was removed in Rythme 3.0", "`#{{...}}` è stato rimosso in Rythme 3.0"),
         ("write the braces alone", "scrivi solo le graffe"),
         (r#"a value goes inside a text between braces: "Hello {{name}}""#, r#"un valore va dentro un testo tra graffe: "Ciao {{nome}}""#),
+        ("this text is not closed on its line", "questo testo non è chiuso sulla sua riga"),
+        ("add a `\"` at the end of the text, on line {line}", "aggiungi una `\"` alla fine del testo, alla riga {line}"),
+        ("a text is written between double quotes, and a value in it between braces, without `$`: \"{text}\"", "un testo si scrive tra virgolette doppie, e un valore al suo interno tra graffe, senza `$`: \"{text}\""),
+        ("write the number alone, and put `{sign}` in a text to show it: `\"{{price}} {sign}\"`", "scrivi il numero da solo, e metti `{sign}` in un testo per mostrarlo: `\"{{prezzo}} {sign}\"`"),
         // src/lsp/analysis.rs
         ("cannot read the file `{shown}`", "impossibile leggere il file `{shown}`"),
         ("the file `{p}` has {n} error(s)", "il file `{p}` ha {n} errore/i"),
@@ -1481,6 +1866,47 @@ Le sue definizioni si usano tramite il nome `{n}`: `{n}.nome`"#,
 # Tieni questo file con il progetto, perché tutti abbiano lo stesso codice.
 "#,
         ),
+        // src/mistakes.rs
+        ("missing `{close}`", "manca `{close}`"),
+        ("this `{bracket}` is never closed", "questa `{bracket}` non viene mai chiusa"),
+        ("add `{close}` before `{next}`", "aggiungi `{close}` prima di `{next}`"),
+        ("add `{close}` at the end of line {line}", "aggiungi `{close}` alla fine della riga {line}"),
+        ("Add `{close}`", "Aggiungi `{close}`"),
+        ("add `{close}` after its last element", "aggiungi `{close}` dopo il suo ultimo elemento"),
+        ("`{word}` is written `{new}`", "`{word}` si scrive `{new}`"),
+        ("write `{new}`", "scrivi `{new}`"),
+        ("the keywords of Rythme are in English", "le parole chiave di Rythme sono in inglese"),
+        ("write `if condition then ... else ... end`", "scrivi `if condizione then ... else ... end`"),
+        ("write `for x in list do ... end`", "scrivi `for x in lista do ... end`"),
+        ("write `while condition do ... end`", "scrivi `while condizione do ... end`"),
+        ("a function starts with `fn`, not with `{word}`", "una funzione inizia con `fn`, non con `{word}`"),
+        ("write `{new}`, then its lines, then `end`", "scrivi `{new}`, poi le sue righe, poi `end`"),
+        ("to know if a list, a text or a dict contains a value, write `{new}`", "per sapere se una lista, un testo o un dizionario contiene un valore, scrivi `{new}`"),
+        ("to compare two values, write `{new}`", "per confrontare due valori, scrivi `{new}`"),
+        ("write `{name} {sign} {value}`, without `{ty}`", "scrivi `{name} {sign} {value}`, senza `{ty}`"),
+        ("a name is written in one word: `{name} {sign} {value}`", "un nome si scrive in una sola parola: `{name} {sign} {value}`"),
+        ("a number is written without commas: `{new}`", "un numero si scrive senza virgole: `{new}`"),
+        ("a decimal number is written with a point: `{whole}.{digits}`; thousands are written without a comma: `{new}`", "un numero decimale si scrive con un punto: `{whole}.{digits}`; le migliaia si scrivono senza virgola: `{new}`"),
+        ("a decimal number is written with a point: `{whole}.{digits}`", "un numero decimale si scrive con un punto: `{whole}.{digits}`"),
+        ("several values go in a list, between `[` and `]`: `{new}`", "più valori vanno in una lista, tra `[` e `]`: `{new}`"),
+        ("to change two elements, give the name a new list: `{xs} = {set}({set}({xs} {at_a} {v}) {at_b} {w})`", "per cambiare due elementi, dai al nome una nuova lista: `{xs} = {set}({set}({xs} {at_a} {v}) {at_b} {w})`"),
+        ("if condition then value else other_value", "if condizione then valore else altro_valore"),
+        ("the condition comes first: `{new}`", "la condizione viene per prima: `{new}`"),
+        ("comments start with `#`, and the documentation of a function with `##`, on the line above its `fn`", "i commenti iniziano con `#`, e la documentazione di una funzione con `##`, sulla riga sopra la sua `fn`"),
+        ("a text starts and ends with one `\"`, even on several lines", "un testo inizia e finisce con una sola `\"`, anche su più righe"),
+        ("a function gives the new value back: `fn {name}({given}) = {total} {op} {added}`", "una funzione restituisce il nuovo valore: `fn {name}({given}) = {total} {op} {added}`"),
+        ("a function cannot change `{total}`, it gives the new value back: `fn {name}({all}) = {total} {op} {added}`, then `{total} = {name}({all})`", "una funzione non può cambiare `{total}`, ma restituisce il nuovo valore: `fn {name}({all}) = {total} {op} {added}`, poi `{total} = {name}({all})`"),
+        ("`{n}%` is written `{n} / 100`: `%` gives the remainder of a division", "`{n}%` si scrive `{n} / 100`: `%` dà il resto di una divisione"),
+        ("a value is missing after `{sign}`", "manca un valore dopo `{sign}`"),
+        ("write the rest here", "scrivi qui il resto"),
+        ("a `for` cannot build a list or a dict", "un `for` non può costruire una lista né un dizionario"),
+        ("use `map` and `filter`: `map(xs fn(x) = x * 2)`, `filter(xs fn(x) = x > 1)`", "usa `map` e `filter`: `map(xs fn(x) = x * 2)`, `filter(xs fn(x) = x > 1)`"),
+        ("to count, write `for {i} in 1..10 do` (10 is included), or `for {i} in 0..10 |> step_by(2) do` to count by 2; for another condition, use `while`", "per contare, scrivi `for {i} in 1..10 do` (10 è incluso), o `for {i} in 0..10 |> step_by(2) do` per contare di 2 in 2; per un'altra condizione, usa `while`"),
+        ("a type does not end with `?`", "un tipo non finisce con `?`"),
+        ("a value that may be missing is an `Option`: write `Option({ty})`", "un valore che può mancare è un `Option`: scrivi `Option({ty})`"),
+        ("the types inside a type go between parentheses", "i tipi dentro un tipo vanno tra parentesi"),
+        ("write `List(Text)`", "scrivi `List(Text)`"),
+        ("the type of a parameter comes after a colon, and may be left out: `a: {ty}`, or just `a`", "il tipo di un parametro viene dopo i due punti, e non è obbligatorio: `a: {ty}`, o solo `a`"),
         // src/parser.rs
         (
             r#"a `for` loop is written:
@@ -1495,7 +1921,7 @@ Le sue definizioni si usano tramite il nome `{n}`: `{n}.nome`"#,
         ("a `for` loop needs no parentheses or braces: `for x in list do ... end`", "un ciclo `for` non ha bisogno di parentesi né di graffe: `for x in lista do ... end`"),
         ("a name after `for`", "un nome dopo `for`"),
         ("`in`", "`in`"),
-        ("write the names without commas; with a dict, the key and the value: `for key value in ages do`", "scrivi i nomi senza virgole; con un dizionario, la chiave e il valore: `for chiave valore in eta do`"),
+        ("write the names without commas: `for [{a} {b}] in` for a list of pairs, like `enumerate(xs)`, or `for {a} {b} in` for a dict (its key and its value)", "scrivi i nomi senza virgole: `for [{a} {b}] in` per una lista di coppie, come `enumerate(xs)`, o `for {a} {b} in` per un dizionario (la chiave e il valore)"),
         ("`do`", "`do`"),
         ("the body of a loop starts with `do` and ends with `end`, not with `:` or braces", "il corpo di un ciclo comincia con `do` e finisce con `end`, non con `:` né con graffe"),
         (
@@ -1868,6 +2294,7 @@ rythme run        # run the program (src/main.ry)
 rythme test       # run the tests (tests/)
 rythme check      # find problems without running
 rythme fmt        # give the code its official layout
+rythme build      # make one program to give away
 rythme install    # download the dependencies of rythme.toml
 ```
 "#,
@@ -1880,6 +2307,7 @@ rythme run        # esegue il programma (src/main.ry)
 rythme test       # esegue i test (tests/)
 rythme check      # trova i problemi senza eseguire
 rythme fmt        # dà al codice il suo formato ufficiale
+rythme build      # fa un solo programma da distribuire
 rythme install    # scarica le dipendenze di rythme.toml
 ```
 "#,
@@ -1900,6 +2328,27 @@ Thumbs.db
         ),
         ("src/greeting.ry", "src/greeting.ry"),
         ("tests/greeting_test.ry", "tests/greeting_test.ry"),
+        ("if `{first}` is a package, add it to [dependencies] of rythme.toml: `rythme add {first}`", "se `{first}` è un pacchetto, aggiungilo nella sezione [dependencies] di rythme.toml: `rythme add {first}`"),
+        ("it is the project of the current folder: `rythme run` runs it, without a name", "è il progetto della cartella corrente: `rythme run` lo esegue, senza nome"),
+        ("it is a project: `cd {folder}`, then `rythme run` (or `rythme test`, `rythme build`)", "è un progetto: `cd {folder}`, poi `rythme run` (o `rythme test`, `rythme build`)"),
+        ("to give arguments to the program of the project: `rythme run -- {words}`", "per dare argomenti al programma del progetto: `rythme run -- {words}`"),
+        ("it is the program of the project: write this file, or name another one in rythme.toml, like `entry = \"{other}\"`", "è il programma del progetto: scrivi questo file, o indicane un altro in rythme.toml, come `entry = \"{other}\"`"),
+        ("the program of the project", "il programma del progetto"),
+        ("write this file, or correct its name here", "scrivi questo file, o correggi qui il suo nome"),
+        ("`rythme new` creates the folder of the project: give its name", "`rythme new` crea la cartella del progetto: dai il suo nome"),
+        ("like `rythme new hello`", "come `rythme new hello`"),
+        ("this folder is already a project: it has a `rythme.toml`", "questa cartella è già un progetto: ha un `rythme.toml`"),
+        (
+            r#"to make a project of a folder that exists, write in it a file `rythme.toml`, with your names:
+name = "{name}"
+version = "0.1.0"
+entry = "{entry}""#,
+            r#"per fare un progetto di una cartella che esiste già, scrivici un file `rythme.toml`, con i tuoi nomi:
+name = "{name}"
+version = "0.1.0"
+entry = "{entry}""#,
+        ),
+        ("# The program made by `rythme build` (a folder {name}/ is kept).", "# Il programma fatto da `rythme build` (una cartella {name}/ non viene ignorata)."),
         // src/removed.rs
         ("Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you", "Rythme 3.0 ha un solo modo di scrivere ogni cosa; `rythme fix` lo riscrive per te"),
         // src/repl.rs
@@ -1919,6 +2368,9 @@ Thumbs.db
         ("unknown command `{other}`", "comando sconosciuto `{other}`"),
         (" — did you mean `{best}`?", " — intendevi `{best}`?"),
         (":help lists the commands", ":help elenca i comandi"),
+        ("you are already in Rythme: type :quit to go back to the terminal, then `{line}`", "sei già in Rythme: scrivi :quit per tornare al terminale, poi `{line}`"),
+        ("you are already in Rythme: type some code, or :quit to go back to the terminal", "sei già in Rythme: scrivi del codice, o :quit per tornare al terminale"),
+        ("you are already in Rythme: type {here}, or :quit to go back to the terminal", "sei già in Rythme: scrivi {here}, o :quit per tornare al terminale"),
         // src/steps.rs
         ("unknown option `{flag}` for `rythme steps`", "opzione sconosciuta `{flag}` per `rythme steps`"),
         (
@@ -2013,6 +2465,30 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
             r#"in Rythme gli errori sono valori: restituisci `Ok(value)` o `Err(message)`,
 poi gestiscili con `match` o passali avanti con `?`. `fail(message)` ferma il programma."#,
         ),
+        ("for a list of Results, `all_ok(list)` gives one Result", "per una lista di Result, `all_ok(lista)` dà un solo Result"),
+        (
+            r#"a list does not change: take an element, then keep the rest:
+  x = xs[0], then xs = drop(xs 1)            for the first
+  x = xs[-1], then xs = remove_at(xs -1)     for the last"#,
+            r#"una lista non cambia: prendi un elemento, poi tieni il resto:
+  x = xs[0], poi xs = drop(xs 1)             per il primo
+  x = xs[-1], poi xs = remove_at(xs -1)      per l'ultimo"#,
+        ),
+        ("; to count down: `reverse(1..10)`", "; per contare all'indietro: `reverse(1..10)`"),
+        ("to read a page of the web, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "per leggere una pagina web, scrivi `http_get(url)`; per un valore o quello predefinito, `unwrap_or(get(x chiave) predefinito)`"),
+        ("in Rythme, write `parse_json(text)` to read JSON, and `to_json(value)` to write it", "in Rythme, scrivi `parse_json(testo)` per leggere del JSON, e `to_json(valore)` per scriverlo"),
+        ("an `async fn` gives a task: `await task` gives its result, and `await_all(tasks)` those of a list", "una `async fn` dà un task: `await task` dà il suo risultato, e `await_all(tasks)` quelli di una lista"),
+        ("the functions of records are built in: write `keys(x)`, `values(x)`, `entries(x)`... without `Object.`", "le funzioni dei record sono predefinite: scrivi `keys(x)`, `values(x)`, `entries(x)`... senza `Object.`"),
+        ("`async fn` needs a name, at the top level of the file: `async fn load(x) = ...`, then `await load(1)`", "`async fn` richiede un nome, al livello principale del file: `async fn carica(x) = ...`, poi `await carica(1)`"),
+        ("to use the result of a task, write `await`: `result = await task`", "per usare il risultato di un task, scrivi `await`: `risultato = await task`"),
+        ("to look for a pattern in a text, use `find_first(text pattern)`, `find_all` or `captures`: `rythme help regex`", "per cercare un modello in un testo, usa `find_first(testo regex)`, `find_all` o `captures`: `rythme help regex`"),
+        ("a date is a record: `{{year: 2026 month: 12 day: 25}}`; `today()` and `now()` give the current one (`rythme help dates`)", "una data è un record: `{{year: 2026 month: 12 day: 25}}`; `today()` e `now()` danno quella attuale (`rythme help dates`)"),
+        ("JSON is built in: `parse_json(text)` and `to_json(value)`", "JSON è già incluso: `parse_json(testo)` e `to_json(valore)`"),
+        ("a task always runs to its end, without a race or a time limit: `await task` waits for it (`http_get` gives an `Err` after 30 seconds)", "un task arriva sempre fino in fondo, senza gara con altri né limite di tempo: `await task` lo aspetta (`http_get` dà un `Err` dopo 30 secondi)"),
+        ("{functions}... are built in: no `import`, no `use` (see `rythme help {topic}`)", "{functions}... sono predefinite: niente `import`, niente `use` (vedi `rythme help {topic}`)"),
+        ("the built-in functions need no import: `rythme help builtins`", "le funzioni predefinite non hanno bisogno di import: `rythme help builtins`"),
+        ("coming from Python? `rythme help python`", "vieni da Python? `rythme help python`"),
+        ("describe your data with `type`: `type Point = Point(x y)`, or write a record: `{{x: 1 y: 2}}`", "descrivi i tuoi dati con `type`: `type Point = Point(x y)`, o scrivi un record: `{{x: 1 y: 2}}`"),
         // src/tasks.rs
         ("`{f}` expects a Task, the result of a call to an `async fn`, not {shown}", "`{f}` si aspetta un Task, il risultato della chiamata di una `async fn`, non {shown}"),
         ("define the function with `async fn`, then `await` what its call gives", "definisci la funzione con `async fn`, poi fai `await` su ciò che dà la sua chiamata"),
@@ -2096,6 +2572,8 @@ and messages that say how to fix a mistake. Programs are files ending with
   # A comment
   name = "World"                 # a name for a value
   print("Hello, {name}!")        # {...} inserts a value in a text
+  name = input("Your name? ")    # asks, and waits for the answer: a text
+  age = int(input("Your age? ")) # a number: int reads it
 
   fn square(x) = x * x           # a function
   print(square(4))               # 16
@@ -2125,6 +2603,8 @@ file che finiscono con .ry.
   # Un commento
   name = "World"                 # un nome per un valore
   print("Hello, {name}!")        # {...} inserisce un valore in un testo
+  name = input("Nome? ")         # chiede, e aspetta la risposta: un testo
+  age = int(input("Età? "))      # un numero: int lo legge nel testo
 
   fn square(x) = x * x           # una funzione
   print(square(4))               # 16
@@ -2653,8 +3133,10 @@ JSON, il formato dei dati sul web
             r#"DICTIONARIES AND SETS
 
 A dict (dictionary) gives a value for each key. Keys can be any value but
-functions: numbers, texts, lists, records... They are kept in order.
-  ages = dict([["Ada" 36] ["Alan" 41]])
+functions: numbers, texts, lists, records... They are always sorted,
+whatever the order they were added in (a record keeps the order it is
+written in).
+  ages = dict([["Alan" 41] ["Ada" 36]])
   ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36 (an error if the key is missing)
   get(ages "Bob")               # None: an Option, never an error
@@ -2676,15 +3158,16 @@ A set holds values without repetition, in order.
   union(a b)   intersection(a b)   difference(a b)   is_subset(a b)
   filter(s is_odd)   map(s fn(x) = x * 10)
 
-Dicts and sets compare with == and <, and print as dict(k => v, ...) and
-set(a, b, ...). `to_json` writes a dict whose keys are all texts (or all symbols) as an
+Dicts and sets compare with == and <, and print as dict(k => v ...) and
+set(a b ...). `to_json` writes a dict whose keys are all texts (or all symbols) as an
 object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
             r#"DIZIONARI E INSIEMI
 
 Un dizionario (dict) dà un valore per ogni chiave. Le chiavi possono essere
 qualsiasi valore tranne le funzioni: numeri, testi, liste, record... Sono
-tenute in ordine.
-  ages = dict([["Ada" 36] ["Alan" 41]])
+sempre ordinate, qualunque sia l'ordine in cui sono state aggiunte (un record
+invece tiene l'ordine in cui è scritto).
+  ages = dict([["Alan" 41] ["Ada" 36]])
   ages                           # dict("Ada" => 36 "Alan" => 41)
   ages["Ada"]                    # 36 (un errore se la chiave manca)
   get(ages "Bob")               # None: un Option, mai un errore
@@ -2707,7 +3190,7 @@ Un insieme contiene valori senza ripetizioni, in ordine.
   filter(s is_odd)   map(s fn(x) = x * 10)
 
 Dizionari e insiemi si confrontano con == e <, e si stampano come
-dict(k => v, ...) e set(a, b, ...). `to_json` scrive un dizionario le cui chiavi
+dict(k => v ...) e set(a b ...). `to_json` scrive un dizionario le cui chiavi
 sono tutte testi (o tutte simboli) come oggetto, un insieme come array;
 `dict(parse_json(text)?)` rilegge un oggetto."#,
         ),
@@ -2824,7 +3307,7 @@ I pattern funzionano ovunque si dia un nome:
 
 Rythme has no null and no exceptions. A value that may be missing is an
 Option: Some(value) or None. An operation that may fail gives a Result:
-Ok(value) or Err(message). You cannot forget to handle them.
+Ok(value) or Err(message). `rythme check` warns when an error is lost.
 
   fn divide(a b) = if b == 0 then Err("division by zero") else Ok(a / b)
 
@@ -2837,8 +3320,9 @@ The ? operator: take the value, or stop and pass the error on
   fn average(a b)
     x = parse_float(a)?          # if this is Err(...), average returns it
     y = parse_float(b)?
-    Ok((x + y) / 2)
+    Ok((x + y) / 2)            # its own value goes in Ok(...)
   end
+  print(unwrap(average("4" "8")))   # 6.0, or stops with the reason
 
 Quick tools
   unwrap_or(get(list 5) 0)     # the value, or a default
@@ -2854,7 +3338,8 @@ To stop the whole program: fail("message")."#,
 
 Rythme non ha null né eccezioni. Un valore che può mancare è un
 Option: Some(valore) o None. Un'operazione che può fallire dà un Result:
-Ok(valore) o Err(messaggio). Non puoi dimenticarti di gestirli.
+Ok(valore) o Err(messaggio). `rythme check` avvisa quando un errore
+va perso.
 
   fn divide(a b) = if b == 0 then Err("divisione per zero") else Ok(a / b)
 
@@ -2867,8 +3352,9 @@ L'operatore ?: prende il valore, oppure si ferma e passa avanti l'errore
   fn average(a b)
     x = parse_float(a)?          # se questo è Err(...), average lo restituisce
     y = parse_float(b)?
-    Ok((x + y) / 2)
+    Ok((x + y) / 2)              # il suo valore va dentro Ok(...)
   end
+  print(unwrap(average("4" "8")))   # 6.0, o si ferma dicendo il motivo
 
 Strumenti rapidi
   unwrap_or(get(list 5) 0)     # il valore, o uno predefinito
@@ -3101,6 +3587,8 @@ docs/exercises del repository di Rythme li contiene in inglese e in francese."#,
         (
             r#"SEVERAL FILES
 
+To read and write files from a program: rythme help system.
+
   # geometry.ry
   ## Area of a rectangle.
   fn area(w h) = w * h
@@ -3123,6 +3611,8 @@ runs only once. Rythme says which file defines a name you forgot to use.
 Older form: `use "geometry.ry"` (with quotes) gives its definitions directly,
 as `area(2 3)`; prefer `use geometry`."#,
             r#"PIÙ FILE
+
+Per leggere e scrivere file da un programma: rythme help system.
 
   # geometry.ry
   ## Area di un rettangolo.
@@ -3166,7 +3656,7 @@ Files and folders (relative paths start in the current folder)
 Paths that work on Linux, macOS and Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
   split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
-  split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
+  split_path("C:\\Users\\ada")           # ["C:\\" "Users" "ada"]
 
 The command line: rythme tool.ry --verbose --name=Ada notes.txt
   args()                         # ["--verbose" "--name=Ada" "notes.txt"]
@@ -3206,7 +3696,7 @@ File e cartelle (i percorsi relativi partono dalla cartella corrente)
 Percorsi che funzionano su Linux, macOS e Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
   split_path("/home/ada/notes.txt")      # ["/" "home" "ada" "notes.txt"]
-  split_path("C:\Users\ada")             # ["C:\", "Users", "ada"]
+  split_path("C:\\Users\\ada")           # ["C:\\" "Users" "ada"]
 
 La riga di comando: rythme tool.ry --verbose --name=Ada notes.txt
   args()                         # ["--verbose" "--name=Ada" "notes.txt"]
@@ -3237,8 +3727,10 @@ funzioni danno Err("... non è disponibile nel browser ...")."#,
                           #   tests/greeting_test.ry, README.md, .gitignore
   cd hello
   rythme run              # runs the program: `entry` of rythme.toml
+  rythme run -- a b       # the same, with the arguments a and b
   rythme test             # runs the files with tests of src/ and tests/
   rythme check            # checks every file; also `rythme fmt`, `rythme doc`
+  rythme build            # makes one program to give away
 
 rythme.toml describes the project:
 
@@ -3271,8 +3763,10 @@ by name and sharing yours: `rythme help packages`."#,
                           #   tests/greeting_test.ry, README.md, .gitignore
   cd hello
   rythme run              # esegue il programma: `entry` di rythme.toml
+  rythme run -- a b       # lo stesso, con gli argomenti a e b
   rythme test             # esegue i file con test di src/ e tests/
   rythme check            # controlla ogni file; anche `rythme fmt`, `rythme doc`
+  rythme build            # fa un solo programma da distribuire
 
 rythme.toml descrive il progetto:
 
@@ -3453,6 +3947,7 @@ Commands
   :reset          forget everything      :lang fr       change the language (en, fr, es, de, pt, zh, it, ja)
   :learn          guided tour            :explain E003  explain an error
   :steps fib(4)   show the calculation step by step
+After a change in geometry.ry, type `use geometry` again: it is read again.
 The Tab key completes names."#,
             r#"LA MODALITÀ INTERATTIVA
 
@@ -3468,6 +3963,7 @@ Comandi
   :reset          dimentica tutto        :lang it       cambia lingua (en, fr, es, de, pt, zh, it, ja)
   :learn          visita guidata         :explain E003  spiega un errore
   :steps fib(4)   mostra il calcolo passo per passo
+Dopo una modifica in geometry.ry, scrivi di nuovo `use geometry`: viene riletto.
 Il tasto Tab completa i nomi."#,
         ),
         (
@@ -3917,7 +4413,7 @@ day has a short equivalent:
 The language
   let x = 1, const x = 1         x = 1 (no keyword; x = 2 changes it later)
   x => x * 2                     fn(x) = x * 2
-  `Hi ${name}!`                  "Hi {name}!"
+  `Hi ${name}!`                  "Hi {name}!" (without `$`)
   a === b                        a == b (never converts: 1 == "1" is false)
   c ? a : b, if/else             if c then a else b (else is optional)
   switch                         match value ... end, one case per line
@@ -3925,8 +4421,14 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
+  Promise.race, a timeout        none: a task always runs to its end (http_get
+                                 gives an Err after 30 seconds)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
+  a.b ?? 0                       unwrap_or(get(a "b") 0)
+  function f(x, y = 2)           no default value: a second function
+  {...a, [k]: v}                 put(a k v)
+  s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (see rythme help regex)
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
                                  type Shape = Circle(r) | Square(s)
@@ -3996,7 +4498,7 @@ giorno ha un equivalente breve:
 Il linguaggio
   let x = 1, const x = 1         x = 1 (senza parola chiave; x = 2 lo cambia)
   x => x * 2                     fn(x) = x * 2
-  `Hi ${name}!`                  "Hi {name}!"
+  `Hi ${name}!`                  "Hi {name}!" (senza `$`)
   a === b                        a == b (non converte mai: 1 == "1" è false)
   c ? a : b, if/else             if c then a else b (else è facoltativo)
   switch                         match value ... end, un caso per riga
@@ -4004,8 +4506,14 @@ Il linguaggio
   try/catch, throw               Ok(x) o Err(message), e ? per passarlo oltre
   async function, await          async fn, await (task su altri core)
   Promise.all(ps)                await_all(tasks)
+  Promise.race, un timeout       niente: un task va sempre fino in fondo
+                                 (http_get dà un Err dopo 30 secondi)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
+  a.b ?? 0                       unwrap_or(get(a "b") 0)
+  function f(x, y = 2)           nessun valore predefinito: una seconda funzione
+  {...a, [k]: v}                 put(a k v)
+  s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (vedi rythme help regex)
   import { f } from "./geo.js"   use geo, poi geo.f(x)
   class, new, this               record {name: "Ada"} e tipi:
                                  type Shape = Circle(r) | Square(s)
@@ -4054,6 +4562,122 @@ I metodi sono funzioni
 Tutta la libreria standard di JavaScript, con quello che manca apposta e
 perché: docs/javascript.md nei sorgenti di Rythme; sul suo sito, la pagina
 di ogni funzione dice che cosa scrive JavaScript al suo posto."#,
+        ),
+        (
+            r#"COMING FROM PYTHON
+
+Much stays the same: for, while, lists, input, len, sum. Four differences:
+
+  - a block ends with `end`, not with its indentation;
+  - values never change: xs = push(xs 4), not xs.append(4);
+  - 1..5 includes 5, unlike range(1, 5);
+  - no exceptions: what may fail gives Ok(value) or Err(message).
+
+  fn greet(name)                 # def greet(name):
+    if name == "" then
+      print("Who are you?")
+    else
+      print("Hello {name}!")     # print(f"Hello {name}!")
+    end
+  end
+  for name in ["Ada" ""] do greet(name)
+
+The language
+  def f(x): return x * 2         fn f(x) = x * 2
+  lambda x: x * 2                fn(x) = x * 2
+  a if c else b                  if c then a else b
+  elif                           else if
+  [x * 2 for x in xs]            map(xs fn(x) = x * 2)
+  [x for x in xs if x > 1]       filter(xs fn(x) = x > 1)
+  for i in range(n):             for i in 0..n - 1 do ... end
+  for i, x in enumerate(xs):     for [i x] in enumerate(xs) do ... end
+  a, b = b, a                    [a b] = [b a]
+  x in xs, x not in xs           contains(xs x), not contains(xs x)
+  x is None                      x == None (a value that is there is Some(x))
+  True, False                    true, false
+  try/except, raise              match on Ok(x) and Err(e), and ? to pass it on
+  break, continue                a condition of the loop, or return
+  class                          records {name: "Ada"} and types
+  import math, csv, json         nothing: their functions are built in
+  import shop                    use shop, then shop.f(x)
+  if __name__ == "__main__":     nothing: a program runs from its first line
+  """docstring"""                ## comment, above the function
+
+Values and functions
+  f"{x:.2f}", f"{n:>8}"          text(x 2), format(n ">8")
+  str(n), int(s), float(s)       text(n), int(s), float(s); parse_int(s)
+                                 gives Ok(42) or Err(message)
+  print(x, end="")               print writes a line: build the text first
+  s.upper(), s.strip()           upper(s), trim(s)
+  s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
+  xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
+  xs[0] = 9                      xs = set_at(xs 0 9)
+  sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
+  {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
+  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
+  for k, v in d.items():         for k v in d do ... end
+  random.randint(1, 6)           random(1 6)
+  json.loads, json.dumps         parse_json (a Result), to_json
+  open(p).read()                 read_file(p) (a Result)
+  datetime.now(), sys.argv       now(), args()"#,
+            r#"SE VIENI DA PYTHON
+
+Molto resta uguale: for, while, liste, input, len, sum. Quattro differenze:
+
+  - un blocco finisce con `end`, non con la sua indentazione;
+  - i valori non cambiano mai: xs = push(xs 4), non xs.append(4);
+  - 1..5 include 5, a differenza di range(1, 5);
+  - niente eccezioni: ciò che può fallire dà Ok(valore) o Err(messaggio).
+
+  fn greet(name)                 # def greet(name):
+    if name == "" then
+      print("Chi sei?")
+    else
+      print("Ciao {name}!")      # print(f"Ciao {name}!")
+    end
+  end
+  for name in ["Ada" ""] do greet(name)
+
+Il linguaggio
+  def f(x): return x * 2         fn f(x) = x * 2
+  lambda x: x * 2                fn(x) = x * 2
+  a if c else b                  if c then a else b
+  elif                           else if
+  [x * 2 for x in xs]            map(xs fn(x) = x * 2)
+  [x for x in xs if x > 1]       filter(xs fn(x) = x > 1)
+  for i in range(n):             for i in 0..n - 1 do ... end
+  for i, x in enumerate(xs):     for [i x] in enumerate(xs) do ... end
+  a, b = b, a                    [a b] = [b a]
+  x in xs, x not in xs           contains(xs x), not contains(xs x)
+  x is None                      x == None (un valore che c'è è Some(x))
+  True, False                    true, false
+  try/except, raise              match su Ok(x) ed Err(e), e ? per passarlo oltre
+  break, continue                una condizione del ciclo, o return
+  class                          record {name: "Ada"} e tipi
+  import math, csv, json         niente: le loro funzioni sono predefinite
+  import shop                    use shop, poi shop.f(x)
+  if __name__ == "__main__":     niente: un programma parte dalla prima riga
+  """docstring"""                ## commento, sopra la funzione
+
+Valori e funzioni
+  f"{x:.2f}", f"{n:>8}"          text(x 2), format(n ">8")
+  str(n), int(s), float(s)       text(n), int(s), float(s); parse_int(s)
+                                 dà Ok(42) o Err(messaggio)
+  print(x, end="")               print scrive una riga: costruisci prima il testo
+  s.upper(), s.strip()           upper(s), trim(s)
+  s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
+  xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
+  xs[0] = 9                      xs = set_at(xs 0 9)
+  sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
+  {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
+  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
+  for k, v in d.items():         for k v in d do ... end
+  random.randint(1, 6)           random(1 6)
+  json.loads, json.dumps         parse_json (un Result), to_json
+  open(p).read()                 read_file(p) (un Result)
+  datetime.now(), sys.argv       now(), args()"#,
         ),
         (
             r#"E001 — Syntax error
@@ -4109,6 +4733,12 @@ other; at the top level, all functions are visible everywhere.
 Wrong:   print(lenght([1 2]))
 Right:   print(len([1 2]))
 
+A text goes between quotes, and a name for a value starts with a small
+letter: capitals are for types and their cases.
+
+Wrong:   print(Zoe)              MAX = 3
+Right:   print("Zoe")            max_size = 3
+
 Rythme suggests the closest existing name when there is one, and the file
 that defines it when it is another file of the folder:
 
@@ -4126,6 +4756,12 @@ a vicenda; al livello principale, tutte le funzioni sono visibili ovunque.
 
 Errato:  print(lenght([1 2]))
 Giusto:  print(len([1 2]))
+
+Un testo va tra virgolette, e il nome di un valore inizia con una minuscola:
+le maiuscole sono per i tipi e i loro casi.
+
+Errato:  print(Zoe)              MAX = 3
+Giusto:  print("Zoe")            max_size = 3
 
 Rythme suggerisce il nome esistente più vicino quando ce n'è uno, e il file
 che lo definisce quando è un altro file della cartella:
@@ -4170,7 +4806,8 @@ Wrong:   "adult: " + true
 Right:   "adult: {true}"          (insert the value in the text)
 
 Only `+` joins a text and a number, into a text: "age: " + 36 is "age: 36",
-and "1" + 1 is "11".
+and "1" + 1 is "11". So "Total: " + a + b glues a, then b: to add them
+first, write "Total: {a + b}".
 
 Conditions must be true or false:
 Wrong:   if len(list) then ... else ...
@@ -4190,7 +4827,8 @@ Errato:  "adult: " + true
 Giusto:  "adult: {true}"          (inserisci il valore nel testo)
 
 Solo `+` unisce un testo e un numero, in un testo: "age: " + 36 è "age: 36",
-e "1" + 1 è "11".
+e "1" + 1 è "11". Quindi "Totale: " + a + b attacca prima `a`, poi `b`:
+per sommarli prima, scrivi "Totale: {a + b}".
 
 Le condizioni devono essere true o false:
 Errato:  if len(list) then ... else ...
@@ -4321,6 +4959,12 @@ Wrong:   score = 0
 Right:   fn hit(score) = score + 1
          score = hit(score)
 
+A function keeps nothing from one call to the next: a counter stays in the
+code that calls it.
+  fn next(n) = n + 1
+  n = next(0)
+  n = next(n)                    # 2
+
 A loop is not a function: `for` and `while` do change the names of the code
 they are in.
   total = 0
@@ -4356,6 +5000,12 @@ Un ciclo non è una funzione: `for` e `while` cambiano davvero i nomi del
 codice in cui si trovano.
   total = 0
   for x in [1 2 3] do total += x
+
+Una funzione non conserva niente da una chiamata all'altra: un contatore resta
+nel codice che la chiama.
+  fn next(n) = n + 1
+  n = next(0)
+  n = next(n)                    # 2
 
 Per una funzione con più casi, scrivi le definizioni una subito dopo
 l'altra:
@@ -4785,11 +5435,28 @@ quello che una regex può dire. Quando la regex è scritta nel codice,
             r#"W001 — Unused name
 
 A name is defined but never used. It is often a typo or a forgotten step.
-If it is on purpose, start the name with `_`: `_unused = ...`."#,
+If it is on purpose, start the name with `_`: `_unused = ...`.
+
+A function cannot change a name of outside: it gives the new value back.
+
+Wrong:   fn add_one(n)
+           n = n + 1             # lost when the function ends
+         end
+Right:   fn add_one(n) = n + 1
+         count = add_one(count)"#,
             r#"W001 — Nome non usato
 
 Un nome è definito ma non viene mai usato. Spesso è un errore di battitura o
-un passo dimenticato. Se è voluto, fai iniziare il nome con `_`: `_unused = ...`."#,
+un passo dimenticato. Se è voluto, fai iniziare il nome con `_`: `_unused = ...`.
+
+Una funzione non può cambiare un nome definito fuori: restituisce il nuovo
+valore.
+
+Errato:  fn add_one(n)
+           n = n + 1             # va perso quando la funzione finisce
+         end
+Giusto:  fn add_one(n) = n + 1
+         count = add_one(count)"#,
         ),
         (
             r#"W002 — Forgotten case
@@ -4939,7 +5606,14 @@ with what it gives, does nothing at all.
 Wrong:   push(numbers 4)               # `numbers` is unchanged
 Right:   numbers = push(numbers 4)     # the name gets the new list
 Wrong:   name.upper()
-Right:   print(name.upper())"#,
+Right:   print(name.upper())
+
+An error can be lost too: `write_file` gives `Err(message)` when it fails,
+and does not stop the program. So can a task (`async fn`) never awaited.
+
+Wrong:   write_file("a.txt" "hi")            # nothing says that it failed
+Right:   unwrap(write_file("a.txt" "hi"))    # stops, and says why
+On purpose:   _ = write_file("a.txt" "hi")"#,
             r#"W008 — Risultato perso
 
 In Rythme i valori non cambiano mai: `push(list 4)` non aggiunge 4 a `list`,
@@ -4949,7 +5623,55 @@ fa niente con quello che dà, non fa proprio niente.
 Errato:  push(numbers 4)               # `numbers` non cambia
 Giusto:  numbers = push(numbers 4)     # il nome riceve la nuova lista
 Errato:  name.upper()
-Giusto:  print(name.upper())"#,
+Giusto:  print(name.upper())
+
+Anche un errore può andare perso: `write_file` dà `Err(messaggio)` quando
+fallisce, e non ferma il programma. Lo stesso vale per un task (`async fn`) che
+nessuno aspetta.
+
+Errato:  write_file("a.txt" "hi")            # niente dice che è fallito
+Giusto:  unwrap(write_file("a.txt" "hi"))    # si ferma, e dice perché
+Apposta:      _ = write_file("a.txt" "hi")"#,
+        ),
+        (
+            r#"W013 — A line outside the `else`
+
+On several lines, `end` closes an `if`. Without it, each branch holds one
+expression: a second line under the `else` is not part of it, and runs in
+every case, even when the condition is true.
+
+Wrong:   if age >= 18 then
+           print("adult")
+         else
+           print("minor")
+           print("no entry")      # W013: also shown to adults
+Right:   if age >= 18 then
+           print("adult")
+         else
+           print("minor")
+           print("no entry")
+         end
+
+If the line does come after the `if`, align it with the `if`."#,
+            r#"W013 — Una riga fuori dall'`else`
+
+Su più righe, `end` chiude un `if`. Senza `end`, ogni ramo contiene una sola
+espressione: una seconda riga sotto l'`else` non ne fa parte, e viene eseguita
+in ogni caso, anche quando la condizione è vera.
+
+Errato:  if age >= 18 then
+           print("maggiorenne")
+         else
+           print("minorenne")
+           print("ingresso vietato")   # W013: mostrato anche ai maggiorenni
+Giusto:  if age >= 18 then
+           print("maggiorenne")
+         else
+           print("minorenne")
+           print("ingresso vietato")
+         end
+
+Se la riga viene davvero dopo l'`if`, allineala con l'`if`."#,
         ),
         (
             r#"W009 — A function shown instead of its value
@@ -5096,10 +5818,10 @@ Giusto:  y = x - 1
         ),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "Sceglie secondo la forma di un valore: un caso per riga, `pattern -> result`, chiuso da `end`. I casi vengono provati in ordine, e `rythme check` avvisa dei casi dimenticati."),
         ("Closes a block: a function written on several lines, a `match`, a `for` or a `while`, an `if` on several lines, a `do` or a `test`.", "Chiude un blocco: una funzione scritta su più righe, un `match`, un `for` o un `while`, un `if` su più righe, un `do` o un `test`."),
-        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too.", "Scorre una lista, un elemento alla volta: `for x in lista do ... end` esegue il corpo per ogni elemento, e dà `()`. Il corpo può dare nuovi valori ai nomi del codice intorno al ciclo (`total += x`). Quando il corpo segue `do` sulla stessa riga, il ciclo è completo senza `end`: `for x in lista do print(x)`. Il nome può essere un pattern (`for [i x] in enumerate(xs)`); un dizionario dà due nomi, la chiave e il valore; anche un insieme va bene."),
+        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`.", "Scorre una lista, un elemento alla volta: `for x in lista do ... end` esegue il corpo per ogni elemento, e dà `()`. Il corpo può dare nuovi valori ai nomi del codice intorno al ciclo (`total += x`). Quando il corpo segue `do` sulla stessa riga, il ciclo è completo senza `end`: `for x in lista do print(x)`. Il nome può essere un pattern (`for [i x] in enumerate(xs)`); un dizionario dà due nomi, la chiave e il valore; anche un insieme va bene. Il giro successivo dà sempre al nome il suo prossimo elemento, anche se il corpo l'ha cambiato: per saltarne alcuni, usa un `while`."),
         ("Repeats its body while a condition is true: `while condition do ... end`. The body gives a new value to a name the condition reads, or the loop never ends. When the body follows `do` on the same line, the loop is complete without `end`. It gives `()`.", "Ripete il suo corpo finché una condizione è vera: `while condizione do ... end`. Il corpo dà un nuovo valore a un nome che la condizione legge, altrimenti il ciclo non finisce mai. Quando il corpo segue `do` sulla stessa riga, il ciclo è completo senza `end`. Dà `()`."),
-        ("Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop.", "Esce subito dalla funzione, con un valore: `return valore` (`return` da solo dà `()`). L'ultima riga di una funzione dà già il suo valore: `return` serve per uscire prima, da un `if` o da un ciclo."),
-        ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other.", "In un ciclo `for`, separa i nomi da ciò che il ciclo scorre: `for x in lista do ... end`. Altrove, `in` è un nome come un altro."),
+        ("Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop. In a `fn(x) ... end` given to `each`, it leaves only that `fn`: to leave the whole function, use a `for` loop.", "Esce subito dalla funzione, con un valore: `return valore` (`return` da solo dà `()`). L'ultima riga di una funzione dà già il suo valore: `return` serve per uscire prima, da un `if` o da un ciclo. In una `fn(x) ... end` data a `each`, esce solo da quella `fn`: per uscire dall'intera funzione, usa un ciclo `for`."),
+        ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other: to know if a list, a text or a dict contains a value, write `contains(xs x)`.", "In un ciclo `for`, separa i nomi da ciò che il ciclo scorre: `for x in lista do ... end`. Altrove, `in` è un nome come un altro: per sapere se una lista, un testo o un dizionario contiene un valore, scrivi `contains(xs x)`."),
         (
             "Groups several steps inside an expression, up to `end`. The last line gives the value. It also opens the body of a `for` loop.",
             "Raggruppa più passi dentro un'espressione, fino a `end`. L'ultima riga dà il valore. Apre anche il corpo di un ciclo `for`.",
@@ -5111,10 +5833,10 @@ Giusto:  y = x - 1
         ("True when at least one of the conditions is true. The second one is computed only if the first one is false.", "Vero quando almeno una delle condizioni è vera. La seconda viene calcolata solo se la prima è falsa."),
         ("Inverts a condition: `not true` is `false`.", "Inverte una condizione: `not true` è `false`."),
         ("One of the two values of the type Bool.", "Uno dei due valori del tipo Bool."),
-        ("Shows values on the screen, separated by spaces, then goes to the next line.", "Mostra dei valori sullo schermo, separati da spazi, poi va a capo."),
+        ("Shows values on the screen, separated by spaces, then always goes to the next line. To write a line piece by piece, build it in a text first, then print it.", "Mostra dei valori sullo schermo, separati da spazi, poi va sempre a capo. Per scrivere una riga un pezzo alla volta, costruiscila prima in un testo, poi mostrala."),
         ("Shows a value with its position in the code (on the error output) and returns it unchanged. Handy in the middle of a pipeline.", "Mostra un valore con la sua posizione nel codice (sull'output degli errori) e lo restituisce invariato. Comodo in mezzo a una pipeline."),
         ("Converts any value to text. With a number of decimals, writes a number with exactly that many digits after the point.", "Converte qualsiasi valore in testo. Con un numero di decimali, scrive un numero con esattamente quel numero di cifre dopo il punto."),
-        ("Shows the prompt, then reads a line typed on the keyboard and returns it as text.", "Mostra il messaggio, poi legge una riga scritta sulla tastiera e la restituisce come testo."),
+        ("Shows the prompt, then reads a line typed on the keyboard and returns it as text. For a number, convert it: `age = int(input(\"Your age? \"))`.", "Mostra il messaggio, poi legge una riga scritta sulla tastiera e la restituisce come testo. Per un numero, convertila: `anni = int(input(\"Quanti anni hai? \"))`."),
         ("Reads all the lines of the standard input, until its end: `Ok(list of texts)`, or `Err(message)` if it cannot be read. For `rythme count.ry < names.txt`, or text typed until Ctrl-D (Ctrl-Z then Enter on Windows).", "Legge tutte le righe dell'input standard, fino alla fine: `Ok(lista di testi)`, o `Err(messaggio)` se non si può leggere. Per `rythme count.ry < names.txt`, o per testo scritto fino a Ctrl-D (Ctrl-Z poi Invio su Windows)."),
         ("Returns the name of the type of a value: \"Int\", \"Float\", \"Text\", \"Bool\", \"List\", \"Record\", \"Function\", \"Unit\" (for `()`), \"Symbol\" (for `:ok`), \"Option\", \"Result\", or the name of your own type.", "Restituisce il nome del tipo di un valore: \"Int\", \"Float\", \"Text\", \"Bool\", \"List\", \"Record\", \"Function\", \"Unit\" (per `()`), \"Symbol\" (per `:ok`), \"Option\", \"Result\", o il nome di un tuo tipo."),
         ("Shows help: about a function (`help(map)`), a topic (`help(\"lists\")`), or what you can do with a value (`help([1 2])`).", "Mostra l'aiuto: su una funzione (`help(map)`), un argomento (`help(\"lists\")`), o su cosa puoi fare con un valore (`help([1 2])`)."),
@@ -5134,8 +5856,8 @@ Giusto:  y = x - 1
         ("x to the power n (same as `x ** n`).", "x elevato alla n (uguale a `x ** n`)."),
         ("Rounds down to a whole number.", "Arrotonda per difetto a un numero intero."),
         ("Rounds up to a whole number.", "Arrotonda per eccesso a un numero intero."),
-        ("Rounds to the nearest whole number, or to the given number of decimal digits.", "Arrotonda al numero intero più vicino, o al numero di decimali dato."),
-        ("Converts to a whole number (Int): decimals are cut, texts are read.", "Converte in un numero intero (Int): i decimali vengono tagliati, i testi letti."),
+        ("Rounds to the nearest whole number, or to the given number of decimal digits. To always show 2 decimals, as in a price: `text(x 2)`.", "Arrotonda al numero intero più vicino, o al numero di decimali dato. Per mostrare sempre 2 decimali, come in un prezzo: `text(x 2)`."),
+        ("Converts to a whole number (Int): decimals are cut, texts are read. To keep the decimals, as in a price: `float`.", "Converte in un numero intero (Int): i decimali vengono tagliati, i testi letti. Per tenere i decimali, come in un prezzo: `float`."),
         ("Converts to a decimal number (Float).", "Converte in un numero decimale (Float)."),
         ("Sine (x in radians).", "Seno (x in radianti)."),
         ("Cosine (x in radians).", "Coseno (x in radianti)."),
@@ -5172,7 +5894,7 @@ Giusto:  y = x - 1
         ("A text or a list repeated n times.", "Un testo o una lista ripetuti n volte."),
         ("Reads a whole number from a text: `Ok(number)`, or `Err(message)` if the text is not a number.", "Legge un numero intero da un testo: `Ok(numero)`, o `Err(messaggio)` se il testo non è un numero."),
         ("Reads a decimal number from a text: `Ok(number)` or `Err(message)`.", "Legge un numero decimale da un testo: `Ok(numero)` o `Err(messaggio)`."),
-        ("Reads a JSON text: `Ok(value)`, or `Err(message)` if the text is not valid JSON. Objects become records, arrays lists, and null `None`.", "Legge un testo JSON: `Ok(valore)`, o `Err(messaggio)` se il testo non è JSON valido. Gli oggetti diventano record, gli array liste, e null `None`."),
+        ("Reads a JSON text: `Ok(value)`, or `Err(message)` if the text is not valid JSON. Objects become records, arrays lists, and null `None`: a field that is null gives `Some(None)` with `get` and `dig` (what to do with it: `rythme help json`).", "Legge un testo JSON: `Ok(valore)`, o `Err(messaggio)` se il testo non è JSON valido. Gli oggetti diventano record, gli array liste, e null `None`: un campo che è null dà `Some(None)` con `get` e `dig` (che cosa farne: `rythme help json`)."),
         ("Writes a value as JSON text: records become objects, lists arrays, and `None` null. With `indent`, one element per line, shifted by that many spaces.", "Scrive un valore come testo JSON: i record diventano oggetti, le liste array, e `None` null. Con `indent`, un elemento per riga, spostato di quel numero di spazi."),
         ("The text without spaces and line breaks at the start.", "Il testo senza spazi e a capo all'inizio."),
         ("The text without spaces and line breaks at the end.", "Il testo senza spazi e a capo alla fine."),
@@ -5202,7 +5924,7 @@ Giusto:  y = x - 1
         ("A new list with x inserted so that it is at position i (-1 adds it at the end).", "Una nuova lista con x inserito in modo che sia in posizione i (-1 lo aggiunge alla fine)."),
         ("A new list without the element at position i. Negative positions count from the end.", "Una nuova lista senza l'elemento in posizione i. Le posizioni negative contano dalla fine."),
         ("The list or text in reverse order.", "La lista o il testo in ordine inverso."),
-        ("The list sorted from smallest to largest (numbers, texts in alphabetical order...). For the largest first: `sort(list) |> reverse`.", "La lista ordinata dal più piccolo al più grande (numeri, testi in ordine alfabetico...). Per il più grande per primo: `sort(list) |> reverse`."),
+        ("The list sorted from smallest to largest (numbers; texts letter by letter: capitals first, accented letters after z). For the largest first: `sort(list) |> reverse`.", "La lista ordinata dal più piccolo al più grande (numeri; testi lettera per lettera: prima le maiuscole, le lettere accentate dopo la z). Per il più grande per primo: `sort(list) |> reverse`."),
         ("Sorts the list by the value that the function `key` gives for each element. Elements with the same value keep their order.", "Ordina la lista secondo il valore che la funzione `key` dà per ogni elemento. Gli elementi con lo stesso valore mantengono il loro ordine."),
         ("The list without duplicates (the first occurrence is kept).", "La lista senza duplicati (viene tenuta la prima occorrenza)."),
         ("The elements of the list in a random order.", "Gli elementi della lista in un ordine casuale."),
@@ -5294,6 +6016,141 @@ Giusto:  y = x - 1
         ("October", "ottobre"),
         ("November", "novembre"),
         ("December", "dicembre"),
+        // src/help.rs: what `rythme help` and `rythme explain` add
+        (
+            r#"A function keeps nothing from one call to the next, and cannot change the
+names around it (an `if` or a loop can): the caller keeps the new value
+  fn next(n) = n + 1
+  n = next(0)
+  n = next(n)                    # 2"#,
+            r#"Una funzione non conserva niente da una chiamata all'altra, e non può cambiare
+i nomi intorno a lei (un `if` o un ciclo sì): chi la chiama tiene il nuovo
+valore
+  fn next(n) = n + 1
+  n = next(0)
+  n = next(n)                    # 2"#,
+        ),
+        (
+            r#"JSON from a file, and what is deep inside
+  read_file("data.json")         # Ok(the text to give to parse_json), or Err(why)
+  dig(data ["user" "age"])       # Some(36), or None if one of them is missing
+
+A field that may be missing, or null (null is read as None)
+  match get(data "age")
+    None | Some(None) -> 0
+    Some(age) -> age
+  end"#,
+            r#"JSON da un file, e ciò che sta in profondità
+  read_file("data.json")         # Ok(il testo da dare a parse_json), o Err(perché)
+  dig(data ["user" "age"])       # Some(36), o None se manca uno dei due
+
+Un campo che può mancare, o essere null (null viene letto come None)
+  match get(data "age")
+    None | Some(None) -> 0
+    Some(age) -> age
+  end"#,
+        ),
+        ("A file of the folder above: `use ../model`, then `model.name`.", "Un file della cartella superiore: `use ../model`, poi `model.name`."),
+        (
+            r#"Change one field: a value of your type is built again, with its constructor
+  type Item = Item(name qty)
+  i = Item("pen" 1)
+  i = Item(i.name 2)
+
+Use a record for data whose fields change ({..item qty: 2}), and a type when
+a value has several possible shapes."#,
+            r#"Cambiare un campo: un valore di un tuo tipo si costruisce di nuovo, con il suo
+costruttore
+  type Item = Item(name qty)
+  i = Item("penna" 1)
+  i = Item(i.name 2)
+
+Usa un record per dati i cui campi cambiano ({..item qty: 2}), e un tipo quando
+un valore ha più forme possibili."#,
+        ),
+        (
+            r#"Start empty, then add
+  counts = dict()                 # {} is an empty record, not a dict
+  counts = put(counts "a" 1)
+  unwrap_or(get(counts "b") 0)    # 0: the value, or this one if it is missing"#,
+            r#"Partire da vuoto, poi aggiungere
+  counts = dict()                 # {} è un record vuoto, non un dizionario
+  counts = put(counts "a" 1)
+  unwrap_or(get(counts "b") 0)    # 0: il valore, o questo se manca"#,
+        ),
+        (
+            r#"Compare and sort
+  days_between(a b) > 0           # b is after a
+  sort_by(dates format_date)      # from the oldest to the newest"#,
+            r#"Confrontare e ordinare
+  days_between(a b) > 0           # b viene dopo a
+  sort_by(dates format_date)      # dalla più vecchia alla più recente"#,
+        ),
+        (
+            r#"Sort records by one of their fields
+  sort_by(people fn(p) = p.age)   # sort_by_desc: from the largest"#,
+            r#"Ordinare dei record in base a un loro campo
+  sort_by(people fn(p) = p.age)   # sort_by_desc: dal più grande"#,
+        ),
+        (
+            r#"Divide
+  7 / 2                          # 3.5: always a Float
+  7 // 2   7 % 2                 # 3   1: in whole numbers, and what is left"#,
+            r#"Dividere
+  7 / 2                          # 3.5: sempre un Float
+  7 // 2   7 % 2                 # 3   1: in numeri interi, e ciò che resta"#,
+        ),
+        (
+            r#"Sort with a function
+  a.sort((x, y) => x.age - y.age)   sort_by(a fn(x) = x.age)"#,
+            r#"Ordinare con una funzione
+  a.sort((x, y) => x.age - y.age)   sort_by(a fn(x) = x.age)"#,
+        ),
+        (
+            r#"Some functions give an Option, `Some(value)` or `None` (first, last, find, get,
+index_of), or a Result, `Ok(value)` or `Err(why)` (parse_int, read_file). Take
+the value out before using it:
+Wrong:   parse_int("3") * 2
+Right:   unwrap_or(parse_int("3") 0) * 2     (0 after a failure)
+Right:   match parse_int("3")                (both cases)
+           Ok(n) -> print(n * 2)
+           Err(why) -> print(why)
+         end
+In a function, `parse_int(t)?` takes the value, or returns the Err at once."#,
+            r#"Alcune funzioni danno un Option, `Some(valore)` o `None` (first, last, find, get,
+index_of), o un Result, `Ok(valore)` o `Err(perché)` (parse_int, read_file).
+Prendi il valore che c'è dentro prima di usarlo:
+Errato:  parse_int("3") * 2
+Giusto:  unwrap_or(parse_int("3") 0) * 2     (0 dopo un fallimento)
+Giusto:  match parse_int("3")                (i due casi)
+           Ok(n) -> print(n * 2)
+           Err(why) -> print(why)
+         end
+In una funzione, `parse_int(t)?` prende il valore, o restituisce subito l'Err."#,
+        ),
+        (
+            r#"A range includes its end, so `0..len(xs)` goes one position too far:
+Wrong:   for i in 0..len(xs) do print(xs[i])
+Right:   for i in 0..len(xs) - 1 do print(xs[i])
+Simpler: for x in xs do print(x)"#,
+            r#"La fine di un intervallo è inclusa: `0..len(xs)` va una posizione troppo in là:
+Errato:  for i in 0..len(xs) do print(xs[i])
+Giusto:  for i in 0..len(xs) - 1 do print(xs[i])
+Meglio:  for x in xs do print(x)"#,
+        ),
+        (
+            r#"To read every line until the end, use `input_lines()`: it gives
+`Ok(list of lines)`."#,
+            r#"Per leggere tutte le righe fino alla fine, usa `input_lines()`: dà
+`Ok(lista delle righe)`."#,
+        ),
+        (
+            r#"Decimal numbers are written with a point. To accept a comma too ("45,50"):
+  float(replace(t "," "."))"#,
+            r#"I numeri decimali si scrivono con un punto. Per accettare anche una virgola
+("45,50"):
+  float(replace(t "," "."))"#,
+        ),
         // docs/exercises: the exercises of `rythme exercise` (see src/exercise.rs)
         ("# --- Tests (do not change them) ---", "# --- Test (non cambiarli) ---"),
         ("to do", "da fare"),
@@ -9404,6 +10261,7 @@ Una variabile di tipo è una lettera: una parola minuscola, come `int` o
 I tipi scritti non sono mai obbligatori e non cambiano niente quando il
 programma gira; gli editor e `rythme doc` li mostrano."#,
         ),
+        ("`type {name} = {only}` does not give another name to `{only}`: it makes a new value, called `{only}`. Write `{only}` instead of `{name}`", "`type {name} = {only}` non dà un altro nome a `{only}`: crea un nuovo valore, chiamato `{only}`. Scrivi `{only}` al posto di `{name}`"),
         // src/fix.rs, src/machine.rs: fixes and output for programs
         ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot touch files or folders. Run it yourself: rythme file.ry", "`{f}` non è disponibile nella sandbox: un programma eseguito da uno strumento (`--sandbox`) non può toccare file né cartelle. Eseguilo tu: rythme file.ry"),
         ("Remove `{}`", "Togli `{}`"),
@@ -9454,9 +10312,10 @@ Cursor e gli altri: vedi il manuale, sezione 7.10."#,
         ("a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)", "una parte di una lista o di un testo si prende con una funzione: `slice(xs 1 3)`, `drop(xs 1)` (tutti tranne il primo), `take(xs 2)` (i primi due)"),
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "i campi di un record si scrivono con `:`: `{{{field}: value}}`"),
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme non ha argomenti con nome (`name=value`): dai i valori in ordine, come `round(x 2)` (`rythme help NOME` mostra l'ordine)"),
-        ("texts have no format specifiers like `{{x:.2f}}`: write `{{text(x 2)}}` for 2 decimals, or use `format_number`", "i testi non hanno specificatori di formato come `{{x:.2f}}`: scrivi `{{text(x 2)}}` per 2 decimali, o usa `format_number`"),
+        ("to choose how a value is written in a text, use a function: `{new}`", "per scegliere come si scrive un valore in un testo, usa una funzione: `{new}`"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "le funzioni dei numeri sono predefinite: scrivi `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... senza `Math.`"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme non ha generatori di questo tipo: costruisci tutta la lista (`map`, `filter`, `1..n`), o dai una funzione da chiamare"),
+        ("Add `use {stem}`", "Aggiungi `use {stem}`"),
         // src/builtins/ml.rs: vectors, matrices, statistics, chance
         ("`{f}` expects a list of numbers as argument {pos}, but its element {k} is {got}", "`{f}` si aspetta una lista di numeri come argomento {pos}, ma il suo elemento {k} è {got}"),
         ("a text is not a number: `parse_float(text)` reads one", "un testo non è un numero: `parse_float(text)` ne legge uno"),
@@ -9499,8 +10358,8 @@ Cursor e gli altri: vedi il manuale, sezione 7.10."#,
         ("Multiplies two vectors, or two matrices, of the same shape, number by number (not the product of matrices: that is `matmul`).", "Moltiplica due vettori, o due matrici, della stessa forma, numero per numero (non è il prodotto di matrici: quello è `matmul`)."),
         ("Multiplies every number of a vector, or of a matrix, by the number k.", "Moltiplica ogni numero di un vettore, o di una matrice, per il numero k."),
         ("Calls f with the elements of two lists of the same length, one pair at a time, and gives the list of the results.", "Chiama f con gli elementi di due liste della stessa lunghezza, una coppia alla volta, e dà la lista dei risultati."),
-        ("Product of two matrices (lists of rows): a matrix of r rows and n columns times a matrix of n rows and c columns gives r rows and c columns. With a vector as `b`, gives a vector.", "Prodotto di due matrici (liste di righe): una matrice di r righe e n colonne per una matrice di n righe e c colonne dà r righe e c colonne. Con un vettore come `b`, dà un vettore."),
-        ("Swaps the rows and the columns of a matrix.", "Scambia le righe e le colonne di una matrice."),
+        ("Product of two matrices (lists of rows): a matrix of r rows and n columns times a matrix of n rows and c columns gives r rows and c columns. With a vector as `b`, gives a vector. The result is always made of Floats.", "Prodotto di due matrici (liste di righe): una matrice di r righe e n colonne per una matrice di n righe e c colonne dà r righe e c colonne. Con un vettore come `b`, dà un vettore. Il risultato è sempre fatto di Float."),
+        ("Swaps the rows and the columns of a matrix of numbers. The result is always made of Floats.", "Scambia le righe e le colonne di una matrice di numeri. Il risultato è sempre fatto di Float."),
         ("A vector of `rows` zeros, or with `columns`, a matrix full of zeros.", "Un vettore di `rows` zeri, o con `columns`, una matrice piena di zeri."),
         ("A vector of `rows` ones, or with `columns`, a matrix full of ones.", "Un vettore di `rows` uni, o con `columns`, una matrice piena di uni."),
         ("The identity matrix of n rows and n columns: ones on the diagonal, zeros elsewhere.", "La matrice identità di n righe e n colonne: uni sulla diagonale, zeri altrove."),
@@ -10481,7 +11340,7 @@ trovato: {found}"#,
         ("Is the decimal number `nan` (\"not a number\")? It is never equal to anything, not even to itself.", "Il numero decimale è `nan` (\"non un numero\")? Non è mai uguale a niente, nemmeno a se stesso."),
         ("Is the number finite: neither an infinity nor `nan`? Whole numbers always are.", "Il numero è finito: né un infinito né `nan`? I numeri interi lo sono sempre."),
         ("Adds `fill` (a space by default) on both sides of the text until it is `width` characters long: titles and cells of tables stay centered. A character left over goes to the right.", "Aggiunge `fill` (uno spazio per impostazione predefinita) ai due lati del testo finché è lungo `width` caratteri: titoli e celle delle tabelle restano centrati. Un carattere in più va a destra."),
-        ("Writes a value following a format spec, like Python's `format`: \".2f\" for 2 decimals, \">8\" to fill 8 characters on the right (\"<\" on the left, \"^\" centered), \"08.2f\" with zeros before, \",\" with the thousands separated, \"%\" as a percentage, \"x\", \"o\" and \"b\" in hexadecimal, octal and binary (\"#\" adds 0x, 0o, 0b), \"e\" with an exponent. To put values in a text, use braces.", "Scrive un valore secondo una specifica di formato, come il `format` di Python: \".2f\" per 2 decimali, \">8\" per riempire 8 caratteri a destra (\"<\" a sinistra, \"^\" centrato), \"08.2f\" con zeri davanti, \",\" con le migliaia separate, \"%\" come percentuale, \"x\", \"o\" e \"b\" in esadecimale, ottale e binario (\"#\" aggiunge 0x, 0o, 0b), \"e\" con un esponente. Per mettere valori in un testo, usa le graffe."),
+        ("Writes a value following a format spec, like Python's `format`: \".2f\" for 2 decimals, \">8\" for a width of 8, aligned on the right (\"<\" on the left, \"^\" centered), \"08.2f\" with zeros before, \",\" with the thousands separated, \"%\" as a percentage, \"x\", \"o\" and \"b\" in hexadecimal, octal and binary (\"#\" adds 0x, 0o, 0b), \"e\" with an exponent. To put values in a text, use braces. To lay out code: `rythme help fmt`.", "Scrive un valore secondo una specifica di formato, come il `format` di Python: \".2f\" per 2 decimali, \">8\" per una larghezza di 8, allineato a destra (\"<\" a sinistra, \"^\" al centro), \"08.2f\" con zeri davanti, \",\" con le migliaia separate, \"%\" come percentuale, \"x\", \"o\" e \"b\" in esadecimale, ottale e binario (\"#\" aggiunge 0x, 0o, 0b), \"e\" con un esponente. Per mettere valori in un testo, usa le graffe. Per impaginare il codice: `rythme help fmt`."),
         ("Replaces the first occurrence of `old` by `new`, and only that one.", "Sostituisce la prima occorrenza di `old` con `new`, e solo quella."),
         ("How many times an element is in a list, or a piece of text in a text (pieces that do not overlap).", "Quante volte un elemento è in una lista, o un pezzo di testo in un testo (pezzi che non si sovrappongono)."),
         ("The position of the last occurrence of an element in a list, or of a piece of text in a text: `Some(position)`, or `None` if it is not there.", "La posizione dell'ultima occorrenza di un elemento in una lista, o di un pezzo di testo in un testo: `Some(posizione)`, o `None` se non c'è."),
@@ -10850,6 +11709,15 @@ vedi `rythme completions --help`"#,
         ("See also", "Vedi anche"),
         ("no .ry file in `{a}`", "nessun file .ry in `{a}`"),
         ("the standard input cannot be read: {e}", "impossibile leggere l'input standard: {e}"),
+        ("  `rythme run -- ARGS...` gives arguments to this program.", "  `rythme run -- ARGS...` dà argomenti a questo programma."),
+        (
+            r#"  Only the Rythme files (`use`) are inside. The files that the program reads
+  (read_file...) are not: give them with it. They are looked for in the current
+  folder, the one where the program is started."#,
+            r#"  Dentro ci sono solo i file Rythme (`use`). I file che il programma legge
+  (read_file...) non ci sono: distribuiscili insieme a lui. Vengono cercati
+  nella cartella corrente, quella da cui si avvia il programma."#,
+        ),
         // src/cli.rs: the commands of the package index
         ("take the newest versions that the ranges of rythme.toml allow", "prende le versioni più recenti che gli intervalli di rythme.toml permettono"),
         (
@@ -10982,7 +11850,7 @@ Ciò che si scrive in un altro modo
 Gli operatori seguono le regole della matematica, non l'ordine della riga:
 1 + 2 * 3 fa 7 (REBOL dà 9). Scrivi (1 + 2) * 3 per avere 9."#,
         ),
-        ("Reads a whole text from a file or from a web address (http:// or https://), as REBOL does: `Ok(text)`, or `Err(message)`. The same as `read_file` for a file and `http_get` for a web address; `write` writes it back.", r#"Legge un intero testo da un file o da un indirizzo web (http:// o https://), come fa REBOL: `Ok(testo)`, o `Err(messaggio)`. Lo stesso di `read_file` per un file e di `http_get` per un indirizzo web; `write` lo riscrive."#),
+        ("Reads a whole text from a file or from a web address (http:// or https://), as REBOL does: `Ok(text)`, or `Err(message)`. The same as `read_file` for a file and `http_get` for a web address; `write_file` writes it back.", "Legge un intero testo da un file o da un indirizzo web (http:// o https://), come fa REBOL: `Ok(testo)`, o `Err(messaggio)`. Lo stesso di `read_file` per un file e di `http_get` per un indirizzo web; `write_file` lo riscrive."),
         // src/tools.rs, src/project.rs, src/cli.rs: rythme install facile
         ("download the dependencies of the project; rythme install facile installs Facile, the web framework", "scaricare le dipendenze del progetto; rythme install facile installa Facile, il framework web"),
         (r#"`rythme install` installs the dependencies of `rythme.toml`, or Facile with `rythme install facile` (not `{a}`)
@@ -11688,15 +12556,17 @@ Notions
 
 Show and read
   print("Total:" 42)             # shows Total: 42
-  input("Name? ")                # the line the user types
+  input("Name? ")                # the line the user types: always a text
+  age = int(input("Age? "))      # a number: `int` reads it in the text
   read_file("notes.txt")         # Ok(its text), or Err(why)
 
 Numbers
   text(42)                       # "42"
-  int("42")   int(3.9)           # 42   3
-  float(2)                       # 2.0
+  int("42")   int("45.50")       # 42   45: a whole number, the decimals are lost
+  float("45.50")                 # 45.5: a decimal number (a point, never a comma)
   parse_int("42")                # Ok(42), or Err(why) if it is not a number
   round(2.567 2)                 # 2.57
+  text(2.5 2)                    # "2.50": a text with 2 decimals, for a price
 
 Texts
   len("hello")                   # 5
@@ -11742,15 +12612,17 @@ Nozioni
 
 Mostrare e leggere
   print("Total:" 42)             # mostra Total: 42
-  input("Name? ")                # la riga che l'utente scrive
+  input("Nome? ")                # la riga che l'utente scrive: sempre un testo
+  age = int(input("Età? "))      # un numero: `int` lo legge nel testo
   read_file("notes.txt")         # Ok(il suo testo), o Err(perché)
 
 Numeri
   text(42)                       # "42"
-  int("42")   int(3.9)           # 42   3
-  float(2)                       # 2.0
+  int("42")   int("45.50")       # 42   45: un numero intero, i decimali vanno persi
+  float("45.50")                 # 45.5: un numero decimale (un punto, mai una virgola)
   parse_int("42")                # Ok(42), o Err(perché) se non è un numero
   round(2.567 2)                 # 2.57
+  text(2.5 2)                    # "2.50": un testo con 2 decimali, per un prezzo
 
 Testi
   len("hello")                   # 5
