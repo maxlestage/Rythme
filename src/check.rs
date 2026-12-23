@@ -426,6 +426,7 @@ pub fn analyze_all(items: &[Item], know: &Knowledge, repl: bool, signatures: boo
     c.top_signatures();
     c.diags.iter_mut().for_each(crate::fix::complete);
     crate::hints::default_values(&mut c.diags);
+    crate::hints::said_once(&mut c.diags);
     Analysis { diagnostics: c.diags, signatures: c.needs.signatures.unwrap_or_default(), types: c.name_types.unwrap_or_default() }
 }
 
@@ -1032,6 +1033,13 @@ impl<'a> Checker<'a> {
                 return;
             }
         }
+        // `x =`, then `print(x)` on the line below: a line that is not finished.
+        if let Some(d) = crate::mistakes::unfinished_line(s, span) {
+            if !self.diags.iter().any(|o| o.code == d.code && o.span == d.span) {
+                self.diags.push(d);
+            }
+            return;
+        }
         self.without_value.insert(s, span);
         let values = self.scopes.iter().flatten().filter(|l| l.info.is_none()).map(|l| l.sym);
         let values: Vec<Rc<str>> = values.chain(self.defined.iter().copied()).filter(|v| *v != s).map(|v| v.name()).collect();
@@ -1135,6 +1143,8 @@ impl<'a> Checker<'a> {
             last = e;
         }
         if matches!(last.kind, ExprKind::Unit)
+            // (An unknown name, with its own help.)
+            || matches!(last.kind, ExprKind::Var(s) if &*s.name() == "pass" && !self.may_call("pass"))
             || has_effect(last, &|n| self.own.contains_key(&Sym::new(n)) || crate::builtins::lookup(n).is_some(), &self.assigned.sites)
         {
             return;
@@ -1649,8 +1659,18 @@ impl<'a> Checker<'a> {
             // May it be a text without its quotes?
             let text = !called && crate::fix::may_be_text(span);
             let same = |names: &[Rc<str>]| names.iter().filter(|n| suggest::other_case(&name, n)).min().cloned();
-            // (`print(somme)`: not the function `sum`, which nothing calls here.)
-            let hint = suggest::alias_hint(&name).filter(|_| !text || suggest::rythme_name(&name).is_none());
+            // `print(str 5)`: a call without its parentheses.
+            let call = if called { None } else { crate::fix::call_of(span) };
+            let rythme = suggest::rythme_name(&name).filter(|n| *n != "+" && crate::builtins::removed(n).is_none());
+            // (`print(somme)`: not the function `sum`, which nothing calls here;
+            // nor `max` for `x > maximum`.)
+            let not_meant = !called && (text || suggest::names_a_value(&name)) && suggest::rythme_name(&name).is_some();
+            let hint = match (rythme, call) {
+                (Some(n), Some(value)) if not_meant => {
+                    Some(t!("in Rythme, write `{new}`", "en Rythme, écrivez `{new}`", new = format!("{n}({value})")))
+                }
+                _ => suggest::alias_hint(&name).filter(|_| !not_meant),
+            };
             // (`Map()` in JavaScript: not the function `map`.)
             let hint = hint.or_else(|| (&*name == "Map" && crate::fix::followed_by(span, "()")).then(|| suggest::alias_hint("hashmap"))?);
             let kind = |n: &&Rc<str>| Sym::new(n).is_ctor() == s.is_ctor() && (!called || self.may_be_function(Sym::new(n)));
@@ -1664,6 +1684,9 @@ impl<'a> Checker<'a> {
                 d = crate::fix::guess(d.help(other_case(&best)), span, &name, &best);
             } else if let Some(h) = hint {
                 d = d.help(h);
+                if text && not_meant {
+                    d = d.help(quotes_help(&name));
+                }
             } else if let Some(best) =
                 suggest::closest_name(&name, own.iter().filter(kind).map(|n| &**n), builtin.iter().filter(meant).map(|n| &**n))
             {
@@ -1673,6 +1696,16 @@ impl<'a> Checker<'a> {
                 }
             } else if s.is_ctor() && text {
                 d = crate::fix::guess(d.help(quotes_help(&name)), span, &name, &format!("\"{name}\""));
+            } else if s.is_ctor() && crate::fix::followed_by(span, ".") {
+                // `System.out.println(x)`: the last name says what it does.
+                let last = crate::fix::last_after_dots(span).unwrap_or_default();
+                d.helps.extend(match (crate::builtins::lookup(&last), suggest::rythme_name(&last)) {
+                    (Some(b), _) => {
+                        Some(t!("in Rythme, this is called `{rythme}`", "en Rythme, cela s'appelle `{rythme}`", rythme = b.name))
+                    }
+                    (None, Some(_)) => suggest::alias_hint(&last),
+                    _ => None,
+                });
             } else if s.is_ctor() {
                 d = d.help(t!(
                     "to create your own kind of value, define a type: `type Name = {name}(field) | Other`",
@@ -2660,8 +2693,15 @@ impl<'a> Checker<'a> {
                 }
             }
             // `upper = map(words upper)`: this `upper` is a function.
-            self.called = matches!(a.kind, ExprKind::Var(_)) && builtin.is_some_and(|b| types::callback(b, i, &[]).is_some());
-            tys.push(self.expr(a));
+            let callback = builtin.and_then(|b| types::callback(b, i, &[]));
+            // (`String` too, in `map(xs String)`.)
+            self.called = matches!(a.kind, ExprKind::Var(_) | ExprKind::Ctor(_)) && callback.is_some();
+            let from = self.diags.len();
+            let t = self.expr(a);
+            if let (Some(b), true, true) = (builtin, self.diags.len() > from, callback.is_some_and(|c| c.params.len() == 1)) {
+                self.wants_function(b, a, tys.first(), from);
+            }
+            tys.push(t);
         }
         let Some(b) = builtin else { return tys };
         for i in later {
@@ -2689,6 +2729,48 @@ impl<'a> Checker<'a> {
             }
         }
         tys
+    }
+
+    /// `map(xs x * 2)`: the unknown name (said since `from`) is the parameter
+    /// of a function that is not written. `first`: the type of the list.
+    fn wants_function(&mut self, builtin: &str, a: &Expr, first: Option<&Ty>, from: usize) {
+        let unknown = |d: &Diagnostic| {
+            let at = d.span.filter(|at| d.code == "E003" && !crate::fix::followed_by(*at, "("))?;
+            let file = crate::source::get(at.file)?;
+            file.text.get(at.start as usize..at.end as usize).filter(|n| crate::fix::is_name(n)).map(str::to_string)
+        };
+        let names: Vec<Option<String>> = self.diags[from..].iter().map(unknown).collect();
+        let Some(Some(name)) = names.first().cloned() else { return };
+        if names.iter().any(|n| n.as_ref() != Some(&name)) {
+            return;
+        }
+        let guessed =
+            !self.diags[from].fixes.is_empty() || crate::fix::last_after_dots(a.span).is_none() && !self.diags[from].secondary.is_empty();
+        let body = match &a.kind {
+            // `sort_by(people age)`: a field of each one.
+            ExprKind::Var(_) => {
+                let Some(Ty::Record(r)) = first.map(Ty::elem) else { return };
+                if r.get(&name).is_none() {
+                    return;
+                }
+                let x = if name == "x" { "p" } else { "x" };
+                self.diags[from].helps = vec![wants_function_help(builtin, x, &format!("{x}.{name}"))];
+                self.diags[from].fixes.clear();
+                return;
+            }
+            // Never a function.
+            ExprKind::Binary(..) | ExprKind::Unary(..) | ExprKind::Template(_) => kinds::written(a.span),
+            // Maybe one, of a name that is badly written.
+            ExprKind::Field(..) | ExprKind::Method(..) if !guessed => kinds::written(a.span),
+            ExprKind::Call(f, _) if !guessed && matches!(f.kind, ExprKind::Var(s) if self.is_builtin_here(s)) => kinds::written(a.span),
+            _ => None,
+        };
+        let Some(body) = body else { return };
+        self.diags.truncate(from + 1);
+        let d = &mut self.diags[from];
+        d.helps = vec![wants_function_help(builtin, &name, &body)];
+        d.fixes.clear();
+        d.secondary.clear();
     }
 
     /// The functions given to a built-in function must take what it gives
@@ -2853,6 +2935,8 @@ impl<'a> Checker<'a> {
             let mut d = unused_value(e);
             if let Some(h) = self.function_help(e) {
                 d.helps = vec![h];
+            } else if let Some(h) = self.change_meant(e) {
+                d.helps.insert(0, h);
             }
             self.diags.push(d);
             return;
@@ -2878,6 +2962,43 @@ impl<'a> Checker<'a> {
             .label(t!("this value is lost", "cette valeur est perdue"))
             .help(self.outside(s).and_then(|_| self.give_back_help(s)).unwrap_or_else(|| first_value_help(s))),
         );
+    }
+
+    /// `total + x` alone on its line, for `total += x`, and `name == "Ada"`
+    /// for `name = "Ada"`.
+    fn change_meant(&self, e: &Expr) -> Option<String> {
+        let ExprKind::Binary(op, l, r, _) = &e.kind else { return None };
+        let ExprKind::Var(s) = l.kind else { return None };
+        let sign = match op {
+            BinOp::Add => "+=",
+            BinOp::Sub => "-=",
+            BinOp::Mul => "*=",
+            BinOp::Div => "/=",
+            BinOp::Eq => "=",
+            _ => return None,
+        };
+        // (Not when the operation itself is an error: `names + 4`.)
+        let (lk, rk) = (self.likely_kinds(l), self.likely_kinds(r));
+        let works = lk & NUMBER != 0 && rk & NUMBER != 0 || *op == BinOp::Add && (text_and(lk, rk) || lk & LIST != 0 && rk & LIST != 0);
+        if !(self.can_change(s) && (works || *op == BinOp::Eq && lk & !FUNC != 0)) {
+            return None;
+        }
+        let value = kinds::written(r.span)?;
+        Some(t!("to change `{s}`, write `{s} {sign} {value}`", "pour changer `{s}`, écrivez `{s} {sign} {value}`"))
+    }
+
+    /// The kinds that a value may be, as its code shows without checking it.
+    fn likely_kinds(&self, e: &Expr) -> types::Kinds {
+        match &e.kind {
+            ExprKind::Int(_) | ExprKind::Float(_) => NUMBER,
+            ExprKind::Text(_) | ExprKind::Template(_) => TEXT,
+            ExprKind::List(..) => LIST,
+            ExprKind::Var(s) => match self.scopes.iter().flatten().rev().find(|l| l.sym == *s) {
+                Some(l) => l.ty.kinds(),
+                None => self.gtypes.get(s).map_or(types::ALL, Ty::kinds),
+            },
+            _ => types::ALL,
+        }
     }
 
     /// What a call to a built-in function gives; reports an argument it
@@ -3306,6 +3427,22 @@ impl<'a> Checker<'a> {
                     self.diags.push(crate::fix::removed_name(d, span, name));
                     return Ty::Never;
                 }
+                // `"Hello " . name`, as in PHP.
+                if *other == Ty::Text {
+                    let value = self.is_value(Sym::new(name));
+                    if let Some((help, fix)) = crate::hints::joined_by_dot(span, value) {
+                        self.diags.push(d.help(help).fix(fix));
+                        return Ty::Never;
+                    }
+                }
+                if let Some(h) = suggest::alias_hint(name) {
+                    d = d.help(h);
+                    if let Some(new) = suggest::rythme_name(name).filter(|n| *n != "+" && crate::builtins::removed(n).is_none()) {
+                        d = crate::fix::guess(d, span, name, new);
+                    }
+                    self.diags.push(d);
+                    return Ty::Never;
+                }
                 // Neither a field nor a function: maybe a function with a close name.
                 let funcs = self.own.iter().chain(self.know.globals.iter());
                 let funcs = funcs.filter(|(s, g)| matches!(g.kind, GKind::Builtin | GKind::Func) && !s.is_stored());
@@ -3322,6 +3459,14 @@ impl<'a> Checker<'a> {
                 self.diags.push(d);
                 Ty::Never
             }
+        }
+    }
+
+    /// Is this the name of a value of the program (not of a function)?
+    fn is_value(&self, s: Sym) -> bool {
+        match self.scopes.iter().flatten().rev().find(|l| l.sym == s) {
+            Some(l) => l.info.is_none(),
+            None => self.own.get(&s).is_some_and(|g| g.kind == GKind::Value),
         }
     }
 
@@ -3605,7 +3750,13 @@ impl<'a> Checker<'a> {
         let lt = self.expr(l);
         // The right side of `and` and `or` runs only when needed.
         let before = matches!(op, BinOp::And | BinOp::Or).then(|| self.ways());
+        let from = self.diags.len();
         let rt = self.expr(r);
+        // `r == ("Paris" or "Rome")`: one mistake.
+        if let Some(help) = kinds::compared_with_or(op, l, r).filter(|_| self.diags.len() > from) {
+            self.diags.truncate(from + 1);
+            self.diags[from].helps = vec![help];
+        }
         if let Some(before) = before {
             self.require(r, BOOL);
             self.join_ways(before);
@@ -3690,6 +3841,24 @@ impl<'a> Checker<'a> {
         t
     }
 
+    /// `"in " + 2026 - 2010`: the `+` comes first, and gives a text.
+    fn calculate_first(&self, op: BinOp, l: Option<&Expr>, r: Option<&Expr>) -> Option<String> {
+        let (BinOp::Sub, ExprKind::Binary(BinOp::Add, a, b, _), Some(r)) = (op, &l?.kind, r) else { return None };
+        let mut first = &**a;
+        while let ExprKind::Binary(BinOp::Add, x, ..) = &first.kind {
+            first = x;
+        }
+        let number = |e: &Expr| self.likely_kinds(e) & NUMBER != 0;
+        if !matches!(first.kind, ExprKind::Text(_) | ExprKind::Template(_)) || !number(b) || !number(r) {
+            return None;
+        }
+        let (a, b, r) = (kinds::written(a.span)?, kinds::written(b.span)?, kinds::simple(r)?);
+        Some(t!(
+            "the `+` comes first here and gives a text: put the calculation between parentheses, `{a} + ({b} - {r})`",
+            "le `+` se fait d'abord ici et donne un texte : mettez le calcul entre parenthèses, `{a} + ({b} - {r})`"
+        ))
+    }
+
     /// The error of an operator that never works with these values, like
     /// the one the program would stop with.
     fn op_error(&mut self, op: BinOp, l: Option<&Expr>, lt: &Ty, r: Option<&Expr>, rt: &Ty, at: Span) {
@@ -3761,6 +3930,8 @@ impl<'a> Checker<'a> {
                 "to join two sets or two dicts, use `union(a b)`; to take one away from the other, `difference(a b)`",
                 "pour réunir deux ensembles ou deux dictionnaires, utilisez `union(a b)` ; pour retirer l'un de l'autre, `difference(a b)`"
             ));
+        } else if let Some(help) = self.calculate_first(op, l, r) {
+            d = d.help(help);
         } else if op == BinOp::Add && (text(lt) || text(rt)) {
             d = d.help(crate::interp::value_in_text());
             if let (Some(l), Some(r)) = (l, r) {
@@ -4873,6 +5044,11 @@ fn other_case(best: &str) -> String {
 /// The help for a text that may miss its quotes: `print(hello)`.
 pub(crate) fn quotes_help(name: &str) -> String {
     t!("if it is a text, write it between quotes: `\"{name}\"`", "si c'est un texte, écrivez-le entre guillemets : `\"{name}\"`")
+}
+
+/// The help for `map(xs x * 2)`.
+fn wants_function_help(builtin: &str, param: &str, body: &str) -> String {
+    t!("`{builtin}` wants a function: `fn({param}) = {body}`", "`{builtin}` attend une fonction : `fn({param}) = {body}`")
 }
 
 /// A first value of this type, for a name that will change.

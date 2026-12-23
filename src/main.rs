@@ -478,11 +478,11 @@ fn run_file(name: &str, script_args: Vec<String>, seed: Option<i64>, sandbox: bo
         ));
     }
     driver.interp.script_args = script_args;
+    driver.hold_warnings = true;
     let Some(module) = driver.load_file(&path) else { return 1 };
-    if driver.execute(&module, Mode::Run).is_err() {
-        return 1;
-    }
-    0
+    let code = i32::from(driver.execute(&module, Mode::Run).is_err());
+    rythme::io::show_held();
+    code
 }
 
 /// Checks every file, even after one with errors. A problem of a file that
@@ -538,9 +538,12 @@ fn check_file(name: &str, checked: &HashMap<PathBuf, String>, already: &mut Show
 fn eval_code(code: &str, script_args: Vec<String>) -> i32 {
     let mut driver = Driver::new();
     driver.interp.script_args = script_args;
+    driver.hold_warnings = true;
     let cwd = std::env::current_dir().unwrap_or_default();
     let Some(module) = driver.load_source("<code>", code, None, &cwd) else { return 1 };
-    match driver.execute(&module, Mode::Run) {
+    let result = driver.execute(&module, Mode::Run);
+    rythme::io::show_held();
+    match result {
         Ok(Some(v)) => {
             if !matches!(v, Value::Unit) {
                 rythme::io::out_line(&v.repr());

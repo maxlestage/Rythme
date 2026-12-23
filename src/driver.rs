@@ -198,6 +198,10 @@ pub struct Driver {
     /// Counts the warnings without showing them (a program made by `rythme
     /// build` showed them to its author).
     pub hide_warnings: bool,
+    /// `rythme run`: from an unknown function after a dot (W005) on, the
+    /// warnings are shown just before the program writes or reads something:
+    /// the same mistake may stop it first (E003), which is then said once.
+    pub hold_warnings: bool,
     /// When `Some`, each `use` found: the file that has it, the path written
     /// and the file it names, as canonical paths (for `rythme build`).
     pub used: Option<Vec<(PathBuf, String, PathBuf)>>,
@@ -256,6 +260,7 @@ impl Driver {
             tail: None,
             quiet: false,
             hide_warnings: false,
+            hold_warnings: false,
             used: None,
             found: Vec::new(),
             shown: None,
@@ -277,9 +282,17 @@ impl Driver {
                 return;
             }
         }
-        if !self.quiet && !(self.hide_warnings && d.severity == Severity::Warning) {
-            crate::diagnostic::show(d, self.color);
+        if self.quiet || self.hide_warnings && d.severity == Severity::Warning {
+            return;
         }
+        if self.hold_warnings && d.severity == Severity::Warning && (d.code == "W005" || crate::io::holding()) {
+            crate::io::hold(d.span, format!("{}\n", d.render(self.color)));
+            return;
+        }
+        if let Some(at) = d.span.filter(|_| d.code == "E003") {
+            crate::io::forget_held(at);
+        }
+        crate::diagnostic::show(d, self.color);
     }
 
     pub fn parse(&mut self, name: &str, src: &str) -> Result<Vec<Item>, Box<Diagnostic>> {

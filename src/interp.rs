@@ -823,9 +823,11 @@ impl Interp {
         if let Some(h) = suggest::alias_hint(&name) {
             d = d.help(h);
         } else {
-            let names: Vec<Rc<str>> =
-                scope.names().into_iter().chain(self.globals.keys().copied().filter(|s| !s.is_stored())).map(|s| s.name()).collect();
-            if let Some(best) = suggest::closest(&name, names.iter().map(|s| &**s)) {
+            let known = self.globals.iter().filter(|(s, _)| !s.is_stored());
+            let (builtin, own): (Vec<_>, Vec<_>) = known.partition(|(_, v)| matches!(v, Value::Builtin(_)));
+            let own: Vec<Rc<str>> = scope.names().into_iter().chain(own.into_iter().map(|(s, _)| *s)).map(|s| s.name()).collect();
+            let builtin: Vec<Rc<str>> = builtin.into_iter().map(|(s, _)| s.name()).collect();
+            if let Some(best) = suggest::closest_name(&name, own.iter().map(|s| &**s), builtin.iter().map(|s| &**s)) {
                 d = d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?"));
             }
         }
@@ -879,7 +881,12 @@ impl Interp {
                 let mut d = Diagnostic::error("E010", t!("{} has no fields", "{} n'a pas de champs", other.describe()))
                     .at(span)
                     .label(t!("no field `{name}` here", "pas de champ `{name}` ici"));
-                if let Some(h) = suggest::alias_hint(name).filter(|_| crate::builtins::removed(name).is_some()) {
+                if crate::builtins::removed(name).is_none() && matches!(other, Value::Text(_)) {
+                    if let Some((help, fix)) = crate::hints::joined_by_dot(span, false) {
+                        return Err(d.help(help).fix(fix).boxed());
+                    }
+                }
+                if let Some(h) = suggest::alias_hint(name) {
                     return Err(d.help(h).boxed());
                 }
                 // Neither a field nor a function: maybe a function with a close name.

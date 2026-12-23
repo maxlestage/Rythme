@@ -3447,7 +3447,7 @@ error[E005]: cannot use `*` with Text and Text
 1 | fn area(side) = side * side
   |                      - in `area`: Text "big" * Text "big"
   |
-  = note: from how `area` uses `side`, it needs: `fn area(side: Int|Float) -> Int|Float`
+  = note: from how `area` uses `side`, it must be of type `Int` or `Float`
   = more about this error: `rythme explain E005`
 
 error[E005]: `upper` expects a text as argument 1, but got Int 5

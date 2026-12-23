@@ -882,6 +882,9 @@ pub fn run_stdin(script_args: Vec<String>, seed: Option<i64>, sandbox: bool) -> 
     }
     driver.interp.script_args = script_args;
     let cwd = std::env::current_dir().unwrap_or_default();
+    driver.hold_warnings = true;
     let Some(module) = driver.load_source("<stdin>", &code, None, &cwd) else { return 1 };
-    i32::from(driver.execute(&module, Mode::Run).is_err())
+    let code = i32::from(driver.execute(&module, Mode::Run).is_err());
+    crate::io::show_held();
+    code
 }

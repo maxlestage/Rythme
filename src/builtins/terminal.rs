@@ -493,6 +493,7 @@ fn next_key(deadline: Option<Instant>) -> Result<Option<Key>, String> {
 }
 
 pub(super) fn read_key(it: &mut Interp, _: &[Value], _: Span) -> Fallible<Value> {
+    crate::io::show_held();
     if let Some(e) = no_keys(it, "read_key") {
         return Ok(it.err(text_value(e)));
     }
@@ -504,6 +505,7 @@ pub(super) fn read_key(it: &mut Interp, _: &[Value], _: Span) -> Fallible<Value>
 }
 
 pub(super) fn read_key_timeout(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    crate::io::show_held();
     let ms = number(a, 0, "read_key_timeout", span)?;
     if ms.is_nan() || !(0.0..=86_400_000.0).contains(&ms) {
         return Err(invalid(

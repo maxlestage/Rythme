@@ -214,6 +214,9 @@ their opposites \D, \W, \S, \B, \n, \t, and `\` before a sign for the sign itsel
         ("an address `{scheme}:` names a host: write it like `{scheme}://example.com/page`", "`{scheme}:` 地址要写明主机：请像 `{scheme}://example.com/page` 这样写"),
         ("the port `{port}` is not a number from 0 to 65535", "端口 `{port}` 不是 0 到 65535 之间的数"),
         // src/builtins.rs
+        ("for a text of numbers like \"12 8 15\", make a list of them first: `{f}(map(split(text) int))`", "对于像 \"12 8 15\" 这样由数字组成的文本，请先把它变成列表：`{f}(map(split(text) int))`"),
+        ("the list comes first, then the separator: `join([\"a\" \"b\"] \" \")`", "先写列表，再写分隔符：`join([\"a\" \"b\"] \" \")`"),
+        ("to look for a text inside another one, use `index_of(text part)`; for a character, `find(chars(text) f)`", "要在一个文本里查找另一个文本，请使用 `index_of(text part)`；要查找字符，请使用 `find(chars(text) f)`"),
         ("`for` goes through {expected}, but got {got}", "`for` 遍历的是{expected}，但得到的是 {got}"),
         ("not a list", "不是列表"),
         ("a loop is written `for x in list do ... end`; `for i in 1..5 do ... end` counts from 1 to 5", "循环写作 `for x in list do ... end`；`for i in 1..5 do ... end` 从 1 数到 5"),
@@ -403,6 +406,7 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("for a dict or a record, use `{cousin}`", "对于字典或记录，请用 `{cousin}`"),
         ("to read every line until the end, use `input_lines()`: it gives `Ok(list of lines)`", "要读取直到结尾的所有行，请用 `input_lines()`：它给出 `Ok(由各行组成的列表)`"),
         // src/check/needs.rs
+        ("from how `{name}` uses `{p}`, it must be of type {kinds}", "从 `{name}` 使用 `{p}` 的方式来看，它的类型必须是 {kinds}"),
         ("`{name}` stops with this error, every time", "`{name}` 每次都会因这个错误而停止"),
         ("here", "这里"),
         ("in `{name}`: {label}", "在 `{name}` 中：{label}"),
@@ -535,6 +539,9 @@ A loop (`for`, `while`) does change the names of the code it is in."#,
 而循环（`for`、`while`）确实会改变它所在代码中的名字。"#,
         ),
         // src/check.rs
+        ("to change `{s}`, write `{s} {sign} {value}`", "要改变 `{s}`，请写 `{s} {sign} {value}`"),
+        ("the `+` comes first here and gives a text: put the calculation between parentheses, `{a} + ({b} - {r})`", "这里先算 `+`，得到的是文本：请把计算放进括号里，`{a} + ({b} - {r})`"),
+        ("`{builtin}` wants a function: `fn({param}) = {body}`", "`{builtin}` 需要一个函数：`fn({param}) = {body}`"),
         ("`{s} [...]` is read as an index, not as a call", "`{s} [...]` 被读作索引，而不是调用"),
         ("to call `{s}`, put its argument in parentheses: `{s}([...])`; for an index, write `{s}[...]` without a space", "要调用 `{s}`，请把参数放进括号：`{s}([...])`；要取索引，请写 `{s}[...]`，不加空格"),
         ("`{s} -...` is read as a subtraction, not as a call", "`{s} -...` 被读作减法，而不是调用"),
@@ -1242,6 +1249,9 @@ Functions with this word: {}"#,
 包含这个词的函数：{}"#,
         ),
         // src/hints.rs
+        ("inside a text, a quote is written `\\\"`: `{new}`", "在文本里，引号要写成 `\\\"`：`{new}`"),
+        ("to put two texts together, write `+`: `{new}`", "要把两个文本连在一起，请写 `+`：`{new}`"),
+        ("a power is written with `**`: `{base} ** {n}`", "乘方用 `**` 来写：`{base} ** {n}`"),
         ("a comment starts with `#`: `# {words}`", "注释以 `#` 开头：`# {words}`"),
         ("`//` is the whole division; a comment starts with `#`: `# {words}`", "`//` 是整数除法；注释以 `#` 开头：`# {words}`"),
         ("the sign that multiplies is `*`: `{product}`", "乘号是 `*`：`{product}`"),
@@ -1393,6 +1403,7 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "如果想得到 Option，请使用 `get(dict key)`；或者先用 `contains(dict key)` 检查"),
         ("to add an element to a list: `{name} = push({name} {x})`", "要给列表添加一个元素：`{name} = push({name} {x})`"),
         // src/kinds.rs
+        ("write the whole comparison again: `{new}`", "请把整个比较再写一遍：`{new}`"),
         ("a Result is `Ok(value)` or `Err(why)`: `unwrap_or({x} {or})` takes the value, or `{or}` after a failure (`match` handles both cases)", "Result 是 `Ok(值)` 或 `Err(原因)`：`unwrap_or({x} {or})` 取出里面的值，失败时则用 `{or}`（`match` 可以处理两种情况）"),
         ("an Option is `Some(value)` or `None`: `unwrap_or({x} {or})` takes the value, or `{or}` if there is none (`match` handles both cases)", "Option 是 `Some(值)` 或 `None`：`unwrap_or({x} {or})` 取出里面的值，没有值时则用 `{or}`（`match` 可以处理两种情况）"),
         (
@@ -2388,6 +2399,9 @@ example: rythme steps fibonacci.ry "fib(4)""#,
         ),
         ("this code changes names as it runs, and cannot be shown step by step", "这段代码在运行时会改变名字，无法一步一步显示"),
         // src/suggest.rs
+        ("Rythme has no `pass`: take it away; where a value is needed, `()` does nothing", "Rythme 没有 `pass`：把它去掉；需要值的地方，`()` 什么也不做"),
+        ("Rythme has no `del`: take this line away, a name you no longer need can stay. To take an element out of a list: `xs = remove_at(xs 0)`; a key out of a dict: `d = remove(d key)`", "Rythme 没有 `del`：去掉这一行，不再需要的名称可以留着。要从列表中去掉一个元素：`xs = remove_at(xs 0)`；要从字典中去掉一个键：`d = remove(d key)`"),
+        ("Rythme has no `{word}`: take this line away. A function can read the names of the file, but not change them: it gives the new value back, like `total = add(total 5)`", "Rythme 没有 `{word}`：去掉这一行。函数可以读取文件中的名称，但不能改变它们：它返回新值，例如 `total = add(total 5)`"),
         ("go through a list with `for x in list do ... end` (`for i in 1..10 do ... end`), work on the whole list (`map`, `filter`, `fold`), or write a recursive function. See `rythme help functional`.", "用 `for x in list do ... end` 遍历列表（`for i in 1..10 do ... end`），处理整个列表（`map`、`filter`、`fold`），或者写一个递归函数。见 `rythme help functional`。"),
         ("a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list", "循环写作 `while condition do ... end`，要遍历列表则写作 `for x in list do ... end`"),
         (
@@ -12570,5 +12584,7 @@ JSON 输出（--format json）：版本 {json}
             r#"in Rythme, write `{new}`"#,
             r#"在 Rythme 中写成 `{new}`"#,
         ),
+        // src/check/annot.rs
+        ("a number is an `Int` (whole) or a `Float` (with decimals); for both, write no type", "数字是 `Int`（整数）或 `Float`（带小数）；两种都要时，不写类型"),
     ],
 }

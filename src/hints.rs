@@ -24,8 +24,10 @@ pub fn rewrite(d: &mut Diagnostic) -> bool {
     match d.code {
         "E001" => regex(d, &c) || format_spec(d, &c) || c.tokens().is_some_and(|(toks, i)| syntax(d, &c, &toks, i)),
         "E002" => regex(d, &c),
-        "E018" => regex(d, &c) || format_spec(d, &c),
-        _ => taken_out(d, &c) || reduce(d, &c),
+        "E018" => regex(d, &c) || format_spec(d, &c) || power(d, &c),
+        _ if c.text[..c.s].ends_with('.') => taken_out(d, &c) || reduce(d, &c) || random(d, &c),
+        "E003" => power(d, &c) || c.tokens().is_some_and(|(toks, i)| inner_quotes(d, &c, &toks, i) || word(d, &c, &toks, i)),
+        _ => false,
     }
 }
 
@@ -410,6 +412,8 @@ fn syntax(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
         || open_range(d, toks, i)
         || repeated_value(d, c, toks, i)
         || arrow(d, c, toks, i)
+        || inner_quotes(d, c, toks, i)
+        || dot_text(d, c, toks, i)
 }
 
 fn tok(toks: &[Token], i: Option<usize>) -> Option<&Tok> {
@@ -881,6 +885,81 @@ fn arrow_block(d: &mut Diagnostic, c: &Code, toks: &[Token], at: usize) -> bool 
     }
 }
 
+/// `"He said "hi" to all"`: the words at `i`, glued to the texts around them.
+fn inner_quotes(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
+    let text = |t: &Token| matches!(t.tok, Tok::Str(_));
+    let word = |t: &Token| matches!(t.tok, Tok::Ident(_) | Tok::Ctor(_) | Tok::Int(_));
+    if !word(&toks[i]) {
+        return false;
+    }
+    let Some(left) = toks[..i].iter().rposition(|t| !word(t)).filter(|&j| text(&toks[j])) else { return false };
+    let Some(right) = toks[i..].iter().position(|t| !word(t)).map(|j| i + j).filter(|&j| text(&toks[j])) else { return false };
+    if !touches(toks, left + 1) || !touches(toks, right) {
+        return false;
+    }
+    let (open, close) = (toks[left].span.end as usize - 1, toks[right].span.start as usize);
+    let (start, end) = (toks[left].span.start as usize, toks[right].span.end as usize);
+    let (Some(before), Some(inside), Some(after)) = (c.text.get(start..open), c.text.get(open + 1..close), c.text.get(close + 1..end))
+    else {
+        return false;
+    };
+    let mut new = format!("{before}\\\"{inside}\\\"{after}");
+    if new.chars().count() > 70 || new.contains('\n') {
+        new = format!("\\\"{inside}\\\"");
+    }
+    only(d, t!("inside a text, a quote is written `\\\"`: `{new}`", "dans un texte, un guillemet s'écrit `\\\"` : `{new}`"));
+    let escaped = |at: usize| (c.span(at, at + 1), "\\\"".to_string());
+    let title = Fix::replace(c.span(open, open + 1), "\\\"", false).title;
+    d.fixes.push(Fix { title, edits: vec![escaped(open), escaped(close)], safe: false });
+    true
+}
+
+/// `name . " !"`: PHP puts texts together with a dot.
+fn dot_text(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
+    if i < 2 || !matches!(toks[i].tok, Tok::Str(_)) || toks[i - 1].tok != Tok::Dot {
+        return false;
+    }
+    if !matches!(toks[i - 2].tok, Tok::Str(_) | Tok::Ident(_) | Tok::RParen) {
+        return false;
+    }
+    only(d, join_texts_help(c.short(toks, i - 2, i - 2).filter(|l| *l != ")"), c.short(toks, i, i)));
+    d.fixes.push(Fix::replace(toks[i - 1].span, "+", false));
+    true
+}
+
+/// How two texts are put together, for `left . right`.
+pub fn join_texts_help(left: Option<&str>, right: Option<&str>) -> String {
+    let new = match (left, right) {
+        (Some(left), Some(right)) => format!("{left} + {right}"),
+        _ => "a + b".to_string(),
+    };
+    t!("to put two texts together, write `+`: `{new}`", "pour assembler deux textes, écrivez `+` : `{new}`")
+}
+
+/// `"Hello " . name`: the help for the name at `at`, when its dot stands
+/// between two spaces, or when `value` says that it is a value.
+pub fn joined_by_dot(at: Span, value: bool) -> Option<(String, Fix)> {
+    let file = source::get(at.file)?;
+    let before = file.text.get(..at.start as usize)?;
+    let left = before.trim_end_matches(' ').strip_suffix('.')?;
+    let spaced = before.ends_with(' ') && left.ends_with(' ');
+    // (A dot at the start of a line goes on with the line before.)
+    if !(spaced || value) || left.trim_end_matches(' ').ends_with('\n') || left.trim().is_empty() {
+        return None;
+    }
+    let line = left.trim_end().rsplit('\n').next().unwrap_or("");
+    let left_code = if let Some(inside) = line.strip_suffix('"') {
+        inside.rfind('"').map(|q| &line[q..])
+    } else {
+        Some(&line[line.trim_end_matches(|ch| is_name_char(ch) || ch == '.').len()..]).filter(|n| n.starts_with(is_name_char))
+    };
+    let right = file.text.get(at.start as usize..at.end as usize);
+    let dot = Span::new(at.file, left.len(), left.len() + 1);
+    let plus = if left.ends_with(' ') { "+" } else { " +" };
+    let plus = if before.ends_with(' ') { plus.to_string() } else { format!("{plus} ") };
+    Some((join_texts_help(left_code, right), Fix::replace(dot, plus, false)))
+}
+
 // ----- values ----------------------------------------------------------------
 
 /// `get(p "age") ?? 0` out of a function: the parser noted what to write
@@ -925,11 +1004,77 @@ pub fn counting(at: Span) -> Option<String> {
     ))
 }
 
+/// `"a "b c" d"` has two unknown names, and one mistake: it is said once.
+pub fn said_once(diags: &mut Vec<Diagnostic>) {
+    let mut said: Vec<Vec<(Span, String)>> = Vec::new();
+    diags.retain(|d| match d.fixes.first() {
+        Some(fix) if d.code == "E003" && fix.edits.len() == 2 && !fix.safe => {
+            let new = !said.contains(&fix.edits);
+            if new {
+                said.push(fix.edits.clone());
+            }
+            new
+        }
+        _ => true,
+    });
+}
+
 // ----- names -----------------------------------------------------------------
 
 /// The names that other languages give to "take an element out of a list".
 pub fn takes_out(name: &str) -> bool {
     matches!(name, "pop" | "shift" | "popleft" | "pop_front" | "pop_back" | "popFront" | "popBack" | "poll" | "dequeue")
+}
+
+/// `x²`, `5²`: a power.
+fn power(d: &mut Diagnostic, c: &Code) -> bool {
+    let w = c.word();
+    let Some(sign) = w.chars().last().filter(|ch| matches!(ch, '²' | '³')) else { return false };
+    let n = if sign == '²' { 2 } else { 3 };
+    let base = &w[..w.len() - sign.len_utf8()];
+    if !base.is_empty() {
+        only(d, t!("a power is written with `**`: `{base} ** {n}`", "une puissance s'écrit avec `**` : `{base} ** {n}`"));
+        d.fixes.push(Fix::replace(c.span(c.s, c.e), format!("{base} ** {n}"), false));
+        return true;
+    }
+    let before = c.line(c.s).0;
+    let number = &before[before.trim_end_matches(|ch: char| ch.is_ascii_digit() || ch == '.').len()..];
+    let base = if number.is_empty() { "x" } else { number };
+    only(d, t!("a power is written with `**`: `{base} ** {n}`", "une puissance s'écrit avec `**` : `{base} ** {n}`"))
+}
+
+/// A word of another language used as a name: `true et false`, `pass`.
+fn word(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
+    if let Some((help, fix)) = crate::mistakes::logic_word(toks, i) {
+        // `print(oui et non)`: maybe a text.
+        d.helps.retain(|h| h.contains(&format!("`\"{}\"`", c.word())));
+        d.helps.insert(0, help);
+        d.fixes = vec![fix];
+        return true;
+    }
+    // `pass` where a line, or a body, does nothing.
+    let starts = i == 0 || matches!(toks[i - 1].tok, Tok::Newline | Tok::Then | Tok::Else | Tok::Do | Tok::Eq | Tok::Arrow);
+    let ends = matches!(tok(toks, Some(i + 1)), None | Some(Tok::Newline | Tok::Eof | Tok::Else | Tok::End));
+    if c.word() != "pass" || !starts || !ends {
+        return false;
+    }
+    only(d, crate::suggest::foreign_keyword_hint("pass").unwrap_or_default())
+}
+
+/// `random.randint(1, 6)`, `random.choice(xs)` of Python: `random(...)`.
+fn random(d: &mut Diagnostic, c: &Code) -> bool {
+    if !matches!(c.word(), "randint" | "choice") {
+        return false;
+    }
+    let before = c.text[..c.s].strip_suffix("random.").filter(|b| !b.ends_with(|ch: char| is_name_char(ch) || ch == '.'));
+    let (Some(before), Some((_, len))) = (before, fix::call_args(&c.text[c.e..])) else { return false };
+    let new = format!("random{}", &c.text[c.e..c.e + len]);
+    if new.len() > 60 || new.contains('\n') || fix::defines(c.text, "random") {
+        return false;
+    }
+    only(d, t!("in Rythme, write `{new}`", "en Rythme, écrivez `{new}`"));
+    d.fixes.push(Fix::replace(c.span(before.len(), c.e), "random", false));
+    true
 }
 
 /// The first element, or the last one, and the list without it.

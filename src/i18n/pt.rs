@@ -214,6 +214,9 @@ seus opostos \D, \W, \S, \B, \n, \t, e `\` antes de um sinal para o próprio sin
         ("an address `{scheme}:` names a host: write it like `{scheme}://example.com/page`", "um endereço `{scheme}:` nomeia um host: escreva-o como `{scheme}://example.com/page`"),
         ("the port `{port}` is not a number from 0 to 65535", "a porta `{port}` não é um número de 0 a 65535"),
         // src/builtins.rs
+        ("for a text of numbers like \"12 8 15\", make a list of them first: `{f}(map(split(text) int))`", "para um texto de números como \"12 8 15\", faça primeiro uma lista com eles: `{f}(map(split(text) int))`"),
+        ("the list comes first, then the separator: `join([\"a\" \"b\"] \" \")`", "a lista vem primeiro, depois o separador: `join([\"a\" \"b\"] \" \")`"),
+        ("to look for a text inside another one, use `index_of(text part)`; for a character, `find(chars(text) f)`", "para procurar um texto dentro de outro, use `index_of(text part)`; para um caractere, `find(chars(text) f)`"),
         ("`for` goes through {expected}, but got {got}", "`for` percorre {expected}, mas recebeu {got}"),
         ("not a list", "não é uma lista"),
         ("a loop is written `for x in list do ... end`; `for i in 1..5 do ... end` counts from 1 to 5", "um laço se escreve `for x in lista do ... end`; `for i in 1..5 do ... end` conta de 1 a 5"),
@@ -403,6 +406,7 @@ transforme seu valor em um registro primeiro, como {{kind: "Circle", radius: r}}
         ("for a dict or a record, use `{cousin}`", "para um dicionário ou um registro, use `{cousin}`"),
         ("to read every line until the end, use `input_lines()`: it gives `Ok(list of lines)`", "para ler todas as linhas até o fim, use `input_lines()`: ela dá `Ok(lista das linhas)`"),
         // src/check/annot.rs
+        ("a number is an `Int` (whole) or a `Float` (with decimals); for both, write no type", "um número é um `Int` (inteiro) ou um `Float` (com casas decimais); para os dois, não escreva o tipo"),
         ("`type {name} = {only}` does not give another name to `{only}`: it makes a new value, called `{only}`. Write `{only}` instead of `{name}`", "`type {name} = {only}` não dá outro nome a `{only}`: cria um valor novo, chamado `{only}`. Escreva `{only}` em vez de `{name}`"),
         // src/check/assign.rs
         ("`{s}` is a function: it keeps its value", "`{s}` é uma função: ela mantém o seu valor"),
@@ -503,6 +507,7 @@ Para deixá-la sozinha de propósito: `_ = ...`"#,
         ("the regex gets `{n}`", "a regex recebe `{n}`"),
         ("to repeat {n} times in a regex, write `\\{{{n}\\}}`", "para repetir {n} vezes em uma regex, escreva `\\{{{n}\\}}`"),
         // src/check/needs.rs
+        ("from how `{name}` uses `{p}`, it must be of type {kinds}", "pelo jeito como `{name}` usa `{p}`, ele deve ser do tipo {kinds}"),
         ("`{name}` stops with this error, every time", "`{name}` para com este erro, todas as vezes"),
         ("here", "aqui"),
         ("in `{name}`: {label}", "em `{name}`: {label}"),
@@ -537,6 +542,9 @@ Para deixá-la sozinha de propósito: `_ = ...`"#,
         // src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "para chamar `{f}`, escreva `{f}(...)` sem espaço: em uma lista ou nos argumentos de uma chamada, um espaço antes de `(` começa um novo valor"),
         // src/check.rs
+        ("to change `{s}`, write `{s} {sign} {value}`", "para mudar `{s}`, escreva `{s} {sign} {value}`"),
+        ("the `+` comes first here and gives a text: put the calculation between parentheses, `{a} + ({b} - {r})`", "aqui o `+` vem primeiro e dá um texto: coloque o cálculo entre parênteses, `{a} + ({b} - {r})`"),
+        ("`{builtin}` wants a function: `fn({param}) = {body}`", "`{builtin}` quer uma função: `fn({param}) = {body}`"),
         ("`{s} [...]` is read as an index, not as a call", "`{s} [...]` é lido como um índice, não como uma chamada"),
         ("to call `{s}`, put its argument in parentheses: `{s}([...])`; for an index, write `{s}[...]` without a space", "para chamar `{s}`, coloque o argumento entre parênteses: `{s}([...])`; para um índice, escreva `{s}[...]` sem espaço"),
         ("`{s} -...` is read as a subtraction, not as a call", "`{s} -...` é lido como uma subtração, não como uma chamada"),
@@ -1246,6 +1254,9 @@ Functions with this word: {}"#,
 Funções com esta palavra: {}"#,
         ),
         // src/hints.rs
+        ("inside a text, a quote is written `\\\"`: `{new}`", "dentro de um texto, as aspas se escrevem `\\\"`: `{new}`"),
+        ("to put two texts together, write `+`: `{new}`", "para juntar dois textos, escreva `+`: `{new}`"),
+        ("a power is written with `**`: `{base} ** {n}`", "uma potência se escreve com `**`: `{base} ** {n}`"),
         ("a comment starts with `#`: `# {words}`", "um comentário começa com `#`: `# {words}`"),
         ("`//` is the whole division; a comment starts with `#`: `# {words}`", "`//` é a divisão inteira; um comentário começa com `#`: `# {words}`"),
         ("the sign that multiplies is `*`: `{product}`", "o sinal que multiplica é `*`: `{product}`"),
@@ -1397,6 +1408,7 @@ ou devolva um Result: `if b == 0 then Err("divisão por zero") else Ok(a / b)`"#
         ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "use `get(dict key)` para receber uma Option em vez disso, ou `contains(dict key)` para verificar antes"),
         ("to add an element to a list: `{name} = push({name} {x})`", "para adicionar um elemento a uma lista: `{name} = push({name} {x})`"),
         // src/kinds.rs
+        ("write the whole comparison again: `{new}`", "escreva de novo a comparação inteira: `{new}`"),
         ("a Result is `Ok(value)` or `Err(why)`: `unwrap_or({x} {or})` takes the value, or `{or}` after a failure (`match` handles both cases)", "um Result é `Ok(valor)` ou `Err(motivo)`: `unwrap_or({x} {or})` pega o valor, ou `{or}` depois de uma falha (`match` trata os dois casos)"),
         ("an Option is `Some(value)` or `None`: `unwrap_or({x} {or})` takes the value, or `{or}` if there is none (`match` handles both cases)", "uma Option é `Some(valor)` ou `None`: `unwrap_or({x} {or})` pega o valor, ou `{or}` se não houver nenhum (`match` trata os dois casos)"),
         (
@@ -2395,6 +2407,9 @@ example: rythme steps fibonacci.ry "fib(4)""#,
 exemplo: rythme steps fibonacci.ry "fib(4)""#,
         ),
         // src/suggest.rs
+        ("Rythme has no `pass`: take it away; where a value is needed, `()` does nothing", "Rythme não tem `pass`: tire-o; onde é preciso um valor, `()` não faz nada"),
+        ("Rythme has no `del`: take this line away, a name you no longer need can stay. To take an element out of a list: `xs = remove_at(xs 0)`; a key out of a dict: `d = remove(d key)`", "Rythme não tem `del`: tire esta linha, um nome de que você não precisa mais pode ficar. Para tirar um elemento de uma lista: `xs = remove_at(xs 0)`; uma chave de um dicionário: `d = remove(d key)`"),
+        ("Rythme has no `{word}`: take this line away. A function can read the names of the file, but not change them: it gives the new value back, like `total = add(total 5)`", "Rythme não tem `{word}`: tire esta linha. Uma função pode ler os nomes do arquivo, mas não mudá-los: ela devolve o novo valor, como `total = add(total 5)`"),
         ("go through a list with `for x in list do ... end` (`for i in 1..10 do ... end`), work on the whole list (`map`, `filter`, `fold`), or write a recursive function. See `rythme help functional`.", "percorra uma lista com `for x in lista do ... end` (`for i in 1..10 do ... end`), trabalhe com a lista inteira (`map`, `filter`, `fold`), ou escreva uma função recursiva. Veja `rythme help functional`."),
         ("a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list", "um laço se escreve `while condição do ... end`, ou `for x in lista do ... end` para percorrer uma lista"),
         (

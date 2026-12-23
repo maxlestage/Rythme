@@ -559,15 +559,22 @@ impl Checker<'_> {
             .label(t!("fails every time", "échoue à chaque fois"))
             .secondary(def.span, t!("defined here", "définie ici")),
         };
-        if sig.params[i].1.is_some() {
-            let p = &sig.params[i].0;
-            d.notes.insert(
-                0,
+        if let (p, Some(kinds)) = &sig.params[i] {
+            // `Int|Float` is not a type to write: say it in words.
+            let kinds: Vec<String> = kinds.split('|').map(|k| format!("`{k}`")).collect();
+            let note = if sig.to_string().contains('|') {
+                let kinds = kinds.join(t!(" or ", " ou ").as_str());
+                t!(
+                    "from how `{name}` uses `{p}`, it must be of type {kinds}",
+                    "d'après la façon dont `{name}` utilise `{p}`, il doit être de type {kinds}"
+                )
+            } else {
                 t!(
                     "from how `{name}` uses `{p}`, it needs: `{sig}`",
                     "d'après la façon dont `{name}` utilise `{p}`, elle a besoin de : `{sig}`"
-                ),
-            );
+                )
+            };
+            d.notes.insert(0, note);
         }
         d
     }
