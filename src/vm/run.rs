@@ -808,10 +808,19 @@ impl Interp {
                         None => ip = unsafe { start.add(to as usize) },
                     }
                 }
-                Op::SetGlobal { g, src } => {
+                Op::SetGlobal { g, src, free } => {
                     let name = chunk!().globals[g as usize].name;
-                    let v = dup(r!(src));
+                    // SAFETY: a register of the frame, the only reference to it.
+                    let v = if free { take(unsafe { &mut *regs.add(src as usize) }) } else { dup(r!(src)) };
                     self.globals.insert(name, v);
+                }
+                Op::Replace { site, done } => {
+                    let r = self.replace(chunk!(), site, base, pc!());
+                    refresh!();
+                    if fail!(r) {
+                        // SAFETY: an instruction of the chunk (`Chunk::check`).
+                        ip = unsafe { start.add(done as usize) };
+                    }
                 }
                 Op::JumpIf { cond, when, to } => match r!(cond) {
                     Value::Bool(b) => {
@@ -1278,6 +1287,55 @@ impl Interp {
             }
         }
         self.stack[base + dst as usize] = Value::Record(r);
+    }
+
+    /// `xs = set_at(xs i x)`, `xs = update_at(xs i f)` (`Op::Replace`), whose
+    /// arguments are ready: whether it is done. Not when the call must be
+    /// made as any other: it fails, another function has this name, a
+    /// debugger watches, a limit is reached. An error is the one of the
+    /// function given to `update_at`; `xs` keeps its value then.
+    #[inline(never)]
+    fn replace(&mut self, chunk: &Chunk, site: u32, base: usize, at: usize) -> Fallible<bool> {
+        let s = &chunk.replaces[site as usize];
+        let f = match s.func {
+            super::ReplaceFn::Global(g) => self.global(chunk, g, at)?,
+            super::ReplaceFn::Reg(f) => self.stack[base + f as usize].clone(),
+        };
+        let Value::Builtin(b) = f else { return Ok(false) };
+        let args = base + s.args as usize;
+        let Some((i, calls)) = crate::builtins::replaces(b, &self.stack[args..args + 3]) else { return Ok(false) };
+        // The same calls are counted and limited as in `call_builtin_fast`.
+        let (depth, values) = call_limits();
+        if self.watched || self.steps_left < 2 || self.depth >= depth || self.stack.len() > values || self.stack_too_deep() {
+            return Ok(false);
+        }
+        let Value::List(list) = self.stack[args].clone() else { return Ok(false) };
+        let x = if calls {
+            // Everything stays in place while the function runs: it may read `xs`.
+            self.call_builtin_fast(&crate::builtins::UPDATED, args, 3, chunk.spans[at].0)?
+        } else {
+            self.steps_left -= 1;
+            let x = take(&mut self.stack[args + 2]);
+            self.reset(args, args + 2);
+            x
+        };
+        // The name leaves its list, when it still has this one: what is left
+        // is `list`, alone if nothing else shares it.
+        match s.name {
+            super::ReplaceName::Local(slot) => {
+                let slot = base + slot as usize;
+                self.stack[slot] = Value::Unit;
+                self.stack[slot] = Value::List(list.replace(i, x));
+            }
+            super::ReplaceName::Global(name) => match self.globals.take_list(name) {
+                Some(old) => {
+                    drop(old);
+                    self.globals.put_back(name, list.replace(i, x));
+                }
+                None => drop(self.globals.insert(name, Value::List(list.replace(i, x)))),
+            },
+        }
+        Ok(true)
     }
 
     /// The field `chunk.strs[key]` of the record at `dst` becomes the value at `src`.

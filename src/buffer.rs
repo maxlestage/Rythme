@@ -9,7 +9,8 @@
 //! in the spare room, and the new value sees one more element. The other
 //! values do not see the new elements, so for them nothing changed. Adding
 //! to any other value (or when the room is full) copies its slice to a new,
-//! larger buffer, as before.
+//! larger buffer, as before. (One exception: a list that is the only one to
+//! see its buffer may change an element, see `List::replace`.)
 
 use std::alloc::Layout;
 use std::cell::Cell;
@@ -25,7 +26,8 @@ use std::rc::Rc;
 pub struct Buf<T> {
     ptr: NonNull<T>,
     cap: usize,
-    /// How many elements are written; they never change until the buffer is freed.
+    /// How many elements are written; they never change until the buffer is
+    /// freed (but through `slot`, which nothing else sees).
     used: Cell<usize>,
     /// Whether the buffer was made by adding to a value: one that grows once
     /// will likely grow again, so the next copy leaves room.
@@ -59,6 +61,14 @@ impl<T> Buf<T> {
         // SAFETY: the first `used` elements are written and never change
         // while the buffer lives (only the room after them is written).
         unsafe { std::slice::from_raw_parts(self.ptr.as_ptr().add(from), to - from) }
+    }
+
+    /// The written element `i`, to change: the buffer has a single owner.
+    #[inline]
+    pub fn slot(&mut self, i: usize) -> &mut T {
+        assert!(i < self.used.get());
+        // SAFETY: the element is written, and `&mut self` is the only reference to the buffer.
+        unsafe { &mut *self.ptr.as_ptr().add(i) }
     }
 
     /// The room after the written elements.

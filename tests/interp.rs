@@ -133,3 +133,58 @@ fn adding_at_the_end_never_changes_the_values_shared() {
         "200000 09876 200000 200000 1 100000 5000050000",
     );
 }
+
+#[test]
+fn set_at_in_a_loop_never_changes_the_values_shared() {
+    // Two names on one list, for names of the program and of a function.
+    let two = "a = [1 2 3]\nb = a\nfor i in 0..2 do a = set_at(a i 0)";
+    ok(&format!("{two}\nprint(a b)"), "[0 0 0] [1 2 3]");
+    ok(&format!("fn f() = do\n{two}\n[a b]\nend\nprint(f())"), "[[0 0 0] [1 2 3]]");
+    ok("a = [1 2]\nfn f(l) = do\n  for i in 0..1 do l = l.set_at(i 0)\n  l\nend\nprint(f(a) a)", "[0 0] [1 2]");
+    // A list in a list, and in itself.
+    ok("row = [0 0]\ngrid = [row row]\nfor i in 0..1 do grid = set_at(grid i set_at(grid[i] i 5))\nprint(grid row)", "[[5 0] [0 5]] [0 0]");
+    ok("l = [1 2]\nfor i in 0..1 do l = set_at(l i l)\nprint(l)", "[[1 2] [[1 2] 2]]");
+    // Captured by a function, kept in a record, or read by the function of update_at.
+    ok(
+        "l = [1 2 3]\nfs = []\nfor i in 0..2 do\n  l = set_at(l i 0)\n  seen = l\n  fs = push(fs fn() = seen)\nend\nprint(map(fs fn(f) = f()))",
+        "[[0 2 3] [0 0 3] [0 0 0]]",
+    );
+    ok("d = {k: [1 2]}\nk = d.k\nfor i in 0..1 do k = set_at(k i 0)\nprint(d k)", "{k: [1 2]} [0 0]");
+    ok("l = [1 2 3]\nfor i in 0..2 do l = update_at(l i fn(x) = x + sum(l))\nprint(l)", "[7 14 27]");
+    // A list written in a loop, the list a loop goes through, a part of a list.
+    ok("for i in 0..1 do\n  l = [1 1]\n  l = set_at(l i 0)\n  print(l)\nend", "[0 1]\n[1 0]");
+    ok("l = [1 2 3]\nfor x in l do l = set_at(l 2 x * 10)\nprint(l)", "[1 2 30]");
+    ok(
+        "l = [1 2 3]\n[_ ..r] = l\nt = take(l 2)\nfor i in 0..1 do r = set_at(r i 0)\nprint(l r t push(t 9))",
+        "[1 2 3] [0 0] [1 2] [1 2 9]",
+    );
+    // The name changes while the arguments are computed.
+    ok("fn f(l) = do\n  l = set_at(l 0 if len(l) == 2 then\n    l = [9 9 9]\n    1\n  else 0 end)\n  l\nend\nprint(f([5 6]))", "[1 6]");
+    // The numbers of a function on numbers, and a function of the program named set_at.
+    ok("v = vector_scale([1.0 2.0] 2)\nfor i in 0..1 do v = set_at(v i 0)\nprint(v)", "[0 0]");
+    ok("fn f(set_at) = do\n  l = [1 2]\n  l = set_at(l 0 1)\n  l\nend\nprint(f(fn(a b c) = \"own\"))", "own");
+    // As fast as push: copying the list each time would take minutes.
+    ok(
+        "l = repeat([0] 100_000)\nfor i in 0..99_998 do\n  if l[i] <= l[i + 1] then l = set_at(l i + 1 l[i] + 1)\n  l = update_at(l i fn(x) = x * 2)\nend\nprint(l[-1] l[5])",
+        "1 2",
+    );
+}
+
+#[test]
+fn a_set_at_that_fails_leaves_the_list_as_it_was() {
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_rythme"))
+        .env("RYTHME_LANG", "en")
+        .env("NO_COLOR", "1")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let code =
+        "l = [1 2 3]\nfor i in 0..5 do l = set_at(l i 0)\nl\nfor i in 0..2 do l = update_at(l i fn(x) = if i == 2 then 1 / 0 else 5)\nl\n";
+    std::io::Write::write_all(&mut child.stdin.take().unwrap(), code.as_bytes()).unwrap();
+    let out = String::from_utf8_lossy(&child.wait_with_output().unwrap().stdout).into_owned();
+    assert!(out.contains("[0 0 0]\n") && out.contains("[5 5 0]\n"), "{out}");
+    let r = fails("l = [1 2]\nfor i in 0..2 do l = set_at(l i 0)", "E007");
+    assert!(r.stderr.contains("position 2 is out of range: the list has 2 element(s)"), "{}", r.stderr);
+}

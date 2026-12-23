@@ -44,14 +44,21 @@ pub(super) fn find_last_index(it: &mut Interp, a: &[Value], span: Span) -> Falli
 }
 
 pub(super) fn update_at(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    let new = updated(it, a, span)?;
+    let l = list(a, 0, "update_at", span)?;
+    let i = position(a, 1, l.len(), "update_at", span)?;
+    let mut v = l.as_slice().to_vec();
+    v[i] = new;
+    Ok(Value::list(v))
+}
+
+/// The element that `update_at` puts in the list.
+pub(super) fn updated(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let l = list(a, 0, "update_at", span)?;
     int(a, 1, "update_at", span)?;
     let f = func(a, 2, "update_at", span)?;
     let i = position(a, 1, l.len(), "update_at", span)?;
-    let new = call_given1(it, "update_at", &f, l.as_slice()[i].clone(), span)?;
-    let mut v = l.as_slice().to_vec();
-    v[i] = new;
-    Ok(Value::list(v))
+    call_given1(it, "update_at", &f, l.as_slice()[i].clone(), span)
 }
 
 pub(super) fn rotate_by(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {

@@ -129,6 +129,26 @@ impl Globals {
         self.map.insert(name, v)
     }
 
+    /// Takes the list `name` has as its value, to change it and give it
+    /// back at once with `put_back`: an instruction never keeps a list (see
+    /// `run::remember`), so the stamp stays.
+    pub(crate) fn take_list(&mut self, name: Sym) -> Option<List> {
+        match self.map.get_mut(&name) {
+            Some(v @ Value::List(_)) => match std::mem::replace(v, Value::Unit) {
+                Value::List(l) => Some(l),
+                _ => unreachable!(),
+            },
+            _ => None,
+        }
+    }
+
+    /// Gives back a list to the name `take_list` took it from.
+    pub(crate) fn put_back(&mut self, name: Sym, l: List) {
+        if let Some(v) = self.map.get_mut(&name) {
+            *v = Value::List(l);
+        }
+    }
+
     /// Takes the value of `name` away: it has none yet.
     pub fn remove(&mut self, name: Sym) {
         self.stamp = new_stamp();

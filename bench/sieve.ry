@@ -1,0 +1,34 @@
+# Changing lists one element at a time: `xs = set_at(xs i x)` in a loop.
+
+fn sieve(n) = do
+  prime = repeat([true] n + 1)
+  for i in 2..n do
+    if prime[i] and i * i <= n then
+      j = i * i
+      while j <= n do
+        prime = set_at(prime j false)
+        j += i
+      end
+    end
+  end
+  count(2..n fn(i) = prime[i])
+end
+
+fn bubble(xs) = do
+  for i in 0..len(xs) - 1 do
+    for j in 0..len(xs) - 2 - i do
+      if xs[j] > xs[j + 1] then
+        x = xs[j]
+        xs = set_at(xs j xs[j + 1])
+        xs = set_at(xs j + 1 x)
+      end
+    end
+  end
+  xs
+end
+
+mixed = map(1..600 fn(i) = i * 7919 % 1009)
+counts = repeat([0] 1000)
+for i in 1..200_000 do counts = update_at(counts i * i % 1000 fn(c) = c + 1)
+
+print(sieve(200_000) bubble(mixed) == sort(mixed) counts[0] counts[25] sum(counts))

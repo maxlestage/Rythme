@@ -221,6 +221,7 @@ pub fn outside(b: &'static Builtin) -> Outside {
     match kinds.get(at) {
         Some(kind) => *kind,
         None if std::ptr::eq(b, &crate::tasks::SPAWN) => Outside::Varies,
+        None if std::ptr::eq(b, &UPDATED) => Outside::Nothing,
         None => Outside::Host,
     }
 }
@@ -3901,6 +3902,33 @@ fn set_at(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     v[i] = a[2].clone();
     Ok(Value::list(v))
 }
+
+/// The position that `set_at` or `update_at` (`b`) changes in its first
+/// argument, and whether it calls a function (`update_at`), when its
+/// arguments are right: for `xs = set_at(xs i x)`, which changes the list
+/// where it is when it can (see `vm::Op::Replace`).
+pub(crate) fn replaces(b: &Builtin, a: &[Value]) -> Option<(usize, bool)> {
+    let (Some(Value::List(l)), Some(Value::Int(n)), 3) = (a.first(), a.get(1), a.len()) else { return None };
+    let calls = match b.name {
+        "set_at" => false,
+        "update_at" if a[2].is_callable() => true,
+        _ => return None,
+    };
+    Some((resolve_index(*n, l.len())?, calls))
+}
+
+/// `update_at`, which gives the new element only (see `replaces`).
+pub(crate) static UPDATED: Builtin = Builtin {
+    name: "update_at",
+    sig: "update_at(list i f)",
+    min: 3,
+    max: 3,
+    cat: Category::Lists,
+    en: "",
+    fr: "",
+    example: "",
+    func: lists_more::updated,
+};
 
 fn insert_at(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let l = list(a, 0, "insert_at", span)?;
