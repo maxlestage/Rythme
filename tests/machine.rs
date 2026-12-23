@@ -527,7 +527,7 @@ const FIXED: &[(&str, &str)] = &[
 const HINTS: &[(&str, &str)] = &[
     ("print(\"a\", end=\"\")\n", "`print` always goes to the next line: build the whole line first"),
     ("print(round(2.5, digits=1))\n", "Rythme has no named arguments (`name=value`)"),
-    ("n = 0\nfn up()\n  n = n + 1\nend\nup()\n", "a function gives the new value back, and the code that calls it keeps it"),
+    ("n = 0\nfn up()\n  n = n + 1\nend\nup()\n", "make the new value the last line of `up`, and keep it where you call it"),
     ("xs = [1]\nxs[0] = 2\n", "xs = set_at(xs 0 2)"),
     ("p = {age: 1}\np.age = 2\n", "p = {..p age: 2}"),
     ("for x in [1] do\n  break\nend\n", "leave it with `return`"),

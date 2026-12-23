@@ -27,6 +27,7 @@ mod indent;
 mod kept;
 mod lost;
 mod needs;
+mod reach;
 
 pub use assign::{changed_values, code_changes, fn_changes, gives_values};
 pub use lost::main_never_called;
@@ -570,9 +571,8 @@ struct Checker<'a> {
     returned: Vec<(Span, Ty)>,
     /// The last line of a file is being checked (see `lost_failure`).
     last_line: bool,
-    /// The program opens a window, serves pages, or repeats a `while` at the
-    /// top level: a task may work beside it.
-    goes_on: bool,
+    /// What the functions do through those they call (see [`reach`]).
+    reach: reach::Reach,
     /// Names of types defined more than once: their constructors may be those of any of them.
     types_defined_again: HashSet<Sym>,
     /// The types of the built-in functions used as values, computed once.
@@ -686,7 +686,7 @@ impl<'a> Checker<'a> {
             ends: HashMap::new(),
             returned: Vec::new(),
             last_line: false,
-            goes_on: false,
+            reach: reach::Reach::default(),
             types_defined_again: know.types_defined_again.clone(),
             builtin_types: HashMap::new(),
             needs: needs::Needs::default(),
@@ -944,7 +944,7 @@ impl<'a> Checker<'a> {
         // the values of the other top-level expressions are lost.
         let last_expr = items.iter().rposition(|it| matches!(it, Item::Stmt(Stmt::Expr(_))));
         self.needs.reporting = true;
-        self.goes_on = goes_on(items);
+        self.find_reach(items);
         self.check_written_types(items);
         for (i, item) in items.iter().enumerate() {
             if let (Item::Stmt(s), Some(Item::Stmt(next))) = (item, items.get(i + 1)) {
@@ -3738,8 +3738,8 @@ impl<'a> Checker<'a> {
         } else if let Some((s, other)) = counted {
             let first = first_value(other).unwrap_or(if op == BinOp::Add { "..." } else { "0" });
             d = d.help(t!(
-                "`{s}` is a built-in function: give a name of your own a first value before, like\n  my_{s} = {first}",
-                "`{s}` est une fonction intégrée : donnez d'abord une première valeur à un nom à vous, comme\n  mon_{s} = {first}"
+                "`{s}` is a built-in function: first give a value to a name of your own, like\n  my_{s} = {first}",
+                "`{s}` est une fonction intégrée : donnez d'abord une valeur à un nom à vous, comme\n  mon_{s} = {first}"
             ));
         } else if let Some((held, e, other)) = held {
             d = d.help(held.help(if other.is_known() { other.kinds() } else { 0 }));
@@ -3837,7 +3837,7 @@ impl<'a> Checker<'a> {
             ));
         }
         if let Some((t, given)) = left.or(right) {
-            d = d.secondary(given, t!("this gives it a {}", "ceci lui donne un {}", t.name()));
+            d = d.secondary(given, t!("here, it gets a value of type {}", "ici, il reçoit une valeur de type {}", t.name()));
         }
         self.diags.push(d);
     }
@@ -4760,29 +4760,6 @@ fn each_inner<'e>(e: &'e Expr, f: &mut dyn FnMut(&'e Expr)) {
         }
         _ => {}
     }
-}
-
-/// Does this program open a window, serve pages, or repeat a `while` at the top level?
-fn goes_on(items: &[Item]) -> bool {
-    fn repeats(e: &Expr) -> bool {
-        let mut found = matches!(e.kind, ExprKind::While(..));
-        each_inner(e, &mut |x| found = found || repeats(x));
-        found
-    }
-    let mut names = Vec::new();
-    let mut found = false;
-    for item in items {
-        match item {
-            Item::Stmt(Stmt::Expr(e)) => {
-                names_in_expr(e, &mut names);
-                found |= repeats(e);
-            }
-            Item::Stmt(Stmt::Let(_, e)) => names_in_expr(e, &mut names),
-            Item::Stmt(Stmt::Fn(def)) => def.clauses.iter().for_each(|c| names_in_expr(&c.body, &mut names)),
-            _ => {}
-        }
-    }
-    found || names.iter().any(|s| matches!(&*s.name(), "serve" | "play" | "app"))
 }
 
 /// Collects the names used in an expression.

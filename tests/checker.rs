@@ -785,7 +785,7 @@ fn a_built_in_name_given_in_a_loop() {
     let e = finds(
         "for x in [4 9 6] do\n  count += 1\nend",
         "E005",
-        "`count` is a built-in function: give a name of your own a first value before",
+        "`count` is a built-in function: first give a value to a name of your own, like",
     );
     assert!(e.contains("my_count = 0"), "{e}");
     // Without such a name, the function itself.

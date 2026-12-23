@@ -479,7 +479,7 @@ To leave it alone on purpose: `_ = ...`"#,
         ("`{s}` is a function: to call it, write `{call}`", "`{s}` は関数：呼び出すには `{call}` と書く"),
         ("this line does nothing", "この行は何もしない"),
         (
-            r#"a function cannot change the `{s}` of outside: make the new value the last line of `{f}`, and keep it where you call it:
+            r#"a function cannot change a `{s}` defined outside of it: make the new value the last line of `{f}`, and keep it where you call it:
   {s} = {call}"#,
             r#"関数は外にある `{s}` を変更できない：新しい値を `{f}` の最後の行に書き、呼び出す側で受け取る：
   {s} = {call}"#,
@@ -494,7 +494,7 @@ To leave it alone on purpose: `_ = ...`"#,
   {s}"#,
         ),
         ("`{s}` never gives `{wrap}(...)`", "`{s}` は決して `{wrap}(...)` を返さない"),
-        ("this gives a {ty} alone", "ここは {ty} をそのまま返している"),
+        ("this gives the value alone: {ty}", "ここは {ty} をそのまま返している"),
         ("`{wrap}(...)` is expected here", "ここには `{wrap}(...)` が必要"),
         (
             r#"a function that uses `?` gives its own value in `{wrap}(...)`:
@@ -796,12 +796,12 @@ then write `last_{name} = {name}` in the loop"#,
   my_{s} = ..."#,
         ),
         (
-            r#"`{s}` is a built-in function: give a name of your own a first value before, like
+            r#"`{s}` is a built-in function: first give a value to a name of your own, like
   my_{s} = {first}"#,
             r#"`{s}` は組み込み関数：先に、自分で決めた名前に最初の値を与える。例：
   my_{s} = {first}"#,
         ),
-        ("this gives it a {}", "ここで {} の値を与えている"),
+        ("here, it gets a value of type {}", "ここで {} の値を与えている"),
         ("{low}_value", "{low}_value"),
         ("`{shown}` cannot name a value: it starts with a capital letter", "`{shown}` は値の名前にできない：大文字で始まっている"),
         ("a capital letter", "大文字"),
@@ -2343,7 +2343,7 @@ Thumbs.db
         ("like `rythme new hello`", "例：`rythme new hello`"),
         ("this folder is already a project: it has a `rythme.toml`", "このフォルダーはすでにプロジェクト：`rythme.toml` がある"),
         (
-            r#"to make a project of a folder that exists, write in it a file `rythme.toml`, with your names:
+            r#"to turn an existing folder into a project, write a file `rythme.toml` in it, with your names:
 name = "{name}"
 version = "0.1.0"
 entry = "{entry}""#,
@@ -2479,7 +2479,7 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
   x = xs[-1] の後に xs = remove_at(xs -1)    最後の要素"#,
         ),
         ("; to count down: `reverse(1..10)`", "。逆に数えるには `reverse(1..10)`"),
-        ("to read a page of the web, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "Web ページを読むには `http_get(url)` と書く。値を読み、なければデフォルト値にするには `unwrap_or(get(x key) default)`"),
+        ("to read a web page, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "Web ページを読むには `http_get(url)` と書く。値を読み、なければデフォルト値にするには `unwrap_or(get(x key) default)`"),
         ("in Rythme, write `parse_json(text)` to read JSON, and `to_json(value)` to write it", "Rythme では、JSON を読むには `parse_json(text)`、書くには `to_json(value)` を使う"),
         ("an `async fn` gives a task: `await task` gives its result, and `await_all(tasks)` those of a list", "`async fn` はタスクを返す：`await task` でその結果が、`await_all(tasks)` でリストのすべてのタスクの結果が得られる"),
         ("the functions of records are built in: write `keys(x)`, `values(x)`, `entries(x)`... without `Object.`", "レコードの関数は組み込み：`Object.` を付けずに `keys(x)`、`values(x)`、`entries(x)` などと書く"),
@@ -2488,7 +2488,7 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
         ("to look for a pattern in a text, use `find_first(text pattern)`, `find_all` or `captures`: `rythme help regex`", "テキストからパターンを探すには `find_first(text pattern)`、`find_all`、`captures` のどれかを使う：`rythme help regex`"),
         ("a date is a record: `{{year: 2026 month: 12 day: 25}}`; `today()` and `now()` give the current one (`rythme help dates`)", "日付はレコード：`{{year: 2026 month: 12 day: 25}}`。今の日付は `today()` か `now()` で得られる（`rythme help dates`）"),
         ("JSON is built in: `parse_json(text)` and `to_json(value)`", "JSON の関数は組み込み：`parse_json(text)` と `to_json(value)`"),
-        ("a task always runs to its end, without a race or a time limit: `await task` waits for it (`http_get` gives an `Err` after 30 seconds)", "タスクは必ず最後まで実行され、競争や時間制限はない：`await task` は終わるまで待つ（`http_get` は 30 秒たつと `Err` を返す）"),
+        ("there is no race and no time limit for tasks: `await task` waits until it is done (`http_get` gives an `Err` after 30 seconds)", "タスクに競争や時間制限はない：`await task` は終わるまで待つ（`http_get` は 30 秒たつと `Err` を返す）"),
         ("{functions}... are built in: no `import`, no `use` (see `rythme help {topic}`)", "{functions} などは組み込み：`import` も `use` も要らない（`rythme help {topic}` を参照）"),
         ("the built-in functions need no import: `rythme help builtins`", "組み込み関数に import は要らない：`rythme help builtins`"),
         ("coming from Python? `rythme help python`", "Python から来た人は：`rythme help python`"),
@@ -3605,8 +3605,8 @@ To read and write files from a program: rythme help system.
 `use geometry` gives the definitions of geometry.ry through its name:
 `geometry.area`, `geometry.Circle(1)`, and in a `match`, `geometry.Circle(r)`.
 So you always see where a name comes from. A file in a folder:
-`use shapes/circle`, then `circle.perimeter(1)`. Another name: `use
-geometry as geo`, then `geo.area(2, 3)`. Names starting with `_` stay
+`use shapes/circle`, then `circle.perimeter(1)`. Another name:
+`use geometry as geo`, then `geo.area(2 3)`. Names starting with `_` stay
 private to their file.
 
 The path is relative to the folder of the file that contains `use`. Each file
@@ -3649,12 +3649,12 @@ Err(message) with a message that says what went wrong.
 
 Files and folders (relative paths start in the current folder)
   read_file("notes.txt")         # Ok("...") or Err("file not found: notes.txt")
-  write_file("out.txt" "hi")    # Ok(()), replaces the content
-  append_file("log.txt" "done\n")
+  unwrap(write_file("out.txt" "hi"))       # replaces the content
+  unwrap(append_file("log.txt" "done\n"))  # adds at the end
   file_exists("notes.txt")       # true or false
   file_info("notes.txt")         # Ok({is_folder: false size: 11}), in bytes
   list_folder(".")               # Ok(["notes.txt" "photos"]), in order
-  create_folder("backup/2024")   # Ok(()), with the missing folders around it
+  unwrap(create_folder("backup/2024"))     # with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
 
 Paths that work on Linux, macOS and Windows
@@ -3689,12 +3689,12 @@ functions give Err("... is not available in the browser ...")."#,
 
 ファイルとフォルダー（相対パスは現在のフォルダーから始まる）
   read_file("notes.txt")         # Ok("...") か Err("ファイルが見つからない：notes.txt")
-  write_file("out.txt" "hi")    # Ok(())。内容を置き換える
-  append_file("log.txt" "done\n")
+  unwrap(write_file("out.txt" "hi"))       # 内容を置き換える
+  unwrap(append_file("log.txt" "done\n"))  # 末尾に加える
   file_exists("notes.txt")       # true か false
   file_info("notes.txt")         # Ok({is_folder: false size: 11})。バイト単位
   list_folder(".")               # Ok(["notes.txt" "photos"])。順番どおり
-  create_folder("backup/2024")   # Ok(())。足りない上位フォルダーも作る
+  unwrap(create_folder("backup/2024"))     # 足りない上位フォルダーも作る
   delete_file("old.txt")         # Ok(())。フォルダーは決して削除しない
 
 Linux、macOS、Windows で使えるパス
@@ -3728,7 +3728,8 @@ Linux、macOS、Windows で使えるパス
 
   rythme new hello        # a folder hello/ with a new project:
                           #   rythme.toml, src/main.ry, src/greeting.ry,
-                          #   tests/greeting_test.ry, README.md, .gitignore
+                          #   tests/greeting_test.ry, README.md, .gitignore,
+                          #   AGENTS.md (for AI assistants)
   cd hello
   rythme run              # runs the program: `entry` of rythme.toml
   rythme run -- a b       # the same, with the arguments a and b
@@ -3764,7 +3765,8 @@ by name and sharing yours: `rythme help packages`."#,
 
   rythme new hello        # 新しいプロジェクトを入れたフォルダー hello/：
                           #   rythme.toml, src/main.ry, src/greeting.ry,
-                          #   tests/greeting_test.ry, README.md, .gitignore
+                          #   tests/greeting_test.ry, README.md, .gitignore,
+                          #   AGENTS.md（AI アシスタント用）
   cd hello
   rythme run              # プログラムを実行する：rythme.toml の `entry`
   rythme run -- a b       # 引数 a と b を渡して実行する
@@ -3801,10 +3803,10 @@ rythme.toml はプロジェクトを記述します：
         (
             r#"DATES AND TIMES
 
-A date is a record: {year, month, day}, with hour, minute and second for a
+A date is a record: {year month day}, with hour, minute and second for a
 moment of the day, and offset (minutes ahead of UTC) when it is known.
   today()                        # {year: 2026 month: 10 day: 18}
-  now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
+  now()                          # {year: 2026 ... hour: 14 minute: 5 second: 9 offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
@@ -3829,10 +3831,10 @@ The local offset comes from the system (UTC when it does not tell); time()
 gives seconds since 1970 as a Float, to measure durations."#,
             r#"日付と時刻
 
-日付はレコード {year, month, day} で、1 日の中の時刻には hour、minute、
+日付はレコード {year month day} で、1 日の中の時刻には hour、minute、
 second を、わかっていれば offset（UTC より進んでいる分数）を加えます。
   today()                        # {year: 2026 month: 10 day: 18}
-  now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
+  now()                          # {year: 2026 ... hour: 14 minute: 5 second: 9 offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
@@ -4416,8 +4418,8 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
-  Promise.race, a timeout        none: a task always runs to its end (http_get
-                                 gives an Err after 30 seconds)
+  Promise.race, a timeout        none: `await` waits until the task is done
+                                 (http_get gives an Err after 30 seconds)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -4501,7 +4503,7 @@ undefined も例外もなく、== は決して型を変換しません。毎日�
   try/catch, throw               Ok(x) か Err(message)。? で呼び出し元に渡す
   async function, await          async fn, await（タスクは別のコアで動く）
   Promise.all(ps)                await_all(tasks)
-  Promise.race, timeout          なし：タスクは必ず最後まで動く（http_get は
+  Promise.race, timeout          なし：`await` はタスクが終わるまで待つ（http_get は
                                  30 秒たつと Err を返す）
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
@@ -5311,7 +5313,8 @@ Rythme のテキストでは、バックスラッシュは 2 回書き（"\\d"�
 A name is defined but never used. It is often a typo or a forgotten step.
 If it is on purpose, start the name with `_`: `_unused = ...`.
 
-A function cannot change a name of outside: it gives the new value back.
+A function cannot change a name defined outside of it: it gives the new
+value back.
 
 Wrong:   fn add_one(n)
            n = n + 1             # lost when the function ends
@@ -5479,7 +5482,8 @@ Wrong:   name.upper()
 Right:   print(name.upper())
 
 An error can be lost too: `write_file` gives `Err(message)` when it fails,
-and does not stop the program. So can a task (`async fn`) never awaited.
+and does not stop the program. So can the error of a task (`async fn`) that
+is never awaited.
 
 Wrong:   write_file("a.txt" "hi")            # nothing says that it failed
 Right:   unwrap(write_file("a.txt" "hi"))    # stops, and says why
@@ -9422,7 +9426,7 @@ With files
     Ok(rows) -> print(len(rows) "students")
     Err(e) -> print("Error: {e}")
   end
-  write_file("copy.csv" csv_format(rows))
+  unwrap(write_file("copy.csv" csv_format(rows)))
 
 The rules (RFC 4180)
   A field between quotes may hold commas, line breaks and quotes, written
@@ -9459,7 +9463,7 @@ CSV テキストは表です：1 行が 1 つの行で、フィールドはカ�
     Ok(rows) -> print(len(rows) "人の生徒")
     Err(e) -> print("エラー：{e}")
   end
-  write_file("copy.csv" csv_format(rows))
+  unwrap(write_file("copy.csv" csv_format(rows)))
 
 規則（RFC 4180）
   引用符で囲んだフィールドには、カンマ、改行、引用符（2 回書く）を入れられます：
@@ -11384,11 +11388,11 @@ that say what they do, one word to read a file or a web page, values that
 can be printed and read again. Rythme keeps that spirit, with values that
 never change and errors that are values:
 
-  page = read("https://example.com")          # read http://example.com
-  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = input("Your name? ")                 # name: ask "Your name? "
-  print(join(["Hello, " name "!"]))           # print rejoin ["Hello, " name "!"]
-  [1 2 3] |> debug |> sum |> print            # probe shows [1 2 3], then 6
+  page = read("https://example.com")                  # read http://example.com
+  unwrap(write_file("copy.html" unwrap_or(page "")))  # write %copy.html page
+  name = input("Your name? ")                         # name: ask "Your name? "
+  print(join(["Hello, " name "!"]))                   # print rejoin ["Hello, " name "!"]
+  [1 2 3] |> debug |> sum |> print                    # probe shows [1 2 3], then 6
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
@@ -11438,11 +11442,11 @@ REBOL は、言語が小さくても多くのことができると示しまし�
 少しの単語、ファイルも Web ページも 1 つの単語で読めること、表示してまた読み
 込める値。Rythme はその精神を受け継ぎ、値は決して変わらず、エラーも値です：
 
-  page = read("https://example.com")          # read http://example.com
-  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = input("お名前は？")                  # name: ask "お名前は？"
-  print(join(["こんにちは、" name "！"]))     # print rejoin [...]
-  [1 2 3] |> debug |> sum |> print            # probe は [1 2 3] を表示、次に 6
+  page = read("https://example.com")                  # read http://example.com
+  unwrap(write_file("copy.html" unwrap_or(page "")))  # write %copy.html page
+  name = input("お名前は？")                               # name: ask "お名前は？"
+  print(join(["こんにちは、" name "！"]))                    # print rejoin [...]
+  [1 2 3] |> debug |> sum |> print                    # probe は [1 2 3] を表示、次に 6
 
 REBOL と同じもの
   わかりやすい単語              print debug input read write_file now random

@@ -56,7 +56,14 @@ fn outside_else(e: &Expr, next: Span) -> Option<Diagnostic> {
     let line = before(e.span.start)?;
     let indent = &line[..line.len() - line.trim_start().len()];
     // Further right than the line of the `if`: written as if it were inside.
-    if first_on_line(next.start)?.strip_prefix(indent)?.is_empty() {
+    let next_indent = first_on_line(next.start)?;
+    if next_indent.strip_prefix(indent)?.is_empty() {
+        return None;
+    }
+    // And further right than the `else`, which may start its line elsewhere (`y = do if ...`).
+    let otherwise = text[..last.span.start as usize].lines().rev().find(|l| l.trim_start().starts_with("else"))?;
+    let indent = &otherwise[..otherwise.len() - otherwise.trim_start().len()];
+    if next_indent.strip_prefix(indent)?.is_empty() {
         return None;
     }
     Some(

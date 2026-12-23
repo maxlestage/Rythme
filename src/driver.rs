@@ -913,7 +913,8 @@ fn short_name(file: &str) -> Option<&str> {
 }
 
 /// Does another file around this one use it (`use shop`, `use "lib/shop"`)?
-/// Its functions may then be called from there.
+/// Its functions may then be called from there. In a project, a file that is
+/// not its program is there to be used.
 pub fn used_nearby(path: &Path) -> bool {
     let Some(stem) = path.file_stem().map(|s| s.to_string_lossy().to_string()) else { return false };
     let folder = |p: Option<&Path>| match p {
@@ -921,19 +922,38 @@ pub fn used_nearby(path: &Path) -> bool {
         _ => PathBuf::from("."),
     };
     let here = folder(path.parent());
+    if let Some(root) = crate::project::find_root(&here) {
+        let entry = crate::manifest::load(&root).ok().and_then(|m| root.join(m.entry).canonicalize().ok());
+        if entry.is_none() || entry != path.canonicalize().ok() {
+            return true;
+        }
+    }
     let read =
         |dir: &Path| -> Vec<PathBuf> { std::fs::read_dir(dir).map(|es| es.flatten().map(|e| e.path()).collect()).unwrap_or_default() };
+    let is_code = |p: &PathBuf| p.extension().is_some_and(|e| e == "ry");
+    let uses = |p: PathBuf, name: &str| {
+        let Ok(src) = std::fs::read_to_string(&p) else { return false };
+        src.lines().any(|l| l.trim_start().strip_prefix("use ").is_some_and(|rest| rest.contains(name)))
+    };
     // The folder, the one around it, and the folders of both.
-    let around = here.canonicalize().ok().and_then(|p| p.parent().map(Path::to_path_buf));
+    let full = here.canonicalize().ok();
+    let around = full.as_deref().and_then(|p| p.parent().map(Path::to_path_buf));
     let mut dirs: Vec<PathBuf> = std::iter::once(here).chain(around).collect();
     for i in 0..dirs.len() {
         let inner = read(&dirs[i]).into_iter().filter(|p| p.is_dir()).take(64);
         dirs.extend(inner.collect::<Vec<_>>());
     }
-    let files = dirs.iter().flat_map(|d| read(d)).filter(|p| p.extension().is_some_and(|e| e == "ry"));
-    files.take(256).any(|p| {
-        let Ok(src) = std::fs::read_to_string(&p) else { return false };
-        src.lines().any(|l| l.trim_start().strip_prefix("use ").is_some_and(|rest| rest.contains(&stem)))
+    if dirs.iter().flat_map(|d| read(d)).filter(is_code).take(1000).any(|p| uses(p, &stem)) {
+        return true;
+    }
+    // Higher, the path to this file has the name of its folder: `use pages/home`.
+    let Some(full) = full else { return false };
+    let Some(name) = full.file_name().map(|f| format!("{}/{stem}", f.to_string_lossy())) else { return false };
+    full.ancestors().skip(2).take(4).any(|dir| {
+        let (code, others): (Vec<PathBuf>, Vec<PathBuf>) = read(dir).into_iter().partition(is_code);
+        // The folders beside the programs of this one.
+        let inner = others.into_iter().filter(|p| !code.is_empty() && p.is_dir()).take(64).flat_map(|d| read(&d)).filter(is_code);
+        code.iter().cloned().chain(inner).take(1000).any(|p| uses(p, &name))
     })
 }
 

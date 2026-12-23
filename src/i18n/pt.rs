@@ -469,7 +469,7 @@ Para deixá-la sozinha de propósito: `_ = ...`"#,
         ("`{s}` is a function: to call it, write `{call}`", "`{s}` é uma função: para chamá-la, escreva `{call}`"),
         ("this line does nothing", "esta linha não faz nada"),
         (
-            r#"a function cannot change the `{s}` of outside: make the new value the last line of `{f}`, and keep it where you call it:
+            r#"a function cannot change a `{s}` defined outside of it: make the new value the last line of `{f}`, and keep it where you call it:
   {s} = {call}"#,
             r#"uma função não pode mudar o `{s}` de fora: faça do novo valor a última linha de `{f}`, e guarde-o onde você a chama:
   {s} = {call}"#,
@@ -484,7 +484,7 @@ Para deixá-la sozinha de propósito: `_ = ...`"#,
   {s}"#,
         ),
         ("`{s}` never gives `{wrap}(...)`", "`{s}` nunca dá `{wrap}(...)`"),
-        ("this gives a {ty} alone", "isto dá só um valor do tipo {ty}"),
+        ("this gives the value alone: {ty}", "isto dá só um valor do tipo {ty}"),
         ("`{wrap}(...)` is expected here", "aqui se espera `{wrap}(...)`"),
         (
             r#"a function that uses `?` gives its own value in `{wrap}(...)`:
@@ -796,12 +796,12 @@ depois escreva `ultimo_{name} = {name}` dentro do laço"#,
   meu_{s} = ..."#,
         ),
         (
-            r#"`{s}` is a built-in function: give a name of your own a first value before, like
+            r#"`{s}` is a built-in function: first give a value to a name of your own, like
   my_{s} = {first}"#,
             r#"`{s}` é uma função embutida: antes, dê um primeiro valor a um nome seu, como
   meu_{s} = {first}"#,
         ),
-        ("this gives it a {}", "isto lhe dá um valor do tipo {}"),
+        ("here, it gets a value of type {}", "isto lhe dá um valor do tipo {}"),
         ("{low}_value", "valor_{low}"),
         ("`{shown}` cannot name a value: it starts with a capital letter", "`{shown}` não pode ser o nome de um valor: começa com letra maiúscula"),
         ("a capital letter", "uma letra maiúscula"),
@@ -2331,7 +2331,7 @@ Thumbs.db
         ("like `rythme new hello`", "como `rythme new ola`"),
         ("this folder is already a project: it has a `rythme.toml`", "esta pasta já é um projeto: ela tem um `rythme.toml`"),
         (
-            r#"to make a project of a folder that exists, write in it a file `rythme.toml`, with your names:
+            r#"to turn an existing folder into a project, write a file `rythme.toml` in it, with your names:
 name = "{name}"
 version = "0.1.0"
 entry = "{entry}""#,
@@ -2462,7 +2462,7 @@ depois trate-os com `match` ou repasse-os com `?`. `fail(message)` para o progra
   x = xs[-1], depois xs = remove_at(xs -1)     para o último"#,
         ),
         ("; to count down: `reverse(1..10)`", "; para contar de trás para a frente: `reverse(1..10)`"),
-        ("to read a page of the web, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "para ler uma página da web, escreva `http_get(url)`; para um valor ou o seu valor padrão, `unwrap_or(get(x chave) padrao)`"),
+        ("to read a web page, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "para ler uma página da web, escreva `http_get(url)`; para um valor ou o seu valor padrão, `unwrap_or(get(x chave) padrao)`"),
         ("in Rythme, write `parse_json(text)` to read JSON, and `to_json(value)` to write it", "no Rythme, escreva `parse_json(texto)` para ler JSON, e `to_json(valor)` para escrevê-lo"),
         ("an `async fn` gives a task: `await task` gives its result, and `await_all(tasks)` those of a list", "uma `async fn` dá uma tarefa: `await tarefa` dá o resultado dela, e `await_all(tarefas)` os de uma lista"),
         ("the functions of records are built in: write `keys(x)`, `values(x)`, `entries(x)`... without `Object.`", "as funções dos registros são embutidas: escreva `keys(x)`, `values(x)`, `entries(x)`... sem `Object.`"),
@@ -2471,7 +2471,7 @@ depois trate-os com `match` ou repasse-os com `?`. `fail(message)` para o progra
         ("to look for a pattern in a text, use `find_first(text pattern)`, `find_all` or `captures`: `rythme help regex`", "para procurar um padrão em um texto, use `find_first(texto padrao)`, `find_all` ou `captures`: `rythme help regex`"),
         ("a date is a record: `{{year: 2026 month: 12 day: 25}}`; `today()` and `now()` give the current one (`rythme help dates`)", "uma data é um registro: `{{year: 2026 month: 12 day: 25}}`; `today()` e `now()` dão a data atual (`rythme help dates`)"),
         ("JSON is built in: `parse_json(text)` and `to_json(value)`", "o JSON é embutido: `parse_json(texto)` e `to_json(valor)`"),
-        ("a task always runs to its end, without a race or a time limit: `await task` waits for it (`http_get` gives an `Err` after 30 seconds)", "uma tarefa sempre vai até o fim, sem corrida nem tempo limite: `await tarefa` espera por ela (`http_get` dá um `Err` depois de 30 segundos)"),
+        ("there is no race and no time limit for tasks: `await task` waits until it is done (`http_get` gives an `Err` after 30 seconds)", "as tarefas não têm corrida nem tempo limite: `await tarefa` espera até ela terminar (`http_get` dá um `Err` depois de 30 segundos)"),
         ("{functions}... are built in: no `import`, no `use` (see `rythme help {topic}`)", "{functions}... são embutidas: sem `import`, sem `use` (veja `rythme help {topic}`)"),
         ("the built-in functions need no import: `rythme help builtins`", "as funções embutidas não precisam de import: `rythme help builtins`"),
         ("coming from Python? `rythme help python`", "vindo do Python? `rythme help python`"),
@@ -3585,8 +3585,8 @@ To read and write files from a program: rythme help system.
 `use geometry` gives the definitions of geometry.ry through its name:
 `geometry.area`, `geometry.Circle(1)`, and in a `match`, `geometry.Circle(r)`.
 So you always see where a name comes from. A file in a folder:
-`use shapes/circle`, then `circle.perimeter(1)`. Another name: `use
-geometry as geo`, then `geo.area(2, 3)`. Names starting with `_` stay
+`use shapes/circle`, then `circle.perimeter(1)`. Another name:
+`use geometry as geo`, then `geo.area(2 3)`. Names starting with `_` stay
 private to their file.
 
 The path is relative to the folder of the file that contains `use`. Each file
@@ -3610,8 +3610,8 @@ Para ler e escrever arquivos a partir de um programa: rythme help system.
 `use geometry` dá as definições de geometry.ry pelo nome dele:
 `geometry.area`, `geometry.Circle(1)`, e em um `match`, `geometry.Circle(r)`.
 Assim você sempre vê de onde vem um nome. Um arquivo em uma pasta:
-`use shapes/circle`, depois `circle.perimeter(1)`. Outro nome: `use
-geometry as geo`, depois `geo.area(2, 3)`. Os nomes que começam com `_` ficam
+`use shapes/circle`, depois `circle.perimeter(1)`. Outro nome:
+`use geometry as geo`, depois `geo.area(2 3)`. Os nomes que começam com `_` ficam
 privados no próprio arquivo.
 
 O caminho é relativo à pasta do arquivo que contém `use`. Cada arquivo roda uma
@@ -3628,12 +3628,12 @@ Err(message) with a message that says what went wrong.
 
 Files and folders (relative paths start in the current folder)
   read_file("notes.txt")         # Ok("...") or Err("file not found: notes.txt")
-  write_file("out.txt" "hi")    # Ok(()), replaces the content
-  append_file("log.txt" "done\n")
+  unwrap(write_file("out.txt" "hi"))       # replaces the content
+  unwrap(append_file("log.txt" "done\n"))  # adds at the end
   file_exists("notes.txt")       # true or false
   file_info("notes.txt")         # Ok({is_folder: false size: 11}), in bytes
   list_folder(".")               # Ok(["notes.txt" "photos"]), in order
-  create_folder("backup/2024")   # Ok(()), with the missing folders around it
+  unwrap(create_folder("backup/2024"))     # with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
 
 Paths that work on Linux, macOS and Windows
@@ -3668,12 +3668,12 @@ Err(message) com uma mensagem que diz o que deu errado.
 
 Arquivos e pastas (os caminhos relativos começam na pasta atual)
   read_file("notes.txt")         # Ok("...") ou Err("file not found: notes.txt")
-  write_file("out.txt" "hi")    # Ok(()), substitui o conteúdo
-  append_file("log.txt" "done\n")
+  unwrap(write_file("out.txt" "hi"))       # substitui o conteúdo
+  unwrap(append_file("log.txt" "done\n"))  # acrescenta no fim
   file_exists("notes.txt")       # true ou false
   file_info("notes.txt")         # Ok({is_folder: false size: 11}), em bytes
   list_folder(".")               # Ok(["notes.txt" "photos"]), em ordem
-  create_folder("backup/2024")   # Ok(()), com as pastas que faltam em volta
+  unwrap(create_folder("backup/2024"))     # com as pastas que faltam em volta
   delete_file("old.txt")         # Ok(()); nunca uma pasta
 
 Caminhos que funcionam no Linux, no macOS e no Windows
@@ -3707,7 +3707,8 @@ dão Err("... is not available in the browser ...")."#,
 
   rythme new hello        # a folder hello/ with a new project:
                           #   rythme.toml, src/main.ry, src/greeting.ry,
-                          #   tests/greeting_test.ry, README.md, .gitignore
+                          #   tests/greeting_test.ry, README.md, .gitignore,
+                          #   AGENTS.md (for AI assistants)
   cd hello
   rythme run              # runs the program: `entry` of rythme.toml
   rythme run -- a b       # the same, with the arguments a and b
@@ -3743,7 +3744,8 @@ by name and sharing yours: `rythme help packages`."#,
 
   rythme new hello        # uma pasta hello/ com um projeto novo:
                           #   rythme.toml, src/main.ry, src/saudacao.ry,
-                          #   tests/saudacao_test.ry, README.md, .gitignore
+                          #   tests/saudacao_test.ry, README.md, .gitignore,
+                          #   AGENTS.md (para os assistentes de IA)
   cd hello
   rythme run              # executa o programa: o `entry` do rythme.toml
   rythme run -- a b       # o mesmo, com os argumentos a e b
@@ -3779,10 +3781,10 @@ pelo nome e compartilhar os seus: `rythme help packages`."#,
         (
             r#"DATES AND TIMES
 
-A date is a record: {year, month, day}, with hour, minute and second for a
+A date is a record: {year month day}, with hour, minute and second for a
 moment of the day, and offset (minutes ahead of UTC) when it is known.
   today()                        # {year: 2026 month: 10 day: 18}
-  now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
+  now()                          # {year: 2026 ... hour: 14 minute: 5 second: 9 offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
@@ -3807,10 +3809,10 @@ The local offset comes from the system (UTC when it does not tell); time()
 gives seconds since 1970 as a Float, to measure durations."#,
             r#"DATAS E HORAS
 
-Uma data é um registro: {year, month, day}, com hour, minute e second para um
+Uma data é um registro: {year month day}, com hour, minute e second para um
 momento do dia, e offset (minutos à frente do UTC) quando ele é conhecido.
   today()                        # {year: 2026 month: 10 day: 18}
-  now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
+  now()                          # {year: 2026 ... hour: 14 minute: 5 second: 9 offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
@@ -4518,8 +4520,8 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
-  Promise.race, a timeout        none: a task always runs to its end (http_get
-                                 gives an Err after 30 seconds)
+  Promise.race, a timeout        none: `await` waits until the task is done
+                                 (http_get gives an Err after 30 seconds)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -4603,7 +4605,7 @@ A linguagem
   try/catch, throw               Ok(x) ou Err(message), e ? para repassá-lo
   async function, await          async fn, await (tarefas em outros núcleos)
   Promise.all(ps)                await_all(tasks)
-  Promise.race, um timeout       não há: uma tarefa sempre vai até o fim
+  Promise.race, um timeout       não há: `await` espera a tarefa terminar
                                  (http_get dá um Err depois de 30 segundos)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
@@ -5414,7 +5416,8 @@ encontra o erro antes de executar."#,
 A name is defined but never used. It is often a typo or a forgotten step.
 If it is on purpose, start the name with `_`: `_unused = ...`.
 
-A function cannot change a name of outside: it gives the new value back.
+A function cannot change a name defined outside of it: it gives the new
+value back.
 
 Wrong:   fn add_one(n)
            n = n + 1             # lost when the function ends
@@ -5583,7 +5586,8 @@ Wrong:   name.upper()
 Right:   print(name.upper())
 
 An error can be lost too: `write_file` gives `Err(message)` when it fails,
-and does not stop the program. So can a task (`async fn`) never awaited.
+and does not stop the program. So can the error of a task (`async fn`) that
+is never awaited.
 
 Wrong:   write_file("a.txt" "hi")            # nothing says that it failed
 Right:   unwrap(write_file("a.txt" "hi"))    # stops, and says why
@@ -5600,8 +5604,8 @@ Errado:  name.upper()
 Certo:   print(name.upper())
 
 Um erro também pode se perder: `write_file` dá `Err(message)` quando falha, e
-não para o programa. O mesmo vale para uma tarefa (`async fn`) que ninguém
-espera.
+não para o programa. O mesmo vale para o erro de uma tarefa (`async fn`)
+que ninguém espera.
 
 Errado:  write_file("a.txt" "hi")            # nada avisa que ela falhou
 Certo:   unwrap(write_file("a.txt" "hi"))    # para, e diz por quê
@@ -9632,7 +9636,7 @@ With files
     Ok(rows) -> print(len(rows) "students")
     Err(e) -> print("Error: {e}")
   end
-  write_file("copy.csv" csv_format(rows))
+  unwrap(write_file("copy.csv" csv_format(rows)))
 
 The rules (RFC 4180)
   A field between quotes may hold commas, line breaks and quotes, written
@@ -9668,7 +9672,7 @@ Com arquivos
     Ok(linhas) -> print(len(linhas) "alunos")
     Err(e) -> print("Erro: {e}")
   end
-  write_file("copia.csv" csv_format(linhas))
+  unwrap(write_file("copia.csv" csv_format(linhas)))
 
 As regras (RFC 4180)
   Um campo entre aspas pode conter vírgulas, quebras de linha e aspas,
@@ -11726,11 +11730,11 @@ that say what they do, one word to read a file or a web page, values that
 can be printed and read again. Rythme keeps that spirit, with values that
 never change and errors that are values:
 
-  page = read("https://example.com")          # read http://example.com
-  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = input("Your name? ")                 # name: ask "Your name? "
-  print(join(["Hello, " name "!"]))           # print rejoin ["Hello, " name "!"]
-  [1 2 3] |> debug |> sum |> print            # probe shows [1 2 3], then 6
+  page = read("https://example.com")                  # read http://example.com
+  unwrap(write_file("copy.html" unwrap_or(page "")))  # write %copy.html page
+  name = input("Your name? ")                         # name: ask "Your name? "
+  print(join(["Hello, " name "!"]))                   # print rejoin ["Hello, " name "!"]
+  [1 2 3] |> debug |> sum |> print                    # probe shows [1 2 3], then 6
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
@@ -11781,11 +11785,11 @@ palavras que dizem o que fazem, uma só palavra para ler um arquivo ou uma
 página web, valores que podem ser mostrados e lidos de novo. Rythme mantém
 esse espírito, com valores que nunca mudam e erros que são valores:
 
-  page = read("https://example.com")          # read http://example.com
-  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = input("Seu nome? ")                  # name: ask "Seu nome? "
-  print(join(["Olá, " name "!"]))             # print rejoin ["Olá, " name "!"]
-  [1 2 3] |> debug |> sum |> print            # probe mostra [1 2 3], depois 6
+  page = read("https://example.com")                  # read http://example.com
+  unwrap(write_file("copy.html" unwrap_or(page "")))  # write %copy.html page
+  name = input("Seu nome? ")                          # name: ask "Seu nome? "
+  print(join(["Olá, " name "!"]))                     # print rejoin ["Olá, " name "!"]
+  [1 2 3] |> debug |> sum |> print                    # probe mostra [1 2 3], depois 6
 
 Igual ao REBOL
   palavras claras               print debug input read write_file now random

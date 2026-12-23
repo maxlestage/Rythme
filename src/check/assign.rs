@@ -48,6 +48,9 @@ struct Walk<'a> {
     /// Where the blocks of each function being read start in `scopes`
     /// (none: the code of the top level).
     funcs: Vec<usize>,
+    /// The function being read, with its name and its number of parameters
+    /// (none for one without a name).
+    named: Option<(Sym, usize)>,
     /// The values of the top level of the file, and where they are defined.
     values: HashMap<Sym, Span>,
     /// Those that have a value at this point of the file.
@@ -76,6 +79,7 @@ pub(super) fn find(items: &[Item], outside: &dyn Fn(Sym) -> bool, repl: bool) ->
         out: Assigned::default(),
         scopes: Vec::new(),
         funcs: Vec::new(),
+        named: None,
         values,
         defined: HashSet::new(),
         outside,
@@ -123,6 +127,7 @@ impl Walk<'_> {
     }
 
     fn func(&mut self, def: &FnDef) {
+        let around = std::mem::replace(&mut self.named, def.name.map(|n| (n, def.arity)));
         self.funcs.push(self.scopes.len());
         for clause in &def.clauses {
             self.scopes.push(Vec::new());
@@ -134,6 +139,7 @@ impl Walk<'_> {
             self.scopes.pop();
         }
         self.funcs.pop();
+        self.named = around;
     }
 
     /// A body whose lines share the block of the names before it (the
@@ -261,6 +267,8 @@ impl Walk<'_> {
                         "a test has its own names, so that tests do not depend on each other: give this value another name, like\n  new_{s} = ...",
                         "un test a ses propres noms, pour que les tests ne dépendent pas les uns des autres : donnez un autre nom à cette valeur, comme\n  nouveau_{s} = ..."
                     )
+                } else if let Some((f, arity)) = self.named {
+                    give_back(s, f, arity)
                 } else {
                     t!(
                         "a function gives the new value back, and the code that calls it keeps it:\n  {s} = f({s})\nA loop (`for`, `while`) does change the names of the code it is in.",
@@ -271,6 +279,15 @@ impl Walk<'_> {
         }
         self.scopes.last_mut().expect("a block").push(Name { sym: s, span: at, function: false });
     }
+}
+
+/// How the function `f` can change the `s` defined outside of it.
+pub(super) fn give_back(s: Sym, f: Sym, arity: usize) -> String {
+    let call = if arity == 0 { format!("{f}()") } else { format!("{f}(...)") };
+    t!(
+        "a function cannot change a `{s}` defined outside of it: make the new value the last line of `{f}`, and keep it where you call it:\n  {s} = {call}",
+        "une fonction ne peut pas changer le `{s}` du dehors : faites de la nouvelle valeur la dernière ligne de `{f}`, et gardez-la là où vous l'appelez :\n  {s} = {call}"
+    )
 }
 
 /// Does `e` read a name `s` defined outside of it? (Not one of its own: a
@@ -326,6 +343,7 @@ pub fn fn_changes(def: &FnDef) -> bool {
         out: Assigned::default(),
         scopes: Vec::new(),
         funcs: Vec::new(),
+        named: None,
         values: HashMap::new(),
         defined: HashSet::new(),
         outside: &none,
@@ -343,6 +361,7 @@ pub fn code_changes(e: &Expr, value: &dyn Fn(Sym) -> bool, test: bool) -> bool {
         out: Assigned::default(),
         scopes: Vec::new(),
         funcs: Vec::new(),
+        named: None,
         values: HashMap::new(),
         defined: HashSet::new(),
         outside: value,
@@ -366,6 +385,7 @@ pub fn gives_values(e: &Expr, value: &dyn Fn(Sym) -> bool) -> bool {
         out: Assigned::default(),
         scopes: Vec::new(),
         funcs: Vec::new(),
+        named: None,
         values: HashMap::new(),
         defined: HashSet::new(),
         outside: value,

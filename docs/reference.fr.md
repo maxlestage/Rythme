@@ -2189,9 +2189,8 @@ erreur[E011]: `compteur` est défini en dehors de cette fonction, qui ne peut pa
 1 | compteur = 0
   | -------- défini ici
   |
-  = aide: une fonction renvoie la nouvelle valeur, et le code qui l'appelle la garde :
-        compteur = f(compteur)
-      Une boucle (`for`, `while`), elle, change les noms du code où elle se trouve.
+  = aide: une fonction ne peut pas changer le `compteur` du dehors : faites de la nouvelle valeur la dernière ligne de `compter`, et gardez-la là où vous l'appelez :
+        compteur = compter()
   = en savoir plus : `rythme explain E011`
 ```
 
@@ -5603,7 +5602,7 @@ fn describe(n)
 end
 print(fib(3))
 t = total([10 20 30])
-describe(t // 4)
+print(describe(t // 4))
 [1 2 3] |> map(fn(x) = x * t)
 ```
 
@@ -5630,10 +5629,12 @@ t = total([10 20 30])
   → 10 + 50
   → 60
 
-describe(t // 4)
-  → describe(60 // 4)
-  → describe(15)
-  → "15 est impair"
+print(describe(t // 4))
+  → print(describe(60 // 4))
+  → print(describe(15))
+  → print("15 est impair")
+15 est impair
+  → ()
 
 map([1 2 3] fn(x) = x * t)
   → [60 120 180]

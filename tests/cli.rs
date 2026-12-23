@@ -166,8 +166,8 @@ fn an_unknown_topic_gets_a_useful_answer() {
     assert!(unknown("break").contains("\nRythme has no `break`"));
     assert!(unknown("elif").contains("\nwrite `else if`\ncoming from Python? `rythme help python`\n"));
     assert!(unknown("switch").contains("\nuse `match`"));
-    assert!(unknown("timeout").contains("\na task always runs to its end"));
-    assert!(unknown("race").contains("\na task always runs to its end"));
+    assert!(unknown("timeout").contains("\nthere is no race and no time limit for tasks"));
+    assert!(unknown("race").contains("\nthere is no race and no time limit for tasks"));
     assert!(unknown("case").contains("\nFunctions with this word: `equals_ignore_case`, `snake_case`"));
     // Still there: the names of other languages, and the typos.
     assert!(unknown("range").contains("write a range with `..`"));

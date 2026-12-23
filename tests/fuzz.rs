@@ -1779,11 +1779,19 @@ fn fixes_work(src: &str) -> Result<(), String> {
             if after.iter().any(|x| same(x, d) && x.span.map(|sp| sp.start as i64) == Some(moved)) {
                 return Err(format!("the diagnostic is still there: {}", what()));
             }
-            if after
-                .iter()
-                .any(|x| x.fixes.iter().any(|f| f.title == fix.title && f.edits.iter().map(|e| &e.1).eq(fix.edits.iter().map(|e| &e.1))))
-                && fix.edits.iter().all(|(sp, _)| sp.start == sp.end)
-            {
+            // (Elsewhere, it is another one: the `)` missing on two lines.)
+            let mut added = 0;
+            let mut placed = Vec::new();
+            for (s, e, new) in &edits {
+                placed.push(s + added..=s + added + new.len());
+                added = (added + new.len()).saturating_sub(e - s);
+            }
+            let again = |f: &rythme::diagnostic::Fix| {
+                f.title == fix.title
+                    && f.edits.len() == placed.len()
+                    && f.edits.iter().zip(&fix.edits).zip(&placed).all(|((a, b), at)| a.1 == b.1 && at.contains(&(a.0.start as usize)))
+            };
+            if after.iter().any(|x| x.fixes.iter().any(again)) && fix.edits.iter().all(|(sp, _)| sp.start == sp.end) {
                 return Err(format!("the same insertion is offered again: {}", what()));
             }
         }

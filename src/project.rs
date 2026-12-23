@@ -1227,7 +1227,7 @@ fn new_here(dir: &Path) -> Diagnostic {
     files.sort();
     let entry = usual.into_iter().find(|f| full.join(f).is_file()).or(files.into_iter().next()).unwrap_or_else(|| "main.ry".into());
     d.help(t!(
-        "to make a project of a folder that exists, write in it a file `rythme.toml`, with your names:\nname = \"{name}\"\nversion = \"0.1.0\"\nentry = \"{entry}\"",
+        "to turn an existing folder into a project, write a file `rythme.toml` in it, with your names:\nname = \"{name}\"\nversion = \"0.1.0\"\nentry = \"{entry}\"",
         "pour faire un projet d'un dossier qui existe, écrivez-y un fichier `rythme.toml`, avec vos noms :\nname = \"{name}\"\nversion = \"0.1.0\"\nentry = \"{entry}\""
     ))
 }

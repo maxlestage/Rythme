@@ -1417,8 +1417,8 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
-  Promise.race, a timeout        none: a task always runs to its end (http_get
-                                 gives an Err after 30 seconds)
+  Promise.race, a timeout        none: `await` waits until the task is done
+                                 (http_get gives an Err after 30 seconds)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -1503,7 +1503,7 @@ Le langage
   try/catch, throw               Ok(x) ou Err(message), et ? pour le transmettre
   async function, await          async fn, await (des tâches sur d'autres cœurs)
   Promise.all(ps)                await_all(taches)
-  Promise.race, un délai limite  rien : une tâche va toujours au bout (http_get
+  Promise.race, un délai limite  rien : `await` attend la fin de la tâche (http_get
                                  donne un Err après 30 secondes)
   [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
   a?.b?.c                        dig(a ["b" "c"])
@@ -1718,11 +1718,11 @@ that say what they do, one word to read a file or a web page, values that
 can be printed and read again. Rythme keeps that spirit, with values that
 never change and errors that are values:
 
-  page = read("https://example.com")          # read http://example.com
-  write_file("copy.html" unwrap_or(page ""))  # write %copy.html page
-  name = input("Your name? ")                 # name: ask "Your name? "
-  print(join(["Hello, " name "!"]))           # print rejoin ["Hello, " name "!"]
-  [1 2 3] |> debug |> sum |> print            # probe shows [1 2 3], then 6
+  page = read("https://example.com")                  # read http://example.com
+  unwrap(write_file("copy.html" unwrap_or(page "")))  # write %copy.html page
+  name = input("Your name? ")                         # name: ask "Your name? "
+  print(join(["Hello, " name "!"]))                   # print rejoin ["Hello, " name "!"]
+  [1 2 3] |> debug |> sum |> print                    # probe shows [1 2 3], then 6
 
 The same as in REBOL
   words that say what they do   print debug input read write_file now random
@@ -1774,11 +1774,11 @@ mots qui disent ce qu'ils font, un seul mot pour lire un fichier ou une page
 web, des valeurs qu'on peut afficher puis relire. Rythme garde cet esprit,
 avec des valeurs qui ne changent jamais et des erreurs qui sont des valeurs :
 
-  page = read("https://example.com")           # read http://example.com
-  write_file("copie.html" unwrap_or(page ""))  # write %copie.html page
-  nom = input("Votre nom ? ")                  # nom: ask "Votre nom ? "
-  print(join(["Bonjour, " nom " !"]))          # print rejoin ["Bonjour, " nom " !"]
-  [1 2 3] |> debug |> sum |> print             # probe montre [1 2 3], puis 6
+  page = read("https://example.com")                   # read http://example.com
+  unwrap(write_file("copie.html" unwrap_or(page "")))  # write %copie.html page
+  nom = input("Votre nom ? ")                          # nom: ask "Votre nom ? "
+  print(join(["Bonjour, " nom " !"]))                  # print rejoin ["Bonjour, " nom " !"]
+  [1 2 3] |> debug |> sum |> print                     # probe montre [1 2 3], puis 6
 
 Comme en REBOL
   des mots clairs               print debug input read write_file now random
@@ -2562,12 +2562,12 @@ Err(message) with a message that says what went wrong.
 
 Files and folders (relative paths start in the current folder)
   read_file("notes.txt")         # Ok("...") or Err("file not found: notes.txt")
-  write_file("out.txt" "hi")    # Ok(()), replaces the content
-  append_file("log.txt" "done\n")
+  unwrap(write_file("out.txt" "hi"))       # replaces the content
+  unwrap(append_file("log.txt" "done\n"))  # adds at the end
   file_exists("notes.txt")       # true or false
   file_info("notes.txt")         # Ok({is_folder: false size: 11}), in bytes
   list_folder(".")               # Ok(["notes.txt" "photos"]), in order
-  create_folder("backup/2024")   # Ok(()), with the missing folders around it
+  unwrap(create_folder("backup/2024"))     # with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
 
 Paths that work on Linux, macOS and Windows
@@ -2603,12 +2603,12 @@ Err(message) avec un message qui dit ce qui ne va pas.
 
 Fichiers et dossiers (les chemins relatifs partent du dossier courant)
   read_file("notes.txt")         # Ok("...") ou Err("fichier introuvable : notes.txt")
-  write_file("out.txt" "salut") # Ok(()), remplace le contenu
-  append_file("journal.txt" "fini\n")
+  unwrap(write_file("out.txt" "salut"))        # remplace le contenu
+  unwrap(append_file("journal.txt" "fini\n"))  # ajoute à la fin
   file_exists("notes.txt")       # true ou false
   file_info("notes.txt")         # Ok({is_folder: false size: 11}), en octets
   list_folder(".")               # Ok(["notes.txt" "photos"]), dans l'ordre
-  create_folder("sauvegarde/2024")   # Ok(()), avec les dossiers manquants autour
+  unwrap(create_folder("sauvegarde/2024"))     # avec les dossiers manquants autour
   delete_file("ancien.txt")      # Ok(()) ; jamais un dossier
 
 Des chemins qui marchent sous Linux, macOS et Windows
@@ -2704,10 +2704,10 @@ tableau ; `dict(parse_json(texte)?)` relit un objet."#;
 
 const DATES_EN: &str = r#"DATES AND TIMES
 
-A date is a record: {year, month, day}, with hour, minute and second for a
+A date is a record: {year month day}, with hour, minute and second for a
 moment of the day, and offset (minutes ahead of UTC) when it is known.
   today()                        # {year: 2026 month: 10 day: 18}
-  now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
+  now()                          # {year: 2026 ... hour: 14 minute: 5 second: 9 offset: 120}
   birthday = {year: 1815 month: 12 day: 10}
   birthday.year                  # 1815
 
@@ -2733,11 +2733,11 @@ gives seconds since 1970 as a Float, to measure durations."#;
 
 const DATES_FR: &str = r#"DATES ET HEURES
 
-Une date est un enregistrement : {year, month, day}, avec hour, minute et
+Une date est un enregistrement : {year month day}, avec hour, minute et
 second pour un moment de la journée, et offset (minutes d'avance sur UTC)
 quand il est connu.
   today()                        # {year: 2026 month: 10 day: 18}
-  now()                          # {year: 2026, ..., hour: 14, minute: 5, second: 9, offset: 120}
+  now()                          # {year: 2026 ... hour: 14 minute: 5 second: 9 offset: 120}
   anniversaire = {year: 1815 month: 12 day: 10}
   anniversaire.year              # 1815
 
@@ -2857,7 +2857,7 @@ With files
     Ok(rows) -> print(len(rows) "students")
     Err(e) -> print("Error: {e}")
   end
-  write_file("copy.csv" csv_format(rows))
+  unwrap(write_file("copy.csv" csv_format(rows)))
 
 The rules (RFC 4180)
   A field between quotes may hold commas, line breaks and quotes, written
@@ -2895,7 +2895,7 @@ Avec des fichiers
     Ok(lignes) -> print(len(lignes) "élèves")
     Err(e) -> print("Erreur : {e}")
   end
-  write_file("copie.csv" csv_format(lignes))
+  unwrap(write_file("copie.csv" csv_format(lignes)))
 
 Les règles (RFC 4180)
   Un champ entre guillemets peut contenir des virgules, des retours à la
@@ -3716,8 +3716,8 @@ To read and write files from a program: rythme help system.
 `use geometry` gives the definitions of geometry.ry through its name:
 `geometry.area`, `geometry.Circle(1)`, and in a `match`, `geometry.Circle(r)`.
 So you always see where a name comes from. A file in a folder:
-`use shapes/circle`, then `circle.perimeter(1)`. Another name: `use
-geometry as geo`, then `geo.area(2, 3)`. Names starting with `_` stay
+`use shapes/circle`, then `circle.perimeter(1)`. Another name:
+`use geometry as geo`, then `geo.area(2 3)`. Names starting with `_` stay
 private to their file.
 
 The path is relative to the folder of the file that contains `use`. Each file
@@ -3757,7 +3757,8 @@ const PROJECTS_EN: &str = r#"PROJECTS AND PACKAGES
 
   rythme new hello        # a folder hello/ with a new project:
                           #   rythme.toml, src/main.ry, src/greeting.ry,
-                          #   tests/greeting_test.ry, README.md, .gitignore
+                          #   tests/greeting_test.ry, README.md, .gitignore,
+                          #   AGENTS.md (for AI assistants)
   cd hello
   rythme run              # runs the program: `entry` of rythme.toml
   rythme run -- a b       # the same, with the arguments a and b
@@ -3874,7 +3875,8 @@ const PROJECTS_FR: &str = r#"PROJETS ET PAQUETS
 
   rythme new bonjour      # un dossier bonjour/ avec un nouveau projet :
                           #   rythme.toml, src/main.ry, src/salutation.ry,
-                          #   tests/salutation_test.ry, README.md, .gitignore
+                          #   tests/salutation_test.ry, README.md, .gitignore,
+                          #   AGENTS.md (pour les assistants IA)
   cd bonjour
   rythme run              # lance le programme : `entry` de rythme.toml
   rythme run -- a b       # pareil, avec les arguments a et b
@@ -5185,7 +5187,8 @@ Pour afficher une valeur, affichez-la :  print(x + 1)"#,
 A name is defined but never used. It is often a typo or a forgotten step.
 If it is on purpose, start the name with `_`: `_unused = ...`.
 
-A function cannot change a name of outside: it gives the new value back.
+A function cannot change a name defined outside of it: it gives the new
+value back.
 
 Wrong:   fn add_one(n)
            n = n + 1             # lost when the function ends
@@ -5358,7 +5361,8 @@ Wrong:   name.upper()
 Right:   print(name.upper())
 
 An error can be lost too: `write_file` gives `Err(message)` when it fails,
-and does not stop the program. So can a task (`async fn`) never awaited.
+and does not stop the program. So can the error of a task (`async fn`) that
+is never awaited.
 
 Wrong:   write_file("a.txt" "hi")            # nothing says that it failed
 Right:   unwrap(write_file("a.txt" "hi"))    # stops, and says why
@@ -5375,8 +5379,8 @@ Faux :   nom.upper()
 Juste :  print(nom.upper())
 
 Une erreur peut aussi se perdre : `write_file` donne `Err(message)` quand il
-échoue, et n'arrête pas le programme. Une tâche (`async fn`) jamais attendue
-aussi.
+échoue, et n'arrête pas le programme. L'erreur d'une tâche (`async fn`)
+jamais attendue se perd aussi.
 
 Faux :   write_file("a.txt" "salut")            # rien ne dit qu'il a échoué
 Juste :  unwrap(write_file("a.txt" "salut"))    # s'arrête, et dit pourquoi
