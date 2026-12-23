@@ -878,7 +878,7 @@ select {
 .foot__legal { display: grid; gap: 14px; color: var(--ink-soft); font-size: 14px; }
 .foot__legal p { margin: 0; }
 .foot__author { display: flex; align-items: center; gap: 14px; color: var(--ink); font-size: 15px; font-weight: 600; }
-.foot__author::before { content: ""; flex: none; width: 32px; height: 3px; background: #c4623a; }
+.foot__author::before { content: ""; flex: none; width: 32px; height: 3px; background: var(--accent); }
 @media (min-width: 860px) {
   .foot__inner { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
   .foot__meta { grid-column: 1 / -1; border-top: 1px solid var(--rule); padding-top: 16px; }
