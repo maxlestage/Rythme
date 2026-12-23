@@ -414,10 +414,7 @@ fn recursive_functions_get_their_types() {
 #[test]
 fn calls_that_always_fail_from_what_functions_do_with_their_parameters() {
     let e = finds("fn area(side) = side * side\nprint(area(\"big\"))", "E005", "cannot use `*` with Text and Text");
-    assert!(
-        e.contains("`area` stops with this error, every time") && e.contains("it needs: `fn area(side: Int|Float) -> Int|Float`"),
-        "{e}"
-    );
+    assert!(e.contains("`area` stops with this error, every time") && e.contains("it must be of type `Int` or `Float`"), "{e}");
     finds("fn shout(t) = upper(t) + \"!\"\nprint(shout(5))", "E005", "`upper` expects a text as argument 1, but got Int 5");
     finds("fn shout(t) = t |> upper\nprint(shout(5))", "E005", "`upper` expects a text as argument 1, but got Int 5");
     finds("fn double(x) = x * 2\nfn quad(x) = double(double(x))\nprint(quad(\"a\"))", "E005", "cannot use `*` with Text and Int");

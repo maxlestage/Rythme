@@ -90,12 +90,13 @@ fn closest_within<'a>(word: &str, max: usize, candidates: impl IntoIterator<Item
 pub fn rythme_name(name: &str) -> Option<&'static str> {
     let rythme = match name {
         "strlen" | "lenght" => "len",
-        "println" | "echo" | "printf" | "console" | "printLn" | "say" | "afficher" | "affiche" | "écrire" | "ecrire" => "print",
+        "println" | "echo" | "printf" | "console" | "printLn" | "say" | "afficher" | "affiche" | "écrire" | "ecrire" | "imprimer"
+        | "montrer" | "alert" | "WriteLine" | "writeLine" | "Println" => "print",
         "str" | "string" | "to_string" | "toString" | "tostring" | "String" | "texte" => "text",
         "append" | "push_back" | "add" | "ajouter" => "push",
         "chomp" => "trim",
-        "toUpperCase" | "uppercase" | "to_upper" | "toupper" | "majuscules" => "upper",
-        "toLowerCase" | "lowercase" | "to_lower" | "tolower" | "minuscules" => "lower",
+        "toUpperCase" | "uppercase" | "to_upper" | "toupper" | "majuscules" | "majuscule" => "upper",
+        "toLowerCase" | "lowercase" | "to_lower" | "tolower" | "minuscules" | "minuscule" => "lower",
         "capitalise" | "ucfirst" | "upcase_first" | "capitalizeFirst" => "capitalize",
         "padStart" | "pad_start" | "padLeft" | "lpad" | "zfill" => "pad_left",
         "padEnd" | "pad_end" | "padRight" | "rpad" => "pad_right",
@@ -150,7 +151,7 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "removeAt" | "delete_at" | "deleteAt" => "remove_at",
         "even" | "isEven" => "is_even",
         "odd" | "isOdd" => "is_odd",
-        "trunc" | "truncate" | "entier" => "int",
+        "trunc" | "truncate" | "entier" | "nombre" => "int",
         "pgcd" | "greatest_common_divisor" => "gcd",
         "ppcm" | "least_common_multiple" => "lcm",
         "arcsin" => "asin",
@@ -161,7 +162,7 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "andThen" | "bind" => "and_then",
         "okOr" | "ok_or_else" => "ok_or",
         "mapErr" | "map_error" | "mapError" => "map_err",
-        "readline" | "gets" | "raw_input" | "scanf" | "lire" | "demander" | "saisir" | "saisie" => "input",
+        "readline" | "gets" | "raw_input" | "scanf" | "lire" | "demander" | "saisir" | "saisie" | "prompt" | "ReadLine" => "input",
         "open" | "readFile" | "read" | "slurp" => "read_file",
         "appendFile" | "append_to_file" => "append_file",
         "exists" | "path_exists" | "existsSync" | "is_file" | "isfile" => "file_exists",
@@ -179,11 +180,13 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "isEmpty" | "empty" | "is_empty?" | "vide" => "is_empty",
         "typeof" | "type" | "class_of" | "kind" => "type_of",
         "keys_of" | "cles" | "clés" => "keys",
-        "concat" | "concatenate" => "+",
+        "concat" | "concatenate" | "extend" => "+",
         "power" | "puissance" => "pow",
         "racine" => "sqrt",
+        "maximum" => "max",
+        "minimum" => "min",
         "somme" => "sum",
-        "hasard" | "aleatoire" | "aléatoire" => "random",
+        "hasard" | "aleatoire" | "aléatoire" | "randint" | "choice" => "random",
         "arrondir" | "arrondi" => "round",
         "utcnow" | "datetime_now" | "date_now" | "maintenant" => "now",
         "date_today" | "aujourdhui" => "today",
@@ -340,6 +343,12 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         _ => "",
     };
     (!rythme.is_empty()).then_some(rythme)
+}
+
+/// Is this name of a function elsewhere also a good name for a value
+/// (`x > maximum`)? Then it means the function only when it is called.
+pub fn names_a_value(name: &str) -> bool {
+    matches!(name, "maximum" | "minimum" | "nombre" | "choice" | "prompt" | "alert" | "majuscule" | "minuscule" | "extend")
 }
 
 /// Names from other languages and what to use in Rythme instead.
@@ -521,6 +530,7 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "values never change in Rythme: build a new value instead",
             "les valeurs ne changent jamais en Rythme : construisez une nouvelle valeur à la place"
         ),
+        "del" | "global" | "nonlocal" => return keyword_hint(name),
         // `print(1 in xs)`.
         _ => return crate::mistakes::word_hint(name),
     })
@@ -610,6 +620,18 @@ fn keyword_hint(word: &str) -> Option<String> {
         "try" | "catch" | "except" | "raise" | "throw" => t!(
             "errors are values in Rythme: return `Ok(value)` or `Err(message)`,\nthen handle them with `match` or pass them on with `?`. `fail(message)` stops the program.",
             "les erreurs sont des valeurs en Rythme : renvoyez `Ok(valeur)` ou `Err(message)`,\npuis traitez-les avec `match` ou transmettez-les avec `?`. `fail(message)` arrête le programme."
+        ),
+        "pass" => t!(
+            "Rythme has no `pass`: take it away; where a value is needed, `()` does nothing",
+            "Rythme n'a pas de `pass` : enlevez-le ; là où il faut une valeur, `()` ne fait rien"
+        ),
+        "del" => t!(
+            "Rythme has no `del`: take this line away, a name you no longer need can stay. To take an element out of a list: `xs = remove_at(xs 0)`; a key out of a dict: `d = remove(d key)`",
+            "Rythme n'a pas de `del` : enlevez cette ligne, un nom qui ne sert plus peut rester. Pour enlever un élément d'une liste : `xs = remove_at(xs 0)` ; une clé d'un dictionnaire : `d = remove(d cle)`"
+        ),
+        "global" | "nonlocal" => t!(
+            "Rythme has no `{word}`: take this line away. A function can read the names of the file, but not change them: it gives the new value back, like `total = add(total 5)`",
+            "Rythme n'a pas de `{word}` : enlevez cette ligne. Une fonction peut lire les noms du fichier, mais pas les changer : elle renvoie la nouvelle valeur, comme `total = ajouter(total 5)`"
         ),
         "null" | "nil" => t!(
             "Rythme has no null: use `None` for \"no value\" and `Some(x)` for a value",

@@ -159,7 +159,7 @@ fn template_names(template: &str) -> impl Iterator<Item = &str> {
 }
 
 /// Does the program define `name` itself (`fn name(`, `name = `)?
-fn defines(text: &str, name: &str) -> bool {
+pub fn defines(text: &str, name: &str) -> bool {
     text.lines().any(|line| {
         let line = line.trim_start();
         let rest = line.strip_prefix("fn ").unwrap_or(line);
@@ -298,6 +298,30 @@ pub fn word_after_dot(span: Span) -> Option<String> {
     (!word.is_empty()).then_some(word)
 }
 
+/// The last name of `System.out.println`, whose first one is at `span`.
+pub fn last_after_dots(span: Span) -> Option<String> {
+    let file = source::get(span.file)?;
+    let after = file.text.get(span.end as usize..)?.strip_prefix('.')?;
+    let path = &after[..after.find(|c| !is_name_char(c) && c != '.').unwrap_or(after.len())];
+    path.rsplit('.').next().filter(|n| !n.is_empty()).map(str::to_string)
+}
+
+/// `str 5` in `print(str 5)`: the value after the name at `span`, when it is
+/// one simple value, and the last one there.
+pub fn call_of(span: Span) -> Option<String> {
+    let file = source::get(span.file)?;
+    let after = file.text.get(span.end as usize..)?.strip_prefix(' ')?.trim_start_matches(' ');
+    let value = if let Some(text) = after.strip_prefix('"') {
+        &after[..text.find('"')? + 2]
+    } else {
+        &after[..after.find(|c| !is_name_char(c) && c != '.').unwrap_or(after.len())]
+    };
+    let ends = after[value.len()..].trim_start_matches(' ').starts_with([')', '\n', ',']) || after.len() == value.len();
+    let keyword = !value.starts_with(['"', '-']) && !value.starts_with(|c: char| c.is_ascii_digit()) && !is_name(value.split('.').next()?);
+    (!value.is_empty() && !value.ends_with('.') && !value.contains('\n') && ends && !keyword && value.len() <= 40)
+        .then(|| value.to_string())
+}
+
 /// Does the code go on with `next` right after `span`?
 pub fn followed_by(span: Span, next: &str) -> bool {
     source::get(span.file).is_some_and(|f| f.text.get(span.end as usize..).is_some_and(|after| after.starts_with(next)))
@@ -310,6 +334,11 @@ pub fn may_be_text(span: Span) -> bool {
     let (Some(before), Some(word)) = (file.text.get(..span.start as usize), file.text.get(span.start as usize..span.end as usize)) else {
         return false;
     };
+    // A name alone on a line of the file: a text there would do nothing.
+    let (start, end) = line_around(&file.text, span.start as usize);
+    if file.text[start..end].trim_end() == word {
+        return false;
+    }
     let compared = before.trim_end().ends_with("==") || before.trim_end().ends_with("!=");
     let one_word = word.chars().all(char::is_alphabetic) && !word.chars().skip(1).any(char::is_uppercase);
     let all_capitals = word.chars().all(char::is_uppercase);
@@ -475,7 +504,10 @@ pub fn complete(d: &mut Diagnostic) {
                 d.helps.extend(suggest::foreign_keyword_hint("switch"));
             }
         }
-        "E003" if w == "f" && after.starts_with('"') => d.helps.push(f_string_help()),
+        "E003" if w == "f" && after.starts_with('"') => {
+            d.helps = vec![f_string_help()];
+            d.fixes.clear();
+        }
         // `sinon` or `fin`, alone on its line.
         "E003" => {
             let (start, end) = line_around(text, s);

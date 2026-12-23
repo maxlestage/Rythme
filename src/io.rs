@@ -4,6 +4,8 @@
 use std::cell::RefCell;
 use std::io::Write;
 
+use crate::source::Span;
+
 /// Start and end of an error message inside captured output.
 pub const ERR_START: char = '\u{1}';
 pub const ERR_END: char = '\u{2}';
@@ -38,6 +40,7 @@ pub fn clear_on_exit() {
 
 /// Runs the hook given to [`on_exit`], if any.
 pub fn before_exit(code: i32) {
+    show_held();
     if let Some(hook) = EXIT_HOOK.with(|h| h.borrow_mut().take()) {
         hook(code);
     }
@@ -126,8 +129,36 @@ fn stop_if_closed(result: std::io::Result<()>) {
     }
 }
 
+thread_local! {
+    /// Warnings not shown yet: the place of each one, and its text.
+    static HELD: RefCell<Vec<(Option<Span>, String)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Shows this warning before anything else is written or read, or at the end
+/// of the program. An error at the same place makes it useless (`forget_held`).
+pub fn hold(at: Option<Span>, text: String) {
+    HELD.with(|h| h.borrow_mut().push((at, text)));
+}
+
+/// Is a warning waiting to be shown?
+pub fn holding() -> bool {
+    HELD.with(|h| !h.borrow().is_empty())
+}
+
+pub fn forget_held(at: Span) {
+    HELD.with(|h| h.borrow_mut().retain(|(a, _)| *a != Some(at)));
+}
+
+/// Shows the warnings that wait.
+pub fn show_held() {
+    for (_, text) in HELD.with(|h| std::mem::take(&mut *h.borrow_mut())) {
+        err(&text);
+    }
+}
+
 /// Writes text on the standard output.
 pub fn out(text: &str) {
+    show_held();
     if !captured(|b| b.push_str(text)) && !sunk(text, false) {
         let stdout = std::io::stdout();
         let mut lock = stdout.lock();
@@ -136,6 +167,7 @@ pub fn out(text: &str) {
 }
 
 pub fn out_line(text: &str) {
+    show_held();
     if !captured(|b| {
         b.push_str(text);
         b.push('\n');
@@ -150,6 +182,7 @@ pub fn out_line(text: &str) {
 /// Writes text on the error output. If it cannot be written (closed or full),
 /// the text is lost, but the program goes on.
 pub fn err(text: &str) {
+    show_held();
     if !captured(|b| {
         b.push(ERR_START);
         b.push_str(text);

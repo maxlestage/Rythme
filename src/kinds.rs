@@ -363,6 +363,34 @@ pub fn repeat_comparison(op: BinOp, l: &Expr, r: &Expr) -> Option<String> {
     ))
 }
 
+/// `r == ("Paris" or "Rome")`: each comparison to write.
+pub fn compared_with_or(cmp: BinOp, l: &Expr, r: &Expr) -> Option<String> {
+    fn values<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) -> bool {
+        match &e.kind {
+            ExprKind::Binary(BinOp::Or, a, b, _) => values(a, out) && values(b, out),
+            ExprKind::Text(_) | ExprKind::Int(_) | ExprKind::Float(_) | ExprKind::Symbol(_) | ExprKind::Var(_) => {
+                out.push(e);
+                true
+            }
+            _ => false,
+        }
+    }
+    let word = match cmp {
+        BinOp::Eq => "or",
+        // `x != (1 or 2)` means neither.
+        BinOp::Ne => "and",
+        _ => return None,
+    };
+    let mut all = Vec::new();
+    if !matches!(r.kind, ExprKind::Binary(BinOp::Or, ..)) || !values(r, &mut all) || all.len() > 4 {
+        return None;
+    }
+    let (l, sign) = (simple(l)?, cmp.symbol());
+    let each = all.iter().map(|v| Some(format!("{l} {sign} {}", written(v.span)?))).collect::<Option<Vec<_>>>()?;
+    let new = each.join(&format!(" {word} "));
+    Some(t!("write the whole comparison again: `{new}`", "écrivez de nouveau toute la comparaison : `{new}`"))
+}
+
 /// A value of a type of the program does not change like a record: it is
 /// built again. `new`: the fields that change, with their new value.
 pub fn build_again(ty: &str, ctor: &str, fields: &[String], old: Option<&str>, new: &[(String, String)]) -> Option<String> {

@@ -3591,7 +3591,7 @@ erreur[E005]: impossible d'utiliser `*` avec Text et Text
 1 | fn aire(cote) = cote * cote
   |                      - dans `aire` : Text "grand" * Text "grand"
   |
-  = note: d'après la façon dont `aire` utilise `cote`, elle a besoin de : `fn aire(cote: Int|Float) -> Int|Float`
+  = note: d'après la façon dont `aire` utilise `cote`, il doit être de type `Int` ou `Float`
   = en savoir plus : `rythme explain E005`
 
 erreur[E005]: `upper` attend un texte comme argument 1, mais a reçu Int 5

@@ -333,6 +333,12 @@ pub fn foreign_statement(toks: &[Token], start: usize, is_value: impl Fn(Sym) ->
     if matches!(word, "struct" | "record" | "enum") {
         return Some(not_used(word, tok.span, "struct").boxed());
     }
+    // `del x`, `global x`: no call without its parentheses.
+    if matches!(word, "del" | "global" | "nonlocal") && matches!(toks[start + 1].tok, Tok::Ident(_)) {
+        let mut d = not_used(word, tok.span, "null");
+        d.helps = crate::suggest::foreign_keyword_hint(word).into_iter().collect();
+        return Some(d.boxed());
+    }
     let new = keyword_for(word)?;
     if matches!(new, "and" | "or" | "in") {
         return None;
@@ -538,6 +544,21 @@ fn contains_help(new: &str) -> String {
     )
 }
 
+/// `true et false`, `non fini`: the word at `i` is `and`, `or` or `not` in
+/// another language, with values around it.
+pub fn logic_word(toks: &[Token], i: usize) -> Option<(String, Fix)> {
+    let word = name_of(&toks.get(i)?.tok)?.name();
+    let next = toks.get(i + 1).filter(|n| !touch(&toks[i], n))?;
+    if !opens(&next.tok) && (!ends_value(&next.tok) || closes(&next.tok)) {
+        return None;
+    }
+    let new = match &*word {
+        "non" | "nicht" | "não" | "nao" => "not",
+        w => keyword_for(w).filter(|k| matches!(*k, "and" | "or") && i > 0 && ends_value(&toks[i - 1].tok))?,
+    };
+    Some((written_as(&word, new), Fix::replace(toks[i].span, new, false)))
+}
+
 /// The help for `in` and `is` where no name has this name (`print(1 in xs)`).
 pub fn word_hint(word: &str) -> Option<String> {
     match word {
@@ -581,6 +602,12 @@ pub fn after_condition(toks: &[Token], i: usize, opens: &str, d: &mut Diagnostic
     }
     if let Some(help) = test_help(toks, i) {
         d.helps = vec![help];
+        return;
+    }
+    // `if non fini then`: the word before this one.
+    if let Some((help, fix)) = i.checked_sub(1).filter(|&j| j > start).and_then(|j| logic_word(toks, j)) {
+        d.helps = vec![help];
+        d.fixes = vec![fix];
         return;
     }
     let Some(s) = name_of(&toks[i].tok) else { return };
@@ -815,6 +842,33 @@ pub fn missing_value(toks: &[Token], i: usize) -> Option<Diagnostic> {
             | Tok::SlashEq
     );
     (last && wants).then(|| after(op))
+}
+
+/// `x =`, then `print(x)` below: the name `s`, read at `at`, has no value
+/// because the line before is not finished. (Not when the line of `at` starts
+/// further to the right: it is then the rest of that line.)
+pub fn unfinished_line(s: Sym, at: Span) -> Option<Diagnostic> {
+    let file = source::get(at.file)?;
+    let mut toks = lexer::lex(&file.text, u32::MAX).ok()?.tokens;
+    toks.iter_mut().for_each(|t| t.span.file = at.file);
+    let i = toks.iter().position(|t| t.tok != Tok::Newline && t.span.end > at.start)?;
+    let line = |t: &Token| file.text[..t.span.start as usize].rfind('\n').map_or(0, |n| n + 1);
+    // (The tokens of one expression: its line breaks may have been taken away.)
+    let starts = toks[..=i].iter().rposition(|t| t.tok != Tok::Newline && line(t) < line(&toks[i])).map(|b| b + 1)?;
+    let before = starts - 1;
+    let first = toks[..starts].iter().position(|t| t.tok != Tok::Newline && line(t) == line(&toks[before]))?;
+    let here = toks[starts..].iter().find(|t| t.tok != Tok::Newline)?;
+    let column = |t: &Token| t.span.start as usize - line(t);
+    if name_of(&toks[first].tok) != Some(s)
+        || !matches!(toks.get(first + 1)?.tok, Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq)
+        || column(here) > column(&toks[first])
+    {
+        return None;
+    }
+    let mut cut: Vec<Token> = toks[..starts].iter().filter(|t| t.tok != Tok::Newline).cloned().collect();
+    let end = cut.len();
+    cut.push(Token { tok: Tok::Eof, ..toks[before].clone() });
+    missing_value(&cut, end)
 }
 
 /// The error of a value missing after `op`.

@@ -27,6 +27,7 @@ const MAX_BODY: usize = 10 * 1024 * 1024;
 const PATIENCE: Duration = Duration::from_secs(10);
 
 pub(super) fn serve(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    crate::io::show_held();
     let address = match &a[0] {
         Value::Int(p) if (0..=65535).contains(p) => format!("127.0.0.1:{p}"),
         Value::Int(p) => {

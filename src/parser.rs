@@ -864,6 +864,16 @@ impl Parser {
         d.boxed()
     }
 
+    /// `a et b`, `non a`: `and` and `not` in another language, at this token
+    /// or just before it (not the name of a value of the program).
+    fn logic_word(&self) -> Option<(String, crate::diagnostic::Fix)> {
+        let word = |i: usize| match &self.toks[i].tok {
+            Tok::Ident(s) if self.values.contains(s) => None,
+            _ => mistakes::logic_word(&self.toks, i),
+        };
+        word(self.pos).or_else(|| word(self.pos.checked_sub(1)?))
+    }
+
     fn hint_for(&self, d: Diagnostic, tok: &Tok) -> Diagnostic {
         match tok {
             Tok::Eq => d.help(t!("to compare two values, use `==`", "pour comparer deux valeurs, utilisez `==`")),
@@ -977,6 +987,11 @@ impl Parser {
                 ));
             }
             _ if stmt.is_some_and(|s| self.meant_help(&mut d, s)) => {}
+            // `x = a et b`, `x = non a`: the word is here, or just before.
+            (None, _) if self.logic_word().is_some() => {
+                let (help, fix) = self.logic_word().unwrap();
+                d = d.help(help).fix(fix);
+            }
             (None, _) if self.after_command() => d = d.help(commas_help()),
             (Some(name), t) if starts_expression(t) => {
                 d = d.help(t!(

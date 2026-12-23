@@ -126,6 +126,7 @@ pub(super) fn file_info(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Va
 
 pub(super) fn input_lines(it: &mut Interp, _: &[Value], span: Span) -> Fallible<Value> {
     use std::io::BufRead;
+    crate::io::show_held();
     if let Some(e) = in_browser(it, "input_lines", true) {
         return Ok(e);
     }
@@ -328,6 +329,7 @@ pub(super) fn options(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Valu
 /// pause a WebAssembly program, so it watches the clock instead: it runs in
 /// a worker, and the page stays responsive.
 pub(super) fn sleep(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    crate::io::show_held();
     let secs = number(a, 0, "sleep", span)?;
     if secs.is_nan() || secs < 0.0 {
         return Err(invalid(

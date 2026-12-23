@@ -310,8 +310,11 @@ fn command_line(driver: &Driver, line: &str) -> Option<String> {
 
 fn eval(driver: &mut Driver, code: &str) {
     let cwd = std::env::current_dir().unwrap_or_default();
-    let Some(m) = driver.load_source("<repl>", code, None, &cwd) else { return };
-    if let Ok(Some(v)) = driver.execute(&m, Mode::Repl) {
+    driver.hold_warnings = true;
+    let result = driver.load_source("<repl>", code, None, &cwd).map(|m| driver.execute(&m, Mode::Repl));
+    driver.hold_warnings = false;
+    crate::io::show_held();
+    if let Some(Ok(Some(v))) = result {
         if !matches!(v, Value::Unit) {
             if driver.color {
                 crate::io::out_line(&format!("\x1b[36m{}\x1b[0m", v.repr()));

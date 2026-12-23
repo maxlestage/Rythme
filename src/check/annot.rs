@@ -73,7 +73,7 @@ fn builtin_type(name: &str) -> Option<&'static [usize]> {
 fn other_name(name: &str) -> Option<&'static str> {
     Some(match name {
         "int" | "integer" | "Integer" | "i32" | "i64" | "u32" | "u64" | "usize" | "long" | "Long" | "BigInt" => "Int",
-        "float" | "double" | "Double" | "f32" | "f64" | "real" | "decimal" | "Decimal" | "number" | "Number" => "Float",
+        "float" | "double" | "Double" | "f32" | "f64" | "real" | "decimal" | "Decimal" => "Float",
         "string" | "str" | "String" | "char" | "Char" | "Str" => "Text",
         "bool" | "boolean" | "Boolean" => "Bool",
         "list" | "array" | "Array" | "Vec" | "vec" | "vector" | "Vector" | "ArrayList" | "tuple" | "Tuple" => "List",
@@ -87,6 +87,14 @@ fn other_name(name: &str) -> Option<&'static str> {
         "func" | "function" | "Func" | "Fn" | "Callable" | "lambda" | "Lambda" | "Proc" => "fn(Int) -> Int",
         _ => return None,
     })
+}
+
+/// The help for the type `number`: Rythme has two.
+fn any_number_help() -> String {
+    t!(
+        "a number is an `Int` (whole) or a `Float` (with decimals); for both, write no type",
+        "un nombre est un `Int` (entier) ou un `Float` (à virgule) ; pour les deux, n'écrivez pas de type"
+    )
 }
 
 /// Is a value of type `actual` surely not of the type `written`? Only true
@@ -719,7 +727,9 @@ impl Checker<'_> {
                     return;
                 }
                 let mut d = Diagnostic::error("E027", t!("unknown type `{name}`", "type inconnu `{name}`")).at(t.span);
-                if let Some(best) = other_name(&name) {
+                if matches!(&*name, "number" | "Number") {
+                    d = d.help(any_number_help());
+                } else if let Some(best) = other_name(&name) {
                     d = d.help(t!("in Rythme, write `{best}`", "en Rythme, écrivez `{best}`"));
                     d = crate::fix::guess(d, t.span, &name, best);
                     d.fixes.iter_mut().for_each(|f| f.safe = true);
@@ -764,7 +774,9 @@ impl Checker<'_> {
                 }
                 let Some(counts) = builtin_type(&name) else {
                     let mut d = Diagnostic::error("E027", t!("unknown type `{name}`", "type inconnu `{name}`")).at(t.span);
-                    if let Some(best) = other_name(&name) {
+                    if matches!(&*name, "number" | "Number") {
+                        d = d.help(any_number_help());
+                    } else if let Some(best) = other_name(&name) {
                         d = d.help(t!("in Rythme, write `{best}`", "en Rythme, écrivez `{best}`"));
                         d = crate::fix::guess(d, t.span, &name, best);
                         d.fixes.iter_mut().for_each(|f| f.safe = true);

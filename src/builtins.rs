@@ -1770,6 +1770,14 @@ impl std::fmt::Display for Expected {
     }
 }
 
+/// `sum(input())`: the numbers written in a text.
+fn numbers_of_text(f: &str) -> String {
+    t!(
+        "for a text of numbers like \"12 8 15\", make a list of them first: `{f}(map(split(text) int))`",
+        "pour un texte de nombres comme \"12 8 15\", faites-en d'abord une liste : `{f}(map(split(texte) int))`"
+    )
+}
+
 /// The error for argument `i` of `f`, of a kind it does not accept. `got`
 /// shows the value (`Int 5`), and `kinds` is what it surely is: the hints
 /// for the usual mistakes depend on it. The run time and the checker both
@@ -1805,7 +1813,19 @@ pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: K
     let is = |k: Kinds| kinds != 0 && kinds & !k == 0;
     // How to get a list out of a text or a record.
     if matches!(expected, Expected::List | Expected::ListOptionOrResult | Expected::ListDictOrSet | Expected::ListOrSet) {
-        if is(TEXT) {
+        if is(TEXT) && f == "sum" {
+            d = d.help(numbers_of_text(f));
+        } else if is(TEXT) && f == "join" {
+            d = d.help(t!(
+                "the list comes first, then the separator: `join([\"a\" \"b\"] \" \")`",
+                "la liste vient d'abord, puis le séparateur : `join([\"a\" \"b\"] \" \")`"
+            ));
+        } else if is(TEXT) && f == "find" {
+            d = d.help(t!(
+                "to look for a text inside another one, use `index_of(text part)`; for a character, `find(chars(text) f)`",
+                "pour chercher un texte dans un autre, utilisez `index_of(texte partie)` ; pour un caractère, `find(chars(texte) f)`"
+            ));
+        } else if is(TEXT) {
             d = d.help(t!(
                 "a text is not a list: `chars(text)` gives the list of its characters",
                 "un texte n'est pas une liste : `chars(texte)` donne la liste de ses caractères"
@@ -1819,6 +1839,9 @@ pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: K
                 d = d.help(crate::kinds::record_or_dict());
             }
         }
+    }
+    if matches!(f, "max" | "min") && i == 0 && is(TEXT) {
+        d = d.help(numbers_of_text(f));
     }
     // How to get a list out of a dictionary or a set.
     if expected.kinds() & LIST != 0 && expected.kinds() & (DICT | SET) == 0 {
@@ -2338,6 +2361,7 @@ fn fixed(x: f64, digits: usize) -> String {
 
 fn input(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     use std::io::BufRead;
+    crate::io::show_held();
     if let Some(p) = a.first() {
         crate::io::out(&p.display());
     }

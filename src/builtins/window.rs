@@ -620,6 +620,7 @@ fn refuse_in_sandbox(it: &mut Interp, f: &str) -> Option<Value> {
 }
 
 pub(super) fn play(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    crate::io::show_held();
     let f = "play";
     let s = settings(a, f, (640, 480), Color::rgb(255, 255, 255), span)?;
     let (update, draw) = (func(a, 2, f, span)?, func(a, 3, f, span)?);
@@ -757,6 +758,7 @@ fn bad_event(f: &str, e: &Value, span: Span) -> Box<Diagnostic> {
 }
 
 pub(super) fn app(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    crate::io::show_held();
     let f = "app";
     let s = settings(a, f, (480, 360), ui::BACKGROUND, span)?;
     let (update, view) = (func(a, 2, f, span)?, func(a, 3, f, span)?);

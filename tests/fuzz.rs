@@ -1779,11 +1779,16 @@ fn fixes_work(src: &str) -> Result<(), String> {
             if after.iter().any(|x| same(x, d) && x.span.map(|sp| sp.start as i64) == Some(moved)) {
                 return Err(format!("the diagnostic is still there: {}", what()));
             }
-            if after
-                .iter()
-                .any(|x| x.fixes.iter().any(|f| f.title == fix.title && f.edits.iter().map(|e| &e.1).eq(fix.edits.iter().map(|e| &e.1))))
-                && fix.edits.iter().all(|(sp, _)| sp.start == sp.end)
-            {
+            // (On another line, `Add `)`` closes another parenthesis.)
+            let line = |text: &str, f: &rythme::diagnostic::Fix| {
+                text.get(..f.edits.first().map_or(0, |(sp, _)| sp.start as usize)).map(|before| before.matches('\n').count())
+            };
+            let again = |f: &rythme::diagnostic::Fix| {
+                f.title == fix.title
+                    && f.edits.iter().map(|e| &e.1).eq(fix.edits.iter().map(|e| &e.1))
+                    && (fix.edits.iter().any(|e| e.1.contains('\n')) || line(&fixed, f) == line(src, fix))
+            };
+            if after.iter().any(|x| x.fixes.iter().any(again)) && fix.edits.iter().all(|(sp, _)| sp.start == sp.end) {
                 return Err(format!("the same insertion is offered again: {}", what()));
             }
         }

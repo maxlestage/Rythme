@@ -106,6 +106,7 @@ fn host(url: &str) -> &str {
 }
 
 fn request(it: &mut Interp, f: &str, url: &str, body: Option<&str>, headers: &[(String, String)]) -> Value {
+    crate::io::show_held();
     let err = |it: &mut Interp, msg: String| it.err(text_value(msg));
     if cfg!(target_arch = "wasm32") {
         return err(
