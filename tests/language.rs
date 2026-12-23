@@ -449,6 +449,8 @@ fn for_loops_explain_their_errors() {
     let r = fails("for (x in [1]) { print(x) }", "E001");
     assert!(r.stderr.contains("needs no parentheses"), "{}", r.stderr);
     let r = fails("for = 3", "E001");
+    assert!(r.stderr.contains("`for` is a word of the language, not a name"), "{}", r.stderr);
+    let r = fails("for 3 in [1] do print(1) end", "E001");
     assert!(r.stderr.contains("a name after `for`"), "{}", r.stderr);
     let r = fails("for x in [1] do break end", "E001");
     assert!(r.stderr.contains("leave it with `return`"), "{}", r.stderr);

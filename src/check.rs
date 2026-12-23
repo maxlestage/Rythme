@@ -4894,7 +4894,7 @@ fn other_case(best: &str) -> String {
 }
 
 /// The help for a text that may miss its quotes: `print(hello)`.
-fn quotes_help(name: &str) -> String {
+pub(crate) fn quotes_help(name: &str) -> String {
     t!("if it is a text, write it between quotes: `\"{name}\"`", "si c'est un texte, écrivez-le entre guillemets : `\"{name}\"`")
 }
 

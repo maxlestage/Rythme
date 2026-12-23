@@ -18,7 +18,7 @@ pub fn rewrite(d: &mut Diagnostic) -> bool {
     let Some(span) = d.span else { return false };
     let Some(file) = source::get(span.file) else { return false };
     let c = Code { text: &file.text, file: span.file, s: span.start as usize, e: span.end as usize };
-    if c.text.get(c.s..c.e).is_none() || comment(d, &c) || multiplied_by_x(d, &c) {
+    if c.text.get(c.s..c.e).is_none() || c_loop(d, &c) || comment(d, &c) || multiplied_by_x(d, &c) {
         return c.text.get(c.s..c.e).is_some();
     }
     match d.code {
@@ -110,6 +110,80 @@ fn outside_texts(line: &str, what: &str) -> Option<usize> {
         }
     }
     None
+}
+
+/// `for (let i = 0; i < 10; i++) {`, `for (const x of xs) {`, `for (String s : names) {`:
+/// a loop of JavaScript, C or Java, written as the loop of Rythme.
+fn c_loop(d: &mut Diagnostic, c: &Code) -> bool {
+    if !matches!(d.code, "E001" | "E018") {
+        return false;
+    }
+    let (before, after) = c.line(c.s);
+    let line = format!("{before}{after}");
+    let Some(inside) = line.trim_start().strip_prefix("for").and_then(|rest| rest.trim_start().strip_prefix('(')) else { return false };
+    let open = line.len() - inside.len();
+    let mut depth = 0;
+    let Some(close) = inside.find(|ch| {
+        depth += i32::from(ch == '(') - i32::from(ch == ')');
+        depth < 0
+    }) else {
+        return false;
+    };
+    // (An error further on is another one.)
+    if before.len() + 1 < open || before.len() > open + close + 2 {
+        return false;
+    }
+    let word = |s: &str| s[..s.find(|ch| !is_name_char(ch)).unwrap_or(s.len())].to_string();
+    let mut rest = inside[..close].trim();
+    loop {
+        let first = word(rest);
+        let next = rest[first.len()..].trim_start();
+        let named = next.starts_with(|ch: char| ch.is_alphabetic() || matches!(ch, '_' | '['));
+        if first.is_empty() || !named || matches!(word(next).as_str(), "of" | "in") {
+            break;
+        }
+        rest = next;
+    }
+    // `[key, value]`, or a name.
+    let name = rest.find(']').filter(|_| rest.starts_with('[')).map_or_else(|| word(rest), |end| rest[..=end].to_string());
+    if !name.starts_with(|ch: char| ch.is_alphabetic() || matches!(ch, '_' | '[')) {
+        return false;
+    }
+    let tail = rest[name.len()..].trim();
+    // (In JavaScript, `let i in xs` gives the places, not the elements.)
+    if let Some(list) =
+        tail.strip_prefix("of ").or(tail.strip_prefix(':')).map(str::trim).filter(|list| !list.is_empty() && list.len() <= 40)
+    {
+        let new = format!("for {name} in {list} do ... end");
+        return only(d, t!("write `{new}`", "écrivez `{new}`"));
+    }
+    let Some(tail) = tail.strip_prefix('=') else { return false };
+    let parts: Vec<&str> = tail.split(';').map(str::trim).collect();
+    let [from, test, step] = parts.as_slice() else { return false };
+    let count = || {
+        let simple = |s: &str| !s.is_empty() && s.chars().all(is_name_char);
+        let test = test.strip_prefix(name.as_str())?.trim_start().strip_prefix('<')?;
+        let last = test.strip_prefix('=').unwrap_or(test).trim();
+        let step: String = step.chars().filter(|ch| !ch.is_whitespace()).collect();
+        let by = match step.strip_prefix(&format!("{name}+=")) {
+            _ if step == format!("{name}++") || step == format!("++{name}") || step == format!("{name}={name}+1") => 1,
+            by => by?.parse::<u32>().ok().filter(|&by| by > 0)?,
+        };
+        if !simple(from) || !simple(last) {
+            return None;
+        }
+        let last = match last.parse::<u32>() {
+            _ if test.starts_with('=') => last.to_string(),
+            Ok(n) => n.checked_sub(1).filter(|&n| from.parse::<u32>().is_ok_and(|from| from <= n))?.to_string(),
+            Err(_) => format!("{last} - 1"),
+        };
+        let by = if by == 1 { String::new() } else { format!(" |> step_by({by})") };
+        Some(format!("for {name} in {from}..{last}{by} do ... end"))
+    };
+    match count() {
+        Some(new) => only(d, t!("write `{new}`", "écrivez `{new}`")),
+        None => only(d, crate::mistakes::count_help(&name)),
+    }
 }
 
 // ----- characters ------------------------------------------------------------
