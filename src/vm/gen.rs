@@ -14,7 +14,7 @@
 
 use std::rc::Rc;
 
-use super::{Callee, Chunk, FieldSite, GroupSite, MethodSite, Op, Pc, Reg, SiblingSite};
+use super::{Callee, Chunk, FieldSite, GroupSite, MethodSite, Op, Pc, Reg, ReplaceFn, ReplaceName, ReplaceSite, SiblingSite};
 use crate::ast::{BinOp, UnOp};
 use crate::compile::{Arm, ClauseCode, Field, Item, Kind, Method, Node, Part, Pat, Stmt};
 use crate::source::Span;
@@ -127,6 +127,7 @@ fn last_uses(c: &mut Chunk) {
             | Op::JumpCmp { to, .. }
             | Op::JumpCmpInt { to, .. } => Some(to),
             Op::Match { fail, .. } | Op::MatchCtor { fail, .. } => Some(fail),
+            Op::Replace { done, .. } => Some(done),
             _ => None,
         };
         if let Some(to) = target {
@@ -222,6 +223,17 @@ fn last_uses(c: &mut Chunk) {
                 let u = &c.updates[site as usize];
                 range(here, u.first, u.keys.len() as u32);
             }
+            Op::Replace { site, .. } => {
+                let s = &c.replaces[site as usize];
+                range(here, s.args, 3);
+                if let ReplaceFn::Reg(f) = s.func {
+                    read(here, f);
+                }
+                // The name still has its list then: a copy went to the arguments.
+                if let ReplaceName::Local(slot) = s.name {
+                    read(here, slot);
+                }
+            }
             Op::Call { f, argc, .. } | Op::TailCall { f, argc, .. } => range(here, f, argc + 1),
             Op::CallGlobal { site, .. } | Op::TailCallGlobal { site, .. } => {
                 let s = &c.calls[site as usize];
@@ -251,6 +263,21 @@ struct Gen {
     next: Reg,
     /// The slots of the names that get a new value somewhere in the code.
     changed: Vec<u32>,
+    /// The first register that is not the slot of a name.
+    temps: Reg,
+}
+
+/// Whether running `n` may give a new value to a name of the frame: only a
+/// block has statements (a function called changes none of them).
+fn may_assign(n: &Node) -> bool {
+    match &n.kind {
+        Kind::Const(_) | Kind::Local(_) | Kind::Captured(_) | Kind::Sibling(_) | Kind::Global(..) | Kind::Lambda(..) => false,
+        Kind::Binary(_, a, b, _) | Kind::Index(a, b) => may_assign(a) || may_assign(b),
+        Kind::Unary(_, a) | Kind::Field(a, ..) => may_assign(a),
+        Kind::Call(f, args) => may_assign(f) || args.iter().any(may_assign),
+        Kind::Method(m) => may_assign(&m.recv) || m.args.iter().any(may_assign),
+        _ => true,
+    }
 }
 
 /// A small whole number written in the code, given inside an instruction.
@@ -274,7 +301,7 @@ fn is_call(n: &Node) -> bool {
 impl Gen {
     fn new(slots: usize, changed: &[u32]) -> Gen {
         let next = Reg::try_from(slots).expect("a function with fewer than 4 billion names");
-        Gen { c: Chunk { regs: slots, ..Chunk::default() }, next, changed: changed.to_vec() }
+        Gen { c: Chunk { regs: slots, ..Chunk::default() }, next, changed: changed.to_vec(), temps: next }
     }
 
     fn emit(&mut self, op: Op, span: Span) -> usize {
@@ -302,7 +329,8 @@ impl Gen {
                 | Op::JumpCmp { to: t, .. }
                 | Op::JumpCmpInt { to: t, .. }
                 | Op::Match { fail: t, .. }
-                | Op::MatchCtor { fail: t, .. } => *t = to,
+                | Op::MatchCtor { fail: t, .. }
+                | Op::Replace { done: t, .. } => *t = to,
                 _ => unreachable!("not a jump"),
             }
         }
@@ -395,16 +423,67 @@ impl Gen {
     /// where it is; in `x + do x = 5; 1 end`, the left `x` is the old one).
     fn before(&mut self, n: &Node, later: &Node) -> Reg {
         match n.kind {
-            Kind::Local(slot)
-                if self.changed.contains(&slot)
-                    && !matches!(later.kind, Kind::Const(_) | Kind::Local(_) | Kind::Captured(_) | Kind::Sibling(_) | Kind::Global(..)) =>
-            {
+            Kind::Local(slot) if self.changed.contains(&slot) && may_assign(later) => {
                 let r = self.temp();
                 self.emit(Op::Move { dst: r, src: slot }, n.span);
                 r
             }
             _ => self.operand(n),
         }
+    }
+
+    /// The register that holds the value of `n`, of which only a part goes
+    /// to `dst` (see `reading`).
+    fn whole(&mut self, n: &Node, dst: Reg) -> Reg {
+        if dst < self.temps || matches!(n.kind, Kind::Local(_)) {
+            return self.operand(n);
+        }
+        self.expr(n, dst);
+        dst
+    }
+
+    /// The instruction `op(dst)`, which reads a part of the value in `whole`.
+    /// When this register is a temporary one, the part takes its place: a
+    /// list left there would count as shared, and `xs = set_at(xs i x)`
+    /// would copy it (see `Op::Replace`).
+    fn reading(&mut self, whole: Reg, dst: Reg, op: impl Fn(Reg) -> Op, span: Span, extra: Span) {
+        if whole < self.temps || whole == dst {
+            self.emit2(op(dst), span, extra);
+        } else {
+            self.emit2(op(whole), span, extra);
+            self.emit(Op::Take { dst, src: whole }, span);
+        }
+    }
+
+    /// Whether `x` is `set_at(xs i x)` or `update_at(xs i f)`, also written
+    /// `xs.set_at(i x)`, where `xs` is the name that `is_name` knows.
+    fn replaces(&self, x: &Node, is_name: impl Fn(&Node) -> bool) -> bool {
+        let named = |f: &Node| matches!(&f.kind, Kind::Global(s, ..) if matches!(&*s.name(), "set_at" | "update_at"));
+        match &x.kind {
+            Kind::Call(f, args) => args.len() == 3 && named(f) && is_name(&args[0]),
+            Kind::Method(m) => m.args.len() == 2 && named(&m.func) && is_name(&m.recv),
+            _ => false,
+        }
+    }
+
+    /// Puts an `Op::Replace` before the call just written (see `replaces`):
+    /// the instruction to land where the name has its new value.
+    fn replace(&mut self, name: ReplaceName) -> usize {
+        let call = self.c.ops.pop().expect("a call");
+        let (span, extra) = self.c.spans.pop().expect("its place");
+        let (func, args) = match call {
+            Op::Call { f, .. } => (ReplaceFn::Reg(f), f + 1),
+            Op::CallMethod { f, .. } => (ReplaceFn::Reg(f), f + 1),
+            Op::CallGlobal { site, .. } => {
+                let s = &self.c.calls[site as usize];
+                (ReplaceFn::Global(s.g), s.args)
+            }
+            _ => unreachable!("a call of a function of the program"),
+        };
+        let site = Gen::index(&mut self.c.replaces, ReplaceSite { func, args, name });
+        let at = self.emit2(Op::Replace { site, done: 0 }, span, extra);
+        self.emit2(call, span, extra);
+        at
     }
 
     /// Code that leaves the value of `n` in `dst`.
@@ -440,16 +519,19 @@ impl Gen {
             Kind::SiblingCall(i, args) => self.sibling_call(*i, args, Some(dst), false, span),
             Kind::Method(m) => self.method(m, Some(dst), false, span),
             Kind::Field(obj, name, name_span, func) => {
-                let src = self.operand(obj);
+                let src = self.whole(obj, dst);
                 let func = self.callee(func);
                 let arg = self.temp();
                 let site = Gen::index(&mut self.c.fields, FieldSite { key: name.clone(), func, arg, seen: Default::default() });
-                self.emit2(Op::Field { dst, src, site }, span, *name_span);
+                self.reading(src, dst, |dst| Op::Field { dst, src, site }, span, *name_span);
             }
             Kind::Index(obj, idx) => {
-                let o = self.before(obj, idx);
+                let o = match obj.kind {
+                    Kind::Local(_) => self.before(obj, idx),
+                    _ => self.whole(obj, dst),
+                };
                 let i = self.operand(idx);
-                self.emit2(Op::Index { dst, obj: o, idx: i }, span, idx.span);
+                self.reading(o, dst, |dst| Op::Index { dst, obj: o, idx: i }, span, idx.span);
             }
             Kind::Unary(op, x) => {
                 let src = self.operand(x);
@@ -655,6 +737,12 @@ impl Gen {
                 {
                     self.expr(x, *slot)
                 }
+                Stmt::Assign(slot, x) if self.replaces(x, |n| matches!(n.kind, Kind::Local(s) if s == *slot)) => {
+                    // (A call writes its result last too.)
+                    self.expr(x, *slot);
+                    let done = self.replace(ReplaceName::Local(*slot));
+                    self.land(vec![done]);
+                }
                 Stmt::Assign(slot, x) => {
                     let r = self.operand(x);
                     if r != *slot {
@@ -663,8 +751,11 @@ impl Gen {
                 }
                 Stmt::SetGlobal(name, x) => {
                     let src = self.operand(x);
+                    let done = self.replaces(x, |n| matches!(&n.kind, Kind::Global(s, ..) if s == name));
+                    let done = done.then(|| self.replace(ReplaceName::Global(*name)));
                     let g = self.global(*name, &crate::compile::Scope::default());
-                    self.emit(Op::SetGlobal { g, src }, x.span);
+                    self.emit(Op::SetGlobal { g, src, free: src >= self.temps }, x.span);
+                    self.land(done.into_iter().collect());
                 }
                 Stmt::Let(p, x, span) => {
                     // The value is taken apart from a register of its own when

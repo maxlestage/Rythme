@@ -273,9 +273,22 @@ pub enum Op {
         to: Pc,
     },
     /// The name of the program `globals[g]` gets the value of `src`.
+    /// `free`: `src` is a temporary value, which moves to the name.
     SetGlobal {
         g: u32,
         src: Reg,
+        free: bool,
+    },
+    /// Before the call of `xs = set_at(xs i x)` or `xs = update_at(xs i f)`
+    /// (`replaces[site]`): when the call surely gives a new list, `xs` gets
+    /// it at once, and the call is not made (jumps to `done`). The list
+    /// changes where it is when no other value shares it, so that a loop
+    /// does not copy it each time. Otherwise (a wrong position, another
+    /// function of this name...), nothing is done and the call follows.
+    /// Span: the call.
+    Replace {
+        site: u32,
+        done: Pc,
     },
     /// Jumps when `cond` is `when`; E005 when it is not a Bool. Span: the condition.
     JumpIf {
@@ -514,6 +527,33 @@ pub struct CtorSite {
     pub last: bool,
 }
 
+/// A call that gives a name its own list with another element (`Op::Replace`).
+pub struct ReplaceSite {
+    pub func: ReplaceFn,
+    /// The register of the first argument: the list, the position, then the
+    /// element or the function.
+    pub args: Reg,
+    /// The name that is the first argument and gets the result.
+    pub name: ReplaceName,
+}
+
+/// Where the function called is (see `ReplaceSite`).
+#[derive(Clone, Copy)]
+pub enum ReplaceFn {
+    /// A name of the program that surely has a value: `globals[g]`.
+    Global(u32),
+    /// A register: the function of `Op::Call` or of `Op::MethodFn`.
+    Reg(Reg),
+}
+
+/// The name changed (see `ReplaceSite`).
+#[derive(Clone, Copy)]
+pub enum ReplaceName {
+    Local(Reg),
+    /// A name of the program, as it is stored.
+    Global(Sym),
+}
+
 /// The fields set by `{..r a: x b: y}` (`Op::RecordSets`).
 pub struct UpdateSite {
     pub keys: Box<[Rc<str>]>,
@@ -561,6 +601,7 @@ pub struct Chunk {
     pub calls: Vec<CallSite>,
     pub ctors: Vec<CtorSite>,
     pub updates: Vec<UpdateSite>,
+    pub replaces: Vec<ReplaceSite>,
     pub stops: Vec<Rc<StopInfo>>,
     /// Where the instructions that choose a definition of the function are
     /// (its tests and guards, `start..end`): an error there does not show
@@ -660,6 +701,18 @@ impl Chunk {
                     target(to);
                 }
                 Op::SetGlobal { src, .. } => one(src),
+                Op::Replace { site, done } => {
+                    target(done);
+                    let s = &self.replaces[site as usize];
+                    range(s.args, s.args as u64 + 3);
+                    if let ReplaceFn::Reg(f) = s.func {
+                        one(f);
+                    }
+                    if let ReplaceName::Local(slot) = s.name {
+                        one(slot);
+                        assert!(slot < s.args, "a name after the arguments");
+                    }
+                }
                 Op::JumpIf { cond, to, .. } => {
                     one(cond);
                     target(to);
@@ -765,7 +818,7 @@ pub(crate) mod tests {
     use crate::interp::{Interp, Mode};
 
     /// The name of each kind of instruction, in the order of `kind`.
-    const KINDS: [&str; 56] = [
+    const KINDS: [&str; 57] = [
         "Move",
         "Const",
         "Captured",
@@ -822,6 +875,7 @@ pub(crate) mod tests {
         "ForPrep",
         "ForNext",
         "SetGlobal",
+        "Replace",
     ];
 
     /// The number of the kind of `op` in `KINDS` (a new instruction must be added to both).
@@ -883,6 +937,7 @@ pub(crate) mod tests {
             Op::ForPrep { .. } => 53,
             Op::ForNext { .. } => 54,
             Op::SetGlobal { .. } => 55,
+            Op::Replace { .. } => 56,
         }
     }
 
@@ -959,6 +1014,12 @@ pub(crate) mod tests {
     fn programs_run_through_the_registers() {
         let cases = [
             ("fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)\nfib(12)", "144"),
+            // A list changed where it is, or copied when it is shared.
+            (
+                "fn f(xs)\n  old = xs\n  for i in 0..2 do xs = set_at(xs i i * 7)\n  for i in 0..1 do xs = xs.update_at(i fn(x) = x + len(xs))\n  [old xs]\nend\n\
+                 a = [1 2 3]\nb = a\nfor i in 0..1 do a = set_at(a i [a])\n[f(b) a b]",
+                "[[[1 2 3] [3 10 14]] [[[1 2 3]] [[[[1 2 3]] 2 3]] 3] [1 2 3]]",
+            ),
             // Loops in the frame of their function, and names that change.
             (
                 "total = 0\nfor x in [1 2 3] do total += x\nfor k v in dict([[\"a\" 1]]) do total += v\nfor [a b] in [[1 2]] do total += a * b\n\
@@ -1008,7 +1069,7 @@ pub(crate) mod tests {
             .spawn(move || {
                 let got = cases.map(|(code, _)| run(code));
                 // The places where the debugger pauses, with what it reads there.
-                let debugged = debug(cases[8].0);
+                let debugged = debug(cases[9].0);
                 (got, debugged, not_seen())
             })
             .unwrap();

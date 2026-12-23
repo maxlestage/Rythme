@@ -4606,6 +4606,7 @@ error[E017]: `input` found the end of the input
   |        ^^^^^^^ no more lines to read
   |
   = note: the keyboard input was closed (Ctrl-D), or the text sent to the program has ended
+  = help: to read every line until the end, use `input_lines()`: it gives `Ok(list of lines)`
   = more about this error: `rythme explain E017`
 ```
 

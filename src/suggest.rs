@@ -314,7 +314,16 @@ pub fn alias_hint(name: &str) -> Option<String> {
     // The second names of functions, removed in Rythme 2.0 (`upcase`, `probe`).
     if let Some(r) = crate::builtins::removed(name) {
         let new = r.shown;
-        return Some(t!("`{name}` was removed in Rythme 2.0: use `{new}`", "`{name}` a été retiré dans Rythme 2.0 : utilisez `{new}`"));
+        let mut hint = t!("`{name}` was removed in Rythme 2.0: use `{new}`", "`{name}` a été retiré dans Rythme 2.0 : utilisez `{new}`");
+        // Rust's `collect`, which makes one Result of many.
+        if name == "collect" {
+            hint.push('\n');
+            hint.push_str(&t!(
+                "for a list of Results, `all_ok(list)` gives one Result",
+                "pour une liste de Results, `all_ok(liste)` donne un seul Result"
+            ));
+        }
+        return Some(hint);
     }
     if let Some(rythme) = rythme_name(name) {
         // What Rythme 2.0 writes with other functions or an operator (`tail`: `drop(xs 1)`).

@@ -294,6 +294,23 @@ impl List {
         self.as_slice().get(i)
     }
 
+    /// This list with `x` in place of its element `i`: changed where it is
+    /// when no other value shares its memory, else a copy.
+    pub fn replace(mut self, i: usize, x: Value) -> List {
+        assert!(i < self.len());
+        let at = self.start() + i;
+        // (The numbers of a list of Floats kept as numbers are not in its buffer.)
+        if self.shared().floats.is_none() {
+            if let Some(buf) = self.only_buf() {
+                *buf.slot(at) = x;
+                return self;
+            }
+        }
+        let mut v = self.as_slice().to_vec();
+        v[i] = x;
+        List::new(v)
+    }
+
     /// The memory of the list, when no other list shares it.
     fn only_buf(&mut self) -> Option<&mut Buf<Value>> {
         let shared = self.shared;
