@@ -340,6 +340,103 @@ pub fn use_hint(written: &str, base: &Path) -> Option<Result<String, String>> {
     )))
 }
 
+/// For `use mathlib/calc` in a project that has no folder and no package of
+/// that name: how to add the package, if it is one.
+pub fn package_help(written: &str, base: &Path) -> Option<String> {
+    let (first, _) = written.split_once('/')?;
+    if !manifest::is_package_name(first) || join(base, first).is_dir() {
+        return None;
+    }
+    let packages = packages(base);
+    if packages.is_empty() || crate::suggest::closest(first, packages.iter().map(|(n, _)| n.as_str())).is_some() {
+        return None;
+    }
+    Some(t!(
+        "if `{first}` is a package, add it to [dependencies] of rythme.toml: `rythme add {first}`",
+        "si `{first}` est un paquet, ajoutez-le aux [dependencies] de rythme.toml : `rythme add {first}`"
+    ))
+}
+
+/// A word of a command typed in a terminal, in quotes if it needs them.
+fn quoted(word: &str) -> String {
+    let plain = |c: char| c.is_alphanumeric() || "_-./\\:=,+@~".contains(c);
+    if !word.is_empty() && word.chars().all(plain) {
+        word.to_string()
+    } else {
+        format!("\"{word}\"")
+    }
+}
+
+/// `path` is the folder of a project, given to `rythme run` or `rythme
+/// build` as a file: how to run it.
+pub fn folder_help(path: &Path) -> Option<String> {
+    if !path.join(MANIFEST).is_file() {
+        return None;
+    }
+    let here = std::env::current_dir().ok().and_then(|d| d.canonicalize().ok());
+    if here.is_some() && here == path.canonicalize().ok() {
+        return Some(t!(
+            "it is the project of the current folder: `rythme run` runs it, without a name",
+            "c'est le projet du dossier actuel : `rythme run` le lance, sans nom"
+        ));
+    }
+    let folder = quoted(&path.display().to_string());
+    Some(t!(
+        "it is a project: `cd {folder}`, then `rythme run` (or `rythme test`, `rythme build`)",
+        "c'est un projet : `cd {folder}`, puis `rythme run` (ou `rythme test`, `rythme build`)"
+    ))
+}
+
+/// `rythme run remove A1` in a project, where `remove` is not a file: how to
+/// give these words to the program of the project.
+pub fn arguments_help(name: &str, args: &[String]) -> Option<String> {
+    if name.ends_with(".ry") || name.contains(['/', '\\']) || name.starts_with('-') {
+        return None;
+    }
+    find_root(Path::new(""))?;
+    let words: Vec<String> = std::iter::once(name).chain(args.iter().map(String::as_str)).map(quoted).collect();
+    let words = words.join(" ");
+    Some(t!(
+        "to give arguments to the program of the project: `rythme run -- {words}`",
+        "pour donner des arguments au programme du projet : `rythme run -- {words}`"
+    ))
+}
+
+/// `name` is the program of the project of the current folder, and does not
+/// exist: the error shows the line of `rythme.toml` that names it.
+pub fn missing_entry(name: &str) -> Option<Box<Diagnostic>> {
+    let root = find_root(Path::new(""))?;
+    let m = manifest::load(&root).ok()?;
+    if shown(&join(&root, &m.entry)) != name {
+        return None;
+    }
+    let d = Diagnostic::error("E025", t!("file `{name}` not found", "fichier `{name}` introuvable"));
+    let mut files = Vec::new();
+    ry_files(&root.join("src"), &mut files);
+    let files: Vec<String> =
+        files.iter().filter_map(|p| p.strip_prefix(&root).ok()).map(|p| p.display().to_string().replace('\\', "/")).collect();
+    let usual = "src/main.ry".to_string();
+    let best = if files.contains(&usual) { Some(usual) } else { crate::suggest::closest(&m.entry, files.iter().map(String::as_str)) };
+    let Some(span) = m.span("entry") else {
+        let other = best.unwrap_or_else(|| "src/app.ry".into());
+        return Some(
+            d.help(t!(
+                "it is the program of the project: write this file, or name another one in rythme.toml, like `entry = \"{other}\"`",
+                "c'est le programme du projet : écrivez ce fichier, ou nommez-en un autre dans rythme.toml, comme `entry = \"{other}\"`"
+            ))
+            .boxed(),
+        );
+    };
+    let d = d.at(span).label(t!("the program of the project", "le programme du projet"));
+    Some(match best {
+        Some(best) => {
+            let best = format!("entry = \"{best}\"");
+            d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?")).boxed()
+        }
+        None => d.help(t!("write this file, or correct its name here", "écrivez ce fichier, ou corrigez son nom ici")).boxed(),
+    })
+}
+
 // ----- git -----------------------------------------------------------------------
 
 pub(crate) enum GitError {
@@ -1042,6 +1139,10 @@ pub fn new_command(args: &[String]) -> i32 {
     };
     let dir = PathBuf::from(target);
     let name = dir.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
+    if name.is_empty() {
+        report(&new_here(&dir));
+        return 2;
+    }
     if !manifest::is_package_name(&name) {
         let (msg, better) = manifest::bad_name(&name);
         let mut d = Diagnostic::error("E025", msg);
@@ -1078,6 +1179,35 @@ pub fn new_command(args: &[String]) -> i32 {
         "Ensuite : `cd {shown_dir}`, puis `rythme run` pour le lancer et `rythme test` pour le tester (voir `rythme help projects`)"
     ));
     0
+}
+
+/// `rythme new .`: the command creates a folder; in one that exists, a
+/// `rythme.toml` is enough.
+fn new_here(dir: &Path) -> Diagnostic {
+    let d = Diagnostic::error(
+        "E025",
+        t!("`rythme new` creates the folder of the project: give its name", "`rythme new` crée le dossier du projet : donnez son nom"),
+    )
+    .help(t!("like `rythme new hello`", "comme `rythme new bonjour`"));
+    let Some(full) = dir.canonicalize().ok().filter(|_| !dir.as_os_str().is_empty()) else { return d };
+    if full.join(MANIFEST).is_file() {
+        return d
+            .note(t!("this folder is already a project: it has a `rythme.toml`", "ce dossier est déjà un projet : il a un `rythme.toml`"));
+    }
+    let folder = full.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
+    let name = if manifest::is_package_name(&folder) { Some(folder) } else { manifest::bad_name(&folder).1 };
+    let name = name.unwrap_or_else(|| crate::lang::pick("hello", "bonjour").to_string());
+    // Its program: `main.ry`, or a file of the folder.
+    let usual = ["main.ry", "src/main.ry"].map(String::from);
+    let mut files: Vec<String> = std::fs::read_dir(&full)
+        .map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().to_string()).filter(|f| f.ends_with(".ry")).collect())
+        .unwrap_or_default();
+    files.sort();
+    let entry = usual.into_iter().find(|f| full.join(f).is_file()).or(files.into_iter().next()).unwrap_or_else(|| "main.ry".into());
+    d.help(t!(
+        "to make a project of a folder that exists, write in it a file `rythme.toml`, with your names:\nname = \"{name}\"\nversion = \"0.1.0\"\nentry = \"{entry}\"",
+        "pour faire un projet d'un dossier qui existe, écrivez-y un fichier `rythme.toml`, avec vos noms :\nname = \"{name}\"\nversion = \"0.1.0\"\nentry = \"{entry}\""
+    ))
 }
 
 /// The files of a new project, in the language of the messages.
@@ -1121,13 +1251,24 @@ entry = "src/main.ry"
         "# Les tests : `rythme test` dans le dossier du projet.\nuse {name}/{module}\n\ntest \"{func}\" = assert_eq({module}.{func}(\"Ada\") \"Bonjour, Ada !\")\n"
     );
     let readme = t!(
-        "# {name}\n\nA [Rythme](https://github.com/maxlestage/Rythme) project.\n\n```sh\nrythme run        # run the program (src/main.ry)\nrythme test       # run the tests (tests/)\nrythme check      # find problems without running\nrythme fmt        # give the code its official layout\nrythme install    # download the dependencies of rythme.toml\n```\n",
-        "# {name}\n\nUn projet [Rythme](https://github.com/maxlestage/Rythme).\n\n```sh\nrythme run        # lancer le programme (src/main.ry)\nrythme test       # lancer les tests (tests/)\nrythme check      # trouver les problèmes sans lancer\nrythme fmt        # mettre le code en forme\nrythme install    # télécharger les dépendances de rythme.toml\n```\n"
+        "# {name}\n\nA [Rythme](https://github.com/maxlestage/Rythme) project.\n\n```sh\nrythme run        # run the program (src/main.ry)\nrythme test       # run the tests (tests/)\nrythme check      # find problems without running\nrythme fmt        # give the code its official layout\nrythme build      # make one program to give away\nrythme install    # download the dependencies of rythme.toml\n```\n",
+        "# {name}\n\nUn projet [Rythme](https://github.com/maxlestage/Rythme).\n\n```sh\nrythme run        # lancer le programme (src/main.ry)\nrythme test       # lancer les tests (tests/)\nrythme check      # trouver les problèmes sans lancer\nrythme fmt        # mettre le code en forme\nrythme build      # faire un programme à donner\nrythme install    # télécharger les dépendances de rythme.toml\n```\n"
     );
     let ignore = t!(
         "# Files that git does not keep (keep rythme.lock).\n.DS_Store\nThumbs.db\n*.swp\n*~\n",
         "# Les fichiers que git ne garde pas (gardez rythme.lock).\n.DS_Store\nThumbs.db\n*.swp\n*~\n"
     );
+    // `/hello`, but not a folder `hello/` of data; the folders of the code are never ignored.
+    let built = match name {
+        "src" | "tests" => String::new(),
+        _ => format!(
+            "\n{}\n/{name}\n/{name}.exe\n!/{name}/\n",
+            t!(
+                "# The program made by `rythme build` (a folder {name}/ is kept).",
+                "# Le programme fait par `rythme build` (un dossier {name}/ est gardé)."
+            )
+        ),
+    };
     let lib_path = pick("src/greeting.ry", "src/salutation.ry");
     let test_path = pick("tests/greeting_test.ry", "tests/salutation_test.ry");
     vec![
@@ -1136,7 +1277,7 @@ entry = "src/main.ry"
         (lib_path, lib),
         (test_path, test),
         ("README.md", readme),
-        (".gitignore", ignore),
+        (".gitignore", ignore + &built),
         ("AGENTS.md", AGENTS.replace("{name}", name)),
     ]
 }

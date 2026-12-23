@@ -3221,7 +3221,8 @@ Every program is **read and checked completely before it runs**: by
 input of the REPL. `rythme check file.ry` does only this step, and runs
 nothing; given several files (`rythme check a.ry b.ry`), it checks each one,
 even after a file with errors, and exits with code 1 if any of them has an
-error.
+error. A problem of a file that others use is shown once, and counted for
+that file.
 
 - A syntax error stops the reading at the first one.
 - Then the checker reports **all** the problems it finds at once, errors
@@ -4687,8 +4688,9 @@ exist but `name.ry` does, `name.ry` is used. A file that does not end with
 message names files inside it) or a file that is not text in UTF-8. Anything
 else is an unknown command, with a suggestion.
 
-**Options.** `--lang` and `--no-color` must come **before** the command;
-anything after the file name goes to the program (for `rythme test`, what
+**Options.** `--lang` and `--no-color` come before the command or after it
+(`rythme help start --lang fr`), but before the file of a program that runs:
+anything after its name goes to the program (for `rythme test`, what
 comes after `--`). `--lang` accepts any value
 that starts with the code of a language, `en`, `fr`, `es`, `de`, `pt`, `zh`, `it` or `ja`
 (`--lang es`, `--lang=en`, `--lang pt_BR`); another value, or `--lang` without
@@ -4814,7 +4816,9 @@ Differences with a file:
 - a single `fn` with the same name and number of parameters as the function
   defined by the previous input adds a definition (a case) to it;
 - the checker does not report forgotten cases of functions (W002);
-- `use` paths and `:load` are relative to the current folder.
+- `use` paths and `:load` are relative to the current folder;
+- a `use` typed again reads the file again if it has changed (or a file that
+  it uses); if the new version has an error, the old one is kept.
 
 An input that is not finished (an open bracket, a block without `end`, a text
 not closed...) continues on the next line; two empty lines in a row run it
@@ -5292,7 +5296,7 @@ folders, the commands take the files of the project when no file is given:
 
 | Command | Works on |
 |---------|----------|
-| `rythme run` | the program, `entry` of `rythme.toml` |
+| `rythme run` | the program, `entry` of `rythme.toml`; `rythme run -- ARGS...` gives it arguments |
 | `rythme test` | every file of `src/` and `tests/` (and their folders) that has tests, one after the other, each one with its name, then one summary, as `rythme test FOLDER` does (`--filter`, `--seed`, `--watch` and `--` work the same); the program when none has |
 | `rythme check` | the program, then every file of `src/` and `tests/` |
 | `rythme fmt` | the folders `src/` and `tests/` (`rythme fmt --check` too) |
@@ -5981,7 +5985,12 @@ Hello, Ada!
 - The file holds the program and every file it uses: the files of `use`,
   and in a project (see [7.7](#77-projects-and-packages)) the files of its
   `src/` and of its installed packages. `rythme build` without a file, at
-  the root of a project, builds its program, named after the project.
+  the root of a project, builds its program, named after the project (the
+  `.gitignore` of `rythme new` leaves it out of git).
+- The files that the program reads (`read_file("data/stock.csv")`...) are
+  not inside: give them with it. As with `rythme run`, a relative path is
+  looked for in the current folder, the one where the program is started,
+  not in the folder of the program.
 - Every word given to the program is its own: `./greet --help` gives
   `["--help"]` to `args()`, and `options()` reads them as it would after
   `rythme greet.ry`. Its output, its errors and its exit code are those of

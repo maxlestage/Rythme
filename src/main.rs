@@ -1,10 +1,12 @@
 //! The `rythme` command.
 
+use std::collections::HashMap;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use rythme::diagnostic::Diagnostic;
-use rythme::driver::{find_script, Driver};
+use rythme::diagnostic::Severity;
+use rythme::driver::{find_program, find_script, Driver, Shown};
 use rythme::interp::Mode;
 use rythme::machine::{self, Format};
 use rythme::project::Cmd;
@@ -73,39 +75,19 @@ fn cli(mut args: Vec<String>) -> i32 {
     // The language asked with `--lang`: the language server keeps it over the editor's.
     let mut chosen = None;
     // Options placed before the command.
-    while let Some(first) = args.first() {
-        if first == "--lang" || first.starts_with("--lang=") {
-            let (value, used) = match first.strip_prefix("--lang=") {
-                Some(v) => (Some(v.to_string()), 1),
-                None => (args.get(1).cloned(), 2),
-            };
-            match value.as_deref().and_then(lang::parse) {
-                Some(l) => {
-                    lang::set(l);
-                    chosen = Some(l);
-                }
-                None => {
-                    let what = match value {
-                        Some(v) => t!("unknown language `{v}`", "langue inconnue `{v}`"),
-                        None => t!("`--lang` needs a language", "`--lang` attend une langue"),
-                    };
-                    let codes = lang::codes();
-                    return usage_error(t!(
-                        "{what}: write `--lang` and one of {codes}, like `rythme --lang fr hello.ry`",
-                        "{what} : écrivez `--lang` et l'une de {codes}, comme `rythme --lang fr bonjour.ry`"
-                    ));
-                }
-            }
-            args.drain(..used.min(args.len()));
-        } else if first == "--no-color" {
-            std::env::set_var("NO_COLOR", "1");
-            args.remove(0);
-        } else {
-            break;
+    loop {
+        match common_option(&mut args, 0, &mut chosen) {
+            Ok(true) => {}
+            Ok(false) => break,
+            Err(code) => return code,
         }
     }
     let Some(cmd) = args.first().cloned() else { return repl::run() };
     let mut rest: Vec<String> = args[1..].to_vec();
+    // The same options after the command: `rythme help start --lang fr`.
+    if let Err(code) = options_after(&cmd, &mut rest, &mut chosen) {
+        return code;
+    }
     // `rythme test --help`: the usage of the command.
     if let Some(code) = rythme::cli::command_help(&cmd, &rest) {
         return code;
@@ -203,6 +185,10 @@ fn cli(mut args: Vec<String>) -> i32 {
                 Format::Text => run_file(file, args, opts.seed, opts.sandbox),
             };
             match rest.first() {
+                // `rythme run -- ARGS...`: arguments for the program of the project.
+                Some(dashes) if dashes == "--" => {
+                    in_project(Cmd::Run, |files| run(&files[0], rest[1..].to_vec())).unwrap_or_else(|| run(dashes, rest[1..].to_vec()))
+                }
                 Some(file) if file == "-" && opts.format == Format::Text => {
                     rythme::cli::run_stdin(rest[1..].to_vec(), opts.seed, opts.sandbox)
                 }
@@ -223,8 +209,8 @@ fn cli(mut args: Vec<String>) -> i32 {
         },
         "check" | "verifier" | "vérifier" => match rest.first() {
             // Every file is checked, even after one with errors.
-            Some(_) => rythme::cli::expand_folders(&rest).iter().map(|file| check_file(file)).fold(0, i32::max),
-            None => in_project(Cmd::Check, |files| files.iter().map(|file| check_file(file)).fold(0, i32::max)).unwrap_or_else(|| {
+            Some(_) => check_files(&rythme::cli::expand_folders(&rest)),
+            None => in_project(Cmd::Check, check_files).unwrap_or_else(|| {
                 usage_error(t!("which file? Example: rythme check hello.ry", "quel fichier ? Exemple : rythme check bonjour.ry"))
             }),
         },
@@ -303,13 +289,72 @@ fn cli(mut args: Vec<String>) -> i32 {
                 "upgrade",
             ];
             let mut msg = t!("unknown command or file `{cmd}`", "commande ou fichier inconnu `{cmd}`");
-            if let Some(best) = suggest::closest(&cmd, commands.iter().copied()) {
+            // The name of this command in other tools (`npm init`, `cargo init`).
+            let best = if cmd == "init" { Some("new".to_string()) } else { suggest::closest(&cmd, commands.iter().copied()) };
+            if let Some(best) = best {
                 msg.push_str(&t!("\ndid you mean `rythme {best}`?", "\nvouliez-vous dire `rythme {best}` ?"));
             }
             msg.push_str(&t!("\nsee `rythme help`", "\nvoir `rythme help`"));
             usage_error(msg)
         }
     }
+}
+
+/// Takes the option of every command that is at the place `i` of the words
+/// (`--lang fr`, `--lang=fr` or `--no-color`): was there one? `Err` after a
+/// reported mistake.
+fn common_option(args: &mut Vec<String>, i: usize, chosen: &mut Option<lang::Lang>) -> Result<bool, i32> {
+    let Some(first) = args.get(i) else { return Ok(false) };
+    if first == "--no-color" {
+        std::env::set_var("NO_COLOR", "1");
+        args.remove(i);
+        return Ok(true);
+    }
+    let (value, used) = match first.strip_prefix("--lang=") {
+        Some(v) => (Some(v.to_string()), 1),
+        None if first == "--lang" => (args.get(i + 1).cloned(), 2),
+        None => return Ok(false),
+    };
+    let Some(l) = value.as_deref().and_then(lang::parse) else {
+        let what = match value {
+            Some(v) => t!("unknown language `{v}`", "langue inconnue `{v}`"),
+            None => t!("`--lang` needs a language", "`--lang` attend une langue"),
+        };
+        let codes = lang::codes();
+        return Err(usage_error(t!(
+            "{what}: write `--lang` and one of {codes}, like `rythme --lang fr hello.ry`",
+            "{what} : écrivez `--lang` et l'une de {codes}, comme `rythme --lang fr bonjour.ry`"
+        )));
+    };
+    lang::set(l);
+    *chosen = Some(l);
+    args.drain(i..(i + used).min(args.len()));
+    Ok(true)
+}
+
+/// Takes the options of every command written after it. The words that
+/// belong to a program stay its own: those after its file, or after `--`.
+fn options_after(cmd: &str, rest: &mut Vec<String>, chosen: &mut Option<lang::Lang>) -> Result<(), i32> {
+    let before_file = match cmd {
+        "run" | "lancer" | "debug" | "deboguer" | "déboguer" | "-e" | "eval" => true,
+        // The language server reads its own options.
+        "lsp" => return Ok(()),
+        _ if rythme::cli::is_command(cmd) => false,
+        // A program: `rythme hello.ry --lang fr`.
+        _ => return Ok(()),
+    };
+    let mut i = 0;
+    while i < rest.len() && rest[i] != "--" {
+        if common_option(rest, i, chosen)? {
+            continue;
+        }
+        match rest[i].as_str() {
+            "--seed" | "--graine" | "--format" if before_file => i += 2,
+            word if before_file && (word == "-" || !word.starts_with('-') || matches!(cmd, "-e" | "eval")) => break,
+            _ => i += 1,
+        }
+    }
+    Ok(())
 }
 
 /// Runs `f` on the files a command takes at the root of a project, when the
@@ -410,7 +455,7 @@ fn run_file(name: &str, script_args: Vec<String>, seed: Option<i64>, sandbox: bo
     if let Some(seed) = seed {
         driver.interp.seed_random(seed);
     }
-    let path = match find_script(name) {
+    let path = match find_program(name, &script_args) {
         Ok(p) => p,
         Err(d) => {
             driver.report(&d);
@@ -431,8 +476,18 @@ fn run_file(name: &str, script_args: Vec<String>, seed: Option<i64>, sandbox: bo
     0
 }
 
-fn check_file(name: &str) -> i32 {
+/// Checks every file, even after one with errors. A problem of a file that
+/// others use is shown once, and counted for that file.
+fn check_files(files: &[String]) -> i32 {
+    let mut shown = Shown::new();
+    let named = |f: &String| find_script(f).ok().and_then(|p| Some((p.canonicalize().ok()?, p.display().to_string())));
+    let checked: HashMap<PathBuf, String> = files.iter().filter_map(named).collect();
+    files.iter().map(|file| check_file(file, &checked, &mut shown)).fold(0, i32::max)
+}
+
+fn check_file(name: &str, checked: &HashMap<PathBuf, String>, already: &mut Shown) -> i32 {
     let mut driver = Driver::new();
+    driver.shown = Some(std::mem::take(already));
     let path = match find_script(name) {
         Ok(p) => p,
         Err(d) => {
@@ -441,18 +496,31 @@ fn check_file(name: &str) -> i32 {
         }
     };
     let ok = driver.load_file(&path).is_some();
+    *already = driver.shown.take().unwrap_or_default();
     let shown = path.display();
+    // The problems of the other files of the command have their own line.
+    let own = path.canonicalize().unwrap_or_else(|_| path.clone());
+    let elsewhere = |severity: Severity| {
+        let of = driver.found.iter().filter(move |(p, s)| *s == severity && *p != own);
+        of.filter_map(|(p, _)| checked.get(p)).collect::<Vec<_>>()
+    };
     if ok {
-        if driver.warnings == 0 {
+        let n = driver.warnings - elsewhere(Severity::Warning).len();
+        if n == 0 {
             rythme::io::out_line(&t!("✓ {shown}: no problems found", "✓ {shown} : aucun problème trouvé"));
         } else {
-            let n = driver.warnings;
             rythme::io::out_line(&t!("✓ {shown}: no errors, {n} warning(s)", "✓ {shown} : aucune erreur, {n} avertissement(s)"));
         }
         0
     } else {
-        let n = driver.errors;
-        rythme::io::out_line(&t!("✗ {shown}: {n} error(s)", "✗ {shown} : {n} erreur(s)"));
+        let others = elsewhere(Severity::Error);
+        let n = driver.errors - others.len();
+        match others.first() {
+            Some(other) if n == 0 => {
+                rythme::io::out_line(&t!("✗ {shown}: uses {other}, which has errors", "✗ {shown} : utilise {other}, qui a des erreurs"));
+            }
+            _ => rythme::io::out_line(&t!("✗ {shown}: {n} error(s)", "✗ {shown} : {n} erreur(s)")),
+        }
         1
     }
 }

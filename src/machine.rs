@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use crate::builtins::{self, Builtin, BUILTINS};
 use crate::diagnostic::{self, Diagnostic, Fix, Severity};
-use crate::driver::{find_script, Driver};
+use crate::driver::{find_program, find_script, Driver};
 use crate::help;
 use crate::interp::Mode;
 use crate::lsp::json::{obj, Json};
@@ -304,7 +304,7 @@ fn run_inner(name: &str, script_args: Vec<String>, seed: Option<i64>, sandbox: b
         let Some(module) = driver.load_source("<stdin>", &code, None, &cwd) else { return 1 };
         return i32::from(driver.execute(&module, Mode::Run).is_err());
     }
-    let path = match script(name) {
+    let path = match find_program(name, &script_args) {
         Ok(p) => p,
         Err(d) => {
             driver.report(&d);

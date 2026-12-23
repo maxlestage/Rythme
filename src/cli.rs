@@ -108,7 +108,14 @@ const COMMANDS: &[Command] = &[
         usage: Usage::Anywhere,
         topic: Some("exercises"),
     },
-    Command { name: "new", aliases: &["nouveau"], synopsis: "rythme new NAME", options: &[], usage: Usage::Own, topic: Some("projects") },
+    Command {
+        name: "new",
+        aliases: &["nouveau"],
+        synopsis: "rythme new NAME",
+        options: &[],
+        usage: Usage::Anywhere,
+        topic: Some("projects"),
+    },
     Command {
         name: "install",
         aliases: &["installer"],
@@ -306,10 +313,13 @@ fn about(name: &str) -> String {
 /// The options of a command and what to know about it, a few lines.
 fn details(name: &str) -> String {
     match name {
-        "run" => t!(
+        "run" => format!("{}\n{}", t!(
             "  --seed N        the same draws of random and shuffle on every run\n  --sandbox       no files, folders, environment variables nor network\n  --format json   the output and the errors as JSON, for tools\n  FILE may be `-`: the program is read from the standard input.\n  At the root of a project, `rythme run` runs its program.",
             "  --seed N        les mêmes tirages de random et shuffle à chaque fois\n  --sandbox       ni fichiers, ni dossiers, ni variables d'environnement, ni réseau\n  --format json   la sortie et les erreurs en JSON, pour les outils\n  FICHIER peut être `-` : le programme est lu sur l'entrée standard.\n  À la racine d'un projet, `rythme run` lance son programme."
-        ),
+        ), t!(
+            "  `rythme run -- ARGS...` gives arguments to this program.",
+            "  `rythme run -- ARGS...` donne des arguments à ce programme."
+        )),
         "check" => t!(
             "  --format json   the problems as JSON, for tools and AI assistants\n  A folder checks every .ry file inside it; at the root of a project,\n  `rythme check` checks the files of the project.\n  Exit code: 0 without errors (warnings allowed), 1 with errors.",
             "  --format json   les problèmes en JSON, pour les outils et les assistants d'IA\n  Un dossier vérifie chaque fichier .ry qu'il contient ; à la racine d'un\n  projet, `rythme check` vérifie les fichiers du projet.\n  Code de sortie : 0 sans erreur (avertissements permis), 1 avec des erreurs."
@@ -342,10 +352,13 @@ fn details(name: &str) -> String {
             "  list            the exercises, from the easiest\n  start NAME      write the file of an exercise, to complete\n  check FILE.ry   run its tests and give hints",
             "  list            les exercices, du plus facile au plus difficile\n  start NOM       écrire le fichier d'un exercice, à compléter\n  check FICHIER   lancer ses tests et donner des indices"
         ),
-        "build" => t!(
+        "build" => format!("{}\n{}", t!(
             "  -o OUTPUT       the program to write (by default the name of the file\n                  without .ry, with .exe for Windows)\n  --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,\n                  macos-x86_64 or windows-x86_64 (downloads its rythme)\n  The program is checked first, and holds every file it uses. Its arguments\n  are all for args() and options(). At the root of a project, `rythme build`\n  makes its program. Built for macOS on another system, it may need\n  `codesign --force -s - PROGRAM` on the Mac.",
             "  -o SORTIE       le programme à écrire (par défaut le nom du fichier sans\n                  .ry, avec .exe pour Windows)\n  --for SYSTÈME   pour un autre système : linux-x86_64, linux-arm64, macos-arm64,\n                  macos-x86_64 ou windows-x86_64 (télécharge son rythme)\n  Le programme est d'abord vérifié, et contient chaque fichier qu'il utilise.\n  Ses arguments sont tous pour args() et options(). À la racine d'un projet,\n  `rythme build` fait son programme. Construit pour macOS sur un autre\n  système, il peut demander `codesign --force -s - PROGRAMME` sur le Mac."
-        ),
+        ), t!(
+            "  Only the Rythme files (`use`) are inside. The files that the program reads\n  (read_file...) are not: give them with it. They are looked for in the current\n  folder, the one where the program is started.",
+            "  Seuls les fichiers Rythme (`use`) sont à l'intérieur. Les fichiers que le\n  programme lit (read_file...) n'y sont pas : donnez-les avec lui. Ils sont\n  cherchés dans le dossier actuel, celui où le programme est lancé."
+        )),
         "search" => t!(
             "  --format json   the packages found as JSON\n  --update        with a package index: download its newest copy first\n  Without words, every package (on a registry, the 100 newest).",
             "  --format json   les paquets trouvés en JSON\n  --update        avec un index des paquets : télécharger d'abord sa copie la plus récente\n  Sans mots, tous les paquets (sur un registre, les 100 plus récents)."
@@ -405,6 +418,11 @@ fn details(name: &str) -> String {
 
 fn find(name: &str) -> Option<&'static Command> {
     COMMANDS.iter().find(|c| c.name == name || c.aliases.contains(&name))
+}
+
+/// Is this word a command (`run`, `lancer`, `--version`...)?
+pub fn is_command(word: &str) -> bool {
+    find(word).is_some() || matches!(word, "--help" | "-h" | "--version" | "-V")
 }
 
 /// The usage of a command, as `rythme CMD --help` shows it.

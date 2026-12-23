@@ -3465,8 +3465,10 @@ const PROJECTS_EN: &str = r#"PROJECTS AND PACKAGES
                           #   tests/greeting_test.ry, README.md, .gitignore
   cd hello
   rythme run              # runs the program: `entry` of rythme.toml
+  rythme run -- a b       # the same, with the arguments a and b
   rythme test             # runs the files with tests of src/ and tests/
   rythme check            # checks every file; also `rythme fmt`, `rythme doc`
+  rythme build            # makes one program to give away
 
 rythme.toml describes the project:
 
@@ -3580,8 +3582,10 @@ const PROJECTS_FR: &str = r#"PROJETS ET PAQUETS
                           #   tests/salutation_test.ry, README.md, .gitignore
   cd bonjour
   rythme run              # lance le programme : `entry` de rythme.toml
+  rythme run -- a b       # pareil, avec les arguments a et b
   rythme test             # lance les fichiers avec des tests de src/ et tests/
   rythme check            # vérifie chaque fichier ; aussi `rythme fmt`, `rythme doc`
+  rythme build            # fait un programme à donner
 
 rythme.toml décrit le projet :
 
@@ -3687,6 +3691,7 @@ Commands
   :reset          forget everything      :lang fr       change the language (en, fr, es, de, pt, zh, it, ja)
   :learn          guided tour            :explain E003  explain an error
   :steps fib(4)   show the calculation step by step
+After a change in geometry.ry, type `use geometry` again: it is read again.
 The Tab key completes names."#;
 
 const REPL_FR: &str = r#"LE MODE INTERACTIF
@@ -3704,6 +3709,7 @@ Commandes
   :reset          tout oublier           :lang en       changer de langue (en, fr, es, de, pt, zh, it, ja)
   :learn          visite guidée          :explain E003  expliquer une erreur
   :etapes fib(4)  montrer le calcul étape par étape
+Après un changement dans geometrie.ry, retapez `use geometrie` : il est relu.
 La touche Tab complète les noms."#;
 
 const STEPS_EN: &str = r#"STEP BY STEP: rythme steps

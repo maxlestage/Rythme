@@ -218,6 +218,11 @@ pub fn run() -> i32 {
                         }
                         _ => {}
                     }
+                    if let Some(answer) = command_line(&driver, trimmed) {
+                        let _ = rl.add_history_entry(trimmed);
+                        crate::io::out_line(&answer);
+                        continue;
+                    }
                     // A line starting with `|>` or `.name` continues the previous code
                     // (a multi-line pipeline pasted line by line).
                     let continues =
@@ -262,6 +267,45 @@ pub fn run() -> i32 {
         let _ = rl.save_history(h);
     }
     0
+}
+
+/// `rythme hello.ry` typed here instead of in the terminal: what to type.
+fn command_line(driver: &Driver, line: &str) -> Option<String> {
+    let rest = line.strip_prefix("rythme")?;
+    let mut words = rest.split_whitespace();
+    let word = words.next();
+    // `rythme = 3` is code, and so is every use of a name `rythme`.
+    let typed = !rest.starts_with(|c: char| !c.is_whitespace())
+        && word.is_none_or(|w| w.starts_with(|c: char| c.is_alphanumeric() || "-_./~".contains(c)));
+    if !typed || driver.interp.globals.contains_key(&Sym::new("rythme")) {
+        return None;
+    }
+    let next = words.next();
+    let is_file = |f: &str| f.ends_with(".ry") || std::path::Path::new(&format!("{f}.ry")).is_file();
+    let here = match (word, next) {
+        (Some("run" | "lancer"), Some(f)) if is_file(f) => format!(":load {f}"),
+        (Some("help" | "aide"), Some(name)) => format!(":doc {name}"),
+        (Some("explain" | "expliquer"), Some(code)) => format!(":explain {code}"),
+        (Some("help" | "aide"), None) => ":help".to_string(),
+        (Some("learn" | "apprendre"), _) => ":learn".to_string(),
+        (Some(w), _) if crate::cli::is_command(w) => {
+            return Some(t!(
+                "you are already in Rythme: type :quit to go back to the terminal, then `{line}`",
+                "vous êtes déjà dans Rythme : tapez :quit pour revenir au terminal, puis `{line}`"
+            ))
+        }
+        (Some(f), _) if is_file(f) => format!(":load {f}"),
+        _ => {
+            return Some(t!(
+                "you are already in Rythme: type some code, or :quit to go back to the terminal",
+                "vous êtes déjà dans Rythme : tapez du code, ou :quit pour revenir au terminal"
+            ))
+        }
+    };
+    Some(t!(
+        "you are already in Rythme: type {here}, or :quit to go back to the terminal",
+        "vous êtes déjà dans Rythme : tapez {here}, ou :quit pour revenir au terminal"
+    ))
 }
 
 fn eval(driver: &mut Driver, code: &str) {

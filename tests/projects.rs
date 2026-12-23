@@ -557,3 +557,149 @@ fn rythme_toml_is_found_by_the_language_server() {
     let completion = out.split("Content-Length").find(|m| m.contains("\"id\":2")).unwrap_or("");
     assert!(completion.contains("\"label\":\"local/\"") && completion.contains("\"label\":\"p/\""), "{completion}");
 }
+
+/// The lines of the messages that start with `= help:`.
+fn helps(r: &Run) -> Vec<&str> {
+    r.stderr.lines().filter_map(|l| l.trim_start().strip_prefix("= help: ")).collect()
+}
+
+const APP_TOML: &str = "name = \"app\"\nversion = \"0.1.0\"\n";
+
+#[test]
+fn run_gives_arguments_to_the_program_of_the_project() {
+    let t = Temp::new("args");
+    t.write(&[("app/rythme.toml", APP_TOML), ("app/src/main.ry", "print(args())\n"), ("app/other.ry", "print(\"other\" args())\n")]);
+    let r = t.rythme("en", "app", &["run", "--", "remove", "A1", "--lang", "fr"]);
+    assert_eq!(r.stdout, "[\"remove\" \"A1\" \"--lang\" \"fr\"]\n", "{}", r.stderr);
+    assert_eq!(t.rythme("en", "app", &["run", "--seed", "1", "--"]).stdout, "[]\n");
+    let r = t.rythme("en", "app", &["run", "remove", "A1", "two words"]);
+    assert_eq!(r.code, 1);
+    assert!(r.stderr.starts_with("error[E017]: file `remove` not found\n"), "{}", r.stderr);
+    assert_eq!(helps(&r), ["to give arguments to the program of the project: `rythme run -- remove A1 \"two words\"`"]);
+    // A file stays a file, and a mistake in its name keeps its own help.
+    assert_eq!(t.rythme("en", "app", &["run", "other", "a"]).stdout, "other [\"a\"]\n");
+    assert_eq!(helps(&t.rythme("en", "app", &["run", "othr.ry"])), ["did you mean `./other.ry`?"]);
+    assert_eq!(helps(&t.rythme("en", "app", &["check", "remove"])), [""; 0]);
+    // Outside of a project, as before.
+    let r = t.rythme("en", "", &["run", "remove", "A1"]);
+    assert!(r.stderr.starts_with("error[E017]: file `remove` not found\n") && helps(&r).is_empty(), "{}", r.stderr);
+    assert!(t.rythme("en", "", &["run", "--", "a"]).stderr.contains("file `--` not found"));
+}
+
+#[test]
+fn a_missing_program_is_shown_in_rythme_toml() {
+    let t = Temp::new("entry");
+    let toml = format!("{APP_TOML}entry = \"src/app.ry\"\n");
+    t.write(&[("app/rythme.toml", &toml), ("app/src/main.ry", "print(1)\n"), ("app/src/calc.ry", "fn f(x) = x\n")]);
+    for args in [&["run"][..], &["build"], &["check"]] {
+        let r = t.rythme("en", "app", args);
+        assert_eq!(r.code, 1);
+        assert!(r.stderr.starts_with("error[E025]: file `src/app.ry` not found\n --> rythme.toml:3:1\n"), "{}", r.stderr);
+        assert_eq!(helps(&r), ["did you mean `entry = \"src/main.ry\"`?"]);
+    }
+    // `rythme check` still checks the other files.
+    assert_eq!(t.rythme("en", "app", &["check"]).stdout.lines().count(), 2);
+    t.write(&[("lib/rythme.toml", APP_TOML), ("lib/src/calc.ry", "fn f(x) = x\n")]);
+    let r = t.rythme("en", "lib", &["run"]);
+    assert_eq!(
+        helps(&r),
+        ["it is the program of the project: write this file, or name another one in rythme.toml, like `entry = \"src/calc.ry\"`"]
+    );
+    // Another file is not the program.
+    let r = t.rythme("en", "app", &["run", "src/clc.ry"]);
+    assert!(r.stderr.starts_with("error[E017]: file `src/clc.ry` not found\n"), "{}", r.stderr);
+}
+
+#[test]
+fn the_folder_of_a_project_says_how_to_run_it() {
+    let t = Temp::new("folder");
+    t.write(&[("app/rythme.toml", APP_TOML), ("app/src/main.ry", "print(1)\n"), ("plain/x.ry", "print(1)\n")]);
+    let expected = ["it is a project: `cd app`, then `rythme run` (or `rythme test`, `rythme build`)"];
+    assert_eq!(helps(&t.rythme("en", "", &["run", "app"])), expected);
+    assert_eq!(helps(&t.rythme("en", "", &["build", "app"])), expected);
+    let here = ["it is the project of the current folder: `rythme run` runs it, without a name"];
+    assert_eq!(helps(&t.rythme("en", "app", &["run", "."])), here);
+    assert_eq!(helps(&t.rythme("en", "", &["run", "plain"])), ["give a file inside it, like `plain/x.ry`"]);
+}
+
+#[test]
+fn check_shows_a_problem_of_a_used_file_once() {
+    let t = Temp::new("once");
+    let loader = "fn f(rows) = nope(rows)\n";
+    t.write(&[
+        ("app/rythme.toml", APP_TOML),
+        ("app/src/main.ry", "use io/loader\nprint(loader.f(1))\n"),
+        ("app/src/io/loader.ry", loader),
+        ("app/tests/a_test.ry", "use app/io/loader\ntest \"f\" = assert_eq(loader.f(1) 1)\n"),
+    ]);
+    let r = t.rythme("en", "app", &["check"]);
+    assert_eq!(r.code, 1);
+    assert_eq!(r.stderr.matches("error[E003]").count(), 1, "{}", r.stderr);
+    assert_eq!(
+        r.stdout,
+        "✗ src/main.ry: uses src/io/loader.ry, which has errors\n✗ src/io/loader.ry: 1 error(s)\n✗ tests/a_test.ry: uses src/io/loader.ry, which has errors\n"
+    );
+    // Alone, the file has the count of everything that is shown, as before.
+    let r = t.rythme("en", "app", &["check", "src/main.ry"]);
+    assert_eq!((r.stderr.matches("error[E003]").count(), r.stdout.as_str()), (1, "✗ src/main.ry: 1 error(s)\n"));
+    // Warnings too.
+    t.write(&[("app/src/io/loader.ry", "fn f(rows)\n  z = 1\n  rows\nend\n")]);
+    let r = t.rythme("en", "app", &["check"]);
+    ok(&r);
+    assert_eq!(r.stderr.matches("warning[W001]").count(), 1, "{}", r.stderr);
+    assert_eq!(
+        r.stdout,
+        "✓ src/main.ry: no problems found\n✓ src/io/loader.ry: no errors, 1 warning(s)\n✓ tests/a_test.ry: no problems found\n"
+    );
+    // The same mistake in two files is two problems.
+    t.write(&[("app/src/io/loader.ry", loader), ("app/src/main.ry", loader)]);
+    assert_eq!(t.rythme("en", "app", &["check"]).stderr.matches("error[E003]").count(), 2);
+}
+
+#[test]
+fn new_explains_a_folder_that_exists() {
+    let t = Temp::new("new-here");
+    t.write(&[("My Game/game.ry", "print(1)\n"), ("app/rythme.toml", APP_TOML)]);
+    let r = t.rythme("en", "My Game", &["new", "."]);
+    assert_eq!(r.code, 2);
+    assert!(r.stderr.starts_with("error[E025]: `rythme new` creates the folder of the project: give its name\n"), "{}", r.stderr);
+    assert_eq!(helps(&r)[0], "like `rythme new hello`");
+    // What it says to write makes a project.
+    let toml: Vec<&str> = r.stderr.lines().map(str::trim).filter(|l| l.contains(" = \"")).collect();
+    assert_eq!(toml, ["name = \"my_game\"", "version = \"0.1.0\"", "entry = \"game.ry\""]);
+    t.write(&[("My Game/rythme.toml", &toml.join("\n"))]);
+    assert_eq!(t.rythme("en", "My Game", &["run"]).stdout, "1\n");
+    let r = t.rythme("en", "app", &["new", "."]);
+    assert!(r.stderr.contains("this folder is already a project"), "{}", r.stderr);
+}
+
+#[test]
+fn a_package_missing_from_rythme_toml_is_named() {
+    let t = Temp::new("package-help");
+    let help = "if `mathlib` is a package, add it to [dependencies] of rythme.toml: `rythme add mathlib`";
+    t.write(&[("app/rythme.toml", APP_TOML), ("app/src/main.ry", "use mathlib/calc\n"), ("alone.ry", "use mathlib/calc\n")]);
+    assert_eq!(helps(&t.rythme("en", "app", &["run"])).last(), Some(&help));
+    // Outside of a project, for a folder that exists, or a name close to a package: not said.
+    assert!(!t.rythme("en", "", &["run", "alone.ry"]).stderr.contains("is a package"));
+    t.write(&[("app/src/mathlib/other.ry", "x = 1\n")]);
+    assert!(!t.rythme("en", "app", &["run"]).stderr.contains("is a package"));
+    t.write(&[("app/src/main.ry", "use ap/calc\n")]);
+    assert_eq!(helps(&t.rythme("en", "app", &["run"])).last(), Some(&"did you mean `use app/calc`?"));
+}
+
+#[test]
+fn git_ignores_the_built_program_but_not_a_folder_of_its_name() {
+    let t = Temp::new("ignore");
+    ok(&t.rythme("fr", "", &["new", "stock"]));
+    git(&t.path("stock"), &["init", "--quiet"]);
+    t.write(&[("stock/stock.exe", "x"), ("stock/stock", "x"), ("stock/src/stock", "x")]);
+    let untracked = |t: &Temp| git(&t.path("stock"), &["status", "--porcelain", "--untracked-files=all"]).replace("?? ", "");
+    let files = untracked(&t);
+    assert!(!files.lines().any(|f| f == "stock" || f == "stock.exe") && files.lines().any(|f| f == "src/stock"), "{files}");
+    std::fs::remove_file(t.path("stock/stock")).unwrap();
+    t.write(&[("stock/stock/data.csv", "a\n")]);
+    assert!(untracked(&t).lines().any(|f| f == "stock/data.csv"), "{}", untracked(&t));
+    // A project named `src` keeps its code.
+    ok(&t.rythme("en", "", &["new", "src"]));
+    assert!(!t.read("src/.gitignore").contains("/src"));
+}

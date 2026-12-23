@@ -301,7 +301,7 @@ fn every_command_has_a_help_in_every_language() {
             assert!(r.stdout.contains("--lang CODE"), "{cmd} {flag}:\n{}", r.stdout);
         }
     }
-    for cmd in ["version", "completions", "man", "upgrade", "search", "info", "add", "update", "publish", "build"] {
+    for cmd in ["version", "completions", "man", "upgrade", "search", "info", "add", "update", "publish", "build", "new"] {
         assert!(rythme(&[cmd, "--help"]).stdout.starts_with(&format!("rythme {cmd}")), "{cmd}");
     }
     let r = common::rythme_lang("fr", &["test", "--help"]);
@@ -414,4 +414,166 @@ fn version_upgrade_completions_and_manual_page() {
         assert!(r.stdout.contains(part), "{part}");
     }
     assert!(common::rythme_lang("fr", &["man"]).stdout.contains(".SH COMMANDES"));
+}
+
+#[test]
+fn lang_and_no_color_are_accepted_after_the_command() {
+    let first = |args: &[&str]| {
+        let r = rythme(args);
+        (r.stdout + &r.stderr).lines().next().unwrap_or_default().to_string()
+    };
+    assert_eq!(first(&["help", "start", "--lang", "fr"]), "RYTHME EN UNE MINUTE");
+    assert_eq!(first(&["help", "--lang=fr", "start"]), "RYTHME EN UNE MINUTE");
+    assert_eq!(first(&["help", "--lang", "fr"]), first(&["--lang", "fr", "help"]));
+    assert_eq!(first(&["explain", "--no-color", "E003", "--lang", "fr"]), "E003 — Nom inconnu");
+    assert_eq!(first(&["check", "nofile.ry", "--lang", "fr"]), "erreur[E017]: fichier `nofile.ry` introuvable");
+    assert_eq!(first(&["run", "--seed", "1", "--lang", "fr", "nofile.ry"]), "erreur[E017]: fichier `nofile.ry` introuvable");
+    assert_eq!(first(&["-e", "--lang", "fr", "nope"]), "erreur[E003]: nom inconnu `nope`");
+    assert!(first(&["help", "--lang", "xx"]).starts_with("unknown language `xx`: write `--lang` and one of en, fr"));
+    assert!(first(&["help", "--lang"]).starts_with("`--lang` needs a language"));
+    // The words of a program stay its own.
+    let dir = scratch("lang-after");
+    let file = dir.join("args.ry");
+    std::fs::write(&file, "print(args())\ntest \"its arguments\" = assert_eq(args() [\"--lang\" \"fr\"])\n").unwrap();
+    let file = file.to_str().unwrap();
+    assert_eq!(first(&[file, "--lang", "fr"]), "[\"--lang\" \"fr\"]");
+    assert_eq!(first(&["run", file, "--lang", "fr", "--no-color"]), "[\"--lang\" \"fr\" \"--no-color\"]");
+    assert_eq!(first(&["-e", "print(args())", "--lang", "fr"]), "[\"--lang\" \"fr\"]");
+    let r = rythme(&["test", file, "--", "--lang", "fr"]);
+    assert!(r.code == 0 && r.stdout.contains("1 passed, 0 failed"), "{}{}", r.stdout, r.stderr);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn init_leads_to_new_and_build_says_what_is_inside() {
+    let r = rythme(&["init"]);
+    assert_eq!((r.code, r.stderr.lines().nth(1)), (2, Some("did you mean `rythme new`?")));
+    assert_eq!(rythme(&["inof"]).stderr.lines().nth(1), Some("did you mean `rythme info`?"));
+    let r = rythme(&["build", "--help"]);
+    assert!(r.stdout.contains("\n  Only the Rythme files (`use`) are inside. The files that the program reads\n"), "{}", r.stdout);
+}
+
+/// The interactive mode in the folder `dir`: each step is a line to type, or
+/// a file to write first (`Err`). Gives everything it printed.
+fn session(dir: &std::path::Path, lang: &str, steps: &[Result<&str, (&str, &str)>]) -> String {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command, Stdio};
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rythme"))
+        .current_dir(dir)
+        .env("RYTHME_LANG", lang)
+        .env("NO_COLOR", "1")
+        .env("HOME", dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines().map(|l| l.unwrap());
+    let mut out = String::new();
+    for step in steps {
+        match step {
+            Err((file, text)) => std::fs::write(dir.join(file), text).unwrap(),
+            Ok(line) => {
+                // `:lang` answers on one line: what came before it was printed by the step.
+                input.write_all(format!("{line}\n:lang {lang}\n").as_bytes()).unwrap();
+                input.flush().unwrap();
+                for l in lines.by_ref().take_while(|l| !l.starts_with("Messages are now") && !l.starts_with("Les messages sont")) {
+                    out.push_str(&l);
+                    out.push('\n');
+                }
+            }
+        }
+    }
+    drop(input);
+    child.wait().unwrap();
+    out.split_once('\n').map(|(_, rest)| rest.to_string()).unwrap_or_default()
+}
+
+#[test]
+fn a_use_typed_again_reads_a_changed_file_again() {
+    let dir = scratch("use-again");
+    let out = session(
+        &dir,
+        "en",
+        &[
+            Err(("geo.ry", "fn area(w h) = w * h\n")),
+            Ok("use geo"),
+            Ok("geo.area(2 3)"),
+            Err(("geo.ry", "print(\"geo runs\")\nfn area(w h) = w * h * 100\nfn vol(x) = x\n")),
+            Ok("use geo"),
+            Ok("[geo.area(2 3) geo.vol(1)]"),
+            // Not changed: it does not run again.
+            Ok("use geo"),
+            // An error: the version before is kept.
+            Err(("geo.ry", "fn area(w h) = w *\n")),
+            Ok("use geo"),
+            Ok("geo.area(2 3)"),
+            Err(("geo.ry", "fn area(w h) = 7\n")),
+            Ok("use geo"),
+            Ok("geo.area(2 3)"),
+        ],
+    );
+    assert_eq!(out, "6\n(read again after a change: geo.ry)\ngeo runs\n[600 1]\n600\n(read again after a change: geo.ry)\n7\n");
+    // A file used by the file used, and another one that uses it too.
+    let out = session(
+        &dir,
+        "fr",
+        &[
+            Err(("base.ry", "fn k() = 1\n")),
+            Err(("a.ry", "use base\nfn f() = base.k()\n")),
+            Err(("b.ry", "use base\nfn f() = base.k() * 10\n")),
+            Ok("use a"),
+            Ok("use b"),
+            Err(("base.ry", "fn k() = 2\n")),
+            Ok("use a"),
+            Ok("[a.f() b.f()]"),
+            Err(("a.ry", "fn f() = 7\n")),
+            Ok("use a"),
+            Ok("use b"),
+            Ok("[a.f() b.f()]"),
+        ],
+    );
+    assert_eq!(out, "(relu après un changement : a.ry, base.ry)\n[2 20]\n(relu après un changement : a.ry)\n[7 20]\n");
+    // `:load` again replaces the only function of a file, without adding a definition to it.
+    let out = session(
+        &dir,
+        "en",
+        &[Err(("one.ry", "fn g(x) = 1\n")), Ok(":load one"), Err(("one.ry", "fn g(x) = 2\n")), Ok(":load one"), Ok("g(0)")],
+    );
+    assert_eq!(out, "one.ry loaded\none.ry loaded\n2\n");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn commands_of_the_terminal_typed_in_the_interactive_mode() {
+    let dir = scratch("already-in");
+    let out = session(
+        &dir,
+        "en",
+        &[
+            Ok("rythme hello.ry"),
+            Ok("rythme run hello.ry"),
+            Ok("rythme explain E003"),
+            Ok("rythme check hello.ry"),
+            Ok("rythme"),
+            // A name `rythme` is a name like another.
+            Ok("rythme = 3"),
+            Ok("rythme"),
+        ],
+    );
+    let lines: Vec<&str> = out.lines().map(|l| l.strip_prefix("you are already in Rythme: type ").unwrap_or(l)).collect();
+    let back = "or :quit to go back to the terminal";
+    let expected = [
+        format!(":load hello.ry, {back}"),
+        format!(":load hello.ry, {back}"),
+        format!(":explain E003, {back}"),
+        ":quit to go back to the terminal, then `rythme check hello.ry`".into(),
+        format!("some code, {back}"),
+        "3".into(),
+    ];
+    assert_eq!(lines, expected);
+    let out = session(&dir, "fr", &[Ok("rythme bonjour.ry")]);
+    assert_eq!(out, "vous êtes déjà dans Rythme : tapez :load bonjour.ry, ou :quit pour revenir au terminal\n");
+    let _ = std::fs::remove_dir_all(&dir);
 }

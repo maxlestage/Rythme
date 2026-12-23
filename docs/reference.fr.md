@@ -3356,7 +3356,8 @@ Chaque programme est **lu et vérifié en entier avant d'être exécuté** : par
 saisie du mode interactif. `rythme check fichier.ry` ne fait que cette étape,
 et n'exécute rien ; avec plusieurs fichiers (`rythme check a.ry b.ry`), il
 vérifie chacun d'eux, même après un fichier qui a des erreurs, et se termine
-avec le code 1 si l'un d'eux a une erreur.
+avec le code 1 si l'un d'eux a une erreur. Un problème d'un fichier que
+d'autres utilisent est montré une fois, et compté pour ce fichier.
 
 - Une erreur de syntaxe arrête la lecture à la première.
 - Ensuite, le vérificateur signale **tous** les problèmes qu'il trouve d'un
@@ -4890,8 +4891,9 @@ nomme des fichiers qu'il contient), ainsi qu'un fichier qui n'est pas du
 texte en UTF-8. Tout le reste est une commande inconnue, avec une
 suggestion.
 
-**Options.** `--lang` et `--no-color` doivent venir **avant** la commande ;
-tout ce qui suit le nom du fichier va au programme (pour `rythme test`, ce
+**Options.** `--lang` et `--no-color` se placent avant la commande ou après
+elle (`rythme help start --lang en`), mais avant le fichier d'un programme
+lancé : tout ce qui suit son nom va au programme (pour `rythme test`, ce
 qui vient après `--`). `--lang` accepte toute
 valeur qui commence par le code d'une langue, `en`, `fr`, `es`, `de`, `pt`,
 `zh`, `it` ou `ja` (`--lang es`, `--lang=en`, `--lang pt_BR`) ; une autre valeur, ou
@@ -5022,7 +5024,9 @@ Différences avec un fichier :
   fonction définie par la saisie précédente, lui ajoute une définition (un
   cas) ;
 - le vérificateur ne signale pas les cas oubliés des fonctions (W002) ;
-- les chemins de `use` et de `:load` partent du dossier actuel.
+- les chemins de `use` et de `:load` partent du dossier actuel ;
+- un `use` tapé à nouveau relit le fichier s'il a changé (ou un fichier qu'il
+  utilise) ; si la nouvelle version a une erreur, l'ancienne est gardée.
 
 Une saisie qui n'est pas finie (une parenthèse ouverte, un bloc sans `end`,
 un texte non fermé...) continue à la ligne suivante ; deux lignes vides de
@@ -5518,7 +5522,7 @@ fichier n'est donné :
 
 | Commande | Travaille sur |
 |----------|---------------|
-| `rythme run` | le programme, `entry` de `rythme.toml` |
+| `rythme run` | le programme, `entry` de `rythme.toml` ; `rythme run -- ARGS...` lui donne des arguments |
 | `rythme test` | chaque fichier de `src/` et de `tests/` (et de leurs dossiers) qui a des tests, l'un après l'autre, chacun avec son nom, puis un bilan, comme `rythme test DOSSIER` (`--filter`, `--seed`, `--watch` et `--` marchent de même) ; le programme quand aucun n'en a |
 | `rythme check` | le programme, puis chaque fichier de `src/` et de `tests/` |
 | `rythme fmt` | les dossiers `src/` et `tests/` (`rythme fmt --check` aussi) |
@@ -6240,7 +6244,11 @@ Bonjour, Ada !
   fichiers de `use` et, dans un projet (voir [7.7](#77-projets-et-paquets)),
   les fichiers de son `src/` et de ses paquets installés. `rythme build`
   sans fichier, à la racine d'un projet, construit son programme, au nom du
-  projet.
+  projet (le `.gitignore` de `rythme new` le laisse hors de git).
+- Les fichiers que le programme lit (`read_file("data/stock.csv")`...) ne
+  sont pas à l'intérieur : donnez-les avec lui. Comme avec `rythme run`, un
+  chemin relatif est cherché dans le dossier actuel, celui où le programme
+  est lancé, pas dans le dossier du programme.
 - Chaque mot donné au programme est le sien : `./salut --help` donne
   `["--help"]` à `args()`, et `options()` les lit comme après
   `rythme salut.ry`. Sa sortie, ses erreurs et son code de sortie sont ceux

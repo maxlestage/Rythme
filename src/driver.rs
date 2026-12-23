@@ -60,11 +60,18 @@ pub fn find_script(name: &str) -> Result<PathBuf, Box<Diagnostic>> {
         return Ok(path);
     }
     if path.is_dir() {
-        return Err(folder_error(&path).boxed());
+        let mut d = folder_error(&path);
+        if let Some(help) = crate::project::folder_help(&path) {
+            d.helps.insert(0, help);
+        }
+        return Err(d.boxed());
     }
     let with_ext = PathBuf::from(format!("{name}.ry"));
     if path.extension().is_none() && with_ext.is_file() {
         return Ok(with_ext);
+    }
+    if let Some(d) = crate::project::missing_entry(name) {
+        return Err(d);
     }
     let mut d = Diagnostic::error("E017", t!("file `{name}` not found", "fichier `{name}` introuvable"));
     let dir = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
@@ -78,6 +85,17 @@ pub fn find_script(name: &str) -> Result<PathBuf, Box<Diagnostic>> {
         d = d.note(t!("current folder: {}", "dossier actuel : {}", cwd.display()));
     }
     Err(d.boxed())
+}
+
+/// Finds the program to run with these arguments. In a project, a first word
+/// that names no file was probably an argument for its program: says how to give it.
+pub fn find_program(name: &str, args: &[String]) -> Result<PathBuf, Box<Diagnostic>> {
+    find_script(name).map_err(|mut d| {
+        if d.helps.is_empty() {
+            d.helps.extend(crate::project::arguments_help(name, args));
+        }
+        d
+    })
 }
 
 /// Reads a source file, explaining in the user's language why it cannot be read.
@@ -137,7 +155,14 @@ pub struct Module {
     pub unit: Option<u32>,
     /// Its path as shown in messages.
     pub file: Rc<str>,
+    /// The files that its own `use`s name, with or without a name.
+    uses: Vec<UnitKey>,
+    /// In the REPL, a fingerprint of its text, to see that the file has changed.
+    text: String,
 }
+
+/// Which problems were already shown: the file, the code, the place, the message.
+pub type Shown = HashSet<(Option<PathBuf>, &'static str, Option<u32>, String)>;
 
 /// The definitions of the top-level names of a program, by stored name: the
 /// file, the place in it, and how its names are stored.
@@ -174,6 +199,12 @@ pub struct Driver {
     /// When `Some`, each `use` found: the file that has it, the path written
     /// and the file it names, as canonical paths (for `rythme build`).
     pub used: Option<Vec<(PathBuf, String, PathBuf)>>,
+    /// With `shown`, the file and the severity of each problem reported while
+    /// loading (a problem of a used file is its own, not the program's).
+    pub found: Vec<(PathBuf, Severity)>,
+    /// When `Some`, a problem already in it is counted but not shown again
+    /// (`rythme check` of several files that use each other).
+    pub shown: Option<Shown>,
 }
 
 impl Default for Driver {
@@ -201,6 +232,8 @@ impl Driver {
             quiet: false,
             hide_warnings: false,
             used: None,
+            found: Vec::new(),
+            shown: None,
         }
     }
 
@@ -208,6 +241,13 @@ impl Driver {
         match d.severity {
             Severity::Error => self.errors += 1,
             Severity::Warning => self.warnings += 1,
+        }
+        if let Some(shown) = &mut self.shown {
+            let file = self.loading.last().map(|(p, _)| p.clone());
+            self.found.extend(file.iter().map(|p| (p.clone(), d.severity)));
+            if !shown.insert((file, d.code, d.span.map(|s| s.start), d.message.clone())) {
+                return;
+            }
         }
         if !self.quiet && !(self.hide_warnings && d.severity == Severity::Warning) {
             crate::diagnostic::show(d, self.color);
@@ -281,7 +321,64 @@ impl Driver {
             });
             crate::tasks::set_program(program);
         }
-        self.load_in(name, src, path, base, 0, false)
+        if !self.repl {
+            return self.load_in(name, src, path, base, 0, false);
+        }
+        // A `use` typed again may read changed files again: when they have
+        // errors, the session keeps what it had.
+        let before = (self.modules.clone(), self.executed.clone());
+        let m = self.load_in(name, src, path, base, 0, false);
+        if m.is_none() {
+            (self.modules, self.executed) = before;
+            return None;
+        }
+        let mut again: Vec<Rc<str>> = Vec::new();
+        for (key, old) in before.0 {
+            match self.modules.get(&key) {
+                Some(new) if Rc::ptr_eq(new, &old) => {}
+                Some(new) => again.push(new.file.clone()),
+                // Forgotten, and no longer used by the new version: other files may use it.
+                None => {
+                    if before.1.contains(&key) {
+                        self.executed.insert(key.clone());
+                    }
+                    self.modules.insert(key, old);
+                }
+            }
+        }
+        again.sort();
+        again.dedup();
+        if !again.is_empty() {
+            let files = again.iter().map(|f| crate::project::shown(Path::new(&**f))).collect::<Vec<_>>().join(", ");
+            out_line(&t!("(read again after a change: {files})", "(relu après un changement : {files})"));
+        }
+        m
+    }
+
+    /// In the REPL, `use geo` typed again after geo.ry (or a file it uses)
+    /// was edited: forgets the changed files, so that they are read again.
+    fn forget_changed(&mut self, key: &UnitKey) {
+        let mut changed = HashMap::new();
+        self.find_changed(key, &mut changed);
+        for (k, _) in changed.into_iter().filter(|(_, changed)| *changed) {
+            self.modules.remove(&k);
+            self.executed.remove(&k);
+        }
+    }
+
+    /// Has this loaded file changed since it was read, or a file it uses?
+    fn find_changed(&self, key: &UnitKey, seen: &mut HashMap<UnitKey, bool>) -> bool {
+        if let Some(known) = seen.get(key) {
+            return *known;
+        }
+        let Some(m) = self.modules.get(key) else { return false };
+        seen.insert(key.clone(), false);
+        let mut changed = std::fs::read_to_string(&key.0).map_or(true, |src| crate::project::fingerprint(&src) != m.text);
+        for k in &m.uses {
+            changed |= self.find_changed(k, seen);
+        }
+        seen.insert(key.clone(), changed);
+        changed
     }
 
     fn load_in(&mut self, name: &str, src: &str, path: Option<PathBuf>, base: &Path, ns: u32, used: bool) -> Option<Rc<Module>> {
@@ -295,6 +392,8 @@ impl Driver {
         let mut deps: Vec<(UnitKey, Span)> = Vec::new();
         let mut named: Vec<(Sym, UnitKey)> = if self.repl { self.repl_modules.clone() } else { Vec::new() };
         let mut named_at: HashMap<Sym, (PathBuf, Rc<str>)> = HashMap::new();
+        let mut uses: Vec<UnitKey> = Vec::new();
+        let typed = self.repl && self.loading.is_empty();
         let mut ok = true;
         for item in &items {
             let Item::Use(u) = item else { continue };
@@ -316,6 +415,10 @@ impl Driver {
                 continue;
             }
             let Some((n, nspan)) = u.name else {
+                if typed {
+                    self.forget_changed(&(dep.clone(), ns));
+                }
+                uses.push((dep.clone(), ns));
                 match self.load_unit(&dep_path, ns, true) {
                     Some(_) => deps.push(((dep, ns), u.span)),
                     None => ok = false,
@@ -333,6 +436,10 @@ impl Driver {
             named_at.insert(n, (dep.clone(), shown));
             let next = self.namespaces.len() as u32 + 1;
             let dep_ns = *self.namespaces.entry(dep.clone()).or_insert(next);
+            if typed {
+                self.forget_changed(&(dep.clone(), dep_ns));
+            }
+            uses.push((dep.clone(), dep_ns));
             match self.load_unit(&dep_path, dep_ns, true) {
                 Some(_) => {
                     named.retain(|(m, _)| *m != n);
@@ -346,6 +453,10 @@ impl Driver {
         }
         let names: HashSet<Sym> = named.iter().map(|(n, _)| *n).collect();
         crate::modules::qualify(&mut items, &names);
+        if !typed {
+            // A file read again replaces its function: it does not add a definition to it.
+            self.last_repl_fn = None;
+        }
         let repl_fn = if self.repl { self.merge_repl_definitions(&mut items) } else { None };
         let mut know = Knowledge::from_interp(&self.interp);
         // What the files used with a name know: only built-ins (a copy, made
@@ -412,7 +523,8 @@ impl Driver {
             self.units
         });
         let deps = deps.into_iter().map(|(k, _)| k).collect();
-        Some(Rc::new(Module { path, items, deps, named, ns, unit, file: Rc::from(name) }))
+        let text = if self.repl { crate::project::fingerprint(src) } else { String::new() };
+        Some(Rc::new(Module { path, items, deps, named, ns, unit, file: Rc::from(name), uses, text }))
     }
 
     /// In the REPL, a lone `fn` with the same name and number of parameters as
@@ -697,6 +809,9 @@ pub fn find_use(u: &Use, base: &Path) -> Result<PathBuf, Box<Diagnostic>> {
         "the path is relative to the folder of the file that contains `use`",
         "le chemin est relatif au dossier du fichier qui contient `use`"
     ));
+    if let Some(help) = crate::project::package_help(p, base) {
+        d = d.help(help);
+    }
     match crate::project::use_hint(p, base) {
         Some(Ok(help)) => d = d.help(help),
         Some(Err(note)) => d = d.note(note),
