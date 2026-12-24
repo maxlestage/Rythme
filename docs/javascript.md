@@ -161,7 +161,7 @@ function added for this audit; *absent* says why there is none on purpose.
 
 | JavaScript | Rythme |
 |---|---|
-| `new Date()`, `Date.now()` | `now()` (a record `{year, month, day, hour, ...}`), `time()` (seconds) |
+| `new Date()`, `Date.now()` | `now()` (a record `{year month day hour ...}`), `time()` (seconds) |
 | `d.getFullYear()`, `getMonth()`, `getDate()`, `getHours()` | `d.year`, `d.month` (1 to 12), `d.day`, `d.hour` |
 | `d.getDay()` | `day_of_week(d)` |
 | `new Date("2024-02-29")`, `Date.parse` | `parse_date("2024-02-29")`: a `Result` |

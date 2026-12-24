@@ -30,19 +30,21 @@ fn big_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
         .unwrap()
 }
 
-fn silent() -> Options {
-    Options { show: false, limit: 50_000_000, ..Options::default() }
+/// `max_steps`: what comes after them is run in another way (loops, functions
+/// that change names), which must give the same results.
+fn silent(max_steps: usize) -> Options {
+    Options { show: false, limit: 50_000_000, max_steps, ..Options::default() }
 }
 
-/// What a program prints when it runs (`stepped`: with the stepper), with
-/// the first line of each error message.
-fn outcome(path: &Path, stepped: bool) -> String {
+/// What a program prints when it runs (`stepped`: with the stepper, and this
+/// `max_steps`), with the first line of each error message.
+fn outcome(path: &Path, stepped: Option<usize>) -> String {
     io::capture();
     let mut driver = Driver::new();
     driver.color = false;
     if let Some(m) = driver.load_file(path) {
-        if stepped {
-            let _ = steps::run_module(&mut driver, &m, silent(), None);
+        if let Some(max) = stepped {
+            let _ = steps::run_module(&mut driver, &m, silent(max), None);
         } else {
             let _ = driver.execute(&m, Mode::Run);
         }
@@ -89,8 +91,10 @@ fn the_stepper_gives_the_results_of_the_interpreter_on_every_example() {
         files.sort();
         assert!(files.len() >= 15);
         for path in files {
-            let real = outcome(&path, false);
-            assert_eq!(outcome(&path, true), real, "{}", path.display());
+            let real = outcome(&path, None);
+            for max in [200, 3] {
+                assert_eq!(outcome(&path, Some(max)), real, "{}, {max} steps", path.display());
+            }
             let expected = path.with_extension("out");
             if expected.is_file() {
                 assert_eq!(real, std::fs::read_to_string(expected).unwrap().replace("\r\n", "\n"), "{}", path.display());
@@ -108,10 +112,10 @@ fn the_stepper_gives_the_results_of_the_interpreter_on_the_exercise_solutions() 
         assert!(files.len() >= 60);
         for path in files {
             // The program itself.
-            assert_eq!(outcome(&path, true), outcome(&path, false), "{}", path.display());
+            assert_eq!(outcome(&path, Some(200)), outcome(&path, None), "{}", path.display());
             // Its tests, one by one.
             let mut results = Vec::new();
-            for stepped in [false, true] {
+            for stepped in [None, Some(200), Some(3)] {
                 io::capture();
                 let mut driver = Driver::new();
                 driver.color = false;
@@ -121,7 +125,10 @@ fn the_stepper_gives_the_results_of_the_interpreter_on_the_exercise_solutions() 
                 assert!(!tests.is_empty(), "{}", path.display());
                 let mut got = Vec::new();
                 for test in &tests {
-                    let r = if stepped { steps::eval_test(&mut driver.interp, test, silent()) } else { driver.interp.eval_test(test) };
+                    let r = match stepped {
+                        Some(max) => steps::eval_test(&mut driver.interp, test, silent(max)),
+                        None => driver.interp.eval_test(test),
+                    };
                     got.push(match r {
                         Ok(v) => format!("{}: {}", test.name, v.repr()),
                         Err(d) => format!("{}: error {}", test.name, d.message),
@@ -131,6 +138,7 @@ fn the_stepper_gives_the_results_of_the_interpreter_on_the_exercise_solutions() 
                 results.push(got);
             }
             assert_eq!(results[1], results[0], "{}", path.display());
+            assert_eq!(results[2], results[0], "{}, 3 steps", path.display());
         }
     });
 }
@@ -171,7 +179,10 @@ fn the_stepper_gives_the_results_of_the_interpreter_on_the_samples_of_the_manual
             for (line, code) in manual_samples(&text) {
                 let path = dir.join(format!("sample-{line}.ry"));
                 std::fs::write(&path, &code).unwrap();
-                assert_eq!(outcome(&path, true), outcome(&path, false), "{manual}, line {line}:\n{code}");
+                let real = outcome(&path, None);
+                for max in [200, 3] {
+                    assert_eq!(outcome(&path, Some(max)), real, "{manual}, line {line}, {max} steps:\n{code}");
+                }
                 count += 1;
             }
         }
@@ -444,4 +455,97 @@ fn an_expression_sees_the_names_as_the_program_makes_them() {
     assert_eq!(r.code, 0, "{}", r.stderr);
     assert!(r.stdout.contains("double(6)") && r.stdout.trim_end().ends_with("12"), "{}", r.stdout);
     assert!(!r.stdout.contains("adding"), "{}", r.stdout);
+}
+
+/// What `rythme steps` shows of a program.
+fn steps_of(name: &str, code: &str, options: &[&str]) -> String {
+    let path = program(name, code);
+    let r = rythme(&[&["steps", path.to_str().unwrap()], options].concat());
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    r.stdout
+}
+
+#[test]
+fn the_turns_of_a_loop_are_shown() {
+    let code =
+        "total = 0\nfor x in [1 2 3] do\n  if x > 1 then\n    total += x\n  end\nend\nprint(total)\ntotal = total * 2\nprint(total)\n";
+    assert_eq!(
+        steps_of("turns", code, &[]),
+        "total = 0\n\n\
+for x in [1 2 3] do\n  if x > 1 then\n    total += x\n  end\nend\n  • x = 1\n  • x = 2\n    → total = 2\n  • x = 3\n    → total = 5\n  → ()\n\n\
+print(total)\n  → print(5)\n5\n  → ()\n\n\
+total = total * 2\n  → 5 * 2\n  → 10\n\n\
+print(total)\n  → print(10)\n10\n  → ()\n"
+    );
+    // `while`: its condition at each turn. The steps of the calls, too.
+    let code = "fn half(n) = n // 2\nn = 5\nwhile n > 1 do n = half(n)\n";
+    assert_eq!(
+        steps_of("while", code, &[]),
+        "n = 5\n\nwhile n > 1 do n = half(n)\n  • 5 > 1 → true\n    → n = half(5)\n    → n = 2\n  • 2 > 1 → true\n    → n = half(2)\n    → n = 1\n  • 1 > 1 → false\n  → ()\n"
+    );
+    // Loops in loops, patterns, what the program prints.
+    let code = "for [i row] in enumerate([[1 2] []]) do\n  for x in row do print(i x)\nend\n";
+    assert_eq!(
+        steps_of("nested", code, &[]),
+        "for [i row] in enumerate([[1 2] []]) do\n  for x in row do print(i x)\nend\n  → for [i row] in enumerate([[1 2] []])\n  → for [i row] in [[0 [1 2]] [1 []]]\n  • i = 0  row = [1 2]\n    • x = 1\n      → print(0 1)\n0 1\n    • x = 2\n      → print(0 2)\n0 2\n  • i = 1  row = []\n  → ()\n"
+    );
+}
+
+#[test]
+fn functions_that_loop_or_return_are_followed_line_by_line() {
+    let code = r#"fn first_big(xs limit)
+  for [i x] in [[0 xs[0]] [1 xs[1]]] do
+    if x > limit then return i
+  end
+  -1
+end
+fn sum_to(n)
+  t = 0
+  for i in 1..n do t += i
+  t
+end
+first_big([1 5] 4)
+print(sum_to(2) + 1)
+"#;
+    assert_eq!(
+        steps_of("functions", code, &[]),
+        "first_big([1 5] 4)\n  • i = 0  x = 1\n  • i = 1  x = 5\n    → return 1\n  → 1\n\n\
+print(sum_to(2) + 1)\n  • sum_to(2)\n    → t = 0\n    • i = 1\n      → t = 1\n    • i = 2\n      → t = 3\n  → print(3 + 1)\n  → print(4)\n4\n  → ()\n"
+    );
+}
+
+#[test]
+fn the_turns_that_are_not_shown_are_counted() {
+    let code = "n = 0\nfor i in 1..100 do n += i\nwhile n > 5000 do\n  for k in 1..3 do n -= 1\nend\nprint(n)\n";
+    let out = steps_of("counted", code, &["--max", "4"]);
+    assert!(
+        out.contains("  • i = 2\n    → n = 3\n  ... (98 more turns, not shown: 4 steps are shown at most, change it with --max)\n  → ()\n"),
+        "{out}"
+    );
+    assert!(out.contains("    • k = 2\n    ... (1 more turn, not shown:") && out.contains("  ... (16 more turns, not shown:"), "{out}");
+    assert!(out.ends_with("print(n)\n  → print(4999)\n4999\n  → ()\n"), "{out}");
+    let out = steps_of("list", "for x in map([1 2] fn(x) = x) do print(x)\n", &["--max", "1"]);
+    assert_eq!(out.matches("...").count(), 1, "{out}");
+    let path = program("endless", "n = 0\nwhile n >= 0 do n += 1\n");
+    let r = rythme(&["steps", path.to_str().unwrap(), "--max", "2"]);
+    assert_eq!(r.code, 1);
+    assert!(r.stderr.contains("stopped after") && r.stderr.contains("its body must change what the condition reads"), "{}", r.stderr);
+}
+
+/// Loops, `if` and `+=` inside a function shown as code are written as in the file.
+#[test]
+fn code_is_written_as_in_the_file() {
+    let code = "fn apply(f) = f(2)\nn = 0\napply(fn(k)\n  t = 0\n  for i in 1..k do\n    if i > 1 then t += i\n    if t > 9 then\n      return 0\n    else if t > 8 then\n      t -= 1\n    else\n      t *= 1\n    end\n  end\n  while t > 5 do t -= 1\n  t\nend)\n";
+    let out = steps_of("written", code, &[]);
+    let shown = out.split("\n\n").nth(1).unwrap().split("\n  →").next().unwrap();
+    assert_eq!(shown, code.split_once("n = 0\n").unwrap().1.trim_end(), "{out}");
+    assert!(out.ends_with("  → 2\n"), "{out}");
+    for code in [
+        "map([1 2] fn(x) = do\n  s = x\n  s + 1\nend)",
+        "map([1 2] fn(double)\n  s = double\n  double + s\nend)",
+        "map([1 2] fn(x)\n  while x > 1 do\n    x -= 1\n  end\nend)",
+    ] {
+        let out = steps_of("written", code, &[]);
+        assert_eq!(out.split("\n  →").next(), Some(code), "{out}");
+    }
 }

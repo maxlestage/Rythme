@@ -29,7 +29,7 @@ mod lost;
 mod needs;
 mod reach;
 
-pub use assign::{changed_values, code_changes, fn_changes, gives_values};
+pub use assign::{changed_values, code_changes, gives_values};
 pub use lost::main_never_called;
 
 /// The names, in the `name = value` written inside functions, blocks and
@@ -1137,6 +1137,11 @@ impl<'a> Checker<'a> {
     /// `if ready then "go"`: without an `else`, an `if` is only for what it
     /// does. A branch that only computes a value was meant to give it.
     fn value_without_else(&mut self, branch: &Expr, whole: Span) {
+        // (`unless`, removed in Rythme 3.0, already has its error.)
+        let word = |f: &crate::source::SourceFile| f.text.get(whole.start as usize..).is_some_and(|code| code.starts_with("unless"));
+        if crate::source::get(whole.file).is_some_and(|f| word(&f)) {
+            return;
+        }
         let mut last = branch;
         while let ExprKind::Block(stmts) = &last.kind {
             let Some(Stmt::Expr(e)) = stmts.last() else { return };
@@ -1291,8 +1296,8 @@ impl<'a> Checker<'a> {
                         .secondary(*prev, t!("first here", "une première fois ici"))
                         .help(crate::mistakes::repeated_type(*s).unwrap_or_else(|| {
                             t!(
-                                "use two different names, then compare them with `==` in a condition: `[a, b] if a == b -> ...`",
-                                "utilisez deux noms différents, puis comparez-les avec `==` dans une condition : `[a, b] if a == b -> ...`"
+                                "use two different names, then compare them with `==` in a condition: `[a b] if a == b -> ...`",
+                                "utilisez deux noms différents, puis comparez-les avec `==` dans une condition : `[a b] if a == b -> ...`"
                             )
                         })),
                 );
@@ -2175,7 +2180,7 @@ impl<'a> Checker<'a> {
                 // The body may not run at all.
                 let before = self.ways();
                 self.scopes.push(Vec::new());
-                self.loop_body(body);
+                self.loop_body(body, None);
                 self.pop_scope();
                 let after = self.set_ways(before);
                 self.join_ways(after);
@@ -2833,7 +2838,7 @@ impl<'a> Checker<'a> {
     }
 
     /// `for x in xs do ... end`, checked as `each(xs fn(x) ... end)`, with
-    /// the messages of `for` (the same as when it runs, see `builtins::FOR`).
+    /// the messages of `for` (the same as when it runs, see `builtins::for_items`).
     /// `for names in list do body end`: the body runs in the function the
     /// loop is in (its `?` and its `return` leave that function), with the
     /// names of the loop for each element.
@@ -2888,7 +2893,7 @@ impl<'a> Checker<'a> {
                 self.declare_local(s, sp, false, t);
             }
         }
-        self.loop_body(&clause.body);
+        self.loop_body(&clause.body, Some((def.arity, wanted.map_or(def.arity == 2, |n| n == 2))));
         self.pop_scope();
         let after = self.set_ways(before);
         self.join_ways(after);
@@ -2901,7 +2906,8 @@ impl<'a> Checker<'a> {
 
     /// The body of a loop, whose value nothing uses: its last line must do
     /// something too (`for x in xs do push(ys x)` loses each list).
-    fn loop_body(&mut self, body: &Expr) {
+    /// `names`, for a `for`: how many it has, and whether it goes through a dict.
+    fn loop_body(&mut self, body: &Expr, names: Option<(usize, bool)>) {
         let last = match &body.kind {
             ExprKind::Block(stmts) => {
                 self.stmts(stmts);
@@ -2913,8 +2919,33 @@ impl<'a> Checker<'a> {
                 body
             }
         };
-        if !matches!(last.kind, ExprKind::Unit) {
-            self.lost_value(last);
+        if matches!(last.kind, ExprKind::Unit) {
+            return;
+        }
+        self.lost_value(last);
+        let given = given_last(last);
+        let own = |s: Sym| names.is_some() && self.scopes.last().is_some_and(|names| names.iter().any(|l| l.sym == s));
+        // (`push(ys x)`, whose `ys` is not a name of the loop, was meant to change it.)
+        let changes = changed_name(given).is_some_and(|(s, _)| !own(s));
+        let within = |a: Span, b: Span| a.file == b.file && b.start <= a.start && a.end <= b.end;
+        let lost = |d: &Diagnostic| {
+            (d.code == "E024" || d.code == "W008" && !changes) && d.span.is_some_and(|s| within(s, last.span) && within(given.span, s))
+        };
+        let Some(i) = self.diags.iter().position(lost) else { return };
+        if let Some(h) = crate::hints::loop_as_value(body.span, last, given.span, names) {
+            // (`total + x`, whose `total` is not a name of the loop: maybe `total += x`.)
+            let adds =
+                matches!(&given.kind, ExprKind::Binary(BinOp::Add | BinOp::Sub, l, ..) if matches!(l.kind, ExprKind::Var(s) if !own(s)));
+            let d = &mut self.diags[i];
+            d.helps.truncate(if adds && names.is_some() { d.helps.len().saturating_sub(1) } else { 0 });
+            d.helps.push(h);
+            d.fixes.clear();
+            // (An `if` without `else` is right in this help.)
+            self.diags.retain(|d| d.code != "E019" || d.span != Some(given.span));
+        } else if matches!(&last.kind, ExprKind::Binary(_, l, ..) if matches!(l.kind, ExprKind::Var(s) if own(s))) {
+            // (The next turn gives its name another value: `x += 1` would be lost too.)
+            let d = &mut self.diags[i];
+            d.helps.drain(..d.helps.len().saturating_sub(1));
         }
     }
 
@@ -3348,8 +3379,8 @@ impl<'a> Checker<'a> {
             }
         }
         self.diags.push(d.note(t!(
-            "`value.{shown}(...)` calls `{shown}(value, ...)`, or the field `{shown}` of a record",
-            "`valeur.{shown}(...)` appelle `{shown}(valeur, ...)`, ou le champ `{shown}` d'un enregistrement"
+            "`value.{shown}(...)` calls `{shown}(value ...)`, or the field `{shown}` of a record",
+            "`valeur.{shown}(...)` appelle `{shown}(valeur ...)`, ou le champ `{shown}` d'un enregistrement"
         )));
     }
 
@@ -4862,7 +4893,7 @@ fn callees_first(items: &[Item]) -> Vec<Rc<FnDef>> {
 }
 
 /// Calls `f` on each expression directly inside `e`, guards included.
-fn each_inner<'e>(e: &'e Expr, f: &mut dyn FnMut(&'e Expr)) {
+pub(crate) fn each_inner<'e>(e: &'e Expr, f: &mut dyn FnMut(&'e Expr)) {
     let clauses = |def: &'e FnDef, f: &mut dyn FnMut(&'e Expr)| {
         for c in &def.clauses {
             if let Some(g) = &c.guard {
@@ -5076,6 +5107,21 @@ fn is_path(e: &Expr) -> bool {
     }
 }
 
+/// The value that a line gives last: what the last line of a loop computes,
+/// or the branch of an `if` without `else`.
+fn given_last(e: &Expr) -> &Expr {
+    match &e.kind {
+        ExprKind::For(_, body) | ExprKind::While(_, body) => given_last(body),
+        ExprKind::Lambda(def) => given_last(&def.clauses[0].body),
+        ExprKind::If(_, a, b) if matches!(b.kind, ExprKind::Unit) => given_last(a),
+        ExprKind::Block(stmts) => match stmts.last() {
+            Some(Stmt::Expr(x)) => given_last(x),
+            _ => e,
+        },
+        _ => e,
+    }
+}
+
 /// How to keep, after a block, a name given in it.
 fn first_value_help(s: Sym) -> String {
     t!(
@@ -5154,8 +5200,8 @@ fn unused_value(e: &Expr) -> Diagnostic {
         ))
     } else {
         d.help(t!(
-            "to keep the value, give it a name: `result = ...`; to show it: `print(...)`.\nValues never change: `x + 1` does not change `x`.",
-            "pour garder la valeur, donnez-lui un nom : `resultat = ...` ; pour l'afficher : `print(...)`.\nLes valeurs ne changent jamais : `x + 1` ne modifie pas `x`."
+            "to keep the value, give it a name: `result = ...`; to show it: `print(...)`.\nAlone on its line, `x + 1` computes a result that nothing keeps.",
+            "pour garder la valeur, donnez-lui un nom : `resultat = ...` ; pour l'afficher : `print(...)`.\nSeul sur sa ligne, `x + 1` calcule un résultat que rien ne garde."
         ))
     }
 }

@@ -61,7 +61,7 @@ see `rythme help`"#,
         ("\"{text}\" is not a valid date: {why}", "\"{text}\" は有効な日付ではない：{why}"),
         ("`{f}` needs a valid date: {why}", "`{f}` には有効な日付が必要：{why}"),
         ("not a valid date", "有効な日付ではない"),
-        ("a date is a record like `{{year: 2024, month: 2, day: 29}}`, with `hour`, `minute`, `second` and `offset` (minutes ahead of UTC) if needed", "日付は `{{year: 2024, month: 2, day: 29}}` のようなレコードで、必要なら `hour`、`minute`、`second`、`offset`（UTC より進んでいる分数）を加える"),
+        ("a date is a record like `{{year: 2024 month: 2 day: 29}}`, with `hour`, `minute`, `second` and `offset` (minutes ahead of UTC) if needed", "日付は `{{year: 2024 month: 2 day: 29}}` のようなレコードで、必要なら `hour`、`minute`、`second`、`offset`（UTC より進んでいる分数）を加える"),
         ("`{f}` gives a date outside of the years 1 to 9999", "`{f}` の結果が 1〜9999 年の範囲外の日付になる"),
         ("the month must go from 1 to 12, not {m}", "月は 1 から 12 までで、{m} は範囲外"),
         ("the clock of the system gives a date outside of the years 1 to 9999", "システムの時計が 1〜9999 年の範囲外の日付を返している"),
@@ -69,7 +69,7 @@ see `rythme help`"#,
         ("`{f}`: {} cannot be a key of a dict, nor an element of a set", "`{f}`：{} は辞書のキーにも集合の要素にもできない"),
         ("it holds {}", "{} を含んでいる"),
         ("keys and elements must be values that can be compared: anything but functions and `nan`", "キーと要素は比較できる値でなければならない：関数と `nan` 以外なら何でもよい"),
-        ("`{f}` needs a list of [key, value] pairs, but it contains {}", "`{f}` には [キー, 値] のペアのリストが必要だが、{} が含まれている"),
+        ("`{f}` needs a list of [key value] pairs, but it contains {}", "`{f}` には [キー 値] のペアのリストが必要だが、{} が含まれている"),
         ("each pair is a list of two elements, like `dict([[\"Ada\" 36] [\"Alan\" 41]])`", "各ペアは 2 つの要素のリスト。例：`dict([[\"Ada\" 36] [\"Alan\" 41]])`"),
         // src/builtins/numbers.rs
         ("`acosh` needs a number of 1 or more, not {x}", "`acosh` には 1 以上の数が必要（{x} は不可）"),
@@ -81,7 +81,7 @@ see `rythme help`"#,
         ("generators can be put inside each other {MAX_DEPTH} times at most", "ジェネレーターの入れ子は最大 {MAX_DEPTH} 段まで"),
         ("its field `{what}` is missing or wrong", "フィールド `{what}` がないか、間違っている"),
         ("`{f}` takes no argument, or two: the smallest and the largest value, like `{f}(0 10)`", "`{f}` は引数を取らないか、2 つ（最小値と最大値）取る。例：`{f}(0 10)`"),
-        ("{f}({}, {}): the minimum is larger than the maximum", "{f}({}, {})：最小値が最大値より大きい"),
+        ("{f}({} {}): the minimum is larger than the maximum", "{f}({} {})：最小値が最大値より大きい"),
         ("`floats` needs finite numbers, not {} and {}", "`floats` には有限の数値が必要（{} と {} は不可）"),
         ("`{f}` needs a length from 0 to {MAX_LENGTH}, not {n}", "`{f}` の長さは 0 から {MAX_LENGTH} までで、{n} は範囲外"),
         ("`one_of` needs at least one value to choose from", "`one_of` には選ぶ値が少なくとも 1 つ必要"),
@@ -254,14 +254,14 @@ their opposites \D, \W, \S, \B, \n, \t, and `\` before a sign for the sign itsel
         ("a dict or a set", "辞書か集合"),
         ("a dict", "辞書"),
         ("a set", "集合"),
-        ("a list of [key, value] pairs (or a record)", "[キー, 値] のペアのリスト（またはレコード）"),
+        ("a list of [key value] pairs (or a record)", "[キー 値] のペアのリスト（またはレコード）"),
         ("a list (or several values)", "リスト（または複数の値）"),
         ("a number or a text", "数値かテキスト"),
         ("a list, a set, an Option or a Result", "リスト、集合、Option、Result のいずれか"),
         ("an Option or a Result", "Option か Result"),
         ("an Option", "Option"),
         ("a Result", "Result"),
-        ("a date (a record {{year, month, day}})", "日付（レコード {{year, month, day}}）"),
+        ("a date (a record {{year month day}})", "日付（レコード {{year month day}}）"),
         ("a generator (like `ints()`)", "ジェネレーター（`ints()` など）"),
         ("a text or a function", "テキストか関数"),
         ("`{f}` expects {expected} as argument {pos}, but got {got}", "`{f}` の第 {pos} 引数には{expected}が必要だが、{got} を受け取った"),
@@ -387,9 +387,9 @@ turn the keys into texts first, or write `entries(dict)`"#,
         ),
         (
             r#"JSON only holds numbers, texts, true and false, lists, records and null (`None`):
-turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
+turn your value into a record first, like {{kind: "Circle" radius: r}}"#,
             r#"JSON に入るのは数値、テキスト、true と false、リスト、レコード、null（`None`）だけ：
-先に値をレコードに変える。例：{{kind: "Circle", radius: r}}"#,
+先に値をレコードに変える。例：{{kind: "Circle" radius: r}}"#,
         ),
         ("`sum` needs a list of numbers, but it contains {}", "`sum` には数値のリストが必要だが、{} が含まれている"),
         ("`product` needs a list of numbers, but it contains {}", "`product` には数値のリストが必要だが、{} が含まれている"),
@@ -397,7 +397,7 @@ turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
         ("the result of `windows` would be too large", "`windows` の結果が大きくなりすぎる"),
         ("the function `key` must give values of the same kind for every element: all numbers, or all texts...", "関数 `key` はどの要素にも同じ種類の値を返さなければならない：すべて数値、すべてテキストなど"),
         ("`flatten` needs a list of lists, but it contains {}", "`flatten` にはリストのリストが必要だが、{} が含まれている"),
-        ("`from_entries` needs a list of [name, value] pairs, but it contains {}", "`from_entries` には [名前, 値] のペアのリストが必要だが、{} が含まれている"),
+        ("`from_entries` needs a list of [name value] pairs, but it contains {}", "`from_entries` には [名前 値] のペアのリストが必要だが、{} が含まれている"),
         ("each pair is a list of two elements whose name is a text, like [\"age\" 36]", "各ペアは名前がテキストである 2 要素のリスト。例：[\"age\" 36]"),
         ("`unwrap` found `None`: there is no value", "`unwrap` が `None` を見つけた：値がない"),
         ("handle the missing value with `match`, or give a default: `unwrap_or(x default)`", "値がない場合を `match` で扱うか、デフォルト値を与える：`unwrap_or(x default)`"),
@@ -601,7 +601,7 @@ nothing in this one can"#,
         ("`{name}` is never used", "`{name}` が一度も使われていない"),
         ("`{s}` appears twice in this pattern", "`{s}` がこのパターンに 2 回出てくる"),
         ("first here", "最初はここ"),
-        ("use two different names, then compare them with `==` in a condition: `[a, b] if a == b -> ...`", "2 つの別の名前を使い、条件の中で `==` で比較する：`[a, b] if a == b -> ...`"),
+        ("use two different names, then compare them with `==` in a condition: `[a b] if a == b -> ...`", "2 つの別の名前を使い、条件の中で `==` で比較する：`[a b] if a == b -> ...`"),
         ("`{s}` is used before being defined", "`{s}` が定義より前に使われている"),
         ("used here", "ここで使用"),
         ("defined later, here", "後のここで定義"),
@@ -681,7 +681,7 @@ like `assert_eq(parse_int("3") Ok(3))`"#,
         ("`{name}` is {}", "`{name}` は {}"),
         ("to read the field, write it without parentheses: `.{name}`", "フィールドを読むには括弧なしで書く：`.{name}`"),
         ("there is no function named `{shown}`", "`{shown}` という名前の関数はない"),
-        ("`value.{shown}(...)` calls `{shown}(value, ...)`, or the field `{shown}` of a record", "`value.{shown}(...)` は `{shown}(value, ...)` かレコードのフィールド `{shown}` を呼び出す"),
+        ("`value.{shown}(...)` calls `{shown}(value ...)`, or the field `{shown}` of a record", "`value.{shown}(...)` は `{shown}(value ...)` かレコードのフィールド `{shown}` を呼び出す"),
         ("`{name}` is a value, not a function", "`{name}` は関数ではなく値"),
         ("write `{name}` without parentheses", "`{name}` は括弧なしで書く"),
         ("this record has no field `{name}`", "このレコードにフィールド `{name}` はない"),
@@ -776,9 +776,9 @@ end that line with `-` instead:
         ),
         (
             r#"to keep the value, give it a name: `result = ...`; to show it: `print(...)`.
-Values never change: `x + 1` does not change `x`."#,
+Alone on its line, `x + 1` computes a result that nothing keeps."#,
             r#"値を残すには名前を付ける：`result = ...`。表示するには：`print(...)`。
-値は変わらない：`x + 1` は `x` を変えない。"#,
+行に `x + 1` だけを書くと、結果を計算しても何にも残らない。"#,
         ),
         ("this is a task, the call of an `async fn`: write `await` before it to use its result, like `await total(x) + 1`", "これはタスク（`async fn` の呼び出し）：結果を使うには前に `await` を書く。例：`await total(x) + 1`"),
         ("this `if` has no `else`", "この `if` に `else` がない"),
@@ -821,6 +821,7 @@ then write `last_{name} = {name}` in the loop"#,
         ("error", "エラー"),
         ("warning", "警告"),
         ("help", "ヘルプ"),
+        ("note", "補足"),
         ("call trace (most recent first):", "呼び出し履歴（新しいものから）："),
         ("an anonymous function", "無名関数"),
         ("in", "関数"),
@@ -1331,7 +1332,7 @@ Functions with this word: {}"#,
         ("this text would be too large (more than {mb} MB)", "このテキストは大きくなりすぎる（{mb} MB を超える）"),
         ("does it grow in a function that calls itself? Check that the function always reaches a case where it stops", "自分自身を呼ぶ関数の中で大きくなっていないか？ 関数が停止するケースに必ず到達するか確かめる"),
         ("no function named `{}`", "`{}` という名前の関数はない"),
-        ("`value.{0}(...)` calls `{0}(value, ...)`", "`value.{0}(...)` は `{0}(value, ...)` を呼び出す"),
+        ("`value.{0}(...)` calls `{0}(value ...)`", "`value.{0}(...)` は `{0}(value ...)` を呼び出す"),
         ("`{name}` is not defined yet", "`{name}` はまだ定義されていない"),
         ("the file runs from top to bottom: move this definition above the line that uses it (directly or through a function)", "ファイルは上から下へ実行される：この定義を、それを（直接または関数を通して）使う行より上に移す"),
         ("`{ctor}` has no field `{name}`", "`{ctor}` にフィールド `{name}` はない"),
@@ -1342,17 +1343,19 @@ Functions with this word: {}"#,
         ("this call goes too deep", "この呼び出しは深くなりすぎる"),
         (
             r#"a recursive function that never stops? Check that it always reaches a base case.
-Otherwise, make the recursive call the very last thing the function does
-(tail call), for example with an accumulator:
-  fn sum([] acc) = acc
-  fn sum([x ..rest] acc) = sum(rest acc + x)
-or use `fold`, `map`, `filter`, which have no limit."#,
+Otherwise, use a loop, which has no limit:
+  total = 0
+  for x in xs do total += x
+or make the recursive call the last thing the function does, with an accumulator:
+  fn add([] acc) = acc
+  fn add([x ..rest] acc) = add(rest acc + x)"#,
             r#"止まらない再帰関数？ 必ず基底ケースに到達するか確かめる。
-そうでなければ、再帰呼び出しを関数が最後に行う処理（末尾呼び出し）にする。
-例えば累積引数を使って：
-  fn sum([] acc) = acc
-  fn sum([x ..rest] acc) = sum(rest acc + x)
-または制限のない `fold`、`map`、`filter` を使う。"#,
+そうでなければ、制限のないループを使う：
+  total = 0
+  for x in xs do total += x
+または、累積引数を使って、再帰呼び出しを関数が最後に行う処理にする：
+  fn add([] acc) = acc
+  fn add([x ..rest] acc) = add(rest acc + x)"#,
         ),
         ("`{s}` has no value yet", "`{s}` にはまだ値がない"),
         ("give it a first value before this line, for example:\n  {s} = 0", "この行より前で最初の値を与えよう。例：\n  {s} = 0"),
@@ -1402,7 +1405,7 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("a range needs whole numbers, but got {} and {}", "範囲には整数が必要だが、{} と {} を受け取った"),
         ("index {n} is out of range: {what}", "インデックス {n} は範囲外：{what}"),
         ("valid indices go from 0 to {} (or -1 for the last element)", "有効なインデックスは 0 から {} まで（最後の要素は -1）"),
-        ("to get an Option instead of an error, use `get(x, {n})`", "エラーではなく Option を得るには `get(x, {n})` を使う"),
+        ("to get an Option instead of an error, use `get(x {n})`", "エラーではなく Option を得るには `get(x {n})` を使う"),
         ("the text is empty", "テキストが空"),
         ("the text has {len} character(s)", "テキストは {len} 文字"),
         ("the list has {} element(s)", "リストの要素は {} 個"),
@@ -1612,7 +1615,16 @@ end"#,
         ("(this is not finished: go on, or type [Enter] alone to try it as it is)", "（まだ終わっていません：続きを入力するか、[Enter] だけを押すと、このまま試します）"),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` は Rythme の演算子ではない"),
-        ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "範囲なら `1..10`（10 を含む）、リストの中なら `[first, ..rest]` と書く"),
+        ("write `1..10` for a range (10 included), or `[first ..rest]` in a list", "範囲なら `1..10`（10 を含む）、リストの中なら `[first ..rest]` と書く"),
+        ("in a text, the braces of a regex are written `{shown}`: `{new}`", "文字列の中では、正規表現の波かっこは `{shown}` と書く：`{new}`"),
+        ("to add an element to a list, write `{new}`", "リストに要素を加えるには `{new}` と書く"),
+        (r#"a loop gives no value: to keep the value of each turn, add it to a list:
+  {new}"#, r#"ループは値を返さない。各回の値を残すには、リストに加える：
+  {new}"#),
+        (r#"a `for` gives no list; `map` gives the list of the results:
+  {new}"#, r#"`for` はリストを返さない。`map` は結果のリストを返す：
+  {new}"#),
+        ("for the symbol `:{name}`, write a comma before it: `{new}`", "シンボル `:{name}` なら、その前にカンマを書く：`{new}`"),
         ("`++` is not an operator in Rythme", "`++` は Rythme の演算子ではない"),
         (
             r#"to add one, write `x += 1`;
@@ -1709,10 +1721,10 @@ more: `rythme explain {}`"#,
         (
             r#"
 
-`value.{n}(...)` calls `{n}(value, ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`"#,
+`value.{n}(...)` calls `{n}(value ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`"#,
             r#"
 
-`value.{n}(...)` は `{n}(value, ...)` かレコードのフィールド `{n}` を呼び出す。`value.{n}` はフィールド `{n}` を読むか、`{n}(value)` を呼び出す"#,
+`value.{n}(...)` は `{n}(value ...)` かレコードのフィールド `{n}` を呼び出す。`value.{n}` はフィールド `{n}` を読むか、`{n}(value)` を呼び出す"#,
         ),
         ("the file `{p}` is not found", "ファイル `{p}` が見つからない"),
         (
@@ -1926,7 +1938,7 @@ or move the lines into a function: `Ok(x) -> handle(x)`"#,
         ("expected {expected}, found {found}", "{expected}があるはずだが、{found} が見つかった"),
         ("expected {expected} here", "ここには{expected}が必要"),
         ("to compare two values, use `==`", "2 つの値を比べるには `==` を使う"),
-        ("use `->` in `match` cases; a dict is built with `dict([[key, value], ...])`", "`match` のケースには `->` を使う。辞書は `dict([[key, value], ...])` で作る"),
+        ("use `->` in `match` cases; a dict is built with `dict([[key value] ...])`", "`match` のケースには `->` を使う。辞書は `dict([[key value] ...])` で作る"),
         ("use `and` to combine conditions", "条件を組み合わせるには `and` を使う"),
         ("use `or` to combine conditions", "条件を組み合わせるには `or` を使う"),
         ("use `not` to negate a condition: `not done`", "条件を否定するには `not` を使う：`not done`"),
@@ -2060,27 +2072,20 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
 多くの値をまとめるならリストに入れる：`sum([a b c])`、`join([x y z])`"#,
         ),
         ("Rythme has no tuples", "Rythme にタプルはない"),
-        ("group values in a list `[a b]` or a record `{{x: a, y: b}}`", "値はリスト `[a b]` かレコード `{{x: a, y: b}}` にまとめる"),
+        ("group values in a list `[a b]` or a record `{{x: a y: b}}`", "値はリスト `[a b]` かレコード `{{x: a y: b}}` にまとめる"),
         ("`)`", "`)`"),
         ("a named function cannot be used inside an expression", "名前付きの関数は式の中では使えない"),
         ("define it on its own line, or use an anonymous function: `fn(x) = x * 2`", "独立した行で定義するか、無名関数を使う：`fn(x) = x * 2`"),
         ("comments start with `#`", "コメントは `#` で始める"),
-        ("a record is written `{{name: \"Ada\", age: 36}}`; for a block of code, use `do ... end`", "レコードは `{{name: \"Ada\", age: 36}}` と書く。コードのブロックには `do ... end` を使う"),
+        ("a record is written `{{name: \"Ada\" age: 36}}`; for a block of code, use `do ... end`", "レコードは `{{name: \"Ada\" age: 36}}` と書く。コードのブロックには `do ... end` を使う"),
         ("`:` and a value", "`:` と値"),
         ("`then`", "`then`"),
         ("an `{word}` is written: `{word} condition then value else other_value`", "`{word}` は `{word} condition then value else other_value` と書く"),
-        ("this `{word}` has no `else`", "この `{word}` に `else` がない"),
         ("`end`", "`end`"),
         ("its next case is not read", "次のケースが読まれない"),
         ("its value is used: it needs both cases", "この値は使われるので、両方のケースが必要"),
         ("expected `else` here", "ここには `else` が必要"),
         ("write `else if`", "`else if` と書く"),
-        (
-            r#"in Rythme, `unless` always gives a value, so it needs both cases:
-  unless age >= 18 then "minor" else "adult""#,
-            r#"Rythme の `unless` は必ず値を返すので、両方のケースが必要：
-  unless age >= 18 then "未成年" else "成人""#,
-        ),
         (
             r#"on several lines, an `if` is closed by `end`:
   if age >= 18 then
@@ -2409,7 +2414,7 @@ the options are: --max N, --width N (see `rythme help steps`)"#,
             r#"
 オプションは --max N、--width N（`rythme help steps` を参照）"#,
         ),
-        ("  ... (more steps, not shown: {n} are shown at most, change it with --max)", "  ...（以降のステップは省略：表示は最大 {n} 個。--max で変更できる）"),
+        ("... (more steps, not shown: {n} are shown at most, change it with --max)", "...（以降のステップは省略：表示は最大 {n} 個。--max で変更できる）"),
         ("this calculation became too deep to be shown step by step (more than {MAX_DEPTH} operations inside each other)", "この計算は深くなりすぎて、ステップごとに表示できない（{MAX_DEPTH} 個を超える演算が入れ子になっている）"),
         ("try it with smaller values, or run the program normally: `rythme file.ry`", "もっと小さい値で試すか、普通にプログラムを実行する：`rythme file.ry`"),
         ("the evaluation was stopped after {limit} steps: does it ever end?", "{limit} ステップで評価を止めた：いつか終わるのか？"),
@@ -2422,6 +2427,9 @@ example: rythme steps fibonacci.ry "fib(4)""#,
             r#"使い方：rythme steps file.ry [expression] [--max N] [--width N]
 例：rythme steps fibonacci.ry "fib(4)""#,
         ),
+        ("a `while` stops when its condition becomes false: its body must change what the condition reads", "`while` は条件が偽になると止まる：本体は、条件が読むものを変えなければならない"),
+        ("... (1 more turn, not shown: {n} steps are shown at most, change it with --max)", "...（あと 1 回は省略：表示は最大 {n} ステップ。--max で変更できる）"),
+        ("... ({turns} more turns, not shown: {n} steps are shown at most, change it with --max)", "...（あと {turns} 回は省略：表示は最大 {n} ステップ。--max で変更できる）"),
         ("this code changes names as it runs, and cannot be shown step by step", "このコードは実行中に名前を変更するため、ステップごとに表示できない"),
         // src/suggest.rs
         ("Rythme has no `pass`: take it away; where a value is needed, `()` does nothing", "Rythme に `pass` はない：取り除く；値が必要なところでは `()` が何もしない値になる"),
@@ -2442,7 +2450,7 @@ example: rythme steps fibonacci.ry "fib(4)""#,
         ("use the operator `%` for the remainder: `7 % 3` is 1", "余りには演算子 `%` を使う：`7 % 3` は 1"),
         ("to put values in a text, use braces: \"total: {{x}}\"; to write a number with 2 decimals: `text(x 2)`", "テキストに値を入れるには波かっこを使う：\"total: {{x}}\"。数を小数点以下 2 桁で書くには `text(x 2)`"),
         ("read the whole file with `read_file(path)`, then cut it with `lines(text)`; the lines of the standard input are `input_lines()`", "`read_file(path)` でファイル全体を読み、`lines(text)` で行に分ける。標準入力の行は `input_lines()`"),
-        ("to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`", "2 つのレコードをまとめるには `{{..a, ..b}}` と書く（`b` のフィールドが `a` のものを置き換える）。2 つの辞書や集合なら `union(a b)`"),
+        ("to merge two records, write `{{..a ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`", "2 つのレコードをまとめるには `{{..a ..b}}` と書く（`b` のフィールドが `a` のものを置き換える）。2 つの辞書や集合なら `union(a b)`"),
         ("write `unwrap_or(get(x key) default)`: the value, or the default if it is missing", "`unwrap_or(get(x key) default)` と書く：値か、なければデフォルト値"),
         ("compute the average with `sum(list) / len(list)`", "平均は `sum(list) / len(list)` で計算する"),
         ("`n.times do |i| ... end` is written `for i in 0..n - 1 do ... end`", "`n.times do |i| ... end` は `for i in 0..n - 1 do ... end` と書く"),
@@ -2475,10 +2483,10 @@ or put the loop in a function and leave it with `return`"#,
         (
             r#"Rythme has no classes. Describe your data with `type`:
   type Shape = Circle(radius) | Square(side)
-or use a record: {{name: "Ada", age: 36}}"#,
+or use a record: {{name: "Ada" age: 36}}"#,
             r#"Rythme にクラスはない。データは `type` で表す：
   type Shape = Circle(radius) | Square(side)
-またはレコードを使う：{{name: "Ada", age: 36}}"#,
+またはレコードを使う：{{name: "Ada" age: 36}}"#,
         ),
         (
             r#"use `match`:
@@ -3295,8 +3303,8 @@ Patterns
   x                              anything, named x
   _                              anything, ignored
   Some(x)   Circle(r)            a constructor and what it contains
-  []   [a, b]   [first ..rest]  lists, by shape
-  {name, age}                    a record with these fields
+  []   [a b]    [first ..rest]  lists, by shape
+  {name age}                     a record with these fields
   p if condition                 a pattern and a condition (guard)
   a | b                          one pattern or the other
 
@@ -3323,8 +3331,8 @@ Patterns work everywhere a name is given:
   x                              何でもよく、x と名付ける
   _                              何でもよく、無視する
   Some(x)   Circle(r)            コンストラクターとその中身
-  []   [a, b]   [first ..rest]  形で見るリスト
-  {name, age}                    これらのフィールドを持つレコード
+  []   [a b]    [first ..rest]  形で見るリスト
+  {name age}                     これらのフィールドを持つレコード
   p if condition                 パターンと条件（ガード）
   a | b                          どちらかのパターン
 
@@ -3573,8 +3581,8 @@ same values come back on every run, and `--seed N` tries others
   test "2 回逆にすると元のリストに戻る" =
     check_all(fn(l) = reverse(reverse(l)) == l lists_of(ints()))
 
-ジェネレーター：ints(min, max)、floats(min, max)、texts(max_length)、bools()、
-lists_of(generator max_length)、one_of(list)、records_of({x: ints(), y: texts()})。
+ジェネレーター：ints(min max)、floats(min max)、texts(max_length)、bools()、
+lists_of(generator max_length)、one_of(list)、records_of({x: ints() y: texts()})。
 `sample(generator)` はジェネレーターが返す値を見せます。ある値でプロパティが
 偽になると、その値は単純化（シュリンク）され、それを生んだシードとともに
 表示されます：毎回同じ値が出てくるので、`--seed N` で別の値を試します
@@ -3982,6 +3990,7 @@ Commands
   :reset          forget everything      :lang fr       change the language (en, fr, es, de, pt, zh, it, ja)
   :learn          guided tour            :explain E003  explain an error
   :steps fib(4)   show the calculation step by step
+  :names          the names defined so far
 After a change in geometry.ry, type `use geometry` again: it is read again.
 The Tab key completes names."#,
             r#"対話モード
@@ -3998,6 +4007,7 @@ The Tab key completes names."#,
   :reset          すべて忘れる           :lang ja       言語を変える（en、fr、es、de、pt、zh、it、ja）
   :learn          ガイドツアー           :explain E003  エラーを説明する
   :steps fib(4)   計算を 1 ステップずつ表示する
+  :names          これまでに定義した名前
 geometry.ry を変更したら、もう一度 `use geometry` と入力すると読み直されます。
 Tab キーで名前を補完できます。"#,
         ),
@@ -4173,6 +4183,17 @@ Built-in functions (and the functions of other files) give their result in
 one step. What the program prints appears between the steps. After the
 steps shown (200 by default), the rest is computed without being shown.
 
+Code that loops, changes names or uses `return` is followed line by line:
+after `•`, each turn of a loop (or a call); below, what its lines do, with
+the values of the moment. For a `while`, `•` shows its condition.
+
+  for x in [1 2] do total += x
+    • x = 1
+      → total = 1
+    • x = 2
+      → total = 3
+    → ()
+
 In the interactive mode: :steps fib(4). In the playground: the Steps button.
 In French: rythme etapes."#,
             r#"ステップ実行：rythme steps
@@ -4202,6 +4223,17 @@ In French: rythme etapes."#,
 （と他のファイルの関数）は 1 ステップで結果を返します。プログラムが表示する
 ものはステップの間に現れます。表示するステップ（デフォルトで 200）の後は、
 表示せずに計算を続けます。
+
+ループ、名前の変更、`return` のあるコードは 1 行ずつ追います：`•` の後に
+ループの各回（または呼び出し）、その下に各行がすることを、その時点の値で
+示します。`while` では `•` が条件を示します。
+
+  for x in [1 2] do total += x
+    • x = 1
+      → total = 1
+    • x = 2
+      → total = 3
+    → ()
 
 対話モードでは :steps fib(4)。プレイグラウンドではステップボタン。
 フランス語では rythme etapes。"#,
@@ -4449,7 +4481,7 @@ The language
   Promise.all(ps)                await_all(tasks)
   Promise.race, a timeout        none: `await` waits until the task is done
                                  (http_get gives an Err after 30 seconds)
-  [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
+  [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
   function f(x, y = 2)           no default value: a second function
@@ -4534,7 +4566,7 @@ undefined も例外もなく、== は決して型を変換しません。毎日�
   Promise.all(ps)                await_all(tasks)
   Promise.race, timeout          なし：`await` はタスクが終わるまで待つ（http_get は
                                  30 秒たつと Err を返す）
-  [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
+  [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
   function f(x, y = 2)           デフォルト値はない：2 つ目の関数を書く
@@ -4595,8 +4627,8 @@ Rythme のソースの docs/javascript.md にあります。Rythme のサイト�
 
 The code does not follow the grammar of Rythme at this place. The message
 says what was expected. Frequent causes:
-  - a missing `)`, `]` or `,`
-  - `then` or `else` missing in an `if`
+  - a missing `)`, `]` or `}`
+  - `then` or `else` missing in an `if`, or the `end` of a block
   - braces { } used for a block (Rythme uses a new line and `end`)
   - a keyword from another language (let, def, elif, break...)
 
@@ -4606,8 +4638,8 @@ Right:   if x > 0 then print(x) else print("not positive")"#,
 
 この場所のコードが Rythme の文法に従っていません。メッセージは何が
 期待されていたかを示します。よくある原因：
-  - `)`、`]`、`,` が足りない
-  - `if` に `then` や `else` がない
+  - `)`、`]`、`}` が足りない
+  - `if` に `then` や `else` がない、またはブロックに `end` がない
   - ブロックに波かっこ { } を使っている（Rythme は改行と `end` を使う）
   - 他の言語のキーワード（let、def、elif、break など）
 
@@ -4975,26 +5007,30 @@ or simply:  unwrap_or(get(list 5) 0)"#,
             r#"E014 — Too many nested calls
 
 A function calls itself (or others) too many times without finishing.
-Either it never reaches its base case, or it needs to be written so that the
-recursive call is the very last thing it does (a tail call): those calls
-have no limit.
+Either it never reaches its base case, or it goes through too many values:
+use a loop, or make the recursive call the very last thing the function
+does (a tail call). Neither has a limit.
 
-Limited:     fn sum([]) = 0
-             fn sum([x ..rest]) = x + sum(rest)       # + happens after
-No limit:    fn sum([] acc) = acc
-             fn sum([x ..rest] acc) = sum(rest acc + x)
-Simplest:    sum(list)  or  fold(list 0 fn(a x) = a + x)"#,
+Limited:     fn add([]) = 0
+             fn add([x ..rest]) = x + add(rest)       # + happens after
+No limit:    total = 0
+             for x in xs do total += x
+No limit:    fn add([] acc) = acc
+             fn add([x ..rest] acc) = add(rest acc + x)
+Simplest:    sum(xs)  or  fold(xs 0 fn(a x) = a + x)"#,
             r#"E014 — 入れ子の呼び出しが多すぎる
 
 関数が終わらないまま自分自身（または他の関数）を何度も呼んでいます。
-基底ケースに到達しないか、再帰呼び出しが最後に行う処理（末尾呼び出し）に
-なるように書き直す必要があります：末尾呼び出しには制限がありません。
+基底ケースに到達しないか、たどる値が多すぎます：ループを使うか、再帰呼び出しを
+関数が最後に行う処理（末尾呼び出し）にします。どちらにも制限はありません。
 
-制限あり：   fn sum([]) = 0
-             fn sum([x ..rest]) = x + sum(rest)       # + は後で計算される
-制限なし：   fn sum([] acc) = acc
-             fn sum([x ..rest] acc) = sum(rest acc + x)
-最も簡単：   sum(list)  または  fold(list 0 fn(a x) = a + x)"#,
+制限あり：   fn add([]) = 0
+             fn add([x ..rest]) = x + add(rest)       # + は後で計算される
+制限なし：   total = 0
+             for x in xs do total += x
+制限なし：   fn add([] acc) = acc
+             fn add([x ..rest] acc) = add(rest acc + x)
+最も簡単：   sum(xs)  または  fold(xs 0 fn(a x) = a + x)"#,
         ),
         (
             r#"E015 — Assertion failed
@@ -5441,16 +5477,16 @@ To look at the characters of a text, use `chars(name)`."#,
 of a record. No function has this name, and no record of the file has such a
 field: it is probably a typo.
 
-Wrong:   [1 2].lenght()
-Right:   [1 2].len()"#,
+Wrong:   fn size(xs) = xs.lenght()
+Right:   fn size(xs) = xs.len()"#,
             r#"W005 — ドットの後の不明な関数
 
 `value.name(args)` は関数 `name(value args)` か、レコードのフィールド `name` を
 呼び出します。この名前の関数はなく、ファイルのどのレコードにもそのような
 フィールドはありません：おそらく打ち間違いです。
 
-誤り：   [1 2].lenght()
-正しい： [1 2].len()"#,
+誤り：   fn size(xs) = xs.lenght()
+正しい： fn size(xs) = xs.len()"#,
         ),
         (
             r#"W006 — Comparison always false
@@ -5460,8 +5496,8 @@ silently. When `x` is a number, `x == "1"` is always false and `x != "1"`
 always true. It is often a forgotten conversion, or a value inside an Option
 compared as if it were outside.
 
-Wrong:   if count == "3" then ...            (a number and a text)
-Right:   if count == 3 then ...
+Wrong:   if age == "3" then ...              (a number and a text)
+Right:   if age == 3 then ...
 Wrong:   get(scores "ada") == 19            (an Option and a number)
 Right:   get(scores "ada") == Some(19)
 Right:   unwrap_or(get(scores "ada") 0) == 19"#,
@@ -5471,8 +5507,8 @@ Right:   unwrap_or(get(scores "ada") 0) == 19"#,
 `x` が数なら、`x == "1"` は常に偽で、`x != "1"` は常に真です。変換を
 忘れたか、Option の中の値を外にあるかのように比べていることが多いです。
 
-誤り：   if count == "3" then ...            （数とテキスト）
-正しい： if count == 3 then ...
+誤り：   if age == "3" then ...              （数とテキスト）
+正しい： if age == 3 then ...
 誤り：   get(scores "ada") == 19            （Option と数）
 正しい： get(scores "ada") == Some(19)
 正しい： unwrap_or(get(scores "ada") 0) == 19"#,
@@ -5594,41 +5630,38 @@ For decimal numbers, which fall between 17 and 18, compare instead:
         (
             r#"W011 — Index or subtraction instead of a call
 
-At the start of a statement or of a result, `show [1 2]` and `show -1`
-call `show` without parentheses, unless the file gives `show` a value
-somewhere: with `=`, as a parameter of a function or a block, or in a
-pattern. Then they are an index and a subtraction, everywhere in the file,
-even where `show` is a function. The value may be given far away, to a
-parameter of another function.
+A call always has parentheses. When the file gives `show` a value somewhere
+(with `=`, as a parameter of a function, or in a pattern), `show [1]` is an
+index and `show -1` a subtraction, everywhere in the file, even where `show`
+is a function. The value may be given far away, to a parameter of another
+function.
 
 Wrong:   fn show(xs) = print(xs)
          fn twice(show) = show * 2
-         show [1 2]                  # W011: an index of the function
-Right:   show([1 2])
+         fn one() = show [1]         # W011: an index of the function
+Right:   fn one() = show([1])
 Or give the parameter another name: fn twice(n) = n * 2"#,
             r#"W011 — 呼び出しではなくインデックスや引き算になっている
 
-文や結果の先頭では、`show [1 2]` と `show -1` は括弧なしで `show` を
-呼び出します。ただし、ファイルのどこかで `show` に値を与えている（`=` で、
-関数やブロックの引数として、またはパターンで）場合は別です。そのときは、
-ファイルのどこでも、`show` が関数である場所でも、インデックスと引き算に
-なります。値は離れた場所で、別の関数の引数に与えられているかもしれません。
+呼び出しにはいつも括弧が付きます。ファイルのどこかで `show` に値を与えている
+場合（`=` で、関数の引数として、またはパターンで）、`show [1]` はインデックス、
+`show -1` は引き算になります。これはファイル全体で、`show` が関数である場所でも
+同じです。値は離れた場所で、別の関数の引数に与えられているかもしれません。
 
 誤り：   fn show(xs) = print(xs)
          fn twice(show) = show * 2
-         show [1 2]                  # W011：関数のインデックスになる
-正しい： show([1 2])
+         fn one() = show [1]         # W011：関数のインデックスになる
+正しい： fn one() = show([1])
 または引数に別の名前を付ける：fn twice(n) = n * 2"#,
         ),
         (
             r#"W012 — A space between values
 
-In a list, a record, the arguments of a call or of a call without
-parentheses, a space separates the values, with or without commas: a
-space before `-x`, `[` or `(` starts a new value. `[1 -2]` is two numbers,
-`[[1] [2]]` two lists, `[f (x)]` a function and a value. Without the
-space, or with spaces on both sides of `-`, it is one value: `x - 1`,
-`x-1`, `xs[0]`, `f(x)`.
+In a list, a record or the arguments of a call, a space separates the
+values, with or without commas: a space before `-x`, `[` or `(` starts a new
+value. `[1 -2]` is two numbers, `[[1] [2]]` two lists, `[f (x)]` a function
+and a value. Without the space, or with spaces on both sides of `-`, it is
+one value: `x - 1`, `x-1`, `xs[0]`, `f(x)`.
 
 Elsewhere there is only one value: `y = x -1` subtracts, `xs [0]` is an
 index and `f (x)` a call, but they look like two values. `rythme fix`
@@ -5647,11 +5680,11 @@ Right:   y = x - 1
          total = sum([a - b, c])"#,
             r#"W012 — 値の間のスペース
 
-リスト、レコード、呼び出しの引数、括弧なしの呼び出しの引数の中では、
-カンマがあってもなくても、スペースが値を区切ります：`-x`、`[`、`(` の前の
-スペースは新しい値を始めます。`[1 -2]` は 2 つの数、`[[1] [2]]` は 2 つの
-リスト、`[f (x)]` は関数と値です。スペースがない場合や、`-` の両側に
-スペースがある場合は 1 つの値です：`x - 1`、`x-1`、`xs[0]`、`f(x)`。
+リスト、レコード、呼び出しの引数の中では、カンマがあってもなくても、
+スペースが値を区切ります：`-x`、`[`、`(` の前のスペースは新しい値を
+始めます。`[1 -2]` は 2 つの数、`[[1] [2]]` は 2 つのリスト、`[f (x)]` は
+関数と値です。スペースがない場合や、`-` の両側にスペースがある場合は
+1 つの値です：`x - 1`、`x-1`、`xs[0]`、`f(x)`。
 
 それ以外の場所では値は 1 つだけです：`y = x -1` は引き算、`xs [0]` は
 インデックス、`f (x)` は呼び出しですが、2 つの値のように見えます。
@@ -5708,7 +5741,7 @@ Right:   y = x - 1
         ("The value of an environment variable of the system, as an Option: `Some(text)`, or `None` if it is not set.", "システムの環境変数の値を Option で返します：`Some(text)`、設定されていなければ `None`。"),
         ("Stops the program immediately. The code (0 by default) tells the system if everything went well (0) or not; Rythme itself exits with 1 after an error in the program (see `rythme help system`).", "プログラムをすぐに止めます。コード（デフォルトは 0）は、すべてうまくいったか（0）どうかをシステムに伝えます。プログラムでエラーが起きると Rythme 自身は 1 で終了します（`rythme help system` を参照）。"),
         ("Returns the current time in seconds (a Float), counted from 1 January 1970. Subtract two times to measure a duration.", "1970 年 1 月 1 日から数えた現在の時刻を秒（Float）で返します。2 つの時刻を引き算すると経過時間を測れます。"),
-        ("random() gives a decimal number between 0 and 1; random(a b) a whole number from a to b (included); random(list) a random element.", "random() は 0 から 1 の小数、random(a, b) は a から b まで（両端を含む）の整数、random(list) はランダムな要素を返します。"),
+        ("random() gives a decimal number between 0 and 1; random(a b) a whole number from a to b (included); random(list) a random element.", "random() は 0 から 1 の小数、random(a b) は a から b まで（両端を含む）の整数、random(list) はランダムな要素を返します。"),
         ("Absolute value: the number without its sign.", "絶対値：符号を取り除いた数。"),
         ("The smallest of the values, or of the elements of a list.", "値、またはリストの要素のうち最小のもの。"),
         ("The largest of the values, or of the elements of a list.", "値、またはリストの要素のうち最大のもの。"),
@@ -5796,7 +5829,7 @@ Right:   y = x - 1
         ("One element out of n of a list (or text), starting with the first. On a range: the numbers with a step.", "リスト（またはテキスト）の要素を、最初から n 個に 1 個取り出します。範囲に使うと、刻み幅付きの数になります。"),
         ("Cuts a list (or text) into pieces of n elements; the last piece may be shorter.", "リスト（またはテキスト）を n 個ずつの部分に切ります。最後の部分は短いこともあります。"),
         ("Every group of n neighbouring elements of a list (or text), in order: handy to compare each element with the next one.", "リスト（またはテキスト）の隣り合う n 個の要素のグループをすべて、順に返します：各要素を次の要素と比べるのに便利です。"),
-        ("Pairs each element with its position: [[0, x0], [1, x1], ...].", "各要素をその位置と組にします：[[0, x0], [1, x1], ...]。"),
+        ("Pairs each element with its position: [[0 x0] [1 x1] ...].", "各要素をその位置と組にします：[[0 x0] [1 x1] ...]。"),
         ("Is f true for at least one element?", "少なくとも 1 つの要素で f が真か？"),
         ("Is f true for every element?", "すべての要素で f が真か？"),
         ("The first element for which f is true, as an Option.", "f が真になる最初の要素を Option で返します。"),
@@ -5812,12 +5845,12 @@ Right:   y = x - 1
         ("Is the list, text, record, dict or set empty?", "リスト、テキスト、レコード、辞書、集合が空か？"),
         ("The list of the field names of a record, or of the keys of a dict (in order).", "レコードのフィールド名、または辞書のキーのリスト（順番どおり）。"),
         ("The list of the values of a record or of a dict (in the order of its keys), or of the elements of a set (in order).", "レコードや辞書の値のリスト（キーの順）、または集合の要素のリスト（順番どおり）。"),
-        ("The list of the [name, value] pairs of a record, or of the [key, value] pairs of a dict.", "レコードの [名前, 値] のペア、または辞書の [キー, 値] のペアのリスト。"),
-        ("Builds a record from a list of [name, value] pairs: the opposite of `entries`.", "[名前, 値] のペアのリストからレコードを作ります：`entries` の逆。"),
+        ("The list of the [name value] pairs of a record, or of the [key value] pairs of a dict.", "レコードの [名前 値] のペア、または辞書の [キー 値] のペアのリスト。"),
+        ("Builds a record from a list of [name value] pairs: the opposite of `entries`.", "[名前 値] のペアのリストからレコードを作ります：`entries` の逆。"),
         ("A new record with the field set to the value (added or replaced); or a new dict with the key set to the value.", "フィールドに値を設定した（追加または置き換えた）新しいレコード。またはキーに値を設定した新しい辞書。"),
         ("A new record without this field; or a new dict without this key, or a new set without this element.", "このフィールドを除いた新しいレコード。またはこのキーを除いた新しい辞書、この要素を除いた新しい集合。"),
         ("A new record (or dict) where f is applied to every value; the names (or keys) stay the same.", "すべての値に f を適用した新しいレコード（または辞書）。名前（またはキー）は同じままです。"),
-        ("A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, contains, remove, keys, values, entries, len, map_values, filter, union...", "辞書：（関数以外の）どんな種類のキーにもそれぞれ値があり、キーの順に保たれます。[キー, 値] のペアのリスト（同じキーは最後の値が優先）、レコードから作るか、`dict()` で空の辞書を作ります。get、put、has、remove、keys、values、entries、len、map_values、filter、union などと使います。"),
+        ("A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, contains, remove, keys, values, entries, len, map_values, filter, union...", "辞書：（関数以外の）どんな種類のキーにもそれぞれ値があり、キーの順に保たれます。[キー 値] のペアのリスト（同じキーは最後の値が優先）、レコードから作るか、`dict()` で空の辞書を作ります。get、put、has、remove、keys、values、entries、len、map_values、filter、union などと使います。"),
         ("A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with contains, push, remove, len, values, filter, map, union, intersection, difference, is_subset.", "集合：（関数以外の）値を重複なしに、順番どおりに保ちます。リストから作るか、`set()` で空の集合を作ります。has、push、remove、len、values、filter、map、union、intersection、difference、is_subset と使います。"),
         ("The elements of two sets together; or the pairs of two dicts, where the value of b wins for a key in both.", "2 つの集合の要素を合わせたもの。または 2 つの辞書のペアで、両方にあるキーは b の値が優先されます。"),
         ("The elements of the set a that are also in b; or the pairs of the dict a whose key is in b.", "集合 a の要素のうち b にもあるもの。または辞書 a のペアのうちキーが b にあるもの。"),
@@ -5842,9 +5875,9 @@ Right:   y = x - 1
         ("Deletes one file (never a folder: that is an error): `Ok(())` or `Err(message)`. A deleted file cannot be brought back.", "ファイルを 1 つ削除します（フォルダーは削除せず、エラーになる）：`Ok(())` か `Err(message)`。削除したファイルは元に戻せません。"),
         ("Joins the parts of a path with `/`, which works on Linux, macOS and Windows (with `\\` if the parts already use only `\\`). Only the first part can start at a root (`/`, `C:`): a part like \"/etc\" after another one is an error.", "パスの部分を `/` でつなげます。これは Linux、macOS、Windows で使えます（部分がすでに `\\` だけを使っていれば `\\` で）。ルート（`/`、`C:`）から始められるのは最初の部分だけです：他の部分の後に \"/etc\" のような部分があるとエラーになります。"),
         ("The parts of a path, split at each `/` or `\\`; the first part of an absolute path is its root (`/`, `C:\\`...). `join_path` puts them back together.", "パスを `/` か `\\` ごとに分けた部分。絶対パスの最初の部分はそのルートです（`/`、`C:\\` など）。`join_path` で元に戻せます。"),
-        ("The date and time now, where the program runs: a record {year, month, day, hour, minute, second, offset}, where `offset` is the number of minutes the local time is ahead of UTC (0 when the system does not tell).", "プログラムが動いている場所の現在の日付と時刻：レコード {year, month, day, hour, minute, second, offset}。`offset` はローカル時刻が UTC より進んでいる分数です（システムがわからなければ 0）。"),
-        ("The date of today, where the program runs: a record {year, month, day}.", "プログラムが動いている場所の今日の日付：レコード {year, month, day}。"),
-        ("Is the value a valid date: a record {year, month, day} (with `hour`, `minute`, `second`, `offset` if needed) for a day that exists?", "値が有効な日付か：存在する日を表すレコード {year, month, day}（必要なら `hour`、`minute`、`second`、`offset` 付き）か？"),
+        ("The date and time now, where the program runs: a record {year month day hour minute second offset}, where `offset` is the number of minutes the local time is ahead of UTC (0 when the system does not tell).", "プログラムが動いている場所の現在の日付と時刻：レコード {year month day hour minute second offset}。`offset` はローカル時刻が UTC より進んでいる分数です（システムがわからなければ 0）。"),
+        ("The date of today, where the program runs: a record {year month day}.", "プログラムが動いている場所の今日の日付：レコード {year month day}。"),
+        ("Is the value a valid date: a record {year month day} (with `hour`, `minute`, `second`, `offset` if needed) for a day that exists?", "値が有効な日付か：存在する日を表すレコード {year month day}（必要なら `hour`、`minute`、`second`、`offset` 付き）か？"),
         ("The date n days later (or earlier, when n is negative), at the same time of day.", "n 日後（n が負なら前）の、同じ時刻の日付。"),
         ("The date and time n seconds later (or earlier, when n is negative). Add `60 * minutes` or `3600 * hours` the same way.", "n 秒後（n が負なら前）の日付と時刻。`60 * minutes` や `3600 * hours` も同じように加えます。"),
         ("The number of whole days from date a to date b: negative when b is before a.", "日付 a から日付 b までの丸一日の数：b が a より前なら負。"),
@@ -7125,10 +7158,10 @@ end
         (
             r#"# Exercise 12 · Building lists  ★★☆
 #
-# `[x, ..rest]` also builds a list: x followed by the elements of rest.
+# `[x ..rest]` also builds a list: x followed by the elements of rest.
 # Lists never change: a function gives back a new list.
 #   fn zeros(0) = []
-#   fn zeros(n) = [0, ..zeros(n - 1)]
+#   fn zeros(n) = [0 ..zeros(n - 1)]
 #
 # Statement
 #   With recursion, and without `map`, `reverse` or ranges (`1..n`):
@@ -7187,10 +7220,10 @@ end
 "#,
             r#"# 練習問題 12 · リストを作る  ★★☆
 #
-# `[x, ..rest]` はリストを作ることもできます：x の後に rest の要素が続きます。
+# `[x ..rest]` はリストを作ることもできます：x の後に rest の要素が続きます。
 # リストは決して変わりません：関数は新しいリストを返します。
 #   fn zeros(0) = []
-#   fn zeros(n) = [0, ..zeros(n - 1)]
+#   fn zeros(n) = [0 ..zeros(n - 1)]
 #
 # 問題
 #   再帰を使い、`map`、`reverse`、範囲（`1..n`）を使わずに：
@@ -9432,7 +9465,7 @@ end
         ("a record, like the first row", "最初の行のようなレコード"),
         ("a list of fields", "フィールドのリスト"),
         ("`csv_format`: row {number} must be {wanted}, but it is {got}", "`csv_format`：行 {number} は{wanted}でなければならないが、{got} だった"),
-        ("`csv_format` takes a list of rows: lists of fields ([[\"name\" \"age\"] [\"Ada\" 36]]) or records ([{{name: \"Ada\", age: 36}}])", "`csv_format` は行のリストを取る：フィールドのリスト（[[\"name\" \"age\"] [\"Ada\" 36]]）かレコード（[{{name: \"Ada\", age: 36}}]）"),
+        ("`csv_format` takes a list of rows: lists of fields ([[\"name\" \"age\"] [\"Ada\" 36]]) or records ([{{name: \"Ada\" age: 36}}])", "`csv_format` は行のリストを取る：フィールドのリスト（[[\"name\" \"age\"] [\"Ada\" 36]]）かレコード（[{{name: \"Ada\" age: 36}}]）"),
         // src/main.rs
         ("the seed must be a whole number, like `rythme run --seed 42 game.ry`, not `{v}`", "シードは整数でなければならないが、`{v}` だった（例：`rythme run --seed 42 game.ry`）"),
         ("`--seed` needs a whole number, like `rythme run --seed 42 game.ry`", "`--seed` には整数が必要（例：`rythme run --seed 42 game.ry`）"),
@@ -9875,15 +9908,15 @@ Rythme finds the types by itself. You may also write them where they help
 to read the code; `rythme check` then verifies them (E027):
   fn area(width: Int height: Int) -> Int = width * height
   total: Float = 0.0
-  type Shape = Circle(radius: Float) | Rect(width: Float, height: Float)
+  type Shape = Circle(radius: Float) | Rect(width: Float height: Float)
   [1 2] |> map(fn(n: Int) = n * 2)
 
 The types
   Int  Float  Text  Bool  Unit  Symbol
   List(Int) or [Int]   Set(Text)   Dict(Text Int)
   Option(Int)   Result(Int Text)
-  {name: Text, age: Int}       a record with at least these fields
-  fn(Int, Int) -> Int          a function
+  {name: Text age: Int}        a record with at least these fields
+  fn(Int Int) -> Int           a function
   Shape                        a type defined with `type` (geometry.Shape
                                for a type of `use geometry`)
   Tree(Int)                    a type defined with parameters, with its types
@@ -9915,15 +9948,15 @@ Rythme は型を自分で見つけます。コードが読みやすくなる場�
 でき、そのときは `rythme check` がそれを確かめます（E027）：
   fn area(width: Int height: Int) -> Int = width * height
   total: Float = 0.0
-  type Shape = Circle(radius: Float) | Rect(width: Float, height: Float)
+  type Shape = Circle(radius: Float) | Rect(width: Float height: Float)
   [1 2] |> map(fn(n: Int) = n * 2)
 
 型
   Int  Float  Text  Bool  Unit  Symbol
   List(Int) or [Int]   Set(Text)   Dict(Text Int)
   Option(Int)   Result(Int Text)
-  {name: Text, age: Int}       少なくともこれらのフィールドを持つレコード
-  fn(Int, Int) -> Int          関数
+  {name: Text age: Int}        少なくともこれらのフィールドを持つレコード
+  fn(Int Int) -> Int           関数
   Shape                        `type` で定義した型（`use geometry` の型なら
                                geometry.Shape）
   Tree(Int)                    パラメーター付きで定義した型と、その型
@@ -10058,7 +10091,7 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("Rescales a list of numbers from 0.0 (the smallest) to 1.0 (the largest), keeping their proportions. When they are all equal, gives zeros.", "数のリストを、比率を保ったまま 0.0（最小）から 1.0（最大）の範囲に直します。すべて等しければ 0 を返します。"),
         ("A random decimal number drawn from the normal distribution (the bell curve) of this mean and standard deviation. Follows `random_seed`.", "この平均と標準偏差の正規分布（釣り鐘型の曲線）から引いたランダムな小数。`random_seed` に従います。"),
         ("An element of the list chosen at random, each one with a chance in proportion to its weight (numbers of 0 or more, one per element). Follows `random_seed`.", "重み（0 以上の数で要素ごとに 1 つ）に比例した確率でランダムに選んだリストの要素。`random_seed` に従います。"),
-        ("Shuffles a list, then cuts it in two: a record `{train, test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest. To learn on some examples and check on others. Follows `random_seed`.", "リストをシャッフルしてから 2 つに切ります：レコード `{train, test}` で、`train` は要素のこの割合（0.8 なら 80 パーセント）を、`test` は残りを持ちます。一部の例で学習し、別の例で確かめるためのものです。`random_seed` に従います。"),
+        ("Shuffles a list, then cuts it in two: a record `{train test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest. To learn on some examples and check on others. Follows `random_seed`.", "リストをシャッフルしてから 2 つに切ります：レコード `{train test}` で、`train` は要素のこの割合（0.8 なら 80 パーセント）を、`test` は残りを持ちます。一部の例で学習し、別の例で確かめるためのものです。`random_seed` に従います。"),
         // src/builtins/grad.rs: slopes
         ("the function given to `{f}` must return a number, but it returned {got}", "`{f}` に渡す関数は数を返さなければならないが、{got} を返した"),
         ("The slope of the function f at x (its derivative), computed from f(x + h) and f(x - h) for a tiny h: precise to about 9 significant digits for a smooth function. f takes one number and gives one.", "x における関数 f の傾き（導関数）。ごく小さい h について f(x + h) と f(x - h) から計算します：なめらかな関数なら有効数字約 9 桁の精度です。f は数を 1 つ取り、数を 1 つ返します。"),
@@ -10070,7 +10103,7 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("Counts how many numbers fall in each of `bars` intervals of the same width (10 if not given) and draws them as horizontal bars of text, with the interval and the count of each. Gives a text: `print(histogram(heights))`.", "同じ幅の `bars` 個（指定しなければ 10 個）の区間それぞれに入る数を数え、区間と個数を添えたテキストの横棒として描きます。テキストを返します：`print(histogram(heights))`。"),
         // src/builtins/http.rs: HTTP requests
         ("`{f}`: the names and the values of the headers are texts, not {got}", "`{f}`：ヘッダーの名前と値はテキスト（{got} は不可）"),
-        ("for example: {{\"content-type\": \"application/json\", \"x-api-key\": key}}", "例：{{\"content-type\": \"application/json\", \"x-api-key\": key}}"),
+        ("for example: {{\"content-type\": \"application/json\" \"x-api-key\": key}}", "例：{{\"content-type\": \"application/json\" \"x-api-key\": key}}"),
         ("`{f}` is not available in the browser: the playground cannot make requests. Run the program on your computer: rythme file.ry", "`{f}` はブラウザーでは使えない：プレイグラウンドはリクエストを送れない。自分のコンピューターでプログラムを実行する：rythme file.ry"),
         ("a web address starts with http:// or https://, not \"{url}\"", "Web アドレスは http:// か https:// で始まる（\"{url}\" は不可）"),
         ("an address or a header cannot hold a line break or a control character, and a header name is a word without `:` or space", "アドレスやヘッダーに改行や制御文字は入れられない。ヘッダー名は `:` も空白も含まない単語"),
@@ -10689,13 +10722,13 @@ Neurons
   sigmoid(x)  tanh(x)  relu(x)   softmax(scores)   # scores into probabilities
 
 Statistics
-  stats(xs)                      # {count, mean, median, std_dev, min, max}
+  stats(xs)                      # {count mean median std_dev min max}
   variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # from 0.0 (smallest) to 1.0 (largest)
 
 Chance, the same on every run after random_seed(n)
   random_normal(0 1)  random_choice_weighted(xs weights)
-  train_test_split(examples 0.8)    # {train, test}
+  train_test_split(examples 0.8)    # {train test}
 
 Slopes, for gradient descent (central differences, about 9 digits)
   derivative(fn(x) = x * x 3)               # 6.0
@@ -10730,13 +10763,13 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
   sigmoid(x)  tanh(x)  relu(x)   softmax(scores)   # 点数を確率に
 
 統計
-  stats(xs)                      # {count, mean, median, std_dev, min, max}
+  stats(xs)                      # {count mean median std_dev min max}
   variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # 0.0（最小）から 1.0（最大）へ
 
 乱数（random_seed(n) の後は毎回同じ）
   random_normal(0 1)  random_choice_weighted(xs weights)
-  train_test_split(examples 0.8)    # {train, test}
+  train_test_split(examples 0.8)    # {train test}
 
 傾き（勾配降下法のため。中心差分で約 9 桁）
   derivative(fn(x) = x * x 3)               # 6.0
@@ -11005,7 +11038,7 @@ found:    {found}"#,
         ("the value comes first, then the spec: `format(42 \"05\")`; to put values in a text, use braces", "値が先、書式指定が後：`format(42 \"05\")`。テキストに値を入れるには波かっこを使う"),
         ("return `Some(x)` to keep x, or `None` to leave the element out", "x を残すなら `Some(x)`、要素を除くなら `None` を返す"),
         ("return `Some([value next])` to go on, or `None` to stop", "続けるなら `Some([value next])`、止めるなら `None` を返す"),
-        ("Pairs the elements of two lists (or more: one element of each list in every group): [[a1, b1], [a2, b2], ...]. It stops at the end of the shortest list.", "2 つ（以上）のリストの要素を組にします（各グループに各リストの要素が 1 つずつ）：[[a1, b1], [a2, b2], ...]。いちばん短いリストの終わりで止まります。"),
+        ("Pairs the elements of two lists (or more: one element of each list in every group): [[a1 b1] [a2 b2] ...]. It stops at the end of the shortest list.", "2 つ（以上）のリストの要素を組にします（各グループに各リストの要素が 1 つずつ）：[[a1 b1] [a2 b2] ...]。いちばん短いリストの終わりで止まります。"),
         ("Reads a date written as ISO 8601 (\"2024-02-29\", \"2024-02-29T13:05:00\", with `Z` or an offset like `+01:00` if needed): `Ok(date)`, or `Err(message)` if it is not a valid date. With a pattern like \"%d/%m/%Y\" (the directives of `format_date`), reads a date written that way.", "ISO 8601 で書いた日付（\"2024-02-29\"、\"2024-02-29T13:05:00\"、必要なら `Z` か `+01:00` のような時差付き）を読みます：`Ok(日付)`、有効な日付でなければ `Err(message)`。\"%d/%m/%Y\" のようなパターン（`format_date` の指示子）を渡すと、その形で書いた日付を読みます。"),
         ("Writes a date as ISO 8601: \"2024-02-29\", with the time if the date has one, and `Z` or the offset if it has one. With a pattern, writes it the way `strftime` does: %Y year, %m month, %d day, %H hour, %M minute, %S second, %y year in two digits, %B and %b the month, %A and %a the day of the week (in English), %I and %p the 12-hour clock, %j the day of the year, %z the offset, %% a %.", "日付を ISO 8601 で書きます：\"2024-02-29\"。日付に時刻があれば時刻も、時差があれば `Z` か時差も書きます。パターンを渡すと `strftime` と同じように書きます：%Y 年、%m 月、%d 日、%H 時、%M 分、%S 秒、%y 2 桁の年、%B と %b 月、%A と %a 曜日（英語）、%I と %p 12 時間制、%j 年内の日、%z 時差、%% は %。"),
         ("The text that shows a value the way the REPL and `debug` show it: a text between quotes, with its special characters written as escapes. `text` gives a text as it is.", "REPL や `debug` と同じように値を表すテキスト：引用符で囲み、特殊文字をエスケープで書いたテキスト。`text` はテキストをそのまま返します。"),
@@ -11264,10 +11297,10 @@ found:    {found}"#,
         (
             r#"  --max N         show at most N steps
   --width N       cut the lines at N characters (20 at least)
-  Without an expression, the steps of the last line of the file."#,
+  Without an expression, the steps of the whole file, line after line."#,
             r#"  --max N         最大 N ステップまで表示する
   --width N       行を N 文字で切る（20 以上）
-  式がなければ、ファイルの最後の行のステップ。"#,
+  式がなければ、ファイル全体のステップを 1 行ずつ。"#,
         ),
         (
             r#"  In the debugger, `help` lists its commands: break, run, next, step,
@@ -11413,7 +11446,7 @@ see `rythme completions --help`"#,
         ("`either condition [a] [b]` is written `if condition then a else b`", r#"`either 条件 [a] [b]` は `if 条件 then a else b` と書きます"#),
         ("functions are written `fn name(x) = x * 2`, without parameters `fn hello() = print(\"hi\")`, and anonymous ones `fn(x) = x * 2`", r#"関数は `fn name(x) = x * 2`、引数なしなら `fn hello() = print("hi")`、無名関数は `fn(x) = x * 2` と書きます"#),
         ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default", r#"Rythme ではエラーは値です：失敗するかもしれない操作は `Ok(値)` か `Err(メッセージ)` を返します。`unwrap_or(結果 既定値)` で既定値を残せます"#),
-        ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"`make` はありません：レコードを直接書いてください（`{{name: "Ada", age: 36}}`）、または変更したコピー（`{{..person, age: 37}}`）"#),
+        ("there is no `make`: write a record directly, like `{{name: \"Ada\" age: 36}}`, or a changed copy, `{{..person age: 37}}`", r#"`make` はありません：レコードを直接書いてください（`{{name: "Ada" age: 36}}`）、または変更したコピー（`{{..person age: 37}}`）"#),
         ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"`get(list i)` と書いてください：Option で、位置は 0 から数えます（`get(xs 1)` は 2 番目の要素）。`xs[1]` は要素がないとプログラムを止めます"#),
         ("`rythme help builtins` lists every built-in function, and `help(f)` explains one", r#"`rythme help builtins` ですべての組み込み関数を一覧でき、`help(f)` で 1 つを説明します"#),
         (

@@ -191,7 +191,7 @@ fn a_function_does_not_change_a_name() {
 #[test]
 fn arrow_functions() {
     for (code, new) in [
-        ("print([1, 2].reduce((a, b) => a + b, 0))", "fn(a, b) = a + b"),
+        ("print([1, 2].reduce((a, b) => a + b, 0))", "fn(a b) = a + b"),
         ("print([1, 2].filter(u => u > 1))", "fn(u) = u > 1"),
         ("print([1, 2].map((x) -> x + 1))", "fn(x) = x + 1"),
         ("print([1, 2].map(x => { return x + 1 }))", "fn(x) = x + 1"),
@@ -214,8 +214,8 @@ fn reduce_becomes_fold_with_its_arguments_in_order() {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("t.ry");
     for (code, new) in [
-        ("print([1, 2].reduce(fn(a, b) = a + b, 0))\n", "print([1, 2].fold(0, fn(a, b) = a + b))\n"),
-        ("print([1, 2].reduce((a, b) => a + b, 0))\n", "print([1, 2].fold(0, fn(a, b) = a + b))\n"),
+        ("print([1, 2].reduce(fn(a, b) = a + b, 0))\n", "print([1, 2].fold(0 fn(a, b) = a + b))\n"),
+        ("print([1, 2].reduce((a, b) => a + b, 0))\n", "print([1, 2].fold(0 fn(a b) = a + b))\n"),
         // As Rythme 1 wrote it.
         ("print([1, 2].reduce(0 fn(a b) = a + b))\n", "print([1, 2].fold(0 fn(a b) = a + b))\n"),
     ] {
@@ -330,4 +330,86 @@ fn x_does_not_multiply() {
     helps("print(12xy)", "E018", "to multiply, write it explicitly: `12 * xy`");
     never("print(1 + x)", "E003", "multiplies");
     ok("x = 3\nprint(12 x 12 0x12)", "12 3 12 18");
+}
+
+#[test]
+fn a_loop_used_as_a_value() {
+    let list = "a `for` gives no list; `map` gives the list of the results:\n        ";
+    for (code, new) in [
+        ("squares = for x in 1..3 do x * x\nprint(squares)", "squares = map(1..3 fn(x) = x * x)"),
+        ("squares = for x in 1..3 do\n  x * x\nend\nprint(squares)", "squares = map(1..3 fn(x) = x * x)"),
+        ("print(for x in 1..3 do x * x)", "print(map(1..3 fn(x) = x * x))"),
+        ("fn doubles(xs) = for x in xs do x * 2\nprint(doubles([1]))", "fn doubles(xs) = map(xs fn(x) = x * 2)"),
+        ("r = for [i x] in [[1 2]] do i * x\nprint(r)", "r = map([[1 2]] fn([i x]) = i * x)"),
+        ("r = for x in 1..3 do\n  y = x * x\n  y + 1\nend\nprint(r)", "r = map(1..3 fn(x)\n          ...\n        end)"),
+    ] {
+        helps(code, "E024", &format!("{list}{new}\n"));
+    }
+    for (code, new) in [
+        ("fn f(xs) = do\n  return for x in xs do x * 2\nend\nprint(f([1]))", "return map(xs fn(x) = x * 2)"),
+        ("d = dict({a: 1})\nr = for k v in d do \"{k}{v}\"", "r = map(entries(d) fn([k v]) = \"{k}{v}\")"),
+        ("fn f(d) = for k v in d do \"{k}{v}\"", "fn f(d) = map(entries(d) fn([k v]) = \"{k}{v}\")"),
+        ("r = for x in [1] do match x\n  1 -> 2\n  _ -> 3\nend", "r = map([1] fn(x)\n          ...\n        end)"),
+    ] {
+        helps(code, "E024", &format!("{list}{new}\n"));
+    }
+    let list = "a loop gives no value: to keep the value of each turn, add it to a list:\n        ";
+    for (code, new) in [
+        ("x = 1\nys = while x < 3 do x * 2\nprint(ys)", "ys = []\n        while x < 3 do ys = push(ys x * 2)"),
+        (
+            "fn f(i) = do\n  r = while i < 3 do\n    i += 1\n    i * i\n  end\n  r\nend",
+            "r = []\n        while i < 3 do\n          i += 1\n          r = push(r i * i)\n        end",
+        ),
+        ("print(while true do 1)", "result = []\n        while true do result = push(result 1)"),
+        ("r = for x in [1 2] do if x > 1 then x", "r = []\n        for x in [1 2] do if x > 1 then r = push(r x)"),
+        (
+            "r = for x in 1..2 do\n  for y in 1..2 do x * y\nend",
+            "r = []\n        for x in 1..2 do\n          for y in 1..2 do r = push(r x * y)\n        end",
+        ),
+    ] {
+        helps(code, "E024", &format!("{list}{new}\n"));
+    }
+    never("r = for x in [1 2] do if x > 1 then x", "E024", "E019");
+    // (These were meant to change `x`, and the name of a `for` is new at each turn.)
+    helps("x = 1\nr = while x < 3 do x + 1", "E024", "to change `x`, write `x += 1`");
+    never("for x in 1..3 do x * 2", "E024", "to change `x`");
+    for code in ["total = 0\nr = for x in [1 2] do total + x", "total = 0\nr = for x in [1 2] do\n  y = x\n  total + y\nend"] {
+        let r = fails(code, "E024");
+        assert!(r.stderr.contains("to change `total`, write `total += ") && r.stderr.contains("`map` gives the list"), "{}", r.stderr);
+    }
+    never("rate = 2\nr = for x in [1 2] do rate * x", "E024", "to change");
+    // Alone on its line, the loop is there for what it does.
+    never("for x in 1..3 do x * 2", "E024", "`map`");
+    let r = warns("r = for x in 1..3 do text(x)\nprint(r)", "W008");
+    assert!(r.stderr.contains("r = map(1..3 fn(x) = text(x))"), "{}", r.stderr);
+    let r = warns("ys = []\nr = for x in 1..3 do push(ys x)\nprint(r)", "W008");
+    assert!(r.stderr.contains("ys = push(ys x)"), "{}", r.stderr);
+}
+
+#[test]
+fn a_lost_calculation_says_what_happens() {
+    let r = fails("x = 1\nx + 1\nprint(x)", "E024");
+    assert!(r.stderr.contains("Alone on its line, `x + 1` computes a result that nothing keeps."), "{}", r.stderr);
+    assert!(!r.stderr.contains("Values never change"), "{}", r.stderr);
+}
+
+#[test]
+fn the_braces_of_a_regex() {
+    helps(r#"r = "\\d{2,5}""#, "E001", "in a text, the braces of a regex are written `\\{2,5\\}`: `\"\\\\d\\{2,5\\}\"`\n");
+    helps(r#"r = "\\d{2,}""#, "E001", "in a text, the braces of a regex are written `\\{2,\\}`: `\"\\\\d\\{2,\\}\"`\n");
+    helps(
+        r#"print("a" "[a-z]{2,5}é\\w{2}")"#,
+        "E001",
+        r#"in a text, the braces of a regex are written `\{2,5\}`: `"[a-z]\{2,5\}é\\w\{2\}"`"#,
+    );
+    never(r#"print("{1, 2}")"#, "E001", "regex");
+}
+
+#[test]
+fn adding_to_a_list_with_two_signs() {
+    let help = "to add an element to a list, write ";
+    helps("xs = [1 2]\nxs << 4", "E001", &format!("{help}`xs = push(xs 4)`\n"));
+    helps("xs = [1 2]\nfor i in xs do xs << i", "E001", &format!("{help}`xs = push(xs i)`\n"));
+    helps("xs = [1 2]\nys = xs << 4", "E001", &format!("{help}`push(xs 4)`\n"));
+    never("x = 1 < < 2", "E001", help);
 }

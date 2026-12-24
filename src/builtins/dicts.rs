@@ -56,8 +56,8 @@ fn pairs_error(f: &str, got: &Value, span: Span) -> Box<Diagnostic> {
     Diagnostic::error(
         "E023",
         t!(
-            "`{f}` needs a list of [key, value] pairs, but it contains {}",
-            "`{f}` a besoin d'une liste de paires [clé, valeur], mais elle contient {}",
+            "`{f}` needs a list of [key value] pairs, but it contains {}",
+            "`{f}` a besoin d'une liste de paires [clé valeur], mais elle contient {}",
             got.describe()
         ),
     )

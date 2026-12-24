@@ -179,7 +179,8 @@ impl Diagnostic {
             out.push_str(&format!("{pad} {}|{}\n", c.blue, c.reset));
         }
         for note in &self.notes {
-            push_block(&mut out, &pad, &format!("{}note{}", c.bold, c.reset), note, &c);
+            let word = t!("note", "note");
+            push_block(&mut out, &pad, &format!("{}{word}{}", c.bold, c.reset), note, &c);
         }
         for help in &self.helps {
             let word = t!("help", "aide");

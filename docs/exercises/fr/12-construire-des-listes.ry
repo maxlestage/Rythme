@@ -1,9 +1,9 @@
 # Exercice 12 · Construire des listes  ★★☆
 #
-# `[x, ..reste]` construit aussi une liste : x suivi des éléments de reste.
+# `[x ..reste]` construit aussi une liste : x suivi des éléments de reste.
 # Les listes ne changent jamais : une fonction rend une nouvelle liste.
 #   fn zeros(0) = []
-#   fn zeros(n) = [0, ..zeros(n - 1)]
+#   fn zeros(n) = [0 ..zeros(n - 1)]
 #
 # Énoncé
 #   Avec la récursivité, et sans `map`, `reverse` ni intervalles (`1..n`) :

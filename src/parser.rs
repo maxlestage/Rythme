@@ -879,8 +879,8 @@ impl Parser {
         match tok {
             Tok::Eq => d.help(t!("to compare two values, use `==`", "pour comparer deux valeurs, utilisez `==`")),
             Tok::FatArrow => d.help(t!(
-                "use `->` in `match` cases; a dict is built with `dict([[key, value], ...])`",
-                "utilisez `->` dans les cas d'un `match` ; un dictionnaire se construit avec `dict([[clé, valeur], ...])`"
+                "use `->` in `match` cases; a dict is built with `dict([[key value] ...])`",
+                "utilisez `->` dans les cas d'un `match` ; un dictionnaire se construit avec `dict([[clé valeur] ...])`"
             )),
             Tok::AmpAmp => d.help(t!("use `and` to combine conditions", "utilisez `and` pour combiner des conditions")),
             Tok::BarBar => d.help(t!("use `or` to combine conditions", "utilisez `or` pour combiner des conditions")),
@@ -1205,7 +1205,14 @@ impl Parser {
                     _ => (BinOp::Div, "/"),
                 };
                 let ExprKind::Var(name) = e.kind else {
-                    let help = change_help(&e, sign, t.span).unwrap_or_else(in_place_help);
+                    let help = match &e.kind {
+                        // `geometry.unit += 5`.
+                        ExprKind::Field(obj, name, _) if matches!(&obj.kind, ExprKind::Var(s) if self.uses.contains(s)) => {
+                            let old = written(e.span).unwrap_or_else(|| name.to_string());
+                            other_file_help(name, &format!("{old} {sign} {}", changed_by(sign, t.span).unwrap_or_else(|| "1".into())))
+                        }
+                        _ => change_help(&e, sign, t.span).unwrap_or_else(in_place_help),
+                    };
                     return Err(Diagnostic::error(
                         "E001",
                         t!("`{sign}=` changes a name, and this is not a name", "`{sign}=` change un nom, et ceci n'est pas un nom"),
@@ -1515,10 +1522,7 @@ impl Parser {
                     // `geometry.unit = 5`.
                     ExprKind::Field(obj, name, _) if matches!(&obj.kind, ExprKind::Var(s) if self.uses.contains(s)) => {
                         let new = written_after(eq).unwrap_or_else(|| "value".into());
-                        d.help(t!(
-                            "`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}",
-                            "`{name}` est un nom d'un autre fichier, que seul ce fichier change : donnez la nouvelle valeur à un nom de ce fichier-ci :\n  {name} = {new}"
-                        ))
+                        d.help(other_file_help(&name, &new))
                     }
                     // `person.age = 37`: with the names of the program when they are simple.
                     ExprKind::Field(obj, name, _) => {
@@ -2898,8 +2902,8 @@ impl Parser {
                         return Err(Diagnostic::error("E001", t!("Rythme has no tuples", "Rythme n'a pas de tuples"))
                             .at(c.span)
                             .help(t!(
-                                "group values in a list `[a b]` or a record `{{x: a, y: b}}`",
-                                "regroupez les valeurs dans une liste `[a b]` ou un enregistrement `{{x: a, y: b}}`"
+                                "group values in a list `[a b]` or a record `{{x: a y: b}}`",
+                                "regroupez les valeurs dans une liste `[a b]` ou un enregistrement `{{x: a y: b}}`"
                             ))
                             .boxed());
                     }
@@ -3022,8 +3026,8 @@ impl Parser {
                 return Err(d);
             }
             d.helps.push(t!(
-                "a record is written `{{name: \"Ada\", age: 36}}`; for a block of code, use `do ... end`",
-                "un enregistrement s'écrit `{{nom: \"Ada\", age: 36}}` ; pour un bloc de code, utilisez `do ... end`"
+                "a record is written `{{name: \"Ada\" age: 36}}`; for a block of code, use `do ... end`",
+                "un enregistrement s'écrit `{{nom: \"Ada\" age: 36}}` ; pour un bloc de code, utilisez `do ... end`"
             ));
             return Err(d);
         };
@@ -3149,7 +3153,10 @@ impl Parser {
             // lines, only an `end` says where the branch stops.
             let elif = matches!(self.past_newlines(), Tok::Reserved(s) if matches!(&*s.name(), "elif" | "elsif"));
             let ends = closed && matches!(self.raw(), Tok::End);
-            if action && !unless && !elif && (ends || !on_lines) {
+            if action && !elif && (ends || !on_lines) {
+                if unless {
+                    crate::removed::note(unless_removed(kw.span, &cond));
+                }
                 form.end = chain.is_none() && self.eat_if_end(closed, at);
                 self.layout.ifs.insert(kw.span.start, form);
                 let after = then_branch.span.end as usize;
@@ -3178,7 +3185,10 @@ impl Parser {
             if self.at_assignment() {
                 return Err(self.assignment_in_value(kw.span));
             }
-            return Err(self.no_else(kw.span, word, unless, on_lines));
+            if unless {
+                return Err(unless_removed(kw.span, &cond).boxed());
+            }
+            return Err(self.no_else(kw.span, on_lines));
         }
         self.advance();
         form.has_else = true;
@@ -3256,7 +3266,7 @@ impl Parser {
     }
 
     /// The error of an `if` whose value is used, without its `else`.
-    fn no_else(&mut self, kw: Span, word: &str, unless: bool, on_lines: bool) -> Box<Diagnostic> {
+    fn no_else(&mut self, kw: Span, on_lines: bool) -> Box<Diagnostic> {
         let comma = self.after_command();
         let next = self.past_newlines().clone();
         let at = {
@@ -3266,7 +3276,7 @@ impl Parser {
             }
             self.toks[i].span
         };
-        let mut d = Diagnostic::error("E019", t!("this `{word}` has no `else`", "ce `{word}` n'a pas de `else`"))
+        let mut d = Diagnostic::error("E019", t!("this `if` has no `else`", "ce `if` n'a pas de `else`"))
             .at(kw)
             .label(match &next {
                 Tok::Reserved(s) if matches!(&*s.name(), "elif" | "elsif") => {
@@ -3282,17 +3292,10 @@ impl Parser {
             Tok::Eof => d = d.incomplete(),
             _ => {}
         }
-        d = d.help(if unless {
-            t!(
-                "in Rythme, `unless` always gives a value, so it needs both cases:\n  unless age >= 18 then \"minor\" else \"adult\"",
-                "en Rythme, `unless` donne toujours une valeur, il lui faut donc les deux cas :\n  unless age >= 18 then \"mineur\" else \"majeur\""
-            )
-        } else {
-            t!(
-                "to give a value, `if` needs both cases:\n  if age >= 18 then \"adult\" else \"minor\"",
-                "pour donner une valeur, `if` a besoin des deux cas :\n  if age >= 18 then \"majeur\" else \"mineur\""
-            )
-        });
+        d = d.help(t!(
+            "to give a value, `if` needs both cases:\n  if age >= 18 then \"adult\" else \"minor\"",
+            "pour donner une valeur, `if` a besoin des deux cas :\n  if age >= 18 then \"majeur\" else \"mineur\""
+        ));
         if comma {
             d = d.help(commas_help());
         } else if on_lines && !matches!(next, Tok::RParen) {
@@ -4108,8 +4111,9 @@ fn block_fix(call: &Expr, block: &Expr, brace: bool) -> Option<Vec<(Span, String
     let body = rest.strip_suffix(if brace { "}" } else { "end" })?;
     let ExprKind::Lambda(def) = &block.kind else { return None };
     let one = matches!(&def.clauses[0].body.kind, ExprKind::Block(stmts) if matches!(stmts.as_slice(), [Stmt::Expr(_)]));
+    let written = crate::fix::spaced(params);
     let function =
-        if one && !body.trim().is_empty() { format!("fn({params}) = {}", body.trim()) } else { format!("fn({params}){body}end") };
+        if one && !body.trim().is_empty() { format!("fn({written}) = {}", body.trim()) } else { format!("fn({written}){body}end") };
     // `xs.each do |x| ... end` is the loop `for x in xs do ... end`.
     let each = |e: &Expr| matches!(&e.kind, ExprKind::Var(s) if &*s.name() == "each");
     let looped = match &call.kind {
@@ -4293,12 +4297,25 @@ pub fn in_place_help() -> String {
     )
 }
 
+/// `geometry.unit = 5`: the name of a file that this one uses.
+fn other_file_help(name: &str, new: &str) -> String {
+    t!(
+        "`{name}` is a name of another file, which only that file changes: give the new value to a name of this file:\n  {name} = {new}",
+        "`{name}` est un nom d'un autre fichier, que seul ce fichier change : donnez la nouvelle valeur à un nom de ce fichier-ci :\n  {name} = {new}"
+    )
+}
+
+/// What is written after `+=`, to use after the sign alone: `x - 1 + 2` would
+/// not subtract what `x -= 1 + 2` does.
+fn changed_by(sign: &str, eq: Span) -> Option<String> {
+    let new = written_after(eq)?;
+    Some(if sign == "+" || !new.contains(' ') { new } else { format!("({new})") })
+}
+
 /// `counts[w] += 1`, `person.age += 1`: the new value, with the names of the
 /// program when they are simple. `eq` is the `+=`.
 fn change_help(e: &Expr, sign: &str, eq: Span) -> Option<String> {
-    let new = written_after(eq)?;
-    // `x - 1 + 2` would not subtract what `x -= 1 + 2` does.
-    let new = if sign == "+" || !new.contains(' ') { new } else { format!("({new})") };
+    let new = changed_by(sign, eq)?;
     match &e.kind {
         ExprKind::Field(obj, name, _) => {
             let old = written_name(obj)?;

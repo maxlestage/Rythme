@@ -1,4 +1,4 @@
-# Rythme 4.0.1: the complete language for AI assistants
+# Rythme 4.0.2: the complete language for AI assistants
 
 > Rythme is a small language: values (lists, records, texts) never change, names can be given new values, the loops are `for` and `while`, there is no null and no exceptions, and `if` can give a value. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
 
@@ -470,8 +470,8 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `step_by(x n)`: One element out of n of a list (or text), starting with the first.
 - `chunks(x n)`: Cuts a list (or text) into pieces of n elements; the last piece may be shorter.
 - `windows(x n)`: Every group of n neighbouring elements of a list (or text), in order: handy to compare each element with the next one.
-- `zip(a b ...)`: Pairs the elements of two lists (or more: one element of each list in every group): [[a1, b1], [a2, b2], ...].
-- `enumerate(list)`: Pairs each element with its position: [[0, x0], [1, x1], ...].
+- `zip(a b ...)`: Pairs the elements of two lists (or more: one element of each list in every group): [[a1 b1] [a2 b2] ...].
+- `enumerate(list)`: Pairs each element with its position: [[0 x0] [1 x1] ...].
 - `any(list f)`: Is f true for at least one element?
 - `all(list f)`: Is f true for every element?
 - `find(list f)`: The first element for which f is true, as an Option.
@@ -511,8 +511,8 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 
 - `keys(record)`: The list of the field names of a record, or of the keys of a dict (in order).
 - `values(record)`: The list of the values of a record or of a dict (in the order of its keys), or of the elements of a set (in order).
-- `entries(record)`: The list of the [name, value] pairs of a record, or of the [key, value] pairs of a dict.
-- `from_entries(list)`: Builds a record from a list of [name, value] pairs: the opposite of `entries`.
+- `entries(record)`: The list of the [name value] pairs of a record, or of the [key value] pairs of a dict.
+- `from_entries(list)`: Builds a record from a list of [name value] pairs: the opposite of `entries`.
 - `put(record name value)`: A new record with the field set to the value (added or replaced); or a new dict with the key set to the value.
 - `remove(record name)`: A new record without this field; or a new dict without this key, or a new set without this element.
 - `map_values(record f)`: A new record (or dict) where f is applied to every value; the names (or keys) stay the same.
@@ -567,11 +567,11 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 
 ### Dates and times
 
-- `now()`: The date and time now, where the program runs: a record {year, month, day, hour, minute, second, offset}, where `offset` is the number of minutes the local time is ahead of UTC (0 when the system does not tell).
-- `today()`: The date of today, where the program runs: a record {year, month, day}.
+- `now()`: The date and time now, where the program runs: a record {year month day hour minute second offset}, where `offset` is the number of minutes the local time is ahead of UTC (0 when the system does not tell).
+- `today()`: The date of today, where the program runs: a record {year month day}.
 - `parse_date(text pattern)`: Reads a date written as ISO 8601 ("2024-02-29", "2024-02-29T13:05:00", with `Z` or an offset like `+01:00` if needed): `Ok(date)`, or `Err(message)` if it is not a valid date.
 - `format_date(date pattern)`: Writes a date as ISO 8601: "2024-02-29", with the time if the date has one, and `Z` or the offset if it has one.
-- `is_date(value)`: Is the value a valid date: a record {year, month, day} (with `hour`, `minute`, `second`, `offset` if needed) for a day that exists?
+- `is_date(value)`: Is the value a valid date: a record {year month day} (with `hour`, `minute`, `second`, `offset` if needed) for a day that exists?
 - `add_days(date n)`: The date n days later (or earlier, when n is negative), at the same time of day.
 - `add_seconds(date n)`: The date and time n seconds later (or earlier, when n is negative).
 - `days_between(a b)`: The number of whole days from date a to date b: negative when b is before a.
@@ -620,7 +620,7 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `normalize(xs)`: Rescales a list of numbers from 0.0 (the smallest) to 1.0 (the largest), keeping their proportions.
 - `random_normal(mean sd)`: A random decimal number drawn from the normal distribution (the bell curve) of this mean and standard deviation.
 - `random_choice_weighted(xs weights)`: An element of the list chosen at random, each one with a chance in proportion to its weight (numbers of 0 or more, one per element).
-- `train_test_split(xs share)`: Shuffles a list, then cuts it in two: a record `{train, test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest.
+- `train_test_split(xs share)`: Shuffles a list, then cuts it in two: a record `{train test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest.
 - `derivative(f x)`: The slope of the function f at x (its derivative), computed from f(x + h) and f(x - h) for a tiny h: precise to about 9 significant digits for a smooth function.
 - `gradient(f xs)`: The gradient of f at the point xs: the list of the slopes of f along each number of xs (see `derivative`).
 - `plot(xs ys)`: Draws the points (x, y) as a chart in text, 50 columns wide and 11 lines high, with the smallest and largest values on the axes; with one list, draws its numbers at the positions 0, 1, 2...

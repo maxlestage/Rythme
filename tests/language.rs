@@ -67,7 +67,7 @@ fn tail_calls_do_not_grow_the_stack() {
 #[test]
 fn deep_recursion_is_an_error_not_a_crash() {
     let r = fails("fn f(n) = f(n - 1) + 1\nprint(f(1))", "E014");
-    assert!(r.stderr.contains("tail call"), "{}", r.stderr);
+    assert!(r.stderr.contains("for x in xs do total += x"), "{}", r.stderr);
     ok("fn depth(0) = 0\nfn depth(n) = 1 + depth(n - 1)\nprint(depth(20000))", "20000");
 }
 

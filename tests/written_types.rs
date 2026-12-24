@@ -324,3 +324,14 @@ fn rythme_doc_shows_written_types() {
         assert!(r.stdout.contains(t), "`{t}` in:\n{}", r.stdout);
     }
 }
+
+#[test]
+fn a_symbol_read_as_a_type_needs_a_comma() {
+    let r = finds("fn move(p :up) = p", &["unknown type `up`", "for the symbol `:up`, write a comma before it: `fn move(p, :up)`"]);
+    assert!(!r.contains("did you mean"), "{r}");
+    let r = finds("fn move(p: up) = p", &["unknown type `up`"]);
+    assert!(!r.contains("comma"), "{r}");
+    let r = finds("type Move = Move(way :up)", &["unknown type `up`"]);
+    assert!(!r.contains("comma"), "{r}");
+    finds("fn show(t: text) = t", &["did you mean `Text`?"]);
+}

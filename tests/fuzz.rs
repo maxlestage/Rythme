@@ -1078,25 +1078,28 @@ fn same_as_the_stepper(items: &[Item], printed: &str, error: Option<&Diagnostic>
     if error.is_some_and(limited) || src.contains("help") {
         return Ok(());
     }
-    let mut interp = sandboxed_interp();
-    let opts = steps::Options { show: false, limit: 100_000, ..steps::Options::default() };
-    let stepped = steps::run_items(&mut interp, items, opts, 0, false);
-    let stepped_printed = io::take_captured();
-    io::capture();
-    if let Err(d) = &stepped {
-        check_diag(d, file, src)?;
-        if limited(d) {
-            return Ok(());
+    // Code that is no longer shown runs in one step: it must give the same too.
+    for max_steps in [200, 4] {
+        let mut interp = sandboxed_interp();
+        let opts = steps::Options { show: false, limit: 100_000, max_steps, ..steps::Options::default() };
+        let stepped = steps::run_items(&mut interp, items, opts, 0, false);
+        let stepped_printed = io::take_captured();
+        io::capture();
+        if let Err(d) = &stepped {
+            check_diag(d, file, src)?;
+            if limited(d) {
+                return Ok(());
+            }
         }
-    }
-    // The code and the place: the language of the messages may change while the threads of a long session run.
-    let message = |e: Option<&Diagnostic>| e.map(|d| format!("[{}] {:?}", d.code, d.span));
-    if stepped_printed != printed || message(stepped.as_ref().err().map(|d| &**d)) != message(error) {
-        return Err(format!(
-            "the stepper differs from the interpreter: it printed {stepped_printed:?} and ended with {:?}, instead of {printed:?} and {:?}",
-            message(stepped.as_ref().err().map(|d| &**d)),
-            message(error)
-        ));
+        // The code and the place: the language of the messages may change while the threads of a long session run.
+        let message = |e: Option<&Diagnostic>| e.map(|d| format!("[{}] {:?}", d.code, d.span));
+        if stepped_printed != printed || message(stepped.as_ref().err().map(|d| &**d)) != message(error) {
+            return Err(format!(
+                "the stepper differs from the interpreter: it printed {stepped_printed:?} and ended with {:?}, instead of {printed:?} and {:?}",
+                message(stepped.as_ref().err().map(|d| &**d)),
+                message(error)
+            ));
+        }
     }
     Ok(())
 }

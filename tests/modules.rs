@@ -162,6 +162,11 @@ fn mistakes_through_a_name_are_found_before_running() {
     let f = folder("cases", "use geometry\nprint(match geometry.Dot\n  geometry.Circle(r) -> r\n  geometry.Dot -> 0\nend)\n");
     let r = rythme(&["check", &f.path("main.ry")]);
     assert!(r.stderr.contains("warning[W002]") && r.stderr.contains("`geometry.Square(_)`"), "{}", r.stderr);
+    // The name of another file, given a value here.
+    let help = "`unit` is a name of another file, which only that file changes: give the new value to a name of this file:";
+    refused("use geometry\ngeometry.unit = 4\n", &["E001", help, "unit = 4"]);
+    refused("use geometry\ngeometry.unit += 4\n", &["E001", help, "unit = geometry.unit + 4"]);
+    refused("use geometry\ngeometry.unit -= 1 + 2\n", &["E001", help, "unit = geometry.unit - (1 + 2)"]);
 }
 
 #[test]

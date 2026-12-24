@@ -126,7 +126,7 @@ fn wrong_keys_and_wrong_values_are_explained() {
     fails("push(set() float(\"nan\"))", "E023");
     fails("map(set([1]) fn(x) = print)", "E023");
     let r = fails("dict([1 2])", "E023");
-    assert!(r.stderr.contains("[key, value] pairs"), "{}", r.stderr);
+    assert!(r.stderr.contains("[key value] pairs"), "{}", r.stderr);
     let r = fails("print(dict([[1 2]])[3])", "E010");
     assert!(r.stderr.contains("this dict has no key 3"), "{}", r.stderr);
     fails("dict(5)", "E005");
@@ -146,7 +146,7 @@ fn wrong_keys_and_wrong_values_are_explained() {
     let r = rythme_lang("fr", &["-e", "set([print])"]);
     assert!(r.stderr.contains("ne peut pas être une clé de dictionnaire"), "{}", r.stderr);
     let r = rythme(&["-e", "x = 1 => 2"]);
-    assert!(r.stderr.contains("dict([[key, value], ...])"), "{}", r.stderr);
+    assert!(r.stderr.contains("dict([[key value] ...])"), "{}", r.stderr);
 }
 
 /// Runs `rythme check` on a program.
@@ -168,7 +168,7 @@ fn the_checker_knows_dicts_and_sets() {
     for (code, error) in [
         ("print(union(set([1]), [1]))", "`union` expects a set as argument 2"),
         ("print(is_subset([1] set()))", "`is_subset` expects a set as argument 1"),
-        ("print(dict(5))", "`dict` expects a list of [key, value] pairs (or a record) as argument 1"),
+        ("print(dict(5))", "`dict` expects a list of [key value] pairs (or a record) as argument 1"),
         ("print(set([1]) |> sum)", "`sum` expects a list as argument 1"),
         ("print(filter(dict([[1 2]]) fn(x) = x > 1))", "`filter` gives 2 argument(s) to this function, but it takes 1"),
         ("print(filter(set([1]) fn(x) = x + 1))", "must return true or false"),

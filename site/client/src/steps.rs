@@ -1,6 +1,8 @@
 //! The steps of a calculation, as the playground shows them one at a time. The
 //! interpreter writes them like `rythme steps`: the expression, then each step after
-//! `  → ` (its other lines after four spaces). The other lines are what the program
+//! `  → ` (its other lines after four spaces). The turns of a loop, and the calls
+//! followed line by line, start with `  • `, and what they do is written further to the
+//! right: each of these lines is a step too. The other lines are what the program
 //! printed meanwhile, shown with the step that follows them, and `  ... (…)` when steps
 //! were left out. U+0005: no expression to show.
 
@@ -13,9 +15,23 @@ pub struct Step {
     pub gap: bool,
 }
 
+/// The spaces that start a line.
+fn margin(line: &str) -> usize {
+    line.len() - line.trim_start_matches(' ').len()
+}
+
 /// `  ... (12 steps)`: steps left out.
 fn is_gap(line: &str) -> bool {
-    line.starts_with("  ... (")
+    margin(line) >= 2 && ["... (", "...（"].iter().any(|dots| line.trim_start().starts_with(dots))
+}
+
+/// The first line of a step, without its arrow; a turn or a call keeps its `• `.
+fn first_line(line: &str) -> Option<&str> {
+    let text = line.trim_start_matches(' ');
+    if margin(line) < 2 {
+        return None;
+    }
+    text.strip_prefix("→ ").or_else(|| text.starts_with("• ").then_some(text))
 }
 
 /// A line that goes on the expression (the first step) rather than being printed: an
@@ -32,15 +48,17 @@ pub fn parse(body: &str) -> Vec<Step> {
     if body.trim().is_empty() {
         return list;
     }
+    let mut inside = 0;
     let printed = |pending: &[String]| pending.iter().filter(|l| !is_gap(l)).cloned().collect::<Vec<_>>();
     for line in body.trim_end_matches('\n').split('\n') {
-        if let Some(step) = line.strip_prefix("  → ") {
+        if let Some(step) = first_line(line) {
+            inside = margin(line) + 2;
             list.push(Step { lines: vec![step.to_owned()], printed: printed(&pending), gap: pending.iter().any(|l| is_gap(l)) });
             pending.clear();
         } else if list.is_empty() {
             list.push(Step { lines: vec![line.to_owned()], ..Step::default() });
-        } else if pending.is_empty() && list.len() > 1 && line.starts_with("    ") {
-            list.last_mut().expect("a step").lines.push(line[4..].to_owned());
+        } else if pending.is_empty() && list.len() > 1 && margin(line) >= inside && !is_gap(line) {
+            list.last_mut().expect("a step").lines.push(line[inside..].to_owned());
         } else if pending.is_empty() && list.len() == 1 && continues_expression(line) && !is_gap(line) {
             list[0].lines.push(line.to_owned());
         } else {
@@ -112,6 +130,15 @@ mod tests {
         assert_eq!(steps[0].lines, ["match x", "  1 -> a", "end"]);
         assert_eq!(steps[1].lines, ["do", "  b", "end"]);
         assert_eq!(steps[1].printed, ["printed"]);
+    }
+
+    #[test]
+    fn the_turns_of_a_loop_are_steps() {
+        let body = "for x in xs do\n  print(x)\nend\n  • x = 1\n    → print(1)\n1\n  • x = 2\n    → do\n        a\n      end\n    ... (1 more turn)\n  → ()\n";
+        let steps = parse(body);
+        let lines: Vec<String> = steps.iter().map(|s| s.lines.join("|")).collect();
+        assert_eq!(lines, ["for x in xs do|  print(x)|end", "• x = 1", "print(1)", "• x = 2", "do|  a|end", "()"]);
+        assert_eq!((steps[3].printed.as_slice(), steps[5].gap), (["1".to_string()].as_slice(), true));
     }
 
     #[test]

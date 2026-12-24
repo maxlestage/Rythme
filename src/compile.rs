@@ -357,6 +357,27 @@ pub fn with_locals(e: &Expr, names: &Names, locals: &[Sym]) -> Code {
     Code::new(&node, f.max, &f.changed)
 }
 
+/// Prepares a part of the code of a function (or of the top level: `values`
+/// is then as in [`top_known`]) for `rythme steps`. It sees the local names
+/// `locals`, whose values are in the first slots of its frame, and may change
+/// them but the first `kept`. It gives a list: `mark`, the value of the code,
+/// then the new values of these names; a `return` or a `?` gives its value.
+pub fn part(e: &Expr, names: &Names, locals: &[Sym], kept: usize, mark: Value, known: Known, values: Known) -> Code {
+    let mut c = Compiler::new(names, false, known);
+    c.values = Some(values);
+    let mut f = Func::new(locals.len() as u32);
+    f.kept = kept as u32;
+    c.funcs.push(f);
+    for (i, &s) in locals.iter().enumerate() {
+        c.bind(s, i as u32);
+    }
+    let mut items = vec![Kind::Const(mark), c.expr(e).kind];
+    items.extend((0..locals.len() as u32).map(Kind::Local));
+    let items = items.into_iter().map(|kind| Item::One(Node { kind, span: e.span })).collect();
+    let f = c.funcs.pop().unwrap();
+    Code::new(&Node { kind: Kind::List(items), span: e.span }, f.max, &f.changed)
+}
+
 /// The same name of a record field everywhere in the code (finding a field
 /// then often only compares addresses).
 fn key(k: &str) -> Rc<str> {
@@ -386,6 +407,8 @@ struct Func {
     siblings: Vec<(Sym, u32)>,
     next: u32,
     max: u32,
+    /// The names of the first slots, up to this one, keep their values (see [`part`]).
+    kept: u32,
     self_slot: Option<u32>,
     self_used: bool,
     captures: Vec<Capture>,
@@ -401,6 +424,7 @@ impl Func {
             siblings: Vec::new(),
             next: first_free,
             max: first_free,
+            kept: 0,
             self_slot: None,
             self_used: false,
             captures: Vec::new(),
@@ -623,7 +647,7 @@ impl<'a> Compiler<'a> {
     fn target(&self, s: Sym) -> Target {
         let f = self.funcs.last().expect("a function being prepared");
         match f.names.iter().rev().find(|(name, _)| *name == s) {
-            Some(&(_, Loc::Local(slot))) if f.self_slot != Some(slot) => Target::Local(slot),
+            Some(&(_, Loc::Local(slot))) if f.self_slot != Some(slot) && slot >= f.kept => Target::Local(slot),
             Some(_) => Target::New,
             None => match self.values {
                 Some(values) if self.funcs.len() == 1 && values(self.names.get(&s).copied().unwrap_or(s)) => Target::Global,

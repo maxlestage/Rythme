@@ -1419,7 +1419,7 @@ The language
   Promise.all(ps)                await_all(tasks)
   Promise.race, a timeout        none: `await` waits until the task is done
                                  (http_get gives an Err after 30 seconds)
-  [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
+  [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
   function f(x, y = 2)           no default value: a second function
@@ -1505,7 +1505,7 @@ Le langage
   Promise.all(ps)                await_all(taches)
   Promise.race, un délai limite  rien : `await` attend la fin de la tâche (http_get
                                  donne un Err après 30 secondes)
-  [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
+  [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
   function f(x, y = 2)           pas de valeur par défaut : une deuxième fonction
@@ -2937,13 +2937,13 @@ Neurons
   sigmoid(x)  tanh(x)  relu(x)   softmax(scores)   # scores into probabilities
 
 Statistics
-  stats(xs)                      # {count, mean, median, std_dev, min, max}
+  stats(xs)                      # {count mean median std_dev min max}
   variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # from 0.0 (smallest) to 1.0 (largest)
 
 Chance, the same on every run after random_seed(n)
   random_normal(0 1)  random_choice_weighted(xs weights)
-  train_test_split(examples 0.8)    # {train, test}
+  train_test_split(examples 0.8)    # {train test}
 
 Slopes, for gradient descent (central differences, about 9 digits)
   derivative(fn(x) = x * x 3)               # 6.0
@@ -2980,13 +2980,13 @@ Neurones
   sigmoid(x)  tanh(x)  relu(x)   softmax(scores)   # des scores aux probabilités
 
 Statistiques
-  stats(xs)                      # {count, mean, median, std_dev, min, max}
+  stats(xs)                      # {count mean median std_dev min max}
   variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # de 0.0 (le plus petit) à 1.0 (le plus grand)
 
 Le hasard, le même à chaque lancement après random_seed(n)
   random_normal(0 1)  random_choice_weighted(xs poids)
-  train_test_split(exemples 0.8)    # {train, test}
+  train_test_split(exemples 0.8)    # {train test}
 
 Des pentes, pour la descente de gradient (différences centrées, environ 9 chiffres)
   derivative(fn(x) = x * x 3)               # 6.0
@@ -3256,15 +3256,15 @@ Rythme finds the types by itself. You may also write them where they help
 to read the code; `rythme check` then verifies them (E027):
   fn area(width: Int height: Int) -> Int = width * height
   total: Float = 0.0
-  type Shape = Circle(radius: Float) | Rect(width: Float, height: Float)
+  type Shape = Circle(radius: Float) | Rect(width: Float height: Float)
   [1 2] |> map(fn(n: Int) = n * 2)
 
 The types
   Int  Float  Text  Bool  Unit  Symbol
   List(Int) or [Int]   Set(Text)   Dict(Text Int)
   Option(Int)   Result(Int Text)
-  {name: Text, age: Int}       a record with at least these fields
-  fn(Int, Int) -> Int          a function
+  {name: Text age: Int}        a record with at least these fields
+  fn(Int Int) -> Int           a function
   Shape                        a type defined with `type` (geometry.Shape
                                for a type of `use geometry`)
   Tree(Int)                    a type defined with parameters, with its types
@@ -3297,15 +3297,15 @@ Rythme trouve les types tout seul. Vous pouvez aussi les écrire là où ils
 aident à lire le code ; `rythme check` les vérifie alors (E027) :
   fn aire(largeur: Int hauteur: Int) -> Int = largeur * hauteur
   total: Float = 0.0
-  type Forme = Cercle(rayon: Float) | Rect(largeur: Float, hauteur: Float)
+  type Forme = Cercle(rayon: Float) | Rect(largeur: Float hauteur: Float)
   [1 2] |> map(fn(n: Int) = n * 2)
 
 Les types
   Int  Float  Text  Bool  Unit  Symbol
   List(Int) ou [Int]   Set(Text)   Dict(Text Int)
   Option(Int)   Result(Int Text)
-  {nom: Text, age: Int}        un enregistrement avec au moins ces champs
-  fn(Int, Int) -> Int          une fonction
+  {nom: Text age: Int}         un enregistrement avec au moins ces champs
+  fn(Int Int) -> Int           une fonction
   Forme                        un type défini avec `type` (geometrie.Forme
                                pour un type de `use geometrie`)
   Arbre(Int)                   un type défini avec des paramètres, et ses types
@@ -3376,8 +3376,8 @@ Patterns
   x                              anything, named x
   _                              anything, ignored
   Some(x)   Circle(r)            a constructor and what it contains
-  []   [a, b]   [first ..rest]  lists, by shape
-  {name, age}                    a record with these fields
+  []   [a b]    [first ..rest]  lists, by shape
+  {name age}                     a record with these fields
   p if condition                 a pattern and a condition (guard)
   a | b                          one pattern or the other
 
@@ -3405,8 +3405,8 @@ Motifs
   x                              n'importe quoi, nommé x
   _                              n'importe quoi, ignoré
   Some(x)   Cercle(r)            un constructeur et ce qu'il contient
-  []   [a, b]   [premier ..reste]   des listes, selon leur forme
-  {nom, age}                     un enregistrement avec ces champs
+  []   [a b]    [premier ..reste]   des listes, selon leur forme
+  {nom age}                      un enregistrement avec ces champs
   m if condition                 un motif et une condition (garde)
   a | b                          un motif ou l'autre
 
@@ -3996,6 +3996,7 @@ Commands
   :reset          forget everything      :lang fr       change the language (en, fr, es, de, pt, zh, it, ja)
   :learn          guided tour            :explain E003  explain an error
   :steps fib(4)   show the calculation step by step
+  :names          the names defined so far
 After a change in geometry.ry, type `use geometry` again: it is read again.
 The Tab key completes names."#;
 
@@ -4014,6 +4015,7 @@ Commandes
   :reset          tout oublier           :lang en       changer de langue (en, fr, es, de, pt, zh, it, ja)
   :learn          visite guidée          :explain E003  expliquer une erreur
   :etapes fib(4)  montrer le calcul étape par étape
+  :noms           les noms déjà définis
 Après un changement dans geometrie.ry, retapez `use geometrie` : il est relu.
 La touche Tab complète les noms."#;
 
@@ -4044,6 +4046,17 @@ already simplified as far as it can be without calling another function.
 Built-in functions (and the functions of other files) give their result in
 one step. What the program prints appears between the steps. After the
 steps shown (200 by default), the rest is computed without being shown.
+
+Code that loops, changes names or uses `return` is followed line by line:
+after `•`, each turn of a loop (or a call); below, what its lines do, with
+the values of the moment. For a `while`, `•` shows its condition.
+
+  for x in [1 2] do total += x
+    • x = 1
+      → total = 1
+    • x = 2
+      → total = 3
+    → ()
 
 In the interactive mode: :steps fib(4). In the playground: the Steps button.
 In French: rythme etapes."#;
@@ -4076,6 +4089,18 @@ Les fonctions intégrées (et les fonctions d'autres fichiers) donnent leur
 résultat en une étape. Ce que le programme affiche apparaît entre les étapes.
 Après les étapes montrées (200 par défaut), le reste est calculé sans être
 montré.
+
+Le code qui fait des boucles, change des noms ou utilise `return` est suivi
+ligne par ligne : après `•`, chaque tour d'une boucle (ou un appel) ; dessous,
+ce que font ses lignes, avec les valeurs du moment. Pour un `while`, `•`
+montre sa condition.
+
+  for x in [1 2] do total += x
+    • x = 1
+      → total = 1
+    • x = 2
+      → total = 3
+    → ()
 
 En mode interactif : :etapes fib(4). Dans le playground : le bouton Étapes.
 En anglais : rythme steps."#;
@@ -4349,8 +4374,8 @@ fn explanation(code: &str) -> Option<(&'static str, &'static str)> {
 
 The code does not follow the grammar of Rythme at this place. The message
 says what was expected. Frequent causes:
-  - a missing `)`, `]` or `,`
-  - `then` or `else` missing in an `if`
+  - a missing `)`, `]` or `}`
+  - `then` or `else` missing in an `if`, or the `end` of a block
   - braces { } used for a block (Rythme uses a new line and `end`)
   - a keyword from another language (let, def, elif, break...)
 
@@ -4360,8 +4385,8 @@ Right:   if x > 0 then print(x) else print("not positive")"#,
 
 Le code ne suit pas la grammaire de Rythme à cet endroit. Le message dit ce
 qui était attendu. Causes fréquentes :
-  - un `)`, `]` ou `,` manquant
-  - `then` ou `else` manquant dans un `if`
+  - un `)`, `]` ou `}` manquant
+  - `then` ou `else` manquant dans un `if`, ou le `end` d'un bloc
   - des accolades { } pour un bloc (Rythme utilise une nouvelle ligne et `end`)
   - un mot-clé d'un autre langage (let, def, elif, break...)
 
@@ -4738,27 +4763,31 @@ ou simplement :  unwrap_or(get(liste 5) 0)"#,
             r#"E014 — Too many nested calls
 
 A function calls itself (or others) too many times without finishing.
-Either it never reaches its base case, or it needs to be written so that the
-recursive call is the very last thing it does (a tail call): those calls
-have no limit.
+Either it never reaches its base case, or it goes through too many values:
+use a loop, or make the recursive call the very last thing the function
+does (a tail call). Neither has a limit.
 
-Limited:     fn sum([]) = 0
-             fn sum([x ..rest]) = x + sum(rest)       # + happens after
-No limit:    fn sum([] acc) = acc
-             fn sum([x ..rest] acc) = sum(rest acc + x)
-Simplest:    sum(list)  or  fold(list 0 fn(a x) = a + x)"#,
+Limited:     fn add([]) = 0
+             fn add([x ..rest]) = x + add(rest)       # + happens after
+No limit:    total = 0
+             for x in xs do total += x
+No limit:    fn add([] acc) = acc
+             fn add([x ..rest] acc) = add(rest acc + x)
+Simplest:    sum(xs)  or  fold(xs 0 fn(a x) = a + x)"#,
             r#"E014 — Trop d'appels imbriqués
 
 Une fonction s'appelle elle-même (ou d'autres) trop de fois sans finir. Soit
-elle n'atteint jamais son cas de base, soit il faut l'écrire pour que l'appel
-récursif soit la toute dernière chose qu'elle fait (un appel terminal) : ces
-appels n'ont pas de limite.
+elle n'atteint jamais son cas de base, soit elle parcourt trop de valeurs :
+utilisez une boucle, ou faites de l'appel récursif la toute dernière chose que
+fait la fonction (un appel terminal). Ni l'une ni l'autre n'a de limite.
 
 Limité :      fn somme([]) = 0
               fn somme([x ..reste]) = x + somme(reste)       # le + vient après
+Sans limite : total = 0
+              for x in xs do total += x
 Sans limite : fn somme([] acc) = acc
               fn somme([x ..reste] acc) = somme(reste acc + x)
-Plus simple : sum(liste)  ou  fold(liste 0 fn(a x) = a + x)"#,
+Plus simple : sum(xs)  ou  fold(xs 0 fn(a x) = a + x)"#,
         ),
         "E015" => (
             r#"E015 — Assertion failed
@@ -5299,16 +5328,16 @@ Pour parcourir les caractères d'un texte, utilisez `chars(nom)`."#,
 of a record. No function has this name, and no record of the file has such a
 field: it is probably a typo.
 
-Wrong:   [1 2].lenght()
-Right:   [1 2].len()"#,
+Wrong:   fn size(xs) = xs.lenght()
+Right:   fn size(xs) = xs.len()"#,
             r#"W005 — Fonction inconnue après un point
 
 `valeur.nom(args)` appelle la fonction `nom(valeur args)`, ou le champ `nom`
 d'un enregistrement. Aucune fonction ne porte ce nom, et aucun enregistrement
 du fichier n'a un tel champ : c'est sans doute une faute de frappe.
 
-Faux :   [1 2].lenght()
-Juste :  [1 2].len()"#,
+Faux :   fn taille(xs) = xs.lenght()
+Juste :  fn taille(xs) = xs.len()"#,
         ),
         "W006" => (
             r#"W006 — Comparison always false
@@ -5318,8 +5347,8 @@ silently. When `x` is a number, `x == "1"` is always false and `x != "1"`
 always true. It is often a forgotten conversion, or a value inside an Option
 compared as if it were outside.
 
-Wrong:   if count == "3" then ...            (a number and a text)
-Right:   if count == 3 then ...
+Wrong:   if age == "3" then ...              (a number and a text)
+Right:   if age == 3 then ...
 Wrong:   get(scores "ada") == 19            (an Option and a number)
 Right:   get(scores "ada") == Some(19)
 Right:   unwrap_or(get(scores "ada") 0) == 19"#,
@@ -5454,43 +5483,39 @@ Pour des nombres décimaux, qui tombent entre 17 et 18, comparez plutôt :
         "W011" => (
             r#"W011 — Index or subtraction instead of a call
 
-At the start of a statement or of a result, `show [1 2]` and `show -1`
-call `show` without parentheses, unless the file gives `show` a value
-somewhere: with `=`, as a parameter of a function or a block, or in a
-pattern. Then they are an index and a subtraction, everywhere in the file,
-even where `show` is a function. The value may be given far away, to a
-parameter of another function.
+A call always has parentheses. When the file gives `show` a value somewhere
+(with `=`, as a parameter of a function, or in a pattern), `show [1]` is an
+index and `show -1` a subtraction, everywhere in the file, even where `show`
+is a function. The value may be given far away, to a parameter of another
+function.
 
 Wrong:   fn show(xs) = print(xs)
          fn twice(show) = show * 2
-         show [1 2]                  # W011: an index of the function
-Right:   show([1 2])
+         fn one() = show [1]         # W011: an index of the function
+Right:   fn one() = show([1])
 Or give the parameter another name: fn twice(n) = n * 2"#,
             r#"W011 — Indice ou soustraction au lieu d'un appel
 
-Au début d'une instruction ou d'un résultat, `montre [1 2]` et
-`montre -1` appellent `montre` sans parenthèses, sauf si le fichier donne
-une valeur à `montre` quelque part : avec `=`, comme paramètre d'une
-fonction ou d'un bloc, ou dans un motif. Ce sont alors un indice et une
-soustraction, partout dans le fichier, même là où `montre` est une
-fonction. La valeur peut être donnée loin, à un paramètre d'une autre
-fonction.
+Un appel a toujours des parenthèses. Quand le fichier donne une valeur à
+`montre` quelque part (avec `=`, comme paramètre d'une fonction, ou dans un
+motif), `montre [1]` est un indice et `montre -1` une soustraction, partout
+dans le fichier, même là où `montre` est une fonction. La valeur peut être
+donnée loin, à un paramètre d'une autre fonction.
 
 Faux :   fn montre(xs) = print(xs)
          fn double(montre) = montre * 2
-         montre [1 2]                # W011 : un indice de la fonction
-Juste :  montre([1 2])
+         fn un() = montre [1]        # W011 : un indice de la fonction
+Juste :  fn un() = montre([1])
 Ou donnez un autre nom au paramètre : fn double(n) = n * 2"#,
         ),
         "W012" => (
             r#"W012 — A space between values
 
-In a list, a record, the arguments of a call or of a call without
-parentheses, a space separates the values, with or without commas: a
-space before `-x`, `[` or `(` starts a new value. `[1 -2]` is two numbers,
-`[[1] [2]]` two lists, `[f (x)]` a function and a value. Without the
-space, or with spaces on both sides of `-`, it is one value: `x - 1`,
-`x-1`, `xs[0]`, `f(x)`.
+In a list, a record or the arguments of a call, a space separates the
+values, with or without commas: a space before `-x`, `[` or `(` starts a new
+value. `[1 -2]` is two numbers, `[[1] [2]]` two lists, `[f (x)]` a function
+and a value. Without the space, or with spaces on both sides of `-`, it is
+one value: `x - 1`, `x-1`, `xs[0]`, `f(x)`.
 
 Elsewhere there is only one value: `y = x -1` subtracts, `xs [0]` is an
 index and `f (x)` a call, but they look like two values. `rythme fix`
@@ -5509,12 +5534,12 @@ Right:   y = x - 1
          total = sum([a - b, c])"#,
             r#"W012 — Une espace entre des valeurs
 
-Dans une liste, un enregistrement, les arguments d'un appel ou d'un appel
-sans parenthèses, une espace sépare les valeurs, avec ou sans virgules :
-une espace avant `-x`, `[` ou `(` commence une nouvelle valeur. `[1 -2]`
-fait deux nombres, `[[1] [2]]` deux listes, `[f (x)]` une fonction et une
-valeur. Sans l'espace, ou avec des espaces des deux côtés de `-`, c'est une
-seule valeur : `x - 1`, `x-1`, `xs[0]`, `f(x)`.
+Dans une liste, un enregistrement ou les arguments d'un appel, une espace
+sépare les valeurs, avec ou sans virgules : une espace avant `-x`, `[` ou `(`
+commence une nouvelle valeur. `[1 -2]` fait deux nombres, `[[1] [2]]` deux
+listes, `[f (x)]` une fonction et une valeur. Sans l'espace, ou avec des
+espaces des deux côtés de `-`, c'est une seule valeur : `x - 1`, `x-1`,
+`xs[0]`, `f(x)`.
 
 Ailleurs, il n'y a qu'une valeur : `y = x -1` soustrait, `xs [0]` est un
 indice et `f (x)` un appel, mais ils ressemblent à deux valeurs.

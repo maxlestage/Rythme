@@ -424,8 +424,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "lisez tout le fichier avec `read_file(chemin)`, puis découpez-le avec `lines(texte)` ; les lignes de l'entrée standard sont `input_lines()`"
         ),
         "merge" | "assign" => t!(
-            "to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`",
-            "pour fusionner deux enregistrements, écrivez `{{..a, ..b}}` : les champs de `b` remplacent ceux de `a` ; pour deux dictionnaires ou deux ensembles, `union(a b)`"
+            "to merge two records, write `{{..a ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`",
+            "pour fusionner deux enregistrements, écrivez `{{..a ..b}}` : les champs de `b` remplacent ceux de `a` ; pour deux dictionnaires ou deux ensembles, `union(a b)`"
         ),
         "fetch" => t!(
             "to read a web page, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`",
@@ -515,8 +515,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
         ),
         "halt" => t!("`exit()` stops the program", "`exit()` arrête le programme"),
         "make" | "context" | "object" => t!(
-            "there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`",
-            "il n'y a pas de `make` : écrivez directement un enregistrement, comme `{{nom: \"Ada\", age: 36}}`, ou une copie changée, `{{..personne, age: 37}}`"
+            "there is no `make`: write a record directly, like `{{name: \"Ada\" age: 36}}`, or a changed copy, `{{..person age: 37}}`",
+            "il n'y a pas de `make` : écrivez directement un enregistrement, comme `{{nom: \"Ada\" age: 36}}`, ou une copie changée, `{{..personne age: 37}}`"
         ),
         "pick" | "second" | "third" => t!(
             "write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing",
@@ -601,8 +601,8 @@ fn keyword_hint(word: &str) -> Option<String> {
             "les fonctions s'écrivent `fn nom(x) = x * 2`, et les anonymes `fn(x) = x * 2`"
         ),
         "class" => t!(
-            "Rythme has no classes. Describe your data with `type`:\n  type Shape = Circle(radius) | Square(side)\nor use a record: {{name: \"Ada\", age: 36}}",
-            "Rythme n'a pas de classes. Décrivez vos données avec `type` :\n  type Forme = Cercle(rayon) | Carre(cote)\nou utilisez un enregistrement : {{nom: \"Ada\", age: 36}}"
+            "Rythme has no classes. Describe your data with `type`:\n  type Shape = Circle(radius) | Square(side)\nor use a record: {{name: \"Ada\" age: 36}}",
+            "Rythme n'a pas de classes. Décrivez vos données avec `type` :\n  type Forme = Cercle(rayon) | Carre(cote)\nou utilisez un enregistrement : {{nom: \"Ada\" age: 36}}"
         ),
         "struct" => t!(
             "describe your data with `type`: `type Point = Point(x y)`, or write a record: `{{x: 1 y: 2}}`",

@@ -73,8 +73,8 @@ fn bad_header(f: &str, got: &str, span: Span) -> Box<Diagnostic> {
     )
     .at(span)
     .help(t!(
-        "for example: {{\"content-type\": \"application/json\", \"x-api-key\": key}}",
-        "par exemple : {{\"content-type\": \"application/json\", \"x-api-key\": cle}}"
+        "for example: {{\"content-type\": \"application/json\" \"x-api-key\": key}}",
+        "par exemple : {{\"content-type\": \"application/json\" \"x-api-key\": cle}}"
     ))
     .boxed()
 }

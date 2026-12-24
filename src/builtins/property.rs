@@ -209,8 +209,8 @@ fn no_or_two(f: &str, a: &[Value], span: Span) -> Fallible<()> {
 fn min_above_max(f: &str, lo: &Value, hi: &Value, span: Span) -> Box<Diagnostic> {
     invalid(
         t!(
-            "{f}({}, {}): the minimum is larger than the maximum",
-            "{f}({}, {}) : le minimum est plus grand que le maximum",
+            "{f}({} {}): the minimum is larger than the maximum",
+            "{f}({} {}) : le minimum est plus grand que le maximum",
             lo.repr(),
             hi.repr()
         ),

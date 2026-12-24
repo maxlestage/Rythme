@@ -337,8 +337,8 @@ fn details(name: &str) -> String {
             "  --dry-run       montrer seulement les changements, comme un diff\n  --all           appliquer aussi les corrections seulement probables\n  --format json   les corrections en JSON\n  Code de sortie : 0 quand il ne reste aucune erreur, 1 sinon (avec --dry-run :\n  1 quand quelque chose changerait)."
         ),
         "steps" => t!(
-            "  --max N         show at most N steps\n  --width N       cut the lines at N characters (20 at least)\n  Without an expression, the steps of the last line of the file.",
-            "  --max N         montrer au plus N étapes\n  --width N       couper les lignes à N caractères (20 au moins)\n  Sans expression, les étapes de la dernière ligne du fichier."
+            "  --max N         show at most N steps\n  --width N       cut the lines at N characters (20 at least)\n  Without an expression, the steps of the whole file, line after line.",
+            "  --max N         montrer au plus N étapes\n  --width N       couper les lignes à N caractères (20 au moins)\n  Sans expression, les étapes de tout le fichier, ligne après ligne."
         ),
         "debug" => t!(
             "  In the debugger, `help` lists its commands: break, run, next, step,\n  finish, where, print, locals, quit.",

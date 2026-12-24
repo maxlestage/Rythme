@@ -393,3 +393,14 @@ fn what_misses_the_input_does_not_stop_the_tests() {
     );
     assert!(r.code == 1 && r.stderr.contains("a name may miss the value"), "{}{}", r.stdout, r.stderr);
 }
+
+/// The last call of a `return` in a test runs there: a test is not a function
+/// that the call could replace.
+#[test]
+fn a_test_can_return_a_call() {
+    let r = test_code(
+        "fn f(x) = x\ntest \"t\"\n  g = fn() = f(3)\n  assert_eq(g() 3)\n  for x in [1 2] do return g()\n  assert(false)\nend\n",
+        &[],
+    );
+    assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
+}

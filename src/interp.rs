@@ -785,6 +785,16 @@ impl Interp {
         r
     }
 
+    /// The same for a part of the code of a function (see `compile::part`),
+    /// or of the top level.
+    pub(crate) fn run_part(&mut self, code: &compile::Code, values: Vec<Value>, function: bool) -> Fallible<Value> {
+        let base = self.stack.len();
+        let r = self.run_top(&code.code, values, code.span, function);
+        self.question_at_top = false;
+        self.pop_to(base);
+        r
+    }
+
     /// Removes the frame of a top-level expression. Back at the top level,
     /// gives back the memory that a deep recursion used.
     fn end_top(&mut self, base: usize) {
@@ -1237,8 +1247,8 @@ pub(crate) fn too_deep(depth: usize, span: Span) -> Box<Diagnostic> {
         .at(span)
         .label(t!("this call goes too deep", "cet appel va trop loin"))
         .help(t!(
-            "a recursive function that never stops? Check that it always reaches a base case.\nOtherwise, make the recursive call the very last thing the function does\n(tail call), for example with an accumulator:\n  fn sum([] acc) = acc\n  fn sum([x ..rest] acc) = sum(rest acc + x)\nor use `fold`, `map`, `filter`, which have no limit.",
-            "une fonction récursive qui ne s'arrête jamais ? Vérifiez qu'elle atteint toujours un cas de base.\nSinon, faites de l'appel récursif la toute dernière chose que fait la fonction\n(appel terminal), par exemple avec un accumulateur :\n  fn somme([] acc) = acc\n  fn somme([x ..reste] acc) = somme(reste acc + x)\nou utilisez `fold`, `map`, `filter`, qui n'ont pas de limite."
+            "a recursive function that never stops? Check that it always reaches a base case.\nOtherwise, use a loop, which has no limit:\n  total = 0\n  for x in xs do total += x\nor make the recursive call the last thing the function does, with an accumulator:\n  fn add([] acc) = acc\n  fn add([x ..rest] acc) = add(rest acc + x)",
+            "une fonction récursive qui ne s'arrête jamais ? Vérifiez qu'elle atteint toujours un cas de base.\nSinon, utilisez une boucle, qui n'a pas de limite :\n  total = 0\n  for x in xs do total += x\nou faites de l'appel récursif la dernière chose que fait la fonction, avec un accumulateur :\n  fn somme([] acc) = acc\n  fn somme([x ..reste] acc) = somme(reste acc + x)"
         ))
         .boxed()
 }
@@ -1828,8 +1838,8 @@ pub(crate) fn index(o: &Value, i: &Value, span: Span, idx_span: Span) -> Fallibl
             ));
         }
         d.help(t!(
-            "to get an Option instead of an error, use `get(x, {n})`",
-            "pour obtenir une Option au lieu d'une erreur, utilisez `get(x, {n})`"
+            "to get an Option instead of an error, use `get(x {n})`",
+            "pour obtenir une Option au lieu d'une erreur, utilisez `get(x {n})`"
         ))
         .boxed()
     };

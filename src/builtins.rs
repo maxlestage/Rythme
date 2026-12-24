@@ -461,7 +461,7 @@ pub static BUILTINS: &[Builtin] = &[
     b!("options", "options(words)", 0, 1, Basics, options,
        "Reads the options of the command line (the words of `args()`, or the list given) into a record, in a Result: `--name=value` gives the text `value`, `--name` and `-n` give `true`, a `-` in a name becomes `_`, and the other words are in the field `args` (all of them after `--`). An option given twice, or a word like `-abc`, gives `Err(message)`. Use `get(opts \"name\")` or `contains(opts \"name\")` for an option that may be missing.",
        "Lit les options de la ligne de commande (les mots de `args()`, ou la liste donnée) dans un enregistrement, dans un Result : `--nom=valeur` donne le texte `valeur`, `--nom` et `-n` donnent `true`, un `-` dans un nom devient `_`, et les autres mots sont dans le champ `args` (tous ceux après `--`). Une option donnée deux fois, ou un mot comme `-abc`, donne `Err(message)`. Utilisez `get(opts \"nom\")` ou `contains(opts \"nom\")` pour une option qui peut manquer.",
-       "options([\"--dry-run\" \"--name=Ada\" \"notes.txt\"])   # Ok({args: [\"notes.txt\"] dry_run: true name: \"Ada\"})\noptions([\"-v\" \"--\" \"-v\"])   # Ok({args: [\"-v\"] v: true})\noptions([\"--n=1\" \"--n=2\"])   # Err(\"the option `n` is given twice\")"),
+       "options([\"--dry-run\" \"--name=Ada\" \"notes.txt\"])   # Ok({args: [\"notes.txt\"] dry_run: true name: \"Ada\"})\noptions([\"-v\" \"--\" \"-v\"])   # Ok({args: [\"-v\"] v: true})\noptions([\"--n=1\" \"--n=2\"])   # Err(...)"),
     b!("env", "env(name)", 1, 1, Basics, env,
        "The value of an environment variable of the system, as an Option: `Some(text)`, or `None` if it is not set.",
        "La valeur d'une variable d'environnement du système, sous forme d'Option : `Some(texte)`, ou `None` si elle n'est pas définie.",
@@ -810,12 +810,12 @@ pub static BUILTINS: &[Builtin] = &[
        "Chaque groupe de n éléments voisins d'une liste (ou d'un texte), dans l'ordre : pratique pour comparer chaque élément au suivant.",
        "windows([1 2 3 4] 2)   # [[1 2] [2 3] [3 4]]"),
     b!("zip", "zip(a b ...)", 2, MANY, Lists, zip,
-       "Pairs the elements of two lists (or more: one element of each list in every group): [[a1, b1], [a2, b2], ...]. It stops at the end of the shortest list.",
-       "Associe les éléments de deux listes (ou plus : un élément de chaque liste dans chaque groupe) : [[a1, b1], [a2, b2], ...]. S'arrête à la fin de la liste la plus courte.",
+       "Pairs the elements of two lists (or more: one element of each list in every group): [[a1 b1] [a2 b2] ...]. It stops at the end of the shortest list.",
+       "Associe les éléments de deux listes (ou plus : un élément de chaque liste dans chaque groupe) : [[a1 b1] [a2 b2] ...]. S'arrête à la fin de la liste la plus courte.",
        "zip([1 2] [\"a\" \"b\"])    # [[1 \"a\"] [2 \"b\"]]\nzip([1 2] [\"a\" \"b\"] [true false])   # [[1 \"a\" true] [2 \"b\" false]]"),
     b!("enumerate", "enumerate(list)", 1, 1, Lists, enumerate,
-       "Pairs each element with its position: [[0, x0], [1, x1], ...].",
-       "Associe chaque élément à sa position : [[0, x0], [1, x1], ...].",
+       "Pairs each element with its position: [[0 x0] [1 x1] ...].",
+       "Associe chaque élément à sa position : [[0 x0] [1 x1] ...].",
        "enumerate([\"a\" \"b\"])      # [[0 \"a\"] [1 \"b\"]]"),
     b!("any", "any(list f)", 2, 2, Lists, any, "Is f true for at least one element?", "f est-elle vraie pour au moins un élément ?", "any([1 3 4] is_even)    # true"),
     b!("all", "all(list f)", 2, 2, Lists, all, "Is f true for every element?", "f est-elle vraie pour chaque élément ?", "all([2 4] is_even)       # true"),
@@ -870,12 +870,12 @@ pub static BUILTINS: &[Builtin] = &[
        "La liste des valeurs d'un enregistrement ou d'un dictionnaire (dans l'ordre de ses clés), ou des éléments d'un ensemble (dans l'ordre).",
        "values({a: 1 b: 2})       # [1 2]\nvalues(set([3 1 3]))     # [1 3]"),
     b!("entries", "entries(record)", 1, 1, Records, entries,
-       "The list of the [name, value] pairs of a record, or of the [key, value] pairs of a dict.",
-       "La liste des paires [nom, valeur] d'un enregistrement, ou des paires [clé, valeur] d'un dictionnaire.",
+       "The list of the [name value] pairs of a record, or of the [key value] pairs of a dict.",
+       "La liste des paires [nom valeur] d'un enregistrement, ou des paires [clé valeur] d'un dictionnaire.",
        "entries({a: 1})            # [[\"a\" 1]]"),
     b!("from_entries", "from_entries(list)", 1, 1, Records, from_entries,
-       "Builds a record from a list of [name, value] pairs: the opposite of `entries`.",
-       "Construit un enregistrement à partir d'une liste de paires [nom, valeur] : l'inverse de `entries`.",
+       "Builds a record from a list of [name value] pairs: the opposite of `entries`.",
+       "Construit un enregistrement à partir d'une liste de paires [nom valeur] : l'inverse de `entries`.",
        "from_entries([[\"a\" 1] [\"b\" 2]])   # {a: 1 b: 2}"),
     b!("put", "put(record name value)", 3, 3, Records, put,
        "A new record with the field set to the value (added or replaced); or a new dict with the key set to the value.",
@@ -891,8 +891,8 @@ pub static BUILTINS: &[Builtin] = &[
        "map_values({a: 1 b: 2} fn(x) = x * 10)   # {a: 10 b: 20}"),
     // ----- Dictionaries and sets -----
     b!("dict", "dict(pairs)", 0, 1, Dicts, dict,
-       "A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, contains, remove, keys, values, entries, len, map_values, filter, union...",
-       "Un dictionnaire : des clés de n'importe quelle sorte (sauf les fonctions), chacune avec une valeur, gardées dans l'ordre des clés. Fait d'une liste de paires [clé, valeur] (la dernière valeur d'une clé l'emporte), d'un enregistrement, ou vide avec `dict()`. S'utilise avec get, put, contains, remove, keys, values, entries, len, map_values, filter, union...",
+       "A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, contains, remove, keys, values, entries, len, map_values, filter, union...",
+       "Un dictionnaire : des clés de n'importe quelle sorte (sauf les fonctions), chacune avec une valeur, gardées dans l'ordre des clés. Fait d'une liste de paires [clé valeur] (la dernière valeur d'une clé l'emporte), d'un enregistrement, ou vide avec `dict()`. S'utilise avec get, put, contains, remove, keys, values, entries, len, map_values, filter, union...",
        "dict([[2 \"b\"] [1 \"a\"]])   # dict(1 => \"a\" 2 => \"b\")\ndict({x: 1})               # dict(\"x\" => 1)\nget(dict([[[0 0] \"origin\"]]) [0 0])   # Some(\"origin\")"),
     b!("set", "set(list)", 0, 1, Dicts, set,
        "A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with contains, push, remove, len, values, filter, map, union, intersection, difference, is_subset.",
@@ -986,24 +986,24 @@ pub static BUILTINS: &[Builtin] = &[
        "split_path(\"/home/ada/notes.txt\")   # [\"/\" \"home\" \"ada\" \"notes.txt\"]\nsplit_path(\"C:\\\\Users\\\\ada\")   # [\"C:\\\\\" \"Users\" \"ada\"]\nsplit_path(\"photos/cat.jpg\") |> last   # Some(\"cat.jpg\")"),
     // ----- Dates and times -----
     b!("now", "now()", 0, 0, Dates, now,
-       "The date and time now, where the program runs: a record {year, month, day, hour, minute, second, offset}, where `offset` is the number of minutes the local time is ahead of UTC (0 when the system does not tell).",
-       "La date et l'heure maintenant, là où le programme tourne : un enregistrement {year, month, day, hour, minute, second, offset}, où `offset` est le nombre de minutes d'avance de l'heure locale sur UTC (0 quand le système ne le dit pas).",
+       "The date and time now, where the program runs: a record {year month day hour minute second offset}, where `offset` is the number of minutes the local time is ahead of UTC (0 when the system does not tell).",
+       "La date et l'heure maintenant, là où le programme tourne : un enregistrement {year month day hour minute second offset}, où `offset` est le nombre de minutes d'avance de l'heure locale sur UTC (0 quand le système ne le dit pas).",
        "now()                      # {year: 2026 month: 10 day: 18 hour: 14 minute: 5 second: 9 offset: 120}"),
     b!("today", "today()", 0, 0, Dates, today,
-       "The date of today, where the program runs: a record {year, month, day}.",
-       "La date d'aujourd'hui, là où le programme tourne : un enregistrement {year, month, day}.",
+       "The date of today, where the program runs: a record {year month day}.",
+       "La date d'aujourd'hui, là où le programme tourne : un enregistrement {year month day}.",
        "today()                    # {year: 2026 month: 10 day: 18}"),
     b!("parse_date", "parse_date(text pattern)", 1, 2, Dates, parse_date,
        "Reads a date written as ISO 8601 (\"2024-02-29\", \"2024-02-29T13:05:00\", with `Z` or an offset like `+01:00` if needed): `Ok(date)`, or `Err(message)` if it is not a valid date. With a pattern like \"%d/%m/%Y\" (the directives of `format_date`), reads a date written that way.",
        "Lit une date écrite en ISO 8601 (\"2024-02-29\", \"2024-02-29T13:05:00\", avec `Z` ou un décalage comme `+01:00` si besoin) : `Ok(date)`, ou `Err(message)` si ce n'est pas une date valide. Avec un motif comme \"%d/%m/%Y\" (les directives de `format_date`), lit une date écrite de cette façon.",
-       "parse_date(\"2024-02-29\")   # Ok({year: 2024 month: 2 day: 29})\nparse_date(\"2023-02-29\")   # Err(\"\\\"2023-02-29\\\" is not a valid date: ...\")\nparse_date(\"29/02/2024 14:30\" \"%d/%m/%Y %H:%M\")   # Ok({year: 2024 month: 2 day: 29 hour: 14 minute: 30 second: 0})"),
+       "parse_date(\"2024-02-29\")   # Ok({year: 2024 month: 2 day: 29})\nparse_date(\"2023-02-29\")   # Err(...)\nparse_date(\"29/02/2024 14:30\" \"%d/%m/%Y %H:%M\")   # Ok({year: 2024 month: 2 day: 29 hour: 14 minute: 30 second: 0})"),
     b!("format_date", "format_date(date pattern)", 1, 2, Dates, format_date,
        "Writes a date as ISO 8601: \"2024-02-29\", with the time if the date has one, and `Z` or the offset if it has one. With a pattern, writes it the way `strftime` does: %Y year, %m month, %d day, %H hour, %M minute, %S second, %y year in two digits, %B and %b the month, %A and %a the day of the week (in English), %I and %p the 12-hour clock, %j the day of the year, %z the offset, %% a %.",
        "Écrit une date en ISO 8601 : \"2024-02-29\", avec l'heure si la date en a une, et `Z` ou le décalage si elle en a un. Avec un motif, l'écrit comme le fait `strftime` : %Y l'année, %m le mois, %d le jour, %H l'heure, %M la minute, %S la seconde, %y l'année en deux chiffres, %B et %b le mois, %A et %a le jour de la semaine (en anglais), %I et %p l'horloge de 12 heures, %j le jour de l'année, %z le décalage, %% un %.",
        "format_date({year: 2024 month: 2 day: 29 hour: 9 minute: 5})   # \"2024-02-29T09:05:00\"\nformat_date({year: 2024 month: 2 day: 29} \"%d/%m/%Y\")   # \"29/02/2024\"\nformat_date({year: 2024 month: 2 day: 29} \"%A %d %B %Y\")   # \"Thursday 29 February 2024\""),
     b!("is_date", "is_date(value)", 1, 1, Dates, is_date,
-       "Is the value a valid date: a record {year, month, day} (with `hour`, `minute`, `second`, `offset` if needed) for a day that exists?",
-       "La valeur est-elle une date valide : un enregistrement {year, month, day} (avec `hour`, `minute`, `second`, `offset` si besoin) pour un jour qui existe ?",
+       "Is the value a valid date: a record {year month day} (with `hour`, `minute`, `second`, `offset` if needed) for a day that exists?",
+       "La valeur est-elle une date valide : un enregistrement {year month day} (avec `hour`, `minute`, `second`, `offset` si besoin) pour un jour qui existe ?",
        "is_date({year: 2024 month: 2 day: 29})   # true\nis_date({year: 2023 month: 2 day: 29})   # false"),
     b!("add_days", "add_days(date n)", 2, 2, Dates, add_days,
        "The date n days later (or earlier, when n is negative), at the same time of day.",
@@ -1173,8 +1173,8 @@ pub static BUILTINS: &[Builtin] = &[
        "Un élément de la liste choisi au hasard, chacun avec une chance proportionnelle à son poids (des nombres positifs ou nuls, un par élément). Suit `random_seed`.",
        "random_choice_weighted([\"a\" \"b\"] [0 1])   # \"b\""),
     b!("train_test_split", "train_test_split(xs share)", 2, 2, Ml, train_test_split,
-       "Shuffles a list, then cuts it in two: a record `{train, test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest. To learn on some examples and check on others. Follows `random_seed`.",
-       "Mélange une liste, puis la coupe en deux : un enregistrement `{train, test}`, où `train` contient cette part des éléments (0.8 : 80 pour cent) et `test` le reste. Pour apprendre sur certains exemples et vérifier sur d'autres. Suit `random_seed`.",
+       "Shuffles a list, then cuts it in two: a record `{train test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest. To learn on some examples and check on others. Follows `random_seed`.",
+       "Mélange une liste, puis la coupe en deux : un enregistrement `{train test}`, où `train` contient cette part des éléments (0.8 : 80 pour cent) et `test` le reste. Pour apprendre sur certains exemples et vérifier sur d'autres. Suit `random_seed`.",
        "train_test_split([1 2 3 4 5] 0.8).train |> len   # 4"),
     b!("derivative", "derivative(f x)", 2, 2, Ml, derivative,
        "The slope of the function f at x (its derivative), computed from f(x + h) and f(x - h) for a tiny h: precise to about 9 significant digits for a smooth function. f takes one number and gives one.",
@@ -1756,14 +1756,14 @@ impl std::fmt::Display for Expected {
             Expected::DictOrSet => t!("a dict or a set", "un dictionnaire ou un ensemble"),
             Expected::Dict => t!("a dict", "un dictionnaire"),
             Expected::Set => t!("a set", "un ensemble"),
-            Expected::Pairs => t!("a list of [key, value] pairs (or a record)", "une liste de paires [clé, valeur] (ou un enregistrement)"),
+            Expected::Pairs => t!("a list of [key value] pairs (or a record)", "une liste de paires [clé valeur] (ou un enregistrement)"),
             Expected::ListOrValues => t!("a list (or several values)", "une liste (ou plusieurs valeurs)"),
             Expected::ToInt | Expected::ToFloat => t!("a number or a text", "un nombre ou un texte"),
             Expected::ListOptionOrResult => t!("a list, a set, an Option or a Result", "une liste, un ensemble, une Option ou un Result"),
             Expected::OptionOrResult => t!("an Option or a Result", "une Option ou un Result"),
             Expected::Option => t!("an Option", "une Option"),
             Expected::Result => t!("a Result", "un Result"),
-            Expected::Date => t!("a date (a record {{year, month, day}})", "une date (un enregistrement {{year, month, day}})"),
+            Expected::Date => t!("a date (a record {{year month day}})", "une date (un enregistrement {{year month day}})"),
             Expected::Generator => t!("a generator (like `ints()`)", "un générateur (comme `ints()`)"),
             Expected::TextOrFunction => t!("a text or a function", "un texte ou une fonction"),
         })
@@ -1784,7 +1784,7 @@ fn numbers_of_text(f: &str) -> String {
 /// make this error with this function, so that it is the same before running.
 pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: Kinds, span: Span) -> Box<Diagnostic> {
     let pos = i + 1;
-    // `for x in 5 do ... end`, made with `each` (see `FOR`).
+    // `for x in 5 do ... end`, made with `each`.
     let mut d = if f == "for" {
         let mut d =
             Diagnostic::error("E005", t!("`for` goes through {expected}, but got {got}", "`for` parcourt {expected}, mais a reçu {got}"))
@@ -1973,27 +1973,6 @@ pub(crate) fn for_items(v: &Value, names: usize, span: Span, head: Span) -> Fall
         Value::Dict(m) => Some(Value::List(List::new(m.iter().map(|(k, v)| Value::List(List::new(vec![k.clone(), v.clone()]))).collect()))),
         _ => None,
     })
-}
-
-/// `for x in xs do ... end` runs as `each(xs fn(x) ... end)` (see
-/// `ast::ExprKind::For`), with this built-in function: `each`, with the
-/// messages of `for`. It is not in [`BUILTINS`], so no program can name it
-/// or hide it.
-pub static FOR: Builtin =
-    Builtin { name: "each", sig: "each(list f)", min: 2, max: 2, cat: Category::Lists, en: "", fr: "", example: "", func: for_loop };
-
-fn for_loop(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    let wanted = match &a[0] {
-        Value::List(_) | Value::Set(_) => 1,
-        Value::Dict(_) => 2,
-        v => return Err(wrong("for", 0, Expected::ListDictOrSet, v, span)),
-    };
-    if let Value::Func(c) = &a[1] {
-        if c.def.arity != wanted {
-            return Err(for_names(wanted, c.def.arity, c.def.clauses[0].span));
-        }
-    }
-    each(it, a, span)
 }
 
 /// The error for a function given to `f` that gives back a value of the
@@ -3709,8 +3688,8 @@ fn to_json(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
             )),
             _ => Diagnostic::error("E005", t!("`to_json` cannot write {} in JSON", "`to_json` ne peut pas écrire {} en JSON", bad.describe()))
                 .help(t!(
-                    "JSON only holds numbers, texts, true and false, lists, records and null (`None`):\nturn your value into a record first, like {{kind: \"Circle\", radius: r}}",
-                    "JSON ne contient que des nombres, des textes, true et false, des listes, des enregistrements et null (`None`) :\ntransformez d'abord votre valeur en enregistrement, comme {{sorte: \"Cercle\", rayon: r}}"
+                    "JSON only holds numbers, texts, true and false, lists, records and null (`None`):\nturn your value into a record first, like {{kind: \"Circle\" radius: r}}",
+                    "JSON ne contient que des nombres, des textes, true et false, des listes, des enregistrements et null (`None`) :\ntransformez d'abord votre valeur en enregistrement, comme {{sorte: \"Cercle\" rayon: r}}"
                 )),
         };
         d.at(span).boxed()
@@ -4506,8 +4485,8 @@ fn from_entries(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
                 return Err(Diagnostic::error(
                     "E023",
                     t!(
-                        "`from_entries` needs a list of [name, value] pairs, but it contains {}",
-                        "`from_entries` a besoin d'une liste de paires [nom, valeur], mais elle contient {}",
+                        "`from_entries` needs a list of [name value] pairs, but it contains {}",
+                        "`from_entries` a besoin d'une liste de paires [nom valeur], mais elle contient {}",
                         other.describe()
                     ),
                 )

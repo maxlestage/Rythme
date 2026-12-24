@@ -333,30 +333,10 @@ fn reads(e: &Expr, s: Sym) -> bool {
     }
 }
 
-/// Is this function written in steps that change something: a name that
-/// gets a new value, a `while`, a `return`, a `?` that leaves a loop? What
-/// such code computes is not one expression that becomes simpler and
-/// simpler (`rythme steps` runs it in one step).
-pub fn fn_changes(def: &FnDef) -> bool {
-    let none = |_: Sym| false;
-    let mut w = Walk {
-        out: Assigned::default(),
-        scopes: Vec::new(),
-        funcs: Vec::new(),
-        named: None,
-        values: HashMap::new(),
-        defined: HashSet::new(),
-        outside: &none,
-        repl: false,
-        test: false,
-    };
-    w.func(def);
-    !w.out.sites.is_empty() || def.clauses.iter().any(|c| c.guard.as_ref().is_some_and(jumps) || jumps(&c.body))
-}
-
-/// The same for code of the top level (the body of a test, with `test`);
-/// `value`: is this name a value of the program?
-pub fn code_changes(e: &Expr, value: &dyn Fn(Sym) -> bool, test: bool) -> bool {
+/// Does this code of the top level give a new value to a name, or use
+/// `while`, `return`, or a `?` that leaves a loop? `value`: is this name a
+/// value of the program?
+pub fn code_changes(e: &Expr, value: &dyn Fn(Sym) -> bool) -> bool {
     let mut w = Walk {
         out: Assigned::default(),
         scopes: Vec::new(),
@@ -368,13 +348,7 @@ pub fn code_changes(e: &Expr, value: &dyn Fn(Sym) -> bool, test: bool) -> bool {
         repl: true,
         test: false,
     };
-    if test {
-        w.funcs.push(0);
-        w.scopes.push(Vec::new());
-        w.body(e);
-    } else {
-        w.expr(e);
-    }
+    w.expr(e);
     !w.out.sites.is_empty() || jumps(e)
 }
 

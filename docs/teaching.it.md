@@ -103,9 +103,9 @@ errore[E015]: asserzione fallita: i valori sono diversi
 6 | test "risultato decimale" = assert_eq(average([1 2]) 1.5)
   |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: ottenuto: 1
+  = nota: ottenuto: 1
       atteso:   1.5
-  = note: i valori sono di tipi diversi: Int e Float
+  = nota: i valori sono di tipi diversi: Int e Float
   = altro su questo errore: `rythme explain E015`
 
 3 test: 2 superati, 1 falliti (1 ms)
@@ -179,9 +179,8 @@ submissions/grace.ry: non funziona
 `rythme steps` mostra un calcolo un passo alla volta, nel modello di
 sostituzione: ogni chiamata viene sostituita dal corpo della sua funzione,
 finché resta solo il risultato. Ricorsione, accumulatori e chiamate in coda
-diventano visibili. (Il codice che funziona cambiando dei nomi, con `while` o
-`total += x`, viene eseguito in un solo passo: `rythme debug`, più sotto, lo
-segue riga per riga.)
+diventano visibili. Il codice che ripete o cambia dei nomi è seguito riga per
+riga: ogni giro del ciclo, e il nuovo valore di ogni nome (`total = 5`).
 
 ```rythme
 fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)

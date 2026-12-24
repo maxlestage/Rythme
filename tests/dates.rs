@@ -140,7 +140,7 @@ fn wrong_dates_are_explained() {
         "true false false false false",
     );
     let r = fails("add_days({year: 2023 month: 2 day: 29} 1)", "E023");
-    assert!(r.stderr.contains("2023 is not a leap year") && r.stderr.contains("{year: 2024, month: 2, day: 29}"), "{}", r.stderr);
+    assert!(r.stderr.contains("2023 is not a leap year") && r.stderr.contains("{year: 2024 month: 2 day: 29}"), "{}", r.stderr);
     let r = fails("day_of_week({year: 2024 month: 2 dya: 29})", "E023");
     assert!(r.stderr.contains("a date has no field `dya` (did you mean `day`?)"), "{}", r.stderr);
     let r = fails("format_date({year: 2024 month: 2})", "E023");
@@ -152,7 +152,7 @@ fn wrong_dates_are_explained() {
     // A text given for a date: before running, with a hint.
     let r = fails("print(add_days(\"2024-01-01\" 1))", "E005");
     assert!(
-        r.stderr.contains("expects a date (a record {year, month, day}) as argument 1") && r.stderr.contains("parse_date(text)"),
+        r.stderr.contains("expects a date (a record {year month day}) as argument 1") && r.stderr.contains("parse_date(text)"),
         "{}",
         r.stderr
     );

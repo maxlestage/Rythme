@@ -3,7 +3,7 @@
 *[English version →](reference.md)*
 
 Ce manuel décrit le langage Rythme et ses outils, tels que les réalise
-l'interpréteur `rythme`, version 4.0.1. Il se veut complet et précis :
+l'interpréteur `rythme`, version 4.0.2. Il se veut complet et précis :
 quelqu'un qui voudrait écrire une seconde implémentation de Rythme doit y
 trouver toutes les règles. Il se veut aussi lisible par des étudiants :
 chaque règle est accompagnée d'un petit programme et de ce qu'il affiche
@@ -857,7 +857,7 @@ fonctions de la [bibliothèque standard](#6-bibliothèque-standard).
   copier.
 - Ils s'affichent comme `dict(clé => valeur, ...)` et `set(a, b, ...)`. Ces
   formes montrent seulement ce qu'ils contiennent : dans le code, écrivez
-  `dict([[clé, valeur], ...])` et `set([a, b, ...])`.
+  `dict([[clé valeur] ...])` et `set([a b ...])`.
 
 ```rythme
 ages = dict([["Bob" 25] ["Ada" 36]])
@@ -1200,7 +1200,7 @@ erreur[E007]: l'indice 5 est hors limites : la liste a 3 élément(s)
   |          ^ aucun élément ici
   |
   = aide: les indices valides vont de 0 à 2 (ou -1 pour le dernier élément)
-  = aide: pour obtenir une Option au lieu d'une erreur, utilisez `get(x, 5)`
+  = aide: pour obtenir une Option au lieu d'une erreur, utilisez `get(x 5)`
   = en savoir plus : `rythme explain E007`
 ```
 
@@ -1657,7 +1657,7 @@ print(compte_a_rebours(3))
 éléments de la liste `xs`, à n'importe quelle position (`[0 ..xs 9]`) ;
 insérer ainsi une valeur qui n'est pas une liste est E005.
 
-`{nom: valeur, ...}` construit un enregistrement. Le nom de champ peut être
+`{nom: valeur ...}` construit un enregistrement. Le nom de champ peut être
 un nom, un mot-clé, un mot réservé, un nom avec majuscule ou un texte
 (`{"nom complet": x}`). `{nom}` abrège `{nom: nom}`. `..e` recopie tous les
 champs de l'enregistrement `e`. Les éléments sont traités de gauche à
@@ -2510,11 +2510,12 @@ erreur[E014]: trop d'appels imbriqués (40110 appels en cours)
   |                             ^^^^^^^^^^^^ cet appel va trop loin
   |
   = aide: une fonction récursive qui ne s'arrête jamais ? Vérifiez qu'elle atteint toujours un cas de base.
-      Sinon, faites de l'appel récursif la toute dernière chose que fait la fonction
-      (appel terminal), par exemple avec un accumulateur :
+      Sinon, utilisez une boucle, qui n'a pas de limite :
+        total = 0
+        for x in xs do total += x
+      ou faites de l'appel récursif la dernière chose que fait la fonction, avec un accumulateur :
         fn somme([] acc) = acc
         fn somme([x ..reste] acc) = somme(reste acc + x)
-      ou utilisez `fold`, `map`, `filter`, qui n'ont pas de limite.
   = appels en cours (le plus récent d'abord) :
       dans `somme` (×40) appelée en 44-terminal.ry:9:29
       … et 40070 autres appels
@@ -2925,7 +2926,7 @@ change rien.
 - **Les types** : `Int`, `Float`, `Text`, `Bool`, `Unit`, `Symbol` ;
   `List(Int)` (ou `[Int]`), `Set(Text)`, `Dict(Text Int)`, `Option(Int)`,
   `Result(Int Text)` ; `{nom: Text, age: Int}`, un enregistrement avec au
-  moins ces champs ; `fn(Int, Int) -> Bool`, une fonction ; les types définis
+  moins ces champs ; `fn(Int Int) -> Bool`, une fonction ; les types définis
   avec `type` (`Forme`, et `geometrie.Forme` pour un type de
   `use geometrie`), avec les types qu'ils prennent quand ils ont des
   paramètres (`Arbre(Int)`, plus bas) ; et les **variables de type**, une
@@ -3542,7 +3543,7 @@ avertissement[W005]: il n'existe pas de fonction nommée `taille`
 13 | print([1 2].taille())
    |             ^^^^^^ inconnue
    |
-   = note: `valeur.taille(...)` appelle `taille(valeur, ...)`, ou le champ `taille` d'un enregistrement
+   = note: `valeur.taille(...)` appelle `taille(valeur ...)`, ou le champ `taille` d'un enregistrement
    = aide: en Rythme, cela s'appelle `len`
 
 ✓ 53-avertissements.ry : aucune erreur, 5 avertissement(s)
@@ -3662,7 +3663,7 @@ minuscules.
 | W008 | Résultat perdu | une ligne qui ne fait qu'appeler une fonction sans effet, comme `push(liste x)` : elle donne une nouvelle valeur, et ne change rien ; ou dont l'erreur (`write_file(chemin texte)`) ou la tâche est perdue ; ou qui nomme une fonction sans l'appeler |
 | W009 | Fonction affichée | une fonction affichée dans un texte ou par `print` (`<fn nom>`) au lieu de ce qu'elle donne |
 | W010 | Intervalles qui se chevauchent | un motif d'intervalle a des nombres en commun avec un intervalle d'un cas ou d'une définition placé avant lui : ils vont toujours au premier |
-| W011 | Indice ou soustraction au lieu d'un appel | `montre [1 2]` ou `montre -1` commence une instruction là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction, pas un appel ; écrivez `montre([1 2])` ([3.15](#315-les-appels-ont-toujours-des-parenthèses)) |
+| W011 | Indice ou soustraction au lieu d'un appel | `montre [1]` ou `montre -1` est écrit là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction, pas un appel ; écrivez `montre([1])` ([3.15](#315-les-appels-ont-toujours-des-parenthèses)) |
 | W012 | Une espace entre des valeurs | hors d'une liste ou des arguments d'un appel, `x -1` soustrait, `xs [0]` est un indice et `f (x)` un appel, bien qu'ils ressemblent à deux valeurs ; dans une liste, `[f (x)]` donne une fonction et une valeur, et une espace sépare deux valeurs dans un crochet qui utilise des virgules (`[x -1, 2]` fait trois valeurs) ([3.16](#316-sans-virgules--une-espace-sépare-les-valeurs)) |
 | W013 | Une ligne en dehors du `else` | un `if` sur plusieurs lignes sans son `end`, suivi d'une ligne décalée comme si elle était dans le `else` : cette ligne s'exécute dans tous les cas ; ajoutez `end`, ou alignez la ligne avec le `if` ([3.9](#39-if)) |
 
@@ -4083,7 +4084,7 @@ plus grand). Les noms `mean`, `median` et `average` sont laissés aux
 programmes, qui les définissent souvent : `stats(xs).mean` et
 `percentile(xs 50)` les donnent. `random_normal(moyenne ecart)`,
 `random_choice_weighted(xs poids)` et `train_test_split(xs part)` (un
-enregistrement `{train, test}`, après un mélange) suivent `random_seed`
+enregistrement `{train test}`, après un mélange) suivent `random_seed`
 comme `random`.
 
 `derivative(f x)` et `gradient(f xs)` calculent des pentes par
@@ -4746,7 +4747,7 @@ erreur[E023]: `add_days` a besoin d'une date valide : le jour doit aller de 1 à
 2 | print(add_days(echeance 7))
   |       ^^^^^^^^^^^^^^^^^^^^ pas une date valide
   |
-  = aide: une date est un enregistrement comme `{year: 2024, month: 2, day: 29}`, avec `hour`, `minute`, `second` et `offset` (minutes d'avance sur UTC) si besoin
+  = aide: une date est un enregistrement comme `{year: 2024 month: 2 day: 29}`, avec `hour`, `minute`, `second` et `offset` (minutes d'avance sur UTC) si besoin
   = en savoir plus : `rythme explain E023`
 ```
 
@@ -4856,7 +4857,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
-| `version` | `--version`, `-V` | affiche `rythme 4.0.1` |
+| `version` | `--version`, `-V` | affiche `rythme 4.0.2` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -4994,7 +4995,7 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 
 ```text
 $ rythme version
-rythme 4.0.1
+rythme 4.0.2
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("bonjour")'
@@ -5063,7 +5064,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 4.0.1 — :help pour l'aide, :quit pour quitter
+Rythme 4.0.2 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"
@@ -5570,18 +5571,26 @@ paramètres, jusqu'à ce qu'il ne reste que le résultat.
   fonction : les opérations sur des valeurs connues sont faites, la branche
   de `if` et le cas de `match` sont choisis. Un nom du programme est remplacé
   par sa valeur quand elle est nécessaire. Les fonctions intégrées, et les
-  fonctions d'autres fichiers, donnent leur résultat en une étape. Il en va
-  de même du code qui avance en changeant des noms : une ligne du premier
-  niveau ou une fonction qui donne une nouvelle valeur à un nom, boucle avec
-  `while`, ou sort avec `return`. Ce qu'il calcule n'est pas une expression
-  qui se simplifie ; `rythme debug`
-  ([7.9](#79-le-débogueur--rythme-debug)) le suit ligne par ligne.
+  fonctions d'autres fichiers, donnent leur résultat en une étape.
+- Le code qui avance pas à pas, une ligne du premier niveau ou une fonction
+  qui **fait une boucle, donne une nouvelle valeur à un nom ou utilise
+  `return`**, n'est pas une expression qui se simplifie : il est suivi ligne
+  par ligne. Après `•` vient chaque tour d'une boucle, avec les valeurs de ses
+  noms (pour un `while`, sa condition et ce qu'elle donne), ou l'appel d'une
+  telle fonction ; dessous, plus à droite, ce que font ses lignes, déjà
+  simplifiées comme le corps d'une fonction : les étapes de leurs appels, la
+  nouvelle valeur d'un nom (`→ total = 5`), `→ return 8`. Un tour sans rien
+  dessous n'a rien fait. Un tel code dans une autre expression
+  (`f(do ... end)`), dans une fonction donnée à une fonction intégrée comme
+  `map`, ou dans des appels à plus de 12 niveaux de profondeur donne son
+  résultat en une étape.
 - Ce que le programme affiche apparaît entre les étapes, là où cela se
   produit ; une erreur arrête l'évaluation avec le même message que quand le
   programme s'exécute.
 - `--max N` montre au plus `N` étapes de chaque expression (200 par
-  défaut) : ensuite, `...` dit que le reste est calculé sans être montré, et
-  la dernière ligne est le résultat. `--width N` coupe les lignes de plus de
+  défaut) : ensuite, `...` dit que le reste est calculé sans être montré
+  (pour une boucle, combien de tours), et la dernière ligne est le résultat.
+  Un tour compte pour une étape. `--width N` coupe les lignes de plus de
   `N` caractères (100 par défaut, 20 au moins) avec `…` ; une étape est
   montrée sur 24 lignes au plus. Un calcul qui ne finit jamais est arrêté
   après 10 000 000 d'étapes, et un calcul imbriqué sur plus de 10 000
@@ -5638,6 +5647,60 @@ print(describe(t // 4))
 
 map([1 2 3] fn(x) = x * t)
   → [60 120 180]
+```
+
+Une boucle, avec des noms qui changent :
+
+```rythme
+total = 0
+for x in [3 8 5] do
+  if x > 4 then total += x
+end
+n = 6
+while n > 1 do n = n // 2
+fn first_even(xs)
+  for x in xs do
+    if x % 2 == 0 then return x
+  end
+end
+print(first_even([3 8 5]) + total)
+```
+
+`rythme etapes` montre :
+
+```text
+total = 0
+
+for x in [3 8 5] do
+  if x > 4 then total += x
+end
+  • x = 3
+  • x = 8
+    → total = 8
+  • x = 5
+    → total = 13
+  → ()
+
+n = 6
+
+while n > 1 do n = n // 2
+  • 6 > 1 → true
+    → n = 3
+  • 3 > 1 → true
+    → n = 1
+  • 1 > 1 → false
+  → ()
+
+print(first_even([3 8 5]) + total)
+  • first_even([3 8 5])
+    • x = 3
+    • x = 8
+      → return 8
+  → print(8 + total)
+  → print(8 + 13)
+  → print(21)
+21
+  → ()
 ```
 
 ### 7.9 Le débogueur : `rythme debug`
@@ -5818,7 +5881,7 @@ $ rythme check --format json somme.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "4.0.1", "language": "fr",
+{"version": 1, "command": "check", "rythme": "4.0.2", "language": "fr",
  "ok": false, "exit_code": 1,
  "files": [{"file": "somme.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},

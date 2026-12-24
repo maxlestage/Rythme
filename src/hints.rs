@@ -4,6 +4,7 @@
 //! names of the program, instead of those of the parser, which knows only
 //! the token where it stopped.
 
+use crate::ast::{BinOp, Expr, ExprKind};
 use crate::diagnostic::{Diagnostic, Fix};
 use crate::fix;
 use crate::lexer::{self, StrPart, Tok, Token};
@@ -22,7 +23,7 @@ pub fn rewrite(d: &mut Diagnostic) -> bool {
         return c.text.get(c.s..c.e).is_some();
     }
     match d.code {
-        "E001" => regex(d, &c) || format_spec(d, &c) || c.tokens().is_some_and(|(toks, i)| syntax(d, &c, &toks, i)),
+        "E001" => repeated(d, &c) || regex(d, &c) || format_spec(d, &c) || c.tokens().is_some_and(|(toks, i)| syntax(d, &c, &toks, i)),
         "E002" => regex(d, &c),
         "E018" => regex(d, &c) || format_spec(d, &c) || power(d, &c),
         _ if c.text[..c.s].ends_with('.') => taken_out(d, &c) || reduce(d, &c) || random(d, &c),
@@ -345,6 +346,51 @@ fn regex(d: &mut Diagnostic, c: &Code) -> bool {
     )
 }
 
+/// `"\\d{2,5}"`, stopped at the comma: the braces of a regex, read as those of a value.
+fn repeated(d: &mut Diagnostic, c: &Code) -> bool {
+    let (before, after) = c.line(c.s);
+    let line = format!("{before}{after}");
+    let start = c.s - before.len();
+    let digits = |s: &str| s.chars().all(|ch| ch.is_ascii_digit());
+    // The start and the end of `{2,5}`, at the `{`, after something that can be repeated.
+    let braces = |open: usize| {
+        let inside = line[open..].strip_prefix('{')?;
+        let inside = &inside[..inside.find('}')?];
+        let (min, max) = inside.split_once(',').unwrap_or((inside, ""));
+        let after = line[..open].ends_with(|ch: char| ch.is_alphanumeric() || matches!(ch, ']' | ')' | '.'));
+        (after && !min.is_empty() && digits(min) && digits(max)).then_some(open + inside.len() + 1)
+    };
+    let Some(open) = before.rfind('{').filter(|&i| c.word() == "," && in_text(&line, i)) else { return false };
+    if braces(open).is_none() {
+        return false;
+    }
+    let quote = |i: &usize| line[*i..].starts_with('"');
+    let Some(first) = (0..open).rev().filter(|&i| line.is_char_boundary(i)).find(|i| quote(i) && !in_text(&line, *i)) else { return false };
+    let Some(last) = (open..line.len()).filter(|&i| line.is_char_boundary(i)).find(|i| quote(i) && !in_text(&line, i + 1)) else {
+        return false;
+    };
+    let (mut new, mut edits, mut from) = (String::new(), Vec::new(), first);
+    for (at, _) in line[..last].match_indices('{').filter(|(at, _)| *at > first) {
+        let Some(close) = braces(at) else { continue };
+        new.push_str(&format!("{}\\{{{}\\}}", &line[from..at], &line[at + 1..close]));
+        from = close + 1;
+        edits.push((c.span(start + at, start + at + 1), "\\{".to_string()));
+        edits.push((c.span(start + close, start + close + 1), "\\}".to_string()));
+    }
+    new.push_str(&line[from..=last]);
+    let shown = format!("\\{{{}\\}}", &line[open + 1..braces(open).unwrap_or(open + 1)]);
+    let title = t!("Replace with `{new}`", "Remplacer par `{new}`");
+    only(
+        d,
+        t!(
+            "in a text, the braces of a regex are written `{shown}`: `{new}`",
+            "dans un texte, les accolades d'une regex s'écrivent `{shown}` : `{new}`"
+        ),
+    );
+    d.fixes.push(Fix { title, edits, safe: true });
+    true
+}
+
 /// Is the byte `at` of the line in a text?
 fn in_text(line: &str, at: usize) -> bool {
     let (mut inside, mut escaped) = (false, false);
@@ -379,11 +425,11 @@ fn format_spec(d: &mut Diagnostic, c: &Code) -> bool {
     }
     // `{x:.2f}`: the function `text` is enough.
     let digits = spec.strip_prefix('.').and_then(|s| s.strip_suffix('f'));
-    let call = |value: &str, comma: &str| match digits {
-        Some(n) => format!("{{text({value}{comma} {n})}}"),
-        None => format!("{{format({value}{comma} \"{spec}\")}}"),
+    let call = |value: &str| match digits {
+        Some(n) => format!("{{text({value} {n})}}"),
+        None => format!("{{format({value} \"{spec}\")}}"),
     };
-    let new = call(if value.is_empty() { "x" } else { value }, "");
+    let new = call(if value.is_empty() { "x" } else { value });
     // `{a:1}`, `{a:b}`: maybe braces meant literally.
     let maybe_braces = !value.is_empty() && (spec.chars().all(|ch| ch.is_ascii_digit()) || spec.chars().all(char::is_alphabetic));
     let braces = d.helps.iter().find(|h| maybe_braces && h.contains("\\{")).cloned();
@@ -396,7 +442,7 @@ fn format_spec(d: &mut Diagnostic, c: &Code) -> bool {
     );
     d.helps.extend(braces);
     if !value.is_empty() {
-        d.fixes.push(Fix::replace(c.span(start + open, start + close + 1), call(value, ","), !maybe_braces));
+        d.fixes.push(Fix::replace(c.span(start + open, start + close + 1), call(value), !maybe_braces));
     }
     true
 }
@@ -411,6 +457,7 @@ fn syntax(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
         || change_in_fn(d, c, toks, i)
         || open_range(d, toks, i)
         || repeated_value(d, c, toks, i)
+        || shovel(d, c, toks, i)
         || arrow(d, c, toks, i)
         || inner_quotes(d, c, toks, i)
         || dot_text(d, c, toks, i)
@@ -769,6 +816,25 @@ fn open_range(d: &mut Diagnostic, toks: &[Token], i: usize) -> bool {
     open.is_some_and(index) && only(d, fix::slice_help())
 }
 
+/// `xs << 4`, as in Ruby: `xs = push(xs 4)`.
+fn shovel(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
+    if i < 2 || toks[i].tok != Tok::Lt || toks[i - 1].tok != Tok::Lt || !touches(toks, i) {
+        return false;
+    }
+    let (Some(list), Some(value)) = (name(toks, Some(i - 2)), c.short(toks, i + 1, value_end(toks, i + 1))) else { return false };
+    let new = format!("push({list} {value})");
+    let starts = i == 2 || matches!(toks[i - 3].tok, Tok::Newline | Tok::Do | Tok::Then | Tok::Else | Tok::Arrow);
+    if !starts || list == "cout" {
+        return list != "cout"
+            && matches!(toks[i - 3].tok, Tok::Eq | Tok::LParen)
+            && only(d, t!("to add an element to a list, write `{new}`", "pour ajouter un élément à une liste, écrivez `{new}`"));
+    }
+    let new = format!("{list} = {new}");
+    only(d, t!("to add an element to a list, write `{new}`", "pour ajouter un élément à une liste, écrivez `{new}`"));
+    d.fixes.push(Fix::replace(toks[i - 2].span.to(toks[value_end(toks, i + 1)].span), new, false));
+    true
+}
+
 /// `note >= 10 and < 15`: the value is written on both sides.
 fn repeated_value(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
     let comparison = |t: &Tok| matches!(t, Tok::Lt | Tok::Le | Tok::Gt | Tok::Ge | Tok::EqEq | Tok::NotEq);
@@ -868,6 +934,7 @@ fn arrow_block(d: &mut Diagnostic, c: &Code, toks: &[Token], at: usize) -> bool 
     if !given || !toks[start..at].iter().all(parameter) {
         return false;
     }
+    let params = fix::spaced(params);
     let sign = lexer::symbol_text(&toks[at].tok);
     d.message = t!("a function is not written with `{sign}`", "une fonction ne s'écrit pas avec `{sign}`");
     d.label.clear();
@@ -1004,6 +1071,73 @@ pub fn counting(at: Span) -> Option<String> {
     ))
 }
 
+/// `squares = for x in 1..3 do x * x`: the loop whose body is at `at` is
+/// used as a value, and its `last` line computes the value of each turn (at
+/// `given`): `map`, or a list. `names`, for a `for`: how many it has, and
+/// whether it goes through a dict.
+pub fn loop_as_value(at: Span, last: &Expr, given: Span, names: Option<(usize, bool)>) -> Option<String> {
+    let file = source::get(at.file)?;
+    let c = Code { text: &file.text, file: at.file, s: at.start as usize, e: at.end as usize };
+    let before = c.line(c.s).0.trim_start();
+    let lead = before.trim_end();
+    if !lead.ends_with(['=', '(', '[', ',']) && lead != "return" && !lead.ends_with(" return") {
+        return None;
+    }
+    let (toks, first) = c.tokens()?;
+    let start = (first..toks.len()).find(|&i| toks[i].tok == Tok::Do)?;
+    let alone = toks[start + 1..].iter().find(|t| t.tok != Tok::Newline)?.span.start == last.span.start;
+    let list = || {
+        let name = lead.strip_suffix('=').map(str::trim).filter(|x| !x.is_empty() && x.chars().all(is_name_char));
+        let new = into_list(&c, given, name.unwrap_or(&t!("result", "resultat")))?;
+        Some(t!(
+            "a loop gives no value: to keep the value of each turn, add it to a list:\n  {new}",
+            "une boucle ne donne pas de valeur : pour garder celle de chaque tour, ajoutez-la à une liste :\n  {new}"
+        ))
+    };
+    let Some((count, dict)) = names else {
+        // (`while x < 3 do x + 1` was meant to change `x`.)
+        let counts = matches!(&last.kind, ExprKind::Binary(BinOp::Add | BinOp::Sub, l, ..) if matches!(l.kind, ExprKind::Var(_)));
+        return if alone && counts { None } else { list() };
+    };
+    if last.span != given {
+        return list();
+    }
+    let of = (first..start).find(|&i| name(&toks, Some(i)).as_deref() == Some("in"))?;
+    let (names, over) = (c.short(&toks, first + 1, of - 1)?, c.short(&toks, of + 1, start - 1)?);
+    // `for key value in ages`: `map` gives one element at a time, here a pair.
+    let (names, over) = match (count, dict) {
+        (1, false) => (names.to_string(), over.to_string()),
+        (1, true) => return None,
+        (_, false) => (format!("[{names}]"), over.to_string()),
+        (_, true) => (format!("[{names}]"), format!("entries({over})")),
+    };
+    let written = file.text.get(last.span.start as usize..last.span.end as usize);
+    let function = match written.filter(|v| alone && v.len() <= 40 && !v.contains('\n')) {
+        Some(value) => format!("fn({names}) = {value}"),
+        None => format!("fn({names})\n    ...\n  end"),
+    };
+    let after = c.line(c.e).1;
+    let after = if after.len() <= 20 { after.split(" #").next().unwrap_or("") } else { "" };
+    let new = format!("{before}map({over} {function}){after}");
+    Some(t!(
+        "a `for` gives no list; `map` gives the list of the results:\n  {new}",
+        "un `for` ne donne pas de liste ; `map` donne la liste des résultats :\n  {new}"
+    ))
+}
+
+/// The loop `c`, where the value at `given` is added to the list `name`.
+fn into_list(c: &Code, given: Span, name: &str) -> Option<String> {
+    let (from, to) = (given.start as usize, given.end as usize);
+    let code = format!("{}{name} = push({name} {}){}", c.text.get(c.s..from)?, c.text.get(from..to)?, c.text.get(to..c.e)?);
+    let line = c.line(c.s).0;
+    let margin = &line[..line.len() - line.trim_start().len()];
+    let lines: Vec<&str> = code.lines().map(|l| l.strip_prefix(margin).unwrap_or(l)).collect();
+    if lines.len() > 8 || lines.iter().any(|l| l.chars().count() > 80) {
+        return None;
+    }
+    Some(format!("{name} = []\n  {}", lines.join("\n  ")))
+}
+
 /// `"a "b c" d"` has two unknown names, and one mistake: it is said once.
 pub fn said_once(diags: &mut Vec<Diagnostic>) {
     let mut said: Vec<Vec<(Span, String)>> = Vec::new();
@@ -1128,7 +1262,7 @@ fn reduce(d: &mut Diagnostic, c: &Code) -> bool {
     let function = |a: &str| a.starts_with("fn(") || a.starts_with("fn (");
     match &args[..] {
         [f, start] if function(f) => {
-            let new = format!("fold({start}, {f})");
+            let new = format!("fold({start} {f})");
             only(
                 d,
                 t!("`fold` takes the start before the function: `.{new}`", "`fold` prend la valeur de départ avant la fonction : `.{new}`"),

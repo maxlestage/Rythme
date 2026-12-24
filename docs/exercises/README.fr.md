@@ -56,7 +56,7 @@ rien installer, copiez un exercice dans le playground du
 | 09 | [Accumulateurs et appels terminaux](fr/09-accumulateurs.ry) | accumulateurs, appels terminaux, E014 | ★★☆ |
 | 10 | [Diviseurs et nombres premiers](fr/10-diviseurs.ry) | Euclide, essayer des candidats | ★★☆ |
 | 11 | [Démonter une liste](fr/11-motifs-de-listes.ry) | `[]`, `[x ..reste]`, cas oubliés (W002) | ★★☆ |
-| 12 | [Construire des listes](fr/12-construire-des-listes.ry) | `[x, ..reste]` pour construire, les valeurs ne changent pas | ★★☆ |
+| 12 | [Construire des listes](fr/12-construire-des-listes.ry) | `[x ..reste]` pour construire, les valeurs ne changent pas | ★★☆ |
 | 13 | [Les fonctions de listes](fr/13-bibliotheque.ry) | intervalles, `map`, `filter`, `sum`, `sort`, `take` | ★★☆ |
 | 14 | [Fonctions anonymes](fr/14-fonctions-anonymes.ry) | `fn(x) = ...`, `all`, `count` | ★★☆ |
 | 15 | [Les fonctions sont des valeurs](fr/15-fonctions-valeurs.ry) | fonctions en argument et en résultat, fermetures | ★★☆ |

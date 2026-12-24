@@ -376,8 +376,8 @@ impl<'a> Lexer<'a> {
                             return Err(self
                                 .error("E018", start, t!("`...` is not an operator in Rythme", "`...` n'est pas un opérateur en Rythme"))
                                 .help(t!(
-                                    "write `1..10` for a range (10 included), or `[first, ..rest]` in a list",
-                                    "écrivez `1..10` pour un intervalle (10 inclus), ou `[premier, ..reste]` dans une liste"
+                                    "write `1..10` for a range (10 included), or `[first ..rest]` in a list",
+                                    "écrivez `1..10` pour un intervalle (10 inclus), ou `[premier ..reste]` dans une liste"
                                 ))
                                 .boxed());
                         }

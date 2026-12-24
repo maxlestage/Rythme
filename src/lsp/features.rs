@@ -90,7 +90,7 @@ pub fn diagnostic_json(cx: &Ctx, a: &Analysis, d: &Diagnostic) -> Json {
         message.push_str(&format!(" ({})", d.label));
     }
     for note in &d.notes {
-        message.push_str(&format!("\nnote: {note}"));
+        message.push_str(&format!("\n{}: {note}", t!("note", "note")));
     }
     for h in &d.helps {
         message.push_str(&format!("\n{}: {h}", t!("help", "aide")));
@@ -415,8 +415,8 @@ fn target_markdown(a: &Analysis, occ: &Occ) -> Option<String> {
     if occ.method {
         let n = &occ.name;
         text.push_str(&t!(
-            "\n\n`value.{n}(...)` calls `{n}(value, ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`",
-            "\n\n`valeur.{n}(...)` appelle `{n}(valeur, ...)`, ou le champ `{n}` d'un enregistrement ; `valeur.{n}` lit le champ `{n}`, ou appelle `{n}(valeur)`"
+            "\n\n`value.{n}(...)` calls `{n}(value ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`",
+            "\n\n`valeur.{n}(...)` appelle `{n}(valeur ...)`, ou le champ `{n}` d'un enregistrement ; `valeur.{n}` lit le champ `{n}`, ou appelle `{n}(valeur)`"
         ));
     }
     Some(text)

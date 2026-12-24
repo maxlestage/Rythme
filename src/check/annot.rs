@@ -164,6 +164,18 @@ fn number_help(actual: &Ty, written: &Ty) -> Option<String> {
     }
 }
 
+/// `fn move(p :up)`, whose `up` at `at` is read as a type: `fn move(p, :up)`.
+fn symbol_pattern(at: Span) -> Option<String> {
+    let file = crate::source::get(at.file)?;
+    let (before, after) = (file.text.get(..at.start as usize)?, file.text.get(at.end as usize..)?);
+    let left = before.strip_suffix(':')?;
+    let name = left.trim_end_matches(' ');
+    let line = name.rsplit('\n').next()?.trim_start();
+    let end = after.find(')').filter(|&i| !after[..i].contains('\n'))?;
+    let new = format!("{line}, :{}{}", &file.text[at.start as usize..at.end as usize], &after[..=end]);
+    (name.len() < left.len() && (line.contains("fn(") || line.starts_with("fn ")) && new.len() <= 60).then_some(new)
+}
+
 fn written_help() -> String {
     t!(
         "change the value, or the type written for it; types written in the code are checked before running, and are never needed (see `rythme help types`)",
@@ -733,8 +745,14 @@ impl Checker<'_> {
                     d = d.help(t!("in Rythme, write `{best}`", "en Rythme, écrivez `{best}`"));
                     d = crate::fix::guess(d, t.span, &name, best);
                     d.fixes.iter_mut().for_each(|f| f.safe = true);
-                } else if let Some(best) = crate::suggest::closest(&capitalized(&name), self.type_names().iter().map(|s| &**s)) {
+                } else if let Some(best) = self.meant_type(&capitalized(&name)) {
                     d = crate::fix::guess(d.help(t!("did you mean `{best}`?", "vouliez-vous dire `{best}` ?")), t.span, &name, &best);
+                }
+                if let Some(new) = symbol_pattern(t.span) {
+                    d = d.help(t!(
+                        "for the symbol `:{name}`, write a comma before it: `{new}`",
+                        "pour le symbole `:{name}`, écrivez une virgule avant : `{new}`"
+                    ));
                 }
                 self.report(d.note(type_var_note()));
             }
@@ -843,6 +861,13 @@ impl Checker<'_> {
         let mut found: Vec<_> = self.know.modules.iter().filter(|(m, _)| self.types.contains_key(&own_type(n, Some(**m)))).collect();
         found.sort_by_key(|(m, _)| m.name());
         found.first().map(|(m, meta)| (**m, meta.file.clone()))
+    }
+
+    /// The type of this name, or the closest one: `Text` for `text`.
+    fn meant_type(&self, name: &str) -> Option<String> {
+        let names = self.type_names();
+        let same = names.iter().find(|n| ***n == *name).map(|n| n.to_string());
+        same.or_else(|| crate::suggest::closest(name, names.iter().map(|s| &**s)))
     }
 
     /// The names of the types a written type may name.

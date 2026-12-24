@@ -317,8 +317,8 @@ fn valid(r: &Record, f: &str, span: Span) -> Fallible<Date> {
             .at(span)
             .label(t!("not a valid date", "pas une date valide"))
             .help(t!(
-                "a date is a record like `{{year: 2024, month: 2, day: 29}}`, with `hour`, `minute`, `second` and `offset` (minutes ahead of UTC) if needed",
-                "une date est un enregistrement comme `{{year: 2024, month: 2, day: 29}}`, avec `hour`, `minute`, `second` et `offset` (minutes d'avance sur UTC) si besoin"
+                "a date is a record like `{{year: 2024 month: 2 day: 29}}`, with `hour`, `minute`, `second` and `offset` (minutes ahead of UTC) if needed",
+                "une date est un enregistrement comme `{{year: 2024 month: 2 day: 29}}`, avec `hour`, `minute`, `second` et `offset` (minutes d'avance sur UTC) si besoin"
             ))
             .boxed()
     })

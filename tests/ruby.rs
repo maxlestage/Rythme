@@ -167,6 +167,19 @@ fn unless_and_ruby_interpolation_were_removed_in_three_point_zero() {
 }
 
 #[test]
+fn unless_without_else_was_removed_too() {
+    for code in ["unless true then print(1)", "unless true then\n  print(1)\nend", "x = unless true then 1\nprint(x)"] {
+        let r = fails(code, "E028");
+        assert!(r.stderr.contains("write `if not`") && !r.stderr.contains("E019"), "{code}\n{}", r.stderr);
+    }
+    let r = fails("fn f(x) = unless x then 1\nprint(f(true))", "E028");
+    assert!(!r.stderr.contains("E019"), "{}", r.stderr);
+    let (code, out) = fixed("unless-alone", "unless 1 > 2 then print(1)\nunless false then\n  print(2)\nend\n");
+    assert_eq!(code, "if not 1 > 2 then print(1)\nif not false then\n  print(2)\nend\n");
+    assert_eq!(out, "1\n2\n");
+}
+
+#[test]
 fn names_ending_with_a_question_mark() {
     ok("fn adult?(p) = p.age >= 18\nada = {age: 36}\nprint(adult?(ada) is_even(4) is_odd(4))", "true true false");
     ok("fn small?(n) = n < 3\nprint(reject([1 5] small?) [1 5] |> filter(small?))", "[5] [1]");

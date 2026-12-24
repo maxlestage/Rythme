@@ -104,9 +104,9 @@ Fehler[E015]: Zusicherung fehlgeschlagen: die Werte sind verschieden
 6 | test "Dezimalergebnis" = assert_eq(average([1 2]) 1.5)
   |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: erhalten: 1
+  = Hinweis: erhalten: 1
       erwartet: 1.5
-  = note: die Werte haben verschiedene Typen: Int und Float
+  = Hinweis: die Werte haben verschiedene Typen: Int und Float
   = mehr über diesen Fehler: `rythme explain E015`
 
 3 Test(s): 2 bestanden, 1 fehlgeschlagen (1 ms)
@@ -180,9 +180,9 @@ submissions/grace.ry: läuft nicht
 `rythme steps` zeigt eine Berechnung Schritt für Schritt, im
 Ersetzungsmodell: jeder Aufruf wird durch den Rumpf seiner Funktion
 ersetzt, bis nur das Ergebnis bleibt. Rekursion, Akkumulatoren und
-Endaufrufe werden sichtbar. (Code, der arbeitet, indem er Namen ändert, mit
-`while` oder `total += x`, wird in einem Schritt ausgeführt: `rythme debug`,
-weiter unten, folgt ihm Zeile für Zeile.)
+Endaufrufe werden sichtbar. Code, der Schleifen hat oder Namen ändert, wird
+Zeile für Zeile verfolgt: jeder Durchlauf der Schleife und der neue Wert
+jedes Namens (`total = 5`).
 
 ```rythme
 fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)

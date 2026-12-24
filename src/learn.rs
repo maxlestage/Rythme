@@ -369,7 +369,7 @@ fn shows_nothing(code: &str) -> bool {
             Item::Stmt(Stmt::Expr(e)) if !shown => match e.kind {
                 ExprKind::For(..) | ExprKind::While(..) => true,
                 // Its value may be the whole answer, or it may give one to a name.
-                ExprKind::If(..) | ExprKind::Match(..) => i > 0 || crate::check::code_changes(e, &|_| true, false),
+                ExprKind::If(..) | ExprKind::Match(..) => i > 0 || crate::check::code_changes(e, &|_| true),
                 _ => false,
             },
             _ => false,

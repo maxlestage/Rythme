@@ -61,7 +61,7 @@ consulta `rythme help`"#,
         ("\"{text}\" is not a valid date: {why}", "\"{text}\" no es una fecha válida: {why}"),
         ("`{f}` needs a valid date: {why}", "`{f}` necesita una fecha válida: {why}"),
         ("not a valid date", "no es una fecha válida"),
-        ("a date is a record like `{{year: 2024, month: 2, day: 29}}`, with `hour`, `minute`, `second` and `offset` (minutes ahead of UTC) if needed", "una fecha es un registro como `{{year: 2024, month: 2, day: 29}}`, con `hour`, `minute`, `second` y `offset` (minutos de adelanto sobre UTC) si hace falta"),
+        ("a date is a record like `{{year: 2024 month: 2 day: 29}}`, with `hour`, `minute`, `second` and `offset` (minutes ahead of UTC) if needed", "una fecha es un registro como `{{year: 2024 month: 2 day: 29}}`, con `hour`, `minute`, `second` y `offset` (minutos de adelanto sobre UTC) si hace falta"),
         ("`{f}` gives a date outside of the years 1 to 9999", "`{f}` da una fecha fuera de los años 1 a 9999"),
         ("the month must go from 1 to 12, not {m}", "el mes debe ir de 1 a 12, no {m}"),
         ("the clock of the system gives a date outside of the years 1 to 9999", "el reloj del sistema da una fecha fuera de los años 1 a 9999"),
@@ -69,7 +69,7 @@ consulta `rythme help`"#,
         ("`{f}`: {} cannot be a key of a dict, nor an element of a set", "`{f}`: {} no puede ser una clave de diccionario, ni un elemento de conjunto"),
         ("it holds {}", "contiene {}"),
         ("keys and elements must be values that can be compared: anything but functions and `nan`", "las claves y los elementos deben ser valores comparables: todo menos las funciones y `nan`"),
-        ("`{f}` needs a list of [key, value] pairs, but it contains {}", "`{f}` necesita una lista de pares [clave, valor], pero contiene {}"),
+        ("`{f}` needs a list of [key value] pairs, but it contains {}", "`{f}` necesita una lista de pares [clave valor], pero contiene {}"),
         ("each pair is a list of two elements, like `dict([[\"Ada\" 36] [\"Alan\" 41]])`", "cada par es una lista de dos elementos, como `dict([[\"Ada\" 36] [\"Alan\" 41]])`"),
         // src/builtins/numbers.rs
         ("`acosh` needs a number of 1 or more, not {x}", "`acosh` necesita un número mayor o igual que 1, no {x}"),
@@ -81,7 +81,7 @@ consulta `rythme help`"#,
         ("generators can be put inside each other {MAX_DEPTH} times at most", "los generadores se pueden anidar {MAX_DEPTH} veces como máximo"),
         ("its field `{what}` is missing or wrong", "su campo `{what}` falta o es incorrecto"),
         ("`{f}` takes no argument, or two: the smallest and the largest value, like `{f}(0 10)`", "`{f}` no recibe ningún argumento, o dos: el valor más pequeño y el más grande, como `{f}(0 10)`"),
-        ("{f}({}, {}): the minimum is larger than the maximum", "{f}({}, {}): el mínimo es mayor que el máximo"),
+        ("{f}({} {}): the minimum is larger than the maximum", "{f}({} {}): el mínimo es mayor que el máximo"),
         ("`floats` needs finite numbers, not {} and {}", "`floats` necesita números finitos, no {} y {}"),
         ("`{f}` needs a length from 0 to {MAX_LENGTH}, not {n}", "`{f}` necesita una longitud de 0 a {MAX_LENGTH}, no {n}"),
         ("`one_of` needs at least one value to choose from", "`one_of` necesita al menos un valor entre el que elegir"),
@@ -254,14 +254,14 @@ sus contrarios \D, \W, \S, \B, \n, \t, y `\` delante de un signo para el signo e
         ("a dict or a set", "un diccionario o un conjunto"),
         ("a dict", "un diccionario"),
         ("a set", "un conjunto"),
-        ("a list of [key, value] pairs (or a record)", "una lista de pares [clave, valor] (o un registro)"),
+        ("a list of [key value] pairs (or a record)", "una lista de pares [clave valor] (o un registro)"),
         ("a list (or several values)", "una lista (o varios valores)"),
         ("a number or a text", "un número o un texto"),
         ("a list, a set, an Option or a Result", "una lista, un conjunto, una Option o un Result"),
         ("an Option or a Result", "una Option o un Result"),
         ("an Option", "una Option"),
         ("a Result", "un Result"),
-        ("a date (a record {{year, month, day}})", "una fecha (un registro {{year, month, day}})"),
+        ("a date (a record {{year month day}})", "una fecha (un registro {{year month day}})"),
         ("a generator (like `ints()`)", "un generador (como `ints()`)"),
         ("a text or a function", "un texto o una función"),
         ("`{f}` expects {expected} as argument {pos}, but got {got}", "`{f}` espera {expected} como argumento {pos}, pero recibió {got}"),
@@ -387,9 +387,9 @@ convierte primero las claves en textos, o escribe `entries(dic)`"#,
         ),
         (
             r#"JSON only holds numbers, texts, true and false, lists, records and null (`None`):
-turn your value into a record first, like {{kind: "Circle", radius: r}}"#,
+turn your value into a record first, like {{kind: "Circle" radius: r}}"#,
             r#"JSON solo contiene números, textos, true y false, listas, registros y null (`None`):
-convierte primero tu valor en un registro, como {{tipo: "Circulo", radio: r}}"#,
+convierte primero tu valor en un registro, como {{tipo: "Circulo" radio: r}}"#,
         ),
         ("`sum` needs a list of numbers, but it contains {}", "`sum` necesita una lista de números, pero contiene {}"),
         ("`product` needs a list of numbers, but it contains {}", "`product` necesita una lista de números, pero contiene {}"),
@@ -397,7 +397,7 @@ convierte primero tu valor en un registro, como {{tipo: "Circulo", radio: r}}"#,
         ("the result of `windows` would be too large", "el resultado de `windows` sería demasiado grande"),
         ("the function `key` must give values of the same kind for every element: all numbers, or all texts...", "la función `key` debe dar valores del mismo tipo para cada elemento: todos números, o todos textos..."),
         ("`flatten` needs a list of lists, but it contains {}", "`flatten` necesita una lista de listas, pero contiene {}"),
-        ("`from_entries` needs a list of [name, value] pairs, but it contains {}", "`from_entries` necesita una lista de pares [nombre, valor], pero contiene {}"),
+        ("`from_entries` needs a list of [name value] pairs, but it contains {}", "`from_entries` necesita una lista de pares [nombre valor], pero contiene {}"),
         ("each pair is a list of two elements whose name is a text, like [\"age\" 36]", "cada par es una lista de dos elementos cuyo nombre es un texto, como [\"edad\" 36]"),
         ("`unwrap` found `None`: there is no value", "`unwrap` encontró `None`: no hay ningún valor"),
         ("handle the missing value with `match`, or give a default: `unwrap_or(x default)`", "trata la falta de valor con `match`, o da un valor por defecto: `unwrap_or(x por_defecto)`"),
@@ -598,7 +598,7 @@ nada en esta puede hacerlo"#,
         ("`{name}` is never used", "`{name}` nunca se usa"),
         ("`{s}` appears twice in this pattern", "`{s}` aparece dos veces en este patrón"),
         ("first here", "la primera vez aquí"),
-        ("use two different names, then compare them with `==` in a condition: `[a, b] if a == b -> ...`", "usa dos nombres distintos, y luego compáralos con `==` en una condición: `[a, b] if a == b -> ...`"),
+        ("use two different names, then compare them with `==` in a condition: `[a b] if a == b -> ...`", "usa dos nombres distintos, y luego compáralos con `==` en una condición: `[a b] if a == b -> ...`"),
         ("`{s}` is used before being defined", "`{s}` se usa antes de definirse"),
         ("used here", "usado aquí"),
         ("defined later, here", "definido más adelante, aquí"),
@@ -676,7 +676,7 @@ como `assert_eq(parse_int("3") Ok(3))`"#,
         ("`{name}` is {}", "`{name}` es {}"),
         ("to read the field, write it without parentheses: `.{name}`", "para leer el campo, escríbelo sin paréntesis: `.{name}`"),
         ("there is no function named `{shown}`", "no existe ninguna función llamada `{shown}`"),
-        ("`value.{shown}(...)` calls `{shown}(value, ...)`, or the field `{shown}` of a record", "`valor.{shown}(...)` llama a `{shown}(valor, ...)`, o al campo `{shown}` de un registro"),
+        ("`value.{shown}(...)` calls `{shown}(value ...)`, or the field `{shown}` of a record", "`valor.{shown}(...)` llama a `{shown}(valor ...)`, o al campo `{shown}` de un registro"),
         ("`{name}` is a value, not a function", "`{name}` es un valor, no una función"),
         ("write `{name}` without parentheses", "escribe `{name}` sin paréntesis"),
         ("this record has no field `{name}`", "este registro no tiene el campo `{name}`"),
@@ -771,9 +771,9 @@ termina mejor esa línea con `-`:
         ),
         (
             r#"to keep the value, give it a name: `result = ...`; to show it: `print(...)`.
-Values never change: `x + 1` does not change `x`."#,
+Alone on its line, `x + 1` computes a result that nothing keeps."#,
             r#"para conservar el valor, dale un nombre: `resultado = ...`; para mostrarlo: `print(...)`.
-Los valores nunca cambian: `x + 1` no cambia `x`."#,
+Por sí sola, la línea `x + 1` calcula un resultado que nada conserva."#,
         ),
         ("this is a task, the call of an `async fn`: write `await` before it to use its result, like `await total(x) + 1`", "esto es una tarea, la llamada de una `async fn`: escribe `await` delante para usar su resultado, como `await total(x) + 1`"),
         ("this `if` has no `else`", "este `if` no tiene `else`"),
@@ -818,6 +818,7 @@ y luego escribe `ultimo_{name} = {name}` en el bucle"#,
         ("error", "error"),
         ("warning", "advertencia"),
         ("help", "ayuda"),
+        ("note", "nota"),
         ("call trace (most recent first):", "llamadas en curso (la más reciente primero):"),
         ("an anonymous function", "una función anónima"),
         ("in", "en"),
@@ -1323,7 +1324,7 @@ Funciones con esta palabra: {}"#,
         ("this text would be too large (more than {mb} MB)", "este texto sería demasiado grande (más de {mb} MB)"),
         ("does it grow in a function that calls itself? Check that the function always reaches a case where it stops", "¿crece en una función que se llama a sí misma? Comprueba que la función siempre llega a un caso en el que se detiene"),
         ("no function named `{}`", "ninguna función se llama `{}`"),
-        ("`value.{0}(...)` calls `{0}(value, ...)`", "`valor.{0}(...)` llama a `{0}(valor, ...)`"),
+        ("`value.{0}(...)` calls `{0}(value ...)`", "`valor.{0}(...)` llama a `{0}(valor ...)`"),
         ("`{name}` is not defined yet", "`{name}` aún no está definido"),
         ("the file runs from top to bottom: move this definition above the line that uses it (directly or through a function)", "el archivo se ejecuta de arriba abajo: mueve esta definición por encima de la línea que la usa (directamente o a través de una función)"),
         ("`{ctor}` has no field `{name}`", "`{ctor}` no tiene el campo `{name}`"),
@@ -1334,17 +1335,19 @@ Funciones con esta palabra: {}"#,
         ("this call goes too deep", "esta llamada va demasiado lejos"),
         (
             r#"a recursive function that never stops? Check that it always reaches a base case.
-Otherwise, make the recursive call the very last thing the function does
-(tail call), for example with an accumulator:
-  fn sum([] acc) = acc
-  fn sum([x ..rest] acc) = sum(rest acc + x)
-or use `fold`, `map`, `filter`, which have no limit."#,
+Otherwise, use a loop, which has no limit:
+  total = 0
+  for x in xs do total += x
+or make the recursive call the last thing the function does, with an accumulator:
+  fn add([] acc) = acc
+  fn add([x ..rest] acc) = add(rest acc + x)"#,
             r#"¿una función recursiva que nunca se detiene? Comprueba que siempre llega a un caso base.
-Si no, haz que la llamada recursiva sea lo último que hace la función
-(llamada final), por ejemplo con un acumulador:
+Si no, usa un bucle, que no tiene límite:
+  total = 0
+  for x in xs do total += x
+o haz que la llamada recursiva sea lo último que hace la función, con un acumulador:
   fn suma([] acc) = acc
-  fn suma([x ..resto] acc) = suma(resto acc + x)
-o usa `fold`, `map`, `filter`, que no tienen límite."#,
+  fn suma([x ..resto] acc) = suma(resto acc + x)"#,
         ),
         ("`{s}` has no value yet", "`{s}` todavía no tiene valor"),
         ("give it a first value before this line, for example:\n  {s} = 0", "dale un primer valor antes de esta línea, por ejemplo:\n  {s} = 0"),
@@ -1394,7 +1397,7 @@ o devuelve un Result: `if b == 0 then Err("división entre cero") else Ok(a / b)
         ("a range needs whole numbers, but got {} and {}", "un intervalo necesita números enteros, pero recibió {} y {}"),
         ("index {n} is out of range: {what}", "el índice {n} está fuera de rango: {what}"),
         ("valid indices go from 0 to {} (or -1 for the last element)", "los índices válidos van de 0 a {} (o -1 para el último elemento)"),
-        ("to get an Option instead of an error, use `get(x, {n})`", "para obtener una Option en vez de un error, usa `get(x, {n})`"),
+        ("to get an Option instead of an error, use `get(x {n})`", "para obtener una Option en vez de un error, usa `get(x {n})`"),
         ("the text is empty", "el texto está vacío"),
         ("the text has {len} character(s)", "el texto tiene {len} carácter(es)"),
         ("the list has {} element(s)", "la lista tiene {} elemento(s)"),
@@ -1604,7 +1607,16 @@ end"#,
         ("(this is not finished: go on, or type [Enter] alone to try it as it is)", "(todavía no está terminado: sigue, o pulsa [Intro] a solas para probarlo tal cual)"),
         // src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` no es un operador en Rythme"),
-        ("write `1..10` for a range (10 included), or `[first, ..rest]` in a list", "escribe `1..10` para un intervalo (10 incluido), o `[primero, ..resto]` en una lista"),
+        ("write `1..10` for a range (10 included), or `[first ..rest]` in a list", "escribe `1..10` para un intervalo (10 incluido), o `[primero ..resto]` en una lista"),
+        ("in a text, the braces of a regex are written `{shown}`: `{new}`", "en un texto, las llaves de una expresión regular se escriben `{shown}`: `{new}`"),
+        ("to add an element to a list, write `{new}`", "para añadir un elemento a una lista, escribe `{new}`"),
+        (r#"a loop gives no value: to keep the value of each turn, add it to a list:
+  {new}"#, r#"un bucle no da ningún valor: para conservar el de cada vuelta, añádelo a una lista:
+  {new}"#),
+        (r#"a `for` gives no list; `map` gives the list of the results:
+  {new}"#, r#"un `for` no da una lista; `map` da la lista de los resultados:
+  {new}"#),
+        ("for the symbol `:{name}`, write a comma before it: `{new}`", "para el símbolo `:{name}`, escribe una coma antes: `{new}`"),
         ("`++` is not an operator in Rythme", "`++` no es un operador en Rythme"),
         (
             r#"to add one, write `x += 1`;
@@ -1702,10 +1714,10 @@ más: `rythme explain {}`"#,
         (
             r#"
 
-`value.{n}(...)` calls `{n}(value, ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`"#,
+`value.{n}(...)` calls `{n}(value ...)`, or the field `{n}` of a record; `value.{n}` reads the field `{n}`, or calls `{n}(value)`"#,
             r#"
 
-`valor.{n}(...)` llama a `{n}(valor, ...)`, o al campo `{n}` de un registro; `valor.{n}` lee el campo `{n}`, o llama a `{n}(valor)`"#,
+`valor.{n}(...)` llama a `{n}(valor ...)`, o al campo `{n}` de un registro; `valor.{n}` lee el campo `{n}`, o llama a `{n}(valor)`"#,
         ),
         ("the file `{p}` is not found", "el archivo `{p}` no se encuentra"),
         (
@@ -1905,7 +1917,7 @@ Sus definiciones se usan con el nombre `{n}`: `{n}.nombre`"#,
         ("expected {expected}, found {found}", "se esperaba {expected}, pero se encontró {found}"),
         ("expected {expected} here", "se esperaba {expected} aquí"),
         ("to compare two values, use `==`", "para comparar dos valores, usa `==`"),
-        ("use `->` in `match` cases; a dict is built with `dict([[key, value], ...])`", "usa `->` en los casos de un `match`; un diccionario se construye con `dict([[clave, valor], ...])`"),
+        ("use `->` in `match` cases; a dict is built with `dict([[key value] ...])`", "usa `->` en los casos de un `match`; un diccionario se construye con `dict([[clave valor] ...])`"),
         ("use `and` to combine conditions", "usa `and` para combinar condiciones"),
         ("use `or` to combine conditions", "usa `or` para combinar condiciones"),
         ("use `not` to negate a condition: `not done`", "usa `not` para negar una condición: `not hecho`"),
@@ -2028,27 +2040,20 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
 para combinar muchos valores, ponlos en una lista: `sum([a b c])`, `join([x y z])`"#,
         ),
         ("Rythme has no tuples", "Rythme no tiene tuplas"),
-        ("group values in a list `[a b]` or a record `{{x: a, y: b}}`", "agrupa los valores en una lista `[a b]` o un registro `{{x: a, y: b}}`"),
+        ("group values in a list `[a b]` or a record `{{x: a y: b}}`", "agrupa los valores en una lista `[a b]` o un registro `{{x: a y: b}}`"),
         ("`)`", "`)`"),
         ("a named function cannot be used inside an expression", "una función con nombre no se puede usar dentro de una expresión"),
         ("define it on its own line, or use an anonymous function: `fn(x) = x * 2`", "defínela en su propia línea, o usa una función anónima: `fn(x) = x * 2`"),
         ("comments start with `#`", "los comentarios empiezan por `#`"),
-        ("a record is written `{{name: \"Ada\", age: 36}}`; for a block of code, use `do ... end`", "un registro se escribe `{{nombre: \"Ada\", edad: 36}}`; para un bloque de código, usa `do ... end`"),
+        ("a record is written `{{name: \"Ada\" age: 36}}`; for a block of code, use `do ... end`", "un registro se escribe `{{nombre: \"Ada\" edad: 36}}`; para un bloque de código, usa `do ... end`"),
         ("`:` and a value", "`:` y un valor"),
         ("`then`", "`then`"),
         ("an `{word}` is written: `{word} condition then value else other_value`", "un `{word}` se escribe: `{word} condición then valor else otro_valor`"),
-        ("this `{word}` has no `else`", "este `{word}` no tiene `else`"),
         ("`end`", "`end`"),
         ("its next case is not read", "su caso siguiente no se lee"),
         ("its value is used: it needs both cases", "su valor se usa: necesita los dos casos"),
         ("expected `else` here", "se esperaba `else` aquí"),
         ("write `else if`", "escribe `else if`"),
-        (
-            r#"in Rythme, `unless` always gives a value, so it needs both cases:
-  unless age >= 18 then "minor" else "adult""#,
-            r#"en Rythme, `unless` siempre da un valor, así que necesita los dos casos:
-  unless edad >= 18 then "menor" else "adulto""#,
-        ),
         (
             r#"on several lines, an `if` is closed by `end`:
   if age >= 18 then
@@ -2386,7 +2391,7 @@ entry = "{entry}""#,
         // src/steps.rs
         ("unknown option `{flag}` for `rythme steps`", "opción desconocida `{flag}` para `rythme steps`"),
         ("\nthe options are: --max N, --width N (see `rythme help steps`)", "\nlas opciones son: --max N, --width N (ver `rythme help steps`)"),
-        ("  ... (more steps, not shown: {n} are shown at most, change it with --max)", "  ... (más pasos, no mostrados: se muestran {n} como máximo, cámbialo con --max)"),
+        ("... (more steps, not shown: {n} are shown at most, change it with --max)", "... (más pasos, no mostrados: se muestran {n} como máximo, cámbialo con --max)"),
         ("this calculation became too deep to be shown step by step (more than {MAX_DEPTH} operations inside each other)", "este cálculo se volvió demasiado profundo para mostrarlo paso a paso (más de {MAX_DEPTH} operaciones unas dentro de otras)"),
         ("try it with smaller values, or run the program normally: `rythme file.ry`", "pruébalo con valores más pequeños, o ejecuta el programa normalmente: `rythme archivo.ry`"),
         ("the evaluation was stopped after {limit} steps: does it ever end?", "la evaluación se detuvo tras {limit} pasos: ¿termina alguna vez?"),
@@ -2399,6 +2404,9 @@ example: rythme steps fibonacci.ry "fib(4)""#,
             r#"uso: rythme steps archivo.ry [expresión] [--max N] [--width N]
 ejemplo: rythme steps fibonacci.ry "fib(4)""#,
         ),
+        ("a `while` stops when its condition becomes false: its body must change what the condition reads", "un `while` se detiene cuando su condición se vuelve falsa: su cuerpo debe cambiar lo que lee la condición"),
+        ("... (1 more turn, not shown: {n} steps are shown at most, change it with --max)", "... (1 vuelta más, no mostrada: se muestran {n} pasos como máximo, cámbialo con --max)"),
+        ("... ({turns} more turns, not shown: {n} steps are shown at most, change it with --max)", "... ({turns} vueltas más, no mostradas: se muestran {n} pasos como máximo, cámbialo con --max)"),
         ("this code changes names as it runs, and cannot be shown step by step", "este código cambia nombres al ejecutarse, y no se puede mostrar paso a paso"),
         // src/suggest.rs
         ("Rythme has no `pass`: take it away; where a value is needed, `()` does nothing", "Rythme no tiene `pass`: quítalo; donde hace falta un valor, `()` no hace nada"),
@@ -2440,7 +2448,7 @@ o pon el bucle en una función y sal de ella con `return`"#,
         ("use the operator `%` for the remainder: `7 % 3` is 1", "usa el operador `%` para el resto: `7 % 3` es 1"),
         ("to put values in a text, use braces: \"total: {{x}}\"; to write a number with 2 decimals: `text(x 2)`", "para poner valores en un texto, usa llaves: \"total: {{x}}\"; para escribir un número con 2 decimales: `text(x 2)`"),
         ("read the whole file with `read_file(path)`, then cut it with `lines(text)`; the lines of the standard input are `input_lines()`", "lee el archivo entero con `read_file(ruta)`, y luego córtalo con `lines(texto)`; las líneas de la entrada estándar son `input_lines()`"),
-        ("to merge two records, write `{{..a, ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`", "para fusionar dos registros, escribe `{{..a, ..b}}`: los campos de `b` reemplazan a los de `a`; para dos diccionarios o dos conjuntos, `union(a b)`"),
+        ("to merge two records, write `{{..a ..b}}`: the fields of `b` replace those of `a`; for two dicts or two sets, `union(a b)`", "para fusionar dos registros, escribe `{{..a ..b}}`: los campos de `b` reemplazan a los de `a`; para dos diccionarios o dos conjuntos, `union(a b)`"),
         ("write `unwrap_or(get(x key) default)`: the value, or the default if it is missing", "escribe `unwrap_or(get(x clave) por_defecto)`: el valor, o el valor por defecto si falta"),
         ("compute the average with `sum(list) / len(list)`", "calcula la media con `sum(lista) / len(lista)`"),
         ("`n.times do |i| ... end` is written `for i in 0..n - 1 do ... end`", "`n.times do |i| ... end` se escribe `for i in 0..n - 1 do ... end`"),
@@ -2452,10 +2460,10 @@ o pon el bucle en una función y sal de ella con `return`"#,
         (
             r#"Rythme has no classes. Describe your data with `type`:
   type Shape = Circle(radius) | Square(side)
-or use a record: {{name: "Ada", age: 36}}"#,
+or use a record: {{name: "Ada" age: 36}}"#,
             r#"Rythme no tiene clases. Describe tus datos con `type`:
   type Forma = Circulo(radio) | Cuadrado(lado)
-o usa un registro: {{nombre: "Ada", edad: 36}}"#,
+o usa un registro: {{nombre: "Ada" edad: 36}}"#,
         ),
         (
             r#"use `match`:
@@ -3273,8 +3281,8 @@ Patterns
   x                              anything, named x
   _                              anything, ignored
   Some(x)   Circle(r)            a constructor and what it contains
-  []   [a, b]   [first ..rest]  lists, by shape
-  {name, age}                    a record with these fields
+  []   [a b]    [first ..rest]  lists, by shape
+  {name age}                     a record with these fields
   p if condition                 a pattern and a condition (guard)
   a | b                          one pattern or the other
 
@@ -3301,8 +3309,8 @@ Patrones
   x                              cualquier cosa, llamada x
   _                              cualquier cosa, ignorada
   Some(x)   Circulo(r)           un constructor y lo que contiene
-  []   [a, b]   [primero ..resto]   listas, según su forma
-  {nombre, edad}                 un registro con estos campos
+  []   [a b]    [primero ..resto]   listas, según su forma
+  {nombre edad}                  un registro con estos campos
   p if condición                 un patrón y una condición (guarda)
   a | b                          un patrón o el otro
 
@@ -3958,6 +3966,7 @@ Commands
   :reset          forget everything      :lang fr       change the language (en, fr, es, de, pt, zh, it, ja)
   :learn          guided tour            :explain E003  explain an error
   :steps fib(4)   show the calculation step by step
+  :names          the names defined so far
 After a change in geometry.ry, type `use geometry` again: it is read again.
 The Tab key completes names."#,
             r#"EL MODO INTERACTIVO
@@ -3975,6 +3984,7 @@ Comandos
   :reset          olvidarlo todo         :lang es       cambiar el idioma (en, fr, es, de, pt, zh, it, ja)
   :learn          visita guiada          :explain E003  explicar un error
   :steps fib(4)   mostrar el cálculo paso a paso
+  :names          los nombres definidos hasta ahora
 Después de un cambio en geometria.ry, escribe `use geometria` otra vez: se
 vuelve a leer.
 La tecla Tab completa los nombres."#,
@@ -4155,6 +4165,17 @@ Built-in functions (and the functions of other files) give their result in
 one step. What the program prints appears between the steps. After the
 steps shown (200 by default), the rest is computed without being shown.
 
+Code that loops, changes names or uses `return` is followed line by line:
+after `•`, each turn of a loop (or a call); below, what its lines do, with
+the values of the moment. For a `while`, `•` shows its condition.
+
+  for x in [1 2] do total += x
+    • x = 1
+      → total = 1
+    • x = 2
+      → total = 3
+    → ()
+
 In the interactive mode: :steps fib(4). In the playground: the Steps button.
 In French: rythme etapes."#,
             r#"PASO A PASO: rythme steps
@@ -4184,6 +4205,18 @@ muestra ya simplificado todo lo posible sin llamar a otra función. Las
 funciones integradas (y las funciones de otros archivos) dan su resultado en
 un paso. Lo que el programa muestra aparece entre los pasos. Después de los
 pasos mostrados (200 por defecto), el resto se calcula sin mostrarse.
+
+El código que repite, cambia nombres o usa `return` se sigue línea a línea:
+después de `•`, cada vuelta de un bucle (o una llamada); debajo, lo que hacen
+sus líneas, con los valores del momento. En un `while`, `•` muestra su
+condición.
+
+  for x in [1 2] do total += x
+    • x = 1
+      → total = 1
+    • x = 2
+      → total = 3
+    → ()
 
 En el modo interactivo: :steps fib(4). En el playground: el botón Steps.
 En francés: rythme etapes."#,
@@ -4552,7 +4585,7 @@ The language
   Promise.all(ps)                await_all(tasks)
   Promise.race, a timeout        none: `await` waits until the task is done
                                  (http_get gives an Err after 30 seconds)
-  [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
+  [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
   function f(x, y = 2)           no default value: a second function
@@ -4637,7 +4670,7 @@ El lenguaje
   Promise.all(ps)                await_all(tasks)
   Promise.race, un límite        no hay: `await` espera a que la tarea termine
                                  (http_get da un Err después de 30 segundos)
-  [...xs, 3], {...a, b: 2}       [..xs, 3], {..a, b: 2}
+  [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
   function f(x, y = 2)           sin valor por defecto: una segunda función
@@ -4697,8 +4730,8 @@ la página de cada función dice lo que JavaScript escribe para ella."#,
 
 The code does not follow the grammar of Rythme at this place. The message
 says what was expected. Frequent causes:
-  - a missing `)`, `]` or `,`
-  - `then` or `else` missing in an `if`
+  - a missing `)`, `]` or `}`
+  - `then` or `else` missing in an `if`, or the `end` of a block
   - braces { } used for a block (Rythme uses a new line and `end`)
   - a keyword from another language (let, def, elif, break...)
 
@@ -4708,8 +4741,8 @@ Right:   if x > 0 then print(x) else print("not positive")"#,
 
 El código no sigue la gramática de Rythme en este punto. El mensaje dice lo
 que se esperaba. Causas frecuentes:
-  - falta un `)`, `]` o `,`
-  - falta `then` o `else` en un `if`
+  - falta un `)`, un `]` o una `}`
+  - falta `then` o `else` en un `if`, o el `end` de un bloque
   - llaves { } usadas para un bloque (Rythme usa una línea nueva y `end`)
   - una palabra clave de otro lenguaje (let, def, elif, break...)
 
@@ -5082,27 +5115,31 @@ o simplemente:  unwrap_or(get(lista 5) 0)"#,
             r#"E014 — Too many nested calls
 
 A function calls itself (or others) too many times without finishing.
-Either it never reaches its base case, or it needs to be written so that the
-recursive call is the very last thing it does (a tail call): those calls
-have no limit.
+Either it never reaches its base case, or it goes through too many values:
+use a loop, or make the recursive call the very last thing the function
+does (a tail call). Neither has a limit.
 
-Limited:     fn sum([]) = 0
-             fn sum([x ..rest]) = x + sum(rest)       # + happens after
-No limit:    fn sum([] acc) = acc
-             fn sum([x ..rest] acc) = sum(rest acc + x)
-Simplest:    sum(list)  or  fold(list 0 fn(a x) = a + x)"#,
+Limited:     fn add([]) = 0
+             fn add([x ..rest]) = x + add(rest)       # + happens after
+No limit:    total = 0
+             for x in xs do total += x
+No limit:    fn add([] acc) = acc
+             fn add([x ..rest] acc) = add(rest acc + x)
+Simplest:    sum(xs)  or  fold(xs 0 fn(a x) = a + x)"#,
             r#"E014 — Demasiadas llamadas anidadas
 
 Una función se llama a sí misma (o a otras) demasiadas veces sin terminar.
-O nunca llega a su caso base, o hay que escribirla de modo que la llamada
-recursiva sea lo último que hace (una llamada final): esas llamadas no tienen
-límite.
+O nunca llega a su caso base, o recorre demasiados valores: usa un bucle, o
+haz que la llamada recursiva sea lo último que hace la función (una llamada
+final). Ninguno de los dos tiene límite.
 
 Limitada:    fn suma([]) = 0
-             fn suma([x ..resto]) = x + suma(resto)      # + ocurre después
+             fn suma([x ..resto]) = x + suma(resto)       # + ocurre después
+Sin límite:  total = 0
+             for x in xs do total += x
 Sin límite:  fn suma([] acc) = acc
              fn suma([x ..resto] acc) = suma(resto acc + x)
-Lo más fácil: sum(lista)  o  fold(lista 0 fn(a x) = a + x)"#,
+Más fácil:   sum(xs)  o  fold(xs 0 fn(a x) = a + x)"#,
         ),
         (
             r#"E015 — Assertion failed
@@ -5553,16 +5590,16 @@ Para mirar los caracteres de un texto, usa `chars(nombre)`."#,
 of a record. No function has this name, and no record of the file has such a
 field: it is probably a typo.
 
-Wrong:   [1 2].lenght()
-Right:   [1 2].len()"#,
+Wrong:   fn size(xs) = xs.lenght()
+Right:   fn size(xs) = xs.len()"#,
             r#"W005 — Función desconocida tras un punto
 
 `valor.nombre(args)` llama a la función `nombre(valor args)`, o al campo
 `nombre` de un registro. Ninguna función tiene este nombre, y ningún registro
 del archivo tiene ese campo: probablemente es una errata.
 
-Mal:     [1 2].lenght()
-Bien:    [1 2].len()"#,
+Mal:     fn tamano(xs) = xs.lenght()
+Bien:    fn tamano(xs) = xs.len()"#,
         ),
         (
             r#"W006 — Comparison always false
@@ -5572,8 +5609,8 @@ silently. When `x` is a number, `x == "1"` is always false and `x != "1"`
 always true. It is often a forgotten conversion, or a value inside an Option
 compared as if it were outside.
 
-Wrong:   if count == "3" then ...            (a number and a text)
-Right:   if count == 3 then ...
+Wrong:   if age == "3" then ...              (a number and a text)
+Right:   if age == 3 then ...
 Wrong:   get(scores "ada") == 19            (an Option and a number)
 Right:   get(scores "ada") == Some(19)
 Right:   unwrap_or(get(scores "ada") 0) == 19"#,
@@ -5707,42 +5744,39 @@ Para los números decimales, que caen entre 17 y 18, compara mejor:
         (
             r#"W011 — Index or subtraction instead of a call
 
-At the start of a statement or of a result, `show [1 2]` and `show -1`
-call `show` without parentheses, unless the file gives `show` a value
-somewhere: with `=`, as a parameter of a function or a block, or in a
-pattern. Then they are an index and a subtraction, everywhere in the file,
-even where `show` is a function. The value may be given far away, to a
-parameter of another function.
+A call always has parentheses. When the file gives `show` a value somewhere
+(with `=`, as a parameter of a function, or in a pattern), `show [1]` is an
+index and `show -1` a subtraction, everywhere in the file, even where `show`
+is a function. The value may be given far away, to a parameter of another
+function.
 
 Wrong:   fn show(xs) = print(xs)
          fn twice(show) = show * 2
-         show [1 2]                  # W011: an index of the function
-Right:   show([1 2])
+         fn one() = show [1]         # W011: an index of the function
+Right:   fn one() = show([1])
 Or give the parameter another name: fn twice(n) = n * 2"#,
             r#"W011 — Índice o resta en lugar de una llamada
 
-Al comienzo de una instrucción o de un resultado, `show [1 2]` y `show -1`
-llaman a `show` sin paréntesis, salvo si el archivo da un valor a `show` en
-alguna parte: con `=`, como parámetro de una función o de un bloque, o en un
-patrón. Entonces son un índice y una resta, en todo el archivo, incluso donde
-`show` es una función. El valor puede darse lejos, a un parámetro de otra
-función.
+Una llamada siempre lleva paréntesis. Cuando el archivo da un valor a `show`
+en alguna parte (con `=`, como parámetro de una función, o en un patrón),
+`show [1]` es un índice y `show -1` una resta, en todo el archivo, incluso
+donde `show` es una función. El valor puede darse lejos, a un parámetro de
+otra función.
 
 Mal:     fn show(xs) = print(xs)
          fn twice(show) = show * 2
-         show [1 2]                  # W011: un índice de la función
-Bien:    show([1 2])
+         fn one() = show [1]         # W011: un índice de la función
+Bien:    fn one() = show([1])
 O da otro nombre al parámetro: fn twice(n) = n * 2"#,
         ),
         (
             r#"W012 — A space between values
 
-In a list, a record, the arguments of a call or of a call without
-parentheses, a space separates the values, with or without commas: a
-space before `-x`, `[` or `(` starts a new value. `[1 -2]` is two numbers,
-`[[1] [2]]` two lists, `[f (x)]` a function and a value. Without the
-space, or with spaces on both sides of `-`, it is one value: `x - 1`,
-`x-1`, `xs[0]`, `f(x)`.
+In a list, a record or the arguments of a call, a space separates the
+values, with or without commas: a space before `-x`, `[` or `(` starts a new
+value. `[1 -2]` is two numbers, `[[1] [2]]` two lists, `[f (x)]` a function
+and a value. Without the space, or with spaces on both sides of `-`, it is
+one value: `x - 1`, `x-1`, `xs[0]`, `f(x)`.
 
 Elsewhere there is only one value: `y = x -1` subtracts, `xs [0]` is an
 index and `f (x)` a call, but they look like two values. `rythme fix`
@@ -5761,12 +5795,11 @@ Right:   y = x - 1
          total = sum([a - b, c])"#,
             r#"W012 — Un espacio entre valores
 
-En una lista, un registro, los argumentos de una llamada o de una llamada
-sin paréntesis, un espacio separa los valores, con o sin comas: un espacio
-antes de `-x`, `[` o `(` empieza un valor nuevo. `[1 -2]` son dos números,
-`[[1] [2]]` dos listas, `[f (x)]` una función y un valor. Sin el espacio, o
-con espacios a ambos lados de `-`, es un solo valor: `x - 1`, `x-1`,
-`xs[0]`, `f(x)`.
+En una lista, un registro o los argumentos de una llamada, un espacio separa
+los valores, con o sin comas: un espacio antes de `-x`, `[` o `(` empieza un
+valor nuevo. `[1 -2]` son dos números, `[[1] [2]]` dos listas, `[f (x)]` una
+función y un valor. Sin el espacio, o con espacios a ambos lados de `-`, es un
+solo valor: `x - 1`, `x-1`, `xs[0]`, `f(x)`.
 
 En otros sitios solo hay un valor: `y = x -1` resta, `xs [0]` es un índice y
 `f (x)` una llamada, pero parecen dos valores. `rythme fix` los escribe
@@ -5954,7 +5987,7 @@ Si la línea va de verdad después del `if`, alinéala con el `if`."#,
         ("One element out of n of a list (or text), starting with the first. On a range: the numbers with a step.", "Un elemento de cada n de una lista (o de un texto), empezando por el primero. En un intervalo: los números con un paso."),
         ("Cuts a list (or text) into pieces of n elements; the last piece may be shorter.", "Corta una lista (o un texto) en trozos de n elementos; el último trozo puede ser más corto."),
         ("Every group of n neighbouring elements of a list (or text), in order: handy to compare each element with the next one.", "Cada grupo de n elementos vecinos de una lista (o de un texto), en orden: útil para comparar cada elemento con el siguiente."),
-        ("Pairs each element with its position: [[0, x0], [1, x1], ...].", "Empareja cada elemento con su posición: [[0, x0], [1, x1], ...]."),
+        ("Pairs each element with its position: [[0 x0] [1 x1] ...].", "Empareja cada elemento con su posición: [[0 x0] [1 x1] ...]."),
         ("Is f true for at least one element?", "¿Es f verdadera para al menos un elemento?"),
         ("Is f true for every element?", "¿Es f verdadera para todos los elementos?"),
         ("The first element for which f is true, as an Option.", "El primer elemento para el que f es verdadera, como Option."),
@@ -5970,12 +6003,12 @@ Si la línea va de verdad después del `if`, alinéala con el `if`."#,
         ("Is the list, text, record, dict or set empty?", "¿Está vacío la lista, el texto, el registro, el dict o el conjunto?"),
         ("The list of the field names of a record, or of the keys of a dict (in order).", "La lista de los nombres de los campos de un registro, o de las claves de un dict (en orden)."),
         ("The list of the values of a record or of a dict (in the order of its keys), or of the elements of a set (in order).", "La lista de los valores de un registro o de un dict (en el orden de sus claves), o de los elementos de un conjunto (en orden)."),
-        ("The list of the [name, value] pairs of a record, or of the [key, value] pairs of a dict.", "La lista de los pares [nombre, valor] de un registro, o de los pares [clave, valor] de un dict."),
-        ("Builds a record from a list of [name, value] pairs: the opposite of `entries`.", "Construye un registro a partir de una lista de pares [nombre, valor]: lo contrario de `entries`."),
+        ("The list of the [name value] pairs of a record, or of the [key value] pairs of a dict.", "La lista de los pares [nombre valor] de un registro, o de los pares [clave valor] de un dict."),
+        ("Builds a record from a list of [name value] pairs: the opposite of `entries`.", "Construye un registro a partir de una lista de pares [nombre valor]: lo contrario de `entries`."),
         ("A new record with the field set to the value (added or replaced); or a new dict with the key set to the value.", "Un registro nuevo con el campo puesto al valor (añadido o reemplazado); o un dict nuevo con la clave puesta al valor."),
         ("A new record without this field; or a new dict without this key, or a new set without this element.", "Un registro nuevo sin este campo; o un dict nuevo sin esta clave, o un conjunto nuevo sin este elemento."),
         ("A new record (or dict) where f is applied to every value; the names (or keys) stay the same.", "Un registro (o dict) nuevo en el que f se aplica a cada valor; los nombres (o las claves) no cambian."),
-        ("A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key, value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, contains, remove, keys, values, entries, len, map_values, filter, union...", "Un diccionario: claves de cualquier tipo (salvo funciones), cada una con un valor, guardadas en el orden de las claves. Se crea a partir de una lista de pares [clave, valor] (gana el último valor de una clave), de un registro, o vacío con `dict()`. Se usa con get, put, contains, remove, keys, values, entries, len, map_values, filter, union..."),
+        ("A dictionary: keys of any kind (but functions), each with a value, kept in the order of the keys. Made from a list of [key value] pairs (the last value of a key wins), from a record, or empty with `dict()`. Use it with get, put, contains, remove, keys, values, entries, len, map_values, filter, union...", "Un diccionario: claves de cualquier tipo (salvo funciones), cada una con un valor, guardadas en el orden de las claves. Se crea a partir de una lista de pares [clave valor] (gana el último valor de una clave), de un registro, o vacío con `dict()`. Se usa con get, put, contains, remove, keys, values, entries, len, map_values, filter, union..."),
         ("A set: values (but functions) without repetition, kept in order. Made from a list, or empty with `set()`. Use it with contains, push, remove, len, values, filter, map, union, intersection, difference, is_subset.", "Un conjunto: valores (salvo funciones) sin repetición, guardados en orden. Se crea a partir de una lista, o vacío con `set()`. Se usa con contains, push, remove, len, values, filter, map, union, intersection, difference, is_subset."),
         ("The elements of two sets together; or the pairs of two dicts, where the value of b wins for a key in both.", "Los elementos de dos conjuntos juntos; o los pares de dos dicts, donde gana el valor de b para una clave que está en los dos."),
         ("The elements of the set a that are also in b; or the pairs of the dict a whose key is in b.", "Los elementos del conjunto a que también están en b; o los pares del dict a cuya clave está en b."),
@@ -6000,9 +6033,9 @@ Si la línea va de verdad después del `if`, alinéala con el `if`."#,
         ("Deletes one file (never a folder: that is an error): `Ok(())` or `Err(message)`. A deleted file cannot be brought back.", "Borra un archivo (nunca una carpeta: eso es un error): `Ok(())` o `Err(mensaje)`. Un archivo borrado no se puede recuperar."),
         ("Joins the parts of a path with `/`, which works on Linux, macOS and Windows (with `\\` if the parts already use only `\\`). Only the first part can start at a root (`/`, `C:`): a part like \"/etc\" after another one is an error.", "Junta las partes de una ruta con `/`, que funciona en Linux, macOS y Windows (con `\\` si las partes ya usan solo `\\`). Solo la primera parte puede empezar en una raíz (`/`, `C:`): una parte como \"/etc\" después de otra es un error."),
         ("The parts of a path, split at each `/` or `\\`; the first part of an absolute path is its root (`/`, `C:\\`...). `join_path` puts them back together.", "Las partes de una ruta, cortada en cada `/` o `\\`; la primera parte de una ruta absoluta es su raíz (`/`, `C:\\`...). `join_path` las vuelve a juntar."),
-        ("The date and time now, where the program runs: a record {year, month, day, hour, minute, second, offset}, where `offset` is the number of minutes the local time is ahead of UTC (0 when the system does not tell).", "La fecha y la hora de ahora, donde se ejecuta el programa: un registro {year, month, day, hour, minute, second, offset}, donde `offset` es el número de minutos que la hora local va por delante de UTC (0 cuando el sistema no lo dice)."),
-        ("The date of today, where the program runs: a record {year, month, day}.", "La fecha de hoy, donde se ejecuta el programa: un registro {year, month, day}."),
-        ("Is the value a valid date: a record {year, month, day} (with `hour`, `minute`, `second`, `offset` if needed) for a day that exists?", "¿Es el valor una fecha válida: un registro {year, month, day} (con `hour`, `minute`, `second`, `offset` si hace falta) para un día que existe?"),
+        ("The date and time now, where the program runs: a record {year month day hour minute second offset}, where `offset` is the number of minutes the local time is ahead of UTC (0 when the system does not tell).", "La fecha y la hora de ahora, donde se ejecuta el programa: un registro {year month day hour minute second offset}, donde `offset` es el número de minutos que la hora local va por delante de UTC (0 cuando el sistema no lo dice)."),
+        ("The date of today, where the program runs: a record {year month day}.", "La fecha de hoy, donde se ejecuta el programa: un registro {year month day}."),
+        ("Is the value a valid date: a record {year month day} (with `hour`, `minute`, `second`, `offset` if needed) for a day that exists?", "¿Es el valor una fecha válida: un registro {year month day} (con `hour`, `minute`, `second`, `offset` si hace falta) para un día que existe?"),
         ("The date n days later (or earlier, when n is negative), at the same time of day.", "La fecha n días después (o antes, cuando n es negativo), a la misma hora del día."),
         ("The date and time n seconds later (or earlier, when n is negative). Add `60 * minutes` or `3600 * hours` the same way.", "La fecha y la hora n segundos después (o antes, cuando n es negativo). Suma `60 * minutos` o `3600 * horas` de la misma forma."),
         ("The number of whole days from date a to date b: negative when b is before a.", "El número de días completos de la fecha a a la fecha b: negativo cuando b es anterior a a."),
@@ -7299,10 +7332,10 @@ end
         (
             r#"# Exercise 12 · Building lists  ★★☆
 #
-# `[x, ..rest]` also builds a list: x followed by the elements of rest.
+# `[x ..rest]` also builds a list: x followed by the elements of rest.
 # Lists never change: a function gives back a new list.
 #   fn zeros(0) = []
-#   fn zeros(n) = [0, ..zeros(n - 1)]
+#   fn zeros(n) = [0 ..zeros(n - 1)]
 #
 # Statement
 #   With recursion, and without `map`, `reverse` or ranges (`1..n`):
@@ -7361,10 +7394,10 @@ end
 "#,
             r#"# Ejercicio 12 · Construir listas  ★★☆
 #
-# `[x, ..resto]` también construye una lista: x seguido de los elementos de
+# `[x ..resto]` también construye una lista: x seguido de los elementos de
 # resto. Las listas nunca cambian: una función devuelve una lista nueva.
 #   fn ceros(0) = []
-#   fn ceros(n) = [0, ..ceros(n - 1)]
+#   fn ceros(n) = [0 ..ceros(n - 1)]
 #
 # Enunciado
 #   Con recursión, y sin `map`, `reverse` ni rangos (`1..n`):
@@ -9662,7 +9695,7 @@ end
         ("a record, like the first row", "un registro, como la primera fila"),
         ("a list of fields", "una lista de campos"),
         ("`csv_format`: row {number} must be {wanted}, but it is {got}", "`csv_format`: la fila {number} debe ser {wanted}, pero es {got}"),
-        ("`csv_format` takes a list of rows: lists of fields ([[\"name\" \"age\"] [\"Ada\" 36]]) or records ([{{name: \"Ada\", age: 36}}])", "`csv_format` recibe una lista de filas: listas de campos ([[\"nombre\" \"edad\"] [\"Ada\" 36]]) o registros ([{{nombre: \"Ada\", edad: 36}}])"),
+        ("`csv_format` takes a list of rows: lists of fields ([[\"name\" \"age\"] [\"Ada\" 36]]) or records ([{{name: \"Ada\" age: 36}}])", "`csv_format` recibe una lista de filas: listas de campos ([[\"nombre\" \"edad\"] [\"Ada\" 36]]) o registros ([{{nombre: \"Ada\" edad: 36}}])"),
         // src/main.rs
         ("the seed must be a whole number, like `rythme run --seed 42 game.ry`, not `{v}`", "la semilla debe ser un número entero, como `rythme run --seed 42 juego.ry`, no `{v}`"),
         ("`--seed` needs a whole number, like `rythme run --seed 42 game.ry`", "`--seed` espera un número entero, como `rythme run --seed 42 juego.ry`"),
@@ -10098,15 +10131,15 @@ Rythme finds the types by itself. You may also write them where they help
 to read the code; `rythme check` then verifies them (E027):
   fn area(width: Int height: Int) -> Int = width * height
   total: Float = 0.0
-  type Shape = Circle(radius: Float) | Rect(width: Float, height: Float)
+  type Shape = Circle(radius: Float) | Rect(width: Float height: Float)
   [1 2] |> map(fn(n: Int) = n * 2)
 
 The types
   Int  Float  Text  Bool  Unit  Symbol
   List(Int) or [Int]   Set(Text)   Dict(Text Int)
   Option(Int)   Result(Int Text)
-  {name: Text, age: Int}       a record with at least these fields
-  fn(Int, Int) -> Int          a function
+  {name: Text age: Int}        a record with at least these fields
+  fn(Int Int) -> Int           a function
   Shape                        a type defined with `type` (geometry.Shape
                                for a type of `use geometry`)
   Tree(Int)                    a type defined with parameters, with its types
@@ -10138,15 +10171,15 @@ Rythme encuentra los tipos por sí solo. También puedes escribirlos donde
 ayudan a leer el código; `rythme check` los comprueba entonces (E027):
   fn area(ancho: Int alto: Int) -> Int = ancho * alto
   total: Float = 0.0
-  type Forma = Circulo(radio: Float) | Rect(ancho: Float, alto: Float)
+  type Forma = Circulo(radio: Float) | Rect(ancho: Float alto: Float)
   [1 2] |> map(fn(n: Int) = n * 2)
 
 Los tipos
   Int  Float  Text  Bool  Unit  Symbol
   List(Int) o [Int]    Set(Text)   Dict(Text Int)
   Option(Int)   Result(Int Text)
-  {nombre: Text, edad: Int}    un registro con al menos estos campos
-  fn(Int, Int) -> Int          una función
+  {nombre: Text edad: Int}     un registro con al menos estos campos
+  fn(Int Int) -> Int           una función
   Forma                        un tipo definido con `type` (geometria.Forma
                                para un tipo de `use geometria`)
   Arbol(Int)                   un tipo definido con parámetros, con sus tipos
@@ -10424,8 +10457,8 @@ Cursor y otros: consulta el manual, sección 7.10."#,
             "Un elemento de la lista elegido al azar, cada uno con una probabilidad proporcional a su peso (números de 0 o más, uno por elemento). Sigue a `random_seed`.",
         ),
         (
-            "Shuffles a list, then cuts it in two: a record `{train, test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest. To learn on some examples and check on others. Follows `random_seed`.",
-            "Mezcla una lista y luego la corta en dos: un registro `{train, test}`, donde `train` contiene esta proporción de los elementos (0.8: el 80 por ciento) y `test` el resto. Para aprender con unos ejemplos y comprobar con otros. Sigue a `random_seed`.",
+            "Shuffles a list, then cuts it in two: a record `{train test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest. To learn on some examples and check on others. Follows `random_seed`.",
+            "Mezcla una lista y luego la corta en dos: un registro `{train test}`, donde `train` contiene esta proporción de los elementos (0.8: el 80 por ciento) y `test` el resto. Para aprender con unos ejemplos y comprobar con otros. Sigue a `random_seed`.",
         ),
         // src/builtins/grad.rs: slopes
         (
@@ -10460,8 +10493,8 @@ Cursor y otros: consulta el manual, sección 7.10."#,
             "`{f}`: los nombres y los valores de las cabeceras son textos, no {got}",
         ),
         (
-            r#"for example: {{"content-type": "application/json", "x-api-key": key}}"#,
-            r#"por ejemplo: {{"content-type": "application/json", "x-api-key": clave}}"#,
+            r#"for example: {{"content-type": "application/json" "x-api-key": key}}"#,
+            r#"por ejemplo: {{"content-type": "application/json" "x-api-key": clave}}"#,
         ),
         (
             "`{f}` is not available in the browser: the playground cannot make requests. Run the program on your computer: rythme file.ry",
@@ -11119,13 +11152,13 @@ Neurons
   sigmoid(x)  tanh(x)  relu(x)   softmax(scores)   # scores into probabilities
 
 Statistics
-  stats(xs)                      # {count, mean, median, std_dev, min, max}
+  stats(xs)                      # {count mean median std_dev min max}
   variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # from 0.0 (smallest) to 1.0 (largest)
 
 Chance, the same on every run after random_seed(n)
   random_normal(0 1)  random_choice_weighted(xs weights)
-  train_test_split(examples 0.8)    # {train, test}
+  train_test_split(examples 0.8)    # {train test}
 
 Slopes, for gradient descent (central differences, about 9 digits)
   derivative(fn(x) = x * x 3)               # 6.0
@@ -11161,13 +11194,13 @@ Neuronas
   sigmoid(x)  tanh(x)  relu(x)   softmax(puntuaciones)   # en probabilidades
 
 Estadística
-  stats(xs)                      # {count, mean, median, std_dev, min, max}
+  stats(xs)                      # {count mean median std_dev min max}
   variance(xs)  percentile(xs 90)  argmax(xs)  argmin(xs)
   normalize(xs)                  # de 0.0 (el más pequeño) a 1.0 (el más grande)
 
 El azar, el mismo en cada ejecución tras random_seed(n)
   random_normal(0 1)  random_choice_weighted(xs pesos)
-  train_test_split(ejemplos 0.8)    # {train, test}
+  train_test_split(ejemplos 0.8)    # {train test}
 
 Pendientes, para el descenso de gradiente (diferencias centradas, unas 9 cifras)
   derivative(fn(x) = x * x 3)               # 6.0
@@ -11437,7 +11470,7 @@ encontrada: {found}"#,
         ("the value comes first, then the spec: `format(42 \"05\")`; to put values in a text, use braces", "el valor va primero, luego la especificación: `format(42 \"05\")`; para poner valores en un texto, usa llaves"),
         ("return `Some(x)` to keep x, or `None` to leave the element out", "devuelve `Some(x)` para conservar x, o `None` para dejar fuera el elemento"),
         ("return `Some([value next])` to go on, or `None` to stop", "devuelve `Some([valor siguiente])` para continuar, o `None` para parar"),
-        ("Pairs the elements of two lists (or more: one element of each list in every group): [[a1, b1], [a2, b2], ...]. It stops at the end of the shortest list.", "Empareja los elementos de dos listas (o más: un elemento de cada lista en cada grupo): [[a1, b1], [a2, b2], ...]. Se detiene al final de la lista más corta."),
+        ("Pairs the elements of two lists (or more: one element of each list in every group): [[a1 b1] [a2 b2] ...]. It stops at the end of the shortest list.", "Empareja los elementos de dos listas (o más: un elemento de cada lista en cada grupo): [[a1 b1] [a2 b2] ...]. Se detiene al final de la lista más corta."),
         (r#"Reads a date written as ISO 8601 ("2024-02-29", "2024-02-29T13:05:00", with `Z` or an offset like `+01:00` if needed): `Ok(date)`, or `Err(message)` if it is not a valid date. With a pattern like "%d/%m/%Y" (the directives of `format_date`), reads a date written that way."#, r#"Lee una fecha escrita en ISO 8601 ("2024-02-29", "2024-02-29T13:05:00", con `Z` o un desfase como `+01:00` si hace falta): `Ok(fecha)`, o `Err(mensaje)` si no es una fecha válida. Con un patrón como "%d/%m/%Y" (las directivas de `format_date`), lee una fecha escrita de esa forma."#),
         ("Writes a date as ISO 8601: \"2024-02-29\", with the time if the date has one, and `Z` or the offset if it has one. With a pattern, writes it the way `strftime` does: %Y year, %m month, %d day, %H hour, %M minute, %S second, %y year in two digits, %B and %b the month, %A and %a the day of the week (in English), %I and %p the 12-hour clock, %j the day of the year, %z the offset, %% a %.", "Escribe una fecha en ISO 8601: \"2024-02-29\", con la hora si la fecha tiene una, y `Z` o el desfase si tiene uno. Con un patrón, la escribe como `strftime`: %Y el año, %m el mes, %d el día, %H la hora, %M el minuto, %S el segundo, %y el año en dos cifras, %B y %b el mes, %A y %a el día de la semana (en inglés), %I y %p el reloj de 12 horas, %j el día del año, %z el desfase, %% un %."),
         ("The text that shows a value the way the REPL and `debug` show it: a text between quotes, with its special characters written as escapes. `text` gives a text as it is.", "El texto que muestra un valor como lo muestran el REPL y `debug`: un texto entre comillas, con sus caracteres especiales escritos como secuencias de escape. `text` da un texto tal cual."),
@@ -11799,9 +11832,9 @@ Mejor:   for x in xs do print(x)"#,
   cuando algo cambiaría)."#),
         (r#"  --max N         show at most N steps
   --width N       cut the lines at N characters (20 at least)
-  Without an expression, the steps of the last line of the file."#, r#"  --max N         mostrar como mucho N pasos
+  Without an expression, the steps of the whole file, line after line."#, r#"  --max N         mostrar como mucho N pasos
   --width N       cortar las líneas a N caracteres (20 como mínimo)
-  Sin expresión, los pasos de la última línea del archivo."#),
+  Sin expresión, los pasos de todo el archivo, línea tras línea."#),
         (r#"  In the debugger, `help` lists its commands: break, run, next, step,
   finish, where, print, locals, quit."#, r#"  En el depurador, `help` lista sus comandos: break, run, next, step,
   finish, where, print, locals, quit."#),
@@ -11916,7 +11949,7 @@ consulta `rythme completions --help`"#),
         ("`either condition [a] [b]` is written `if condition then a else b`", r#"`either condición [a] [b]` se escribe `if condición then a else b`"#),
         ("functions are written `fn name(x) = x * 2`, without parameters `fn hello() = print(\"hi\")`, and anonymous ones `fn(x) = x * 2`", r#"las funciones se escriben `fn nombre(x) = x * 2`, sin parámetros `fn hola() = print("hola")`, y las anónimas `fn(x) = x * 2`"#),
         ("errors are values in Rythme: an operation that may fail gives `Ok(value)` or `Err(message)`; `unwrap_or(result default)` keeps a default", r#"los errores son valores en Rythme: una operación que puede fallar da `Ok(valor)` o `Err(mensaje)`; `unwrap_or(resultado por_defecto)` guarda un valor por defecto"#),
-        ("there is no `make`: write a record directly, like `{{name: \"Ada\", age: 36}}`, or a changed copy, `{{..person, age: 37}}`", r#"no hay `make`: escribe directamente un registro, como `{{nombre: "Ada", edad: 36}}`, o una copia cambiada, `{{..persona, edad: 37}}`"#),
+        ("there is no `make`: write a record directly, like `{{name: \"Ada\" age: 36}}`, or a changed copy, `{{..person age: 37}}`", r#"no hay `make`: escribe directamente un registro, como `{{nombre: "Ada" edad: 36}}`, o una copia cambiada, `{{..persona edad: 37}}`"#),
         ("write `get(list i)`: an Option, with positions counted from 0 (`get(xs 1)` is the second element); `xs[1]` stops the program if it is missing", r#"escribe `get(lista i)`: una Option, con las posiciones contadas desde 0 (`get(xs 1)` es el segundo elemento); `xs[1]` detiene el programa si falta"#),
         ("`rythme help builtins` lists every built-in function, and `help(f)` explains one", r#"`rythme help builtins` lista todas las funciones integradas, y `help(f)` explica una"#),
         (

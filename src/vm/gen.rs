@@ -61,6 +61,7 @@ pub fn function(slots: usize, self_slot: Option<u32>, simple: bool, clauses: &[C
 /// names take `slots` slots: it gives its value.
 pub fn top(node: &Node, slots: usize, changed: &[u32]) -> Chunk {
     let mut g = Gen::new(slots, changed);
+    g.top = true;
     let r = g.operand(node);
     g.emit(Op::Return { src: r }, node.span);
     g.c.check();
@@ -265,6 +266,8 @@ struct Gen {
     changed: Vec<u32>,
     /// The first register that is not the slot of a name.
     temps: Reg,
+    /// Outside of any function: nothing there can run a tail call.
+    top: bool,
 }
 
 /// Whether running `n` may give a new value to a name of the frame: only a
@@ -301,7 +304,7 @@ fn is_call(n: &Node) -> bool {
 impl Gen {
     fn new(slots: usize, changed: &[u32]) -> Gen {
         let next = Reg::try_from(slots).expect("a function with fewer than 4 billion names");
-        Gen { c: Chunk { regs: slots, ..Chunk::default() }, next, changed: changed.to_vec(), temps: next }
+        Gen { c: Chunk { regs: slots, ..Chunk::default() }, next, changed: changed.to_vec(), temps: next, top: false }
     }
 
     fn emit(&mut self, op: Op, span: Span) -> usize {
@@ -643,6 +646,10 @@ impl Gen {
                 self.tail(b);
             }
             Kind::Return(x) => self.tail(x),
+            _ if self.top => {
+                let r = self.operand(n);
+                self.emit(Op::Return { src: r }, n.span);
+            }
             Kind::Match(subject, arms) => self.match_(subject, arms, None),
             Kind::Block(stmts, last) => {
                 self.stmts(stmts);

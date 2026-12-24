@@ -14,7 +14,7 @@ pub const JA: Texts = Texts {
     nav_teach: "教える",
     menu: "メニュー",
     lang_aria: "言語",
-    hero_eyebrow: "プログラミング言語 · v4.0.1",
+    hero_eyebrow: "プログラミング言語 · v4.0.2",
     hero_title: "どのエラーも助けになる、シンプルな言語。",
     hero_lead: "シンプルで安全。値が知らないうちに変わることはなく、null も例外もなく、どのエラーも直し方を 8 か国語で説明します。",
     cta_try: "ブラウザーで試す",

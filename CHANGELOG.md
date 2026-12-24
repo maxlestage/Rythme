@@ -12,6 +12,58 @@ dit ce qu'une version 4.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [4.0.2] - 2026-12-24
+
+Clearer messages, and loops shown step by step. A correct program gives
+exactly the same result.
+
+### Changed
+
+- `rythme steps` (and `:steps`, and the playground's Steps button) follows
+  loops: each turn is shown after `•` with the values of the loop's names (for
+  a `while`, its condition and what it gives), and below it what the turn does,
+  with the new value of each name that changes (`→ total = 5`). The same for
+  functions that loop, change names or use `return`, which used to run in one
+  step.
+- After `--max` steps, `rythme steps` says how many turns of a loop are not
+  shown.
+- A `while` that never ends, in `rythme steps`, is stopped with a help text
+  about its condition.
+- A `for` or a `while` used as a value (`squares = for x in 1..3 do x * x`) is
+  explained: the message shows the same line with `map`, or the loop that adds
+  each value to a list.
+- The message about a calculation that nothing keeps (E024) no longer says that
+  values never change.
+- "Too many nested calls" (E014) suggests a loop first, then an accumulator.
+- `counter.total += 4`, on a name of another file, gives the same advice as
+  `counter.total = 4`.
+- `fn move(p :up)`: the message says that a symbol pattern needs a comma before
+  it. A type written `text` now suggests `Text`.
+- The braces of a regex in a text (`"\\d{2,5}"`) are explained, and `rythme
+  fix` writes them `\{2,5\}`.
+- `unless` without `else` is reported as removed (E028), and `rythme fix`
+  writes `if not`.
+- `xs << 4` suggests `xs = push(xs 4)`.
+- Messages, help pages and `rythme fix` write code without needless commas:
+  `fn(a b)`, `get(x 5)`.
+- The word "note" of the messages is translated in Spanish, German, Portuguese,
+  Chinese, Italian and Japanese.
+- `rythme steps --help` says that the whole file is shown without an
+  expression, and the help of the interactive mode lists `:names`.
+
+### Fixed
+
+- `rythme steps` writes code as in the file: an `if` without `else` no longer
+  gets an `else ()`, `total += x` stays as written, and an `if` or a function
+  on several lines keeps its lines.
+- `rythme test` no longer stops with an internal error when a `return` in a
+  test gives the result of a call to a function of the file.
+- `rythme explain`: E001, E014, W005, W006, W011 and W012 are corrected, with
+  examples that really give their code.
+- `rythme help parse_date` and `rythme help options` no longer show an English
+  error message in the other languages; nor does the help about files in
+  German, Portuguese and Chinese.
+
 ## [4.0.1] - 2026-12-23
 
 ### Packages
@@ -1752,7 +1804,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v4.0.1...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v4.0.2...HEAD
+[4.0.2]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.2
 [4.0.1]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.1
 [4.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.0
 [3.0.1]: https://github.com/maxlestage/Rythme/releases/tag/v3.0.1

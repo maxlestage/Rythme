@@ -675,7 +675,7 @@ fn syntax_fix(text: &str, s: usize, e: usize, w: &str, sp: impl Fn(usize, usize)
             if !params.chars().all(|c| is_name_char(c) || c == ',' || c == ' ') {
                 return None;
             }
-            Fix::replace(sp(s, close + 1), format!("fn({params}) ="), true)
+            Fix::replace(sp(s, close + 1), format!("fn({}) =", spaced(params)), true)
         }
         "{" => {
             let (params, len) = kotlin_block(after)?;
@@ -699,7 +699,7 @@ fn syntax_fix(text: &str, s: usize, e: usize, w: &str, sp: impl Fn(usize, usize)
             if !params.chars().all(|c| is_name_char(c) || c == ',' || c == ' ') {
                 return None;
             }
-            Fix::replace(sp(s, e + colon + 1), format!("fn({params}) ="), true)
+            Fix::replace(sp(s, e + colon + 1), format!("fn({}) =", spaced(params)), true)
         }
         _ if f_prefix(w, before) => Fix::replace(sp(s - 1, s), "", true),
         _ if missing_then(text, s, w) => {
@@ -736,13 +736,18 @@ fn slice_fix(text: &str, at: usize, sp: impl Fn(usize, usize) -> Span) -> Option
     }
     let new = match (a.is_empty(), b.is_empty()) {
         (true, true) => list.to_string(),
-        (true, false) if !b.starts_with('-') => format!("take({list}, {b})"),
-        (true, false) => format!("slice({list}, 0, {b})"),
-        (false, true) if !a.starts_with('-') => format!("drop({list}, {a})"),
-        (false, true) => format!("slice({list}, {a})"),
-        (false, false) => format!("slice({list}, {a}, {b})"),
+        (true, false) if !b.starts_with('-') => format!("take({list} {b})"),
+        (true, false) => format!("slice({list} 0 {b})"),
+        (false, true) if !a.starts_with('-') => format!("drop({list} {a})"),
+        (false, true) => format!("slice({list} {a})"),
+        (false, false) => format!("slice({list} {a} {b})"),
     };
     Some(Fix::replace(sp(start, close + 1), new, true))
+}
+
+/// The names of `a, b`, separated by spaces as Rythme writes them.
+pub fn spaced(names: &str) -> String {
+    names.split([',', ' ']).filter(|n| !n.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
 /// The `=>` of `(a, b) => ...` after the byte `at`, on its line.
@@ -774,7 +779,7 @@ pub fn arrow_fix(text: &str, s: usize, e: usize, sp: impl Fn(usize, usize) -> Sp
     if !params.chars().all(|c| is_name_char(c) || c == ',' || c == ' ') {
         return None;
     }
-    Some(Fix::replace(sp(start, e), format!("fn({params}) ="), true))
+    Some(Fix::replace(sp(start, e), format!("fn({}) =", spaced(params)), true))
 }
 
 /// An unknown name (E003) or function (W005): its Rythme spelling.

@@ -80,7 +80,7 @@ fn label(t: &Ty, depth: usize) -> Option<String> {
                     (None, None) => name,
                     (ok, err) => {
                         let q = || "?".to_string();
-                        format!("Result({}, {})", ok.unwrap_or_else(q), err.unwrap_or_else(q))
+                        format!("Result({} {})", ok.unwrap_or_else(q), err.unwrap_or_else(q))
                     }
                 },
                 _ => name,

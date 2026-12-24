@@ -3,7 +3,7 @@
 *[Version française →](reference.fr.md)*
 
 This manual describes the Rythme language and its tools, as implemented by
-the `rythme` interpreter, version 4.0.1. It is meant to be complete and
+the `rythme` interpreter, version 4.0.2. It is meant to be complete and
 precise: someone who wants to write a second implementation of Rythme should
 find every rule here. It is also meant to be read by students: each rule
 comes with a short program and the exact output it gives.
@@ -810,8 +810,8 @@ used with the functions of the [standard library](#6-standard-library).
   and `remove` take a time in O(log n), and a new dict or set shares almost
   all of the old one instead of copying it.
 - They print as `dict(key => value, ...)` and `set(a, b, ...)`. These forms
-  only show what they hold: in code, write `dict([[key, value], ...])` and
-  `set([a, b, ...])`.
+  only show what they hold: in code, write `dict([[key value] ...])` and
+  `set([a b ...])`.
 
 ```rythme
 ages = dict([["Bob" 25] ["Ada" 36]])
@@ -1145,7 +1145,7 @@ error[E007]: index 5 is out of range: the list has 3 element(s)
   |          ^ no element here
   |
   = help: valid indices go from 0 to 2 (or -1 for the last element)
-  = help: to get an Option instead of an error, use `get(x, 5)`
+  = help: to get an Option instead of an error, use `get(x 5)`
   = more about this error: `rythme explain E007`
 ```
 
@@ -1589,7 +1589,7 @@ print(countdown(3))
 elements of the list `xs`, at any position (`[0 ..xs 9]`); spreading a
 value that is not a list is E005.
 
-`{name: value, ...}` builds a record. The field name may be a name, a
+`{name: value ...}` builds a record. The field name may be a name, a
 keyword, a reserved word, a capitalized name or a text (`{"full name": x}`).
 `{name}` is short for `{name: name}`. `..r` copies all the fields of the
 record `r`. The items are processed from left to right: a later field with
@@ -2409,11 +2409,12 @@ error[E014]: too many nested calls (40110 calls in progress)
   |                            ^^^^^^^^^^^ this call goes too deep
   |
   = help: a recursive function that never stops? Check that it always reaches a base case.
-      Otherwise, make the recursive call the very last thing the function does
-      (tail call), for example with an accumulator:
-        fn sum([] acc) = acc
-        fn sum([x ..rest] acc) = sum(rest acc + x)
-      or use `fold`, `map`, `filter`, which have no limit.
+      Otherwise, use a loop, which has no limit:
+        total = 0
+        for x in xs do total += x
+      or make the recursive call the last thing the function does, with an accumulator:
+        fn add([] acc) = acc
+        fn add([x ..rest] acc) = add(rest acc + x)
   = call trace (most recent first):
       in `total` (×40) called at 44-tail.ry:9:28
       … and 40070 more calls
@@ -2804,7 +2805,7 @@ changes nothing.
 - **The types**: `Int`, `Float`, `Text`, `Bool`, `Unit`, `Symbol`;
   `List(Int)` (or `[Int]`), `Set(Text)`, `Dict(Text Int)`, `Option(Int)`,
   `Result(Int Text)`; `{name: Text, age: Int}`, a record with at least
-  these fields; `fn(Int, Int) -> Bool`, a function; the types defined with
+  these fields; `fn(Int Int) -> Bool`, a function; the types defined with
   `type` (`Shape`, and `geometry.Shape` for a type of `use geometry`), with
   the types they take when they have parameters (`Tree(Int)`, below); and
   **type variables**, one lowercase letter (`a`, `t`), for any type, the
@@ -3401,7 +3402,7 @@ warning[W005]: there is no function named `strlen`
 13 | print([1 2].strlen())
    |             ^^^^^^ unknown
    |
-   = note: `value.strlen(...)` calls `strlen(value, ...)`, or the field `strlen` of a record
+   = note: `value.strlen(...)` calls `strlen(value ...)`, or the field `strlen` of a record
    = help: in Rythme, this is called `len`
 
 ✓ 53-warnings.ry: no errors, 5 warning(s)
@@ -3517,7 +3518,7 @@ with examples; the code may be written in lowercase.
 | W008 | Result lost | a line that only calls a function without effect, like `push(list x)`: it gives a new value, and changes nothing; or whose error (`write_file(path text)`) or task is lost; or that names a function without calling it |
 | W009 | Function shown | a function shown in a text or printed (`<fn name>`) instead of what it gives |
 | W010 | Ranges that overlap | a range pattern shares numbers with a range of a case or definition before it: they always go to the first one |
-| W011 | Index or subtraction instead of a call | `show [1 2]` or `show -1` starts a statement where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction, not a call; write `show([1 2])` ([3.15](#315-calls-always-have-parentheses)) |
+| W011 | Index or subtraction instead of a call | `show [1]` or `show -1` is written where `show` is a function, but the file gives `show` a value elsewhere: it is an index or a subtraction, not a call; write `show([1])` ([3.15](#315-calls-always-have-parentheses)) |
 | W012 | A space between values | outside a list or the arguments of a call, `x -1` subtracts, `xs [0]` is an index and `f (x)` a call, though they look like two values; in a list, `[f (x)]` gives a function and a value, and a space separates two values in a bracket that uses commas (`[x -1, 2]` is three values) ([3.16](#316-without-commas-a-space-separates-the-values)) |
 | W013 | A line outside the `else` | an `if` on several lines without its `end`, followed by a line indented as if it were in the `else`: that line runs in every case; add `end`, or align the line with the `if` ([3.9](#39-if)) |
 
@@ -3901,7 +3902,7 @@ between the two closest numbers in proportion, as spreadsheets do),
 `mean`, `median` and `average` are left to programs, which often define
 them: `stats(xs).mean` and `percentile(xs 50)` give them.
 `random_normal(mean sd)`, `random_choice_weighted(xs weights)` and
-`train_test_split(xs share)` (a record `{train, test}`, after a shuffle)
+`train_test_split(xs share)` (a record `{train test}`, after a shuffle)
 follow `random_seed` like `random`.
 
 `derivative(f x)` and `gradient(f xs)` compute slopes by central
@@ -4546,7 +4547,7 @@ error[E023]: `add_days` needs a valid date: the day must go from 1 to 28 in Febr
 2 | print(add_days(deadline 7))
   |       ^^^^^^^^^^^^^^^^^^^^ not a valid date
   |
-  = help: a date is a record like `{year: 2024, month: 2, day: 29}`, with `hour`, `minute`, `second` and `offset` (minutes ahead of UTC) if needed
+  = help: a date is a record like `{year: 2024 month: 2 day: 29}`, with `hour`, `minute`, `second` and `offset` (minutes ahead of UTC) if needed
   = more about this error: `rythme explain E023`
 ```
 
@@ -4655,7 +4656,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMAND] [ARGUMENTS...]
 | `help [NAME] [--all]` | `aide`, `--help`, `-h` | a short help for a newcomer (the commands and topics to start with), with `--all` every command and topic, or the help of a topic, a built-in function or an error code |
 | `explain [CODE]` | `expliquer` | the explanation of an error or warning code; without a code, the list of codes |
 | `learn [LESSON]` | `apprendre`, `tutorial`, `tutoriel` | the course, 14 short lessons: each one shows a few lines, then asks for a few more, runs them and corrects them at once (`rythme learn 5` starts at lesson 5); without a terminal, it prints the lessons with their answers |
-| `version` | `--version`, `-V` | prints `rythme 4.0.1` |
+| `version` | `--version`, `-V` | prints `rythme 4.0.2` |
 | `version --verbose` | | also the system, the languages, the numbers of built-in functions and of codes, and the version of the JSON output |
 | `completions SHELL` | | a completion script for `bash`, `zsh`, `fish` or `powershell` (see below) |
 | `man` | | the manual page of the command, in roff: `rythme man > rythme.1` |
@@ -4788,7 +4789,7 @@ warning messages and `debug` go to the error output.
 
 ```text
 $ rythme version
-rythme 4.0.1
+rythme 4.0.2
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("hello")'
@@ -4854,7 +4855,7 @@ the help of the REPL; `exit`, `quit` (or `quitter`) leaves.
 A session (the inputs are shown after the prompts):
 
 ```text
-Rythme 4.0.1 — :help for help, :quit to leave
+Rythme 4.0.2 — :help for help, :quit to leave
 ry> 1 + 2
 3
 ry> name = "Ada"
@@ -5341,16 +5342,23 @@ the result remains.
   function: the operations on known values are done, the branch of `if` and
   the case of `match` are chosen. A name of the program is replaced by its
   value when it is needed. Built-in functions, and the functions of other
-  files, give their result in one step. So does the code that works by
-  changing names: a top-level line or a function that gives a new value to
-  a name, loops with `while`, or leaves with `return`. What it computes is
-  not one expression that becomes simpler; `rythme debug`
-  ([7.9](#79-the-debugger-rythme-debug)) follows it line by line.
+  files, give their result in one step.
+- Code that works in steps, a top-level line or a function that **loops,
+  gives a new value to a name or uses `return`**, is not one expression that
+  becomes simpler: it is followed line by line. After `•` comes each turn of
+  a loop, with the values of its names (for a `while`, its condition and what
+  it gives), or the call of such a function; below it, further to the right,
+  what its lines do, already simplified like the body of a function: the
+  steps of their calls, the new value of a name (`→ total = 5`), `→ return 8`.
+  A turn with nothing below did nothing. Such code inside another expression
+  (`f(do ... end)`), in a function given to a built-in one like `map`, or in
+  calls more than 12 levels deep gives its result in one step.
 - What the program prints appears between the steps, where it happens; an
   error stops the evaluation with the same message as when the program runs.
 - `--max N` shows at most `N` steps of each expression (200 by default):
-  after them, `...` says that the rest is computed without being shown, and
-  the last line is the result. `--width N` cuts the lines longer than `N`
+  after them, `...` says that the rest is computed without being shown (for
+  a loop, how many turns), and the last line is the result. A turn counts as
+  a step. `--width N` cuts the lines longer than `N`
   characters (100 by default, 20 at least) with `…`; a step is shown on 24
   lines at most. A calculation that never ends is stopped after 10 000 000
   steps, and one nested more than 10 000 levels deep (1 200 in the playground)
@@ -5407,6 +5415,60 @@ print(describe(t // 4))
 
 map([1 2 3] fn(x) = x * t)
   → [60 120 180]
+```
+
+A loop, with names that change:
+
+```rythme
+total = 0
+for x in [3 8 5] do
+  if x > 4 then total += x
+end
+n = 6
+while n > 1 do n = n // 2
+fn first_even(xs)
+  for x in xs do
+    if x % 2 == 0 then return x
+  end
+end
+print(first_even([3 8 5]) + total)
+```
+
+`rythme steps` shows:
+
+```text
+total = 0
+
+for x in [3 8 5] do
+  if x > 4 then total += x
+end
+  • x = 3
+  • x = 8
+    → total = 8
+  • x = 5
+    → total = 13
+  → ()
+
+n = 6
+
+while n > 1 do n = n // 2
+  • 6 > 1 → true
+    → n = 3
+  • 3 > 1 → true
+    → n = 1
+  • 1 > 1 → false
+  → ()
+
+print(first_even([3 8 5]) + total)
+  • first_even([3 8 5])
+    • x = 3
+    • x = 8
+      → return 8
+  → print(8 + total)
+  → print(8 + 13)
+  → print(21)
+21
+  → ()
 ```
 
 ### 7.9 The debugger: `rythme debug`
@@ -5578,7 +5640,7 @@ $ rythme check --format json sum.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "4.0.1", "language": "en",
+{"version": 1, "command": "check", "rythme": "4.0.2", "language": "en",
  "ok": false, "exit_code": 1,
  "files": [{"file": "sum.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},

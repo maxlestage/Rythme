@@ -315,6 +315,91 @@ fn every_error_code_is_explained() {
     }
 }
 
+/// The mistakes shown by `rythme explain` still give the code they explain.
+#[test]
+fn the_mistakes_of_the_explanations_give_their_code() {
+    let dir = std::env::temp_dir().join(format!("rythme-explain-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("wrong.ry");
+    for (code, wrong) in [
+        ("E001", "x = 1\nif x > 0 { print(x) }"),
+        ("E001", "print((1 + 2)"),
+        ("E002", "print(\"hello)"),
+        ("E003", "print(lenght([1 2]))"),
+        ("E003", "print(Zoe)"),
+        ("E003", "MAX = 3"),
+        ("E004", "fn add(a b) = a + b\nadd(1)"),
+        ("E005", "print(\"3\" * 2)"),
+        ("E005", "print(\"adult: \" + true)"),
+        ("E006", "fn name(1) = \"one\"\nname(2)"),
+        ("E007", "print([10 20][2])"),
+        ("E009", "None()"),
+        ("E010", "print({name: \"Ada\"}.nmae)"),
+        ("E011", "score = 0\nfn hit()\n  score = score + 1\nend\nhit()"),
+        ("E013", "unwrap(get([1] 5))"),
+        ("E014", "fn add([]) = 0\nfn add([x ..rest]) = x + add(rest)\nprint(add(1..3000000))"),
+        ("E015", "test \"a\" = assert_eq(parse_int(\"3\") 3)"),
+        ("E016", "x = parse_int(\"3\")?"),
+        ("E019", "x = 1\nsign = if x > 0 then \"positive\"\nprint(sign)"),
+        ("E020", "for x in [1 2 3] do\n  print(x)"),
+        ("E024", "price = 3\ntotal = price\n- 1\nprint(total)"),
+        ("E026", "print(split_by(\"a\" \"*\"))"),
+        ("E027", "total: Float = 0"),
+        ("E028", "print \"hi\""),
+        ("W001", "fn add_one(n)\n  n = n + 1\nend\nadd_one(1)"),
+        ("W002", "type Light = Red | Orange | Green\nfn next(Red) = Green\nfn next(Green) = Orange"),
+        ("W004", "name = \"Ada\"\nx = match name\n  [first ..] -> first\n  _ -> \"?\"\nend\nprint(x)"),
+        ("W005", "fn size(xs) = xs.lenght()"),
+        ("W006", "age = 3\nif age == \"3\" then print(1)"),
+        ("W007", "test \"length\" = len([1 2])"),
+        ("W008", "numbers = [1]\npush(numbers 4)\nprint(numbers)"),
+        ("W009", "fn greeting() = \"hello\"\nprint(\"{greeting}\")"),
+        ("W010", "fn f(age) = match age\n  0..18 -> 1\n  18..65 -> 2\n  _ -> 3\nend\nprint(f(1))"),
+        ("W011", "fn show(xs) = print(xs)\nfn twice(show) = show * 2\nfn one() = show [1]"),
+        ("W012", "x = 3\ny = x -1\nprint(y)"),
+        ("W012", "a = 1\nb = 2\nc = 3\nprint(sum([a -b, c]))"),
+        ("W013", "age = 2\nif age >= 18 then\n  print(1)\nelse\n  print(2)\n  print(3)"),
+    ] {
+        std::fs::write(&file, format!("{wrong}\n")).unwrap();
+        let r = rythme(&[file.to_str().unwrap()]);
+        assert!(r.stderr.contains(&format!("[{code}]")), "{code}\n{wrong}\n{}", r.stderr);
+        // Never a code without its page.
+        assert!(rythme(&["explain", code]).stdout.starts_with(code));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    let page = rythme(&["explain", "E001"]).stdout;
+    assert!(page.contains("the `end` of a block") && !page.contains("or `,`"), "{page}");
+}
+
+/// A help shows Rythme code without commas between the values.
+#[test]
+fn helps_show_code_without_commas() {
+    for (code, new) in [
+        ("print([1 2][5])", "`get(x 5)`"),
+        ("dict([1 2])", "[key value] pairs"),
+        ("add_days({year: 2023 month: 2 day: 29} 1)", "`{year: 2024 month: 2 day: 29}`"),
+        ("print([1 2].foo())", "`foo(value ...)`"),
+        ("print((1, 2))", "`{x: a y: b}`"),
+        ("dict([[\"a\" => 1]])", "`dict([[key value] ...])`"),
+    ] {
+        let r = rythme(&["-e", code]);
+        assert!(r.stderr.contains(new), "{code}: expected {new}\n{}", r.stderr);
+    }
+    // The examples of the help are the same in every language.
+    for lang in ["en", "fr", "es", "de", "pt", "zh", "it", "ja"] {
+        let r = common::rythme_lang(lang, &["help", "parse_date"]);
+        assert!(r.stdout.contains("parse_date(\"2023-02-29\")   # Err(...)"), "{lang}: {}", r.stdout);
+    }
+}
+
+#[test]
+fn the_help_of_steps_and_of_the_interactive_mode() {
+    let r = rythme(&["steps", "--help"]);
+    assert!(r.stdout.contains("Without an expression, the steps of the whole file"), "{}", r.stdout);
+    assert!(rythme(&["help", "repl"]).stdout.contains(":names "));
+    assert!(common::rythme_lang("fr", &["help", "repl"]).stdout.contains(":noms "));
+}
+
 #[test]
 fn every_error_code_used_in_the_sources_is_explained() {
     // The sources, folders included.

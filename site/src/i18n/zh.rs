@@ -14,7 +14,7 @@ pub const ZH: Texts = Texts {
     nav_teach: "教学",
     menu: "菜单",
     lang_aria: "语言",
-    hero_eyebrow: "编程语言 · v4.0.1",
+    hero_eyebrow: "编程语言 · v4.0.2",
     hero_title: "一门简单的语言，每个错误都在帮你。",
     hero_lead: "简单，而且安全：值永远不会在你背后悄悄改变，没有 null，没有异常，每个错误都会告诉你怎么改，支持八种语言。",
     cta_try: "在浏览器中试用",

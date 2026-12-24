@@ -641,3 +641,21 @@ fn quoted(chars: &[char], mut i: usize) -> (String, usize) {
     }
     (value, i + 1)
 }
+
+/// The words before the notes and the helps of a message.
+#[test]
+fn the_labels_of_a_message_are_translated() {
+    for (lang, note, help) in [
+        ("en", "note", "help"),
+        ("fr", "note", "aide"),
+        ("es", "nota", "ayuda"),
+        ("de", "Hinweis", "Hilfe"),
+        ("pt", "nota", "ajuda"),
+        ("zh", "说明", "帮助"),
+        ("it", "nota", "aiuto"),
+        ("ja", "補足", "ヘルプ"),
+    ] {
+        let r = common::rythme_lang(lang, &["-e", "print({name: \"Ada\"}.nmae)"]);
+        assert!(r.stderr.contains(&format!("  = {note}: ")) && r.stderr.contains(&format!("  = {help}: ")), "{lang}\n{}", r.stderr);
+    }
+}

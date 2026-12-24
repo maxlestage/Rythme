@@ -185,9 +185,9 @@ rendus/grace.ry : ne fonctionne pas
 `rythme etapes` montre un calcul étape par étape, dans le modèle par
 substitution : chaque appel est remplacé par le corps de sa fonction,
 jusqu'à ce qu'il ne reste que le résultat. La récursion, les accumulateurs
-et les appels terminaux deviennent visibles. (Le code qui avance en
-changeant des noms, avec `while` ou `total += x`, s'exécute en une étape :
-`rythme debug`, plus bas, le suit ligne par ligne.)
+et les appels terminaux deviennent visibles. Le code qui fait des boucles ou
+change des noms est suivi ligne par ligne : chaque tour de la boucle, et la
+nouvelle valeur de chaque nom (`total = 5`).
 
 ```rythme
 fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)

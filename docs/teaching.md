@@ -172,8 +172,8 @@ submissions/grace.ry: does not run
 `rythme steps` shows a calculation one step at a time, in the substitution
 model: each call is replaced by the body of its function, until only the
 result is left. Recursion, accumulators and tail calls become visible.
-(Code that works by changing names, with `while` or `total += x`, is run in
-one step: `rythme debug`, below, follows it line by line.)
+Code that loops or changes names is followed line by line: each turn of the
+loop, and the new value of each name (`total = 5`).
 
 ```rythme
 fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
