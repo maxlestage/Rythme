@@ -241,7 +241,7 @@ fn format_whole(spec: &Spec, spec_text: &str, n: &BigInt, span: Span) -> Fallibl
 
 fn format_decimal(spec: &Spec, spec_text: &str, x: f64, span: Span) -> Fallible<String> {
     let kind = spec.kind;
-    let upper = matches!(kind, Some('E' | 'F' | 'G'));
+    let upper = matches!(kind, Some('E'..='G'));
     let negative = x.is_sign_negative() && !x.is_nan() && x != 0.0;
     let body = if !x.is_finite() {
         let word = if x.is_nan() { "nan" } else { "inf" };
@@ -387,4 +387,34 @@ pub(super) fn digits(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value>
         ));
     }
     Ok(Value::list(n.digits_in(radix).into_iter().map(|d| Value::Int(i64::from(d))).collect()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn decimal(spec: &str, x: f64) -> String {
+        let parsed = parse_spec(spec, Span::default()).unwrap_or_else(|_| panic!("{spec} is a format spec"));
+        format_decimal(&parsed, spec, x, Span::default()).unwrap_or_else(|_| panic!("{spec} writes {x}"))
+    }
+
+    #[test]
+    fn capital_types_write_capitals() {
+        for spec in ["E", "F", "G"] {
+            assert_eq!(decimal(spec, f64::INFINITY), "INF", "{spec}");
+            assert_eq!(decimal(spec, f64::NAN), "NAN", "{spec}");
+        }
+        assert_eq!(decimal(".1E", 1500.0), "1.5E+03");
+        assert_eq!(decimal(".2G", 1500000.0), "1.5E+06");
+    }
+
+    #[test]
+    fn the_other_types_write_small_letters() {
+        for spec in ["e", "f", "g", "n", ""] {
+            assert_eq!(decimal(spec, f64::INFINITY), "inf", "{spec}");
+            assert_eq!(decimal(spec, f64::NAN), "nan", "{spec}");
+        }
+        assert_eq!(decimal("%", f64::INFINITY), "inf%");
+        assert_eq!(decimal(".1e", 1500.0), "1.5e+03");
+    }
 }
