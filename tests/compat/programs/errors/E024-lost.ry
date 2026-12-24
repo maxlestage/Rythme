@@ -1,0 +1,11 @@
+x = 3
+x + 1
+[1 2]
+fn f(n)
+  n * 2
+  n
+end
+price = 10
+total = price
+  - 3
+print(f(x) total)

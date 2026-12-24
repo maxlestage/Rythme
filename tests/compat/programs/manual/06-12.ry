@@ -1,0 +1,9 @@
+data = {user: {name: "Ada" langs: ["fr" "en"]}}
+print(dig(data ["user" "langs" 1]) dig(data ["user" "age"]))
+counts = fold(["a" "b" "a"] {} fn(c w) = update(c w 1 fn(n) = n + 1))
+print(counts merge_with(counts {a: 10 c: 1} fn(x y) = x + y) invert(counts))
+print(select_keys({a: 1 b: 2} ["a"]) map_keys({a: 1} upper))
+print(all_ok(map(["1" "2"] parse_int)) all_ok(map(["1" "x"] parse_int)) unwrap_or_else(None fn() = 0))
+d = {year: 2024 month: 1 day: 31}
+print(add_months(d 1) day_of_year(d) format_date(d "%A %d %B %Y") parse_date("29/02/2024" "%d/%m/%Y"))
+print(base64_encode("Hi!") url_encode("a b&c") url_decode("caf%C3%A9"))

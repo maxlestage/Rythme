@@ -1,0 +1,11 @@
+fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
+fn total([]) = 0
+fn total([x ..rest]) = x + total(rest)
+fn describe(n)
+  kind = if n % 2 == 0 then "even" else "odd"
+  "{n} is {kind}"
+end
+print(fib(3))
+t = total([10 20 30])
+print(describe(t // 4))
+[1 2 3] |> map(fn(x) = x * t)

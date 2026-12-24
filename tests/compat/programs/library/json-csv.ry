@@ -1,0 +1,9 @@
+for t in ["null" "true" "-1.5e2" "\"a\\u00e9\\n\"" "[]" "\{}" "\{\"b\": [1, \{\"c\": null}], \"a b\": 2}" " [1 , 2] " "123456789012345678901234567890" "1e400"] do
+  print(parse_json(t))
+end
+print(["[1,]" "\{a: 1}" "" "nul" "\"a" "[1] 2" "01" "'a'"] |> map(fn(t) = is_err(parse_json(t))))
+print(to_json({a: [1 2.0 "x\"y\n" None true :s] d: Some(1) e: dict([["k" 2]]) f: set([1])}))
+print(to_json([1 {a: []}] 2) to_json("é🎵\t") to_json(1e21) to_json(2 ** 70))
+print(parse_json(to_json({a: [1 2.5]})) |> unwrap == {a: [1 2.5]})
+print(csv_parse("a,\"b \"\"q\"\"\",\n1,\"two\nlines\",3\n") csv_parse("") csv_parse("a\tb" "\t") is_err(csv_parse("\"a")))
+print(csv_records("a,b\n1,2\n\n3,4") csv_format([]) csv_format([[1 None "x,y"]]) csv_format([{a: 1} {a: 2}]))

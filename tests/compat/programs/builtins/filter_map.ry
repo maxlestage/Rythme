@@ -1,0 +1,1 @@
+print([filter_map([1 2 3 4] fn(x) = if is_even(x) then Some(x * 10) else None)])

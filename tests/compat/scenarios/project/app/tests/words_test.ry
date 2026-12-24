@@ -1,0 +1,2 @@
+use app/parts/words
+test "shout" = assert_eq(words.shout("a") "A?")

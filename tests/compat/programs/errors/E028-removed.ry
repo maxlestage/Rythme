@@ -1,0 +1,6 @@
+xs = [1 2 3]
+print(xs.map do |x| x * 2 end)
+print(xs.filter { |x| x > 1 })
+name = "Ada"
+print "Hello, #{name}"
+print(unless name == "" then 1 else 2)

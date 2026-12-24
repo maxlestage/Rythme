@@ -1,0 +1,4 @@
+print([get([7 8] 5)])
+print([get({a: 1} "a")])
+print([get(dict([[1 "one"]]) 1)])
+print([unwrap_or(get({a: 1} "b") 0)])

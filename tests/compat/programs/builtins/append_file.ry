@@ -1,0 +1,2 @@
+print(append_file("log.txt" "done\n") append_file("log.txt" "more\n"))
+print(read_file("log.txt"))

@@ -1,0 +1,3 @@
+print([check_all(fn(x) = x + 0 == x ints())])
+print([check_all(fn(l) = reverse(reverse(l)) == l lists_of(texts()))])
+print([check_all(fn(x) = abs(x) >= 0 floats(-1 1) 500)])

@@ -1,0 +1,2 @@
+fn shout(s) = upper(s) + "!"
+fn _hidden() = 1

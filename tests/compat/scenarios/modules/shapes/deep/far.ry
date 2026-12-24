@@ -1,0 +1,3 @@
+use ../circle
+use ../../geometry as geo
+print(circle.boxed(2) geo.origin circle.center)

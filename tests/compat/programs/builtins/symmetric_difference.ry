@@ -1,0 +1,1 @@
+print([symmetric_difference(set([1 2 3]) set([3 4]))])

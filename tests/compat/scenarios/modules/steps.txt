@@ -1,0 +1,20 @@
+# The files of a program: with a name, with another name, with quotes, in folders.
+rythme check main.ry
+out rythme run main.ry
+out rythme run quotes.ry
+out rythme run shapes/deep/far.ry
+json rythme test --format json main.ry
+json rythme test --format json tests
+json rythme check --format json .
+rythme doc main.ry
+# What goes wrong.
+rythme run errors/forgot.ry
+rythme run errors/private.ry
+rythme run errors/ping.ry
+rythme run errors/missing.ry
+rythme run errors/unknown.ry
+rythme run errors/twice.ry
+rythme run errors/both.ry
+rythme run errors/broken-user.ry
+rythme run errors/runtime-user.ry
+rythme run errors/folder.ry

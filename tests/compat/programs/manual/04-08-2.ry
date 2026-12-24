@@ -1,0 +1,7 @@
+fn my_max(list) = fold(list 0 fn(best x) = if x > best then x else best)
+
+test "reversing twice gives the list back" = check_all(fn(l) = reverse(reverse(l)) == l lists_of(ints()))
+
+test "the largest is in the list" = check_all(fn(l) = is_empty(l) or contains(l my_max(l)) lists_of(ints()))
+
+test "a record" = assert_eq({name: "Ada" langs: ["en" "fr"]} {name: "Ada" langs: ["en" "de"]})

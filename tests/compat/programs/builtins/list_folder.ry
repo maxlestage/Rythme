@@ -1,0 +1,4 @@
+unwrap(create_folder("photos/old"))
+unwrap(write_file("photos/dog.jpg" ""))
+unwrap(write_file("photos/cat.jpg" ""))
+print(list_folder("photos") is_err(list_folder("missing")))

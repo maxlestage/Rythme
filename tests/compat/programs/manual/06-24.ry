@@ -1,0 +1,2 @@
+code = "AB-12"
+print(matches(code "[A-Z]+-([0-9]+"))

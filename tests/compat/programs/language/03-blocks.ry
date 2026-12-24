@@ -1,0 +1,26 @@
+area = do
+  width = 3
+  height = 4
+  width * height
+end
+two = do 1 + 1 end
+print(area two [do 1 + 2 end])
+print(do end)
+fn empty()
+end
+fn ends_with_definition()
+  x = 1
+end
+fn local_functions(n)
+  fn twice(x) = x * 2
+  fn quad(x) = twice(twice(x))
+  quad(n)
+end
+print(empty() ends_with_definition() local_functions(3))
+x = 1
+do
+  x = 2
+  inner = 5
+  print(inner)
+end
+print(x)

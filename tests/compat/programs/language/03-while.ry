@@ -1,0 +1,19 @@
+n = 27
+steps = 0
+while n != 1 do
+  n = if n % 2 == 0 then n // 2 else 3 * n + 1
+  steps += 1
+end
+print(steps)
+power = 1
+while power < 1000 do power *= 2
+print(power)
+while false do print("never")
+fn first_square_over(limit)
+  i = 0
+  while true do
+    i += 1
+    if i * i > limit then return i * i
+  end
+end
+print(first_square_over(200))

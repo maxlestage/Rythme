@@ -1,0 +1,2 @@
+print([divmod(17 5)])
+print([divmod(-7 2)])

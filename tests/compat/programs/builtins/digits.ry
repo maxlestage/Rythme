@@ -1,0 +1,2 @@
+print([digits(1234)])
+print([digits(6 2)])

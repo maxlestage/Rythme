@@ -1,0 +1,30 @@
+rythme new hello
+files hello
+rythme new hello
+rythme new My-App
+rythme new
+rythme run
+cd hello
+out rythme run
+json rythme test --format json
+json rythme check --format json
+rythme fmt --check
+rythme doc
+rythme install
+file rythme.lock
+rythme fix
+cd hello/tests
+out rythme run
+rythme test
+cd hello
+rythme build
+program hello
+cd
+# A project with an entry of its own, words for its program, and mistakes.
+cd app
+out rythme run -- one two
+out rythme run one
+json rythme test --format json
+json rythme check --format json
+rythme fmt --check
+rythme doc

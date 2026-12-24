@@ -1,0 +1,1 @@
+print([named_captures("2024-02" "(?<year>[0-9]+)-(?<month>[0-9]+)")])

@@ -1,0 +1,2 @@
+print([tanh(0)])
+print([tanh(1)])

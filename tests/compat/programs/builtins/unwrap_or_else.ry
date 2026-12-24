@@ -1,0 +1,2 @@
+print([unwrap_or_else(None fn() = 0)])
+print([unwrap_or_else(Err("bad") fn(e) = len(e))])

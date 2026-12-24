@@ -1,0 +1,2 @@
+print([union(set([1 2]) set([2 3]))])
+print([union(dict({a: 1 b: 2}) dict({b: 20}))])

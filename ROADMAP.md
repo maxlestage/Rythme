@@ -1,4 +1,238 @@
-# Roadmap to Rythme 1.0
+# Feuille de route
+
+*In English: the way to Rythme 5.0, phase by phase, with what really exists today. The roadmap to 1.0,
+finished, is [below](#roadmap-to-rythme-10), in English, with the [ideas after 1.0](#after-10).*
+
+Rythme 5.0 est une **évolution** de Rythme 4.x, jamais une réécriture. La cible est écrite dans le
+[cahier des charges](docs/RYTHME_5_SPEC.md). Cette page dit où l'on en est **vraiment**, mesuré sur
+Rythme 4.0.2.
+
+- **existe** : dans le programme publié, avec des tests ;
+- **partiel** : une partie est là, ou un autre moyen rend le service ;
+- **en cours** : écrit en ce moment, pas publié ;
+- **à faire** : rien, ou seulement une idée.
+
+« 4.1 » veut dire : prévu dans la 4.1, **en cours**.
+
+## En bref
+
+| Phase | Priorité | Estimation du cahier des charges | État |
+|---|---|---|---|
+| [0. Audit et fondations](#phase-0--audit-et-fondations) | P0 | 3 à 5 semaines | en cours |
+| [1. Architecture du compilateur](#phase-1--architecture-du-compilateur) | P0 | 5 à 8 semaines | à faire, sur une base bien découpée |
+| [2. Compilation native](#phase-2--compilation-native) | P0 | 8 à 12 semaines | à faire |
+| [3. Langage avancé](#phase-3--langage-avancé) | P1 | 8 à 14 semaines | partiel : génériques et tâches existent |
+| [4. Écosystème et paquets](#phase-4--écosystème-et-paquets) | P1 | 6 à 10 semaines | partiel : tout sauf le registre public, les signatures et l'audit |
+| [5. Universel](#phase-5--universel) | P1 | 10 à 16 semaines | partiel : bureau et navigateur ; rien sur mobile |
+| [6. Studio et IA](#phase-6--studio-et-ia) | P2 | 8 à 12 semaines | partiel : les services existent, pas l'application |
+| [7. Stabilisation](#phase-7--stabilisation) | — | 6 à 10 semaines | à faire |
+
+Total du cahier des charges : 54 à 87 semaines l'une après l'autre. Ce sont **ses** estimations, pas des
+dates ; aucune n'a été vérifiée ici.
+
+## Ce que le cahier des charges ne sait pas encore
+
+| Il dit | En réalité (4.0.2) |
+|---|---|
+| 328 fonctions natives | **319**. 328 est le nombre d'avant la 2.0, resté dans le README et le manuel ([détail](docs/STDLIB.md#les-vrais-nombres)) |
+| 18 mots-clés, huit langues | exact |
+| Async/Await est une nouvelle capacité | existe depuis la 1.1 ([détail](docs/runtime/ASYNC.md)) |
+| Les génériques sont à ajouter | types à paramètres et variables de type existent ([détail](docs/language/TYPES.md)) |
+| Trois chemins d'exécution : interpréteur, VM, natif | **un seul** exécute les programmes : la machine virtuelle. L'ancien interpréteur a été remplacé ; `rythme steps` a son propre évaluateur, pour montrer les étapes |
+| `rythme build --target` | l'option existe, elle s'appelle `--for` ([détail](docs/PLATFORMS.md#la-commande)) |
+| `rythme.toml` avec `[project]`, `[language]`, `[build]` | le format est plat (`name = "..."` en haut) ; 4.0 **refuse** toute clé ou section inconnue (E025) dès qu'elle lit ce fichier, ce que `rythme run fichier.ry` ne fait pas toujours |
+| Les exemples de `trait`, `where`, `async fn`, `permissions` | refusés par la syntaxe d'aujourd'hui ; une forme à la façon de Rythme est proposée dans chaque document |
+
+**La sécurité passe avant la suite.** L'audit de `--sandbox` est fait ; ses
+corrections sortent avec la 4.1, avant toute autre chose. Le document
+[SECURITY.md](docs/SECURITY.md) sera complet avec elle.
+
+## Ce qu'apporte la 4.1 (en cours)
+
+Elle prépare la 5.0 sans rien casser :
+
+- **langage** : `break` et `continue`, valeurs par défaut des paramètres, `p.x = 3` et `xs[0] = 9` ;
+- **bibliothèque** : lancer d'autres programmes (`run`, `ask`), copier, déplacer et chercher des
+  fichiers, octets, `http_request` ;
+- **outils** : `rythme run --watch` (`rythme test --watch` existe déjà).
+
+Elle ne contient ni types nouveaux, ni permissions, ni architecture. Chaque construction qu'elle ajoute
+devra passer par la nouvelle représentation du programme (phase 1) : la terminer **avant** de figer
+celle-ci évite de la refaire.
+
+## Phase 0 — Audit et fondations
+
+Livrable : Rythme 4.x entièrement documenté et protégé par des tests.
+
+| Livrable | État | Aujourd'hui |
+|---|---|---|
+| Inventaire des fonctionnalités | existe | manuel complet en deux langues ; cette page et les documents d'état |
+| Cartographie du code | existe | [OVERVIEW.md](docs/architecture/OVERVIEW.md) : les 52 modules et leurs liens, calculés par `tools/carte.py` |
+| Inventaire des fonctions natives | existe | 319 : la liste est tirée du code (`rythme help --format json`) ; le rangement est dans [STDLIB.md](docs/STDLIB.md) |
+| Spécification du langage 4.x | partiel | le manuel ([reference.fr.md](docs/reference.fr.md), grammaire en annexe A) sert de spécification ; il n'est pas écrit comme une norme |
+| Tests de compatibilité de référence | existe | 708 programmes et 7 projets comparés à la 4.0.2 : [COMPATIBILITY.md](docs/COMPATIBILITY.md), [TESTING.md](docs/TESTING.md) |
+| Mesures de référence | existe | 15 programmes, démarrage, gros programmes, mémoire : [reference-4.0.2.md](bench/reference-4.0.2.md) |
+| Interfaces entre composants | partiel | les liens à couper et les chemins publics à garder sont écrits ([MIGRATION.md](docs/architecture/MIGRATION.md)) ; rien n'est coupé dans le code |
+| Plan vers un workspace Cargo | existe | [MIGRATION.md](docs/architecture/MIGRATION.md) ; la première étape a été essayée sur une copie |
+| Format de la HIR et de la MIR | existe, comme proposition | [COMPILER.md](docs/architecture/COMPILER.md) |
+
+## Phase 1 — Architecture du compilateur
+
+Livrable : un compilateur indépendant de ce qui exécute le programme.
+
+HIR et MIR sont deux formes intermédiaires du programme, entre le texte et les instructions : la première
+proche du langage, la seconde proche de la machine.
+
+| Livrable | État | Aujourd'hui |
+|---|---|---|
+| Extraction du lexer, du parser, de l'AST | partiel | trois fichiers séparés (`src/lexer.rs`, `parser.rs`, `ast.rs`), mais une seule crate |
+| HIR | partiel | `src/compile.rs` prépare l'arbre : noms locaux numérotés, fonctions préparées. Ni types, ni appels résolus |
+| MIR | à faire | |
+| Identifiants stables | partiel | noms numérotés (`src/symbol.rs`), codes d'erreur stables |
+| Diagnostics centralisés | existe | `src/diagnostic.rs`, 28 erreurs et 13 avertissements |
+| Vérification des IR | partiel | `Chunk::check` valide les instructions de la VM |
+| Bytecode produit depuis la MIR | à faire | il est produit depuis l'arbre (`src/vm/gen.rs`) |
+| VM préservée | existe | à garder comme référence de chaque comparaison |
+
+## Phase 2 — Compilation native
+
+Livrable : les premiers exécutables natifs.
+
+| Livrable | État | Aujourd'hui |
+|---|---|---|
+| Interface de backend, Cranelift, fonctions, appels, symboles de debug, liaison | à faire | |
+| Gestion des erreurs, runtime natif | à faire | les messages doivent rester les mêmes que ceux de la VM |
+| Optimisations communes | partiel | seulement dans la VM : instructions combinées, appels directs, valeurs changées sur place quand personne d'autre ne les tient |
+| Linux, Windows, macOS | à faire | `rythme build` donne un seul fichier, mais c'est la VM suivie du code source |
+| Tests différentiels VM/natif | à faire | les outils de la phase 0 en sont la base |
+
+## Phase 3 — Langage avancé
+
+Livrable : un langage plus puissant, toujours simple. Détails : [TYPES.md](docs/language/TYPES.md) et
+[ASYNC.md](docs/runtime/ASYNC.md).
+
+| Livrable | État | Aujourd'hui |
+|---|---|---|
+| Génériques avancés | partiel | variables de type, types à paramètres |
+| Contraintes de types | partiel | trouvées seules, pas écrites |
+| Traits, types associés | à faire | forme proposée |
+| Analyse des effets | partiel | le code sait quelles fonctions touchent au dehors (`Outside`, `src/builtins.rs`) ; W008 s'en sert |
+| Async/Await | existe | |
+| Runtime concurrent | partiel | 2 à 8 fils ; une tâche qui attend occupe un fil |
+| Gestion structurée des tâches | partiel | ni annulation, ni délai |
+| Channels | à faire | |
+| Gestion mémoire optimisée | partiel | partage et ajout sur place existent ; pas d'analyse des durées de vie |
+| Macros déclaratives | à faire | recommandation : seulement si un vrai besoin résiste aux fonctions |
+| Système d'erreurs amélioré | partiel | erreurs typées possibles (`Result(Text Erreur)`, `map_err`) ; pas de chaîne de causes toute faite |
+
+## Phase 4 — Écosystème et paquets
+
+Livrable : des paquets utilisables par des développeurs extérieurs.
+
+| Livrable | État | Aujourd'hui |
+|---|---|---|
+| Architecture du gestionnaire | existe | `new`, `add`, `install`, `update`, `search`, `info`, `publish`, `yank`, `login` |
+| Registre public officiel | à faire | le serveur existe (`registry/`), avec ses tests ; **aucun n'est ouvert** |
+| Registres privés | existe | `registry = "..."` ou `RYTHME_REGISTRY` |
+| Publication sécurisée | partiel | jeton, HTTPS, vérification avant l'envoi ; pas de signature |
+| Dépendances transitives | existe | avec `rythme.lock` |
+| Audit, signatures, SBOM | à faire | [SECURITY.md](docs/SECURITY.md) |
+| Constructions reproductibles | partiel | `rythme build` donne deux fois le même fichier ; `rythme` lui-même : jamais vérifié |
+| Bibliothèque standard améliorée | partiel | 319 fonctions ; 4.1 : dix de plus ; [STDLIB.md](docs/STDLIB.md) |
+| Intégration PAQUETS facultative | à faire | à garder facultative : Rythme n'en dépend pas |
+
+## Phase 5 — Universel
+
+Livrable : Rythme sur six plateformes. Détails : [PLATFORMS.md](docs/PLATFORMS.md).
+
+| Livrable | État | Aujourd'hui |
+|---|---|---|
+| Backend WASM stabilisé | partiel | la VM compilée en WebAssembly sert au playground ; un programme n'est pas compilé en WebAssembly |
+| Profils WASI | à faire | la bibliothèque est acceptée, la commande non |
+| Runtime Windows | existe | x86_64, testé à chaque changement |
+| Runtime Linux ARM64 | partiel | publié, **jamais testé** |
+| Runtime macOS ARM64 | existe | testé à chaque changement |
+| Android, iOS, Swift, Kotlin, SDK mobile | à faire | le code Rust est accepté pour ces cibles, sans les fenêtres ; rien n'est construit |
+| Tests sur appareils physiques | à faire | demande des appareils et, pour Apple, un compte payant |
+
+## Phase 6 — Studio et IA
+
+Livrable : un environnement de développement complet. **Après le compilateur et la compatibilité**, comme
+le demande le cahier des charges.
+
+| Livrable | État | Aujourd'hui |
+|---|---|---|
+| IDE officiel | à faire | extensions VS Code et Zed, réglages pour Neovim, Helix, Emacs ; `rythme lsp` et `rythme dap` font le travail qu'un Studio réutilisera |
+| Débogueur graphique | partiel | dans VS Code, par `rythme dap` |
+| Visualisation HIR/MIR | à faire | |
+| Profileur | à faire | |
+| Rythme Flow | partiel | `rythme steps` montre le calcul pas à pas, en texte |
+| Assistant IA | partiel | `rythme mcp` donne les outils à un assistant ; aucun n'est intégré |
+| Génération des tests | à faire | `check_all` produit des valeurs, pas des tests |
+| Playground amélioré | partiel | étapes, tests, partage, hors ligne, téléphone : déjà là |
+| Expérience mobile | partiel | le site et le playground, essayés aux tailles de téléphone |
+| Documentation interactive | partiel | `rythme learn`, visite guidée du site, 36 exercices |
+
+## Phase 7 — Stabilisation
+
+Tout est à faire : audit de sécurité externe, tests complets de compatibilité, de vitesse, de charge et
+sur toutes les plateformes, documentation finale, ABI (la façon dont le code natif s'appelle), bytecode
+et bibliothèque standard figés, puis publication.
+
+## Critères de sortie de la 5.0
+
+La section 16 du cahier des charges, à cocher. Une case ne se coche que si la vérification est
+**automatique ou écrite**, et refaite sur la version qui sera publiée. Aucune ne l'est aujourd'hui.
+
+| Fait | Domaine | Critère | Comment le vérifier | Aujourd'hui |
+|---|---|---|---|---|
+| [ ] | Langage | Spécification publiée | un document normatif, chaque règle avec son test | manuel complet, pas une norme |
+| [ ] | Compatibilité | Projets 4.x préservés | la suite de référence 4.x passe entièrement avec la 5.0 | la suite existe ; la 4.0.2 y passe |
+| [ ] | VM | Backend stable | même suite, produite depuis la MIR | VM stable, sans MIR |
+| [ ] | Natif | Compilation AOT fonctionnelle | même suite, mêmes sorties et mêmes codes que la VM | rien |
+| [ ] | Optimisations | Benchmarks documentés | mesures 4.x, VM 5 et natif 5 sur la même machine | 15 programmes, 4.x seulement |
+| [ ] | Types | Vérification cohérente | aucun faux positif sur les programmes de référence ; mêmes types pour les deux sorties | tenu en 4.x, à garder |
+| [ ] | Async | Concurrence structurée | annulation, délai, aucune tâche oubliée, testés | tâches sans annulation |
+| [ ] | Packages | Registre sécurisé | registre ouvert, signatures vérifiées à l'installation | serveur prêt, pas ouvert, sans signature |
+| [ ] | Sécurité | Audit et sandbox | rapport externe ; test du refus pour chaque fonction | audit fait, corrections dans la 4.1 |
+| [ ] | WASM | Playground et runtime | suite de référence dans le navigateur et sous WASI | playground seulement |
+| [ ] | Desktop | Linux, Windows, macOS | suite complète sur chaque cible publiée | 3 cibles testées sur 5 publiées |
+| [ ] | Mobile | SDK iOS et Android | une application d'exemple sur un vrai appareil de chaque | rien |
+| [ ] | IDE | Studio opérationnel | parcours complet : créer, lancer, déboguer, tester | les services, pas l'application |
+| [ ] | IA | MCP et assistant facultatif | tout Rythme marche sans IA ; rien n'est publié sans confirmation | MCP existe |
+| [ ] | Documentation | Référence complète | chaque fonction, commande et code, dans les huit langues prévues | manuel en 2 langues, aide et messages en 8 |
+| [ ] | Tests | Matrice CI validée | toutes les cibles de la section 10.6 au vert | 3 lignes sur 9 |
+
+## Les commandes
+
+Des 21 commandes de la section 11, **9 existent** : `run`, `check`, `build`, `test`, `fmt`, `debug`,
+`publish`, `doc`, `mcp`. Rythme en a 23 autres (`fix`, `steps`, `learn`, `exercise`, `lsp`...), à garder.
+
+| Commande demandée | Recommandation |
+|---|---|
+| `targets`, `audit`, `migrate`, `profile`, `bench` | à ajouter, chacune quand elle fait vraiment quelque chose |
+| `verify` | avec les signatures (phase 4) |
+| `compile` | non : ce serait un deuxième nom pour `build` |
+| `lint` | non : `check` donne déjà les avertissements ; plutôt une option de `check` |
+| `package`, `registry` | non : `add`, `install`, `search`, `publish` et les autres font déjà ce travail, et la 4.x promet de les garder |
+| `studio`, `playground` | avec la phase 6 |
+
+## Les prochains pas
+
+1. Corriger ce que l'audit de sécurité a trouvé (4.1).
+2. Terminer la 4.1.
+3. Terminer la phase 0 : relire les documents, décider ce qui revient au propriétaire, et lancer les tests
+   de référence aussi sous Windows et macOS.
+4. Corriger 328 en 319 dans le README et le manuel.
+5. Tester Linux ARM64 et macOS Intel avant de les publier.
+6. Dans une 4.x, permettre à `rythme.toml` de dire sa version de Rythme (par exemple `rythme = "5.0"`,
+   une ligne, dans le format plat d'aujourd'hui). 4.0 refuse cette clé à la racine d'un projet (E025) :
+   plus tôt elle existe, moins de versions installées s'arrêteront dessus.
+7. Phase 1 : extraire les diagnostics et les sources, puis le lexer et le parser.
+
+---
+
+## Roadmap to Rythme 1.0
 
 *En français : la feuille de route vers Rythme 1.0. Chaque point a été fait,
 testé et fusionné l'un après l'autre ; toutes les cases sont cochées : c'est
@@ -22,7 +256,7 @@ values that never change in place, safe like Rust (no `null`, no exceptions),
 help everywhere.
 No new keyword or syntax unless an item says so and nothing simpler works.
 
-## Language
+### Language
 
 - [x] **Modules with names.** `use geometry` (or `use shapes/circle`,
   `use "geometry.ry" as geo`), then `geometry.area(2)`; names starting with
@@ -62,7 +296,7 @@ No new keyword or syntax unless an item says so and nothing simpler works.
   that always fails (`area("big")` when `area` multiplies), with zero false
   positives; the language server shows the inferred signature on hover.
 
-## Library
+### Library
 
 - [x] **Dates and times.** `now()`, `today()`, dates as records
   (`{year month day hour minute second}`), ISO 8601 parsing and
@@ -84,7 +318,7 @@ No new keyword or syntax unless an item says so and nothing simpler works.
   command-line options (`options()`: `args` parsed into a record), paths
   joined and split portably (`join_path`, `split_path`).
 
-## Help everywhere, for everyone
+### Help everywhere, for everyone
 
 - [x] **Messages in Spanish.** The translation system takes any number of
   languages (catalogs instead of two-argument `t!`), with tests that every
@@ -120,7 +354,7 @@ No new keyword or syntax unless an item says so and nothing simpler works.
   `rythme exercise` (list, start, check) if it stays simple, in every
   language of the messages.
 
-## Tools
+### Tools
 
 - [x] **`rythme doc`.** Documentation of a file or a folder from its `##`
   comments, types and signatures, as Markdown and HTML, linked to the
@@ -137,7 +371,7 @@ No new keyword or syntax unless an item says so and nothing simpler works.
   dependencies from git or a path with a lock file, `use "package/file.ry"`,
   `rythme run`/`test` at the project root.
 
-## Speed and release
+### Speed and release
 
 - [x] **Faster where it still hurts.** Building texts with `+` and adding to
   lists in constant amortized time, cheaper calls between local functions;
@@ -155,7 +389,7 @@ No new keyword or syntax unless an item says so and nothing simpler works.
   [CONTRIBUTING](CONTRIBUTING.md#releasing) explains how to tag `v1.0.0` and
   what the release workflows then do.
 
-## After 1.0
+### After 1.0
 
 Ideas, not promises: each one would be weighed against the rules above, and
 none may break the [stability promise](README.md#stability-promise) of 1.x.
@@ -230,7 +464,7 @@ none may break the [stability promise](README.md#stability-promise) of 1.x.
   git runs without hooks, and nothing of a package runs when it is
   installed (manual 7.11, `rythme help packages`). Left to the owner:
   creating `https://github.com/maxlestage/rythme-index` from
-  [`packaging/index-template/`](packaging/index-template).
+  its template.
 - [x] **A debugger in the editors** (breakpoints, values of the names), building
   on `rythme steps` and the language server. Done: `rythme debug file.ry`
   in a terminal (breakpoints on lines and functions, `next`, `step`,

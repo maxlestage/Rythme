@@ -1,0 +1,2 @@
+print([cbrt(27)])
+print([cbrt(-8)])

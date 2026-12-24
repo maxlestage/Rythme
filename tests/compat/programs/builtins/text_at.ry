@@ -1,0 +1,1 @@
+print([text_at(10 10 "Score: 3" :white 24).size])

@@ -1,0 +1,15 @@
+text_ = "It was the best of times, it was the worst of times.
+It was the age of wisdom... it was the age of foolishness!"
+common = text_ |> lower |> words |> most_common(4)
+print(common)
+print(text_ |> lines |> map(len) text_ |> words |> max_by(len))
+fn caesar(t n) = t |> chars |> map(fn(c) = shift(c n)) |> join("")
+fn shift(c n) if is_letter(c) and is_lower(c) = char((char_code(c) - 97 + n) % 26 + 97)
+fn shift(c n) if is_letter(c) = char((char_code(c) - 65 + n) % 26 + 65)
+fn shift(c _) = c
+secret = caesar("Hello, World!" 3)
+print(secret caesar(secret -3))
+print(replace_all(text_ "(\\w+) of (\\w+)" "$2 of $1") |> lines |> first |> unwrap)
+print(find_all(text_ "\\b[aeiou]\\w*") |> unique |> sort)
+print(word_wrap(text_ 30))
+print(snake_case("Text Tools v2") camel_case("text_tools") kebab_case("TextTools") capitalize_words("text tools"))

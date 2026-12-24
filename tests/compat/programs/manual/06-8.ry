@@ -1,0 +1,7 @@
+fn answer(request) =
+  match request.path
+    "/" -> "Hello!"
+    _ -> {status: 404 body: "Nothing at {request.path}"}
+  end
+print(answer({method: "GET" path: "/" query: dict([]) headers: dict([]) body: ""}))
+print(answer({method: "GET" path: "/x" query: dict([]) headers: dict([]) body: ""}))

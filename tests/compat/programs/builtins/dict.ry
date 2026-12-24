@@ -1,0 +1,3 @@
+print([dict([[2 "b"] [1 "a"]])])
+print([dict({x: 1})])
+print([get(dict([[[0 0] "origin"]]) [0 0])])

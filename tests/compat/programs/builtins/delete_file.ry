@@ -1,0 +1,4 @@
+unwrap(write_file("old.txt" "x"))
+print(delete_file("old.txt") file_exists("old.txt") is_err(delete_file("old.txt")))
+unwrap(create_folder("kept"))
+print(is_err(delete_file("kept")) file_exists("kept"))

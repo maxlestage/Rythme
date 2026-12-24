@@ -1,0 +1,2 @@
+run check test fmt doc new install search info add update publish yank login logout build exercise steps debug fix mcp lsp dap help explain learn version completions man upgrade repl
+lancer verifier vérifier tester format formater documenter nouveau installer chercher rechercher infos ajouter mettre-a-jour publier retirer construire exercises exercice exercices etapes étapes eval deboguer déboguer corriger aide expliquer apprendre tutorial tutoriel

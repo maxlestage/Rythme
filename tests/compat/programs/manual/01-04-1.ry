@@ -1,0 +1,7 @@
+prénom = "Ada"           # letters with accents are allowed
+_draft = 0               # a name may start with `_`
+item2 = 2                # digits are allowed after the first character
+日本 = "Japan"           # any alphabetic character
+type Answer = Yes | No   # an uppercase first letter: a type or a constructor
+r = {type: "a keyword as a field name" "full name": "a text as a field name"}
+print(prénom item2 日本 Yes r.type r["full name"])

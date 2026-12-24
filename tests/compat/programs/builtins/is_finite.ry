@@ -1,0 +1,2 @@
+print([is_finite(1.5)])
+print([is_finite(float("inf"))])

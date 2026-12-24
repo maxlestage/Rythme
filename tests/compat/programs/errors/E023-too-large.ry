@@ -1,0 +1,2 @@
+fn double_text(t) = double_text(t + t)
+double_text("ab")

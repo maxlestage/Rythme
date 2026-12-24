@@ -1,0 +1,80 @@
+# Words that other languages keep for themselves, and that Rythme 4.0 leaves to
+# programs: a program that uses them as names keeps working in every 4.x.
+run = 0
+ask = 1
+http_request = 2
+package = 3
+module = 4
+from = 5
+trait = 6
+impl = 7
+interface = 8
+enum = 9
+struct = 10
+mut = 11
+where = 12
+with = 13
+extern = 14
+native = 15
+unsafe = 16
+target = 17
+permission = 18
+permissions = 19
+spawn = 20
+select = 21
+channel = 22
+task = 23
+yield = 24
+panic = 25
+defer = 26
+resource = 27
+using = 28
+public = 29
+private = 30
+export = 31
+macro = 32
+is = 33
+loop = 34
+until = 35
+case = 36
+when = 37
+default = 38
+pass = 39
+finally = 40
+self = 41
+this = 42
+new = 43
+delete = 44
+static = 45
+effect = 46
+parallel = 47
+actor = 48
+stream = 49
+send = 50
+receive = 51
+bench = 52
+profile = 53
+
+print(sum([
+  run ask http_request package module from trait impl
+  interface enum struct mut where with extern native
+  unsafe target permission permissions spawn select channel task
+  yield panic defer resource using public private export
+  macro is loop until case when default pass
+  finally self this new delete static effect parallel
+  actor stream send receive bench profile
+]))
+
+r = {
+  run: 1 ask: 1 http_request: 1 package: 1 module: 1 from: 1
+  trait: 1 impl: 1 interface: 1 enum: 1 struct: 1 mut: 1
+  where: 1 with: 1 extern: 1 native: 1 unsafe: 1 target: 1
+  permission: 1 permissions: 1 spawn: 1 select: 1 channel: 1 task: 1
+  yield: 1 panic: 1 defer: 1 resource: 1 using: 1 public: 1
+  private: 1 export: 1 macro: 1 is: 1 loop: 1 until: 1
+  case: 1 when: 1 default: 1 pass: 1 finally: 1 self: 1
+  this: 1 new: 1 delete: 1 static: 1 effect: 1 parallel: 1
+  actor: 1 stream: 1 send: 1 receive: 1 bench: 1 profile: 1
+}
+
+print(len(r) r.trait + r.package r.run)

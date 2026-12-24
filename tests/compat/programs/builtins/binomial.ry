@@ -1,0 +1,2 @@
+print([binomial(5 2)])
+print([binomial(52 5)])

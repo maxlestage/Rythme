@@ -1,0 +1,10 @@
+fn f()
+  inside = 1
+  inside
+end
+f() |> print
+do
+  local = 2
+  print(local)
+end
+print(local)

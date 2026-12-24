@@ -1,0 +1,2 @@
+start = time()
+print(type_of(start) time() >= start start > 1.7e9)

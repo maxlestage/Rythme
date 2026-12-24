@@ -1,0 +1,5 @@
+random_seed(1)
+x = random_normal(0 1)
+print(type_of(x))
+xs = 1..2000 |> map(fn(_) = random_normal(5 2))
+print(abs(stats(xs).mean - 5) < 0.3)

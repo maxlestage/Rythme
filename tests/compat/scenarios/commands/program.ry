@@ -1,0 +1,5 @@
+## A program for the commands.
+
+## Twice the number.
+fn double(x) = x * 2
+print(args() double(21))

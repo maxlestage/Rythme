@@ -1,0 +1,2 @@
+x = 5
+label = if x > 0 then "positive"

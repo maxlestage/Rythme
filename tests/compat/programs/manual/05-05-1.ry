@@ -1,0 +1,7 @@
+fn area(width height) = width * heigth
+fn main()
+  total = area(2)
+  print(totl)
+end
+fn x() = 1
+x = 2

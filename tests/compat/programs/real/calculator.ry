@@ -1,0 +1,83 @@
+## A small language of calculations: texts to tokens, tokens to a tree, a tree to a value.
+
+type Token = Number(value) | Sign(text) | Open | Close | Word(name)
+type Tree = Value(number) | Name(name) | Binary(sign left right) | Negative(tree)
+
+## Cuts "1 + 2*x" into tokens.
+fn tokens(text) = tokens_from(chars(text) [])
+
+fn tokens_from([] done) = Ok(done)
+fn tokens_from([" " ..rest] done) = tokens_from(rest done)
+fn tokens_from(["(" ..rest] done) = tokens_from(rest push(done Open))
+fn tokens_from([")" ..rest] done) = tokens_from(rest push(done Close))
+fn tokens_from([c ..rest] done) if contains("+-*/" c) = tokens_from(rest push(done Sign(c)))
+fn tokens_from([c ..] done) if not is_digit(c) and not is_letter(c) = Err("unexpected `{c}`")
+fn tokens_from(all_ done)
+  digits_ = take_while(all_ is_digit)
+  if is_empty(digits_) then
+    letters = take_while(all_ is_letter)
+    return tokens_from(drop(all_ len(letters)) push(done Word(join(letters ""))))
+  end
+  tokens_from(drop(all_ len(digits_)) push(done Number(int(join(digits_ "")))))
+end
+
+fn power("+") = 1
+fn power("-") = 1
+fn power(_) = 2
+
+## Reads an expression whose signs bind at least as much as `least`: `[tree rest]`.
+fn expression(ts least)
+  [left rest] = atom(ts)?
+  climb(left rest least)
+end
+
+fn climb(left [Sign(s) ..rest] least) if power(s) >= least
+  [right after] = expression(rest power(s) + 1)?
+  climb(Binary(s left right) after least)
+end
+fn climb(left rest _) = Ok([left rest])
+
+fn atom([Number(n) ..rest]) = Ok([Value(n) rest])
+fn atom([Word(name) ..rest]) = Ok([Name(name) rest])
+fn atom([Sign("-") ..rest])
+  [tree after] = atom(rest)?
+  Ok([Negative(tree) after])
+end
+fn atom([Open ..rest])
+  match expression(rest 1)?
+    [tree [Close ..after]] -> Ok([tree after])
+    _ -> Err("a bracket is never closed")
+  end
+end
+fn atom([]) = Err("something is missing at the end")
+fn atom(_) = Err("a number is expected")
+
+fn compute(Value(n) _) = Ok(n)
+fn compute(Name(name) names) = ok_or(get(names name) "unknown name `{name}`")
+fn compute(Negative(t) names) = Ok(-compute(t names)?)
+fn compute(Binary(sign left right) names)
+  a = compute(left names)?
+  b = compute(right names)?
+  match sign
+    "+" -> Ok(a + b)
+    "-" -> Ok(a - b)
+    "*" -> Ok(a * b)
+    "/" if b == 0 -> Err("division by zero")
+    _ -> Ok(a / b)
+  end
+end
+
+fn calculate(text names)
+  match expression(tokens(text)? 1)?
+    [tree []] -> compute(tree names)
+    _ -> Err("something is left at the end")
+  end
+end
+
+names = {x: 10 rate: 2.5}
+for line in ["1 + 2 * 3" "(1 + 2) * 3" "10 - 4 - 3" "-x + rate" "7 / 2" "1 / (x - 10)" "2 * (3" "2 +" "y" "1 $ 2" "1 2"] do
+  print("{pad_right(line 14)} = {calculate(line names)}")
+end
+
+test "priorities" = assert_eq(calculate("1 + 2 * 3" {}) Ok(7))
+test "errors are values" = is_err(calculate("2 +" {}))

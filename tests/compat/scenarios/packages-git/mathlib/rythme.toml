@@ -1,0 +1,6 @@
+name = "mathlib"
+version = "1.0.0"
+entry = "src/mathlib.ry"
+
+[dependencies]
+tools = { path = "vendored" }

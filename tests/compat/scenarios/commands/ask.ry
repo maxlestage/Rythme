@@ -1,0 +1,2 @@
+print("Hello, {input("Name? ")}")
+print(input_lines())

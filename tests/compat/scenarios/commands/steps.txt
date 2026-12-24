@@ -1,0 +1,93 @@
+# Ways to run code.
+out rythme program.ry one "two words" --flag
+out rythme run program.ry -- one
+out rythme program
+out rythme lancer program.ry
+out rythme -e "print(1 + 1)"
+out rythme eval "[1 2 3] |> map(fn(x) = x * x)"
+out rythme -e "print(args())" Ada 36
+out rythme run - < program.ry
+out rythme run --seed 7 seeded.ry
+out rythme run --seed 7 seeded.ry
+out rythme run other.txt
+json rythme run --format json program.ry
+json rythme run --format json stops.ry
+out rythme run --sandbox files.ry
+out rythme run files.ry
+rythme run exits.ry
+out rythme run ask.ry < answers.txt
+# The options of the messages.
+out rythme --lang fr -e "print(1 / 2)"
+out rythme --no-color -e "print(1)"
+rythme --lang ru -e "print(1)"
+# Wrong uses.
+rythme chek program.ry
+rythme run nowhere.ry
+rythme run folder
+rythme run
+rythme run not-text.ry
+rythme check
+rythme test --wrong
+rythme help nothing_like_this
+rythme explain E999
+# Codes, help, version.
+rythme explain E003
+rythme explain w002
+rythme help map
+rythme help
+rythme version
+rythme --version
+rythme help llms
+rythme completions bash
+rythme man
+# Check, one file, several, a folder.
+rythme check program.ry
+rythme check stops.ry program.ry folder
+json rythme check --format json folder
+rythme verifier program.ry
+# The formatter: a file, the standard input, a folder.
+rythme fmt --check messy
+rythme fmt messy/one.ry
+file messy/one.ry
+rythme fmt messy
+file messy/inside/two.ry
+file messy/broken.ry
+rythme fmt --check messy/one.ry messy/inside
+rythme fmt -  < unknown-names.ry
+# The fixes.
+rythme fix --dry-run habits.ry
+file habits.ry
+rythme fix habits.ry
+file habits.ry
+rythme fix habits.ry
+rythme fix --all habits.ry
+file habits.ry
+out rythme run habits.ry
+# Tests: a filter, a seed, a folder.
+json rythme test --format json tests
+json rythme test --format json --filter "SECOND" tests
+json rythme test --format json --filter "nothing" tests
+json rythme test --format json --seed 3 tests/first_test.ry
+rythme test program.ry
+rythme test tests/first_test.ry -- some words
+# The documentation.
+rythme doc --out doc.md program.ry
+file doc.md
+rythme doc --html --out doc.html tests program.ry
+rythme doc stops.ry nowhere.ry
+# Step by step, exercises.
+rythme steps program.ry "double(2)"
+rythme exercise list
+rythme exercise start 7
+rythme exercise start 7
+rythme exercise check 07-recursion.ry
+rythme exercise start nothing
+files
+# A file saved by an editor of Windows.
+windows lines.ry
+out rythme run lines.ry
+json rythme check --format json lines.ry
+rythme fmt --check lines.ry
+rythme fmt lines.ry
+file lines.ry
+rythme fmt --check lines.ry

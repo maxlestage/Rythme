@@ -1,0 +1,1 @@
+print([is_disjoint(set([1 2]) set([3]))])

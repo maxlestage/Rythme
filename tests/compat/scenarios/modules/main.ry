@@ -1,0 +1,13 @@
+use geometry
+use shapes/circle
+use shapes/circle as round_one
+use "My Tools.ry" as tools
+print(geometry.rectangle_area(2 3) geometry.square_area(4) geometry.origin 5 |> geometry.square_area)
+print(circle.area(1) round_one.area(2) tools.name)
+fn area(shape) = match shape
+  geometry.Rectangle(w h) -> w * h
+  geometry.Square(s) -> s * s
+end
+print(area(geometry.Square(5)) map([1 2] geometry.Square) [1 2] |> map(circle.area))
+test "area" = assert_eq(area(geometry.Rectangle(2 3)) 6)
+test "wrong" = assert_eq(circle.area(1) 4)

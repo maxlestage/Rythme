@@ -1,0 +1,16 @@
+# A package index in a folder: ranges of versions, checksums, the lock file.
+repo mathlib v1.0.0
+cd app
+rythme install
+rythme add mathlib
+file rythme.toml
+file rythme.lock
+out rythme run
+rythme install
+rythme search vectors
+rythme info mathlib
+rythme add mathlib@^2
+rythme add mathlab
+rythme add ../evil
+rythme update
+file rythme.lock

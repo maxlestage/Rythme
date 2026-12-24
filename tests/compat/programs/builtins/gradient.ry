@@ -1,0 +1,1 @@
+print([gradient(fn([x y]) = x * x + 3 * y [2 5])])

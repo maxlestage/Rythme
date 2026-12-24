@@ -1,0 +1,2 @@
+print([zeros(3)])
+print([zeros(2 2)])

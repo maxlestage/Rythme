@@ -1,0 +1,21 @@
+fn count_down(0 acc) = acc
+fn count_down(n acc) = count_down(n - 1 acc + 1)
+fn through_match(n) = match n
+  0 -> "match done"
+  _ -> through_match(n - 1)
+end
+fn through_if(n)
+  if n == 0 then
+    "if done"
+  else
+    do
+      through_if(n - 1)
+    end
+  end
+end
+fn through_and(n) = n == 0 or through_and(n - 1)
+fn through_pipe(n) = if n == 0 then "pipe done" else n - 1 |> through_pipe
+print(count_down(300000 0) through_match(300000) through_if(300000) through_and(300000) through_pipe(300000))
+fn depth(0) = 0
+fn depth(n) = 1 + depth(n - 1)
+print(depth(50000))

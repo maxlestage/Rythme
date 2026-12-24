@@ -1,0 +1,30 @@
+fn sign(n) = if n < 0 then "neg" else if n == 0 then "zero" else "pos"
+print(sign(-1) sign(0) sign(1))
+fn describe(n)
+  if n > 100 then
+    big = "big"
+    big + "!"
+  else if n > 10 then
+    "medium"
+  else
+    "small"
+  end
+end
+print(describe(500) describe(50) describe(5))
+stock = 3
+if stock < 5 then print("low")
+if stock > 5 then print("high") else print("not high")
+if stock == 3 then
+  print("three")
+end
+if not stock > 5 then print("not") else print("yes")
+best = 0
+if stock > best then best = stock
+if stock > 10 then best = 1 else best += 10
+print(best if true then () else 1)
+old = if stock > 1
+  then "without"
+  else "end"
+print(old)
+fn nothing(n) = if n > 0 then print("only an effect")
+print(nothing(0) nothing(1))

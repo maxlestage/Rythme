@@ -1,0 +1,8 @@
+fn age_group(age) = match age
+  0..18 -> "young"
+  18..64 -> "adult"
+  20..30 -> "twenties"
+  99..65 -> "senior"
+  _ -> "older"
+end
+print(age_group(18))

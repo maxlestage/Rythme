@@ -1,0 +1,5 @@
+name = input("Name? ")
+age = input() |> parse_int |> unwrap_or(0)
+print("Hello, {name}, {age + 1} next year")
+rest = unwrap(input_lines())
+print(len(rest) rest)

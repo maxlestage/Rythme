@@ -1,0 +1,5 @@
+type P = P(x y)
+type Q = Q(z)
+ps = [P(1 2) Q(3)]
+print(ps[0].x)
+print(ps[1].x)

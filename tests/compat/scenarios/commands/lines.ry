@@ -1,0 +1,5 @@
+# Two lines in a text.
+x = "two
+lines"
+print( x len(x) )
+print(1 / 0)

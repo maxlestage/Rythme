@@ -1,0 +1,8 @@
+type T = A | B(x) | C(x name)
+fn named(x) = x
+print("text" ["text" "q\"uote" "new\nline"] {t: "x" "two words": 1 type: 2} Some("x") Ok([]) Err({a: 1}))
+print(A B("x") C(1 [2]) [A B(1)] {} [] () [()] :sym [:sym])
+print(dict([["k" "v"] [1 [2]] [:s {a: 1}]]) set(["a" 1 :b]) dict() set())
+print(named print B fn(x) = x [named])
+print("{["a" 1.0]} {"a"} {:a} {None} {{a: "b"}}")
+print(inspect("a") inspect(["a"]) inspect(1.0) text("a") text(["a"]))

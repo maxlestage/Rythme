@@ -1,0 +1,446 @@
+# program rythme 4.0.2
+# system linux-x86_64
+function print 0 null
+function debug 1 1
+function text 1 2
+function input 0 1
+function input_lines 0 0
+function type_of 1 1
+function help 0 1
+function assert 1 2
+function assert_eq 2 2
+function fail 1 1
+function args 0 0
+function options 0 1
+function env 1 1
+function exit 0 1
+function time 0 0
+function random 0 2
+function random_seed 1 1
+function abs 1 1
+function min 1 null
+function max 1 null
+function sqrt 1 1
+function pow 2 2
+function floor 1 1
+function ceil 1 1
+function round 1 2
+function int 1 1
+function float 1 1
+function sin 1 1
+function cos 1 1
+function tan 1 1
+function asin 1 1
+function acos 1 1
+function atan 1 2
+function log 1 2
+function exp 1 1
+function is_even 1 1
+function is_odd 1 1
+function gcd 2 2
+function lcm 2 2
+function len 1 1
+function upper 1 1
+function lower 1 1
+function capitalize 1 1
+function trim 1 1
+function pad_left 2 3
+function pad_right 2 3
+function split 1 2
+function join 1 2
+function contains 2 2
+function starts_with 2 2
+function ends_with 2 2
+function replace 3 3
+function chars 1 1
+function lines 1 1
+function char_code 1 1
+function char 1 1
+function is_digit 1 1
+function is_letter 1 1
+function is_space 1 1
+function repeat 2 2
+function parse_int 1 1
+function parse_float 1 1
+function parse_json 1 1
+function to_json 1 2
+function trim_start 1 1
+function trim_end 1 1
+function words 1 1
+function equals_ignore_case 2 2
+function format_number 1 3
+function matches 2 2
+function find_first 2 2
+function find_all 2 2
+function captures 2 2
+function captures_all 2 2
+function named_captures 2 2
+function split_by 2 2
+function replace_all 3 3
+function csv_parse 1 2
+function csv_records 1 2
+function csv_format 1 2
+function map 2 2
+function filter 2 2
+function fold 3 3
+function scan 3 3
+function each 2 2
+function sum 1 2
+function product 1 1
+function first 1 2
+function last 1 2
+function get 2 2
+function push 2 2
+function set_at 3 3
+function insert_at 3 3
+function remove_at 2 2
+function reverse 1 1
+function sort 1 1
+function sort_by 2 2
+function unique 1 1
+function shuffle 1 1
+function slice 2 3
+function take 2 2
+function drop 2 2
+function take_while 2 2
+function drop_while 2 2
+function step_by 2 2
+function chunks 2 2
+function windows 2 2
+function zip 2 null
+function enumerate 1 1
+function any 2 2
+function all 2 2
+function find 2 2
+function count 1 2
+function reject 2 2
+function index_of 2 2
+function min_by 2 2
+function max_by 2 2
+function flatten 1 1
+function flat_map 2 2
+function partition 2 2
+function group_by 2 2
+function is_empty 1 1
+function keys 1 1
+function values 1 1
+function entries 1 1
+function from_entries 1 1
+function put 3 3
+function remove 2 2
+function map_values 2 2
+function dict 0 1
+function set 0 1
+function union 2 2
+function intersection 2 2
+function difference 2 2
+function is_subset 2 2
+function unwrap 1 1
+function unwrap_or 2 2
+function is_some 1 1
+function is_none 1 1
+function is_ok 1 1
+function is_err 1 1
+function and_then 2 2
+function ok_or 2 2
+function map_err 2 2
+function read_file 1 1
+function read 1 1
+function write_file 2 2
+function append_file 2 2
+function file_exists 1 1
+function file_info 1 1
+function list_folder 1 1
+function create_folder 1 1
+function delete_file 1 1
+function join_path 1 1
+function split_path 1 1
+function now 0 0
+function today 0 0
+function parse_date 1 2
+function format_date 1 2
+function is_date 1 1
+function add_days 2 2
+function add_seconds 2 2
+function days_between 2 2
+function seconds_between 2 2
+function day_of_week 1 1
+function days_in_month 2 2
+function is_leap_year 1 1
+function check_all 2 3
+function sample 1 2
+function ints 0 2
+function floats 0 2
+function texts 0 1
+function bools 0 0
+function lists_of 1 2
+function one_of 1 1
+function records_of 1 1
+function tanh 1 1
+function sigmoid 1 1
+function relu 1 1
+function dot 2 2
+function norm 1 1
+function vector_add 2 2
+function vector_sub 2 2
+function vector_mul 2 2
+function vector_scale 2 2
+function zip_with 3 3
+function matmul 2 2
+function transpose 1 1
+function zeros 1 2
+function ones 1 2
+function identity_matrix 1 1
+function shape 1 1
+function stats 1 1
+function variance 1 1
+function percentile 2 2
+function argmax 1 1
+function argmin 1 1
+function softmax 1 1
+function normalize 1 1
+function random_normal 2 2
+function random_choice_weighted 2 2
+function train_test_split 2 2
+function derivative 2 2
+function gradient 2 2
+function plot 1 2
+function histogram 1 2
+function http_get 1 2
+function http_post 2 3
+function await 1 1
+function await_all 1 1
+function inspect 1 1
+function print_error 0 null
+function constrain 3 3
+function divmod 2 2
+function binomial 2 2
+function digits 1 2
+function to_base 2 2
+function from_base 2 2
+function is_nan 1 1
+function is_finite 1 1
+function center 2 3
+function format 2 2
+function replace_first 3 3
+function occurrences 2 2
+function last_index_of 2 2
+function remove_prefix 2 2
+function remove_suffix 2 2
+function capitalize_words 1 1
+function snake_case 1 1
+function camel_case 1 1
+function kebab_case 1 1
+function swap_case 1 1
+function is_upper 1 1
+function is_lower 1 1
+function bytes 1 1
+function split_once 2 2
+function word_wrap 2 2
+function edit_distance 2 2
+function find_index 2 2
+function update_at 3 3
+function rotate_by 1 2
+function intersperse 2 2
+function interleave 2 2
+function tally 1 1
+function most_common 1 2
+function unique_by 2 2
+function sort_by_desc 2 2
+function chunk_by 2 2
+function split_at 2 2
+function combinations 2 2
+function permutations 1 2
+function cartesian_product 2 null
+function unzip 1 1
+function iterate 3 3
+function unfold 2 2
+function filter_map 2 2
+function dig 2 2
+function merge_with 3 3
+function invert 1 1
+function select_keys 2 2
+function reject_keys 2 2
+function map_keys 2 2
+function update 4 4
+function symmetric_difference 2 2
+function is_disjoint 2 2
+function unwrap_or_else 2 2
+function expect 2 2
+function all_ok 1 1
+function add_months 2 2
+function day_of_year 1 1
+function linspace 3 3
+function correlation 2 2
+function covariance 2 2
+function base64_encode 1 1
+function base64_decode 1 1
+function url_encode 1 1
+function url_decode 1 1
+function cbrt 1 1
+function hypot 2 2
+function sinh 1 1
+function cosh 1 1
+function asinh 1 1
+function acosh 1 1
+function atanh 1 1
+function find_last 2 2
+function find_last_index 2 2
+function sleep 1 1
+function uuid 0 0
+function sha256 1 1
+function parse_url 1 1
+function parse_query 1 1
+function format_query 1 1
+function serve 2 2
+function clear_screen 0 0
+function move_cursor 2 2
+function hide_cursor 0 0
+function show_cursor 0 0
+function style 2 2
+function terminal_size 0 0
+function read_key 0 0
+function read_key_timeout 1 1
+function draw_screen 1 1
+function play 4 4
+function app 4 4
+function rect 4 5
+function circle 3 4
+function line 4 5
+function polygon 1 2
+function text_at 3 5
+function render 3 3
+function pixel 3 3
+function save_png 2 2
+function label 1 1
+function button 2 2
+function text_field 2 3
+function checkbox 3 3
+function list_box 3 3
+function row 1 1
+function column 1 1
+keyword fn
+keyword async
+keyword await
+keyword if
+keyword then
+keyword else
+keyword unless
+keyword match
+keyword for
+keyword while
+keyword return
+keyword in
+keyword end
+keyword do
+keyword type
+keyword test
+keyword use
+keyword and
+keyword or
+keyword not
+keyword true
+keyword false
+code E001
+code E002
+code E003
+code E004
+code E005
+code E006
+code E007
+code E008
+code E009
+code E010
+code E011
+code E012
+code E013
+code E014
+code E015
+code E016
+code E017
+code E018
+code E019
+code E020
+code E021
+code E022
+code E023
+code E024
+code E025
+code E026
+code E027
+code E028
+code W001
+code W002
+code W003
+code W004
+code W005
+code W006
+code W007
+code W008
+code W009
+code W010
+code W011
+code W012
+code W013
+command run: exit 0
+command check: exit 0
+command test: exit 0
+command fmt: exit 0
+command doc: exit 0
+command new: exit 0
+command install: exit 2
+command search: exit 0
+command info: exit 0
+command add: exit 0
+command update: exit 0
+command publish: exit 0
+command yank: exit 0
+command login: exit 0
+command logout: exit 0
+command build: exit 0
+command exercise: exit 0
+command steps: exit 0
+command debug: exit 0
+command fix: exit 0
+command mcp: exit 0
+command lsp: exit 0
+command dap: exit 0
+command help: exit 0
+command explain: exit 0
+command learn: exit 0
+command version: exit 0
+command completions: exit 0
+command man: exit 0
+command upgrade: exit 0
+command repl: exit 0
+command lancer: exit 0
+command verifier: exit 0
+command vérifier: exit 0
+command tester: exit 0
+command format: exit 0
+command formater: exit 0
+command documenter: exit 0
+command nouveau: exit 0
+command installer: exit 2
+command chercher: exit 0
+command rechercher: exit 0
+command infos: exit 0
+command ajouter: exit 0
+command mettre-a-jour: exit 0
+command publier: exit 0
+command retirer: exit 0
+command construire: exit 0
+command exercises: exit 0
+command exercice: exit 0
+command exercices: exit 0
+command etapes: exit 0
+command étapes: exit 0
+command eval: exit 0
+command deboguer: exit 0
+command déboguer: exit 0
+command corriger: exit 0
+command aide: exit 0
+command expliquer: exit 0
+command apprendre: exit 0
+command tutorial: exit 0
+command tutoriel: exit 0

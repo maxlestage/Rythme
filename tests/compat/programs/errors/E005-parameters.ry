@@ -1,0 +1,4 @@
+fn area(side) = side * side
+fn shout(t) = upper(t) + "!"
+print(area("big"))
+print(shout(5))

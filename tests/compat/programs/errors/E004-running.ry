@@ -1,0 +1,4 @@
+fn min_of(x y) = min(x y)
+fs = [len min_of]
+print(fs[0]("a"))
+print(fs[1](1))

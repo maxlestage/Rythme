@@ -1,0 +1,2059 @@
+== examples/bibliotheque.ry
+-- run
+exit 0
+out| 4 livres, 1402 pages
+out| 1. DUNE (1965) : en rayon
+out| 2. FONDATION (1951) : en rayon
+out| 3. HYPÉRION (1989) : emprunté
+out| 4. LES ROBOTS (1950) : en rayon
+out| Places libres : 2
+out| Courts : Fondation, Les Robots
+out| Le plus ancien : Les Robots
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass bibliotheque.ry:40:1-40:28 deux livres d'Asimov
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # bibliotheque.ry
+text|
+text| ## Functions
+text|
+text| ### long?
+text|
+text| ~~~rythme
+text| fn long?(livre)
+text| ~~~
+text|
+text| Un livre est long au-delà de 400 pages.
+text|
+text| ### etat
+text|
+text| ~~~rythme
+text| fn etat(livre)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### livres
+text|
+text| ~~~rythme
+text| livres = …
+text| ~~~
+text|
+text| ### place
+text|
+text| ~~~rythme
+text| place = 6 - livres.len
+text| ~~~
+text|
+text| ### courts
+text|
+text| ~~~rythme
+text| courts = livres.reject(long?).map(fn(l) = l.titre)
+text| ~~~
+text|
+text| ### plus_ancien
+text|
+text| ~~~rythme
+text| plus_ancien = …
+text| ~~~
+text|
+text| ## Tests
+text|
+text| - deux livres d'Asimov
+== examples/bonjour.ry
+-- run
+exit 0
+out| Bonjour Ada, tu as 36 ans.
+out| Dans dix ans, tu auras 46 ans.
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/calendar.ry
+-- run
+exit 0
+out| 2024-02
+out| Mo Tu We Th Fr Sa Su
+out|           1  2  3  4
+out|  5  6  7  8  9 10 11
+out| 12 13 14 15 16 17 18
+out| 19 20 21 22 23 24 25
+out| 26 27 28 29
+out| 2024 is a leap year: true
+out|
+out| 2024-03-01T09:00:00  Friday
+out| 2024-02-29T18:30:00  Thursday
+out| 2024-12-25  Wednesday
+out| skipped: "not a date" is not a date written as ISO 8601: write it like "2024-02-29" or "2024-02-29T13:05:00"
+out| From 2024-02-29 to Christmas: 300 days
+out| One year later: 2025-02-28
+out| 90 minutes after 23:00: 2024-03-01T00:30:00
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # calendar.ry
+text|
+text| ## Functions
+text|
+text| ### page
+text|
+text| ~~~rythme
+text| fn page(year month)
+text| ~~~
+text|
+text| The page of a month, as lines of text: weeks start on Monday.
+text|
+text| ### show
+text|
+text| ~~~rythme
+text| fn show(text)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### names
+text|
+text| ~~~rythme
+text| names = ["Monday" "Tuesday" "Wednesday" "Thursday" "Friday" "Saturday" "Sunday"]
+text| ~~~
+text|
+text| ### events
+text|
+text| ~~~rythme
+text| events = ["2024-03-01T09:00" "2024-02-29T18:30" "2024-12-25" "not a date"]
+text| ~~~
+text|
+text| ### start
+text|
+text| ~~~rythme
+text| start = {year: 2024 month: 2 day: 29}
+text| ~~~
+== examples/cipher.ry
+-- run
+exit 0
+out| Khoor, Zruog!
+out| Hello, World!
+out| Aczrclxd xfde mp hcteepy qzc apzawp ez cplo, lyo zywj tyntopyelwwj qzc xlnstypd ez pipnfep.
+out| The key is probably 11: Programs must be written for people to read, and only incidentally for machines to execute.
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # cipher.ry
+text|
+text| ## Functions
+text|
+text| ### rotate
+text|
+text| ~~~rythme
+text| fn rotate(c first key)
+text| ~~~
+text|
+text| Moves a letter [`key`](#key) places, from the letter [`first`](#first) ("a" or "A").
+text|
+text| ### shift
+text|
+text| ~~~rythme
+text| fn shift(c key)
+text| ~~~
+text|
+text| ### encrypt
+text|
+text| ~~~rythme
+text| fn encrypt(message key)
+text| ~~~
+text|
+text| ### decrypt
+text|
+text| ~~~rythme
+text| fn decrypt(message key)
+text| ~~~
+text|
+text| ### guess_key
+text|
+text| ~~~rythme
+text| fn guess_key(message)
+text| ~~~
+text|
+text| In English, the most frequent letter is almost always "e".
+text|
+text| ## Values
+text|
+text| ### secret
+text|
+text| ~~~rythme
+text| secret = encrypt("Hello, World!" 3)
+text| ~~~
+text|
+text| ### quote
+text|
+text| ~~~rythme
+text| quote = …
+text| ~~~
+text|
+text| ### hidden
+text|
+text| ~~~rythme
+text| hidden = encrypt(quote 11)
+text| ~~~
+text|
+text| ### key
+text|
+text| ~~~rythme
+text| key = guess_key(hidden)
+text| ~~~
+== examples/fibonacci.ry
+-- run
+exit 0
+out| 6765
+out| 2880067194370816120
+out| [0 1 1 2 3 5 8 13 21 34 55]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # fibonacci.ry
+text|
+text| ## Functions
+text|
+text| ### fib
+text|
+text| ~~~rythme
+text| fn fib(0)
+text| fn fib(1)
+text| fn fib(n)
+text| ~~~
+text|
+text| The definition, one case per line. Simple, but slow for big n.
+text|
+text| ### fast_fib
+text|
+text| ~~~rythme
+text| fn fast_fib(n)
+text| ~~~
+text|
+text| Fast version: the recursive call is the last thing done (tail call),
+text| so it can go as deep as needed.
+text|
+text| ### step
+text|
+text| ~~~rythme
+text| fn step(0 a _)
+text| fn step(n a b)
+text| ~~~
+== examples/fizzbuzz.ry
+-- run
+exit 0
+out| 1
+out| 2
+out| Fizz
+out| 4
+out| Buzz
+out| Fizz
+out| 7
+out| 8
+out| Fizz
+out| Buzz
+out| 11
+out| Fizz
+out| 13
+out| 14
+out| FizzBuzz
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/genetic.ry
+-- run
+exit 0
+out| generation   0: PYUBPCTETCMB
+out| generation  10: HPLCO IYT MB
+out| generation  20: HPLCO IYTQME
+out| generation  30: HPLBO RYTSME
+out| generation  40: HELLO RYTRME
+out| "HELLO RYTHME" after 41 generations, among 150,094,635,296,999,121 possible texts.
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # genetic.ry
+text|
+text| ## Functions
+text|
+text| ### fitness
+text|
+text| ~~~rythme
+text| fn fitness(candidate)
+text| ~~~
+text|
+text| How many letters are right: what the selection rewards.
+text|
+text| ### random_text
+text|
+text| ~~~rythme
+text| fn random_text()
+text| ~~~
+text|
+text| ### child
+text|
+text| ~~~rythme
+text| fn child(mother father)
+text| ~~~
+text|
+text| Each letter from one parent or the other; 1 time in 30, a random letter.
+text|
+text| ### next_generation
+text|
+text| ~~~rythme
+text| fn next_generation(population)
+text| ~~~
+text|
+text| Parents are drawn with a chance that grows with the square of their
+text| fitness (plus 1, so that everyone has one); the best text stays as it is.
+text|
+text| ### evolve
+text|
+text| ~~~rythme
+text| fn evolve(population generation)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### target
+text|
+text| ~~~rythme
+text| target = "HELLO RYTHME"
+text| ~~~
+text|
+text| ### letters
+text|
+text| ~~~rythme
+text| letters = chars("ABCDEFGHIJKLMNOPQRSTUVWXYZ ")
+text| ~~~
+text|
+text| ### size
+text|
+text| ~~~rythme
+text| size = 30
+text| ~~~
+text|
+text| ### found
+text|
+text| ~~~rythme
+text| found = evolve(map(1..size fn(_) = random_text()) 0)
+text| ~~~
+== examples/grades.ry
+-- run
+exit 0
+out| Ada     17.75
+out| Alan    17.50
+out| Grace   17.25
+out| Best: Ada; comments: ["curious; asks why" "says \"it's a bug\""]
+out| name,average
+out| Ada,17.75
+out| Alan,17.5
+out| Grace,17.25
+out| Oral exams, in this order: Grace, Alan, Ada
+out| Err("line 2: 3 field(s), but the header has 2 column(s)")
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/hello.ry
+-- run
+exit 0
+out| Hello, World!
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/kmeans.ry
+-- run
+exit 0
+out| Stable after 3 rounds:
+out|   center (1.99, 1.89): 20 points
+out|   center (4.84, 7.93): 20 points
+out|   center (8.12, 2.78): 20 points
+out|
+out|  9.04 ┤                ••        •••
+out|       │                • •   •   • •
+out|       │                 •    •     • •   •
+out|       │
+out|       │
+out|   4.3 ┤                                    •
+out|       │•         •                              •••    ••
+out|       │ •  •• •••   • •                •      • •  ••••
+out|       │ • • •• •                            •
+out|       │  •
+out| -0.44 ┤     •
+out|       └──────────────────────────────────────────────────
+out|        0.98                                          9.17
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # kmeans.ry
+text|
+text| ## Functions
+text|
+text| ### distance
+text|
+text| ~~~rythme
+text| fn distance(a b)
+text| ~~~
+text|
+text| ### nearest
+text|
+text| ~~~rythme
+text| fn nearest(centers point)
+text| ~~~
+text|
+text| The position of the center nearest to the point.
+text|
+text| ### middle
+text|
+text| ~~~rythme
+text| fn middle(group)
+text| ~~~
+text|
+text| The middle of some points: the mean of each coordinate.
+text|
+text| ### groups
+text|
+text| ~~~rythme
+text| fn groups(centers)
+text| ~~~
+text|
+text| The points nearest to each center.
+text|
+text| ### move
+text|
+text| ~~~rythme
+text| fn move(centers)
+text| ~~~
+text|
+text| Each center moves to the middle of its points (or stays, if it has none).
+text|
+text| ### k_means
+text|
+text| ~~~rythme
+text| fn k_means(centers round)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### clouds
+text|
+text| ~~~rythme
+text| clouds = [[2 2] [8 3] [5 8]]
+text| ~~~
+text|
+text| ### points
+text|
+text| ~~~rythme
+text| points = …
+text| ~~~
+text|
+text| ### found
+text|
+text| ~~~rythme
+text| found = k_means(take(points 3) 1)
+text| ~~~
+== examples/knn.ry
+-- run
+exit 0
+out| On 5 unseen fruits: 5 right
+out| 155 g, 7.1 cm: apple
+out| 205 g, 8.6 cm: orange
+out| 72 g, 5.1 cm: lemon
+out| 120 g, 6.5 cm: apple
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # knn.ry
+text|
+text| ## Functions
+text|
+text| ### scaled
+text|
+text| ~~~rythme
+text| fn scaled(features)
+text| ~~~
+text|
+text| ### classify
+text|
+text| ~~~rythme
+text| fn classify(known features k)
+text| ~~~
+text|
+text| The name most of the k nearest examples have.
+text|
+text| ## Values
+text|
+text| ### fruits
+text|
+text| ~~~rythme
+text| fruits = …
+text| ~~~
+text|
+text| ### columns
+text|
+text| ~~~rythme
+text| columns = transpose(map(fruits fn([w d _]) = [w d]))
+text| ~~~
+text|
+text| ### lows
+text|
+text| ~~~rythme
+text| lows = map(columns fn(c) = min(c))
+text| ~~~
+text|
+text| ### highs
+text|
+text| ~~~rythme
+text| highs = map(columns fn(c) = max(c))
+text| ~~~
+text|
+text| ### examples
+text|
+text| ~~~rythme
+text| examples = map(fruits fn([w d name]) = {features: scaled([w d]) name})
+text| ~~~
+text|
+text| ### parts
+text|
+text| ~~~rythme
+text| parts = train_test_split(examples 0.67)
+text| ~~~
+text|
+text| ### right
+text|
+text| ~~~rythme
+text| right = count(parts.test fn(e) = classify(parts.train e.features 3) == e.name)
+text| ~~~
+text|
+text| ### for_sale
+text|
+text| ~~~rythme
+text| for_sale = [[155 7.1] [205 8.6] [72 5.1] [120 6.5]]
+text| ~~~
+== examples/library.ry
+-- run
+exit 0
+out| 5 books, 1673 pages
+out| 1. + DUNE (1965): on the shelf
+out| 2. - NEUROMANCER (1984): borrowed
+out| 3. + FOUNDATION (1951): on the shelf
+out| 4. - HYPERION (1989): lost
+out| 5. - I, ROBOT (1950): borrowed
+out| On the shelf: Dune, Foundation
+out| Short books: 3
+out| The two oldest: ["I, Robot" "Foundation"]
+out| Asimov wrote 2 of them
+out| Average: 334 pages
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # library.ry
+text|
+text| ## Functions
+text|
+text| ### available?
+text|
+text| ~~~rythme
+text| fn available?(book)
+text| ~~~
+text|
+text| Is the book on the shelf?
+text|
+text| ### long?
+text|
+text| ~~~rythme
+text| fn long?(book)
+text| ~~~
+text|
+text| A long book has more than 400 pages.
+text|
+text| ### label
+text|
+text| ~~~rythme
+text| fn label(status)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### books
+text|
+text| ~~~rythme
+text| books = …
+text| ~~~
+text|
+text| ### on_shelf
+text|
+text| ~~~rythme
+text| on_shelf = …
+text| ~~~
+text|
+text| ### short
+text|
+text| ~~~rythme
+text| short = books |> reject(long?) |> count
+text| ~~~
+text|
+text| ### oldest
+text|
+text| ~~~rythme
+text| oldest = books |> sort_by(fn(b) = b.year) |> first(2) |> map(fn(b) = b.title)
+text| ~~~
+text|
+text| ### prolific
+text|
+text| ~~~rythme
+text| prolific = …
+text| ~~~
+text|
+text| ### total
+text|
+text| ~~~rythme
+text| total = books |> fold(0 fn(sum b) = sum + b.pages)
+text| ~~~
+== examples/linear_regression.ry
+-- run
+exit 0
+out| grade ≈ 1.54 × hours + 4.84
+out| error: 150.63 at the start, 0.181 at the end
+out| After 9 hours of study: 18.7 / 20
+out|
+out| The error after each of the first 100 steps:
+out| 108 ┤•
+out|     │
+out|     │
+out|     │•
+out|     │
+out|  54 ┤ •
+out|     │ •
+out|     │  •
+out|     │  •
+out|     │   •••
+out|   0 ┤     •••••••••••••••••••••••••••••••••••••••••••••
+out|     └──────────────────────────────────────────────────
+out|      0                                               99
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # linear_regression.ry
+text|
+text| ## Functions
+text|
+text| ### loss
+text|
+text| ~~~rythme
+text| fn loss(line)
+text| ~~~
+text|
+text| The mean squared error of the line [w, b] on the points.
+text|
+text| ### step
+text|
+text| ~~~rythme
+text| fn step(params _)
+text| ~~~
+text|
+text| One step down the slope: the gradient says where the error grows.
+text|
+text| ## Values
+text|
+text| ### hours
+text|
+text| ~~~rythme
+text| hours = [1 2 3 4 5 6 7 8]
+text| ~~~
+text|
+text| ### grades
+text|
+text| ~~~rythme
+text| grades = [6.5 8.0 9.0 11.5 12.0 14.5 15.0 17.5]
+text| ~~~
+text|
+text| ### learning
+text|
+text| ~~~rythme
+text| learning = scan(1..500 [0 0] step)
+text| ~~~
+== examples/logs.ry
+-- run
+exit 0
+out| 2 errors out of 5 requests:
+out|   08:13 401 /login
+out|   08:15 404 /missing
+out| Bytes sent: 74,464,728 (71,0 Mio)
+out| Pages: ["/index.html"]
+out| ["a***@example.org" "a***@example.org"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # logs.ry
+text|
+text| ## Functions
+text|
+text| ### fields
+text|
+text| ~~~rythme
+text| fn fields(line)
+text| ~~~
+text|
+text| The fields of a line of the log, if it has the shape of one.
+text|
+text| ## Values
+text|
+text| ### server_log
+text|
+text| ~~~rythme
+text| server_log = …
+text| ~~~
+text|
+text| ### line_shape
+text|
+text| ~~~rythme
+text| line_shape = …
+text| ~~~
+text|
+text| ### requests
+text|
+text| ~~~rythme
+text| requests = lines(server_log) |> map(fields) |> filter(is_some) |> map(unwrap)
+text| ~~~
+text|
+text| ### errors
+text|
+text| ~~~rythme
+text| errors = filter(requests fn(r) = matches(r.status "[45]\\d\\d"))
+text| ~~~
+text|
+text| ### total
+text|
+text| ~~~rythme
+text| total = requests |> map(fn(r) = int(r.bytes)) |> sum
+text| ~~~
+text|
+text| ### pages
+text|
+text| ~~~rythme
+text| pages = find_all(server_log "/\\w+[.]html")
+text| ~~~
+text|
+text| ### hidden
+text|
+text| ~~~rythme
+text| hidden = replace_all(server_log "(\\w)\\w*@" "$1***@")
+text| ~~~
+== examples/loops.ry
+-- run
+exit 0
+out| 1 × 1 = 1
+out| 2 × 2 = 4
+out| 3 × 3 = 9
+out| 1. bread
+out| 2. cheese
+out| 3. apples
+out| Ada    1815
+out| Grace  1906
+out| Alan   1912
+out| apples: 12
+out| pears: sold out
+out| plums: 7
+out|   1  2  3  4  5
+out|   2  4  6  8 10
+out|   3  6  9 12 15
+out| 17 letters, the longest word is cheese
+out| 27 reaches 1 in 111 steps
+out| Some("pears")
+out| [1 4 9 16 25]
+out| [{name: "Ada" century: 19} {name: "Alan" century: 20} {name: "Grace" century: 20}]
+out| [[1 -2] [3 4]] [-1 -2]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/markov.ry
+-- run
+exit 0
+out| After "the": {cat: 2 mat: 2 dog: 3 log: 1}
+out| the cat sat on the cat sat on the mat .
+out| the dog sat on a log .
+out| the cat saw the mat .
+out| the mat .
+out| the log .
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # markov.ry
+text|
+text| ## Functions
+text|
+text| ### next_word
+text|
+text| ~~~rythme
+text| fn next_word(word)
+text| ~~~
+text|
+text| A next word, drawn with the chances the text gives it.
+text|
+text| ### sentence
+text|
+text| ~~~rythme
+text| fn sentence(word n)
+text| ~~~
+text|
+text| Words from `word` until the end of a sentence (or `n` more words).
+text|
+text| ## Values
+text|
+text| ### story
+text|
+text| ~~~rythme
+text| story = …
+text| ~~~
+text|
+text| ### tokens
+text|
+text| ~~~rythme
+text| tokens = split(story)
+text| ~~~
+text|
+text| ### followers
+text|
+text| ~~~rythme
+text| followers = …
+text| ~~~
+text|
+text| For each word, the words that came right after it, and how many times.
+== examples/modules/geometry.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # geometry.ry
+text|
+text| ## Types
+text|
+text| ### Shape
+text|
+text| ~~~rythme
+text| type Shape = Rectangle(width height) | Square(side)
+text| ~~~
+text|
+text| A shape, measured by [`area`](#area).
+text|
+text| ## Functions
+text|
+text| ### rectangle_area
+text|
+text| ~~~rythme
+text| fn rectangle_area(width height)
+text| ~~~
+text|
+text| Area of a rectangle.
+text|
+text| ### distance
+text|
+text| ~~~rythme
+text| fn distance(a b)
+text| ~~~
+text|
+text| Distance between two points {x, y}.
+text|
+text| ### area
+text|
+text| ~~~rythme
+text| fn area(shape)
+text| ~~~
+text|
+text| Area of a shape.
+text|
+text| ## Values
+text|
+text| ### origin
+text|
+text| ~~~rythme
+text| origin = {x: 0 y: 0}
+text| ~~~
+== examples/modules/main.ry
+-- run
+exit 0
+out| 12
+out| 5.0
+out| 25
+out| 3.14
+out| a rectangle of 2 by 3
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/modules/shapes/circle.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # shapes/circle.ry
+text|
+text| ## Functions
+text|
+text| ### perimeter
+text|
+text| ~~~rythme
+text| fn perimeter(radius)
+text| ~~~
+text|
+text| Perimeter of a circle.
+text|
+text| ### area
+text|
+text| ~~~rythme
+text| fn area(radius)
+text| ~~~
+text|
+text| Area of a circle.
+== examples/naive_bayes.ry
+-- run
+exit 0
+out| free money                   → spam (94 %)
+out| meeting with the team today  → ham (99 %)
+out| win a prize                  → spam (94 %)
+out| send me the money            → ham (77 %)
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # naive_bayes.ry
+text|
+text| ## Functions
+text|
+text| ### counts
+text|
+text| ~~~rythme
+text| fn counts(kind)
+text| ~~~
+text|
+text| How many times each word comes in the messages of a kind.
+text|
+text| ### log_chance
+text|
+text| ~~~rythme
+text| fn log_chance(m word)
+text| ~~~
+text|
+text| The logarithm of the chance of a word in a kind. Adding 1 to every count
+text| (Laplace smoothing) gives a small chance to words never seen.
+text|
+text| ### scores
+text|
+text| ~~~rythme
+text| fn scores(text)
+text| ~~~
+text|
+text| The score of a message for each kind: the logarithms are added, which is
+text| multiplying the chances without numbers too small for a Float.
+text|
+text| ### verdict
+text|
+text| ~~~rythme
+text| fn verdict(text)
+text| ~~~
+text|
+text| The most likely kind of a message, and its chance.
+text|
+text| ## Values
+text|
+text| ### messages
+text|
+text| ~~~rythme
+text| messages = …
+text| ~~~
+text|
+text| ### kinds
+text|
+text| ~~~rythme
+text| kinds = ["spam" "ham"]
+text| ~~~
+text|
+text| ### vocabulary
+text|
+text| ~~~rythme
+text| vocabulary = messages |> flat_map(fn([_ text]) = words(text)) |> unique
+text| ~~~
+text|
+text| ### model
+text|
+text| ~~~rythme
+text| model = …
+text| ~~~
+text|
+text| For each kind: the counts of its words, and how many words it has in all.
+== examples/pathfinding.ry
+-- run
+exit 0
+out| The shortest path takes 11 steps:
+out| S o o # . . . .
+out| . # o # . # # .
+out| . # o o o # . .
+out| . # # # o # . #
+out| . . . # o o o G
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # pathfinding.ry
+text|
+text| ## Functions
+text|
+text| ### at
+text|
+text| ~~~rythme
+text| fn at(p)
+text| ~~~
+text|
+text| What is on the square p = [row, column].
+text|
+text| ### find_square
+text|
+text| ~~~rythme
+text| fn find_square(mark)
+text| ~~~
+text|
+text| ### neighbours
+text|
+text| ~~~rythme
+text| fn neighbours(p)
+text| ~~~
+text|
+text| The squares next to p (up, down, left, right) that are not walls.
+text|
+text| ### search
+text|
+text| ~~~rythme
+text| fn search([] _ _)
+text| fn search([p ..rest] came_from goal)
+text| ~~~
+text|
+text| Breadth first: `queue` holds the squares to visit, in order; `came_from`
+text| says from where each square seen was reached.
+text|
+text| ### visit
+text|
+text| ~~~rythme
+text| fn visit(new p rest came_from goal)
+text| ~~~
+text|
+text| The squares never seen go at the end of the queue.
+text|
+text| ### path_to
+text|
+text| ~~~rythme
+text| fn path_to(came_from p)
+text| ~~~
+text|
+text| The path from the start to p, by following `came_from` back.
+text|
+text| ### draw
+text|
+text| ~~~rythme
+text| fn draw(path)
+text| ~~~
+text|
+text| The maze, with the path drawn as o.
+text|
+text| ## Values
+text|
+text| ### maze
+text|
+text| ~~~rythme
+text| maze = …
+text| ~~~
+text|
+text| ### grid
+text|
+text| ~~~rythme
+text| grid = map(maze fn(row) = split(row))
+text| ~~~
+text|
+text| ### height
+text|
+text| ~~~rythme
+text| height = len(grid)
+text| ~~~
+text|
+text| ### width
+text|
+text| ~~~rythme
+text| width = len(grid[0])
+text| ~~~
+text|
+text| ### start
+text|
+text| ~~~rythme
+text| start = find_square("S")
+text| ~~~
+text|
+text| ### goal
+text|
+text| ~~~rythme
+text| goal = find_square("G")
+text| ~~~
+== examples/perceptron.ry
+-- run
+exit 0
+out| Learned in 3 rounds: weights [-0.25 0.18 0.0]
+out| New points: [1 3] → 1, [3 1] → 0
+out| + + + + + + · · ·
+out| + + + + + · · · ·
+out| + + + · · · · · ·
+out| + + · · · · · · ·
+out| · · · · · · · · ·
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # perceptron.ry
+text|
+text| ## Functions
+text|
+text| ### predict
+text|
+text| ~~~rythme
+text| fn predict(weights point)
+text| ~~~
+text|
+text| 1 if the weighted sum of the inputs (and of 1, for the bias) is positive.
+text|
+text| ### learn
+text|
+text| ~~~rythme
+text| fn learn(weights [point answer])
+text| ~~~
+text|
+text| The perceptron rule: no change when right, a step towards the point when wrong.
+text|
+text| ### mistakes
+text|
+text| ~~~rythme
+text| fn mistakes(weights)
+text| ~~~
+text|
+text| ### train
+text|
+text| ~~~rythme
+text| fn train(weights round)
+text| ~~~
+text|
+text| Rounds over all the examples, until a round without a mistake.
+text|
+text| ### mark
+text|
+text| ~~~rythme
+text| fn mark(x y)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### examples
+text|
+text| ~~~rythme
+text| examples = …
+text| ~~~
+text|
+text| ### result
+text|
+text| ~~~rythme
+text| result = train([0 0 0] 0)
+text| ~~~
+text|
+text| ### grid
+text|
+text| ~~~rythme
+text| grid = …
+text| ~~~
+== examples/primes.ry
+-- run
+exit 0
+out| [2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97]
+out| 25 primes below 100, their sum is 1060
+out| [2 3 5 7 11 13 17 19 23 29]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/quicksort.ry
+-- run
+exit 0
+out| [4 4 8 15 16 23 33 42]
+out| ["apple" "fig" "pear"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/report.ry
+-- run
+exit 0
+out| ============= Sales =============
+out| item     | city   |        amount
+out| tea      | Lyon   |         12.50
+out| coffee   | Paris  |         30.00
+out| tea      | Paris  |          7.25
+out| cocoa    | Lyon   |         18.00
+out| coffee   | Lille  |      1,250.50
+out| total    |        |      1,318.25
+out|
+out| Most sold: [["tea" 2] ["coffee" 2]]
+out| Sales by city: dict("Lille" => 1 "Lyon" => 2 "Paris" => 2)
+out| Best sale: coffee in Lille
+out| Share of coffee: 97.1%
+out| Next report: Thursday 29 February 2024
+out|
+out| Every function used here is pure:
+out| it gives a new value and changes
+out| nothing, so the report can be
+out| tested like the rest of the
+out| program.
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # report.ry
+text|
+text| ## Functions
+text|
+text| ### row
+text|
+text| ~~~rythme
+text| fn row(cells)
+text| ~~~
+text|
+text| One line of the table: each cell written with its format spec.
+text|
+text| ## Values
+text|
+text| ### sales
+text|
+text| ~~~rythme
+text| sales = …
+text| ~~~
+text|
+text| ### total
+text|
+text| ~~~rythme
+text| total = sum(sales fn(s) = s.amount)
+text| ~~~
+text|
+text| ### best
+text|
+text| ~~~rythme
+text| best = …
+text| ~~~
+text|
+text| ### closed
+text|
+text| ~~~rythme
+text| closed = {year: 2024 month: 1 day: 31}
+text| ~~~
+== examples/results.ry
+-- run
+exit 0
+out| ok: 2.5
+out| error: cannot divide 10.0 by zero
+out| error: "ten" is not a number
+out| Some(19)
+out| 0
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # results.ry
+text|
+text| ## Functions
+text|
+text| ### safe_divide
+text|
+text| ~~~rythme
+text| fn safe_divide(a b)
+text| ~~~
+text|
+text| ### divide_texts
+text|
+text| ~~~rythme
+text| fn divide_texts(a b)
+text| ~~~
+text|
+text| Reads two numbers from texts and divides them.
+text| Any error stops here and is passed on to the caller with `?`.
+text|
+text| ### show
+text|
+text| ~~~rythme
+text| fn show(result)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### scores
+text|
+text| ~~~rythme
+text| scores = {ada: 19 alan: 17}
+text| ~~~
+== examples/sales.ry
+-- run
+exit 0
+out| Month        Amount     Total
+out| January     1200.00   1200.00
+out| February     950.50   2150.50
+out| March       1430.25   3580.75
+out| April       1610.00   5190.75
+out| May         1385.75   6576.50
+out| June        1720.40   8296.90
+out| Best month: June, 1720.40
+out| Better than the month before: March, April, June
+out| {
+out|   "year": 2026,
+out|   "quarters": [
+out|     3580.75,
+out|     4716.15
+out|   ],
+out|   "best": "June"
+out| }
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/server.ry
+-- run
+exit 0
+out| GET / -> 200
+out|   <!doctype html>
+out|   <title>Hello</title>
+out|   <h1>Hello</h1>
+out|   <p><a href="/hello?name=Ada">/hello?name=Ada</a> or <a href="/words?text=to+be+or+not+to+be">/words</a></p>
+out| GET /hello?name=Ada -> 200
+out|   Hello, Ada!
+out| GET /words?text=to%20be%20or%20not%20to%20be -> 200
+out|   {"be": 2, "not": 1, "or": 1, "to": 2}
+out| POST /echo -> 200
+out|   ping
+out| GET /nowhere -> 404
+out|   Nothing at /nowhere
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # server.ry
+text|
+text| ## Functions
+text|
+text| ### page
+text|
+text| ~~~rythme
+text| fn page(title body)
+text| ~~~
+text|
+text| ### answer
+text|
+text| ~~~rythme
+text| fn answer(request)
+text| ~~~
+text|
+text| The answer to a request {method path query headers body}: a text, or a
+text| record {status headers body}.
+text|
+text| ### request
+text|
+text| ~~~rythme
+text| fn request(method path query body)
+text| ~~~
+text|
+text| A request as the server gives it, for the demonstration.
+text|
+text| ### status
+text|
+text| ~~~rythme
+text| fn status(response)
+text| ~~~
+text|
+text| ### body
+text|
+text| ~~~rythme
+text| fn body(response)
+text| ~~~
+text|
+text| ### show
+text|
+text| ~~~rythme
+text| fn show(r)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### home
+text|
+text| ~~~rythme
+text| home = …
+text| ~~~
+== examples/shapes.ry
+-- run
+exit 0
+out| circle: 3.14
+out| rectangle: 6.0
+out| square: 16.0
+out| triangle: 6.0
+out| total area: 31.14
+out| biggest: square
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/snake.ry
+-- run
+exit 0
+out| Snake needs a terminal: run it in one, with rythme examples/snake.ry
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # snake.ry
+text|
+text| ## Functions
+text|
+text| ### moved
+text|
+text| ~~~rythme
+text| fn moved(p direction)
+text| ~~~
+text|
+text| A square of the board is [row column].
+text|
+text| ### opposite
+text|
+text| ~~~rythme
+text| fn opposite(:up)
+text| fn opposite(:down)
+text| fn opposite(:left)
+text| fn opposite(:right)
+text| ~~~
+text|
+text| ### direction_of
+text|
+text| ~~~rythme
+text| fn direction_of(key)
+text| ~~~
+text|
+text| The direction a key asks for, if it asks for one.
+text|
+text| ### free_square
+text|
+text| ~~~rythme
+text| fn free_square(snake)
+text| ~~~
+text|
+text| A square where there is no snake, for the next fruit.
+text|
+text| ### start
+text|
+text| ~~~rythme
+text| fn start()
+text| ~~~
+text|
+text| ### inside
+text|
+text| ~~~rythme
+text| fn inside(p)
+text| ~~~
+text|
+text| ### step
+text|
+text| ~~~rythme
+text| fn step(game key)
+text| ~~~
+text|
+text| The game one step later: the snake turns if the key asks it (never back
+text| on itself), moves, and eats the fruit if it is there.
+text|
+text| ### square
+text|
+text| ~~~rythme
+text| fn square(game p)
+text| ~~~
+text|
+text| ### frame
+text|
+text| ~~~rythme
+text| fn frame(game)
+text| ~~~
+text|
+text| The frame: the board in its walls, and the score.
+text|
+text| ### delay
+text|
+text| ~~~rythme
+text| fn delay(game)
+text| ~~~
+text|
+text| Faster as the snake grows.
+text|
+text| ### play
+text|
+text| ~~~rythme
+text| fn play(game)
+text| ~~~
+text|
+text| ### turn
+text|
+text| ~~~rythme
+text| fn turn(game)
+text| ~~~
+text|
+text| One turn: draw the game, then wait a little for a key.
+text|
+text| ### game_on_screen
+text|
+text| ~~~rythme
+text| fn game_on_screen()
+text| ~~~
+text|
+text| ### main
+text|
+text| ~~~rythme
+text| fn main(size)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### width
+text|
+text| ~~~rythme
+text| width = 24
+text| ~~~
+text|
+text| ### height
+text|
+text| ~~~rythme
+text| height = 12
+text| ~~~
+== examples/students.ry
+-- run
+exit 0
+out| Grace: 19.0 (excellent)
+out| Ada: 18.0 (excellent)
+out| Alan: 15.0 (very good)
+out| Edsger: 13.3 (good)
+out| Best student: Grace
+out| Group A: 18.5
+out| Group B: 14.17
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/testing.ry
+-- run
+exit 0
+out| 42
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass testing.ry:8:1-8:24 double of 2 is 4
+pass testing.ry:10:1-10:29 double keeps the sign
+pass testing.ry:15:1-15:29 clamp stays in bounds
+-- fmt
+exit 0
+same
+== examples/tictactoe.ry
+-- run
+exit 0
+out| X O .   X O .   X O O   X O O
+out| . X .   X X .   X X .   X X X
+out| . . O   . . O   . . O   . . O
+out|
+out| X wins.
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # tictactoe.ry
+text|
+text| ## Functions
+text|
+text| ### winner
+text|
+text| ~~~rythme
+text| fn winner(board)
+text| ~~~
+text|
+text| ### free
+text|
+text| ~~~rythme
+text| fn free(board)
+text| ~~~
+text|
+text| ### other
+text|
+text| ~~~rythme
+text| fn other(:x)
+text| fn other(:o)
+text| ~~~
+text|
+text| ### score
+text|
+text| ~~~rythme
+text| fn score(board player)
+text| ~~~
+text|
+text| How the game ends with perfect play, for :x: 1 (wins), 0 (draw) or -1 (loses).
+text|
+text| ### best
+text|
+text| ~~~rythme
+text| fn best(scores player)
+text| ~~~
+text|
+text| ### choose
+text|
+text| ~~~rythme
+text| fn choose(board player)
+text| ~~~
+text|
+text| The square where `player` plays best.
+text|
+text| ### best_move
+text|
+text| ~~~rythme
+text| fn best_move(moves player)
+text| ~~~
+text|
+text| ### symbol
+text|
+text| ~~~rythme
+text| fn symbol(:x)
+text| fn symbol(:o)
+text| fn symbol(:empty)
+text| ~~~
+text|
+text| ### play
+text|
+text| ~~~rythme
+text| fn play(board player)
+text| ~~~
+text|
+text| The boards from this one to the end, both players playing perfectly.
+text|
+text| ## Values
+text|
+text| ### lines_of_three
+text|
+text| ~~~rythme
+text| lines_of_three = …
+text| ~~~
+text|
+text| ### start
+text|
+text| ~~~rythme
+text| start = [:x :o :empty :empty :x :empty :empty :empty :o]
+text| ~~~
+text|
+text| ### game
+text|
+text| ~~~rythme
+text| game = play(start :x)
+text| ~~~
+== examples/tree.ry
+-- run
+exit 0
+out| [20 30 40 50 60 70 80]
+out| height: 3
+out| true false
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/window/pong.ry
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # pong.ry
+text|
+text| ## Functions
+text|
+text| ### start
+text|
+text| ~~~rythme
+text| fn start(score)
+text| ~~~
+text|
+text| The game at the start, with the score so far.
+text|
+text| ### step
+text|
+text| ~~~rythme
+text| fn step(game event)
+text| ~~~
+text|
+text| The next state of the game, for an event of the window.
+text|
+text| ### move_me
+text|
+text| ~~~rythme
+text| fn move_me(y dt keys)
+text| ~~~
+text|
+text| Your paddle, moved by the arrows held down.
+text|
+text| ### follow
+text|
+text| ~~~rythme
+text| fn follow(y ball dt)
+text| ~~~
+text|
+text| The other paddle follows the ball, a little slower.
+text|
+text| ### fly
+text|
+text| ~~~rythme
+text| fn fly(b dt)
+text| ~~~
+text|
+text| ### bounce
+text|
+text| ~~~rythme
+text| fn bounce(b me them)
+text| ~~~
+text|
+text| The ball bounces on the walls and on the paddles, a little faster each time.
+text|
+text| ### advance
+text|
+text| ~~~rythme
+text| fn advance(game dt keys)
+text| ~~~
+text|
+text| ### draw
+text|
+text| ~~~rythme
+text| fn draw(game)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### width
+text|
+text| ~~~rythme
+text| width = 640
+text| ~~~
+text|
+text| ### height
+text|
+text| ~~~rythme
+text| height = 400
+text| ~~~
+text|
+text| ### paddle
+text|
+text| ~~~rythme
+text| paddle = {w: 12 h: 70}
+text| ~~~
+text|
+text| ### speed
+text|
+text| ~~~rythme
+text| speed = 320
+text| ~~~
+== examples/window/todo.ry
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # todo.ry
+text|
+text| ## Types
+text|
+text| ### Message
+text|
+text| ~~~rythme
+text| type Message = Edit(text) | Add | Toggle(position) | Remove(position) | Clear
+text| ~~~
+text|
+text| ## Functions
+text|
+text| ### step
+text|
+text| ~~~rythme
+text| fn step(state message)
+text| ~~~
+text|
+text| The next state, for a message sent by a widget.
+text|
+text| ### task_row
+text|
+text| ~~~rythme
+text| fn task_row(i task)
+text| ~~~
+text|
+text| ### view
+text|
+text| ~~~rythme
+text| fn view(state)
+text| ~~~
+text|
+text| What the window shows.
+text|
+text| ## Values
+text|
+text| ### start
+text|
+text| ~~~rythme
+text| start = …
+text| ~~~
+== examples/words.ry
+-- run
+exit 0
+out| the: 3
+out| is: 3
+out| rose: 1
+out| 12 words, 8 different
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== examples/xor_network.ry
+-- run
+exit 0
+out| round    0: error 0.3502
+out| round  200: error 0.1832
+out| round  400: error 0.0080
+out| round  600: error 0.0025
+out|
+out| 0 xor 0 = 0, the network says 0.051
+out| 0 xor 1 = 1, the network says 0.941
+out| 1 xor 0 = 1, the network says 0.956
+out| 1 xor 1 = 0, the network says 0.044
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # xor_network.ry
+text|
+text| ## Functions
+text|
+text| ### random_matrix
+text|
+text| ~~~rythme
+text| fn random_matrix(rows columns)
+text| ~~~
+text|
+text| ### forward
+text|
+text| ~~~rythme
+text| fn forward(net x)
+text| ~~~
+text|
+text| The hidden layer and the output of the network for the inputs x.
+text|
+text| ### slope
+text|
+text| ~~~rythme
+text| fn slope(values)
+text| ~~~
+text|
+text| The slope of the sigmoid, from its value s: s × (1 - s).
+text|
+text| ### outer
+text|
+text| ~~~rythme
+text| fn outer(a b)
+text| ~~~
+text|
+text| Every product a[i] × b[j]: how much each weight took part.
+text|
+text| ### learn
+text|
+text| ~~~rythme
+text| fn learn(net [x target])
+text| ~~~
+text|
+text| One example: forward, then the errors backwards, then the new weights.
+text|
+text| ### loss
+text|
+text| ~~~rythme
+text| fn loss(net)
+text| ~~~
+text|
+text| ### train
+text|
+text| ~~~rythme
+text| fn train(net round)
+text| ~~~
+text|
+text| Rounds over the four examples, showing the error from time to time.
+text|
+text| ## Values
+text|
+text| ### data
+text|
+text| ~~~rythme
+text| data = [[[0 0] [0]] [[0 1] [1]] [[1 0] [1]] [[1 1] [0]]]
+text| ~~~
+text|
+text| ### start
+text|
+text| ~~~rythme
+text| start = {w1: random_matrix(2 2) b1: [0 0] w2: random_matrix(1 2) b2: [0]}
+text| ~~~
+text|
+text| ### rate
+text|
+text| ~~~rythme
+text| rate = 2.0
+text| ~~~
+text|
+text| ### net
+text|
+text| ~~~rythme
+text| net = train(start 0)
+text| ~~~

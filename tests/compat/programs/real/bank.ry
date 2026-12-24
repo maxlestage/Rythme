@@ -1,0 +1,43 @@
+## Accounts whose history is a list of events; nothing is changed in place.
+type Event = Opened(name) | Deposited(name amount) | Withdrawn(name amount) | Moved(from to amount)
+
+fn apply(accounts Opened(name)) if contains(accounts name) = Err("{name} already has an account")
+fn apply(accounts Opened(name)) = Ok(put(accounts name 0))
+fn apply(accounts Deposited(_ amount)) if amount <= 0 = Err("a deposit is more than 0, not {amount}")
+fn apply(accounts Deposited(name amount))
+  balance = balance_of(accounts name)?
+  Ok(put(accounts name balance + amount))
+end
+fn apply(accounts Withdrawn(name amount))
+  balance = balance_of(accounts name)?
+  if balance < amount then return Err("{name} has {balance}, not {amount}")
+  Ok(put(accounts name balance - amount))
+end
+fn apply(accounts Moved(from to amount))
+  balance_of(accounts to)?
+  apply(apply(accounts Withdrawn(from amount))? Deposited(to amount))
+end
+
+fn balance_of(accounts name) = ok_or(get(accounts name) "no account for {name}")
+
+accounts = dict()
+refused = []
+for event in [
+  Opened("Ada")
+  Opened("Alan")
+  Deposited("Ada" 100)
+  Moved("Ada" "Alan" 30)
+  Withdrawn("Alan" 50)
+  Deposited("Eve" 10)
+  Opened("Ada")
+  Moved("Ada" "Eve" 1)
+  Deposited("Alan" 0)
+  Withdrawn("Ada" 0.5)
+] do
+  match apply(accounts event)
+    Ok(new) -> accounts = new
+    Err(why) -> refused += [why]
+  end
+end
+print(accounts sum(values(accounts)))
+for why in refused do print("refused: {why}")

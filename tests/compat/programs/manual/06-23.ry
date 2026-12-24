@@ -1,0 +1,9 @@
+journal = "2024-02-29 ERROR disk full\n2024-03-01 INFO ok\n2024-03-02 ERROR fan"
+errors = lines(journal) |> filter(fn(line) = matches(line ".* ERROR .*"))
+print(errors |> map(fn(line) = unwrap(find_first(line "[0-9-]+"))))
+print(find_all("3 cats, 12 dogs and 1 fish" "\\d+") split_by("a, b;c" "[,;] *"))
+print(captures("v2.14" "v(\\d+)\\.(\\d+)") named_captures("2024-02" "(?<year>\\d+)-(?<month>\\d+)"))
+print(replace_all("29/02/2024" "(\\d+)/(\\d+)/(\\d+)" "$3-$2-$1") replace_all("hello world" "\\b\\w" upper))
+print(matches("AB-12" "[A-Z]\{2\}-[0-9]+") matches("ab-12" "(?i)[A-Z]\{2\}-[0-9]+") find_all("x<b>y</b>" "<.+?>"))
+print(format_number(1234567.891 2) format_number(1234567.891 2 "fr") format_number(-42000) pad_left(format_number(3.5 2) 8))
+print(words("Hello, world! It's well-known.") trim_start("  hi  ") trim_end("  hi  ") equals_ignore_case("Été" "ÉTÉ"))

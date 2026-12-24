@@ -1,0 +1,31 @@
+total = 1
+total = total + 1
+total += 10
+total *= 2
+total -= 4
+total /= 5
+print(total)
+name = "Ada"
+name += " Lovelace"
+xs = [1]
+xs += [2]
+[a b] = [1 2]
+[a b] = [b a]
+print(name xs a b)
+ys = xs
+xs = push(xs 3)
+print(xs ys)
+r = {n: 1}
+old = r
+r = {..r n: 2}
+print(r old)
+factor = 2
+fn scale(x) = x * factor
+factor = 10
+print(scale(4))
+fn f(n)
+  n += 1
+  n = n * 2
+  n
+end
+print(f(1))

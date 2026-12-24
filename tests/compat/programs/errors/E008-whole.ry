@@ -1,0 +1,3 @@
+zero = 0
+print(5 // 2)
+print(5 // zero)

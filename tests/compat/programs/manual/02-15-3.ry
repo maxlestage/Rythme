@@ -1,0 +1,7 @@
+ages = dict([[:ada 36] [:alan 41]])
+for name age in ages do
+  print(name age)
+end
+print(contains(ages :ada) len(ages) filter(ages fn(_ age) = age > 40))
+seen = set([10 ** 20 1 10 ** 20])
+print(seen contains(seen 1) len(seen) to_json(ages))

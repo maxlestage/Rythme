@@ -1,0 +1,13 @@
+type Light = Red | Orange | Green
+fn next(Red) = Green
+fn next(Green) = Orange
+fn label(n) = match n
+  _ -> "any"
+  0 -> "zero"
+end
+fn twice(x)
+  unused = x * 2
+  x + x
+end
+len = 3
+print([1 2].strlen())

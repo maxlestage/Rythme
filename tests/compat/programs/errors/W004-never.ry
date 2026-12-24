@@ -1,0 +1,15 @@
+fn label(n) = match n
+  _ -> "any"
+  0 -> "zero"
+end
+fn f(x) = 1
+fn f(2) = 2
+fn g(n) = match n
+  0..9 -> "a"
+  10..19 -> "b"
+  5..15 -> "c"
+  9..1 -> "d"
+  _ -> "e"
+end
+for i in 5..1 do print(i)
+print(label(1) f(2) g(3))

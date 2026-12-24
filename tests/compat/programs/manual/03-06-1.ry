@@ -1,0 +1,14 @@
+fn add(a b) = a + b
+tools = {double: fn(x) = x * 2}
+print(3 |> add(10))                     # add(3, 10)
+print(3 |> tools.double)                # tools.double(3)
+print(3 |> Some)                        # Some(3)
+print(" Hi " |> trim |> upper)          # upper(trim(" Hi "))
+print([1 2 3] |> map(fn(x) = x * 2) |> sum)
+print([4 5] |> reverse[0])             # [0] applies to reverse([4 5])
+print(3 |> fn(x) = x * 100)             # an anonymous function as a step
+fn total(a b)
+  x = a |> parse_int?                   # ? applies to parse_int(a)
+  Ok(x + b)
+end
+print(total("2" 3) total("two" 3))

@@ -1,0 +1,2 @@
+unwrap(write_file("notes.txt" "hello"))
+print(read("notes.txt") is_err(read("missing.txt")))

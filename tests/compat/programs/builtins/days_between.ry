@@ -1,0 +1,1 @@
+print([days_between({year: 2024 month: 1 day: 1} {year: 2025 month: 1 day: 1})])

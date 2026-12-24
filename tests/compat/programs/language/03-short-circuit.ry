@@ -1,0 +1,10 @@
+fn say(t v)
+  print("computed {t}")
+  v
+end
+print(false and say("a" true))
+print(true or say("b" true))
+print(true and say("c" false) or say("d" true))
+print(not say("e" false))
+print(if say("f" true) then say("g" 1) else say("h" 2))
+print([say("1st" 1) say("2nd" 2)] {a: say("3rd" 3) b: say("4th" 4)} say("5th" 5) + say("6th" 6))

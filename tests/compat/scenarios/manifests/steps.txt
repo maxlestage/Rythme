@@ -1,0 +1,45 @@
+# rythme.toml: each mistake has its code and its place.
+rythme check
+replace rythme.toml bad/key.toml
+rythme check
+replace rythme.toml bad/no-quotes.toml
+rythme check
+replace rythme.toml bad/not-closed.toml
+rythme check
+replace rythme.toml bad/section.toml
+rythme check
+replace rythme.toml bad/no-name.toml
+rythme check
+replace rythme.toml bad/version.toml
+rythme check
+replace rythme.toml bad/twice.toml
+rythme check
+replace rythme.toml bad/dependency-key.toml
+rythme check
+replace rythme.toml bad/dependency-two.toml
+rythme install
+replace rythme.toml bad/dependency-git.toml
+rythme install
+replace rythme.toml bad/name.toml
+rythme check
+replace rythme.toml bad/range.toml
+rythme install
+replace rythme.toml bad/entry.toml
+rythme run
+# rythme.lock: one that is good, one that cannot be read.
+replace rythme.toml good.toml
+replace rythme.lock good.lock
+rythme install
+file rythme.lock
+out rythme run
+replace rythme.lock bad/not-toml.lock
+rythme install
+rythme run
+replace rythme.lock bad/unknown-key.lock
+rythme install
+# Publishing without a registry.
+rythme publish --dry-run
+rythme search words
+rythme add mathlib
+rythme info mathlib
+rythme yank mathlib@1.0.0

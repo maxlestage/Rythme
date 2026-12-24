@@ -1,0 +1,10 @@
+names = ["Ada" "Grace" "Alan"]
+print(names |> map(len))                      # the name of a function
+print(names |> filter(fn(n) = len(n) > 3))    # a function on one line
+total = [1 2 3] |> fold(0 fn(sum x) = sum + x)
+described = names |> map(fn(name)             # on several lines, up to `end`
+  n = len(name)
+  "{name}: {n} letters"
+end)
+print(total described)
+for [i name] in enumerate(names) do print(i name) end

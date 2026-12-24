@@ -1,0 +1,3 @@
+heights = [1.52 1.60 1.63 1.68 1.70 1.71 1.75 1.80 1.66 1.72]
+print(histogram(heights 4))
+print(plot(map(0..20 fn(i) = 10 / (i + 1))))

@@ -1,0 +1,3 @@
+unwrap(write_file("notes.txt" "hello world"))
+print(file_info("notes.txt"))
+print(unwrap(file_info(".")).is_folder is_err(file_info("missing")))

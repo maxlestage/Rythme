@@ -1,0 +1,2 @@
+print([min(3 1 2)])
+print([min([4 8])])

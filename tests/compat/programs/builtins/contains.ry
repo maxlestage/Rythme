@@ -1,0 +1,2 @@
+print([contains("hello" "ell")])
+print([contains([1 2] 3)])

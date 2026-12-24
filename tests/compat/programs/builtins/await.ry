@@ -1,0 +1,3 @@
+async fn square(x) = x * x
+task = square(7)
+print([await task])

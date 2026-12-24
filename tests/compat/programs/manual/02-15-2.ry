@@ -1,0 +1,4 @@
+type Color = Red | Green
+print(dict([[1 "a"]]) == dict([[1.0 "a"]]) set([[1 2] [1]]) == set([[1] [1 2]]))
+print(set([1 2]) < set([1 3]) sort([set([2]) set([1 3]) set()]))
+print(set([Green Red 2 "x" [1] ()]))

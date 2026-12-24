@@ -1,0 +1,11 @@
+# Dependencies from folders, and theirs.
+cd app
+rythme install
+file rythme.lock
+out rythme run
+json rythme check --format json
+rythme test
+rythme run src/wrong-file.ry
+rythme run src/wrong-package.ry
+rythme build
+program app

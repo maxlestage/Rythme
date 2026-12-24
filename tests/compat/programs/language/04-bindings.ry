@@ -1,0 +1,14 @@
+type P = P(x y)
+[a b] = [1 2]
+{name born: year} = {name: "Ada" born: 1815 city: "London"}
+[head ..tail] = 1..4
+[top ..] = ["x" "y"]
+{city ..} = {name: "Ada" city: "London"}
+Some(v) = Some(5)
+P(px [py ..]) = P(1 [2 3])
+_ = print("effect")
+[[c d] {e}] = [[1 2] {e: 3}]
+Ok(1 | 2) = Ok(1)
+long =
+  "on the next line"
+print(a b name year head tail top city v px py c d e long)

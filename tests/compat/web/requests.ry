@@ -1,0 +1,6 @@
+[base] = args()
+print(http_get(base + "/hello?x=1"))
+print(http_get(base + "/with-headers" {"X-Name": "Ada" "X-Number": 3}))
+print(http_post(base + "/send" to_json({n: 1}) {"X-Kind": "json"}))
+print(is_err(http_get(base + "/missing")))
+print(read(base + "/read"))

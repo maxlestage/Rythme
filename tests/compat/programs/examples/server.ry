@@ -1,0 +1,50 @@
+# A tiny web server: a page, a greeting, words counted in JSON, and 404.
+# Run it with a port, then open http://localhost:8080 in a browser:
+#   rythme examples/server.ry 8080
+#   curl "http://localhost:8080/words?text=to+be+or+not+to+be"
+# Ctrl-C stops it. Without a port, the program shows what it answers to a
+# few requests: the handler is an ordinary function, called here directly.
+
+fn page(title body) = "<!doctype html>\n<title>{title}</title>\n<h1>{title}</h1>\n{body}\n"
+
+home = page("Hello" "<p><a href=\"/hello?name=Ada\">/hello?name=Ada</a> or <a href=\"/words?text=to+be+or+not+to+be\">/words</a></p>")
+
+## The answer to a request {method path query headers body}: a text, or a
+## record {status headers body}.
+fn answer(request) =
+  match [request.method request.path]
+    ["GET" "/"] -> home
+    ["GET" "/hello"] -> "Hello, {unwrap_or(get(request.query "name") "stranger")}!"
+    ["GET" "/words"] -> to_json(tally(words(unwrap_or(get(request.query "text") ""))))
+    ["POST" "/echo"] -> {headers: {"content-type": "text/plain"} body: request.body}
+    _ -> {status: 404 body: "Nothing at {request.path}\n"}
+  end
+
+## A request as the server gives it, for the demonstration.
+fn request(method path query body) = {method: method path: path query: parse_query(query) headers: dict([]) body: body}
+
+fn status(response) = if type_of(response) == "Text" then 200 else unwrap_or(get(response "status") 200)
+
+fn body(response) = if type_of(response) == "Text" then response else unwrap_or(get(response "body") "")
+
+fn show(r)
+  response = answer(r)
+  query = format_query(r.query)
+  target = if query == "" then r.path else "{r.path}?{query}"
+  print("{r.method} {target} -> {status(response)}")
+  print("  " + trim(body(response)) |> replace("\n" "\n  "))
+end
+
+match args()
+  [port] -> match parse_int(port)
+    Ok(n) -> print(serve(n answer))
+    Err(_) -> print("A port is a whole number, like 8080, not {port}")
+  end
+  _ -> [
+    request("GET" "/" "" "")
+    request("GET" "/hello" "name=Ada" "")
+    request("GET" "/words" "text=to+be+or+not+to+be" "")
+    request("POST" "/echo" "" "ping")
+    request("GET" "/nowhere" "" "")
+  ] |> each(show)
+end

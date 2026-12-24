@@ -1,0 +1,14 @@
+## A shape to draw.
+type Shape =
+  | Circle(radius)
+  | Rect(width height)
+  | Empty
+
+fn area(Circle(r)) = pi * r * r
+fn area(Rect(w h)) = w * h
+fn area(Empty) = 0
+
+shapes = [Circle(1.0) Rect(2 3) Empty]
+print(shapes |> map(area))
+print(Rect(2 3).width type_of(Empty) Circle map([1 2] Circle))
+help(Circle)

@@ -1,0 +1,2 @@
+print([permutations([1 2 3])])
+print([permutations(["a" "b" "c"] 2)])

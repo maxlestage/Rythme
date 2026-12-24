@@ -1,0 +1,6 @@
+score = 0
+fn hit()
+  score = score + 1
+end
+hit()
+print(score)

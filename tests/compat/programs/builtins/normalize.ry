@@ -1,0 +1,1 @@
+print([normalize([10 15 20])])

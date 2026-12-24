@@ -1,0 +1,19 @@
+fn add_texts(a b)
+  x = parse_int(a)?
+  y = parse_int(b)?
+  Ok(x + y)
+end
+fn first_even_doubled(list)
+  x = find(list is_even)?
+  Some(x * 2)
+end
+print(add_texts("1" "2") is_err(add_texts("1" "two")) first_even_doubled([1 4 5]) first_even_doubled([1 3]))
+print(unwrap_or(None 0) unwrap_or(Ok(1) 0) unwrap(Some(1)) map(Some(2) fn(x) = x + 1) map(None len) map(Ok(1) text) map_err(Err("a") upper))
+print(and_then(Some(1) fn(x) = None) and_then(Ok(1) fn(x) = Ok(x + 1)) ok_or(Some(1) "e") ok_or(None "e") is_some(None) is_ok(Err(1)))
+f = fn(t) = Ok(parse_int(t)? + 1)
+print(f("1") is_err(f("x")) all_ok([Ok(1) Ok(2)]) all_ok([Ok(1) Err("x") Err("y")]))
+print(match parse_int("7")
+  Ok(n) if n > 5 -> "big {n}"
+  Ok(n) -> "small {n}"
+  Err(_) -> "not a number"
+end)

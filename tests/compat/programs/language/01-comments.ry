@@ -1,0 +1,16 @@
+## The description of the file: its first lines, before an empty line.
+
+# An ordinary comment.
+answer = 6 * 7  # after the code
+## Doubles a number.
+##
+## - works on Int and Float
+# an ordinary comment does not detach the documentation
+fn double(x) = x * 2
+
+## This one is detached by the empty line.
+
+fn plain(x) = x
+print("# not a comment" answer double(4) plain(1)) # end
+print("a" ## not a documentation
+  "b")

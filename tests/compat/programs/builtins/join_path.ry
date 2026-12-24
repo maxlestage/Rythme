@@ -1,0 +1,2 @@
+print([join_path(["data" "2024" "notes.txt"])])
+print([join_path(["C:\\Users" "ada"])])

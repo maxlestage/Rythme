@@ -1,0 +1,6 @@
+launch = unwrap(parse_date("2024-02-28T22:30:00+01:00"))
+print(launch)
+print(add_days(launch 1) |> format_date add_seconds(launch 5400) |> format_date)
+print(days_between({year: 2024 month: 1 day: 1} {year: 2025 month: 1 day: 1}) days_in_month(2023 2) is_leap_year(1900))
+print(day_of_week({year: 2024 month: 2 day: 29}) seconds_between(launch {year: 2024 month: 2 day: 28 hour: 21 minute: 30 offset: 0}))
+print(parse_date("2023-02-29"))

@@ -1,0 +1,3 @@
+use mathlib/vectors
+use mathlib
+print(vectors.add(1 2) mathlib.version)

@@ -1,0 +1,8 @@
+r = {a: 1 b: {c: [10 20]}}
+print(keys({}) values(r) entries(r) from_entries([["x" 1] ["x" 2]]) put(r "a" 9) put(r "z" 0) remove(r "a") remove(r "zz") len(r))
+print(dig(r ["b" "c" 1]) dig(r ["b" "x"]) dig(r []) map_values(r type_of) map_keys({a: 1} fn(k) = k + "2") select_keys(r ["b" "q"]) reject_keys(r ["b"]))
+print(merge_with({a: 1} {a: 2} fn(x y) = [x y]) invert({}) update({} "n" 5 fn(n) = n + 1) get(r "b") contains(r "a") is_empty({}))
+d = dict([[3 "c"] [1 "a"] [2 "b"]])
+print(keys(d) entries(d) map_values(d upper) filter(d fn(k _) = k != 2) reject(d fn(k _) = k != 2) update(d 9 "z" upper) select_keys(d [1 7]) merge_with(d d fn(x y) = x + y))
+print(first(entries(d)) dict(entries(d)) == d to_json(map_keys(d text)) union(d dict([[1 "A"]])) intersection(set([]) set([1])))
+print(symmetric_difference(set() set([1])) is_subset(set() set()) is_disjoint(set() set()) difference(set([1 2]) set([2 3])) sort(values(set(["b" "a"]))))

@@ -1,0 +1,12 @@
+fn index_of_first_negative(xs)
+  for [i x] in enumerate(xs) do
+    if x < 0 then return i
+  end
+  -1
+end
+fn describe(n)
+  if n < 0 then return "negative"
+  if n == 0 then return "zero"
+  "positive"
+end
+print(index_of_first_negative([3 -1 -2]) index_of_first_negative([]) describe(0))

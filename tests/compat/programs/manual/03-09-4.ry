@@ -1,0 +1,2 @@
+fn describe(stock) = if not stock > 0 then "sold out" else "{stock} left"
+print(describe(0) describe(3))

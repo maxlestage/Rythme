@@ -1,0 +1,12 @@
+fn add_texts(a b)
+  x = parse_int(a)?          # on Err(...), add_texts returns it at once
+  y = parse_int(b)?
+  Ok(x + y)
+end
+print(add_texts("1" "2") add_texts("1" "two"))
+
+fn first_even_doubled(list)
+  x = find(list is_even)?   # on None, the function returns None
+  Some(x * 2)
+end
+print(first_even_doubled([1 4 5]) first_even_doubled([1 3]))

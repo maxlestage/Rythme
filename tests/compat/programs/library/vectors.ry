@@ -1,0 +1,8 @@
+print(dot([] []) norm([0 0]) vector_add([1] [2]) vector_scale([[1 2]] 2) matmul([[1 0] [0 1]] [[5 6] [7 8]]) transpose([[1 2] [3 4]]) shape([]))
+print(stats([5]) variance([1 1]) percentile([1 2 3 4 5] 25) argmax([1 3 2]) argmin([1 3 0]) normalize([2 2]) [relu(-1) relu(2)] linspace(0 1 3))
+print(correlation([1 2 3] [3 2 1]) covariance([1 2] [1 2]) round(derivative(fn(x) = x ** 3 2) 6) map(gradient(fn([x y]) = x * y [2 3]) fn(g) = round(g 6)))
+print(histogram([1 2 2 3 3 3] 3))
+print(plot([1 2 3 2 1]))
+random_seed(7)
+parts = train_test_split(1..10 0.7)
+print(len(parts.train) len(parts.test) sort(parts.train + parts.test) == 1..10)

@@ -1,0 +1,1 @@
+print(is_err(terminal_size()) or type_of(terminal_size()) == "Result")

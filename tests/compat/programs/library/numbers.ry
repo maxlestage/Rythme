@@ -1,0 +1,7 @@
+print(map([-2.5 -0.5 0.5 1.5 2.5] round) map([-2.5 2.5] floor) map([-2.5 2.5] ceil) round(12345.678 -2) round(0.125 2))
+print(int(-3.9) int("-7") int(" 8 ") float(3) float("1e3") int(1e15) int("0") pow(2 0.5) == sqrt(2) pow(2 -1))
+print(divmod(-7 3) divmod(7 -3) divmod(7.5 2) gcd(0 0) gcd(-4 6) lcm(0 3) binomial(5 0) binomial(3 5))
+print(to_base(-255 16) from_base("-FF" 16) from_base("1010" 2) digits(0) to_base(0 2) digits(255 16))
+print(constrain(5 0 10) min([3 1.0 2]) max("a" "b") min(1 1.0) abs(-2 ** 70) is_even(0) is_odd(-3))
+print(format(5 "03") format(-5 "+d") format(5 "+d") format(255 "b") format(255 "X") format(0.5 "%") format(12345.6789 "e") format("ab" "^6") format("ab" "*>5"))
+print(format_number(0) format_number(-1234567.891 2) format_number(1234567 0 "fr"))

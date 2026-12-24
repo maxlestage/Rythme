@@ -1,0 +1,2 @@
+pattern = "*a"
+print(find_all("ab" pattern))

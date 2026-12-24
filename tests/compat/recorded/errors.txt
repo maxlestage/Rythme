@@ -1,0 +1,1857 @@
+== errors/E001-alternatives-bind.ry
+-- run
+exit 1
+error E001 E001-alternatives-bind.ry:2:4
+warning W002 E001-alternatives-bind.ry:1:7
+-- check
+exit 1
+version 1 ok false
+error E001 E001-alternatives-bind.ry:2:4-2:5
+warning W002 E001-alternatives-bind.ry:1:7-1:18
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-alternatives-bind.ry:2:4-2:5
+warning W002 E001-alternatives-bind.ry:1:7-1:18
+same
+== errors/E001-ampersands.ry
+-- run
+exit 1
+error E001 E001-ampersands.ry:1:12
+-- check
+exit 1
+version 1 ok false
+error E001 E001-ampersands.ry:1:12-1:14
+-- fmt
+exit 1
+error E001 <stdin>:1:12
+-- fix
+exit 0
+version 1 ok true
+text| print(true and false)
+== errors/E001-async-inside.ry
+-- run
+exit 1
+error E001 E001-async-inside.ry:2:3
+-- check
+exit 1
+version 1 ok false
+error E001 E001-async-inside.ry:2:3-2:8
+-- fmt
+exit 1
+error E001 <stdin>:2:3
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-async-inside.ry:2:3-2:8
+same
+== errors/E001-braces.ry
+-- run
+exit 1
+error E001 E001-braces.ry:1:9
+-- check
+exit 1
+version 1 ok false
+error E001 E001-braces.ry:1:9-1:10
+-- fmt
+exit 1
+error E001 <stdin>:1:9
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-braces.ry:1:9-1:10
+same
+== errors/E001-bracket.ry
+-- run
+exit 1
+error E001 E001-bracket.ry:1:18
+-- check
+exit 1
+version 1 ok false
+error E001 E001-bracket.ry:1:18-1:19
+-- fmt
+exit 1
+error E001 <stdin>:1:18
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-bracket.ry:1:18-1:19
+same
+== errors/E001-chained.ry
+-- run
+exit 1
+error E001 E001-chained.ry:2:13
+-- check
+exit 1
+version 1 ok false
+error E001 E001-chained.ry:2:13-2:14
+-- fmt
+exit 1
+error E001 <stdin>:2:13
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-chained.ry:2:13-2:14
+same
+== errors/E001-class.ry
+-- run
+exit 1
+error E001 E001-class.ry:1:1
+-- check
+exit 1
+version 1 ok false
+error E001 E001-class.ry:1:1-1:6
+-- fmt
+exit 1
+error E001 <stdin>:1:1
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-class.ry:1:1-1:6
+same
+== errors/E001-comma-record.ry
+-- run
+exit 1
+error E001 E001-comma-record.ry:1:8
+-- check
+exit 1
+version 1 ok false
+error E001 E001-comma-record.ry:1:8-1:9
+-- fmt
+exit 1
+error E001 <stdin>:1:8
+-- fix
+exit 0
+version 1 ok true
+text| r = {a: 1}
+== errors/E001-empty-braces.ry
+-- run
+exit 1
+error E001 E001-empty-braces.ry:1:10
+-- check
+exit 1
+version 1 ok false
+error E001 E001-empty-braces.ry:1:10-1:12
+-- fmt
+exit 1
+error E001 <stdin>:1:10
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-empty-braces.ry:1:10-1:12
+same
+== errors/E001-match-pipe.ry
+-- run
+exit 1
+error E001 E001-match-pipe.ry:2:3
+-- check
+exit 1
+version 1 ok false
+error E001 E001-match-pipe.ry:2:3-2:4
+-- fmt
+exit 1
+error E001 <stdin>:2:3
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-match-pipe.ry:2:3-2:4
+same
+== errors/E001-missing-then.ry
+-- run
+exit 1
+error E001 E001-missing-then.ry:2:10
+-- check
+exit 1
+version 1 ok false
+error E001 E001-missing-then.ry:2:10-2:15
+-- fmt
+exit 1
+error E001 <stdin>:2:10
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-missing-then.ry:2:10-2:15
+same
+== errors/E001-name-inside.ry
+-- run
+exit 1
+error E001 E001-name-inside.ry:1:15
+-- check
+exit 1
+version 1 ok false
+error E001 E001-name-inside.ry:1:15-1:17
+-- fmt
+exit 1
+error E001 <stdin>:1:15
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-name-inside.ry:1:15-1:17
+same
+== errors/E001-other-languages.ry
+-- run
+exit 1
+error E001 E001-other-languages.ry:1:1
+-- check
+exit 1
+version 1 ok false
+error E001 E001-other-languages.ry:1:1-1:4
+-- fmt
+exit 1
+error E001 <stdin>:1:1
+-- fix
+exit 0
+version 1 ok true
+text| x = 3
+== errors/E001-pattern-interpolation.ry
+-- run
+exit 1
+error E001 E001-pattern-interpolation.ry:3:3
+-- check
+exit 1
+version 1 ok false
+error E001 E001-pattern-interpolation.ry:3:3-3:13
+-- fmt
+exit 1
+error E001 <stdin>:3:3
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-pattern-interpolation.ry:3:3-3:13
+same
+== errors/E001-record-rest.ry
+-- run
+exit 1
+error E001 E001-record-rest.ry:1:9
+-- check
+exit 1
+version 1 ok false
+error E001 E001-record-rest.ry:1:9-1:15
+-- fmt
+exit 1
+error E001 <stdin>:1:9
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-record-rest.ry:1:9-1:15
+same
+== errors/E001-return-type.ry
+-- run
+exit 1
+error E001 E001-return-type.ry:1:11
+-- check
+exit 1
+version 1 ok false
+error E001 E001-return-type.ry:1:11-1:13
+-- fmt
+exit 1
+error E001 <stdin>:1:11
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-return-type.ry:1:11-1:13
+same
+== errors/E001-try.ry
+-- run
+exit 1
+error E001 E001-try.ry:1:1
+-- check
+exit 1
+version 1 ok false
+error E001 E001-try.ry:1:1-1:4
+-- fmt
+exit 1
+error E001 <stdin>:1:1
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-try.ry:1:1-1:4
+same
+== errors/E001-type-in-function.ry
+-- run
+exit 1
+error E001 E001-type-in-function.ry:2:3
+-- check
+exit 1
+version 1 ok false
+error E001 E001-type-in-function.ry:2:3-2:7
+-- fmt
+exit 1
+error E001 <stdin>:2:3
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-type-in-function.ry:2:3-2:7
+same
+== errors/E001-type-lowercase.ry
+-- run
+exit 1
+error E001 E001-type-lowercase.ry:1:6
+-- check
+exit 1
+version 1 ok false
+error E001 E001-type-lowercase.ry:1:6-1:11
+-- fmt
+exit 1
+error E001 <stdin>:1:6
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-type-lowercase.ry:1:6-1:11
+same
+== errors/E001-wildcard.ry
+-- run
+exit 1
+error E001 E001-wildcard.ry:1:7
+-- check
+exit 1
+version 1 ok false
+error E001 E001-wildcard.ry:1:7-1:8
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E001 E001-wildcard.ry:1:7-1:8
+same
+== errors/E002-braces.ry
+-- run
+exit 1
+error E002 E002-braces.ry:1:10
+-- check
+exit 1
+version 1 ok false
+error E002 E002-braces.ry:1:10-1:11
+-- fmt
+exit 1
+error E002 <stdin>:1:10
+-- fix
+exit 1
+version 1 ok false
+error E002 E002-braces.ry:1:10-1:11
+same
+== errors/E002-text.ry
+-- run
+exit 1
+error E002 E002-text.ry:1:7
+-- check
+exit 1
+version 1 ok false
+error E002 E002-text.ry:1:7-1:8
+-- fmt
+exit 1
+error E002 <stdin>:1:7
+-- fix
+exit 1
+version 1 ok false
+error E002 E002-text.ry:1:7-1:8
+same
+== errors/E003-before.ry
+-- run
+exit 1
+error E003 E003-before.ry:1:7
+-- check
+exit 1
+version 1 ok false
+error E003 E003-before.ry:1:7-1:12
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E003 E003-before.ry:1:7-1:12
+same
+== errors/E003-scope.ry
+-- run
+exit 1
+error E003 E003-scope.ry:10:7
+-- check
+exit 1
+version 1 ok false
+error E003 E003-scope.ry:10:7-10:12
+-- fmt
+exit 0
+text| fn f()
+text|   inside = 1
+text|   inside
+text| end
+text|
+text| f() |> print
+text|
+text| do
+text|   local = 2
+text|   print(local)
+text| end
+text|
+text| print(local)
+-- fix
+exit 1
+version 1 ok false
+error E003 E003-scope.ry:10:7-10:12
+same
+== errors/E003-unknown.ry
+-- run
+exit 1
+error E003 E003-unknown.ry:2:7
+error E003 E003-unknown.ry:3:7
+error E003 E003-unknown.ry:4:7
+-- check
+exit 1
+version 1 ok false
+error E003 E003-unknown.ry:2:7-2:11
+error E003 E003-unknown.ry:3:7-3:13
+error E003 E003-unknown.ry:4:7-4:11
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E003 E003-unknown.ry:2:7-2:11
+error E003 E003-unknown.ry:4:7-4:11
+text| total = 3
+text| print(totl)
+text| print(len([1]))
+text| print(Smoe(1))
+== errors/E003-while-running.ry
+-- run
+exit 1
+out| start
+error E003 E003-while-running.ry:1:25
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E004-counts.ry
+-- run
+exit 1
+error E004 E004-counts.ry:3:7
+error E004 E004-counts.ry:3:15
+error E004 E004-counts.ry:3:27
+error E004 E004-counts.ry:3:32
+error E004 E004-counts.ry:3:38
+error E004 E004-counts.ry:5:3
+-- check
+exit 1
+version 1 ok false
+error E004 E004-counts.ry:3:7-3:14
+error E004 E004-counts.ry:3:15-3:26
+error E004 E004-counts.ry:3:27-3:31
+error E004 E004-counts.ry:3:32-3:37
+error E004 E004-counts.ry:3:38-3:46
+error E004 E004-counts.ry:5:3-5:7
+-- fmt
+exit 0
+text| type P = P(x y)
+text| fn area(w h) = w * h
+text| print(area(2) area(1 2 3) P(1) len() map([1]))
+text|
+text| print(match P(1 2)
+text|   P(x) -> x
+text| end)
+-- fix
+exit 1
+version 1 ok false
+error E004 E004-counts.ry:3:7-3:14
+error E004 E004-counts.ry:3:15-3:26
+error E004 E004-counts.ry:3:27-3:31
+error E004 E004-counts.ry:3:32-3:37
+error E004 E004-counts.ry:3:38-3:46
+error E004 E004-counts.ry:5:3-5:7
+same
+== errors/E004-definitions.ry
+-- run
+exit 1
+error E004 E004-definitions.ry:2:4
+-- check
+exit 1
+version 1 ok false
+error E004 E004-definitions.ry:2:4-2:5
+-- fmt
+exit 1
+error E004 <stdin>:2:4
+-- fix
+exit 1
+version 1 ok false
+error E004 E004-definitions.ry:2:4-2:5
+same
+== errors/E004-given-function.ry
+-- run
+exit 1
+error E004 E004-given-function.ry:2:17
+-- check
+exit 1
+version 1 ok false
+error E004 E004-given-function.ry:2:17-2:20
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E004 E004-given-function.ry:2:17-2:20
+same
+== errors/E004-running.ry
+-- run
+exit 1
+out| 1
+error E004 E004-running.ry:4:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E005-check.ry
+-- run
+exit 1
+error E005 E005-check.ry:1:11
+error E005 E005-check.ry:2:7
+error E005 E005-check.ry:3:9
+error E005 E005-check.ry:4:4
+error E005 E005-check.ry:5:13
+error E005 E005-check.ry:6:13
+error E005 E005-check.ry:7:7
+error E005 E005-check.ry:8:7
+error E005 E005-check.ry:9:10
+error E005 E005-check.ry:10:7
+-- check
+exit 1
+version 1 ok false
+error E005 E005-check.ry:1:11-1:12
+error E005 E005-check.ry:2:7-2:11
+error E005 E005-check.ry:3:9-3:10
+error E005 E005-check.ry:4:4-4:5
+error E005 E005-check.ry:5:13-5:16
+error E005 E005-check.ry:6:13-6:14
+error E005 E005-check.ry:7:7-7:8
+error E005 E005-check.ry:8:7-8:15
+error E005 E005-check.ry:9:10-9:11
+error E005 E005-check.ry:10:7-10:8
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E005 E005-check.ry:1:11-1:12
+error E005 E005-check.ry:2:7-2:11
+error E005 E005-check.ry:3:9-3:10
+error E005 E005-check.ry:4:4-4:5
+error E005 E005-check.ry:5:13-5:16
+error E005 E005-check.ry:6:13-6:14
+error E005 E005-check.ry:7:7-7:8
+error E005 E005-check.ry:8:7-8:15
+error E005 E005-check.ry:9:10-9:11
+error E005 E005-check.ry:10:7-10:8
+same
+== errors/E005-parameters.ry
+-- run
+exit 1
+error E005 E005-parameters.ry:3:7
+error E005 E005-parameters.ry:4:7
+-- check
+exit 1
+version 1 ok false
+error E005 E005-parameters.ry:3:7-3:18
+error E005 E005-parameters.ry:4:7-4:15
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E005 E005-parameters.ry:3:7-3:18
+error E005 E005-parameters.ry:4:7-4:15
+same
+== errors/E005-running.ry
+-- run
+exit 1
+out| start
+error E005 E005-running.ry:3:17
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E005-task.ry
+-- run
+exit 1
+error E005 E005-task.ry:2:15
+-- check
+exit 1
+version 1 ok false
+error E005 E005-task.ry:2:15-2:16
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E005 E005-task.ry:2:15-2:16
+same
+== errors/E006-binding.ry
+-- run
+exit 1
+error E006 E006-binding.ry:2:1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E006-definition.ry
+-- run
+exit 1
+warning W002 E006-definition.ry:1:4
+error E006 E006-definition.ry:3:7
+-- check
+exit 0
+version 1 ok true
+warning W002 E006-definition.ry:1:4-1:8
+-- fmt
+exit 0
+same
+-- fix
+exit 0
+version 1 ok true
+warning W002 E006-definition.ry:1:4-1:8
+same
+== errors/E006-match.ry
+-- run
+exit 1
+out| one
+warning W002 E006-match.ry:1:14
+error E006 E006-match.ry:1:20
+-- check
+exit 0
+version 1 ok true
+warning W002 E006-match.ry:1:14-1:21
+-- fmt
+exit 0
+text| fn name(n) = match n
+text|   1 -> "one"
+text|   2 -> "two"
+text| end
+text|
+text| print(name(1))
+text| print(name(3))
+-- fix
+exit 0
+version 1 ok true
+warning W002 E006-match.ry:1:14-1:21
+same
+== errors/E007-index.ry
+-- run
+exit 1
+out| 30
+error E007 E007-index.ry:3:10
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E007-text.ry
+-- run
+exit 1
+error E007 E007-text.ry:1:13
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E008-division.ry
+-- run
+exit 1
+out| start
+error E008 E008-division.ry:1:30
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E008-power.ry
+-- run
+exit 1
+error E008 E008-power.ry:1:9
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E008-rest.ry
+-- run
+exit 1
+error E008 E008-rest.ry:1:9
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E008-whole.ry
+-- run
+exit 1
+out| 2
+error E008 E008-whole.ry:3:9
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E009-running.ry
+-- run
+exit 1
+out| 2
+error E009 E009-running.ry:3:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E009-value.ry
+-- run
+exit 1
+error E009 E009-value.ry:2:7
+error E009 E009-value.ry:3:7
+-- check
+exit 1
+version 1 ok false
+error E009 E009-value.ry:2:7-2:11
+error E009 E009-value.ry:3:7-3:13
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E009 E009-value.ry:2:7-2:11
+error E009 E009-value.ry:3:7-3:13
+same
+== errors/E010-dict.ry
+-- run
+exit 1
+out| 1
+error E010 E010-dict.ry:3:9
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E010-field.ry
+-- run
+exit 1
+error E010 E010-field.ry:2:11
+-- check
+exit 1
+version 1 ok false
+error E010 E010-field.ry:2:11-2:14
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E010 E010-field.ry:2:11-2:14
+same
+== errors/E010-variant.ry
+-- run
+exit 1
+out| 1
+error E010 E010-variant.ry:5:13
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E011-defined.ry
+-- run
+exit 1
+error E011 E011-defined.ry:2:1
+error E011 E011-defined.ry:4:10
+error E011 E011-defined.ry:5:8
+error E011 E011-defined.ry:8:4
+error E011 E011-defined.ry:9:11
+warning W002 E011-defined.ry:6:4
+warning W009 E011-defined.ry:10:21
+-- check
+exit 1
+version 1 ok false
+error E011 E011-defined.ry:2:1-2:2
+error E011 E011-defined.ry:4:10-4:13
+error E011 E011-defined.ry:5:8-5:9
+error E011 E011-defined.ry:8:4-8:5
+error E011 E011-defined.ry:9:11-9:12
+warning W002 E011-defined.ry:6:4-6:5
+warning W009 E011-defined.ry:10:21-10:22
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E011 E011-defined.ry:2:1-2:2
+error E011 E011-defined.ry:4:10-4:13
+error E011 E011-defined.ry:5:8-5:9
+error E011 E011-defined.ry:8:4-8:5
+error E011 E011-defined.ry:9:11-9:12
+warning W002 E011-defined.ry:6:4-6:5
+warning W009 E011-defined.ry:10:21-10:22
+same
+== errors/E011-outside.ry
+-- run
+exit 1
+error E011 E011-outside.ry:3:3
+-- check
+exit 1
+version 1 ok false
+error E011 E011-outside.ry:3:3-3:8
+-- fmt
+exit 0
+text| score = 0
+text|
+text| fn hit()
+text|   score = score + 1
+text| end
+text|
+text| hit()
+text| print(score)
+-- fix
+exit 1
+version 1 ok false
+error E011 E011-outside.ry:3:3-3:8
+same
+== errors/E013-err.ry
+-- run
+exit 1
+error E013 E013-err.ry:1:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E013-unwrap.ry
+-- run
+exit 1
+out| 1
+error E013 E013-unwrap.ry:2:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E014-too-deep.ry
+-- run
+exit 1
+out| start
+error E014 E014-too-deep.ry:1:21
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E015-assert-eq.ry
+-- run
+exit 1
+error E015 E015-assert-eq.ry:3:1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E015-assert.ry
+-- run
+exit 1
+out| one
+error E015 E015-assert.ry:3:1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E016-question-mark.ry
+-- run
+exit 1
+error E016 E016-question-mark.ry:1:5
+-- check
+exit 1
+version 1 ok false
+error E016 E016-question-mark.ry:1:5-1:20
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E016 E016-question-mark.ry:1:5-1:20
+same
+== errors/E016-return.ry
+-- run
+exit 1
+error E016 E016-return.ry:2:1
+-- check
+exit 1
+version 1 ok false
+error E016 E016-return.ry:2:1-2:9
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E016 E016-return.ry:2:1-2:9
+same
+== errors/E016-value.ry
+-- run
+exit 1
+error E016 E016-value.ry:3:7
+-- check
+exit 1
+version 1 ok false
+error E016 E016-value.ry:3:7-3:11
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E016 E016-value.ry:3:7-3:11
+same
+== errors/E017-input.ry
+-- run
+exit 1
+out| ask
+out| x = 
+error E017 E017-input.ry:2:5
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E017-package.ry
+-- run
+exit 1
+error E017 E017-package.ry:1:5
+-- check
+exit 1
+version 1 ok false
+error E017 E017-package.ry:1:5-1:20
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E017 E017-package.ry:1:5-1:20
+same
+== errors/E017-use.ry
+-- run
+exit 1
+error E017 E017-use.ry:1:5
+-- check
+exit 1
+version 1 ok false
+error E017 E017-use.ry:1:5-1:13
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E017 E017-use.ry:1:5-1:13
+same
+== errors/E018-characters.ry
+-- run
+exit 1
+error E018 E018-characters.ry:1:11
+-- check
+exit 1
+version 1 ok false
+error E018 E018-characters.ry:1:11-1:12
+-- fmt
+exit 1
+error E018 <stdin>:1:11
+-- fix
+exit 1
+version 1 ok false
+error E018 E018-characters.ry:1:11-1:12
+same
+== errors/E018-escape.ry
+-- run
+exit 1
+error E018 E018-escape.ry:1:10
+-- check
+exit 1
+version 1 ok false
+error E018 E018-escape.ry:1:10-1:12
+-- fmt
+exit 1
+error E018 <stdin>:1:10
+-- fix
+exit 1
+version 1 ok false
+error E018 E018-escape.ry:1:10-1:12
+same
+== errors/E018-hexadecimal.ry
+-- run
+exit 1
+error E018 E018-hexadecimal.ry:1:7
+-- check
+exit 1
+version 1 ok false
+error E018 E018-hexadecimal.ry:1:7-1:11
+-- fmt
+exit 1
+error E018 <stdin>:1:7
+-- fix
+exit 1
+version 1 ok false
+error E018 E018-hexadecimal.ry:1:7-1:11
+same
+== errors/E018-invisible.ry
+-- run
+exit 1
+error E018 E018-invisible.ry:1:6
+-- check
+exit 1
+version 1 ok false
+error E018 E018-invisible.ry:1:6-1:7
+-- fmt
+exit 1
+error E018 <stdin>:1:6
+-- fix
+exit 1
+version 1 ok false
+error E018 E018-invisible.ry:1:6-1:7
+same
+== errors/E018-number.ry
+-- run
+exit 1
+error E018 E018-number.ry:1:7
+-- check
+exit 1
+version 1 ok false
+error E018 E018-number.ry:1:7-1:9
+-- fmt
+exit 1
+error E018 <stdin>:1:7
+-- fix
+exit 1
+version 1 ok false
+error E018 E018-number.ry:1:7-1:9
+same
+== errors/E018-quote.ry
+-- run
+exit 1
+error E018 E018-quote.ry:1:7
+-- check
+exit 1
+version 1 ok false
+error E018 E018-quote.ry:1:7-1:8
+-- fmt
+exit 1
+error E018 <stdin>:1:7
+-- fix
+exit 1
+version 1 ok false
+error E018 E018-quote.ry:1:7-1:8
+same
+== errors/E019-last-line.ry
+-- run
+exit 1
+error E019 E019-last-line.ry:2:17
+-- check
+exit 1
+version 1 ok false
+error E019 E019-last-line.ry:2:17-2:22
+-- fmt
+exit 0
+text| fn f(x)
+text|   if x > 0 then x + 1
+text| end
+text|
+text| print(f(1))
+-- fix
+exit 1
+version 1 ok false
+error E019 E019-last-line.ry:2:17-2:22
+same
+== errors/E019-no-else.ry
+-- run
+exit 1
+error E019 E019-no-else.ry:2:9
+-- check
+exit 1
+version 1 ok false
+error E019 E019-no-else.ry:2:9-2:11
+-- fmt
+exit 1
+error E019 <stdin>:2:9
+-- fix
+exit 1
+version 1 ok false
+error E019 E019-no-else.ry:2:9-2:11
+same
+== errors/E020-for.ry
+-- run
+exit 1
+error E020 E020-for.ry:1:1
+-- check
+exit 1
+version 1 ok false
+error E020 E020-for.ry:1:1-1:4
+-- fmt
+exit 1
+error E020 <stdin>:1:1
+-- fix
+exit 1
+version 1 ok false
+error E020 E020-for.ry:1:1-1:4
+same
+== errors/E020-function.ry
+-- run
+exit 1
+error E020 E020-function.ry:1:1
+-- check
+exit 1
+version 1 ok false
+error E020 E020-function.ry:1:1-1:3
+-- fmt
+exit 1
+error E020 <stdin>:1:1
+-- fix
+exit 1
+version 1 ok false
+error E020 E020-function.ry:1:1-1:3
+same
+== errors/E020-match.ry
+-- run
+exit 1
+error E020 E020-match.ry:2:1
+-- check
+exit 1
+version 1 ok false
+error E020 E020-match.ry:2:1-2:6
+-- fmt
+exit 1
+error E020 <stdin>:2:1
+-- fix
+exit 1
+version 1 ok false
+error E020 E020-match.ry:2:1-2:6
+same
+== errors/E021-fail.ry
+-- run
+exit 1
+out| 1
+error E021 E021-fail.ry:1:41
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E022-float.ry
+-- run
+exit 1
+error E022 E022-float.ry:1:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E022-int.ry
+-- run
+exit 1
+out| 42 4
+error E022 E022-int.ry:2:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E023-empty.ry
+-- run
+exit 1
+error E023 E023-empty.ry:1:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E023-exit.ry
+-- run
+exit 1
+error E023 E023-exit.ry:1:1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E023-key.ry
+-- run
+exit 1
+error E023 E023-key.ry:2:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E023-number.ry
+-- run
+exit 1
+error E023 E023-number.ry:1:10
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E023-range.ry
+-- run
+exit 1
+error E023 E023-range.ry:1:11
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E023-repeat.ry
+-- run
+exit 1
+error E023 E023-repeat.ry:2:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E023-too-large.ry
+-- run
+exit 1
+error E023 E023-too-large.ry:1:35
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E023-values.ry
+-- run
+exit 1
+out| 2.0
+error E023 E023-values.ry:2:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E024-loop.ry
+-- run
+exit 1
+error E024 E024-loop.ry:2:19
+-- check
+exit 1
+version 1 ok false
+error E024 E024-loop.ry:2:19-2:28
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E024 E024-loop.ry:2:19-2:28
+same
+== errors/E024-lost.ry
+-- run
+exit 1
+error E024 E024-lost.ry:2:1
+error E024 E024-lost.ry:3:1
+error E024 E024-lost.ry:5:3
+error E024 E024-lost.ry:10:3
+-- check
+exit 1
+version 1 ok false
+error E024 E024-lost.ry:2:1-2:6
+error E024 E024-lost.ry:3:1-3:6
+error E024 E024-lost.ry:5:3-5:8
+error E024 E024-lost.ry:10:3-10:6
+-- fmt
+exit 0
+text| x = 3
+text| x + 1
+text| [1 2]
+text|
+text| fn f(n)
+text|   n * 2
+text|   n
+text| end
+text|
+text| price = 10
+text| total = price
+text| -3
+text| print(f(x) total)
+-- fix
+exit 1
+version 1 ok false
+error E024 E024-lost.ry:2:1-2:6
+error E024 E024-lost.ry:3:1-3:6
+error E024 E024-lost.ry:5:3-5:8
+error E024 E024-lost.ry:10:3-10:6
+same
+== errors/E026-group.ry
+-- run
+exit 1
+error E026 E026-group.ry:1:31
+-- check
+exit 1
+version 1 ok false
+error E026 E026-group.ry:1:31-1:33
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E026 E026-group.ry:1:31-1:33
+same
+== errors/E026-regex.ry
+-- run
+exit 1
+error E026 E026-regex.ry:2:20
+-- check
+exit 1
+version 1 ok false
+error E026 E026-regex.ry:2:20-2:21
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E026 E026-regex.ry:2:20-2:21
+same
+== errors/E026-repeat.ry
+-- run
+exit 1
+error E026 E026-repeat.ry:2:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== errors/E027-types.ry
+-- run
+exit 1
+error E027 E027-types.ry:2:28
+error E027 E027-types.ry:3:16
+error E027 E027-types.ry:4:19
+-- check
+exit 1
+version 1 ok false
+error E027 E027-types.ry:2:28-2:29
+error E027 E027-types.ry:3:16-3:17
+error E027 E027-types.ry:4:19-4:22
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E027 E027-types.ry:2:28-2:29
+error E027 E027-types.ry:3:16-3:17
+error E027 E027-types.ry:4:19-4:22
+same
+== errors/E027-unknown.ry
+-- run
+exit 1
+error E027 E027-unknown.ry:1:12
+error E027 E027-unknown.ry:2:12
+error E027 E027-unknown.ry:3:26
+-- check
+exit 1
+version 1 ok false
+error E027 E027-unknown.ry:1:12-1:15
+error E027 E027-unknown.ry:2:12-2:26
+error E027 E027-unknown.ry:3:26-3:27
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E027 E027-unknown.ry:2:12-2:26
+error E027 E027-unknown.ry:3:26-3:27
+text| fn half(n: Int) = n / 2
+text| fn size(t: List(Int Text)) -> Int = 0
+text| type Box(a) = Box(value: b)
+text| print(half(1) size([]))
+== errors/E027-variables.ry
+-- run
+exit 1
+error E027 E027-variables.ry:4:14
+error E027 E027-variables.ry:5:13
+-- check
+exit 1
+version 1 ok false
+error E027 E027-variables.ry:4:14-4:19
+error E027 E027-variables.ry:5:13-5:34
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E027 E027-variables.ry:4:14-4:19
+error E027 E027-variables.ry:5:13-5:34
+same
+== errors/E028-each.ry
+-- run
+exit 1
+error E028 E028-each.ry:1:12
+error E028 E028-each.ry:2:3
+error E003 E028-each.ry:2:3
+-- check
+exit 1
+version 1 ok false
+error E028 E028-each.ry:1:12-1:14
+error E028 E028-each.ry:2:3-2:7
+error E003 E028-each.ry:2:3-2:7
+-- fmt
+exit 0
+same
+-- fix
+exit 0
+version 1 ok true
+text| for x in [1 2] do
+text|   print(x)
+text| end
+== errors/E028-removed.ry
+-- run
+exit 1
+error E028 E028-removed.ry:2:14
+error E028 E028-removed.ry:3:17
+error E028 E028-removed.ry:5:1
+error E028 E028-removed.ry:5:15
+error E028 E028-removed.ry:6:7
+-- check
+exit 1
+version 1 ok false
+error E028 E028-removed.ry:2:14-2:16
+error E028 E028-removed.ry:3:17-3:18
+error E028 E028-removed.ry:5:1-5:6
+error E028 E028-removed.ry:5:15-5:16
+error E028 E028-removed.ry:6:7-6:13
+-- fmt
+exit 0
+same
+-- fix
+exit 0
+version 1 ok true
+text| xs = [1 2 3]
+text| print(xs.map(fn(x) = x * 2))
+text| print(xs.filter(fn(x) = x > 1))
+text| name = "Ada"
+text| print("Hello, {name}")
+text| print(if not name == "" then 1 else 2)
+== errors/W001-main.ry
+-- run
+exit 0
+warning W001 W001-main.ry:1:4
+-- check
+exit 0
+version 1 ok true
+warning W001 W001-main.ry:1:4-1:8
+-- fmt
+exit 0
+same
+-- fix
+exit 0
+version 1 ok true
+warning W001 W001-main.ry:1:4-1:8
+same
+== errors/W001-unused.ry
+-- run
+exit 0
+out| 2
+warning W001 W001-unused.ry:2:3
+-- check
+exit 0
+version 1 ok true
+warning W001 W001-unused.ry:2:3-2:9
+-- fmt
+exit 0
+text| fn twice(x)
+text|   unused = x * 2
+text|   _fine = 1
+text|   x + x
+text| end
+text|
+text| print(twice(1))
+-- fix
+exit 0
+version 1 ok true
+warning W001 W001-unused.ry:2:3-2:9
+same
+== errors/W002-forgotten.ry
+-- run
+exit 0
+out| Green r 1 0
+warning W002 W002-forgotten.ry:2:4
+warning W002 W002-forgotten.ry:4:15
+warning W002 W002-forgotten.ry:8:14
+warning W002 W002-forgotten.ry:11:4
+-- check
+exit 0
+version 1 ok true
+warning W002 W002-forgotten.ry:2:4-2:8
+warning W002 W002-forgotten.ry:4:15-4:22
+warning W002 W002-forgotten.ry:8:14-8:21
+warning W002 W002-forgotten.ry:11:4-11:8
+-- fmt
+exit 0
+text| type Light = Red | Orange | Green
+text| fn next(Red) = Green
+text| fn next(Green) = Orange
+text|
+text| fn label(l) = match l
+text|   Red -> "r"
+text|   Orange -> "o"
+text| end
+text|
+text| fn half(o) = match o
+text|   Some(n) -> n
+text| end
+text|
+text| fn size([]) = 0
+text| fn size([_]) = 1
+text| print(next(Red) label(Red) half(Some(1)) size([]))
+-- fix
+exit 0
+version 1 ok true
+warning W002 W002-forgotten.ry:2:4-2:8
+warning W002 W002-forgotten.ry:4:15-4:22
+warning W002 W002-forgotten.ry:8:14-8:21
+warning W002 W002-forgotten.ry:11:4-11:8
+same
+== errors/W003-hidden.ry
+-- run
+exit 0
+out| 3 4
+warning W003 W003-hidden.ry:1:4
+warning W003 W003-hidden.ry:2:1
+-- check
+exit 0
+version 1 ok true
+warning W003 W003-hidden.ry:1:4-1:7
+warning W003 W003-hidden.ry:2:1-2:4
+-- fmt
+exit 0
+same
+-- fix
+exit 0
+version 1 ok true
+warning W003 W003-hidden.ry:1:4-1:7
+warning W003 W003-hidden.ry:2:1-2:4
+same
+== errors/W004-never.ry
+-- run
+exit 0
+out| any 1 a
+warning W004 W004-never.ry:3:3
+warning W004 W004-never.ry:6:1
+warning W010 W004-never.ry:10:3
+warning W004 W004-never.ry:11:3
+warning W004 W004-never.ry:14:10
+-- check
+exit 0
+version 1 ok true
+warning W004 W004-never.ry:3:3-3:4
+warning W004 W004-never.ry:6:1-6:8
+warning W010 W004-never.ry:10:3-10:8
+warning W004 W004-never.ry:11:3-11:7
+warning W004 W004-never.ry:14:10-14:14
+-- fmt
+exit 0
+text| fn label(n) = match n
+text|   _ -> "any"
+text|   0 -> "zero"
+text| end
+text|
+text| fn f(x) = 1
+text| fn f(2) = 2
+text|
+text| fn g(n) = match n
+text|   0..9 -> "a"
+text|   10..19 -> "b"
+text|   5..15 -> "c"
+text|   9..1 -> "d"
+text|   _ -> "e"
+text| end
+text|
+text| for i in 5..1 do print(i)
+text| print(label(1) f(2) g(3))
+-- fix
+exit 0
+version 1 ok true
+warning W004 W004-never.ry:3:3-3:4
+warning W004 W004-never.ry:6:1-6:8
+warning W010 W004-never.ry:10:3-10:8
+warning W004 W004-never.ry:11:3-11:7
+warning W004 W004-never.ry:14:10-14:14
+same
+== errors/W005-after-a-dot.ry
+-- run
+exit 0
+out| a
+warning W005 W005-after-a-dot.ry:3:37
+-- check
+exit 0
+version 1 ok true
+warning W005 W005-after-a-dot.ry:3:37-3:43
+-- fmt
+exit 0
+same
+-- fix
+exit 0
+version 1 ok true
+text| r = {name: "a"}
+text| print(r.name)
+text| if len(args()) > 5 then print([1 2].len())
+== errors/W006-comparison.ry
+-- run
+exit 0
+out| false false true
+warning W006 W006-comparison.ry:2:14
+-- check
+exit 0
+version 1 ok true
+warning W006 W006-comparison.ry:2:14-2:16
+-- fmt
+exit 0
+same
+-- fix
+exit 0
+version 1 ok true
+warning W006 W006-comparison.ry:2:14-2:16
+same
+== errors/W007-test.ry
+-- run
+exit 0
+out| 2
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass W007-test.ry:2:1-2:19 never fails
+pass W007-test.ry:3:1-3:21 no comparison
+-- fmt
+exit 0
+text| fn double(x) = x * 2
+text| test "never fails" = print(double(2))
+text|
+text| test "no comparison"
+text|   double(3)
+text| end
+text|
+text| print(double(1))
+== errors/W008-lost.ry
+-- run
+exit 1
+error E024 W008-lost.ry:4:1
+warning W008 W008-lost.ry:2:1
+warning W008 W008-lost.ry:3:1
+-- check
+exit 1
+version 1 ok false
+error E024 W008-lost.ry:4:1-4:6
+warning W008 W008-lost.ry:2:1-2:11
+warning W008 W008-lost.ry:3:1-3:26
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E024 W008-lost.ry:4:1-4:6
+warning W008 W008-lost.ry:2:1-2:11
+warning W008 W008-lost.ry:3:1-3:26
+same
+== errors/W008-task.ry
+-- run
+exit 0
+out| end
+warning W008 W008-task.ry:2:1
+-- check
+exit 0
+version 1 ok true
+warning W008 W008-task.ry:2:1-2:7
+-- fmt
+exit 0
+same
+-- fix
+exit 0
+version 1 ok true
+warning W008 W008-task.ry:2:1-2:7
+same
+== errors/W009-function.ry
+-- run
+exit 0
+out| <fn total>
+out| total: <fn total>
+warning W009 W009-function.ry:2:7
+warning W009 W009-function.ry:3:16
+-- check
+exit 0
+version 1 ok true
+warning W009 W009-function.ry:2:7-2:12
+warning W009 W009-function.ry:3:16-3:21
+-- fmt
+exit 0
+same
+-- fix
+exit 0
+version 1 ok true
+warning W009 W009-function.ry:2:7-2:12
+warning W009 W009-function.ry:3:16-3:21
+same
+== errors/W010-overlap.ry
+-- run
+exit 0
+out| young
+warning W010 W010-overlap.ry:3:3
+warning W004 W010-overlap.ry:4:3
+-- check
+exit 0
+version 1 ok true
+warning W010 W010-overlap.ry:3:3-3:9
+warning W004 W010-overlap.ry:4:3-4:9
+-- fmt
+exit 0
+text| fn age_group(age) = match age
+text|   0..18 -> "young"
+text|   18..64 -> "adult"
+text|   20..30 -> "twenties"
+text|   _ -> "older"
+text| end
+text|
+text| print(age_group(18))
+-- fix
+exit 0
+version 1 ok true
+warning W010 W010-overlap.ry:3:3-3:9
+warning W004 W010-overlap.ry:4:3-4:9
+same
+== errors/W011-index.ry
+-- run
+exit 1
+error E005 W011-index.ry:3:12
+warning W011 W011-index.ry:3:12
+-- check
+exit 1
+version 1 ok false
+error E005 W011-index.ry:3:12-3:20
+warning W011 W011-index.ry:3:12-3:16
+-- fmt
+exit 0
+text| fn show(xs) = print(xs)
+text| fn twice(show) = show * 2
+text| fn one() = show[1]
+text| show([2])
+-- fix
+exit 1
+version 1 ok false
+error E005 W011-index.ry:3:12-3:20
+warning W011 W011-index.ry:3:12-3:16
+same
+== errors/W012-spaces.ry
+-- run
+exit 0
+out| 2 1 [<fn len> [1 2]] [3 -1 2]
+warning W012 W012-spaces.ry:3:7
+warning W012 W012-spaces.ry:4:8
+warning W012 W012-spaces.ry:5:12
+warning W012 W012-spaces.ry:5:23
+-- check
+exit 0
+version 1 ok true
+warning W012 W012-spaces.ry:3:7-3:8
+warning W012 W012-spaces.ry:4:8-4:9
+warning W012 W012-spaces.ry:5:12-5:15
+warning W012 W012-spaces.ry:5:23-5:27
+-- fmt
+exit 0
+text| x = 3
+text| xs = [1 2]
+text| a = x - 1
+text| b = xs[0]
+text| print(a b [len (xs)] [x -1 2])
+-- fix
+exit 0
+version 1 ok true
+warning W012 W012-spaces.ry:5:12-5:15
+warning W012 W012-spaces.ry:5:23-5:27
+text| x = 3
+text| xs = [1 2]
+text| a = x - 1
+text| b = xs[0]
+text| print(a b [len (xs)] [x -1, 2])
+== errors/W013-outside.ry
+-- run
+exit 0
+out| big
+out| always
+out| end
+warning W013 W013-outside.ry:6:3
+-- check
+exit 0
+version 1 ok true
+warning W013 W013-outside.ry:6:3-6:18
+-- fmt
+exit 0
+text| x = 3
+text|
+text| if x > 2 then
+text|   "big" |> print
+text| else
+text|   "small" |> print
+text|
+text| print("always")
+text| print("end")
+-- fix
+exit 0
+version 1 ok true
+warning W013 W013-outside.ry:6:3-6:18
+same

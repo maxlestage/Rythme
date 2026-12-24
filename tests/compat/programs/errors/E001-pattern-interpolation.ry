@@ -1,0 +1,5 @@
+name = "Ada"
+print(match "x"
+  "a {name}" -> 1
+  _ -> 2
+end)

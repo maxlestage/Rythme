@@ -1,0 +1,3 @@
+## Adds two vectors.
+fn add(a b) = {x: a.x + b.x y: a.y + b.y}
+fn _hidden(x) = x

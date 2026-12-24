@@ -1,0 +1,1 @@
+print(is_ok(write_file("made.txt" "x")) file_exists("made.txt") is_ok(list_folder(".")))

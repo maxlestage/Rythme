@@ -1,0 +1,12 @@
+# METHOD PATH BODY, one request to web/serve.ry on each line.
+GET /
+POST /show?name=Ada&city=S%C3%A3o+Paulo&flag hello world
+GET /page
+GET /teapot
+GET /accents
+GET /empty
+GET /crash
+GET /wrong
+GET /a%20b/c
+DELETE /page
+GET / 

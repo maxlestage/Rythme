@@ -1,0 +1,4 @@
+random_seed(42)
+xs = 1..20 |> map(fn(_) = random(1 1000))
+random_seed(42)
+print(xs == (1..20 |> map(fn(_) = random(1 1000))))

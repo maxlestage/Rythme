@@ -1,0 +1,4 @@
+xs = 1..200 |> map(fn(_) = random(1 6))
+print(all(xs fn(x) = x >= 1 and x <= 6) type_of(random()) contains(["a" "b"] random(["a" "b"])))
+fs = 1..200 |> map(fn(_) = random())
+print(all(fs fn(x) = x >= 0 and x < 1))

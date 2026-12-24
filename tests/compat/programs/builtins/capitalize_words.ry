@@ -1,0 +1,1 @@
+print([capitalize_words("ada lovelace")])

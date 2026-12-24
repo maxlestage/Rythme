@@ -1,0 +1,13 @@
+numbers = [3 1 4 1 5 9 2 6]
+print(map(numbers fn(x) = x * 2))
+print(filter(numbers is_even) fold(numbers 0 fn(acc x) = acc + x) sum(numbers))
+print(sort(numbers) unique(numbers) sort_by(["pear" "fig" "banana"] len))
+print(first(numbers) last([]) get([3 1 4] -1) take(numbers 3) drop(numbers 6))
+print(find(numbers fn(x) = x > 4) any(numbers fn(x) = x > 8) count(numbers is_odd))
+print(zip([1 2] ["a" "b"]) enumerate(["x" "y"]) group_by(["ant" "bee" "ape"] fn(w) = w[0]))
+print(split("a,b,c" ",") join(["a" "b"] "-") upper("été") replace("2024" "4" "5"))
+print(len("été") chars("hé") trim("  hi  ") contains("hello" "ell") starts_with("rythme" "ry"))
+print(parse_int("42") parse_int("4x") int("42") float("2.5") text(3.0))
+print(abs(-3) min(3 1 2) max([4 8]) round(3.14159 2) floor(2.7) sqrt(16) 2 |> pow(10))
+print(keys({a: 1 b: 2}) put({a: 1} "b" 2) remove({a: 1 b: 2} "a") contains({a: 1} "a"))
+print(unwrap_or(get([] 0) "default") map(Some(2) fn(x) = x + 1) is_ok(Err("no")))

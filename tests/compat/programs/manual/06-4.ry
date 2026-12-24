@@ -1,0 +1,5 @@
+w = [[1 2] [3 4]]
+print(matmul(w [1 1]) transpose(w) shape(w))
+print(stats([2 4 4 4 5 5 7 9]))
+print(softmax([1 2 3]) |> map(fn(p) = round(p 2)) argmax([0.1 0.7 0.2]))
+print(derivative(fn(x) = x ** 3 2) gradient(fn([x y]) = x * y [3 4]))

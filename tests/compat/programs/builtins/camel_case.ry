@@ -1,0 +1,1 @@
+print([camel_case("hello_world")])

@@ -1,0 +1,2 @@
+draw_screen(["Score: 3" "" "  ooo@"])
+print("drawn")

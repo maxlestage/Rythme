@@ -1,0 +1,1 @@
+print([captures_all("a=1, b=2" "(\\w)=(\\d)")])

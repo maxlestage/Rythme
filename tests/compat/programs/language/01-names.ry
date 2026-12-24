@@ -1,0 +1,27 @@
+_draft = 0
+item2 = 2
+prénom = "Ada"
+日本 = "Japan"
+αβγ = "Greek"
+snake_case_name = 1
+camelCase = 2
+unless = "a name"
+as = "another"
+in = 3
+async = 4
+type Réponse = Oui | Non
+print(_draft item2 prénom 日本 αβγ snake_case_name camelCase as Oui)
+print(async)
+print(unless)
+print(in)
+fn adult?(p) = p.age >= 18
+fn even_len?(t) = len(t) % 2 == 0
+ada = {name: "Ada" age: 36}
+print(adult?(ada) ada |> adult? ada.adult? "abcd".even_len? ["a" "ab"] |> filter(even_len?))
+fn head(xs)
+  first_one = first(xs)?
+  Some(first_one)
+end
+print(head([1]) head([]))
+r = {and: 1 do: 2 end: 3 if: 4 match: 5 type: 6 use: 7 break: 8 let: 9 class: 10 null: 11 Upper: 12 "a b": 13}
+print(r.and r.do r.end r.if r.match r.type r.use r.break r.let r.class r.null r.Upper r["a b"])

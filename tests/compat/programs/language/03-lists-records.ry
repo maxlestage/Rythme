@@ -1,0 +1,6 @@
+xs = [1 2]
+print([] [1] [1, 2, 3] [1, 2, 3,] [0 ..xs 9] [..xs ..xs] xs + [3] [1 [2 [3]]] 1..5 5..1 -2..2 [1 "a" None])
+ada = {name: "Ada" born: 1815}
+name = "Grace"
+print({name born: 1906} {..ada born: 1816} {..ada city: "London"} {born: 0 ..ada} {..ada ..{a: 1 name: "B"}} {})
+print({"full name": 1 type: 2 Big: 3} {a: 1, b: 2,} {f: fn(x) = x + 1}.f(1))

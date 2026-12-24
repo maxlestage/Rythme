@@ -1,0 +1,2 @@
+print([is_digit("42")])
+print([is_digit("4a")])

@@ -1,0 +1,3907 @@
+== library/dates.ry
+-- run
+exit 0
+out| {year: 2024 month: 3 day: 1} {year: 2023 month: 12 day: 31} {year: 2025 month: 2 day: 28} {year: 2024 month: 1 day: 29} 60 4 28 true
+out| -366 86400 {year: 2024 month: 3 day: 1 hour: 0 minute: 0 second: 0}
+out| %Y-%m-%d 2024-02-29
+out| %d/%m/%y 29/02/24
+out| %H:%M:%S 15:04:05
+out| %j 060
+out| %A %a %B %b Thursday Thu February Feb
+out| %I %p 03 PM
+out| %% %
+out| Ok({year: 2024 month: 2 day: 29 hour: 10 minute: 20 second: 30}) Ok({year: 2024 month: 2 day: 29 hour: 10 minute: 20 second: 0}) true true Ok({year: 2024 month: 3 day: 5})
+out| false false 2024-02-29
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== library/files.ry
+-- run
+exit 0
+out| Ok("one\ntwo\nthree") 3
+out| Ok(["2024" "a.txt"]) 13 true
+out| false true true true
+out| Ok(["2024"])
+out| a/b/c  [] ["a" "b"] ["/"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== library/json-csv.ry
+-- run
+exit 1
+out| Ok(None)
+out| Ok(true)
+out| Ok(-150.0)
+out| Ok("aé\n")
+out| Ok([])
+out| Ok({})
+out| Ok({b: [1 {c: None}] "a b": 2})
+out| Ok([1 2])
+out| Ok(123456789012345678901234567890)
+out| Ok(inf)
+out| [true true true true true true true true]
+out| {"a": [1, 2.0, "x\"y\n", null, true, "s"], "d": 1, "e": {"k": 2}, "f": [1]}
+out| [
+out|   1,
+out|   {
+out|     "a": []
+out|   }
+out| ] "é🎵\t" 1e21 1180591620717411303424
+out| true
+out| Ok([["a" "b \"q\"" ""] ["1" "two\nlines" "3"]]) Ok([]) Ok([["a" "b"]]) true
+error E005 json-csv.ry:9:53
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| for t in ["null" "true" "-1.5e2" "\"a\\u00e9\\n\"" "[]" "\{}" "\{\"b\": [1, \{\"c\": null}], \"a b\": 2}" " [1 , 2] " "123456789012345678901234567890" "1e400"] do
+text|   print(parse_json(t))
+text| end
+text|
+text| print(["[1,]" "\{a: 1}" "" "nul" "\"a" "[1] 2" "01" "'a'"] |> map(fn(t) = is_err(parse_json(t))))
+text| print(to_json({a: [1 2.0 "x\"y\n" None true :s] d: Some(1) e: dict([["k" 2]]) f: set([1])}))
+text| print(to_json([1 {a: []}] 2) to_json("é🎵\t") to_json(1e21) to_json(2 ** 70))
+text| print(parse_json(to_json({a: [1 2.5]})) |> unwrap == {a: [1 2.5]})
+text| print(csv_parse("a,\"b \"\"q\"\"\",\n1,\"two\nlines\",3\n") csv_parse("") csv_parse("a\tb" "\t") is_err(csv_parse("\"a")))
+text| print(csv_records("a,b\n1,2\n\n3,4") csv_format([]) csv_format([[1 None "x,y"]]) csv_format([{a: 1} {a: 2}]))
+== library/lists.ry
+-- run
+exit 0
+out| None None [5 3] [5 3 8 1] [] [] [5 3] [8 1]
+out| [] [8 5 3 1] [8 5 3 1] [] [] [5 8]
+out| [] [[5 3 8] [1]] [] [[5 3 8 1]] [5 1] [] [[5 "a"] [3 "b"]] [] []
+out| [5 3 8 0] [5 3 8 1 9] [1] [3 8 1] [6 3 8 1] [[] [5 3 8 1]] [3 8 1 5] []
+out| 0 1 0.30000000000000004 8 1 3 5 4 3
+out| false true Some(8) None Some(2) Some(1) Some(3) None
+out| 0 [] [1 [2] 3] [] [[] []] {"1": ["a" "c"] "2": ["bb"]} []
+out| dict() [[3 3] [2 2] [1 1]] [] [[]] [[]] [] [1 2 3 4] []
+out| [] [3 2 1] [1 3] [3 8]
+out| [3 8] [8 1]  true [[]] true [1 2 1 2] [2 2]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| xs = [5 3 8 1]
+text| print(first([]) last([]) first(xs 2) last(xs 9) take(xs 0) drop(xs 9) take_while(xs is_odd) drop_while(xs is_odd))
+text| print(sort([]) sort_by(xs fn(x) = -x) sort_by_desc(xs fn(x) = x) reverse([]) unique([]) unique_by(xs is_even))
+text| print(chunks([] 2) chunks(xs 3) windows(xs 5) windows(xs 4) step_by(xs 3) zip(xs []) zip(xs ["a" "b"]) enumerate([]) unzip([]))
+text| print(set_at(xs -1 0) insert_at(xs 4 9) insert_at([] 0 1) remove_at(xs 0) update_at(xs 0 fn(x) = x + 1) split_at(xs 0) rotate_by(xs 5) rotate_by([] 2))
+text| print(sum([]) product([]) sum([0.1 0.2]) max(xs) min(xs) max_by(xs fn(x) = x % 5) min_by(xs fn(x) = x % 5) count(xs) count(xs is_odd))
+text| print(any([] is_even) all([] is_even) find(xs is_even) find([] is_even) find_index(xs is_even) find_last(xs is_odd) find_last_index(xs is_odd) index_of(xs 9))
+text| print(fold([] 0 fn(a b) = a + b) scan([] 0 fn(a b) = a + b) flatten([[1 [2]] [] [3]]) flat_map([] chars) partition([] is_even) group_by(["a" "bb" "c"] len) chunk_by([] is_even))
+text| print(tally([]) most_common([1 2 2 3 3 3]) combinations([1 2] 3) combinations([1 2] 0) permutations([]) cartesian_product([] [1]) interleave([1] [2 3 4]) intersperse([] 0))
+text|
+text| print(iterate(1 0 fn(x) = x) unfold(3 fn(n) = if n == 0 then None else Some([n n - 1])) filter_map(["1" "x" "3"] fn(t) = match parse_int(t)
+text|   Ok(n) -> Some(n)
+text|   Err(_) -> None
+text| end) zip_with([1 2] [3 4] fn(a b) = a * b))
+text|
+text| print(slice(xs 1 3) slice(xs -2) slice("abc" 5) contains(xs 8) push([] []) is_empty([]) repeat([1 2] 2) shape([[1 2] [3 4]]))
+== library/numbers.ry
+-- run
+exit 0
+out| [-3 -1 1 2 3] [-3 2] [-2 3] 12300.0 0.13
+out| -3 -7 8 3.0 1000.0 1000000000000000 0 true 0.5
+out| [-3 2] [-3 -2] [3.0 1.5] 0 2 0 1 0
+out| -ff Ok(-255) Ok(10) [0] 0 [15 15]
+out| 5 1.0 b 1 1180591620717411303424 true true
+out| 005 -5 +5 11111111 FF 50.000000% 1.234568e+04   ab   ***ab
+out| 0 -1,234,567.89 1 234 567
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== library/properties.ry
+-- run
+exit 1
+out| all hold
+error E015 properties.ry:6:1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== library/records-dicts.ry
+-- run
+exit 0
+out| [] [1 {c: [10 20]}] [["a" 1] ["b" {c: [10 20]}]] {x: 2} {a: 9 b: {c: [10 20]}} {a: 1 b: {c: [10 20]} z: 0} {b: {c: [10 20]}} {a: 1 b: {c: [10 20]}} 2
+out| Some(20) None Some({a: 1 b: {c: [10 20]}}) {a: "Int" b: "Record"} {a2: 1} {b: {c: [10 20]}} {a: 1}
+out| {a: [1 2]} dict() {n: 5} Some({c: [10 20]}) true true
+out| [1 2 3] [[1 "a"] [2 "b"] [3 "c"]] dict(1 => "A" 2 => "B" 3 => "C") dict(1 => "a" 3 => "c") dict(2 => "b") dict(1 => "a" 2 => "b" 3 => "c" 9 => "z") dict(1 => "a") dict(1 => "aa" 2 => "bb" 3 => "cc")
+out| Some([1 "a"]) true {"1": "a", "2": "b", "3": "c"} dict(1 => "A" 2 => "b" 3 => "c") set()
+out| set(1) true true set(1) ["a" "b"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== library/regex.ry
+-- run
+exit 0
+out| true true false true true false
+out| ["1" "22"] [""] None ["a" "b" "c"] [""]
+out| Some(["key: value" "key" "value"]) Some(["a" "a" ""]) Some({y: "2024" m: "02"})
+out| Smith John AAA a$b
+out| ["cat" "sat"] ["a" "b" "c"] ["été" "naïve"] true
+out| ["aaa" "bbb"] Some("<a>") Some("<a><b>")
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== library/texts.ry
+-- run
+exit 0
+out| [""] ["a" "" "b"] ["a" "b" "c"] ["a" "b" "c"]  1:ab
+out|  STRASSE àé  été  llo ello
+out| bbb baa true true 2
+out| abcd **é --  ab    [] [] ["a"] ["a" "b"]
+out| false false false false false false 127925 ♪ [195 169]
+out| Some(1) Some(3) None Some(["a" "b=c"]) ab 
+out| [] ["l'été" "3" "5" "km"] 3  abcdefgh
+out| ij AbC
+out| Ok(42) true true Ok(1.0) true Ok(0)
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== library/vectors.ry
+-- run
+exit 0
+out| 0.0 0.0 [3.0] [[2.0 4.0]] [[5.0 6.0] [7.0 8.0]] [[1.0 3.0] [2.0 4.0]] [0]
+out| {count: 1 mean: 5.0 median: 5.0 std_dev: 0.0 min: 5.0 max: 5.0} 0.0 2.0 1 2 [0.0 0.0] [0.0 2.0] [0.0 0.5 1.0]
+out| -1.0 0.25 12.0 [3.0 2.0]
+out|    1 – 1.67 │█████████████▎ 1
+out| 1.67 – 2.33 │██████████████████████████▋ 2
+out| 2.33 –    3 │████████████████████████████████████████ 3
+out| 3 ┤                         •
+out|   │
+out|   │
+out|   │
+out|   │
+out| 2 ┤            •                        •
+out|   │
+out|   │
+out|   │
+out|   │
+out| 1 ┤•                                                •
+out|   └──────────────────────────────────────────────────
+out|    0                                                4
+out| 7 3 true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== library/web-texts.ry
+-- run
+exit 0
+out| a%2Fb%3Fc%3Dd%26%C3%A9%20~-_. Ok("A+ ") true  YWI= Ok("ab") true
+out| Ok({scheme: "http" user: "user" password: "pw" host: "host" port: None path: "/p/a" query: "x=1&y" fragment: "f"}) true dict("a" => "2" "b" => "") a=1&a=2&b=%C3%A9
+out| e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 4a99557e4033c3539de2eb65472017cad5f9557f7a0625a09f1c3f6e2ba69c4c
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== library/wrong-counts.ry
+-- run
+exit 1
+error E004 wrong-counts.ry:2:5
+error E004 wrong-counts.ry:3:5
+error E004 wrong-counts.ry:4:5
+error E004 wrong-counts.ry:5:5
+error E004 wrong-counts.ry:6:5
+error E004 wrong-counts.ry:7:5
+error E004 wrong-counts.ry:8:5
+error E004 wrong-counts.ry:9:5
+error E004 wrong-counts.ry:10:5
+error E004 wrong-counts.ry:11:5
+error E004 wrong-counts.ry:12:5
+error E004 wrong-counts.ry:13:5
+error E004 wrong-counts.ry:14:5
+error E004 wrong-counts.ry:15:5
+error E004 wrong-counts.ry:16:5
+error E004 wrong-counts.ry:17:5
+error E004 wrong-counts.ry:18:5
+error E004 wrong-counts.ry:19:5
+error E004 wrong-counts.ry:20:5
+error E004 wrong-counts.ry:21:5
+error E004 wrong-counts.ry:22:5
+error E004 wrong-counts.ry:23:5
+error E004 wrong-counts.ry:24:5
+error E004 wrong-counts.ry:25:5
+error E004 wrong-counts.ry:26:5
+error E004 wrong-counts.ry:27:5
+error E004 wrong-counts.ry:28:5
+error E004 wrong-counts.ry:29:5
+error E004 wrong-counts.ry:30:5
+error E004 wrong-counts.ry:31:5
+error E004 wrong-counts.ry:32:5
+error E004 wrong-counts.ry:33:5
+error E004 wrong-counts.ry:34:5
+error E004 wrong-counts.ry:35:5
+error E004 wrong-counts.ry:36:5
+error E004 wrong-counts.ry:37:5
+error E004 wrong-counts.ry:38:5
+error E004 wrong-counts.ry:39:5
+error E004 wrong-counts.ry:40:5
+error E004 wrong-counts.ry:41:5
+error E004 wrong-counts.ry:42:5
+error E004 wrong-counts.ry:43:5
+error E004 wrong-counts.ry:44:5
+error E004 wrong-counts.ry:45:5
+error E004 wrong-counts.ry:46:5
+error E004 wrong-counts.ry:47:5
+error E004 wrong-counts.ry:48:5
+error E004 wrong-counts.ry:49:5
+error E004 wrong-counts.ry:50:5
+error E004 wrong-counts.ry:51:5
+error E004 wrong-counts.ry:52:5
+error E004 wrong-counts.ry:53:5
+error E004 wrong-counts.ry:54:5
+error E004 wrong-counts.ry:55:5
+error E004 wrong-counts.ry:56:5
+error E004 wrong-counts.ry:57:5
+error E004 wrong-counts.ry:58:5
+error E004 wrong-counts.ry:59:5
+error E004 wrong-counts.ry:60:5
+error E004 wrong-counts.ry:61:5
+error E004 wrong-counts.ry:62:5
+error E004 wrong-counts.ry:63:5
+error E004 wrong-counts.ry:64:5
+error E004 wrong-counts.ry:65:5
+error E004 wrong-counts.ry:66:5
+error E004 wrong-counts.ry:67:5
+error E004 wrong-counts.ry:68:5
+error E004 wrong-counts.ry:69:5
+error E004 wrong-counts.ry:70:5
+error E004 wrong-counts.ry:71:5
+error E004 wrong-counts.ry:72:5
+error E004 wrong-counts.ry:73:5
+error E004 wrong-counts.ry:74:5
+error E004 wrong-counts.ry:75:5
+error E004 wrong-counts.ry:76:5
+error E004 wrong-counts.ry:77:5
+error E004 wrong-counts.ry:78:5
+error E004 wrong-counts.ry:79:5
+error E004 wrong-counts.ry:80:5
+error E004 wrong-counts.ry:81:5
+error E004 wrong-counts.ry:82:5
+error E004 wrong-counts.ry:83:5
+error E004 wrong-counts.ry:84:5
+error E004 wrong-counts.ry:85:5
+error E004 wrong-counts.ry:86:5
+error E004 wrong-counts.ry:87:5
+error E004 wrong-counts.ry:88:5
+error E004 wrong-counts.ry:89:5
+error E004 wrong-counts.ry:90:5
+error E004 wrong-counts.ry:91:5
+error E004 wrong-counts.ry:92:5
+error E004 wrong-counts.ry:93:5
+error E004 wrong-counts.ry:94:5
+error E004 wrong-counts.ry:95:5
+error E004 wrong-counts.ry:96:5
+error E004 wrong-counts.ry:97:5
+error E004 wrong-counts.ry:98:5
+error E004 wrong-counts.ry:99:5
+error E004 wrong-counts.ry:100:5
+error E004 wrong-counts.ry:101:5
+error E004 wrong-counts.ry:102:5
+error E004 wrong-counts.ry:103:5
+error E004 wrong-counts.ry:104:5
+error E004 wrong-counts.ry:105:5
+error E004 wrong-counts.ry:106:5
+error E004 wrong-counts.ry:107:5
+error E004 wrong-counts.ry:108:5
+error E004 wrong-counts.ry:109:5
+error E004 wrong-counts.ry:110:5
+error E004 wrong-counts.ry:111:5
+error E004 wrong-counts.ry:112:5
+error E004 wrong-counts.ry:113:5
+error E004 wrong-counts.ry:114:5
+error E004 wrong-counts.ry:115:5
+error E004 wrong-counts.ry:116:5
+error E004 wrong-counts.ry:117:5
+error E004 wrong-counts.ry:118:5
+error E004 wrong-counts.ry:119:5
+error E004 wrong-counts.ry:120:5
+error E004 wrong-counts.ry:121:5
+error E004 wrong-counts.ry:122:5
+error E004 wrong-counts.ry:123:5
+error E004 wrong-counts.ry:124:5
+error E004 wrong-counts.ry:125:5
+error E004 wrong-counts.ry:126:5
+error E004 wrong-counts.ry:127:5
+error E004 wrong-counts.ry:128:5
+error E004 wrong-counts.ry:129:5
+error E004 wrong-counts.ry:130:5
+error E004 wrong-counts.ry:131:5
+error E004 wrong-counts.ry:132:5
+error E004 wrong-counts.ry:133:5
+error E004 wrong-counts.ry:134:5
+error E004 wrong-counts.ry:135:5
+error E004 wrong-counts.ry:136:5
+error E004 wrong-counts.ry:137:5
+error E004 wrong-counts.ry:138:5
+error E004 wrong-counts.ry:139:5
+error E004 wrong-counts.ry:140:5
+error E004 wrong-counts.ry:141:5
+error E004 wrong-counts.ry:142:5
+error E004 wrong-counts.ry:143:5
+error E004 wrong-counts.ry:144:5
+error E004 wrong-counts.ry:145:5
+error E004 wrong-counts.ry:146:5
+error E004 wrong-counts.ry:147:5
+error E004 wrong-counts.ry:148:5
+error E004 wrong-counts.ry:149:5
+error E004 wrong-counts.ry:150:5
+error E004 wrong-counts.ry:151:5
+error E004 wrong-counts.ry:152:5
+error E004 wrong-counts.ry:153:5
+error E004 wrong-counts.ry:154:5
+error E004 wrong-counts.ry:155:5
+error E004 wrong-counts.ry:156:5
+error E004 wrong-counts.ry:157:5
+error E004 wrong-counts.ry:158:5
+error E004 wrong-counts.ry:159:5
+error E004 wrong-counts.ry:160:5
+error E004 wrong-counts.ry:161:5
+error E004 wrong-counts.ry:162:5
+error E004 wrong-counts.ry:163:5
+error E004 wrong-counts.ry:164:5
+error E004 wrong-counts.ry:165:5
+error E004 wrong-counts.ry:166:5
+error E004 wrong-counts.ry:167:5
+error E004 wrong-counts.ry:168:5
+error E004 wrong-counts.ry:169:5
+error E004 wrong-counts.ry:170:5
+error E004 wrong-counts.ry:171:5
+error E004 wrong-counts.ry:172:5
+error E004 wrong-counts.ry:173:5
+error E004 wrong-counts.ry:174:5
+error E004 wrong-counts.ry:175:5
+error E004 wrong-counts.ry:176:5
+error E004 wrong-counts.ry:177:5
+error E004 wrong-counts.ry:178:5
+error E004 wrong-counts.ry:179:5
+error E004 wrong-counts.ry:180:5
+error E004 wrong-counts.ry:181:5
+error E004 wrong-counts.ry:182:5
+error E004 wrong-counts.ry:183:5
+error E004 wrong-counts.ry:184:5
+error E004 wrong-counts.ry:185:5
+error E004 wrong-counts.ry:186:5
+error E004 wrong-counts.ry:187:5
+error E004 wrong-counts.ry:188:5
+error E004 wrong-counts.ry:189:5
+error E004 wrong-counts.ry:190:5
+error E004 wrong-counts.ry:191:5
+error E004 wrong-counts.ry:192:5
+error E004 wrong-counts.ry:193:5
+error E004 wrong-counts.ry:194:5
+error E004 wrong-counts.ry:195:5
+error E004 wrong-counts.ry:196:5
+error E004 wrong-counts.ry:197:5
+error E004 wrong-counts.ry:198:5
+error E004 wrong-counts.ry:199:5
+error E004 wrong-counts.ry:200:5
+error E004 wrong-counts.ry:201:5
+error E004 wrong-counts.ry:202:5
+error E004 wrong-counts.ry:203:5
+error E004 wrong-counts.ry:204:5
+error E004 wrong-counts.ry:205:5
+error E004 wrong-counts.ry:206:5
+error E004 wrong-counts.ry:207:5
+error E004 wrong-counts.ry:208:5
+error E004 wrong-counts.ry:209:5
+error E004 wrong-counts.ry:210:5
+error E004 wrong-counts.ry:211:5
+error E004 wrong-counts.ry:212:5
+error E004 wrong-counts.ry:213:5
+error E004 wrong-counts.ry:214:5
+error E004 wrong-counts.ry:215:5
+error E004 wrong-counts.ry:216:5
+error E004 wrong-counts.ry:217:5
+error E004 wrong-counts.ry:218:5
+error E004 wrong-counts.ry:219:5
+error E004 wrong-counts.ry:220:5
+error E004 wrong-counts.ry:221:5
+error E004 wrong-counts.ry:222:5
+error E004 wrong-counts.ry:223:5
+error E004 wrong-counts.ry:224:5
+error E004 wrong-counts.ry:225:5
+error E004 wrong-counts.ry:226:5
+error E004 wrong-counts.ry:227:5
+error E004 wrong-counts.ry:228:5
+error E004 wrong-counts.ry:229:5
+error E004 wrong-counts.ry:230:5
+error E004 wrong-counts.ry:231:5
+error E004 wrong-counts.ry:232:5
+error E004 wrong-counts.ry:233:5
+error E004 wrong-counts.ry:234:5
+error E004 wrong-counts.ry:235:5
+error E004 wrong-counts.ry:236:5
+error E004 wrong-counts.ry:237:5
+error E004 wrong-counts.ry:238:5
+error E004 wrong-counts.ry:239:5
+error E004 wrong-counts.ry:240:5
+error E004 wrong-counts.ry:241:5
+error E004 wrong-counts.ry:242:5
+error E004 wrong-counts.ry:243:5
+error E004 wrong-counts.ry:244:5
+error E004 wrong-counts.ry:245:5
+error E004 wrong-counts.ry:246:5
+error E004 wrong-counts.ry:247:5
+error E004 wrong-counts.ry:248:5
+error E004 wrong-counts.ry:249:5
+error E004 wrong-counts.ry:250:5
+error E004 wrong-counts.ry:251:5
+error E004 wrong-counts.ry:252:5
+error E004 wrong-counts.ry:253:5
+error E004 wrong-counts.ry:254:5
+error E004 wrong-counts.ry:255:5
+error E004 wrong-counts.ry:256:5
+error E004 wrong-counts.ry:257:5
+error E004 wrong-counts.ry:258:5
+error E004 wrong-counts.ry:259:5
+error E004 wrong-counts.ry:260:5
+error E004 wrong-counts.ry:261:5
+error E004 wrong-counts.ry:262:5
+error E004 wrong-counts.ry:263:5
+error E004 wrong-counts.ry:264:5
+error E004 wrong-counts.ry:265:5
+error E004 wrong-counts.ry:266:5
+error E004 wrong-counts.ry:267:5
+error E004 wrong-counts.ry:268:5
+error E004 wrong-counts.ry:269:5
+error E004 wrong-counts.ry:270:5
+error E004 wrong-counts.ry:271:5
+error E004 wrong-counts.ry:272:5
+error E004 wrong-counts.ry:273:5
+error E004 wrong-counts.ry:274:5
+error E004 wrong-counts.ry:275:5
+error E004 wrong-counts.ry:276:5
+error E004 wrong-counts.ry:277:5
+error E004 wrong-counts.ry:278:5
+error E004 wrong-counts.ry:279:5
+error E004 wrong-counts.ry:280:5
+error E004 wrong-counts.ry:281:5
+error E004 wrong-counts.ry:282:5
+error E004 wrong-counts.ry:283:5
+error E004 wrong-counts.ry:284:5
+error E004 wrong-counts.ry:285:5
+error E004 wrong-counts.ry:286:5
+error E004 wrong-counts.ry:287:5
+error E004 wrong-counts.ry:288:5
+error E004 wrong-counts.ry:289:5
+error E004 wrong-counts.ry:290:5
+error E004 wrong-counts.ry:291:5
+error E004 wrong-counts.ry:292:5
+error E004 wrong-counts.ry:293:5
+error E004 wrong-counts.ry:294:5
+error E004 wrong-counts.ry:295:5
+error E004 wrong-counts.ry:296:5
+-- check
+exit 1
+version 1 ok false
+error E004 wrong-counts.ry:2:5-2:12
+error E004 wrong-counts.ry:3:5-3:11
+error E004 wrong-counts.ry:4:5-4:14
+error E004 wrong-counts.ry:5:5-5:13
+error E004 wrong-counts.ry:6:5-6:17
+error E004 wrong-counts.ry:7:5-7:11
+error E004 wrong-counts.ry:8:5-8:10
+error E004 wrong-counts.ry:9:5-9:18
+error E004 wrong-counts.ry:10:5-10:10
+error E004 wrong-counts.ry:11:5-11:10
+error E004 wrong-counts.ry:12:5-12:10
+error E004 wrong-counts.ry:13:5-13:11
+error E004 wrong-counts.ry:14:5-14:11
+error E004 wrong-counts.ry:15:5-15:12
+error E004 wrong-counts.ry:16:5-16:11
+error E004 wrong-counts.ry:17:5-17:12
+error E004 wrong-counts.ry:18:5-18:10
+error E004 wrong-counts.ry:19:5-19:12
+error E004 wrong-counts.ry:20:5-20:10
+error E004 wrong-counts.ry:21:5-21:10
+error E004 wrong-counts.ry:22:5-22:10
+error E004 wrong-counts.ry:23:5-23:11
+error E004 wrong-counts.ry:24:5-24:11
+error E004 wrong-counts.ry:25:5-25:11
+error E004 wrong-counts.ry:26:5-26:10
+error E004 wrong-counts.ry:27:5-27:10
+error E004 wrong-counts.ry:28:5-28:14
+error E004 wrong-counts.ry:29:5-29:13
+error E004 wrong-counts.ry:30:5-30:11
+error E004 wrong-counts.ry:31:5-31:11
+error E004 wrong-counts.ry:32:5-32:10
+error E004 wrong-counts.ry:33:5-33:12
+error E004 wrong-counts.ry:34:5-34:12
+error E004 wrong-counts.ry:35:5-35:17
+error E004 wrong-counts.ry:36:5-36:11
+error E004 wrong-counts.ry:37:5-37:16
+error E004 wrong-counts.ry:38:5-38:17
+error E004 wrong-counts.ry:39:5-39:12
+error E004 wrong-counts.ry:40:5-40:11
+error E004 wrong-counts.ry:41:5-41:16
+error E004 wrong-counts.ry:42:5-42:19
+error E004 wrong-counts.ry:43:5-43:17
+error E004 wrong-counts.ry:44:5-44:17
+error E004 wrong-counts.ry:45:5-45:12
+error E004 wrong-counts.ry:46:5-46:12
+error E004 wrong-counts.ry:47:5-47:16
+error E004 wrong-counts.ry:48:5-48:11
+error E004 wrong-counts.ry:49:5-49:15
+error E004 wrong-counts.ry:50:5-50:16
+error E004 wrong-counts.ry:51:5-51:15
+error E004 wrong-counts.ry:52:5-52:14
+error E004 wrong-counts.ry:53:5-53:16
+error E004 wrong-counts.ry:54:5-54:18
+error E004 wrong-counts.ry:55:5-55:17
+error E004 wrong-counts.ry:56:5-56:14
+error E004 wrong-counts.ry:57:5-57:17
+error E004 wrong-counts.ry:58:5-58:15
+error E004 wrong-counts.ry:59:5-59:12
+error E004 wrong-counts.ry:60:5-60:26
+error E004 wrong-counts.ry:61:5-61:20
+error E004 wrong-counts.ry:62:5-62:15
+error E004 wrong-counts.ry:63:5-63:18
+error E004 wrong-counts.ry:64:5-64:16
+error E004 wrong-counts.ry:65:5-65:16
+error E004 wrong-counts.ry:66:5-66:20
+error E004 wrong-counts.ry:67:5-67:22
+error E004 wrong-counts.ry:68:5-68:16
+error E004 wrong-counts.ry:69:5-69:21
+error E004 wrong-counts.ry:70:5-70:16
+error E004 wrong-counts.ry:71:5-71:18
+error E004 wrong-counts.ry:72:5-72:17
+error E004 wrong-counts.ry:73:5-73:11
+error E004 wrong-counts.ry:74:5-74:14
+error E004 wrong-counts.ry:75:5-75:14
+error E004 wrong-counts.ry:76:5-76:14
+error E004 wrong-counts.ry:77:5-77:12
+error E004 wrong-counts.ry:78:5-78:10
+error E004 wrong-counts.ry:79:5-79:14
+error E004 wrong-counts.ry:80:5-80:12
+error E004 wrong-counts.ry:81:5-81:11
+error E004 wrong-counts.ry:82:5-82:11
+error E004 wrong-counts.ry:83:5-83:12
+error E004 wrong-counts.ry:84:5-84:16
+error E004 wrong-counts.ry:85:5-85:19
+error E004 wrong-counts.ry:86:5-86:17
+error E004 wrong-counts.ry:87:5-87:14
+error E004 wrong-counts.ry:88:5-88:11
+error E004 wrong-counts.ry:89:5-89:15
+error E004 wrong-counts.ry:90:5-90:13
+error E004 wrong-counts.ry:91:5-91:14
+error E004 wrong-counts.ry:92:5-92:13
+error E004 wrong-counts.ry:93:5-93:12
+error E004 wrong-counts.ry:94:5-94:12
+error E004 wrong-counts.ry:95:5-95:18
+error E004 wrong-counts.ry:96:5-96:18
+error E004 wrong-counts.ry:97:5-97:15
+error E004 wrong-counts.ry:98:5-98:14
+error E004 wrong-counts.ry:99:5-99:15
+error E004 wrong-counts.ry:100:5-100:11
+error E004 wrong-counts.ry:101:5-101:16
+error E004 wrong-counts.ry:102:5-102:11
+error E004 wrong-counts.ry:103:5-103:11
+error E004 wrong-counts.ry:104:5-104:12
+error E004 wrong-counts.ry:105:5-105:12
+error E004 wrong-counts.ry:106:5-106:14
+error E004 wrong-counts.ry:107:5-107:16
+error E004 wrong-counts.ry:108:5-108:14
+error E004 wrong-counts.ry:109:5-109:14
+error E004 wrong-counts.ry:110:5-110:14
+error E004 wrong-counts.ry:111:5-111:16
+error E004 wrong-counts.ry:112:5-112:17
+error E004 wrong-counts.ry:113:5-113:16
+error E004 wrong-counts.ry:114:5-114:15
+error E004 wrong-counts.ry:115:5-115:11
+error E004 wrong-counts.ry:116:5-116:13
+error E004 wrong-counts.ry:117:5-117:14
+error E004 wrong-counts.ry:118:5-118:19
+error E004 wrong-counts.ry:119:5-119:13
+error E004 wrong-counts.ry:120:5-120:14
+error E004 wrong-counts.ry:121:5-121:18
+error E004 wrong-counts.ry:122:5-122:13
+error E004 wrong-counts.ry:123:5-123:20
+error E004 wrong-counts.ry:124:5-124:18
+error E004 wrong-counts.ry:125:5-125:17
+error E004 wrong-counts.ry:126:5-126:13
+error E004 wrong-counts.ry:127:5-127:17
+error E004 wrong-counts.ry:128:5-128:14
+error E004 wrong-counts.ry:129:5-129:14
+error E004 wrong-counts.ry:130:5-130:12
+error E004 wrong-counts.ry:131:5-131:13
+error E004 wrong-counts.ry:132:5-132:16
+error E004 wrong-counts.ry:133:5-133:13
+error E004 wrong-counts.ry:134:5-134:15
+error E004 wrong-counts.ry:135:5-135:16
+error E004 wrong-counts.ry:136:5-136:11
+error E004 wrong-counts.ry:137:5-137:18
+error E004 wrong-counts.ry:138:5-138:19
+error E004 wrong-counts.ry:139:5-139:18
+error E004 wrong-counts.ry:140:5-140:16
+error E004 wrong-counts.ry:141:5-141:18
+error E004 wrong-counts.ry:142:5-142:20
+error E004 wrong-counts.ry:143:5-143:18
+error E004 wrong-counts.ry:144:5-144:16
+error E004 wrong-counts.ry:145:5-145:17
+error E004 wrong-counts.ry:146:5-146:17
+error E004 wrong-counts.ry:147:5-147:18
+error E004 wrong-counts.ry:148:5-148:14
+error E004 wrong-counts.ry:149:5-149:16
+error E004 wrong-counts.ry:150:5-150:19
+error E004 wrong-counts.ry:151:5-151:20
+error E004 wrong-counts.ry:152:5-152:23
+error E004 wrong-counts.ry:153:5-153:18
+error E004 wrong-counts.ry:154:5-154:21
+error E004 wrong-counts.ry:155:5-155:19
+error E004 wrong-counts.ry:156:5-156:17
+error E004 wrong-counts.ry:157:5-157:13
+error E004 wrong-counts.ry:158:5-158:15
+error E004 wrong-counts.ry:159:5-159:13
+error E004 wrong-counts.ry:160:5-160:17
+error E004 wrong-counts.ry:161:5-161:11
+error E004 wrong-counts.ry:162:5-162:14
+error E004 wrong-counts.ry:163:5-163:11
+error E004 wrong-counts.ry:164:5-164:11
+error E004 wrong-counts.ry:165:5-165:11
+error E004 wrong-counts.ry:166:5-166:18
+error E004 wrong-counts.ry:167:5-167:18
+error E004 wrong-counts.ry:168:5-168:18
+error E004 wrong-counts.ry:169:5-169:20
+error E004 wrong-counts.ry:170:5-170:18
+error E004 wrong-counts.ry:171:5-171:14
+error E004 wrong-counts.ry:172:5-172:16
+error E004 wrong-counts.ry:173:5-173:12
+error E004 wrong-counts.ry:174:5-174:11
+error E004 wrong-counts.ry:175:5-175:22
+error E004 wrong-counts.ry:176:5-176:12
+error E004 wrong-counts.ry:177:5-177:12
+error E004 wrong-counts.ry:178:5-178:15
+error E004 wrong-counts.ry:179:5-179:18
+error E004 wrong-counts.ry:180:5-180:13
+error E004 wrong-counts.ry:181:5-181:13
+error E004 wrong-counts.ry:182:5-182:14
+error E004 wrong-counts.ry:183:5-183:16
+error E004 wrong-counts.ry:184:5-184:21
+error E004 wrong-counts.ry:185:5-185:30
+error E004 wrong-counts.ry:186:5-186:24
+error E004 wrong-counts.ry:187:5-187:18
+error E004 wrong-counts.ry:188:5-188:16
+error E004 wrong-counts.ry:189:5-189:11
+error E004 wrong-counts.ry:190:5-190:16
+error E004 wrong-counts.ry:191:5-191:15
+error E004 wrong-counts.ry:192:5-192:17
+error E004 wrong-counts.ry:193:5-193:12
+error E004 wrong-counts.ry:194:5-194:16
+error E004 wrong-counts.ry:195:5-195:14
+error E004 wrong-counts.ry:196:5-196:19
+error E004 wrong-counts.ry:197:5-197:14
+error E004 wrong-counts.ry:198:5-198:16
+error E004 wrong-counts.ry:199:5-199:13
+error E004 wrong-counts.ry:200:5-200:15
+error E004 wrong-counts.ry:201:5-201:17
+error E004 wrong-counts.ry:202:5-202:13
+error E004 wrong-counts.ry:203:5-203:16
+error E004 wrong-counts.ry:204:5-204:14
+error E004 wrong-counts.ry:205:5-205:14
+error E004 wrong-counts.ry:206:5-206:23
+error E004 wrong-counts.ry:207:5-207:19
+error E004 wrong-counts.ry:208:5-208:21
+error E004 wrong-counts.ry:209:5-209:21
+error E004 wrong-counts.ry:210:5-210:21
+error E004 wrong-counts.ry:211:5-211:23
+error E004 wrong-counts.ry:212:5-212:17
+error E004 wrong-counts.ry:213:5-213:17
+error E004 wrong-counts.ry:214:5-214:17
+error E004 wrong-counts.ry:215:5-215:16
+error E004 wrong-counts.ry:216:5-216:15
+error E004 wrong-counts.ry:217:5-217:15
+error E004 wrong-counts.ry:218:5-218:12
+error E004 wrong-counts.ry:219:5-219:18
+error E004 wrong-counts.ry:220:5-220:17
+error E004 wrong-counts.ry:221:5-221:21
+error E004 wrong-counts.ry:222:5-222:18
+error E004 wrong-counts.ry:223:5-223:19
+error E004 wrong-counts.ry:224:5-224:16
+error E004 wrong-counts.ry:225:5-225:19
+error E004 wrong-counts.ry:226:5-226:18
+error E004 wrong-counts.ry:227:5-227:12
+error E004 wrong-counts.ry:228:5-228:18
+error E004 wrong-counts.ry:229:5-229:17
+error E004 wrong-counts.ry:230:5-230:20
+error E004 wrong-counts.ry:231:5-231:16
+error E004 wrong-counts.ry:232:5-232:16
+error E004 wrong-counts.ry:233:5-233:20
+error E004 wrong-counts.ry:234:5-234:19
+error E004 wrong-counts.ry:235:5-235:25
+error E004 wrong-counts.ry:236:5-236:12
+error E004 wrong-counts.ry:237:5-237:17
+error E004 wrong-counts.ry:238:5-238:14
+error E004 wrong-counts.ry:239:5-239:18
+error E004 wrong-counts.ry:240:5-240:11
+error E004 wrong-counts.ry:241:5-241:20
+error E004 wrong-counts.ry:242:5-242:13
+error E004 wrong-counts.ry:243:5-243:19
+error E004 wrong-counts.ry:244:5-244:19
+error E004 wrong-counts.ry:245:5-245:16
+error E004 wrong-counts.ry:246:5-246:18
+error E004 wrong-counts.ry:247:5-247:28
+error E004 wrong-counts.ry:248:5-248:19
+error E004 wrong-counts.ry:249:5-249:22
+error E004 wrong-counts.ry:250:5-250:14
+error E004 wrong-counts.ry:251:5-251:13
+error E004 wrong-counts.ry:252:5-252:18
+error E004 wrong-counts.ry:253:5-253:18
+error E004 wrong-counts.ry:254:5-254:18
+error E004 wrong-counts.ry:255:5-255:19
+error E004 wrong-counts.ry:256:5-256:18
+error E004 wrong-counts.ry:257:5-257:20
+error E004 wrong-counts.ry:258:5-258:20
+error E004 wrong-counts.ry:259:5-259:17
+error E004 wrong-counts.ry:260:5-260:17
+error E004 wrong-counts.ry:261:5-261:11
+error E004 wrong-counts.ry:262:5-262:13
+error E004 wrong-counts.ry:263:5-263:11
+error E004 wrong-counts.ry:264:5-264:11
+error E004 wrong-counts.ry:265:5-265:12
+error E004 wrong-counts.ry:266:5-266:12
+error E004 wrong-counts.ry:267:5-267:12
+error E004 wrong-counts.ry:268:5-268:17
+error E004 wrong-counts.ry:269:5-269:23
+error E004 wrong-counts.ry:270:5-270:12
+error E004 wrong-counts.ry:271:5-271:13
+error E004 wrong-counts.ry:272:5-272:16
+error E004 wrong-counts.ry:273:5-273:18
+error E004 wrong-counts.ry:274:5-274:19
+error E004 wrong-counts.ry:275:5-275:13
+error E004 wrong-counts.ry:276:5-276:19
+error E004 wrong-counts.ry:277:5-277:13
+error E004 wrong-counts.ry:278:5-278:23
+error E004 wrong-counts.ry:279:5-279:18
+error E004 wrong-counts.ry:280:5-280:16
+error E004 wrong-counts.ry:281:5-281:15
+error E004 wrong-counts.ry:282:5-282:16
+error E004 wrong-counts.ry:283:5-283:16
+error E004 wrong-counts.ry:284:5-284:16
+error E004 wrong-counts.ry:285:5-285:14
+error E004 wrong-counts.ry:286:5-286:17
+error E004 wrong-counts.ry:287:5-287:16
+error E004 wrong-counts.ry:288:5-288:15
+error E004 wrong-counts.ry:289:5-289:16
+error E004 wrong-counts.ry:290:5-290:12
+error E004 wrong-counts.ry:291:5-291:14
+error E004 wrong-counts.ry:292:5-292:18
+error E004 wrong-counts.ry:293:5-293:18
+error E004 wrong-counts.ry:294:5-294:18
+error E004 wrong-counts.ry:295:5-295:10
+error E004 wrong-counts.ry:296:5-296:13
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E004 wrong-counts.ry:2:5-2:12
+error E004 wrong-counts.ry:3:5-3:11
+error E004 wrong-counts.ry:4:5-4:14
+error E004 wrong-counts.ry:5:5-5:13
+error E004 wrong-counts.ry:6:5-6:17
+error E004 wrong-counts.ry:7:5-7:11
+error E004 wrong-counts.ry:8:5-8:10
+error E004 wrong-counts.ry:9:5-9:18
+error E004 wrong-counts.ry:10:5-10:10
+error E004 wrong-counts.ry:11:5-11:10
+error E004 wrong-counts.ry:12:5-12:10
+error E004 wrong-counts.ry:13:5-13:11
+error E004 wrong-counts.ry:14:5-14:11
+error E004 wrong-counts.ry:15:5-15:12
+error E004 wrong-counts.ry:16:5-16:11
+error E004 wrong-counts.ry:17:5-17:12
+error E004 wrong-counts.ry:18:5-18:10
+error E004 wrong-counts.ry:19:5-19:12
+error E004 wrong-counts.ry:20:5-20:10
+error E004 wrong-counts.ry:21:5-21:10
+error E004 wrong-counts.ry:22:5-22:10
+error E004 wrong-counts.ry:23:5-23:11
+error E004 wrong-counts.ry:24:5-24:11
+error E004 wrong-counts.ry:25:5-25:11
+error E004 wrong-counts.ry:26:5-26:10
+error E004 wrong-counts.ry:27:5-27:10
+error E004 wrong-counts.ry:28:5-28:14
+error E004 wrong-counts.ry:29:5-29:13
+error E004 wrong-counts.ry:30:5-30:11
+error E004 wrong-counts.ry:31:5-31:11
+error E004 wrong-counts.ry:32:5-32:10
+error E004 wrong-counts.ry:33:5-33:12
+error E004 wrong-counts.ry:34:5-34:12
+error E004 wrong-counts.ry:35:5-35:17
+error E004 wrong-counts.ry:36:5-36:11
+error E004 wrong-counts.ry:37:5-37:16
+error E004 wrong-counts.ry:38:5-38:17
+error E004 wrong-counts.ry:39:5-39:12
+error E004 wrong-counts.ry:40:5-40:11
+error E004 wrong-counts.ry:41:5-41:16
+error E004 wrong-counts.ry:42:5-42:19
+error E004 wrong-counts.ry:43:5-43:17
+error E004 wrong-counts.ry:44:5-44:17
+error E004 wrong-counts.ry:45:5-45:12
+error E004 wrong-counts.ry:46:5-46:12
+error E004 wrong-counts.ry:47:5-47:16
+error E004 wrong-counts.ry:48:5-48:11
+error E004 wrong-counts.ry:49:5-49:15
+error E004 wrong-counts.ry:50:5-50:16
+error E004 wrong-counts.ry:51:5-51:15
+error E004 wrong-counts.ry:52:5-52:14
+error E004 wrong-counts.ry:53:5-53:16
+error E004 wrong-counts.ry:54:5-54:18
+error E004 wrong-counts.ry:55:5-55:17
+error E004 wrong-counts.ry:56:5-56:14
+error E004 wrong-counts.ry:57:5-57:17
+error E004 wrong-counts.ry:58:5-58:15
+error E004 wrong-counts.ry:59:5-59:12
+error E004 wrong-counts.ry:60:5-60:26
+error E004 wrong-counts.ry:61:5-61:20
+error E004 wrong-counts.ry:62:5-62:15
+error E004 wrong-counts.ry:63:5-63:18
+error E004 wrong-counts.ry:64:5-64:16
+error E004 wrong-counts.ry:65:5-65:16
+error E004 wrong-counts.ry:66:5-66:20
+error E004 wrong-counts.ry:67:5-67:22
+error E004 wrong-counts.ry:68:5-68:16
+error E004 wrong-counts.ry:69:5-69:21
+error E004 wrong-counts.ry:70:5-70:16
+error E004 wrong-counts.ry:71:5-71:18
+error E004 wrong-counts.ry:72:5-72:17
+error E004 wrong-counts.ry:73:5-73:11
+error E004 wrong-counts.ry:74:5-74:14
+error E004 wrong-counts.ry:75:5-75:14
+error E004 wrong-counts.ry:76:5-76:14
+error E004 wrong-counts.ry:77:5-77:12
+error E004 wrong-counts.ry:78:5-78:10
+error E004 wrong-counts.ry:79:5-79:14
+error E004 wrong-counts.ry:80:5-80:12
+error E004 wrong-counts.ry:81:5-81:11
+error E004 wrong-counts.ry:82:5-82:11
+error E004 wrong-counts.ry:83:5-83:12
+error E004 wrong-counts.ry:84:5-84:16
+error E004 wrong-counts.ry:85:5-85:19
+error E004 wrong-counts.ry:86:5-86:17
+error E004 wrong-counts.ry:87:5-87:14
+error E004 wrong-counts.ry:88:5-88:11
+error E004 wrong-counts.ry:89:5-89:15
+error E004 wrong-counts.ry:90:5-90:13
+error E004 wrong-counts.ry:91:5-91:14
+error E004 wrong-counts.ry:92:5-92:13
+error E004 wrong-counts.ry:93:5-93:12
+error E004 wrong-counts.ry:94:5-94:12
+error E004 wrong-counts.ry:95:5-95:18
+error E004 wrong-counts.ry:96:5-96:18
+error E004 wrong-counts.ry:97:5-97:15
+error E004 wrong-counts.ry:98:5-98:14
+error E004 wrong-counts.ry:99:5-99:15
+error E004 wrong-counts.ry:100:5-100:11
+error E004 wrong-counts.ry:101:5-101:16
+error E004 wrong-counts.ry:102:5-102:11
+error E004 wrong-counts.ry:103:5-103:11
+error E004 wrong-counts.ry:104:5-104:12
+error E004 wrong-counts.ry:105:5-105:12
+error E004 wrong-counts.ry:106:5-106:14
+error E004 wrong-counts.ry:107:5-107:16
+error E004 wrong-counts.ry:108:5-108:14
+error E004 wrong-counts.ry:109:5-109:14
+error E004 wrong-counts.ry:110:5-110:14
+error E004 wrong-counts.ry:111:5-111:16
+error E004 wrong-counts.ry:112:5-112:17
+error E004 wrong-counts.ry:113:5-113:16
+error E004 wrong-counts.ry:114:5-114:15
+error E004 wrong-counts.ry:115:5-115:11
+error E004 wrong-counts.ry:116:5-116:13
+error E004 wrong-counts.ry:117:5-117:14
+error E004 wrong-counts.ry:118:5-118:19
+error E004 wrong-counts.ry:119:5-119:13
+error E004 wrong-counts.ry:120:5-120:14
+error E004 wrong-counts.ry:121:5-121:18
+error E004 wrong-counts.ry:122:5-122:13
+error E004 wrong-counts.ry:123:5-123:20
+error E004 wrong-counts.ry:124:5-124:18
+error E004 wrong-counts.ry:125:5-125:17
+error E004 wrong-counts.ry:126:5-126:13
+error E004 wrong-counts.ry:127:5-127:17
+error E004 wrong-counts.ry:128:5-128:14
+error E004 wrong-counts.ry:129:5-129:14
+error E004 wrong-counts.ry:130:5-130:12
+error E004 wrong-counts.ry:131:5-131:13
+error E004 wrong-counts.ry:132:5-132:16
+error E004 wrong-counts.ry:133:5-133:13
+error E004 wrong-counts.ry:134:5-134:15
+error E004 wrong-counts.ry:135:5-135:16
+error E004 wrong-counts.ry:136:5-136:11
+error E004 wrong-counts.ry:137:5-137:18
+error E004 wrong-counts.ry:138:5-138:19
+error E004 wrong-counts.ry:139:5-139:18
+error E004 wrong-counts.ry:140:5-140:16
+error E004 wrong-counts.ry:141:5-141:18
+error E004 wrong-counts.ry:142:5-142:20
+error E004 wrong-counts.ry:143:5-143:18
+error E004 wrong-counts.ry:144:5-144:16
+error E004 wrong-counts.ry:145:5-145:17
+error E004 wrong-counts.ry:146:5-146:17
+error E004 wrong-counts.ry:147:5-147:18
+error E004 wrong-counts.ry:148:5-148:14
+error E004 wrong-counts.ry:149:5-149:16
+error E004 wrong-counts.ry:150:5-150:19
+error E004 wrong-counts.ry:151:5-151:20
+error E004 wrong-counts.ry:152:5-152:23
+error E004 wrong-counts.ry:153:5-153:18
+error E004 wrong-counts.ry:154:5-154:21
+error E004 wrong-counts.ry:155:5-155:19
+error E004 wrong-counts.ry:156:5-156:17
+error E004 wrong-counts.ry:157:5-157:13
+error E004 wrong-counts.ry:158:5-158:15
+error E004 wrong-counts.ry:159:5-159:13
+error E004 wrong-counts.ry:160:5-160:17
+error E004 wrong-counts.ry:161:5-161:11
+error E004 wrong-counts.ry:162:5-162:14
+error E004 wrong-counts.ry:163:5-163:11
+error E004 wrong-counts.ry:164:5-164:11
+error E004 wrong-counts.ry:165:5-165:11
+error E004 wrong-counts.ry:166:5-166:18
+error E004 wrong-counts.ry:167:5-167:18
+error E004 wrong-counts.ry:168:5-168:18
+error E004 wrong-counts.ry:169:5-169:20
+error E004 wrong-counts.ry:170:5-170:18
+error E004 wrong-counts.ry:171:5-171:14
+error E004 wrong-counts.ry:172:5-172:16
+error E004 wrong-counts.ry:173:5-173:12
+error E004 wrong-counts.ry:174:5-174:11
+error E004 wrong-counts.ry:175:5-175:22
+error E004 wrong-counts.ry:176:5-176:12
+error E004 wrong-counts.ry:177:5-177:12
+error E004 wrong-counts.ry:178:5-178:15
+error E004 wrong-counts.ry:179:5-179:18
+error E004 wrong-counts.ry:180:5-180:13
+error E004 wrong-counts.ry:181:5-181:13
+error E004 wrong-counts.ry:182:5-182:14
+error E004 wrong-counts.ry:183:5-183:16
+error E004 wrong-counts.ry:184:5-184:21
+error E004 wrong-counts.ry:185:5-185:30
+error E004 wrong-counts.ry:186:5-186:24
+error E004 wrong-counts.ry:187:5-187:18
+error E004 wrong-counts.ry:188:5-188:16
+error E004 wrong-counts.ry:189:5-189:11
+error E004 wrong-counts.ry:190:5-190:16
+error E004 wrong-counts.ry:191:5-191:15
+error E004 wrong-counts.ry:192:5-192:17
+error E004 wrong-counts.ry:193:5-193:12
+error E004 wrong-counts.ry:194:5-194:16
+error E004 wrong-counts.ry:195:5-195:14
+error E004 wrong-counts.ry:196:5-196:19
+error E004 wrong-counts.ry:197:5-197:14
+error E004 wrong-counts.ry:198:5-198:16
+error E004 wrong-counts.ry:199:5-199:13
+error E004 wrong-counts.ry:200:5-200:15
+error E004 wrong-counts.ry:201:5-201:17
+error E004 wrong-counts.ry:202:5-202:13
+error E004 wrong-counts.ry:203:5-203:16
+error E004 wrong-counts.ry:204:5-204:14
+error E004 wrong-counts.ry:205:5-205:14
+error E004 wrong-counts.ry:206:5-206:23
+error E004 wrong-counts.ry:207:5-207:19
+error E004 wrong-counts.ry:208:5-208:21
+error E004 wrong-counts.ry:209:5-209:21
+error E004 wrong-counts.ry:210:5-210:21
+error E004 wrong-counts.ry:211:5-211:23
+error E004 wrong-counts.ry:212:5-212:17
+error E004 wrong-counts.ry:213:5-213:17
+error E004 wrong-counts.ry:214:5-214:17
+error E004 wrong-counts.ry:215:5-215:16
+error E004 wrong-counts.ry:216:5-216:15
+error E004 wrong-counts.ry:217:5-217:15
+error E004 wrong-counts.ry:218:5-218:12
+error E004 wrong-counts.ry:219:5-219:18
+error E004 wrong-counts.ry:220:5-220:17
+error E004 wrong-counts.ry:221:5-221:21
+error E004 wrong-counts.ry:222:5-222:18
+error E004 wrong-counts.ry:223:5-223:19
+error E004 wrong-counts.ry:224:5-224:16
+error E004 wrong-counts.ry:225:5-225:19
+error E004 wrong-counts.ry:226:5-226:18
+error E004 wrong-counts.ry:227:5-227:12
+error E004 wrong-counts.ry:228:5-228:18
+error E004 wrong-counts.ry:229:5-229:17
+error E004 wrong-counts.ry:230:5-230:20
+error E004 wrong-counts.ry:231:5-231:16
+error E004 wrong-counts.ry:232:5-232:16
+error E004 wrong-counts.ry:233:5-233:20
+error E004 wrong-counts.ry:234:5-234:19
+error E004 wrong-counts.ry:235:5-235:25
+error E004 wrong-counts.ry:236:5-236:12
+error E004 wrong-counts.ry:237:5-237:17
+error E004 wrong-counts.ry:238:5-238:14
+error E004 wrong-counts.ry:239:5-239:18
+error E004 wrong-counts.ry:240:5-240:11
+error E004 wrong-counts.ry:241:5-241:20
+error E004 wrong-counts.ry:242:5-242:13
+error E004 wrong-counts.ry:243:5-243:19
+error E004 wrong-counts.ry:244:5-244:19
+error E004 wrong-counts.ry:245:5-245:16
+error E004 wrong-counts.ry:246:5-246:18
+error E004 wrong-counts.ry:247:5-247:28
+error E004 wrong-counts.ry:248:5-248:19
+error E004 wrong-counts.ry:249:5-249:22
+error E004 wrong-counts.ry:250:5-250:14
+error E004 wrong-counts.ry:251:5-251:13
+error E004 wrong-counts.ry:252:5-252:18
+error E004 wrong-counts.ry:253:5-253:18
+error E004 wrong-counts.ry:254:5-254:18
+error E004 wrong-counts.ry:255:5-255:19
+error E004 wrong-counts.ry:256:5-256:18
+error E004 wrong-counts.ry:257:5-257:20
+error E004 wrong-counts.ry:258:5-258:20
+error E004 wrong-counts.ry:259:5-259:17
+error E004 wrong-counts.ry:260:5-260:17
+error E004 wrong-counts.ry:261:5-261:11
+error E004 wrong-counts.ry:262:5-262:13
+error E004 wrong-counts.ry:263:5-263:11
+error E004 wrong-counts.ry:264:5-264:11
+error E004 wrong-counts.ry:265:5-265:12
+error E004 wrong-counts.ry:266:5-266:12
+error E004 wrong-counts.ry:267:5-267:12
+error E004 wrong-counts.ry:268:5-268:17
+error E004 wrong-counts.ry:269:5-269:23
+error E004 wrong-counts.ry:270:5-270:12
+error E004 wrong-counts.ry:271:5-271:13
+error E004 wrong-counts.ry:272:5-272:16
+error E004 wrong-counts.ry:273:5-273:18
+error E004 wrong-counts.ry:274:5-274:19
+error E004 wrong-counts.ry:275:5-275:13
+error E004 wrong-counts.ry:276:5-276:19
+error E004 wrong-counts.ry:277:5-277:13
+error E004 wrong-counts.ry:278:5-278:23
+error E004 wrong-counts.ry:279:5-279:18
+error E004 wrong-counts.ry:280:5-280:16
+error E004 wrong-counts.ry:281:5-281:15
+error E004 wrong-counts.ry:282:5-282:16
+error E004 wrong-counts.ry:283:5-283:16
+error E004 wrong-counts.ry:284:5-284:16
+error E004 wrong-counts.ry:285:5-285:14
+error E004 wrong-counts.ry:286:5-286:17
+error E004 wrong-counts.ry:287:5-287:16
+error E004 wrong-counts.ry:288:5-288:15
+error E004 wrong-counts.ry:289:5-289:16
+error E004 wrong-counts.ry:290:5-290:12
+error E004 wrong-counts.ry:291:5-291:14
+error E004 wrong-counts.ry:292:5-292:18
+error E004 wrong-counts.ry:293:5-293:18
+error E004 wrong-counts.ry:294:5-294:18
+error E004 wrong-counts.ry:295:5-295:10
+error E004 wrong-counts.ry:296:5-296:13
+same
+== library/wrong-kinds-checked.ry
+-- run
+exit 1
+error E005 wrong-kinds-checked.ry:4:12
+error E005 wrong-kinds-checked.ry:6:9
+error E005 wrong-kinds-checked.ry:7:17
+error E005 wrong-kinds-checked.ry:8:9
+error E005 wrong-kinds-checked.ry:9:9
+error E005 wrong-kinds-checked.ry:10:9
+error E005 wrong-kinds-checked.ry:11:10
+error E005 wrong-kinds-checked.ry:12:5
+error E005 wrong-kinds-checked.ry:13:11
+error E005 wrong-kinds-checked.ry:14:10
+error E005 wrong-kinds-checked.ry:15:11
+error E005 wrong-kinds-checked.ry:16:9
+error E005 wrong-kinds-checked.ry:17:11
+error E005 wrong-kinds-checked.ry:18:9
+error E005 wrong-kinds-checked.ry:19:9
+error E005 wrong-kinds-checked.ry:20:9
+error E005 wrong-kinds-checked.ry:21:10
+error E005 wrong-kinds-checked.ry:22:10
+error E005 wrong-kinds-checked.ry:23:10
+error E005 wrong-kinds-checked.ry:24:9
+error E005 wrong-kinds-checked.ry:25:9
+error E005 wrong-kinds-checked.ry:26:13
+error E005 wrong-kinds-checked.ry:27:12
+error E005 wrong-kinds-checked.ry:28:9
+error E005 wrong-kinds-checked.ry:29:9
+error E005 wrong-kinds-checked.ry:30:9
+error E005 wrong-kinds-checked.ry:31:11
+error E005 wrong-kinds-checked.ry:32:11
+error E005 wrong-kinds-checked.ry:33:16
+error E005 wrong-kinds-checked.ry:34:10
+error E005 wrong-kinds-checked.ry:35:21
+error E005 wrong-kinds-checked.ry:36:22
+error E005 wrong-kinds-checked.ry:37:11
+error E005 wrong-kinds-checked.ry:38:10
+error E005 wrong-kinds-checked.ry:39:14
+error E005 wrong-kinds-checked.ry:40:17
+error E005 wrong-kinds-checked.ry:41:15
+error E005 wrong-kinds-checked.ry:42:13
+error E005 wrong-kinds-checked.ry:43:11
+error E005 wrong-kinds-checked.ry:44:11
+error E005 wrong-kinds-checked.ry:45:15
+error E005 wrong-kinds-checked.ry:46:10
+error E005 wrong-kinds-checked.ry:47:14
+error E005 wrong-kinds-checked.ry:48:15
+error E005 wrong-kinds-checked.ry:49:14
+error E005 wrong-kinds-checked.ry:50:19
+error E005 wrong-kinds-checked.ry:51:15
+error E005 wrong-kinds-checked.ry:52:17
+error E005 wrong-kinds-checked.ry:53:16
+error E005 wrong-kinds-checked.ry:55:16
+error E005 wrong-kinds-checked.ry:56:14
+error E005 wrong-kinds-checked.ry:57:11
+error E005 wrong-kinds-checked.ry:58:24
+error E005 wrong-kinds-checked.ry:59:19
+error E005 wrong-kinds-checked.ry:60:13
+error E005 wrong-kinds-checked.ry:61:16
+error E005 wrong-kinds-checked.ry:62:14
+error E005 wrong-kinds-checked.ry:63:14
+error E005 wrong-kinds-checked.ry:64:18
+error E005 wrong-kinds-checked.ry:65:20
+error E005 wrong-kinds-checked.ry:66:14
+error E005 wrong-kinds-checked.ry:67:17
+error E005 wrong-kinds-checked.ry:68:15
+error E005 wrong-kinds-checked.ry:69:17
+error E005 wrong-kinds-checked.ry:70:16
+error E005 wrong-kinds-checked.ry:71:16
+error E005 wrong-kinds-checked.ry:72:12
+error E005 wrong-kinds-checked.ry:73:10
+error E005 wrong-kinds-checked.ry:74:10
+error E005 wrong-kinds-checked.ry:75:10
+error E005 wrong-kinds-checked.ry:76:9
+error E005 wrong-kinds-checked.ry:77:13
+error E005 wrong-kinds-checked.ry:78:11
+error E005 wrong-kinds-checked.ry:79:10
+error E005 wrong-kinds-checked.ry:80:9
+error E005 wrong-kinds-checked.ry:81:10
+error E005 wrong-kinds-checked.ry:82:12
+error E005 wrong-kinds-checked.ry:83:15
+error E005 wrong-kinds-checked.ry:84:15
+error E005 wrong-kinds-checked.ry:85:13
+error E005 wrong-kinds-checked.ry:86:10
+error E005 wrong-kinds-checked.ry:87:13
+error E005 wrong-kinds-checked.ry:88:12
+error E005 wrong-kinds-checked.ry:89:13
+error E005 wrong-kinds-checked.ry:90:11
+error E005 wrong-kinds-checked.ry:91:10
+error E005 wrong-kinds-checked.ry:92:10
+error E005 wrong-kinds-checked.ry:93:16
+error E005 wrong-kinds-checked.ry:94:16
+error E005 wrong-kinds-checked.ry:95:13
+error E005 wrong-kinds-checked.ry:96:12
+error E005 wrong-kinds-checked.ry:97:13
+error E005 wrong-kinds-checked.ry:98:9
+error E005 wrong-kinds-checked.ry:99:15
+error E005 wrong-kinds-checked.ry:100:9
+error E005 wrong-kinds-checked.ry:101:9
+error E005 wrong-kinds-checked.ry:102:10
+error E005 wrong-kinds-checked.ry:103:11
+error E005 wrong-kinds-checked.ry:104:12
+error E005 wrong-kinds-checked.ry:105:14
+error E005 wrong-kinds-checked.ry:106:12
+error E005 wrong-kinds-checked.ry:107:12
+error E005 wrong-kinds-checked.ry:108:13
+error E005 wrong-kinds-checked.ry:109:14
+error E005 wrong-kinds-checked.ry:110:15
+error E005 wrong-kinds-checked.ry:111:14
+error E005 wrong-kinds-checked.ry:112:14
+error E005 wrong-kinds-checked.ry:113:10
+error E005 wrong-kinds-checked.ry:114:12
+error E005 wrong-kinds-checked.ry:115:13
+error E005 wrong-kinds-checked.ry:116:18
+error E005 wrong-kinds-checked.ry:117:9
+error E005 wrong-kinds-checked.ry:118:12
+error E005 wrong-kinds-checked.ry:119:16
+error E005 wrong-kinds-checked.ry:120:11
+error E005 wrong-kinds-checked.ry:121:18
+error E005 wrong-kinds-checked.ry:122:16
+error E005 wrong-kinds-checked.ry:123:15
+error E005 wrong-kinds-checked.ry:124:12
+error E005 wrong-kinds-checked.ry:125:15
+error E005 wrong-kinds-checked.ry:126:13
+error E005 wrong-kinds-checked.ry:127:13
+error E005 wrong-kinds-checked.ry:128:11
+error E005 wrong-kinds-checked.ry:129:12
+error E005 wrong-kinds-checked.ry:130:14
+error E005 wrong-kinds-checked.ry:131:11
+error E005 wrong-kinds-checked.ry:132:20
+error E005 wrong-kinds-checked.ry:133:15
+error E005 wrong-kinds-checked.ry:134:16
+error E005 wrong-kinds-checked.ry:135:17
+error E005 wrong-kinds-checked.ry:136:17
+error E005 wrong-kinds-checked.ry:137:15
+error E005 wrong-kinds-checked.ry:138:17
+error E005 wrong-kinds-checked.ry:139:19
+error E005 wrong-kinds-checked.ry:140:17
+error E005 wrong-kinds-checked.ry:141:15
+error E005 wrong-kinds-checked.ry:142:16
+error E005 wrong-kinds-checked.ry:143:16
+error E005 wrong-kinds-checked.ry:144:17
+error E005 wrong-kinds-checked.ry:146:14
+error E005 wrong-kinds-checked.ry:147:17
+error E005 wrong-kinds-checked.ry:148:18
+error E005 wrong-kinds-checked.ry:149:21
+error E005 wrong-kinds-checked.ry:150:17
+error E005 wrong-kinds-checked.ry:151:19
+error E005 wrong-kinds-checked.ry:152:18
+error E005 wrong-kinds-checked.ry:153:15
+error E005 wrong-kinds-checked.ry:154:12
+error E005 wrong-kinds-checked.ry:155:14
+error E005 wrong-kinds-checked.ry:156:12
+error E005 wrong-kinds-checked.ry:157:16
+error E005 wrong-kinds-checked.ry:158:10
+error E005 wrong-kinds-checked.ry:159:13
+error E005 wrong-kinds-checked.ry:160:10
+error E005 wrong-kinds-checked.ry:161:9
+error E005 wrong-kinds-checked.ry:162:10
+error E005 wrong-kinds-checked.ry:166:18
+error E005 wrong-kinds-checked.ry:167:14
+error E005 wrong-kinds-checked.ry:168:12
+error E005 wrong-kinds-checked.ry:169:15
+error E005 wrong-kinds-checked.ry:170:11
+error E005 wrong-kinds-checked.ry:171:10
+error E005 wrong-kinds-checked.ry:172:21
+error E005 wrong-kinds-checked.ry:173:11
+error E005 wrong-kinds-checked.ry:174:11
+error E005 wrong-kinds-checked.ry:175:14
+error E005 wrong-kinds-checked.ry:176:16
+error E005 wrong-kinds-checked.ry:177:12
+error E005 wrong-kinds-checked.ry:178:12
+error E005 wrong-kinds-checked.ry:179:13
+error E005 wrong-kinds-checked.ry:180:15
+error E005 wrong-kinds-checked.ry:181:19
+error E005 wrong-kinds-checked.ry:182:28
+error E005 wrong-kinds-checked.ry:183:22
+error E005 wrong-kinds-checked.ry:184:16
+error E005 wrong-kinds-checked.ry:185:14
+error E005 wrong-kinds-checked.ry:186:10
+error E005 wrong-kinds-checked.ry:187:15
+error E005 wrong-kinds-checked.ry:192:12
+error E005 wrong-kinds-checked.ry:193:14
+error E005 wrong-kinds-checked.ry:194:12
+error E005 wrong-kinds-checked.ry:195:13
+error E005 wrong-kinds-checked.ry:196:15
+error E005 wrong-kinds-checked.ry:197:12
+error E005 wrong-kinds-checked.ry:198:15
+error E005 wrong-kinds-checked.ry:199:19
+error E005 wrong-kinds-checked.ry:200:19
+error E005 wrong-kinds-checked.ry:201:19
+error E005 wrong-kinds-checked.ry:202:17
+error E005 wrong-kinds-checked.ry:203:19
+error E005 wrong-kinds-checked.ry:204:19
+error E005 wrong-kinds-checked.ry:205:19
+error E005 wrong-kinds-checked.ry:206:22
+error E005 wrong-kinds-checked.ry:207:16
+error E005 wrong-kinds-checked.ry:208:16
+error E005 wrong-kinds-checked.ry:209:16
+error E005 wrong-kinds-checked.ry:210:15
+error E005 wrong-kinds-checked.ry:211:14
+error E005 wrong-kinds-checked.ry:212:14
+error E005 wrong-kinds-checked.ry:213:11
+error E005 wrong-kinds-checked.ry:214:16
+error E005 wrong-kinds-checked.ry:215:15
+error E005 wrong-kinds-checked.ry:216:19
+error E005 wrong-kinds-checked.ry:217:16
+error E005 wrong-kinds-checked.ry:218:15
+error E005 wrong-kinds-checked.ry:219:15
+error E005 wrong-kinds-checked.ry:220:17
+error E005 wrong-kinds-checked.ry:221:16
+error E005 wrong-kinds-checked.ry:222:11
+error E005 wrong-kinds-checked.ry:223:17
+error E005 wrong-kinds-checked.ry:224:15
+error E005 wrong-kinds-checked.ry:225:18
+error E005 wrong-kinds-checked.ry:226:14
+error E005 wrong-kinds-checked.ry:227:14
+error E005 wrong-kinds-checked.ry:228:18
+error E005 wrong-kinds-checked.ry:229:18
+error E005 wrong-kinds-checked.ry:230:23
+error E005 wrong-kinds-checked.ry:231:11
+error E005 wrong-kinds-checked.ry:232:20
+error E005 wrong-kinds-checked.ry:233:19
+error E005 wrong-kinds-checked.ry:234:16
+error E005 wrong-kinds-checked.ry:235:16
+error E005 wrong-kinds-checked.ry:236:16
+error E005 wrong-kinds-checked.ry:237:12
+error E005 wrong-kinds-checked.ry:238:17
+error E005 wrong-kinds-checked.ry:239:17
+error E005 wrong-kinds-checked.ry:240:14
+error E005 wrong-kinds-checked.ry:241:12
+error E005 wrong-kinds-checked.ry:242:26
+error E005 wrong-kinds-checked.ry:243:17
+error E005 wrong-kinds-checked.ry:244:20
+error E005 wrong-kinds-checked.ry:245:12
+error E005 wrong-kinds-checked.ry:246:12
+error E005 wrong-kinds-checked.ry:247:16
+error E005 wrong-kinds-checked.ry:248:17
+error E005 wrong-kinds-checked.ry:249:14
+error E005 wrong-kinds-checked.ry:250:17
+error E005 wrong-kinds-checked.ry:251:16
+error E005 wrong-kinds-checked.ry:252:19
+error E005 wrong-kinds-checked.ry:253:19
+error E005 wrong-kinds-checked.ry:254:16
+error E005 wrong-kinds-checked.ry:255:16
+error E005 wrong-kinds-checked.ry:256:10
+error E005 wrong-kinds-checked.ry:257:11
+error E005 wrong-kinds-checked.ry:258:10
+error E005 wrong-kinds-checked.ry:259:10
+error E005 wrong-kinds-checked.ry:260:11
+error E005 wrong-kinds-checked.ry:261:11
+error E005 wrong-kinds-checked.ry:262:11
+error E005 wrong-kinds-checked.ry:263:15
+error E005 wrong-kinds-checked.ry:264:21
+error E005 wrong-kinds-checked.ry:265:12
+error E005 wrong-kinds-checked.ry:266:15
+error E005 wrong-kinds-checked.ry:267:17
+error E005 wrong-kinds-checked.ry:268:18
+-- check
+exit 1
+version 1 ok false
+error E005 wrong-kinds-checked.ry:4:12-4:18
+error E005 wrong-kinds-checked.ry:6:9-6:15
+error E005 wrong-kinds-checked.ry:7:17-7:23
+error E005 wrong-kinds-checked.ry:8:9-8:15
+error E005 wrong-kinds-checked.ry:9:9-9:15
+error E005 wrong-kinds-checked.ry:10:9-10:15
+error E005 wrong-kinds-checked.ry:11:10-11:16
+error E005 wrong-kinds-checked.ry:12:5-12:23
+error E005 wrong-kinds-checked.ry:13:11-13:17
+error E005 wrong-kinds-checked.ry:14:10-14:16
+error E005 wrong-kinds-checked.ry:15:11-15:17
+error E005 wrong-kinds-checked.ry:16:9-16:15
+error E005 wrong-kinds-checked.ry:17:11-17:17
+error E005 wrong-kinds-checked.ry:18:9-18:15
+error E005 wrong-kinds-checked.ry:19:9-19:15
+error E005 wrong-kinds-checked.ry:20:9-20:15
+error E005 wrong-kinds-checked.ry:21:10-21:16
+error E005 wrong-kinds-checked.ry:22:10-22:16
+error E005 wrong-kinds-checked.ry:23:10-23:16
+error E005 wrong-kinds-checked.ry:24:9-24:15
+error E005 wrong-kinds-checked.ry:25:9-25:15
+error E005 wrong-kinds-checked.ry:26:13-26:19
+error E005 wrong-kinds-checked.ry:27:12-27:18
+error E005 wrong-kinds-checked.ry:28:9-28:15
+error E005 wrong-kinds-checked.ry:29:9-29:15
+error E005 wrong-kinds-checked.ry:30:9-30:15
+error E005 wrong-kinds-checked.ry:31:11-31:17
+error E005 wrong-kinds-checked.ry:32:11-32:17
+error E005 wrong-kinds-checked.ry:33:16-33:22
+error E005 wrong-kinds-checked.ry:34:10-34:16
+error E005 wrong-kinds-checked.ry:35:21-35:27
+error E005 wrong-kinds-checked.ry:36:22-36:28
+error E005 wrong-kinds-checked.ry:37:11-37:17
+error E005 wrong-kinds-checked.ry:38:10-38:16
+error E005 wrong-kinds-checked.ry:39:14-39:20
+error E005 wrong-kinds-checked.ry:40:17-40:23
+error E005 wrong-kinds-checked.ry:41:15-41:21
+error E005 wrong-kinds-checked.ry:42:13-42:19
+error E005 wrong-kinds-checked.ry:43:11-43:17
+error E005 wrong-kinds-checked.ry:44:11-44:17
+error E005 wrong-kinds-checked.ry:45:15-45:21
+error E005 wrong-kinds-checked.ry:46:10-46:16
+error E005 wrong-kinds-checked.ry:47:14-47:20
+error E005 wrong-kinds-checked.ry:48:15-48:21
+error E005 wrong-kinds-checked.ry:49:14-49:20
+error E005 wrong-kinds-checked.ry:50:19-50:25
+error E005 wrong-kinds-checked.ry:51:15-51:21
+error E005 wrong-kinds-checked.ry:52:17-52:23
+error E005 wrong-kinds-checked.ry:53:16-53:22
+error E005 wrong-kinds-checked.ry:55:16-55:22
+error E005 wrong-kinds-checked.ry:56:14-56:20
+error E005 wrong-kinds-checked.ry:57:11-57:17
+error E005 wrong-kinds-checked.ry:58:24-58:30
+error E005 wrong-kinds-checked.ry:59:19-59:25
+error E005 wrong-kinds-checked.ry:60:13-60:19
+error E005 wrong-kinds-checked.ry:61:16-61:22
+error E005 wrong-kinds-checked.ry:62:14-62:20
+error E005 wrong-kinds-checked.ry:63:14-63:20
+error E005 wrong-kinds-checked.ry:64:18-64:24
+error E005 wrong-kinds-checked.ry:65:20-65:26
+error E005 wrong-kinds-checked.ry:66:14-66:20
+error E005 wrong-kinds-checked.ry:67:17-67:23
+error E005 wrong-kinds-checked.ry:68:15-68:21
+error E005 wrong-kinds-checked.ry:69:17-69:23
+error E005 wrong-kinds-checked.ry:70:16-70:22
+error E005 wrong-kinds-checked.ry:71:16-71:22
+error E005 wrong-kinds-checked.ry:72:12-72:18
+error E005 wrong-kinds-checked.ry:73:10-73:16
+error E005 wrong-kinds-checked.ry:74:10-74:16
+error E005 wrong-kinds-checked.ry:75:10-75:16
+error E005 wrong-kinds-checked.ry:76:9-76:15
+error E005 wrong-kinds-checked.ry:77:13-77:19
+error E005 wrong-kinds-checked.ry:78:11-78:17
+error E005 wrong-kinds-checked.ry:79:10-79:16
+error E005 wrong-kinds-checked.ry:80:9-80:15
+error E005 wrong-kinds-checked.ry:81:10-81:16
+error E005 wrong-kinds-checked.ry:82:12-82:18
+error E005 wrong-kinds-checked.ry:83:15-83:21
+error E005 wrong-kinds-checked.ry:84:15-84:21
+error E005 wrong-kinds-checked.ry:85:13-85:19
+error E005 wrong-kinds-checked.ry:86:10-86:16
+error E005 wrong-kinds-checked.ry:87:13-87:19
+error E005 wrong-kinds-checked.ry:88:12-88:18
+error E005 wrong-kinds-checked.ry:89:13-89:19
+error E005 wrong-kinds-checked.ry:90:11-90:17
+error E005 wrong-kinds-checked.ry:91:10-91:16
+error E005 wrong-kinds-checked.ry:92:10-92:16
+error E005 wrong-kinds-checked.ry:93:16-93:22
+error E005 wrong-kinds-checked.ry:94:16-94:22
+error E005 wrong-kinds-checked.ry:95:13-95:19
+error E005 wrong-kinds-checked.ry:96:12-96:18
+error E005 wrong-kinds-checked.ry:97:13-97:19
+error E005 wrong-kinds-checked.ry:98:9-98:15
+error E005 wrong-kinds-checked.ry:99:15-99:21
+error E005 wrong-kinds-checked.ry:100:9-100:15
+error E005 wrong-kinds-checked.ry:101:9-101:15
+error E005 wrong-kinds-checked.ry:102:10-102:16
+error E005 wrong-kinds-checked.ry:103:11-103:17
+error E005 wrong-kinds-checked.ry:104:12-104:18
+error E005 wrong-kinds-checked.ry:105:14-105:20
+error E005 wrong-kinds-checked.ry:106:12-106:18
+error E005 wrong-kinds-checked.ry:107:12-107:18
+error E005 wrong-kinds-checked.ry:108:13-108:19
+error E005 wrong-kinds-checked.ry:109:14-109:20
+error E005 wrong-kinds-checked.ry:110:15-110:21
+error E005 wrong-kinds-checked.ry:111:14-111:20
+error E005 wrong-kinds-checked.ry:112:14-112:20
+error E005 wrong-kinds-checked.ry:113:10-113:16
+error E005 wrong-kinds-checked.ry:114:12-114:18
+error E005 wrong-kinds-checked.ry:115:13-115:19
+error E005 wrong-kinds-checked.ry:116:18-116:24
+error E005 wrong-kinds-checked.ry:117:9-117:15
+error E005 wrong-kinds-checked.ry:118:12-118:18
+error E005 wrong-kinds-checked.ry:119:16-119:22
+error E005 wrong-kinds-checked.ry:120:11-120:17
+error E005 wrong-kinds-checked.ry:121:18-121:24
+error E005 wrong-kinds-checked.ry:122:16-122:22
+error E005 wrong-kinds-checked.ry:123:15-123:21
+error E005 wrong-kinds-checked.ry:124:12-124:18
+error E005 wrong-kinds-checked.ry:125:15-125:21
+error E005 wrong-kinds-checked.ry:126:13-126:19
+error E005 wrong-kinds-checked.ry:127:13-127:19
+error E005 wrong-kinds-checked.ry:128:11-128:17
+error E005 wrong-kinds-checked.ry:129:12-129:18
+error E005 wrong-kinds-checked.ry:130:14-130:20
+error E005 wrong-kinds-checked.ry:131:11-131:17
+error E005 wrong-kinds-checked.ry:132:20-132:26
+error E005 wrong-kinds-checked.ry:133:15-133:21
+error E005 wrong-kinds-checked.ry:134:16-134:22
+error E005 wrong-kinds-checked.ry:135:17-135:23
+error E005 wrong-kinds-checked.ry:136:17-136:23
+error E005 wrong-kinds-checked.ry:137:15-137:21
+error E005 wrong-kinds-checked.ry:138:17-138:23
+error E005 wrong-kinds-checked.ry:139:19-139:25
+error E005 wrong-kinds-checked.ry:140:17-140:23
+error E005 wrong-kinds-checked.ry:141:15-141:21
+error E005 wrong-kinds-checked.ry:142:16-142:22
+error E005 wrong-kinds-checked.ry:143:16-143:22
+error E005 wrong-kinds-checked.ry:144:17-144:23
+error E005 wrong-kinds-checked.ry:146:14-146:20
+error E005 wrong-kinds-checked.ry:147:17-147:23
+error E005 wrong-kinds-checked.ry:148:18-148:24
+error E005 wrong-kinds-checked.ry:149:21-149:27
+error E005 wrong-kinds-checked.ry:150:17-150:23
+error E005 wrong-kinds-checked.ry:151:19-151:25
+error E005 wrong-kinds-checked.ry:152:18-152:24
+error E005 wrong-kinds-checked.ry:153:15-153:21
+error E005 wrong-kinds-checked.ry:154:12-154:18
+error E005 wrong-kinds-checked.ry:155:14-155:20
+error E005 wrong-kinds-checked.ry:156:12-156:18
+error E005 wrong-kinds-checked.ry:157:16-157:22
+error E005 wrong-kinds-checked.ry:158:10-158:16
+error E005 wrong-kinds-checked.ry:159:13-159:19
+error E005 wrong-kinds-checked.ry:160:10-160:16
+error E005 wrong-kinds-checked.ry:161:9-161:15
+error E005 wrong-kinds-checked.ry:162:10-162:16
+error E005 wrong-kinds-checked.ry:166:18-166:24
+error E005 wrong-kinds-checked.ry:167:14-167:20
+error E005 wrong-kinds-checked.ry:168:12-168:18
+error E005 wrong-kinds-checked.ry:169:15-169:21
+error E005 wrong-kinds-checked.ry:170:11-170:17
+error E005 wrong-kinds-checked.ry:171:10-171:16
+error E005 wrong-kinds-checked.ry:172:21-172:27
+error E005 wrong-kinds-checked.ry:173:11-173:17
+error E005 wrong-kinds-checked.ry:174:11-174:17
+error E005 wrong-kinds-checked.ry:175:14-175:20
+error E005 wrong-kinds-checked.ry:176:16-176:22
+error E005 wrong-kinds-checked.ry:177:12-177:18
+error E005 wrong-kinds-checked.ry:178:12-178:18
+error E005 wrong-kinds-checked.ry:179:13-179:19
+error E005 wrong-kinds-checked.ry:180:15-180:21
+error E005 wrong-kinds-checked.ry:181:19-181:25
+error E005 wrong-kinds-checked.ry:182:28-182:34
+error E005 wrong-kinds-checked.ry:183:22-183:28
+error E005 wrong-kinds-checked.ry:184:16-184:22
+error E005 wrong-kinds-checked.ry:185:14-185:20
+error E005 wrong-kinds-checked.ry:186:10-186:16
+error E005 wrong-kinds-checked.ry:187:15-187:21
+error E005 wrong-kinds-checked.ry:192:12-192:18
+error E005 wrong-kinds-checked.ry:193:14-193:20
+error E005 wrong-kinds-checked.ry:194:12-194:18
+error E005 wrong-kinds-checked.ry:195:13-195:19
+error E005 wrong-kinds-checked.ry:196:15-196:21
+error E005 wrong-kinds-checked.ry:197:12-197:18
+error E005 wrong-kinds-checked.ry:198:15-198:21
+error E005 wrong-kinds-checked.ry:199:19-199:25
+error E005 wrong-kinds-checked.ry:200:19-200:25
+error E005 wrong-kinds-checked.ry:201:19-201:25
+error E005 wrong-kinds-checked.ry:202:17-202:23
+error E005 wrong-kinds-checked.ry:203:19-203:25
+error E005 wrong-kinds-checked.ry:204:19-204:25
+error E005 wrong-kinds-checked.ry:205:19-205:25
+error E005 wrong-kinds-checked.ry:206:22-206:28
+error E005 wrong-kinds-checked.ry:207:16-207:22
+error E005 wrong-kinds-checked.ry:208:16-208:22
+error E005 wrong-kinds-checked.ry:209:16-209:22
+error E005 wrong-kinds-checked.ry:210:15-210:21
+error E005 wrong-kinds-checked.ry:211:14-211:20
+error E005 wrong-kinds-checked.ry:212:14-212:20
+error E005 wrong-kinds-checked.ry:213:11-213:17
+error E005 wrong-kinds-checked.ry:214:16-214:22
+error E005 wrong-kinds-checked.ry:215:15-215:21
+error E005 wrong-kinds-checked.ry:216:19-216:25
+error E005 wrong-kinds-checked.ry:217:16-217:22
+error E005 wrong-kinds-checked.ry:218:15-218:21
+error E005 wrong-kinds-checked.ry:219:15-219:21
+error E005 wrong-kinds-checked.ry:220:17-220:23
+error E005 wrong-kinds-checked.ry:221:16-221:22
+error E005 wrong-kinds-checked.ry:222:11-222:17
+error E005 wrong-kinds-checked.ry:223:17-223:23
+error E005 wrong-kinds-checked.ry:224:15-224:21
+error E005 wrong-kinds-checked.ry:225:18-225:24
+error E005 wrong-kinds-checked.ry:226:14-226:20
+error E005 wrong-kinds-checked.ry:227:14-227:20
+error E005 wrong-kinds-checked.ry:228:18-228:24
+error E005 wrong-kinds-checked.ry:229:18-229:24
+error E005 wrong-kinds-checked.ry:230:23-230:29
+error E005 wrong-kinds-checked.ry:231:11-231:17
+error E005 wrong-kinds-checked.ry:232:20-232:26
+error E005 wrong-kinds-checked.ry:233:19-233:25
+error E005 wrong-kinds-checked.ry:234:16-234:22
+error E005 wrong-kinds-checked.ry:235:16-235:22
+error E005 wrong-kinds-checked.ry:236:16-236:22
+error E005 wrong-kinds-checked.ry:237:12-237:18
+error E005 wrong-kinds-checked.ry:238:17-238:23
+error E005 wrong-kinds-checked.ry:239:17-239:23
+error E005 wrong-kinds-checked.ry:240:14-240:20
+error E005 wrong-kinds-checked.ry:241:12-241:18
+error E005 wrong-kinds-checked.ry:242:26-242:32
+error E005 wrong-kinds-checked.ry:243:17-243:23
+error E005 wrong-kinds-checked.ry:244:20-244:26
+error E005 wrong-kinds-checked.ry:245:12-245:18
+error E005 wrong-kinds-checked.ry:246:12-246:18
+error E005 wrong-kinds-checked.ry:247:16-247:22
+error E005 wrong-kinds-checked.ry:248:17-248:23
+error E005 wrong-kinds-checked.ry:249:14-249:20
+error E005 wrong-kinds-checked.ry:250:17-250:23
+error E005 wrong-kinds-checked.ry:251:16-251:22
+error E005 wrong-kinds-checked.ry:252:19-252:25
+error E005 wrong-kinds-checked.ry:253:19-253:25
+error E005 wrong-kinds-checked.ry:254:16-254:22
+error E005 wrong-kinds-checked.ry:255:16-255:22
+error E005 wrong-kinds-checked.ry:256:10-256:16
+error E005 wrong-kinds-checked.ry:257:11-257:17
+error E005 wrong-kinds-checked.ry:258:10-258:16
+error E005 wrong-kinds-checked.ry:259:10-259:16
+error E005 wrong-kinds-checked.ry:260:11-260:17
+error E005 wrong-kinds-checked.ry:261:11-261:17
+error E005 wrong-kinds-checked.ry:262:11-262:17
+error E005 wrong-kinds-checked.ry:263:15-263:21
+error E005 wrong-kinds-checked.ry:264:21-264:27
+error E005 wrong-kinds-checked.ry:265:12-265:18
+error E005 wrong-kinds-checked.ry:266:15-266:21
+error E005 wrong-kinds-checked.ry:267:17-267:23
+error E005 wrong-kinds-checked.ry:268:18-268:24
+-- fmt
+exit 0
+same
+-- fix
+exit 1
+version 1 ok false
+error E005 wrong-kinds-checked.ry:4:12-4:18
+error E005 wrong-kinds-checked.ry:6:9-6:15
+error E005 wrong-kinds-checked.ry:7:17-7:23
+error E005 wrong-kinds-checked.ry:8:9-8:15
+error E005 wrong-kinds-checked.ry:9:9-9:15
+error E005 wrong-kinds-checked.ry:10:9-10:15
+error E005 wrong-kinds-checked.ry:11:10-11:16
+error E005 wrong-kinds-checked.ry:12:5-12:23
+error E005 wrong-kinds-checked.ry:13:11-13:17
+error E005 wrong-kinds-checked.ry:14:10-14:16
+error E005 wrong-kinds-checked.ry:15:11-15:17
+error E005 wrong-kinds-checked.ry:16:9-16:15
+error E005 wrong-kinds-checked.ry:17:11-17:17
+error E005 wrong-kinds-checked.ry:18:9-18:15
+error E005 wrong-kinds-checked.ry:19:9-19:15
+error E005 wrong-kinds-checked.ry:20:9-20:15
+error E005 wrong-kinds-checked.ry:21:10-21:16
+error E005 wrong-kinds-checked.ry:22:10-22:16
+error E005 wrong-kinds-checked.ry:23:10-23:16
+error E005 wrong-kinds-checked.ry:24:9-24:15
+error E005 wrong-kinds-checked.ry:25:9-25:15
+error E005 wrong-kinds-checked.ry:26:13-26:19
+error E005 wrong-kinds-checked.ry:27:12-27:18
+error E005 wrong-kinds-checked.ry:28:9-28:15
+error E005 wrong-kinds-checked.ry:29:9-29:15
+error E005 wrong-kinds-checked.ry:30:9-30:15
+error E005 wrong-kinds-checked.ry:31:11-31:17
+error E005 wrong-kinds-checked.ry:32:11-32:17
+error E005 wrong-kinds-checked.ry:33:16-33:22
+error E005 wrong-kinds-checked.ry:34:10-34:16
+error E005 wrong-kinds-checked.ry:35:21-35:27
+error E005 wrong-kinds-checked.ry:36:22-36:28
+error E005 wrong-kinds-checked.ry:37:11-37:17
+error E005 wrong-kinds-checked.ry:38:10-38:16
+error E005 wrong-kinds-checked.ry:39:14-39:20
+error E005 wrong-kinds-checked.ry:40:17-40:23
+error E005 wrong-kinds-checked.ry:41:15-41:21
+error E005 wrong-kinds-checked.ry:42:13-42:19
+error E005 wrong-kinds-checked.ry:43:11-43:17
+error E005 wrong-kinds-checked.ry:44:11-44:17
+error E005 wrong-kinds-checked.ry:45:15-45:21
+error E005 wrong-kinds-checked.ry:46:10-46:16
+error E005 wrong-kinds-checked.ry:47:14-47:20
+error E005 wrong-kinds-checked.ry:48:15-48:21
+error E005 wrong-kinds-checked.ry:49:14-49:20
+error E005 wrong-kinds-checked.ry:50:19-50:25
+error E005 wrong-kinds-checked.ry:51:15-51:21
+error E005 wrong-kinds-checked.ry:52:17-52:23
+error E005 wrong-kinds-checked.ry:53:16-53:22
+error E005 wrong-kinds-checked.ry:55:16-55:22
+error E005 wrong-kinds-checked.ry:56:14-56:20
+error E005 wrong-kinds-checked.ry:57:11-57:17
+error E005 wrong-kinds-checked.ry:58:24-58:30
+error E005 wrong-kinds-checked.ry:59:19-59:25
+error E005 wrong-kinds-checked.ry:60:13-60:19
+error E005 wrong-kinds-checked.ry:61:16-61:22
+error E005 wrong-kinds-checked.ry:62:14-62:20
+error E005 wrong-kinds-checked.ry:63:14-63:20
+error E005 wrong-kinds-checked.ry:64:18-64:24
+error E005 wrong-kinds-checked.ry:65:20-65:26
+error E005 wrong-kinds-checked.ry:66:14-66:20
+error E005 wrong-kinds-checked.ry:67:17-67:23
+error E005 wrong-kinds-checked.ry:68:15-68:21
+error E005 wrong-kinds-checked.ry:69:17-69:23
+error E005 wrong-kinds-checked.ry:70:16-70:22
+error E005 wrong-kinds-checked.ry:71:16-71:22
+error E005 wrong-kinds-checked.ry:72:12-72:18
+error E005 wrong-kinds-checked.ry:73:10-73:16
+error E005 wrong-kinds-checked.ry:74:10-74:16
+error E005 wrong-kinds-checked.ry:75:10-75:16
+error E005 wrong-kinds-checked.ry:76:9-76:15
+error E005 wrong-kinds-checked.ry:77:13-77:19
+error E005 wrong-kinds-checked.ry:78:11-78:17
+error E005 wrong-kinds-checked.ry:79:10-79:16
+error E005 wrong-kinds-checked.ry:80:9-80:15
+error E005 wrong-kinds-checked.ry:81:10-81:16
+error E005 wrong-kinds-checked.ry:82:12-82:18
+error E005 wrong-kinds-checked.ry:83:15-83:21
+error E005 wrong-kinds-checked.ry:84:15-84:21
+error E005 wrong-kinds-checked.ry:85:13-85:19
+error E005 wrong-kinds-checked.ry:86:10-86:16
+error E005 wrong-kinds-checked.ry:87:13-87:19
+error E005 wrong-kinds-checked.ry:88:12-88:18
+error E005 wrong-kinds-checked.ry:89:13-89:19
+error E005 wrong-kinds-checked.ry:90:11-90:17
+error E005 wrong-kinds-checked.ry:91:10-91:16
+error E005 wrong-kinds-checked.ry:92:10-92:16
+error E005 wrong-kinds-checked.ry:93:16-93:22
+error E005 wrong-kinds-checked.ry:94:16-94:22
+error E005 wrong-kinds-checked.ry:95:13-95:19
+error E005 wrong-kinds-checked.ry:96:12-96:18
+error E005 wrong-kinds-checked.ry:97:13-97:19
+error E005 wrong-kinds-checked.ry:98:9-98:15
+error E005 wrong-kinds-checked.ry:99:15-99:21
+error E005 wrong-kinds-checked.ry:100:9-100:15
+error E005 wrong-kinds-checked.ry:101:9-101:15
+error E005 wrong-kinds-checked.ry:102:10-102:16
+error E005 wrong-kinds-checked.ry:103:11-103:17
+error E005 wrong-kinds-checked.ry:104:12-104:18
+error E005 wrong-kinds-checked.ry:105:14-105:20
+error E005 wrong-kinds-checked.ry:106:12-106:18
+error E005 wrong-kinds-checked.ry:107:12-107:18
+error E005 wrong-kinds-checked.ry:108:13-108:19
+error E005 wrong-kinds-checked.ry:109:14-109:20
+error E005 wrong-kinds-checked.ry:110:15-110:21
+error E005 wrong-kinds-checked.ry:111:14-111:20
+error E005 wrong-kinds-checked.ry:112:14-112:20
+error E005 wrong-kinds-checked.ry:113:10-113:16
+error E005 wrong-kinds-checked.ry:114:12-114:18
+error E005 wrong-kinds-checked.ry:115:13-115:19
+error E005 wrong-kinds-checked.ry:116:18-116:24
+error E005 wrong-kinds-checked.ry:117:9-117:15
+error E005 wrong-kinds-checked.ry:118:12-118:18
+error E005 wrong-kinds-checked.ry:119:16-119:22
+error E005 wrong-kinds-checked.ry:120:11-120:17
+error E005 wrong-kinds-checked.ry:121:18-121:24
+error E005 wrong-kinds-checked.ry:122:16-122:22
+error E005 wrong-kinds-checked.ry:123:15-123:21
+error E005 wrong-kinds-checked.ry:124:12-124:18
+error E005 wrong-kinds-checked.ry:125:15-125:21
+error E005 wrong-kinds-checked.ry:126:13-126:19
+error E005 wrong-kinds-checked.ry:127:13-127:19
+error E005 wrong-kinds-checked.ry:128:11-128:17
+error E005 wrong-kinds-checked.ry:129:12-129:18
+error E005 wrong-kinds-checked.ry:130:14-130:20
+error E005 wrong-kinds-checked.ry:131:11-131:17
+error E005 wrong-kinds-checked.ry:132:20-132:26
+error E005 wrong-kinds-checked.ry:133:15-133:21
+error E005 wrong-kinds-checked.ry:134:16-134:22
+error E005 wrong-kinds-checked.ry:135:17-135:23
+error E005 wrong-kinds-checked.ry:136:17-136:23
+error E005 wrong-kinds-checked.ry:137:15-137:21
+error E005 wrong-kinds-checked.ry:138:17-138:23
+error E005 wrong-kinds-checked.ry:139:19-139:25
+error E005 wrong-kinds-checked.ry:140:17-140:23
+error E005 wrong-kinds-checked.ry:141:15-141:21
+error E005 wrong-kinds-checked.ry:142:16-142:22
+error E005 wrong-kinds-checked.ry:143:16-143:22
+error E005 wrong-kinds-checked.ry:144:17-144:23
+error E005 wrong-kinds-checked.ry:146:14-146:20
+error E005 wrong-kinds-checked.ry:147:17-147:23
+error E005 wrong-kinds-checked.ry:148:18-148:24
+error E005 wrong-kinds-checked.ry:149:21-149:27
+error E005 wrong-kinds-checked.ry:150:17-150:23
+error E005 wrong-kinds-checked.ry:151:19-151:25
+error E005 wrong-kinds-checked.ry:152:18-152:24
+error E005 wrong-kinds-checked.ry:153:15-153:21
+error E005 wrong-kinds-checked.ry:154:12-154:18
+error E005 wrong-kinds-checked.ry:155:14-155:20
+error E005 wrong-kinds-checked.ry:156:12-156:18
+error E005 wrong-kinds-checked.ry:157:16-157:22
+error E005 wrong-kinds-checked.ry:158:10-158:16
+error E005 wrong-kinds-checked.ry:159:13-159:19
+error E005 wrong-kinds-checked.ry:160:10-160:16
+error E005 wrong-kinds-checked.ry:161:9-161:15
+error E005 wrong-kinds-checked.ry:162:10-162:16
+error E005 wrong-kinds-checked.ry:166:18-166:24
+error E005 wrong-kinds-checked.ry:167:14-167:20
+error E005 wrong-kinds-checked.ry:168:12-168:18
+error E005 wrong-kinds-checked.ry:169:15-169:21
+error E005 wrong-kinds-checked.ry:170:11-170:17
+error E005 wrong-kinds-checked.ry:171:10-171:16
+error E005 wrong-kinds-checked.ry:172:21-172:27
+error E005 wrong-kinds-checked.ry:173:11-173:17
+error E005 wrong-kinds-checked.ry:174:11-174:17
+error E005 wrong-kinds-checked.ry:175:14-175:20
+error E005 wrong-kinds-checked.ry:176:16-176:22
+error E005 wrong-kinds-checked.ry:177:12-177:18
+error E005 wrong-kinds-checked.ry:178:12-178:18
+error E005 wrong-kinds-checked.ry:179:13-179:19
+error E005 wrong-kinds-checked.ry:180:15-180:21
+error E005 wrong-kinds-checked.ry:181:19-181:25
+error E005 wrong-kinds-checked.ry:182:28-182:34
+error E005 wrong-kinds-checked.ry:183:22-183:28
+error E005 wrong-kinds-checked.ry:184:16-184:22
+error E005 wrong-kinds-checked.ry:185:14-185:20
+error E005 wrong-kinds-checked.ry:186:10-186:16
+error E005 wrong-kinds-checked.ry:187:15-187:21
+error E005 wrong-kinds-checked.ry:192:12-192:18
+error E005 wrong-kinds-checked.ry:193:14-193:20
+error E005 wrong-kinds-checked.ry:194:12-194:18
+error E005 wrong-kinds-checked.ry:195:13-195:19
+error E005 wrong-kinds-checked.ry:196:15-196:21
+error E005 wrong-kinds-checked.ry:197:12-197:18
+error E005 wrong-kinds-checked.ry:198:15-198:21
+error E005 wrong-kinds-checked.ry:199:19-199:25
+error E005 wrong-kinds-checked.ry:200:19-200:25
+error E005 wrong-kinds-checked.ry:201:19-201:25
+error E005 wrong-kinds-checked.ry:202:17-202:23
+error E005 wrong-kinds-checked.ry:203:19-203:25
+error E005 wrong-kinds-checked.ry:204:19-204:25
+error E005 wrong-kinds-checked.ry:205:19-205:25
+error E005 wrong-kinds-checked.ry:206:22-206:28
+error E005 wrong-kinds-checked.ry:207:16-207:22
+error E005 wrong-kinds-checked.ry:208:16-208:22
+error E005 wrong-kinds-checked.ry:209:16-209:22
+error E005 wrong-kinds-checked.ry:210:15-210:21
+error E005 wrong-kinds-checked.ry:211:14-211:20
+error E005 wrong-kinds-checked.ry:212:14-212:20
+error E005 wrong-kinds-checked.ry:213:11-213:17
+error E005 wrong-kinds-checked.ry:214:16-214:22
+error E005 wrong-kinds-checked.ry:215:15-215:21
+error E005 wrong-kinds-checked.ry:216:19-216:25
+error E005 wrong-kinds-checked.ry:217:16-217:22
+error E005 wrong-kinds-checked.ry:218:15-218:21
+error E005 wrong-kinds-checked.ry:219:15-219:21
+error E005 wrong-kinds-checked.ry:220:17-220:23
+error E005 wrong-kinds-checked.ry:221:16-221:22
+error E005 wrong-kinds-checked.ry:222:11-222:17
+error E005 wrong-kinds-checked.ry:223:17-223:23
+error E005 wrong-kinds-checked.ry:224:15-224:21
+error E005 wrong-kinds-checked.ry:225:18-225:24
+error E005 wrong-kinds-checked.ry:226:14-226:20
+error E005 wrong-kinds-checked.ry:227:14-227:20
+error E005 wrong-kinds-checked.ry:228:18-228:24
+error E005 wrong-kinds-checked.ry:229:18-229:24
+error E005 wrong-kinds-checked.ry:230:23-230:29
+error E005 wrong-kinds-checked.ry:231:11-231:17
+error E005 wrong-kinds-checked.ry:232:20-232:26
+error E005 wrong-kinds-checked.ry:233:19-233:25
+error E005 wrong-kinds-checked.ry:234:16-234:22
+error E005 wrong-kinds-checked.ry:235:16-235:22
+error E005 wrong-kinds-checked.ry:236:16-236:22
+error E005 wrong-kinds-checked.ry:237:12-237:18
+error E005 wrong-kinds-checked.ry:238:17-238:23
+error E005 wrong-kinds-checked.ry:239:17-239:23
+error E005 wrong-kinds-checked.ry:240:14-240:20
+error E005 wrong-kinds-checked.ry:241:12-241:18
+error E005 wrong-kinds-checked.ry:242:26-242:32
+error E005 wrong-kinds-checked.ry:243:17-243:23
+error E005 wrong-kinds-checked.ry:244:20-244:26
+error E005 wrong-kinds-checked.ry:245:12-245:18
+error E005 wrong-kinds-checked.ry:246:12-246:18
+error E005 wrong-kinds-checked.ry:247:16-247:22
+error E005 wrong-kinds-checked.ry:248:17-248:23
+error E005 wrong-kinds-checked.ry:249:14-249:20
+error E005 wrong-kinds-checked.ry:250:17-250:23
+error E005 wrong-kinds-checked.ry:251:16-251:22
+error E005 wrong-kinds-checked.ry:252:19-252:25
+error E005 wrong-kinds-checked.ry:253:19-253:25
+error E005 wrong-kinds-checked.ry:254:16-254:22
+error E005 wrong-kinds-checked.ry:255:16-255:22
+error E005 wrong-kinds-checked.ry:256:10-256:16
+error E005 wrong-kinds-checked.ry:257:11-257:17
+error E005 wrong-kinds-checked.ry:258:10-258:16
+error E005 wrong-kinds-checked.ry:259:10-259:16
+error E005 wrong-kinds-checked.ry:260:11-260:17
+error E005 wrong-kinds-checked.ry:261:11-261:17
+error E005 wrong-kinds-checked.ry:262:11-262:17
+error E005 wrong-kinds-checked.ry:263:15-263:21
+error E005 wrong-kinds-checked.ry:264:21-264:27
+error E005 wrong-kinds-checked.ry:265:12-265:18
+error E005 wrong-kinds-checked.ry:266:15-266:21
+error E005 wrong-kinds-checked.ry:267:17-267:23
+error E005 wrong-kinds-checked.ry:268:18-268:24
+same
+== library/wrong-kinds-running.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 1
+version 1 ok false
+fail wrong-kinds-running.ry:3:1-3:12 text: E015 wrong-kinds-running.ry:3:1-3:12
+fail wrong-kinds-running.ry:7:1-7:15 type_of: E015 wrong-kinds-running.ry:7:1-7:15
+fail wrong-kinds-running.ry:11:1-11:14 assert: E005 wrong-kinds-running.ry:12:7-12:18
+fail wrong-kinds-running.ry:15:1-15:17 assert_eq: E015 wrong-kinds-running.ry:15:1-15:17
+fail wrong-kinds-running.ry:19:1-19:11 env: E005 wrong-kinds-running.ry:20:7-20:15
+fail wrong-kinds-running.ry:23:1-23:19 random_seed: E005 wrong-kinds-running.ry:24:7-24:23
+fail wrong-kinds-running.ry:27:1-27:11 abs: E005 wrong-kinds-running.ry:28:7-28:15
+fail wrong-kinds-running.ry:31:1-31:11 min: E005 wrong-kinds-running.ry:32:7-32:15
+fail wrong-kinds-running.ry:35:1-35:11 max: E005 wrong-kinds-running.ry:36:7-36:15
+fail wrong-kinds-running.ry:39:1-39:12 sqrt: E005 wrong-kinds-running.ry:40:7-40:16
+fail wrong-kinds-running.ry:43:1-43:11 pow: E005 wrong-kinds-running.ry:44:7-44:19
+fail wrong-kinds-running.ry:47:1-47:13 floor: E005 wrong-kinds-running.ry:48:7-48:17
+fail wrong-kinds-running.ry:51:1-51:12 ceil: E005 wrong-kinds-running.ry:52:7-52:16
+fail wrong-kinds-running.ry:55:1-55:13 round: E005 wrong-kinds-running.ry:56:7-56:17
+fail wrong-kinds-running.ry:59:1-59:11 int: E005 wrong-kinds-running.ry:60:7-60:15
+fail wrong-kinds-running.ry:63:1-63:13 float: E005 wrong-kinds-running.ry:64:7-64:17
+fail wrong-kinds-running.ry:67:1-67:11 sin: E005 wrong-kinds-running.ry:68:7-68:15
+fail wrong-kinds-running.ry:71:1-71:11 cos: E005 wrong-kinds-running.ry:72:7-72:15
+fail wrong-kinds-running.ry:75:1-75:11 tan: E005 wrong-kinds-running.ry:76:7-76:15
+fail wrong-kinds-running.ry:79:1-79:12 asin: E005 wrong-kinds-running.ry:80:7-80:16
+fail wrong-kinds-running.ry:83:1-83:12 acos: E005 wrong-kinds-running.ry:84:7-84:16
+fail wrong-kinds-running.ry:87:1-87:12 atan: E005 wrong-kinds-running.ry:88:7-88:16
+fail wrong-kinds-running.ry:91:1-91:11 log: E005 wrong-kinds-running.ry:92:7-92:15
+fail wrong-kinds-running.ry:95:1-95:11 exp: E005 wrong-kinds-running.ry:96:7-96:15
+fail wrong-kinds-running.ry:99:1-99:15 is_even: E005 wrong-kinds-running.ry:100:7-100:19
+fail wrong-kinds-running.ry:103:1-103:14 is_odd: E005 wrong-kinds-running.ry:104:7-104:18
+fail wrong-kinds-running.ry:107:1-107:11 gcd: E005 wrong-kinds-running.ry:108:7-108:19
+fail wrong-kinds-running.ry:111:1-111:11 lcm: E005 wrong-kinds-running.ry:112:7-112:19
+fail wrong-kinds-running.ry:115:1-115:11 len: E005 wrong-kinds-running.ry:116:7-116:15
+fail wrong-kinds-running.ry:119:1-119:13 upper: E005 wrong-kinds-running.ry:120:7-120:17
+fail wrong-kinds-running.ry:123:1-123:13 lower: E005 wrong-kinds-running.ry:124:7-124:17
+fail wrong-kinds-running.ry:127:1-127:18 capitalize: E005 wrong-kinds-running.ry:128:7-128:22
+fail wrong-kinds-running.ry:131:1-131:12 trim: E005 wrong-kinds-running.ry:132:7-132:16
+fail wrong-kinds-running.ry:135:1-135:16 pad_left: E005 wrong-kinds-running.ry:136:7-136:24
+fail wrong-kinds-running.ry:139:1-139:17 pad_right: E005 wrong-kinds-running.ry:140:7-140:25
+fail wrong-kinds-running.ry:143:1-143:13 split: E005 wrong-kinds-running.ry:144:7-144:17
+fail wrong-kinds-running.ry:147:1-147:12 join: E005 wrong-kinds-running.ry:148:7-148:16
+fail wrong-kinds-running.ry:151:1-151:16 contains: E005 wrong-kinds-running.ry:152:7-152:24
+fail wrong-kinds-running.ry:155:1-155:19 starts_with: E005 wrong-kinds-running.ry:156:7-156:27
+fail wrong-kinds-running.ry:159:1-159:17 ends_with: E005 wrong-kinds-running.ry:160:7-160:25
+fail wrong-kinds-running.ry:163:1-163:15 replace: E005 wrong-kinds-running.ry:164:7-164:27
+fail wrong-kinds-running.ry:167:1-167:13 chars: E005 wrong-kinds-running.ry:168:7-168:17
+fail wrong-kinds-running.ry:171:1-171:13 lines: E005 wrong-kinds-running.ry:172:7-172:17
+fail wrong-kinds-running.ry:175:1-175:17 char_code: E005 wrong-kinds-running.ry:176:7-176:21
+fail wrong-kinds-running.ry:179:1-179:12 char: E005 wrong-kinds-running.ry:180:7-180:16
+fail wrong-kinds-running.ry:183:1-183:16 is_digit: E005 wrong-kinds-running.ry:184:7-184:20
+fail wrong-kinds-running.ry:187:1-187:17 is_letter: E005 wrong-kinds-running.ry:188:7-188:21
+fail wrong-kinds-running.ry:191:1-191:16 is_space: E005 wrong-kinds-running.ry:192:7-192:20
+fail wrong-kinds-running.ry:195:1-195:14 repeat: E005 wrong-kinds-running.ry:196:7-196:22
+fail wrong-kinds-running.ry:199:1-199:17 parse_int: E005 wrong-kinds-running.ry:200:7-200:21
+fail wrong-kinds-running.ry:203:1-203:19 parse_float: E005 wrong-kinds-running.ry:204:7-204:23
+fail wrong-kinds-running.ry:207:1-207:18 parse_json: E005 wrong-kinds-running.ry:208:7-208:22
+fail wrong-kinds-running.ry:211:1-211:15 to_json: E015 wrong-kinds-running.ry:211:1-211:15
+fail wrong-kinds-running.ry:215:1-215:18 trim_start: E005 wrong-kinds-running.ry:216:7-216:22
+fail wrong-kinds-running.ry:219:1-219:16 trim_end: E005 wrong-kinds-running.ry:220:7-220:20
+fail wrong-kinds-running.ry:223:1-223:13 words: E005 wrong-kinds-running.ry:224:7-224:17
+fail wrong-kinds-running.ry:227:1-227:26 equals_ignore_case: E005 wrong-kinds-running.ry:228:7-228:34
+fail wrong-kinds-running.ry:231:1-231:21 format_number: E005 wrong-kinds-running.ry:232:7-232:25
+fail wrong-kinds-running.ry:235:1-235:15 matches: E005 wrong-kinds-running.ry:236:7-236:23
+fail wrong-kinds-running.ry:239:1-239:18 find_first: E005 wrong-kinds-running.ry:240:7-240:26
+fail wrong-kinds-running.ry:243:1-243:16 find_all: E005 wrong-kinds-running.ry:244:7-244:24
+fail wrong-kinds-running.ry:247:1-247:16 captures: E005 wrong-kinds-running.ry:248:7-248:24
+fail wrong-kinds-running.ry:251:1-251:20 captures_all: E005 wrong-kinds-running.ry:252:7-252:28
+fail wrong-kinds-running.ry:255:1-255:22 named_captures: E005 wrong-kinds-running.ry:256:7-256:30
+fail wrong-kinds-running.ry:259:1-259:16 split_by: E005 wrong-kinds-running.ry:260:7-260:24
+fail wrong-kinds-running.ry:263:1-263:19 replace_all: E005 wrong-kinds-running.ry:264:7-264:31
+fail wrong-kinds-running.ry:267:1-267:17 csv_parse: E005 wrong-kinds-running.ry:268:7-268:21
+fail wrong-kinds-running.ry:271:1-271:19 csv_records: E005 wrong-kinds-running.ry:272:7-272:23
+fail wrong-kinds-running.ry:275:1-275:18 csv_format: E005 wrong-kinds-running.ry:276:7-276:22
+fail wrong-kinds-running.ry:279:1-279:11 map: E005 wrong-kinds-running.ry:280:7-280:19
+fail wrong-kinds-running.ry:283:1-283:14 filter: E005 wrong-kinds-running.ry:284:7-284:22
+fail wrong-kinds-running.ry:287:1-287:12 fold: E005 wrong-kinds-running.ry:288:7-288:24
+fail wrong-kinds-running.ry:291:1-291:12 scan: E005 wrong-kinds-running.ry:292:7-292:24
+fail wrong-kinds-running.ry:295:1-295:12 each: E005 wrong-kinds-running.ry:296:7-296:20
+fail wrong-kinds-running.ry:299:1-299:11 sum: E005 wrong-kinds-running.ry:300:7-300:15
+fail wrong-kinds-running.ry:303:1-303:15 product: E005 wrong-kinds-running.ry:304:7-304:19
+fail wrong-kinds-running.ry:307:1-307:13 first: E005 wrong-kinds-running.ry:308:7-308:17
+fail wrong-kinds-running.ry:311:1-311:12 last: E005 wrong-kinds-running.ry:312:7-312:16
+fail wrong-kinds-running.ry:315:1-315:11 get: E005 wrong-kinds-running.ry:316:7-316:19
+fail wrong-kinds-running.ry:319:1-319:12 push: E005 wrong-kinds-running.ry:320:7-320:20
+fail wrong-kinds-running.ry:323:1-323:14 set_at: E005 wrong-kinds-running.ry:324:7-324:26
+fail wrong-kinds-running.ry:327:1-327:17 insert_at: E005 wrong-kinds-running.ry:328:7-328:29
+fail wrong-kinds-running.ry:331:1-331:17 remove_at: E005 wrong-kinds-running.ry:332:7-332:25
+fail wrong-kinds-running.ry:335:1-335:15 reverse: E005 wrong-kinds-running.ry:336:7-336:19
+fail wrong-kinds-running.ry:339:1-339:12 sort: E005 wrong-kinds-running.ry:340:7-340:16
+fail wrong-kinds-running.ry:343:1-343:15 sort_by: E005 wrong-kinds-running.ry:344:7-344:23
+fail wrong-kinds-running.ry:347:1-347:14 unique: E005 wrong-kinds-running.ry:348:7-348:18
+fail wrong-kinds-running.ry:351:1-351:15 shuffle: E005 wrong-kinds-running.ry:352:7-352:19
+fail wrong-kinds-running.ry:355:1-355:13 slice: E005 wrong-kinds-running.ry:356:7-356:21
+fail wrong-kinds-running.ry:359:1-359:12 take: E005 wrong-kinds-running.ry:360:7-360:20
+fail wrong-kinds-running.ry:363:1-363:12 drop: E005 wrong-kinds-running.ry:364:7-364:20
+fail wrong-kinds-running.ry:367:1-367:18 take_while: E005 wrong-kinds-running.ry:368:7-368:26
+fail wrong-kinds-running.ry:371:1-371:18 drop_while: E005 wrong-kinds-running.ry:372:7-372:26
+fail wrong-kinds-running.ry:375:1-375:15 step_by: E005 wrong-kinds-running.ry:376:7-376:23
+fail wrong-kinds-running.ry:379:1-379:14 chunks: E005 wrong-kinds-running.ry:380:7-380:22
+fail wrong-kinds-running.ry:383:1-383:15 windows: E005 wrong-kinds-running.ry:384:7-384:23
+fail wrong-kinds-running.ry:387:1-387:11 zip: E005 wrong-kinds-running.ry:388:7-388:19
+fail wrong-kinds-running.ry:391:1-391:17 enumerate: E005 wrong-kinds-running.ry:392:7-392:21
+fail wrong-kinds-running.ry:395:1-395:11 any: E005 wrong-kinds-running.ry:396:7-396:19
+fail wrong-kinds-running.ry:399:1-399:11 all: E005 wrong-kinds-running.ry:400:7-400:19
+fail wrong-kinds-running.ry:403:1-403:12 find: E005 wrong-kinds-running.ry:404:7-404:20
+fail wrong-kinds-running.ry:407:1-407:13 count: E005 wrong-kinds-running.ry:408:7-408:17
+fail wrong-kinds-running.ry:411:1-411:14 reject: E005 wrong-kinds-running.ry:412:7-412:22
+fail wrong-kinds-running.ry:415:1-415:16 index_of: E005 wrong-kinds-running.ry:416:7-416:24
+fail wrong-kinds-running.ry:419:1-419:14 min_by: E005 wrong-kinds-running.ry:420:7-420:22
+fail wrong-kinds-running.ry:423:1-423:14 max_by: E005 wrong-kinds-running.ry:424:7-424:22
+fail wrong-kinds-running.ry:427:1-427:15 flatten: E005 wrong-kinds-running.ry:428:7-428:19
+fail wrong-kinds-running.ry:431:1-431:16 flat_map: E005 wrong-kinds-running.ry:432:7-432:24
+fail wrong-kinds-running.ry:435:1-435:17 partition: E005 wrong-kinds-running.ry:436:7-436:25
+fail wrong-kinds-running.ry:439:1-439:16 group_by: E005 wrong-kinds-running.ry:440:7-440:24
+fail wrong-kinds-running.ry:443:1-443:16 is_empty: E005 wrong-kinds-running.ry:444:7-444:20
+fail wrong-kinds-running.ry:447:1-447:12 keys: E005 wrong-kinds-running.ry:448:7-448:16
+fail wrong-kinds-running.ry:451:1-451:14 values: E005 wrong-kinds-running.ry:452:7-452:18
+fail wrong-kinds-running.ry:455:1-455:15 entries: E005 wrong-kinds-running.ry:456:7-456:19
+fail wrong-kinds-running.ry:459:1-459:20 from_entries: E005 wrong-kinds-running.ry:460:7-460:24
+fail wrong-kinds-running.ry:463:1-463:11 put: E005 wrong-kinds-running.ry:464:7-464:23
+fail wrong-kinds-running.ry:467:1-467:14 remove: E005 wrong-kinds-running.ry:468:7-468:22
+fail wrong-kinds-running.ry:471:1-471:18 map_values: E005 wrong-kinds-running.ry:472:7-472:26
+fail wrong-kinds-running.ry:475:1-475:13 union: E005 wrong-kinds-running.ry:476:7-476:21
+fail wrong-kinds-running.ry:479:1-479:20 intersection: E005 wrong-kinds-running.ry:480:7-480:28
+fail wrong-kinds-running.ry:483:1-483:18 difference: E005 wrong-kinds-running.ry:484:7-484:26
+fail wrong-kinds-running.ry:487:1-487:17 is_subset: E005 wrong-kinds-running.ry:488:7-488:25
+fail wrong-kinds-running.ry:491:1-491:14 unwrap: E005 wrong-kinds-running.ry:492:7-492:18
+fail wrong-kinds-running.ry:495:1-495:17 unwrap_or: E005 wrong-kinds-running.ry:496:7-496:25
+fail wrong-kinds-running.ry:499:1-499:15 is_some: E005 wrong-kinds-running.ry:500:7-500:19
+fail wrong-kinds-running.ry:503:1-503:15 is_none: E005 wrong-kinds-running.ry:504:7-504:19
+fail wrong-kinds-running.ry:507:1-507:13 is_ok: E005 wrong-kinds-running.ry:508:7-508:17
+fail wrong-kinds-running.ry:511:1-511:14 is_err: E005 wrong-kinds-running.ry:512:7-512:18
+fail wrong-kinds-running.ry:515:1-515:16 and_then: E005 wrong-kinds-running.ry:516:7-516:24
+fail wrong-kinds-running.ry:519:1-519:13 ok_or: E005 wrong-kinds-running.ry:520:7-520:21
+fail wrong-kinds-running.ry:523:1-523:15 map_err: E005 wrong-kinds-running.ry:524:7-524:23
+fail wrong-kinds-running.ry:527:1-527:17 read_file: E005 wrong-kinds-running.ry:528:7-528:21
+fail wrong-kinds-running.ry:531:1-531:18 write_file: E005 wrong-kinds-running.ry:532:7-532:26
+fail wrong-kinds-running.ry:535:1-535:19 append_file: E005 wrong-kinds-running.ry:536:7-536:27
+fail wrong-kinds-running.ry:539:1-539:19 file_exists: E005 wrong-kinds-running.ry:540:7-540:23
+fail wrong-kinds-running.ry:543:1-543:17 file_info: E005 wrong-kinds-running.ry:544:7-544:21
+fail wrong-kinds-running.ry:547:1-547:19 list_folder: E005 wrong-kinds-running.ry:548:7-548:23
+fail wrong-kinds-running.ry:551:1-551:21 create_folder: E005 wrong-kinds-running.ry:552:7-552:25
+fail wrong-kinds-running.ry:555:1-555:19 delete_file: E005 wrong-kinds-running.ry:556:7-556:23
+fail wrong-kinds-running.ry:559:1-559:17 join_path: E005 wrong-kinds-running.ry:560:7-560:21
+fail wrong-kinds-running.ry:563:1-563:18 split_path: E005 wrong-kinds-running.ry:564:7-564:22
+fail wrong-kinds-running.ry:567:1-567:18 parse_date: E005 wrong-kinds-running.ry:568:7-568:22
+fail wrong-kinds-running.ry:571:1-571:19 format_date: E005 wrong-kinds-running.ry:572:7-572:23
+fail wrong-kinds-running.ry:575:1-575:15 is_date: E015 wrong-kinds-running.ry:575:1-575:15
+fail wrong-kinds-running.ry:579:1-579:16 add_days: E005 wrong-kinds-running.ry:580:7-580:24
+fail wrong-kinds-running.ry:583:1-583:19 add_seconds: E005 wrong-kinds-running.ry:584:7-584:27
+fail wrong-kinds-running.ry:587:1-587:20 days_between: E005 wrong-kinds-running.ry:588:7-588:28
+fail wrong-kinds-running.ry:591:1-591:23 seconds_between: E005 wrong-kinds-running.ry:592:7-592:31
+fail wrong-kinds-running.ry:595:1-595:19 day_of_week: E005 wrong-kinds-running.ry:596:7-596:23
+fail wrong-kinds-running.ry:599:1-599:21 days_in_month: E005 wrong-kinds-running.ry:600:7-600:29
+fail wrong-kinds-running.ry:603:1-603:20 is_leap_year: E005 wrong-kinds-running.ry:604:7-604:24
+fail wrong-kinds-running.ry:607:1-607:17 check_all: E005 wrong-kinds-running.ry:608:7-608:25
+fail wrong-kinds-running.ry:611:1-611:14 sample: E005 wrong-kinds-running.ry:612:7-612:18
+fail wrong-kinds-running.ry:615:1-615:16 lists_of: E005 wrong-kinds-running.ry:616:7-616:20
+fail wrong-kinds-running.ry:619:1-619:14 one_of: E005 wrong-kinds-running.ry:620:7-620:18
+fail wrong-kinds-running.ry:623:1-623:18 records_of: E005 wrong-kinds-running.ry:624:7-624:22
+fail wrong-kinds-running.ry:627:1-627:12 tanh: E005 wrong-kinds-running.ry:628:7-628:16
+fail wrong-kinds-running.ry:631:1-631:15 sigmoid: E005 wrong-kinds-running.ry:632:7-632:19
+fail wrong-kinds-running.ry:635:1-635:12 relu: E005 wrong-kinds-running.ry:636:7-636:16
+fail wrong-kinds-running.ry:639:1-639:11 dot: E005 wrong-kinds-running.ry:640:7-640:19
+fail wrong-kinds-running.ry:643:1-643:12 norm: E005 wrong-kinds-running.ry:644:7-644:16
+fail wrong-kinds-running.ry:647:1-647:18 vector_add: E005 wrong-kinds-running.ry:648:7-648:26
+fail wrong-kinds-running.ry:651:1-651:18 vector_sub: E005 wrong-kinds-running.ry:652:7-652:26
+fail wrong-kinds-running.ry:655:1-655:18 vector_mul: E005 wrong-kinds-running.ry:656:7-656:26
+fail wrong-kinds-running.ry:659:1-659:20 vector_scale: E005 wrong-kinds-running.ry:660:7-660:28
+fail wrong-kinds-running.ry:663:1-663:16 zip_with: E005 wrong-kinds-running.ry:664:7-664:28
+fail wrong-kinds-running.ry:667:1-667:14 matmul: E005 wrong-kinds-running.ry:668:7-668:22
+fail wrong-kinds-running.ry:671:1-671:17 transpose: E005 wrong-kinds-running.ry:672:7-672:21
+fail wrong-kinds-running.ry:675:1-675:13 zeros: E005 wrong-kinds-running.ry:676:7-676:17
+fail wrong-kinds-running.ry:679:1-679:12 ones: E005 wrong-kinds-running.ry:680:7-680:16
+fail wrong-kinds-running.ry:683:1-683:23 identity_matrix: E005 wrong-kinds-running.ry:684:7-684:27
+fail wrong-kinds-running.ry:687:1-687:13 shape: E005 wrong-kinds-running.ry:688:7-688:17
+fail wrong-kinds-running.ry:691:1-691:13 stats: E005 wrong-kinds-running.ry:692:7-692:17
+fail wrong-kinds-running.ry:695:1-695:16 variance: E005 wrong-kinds-running.ry:696:7-696:20
+fail wrong-kinds-running.ry:699:1-699:18 percentile: E005 wrong-kinds-running.ry:700:7-700:26
+fail wrong-kinds-running.ry:703:1-703:14 argmax: E005 wrong-kinds-running.ry:704:7-704:18
+fail wrong-kinds-running.ry:707:1-707:14 argmin: E005 wrong-kinds-running.ry:708:7-708:18
+fail wrong-kinds-running.ry:711:1-711:15 softmax: E005 wrong-kinds-running.ry:712:7-712:19
+fail wrong-kinds-running.ry:715:1-715:17 normalize: E005 wrong-kinds-running.ry:716:7-716:21
+fail wrong-kinds-running.ry:719:1-719:21 random_normal: E005 wrong-kinds-running.ry:720:7-720:29
+fail wrong-kinds-running.ry:723:1-723:30 random_choice_weighted: E005 wrong-kinds-running.ry:724:7-724:38
+fail wrong-kinds-running.ry:727:1-727:24 train_test_split: E005 wrong-kinds-running.ry:728:7-728:32
+fail wrong-kinds-running.ry:731:1-731:18 derivative: E005 wrong-kinds-running.ry:732:7-732:26
+fail wrong-kinds-running.ry:735:1-735:16 gradient: E005 wrong-kinds-running.ry:736:7-736:24
+fail wrong-kinds-running.ry:739:1-739:12 plot: E005 wrong-kinds-running.ry:740:7-740:16
+fail wrong-kinds-running.ry:743:1-743:17 histogram: E005 wrong-kinds-running.ry:744:7-744:21
+fail wrong-kinds-running.ry:747:1-747:13 await: E006 wrong-kinds-running.ry:748:7-748:17
+fail wrong-kinds-running.ry:751:1-751:17 await_all: E006 wrong-kinds-running.ry:752:7-752:21
+fail wrong-kinds-running.ry:755:1-755:15 inspect: E015 wrong-kinds-running.ry:755:1-755:15
+fail wrong-kinds-running.ry:759:1-759:17 constrain: E015 wrong-kinds-running.ry:759:1-759:17
+fail wrong-kinds-running.ry:763:1-763:14 divmod: E005 wrong-kinds-running.ry:764:7-764:22
+fail wrong-kinds-running.ry:767:1-767:16 binomial: E005 wrong-kinds-running.ry:768:7-768:24
+fail wrong-kinds-running.ry:771:1-771:14 digits: E005 wrong-kinds-running.ry:772:7-772:18
+fail wrong-kinds-running.ry:775:1-775:15 to_base: E005 wrong-kinds-running.ry:776:7-776:23
+fail wrong-kinds-running.ry:779:1-779:17 from_base: E005 wrong-kinds-running.ry:780:7-780:25
+fail wrong-kinds-running.ry:783:1-783:14 is_nan: E005 wrong-kinds-running.ry:784:7-784:18
+fail wrong-kinds-running.ry:787:1-787:17 is_finite: E005 wrong-kinds-running.ry:788:7-788:21
+fail wrong-kinds-running.ry:791:1-791:14 center: E005 wrong-kinds-running.ry:792:7-792:22
+fail wrong-kinds-running.ry:795:1-795:14 format: E005 wrong-kinds-running.ry:796:7-796:22
+fail wrong-kinds-running.ry:799:1-799:21 replace_first: E005 wrong-kinds-running.ry:800:7-800:33
+fail wrong-kinds-running.ry:803:1-803:19 occurrences: E005 wrong-kinds-running.ry:804:7-804:27
+fail wrong-kinds-running.ry:807:1-807:21 last_index_of: E005 wrong-kinds-running.ry:808:7-808:29
+fail wrong-kinds-running.ry:811:1-811:21 remove_prefix: E005 wrong-kinds-running.ry:812:7-812:29
+fail wrong-kinds-running.ry:815:1-815:21 remove_suffix: E005 wrong-kinds-running.ry:816:7-816:29
+fail wrong-kinds-running.ry:819:1-819:24 capitalize_words: E005 wrong-kinds-running.ry:820:7-820:28
+fail wrong-kinds-running.ry:823:1-823:18 snake_case: E005 wrong-kinds-running.ry:824:7-824:22
+fail wrong-kinds-running.ry:827:1-827:18 camel_case: E005 wrong-kinds-running.ry:828:7-828:22
+fail wrong-kinds-running.ry:831:1-831:18 kebab_case: E005 wrong-kinds-running.ry:832:7-832:22
+fail wrong-kinds-running.ry:835:1-835:17 swap_case: E005 wrong-kinds-running.ry:836:7-836:21
+fail wrong-kinds-running.ry:839:1-839:16 is_upper: E005 wrong-kinds-running.ry:840:7-840:20
+fail wrong-kinds-running.ry:843:1-843:16 is_lower: E005 wrong-kinds-running.ry:844:7-844:20
+fail wrong-kinds-running.ry:847:1-847:13 bytes: E005 wrong-kinds-running.ry:848:7-848:17
+fail wrong-kinds-running.ry:851:1-851:18 split_once: E005 wrong-kinds-running.ry:852:7-852:26
+fail wrong-kinds-running.ry:855:1-855:17 word_wrap: E005 wrong-kinds-running.ry:856:7-856:25
+fail wrong-kinds-running.ry:859:1-859:21 edit_distance: E005 wrong-kinds-running.ry:860:7-860:29
+fail wrong-kinds-running.ry:863:1-863:18 find_index: E005 wrong-kinds-running.ry:864:7-864:26
+fail wrong-kinds-running.ry:867:1-867:17 update_at: E005 wrong-kinds-running.ry:868:7-868:29
+fail wrong-kinds-running.ry:871:1-871:17 rotate_by: E005 wrong-kinds-running.ry:872:7-872:21
+fail wrong-kinds-running.ry:875:1-875:19 intersperse: E005 wrong-kinds-running.ry:876:7-876:27
+fail wrong-kinds-running.ry:879:1-879:18 interleave: E005 wrong-kinds-running.ry:880:7-880:26
+fail wrong-kinds-running.ry:883:1-883:13 tally: E005 wrong-kinds-running.ry:884:7-884:17
+fail wrong-kinds-running.ry:887:1-887:19 most_common: E005 wrong-kinds-running.ry:888:7-888:23
+fail wrong-kinds-running.ry:891:1-891:17 unique_by: E005 wrong-kinds-running.ry:892:7-892:25
+fail wrong-kinds-running.ry:895:1-895:20 sort_by_desc: E005 wrong-kinds-running.ry:896:7-896:28
+fail wrong-kinds-running.ry:899:1-899:16 chunk_by: E005 wrong-kinds-running.ry:900:7-900:24
+fail wrong-kinds-running.ry:903:1-903:16 split_at: E005 wrong-kinds-running.ry:904:7-904:24
+fail wrong-kinds-running.ry:907:1-907:20 combinations: E005 wrong-kinds-running.ry:908:7-908:28
+fail wrong-kinds-running.ry:911:1-911:20 permutations: E005 wrong-kinds-running.ry:912:7-912:24
+fail wrong-kinds-running.ry:915:1-915:25 cartesian_product: E005 wrong-kinds-running.ry:916:7-916:33
+fail wrong-kinds-running.ry:919:1-919:13 unzip: E005 wrong-kinds-running.ry:920:7-920:17
+fail wrong-kinds-running.ry:923:1-923:15 iterate: E005 wrong-kinds-running.ry:924:7-924:27
+fail wrong-kinds-running.ry:927:1-927:14 unfold: E005 wrong-kinds-running.ry:928:7-928:22
+fail wrong-kinds-running.ry:931:1-931:18 filter_map: E005 wrong-kinds-running.ry:932:7-932:26
+fail wrong-kinds-running.ry:935:1-935:11 dig: E005 wrong-kinds-running.ry:936:7-936:19
+fail wrong-kinds-running.ry:939:1-939:18 merge_with: E005 wrong-kinds-running.ry:940:7-940:30
+fail wrong-kinds-running.ry:943:1-943:14 invert: E005 wrong-kinds-running.ry:944:7-944:18
+fail wrong-kinds-running.ry:947:1-947:19 select_keys: E005 wrong-kinds-running.ry:948:7-948:27
+fail wrong-kinds-running.ry:951:1-951:19 reject_keys: E005 wrong-kinds-running.ry:952:7-952:27
+fail wrong-kinds-running.ry:955:1-955:16 map_keys: E005 wrong-kinds-running.ry:956:7-956:24
+fail wrong-kinds-running.ry:959:1-959:14 update: E005 wrong-kinds-running.ry:960:7-960:30
+fail wrong-kinds-running.ry:963:1-963:28 symmetric_difference: E005 wrong-kinds-running.ry:964:7-964:36
+fail wrong-kinds-running.ry:967:1-967:19 is_disjoint: E005 wrong-kinds-running.ry:968:7-968:27
+fail wrong-kinds-running.ry:971:1-971:22 unwrap_or_else: E005 wrong-kinds-running.ry:972:7-972:30
+fail wrong-kinds-running.ry:975:1-975:14 expect: E005 wrong-kinds-running.ry:976:7-976:22
+fail wrong-kinds-running.ry:979:1-979:14 all_ok: E005 wrong-kinds-running.ry:980:7-980:18
+fail wrong-kinds-running.ry:983:1-983:18 add_months: E005 wrong-kinds-running.ry:984:7-984:26
+fail wrong-kinds-running.ry:987:1-987:19 day_of_year: E005 wrong-kinds-running.ry:988:7-988:23
+fail wrong-kinds-running.ry:991:1-991:16 linspace: E005 wrong-kinds-running.ry:992:7-992:28
+fail wrong-kinds-running.ry:995:1-995:19 correlation: E005 wrong-kinds-running.ry:996:7-996:27
+fail wrong-kinds-running.ry:999:1-999:18 covariance: E005 wrong-kinds-running.ry:1000:7-1000:26
+fail wrong-kinds-running.ry:1003:1-1003:21 base64_encode: E005 wrong-kinds-running.ry:1004:7-1004:25
+fail wrong-kinds-running.ry:1007:1-1007:21 base64_decode: E005 wrong-kinds-running.ry:1008:7-1008:25
+fail wrong-kinds-running.ry:1011:1-1011:18 url_encode: E005 wrong-kinds-running.ry:1012:7-1012:22
+fail wrong-kinds-running.ry:1015:1-1015:18 url_decode: E005 wrong-kinds-running.ry:1016:7-1016:22
+fail wrong-kinds-running.ry:1019:1-1019:12 cbrt: E005 wrong-kinds-running.ry:1020:7-1020:16
+fail wrong-kinds-running.ry:1023:1-1023:13 hypot: E005 wrong-kinds-running.ry:1024:7-1024:21
+fail wrong-kinds-running.ry:1027:1-1027:12 sinh: E005 wrong-kinds-running.ry:1028:7-1028:16
+fail wrong-kinds-running.ry:1031:1-1031:12 cosh: E005 wrong-kinds-running.ry:1032:7-1032:16
+fail wrong-kinds-running.ry:1035:1-1035:13 asinh: E005 wrong-kinds-running.ry:1036:7-1036:17
+fail wrong-kinds-running.ry:1039:1-1039:13 acosh: E005 wrong-kinds-running.ry:1040:7-1040:17
+fail wrong-kinds-running.ry:1043:1-1043:13 atanh: E005 wrong-kinds-running.ry:1044:7-1044:17
+fail wrong-kinds-running.ry:1047:1-1047:17 find_last: E005 wrong-kinds-running.ry:1048:7-1048:25
+fail wrong-kinds-running.ry:1051:1-1051:23 find_last_index: E005 wrong-kinds-running.ry:1052:7-1052:31
+fail wrong-kinds-running.ry:1055:1-1055:14 sha256: E005 wrong-kinds-running.ry:1056:7-1056:18
+fail wrong-kinds-running.ry:1059:1-1059:17 parse_url: E005 wrong-kinds-running.ry:1060:7-1060:21
+fail wrong-kinds-running.ry:1063:1-1063:19 parse_query: E005 wrong-kinds-running.ry:1064:7-1064:23
+fail wrong-kinds-running.ry:1067:1-1067:20 format_query: E005 wrong-kinds-running.ry:1068:7-1068:24
+fail wrong-kinds-running.ry:1071:1-1071:19 move_cursor: E005 wrong-kinds-running.ry:1072:7-1072:27
+fail wrong-kinds-running.ry:1075:1-1075:13 style: E005 wrong-kinds-running.ry:1076:7-1076:21
+fail wrong-kinds-running.ry:1079:1-1079:19 draw_screen: E005 wrong-kinds-running.ry:1080:7-1080:23
+fail wrong-kinds-running.ry:1083:1-1083:12 rect: E005 wrong-kinds-running.ry:1084:7-1084:28
+fail wrong-kinds-running.ry:1087:1-1087:14 circle: E005 wrong-kinds-running.ry:1088:7-1088:26
+fail wrong-kinds-running.ry:1091:1-1091:12 line: E005 wrong-kinds-running.ry:1092:7-1092:28
+fail wrong-kinds-running.ry:1095:1-1095:15 polygon: E005 wrong-kinds-running.ry:1096:7-1096:19
+fail wrong-kinds-running.ry:1099:1-1099:15 text_at: E005 wrong-kinds-running.ry:1100:7-1100:27
+fail wrong-kinds-running.ry:1103:1-1103:14 render: E023 wrong-kinds-running.ry:1104:7-1104:26
+fail wrong-kinds-running.ry:1107:1-1107:13 pixel: E005 wrong-kinds-running.ry:1108:7-1108:25
+fail wrong-kinds-running.ry:1111:1-1111:16 save_png: E005 wrong-kinds-running.ry:1112:7-1112:24
+fail wrong-kinds-running.ry:1115:1-1115:13 label: E015 wrong-kinds-running.ry:1115:1-1115:13
+fail wrong-kinds-running.ry:1119:1-1119:14 button: E015 wrong-kinds-running.ry:1119:1-1119:14
+fail wrong-kinds-running.ry:1123:1-1123:18 text_field: E005 wrong-kinds-running.ry:1124:7-1124:26
+fail wrong-kinds-running.ry:1127:1-1127:16 checkbox: E005 wrong-kinds-running.ry:1128:7-1128:28
+fail wrong-kinds-running.ry:1131:1-1131:16 list_box: E005 wrong-kinds-running.ry:1132:7-1132:28
+fail wrong-kinds-running.ry:1135:1-1135:11 row: E005 wrong-kinds-running.ry:1136:7-1136:15
+fail wrong-kinds-running.ry:1139:1-1139:14 column: E005 wrong-kinds-running.ry:1140:7-1140:18
+error E015 wrong-kinds-running.ry:3:1-3:12
+error E015 wrong-kinds-running.ry:7:1-7:15
+error E005 wrong-kinds-running.ry:12:7-12:18
+error E015 wrong-kinds-running.ry:15:1-15:17
+error E005 wrong-kinds-running.ry:20:7-20:15
+error E005 wrong-kinds-running.ry:24:7-24:23
+error E005 wrong-kinds-running.ry:28:7-28:15
+error E005 wrong-kinds-running.ry:32:7-32:15
+error E005 wrong-kinds-running.ry:36:7-36:15
+error E005 wrong-kinds-running.ry:40:7-40:16
+error E005 wrong-kinds-running.ry:44:7-44:19
+error E005 wrong-kinds-running.ry:48:7-48:17
+error E005 wrong-kinds-running.ry:52:7-52:16
+error E005 wrong-kinds-running.ry:56:7-56:17
+error E005 wrong-kinds-running.ry:60:7-60:15
+error E005 wrong-kinds-running.ry:64:7-64:17
+error E005 wrong-kinds-running.ry:68:7-68:15
+error E005 wrong-kinds-running.ry:72:7-72:15
+error E005 wrong-kinds-running.ry:76:7-76:15
+error E005 wrong-kinds-running.ry:80:7-80:16
+error E005 wrong-kinds-running.ry:84:7-84:16
+error E005 wrong-kinds-running.ry:88:7-88:16
+error E005 wrong-kinds-running.ry:92:7-92:15
+error E005 wrong-kinds-running.ry:96:7-96:15
+error E005 wrong-kinds-running.ry:100:7-100:19
+error E005 wrong-kinds-running.ry:104:7-104:18
+error E005 wrong-kinds-running.ry:108:7-108:19
+error E005 wrong-kinds-running.ry:112:7-112:19
+error E005 wrong-kinds-running.ry:116:7-116:15
+error E005 wrong-kinds-running.ry:120:7-120:17
+error E005 wrong-kinds-running.ry:124:7-124:17
+error E005 wrong-kinds-running.ry:128:7-128:22
+error E005 wrong-kinds-running.ry:132:7-132:16
+error E005 wrong-kinds-running.ry:136:7-136:24
+error E005 wrong-kinds-running.ry:140:7-140:25
+error E005 wrong-kinds-running.ry:144:7-144:17
+error E005 wrong-kinds-running.ry:148:7-148:16
+error E005 wrong-kinds-running.ry:152:7-152:24
+error E005 wrong-kinds-running.ry:156:7-156:27
+error E005 wrong-kinds-running.ry:160:7-160:25
+error E005 wrong-kinds-running.ry:164:7-164:27
+error E005 wrong-kinds-running.ry:168:7-168:17
+error E005 wrong-kinds-running.ry:172:7-172:17
+error E005 wrong-kinds-running.ry:176:7-176:21
+error E005 wrong-kinds-running.ry:180:7-180:16
+error E005 wrong-kinds-running.ry:184:7-184:20
+error E005 wrong-kinds-running.ry:188:7-188:21
+error E005 wrong-kinds-running.ry:192:7-192:20
+error E005 wrong-kinds-running.ry:196:7-196:22
+error E005 wrong-kinds-running.ry:200:7-200:21
+error E005 wrong-kinds-running.ry:204:7-204:23
+error E005 wrong-kinds-running.ry:208:7-208:22
+error E015 wrong-kinds-running.ry:211:1-211:15
+error E005 wrong-kinds-running.ry:216:7-216:22
+error E005 wrong-kinds-running.ry:220:7-220:20
+error E005 wrong-kinds-running.ry:224:7-224:17
+error E005 wrong-kinds-running.ry:228:7-228:34
+error E005 wrong-kinds-running.ry:232:7-232:25
+error E005 wrong-kinds-running.ry:236:7-236:23
+error E005 wrong-kinds-running.ry:240:7-240:26
+error E005 wrong-kinds-running.ry:244:7-244:24
+error E005 wrong-kinds-running.ry:248:7-248:24
+error E005 wrong-kinds-running.ry:252:7-252:28
+error E005 wrong-kinds-running.ry:256:7-256:30
+error E005 wrong-kinds-running.ry:260:7-260:24
+error E005 wrong-kinds-running.ry:264:7-264:31
+error E005 wrong-kinds-running.ry:268:7-268:21
+error E005 wrong-kinds-running.ry:272:7-272:23
+error E005 wrong-kinds-running.ry:276:7-276:22
+error E005 wrong-kinds-running.ry:280:7-280:19
+error E005 wrong-kinds-running.ry:284:7-284:22
+error E005 wrong-kinds-running.ry:288:7-288:24
+error E005 wrong-kinds-running.ry:292:7-292:24
+error E005 wrong-kinds-running.ry:296:7-296:20
+error E005 wrong-kinds-running.ry:300:7-300:15
+error E005 wrong-kinds-running.ry:304:7-304:19
+error E005 wrong-kinds-running.ry:308:7-308:17
+error E005 wrong-kinds-running.ry:312:7-312:16
+error E005 wrong-kinds-running.ry:316:7-316:19
+error E005 wrong-kinds-running.ry:320:7-320:20
+error E005 wrong-kinds-running.ry:324:7-324:26
+error E005 wrong-kinds-running.ry:328:7-328:29
+error E005 wrong-kinds-running.ry:332:7-332:25
+error E005 wrong-kinds-running.ry:336:7-336:19
+error E005 wrong-kinds-running.ry:340:7-340:16
+error E005 wrong-kinds-running.ry:344:7-344:23
+error E005 wrong-kinds-running.ry:348:7-348:18
+error E005 wrong-kinds-running.ry:352:7-352:19
+error E005 wrong-kinds-running.ry:356:7-356:21
+error E005 wrong-kinds-running.ry:360:7-360:20
+error E005 wrong-kinds-running.ry:364:7-364:20
+error E005 wrong-kinds-running.ry:368:7-368:26
+error E005 wrong-kinds-running.ry:372:7-372:26
+error E005 wrong-kinds-running.ry:376:7-376:23
+error E005 wrong-kinds-running.ry:380:7-380:22
+error E005 wrong-kinds-running.ry:384:7-384:23
+error E005 wrong-kinds-running.ry:388:7-388:19
+error E005 wrong-kinds-running.ry:392:7-392:21
+error E005 wrong-kinds-running.ry:396:7-396:19
+error E005 wrong-kinds-running.ry:400:7-400:19
+error E005 wrong-kinds-running.ry:404:7-404:20
+error E005 wrong-kinds-running.ry:408:7-408:17
+error E005 wrong-kinds-running.ry:412:7-412:22
+error E005 wrong-kinds-running.ry:416:7-416:24
+error E005 wrong-kinds-running.ry:420:7-420:22
+error E005 wrong-kinds-running.ry:424:7-424:22
+error E005 wrong-kinds-running.ry:428:7-428:19
+error E005 wrong-kinds-running.ry:432:7-432:24
+error E005 wrong-kinds-running.ry:436:7-436:25
+error E005 wrong-kinds-running.ry:440:7-440:24
+error E005 wrong-kinds-running.ry:444:7-444:20
+error E005 wrong-kinds-running.ry:448:7-448:16
+error E005 wrong-kinds-running.ry:452:7-452:18
+error E005 wrong-kinds-running.ry:456:7-456:19
+error E005 wrong-kinds-running.ry:460:7-460:24
+error E005 wrong-kinds-running.ry:464:7-464:23
+error E005 wrong-kinds-running.ry:468:7-468:22
+error E005 wrong-kinds-running.ry:472:7-472:26
+error E005 wrong-kinds-running.ry:476:7-476:21
+error E005 wrong-kinds-running.ry:480:7-480:28
+error E005 wrong-kinds-running.ry:484:7-484:26
+error E005 wrong-kinds-running.ry:488:7-488:25
+error E005 wrong-kinds-running.ry:492:7-492:18
+error E005 wrong-kinds-running.ry:496:7-496:25
+error E005 wrong-kinds-running.ry:500:7-500:19
+error E005 wrong-kinds-running.ry:504:7-504:19
+error E005 wrong-kinds-running.ry:508:7-508:17
+error E005 wrong-kinds-running.ry:512:7-512:18
+error E005 wrong-kinds-running.ry:516:7-516:24
+error E005 wrong-kinds-running.ry:520:7-520:21
+error E005 wrong-kinds-running.ry:524:7-524:23
+error E005 wrong-kinds-running.ry:528:7-528:21
+error E005 wrong-kinds-running.ry:532:7-532:26
+error E005 wrong-kinds-running.ry:536:7-536:27
+error E005 wrong-kinds-running.ry:540:7-540:23
+error E005 wrong-kinds-running.ry:544:7-544:21
+error E005 wrong-kinds-running.ry:548:7-548:23
+error E005 wrong-kinds-running.ry:552:7-552:25
+error E005 wrong-kinds-running.ry:556:7-556:23
+error E005 wrong-kinds-running.ry:560:7-560:21
+error E005 wrong-kinds-running.ry:564:7-564:22
+error E005 wrong-kinds-running.ry:568:7-568:22
+error E005 wrong-kinds-running.ry:572:7-572:23
+error E015 wrong-kinds-running.ry:575:1-575:15
+error E005 wrong-kinds-running.ry:580:7-580:24
+error E005 wrong-kinds-running.ry:584:7-584:27
+error E005 wrong-kinds-running.ry:588:7-588:28
+error E005 wrong-kinds-running.ry:592:7-592:31
+error E005 wrong-kinds-running.ry:596:7-596:23
+error E005 wrong-kinds-running.ry:600:7-600:29
+error E005 wrong-kinds-running.ry:604:7-604:24
+error E005 wrong-kinds-running.ry:608:7-608:25
+error E005 wrong-kinds-running.ry:612:7-612:18
+error E005 wrong-kinds-running.ry:616:7-616:20
+error E005 wrong-kinds-running.ry:620:7-620:18
+error E005 wrong-kinds-running.ry:624:7-624:22
+error E005 wrong-kinds-running.ry:628:7-628:16
+error E005 wrong-kinds-running.ry:632:7-632:19
+error E005 wrong-kinds-running.ry:636:7-636:16
+error E005 wrong-kinds-running.ry:640:7-640:19
+error E005 wrong-kinds-running.ry:644:7-644:16
+error E005 wrong-kinds-running.ry:648:7-648:26
+error E005 wrong-kinds-running.ry:652:7-652:26
+error E005 wrong-kinds-running.ry:656:7-656:26
+error E005 wrong-kinds-running.ry:660:7-660:28
+error E005 wrong-kinds-running.ry:664:7-664:28
+error E005 wrong-kinds-running.ry:668:7-668:22
+error E005 wrong-kinds-running.ry:672:7-672:21
+error E005 wrong-kinds-running.ry:676:7-676:17
+error E005 wrong-kinds-running.ry:680:7-680:16
+error E005 wrong-kinds-running.ry:684:7-684:27
+error E005 wrong-kinds-running.ry:688:7-688:17
+error E005 wrong-kinds-running.ry:692:7-692:17
+error E005 wrong-kinds-running.ry:696:7-696:20
+error E005 wrong-kinds-running.ry:700:7-700:26
+error E005 wrong-kinds-running.ry:704:7-704:18
+error E005 wrong-kinds-running.ry:708:7-708:18
+error E005 wrong-kinds-running.ry:712:7-712:19
+error E005 wrong-kinds-running.ry:716:7-716:21
+error E005 wrong-kinds-running.ry:720:7-720:29
+error E005 wrong-kinds-running.ry:724:7-724:38
+error E005 wrong-kinds-running.ry:728:7-728:32
+error E005 wrong-kinds-running.ry:732:7-732:26
+error E005 wrong-kinds-running.ry:736:7-736:24
+error E005 wrong-kinds-running.ry:740:7-740:16
+error E005 wrong-kinds-running.ry:744:7-744:21
+error E006 wrong-kinds-running.ry:748:7-748:17
+error E006 wrong-kinds-running.ry:752:7-752:21
+error E015 wrong-kinds-running.ry:755:1-755:15
+error E015 wrong-kinds-running.ry:759:1-759:17
+error E005 wrong-kinds-running.ry:764:7-764:22
+error E005 wrong-kinds-running.ry:768:7-768:24
+error E005 wrong-kinds-running.ry:772:7-772:18
+error E005 wrong-kinds-running.ry:776:7-776:23
+error E005 wrong-kinds-running.ry:780:7-780:25
+error E005 wrong-kinds-running.ry:784:7-784:18
+error E005 wrong-kinds-running.ry:788:7-788:21
+error E005 wrong-kinds-running.ry:792:7-792:22
+error E005 wrong-kinds-running.ry:796:7-796:22
+error E005 wrong-kinds-running.ry:800:7-800:33
+error E005 wrong-kinds-running.ry:804:7-804:27
+error E005 wrong-kinds-running.ry:808:7-808:29
+error E005 wrong-kinds-running.ry:812:7-812:29
+error E005 wrong-kinds-running.ry:816:7-816:29
+error E005 wrong-kinds-running.ry:820:7-820:28
+error E005 wrong-kinds-running.ry:824:7-824:22
+error E005 wrong-kinds-running.ry:828:7-828:22
+error E005 wrong-kinds-running.ry:832:7-832:22
+error E005 wrong-kinds-running.ry:836:7-836:21
+error E005 wrong-kinds-running.ry:840:7-840:20
+error E005 wrong-kinds-running.ry:844:7-844:20
+error E005 wrong-kinds-running.ry:848:7-848:17
+error E005 wrong-kinds-running.ry:852:7-852:26
+error E005 wrong-kinds-running.ry:856:7-856:25
+error E005 wrong-kinds-running.ry:860:7-860:29
+error E005 wrong-kinds-running.ry:864:7-864:26
+error E005 wrong-kinds-running.ry:868:7-868:29
+error E005 wrong-kinds-running.ry:872:7-872:21
+error E005 wrong-kinds-running.ry:876:7-876:27
+error E005 wrong-kinds-running.ry:880:7-880:26
+error E005 wrong-kinds-running.ry:884:7-884:17
+error E005 wrong-kinds-running.ry:888:7-888:23
+error E005 wrong-kinds-running.ry:892:7-892:25
+error E005 wrong-kinds-running.ry:896:7-896:28
+error E005 wrong-kinds-running.ry:900:7-900:24
+error E005 wrong-kinds-running.ry:904:7-904:24
+error E005 wrong-kinds-running.ry:908:7-908:28
+error E005 wrong-kinds-running.ry:912:7-912:24
+error E005 wrong-kinds-running.ry:916:7-916:33
+error E005 wrong-kinds-running.ry:920:7-920:17
+error E005 wrong-kinds-running.ry:924:7-924:27
+error E005 wrong-kinds-running.ry:928:7-928:22
+error E005 wrong-kinds-running.ry:932:7-932:26
+error E005 wrong-kinds-running.ry:936:7-936:19
+error E005 wrong-kinds-running.ry:940:7-940:30
+error E005 wrong-kinds-running.ry:944:7-944:18
+error E005 wrong-kinds-running.ry:948:7-948:27
+error E005 wrong-kinds-running.ry:952:7-952:27
+error E005 wrong-kinds-running.ry:956:7-956:24
+error E005 wrong-kinds-running.ry:960:7-960:30
+error E005 wrong-kinds-running.ry:964:7-964:36
+error E005 wrong-kinds-running.ry:968:7-968:27
+error E005 wrong-kinds-running.ry:972:7-972:30
+error E005 wrong-kinds-running.ry:976:7-976:22
+error E005 wrong-kinds-running.ry:980:7-980:18
+error E005 wrong-kinds-running.ry:984:7-984:26
+error E005 wrong-kinds-running.ry:988:7-988:23
+error E005 wrong-kinds-running.ry:992:7-992:28
+error E005 wrong-kinds-running.ry:996:7-996:27
+error E005 wrong-kinds-running.ry:1000:7-1000:26
+error E005 wrong-kinds-running.ry:1004:7-1004:25
+error E005 wrong-kinds-running.ry:1008:7-1008:25
+error E005 wrong-kinds-running.ry:1012:7-1012:22
+error E005 wrong-kinds-running.ry:1016:7-1016:22
+error E005 wrong-kinds-running.ry:1020:7-1020:16
+error E005 wrong-kinds-running.ry:1024:7-1024:21
+error E005 wrong-kinds-running.ry:1028:7-1028:16
+error E005 wrong-kinds-running.ry:1032:7-1032:16
+error E005 wrong-kinds-running.ry:1036:7-1036:17
+error E005 wrong-kinds-running.ry:1040:7-1040:17
+error E005 wrong-kinds-running.ry:1044:7-1044:17
+error E005 wrong-kinds-running.ry:1048:7-1048:25
+error E005 wrong-kinds-running.ry:1052:7-1052:31
+error E005 wrong-kinds-running.ry:1056:7-1056:18
+error E005 wrong-kinds-running.ry:1060:7-1060:21
+error E005 wrong-kinds-running.ry:1064:7-1064:23
+error E005 wrong-kinds-running.ry:1068:7-1068:24
+error E005 wrong-kinds-running.ry:1072:7-1072:27
+error E005 wrong-kinds-running.ry:1076:7-1076:21
+error E005 wrong-kinds-running.ry:1080:7-1080:23
+error E005 wrong-kinds-running.ry:1084:7-1084:28
+error E005 wrong-kinds-running.ry:1088:7-1088:26
+error E005 wrong-kinds-running.ry:1092:7-1092:28
+error E005 wrong-kinds-running.ry:1096:7-1096:19
+error E005 wrong-kinds-running.ry:1100:7-1100:27
+error E023 wrong-kinds-running.ry:1104:7-1104:26
+error E005 wrong-kinds-running.ry:1108:7-1108:25
+error E005 wrong-kinds-running.ry:1112:7-1112:24
+error E015 wrong-kinds-running.ry:1115:1-1115:13
+error E015 wrong-kinds-running.ry:1119:1-1119:14
+error E005 wrong-kinds-running.ry:1124:7-1124:26
+error E005 wrong-kinds-running.ry:1128:7-1128:28
+error E005 wrong-kinds-running.ry:1132:7-1132:28
+error E005 wrong-kinds-running.ry:1136:7-1136:15
+error E005 wrong-kinds-running.ry:1140:7-1140:18
+-- fmt
+exit 0
+text| # The same while running: the check cannot know what `odd` is.
+text| odd = if len(args()) == 0 then :wrong else 1
+text|
+text| test "text"
+text|   _ = text(odd)
+text|   false
+text| end
+text|
+text| test "type_of"
+text|   _ = type_of(odd)
+text|   false
+text| end
+text|
+text| test "assert"
+text|   _ = assert(odd)
+text|   false
+text| end
+text|
+text| test "assert_eq"
+text|   _ = assert_eq(odd odd)
+text|   false
+text| end
+text|
+text| test "env"
+text|   _ = env(odd)
+text|   false
+text| end
+text|
+text| test "random_seed"
+text|   _ = random_seed(odd)
+text|   false
+text| end
+text|
+text| test "abs"
+text|   _ = abs(odd)
+text|   false
+text| end
+text|
+text| test "min"
+text|   _ = min(odd)
+text|   false
+text| end
+text|
+text| test "max"
+text|   _ = max(odd)
+text|   false
+text| end
+text|
+text| test "sqrt"
+text|   _ = sqrt(odd)
+text|   false
+text| end
+text|
+text| test "pow"
+text|   _ = pow(odd odd)
+text|   false
+text| end
+text|
+text| test "floor"
+text|   _ = floor(odd)
+text|   false
+text| end
+text|
+text| test "ceil"
+text|   _ = ceil(odd)
+text|   false
+text| end
+text|
+text| test "round"
+text|   _ = round(odd)
+text|   false
+text| end
+text|
+text| test "int"
+text|   _ = int(odd)
+text|   false
+text| end
+text|
+text| test "float"
+text|   _ = float(odd)
+text|   false
+text| end
+text|
+text| test "sin"
+text|   _ = sin(odd)
+text|   false
+text| end
+text|
+text| test "cos"
+text|   _ = cos(odd)
+text|   false
+text| end
+text|
+text| test "tan"
+text|   _ = tan(odd)
+text|   false
+text| end
+text|
+text| test "asin"
+text|   _ = asin(odd)
+text|   false
+text| end
+text|
+text| test "acos"
+text|   _ = acos(odd)
+text|   false
+text| end
+text|
+text| test "atan"
+text|   _ = atan(odd)
+text|   false
+text| end
+text|
+text| test "log"
+text|   _ = log(odd)
+text|   false
+text| end
+text|
+text| test "exp"
+text|   _ = exp(odd)
+text|   false
+text| end
+text|
+text| test "is_even"
+text|   _ = is_even(odd)
+text|   false
+text| end
+text|
+text| test "is_odd"
+text|   _ = is_odd(odd)
+text|   false
+text| end
+text|
+text| test "gcd"
+text|   _ = gcd(odd odd)
+text|   false
+text| end
+text|
+text| test "lcm"
+text|   _ = lcm(odd odd)
+text|   false
+text| end
+text|
+text| test "len"
+text|   _ = len(odd)
+text|   false
+text| end
+text|
+text| test "upper"
+text|   _ = upper(odd)
+text|   false
+text| end
+text|
+text| test "lower"
+text|   _ = lower(odd)
+text|   false
+text| end
+text|
+text| test "capitalize"
+text|   _ = capitalize(odd)
+text|   false
+text| end
+text|
+text| test "trim"
+text|   _ = trim(odd)
+text|   false
+text| end
+text|
+text| test "pad_left"
+text|   _ = pad_left(odd odd)
+text|   false
+text| end
+text|
+text| test "pad_right"
+text|   _ = pad_right(odd odd)
+text|   false
+text| end
+text|
+text| test "split"
+text|   _ = split(odd)
+text|   false
+text| end
+text|
+text| test "join"
+text|   _ = join(odd)
+text|   false
+text| end
+text|
+text| test "contains"
+text|   _ = contains(odd odd)
+text|   false
+text| end
+text|
+text| test "starts_with"
+text|   _ = starts_with(odd odd)
+text|   false
+text| end
+text|
+text| test "ends_with"
+text|   _ = ends_with(odd odd)
+text|   false
+text| end
+text|
+text| test "replace"
+text|   _ = replace(odd odd odd)
+text|   false
+text| end
+text|
+text| test "chars"
+text|   _ = chars(odd)
+text|   false
+text| end
+text|
+text| test "lines"
+text|   _ = lines(odd)
+text|   false
+text| end
+text|
+text| test "char_code"
+text|   _ = char_code(odd)
+text|   false
+text| end
+text|
+text| test "char"
+text|   _ = char(odd)
+text|   false
+text| end
+text|
+text| test "is_digit"
+text|   _ = is_digit(odd)
+text|   false
+text| end
+text|
+text| test "is_letter"
+text|   _ = is_letter(odd)
+text|   false
+text| end
+text|
+text| test "is_space"
+text|   _ = is_space(odd)
+text|   false
+text| end
+text|
+text| test "repeat"
+text|   _ = repeat(odd odd)
+text|   false
+text| end
+text|
+text| test "parse_int"
+text|   _ = parse_int(odd)
+text|   false
+text| end
+text|
+text| test "parse_float"
+text|   _ = parse_float(odd)
+text|   false
+text| end
+text|
+text| test "parse_json"
+text|   _ = parse_json(odd)
+text|   false
+text| end
+text|
+text| test "to_json"
+text|   _ = to_json(odd)
+text|   false
+text| end
+text|
+text| test "trim_start"
+text|   _ = trim_start(odd)
+text|   false
+text| end
+text|
+text| test "trim_end"
+text|   _ = trim_end(odd)
+text|   false
+text| end
+text|
+text| test "words"
+text|   _ = words(odd)
+text|   false
+text| end
+text|
+text| test "equals_ignore_case"
+text|   _ = equals_ignore_case(odd odd)
+text|   false
+text| end
+text|
+text| test "format_number"
+text|   _ = format_number(odd)
+text|   false
+text| end
+text|
+text| test "matches"
+text|   _ = matches(odd odd)
+text|   false
+text| end
+text|
+text| test "find_first"
+text|   _ = find_first(odd odd)
+text|   false
+text| end
+text|
+text| test "find_all"
+text|   _ = find_all(odd odd)
+text|   false
+text| end
+text|
+text| test "captures"
+text|   _ = captures(odd odd)
+text|   false
+text| end
+text|
+text| test "captures_all"
+text|   _ = captures_all(odd odd)
+text|   false
+text| end
+text|
+text| test "named_captures"
+text|   _ = named_captures(odd odd)
+text|   false
+text| end
+text|
+text| test "split_by"
+text|   _ = split_by(odd odd)
+text|   false
+text| end
+text|
+text| test "replace_all"
+text|   _ = replace_all(odd odd odd)
+text|   false
+text| end
+text|
+text| test "csv_parse"
+text|   _ = csv_parse(odd)
+text|   false
+text| end
+text|
+text| test "csv_records"
+text|   _ = csv_records(odd)
+text|   false
+text| end
+text|
+text| test "csv_format"
+text|   _ = csv_format(odd)
+text|   false
+text| end
+text|
+text| test "map"
+text|   _ = map(odd odd)
+text|   false
+text| end
+text|
+text| test "filter"
+text|   _ = filter(odd odd)
+text|   false
+text| end
+text|
+text| test "fold"
+text|   _ = fold(odd odd odd)
+text|   false
+text| end
+text|
+text| test "scan"
+text|   _ = scan(odd odd odd)
+text|   false
+text| end
+text|
+text| test "each"
+text|   _ = each(odd odd)
+text|   false
+text| end
+text|
+text| test "sum"
+text|   _ = sum(odd)
+text|   false
+text| end
+text|
+text| test "product"
+text|   _ = product(odd)
+text|   false
+text| end
+text|
+text| test "first"
+text|   _ = first(odd)
+text|   false
+text| end
+text|
+text| test "last"
+text|   _ = last(odd)
+text|   false
+text| end
+text|
+text| test "get"
+text|   _ = get(odd odd)
+text|   false
+text| end
+text|
+text| test "push"
+text|   _ = push(odd odd)
+text|   false
+text| end
+text|
+text| test "set_at"
+text|   _ = set_at(odd odd odd)
+text|   false
+text| end
+text|
+text| test "insert_at"
+text|   _ = insert_at(odd odd odd)
+text|   false
+text| end
+text|
+text| test "remove_at"
+text|   _ = remove_at(odd odd)
+text|   false
+text| end
+text|
+text| test "reverse"
+text|   _ = reverse(odd)
+text|   false
+text| end
+text|
+text| test "sort"
+text|   _ = sort(odd)
+text|   false
+text| end
+text|
+text| test "sort_by"
+text|   _ = sort_by(odd odd)
+text|   false
+text| end
+text|
+text| test "unique"
+text|   _ = unique(odd)
+text|   false
+text| end
+text|
+text| test "shuffle"
+text|   _ = shuffle(odd)
+text|   false
+text| end
+text|
+text| test "slice"
+text|   _ = slice(odd odd)
+text|   false
+text| end
+text|
+text| test "take"
+text|   _ = take(odd odd)
+text|   false
+text| end
+text|
+text| test "drop"
+text|   _ = drop(odd odd)
+text|   false
+text| end
+text|
+text| test "take_while"
+text|   _ = take_while(odd odd)
+text|   false
+text| end
+text|
+text| test "drop_while"
+text|   _ = drop_while(odd odd)
+text|   false
+text| end
+text|
+text| test "step_by"
+text|   _ = step_by(odd odd)
+text|   false
+text| end
+text|
+text| test "chunks"
+text|   _ = chunks(odd odd)
+text|   false
+text| end
+text|
+text| test "windows"
+text|   _ = windows(odd odd)
+text|   false
+text| end
+text|
+text| test "zip"
+text|   _ = zip(odd odd)
+text|   false
+text| end
+text|
+text| test "enumerate"
+text|   _ = enumerate(odd)
+text|   false
+text| end
+text|
+text| test "any"
+text|   _ = any(odd odd)
+text|   false
+text| end
+text|
+text| test "all"
+text|   _ = all(odd odd)
+text|   false
+text| end
+text|
+text| test "find"
+text|   _ = find(odd odd)
+text|   false
+text| end
+text|
+text| test "count"
+text|   _ = count(odd)
+text|   false
+text| end
+text|
+text| test "reject"
+text|   _ = reject(odd odd)
+text|   false
+text| end
+text|
+text| test "index_of"
+text|   _ = index_of(odd odd)
+text|   false
+text| end
+text|
+text| test "min_by"
+text|   _ = min_by(odd odd)
+text|   false
+text| end
+text|
+text| test "max_by"
+text|   _ = max_by(odd odd)
+text|   false
+text| end
+text|
+text| test "flatten"
+text|   _ = flatten(odd)
+text|   false
+text| end
+text|
+text| test "flat_map"
+text|   _ = flat_map(odd odd)
+text|   false
+text| end
+text|
+text| test "partition"
+text|   _ = partition(odd odd)
+text|   false
+text| end
+text|
+text| test "group_by"
+text|   _ = group_by(odd odd)
+text|   false
+text| end
+text|
+text| test "is_empty"
+text|   _ = is_empty(odd)
+text|   false
+text| end
+text|
+text| test "keys"
+text|   _ = keys(odd)
+text|   false
+text| end
+text|
+text| test "values"
+text|   _ = values(odd)
+text|   false
+text| end
+text|
+text| test "entries"
+text|   _ = entries(odd)
+text|   false
+text| end
+text|
+text| test "from_entries"
+text|   _ = from_entries(odd)
+text|   false
+text| end
+text|
+text| test "put"
+text|   _ = put(odd odd odd)
+text|   false
+text| end
+text|
+text| test "remove"
+text|   _ = remove(odd odd)
+text|   false
+text| end
+text|
+text| test "map_values"
+text|   _ = map_values(odd odd)
+text|   false
+text| end
+text|
+text| test "union"
+text|   _ = union(odd odd)
+text|   false
+text| end
+text|
+text| test "intersection"
+text|   _ = intersection(odd odd)
+text|   false
+text| end
+text|
+text| test "difference"
+text|   _ = difference(odd odd)
+text|   false
+text| end
+text|
+text| test "is_subset"
+text|   _ = is_subset(odd odd)
+text|   false
+text| end
+text|
+text| test "unwrap"
+text|   _ = unwrap(odd)
+text|   false
+text| end
+text|
+text| test "unwrap_or"
+text|   _ = unwrap_or(odd odd)
+text|   false
+text| end
+text|
+text| test "is_some"
+text|   _ = is_some(odd)
+text|   false
+text| end
+text|
+text| test "is_none"
+text|   _ = is_none(odd)
+text|   false
+text| end
+text|
+text| test "is_ok"
+text|   _ = is_ok(odd)
+text|   false
+text| end
+text|
+text| test "is_err"
+text|   _ = is_err(odd)
+text|   false
+text| end
+text|
+text| test "and_then"
+text|   _ = and_then(odd odd)
+text|   false
+text| end
+text|
+text| test "ok_or"
+text|   _ = ok_or(odd odd)
+text|   false
+text| end
+text|
+text| test "map_err"
+text|   _ = map_err(odd odd)
+text|   false
+text| end
+text|
+text| test "read_file"
+text|   _ = read_file(odd)
+text|   false
+text| end
+text|
+text| test "write_file"
+text|   _ = write_file(odd odd)
+text|   false
+text| end
+text|
+text| test "append_file"
+text|   _ = append_file(odd odd)
+text|   false
+text| end
+text|
+text| test "file_exists"
+text|   _ = file_exists(odd)
+text|   false
+text| end
+text|
+text| test "file_info"
+text|   _ = file_info(odd)
+text|   false
+text| end
+text|
+text| test "list_folder"
+text|   _ = list_folder(odd)
+text|   false
+text| end
+text|
+text| test "create_folder"
+text|   _ = create_folder(odd)
+text|   false
+text| end
+text|
+text| test "delete_file"
+text|   _ = delete_file(odd)
+text|   false
+text| end
+text|
+text| test "join_path"
+text|   _ = join_path(odd)
+text|   false
+text| end
+text|
+text| test "split_path"
+text|   _ = split_path(odd)
+text|   false
+text| end
+text|
+text| test "parse_date"
+text|   _ = parse_date(odd)
+text|   false
+text| end
+text|
+text| test "format_date"
+text|   _ = format_date(odd)
+text|   false
+text| end
+text|
+text| test "is_date"
+text|   _ = is_date(odd)
+text|   false
+text| end
+text|
+text| test "add_days"
+text|   _ = add_days(odd odd)
+text|   false
+text| end
+text|
+text| test "add_seconds"
+text|   _ = add_seconds(odd odd)
+text|   false
+text| end
+text|
+text| test "days_between"
+text|   _ = days_between(odd odd)
+text|   false
+text| end
+text|
+text| test "seconds_between"
+text|   _ = seconds_between(odd odd)
+text|   false
+text| end
+text|
+text| test "day_of_week"
+text|   _ = day_of_week(odd)
+text|   false
+text| end
+text|
+text| test "days_in_month"
+text|   _ = days_in_month(odd odd)
+text|   false
+text| end
+text|
+text| test "is_leap_year"
+text|   _ = is_leap_year(odd)
+text|   false
+text| end
+text|
+text| test "check_all"
+text|   _ = check_all(odd odd)
+text|   false
+text| end
+text|
+text| test "sample"
+text|   _ = sample(odd)
+text|   false
+text| end
+text|
+text| test "lists_of"
+text|   _ = lists_of(odd)
+text|   false
+text| end
+text|
+text| test "one_of"
+text|   _ = one_of(odd)
+text|   false
+text| end
+text|
+text| test "records_of"
+text|   _ = records_of(odd)
+text|   false
+text| end
+text|
+text| test "tanh"
+text|   _ = tanh(odd)
+text|   false
+text| end
+text|
+text| test "sigmoid"
+text|   _ = sigmoid(odd)
+text|   false
+text| end
+text|
+text| test "relu"
+text|   _ = relu(odd)
+text|   false
+text| end
+text|
+text| test "dot"
+text|   _ = dot(odd odd)
+text|   false
+text| end
+text|
+text| test "norm"
+text|   _ = norm(odd)
+text|   false
+text| end
+text|
+text| test "vector_add"
+text|   _ = vector_add(odd odd)
+text|   false
+text| end
+text|
+text| test "vector_sub"
+text|   _ = vector_sub(odd odd)
+text|   false
+text| end
+text|
+text| test "vector_mul"
+text|   _ = vector_mul(odd odd)
+text|   false
+text| end
+text|
+text| test "vector_scale"
+text|   _ = vector_scale(odd odd)
+text|   false
+text| end
+text|
+text| test "zip_with"
+text|   _ = zip_with(odd odd odd)
+text|   false
+text| end
+text|
+text| test "matmul"
+text|   _ = matmul(odd odd)
+text|   false
+text| end
+text|
+text| test "transpose"
+text|   _ = transpose(odd)
+text|   false
+text| end
+text|
+text| test "zeros"
+text|   _ = zeros(odd)
+text|   false
+text| end
+text|
+text| test "ones"
+text|   _ = ones(odd)
+text|   false
+text| end
+text|
+text| test "identity_matrix"
+text|   _ = identity_matrix(odd)
+text|   false
+text| end
+text|
+text| test "shape"
+text|   _ = shape(odd)
+text|   false
+text| end
+text|
+text| test "stats"
+text|   _ = stats(odd)
+text|   false
+text| end
+text|
+text| test "variance"
+text|   _ = variance(odd)
+text|   false
+text| end
+text|
+text| test "percentile"
+text|   _ = percentile(odd odd)
+text|   false
+text| end
+text|
+text| test "argmax"
+text|   _ = argmax(odd)
+text|   false
+text| end
+text|
+text| test "argmin"
+text|   _ = argmin(odd)
+text|   false
+text| end
+text|
+text| test "softmax"
+text|   _ = softmax(odd)
+text|   false
+text| end
+text|
+text| test "normalize"
+text|   _ = normalize(odd)
+text|   false
+text| end
+text|
+text| test "random_normal"
+text|   _ = random_normal(odd odd)
+text|   false
+text| end
+text|
+text| test "random_choice_weighted"
+text|   _ = random_choice_weighted(odd odd)
+text|   false
+text| end
+text|
+text| test "train_test_split"
+text|   _ = train_test_split(odd odd)
+text|   false
+text| end
+text|
+text| test "derivative"
+text|   _ = derivative(odd odd)
+text|   false
+text| end
+text|
+text| test "gradient"
+text|   _ = gradient(odd odd)
+text|   false
+text| end
+text|
+text| test "plot"
+text|   _ = plot(odd)
+text|   false
+text| end
+text|
+text| test "histogram"
+text|   _ = histogram(odd)
+text|   false
+text| end
+text|
+text| test "await"
+text|   _ = await(odd)
+text|   false
+text| end
+text|
+text| test "await_all"
+text|   _ = await_all(odd)
+text|   false
+text| end
+text|
+text| test "inspect"
+text|   _ = inspect(odd)
+text|   false
+text| end
+text|
+text| test "constrain"
+text|   _ = constrain(odd odd odd)
+text|   false
+text| end
+text|
+text| test "divmod"
+text|   _ = divmod(odd odd)
+text|   false
+text| end
+text|
+text| test "binomial"
+text|   _ = binomial(odd odd)
+text|   false
+text| end
+text|
+text| test "digits"
+text|   _ = digits(odd)
+text|   false
+text| end
+text|
+text| test "to_base"
+text|   _ = to_base(odd odd)
+text|   false
+text| end
+text|
+text| test "from_base"
+text|   _ = from_base(odd odd)
+text|   false
+text| end
+text|
+text| test "is_nan"
+text|   _ = is_nan(odd)
+text|   false
+text| end
+text|
+text| test "is_finite"
+text|   _ = is_finite(odd)
+text|   false
+text| end
+text|
+text| test "center"
+text|   _ = center(odd odd)
+text|   false
+text| end
+text|
+text| test "format"
+text|   _ = format(odd odd)
+text|   false
+text| end
+text|
+text| test "replace_first"
+text|   _ = replace_first(odd odd odd)
+text|   false
+text| end
+text|
+text| test "occurrences"
+text|   _ = occurrences(odd odd)
+text|   false
+text| end
+text|
+text| test "last_index_of"
+text|   _ = last_index_of(odd odd)
+text|   false
+text| end
+text|
+text| test "remove_prefix"
+text|   _ = remove_prefix(odd odd)
+text|   false
+text| end
+text|
+text| test "remove_suffix"
+text|   _ = remove_suffix(odd odd)
+text|   false
+text| end
+text|
+text| test "capitalize_words"
+text|   _ = capitalize_words(odd)
+text|   false
+text| end
+text|
+text| test "snake_case"
+text|   _ = snake_case(odd)
+text|   false
+text| end
+text|
+text| test "camel_case"
+text|   _ = camel_case(odd)
+text|   false
+text| end
+text|
+text| test "kebab_case"
+text|   _ = kebab_case(odd)
+text|   false
+text| end
+text|
+text| test "swap_case"
+text|   _ = swap_case(odd)
+text|   false
+text| end
+text|
+text| test "is_upper"
+text|   _ = is_upper(odd)
+text|   false
+text| end
+text|
+text| test "is_lower"
+text|   _ = is_lower(odd)
+text|   false
+text| end
+text|
+text| test "bytes"
+text|   _ = bytes(odd)
+text|   false
+text| end
+text|
+text| test "split_once"
+text|   _ = split_once(odd odd)
+text|   false
+text| end
+text|
+text| test "word_wrap"
+text|   _ = word_wrap(odd odd)
+text|   false
+text| end
+text|
+text| test "edit_distance"
+text|   _ = edit_distance(odd odd)
+text|   false
+text| end
+text|
+text| test "find_index"
+text|   _ = find_index(odd odd)
+text|   false
+text| end
+text|
+text| test "update_at"
+text|   _ = update_at(odd odd odd)
+text|   false
+text| end
+text|
+text| test "rotate_by"
+text|   _ = rotate_by(odd)
+text|   false
+text| end
+text|
+text| test "intersperse"
+text|   _ = intersperse(odd odd)
+text|   false
+text| end
+text|
+text| test "interleave"
+text|   _ = interleave(odd odd)
+text|   false
+text| end
+text|
+text| test "tally"
+text|   _ = tally(odd)
+text|   false
+text| end
+text|
+text| test "most_common"
+text|   _ = most_common(odd)
+text|   false
+text| end
+text|
+text| test "unique_by"
+text|   _ = unique_by(odd odd)
+text|   false
+text| end
+text|
+text| test "sort_by_desc"
+text|   _ = sort_by_desc(odd odd)
+text|   false
+text| end
+text|
+text| test "chunk_by"
+text|   _ = chunk_by(odd odd)
+text|   false
+text| end
+text|
+text| test "split_at"
+text|   _ = split_at(odd odd)
+text|   false
+text| end
+text|
+text| test "combinations"
+text|   _ = combinations(odd odd)
+text|   false
+text| end
+text|
+text| test "permutations"
+text|   _ = permutations(odd)
+text|   false
+text| end
+text|
+text| test "cartesian_product"
+text|   _ = cartesian_product(odd odd)
+text|   false
+text| end
+text|
+text| test "unzip"
+text|   _ = unzip(odd)
+text|   false
+text| end
+text|
+text| test "iterate"
+text|   _ = iterate(odd odd odd)
+text|   false
+text| end
+text|
+text| test "unfold"
+text|   _ = unfold(odd odd)
+text|   false
+text| end
+text|
+text| test "filter_map"
+text|   _ = filter_map(odd odd)
+text|   false
+text| end
+text|
+text| test "dig"
+text|   _ = dig(odd odd)
+text|   false
+text| end
+text|
+text| test "merge_with"
+text|   _ = merge_with(odd odd odd)
+text|   false
+text| end
+text|
+text| test "invert"
+text|   _ = invert(odd)
+text|   false
+text| end
+text|
+text| test "select_keys"
+text|   _ = select_keys(odd odd)
+text|   false
+text| end
+text|
+text| test "reject_keys"
+text|   _ = reject_keys(odd odd)
+text|   false
+text| end
+text|
+text| test "map_keys"
+text|   _ = map_keys(odd odd)
+text|   false
+text| end
+text|
+text| test "update"
+text|   _ = update(odd odd odd odd)
+text|   false
+text| end
+text|
+text| test "symmetric_difference"
+text|   _ = symmetric_difference(odd odd)
+text|   false
+text| end
+text|
+text| test "is_disjoint"
+text|   _ = is_disjoint(odd odd)
+text|   false
+text| end
+text|
+text| test "unwrap_or_else"
+text|   _ = unwrap_or_else(odd odd)
+text|   false
+text| end
+text|
+text| test "expect"
+text|   _ = expect(odd odd)
+text|   false
+text| end
+text|
+text| test "all_ok"
+text|   _ = all_ok(odd)
+text|   false
+text| end
+text|
+text| test "add_months"
+text|   _ = add_months(odd odd)
+text|   false
+text| end
+text|
+text| test "day_of_year"
+text|   _ = day_of_year(odd)
+text|   false
+text| end
+text|
+text| test "linspace"
+text|   _ = linspace(odd odd odd)
+text|   false
+text| end
+text|
+text| test "correlation"
+text|   _ = correlation(odd odd)
+text|   false
+text| end
+text|
+text| test "covariance"
+text|   _ = covariance(odd odd)
+text|   false
+text| end
+text|
+text| test "base64_encode"
+text|   _ = base64_encode(odd)
+text|   false
+text| end
+text|
+text| test "base64_decode"
+text|   _ = base64_decode(odd)
+text|   false
+text| end
+text|
+text| test "url_encode"
+text|   _ = url_encode(odd)
+text|   false
+text| end
+text|
+text| test "url_decode"
+text|   _ = url_decode(odd)
+text|   false
+text| end
+text|
+text| test "cbrt"
+text|   _ = cbrt(odd)
+text|   false
+text| end
+text|
+text| test "hypot"
+text|   _ = hypot(odd odd)
+text|   false
+text| end
+text|
+text| test "sinh"
+text|   _ = sinh(odd)
+text|   false
+text| end
+text|
+text| test "cosh"
+text|   _ = cosh(odd)
+text|   false
+text| end
+text|
+text| test "asinh"
+text|   _ = asinh(odd)
+text|   false
+text| end
+text|
+text| test "acosh"
+text|   _ = acosh(odd)
+text|   false
+text| end
+text|
+text| test "atanh"
+text|   _ = atanh(odd)
+text|   false
+text| end
+text|
+text| test "find_last"
+text|   _ = find_last(odd odd)
+text|   false
+text| end
+text|
+text| test "find_last_index"
+text|   _ = find_last_index(odd odd)
+text|   false
+text| end
+text|
+text| test "sha256"
+text|   _ = sha256(odd)
+text|   false
+text| end
+text|
+text| test "parse_url"
+text|   _ = parse_url(odd)
+text|   false
+text| end
+text|
+text| test "parse_query"
+text|   _ = parse_query(odd)
+text|   false
+text| end
+text|
+text| test "format_query"
+text|   _ = format_query(odd)
+text|   false
+text| end
+text|
+text| test "move_cursor"
+text|   _ = move_cursor(odd odd)
+text|   false
+text| end
+text|
+text| test "style"
+text|   _ = style(odd odd)
+text|   false
+text| end
+text|
+text| test "draw_screen"
+text|   _ = draw_screen(odd)
+text|   false
+text| end
+text|
+text| test "rect"
+text|   _ = rect(odd odd odd odd)
+text|   false
+text| end
+text|
+text| test "circle"
+text|   _ = circle(odd odd odd)
+text|   false
+text| end
+text|
+text| test "line"
+text|   _ = line(odd odd odd odd)
+text|   false
+text| end
+text|
+text| test "polygon"
+text|   _ = polygon(odd)
+text|   false
+text| end
+text|
+text| test "text_at"
+text|   _ = text_at(odd odd odd)
+text|   false
+text| end
+text|
+text| test "render"
+text|   _ = render(odd odd odd)
+text|   false
+text| end
+text|
+text| test "pixel"
+text|   _ = pixel(odd odd odd)
+text|   false
+text| end
+text|
+text| test "save_png"
+text|   _ = save_png(odd odd)
+text|   false
+text| end
+text|
+text| test "label"
+text|   _ = label(odd)
+text|   false
+text| end
+text|
+text| test "button"
+text|   _ = button(odd odd)
+text|   false
+text| end
+text|
+text| test "text_field"
+text|   _ = text_field(odd odd)
+text|   false
+text| end
+text|
+text| test "checkbox"
+text|   _ = checkbox(odd odd odd)
+text|   false
+text| end
+text|
+text| test "list_box"
+text|   _ = list_box(odd odd odd)
+text|   false
+text| end
+text|
+text| test "row"
+text|   _ = row(odd)
+text|   false
+text| end
+text|
+text| test "column"
+text|   _ = column(odd)
+text|   false
+text| end

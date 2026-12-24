@@ -1,0 +1,2 @@
+print(create_folder("backup/2024") create_folder("backup/2024"))
+print(list_folder("backup") unwrap(file_info("backup/2024")).is_folder)

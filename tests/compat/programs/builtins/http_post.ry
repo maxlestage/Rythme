@@ -1,0 +1,1 @@
+print(is_err(http_post("not an address" "body")) is_err(http_post("" "" {a: "b"})))

@@ -1,0 +1,122 @@
+# Snake, in the terminal: the arrow keys (or w a s d) turn the snake, each
+# fruit makes it longer, a wall or its own body ends the game; q quits.
+# Run it in a terminal: rythme examples/snake.ry
+#
+# Values never change: each step makes a new game from the previous one,
+# and `play` calls itself with it. `read_key_timeout` waits for a key a
+# little while, so that the snake goes on moving when no key is pressed.
+
+width = 24
+height = 12
+
+## A square of the board is [row column].
+fn moved(p direction) =
+  match direction
+    :up -> [p[0] - 1 p[1]]
+    :down -> [p[0] + 1 p[1]]
+    :left -> [p[0] p[1] - 1]
+    _ -> [p[0] p[1] + 1]
+  end
+
+fn opposite(:up) = :down
+fn opposite(:down) = :up
+fn opposite(:left) = :right
+fn opposite(:right) = :left
+
+## The direction a key asks for, if it asks for one.
+fn direction_of(key) =
+  match key
+    :up -> Some(:up)
+    :down -> Some(:down)
+    :left -> Some(:left)
+    :right -> Some(:right)
+    "w" -> Some(:up)
+    "s" -> Some(:down)
+    "a" -> Some(:left)
+    "d" -> Some(:right)
+    _ -> None
+  end
+
+## A square where there is no snake, for the next fruit.
+fn free_square(snake)
+  square = [random(0 height - 1) random(0 width - 1)]
+  if contains(snake square) then free_square(snake) else square
+end
+
+fn start()
+  snake = [[5 6] [5 5] [5 4]]
+  {snake: snake direction: :right fruit: free_square(snake) score: 0 over: false}
+end
+
+fn inside(p) = p[0] >= 0 and p[0] < height and p[1] >= 0 and p[1] < width
+
+## The game one step later: the snake turns if the key asks it (never back
+## on itself), moves, and eats the fruit if it is there.
+fn step(game key)
+  wanted = key |> and_then(direction_of) |> unwrap_or(game.direction)
+  direction = if wanted == opposite(game.direction) then game.direction else wanted
+  head = moved(game.snake[0] direction)
+  eats = head == game.fruit
+  body = if eats then game.snake else take(game.snake len(game.snake) - 1)
+  if not inside(head) or contains(body head) then
+    {..game over: true}
+  else if eats then
+    snake = [head] + body
+    {..game snake: snake direction: direction fruit: free_square(snake) score: game.score + 1}
+  else
+    {..game snake: [head] + body direction: direction}
+  end
+end
+
+fn square(game p) =
+  if p == game.snake[0] then
+    style("@" [:bold :green])
+  else if contains(game.snake p) then
+    style("o" :green)
+  else if p == game.fruit then
+    style("*" :red)
+  else
+    " "
+
+## The frame: the board in its walls, and the score.
+fn frame(game)
+  wall = style("+" + repeat("-" width) + "+" :gray)
+  rows = 0..height - 1 |> map(fn(r) = style("|" :gray) + (0..width - 1 |> map(fn(c) = square(game [r c])) |> join("")) + style("|" :gray))
+  [wall] + rows + [wall "Score: {game.score}    arrows or w a s d: turn    q: quit"]
+end
+
+## Faster as the snake grows.
+fn delay(game) = max(60 150 - game.score * 5)
+
+fn play(game) = if game.over then game.score else turn(game)
+
+## One turn: draw the game, then wait a little for a key.
+fn turn(game)
+  draw_screen(frame(game))
+  match read_key_timeout(delay(game))
+    Ok(Some("q")) -> game.score
+    Ok(Some(:escape)) -> game.score
+    Ok(key) -> play(step(game key))
+    Err(_) -> game.score
+  end
+end
+
+fn game_on_screen()
+  clear_screen()
+  hide_cursor()
+  score = play(start())
+  show_cursor()
+  print()
+  print(style("Game over" [:bold :red]) "Score: {score}")
+end
+
+fn main(size) =
+  if size.columns < width + 2 or size.rows < height + 3 then
+    print("The terminal is too small: the game needs {width + 2} columns and {height + 3} rows.")
+  else
+    game_on_screen()
+
+match terminal_size()
+  Ok(size) -> main(size)
+  Err(_) -> print("Snake needs a terminal: run it in one, with rythme examples/snake.ry")
+end

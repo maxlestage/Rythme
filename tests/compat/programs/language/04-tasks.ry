@@ -1,0 +1,9 @@
+fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
+base = 100
+async fn slow_fib(n) = fib(n) + base
+async fn fails(n) = if n > 0 then Err("no {n}") else Ok(n)
+tasks = [10 11 12] |> map(slow_fib)
+print(await_all(tasks))
+print(await slow_fib(5) + 1 await(slow_fib(6)) type_of(slow_fib(1)))
+t = fails(1)
+print(await t await t await fails(0))

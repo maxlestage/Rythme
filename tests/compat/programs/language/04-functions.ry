@@ -1,0 +1,37 @@
+fn fib(0) = 0
+fn fib(1) = 1
+
+# between the definitions
+fn fib(n) = fib(n - 1) + fib(n - 2)
+fn sign(n) if n < 0 = "negative"
+fn sign(0) = "zero"
+fn sign(_) = "positive"
+fn greet({name}) = "Hello, {name}!"
+fn hello() = "hello"
+fn size([]) = "empty"
+fn size([_]) = "one"
+fn size([_ ..rest]) = "more: {len(rest)}"
+fn classify(n) if n > 10
+  half = n // 2
+  "over ten, half is {half}"
+end
+fn classify(1..5) = "small"
+fn classify(_) = "other"
+fn other("x" + rest) = "x then {rest}"
+fn other(Some(v)) = "some {v}"
+fn other(_) = "other"
+fn both(1 "a") = "1a"
+fn both(_ _) = "no"
+print(fib(15) sign(-5) sign(0) sign(9) greet({name: "Ada" age: 36}) hello())
+print(size([]) size([1]) size([1 2 3]) classify(20) classify(3) other("xyz") other(Some(1)) other(0) classify(7) both(1 "a") both(1 "b"))
+fn guarded(t) if parse_int(t)? > 5 = Some("over five")
+fn guarded(_) = Some("not over")
+print(guarded("9") guarded("1") is_err(guarded("z")))
+fn parity(n)
+  fn even(0) = true
+  fn even(k) = odd(k - 1)
+  fn odd(0) = false
+  fn odd(k) = even(k - 1)
+  if even(n) then "even" else "odd"
+end
+print(parity(10) parity(7))

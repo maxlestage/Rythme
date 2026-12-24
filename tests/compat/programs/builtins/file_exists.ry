@@ -1,0 +1,2 @@
+unwrap(write_file("notes.txt" ""))
+print(file_exists("notes.txt") file_exists("other.txt") file_exists("."))

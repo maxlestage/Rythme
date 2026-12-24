@@ -1,0 +1,3 @@
+print(style("Game over" [:bold :red]))
+draw_screen(["+--+" "|@ |" "+--+"])
+print(terminal_size())

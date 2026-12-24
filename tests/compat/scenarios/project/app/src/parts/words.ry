@@ -1,0 +1,3 @@
+## Says it louder.
+fn shout(t) = upper(t) + "!"
+test "in src" = assert_eq(shout("a") "A!")

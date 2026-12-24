@@ -1,0 +1,1 @@
+print([atanh(0)])

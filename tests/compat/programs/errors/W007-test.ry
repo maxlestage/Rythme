@@ -1,0 +1,6 @@
+fn double(x) = x * 2
+test "never fails" = print(double(2))
+test "no comparison"
+  double(3)
+end
+print(double(1))

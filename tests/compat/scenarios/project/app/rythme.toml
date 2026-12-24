@@ -1,0 +1,11 @@
+# A comment
+name = "app"      # the name
+version = "1.2.3"
+entry = "src/start.ry"
+description = 'With "quotes" inside'
+license = "MIT"
+keywords = ["a", "b"]
+authors = ["Ada <ada@example.com>"]
+repository = "https://example.com/app"
+
+[dependencies]

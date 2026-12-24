@@ -1,0 +1,4 @@
+fn rect_area(w: Int h: Int) -> Int = w * h
+fn label(n: Int) -> Text = n
+ratio: Float = 2
+print(rect_area(2 "3") label(1) ratio)

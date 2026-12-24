@@ -1,0 +1,27 @@
+double = fn(x) = x * 2
+compose = fn(f g) = fn(x) = g(f(x))
+show = fn(x)
+  y = double(x)
+  "value: {y}"
+end
+print(double(4) compose(double show)(1) (fn() = 7)())
+print([[1 2] [3 4]] |> map(fn([a b]) = a * b))
+print([{n: 1} {n: 2}] |> map(fn({n ..}) = n))
+print([1 2 3] |> map(fn(x)
+  y = x * x
+  y + 1
+end) |> sum)
+fact = fn(n) = if n < 2 then 1 else n * fact(n - 1)
+print(fact(10))
+fn counter()
+  n = 1
+  f = fn() = n
+  n = 2
+  [f() n]
+end
+print(counter())
+fs = 1..3 |> map(fn(i) = fn() = i * 10)
+print(fs |> map(fn(f) = f()))
+print([1 4 9] |> map(sqrt) map([1 2] Some) ["a"] |> map(upper))
+fn apply(f x) = f(x)
+print(apply(fn(x) = x + 1 1) apply(len "abc"))

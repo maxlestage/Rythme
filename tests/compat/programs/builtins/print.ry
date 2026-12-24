@@ -1,0 +1,5 @@
+print("Hello" 42)
+print(join([1 2 3] "-"))
+print(repeat("*" 5))
+print()
+print("a\tb" [1 "x"] {a: 1.0} None ())

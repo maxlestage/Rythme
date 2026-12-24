@@ -1,0 +1,28 @@
+# Dependencies from git: a tag, a commit, and the lock file.
+repo tools v0.2.0
+repo mathlib v1.0.0
+cd app
+rythme run
+rythme install
+file rythme.lock
+out rythme run
+rythme install
+file rythme.lock
+json rythme check --format json
+json rythme test --format json
+rythme update
+file rythme.lock
+rythme build
+program app
+# The tag of rythme.toml changes; the lock file follows.
+replace rythme.toml by-commit.toml
+rythme install
+file rythme.lock
+out rythme run
+# What git cannot find.
+replace rythme.toml no-tag.toml
+rythme install
+replace rythme.toml no-repository.toml
+rythme install
+replace rythme.toml not-a-package.toml
+rythme install

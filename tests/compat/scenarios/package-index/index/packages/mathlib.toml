@@ -1,0 +1,12 @@
+name = "mathlib"
+description = "Vectors and a few numbers"
+repository = "{URL}/mathlib"
+license = "MIT"
+keywords = ["math", "vectors"]
+authors = ["Ada <ada@example.com>"]
+
+[[version]]
+version = "1.0.0"
+tag = "v1.0.0"
+commit = "565758e1a4bc666de9c97aae8a9f4271ad985d3f"
+checksum = "sha256:d573372270f0002074aa0a8829704c29da1502cc15b4c690bdeb8fc78bb690a5"

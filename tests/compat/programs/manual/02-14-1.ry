@@ -1,0 +1,8 @@
+status = :pending
+fn label(s) = match s
+  :ok -> "done"
+  :pending -> "waiting"
+  _ -> "unknown"
+end
+print(status label(status) type_of(:ok) :a < :b :ok == :ok)
+print({status: :ok count: 2} to_json([:ok 1]) text(:ok))

@@ -1,0 +1,2 @@
+print([is_leap_year(2024)])
+print([is_leap_year(1900)])

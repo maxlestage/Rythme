@@ -1,0 +1,16 @@
+fn add(a b) = a + b
+fn total(a b)
+  x = a |> parse_int?
+  Ok(x + b)
+end
+tools = {double: fn(x) = x * 2 nested: {inc: fn(x) = x + 1}}
+print(add(1 2) add(1, 2) add(1, 2,) add(
+  1
+  2
+) add(add(1 2) add(3 4)))
+print(3 |> add(10) 3 |> tools.double 3 |> tools.nested.inc 3 |> Some 3 |> (fn(x) = x * 100) 3 |> fn(x) = x - 1)
+print([4 5] |> reverse[0] {a: 1} |> put("b" 2).b total("2" 3) is_err(total("two" 3)))
+print("a,b" |> split(",") |> map(upper) |> join("+"))
+print(tools.double(21) tools["double"](4) (fn(a b) = a * b)(6 7))
+make = fn(n) = fn(x) = x + n
+print(make(1)(2) [make(10)][0](5))

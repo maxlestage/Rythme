@@ -1,0 +1,31 @@
+fn double(x) = x * 2
+xs = []
+for i in 1..3 do xs = push(xs i)
+print("not shown by rythme test")
+test "one line" = assert_eq(double(2) 4)
+test "true" = double(1) == 2
+test "false" = double(1) == 3
+test "none" = None
+test "some" = Some(1)
+test "err" = Err("no")
+test "unit" = ()
+test "several"
+  assert(double(-1) < 0 "should stay negative")
+  assert_eq(xs [1 2 3])
+end
+test "question mark"
+  n = parse_int("21")?
+  assert_eq(double(n) 42)
+end
+test "question mark on an error"
+  parse_int("x")?
+  true
+end
+test "stops" = 1 // 0 == 1
+test "assert" = assert(1 > 2 "one is not over two")
+test "returns"
+  if true then return true
+  false
+end
+test "a property" = check_all(fn(l) = reverse(reverse(l)) == l lists_of(ints()))
+test "a false property" = check_all(fn(x) = x < 50 ints(0 100))

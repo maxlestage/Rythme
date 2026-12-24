@@ -1,0 +1,2 @@
+print([update({apples: 3} "apples" 1 fn(n) = n + 1)])
+print([update({apples: 3} "pears" 1 fn(n) = n + 1)])

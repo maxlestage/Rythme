@@ -1,0 +1,16 @@
+## Shapes and their areas.
+
+## A shape to draw.
+type Shape = Circle(radius) | Rect(width height)
+
+## The area of a shape: for a `Circle`, `pi` times the square
+## of its radius. To count shapes, use `len`.
+fn area(Circle(r)) = pi * _square(r)
+fn area(Rect(w h)) = w * h
+
+## How many sides a square has.
+sides = 4
+
+fn _square(x) = x * x
+
+test "area of a square" = area(Rect(2 2)) == 4

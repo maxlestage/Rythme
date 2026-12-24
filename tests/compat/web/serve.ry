@@ -1,0 +1,13 @@
+fn answer(r) =
+  match [r.method r.path]
+    ["GET" "/"] -> "Hello!"
+    ["POST" "/show"] -> to_json({method: r.method path: r.path query: r.query test: r.headers["x-test"] body: r.body})
+    [_ "/page"] -> "<p>hi</p>"
+    [_ "/teapot"] -> {status: 418 headers: {"content-type": "text/x-tea"} body: "short and stout"}
+    [_ "/accents"] -> "café 日本"
+    [_ "/empty"] -> {status: 204}
+    [_ "/crash"] -> 1 / 0
+    [_ "/wrong"] -> 42
+    _ -> {status: 404 body: "Nothing at {r.path}"}
+  end
+print(serve(0 answer))

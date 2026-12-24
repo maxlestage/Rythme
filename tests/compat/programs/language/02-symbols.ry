@@ -1,0 +1,9 @@
+s = :pending
+fn f(x) = match x
+  :ok -> 1
+  :pending -> 2
+  :even? -> 3
+  _ -> 0
+end
+print(s f(s) f(:ok) f(:even?) f(:other) f("ok") {status: :ok} {status:s} [:a :b] :a < :b)
+print(to_json({a: :b}) text(:x) dict([[:k :v]])[:k] type_of(:a))

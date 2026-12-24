@@ -1,0 +1,1 @@
+print([select_keys({name: "Ada" age: 36 city: "London"} ["name" "age"])])

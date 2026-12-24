@@ -1,0 +1,3 @@
+type Color = Red | Green
+print(1 == 1.0 [1 2] == [1 2] {a: 1 b: 2} == {b: 2 a: 1})
+print(Some(1) == Some(1) Red != Green "1" == 1 [] == {})

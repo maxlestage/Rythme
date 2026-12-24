@@ -1,0 +1,3 @@
+r = {name: "a"}
+print(r.name)
+if len(args()) > 5 then print([1 2].strlen())

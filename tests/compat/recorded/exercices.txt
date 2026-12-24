@@ -1,0 +1,622 @@
+== exercices/01-valeurs.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 01-valeurs.ry:12:1-12:31 secondes dans une heure
+pass 01-valeurs.ry:14:1-14:29 secondes dans un jour
+pass 01-valeurs.ry:16:1-16:33 secondes dans une semaine
+pass 01-valeurs.ry:18:1-18:17 le résumé
+-- fmt
+exit 0
+same
+== exercices/02-textes.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 02-textes.ry:18:1-18:14 saluer
+pass 02-textes.ry:20:1-20:32 saluer quelqu'un d'autre
+pass 02-textes.ry:22:1-22:13 crier
+pass 02-textes.ry:27:1-27:17 initiales
+pass 02-textes.ry:32:1-32:17 présenter
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # 02-textes.ry
+text|
+text| ## Functions
+text|
+text| ### saluer
+text|
+text| ~~~rythme
+text| fn saluer(nom)
+text| ~~~
+text|
+text| Une salutation pour `nom`.
+text|
+text| ### crier
+text|
+text| ~~~rythme
+text| fn crier(texte)
+text| ~~~
+text|
+text| Le texte en majuscules, suivi de " !".
+text|
+text| ### initiales
+text|
+text| ~~~rythme
+text| fn initiales(prenom nom)
+text| ~~~
+text|
+text| Les initiales d'une personne, chacune suivie d'un point.
+text|
+text| ### presenter
+text|
+text| ~~~rythme
+text| fn presenter(nom age)
+text| ~~~
+text|
+text| Une phrase qui présente une personne.
+text|
+text| ## Tests
+text|
+text| - saluer
+text| - saluer quelqu'un d'autre
+text| - crier
+text| - initiales
+text| - présenter
+== exercices/03-calculs.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 03-calculs.ry:16:1-16:13 carré
+pass 03-calculs.ry:22:1-22:15 moyenne
+pass 03-calculs.ry:27:1-27:18 fahrenheit
+pass 03-calculs.ry:33:1-33:18 hypoténuse
+pass 03-calculs.ry:38:1-38:27 minutes et secondes
+-- fmt
+exit 0
+same
+== exercices/04-choisir.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 04-choisir.ry:23:1-23:22 valeur absolue
+pass 04-choisir.ry:29:1-29:18 plus grand
+pass 04-choisir.ry:35:1-35:15 mention
+pass 04-choisir.ry:44:1-44:22 prix du billet
+-- fmt
+exit 0
+same
+== exercices/05-logique.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 05-logique.ry:14:1-14:17 multiples
+pass 05-logique.ry:20:1-20:13 entre
+pass 05-logique.ry:28:1-28:26 années bissextiles
+pass 05-logique.ry:35:1-35:19 ou exclusif
+-- fmt
+exit 0
+same
+== exercices/06-cas.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 06-cas.ry:18:1-18:15 pluriel
+pass 06-cas.ry:24:1-24:16 fizzbuzz
+pass 06-cas.ry:32:1-32:27 les quinze premiers
+pass 06-cas.ry:34:1-34:20 type de jour
+-- fmt
+exit 0
+same
+== exercices/07-recursivite.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 07-recursivite.ry:15:1-15:19 factorielle
+pass 07-recursivite.ry:22:1-22:21 somme jusqu'à
+pass 07-recursivite.ry:29:1-29:17 puissance
+-- fmt
+exit 0
+same
+== exercices/08-chiffres.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 08-chiffres.ry:15:1-15:26 nombre de chiffres
+pass 08-chiffres.ry:22:1-22:26 somme des chiffres
+pass 08-chiffres.ry:28:1-28:22 nombre inversé
+-- fmt
+exit 0
+same
+== exercices/09-accumulateurs.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 09-accumulateurs.ry:22:1-22:20 grande somme
+pass 09-accumulateurs.ry:27:1-27:26 étapes de Syracuse
+pass 09-accumulateurs.ry:33:1-33:17 fibonacci
+-- fmt
+exit 0
+same
+== exercices/10-diviseurs.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 10-diviseurs.ry:17:1-17:12 pgcd
+pass 10-diviseurs.ry:24:1-24:24 nombres premiers
+pass 10-diviseurs.ry:31:1-31:23 premier suivant
+-- fmt
+exit 0
+same
+== exercices/11-motifs-de-listes.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 11-motifs-de-listes.ry:23:1-23:13 total
+pass 11-motifs-de-listes.ry:29:1-29:21 le plus grand
+pass 11-motifs-de-listes.ry:35:1-35:16 contient
+pass 11-motifs-de-listes.ry:42:1-42:15 dernier
+-- fmt
+exit 0
+same
+== exercices/12-construire-des-listes.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 12-construire-des-listes.ry:20:1-20:17 à rebours
+pass 12-construire-des-listes.ry:25:1-25:15 répéter
+pass 12-construire-des-listes.ry:30:1-30:20 doubler tout
+pass 12-construire-des-listes.ry:35:1-35:16 inverser
+pass 12-construire-des-listes.ry:41:1-41:40 la liste de départ ne change pas
+-- fmt
+exit 0
+same
+== exercices/13-bibliotheque.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 13-bibliotheque.ry:16:1-16:14 carrés
+pass 13-bibliotheque.ry:21:1-21:13 pairs
+pass 13-bibliotheque.ry:23:1-23:27 somme des multiples
+pass 13-bibliotheque.ry:28:1-28:15 moyenne
+pass 13-bibliotheque.ry:33:1-33:25 trois plus petits
+-- fmt
+exit 0
+same
+== exercices/14-fonctions-anonymes.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 14-fonctions-anonymes.ry:16:1-16:17 avec taxe
+pass 14-fonctions-anonymes.ry:21:1-21:18 mots longs
+pass 14-fonctions-anonymes.ry:23:1-23:17 longueurs
+pass 14-fonctions-anonymes.ry:25:1-25:21 tous positifs
+pass 14-fonctions-anonymes.ry:31:1-31:25 combien au-dessus
+-- fmt
+exit 0
+same
+== exercices/15-fonctions-valeurs.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 15-fonctions-valeurs.ry:18:1-18:27 appliquer deux fois
+pass 15-fonctions-valeurs.ry:23:1-23:16 composer
+pass 15-fonctions-valeurs.ry:29:1-29:20 additionneur
+pass 15-fonctions-valeurs.ry:35:1-35:15 mon map
+pass 15-fonctions-valeurs.ry:40:1-40:18 mon filter
+-- fmt
+exit 0
+same
+== exercices/16-fold.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 16-fold.ry:14:1-14:15 produit
+pass 16-fold.ry:19:1-19:24 mot le plus long
+pass 16-fold.ry:25:1-25:17 en nombre
+pass 16-fold.ry:31:1-31:18 compter si
+-- fmt
+exit 0
+same
+== exercices/17-pipelines.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 17-pipelines.ry:14:1-14:32 somme des carrés impairs
+pass 17-pipelines.ry:19:1-19:23 trois meilleurs
+pass 17-pipelines.ry:24:1-24:22 crier les mots
+pass 17-pipelines.ry:26:1-26:13 sigle
+-- fmt
+exit 0
+same
+== exercices/18-traitement-de-textes.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 18-traitement-de-textes.ry:15:1-15:19 palindromes
+pass 18-traitement-de-textes.ry:21:1-21:16 voyelles
+pass 18-traitement-de-textes.ry:27:1-27:27 majuscules aux mots
+-- fmt
+exit 0
+same
+== exercices/19-tris.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 19-tris.ry:21:1-21:15 insérer
+pass 19-tris.ry:27:1-27:25 tri par insertion
+pass 19-tris.ry:32:1-32:17 fusionner
+pass 19-tris.ry:38:1-38:18 tri fusion
+-- fmt
+exit 0
+same
+== exercices/20-enregistrements.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 20-enregistrements.ry:18:1-18:11 âge
+pass 20-enregistrements.ry:20:1-20:17 étiquette
+pass 20-enregistrements.ry:22:1-22:16 renommée
+pass 20-enregistrements.ry:27:1-27:15 déplacé
+pass 20-enregistrements.ry:32:1-32:16 distance
+-- fmt
+exit 0
+same
+== exercices/21-listes-d-enregistrements.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 21-listes-d-enregistrements.ry:24:1-24:13 admis
+pass 21-listes-d-enregistrements.ry:26:1-26:15 moyenne
+pass 21-listes-d-enregistrements.ry:28:1-28:16 meilleur
+pass 21-listes-d-enregistrements.ry:30:1-30:18 classement
+pass 21-listes-d-enregistrements.ry:32:1-32:17 effectifs
+-- fmt
+exit 0
+same
+== exercices/22-types.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 22-types.ry:22:1-22:12 aire
+pass 22-types.ry:28:1-28:17 périmètre
+pass 22-types.ry:34:1-34:11 nom
+pass 22-types.ry:36:1-36:19 aire totale
+-- fmt
+exit 0
+same
+== exercices/23-match.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 23-match.ry:31:1-31:19 feu suivant
+pass 23-match.ry:37:1-37:19 peut passer
+pass 23-match.ry:43:1-43:15 décrire
+pass 23-match.ry:50:1-50:18 salutation
+-- fmt
+exit 0
+same
+== exercices/24-arbres.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 24-arbres.ry:31:1-31:14 taille
+pass 24-arbres.ry:36:1-36:13 total
+pass 24-arbres.ry:38:1-38:18 profondeur
+pass 24-arbres.ry:43:1-43:15 insérer
+pass 24-arbres.ry:48:1-48:16 en liste
+pass 24-arbres.ry:50:1-50:27 trier avec un arbre
+-- fmt
+exit 0
+same
+== exercices/25-expressions.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 25-expressions.ry:38:1-38:15 évaluer
+pass 25-expressions.ry:44:1-44:16 afficher
+pass 25-expressions.ry:50:1-50:25 nombre de nombres
+pass 25-expressions.ry:52:1-52:18 simplifier
+-- fmt
+exit 0
+same
+== exercices/26-option.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 26-option.ry:25:1-25:21 division sûre
+pass 26-option.ry:30:1-30:21 trouver l'âge
+pass 26-option.ry:35:1-35:22 âge ou inconnu
+pass 26-option.ry:40:1-40:24 premier mot long
+pass 26-option.ry:45:1-45:31 additionner des options
+-- fmt
+exit 0
+same
+== exercices/27-result.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 27-result.ry:26:1-26:25 division vérifiée
+pass 27-result.ry:31:1-31:18 lire l'âge
+pass 27-result.ry:39:1-39:15 décrire
+pass 27-result.ry:45:1-45:24 vérifier le code
+-- fmt
+exit 0
+same
+== exercices/28-point-d-interrogation.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 28-point-d-interrogation.ry:22:1-22:30 additionner des textes
+pass 28-point-d-interrogation.ry:27:1-27:21 lire un point
+pass 28-point-d-interrogation.ry:34:1-34:24 somme des textes
+pass 28-point-d-interrogation.ry:40:1-40:26 rapport des textes
+-- fmt
+exit 0
+same
+== exercices/29-compter-les-mots.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 29-compter-les-mots.ry:22:1-22:12 mots
+pass 29-compter-les-mots.ry:24:1-24:18 fréquences
+pass 29-compter-les-mots.ry:29:1-29:24 le plus fréquent
+pass 29-compter-les-mots.ry:34:1-34:15 rapport
+-- fmt
+exit 0
+same
+== exercices/30-tests.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 30-tests.ry:16:1-16:14 borner
+pass 30-tests.ry:22:1-22:45 médiane d'un nombre impair de valeurs
+pass 30-tests.ry:27:1-27:43 médiane d'un nombre pair de valeurs
+pass 30-tests.ry:29:1-29:22 nombre de mots
+pass 30-tests.ry:35:1-35:33 borner à une seule valeur
+-- fmt
+exit 0
+same
+== exercices/31-vecteurs.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 31-vecteurs.ry:12:1-12:16 distance
+pass 31-vecteurs.ry:17:1-17:14 milieu
+pass 31-vecteurs.ry:22:1-22:22 le plus proche
+-- fmt
+exit 0
+same
+== exercices/32-statistiques.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 32-statistiques.ry:18:1-18:26 centrer et réduire
+pass 32-statistiques.ry:22:1-22:26 valeurs aberrantes
+pass 32-statistiques.ry:27:1-27:18 exactitude
+-- fmt
+exit 0
+same
+== exercices/33-neurones.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 33-neurones.ry:12:1-12:15 neurone
+pass 33-neurones.ry:17:1-17:33 un neurone qui calcule ET
+pass 33-neurones.ry:23:1-23:14 couche
+-- fmt
+exit 0
+same
+== exercices/34-descente-de-gradient.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 34-descente-de-gradient.ry:15:1-15:14 un pas
+pass 34-descente-de-gradient.ry:20:1-20:20 jusqu'en bas
+pass 34-descente-de-gradient.ry:25:1-25:25 plusieurs nombres
+-- fmt
+exit 0
+same
+== exercices/35-plus-proches-voisins.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 35-plus-proches-voisins.ry:21:1-21:15 voisins
+pass 35-plus-proches-voisins.ry:26:1-26:16 majorité
+pass 35-plus-proches-voisins.ry:31:1-31:15 classer
+-- fmt
+exit 0
+same
+== exercices/36-minimax.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 36-minimax.ry:12:1-12:13 coups
+pass 36-minimax.ry:18:1-18:17 qui gagne
+pass 36-minimax.ry:22:1-22:21 meilleur coup
+-- fmt
+exit 0
+same

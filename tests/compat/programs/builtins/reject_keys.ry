@@ -1,0 +1,1 @@
+print([reject_keys({name: "Ada" password: "x"} ["password"])])

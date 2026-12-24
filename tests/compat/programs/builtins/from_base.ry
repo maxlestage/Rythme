@@ -1,0 +1,2 @@
+print([from_base("ff" 16)])
+print(is_err(from_base("102" 2)))

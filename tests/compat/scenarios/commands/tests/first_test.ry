@@ -1,0 +1,2 @@
+test "first" = true
+test "second" = check_all(fn(x) = x < 100 ints(0 90))

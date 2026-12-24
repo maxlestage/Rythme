@@ -1,0 +1,10 @@
+fn x() = 1
+x = 2
+type A = One | Two
+type B = Two | Three
+fn f(a a) = a
+fn g(1) = 1
+print(2)
+fn g(_) = 2
+r = {a: 1 a: 2}
+print(f(1 2) g(1) r x)

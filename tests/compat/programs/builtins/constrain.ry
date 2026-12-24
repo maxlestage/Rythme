@@ -1,0 +1,3 @@
+print([constrain(15 0 10)])
+print([constrain(-3 0 10)])
+print([constrain(5 0 10)])

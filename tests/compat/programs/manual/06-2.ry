@@ -1,0 +1,12 @@
+grades = "name;grade;comment\nAda;18,5;\"very good; keep going\"\nAlan;17;\"says \"\"hi\"\"\"\n"
+rows = unwrap(csv_records(grades ";"))
+print(rows[0])
+print(rows |> map(fn(r) = unwrap(parse_float(replace(r.grade "," ".")))))
+print(csv_parse("a,\"b\nc\",d\r\ne,f,g"))
+table = [["item" "price"] ["bread" 1.5] ["jam, homemade" 4]]
+print(write_file("prices.csv" csv_format(table)))
+print(read_file("prices.csv") |> and_then(csv_parse))
+print(read_file("prices.csv"))
+print(trim_end(csv_format([{x: 1 y: "a;b"} {x: 2 y: "c"}] ";")))
+print(csv_parse("a,b\nc,d\"e"))
+print(csv_records("a,b\n1"))

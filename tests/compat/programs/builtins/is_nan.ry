@@ -1,0 +1,2 @@
+print([is_nan(float("nan"))])
+print([is_nan(1.5)])

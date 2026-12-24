@@ -1,0 +1,3 @@
+print([int("42")])
+print([int(3.9)])
+print([int("45.50")])

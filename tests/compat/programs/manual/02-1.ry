@@ -1,0 +1,4 @@
+type Shape = Circle(radius) | Square(side)
+fn double(x) = x * 2
+samples = [42 3.5 "hi" true () [1 2] 1..3 {a: 1} Some(1) None Ok(1) Circle(2) double print Circle]
+print(map(samples type_of))

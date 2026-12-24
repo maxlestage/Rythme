@@ -1,0 +1,15 @@
+name = "Ada"
+print("tab:\t| quote: \" | backslash: \\ | braces: \{ and } \}")
+print("\u{e9}t\u{e9} \u{1F3B5} \#{name} \# #")
+print("two
+lines and {name}")
+print("{name} {name.upper} {1 + 1} {[1 "two"]} {{x: 1}} {"nested {"deeper {name}"}"}")
+print("{
+  name
+}")
+print("" len("") "\n" == "
+" "a\0b".len "\r".char_code)
+print("line one\nline two" |> lines)
+print("été"[0] "été"[-1] len("🎵é") "👩‍👩‍👧".len chars("e\u{301}"))
+print("a" + "b" + 1 + 2.5 + 2 ** 70)
+print(1 + "a" "{true} {:s} {None}")

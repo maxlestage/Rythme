@@ -1,0 +1,4 @@
+fn show_limit() = print(limit)
+print("start")
+show_limit()
+limit = 10

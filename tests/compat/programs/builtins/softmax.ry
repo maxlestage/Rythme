@@ -1,0 +1,2 @@
+print([softmax([0 0])])
+print([softmax([1 2 3])])

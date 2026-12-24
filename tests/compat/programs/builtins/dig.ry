@@ -1,0 +1,2 @@
+print([dig({user: {langs: ["fr" "en"]}} ["user" "langs" 1])])
+print([dig({a: 1 b: 2} ["c"])])

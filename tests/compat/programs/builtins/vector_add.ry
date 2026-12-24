@@ -1,0 +1,2 @@
+print([vector_add([1 2] [10 20])])
+print([vector_add([[1 2] [3 4]] [[10 20] [30 40]])])

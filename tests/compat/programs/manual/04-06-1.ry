@@ -1,0 +1,10 @@
+fn count_down(0 acc) = acc
+fn count_down(n acc) = count_down(n - 1 acc + 1)   # a tail call
+fn is_even_n(0) = true
+fn is_even_n(n) = is_odd_n(n - 1)                     # tail calls between two functions
+fn is_odd_n(0) = false
+fn is_odd_n(n) = is_even_n(n - 1)
+print(count_down(1000000 0) is_even_n(1000001))
+fn total([]) = 0
+fn total([x ..rest]) = x + total(rest)               # not a tail call: + comes after
+print(total(1..5000000))

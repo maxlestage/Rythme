@@ -1,0 +1,2 @@
+print([is_upper("ABC 123")])
+print([is_upper("Abc")])

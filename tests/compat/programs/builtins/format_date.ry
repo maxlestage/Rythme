@@ -1,0 +1,3 @@
+print([format_date({year: 2024 month: 2 day: 29 hour: 9 minute: 5})])
+print([format_date({year: 2024 month: 2 day: 29} "%d/%m/%Y")])
+print([format_date({year: 2024 month: 2 day: 29} "%A %d %B %Y")])

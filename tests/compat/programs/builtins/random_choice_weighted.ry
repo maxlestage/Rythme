@@ -1,0 +1,1 @@
+print([random_choice_weighted(["a" "b"] [0 1])])

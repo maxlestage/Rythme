@@ -1,0 +1,5 @@
+x = 3
+xs = [1 2]
+a = x -1
+b = xs [0]
+print(a b [len (xs)] [x -1, 2])

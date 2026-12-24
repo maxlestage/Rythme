@@ -1,0 +1,10 @@
+# Results that a later version changes on purpose, with the version and the reason:
+#
+#   == CASE
+#   -- STEP
+#   why 4.1: the reason, in one line
+#   the lines of the new result
+#
+# RYTHME_COMPAT_ACCEPT="4.1: the reason" cargo test --release --test compat
+# writes the ones it finds at the end of this file: read them again, and keep
+# only those that the promise of 4.x allows (docs/COMPATIBILITY.md).

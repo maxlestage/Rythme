@@ -1,0 +1,12 @@
+fn fib(0) = 0
+fn fib(1) = 1
+fn fib(n) = fib(n - 1) + fib(n - 2)
+
+fn sign(n) if n < 0 = "negative"
+fn sign(0) = "zero"
+fn sign(_) = "positive"
+
+fn greet({name}) = "Hello, {name}!"
+fn hello() = "hello"
+
+print(fib(10) sign(-5) sign(0) sign(9) greet({name: "Ada" age: 36}) hello())

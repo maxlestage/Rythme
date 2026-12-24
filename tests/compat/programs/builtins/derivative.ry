@@ -1,0 +1,2 @@
+print([derivative(fn(x) = x * x 3)])
+print([derivative(sin 0)])

@@ -1,0 +1,28 @@
+fn f(x) = match x
+  1 -> do
+    y = x + 1
+    y * 2
+  end
+  2 ->
+    "on the next line"
+  n if n > 100 and is_even(n) -> "big and even"; 3 -> "after ;"
+
+  # a comment
+  _ -> match [x x]
+    [a b] if a + b == 8 -> "nested four"
+    _ -> "nested other"
+  end
+end
+print(f(1) f(2) f(3) f(102) f(4) f(5))
+count = 0
+for x in 1..5 do
+  match x % 2
+    0 -> count += 1
+    _ -> count = count + 10
+  end
+end
+print(count)
+result = match "a,b" |> split(",")
+  [a b] -> b + a
+  _ -> "?" end
+print(result)

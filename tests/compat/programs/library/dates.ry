@@ -1,0 +1,6 @@
+d = {year: 2024 month: 2 day: 29}
+print(add_days(d 1) add_days(d -60) add_months(d 12) add_months(d -1) day_of_year(d) day_of_week(d) days_in_month(1900 2) is_leap_year(2000))
+print(days_between(d {year: 2023 month: 2 day: 28}) seconds_between(d add_days(d 1)) add_seconds({..d hour: 23 minute: 59 second: 59} 1))
+for f in ["%Y-%m-%d" "%d/%m/%y" "%H:%M:%S" "%j" "%A %a %B %b" "%I %p" "%%"] do print(f format_date({..d hour: 15 minute: 4 second: 5} f))
+print(parse_date("2024-02-29T10:20:30") parse_date("2024-02-29 10:20") is_err(parse_date("2024-13-01")) is_err(parse_date("")) parse_date("5/3/2024" "%d/%m/%Y"))
+print(is_date({year: 2024 month: 4 day: 31}) is_date("2024") format_date(d))

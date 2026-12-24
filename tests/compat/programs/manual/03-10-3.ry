@@ -1,0 +1,17 @@
+fn grade(score) = match score
+  90..100 -> "A"
+  70..89 -> "B"
+  0..69 -> "C"
+  _ -> "not a score"
+end
+
+fn coin(0.0..0.5) = "heads"
+fn coin(_) = "tails"
+
+fn polite("Mr " + name) = "Dear Mister {name}"
+fn polite("Ms " + name) = "Dear Madam {name}"
+fn polite(name) = "Dear {name}"
+
+print([95 70 100.0 89.5 -3] |> map(grade))
+print(coin(0.25) coin(0.75) coin(-2))
+print(polite("Mr Smith") "/" polite("Ms Lee") "/" polite("Ada"))

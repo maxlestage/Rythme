@@ -1,0 +1,2 @@
+print([stats([1 2 3 4])])
+print([stats([3 1 2]).median])

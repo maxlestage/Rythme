@@ -1,0 +1,5 @@
+match input_lines()
+  Ok(lines) -> print(len(lines) lines)
+  Err(e) -> print("Error: {e}")
+end
+print(input_lines())

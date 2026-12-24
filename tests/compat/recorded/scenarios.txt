@@ -1,0 +1,727 @@
+== scenarios/commands
+-- 1. out rythme program.ry one "two words" --flag
+exit 0
+out| ["one" "two words" "--flag"] 42
+-- 2. out rythme run program.ry -- one
+exit 0
+out| ["--" "one"] 42
+-- 3. out rythme program
+exit 0
+out| [] 42
+-- 4. out rythme lancer program.ry
+exit 0
+out| [] 42
+-- 5. out rythme -e "print(1 + 1)"
+exit 0
+out| 2
+-- 6. out rythme eval "[1 2 3] |> map(fn(x) = x * x)"
+exit 0
+out| [1 4 9]
+-- 7. out rythme -e "print(args())" Ada 36
+exit 0
+out| ["Ada" "36"]
+-- 8. out rythme run - < program.ry
+exit 0
+out| [] 42
+-- 9. out rythme run --seed 7 seeded.ry
+exit 0
+out| 5 true
+-- 10. out rythme run --seed 7 seeded.ry
+exit 0
+out| 5 true
+-- 11. out rythme run other.txt
+exit 0
+out| not a .ry file
+-- 12. json rythme run --format json program.ry
+exit 0
+version 1 ok true
+out| [] 42
+-- 13. json rythme run --format json stops.ry
+exit 1
+version 1 ok false
+out| start
+error E008 stops.ry:3:9-3:10
+-- 14. out rythme run --sandbox files.ry
+exit 0
+out| false false false
+-- 15. out rythme run files.ry
+exit 0
+out| true true true
+-- 16. rythme run exits.ry
+exit 7
+-- 17. out rythme run ask.ry < answers.txt
+exit 0
+out| Name? Hello, Ada
+out| Ok(["one" "" "two"])
+-- 18. out rythme --lang fr -e "print(1 / 2)"
+exit 0
+out| 0.5
+-- 19. out rythme --no-color -e "print(1)"
+exit 0
+out| 1
+-- 20. rythme --lang ru -e "print(1)"
+exit 2
+-- 21. rythme chek program.ry
+exit 2
+-- 22. rythme run nowhere.ry
+exit 1
+error E017
+-- 23. rythme run folder
+exit 1
+error E017
+-- 24. rythme run
+exit 2
+-- 25. rythme run not-text.ry
+exit 1
+error E017
+-- 26. rythme check
+exit 2
+-- 27. rythme test --wrong
+exit 2
+-- 28. rythme help nothing_like_this
+exit 2
+-- 29. rythme explain E999
+exit 2
+-- 30. rythme explain E003
+exit 0
+-- 31. rythme explain w002
+exit 0
+-- 32. rythme help map
+exit 0
+-- 33. rythme help
+exit 0
+-- 34. rythme version
+exit 0
+-- 35. rythme --version
+exit 0
+-- 36. rythme help llms
+exit 0
+-- 37. rythme completions bash
+exit 0
+-- 38. rythme man
+exit 0
+-- 39. rythme check program.ry
+exit 0
+-- 40. rythme check stops.ry program.ry folder
+exit 1
+error E003 folder/a.ry:1:7
+-- 41. json rythme check --format json folder
+exit 1
+version 1 ok false
+error E003 folder/a.ry:1:7-1:16
+-- 42. rythme verifier program.ry
+exit 0
+-- 43. rythme fmt --check messy
+exit 1
+error E001 messy/broken.ry:1:5
+-- 44. rythme fmt messy/one.ry
+exit 0
+-- 45. file messy/one.ry
+text| type Shape = Circle(radius) | Rect(width height)
+text|
+text| fn area(s) = match s
+text|   Circle(r) -> pi * r * r  # round
+text|   Rect(w h) -> w * h       # flat
+text| end
+text|
+text| prices = [12 5 30]
+text|
+text| total = prices
+text|   |> filter(fn(p) = p > 10)
+text|   |> sum
+text|
+text| xs = [1
+text|   2
+text| ]
+text|
+text| print(total)
+text| print(area(Rect(2 3)))
+-- 46. rythme fmt messy
+exit 1
+error E001 messy/broken.ry:1:5
+-- 47. file messy/inside/two.ry
+text| if true then
+text|   print("a")
+text| else
+text|   print("b")
+text| end
+-- 48. file messy/broken.ry
+text| x = (1 + 2
+-- 49. rythme fmt --check messy/one.ry messy/inside
+exit 0
+-- 50. rythme fmt -  < unknown-names.ry
+exit 0
+-- 51. rythme fix --dry-run habits.ry
+exit 1
+-- 52. file habits.ry
+text| let x = 3
+text| total = 5
+text| print(x > 2 && x < 9)
+text| print(x > 2 ? "big" : "small")
+text| print "Hello, #{x}"
+text| [1 2].each do |n|
+text|   print(n)
+text| end
+text| print(totl)
+-- 53. rythme fix habits.ry
+exit 1
+-- 54. file habits.ry
+text| x = 3
+text| total = 5
+text| print(x > 2 and x < 9)
+text| print(if x > 2 then "big" else "small")
+text| print("Hello, {x}")
+text| for n in [1 2] do
+text|   print(n)
+text| end
+text| print(totl)
+-- 55. rythme fix habits.ry
+exit 1
+-- 56. rythme fix --all habits.ry
+exit 0
+-- 57. file habits.ry
+text| x = 3
+text| total = 5
+text| print(x > 2 and x < 9)
+text| print(if x > 2 then "big" else "small")
+text| print("Hello, {x}")
+text| for n in [1 2] do
+text|   print(n)
+text| end
+text| print(total)
+-- 58. out rythme run habits.ry
+exit 0
+out| true
+out| big
+out| Hello, 3
+out| 1
+out| 2
+out| 5
+-- 59. json rythme test --format json tests
+exit 1
+version 1 ok false
+fail tests/deep/second_test.ry:1:1-1:18 the second: E015 tests/deep/second_test.ry:1:21-1:35
+pass tests/first_test.ry:1:1-1:13 first
+pass tests/first_test.ry:2:1-2:14 second
+error E015 tests/deep/second_test.ry:1:21-1:35
+error E001 tests/zbroken.ry:1:21-1:22
+-- 60. json rythme test --format json --filter "SECOND" tests
+exit 1
+version 1 ok false
+fail tests/deep/second_test.ry:1:1-1:18 the second: E015 tests/deep/second_test.ry:1:21-1:35
+pass tests/first_test.ry:2:1-2:14 second
+error E015 tests/deep/second_test.ry:1:21-1:35
+error E001 tests/zbroken.ry:1:21-1:22
+-- 61. json rythme test --format json --filter "nothing" tests
+exit 1
+version 1 ok false
+error E001 tests/zbroken.ry:1:21-1:22
+-- 62. json rythme test --format json --seed 3 tests/first_test.ry
+exit 0
+version 1 ok true
+pass tests/first_test.ry:1:1-1:13 first
+pass tests/first_test.ry:2:1-2:14 second
+-- 63. rythme test program.ry
+exit 0
+-- 64. rythme test tests/first_test.ry -- some words
+exit 0
+-- 65. rythme doc --out doc.md program.ry
+exit 0
+-- 66. file doc.md
+text| # program.ry
+text|
+text| A program for the commands.
+text|
+text| ## Functions
+text|
+text| ### double
+text|
+text| ~~~rythme
+text| fn double(x)
+text| ~~~
+text|
+text| Twice the number.
+-- 67. rythme doc --html --out doc.html tests program.ry
+exit 1
+error E001 tests/zbroken.ry:1:21
+-- 68. rythme doc stops.ry nowhere.ry
+exit 1
+error E017
+-- 69. rythme steps program.ry "double(2)"
+exit 0
+-- 70. rythme exercise list
+exit 0
+-- 71. rythme exercise start 7
+exit 0
+-- 72. rythme exercise start 7
+exit 1
+-- 73. rythme exercise check 07-recursion.ry
+exit 1
+error E021 07-recursion.ry:24:19
+error E021 07-recursion.ry:26:16
+error E021 07-recursion.ry:28:17
+-- 74. rythme exercise start nothing
+exit 2
+-- 75. files
+file 07-recursion.ry
+file answers.txt
+file ask.ry
+file doc.html
+file doc.md
+file exits.ry
+file files.ry
+file folder/.hidden/c.ry
+file folder/a.ry
+file folder/b.ry
+file habits.ry
+file lines.ry
+file made.txt
+file messy/broken.ry
+file messy/inside/two.ry
+file messy/one.ry
+file not-text.ry
+file other.txt
+file program.ry
+file seeded.ry
+file stops.ry
+file tests/deep/second_test.ry
+file tests/first_test.ry
+file tests/no-tests.ry
+file tests/zbroken.ry
+file unknown-names.ry
+-- 76. out rythme run lines.ry
+exit 1
+out| two
+out| lines 9
+error E008 lines.ry:5:9
+-- 77. json rythme check --format json lines.ry
+exit 0
+version 1 ok true
+-- 78. rythme fmt --check lines.ry
+exit 1
+-- 79. rythme fmt lines.ry
+exit 0
+-- 80. file lines.ry
+text| # Two lines in a text.
+text| x = "two
+text| lines"
+text|
+text| print(x len(x))
+text| print(1 / 0)
+-- 81. rythme fmt --check lines.ry
+exit 0
+== scenarios/manifests
+-- 1. rythme check
+exit 0
+-- 2. rythme check
+exit 1
+error E025 rythme.toml:1:1
+-- 3. rythme check
+exit 1
+error E025 rythme.toml:1:8
+-- 4. rythme check
+exit 1
+error E025 rythme.toml:1:8
+-- 5. rythme check
+exit 1
+error E025 rythme.toml:1:1
+-- 6. rythme check
+exit 1
+error E025
+-- 7. rythme check
+exit 1
+error E025 rythme.toml:2:1
+-- 8. rythme check
+exit 1
+error E025 rythme.toml:2:1
+-- 9. rythme check
+exit 1
+error E025 rythme.toml:4:30
+-- 10. rythme install
+exit 1
+error E025 rythme.toml:4:1
+-- 11. rythme install
+exit 1
+error E025 rythme.toml:4:1
+-- 12. rythme check
+exit 1
+error E025 rythme.toml:1:1
+-- 13. rythme install
+exit 1
+error E025 rythme.toml:4:1
+-- 14. rythme run
+exit 1
+error E025 rythme.toml:3:1
+-- 15. rythme install
+exit 0
+-- 16. file rythme.lock
+text| # This file is written by `rythme install`: do not change it by hand, and keep it with the project.
+-- 17. out rythme run
+exit 0
+out| ok
+-- 18. rythme install
+exit 1
+error E025 rythme.lock:1:11
+-- 19. rythme run
+exit 0
+-- 20. rythme install
+exit 1
+error E025 rythme.lock:1:1
+-- 21. rythme publish --dry-run
+exit 1
+error E025
+-- 22. rythme search words
+exit 1
+error E025
+-- 23. rythme add mathlib
+exit 1
+error E025
+-- 24. rythme info mathlib
+exit 1
+error E025
+-- 25. rythme yank mathlib@1.0.0
+exit 1
+error E025
+== scenarios/modules
+-- 1. rythme check main.ry
+exit 0
+warning W003 shapes/circle.ry:3:1
+-- 2. out rythme run main.ry
+exit 0
+out| geometry.ry runs once
+out| 6 16 {x: 0 y: 0} 25
+out| 3 12 tools with a space
+out| 25 [Square(1) Square(2)] [3 12]
+warning W003 shapes/circle.ry:3:1
+-- 3. out rythme run quotes.ry
+exit 0
+out| geometry.ry runs once
+out| 4 Square(1) without a name before it
+-- 4. out rythme run shapes/deep/far.ry
+exit 0
+out| geometry.ry runs once
+out| 16 {x: 0 y: 0} {x: 0 y: 0}
+warning W003 shapes/circle.ry:3:1
+-- 5. json rythme test --format json main.ry
+exit 1
+version 1 ok false
+pass geometry.ry:10:1-10:16 a square
+pass main.ry:12:1-12:12 area
+fail main.ry:13:1-13:13 wrong: E015 main.ry:13:16-13:43
+warning W003 shapes/circle.ry:3:1-3:7
+error E015 main.ry:13:16-13:43
+-- 6. json rythme test --format json tests
+exit 1
+version 1 ok false
+pass geometry.ry:10:1-10:16 a square
+pass tests/geometry_test.ry:2:1-2:14 origin
+fail tests/geometry_test.ry:3:1-3:16 it stops: E021 geometry.ry:7:40-7:61
+error E021 geometry.ry:7:40-7:61
+-- 7. json rythme check --format json .
+exit 1
+version 1 ok false
+error E011 ./errors/both.ry:2:4-2:18
+error E001 ./errors/broken.ry:1:5-1:6
+error E001 ./errors/broken.ry:1:5-1:6
+error E017 ./errors/folder.ry:1:5-1:14
+error E003 ./errors/forgot.ry:1:7-1:21
+error E017 ./errors/missing.ry:1:5-1:13
+error E017 ./errors/pong.ry:1:1-1:9
+error E017 ./errors/ping.ry:1:1-1:9
+error E003 ./errors/private.ry:2:7-2:24
+error E011 ./errors/twice.ry:3:1-3:9
+error E003 ./errors/unknown.ry:2:7-2:29
+error E004 ./errors/unknown.ry:2:35-2:61
+error E003 ./errors/unknown.ry:2:62-2:70
+warning W003 ./shapes/circle.ry:3:1-3:7
+warning W003 ./shapes/circle.ry:3:1-3:7
+warning W003 ./shapes/circle.ry:3:1-3:7
+-- 8. rythme doc main.ry
+exit 0
+-- 9. rythme run errors/forgot.ry
+exit 1
+error E003 errors/forgot.ry:1:7
+-- 10. rythme run errors/private.ry
+exit 1
+error E003 errors/private.ry:2:7
+-- 11. rythme run errors/ping.ry
+exit 1
+error E017 errors/pong.ry:1:1
+-- 12. rythme run errors/missing.ry
+exit 1
+error E017 errors/missing.ry:1:5
+-- 13. rythme run errors/unknown.ry
+exit 1
+error E003 errors/unknown.ry:2:7
+error E004 errors/unknown.ry:2:35
+error E003 errors/unknown.ry:2:62
+-- 14. rythme run errors/twice.ry
+exit 1
+error E011 errors/twice.ry:3:1
+-- 15. rythme run errors/both.ry
+exit 1
+error E011 errors/both.ry:2:4
+-- 16. rythme run errors/broken-user.ry
+exit 1
+error E001 errors/broken.ry:1:5
+-- 17. rythme run errors/runtime-user.ry
+exit 1
+error E008 errors/geometry.ry:3:17
+-- 18. rythme run errors/folder.ry
+exit 1
+error E017 errors/folder.ry:1:5
+== scenarios/package-index
+-- 1. rythme install
+exit 0
+-- 2. rythme add mathlib
+exit 0
+-- 3. file rythme.toml
+text| name = "app"
+text| version = "0.1.0"
+text| index = "../index"
+text|
+text| [dependencies]
+text| mathlib = { version = "^1.0.0" }
+-- 4. file rythme.lock
+text| # The exact commit of each dependency from git, written by `rythme install`.
+text| # Keep this file with the project, so that everyone gets the same code.
+text|
+text| [[package]]
+text| name = "mathlib"
+text| version = "1.0.0"
+text| index = "../index"
+text| git = "<URL>/mathlib"
+text| tag = "v1.0.0"
+text| commit = "565758e1a4bc666de9c97aae8a9f4271ad985d3f"
+text| checksum = "sha256:d573372270f0002074aa0a8829704c29da1502cc15b4c690bdeb8fc78bb690a5"
+-- 5. out rythme run
+exit 0
+out| 3 1.0.0
+-- 6. rythme install
+exit 0
+-- 7. rythme search vectors
+exit 0
+-- 8. rythme info mathlib
+exit 0
+-- 9. rythme add mathlib@^2
+exit 1
+error E025
+-- 10. rythme add mathlab
+exit 1
+error E025
+-- 11. rythme add ../evil
+exit 1
+error E025
+-- 12. rythme update
+exit 0
+-- 13. file rythme.lock
+text| # The exact commit of each dependency from git, written by `rythme install`.
+text| # Keep this file with the project, so that everyone gets the same code.
+text|
+text| [[package]]
+text| name = "mathlib"
+text| version = "1.0.0"
+text| index = "../index"
+text| git = "<URL>/mathlib"
+text| tag = "v1.0.0"
+text| commit = "565758e1a4bc666de9c97aae8a9f4271ad985d3f"
+text| checksum = "sha256:d573372270f0002074aa0a8829704c29da1502cc15b4c690bdeb8fc78bb690a5"
+== scenarios/packages-folder
+-- 1. rythme install
+exit 0
+-- 2. file rythme.lock
+no such file
+-- 3. out rythme run
+exit 0
+out| tools 0.2.0 HI! 1 deep down
+-- 4. json rythme check --format json
+exit 1
+version 1 ok false
+error E017 src/wrong-file.ry:1:5-1:21
+error E017 src/wrong-package.ry:1:5-1:20
+-- 5. rythme test
+exit 0
+-- 6. rythme run src/wrong-file.ry
+exit 1
+error E017 src/wrong-file.ry:1:5
+-- 7. rythme run src/wrong-package.ry
+exit 1
+error E017 src/wrong-package.ry:1:5
+-- 8. rythme build
+exit 0
+-- 9. program app
+exit 0
+out| tools 0.2.0 HI! 1 deep down
+== scenarios/packages-git
+-- 1. rythme run
+exit 1
+error E025 src/main.ry:1:5
+error E025 src/main.ry:2:5
+error E025 src/main.ry:3:5
+-- 2. rythme install
+exit 0
+-- 3. file rythme.lock
+text| # The exact commit of each dependency from git, written by `rythme install`.
+text| # Keep this file with the project, so that everyone gets the same code.
+text|
+text| [[package]]
+text| name = "mathlib"
+text| git = "<DIR>/mathlib"
+text| tag = "v1.0.0"
+text| commit = "ea9c81c20a57119a551cd2f4e7bfa6d6df5d4eaf"
+text|
+text| [[package]]
+text| name = "tools"
+text| git = "<DIR>/tools"
+text| tag = "v0.2.0"
+text| commit = "ada763dae0a3eacf2d36f82585e258f7f5cdca19"
+-- 4. out rythme run
+exit 0
+out| {x: 4 y: 6} one from git
+-- 5. rythme install
+exit 0
+-- 6. file rythme.lock
+text| # The exact commit of each dependency from git, written by `rythme install`.
+text| # Keep this file with the project, so that everyone gets the same code.
+text|
+text| [[package]]
+text| name = "mathlib"
+text| git = "<DIR>/mathlib"
+text| tag = "v1.0.0"
+text| commit = "ea9c81c20a57119a551cd2f4e7bfa6d6df5d4eaf"
+text|
+text| [[package]]
+text| name = "tools"
+text| git = "<DIR>/tools"
+text| tag = "v0.2.0"
+text| commit = "ada763dae0a3eacf2d36f82585e258f7f5cdca19"
+-- 7. json rythme check --format json
+exit 0
+version 1 ok true
+-- 8. json rythme test --format json
+exit 0
+version 1 ok true
+pass tests/vectors_test.ry:2:1-2:11 add
+-- 9. rythme update
+exit 0
+-- 10. file rythme.lock
+text| # The exact commit of each dependency from git, written by `rythme install`.
+text| # Keep this file with the project, so that everyone gets the same code.
+text|
+text| [[package]]
+text| name = "mathlib"
+text| git = "<DIR>/mathlib"
+text| tag = "v1.0.0"
+text| commit = "ea9c81c20a57119a551cd2f4e7bfa6d6df5d4eaf"
+text|
+text| [[package]]
+text| name = "tools"
+text| git = "<DIR>/tools"
+text| tag = "v0.2.0"
+text| commit = "ada763dae0a3eacf2d36f82585e258f7f5cdca19"
+-- 11. rythme build
+exit 0
+-- 12. program app
+exit 0
+out| {x: 4 y: 6} one from git
+-- 13. rythme install
+exit 0
+-- 14. file rythme.lock
+text| # The exact commit of each dependency from git, written by `rythme install`.
+text| # Keep this file with the project, so that everyone gets the same code.
+text|
+text| [[package]]
+text| name = "mathlib"
+text| git = "<DIR>/mathlib"
+text| tag = "v1.0.0"
+text| commit = "ea9c81c20a57119a551cd2f4e7bfa6d6df5d4eaf"
+text|
+text| [[package]]
+text| name = "tools"
+text| git = "<DIR>/tools"
+text| asked = "ada763dae0"
+text| commit = "ada763dae0a3eacf2d36f82585e258f7f5cdca19"
+-- 15. out rythme run
+exit 0
+out| {x: 4 y: 6} one from git
+-- 16. rythme install
+exit 1
+error E025 rythme.toml:5:1
+-- 17. rythme install
+exit 1
+error E025 rythme.toml:5:1
+-- 18. rythme install
+exit 1
+error E025 rythme.toml:5:1
+== scenarios/project
+-- 1. rythme new hello
+exit 0
+-- 2. files hello
+file .gitignore
+file AGENTS.md
+file README.md
+file rythme.toml
+file src/greeting.ry
+file src/main.ry
+file tests/greeting_test.ry
+-- 3. rythme new hello
+exit 1
+error E025
+-- 4. rythme new My-App
+exit 2
+error E025
+-- 5. rythme new
+exit 2
+-- 6. rythme run
+exit 2
+-- 7. out rythme run
+exit 0
+out| Hello, World!
+-- 8. json rythme test --format json
+exit 0
+version 1 ok true
+pass tests/greeting_test.ry:4:1-4:13 hello
+-- 9. json rythme check --format json
+exit 0
+version 1 ok true
+-- 10. rythme fmt --check
+exit 0
+-- 11. rythme doc
+exit 0
+-- 12. rythme install
+exit 0
+-- 13. file rythme.lock
+no such file
+-- 14. rythme fix
+exit 0
+-- 15. out rythme run
+exit 0
+out| Hello, World!
+-- 16. rythme test
+exit 0
+-- 17. rythme build
+exit 0
+-- 18. program hello
+exit 0
+out| Hello, World!
+-- 19. out rythme run -- one two
+exit 0
+out| ["one" "two"] HI! AGAIN!
+-- 20. out rythme run one
+exit 1
+error E017
+-- 21. json rythme test --format json
+exit 1
+version 1 ok false
+pass src/parts/words.ry:3:1-3:14 in src
+pass src/parts/words.ry:3:1-3:14 in src
+fail tests/words_test.ry:2:1-2:13 shout: E015 tests/words_test.ry:2:16-2:48
+error E015 tests/words_test.ry:2:16-2:48
+-- 22. json rythme check --format json
+exit 1
+version 1 ok false
+error E003 tests/bad.ry:1:3-1:10
+-- 23. rythme fmt --check
+exit 1
+-- 24. rythme doc
+exit 0

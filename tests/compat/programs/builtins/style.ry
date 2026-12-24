@@ -1,0 +1,2 @@
+print(style("Game over" [:bold :red]))
+print(style("ok" :green) "all good" len(style("x" :blue)))

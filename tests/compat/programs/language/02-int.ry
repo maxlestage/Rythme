@@ -1,0 +1,11 @@
+big = 9223372036854775807
+print(big + 1 -big - 2 big * big big * -1 - 1)
+print(7 / 2 6 / 3 7 // 2 -7 // 2 7 // -2 7 % 3 -7 % 3 7 % -3 -7 % -3)
+print(2 ** 10 2 ** 100 2 ** -1 (-2) ** 3 -2 ** 2 2 ** 3 ** 2)
+print(7.5 // 2 -7.5 // 2 7.5 % 2 -7.5 % 2 2.0 ** 0.5 == sqrt(2))
+huge = 10 ** 40
+print(huge huge // 7 huge % 7 -huge // 7 -huge % 7 huge / 10 ** 39 huge == 1e40 huge > 1e39)
+print(gcd(huge 2 ** 50) lcm(10 ** 20 15) abs(-huge) is_even(huge) int("123456789012345678901234567890") + 1)
+print(type_of(huge - huge) 1 == 1.0 2 ** 63 == 9223372036854775808 2 ** 53 + 1 == 2.0 ** 53)
+fn factorial(n) = if n < 2 then 1 else n * factorial(n - 1)
+print(factorial(30) len(text(factorial(200))))

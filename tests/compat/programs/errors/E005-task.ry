@@ -1,0 +1,2 @@
+async fn slow(n) = n
+print(slow(1) + 1)

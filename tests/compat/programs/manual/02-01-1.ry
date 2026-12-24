@@ -1,0 +1,7 @@
+big = 9223372036854775807
+print(big + 1 big * big)
+fn factorial(n) = if n == 0 then 1 else n * factorial(n - 1)
+print(factorial(25) 2 ** 100)
+huge = 2 ** 64
+print(-huge // 3 huge / 3 -huge % 3)
+print(type_of(2 ** 64) 2 ** 64 - 2 ** 64 + 1)

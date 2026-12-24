@@ -1,0 +1,14 @@
+double = fn(x) = x * 2
+fn adder(n) = fn(x) = x + n           # the anonymous function keeps n
+add10 = adder(10)
+show = fn(x)
+  y = x * 2
+  "value: {y}"
+end
+print(double(4) add10(5) show(3))
+print([[1 2] [3 4]] |> map(fn([a b]) = a * b))
+fn countdown(n)
+  step = fn(k) = if k == 0 then "liftoff" else "{k} " + step(k - 1)
+  step(n)
+end
+print(countdown(3))

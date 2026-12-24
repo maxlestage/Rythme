@@ -1,0 +1,2 @@
+print([format_query({q: "café au lait" page: 2})])
+print([format_query({tag: ["a" "b"]})])

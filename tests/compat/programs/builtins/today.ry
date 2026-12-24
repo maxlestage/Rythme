@@ -1,0 +1,2 @@
+d = today()
+print(keys(d) is_date(d) d.year >= 2024)

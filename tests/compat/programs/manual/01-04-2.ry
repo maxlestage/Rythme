@@ -1,0 +1,10 @@
+fn adult?(person) = person.age >= 18
+ada = {name: "Ada" age: 36}
+print(adult?(ada) is_even(4) contains([1 2] 2) is_empty([]))
+print(ada |> adult?)
+print([1 2 3 4] |> filter(is_even))
+fn first_double(xs)
+  x = first(xs)?             # `first` is not followed by `(`: the operator
+  Some(x * 2)
+end
+print(first_double([5]) first_double([]))

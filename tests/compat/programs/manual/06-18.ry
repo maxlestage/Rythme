@@ -1,0 +1,3 @@
+word = "hello"
+print(charCodeAt(word[0]))
+print(map(word upper))

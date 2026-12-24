@@ -1,0 +1,3 @@
+fn rectangle_area(w h) = w * h
+fn _checked(x) = x
+fn stops(x) = x / 0

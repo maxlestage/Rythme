@@ -1,0 +1,8 @@
+print(double(21) Circle(1) later())
+fn double(x) = x * 2
+type Shape = Circle(radius)
+fn later() = is_even_n(10)
+fn is_even_n(0) = true
+fn is_even_n(n) = is_odd_n(n - 1)
+fn is_odd_n(0) = false
+fn is_odd_n(n) = is_even_n(n - 1)

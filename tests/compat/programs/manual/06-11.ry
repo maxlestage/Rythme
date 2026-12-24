@@ -1,0 +1,7 @@
+tokens = split("the cat and the dog and the bird")
+print(tally(tokens) most_common(tokens 2))
+print(reverse(sort([3 1 2])) sort_by_desc(tokens len) |> take(2) find_index(tokens fn(w) = len(w) > 3))
+print(combinations([1 2 3] 2) cartesian_product([1 2] ["a" "b"]))
+print(chunk_by([1 1 2 3 3] fn(x) = x) split_at([1 2 3 4] 1) rotate_by([1 2 3] 1) unzip([[1 "a"] [2 "b"]]))
+print(iterate(1 6 fn(x) = x * 2) unfold(10 fn(n) = if n == 0 then None else Some([n n // 2])))
+print(["1" "x" "3"] |> filter_map(fn(t) = if is_digit(t) then Some(int(t)) else None))

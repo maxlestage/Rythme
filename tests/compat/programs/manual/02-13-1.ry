@@ -1,0 +1,6 @@
+items = ["a" "b"]
+print("text" 42 2.0 items {name: "Ada" "full name": "Ada L."} None ())
+print(text(items) "{items}" text("plain"))
+size = debug(items) |> len
+print(size)
+print([print Some None fn(v) = v])

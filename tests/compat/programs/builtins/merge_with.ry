@@ -1,0 +1,1 @@
+print([merge_with({a: 1 b: 2} {b: 10 c: 3} fn(x y) = x + y)])

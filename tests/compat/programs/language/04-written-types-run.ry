@@ -1,0 +1,27 @@
+## A shape, with types.
+type Shape = Circle(radius: Float) | Rect(width: Float height: Float)
+## A tree of any values.
+type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))
+fn area(shape: Shape) -> Float = match shape
+  Circle(r) -> 3.0 * r * r
+  Rect(w h) -> w * h
+end
+fn first_of(xs: List(a)) -> a = xs[0]
+fn apply(f: fn(Int) -> Int x: Int) -> Int = f(x)
+fn person(p: {name: Text, age: Int}) -> Text = "{p.name} {p.age}"
+fn maybe(n: Int) -> Option(Int) if n > 0 = Some(n)
+fn maybe(_: Int) -> Option(Int) = None
+fn both(a:Int b: [Int]) -> Result(Int Text) = if contains(b a) then Ok(a) else Err("no")
+fn insert(t: Tree(Int) x: Int) -> Tree(Int) = match t
+  Leaf -> Node(Leaf x Leaf)
+  Node(l v r) if x < v -> Node(insert(l x) v r)
+  Node(l v r) -> Node(l v insert(r x))
+end
+total: Float = 0.5
+[a b]: List(Int) = [1 2]
+d: Dict(Text Int) = dict({a: 1})
+s: Set(Symbol) = set([:a])
+u: Unit = ()
+for n: Int in [1 2] do print(n)
+print(area(Circle(1.0)) first_of(["a"]) apply(fn(n: Int) -> Int = n + 1 1) person({name: "Ada" age: 36}))
+print(maybe(1) maybe(0) both(1 [1]) total a b d s u insert(insert(Leaf 2) 1).left.value)

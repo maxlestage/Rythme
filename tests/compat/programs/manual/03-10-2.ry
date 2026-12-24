@@ -1,0 +1,6 @@
+fn name(n) = match n
+  1 -> "one"
+  2 -> "two"
+end
+print(name(1))
+print(name(3))

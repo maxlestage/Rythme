@@ -1,0 +1,2 @@
+print([csv_format([["name" "note"] ["Ada" "a, b"]])])
+print([csv_format([{x: 1 y: 2}] ";")])

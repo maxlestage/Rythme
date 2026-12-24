@@ -1,0 +1,10 @@
+xs = [3 1 2]
+p = {name: "Ada" age: 36}
+fn area(w h) = w * h
+print(len(xs) area(2 3) p.name)
+print([[1 2] [3 4]] {..p age: 37})
+fn total([]) = 0
+fn total([x ..rest]) = x + total(rest)
+print(total(xs) map(xs fn(x) = x * 10))
+n = 10
+print("n:" n [n - 1] [n -1] [0 ..xs] max(3 -1))

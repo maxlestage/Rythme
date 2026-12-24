@@ -1,0 +1,13 @@
+type Light = Red | Orange | Green
+fn next(Red) = Green
+fn next(Green) = Orange
+fn label(l) = match l
+  Red -> "r"
+  Orange -> "o"
+end
+fn half(o) = match o
+  Some(n) -> n
+end
+fn size([]) = 0
+fn size([_]) = 1
+print(next(Red) label(Red) half(Some(1)) size([]))

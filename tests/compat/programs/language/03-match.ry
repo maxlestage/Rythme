@@ -1,0 +1,39 @@
+type Shape = Circle(radius) | Rect(width height) | Dot
+fn kind(value) = match value
+  0 -> "zero"
+  -1 | -2 -> "minus"
+  2.5 -> "two and a half"
+  1..9 -> "digit"
+  -9..-3 -> "negative digit"
+  0.1..0.9 -> "fraction"
+  "" -> "empty text"
+  "Mr " + name -> "Mister " + name
+  "#" + _ -> "hash"
+  "yes" | "no" -> "answer"
+  true | false -> "bool"
+  () -> "unit"
+  :ok -> "symbol"
+  [] -> "empty"
+  [x] -> "one: {x}"
+  [[a b] ..] -> "starts with a pair {a} {b}"
+  [first ..rest] if len(rest) > 3 -> "long from {first}"
+  [_ second ..] -> "second is {second}"
+  {type: t} -> "type field {t}"
+  {name age: 36} -> "{name} is 36"
+  {name address: {city}} -> "{name} in {city}"
+  {"full name": n} -> n
+  Circle(r) if r > 10 -> "big circle"
+  Circle(0 | 1) -> "tiny circle"
+  Circle(r) -> "circle {r}"
+  Rect(w h) if w == h -> "square"
+  Rect(_ _) | Dot -> "rect or dot"
+  Some(Some(v)) -> "twice {v}"
+  Some(_) | None -> "option"
+  Ok(v) -> "ok {v}"
+  Err(e) -> "err {e}"
+  _ -> "other"
+end
+samples = [0 0.0 -1 2.5 5 5.5 -4 0.5 100 "" "Mr X" "#tag" "yes" "text" true () :ok :no [] [7] [[1 2] 3] 1..6 [1 2] [1 2 3]
+  {type: 1} {name: "Ada" age: 36} {name: "Al" address: {city: "London"}} {"full name": "F"} {z: 1} {}
+  Circle(11) Circle(1) Circle(5) Rect(2 2) Rect(2 3) Dot Some(Some(4)) Some(1) None Ok(1) Err("x") dict() print]
+for v in samples do print(kind(v))

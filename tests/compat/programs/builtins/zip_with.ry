@@ -1,0 +1,1 @@
+print([zip_with([1 2] [10 20] fn(a b) = a + b)])

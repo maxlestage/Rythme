@@ -1,0 +1,34 @@
+## Reads a table of sales, writes a report, and reads it again.
+csv = "date,item,count,price
+2024-01-15,pen,10,1.5
+2024-01-20,book,2,12.25
+2024-02-01,pen,5,1.5
+2024-02-29,\"ink, black\",1,7
+2024-02-30,pen,1,1.5
+2024-03-05,book,x,12.25
+"
+
+fn sale(row)
+  date = parse_date(row.date)?
+  count_ = parse_int(row.count)?
+  price = parse_float(row.price)?
+  Ok({date item: row.item total: round(count_ * price 2)})
+end
+
+rows = unwrap(csv_records(csv))
+[good bad] = rows |> map(sale) |> partition(is_ok)
+sales = map(good unwrap)
+print("{len(rows)} rows, {len(sales)} sales, {len(bad)} refused")
+
+by_month = group_by(sales fn(s) = format_date(s.date "%Y-%m"))
+for [month list] in entries(by_month) do
+  print(month format(sum(list fn(s) = s.total) ".2f") list |> map(fn(s) = s.item) |> unique)
+end
+
+report = by_month |> map_values(fn(list) = sum(list fn(s) = s.total))
+unwrap(write_file("report.json" to_json(report 2)))
+print(unwrap(read_file("report.json")))
+again = unwrap(parse_json(unwrap(read_file("report.json"))))
+print(again == report type_of(again))
+best = max_by(sales fn(s) = s.total)
+print("best: {best.item} on {format_date(best.date "%d/%m/%Y")}, {day_of_week(best.date)}")

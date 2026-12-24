@@ -1,0 +1,2 @@
+print([inspect("hi")])
+print([inspect([1 "a"])])

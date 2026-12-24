@@ -1,0 +1,1 @@
+print([circle(50 50 20 "#ff8800").radius])

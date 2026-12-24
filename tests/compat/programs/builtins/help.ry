@@ -1,0 +1,5 @@
+help(map)
+help(print)
+## Twice the number.
+fn double(x) = x * 2
+help(double)

@@ -1,0 +1,6 @@
+fn step(x event) = match event
+  {key: :right} -> x + 10
+  _ -> x
+end
+fn draw(x) = [circle(x 100 20 :orange)]
+print([play({width: 400 height: 200 events: [{key: :right} :tick]} 50 step draw)])

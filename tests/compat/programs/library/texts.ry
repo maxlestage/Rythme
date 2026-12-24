@@ -1,0 +1,8 @@
+print(split("" ",") split("a,,b" ",") split("a b  c") split("abc" "") join([] "-") join([1 :a "b"] ""))
+print(trim("") upper("straße") lower("ÀÉ") capitalize("") reverse("été") slice("hello" 0 0) slice("hello" -3) slice("hello" 1 99))
+print(replace("aaa" "a" "b") replace_first("aaa" "a" "b") contains("" "") starts_with("a" "") occurrences("aaaa" "aa"))
+print(pad_left("abcd" 2) pad_left("é" 3 "*") pad_right("" 2 "-") center("ab" 5) repeat("ab" 0) chars("") lines("") lines("a\n") lines("a\r\nb"))
+print(is_digit("") is_letter("") is_space("") is_upper("") is_lower("É") is_digit("٣") char_code("🎵") char(9834) bytes("é"))
+print(index_of("banana" "an") last_index_of("banana" "an") index_of("a" "z") split_once("a=b=c" "=") remove_prefix("aab" "a") remove_suffix("a" "a"))
+print(words("") words("l'été, 3.5 km") edit_distance("" "abc") word_wrap("" 5) word_wrap("abcdefgh ij" 4) swap_case("aBc"))
+print(parse_int(" 42 ") is_err(parse_int("4 2")) is_err(parse_int("")) parse_float("1") is_err(parse_float("1,5")) parse_int("-0"))

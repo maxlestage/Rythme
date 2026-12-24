@@ -1,0 +1,6 @@
+ada = {name: "Ada" born: 1815}
+print({..ada born: 1816} {..ada city: "London"} {city: "Paris" born: 0 ..ada})
+name = "Grace"
+print({name born: 1906})
+xs = [1 2]
+print([0 ..xs 3] xs + [9] 1..5 5..1)

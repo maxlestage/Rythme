@@ -1,0 +1,115 @@
+# The same words as functions, called in the three ways.
+fn run(x) = x + 1
+fn ask(x) = x + 1
+fn http_request(x) = x + 1
+fn package(x) = x + 1
+fn module(x) = x + 1
+fn from(x) = x + 1
+fn trait(x) = x + 1
+fn impl(x) = x + 1
+fn interface(x) = x + 1
+fn enum(x) = x + 1
+fn struct(x) = x + 1
+fn mut(x) = x + 1
+fn where(x) = x + 1
+fn with(x) = x + 1
+fn extern(x) = x + 1
+fn native(x) = x + 1
+fn unsafe(x) = x + 1
+fn target(x) = x + 1
+fn permission(x) = x + 1
+fn permissions(x) = x + 1
+fn spawn(x) = x + 1
+fn select(x) = x + 1
+fn channel(x) = x + 1
+fn task(x) = x + 1
+fn yield(x) = x + 1
+fn panic(x) = x + 1
+fn defer(x) = x + 1
+fn resource(x) = x + 1
+fn using(x) = x + 1
+fn public(x) = x + 1
+fn private(x) = x + 1
+fn export(x) = x + 1
+fn macro(x) = x + 1
+fn is(x) = x + 1
+fn loop(x) = x + 1
+fn until(x) = x + 1
+fn case(x) = x + 1
+fn when(x) = x + 1
+fn default(x) = x + 1
+fn pass(x) = x + 1
+fn finally(x) = x + 1
+fn self(x) = x + 1
+fn this(x) = x + 1
+fn new(x) = x + 1
+fn delete(x) = x + 1
+fn static(x) = x + 1
+fn effect(x) = x + 1
+fn parallel(x) = x + 1
+fn actor(x) = x + 1
+fn stream(x) = x + 1
+fn send(x) = x + 1
+fn receive(x) = x + 1
+fn bench(x) = x + 1
+fn profile(x) = x + 1
+print(run(1) 1 |> ask 1.http_request package(trait(enum(1))))
+
+print(0
+  |> run
+  |> ask
+  |> http_request
+  |> package
+  |> module
+  |> from
+  |> trait
+  |> impl
+  |> interface
+  |> enum
+  |> struct
+  |> mut
+  |> where
+  |> with
+  |> extern
+  |> native
+  |> unsafe
+  |> target
+  |> permission
+  |> permissions
+  |> spawn
+  |> select
+  |> channel
+  |> task
+  |> yield
+  |> panic
+  |> defer
+  |> resource
+  |> using
+  |> public
+  |> private
+  |> export
+  |> macro
+  |> is
+  |> loop
+  |> until
+  |> case
+  |> when
+  |> default
+  |> pass
+  |> finally
+  |> self
+  |> this
+  |> new
+  |> delete
+  |> static
+  |> effect
+  |> parallel
+  |> actor
+  |> stream
+  |> send
+  |> receive
+  |> bench
+  |> profile
+)
+
+print([1 2] |> map(native) map([1 2] spawn))

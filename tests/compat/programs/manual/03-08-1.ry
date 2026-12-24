@@ -1,0 +1,9 @@
+type Shape = Circle(radius)
+xs = [10 20 30]
+ada = {name: "Ada" "full name": "Ada Lovelace"}
+print(xs[0] xs[-1] "été"[1] ada.name ada["full name"] Circle(2).radius)
+print("hello".upper() [3 1 2].sort() 10.max(20))
+calc = {twice: fn(x) = x * 2}
+print(calc.twice(21))                   # the function stored in the field
+print(get(xs 5))
+print(xs[5])

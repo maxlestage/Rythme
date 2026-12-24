@@ -1,0 +1,14 @@
+type Shape = Circle(radius)|Rect(width,height)
+fn area(s)=match s
+    Circle(r)->pi*r*r   # round
+    Rect(w,h)->w*h # flat
+  end
+prices=[12,5,30]
+total=prices|>filter(fn(p)=p>10)
+  |>sum
+
+
+xs = [1,
+  2
+]
+print( total ) ; print(area(Rect(2,3)))

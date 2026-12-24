@@ -1,0 +1,8 @@
+fn parity(n)
+  fn even(0) = true
+  fn even(k) = odd(k - 1)        # odd is written right after: even sees it
+  fn odd(0) = false
+  fn odd(k) = even(k - 1)
+  if even(n) then "even" else "odd"
+end
+print(parity(10) parity(7))

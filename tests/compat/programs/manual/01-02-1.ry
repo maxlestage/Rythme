@@ -1,0 +1,8 @@
+# An ordinary comment: from `#` to the end of the line.
+answer = 6 * 7  # a comment can follow code
+
+## Area of a rectangle.
+## A documentation comment can span several lines.
+fn area(width height) = width * height
+
+help(area)

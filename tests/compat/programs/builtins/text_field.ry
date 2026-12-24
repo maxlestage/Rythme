@@ -1,0 +1,2 @@
+type Msg = Edit(text) | Add
+print([text_field("milk" Edit Add).value])

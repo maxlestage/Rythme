@@ -1,0 +1,6 @@
+print(matches("abc" "a.c") matches("ABC" "(?i)abc") matches("a\nb" "a.b") matches("" "") matches("aaa" "a\{2,3\}") matches("ab" "a|b"))
+print(find_all("a1b22" "\\d+") find_all("" "a*") find_first("xyz" "a") split_by("a1b2c" "\\d") split_by("" ","))
+print(captures("key: value" "(\\w+):\\s*(\\w+)?") captures("a" "(a)|(b)") named_captures("2024-02" "(?<y>\\d+)-(?<m>\\d+)"))
+print(replace_all("John Smith" "(\\w+) (\\w+)" "$2 $1") replace_all("aaa" "a" fn(m) = upper(m)) replace_all("a.b" "\\." "$$"))
+print(find_all("the cat sat" "\\b\\wat\\b") find_all("aXbXc" "[^X]+") find_all("été naïve" "\\w+") matches("tab\t" ".*\\s"))
+print(find_all("aaa bbb" "(a+|b+)?") find_first("<a><b>" "<.+?>") find_first("<a><b>" "<.+>"))

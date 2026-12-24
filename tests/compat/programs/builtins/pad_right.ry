@@ -1,0 +1,1 @@
+print([pad_right("ab" 4 ".")])

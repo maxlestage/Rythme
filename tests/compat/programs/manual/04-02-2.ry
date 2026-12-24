@@ -1,0 +1,10 @@
+best = 0
+evens = 0
+for x in [3 8 5] do
+  if x > best then best = x
+  match x % 2
+    0 -> evens += 1
+    _ -> ()
+  end
+end
+print(best evens)

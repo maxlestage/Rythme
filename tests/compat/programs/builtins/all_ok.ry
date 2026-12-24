@@ -1,0 +1,2 @@
+print([all_ok([Ok(1) Ok(2)])])
+print(is_err(all_ok(map(["1" "x"] parse_int))))

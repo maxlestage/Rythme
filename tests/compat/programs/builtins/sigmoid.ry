@@ -1,0 +1,2 @@
+print([sigmoid(0)])
+print([sigmoid(2)])

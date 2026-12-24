@@ -1,0 +1,12 @@
+fn describe(n)
+  kind = if n % 2 == 0 then "even" else "odd"
+  "{n} is {kind}"                 # the last line gives the result
+end
+fn nothing()
+end
+area = do
+  width = 3
+  height = 4
+  width * height
+end
+print(do 1 + 1 end describe(7) nothing() area)

@@ -1,0 +1,2 @@
+use geometry
+print(geometry._checked(2))

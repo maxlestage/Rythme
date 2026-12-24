@@ -1,0 +1,2 @@
+use broken
+print(broken.x)

@@ -1,0 +1,2 @@
+print([char(65)])
+print([char(char_code("a") + 1)])

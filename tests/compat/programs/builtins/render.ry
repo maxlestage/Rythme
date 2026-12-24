@@ -1,0 +1,4 @@
+image = render(4 3 [rect(0 0 2 3 :red)])
+print([[image.width image.height len(image.pixels)]])
+print([pixel(image 0 0)])
+print([pixel(image 3 0)])

@@ -1,0 +1,2 @@
+print([replace_all("29/02/2024" "(\\d+)/(\\d+)/(\\d+)" "$3-$2-$1")])
+print([replace_all("a cat" "\\b\\w" upper)])

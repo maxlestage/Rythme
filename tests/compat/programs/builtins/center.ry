@@ -1,0 +1,2 @@
+print([center("hi" 6 "*")])
+print([center("abc" 6)])

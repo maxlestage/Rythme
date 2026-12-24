@@ -1,0 +1,622 @@
+== exercises/01-values.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 01-values.ry:12:1-12:26 seconds in an hour
+pass 01-values.ry:14:1-14:24 seconds in a day
+pass 01-values.ry:16:1-16:25 seconds in a week
+pass 01-values.ry:18:1-18:19 the summary
+-- fmt
+exit 0
+same
+== exercises/02-texts.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 02-texts.ry:18:1-18:13 greet
+pass 02-texts.ry:20:1-20:26 greet someone else
+pass 02-texts.ry:22:1-22:13 shout
+pass 02-texts.ry:27:1-27:16 initials
+pass 02-texts.ry:32:1-32:17 introduce
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # 02-texts.ry
+text|
+text| ## Functions
+text|
+text| ### greet
+text|
+text| ~~~rythme
+text| fn greet(name)
+text| ~~~
+text|
+text| A greeting for `name`.
+text|
+text| ### shout
+text|
+text| ~~~rythme
+text| fn shout(text)
+text| ~~~
+text|
+text| The text in uppercase, followed by "!".
+text|
+text| ### initials
+text|
+text| ~~~rythme
+text| fn initials(first last)
+text| ~~~
+text|
+text| The initials of a person, each followed by a dot.
+text|
+text| ### introduce
+text|
+text| ~~~rythme
+text| fn introduce(name age)
+text| ~~~
+text|
+text| A sentence that introduces a person.
+text|
+text| ## Tests
+text|
+text| - greet
+text| - greet someone else
+text| - shout
+text| - initials
+text| - introduce
+== exercises/03-arithmetic.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 03-arithmetic.ry:16:1-16:14 square
+pass 03-arithmetic.ry:22:1-22:15 average
+pass 03-arithmetic.ry:27:1-27:18 fahrenheit
+pass 03-arithmetic.ry:33:1-33:18 hypotenuse
+pass 03-arithmetic.ry:38:1-38:27 minutes and seconds
+-- fmt
+exit 0
+same
+== exercises/04-choosing.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 04-choosing.ry:23:1-23:16 absolute
+pass 04-choosing.ry:29:1-29:14 larger
+pass 04-choosing.ry:35:1-35:13 grade
+pass 04-choosing.ry:44:1-44:20 ticket price
+-- fmt
+exit 0
+same
+== exercises/05-logic.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 05-logic.ry:14:1-14:17 multiples
+pass 05-logic.ry:20:1-20:15 between
+pass 05-logic.ry:28:1-28:18 leap years
+pass 05-logic.ry:35:1-35:20 exclusive or
+-- fmt
+exit 0
+same
+== exercises/06-cases.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 06-cases.ry:18:1-18:14 plural
+pass 06-cases.ry:24:1-24:16 fizzbuzz
+pass 06-cases.ry:32:1-32:25 the first fifteen
+pass 06-cases.ry:34:1-34:16 day kind
+-- fmt
+exit 0
+same
+== exercises/07-recursion.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 07-recursion.ry:15:1-15:17 factorial
+pass 07-recursion.ry:22:1-22:14 sum to
+pass 07-recursion.ry:29:1-29:13 power
+-- fmt
+exit 0
+same
+== exercises/08-digits.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 08-digits.ry:15:1-15:19 digit count
+pass 08-digits.ry:22:1-22:17 digit sum
+pass 08-digits.ry:28:1-28:22 reverse number
+-- fmt
+exit 0
+same
+== exercises/09-accumulators.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 09-accumulators.ry:22:1-22:15 big sum
+pass 09-accumulators.ry:27:1-27:21 collatz steps
+pass 09-accumulators.ry:33:1-33:17 fibonacci
+-- fmt
+exit 0
+same
+== exercises/10-divisors.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 10-divisors.ry:17:1-17:11 gcd
+pass 10-divisors.ry:24:1-24:21 prime numbers
+pass 10-divisors.ry:31:1-31:18 next prime
+-- fmt
+exit 0
+same
+== exercises/11-list-patterns.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 11-list-patterns.ry:23:1-23:13 total
+pass 11-list-patterns.ry:29:1-29:15 largest
+pass 11-list-patterns.ry:35:1-35:17 has value
+pass 11-list-patterns.ry:42:1-42:16 last one
+-- fmt
+exit 0
+same
+== exercises/12-building-lists.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 12-building-lists.ry:20:1-20:17 countdown
+pass 12-building-lists.ry:25:1-25:20 repeat value
+pass 12-building-lists.ry:30:1-30:18 double all
+pass 12-building-lists.ry:35:1-35:16 reversed
+pass 12-building-lists.ry:41:1-41:41 the original list does not change
+-- fmt
+exit 0
+same
+== exercises/13-library.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 13-library.ry:16:1-16:15 squares
+pass 13-library.ry:21:1-21:13 evens
+pass 13-library.ry:23:1-23:24 sum of multiples
+pass 13-library.ry:28:1-28:12 mean
+pass 13-library.ry:33:1-33:22 smallest three
+-- fmt
+exit 0
+same
+== exercises/14-anonymous-functions.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 14-anonymous-functions.ry:16:1-16:16 with tax
+pass 14-anonymous-functions.ry:21:1-21:18 long words
+pass 14-anonymous-functions.ry:23:1-23:15 lengths
+pass 14-anonymous-functions.ry:25:1-25:20 all positive
+pass 14-anonymous-functions.ry:31:1-31:19 count above
+-- fmt
+exit 0
+same
+== exercises/15-functions-as-values.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 15-functions-as-values.ry:18:1-18:19 apply twice
+pass 15-functions-as-values.ry:23:1-23:15 compose
+pass 15-functions-as-values.ry:29:1-29:13 adder
+pass 15-functions-as-values.ry:35:1-35:14 my map
+pass 15-functions-as-values.ry:40:1-40:17 my filter
+-- fmt
+exit 0
+same
+== exercises/16-fold.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 16-fold.ry:14:1-14:15 product
+pass 16-fold.ry:19:1-19:20 longest word
+pass 16-fold.ry:25:1-25:17 to number
+pass 16-fold.ry:31:1-31:19 count where
+-- fmt
+exit 0
+same
+== exercises/17-pipelines.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 17-pipelines.ry:14:1-14:26 sum of odd squares
+pass 17-pipelines.ry:19:1-19:17 top three
+pass 17-pipelines.ry:24:1-24:19 shout words
+pass 17-pipelines.ry:26:1-26:19 initials of
+-- fmt
+exit 0
+same
+== exercises/18-text-processing.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 18-text-processing.ry:15:1-15:19 palindromes
+pass 18-text-processing.ry:21:1-21:14 vowels
+pass 18-text-processing.ry:27:1-27:18 title case
+-- fmt
+exit 0
+same
+== exercises/19-sorting.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 19-sorting.ry:21:1-21:14 insert
+pass 19-sorting.ry:27:1-27:22 insertion sort
+pass 19-sorting.ry:32:1-32:13 merge
+pass 19-sorting.ry:38:1-38:18 merge sort
+-- fmt
+exit 0
+same
+== exercises/20-records.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 20-records.ry:18:1-18:11 age
+pass 20-records.ry:20:1-20:13 label
+pass 20-records.ry:22:1-22:15 renamed
+pass 20-records.ry:27:1-27:13 moved
+pass 20-records.ry:32:1-32:16 distance
+-- fmt
+exit 0
+same
+== exercises/21-lists-of-records.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 21-lists-of-records.ry:24:1-24:14 passed
+pass 21-lists-of-records.ry:26:1-26:15 average
+pass 21-lists-of-records.ry:28:1-28:12 best
+pass 21-lists-of-records.ry:30:1-30:15 ranking
+pass 21-lists-of-records.ry:32:1-32:19 group sizes
+-- fmt
+exit 0
+same
+== exercises/22-own-types.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 22-own-types.ry:22:1-22:12 area
+pass 22-own-types.ry:28:1-28:17 perimeter
+pass 22-own-types.ry:34:1-34:12 name
+pass 22-own-types.ry:36:1-36:18 total area
+-- fmt
+exit 0
+same
+== exercises/23-match.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 23-match.ry:31:1-31:18 next light
+pass 23-match.ry:37:1-37:14 can go
+pass 23-match.ry:43:1-43:16 describe
+pass 23-match.ry:50:1-50:16 greeting
+-- fmt
+exit 0
+same
+== exercises/24-trees.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 24-trees.ry:31:1-31:12 size
+pass 24-trees.ry:36:1-36:13 total
+pass 24-trees.ry:38:1-38:13 depth
+pass 24-trees.ry:43:1-43:14 insert
+pass 24-trees.ry:48:1-48:15 to list
+pass 24-trees.ry:50:1-50:27 sorting with a tree
+-- fmt
+exit 0
+same
+== exercises/25-expressions.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 25-expressions.ry:38:1-38:16 evaluate
+pass 25-expressions.ry:44:1-44:12 show
+pass 25-expressions.ry:50:1-50:21 count numbers
+pass 25-expressions.ry:52:1-52:16 simplify
+-- fmt
+exit 0
+same
+== exercises/26-option.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 26-option.ry:25:1-25:19 safe divide
+pass 26-option.ry:30:1-30:16 find age
+pass 26-option.ry:35:1-35:22 age or unknown
+pass 26-option.ry:40:1-40:23 first long word
+pass 26-option.ry:45:1-45:19 add options
+-- fmt
+exit 0
+same
+== exercises/27-result.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 27-result.ry:26:1-26:22 checked divide
+pass 27-result.ry:31:1-31:17 parse age
+pass 27-result.ry:39:1-39:16 describe
+pass 27-result.ry:45:1-45:18 check code
+-- fmt
+exit 0
+same
+== exercises/28-question-mark.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 28-question-mark.ry:22:1-22:17 add texts
+pass 28-question-mark.ry:27:1-27:19 parse point
+pass 28-question-mark.ry:34:1-34:20 sum of texts
+pass 28-question-mark.ry:40:1-40:22 ratio of texts
+-- fmt
+exit 0
+same
+== exercises/29-word-counts.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 29-word-counts.ry:22:1-22:13 words
+pass 29-word-counts.ry:24:1-24:19 frequencies
+pass 29-word-counts.ry:29:1-29:21 most frequent
+pass 29-word-counts.ry:34:1-34:14 report
+-- fmt
+exit 0
+same
+== exercises/30-testing.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 30-testing.ry:16:1-16:13 clamp
+pass 30-testing.ry:22:1-22:41 median of an odd number of values
+pass 30-testing.ry:27:1-27:42 median of an even number of values
+pass 30-testing.ry:29:1-29:19 count words
+pass 30-testing.ry:35:1-35:31 clamp to a single value
+-- fmt
+exit 0
+same
+== exercises/31-vectors.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 31-vectors.ry:12:1-12:16 distance
+pass 31-vectors.ry:17:1-17:16 midpoint
+pass 31-vectors.ry:22:1-22:15 closest
+-- fmt
+exit 0
+same
+== exercises/32-statistics.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 32-statistics.ry:18:1-18:19 standardize
+pass 32-statistics.ry:22:1-22:16 outliers
+pass 32-statistics.ry:27:1-27:16 accuracy
+-- fmt
+exit 0
+same
+== exercises/33-neurons.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 33-neurons.ry:12:1-12:14 neuron
+pass 33-neurons.ry:17:1-17:34 a neuron that computes AND
+pass 33-neurons.ry:23:1-23:13 layer
+-- fmt
+exit 0
+same
+== exercises/34-gradient-descent.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 34-gradient-descent.ry:15:1-15:16 one step
+pass 34-gradient-descent.ry:20:1-20:26 down to the bottom
+pass 34-gradient-descent.ry:25:1-25:23 several numbers
+-- fmt
+exit 0
+same
+== exercises/35-nearest-neighbours.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 35-nearest-neighbours.ry:21:1-21:18 neighbours
+pass 35-nearest-neighbours.ry:26:1-26:16 majority
+pass 35-nearest-neighbours.ry:31:1-31:16 classify
+-- fmt
+exit 0
+same
+== exercises/36-minimax.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass 36-minimax.ry:12:1-12:13 moves
+pass 36-minimax.ry:18:1-18:16 who wins
+pass 36-minimax.ry:22:1-22:17 best move
+-- fmt
+exit 0
+same

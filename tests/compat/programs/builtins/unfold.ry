@@ -1,0 +1,1 @@
+print([unfold(1 fn(n) = if n > 100 then None else Some([n n * 3]))])

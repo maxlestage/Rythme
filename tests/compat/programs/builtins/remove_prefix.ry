@@ -1,0 +1,2 @@
+print([remove_prefix("Mr Smith" "Mr ")])
+print([remove_prefix("Smith" "Mr ")])

@@ -1,0 +1,2 @@
+print([last([7 8])])
+print([last([7 8 9] 2)])

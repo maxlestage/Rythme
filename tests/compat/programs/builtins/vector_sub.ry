@@ -1,0 +1,1 @@
+print([vector_sub([5 5] [1 2])])

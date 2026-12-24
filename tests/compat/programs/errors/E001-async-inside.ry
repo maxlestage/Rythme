@@ -1,0 +1,5 @@
+fn outer()
+  async fn inner() = 1
+  inner()
+end
+print(outer())

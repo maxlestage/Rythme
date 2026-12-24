@@ -1,0 +1,11 @@
+# What a program of programs/ needs to run, when it needs something.
+#   FILE args WORDS      the words given to args(), quotes keep the spaces
+#   FILE stdin TEXT      its standard input, \n for a new line
+#   FILE not run         it needs a window: only the other commands look at it
+examples/window/pong.ry not run
+examples/window/todo.ry not run
+language/07-arguments.ry args Ada "two words" --name=Ada -v -- --kept
+language/07-input.ry stdin Ada\n36\none\ntwo\n
+builtins/args.ry args Ada 36
+builtins/input.ry stdin 5\n41\nplain\nno new line
+builtins/input_lines.ry stdin one\n\ntwo

@@ -1,0 +1,4 @@
+print(save_png(render(20 10 [circle(10 5 4 :orange)]) "sun.png"))
+info = unwrap(file_info("sun.png"))
+print(info.is_folder info.size > 50)
+print(is_err(save_png(render(2 2 []) "no/such/folder.png")))

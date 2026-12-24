@@ -1,0 +1,3 @@
+async fn work() = 1
+work()
+print("end")

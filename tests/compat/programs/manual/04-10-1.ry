@@ -1,0 +1,14 @@
+## A shape, with the types of its fields.
+type Shape = Circle(radius: Float) | Rect(width: Float height: Float)
+
+fn area(shape: Shape) -> Float = match shape
+  Circle(r) -> pi * r * r
+  Rect(w h) -> w * h
+end
+
+fn first_of(xs: List(a)) -> a = xs[0]
+
+shapes: List(Shape) = [Circle(1.0) Rect(2.0 3.0)]
+total: Float = shapes |> map(area) |> sum
+print(round(total 2) first_of(["a" "b"]))
+print([1 2 3] |> map(fn(n: Int) = n * 10))

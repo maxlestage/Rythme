@@ -1,0 +1,3363 @@
+== builtins/abs.ry
+-- run
+exit 0
+out| [3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/acos.ry
+-- run
+exit 0
+out| [0.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/acosh.ry
+-- run
+exit 0
+out| [0.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/add_days.ry
+-- run
+exit 0
+out| [{year: 2024 month: 3 day: 1}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/add_months.ry
+-- run
+exit 0
+out| [{year: 2024 month: 2 day: 29}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/add_seconds.ry
+-- run
+exit 0
+out| [{year: 2025 month: 1 day: 1 hour: 0 minute: 0 second: 15}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/all.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/all_ok.ry
+-- run
+exit 0
+out| [Ok([1 2])]
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/and_then.ry
+-- run
+exit 0
+out| [Ok(42)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/any.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/app.ry
+-- run
+exit 0
+out| [Ok(1)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/append_file.ry
+-- run
+exit 0
+out| Ok(()) Ok(())
+out| Ok("done\nmore\n")
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/argmax.ry
+-- run
+exit 0
+out| [1]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/argmin.ry
+-- run
+exit 0
+out| [2]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/args.ry
+-- run
+exit 0
+out| ["Ada" "36"] 2
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/asin.ry
+-- run
+exit 0
+out| [1.5707963267948966]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/asinh.ry
+-- run
+exit 0
+out| [0.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/assert.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/assert_eq.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/atan.ry
+-- run
+exit 0
+out| [0.7853981633974483]
+out| [-0.7853981633974483]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/atanh.ry
+-- run
+exit 0
+out| [0.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/await.ry
+-- run
+exit 0
+out| [49]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/await_all.ry
+-- run
+exit 0
+out| [[1 4 9]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/base64_decode.ry
+-- run
+exit 0
+out| [Ok("Hi!")]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/base64_encode.ry
+-- run
+exit 0
+out| ["SGkh"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/binomial.ry
+-- run
+exit 0
+out| [10]
+out| [2598960]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/bools.ry
+-- run
+exit 0
+out| [{generator: "bools"}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/button.ry
+-- run
+exit 0
+out| [:save]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/bytes.ry
+-- run
+exit 0
+out| [[65 195 169]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/camel_case.ry
+-- run
+exit 0
+out| ["helloWorld"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/capitalize.ry
+-- run
+exit 0
+out| ["Élise"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/capitalize_words.ry
+-- run
+exit 0
+out| ["Ada Lovelace"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/captures.ry
+-- run
+exit 0
+out| [Some(["2024-02" "2024" "02"])]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/captures_all.ry
+-- run
+exit 0
+out| [[["a=1" "a" "1"] ["b=2" "b" "2"]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/cartesian_product.ry
+-- run
+exit 0
+out| [[[1 "a"] [1 "b"] [2 "a"] [2 "b"]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/cbrt.ry
+-- run
+exit 0
+out| [3.0]
+out| [-2.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/ceil.ry
+-- run
+exit 0
+out| [3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/center.ry
+-- run
+exit 0
+out| ["**hi**"]
+out| [" abc  "]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/char.ry
+-- run
+exit 0
+out| ["A"]
+out| ["b"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/char_code.ry
+-- run
+exit 0
+out| [65]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/chars.ry
+-- run
+exit 0
+out| [["a" "b" "c"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/check_all.ry
+-- run
+exit 0
+out| [()]
+out| [()]
+out| [()]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/checkbox.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/chunk_by.ry
+-- run
+exit 0
+out| [[[1 3] [2 4] [5]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/chunks.ry
+-- run
+exit 0
+out| [[[1 2] [3 4] [5]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/circle.ry
+-- run
+exit 0
+out| [20]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/clear_screen.ry
+-- run
+exit 0
+out| before
+out| Menu
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/column.ry
+-- run
+exit 0
+out| [:column]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/combinations.ry
+-- run
+exit 0
+out| [[[1 2] [1 3] [2 3]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/constrain.ry
+-- run
+exit 0
+out| [10]
+out| [0]
+out| [5]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/contains.ry
+-- run
+exit 0
+out| [true]
+out| [false]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/correlation.ry
+-- run
+exit 0
+out| [1.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/cos.ry
+-- run
+exit 0
+out| [1.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/cosh.ry
+-- run
+exit 0
+out| [1.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/count.ry
+-- run
+exit 0
+out| [2]
+out| [3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/covariance.ry
+-- run
+exit 0
+out| [1.3333333333333333]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/create_folder.ry
+-- run
+exit 0
+out| Ok(()) Ok(())
+out| Ok(["2024"]) true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/csv_format.ry
+-- run
+exit 0
+out| ["name,note\nAda,\"a, b\"\n"]
+out| ["x;y\n1;2\n"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/csv_parse.ry
+-- run
+exit 0
+out| [Ok([["name" "age"] ["Ada" "36"]])]
+out| [Ok([["a" "b"]])]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/csv_records.ry
+-- run
+exit 0
+out| [Ok([{name: "Ada" age: "36"}])]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/day_of_week.ry
+-- run
+exit 0
+out| [4]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/day_of_year.ry
+-- run
+exit 0
+out| [61]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/days_between.ry
+-- run
+exit 0
+out| [366]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/days_in_month.ry
+-- run
+exit 0
+out| [29]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/debug.ry
+-- run
+exit 0
+out| 3
+out| text
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/delete_file.ry
+-- run
+exit 0
+out| Ok(()) false true
+out| true true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/derivative.ry
+-- run
+exit 0
+out| [6.0]
+out| [1.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/dict.ry
+-- run
+exit 0
+out| [dict(1 => "a" 2 => "b")]
+out| [dict("x" => 1)]
+out| [Some("origin")]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/difference.ry
+-- run
+exit 0
+out| [set(1 3)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/dig.ry
+-- run
+exit 0
+out| [Some("en")]
+out| [None]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/digits.ry
+-- run
+exit 0
+out| [[1 2 3 4]]
+out| [[1 1 0]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/divmod.ry
+-- run
+exit 0
+out| [[3 2]]
+out| [[-4 1]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/dot.ry
+-- run
+exit 0
+out| [32.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/draw_screen.ry
+-- run
+exit 0
+out| Score: 3
+out|
+out|   ooo@
+out| drawn
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/drop.ry
+-- run
+exit 0
+out| [[3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/drop_while.ry
+-- run
+exit 0
+out| [[4 5]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/each.ry
+-- run
+exit 0
+out| 1
+out| 2
+out| 3
+out| a 1
+out| 1
+out| 2
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/edit_distance.ry
+-- run
+exit 0
+out| [3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/ends_with.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/entries.ry
+-- run
+exit 0
+out| [[["a" 1]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/enumerate.ry
+-- run
+exit 0
+out| [[[0 "a"] [1 "b"]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/env.ry
+-- run
+exit 0
+out| Some("en") None
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/equals_ignore_case.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/exit.ry
+-- run
+exit 3
+out| before
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/exp.ry
+-- run
+exit 0
+out| [1.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/expect.ry
+-- run
+exit 0
+out| [3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/fail.ry
+-- run
+exit 1
+out| before
+error E021 fail.ry:2:1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/file_exists.ry
+-- run
+exit 0
+out| true false true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/file_info.ry
+-- run
+exit 0
+out| Ok({is_folder: false size: 11})
+out| true true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/filter.ry
+-- run
+exit 0
+out| [[2 4]]
+out| [dict(2 => "b")]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/filter_map.ry
+-- run
+exit 0
+out| [[20 40]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/find.ry
+-- run
+exit 0
+out| [Some(4)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/find_all.ry
+-- run
+exit 0
+out| [["3" "12"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/find_first.ry
+-- run
+exit 0
+out| [Some("06")]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/find_index.ry
+-- run
+exit 0
+out| [Some(1)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/find_last.ry
+-- run
+exit 0
+out| [Some(5)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/find_last_index.ry
+-- run
+exit 0
+out| [Some(2)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/first.ry
+-- run
+exit 0
+out| [Some(7)]
+out| [[7 8]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/flat_map.ry
+-- run
+exit 0
+out| [[1 1 2 2]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/flatten.ry
+-- run
+exit 0
+out| [[1 2 3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/float.ry
+-- run
+exit 0
+out| [2.5]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/floats.ry
+-- run
+exit 0
+out| [{generator: "floats" min: 0.0 max: 1.0}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/floor.ry
+-- run
+exit 0
+out| [2]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/fold.ry
+-- run
+exit 0
+out| [6]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/format.ry
+-- run
+exit 0
+out| ["3.14"]
+out| ["    42"]
+out| ["007"]
+out| ["1,234,567.89"]
+out| ["25.6%"]
+out| ["0xff"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/format_date.ry
+-- run
+exit 0
+out| ["2024-02-29T09:05:00"]
+out| ["29/02/2024"]
+out| ["Thursday 29 February 2024"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/format_number.ry
+-- run
+exit 0
+out| ["1,234,567"]
+out| ["1,234.50"]
+out| ["-1 234,50"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/format_query.ry
+-- run
+exit 0
+out| ["q=caf%C3%A9%20au%20lait&page=2"]
+out| ["tag=a&tag=b"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/from_base.ry
+-- run
+exit 0
+out| [Ok(255)]
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/from_entries.ry
+-- run
+exit 0
+out| [{a: 1 b: 2}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/gcd.ry
+-- run
+exit 0
+out| [6]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/get.ry
+-- run
+exit 0
+out| [None]
+out| [Some(1)]
+out| [Some("one")]
+out| [0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/gradient.ry
+-- run
+exit 0
+out| [[4.0 3.0]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/group_by.ry
+-- run
+exit 0
+out| [{true: [1 3] false: [2]}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/help.ry
+-- run
+exit 0
+out| map(list f)
+out|   Applies the function f to each element and returns the list of the results. Also works on Option and Result, and on a set (giving the set of the results).
+out|   Example:
+out|     [1 2 3] |> map(fn(x) = x * 2)   # [2 4 6]
+out| print(value ...)
+out|   Shows values on the screen, separated by spaces, then always goes to the next line. To write a line piece by piece, build it in a text first, then print it.
+out|   Example:
+out|     print("Hello" 42)             # Hello 42
+out|     print(join([1 2 3] "-"))      # 1-2-3
+out|     print(repeat("*" 5))          # *****
+out| double(x)
+out|   Twice the number.
+out|   defined at help.ry:4:4
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+-- doc
+exit 0
+text| # help.ry
+text|
+text| ## Functions
+text|
+text| ### double
+text|
+text| ~~~rythme
+text| fn double(x)
+text| ~~~
+text|
+text| Twice the number.
+== builtins/hide_cursor.ry
+-- run
+exit 0
+out| Loading...
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/histogram.ry
+-- run
+exit 0
+out| [["1 – 2 │█████████████▎ 1" "2 – 3 │████████████████████████████████████████ 3"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/http_get.ry
+-- run
+exit 0
+out| true true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/http_post.ry
+-- run
+exit 0
+out| true true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/hypot.ry
+-- run
+exit 0
+out| [5.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/identity_matrix.ry
+-- run
+exit 0
+out| [[[1.0 0.0] [0.0 1.0]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/index_of.ry
+-- run
+exit 0
+out| [Some(1)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/input.ry
+-- run
+exit 0
+out| x = 5
+out| n = 42
+out| plain
+out| last? no new line
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/input_lines.ry
+-- run
+exit 0
+out| 3 ["one" "" "two"]
+out| Ok([])
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| match input_lines()
+text|   Ok(lines) -> print(len(lines) lines)
+text|   Err(e) -> print("Error: {e}")
+text| end
+text|
+text| print(input_lines())
+== builtins/insert_at.ry
+-- run
+exit 0
+out| [[1 9 2 3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/inspect.ry
+-- run
+exit 0
+out| ["\"hi\""]
+out| ["[1 \"a\"]"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/int.ry
+-- run
+exit 0
+out| [42]
+out| [3]
+out| [45]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/interleave.ry
+-- run
+exit 0
+out| [[1 "a" 2 "b" 3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/intersection.ry
+-- run
+exit 0
+out| [set(2 3)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/intersperse.ry
+-- run
+exit 0
+out| [[1 0 2 0 3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/ints.ry
+-- run
+exit 0
+out| [{generator: "ints" min: 1 max: 6}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/invert.ry
+-- run
+exit 0
+out| [dict(1 => "a" 2 => "b")]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_date.ry
+-- run
+exit 0
+out| [true]
+out| [false]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_digit.ry
+-- run
+exit 0
+out| [true]
+out| [false]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_disjoint.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_empty.ry
+-- run
+exit 0
+out| [true]
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_err.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_even.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_finite.ry
+-- run
+exit 0
+out| [true]
+out| [false]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_leap_year.ry
+-- run
+exit 0
+out| [true]
+out| [false]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_letter.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_lower.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_nan.ry
+-- run
+exit 0
+out| [true]
+out| [false]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_none.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_odd.ry
+-- run
+exit 0
+out| [false]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_ok.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_some.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_space.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_subset.ry
+-- run
+exit 0
+out| [true]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/is_upper.ry
+-- run
+exit 0
+out| [true]
+out| [false]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/iterate.ry
+-- run
+exit 0
+out| [[1 2 4 8 16]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/join.ry
+-- run
+exit 0
+out| ["a-b"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/join_path.ry
+-- run
+exit 0
+out| ["data/2024/notes.txt"]
+out| ["C:\\Users\\ada"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/kebab_case.ry
+-- run
+exit 0
+out| ["hello-world"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/keys.ry
+-- run
+exit 0
+out| [["a" "b"]]
+out| [[1 2]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/label.ry
+-- run
+exit 0
+out| ["Hello"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/last.ry
+-- run
+exit 0
+out| [Some(8)]
+out| [[8 9]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/last_index_of.ry
+-- run
+exit 0
+out| [Some(2)]
+out| [Some(3)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/lcm.ry
+-- run
+exit 0
+out| [12]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/len.ry
+-- run
+exit 0
+out| [3]
+out| [2]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/line.ry
+-- run
+exit 0
+out| [100]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/lines.ry
+-- run
+exit 0
+out| [["a" "b"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/linspace.ry
+-- run
+exit 0
+out| [[0.0 0.25 0.5 0.75 1.0]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/list_box.ry
+-- run
+exit 0
+out| [1]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/list_folder.ry
+-- run
+exit 0
+out| Ok(["cat.jpg" "dog.jpg" "old"]) true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/lists_of.ry
+-- run
+exit 0
+out| [{generator: "lists_of" of: {generator: "bools"} max_length: 3}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/log.ry
+-- run
+exit 0
+out| [2.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/lower.ry
+-- run
+exit 0
+out| ["abc"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/map.ry
+-- run
+exit 0
+out| [[2 4 6]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/map_err.ry
+-- run
+exit 0
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/map_keys.ry
+-- run
+exit 0
+out| [{A: 1 B: 2}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/map_values.ry
+-- run
+exit 0
+out| [{a: 10 b: 20}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/matches.ry
+-- run
+exit 0
+out| [true]
+out| [false]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/matmul.ry
+-- run
+exit 0
+out| [[[19.0 22.0] [43.0 50.0]]]
+out| [[3.0 7.0]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/max.ry
+-- run
+exit 0
+out| [3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/max_by.ry
+-- run
+exit 0
+out| ["Alan"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/merge_with.ry
+-- run
+exit 0
+out| [{a: 1 b: 12 c: 3}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/min.ry
+-- run
+exit 0
+out| [1]
+out| [4]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/min_by.ry
+-- run
+exit 0
+out| ["a"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/most_common.ry
+-- run
+exit 0
+out| [[["a" 3] ["b" 2]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/move_cursor.ry
+-- run
+exit 0
+out| Here
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/named_captures.ry
+-- run
+exit 0
+out| [Some({year: "2024" month: "02"})]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/norm.ry
+-- run
+exit 0
+out| [5.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/normalize.ry
+-- run
+exit 0
+out| [[0.0 0.5 1.0]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/now.ry
+-- run
+exit 0
+out| ["year" "month" "day" "hour" "minute" "second" "offset"] true true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/occurrences.ry
+-- run
+exit 0
+out| [3]
+out| [2]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/ok_or.ry
+-- run
+exit 0
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/one_of.ry
+-- run
+exit 0
+out| [{generator: "one_of" values: ["red" "green"]}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/ones.ry
+-- run
+exit 0
+out| [[[1.0 1.0 1.0] [1.0 1.0 1.0]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/options.ry
+-- run
+exit 0
+out| [Ok({args: ["notes.txt"] dry_run: true name: "Ada"})]
+out| [Ok({args: ["-v"] v: true})]
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/pad_left.ry
+-- run
+exit 0
+out| ["007"]
+out| ["   42"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/pad_right.ry
+-- run
+exit 0
+out| ["ab.."]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/parse_date.ry
+-- run
+exit 0
+out| [Ok({year: 2024 month: 2 day: 29})]
+out| true
+out| [Ok({year: 2024 month: 2 day: 29 hour: 14 minute: 30 second: 0})]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/parse_float.ry
+-- run
+exit 0
+out| [Ok(2.5)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/parse_int.ry
+-- run
+exit 0
+out| [Ok(42)]
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/parse_json.ry
+-- run
+exit 0
+out| [Ok([1 2.5 None])]
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/parse_query.ry
+-- run
+exit 0
+out| [dict("page" => "2" "q" => "café")]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/parse_url.ry
+-- run
+exit 0
+out| [Ok({scheme: "https" user: "" password: "" host: "example.com" port: Some(8080) path: "/docs" query: "page=2" fragment: "top"})]
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/partition.ry
+-- run
+exit 0
+out| [[[1 3] [2]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/percentile.ry
+-- run
+exit 0
+out| [2.0]
+out| [2.5]
+out| [4.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/permutations.ry
+-- run
+exit 0
+out| [[[1 2 3] [1 3 2] [2 1 3] [2 3 1] [3 1 2] [3 2 1]]]
+out| [[["a" "b"] ["a" "c"] ["b" "a"] ["b" "c"] ["c" "a"] ["c" "b"]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/pixel.ry
+-- run
+exit 0
+out| [Some("#0079f1")]
+out| [None]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/play.ry
+-- run
+exit 0
+out| [Ok(60)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn step(x event) = match event
+text|   {key: :right} -> x + 10
+text|   _ -> x
+text| end
+text|
+text| fn draw(x) = [circle(x 100 20 :orange)]
+text| print([play({width: 400 height: 200 events: [{key: :right} :tick]} 50 step draw)])
+== builtins/plot.ry
+-- run
+exit 0
+out| [13]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/polygon.ry
+-- run
+exit 0
+out| [3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/pow.ry
+-- run
+exit 0
+out| [1024]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/print.ry
+-- run
+exit 0
+out| Hello 42
+out| 1-2-3
+out| *****
+out|
+out| a	b [1 "x"] {a: 1.0} None ()
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/print_error.ry
+-- run
+exit 0
+out| one
+out| two
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/product.ry
+-- run
+exit 0
+out| [24]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/push.ry
+-- run
+exit 0
+out| [[1 2 3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/put.ry
+-- run
+exit 0
+out| [{a: 1 b: 2}]
+out| [dict(1 => "one")]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/random.ry
+-- run
+exit 0
+out| true Float true
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/random_choice_weighted.ry
+-- run
+exit 0
+out| ["b"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/random_normal.ry
+-- run
+exit 0
+out| Float
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/random_seed.ry
+-- run
+exit 0
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/read.ry
+-- run
+exit 0
+out| Ok("hello") true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/read_file.ry
+-- run
+exit 0
+out| true
+out| Ok("one\ntwo é\n")
+out| true true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/read_key.ry
+-- run
+exit 0
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/read_key_timeout.ry
+-- run
+exit 0
+out| Result
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/records_of.ry
+-- run
+exit 0
+out| [{generator: "records_of" fields: {x: {generator: "bools"}}}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/rect.ry
+-- run
+exit 0
+out| [{shape: :rect x: 10 y: 20 width: 100 height: 50 color: :blue fill: true thickness: 1}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/reject.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| reject([1 2 3 4] is_even)  # [1 3]
+== builtins/reject_keys.ry
+-- run
+exit 0
+out| [{name: "Ada"}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/relu.ry
+-- run
+exit 0
+out| [3.0]
+out| [0.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/remove.ry
+-- run
+exit 0
+out| [{b: 2}]
+out| [set(2)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/remove_at.ry
+-- run
+exit 0
+out| [[1 2]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/remove_prefix.ry
+-- run
+exit 0
+out| ["Smith"]
+out| ["Smith"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/remove_suffix.ry
+-- run
+exit 0
+out| ["photo"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/render.ry
+-- run
+exit 0
+out| [[4 3 12]]
+out| [Some("#e62937")]
+out| [Some("#ffffff")]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/repeat.ry
+-- run
+exit 0
+out| ["ababab"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/replace.ry
+-- run
+exit 0
+out| ["a+b+c"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/replace_all.ry
+-- run
+exit 0
+out| ["2024-02-29"]
+out| ["A Cat"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/replace_first.ry
+-- run
+exit 0
+out| ["a+b-c"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/reverse.ry
+-- run
+exit 0
+out| [[3 2 1]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/rotate_by.ry
+-- run
+exit 0
+out| [[4 1 2 3]]
+out| ["cdeab"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/round.ry
+-- run
+exit 0
+out| [3]
+out| [3.14]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/row.ry
+-- run
+exit 0
+out| [2]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sample.ry
+-- run
+exit 0
+out| 5 true
+out| 10 Text
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/save_png.ry
+-- run
+exit 0
+out| Ok(())
+out| false true
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/scan.ry
+-- run
+exit 0
+out| [[1 3 6]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/seconds_between.ry
+-- run
+exit 0
+out| [3600]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/select_keys.ry
+-- run
+exit 0
+out| [{name: "Ada" age: 36}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/serve.ry
+-- run
+exit 0
+out| Hello! 404 Function
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn answer(request) = match request.path
+text|   "/" -> "Hello!"
+text|   _ -> {status: 404 body: "Not found"}
+text| end
+text|
+text| print(answer({path: "/"}) answer({path: "/x"}).status type_of(serve))
+== builtins/set.ry
+-- run
+exit 0
+out| [set(1 2 3)]
+out| [set(1 5)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/set_at.ry
+-- run
+exit 0
+out| [[9 2 3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sha256.ry
+-- run
+exit 0
+out| ["ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/shape.ry
+-- run
+exit 0
+out| [[3]]
+out| [[2 3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/show_cursor.ry
+-- run
+exit 0
+out| shown
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/shuffle.ry
+-- run
+exit 0
+out| [1 2 3] []
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sigmoid.ry
+-- run
+exit 0
+out| [0.5]
+out| [0.8807970779778823]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sin.ry
+-- run
+exit 0
+out| [1.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sinh.ry
+-- run
+exit 0
+out| [0.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sleep.ry
+-- run
+exit 0
+out| Ready...
+out| Go! true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/slice.ry
+-- run
+exit 0
+out| ["el"]
+out| [[3 4]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/snake_case.ry
+-- run
+exit 0
+out| ["hello_world"]
+out| ["http_server"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/softmax.ry
+-- run
+exit 0
+out| [[0.5 0.5]]
+out| [[0.09003057317038046 0.24472847105479764 0.6652409557748218]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sort.ry
+-- run
+exit 0
+out| [[1 2 3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sort_by.ry
+-- run
+exit 0
+out| [["a" "ccc"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sort_by_desc.ry
+-- run
+exit 0
+out| [["ccc" "bb" "a"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/split.ry
+-- run
+exit 0
+out| [["a" "b" "c"]]
+out| [["hello" "world"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/split_at.ry
+-- run
+exit 0
+out| [["hel" "lo"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| split_at([1 2 3 4] -1)  # [[1 2 3] [4]]
+text| print([split_at("hello" 3)])
+== builtins/split_by.ry
+-- run
+exit 0
+out| [["a" "b" "c"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/split_once.ry
+-- run
+exit 0
+out| [Some(["name" "Ada=1"])]
+out| [None]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/split_path.ry
+-- run
+exit 0
+out| [["/" "home" "ada" "notes.txt"]]
+out| [["C:\\" "Users" "ada"]]
+out| [Some("cat.jpg")]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sqrt.ry
+-- run
+exit 0
+out| [4.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/starts_with.ry
+-- run
+exit 0
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| starts_with("hello" "he")  # true
+== builtins/stats.ry
+-- run
+exit 0
+out| [{count: 4 mean: 2.5 median: 2.5 std_dev: 1.118033988749895 min: 1.0 max: 4.0}]
+out| [2.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/step_by.ry
+-- run
+exit 0
+out| [[0 5 10]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/style.ry
+-- run
+exit 0
+out| Game over
+out| ok all good 1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/sum.ry
+-- run
+exit 0
+out| [6]
+out| [3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/swap_case.ry
+-- run
+exit 0
+out| ["hELLO"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/symmetric_difference.ry
+-- run
+exit 0
+out| [set(1 2 4)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/take.ry
+-- run
+exit 0
+out| [[1 2]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/take_while.ry
+-- run
+exit 0
+out| [[1 3]]
+out| ["42"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/tally.ry
+-- run
+exit 0
+out| [dict("a" => 2 "b" => 1)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/tan.ry
+-- run
+exit 0
+out| [0.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/tanh.ry
+-- run
+exit 0
+out| [0.0]
+out| [0.7615941559557649]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/terminal_size.ry
+-- run
+exit 0
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/text.ry
+-- run
+exit 0
+out| ["42!"]
+out| ["3.14"]
+out| ["5.00"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/text_at.ry
+-- run
+exit 0
+out| [24]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/text_field.ry
+-- run
+exit 0
+out| ["milk"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/texts.ry
+-- run
+exit 0
+out| [{generator: "texts" max_length: 5}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/time.ry
+-- run
+exit 0
+out| Float true true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/to_base.ry
+-- run
+exit 0
+out| ["ff"]
+out| ["1010"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/to_json.ry
+-- run
+exit 0
+out| ["[1.5, null, true]"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/today.ry
+-- run
+exit 0
+out| ["year" "month" "day"] true true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/train_test_split.ry
+-- run
+exit 0
+out| [4]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/transpose.ry
+-- run
+exit 0
+out| [[[1.0 4.0] [2.0 5.0] [3.0 6.0]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/trim.ry
+-- run
+exit 0
+out| ["hi"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/trim_end.ry
+-- run
+exit 0
+out| ["  hi"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/trim_start.ry
+-- run
+exit 0
+out| ["hi  "]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/type_of.ry
+-- run
+exit 0
+out| ["List"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/unfold.ry
+-- run
+exit 0
+out| [[1 3 9 27 81]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/union.ry
+-- run
+exit 0
+out| [set(1 2 3)]
+out| [dict("a" => 1 "b" => 20)]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/unique.ry
+-- run
+exit 0
+out| [[1 2]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/unique_by.ry
+-- run
+exit 0
+out| [["one" "three" "four"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/unwrap.ry
+-- run
+exit 0
+out| [3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/unwrap_or.ry
+-- run
+exit 0
+out| [0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/unwrap_or_else.ry
+-- run
+exit 0
+out| [0]
+out| [3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/unzip.ry
+-- run
+exit 0
+out| [[[1 2] ["a" "b"]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/update.ry
+-- run
+exit 0
+out| [{apples: 4}]
+out| [{apples: 3 pears: 1}]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/update_at.ry
+-- run
+exit 0
+out| [[1 20 3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/upper.ry
+-- run
+exit 0
+out| ["ABC"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/url_decode.ry
+-- run
+exit 0
+out| [Ok("café au lait")]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/url_encode.ry
+-- run
+exit 0
+out| ["a%20b%26c%3D%C3%A9"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/uuid.ry
+-- run
+exit 0
+out| 36 - 4 true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/values.ry
+-- run
+exit 0
+out| [[1 2]]
+out| [[1 3]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/variance.ry
+-- run
+exit 0
+out| [4.0]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/vector_add.ry
+-- run
+exit 0
+out| [[11.0 22.0]]
+out| [[[11.0 22.0] [33.0 44.0]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/vector_mul.ry
+-- run
+exit 0
+out| [[2.0 4.0 6.0]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/vector_scale.ry
+-- run
+exit 0
+out| [[0.5 1.0]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/vector_sub.ry
+-- run
+exit 0
+out| [[4.0 3.0]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/windows.ry
+-- run
+exit 0
+out| [[[1 2] [2 3] [3 4]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/word_wrap.ry
+-- run
+exit 0
+out| ["the quick\nbrown fox"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/words.ry
+-- run
+exit 0
+out| [["Hello" "world" "It's" "me"]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/write_file.ry
+-- run
+exit 0
+out| Ok(()) Ok("hello")
+out| Ok(()) Ok("again")
+out| true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/zeros.ry
+-- run
+exit 0
+out| [[0.0 0.0 0.0]]
+out| [[[0.0 0.0] [0.0 0.0]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/zip.ry
+-- run
+exit 0
+out| [[[1 "a"] [2 "b"]]]
+out| [[[1 "a" true] [2 "b" false]]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== builtins/zip_with.ry
+-- run
+exit 0
+out| [[11 22]]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same

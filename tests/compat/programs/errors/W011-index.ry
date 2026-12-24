@@ -1,0 +1,4 @@
+fn show(xs) = print(xs)
+fn twice(show) = show * 2
+fn one() = show [1]
+show([2])

@@ -1,0 +1,1610 @@
+== language/01-comments.ry
+-- run
+exit 0
+out| # not a comment 42 8 1
+out| a b
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| ## The description of the file: its first lines, before an empty line.
+text|
+text| # An ordinary comment.
+text| answer = 6 * 7  # after the code
+text| ## Doubles a number.
+text| ##
+text| ## - works on Int and Float
+text| # an ordinary comment does not detach the documentation
+text| fn double(x) = x * 2
+text|
+text| ## This one is detached by the empty line.
+text|
+text| fn plain(x) = x
+text| print("# not a comment" answer double(4) plain(1))  # end
+text|
+text| print("a"  ## not a documentation
+text|   "b")
+-- doc
+exit 0
+text| # 01-comments.ry
+text|
+text| The description of the file: its first lines, before an empty line.
+text|
+text| ## Functions
+text|
+text| ### double
+text|
+text| ~~~rythme
+text| fn double(x)
+text| ~~~
+text|
+text| Doubles a number.
+text|
+text| - works on Int and Float
+text|
+text| ### plain
+text|
+text| ~~~rythme
+text| fn plain(x)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### answer
+text|
+text| ~~~rythme
+text| answer = 6 * 7
+text| ~~~
+== language/01-lines.ry
+-- run
+exit 0
+out| 3 7 [20 40] 7 true OLLEH {x: 1 y: 2} big 1 2 3 [1 2 3]
+out| [4 6 9]
+out| indentation has no meaning
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| total = 1 +
+text|   2
+text|
+text| minus = 10 -
+text|   3
+text|
+text| result = [1 2 3 4]
+text|   |> filter(is_even)
+text|   # a comment between the steps
+text|
+text|   |> map(fn(x) = x * 10)
+text|
+text| sum_ = 1
+text|   + 2
+text|     * 3
+text|
+text| both = true
+text|   and false
+text|   or true
+text|
+text| text_ = "hello"
+text|   .upper
+text|   .reverse()
+text|
+text| point = {
+text|   x: 1
+text|
+text|   y: 2
+text| }
+text|
+text| kind = if total > 2
+text|   then "big"
+text|   else "small"
+text|
+text| a = 1
+text| b = 2
+text| c = 3
+text|
+text| span = 1
+text|   .. 3
+text|
+text| print(total minus result sum_ both text_ point kind a b c span)
+text|
+text| f = fn(x)
+text|   y = x + 1
+text|   y * 2
+text| end
+text|
+text| print([
+text|   f(1)
+text|   f(2)
+text|   (do
+text|     z = 3
+text|     z * z
+text|   end)
+text| ])
+text|
+text| print("indentation has no meaning")
+== language/01-names.ry
+-- run
+exit 0
+out| 0 2 Ada Japan Greek 1 2 another Oui
+out| 4
+out| a name
+out| 3
+out| true true true true ["ab"]
+out| Some(1) None
+out| 1 2 3 4 5 6 7 8 9 10 11 12 13
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| _draft = 0
+text| item2 = 2
+text| prénom = "Ada"
+text| 日本 = "Japan"
+text| αβγ = "Greek"
+text| snake_case_name = 1
+text| camelCase = 2
+text| unless = "a name"
+text| as = "another"
+text| in = 3
+text| async = 4
+text| type Réponse = Oui | Non
+text| print(_draft item2 prénom 日本 αβγ snake_case_name camelCase as Oui)
+text| print(async)
+text| print(unless)
+text| print(in)
+text| fn adult?(p) = p.age >= 18
+text| fn even_len?(t) = len(t) % 2 == 0
+text| ada = {name: "Ada" age: 36}
+text| print(adult?(ada) ada |> adult? ada.adult? "abcd".even_len? ["a" "ab"] |> filter(even_len?))
+text|
+text| fn head(xs)
+text|   first_one = first(xs)?
+text|   Some(first_one)
+text| end
+text|
+text| print(head([1]) head([]))
+text| r = {and: 1 do: 2 end: 3 if: 4 match: 5 type: 6 use: 7 break: 8 let: 9 class: 10 null: 11 Upper: 12 "a b": 13}
+text| print(r.and r.do r.end r.if r.match r.type r.use r.break r.let r.class r.null r.Upper r["a b"])
+== language/01-numbers.ry
+-- run
+exit 0
+out| 0 7 -7 1000000 255 65535 10 240
+out| 3.14 2.0 1000.0 0.0015 6.02e23 1000.5 inf -inf
+out| 9223372036854775807 9223372036854775808 -9223372036854775809 4722366482869645213695
+out| 5 2 -3
+out| 0.30000000000000004 100000.0 1000000000000000.0 1e16 1e21 0.0001 0.00001 1e-6 -0.0 123456789.125
+out| 5e-324 1.7976931348623157e308 0.1 0.3333333333333333
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== language/01-texts.ry
+-- run
+exit 0
+out| tab:	| quote: " | backslash: \ | braces: { and } }
+out| été 🎵 #{name} # #
+out| two
+out| lines and Ada
+out| Ada ADA 2 [1 "two"] {x: 1} nested deeper Ada
+out| Ada
+out|  0 true 3 13
+out| ["line one" "line two"]
+out| é é 2 5 ["e" "́"]
+out| ab12.51180591620717411303424
+out| 1a true :s None
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| name = "Ada"
+text| print("tab:\t| quote: \" | backslash: \\ | braces: \{ and } \}")
+text| print("\u{e9}t\u{e9} \u{1F3B5} \#{name} \# #")
+text|
+text| print("two
+text| lines and {name}")
+text|
+text| print("{name} {name.upper} {1 + 1} {[1 "two"]} {{x: 1}} {"nested {"deeper {name}"}"}")
+text|
+text| print("{
+text|   name
+text| }")
+text|
+text| print("" len("") "\n" == "
+text| " "a\0b".len "\r".char_code)
+text|
+text| print("line one\nline two" |> lines)
+text| print("été"[0] "été"[-1] len("🎵é") "👩‍👩‍👧".len chars("e\u{301}"))
+text| print("a" + "b" + 1 + 2.5 + 2 ** 70)
+text| print(1 + "a" "{true} {:s} {None}")
+== language/02-dict-set.ry
+-- run
+exit 0
+out| dict("a" => 3 "b" => 2) 3 2 ["a" "b"] [3 2] [["a" 3] ["b" 2]] None
+out| dict("a" => 3 "b" => 2 "c" => 4) dict("a" => 3 "b" => 2) dict("b" => 2 "c" => 4) true true
+out| dict("x" => 1) int origin
+out| dict("a" => 30 "b" => 20) dict("a" => 3) dict("b" => 2)
+out| a 3
+out| b 2
+out| set(1 2 3) 3 true set(0 1 2 3) set(1 2) set(1 2 3 9) set(1) set(2 3)
+out| set(() true 1 "a" :a [1] {a: 1} Some(1) dict() set())
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== language/02-equality-order.ry
+-- run
+exit 0
+out| true true true true true true false
+out| false true true true true true
+out| true true true true true true true true true true
+out| true true true true true true
+out| [-1 1.5 2 3] ["B" "a" "b" "É" "é"] [[1] [1 9] [2 1]] [A B(1) B(2) C(1 2)] [false true]
+out| [{n: 1} {n: 2}] [1 "1"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== language/02-float.ry
+-- run
+exit 0
+out| inf -inf nan false true true true false
+out| 3 -3 1200.0 1234.57 -3 -2 -3
+out| inf inf 0.25 0.125 7.0
+out| 0.7999999999999999 434.99999999999994 1004.9999999999999 3.0 1.1
+out| 1 1 true true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== language/02-int.ry
+-- run
+exit 0
+out| 9223372036854775808 -9223372036854775809 85070591730234615847396907784232501249 -9223372036854775808
+out| 3.5 2.0 3 -4 -4 1 2 -2 -1
+out| 1024 1267650600228229401496703205376 0.5 -8 -4 512
+out| 3.0 -4.0 1.5 0.5 true
+out| 10000000000000000000000000000000000000000 1428571428571428571428571428571428571428 4 -1428571428571428571428571428571428571429 3 10.0 false true
+out| 1099511627776 300000000000000000000 10000000000000000000000000000000000000000 true 123456789012345678901234567891
+out| Int true true false
+out| 265252859812191058636308480000000 375
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== language/02-shown-values.ry
+-- run
+exit 0
+out| text ["text" "q\"uote" "new\nline"] {t: "x" "two words": 1 type: 2} Some("x") Ok([]) Err({a: 1})
+out| A B("x") C(1 [2]) [A B(1)] {} [] () [()] :sym [:sym]
+out| dict(1 => [2] "k" => "v" :s => {a: 1}) set(1 "a" :b) dict() set()
+out| <fn named> <fn print> <constructor B> <fn> [<fn named>]
+out| ["a" 1.0] a :a None {a: "b"}
+out| "a" ["a"] 1.0 a ["a"]
+warning W009 02-shown-values.ry:6:7
+warning W009 02-shown-values.ry:6:13
+warning W009 02-shown-values.ry:6:19
+warning W009 02-shown-values.ry:6:21
+-- check
+exit 0
+version 1 ok true
+warning W009 02-shown-values.ry:6:7-6:12
+warning W009 02-shown-values.ry:6:13-6:18
+warning W009 02-shown-values.ry:6:19-6:20
+warning W009 02-shown-values.ry:6:21-6:30
+-- fmt
+exit 0
+text| type T = A | B(x) | C(x name)
+text| fn named(x) = x
+text| print("text" ["text" "q\"uote" "new\nline"] {t: "x" "two words": 1 type: 2} Some("x") Ok([]) Err({a: 1}))
+text| print(A B("x") C(1 [2]) [A B(1)] {} [] () [()] :sym [:sym])
+text| print(dict([["k" "v"] [1 [2]] [:s {a: 1}]]) set(["a" 1 :b]) dict() set())
+text| print(named print B fn(x) = x, [named])
+text| print("{["a" 1.0]} {"a"} {:a} {None} {{a: "b"}}")
+text| print(inspect("a") inspect(["a"]) inspect(1.0) text("a") text(["a"]))
+-- fix
+exit 0
+version 1 ok true
+warning W009 02-shown-values.ry:6:7-6:12
+warning W009 02-shown-values.ry:6:13-6:18
+warning W009 02-shown-values.ry:6:19-6:20
+warning W009 02-shown-values.ry:6:21-6:30
+same
+== language/02-symbols.ry
+-- run
+exit 0
+out| :pending 2 1 3 0 0 {status: :ok} {status: :pending} [:a :b] true
+out| {"a": "b"} :x :v Symbol
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| s = :pending
+text|
+text| fn f(x) = match x
+text|   :ok -> 1
+text|   :pending -> 2
+text|   :even? -> 3
+text|   _ -> 0
+text| end
+text|
+text| print(s f(s) f(:ok) f(:even?) f(:other) f("ok") {status: :ok} {status: s} [:a :b] :a < :b)
+text| print(to_json({a: :b}) text(:x) dict([[:k :v]])[:k] type_of(:a))
+== language/02-types.ry
+-- run
+exit 0
+out| Int
+out| Int
+out| Float
+out| Text
+out| Bool
+out| Unit
+out| Symbol
+out| List
+out| List
+out| Record
+out| Dict
+out| Set
+out| Option
+out| Option
+out| Result
+out| Result
+out| Shape
+out| Shape
+out| Function
+out| Function
+out| Function
+out| Function
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| type Shape = Circle(radius) | Square(side) | Dot
+text| fn double(x) = x * 2
+text|
+text| for v in [42 2 ** 70 3.5 "hi" true () :ok [1 2] 1..3 {a: 1} dict() set() Some(1) None Ok(1) Err("e") Circle(2) Dot double print Circle fn(x) = x] do
+text|   print(type_of(v))
+text| end
+== language/03-access.ry
+-- run
+exit 0
+out| 10 30 30 t Ada Ada L 2 v
+out| 1 2 n 3 e
+out| HELLO [1 2 3] 20 60 3 Some(10) 2
+out| 6.0 [30 20]
+out| 5 2 field
+out| Some(10) None Some("c") Some(1) Some(2)
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| type P = P(x y) | Q(name)
+text| xs = [10 20 30]
+text| r = {name: "Ada" "full name": "Ada L" f: fn(x) = x + 1 inner: {deep: [1 {k: "v"}]}}
+text| print(xs[0] xs[-1] xs[1 + 1] "été"[1] r.name r["full name"] r.f(1) r.inner.deep[1].k)
+text| print(P(1 2).x P(1 2).y Q("n").name Some(3).value Err("e").error)
+text| print("hello".upper() [3 1 2].sort() 10.max(20) xs.sum xs.len xs.first [[1] [2]].flatten.len)
+text|
+text| print(xs.map(fn(x) = x / 10).sum xs
+text|   .reverse
+text|   .first(2))
+text|
+text| print({len: 5}.len [1 2].len {sum: "field"}.sum)
+text| print(get(xs 0) get(xs 9) get("abc" -1) get({a: 1} "a") get(dict([[1 2]]) 1))
+== language/03-blocks.ry
+-- run
+exit 0
+out| 12 2 [3]
+out| ()
+out| () () 12
+out| 5
+out| 2
+warning W001 03-blocks.ry:12:3
+-- check
+exit 0
+version 1 ok true
+warning W001 03-blocks.ry:12:3-12:4
+-- fmt
+exit 0
+text| area = do
+text|   width = 3
+text|   height = 4
+text|   width * height
+text| end
+text|
+text| two = do
+text|   1 + 1
+text| end
+text|
+text| print(area two [do
+text|   1 + 2
+text| end])
+text|
+text| print(do
+text| end)
+text|
+text| fn empty()
+text| end
+text|
+text| fn ends_with_definition()
+text|   x = 1
+text| end
+text|
+text| fn local_functions(n)
+text|   fn twice(x) = x * 2
+text|   fn quad(x) = twice(twice(x))
+text|   quad(n)
+text| end
+text|
+text| print(empty() ends_with_definition() local_functions(3))
+text| x = 1
+text|
+text| do
+text|   x = 2
+text|   inner = 5
+text|   print(inner)
+text| end
+text|
+text| print(x)
+-- fix
+exit 0
+version 1 ok true
+warning W001 03-blocks.ry:12:3-12:4
+same
+== language/03-calls-pipes.ry
+-- run
+exit 0
+out| 3 3 3 3 10
+out| 13 6 4 Some(3) 300 2
+out| 5 2 Ok(5) true
+out| A+B
+out| 42 8 42
+out| 3 15
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn add(a b) = a + b
+text|
+text| fn total(a b)
+text|   x = a |> parse_int?
+text|   Ok(x + b)
+text| end
+text|
+text| tools = {double: fn(x) = x * 2 nested: {inc: fn(x) = x + 1}}
+text|
+text| print(add(1 2) add(1 2) add(1 2) add(
+text|   1
+text|   2
+text| ) add(add(1 2) add(3 4)))
+text|
+text| print(3 |> add(10) 3 |> tools.double 3 |> tools.nested.inc 3 |> Some 3 |> (fn(x) = x * 100) 3 |> fn(x) = x - 1)
+text| print([4 5] |> reverse[0] {a: 1} |> put("b" 2).b total("2" 3) is_err(total("two" 3)))
+text| print("a,b" |> split(",") |> map(upper) |> join("+"))
+text| print(tools.double(21) tools["double"](4) (fn(a b) = a * b)(6 7))
+text| make = fn(n) = fn(x) = x + n
+text| print(make(1)(2) [make(10)][0](5))
+== language/03-for.ry
+-- run
+exit 0
+out| item 3
+out| item 1
+out| item 2
+out| 0: Ada
+out| 1: Alan
+out| 1
+out| 2
+out| a 1
+out| b 2
+out| 1
+out| 2
+out| 1 1
+out| 1 2
+out| 1 3
+out| 2 2
+out| 2 3
+out| 3 3
+out| 20 [[1 1] [2 2] [3 3]]
+out| 1
+out| Unit
+out| [1 2 10 20]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| for x in [3 1 2] do
+text|   print("item {x}")
+text| end
+text|
+text| for x in [] do print("never")
+text| for [i name] in enumerate(["Ada" "Alan"]) do print("{i}: {name}")
+text| for {n} in [{n: 1} {n: 2}] do print(n)
+text| for k v in dict([["b" 2] ["a" 1]]) do print(k v)
+text| for x in set([2 1]) do print(x)
+text| for i in 1..3 do for j in i..3 do print(i j)
+text| total = 0
+text| seen = []
+text|
+text| for row in 1..3 do
+text|   for col in 1..3 do
+text|     if row == col then
+text|       total += row * col
+text|       seen = push(seen [row col])
+text|     end
+text|   end
+text|   local = row
+text|   total += local
+text| end
+text|
+text| print(total seen)
+text| print(type_of(for x in [1] do print(x)))
+text| xs = [1 2]
+text| for x in xs do xs = push(xs x * 10)
+text| print(xs)
+== language/03-functions-values.ry
+-- run
+exit 0
+out| 8 value: 4 7
+out| [2 12]
+out| [1 2]
+out| 17
+out| 3628800
+out| [1 2]
+out| [10 20 30]
+out| [1.0 2.0 3.0] [Some(1) Some(2)] ["A"]
+out| 2 3
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| double = fn(x) = x * 2
+text| compose = fn(f g) = fn(x) = g(f(x))
+text|
+text| show = fn(x)
+text|   y = double(x)
+text|   "value: {y}"
+text| end
+text|
+text| print(double(4) compose(double show)(1) (fn() = 7)())
+text| print([[1 2] [3 4]] |> map(fn([a b]) = a * b))
+text| print([{n: 1} {n: 2}] |> map(fn({n ..}) = n))
+text|
+text| print([1 2 3] |> map(fn(x)
+text|   y = x * x
+text|   y + 1
+text| end) |> sum)
+text|
+text| fact = fn(n) = if n < 2 then 1 else n * fact(n - 1)
+text| print(fact(10))
+text|
+text| fn counter()
+text|   n = 1
+text|   f = fn() = n
+text|   n = 2
+text|   [f() n]
+text| end
+text|
+text| print(counter())
+text| fs = 1..3 |> map(fn(i) = fn() = i * 10)
+text| print(fs |> map(fn(f) = f()))
+text| print([1 4 9] |> map(sqrt) map([1 2] Some) ["a"] |> map(upper))
+text| fn apply(f x) = f(x)
+text| print(apply(fn(x) = x + 1 1) apply(len "abc"))
+== language/03-if.ry
+-- run
+exit 0
+out| neg zero pos
+out| big! medium small
+out| low
+out| not high
+out| three
+out| not
+out| 13 ()
+out| without
+out| only an effect
+out| () ()
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn sign(n) = if n < 0 then "neg" else if n == 0 then "zero" else "pos"
+text| print(sign(-1) sign(0) sign(1))
+text|
+text| fn describe(n)
+text|   if n > 100 then
+text|     big = "big"
+text|     big + "!"
+text|   else if n > 10 then
+text|     "medium"
+text|   else
+text|     "small"
+text|   end
+text| end
+text|
+text| print(describe(500) describe(50) describe(5))
+text| stock = 3
+text| if stock < 5 then print("low")
+text| if stock > 5 then print("high") else print("not high")
+text|
+text| if stock == 3 then
+text|   print("three")
+text| end
+text|
+text| if not stock > 5 then print("not") else print("yes")
+text| best = 0
+text| if stock > best then best = stock
+text| if stock > 10 then best = 1 else best += 10
+text| print(best if true then () else 1)
+text|
+text| old = if stock > 1
+text|   then "without"
+text|   else "end"
+text|
+text| print(old)
+text| fn nothing(n) = if n > 0 then print("only an effect")
+text| print(nothing(0) nothing(1))
+== language/03-lists-records.ry
+-- run
+exit 0
+out| [] [1] [1 2 3] [1 2 3] [0 1 2 9] [1 2 1 2] [1 2 3] [1 [2 [3]]] [1 2 3 4 5] [] [-2 -1 0 1 2] [1 "a" None]
+out| {name: "Grace" born: 1906} {name: "Ada" born: 1816} {name: "Ada" born: 1815 city: "London"} {born: 1815 name: "Ada"} {name: "B" born: 1815 a: 1} {}
+out| {"full name": 1 type: 2 Big: 3} {a: 1 b: 2} 2
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| xs = [1 2]
+text| print([] [1] [1 2 3] [1 2 3] [0 ..xs 9] [..xs ..xs] xs + [3] [1 [2 [3]]] 1..5 5..1 -2..2 [1 "a" None])
+text| ada = {name: "Ada" born: 1815}
+text| name = "Grace"
+text| print({name born: 1906} {..ada born: 1816} {..ada city: "London"} {born: 0 ..ada} {..ada ..{a: 1 name: "B"}} {})
+text| print({"full name": 1 type: 2 Big: 3} {a: 1 b: 2} {f: fn(x) = x + 1}.f(1))
+== language/03-match-forms.ry
+-- run
+exit 0
+out| 4 on the next line after ; big and even nested four nested other
+out| 32
+out| ba
+warning W003 03-match-forms.ry:17:1
+-- check
+exit 0
+version 1 ok true
+warning W003 03-match-forms.ry:17:1-17:6
+-- fmt
+exit 0
+text| fn f(x) = match x
+text|   1 -> do
+text|     y = x + 1
+text|     y * 2
+text|   end
+text|   2 ->
+text|     "on the next line"
+text|   n if n > 100 and is_even(n) -> "big and even"
+text|   3 -> "after ;"
+text|
+text|   # a comment
+text|   _ -> match [x x]
+text|     [a b] if a + b == 8 -> "nested four"
+text|     _ -> "nested other"
+text|   end
+text| end
+text|
+text| print(f(1) f(2) f(3) f(102) f(4) f(5))
+text| count = 0
+text|
+text| for x in 1..5 do
+text|   match x % 2
+text|     0 -> count += 1
+text|     _ -> count = count + 10
+text|   end
+text| end
+text|
+text| print(count)
+text|
+text| result = match "a,b" |> split(",")
+text|   [a b] -> b + a
+text|   _ -> "?"
+text| end
+text|
+text| print(result)
+-- fix
+exit 0
+version 1 ok true
+warning W003 03-match-forms.ry:17:1-17:6
+same
+== language/03-match.ry
+-- run
+exit 0
+out| zero
+out| zero
+out| minus
+out| two and a half
+out| digit
+out| digit
+out| negative digit
+out| fraction
+out| other
+out| empty text
+out| Mister X
+out| hash
+out| answer
+out| other
+out| bool
+out| unit
+out| symbol
+out| other
+out| empty
+out| one: 7
+out| starts with a pair 1 2
+out| long from 1
+out| second is 2
+out| second is 2
+out| type field 1
+out| Ada is 36
+out| Al in London
+out| F
+out| other
+out| other
+out| big circle
+out| tiny circle
+out| circle 5
+out| square
+out| rect or dot
+out| rect or dot
+out| twice 4
+out| option
+out| option
+out| ok 1
+out| err x
+out| other
+out| other
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| type Shape = Circle(radius) | Rect(width height) | Dot
+text|
+text| fn kind(value) = match value
+text|   0 -> "zero"
+text|   -1 | -2 -> "minus"
+text|   2.5 -> "two and a half"
+text|   1..9 -> "digit"
+text|   -9..-3 -> "negative digit"
+text|   0.1..0.9 -> "fraction"
+text|   "" -> "empty text"
+text|   "Mr " + name -> "Mister " + name
+text|   "#" + _ -> "hash"
+text|   "yes" | "no" -> "answer"
+text|   true | false -> "bool"
+text|   () -> "unit"
+text|   :ok -> "symbol"
+text|   [] -> "empty"
+text|   [x] -> "one: {x}"
+text|   [[a b] ..] -> "starts with a pair {a} {b}"
+text|   [first ..rest] if len(rest) > 3 -> "long from {first}"
+text|   [_ second ..] -> "second is {second}"
+text|   {type: t} -> "type field {t}"
+text|   {name age: 36} -> "{name} is 36"
+text|   {name address: {city}} -> "{name} in {city}"
+text|   {"full name": n} -> n
+text|   Circle(r) if r > 10 -> "big circle"
+text|   Circle(0 | 1) -> "tiny circle"
+text|   Circle(r) -> "circle {r}"
+text|   Rect(w h) if w == h -> "square"
+text|   Rect(_ _) | Dot -> "rect or dot"
+text|   Some(Some(v)) -> "twice {v}"
+text|   Some(_) | None -> "option"
+text|   Ok(v) -> "ok {v}"
+text|   Err(e) -> "err {e}"
+text|   _ -> "other"
+text| end
+text|
+text| samples = [0 0.0 -1 2.5 5 5.5 -4 0.5 100 "" "Mr X" "#tag" "yes" "text" true () :ok :no [] [7] [[1 2] 3] 1..6 [1 2] [1 2 3]
+text|   {type: 1} {name: "Ada" age: 36} {name: "Al" address: {city: "London"}} {"full name": "F"} {z: 1} {}
+text|   Circle(11) Circle(1) Circle(5) Rect(2 2) Rect(2 3) Dot Some(Some(4)) Some(1) None Ok(1) Err("x") dict() print]
+text|
+text| for v in samples do print(kind(v))
+== language/03-precedence.ry
+-- run
+exit 0
+out| 14 20 18 -9 9 0.5 3 2.0
+out| true true true true true
+out| [1 2 3 4 5] true 6 true
+out| 6 2 6 -3
+out| 5 -1 4 -5 4
+out| [5 -1] [4] [1 -2] [4] [5 1] [-5]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| print(2 + 3 * 4 (2 + 3) * 4 2 * 3 ** 2 -3 ** 2 (-3) ** 2 2 ** -1 10 - 4 - 3 100 / 10 / 5)
+text| print(1 + 2 == 3 and 4 > 3 not 1 == 2 true or false and false not true or true 1..3 == [1 2 3])
+text| print(1..2 + 3 [1 2] |> len == 2 (3 |> max(5)) + 1 "a" + "b" == "ab")
+text| print(7 % 4 * 2 2 * 7 % 4 7 // 2 * 2 -7 // 2 - -1)
+text| x = 5
+text| print(x -1 x - 1 -x x - 1)
+text| print([x -1] [x - 1] [1 -2] [x - 1] [(x) (1)] [-x])
+== language/03-return.ry
+-- run
+exit 0
+out| after
+out| 1 -1 negative zero huge positive () () one more ["in" "out" "end"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn index_of_first_negative(xs)
+text|   for [i x] in enumerate(xs) do
+text|     if x < 0 then return i
+text|   end
+text|   -1
+text| end
+text|
+text| fn kind(n)
+text|   if n < 0 then return "negative"
+text|   match n
+text|     0 -> return "zero"
+text|     _ -> ()
+text|   end
+text|   while n > 100 do return "huge"
+text|   "positive"
+text| end
+text|
+text| fn alone(n)
+text|   if n > 0 then return
+text|   print("after")
+text| end
+text|
+text| f = fn(x)
+text|   if x == 1 then return "one"
+text|   "more"
+text| end
+text|
+text| fn outer()
+text|   inner = map([1 2] fn(x)
+text|     if x == 1 then return "in"
+text|     "out"
+text|   end)
+text|   push(inner "end")
+text| end
+text|
+text| print(index_of_first_negative([3 -1 -2]) index_of_first_negative([]) kind(-1) kind(0) kind(500) kind(5) alone(1) alone(0) f(1) f(2) outer())
+== language/03-short-circuit.ry
+-- run
+exit 0
+out| false
+out| true
+out| computed c
+out| computed d
+out| true
+out| computed e
+out| true
+out| computed f
+out| computed g
+out| 1
+out| computed 1st
+out| computed 2nd
+out| computed 3rd
+out| computed 4th
+out| computed 5th
+out| computed 6th
+out| [1 2] {a: 3 b: 4} 11
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn say(t v)
+text|   print("computed {t}")
+text|   v
+text| end
+text|
+text| print(false and say("a" true))
+text| print(true or say("b" true))
+text| print(true and say("c" false) or say("d" true))
+text| print(not say("e" false))
+text| print(if say("f" true) then say("g" 1) else say("h" 2))
+text| print([say("1st" 1) say("2nd" 2)] {a: say("3rd" 3) b: say("4th" 4)} say("5th" 5) + say("6th" 6))
+== language/03-spaces.ry
+-- run
+exit 0
+out| [1 -2] [5 -1] [4] [1 1 2 3] [5 1 2 3 1] [1 -2] [5 1] [[1 2 3] [0]]
+out| [1 [1 2 3] [0]] [3 3] {a: 1 b: -1} [1 5 [4]] [true true] ["a" "b"]
+out| [1 5 -4] [1 2] [1 3] [[1 2 3]]
+out| [1 2 3 4 [5 6] 7]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn f(a b) = [a b]
+text| fn g(xs) = len(xs)
+text| x = 5
+text| xs = [1 2 3]
+text| print([1 -2] [x -1] [x - 1] [1 ..xs] [x ..xs 1] f(1 -2) f(x (1)) f(xs [0]))
+text| print([xs[0] xs [0]] [g(xs) (g)(xs)] {a: 1 b: -1} [1 (2 + 3) [4]] [true not false] ["a" "b"])
+text| print([1 2 + 3 -4] f(1 2) [if x > 1 then 1 else 2 3] [(1)..(3)])
+text| type P = P(a b)
+text| fn h({a b} [c d ..rest] P(e _)) = [a b c d rest e]
+text| print(h({a: 1 b: 2} [3 4 5 6] P(7 8)))
+== language/03-while.ry
+-- run
+exit 0
+out| 111
+out| 1024
+out| 225
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| n = 27
+text| steps = 0
+text|
+text| while n != 1 do
+text|   n = if n % 2 == 0 then n // 2 else 3 * n + 1
+text|   steps += 1
+text| end
+text|
+text| print(steps)
+text| power = 1
+text| while power < 1000 do power *= 2
+text| print(power)
+text| while false do print("never")
+text|
+text| fn first_square_over(limit)
+text|   i = 0
+text|   while true do
+text|     i += 1
+text|     if i * i > limit then return i * i
+text|   end
+text| end
+text|
+text| print(first_square_over(200))
+== language/04-bindings.ry
+-- run
+exit 0
+out| effect
+out| 1 2 Ada 1815 1 [2 3 4] x London 5 1 2 1 2 3 on the next line
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| type P = P(x y)
+text| [a b] = [1 2]
+text| {name born: year} = {name: "Ada" born: 1815 city: "London"}
+text| [head ..tail] = 1..4
+text| [top ..] = ["x" "y"]
+text| {city ..} = {name: "Ada" city: "London"}
+text| Some(v) = Some(5)
+text| P(px [py ..]) = P(1 [2 3])
+text| _ = print("effect")
+text| [[c d] {e}] = [[1 2] {e: 3}]
+text| Ok(1 | 2) = Ok(1)
+text|
+text| long =
+text|   "on the next line"
+text|
+text| print(a b name year head tail top city v px py c d e long)
+== language/04-functions.ry
+-- run
+exit 0
+out| 610 negative zero positive Hello, Ada! hello
+out| empty one more: 2 over ten, half is 10 small x then yz some 1 other other 1a no
+out| Some("over five") Some("not over") true
+out| even odd
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn fib(0) = 0
+text| fn fib(1) = 1
+text|
+text| # between the definitions
+text| fn fib(n) = fib(n - 1) + fib(n - 2)
+text| fn sign(n) if n < 0 = "negative"
+text| fn sign(0) = "zero"
+text| fn sign(_) = "positive"
+text| fn greet({name}) = "Hello, {name}!"
+text| fn hello() = "hello"
+text| fn size([]) = "empty"
+text| fn size([_]) = "one"
+text| fn size([_ ..rest]) = "more: {len(rest)}"
+text|
+text| fn classify(n) if n > 10
+text|   half = n // 2
+text|   "over ten, half is {half}"
+text| end
+text| fn classify(1..5) = "small"
+text| fn classify(_) = "other"
+text|
+text| fn other("x" + rest) = "x then {rest}"
+text| fn other(Some(v)) = "some {v}"
+text| fn other(_) = "other"
+text| fn both(1 "a") = "1a"
+text| fn both(_ _) = "no"
+text| print(fib(15) sign(-5) sign(0) sign(9) greet({name: "Ada" age: 36}) hello())
+text| print(size([]) size([1]) size([1 2 3]) classify(20) classify(3) other("xyz") other(Some(1)) other(0) classify(7) both(1 "a") both(1 "b"))
+text| fn guarded(t) if parse_int(t)? > 5 = Some("over five")
+text| fn guarded(_) = Some("not over")
+text| print(guarded("9") guarded("1") is_err(guarded("z")))
+text|
+text| fn parity(n)
+text|   fn even(0) = true
+text|   fn even(k) = odd(k - 1)
+text|   fn odd(0) = false
+text|   fn odd(k) = even(k - 1)
+text|   if even(n) then "even" else "odd"
+text| end
+text|
+text| print(parity(10) parity(7))
+== language/04-new-values.ry
+-- run
+exit 0
+out| 4.0
+out| Ada Lovelace [1 2] 2 1
+out| [1 2 3] [1 2]
+out| {n: 2} {n: 1}
+out| 40
+out| 4
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| total = 1
+text| total = total + 1
+text| total += 10
+text| total *= 2
+text| total -= 4
+text| total /= 5
+text| print(total)
+text| name = "Ada"
+text| name += " Lovelace"
+text| xs = [1]
+text| xs += [2]
+text| [a b] = [1 2]
+text| [a b] = [b a]
+text| print(name xs a b)
+text| ys = xs
+text| xs = push(xs 3)
+text| print(xs ys)
+text| r = {n: 1}
+text| old = r
+text| r = {..r n: 2}
+text| print(r old)
+text| factor = 2
+text| fn scale(x) = x * factor
+text| factor = 10
+text| print(scale(4))
+text|
+text| fn f(n)
+text|   n += 1
+text|   n = n * 2
+text|   n
+text| end
+text|
+text| print(f(1))
+== language/04-order.ry
+-- run
+exit 0
+out| 42 Circle(1) true
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== language/04-scopes.ry
+-- run
+exit 0
+out| 1 20 [100 105]
+out| 4 3
+out| 7
+out| 1
+out| 9
+out| 1
+out| 2 1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| x = 1
+text| fn times_ten(x) = x * 10
+text|
+text| fn g(n)
+text|   y = n + 1
+text|   z = do
+text|     y = 100
+text|     w = 5
+text|     y + w
+text|   end
+text|   [y z]
+text| end
+text|
+text| print(x times_ten(2) g(1))
+text|
+text| fn shadow()
+text|   len = 3
+text|   len + 1
+text| end
+text|
+text| print(shadow() len("abc"))
+text| for x in [7] do print(x)
+text| print(x)
+text|
+text| match 9
+text|   x -> print(x)
+text| end
+text|
+text| print(x)
+text|
+text| h = fn(x) = do
+text|   x = x + 1
+text|   x
+text| end
+text|
+text| print(h(1) x)
+== language/04-tail-calls.ry
+-- run
+exit 0
+out| 300000 match done if done true pipe done
+out| 50000
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn count_down(0 acc) = acc
+text| fn count_down(n acc) = count_down(n - 1 acc + 1)
+text|
+text| fn through_match(n) = match n
+text|   0 -> "match done"
+text|   _ -> through_match(n - 1)
+text| end
+text|
+text| fn through_if(n)
+text|   if n == 0 then
+text|     "if done"
+text|   else
+text|     do
+text|       through_if(n - 1)
+text|     end
+text|   end
+text| end
+text|
+text| fn through_and(n) = n == 0 or through_and(n - 1)
+text| fn through_pipe(n) = if n == 0 then "pipe done" else n - 1 |> through_pipe
+text| print(count_down(300000 0) through_match(300000) through_if(300000) through_and(300000) through_pipe(300000))
+text| fn depth(0) = 0
+text| fn depth(n) = 1 + depth(n - 1)
+text| print(depth(50000))
+== language/04-tasks.ry
+-- run
+exit 0
+out| [155 189 244]
+out| 106 108 Task
+out| Err("no 1") Err("no 1") Ok(0)
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== language/04-tests.ry
+-- run
+exit 0
+out| not shown by rythme test
+warning W007 04-tests.ry:11:15
+-- check
+exit 0
+version 1 ok true
+warning W007 04-tests.ry:11:15-11:17
+-- test
+exit 1
+version 1 ok false
+pass 04-tests.ry:5:1-5:16 one line
+pass 04-tests.ry:6:1-6:12 true
+fail 04-tests.ry:7:1-7:13 false: E015 04-tests.ry:7:1-7:13
+fail 04-tests.ry:8:1-8:12 none: E015 04-tests.ry:8:1-8:12
+pass 04-tests.ry:9:1-9:12 some
+fail 04-tests.ry:10:1-10:11 err: E015 04-tests.ry:10:1-10:11
+pass 04-tests.ry:11:1-11:12 unit
+pass 04-tests.ry:12:1-12:15 several
+pass 04-tests.ry:16:1-16:21 question mark
+fail 04-tests.ry:20:1-20:33 question mark on an error: E015 04-tests.ry:20:1-20:33
+fail 04-tests.ry:24:1-24:13 stops: E008 04-tests.ry:24:18-24:20
+fail 04-tests.ry:25:1-25:14 assert: E015 04-tests.ry:25:17-25:52
+pass 04-tests.ry:26:1-26:15 returns
+pass 04-tests.ry:30:1-30:18 a property
+fail 04-tests.ry:31:1-31:24 a false property: E015 04-tests.ry:31:27-31:64
+warning W007 04-tests.ry:11:15-11:17
+error E015 04-tests.ry:7:1-7:13
+error E015 04-tests.ry:8:1-8:12
+error E015 04-tests.ry:10:1-10:11
+error E015 04-tests.ry:20:1-20:33
+error E008 04-tests.ry:24:18-24:20
+error E015 04-tests.ry:25:17-25:52
+error E015 04-tests.ry:31:27-31:64
+-- fmt
+exit 0
+text| fn double(x) = x * 2
+text| xs = []
+text| for i in 1..3 do xs = push(xs i)
+text| print("not shown by rythme test")
+text| test "one line" = assert_eq(double(2) 4)
+text| test "true" = double(1) == 2
+text| test "false" = double(1) == 3
+text| test "none" = None
+text| test "some" = Some(1)
+text| test "err" = Err("no")
+text| test "unit" = ()
+text|
+text| test "several"
+text|   assert(double(-1) < 0 "should stay negative")
+text|   assert_eq(xs [1 2 3])
+text| end
+text|
+text| test "question mark"
+text|   n = parse_int("21")?
+text|   assert_eq(double(n) 42)
+text| end
+text|
+text| test "question mark on an error"
+text|   parse_int("x")?
+text|   true
+text| end
+text|
+text| test "stops" = 1 // 0 == 1
+text| test "assert" = assert(1 > 2 "one is not over two")
+text|
+text| test "returns"
+text|   if true then return true
+text|   false
+text| end
+text|
+text| test "a property" = check_all(fn(l) = reverse(reverse(l)) == l lists_of(ints()))
+text| test "a false property" = check_all(fn(x) = x < 50 ints(0 100))
+-- fix
+exit 0
+version 1 ok true
+warning W007 04-tests.ry:11:15-11:17
+same
+== language/04-types.ry
+-- run
+exit 0
+out| [3 6 0] Node(Node(Node(Leaf 1 Leaf) 2 Leaf) 5 Node(Leaf 8 Leaf)) [1 2 5 8]
+out| 2 Shape [Circle(1) Circle(2)] n true true [Red Blue]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| ## A shape to draw.
+text| type Shape =
+text|   | Circle(radius)
+text|   | Rect(width height)
+text|   | Empty
+text|
+text| type Tree = Leaf | Node(left value right)
+text| type Color = Red | Green | Blue
+text| type Wrapper = Wrapper(value: Int note: Text)
+text| fn area(Circle(r)) = 3 * r * r
+text| fn area(Rect(w h)) = w * h
+text| fn area(Empty) = 0
+text| fn insert(Leaf x) = Node(Leaf x Leaf)
+text| fn insert(Node(l v r) x) if x < v = Node(insert(l x) v r)
+text| fn insert(Node(l v r) x) = Node(l v insert(r x))
+text| fn to_list(Leaf) = []
+text| fn to_list(Node(l v r)) = to_list(l) + [v] + to_list(r)
+text| tree = [5 2 8 1] |> fold(Leaf insert)
+text| print([Circle(1) Rect(2 3) Empty] |> map(area) tree to_list(tree))
+text| print(Rect(2 3).width type_of(Empty) map([1 2] Circle) Wrapper(1 "n").note Red == Red Red < Blue sort([Blue Red]))
+-- doc
+exit 0
+text| # 04-types.ry
+text|
+text| ## Types
+text|
+text| ### Shape
+text|
+text| ~~~rythme
+text| type Shape = Circle(radius) | Rect(width height) | Empty
+text| ~~~
+text|
+text| A shape to draw.
+text|
+text| ### Tree
+text|
+text| ~~~rythme
+text| type Tree = Leaf | Node(left value right)
+text| ~~~
+text|
+text| ### Color
+text|
+text| ~~~rythme
+text| type Color = Red | Green | Blue
+text| ~~~
+text|
+text| ### Wrapper
+text|
+text| ~~~rythme
+text| type Wrapper = Wrapper(value: Int note: Text)
+text| ~~~
+text|
+text| ## Functions
+text|
+text| ### area
+text|
+text| ~~~rythme
+text| fn area(Circle(r))
+text| fn area(Rect(w h))
+text| fn area(Empty)
+text| ~~~
+text|
+text| ### insert
+text|
+text| ~~~rythme
+text| fn insert(Leaf x)
+text| fn insert(Node(l v r) x) if x < v
+text| fn insert(Node(l v r) x)
+text| ~~~
+text|
+text| ### to_list
+text|
+text| ~~~rythme
+text| fn to_list(Leaf)
+text| fn to_list(Node(l v r))
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### tree
+text|
+text| ~~~rythme
+text| tree = [5 2 8 1] |> fold(Leaf insert)
+text| ~~~
+== language/04-written-types-run.ry
+-- run
+exit 0
+out| 1
+out| 2
+out| 3.0 a 2 Ada 36
+out| Some(1) None Ok(1) 0.5 1 2 dict("a" => 1) set(:a) () 1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| ## A shape, with types.
+text| type Shape = Circle(radius: Float) | Rect(width: Float height: Float)
+text| ## A tree of any values.
+text| type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))
+text|
+text| fn area(shape: Shape) -> Float = match shape
+text|   Circle(r) -> 3.0 * r * r
+text|   Rect(w h) -> w * h
+text| end
+text|
+text| fn first_of(xs: List(a)) -> a = xs[0]
+text| fn apply(f: fn(Int) -> Int x: Int) -> Int = f(x)
+text| fn person(p: {name: Text age: Int}) -> Text = "{p.name} {p.age}"
+text| fn maybe(n: Int) -> Option(Int) if n > 0 = Some(n)
+text| fn maybe(_: Int) -> Option(Int) = None
+text| fn both(a: Int b: [Int]) -> Result(Int Text) = if contains(b a) then Ok(a) else Err("no")
+text|
+text| fn insert(t: Tree(Int) x: Int) -> Tree(Int) = match t
+text|   Leaf -> Node(Leaf x Leaf)
+text|   Node(l v r) if x < v -> Node(insert(l x) v r)
+text|   Node(l v r) -> Node(l v insert(r x))
+text| end
+text|
+text| total: Float = 0.5
+text| [a b]: List(Int) = [1 2]
+text| d: Dict(Text Int) = dict({a: 1})
+text| s: Set(Symbol) = set([:a])
+text| u: Unit = ()
+text| for n: Int in [1 2] do print(n)
+text| print(area(Circle(1.0)) first_of(["a"]) apply(fn(n: Int) -> Int = n + 1 1) person({name: "Ada" age: 36}))
+text| print(maybe(1) maybe(0) both(1 [1]) total a b d s u insert(insert(Leaf 2) 1).left.value)
+-- doc
+exit 0
+text| # 04-written-types-run.ry
+text|
+text| ## Types
+text|
+text| ### Shape
+text|
+text| ~~~rythme
+text| type Shape = Circle(radius: Float) | Rect(width: Float height: Float)
+text| ~~~
+text|
+text| A shape, with types.
+text|
+text| ### Tree
+text|
+text| ~~~rythme
+text| type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))
+text| ~~~
+text|
+text| A tree of any values.
+text|
+text| ## Functions
+text|
+text| ### area
+text|
+text| ~~~rythme
+text| fn area(shape: Shape) -> Float
+text| ~~~
+text|
+text| ### first_of
+text|
+text| ~~~rythme
+text| fn first_of(xs: List(a)) -> a
+text| ~~~
+text|
+text| ### apply
+text|
+text| ~~~rythme
+text| fn apply(f: fn(Int) -> Int x: Int) -> Int
+text| ~~~
+text|
+text| ### person
+text|
+text| ~~~rythme
+text| fn person(p: {name: Text, age: Int}) -> Text
+text| ~~~
+text|
+text| ### maybe
+text|
+text| ~~~rythme
+text| fn maybe(n: Int) -> Option(Int) if n > 0
+text| fn maybe(_: Int) -> Option(Int)
+text| ~~~
+text|
+text| ### both
+text|
+text| ~~~rythme
+text| fn both(a:Int b: [Int]) -> Result(Int Text)
+text| ~~~
+text|
+text| ### insert
+text|
+text| ~~~rythme
+text| fn insert(t: Tree(Int) x: Int) -> Tree(Int)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### total
+text|
+text| ~~~rythme
+text| total: Float = 0.5
+text| ~~~
+text|
+text| ### d
+text|
+text| ~~~rythme
+text| d: Dict(Text Int) = dict({a: 1})
+text| ~~~
+text|
+text| ### s
+text|
+text| ~~~rythme
+text| s: Set(Symbol) = set([:a])
+text| ~~~
+text|
+text| ### u
+text|
+text| ~~~rythme
+text| u: Unit = ()
+text| ~~~
+== language/05-options-results.ry
+-- run
+exit 0
+out| Ok(3) true Some(8) None
+out| 0 1 1 Some(3) None Ok("1") Err("A")
+out| None Ok(2) Ok(1) Err("e") false false
+out| Ok(2) true Ok([1 2]) Err("x")
+out| big 7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn add_texts(a b)
+text|   x = parse_int(a)?
+text|   y = parse_int(b)?
+text|   Ok(x + y)
+text| end
+text|
+text| fn first_even_doubled(list)
+text|   x = find(list is_even)?
+text|   Some(x * 2)
+text| end
+text|
+text| print(add_texts("1" "2") is_err(add_texts("1" "two")) first_even_doubled([1 4 5]) first_even_doubled([1 3]))
+text| print(unwrap_or(None 0) unwrap_or(Ok(1) 0) unwrap(Some(1)) map(Some(2) fn(x) = x + 1) map(None len) map(Ok(1) text) map_err(Err("a") upper))
+text| print(and_then(Some(1) fn(x) = None) and_then(Ok(1) fn(x) = Ok(x + 1)) ok_or(Some(1) "e") ok_or(None "e") is_some(None) is_ok(Err(1)))
+text| f = fn(t) = Ok(parse_int(t)? + 1)
+text| print(f("1") is_err(f("x")) all_ok([Ok(1) Ok(2)]) all_ok([Ok(1) Err("x") Err("y")]))
+text|
+text| print(match parse_int("7")
+text|   Ok(n) if n > 5 -> "big {n}"
+text|   Ok(n) -> "small {n}"
+text|   Err(_) -> "not a number"
+text| end)
+== language/06-free-words-functions.ry
+-- run
+exit 0
+out| 2 2 2 4
+out| 54
+out| [2 3] [2 3]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== language/06-free-words.ry
+-- run
+exit 0
+out| 1431
+out| 54 2 1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== language/07-arguments.ry
+-- run
+exit 0
+out| ["Ada" "two words" "--name=Ada" "-v" "--" "--kept"]
+out| Ok({args: ["Ada" "two words" "--kept"] name: "Ada" v: true})
+out| Ok({args: ["notes.txt"] dry_run: true name: "Ada" v: true})
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== language/07-input.ry
+-- run
+exit 0
+out| Name? Hello, Ada, 37 next year
+out| 2 ["one" "two"]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same

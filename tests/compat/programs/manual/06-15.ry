@@ -1,0 +1,5 @@
+fruits = ["pear" "fig" "banana" "fig"]
+print(fruits |> unique |> len)
+print(filter(fruits fn(w) = len(w) > 3) reject(fruits fn(w) = contains(w "a")))
+print(first(fruits 2) last(fruits 1) count(fruits) sum(fruits fn(w) = len(w)))
+print(fold([1 2 3] 0 fn(acc x) = acc + x) sort_by([3 1 2] fn(x) = -x))

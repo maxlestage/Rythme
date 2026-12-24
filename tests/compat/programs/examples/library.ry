@@ -1,0 +1,54 @@
+# A small library: lists of records, `|>` from step to step, `for`, names
+# ending with `?` and symbols. Values never change.
+
+books = [
+  {title: "Dune" author: "Herbert" year: 1965 pages: 412 status: :available}
+  {title: "Neuromancer" author: "Gibson" year: 1984 pages: 271 status: :borrowed}
+  {title: "Foundation" author: "Asimov" year: 1951 pages: 255 status: :available}
+  {title: "Hyperion" author: "Simmons" year: 1989 pages: 482 status: :lost}
+  {title: "I, Robot" author: "Asimov" year: 1950 pages: 253 status: :borrowed}
+]
+
+## Is the book on the shelf?
+fn available?(book) = book.status == :available
+
+## A long book has more than 400 pages.
+fn long?(book) = book.pages > 400
+
+fn label(status) = match status
+  :available -> "on the shelf"
+  :borrowed -> "borrowed"
+  :lost -> "lost"
+end
+
+print("{len(books)} books, {sum(books fn(b) = b.pages)} pages")
+
+for [i book] in enumerate(books) do
+  mark = if available?(book) then "+" else "-"
+  print("{i + 1}. {mark} {upper(book.title)} ({book.year}): {label(book.status)}")
+end
+
+on_shelf = books
+  |> filter(available?)
+  |> map(fn(b) = b.title)
+
+print("On the shelf: {join(on_shelf ", ")}")
+
+short = books |> reject(long?) |> count
+print("Short books: {short}")
+
+oldest = books |> sort_by(fn(b) = b.year) |> first(2) |> map(fn(b) = b.title)
+print("The two oldest: {oldest}")
+
+prolific = books
+  |> group_by(fn(b) = b.author)
+  |> entries
+  |> filter(fn([_ written]) = len(written) > 1)
+
+for [author written] in prolific do
+  print("{author} wrote {len(written)} of them")
+end
+
+total = books |> fold(0 fn(sum b) = sum + b.pages)
+
+print("Average: {total // len(books)} pages")

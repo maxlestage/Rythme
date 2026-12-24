@@ -1,0 +1,1142 @@
+# The same while running: the check cannot know what `odd` is.
+odd = if len(args()) == 0 then :wrong else 1
+test "text"
+  _ = text(odd)
+  false
+end
+test "type_of"
+  _ = type_of(odd)
+  false
+end
+test "assert"
+  _ = assert(odd)
+  false
+end
+test "assert_eq"
+  _ = assert_eq(odd odd)
+  false
+end
+test "env"
+  _ = env(odd)
+  false
+end
+test "random_seed"
+  _ = random_seed(odd)
+  false
+end
+test "abs"
+  _ = abs(odd)
+  false
+end
+test "min"
+  _ = min(odd)
+  false
+end
+test "max"
+  _ = max(odd)
+  false
+end
+test "sqrt"
+  _ = sqrt(odd)
+  false
+end
+test "pow"
+  _ = pow(odd odd)
+  false
+end
+test "floor"
+  _ = floor(odd)
+  false
+end
+test "ceil"
+  _ = ceil(odd)
+  false
+end
+test "round"
+  _ = round(odd)
+  false
+end
+test "int"
+  _ = int(odd)
+  false
+end
+test "float"
+  _ = float(odd)
+  false
+end
+test "sin"
+  _ = sin(odd)
+  false
+end
+test "cos"
+  _ = cos(odd)
+  false
+end
+test "tan"
+  _ = tan(odd)
+  false
+end
+test "asin"
+  _ = asin(odd)
+  false
+end
+test "acos"
+  _ = acos(odd)
+  false
+end
+test "atan"
+  _ = atan(odd)
+  false
+end
+test "log"
+  _ = log(odd)
+  false
+end
+test "exp"
+  _ = exp(odd)
+  false
+end
+test "is_even"
+  _ = is_even(odd)
+  false
+end
+test "is_odd"
+  _ = is_odd(odd)
+  false
+end
+test "gcd"
+  _ = gcd(odd odd)
+  false
+end
+test "lcm"
+  _ = lcm(odd odd)
+  false
+end
+test "len"
+  _ = len(odd)
+  false
+end
+test "upper"
+  _ = upper(odd)
+  false
+end
+test "lower"
+  _ = lower(odd)
+  false
+end
+test "capitalize"
+  _ = capitalize(odd)
+  false
+end
+test "trim"
+  _ = trim(odd)
+  false
+end
+test "pad_left"
+  _ = pad_left(odd odd)
+  false
+end
+test "pad_right"
+  _ = pad_right(odd odd)
+  false
+end
+test "split"
+  _ = split(odd)
+  false
+end
+test "join"
+  _ = join(odd)
+  false
+end
+test "contains"
+  _ = contains(odd odd)
+  false
+end
+test "starts_with"
+  _ = starts_with(odd odd)
+  false
+end
+test "ends_with"
+  _ = ends_with(odd odd)
+  false
+end
+test "replace"
+  _ = replace(odd odd odd)
+  false
+end
+test "chars"
+  _ = chars(odd)
+  false
+end
+test "lines"
+  _ = lines(odd)
+  false
+end
+test "char_code"
+  _ = char_code(odd)
+  false
+end
+test "char"
+  _ = char(odd)
+  false
+end
+test "is_digit"
+  _ = is_digit(odd)
+  false
+end
+test "is_letter"
+  _ = is_letter(odd)
+  false
+end
+test "is_space"
+  _ = is_space(odd)
+  false
+end
+test "repeat"
+  _ = repeat(odd odd)
+  false
+end
+test "parse_int"
+  _ = parse_int(odd)
+  false
+end
+test "parse_float"
+  _ = parse_float(odd)
+  false
+end
+test "parse_json"
+  _ = parse_json(odd)
+  false
+end
+test "to_json"
+  _ = to_json(odd)
+  false
+end
+test "trim_start"
+  _ = trim_start(odd)
+  false
+end
+test "trim_end"
+  _ = trim_end(odd)
+  false
+end
+test "words"
+  _ = words(odd)
+  false
+end
+test "equals_ignore_case"
+  _ = equals_ignore_case(odd odd)
+  false
+end
+test "format_number"
+  _ = format_number(odd)
+  false
+end
+test "matches"
+  _ = matches(odd odd)
+  false
+end
+test "find_first"
+  _ = find_first(odd odd)
+  false
+end
+test "find_all"
+  _ = find_all(odd odd)
+  false
+end
+test "captures"
+  _ = captures(odd odd)
+  false
+end
+test "captures_all"
+  _ = captures_all(odd odd)
+  false
+end
+test "named_captures"
+  _ = named_captures(odd odd)
+  false
+end
+test "split_by"
+  _ = split_by(odd odd)
+  false
+end
+test "replace_all"
+  _ = replace_all(odd odd odd)
+  false
+end
+test "csv_parse"
+  _ = csv_parse(odd)
+  false
+end
+test "csv_records"
+  _ = csv_records(odd)
+  false
+end
+test "csv_format"
+  _ = csv_format(odd)
+  false
+end
+test "map"
+  _ = map(odd odd)
+  false
+end
+test "filter"
+  _ = filter(odd odd)
+  false
+end
+test "fold"
+  _ = fold(odd odd odd)
+  false
+end
+test "scan"
+  _ = scan(odd odd odd)
+  false
+end
+test "each"
+  _ = each(odd odd)
+  false
+end
+test "sum"
+  _ = sum(odd)
+  false
+end
+test "product"
+  _ = product(odd)
+  false
+end
+test "first"
+  _ = first(odd)
+  false
+end
+test "last"
+  _ = last(odd)
+  false
+end
+test "get"
+  _ = get(odd odd)
+  false
+end
+test "push"
+  _ = push(odd odd)
+  false
+end
+test "set_at"
+  _ = set_at(odd odd odd)
+  false
+end
+test "insert_at"
+  _ = insert_at(odd odd odd)
+  false
+end
+test "remove_at"
+  _ = remove_at(odd odd)
+  false
+end
+test "reverse"
+  _ = reverse(odd)
+  false
+end
+test "sort"
+  _ = sort(odd)
+  false
+end
+test "sort_by"
+  _ = sort_by(odd odd)
+  false
+end
+test "unique"
+  _ = unique(odd)
+  false
+end
+test "shuffle"
+  _ = shuffle(odd)
+  false
+end
+test "slice"
+  _ = slice(odd odd)
+  false
+end
+test "take"
+  _ = take(odd odd)
+  false
+end
+test "drop"
+  _ = drop(odd odd)
+  false
+end
+test "take_while"
+  _ = take_while(odd odd)
+  false
+end
+test "drop_while"
+  _ = drop_while(odd odd)
+  false
+end
+test "step_by"
+  _ = step_by(odd odd)
+  false
+end
+test "chunks"
+  _ = chunks(odd odd)
+  false
+end
+test "windows"
+  _ = windows(odd odd)
+  false
+end
+test "zip"
+  _ = zip(odd odd)
+  false
+end
+test "enumerate"
+  _ = enumerate(odd)
+  false
+end
+test "any"
+  _ = any(odd odd)
+  false
+end
+test "all"
+  _ = all(odd odd)
+  false
+end
+test "find"
+  _ = find(odd odd)
+  false
+end
+test "count"
+  _ = count(odd)
+  false
+end
+test "reject"
+  _ = reject(odd odd)
+  false
+end
+test "index_of"
+  _ = index_of(odd odd)
+  false
+end
+test "min_by"
+  _ = min_by(odd odd)
+  false
+end
+test "max_by"
+  _ = max_by(odd odd)
+  false
+end
+test "flatten"
+  _ = flatten(odd)
+  false
+end
+test "flat_map"
+  _ = flat_map(odd odd)
+  false
+end
+test "partition"
+  _ = partition(odd odd)
+  false
+end
+test "group_by"
+  _ = group_by(odd odd)
+  false
+end
+test "is_empty"
+  _ = is_empty(odd)
+  false
+end
+test "keys"
+  _ = keys(odd)
+  false
+end
+test "values"
+  _ = values(odd)
+  false
+end
+test "entries"
+  _ = entries(odd)
+  false
+end
+test "from_entries"
+  _ = from_entries(odd)
+  false
+end
+test "put"
+  _ = put(odd odd odd)
+  false
+end
+test "remove"
+  _ = remove(odd odd)
+  false
+end
+test "map_values"
+  _ = map_values(odd odd)
+  false
+end
+test "union"
+  _ = union(odd odd)
+  false
+end
+test "intersection"
+  _ = intersection(odd odd)
+  false
+end
+test "difference"
+  _ = difference(odd odd)
+  false
+end
+test "is_subset"
+  _ = is_subset(odd odd)
+  false
+end
+test "unwrap"
+  _ = unwrap(odd)
+  false
+end
+test "unwrap_or"
+  _ = unwrap_or(odd odd)
+  false
+end
+test "is_some"
+  _ = is_some(odd)
+  false
+end
+test "is_none"
+  _ = is_none(odd)
+  false
+end
+test "is_ok"
+  _ = is_ok(odd)
+  false
+end
+test "is_err"
+  _ = is_err(odd)
+  false
+end
+test "and_then"
+  _ = and_then(odd odd)
+  false
+end
+test "ok_or"
+  _ = ok_or(odd odd)
+  false
+end
+test "map_err"
+  _ = map_err(odd odd)
+  false
+end
+test "read_file"
+  _ = read_file(odd)
+  false
+end
+test "write_file"
+  _ = write_file(odd odd)
+  false
+end
+test "append_file"
+  _ = append_file(odd odd)
+  false
+end
+test "file_exists"
+  _ = file_exists(odd)
+  false
+end
+test "file_info"
+  _ = file_info(odd)
+  false
+end
+test "list_folder"
+  _ = list_folder(odd)
+  false
+end
+test "create_folder"
+  _ = create_folder(odd)
+  false
+end
+test "delete_file"
+  _ = delete_file(odd)
+  false
+end
+test "join_path"
+  _ = join_path(odd)
+  false
+end
+test "split_path"
+  _ = split_path(odd)
+  false
+end
+test "parse_date"
+  _ = parse_date(odd)
+  false
+end
+test "format_date"
+  _ = format_date(odd)
+  false
+end
+test "is_date"
+  _ = is_date(odd)
+  false
+end
+test "add_days"
+  _ = add_days(odd odd)
+  false
+end
+test "add_seconds"
+  _ = add_seconds(odd odd)
+  false
+end
+test "days_between"
+  _ = days_between(odd odd)
+  false
+end
+test "seconds_between"
+  _ = seconds_between(odd odd)
+  false
+end
+test "day_of_week"
+  _ = day_of_week(odd)
+  false
+end
+test "days_in_month"
+  _ = days_in_month(odd odd)
+  false
+end
+test "is_leap_year"
+  _ = is_leap_year(odd)
+  false
+end
+test "check_all"
+  _ = check_all(odd odd)
+  false
+end
+test "sample"
+  _ = sample(odd)
+  false
+end
+test "lists_of"
+  _ = lists_of(odd)
+  false
+end
+test "one_of"
+  _ = one_of(odd)
+  false
+end
+test "records_of"
+  _ = records_of(odd)
+  false
+end
+test "tanh"
+  _ = tanh(odd)
+  false
+end
+test "sigmoid"
+  _ = sigmoid(odd)
+  false
+end
+test "relu"
+  _ = relu(odd)
+  false
+end
+test "dot"
+  _ = dot(odd odd)
+  false
+end
+test "norm"
+  _ = norm(odd)
+  false
+end
+test "vector_add"
+  _ = vector_add(odd odd)
+  false
+end
+test "vector_sub"
+  _ = vector_sub(odd odd)
+  false
+end
+test "vector_mul"
+  _ = vector_mul(odd odd)
+  false
+end
+test "vector_scale"
+  _ = vector_scale(odd odd)
+  false
+end
+test "zip_with"
+  _ = zip_with(odd odd odd)
+  false
+end
+test "matmul"
+  _ = matmul(odd odd)
+  false
+end
+test "transpose"
+  _ = transpose(odd)
+  false
+end
+test "zeros"
+  _ = zeros(odd)
+  false
+end
+test "ones"
+  _ = ones(odd)
+  false
+end
+test "identity_matrix"
+  _ = identity_matrix(odd)
+  false
+end
+test "shape"
+  _ = shape(odd)
+  false
+end
+test "stats"
+  _ = stats(odd)
+  false
+end
+test "variance"
+  _ = variance(odd)
+  false
+end
+test "percentile"
+  _ = percentile(odd odd)
+  false
+end
+test "argmax"
+  _ = argmax(odd)
+  false
+end
+test "argmin"
+  _ = argmin(odd)
+  false
+end
+test "softmax"
+  _ = softmax(odd)
+  false
+end
+test "normalize"
+  _ = normalize(odd)
+  false
+end
+test "random_normal"
+  _ = random_normal(odd odd)
+  false
+end
+test "random_choice_weighted"
+  _ = random_choice_weighted(odd odd)
+  false
+end
+test "train_test_split"
+  _ = train_test_split(odd odd)
+  false
+end
+test "derivative"
+  _ = derivative(odd odd)
+  false
+end
+test "gradient"
+  _ = gradient(odd odd)
+  false
+end
+test "plot"
+  _ = plot(odd)
+  false
+end
+test "histogram"
+  _ = histogram(odd)
+  false
+end
+test "await"
+  _ = await(odd)
+  false
+end
+test "await_all"
+  _ = await_all(odd)
+  false
+end
+test "inspect"
+  _ = inspect(odd)
+  false
+end
+test "constrain"
+  _ = constrain(odd odd odd)
+  false
+end
+test "divmod"
+  _ = divmod(odd odd)
+  false
+end
+test "binomial"
+  _ = binomial(odd odd)
+  false
+end
+test "digits"
+  _ = digits(odd)
+  false
+end
+test "to_base"
+  _ = to_base(odd odd)
+  false
+end
+test "from_base"
+  _ = from_base(odd odd)
+  false
+end
+test "is_nan"
+  _ = is_nan(odd)
+  false
+end
+test "is_finite"
+  _ = is_finite(odd)
+  false
+end
+test "center"
+  _ = center(odd odd)
+  false
+end
+test "format"
+  _ = format(odd odd)
+  false
+end
+test "replace_first"
+  _ = replace_first(odd odd odd)
+  false
+end
+test "occurrences"
+  _ = occurrences(odd odd)
+  false
+end
+test "last_index_of"
+  _ = last_index_of(odd odd)
+  false
+end
+test "remove_prefix"
+  _ = remove_prefix(odd odd)
+  false
+end
+test "remove_suffix"
+  _ = remove_suffix(odd odd)
+  false
+end
+test "capitalize_words"
+  _ = capitalize_words(odd)
+  false
+end
+test "snake_case"
+  _ = snake_case(odd)
+  false
+end
+test "camel_case"
+  _ = camel_case(odd)
+  false
+end
+test "kebab_case"
+  _ = kebab_case(odd)
+  false
+end
+test "swap_case"
+  _ = swap_case(odd)
+  false
+end
+test "is_upper"
+  _ = is_upper(odd)
+  false
+end
+test "is_lower"
+  _ = is_lower(odd)
+  false
+end
+test "bytes"
+  _ = bytes(odd)
+  false
+end
+test "split_once"
+  _ = split_once(odd odd)
+  false
+end
+test "word_wrap"
+  _ = word_wrap(odd odd)
+  false
+end
+test "edit_distance"
+  _ = edit_distance(odd odd)
+  false
+end
+test "find_index"
+  _ = find_index(odd odd)
+  false
+end
+test "update_at"
+  _ = update_at(odd odd odd)
+  false
+end
+test "rotate_by"
+  _ = rotate_by(odd)
+  false
+end
+test "intersperse"
+  _ = intersperse(odd odd)
+  false
+end
+test "interleave"
+  _ = interleave(odd odd)
+  false
+end
+test "tally"
+  _ = tally(odd)
+  false
+end
+test "most_common"
+  _ = most_common(odd)
+  false
+end
+test "unique_by"
+  _ = unique_by(odd odd)
+  false
+end
+test "sort_by_desc"
+  _ = sort_by_desc(odd odd)
+  false
+end
+test "chunk_by"
+  _ = chunk_by(odd odd)
+  false
+end
+test "split_at"
+  _ = split_at(odd odd)
+  false
+end
+test "combinations"
+  _ = combinations(odd odd)
+  false
+end
+test "permutations"
+  _ = permutations(odd)
+  false
+end
+test "cartesian_product"
+  _ = cartesian_product(odd odd)
+  false
+end
+test "unzip"
+  _ = unzip(odd)
+  false
+end
+test "iterate"
+  _ = iterate(odd odd odd)
+  false
+end
+test "unfold"
+  _ = unfold(odd odd)
+  false
+end
+test "filter_map"
+  _ = filter_map(odd odd)
+  false
+end
+test "dig"
+  _ = dig(odd odd)
+  false
+end
+test "merge_with"
+  _ = merge_with(odd odd odd)
+  false
+end
+test "invert"
+  _ = invert(odd)
+  false
+end
+test "select_keys"
+  _ = select_keys(odd odd)
+  false
+end
+test "reject_keys"
+  _ = reject_keys(odd odd)
+  false
+end
+test "map_keys"
+  _ = map_keys(odd odd)
+  false
+end
+test "update"
+  _ = update(odd odd odd odd)
+  false
+end
+test "symmetric_difference"
+  _ = symmetric_difference(odd odd)
+  false
+end
+test "is_disjoint"
+  _ = is_disjoint(odd odd)
+  false
+end
+test "unwrap_or_else"
+  _ = unwrap_or_else(odd odd)
+  false
+end
+test "expect"
+  _ = expect(odd odd)
+  false
+end
+test "all_ok"
+  _ = all_ok(odd)
+  false
+end
+test "add_months"
+  _ = add_months(odd odd)
+  false
+end
+test "day_of_year"
+  _ = day_of_year(odd)
+  false
+end
+test "linspace"
+  _ = linspace(odd odd odd)
+  false
+end
+test "correlation"
+  _ = correlation(odd odd)
+  false
+end
+test "covariance"
+  _ = covariance(odd odd)
+  false
+end
+test "base64_encode"
+  _ = base64_encode(odd)
+  false
+end
+test "base64_decode"
+  _ = base64_decode(odd)
+  false
+end
+test "url_encode"
+  _ = url_encode(odd)
+  false
+end
+test "url_decode"
+  _ = url_decode(odd)
+  false
+end
+test "cbrt"
+  _ = cbrt(odd)
+  false
+end
+test "hypot"
+  _ = hypot(odd odd)
+  false
+end
+test "sinh"
+  _ = sinh(odd)
+  false
+end
+test "cosh"
+  _ = cosh(odd)
+  false
+end
+test "asinh"
+  _ = asinh(odd)
+  false
+end
+test "acosh"
+  _ = acosh(odd)
+  false
+end
+test "atanh"
+  _ = atanh(odd)
+  false
+end
+test "find_last"
+  _ = find_last(odd odd)
+  false
+end
+test "find_last_index"
+  _ = find_last_index(odd odd)
+  false
+end
+test "sha256"
+  _ = sha256(odd)
+  false
+end
+test "parse_url"
+  _ = parse_url(odd)
+  false
+end
+test "parse_query"
+  _ = parse_query(odd)
+  false
+end
+test "format_query"
+  _ = format_query(odd)
+  false
+end
+test "move_cursor"
+  _ = move_cursor(odd odd)
+  false
+end
+test "style"
+  _ = style(odd odd)
+  false
+end
+test "draw_screen"
+  _ = draw_screen(odd)
+  false
+end
+test "rect"
+  _ = rect(odd odd odd odd)
+  false
+end
+test "circle"
+  _ = circle(odd odd odd)
+  false
+end
+test "line"
+  _ = line(odd odd odd odd)
+  false
+end
+test "polygon"
+  _ = polygon(odd)
+  false
+end
+test "text_at"
+  _ = text_at(odd odd odd)
+  false
+end
+test "render"
+  _ = render(odd odd odd)
+  false
+end
+test "pixel"
+  _ = pixel(odd odd odd)
+  false
+end
+test "save_png"
+  _ = save_png(odd odd)
+  false
+end
+test "label"
+  _ = label(odd)
+  false
+end
+test "button"
+  _ = button(odd odd)
+  false
+end
+test "text_field"
+  _ = text_field(odd odd)
+  false
+end
+test "checkbox"
+  _ = checkbox(odd odd odd)
+  false
+end
+test "list_box"
+  _ = list_box(odd odd odd)
+  false
+end
+test "row"
+  _ = row(odd)
+  false
+end
+test "column"
+  _ = column(odd)
+  false
+end

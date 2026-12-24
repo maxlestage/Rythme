@@ -1,0 +1,3 @@
+print(args())
+print(options())
+print(options(["--dry-run" "--name=Ada" "notes.txt" "-v"]))

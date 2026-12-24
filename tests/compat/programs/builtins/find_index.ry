@@ -1,0 +1,1 @@
+print([find_index([3 8 5] is_even)])

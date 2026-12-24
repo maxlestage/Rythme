@@ -1,0 +1,11 @@
+type P = P(x y) | Q(name)
+xs = [10 20 30]
+r = {name: "Ada" "full name": "Ada L" f: fn(x) = x + 1 inner: {deep: [1 {k: "v"}]}}
+print(xs[0] xs[-1] xs[1 + 1] "été"[1] r.name r["full name"] r.f(1) r.inner.deep[1].k)
+print(P(1 2).x P(1 2).y Q("n").name Some(3).value Err("e").error)
+print("hello".upper() [3 1 2].sort() 10.max(20) xs.sum xs.len xs.first [[1] [2]].flatten.len)
+print(xs.map(fn(x) = x / 10).sum xs
+  .reverse
+  .first(2))
+print({len: 5}.len [1 2].len {sum: "field"}.sum)
+print(get(xs 0) get(xs 9) get("abc" -1) get({a: 1} "a") get(dict([[1 2]]) 1))

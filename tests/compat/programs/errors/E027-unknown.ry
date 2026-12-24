@@ -1,0 +1,4 @@
+fn half(n: int) = n / 2
+fn size(t: List(Int Text)) -> Int = 0
+type Box(a) = Box(value: b)
+print(half(1) size([]))

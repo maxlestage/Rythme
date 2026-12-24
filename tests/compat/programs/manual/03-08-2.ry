@@ -1,0 +1,10 @@
+xs = [3 1 4 1 5 9 2 6]
+print(xs.sum xs.len xs.sort.first "rythme".upper xs.unique.len)
+top = xs
+  .sort
+  .reverse
+  # the three largest
+  .first(3)
+print(top)
+point = {x: 1 sum: "a field"}
+print(point.sum)                        # the field wins over the function

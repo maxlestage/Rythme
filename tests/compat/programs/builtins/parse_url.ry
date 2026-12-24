@@ -1,0 +1,2 @@
+print([parse_url("https://example.com:8080/docs?page=2#top")])
+print(is_err(parse_url("example.com")))

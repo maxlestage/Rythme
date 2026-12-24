@@ -1,0 +1,8 @@
+[a b] = [1 2]
+{name born: year} = {name: "Ada" born: 1815 city: "London"}
+[head ..tail] = 1..4
+[top ..] = ["x" "y" "z"]
+{city ..} = {name: "Ada" city: "London"}
+Some(v) = Some(5)
+print(a b name year head tail top city v)
+[x y] = [1 2 3]

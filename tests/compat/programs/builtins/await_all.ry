@@ -1,0 +1,2 @@
+async fn square(x) = x * x
+print([[1 2 3] |> map(square) |> await_all])

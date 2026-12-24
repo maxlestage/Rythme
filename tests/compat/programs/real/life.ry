@@ -1,0 +1,28 @@
+## The game of life, on a set of cells.
+glider = set([[1 0] [2 1] [0 2] [1 2] [2 2]])
+
+fn around([x y]) = cartesian_product([-1 0 1] [-1 0 1]) |> reject(fn(d) = d == [0 0]) |> map(fn([dx dy]) = [x + dx y + dy])
+
+fn next(cells)
+  neighbours = tally(flat_map(values(cells) around))
+  alive = filter(neighbours fn(cell n) = n == 3 or n == 2 and contains(cells cell))
+  set(keys(alive))
+end
+
+fn show(cells size)
+  for y in 0..size - 1 do
+    print(join(map(0..size - 1 fn(x) = if contains(cells [x y]) then "#" else ".") ""))
+  end
+end
+
+cells = glider
+for turn in 0..4 do
+  print("turn {turn}: {len(cells)} cells")
+  show(cells 5)
+  cells = next(cells)
+end
+
+test "a glider moves by one in four turns"
+  end_ = 1..4 |> fold(glider fn(cs _) = next(cs))
+  assert_eq(end_ set(values(glider) |> map(fn([x y]) = [x + 1 y + 1])))
+end

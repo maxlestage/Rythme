@@ -1,0 +1,4 @@
+use tools
+use tools/text/shout
+use app/local
+print(tools.version shout.shout("hi") local.x tools.through())

@@ -1,0 +1,6 @@
+fn twice(x)
+  unused = x * 2
+  _fine = 1
+  x + x
+end
+print(twice(1))

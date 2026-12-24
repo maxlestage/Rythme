@@ -1,0 +1,8 @@
+fn save_and_read(path)
+  write_file(path "line 1\nline 2")?
+  content = read_file(path)?
+  Ok(lines(content))
+end
+print(save_and_read("notes.txt"))
+print(read_file("missing.txt"))
+print(file_exists("notes.txt") args())

@@ -1,0 +1,2 @@
+print([len("été")])
+print([len([1 2])])

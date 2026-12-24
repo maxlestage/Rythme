@@ -1,0 +1,6 @@
+name = "tools"
+version = "0.2.0"
+entry = "src/tools.ry"
+
+[dependencies]
+deep = { path = "../deep" }

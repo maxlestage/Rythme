@@ -1,0 +1,2 @@
+print([split("a,b,c" ",")])
+print([split("hello world")])

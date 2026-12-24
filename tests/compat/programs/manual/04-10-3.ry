@@ -1,0 +1,4 @@
+fn pair(a: t b: t) -> List(t) = [a b]
+fn first_of(xs: List(a)) -> a = xs[0]
+fn half(n: int) = n / 2
+print(pair(1 "one") first_of([1 2]) - "!" half(4))

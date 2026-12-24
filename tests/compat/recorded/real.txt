@@ -1,0 +1,589 @@
+== real/bank.ry
+-- run
+exit 0
+out| dict("Ada" => 69.5 "Alan" => 30) 99.5
+out| refused: Alan has 30, not 50
+out| refused: no account for Eve
+out| refused: Ada already has an account
+out| refused: no account for Eve
+out| refused: a deposit is more than 0, not 0
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| ## Accounts whose history is a list of events; nothing is changed in place.
+text| type Event = Opened(name) | Deposited(name amount) | Withdrawn(name amount) | Moved(from to amount)
+text|
+text| fn apply(accounts Opened(name)) if contains(accounts name) = Err("{name} already has an account")
+text| fn apply(accounts Opened(name)) = Ok(put(accounts name 0))
+text| fn apply(accounts Deposited(_ amount)) if amount <= 0 = Err("a deposit is more than 0, not {amount}")
+text| fn apply(accounts Deposited(name amount))
+text|   balance = balance_of(accounts name)?
+text|   Ok(put(accounts name balance + amount))
+text| end
+text| fn apply(accounts Withdrawn(name amount))
+text|   balance = balance_of(accounts name)?
+text|   if balance < amount then return Err("{name} has {balance}, not {amount}")
+text|   Ok(put(accounts name balance - amount))
+text| end
+text| fn apply(accounts Moved(from to amount))
+text|   balance_of(accounts to)?
+text|   apply(apply(accounts Withdrawn(from amount))? Deposited(to amount))
+text| end
+text|
+text| fn balance_of(accounts name) = ok_or(get(accounts name) "no account for {name}")
+text|
+text| accounts = dict()
+text| refused = []
+text|
+text| for event in [
+text|   Opened("Ada")
+text|   Opened("Alan")
+text|   Deposited("Ada" 100)
+text|   Moved("Ada" "Alan" 30)
+text|   Withdrawn("Alan" 50)
+text|   Deposited("Eve" 10)
+text|   Opened("Ada")
+text|   Moved("Ada" "Eve" 1)
+text|   Deposited("Alan" 0)
+text|   Withdrawn("Ada" 0.5)
+text| ] do
+text|   match apply(accounts event)
+text|     Ok(new) -> accounts = new
+text|     Err(why) -> refused += [why]
+text|   end
+text| end
+text|
+text| print(accounts sum(values(accounts)))
+text| for why in refused do print("refused: {why}")
+-- doc
+exit 0
+text| # bank.ry
+text|
+text| ## Types
+text|
+text| ### Event
+text|
+text| ~~~rythme
+text| type Event =
+text|   | Opened(name)
+text|   | Deposited(name amount)
+text|   | Withdrawn(name amount)
+text|   | Moved(from to amount)
+text| ~~~
+text|
+text| Accounts whose history is a list of events; nothing is changed in place.
+text|
+text| ## Functions
+text|
+text| ### apply
+text|
+text| ~~~rythme
+text| fn apply(accounts Opened(name)) if contains(accounts name)
+text| fn apply(accounts Opened(name))
+text| fn apply(accounts Deposited(_ amount)) if amount <= 0
+text| fn apply(accounts Deposited(name amount))
+text| fn apply(accounts Withdrawn(name amount))
+text| fn apply(accounts Moved(from to amount))
+text| ~~~
+text|
+text| ### balance_of
+text|
+text| ~~~rythme
+text| fn balance_of(accounts name)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### accounts
+text|
+text| ~~~rythme
+text| accounts = dict()
+text| ~~~
+text|
+text| ### refused
+text|
+text| ~~~rythme
+text| refused = []
+text| ~~~
+== real/calculator.ry
+-- run
+exit 0
+out| 1 + 2 * 3      = Ok(7)
+out| (1 + 2) * 3    = Ok(9)
+out| 10 - 4 - 3     = Ok(3)
+out| -x + rate      = Ok(-7.5)
+out| 7 / 2          = Ok(3.5)
+out| 1 / (x - 10)   = Err("division by zero")
+out| 2 * (3         = Err("a bracket is never closed")
+out| 2 +            = Err("something is missing at the end")
+out| y              = Err("unknown name `y`")
+out| 1 $ 2          = Err("unexpected `$`")
+out| 1 2            = Err("something is left at the end")
+-- check
+exit 0
+version 1 ok true
+-- test
+exit 0
+version 1 ok true
+pass calculator.ry:82:1-82:18 priorities
+pass calculator.ry:83:1-83:25 errors are values
+-- fmt
+exit 0
+text| ## A small language of calculations: texts to tokens, tokens to a tree, a tree to a value.
+text|
+text| type Token = Number(value) | Sign(text) | Open | Close | Word(name)
+text| type Tree = Value(number) | Name(name) | Binary(sign left right) | Negative(tree)
+text|
+text| ## Cuts "1 + 2*x" into tokens.
+text| fn tokens(text) = tokens_from(chars(text) [])
+text|
+text| fn tokens_from([] done) = Ok(done)
+text| fn tokens_from([" " ..rest] done) = tokens_from(rest done)
+text| fn tokens_from(["(" ..rest] done) = tokens_from(rest push(done Open))
+text| fn tokens_from([")" ..rest] done) = tokens_from(rest push(done Close))
+text| fn tokens_from([c ..rest] done) if contains("+-*/" c) = tokens_from(rest push(done Sign(c)))
+text| fn tokens_from([c ..] done) if not is_digit(c) and not is_letter(c) = Err("unexpected `{c}`")
+text| fn tokens_from(all_ done)
+text|   digits_ = take_while(all_ is_digit)
+text|   if is_empty(digits_) then
+text|     letters = take_while(all_ is_letter)
+text|     return tokens_from(drop(all_ len(letters)) push(done Word(join(letters ""))))
+text|   end
+text|   tokens_from(drop(all_ len(digits_)) push(done Number(int(join(digits_ "")))))
+text| end
+text|
+text| fn power("+") = 1
+text| fn power("-") = 1
+text| fn power(_) = 2
+text|
+text| ## Reads an expression whose signs bind at least as much as `least`: `[tree rest]`.
+text| fn expression(ts least)
+text|   [left rest] = atom(ts)?
+text|   climb(left rest least)
+text| end
+text|
+text| fn climb(left [Sign(s) ..rest] least) if power(s) >= least
+text|   [right after] = expression(rest power(s) + 1)?
+text|   climb(Binary(s left right) after least)
+text| end
+text| fn climb(left rest _) = Ok([left rest])
+text|
+text| fn atom([Number(n) ..rest]) = Ok([Value(n) rest])
+text| fn atom([Word(name) ..rest]) = Ok([Name(name) rest])
+text| fn atom([Sign("-") ..rest])
+text|   [tree after] = atom(rest)?
+text|   Ok([Negative(tree) after])
+text| end
+text| fn atom([Open ..rest])
+text|   match expression(rest 1)?
+text|     [tree [Close ..after]] -> Ok([tree after])
+text|     _ -> Err("a bracket is never closed")
+text|   end
+text| end
+text| fn atom([]) = Err("something is missing at the end")
+text| fn atom(_) = Err("a number is expected")
+text|
+text| fn compute(Value(n) _) = Ok(n)
+text| fn compute(Name(name) names) = ok_or(get(names name) "unknown name `{name}`")
+text| fn compute(Negative(t) names) = Ok(-compute(t names)?)
+text| fn compute(Binary(sign left right) names)
+text|   a = compute(left names)?
+text|   b = compute(right names)?
+text|   match sign
+text|     "+" -> Ok(a + b)
+text|     "-" -> Ok(a - b)
+text|     "*" -> Ok(a * b)
+text|     "/" if b == 0 -> Err("division by zero")
+text|     _ -> Ok(a / b)
+text|   end
+text| end
+text|
+text| fn calculate(text names)
+text|   match expression(tokens(text)? 1)?
+text|     [tree []] -> compute(tree names)
+text|     _ -> Err("something is left at the end")
+text|   end
+text| end
+text|
+text| names = {x: 10 rate: 2.5}
+text|
+text| for line in ["1 + 2 * 3" "(1 + 2) * 3" "10 - 4 - 3" "-x + rate" "7 / 2" "1 / (x - 10)" "2 * (3" "2 +" "y" "1 $ 2" "1 2"] do
+text|   print("{pad_right(line 14)} = {calculate(line names)}")
+text| end
+text|
+text| test "priorities" = assert_eq(calculate("1 + 2 * 3" {}) Ok(7))
+text| test "errors are values" = is_err(calculate("2 +" {}))
+-- doc
+exit 0
+text| # calculator.ry
+text|
+text| A small language of calculations: texts to tokens, tokens to a tree, a tree to a value.
+text|
+text| ## Types
+text|
+text| ### Token
+text|
+text| ~~~rythme
+text| type Token = Number(value) | Sign(text) | Open | Close | Word(name)
+text| ~~~
+text|
+text| ### Tree
+text|
+text| ~~~rythme
+text| type Tree =
+text|   | Value(number)
+text|   | Name(name)
+text|   | Binary(sign left right)
+text|   | Negative(tree)
+text| ~~~
+text|
+text| ## Functions
+text|
+text| ### tokens
+text|
+text| ~~~rythme
+text| fn tokens(text)
+text| ~~~
+text|
+text| Cuts "1 + 2*x" into tokens.
+text|
+text| ### tokens_from
+text|
+text| ~~~rythme
+text| fn tokens_from([] done)
+text| fn tokens_from([" " ..rest] done)
+text| fn tokens_from(["(" ..rest] done)
+text| fn tokens_from([")" ..rest] done)
+text| fn tokens_from([c ..rest] done) if contains("+-*/" c)
+text| fn tokens_from([c ..] done) if not is_digit(c) and not is_letter(c)
+text| fn tokens_from(all_ done)
+text| ~~~
+text|
+text| ### power
+text|
+text| ~~~rythme
+text| fn power("+")
+text| fn power("-")
+text| fn power(_)
+text| ~~~
+text|
+text| ### expression
+text|
+text| ~~~rythme
+text| fn expression(ts least)
+text| ~~~
+text|
+text| Reads an expression whose signs bind at least as much as `least`: `[tree rest]`.
+text|
+text| ### climb
+text|
+text| ~~~rythme
+text| fn climb(left [Sign(s) ..rest] least) if power(s) >= least
+text| fn climb(left rest _)
+text| ~~~
+text|
+text| ### atom
+text|
+text| ~~~rythme
+text| fn atom([Number(n) ..rest])
+text| fn atom([Word(name) ..rest])
+text| fn atom([Sign("-") ..rest])
+text| fn atom([Open ..rest])
+text| fn atom([])
+text| fn atom(_)
+text| ~~~
+text|
+text| ### compute
+text|
+text| ~~~rythme
+text| fn compute(Value(n) _)
+text| fn compute(Name(name) names)
+text| fn compute(Negative(t) names)
+text| fn compute(Binary(sign left right) names)
+text| ~~~
+text|
+text| ### calculate
+text|
+text| ~~~rythme
+text| fn calculate(text names)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### names
+text|
+text| ~~~rythme
+text| names = {x: 10 rate: 2.5}
+text| ~~~
+text|
+text| ## Tests
+text|
+text| - priorities
+text| - errors are values
+== real/life.ry
+-- run
+exit 0
+out| turn 0: 5 cells
+out| .#...
+out| ..#..
+out| ###..
+out| .....
+out| .....
+out| turn 1: 5 cells
+out| .....
+out| #.#..
+out| .##..
+out| .#...
+out| .....
+out| turn 2: 5 cells
+out| .....
+out| ..#..
+out| #.#..
+out| .##..
+out| .....
+out| turn 3: 5 cells
+out| .....
+out| .#...
+out| ..##.
+out| .##..
+out| .....
+out| turn 4: 5 cells
+out| .....
+out| ..#..
+out| ...#.
+out| .###.
+out| .....
+warning W002 life.ry:4:4
+-- check
+exit 0
+version 1 ok true
+warning W002 life.ry:4:4-4:10
+-- test
+exit 0
+version 1 ok true
+pass life.ry:25:1-25:43 a glider moves by one in four turns
+warning W002 life.ry:4:4-4:10
+-- fmt
+exit 0
+text| ## The game of life, on a set of cells.
+text| glider = set([[1 0] [2 1] [0 2] [1 2] [2 2]])
+text|
+text| fn around([x y]) = cartesian_product([-1 0 1] [-1 0 1]) |> reject(fn(d) = d == [0 0]) |> map(fn([dx dy]) = [x + dx y + dy])
+text|
+text| fn next(cells)
+text|   neighbours = tally(flat_map(values(cells) around))
+text|   alive = filter(neighbours fn(cell n) = n == 3 or n == 2 and contains(cells cell))
+text|   set(keys(alive))
+text| end
+text|
+text| fn show(cells size)
+text|   for y in 0..size - 1 do
+text|     print(join(map(0..size - 1 fn(x) = if contains(cells [x y]) then "#" else ".") ""))
+text|   end
+text| end
+text|
+text| cells = glider
+text|
+text| for turn in 0..4 do
+text|   print("turn {turn}: {len(cells)} cells")
+text|   show(cells 5)
+text|   cells = next(cells)
+text| end
+text|
+text| test "a glider moves by one in four turns"
+text|   end_ = 1..4 |> fold(glider fn(cs _) = next(cs))
+text|   assert_eq(end_ set(values(glider) |> map(fn([x y]) = [x + 1 y + 1])))
+text| end
+-- doc
+exit 0
+text| # life.ry
+text|
+text| ## Functions
+text|
+text| ### around
+text|
+text| ~~~rythme
+text| fn around([x y])
+text| ~~~
+text|
+text| ### next
+text|
+text| ~~~rythme
+text| fn next(cells)
+text| ~~~
+text|
+text| ### show
+text|
+text| ~~~rythme
+text| fn show(cells size)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### glider
+text|
+text| ~~~rythme
+text| glider = set([[1 0] [2 1] [0 2] [1 2] [2 2]])
+text| ~~~
+text|
+text| The game of life, on a set of cells.
+text|
+text| ### cells
+text|
+text| ~~~rythme
+text| cells = glider
+text| ~~~
+text|
+text| ## Tests
+text|
+text| - a glider moves by one in four turns
+-- fix
+exit 0
+version 1 ok true
+warning W002 life.ry:4:4-4:10
+same
+== real/stock.ry
+-- run
+exit 0
+out| 6 rows, 4 sales, 2 refused
+out| 2024-01 39.50 ["pen" "book"]
+out| 2024-02 14.50 ["pen" "ink, black"]
+out| {
+out|   "2024-01": 39.5,
+out|   "2024-02": 14.5
+out| }
+out| true Record
+out| best: book on 20/01/2024, 6
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| ## Reads a table of sales, writes a report, and reads it again.
+text| csv = "date,item,count,price
+text| 2024-01-15,pen,10,1.5
+text| 2024-01-20,book,2,12.25
+text| 2024-02-01,pen,5,1.5
+text| 2024-02-29,\"ink, black\",1,7
+text| 2024-02-30,pen,1,1.5
+text| 2024-03-05,book,x,12.25
+text| "
+text|
+text| fn sale(row)
+text|   date = parse_date(row.date)?
+text|   count_ = parse_int(row.count)?
+text|   price = parse_float(row.price)?
+text|   Ok({date item: row.item total: round(count_ * price 2)})
+text| end
+text|
+text| rows = unwrap(csv_records(csv))
+text| [good bad] = rows |> map(sale) |> partition(is_ok)
+text| sales = map(good unwrap)
+text| print("{len(rows)} rows, {len(sales)} sales, {len(bad)} refused")
+text|
+text| by_month = group_by(sales fn(s) = format_date(s.date "%Y-%m"))
+text|
+text| for [month list] in entries(by_month) do
+text|   print(month format(sum(list fn(s) = s.total) ".2f") list |> map(fn(s) = s.item) |> unique)
+text| end
+text|
+text| report = by_month |> map_values(fn(list) = sum(list fn(s) = s.total))
+text| unwrap(write_file("report.json" to_json(report 2)))
+text| print(unwrap(read_file("report.json")))
+text| again = unwrap(parse_json(unwrap(read_file("report.json"))))
+text| print(again == report type_of(again))
+text| best = max_by(sales fn(s) = s.total)
+text| print("best: {best.item} on {format_date(best.date "%d/%m/%Y")}, {day_of_week(best.date)}")
+-- doc
+exit 0
+text| # stock.ry
+text|
+text| ## Functions
+text|
+text| ### sale
+text|
+text| ~~~rythme
+text| fn sale(row)
+text| ~~~
+text|
+text| ## Values
+text|
+text| ### csv
+text|
+text| ~~~rythme
+text| csv = …
+text| ~~~
+text|
+text| Reads a table of sales, writes a report, and reads it again.
+text|
+text| ### rows
+text|
+text| ~~~rythme
+text| rows = unwrap(csv_records(csv))
+text| ~~~
+text|
+text| ### sales
+text|
+text| ~~~rythme
+text| sales = map(good unwrap)
+text| ~~~
+text|
+text| ### by_month
+text|
+text| ~~~rythme
+text| by_month = group_by(sales fn(s) = format_date(s.date "%Y-%m"))
+text| ~~~
+text|
+text| ### report
+text|
+text| ~~~rythme
+text| report = by_month |> map_values(fn(list) = sum(list fn(s) = s.total))
+text| ~~~
+text|
+text| ### again
+text|
+text| ~~~rythme
+text| again = unwrap(parse_json(unwrap(read_file("report.json"))))
+text| ~~~
+text|
+text| ### best
+text|
+text| ~~~rythme
+text| best = max_by(sales fn(s) = s.total)
+text| ~~~
+== real/text-tools.ry
+-- run
+exit 0
+out| [["it" 4] ["was" 4] ["the" 4] ["of" 4]]
+out| [52 58] foolishness
+out| Khoor, Zruog! Hello, World!
+out| It was the times of best, it was the times of worst.
+out| ["age" "it" "of"]
+out| It was the best of times, it
+out| was the worst of times.
+out| It was the age of wisdom... it
+out| was the age of foolishness!
+out| text_tools_v2 textTools text-tools Text Tools
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| text_ = "It was the best of times, it was the worst of times.
+text| It was the age of wisdom... it was the age of foolishness!"
+text|
+text| common = text_ |> lower |> words |> most_common(4)
+text| print(common)
+text| print(text_ |> lines |> map(len) text_ |> words |> max_by(len))
+text| fn caesar(t n) = t |> chars |> map(fn(c) = shift(c n)) |> join("")
+text| fn shift(c n) if is_letter(c) and is_lower(c) = char((char_code(c) - 97 + n) % 26 + 97)
+text| fn shift(c n) if is_letter(c) = char((char_code(c) - 65 + n) % 26 + 65)
+text| fn shift(c _) = c
+text| secret = caesar("Hello, World!" 3)
+text| print(secret caesar(secret -3))
+text| print(replace_all(text_ "(\\w+) of (\\w+)" "$2 of $1") |> lines |> first |> unwrap)
+text| print(find_all(text_ "\\b[aeiou]\\w*") |> unique |> sort)
+text| print(word_wrap(text_ 30))
+text| print(snake_case("Text Tools v2") camel_case("text_tools") kebab_case("TextTools") capitalize_words("text tools"))

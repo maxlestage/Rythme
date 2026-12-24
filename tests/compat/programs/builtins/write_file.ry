@@ -1,0 +1,3 @@
+print(write_file("out.txt" "hello") read_file("out.txt"))
+print(write_file("out.txt" "again") read_file("out.txt"))
+print(is_err(write_file("no/such/folder.txt" "x")))

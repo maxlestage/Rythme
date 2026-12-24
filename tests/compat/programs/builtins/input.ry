@@ -1,0 +1,6 @@
+x = input("x = ")
+print(x)
+n = int(input("n = "))
+print(n + 1)
+print(input())
+print(input("last? "))

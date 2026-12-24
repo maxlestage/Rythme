@@ -1,0 +1,1 @@
+print([parse_int("42") |> and_then(fn(n) = if n > 0 then Ok(n) else Err("not positive"))])

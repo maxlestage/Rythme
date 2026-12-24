@@ -1,0 +1,25 @@
+type Shape = Circle(radius) | Rect(width height) | Dot
+
+fn describe(value) = match value
+  0 -> "the number zero"
+  -1 | -2 -> "minus one or minus two"
+  2.5 -> "two and a half"
+  "hi" -> "a greeting"
+  true -> "true"
+  () -> "the unit value"
+  [] -> "an empty list"
+  [x] -> "a list with one element, {x}"
+  [first ..rest] if len(rest) > 3 -> "a long list starting with {first}"
+  [first second ..] -> "a list starting with {first}, {second}"
+  {name age: 36} -> "{name}, 36 years old"
+  {name} -> "a record with a name: {name}"
+  Circle(r) -> "a circle of radius {r}"
+  Rect(w h) if w == h -> "a square"
+  Rect(_ _) | Dot -> "a rectangle or a dot"
+  Some(Some(v)) -> "an Option inside an Option: {v}"
+  _ -> "something else"
+end
+
+samples = [0 -2 2.5 "hi" true () [] [7] 1..10 [1 2 3]
+  {name: "Ada" age: 36} {name: "Alan" age: 41} Circle(1) Rect(2 2) Dot Some(Some(4)) 0.0 99]
+samples |> each(fn(v) = print(describe(v)))

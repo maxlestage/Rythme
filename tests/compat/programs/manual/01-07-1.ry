@@ -1,0 +1,8 @@
+name = "Ada"
+print("Hello, {name}! 2 + 2 = {2 + 2}")
+print("tab:\t| quote: \" | backslash: \\ | braces: \{ and }")
+print("\u{e9}t\u{e9} \u{1F3B5}")
+print("a text can span
+several lines")
+print("{ {x: 1}.x } and {"nested {name}"}")
+print("{name}, {2 * 21}, \#{name}")

@@ -1,0 +1,3 @@
+use deep
+version = "tools 0.2.0"
+fn through() = deep.name

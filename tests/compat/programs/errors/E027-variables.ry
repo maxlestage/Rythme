@@ -1,0 +1,5 @@
+type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))
+fn pair(a: t b: t) -> List(t) = [a b]
+fn total(t: Tree(Int)) -> Int = 0
+print(pair(1 "one"))
+print(total(Node(Leaf "two" Leaf)))

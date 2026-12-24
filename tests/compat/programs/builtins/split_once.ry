@@ -1,0 +1,2 @@
+print([split_once("name=Ada=1" "=")])
+print([split_once("hello" "=")])

@@ -1,0 +1,17 @@
+## A binary tree: its values have the type `a`.
+type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))
+
+fn insert(t: Tree(Int) x: Int) -> Tree(Int) = match t
+  Leaf -> Node(Leaf x Leaf)
+  Node(l v r) if x < v -> Node(insert(l x) v r)
+  Node(l v r) -> Node(l v insert(r x))
+end
+
+fn to_list(t: Tree(a)) -> List(a) = match t
+  Leaf -> []
+  Node(l v r) -> to_list(l) + [v] + to_list(r)
+end
+
+tree = [5 2 8 1] |> fold(Leaf fn(t x) = insert(t x))
+print(to_list(tree) tree.value)
+help(Node)

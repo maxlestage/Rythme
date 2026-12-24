@@ -1,0 +1,1 @@
+print(is_err(map_err(Err("not found") fn(e) = "config: {e}")))

@@ -31,6 +31,10 @@
   language in one text (`rythme help llms`), its index
   [`llms.txt`](llms.txt), the [JSON output](rythme-output.schema.json) of
   `--format json`, and `rythme mcp` ([manual, 7.10](reference.md#710-rythme-and-ai-assistants)).
+- **Towards Rythme 5** (in French): the [specification](RYTHME_5_SPEC.md), the
+  [roadmap](../ROADMAP.md) and what exists today, the
+  [architecture](architecture/OVERVIEW.md) and the
+  [compatibility tests](COMPATIBILITY.md).
 - [**Examples**](../examples): small complete programs, each with its expected
   output.
 - [**Contributing**](../CONTRIBUTING.md): how the interpreter is organised and
@@ -66,6 +70,10 @@
   langage en un texte (`rythme help llms`, en anglais), son index
   [`llms.txt`](llms.txt), la [sortie JSON](rythme-output.schema.json) de
   `--format json`, et `rythme mcp` ([manuel, 7.10](reference.fr.md#710-rythme-et-les-assistants-dia)).
+- **Vers Rythme 5** : le [cahier des charges](RYTHME_5_SPEC.md), la
+  [feuille de route](../ROADMAP.md) et ce qui existe aujourd'hui,
+  l'[architecture](architecture/OVERVIEW.md) et les
+  [tests de compatibilité](COMPATIBILITY.md).
 - [**Exemples**](../examples) : de petits programmes complets, chacun avec ce
   qu'il doit afficher.
 - [**Contribuer**](../CONTRIBUTING.md) (en anglais) : l'organisation de

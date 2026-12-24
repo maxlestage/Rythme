@@ -1,0 +1,2 @@
+xs = 1..5 |> map(fn(_) = random(1 1000))
+print(len(xs) all(xs fn(x) = x >= 1 and x <= 1000))

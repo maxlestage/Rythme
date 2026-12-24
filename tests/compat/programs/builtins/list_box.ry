@@ -1,0 +1,1 @@
+print([list_box(["a" "b" "c"] 1 fn(i) = i).selected])

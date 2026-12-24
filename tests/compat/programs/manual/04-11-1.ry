@@ -1,0 +1,7 @@
+fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
+
+async fn slow_fib(n) = fib(n)
+
+tasks = [20 21 22] |> map(slow_fib)
+print(await_all(tasks))
+print(await slow_fib(10) + 1)

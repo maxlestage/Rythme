@@ -1,0 +1,2 @@
+print([parse_int("42")])
+print(is_err(parse_int("abc")))

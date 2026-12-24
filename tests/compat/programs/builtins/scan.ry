@@ -1,0 +1,1 @@
+print([scan([1 2 3] 0 fn(total x) = total + x)])

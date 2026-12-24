@@ -1,0 +1,12 @@
+fn backup(name)
+  create_folder(join_path(["backup" "2024"]))?
+  write_file(join_path(["backup" "2024" name]) "saved")?
+  list_folder("backup/2024")
+end
+print(backup("notes.txt"))
+print(file_info("backup/2024/notes.txt") file_info("backup"))
+print(delete_file("backup/2024/notes.txt") delete_file("backup"))
+print(split_path("C:\\Users\\ada\\notes.txt") split_path("/home/ada/") |> join_path)
+print(options(["--dry-run" "--name=Ada" "notes.txt"]))
+print(options(["-abc"]))
+print(input_lines())

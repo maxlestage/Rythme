@@ -1,0 +1,75 @@
+== web/serve
+-- GET /
+status 200
+content-type: text/plain; charset=utf-8
+body| Hello!
+body without a new line at its end
+-- POST /show?name=Ada&city=S%C3%A3o+Paulo&flag hello world
+status 200
+content-type: application/json
+body| {"method": "POST", "path": "/show", "query": {"city": "São Paulo", "flag": "", "name": "Ada"}, "test": "yes", "body": "hello world"}
+body without a new line at its end
+-- GET /page
+status 200
+content-type: text/html; charset=utf-8
+body| <p>hi</p>
+body without a new line at its end
+-- GET /teapot
+status 418
+content-type: text/x-tea
+body| short and stout
+body without a new line at its end
+-- GET /accents
+status 200
+content-type: text/plain; charset=utf-8
+body| café 日本
+body without a new line at its end
+-- GET /empty
+status 204
+content-type: text/plain; charset=utf-8
+-- GET /crash
+status 500
+content-type: text/plain; charset=utf-8
+body| 500 Internal Server Error
+exit 1
+error E008 serve.ry:9:23
+-- GET /wrong
+status 500
+content-type: text/plain; charset=utf-8
+body| 500 Internal Server Error
+exit 1
+error E023 serve.ry:13:7
+-- GET /a%20b/c
+status 404
+content-type: text/plain; charset=utf-8
+body| Nothing at /a b/c
+body without a new line at its end
+-- DELETE /page
+status 200
+content-type: text/html; charset=utf-8
+body| <p>hi</p>
+body without a new line at its end
+-- GET / 
+status 200
+content-type: text/plain; charset=utf-8
+body| Hello!
+body without a new line at its end
+== web/requests
+-- run
+exit 0
+out| Ok("hello é")
+out| Ok("hello é")
+out| Ok("hello é")
+out| true
+out| Ok("hello é")
+-- requests
+received GET /hello?x=1 HTTP/1.1
+received GET /with-headers HTTP/1.1
+received X-Name: Ada
+received X-Number: 3
+received POST /send HTTP/1.1
+received X-Kind: json
+body| {"n": 1}
+body without a new line at its end
+received GET /missing HTTP/1.1
+received GET /read HTTP/1.1

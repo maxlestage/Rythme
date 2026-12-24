@@ -1,0 +1,2 @@
+print([last_index_of([5 6 5] 5)])
+print([last_index_of("a/b/c" "/")])

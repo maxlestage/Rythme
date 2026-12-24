@@ -1,0 +1,6 @@
+stock = 3
+if stock < 5 then print("only {stock} left")
+if stock == 0 then
+  print("sold out")
+end
+for n in 1..5 do if n > 3 then print(n) end

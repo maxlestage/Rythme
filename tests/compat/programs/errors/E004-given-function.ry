@@ -1,0 +1,2 @@
+fn two(a b) = a + b
+print(map([1 2] two))

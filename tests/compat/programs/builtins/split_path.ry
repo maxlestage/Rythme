@@ -1,0 +1,3 @@
+print([split_path("/home/ada/notes.txt")])
+print([split_path("C:\\Users\\ada")])
+print([split_path("photos/cat.jpg") |> last])

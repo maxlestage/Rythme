@@ -1,0 +1,5 @@
+fn average(list) = sum(list) / len(list)
+fn report(lists) = map(lists average)
+print("start")
+print(report([[1 2] []]))
+print("never shown")

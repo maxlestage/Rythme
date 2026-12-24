@@ -1,0 +1,6 @@
+name = "app"
+version = "0.1.0"
+
+[dependencies]
+mathlib = { git = "{DIR}/mathlib", tag = "v1.0.0" }
+tools = { git = "{DIR}/tools", commit = "ada763dae0" }

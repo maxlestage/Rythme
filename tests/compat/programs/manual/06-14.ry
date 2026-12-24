@@ -1,0 +1,17 @@
+type Msg = More | Less
+fn step(n message) = match message
+  More -> n + 1
+  Less -> n - 1
+end
+fn view(n) = [label("Count: {n}") row([button("+" More) button("-" Less)])]
+# The buttons of the row are at y = 50 to 82; `+` from x = 16 to 60, `-` from 70.
+print(app({events: [{click: {x: 20 y: 60}} {click: {x: 20 y: 60}} {click: {x: 80 y: 60}}]} 0 step view))
+fn fall(ball event) = match event
+  {key: :escape} -> :quit
+  {tick} -> {..ball y: ball.y + 100 * tick}
+  _ -> ball
+end
+fn draw(ball) = [rect(0 0 200 200 :navy) circle(100 ball.y 10 :yellow)]
+print(play({width: 200 height: 200 events: [{tick: 0.5} :tick {key: :escape} :tick]} {y: 0.0} fall draw))
+image = render(200 200 draw({y: 50}))
+print(pixel(image 100 50) pixel(image 5 5) len(image.pixels))

@@ -1,0 +1,2 @@
+print([atan(1)])
+print([atan(-1 1)])

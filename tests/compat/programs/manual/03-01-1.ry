@@ -1,0 +1,9 @@
+fn inc(x) = x + 1
+print((2 + 3) * 4 2 + 3 * 4)          # 20 14
+print(2 ** 3 ** 2 -2 ** 2 2 ** -1)  # ** groups to the right and before unary -
+print(10 - 3 - 2 7 // 2 * 2)          # left to right
+print(1 + 2 |> inc)                    # |> comes after arithmetic: inc(3)
+print(1..3 |> map(inc))                # .. comes before |>
+print(5 |> inc == 6)                   # |> comes before comparisons
+print(not 1 == 2 not true and false)  # not comes after comparisons, before and
+print(true or false and false)         # and comes before or

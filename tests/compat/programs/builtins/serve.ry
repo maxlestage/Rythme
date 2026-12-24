@@ -1,0 +1,5 @@
+fn answer(request) = match request.path
+  "/" -> "Hello!"
+  _ -> {status: 404 body: "Not found"}
+end
+print(answer({path: "/"}) answer({path: "/x"}).status type_of(serve))

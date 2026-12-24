@@ -1,0 +1,10 @@
+## Areas, and a shape.
+
+print("geometry.ry runs once")
+## The area of a rectangle.
+fn rectangle_area(w h) = w * h
+fn square_area(side) = rectangle_area(side _checked(side))
+fn _checked(x) = if x >= 0 then x else fail("negative side")
+origin = {x: 0 y: 0}
+type Shape = Rectangle(w h) | Square(side)
+test "a square" = assert_eq(square_area(3) 9)

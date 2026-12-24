@@ -1,0 +1,2 @@
+name = if len(args()) > 0 then args()[0] else "world"
+print("Hello, {name}!")

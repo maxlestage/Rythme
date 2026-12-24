@@ -1,0 +1,14 @@
+total = 1 +
+  2                       # the line ends with an operator: it continues
+result = [1 2 3 4]
+  |> filter(is_even)      # the next line starts with |>: it continues
+  |> map(fn(x) = x * 10)
+point = {
+  x: 1                   # inside ( ), [ ] and { }, new lines do not count
+  y: 2
+}
+kind = if total > 2
+  then "big"              # `then` and `else` may start a line
+  else "small"
+a = 1; b = 2              # `;` is the same as a new line
+print(total result point kind a + b)

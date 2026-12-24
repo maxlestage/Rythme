@@ -1,0 +1,3 @@
+fn check_age(n) = if n >= 0 then n else fail("negative age")
+print(check_age(1))
+print(check_age(-1))

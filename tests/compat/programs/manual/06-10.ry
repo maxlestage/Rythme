@@ -1,0 +1,4 @@
+print(format(3.14159 ".2f") format(1234567 ",") format(42 ">6") format(255 "#x") format(0.256 ".1%"))
+print(center("menu" 10 "*") replace_first("a-b-c" "-" "+") occurrences("banana" "an") split_once("key=value" "="))
+print(snake_case("HTTPServer") camel_case("user name") kebab_case("Hello World") capitalize_words("ada lovelace"))
+print(to_base(255 2) from_base("ff" 16) digits(2024) divmod(17 5) binomial(52 5) constrain(15 0 10))

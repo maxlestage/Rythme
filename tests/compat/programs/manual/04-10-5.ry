@@ -1,0 +1,13 @@
+type Tree(a) = Leaf | Node(left: Tree(a) value: a right: Tree(a))
+type Pair(a b) = Pair(first: a second: b)
+
+fn total(t: Tree(Int)) -> Int = match t
+  Leaf -> 0
+  Node(l v r) -> total(l) + v + total(r)
+end
+
+fn first_of(p: Pair(a b)) -> a = p.first
+fn size(t: Tree(Int Text)) -> Int = 0
+
+print(total(Node(Leaf "two" Leaf)))
+print(first_of(Pair(1 "one")) - "!")

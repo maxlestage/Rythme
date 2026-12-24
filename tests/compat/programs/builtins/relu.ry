@@ -1,0 +1,2 @@
+print([relu(3)])
+print([relu(-2)])

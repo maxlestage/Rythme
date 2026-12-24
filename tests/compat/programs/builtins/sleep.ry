@@ -1,0 +1,4 @@
+start = time()
+print("Ready...")
+sleep(0.02)
+print("Go!" time() - start >= 0.02)

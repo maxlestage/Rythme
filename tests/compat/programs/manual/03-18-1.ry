@@ -1,0 +1,10 @@
+n = 27
+steps = 0
+while n != 1 do
+  n = if n % 2 == 0 then n // 2 else 3 * n + 1
+  steps += 1
+end
+print("{steps} steps")
+power = 1
+while power < 1000 do power *= 2
+print(power)

@@ -1,0 +1,1 @@
+print(http_get("ftp://example.com/data.csv"))

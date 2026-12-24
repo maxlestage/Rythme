@@ -1,0 +1,3 @@
+print("before")
+fail("the file is corrupted")
+print("never")
