@@ -4,13 +4,21 @@ on:
   push:
   pull_request:
 
+# A new push replaces the run of the commit before it, except on master.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
 jobs:
   test:
     name: Test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS machines are scarce, and a job that gets none is cancelled. A
+        # branch of this repository is tested on macOS by its push: its pull
+        # request does not ask for a second machine. A fork has no push here.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -143,7 +151,12 @@ jobs:
           done
 
   browser:
-    name: Website in Chromium (layout, phones, themes, offline app)
+    name: Website in Chromium (${{ matrix.suite }})
+    # Side by side: one after the other, these checks take about 50 minutes.
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [layout-server, layout-export, app]
     # Playwright installs its browser only on the Ubuntu versions it knows:
     # ubuntu-latest moved to 26.04, which playwright@1.56.1 refuses.
     runs-on: ubuntu-24.04
@@ -174,12 +187,17 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
           echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
       - name: No horizontal scroll, the themes and their contrast (tests/pwa/layout.js)
+        if: startsWith(matrix.suite, 'layout-')
         working-directory: site
-        run: node tests/pwa/layout.js target/release/rythme-site
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: node tests/pwa/layout.js target/release/rythme-site "${SUITE#layout-}"
       - name: The installable app, offline and updated (tests/pwa/check.js)
+        if: matrix.suite == 'app'
         working-directory: site
         run: node tests/pwa/check.js target/release/rythme-site
       - name: As real phones show it (tests/pwa/mobile.js)
+        if: matrix.suite == 'app'
         working-directory: site
         run: node tests/pwa/mobile.js target/release/rythme-site
 

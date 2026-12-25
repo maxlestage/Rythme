@@ -103,7 +103,7 @@ pub fn format_named(name: &str, source: &str) -> Result<String, Vec<Diagnostic>>
     // An `else` on its own line after an `if` without `else` belongs to an
     // `if` around it only while it is written to the left of that inner
     // `if`: it then goes under the line of its own `if`.
-    let out = out.or_else(|| layout(&short, false, forms, true).filter(&same)).or_else(|| layout(&short, true, forms, true).filter(&same));
+    let out = out.or_else(|| layout(&short, false, forms, true).filter(same)).or_else(|| layout(&short, true, forms, true).filter(same));
     match out {
         Some(out) if uses_crlf(source) => Ok(out.replace('\n', "\r\n")),
         Some(out) => Ok(out),
@@ -2460,6 +2460,20 @@ mod tests {
         gives("x = if a then 1\nelse 2\n", "x = if a then 1\n  else 2\n");
         same("x = if a then\n  1\nelse if b then\n  2\nelse\n  3\n");
         same("x = if a\n  then 1\n  else 2\n");
+    }
+
+    #[test]
+    fn an_else_stays_with_its_own_if() {
+        use super::syntax_tree;
+        // The `else` is to the left of the inner `if`: it belongs to the outer one.
+        let outer = "fn f(a b)\n  if a then\n    if b then puts 1\n  else\n    puts 2\n  end\nend\n";
+        // Here, it belongs to the inner `if`.
+        let inner = "fn f(a b)\n  if a then\n    if b then puts 1\n    else puts 2\n  end\nend\n";
+        for src in [outer, inner] {
+            assert!(syntax_tree(src).is_some(), "not a program:\n{src}");
+            assert_eq!(syntax_tree(&fmt(src)), syntax_tree(src), "the meaning changed:\n{src}");
+        }
+        assert_ne!(syntax_tree(outer), syntax_tree(inner));
     }
 
     #[test]
