@@ -67,18 +67,19 @@ La MIR, où l'on suit chaque valeur, règle ce cas.
 
 | Limite | Valeur | Erreur | Où |
 |---|---|---|---|
-| appels en cours, commande `rythme` | 917 504 | E014 | pile de 1 Gio moins 128 Mio, à 1 Kio par appel (`src/main.rs`, `src/vm/run.rs`) |
+| appels en cours, commande `rythme` | 917 504 au plus | E014 | pile de 1 Gio moins 128 Mio, à 1 Kio par appel (`src/main.rs`, `src/vm/run.rs`) |
 | appels en cours, page web | 600 | E014 | `playground/src/lib.rs` |
 | éléments d'une liste | 50 millions | — | `src/interp.rs` |
 | taille d'un texte | 100 Mo | — | `src/interp.rs` |
 | chiffres d'un entier | 100 000 | E023 | `src/bigint.rs` |
 
-Le premier nombre se vérifie :
+Le premier nombre est un plafond : la pile peut être pleine avant, selon le Rust qui a construit `rythme`. La 4.0.2
+publiée s'arrête à 682 793 :
 
 ```bash
 rythme -e 'fn f(n) = if n == 0 then 0 else 1 + f(n - 1)
 print(f(2000000))'
-# error[E014]: too many nested calls (917504 calls in progress)
+# error[E014]: too many nested calls (682793 calls in progress)
 ```
 
 L'hôte peut aussi limiter les **étapes** (appels et tours de boucle) avec `Interp::set_step_limit`. Facile

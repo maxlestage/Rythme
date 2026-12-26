@@ -46,7 +46,7 @@ fn what_is_not_supported_is_said_with_its_place() {
     }
 }
 
-/// The published `rythme` allows 917,504 nested calls: so does the program made.
+/// 917,504 nested calls, the most that `rythme` allows (it may stop before, when its own stack is full).
 #[test]
 fn the_number_of_nested_calls() {
     let dir = Temp::new();

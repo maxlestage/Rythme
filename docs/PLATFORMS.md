@@ -70,7 +70,7 @@ Le code est accepté. Il faut une ligne dans `release.yml`, un nom d'archive, `S
 
 Existe et sert au playground. Manque : lancer la suite de compatibilité avec le module lui-même, sans
 navigateur (Node suffit), pour comparer chaque programme à la version Linux. Différences voulues : ni
-fichiers, ni réseau, ni fils ; 600 appels imbriqués au lieu de 917 504.
+fichiers, ni réseau, ni fils ; 600 appels imbriqués au lieu de plus de 600 000.
 
 ### WebAssembly : WASI
 
