@@ -1,0 +1,130 @@
+fn first(xs) = get(xs 0)
+
+fn sum(xs)
+  a = first(xs)?
+  b = get(xs 1)?
+  Some("{a} + {b} = {a + b}")
+end
+
+test "two numbers" = assert_eq(sum([1 2]) Some("1 + 2 = 3"))
+----------------------------------------
+fn#0 first(xs#0)
+  get(xs#0 0)
+fn#1 sum(xs#0)
+  new a#1 = first(xs#0)?
+  new b#2 = get(xs#0 1)?
+  Some(text(a#1 " + " b#2 " = " (a#1 + b#2)))
+def first = fn#0
+def sum = fn#1
+test "two numbers"
+  assert_eq(sum([1 2]) Some("1 + 2 = 3"))
+----------------------------------------
+fn#0 first
+b0(v0:xs)
+  v1 = const 0                               ; 1:23 Int
+  tail call native:get(v0:xs v1)             ; 1:16
+
+fn#1 sum
+b0(v0:xs)
+  v1 = call fn#0:first(v0:xs)                ; 4:7
+  v2 = test v1 good                          ; 4:7 Bool
+  if v2 b1() else b6()                       ; 4:7
+b1()
+  v3:a = part v1 0                           ; 4:7
+  v4 = const ()                              ; 4:3 Unit
+  v5 = const 1                               ; 5:14 Int
+  v6 = call native:get(v0:xs v5)             ; 5:7
+  v7 = test v6 good                          ; 5:7 Bool
+  if v7 b2() else b3()                       ; 5:7
+b2()
+  v8:b = part v6 0                           ; 5:7
+  v9 = const ()                              ; 5:3 Unit
+  v10 = global Some                          ; 6:3
+  v11 = const " + "                          ; 6:8 Text
+  v12 = const " = "                          ; 6:8 Text
+  v13 = text v3:a v11 v8:b v12               ; 6:8 Text
+  v14 = v3:a + v8:b                          ; 6:24
+  v15 = text v13 v14                         ; 6:8 Text
+  tail call v10(v15)                         ; 6:3
+b3()
+  v16 = test v6 bad                          ; 5:7 Bool
+  if v16 b4() else b5()                      ; 5:7
+b4()
+  return v6
+b5()
+  fail not an option or a result: v6         ; 5:7
+b6()
+  v17 = test v1 bad                          ; 4:7 Bool
+  if v17 b7() else b8()                      ; 4:7
+b7()
+  return v1
+b8()
+  fail not an option or a result: v1         ; 4:7
+
+def first = fn#0
+def sum = fn#1
+test "two numbers"
+b0()
+  v0 = const 1                               ; 9:37 Int
+  v1 = const 2                               ; 9:39 Int
+  v2 = list v0 v1                            ; 9:36 List
+  v3 = call fn#1:sum(v2)                     ; 9:32
+  v4 = global Some                           ; 9:43
+  v5 = const "1 + 2 = 3"                     ; 9:48 Text
+  v6 = call v4(v5)                           ; 9:43
+  v7 = call native:assert_eq(v3 v6)          ; 9:22
+  return v7
+----------------------------------------
+fn#0 first
+b0(v0:xs)
+  v1 = const 0                               ; 1:23 Int
+  tail call native:get(v0:xs v1)             ; 1:16
+
+fn#1 sum
+b0(v0:xs)
+  v1 = call fn#0:first(v0:xs)                ; 4:7
+  v2 = test v1 good                          ; 4:7 Bool
+  if v2 b1() else b6()                       ; 4:7
+b1()
+  v3:a = part v1 0                           ; 4:7
+  v4 = const 1                               ; 5:14 Int
+  v5 = call native:get(v0:xs v4)             ; 5:7
+  v6 = test v5 good                          ; 5:7 Bool
+  if v6 b2() else b3()                       ; 5:7
+b2()
+  v7:b = part v5 0                           ; 5:7
+  v8 = global Some                           ; 6:3
+  v9 = const " + "                           ; 6:8 Text
+  v10 = const " = "                          ; 6:8 Text
+  v11 = text v3:a v9 v7:b v10                ; 6:8 Text
+  v12 = v3:a + v7:b                          ; 6:24
+  v13 = text v11 v12                         ; 6:8 Text
+  tail call v8(v13)                          ; 6:3
+b3()
+  v14 = test v5 bad                          ; 5:7 Bool
+  if v14 b4() else b5()                      ; 5:7
+b4()
+  return v5
+b5()
+  fail not an option or a result: v5         ; 5:7
+b6()
+  v15 = test v1 bad                          ; 4:7 Bool
+  if v15 b7() else b8()                      ; 4:7
+b7()
+  return v1
+b8()
+  fail not an option or a result: v1         ; 4:7
+
+def first = fn#0
+def sum = fn#1
+test "two numbers"
+b0()
+  v0 = const 1                               ; 9:37 Int
+  v1 = const 2                               ; 9:39 Int
+  v2 = list v0 v1                            ; 9:36 List
+  v3 = call fn#1:sum(v2)                     ; 9:32
+  v4 = global Some                           ; 9:43
+  v5 = const "1 + 2 = 3"                     ; 9:48 Text
+  v6 = call v4(v5)                           ; 9:43
+  v7 = call native:assert_eq(v3 v6)          ; 9:22
+  return v7

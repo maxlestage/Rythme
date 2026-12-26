@@ -1,0 +1,51 @@
+fn addition(xs)
+  total = 0
+  for x in xs do
+    total += x
+  end
+  total
+end
+----------------------------------------
+fn#0 addition(xs#0)
+  new total#1 = 0
+  for x#2 in xs#0
+    set total#1 = (total#1 + x#2)
+  total#1
+def addition = fn#0
+----------------------------------------
+fn#0 addition
+b0(v0:xs)
+  v1:total = const 0                         ; 2:11 Int
+  v2 = const ()                              ; 2:3 Unit
+  v3 = items v0:xs 1                         ; 3:12 List
+  v4 = const 0                               ; 3:3 Int
+  goto b1(v1:total v4)
+b1(v5:total v6)                              ; ? Int
+  next v3 v6 b2() done b3()
+b2(v7:x v8)                                  ; ? Int
+  v9:total = v5:total + v7:x                 ; 4:11
+  v10 = const ()                             ; 4:5 Unit
+  turn                                       ; 3:3
+  goto b1(v9:total v8)
+b3()
+  v12 = const ()                             ; 3:3 Unit
+  return v5:total
+
+def addition = fn#0
+----------------------------------------
+fn#0 addition
+b0(v0:xs)
+  v1:total = const 0                         ; 2:11 Int
+  v2 = items v0:xs 1                         ; 3:12 List
+  v3 = const 0                               ; 3:3 Int
+  goto b1(v1:total v3)
+b1(v4:total v5)                              ; ? Int
+  next v2 v5 b2() done b3()
+b2(v6:x v7)                                  ; ? Int
+  v8:total = v4:total + v6:x                 ; 4:11
+  turn                                       ; 3:3
+  goto b1(v8:total v7)
+b3()
+  return v4:total
+
+def addition = fn#0

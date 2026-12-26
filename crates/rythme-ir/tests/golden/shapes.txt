@@ -1,0 +1,121 @@
+type Shape = Circle(r) | Rect(w h)
+
+fn area(s) = match s
+  Circle(r) -> 3 * r * r
+  Rect(w h) if w == h -> w ** 2
+  Rect(w h) -> w * h
+end
+
+print(map([Circle(2) Rect(3 4)] area))
+----------------------------------------
+type Shape = Circle(r) Rect(w h)
+fn#0 area(s#0)
+  match s#0
+    case Circle(r#1)
+      ((3 * r#1) * r#1)
+    case Rect(w#2 h#3)
+      when (w#2 == h#3)
+      (w#2 ** 2)
+    case Rect(w#4 h#5)
+      (w#4 * h#5)
+def area = fn#0
+line
+  print(map([Circle(2) Rect(3 4)] area))
+----------------------------------------
+fn#0 area
+b0(v0:s)
+  v1 = test v0:s made by Circle/1            ; 3:20 Bool
+  if v1 b1() else b2()                       ; 3:20
+b1()
+  v2:r = part v0:s 0                         ; 3:20
+  v3 = const 3                               ; 4:16 Int
+  v4 = v3 * v2:r                             ; 4:18 Int/Float
+  v5 = v4 * v2:r                             ; 4:22 Int/Float
+  return v5
+b2()
+  v6 = test v0:s made by Rect/2              ; 3:20 Bool
+  if v6 b3() else b5()                       ; 3:20
+b3()
+  v7:w = part v0:s 0                         ; 3:20
+  v8:h = part v0:s 1                         ; 3:20
+  v9 = v7:w == v8:h                          ; 5:18 Bool
+  if v9 b4() else b5()                       ; 5:16
+b4()
+  v10 = const 2                              ; 5:31 Int
+  v11 = v7:w ** v10                          ; 5:28 Int/Float
+  return v11
+b5()
+  v12 = test v0:s made by Rect/2             ; 3:20 Bool
+  if v12 b6() else b7()                      ; 3:20
+b6()
+  v13:w = part v0:s 0                        ; 3:20
+  v14:h = part v0:s 1                        ; 3:20
+  v15 = v13:w * v14:h                        ; 6:18 Int/Float
+  return v15
+b7()
+  fail no case: v0:s                         ; 3:20
+
+def area = fn#0
+line
+b0()
+  v0 = global Circle                         ; 9:12
+  v1 = const 2                               ; 9:19 Int
+  v2 = call v0(v1)                           ; 9:12
+  v3 = global Rect                           ; 9:22
+  v4 = const 3                               ; 9:27 Int
+  v5 = const 4                               ; 9:29 Int
+  v6 = call v3(v4 v5)                        ; 9:22
+  v7 = list v2 v6                            ; 9:11 List
+  v8 = global area                           ; 9:33 Function
+  v9 = call native:map(v7 v8)                ; 9:7
+  v10 = call native:print(v9)                ; 9:1
+  return v10
+----------------------------------------
+fn#0 area
+b0(v0:s)
+  v1 = test v0:s made by Circle/1            ; 3:20 Bool
+  if v1 b1() else b2()                       ; 3:20
+b1()
+  v2:r = part v0:s 0                         ; 3:20
+  v3 = const 3                               ; 4:16 Int
+  v4 = v3 * v2:r                             ; 4:18 Int/Float
+  v5 = v4 * v2:r                             ; 4:22 Int/Float
+  return v5
+b2()
+  v6 = test v0:s made by Rect/2              ; 3:20 Bool
+  if v6 b3() else b5()                       ; 3:20
+b3()
+  v7:w = part v0:s 0                         ; 3:20
+  v8:h = part v0:s 1                         ; 3:20
+  v9 = v7:w == v8:h                          ; 5:18 Bool
+  if v9 b4() else b5()                       ; 5:16
+b4()
+  v10 = const 2                              ; 5:31 Int
+  v11 = v7:w ** v10                          ; 5:28 Int/Float
+  return v11
+b5()
+  v12 = test v0:s made by Rect/2             ; 3:20 Bool
+  if v12 b6() else b7()                      ; 3:20
+b6()
+  v13:w = part v0:s 0                        ; 3:20
+  v14:h = part v0:s 1                        ; 3:20
+  v15 = v13:w * v14:h                        ; 6:18 Int/Float
+  return v15
+b7()
+  fail no case: v0:s                         ; 3:20
+
+def area = fn#0
+line
+b0()
+  v0 = global Circle                         ; 9:12
+  v1 = const 2                               ; 9:19 Int
+  v2 = call v0(v1)                           ; 9:12
+  v3 = global Rect                           ; 9:22
+  v4 = const 3                               ; 9:27 Int
+  v5 = const 4                               ; 9:29 Int
+  v6 = call v3(v4 v5)                        ; 9:22
+  v7 = list v2 v6                            ; 9:11 List
+  v8 = global area                           ; 9:33 Function
+  v9 = call native:map(v7 v8)                ; 9:7
+  v10 = call native:print(v9)                ; 9:1
+  return v10

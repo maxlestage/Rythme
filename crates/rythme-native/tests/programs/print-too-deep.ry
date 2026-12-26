@@ -1,0 +1,8 @@
+# The last call allowed is the one of `print` itself.
+fn deep(n)
+  print(n)
+  if n > 3 then 0 else 1 + deep(n + 1)
+end
+print(deep(0))
+fn spin(n) = 1 + spin(n - 1.0)
+print(spin(0))

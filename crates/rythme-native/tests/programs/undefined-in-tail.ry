@@ -1,0 +1,5 @@
+fn last(n) = if n == 0 then later else last(n - 1)
+fn first(n) = last(n)
+fn show(n) = "{first(n)}"
+print(show(3))
+later = 1

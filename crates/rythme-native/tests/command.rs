@@ -1,0 +1,395 @@
+//! The command itself: what it refuses, where it writes, the other systems;
+//! and the memory of the programs it makes.
+
+mod common;
+
+use std::path::Path;
+use std::process::Output;
+
+use common::{command, text, Temp, NATIVE};
+use rythme::driver::Driver;
+use rythme_native::{counts, cranelift::Cranelift, facts, program, Backend, Options, Refused, Target};
+
+fn native(dir: &Path, args: &[&str]) -> Output {
+    command(Path::new(NATIVE), dir).args(args).output().expect("it runs")
+}
+
+/// It fails with this exit code, says `what`, and leaves only `files`.
+fn refused(dir: &Path, args: &[&str], code: i32, what: &str, files: &[&str]) {
+    let out = native(dir, args);
+    let said = text(&out.stderr);
+    assert_eq!(out.status.code(), Some(code), "{args:?}: {said}");
+    assert!(said.contains(what), "{args:?} says:\n{said}");
+    let mut left: Vec<String> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    left.sort();
+    assert_eq!(left, files, "{args:?}");
+}
+
+#[test]
+fn what_is_not_supported_is_said_with_its_place() {
+    for (program, at, what) in [
+        ("xs = [1, 2]\n", "1:6", "a list"),
+        ("print(1)\nr = {a: 1}\n", "2:5", "a record"),
+        ("print(len(\"a\"))\n", "1:7", "the function `len` of the language"),
+        ("fn f(x) = x\ng = f\nprint(g(1))\n", "2:5", "the function `f` used as a value"),
+        ("type T = A(x) | B\nprint(A(1))\n", "2:7", "`A`"),
+        ("last = 1\nprint(last)\n", "1:1", "the name `last`, which is also a function of the language"),
+        ("fn f(x)\n  g = fn(y) = x + y\n  g(1)\nend\nprint(f(1))\n", "2:3", "a function written inside another one"),
+        ("r = 1..3\nprint(r)\n", "1:5", "a list (a range is only supported in a `for`)"),
+    ] {
+        let dir = Temp::new();
+        std::fs::write(dir.join("a.ry"), program).unwrap();
+        let line = format!("a.ry:{at}: not supported in machine code yet: ");
+        refused(dir.path(), &["build", "a.ry", "-o", "a"], 1, &line, &["a.ry"]);
+        refused(dir.path(), &["build", "a.ry", "-o", "a"], 1, what, &["a.ry"]);
+        refused(dir.path(), &["build", "a.ry", "-o", "a"], 1, "nothing was written", &["a.ry"]);
+    }
+}
+
+/// The published `rythme` allows 917,504 nested calls: so does the program made.
+#[test]
+fn the_number_of_nested_calls() {
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), "fn deep(n) = if n == 0 then 0 else 1 + deep(n - 1)\nprint(deep(917_503))\nprint(deep(917_504))\n")
+        .unwrap();
+    assert!(native(dir.path(), &["build", "a.ry"]).status.success());
+    let out = command(&dir.join("a"), dir.path()).output().unwrap();
+    assert_eq!((out.status.code(), text(&out.stdout)), (Some(1), "917503\n".to_string()));
+    let said = text(&out.stderr);
+    assert!(said.starts_with("error[E014]: too many nested calls (917504 calls in progress)"), "{said}");
+    assert!(said.contains("in `deep` (\u{d7}40) called at a.ry:1:40") && said.contains("and 917464 more calls"), "{said}");
+}
+
+/// `rythme` also limits the values that the calls in progress hold: a function
+/// where this limit comes first is refused, unless its call replaces it.
+#[test]
+fn a_function_that_holds_many_values() {
+    let names: String = (0..50).map(|i| format!("  a{i} = n + {i}\n")).collect();
+    let sum: Vec<String> = (0..50).map(|i| format!("a{i}")).collect();
+    let program =
+        |last: &str| format!("fn f(n)\n{names}  r = {}\n  if n > 9 then return r end\n  {last}\nend\nprint(f(1))\n", sum.join(" + "));
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), program("r + f(n + 1)")).unwrap();
+    refused(
+        dir.path(),
+        &["build", "a.ry"],
+        1,
+        "a.ry:1:4: not supported in machine code yet: a function that calls itself and holds",
+        &["a.ry"],
+    );
+    std::fs::write(dir.join("a.ry"), program("f(n + 1)")).unwrap();
+    assert!(native(dir.path(), &["build", "a.ry"]).status.success());
+    assert_eq!(command(&dir.join("a"), dir.path()).output().unwrap().stdout, b"1725\n");
+}
+
+/// A wide function that is never nested in itself takes its place on the stack
+/// once: the others may still nest as many calls as with `rythme`.
+#[test]
+fn a_wide_function_leaves_room_for_the_others() {
+    let numbers = |n: usize| (0..n).map(|i| format!("n + {i}")).collect::<Vec<_>>().join(", ");
+    let program = |n| {
+        format!("fn deep(n) = if n == 0 then 0 else 1 + deep(n - 1)\nfn wide(n) = print({})\nwide(3)\nprint(deep(900_000))\n", numbers(n))
+    };
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), program(600)).unwrap();
+    assert!(native(dir.path(), &["build", "a.ry"]).status.success());
+    let out = command(&dir.join("a"), dir.path()).output().unwrap();
+    assert!(text(&out.stdout).ends_with(" 602\n900000\n"), "{}", text(&out.stderr));
+    // So wide that the machine code would take all the memory to make.
+    std::fs::remove_file(dir.join("a")).unwrap();
+    std::fs::write(dir.join("a.ry"), program(3000)).unwrap();
+    refused(dir.path(), &["build", "a.ry"], 1, "a.ry:2:4: not supported in machine code yet: code that holds this many values", &["a.ry"]);
+}
+
+/// Nothing calls them: they do not count.
+#[test]
+fn what_no_line_reaches_is_not_refused() {
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), "fn all_of(xs) = len(xs)\nprint(1)\n").unwrap();
+    assert!(native(dir.path(), &["build", "a.ry"]).status.success());
+    assert_eq!(command(&dir.join("a"), dir.path()).output().unwrap().stdout, b"1\n");
+}
+
+#[test]
+fn the_output_is_a_usual_file() {
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), "print(1)\n").unwrap();
+    let source = std::fs::read(dir.join("a.ry")).unwrap();
+    std::fs::create_dir(dir.join("folder")).unwrap();
+    std::os::unix::fs::symlink("nowhere", dir.join("link")).unwrap();
+    std::os::unix::fs::symlink("a.ry", dir.join("same")).unwrap();
+    let _socket = std::os::unix::net::UnixListener::bind(dir.join("socket")).unwrap();
+    let files = ["a.ry", "folder", "link", "same", "socket"];
+    let no = |to: &str, what: &str| refused(dir.path(), &["build", "a.ry", "-o", to], 1, what, &files);
+    no("folder", "`folder` is a folder");
+    no("link", "`link` exists and is not a usual file");
+    no("same", "`same` exists and is not a usual file");
+    no("socket", "`socket` exists and is not a usual file");
+    no("a.ry", "`a.ry` is a file of the program");
+    no("folder/../a.ry", "is a file of the program");
+    no("none/a", "cannot write `none/a`");
+    no("..", "`..` is not the name of a file");
+    no("", "`` is not the name of a file");
+    no("new/", "cannot write `new/`");
+    no("a.ry/a", "cannot write `a.ry/a`");
+    no(NATIVE, "is this command itself");
+    refused(dir.path(), &["object", "a.ry", "--target", "x86_64-unknown-linux-gnu", "-o", "link"], 1, "not a usual file", &files);
+    assert_eq!(std::fs::read(dir.join("a.ry")).unwrap(), source);
+    // A usual file is replaced, even while the program runs.
+    std::fs::write(dir.join("a"), "old").unwrap();
+    assert!(native(dir.path(), &["build", "a.ry", "-o", "a"]).status.success());
+    assert_eq!(command(&dir.join("a"), dir.path()).output().unwrap().stdout, b"1\n");
+}
+
+#[test]
+fn the_words_of_the_command() {
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), "print(1)\n").unwrap();
+    for (args, what) in [
+        (&["build"][..], "rythme-native build FILE.ry"),
+        (&["make", "a.ry"], "no command `make`"),
+        (&["build", "a.ry", "-o"], "`-o` wants a word after it"),
+        (&["object", "a.ry", "-o", "--target", "x"], "`-o` wants a word after it"),
+        (&["object", "a.ry"], "which system?"),
+        (&["build", "a.ry", "--target", "x"], "for this system only"),
+    ] {
+        refused(dir.path(), args, 2, what, &["a.ry"]);
+    }
+    refused(dir.path(), &["build", "b.ry"], 1, "b.ry", &["a.ry"]);
+    // An error of the program itself, as `rythme` shows it.
+    std::fs::write(dir.join("a.ry"), "print(1\n").unwrap();
+    refused(dir.path(), &["build", "a.ry"], 1, "error[E", &["a.ry"]);
+}
+
+/// Names with spaces, as long as names can be, or that are not a text.
+#[test]
+fn names_of_files() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = Temp::new();
+    std::fs::create_dir(dir.join("a é")).unwrap();
+    std::fs::write(dir.join("a é/b c.ry"), "print(1)\n").unwrap();
+    let long = "n".repeat(255);
+    for (output, made) in [(None, "b c"), (Some("a é/d e"), "a é/d e"), (Some(&*long), &*long)] {
+        let mut args = vec!["build", "a é/b c.ry"];
+        args.extend(output.iter().flat_map(|o| ["-o", o]));
+        let out = command(Path::new(NATIVE), dir.path()).env("TMPDIR", dir.join("a é")).args(args).output().unwrap();
+        assert!(out.status.success(), "{}", text(&out.stderr));
+        assert_eq!(command(&dir.join(made), dir.path()).output().unwrap().stdout, b"1\n");
+    }
+    // (The temporary files are gone.)
+    assert_eq!(std::fs::read_dir(dir.join("a é")).unwrap().count(), 2);
+    let bad = std::ffi::OsStr::from_bytes(b"b\xff.ry");
+    let out = command(Path::new(NATIVE), dir.path()).arg("build").arg(bad).output().unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(text(&out.stderr).contains("is not valid UTF-8"), "{}", text(&out.stderr));
+}
+
+#[test]
+fn without_a_linker() {
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), "print(1)\n").unwrap();
+    let out = command(Path::new(NATIVE), dir.path()).env("PATH", dir.path()).args(["build", "a.ry"]).output().unwrap();
+    let said = text(&out.stderr);
+    assert!(out.status.code() == Some(1) && said.contains("no linker: `cc` is not installed"), "{said}");
+    assert!(!dir.join("a").exists());
+    // One that fails: what it says is shown.
+    std::fs::write(dir.join("cc"), "#!/bin/sh\necho no room >&2\nexit 3\n").unwrap();
+    std::fs::set_permissions(dir.join("cc"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let out = command(Path::new(NATIVE), dir.path()).env("PATH", dir.path()).args(["build", "a.ry"]).output().unwrap();
+    let said = text(&out.stderr);
+    assert!(out.status.code() == Some(1) && said.contains("the linker `cc` failed") && said.contains("no room"), "{said}");
+    assert!(!dir.join("a").exists());
+}
+
+/// The program made runs alone: not in the folder of its file, without it.
+#[test]
+fn the_program_needs_nothing() {
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), "fn f(x) = 1 // x\nprint(f(0))\n").unwrap();
+    assert!(native(dir.path(), &["build", "a.ry"]).status.success());
+    std::fs::remove_file(dir.join("a.ry")).unwrap();
+    let out = command(&dir.join("a"), Path::new("/")).env_clear().env("NO_COLOR", "1").output().unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    assert!(text(&out.stderr).contains("1 | fn f(x) = 1 // x"), "{}", text(&out.stderr));
+}
+
+/// Large numbers and texts are freed: the memory does not grow with the turns.
+#[test]
+fn the_memory_does_not_grow() {
+    let dir = Temp::new();
+    let file = "a.ry";
+    std::fs::write(
+        dir.join(file),
+        "fn go(n, s, t) = if n == 0 then s else go(n - 1, \"{n} and {n}\", s)
+big = 100000000000000000000
+fn mix(n)
+  a = big + n
+  b = if n % 2 == 0 then a else a * a
+  if b == a and \"{a}\" != \"x\" then a = b - a end
+  a // 3
+end
+size = 0
+for i in 1..2_000_000 do
+  size = mix(i)
+  shown = \"{i}\" + go(1, \"a\", \"b\")
+end
+print(size, go(3_000_000, \"a\", \"b\"))
+turns = 0
+while true do turns += 0 end
+",
+    )
+    .unwrap();
+    assert!(native(dir.path(), &["build", file]).status.success());
+    let out = std::fs::File::create(dir.join("out")).unwrap();
+    let mut child = command(&dir.join("a"), dir.path()).stdout(out).spawn().unwrap();
+    // (It never ends: its memory is read once it has written its line.)
+    for _ in 0..1200 {
+        if std::fs::metadata(dir.join("out")).unwrap().len() > 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let status = std::fs::read_to_string(format!("/proc/{}/status", child.id())).unwrap();
+    child.kill().unwrap();
+    child.wait().unwrap();
+    let written = std::fs::read_to_string(dir.join("out")).unwrap();
+    assert!(written.starts_with("0 1 and 1"), "{written}");
+    let line = status.lines().find_map(|l| l.strip_prefix("VmHWM:")).expect("its memory");
+    let memory: u64 = line.trim().trim_end_matches(" kB").parse().expect("a number");
+    assert!(memory < 20_000, "{memory} kB");
+}
+
+const SAMPLE: &str = "fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
+fn even(n) = n == 0 or odd(n - 1)
+fn odd(n) = n != 0 and even(n - 1)
+x = 1.5
+for i in 1..10 do x = x * 2 + fib(i) end
+print(\"{x} {even(10)}\", 100000000000000000000)
+";
+
+/// The machine code for other systems is made; nobody runs it here.
+#[test]
+fn object_files_for_other_systems() {
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), SAMPLE).unwrap();
+    let object = |target: &str| {
+        let out = native(dir.path(), &["object", "a.ry", "--target", target, "-o", "a.o"]);
+        (out.status.success(), text(&out.stderr))
+    };
+    for (target, start) in [
+        ("x86_64-unknown-linux-gnu", &b"\x7fELF"[..]),
+        ("aarch64-unknown-linux-gnu", b"\x7fELF"),
+        ("aarch64-linux-android", b"\x7fELF"),
+        ("x86_64-apple-darwin", b"\xcf\xfa\xed\xfe"),
+        ("aarch64-apple-darwin", b"\xcf\xfa\xed\xfe"),
+        ("aarch64-apple-ios", b"\xcf\xfa\xed\xfe"),
+        ("x86_64-pc-windows-msvc", b"\x64\x86"),
+        ("aarch64-pc-windows-msvc", b"\x64\xaa"),
+    ] {
+        let (made, said) = object(target);
+        assert!(made, "{target}: {said}");
+        let bytes = std::fs::read(dir.join("a.o")).unwrap();
+        assert!(bytes.starts_with(start), "{target}: {:x?}", &bytes[..4]);
+        std::fs::remove_file(dir.join("a.o")).unwrap();
+    }
+    for target in ["armv7-linux-androideabi", "wasm32-unknown-unknown", "i686-pc-windows-msvc", "nothing"] {
+        let (made, said) = object(target);
+        assert!(!made && said.contains(target) && !dir.join("a.o").exists(), "{target}: {said}");
+    }
+}
+
+fn load(text: &str) -> (Temp, program::Program) {
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), text).unwrap();
+    let p = program::load(&mut Driver::new(), &dir.join("a.ry")).expect("a program");
+    (dir, p)
+}
+
+/// The same program gives the same bytes, and both levels of effort work.
+#[test]
+fn the_object_file_is_always_the_same() {
+    let (_dir, p) = load(SAMPLE);
+    let make = |optimize| match Cranelift.object(&p, &Target("x86_64-unknown-linux-gnu".into()), Options { optimize }) {
+        Ok(bytes) => bytes,
+        Err(Refused::NotYet(n)) => panic!("{n}"),
+        Err(Refused::Target(t)) => panic!("{t}"),
+    };
+    assert_eq!(make(true), make(true));
+    assert!(!make(false).is_empty());
+}
+
+/// The table of the program is read as it was written.
+#[test]
+fn the_table_of_the_program() {
+    use rythme_native::abi::{Code, Constant, Function, Info, Number, Pack, Question, Site, NONE};
+    let info = Info {
+        sources: vec![("é.ry".into(), "print(1)\n".into()), (String::new(), String::new())],
+        constants: vec![Constant::Big("-12".into()), Constant::Text("a\nb".into()), Constant::Symbol("s".into())],
+        questions: vec![
+            Question::Int(-1),
+            Question::Float(-0.5),
+            Question::Constant(2),
+            Question::Between(Number::Int(i64::MIN), Number::Float(1.5)),
+        ],
+        globals: vec!["x".into()],
+        known: vec!["f".into(), "g".into()],
+        given: vec![vec![("x".into(), (0, 1, 2))], vec![]],
+        natives: vec!["print".into()],
+        functions: vec![Function { name: "f".into(), clauses: vec![(1, 2, 3), (4, 5, 6)] }],
+        sites: vec![Site { at: (0, 1, 2), extra: (3, 4, u32::MAX), function: NONE, file: 1, hidden: true }],
+        codes: vec![Code { kept: Some(8), calls: vec![(9, 0)] }, Code { kept: None, calls: vec![] }],
+        frame: 144,
+        once: 32,
+    };
+    let mut bytes = Vec::new();
+    info.put(&mut bytes);
+    let mut from = &bytes[..];
+    assert_eq!(Info::take(&mut from), info);
+    assert!(from.is_empty());
+}
+
+/// The plan of the counts is checked, and the check sees a broken plan.
+#[test]
+fn a_broken_plan_is_seen() {
+    let (_dir, p) = load(
+        "fn f(a, b)
+  c = a + b
+  if c == a then c = b + c end
+  while c != a do
+    c = \"{c}\" + a
+    print(c, c)
+    if c == b then return c end
+  end
+  f(c, a)
+end
+f(\"a\", \"b\")
+",
+    );
+    let facts = facts::find(&p).unwrap_or_else(|n| panic!("{n}"));
+    let mut broken = 0;
+    for id in &facts.order {
+        let (body, kinds) = (id.body(&p), &facts.codes[id].vals);
+        let plan = counts::of(body, kinds);
+        counts::check(body, kinds, &plan).expect("a good plan");
+        for b in body.order().iter().map(|b| b.0 as usize) {
+            for change in 0..plan[b].insts.len() + plan[b].jumps.len() + 1 {
+                for more in [true, false] {
+                    let mut plan = plan.clone();
+                    let (insts, jumps) = (plan[b].insts.len(), plan[b].jumps.len());
+                    let c = match change {
+                        i if i < insts => &mut plan[b].insts[i],
+                        i if i < insts + jumps => &mut plan[b].jumps[i - insts],
+                        _ => &mut plan[b].end,
+                    };
+                    // One owner forgotten, or counted once too many.
+                    let changed = if more { c.drop.pop().map(drop) } else { c.dup.pop().map(drop) };
+                    if changed.is_some() {
+                        broken += 1;
+                        assert!(counts::check(body, kinds, &plan).is_err(), "b{b}, change {change}, not seen: {plan:#?}");
+                    }
+                }
+            }
+        }
+    }
+    assert!(broken > 5, "only {broken} broken plans");
+}

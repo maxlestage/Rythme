@@ -1,0 +1,25 @@
+# A list changed one element at a time: the sieve of Eratosthenes.
+fn sieve(n)
+  prime = repeat([true] n + 1)
+  for i in 2..n do
+    if prime[i] and i * i <= n then
+      j = i * i
+      while j <= n do
+        prime = set_at(prime j false)
+        j += i
+      end
+    end
+  end
+  found = 0
+  greatest = 0
+  for i in 2..n do
+    if prime[i] then
+      found += 1
+      greatest = i
+    end
+  end
+  [found greatest]
+end
+
+[found greatest] = sieve(int(args()[0]))
+print(found greatest)

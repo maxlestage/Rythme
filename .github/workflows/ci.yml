@@ -30,6 +30,33 @@ jobs:
           for f in examples/*.ry; do ./target/release/rythme "$f" > /dev/null; done
           ./target/release/rythme test examples/testing.ry
 
+  crates:
+    name: The crates of the compiler to come (crates/)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --workspace --exclude rythme --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace --exclude rythme --no-fail-fast
+      # A workspace of its own, for the machine code; compared with `rythme`.
+      - name: rythme-native, format
+        working-directory: crates/rythme-native
+        run: cargo fmt --all --check
+      - name: rythme-native, lint
+        working-directory: crates/rythme-native
+        run: cargo clippy --locked --release --workspace --all-targets -- -D warnings
+      - name: rythme-native, test
+        run: |
+          cargo build --release --no-default-features
+          cd crates/rythme-native
+          cargo test --locked --release --no-fail-fast
+
   vscode:
     name: VS Code extension
     runs-on: ubuntu-latest

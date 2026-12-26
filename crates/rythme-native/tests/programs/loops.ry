@@ -1,0 +1,30 @@
+for k in 9223372036854775805..9223372036854775809 do print(k) end
+for k in 5..1 do print("never {k}") end
+for k in 100000000000000000000..100000000000000000003 do print(k, k - 100000000000000000000) end
+fn w(n)
+  for i in 1..n do
+    for j in 1..n do
+      if i * j == 42 then return "{i} {j}" end
+    end
+  end
+  "none"
+end
+print(w(5), w(10))
+total = 0
+for k in 1..3_000_000 do total += k end
+print(total)
+i = 10
+while i > 0 do
+  i -= 3
+  text = "{i}"
+  if i == 1 then print(text + "!") end
+end
+print(i)
+fn unread(x)
+  _a = x + 1
+  _b = x * x
+  5
+end
+print(unread(9223372036854775807))
+bound = if i < 0 then 2.5 else 3
+for k in 1..bound do print(k) end

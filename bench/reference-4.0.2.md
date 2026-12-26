@@ -97,7 +97,7 @@ Ce que cela dit :
   Mais le **temps** grandit 7 fois. Cause probable, non vérifiée : le programme ne tient plus dans la
   mémoire rapide du processeur (8 Mo pour les 4 cœurs, donc 2 Mo chacun).
 
-C'est la référence pour les représentations intermédiaires de la phase 1 : elles ajoutent une étape.
+C'est la référence pour les représentations intermédiaires de la phase 3 : elles ajoutent une étape.
 
 ## JSON et tâches
 

@@ -109,7 +109,7 @@ les a déjà doit passer devant, comme pour les fonctions intégrées (W003).
    aujourd'hui « pour les deux, n'écrivez pas de type ». C'était un choix ; un nom `Number` le
    changerait. À décider par le propriétaire.
 4. **`trait` et `trait ... for`**, en 5.0 alpha, une fois la représentation intermédiaire en place
-   (phase 1) : le choix de la fonction doit se faire à un seul endroit pour les deux sorties.
+   (phase 3) : le choix de la fonction doit se faire à un seul endroit pour les deux sorties.
 5. **Types associés, décimaux exacts, erreurs composées**, ensuite, chacun avec un programme réel qui
    en a besoin.
 

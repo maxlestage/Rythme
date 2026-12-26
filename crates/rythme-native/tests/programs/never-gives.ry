@@ -1,0 +1,22 @@
+# `stop` never gives a value: what reads it never runs, but is still made.
+fn stop(x) = stop(x // 0)
+fn reads(x)
+  y = stop(x)
+  if y < 3 then print("less") end
+  if y == -y or not y then print("same") end
+  for i in y do print(i) end
+  for i in y..3 do print(i) end
+  for i in 1..y do print(i) end
+  while y do y += 1 end
+  match y
+    1 -> "one"
+    2..4 -> "some"
+    () -> "nothing"
+    _ -> "{y}" + y
+  end
+end
+g = 1
+if g > 1 then print(reads(1)) end
+for i in g..1 do
+  if stop(i) != 2 then print(i) end
+end

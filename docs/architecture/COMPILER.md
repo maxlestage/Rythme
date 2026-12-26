@@ -1,8 +1,8 @@
 # Le compilateur : du texte aux instructions
 
-Première partie : ce qui **existe** dans Rythme 4.0.2, lu dans le code. Seconde partie : la HIR et la
-MIR, **à faire**, avec des types Rust et un exemple qui ont vraiment tourné dans une maquette, hors du
-dépôt.
+Première partie : ce que fait Rythme 4.0.2, lu dans le code. Seconde partie : la HIR et la MIR, dans la
+crate `crates/rythme-ir`. Elles **existent et sont vérifiées**, mais seule `rythme-native`, une autre crate à part, s'en sert : la
+commande `rythme` ne dépend d'aucune des deux, et la VM reçoit toujours ses instructions de `compile.rs`.
 
 ## Aujourd'hui, étape par étape
 
@@ -85,11 +85,11 @@ chacun avec ses règles écrites à part. Chaque nouveauté du langage (la 4.1 e
 Rien n'est à changer là. Une règle seulement pour la suite : **HIR et MIR gardent les `Span`**, sinon le
 programme natif ne pourrait plus montrer où est l'erreur.
 
-## Demain : deux formes, une seule réponse à chaque question
+## `rythme-ir` : deux formes, une seule réponse à chaque question
 
 ```text
- AST ──► HIR ──► MIR ──► instructions de la VM (celles d'aujourd'hui)
-      noms      ordre   └► code machine (à faire, NATIVE.md)
+ AST ──► HIR ──► MIR ──► instructions de la VM (à faire)
+      noms      ordre   └► code machine (commencé, NATIVE.md)
       types     exact
 ```
 
@@ -98,364 +98,138 @@ programme natif ne pourrait plus montrer où est l'erreur.
 - **MIR** (*mid-level*, « moyenne ») : plus d'arbre. Des **blocs** d'instructions simples, et des sauts
   entre les blocs. Une boucle est un bloc qui revient à un autre.
 - **SSA** : la règle de la MIR. Chaque valeur est calculée à **un seul** endroit et ne change plus.
-  `total += x` ne change pas `total` : il calcule une nouvelle valeur, `v9`, à partir de l'ancienne, `v5`.
+  `total += x` ne change pas `total` : il calcule une nouvelle valeur, `v8`, à partir de l'ancienne, `v4`.
   Savoir d'où vient une valeur devient immédiat, et c'est ce que demande un optimiseur.
 
-### La HIR proposée
+| Fichier de `crates/rythme-ir/src` | Fait |
+|---|---|
+| `syntax.rs` | tout ce qui est pris à `rythme` : l'AST, les places, les noms, les types. Le seul à changer quand `rythme-syntax` existera |
+| `hir.rs`, `mir.rs` | les types Rust des deux formes, commentés un par un : c'est là qu'il faut les lire |
+| `resolve.rs` | AST → HIR : les noms |
+| `types.rs` | les types certains, avec **les mêmes règles** pour la HIR et la MIR |
+| `lower.rs` | HIR → MIR |
+| `pass.rs` | les passes : elles simplifient la MIR |
+| `verify.rs` | relit chaque forme et refuse celle qui est cassée |
+| `show.rs` | le texte des deux formes |
 
-```rust
-/// Un numéro par fonction, nom local, nom du programme : jamais de recherche par texte.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct FnId(pub u32);
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct LocalId(pub u32);
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct GlobalId(pub u32);
+Pour voir les formes d'un programme :
 
-/// Un fichier après la résolution des noms et la vérification.
-#[derive(Default)]
-pub struct Module {
-    /// Toutes les fonctions du fichier, celles écrites dans d'autres comprises.
-    pub fns: Vec<Function>,
-    /// Les noms du programme qu'il lit ou change, et ceux des fichiers qu'il utilise.
-    pub globals: Vec<Global>,
-    /// Ses lignes hors de toute fonction, dans l'ordre.
-    pub top: Vec<Expr>,
-    /// Ses types (`type Forme = ...`), tels qu'ils sont écrits.
-    pub types: Vec<TypeDef>,
-    /// Ses tests : le nom, le corps.
-    pub tests: Vec<(Rc<str>, Expr)>,
-}
-
-pub struct Global {
-    /// Le nom tel que l'interpréteur le range (`#3.area`, voir `Sym::stored`).
-    pub stored: Sym,
-    /// A sûrement une valeur quand le code s'exécute : pas de test E003 à l'usage.
-    pub known: bool,
-}
-
-pub struct Function {
-    pub name: Option<Sym>,
-    pub arity: u32,
-    /// Les paramètres d'abord, puis les autres noms, chacun une fois.
-    pub locals: Vec<Local>,
-    /// Ce qu'elle prend à la fonction qui l'entoure, et son nom ici.
-    pub captures: Vec<(Taken, LocalId)>,
-    /// Les fonctions locales écrites à la suite d'elle ou avant, elle comprise : elles se
-    /// voient toutes et prennent les mêmes valeurs. Elle seule, si elle s'appelle elle-même.
-    pub group: Vec<FnId>,
-    pub clauses: Vec<Clause>,
-    pub span: Span,
-    /// La définition écrite : son texte, sa documentation, `async`.
-    pub def: Rc<FnDef>,
-}
-
-pub enum Taken {
-    Local(LocalId),
-    /// Une fonction du groupe de celle qui entoure.
-    Sibling(FnId),
-}
-
-pub struct Local {
-    pub name: Option<Sym>,
-    /// Ce qui est certain ; `Ty::Any` sinon. Jamais une supposition.
-    pub ty: Ty,
-    pub span: Span,
-}
-
-pub struct Clause {
-    pub params: Vec<Pat>,
-    pub guard: Option<Expr>,
-    pub body: Expr,
-}
-
-pub struct Expr {
-    pub kind: Kind,
-    pub ty: Ty,
-    pub span: Span,
-}
-
-pub enum Kind {
-    Const(Const),
-    Local(LocalId),
-    /// Une fonction du même groupe (`Function::group`).
-    Sibling(FnId),
-    Global(GlobalId),
-    /// Une fonction écrite ici, avec les valeurs qu'elle capture.
-    Closure(FnId),
-    Unary(UnOp, Box<Expr>),
-    /// Tous les opérateurs, `and` et `or` compris ; le `Span` est celui de l'opérateur.
-    Binary(BinOp, Box<Expr>, Box<Expr>, Span),
-    /// `a..b`.
-    Range(Box<Expr>, Box<Expr>),
-    Call(Box<Expr>, Vec<Expr>),
-    /// `x.f(a)` : le champ `f` de `x`, ou la fonction `f` ; décidé à l'exécution
-    /// sauf quand le type de `x` est connu (l'appel est alors un `Call`).
-    Method(Box<Expr>, Name, Vec<Expr>),
-    /// `x.f` : le champ, ou `f(x)`.
-    Field(Box<Expr>, Name),
-    Index(Box<Expr>, Box<Expr>),
-    List(Vec<Item>),
-    Record(Vec<(Option<Sym>, Expr)>),
-    Text(Vec<Expr>),
-    If(Box<Expr>, Box<Expr>, Box<Expr>),
-    Match(Box<Expr>, Vec<Arm>),
-    Block(Vec<Expr>),
-    /// `nom = valeur` : l'AST ne dit pas si le nom est nouveau, la HIR le sait.
-    New(LocalId, Box<Expr>),
-    Set(LocalId, Box<Expr>),
-    SetGlobal(GlobalId, Box<Expr>),
-    /// `[a b] = valeur` ; le `Span` est celui du motif (E006).
-    Take(Pat, Box<Expr>, Span),
-    /// `head` : le `for` et ses noms, pour les messages.
-    For { pats: Vec<Pat>, items: Box<Expr>, body: Box<Expr>, head: Span },
-    While(Box<Expr>, Box<Expr>),
-    Try(Box<Expr>),
-    Return(Box<Expr>),
-}
-
-/// Le `f` de `x.f` : son nom, sa place, et la fonction que ce nom désigne ici
-/// (`Local`, `Sibling` ou `Global`), pour le cas où `x` n'a pas ce champ.
-pub struct Name {
-    pub field: Sym,
-    pub span: Span,
-    pub func: Box<Expr>,
-}
-
-/// Une valeur écrite dans le code. Pas une `value::Value` : la HIR ne dépend pas de la VM.
-#[derive(Clone, Debug)]
-pub enum Const {
-    Unit,
-    Bool(bool),
-    Int(i64),
-    Float(f64),
-    Big(Rc<BigInt>),
-    Text(Rc<str>),
-    Symbol(Sym),
-}
-
-pub enum Item {
-    One(Expr),
-    Spread(Expr),
-}
-
-pub struct Arm {
-    pub pat: Pat,
-    pub guard: Option<Expr>,
-    pub body: Expr,
-}
-
-/// Les motifs d'aujourd'hui (`ast::PatKind`), leurs noms numérotés.
-pub enum Pat {
-    Any,
-    Bind(LocalId),
-    Const(Const),
-    /// `1..9`.
-    Range(Num, Num),
-    /// `"M. " + nom`.
-    Prefix(Rc<str>, Box<Pat>),
-    Ctor(Sym, Vec<Pat>),
-    List(Vec<Pat>, Option<Option<LocalId>>),
-    Record(Vec<(Sym, Pat)>),
-    Or(Vec<Pat>),
-}
+```bash
+cargo run -p rythme-ir --example dump -- fichier.ry                   # tout
+cargo run -p rythme-ir --example dump -- fichier.ry mir               # hir, mir ou passes
+cargo run -p rythme-ir --example dump -- fichier.ry passes fold dead  # seulement ces passes
 ```
 
-Quatre choix à noter :
+Ce que la crate ne sait pas dire est refusé (`Unsupported(quoi, où)`), jamais approché. Pour la 4.0.2,
+aucun programme accepté par le vérificateur n'est refusé.
+
+### La HIR
 
 1. **Un type est certain ou vaut `Any`.** Un programme sans types écrits reste accepté et reste exact.
-2. **`x.f(a)` reste `Method`** quand le type de `x` est inconnu : on ne sait qu'à l'exécution si `f` est
-   un champ ou une fonction.
+   `Never` : aucune valeur n'arrive ici (`return x`). `Int` veut dire « entier », petit ou grand.
+2. **`x.f(a)` reste `Method`** : on ne sait qu'à l'exécution si `f` est un champ ou une fonction. La HIR
+   dit à côté quelle fonction `f` désigne ici.
 3. **`async`, la documentation et le texte de la fonction** restent dans `def`, l'AST d'origine : `help(f)`,
    le débogueur et l'aide en ont besoin.
-4. **`GlobalId` n'est pas une fonction connue.** Un nom du programme peut recevoir une autre valeur. Le
-   passage à la MIR ne fait un appel direct que si aucune ligne ne change ce nom.
+4. **Un nom du programme (`Global`) dit ce qu'il est sûrement** : une fonction de ce fichier que rien ne
+   remplace, une fonction du langage que rien ne remplace, ou une valeur à lire au moment de s'en servir. Un
+   appel n'est direct que dans les deux premiers cas, et avec un nombre d'arguments possible.
+5. **Chaque ligne hors d'une fonction est à part** : elle ne partage que des noms du programme avec les autres.
 
-La 4.1 ajoute `break`, `continue`, les valeurs par défaut et `p.x = 3`. Il faudra deux formes de plus
-(`Break`, `Continue`) et un champ dans `Function` ; `p.x = 3` donne un `Set` d'un enregistrement refait.
-
-### La MIR proposée
-
-```rust
-/// Une valeur calculée à un seul endroit du code : c'est la règle « SSA ».
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct Val(pub u32);
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct Block(pub u32);
-
-/// Un fichier : `bodies[FnId]`, puis ses lignes hors de toute fonction.
-pub struct Module {
-    pub bodies: Vec<Body>,
-    pub globals: Vec<Global>,
-    pub top: Body,
-    pub types: Vec<TypeDef>,
-    pub tests: Vec<(Rc<str>, Body)>,
-}
-
-pub struct Body {
-    pub name: Option<Sym>,
-    /// La définition écrite (`help(f)`, débogueur, liste des appels) ; rien pour une ligne
-    /// hors de toute fonction.
-    pub def: Option<Rc<FnDef>>,
-    /// Voir `hir::Function::group`.
-    pub group: Vec<FnId>,
-    /// `blocks[0]` est l'entrée : ses paramètres sont ceux de la fonction.
-    pub blocks: Vec<BlockData>,
-    pub vals: Vec<ValData>,
-}
-
-pub struct ValData {
-    pub ty: Ty,
-    /// Le nom du programme dont c'est la valeur (débogueur, messages, registre).
-    pub local: Option<LocalId>,
-}
-
-/// Des instructions sans saut entre elles, puis une seule sortie.
-pub struct BlockData {
-    /// Ce que les blocs qui viennent ici lui donnent (au lieu des « phi »).
-    pub params: Vec<Val>,
-    pub insts: Vec<Inst>,
-    pub end: End,
-}
-
-pub struct Inst {
-    pub out: Val,
-    pub op: Op,
-    /// Le premier endroit d'une erreur, et le second quand il y en a deux.
-    pub span: (Span, Span),
-}
-
-#[derive(Clone)]
-pub enum Op {
-    Const(Const),
-    Captured(u32),
-    /// Une fonction du groupe de celle qui tourne, avec les valeurs déjà prises.
-    Sibling(FnId),
-    Global(GlobalId),
-    /// Ce nom du programme a-t-il une valeur ? Pour `x.f` : sinon, E010 au lieu de E003.
-    Defined(GlobalId),
-    SetGlobal(GlobalId, Val),
-    Closure(FnId, Vec<Val>),
-    Unary(UnOp, Val),
-    /// Jamais `and` ni `or` : ce sont des sauts (`End::If`).
-    Binary(BinOp, Val, Val),
-    Range(Val, Val),
-    Index(Val, Val),
-    /// `xs` avec un autre élément : sur place quand personne d'autre ne tient la liste.
-    Replace(Val, Val, Val),
-    /// Un champ qui existe sûrement : `Test::Field` vient de le dire.
-    Field(Val, Sym),
-    /// Une question à laquelle un motif, ou `x.f`, répond par oui ou par non.
-    Test(Val, Test),
-    /// La partie `i` d'une variante ou d'une liste dont la forme vient d'être testée.
-    Part(Val, u32),
-    /// Le reste : la liste après ses `i` premiers éléments, le texte après ses `i` octets.
-    Rest(Val, u32),
-    List(Vec<Val>),
-    Append(Val, Val, Spread),
-    Record(Vec<(Sym, Val)>),
-    /// `{..r a: x}`, puis `{..r ..s}` : ce qui vient après l'emporte.
-    With(Val, Vec<(Sym, Val)>),
-    Merge(Val, Val),
-    Text(Vec<Val>),
-    Call(Callee, Vec<Val>),
-    /// Ce qu'un `for` parcourt : une liste, ou les paires d'un dict (E005, E004).
-    Items(Val, u8),
-    /// Un tour de boucle de plus : limite d'étapes, débogueur.
-    Turn,
-    /// Un arrêt possible du débogueur, avec les noms visibles.
-    Stop(Vec<Val>),
-}
-
-#[derive(Clone)]
-pub enum Test {
-    /// Un enregistrement (le motif `{}`).
-    Record,
-    /// Un enregistrement, ou une variante, qui a ce champ.
-    Field(Sym),
-    /// Une liste de `n` éléments, ou d'au moins `n` si le motif a un reste.
-    List { n: u32, more: bool },
-    Same(Const),
-    Between(Num, Num),
-    Starts(Rc<str>),
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Spread {
-    One,
-    All,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Callee {
-    /// Une fonction connue du programme : appel direct (jamais une `async fn`).
-    Fn(FnId),
-    /// Une fonction du groupe : même appel, avec les valeurs que le groupe a prises.
-    Sibling(FnId),
-    /// Une fonction du langage, par sa place dans la table.
-    Native(u32),
-    /// Une valeur : ce qu'elle est se sait à l'exécution.
-    Val(Val),
-}
-
-#[derive(Clone)]
-pub struct Goto {
-    pub to: Block,
-    pub args: Vec<Val>,
-}
-
-#[derive(Clone)]
-pub enum End {
-    Goto(Goto),
-    /// `cond` est un Bool (sinon E005, au `Span`).
-    If(Val, Goto, Goto, Span),
-    /// L'élément suivant de `list` à la position `at` : le corps reçoit d'abord
-    /// l'élément et la position suivante, puis `args` ; ou bien `done`.
-    Next { list: Val, at: Val, body: Goto, done: Goto },
-    /// Le constructeur de la valeur ; `None` : tous les autres cas.
-    Switch(Val, Vec<(Option<Sym>, Goto)>),
-    Return(Val),
-    /// L'appel remplace la fonction : la pile ne grandit pas. `test` : c'est la droite de
-    /// `and` ou de `or`, le résultat doit être un Bool (E005).
-    TailCall { f: Callee, args: Vec<Val>, test: bool, span: Span },
-    /// Le programme s'arrête : aucun cas (E006), aucune définition...
-    Fail(&'static str, Val, Span),
-}
-
-/// Ce qu'une instruction peut faire d'autre que donner sa valeur.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, PartialOrd, Ord)]
-pub enum Effect {
-    /// Rien : on peut l'enlever si personne ne lit sa valeur, la déplacer, la partager.
-    None,
-    /// Une erreur qui arrête tout : ni l'enlever, ni la passer devant un effet.
-    Fails,
-    /// Écrit, lit le monde, change un nom, appelle on ne sait quoi : rester en place.
-    Acts,
-}
-```
-
-Trois choix à noter :
+### La MIR
 
 1. **Des paramètres de bloc**, au lieu des « phi » des livres : un bloc dit ce qu'il attend, chaque saut le
    donne. C'est aussi la forme de Cranelift : la traduction est directe.
 2. **Une erreur n'est pas un saut.** Presque tout peut échouer en Rythme (`a + b` avec un texte). Écrire un
-   saut à chaque fois doublerait la MIR. La règle : toute instruction dont `effect` n'est pas `None` peut
-   quitter la fonction avec une erreur. Le natif, lui, écrira ce saut.
-3. **`effect` décide de ce qu'un optimiseur a le droit de faire.** On n'enlève une instruction inutile que
-   si elle ne peut ni échouer ni agir. Enlever `1 + "a"` d'une ligne dont personne ne lit la valeur
-   changerait le programme : l'erreur disparaîtrait.
+   saut à chaque fois doublerait la MIR. La règle : une instruction dont `effect` vaut `Fails` ou `Acts`
+   peut quitter la fonction avec une erreur. Le natif ne l'écrit pas non plus tant que rien ne
+   rattrape une erreur : le runtime la montre et arrête le programme.
+3. **`effect` décide de ce qu'un optimiseur a le droit de faire** :
+
+| `effect` | Exemple | Inutile, peut-elle partir ? |
+|---|---|---|
+| `None` | une constante, `a == b`, `a + b` si l'un est sûrement un `Float` et l'autre un nombre | oui |
+| `Reads` | lire un nom du programme qui a sûrement une valeur | oui, mais elle ne passe pas devant ce qui agit |
+| `Fails` | `a + b`, `xs[i]`, un texte peut-être trop long | **non** : l'erreur disparaîtrait |
+| `Acts` | un appel, donner une valeur à un nom du programme, un tour de boucle | **non** |
+
+Même `Int + Int` est `Fails` : le résultat peut dépasser la taille permise.
+4. **Un motif devient des questions** (`Test`) suivies de sauts. Prendre une partie d'une valeur (`Part`,
+   `Rest`, `Field`) ne vérifie plus rien : il faut que la question ait été posée avant, sur le chemin.
+5. **`x.f` et `x.f(a)`** sont écrits en entier : la question « a-t-il ce champ ? », puis les deux chemins. La
+   fonction est trouvée avant le calcul des arguments, comme dans la VM.
 
 ### La vérification
 
-Une fonction `verify` relit la MIR après chaque passage, dans les tests et les constructions de
-développement. La maquette vérifie :
+`verify` relit chaque forme après chaque étape et **après chaque passe**, dans les tests et les constructions
+de développement. Une forme refusée est toujours une faute du compilateur, jamais du programme.
 
-- chaque valeur est donnée une seule fois ;
-- elle est lue seulement là où elle existe sûrement, quel que soit le chemin suivi ;
-- chaque saut donne au bloc le nombre de valeurs qu'il attend.
+| Forme | Vérifié |
+|---|---|
+| les deux | les numéros existent ; un nom du programme dit « sûrement donné » l'est, par une ligne d'avant ou par une question |
+| HIR | chaque nom local a une valeur avant d'être lu ; `new` crée vraiment ; chaque fonction est créée à un seul endroit ; les fonctions d'un groupe prennent les mêmes valeurs ; `break` est dans une boucle ; les types, calculés à nouveau, sont les mêmes |
+| MIR | chaque valeur est calculée une fois, et lue seulement là où elle existe sûrement, quel que soit le chemin ; chaque saut donne le bon nombre de valeurs ; chaque appel direct, le bon nombre d'arguments |
+| MIR, les types | aucun type n'en dit plus que ce qui est certain ; ce qu'un `for` parcourt est sûrement une liste |
+| MIR, les erreurs | ce qui peut échouer a une place dans le texte ; une partie est prise après sa question |
+| une passe | rien de ce qui peut échouer ou agir n'est perdu, ajouté, déplacé, ni privé de sa place. Une opération qui peut échouer **reste écrite**, ou devient la constante qu'elle donne toujours |
 
-À ajouter : les types déjà connus ne se contredisent pas, et chaque instruction qui peut échouer a une
-place. Aujourd'hui, `Chunk::check` (`src/vm/mod.rs`) fait le même travail sur les instructions de la VM.
+Ce n'est pas une preuve que le programme est bien traduit : la vérification voit une forme cassée, pas une
+forme juste qui dirait autre chose. C'est le rôle des tests, ci-dessous.
+
+### Les passes
+
+Quatre, simples. Aucune ne change un résultat, une erreur, ni sa place. `pass::module` les lance toutes
+jusqu'à ce que plus rien ne change ; `pass::run` lance celles que l'on choisit, **même une seule**.
+
+| Passe | Fait |
+|---|---|
+| `fold` | calcule ce qui est connu (`4 * 10 + 2`), sauf si c'est une erreur ou un grand nombre ; choisit le côté d'un `if` connu |
+| `copies` | un paramètre de bloc qui reçoit toujours la même valeur est cette valeur |
+| `dead` | enlève ce que personne ne lit, si `effect` le permet. Un appel ou une opération qui peut échouer n'est jamais mort |
+| `jumps` | réunit deux blocs qui se suivent toujours, saute par-dessus un bloc vide |
+
+Elles enlèvent peu aux programmes du dépôt : 88 101 instructions avant, 86 626 après. Leur but est une MIR
+propre, pas encore la vitesse.
+
+### Ce que les tests montrent
+
+| Test de `crates/rythme-ir/tests` | Résultat |
+|---|---|
+| `corpus` : tous les `.ry` du dépôt | sur 1 222, le vérificateur de Rythme en refuse 112, exprès ; tous les autres deviennent une HIR et une MIR justes (7 818 corps), et le restent après chaque passe, seule ou avec les autres |
+| `names` : les noms trouvés, comparés à `compile.rs` | les mêmes, pour 2 338 fonctions et celles écrites dedans |
+| `run` : la MIR et la VM donnent-elles la même chose ? Affichage, valeurs, erreur, message, place | oui, pour 1 065 programmes du dépôt (159 finissent par une erreur) et pour les programmes au hasard |
+| `fold` : les calculs de la passe, comparés à la VM | les mêmes, pour 4 368 opérations sur des valeurs extrêmes |
+| `text` : les textes attendus de quelques programmes | `tests/golden/` ; `RYTHME_IR_WRITE=1` les écrit à nouveau |
+| `broken` : des formes cassées exprès | chacune est refusée, avec la bonne raison |
+| `next` : la 4.1 | voir plus bas |
+
+Les nombres sont ceux du 26 décembre 2026. Les programmes au hasard ont été lancés une fois en grand, avec quatre
+graines : 120 000 tirés, 24 429 acceptés par le vérificateur et comparés, aucun écart.
+
+**Trois limites.** La MIR est lancée par un petit évaluateur de test, lent, qui demande à la VM ses fonctions et
+ses messages d'erreur : il compare le compilateur, pas une seconde bibliothèque. Les programmes avec `async`
+(8 dans le dépôt) et ceux qui sont trop longs pour les tests (29) deviennent une MIR vérifiée, mais leur
+résultat n'est **pas** comparé. Ceux qui ouvrent une fenêtre non plus.
+
+### Prête pour la 4.1
+
+Les formes savent déjà dire `break`, `continue`, les valeurs par défaut et `p.x = 3` ; `lower.rs` les traduit et
+les tests les lancent, en les écrivant à la main dans la HIR. Il manque la ligne de `resolve.rs` qui lira
+chacune dans l'AST, quand le parser de la 4.1 sera là.
+
+- Une valeur par défaut : la fonction a **une entrée de plus** par argument que l'on peut omettre (`starts`).
+- `grille[y].x += 1` : une seule instruction, `Change`, avec tout le chemin. Tout est vérifié d'abord : après
+  une erreur, rien n'a changé. Les messages d'erreur de la 4.1 restent à comparer.
+
+### Ce qui a changé par rapport à la proposition
+
+- `Stop` (un arrêt du débogueur, avec les noms visibles) **n'existe pas encore** dans la MIR. Il faudra
+  l'ajouter avant que la VM ne passe par elle.
+- `Switch` n'existe pas : un `match` est une suite de questions, essayées dans l'ordre. Choisir d'un coup selon le
+  constructeur sera une passe, si une mesure le demande.
+- `Replace` (changer une liste sur place) est devenu `Change`. La MIR ne dit pas encore qui tient une valeur
+  pour la dernière fois.
+- Les lignes hors d'une fonction ont chacune leur corps, au lieu d'un seul pour tout le fichier.
 
 ## Un exemple, du texte à la VM
 
@@ -479,28 +253,30 @@ fn addition(xs#0)
   total#1
 ```
 
-**La MIR.** À droite, la place dans le texte. `v9:total` : la valeur 9, l'une de celles du nom `total`.
+**La MIR, après les passes.** À droite, la place dans le texte, puis le type s'il est certain. `v8:total` :
+la valeur 8, l'une de celles du nom `total`.
 
 ```text
 b0(v0:xs)
-  v1:total = const 0                   ; 2:11
-  v3 = items v0:xs 1                   ; 3:12
-  v4 = const 0                         ; 3:3
-  goto b1(v1:total v4)
-b1(v5:total v6)                          un tour : total et la position
-  next v3 v6 b2() done b3()
-b2(v7:x v8)                              x et la position suivante
-  v9:total = v5:total + v7:x           ; 4:11
-  turn                                 ; 3:3
-  goto b1(v9:total v8)
+  v1:total = const 0                         ; 2:11 Int
+  v2 = items v0:xs 1                         ; 3:12 List
+  v3 = const 0                               ; 3:3 Int
+  goto b1(v1:total v3)
+b1(v4:total v5)                              ; ? Int
+  next v2 v5 b2() done b3()
+b2(v6:x v7)                                  ; ? Int
+  v8:total = v4:total + v6:x                 ; 4:11
+  turn                                       ; 3:3
+  goto b1(v8:total v7)
 b3()
-  return v5:total
+  return v4:total
 ```
 
-`v5` vaut `v1` au premier tour, `v9` aux suivants : c'est tout ce que dit la SSA.
+`b1` commence un tour, avec `total` et la position ; `b2` reçoit `x` et la position suivante. `v4` vaut `v1` au
+premier tour, `v8` aux suivants : c'est tout ce que dit la SSA.
 
-**Les instructions de la VM.** À gauche, celles de Rythme 4.0.2. À droite, celles que la maquette tire de la
-MIR, avec les mêmes instructions de VM.
+**Les instructions de la VM.** À gauche, celles de Rythme 4.0.2. À droite, celles qu'une **maquette**, hors du
+dépôt, tirait de la MIR. Cette traduction n'est pas dans `rythme-ir` : elle est à faire.
 
 ```text
 4.0.2                                    depuis la MIR
@@ -522,18 +298,9 @@ copier.
 
 ### Ce que la maquette a montré
 
-La maquette est un petit programme d'essai, hors du dépôt. Elle a servi à deux essais différents.
-
-**Premier essai : les types ci-dessus suffisent-ils à tout le langage ?** Oui, pour la 4.0.2. Les 724
-programmes de `tests/compat/programs`, `examples/` et `bench/` que le parser accepte deviennent une HIR puis
-une MIR : 2 814 corps de fonction, 47 117 instructions. La vérification ci-dessous les accepte tous, sauf un
-programme que `check.rs` refuse avant (un motif `|` qui donne un nom, E001). Cet essai a complété les types :
-il y manquait les motifs `1..9` et `"M. " + nom`, les fonctions locales qui s'appellent entre elles, les
-types et les tests du programme. Il ne dit **rien** du résultat des programmes : cette MIR n'a pas été lancée.
-
-**Deuxième essai : la MIR donne-t-elle le bon résultat ?** Seulement pour une partie du langage : les nombres,
-les noms, `=`, `+=`, les opérateurs, `if` et `for`. Ce code tourne dans la VM de 4.0.2, sans la changer. La
-suite parle de cet essai.
+La maquette était un petit programme d'essai, hors du dépôt. Elle ne traduisait vers la VM qu'une partie du
+langage : les nombres, les noms, `=`, `+=`, les opérateurs, `if` et `for`. Son code tournait dans la VM de
+4.0.2, sans la changer.
 
 **Même résultat** que le code d'aujourd'hui pour six listes, messages et places compris : vide, entiers et
 nombres à virgule, dépassement de 64 bits, `1 + true` (E005), `3` au lieu d'une liste (E005), deux
@@ -558,10 +325,11 @@ la maquette ne le fait pas ; elle range aussi des valeurs que personne ne lit au
 | Élément | État |
 |---|---|
 | AST, vérificateur, messages, places | existe |
-| noms résolus une fois pour tous | partiel : trois fois, à trois endroits |
-| HIR | partiel : `compile::Node`, sans types, par fonction |
-| types donnés à la suite du compilateur | à faire |
-| MIR, SSA, vérification de la MIR | à faire ; les types proposés couvrent la 4.0.2 (maquette hors du dépôt) |
-| optimisations communes à la VM et au natif | à faire ; celles d'aujourd'hui sont dans `vm/gen.rs` |
+| HIR, avec les noms et les types certains | existe dans `rythme-ir`, vérifiée ; seule `rythme-native` s'en sert, pas `rythme` |
+| MIR en SSA, sa vérification, son texte, quatre passes | existe dans `rythme-ir`, vérifiée ; seule `rythme-native` s'en sert, pas `rythme` |
+| noms résolus une fois pour tous | partiel : trois fois dans `rythme`, une quatrième dans `rythme-ir`, comparée à celle de `compile.rs` |
+| types donnés à la suite du compilateur | partiel : la HIR et la MIR les ont ; ce qu'un appel donne reste inconnu (`Any`) |
+| MIR → instructions de la VM, les arrêts du débogueur | à faire |
+| MIR → code machine | commencé dans `rythme-native`, pour une partie du langage : [NATIVE.md](NATIVE.md) |
 
 L'ordre des travaux est dans [MIGRATION.md](MIGRATION.md).

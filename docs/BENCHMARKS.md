@@ -1,0 +1,167 @@
+# Mesurer la vitesse : le protocole et les premiers nombres
+
+La cible est la partie 9 du [second cahier des charges](RYTHME_5_SPEC_2.md#9-benchmark-lab--rythme-contre-blood).
+Rythme 4.0.2 n'a qu'une façon d'exécuter un programme, la machine virtuelle (VM) : **ces nombres disent d'où l'on part**,
+pas où l'on est arrivé.
+
+Deux outils, deux questions :
+
+| Outil | Question |
+|---|---|
+| `bench/run.sh` ([mesures](../bench/reference-4.0.2.md)) | cette version de Rythme est-elle plus lente que l'ancienne ? |
+| `bench/lab/lab.py`, ici | où en est Rythme face à Rust, C et Go, sur le **même algorithme** ? |
+
+## Le lancer
+
+```sh
+python3 bench/lab/lab.py --rythme chemin/rythme --json mesures.json
+```
+
+Python 3 suffit ; Rust, C et Go sont mesurés s'ils sont installés, sinon le rapport dit qu'ils manquent. Essayé sous
+Linux seulement. Compter quatre minutes. C'est un outil d'atelier : ni `rythme`, ni sa CI n'en ont besoin.
+
+## Les programmes
+
+| Nom | Ce qu'il fait | Ce qu'il mesure |
+|---|---|---|
+| `vide` | affiche `0` | le démarrage, compris dans tous les autres temps |
+| `appels` | Fibonacci de 37, sans rien garder | les appels de fonctions |
+| `entiers` | la plus longue suite de Collatz sous 300 000 | les calculs sur des entiers, dans une boucle |
+| `crible` | les nombres premiers jusqu'à 5 millions | une liste changée case par case |
+| `matrices` | un produit de deux matrices de 300 × 300, trois boucles | les nombres à virgule |
+| `mots` | un million de textes fabriqués puis comptés | les textes et les dictionnaires |
+
+Les sources sont côte à côte dans [`bench/lab/`](../bench/lab), une par langage, écrites de la même façon. Une
+différence voulue : `mots` prend la table habituelle de chaque langage. Celle de Rythme garde ses clés triées ; C n'en
+a pas, la sienne est écrite à la main.
+
+## Le protocole
+
+| Règle (9.4) | Ce que fait l'outil |
+|---|---|
+| même machine, même système | une seule machine ; elle est écrite dans le résultat |
+| même nombre de fils | aucun programme n'en crée ; Go peut nettoyer sa mémoire en parallèle |
+| mêmes données, même algorithme | la taille est donnée au lancement, pour qu'aucun compilateur ne calcule la réponse d'avance |
+| même vérification du résultat | les réponses doivent être égales, à **chaque** lancement ; sinon l'outil s'arrête et ne montre aucun temps |
+| versions exactes | écrites, avec la commande de construction |
+| chauffe identique | un lancement non mesuré de chaque |
+| au moins 20 mesures | 20 par défaut |
+| médiane, dispersion | la médiane, et l'intervalle où tombent 8 mesures sur 10 ; toutes les mesures sont dans le fichier JSON |
+| ordre | à chaque tour, tout est mélangé, avec une graine écrite |
+
+Trois règles de plus :
+
+1. **Deux intervalles qui se touchent ne départagent rien** : le tableau met `≈`, pas un gagnant.
+2. **Rust est mesuré deux fois.** `rust` arrête un entier qui déborde, comme une vérification le ferait ; `rust-sans` est
+   le réglage habituel. C et Go ne regardent pas les débordements, et C ne regarde pas les indices. Rythme fait les deux, et ses
+   entiers n'ont pas de limite : c'est à `rust` qu'il faut le comparer.
+3. **Une défaite se publie** comme une victoire.
+
+## Les nombres du 26 décembre 2026
+
+Intel Xeon à 2,30 GHz, 4 cœurs, 15,7 Gio, machine virtuelle partagée ; Linux 6.18.44, x86_64. **La machine n'était
+pas calme** (charge de 2,5 à 2,8 pour 4 cœurs) : à lire comme un ordre de grandeur.
+
+`rythme` 4.0.2 publié ; `rustc` 1.101.0, `-C opt-level=3`, avec puis sans `-C overflow-checks=on` ; `gcc` 13.3.0, `-O3` ;
+Go 1.24.7. 20 mesures de chaque, graine 5. Toutes les réponses étaient égales. Chaque temps mesuré est dans
+[`resultats/2026-12-26.json`](../bench/lab/resultats/2026-12-26.json).
+
+Millisecondes, démarrage compris : la médiane, puis l'intervalle. `×17` : dix-sept fois le temps de `rust`.
+
+| Programme | rythme-vm | rust | rust-sans | c | go |
+|---|---:|---:|---:|---:|---:|
+| `vide` | 3,6 (3,1 à 4,5) ×2,22 | 1,6 (1,5 à 2,1) | 1,7 (1,5 à 2,1) ≈ | 1,4 (1,2 à 1,8) ≈ | 1,7 (1,5 à 2,2) ≈ |
+| `appels` | 2021 (1783 à 2504) ×17 | 119 (113 à 138) | 65,0 (63,3 à 83,8) ×0,55 | 36,0 (34,7 à 56,5) ×0,30 | 111 (102 à 131) ≈ |
+| `entiers` | 1260 (1239 à 1401) ×17 | 75,4 (69,4 à 91,3) | 42,6 (41,1 à 46,0) ×0,57 | 57,3 (56,1 à 68,9) ×0,76 | 66,0 (63,9 à 77,2) ≈ |
+| `crible` | 1822 (1557 à 2016) ×62 | 29,4 (28,1 à 33,4) | 26,0 (25,1 à 31,2) ≈ | 28,6 (27,8 à 34,3) ≈ | 30,0 (27,7 à 35,0) ≈ |
+| `matrices` | 1445 (1350 à 2038) ×23 | 62,3 (58,1 à 73,2) | 61,5 (57,6 à 71,8) ≈ | 15,6 (15,0 à 28,0) ×0,25 | 30,1 (27,9 à 36,6) ×0,48 |
+| `mots` | 1171 (1108 à 1456) ×19 | 63,2 (59,9 à 89,5) | 61,2 (59,5 à 94,1) ≈ | 64,0 (53,9 à 82,3) ≈ | 75,1 (67,4 à 91,5) ≈ |
+
+Ce que cela dit :
+
+- **La VM est environ 15 à 60 fois plus lente que Rust** sur ces programmes. C'est ce que le code natif doit réduire.
+- **Le pire est `crible`** : changer une case de liste. Les moins mauvais, `appels` et `entiers`, restent à 15 ou 18 fois.
+- `matrices` : C va quatre fois plus vite que Rust, et Go deux fois. La cause n'a pas été cherchée : le programme
+  Rust n'a pas été travaillé pour gagner.
+- Sur `crible` et `mots`, Rust, C et Go ne se départagent pas ici.
+- Rythme démarre en 2 ms de plus qu'un programme Rust.
+
+**Refait une seconde fois le même jour**, avec le même outil
+([mesures](../bench/lab/resultats/2026-12-26-b.json)) : mêmes réponses, même ordre, mais des rapports qui bougent.
+`rythme-vm` face à `rust` : `appels` ×15, `entiers` ×18, `crible` ×59, `matrices` ×23, `mots` ×15 (au lieu de ×19). Un écart
+d'un quart entre deux lancements ne veut donc rien dire sur cette machine.
+
+Ce que cela **ne dit pas** : la mémoire tenue, le temps de compilation, plusieurs fils, les fichiers, le réseau, les
+autres processeurs. Et ce sont de petits programmes : une vraie application passe une partie de son temps dans les
+fonctions du langage (`sort`, `sum`, `matmul`), déjà écrites en Rust.
+
+## Les objectifs
+
+Le cahier des charges (9.5) vise d'« égaler ou dépasser Rust sur certains workloads ». Rien ne le montre aujourd'hui.
+Une progression qu'on peut vérifier :
+
+| Étape | Se vérifie par | État |
+|---|---|---|
+| la MIR ne ralentit pas la VM | `bench/run.sh`, avant et après | à faire |
+| le natif bat nettement la VM sur `appels` et `entiers` | ce laboratoire, une ligne de plus | commencé : 7 à 8 fois sur le même Fibonacci ([NATIVE.md](architecture/NATIVE.md#la-vitesse)). Le laboratoire attend : `args` et `int` y sont encore refusés |
+| le natif à moins de deux fois le temps de `rust` sur les programmes aux types certains | le même tableau | à faire |
+| égaler `rust` quelque part | le même tableau, sans `≈` ambigu | à faire |
+
+Aucune publicité sur la vitesse avant la ligne correspondante. Et un programme aux types inconnus ira moins vite :
+[NATIVE.md](architecture/NATIVE.md) dit pourquoi.
+
+## Ce qui manque au laboratoire
+
+- Une machine calme, toujours la même. Sans elle, ces nombres ne servent pas à juger un petit changement ; le
+  **nombre d'instructions** y est plus sûr ([comment](../bench/reference-4.0.2.md#les-instructions-sont-elles-stables-)).
+- Le natif, quand il saura lancer ces programmes, et Rythme en WebAssembly ; C++ et Swift ; la mémoire.
+- Entrées-sorties, JSON, tâches, et de vrais programmes. `matmul`, qui existe, mérite sa propre ligne face à la boucle
+  écrite à la main.
+
+## Blood et Rattle
+
+Le cahier des charges veut se mesurer à Blood, et sa dernière partie proposait de construire Rythme avec les deux. **Le
+propriétaire a décidé que non** ([feuille de route](../ROADMAP.md#blood-et-rattle)). Voici ce que disent **leurs propres pages**, lues le 26 décembre 2026. Rien n'a été installé ni mesuré ici.
+
+| | Blood | Rattle |
+|---|---|---|
+| Ce que c'est | un langage système, avec effets (`needs`) et vérification de la propriété | un langage proche de Rust, avec des contrats **prouvés** jusqu'au code machine |
+| État | « early pre-alpha », sans compatibilité avant la 1.0 ; version 0.0.23 | « Research preview. Not maintained and not accepting contributions » |
+| Entretenu ? | oui, son site liste cinq versions, de 0.0.19 à 0.0.23 ; pas de contributions de code extérieures | **non** ; un seul commit visible |
+| Licence | MIT | Apache 2.0, sauf dossiers signalés |
+| Source du compilateur | **publiée**, écrite en Blood | **publiée**, construite depuis son assistant de preuve, lui-même fait avec Rust |
+| Machines | macOS 15+ (Apple), Linux x86-64 et ARM64, Windows à l'essai, WebAssembly | Linux x86-64 seulement |
+| Pour construire | Clang 16+ sous Linux ; passe par LLVM, donc du C++ | Bazel ; 4 à 6 heures avec 12 cœurs et 32 Gio de mémoire |
+| Limites dites par ses auteurs | le vérificateur de propriété « still accepts some unsafe programs » ; cryptographie et TLS non audités ; ses `requires` et `ensures` sont vérifiés **à l'exécution**, « They are not proofs » | « known holes » ; ne pas utiliser en production ; la lecture du texte source est crue, pas prouvée ; le programme final non plus ; la conformité du modèle au vrai processeur est « tested, not proved » |
+
+**Les vitesses de Blood.** Son site annonce par exemple 1,42 fois simdjson et 1,38 fois libdeflate. Son dépôt de mesures est
+plus prudent que le site : prises sur une machine virtuelle partagée, elles sont marquées « exploratory » ; sur
+6 séries mesurées, une seule est « qualified » ; sur 5 petits programmes classiques, Blood fait 0,98 fois `clang -O3`,
+résultat « provisional ». Ses pertes sont publiées. C'est la bonne méthode, et le tableau du dessus en reprend les idées.
+
+### Leur place, décidée
+
+Rust seul construit Rythme. Ces deux langages servent de comparaison, rien de plus.
+
+1. **Blood, pour la vitesse.** Une ligne de plus dans ce laboratoire, avec une version fixée, quand le natif de Rythme
+   saura lancer ces programmes. Avant, la réponse est connue d'avance. Blood passe par LLVM : l'égaler veut dire, pour
+   beaucoup, égaler LLVM. Sa façon de publier ses mesures est aussi un modèle.
+2. **Rattle, pour les idées de preuve.** Trois sont à lire : les contrats s'appuient sur la MIR (la forme simple du
+   programme, entre le texte et le code machine) et non sur le texte ; chaque passe doit montrer qu'elle garde le sens ;
+   une page dit tout ce qui est **cru sans preuve**. Cette page est le modèle de la ligne « Relies on » de
+   [VERIFICATION.md](VERIFICATION.md#le-rapport).
+3. **Jamais une dépendance** : ni pour construire Rythme, ni pour l'utiliser, ni dans sa CI. De plus, l'un change sans
+   prévenir, l'autre n'est plus entretenu, et aucun ne couvre les plateformes de Rythme.
+
+### Sources
+
+- Blood : [dépôt et README](https://github.com/anomalyco/blood),
+  [ce qui est protégé ou non](https://github.com/anomalyco/blood/blob/HEAD/.github/SECURITY.md),
+  [son compilateur](https://github.com/anomalyco/blood/blob/HEAD/compiler/README.md), [site](https://blood-lang.org),
+  [versions](https://blood-lang.org/changelog), [mesures](https://github.com/anomalyco/blood-benchmarks) et
+  [leur méthode](https://github.com/anomalyco/blood-benchmarks/blob/HEAD/METHODOLOGY.md).
+- Rattle : [dépôt et README](https://github.com/anthropics/rattle),
+  [construire le compilateur](https://github.com/anthropics/rattle/blob/main/rattle/README.md),
+  [ce qui est cru sans preuve](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md).
+
+Un autre projet, sans rapport, s'appelle aussi Blood : `jkindrix/blood`. Ne pas les confondre.

@@ -1,0 +1,4 @@
+use "files/shapes.ry"
+print("main")
+half2 = half * 2
+print(half2, half)

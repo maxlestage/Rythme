@@ -1,0 +1,21 @@
+# Whole numbers in a loop: the longest Collatz sequence that starts under n.
+fn longest(n)
+  best = 0
+  start = 0
+  for i in 1..n - 1 do
+    x = i
+    steps = 0
+    while x != 1 do
+      x = if x % 2 == 0 then x // 2 else 3 * x + 1
+      steps += 1
+    end
+    if steps > best then
+      best = steps
+      start = i
+    end
+  end
+  [start best]
+end
+
+[start best] = longest(int(args()[0]))
+print(start best)

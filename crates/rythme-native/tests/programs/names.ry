@@ -1,0 +1,15 @@
+a = 1
+fn show() = print("a is {a}")
+show()
+a = "text"
+show()
+a += "b"
+show()
+fn change(n)
+  x = n
+  while x < 100 do x = x * 2.5 end
+  x
+end
+print(change(1), change(200))
+print(pi * 2, a == "textb", a < "z", "x" + "y")
+print(not true, -a)

@@ -1,0 +1,26 @@
+# Almost as many values as a function that calls itself may hold: E014 is still
+# at the same call.
+fn f(n)
+  a0 = n + 1
+  a1 = a0 + n
+  a2 = a1 + n
+  a3 = a2 + n
+  a4 = a3 + n
+  a5 = a4 + n
+  a6 = a5 + n
+  a7 = a6 + n
+  a8 = a7 + n
+  a9 = a8 + n
+  a10 = a9 + n
+  a11 = a10 + n
+  a12 = a11 + n
+  a13 = a12 + n
+  a14 = a13 + n
+  a15 = a14 + n
+  a16 = a15 + n
+  a17 = a16 + n
+  a18 = a17 + n
+  r = f(n + 1)
+  r + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18
+end
+print(f(0))

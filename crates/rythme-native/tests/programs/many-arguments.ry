@@ -1,0 +1,22 @@
+# The room that `f` keeps for the arguments of `g` counts in its stack.
+fn g(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19) = p0 + p19
+fn f(n)
+  a0 = n + 0
+  a1 = n + 1
+  a2 = n + 2
+  a3 = n + 3
+  a4 = n + 4
+  a5 = n + 5
+  a6 = n + 6
+  a7 = n + 7
+  a8 = n + 8
+  a9 = n + 9
+  a10 = n + 10
+  a11 = n + 11
+  a12 = n + 12
+  a13 = n + 13
+  if n < 0 then return g(n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n)
+  r = f(n + 1)
+  r + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13
+end
+print(f(1))

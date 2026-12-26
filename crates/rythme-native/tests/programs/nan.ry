@@ -1,0 +1,4 @@
+nan = 1e308 * 10 - 1e308 * 10
+print(nan == nan, nan != nan)
+print(1.5 / 2)
+print(nan < 1.0)

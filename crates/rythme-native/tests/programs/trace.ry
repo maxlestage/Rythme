@@ -1,0 +1,6 @@
+fn inner(x) = 10 // x
+fn mid(x) = inner(x) + 1
+fn outer(x) = mid(x) * 2
+print("before")
+print(outer(5))
+print(outer(0))

@@ -1,0 +1,19 @@
+# Numbers with decimals: a product of two n x n matrices, three loops, no `matmul`.
+# Every value is a whole number that a Float holds exactly.
+fn made(n a b) = map(0..n * n - 1 fn(k) = float((k * a + b) % 10))
+
+fn times(a b n)
+  c = []
+  for i in 0..n - 1 do
+    for j in 0..n - 1 do
+      s = 0.0
+      for k in 0..n - 1 do s += a[i * n + k] * b[k * n + j]
+      c = c + [s]
+    end
+  end
+  c
+end
+
+n = int(args()[0])
+c = times(made(n 7 1) made(n 3 2) n)
+print(int(c[0]) int(c[n * n - 1]) int(sum(c)))

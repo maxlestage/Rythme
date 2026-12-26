@@ -60,7 +60,9 @@ Le registre, le site et les extensions des éditeurs ont leurs propres tests, da
 |---|---|
 | lexer, parser, noms, types, messages, `fmt`, paquets | testés, mais de l'extérieur, en lançant des programmes |
 | machine virtuelle | 2 tests à l'intérieur (`src/vm/mod.rs`), et tous les programmes |
-| HIR, MIR, optimiseur, FFI | à faire, avec le code : rien n'existe encore |
+| HIR, MIR, optimiseur | ont leurs tests dans `crates/rythme-ir` ([COMPILER.md](architecture/COMPILER.md#ce-que-les-tests-montrent)) ; `rythme` ne s'en sert pas encore |
+| code natif | de même, dans `crates/rythme-native` ([NATIVE.md](architecture/NATIVE.md#comparer-le-natif-et-la-vm)) |
+| FFI (appeler du C) | rien à tester : cela n'existe pas |
 
 Recommandation : ne pas réécrire de l'intérieur ce qui est déjà vérifié de l'extérieur. Écrire des tests
 internes pour ce qui est **nouveau** et qu'un programme ne montre pas : la forme de la HIR, celle de la MIR,
@@ -77,7 +79,8 @@ programmes écrits par d'autres, avec leur accord, vaudraient mieux.
 **Partiel.** Le test sait comparer plusieurs façons d'exécuter un programme : sortie, erreurs, code de sortie.
 Il n'y a aujourd'hui qu'une machine virtuelle, lancée de deux façons (`rythme run`, et le programme fait par
 `rythme build`). Le cahier des charges parle aussi d'un interpréteur : l'ancien n'existe plus, et il ne faut
-pas le refaire pour ce test. Les deux chemins à venir sont la nouvelle machine virtuelle et le code natif.
+pas le refaire pour ce test. Les deux chemins à venir sont la VM nourrie par la MIR, et le code natif, qui a déjà sa
+propre comparaison dans sa crate.
 
 Ce qui manque : donner aux deux chemins des programmes **tirés au hasard**. `tests/fuzz.rs` sait déjà en
 fabriquer ; il ne compare rien, faute d'un second chemin.

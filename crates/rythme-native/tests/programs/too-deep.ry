@@ -1,0 +1,2 @@
+fn deep(n) = 1 + deep(n + 1)
+print(deep(0))

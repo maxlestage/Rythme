@@ -1,0 +1,28 @@
+[package]
+name = "rythme-native"
+version = "4.0.2"
+edition = "2021"
+# What Cranelift 0.139 needs.
+rust-version = "1.98"
+description = "Machine code for Rythme programs: the backend interface and its Cranelift implementation."
+license-file = "../../LICENSE"
+repository = "https://github.com/maxlestage/Rythme"
+# A first step: see docs/architecture/NATIVE.md.
+publish = false
+
+# A workspace of its own: Cranelift never enters the build of `rythme`.
+[workspace]
+members = ["runtime"]
+
+[[bin]]
+name = "rythme-native"
+path = "src/main.rs"
+
+[dependencies]
+rythme = { path = "../..", default-features = false }
+rythme-ir = { path = "../rythme-ir" }
+cranelift-codegen = { version = "0.139", default-features = false, features = ["std", "unwind", "x86", "arm64"] }
+cranelift-frontend = "0.139"
+cranelift-module = "0.139"
+cranelift-object = "0.139"
+target-lexicon = "0.13"

@@ -1,0 +1,13 @@
+[package]
+name = "rythme-ir"
+version = "4.0.2"
+edition = "2021"
+description = "The intermediate forms of the Rythme compiler: HIR and MIR."
+license-file = "../../LICENSE"
+repository = "https://github.com/maxlestage/Rythme"
+# Nothing uses it yet: see docs/architecture/MIGRATION.md.
+publish = false
+
+[dependencies]
+# Its AST, read by src/syntax.rs only: that part of `rythme` will be `rythme-syntax`.
+rythme = { path = "../..", default-features = false }

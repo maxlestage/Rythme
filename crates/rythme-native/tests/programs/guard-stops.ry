@@ -1,0 +1,6 @@
+fn pick(n) if 1 // (n - 3) > 0 = "four"
+fn pick(-1) = "minus"
+fn h(x) = pick(x)
+fn hh(x) = "{h(x)}"
+print(hh(4))
+print(hh(3))

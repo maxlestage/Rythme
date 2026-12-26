@@ -1,0 +1,613 @@
+//! AST → HIR: each name becomes a number, and `name = value` says whether
+//! the name is new. The rules are those of `src/compile.rs`, which the
+//! virtual machine runs today; the tests compare what both give.
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use crate::hir::*;
+use crate::syntax::ast::{self, ExprKind, ListItem, PatKind, Pattern, RecordItem, Stmt, TemplatePart};
+use crate::syntax::{FnDef, Span, Sym, SymMap, Ty};
+use crate::Unsupported;
+
+type Res<T> = Result<T, Unsupported>;
+
+/// What the rest of the program says about the names of a file.
+pub struct Env<'a> {
+    /// How the top-level names of the file are stored, when not under the
+    /// name written (`compile::Names`).
+    pub names: &'a SymMap<Sym>,
+    /// What a stored name is before the first line of the file runs.
+    pub before: &'a dyn Fn(Sym) -> Before,
+    /// Only this file may give a value to this stored name.
+    pub own: &'a dyn Fn(Sym) -> bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Before {
+    Nothing,
+    /// It has a value.
+    Value,
+    /// It is this function of the language, and nothing in the program gives
+    /// it another value.
+    Native(Native),
+}
+
+/// The HIR of a file that the checker accepted.
+pub fn file(items: &[ast::Item], env: &Env) -> Res<Module> {
+    let mut r = Resolver {
+        m: Module::default(),
+        env,
+        fns: Vec::new(),
+        funs: Vec::new(),
+        globals: HashMap::new(),
+        start: SymMap::default(),
+        known: SymMap::default(),
+        values: SymMap::default(),
+        line: false,
+        giving: Giving::New,
+        given: Vec::new(),
+    };
+    r.file(items)?;
+    r.m.fns = r.fns.into_iter().map(|f| f.expect("each function is prepared")).collect();
+    Ok(r.m)
+}
+
+/// The function being prepared, or the line outside of any function.
+#[derive(Default)]
+struct Fun {
+    locals: Vec<Local>,
+    /// The names visible now, innermost last.
+    names: Vec<(Sym, LocalId)>,
+    /// The functions of its group, seen behind its own names.
+    group: Vec<(Sym, FnId)>,
+    captures: Vec<(Taken, LocalId)>,
+}
+
+#[derive(Clone, Copy)]
+enum Found {
+    Local(LocalId),
+    Sibling(FnId),
+}
+
+/// What the names of a pattern do.
+#[derive(Clone, Copy, PartialEq)]
+enum Giving {
+    /// New names (`match`, `for`, the parameters).
+    New,
+    /// `[a b] = value` in a block: those that have a value change.
+    Change,
+    /// The same as a line of the file: names of the program.
+    Program,
+}
+
+/// What `name = value` does.
+enum Target {
+    Local(LocalId),
+    Global(GlobalId),
+    New,
+}
+
+struct Resolver<'a> {
+    m: Module,
+    env: &'a Env<'a>,
+    fns: Vec<Option<Function>>,
+    funs: Vec<Fun>,
+    globals: HashMap<Sym, GlobalId>,
+    /// The constructors and the functions of the file: they exist before its
+    /// first line runs.
+    start: SymMap<()>,
+    /// The stored names that surely have a value now, besides `env.before`.
+    known: SymMap<()>,
+    /// Those that a line of the file gave a value to: a block changes them.
+    values: SymMap<()>,
+    /// A line of the file is being prepared, not a test.
+    line: bool,
+    giving: Giving,
+    /// The names of the program that a pattern gives, with where it leaves
+    /// their value.
+    given: Vec<(Sym, LocalId, Span)>,
+}
+
+impl Resolver<'_> {
+    fn file(&mut self, items: &[ast::Item]) -> Res<()> {
+        // The types and the functions exist before the first line runs.
+        let mut times: SymMap<u32> = SymMap::default();
+        for item in items {
+            match item {
+                ast::Item::Type(t) => {
+                    let variants: Vec<_> = t.variants.iter().map(|v| (self.stored(v.name), v.fields.clone())).collect();
+                    self.known.extend(variants.iter().map(|v| (v.0, ())));
+                    self.m.types.push(TypeDef { name: self.stored(t.name), variants });
+                }
+                ast::Item::Stmt(Stmt::Fn(def)) => {
+                    let name = self.stored(def.name.ok_or(Unsupported("a function without a name", def.span))?);
+                    self.known.insert(name, ());
+                    *times.entry(name).or_default() += 1;
+                }
+                ast::Item::Stmt(Stmt::Let(p, _)) => {
+                    let mut names = Vec::new();
+                    p.bindings(&mut names);
+                    names.iter().for_each(|(s, _)| *times.entry(self.stored(*s)).or_default() += 1);
+                }
+                _ => {}
+            }
+        }
+        self.start = self.known.clone();
+        let mut defs = Vec::new();
+        for item in items {
+            if let ast::Item::Stmt(Stmt::Fn(def)) = item {
+                let id = self.new_fn();
+                let name = self.stored(def.name.expect("seen above"));
+                let g = self.global(name);
+                if times[&name] == 1 && (self.env.own)(name) && !def.is_async {
+                    self.m.globals[g.0 as usize].is = Is::Fn(id);
+                }
+                self.m.defs.push((g, id));
+                defs.push((id, def));
+            }
+        }
+        for (id, def) in defs {
+            self.func(def, id, Vec::new(), &[])?;
+        }
+        self.line = true;
+        for item in items {
+            match item {
+                ast::Item::Stmt(Stmt::Expr(e)) => {
+                    let line = self.code(e.span, |r| r.expr(e))?;
+                    self.m.top.push(line);
+                }
+                ast::Item::Stmt(Stmt::Let(p, e)) => {
+                    let line = self.code(e.span, |r| {
+                        let value = r.expr(e)?;
+                        r.program_names(p, value)
+                    })?;
+                    self.m.top.push(line);
+                    let mut names = Vec::new();
+                    p.bindings(&mut names);
+                    for (s, _) in names {
+                        let s = self.stored(s);
+                        self.known.insert(s, ());
+                        self.values.insert(s, ());
+                    }
+                }
+                _ => {}
+            }
+        }
+        self.line = false;
+        for item in items {
+            if let ast::Item::Test(name, body, _) = item {
+                let code = self.code(body.span, |r| r.expr(body))?;
+                self.m.tests.push((name.clone(), code));
+            }
+        }
+        Ok(())
+    }
+
+    fn code(&mut self, span: Span, body: impl FnOnce(&mut Self) -> Res<Expr>) -> Res<Code> {
+        self.funs.push(Fun::default());
+        let body = body(self)?;
+        let f = self.funs.pop().expect("the line");
+        Ok(Code { locals: f.locals, body, span })
+    }
+
+    /// `pattern = value` as a line of the file.
+    fn program_names(&mut self, p: &Pattern, value: Expr) -> Res<Expr> {
+        if let PatKind::Bind(s) = p.kind {
+            let g = self.global(self.stored(s));
+            return Ok(at(Kind::SetGlobal(g, Box::new(value)), p.span));
+        }
+        let mut out = Vec::new();
+        self.take(p, value, Giving::Program, &mut out)?;
+        Ok(at(Kind::Block(out), p.span))
+    }
+
+    /// `pattern = value`, then the names of the program that it gives.
+    fn take(&mut self, p: &Pattern, value: Expr, giving: Giving, out: &mut Vec<Expr>) -> Res<()> {
+        self.giving = giving;
+        let pat = self.pat(p)?;
+        self.giving = Giving::New;
+        out.push(at(Kind::Take(pat, Box::new(value), p.span), p.span));
+        for (name, l, span) in std::mem::take(&mut self.given) {
+            let g = self.global(self.stored(name));
+            out.push(at(Kind::SetGlobal(g, Box::new(at(Kind::Local(l), span))), p.span));
+        }
+        Ok(())
+    }
+
+    // ----- names -----------------------------------------------------------
+
+    fn stored(&self, s: Sym) -> Sym {
+        self.env.names.get(&s).copied().unwrap_or(s)
+    }
+
+    /// The number of a name of the program, by its stored name.
+    fn global(&mut self, stored: Sym) -> GlobalId {
+        if let Some(g) = self.globals.get(&stored) {
+            return *g;
+        }
+        let before = (self.env.before)(stored);
+        let is = match before {
+            Before::Native(n) => Is::Native(n),
+            _ => Is::Value,
+        };
+        let before = before != Before::Nothing || self.start.contains_key(&stored);
+        self.m.globals.push(Global { stored, is, before });
+        let g = GlobalId(number(self.m.globals.len() - 1));
+        self.globals.insert(stored, g);
+        g
+    }
+
+    fn f(&mut self) -> &mut Fun {
+        self.funs.last_mut().expect("a function being prepared")
+    }
+
+    fn new_fn(&mut self) -> FnId {
+        self.fns.push(None);
+        FnId(number(self.fns.len() - 1))
+    }
+
+    fn new_local(&mut self, name: Option<Sym>, span: Span) -> LocalId {
+        let f = self.f();
+        f.locals.push(Local { name, ty: Ty::Never, span });
+        LocalId(number(f.locals.len() - 1))
+    }
+
+    fn bind(&mut self, s: Sym, l: LocalId) {
+        self.f().names.push((s, l));
+    }
+
+    /// Finds a local name in the function at `level`, taking it from those
+    /// around if needed.
+    fn look(&mut self, level: usize, s: Sym, span: Span) -> Option<Found> {
+        let f = &self.funs[level];
+        if let Some(&(_, l)) = f.names.iter().rev().find(|n| n.0 == s) {
+            return Some(Found::Local(l));
+        }
+        if let Some(&(_, id)) = f.group.iter().rev().find(|n| n.0 == s) {
+            return Some(Found::Sibling(id));
+        }
+        if level == 0 {
+            return None;
+        }
+        let taken = match self.look(level - 1, s, span)? {
+            Found::Local(l) => Taken::Local(l),
+            Found::Sibling(id) => Taken::Sibling(id),
+        };
+        Some(Found::Local(capture(&mut self.funs[level], taken, Some(s), span)))
+    }
+
+    fn name(&mut self, s: Sym, span: Span) -> Expr {
+        let kind = match self.look(self.funs.len() - 1, s, span) {
+            Some(Found::Local(l)) => Kind::Local(l),
+            Some(Found::Sibling(id)) => Kind::Sibling(id),
+            None => {
+                let stored = self.stored(s);
+                let known = self.known.contains_key(&stored) || (self.env.before)(stored) != Before::Nothing;
+                Kind::Global(self.global(stored), known)
+            }
+        };
+        at(kind, span)
+    }
+
+    /// A line of the file changes a name of the program; a function or a test
+    /// makes a name of its own, and so does a function for what it took.
+    fn target(&mut self, s: Sym) -> Target {
+        if let Some(&(_, l)) = self.f().names.iter().rev().find(|n| n.0 == s) {
+            return Target::Local(l);
+        }
+        let stored = self.stored(s);
+        if self.line && self.funs.len() == 1 && self.values.contains_key(&stored) {
+            return Target::Global(self.global(stored));
+        }
+        Target::New
+    }
+
+    // ----- patterns ----------------------------------------------------------
+
+    fn pat_name(&mut self, s: Sym, span: Span) -> LocalId {
+        let program = match self.giving {
+            Giving::New => false,
+            Giving::Program => true,
+            Giving::Change => match self.target(s) {
+                Target::Local(l) => return l,
+                Target::Global(_) => true,
+                Target::New => false,
+            },
+        };
+        let l = self.new_local(Some(s), span);
+        if program {
+            self.given.push((s, l, span));
+        } else {
+            self.bind(s, l);
+        }
+        l
+    }
+
+    fn pats(&mut self, ps: &[Pattern]) -> Res<Vec<Pat>> {
+        ps.iter().map(|p| self.pat(p)).collect()
+    }
+
+    fn pat(&mut self, p: &Pattern) -> Res<Pat> {
+        Ok(match &p.kind {
+            PatKind::Wildcard => Pat::Any,
+            PatKind::Bind(s) => Pat::Bind(self.pat_name(*s, p.span)),
+            PatKind::Unit => Pat::Const(Const::Unit),
+            PatKind::Bool(b) => Pat::Const(Const::Bool(*b)),
+            PatKind::Int(n) => Pat::Const(Const::Int(*n)),
+            PatKind::Big(n) => Pat::Const(Const::Big(n.clone())),
+            PatKind::Float(x) => Pat::Const(Const::Float(*x)),
+            PatKind::Text(t) => Pat::Const(Const::Text(t.clone())),
+            PatKind::Symbol(s) => Pat::Const(Const::Symbol(*s)),
+            PatKind::Range(lo, hi) => Pat::Range(*lo, *hi),
+            PatKind::Prefix(t, rest) => Pat::Prefix(t.clone(), Box::new(self.pat(rest)?)),
+            PatKind::Ctor(s, ps) => Pat::Ctor(self.stored(*s), self.pats(ps)?),
+            PatKind::List(ps, rest) => {
+                let ps = self.pats(ps)?;
+                Pat::List(ps, rest.map(|r| r.map(|(s, span)| self.pat_name(s, span))))
+            }
+            PatKind::Record(fs) => Pat::Record(fs.iter().map(|(k, p)| Ok((Sym::new(k), self.pat(p)?))).collect::<Res<_>>()?),
+            PatKind::Or(ps) => {
+                let pat = Pat::Or(self.pats(ps)?);
+                let mut names = false;
+                pat.each_name(&mut |_| names = true);
+                if names {
+                    return Err(Unsupported("a name in a pattern with `|`", p.span));
+                }
+                pat
+            }
+        })
+    }
+
+    // ----- functions -----------------------------------------------------------
+
+    /// Prepares the function `id`, which takes at least `start`; gives all it takes.
+    fn func(
+        &mut self,
+        def: &Rc<FnDef>,
+        id: FnId,
+        group: Vec<(Sym, FnId)>,
+        start: &[(Taken, Option<Sym>)],
+    ) -> Res<Vec<(Taken, Option<Sym>)>> {
+        let members = group.iter().map(|g| g.1).collect();
+        self.funs.push(Fun { group, ..Fun::default() });
+        for _ in 0..def.arity {
+            self.new_local(None, def.span);
+        }
+        for &(taken, name) in start {
+            capture(self.f(), taken, name, def.span);
+        }
+        let mut clauses = Vec::with_capacity(def.clauses.len());
+        for c in &def.clauses {
+            self.f().names.clear();
+            let mut params = Vec::with_capacity(c.params.len());
+            for (i, p) in c.params.iter().enumerate() {
+                params.push(match p.kind {
+                    PatKind::Bind(s) => {
+                        let l = &mut self.f().locals[i];
+                        l.name = l.name.or(Some(s));
+                        l.span = p.span;
+                        self.bind(s, LocalId(number(i)));
+                        Pat::Bind(LocalId(number(i)))
+                    }
+                    _ => self.pat(p)?,
+                });
+            }
+            let guard = c.guard.as_ref().map(|g| self.expr(g)).transpose()?;
+            clauses.push(Clause { params, guard, body: self.expr(&c.body)? });
+        }
+        let f = self.funs.pop().expect("the function");
+        let taken = f.captures.iter().map(|&(t, l)| (t, f.locals[l.0 as usize].name)).collect();
+        self.fns[id.0 as usize] = Some(Function {
+            name: def.name,
+            arity: number(def.arity),
+            locals: f.locals,
+            captures: f.captures,
+            group: members,
+            defaults: Vec::new(),
+            clauses,
+            span: def.span,
+            def: def.clone(),
+        });
+        Ok(taken)
+    }
+
+    /// Functions written one after the other in a block: each one sees the
+    /// others, and they all take the same values, so that each one can make
+    /// the others.
+    fn group(&mut self, defs: &[(Sym, &Rc<FnDef>, Span)], out: &mut Vec<Expr>) -> Res<()> {
+        let group: Vec<(Sym, FnId)> = defs.iter().map(|d| (d.0, self.new_fn())).collect();
+        let mut taken = Vec::new();
+        for (d, g) in defs.iter().zip(&group) {
+            taken = self.func(d.1, g.1, group.clone(), &taken)?;
+        }
+        for (_, id) in &group {
+            let f = self.fns[id.0 as usize].as_mut().expect("prepared above");
+            for &(t, name) in &taken[f.captures.len()..] {
+                f.locals.push(Local { name, ty: Ty::Never, span: f.span });
+                f.captures.push((t, LocalId(number(f.locals.len() - 1))));
+            }
+        }
+        for (&(name, _, span), (_, id)) in defs.iter().zip(&group) {
+            let l = self.new_local(Some(name), span);
+            self.bind(name, l);
+            out.push(at(Kind::New(l, Box::new(at(Kind::Closure(*id), span))), span));
+        }
+        Ok(())
+    }
+
+    // ----- expressions -----------------------------------------------------------
+
+    fn boxed(&mut self, e: &ast::Expr) -> Res<Box<Expr>> {
+        Ok(Box::new(self.expr(e)?))
+    }
+
+    fn exprs(&mut self, es: &[ast::Expr]) -> Res<Vec<Expr>> {
+        es.iter().map(|e| self.expr(e)).collect()
+    }
+
+    fn member(&mut self, field: Sym, span: Span) -> Name {
+        Name { field, span, func: Box::new(self.name(field, span)) }
+    }
+
+    fn expr(&mut self, e: &ast::Expr) -> Res<Expr> {
+        let kind = match &e.kind {
+            ExprKind::Unit => Kind::Const(Const::Unit),
+            ExprKind::Bool(b) => Kind::Const(Const::Bool(*b)),
+            ExprKind::Int(n) => Kind::Const(Const::Int(*n)),
+            ExprKind::Big(n) => Kind::Const(Const::Big(n.clone())),
+            ExprKind::Float(x) => Kind::Const(Const::Float(*x)),
+            ExprKind::Text(t) => Kind::Const(Const::Text(t.clone())),
+            ExprKind::Symbol(s) => Kind::Const(Const::Symbol(*s)),
+            ExprKind::Template(parts) => Kind::Text(
+                parts
+                    .iter()
+                    .map(|p| match p {
+                        TemplatePart::Lit(t) => Ok(at(Kind::Const(Const::Text(t.clone())), e.span)),
+                        TemplatePart::Expr(x) => self.expr(x),
+                    })
+                    .collect::<Res<_>>()?,
+            ),
+            ExprKind::Var(s) | ExprKind::Ctor(s) => return Ok(self.name(*s, e.span)),
+            ExprKind::List(items) => Kind::List(
+                items
+                    .iter()
+                    .map(|it| {
+                        Ok(match it {
+                            ListItem::One(x) => Item::One(self.expr(x)?),
+                            ListItem::Spread(x) => Item::Spread(self.expr(x)?),
+                        })
+                    })
+                    .collect::<Res<_>>()?,
+            ),
+            ExprKind::Record(items) => Kind::Record(
+                items
+                    .iter()
+                    .map(|it| {
+                        Ok(match it {
+                            RecordItem::Field(k, _, x) => (Some(Sym::new(k)), self.expr(x)?),
+                            RecordItem::Spread(x) => (None, self.expr(x)?),
+                        })
+                    })
+                    .collect::<Res<_>>()?,
+            ),
+            ExprKind::Lambda(def) => {
+                let id = self.new_fn();
+                self.func(def, id, Vec::new(), &[])?;
+                Kind::Closure(id)
+            }
+            ExprKind::Call(f, args) => Kind::Call(self.boxed(f)?, self.exprs(args)?),
+            ExprKind::Method(x, name, args, span) => {
+                let x = self.boxed(x)?;
+                let name = self.member(*name, *span);
+                Kind::Method(x, name, self.exprs(args)?)
+            }
+            ExprKind::Field(x, name, span) => Kind::Field(self.boxed(x)?, self.member(Sym::new(name), *span)),
+            ExprKind::Index(x, i) => Kind::Index(self.boxed(x)?, self.boxed(i)?),
+            ExprKind::Unary(op, x) => Kind::Unary(*op, self.boxed(x)?),
+            ExprKind::Binary(op, a, b, span) => Kind::Binary(*op, self.boxed(a)?, self.boxed(b)?, *span),
+            ExprKind::Range(a, b) => Kind::Range(self.boxed(a)?, self.boxed(b)?),
+            ExprKind::If(c, a, b) => Kind::If(self.boxed(c)?, self.boxed(a)?, self.boxed(b)?),
+            ExprKind::Match(x, arms) => {
+                let x = self.boxed(x)?;
+                let mut out = Vec::with_capacity(arms.len());
+                for a in arms {
+                    let mark = self.f().names.len();
+                    let pat = self.pat(&a.pat)?;
+                    let guard = a.guard.as_ref().map(|g| self.expr(g)).transpose()?;
+                    let body = self.expr(&a.body)?;
+                    self.f().names.truncate(mark);
+                    out.push(Arm { pat, guard, body });
+                }
+                Kind::Match(x, out)
+            }
+            ExprKind::For(items, body) => {
+                let ExprKind::Lambda(def) = &body.kind else {
+                    return Err(Unsupported("a `for` without its body", e.span));
+                };
+                let clause = &def.clauses[0];
+                let items = self.boxed(items)?;
+                let mark = self.f().names.len();
+                let pats = self.pats(&clause.params)?;
+                let body = self.boxed(&clause.body)?;
+                self.f().names.truncate(mark);
+                Kind::For { pats, items, body, head: clause.span }
+            }
+            ExprKind::While(c, body) => Kind::While(self.boxed(c)?, self.boxed(body)?),
+            ExprKind::Return(x) => Kind::Return(self.boxed(x)?),
+            ExprKind::Try(x) => Kind::Try(self.boxed(x)?),
+            ExprKind::Block(stmts) => {
+                let mark = self.f().names.len();
+                let block = self.block(stmts)?;
+                self.f().names.truncate(mark);
+                block
+            }
+        };
+        Ok(at(kind, e.span))
+    }
+
+    fn block(&mut self, stmts: &[Stmt]) -> Res<Kind> {
+        let mut out = Vec::with_capacity(stmts.len());
+        let mut i = 0;
+        while i < stmts.len() {
+            match &stmts[i] {
+                Stmt::Fn(_) => {
+                    let mut defs = Vec::new();
+                    while let Some(Stmt::Fn(def)) = stmts.get(i + defs.len()) {
+                        defs.push((def.name.ok_or(Unsupported("a function without a name", def.span))?, def, def.span));
+                    }
+                    self.group(&defs, &mut out)?;
+                    i += defs.len() - 1;
+                }
+                Stmt::Expr(x) => out.push(self.expr(x)?),
+                Stmt::Let(p, x) => match (&p.kind, &x.kind) {
+                    (PatKind::Bind(s), kind) => {
+                        let target = self.target(*s);
+                        if let (Target::New, ExprKind::Lambda(def)) = (&target, kind) {
+                            // `name = fn(...) = ...` can call itself by its name.
+                            self.group(&[(*s, def, p.span)], &mut out)?;
+                        } else {
+                            let value = self.boxed(x)?;
+                            let kind = match target {
+                                Target::Local(l) => Kind::Set(l, value),
+                                Target::Global(g) => Kind::SetGlobal(g, value),
+                                Target::New => {
+                                    let l = self.new_local(Some(*s), p.span);
+                                    self.bind(*s, l);
+                                    Kind::New(l, value)
+                                }
+                            };
+                            out.push(at(kind, p.span));
+                        }
+                    }
+                    _ => {
+                        let value = self.expr(x)?;
+                        self.take(p, value, Giving::Change, &mut out)?;
+                    }
+                },
+            }
+            i += 1;
+        }
+        // A block that does not end with a value gives `()`.
+        Ok(Kind::Block(out))
+    }
+}
+
+fn at(kind: Kind, span: Span) -> Expr {
+    Expr { kind, ty: Ty::Never, span }
+}
+
+fn number(n: usize) -> u32 {
+    u32::try_from(n).expect("fewer than 4 billion of them")
+}
+
+/// The name of `taken` in `f`, which takes it if it did not yet.
+fn capture(f: &mut Fun, taken: Taken, name: Option<Sym>, span: Span) -> LocalId {
+    if let Some(&(_, l)) = f.captures.iter().find(|c| c.0 == taken) {
+        return l;
+    }
+    f.locals.push(Local { name, ty: Ty::Never, span });
+    let l = LocalId(number(f.locals.len() - 1));
+    f.captures.push((taken, l));
+    l
+}

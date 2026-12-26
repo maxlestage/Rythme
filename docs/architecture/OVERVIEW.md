@@ -11,7 +11,7 @@ La cible est le [cahier des charges](../RYTHME_5_SPEC.md). Trois mots disent l'�
 | celui-ci | les grandes parties, et la carte mesurée des modules |
 | [COMPILER.md](COMPILER.md) | du texte aux instructions : aujourd'hui, puis la HIR et la MIR proposées |
 | [VM.md](VM.md) | ce qui exécute les instructions |
-| [NATIVE.md](NATIVE.md) | le code machine : à faire, avec un essai mesuré |
+| [NATIVE.md](NATIVE.md) | le code machine : un premier pas, dans une crate à part |
 | [MIGRATION.md](MIGRATION.md) | l'ordre des travaux, étape par étape |
 
 ## Les mots
@@ -58,7 +58,7 @@ Le cahier des charges parle d'un monolithe. C'est vrai pour le cœur, pas pour l
 | `registry/` | le registre de paquets | utilise le cœur, à une version publiée |
 | `editors/zed/` | l'extension d'un éditeur | aucun |
 
-`playground/`, `site/`, `registry/` et `editors/zed/` ont chacun leur `Cargo.lock` et leurs réglages. Facile, dans un autre dépôt, utilise le cœur par Git.
+`playground/`, `site/`, `registry/`, `editors/zed/` et `crates/rythme-native/` ont chacun leur `Cargo.lock` et leurs réglages. Facile, dans un autre dépôt, utilise le cœur par Git.
 
 ## Là où le cahier des charges et le code diffèrent
 

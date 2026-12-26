@@ -4,8 +4,11 @@
 > entier et sans changement du texte. Seule la mise en page a été réparée : tableaux, blocs de code,
 > titres, débris d'une image enlevés. C'est une **cible**, pas une description de ce qui marche.
 >
-> **Ce qui existe vraiment aujourd'hui** est dit par la [feuille de route](../ROADMAP.md) (les huit
-> phases, livrable par livrable) et par les documents d'état : [types](language/TYPES.md),
+> **Un second cahier des charges**, plus récent, précise la vitesse et la vérification :
+> [RYTHME_5_SPEC_2.md](RYTHME_5_SPEC_2.md). Il n'y a qu'un plan pour les deux, la feuille de route.
+>
+> **Ce qui existe vraiment aujourd'hui** est dit par la [feuille de route](../ROADMAP.md) (phase
+> par phase, livrable par livrable) et par les documents d'état : [types](language/TYPES.md),
 > [tâches](runtime/ASYNC.md), [bibliothèque standard](STDLIB.md), [sécurité](SECURITY.md),
 > [plateformes](PLATFORMS.md), [compatibilité](COMPATIBILITY.md), [tests](TESTING.md) et
 > [architecture](architecture/OVERVIEW.md). Un désaccord entre ce texte et le code y est expliqué,

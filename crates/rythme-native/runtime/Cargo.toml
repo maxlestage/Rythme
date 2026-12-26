@@ -1,0 +1,17 @@
+[package]
+name = "rythme-runtime"
+version = "4.0.2"
+edition = "2021"
+description = "What the machine code of a Rythme program calls: large numbers, texts, output, errors."
+license-file = "../../../LICENSE"
+repository = "https://github.com/maxlestage/Rythme"
+publish = false
+
+# `build.rs` of `rythme-native` makes it, with its own settings.
+[lib]
+crate-type = ["staticlib"]
+test = false
+doctest = false
+
+[dependencies]
+rythme = { path = "../../..", default-features = false }

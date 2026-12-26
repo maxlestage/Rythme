@@ -1,0 +1,238 @@
+//! What the machine code and the runtime agree on: the kinds of values, and
+//! the tables that the compiler writes in the program. This file is compiled
+//! in both.
+//!
+//! In the machine code, a value of an unknown type is two words: its kind
+//! (these numbers), then its bits. A `Bool` is 0 or 1, a Float its bits, an
+//! `OBJECT` the address of a counted `Value` of `rythme`.
+#![allow(dead_code)]
+
+/// A name of the program without a value yet.
+pub const NOTHING: i64 = 0;
+pub const UNIT: i64 = 1;
+pub const BOOL: i64 = 2;
+/// A whole number of 64 bits; a larger one is an `OBJECT`.
+pub const INT: i64 = 3;
+pub const FLOAT: i64 = 4;
+pub const OBJECT: i64 = 5;
+
+/// No site, no function.
+pub const NONE: u32 = u32::MAX;
+
+/// The operators, as numbers: the place in this list.
+pub const OPERATORS: [&str; 13] = ["+", "-", "*", "/", "//", "%", "**", "==", "!=", "<", "<=", ">", ">="];
+
+/// How a function or a line gives up (`rythme_fail`).
+pub const NO_CASE: i64 = 0;
+pub const NO_MATCH: i64 = 1;
+pub const NO_CLAUSE: i64 = 2;
+
+/// A place of the source: the file, the first byte, the one after the last.
+pub type Place = (u32, u32, u32);
+
+/// The tables of a program.
+#[derive(Default, Debug, PartialEq, Clone)]
+pub struct Info {
+    /// The files: their names, as shown in the messages, and their texts.
+    pub sources: Vec<(String, String)>,
+    pub constants: Vec<Constant>,
+    /// What the patterns ask.
+    pub questions: Vec<Question>,
+    /// The names of the program that have a value in memory, as `rythme` stores them.
+    pub globals: Vec<String>,
+    /// The other names that exist (functions), for "did you mean".
+    pub known: Vec<String>,
+    /// For each file of code, the names its lines give, and where.
+    pub given: Vec<Vec<(String, Place)>>,
+    /// The functions of the language that it calls.
+    pub natives: Vec<String>,
+    pub functions: Vec<Function>,
+    pub sites: Vec<Site>,
+    /// The pieces of machine code, in the order of the table of addresses.
+    pub codes: Vec<Code>,
+    /// The most bytes of stack that a call takes, for the functions that may be
+    /// several times among the calls in progress.
+    pub frame: u32,
+    /// All the bytes that the others take, once each.
+    pub once: u32,
+}
+
+/// A value made once, when the program starts.
+#[derive(Debug, PartialEq, Clone)]
+pub enum Constant {
+    Text(String),
+    Symbol(String),
+    Big(String),
+}
+
+/// Equal to a value, or between two numbers.
+#[derive(Debug, PartialEq, Clone)]
+pub enum Question {
+    Int(i64),
+    Float(f64),
+    Constant(u32),
+    Between(Number, Number),
+}
+
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum Number {
+    Int(i64),
+    Float(f64),
+}
+
+/// A function of the program: its name, and its definitions.
+#[derive(Debug, PartialEq, Clone)]
+pub struct Function {
+    pub name: String,
+    pub clauses: Vec<Place>,
+}
+
+/// An instruction that may fail, or that calls.
+#[derive(Debug, PartialEq, Eq, Hash, Clone)]
+pub struct Site {
+    pub at: Place,
+    /// The second place, when the message needs one.
+    pub extra: Place,
+    /// Its function; `NONE` in a line outside of any function.
+    pub function: u32,
+    /// Its file, among those of `Info::given`.
+    pub file: u32,
+    /// Its function is not in the list of calls: it was choosing its
+    /// definition, or this call replaces it.
+    pub hidden: bool,
+}
+
+#[derive(Debug, PartialEq, Clone)]
+pub struct Code {
+    /// Where the site of the tail call that led here is kept: this many bytes
+    /// under the frame pointer. `None`: a usual call led here.
+    pub kept: Option<u32>,
+    /// For each return address (from the start), the site of the call.
+    pub calls: Vec<(u32, u32)>,
+}
+
+// ----- as bytes -----------------------------------------------------------
+
+pub trait Pack: Sized {
+    fn put(&self, out: &mut Vec<u8>);
+    /// The tables come from the compiler, in the same program: never cut.
+    fn take(from: &mut &[u8]) -> Self;
+}
+
+fn bytes<const N: usize>(from: &mut &[u8]) -> [u8; N] {
+    let (head, rest) = from.split_at(N);
+    *from = rest;
+    head.try_into().expect("this many bytes")
+}
+
+macro_rules! number {
+    ($($t:ty),*) => {$(
+        impl Pack for $t {
+            fn put(&self, out: &mut Vec<u8>) {
+                out.extend(self.to_le_bytes());
+            }
+            fn take(from: &mut &[u8]) -> $t {
+                <$t>::from_le_bytes(bytes(from))
+            }
+        }
+    )*};
+}
+number!(u8, u32, i64, f64);
+
+impl Pack for bool {
+    fn put(&self, out: &mut Vec<u8>) {
+        u8::from(*self).put(out);
+    }
+    fn take(from: &mut &[u8]) -> bool {
+        u8::take(from) != 0
+    }
+}
+
+impl Pack for String {
+    fn put(&self, out: &mut Vec<u8>) {
+        (self.len() as u32).put(out);
+        out.extend(self.as_bytes());
+    }
+    fn take(from: &mut &[u8]) -> String {
+        let len = u32::take(from) as usize;
+        let (head, rest) = from.split_at(len);
+        *from = rest;
+        String::from_utf8(head.to_vec()).expect("a text")
+    }
+}
+
+impl<T: Pack> Pack for Vec<T> {
+    fn put(&self, out: &mut Vec<u8>) {
+        (self.len() as u32).put(out);
+        self.iter().for_each(|x| x.put(out));
+    }
+    fn take(from: &mut &[u8]) -> Vec<T> {
+        (0..u32::take(from)).map(|_| T::take(from)).collect()
+    }
+}
+
+impl<T: Pack> Pack for Option<T> {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.is_some().put(out);
+        self.iter().for_each(|x| x.put(out));
+    }
+    fn take(from: &mut &[u8]) -> Option<T> {
+        bool::take(from).then(|| T::take(from))
+    }
+}
+
+macro_rules! tuple {
+    ($($t:ident $i:tt),*) => {
+        impl<$($t: Pack),*> Pack for ($($t),*) {
+            fn put(&self, out: &mut Vec<u8>) {
+                $(self.$i.put(out);)*
+            }
+            fn take(from: &mut &[u8]) -> Self {
+                ($($t::take(from)),*)
+            }
+        }
+    };
+}
+tuple!(A 0, B 1);
+tuple!(A 0, B 1, C 2);
+
+macro_rules! fields {
+    ($t:ident $($f:ident)*) => {
+        impl Pack for $t {
+            fn put(&self, out: &mut Vec<u8>) {
+                $(self.$f.put(out);)*
+            }
+            fn take(from: &mut &[u8]) -> $t {
+                $t { $($f: Pack::take(from)),* }
+            }
+        }
+    };
+}
+fields!(Info sources constants questions globals known given natives functions sites codes frame once);
+fields!(Function name clauses);
+fields!(Site at extra function file hidden);
+fields!(Code kept calls);
+
+macro_rules! cases {
+    ($t:ident $($n:literal $c:ident($($x:ident),*))*) => {
+        impl Pack for $t {
+            fn put(&self, out: &mut Vec<u8>) {
+                match self {
+                    $($t::$c($($x),*) => {
+                        out.push($n);
+                        $($x.put(out);)*
+                    })*
+                }
+            }
+            fn take(from: &mut &[u8]) -> $t {
+                match u8::take(from) {
+                    $($n => $t::$c($({ let $x = Pack::take(from); $x }),*),)*
+                    n => panic!("a table of another version ({n})"),
+                }
+            }
+        }
+    };
+}
+cases!(Constant 0 Text(s) 1 Symbol(s) 2 Big(s));
+cases!(Question 0 Int(n) 1 Float(x) 2 Constant(i) 3 Between(a, b));
+cases!(Number 0 Int(n) 1 Float(x));

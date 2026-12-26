@@ -1,0 +1,5 @@
+print("shapes: first line")
+half = 0.5
+fn inverse(x) = 1 // x
+print(inverse(1), half)
+for n in 1..2 do print("shapes {n}: {inverse(n)}") end

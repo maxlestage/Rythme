@@ -1,0 +1,234 @@
+# Vérifier : ce qui est sûr, et ce qui ne l'est pas
+
+Ce document dit ce que Rythme vérifie **aujourd'hui** (4.0.2), ce qu'il vérifiera, et les mots exacts qu'un
+rapport aura le droit d'employer. La cible est dans les parties 6 et 7 du
+[second cahier des charges](RYTHME_5_SPEC_2.md#7-vérification-formelle--rythme-formal-proof-system).
+
+**Rien n'est prouvé aujourd'hui**, ni dans les programmes, ni dans Rythme lui-même. La commande `rythme verify`
+n'existe pas.
+
+## Tester n'est pas prouver
+
+Un test regarde quelques cas. Une preuve parle de **tous** les cas, sous des hypothèses écrites. Une hypothèse
+oubliée rend la preuve trompeuse : le rapport doit donc les montrer.
+
+## Ce qui est vérifié aujourd'hui
+
+### Dans un programme
+
+| Faute | Avant l'exécution | Pendant l'exécution |
+|---|---|---|
+| nom inconnu | E003, avant la première ligne | E003 |
+| mauvais type | E005, E009, E027 **quand c'est certain** ; sinon, silence | E005 |
+| cas oublié | W002, un avertissement | E006 |
+| indice hors de la liste | non | E007 |
+| division par zéro | non | E008 |
+| débordement d'un entier | sans objet : `Int` n'en a pas | au-delà de 100 000 chiffres, E023 ; jamais un résultat faux |
+| liste ou texte bien trop grand | non | E023 |
+| mémoire de la machine épuisée | non | non : le système arrête le programme |
+| trop d'appels | non | E014 |
+| mémoire (deux libérations, valeur disparue...) | sans objet : le langage ne permet pas de l'écrire | dépend de la VM, ci-dessous |
+| boucle sans fin | non | non ; un hôte peut limiter les étapes |
+
+**« Aucune erreur trouvée » ne veut pas dire « juste ».** Le vérificateur se tait quand il n'est pas sûr, pour ne
+jamais refuser un programme correct.
+
+### Dans Rythme lui-même
+
+| Moyen | Ce qu'il montre | État |
+|---|---|---|
+| le compilateur Rust | pas de faute de mémoire, **si** les blocs `unsafe` sont justes | existe ; la VM a des blocs `unsafe` ([la liste](architecture/VM.md#le-code-unsafe)) |
+| `Chunk::check` | chaque instruction de la VM lit une case qui existe, chaque saut arrive quelque part | existe, à chaque fonction compilée |
+| 863 tests, 708 programmes de référence | mêmes résultats que la 4.0.2 | existe : [TESTING.md](TESTING.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
+| programmes au hasard | aucun plantage trouvé | existe, avec une graine fixe |
+| Miri, sur la VM | pas de faute de mémoire dans les cas lancés | existe, lancé à la main, pas dans la CI |
+| relecture de la HIR et de la MIR, les deux formes du futur compilateur ([COMPILER.md](architecture/COMPILER.md)) | leur forme est correcte après chaque passe | écrit et testé, dans `crates/rythme-ir` ; **`rythme` ne s'en sert pas** |
+| même résultat par la MIR et par la VM | sur les programmes du dépôt et au hasard | de même |
+| même résultat par le code natif et par la VM | sur la partie du langage qu'il accepte | écrit et testé, dans `crates/rythme-native` ([NATIVE.md](architecture/NATIVE.md)) ; de même |
+
+Tous ces moyens sont des tests ou des contrôles. Aucun n'est une preuve que Rythme fait ce que dit le programme.
+
+## Ce qui viendra
+
+Dans l'ordre. Les deux premières lignes sont commencées, à côté de `rythme`.
+
+| Étape | Ce qu'on saura dire | Ce qu'on ne saura toujours pas dire |
+|---|---|---|
+| 1. **Relecture des formes** (*IR verifier*) après chaque passe | la MIR est bien formée | qu'elle fait ce que dit le programme |
+| 2. **Tests différentiels** : 4.0.2, VM du jour, MIR, natif, sur les mêmes programmes | aucune différence sur ces programmes : `TESTED` | qu'il n'y en a pas ailleurs |
+| 3. **Contrats** pendant l'exécution ([CONTRACTS.md](language/CONTRACTS.md)) | une promesse fausse arrête le programme : `CHECKED` | qu'elle est toujours vraie |
+| 4. **Petit calcul en Rust** sur les entiers et les comparaisons | quelques promesses pour toutes les valeurs : `PROVED` | les autres : elles restent `CHECKED` |
+| 5. **Solveur** extérieur, en option | plus de promesses `PROVED` | ce qu'il abandonne après son délai |
+| 6. **Lean**, sur un petit cœur de la MIR | des passes justes **sur le modèle** | que le code Rust est le modèle |
+
+### Le solveur
+
+Un **solveur SMT** cherche des valeurs qui rendraient une promesse fausse. S'il montre qu'il n'y en a pas, elle est
+vraie. Le plus connu, Z3, est écrit en C++ ; Rythme est en Rust seulement. Donc :
+
+- jamais lié à `rythme`, jamais installé par lui : un **programme à part**, trouvé s'il est là, comme `git` et `curl`
+  aujourd'hui ;
+- on lui parle en SMT-LIB, un texte que plusieurs solveurs lisent : pas de lien avec un seul ;
+- sans lui, `rythme verify` marche et dit `NOT PROVED` ou `CHECKED` là où il aurait servi ;
+- « je ne sais pas » et « trop long » ne changent rien : la promesse garde le mot qu'elle aurait sans lui. Ce n'est
+  jamais une erreur du programme ;
+- son nom et sa version sont dans le rapport : on lui fait confiance, il faut que cela se voie.
+
+### Lean, et ce qu'une preuve en Lean ne dit pas
+
+Lean est un logiciel qui vérifie des démonstrations. Un outil d'atelier : ni `rythme` ni ses utilisateurs n'en ont
+besoin. Le cœur à décrire, volontairement petit : entiers sans limite, booléens, blocs, sauts, `Return`, `Fail`. Ni
+textes, ni listes, ni fonctions en valeur. Trois choses à démontrer, dans cet ordre :
+
+1. une MIR acceptée par la relecture ne reste jamais coincée ;
+2. retirer une instruction inutile ne change ni le résultat, ni l'erreur ;
+3. calculer d'avance `2 + 3` non plus.
+
+**La limite, à répéter partout où l'on en parle** : la preuve porte sur le modèle écrit en Lean, pas sur les
+fichiers Rust. Entre les deux, il n'y a que des tests : les mêmes petites MIR, exécutées par le modèle et par
+Rust. Une passe de Rythme dont le modèle est démontré reste donc `TESTED` ; le rapport ajoute « modèle démontré ».
+
+### D'autres outils cités par le cahier des charges
+
+| Outil | Place proposée |
+|---|---|
+| Miri | dans la CI, sur la VM : le plus utile et le moins cher |
+| Kani, Creusot | un essai, sur `buffer.rs` ou `bigint.rs`, petits et sensibles ; gardés s'ils trouvent quelque chose |
+| proptest | non : `tests/fuzz.rs` et `check_all` font déjà ce travail, sans dépendance |
+| exploration d'un modèle (*model checking*) | plus tard, pour les tâches et leur annulation, quand elles existeront |
+
+## Les mots du rapport
+
+Ils sont en anglais dans toutes les langues, comme les codes d'erreur, pour qu'un programme puisse les lire. Les
+explications autour sont traduites.
+
+### Pour une promesse
+
+| Mot | Sens exact | Ce que le rapport doit donner avec |
+|---|---|---|
+| `PROVED` | vraie chaque fois que le programme passe à cet endroit, sous les hypothèses écrites | par quoi, et chaque hypothèse |
+| `CHECKED` | vérifiée pendant l'exécution, à chaque passage ; fausse, elle arrête le programme | l'endroit de la vérification |
+| `TESTED` | vraie dans tous les cas essayés | le nombre de cas, et la graine |
+| `NOT PROVED` | on ne sait pas, et rien ne la vérifie | ce qui a bloqué |
+| `BROKEN` | fausse : un cas a été trouvé | ce cas |
+
+`PROVED` ne dit pas que le programme arrive jusque-là : il peut s'arrêter avant, sur une erreur, ou ne jamais finir. La
+fin d'un programme est une promesse à part (`Termination`).
+
+Les règles, sans exception :
+
+1. **`PROVED` n'est jamais écrit pour ce qui est testé, vérifié à l'exécution ou supposé.**
+2. Un seul mot par promesse et par endroit. Quand deux conviennent, celui qui protège le plus :
+   `PROVED`, puis `CHECKED`, puis `TESTED`.
+3. Une preuve qui s'appuie sur une promesse `CHECKED` ou supposée la nomme dans ses hypothèses.
+4. Un mot vaut pour un fichier exact et une version exacte de `rythme`. Le rapport donne l'empreinte des fichiers.
+5. En cas de doute, le mot le plus faible.
+
+### Pour un résumé
+
+| Mot | Sens |
+|---|---|
+| `PROVED`, `CHECKED`, `TESTED`, `NOT PROVED` | **toutes** les promesses de la ligne ont ce mot |
+| `PARTIAL` | elles n'ont pas toutes le même ; les nombres suivent |
+| `BROKEN` | au moins une est fausse |
+| `NONE` | il n'y a rien à vérifier : ce n'est pas un succès |
+
+Et une seule conclusion : `FULLY VERIFIED` quand tout est `PROVED`, `NOT FULLY VERIFIED` sinon, `BROKEN` si une promesse
+est fausse.
+
+**`PASSED`, présent dans l'exemple du cahier des charges, n'est pas repris.** Il ne dit pas s'il s'agit d'une preuve
+ou d'un test : c'est justement la confusion que le cahier des charges interdit.
+
+## Le rapport
+
+**Format proposé : `rythme verify` n'existe pas.** Pour ce fichier `half.ry` :
+
+```text
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  n // 2
+end
+x = int(input())
+print(half(4))
+print(half(x))
+```
+
+le texte serait :
+
+```text
+rythme verify half.ry        rythme 5.0.0 · half.ry sha256:1f3a...
+
+Contracts           PARTIAL      1 PROVED, 1 CHECKED
+Division by zero    PROVED       2 places
+Index in range      NONE
+Termination         NOT PROVED
+
+half.ry:6  requires n % 2 == 0  PROVED   by the integer rules
+half.ry:7  requires n % 2 == 0  CHECKED  the value of `x` is not known here
+
+Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED)
+
+Overall: NOT FULLY VERIFIED
+```
+
+La ligne **« Relies on »** est toujours là. Tout ce que Rythme croit sans l'avoir démontré y est : les règles qui ont
+servi à prouver (elles aussi sont un programme, qui peut se tromper), le compilateur, la VM ou le code natif, le solveur. L'exemple du cahier des charges écrit « Memory safety PROVED » ; Rythme n'a pas le droit
+de l'écrire tant que la VM contient du code `unsafe` seulement testé. Un programme ne peut pas **demander** une
+faute de mémoire ; ce que fait la VM, lui, est dans cette ligne.
+
+`rythme verify half.ry --format json` donne la même chose ; ici, seulement les deux contrats. `--format json` existe déjà pour `check`, `run` et `test` ;
+`--report json`, dans le cahier des charges, ferait un deuxième nom.
+
+```json
+{
+  "version": 1,
+  "rythme": "5.0.0",
+  "files": [{"path": "half.ry", "sha256": "1f3a..."}],
+  "promises": [
+    {
+      "kind": "requires",
+      "text": "n % 2 == 0",
+      "at": {"path": "half.ry", "line": 6, "column": 7},
+      "status": "PROVED",
+      "by": "integers",
+      "assumes": []
+    },
+    {
+      "kind": "requires",
+      "text": "n % 2 == 0",
+      "at": {"path": "half.ry", "line": 7, "column": 7},
+      "status": "CHECKED",
+      "why": "the value of `x` is not known here"
+    }
+  ],
+  "relies_on": [
+    {"name": "integers", "status": "TESTED"},
+    {"name": "compiler", "status": "TESTED"},
+    {"name": "vm", "status": "TESTED"}
+  ],
+  "overall": "NOT FULLY VERIFIED"
+}
+```
+
+| Champ | Toujours là ? |
+|---|---|
+| `kind`, `text`, `at`, `status` | oui |
+| `by`, `assumes` | avec `PROVED` ; une liste vide se lit « aucune hypothèse » |
+| `cases`, `seed` | avec `TESTED` |
+| `why` | avec `CHECKED` et `NOT PROVED` |
+| `values` | avec `BROKEN` |
+
+Code de sortie : 0, ou 1 si une promesse est `BROKEN`. Ne pas tout prouver n'est pas une faute.
+
+## Ce que le cahier des charges vise, et ce qu'on peut en promettre
+
+| Élément (7.3) | Visé | Ce qu'on pourra dire honnêtement en 5.0 |
+|---|---|---|
+| Type checker | correction démontrée | `TESTED` |
+| Ownership checker | *soundness* démontrée | sans objet : [pourquoi](../ROADMAP.md#la-mémoire) |
+| IR verifier | invariants prouvés | `TESTED` ; un petit modèle démontré, peut-être |
+| Optimizer | passes qui gardent le sens | `TESTED` ; deux passes démontrées sur le modèle, peut-être |
+| VM, natif, runtime | conformité | `TESTED` |
+| Bibliothèque standard | tests et preuves ciblées | `TESTED` |
+
+C'est moins que ce que demande le texte. Le dire est la première garantie.

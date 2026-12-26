@@ -1,0 +1,4 @@
+fn inverse(x) = 1 // x
+fn twice(x) = inverse(x) * 2
+print(twice(1))
+print(twice(0))

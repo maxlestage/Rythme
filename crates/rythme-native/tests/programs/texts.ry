@@ -1,0 +1,12 @@
+# A long text is extended in its place, never seen by the others that share it.
+fn build(n, s) = if n == 0 then s else build(n - 1, "{s}abc")
+long = build(100_000, "")
+print(long == build(99_999, "abc"), long == "x")
+a = build(20, "start ")
+b = "{a}one"
+c = "{a}two{b}"
+a += "three"
+print(a)
+print(b)
+print(c)
+print("{a}{a}" == a + a, "{1}{2.0}{true}{()}{:s}{100000000000000000000}")

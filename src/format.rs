@@ -103,7 +103,7 @@ pub fn format_named(name: &str, source: &str) -> Result<String, Vec<Diagnostic>>
     // An `else` on its own line after an `if` without `else` belongs to an
     // `if` around it only while it is written to the left of that inner
     // `if`: it then goes under the line of its own `if`.
-    let out = out.or_else(|| layout(&short, false, forms, true).filter(&same)).or_else(|| layout(&short, true, forms, true).filter(&same));
+    let out = out.or_else(|| layout(&short, false, forms, true).filter(same)).or_else(|| layout(&short, true, forms, true).filter(same));
     match out {
         Some(out) if uses_crlf(source) => Ok(out.replace('\n', "\r\n")),
         Some(out) => Ok(out),

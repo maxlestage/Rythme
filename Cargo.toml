@@ -25,6 +25,12 @@ include = [
     "/LICENSE",
 ]
 
+# The crates of the compiler to come (docs/architecture/MIGRATION.md): `rythme` uses
+# none of them yet, and `cargo build` or `cargo test` here only do `rythme`.
+[workspace]
+members = ["crates/*"]
+exclude = ["crates/rythme-native", "editors/zed", "playground", "registry", "site"]
+
 [[bin]]
 name = "rythme"
 path = "src/main.rs"

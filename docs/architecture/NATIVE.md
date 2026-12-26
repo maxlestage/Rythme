@@ -1,165 +1,182 @@
 # Le code natif
 
-**À faire.** Rythme 4.0.2 ne fabrique aucun code machine. `rythme build` donne un seul fichier à lancer,
-mais c'est une copie de `rythme` suivie du code source (`src/standalone.rs`). Tant que ce n'est pas changé
-et testé, rien ne doit être annoncé comme natif.
+**Un premier pas existe**, dans `crates/rythme-native` : il transforme un petit Rythme (nombres, textes,
+fonctions, boucles, `print`) en un vrai programme de code machine pour Linux x86_64. Tout le reste du langage
+est **refusé clairement**, avec la ligne en cause.
 
-Ce document dit comment y arriver, et ce qu'un essai a déjà appris. L'essai est hors du dépôt : une centaine de
-lignes de Rust, avec Cranelift 0.138.
-
-## Ce que l'on fabrique
-
-**AOT** (*ahead of time*, « à l'avance ») : le code machine est fait sur la machine du développeur.
-**JIT** (*just in time*) : il est fait pendant que le programme tourne. Rythme 5 demande l'AOT. Le JIT
-n'est pas permis aux applications ordinaires d'iOS ; il servira seulement aux tests.
+**`rythme` ne s'en sert pas.** `rythme build` fait toujours une copie de `rythme` suivie du code source
+(`src/standalone.rs`). Rien ne doit donc être annoncé comme natif aux utilisateurs.
 
 ```text
- MIR ──► rythme-native (Cranelift) ──► programme.o ─┐
-                                                     ├─► l'éditeur de liens ──► programme
-         rythme-vm, compilée par Rust ──► rythme.a ─┘
+cd crates/rythme-native
+cargo run --release -- build fichier.ry -o programme     # un programme pour Linux x86_64
+cargo run --release -- object fichier.ry --target aarch64-apple-ios -o fichier.o     # seulement le code machine
 ```
 
-**L'éditeur de liens** réunit les morceaux en un programme. Le nôtre n'écrit que les fonctions du
-programme. Listes, textes, grands entiers, `sort`, `read_file` : tout cela reste le code Rust de
-`rythme-vm`, appelé par le code machine. C'est ce qu'on nomme le **runtime**.
+## Ce qui marche
 
-## Cranelift, derrière une interface
-
-Le cahier des charges (3.6) recommande Cranelift, un générateur de code machine écrit en Rust. L'essai le
-confirme, avec un prix :
-
-| Question | Mesuré |
+| | Détail |
 |---|---|
-| Appels terminaux sans limite ? | **oui**. Une fonction qui s'appelle un milliard de fois en dernier : 0,7 à 0,8 s, sans que la pile grandisse |
-| Appeler une fonction Rust ? | oui |
-| Fichiers objets, depuis Linux | faits pour Linux, macOS et Windows (x86_64 et ARM64), iOS ARM64, Android ARM64 |
-| Android ARMv7 (32 bits) | **refusé** par Cranelift |
-| WebAssembly | **refusé** : Cranelift ne produit pas de WebAssembly |
-| Windows ARM64 | seulement avec le réglage `is_pic` à faux ; sinon il s'arrête brutalement |
-| Bibliothèques de plus (`cargo tree`, sans le JIT) | 38 à l'exécution. Rythme en a 41 aujourd'hui avec les fenêtres, 15 sans |
-| Rust nécessaire | la 0.138 demande Rust 1.97, la 0.139 demande 1.98 : Cranelift suit de près la dernière version |
+| nombres | entiers sans limite (64 bits, puis grands entiers tout seuls), `Float` |
+| valeurs | `Bool`, `()`, symboles, textes, textes à trous `"{x}"` |
+| opérations | toutes celles de ces valeurs ; `and`, `or`, `not` |
+| noms | locaux et du fichier, qui changent (`=`, `+=`) |
+| choix | `if`, `match`, plusieurs définitions, conditions (`fn f(x) if ...`), motifs simples et intervalles |
+| boucles | `while`, `for` sur `a..b`, `return` au milieu |
+| fonctions | récursion, appels terminaux **sans limite** |
+| fonctions du langage | **`print` seulement** |
+| fichiers | plusieurs (`use`), quand chacun n'appelle que ses fonctions |
+| erreurs | le même message, la même place, la même liste des appels, le même code de retour que `rythme`, en huit langues |
 
-« Objet fait » veut dire que le fichier existe et a le bon format. Seul le code de Linux x86_64 a été
-exécuté (par le JIT) ; aucun objet n'a encore été lié à un programme.
+`break` existe dans la MIR, mais le langage ne l'écrit pas : rien à tester avant la 4.1.
 
-D'où deux règles :
+## Ce qui est refusé
 
-1. Cranelift vit dans **une seule crate**, `rythme-native`, derrière une option de compilation. Qui n'en a pas
-   besoin (Facile, le playground, le registre) ne la compile pas.
-2. Le reste de Rythme ne voit que cette interface (proposée ; ces types compilent avec ceux de la MIR) :
+```text
+a.ry:3:6: not supported in machine code yet: a list
+`rythme a.ry` runs it; nothing was written
+```
+
+Les refus sont faits **avant d'écrire un fichier**, et seulement pour le code que le programme peut atteindre :
+
+- les listes (un intervalle hors d'un `for` en est une), les records, les `type`, `Some`, `Ok`, `?` ;
+- toutes les autres fonctions du langage : `len`, `sqrt`, `input`... ;
+- les fonctions écrites dans une autre, passées en valeur, ou d'un autre fichier ;
+- un nom du fichier qui est aussi celui d'une fonction du langage (`last = 0`) : avant cette ligne, il vaut la fonction ;
+- une fonction qui s'appelle elle-même (pas en dernier) et qui tient plus de 40 valeurs à la fois (voir E014 plus bas) ;
+- un morceau de code qui tient un très grand nombre de valeurs à la fois (`print` avec des milliers d'arguments calculés) :
+  le compilateur y prendrait toute la mémoire.
+
+Sur les 729 programmes de `tests/compat/programs` et de `bench/` : **102 donnent la même chose** que `rythme`
+(dont 14 qui s'arrêtent sur une erreur), 85 sont refusés par `rythme` lui-même avec le même message, **542 ne sont
+pas encore acceptés** : 194 à cause d'une liste, 55 d'un record, 22 d'une fonction écrite dans une autre.
+
+Le fichier de sortie doit être nouveau, ou un fichier ordinaire. Un dossier, un lien, un `/dev/...` ou un fichier du
+programme sont refusés. Le programme est écrit à côté puis renommé : entier, ou pas du tout.
+
+## Comment c'est fait
+
+```text
+ fichier.ry ─► HIR ─► MIR ─► facts ─► counts ─► Backend (Cranelift) ─► programme.o ─┐
+                                                                                    ├─► cc ─► programme
+               rythme, sans ses commandes, compilé par Rust ──────────► runtime.a ──┘
+```
+
+**AOT** (*ahead of time*, « à l'avance ») : le code machine est fait sur la machine du développeur. Le JIT (pendant
+que le programme tourne) n'est pas permis aux applications ordinaires d'iOS.
+
+**Le runtime** est la partie écrite en Rust que le code machine appelle. **L'éditeur de liens** réunit les deux ;
+c'est celui du système, lancé par `cc`. S'il manque, la commande le dit et explique comment l'installer.
+
+| Fichier | Ce qu'il fait |
+|---|---|
+| `src/facts.rs` | refuse ce qui n'est pas accepté ; trouve ce qui est certain dans tout le programme |
+| `src/counts.rs` | dit où un grand nombre ou un texte gagne ou perd un propriétaire ; relit son propre plan à chaque fois |
+| `src/lib.rs` | l'interface `Backend` : aucun type de Cranelift n'en sort |
+| `src/cranelift.rs` | le seul fichier qui connaît Cranelift |
+| `src/link.rs` | `cc`, et l'écriture du programme |
+| `runtime/` | ce que le code machine appelle ; les seuls `unsafe` de la crate, chacun expliqué |
+
+Les deux règles de départ tiennent :
+
+1. **Cranelift vit dans une seule crate**, avec son propre workspace et son propre `Cargo.lock`. `rythme`, Facile, le
+   playground et le registre ne le compilent pas. La crate dépend de 57 autres ; elle demande Rust 1.98.
+2. Une seule interface :
 
 ```rust
-/// Ce qui transforme une MIR vérifiée en code. Aucun type de Cranelift n'en sort.
 pub trait Backend {
-    /// Un fichier objet pour `target`, avec un symbole par fonction.
-    fn object(&self, program: &Program, target: &Target, options: Options) -> Result<Vec<u8>, NotYet>;
-}
-
-/// Tout le programme : les modules dans l'ordre où ils s'exécutent.
-pub struct Program {
-    pub modules: Vec<mir::Module>,
-    /// Les fichiers, pour montrer les erreurs au même endroit que la VM.
-    pub sources: Vec<(String, String)>,
-}
-
-/// Le système et le processeur visés, comme Rust les nomme : `aarch64-apple-ios`.
-pub struct Target(pub String);
-
-pub struct Options {
-    pub optimize: bool,
-    /// Garder la table qui relie le code machine aux lignes du programme.
-    pub debug: bool,
-}
-
-/// Ce que ce backend ne sait pas encore traduire, et où. Le programme garde alors la VM.
-pub struct NotYet {
-    pub what: String,
-    pub span: Span,
+    /// Un fichier objet pour `target`, à réunir avec le runtime.
+    fn object(&self, program: &Program, target: &Target, options: Options) -> Result<Vec<u8>, Refused>;
 }
 ```
-
-`NotYet` compte beaucoup : le natif couvrira le langage peu à peu. `rythme build --backend native` devra
-dire quelle ligne il ne sait pas traduire, jamais donner un programme qui se trompe.
-
-## Ce que le code machine demande au runtime
 
 ### Les valeurs
 
-Une valeur garde ses 16 octets (`Value`). Quand la MIR est **certaine** qu'une valeur est un `Float` ou un
-`Bool`, elle peut voyager seule, dans un registre du processeur. C'est là que le natif gagne vraiment.
+Une valeur est deux mots : ce qu'elle est, et ses bits. Quand son genre est certain, elle voyage seule dans un
+registre du processeur. `facts` regarde tout le programme : si une fonction ne reçoit que des `Float`, son
+paramètre est un `Float`.
 
-Quand le type est inconnu, chaque opération doit encore le regarder. **Un programme sans types certains ira
-donc moins vite que ce que « natif » laisse espérer.** Le gain dépend surtout de la HIR.
+Un entier n'est « petit pour sûr » que s'il est écrit dans le programme ou s'il compte une boucle. Partout ailleurs,
+`a + b` regarde les deux genres, ajoute, regarde si le processeur signale un débordement, et sinon appelle le runtime.
+Un nombre faux est donc impossible par oubli : c'est le chemin lent qui est appelé.
 
-Un choix technique : la disposition de `Value` en mémoire est décidée par Rust et peut changer. Il faudra la
-fixer (`#[repr(C)]` ou un accès par le runtime), et mesurer que la VM n'y perd rien.
-
-### Les grands entiers
-
-Un `Int` déborde en grand entier, sans erreur. `a + b` devient donc :
-
-1. si le type n'est pas certain, regarder que les deux sont des entiers courts ;
-2. les ajouter, et regarder si le processeur signale un débordement ;
-3. si l'un des deux tests échoue, appeler `rythme_add`, la fonction Rust d'aujourd'hui.
-
-Même un nombre connu comme `Int` peut être un grand entier. `Int` ne suffit pas pour tenir en 64 bits ; il
-faut en plus une preuve que la valeur est petite, comme pour la position d'une boucle.
-
-### Les compteurs
-
-La VM augmente un compteur à chaque copie et le diminue à chaque oubli. Le code natif doit faire
-**exactement** le même compte : un de moins détruit une valeur encore utilisée, un de plus empêche le
-changement sur place, et une boucle rapide devient lente. Ces opérations seront écrites **dans la MIR**, par
-un passage commun, puis vérifiées. Elles ne seront pas inventées par chaque backend.
+Les grands entiers, les textes, `print` et **tous les messages d'erreur** sont le code de `rythme` lui-même. Rien n'est
+récrit.
 
 ### Les erreurs
 
-Une erreur de Rythme n'est pas un arrêt brutal : c'est une valeur Rust, `Err(Diagnostic)`, avec sa place et la
-liste des appels. Chaque appel natif au runtime rend donc deux choses, un état et un résultat, et saute vers
-la sortie de la fonction si l'état dit « erreur ». La sortie rend les valeurs tenues et ajoute la fonction à la
-liste des appels. `Ok`, `Err` et `?`, eux, sont des valeurs ordinaires : rien de spécial.
+Le plan d'avant disait : chaque appel rend un état et un résultat. Ce n'est pas nécessaire aujourd'hui : dans ce qui
+est accepté, rien ne rattrape une erreur. Le runtime montre donc l'erreur et arrête le programme. Il retrouve la
+liste des appels en lisant la pile, avec une table faite à la compilation. **Un programme sans erreur ne paie rien.**
 
-Le message doit rester le même, dans les huit langues : il est fabriqué par le runtime, à partir de la place
-(`Span`) que le code machine lui donne.
+Le jour où une erreur devra être rattrapée (une tâche, une application qui appelle Rythme), il faudra revoir ce point.
 
 ### Les appels
 
-- **Appels terminaux** : garantis par Cranelift avec sa convention d'appel `tail`. Une **convention d'appel**
-  dit où l'on met les arguments. Nos fonctions auront donc deux entrées : une interne (`tail`), et une à la
-  façon du système, pour que `map` ou une application puissent les appeler.
-- **Appels trop profonds** : la VM dit E014. En natif, chaque fonction doit comparer la pile à une limite au
-  départ, sinon le système tue le programme sans message. Le **nombre** d'appels permis ne sera pas le même
-  que dans la VM ; c'est une différence à accepter et à écrire.
+- **Appels terminaux** : la convention d'appel `tail` de Cranelift. 30 millions d'appels de suite dans les tests.
+- **Trop d'appels (E014)** : chaque fonction reçoit le nombre d'appels encore permis. L'erreur arrive **au même appel**
+  que dans la 4.0.2 publiée (917 504), avec le même nombre. Mais **ce nombre change d'une construction de `rythme` à
+  l'autre** : la VM s'arrête aussi quand sa propre pile est pleine. Construite ici avec Rust 1.101, la même 4.0.2
+  s'arrête à 682 793. Les tests ne comparent donc pas ce nombre ; un test à part vérifie 917 504.
+- `rythme` limite aussi les valeurs tenues par les appels en cours. Pour une fonction très large, cette limite viendrait
+  avant l'autre : elle est refusée si elle s'appelle elle-même.
 
-### Ce qui recharge le code source aujourd'hui
+## Ce qui diffère de `rythme`
 
-`async fn` lance un fil d'exécution qui **relit et recompile les fichiers** du programme (`src/tasks.rs`). Un
-programme natif n'a plus ni source ni compilateur. Il faut d'abord que la tâche reçoive le programme déjà
-préparé. De même, `help(f)` a besoin de la documentation de la fonction, à garder dans des tables.
+| Différence | Pourquoi |
+|---|---|
+| les avertissements sont montrés à la construction, pas à chaque lancement | il n'y a plus de vérificateur dans le programme |
+| un intervalle de 50 millions de nombres ne prend pas de mémoire dans un `for` | la liste n'est jamais faite |
+| le nombre d'appels avant E014, selon la construction de `rythme` | voir plus haut : il change déjà d'un `rythme` à l'autre |
+| si le système refuse la mémoire de la pile, E014 arrive plus tôt | la pile demandée dépend du programme |
+| **le programme contient le texte de ses fichiers** | les messages montrent la ligne en cause ; `rythme build` fait de même |
 
 ## Comparer le natif et la VM
 
-Le cahier des charges (10.3) compare « interpréteur, VM, natif ». Il n'y a plus d'interpréteur : les trois
-points de comparaison sont **la 4.0.2 publiée, la VM du jour et le natif**.
+`cargo test --release`, dans `crates/rythme-native`. Le `rythme` à comparer est celui de `RYTHME_VM`, ou celui du dépôt.
+Sont comparés à l'octet près : la sortie, les messages (sauf le nombre d'appels d'E014), le code de retour.
 
-L'outil **existe** pour les deux premiers : `tests/compat.rs`. Une nouvelle façon d'exécuter un programme est
-une ligne dans sa table `ENGINES`, à côté de `vm` et `built`. Il lance chaque programme et compare la sortie,
-les erreurs et le code de retour.
-
-| Doit être identique | Peut différer, écrit et expliqué |
+| Test | Résultat |
 |---|---|
-| la sortie, à l'octet près | l'heure, le hasard sans graine, la durée |
-| le code, le message et la place d'une erreur | le nombre d'appels avant E014 |
-| le code de retour | l'ordre de sortie de tâches lancées ensemble |
-| les nombres à virgule, à l'octet près | les limites d'étapes de l'hôte |
+| `tests/compare.rs` : `tests/compat/programs` et `bench/` | 102 pareils, 0 différent |
+| `tests/compare.rs` : 25 programmes de la crate, en anglais et en français | 50 pareils, 0 différent |
+| `tests/random.rs` : 400 programmes tirés au hasard, toujours les mêmes | 0 différent |
+| `tests/random_deep.rs` : 400 autres, faits pour l'ordre d'évaluation, les appels croisés et profonds, les noms cachés | 0 différent |
+| `tests/random.rs`, une fois, sur 8 500 autres programmes | 6 634 comparés, 0 différent ; `rythme` refuse les autres, ou les trouve trop longs (31) |
+| `tests/command.rs` : refus, sortie, `cc` absent, mémoire qui ne grandit pas, plans abîmés | tout passe |
 
-Le cahier des charges accepte des différences sur les nombres à virgule. **Recommandation : ne pas les
-accepter pour `+ - * /` et la comparaison.** Sur les processeurs visés, ils donnent le même résultat partout ;
-il suffit de ne pas laisser l'optimiseur réunir `a * b + c` en une opération. Pour `sin` ou `exp`, le natif
-appelle la même fonction Rust que la VM.
+Les programmes au hasard ont trouvé deux vrais défauts pendant l'écriture : un `for` qui passe la limite des 64 bits, et
+`a or f(x)` quand `f` ne rend pas un `Bool`. C'est `TESTED`, pas `PROVED` : rien ne dit qu'il n'en reste pas.
 
-En plus des programmes écrits à la main : les programmes tirés au hasard de `tests/fuzz.rs`, lancés des deux
-côtés, et les 15 programmes de `bench/` pour la vitesse.
+Règle gardée : aucune différence sur `+ - * /` et la comparaison des `Float`. L'optimiseur ne réunit pas `a * b + c`.
+
+## La vitesse
+
+Meilleur de 7 lancements, démarrage compris, face à `rythme` 4.0.2. Processeur à 2,3 GHz, machine partagée : regarder
+l'ordre de grandeur. À refaire avec `cargo run --release --example speed`.
+
+| Programme | `rythme` | Code machine | |
+|---|---|---|---|
+| `fib(32)` (`bench/fib.ry`) | 163 ms | 22 ms | **7 fois** |
+| `fib(38)` | 2,9 s | 0,36 s | **8 fois** |
+| `while`, 30 millions de tours, entiers | 650 ms | 98 ms | **6 à 7 fois** |
+| `for` de 20 millions, un nom du fichier | 0,98 s | 19 ms | **50 fois** |
+| appels terminaux, `Float` | 2,1 s | 76 ms | **26 fois** |
+| un million de petits textes | 150 ms | 150 ms | **pas de gain** |
+
+Ce que cela dit :
+
+- **Les `Float` au genre certain gagnent beaucoup ; les entiers moins.** Un paramètre entier garde deux mots et un test à
+  chaque opération, parce que rien ne prouve qu'il reste petit. C'est la prochaine chose à améliorer pour `fib`.
+- **Ce qui passe par le runtime ne gagne rien.** Un programme fait surtout de textes ou de listes n'ira pas plus vite.
+- Fabriquer un programme prend 0,3 s, surtout l'éditeur de liens. Le résultat pèse 9,3 Mo (`rythme` : 14,5 Mo) :
+  presque tout est le runtime, qui garde toutes les fonctions du langage et les huit langues.
+
+## Les autres systèmes
+
+`object` fait un fichier au bon format pour Linux, macOS et Windows (x86_64 et ARM64), iOS ARM64 et Android ARM64. **C'est
+« se compile », pas « marche »** : aucun de ces fichiers n'a été lié ni lancé. Cranelift refuse Android ARMv7 et
+WebAssembly ; la commande le dit.
 
 ## Plateforme par plateforme
 
@@ -168,15 +185,12 @@ plus : ni lancé, ni publié. L'état complet est dans [PLATFORMS.md](../PLATFOR
 
 | Cible | Le runtime | Le code machine | Il manque |
 |---|---|---|---|
-| Linux, macOS, Windows, x86_64 et ARM64 | accepté | objet fait | l'édition de liens, le runtime en `.a`, les tests sur place |
+| **Linux x86_64** | accepté | **exécuté et testé** | rien pour ce que la crate accepte |
+| Linux ARM64, macOS, Windows (x86_64 et ARM64) | accepté | objet fait | l'édition de liens, le runtime en `.a`, les tests sur place |
 | iOS ARM64 | accepté | objet fait | tout ce qui suit |
 | Android ARM64 | accepté | objet fait | tout ce qui suit |
 | Android ARMv7 | accepté | **impossible** avec Cranelift | la VM seulement |
 | WebAssembly | accepté, publié (site) | à part | rester sur la VM en WebAssembly |
-
-L'éditeur de liens est une vraie question : Rust utilise celui du système. **Un débutant sans outils de
-développement ne pourra pas fabriquer un programme natif**, alors que `rythme build` marche partout aujourd'hui.
-Recommandation : garder la VM comme réponse normale, et `--backend native` comme choix.
 
 ### iOS
 
@@ -199,12 +213,19 @@ Recommandation : garder la VM comme réponse normale, et `--backend native` comm
 besoin ni de JIT ni de Cranelift, et son code est déjà accepté pour ces cibles. L'interface en C, elle, est
 la même dans les deux cas : c'est par elle qu'il faut commencer.
 
-## L'ordre conseillé
+## La suite
 
-1. La MIR nourrit la VM, et toute la suite passe ([MIGRATION.md](MIGRATION.md)).
-2. Natif, Linux x86_64 : nombres, comparaisons, boucles, appels. Tout le reste : `NotYet`.
-3. Les valeurs du runtime, les compteurs, les erreurs avec leur place.
-4. Fonctions prises en valeur, `match`, textes, `map` et les autres ; `tests/compat/` en entier.
-5. Les autres systèmes de bureau, chacun testé sur sa machine avant d'être annoncé.
-6. Tâches sans relire les sources ; tables pour le débogueur.
-7. Mobile, après l'essai avec la VM seule.
+1. **Les listes** : le premier refus, de loin. Avec elles, les compteurs de `counts.rs` serviront vraiment, pour le
+   changement sur place.
+2. Les fonctions du langage qui ne prennent que des nombres et des textes (`len`, `sqrt`, `int`...) : peu de travail,
+   elles s'appellent comme `print`.
+3. Prouver que plus d'entiers restent petits, pour les garder dans un seul registre.
+4. Records, `type`, fonctions en valeur, `map` et les autres ; `tests/compat/` en entier.
+5. Linux ARM64, puis macOS et Windows, chacun testé sur sa machine avant d'être annoncé.
+6. Un runtime plus petit, quand la VM sera une crate à part ([MIGRATION.md](MIGRATION.md)).
+7. Les tâches : `async fn` relit les fichiers du programme aujourd'hui (`src/tasks.rs`). `help(f)` a besoin de la
+   documentation de la fonction.
+8. Mobile, après l'essai avec la VM seule.
+
+`--backend native` dans `rythme` attend au moins l'étape 4. Recommandation : garder la VM comme réponse normale, car
+**un débutant sans outils de développement ne peut pas fabriquer un programme natif** : il faut un éditeur de liens.

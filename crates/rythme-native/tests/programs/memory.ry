@@ -1,0 +1,8 @@
+fn loop(s n) = if n == 0 then s else loop("{n}" + "", n - 1)
+print(loop("x" 5_000_000))
+total = 0
+big = 100000000000000000000
+for i in 1..3_000_000 do
+  total = big + i
+end
+print(total)

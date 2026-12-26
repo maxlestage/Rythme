@@ -1,0 +1,10 @@
+# `x` is a condition in one branch, and is read again after it.
+fn f(c, x)
+  if c then
+    if x then print("yes") else print("no") end
+  end
+  while c and x do c = false end
+  "{x}"
+end
+print(f(true, true), f(false, 3), f(true, false))
+print(f(true, "text"))

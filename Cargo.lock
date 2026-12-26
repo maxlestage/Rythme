@@ -479,6 +479,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rythme-ir"
+version = "4.0.2"
+dependencies = [
+ "rythme",
+]
+
+[[package]]
 name = "rythme-macros"
 version = "4.0.2"
 

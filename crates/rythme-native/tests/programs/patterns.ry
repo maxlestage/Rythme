@@ -1,0 +1,19 @@
+fn f(n) = match n
+  0 -> "zero"
+  1..9 -> "digit"
+  -5.0 -> "m5"
+  "a" -> "text"
+  :sym -> "symbol"
+  true -> "yes"
+  () -> "unit"
+  100000000000000000000 -> "large"
+  12 | 13 -> "either"
+  n if n == "guard" -> n
+  _ -> "other"
+end
+print(f(0), f(5), f(-5), f("a"), f(:sym), f(true), f(()), f(1.0), f(0.0), f(100000000000000000000))
+print(f(12), f(13.0), f("guard"), f(false), f(9.5), f(:other), f("aa"))
+print(match 2
+  1 -> "one"
+  "2" -> "two"
+end)

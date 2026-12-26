@@ -1,6 +1,7 @@
 # De 4.x à 5.0 : le découpage, étape par étape
 
-Rien n'est déplacé aujourd'hui : ceci est un plan. La règle de chaque étape :
+Rien n'est déplacé aujourd'hui : ceci est un plan. Deux crates nouvelles existent déjà, `rythme-ir` et
+`rythme-native`, parce qu'elles ne sont faites que de code neuf (étapes 4 et 7). La règle de chaque étape :
 
 1. **toute la suite de tests passe**, avant et après ;
 2. le programme `rythme` se comporte comme la 4.0.2 publiée (`tests/compat.rs`) ;
@@ -18,12 +19,14 @@ Sept suffisent pour commencer, dont deux existent.
 | `rythme-macros` | `t!`, et les traductions | existe |
 | `rythme-base` | langue, noms, fichiers sources, messages, sortie | à faire ; **essayé**, voir plus bas |
 | `rythme-syntax` | mots, phrases, AST, corrections, mise en forme, entiers | à faire |
-| `rythme-ir` | types (`Ty`), HIR, MIR, leur vérification, les optimisations | à faire, code neuf |
+| `rythme-ir` | types (`Ty`), HIR, MIR, leur vérification, les optimisations | **existe** dans `crates/rythme-ir`, sans utilisateur ; `Ty` est encore dans `rythme` |
 | `rythme-vm` | valeurs, fonctions du langage, vérificateur, aide, VM | à faire |
-| `rythme-native` | Cranelift, et lui seul | à faire, en option |
+| `rythme-native` | Cranelift, et lui seul | **commencée** dans `crates/rythme-native`, sans utilisateur, dans un workspace à part |
 | `rythme` | la **façade** : les mêmes chemins qu'aujourd'hui, plus les commandes et les outils | existe |
 
-Chacune n'utilise que celles qui sont au-dessus d'elle dans le tableau.
+Chacune n'utilise que celles qui sont au-dessus d'elle dans le tableau. **Une exception pour l'instant** :
+`rythme-ir` lit l'AST de `rythme`, par un chemin local, dans un seul fichier (`src/syntax.rs`). Elle ne peut
+donc pas être publiée (`publish = false`), et `rythme` ne peut pas encore l'utiliser : ce serait un cycle.
 
 **Pourquoi le vérificateur reste avec la VM.** C'est la surprise de la carte. `check`, `types` et `kinds`
 lisent les valeurs et les fonctions ; la VM lit `kinds`, `types` et `check` pour écrire **le même message**
@@ -56,6 +59,11 @@ dépendance.
 | `compiler`, `sdk` | c'est la façade `rythme` |
 
 ## Le point de départ
+
+**Déjà fait** : le `Cargo.toml` de la racine déclare un workspace, `members = ["crates/*"]`. Vérifié : `cargo build`
+et `cargo test` à la racine ne construisent toujours que `rythme`, avec les mêmes dépendances ; `cargo package`
+donne le même paquet, sans trace du workspace ; le playground, le site, le registre et l'extension Zed se
+vérifient seuls (`cargo check`). Une tâche de plus dans `ci.yml` teste `crates/`.
 
 Il faut **fusionner la 4.1 d'abord**. Elle modifie le parser, le vérificateur, `compile.rs` et la VM ; déplacer
 ces fichiers en même temps donnerait des conflits partout. Ensuite :
@@ -99,7 +107,7 @@ personne) :
 | `cargo package --workspace` | les trois paquets se fabriquent et se compilent seuls, traductions comprises |
 | `bench/run.sh` | mêmes sorties pour les 15 programmes ; vitesse égale, au bruit de la machine près (7 programmes remesurés trois fois : 1 % d'écart au plus au-dessus de 0,1 s) |
 
-Trois pièges trouvés, avec leur réponse :
+Quatre pièges trouvés, avec leur réponse (le dernier avec `rythme-ir`) :
 
 1. **Les traductions.** `t!` les cherche dans `src/i18n/` de la crate que l'on compile, sinon à côté de
    `macros/`. Une crate publiée seule ne trouverait rien. Dans `macros/i18n/`, elles sont publiées avec la
@@ -117,6 +125,9 @@ exclude = ["playground", "site", "registry", "editors/zed"]
 
 `playground/`, `site/`, `registry/` et `editors/zed/` restent dehors : ils ont leurs réglages de construction et
 leur `Cargo.lock`.
+
+4. **`default-members` attendra cette étape.** Aujourd'hui il ferait construire `rythme-ir` à qui veut
+   seulement `rythme`. La CI le teste à part (`cargo test --workspace --exclude rythme`).
 
 ## Étape 2. Libérer la syntaxe, sans rien déplacer
 
@@ -153,16 +164,19 @@ l'histoire des fichiers est perdue, et personne ne peut relire.
 
 ## Étape 4. `rythme-ir` : la HIR
 
-Du code neuf, donc aucun déplacement risqué. Les types Rust sont dans [COMPILER.md](COMPILER.md).
+Du code neuf, donc aucun déplacement risqué. Ce que la crate contient est dans [COMPILER.md](COMPILER.md).
 
-1. `Ty` descend dans `rythme-ir`. Ses deux méthodes qui lisent une valeur (`Ty::of_value`, `Ty::contains`) restent
+**Fait en avance, le point 2**, et la MIR avec ses passes. Les étapes 1 à 3 n'étaient pas nécessaires pour écrire
+la crate ; elles le sont pour que `rythme` s'en serve.
+
+1. *À faire.* `Ty` descend dans `rythme-ir`. Ses deux méthodes qui lisent une valeur (`Ty::of_value`, `Ty::contains`) restent
    avec les valeurs, et deviennent des **fonctions** : Rust n'accepte pas une méthode de `Ty` hors de la crate de
    `Ty`. Les types des fonctions du langage (`types/stdlib.rs`, qui lit `Expected`) restent en haut aussi.
-2. L'AST devient une HIR, avec ses noms résolus. Personne ne l'utilise encore ; un test compare, pour tous les
-   programmes du dépôt, les noms trouvés avec ceux de `compile.rs`.
-3. `compile.rs` lit la HIR au lieu de l'AST. `vm/gen.rs` **ne change pas** : mêmes instructions, à vérifier une
+2. **Fait.** L'AST devient une HIR, avec ses noms résolus. Personne ne l'utilise encore ; `tests/names.rs` compare,
+   pour les fonctions de tous les programmes du dépôt, les noms trouvés avec ceux de `compile.rs`.
+3. *À faire.* `compile.rs` lit la HIR au lieu de l'AST. `vm/gen.rs` **ne change pas** : mêmes instructions, à vérifier une
    par une avec `Chunk`.
-4. Le vérificateur, puis l'éditeur (`lsp/index.rs`), lisent les mêmes noms. Trois règles deviennent une.
+4. *À faire.* Le vérificateur, puis l'éditeur (`lsp/index.rs`), lisent les mêmes noms. Trois règles deviennent une.
 
 | | |
 |---|---|
@@ -171,6 +185,10 @@ Du code neuf, donc aucun déplacement risqué. Les types Rust sont dans [COMPILE
 | Défaire | les points 1 et 2 ne changent rien au programme ; 3 et 4 se défont séparément |
 
 ## Étape 5. La MIR, à côté de l'ancien chemin
+
+**Fait en avance** : la MIR elle-même. Les tests la lancent avec un évaluateur lent et comparent à la VM : aucun
+écart sur les programmes comparés. **À faire** : la traduire en instructions de la VM, avec les réunions
+d'instructions de `vm/gen.rs` et les arrêts du débogueur, qu'elle n'a pas encore.
 
 La MIR fabrique à son tour les instructions de la VM. Les deux chemins vivent ensemble, choisis par une option
 **interne** (une variable lue par les tests, pas une option de la commande).
@@ -209,6 +227,10 @@ compilation**. C'est pourquoi `help` part avec la VM, au lieu d'être branchée.
 ## Étape 7. `rythme-native`
 
 Voir [NATIVE.md](NATIVE.md). Une crate en option, qui peut disparaître sans rien changer au reste.
+
+**Déjà fait** : `crates/rythme-native`, pour une petite partie du langage. Elle a son propre workspace et son propre
+`Cargo.lock`, et la racine l'exclut : Cranelift n'entre jamais dans la construction de `rythme`. En attendant l'étape 6,
+son runtime est tout `rythme` sans ses commandes. *À faire* : le reste du langage, puis l'option dans `rythme`.
 
 ## Vérifier, à chaque étape
 

@@ -1,0 +1,3 @@
+print("a range is a list for `rythme`: not more than 50 million numbers")
+n = 60_000_000
+for k in 1..n do print(k) end

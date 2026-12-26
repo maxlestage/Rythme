@@ -1,0 +1,4 @@
+fn g(x) = if x then 1 else 2
+fn v(n) = if n > 0 then n else true
+print(g(v(0)))
+print(g(v(3)))

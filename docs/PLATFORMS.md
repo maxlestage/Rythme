@@ -30,7 +30,8 @@ Trois mots, à ne pas confondre :
 **Rythme publie donc deux programmes qu'aucun test automatique n'a lancés** : Linux ARM64 et macOS
 Intel. C'est l'écart le plus facile à fermer.
 
-**Tout cela est la machine virtuelle.** Il n'y a pas de compilation native aujourd'hui.
+**Tout cela est la machine virtuelle.** `rythme` ne fait pas de code machine. Un premier pas, pour une partie du
+langage et Linux x86_64 seulement, est dans une crate à part ([NATIVE.md](architecture/NATIVE.md)).
 `rythme build` fait un seul fichier à donner, mais c'est une copie de `rythme` suivie du code source
 (`src/standalone.rs`), pas du code machine. Il existe pour cinq cibles : `linux-x86_64`,
 `linux-arm64`, `macos-arm64`, `macos-x86_64`, `windows-x86_64`.

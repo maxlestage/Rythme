@@ -1,0 +1,97 @@
+fn parity(n)
+  zero = 0
+  fn even(n) = if n == zero then true else odd(n - 1)
+  fn odd(n) = if n == zero then false else even(n - 1)
+  even(n)
+end
+----------------------------------------
+fn#0 parity(n#0)
+  new zero#1 = 0
+  new even#2 = fn#1
+  new odd#3 = fn#2
+  even#2(n#0)
+fn#1 even(n#0)
+  takes zero#1 = #1 (0)
+  if (n#0 == zero#1)
+    true
+  else
+    fn#2((n#0 - 1))
+fn#2 odd(n#0)
+  takes zero#1 = #1 (0)
+  if (n#0 == zero#1)
+    false
+  else
+    fn#1((n#0 - 1))
+def parity = fn#0
+----------------------------------------
+fn#0 parity
+b0(v0:n)
+  v1:zero = const 0                          ; 2:10 Int
+  v2 = const ()                              ; 2:3 Unit
+  v3:even = closure fn#1(v1:zero)            ; 3:6 Function
+  v4 = const ()                              ; 3:6 Unit
+  v5:odd = closure fn#2(v1:zero)             ; 4:6 Function
+  v6 = const ()                              ; 4:6 Unit
+  tail call v3:even(v0:n)                    ; 5:3
+
+fn#1 even
+b0(v0:n)
+  v1:zero = captured 0                       ; 3:6 Int
+  v2 = v0:n == v1:zero                       ; 3:21 Bool
+  if v2 b1() else b2()                       ; 3:19
+b1()
+  v3 = const true                            ; 3:34 Bool
+  return v3
+b2()
+  v4 = const 1                               ; 3:52 Int
+  v5 = v0:n - v4                             ; 3:50 Int/Float
+  tail call sibling#2:odd(v5)                ; 3:44
+
+fn#2 odd
+b0(v0:n)
+  v1:zero = captured 0                       ; 4:6 Int
+  v2 = v0:n == v1:zero                       ; 4:20 Bool
+  if v2 b1() else b2()                       ; 4:18
+b1()
+  v3 = const false                           ; 4:33 Bool
+  return v3
+b2()
+  v4 = const 1                               ; 4:53 Int
+  v5 = v0:n - v4                             ; 4:51 Int/Float
+  tail call sibling#1:even(v5)               ; 4:44
+
+def parity = fn#0
+----------------------------------------
+fn#0 parity
+b0(v0:n)
+  v1:zero = const 0                          ; 2:10 Int
+  v2:even = closure fn#1(v1:zero)            ; 3:6 Function
+  tail call v2:even(v0:n)                    ; 5:3
+
+fn#1 even
+b0(v0:n)
+  v1:zero = captured 0                       ; 3:6 Int
+  v2 = v0:n == v1:zero                       ; 3:21 Bool
+  if v2 b1() else b2()                       ; 3:19
+b1()
+  v3 = const true                            ; 3:34 Bool
+  return v3
+b2()
+  v4 = const 1                               ; 3:52 Int
+  v5 = v0:n - v4                             ; 3:50 Int/Float
+  tail call sibling#2:odd(v5)                ; 3:44
+
+fn#2 odd
+b0(v0:n)
+  v1:zero = captured 0                       ; 4:6 Int
+  v2 = v0:n == v1:zero                       ; 4:20 Bool
+  if v2 b1() else b2()                       ; 4:18
+b1()
+  v3 = const false                           ; 4:33 Bool
+  return v3
+b2()
+  v4 = const 1                               ; 4:53 Int
+  v5 = v0:n - v4                             ; 4:51 Int/Float
+  tail call sibling#1:even(v5)               ; 4:44
+
+def parity = fn#0
