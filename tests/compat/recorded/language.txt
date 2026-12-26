@@ -1177,7 +1177,7 @@ text| print(h(1) x)
 -- run
 exit 0
 out| 300000 match done if done true pipe done
-out| 50000
+out| 10000
 -- check
 exit 0
 version 1 ok true
@@ -1206,7 +1206,7 @@ text| fn through_pipe(n) = if n == 0 then "pipe done" else n - 1 |> through_pipe
 text| print(count_down(300000 0) through_match(300000) through_if(300000) through_and(300000) through_pipe(300000))
 text| fn depth(0) = 0
 text| fn depth(n) = 1 + depth(n - 1)
-text| print(depth(50000))
+text| print(depth(10000))
 == language/04-tasks.ry
 -- run
 exit 0

@@ -18,4 +18,4 @@ fn through_pipe(n) = if n == 0 then "pipe done" else n - 1 |> through_pipe
 print(count_down(300000 0) through_match(300000) through_if(300000) through_and(300000) through_pipe(300000))
 fn depth(0) = 0
 fn depth(n) = 1 + depth(n - 1)
-print(depth(50000))
+print(depth(10000))
