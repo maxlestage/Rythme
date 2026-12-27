@@ -25,10 +25,10 @@ pub fn module(m: &mut Module) {
 
 /// The same with some passes only, chosen in [`PASSES`]: each one works alone.
 pub fn run(m: &mut Module, passes: &[(&str, Pass)]) {
-    let arity = m.arity();
+    let arities = m.arities();
     let around = cfg!(debug_assertions).then(|| verify::Around::new(m));
     let run = |m: &Module, b: &Body, line: usize| {
-        let facts = Facts { globals: &m.globals, arity: &arity };
+        let facts = Facts { globals: &m.globals, arities: &arities };
         let mut b = b.clone();
         loop {
             let mut changed = false;
@@ -324,6 +324,8 @@ pub fn dead(b: &mut Body) -> bool {
         }
         block.end.clone().each_own(&mut |v| todo.push(*v));
     }
+    // Where a call starts, every parameter stays: so does what a jump gives it.
+    todo.extend(b.starts.iter().flat_map(|s| &b.block(*s).params));
     while let Some(v) = todo.pop() {
         if std::mem::replace(&mut read[v.0 as usize], true) {
             continue;

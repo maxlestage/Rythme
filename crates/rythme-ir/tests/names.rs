@@ -20,7 +20,7 @@ fn of_vm(f: &FnCode, out: &mut Vec<Shape>) {
 }
 
 fn code(f: &Function) -> impl Iterator<Item = &Expr> {
-    f.clauses.iter().flat_map(|c| c.guard.iter().chain([&c.body]))
+    f.defaults.iter().chain(f.clauses.iter().flat_map(|c| c.guard.iter().chain([&c.body])))
 }
 
 fn of_hir(m: &Module, id: FnId, out: &mut Vec<Shape>, globals: &mut BTreeSet<String>) {

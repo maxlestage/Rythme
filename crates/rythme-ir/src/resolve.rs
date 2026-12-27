@@ -378,10 +378,15 @@ impl Resolver<'_> {
             capture(self.f(), taken, name, def.span);
         }
         let mut clauses = Vec::with_capacity(def.clauses.len());
+        let mut defaults = Vec::with_capacity(def.defaults().len());
         for c in &def.clauses {
             self.f().names.clear();
             let mut params = Vec::with_capacity(c.params.len());
             for (i, p) in c.params.iter().enumerate() {
+                // A default value sees the parameters before its own.
+                if let Some(value) = def.default_of(i) {
+                    defaults.push(self.expr(value)?);
+                }
                 params.push(match p.kind {
                     PatKind::Bind(s) => {
                         let l = &mut self.f().locals[i];
@@ -404,7 +409,7 @@ impl Resolver<'_> {
             locals: f.locals,
             captures: f.captures,
             group: members,
-            defaults: Vec::new(),
+            defaults,
             clauses,
             span: def.span,
             def: def.clone(),
@@ -535,6 +540,20 @@ impl Resolver<'_> {
             }
             ExprKind::While(c, body) => Kind::While(self.boxed(c)?, self.boxed(body)?),
             ExprKind::Return(x) => Kind::Return(self.boxed(x)?),
+            // (Outside of a loop, the checker refuses them.)
+            ExprKind::Break => Kind::Break,
+            ExprKind::Continue => Kind::Continue,
+            ExprKind::Change(c) => {
+                let from = self.boxed(&c.from)?;
+                let path = c.path.iter().map(|s| {
+                    Ok(match s {
+                        ast::Step::Field(k, at) => Step::Field(Sym::new(k), *at),
+                        ast::Step::Index(i, at) => Step::Index(self.expr(i)?, i.span, *at),
+                    })
+                });
+                let path = path.collect::<Res<_>>()?;
+                Kind::Change { from, path, op: c.op, value: self.boxed(&c.value)? }
+            }
             ExprKind::Try(x) => Kind::Try(self.boxed(x)?),
             ExprKind::Block(stmts) => {
                 let mark = self.f().names.len();

@@ -85,7 +85,8 @@ pub struct Function {
     /// they see each other and take the same values. Alone when it only sees
     /// itself; empty at the top level.
     pub group: Vec<FnId>,
-    /// The default values of the last parameters (for 4.1, empty until then).
+    /// The default values of the last parameters, each computed by the calls
+    /// that do not give it.
     pub defaults: Vec<Expr>,
     pub clauses: Vec<Clause>,
     pub span: Span,
@@ -96,7 +97,13 @@ pub struct Function {
 impl Function {
     /// Can it be called with `n` arguments?
     pub fn takes(&self, n: usize) -> bool {
-        n <= self.arity as usize && n + self.defaults.len() >= self.arity as usize
+        let (min, max) = self.arities();
+        (min as usize..=max as usize).contains(&n)
+    }
+
+    /// The fewest and the most arguments that a call gives.
+    pub fn arities(&self) -> (u32, u32) {
+        (self.arity - self.defaults.len() as u32, self.arity)
     }
 }
 
@@ -170,12 +177,12 @@ pub enum Kind {
     While(Box<Expr>, Box<Expr>),
     Try(Box<Expr>),
     Return(Box<Expr>),
-    /// `break` and `continue`, of the loop around (4.1).
+    /// `break` and `continue`, of the loop around.
     Break,
     Continue,
-    /// `grid[y].x += 1` gives to `grid` the value of this (4.1): `from` with
-    /// another value at the end of `path`. The indices run first, then
-    /// `value`; then `from` is read.
+    /// `grid[y].x += 1` gives to `grid` the value of this: `from`, a name,
+    /// with another value at the end of `path`. The name is read first, then
+    /// the indices run, then `value`.
     Change {
         from: Box<Expr>,
         path: Vec<Step<Expr>>,
@@ -310,13 +317,13 @@ impl Expr {
                 f(body);
             }
             Kind::Change { from, path, value, .. } => {
+                f(from);
                 path.iter().for_each(|s| {
                     if let Step::Index(i, ..) = s {
                         f(i);
                     }
                 });
                 f(value);
-                f(from);
             }
         }
     }

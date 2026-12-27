@@ -36,7 +36,7 @@ pub struct Body {
     pub captures: Vec<Ty>,
     /// `starts[0]` is `Block(0)`, where a call with all its arguments starts:
     /// they are its parameters. `starts[n]`: where a call with `n` arguments
-    /// less starts, when the last parameters have default values (4.1).
+    /// less starts, when the last parameters have default values.
     pub starts: Vec<Block>,
     pub blocks: Vec<BlockData>,
     pub vals: Vec<ValData>,
@@ -115,7 +115,7 @@ pub enum Op {
     Items(Val, u8),
     /// One more turn of a loop: the limit of steps, the debugger.
     Turn,
-    /// `from` with another value at the end of `path` (4.1). Everything is
+    /// `from` with another value at the end of `path`. Everything is
     /// checked first: after an error, nothing has changed. Places: the whole,
     /// `from`; the others are in the path.
     Change {
@@ -389,6 +389,12 @@ impl Body {
         self.blocks[0].params.len()
     }
 
+    /// The fewest and the most arguments that a call gives.
+    pub fn arities(&self) -> (u32, u32) {
+        let max = self.arity();
+        ((max + 1 - self.starts.len()) as u32, max as u32)
+    }
+
     /// The jumps that come to each block: from which block, and its number there.
     pub fn sources(&self) -> Vec<Vec<(Block, usize)>> {
         let mut out = vec![Vec::new(); self.blocks.len()];
@@ -472,8 +478,8 @@ impl Module {
         self.bodies.iter_mut().chain(&mut self.top).chain(self.tests.iter_mut().map(|t| &mut t.1))
     }
 
-    /// How many parameters each function has.
-    pub fn arity(&self) -> Vec<u32> {
-        self.bodies.iter().map(|b| b.arity() as u32).collect()
+    /// The fewest and the most arguments that each function takes.
+    pub fn arities(&self) -> Vec<(u32, u32)> {
+        self.bodies.iter().map(Body::arities).collect()
     }
 }

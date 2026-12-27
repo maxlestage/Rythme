@@ -1,6 +1,6 @@
 # Le compilateur : du texte aux instructions
 
-Première partie : ce que fait Rythme 4.0.2, lu dans le code. Seconde partie : la HIR et la MIR, dans la
+Première partie : ce que fait Rythme 4.1, lu dans le code. Seconde partie : la HIR et la MIR, dans la
 crate `crates/rythme-ir`. Elles **existent et sont vérifiées**, mais seule `rythme-native`, une autre crate à part, s'en sert : la
 commande `rythme` ne dépend d'aucune des deux, et la VM reçoit toujours ses instructions de `compile.rs`.
 
@@ -66,7 +66,7 @@ jetée dès que les instructions sont faites.
 Un nom est un entier (`Sym`, `crates/rythme-base/src/symbol.rs`) : comparer deux noms ne lit pas leur texte.
 
 **La même question est résolue trois fois** : par `check.rs`, par `compile.rs` et par `lsp/index.rs`,
-chacun avec ses règles écrites à part. Chaque nouveauté du langage (la 4.1 en a plusieurs) doit donc être
+chacun avec ses règles écrites à part. Chaque nouveauté du langage (la 4.1 en avait plusieurs) doit donc être
 écrite trois fois, à l'identique. C'est le meilleur argument pour une HIR.
 
 ### Les places et les messages
@@ -120,7 +120,7 @@ cargo run -p rythme-ir --example dump -- fichier.ry mir               # hir, mir
 cargo run -p rythme-ir --example dump -- fichier.ry passes fold dead  # seulement ces passes
 ```
 
-Ce que la crate ne sait pas dire est refusé (`Unsupported(quoi, où)`), jamais approché. Pour la 4.0.2,
+Ce que la crate ne sait pas dire est refusé (`Unsupported(quoi, où)`), jamais approché. Pour la 4.1,
 aucun programme accepté par le vérificateur n'est refusé.
 
 ### La HIR
@@ -188,38 +188,44 @@ jusqu'à ce que plus rien ne change ; `pass::run` lance celles que l'on choisit,
 | `dead` | enlève ce que personne ne lit, si `effect` le permet. Un appel ou une opération qui peut échouer n'est jamais mort |
 | `jumps` | réunit deux blocs qui se suivent toujours, saute par-dessus un bloc vide |
 
-Elles enlèvent peu aux programmes du dépôt : 88 101 instructions avant, 86 626 après. Leur but est une MIR
+Elles enlèvent peu aux programmes du dépôt : 88 532 instructions avant, 86 933 après. Leur but est une MIR
 propre, pas encore la vitesse.
 
 ### Ce que les tests montrent
 
 | Test de `crates/rythme-ir/tests` | Résultat |
 |---|---|
-| `corpus` : tous les `.ry` du dépôt | sur 1 222, le vérificateur de Rythme en refuse 112, exprès ; tous les autres deviennent une HIR et une MIR justes (7 818 corps), et le restent après chaque passe, seule ou avec les autres |
-| `names` : les noms trouvés, comparés à `compile.rs` | les mêmes, pour 2 338 fonctions et celles écrites dedans |
-| `run` : la MIR et la VM donnent-elles la même chose ? Affichage, valeurs, erreur, message, place | oui, pour 1 065 programmes du dépôt (159 finissent par une erreur) et pour les programmes au hasard |
+| `corpus` : tous les `.ry` du dépôt | sur 1 225, le vérificateur de Rythme en refuse 111, exprès ; tous les autres deviennent une HIR et une MIR justes (7 831 corps), et le restent après chaque passe, seule ou avec les autres |
+| `names` : les noms trouvés, comparés à `compile.rs` | les mêmes, pour 2 337 fonctions et celles écrites dedans, valeurs par défaut comprises |
+| `run` : la MIR et la VM donnent-elles la même chose ? Affichage, valeurs, erreur, message, place | oui, pour 1 069 programmes du dépôt (159 finissent par une erreur) et pour les programmes au hasard |
 | `fold` : les calculs de la passe, comparés à la VM | les mêmes, pour 4 368 opérations sur des valeurs extrêmes |
 | `text` : les textes attendus de quelques programmes | `tests/golden/` ; `RYTHME_IR_WRITE=1` les écrit à nouveau |
 | `broken` : des formes cassées exprès | chacune est refusée, avec la bonne raison |
-| `next` : la 4.1 | voir plus bas |
 
-Les nombres sont ceux du 26 décembre 2026. Les programmes au hasard ont été lancés une fois en grand, avec quatre
-graines : 120 000 tirés, 24 429 acceptés par le vérificateur et comparés, aucun écart.
+Les nombres sont ceux du 27 décembre 2026. Les programmes au hasard ont été lancés une fois en grand, avec la
+vérification après chaque passe, sans aucun écart :
+
+- 60 000 petits programmes tirés, 12 088 acceptés par le vérificateur et comparés ;
+- 30 000 programmes qui changent des parties de listes, d'enregistrements et de dictionnaires, tous comparés ;
+- 2 000 programmes plus longs, avec des boucles, `break`, `continue` et des valeurs par défaut : 1 814 comparés
+  (les trois quarts finissent par une erreur), 140 refusés par le vérificateur, le reste trop long.
 
 **Trois limites.** La MIR est lancée par un petit évaluateur de test, lent, qui demande à la VM ses fonctions et
 ses messages d'erreur : il compare le compilateur, pas une seconde bibliothèque. Les programmes avec `async`
-(8 dans le dépôt) et ceux qui sont trop longs pour les tests (29) deviennent une MIR vérifiée, mais leur
+(8 dans le dépôt) et ceux qui sont trop longs pour les tests (37) deviennent une MIR vérifiée, mais leur
 résultat n'est **pas** comparé. Ceux qui ouvrent une fenêtre non plus.
 
-### Prête pour la 4.1
+### Les nouveautés de la 4.1
 
-Les formes savent déjà dire `break`, `continue`, les valeurs par défaut et `p.x = 3` ; `lower.rs` les traduit et
-les tests les lancent, en les écrivant à la main dans la HIR. Il manque la ligne de `resolve.rs` qui lira
-chacune dans l'AST, quand le parser de la 4.1 sera là.
+`break`, `continue`, les valeurs par défaut et `p.x = 3` sont lus dans l'AST et comparés à la VM comme le reste :
+affichage, ordre des calculs, message et place des erreurs.
 
-- Une valeur par défaut : la fonction a **une entrée de plus** par argument que l'on peut omettre (`starts`).
-- `grille[y].x += 1` : une seule instruction, `Change`, avec tout le chemin. Tout est vérifié d'abord : après
-  une erreur, rien n'a changé. Les messages d'erreur de la 4.1 restent à comparer.
+- **`break` et `continue`** sont des sauts : vers la fin de la boucle, ou vers le tour suivant.
+- **Une valeur par défaut** : la fonction a **une entrée de plus** par argument que l'on peut omettre (`starts`).
+  Cette entrée calcule la valeur, à chaque appel, en voyant les paramètres d'avant, puis continue comme un appel
+  complet. `verify` refuse une valeur par défaut qui lit un paramètre d'après, ou un `continue` sans boucle.
+- **`grille[y].x += 1`** : une seule instruction, `Change`, avec tout le chemin. Le nom est lu d'abord, puis les
+  positions, puis la valeur. Tout est vérifié avant de changer : après une erreur, rien n'a changé.
 
 ### Ce qui a changé par rapport à la proposition
 
