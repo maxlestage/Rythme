@@ -354,7 +354,7 @@ fn a_compiled_program_is_never_an_old_one() {
     let shown = "mod other;\nfn main() { println!(\"{} {:?}\", other::N, option_env!(\"WHO_IS_IT\")); }\n";
     let dir = Dir::new("compiled", &[("p.rs", shown), ("other.rs", "pub const N: i32 = 1;\n")]);
     // (On macOS, the folder is always the one of the user: left as it is.)
-    let cache = Some(dir.0.join("cache/rythme/rust")).filter(|_| !cfg!(target_os = "macos"));
+    let cache = (!cfg!(target_os = "macos")).then(|| dir.0.join("cache/rythme/rust"));
     if let Some(cache) = &cache {
         std::fs::create_dir_all(cache).unwrap();
         std::fs::set_permissions(cache, std::fs::Permissions::from_mode(0o777)).unwrap();
