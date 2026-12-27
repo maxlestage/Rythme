@@ -27,7 +27,7 @@ Tasks can be limited in time and stopped, and `rythme verify` proves more: what 
 ### Changed
 
 - A task that waits (`sleep`, a request, `run`) leaves its core to the others: 32 tasks that wait 0.3 seconds take 0.3 seconds, not 2.4 on 4 cores. Up to 64 run at once; those that compute still share the cores.
-- Linux on ARM64 and macOS on Intel run every test, and Miri watches the memory of the virtual machine, at each change.
+- At each change, Linux on ARM64 and macOS on Intel now run every test, Miri watches the memory of the virtual machine, and the speed is compared with the published version (`bench/instructions.sh`).
 
 ### Fixed
 

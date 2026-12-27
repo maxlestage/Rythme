@@ -69,6 +69,22 @@ jobs:
           MIRIFLAGS: -Zmiri-disable-isolation
         run: cargo miri test -p rythme-vm --lib vm
 
+  # Nothing gets slower unseen: the instructions executed, against the published program.
+  speed:
+    name: No slower than the published version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        run: cargo build --release
+      - name: Count the instructions of bench/
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q valgrind
+          curl -fsSL --retry 3 "$(sed -n 's/^RELEASES="\(.*\)"$/\1/p' install.sh)/latest/rythme-linux-x86_64.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/rythme" version
+          bench/instructions.sh "$RUNNER_TEMP/rythme" target/release/rythme
+
   crates:
     name: The crates of the compiler to come (crates/)
     runs-on: ubuntu-latest

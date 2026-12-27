@@ -331,7 +331,7 @@ Livrable : un rapport public. Détails : [TESTING.md](docs/TESTING.md), [BENCHMA
 | Conformité | existe | la suite de la phase 0 ; une ligne de plus par façon d'exécuter | |
 | Mesures face à d'autres langages | partiel | Rust, C et Go, 5 programmes : la VM est environ 15 à 60 fois plus lente que Rust | `bench/lab/lab.py` |
 | Mesures face à Blood | à faire | quand le natif saura lancer le laboratoire, pas avant | la même ligne du même tableau |
-| Rien ne ralentit sans qu'on le sache | à faire | aucun test n'échoue quand Rythme ralentit | le nombre d'instructions, dans la CI |
+| Rien ne ralentit sans qu'on le sache | existe | la CI échoue si un programme de `bench/` demande 5 % d'instructions de plus que la version publiée | `bench/instructions.sh` |
 | Profileur | à faire | | |
 | Audit des dépendances | à faire | rien ne le vérifie | une ligne de CI |
 | Audit de sécurité externe | à faire | l'audit interne de `--sandbox` est fait | un rapport écrit par d'autres |
