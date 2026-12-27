@@ -832,9 +832,12 @@ impl Interp {
                     let index = list + 1;
                     let (Value::List(l), Value::Int(i)) = (r!(list), r!(index)) else {
                         // A channel: its next value, or the end.
-                        match fail!(crate::tasks::next_turn(self, r!(list), at!())) {
-                            Some(x) => w!(dst, x),
-                            None => ip = unsafe { start.add(to as usize) },
+                        // (All of it there: a larger frame here takes some depth from
+                        // every function that calls itself.)
+                        let r = self.channel_turn(chunk!(), base, pc!());
+                        refresh!();
+                        if fail!(r) {
+                            ip = unsafe { start.add(to as usize) };
                         }
                         continue;
                     };
@@ -1134,6 +1137,20 @@ impl Interp {
         let frame = unsafe { self.stack.as_mut_ptr().add(base) };
         self.restart(frame, args, argc, running.chunk.regs);
         Some(next)
+    }
+
+    /// `Op::ForNext` over a channel: its next value goes in the register `dst`.
+    /// Is there none any more?
+    #[cold]
+    #[inline(never)]
+    fn channel_turn(&mut self, chunk: &Chunk, base: usize, pc: usize) -> Fallible<bool> {
+        let Op::ForNext { list, dst, .. } = chunk.ops[pc] else { return Ok(true) };
+        let value = crate::tasks::next_turn(self, &self.stack[base + list as usize], chunk.spans[pc].0)?;
+        let over = value.is_none();
+        if let Some(x) = value {
+            self.stack[base + dst as usize] = x;
+        }
+        Ok(over)
     }
 
     /// A value built last (`Node(l v r)` in tail position), with its

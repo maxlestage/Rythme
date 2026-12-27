@@ -14,7 +14,7 @@ use rythme::value::Value;
 use rythme::{help, lang, repl, suggest, t};
 
 /// Deep (non-tail) recursion needs a big stack.
-const STACK_SIZE: usize = 1 << 30;
+const STACK_SIZE: usize = (1 << 30) + (64 << 20);
 
 fn main() {
     // A program made by `rythme build`: its own executable ends with it. Its
