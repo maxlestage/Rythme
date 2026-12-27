@@ -43,7 +43,7 @@ see `rythme help`"#,
         // crates/rythme-syntax/src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "这个整数会太大（超过 {MAX_DIGITS} 位）"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "它是不是在一个调用自身的函数里无限增长？如果只需要近似值，请使用小数（Float），例如 `2.0 ** 1000`"),
-        // src/builtins/date.rs
+        // crates/rythme-vm/src/builtins/date.rs
         ("the year must go from 1 to 9999, not {year}", "年份必须在 1 到 9999 之间，不能是 {year}"),
         ("the month must go from 1 to 12, not {month}", "月份必须在 1 到 12 之间，不能是 {month}"),
         ("the day must go from 1 to {len} in {name} {year}, not {day}", "{year}年{name}的日期必须在 1 到 {len} 之间，不能是 {day}"),
@@ -65,16 +65,16 @@ see `rythme help`"#,
         ("`{f}` gives a date outside of the years 1 to 9999", "`{f}` 得到的日期超出了 1 到 9999 年的范围"),
         ("the month must go from 1 to 12, not {m}", "月份必须在 1 到 12 之间，不能是 {m}"),
         ("the clock of the system gives a date outside of the years 1 to 9999", "系统时钟给出的日期超出了 1 到 9999 年的范围"),
-        // src/builtins/dicts.rs
+        // crates/rythme-vm/src/builtins/dicts.rs
         ("`{f}`: {} cannot be a key of a dict, nor an element of a set", "`{f}`：{} 不能作为字典的键，也不能作为集合的元素"),
         ("it holds {}", "它包含 {}"),
         ("keys and elements must be values that can be compared: anything but functions and `nan`", "键和元素必须是可以比较的值：除了函数和 `nan` 之外都可以"),
         ("`{f}` needs a list of [key value] pairs, but it contains {}", "`{f}` 需要一个由 [键 值] 对组成的列表，但其中包含 {}"),
         ("each pair is a list of two elements, like `dict([[\"Ada\" 36] [\"Alan\" 41]])`", "每一对都是包含两个元素的列表，例如 `dict([[\"Ada\" 36] [\"Alan\" 41]])`"),
-        // src/builtins/numbers.rs
+        // crates/rythme-vm/src/builtins/numbers.rs
         ("`acosh` needs a number of 1 or more, not {x}", "`acosh` 需要一个大于或等于 1 的数，而不是 {x}"),
         ("`atanh` needs a number between -1 and 1 (both excluded), not {x}", "`atanh` 需要一个在 -1 和 1 之间（不含两端）的数，而不是 {x}"),
-        // src/builtins/property.rs
+        // crates/rythme-vm/src/builtins/property.rs
         ("this is not a generator: {}", "这不是生成器：{}"),
         ("not a generator", "不是生成器"),
         ("make one with `ints()`, `floats()`, `texts()`, `bools()`, `lists_of(g)`, `one_of(list)` or `records_of({{x: g}})`", "用 `ints()`、`floats()`、`texts()`、`bools()`、`lists_of(g)`、`one_of(list)` 或 `records_of({{x: g}})` 创建一个"),
@@ -97,7 +97,7 @@ see `rythme help`"#,
         ("found on try {case} of {cases}, then simplified from {} in {steps} step(s)", "在第 {case} 次尝试（共 {cases} 次）时发现，然后从 {} 经过 {steps} 步简化而来"),
         ("seed {seed}: every run tries the same values; `rythme test --seed N` tries others", "种子 {seed}：每次运行都尝试相同的值；`rythme test --seed N` 会尝试其他值"),
         ("the function must hold for every value of the generator: fix the function, or give the generator a smaller range, like `ints(1 100)`", "函数必须对生成器的每个值都成立：修正函数，或者给生成器一个更小的范围，例如 `ints(1 100)`"),
-        // src/builtins/regex.rs
+        // crates/rythme-vm/src/builtins/regex.rs
         ("for the sign `{c}` itself, write `[{c}]` (in a Rythme text: \"[\\{c}]\")", "要表示符号 `{c}` 本身，请写 `[{c}]`（在 Rythme 文本中写 \"[\\{c}]\"）"),
         ("for the sign `{c}` itself, write `[{c}]`", "要表示符号 `{c}` 本身，请写 `[{c}]`"),
         ("`{q}` has nothing to repeat", "`{q}` 没有可重复的内容"),
@@ -179,7 +179,7 @@ their opposites \D, \W, \S, \B, \n, \t, and `\` before a sign for the sign itsel
         ("here in the regex:", "正则表达式中的这里："),
         ("`named_captures` needs a regex with named groups", "`named_captures` 需要一个带命名分组的正则表达式"),
         ("name a group like this: `(?<year>[0-9]+)`; for groups without names, use `captures`", "像这样给分组命名：`(?<year>[0-9]+)`；对于没有名字的分组，请使用 `captures`"),
-        // src/builtins/system.rs
+        // crates/rythme-vm/src/builtins/system.rs
         ("`{f}` is not available in the browser: a program here has no input to read. Run it on your computer: rythme file.ry < lines.txt", "`{f}` 在浏览器中不可用：这里的程序没有可读取的输入。请在你的电脑上运行：rythme file.ry < lines.txt"),
         ("`{f}` is not available in the browser: a program here has no files or folders. Run it on your computer: rythme file.ry", "`{f}` 在浏览器中不可用：这里的程序没有文件和文件夹。请在你的电脑上运行：rythme file.ry"),
         ("the path is empty: write \".\" for the current folder", "路径为空：当前文件夹请写 \".\""),
@@ -202,18 +202,18 @@ their opposites \D, \W, \S, \B, \n, \t, and `\` before a sign for the sign itsel
         ("`options` needs a list of texts, like the one of `args()`, but it contains {}", "`options` 需要一个文本列表，比如 `args()` 给出的那种，但其中包含 {}"),
         ("`sleep` needs a number of seconds of 0 or more, not {secs}", "`sleep` 需要一个大于或等于 0 的秒数，而不是 {secs}"),
         ("`sleep({secs})` would wait too long", "`sleep({secs})` 会等待太久"),
-        // src/builtins/text_tools.rs
+        // crates/rythme-vm/src/builtins/text_tools.rs
         ("`{f}` writes at most 100 decimals, not {d}", "`{f}` 最多写 100 位小数，不能是 {d}"),
         ("`{f}` does not know the language \"{l}\"", "`{f}` 不认识语言 \"{l}\""),
         ("the languages: \"en\" (1,234.5), \"fr\" (1 234,5), \"de\", \"es\", \"it\", \"nl\" and \"pt\" (1.234,5)", "可用的语言：\"en\"（1,234.5）、\"fr\"（1 234,5）、\"de\"、\"es\"、\"it\"、\"nl\" 和 \"pt\"（1.234,5）"),
-        // src/builtins/web.rs
+        // crates/rythme-vm/src/builtins/web.rs
         ("a web address cannot contain spaces, tabs or line breaks: write a space `%20`", "网址不能包含空格、制表符或换行：空格请写成 `%20`"),
         ("this web address does not start with its scheme: write it like `https://example.com/page`", "这个网址不是以协议开头的：请像 `https://example.com/page` 这样写"),
         ("the host `{host_port}` opens a `[` that no `]` closes", "主机 `{host_port}` 打开了一个 `[`，却没有 `]` 把它闭合"),
         ("the host `{host}` cannot contain `{c}`", "主机 `{host}` 不能包含 `{c}`"),
         ("an address `{scheme}:` names a host: write it like `{scheme}://example.com/page`", "`{scheme}:` 地址要写明主机：请像 `{scheme}://example.com/page` 这样写"),
         ("the port `{port}` is not a number from 0 to 65535", "端口 `{port}` 不是 0 到 65535 之间的数"),
-        // src/builtins.rs
+        // crates/rythme-vm/src/builtins.rs
         ("for a text of numbers like \"12 8 15\", make a list of them first: `{f}(map(split(text) int))`", "对于像 \"12 8 15\" 这样由数字组成的文本，请先把它变成列表：`{f}(map(split(text) int))`"),
         ("the list comes first, then the separator: `join([\"a\" \"b\"] \" \")`", "先写列表，再写分隔符：`join([\"a\" \"b\"] \" \")`"),
         ("to look for a text inside another one, use `index_of(text part)`; for a character, `find(chars(text) f)`", "要在一个文本里查找另一个文本，请使用 `index_of(text part)`；要查找字符，请使用 `find(chars(text) f)`"),
@@ -405,7 +405,7 @@ turn your value into a record first, like {{kind: "Circle" radius: r}}"#,
         ("handle the error with `match`, pass it on with `?`, or give a default: `unwrap_or(x default)`", "用 `match` 处理这个错误，用 `?` 把它传递出去，或者给一个默认值：`unwrap_or(x default)`"),
         ("for a dict or a record, use `{cousin}`", "对于字典或记录，请用 `{cousin}`"),
         ("to read every line until the end, use `input_lines()`: it gives `Ok(list of lines)`", "要读取直到结尾的所有行，请用 `input_lines()`：它给出 `Ok(由各行组成的列表)`"),
-        // src/check/needs.rs
+        // crates/rythme-vm/src/check/needs.rs
         ("from how `{name}` uses `{p}`, it must be of type {kinds}", "从 `{name}` 使用 `{p}` 的方式来看，它的类型必须是 {kinds}"),
         ("`{name}` stops with this error, every time", "`{name}` 每次都会因这个错误而停止"),
         ("here", "这里"),
@@ -414,12 +414,12 @@ turn your value into a record first, like {{kind: "Circle" radius: r}}"#,
         ("fails every time", "每次都失败"),
         ("defined here", "在这里定义"),
         ("from how `{name}` uses `{p}`, it needs: `{sig}`", "从 `{name}` 使用 `{p}` 的方式来看，它需要：`{sig}`"),
-        // src/check/indent.rs
+        // crates/rythme-vm/src/check/indent.rs
         ("this line is not in the `else`", "这一行不在 `else` 里"),
         ("runs in every case, after the `if`", "在 `if` 之后，任何情况下都会运行"),
         ("this `if` has no `end`", "这个 `if` 没有 `end`"),
         ("to put it in the `else`, add `end` after the last line of the `if`; otherwise, align it with the `if`", "如果要把它放进 `else`，请在 `if` 的最后一行后面加上 `end`；否则，请让它和 `if` 对齐"),
-        // src/check/lost.rs
+        // crates/rythme-vm/src/check/lost.rs
         ("to read a path that may be missing, write `dig({root} [{path}])`: it gives `Some(value)` or `None`", "要读取可能不存在的路径，请写 `dig({root} [{path}])`：它给出 `Some(值)` 或 `None`"),
         ("`main` is never called", "`main` 从未被调用"),
         (
@@ -490,7 +490,7 @@ To leave it alone on purpose: `_ = ...`"#,
         ("in a text, `{{{n}}}` inserts the value {n}", "在文本中，`{{{n}}}` 会插入值 {n}"),
         ("the regex gets `{n}`", "正则表达式得到的是 `{n}`"),
         ("to repeat {n} times in a regex, write `\\{{{n}\\}}`", "要在正则表达式中重复 {n} 次，请写 `\\{{{n}\\}}`"),
-        // src/check/spaces.rs
+        // crates/rythme-vm/src/check/spaces.rs
         ("`{s} ({arg})` is two values here", "`{s} ({arg})` 在这里是两个值"),
         ("`{s}` is not called", "`{s}` 没有被调用"),
         ("to call `{s}`, write `{s}({arg})`, without a space", "要调用 `{s}`，请写 `{s}({arg})`，不要空格"),
@@ -516,7 +516,7 @@ To leave it alone on purpose: `_ = ...`"#,
         ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "在列表、记录或调用的参数中，`-x`、`[` 或 `(` 前面的空格开始一个新值：`[1 -2]` 是两个数，`[x - 1]` 是一个"),
         // crates/rythme-syntax/src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "要调用 `{f}`，请写 `{f}(...)`，不要空格：在列表或调用的参数中，`(` 前面的空格开始一个新值"),
-        // src/check/assign.rs
+        // crates/rythme-vm/src/check/assign.rs
         ("`{s}` is a function: it keeps its value", "`{s}` 是一个函数：它的值保持不变"),
         ("given another value here", "在这里得到了另一个值"),
         ("defined as a function here", "在这里定义为函数"),
@@ -538,7 +538,7 @@ A loop (`for`, `while`) does change the names of the code it is in."#,
   {s} = f({s})
 而循环（`for`、`while`）确实会改变它所在代码中的名字。"#,
         ),
-        // src/check.rs
+        // crates/rythme-vm/src/check.rs
         ("to change `{s}`, write `{s} {sign} {value}`", "要改变 `{s}`，请写 `{s} {sign} {value}`"),
         ("the `+` comes first here and gives a text: put the calculation between parentheses, `{a} + ({b} - {r})`", "这里先算 `+`，得到的是文本：请把计算放进括号里，`{a} + ({b} - {r})`"),
         ("`{builtin}` wants a function: `fn({param}) = {body}`", "`{builtin}` 需要一个函数：`fn({param}) = {body}`"),
@@ -1010,7 +1010,7 @@ see `rythme help fmt`"#,
         ("✗ {errors} file(s) left as they are because of errors", "✗ {errors} 个文件因为有错误而保持原样"),
         ("file or folder `{shown}` not found", "找不到文件或文件夹 `{shown}`"),
         ("did you mean `{}`?", "你是想写 `{}` 吗？"),
-        // src/help.rs
+        // crates/rythme-vm/src/help.rs
         (
             r#"Rythme {v} — help
 
@@ -1294,7 +1294,7 @@ Functions with this word: {}"#,
         ("to count, `update` also takes the value of a new key, here 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`", "要计数，`update` 还可以接受新键的值，这里是 1：`{dict} = update({dict} {key} 1 fn(n) = n + 1)`"),
         ("`fold` takes the start before the function: `.{new}`", "`fold` 的初始值写在函数前面：`.{new}`"),
         ("write `.fold(0 {f})`: the value to start from (here `0`) comes before the function", "请写 `.fold(0 {f})`：初始值（这里是 `0`）写在函数前面"),
-        // src/interp.rs
+        // crates/rythme-vm/src/interp.rs
         ("record", "record"),
         ("`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r} \"{field}\")` to receive an Option", "`:{field}` 是符号，不是文本：请写 `{r}.{field}` 或 `{r}[\"{field}\"]`，或用 `get({r} \"{field}\")` 得到 Option"),
         ("the dict has the key {shown}, which is not the same key as {key}: write `[{shown}]`", "这个字典有键 {shown}，它和 {key} 不是同一个键：请写 `[{shown}]`"),
@@ -1381,7 +1381,7 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("this dict has no key {}", "这个字典没有键 {}"),
         ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "如果想得到 Option，请使用 `get(dict key)`；或者先用 `contains(dict key)` 检查"),
         ("to add an element to a list: `{name} = push({name} {x})`", "要给列表添加一个元素：`{name} = push({name} {x})`"),
-        // src/kinds.rs
+        // crates/rythme-vm/src/kinds.rs
         ("write the whole comparison again: `{new}`", "请把整个比较再写一遍：`{new}`"),
         ("a Result is `Ok(value)` or `Err(why)`: `unwrap_or({x} {or})` takes the value, or `{or}` after a failure (`match` handles both cases)", "Result 是 `Ok(值)` 或 `Err(原因)`：`unwrap_or({x} {or})` 取出里面的值，失败时则用 `{or}`（`match` 可以处理两种情况）"),
         ("an Option is `Some(value)` or `None`: `unwrap_or({x} {or})` takes the value, or `{or}` if there is none (`match` handles both cases)", "Option 是 `Some(值)` 或 `None`：`unwrap_or({x} {or})` 取出里面的值，没有值时则用 `{or}`（`match` 可以处理两种情况）"),
@@ -2426,7 +2426,7 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
         ("the built-in functions need no import: `rythme help builtins`", "内置函数不需要导入：`rythme help builtins`"),
         ("coming from Python? `rythme help python`", "你用过 Python？请看 `rythme help python`"),
         ("describe your data with `type`: `type Point = Point(x y)`, or write a record: `{{x: 1 y: 2}}`", "请用 `type` 描述你的数据：`type Point = Point(x y)`，或者写一个记录：`{{x: 1 y: 2}}`"),
-        // src/tasks.rs
+        // crates/rythme-vm/src/tasks.rs
         ("`{f}` expects a Task, the result of a call to an `async fn`, not {shown}", "`{f}` 需要一个 Task，即调用 `async fn` 的结果，而不是 {shown}"),
         ("define the function with `async fn`, then `await` what its call gives", "用 `async fn` 定义这个函数，然后对它的调用结果使用 `await`"),
         ("the task stopped without a result", "任务停止了，没有给出结果"),
@@ -2493,7 +2493,7 @@ Watching {} file(s): the tests run again when one changes (Ctrl+C to stop)."#,
 {} 已改变：重新运行测试
 "#,
         ),
-        // src/value.rs
+        // crates/rythme-vm/src/value.rs
         ("constructor", "构造器"),
         // playground/src/lib.rs
         ("✓ no problems found", "✓ 没有发现问题"),
@@ -9545,8 +9545,8 @@ end
 # 你的测试：
 "#,
         ),
-        // ----- CSV and seeded random (src/builtins/csv.rs, src/builtins.rs, src/main.rs, src/help.rs)
-        // src/builtins/csv.rs
+        // ----- CSV and seeded random (crates/rythme-vm/src/builtins/csv.rs, crates/rythme-vm/src/builtins.rs, src/main.rs, crates/rythme-vm/src/help.rs)
+        // crates/rythme-vm/src/builtins/csv.rs
         ("line {line}, column {column}: the quote that starts this field is never closed (a quote inside a field is written twice: \"\")", "第 {line} 行，第 {column} 列：开始这个字段的引号从未闭合（字段里的引号要写两次：\"\"）"),
         ("line {line}, column {column}: a quote in the middle of a field: put the whole field between quotes, and write each quote inside it twice (\"5\"\" screen\")", "第 {line} 行，第 {column} 列：字段中间有一个引号：把整个字段放在引号里，并把其中的每个引号写两次（\"5\"\" screen\"）"),
         ("line {line}, column {column}: after the quote that closes a field comes {sep} or the end of the line, not {c}", "第 {line} 行，第 {column} 列：闭合字段的引号之后应是 {sep} 或行尾，而不是 {c}"),
@@ -9568,12 +9568,12 @@ end
         // src/main.rs
         ("the seed must be a whole number, like `rythme run --seed 42 game.ry`, not `{v}`", "种子必须是整数，例如 `rythme run --seed 42 game.ry`，而不是 `{v}`"),
         ("`--seed` needs a whole number, like `rythme run --seed 42 game.ry`", "`--seed` 需要一个整数，例如 `rythme run --seed 42 game.ry`"),
-        // src/builtins.rs
+        // crates/rythme-vm/src/builtins.rs
         ("Makes the draws of `random` and `shuffle` that follow the same on every run: the same seed (a whole number) gives the same draws, with the same version of Rythme. For tests and classes; `rythme run --seed N file.ry` does the same from the command line.", "让之后 `random` 和 `shuffle` 的抽取结果每次运行都相同：同一个种子（一个整数）在同一版本的 Rythme 中给出相同的抽取结果。用于测试和课堂；`rythme run --seed N file.ry` 在命令行中做同样的事。"),
         ("Reads a CSV table (a spreadsheet saved as text): `Ok(list of rows)`, each row a list of texts, or `Err(message)` saying at which line and column the text is not valid CSV. A field between quotes may hold separators, line breaks and quotes (written twice). The separator is \",\" unless given: \";\" for French spreadsheets, \"\\t\" for tabs. See `rythme help csv`.", "读取一个 CSV 表格（保存为文本的电子表格）：`Ok(行的列表)`，每行是一个文本列表；或者 `Err(消息)`，说明文本在哪一行哪一列不是有效的 CSV。引号中的字段可以包含分隔符、换行和引号（写两次）。不指定时分隔符是 \",\"：法语等语言的电子表格用 \";\"，制表符用 \"\\t\"。见 `rythme help csv`。"),
         ("Reads a CSV table whose first line names the columns: `Ok(list of records)`, one record for each other line, with one field for each column, in their order, holding a text. `Err(message)` when the text is not valid CSV, when a line does not have as many fields as the header, or when two columns have the same name. To get numbers, use `parse_int` or `parse_float` on the fields.", "读取一个第一行为列名的 CSV 表格：`Ok(记录的列表)`，其余每一行一个记录，每列一个字段（按列的顺序），值是文本。当文本不是有效的 CSV、某行的字段数和表头不同、或两列同名时，给出 `Err(消息)`。要得到数字，对字段使用 `parse_int` 或 `parse_float`。"),
         ("Writes rows as a CSV text, each one on its line, ended by a line break. The rows are lists of fields, or records: then a first line names their fields. A field is a text, a number or a Bool, put between quotes only when it needs them (a separator, a quote or a line break inside). The separator is \",\" unless given.", "把多行写成 CSV 文本，每行一行，以换行结尾。行是字段列表，或者是记录：这时第一行写出它们的字段名。字段是文本、数字或 Bool，只在需要时才加引号（里面有分隔符、引号或换行）。不指定时分隔符是 \",\"。"),
-        // src/help.rs
+        // crates/rythme-vm/src/help.rs
         (r#"CSV: THE TABLES OF SPREADSHEETS
 
 A CSV text is a table: one row per line, its fields separated by commas.
@@ -9692,7 +9692,7 @@ rythme test --seed N (see rythme help tests)."#, r#"RANDOM：随机，以及再�
 属性测试（check_all、sample）有自己的种子：rythme test --seed N
 （见 rythme help tests）。"#),
 
-        // ----- the debugger (src/debug/, src/help.rs)
+        // ----- the debugger (src/debug/, crates/rythme-vm/src/help.rs)
         ("this file is not part of the program being debugged", "这个文件不属于正在调试的程序"),
         ("top level", "顶层"),
         (" [tail call, replaced {by}]", " [尾调用，取代了 {by}]"),
@@ -9859,7 +9859,7 @@ print 只计算值：输出、读取、写文件或抽随机数的函数在这�
 F5）：在页边设置断点，查看名字的值，单步跳过、单步进入、单步跳出。其他编辑器
 可以启动 `rythme dap`，它使用 Debug Adapter Protocol。
 函数 `debug(值)` 是另一回事：它输出一个值并把它返回。"#),
-        // src/check/annot.rs, crates/rythme-syntax/src/parser.rs: types written in the code
+        // crates/rythme-vm/src/check/annot.rs, crates/rythme-syntax/src/parser.rs: types written in the code
         ("a whole number is an Int, not a Float: write it with a decimal point (`2.0`), or convert it with `float(...)`", "整数是 Int，不是 Float：写成带小数点的形式（`2.0`），或用 `float(...)` 转换"),
         ("a decimal number is a Float, not an Int: convert it with `int(...)`, `round(...)` or `floor(...)`", "小数是 Float，不是 Int：用 `int(...)`、`round(...)` 或 `floor(...)` 转换"),
         ("change the value, or the type written for it; types written in the code are checked before running, and are never needed (see `rythme help types`)", "修改这个值，或修改为它写的类型；代码中写的类型会在运行前检查，而且从来不是必需的（见 `rythme help types`）"),
@@ -10113,7 +10113,7 @@ Cursor 等：见手册第 7.10 节。"#,
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme 没有命名参数（`name=value`）：按顺序给出值，比如 `round(x 2)`（`rythme help NAME` 会显示顺序）"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "数字相关的函数是内置的：直接写 `sqrt(x)`、`abs(x)`、`floor(x)`、`pi`……不需要 `Math.`"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme 没有生成器：直接构造整个列表（`map`、`filter`、`1..n`），或者传入一个要调用的函数"),
-        // src/builtins/ml.rs: vectors, matrices, statistics, chance
+        // crates/rythme-vm/src/builtins/ml.rs: vectors, matrices, statistics, chance
         (
             "`{f}` expects a list of numbers as argument {pos}, but its element {k} is {got}",
             "`{f}` 的第 {pos} 个参数应为数字列表，但其元素 {k} 是 {got}",
@@ -10276,7 +10276,7 @@ Cursor 等：见手册第 7.10 节。"#,
             "Shuffles a list, then cuts it in two: a record `{train test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest. To learn on some examples and check on others. Follows `random_seed`.",
             "打乱列表，然后切成两部分：记录 `{train test}`，其中 `train` 含有这一比例的元素（0.8：80%），`test` 含其余元素。用一部分样本学习，用另一部分检验。遵循 `random_seed`。",
         ),
-        // src/builtins/grad.rs: slopes
+        // crates/rythme-vm/src/builtins/grad.rs: slopes
         (
             "the function given to `{f}` must return a number, but it returned {got}",
             "传给 `{f}` 的函数必须返回数字，但它返回了 {got}",
@@ -10289,7 +10289,7 @@ Cursor 等：见手册第 7.10 节。"#,
             "The gradient of f at the point xs: the list of the slopes of f along each number of xs (see `derivative`). f takes a list of numbers and gives one number. Going against it lowers f: the heart of gradient descent.",
             "f 在点 xs 处的梯度：f 沿 xs 中每个数方向的斜率列表（见 `derivative`）。f 接受一个数字列表并返回一个数。沿其反方向前进会使 f 减小：这就是梯度下降的核心。",
         ),
-        // src/builtins/plot.rs: charts as text
+        // crates/rythme-vm/src/builtins/plot.rs: charts as text
         ("`{f}` has nothing to draw: the list is empty, or holds no finite number", "`{f}` 没有可画的内容：列表为空，或不含任何有限的数"),
         ("`histogram` draws at most 100 bars, not {bins}", "`histogram` 最多画 100 个条，而不是 {bins} 个"),
         (
@@ -10300,7 +10300,7 @@ Cursor 等：见手册第 7.10 节。"#,
             "Counts how many numbers fall in each of `bars` intervals of the same width (10 if not given) and draws them as horizontal bars of text, with the interval and the count of each. Gives a text: `print(histogram(heights))`.",
             "统计落入 `bars` 个等宽区间（默认 10 个）中每个区间的数的个数，并画成水平的文本条形，标出每个区间及其计数。返回文本：`print(histogram(heights))`。",
         ),
-        // src/builtins/http.rs: HTTP requests
+        // crates/rythme-vm/src/builtins/http.rs: HTTP requests
         ("`{f}`: the names and the values of the headers are texts, not {got}", "`{f}`：请求头的名称和值都是文本，而不是 {got}"),
         (
             r#"for example: {{"content-type": "application/json" "x-api-key": key}}"#,
@@ -10924,7 +10924,7 @@ test "最佳走法"
 end
 "#,
         ),
-        // src/help.rs: rythme help ml
+        // crates/rythme-vm/src/help.rs: rythme help ml
         (
             r#"MACHINE LEARNING AND AI
 
@@ -11011,7 +11011,7 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
 knn、naive_bayes、markov、tictactoe、pathfinding 和 genetic；练习 31 到 36
 （rythme exercise list）。"#,
         ),
-        // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, crates/rythme-syntax/src/parser.rs
+        // Types with parameters: crates/rythme-vm/src/check/annot.rs, crates/rythme-vm/src/help.rs, src/lsp/features.rs, crates/rythme-syntax/src/parser.rs
         ("the type variable `{name}` appears twice in `{ty}`", "类型变量 `{name}` 在 `{ty}` 中出现了两次"),
         ("give each one its own letter: `type Pair(a b)`", "给每个类型变量一个自己的字母：`type Pair(a b)`"),
         ("`{name}` cannot be a type variable: a type variable is one lowercase letter", "`{name}` 不能作为类型变量：类型变量是一个小写字母"),
@@ -11039,7 +11039,7 @@ knn、naive_bayes、markov、tictactoe、pathfinding 和 genetic；练习 31 到
         ("a type variable, like `a`", "一个类型变量，比如 `a`"),
         ("a type without parameters is written without parentheses: `type {name} = ...`", "没有参数的类型写的时候不带括号：`type {name} = ...`"),
         ("the parameters of a type are type variables, one lowercase letter each: `type Box(a) = Box(value: a)`", "类型的参数是类型变量，每个都是一个小写字母：`type Box(a) = Box(value: a)`"),
-        // src/help/more.rs, src/help/notes.rs: blocks at the end of the help topics
+        // crates/rythme-vm/src/help/more.rs, crates/rythme-vm/src/help/notes.rs: blocks at the end of the help topics
         (
             r#"A function keeps nothing from one call to the next, and cannot change the
 names around it (an `if` or a loop can): the caller keeps the new value
@@ -11171,7 +11171,7 @@ Simpler: for x in xs do print(x)"#,
             r#"小数用点号书写。如果也要接受逗号（"45,50"）：
   float(replace(t "," "."))"#,
         ),
-        // src/index.rs, src/packages.rs, src/project.rs, src/manifest.rs, src/help.rs: the package index
+        // src/index.rs, src/packages.rs, src/project.rs, src/manifest.rs, crates/rythme-vm/src/help.rs: the package index
         ("the address is empty", "地址是空的"),
         ("`{a}` is not an address that Rythme accepts: no spaces, and no `-` at the start", "`{a}` 不是 Rythme 接受的地址：不能有空格，开头也不能是 `-`"),
         ("Rythme downloads packages only with `https://`, `ssh://` or from this computer (`file://`), not with `{other}`", "Rythme 只通过 `https://`、`ssh://` 或从这台电脑（`file://`）下载包，不用 `{other}`"),
@@ -12338,7 +12338,7 @@ read_key 给出 Err。NO_COLOR 关闭颜色；CLICOLOR_FORCE=1 在文件中保�
         ("Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`. A key is a text for a character (\"a\", \"A\", \" \", \"é\") and a symbol for the others: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 to :f12, :ctrl_a to :ctrl_z. `Err(message)` when the program does not run in a terminal. Ctrl-C still stops the program.", "等待键盘上的一个按键并立即给出，不用按回车，也不显示它：`Ok(key)`。字符按键是文本（\"a\"、\"A\"、\" \"、\"é\"），其他按键是符号：:up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down，:f1 到 :f12，:ctrl_a 到 :ctrl_z。程序不在终端中运行时为 `Err(message)`。Ctrl-C 仍然会停止程序。"),
         ("Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time. For a game that goes on between the keys.", "和 `read_key` 一样，但最多等待 `ms` 毫秒：`Ok(Some(key))`，或者在时间内没有按键时为 `Ok(None)`。用于在按键之间继续运行的游戏。"),
         ("Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.", "从终端的左上角开始，一次画出整个屏幕：列表的每个元素占一行（按 `print` 的方式显示），每行的其余部分和屏幕的其余部分都被清除。游戏用它画出每一帧，不会闪烁。输出不是终端时，输出这些行。"),
-        // src/window/, src/builtins/window.rs, src/help/window.rs: windows, drawings, games and applications
+        // crates/rythme-vm/src/window/, crates/rythme-vm/src/builtins/window.rs, crates/rythme-vm/src/help/window.rs: windows, drawings, games and applications
         ("`{f}`: {} is not a color", "`{f}`：{} 不是颜色"),
         ("a color is a name (`:red`, `:light_blue`...), a text `\"#ff8800\"`, or a record `{{r: 255 g: 136 b: 0}}` (with `a` for the opacity, from 0 to 255)", "颜色是一个名字（`:red`、`:light_blue`……）、一个文本 `\"#ff8800\"`，或一个记录 `{{r: 255 g: 136 b: 0}}`（用 `a` 表示不透明度，从 0 到 255）"),
         ("the names of colors: {}", "颜色的名字：{}"),
@@ -12693,7 +12693,7 @@ JSON 输出（--format json）：版本 {json}
             r#"in Rythme, write `{new}`"#,
             r#"在 Rythme 中写成 `{new}`"#,
         ),
-        // src/check/annot.rs
+        // crates/rythme-vm/src/check/annot.rs
         ("a number is an `Int` (whole) or a `Float` (with decimals); for both, write no type", "数字是 `Int`（整数）或 `Float`（带小数）；两种都要时，不写类型"),
         // break, continue, default values, parts of values
         ("{} cannot be a key of a dict", "{} 不能作为字典的键"),

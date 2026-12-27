@@ -9,7 +9,7 @@
 //! then removes them: with a plain vector, every call wrote all of these
 //! registers again (and freed them one by one).
 
-pub(crate) use crate::value::is_plain;
+pub use crate::value::is_plain;
 use crate::value::Value;
 
 /// A stack of values (see the module). Every value of `vals` above `len`

@@ -43,7 +43,7 @@ see `rythme help`"#,
         // crates/rythme-syntax/src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "この整数は大きすぎる（{MAX_DIGITS} 桁を超える）"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "自分自身を呼ぶ関数の中で、際限なく大きくなっていないか？ 近似値でよければ小数（Float）を使う。例：`2.0 ** 1000`"),
-        // src/builtins/date.rs
+        // crates/rythme-vm/src/builtins/date.rs
         ("the year must go from 1 to 9999, not {year}", "年は 1 から 9999 までで、{year} は範囲外"),
         ("the month must go from 1 to 12, not {month}", "月は 1 から 12 までで、{month} は範囲外"),
         ("the day must go from 1 to {len} in {name} {year}, not {day}", "{year}年{name}の日は 1 から {len} までで、{day} は範囲外"),
@@ -65,16 +65,16 @@ see `rythme help`"#,
         ("`{f}` gives a date outside of the years 1 to 9999", "`{f}` の結果が 1〜9999 年の範囲外の日付になる"),
         ("the month must go from 1 to 12, not {m}", "月は 1 から 12 までで、{m} は範囲外"),
         ("the clock of the system gives a date outside of the years 1 to 9999", "システムの時計が 1〜9999 年の範囲外の日付を返している"),
-        // src/builtins/dicts.rs
+        // crates/rythme-vm/src/builtins/dicts.rs
         ("`{f}`: {} cannot be a key of a dict, nor an element of a set", "`{f}`：{} は辞書のキーにも集合の要素にもできない"),
         ("it holds {}", "{} を含んでいる"),
         ("keys and elements must be values that can be compared: anything but functions and `nan`", "キーと要素は比較できる値でなければならない：関数と `nan` 以外なら何でもよい"),
         ("`{f}` needs a list of [key value] pairs, but it contains {}", "`{f}` には [キー 値] のペアのリストが必要だが、{} が含まれている"),
         ("each pair is a list of two elements, like `dict([[\"Ada\" 36] [\"Alan\" 41]])`", "各ペアは 2 つの要素のリスト。例：`dict([[\"Ada\" 36] [\"Alan\" 41]])`"),
-        // src/builtins/numbers.rs
+        // crates/rythme-vm/src/builtins/numbers.rs
         ("`acosh` needs a number of 1 or more, not {x}", "`acosh` には 1 以上の数が必要（{x} は不可）"),
         ("`atanh` needs a number between -1 and 1 (both excluded), not {x}", "`atanh` には -1 と 1 の間（両端を除く）の数が必要（{x} は不可）"),
-        // src/builtins/property.rs
+        // crates/rythme-vm/src/builtins/property.rs
         ("this is not a generator: {}", "これはジェネレーターではない：{}"),
         ("not a generator", "ジェネレーターではない"),
         ("make one with `ints()`, `floats()`, `texts()`, `bools()`, `lists_of(g)`, `one_of(list)` or `records_of({{x: g}})`", "`ints()`、`floats()`、`texts()`、`bools()`、`lists_of(g)`、`one_of(list)`、`records_of({{x: g}})` で作る"),
@@ -97,7 +97,7 @@ see `rythme help`"#,
         ("found on try {case} of {cases}, then simplified from {} in {steps} step(s)", "{cases} 回中 {case} 回目の試行で見つかり、{} から {steps} ステップで単純化された"),
         ("seed {seed}: every run tries the same values; `rythme test --seed N` tries others", "シード {seed}：毎回同じ値を試す。`rythme test --seed N` で別の値を試せる"),
         ("the function must hold for every value of the generator: fix the function, or give the generator a smaller range, like `ints(1 100)`", "関数はジェネレーターのすべての値で成り立たなければならない：関数を直すか、`ints(1 100)` のようにジェネレーターの範囲を狭める"),
-        // src/builtins/regex.rs
+        // crates/rythme-vm/src/builtins/regex.rs
         ("for the sign `{c}` itself, write `[{c}]` (in a Rythme text: \"[\\{c}]\")", "記号 `{c}` そのものには `[{c}]` と書く（Rythme のテキストでは \"[\\{c}]\"）"),
         ("for the sign `{c}` itself, write `[{c}]`", "記号 `{c}` そのものには `[{c}]` と書く"),
         ("`{q}` has nothing to repeat", "`{q}` の前に繰り返すものがない"),
@@ -179,7 +179,7 @@ their opposites \D, \W, \S, \B, \n, \t, and `\` before a sign for the sign itsel
         ("here in the regex:", "正規表現のここ："),
         ("`named_captures` needs a regex with named groups", "`named_captures` には名前付きグループのある正規表現が必要"),
         ("name a group like this: `(?<year>[0-9]+)`; for groups without names, use `captures`", "グループには `(?<year>[0-9]+)` のように名前を付ける。名前のないグループには `captures` を使う"),
-        // src/builtins/system.rs
+        // crates/rythme-vm/src/builtins/system.rs
         ("`{f}` is not available in the browser: a program here has no input to read. Run it on your computer: rythme file.ry < lines.txt", "`{f}` はブラウザーでは使えない：ここではプログラムに読み込む入力がない。自分のコンピューターで実行する：rythme file.ry < lines.txt"),
         ("`{f}` is not available in the browser: a program here has no files or folders. Run it on your computer: rythme file.ry", "`{f}` はブラウザーでは使えない：ここではプログラムにファイルもフォルダーもない。自分のコンピューターで実行する：rythme file.ry"),
         ("the path is empty: write \".\" for the current folder", "パスが空：現在のフォルダーには \".\" と書く"),
@@ -202,18 +202,18 @@ their opposites \D, \W, \S, \B, \n, \t, and `\` before a sign for the sign itsel
         ("`options` needs a list of texts, like the one of `args()`, but it contains {}", "`options` には `args()` が返すようなテキストのリストが必要だが、{} が含まれている"),
         ("`sleep` needs a number of seconds of 0 or more, not {secs}", "`sleep` には 0 以上の秒数が必要（{secs} は不可）"),
         ("`sleep({secs})` would wait too long", "`sleep({secs})` では待ち時間が長すぎる"),
-        // src/builtins/text_tools.rs
+        // crates/rythme-vm/src/builtins/text_tools.rs
         ("`{f}` writes at most 100 decimals, not {d}", "`{f}` が書ける小数は最大 100 桁（{d} は不可）"),
         ("`{f}` does not know the language \"{l}\"", "`{f}` は言語 \"{l}\" を知らない"),
         ("the languages: \"en\" (1,234.5), \"fr\" (1 234,5), \"de\", \"es\", \"it\", \"nl\" and \"pt\" (1.234,5)", "使える言語：\"en\"（1,234.5）、\"fr\"（1 234,5）、\"de\"、\"es\"、\"it\"、\"nl\"、\"pt\"（1.234,5）"),
-        // src/builtins/web.rs
+        // crates/rythme-vm/src/builtins/web.rs
         ("a web address cannot contain spaces, tabs or line breaks: write a space `%20`", "Web アドレスには空白、タブ、改行を入れられない：空白は `%20` と書く"),
         ("this web address does not start with its scheme: write it like `https://example.com/page`", "この Web アドレスはスキームで始まっていない：`https://example.com/page` のように書く"),
         ("the host `{host_port}` opens a `[` that no `]` closes", "ホスト `{host_port}` で開いた `[` を閉じる `]` がない"),
         ("the host `{host}` cannot contain `{c}`", "ホスト `{host}` には `{c}` を入れられない"),
         ("an address `{scheme}:` names a host: write it like `{scheme}://example.com/page`", "`{scheme}:` のアドレスにはホストが必要：`{scheme}://example.com/page` のように書く"),
         ("the port `{port}` is not a number from 0 to 65535", "ポート `{port}` が 0 から 65535 までの数ではない"),
-        // src/builtins.rs
+        // crates/rythme-vm/src/builtins.rs
         ("for a text of numbers like \"12 8 15\", make a list of them first: `{f}(map(split(text) int))`", "\"12 8 15\" のような数値のテキストは、先にリストにする：`{f}(map(split(text) int))`"),
         ("the list comes first, then the separator: `join([\"a\" \"b\"] \" \")`", "リストが先で、区切りはその後：`join([\"a\" \"b\"] \" \")`"),
         ("to look for a text inside another one, use `index_of(text part)`; for a character, `find(chars(text) f)`", "テキストの中で別のテキストを探すには `index_of(text part)` を使う；文字なら `find(chars(text) f)`"),
@@ -405,7 +405,7 @@ turn your value into a record first, like {{kind: "Circle" radius: r}}"#,
         ("handle the error with `match`, pass it on with `?`, or give a default: `unwrap_or(x default)`", "エラーを `match` で扱うか、`?` で呼び出し元に渡すか、デフォルト値を与える：`unwrap_or(x default)`"),
         ("for a dict or a record, use `{cousin}`", "辞書やレコードには `{cousin}` を使う"),
         ("to read every line until the end, use `input_lines()`: it gives `Ok(list of lines)`", "終わりまですべての行を読むには `input_lines()` を使う。結果は `Ok(行のリスト)`"),
-        // src/check/needs.rs
+        // crates/rythme-vm/src/check/needs.rs
         ("from how `{name}` uses `{p}`, it must be of type {kinds}", "`{name}` での `{p}` の使い方から、型は {kinds} でなければならない"),
         ("`{name}` stops with this error, every time", "`{name}` は毎回このエラーで停止する"),
         ("here", "ここ"),
@@ -414,7 +414,7 @@ turn your value into a record first, like {{kind: "Circle" radius: r}}"#,
         ("fails every time", "毎回失敗する"),
         ("defined here", "ここで定義"),
         ("from how `{name}` uses `{p}`, it needs: `{sig}`", "`{name}` での `{p}` の使い方から、次が必要：`{sig}`"),
-        // src/check/spaces.rs
+        // crates/rythme-vm/src/check/spaces.rs
         ("`{s} ({arg})` is two values here", "`{s} ({arg})` はここでは 2 つの値です"),
         ("`{s}` is not called", "`{s}` は呼び出されていない"),
         ("to call `{s}`, write `{s}({arg})`, without a space", "`{s}` を呼び出すには、スペースなしで `{s}({arg})` と書きます"),
@@ -438,15 +438,15 @@ turn your value into a record first, like {{kind: "Circle" radius: r}}"#,
         ("write the call without a space: `{name}(...)`", "呼び出しはスペースなしで書きます：`{name}(...)`"),
         ("`{shown}` gives two arguments: a space before `-`, `[` or `(` starts a new value; for one, write `{one}`", "`{shown}` は 2 つの引数になります：`-`、`[`、`(` の前のスペースは新しい値を始めます。1 つにするなら `{one}` と書きます"),
         ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "リスト、レコード、呼び出しの引数の中では、`-x`、`[`、`(` の前のスペースが新しい値を始めます：`[1 -2]` は 2 つの数、`[x - 1]` は 1 つです"),
-        // src/check/annot.rs
+        // crates/rythme-vm/src/check/annot.rs
         ("a number is an `Int` (whole) or a `Float` (with decimals); for both, write no type", "数値は `Int`（整数）か `Float`（小数）；両方を受け取るなら型を書かない"),
         ("`type {name} = {only}` does not give another name to `{only}`: it makes a new value, called `{only}`. Write `{only}` instead of `{name}`", "`type {name} = {only}` は `{only}` に別の名前を付けるのではなく、`{only}` という新しい値を作る。`{name}` の代わりに `{only}` と書く"),
-        // src/check/indent.rs
+        // crates/rythme-vm/src/check/indent.rs
         ("this line is not in the `else`", "この行は `else` の中に入っていない"),
         ("runs in every case, after the `if`", "`if` の後で、どの場合にも実行される"),
         ("this `if` has no `end`", "この `if` に `end` がない"),
         ("to put it in the `else`, add `end` after the last line of the `if`; otherwise, align it with the `if`", "`else` の中に入れるには、`if` の最後の行の後に `end` を加える。そうでなければ、`if` と先頭をそろえる"),
-        // src/check/lost.rs
+        // crates/rythme-vm/src/check/lost.rs
         ("to read a path that may be missing, write `dig({root} [{path}])`: it gives `Some(value)` or `None`", "途中がないかもしれないときは `dig({root} [{path}])` と書く：結果は `Some(値)` か `None`"),
         ("`main` is never called", "`main` が一度も呼び出されていない"),
         (
@@ -519,7 +519,7 @@ To leave it alone on purpose: `_ = ...`"#,
         ("to repeat {n} times in a regex, write `\\{{{n}\\}}`", "正規表現で {n} 回の繰り返しを表すには `\\{{{n}\\}}` と書く"),
         // crates/rythme-syntax/src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "`{f}` を呼び出すには、スペースなしで `{f}(...)` と書きます：リストや呼び出しの引数の中では、`(` の前のスペースが新しい値を始めます"),
-        // src/check/assign.rs
+        // crates/rythme-vm/src/check/assign.rs
         ("`{s}` is a function: it keeps its value", "`{s}` は関数：その値は変わらない"),
         ("given another value here", "ここで別の値が与えられている"),
         ("defined as a function here", "ここで関数として定義"),
@@ -541,7 +541,7 @@ A loop (`for`, `while`) does change the names of the code it is in."#,
   {s} = f({s})
 ループ（`for`、`while`）は、それが書かれているコードの名前を変更できる。"#,
         ),
-        // src/check.rs
+        // crates/rythme-vm/src/check.rs
         ("to change `{s}`, write `{s} {sign} {value}`", "`{s}` を変更するには `{s} {sign} {value}` と書く"),
         ("the `+` comes first here and gives a text: put the calculation between parentheses, `{a} + ({b} - {r})`", "ここでは `+` が先に計算されてテキストになる：計算をかっこで囲む：`{a} + ({b} - {r})`"),
         ("`{builtin}` wants a function: `fn({param}) = {body}`", "`{builtin}` には関数が必要：`fn({param}) = {body}`"),
@@ -1017,7 +1017,7 @@ see `rythme help fmt`"#,
         ("✗ {errors} file(s) left as they are because of errors", "✗ エラーのため {errors} 個のファイルをそのままにした"),
         ("file or folder `{shown}` not found", "ファイルまたはフォルダー `{shown}` が見つからない"),
         ("did you mean `{}`?", "もしかして `{}`？"),
-        // src/help.rs
+        // crates/rythme-vm/src/help.rs
         (
             r#"Rythme {v} — help
 
@@ -1301,7 +1301,7 @@ Functions with this word: {}"#,
         ("to count, `update` also takes the value of a new key, here 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`", "数えるときは、`update` に新しいキーの値も渡せる（ここでは 1）：`{dict} = update({dict} {key} 1 fn(n) = n + 1)`"),
         ("`fold` takes the start before the function: `.{new}`", "`fold` では、最初の値を関数の前に書く：`.{new}`"),
         ("write `.fold(0 {f})`: the value to start from (here `0`) comes before the function", "`.fold(0 {f})` と書く：最初の値（ここでは `0`）は関数の前に来る"),
-        // src/interp.rs
+        // crates/rythme-vm/src/interp.rs
         ("record", "レコード"),
         ("`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r} \"{field}\")` to receive an Option", "`:{field}` はテキストではなくシンボル：`{r}.{field}` か `{r}[\"{field}\"]` と書くか、Option を受け取るなら `get({r} \"{field}\")` を使う"),
         ("the dict has the key {shown}, which is not the same key as {key}: write `[{shown}]`", "辞書のキーは {shown} で、{key} とは別のキー：`[{shown}]` と書く"),
@@ -1388,7 +1388,7 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("this dict has no key {}", "この辞書にキー {} はない"),
         ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "代わりに Option を受け取るには `get(dict key)` を、先に確かめるには `contains(dict key)` を使う"),
         ("to add an element to a list: `{name} = push({name} {x})`", "リストに要素を 1 つ加えるには：`{name} = push({name} {x})`"),
-        // src/kinds.rs
+        // crates/rythme-vm/src/kinds.rs
         ("write the whole comparison again: `{new}`", "比較をもう一度全部書く：`{new}`"),
         ("a Result is `Ok(value)` or `Err(why)`: `unwrap_or({x} {or})` takes the value, or `{or}` after a failure (`match` handles both cases)", "Result は `Ok(値)` か `Err(理由)`：`unwrap_or({x} {or})` は値を取り出し、失敗なら `{or}` にする（`match` なら両方の場合を扱える）"),
         ("an Option is `Some(value)` or `None`: `unwrap_or({x} {or})` takes the value, or `{or}` if there is none (`match` handles both cases)", "Option は `Some(値)` か `None`：`unwrap_or({x} {or})` は値を取り出し、値がなければ `{or}` にする（`match` なら両方の場合を扱える）"),
@@ -2451,7 +2451,7 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
         ("the built-in functions need no import: `rythme help builtins`", "組み込み関数に import は要らない：`rythme help builtins`"),
         ("coming from Python? `rythme help python`", "Python から来た人は：`rythme help python`"),
         ("describe your data with `type`: `type Point = Point(x y)`, or write a record: `{{x: 1 y: 2}}`", "データは `type` で表す：`type Point = Point(x y)`。またはレコードを書く：`{{x: 1 y: 2}}`"),
-        // src/tasks.rs
+        // crates/rythme-vm/src/tasks.rs
         ("`{f}` expects a Task, the result of a call to an `async fn`, not {shown}", "`{f}` には Task（`async fn` を呼び出した結果）が必要で、{shown} ではない"),
         ("define the function with `async fn`, then `await` what its call gives", "関数を `async fn` で定義し、その呼び出しが返すものに `await` を使う"),
         ("the task stopped without a result", "タスクが結果を返さずに停止した"),
@@ -2518,7 +2518,7 @@ Watching {} file(s): the tests run again when one changes (Ctrl+C to stop)."#,
 {} が変更されました：テストをもう一度実行します
 "#,
         ),
-        // src/value.rs
+        // crates/rythme-vm/src/value.rs
         ("constructor", "コンストラクター"),
         // playground/src/lib.rs
         ("✓ no problems found", "✓ 問題なし"),
@@ -9490,8 +9490,8 @@ end
 # 自分のテスト：
 "#,
         ),
-        // ----- CSV and seeded random (src/builtins/csv.rs, src/builtins.rs, src/main.rs, src/help.rs)
-        // src/builtins/csv.rs
+        // ----- CSV and seeded random (crates/rythme-vm/src/builtins/csv.rs, crates/rythme-vm/src/builtins.rs, src/main.rs, crates/rythme-vm/src/help.rs)
+        // crates/rythme-vm/src/builtins/csv.rs
         ("line {line}, column {column}: the quote that starts this field is never closed (a quote inside a field is written twice: \"\")", "{line} 行 {column} 列：このフィールドを始める引用符が閉じられていない（フィールド中の引用符は 2 回書く：\"\"）"),
         ("line {line}, column {column}: a quote in the middle of a field: put the whole field between quotes, and write each quote inside it twice (\"5\"\" screen\")", "{line} 行 {column} 列：フィールドの途中に引用符がある：フィールド全体を引用符で囲み、中の引用符はそれぞれ 2 回書く（\"5\"\" screen\"）"),
         ("line {line}, column {column}: after the quote that closes a field comes {sep} or the end of the line, not {c}", "{line} 行 {column} 列：フィールドを閉じる引用符の後には {sep} か行の終わりが来る（{c} ではなく）"),
@@ -9513,12 +9513,12 @@ end
         // src/main.rs
         ("the seed must be a whole number, like `rythme run --seed 42 game.ry`, not `{v}`", "シードは整数でなければならないが、`{v}` だった（例：`rythme run --seed 42 game.ry`）"),
         ("`--seed` needs a whole number, like `rythme run --seed 42 game.ry`", "`--seed` には整数が必要（例：`rythme run --seed 42 game.ry`）"),
-        // src/builtins.rs
+        // crates/rythme-vm/src/builtins.rs
         ("Makes the draws of `random` and `shuffle` that follow the same on every run: the same seed (a whole number) gives the same draws, with the same version of Rythme. For tests and classes; `rythme run --seed N file.ry` does the same from the command line.", "この後の `random` と `shuffle` の結果を、毎回の実行で同じにします：同じシード（整数）からは、同じバージョンの Rythme なら同じ結果が出ます。テストや授業向けです。`rythme run --seed N file.ry` はコマンドラインから同じことをします。"),
         ("Reads a CSV table (a spreadsheet saved as text): `Ok(list of rows)`, each row a list of texts, or `Err(message)` saying at which line and column the text is not valid CSV. A field between quotes may hold separators, line breaks and quotes (written twice). The separator is \",\" unless given: \";\" for French spreadsheets, \"\\t\" for tabs. See `rythme help csv`.", "CSV の表（テキストとして保存した表計算ファイル）を読みます：`Ok(行のリスト)`（各行はテキストのリスト）、または CSV として正しくない行と列を示す `Err(message)`。引用符で囲んだフィールドには区切り文字、改行、引用符（2 回書く）を入れられます。区切り文字は指定しなければ \",\" です：フランスの表計算ソフトなら \";\"、タブなら \"\\t\"。`rythme help csv` を参照してください。"),
         ("Reads a CSV table whose first line names the columns: `Ok(list of records)`, one record for each other line, with one field for each column, in their order, holding a text. `Err(message)` when the text is not valid CSV, when a line does not have as many fields as the header, or when two columns have the same name. To get numbers, use `parse_int` or `parse_float` on the fields.", "1 行目が列の名前になっている CSV の表を読みます：`Ok(レコードのリスト)`。残りの各行が 1 つのレコードになり、列ごとに順番どおり 1 つのフィールドがあって、テキストを持ちます。テキストが CSV として正しくないとき、行のフィールドの数が見出しと違うとき、2 つの列が同じ名前のときは `Err(message)`。数が欲しければ、フィールドに `parse_int` や `parse_float` を使います。"),
         ("Writes rows as a CSV text, each one on its line, ended by a line break. The rows are lists of fields, or records: then a first line names their fields. A field is a text, a number or a Bool, put between quotes only when it needs them (a separator, a quote or a line break inside). The separator is \",\" unless given.", "行を CSV テキストとして書きます。各行は 1 行に書き、改行で終えます。行はフィールドのリストか、レコードです（レコードなら、1 行目にフィールドの名前を書く）。フィールドはテキスト、数、Bool のどれかで、必要なとき（中に区切り文字、引用符、改行があるとき）だけ引用符で囲みます。区切り文字は指定しなければ \",\" です。"),
-        // src/help.rs
+        // crates/rythme-vm/src/help.rs
         (
             r#"CSV: THE TABLES OF SPREADSHEETS
 
@@ -9647,7 +9647,7 @@ rythme test --seed N (see rythme help tests)."#,
 プロパティテスト（check_all、sample）には専用のシードがあります：
 rythme test --seed N（rythme help tests を参照）。"#,
         ),
-        // ----- the debugger (src/debug/, src/help.rs)
+        // ----- the debugger (src/debug/, crates/rythme-vm/src/help.rs)
         ("this file is not part of the program being debugged", "このファイルはデバッグ中のプログラムの一部ではない"),
         ("top level", "最上位"),
         (" [tail call, replaced {by}]", " [末尾呼び出し、{by} を置き換えた]"),
@@ -9823,7 +9823,7 @@ VS Code では：Rythme 拡張機能がデバッガーを追加します（実�
 Protocol を話す `rythme dap` を起動できます。
 関数 `debug(value)` は別物です：値を表示し、それを返します。"#,
         ),
-        // src/check/annot.rs, crates/rythme-syntax/src/parser.rs: types written in the code
+        // crates/rythme-vm/src/check/annot.rs, crates/rythme-syntax/src/parser.rs: types written in the code
         ("a whole number is an Int, not a Float: write it with a decimal point (`2.0`), or convert it with `float(...)`", "整数は Float ではなく Int：小数点を付けて書く（`2.0`）か、`float(...)` で変換する"),
         ("a decimal number is a Float, not an Int: convert it with `int(...)`, `round(...)` or `floor(...)`", "小数は Int ではなく Float：`int(...)`、`round(...)`、`floor(...)` のどれかで変換する"),
         ("change the value, or the type written for it; types written in the code are checked before running, and are never needed (see `rythme help types`)", "値か、それに書いた型を変える。コードに書く型は実行前にチェックされ、決して必須ではない（`rythme help types` を参照）"),
@@ -10078,7 +10078,7 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("Rythme has no named arguments (`name=value`): give the values in order, like `round(x 2)` (`rythme help NAME` shows the order)", "Rythme に名前付き引数（`name=value`）はない：`round(x 2)` のように値を順に渡す（順番は `rythme help NAME` で確認できる）"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "数の関数は組み込み：`Math.` を付けずに `sqrt(x)`、`abs(x)`、`floor(x)`、`pi` などと書く"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme にこの種のジェネレーターはない：リスト全体を作る（`map`、`filter`、`1..n`）か、呼び出す関数を渡す"),
-        // src/builtins/ml.rs: vectors, matrices, statistics, chance
+        // crates/rythme-vm/src/builtins/ml.rs: vectors, matrices, statistics, chance
         ("`{f}` expects a list of numbers as argument {pos}, but its element {k} is {got}", "`{f}` の第 {pos} 引数には数のリストが必要だが、その要素 {k} は {got}"),
         ("a text is not a number: `parse_float(text)` reads one", "テキストは数ではない：`parse_float(text)` で数を読む"),
         ("`{f}` expects a matrix (a list of rows, each a list of numbers) as argument {pos}, but its row {r} is {got}", "`{f}` の第 {pos} 引数には行列（各行が数のリストである行のリスト）が必要だが、その行 {r} は {got}"),
@@ -10136,16 +10136,16 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("A random decimal number drawn from the normal distribution (the bell curve) of this mean and standard deviation. Follows `random_seed`.", "この平均と標準偏差の正規分布（釣り鐘型の曲線）から引いたランダムな小数。`random_seed` に従います。"),
         ("An element of the list chosen at random, each one with a chance in proportion to its weight (numbers of 0 or more, one per element). Follows `random_seed`.", "重み（0 以上の数で要素ごとに 1 つ）に比例した確率でランダムに選んだリストの要素。`random_seed` に従います。"),
         ("Shuffles a list, then cuts it in two: a record `{train test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest. To learn on some examples and check on others. Follows `random_seed`.", "リストをシャッフルしてから 2 つに切ります：レコード `{train test}` で、`train` は要素のこの割合（0.8 なら 80 パーセント）を、`test` は残りを持ちます。一部の例で学習し、別の例で確かめるためのものです。`random_seed` に従います。"),
-        // src/builtins/grad.rs: slopes
+        // crates/rythme-vm/src/builtins/grad.rs: slopes
         ("the function given to `{f}` must return a number, but it returned {got}", "`{f}` に渡す関数は数を返さなければならないが、{got} を返した"),
         ("The slope of the function f at x (its derivative), computed from f(x + h) and f(x - h) for a tiny h: precise to about 9 significant digits for a smooth function. f takes one number and gives one.", "x における関数 f の傾き（導関数）。ごく小さい h について f(x + h) と f(x - h) から計算します：なめらかな関数なら有効数字約 9 桁の精度です。f は数を 1 つ取り、数を 1 つ返します。"),
         ("The gradient of f at the point xs: the list of the slopes of f along each number of xs (see `derivative`). f takes a list of numbers and gives one number. Going against it lowers f: the heart of gradient descent.", "点 xs における f の勾配：xs の各数の方向の f の傾きのリスト（`derivative` を参照）。f は数のリストを取り、数を 1 つ返します。勾配と逆に進むと f が小さくなります：勾配降下法の中心です。"),
-        // src/builtins/plot.rs: charts as text
+        // crates/rythme-vm/src/builtins/plot.rs: charts as text
         ("`{f}` has nothing to draw: the list is empty, or holds no finite number", "`{f}` に描くものがない：リストが空か、有限の数が含まれていない"),
         ("`histogram` draws at most 100 bars, not {bins}", "`histogram` が描く棒は最大 100 本（{bins} は不可）"),
         ("Draws the points (x, y) as a chart in text, 50 columns wide and 11 lines high, with the smallest and largest values on the axes; with one list, draws its numbers at the positions 0, 1, 2... Gives a text: `print(plot(losses))`.", "点 (x, y) を、幅 50 列、高さ 11 行のテキストのグラフとして描き、軸に最小値と最大値を示します。リストが 1 つなら、その数を位置 0, 1, 2... に描きます。テキストを返します：`print(plot(losses))`。"),
         ("Counts how many numbers fall in each of `bars` intervals of the same width (10 if not given) and draws them as horizontal bars of text, with the interval and the count of each. Gives a text: `print(histogram(heights))`.", "同じ幅の `bars` 個（指定しなければ 10 個）の区間それぞれに入る数を数え、区間と個数を添えたテキストの横棒として描きます。テキストを返します：`print(histogram(heights))`。"),
-        // src/builtins/http.rs: HTTP requests
+        // crates/rythme-vm/src/builtins/http.rs: HTTP requests
         ("`{f}`: the names and the values of the headers are texts, not {got}", "`{f}`：ヘッダーの名前と値はテキスト（{got} は不可）"),
         ("for example: {{\"content-type\": \"application/json\" \"x-api-key\": key}}", "例：{{\"content-type\": \"application/json\" \"x-api-key\": key}}"),
         ("`{f}` is not available in the browser: the playground cannot make requests. Run the program on your computer: rythme file.ry", "`{f}` はブラウザーでは使えない：プレイグラウンドはリクエストを送れない。自分のコンピューターでプログラムを実行する：rythme file.ry"),
@@ -10746,7 +10746,7 @@ test "最善の手"
 end
 "#,
         ),
-        // src/help.rs: rythme help ml
+        // crates/rythme-vm/src/help.rs: rythme help ml
         (
             r#"MACHINE LEARNING AND AI
 
@@ -10833,7 +10833,7 @@ Web と言語モデル
 knn、naive_bayes、markov、tictactoe、pathfinding、genetic。練習問題 31〜36
 （rythme exercise list）。"#,
         ),
-        // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, crates/rythme-syntax/src/parser.rs
+        // Types with parameters: crates/rythme-vm/src/check/annot.rs, crates/rythme-vm/src/help.rs, src/lsp/features.rs, crates/rythme-syntax/src/parser.rs
         ("the type variable `{name}` appears twice in `{ty}`", "型変数 `{name}` が `{ty}` に 2 回出てくる"),
         ("give each one its own letter: `type Pair(a b)`", "それぞれに別の文字を付ける：`type Pair(a b)`"),
         ("`{name}` cannot be a type variable: a type variable is one lowercase letter", "`{name}` は型変数にできない：型変数は小文字 1 文字"),
@@ -10861,7 +10861,7 @@ knn、naive_bayes、markov、tictactoe、pathfinding、genetic。練習問題 31
         ("a type variable, like `a`", "`a` のような型変数"),
         ("a type without parameters is written without parentheses: `type {name} = ...`", "パラメーターのない型は括弧なしで書く：`type {name} = ...`"),
         ("the parameters of a type are type variables, one lowercase letter each: `type Box(a) = Box(value: a)`", "型のパラメーターは型変数で、それぞれ小文字 1 文字：`type Box(a) = Box(value: a)`"),
-        // src/index.rs, src/packages.rs, src/project.rs, src/manifest.rs, src/help.rs: the package index
+        // src/index.rs, src/packages.rs, src/project.rs, src/manifest.rs, crates/rythme-vm/src/help.rs: the package index
         ("the address is empty", "アドレスが空"),
         ("`{a}` is not an address that Rythme accepts: no spaces, and no `-` at the start", "`{a}` は Rythme が受け付けるアドレスではない：空白なし、先頭に `-` なし"),
         ("Rythme downloads packages only with `https://`, `ssh://` or from this computer (`file://`), not with `{other}`", "Rythme がパッケージをダウンロードするのは `https://`、`ssh://`、このコンピューター（`file://`）からだけ（`{other}` は不可）"),
@@ -12101,7 +12101,7 @@ CLICOLOR_FORCE=1 はファイルでも色を残す。
         ("Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`. A key is a text for a character (\"a\", \"A\", \" \", \"é\") and a symbol for the others: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 to :f12, :ctrl_a to :ctrl_z. `Err(message)` when the program does not run in a terminal. Ctrl-C still stops the program.", "キーボードのキーを待ち、Enter なしで、表示せずにすぐ返す：`Ok(key)`。文字のキーはテキスト（\"a\"、\"A\"、\" \"、\"é\"）、ほかのキーはシンボル：:up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down、:f1 から :f12、:ctrl_a から :ctrl_z。プログラムが端末で動いていないときは `Err(message)`。Ctrl-C は今まで通りプログラムを止める。"),
         ("Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time. For a game that goes on between the keys.", "`read_key` と同じだが、最大 `ms` ミリ秒だけ待つ：`Ok(Some(key))`、時間内にキーが押されなければ `Ok(None)`。キーの合間も動き続けるゲームのために。"),
         ("Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.", "端末の左上の角から、画面全体を一度に描く：リストの各要素をそれぞれの行に（`print` と同じ表示で）、各行の残りと画面の残りは消す。ゲームはこうして各フレームをちらつきなしで描く。出力が端末でないときは、行を出力する。"),
-        // src/window/, src/builtins/window.rs, src/help/window.rs: windows, drawings, games and applications
+        // crates/rythme-vm/src/window/, crates/rythme-vm/src/builtins/window.rs, crates/rythme-vm/src/help/window.rs: windows, drawings, games and applications
         ("`{f}`: {} is not a color", "`{f}`：{} は色ではありません"),
         ("a color is a name (`:red`, `:light_blue`...), a text `\"#ff8800\"`, or a record `{{r: 255 g: 136 b: 0}}` (with `a` for the opacity, from 0 to 255)", "色は名前（`:red`、`:light_blue`…）、テキスト `\"#ff8800\"`、またはレコード `{{r: 255 g: 136 b: 0}}`（不透明度は `a` で、0 から 255）です"),
         ("the names of colors: {}", "色の名前：{}"),
@@ -12425,7 +12425,7 @@ Lists
             r##"Essentials (with an example each: rythme help essentials)"##,
             r##"基本の関数（それぞれの例：rythme help essentials）"##,
         ),
-        // notes of the help pages and of the error codes: src/help/more.rs, src/help/notes.rs
+        // notes of the help pages and of the error codes: crates/rythme-vm/src/help/more.rs, crates/rythme-vm/src/help/notes.rs
         (
             r#"COMING FROM PYTHON
 

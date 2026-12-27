@@ -45,19 +45,19 @@ After a change to the interpreter: `bench/run.sh` before and after.
 
 | Path | What |
 |---|---|
-| `crates/rythme-syntax/src/lexer.rs` → `parser.rs` (there) → `src/check.rs` (+ `types.rs`, `check/`) → `compile.rs` → `interp.rs` | the pipeline; `driver.rs` loads files, checks, runs, tests |
+| `crates/rythme-syntax/src/lexer.rs` → `parser.rs` (there) → `crates/rythme-vm/src/check.rs` (+ `types.rs`, `check/`) → `compile.rs` → `interp.rs` | the pipeline; `src/driver.rs` loads files, checks, runs, tests |
 | `crates/rythme-base/src/diagnostic.rs` | diagnostics (`Diagnostic`, `Fix`) and their Rust-style rendering |
 | `crates/rythme-syntax/src/fix.rs`, `src/machine.rs` | fixes (`rythme fix`) and `--format json` |
-| `src/help.rs` | help topics, keyword docs, every code's explanation (`CODES`, `explain`) |
-| `src/builtins.rs`, `src/builtins/` | the standard library (`BUILTINS`: signature, docs, example) |
-| `src/builtins/programs.rs`, `src/processes.rs`, `src/watch.rs` | other programs (`run`, `ask`), stopping what Rythme started, `rythme run --watch` |
+| `crates/rythme-vm/src/help.rs` | help topics, keyword docs, every code's explanation (`CODES`, `explain`) |
+| `crates/rythme-vm/src/builtins.rs`, `crates/rythme-vm/src/builtins/` | the standard library (`BUILTINS`: signature, docs, example) |
+| `builtins/programs.rs`, `processes.rs` (there), `src/watch.rs` | other programs (`run`, `ask`), stopping what Rythme started, `rythme run --watch` |
 | `crates/rythme-syntax/src/suggest.rs` | "did you mean", names and keywords from other languages |
 | `crates/rythme-base/src/lang.rs`, `macros/i18n/*.rs` | languages: `t!(en, fr)` plus a catalog per other language |
 | `src/lsp/` | the language server; `src/debug/` the debugger (terminal and DAP) |
 | `src/mcp.rs` | `rythme mcp`, the Model Context Protocol server for AI assistants |
 | `src/llms.rs` | generates `docs/llms.txt` and `docs/llms-full.txt` |
 | `src/fmt.rs` (the formatter: `crates/rythme-syntax/src/format.rs`), `doc.rs`, `steps.rs`, `testing.rs`, `project.rs`, `exercise.rs` | `fmt`, `doc`, `steps`, `test`, `new`/`install`/`update`, `exercise` |
-| `src/registry.rs`, `src/packages.rs`, `src/index.rs` (+ `semver.rs`, `sha256.rs`) | packages: the registry (its client; the server is `registry/`), `search`, `info`, `add`, `publish`, `yank`, `login`; a git index when a project chooses one |
+| `src/registry.rs`, `src/packages.rs`, `src/index.rs` (+ `semver.rs`) | packages: the registry (its client; the server is `registry/`), `search`, `info`, `add`, `publish`, `yank`, `login`; a git index when a project chooses one |
 | `crates/rythme-ir` | the forms of the compiler to come (HIR, MIR), their verifier and passes; `rythme` does not use it yet (`docs/architecture/COMPILER.md`); test with `cargo test -p rythme-ir` |
 | `crates/rythme-native` | machine code for a part of the language, with Cranelift, in a workspace of its own; `rythme` does not use it (`docs/architecture/NATIVE.md`); test with `cargo test --release` in this folder, after `cargo build --release` at the root |
 | `docs/reference.md`, `docs/reference.fr.md` | the manual (EN and FR); samples are run by `tests/manual.rs` |

@@ -26,7 +26,7 @@ use crate::symbol::Sym;
 // ----- the screen ------------------------------------------------------------
 
 /// Is the standard output a terminal that understands escape codes?
-pub(crate) fn screen() -> bool {
+pub fn screen() -> bool {
     if cfg!(target_arch = "wasm32") || crate::io::redirected() || !std::io::stdout().is_terminal() {
         return false;
     }
@@ -239,7 +239,7 @@ pub(super) fn style(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> 
 
 /// A key of the keyboard: a character, or a key with a name (`:up`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Key {
+pub enum Key {
     Char(char),
     Named(&'static str),
 }
@@ -255,7 +255,7 @@ impl Key {
 
 /// What the start of the bytes read from a terminal is.
 #[derive(PartialEq, Eq, Debug)]
-pub(crate) enum Decoded {
+pub enum Decoded {
     /// A key, written by this many bytes.
     Key(Key, usize),
     /// This many bytes that are not a key (an unknown escape sequence): skipped.
@@ -330,7 +330,7 @@ fn tilde_key(n: u32) -> Option<&'static str> {
 /// The first key written in `bytes`, as terminals write them: UTF-8 for
 /// characters, control characters, and the escape sequences of VT100 and
 /// xterm for arrows, function keys... (with Shift or Ctrl, the same key).
-pub(crate) fn decode(bytes: &[u8]) -> Decoded {
+pub fn decode(bytes: &[u8]) -> Decoded {
     let Some(&first) = bytes.first() else { return Decoded::Empty };
     if first == 0x1b {
         return match bytes.get(1) {
@@ -426,14 +426,14 @@ fn no_keys(it: &Interp, f: &str) -> Option<String> {
     None
 }
 
-pub(crate) fn browser(f: &str) -> String {
+pub fn browser(f: &str) -> String {
     t!(
         "`{f}` is not available in the browser: the playground has no terminal and no network. Run the program on your computer: rythme file.ry",
         "`{f}` n'est pas disponible dans le navigateur : le playground n'a ni terminal ni réseau. Lancez le programme sur votre ordinateur : rythme fichier.ry"
     )
 }
 
-pub(crate) fn sandbox(f: &str) -> String {
+pub fn sandbox(f: &str) -> String {
     t!(
         "`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) has no keyboard and no network. Run it yourself: rythme file.ry",
         "`{f}` n'est pas disponible dans le bac à sable : un programme lancé par un outil (`--sandbox`) n'a ni clavier ni réseau. Lancez-le vous-même : rythme fichier.ry"
@@ -531,14 +531,14 @@ pub(super) fn read_key_timeout(it: &mut Interp, a: &[Value], span: Span) -> Fall
 
 /// Before `input` reads a line: the terminal back to normal, with the echo
 /// and Enter.
-pub(crate) fn cooked() {
+pub fn cooked() {
     sys::cooked();
 }
 
 /// What the end of the program, or Ctrl-C, puts back: the mode of the
 /// terminal and the cursor. Only what is allowed in a signal handler.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub(crate) fn restore() {
+pub fn restore() {
     sys::cooked();
     if CURSOR_HIDDEN.swap(false, AtomicOrdering::SeqCst) {
         sys::write_out(b"\x1b[?25h");

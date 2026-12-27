@@ -35,7 +35,7 @@
 //! - `Chunk::check` ensures, when a chunk is made, that every register an
 //!   instruction names is a register of its frame.
 //!
-//! `cargo +nightly miri test --lib vm` runs programs through it under Miri.
+//! `cargo +nightly miri test -p rythme-vm --lib vm` runs programs through it under Miri.
 
 use std::rc::Rc;
 
@@ -119,7 +119,7 @@ impl Interp {
     /// Runs `code` as a top-level expression whose first slots hold `values`
     /// (`test`: the body of a test, where a `?` gives the value; otherwise a
     /// `?` is an error at `span`).
-    pub(crate) fn run_top(&mut self, code: &Rc<FnCode>, values: Vec<Value>, span: Span, test: bool) -> Fallible<Value> {
+    pub fn run_top(&mut self, code: &Rc<FnCode>, values: Vec<Value>, span: Span, test: bool) -> Fallible<Value> {
         let base = self.stack.len();
         let n = values.len();
         self.stack.extend(values);
@@ -135,7 +135,7 @@ impl Interp {
     /// Calls a function value with the `argc` values on top of the stack as
     /// arguments, and removes them: for built-in functions that call
     /// functions of the program, and for the tools.
-    pub(crate) fn call_value(&mut self, f: Value, argc: usize, span: Span) -> Fallible<Value> {
+    pub fn call_value(&mut self, f: Value, argc: usize, span: Span) -> Fallible<Value> {
         if let Some(r) = self.call_given(&f, argc, span) {
             return r;
         }
@@ -159,7 +159,7 @@ impl Interp {
     /// what `call_member` and `call_loop` do then, in place, its frame freed
     /// with the arguments. `None`: not this case, nothing was done.
     #[inline(always)]
-    pub(crate) fn call_given(&mut self, f: &Value, argc: usize, span: Span) -> Option<Fallible<Value>> {
+    pub fn call_given(&mut self, f: &Value, argc: usize, span: Span) -> Option<Fallible<Value>> {
         let Value::Func(clo) = f else { return None };
         let code = &clo.code;
         let (calls, values) = call_limits();
@@ -1575,7 +1575,7 @@ impl Interp {
 
     /// The stack of the machine is used beyond its budget.
     #[inline(always)]
-    pub(crate) fn stack_too_deep(&self) -> bool {
+    pub fn stack_too_deep(&self) -> bool {
         stack_position().abs_diff(self.stack_base) > STACK_BUDGET.load(std::sync::atomic::Ordering::Relaxed)
     }
 }
@@ -1596,7 +1596,7 @@ const VALUE_COST: usize = 24;
 
 /// Sets the limits of `call_limits` for a budget of stack and a maximum depth
 /// (`interp::set_stack_budget`, `interp::set_max_depth`).
-pub(crate) fn set_limits(budget: usize, depth: usize) {
+pub fn set_limits(budget: usize, depth: usize) {
     CALLS.store(depth.min(budget / CALL_COST), std::sync::atomic::Ordering::Relaxed);
     VALUES.store(budget / VALUE_COST, std::sync::atomic::Ordering::Relaxed);
 }

@@ -63,8 +63,8 @@ Le cahier des charges parle d'un monolithe. C'est vrai pour le cœur, pas pour l
 
 | Il dit | Le code | Conséquence |
 |---|---|---|
-| « un interpréteur Rust et une VM » (3.1, 10.3) | il n'y a plus d'interpréteur séparé. `src/interp.rs` tient les noms, les appels et les limites ; `src/vm/run.rs` exécute tout | comparer « interpréteur / VM / natif » devient « 4.0.2 publiée / VM / natif » |
-| HIR à créer | une HIR **partielle** existe dans `src/compile.rs`, fabriquée puis jetée, fonction par fonction | on part d'elle, pas de zéro |
+| « un interpréteur Rust et une VM » (3.1, 10.3) | il n'y a plus d'interpréteur séparé. `crates/rythme-vm/src/interp.rs` tient les noms, les appels et les limites ; `crates/rythme-vm/src/vm/run.rs` exécute tout | comparer « interpréteur / VM / natif » devient « 4.0.2 publiée / VM / natif » |
+| HIR à créer | une HIR **partielle** existe dans `crates/rythme-vm/src/compile.rs`, fabriquée puis jetée, fonction par fonction | on part d'elle, pas de zéro |
 | `.rybc`, un bytecode versionné (12) | **à faire**. Les instructions ne se gardent pas dans un fichier ([VM.md](VM.md#ce-qui-manque-pour-un-fichier-rybc)) | après la MIR, pas avant |
 | environ 50 crates (4) | un cœur qui était de 52 modules, dont 38 en **un seul cycle** ; 15 y sont encore, ceux de la VM | 7 crates au plus pour commencer ([MIGRATION.md](MIGRATION.md#les-crates)) |
 | `rythme build` | existe, mais fait une copie de `rythme` suivie du code source (`src/standalone.rs`) | ce n'est pas du natif, et il faut continuer à le dire |
@@ -119,24 +119,24 @@ python3 tools/carte.py --qui builtins                             # un module en
 | `removed` | 225 |  | 4 | 6 |  |  | entier | rythme-syntax |
 | `modules` | 208 |  | 3 | 4 |  |  | entier | rythme-syntax |
 | `format_spec` | 110 |  | 3 | 2 |  |  | entier | rythme-syntax |
-| `builtins` | 16401 | 546 | 22 | 20 | 1 | 46 | entier | rythme-vm |
-| `check` | 9709 |  | 18 | 5 | 1 | 2 | entier | rythme-vm |
+| `builtins` | 16401 | 546 | 22 | 20 | 1 |  | entier | rythme-vm |
+| `check` | 9709 |  | 18 | 5 | 1 |  | entier | rythme-vm |
 | `help` | 6416 |  | 9 | 9 | 1 |  | 8 lignes en moins | rythme-vm |
-| `vm` | 4483 | 293 | 11 | 4 | 1 | 17 | entier | rythme-vm |
-| `interp` | 2034 |  | 22 | 18 | 1 | 65 | entier | rythme-vm |
+| `vm` | 4483 | 293 | 11 | 4 | 1 |  | entier | rythme-vm |
+| `interp` | 2034 |  | 22 | 18 | 1 |  | entier | rythme-vm |
 | `types` | 1946 |  | 3 | 5 | 1 |  | entier | rythme-vm |
 | `window` | 1896 | 265 | 2 | 2 | 1 |  | 164 lignes en moins | rythme-vm |
-| `value` | 1482 | 109 | 8 | 19 | 1 | 5 | entier | rythme-vm |
+| `value` | 1482 | 109 | 8 | 19 | 1 |  | entier | rythme-vm |
 | `compile` | 1062 |  | 6 | 7 | 1 |  | entier | rythme-vm |
-| `tasks` | 640 |  | 9 | 3 | 1 | 2 | 221 lignes en moins | rythme-vm |
+| `tasks` | 640 |  | 9 | 3 | 1 |  | 221 lignes en moins | rythme-vm |
 | `kinds` | 553 |  | 7 | 4 | 1 |  | entier | rythme-vm |
-| `dict` | 544 |  | 1 | 4 | 1 | 2 | entier | rythme-vm |
+| `dict` | 544 |  | 1 | 4 | 1 |  | entier | rythme-vm |
 | `buffer` | 468 | 35 | 0 | 1 |  |  | entier | rythme-vm |
-| `commands` | 443 |  | 1 | 2 |  | 12 | **absent** | rythme-vm |
-| `processes` | 232 |  | 1 | 2 | 1 | 6 | entier | rythme-vm |
+| `commands` | 443 |  | 1 | 2 |  |  | **absent** | rythme-vm |
+| `processes` | 232 |  | 1 | 2 | 1 |  | entier | rythme-vm |
 | `sha256` | 140 | 26 | 0 | 6 |  |  | entier | rythme-vm |
 | `whole` | 98 |  | 6 | 2 | 1 |  | entier | rythme-vm |
-| `folders` | 42 |  | 0 | 7 |  | 2 | entier | rythme-vm |
+| `folders` | 42 |  | 0 | 7 |  |  | entier | rythme-vm |
 | `watcher` | 30 |  | 5 | 2 | 1 |  | entier | rythme-vm |
 | `lsp` | 5818 | 173 | 19 | 5 | 2 |  | **absent** | rythme |
 | `steps` | 3066 |  | 18 | 1 |  |  | 2 lignes en moins | rythme |

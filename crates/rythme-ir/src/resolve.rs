@@ -1,5 +1,5 @@
 //! AST → HIR: each name becomes a number, and `name = value` says whether
-//! the name is new. The rules are those of `src/compile.rs`, which the
+//! the name is new. The rules are those of `crates/rythme-vm/src/compile.rs`, which the
 //! virtual machine runs today; the tests compare what both give.
 
 use std::collections::HashMap;

@@ -315,3 +315,16 @@ fn the_names_are_those_of_the_functions() {
     assert!(NAMES.windows(2).all(|w| w[0] < w[1]), "crates/rythme-syntax/src/names.rs: the names must be in the order of their bytes");
     assert!(names.iter().all(|n| is_builtin(n)) && !is_builtin("puts") && !is_builtin(""));
 }
+
+/// The parts of Rythme always have the version of `rythme`.
+#[test]
+fn every_part_has_the_same_version() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let version = format!("version = \"{}\"", env!("CARGO_PKG_VERSION"));
+    for part in ["macros", "crates/rythme-base", "crates/rythme-syntax", "crates/rythme-vm"] {
+        let text = std::fs::read_to_string(root.join(part).join("Cargo.toml")).unwrap();
+        for line in text.lines().filter(|l| l.starts_with("version = ") || l.contains("path = \"../")) {
+            assert!(line.contains(&version), "{part}/Cargo.toml: {line}\nexpected {version}");
+        }
+    }
+}

@@ -6,13 +6,13 @@ devra donner les mêmes résultats qu'elle.
 
 | Fichier | Lignes | Rôle |
 |---|---:|---|
-| `src/vm/mod.rs` | 1 083 | les instructions (`Op`), la liste d'une fonction (`Chunk`), ses vérifications, ses tests |
-| `src/vm/gen.rs` | 1 046 | fabrique les instructions depuis l'arbre de `compile.rs` |
-| `src/vm/run.rs` | 1 611 | les exécute |
-| `src/vm/stack.rs` | 200 | la pile des valeurs |
-| `src/interp.rs` | 1 992 | les noms du programme, les appels, les limites, les opérations rares |
+| `crates/rythme-vm/src/vm/mod.rs` | 1 083 | les instructions (`Op`), la liste d'une fonction (`Chunk`), ses vérifications, ses tests |
+| `crates/rythme-vm/src/vm/gen.rs` | 1 046 | fabrique les instructions depuis l'arbre de `compile.rs` |
+| `crates/rythme-vm/src/vm/run.rs` | 1 611 | les exécute |
+| `crates/rythme-vm/src/vm/stack.rs` | 200 | la pile des valeurs |
+| `crates/rythme-vm/src/interp.rs` | 1 992 | les noms du programme, les appels, les limites, les opérations rares |
 
-(`wc -l src/vm/*.rs src/interp.rs`)
+(`wc -l crates/rythme-vm/src/vm/*.rs crates/rythme-vm/src/interp.rs`)
 
 `run.rs` ajoute des méthodes au type `Interp`, défini dans `interp.rs`. Rust ne le permet que dans une même
 crate : **ces deux modules partiront ensemble**.
@@ -29,7 +29,7 @@ Add { dst: 1, a: 1, b: 4 }      case 1 = case 1 + case 4
 Une machine à pile demanderait trois instructions et deux copies de plus. Les copies comptent : une valeur
 partagée tient un compteur, qu'il faut augmenter puis diminuer.
 
-- Il y a **57 instructions** différentes, de 16 octets au plus (vérifié par un test de `src/vm/mod.rs`).
+- Il y a **57 instructions** différentes, de 16 octets au plus (vérifié par un test de `crates/rythme-vm/src/vm/mod.rs`).
 - Ce qui ne tient pas dans une instruction est dans des tables à côté : constantes, noms, motifs.
 - `Chunk::spans` garde, pour chaque instruction, les places à montrer si elle échoue.
 
@@ -67,10 +67,10 @@ La MIR, où l'on suit chaque valeur, règle ce cas.
 
 | Limite | Valeur | Erreur | Où |
 |---|---|---|---|
-| appels en cours, commande `rythme` | 917 504 au plus | E014 | pile de 1 Gio moins 128 Mio, à 1 Kio par appel (`src/main.rs`, `src/vm/run.rs`) |
+| appels en cours, commande `rythme` | 917 504 au plus | E014 | pile de 1 Gio moins 128 Mio, à 1 Kio par appel (`src/main.rs`, `crates/rythme-vm/src/vm/run.rs`) |
 | appels en cours, page web | 600 | E014 | `playground/src/lib.rs` |
-| éléments d'une liste | 50 millions | — | `src/interp.rs` |
-| taille d'un texte | 100 Mo | — | `src/interp.rs` |
+| éléments d'une liste | 50 millions | — | `crates/rythme-vm/src/interp.rs` |
+| taille d'un texte | 100 Mo | — | `crates/rythme-vm/src/interp.rs` |
 | chiffres d'un entier | 100 000 | E023 | `crates/rythme-syntax/src/bigint.rs` |
 
 Le premier nombre est un plafond : la pile peut être pleine avant, selon le Rust qui a construit `rythme`. La 4.0.2
@@ -87,7 +87,7 @@ s'en sert pour arrêter un programme trop long.
 
 ## Les valeurs
 
-Une valeur (`Value`, `src/value.rs`) tient en **16 octets** (vérifié par un test). Les petites y sont
+Une valeur (`Value`, `crates/rythme-vm/src/value.rs`) tient en **16 octets** (vérifié par un test). Les petites y sont
 entières : `()`, `Bool`, `Int`, `Float`, symbole. Les autres sont une adresse vers la mémoire : grand entier,
 texte, liste, enregistrement, variante, dictionnaire, ensemble, fonction.
 
@@ -97,7 +97,7 @@ texte, liste, enregistrement, variante, dictionnaire, ensemble, fonction.
 - Quand le compteur vaut 1, la VM change la valeur **sur place** : personne ne peut le voir. C'est ce qui
   rend `xs = xs + [x]` rapide dans une boucle.
 - Les compteurs ne sont pas faits pour plusieurs fils d'exécution. Une `async fn` tourne donc avec **son
-  propre** interpréteur, et les valeurs lui sont copiées (`src/tasks.rs`).
+  propre** interpréteur, et les valeurs lui sont copiées (`crates/rythme-vm/src/tasks.rs`).
 
 ## Le code `unsafe`
 
@@ -110,7 +110,7 @@ part, la dernière instruction sort. **Tout nouveau fabricant d'instructions, ce
 passer par `Chunk::check`.** Un outil de Rust, Miri, cherche les fautes de mémoire :
 
 ```bash
-cargo +nightly miri test --lib vm
+cargo +nightly miri test -p rythme-vm --lib vm
 ```
 
 ## Le débogueur

@@ -4,22 +4,22 @@
 use crate::lang;
 
 /// A command of `rythme`, for its `--help`, the completions and the manual page.
-pub(crate) struct Command {
-    pub(crate) name: &'static str,
+pub struct Command {
+    pub name: &'static str,
     /// The other names it answers to (`lancer` for `run`).
-    pub(crate) aliases: &'static [&'static str],
-    pub(crate) synopsis: &'static str,
+    pub aliases: &'static [&'static str],
+    pub synopsis: &'static str,
     /// The options to complete, after the command.
-    pub(crate) options: &'static [&'static str],
+    pub options: &'static [&'static str],
     /// Does `--help` after this command show its usage? (Some commands show
     /// their own help, and the words after the file of `run` belong to the program.)
-    pub(crate) usage: Usage,
+    pub usage: Usage,
     /// The help topic that tells more.
-    pub(crate) topic: Option<&'static str>,
+    pub topic: Option<&'static str>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
-pub(crate) enum Usage {
+pub enum Usage {
     /// `--help` anywhere after the command.
     Anywhere,
     /// `--help` before the file only: what follows the file is the program's.
@@ -28,7 +28,7 @@ pub(crate) enum Usage {
     Own,
 }
 
-pub(crate) const COMMANDS: &[Command] = &[
+pub const COMMANDS: &[Command] = &[
     Command {
         name: "run",
         aliases: &["lancer"],
@@ -232,7 +232,7 @@ pub(crate) const COMMANDS: &[Command] = &[
 ];
 
 /// What a command does, in one line.
-pub(crate) fn about(name: &str) -> String {
+pub fn about(name: &str) -> String {
     match name {
         "run" => t!(
             "run a program; the words after the file are its arguments",
@@ -305,7 +305,7 @@ pub(crate) fn about(name: &str) -> String {
 }
 
 /// The options of a command and what to know about it, a few lines.
-pub(crate) fn details(name: &str) -> String {
+pub fn details(name: &str) -> String {
     match name {
         "run" => format!("{}\n{}", t!(
             "  --seed N        the same draws of random and shuffle on every run\n  --watch         run the program again whenever one of its files changes\n  --sandbox       no files, folders, environment variables, network\n                  nor other programs\n  --format json   the output and the errors as JSON, for tools\n  FILE may be `-`: the program is read from the standard input.\n  At the root of a project, `rythme run` runs its program.",
@@ -414,7 +414,7 @@ pub(crate) fn details(name: &str) -> String {
     }
 }
 
-pub(crate) fn find(name: &str) -> Option<&'static Command> {
+pub fn find(name: &str) -> Option<&'static Command> {
     COMMANDS.iter().find(|c| c.name == name || c.aliases.contains(&name))
 }
 

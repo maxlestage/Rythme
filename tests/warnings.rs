@@ -1,6 +1,6 @@
 //! Warnings about what a program loses without a word: a result, an error,
 //! a task, the new value of a name; and the programs that look alike and
-//! must stay silent. (See `src/check/lost.rs` and `src/check/kept.rs`.)
+//! must stay silent. (See `crates/rythme-vm/src/check/lost.rs` and `crates/rythme-vm/src/check/kept.rs`.)
 
 mod common;
 

@@ -163,7 +163,7 @@ d'accès.
 
 1. **Fait en 4.1** : fermer les trous, avec le test sur toutes les fonctions.
 2. **Un seul point de passage.** Une fonction interne « a-t-on le droit ? », au lieu d'un test dans
-   chaque fichier. La table `Outside` de `src/builtins.rs` devient la table ci-dessus : une nouvelle
+   chaque fichier. La table `Outside` de `crates/rythme-vm/src/builtins.rs` devient la table ci-dessus : une nouvelle
    fonction sans permission déclarée ne compile pas.
 3. `--allow` et la section de `rythme.toml`.
 4. **Des limites** : `--seconds` et `--memory` pour `run` et `test`, avec un arrêt propre.

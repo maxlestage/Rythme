@@ -26,7 +26,7 @@ static RYTHME: OnceLock<PathBuf> = OnceLock::new();
 
 /// The options of a function that has some: where the record is among its
 /// arguments, and their names.
-pub(crate) fn options(f: &str) -> Option<(usize, &'static [&'static str])> {
+pub fn options(f: &str) -> Option<(usize, &'static [&'static str])> {
     Some(match f {
         "run" => (1, &["input", "folder", "env", "seconds", "live"]),
         "ask" => (2, &["folder", "env", "seconds"]),
@@ -258,7 +258,7 @@ fn shell_use(bare: &str, whole: bool) -> Shell {
 
 /// The word of a command written as a text that only a shell understands
 /// (`|`, `>`, `$HOME`...), for the checker, and its help.
-pub(crate) fn shell_word(f: &str, command: &str) -> Option<(String, String)> {
+pub fn shell_word(f: &str, command: &str) -> Option<(String, String)> {
     let word = cut(command)?.into_iter().find(|w| w.shell == Shell::Surely)?.text;
     let help = shell_help(f, &word, command);
     Some((word, help))
@@ -358,7 +358,7 @@ fn options_of(a: &[Value], f: &str, span: Span) -> Fallible<Options> {
 }
 
 /// The error for an option that `f` does not have.
-pub(crate) fn unknown_option(f: &str, name: &str, known: &[&str], span: Span) -> Box<Diagnostic> {
+pub fn unknown_option(f: &str, name: &str, known: &[&str], span: Span) -> Box<Diagnostic> {
     let list = known.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>().join(", ");
     let d = Diagnostic::error("E023", t!("`{f}` has no option `{name}`", "`{f}` n'a pas d'option `{name}`")).at(span);
     match crate::suggest::closest(name, known.iter().copied()) {

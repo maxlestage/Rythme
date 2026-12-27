@@ -423,23 +423,23 @@ feature `window`, on by default) and is organised as a pipeline:
 |------|------|
 | [`crates/rythme-syntax/src/lexer.rs`](crates/rythme-syntax/src/lexer.rs) | text → tokens (with `{...}` inside texts) |
 | [`crates/rythme-syntax/src/parser.rs`](crates/rythme-syntax/src/parser.rs) | tokens → syntax tree, with hints for common mistakes |
-| [`src/check.rs`](src/check.rs) | finds errors before running: names, arguments, kinds of values, forgotten cases |
-| [`src/types.rs`](src/types.rs) | what the checker knows for sure about values: their types |
-| [`src/check/needs.rs`](src/check/needs.rs) | what the parameters of each function must be, and the calls that always fail |
-| [`src/compile.rs`](src/compile.rs) | prepares functions: each local name becomes a numbered slot |
-| [`src/vm/`](src/vm) | the virtual machine: instructions on registers, with tail calls that do not grow the stack |
-| [`src/interp.rs`](src/interp.rs) | the interpreter: names of the program, calls, what the tools need |
+| [`crates/rythme-vm/src/check.rs`](crates/rythme-vm/src/check.rs) | finds errors before running: names, arguments, kinds of values, forgotten cases |
+| [`crates/rythme-vm/src/types.rs`](crates/rythme-vm/src/types.rs) | what the checker knows for sure about values: their types |
+| [`crates/rythme-vm/src/check/needs.rs`](crates/rythme-vm/src/check/needs.rs) | what the parameters of each function must be, and the calls that always fail |
+| [`crates/rythme-vm/src/compile.rs`](crates/rythme-vm/src/compile.rs) | prepares functions: each local name becomes a numbered slot |
+| [`crates/rythme-vm/src/vm/`](crates/rythme-vm/src/vm) | the virtual machine: instructions on registers, with tail calls that do not grow the stack |
+| [`crates/rythme-vm/src/interp.rs`](crates/rythme-vm/src/interp.rs) | the interpreter: names of the program, calls, what the tools need |
 | [`crates/rythme-syntax/src/bigint.rs`](crates/rythme-syntax/src/bigint.rs) | whole numbers beyond 64 bits, without a dependency |
-| [`src/dict.rs`](src/dict.rs) | the persistent ordered tree behind dictionaries and sets, and the order of their keys |
-| [`src/builtins.rs`](src/builtins.rs) | 329 built-in functions, each with one name, documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
-| [`src/builtins/`](src/builtins) | dates, files, other programs (`run`, `ask`), dictionaries and sets, regexes and text tools, CSV, generators of property tests |
-| [`src/processes.rs`](src/processes.rs), [`src/watch.rs`](src/watch.rs) | stopping the programs that Rythme started, and `rythme run --watch` |
-| [`src/window/`](src/window) | windows: its own drawing of shapes and texts (a bitmap font), the widgets of applications, PNG files, and the window itself through minifb |
-| [`src/help.rs`](src/help.rs) | topics, error explanations, guided tour |
+| [`crates/rythme-vm/src/dict.rs`](crates/rythme-vm/src/dict.rs) | the persistent ordered tree behind dictionaries and sets, and the order of their keys |
+| [`crates/rythme-vm/src/builtins.rs`](crates/rythme-vm/src/builtins.rs) | 329 built-in functions, each with one name, documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
+| [`crates/rythme-vm/src/builtins/`](crates/rythme-vm/src/builtins) | dates, files, other programs (`run`, `ask`), dictionaries and sets, regexes and text tools, CSV, generators of property tests |
+| [`crates/rythme-vm/src/processes.rs`](crates/rythme-vm/src/processes.rs), [`src/watch.rs`](src/watch.rs) | stopping the programs that Rythme started, and `rythme run --watch` |
+| [`crates/rythme-vm/src/window/`](crates/rythme-vm/src/window) | windows: its own drawing of shapes and texts (a bitmap font), the widgets of applications, PNG files, and the window itself through minifb |
+| [`crates/rythme-vm/src/help.rs`](crates/rythme-vm/src/help.rs) | topics, error explanations, guided tour |
 | [`crates/rythme-base/src/diagnostic.rs`](crates/rythme-base/src/diagnostic.rs) | Rust-style error messages |
 | [`src/repl.rs`](src/repl.rs) | interactive mode with completion |
 | [`src/project.rs`](src/project.rs), [`src/manifest.rs`](src/manifest.rs) | projects and packages: `rythme new`, `rythme install`, `rythme.toml`, `use package/file` |
-| [`src/registry.rs`](src/registry.rs), [`src/packages.rs`](src/packages.rs), [`src/index.rs`](src/index.rs) | packages: the client of the registry ([`registry/`](registry) is the server), `rythme search`, `info`, `add`, `update`, `publish`, `yank`, `login`, a git index when a project chooses one, checksums ([`src/sha256.rs`](src/sha256.rs)) and ranges of versions ([`src/semver.rs`](src/semver.rs)) |
+| [`src/registry.rs`](src/registry.rs), [`src/packages.rs`](src/packages.rs), [`src/index.rs`](src/index.rs) | packages: the client of the registry ([`registry/`](registry) is the server), `rythme search`, `info`, `add`, `update`, `publish`, `yank`, `login`, a git index when a project chooses one, checksums ([`crates/rythme-vm/src/sha256.rs`](crates/rythme-vm/src/sha256.rs)) and ranges of versions ([`src/semver.rs`](src/semver.rs)) |
 | [`src/testing.rs`](src/testing.rs) | `rythme test`: files and folders, `--filter`, `--watch`, the summary |
 | [`crates/rythme-syntax/src/format.rs`](crates/rythme-syntax/src/format.rs) | `rythme fmt`: the official layout, which never changes the meaning |
 | [`src/steps.rs`](src/steps.rs) | `rythme steps`: the evaluation shown step by step, for teaching |

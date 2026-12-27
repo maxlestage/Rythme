@@ -129,7 +129,7 @@ La 4.1 publiée a été comparée à la 4.0.2 : **11 résultats** diffèrent, to
 ## Plusieurs façons d'exécuter un programme
 
 Le cahier des charges (10.3) demande de lancer un même programme par trois chemins : interpréteur, machine
-virtuelle et code natif. **Aujourd'hui, il n'y en a qu'un vrai** : la machine virtuelle (`src/vm/`).
+virtuelle et code natif. **Aujourd'hui, il n'y en a qu'un vrai** : la machine virtuelle (`crates/rythme-vm/src/vm/`).
 L'ancien interpréteur, qui suivait l'arbre du programme, n'existe plus.
 
 La suite est prête pour la suite. La table `ENGINES` de `tests/compat.rs` donne les façons de lancer un

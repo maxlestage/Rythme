@@ -5,7 +5,7 @@ use crate::source::Span;
 
 /// The built-in functions with an effect, that a debugger's `print` refuses: they
 /// change something outside of the values (output, files, input, chance).
-pub(crate) fn has_effect(name: &str) -> bool {
+pub fn has_effect(name: &str) -> bool {
     matches!(
         name,
         "print"
@@ -51,7 +51,7 @@ pub(crate) fn has_effect(name: &str) -> bool {
     )
 }
 
-pub(crate) fn effect_refused(name: &str, span: Span) -> Box<Diagnostic> {
+pub fn effect_refused(name: &str, span: Span) -> Box<Diagnostic> {
     Diagnostic::error(
         "",
         t!(

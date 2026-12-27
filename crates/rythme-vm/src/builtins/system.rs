@@ -8,7 +8,7 @@ use super::*;
 
 /// In the browser, the error of `f`, which needs files (or the input when
 /// `input`); `None` elsewhere.
-pub(crate) fn in_browser(it: &mut Interp, f: &str, input: bool) -> Option<Value> {
+pub fn in_browser(it: &mut Interp, f: &str, input: bool) -> Option<Value> {
     if it.sandboxed && !input {
         let msg = t!(
             "`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot touch files or folders. Run it yourself: rythme file.ry",
@@ -34,7 +34,7 @@ pub(crate) fn in_browser(it: &mut Interp, f: &str, input: bool) -> Option<Value>
 }
 
 /// The text of the error when `path` cannot be used (`folder`: it names a folder).
-pub(crate) fn io_message(e: &std::io::Error, path: &str, folder: bool) -> String {
+pub fn io_message(e: &std::io::Error, path: &str, folder: bool) -> String {
     if path.is_empty() {
         return t!("the path is empty: write \".\" for the current folder", "le chemin est vide : écrivez \".\" pour le dossier courant");
     }

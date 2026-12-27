@@ -16,7 +16,7 @@ Trois mots, une fois pour toutes :
 **Un débutant n'écrit jamais un type s'il n'en a pas envie.** C'est vrai aujourd'hui et cela reste vrai :
 
 - un programme sans aucun type écrit reste correct, et n'est jamais refusé pour cela ;
-- le vérificateur se tait quand il n'est pas sûr (`src/types.rs` : le type `Any`) ;
+- le vérificateur se tait quand il n'est pas sûr (`crates/rythme-vm/src/types.rs` : le type `Any`) ;
 - l'exécution ne regarde pas les types écrits : en retirer un ne change rien.
 
 ## Ce qui existe
@@ -25,19 +25,19 @@ Le cahier des charges présente les génériques comme une nouveauté. Une bonne
 
 | Demandé (5.1) | État | Aujourd'hui | Où |
 |---|---|---|---|
-| Inférence globale | partiel | les types certains sont trouvés, y compris ce qu'une fonction demande à ses paramètres (`double("a")` est signalé avant l'exécution). D'un fichier à l'autre, le type du résultat est connu, mais ce qu'une fonction demande à ses paramètres ne l'est que si un type est écrit | `src/types.rs`, `src/check.rs`, `src/check/needs.rs` |
-| Génériques | existe | `fn premier(xs: List(a)) -> a`, `type Arbre(a) = Feuille \| Noeud(...)` ; une variable tient un seul type par appel | `src/check/annot.rs` |
-| Contraintes de types | partiel | trouvées toutes seules (`a > b` exige des valeurs qui se comparent), mais on ne peut pas les écrire | `src/check/needs.rs` |
+| Inférence globale | partiel | les types certains sont trouvés, y compris ce qu'une fonction demande à ses paramètres (`double("a")` est signalé avant l'exécution). D'un fichier à l'autre, le type du résultat est connu, mais ce qu'une fonction demande à ses paramètres ne l'est que si un type est écrit | `crates/rythme-vm/src/types.rs`, `crates/rythme-vm/src/check.rs`, `crates/rythme-vm/src/check/needs.rs` |
+| Génériques | existe | `fn premier(xs: List(a)) -> a`, `type Arbre(a) = Feuille \| Noeud(...)` ; une variable tient un seul type par appel | `crates/rythme-vm/src/check/annot.rs` |
+| Contraintes de types | partiel | trouvées toutes seules (`a > b` exige des valeurs qui se comparent), mais on ne peut pas les écrire | `crates/rythme-vm/src/check/needs.rs` |
 | Traits | à faire | aucun | |
 | Types associés | à faire | dépendent des traits | |
 | Types algébriques | existe | `type Forme = Cercle(rayon) \| Rect(largeur hauteur)` | `crates/rythme-syntax/src/parser.rs` |
 | Types récursifs | existe | `Arbre(a)` contient des `Arbre(a)` | `crates/rythme-syntax/src/parser.rs` |
-| Types de fonctions | existe | `fn(Int Int) -> Bool` | `src/check/annot.rs` |
-| Types immuables | existe | toute valeur est immuable ; seul un **nom** reçoit une nouvelle valeur | `src/value.rs` |
+| Types de fonctions | existe | `fn(Int Int) -> Bool` | `crates/rythme-vm/src/check/annot.rs` |
+| Types immuables | existe | toute valeur est immuable ; seul un **nom** reçoit une nouvelle valeur | `crates/rythme-vm/src/value.rs` |
 | Types numériques spécialisés | à faire | `Int` sans limite de taille et `Float` ; ni décimal exact, ni entier de 8 ou 32 bits | `crates/rythme-syntax/src/bigint.rs` |
 | Types de références | à faire | sans objet tant que les valeurs ne changent pas | |
-| Vérification des conversions | existe | E022, E005 ; seul `+` convertit, un nombre ajouté à un texte | `src/builtins.rs` |
-| Exhaustivité des motifs | partiel | un cas oublié est l'avertissement W002, pas une erreur ; à l'exécution il devient E006 | `src/check.rs` |
+| Vérification des conversions | existe | E022, E005 ; seul `+` convertit, un nombre ajouté à un texte | `crates/rythme-vm/src/builtins.rs` |
+| Exhaustivité des motifs | partiel | un cas oublié est l'avertissement W002, pas une erreur ; à l'exécution il devient E006 | `crates/rythme-vm/src/check.rs` |
 
 L'exemple du cahier des charges marche déjà sans trait, car `<` et `>` comparent deux
 valeurs du même type, celles de vos propres types comprises (pas les enregistrements ni les fonctions) :

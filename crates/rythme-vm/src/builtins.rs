@@ -15,16 +15,16 @@ use crate::tasks::{await_all, await_task};
 use crate::types::{self, Kinds, BOOL, DICT, FUNC, INT, LIST, NUMBER, OPTION, RECORD, RESULT, SET, TEXT};
 use crate::value::*;
 use crate::whole;
-pub(crate) use effects::{effect_refused, has_effect};
+pub use effects::{effect_refused, has_effect};
 
-pub(crate) mod date;
+pub mod date;
 mod dicts;
 mod effects;
-pub(crate) use dicts::dict_key;
-pub(crate) mod files;
+pub use dicts::dict_key;
+pub mod files;
 pub mod programs;
 pub mod property;
-pub(crate) mod system;
+pub mod system;
 use date::{
     add_days, add_seconds, day_of_week, days_between, days_in_month, format_date, is_date, is_leap_year, now, parse_date, seconds_between,
     today,
@@ -47,7 +47,7 @@ mod http;
 use http::{http_get, http_post, http_request};
 mod server;
 use server::serve;
-pub(crate) mod terminal;
+pub mod terminal;
 use terminal::{clear_screen, draw_screen, hide_cursor, move_cursor, read_key, read_key_timeout, show_cursor, style, terminal_size};
 mod ml;
 mod plot;
@@ -1477,7 +1477,7 @@ pub static BUILTINS: &[Builtin] = &[
        "Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.",
        "Dessine un écran entier d'un coup, depuis le coin en haut à gauche du terminal : chaque élément de la liste sur sa ligne (montré comme `print` le montre), le reste de chaque ligne et de l'écran effacé. Un jeu dessine ainsi chacune de ses images, sans clignotement. Quand la sortie n'est pas un terminal, affiche les lignes.",
        "draw_screen([\"Score: 3\" \"\" \"  ooo@\"])"),
-    // ----- Windows: drawings, games and applications (src/window/) -----
+    // ----- Windows: drawings, games and applications (crates/rythme-vm/src/window/) -----
     b!("play", "play(settings init update draw)", 4, 4, Window, play,
        "Opens a window and runs a game or an animation. In the style of Elm, `init` is the first state; `update(state event)` gives the next state for each event; `draw(state)` gives the list of shapes to show. Events: `{tick: seconds keys: [...]}` at each frame (with the keys held down), `{key: \"a\"}` or `{key: :left}`, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`, `{move: {x y}}`. Settings: `{width height title fps background}` (640 × 480, 60 frames per second if not given). Ends with `Ok(last state)` when the window is closed or `update` gives `:quit`, `Err(message)` if no window can be opened. With `events: [...]` in the settings (`:tick` for one frame), it runs them without a window: for tests.",
        "Ouvre une fenêtre et fait tourner un jeu ou une animation. Dans le style d'Elm, `init` est le premier état ; `update(etat evenement)` donne l'état suivant pour chaque événement ; `draw(etat)` donne la liste des formes à montrer. Les événements : `{tick: secondes keys: [...]}` à chaque image (avec les touches tenues enfoncées), `{key: \"a\"}` ou `{key: :left}`, `{key_up: k}`, `{click: {x y}}`, `{release: {x y}}`, `{move: {x y}}`. Les réglages : `{width height title fps background}` (640 × 480, 60 images par seconde par défaut). Finit par `Ok(dernier état)` quand la fenêtre est fermée ou que `update` donne `:quit`, `Err(message)` si aucune fenêtre ne peut s'ouvrir. Avec `events: [...]` dans les réglages (`:tick` pour une image), il les joue sans fenêtre : pour les tests.",
@@ -1865,7 +1865,7 @@ pub fn for_names(wanted: usize, given: usize, at: Span) -> Box<Diagnostic> {
 /// What a `for` with `names` names goes through, as a list to go through:
 /// `None` for a list (itself), the elements of a set, the `[key value]`
 /// pairs of a dict. `span`: what it goes through; `head`: `for` and its names.
-pub(crate) fn for_items(v: &Value, names: usize, span: Span, head: Span) -> Fallible<Option<Value>> {
+pub fn for_items(v: &Value, names: usize, span: Span, head: Span) -> Fallible<Option<Value>> {
     let wanted = match v {
         Value::List(_) | Value::Set(_) => 1,
         Value::Dict(_) => 2,
@@ -3852,7 +3852,7 @@ fn set_at(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
 /// argument, and whether it calls a function (`update_at`), when its
 /// arguments are right: for `xs = set_at(xs i x)`, which changes the list
 /// where it is when it can (see `vm::Op::Replace`).
-pub(crate) fn replaces(b: &Builtin, a: &[Value]) -> Option<(usize, bool)> {
+pub fn replaces(b: &Builtin, a: &[Value]) -> Option<(usize, bool)> {
     let (Some(Value::List(l)), Some(Value::Int(n)), 3) = (a.first(), a.get(1), a.len()) else { return None };
     let calls = match b.name {
         "set_at" => false,
@@ -3863,7 +3863,7 @@ pub(crate) fn replaces(b: &Builtin, a: &[Value]) -> Option<(usize, bool)> {
 }
 
 /// `update_at`, which gives the new element only (see `replaces`).
-pub(crate) static UPDATED: Builtin = Builtin {
+pub static UPDATED: Builtin = Builtin {
     name: "update_at",
     sig: "update_at(list i f)",
     min: 3,

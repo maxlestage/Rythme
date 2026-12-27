@@ -8,7 +8,7 @@ use std::process::{Child, Command};
 /// Stops `child`, everything it started, and (`group`) its group of
 /// processes, then forgets it. `false` when it goes on: the system does not
 /// let an ordinary user stop a program that became another one (`sudo`).
-pub(crate) fn stop(child: &mut Child, group: bool) -> bool {
+pub fn stop(child: &mut Child, group: bool) -> bool {
     sys::stop(child.id(), group);
     let _ = child.kill();
     ended(child, 200)
@@ -27,7 +27,7 @@ fn ended(child: &mut Child, time: usize) -> bool {
 
 /// Stops `child` as Ctrl-C does, which lets a Rythme program put the terminal
 /// back as it was, and everything it started.
-pub(crate) fn interrupt(child: &mut Child) {
+pub fn interrupt(child: &mut Child) {
     sys::interrupt(child.id());
     if !ended(child, 50) {
         stop(child, false);
@@ -37,9 +37,9 @@ pub(crate) fn interrupt(child: &mut Child) {
 /// From now on, Ctrl-C (or the end asked by the system) also reaches this
 /// process: the group of `child` when it has its own, or `child` alone.
 /// Forgotten when the value is dropped.
-pub(crate) struct Followed(Option<usize>);
+pub struct Followed(Option<usize>);
 
-pub(crate) fn follow(child: &Child, group: bool) -> Followed {
+pub fn follow(child: &Child, group: bool) -> Followed {
     Followed(sys::follow(child.id(), group))
 }
 
@@ -53,7 +53,7 @@ impl Drop for Followed {
 
 /// `command` starts in a group of processes of its own (nothing to do on
 /// Windows, which finds the children of a process otherwise).
-pub(crate) fn own_group(command: &mut Command) {
+pub fn own_group(command: &mut Command) {
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(command, 0);
     #[cfg(not(unix))]
@@ -63,7 +63,7 @@ pub(crate) fn own_group(command: &mut Command) {
 /// Passes a signal on to the programs followed. Called from a signal
 /// handler: no allocation, no lock.
 #[cfg(unix)]
-pub(crate) fn pass_on(signal: std::os::raw::c_int) {
+pub fn pass_on(signal: std::os::raw::c_int) {
     sys::pass_on(signal);
 }
 

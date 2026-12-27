@@ -1,5 +1,5 @@
 //! `async fn` and `await`: tasks that run at the same time, on worker threads
-//! with an interpreter of their own (see `src/tasks.rs`).
+//! with an interpreter of their own (see `crates/rythme-vm/src/tasks.rs`).
 mod common;
 use common::*;
 

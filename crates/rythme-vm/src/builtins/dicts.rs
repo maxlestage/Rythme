@@ -47,7 +47,7 @@ pub(super) fn key<'a>(f: &str, k: &'a Value, span: Span) -> Fallible<&'a Value> 
 }
 
 /// The same for `d[k] = x`, with `k` at `span`.
-pub(crate) fn dict_key(k: &Value, span: Span) -> Fallible<&Value> {
+pub fn dict_key(k: &Value, span: Span) -> Fallible<&Value> {
     match bad_key(k) {
         None => Ok(k),
         Some(_) => {

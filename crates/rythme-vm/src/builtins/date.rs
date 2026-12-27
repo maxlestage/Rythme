@@ -17,7 +17,7 @@ const DAY: i64 = 86_400;
 
 /// A valid date, read from a record or a text.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Date {
+pub struct Date {
     year: i64,
     month: i64,
     day: i64,
@@ -30,11 +30,11 @@ pub(crate) struct Date {
     offset: Option<i64>,
 }
 
-pub(crate) fn is_leap(year: i64) -> bool {
+pub fn is_leap(year: i64) -> bool {
     year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
 }
 
-pub(crate) fn month_len(year: i64, month: i64) -> i64 {
+pub fn month_len(year: i64, month: i64) -> i64 {
     match month {
         2 if is_leap(year) => 29,
         2 => 28,
@@ -58,7 +58,7 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
 }
 
 /// The months in English, translated by [`crate::lang::pick`].
-pub(crate) const MONTHS_EN: [&str; 12] =
+pub const MONTHS_EN: [&str; 12] =
     ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 fn month_name(month: i64) -> &'static str {
@@ -431,7 +431,7 @@ pub(super) fn is_leap_year(_: &mut Interp, a: &[Value], span: Span) -> Fallible<
 }
 
 /// Does this record hold a valid date? (`help(value)` lists the date functions then.)
-pub(crate) fn is_date_record(r: &Record) -> bool {
+pub fn is_date_record(r: &Record) -> bool {
     Date::read(r).is_ok()
 }
 

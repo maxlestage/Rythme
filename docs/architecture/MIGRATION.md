@@ -1,6 +1,6 @@
 # De 4.x à 5.0 : le découpage, étape par étape
 
-**Les étapes 1 à 3 sont faites** : `rythme-base` et `rythme-syntax` existent, et `rythme` les utilise. Deux autres crates existent déjà,
+**Les étapes 1, 2, 3 et 6 sont faites** : `rythme-base`, `rythme-syntax` et `rythme-vm` existent, et `rythme` les utilise. Deux autres crates existent déjà,
 `rythme-ir` et `rythme-native`, parce qu'elles ne sont faites que de code neuf (étapes 4 et 7). La règle de chaque étape :
 
 1. **toute la suite de tests passe**, avant et après ;
@@ -12,7 +12,7 @@ refuse les cycles entre crates : tout le travail est de couper les cycles, pas d
 
 ## Les crates
 
-Sept suffisent pour commencer, dont cinq existent, sans compter la façade.
+Sept suffisent pour commencer, dont six existent, sans compter la façade.
 
 | Crate | Contient | État |
 |---|---|---|
@@ -20,7 +20,7 @@ Sept suffisent pour commencer, dont cinq existent, sans compter la façade.
 | `rythme-base` | langue, noms, fichiers sources, messages, sortie | **existe** dans `crates/rythme-base`, utilisée par `rythme` |
 | `rythme-syntax` | mots, phrases, AST, corrections, mise en forme, entiers | **existe** dans `crates/rythme-syntax`, utilisée par `rythme` |
 | `rythme-ir` | types (`Ty`), HIR, MIR, leur vérification, les optimisations | **existe** dans `crates/rythme-ir`, sans utilisateur ; `Ty` est encore dans `rythme` |
-| `rythme-vm` | valeurs, fonctions du langage, vérificateur, aide, VM | à faire |
+| `rythme-vm` | valeurs, fonctions du langage, vérificateur, aide, VM | **existe** dans `crates/rythme-vm`, utilisée par `rythme` |
 | `rythme-native` | Cranelift, et lui seul | **commencée** dans `crates/rythme-native`, sans utilisateur, dans un workspace à part |
 | `rythme` | la **façade** : les mêmes chemins qu'aujourd'hui, plus les commandes et les outils | existe |
 
@@ -118,7 +118,7 @@ d'alors, avant tout déplacement :
 | `fix`, `hints`, `mistakes`, `parser`, `suggest` → `builtins` | ils voulaient seulement savoir si un nom est celui d'une fonction du langage : `names.rs` a la liste, et un test la compare au vrai tableau. Les noms retirés en 2.0 sont dans `removed.rs` |
 | `hints` → la lecture des formats (`">8.2f"`) | dans `format_spec.rs` ; ce qui écrit les nombres reste avec les fonctions |
 | `ast` → `value` | la comparaison exacte d'un entier et d'un nombre à virgule, et l'écriture de celui-ci : dans `bigint.rs` |
-| `bigint`, `parser` → `value`, `interp` | les opérations sur des **valeurs** sont dans `src/whole.rs` ; `bigint.rs` ne connaît que des nombres |
+| `bigint`, `parser` → `value`, `interp` | les opérations sur des **valeurs** sont dans `whole.rs`, avec la VM ; `bigint.rs` ne connaît que des nombres |
 | `hints`, `lexer`, `mistakes` → `check` | deux phrases d'aide : dans `suggest.rs` |
 | `format` → `driver` | la commande `rythme fmt` est dans `src/fmt.rs` ; `format.rs` ne lit aucun fichier |
 
@@ -186,28 +186,30 @@ Ce n'est pas une formalité : dans la maquette, une boucle simple est plus rapid
 est plus lente ([COMPILER.md](COMPILER.md#ce-que-la-maquette-a-montré)). L'ancien chemin reste une version de
 plus, puis il est supprimé : deux compilateurs à entretenir, c'est chaque nouveauté écrite deux fois.
 
-## Étape 6. `rythme-vm`
+## Étape 6. `rythme-vm` : faite
 
-À faire **juste avant le natif**, qui doit lier la VM et ses fonctions sans les commandes. Pas avant : aucune
-autre étape n'en a besoin.
-
-Les liens sont coupés, dans la crate actuelle. Il reste à déplacer les fichiers.
+Le natif doit lier la VM et ses fonctions **sans les commandes** : c'est la raison de cette étape. Elle ne dépend
+pas des étapes 4 et 5, et a été faite avant elles.
 
 | Lien | Coupure |
 |---|---|
-| `interp`, `vm` → `debug` | la VM parle à un `Watcher` (`src/watcher.rs`) : « un tour de boucle », « un appel commence », « une erreur ». Elle ne sait pas que c'est un débogueur |
-| `builtins`, `interp` → `debug`, pour la liste des fonctions qui ont un effet | dans `src/builtins/effects.rs` |
+| `interp`, `vm` → `debug` | la VM parle à un `Watcher` (`crates/rythme-vm/src/watcher.rs`) : « un tour de boucle », « un appel commence », « une erreur ». Elle ne sait pas que c'est un débogueur |
+| `builtins`, `interp` → `debug`, pour la liste des fonctions qui ont un effet | dans `builtins/effects.rs` |
 | `tasks` → `driver` | celui qui lance le programme donne la fonction qui le recharge pour une tâche (`Program::load`). Le natif, qui n'a pas de sources à relire, donnera la sienne |
-| `help` → `cli` | ce qu'est chaque commande : `src/commands.rs`, que l'aide, la complétion et le manuel lisent |
+| `help` → `cli` | ce qu'est chaque commande : `commands.rs`, que l'aide, la complétion et le manuel lisent |
 | `help` → `exercise` | seul un test en avait besoin : il lit les deux |
-| `builtins` → `project`, `standalone` | le dossier de cache, et effacer un dossier : `src/folders.rs` |
+| `builtins` → `project`, `standalone` | le dossier de cache, et effacer un dossier : `folders.rs` |
 | `builtins` → `processes` | `processes` part avec la VM |
 
 | | |
 |---|---|
-| Part | `buffer`, `dict`, `value`, `whole`, `types`, `kinds`, `check`, `compile`, `vm`, `interp`, `watcher`, `tasks`, `window`, `builtins`, `folders`, `processes`, `commands`, `help`, `sha256` |
-| Vérifier | la suite ; Miri (`cargo +nightly miri test --lib vm`, dans la nouvelle crate) ; `bench/run.sh` ; la taille du module WebAssembly |
+| Parti | `buffer`, `dict`, `value`, `whole`, `types`, `kinds`, `check`, `compile`, `vm`, `interp`, `watcher`, `tasks`, `window`, `builtins`, `folders`, `processes`, `commands`, `help`, `sha256` |
+| Vérifié | la suite (930 tests) ; Miri, sans faute (`cargo +nightly miri test -p rythme-vm --lib vm`) ; les instructions exécutées par 8 programmes de `bench/`, à moins de 1 % de la 4.1.0 ; Facile, sans changer une ligne |
+| Taille | le programme : + 1 %. Le module que le site envoie : + 0,3 %. Le playground seul, avec toutes les langues dedans : + 7 % |
 | Défaire | `git revert` |
+
+Ces 7 % : les textes anglais sont aussi les clés des traductions. Dans deux crates, l'éditeur de liens de
+WebAssembly garde les deux copies. Le site charge ses traductions à part : il n'est pas concerné.
 
 Un piège : Facile et le playground créent l'interpréteur eux-mêmes (`Interp::new()`), sans la commande. Une
 coupure qui demande de « brancher » quelque chose au démarrage **casserait `help(f)` chez eux sans erreur de

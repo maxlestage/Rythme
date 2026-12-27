@@ -9,7 +9,7 @@ exemple par fonction : `rythme help builtins`. La comparaison avec Ruby, Python 
 
 | | Cahier des charges | Mesuré | Comment |
 |---|---|---|---|
-| Fonctions intégrées | 328 | **319** | `rythme version --verbose`, et la table `BUILTINS` de `src/builtins.rs` |
+| Fonctions intégrées | 328 | **319** | `rythme version --verbose`, et la table `BUILTINS` de `crates/rythme-vm/src/builtins.rs` |
 | Mots-clés | 18 | **18** | `KEYWORDS` de `crates/rythme-syntax/src/lexer.rs` |
 | Mots réservés pour aider (`let`, `class`...) | — | 20 | `RESERVED` de `crates/rythme-syntax/src/lexer.rs` |
 | Langues des messages | 8 | **8** (en, fr, es, de, pt, zh, it, ja) | `LANGUAGES` de `crates/rythme-base/src/lang.rs` |
@@ -17,7 +17,7 @@ exemple par fonction : `rythme help builtins`. La comparaison avec Ruby, Python 
 
 **328 est l'ancien nombre**, juste avant Rythme 2.0. La 2.0 a retiré 9 fonctions qui faisaient double
 emploi (`has`, `rest`, `is_zero`, `sort_desc`...) : 328 − 9 = 319. Le vieux nombre est resté écrit dans
-`README.md`, `docs/reference.md`, `docs/reference.fr.md` et un commentaire de `src/builtins.rs`, et le
+`README.md`, `docs/reference.md`, `docs/reference.fr.md` et un commentaire de `crates/rythme-vm/src/builtins.rs`, et le
 cahier des charges l'a repris. La promesse « aucune fonction ne disparaît » porte donc sur **319**
 fonctions. À corriger dans ces quatre fichiers, avec un test qui compare le nombre écrit à la table.
 
@@ -53,7 +53,7 @@ Face aux modules demandés :
 | Cryptographie | partiel | `sha256` | signature, chiffrement, mots de passe |
 | Dates | partiel | ISO 8601, décalage local | fuseaux nommés (`Europe/Paris`) |
 | Concurrence | partiel | `async fn`, `await`, `await_all` | voir [ASYNC.md](runtime/ASYNC.md) |
-| Base de données | à faire | rien dans Rythme ; un programme hôte écrit en Rust peut ajouter ses propres fonctions (`src/tasks.rs`, `on_worker_start`) | tout |
+| Base de données | à faire | rien dans Rythme ; un programme hôte écrit en Rust peut ajouter ses propres fonctions (`crates/rythme-vm/src/tasks.rs`, `on_worker_start`) | tout |
 | Tests | existe | `test`, `assert_eq`, `check_all` et ses générateurs | |
 | Applications | partiel | `play`, `app`, dessins et 5 éléments d'interface (texte, bouton, champ, case, liste) | vraies applications de bureau : menus, plusieurs fenêtres, accessibilité |
 | IA | partiel | matrices en listes, statistiques, pentes numériques | tenseurs rapides, modèles existants |
@@ -91,7 +91,7 @@ comme un programme ordinaire.
 |---|---|
 | APIs documentées | existe : chaque fonction a un texte en 8 langues et un exemple exécuté par les tests |
 | Gestion d'erreurs uniforme | existe : `Option` si rien n'est trouvé, `Result` si le monde extérieur peut échouer, arrêt sinon |
-| Types de retour cohérents | existe, connus du vérificateur (`src/types.rs`, `src/types/stdlib.rs`) |
+| Types de retour cohérents | existe, connus du vérificateur (`crates/rythme-vm/src/types.rs`, `crates/rythme-vm/src/types/stdlib.rs`) |
 | Multiplateforme | partiel : testé sur Linux, macOS et Windows ; un `Err` clair dans le navigateur |
 | Hors ligne | existe, sauf ce qui demande le réseau |
 | Dépendances optionnelles pour le lourd | partiel : seules les fenêtres (`window`) sont une option de construction |
@@ -101,7 +101,7 @@ comme un programme ordinaire.
 
 1. **Fait en 4.1** : corriger 328, et ajouter le test du nombre.
 2. Dans l'aide, dire pour chaque fonction ce qu'elle touche : rien, fichiers, réseau, clavier, fenêtre.
-   Le code le sait déjà presque (`Outside` dans `src/builtins.rs`) ; [SECURITY.md](SECURITY.md) en a
+   Le code le sait déjà presque (`Outside` dans `crates/rythme-vm/src/builtins.rs`) ; [SECURITY.md](SECURITY.md) en a
    besoin pour les permissions.
 3. Un premier module `std/`, petit et écrit en Rythme (une file d'attente, par exemple), pour éprouver
    le chemin `use std/...`, l'éditeur, `rythme build` et le navigateur avant les gros modules.

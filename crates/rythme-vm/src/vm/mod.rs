@@ -41,7 +41,7 @@ use crate::symbol::Sym;
 use crate::value::{Shape, Value};
 
 mod change;
-pub(crate) use change::{dict_field, dict_help, fixed_type, parts_help, set_part, text_help};
+pub use change::{dict_field, dict_help, fixed_type, parts_help, set_part, text_help};
 pub mod gen;
 pub mod run;
 mod stack;
@@ -866,7 +866,7 @@ pub fn jumps(op: BinOp, when: bool) -> u8 {
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+pub mod tests {
     use super::Op;
     use crate::interp::{Interp, Mode};
 
@@ -1002,7 +1002,7 @@ pub(crate) mod tests {
     }
 
     /// Called by `run` before each instruction, in tests.
-    pub(crate) fn saw(op: &Op) {
+    pub fn saw(op: &Op) {
         SEEN.with(|s| s.set(s.get() | 1 << kind(op)));
     }
 
@@ -1076,7 +1076,7 @@ pub(crate) mod tests {
     }
 
     /// Programs that go through every kind of instruction: run under Miri
-    /// (`cargo +nightly miri test --lib vm`), they check the unsafe code of `run`.
+    /// (`cargo +nightly miri test -p rythme-vm --lib vm`), they check the unsafe code of `run`.
     #[test]
     fn programs_run_through_the_registers() {
         let cases = [

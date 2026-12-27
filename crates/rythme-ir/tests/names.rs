@@ -1,5 +1,5 @@
 //! The names found by the HIR are those that `rythme` finds today
-//! (`src/compile.rs`): the same functions, that take the same values from
+//! (`crates/rythme-vm/src/compile.rs`): the same functions, that take the same values from
 //! those around them, and read the same names of the program.
 
 mod common;

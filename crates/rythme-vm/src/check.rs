@@ -5127,7 +5127,7 @@ fn callees_first(items: &[Item]) -> Vec<Rc<FnDef>> {
 }
 
 /// Calls `f` on each expression directly inside `e`, guards included.
-pub(crate) fn each_inner<'e>(e: &'e Expr, f: &mut dyn FnMut(&'e Expr)) {
+pub fn each_inner<'e>(e: &'e Expr, f: &mut dyn FnMut(&'e Expr)) {
     let clauses = |def: &'e FnDef, f: &mut dyn FnMut(&'e Expr)| {
         for c in &def.clauses {
             c.defaults.iter().chain(&c.guard).for_each(&mut *f);
@@ -5415,7 +5415,7 @@ fn result_lost(name: &str, sig: &str, changed: Option<(Sym, String)>) -> Diagnos
 }
 
 /// The error of a name read in the value that would be its first one.
-pub(crate) fn no_value_yet(s: Sym, span: Span) -> Diagnostic {
+pub fn no_value_yet(s: Sym, span: Span) -> Diagnostic {
     let s = s.shown();
     let first = usual_first(span);
     Diagnostic::error("E003", t!("`{s}` has no value yet", "`{s}` n'a pas encore de valeur"))

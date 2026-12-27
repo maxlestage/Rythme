@@ -21,7 +21,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 SRC = RACINE / "src"
 # Les crates déjà sorties de `src/` : leurs modules restent sur la carte.
-SORTIES = ["rythme-base", "rythme-syntax"]
+SORTIES = ["rythme-base", "rythme-syntax", "rythme-vm"]
 DOSSIERS = [SRC, *(RACINE / "crates" / c / "src" for c in SORTIES)]
 DEBUT, FIN = "<!-- carte : début (python3 tools/carte.py) -->", "<!-- carte : fin -->"
 
@@ -130,7 +130,7 @@ def lire():
     for dossier in DOSSIERS:
         racine = sans_textes((dossier / "lib.rs").read_text())
         noms += re.findall(r"^(?:pub )?mod (\w+);", racine, re.M)
-        absents |= {re.search(r"mod (\w+)", racine[a:b]).group(1) for a, b in elements(racine, hors_wasm)}
+        absents |= {m.group(1) for a, b in elements(racine, hors_wasm) if (m := re.search(r"mod (\w+)", racine[a:b]))}
     mods = {n: dict(lignes=0, tests=0, wasm=0, crate=0, fichiers=0, uses=defaultdict(set), essais=defaultdict(set), impls=set()) for n in noms}
     types = {}
     textes = {}

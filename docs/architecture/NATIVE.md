@@ -223,7 +223,7 @@ la même dans les deux cas : c'est par elle qu'il faut commencer.
 4. Records, `type`, fonctions en valeur, `map` et les autres ; `tests/compat/` en entier.
 5. Linux ARM64, puis macOS et Windows, chacun testé sur sa machine avant d'être annoncé.
 6. Un runtime plus petit, quand la VM sera une crate à part ([MIGRATION.md](MIGRATION.md)).
-7. Les tâches : `async fn` relit les fichiers du programme aujourd'hui (`src/tasks.rs`). `help(f)` a besoin de la
+7. Les tâches : `async fn` relit les fichiers du programme aujourd'hui (`crates/rythme-vm/src/tasks.rs`). `help(f)` a besoin de la
    documentation de la fonction.
 8. Mobile, après l'essai avec la VM seule.
 

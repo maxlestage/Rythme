@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 /// The folder of Rythme in the cache folder of the user, if the system names one.
-pub(crate) fn user_cache() -> Option<PathBuf> {
+pub fn user_cache() -> Option<PathBuf> {
     let var = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
     let user = if cfg!(windows) {
         var("LOCALAPPDATA")
@@ -17,7 +17,7 @@ pub(crate) fn user_cache() -> Option<PathBuf> {
 
 /// Removes a folder and what it holds, even the files marked read-only (git
 /// marks some of its files so on Windows).
-pub(crate) fn remove_all(dir: &Path) -> std::io::Result<()> {
+pub fn remove_all(dir: &Path) -> std::io::Result<()> {
     if !dir.exists() {
         return Ok(());
     }

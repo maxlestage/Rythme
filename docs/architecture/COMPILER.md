@@ -11,10 +11,10 @@ commande `rythme` ne dépend d'aucune des deux, et la VM reçoit toujours ses in
 | 1. les mots | `crates/rythme-syntax/src/lexer.rs`, `lex` | le texte, le numéro du fichier | `Lexed` : les mots, leur place, les commentaires `##` |
 | 2. les phrases | `crates/rythme-syntax/src/parser.rs`, `parse` | `Lexed` | `Vec<Item>`, l'**AST** (`crates/rythme-syntax/src/ast.rs`) |
 | 3. les autres fichiers | `src/driver.rs`, `crates/rythme-syntax/src/modules.rs` | les `use` | les modules chargés ; `geometry.area` devient un seul nom |
-| 4. la vérification | `src/check.rs`, `src/types.rs` | l'AST, les noms déjà connus | des erreurs et des avertissements |
-| 5. les noms numérotés | `src/compile.rs` | l'AST, une fonction à la fois | l'arbre `Node` : la forme intermédiaire d'aujourd'hui |
-| 6. les instructions | `src/vm/gen.rs` | `Node` | `Chunk` : la liste d'instructions de la fonction |
-| 7. l'exécution | `src/vm/run.rs`, `src/interp.rs` | `Chunk` | le résultat |
+| 4. la vérification | `crates/rythme-vm/src/check.rs`, `crates/rythme-vm/src/types.rs` | l'AST, les noms déjà connus | des erreurs et des avertissements |
+| 5. les noms numérotés | `crates/rythme-vm/src/compile.rs` | l'AST, une fonction à la fois | l'arbre `Node` : la forme intermédiaire d'aujourd'hui |
+| 6. les instructions | `crates/rythme-vm/src/vm/gen.rs` | `Node` | `Chunk` : la liste d'instructions de la fonction |
+| 7. l'exécution | `crates/rythme-vm/src/vm/run.rs`, `crates/rythme-vm/src/interp.rs` | `Chunk` | le résultat |
 
 Les étapes 1 à 4 se font pour tout le programme avant d'exécuter la première ligne : une faute de nom au
 bas du fichier empêche le haut d'afficher quoi que ce soit. Les étapes 5 et 6 se font ensuite : toutes

@@ -86,7 +86,7 @@ fn bind_message(e: &std::io::Error, address: &str) -> String {
 
 /// A request read from a client.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Request {
+pub struct Request {
     pub method: String,
     pub path: String,
     pub query: String,
@@ -97,7 +97,7 @@ pub(crate) struct Request {
 /// What went wrong with a request: the status of the answer (0: none, the
 /// client left without asking anything).
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Bad(pub u16);
+pub struct Bad(pub u16);
 
 /// Answers one connection.
 fn answer(it: &mut Interp, handler: &Value, mut stream: TcpStream, span: Span) -> Fallible<()> {
@@ -140,7 +140,7 @@ fn end_of_head(buf: &[u8]) -> Option<(usize, usize)> {
 }
 
 /// Reads a request from `stream`.
-pub(crate) fn read_request(stream: &mut (impl Read + Write)) -> Result<Request, Bad> {
+pub fn read_request(stream: &mut (impl Read + Write)) -> Result<Request, Bad> {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 8192];
     let (end, sep) = loop {
@@ -278,7 +278,7 @@ fn request_value(r: Request) -> Value {
 
 /// An answer to send.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Response {
+pub struct Response {
     pub status: u16,
     pub headers: Vec<(String, String)>,
     pub body: String,
@@ -372,7 +372,7 @@ fn content_type(body: &str) -> &'static str {
 }
 
 /// The bytes of an answer (without its body for `HEAD`).
-pub(crate) fn response_bytes(r: &Response, head: bool) -> Vec<u8> {
+pub fn response_bytes(r: &Response, head: bool) -> Vec<u8> {
     let mut out = format!("HTTP/1.1 {} {}\r\n", r.status, reason(r.status));
     let given = |name: &str| r.headers.iter().any(|(k, _)| k.eq_ignore_ascii_case(name));
     if !given("content-type") {

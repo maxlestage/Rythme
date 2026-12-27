@@ -419,13 +419,13 @@ fn wait(it: &Interp, id: usize, span: Span) -> Fallible<Value> {
 }
 
 /// `await task`: the result of the task.
-pub(crate) fn await_task(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn await_task(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let id = task_id(&a[0], "await", span)?;
     wait(it, id, span)
 }
 
 /// `await_all(tasks)`: the results of the tasks of a list, in its order.
-pub(crate) fn await_all(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn await_all(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let Value::List(tasks) = &a[0] else {
         let shown = a[0].describe();
         return Err(Diagnostic::error(

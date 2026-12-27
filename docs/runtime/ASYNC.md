@@ -10,7 +10,7 @@ que le système exécute sur un cœur du processeur.
 ## À corriger dans le cahier des charges
 
 Il parle de « nouvelle capacité fondamentale ». `async fn`, `await` et `await_all` **existent depuis
-Rythme 1.1** (`CHANGELOG.md`, `src/tasks.rs`). Le travail n'est pas d'ajouter les tâches, mais de les
+Rythme 1.1** (`CHANGELOG.md`, `crates/rythme-vm/src/tasks.rs`). Le travail n'est pas d'ajouter les tâches, mais de les
 arrêter, de les limiter et de mieux attendre.
 
 ## Ce qui existe
@@ -30,7 +30,7 @@ print(await_all(map([20 21 22] fib_lent)))
 - L'appel d'une `async fn` démarre la tâche aussitôt et donne une `Task`.
 - **Rien n'est partagé.** Chaque fil a son interpréteur ; arguments et résultat sont copiés. Il ne peut
   donc pas y avoir deux tâches qui abîment la même donnée.
-- Entre 2 et 8 fils, selon le nombre de cœurs (`src/tasks.rs`, `available_parallelism().clamp(2, 8)`).
+- Entre 2 et 8 fils, selon le nombre de cœurs (`crates/rythme-vm/src/tasks.rs`, `available_parallelism().clamp(2, 8)`).
 - Une tâche lancée depuis une tâche, dans le mode interactif ou dans le navigateur s'exécute tout de
   suite, sur place : même résultat, sans gain de temps.
 - `rythme check` prévient d'une tâche perdue (W008) et d'une `Task` utilisée sans `await` (E005).
@@ -88,7 +88,7 @@ Des fonctions, pas de mots nouveaux. Les noms sont des propositions :
 **L'annulation doit être coopérative** : la tâche regarde elle-même, à intervalles réguliers, si on lui
 demande de s'arrêter. Arrêter un fil de force laisserait la mémoire dans un état inconnu. La machine
 virtuelle a déjà un compteur d'appels qui sert à arrêter un programme (`set_step_limit`,
-`src/interp.rs`) : c'est le point d'appui. Une fonction qui attend le système (`sleep`, `http_get`) doit
+`crates/rythme-vm/src/interp.rs`) : c'est le point d'appui. Une fonction qui attend le système (`sleep`, `http_get`) doit
 avoir son propre arrêt, sinon l'annulation arrive en retard.
 
 **Structurer.** En 5.0, une tâche devrait finir avec la fonction qui l'a lancée : elle est attendue ou

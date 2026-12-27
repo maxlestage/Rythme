@@ -59,7 +59,7 @@ Le registre, le site et les extensions des éditeurs ont leurs propres tests, da
 | Partie | État |
 |---|---|
 | lexer, parser, noms, types, messages, `fmt`, paquets | testés, mais de l'extérieur, en lançant des programmes |
-| machine virtuelle | 2 tests à l'intérieur (`src/vm/mod.rs`), et tous les programmes |
+| machine virtuelle | 2 tests à l'intérieur (`crates/rythme-vm/src/vm/mod.rs`), et tous les programmes |
 | HIR, MIR, optimiseur | ont leurs tests dans `crates/rythme-ir` ([COMPILER.md](architecture/COMPILER.md#ce-que-les-tests-montrent)) ; `rythme` ne s'en sert pas encore |
 | code natif | de même, dans `crates/rythme-native` ([NATIVE.md](architecture/NATIVE.md#comparer-le-natif-et-la-vm)) |
 | FFI (appeler du C) | rien à tester : cela n'existe pas |

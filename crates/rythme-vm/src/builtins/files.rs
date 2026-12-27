@@ -469,7 +469,7 @@ fn private_dir(path: &Path) -> io::Result<()> {
 
 /// The folder `path` of the cache of this user, made when it is missing.
 /// What is there is run later: no other user can write in it.
-pub(crate) fn own_folder(path: &Path) -> io::Result<()> {
+pub fn own_folder(path: &Path) -> io::Result<()> {
     match private_dir(path) {
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
         made => return made,
@@ -494,7 +494,7 @@ pub(crate) fn own_folder(path: &Path) -> io::Result<()> {
 
 /// A new empty folder in `base`, that only this user can open, with a name
 /// that nobody can guess.
-pub(crate) fn private_folder(base: &Path) -> io::Result<PathBuf> {
+pub fn private_folder(base: &Path) -> io::Result<PathBuf> {
     use std::hash::{BuildHasher, Hasher};
     for _ in 0..100 {
         // (The keys of the hash tables come from the chance of the system.)

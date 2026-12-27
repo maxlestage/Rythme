@@ -6,7 +6,7 @@
 //!
 //! Shapes and widgets are plain records (`rect(0 0 10 10 :red)` is
 //! `{shape: :rect x: 0 ...}`), so that a program can make, change and test
-//! them like any value. They are drawn by `src/window/`. With `events` in
+//! them like any value. They are drawn by `crates/rythme-vm/src/window/`. With `events` in
 //! the settings, or the variable `RYTHME_SCREENSHOT`, `play` and `app` run
 //! without a window, on those events: tests, the playground and builds
 //! without the feature `window` use them.

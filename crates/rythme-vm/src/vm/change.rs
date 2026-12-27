@@ -60,7 +60,7 @@ impl Interp {
     /// `path` can be changed, and gives its new value, computed from the old
     /// one with `op`; `None` without `op`: it is `value`. `regs[r]`: the
     /// index of the step `Index(r, ..)`.
-    pub(crate) fn new_part(
+    pub fn new_part(
         &self,
         whole: &Value,
         from: Span,
@@ -124,7 +124,7 @@ impl Interp {
 
 /// The part of `whole` at the end of `path` becomes `new` (`new_part` said
 /// that it can).
-pub(crate) fn set_part(whole: &mut Value, path: &[ChangeStep], regs: &[Value], new: Value) {
+pub fn set_part(whole: &mut Value, path: &[ChangeStep], regs: &[Value], new: Value) {
     let mut v = whole;
     for (k, step) in path.iter().enumerate() {
         let last = k + 1 == path.len();
@@ -186,7 +186,7 @@ fn no_part(v: &Value, i: &Value, span: Span, idx: Span) -> Box<Diagnostic> {
 }
 
 /// `scores = {}`, then `scores[3] = 1`.
-pub(crate) fn dict_help() -> String {
+pub fn dict_help() -> String {
     t!(
         "for keys that are not texts, use a dict: start with `dict()`, not `{{}}` (an empty record)",
         "pour des clés qui ne sont pas des textes, utilisez un dictionnaire : commencez par `dict()`, pas `{{}}` (un enregistrement vide)"
@@ -194,7 +194,7 @@ pub(crate) fn dict_help() -> String {
 }
 
 /// `xs[len(xs)] = x` does not add an element.
-pub(crate) fn add_help(list: Option<&str>) -> String {
+pub fn add_help(list: Option<&str>) -> String {
     let xs = list.unwrap_or("xs");
     t!("to add an element at the end of a list, use `{xs} += [x]`", "pour ajouter un élément à la fin d'une liste, utilisez `{xs} += [x]`")
 }
@@ -212,7 +212,7 @@ fn fixed(v: &Value, at: Span, field: Option<Span>) -> Box<Diagnostic> {
     Diagnostic::error("E005", message).at(at).help(help).boxed()
 }
 
-pub(crate) fn fixed_type(ty: &str) -> String {
+pub fn fixed_type(ty: &str) -> String {
     t!(
         "a part of a value of type `{ty}` cannot get a new value",
         "une partie d'une valeur de type `{ty}` ne peut pas recevoir une nouvelle valeur"
@@ -237,14 +237,14 @@ fn built_again(v: &Value, at: Span, field: Option<Span>) -> Option<String> {
 }
 
 /// How to change a text.
-pub(crate) fn text_help() -> String {
+pub fn text_help() -> String {
     t!(
         "a text is changed as a whole, for example `s = replace(s \"old\" \"new\")`",
         "un texte se change en entier, par exemple `s = replace(s \"ancien\" \"nouveau\")`"
     )
 }
 
-pub(crate) fn parts_help() -> String {
+pub fn parts_help() -> String {
     t!(
         "the parts that can get a new value are the elements of a list, the fields of a record and the keys of a dict",
         "les parties qui peuvent recevoir une nouvelle valeur sont les éléments d'une liste, les champs d'un enregistrement et les clés d'un dictionnaire"
@@ -252,7 +252,7 @@ pub(crate) fn parts_help() -> String {
 }
 
 /// `d.name = x`, `d` a dict (at `at`).
-pub(crate) fn dict_field(name: &str, at: Span, span: Span) -> Box<Diagnostic> {
+pub fn dict_field(name: &str, at: Span, span: Span) -> Box<Diagnostic> {
     let d = kinds::written(at).unwrap_or_else(|| "d".into());
     Diagnostic::error("E010", t!("a dict has no fields", "un dictionnaire n'a pas de champs"))
         .at(span)

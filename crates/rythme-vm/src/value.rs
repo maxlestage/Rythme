@@ -66,7 +66,7 @@ impl Value {
     }
 
     /// A function, or a value that may have one in it.
-    pub(crate) fn may_hold_functions(&self) -> bool {
+    pub fn may_hold_functions(&self) -> bool {
         matches!(self, Value::Builtin(_) | Value::Func(_) | Value::List(_) | Value::Record(_) | Value::Variant(_) | Value::Dict(_))
     }
 }
@@ -192,7 +192,7 @@ impl List {
 
     /// How many values share its memory.
     #[inline(always)]
-    pub(crate) fn sharers(&self) -> usize {
+    pub fn sharers(&self) -> usize {
         self.shared().refs.get()
     }
 
@@ -1213,12 +1213,12 @@ pub fn in_range(lo: crate::ast::Num, hi: crate::ast::Num, v: &Value) -> bool {
 
 /// Values that hold no memory of their own.
 #[inline(always)]
-pub(crate) fn is_plain(v: &Value) -> bool {
+pub fn is_plain(v: &Value) -> bool {
     matches!(v, Value::Unit | Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Symbol(_) | Value::Builtin(_))
 }
 
 /// Values that may hold other values.
-pub(crate) fn is_container(v: &Value) -> bool {
+pub fn is_container(v: &Value) -> bool {
     matches!(v, Value::List(_) | Value::Record(_) | Value::Variant(_) | Value::Dict(_) | Value::Set(_))
 }
 
@@ -1230,7 +1230,7 @@ thread_local! {
 /// Frees the parts of a value. A few levels are freed recursively, which is
 /// faster; deeper ones one by one, so that a structure nested millions of
 /// levels deep does not overflow the stack when it is freed.
-pub(crate) fn free_parts(parts: &mut Vec<Value>) {
+pub fn free_parts(parts: &mut Vec<Value>) {
     let depth = FREEING.with(|d| d.get());
     if depth < RECURSIVE {
         FREEING.with(|d| d.set(depth + 1));

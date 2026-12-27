@@ -39,7 +39,7 @@ Les mots courts qui reviennent :
 | Phase | Du premier texte | État |
 |---|---|---|
 | [0. Audit et gel](#phase-0--audit-et-gel-des-fondations) | 0 | finie, sauf une description du langage écrite comme une norme |
-| [1. Workspace](#phase-1--workspace-rust) | 1 | commencé : deux crates sorties de `rythme`, `rythme-base` et `rythme-syntax` ; deux neuves, à côté |
+| [1. Workspace](#phase-1--workspace-rust) | 1 | commencé : trois crates sorties de `rythme`, `rythme-base`, `rythme-syntax` et `rythme-vm` ; deux neuves, à côté |
 | [2. Types](#phase-2--types-effets-et-hir) | 1, 3 | partiel ; la HIR est en cours |
 | [3. Forme intermédiaire](#phase-3--la-forme-intermédiaire-mir) | 1 | en cours |
 | [4. Premier natif](#phase-4--premier-natif) | 2 | en cours ; un petit Rythme devient un programme pour Linux x86-64 |
@@ -176,7 +176,7 @@ Livrable : Rythme construit avec la nouvelle architecture, sans rien changer pou
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Création des crates | en cours | `rythme-base` (langues, noms, sources, messages, sortie) et `rythme-syntax` sont sorties de `rythme`, qui les utilise ; `rythme-ir` et `rythme-native` existent, sans utilisateur | `cargo test` dans la crate |
+| Création des crates | en cours | `rythme-base` (langues, noms, sources, messages, sortie) `rythme-syntax` et `rythme-vm` sont sorties de `rythme`, qui les utilise ; `rythme-ir` et `rythme-native` existent, sans utilisateur | `cargo test` dans la crate |
 | Séparation du frontend | existe | mots, phrases, AST, mise en forme et corrections : `crates/rythme-syntax`, qui n'utilise que `rythme-base`. Le vérificateur reste avec la VM ([pourquoi](docs/architecture/MIGRATION.md#les-crates)) | la carte : aucun lien de cette crate vers le haut |
 | Extraction de la VM | à faire | juste avant de lier un programme natif | toute la suite, avant et après |
 | Interfaces internes stables | partiel | les chemins à garder sont écrits | Facile, le site et le playground se construisent sans changer |
@@ -209,7 +209,7 @@ Livrable : une forme indépendante de ce qui exécute le programme, et qu'on peu
 | Définition de la MIR : blocs, sauts, SSA, types | en cours | `crates/rythme-ir` | elle sait dire toute la 4.0.2 et ce qu'ajoute la 4.1 |
 | Relecture (*IR verifier*) | en cours | après chaque passe, dans les tests et les constructions de développement | elle refuse des formes abîmées exprès |
 | Tests différentiels | en cours | la MIR, lue par un petit évaluateur de test, comparée à la VM | mêmes sorties, mêmes erreurs aux mêmes places |
-| Instructions de la VM faites depuis la MIR | à faire | elles viennent de l'arbre (`src/vm/gen.rs`) | `tests/compat.rs`, et aucun programme de `bench/` plus lent |
+| Instructions de la VM faites depuis la MIR | à faire | elles viennent de l'arbre (`crates/rythme-vm/src/vm/gen.rs`) | `tests/compat.rs`, et aucun programme de `bench/` plus lent |
 | Garder la MIR dans un fichier (cache) | à faire | **après** : un format publié est une promesse. Vérifier 14 000 lignes prend 0,1 s aujourd'hui | une mesure qui montre le besoin |
 
 ## Phase 4 — Premier natif
@@ -486,7 +486,7 @@ No new keyword or syntax unless an item says so and nothing simpler works.
   `tests/i18n.rs` (see CONTRIBUTING); the 30 exercises too (statement,
   hints, test names, the file `rythme exercise start` writes, with a
   reference solution in each language checked by `tests/exercises.rs`).
-- [x] **Messages in German, Portuguese and Chinese.** `src/i18n/de.rs`,
+- [x] **Messages in German, Portuguese and Chinese.** `macros/i18n/de.rs`,
   `pt.rs` (Brazilian, "você") and `zh.rs` (simplified Chinese) translate all
   the texts, checked complete by `tests/i18n.rs`; `--lang de|pt|zh`,
   `LANG=de_*|pt_*|zh_*`, topic names in each language, the files of
@@ -559,7 +559,7 @@ none may break the [stability promise](README.md#stability-promise) of 1.x.
   (manual 4.11).
 - [x] **A bytecode virtual machine**, for programs several times faster that
   print exactly the same thing. Done: functions are compiled to register
-  instructions (`src/vm/`), with instructions of their own for the common
+  instructions (`crates/rythme-vm/src/vm/`), with instructions of their own for the common
   cases and a cache of the names of the program; the programs of `bench/`
   run up to about twice as fast as with 1.0 and print the same.
   - [x] Hardened: compared with the tree-walking interpreter of 1.0 on every

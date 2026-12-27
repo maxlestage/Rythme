@@ -81,7 +81,7 @@ pub fn too_big(list: bool, span: Span) -> Box<Diagnostic> {
 /// machine: the budget allows one nested call per KB, with their values
 /// (see `vm::run`), and only the calls made by built-in functions (`map`...)
 /// are measured on the stack.
-pub(crate) static STACK_BUDGET: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(4 << 20);
+pub static STACK_BUDGET: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(4 << 20);
 
 /// The budget of stack set by `set_stack_budget` (the workers of tasks get as much).
 pub fn stack_budget() -> usize {
@@ -95,7 +95,7 @@ pub fn set_stack_budget(bytes: usize) {
 
 /// Maximum number of nested calls, for hosts whose stack cannot be measured
 /// (WebAssembly in a browser).
-pub(crate) static MAX_DEPTH: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
+pub static MAX_DEPTH: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
 
 pub fn set_max_depth(depth: usize) {
     MAX_DEPTH.store(depth, std::sync::atomic::Ordering::Relaxed);
@@ -104,7 +104,7 @@ pub fn set_max_depth(depth: usize) {
 
 /// Approximate address of the top of the stack.
 #[inline(always)]
-pub(crate) fn stack_position() -> usize {
+pub fn stack_position() -> usize {
     let marker = 0u8;
     std::hint::black_box(&marker) as *const u8 as usize
 }
@@ -134,7 +134,7 @@ impl Globals {
     /// Takes the list `name` has as its value, to change it and give it
     /// back at once with `put_back`: an instruction never keeps a list (see
     /// `run::remember`), so the stamp stays.
-    pub(crate) fn take_list(&mut self, name: Sym) -> Option<List> {
+    pub fn take_list(&mut self, name: Sym) -> Option<List> {
         match self.map.get_mut(&name) {
             Some(v @ Value::List(_)) => match std::mem::replace(v, Value::Unit) {
                 Value::List(l) => Some(l),
@@ -145,7 +145,7 @@ impl Globals {
     }
 
     /// Gives back a list to the name `take_list` took it from.
-    pub(crate) fn put_back(&mut self, name: Sym, l: List) {
+    pub fn put_back(&mut self, name: Sym, l: List) {
         if let Some(v) = self.map.get_mut(&name) {
             *v = Value::List(l);
         }
@@ -153,12 +153,12 @@ impl Globals {
 
     /// The value of `name`, to change a part of it: a list, a record or a
     /// dict, which an instruction never keeps, so the stamp stays.
-    pub(crate) fn container_mut(&mut self, name: Sym) -> Option<&mut Value> {
+    pub fn container_mut(&mut self, name: Sym) -> Option<&mut Value> {
         self.map.get_mut(&name).filter(|v| matches!(v, Value::List(_) | Value::Record(_) | Value::Dict(_)))
     }
 
     /// Where the value of `name` is, to give back what `container_mut` gave.
-    pub(crate) fn part_mut(&mut self, name: Sym) -> Option<&mut Value> {
+    pub fn part_mut(&mut self, name: Sym) -> Option<&mut Value> {
         self.map.get_mut(&name)
     }
 
@@ -216,7 +216,7 @@ struct Outside {
 
 /// A definition of the top level, `name = value`.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub(crate) struct Made {
+pub struct Made {
     /// Its place among those of the program, in the order they ran.
     pub order: usize,
     /// The names of the program its code uses.
@@ -243,40 +243,40 @@ pub struct Interp {
     /// `compile::Names`); set by the driver before running each file.
     pub names: compile::Names,
     /// How many calls are in progress.
-    pub(crate) depth: usize,
-    pub(crate) stack_base: usize,
+    pub depth: usize,
+    pub stack_base: usize,
     /// The registers of the running functions, one frame after the other:
     /// their arguments, local names and temporary values.
-    pub(crate) stack: crate::vm::Stack,
+    pub stack: crate::vm::Stack,
     /// The stack of the functions that a builtin calls, kept between calls.
     spare: crate::vm::Stack,
     /// A `?` ended a top-level expression (an error, but not one of the program
     /// that the debugger stops on).
-    pub(crate) question_at_top: bool,
+    pub question_at_top: bool,
     /// Room to show values in texts (`"{x}"`), kept between uses.
-    pub(crate) scratch: String,
+    pub scratch: String,
     /// Top-level names of the running file that are not defined yet.
     pending: SymMap<Span>,
     /// Those that `name = value` gave a value to: a block of the top level
     /// changes them (in the interactive mode, those of the earlier lines too).
-    pub(crate) values: SymMap<()>,
+    pub values: SymMap<()>,
     /// The same for every file run so far.
-    pub(crate) bound: SymMap<()>,
+    pub bound: SymMap<()>,
     /// The names of the top level that get a new value somewhere in the
     /// program, and how the other ones were made (see `tasks`).
     changed: SymMap<()>,
     made: SymMap<Rc<Made>>,
     /// Calls that may still be made (see `set_step_limit`). A debugger keeps
     /// it at 0, so that each call goes through `call_hook`.
-    pub(crate) steps_left: u64,
+    pub steps_left: u64,
     /// The debugger watching the program (`rythme debug`, `rythme dap`).
-    pub(crate) debugger: Option<Box<dyn crate::watcher::Watcher>>,
+    pub debugger: Option<Box<dyn crate::watcher::Watcher>>,
     /// A debugger watches: the code is prepared with the places where it may
     /// pause, and built-in functions keep one stack (see `call_builtin`).
-    pub(crate) watched: bool,
+    pub watched: bool,
     /// The debugger evaluates an expression: built-in functions with an
     /// effect (output, files, input) are refused.
-    pub(crate) pure_only: bool,
+    pub pure_only: bool,
     outside: Outside,
     /// Code of the top level was stopped (see `eval_for_names`): the names
     /// may miss the values it gives.
@@ -290,7 +290,7 @@ pub struct Interp {
 }
 
 /// The names of a session, their values and its types: to come back to them.
-pub(crate) struct Kept {
+pub struct Kept {
     globals: Globals,
     types: HashMap<Sym, Vec<Rc<CtorInfo>>>,
     bound: SymMap<()>,
@@ -553,11 +553,11 @@ impl Interp {
         Ok(last)
     }
 
-    pub(crate) fn keep(&self) -> Kept {
+    pub fn keep(&self) -> Kept {
         Kept { globals: self.globals.clone(), types: self.types.clone(), bound: self.bound.clone() }
     }
 
-    pub(crate) fn put_kept(&mut self, kept: Kept) {
+    pub fn put_kept(&mut self, kept: Kept) {
         (self.globals, self.types, self.bound) = (kept.globals, kept.types, kept.bound);
     }
 
@@ -629,7 +629,7 @@ impl Interp {
     /// surely gives the same value: nothing changes the names it uses, and
     /// it asked nothing of the outside.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    pub(crate) fn made_again(&self, s: Sym) -> Option<&Made> {
+    pub fn made_again(&self, s: Sym) -> Option<&Made> {
         let made = &**self.made.get(&s).filter(|_| !self.changed.contains_key(&s))?;
         // (What it uses keeps its value: looked at once.)
         let same = made.function
@@ -688,7 +688,7 @@ impl Interp {
     /// Only the names of the program matter, and nothing of the outside may
     /// be used (see `eval_for_names`): tasks run at once.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    pub(crate) fn is_alone(&self) -> bool {
+    pub fn is_alone(&self) -> bool {
         self.outside.alone
     }
 
@@ -714,7 +714,7 @@ impl Interp {
     /// and what it writes is not shown. If it comes to talk with the outside
     /// (`input`, `sleep`, files, `exit`...), it stops there, and the names
     /// keep the values they had before it.
-    pub(crate) fn eval_for_names(&mut self, e: &Expr) -> Fallible<()> {
+    pub fn eval_for_names(&mut self, e: &Expr) -> Fallible<()> {
         if !crate::check::gives_values(e, &|s| self.values.contains_key(&self.stored(s))) {
             return Ok(());
         }
@@ -737,7 +737,7 @@ impl Interp {
     }
 
     /// An error of a definition that may miss what an earlier line gives.
-    pub(crate) fn explain_incomplete(&self, d: Box<Diagnostic>) -> Box<Diagnostic> {
+    pub fn explain_incomplete(&self, d: Box<Diagnostic>) -> Box<Diagnostic> {
         if !self.incomplete {
             return d;
         }
@@ -789,7 +789,7 @@ impl Interp {
 
     /// Evaluates prepared code whose first slots hold `values`, on top of
     /// the running frames (the debugger's `print`).
-    pub(crate) fn eval_code(&mut self, code: &compile::Code, values: Vec<Value>) -> Fallible<Value> {
+    pub fn eval_code(&mut self, code: &compile::Code, values: Vec<Value>) -> Fallible<Value> {
         let base = self.stack.len();
         let r = self.run_top(&code.code, values, code.span, false);
         self.question_at_top = false;
@@ -799,7 +799,7 @@ impl Interp {
 
     /// The same for a part of the code of a function (see `compile::part`),
     /// or of the top level.
-    pub(crate) fn run_part(&mut self, code: &compile::Code, values: Vec<Value>, function: bool) -> Fallible<Value> {
+    pub fn run_part(&mut self, code: &compile::Code, values: Vec<Value>, function: bool) -> Fallible<Value> {
         let base = self.stack.len();
         let r = self.run_top(&code.code, values, code.span, function);
         self.question_at_top = false;
@@ -819,7 +819,7 @@ impl Interp {
 
     /// Removes the values above `len` from the stack.
     #[inline(always)]
-    pub(crate) fn pop_to(&mut self, len: usize) {
+    pub fn pop_to(&mut self, len: usize) {
         self.stack.truncate(len);
     }
 
@@ -856,7 +856,7 @@ impl Interp {
         d.boxed()
     }
 
-    pub(crate) fn field(&self, v: &Value, name: &str, span: Span) -> Fallible<Value> {
+    pub fn field(&self, v: &Value, name: &str, span: Span) -> Fallible<Value> {
         match v {
             Value::Record(r) => r.get(name).cloned().ok_or_else(|| {
                 let mut d =
@@ -958,7 +958,7 @@ impl Interp {
     /// Calls a builtin with the `argc` values from `base` on as arguments.
     /// (Kept out of `call_loop`, so that each nested call uses little stack.)
     #[inline(never)]
-    pub(crate) fn call_builtin(&mut self, b: &'static crate::builtins::Builtin, base: usize, argc: usize, span: Span) -> Fallible<Value> {
+    pub fn call_builtin(&mut self, b: &'static crate::builtins::Builtin, base: usize, argc: usize, span: Span) -> Fallible<Value> {
         if argc < b.min || argc > b.max {
             return Err(builtin_arity_error(b, argc, span));
         }
@@ -1005,14 +1005,14 @@ impl Interp {
     /// A loop goes round while a debugger watches.
     #[cold]
     #[inline(never)]
-    pub(crate) fn turn_hook(&mut self) {
+    pub fn turn_hook(&mut self) {
         self.with_watcher((), |w, _, ()| w.turn())
     }
 
     /// A place where the debugger may pause (only in code prepared for it).
     #[cold]
     #[inline(never)]
-    pub(crate) fn debug_stop(&mut self, at: Span, info: &Rc<compile::StopInfo>, base: usize) {
+    pub fn debug_stop(&mut self, at: Span, info: &Rc<compile::StopInfo>, base: usize) {
         self.with_watcher((), |w, it, ()| w.stop(it, at, info, base))
     }
 
@@ -1020,7 +1020,7 @@ impl Interp {
     /// each call: `f` starts with its arguments from `base` on.
     #[cold]
     #[inline(never)]
-    pub(crate) fn call_hook(&mut self, f: &Value, member: Option<u32>, base: usize, argc: usize, span: Span) -> Fallible<()> {
+    pub fn call_hook(&mut self, f: &Value, member: Option<u32>, base: usize, argc: usize, span: Span) -> Fallible<()> {
         if self.debugger.is_none() {
             return Err(out_of_steps(span));
         }
@@ -1030,31 +1030,31 @@ impl Interp {
     /// A call watched by a debugger returns.
     #[cold]
     #[inline(never)]
-    pub(crate) fn return_hook(&mut self, r: Fallible<Value>) -> Fallible<Value> {
+    pub fn return_hook(&mut self, r: Fallible<Value>) -> Fallible<Value> {
         self.with_watcher(r, |w, it, r| w.returned(it, r))
     }
 
     /// An error stops the program watched by a debugger: it may pause there.
     #[cold]
     #[inline(never)]
-    pub(crate) fn error_hook(&mut self, d: Box<Diagnostic>) -> Box<Diagnostic> {
+    pub fn error_hook(&mut self, d: Box<Diagnostic>) -> Box<Diagnostic> {
         self.with_watcher(d, |w, it, d| w.error(it, d))
     }
 
     /// The values of the stack (the frames of the running functions).
-    pub(crate) fn stack_values(&self) -> &[Value] {
+    pub fn stack_values(&self) -> &[Value] {
         &self.stack
     }
 
     /// How many calls are in progress.
-    pub(crate) fn call_depth(&self) -> usize {
+    pub fn call_depth(&self) -> usize {
         self.depth
     }
 
     /// Builds a value of a type (`Some(x)`, `Circle(r)`) from the `argc`
     /// values from `base` on.
     #[inline(never)]
-    pub(crate) fn construct(&mut self, c: Rc<CtorInfo>, base: usize, argc: usize, span: Span) -> Fallible<Value> {
+    pub fn construct(&mut self, c: Rc<CtorInfo>, base: usize, argc: usize, span: Span) -> Fallible<Value> {
         if argc != c.fields.len() {
             return Err(ctor_arity_error(&c, argc, span));
         }
@@ -1067,7 +1067,7 @@ impl Interp {
 
 /// Like `match_pattern`, for a prepared pattern: the names go to their slots,
 /// `slots` holding the slots of the frame from number `first` on.
-pub(crate) fn match_pat(p: &Pat, v: &Value, slots: &mut [Value], first: usize) -> bool {
+pub fn match_pat(p: &Pat, v: &Value, slots: &mut [Value], first: usize) -> bool {
     match (p, v) {
         (Pat::Any, _) => true,
         (Pat::Bind(slot), _) => {
@@ -1117,7 +1117,7 @@ pub(crate) fn match_pat(p: &Pat, v: &Value, slots: &mut [Value], first: usize) -
 /// Whether `p` may match `v`: `false` when an obvious difference (another
 /// whole number, another constructor) rules it out, without a call.
 #[inline(always)]
-pub(crate) fn may_match(p: &Pat, v: &Value) -> bool {
+pub fn may_match(p: &Pat, v: &Value) -> bool {
     match (p, v) {
         (Pat::Int(a), Value::Int(b)) => a == b,
         (Pat::Ctor(name, _), Value::Variant(var)) => var.ctor.id == *name,
@@ -1146,7 +1146,7 @@ fn match_each(pats: &[Pat], vals: &[Value], slots: &mut [Value], first: usize) -
 }
 
 /// The field `name` of a record or of a value built with a constructor.
-pub(crate) fn field_of(v: &Value, name: &str) -> Option<Value> {
+pub fn field_of(v: &Value, name: &str) -> Option<Value> {
     match v {
         Value::Record(r) => r.get(name).cloned(),
         Value::Variant(var) => var.ctor.fields.iter().position(|f| &*f.name() == name).map(|i| var.fields[i].clone()),
@@ -1217,7 +1217,7 @@ pub fn match_pattern(p: &Pattern, v: &Value, names: &SymMap<Sym>, out: &mut Vec<
 }
 
 #[inline(never)]
-pub(crate) fn unary(op: UnOp, v: &Value, span: Span, operand: Span) -> Fallible<Value> {
+pub fn unary(op: UnOp, v: &Value, span: Span, operand: Span) -> Fallible<Value> {
     match (op, v) {
         (UnOp::Neg, Value::Int(n)) => Ok(n.checked_neg().map_or_else(|| whole::value(BigInt::from_i64(*n).neg()), Value::Int)),
         (UnOp::Neg, Value::Big(n)) => Ok(whole::value(n.neg())),
@@ -1234,13 +1234,13 @@ pub(crate) fn unary(op: UnOp, v: &Value, span: Span, operand: Span) -> Fallible<
 }
 
 #[inline(never)]
-pub(crate) fn fn_arity_error(def: &FnDef, got: usize, span: Span) -> Box<Diagnostic> {
+pub fn fn_arity_error(def: &FnDef, got: usize, span: Span) -> Box<Diagnostic> {
     let name = def.name.map(|n| n.name().to_string()).unwrap_or_else(|| "fn".to_string());
     arity_error(&name, &def.signature(), def.min_arity(), def.arity, got, span, Some(def.span))
 }
 
 #[inline(never)]
-pub(crate) fn no_clause(def: &FnDef, args: &[Value], span: Span) -> Box<Diagnostic> {
+pub fn no_clause(def: &FnDef, args: &[Value], span: Span) -> Box<Diagnostic> {
     let name = def.name.map(|n| n.name().to_string()).unwrap_or_else(|| "fn".to_string());
     let shown: Vec<String> = args.iter().map(|a| a.repr()).collect();
     let mut d = Diagnostic::error(
@@ -1264,7 +1264,7 @@ pub(crate) fn no_clause(def: &FnDef, args: &[Value], span: Span) -> Box<Diagnost
 }
 
 #[inline(never)]
-pub(crate) fn too_deep(depth: usize, span: Span) -> Box<Diagnostic> {
+pub fn too_deep(depth: usize, span: Span) -> Box<Diagnostic> {
     Diagnostic::error("E014", t!("too many nested calls ({depth} calls in progress)", "trop d'appels imbriqués ({depth} appels en cours)"))
         .at(span)
         .label(t!("this call goes too deep", "cet appel va trop loin"))
@@ -1276,7 +1276,7 @@ pub(crate) fn too_deep(depth: usize, span: Span) -> Box<Diagnostic> {
 }
 
 #[inline(never)]
-pub(crate) fn out_of_steps(span: Span) -> Box<Diagnostic> {
+pub fn out_of_steps(span: Span) -> Box<Diagnostic> {
     Diagnostic::error(
         "",
         t!(
@@ -1294,7 +1294,7 @@ pub(crate) fn out_of_steps(span: Span) -> Box<Diagnostic> {
 
 /// The same for a loop.
 #[inline(never)]
-pub(crate) fn endless_loop(span: Span) -> Box<Diagnostic> {
+pub fn endless_loop(span: Span) -> Box<Diagnostic> {
     Diagnostic::error(
         "",
         t!(
@@ -1311,7 +1311,7 @@ pub(crate) fn endless_loop(span: Span) -> Box<Diagnostic> {
 }
 
 #[inline(never)]
-pub(crate) fn add_frame(d: &mut Diagnostic, def: &FnDef, span: Span) {
+pub fn add_frame(d: &mut Diagnostic, def: &FnDef, span: Span) {
     let name = def.name.map(|n| n.name().to_string()).unwrap_or_default();
     d.push_frame(name, span);
 }
@@ -1329,7 +1329,7 @@ fn ctor_arity_error(c: &CtorInfo, got: usize, span: Span) -> Box<Diagnostic> {
 }
 
 #[inline(never)]
-pub(crate) fn not_callable(v: &Value, span: Span) -> Box<Diagnostic> {
+pub fn not_callable(v: &Value, span: Span) -> Box<Diagnostic> {
     let mut d = Diagnostic::error("E009", t!("{} is not a function", "{} n'est pas une fonction", v.describe()))
         .at(span)
         .label(t!("cannot be called", "ne peut pas être appelé"));
@@ -1346,7 +1346,7 @@ pub(crate) fn not_callable(v: &Value, span: Span) -> Box<Diagnostic> {
 }
 
 #[inline(never)]
-pub(crate) fn no_case(v: &Value, span: Span) -> Box<Diagnostic> {
+pub fn no_case(v: &Value, span: Span) -> Box<Diagnostic> {
     Diagnostic::error("E006", t!("no case of this `match` handles {}", "aucun cas de ce `match` ne traite {}", v.describe()))
         .at(span)
         .label(t!("this value", "cette valeur"))
@@ -1358,7 +1358,7 @@ pub(crate) fn no_case(v: &Value, span: Span) -> Box<Diagnostic> {
 }
 
 #[inline(never)]
-pub(crate) fn try_error(v: &Value, span: Span) -> Box<Diagnostic> {
+pub fn try_error(v: &Value, span: Span) -> Box<Diagnostic> {
     Diagnostic::error(
         "E016",
         t!("`?` needs an Option or a Result, but got {}", "`?` a besoin d'une Option ou d'un Result, mais a reçu {}", v.describe()),
@@ -1371,7 +1371,7 @@ pub(crate) fn try_error(v: &Value, span: Span) -> Box<Diagnostic> {
     .boxed()
 }
 
-pub(crate) fn pattern_mismatch(span: Span, v: &Value) -> Box<Diagnostic> {
+pub fn pattern_mismatch(span: Span, v: &Value) -> Box<Diagnostic> {
     Diagnostic::error("E006", t!("the value {} does not match this pattern", "la valeur {} ne correspond pas à ce motif", v.describe()))
         .at(span)
         .help(crate::mistakes::parts_in_pattern(span).unwrap_or_else(|| {
@@ -1383,7 +1383,7 @@ pub(crate) fn pattern_mismatch(span: Span, v: &Value) -> Box<Diagnostic> {
         .boxed()
 }
 
-pub(crate) fn question_outside(span: Span) -> Box<Diagnostic> {
+pub fn question_outside(span: Span) -> Box<Diagnostic> {
     Diagnostic::error("E016", t!("`?` can only be used inside a function", "`?` ne peut être utilisé que dans une fonction"))
         .at(span)
         .help(t!(
@@ -1393,7 +1393,7 @@ pub(crate) fn question_outside(span: Span) -> Box<Diagnostic> {
         .boxed()
 }
 
-pub(crate) fn spread_error(v: &Value, span: Span, list: bool) -> Box<Diagnostic> {
+pub fn spread_error(v: &Value, span: Span, list: bool) -> Box<Diagnostic> {
     let what = if list { t!("a list", "une liste") } else { t!("a record", "un enregistrement") };
     let mut d =
         Diagnostic::error("E005", t!("`..` expects {what} here, but got {}", "`..` attend {what} ici, mais a reçu {}", v.describe()))
@@ -1413,7 +1413,7 @@ pub fn truth(v: &Value, span: Span) -> Fallible<bool> {
     }
 }
 
-pub(crate) fn condition_error(v: &Value, span: Span) -> Box<Diagnostic> {
+pub fn condition_error(v: &Value, span: Span) -> Box<Diagnostic> {
     let mut d = Diagnostic::error(
         "E005",
         t!(
@@ -1534,7 +1534,7 @@ fn op_error(op: BinOp, l: &Value, r: &Value, span: Span) -> Box<Diagnostic> {
     d.boxed()
 }
 
-pub(crate) fn value_in_text() -> String {
+pub fn value_in_text() -> String {
     t!(
         "to build a text with a value inside, use braces: \"total: {{x}}\"\nor convert the value first: text(x)",
         "pour construire un texte contenant une valeur, utilisez des accolades : \"total : {{x}}\"\nou convertissez d'abord la valeur : text(x)"
@@ -1542,7 +1542,7 @@ pub(crate) fn value_in_text() -> String {
 }
 
 /// `xs + x` where `xs` is a list. `name`: the one that `xs += x` changes.
-pub(crate) fn add_to_list(name: Option<String>, x: Option<String>) -> String {
+pub fn add_to_list(name: Option<String>, x: Option<String>) -> String {
     match name {
         Some(name) => {
             let x = x.unwrap_or_else(|| "x".into());
@@ -1558,11 +1558,11 @@ pub(crate) fn add_to_list(name: Option<String>, x: Option<String>) -> String {
     }
 }
 
-pub(crate) fn repeat() -> String {
+pub fn repeat() -> String {
     t!("to repeat a text or a list, use `repeat(x n)`", "pour répéter un texte ou une liste, utilisez `repeat(x n)`")
 }
 
-pub(crate) fn convert_first() -> String {
+pub fn convert_first() -> String {
     t!(
         "convert the text to a number first, with `int(t)` or `float(t)`",
         "convertissez d'abord le texte en nombre, avec `int(t)` ou `float(t)`"
@@ -1572,7 +1572,7 @@ pub(crate) fn convert_first() -> String {
 /// Puts a value in a slot, dropping the one it replaces (looked at first:
 /// most hold no memory, and are only written over).
 #[inline(always)]
-pub(crate) fn set(slot: &mut Value, v: Value) {
+pub fn set(slot: &mut Value, v: Value) {
     if matches!(slot, Value::Unit | Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Symbol(_) | Value::Builtin(_)) {
         std::mem::forget(std::mem::replace(slot, v));
     } else {
@@ -1583,7 +1583,7 @@ pub(crate) fn set(slot: &mut Value, v: Value) {
 /// `binop` on two whole numbers, for the common operators; `None` leaves the
 /// other cases and the errors to `binop`.
 #[inline(always)]
-pub(crate) fn int_op(op: BinOp, a: i64, b: i64) -> Option<Value> {
+pub fn int_op(op: BinOp, a: i64, b: i64) -> Option<Value> {
     Some(match op {
         BinOp::Add => Value::Int(a.checked_add(b)?),
         BinOp::Sub => Value::Int(a.checked_sub(b)?),
@@ -1779,7 +1779,7 @@ pub fn binop(op: BinOp, l: &Value, r: &Value, span: Span) -> Fallible<Value> {
     }
 }
 
-pub(crate) fn range(a: &Value, b: &Value, span: Span) -> Fallible<Value> {
+pub fn range(a: &Value, b: &Value, span: Span) -> Fallible<Value> {
     if let (Value::Int(a), Value::Int(b)) = (a, b) {
         if b < a {
             return Ok(Value::list(Vec::new()));
@@ -1846,7 +1846,7 @@ pub(crate) fn range(a: &Value, b: &Value, span: Span) -> Fallible<Value> {
 }
 
 /// The help for `record[:name]`: a symbol is not the name of a field.
-pub(crate) fn symbol_field_help(field: &str, record: Option<&str>) -> String {
+pub fn symbol_field_help(field: &str, record: Option<&str>) -> String {
     let r = record.map_or_else(|| t!("record", "enregistrement"), str::to_string);
     t!(
         "`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r} \"{field}\")` to receive an Option",
@@ -1855,7 +1855,7 @@ pub(crate) fn symbol_field_help(field: &str, record: Option<&str>) -> String {
 }
 
 #[inline(never)]
-pub(crate) fn index(o: &Value, i: &Value, span: Span, idx_span: Span) -> Fallible<Value> {
+pub fn index(o: &Value, i: &Value, span: Span, idx_span: Span) -> Fallible<Value> {
     let out_of_range = |n: &dyn std::fmt::Display, len: usize, what: String| {
         let mut d = Diagnostic::error("E007", t!("index {n} is out of range: {what}", "l'indice {n} est hors limites : {what}"))
             .at(idx_span)

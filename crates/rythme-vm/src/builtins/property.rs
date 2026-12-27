@@ -218,7 +218,7 @@ fn min_above_max(f: &str, lo: &Value, hi: &Value, span: Span) -> Box<Diagnostic>
     )
 }
 
-pub(crate) fn ints(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn ints(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     no_or_two("ints", a, span)?;
     if a.is_empty() {
         return Ok(make("ints", vec![field("min", Value::Int(-1000)), field("max", Value::Int(1000))]));
@@ -230,7 +230,7 @@ pub(crate) fn ints(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     Ok(make("ints", vec![field("min", whole::value(lo.into_owned())), field("max", whole::value(hi.into_owned()))]))
 }
 
-pub(crate) fn floats(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn floats(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     no_or_two("floats", a, span)?;
     let (lo, hi) = if a.is_empty() { (-1000.0, 1000.0) } else { (number(a, 0, "floats", span)?, number(a, 1, "floats", span)?) };
     if !lo.is_finite() || !hi.is_finite() {
@@ -264,22 +264,22 @@ fn length_arg(a: &[Value], i: usize, default: i64, f: &str, span: Span) -> Falli
     Ok(n)
 }
 
-pub(crate) fn texts(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn texts(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let n = length_arg(a, 0, 20, "texts", span)?;
     Ok(make("texts", vec![field("max_length", Value::Int(n))]))
 }
 
-pub(crate) fn bools(_: &mut Interp, _: &[Value], _: Span) -> Fallible<Value> {
+pub fn bools(_: &mut Interp, _: &[Value], _: Span) -> Fallible<Value> {
     Ok(make("bools", Vec::new()))
 }
 
-pub(crate) fn lists_of(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn lists_of(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     generator(a, 0, "lists_of", span)?;
     let n = length_arg(a, 1, 10, "lists_of", span)?;
     Ok(make("lists_of", vec![field("of", a[0].clone()), field("max_length", Value::Int(n))]))
 }
 
-pub(crate) fn one_of(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn one_of(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     if list(a, 0, "one_of", span)?.is_empty() {
         return Err(invalid(
             t!("`one_of` needs at least one value to choose from", "`one_of` a besoin d'au moins une valeur où choisir"),
@@ -289,7 +289,7 @@ pub(crate) fn one_of(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value>
     Ok(make("one_of", vec![field("values", a[0].clone())]))
 }
 
-pub(crate) fn records_of(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn records_of(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let r = record(a, 0, "records_of", span)?;
     for (k, g) in r.iter() {
         if !matches!(g, Value::Record(_)) {
@@ -593,7 +593,7 @@ fn shown(v: &Value) -> String {
     }
 }
 
-pub(crate) fn check_all(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn check_all(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     // `check_all(ints()) do |x| ... end`: a block is the last argument, so
     // the property may also come after the generator (and the number of cases).
     let (fi, gi, ci) = if !a[0].is_callable() && a.last().is_some_and(Value::is_callable) { (a.len() - 1, 0, 1) } else { (0, 1, 2) };
@@ -700,7 +700,7 @@ fn failure(why: Verdict, found: Found, span: Span) -> Box<Diagnostic> {
     d.boxed()
 }
 
-pub(crate) fn sample(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn sample(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let g = generator(a, 0, "sample", span)?;
     let n = length_arg(a, 1, 10, "sample", span)?;
     let mut rng = Rng::new(it.property_seed, span);

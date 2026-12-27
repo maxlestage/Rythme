@@ -37,7 +37,7 @@ pub struct Map {
 
 impl Map {
     /// The same memory (see `Value::is_same`).
-    pub(crate) fn is_same(&self, other: &Map) -> bool {
+    pub fn is_same(&self, other: &Map) -> bool {
         match (&self.root, &other.root) {
             (Some(a), Some(b)) => Rc::ptr_eq(a, b),
             (None, None) => true,
@@ -365,7 +365,7 @@ impl Map {
 
     /// Takes the keys and values out of a map that nothing else shares,
     /// putting those that hold other values in `parts` (see `value::free_parts`).
-    pub(crate) fn dismantle(&mut self, parts: &mut Vec<Value>) {
+    pub fn dismantle(&mut self, parts: &mut Vec<Value>) {
         fn take(link: Link, parts: &mut Vec<Value>) {
             if let Some(rc) = link {
                 if let Ok(n) = Rc::try_unwrap(rc) {

@@ -43,7 +43,7 @@ consulta `rythme help`"#,
         // crates/rythme-syntax/src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "este número entero sería demasiado grande (más de {MAX_DIGITS} cifras)"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "¿crece sin fin, en una función que se llama a sí misma? Para un valor aproximado, usa un número decimal (Float), como `2.0 ** 1000`"),
-        // src/builtins/date.rs
+        // crates/rythme-vm/src/builtins/date.rs
         ("the year must go from 1 to 9999, not {year}", "el año debe ir de 1 a 9999, no {year}"),
         ("the month must go from 1 to 12, not {month}", "el mes debe ir de 1 a 12, no {month}"),
         ("the day must go from 1 to {len} in {name} {year}, not {day}", "el día debe ir de 1 a {len} en {name} de {year}, no {day}"),
@@ -65,16 +65,16 @@ consulta `rythme help`"#,
         ("`{f}` gives a date outside of the years 1 to 9999", "`{f}` da una fecha fuera de los años 1 a 9999"),
         ("the month must go from 1 to 12, not {m}", "el mes debe ir de 1 a 12, no {m}"),
         ("the clock of the system gives a date outside of the years 1 to 9999", "el reloj del sistema da una fecha fuera de los años 1 a 9999"),
-        // src/builtins/dicts.rs
+        // crates/rythme-vm/src/builtins/dicts.rs
         ("`{f}`: {} cannot be a key of a dict, nor an element of a set", "`{f}`: {} no puede ser una clave de diccionario, ni un elemento de conjunto"),
         ("it holds {}", "contiene {}"),
         ("keys and elements must be values that can be compared: anything but functions and `nan`", "las claves y los elementos deben ser valores comparables: todo menos las funciones y `nan`"),
         ("`{f}` needs a list of [key value] pairs, but it contains {}", "`{f}` necesita una lista de pares [clave valor], pero contiene {}"),
         ("each pair is a list of two elements, like `dict([[\"Ada\" 36] [\"Alan\" 41]])`", "cada par es una lista de dos elementos, como `dict([[\"Ada\" 36] [\"Alan\" 41]])`"),
-        // src/builtins/numbers.rs
+        // crates/rythme-vm/src/builtins/numbers.rs
         ("`acosh` needs a number of 1 or more, not {x}", "`acosh` necesita un número mayor o igual que 1, no {x}"),
         ("`atanh` needs a number between -1 and 1 (both excluded), not {x}", "`atanh` necesita un número entre -1 y 1 (ambos excluidos), no {x}"),
-        // src/builtins/property.rs
+        // crates/rythme-vm/src/builtins/property.rs
         ("this is not a generator: {}", "esto no es un generador: {}"),
         ("not a generator", "no es un generador"),
         ("make one with `ints()`, `floats()`, `texts()`, `bools()`, `lists_of(g)`, `one_of(list)` or `records_of({{x: g}})`", "crea uno con `ints()`, `floats()`, `texts()`, `bools()`, `lists_of(g)`, `one_of(lista)` o `records_of({{x: g}})`"),
@@ -97,7 +97,7 @@ consulta `rythme help`"#,
         ("found on try {case} of {cases}, then simplified from {} in {steps} step(s)", "encontrado en el intento {case} de {cases}, y luego simplificado desde {} en {steps} paso(s)"),
         ("seed {seed}: every run tries the same values; `rythme test --seed N` tries others", "semilla {seed}: cada ejecución prueba los mismos valores; `rythme test --seed N` prueba otros"),
         ("the function must hold for every value of the generator: fix the function, or give the generator a smaller range, like `ints(1 100)`", "la función debe cumplirse para cada valor del generador: corrige la función, o da al generador un intervalo más pequeño, como `ints(1 100)`"),
-        // src/builtins/regex.rs
+        // crates/rythme-vm/src/builtins/regex.rs
         ("for the sign `{c}` itself, write `[{c}]` (in a Rythme text: \"[\\{c}]\")", "para el signo `{c}` en sí, escribe `[{c}]` (en un texto de Rythme: \"[\\{c}]\")"),
         ("for the sign `{c}` itself, write `[{c}]`", "para el signo `{c}` en sí, escribe `[{c}]`"),
         ("`{q}` has nothing to repeat", "`{q}` no tiene nada que repetir"),
@@ -179,7 +179,7 @@ sus contrarios \D, \W, \S, \B, \n, \t, y `\` delante de un signo para el signo e
         ("here in the regex:", "aquí en la regex:"),
         ("`named_captures` needs a regex with named groups", "`named_captures` necesita una regex con grupos con nombre"),
         ("name a group like this: `(?<year>[0-9]+)`; for groups without names, use `captures`", "da nombre a un grupo así: `(?<anio>[0-9]+)`; para grupos sin nombre, usa `captures`"),
-        // src/builtins/system.rs
+        // crates/rythme-vm/src/builtins/system.rs
         ("`{f}` is not available in the browser: a program here has no input to read. Run it on your computer: rythme file.ry < lines.txt", "`{f}` no está disponible en el navegador: aquí un programa no tiene entrada que leer. Ejecútalo en tu ordenador: rythme archivo.ry < lineas.txt"),
         ("`{f}` is not available in the browser: a program here has no files or folders. Run it on your computer: rythme file.ry", "`{f}` no está disponible en el navegador: aquí un programa no tiene archivos ni carpetas. Ejecútalo en tu ordenador: rythme archivo.ry"),
         ("the path is empty: write \".\" for the current folder", "la ruta está vacía: escribe \".\" para la carpeta actual"),
@@ -202,18 +202,18 @@ sus contrarios \D, \W, \S, \B, \n, \t, y `\` delante de un signo para el signo e
         ("`options` needs a list of texts, like the one of `args()`, but it contains {}", "`options` necesita una lista de textos, como la de `args()`, pero contiene {}"),
         ("`sleep` needs a number of seconds of 0 or more, not {secs}", "`sleep` necesita un número de segundos mayor o igual que 0, no {secs}"),
         ("`sleep({secs})` would wait too long", "`sleep({secs})` esperaría demasiado tiempo"),
-        // src/builtins/text_tools.rs
+        // crates/rythme-vm/src/builtins/text_tools.rs
         ("`{f}` writes at most 100 decimals, not {d}", "`{f}` escribe 100 decimales como máximo, no {d}"),
         ("`{f}` does not know the language \"{l}\"", "`{f}` no conoce el idioma \"{l}\""),
         ("the languages: \"en\" (1,234.5), \"fr\" (1 234,5), \"de\", \"es\", \"it\", \"nl\" and \"pt\" (1.234,5)", "los idiomas: \"en\" (1,234.5), \"fr\" (1 234,5), \"de\", \"es\", \"it\", \"nl\" y \"pt\" (1.234,5)"),
-        // src/builtins/web.rs
+        // crates/rythme-vm/src/builtins/web.rs
         ("a web address cannot contain spaces, tabs or line breaks: write a space `%20`", "una dirección web no puede contener espacios, tabulaciones ni saltos de línea: escribe un espacio como `%20`"),
         ("this web address does not start with its scheme: write it like `https://example.com/page`", "esta dirección web no empieza por su esquema: escríbela como `https://example.com/page`"),
         ("the host `{host_port}` opens a `[` that no `]` closes", "el host `{host_port}` abre un `[` que ningún `]` cierra"),
         ("the host `{host}` cannot contain `{c}`", "el host `{host}` no puede contener `{c}`"),
         ("an address `{scheme}:` names a host: write it like `{scheme}://example.com/page`", "una dirección `{scheme}:` nombra un host: escríbela como `{scheme}://example.com/page`"),
         ("the port `{port}` is not a number from 0 to 65535", "el puerto `{port}` no es un número de 0 a 65535"),
-        // src/builtins.rs
+        // crates/rythme-vm/src/builtins.rs
         ("for a text of numbers like \"12 8 15\", make a list of them first: `{f}(map(split(text) int))`", "para un texto de números como \"12 8 15\", haz primero una lista con ellos: `{f}(map(split(texto) int))`"),
         ("the list comes first, then the separator: `join([\"a\" \"b\"] \" \")`", "primero va la lista y luego el separador: `join([\"a\" \"b\"] \" \")`"),
         ("to look for a text inside another one, use `index_of(text part)`; for a character, `find(chars(text) f)`", "para buscar un texto dentro de otro, usa `index_of(texto parte)`; para un carácter, `find(chars(texto) f)`"),
@@ -405,7 +405,7 @@ convierte primero tu valor en un registro, como {{tipo: "Circulo" radio: r}}"#,
         ("handle the error with `match`, pass it on with `?`, or give a default: `unwrap_or(x default)`", "trata el error con `match`, pásalo con `?`, o da un valor por defecto: `unwrap_or(x por_defecto)`"),
         ("for a dict or a record, use `{cousin}`", "para un diccionario o un registro, usa `{cousin}`"),
         ("to read every line until the end, use `input_lines()`: it gives `Ok(list of lines)`", "para leer todas las líneas hasta el final, usa `input_lines()`: da `Ok(lista de líneas)`"),
-        // src/check/needs.rs
+        // crates/rythme-vm/src/check/needs.rs
         ("from how `{name}` uses `{p}`, it must be of type {kinds}", "por cómo `{name}` usa `{p}`, debe ser de tipo {kinds}"),
         ("`{name}` stops with this error, every time", "`{name}` se detiene con este error, cada vez"),
         ("here", "aquí"),
@@ -414,7 +414,7 @@ convierte primero tu valor en un registro, como {{tipo: "Circulo" radio: r}}"#,
         ("fails every time", "falla cada vez"),
         ("defined here", "definida aquí"),
         ("from how `{name}` uses `{p}`, it needs: `{sig}`", "por cómo `{name}` usa `{p}`, necesita: `{sig}`"),
-        // src/check/spaces.rs
+        // crates/rythme-vm/src/check/spaces.rs
         ("`{s} ({arg})` is two values here", "`{s} ({arg})` son dos valores aquí"),
         ("`{s}` is not called", "`{s}` no se llama"),
         ("to call `{s}`, write `{s}({arg})`, without a space", "para llamar a `{s}`, escribe `{s}({arg})`, sin espacio"),
@@ -440,7 +440,7 @@ convierte primero tu valor en un registro, como {{tipo: "Circulo" radio: r}}"#,
         ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "en una lista, un registro o los argumentos de una llamada, un espacio antes de `-x`, `[` o `(` empieza un valor nuevo: `[1 -2]` son dos números, `[x - 1]` uno solo"),
         // crates/rythme-syntax/src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "para llamar a `{f}`, escribe `{f}(...)` sin espacio: en una lista o los argumentos de una llamada, un espacio antes de `(` empieza un valor nuevo"),
-        // src/check/assign.rs
+        // crates/rythme-vm/src/check/assign.rs
         ("`{s}` is a function: it keeps its value", "`{s}` es una función: conserva su valor"),
         ("given another value here", "recibe otro valor aquí"),
         ("defined as a function here", "definida como función aquí"),
@@ -462,12 +462,12 @@ A loop (`for`, `while`) does change the names of the code it is in."#,
   {s} = f({s})
 Un bucle (`for`, `while`) sí cambia los nombres del código en el que está."#,
         ),
-        // src/check/indent.rs
+        // crates/rythme-vm/src/check/indent.rs
         ("this line is not in the `else`", "esta línea no está en el `else`"),
         ("runs in every case, after the `if`", "se ejecuta en todos los casos, después del `if`"),
         ("this `if` has no `end`", "este `if` no tiene `end`"),
         ("to put it in the `else`, add `end` after the last line of the `if`; otherwise, align it with the `if`", "para ponerla en el `else`, añade `end` después de la última línea del `if`; si no, alinéala con el `if`"),
-        // src/check/lost.rs
+        // crates/rythme-vm/src/check/lost.rs
         ("to read a path that may be missing, write `dig({root} [{path}])`: it gives `Some(value)` or `None`", "para leer una ruta que puede faltar, escribe `dig({root} [{path}])`: da `Some(valor)` o `None`"),
         ("`main` is never called", "nunca se llama a `main`"),
         (
@@ -538,7 +538,7 @@ Para dejarla sola a propósito: `_ = ...`"#,
         ("in a text, `{{{n}}}` inserts the value {n}", "en un texto, `{{{n}}}` inserta el valor {n}"),
         ("the regex gets `{n}`", "la regex recibe `{n}`"),
         ("to repeat {n} times in a regex, write `\\{{{n}\\}}`", "para repetir {n} veces en una regex, escribe `\\{{{n}\\}}`"),
-        // src/check.rs
+        // crates/rythme-vm/src/check.rs
         ("to change `{s}`, write `{s} {sign} {value}`", "para cambiar `{s}`, escribe `{s} {sign} {value}`"),
         ("the `+` comes first here and gives a text: put the calculation between parentheses, `{a} + ({b} - {r})`", "aquí el `+` se hace primero y da un texto: pon el cálculo entre paréntesis, `{a} + ({b} - {r})`"),
         ("`{builtin}` wants a function: `fn({param}) = {body}`", "`{builtin}` quiere una función: `fn({param}) = {body}`"),
@@ -1010,7 +1010,7 @@ consulta `rythme help fmt`"#,
         ("✗ {errors} file(s) left as they are because of errors", "✗ {errors} archivo(s) dejado(s) tal cual por culpa de errores"),
         ("file or folder `{shown}` not found", "archivo o carpeta `{shown}` no encontrado"),
         ("did you mean `{}`?", "¿quisiste decir `{}`?"),
-        // src/help.rs
+        // crates/rythme-vm/src/help.rs
         (
             r#"Rythme {v} — help
 
@@ -1293,7 +1293,7 @@ Funciones con esta palabra: {}"#,
         ("to count, `update` also takes the value of a new key, here 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`", "para contar, `update` también recibe el valor de una clave nueva, aquí 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`"),
         ("`fold` takes the start before the function: `.{new}`", "`fold` recibe el valor inicial antes de la función: `.{new}`"),
         ("write `.fold(0 {f})`: the value to start from (here `0`) comes before the function", "escribe `.fold(0 {f})`: el valor inicial (aquí `0`) va antes de la función"),
-        // src/interp.rs
+        // crates/rythme-vm/src/interp.rs
         ("record", "registro"),
         ("`:{field}` is a symbol, not a text: write `{r}.{field}` or `{r}[\"{field}\"]`, or `get({r} \"{field}\")` to receive an Option", "`:{field}` es un símbolo, no un texto: escribe `{r}.{field}` o `{r}[\"{field}\"]`, o `get({r} \"{field}\")` para recibir una Option"),
         ("the dict has the key {shown}, which is not the same key as {key}: write `[{shown}]`", "el diccionario tiene la clave {shown}, que no es la misma clave que {key}: escribe `[{shown}]`"),
@@ -1380,7 +1380,7 @@ o devuelve un Result: `if b == 0 then Err("división entre cero") else Ok(a / b)
         ("this dict has no key {}", "este diccionario no tiene la clave {}"),
         ("use `get(dict key)` to receive an Option instead, or `contains(dict key)` to check first", "usa `get(dic clave)` para recibir una Option en su lugar, o `contains(dic clave)` para comprobarlo antes"),
         ("to add an element to a list: `{name} = push({name} {x})`", "para añadir un elemento a una lista: `{name} = push({name} {x})`"),
-        // src/kinds.rs
+        // crates/rythme-vm/src/kinds.rs
         ("write the whole comparison again: `{new}`", "escribe otra vez toda la comparación: `{new}`"),
         ("a Result is `Ok(value)` or `Err(why)`: `unwrap_or({x} {or})` takes the value, or `{or}` after a failure (`match` handles both cases)", "un Result es `Ok(valor)` o `Err(motivo)`: `unwrap_or({x} {or})` toma el valor, o `{or}` si algo falló (`match` trata los dos casos)"),
         ("an Option is `Some(value)` or `None`: `unwrap_or({x} {or})` takes the value, or `{or}` if there is none (`match` handles both cases)", "una Option es `Some(valor)` o `None`: `unwrap_or({x} {or})` toma el valor, o `{or}` si no hay ninguno (`match` trata los dos casos)"),
@@ -2428,7 +2428,7 @@ y luego trátalos con `match` o pásalos hacia arriba con `?`. `fail(mensaje)` d
         ("the built-in functions need no import: `rythme help builtins`", "las funciones integradas no necesitan ningún import: `rythme help builtins`"),
         ("coming from Python? `rythme help python`", "¿vienes de Python? `rythme help python`"),
         ("describe your data with `type`: `type Point = Point(x y)`, or write a record: `{{x: 1 y: 2}}`", "describe tus datos con `type`: `type Punto = Punto(x y)`, o escribe un registro: `{{x: 1 y: 2}}`"),
-        // src/tasks.rs
+        // crates/rythme-vm/src/tasks.rs
         ("`{f}` expects a Task, the result of a call to an `async fn`, not {shown}", "`{f}` espera una Task, el resultado de la llamada a una `async fn`, no {shown}"),
         ("define the function with `async fn`, then `await` what its call gives", "define la función con `async fn` y luego haz `await` sobre lo que da su llamada"),
         ("the task stopped without a result", "la tarea se detuvo sin resultado"),
@@ -2495,7 +2495,7 @@ Vigilando {} archivo(s): las pruebas se vuelven a ejecutar cuando uno cambia (Ct
 {} cambió: ejecutando de nuevo las pruebas
 "#,
         ),
-        // src/value.rs
+        // crates/rythme-vm/src/value.rs
         ("constructor", "constructor"),
         // playground/src/lib.rs
         ("✓ no problems found", "✓ no se encontró ningún problema"),
@@ -9729,8 +9729,8 @@ end
 # Tu prueba:
 "#,
         ),
-        // ----- CSV and seeded random (src/builtins/csv.rs, src/builtins.rs, src/main.rs, src/help.rs)
-        // src/builtins/csv.rs
+        // ----- CSV and seeded random (crates/rythme-vm/src/builtins/csv.rs, crates/rythme-vm/src/builtins.rs, src/main.rs, crates/rythme-vm/src/help.rs)
+        // crates/rythme-vm/src/builtins/csv.rs
         ("line {line}, column {column}: the quote that starts this field is never closed (a quote inside a field is written twice: \"\")", "línea {line}, columna {column}: la comilla que abre este campo nunca se cierra (una comilla dentro de un campo se escribe dos veces: \"\")"),
         ("line {line}, column {column}: a quote in the middle of a field: put the whole field between quotes, and write each quote inside it twice (\"5\"\" screen\")", "línea {line}, columna {column}: una comilla en medio de un campo: pon todo el campo entre comillas, y escribe dos veces cada comilla que contiene (\"pantalla 5\"\"\")"),
         ("line {line}, column {column}: after the quote that closes a field comes {sep} or the end of the line, not {c}", "línea {line}, columna {column}: después de la comilla que cierra un campo viene {sep} o el final de la línea, no {c}"),
@@ -9752,12 +9752,12 @@ end
         // src/main.rs
         ("the seed must be a whole number, like `rythme run --seed 42 game.ry`, not `{v}`", "la semilla debe ser un número entero, como `rythme run --seed 42 juego.ry`, no `{v}`"),
         ("`--seed` needs a whole number, like `rythme run --seed 42 game.ry`", "`--seed` espera un número entero, como `rythme run --seed 42 juego.ry`"),
-        // src/builtins.rs
+        // crates/rythme-vm/src/builtins.rs
         ("Makes the draws of `random` and `shuffle` that follow the same on every run: the same seed (a whole number) gives the same draws, with the same version of Rythme. For tests and classes; `rythme run --seed N file.ry` does the same from the command line.", "Hace que los sorteos de `random` y `shuffle` que siguen sean los mismos en cada ejecución: la misma semilla (un número entero) da los mismos sorteos, con la misma versión de Rythme. Para las pruebas y las clases; `rythme run --seed N archivo.ry` hace lo mismo desde la línea de comandos."),
         ("Reads a CSV table (a spreadsheet saved as text): `Ok(list of rows)`, each row a list of texts, or `Err(message)` saying at which line and column the text is not valid CSV. A field between quotes may hold separators, line breaks and quotes (written twice). The separator is \",\" unless given: \";\" for French spreadsheets, \"\\t\" for tabs. See `rythme help csv`.", "Lee una tabla CSV (una hoja de cálculo guardada como texto): `Ok(lista de filas)`, cada fila una lista de textos, o `Err(mensaje)` que dice en qué línea y columna el texto no es CSV válido. Un campo entre comillas puede contener separadores, saltos de línea y comillas (escritas dos veces). El separador es \",\" salvo si se da otro: \";\" para las hojas de cálculo en francés o en español, \"\\t\" para los tabuladores. Ver `rythme help csv`."),
         ("Reads a CSV table whose first line names the columns: `Ok(list of records)`, one record for each other line, with one field for each column, in their order, holding a text. `Err(message)` when the text is not valid CSV, when a line does not have as many fields as the header, or when two columns have the same name. To get numbers, use `parse_int` or `parse_float` on the fields.", "Lee una tabla CSV cuya primera línea nombra las columnas: `Ok(lista de registros)`, un registro por cada otra línea, con un campo por cada columna, en su orden, que contiene un texto. `Err(mensaje)` cuando el texto no es CSV válido, cuando una línea no tiene tantos campos como el encabezado, o cuando dos columnas tienen el mismo nombre. Para obtener números, usa `parse_int` o `parse_float` sobre los campos."),
         ("Writes rows as a CSV text, each one on its line, ended by a line break. The rows are lists of fields, or records: then a first line names their fields. A field is a text, a number or a Bool, put between quotes only when it needs them (a separator, a quote or a line break inside). The separator is \",\" unless given.", "Escribe filas como texto CSV, cada una en su línea, terminada por un salto de línea. Las filas son listas de campos, o registros: entonces una primera línea nombra sus campos. Un campo es un texto, un número o un Bool, puesto entre comillas solo cuando las necesita (un separador, una comilla o un salto de línea dentro). El separador es \",\" salvo si se da otro."),
-        // src/help.rs
+        // crates/rythme-vm/src/help.rs
         (r#"CSV: THE TABLES OF SPREADSHEETS
 
 A CSV text is a table: one row per line, its fields separated by commas.
@@ -9884,7 +9884,7 @@ de las pruebas anteriores.
 Las pruebas de propiedades (check_all, sample) tienen su propia semilla:
 rythme test --seed N (ver rythme help tests)."#),
 
-        // ----- the debugger (src/debug/, src/help.rs)
+        // ----- the debugger (src/debug/, crates/rythme-vm/src/help.rs)
         ("this file is not part of the program being debugged", "este archivo no forma parte del programa que se depura"),
         ("top level", "nivel principal"),
         (" [tail call, replaced {by}]", " [llamada final, reemplazó a {by}]"),
@@ -10055,7 +10055,7 @@ depuración, o F5 en un archivo .ry): puntos de interrupción en el margen, los
 valores de los nombres, paso a paso por encima, por dentro y hacia fuera.
 Otros editores pueden lanzar `rythme dap`, que habla el Debug Adapter Protocol.
 La función `debug(valor)` es otra cosa: muestra un valor y lo devuelve."#),
-        // src/check/annot.rs, crates/rythme-syntax/src/parser.rs: types written in the code
+        // crates/rythme-vm/src/check/annot.rs, crates/rythme-syntax/src/parser.rs: types written in the code
         ("a whole number is an Int, not a Float: write it with a decimal point (`2.0`), or convert it with `float(...)`", "un número entero es un Int, no un Float: escríbelo con punto decimal (`2.0`), o conviértelo con `float(...)`"),
         ("a decimal number is a Float, not an Int: convert it with `int(...)`, `round(...)` or `floor(...)`", "un número decimal es un Float, no un Int: conviértelo con `int(...)`, `round(...)` o `floor(...)`"),
         ("change the value, or the type written for it; types written in the code are checked before running, and are never needed (see `rythme help types`)", "cambia el valor, o el tipo escrito para él; los tipos escritos en el código se comprueban antes de ejecutar, y nunca son obligatorios (consulta `rythme help types`)"),
@@ -10314,7 +10314,7 @@ Cursor y otros: consulta el manual, sección 7.10."#,
         ("to choose how a value is written in a text, use a function: `{new}`", "para elegir cómo se escribe un valor en un texto, usa una función: `{new}`"),
         ("the functions of numbers are built in: write `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... without `Math.`", "las funciones de los números están integradas: escribe `sqrt(x)`, `abs(x)`, `floor(x)`, `pi`... sin `Math.`"),
         ("Rythme has no generators: build the whole list (`map`, `filter`, `1..n`), or give a function to call", "Rythme no tiene generadores: construye toda la lista (`map`, `filter`, `1..n`), o pasa una función a la que llamar"),
-        // src/builtins/ml.rs: vectors, matrices, statistics, chance
+        // crates/rythme-vm/src/builtins/ml.rs: vectors, matrices, statistics, chance
         (
             "`{f}` expects a list of numbers as argument {pos}, but its element {k} is {got}",
             "`{f}` espera una lista de números como argumento {pos}, pero su elemento {k} es {got}",
@@ -10513,7 +10513,7 @@ Cursor y otros: consulta el manual, sección 7.10."#,
             "Shuffles a list, then cuts it in two: a record `{train test}`, where `train` holds this share of the elements (0.8: 80 percent) and `test` the rest. To learn on some examples and check on others. Follows `random_seed`.",
             "Mezcla una lista y luego la corta en dos: un registro `{train test}`, donde `train` contiene esta proporción de los elementos (0.8: el 80 por ciento) y `test` el resto. Para aprender con unos ejemplos y comprobar con otros. Sigue a `random_seed`.",
         ),
-        // src/builtins/grad.rs: slopes
+        // crates/rythme-vm/src/builtins/grad.rs: slopes
         (
             "the function given to `{f}` must return a number, but it returned {got}",
             "la función dada a `{f}` debe devolver un número, pero devolvió {got}",
@@ -10526,7 +10526,7 @@ Cursor y otros: consulta el manual, sección 7.10."#,
             "The gradient of f at the point xs: the list of the slopes of f along each number of xs (see `derivative`). f takes a list of numbers and gives one number. Going against it lowers f: the heart of gradient descent.",
             "El gradiente de f en el punto xs: la lista de las pendientes de f según cada número de xs (ver `derivative`). f toma una lista de números y da un número. Ir en sentido contrario hace bajar f: el corazón del descenso de gradiente.",
         ),
-        // src/builtins/plot.rs: charts as text
+        // crates/rythme-vm/src/builtins/plot.rs: charts as text
         (
             "`{f}` has nothing to draw: the list is empty, or holds no finite number",
             "`{f}` no tiene nada que dibujar: la lista está vacía, o no contiene ningún número finito",
@@ -10540,7 +10540,7 @@ Cursor y otros: consulta el manual, sección 7.10."#,
             "Counts how many numbers fall in each of `bars` intervals of the same width (10 if not given) and draws them as horizontal bars of text, with the interval and the count of each. Gives a text: `print(histogram(heights))`.",
             "Cuenta cuántos números caen en cada uno de los `bars` intervalos de igual anchura (10 si no se indica) y los dibuja como barras horizontales de texto, con el intervalo y la cuenta de cada una. Da un texto: `print(histogram(alturas))`.",
         ),
-        // src/builtins/http.rs: HTTP requests
+        // crates/rythme-vm/src/builtins/http.rs: HTTP requests
         (
             "`{f}`: the names and the values of the headers are texts, not {got}",
             "`{f}`: los nombres y los valores de las cabeceras son textos, no {got}",
@@ -11185,7 +11185,7 @@ test "mejor jugada"
 end
 "#,
         ),
-        // src/help.rs: rythme help ml
+        // crates/rythme-vm/src/help.rs: rythme help ml
         (
             r#"MACHINE LEARNING AND AI
 
@@ -11274,7 +11274,7 @@ linear_regression, perceptron, xor_network, kmeans, knn, naive_bayes, markov,
 tictactoe, pathfinding y genetic; los ejercicios 31 a 36 (rythme exercise
 list)."#,
         ),
-        // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, crates/rythme-syntax/src/parser.rs
+        // Types with parameters: crates/rythme-vm/src/check/annot.rs, crates/rythme-vm/src/help.rs, src/lsp/features.rs, crates/rythme-syntax/src/parser.rs
         ("the type variable `{name}` appears twice in `{ty}`", "la variable de tipo `{name}` aparece dos veces en `{ty}`"),
         ("give each one its own letter: `type Pair(a b)`", "dale a cada una su propia letra: `type Par(a b)`"),
         ("`{name}` cannot be a type variable: a type variable is one lowercase letter", "`{name}` no puede ser una variable de tipo: una variable de tipo es una sola letra minúscula"),
@@ -11302,7 +11302,7 @@ list)."#,
         ("a type variable, like `a`", "una variable de tipo, como `a`"),
         ("a type without parameters is written without parentheses: `type {name} = ...`", "un tipo sin parámetros se escribe sin paréntesis: `type {name} = ...`"),
         ("the parameters of a type are type variables, one lowercase letter each: `type Box(a) = Box(value: a)`", "los parámetros de un tipo son variables de tipo, de una letra minúscula cada una: `type Caja(a) = Caja(valor: a)`"),
-        // src/index.rs, src/packages.rs, src/project.rs, src/manifest.rs, src/help.rs: the package index
+        // src/index.rs, src/packages.rs, src/project.rs, src/manifest.rs, crates/rythme-vm/src/help.rs: the package index
         ("the address is empty", "la dirección está vacía"),
         ("`{a}` is not an address that Rythme accepts: no spaces, and no `-` at the start", "`{a}` no es una dirección que Rythme acepte: sin espacios, y sin `-` al principio"),
         ("Rythme downloads packages only with `https://`, `ssh://` or from this computer (`file://`), not with `{other}`", "Rythme solo descarga paquetes con `https://`, `ssh://` o desde este ordenador (`file://`), no con `{other}`"),
@@ -11685,7 +11685,7 @@ encontrada: {found}"#,
   day_of_year(fecha)                        # de 1 a 366
   format_date(fecha "%d/%m/%Y %H:%M")      # con un patrón: %Y %m %d %H %M %S %B %A...
   parse_date("29/02/2024" "%d/%m/%Y")      # Ok({year: 2024 month: 2 day: 29})"#),
-        // src/help/more.rs, src/help/notes.rs: the end of the help topics
+        // crates/rythme-vm/src/help/more.rs, crates/rythme-vm/src/help/notes.rs: the end of the help topics
         (
             r#"A function keeps nothing from one call to the next, and cannot change the
 names around it (an `if` or a loop can): the caller keeps the new value
@@ -12614,7 +12614,7 @@ Un juego completo para leer: el ejemplo snake."#),
         ("Waits for a key of the keyboard and gives it at once, without Enter and without showing it: `Ok(key)`. A key is a text for a character (\"a\", \"A\", \" \", \"é\") and a symbol for the others: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 to :f12, :ctrl_a to :ctrl_z. `Err(message)` when the program does not run in a terminal. Ctrl-C still stops the program.", "Espera una tecla del teclado y la da enseguida, sin Intro y sin mostrarla: `Ok(tecla)`. Una tecla es un texto para un carácter (\"a\", \"A\", \" \", \"é\") y un símbolo para las demás: :up :down :left :right :enter :escape :backspace :tab :delete :insert :home :end :page_up :page_down, :f1 a :f12, :ctrl_a a :ctrl_z. `Err(mensaje)` cuando el programa no se ejecuta en una terminal. Ctrl-C sigue deteniendo el programa."),
         ("Like `read_key`, but waits at most `ms` milliseconds: `Ok(Some(key))`, or `Ok(None)` when no key was pressed in time. For a game that goes on between the keys.", "Como `read_key`, pero espera como mucho `ms` milisegundos: `Ok(Some(tecla))`, u `Ok(None)` cuando no se pulsó ninguna tecla a tiempo. Para un juego que sigue entre las teclas."),
         ("Draws a whole screen at once, from the top left corner of the terminal: each element of the list on its line (shown as `print` shows it), the rest of each line and of the screen cleared. A game draws each of its frames this way, without flicker. When the output is not a terminal, prints the lines.", "Dibuja una pantalla entera de una vez, desde la esquina superior izquierda de la terminal: cada elemento de la lista en su línea (mostrado como lo muestra `print`), el resto de cada línea y de la pantalla borrado. Un juego dibuja así cada una de sus imágenes, sin parpadeo. Cuando la salida no es una terminal, muestra las líneas."),
-        // src/window/, src/builtins/window.rs, src/help/window.rs: windows, drawings, games and applications
+        // crates/rythme-vm/src/window/, crates/rythme-vm/src/builtins/window.rs, crates/rythme-vm/src/help/window.rs: windows, drawings, games and applications
         ("`{f}`: {} is not a color", "`{f}`: {} no es un color"),
         ("a color is a name (`:red`, `:light_blue`...), a text `\"#ff8800\"`, or a record `{{r: 255 g: 136 b: 0}}` (with `a` for the opacity, from 0 to 255)", "un color es un nombre (`:red`, `:light_blue`...), un texto `\"#ff8800\"`, o un registro `{{r: 255 g: 136 b: 0}}` (con `a` para la opacidad, de 0 a 255)"),
         ("the names of colors: {}", "los nombres de los colores: {}"),
@@ -12972,7 +12972,7 @@ programa: {exe}
             r#"in Rythme, write `{new}`"#,
             r#"en Rythme, escribe `{new}`"#,
         ),
-        // src/check/annot.rs
+        // crates/rythme-vm/src/check/annot.rs
         ("a number is an `Int` (whole) or a `Float` (with decimals); for both, write no type", "un número es un `Int` (entero) o un `Float` (con decimales); para los dos, no escribas ningún tipo"),
         // break, continue, default values, parts of values
         ("{} cannot be a key of a dict", "{} no puede ser una clave de un diccionario"),
