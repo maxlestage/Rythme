@@ -437,7 +437,8 @@ fn start(words: &Words, options: &Options, input: &[u8]) -> Result<String, Strin
                 break;
             }
         }
-    } else {
+    } else if name != "cd" {
+        // (A program `cd` exists on macOS, and moves only itself.)
         // (Windows looks for `./tool.exe` in the folder of rythme itself.)
         let full =
             (cfg!(windows) && is_file && folder.is_some() && name.contains(['/', '\\'])).then(|| std::path::absolute(&file).ok()).flatten();

@@ -204,7 +204,16 @@ fn copy_one(from: &Path, to: &Path, kind: fs::FileType, moving: bool) -> Result<
 
 /// Deletes these files, links and folders, from the last one to the first:
 /// a folder only when nothing else is inside.
-fn forget<'a>(paths: impl DoubleEndedIterator<Item = &'a PathBuf>) -> bool {
+fn forget<'a>(paths: impl DoubleEndedIterator<Item = &'a PathBuf> + Clone) -> bool {
+    // Nothing is deleted from a folder that its owner cannot write.
+    #[cfg(unix)]
+    for p in paths.clone() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::symlink_metadata(p).ok().filter(|m| m.is_dir()).map(|m| m.permissions().mode() & 0o7777);
+        if let Some(mode) = mode.filter(|mode| mode & 0o700 != 0o700) {
+            let _ = fs::set_permissions(p, fs::Permissions::from_mode(mode | 0o700));
+        }
+    }
     let mut all = true;
     for p in paths.rev() {
         let folder = fs::symlink_metadata(p).is_ok_and(|m| m.is_dir());
