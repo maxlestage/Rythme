@@ -91,9 +91,13 @@ fn image() -> &'static Image {
 // ----- the start ----------------------------------------------------------
 
 /// The start of the program.
+///
+/// # Safety
+/// `words` has `n` addresses of texts that end with a 0: the C library calls
+/// this once, with them.
 #[no_mangle]
-pub extern "C" fn main(n: i32, words: *const *const std::ffi::c_char) -> i32 {
-    // SAFETY: the C library gives `n` addresses of texts that end with a 0.
+pub unsafe extern "C" fn main(n: i32, words: *const *const std::ffi::c_char) -> i32 {
+    // SAFETY: `i` is less than `n`.
     let word = |i: i32| unsafe { CStr::from_ptr(*words.add(i as usize)) };
     let args: Vec<String> = (1..n).map(|i| word(i).to_string_lossy().into_owned()).collect();
     // SAFETY: a call of the C library, with the numbers of Linux and macOS:

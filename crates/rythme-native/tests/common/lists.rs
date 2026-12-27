@@ -79,7 +79,7 @@ impl Writer {
         (!of.is_empty()).then(|| of[self.r.under(of.len())].clone())
     }
 
-    fn new(&mut self) -> String {
+    fn unused(&mut self) -> String {
         self.fresh += 1;
         format!("n{}", self.fresh)
     }
@@ -119,7 +119,7 @@ impl Writer {
         if is == Is::Int && !self.given.is_empty() && self.r.once_in(3) {
             return self.given[self.r.under(self.given.len())].clone();
         }
-        let x = self.new();
+        let x = self.unused();
         self.names.push((x.clone(), Is::Int));
         let body = self.expr(is, depth);
         self.names.pop();
@@ -233,7 +233,7 @@ impl Writer {
     }
 
     fn two(&mut self) -> String {
-        let (a, x) = (self.new(), self.new());
+        let (a, x) = (self.unused(), self.unused());
         self.names.extend([(a.clone(), Is::Int), (x.clone(), Is::Int)]);
         let body = self.expr(Is::Int, 1);
         self.names.truncate(self.names.len() - 2);
@@ -365,7 +365,7 @@ impl Writer {
                 self.line(level, format!("if {c} then return {v}"));
             }
             12 | 13 => {
-                let (x, l) = (self.new(), self.expr(Is::List, 2));
+                let (x, l) = (self.unused(), self.expr(Is::List, 2));
                 match self.r.under(4) {
                     0 => {
                         let l = self.expr(Is::Lists, 1);
@@ -441,7 +441,7 @@ impl Writer {
                 }
             }
             _ => {
-                let (l, f) = (self.expr(Is::List, 1), self.new());
+                let (l, f) = (self.expr(Is::List, 1), self.unused());
                 self.names.push((f.clone(), Is::Int));
                 let v = self.expr(Is::Text, 1);
                 self.names.pop();

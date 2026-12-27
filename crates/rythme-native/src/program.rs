@@ -69,7 +69,7 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
     });
     let before = fresh.globals.iter().map(|(s, v)| (*s, if let Value::Float(x) = v { Some(*x) } else { None }));
     let mut held = HashMap::new();
-    for f in driver.interp.globals.iter().filter_map(|(_, v)| if let Value::Func(f) = v { Some(f) } else { None }) {
+    for f in driver.interp.globals.values().filter_map(|v| if let Value::Func(f) = v { Some(f) } else { None }) {
         hold(&f.def, &f.code, &mut held);
     }
     let mut modules: Vec<Module> = modules.collect();
