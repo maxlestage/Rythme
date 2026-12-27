@@ -2492,6 +2492,20 @@ mod tests {
     }
 
     #[test]
+    fn an_else_stays_with_its_own_if() {
+        use super::syntax_tree;
+        // The `else` is to the left of the inner `if`: it belongs to the outer one.
+        let outer = "fn f(a b)\n  if a then\n    if b then puts 1\n  else\n    puts 2\n  end\nend\n";
+        // Here, it belongs to the inner `if`.
+        let inner = "fn f(a b)\n  if a then\n    if b then puts 1\n    else puts 2\n  end\nend\n";
+        for src in [outer, inner] {
+            assert!(syntax_tree(src).is_some(), "not a program:\n{src}");
+            assert_eq!(syntax_tree(&fmt(src)), syntax_tree(src), "the meaning changed:\n{src}");
+        }
+        assert_ne!(syntax_tree(outer), syntax_tree(inner));
+    }
+
+    #[test]
     fn pipelines_get_one_step_per_line() {
         same("1..15 |> map(fizzbuzz) |> each(print)\n");
         gives("xs |> map(f)\n  |> sum\n", "xs\n  |> map(f)\n  |> sum\n");
