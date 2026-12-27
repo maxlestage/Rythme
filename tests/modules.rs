@@ -167,6 +167,8 @@ fn mistakes_through_a_name_are_found_before_running() {
     refused("use geometry\ngeometry.unit = 4\n", &["E001", help, "unit = 4"]);
     refused("use geometry\ngeometry.unit += 4\n", &["E001", help, "unit = geometry.unit + 4"]);
     refused("use geometry\ngeometry.unit -= 1 + 2\n", &["E001", help, "unit = geometry.unit - (1 + 2)"]);
+    refused("use geometry\ngeometry.unit.x = 5\n", &["E001", help, "\n        unit = geometry.unit\n        unit.x = 5\n"]);
+    refused("use geometry\ngeometry.unit[0].x += 1\n", &["E001", help, "\n        unit = geometry.unit\n        unit[0].x += 1\n"]);
 }
 
 #[test]
@@ -434,4 +436,21 @@ fn a_library_of_another_language_is_built_in() {
     // One's own csv.ry is used like any other file.
     let f = Folder::new("own-csv", &[("csv.ry", "fn f(x) = x + 1\n"), ("main.ry", "use csv\nprint(csv.f(1))\n")]);
     assert_eq!(rythme(&[&f.path("main.ry")]).stdout, "2\n");
+}
+
+#[test]
+fn default_values_and_names_of_the_file() {
+    let f = Folder::new(
+        "defaults",
+        &[
+            ("util.ry", "step = 5\nbreak = 3\nfn next(x by = step) = x + by\nfn list(n = 2) = map(1..n fn(i) = i)\n"),
+            ("main.ry", "use util\nstep = 100\nprint(util.next(1) util.next(1 2) 1 |> util.next util.list() util.break)\nfor x in [1 2] do\n  if x == 2 then break\n  print(x)\nend\n"),
+            ("part.ry", "use util\nutil.step = 6\n"),
+        ],
+    );
+    let r = rythme(&[&f.path("main.ry")]);
+    assert_eq!(r.stdout, "6 3 6 [1 2] 3\n1\n", "{}", r.stderr);
+    let r = rythme(&["check", &f.path("part.ry")]);
+    assert_eq!(r.code, 1);
+    assert!(r.stderr.contains("a name of another file"), "{}", r.stderr);
 }

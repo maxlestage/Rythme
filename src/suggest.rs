@@ -166,6 +166,13 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "open" | "readFile" | "read" | "slurp" => "read_file",
         "appendFile" | "append_to_file" => "append_file",
         "exists" | "path_exists" | "existsSync" | "is_file" | "isfile" => "file_exists",
+        "system" | "execute" | "spawn" | "popen" | "Popen" | "subprocess" | "shell" | "check_output" | "execSync" | "spawnSync"
+        | "execFile" | "exec" | "Command" | "lancer" | "executer" | "exécuter" => "run",
+        "copy" | "cp" | "copyfile" | "copyFile" | "copyFileSync" | "copytree" | "copier" => "copy_file",
+        "rename" | "mv" | "renameSync" | "rename_file" | "renommer" | "deplacer" | "déplacer" => "move_file",
+        "glob" | "rglob" | "walk" | "walkdir" | "find_file" | "list_files" => "find_files",
+        "getcwd" | "cwd" | "pwd" | "current_dir" | "working_directory" => "current_folder",
+        "mkdtemp" | "tempdir" | "mktmpdir" | "temp_dir" | "gettempdir" | "tmpdir" => "temp_folder",
         "getenv" | "getEnv" | "environ" | "env_var" => "env",
         "listdir" | "readdir" | "readdirSync" | "read_dir" | "scandir" | "list_dir" | "ls" | "dir" => "list_folder",
         "mkdir" | "makedirs" | "mkdirSync" | "create_dir" | "create_dir_all" | "mkdir_p" | "make_dir" => "create_folder",
@@ -318,7 +325,6 @@ pub fn rythme_name(name: &str) -> Option<&'static str> {
         "every" => "all",
         "at" => "get",
         "fill" => "repeat",
-        "exec" => "captures",
         "cube_root" | "cuberoot" => "cbrt",
         "URL" | "urlparse" | "urlsplit" | "parseUrl" | "parseURL" | "url_parse" => "parse_url",
         "URLSearchParams" | "parse_qs" | "parse_qsl" | "parseQuery" | "querystring" => "parse_query",
@@ -351,6 +357,14 @@ pub fn names_a_value(name: &str) -> bool {
     matches!(name, "maximum" | "minimum" | "nombre" | "choice" | "prompt" | "alert" | "majuscule" | "minuscule" | "extend")
 }
 
+/// The same for a name after a point: `regex.exec(text)` runs no program.
+pub fn method_hint(name: &str) -> Option<String> {
+    if name == "exec" {
+        return Some(t!("in Rythme, this is called `{rythme}`", "en Rythme, cela s'appelle `{rythme}`", rythme = "captures"));
+    }
+    alias_hint(name)
+}
+
 /// Names from other languages and what to use in Rythme instead.
 pub fn alias_hint(name: &str) -> Option<String> {
     // The second names of functions, removed in Rythme 2.0 (`upcase`, `probe`).
@@ -369,8 +383,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
     }
     if crate::hints::takes_out(name) {
         return Some(t!(
-            "a list does not change: take an element, then keep the rest:\n  x = xs[0], then xs = drop(xs 1)            for the first\n  x = xs[-1], then xs = remove_at(xs -1)     for the last",
-            "une liste ne change pas : prenez un élément, puis gardez le reste :\n  x = xs[0], puis xs = drop(xs 1)            pour le premier\n  x = xs[-1], puis xs = remove_at(xs -1)     pour le dernier"
+            "no function changes a list: take an element, then keep the rest:\n  x = xs[0], then xs = drop(xs 1)            for the first\n  x = xs[-1], then xs = remove_at(xs -1)     for the last",
+            "aucune fonction ne change une liste : prenez un élément, puis gardez le reste :\n  x = xs[0], puis xs = drop(xs 1)            pour le premier\n  x = xs[-1], puis xs = remove_at(xs -1)     pour le dernier"
         ));
     }
     if let Some(rythme) = rythme_name(name) {
@@ -527,8 +541,8 @@ pub fn alias_hint(name: &str) -> Option<String> {
             "`rythme help builtins` liste toutes les fonctions intégrées, et `help(f)` en explique une"
         ),
         "mut" | "set" | "setattr" => t!(
-            "values never change in Rythme: build a new value instead",
-            "les valeurs ne changent jamais en Rythme : construisez une nouvelle valeur à la place"
+            "to give a new value, write `=`: `x = 3` for a name, `p.age = 37` or `xs[0] = 9` for a part of its value",
+            "pour donner une nouvelle valeur, écrivez `=` : `x = 3` pour un nom, `p.age = 37` ou `xs[0] = 9` pour une partie de sa valeur"
         ),
         "del" | "global" | "nonlocal" => return keyword_hint(name),
         // `print(1 in xs)`.
@@ -547,6 +561,7 @@ pub fn library_hint(name: &str) -> Option<String> {
         "re" | "regex" => ("`matches`, `find_all`, `replace_all`", "regex"),
         "datetime" | "date" | "calendar" => ("`now`, `today`, `add_days`", "dates"),
         "time" => ("`time`, `sleep`, `now`", "dates"),
+        "subprocess" | "child_process" => ("`run`, `ask`", "other_languages"),
         "os" | "sys" | "io" | "pathlib" | "shutil" | "glob" | "fs" => ("`read_file`, `write_file`, `list_folder`, `args`", "system"),
         "statistics" => ("`stats`, `percentile`, `std_dev`", "ml"),
         "requests" | "urllib" => ("`http_get`, `http_post`", "http_get"),
@@ -583,14 +598,6 @@ fn keyword_hint(word: &str) -> Option<String> {
         "loop" => t!(
             "a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list",
             "une boucle s'écrit `while condition do ... end`, ou `for x in liste do ... end` pour parcourir une liste"
-        ),
-        "break" => t!(
-            "Rythme has no `break`: say when the loop goes on in its condition (`while not found and i < n do`),\nor put the loop in a function and leave it with `return`",
-            "Rythme n'a pas de `break` : dites dans la condition quand la boucle continue (`while not trouve and i < n do`),\nou mettez la boucle dans une fonction et quittez-la avec `return`"
-        ),
-        "continue" => t!(
-            "Rythme has no `continue`: put the rest of the loop in an `if`, which the elements to skip do not enter:\n  for x in xs do\n    if x > 0 then\n      print(x)\n    end\n  end",
-            "Rythme n'a pas de `continue` : mettez la suite de la boucle dans un `if`, où les éléments à passer n'entrent pas :\n  for x in xs do\n    if x > 0 then\n      print(x)\n    end\n  end"
         ),
         "let" | "var" | "const" => t!(
             "just write `name = value`: no keyword is needed, and `name = other` changes it later",

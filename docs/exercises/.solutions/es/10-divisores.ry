@@ -10,7 +10,13 @@ fn sin_divisor_desde(n d) = sin_divisor_desde(n d + 1)
 
 fn es_primo(n) = n >= 2 and sin_divisor_desde(n 2)
 
-fn siguiente_primo(n) = if es_primo(n + 1) then n + 1 else siguiente_primo(n + 1)
+fn siguiente_primo(n)
+  while true do
+    n += 1
+    if es_primo(n) then break
+  end
+  n
+end
 
 # --- Pruebas (no las cambies) ---
 

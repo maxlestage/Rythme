@@ -177,6 +177,13 @@ pub static EQUIVALENTS: &[(&str, &str)] = &[
     ("exit", "process.exit(code)"),
     ("read_file", "fs.readFileSync(path, \"utf8\")"),
     ("write_file", "fs.writeFileSync(path, s)"),
+    ("copy_file", "fs.cpSync(from, to, {recursive: true})"),
+    ("move_file", "fs.renameSync(from, to)"),
+    ("read_bytes", "fs.readFileSync(path)"),
+    ("write_bytes", "fs.writeFileSync(path, Buffer.from(bytes))"),
+    ("current_folder", "process.cwd()"),
+    ("run", "child_process.execFileSync(program, args)"),
+    ("http_request", "fetch(url, {method, headers, body})"),
 ];
 
 /// What JavaScript writes for the built-in function `name`, if anything.

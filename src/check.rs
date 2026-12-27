@@ -26,6 +26,7 @@ mod assign;
 mod indent;
 mod kept;
 mod lost;
+pub(crate) use lost::by_index;
 mod needs;
 mod reach;
 
@@ -160,7 +161,7 @@ fn host_value_type(v: &Value) -> Ty {
 }
 
 fn func_info(def: &FnDef) -> GlobalInfo {
-    GlobalInfo { kind: GKind::Func, arity: Some((def.arity, def.arity)), sig: def.signature().into(), span: Some(def.span) }
+    GlobalInfo { kind: GKind::Func, arity: Some(def.arities()), sig: def.signature().into(), span: Some(def.span) }
 }
 
 fn ctor_sig(name: Sym, fields: &[Sym]) -> String {
@@ -502,9 +503,13 @@ struct Running {
     test: bool,
     /// Where it may first leave with an `Err(...)`.
     fails: Option<Span>,
+    /// How many loops were around it: they are not its own.
+    loops: usize,
 }
 
 struct Checker<'a> {
+    /// How many loops of the function being checked are around this place.
+    loops: usize,
     know: &'a Knowledge,
     own: HashMap<Sym, GlobalInfo>,
     ctors: HashMap<Sym, CtorMeta>,
@@ -652,6 +657,7 @@ const TAKE_A_REGEX: &[&str] =
 impl<'a> Checker<'a> {
     fn new(items: &[Item], know: &'a Knowledge, repl: bool) -> Checker<'a> {
         let mut c = Checker {
+            loops: 0,
             know,
             own: HashMap::new(),
             ctors: know.ctors.clone(),
@@ -726,7 +732,7 @@ impl<'a> Checker<'a> {
                 Item::Stmt(Stmt::Fn(def)) => {
                     if let Some(n) = def.name {
                         if self.declare_global(n, def.span, func_info(def), &mut first) {
-                            self.gtypes.insert(n, Ty::func(Some((def.arity, def.arity)), Ty::Never, Some(def.signature().into())));
+                            self.gtypes.insert(n, Ty::func(Some(def.arities()), Ty::Never, Some(def.signature().into())));
                             self.fn_defs.insert(n, def.clone());
                             if let Some(w) = Written::of_fn(def) {
                                 self.own_written.insert(n, Rc::new(w));
@@ -983,7 +989,8 @@ impl<'a> Checker<'a> {
                     };
                     self.pop_scope();
                     // A `return false` makes it fail too.
-                    let early = self.running.pop().expect("the test").early;
+                    let Running { early, loops, .. } = self.running.pop().expect("the test");
+                    self.loops = loops;
                     self.forget_gone();
                     self.fn_depth -= 1;
                     self.test_checks_something(body, &t.join(&early), *span);
@@ -1082,7 +1089,7 @@ impl<'a> Checker<'a> {
         p.bindings(&mut b);
         let mut tys = Vec::new();
         self.binding_types(p, &t, &mut tys);
-        self.check_duplicates(&b);
+        self.check_duplicates(&b, Some(p.span));
         for ((s, sp), t) in b.into_iter().zip(tys) {
             self.note_type(sp, &t);
             self.defined.insert(s);
@@ -1286,7 +1293,7 @@ impl<'a> Checker<'a> {
         self.gone.retain(|(.., d)| *d <= depth);
     }
 
-    fn check_duplicates(&mut self, b: &[(Sym, Span)]) -> Vec<bool> {
+    fn check_duplicates(&mut self, b: &[(Sym, Span)], whole: Option<Span>) -> Vec<bool> {
         let mut ok = Vec::with_capacity(b.len());
         for (i, (s, sp)) in b.iter().enumerate() {
             if let Some((_, prev)) = b[..i].iter().find(|(t, _)| t == s) {
@@ -1294,12 +1301,16 @@ impl<'a> Checker<'a> {
                     Diagnostic::error("E011", t!("`{s}` appears twice in this pattern", "`{s}` apparaît deux fois dans ce motif"))
                         .at(*sp)
                         .secondary(*prev, t!("first here", "une première fois ici"))
-                        .help(crate::mistakes::repeated_type(*s).unwrap_or_else(|| {
-                            t!(
+                        .help(
+                            crate::mistakes::repeated_type(*s)
+                                .or_else(|| whole.and_then(crate::mistakes::parts_in_pattern))
+                                .unwrap_or_else(|| {
+                                    t!(
                                 "use two different names, then compare them with `==` in a condition: `[a b] if a == b -> ...`",
                                 "utilisez deux noms différents, puis comparez-les avec `==` dans une condition : `[a b] if a == b -> ...`"
                             )
-                        })),
+                                }),
+                        ),
                 );
                 ok.push(false);
             } else {
@@ -1316,7 +1327,7 @@ impl<'a> Checker<'a> {
         p.bindings(&mut b);
         let mut tys = Vec::new();
         self.binding_types(p, ty, &mut tys);
-        let ok = self.check_duplicates(&b);
+        let ok = self.check_duplicates(&b, Some(p.span));
         for (((s, sp), ok), t) in b.into_iter().zip(ok).zip(tys) {
             if ok {
                 self.declare_local(s, sp, warn, t);
@@ -1574,6 +1585,47 @@ impl<'a> Checker<'a> {
         true
     }
 
+    /// `break` or `continue`, an unknown name here: outside of a loop, or
+    /// where a value is expected.
+    fn stray_jump(&mut self, s: Sym, span: Span) {
+        let in_test = self.running.last().is_some_and(|f| f.test);
+        if self.loops > 0 {
+            let help = if crate::parser::jump_is_a_name(s, span.file) {
+                t!(
+                    "this file uses `{s}` as a name: give that name another one, then `{s}` alone on its line is about the loop",
+                    "ce fichier utilise `{s}` comme nom : changez ce nom, puis `{s}` seul sur sa ligne concernera la boucle"
+                )
+            } else {
+                t!(
+                    "write `{s}` on its own line, or after `then`: `if x > 3 then {s}`",
+                    "écrivez `{s}` sur sa propre ligne, ou après `then` : `if x > 3 then {s}`"
+                )
+            };
+            self.diags.push(crate::parser::jump_alone(s, span).help(help));
+            return;
+        }
+        let d = Diagnostic::error("E016", t!("`{s}` can only be used in a loop", "`{s}` ne peut être utilisé que dans une boucle"))
+            .at(span)
+            .label(t!("no loop around it", "pas de boucle autour"));
+        self.diags.push(d.help(match (self.running.last().map(|f| f.name), &*s.name()) {
+            (Some(None), "break") if !in_test => t!(
+                "a function given to `each` or `map` cannot stop it: use a loop, which `break` leaves:\n  for x in xs do\n    if x > 3 then break\n    print(x)\n  end",
+                "une fonction donnée à `each` ou à `map` ne peut pas l'arrêter : utilisez une boucle, que `break` quitte :\n  for x in xs do\n    if x > 3 then break\n    print(x)\n  end"
+            ),
+            (Some(None), _) if !in_test => t!(
+                "in a function given to `each` or `map`, `return` goes on to the next element; or use a loop:\n  for x in xs do\n    if x > 3 then continue\n    print(x)\n  end",
+                "dans une fonction donnée à `each` ou à `map`, `return` passe à l'élément suivant ; ou utilisez une boucle :\n  for x in xs do\n    if x > 3 then continue\n    print(x)\n  end"
+            ),
+            (Some(_), _) if !in_test => {
+                t!("to leave the function, use `return`", "pour quitter la fonction, utilisez `return`")
+            }
+            _ => t!(
+                "write it in the body of a `for` or of a `while`; elsewhere, put what may not run in an `if`",
+                "écrivez-le dans le corps d'un `for` ou d'un `while` ; ailleurs, mettez dans un `if` ce qui peut ne pas s'exécuter"
+            ),
+        }));
+    }
+
     /// `called`: it is the function of a call (what a line or a block gave to
     /// such a name was not a function: this says nothing of it).
     fn unknown(&mut self, s: Sym, span: Span, called: bool) {
@@ -1601,6 +1653,17 @@ impl<'a> Checker<'a> {
         }
         // `MAX = 3`, refused: said there.
         if self.capitals.contains_key(&s) {
+            return;
+        }
+        if crate::parser::is_jump(s) {
+            self.stray_jump(s, span);
+            return;
+        }
+        // `next`, in Ruby.
+        if &*name == "next" && self.loops > 0 && !called {
+            let help = t!("in Rythme, this is called `{rythme}`", "en Rythme, cela s'appelle `{rythme}`", rythme = "continue");
+            let d = Diagnostic::error("E003", t!("unknown name `{name}`", "nom inconnu `{name}`")).at(span);
+            self.diags.push(crate::fix::guess(d.label(t!("not defined", "non défini")).help(help), span, &name, "continue"));
             return;
         }
         // Given in a block that is over: it was a name of that block.
@@ -1860,8 +1923,19 @@ impl<'a> Checker<'a> {
                     );
                 }
             }
-            let ok = self.check_duplicates(&b);
-            for (((s, sp), ok), t) in b.into_iter().zip(ok).zip(tys) {
+            let ok = self.check_duplicates(&b, None);
+            // Each default value (of a parameter that is a name) sees the
+            // parameters before its own.
+            let first = b.len() - clause.defaults.len();
+            for (i, (((s, sp), ok), mut t)) in b.into_iter().zip(ok).zip(tys).enumerate() {
+                if i >= first {
+                    let at = clause.params.len() - clause.defaults.len() + i - first;
+                    let value = self.default_value(&clause.params[at], &clause.defaults[i - first]);
+                    // Checked with the arguments of a call that does not give it.
+                    if params.is_some_and(|p| p.len() <= at) && !t.is_known() {
+                        t = value;
+                    }
+                }
                 if ok {
                     self.declare_local(s, sp, false, t);
                 }
@@ -1913,7 +1987,8 @@ impl<'a> Checker<'a> {
                 );
             }
         }
-        let Running { early, tries, returns, fails, .. } = self.running.pop().expect("the function");
+        let Running { early, tries, returns, fails, loops, .. } = self.running.pop().expect("the function");
+        self.loops = loops;
         self.note_ends(def, &ret, &tries, &returns, fails);
         self.forget_gone();
         if speaks {
@@ -1927,7 +2002,16 @@ impl<'a> Checker<'a> {
         let ret = self.with_written_result(def, ret.join(&early));
         // A call of an `async fn` gives a task, whose result is the body's.
         let ret = if def.is_async { Ty::task(ret) } else { ret };
-        Ty::func(Some((def.arity, def.arity)), ret, Some(def.signature().into()))
+        Ty::func(Some(def.arities()), ret, Some(def.signature().into()))
+    }
+
+    /// The default value of a parameter, computed only by the calls that do
+    /// not give it.
+    fn default_value(&mut self, p: &Pattern, value: &Expr) -> Ty {
+        let before = self.ways();
+        let t = self.expr(value);
+        self.join_ways(before);
+        self.written_value(p, value, &t)
     }
 
     /// Checks the statements of a block and gives the type of its value.
@@ -1972,7 +2056,7 @@ impl<'a> Checker<'a> {
                     if let (PatKind::Bind(name), ExprKind::Lambda(def), false) = (&p.kind, &e.kind, again) {
                         // `name = fn(...)` sees its own name, so that it can be recursive.
                         let info = GlobalInfo { sig: def.signature().replacen("fn(", &format!("{name}("), 1).into(), ..func_info(def) };
-                        let first = Ty::func(Some((def.arity, def.arity)), Ty::Any, Some(Rc::from(&*info.sig)));
+                        let first = Ty::func(Some(def.arities()), Ty::Any, Some(Rc::from(&*info.sig)));
                         self.declare_local_fn(*name, p.span, true, Some(info), first, Some(def.clone()));
                         self.forget_local(def);
                         let t = self.func(def, None);
@@ -2014,7 +2098,7 @@ impl<'a> Checker<'a> {
                     if i == 0 || !matches!(stmts[i - 1], Stmt::Fn(_)) {
                         for d in stmts[i..].iter().map_while(|s| if let Stmt::Fn(d) = s { Some(d) } else { None }) {
                             if let Some(name) = d.name {
-                                let first = Ty::func(Some((d.arity, d.arity)), Ty::Any, Some(d.signature().into()));
+                                let first = Ty::func(Some(d.arities()), Ty::Any, Some(d.signature().into()));
                                 self.declare_local_fn(name, d.span, true, Some(func_info(d)), first, Some(d.clone()));
                             }
                             self.forget_local(d);
@@ -2049,7 +2133,8 @@ impl<'a> Checker<'a> {
             }
             None => t!("a value of type {} never matches this pattern", "une valeur de type {} ne correspond jamais à ce motif", t.name()),
         };
-        self.diags.push(Diagnostic::error("E006", msg).at(p.span).label(t!("never matches", "ne correspond jamais")).help(pattern_help()));
+        let help = crate::mistakes::parts_in_pattern(p.span).unwrap_or_else(pattern_help);
+        self.diags.push(Diagnostic::error("E006", msg).at(p.span).label(t!("never matches", "ne correspond jamais")).help(help));
     }
 
     // ----- expressions -------------------------------------------------
@@ -2121,13 +2206,20 @@ impl<'a> Checker<'a> {
                         return Ty::Any;
                     }
                 }
-                self.field(obj, &t, name, *name_span)
+                self.field(Some(obj), &t, name, *name_span)
             }
+            ExprKind::Break | ExprKind::Continue => {
+                if self.loops == 0 {
+                    self.stray_jump(Sym::new(if matches!(e.kind, ExprKind::Break) { "break" } else { "continue" }), e.span);
+                }
+                Ty::Never
+            }
+            ExprKind::Change(c) => self.change(c),
             ExprKind::Index(a, b) => self.spaced_operation(a.span, b.span, spaces::Join::Bracket, |c| {
                 let ta = c.expr(a);
                 let tb = c.expr(b);
                 c.may_fail = true;
-                c.need_index(a, &ta, b, &tb);
+                c.need_index(Some(a), &ta, b, &tb);
                 c.index(e, a, &ta, b, &tb)
             }),
             ExprKind::Binary(BinOp::Sub, a, b, op_span) => {
@@ -2358,7 +2450,17 @@ impl<'a> Checker<'a> {
 
     fn enter(&mut self) {
         let scope = self.scopes.len();
-        self.running.push(Running { early: Ty::Never, tries: Ty::Never, returns: Vec::new(), scope, name: None, test: false, fails: None });
+        let loops = std::mem::take(&mut self.loops);
+        self.running.push(Running {
+            early: Ty::Never,
+            tries: Ty::Never,
+            returns: Vec::new(),
+            scope,
+            name: None,
+            test: false,
+            fails: None,
+            loops,
+        });
     }
 
     /// Does `name = value` change this name here, or make one of its own?
@@ -2551,9 +2653,10 @@ impl<'a> Checker<'a> {
             // receives exactly these arguments.
             ExprKind::Lambda(def) => {
                 let tys: Vec<Ty> = args.iter().map(|a| self.expr(a)).collect();
-                if def.arity != args.len() {
+                if !def.takes(args.len()) {
                     self.func(def, None);
-                    self.diags.push(*arity_error("fn", &def.signature(), def.arity, def.arity, args.len(), span, Some(def.span)));
+                    let (min, max) = def.arities();
+                    self.diags.push(*arity_error("fn", &def.signature(), min, max, args.len(), span, Some(def.span)));
                     return Ty::Never;
                 }
                 let t = self.func(def, Some(&tys));
@@ -2615,12 +2718,12 @@ impl<'a> Checker<'a> {
         // The types written for the parameters: an argument that does not fit is the error.
         let written = if builtin.is_none() { self.written_of(name, res, def.as_deref()) } else { None };
         let (wrong, vars) = match &written {
-            Some(w) if w.params.len() == n => self.written_args(w, &exprs, &tys),
+            Some(w) if w.params.len() >= n => self.written_args(w, &exprs, &tys),
             _ => (false, HashMap::new()),
         };
         // A pattern that no definition matches is the error, if there is one.
         if !wrong
-            && !def.as_ref().is_some_and(|d| d.arity == n && !self.some_clause_accepts(d, &tys))
+            && !def.as_ref().is_some_and(|d| d.takes(n) && !self.some_clause_accepts(d, &tys))
             && self.need_call(name, res, builtin, callee, &exprs, &tys, span)
         {
             return Ty::Never;
@@ -2657,7 +2760,7 @@ impl<'a> Checker<'a> {
                     }
                 }
                 if let Some(def) = def {
-                    if !wrong && def.arity == n && !self.some_clause_accepts(&def, &tys) {
+                    if !wrong && def.takes(n) && !self.some_clause_accepts(&def, &tys) {
                         self.no_clause(&def, &exprs, &tys, span);
                         return Ty::Never;
                     }
@@ -2885,7 +2988,7 @@ impl<'a> Checker<'a> {
             p.bindings(&mut b);
             self.binding_types(p, &elem, &mut btys);
         }
-        let ok = self.check_duplicates(&b);
+        let ok = self.check_duplicates(&b, None);
         for (((s, sp), ok), t) in b.into_iter().zip(ok).zip(btys) {
             if ok {
                 self.block_names.insert(sp);
@@ -2908,6 +3011,12 @@ impl<'a> Checker<'a> {
     /// something too (`for x in xs do push(ys x)` loses each list).
     /// `names`, for a `for`: how many it has, and whether it goes through a dict.
     fn loop_body(&mut self, body: &Expr, names: Option<(usize, bool)>) {
+        self.loops += 1;
+        self.loop_lines(body, names);
+        self.loops -= 1;
+    }
+
+    fn loop_lines(&mut self, body: &Expr, names: Option<(usize, bool)>) {
         let last = match &body.kind {
             ExprKind::Block(stmts) => {
                 self.stmts(stmts);
@@ -3050,6 +3159,9 @@ impl<'a> Checker<'a> {
         match types::builtin_call(name, tys) {
             None => Ty::Any,
             Some(Outcome::Gives(t)) => {
+                if crate::builtins::programs::options(name).is_some() {
+                    return if self.command(name, exprs, tys, span) { t } else { Ty::Never };
+                }
                 self.regex_braces(name, exprs);
                 if let Some(t) = self.regex_call(name, exprs) {
                     return t;
@@ -3083,6 +3195,34 @@ impl<'a> Checker<'a> {
                 Ty::Never
             }
         }
+    }
+
+    /// `run`, `ask`, `http_request`: an option that does not exist is an error
+    /// (then: false), a command written for a shell a warning.
+    fn command(&mut self, name: &str, exprs: &[&Expr], tys: &[Ty], span: Span) -> bool {
+        use crate::builtins::programs;
+        let (at, known) = programs::options(name).unwrap_or_default();
+        if let Some(Ty::Record(r)) = tys.get(at) {
+            if let Some((option, _)) = r.fields.iter().find(|(f, _)| r.exact && !known.contains(&&**f)) {
+                self.diags.push(*programs::unknown_option(name, option, known, span));
+                return false;
+            }
+        }
+        if let (true, Some(Expr { kind: ExprKind::Text(command), span: at, .. })) = (name != "http_request", exprs.first()) {
+            // (A function may be checked more than once.)
+            let again = self.diags.iter().any(|d| d.code == "W014" && d.span == Some(*at));
+            if let Some((word, help)) = programs::shell_word(name, command).filter(|_| !again) {
+                self.diags.push(
+                    Diagnostic::warning(
+                        "W014",
+                        t!("`{word}` is plain text in a command", "`{word}` est un simple texte dans une commande"),
+                    )
+                    .at(*at)
+                    .help(help),
+                );
+            }
+        }
+        true
     }
 
     /// A regex written in the code is read before running: a mistake in it
@@ -3370,7 +3510,7 @@ impl<'a> Checker<'a> {
                 "did you mean `.{best}`? (a field of this record)",
                 "vouliez-vous dire `.{best}` ? (un champ de cet enregistrement)"
             ));
-        } else if let Some(h) = suggest::alias_hint(&shown) {
+        } else if let Some(h) = suggest::method_hint(&shown) {
             d = d.help(h);
         } else {
             let (own, builtin) = self.top_names();
@@ -3421,7 +3561,7 @@ impl<'a> Checker<'a> {
         false
     }
 
-    fn field(&mut self, obj: &Expr, t: &Ty, name: &str, span: Span) -> Ty {
+    fn field(&mut self, obj: Option<&Expr>, t: &Ty, name: &str, span: Span) -> Ty {
         match t {
             Ty::Never => Ty::Never,
             Ty::Any => Ty::Any,
@@ -3451,7 +3591,7 @@ impl<'a> Checker<'a> {
             },
             Ty::Data(d) => self.data_field(obj, d, name, span),
             other => {
-                let mut d = Diagnostic::error("E010", t!("{} has no fields", "{} n'a pas de champs", what(Some(obj), other)))
+                let mut d = Diagnostic::error("E010", t!("{} has no fields", "{} n'a pas de champs", what(obj, other)))
                     .at(span)
                     .label(t!("no field `{name}` here", "pas de champ `{name}` ici"));
                 if crate::builtins::removed(name).is_some() {
@@ -3466,7 +3606,7 @@ impl<'a> Checker<'a> {
                         return Ty::Never;
                     }
                 }
-                if let Some(h) = suggest::alias_hint(name) {
+                if let Some(h) = suggest::method_hint(name) {
                     d = d.help(h);
                     if let Some(new) = suggest::rythme_name(name).filter(|n| *n != "+" && crate::builtins::removed(n).is_none()) {
                         d = crate::fix::guess(d, span, name, new);
@@ -3530,7 +3670,7 @@ impl<'a> Checker<'a> {
     }
 
     /// `value.name` on a value built with a constructor.
-    fn data_field(&mut self, obj: &Expr, d: &types::DataTy, name: &str, span: Span) -> Ty {
+    fn data_field(&mut self, obj: Option<&Expr>, d: &types::DataTy, name: &str, span: Span) -> Ty {
         let ctors: Vec<(Sym, Option<Vec<Ty>>)> = match &d.ctors {
             Some(cs) => cs.iter().map(|(c, fs)| (*c, Some(fs.clone()))).collect(),
             None if self.types_defined_again.contains(&d.name) => return Ty::Any,
@@ -3577,7 +3717,7 @@ impl<'a> Checker<'a> {
             (_, false) => diag.note(t!("their fields are: {}", "leurs champs sont : {}", shown.join(", "))),
         };
         // `person.name` where `person` is the Option that `find` gave.
-        if let Some(held) = Held::of_type(&Ty::Data(Rc::new(d.clone())), Some(obj)) {
+        if let Some(held) = Held::of_type(&Ty::Data(Rc::new(d.clone())), obj) {
             self.diags.push(diag.help(held.help(0)));
             return Ty::Never;
         }
@@ -3589,63 +3729,7 @@ impl<'a> Checker<'a> {
     }
 
     fn index(&mut self, e: &Expr, a: &Expr, ta: &Ty, b: &Expr, tb: &Ty) -> Ty {
-        if *ta == Ty::Never || *tb == Ty::Never {
-            return Ty::Never;
-        }
-        if ta.never(LIST | TEXT | RECORD | DICT) {
-            let mut d =
-                Diagnostic::error("E005", t!("cannot use `[...]` on {}", "impossible d'utiliser `[...]` sur {}", what(Some(a), ta)))
-                    .at(e.span);
-            d.helps.extend(Held::of_type(ta, Some(a)).map(|h| h.help(if tb.only(INT) { LIST } else { 0 })));
-            self.diags.push(d.help(t!(
-                "`[...]` works on lists, texts, records and dicts",
-                "`[...]` fonctionne sur les listes, les textes, les enregistrements et les dictionnaires"
-            )));
-            return Ty::Never;
-        }
-        if ta.only(LIST | TEXT) && tb.never(INT) {
-            let mut d = Diagnostic::error(
-                "E005",
-                t!(
-                    "an index must be a whole number (Int), but got {}",
-                    "un indice doit être un nombre entier (Int), mais a reçu {}",
-                    what(Some(b), tb)
-                ),
-            )
-            .at(b.span);
-            if *tb == Ty::Float {
-                d.helps.extend(kinds::whole_number(Some(b), None));
-            } else if let Some(held) = Held::of_type(tb, Some(b)) {
-                d = d.help(held.help(INT));
-            }
-            self.diags.push(d);
-            return Ty::Never;
-        }
-        if ta.only(RECORD) && tb.never(TEXT) {
-            self.diags.push(
-                Diagnostic::error(
-                    "E005",
-                    t!(
-                        "the name of a field must be a text, but got {}",
-                        "le nom d'un champ doit être un texte, mais a reçu {}",
-                        what(Some(b), tb)
-                    ),
-                )
-                .at(b.span)
-                .help(match &b.kind {
-                    ExprKind::Symbol(s) => {
-                        let record = match &a.kind {
-                            ExprKind::Var(v) => Some(v.name()),
-                            _ => None,
-                        };
-                        crate::interp::symbol_field_help(&s.name(), record.as_deref())
-                    }
-                    _ => t!(
-                        "read a field with `record[\"name\"]` or `record.name`",
-                        "lisez un champ avec `enregistrement[\"nom\"]` ou `enregistrement.nom`"
-                    ),
-                }),
-            );
+        if *ta == Ty::Never || *tb == Ty::Never || self.bad_index(e.span, Some(a), ta, b, tb) {
             return Ty::Never;
         }
         match ta {
@@ -3673,6 +3757,157 @@ impl<'a> Checker<'a> {
                 }
             }
             _ => Ty::Any,
+        }
+    }
+
+    /// Does `a[b]` (at `span`) surely fail, whatever the element? It is said then.
+    fn bad_index(&mut self, span: Span, a: Option<&Expr>, ta: &Ty, b: &Expr, tb: &Ty) -> bool {
+        if ta.never(LIST | TEXT | RECORD | DICT) {
+            let mut d =
+                Diagnostic::error("E005", t!("cannot use `[...]` on {}", "impossible d'utiliser `[...]` sur {}", what(a, ta))).at(span);
+            d.helps.extend(Held::of_type(ta, a).map(|h| h.help(if tb.only(INT) { LIST } else { 0 })));
+            self.diags.push(d.help(t!(
+                "`[...]` works on lists, texts, records and dicts",
+                "`[...]` fonctionne sur les listes, les textes, les enregistrements et les dictionnaires"
+            )));
+            return true;
+        }
+        if ta.only(LIST | TEXT) && tb.never(INT) {
+            let mut d = Diagnostic::error(
+                "E005",
+                t!(
+                    "an index must be a whole number (Int), but got {}",
+                    "un indice doit être un nombre entier (Int), mais a reçu {}",
+                    what(Some(b), tb)
+                ),
+            )
+            .at(b.span);
+            if *tb == Ty::Float {
+                d.helps.extend(kinds::whole_number(Some(b), None));
+            } else if let Some(held) = Held::of_type(tb, Some(b)) {
+                d = d.help(held.help(INT));
+            }
+            self.diags.push(d);
+            return true;
+        }
+        if ta.only(RECORD) && tb.never(TEXT) {
+            self.diags.push(
+                Diagnostic::error(
+                    "E005",
+                    t!(
+                        "the name of a field must be a text, but got {}",
+                        "le nom d'un champ doit être un texte, mais a reçu {}",
+                        what(Some(b), tb)
+                    ),
+                )
+                .at(b.span)
+                .help(match &b.kind {
+                    ExprKind::Symbol(s) => {
+                        let record = match a.map(|a| &a.kind) {
+                            Some(ExprKind::Var(v)) => Some(v.name()),
+                            _ => None,
+                        };
+                        crate::interp::symbol_field_help(&s.name(), record.as_deref())
+                    }
+                    _ => t!(
+                        "read a field with `record[\"name\"]` or `record.name`",
+                        "lisez un champ avec `enregistrement[\"nom\"]` ou `enregistrement.nom`"
+                    ),
+                }),
+            );
+            return true;
+        }
+        false
+    }
+
+    /// `p.x = 3`, `grid[y][x] += 1`: what is known of a name that changes is
+    /// only its kind, which a new part never changes.
+    fn change(&mut self, c: &Change) -> Ty {
+        self.may_fail = true;
+        let mut t = self.expr(&c.from);
+        let mut at = c.from.span;
+        let mut stops = t == Ty::Never;
+        for (k, step) in c.path.iter().enumerate() {
+            let (whole, last) = ((k == 0).then_some(&c.from), k + 1 == c.path.len());
+            t = match step {
+                Step::Field(name, span) => {
+                    let t = self.changed_field(c, whole, &t, name, at, *span, last);
+                    at = c.from.span.to(*span);
+                    t
+                }
+                Step::Index(i, span) => {
+                    let ti = self.expr(i);
+                    stops |= ti == Ty::Never;
+                    self.need_index(whole, &t, i, &ti);
+                    let t = match &t {
+                        _ if t == Ty::Never || ti == Ty::Never => Ty::Never,
+                        _ if self.bad_index(*span, whole, &t, i, &ti) => {
+                            // `scores = {}`, then `scores[3] = 1`.
+                            if t.only(RECORD) && !matches!(i.kind, ExprKind::Symbol(_)) {
+                                self.diags.last_mut().expect("just said").helps = vec![crate::vm::dict_help()];
+                            }
+                            Ty::Never
+                        }
+                        Ty::Text => {
+                            self.diags.push(
+                                Diagnostic::error(
+                                    "E005",
+                                    t!(
+                                        "a part of a text cannot get a new value",
+                                        "une partie d'un texte ne peut pas recevoir une nouvelle valeur"
+                                    ),
+                                )
+                                .at(*span)
+                                .help(crate::vm::text_help()),
+                            );
+                            Ty::Never
+                        }
+                        Ty::List(t) => (**t).clone(),
+                        Ty::Dict(_, v) => (**v).clone(),
+                        _ => Ty::Any,
+                    };
+                    at = *span;
+                    t
+                }
+            };
+            stops |= t == Ty::Never;
+        }
+        let value = self.expr(&c.value);
+        if stops || value == Ty::Never {
+            return Ty::Never;
+        }
+        match c.op {
+            Some((op, sign)) if self.arith(op, None, &t, Some(&c.value), &value, sign) == Ty::Never => Ty::Never,
+            _ => Ty::Any,
+        }
+    }
+
+    /// The type of the field `name` of a value of type `t` (at `at`), which
+    /// gets a new value (`last`), or whose part does.
+    #[allow(clippy::too_many_arguments)]
+    fn changed_field(&mut self, c: &Change, whole: Option<&Expr>, t: &Ty, name: &str, at: Span, span: Span, last: bool) -> Ty {
+        match t {
+            Ty::Never => Ty::Never,
+            Ty::Any => Ty::Any,
+            Ty::Record(r) => match r.get(name) {
+                Some(t) => t.clone(),
+                None if last && c.op.is_none() => Ty::Any,
+                None => self.field(whole, t, name, span),
+            },
+            Ty::Dict(..) => {
+                self.diags.push(*crate::vm::dict_field(name, at, span));
+                Ty::Never
+            }
+            // A field of a value of a type of the program: a new value is built.
+            Ty::Data(_) if t.kinds() == DATA && self.has_field(t, name) == Some(true) => {
+                let new = [(name.to_string(), &c.value)];
+                let help = whole.filter(|_| last && c.op.is_none()).and_then(|from| self.build_again(t, from, &new));
+                self.diags.push(
+                    Diagnostic::error("E005", crate::vm::fixed_type(&t.name())).at(at).help(help.unwrap_or_else(crate::vm::parts_help)),
+                );
+                Ty::Never
+            }
+            _ => self.field(whole, t, name, span),
         }
     }
 
@@ -4896,9 +5131,7 @@ fn callees_first(items: &[Item]) -> Vec<Rc<FnDef>> {
 pub(crate) fn each_inner<'e>(e: &'e Expr, f: &mut dyn FnMut(&'e Expr)) {
     let clauses = |def: &'e FnDef, f: &mut dyn FnMut(&'e Expr)| {
         for c in &def.clauses {
-            if let Some(g) = &c.guard {
-                f(g);
-            }
+            c.defaults.iter().chain(&c.guard).for_each(&mut *f);
             f(&c.body);
         }
     };
@@ -4960,6 +5193,7 @@ pub(crate) fn each_inner<'e>(e: &'e Expr, f: &mut dyn FnMut(&'e Expr)) {
                 }
             }
         }
+        ExprKind::Change(c) => c.inner().for_each(f),
         _ => {}
     }
 }
@@ -4972,14 +5206,13 @@ fn names_in_expr(e: &Expr, out: &mut Vec<Sym>) {
     each_inner(e, &mut |x| names_in_expr(x, out));
 }
 
-/// Collects the field names written in record literals (`{name: ...}`).
+/// Collects the field names written in record literals (`{name: ...}`), or
+/// given to a record (`p.name = ...`).
 fn fields_in_stmt(s: &Stmt, out: &mut HashSet<Rc<str>>) {
     match s {
         Stmt::Let(_, e) | Stmt::Expr(e) => fields_in_expr(e, out),
         Stmt::Fn(def) => def.clauses.iter().for_each(|c| {
-            if let Some(g) = &c.guard {
-                fields_in_expr(g, out);
-            }
+            c.defaults.iter().chain(&c.guard).for_each(|x| fields_in_expr(x, out));
             fields_in_expr(&c.body, out);
         }),
     }
@@ -4990,6 +5223,18 @@ fn fields_in_expr(e: &Expr, out: &mut HashSet<Rc<str>>) {
         for it in items {
             if let RecordItem::Field(k, _, _) = it {
                 out.insert(k.clone());
+            }
+        }
+    }
+    if let ExprKind::Change(c) = &e.kind {
+        for step in &c.path {
+            match step {
+                Step::Field(k, _) => drop(out.insert(k.clone())),
+                Step::Index(i, _) => {
+                    if let ExprKind::Text(k) = &i.kind {
+                        out.insert(k.clone());
+                    }
+                }
             }
         }
     }
@@ -5017,6 +5262,8 @@ fn has_effect(e: &Expr, may_call: &dyn Fn(&str) -> bool, changed: &HashSet<Span>
         ExprKind::Call(..) | ExprKind::Method(..) | ExprKind::Try(_) | ExprKind::For(..) | ExprKind::While(..) | ExprKind::Return(_) => {
             true
         }
+        ExprKind::Break | ExprKind::Continue => true,
+        ExprKind::Change(c) => c.inner().any(effect),
         ExprKind::Template(parts) => parts.iter().any(|p| matches!(p, TemplatePart::Expr(x) if effect(x))),
         ExprKind::List(items) => items.iter().any(|it| match it {
             ListItem::One(x) | ListItem::Spread(x) => effect(x),
@@ -5176,13 +5423,30 @@ fn result_lost(name: &str, sig: &str, changed: Option<(Sym, String)>) -> Diagnos
 /// The error of a name read in the value that would be its first one.
 pub(crate) fn no_value_yet(s: Sym, span: Span) -> Diagnostic {
     let s = s.shown();
+    let first = usual_first(span);
     Diagnostic::error("E003", t!("`{s}` has no value yet", "`{s}` n'a pas encore de valeur"))
         .at(span)
         .label(t!("used here", "utilisé ici"))
         .help(t!(
-            "give it a first value before this line, for example:\n  {s} = 0",
-            "donnez-lui une première valeur avant cette ligne, par exemple :\n  {s} = 0"
+            "give it a first value before this line, for example:\n  {s} = {first}",
+            "donnez-lui une première valeur avant cette ligne, par exemple :\n  {s} = {first}"
         ))
+}
+
+/// The first value of the name used at `span`: of `q` in `q.x = 3`, or in `d["k"] = 1`.
+fn usual_first(span: Span) -> String {
+    let file = crate::source::get(span.file);
+    let line = file.as_ref().and_then(|f| f.text.get(span.end as usize..)).and_then(|t| t.lines().next()).unwrap_or("");
+    let gives = line.find('=').is_some_and(|i| !line[i + 1..].starts_with('=') && !line[..i].ends_with(['!', '<', '>']));
+    if !gives {
+        return "0".into();
+    }
+    match line.strip_prefix('.').map(|l| l.split(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("")) {
+        Some(field) if !field.is_empty() => format!("{{{field}: 0}}"),
+        _ if line.starts_with("[\"") || line.starts_with("[:") => "dict()".into(),
+        _ if line.starts_with('[') => "[0 0 0]".into(),
+        _ => "0".into(),
+    }
 }
 
 /// An error for an expression statement whose value is thrown away.

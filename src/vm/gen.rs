@@ -14,39 +14,65 @@
 
 use std::rc::Rc;
 
-use super::{Callee, Chunk, FieldSite, GroupSite, MethodSite, Op, Pc, Reg, ReplaceFn, ReplaceName, ReplaceSite, SiblingSite};
+use super::{
+    Callee, ChangeSite, ChangeStep, Chunk, FieldSite, GroupSite, MethodSite, Op, Pc, Reg, ReplaceFn, ReplaceName, ReplaceSite, SiblingSite,
+};
 use crate::ast::{BinOp, UnOp};
-use crate::compile::{Arm, ClauseCode, Field, Item, Kind, Method, Node, Part, Pat, Stmt};
+use crate::compile::{Arm, Change, ClauseCode, Field, Item, Kind, Method, Node, Part, Pat, Step, Stmt};
 use crate::source::Span;
 use crate::symbol::Sym;
 use crate::value::{Record, Shape, Value};
 
-/// The instructions of a function whose local names take `slots` slots.
+/// The instructions of a function whose local names take `slots` slots, and
+/// where a call starts when it gives fewer arguments (`FnCode::entries`).
 /// `self_slot`: where it sees itself by its name; `simple`: one definition
 /// whose parameters are plain names, without guard.
-pub fn function(slots: usize, self_slot: Option<u32>, simple: bool, clauses: &[ClauseCode], changed: &[u32]) -> Chunk {
+pub fn function(
+    slots: usize,
+    self_slot: Option<u32>,
+    simple: bool,
+    arity: usize,
+    clauses: &[ClauseCode],
+    changed: &[u32],
+) -> (Chunk, Box<[Pc]>) {
     let mut g = Gen::new(slots, changed);
-    if let Some(slot) = self_slot {
-        g.emit(Op::SetSelf { dst: slot }, Span::default());
-    }
+    let argc = |n: usize| u32::try_from(n).expect("fewer than 4 billion parameters");
+    let mut entries = Vec::new();
+    // What a call does first, with all its arguments; then, each on its own
+    // way to the same place, those that lack some: their default values.
+    g.set_self(self_slot);
     for clause in clauses {
-        let mut fails = Vec::new();
-        let start = g.here();
-        for (i, p) in &clause.tests {
-            fails.push(g.test(*i as Reg, p, Span::default()));
+        let mut fails = g.tests(clause);
+        if !clause.defaults.is_empty() {
+            let mut ready = vec![g.emit(Op::Jump { to: 0 }, Span::default())];
+            for n in 1..=clause.defaults.len() {
+                let given = arity - n;
+                entries.push(g.here());
+                g.set_self(self_slot);
+                let fails = g.tests(clause);
+                for (i, value) in clause.defaults[clause.defaults.len() - n..].iter().enumerate() {
+                    let mark = g.next;
+                    g.expr(value, argc(given + i));
+                    g.next = mark;
+                }
+                ready.push(g.emit(Op::Jump { to: 0 }, Span::default()));
+                if !fails.is_empty() {
+                    g.land(fails);
+                    g.emit(Op::NoClause { argc: argc(given) }, Span::default());
+                }
+            }
+            g.land(ready);
         }
         if let Some(guard) = &clause.guard {
+            let start = g.here();
             g.cond(guard, false, &mut fails);
-        }
-        if g.here() > start {
-            let end = g.here();
-            g.c.choosing.push((start, end));
+            g.chose(start);
         }
         g.tail(&clause.body);
         g.land(fails);
     }
     if !simple {
-        g.emit(Op::NoClause, Span::default());
+        g.emit(Op::NoClause { argc: argc(arity) }, Span::default());
     }
     // Code prepared for the debugger shows the local names of the frame at
     // each pause: they keep their values there.
@@ -54,7 +80,8 @@ pub fn function(slots: usize, self_slot: Option<u32>, simple: bool, clauses: &[C
         last_uses(&mut g.c);
     }
     g.c.check();
-    g.c
+    entries.iter().for_each(|&pc| assert!((pc as usize) < g.c.ops.len()));
+    (g.c, entries.into())
 }
 
 /// The instructions of an expression outside of any function, whose local
@@ -101,7 +128,7 @@ fn last_uses(c: &mut Chunk) {
                 | Op::TailCallSibling { .. }
                 | Op::TailCallMethod { .. }
                 | Op::NoCase { .. }
-                | Op::NoClause
+                | Op::NoClause { .. }
                 | Op::Jump { .. }
                 | Op::Loop { .. }
         );
@@ -235,6 +262,18 @@ fn last_uses(c: &mut Chunk) {
                     read(here, slot);
                 }
             }
+            Op::Change { site } => {
+                let s = &c.changes[site as usize];
+                read(here, s.value);
+                s.path.iter().for_each(|step| {
+                    if let ChangeStep::Index(r, ..) = step {
+                        read(here, *r);
+                    }
+                });
+                if let ReplaceName::Local(slot) = s.name {
+                    read(here, slot);
+                }
+            }
             Op::Call { f, argc, .. } | Op::TailCall { f, argc, .. } => range(here, f, argc + 1),
             Op::CallGlobal { site, .. } | Op::TailCallGlobal { site, .. } => {
                 let s = &c.calls[site as usize];
@@ -253,7 +292,7 @@ fn last_uses(c: &mut Chunk) {
             Op::CallMethod { site, f, .. } | Op::TailCallMethod { site, f, .. } => range(here, f, c.methods[site as usize].argc + 2),
             // Every register: the arguments shown by the error, the names
             // shown by the debugger.
-            Op::NoClause | Op::Stop { .. } => here.fill(u64::MAX),
+            Op::NoClause { .. } | Op::Stop { .. } => here.fill(u64::MAX),
         }
     }
 }
@@ -268,18 +307,43 @@ struct Gen {
     temps: Reg,
     /// Outside of any function: nothing there can run a tail call.
     top: bool,
+    /// The loops around the code being written, the innermost last.
+    loops: Vec<Jumps>,
 }
 
-/// Whether running `n` may give a new value to a name of the frame: only a
-/// block has statements (a function called changes none of them).
+/// The jumps of the `break` and the `continue` of a loop, to land later.
+#[derive(Default)]
+struct Jumps {
+    breaks: Vec<usize>,
+    continues: Vec<usize>,
+}
+
+/// Whether running `n` may give a new value to a name of the frame that has
+/// one: only the statements of a block do (a function called changes none of
+/// them, the names of the arm of a `match` are new ones).
 fn may_assign(n: &Node) -> bool {
     match &n.kind {
         Kind::Const(_) | Kind::Local(_) | Kind::Captured(_) | Kind::Sibling(_) | Kind::Global(..) | Kind::Lambda(..) => false,
-        Kind::Binary(_, a, b, _) | Kind::Index(a, b) => may_assign(a) || may_assign(b),
-        Kind::Unary(_, a) | Kind::Field(a, ..) => may_assign(a),
+        Kind::Break | Kind::Continue => false,
+        Kind::Binary(_, a, b, _) | Kind::Index(a, b) | Kind::Logic(_, a, b) | Kind::Range(a, b) => may_assign(a) || may_assign(b),
+        Kind::Unary(_, a) | Kind::Field(a, ..) | Kind::Try(a) | Kind::Return(a) => may_assign(a),
         Kind::Call(f, args) => may_assign(f) || args.iter().any(may_assign),
         Kind::Method(m) => may_assign(&m.recv) || m.args.iter().any(may_assign),
-        _ => true,
+        Kind::SiblingCall(_, xs) | Kind::NewRecord(_, xs) => xs.iter().any(may_assign),
+        Kind::Template(parts) => parts.iter().any(|p| matches!(p, Part::Expr(x) if may_assign(x))),
+        Kind::List(items) => items.iter().any(|(Item::One(x) | Item::Spread(x))| may_assign(x)),
+        Kind::Record(fields) => fields.iter().any(|(Field::Field(_, x) | Field::Spread(x))| may_assign(x)),
+        Kind::If(c, a, b) => may_assign(c) || may_assign(a) || may_assign(b),
+        Kind::Match(x, arms) => may_assign(x) || arms.iter().any(|arm| arm.guard.as_ref().is_some_and(may_assign) || may_assign(&arm.body)),
+        Kind::Block(stmts, last) => {
+            let may = |s: &Stmt| match s {
+                Stmt::Set(_, x) | Stmt::Expr(x) => may_assign(x),
+                Stmt::Fn(..) | Stmt::Group(..) | Stmt::Stop(..) => false,
+                Stmt::Assign(..) | Stmt::SetGlobal(..) | Stmt::Let(..) => true,
+            };
+            stmts.iter().any(may) || last.as_ref().is_some_and(|x| may_assign(x))
+        }
+        Kind::For(_) | Kind::While(..) | Kind::Change(_) => true,
     }
 }
 
@@ -304,7 +368,30 @@ fn is_call(n: &Node) -> bool {
 impl Gen {
     fn new(slots: usize, changed: &[u32]) -> Gen {
         let next = Reg::try_from(slots).expect("a function with fewer than 4 billion names");
-        Gen { c: Chunk { regs: slots, ..Chunk::default() }, next, changed: changed.to_vec(), temps: next, top: false }
+        Gen { c: Chunk { regs: slots, ..Chunk::default() }, next, changed: changed.to_vec(), temps: next, top: false, loops: Vec::new() }
+    }
+
+    fn set_self(&mut self, slot: Option<u32>) {
+        if let Some(dst) = slot {
+            self.emit(Op::SetSelf { dst }, Span::default());
+        }
+    }
+
+    /// Tries the patterns of the parameters of a definition: the jumps when
+    /// one does not match.
+    fn tests(&mut self, clause: &ClauseCode) -> Vec<usize> {
+        let start = self.here();
+        let fails = clause.tests.iter().map(|(i, p)| self.test(*i as Reg, p, Span::default())).collect();
+        self.chose(start);
+        fails
+    }
+
+    /// The instructions from `start` on choose a definition (see `Chunk::choosing`).
+    fn chose(&mut self, start: Pc) {
+        let end = self.here();
+        if end > start {
+            self.c.choosing.push((start, end));
+        }
     }
 
     fn emit(&mut self, op: Op, span: Span) -> usize {
@@ -469,6 +556,15 @@ impl Gen {
         }
     }
 
+    /// `x`, when it is what `name.x = 3` gives to the name that `is_name`
+    /// knows, and nothing computed there gives another value to a name: the
+    /// name can then change where it is.
+    fn changes<'n>(&self, x: &'n Node, is_name: impl Fn(&Node) -> bool) -> Option<&'n Change> {
+        let Kind::Change(c) = &x.kind else { return None };
+        let steps = c.path.iter().any(|s| matches!(s, Step::Index(i, _) if may_assign(i)));
+        (is_name(&c.from) && !steps && !may_assign(&c.value)).then_some(c)
+    }
+
     /// Puts an `Op::Replace` before the call just written (see `replaces`):
     /// the instruction to land where the name has its new value.
     fn replace(&mut self, name: ReplaceName) -> usize {
@@ -611,26 +707,104 @@ impl Gen {
                 if let Some(pat) = pat {
                     self.emit(Op::Let { src: elem, pat }, f.head);
                 }
-                self.operand(&f.body);
-                self.emit(Op::Loop { to: start }, span);
-                self.land(vec![done]);
+                let mut out = self.body(&f.body, start, span);
+                out.push(done);
+                self.land(out);
+                // The loop does not keep the list: the name it comes from,
+                // alone to have it again, can change it where it is.
+                if !matches!(f.items.kind, Kind::Range(..) | Kind::Const(_)) {
+                    self.konst(Value::Unit, f.list, span);
+                }
                 self.konst(Value::Unit, dst, span);
             }
             Kind::While(c, body) => {
                 let start = self.here();
                 let mut done = Vec::new();
                 self.cond(c, false, &mut done);
-                let inner = self.next;
-                self.operand(body);
-                self.next = inner;
-                self.emit(Op::Loop { to: start }, span);
+                done.extend(self.body(body, start, span));
                 self.land(done);
                 self.konst(Value::Unit, dst, span);
             }
             // The code after it never runs.
             Kind::Return(x) => self.tail(x),
+            Kind::Break | Kind::Continue => self.jump(n),
+            Kind::Change(c) => {
+                let r = self.temp();
+                self.expr(&c.from, r);
+                self.change(ReplaceName::Local(r), c, span);
+                self.emit(Op::Take { dst, src: r }, span);
+            }
         }
         self.next = mark;
+    }
+
+    /// The body of a loop, then the jump to its start: the jumps of its
+    /// `break`s, to land after the loop.
+    fn body(&mut self, body: &Node, start: Pc, span: Span) -> Vec<usize> {
+        let mark = self.next;
+        self.loops.push(Jumps::default());
+        self.operand(body);
+        self.next = mark;
+        let jumps = self.loops.pop().expect("the loop");
+        self.land(jumps.continues);
+        self.emit(Op::Loop { to: start }, span);
+        jumps.breaks
+    }
+
+    /// `break` or `continue`: the code after it never runs.
+    fn jump(&mut self, n: &Node) {
+        let at = self.emit(Op::Jump { to: 0 }, n.span);
+        let jumps = self.loops.last_mut().expect("a loop around it");
+        match n.kind {
+            Kind::Break => jumps.breaks.push(at),
+            _ => jumps.continues.push(at),
+        }
+    }
+
+    /// `name.x = 3`: the name (with a value already) gets its value with
+    /// another one for this part (see `Op::Change`).
+    fn change(&mut self, name: ReplaceName, c: &Change, span: Span) {
+        let mut path = Vec::with_capacity(c.path.len());
+        for (k, step) in c.path.iter().enumerate() {
+            path.push(match step {
+                Step::Field(key, at) => ChangeStep::Field(key.clone(), *at),
+                Step::Index(i, at) => {
+                    // An index is read where it is, unless the name changed is
+                    // one, or what is computed after it changes it.
+                    let later = || {
+                        let rest = c.path[k + 1..].iter().filter_map(|s| if let Step::Index(i, _) = s { Some(i) } else { None });
+                        rest.chain([&c.value]).any(may_assign)
+                    };
+                    let copy = match (&i.kind, name) {
+                        (Kind::Local(slot), ReplaceName::Local(n)) if *slot == n => true,
+                        (Kind::Local(slot), _) => self.changed.contains(slot) && later(),
+                        _ => false,
+                    };
+                    let r = if copy {
+                        let r = self.temp();
+                        self.expr(i, r);
+                        r
+                    } else {
+                        self.operand(i)
+                    };
+                    ChangeStep::Index(r, i.span, *at)
+                }
+            });
+        }
+        // (The name is empty while a part of it changes: `node.parent = node`
+        // reads it before.)
+        let value = match (&c.value.kind, name) {
+            (Kind::Local(slot), ReplaceName::Local(n)) if *slot == n => {
+                let r = self.temp();
+                self.expr(&c.value, r);
+                r
+            }
+            _ => self.operand(&c.value),
+        };
+        let free = value >= self.temps;
+        let site = ChangeSite { name, from: c.from.span, path: path.into(), op: c.op, value, free, unused: self.next };
+        let site = Gen::index(&mut self.c.changes, site);
+        self.emit(Op::Change { site }, span);
     }
 
     /// Code that makes `n` the result of the function: a call there is a
@@ -646,6 +820,7 @@ impl Gen {
                 self.tail(b);
             }
             Kind::Return(x) => self.tail(x),
+            Kind::Break | Kind::Continue => self.jump(n),
             _ if self.top => {
                 let r = self.operand(n);
                 self.emit(Op::Return { src: r }, n.span);
@@ -750,11 +925,19 @@ impl Gen {
                     let done = self.replace(ReplaceName::Local(*slot));
                     self.land(vec![done]);
                 }
+                Stmt::Assign(slot, x) if self.changes(x, |n| matches!(n.kind, Kind::Local(s) if s == *slot)).is_some() => {
+                    let c = self.changes(x, |_| true).expect("a change");
+                    self.change(ReplaceName::Local(*slot), c, x.span);
+                }
                 Stmt::Assign(slot, x) => {
                     let r = self.operand(x);
                     if r != *slot {
                         self.emit(Op::Move { dst: *slot, src: r }, x.span);
                     }
+                }
+                Stmt::SetGlobal(name, x) if self.changes(x, |n| matches!(&n.kind, Kind::Global(s, ..) if s == name)).is_some() => {
+                    let c = self.changes(x, |_| true).expect("a change");
+                    self.change(ReplaceName::Global(*name), c, x.span);
                 }
                 Stmt::SetGlobal(name, x) => {
                     let src = self.operand(x);

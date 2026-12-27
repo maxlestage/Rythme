@@ -16,6 +16,9 @@ use crate::value::*;
 
 pub(crate) mod date;
 mod dicts;
+pub(crate) use dicts::dict_key;
+pub(crate) mod files;
+pub mod programs;
 pub mod property;
 pub(crate) mod system;
 use date::{
@@ -23,6 +26,8 @@ use date::{
     today,
 };
 use dicts::{dict, difference, intersection, is_subset, set, union};
+use files::{copy_file, current_folder, find_files, move_file, read_bytes, temp_folder, write_bytes};
+use programs::{ask, run};
 use property::{bools, check_all, floats, ints, lists_of, one_of, records_of, sample, texts};
 use system::{
     create_folder, delete_file, file_info, in_browser, input_lines, io_message, join_path, list_folder, options, sleep, split_path,
@@ -35,7 +40,7 @@ use csv::{csv_format, csv_parse, csv_records};
 use text_tools::{equals_ignore_case, format_number, trim_end, trim_start, words};
 mod grad;
 mod http;
-use http::{http_get, http_post};
+use http::{http_get, http_post, http_request};
 mod server;
 use server::serve;
 pub(crate) mod terminal;
@@ -211,7 +216,7 @@ pub fn outside(b: &'static Builtin) -> Outside {
             "now" | "today" | "time" | "env" | "args" | "options" | "await" | "await_all" | "terminal_size" | "style" | "sample" => {
                 Outside::Varies
             }
-            "read_file" | "list_folder" | "file_info" | "file_exists" => Outside::Talks,
+            "read_file" | "read_bytes" | "list_folder" | "find_files" | "file_info" | "file_exists" | "current_folder" => Outside::Talks,
             name if crate::debug::has_effect(name) => Outside::Talks,
             _ => Outside::Nothing,
         };
@@ -270,7 +275,7 @@ const fn rewrite(
 
 /// The names that Rythme 2.0 removed, and what to write instead: the second
 /// names that built-in functions had until then, the names Ruby (`upcase`,
-/// `select`, `even?`) or REBOL (`probe`, `ask`, `length?`) gives them, and
+/// `select`, `even?`) or REBOL (`probe`, `length?`) gives them, and
 /// the functions that did what another way already does (`rest` is
 /// `drop(xs 1)`, `has` is `contains`): one way for each thing. A program that
 /// still uses one gets an error that says what to write
@@ -332,7 +337,6 @@ pub static REMOVED: &[Removed] = &[
     rename("disjoint?", "is_disjoint"),
     rename("warn", "print_error"),
     rename("probe", "debug"),
-    rename("ask", "input"),
     rename("form", "text"),
     rename("mold", "inspect"),
     rename("rejoin", "join"),
@@ -374,7 +378,7 @@ pub fn removed(name: &str) -> Option<&'static Removed> {
 /// The essential functions: the ones most programs need, in the order of
 /// `rythme help essentials`. `rythme help builtins` and the reference of the
 /// website show them first, before the other functions grouped by category,
-/// so that a newcomer does not start with 328 names.
+/// so that a newcomer does not start with 329 names.
 pub const ESSENTIALS: &[&str] = &[
     "print",
     "input",
@@ -984,6 +988,42 @@ pub static BUILTINS: &[Builtin] = &[
        "The parts of a path, split at each `/` or `\\`; the first part of an absolute path is its root (`/`, `C:\\`...). `join_path` puts them back together.",
        "Les parties d'un chemin, coupé à chaque `/` ou `\\` ; la première partie d'un chemin absolu est sa racine (`/`, `C:\\`...). `join_path` les remet ensemble.",
        "split_path(\"/home/ada/notes.txt\")   # [\"/\" \"home\" \"ada\" \"notes.txt\"]\nsplit_path(\"C:\\\\Users\\\\ada\")   # [\"C:\\\\\" \"Users\" \"ada\"]\nsplit_path(\"photos/cat.jpg\") |> last   # Some(\"cat.jpg\")"),
+    b!("copy_file", "copy_file(from to)", 2, 2, Files, copy_file,
+       "Copies a file, or a folder with all that it holds: `Ok(())` or `Err(message)`. Onto a file that already exists, it replaces its content, as `write_file` does; a folder is only copied to a new place.",
+       "Copie un fichier, ou un dossier avec tout ce qu'il contient : `Ok(())` ou `Err(message)`. Vers un fichier qui existe déjà, elle remplace son contenu, comme `write_file` ; un dossier n'est copié que vers un nouvel endroit.",
+       "unwrap(copy_file(\"notes.txt\" \"backup/notes.txt\"))"),
+    b!("move_file", "move_file(from to)", 2, 2, Files, move_file,
+       "Moves a file or a folder, or gives it another name, also from one disk to another: `Ok(())` or `Err(message)`. A file that already exists there is replaced, as with `write_file`; a folder only goes to a new place. When it fails, the file is still where it was.",
+       "Déplace un fichier ou un dossier, ou lui donne un autre nom, aussi d'un disque à un autre : `Ok(())` ou `Err(message)`. Un fichier qui existe déjà là-bas est remplacé, comme avec `write_file` ; un dossier ne va qu'à un nouvel endroit. En cas d'échec, le fichier est toujours là où il était.",
+       "unwrap(move_file(\"draft.txt\" \"final.txt\"))"),
+    b!("find_files", "find_files(folder pattern)", 2, 2, Files, find_files,
+       "The paths of the files of a folder, and of all the folders inside it, whose name fits the pattern, in alphabetical order: `Ok(list of texts)` or `Err(message)`. In the pattern, `*` stands for any characters and `?` for one. A pattern with `/` is about the whole path inside the folder, where `**` stands for any folders: `\"src/**/*.ry\"`. Links to folders are not followed.",
+       "Les chemins des fichiers d'un dossier, et de tous les dossiers à l'intérieur, dont le nom correspond au motif, dans l'ordre alphabétique : `Ok(liste de textes)` ou `Err(message)`. Dans le motif, `*` remplace n'importe quels caractères et `?` un seul. Un motif avec `/` porte sur tout le chemin dans le dossier, où `**` remplace n'importe quels dossiers : `\"src/**/*.ry\"`. Les liens vers des dossiers ne sont pas suivis.",
+       "find_files(\"photos\" \"*.jpg\")   # Ok([\"photos/2024/cat.jpg\" \"photos/dog.jpg\"])"),
+    b!("read_bytes", "read_bytes(path)", 1, 1, Files, read_bytes,
+       "Reads any file, even one that is not a text (an image, a sound...), as its bytes: `Ok(list of whole numbers from 0 to 255)`, or `Err(message)`.",
+       "Lit n'importe quel fichier, même s'il n'est pas un texte (une image, un son...), sous forme d'octets : `Ok(liste de nombres entiers de 0 à 255)`, ou `Err(message)`.",
+       "read_bytes(\"cat.png\")   # Ok([137 80 78 71 ...])"),
+    b!("write_bytes", "write_bytes(path bytes)", 2, 2, Files, write_bytes,
+       "Writes a list of bytes (whole numbers from 0 to 255) in a file, replacing its content: `Ok(())` or `Err(message)`. `bytes(text)` gives the bytes of a text.",
+       "Écrit une liste d'octets (des nombres entiers de 0 à 255) dans un fichier, en remplaçant son contenu : `Ok(())` ou `Err(message)`. `bytes(texte)` donne les octets d'un texte.",
+       "unwrap(write_bytes(\"data.bin\" [82 121 0 255]))"),
+    b!("current_folder", "current_folder()", 0, 0, Files, current_folder,
+       "The folder where the program was started, where relative paths begin: `Ok(path)` or `Err(message)`.",
+       "Le dossier où le programme a été lancé, d'où partent les chemins relatifs : `Ok(chemin)` ou `Err(message)`.",
+       "current_folder()             # Ok(\"/home/ada/project\")"),
+    b!("temp_folder", "temp_folder()", 0, 0, Files, temp_folder,
+       "Creates a new empty folder for temporary files, that only you can open: `Ok(path)` or `Err(message)`. It is in the temporary folder of the system, which empties it some day.",
+       "Crée un nouveau dossier vide pour des fichiers temporaires, que vous seul pouvez ouvrir : `Ok(chemin)` ou `Err(message)`. Il est dans le dossier temporaire du système, qui le vide un jour.",
+       "folder = unwrap(temp_folder())\nunwrap(write_file(join_path([folder \"draft.txt\"]) \"hello\"))"),
+    b!("run", "run(command options)", 1, 2, Files, run,
+       "Starts another program and waits for its end: `Ok(what it wrote)`, without the last line break, or `Err(message)` when it cannot start or fails (a code other than 0). The command is a text, cut at its spaces, or a list: the program, then each argument as it is. No shell reads it: `|`, `>` or `*` are plain text. A script in Python, Go, Rust, Shell, JavaScript, Ruby or Rythme is started by the name of its file. The options are a record: `input` (a text to read), `folder`, `env` (variables to add), `seconds` (stops it after this time) and `live: true` (it writes straight on the screen, and the result is `Ok(\"\")`). See `rythme help other_languages`.",
+       "Lance un autre programme et attend sa fin : `Ok(ce qu'il a écrit)`, sans le dernier retour à la ligne, ou `Err(message)` quand il ne peut pas démarrer ou échoue (un code autre que 0). La commande est un texte, coupé à ses espaces, ou une liste : le programme, puis chaque argument tel quel. Aucun shell ne la lit : `|`, `>` ou `*` sont de simples textes. Un script en Python, Go, Rust, Shell, JavaScript, Ruby ou Rythme est lancé par le nom de son fichier. Les options sont un enregistrement : `input` (un texte à lire), `folder` (le dossier), `env` (des variables à ajouter), `seconds` (l'arrête après ce temps) et `live: true` (il écrit directement à l'écran, et le résultat est `Ok(\"\")`). Voir `rythme help other_languages`.",
+       "run(\"git --version\")                      # Ok(\"git version 2.43.0\")\nrun([\"python3\" \"mean.py\" \"my file.txt\"] {seconds: 10})\nrun(\"sort\" {input: \"b\\na\"})                # Ok(\"a\\nb\")"),
+    b!("ask", "ask(command value options)", 2, 3, Files, ask,
+       "Asks another program, in any language: starts it as `run` does, sends it the value in JSON on its standard input, and reads the value that it prints in JSON: `Ok(value)` or `Err(message)`. The options are a record: `folder`, `env` and `seconds`, as for `run`. `rythme help other_languages` shows the other side in Python, Go, Rust, Shell and JavaScript.",
+       "Demande à un autre programme, dans n'importe quel langage : le lance comme `run`, lui envoie la valeur en JSON sur son entrée standard, et lit la valeur qu'il affiche en JSON : `Ok(valeur)` ou `Err(message)`. Les options sont un enregistrement : `folder`, `env` et `seconds`, comme pour `run`. `rythme help other_languages` montre l'autre côté en Python, Go, Rust, Shell et JavaScript.",
+       "ask(\"mean.py\" [1 2 3])        # Ok(2.0)"),
     // ----- Dates and times -----
     b!("now", "now()", 0, 0, Dates, now,
        "The date and time now, where the program runs: a record {year month day hour minute second offset}, where `offset` is the number of minutes the local time is ahead of UTC (0 when the system does not tell).",
@@ -1200,6 +1240,10 @@ pub static BUILTINS: &[Builtin] = &[
        "Sends a text (often JSON, made with `to_json`) to a web address and gives `Ok(text of the answer)` or `Err(message)`, like `http_get`. To call a web service or a language model: `http_post(url to_json(request) {\"content-type\": \"application/json\"})`. Keep keys out of your code: read them with `env`.",
        "Envoie un texte (souvent du JSON, fait avec `to_json`) à une adresse web et donne `Ok(texte de la réponse)` ou `Err(message)`, comme `http_get`. Pour appeler un service web ou un modèle de langage : `http_post(url to_json(requete) {\"content-type\": \"application/json\"})`. Gardez les clés hors de votre code : lisez-les avec `env`.",
        "headers = {\"content-type\": \"application/json\"}\nhttp_post(\"https://httpbin.org/post\" to_json({n: 1}) headers)"),
+    b!("http_request", "http_request(method url options)", 2, 3, Web, http_request,
+       "Sends a request with any method (PUT, PATCH, DELETE...) and gives `Ok(text of the answer)` or `Err(message)`, like `http_get`. The options are a record: `headers`, a record of texts, and `body`, a text. A redirection is followed only for GET, HEAD and POST.",
+       "Envoie une requête avec n'importe quelle méthode (PUT, PATCH, DELETE...) et donne `Ok(texte de la réponse)` ou `Err(message)`, comme `http_get`. Les options sont un enregistrement : `headers`, un enregistrement de textes, et `body`, un texte. Une redirection n'est suivie que pour GET, HEAD et POST.",
+       "http_request(\"DELETE\" \"https://httpbin.org/delete\")\nheaders = {\"content-type\": \"application/json\"}\nhttp_request(\"PUT\" \"https://httpbin.org/put\" {headers: headers body: to_json({n: 1})})"),
     b!("await", "await(task)", 1, 1, Basics, await_task,
        "The result of a task: the call of an `async fn` starts the function and gives a Task at once; `await` waits until it is done and gives what it returned (an error in the task stops the program here). Tasks run at the same time, on other cores: start several, then await them. A task can be awaited again: it gives the same result.",
        "Le résultat d'une tâche : l'appel d'une `async fn` lance la fonction et donne aussitôt une Task ; `await` attend qu'elle ait fini et donne ce qu'elle a renvoyé (une erreur dans la tâche arrête le programme ici). Les tâches tournent en même temps, sur d'autres cœurs : lancez-en plusieurs, puis attendez-les. Une tâche peut être attendue à nouveau : elle donne le même résultat.",
@@ -1825,6 +1869,8 @@ pub fn wrong_argument(f: &str, i: usize, expected: Expected, got: &str, kinds: K
                 "to look for a text inside another one, use `index_of(text part)`; for a character, `find(chars(text) f)`",
                 "pour chercher un texte dans un autre, utilisez `index_of(texte partie)` ; pour un caractère, `find(chars(texte) f)`"
             ));
+        } else if is(TEXT) && f == "write_bytes" {
+            d = d.help(t!("to write a text, use `write_file(path text)`", "pour écrire un texte, utilisez `write_file(chemin texte)`"));
         } else if is(TEXT) {
             d = d.help(t!(
                 "a text is not a list: `chars(text)` gives the list of its characters",
@@ -2188,7 +2234,7 @@ pub fn wrong_arity(f: &str, given: usize, min: usize, max: usize, span: Span) ->
 /// that `f` gives it: otherwise, the mistake is in the call to `f`.
 fn given_arity(f: &str, g: &Value, given: usize, span: Span) -> Fallible<()> {
     let (min, max) = match g {
-        Value::Func(c) => (c.def.arity, c.def.arity),
+        Value::Func(c) => (c.def.min_arity(), c.def.arity),
         Value::Builtin(b) => (b.min, b.max),
         Value::Ctor(c) => (c.fields.len(), c.fields.len()),
         _ => (0, MANY),
@@ -4656,7 +4702,7 @@ fn read_text_file(it: &mut Interp, path: &str, f: &str) -> Value {
 fn read(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let source = text(a, 0, "read", span)?;
     if is_web_address(source) {
-        return http_get(it, a, span);
+        return http::get(it, "read", a, span);
     }
     Ok(read_text_file(it, source, "read"))
 }

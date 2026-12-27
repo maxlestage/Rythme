@@ -56,7 +56,7 @@ pub(super) fn bound_names(items: &[Item]) -> HashSet<Sym> {
         out.extend(def.name);
         for c in &def.clauses {
             c.params.iter().for_each(|p| pattern(p, out));
-            c.guard.iter().for_each(|g| expr(g, out));
+            c.defaults.iter().chain(&c.guard).for_each(|g| expr(g, out));
             expr(&c.body, out);
         }
     }
@@ -193,10 +193,10 @@ pub fn main_never_called(items: &[Item]) -> Option<Diagnostic> {
     for item in items {
         match item {
             Item::Stmt(Stmt::Fn(def)) => {
-                if def.clauses.iter().any(|c| uses(&c.body, main) || c.guard.as_ref().is_some_and(|g| uses(g, main))) {
+                if def.clauses.iter().any(|c| uses(&c.body, main) || c.defaults.iter().chain(&c.guard).any(|g| uses(g, main))) {
                     return None;
                 }
-                if def.name == Some(main) && def.arity == 0 {
+                if def.name == Some(main) && def.min_arity() == 0 {
                     found = Some(def);
                 }
             }
@@ -325,7 +325,7 @@ impl Checker<'_> {
     }
 
     fn computing_def(&self, def: &FnDef, strict: bool) -> bool {
-        !def.is_async && def.clauses.iter().all(|c| c.guard.iter().chain([&c.body]).all(|e| self.computes(e, strict)))
+        !def.is_async && def.clauses.iter().all(|c| c.defaults.iter().chain(&c.guard).chain([&c.body]).all(|e| self.computes(e, strict)))
     }
 
     /// Does this code surely only compute a value, with no effect? `strict`:
@@ -345,7 +345,7 @@ impl Checker<'_> {
         };
         match &e.kind {
             ExprKind::Lambda(_) => true,
-            ExprKind::Try(_) | ExprKind::Return(_) | ExprKind::While(..) => false,
+            ExprKind::Try(_) | ExprKind::Return(_) | ExprKind::While(..) | ExprKind::Break | ExprKind::Continue => false,
             ExprKind::Index(..) => !strict && inner(e),
             ExprKind::For(list, body) => {
                 self.computes(list, strict) && matches!(&body.kind, ExprKind::Lambda(def) if self.computing_def(def, strict))
@@ -409,7 +409,13 @@ impl Checker<'_> {
         let call = written(e.span).unwrap_or_else(|| format!("{s}(...)"));
         if let Some(b) = self.surely_builtin(s) {
             // (`delete_file` often fails only because there is nothing to delete.)
-            if matches!(b, "write_file" | "append_file" | "create_folder") && !args.first().is_some_and(|p| self.used_below(e.span, p)) {
+            let made = match b {
+                "write_file" | "append_file" | "create_folder" | "write_bytes" => args.first(),
+                "copy_file" | "move_file" => args.get(1),
+                "run" => None,
+                _ => return,
+            };
+            if !made.is_some_and(|p| self.used_below(e.span, p)) {
                 self.lost_error(e.span, s, &call, None);
             }
             return;
@@ -429,7 +435,7 @@ impl Checker<'_> {
             if !self.says_why(&def) {
                 self.lost_error(e.span, s, &call, Some(at));
             }
-        } else if !self.last_line && def.arity == args.len() && !does_nothing(&def) && self.computing_def(&def, true) {
+        } else if !self.last_line && def.takes(args.len()) && !does_nothing(&def) && self.computing_def(&def, true) {
             // What it gives for these arguments.
             let tys: Vec<Ty> = args.iter().map(|a| self.type_of_argument(a)).collect();
             let (ret, error) = self.check_again(&def, &args, &tys);
@@ -586,6 +592,16 @@ impl Checker<'_> {
                 Item::Type(_) | Item::Use(_) => {}
             }
         }
+        let mut turns = Vec::new();
+        for item in items {
+            match item {
+                Item::Stmt(Stmt::Let(_, e) | Stmt::Expr(e)) => self.lost_turns(e, None, &mut turns),
+                Item::Test(_, body, _) => self.lost_turns(body, None, &mut turns),
+                Item::Stmt(Stmt::Fn(def)) => def.clauses.iter().for_each(|c| self.lost_turns(&c.body, Some(c), &mut turns)),
+                Item::Type(_) | Item::Use(_) => {}
+            }
+        }
+        turns.into_iter().for_each(|d| self.push_once(d));
         for (s, at) in found {
             self.push_once(
                 Diagnostic::warning(
@@ -602,6 +618,80 @@ impl Checker<'_> {
                 )),
             );
         }
+    }
+
+    /// `for e in enemies do e.hp -= 1`: a name of the loop gets a new value,
+    /// which the next turn forgets, and the list stays as it is. `inside`:
+    /// the function around the loop, if any.
+    fn lost_turns(&self, e: &Expr, inside: Option<&Clause>, out: &mut Vec<Diagnostic>) {
+        let (list, body) = match &e.kind {
+            ExprKind::For(list, body) => (list, body),
+            ExprKind::Lambda(def) => return def.clauses.iter().for_each(|c| self.lost_turns(&c.body, Some(c), out)),
+            ExprKind::Block(stmts) => {
+                return stmts.iter().for_each(|s| match s {
+                    Stmt::Let(_, x) | Stmt::Expr(x) => self.lost_turns(x, inside, out),
+                    Stmt::Fn(def) => def.clauses.iter().for_each(|c| self.lost_turns(&c.body, Some(c), out)),
+                })
+            }
+            _ => return each_inner(e, &mut |x| self.lost_turns(x, inside, out)),
+        };
+        self.lost_turns(list, inside, out);
+        let ExprKind::Lambda(def) = &body.kind else { return };
+        let turn = &def.clauses[0];
+        self.lost_turns(&turn.body, inside, out);
+        let mut names = Vec::new();
+        turn.params.iter().for_each(|p| p.bindings(&mut names));
+        let mut given = Vec::new();
+        self.given_in(&turn.body, &mut given);
+        for (s, first) in names {
+            let own = |at: &Span| self.assigned.first.get(at) == Some(&first);
+            let Some((_, at, x)) = given.iter().rev().find(|(n, at, _)| *n == s && own(at)) else { continue };
+            let ExprKind::Change(change) = &x.kind else { continue };
+            let values: Vec<&Expr> = given.iter().filter(|(n, ..)| *n == s).map(|(_, _, x)| *x).collect();
+            if read_after(&turn.body, s, x, &values) {
+                continue;
+            }
+            // `.hp -= 1`, to write after the element of the list.
+            let part = crate::kinds::written(x.span).and_then(|t| Some(t.strip_prefix(&*s.name())?.to_string()));
+            let code = part.as_ref().and_then(|part| in_list(list, &turn.params, s, part, |xs| self.changes_here(xs, inside)));
+            let part = crate::kinds::written(Span { start: change.from.span.end, ..change.target() }).unwrap_or_else(|| ".x".into());
+            out.push(
+                Diagnostic::warning(
+                    "W001",
+                    t!(
+                        "the new value of `{s}` is lost at the next turn of the loop",
+                        "la nouvelle valeur de `{s}` est perdue au tour suivant de la boucle"
+                    ),
+                )
+                .at(*at)
+                .help(match code {
+                    Some((xs, code)) => t!(
+                        "`{s}` is a name of its own; to change `{xs}` itself, write:\n  {code}",
+                        "`{s}` est un nom à part ; pour changer `{xs}`, écrivez :\n  {code}"
+                    ),
+                    None => t!(
+                        "`{s}` is a name of its own: what the loop goes through stays as it is. Change it by its index, like `xs[i]{part}`, or build a new list with `map`",
+                        "`{s}` est un nom à part : ce que la boucle parcourt reste comme il est. Changez-le par son indice, comme `xs[i]{part}`, ou construisez une nouvelle liste avec `map`"
+                    ),
+                }),
+            );
+        }
+    }
+
+    /// Whether the code of the function `inside` (or of the top level) can
+    /// give a new value to `xs`.
+    fn changes_here(&self, xs: Sym, inside: Option<&Clause>) -> bool {
+        let Some(c) = inside else { return self.own.get(&xs).is_some_and(|g| g.kind == GKind::Value) };
+        let mut own = Vec::new();
+        c.params.iter().for_each(|p| p.bindings(&mut own));
+        if let ExprKind::Block(stmts) = &c.body.kind {
+            stmts.iter().for_each(|s| {
+                if let Stmt::Let(p, _) = s {
+                    p.bindings(&mut own);
+                }
+            });
+        }
+        own.iter().any(|(s, _)| *s == xs)
     }
 
     fn functions_in(&self, e: &Expr, out: &mut Vec<(Sym, Span)>) {
@@ -628,7 +718,7 @@ impl Checker<'_> {
 
     fn ends_of(&self, def: &FnDef, out: &mut Vec<(Sym, Span)>) {
         for c in &def.clauses {
-            c.guard.iter().for_each(|g| self.functions_in(g, out));
+            c.defaults.iter().chain(&c.guard).for_each(|g| self.functions_in(g, out));
             self.functions_in(&c.body, out);
             let ExprKind::Block(stmts) = &c.body.kind else { continue };
             let Some(last) = stmts.last() else { continue };
@@ -932,6 +1022,55 @@ fn only_computes(b: &'static str, strict: bool) -> bool {
         && crate::builtins::lookup(b).is_some_and(|f| {
             matches!(f.cat, Category::Numbers | Category::Text | Category::Lists | Category::Records | Category::Dicts | Category::Options)
         })
+}
+
+/// The code that changes the element of a list, instead of the name `s` that
+/// a loop gives it: the list, and `for [i e] in enumerate(xs) do xs[i].hp -= 1`.
+/// `part`: `.hp -= 1`; `can`: whether the code there can change this list.
+fn in_list(list: &Expr, params: &[Pattern], s: Sym, part: &str, can: impl Fn(Sym) -> bool) -> Option<(Sym, String)> {
+    let bind = |p: &Pattern| if let PatKind::Bind(s) = p.kind { Some(s) } else { None };
+    let is = |p: &Pattern| bind(p) == Some(s);
+    let (xs, code) = match (&list.kind, params) {
+        (ExprKind::Var(xs), [p]) if is(p) => (*xs, by_index(&xs.name(), &s.name(), part)),
+        // `for name v in ages do v.x = 1`, a dict.
+        (ExprKind::Var(d), [k, v]) if is(v) => (*d, format!("{d}[{}]{part}", bind(k)?)),
+        (ExprKind::Call(f, args), [p]) if matches!(&f.kind, ExprKind::Var(f) if &*f.name() == "enumerate") => {
+            match (args.as_slice(), &p.kind) {
+                ([Expr { kind: ExprKind::Var(xs), .. }], PatKind::List(ps, None)) => match ps.as_slice() {
+                    [i, e] if is(e) => (*xs, format!("{xs}[{}]{part}", bind(i)?)),
+                    _ => return None,
+                },
+                _ => return None,
+            }
+        }
+        _ => return None,
+    };
+    can(xs).then_some((xs, code))
+}
+
+/// The loop that changes each element of the list `xs`, called `x` there.
+pub(crate) fn by_index(xs: &str, x: &str, part: &str) -> String {
+    let taken = |n: &str| n == x || n == xs || part.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| w == n);
+    let i = ["i", "k", "n", "j"].into_iter().find(|n| !taken(n)).unwrap_or("index");
+    format!("for [{i} {x}] in enumerate({xs}) do {xs}[{i}]{part}")
+}
+
+/// Whether `e` may read the name `s` after the change `x` of a part of it: in
+/// the code that follows, or in the next turn of a loop around the change.
+fn read_after(e: &Expr, s: Sym, x: &Expr, values: &[&Expr]) -> bool {
+    if std::ptr::eq(e, x) {
+        return false;
+    }
+    let around = e.span.start <= x.span.start && x.span.end <= e.span.end;
+    if matches!(e.kind, ExprKind::For(..) | ExprKind::While(..)) && around {
+        return reads(e, s, values) > 0;
+    }
+    if matches!(&e.kind, ExprKind::Var(v) | ExprKind::Method(_, v, _, _) if *v == s) && e.span.end > x.span.end {
+        return true;
+    }
+    let mut found = false;
+    each_inner(e, &mut |inner| found |= read_after(inner, s, x, values));
+    found
 }
 
 /// How many times `e` reads the name `s`, outside of the values `except`.

@@ -84,11 +84,11 @@ pub fn install(args: &[String]) -> i32 {
     };
     let base = std::env::var("FACILE_DOWNLOAD_URL").unwrap_or_else(|_| FACILE_DOWNLOADS.to_string());
     let url = format!("{}/{version}", base.trim_end_matches('/'));
-    let tmp = std::env::temp_dir().join(format!("rythme-facile-{}", std::process::id()));
-    let _ = crate::project::remove_all(&tmp);
-    if let Err(e) = std::fs::create_dir_all(&tmp) {
-        return fail(t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", tmp.display()));
-    }
+    let tmp = std::env::temp_dir();
+    let tmp = match crate::builtins::files::private_folder(&tmp) {
+        Ok(made) => made,
+        Err(e) => return fail(t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", tmp.display())),
+    };
     let code = install_from(&url, asset, &version, &tmp, &dir);
     let _ = crate::project::remove_all(&tmp);
     code

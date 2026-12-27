@@ -187,7 +187,7 @@ pub const EN: Sections = Sections {
     work_title: "Rythme at work",
     work_lead: "Scripts, data in CSV and JSON, text processing and command-line tools, with tests, CI, JSON output for tools and a stability promise.",
     work_data_title: "Scripts and data",
-    work_data_lead: "The library reads CSV, JSON, dates and regexes, and every error is a value: a script says what went wrong instead of crashing. Each program opens in the playground.",
+    work_data_lead: "The library reads CSV, JSON, dates and regexes, and every error is a value: a script says what went wrong instead of crashing. run starts another program, and ask exchanges values in JSON with one written in Python, Go, Rust or Shell; find_files, copy_file and move_file look after the files. Each program opens in the playground.",
     work_samples: [
         item("A CSV export", "csv_records reads a table into records; group_by and sum do the report."),
         item("JSON from a service", "parse_json gives records and lists; to_json writes them back."),
@@ -215,7 +215,7 @@ pub const EN: Sections = Sections {
     work_stable: [
         "A program that runs keeps running, with the same output and the same exit code.",
         "Error and warning codes keep their meaning; new ones are added, never reused.",
-        "Nothing disappears without notice: a feature is deprecated for a whole minor version first, and removed only in 3.0.",
+        "Nothing disappears without notice: a feature is deprecated for a whole minor version first, and removed only in 5.0.",
     ],
     work_speed_title: "Performance, honestly",
     work_speed_lead: "Rythme is made for scripts, data and teaching, not for heavy computation. What the measures say:",

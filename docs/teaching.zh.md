@@ -6,11 +6,12 @@ Rythme 是为课堂设计的：一门小语言，配上会教人的消息，让�
 
 ## 为什么适合上课
 
-- **写出真正的程序之前，要学的东西很少。** 18 个关键字，定义函数只有一种方式，做选择只有一种方式（`if`/`match`），两种循环（`for`、`while`），没有类。整个语法一页就能写下（`rythme help syntax`）。
-- **解释器就是助教。** 错误会指出确切的位置，解释问题，并给出修正建议。从其他语言带来的习惯（`break`、`x++`、`xs[0] = 5`、`null`……）会得到 Rythme 做法的解释。`rythme explain E0xx` 给出带例子的详细说明。`rythme check` 不运行程序就能找出问题，包括一定会失败的操作，比如 `"3" * 2`。
-- **两种入门方式，同一门语言。** 入门课可以按学生期待的方式开始：会改变的名字和循环（`total += x`、`for`、`while`、`return`）。函数式课程需要的东西也都有：值永远不会在原处改变、函数不能改变它外面的名字、函数作为值、递归、模式匹配、代数类型、错误作为值（`Option`、`Result`）：这些是 Haskell、OCaml、Elm、Elixir 和 Rust 的概念，但没有它们的语法，第一天也不用和类型系统较劲。类型是可选的：检查器会自己推断出来；课程讲到时，学生可以写出类型（`fn area(w: Int h: Int) -> Int`、`type Tree(a)`），由检查器来核对。
+- **写出真正的程序之前，要学的东西很少。** 18 个关键字，定义函数只有一种方式，做选择只有一种方式（`if`/`match`），两种循环（`for`、`while`，可以用 `break` 和 `continue`），没有类。整个语法一页就能写下（`rythme help syntax`）。
+- **解释器就是助教。** 错误会指出确切的位置，解释问题，并给出修正建议。从其他语言带来的习惯（`x++`、`null`、`elif`、`&&`……）会得到 Rythme 做法的解释。`rythme explain E0xx` 给出带例子的详细说明。`rythme check` 不运行程序就能找出问题，包括一定会失败的操作，比如 `"3" * 2`。
+- **两种入门方式，同一门语言。** 入门课可以按学生期待的方式开始：会改变的名字和循环（`total += x`、`for`、`while`、`break`、`return`、`xs[0] = 9`）。函数式课程需要的东西也都有：函数从不改变交给它的值，也不能改变它外面的名字、函数作为值、递归、模式匹配、代数类型、错误作为值（`Option`、`Result`）：这些是 Haskell、OCaml、Elm、Elixir 和 Rust 的概念，但没有它们的语法，第一天也不用和类型系统较劲。类型是可选的：检查器会自己推断出来；课程讲到时，学生可以写出类型（`fn area(w: Int h: Int) -> Int`、`type Tree(a)`），由检查器来核对。
 - **测试是内置的。** 在代码旁边写 `test "..." = assert_eq(实际值 期望值)`，用 `rythme test file.ry` 运行。练习可以连同测试一起发给学生。
 - **学生熟悉的标准库。** 文本、列表、字典、日期、CSV、正则表达式，还有用于机器学习单元的向量、统计和斜率（`rythme help ml`）。每个函数只有一个名字；会 Ruby 或 Python 的学生可以用 `rythme help ruby` 和[标准库对比](stdlib-audit.md)（英文）找到熟悉的东西在 Rythme 中的名字（`upcase` 是 `upper`，`strip` 是 `trim`）。
+- **能和学生会的语言一起工作。** 脚本可以启动用 Python、Go、Rust 或 Shell 写的程序，并读取它的回答（`run`、`ask`）：Rythme 也适合处理文件、数据和做小工具。
 - **使用学生的语言**，而且**易于安装、免费使用**：一个程序，没有依赖，支持 Linux、macOS 和 Windows；用网站上的在线试玩则什么都不用装。
 
 ## 一种课程安排（12 节课）
@@ -87,7 +88,7 @@ rythme test --sandbox --format json submissions/ > results.json
 ```
 
 - **`--format json`** 输出一个 JSON 文档，而不是给人看的消息：每个文件有 `tests`、`failed` 和 `broken`（无法编译的文件，或在测试前就停止的文件）；每个测试有它的 `name`、`file`、`passed` 和 `failure`；最后是 `summary`。键名永远不变（[模式](rythme-output.schema.json)）；消息跟随 `--lang`。
-- **`--sandbox`** 让程序无法接触文件、文件夹、环境变量和网络。没有时间限制：请在限时下运行这条命令（在 Linux 上用 `timeout 60 rythme test ...`）。
+- **`--sandbox`** 让程序无法接触文件、文件夹、环境变量、网络和其他程序。没有时间限制：请在限时下运行这条命令（在 Linux 上用 `timeout 60 rythme test ...`）。
 - **学生可以修改自己文件里的测试。** 评分时请用你自己的那份测试：`rythme exercise check` 会指出内置练习的测试是否被改过，而参考答案是公开的（在代码仓库里）：计分的作业请用你自己出的练习。
 - `rythme check --format json` 会加上警告，每个警告都有固定的代码（W001 未使用的名字，W002 遗漏的情况……），`rythme fmt --check` 会说明代码是否符合官方格式。
 

@@ -918,9 +918,7 @@ fn written_in_def(def: &FnDef, out: &mut Vec<Rc<TypeExpr>>) {
     for c in &def.clauses {
         out.extend(c.params.iter().filter_map(|p| p.ty.clone()));
         out.extend(c.ret.clone());
-        if let Some(g) = &c.guard {
-            written_in_expr(g, out);
-        }
+        c.defaults.iter().chain(&c.guard).for_each(|x| written_in_expr(x, out));
         written_in_expr(&c.body, out);
     }
 }

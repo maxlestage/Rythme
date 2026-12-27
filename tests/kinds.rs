@@ -238,14 +238,18 @@ fn a_value_of_my_type_is_built_again() {
     helps(&format!("{item}print(put(i \"qty\" i.qty + 1))"), "E005", &format!("{again}`Item(i.name i.qty + 1)`"));
     helps(&format!("{item}w = [i 3]\nprint({{..w[0] qty: 2}})"), "E005", &format!("{again}`Item(name qty)`"));
     ok(&format!("{item}print(Item(i.name i.qty + 1))"), "Item(\"a\" 2)");
-    let r = fails(&format!("{item}i.qty = 2"), "E001").stderr;
-    assert!(r.contains("if `i` was made with `Item(...)`, build it again:\n        i = Item(i.name 2)\n"), "{r}");
+    let r = fails(&format!("{item}i.qty = 2"), "E005").stderr;
+    assert!(
+        r.contains("a part of a value of type `Item` cannot get a new value") && r.contains(&format!("{again}`Item(i.name 2)`")),
+        "{r}"
+    );
     // With the types of the fields, and another variant.
-    let r = fails("type S = A | R(w: Int, h: List(Int))\ns = R(1 [2])\ns.h = []", "E001").stderr;
-    assert!(r.contains("        s = R(s.w [])\n"), "{r}");
-    // No type has this field: a record.
-    let r = fails(&format!("{item}r = {{a: 1}}\nr.a = 2"), "E001").stderr;
-    assert!(!r.contains("build it again") && r.contains("r = {..r a: 2}"), "{r}");
+    let r = fails("type S = A | R(w: Int, h: List(Int))\ns = R(1 [2])\ns.h = []", "E005").stderr;
+    assert!(r.contains("`R(s.w [])`"), "{r}");
+    let r = fails(&format!("{item}i.qty += 2"), "E005").stderr;
+    assert!(r.contains(&format!("{again}`Item(name qty)`")), "{r}");
+    // A record that has this field.
+    ok(&format!("{item}r = {{qty: 1}}\nr.qty = 2\nprint(r)"), "{qty: 2}");
     // A field that the constructor does not have.
     let r = fails(&format!("{item}print({{..i price: 2}})"), "E005").stderr;
     assert!(!r.contains("build it again"), "{r}");

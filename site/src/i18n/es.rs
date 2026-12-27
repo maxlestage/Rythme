@@ -14,7 +14,7 @@ pub const ES: Texts = Texts {
     nav_teach: "Enseñar",
     menu: "Menú",
     lang_aria: "Idioma",
-    hero_eyebrow: "Lenguaje de programación · v4.0.2",
+    hero_eyebrow: "Lenguaje de programación · v4.1.0",
     hero_title: "Un lenguaje sencillo, donde cada error te ayuda.",
     hero_lead: "Sencillo y seguro: valores que nunca cambian a tus espaldas, sin null, sin excepciones, y cada error explica cómo corregirlo, en ocho idiomas.",
     cta_try: "Probar en el navegador",
@@ -30,7 +30,7 @@ pub const ES: Texts = Texts {
         ),
         item(
             "Valores fiables",
-            "Una lista o un registro nunca se cambia en su sitio, y una función no puede cambiar los nombres definidos fuera de ella. Las funciones son valores, cada if y cada match es una expresión. La recursión de cola nunca agota la pila.",
+            "Cambiar una lista o un registro con un nombre no cambia ningún otro nombre, y una función no puede cambiar los nombres definidos fuera de ella. Las funciones son valores, cada if y cada match es una expresión. La recursión de cola nunca agota la pila.",
         ),
         item(
             "Seguro como Rust",
@@ -55,8 +55,8 @@ pub const ES: Texts = Texts {
     habits_head: ["En otros", "En Rythme", "Por qué"],
     habits: [
         habit("x++", "x += 1", "Un nombre recibe un valor nuevo con = o +=."),
-        habit("xs.push(4)", "xs = push(xs 4)", "Una lista nunca cambia en su sitio: su nombre recibe la lista nueva."),
-        habit("break", "return encontrado", "Sin break: la condición del while, o return en una función."),
+        habit("xs.push(4)", "xs = push(xs 4)", "push da una lista nueva: dásela al nombre."),
+        habit("subprocess.run", "run(\"git log\")", "Lanza otro programa, en cualquier lenguaje, y da Ok o Err."),
         habit("null", "Some(x) | None", "Un valor que puede faltar es una Option."),
         habit("try / catch", "Ok(x) | Err(e)", "Los errores son valores, transmitidos por ?."),
         habit("class Forma", "type Forma = Circulo(r) | Rect(a h)", "Tipos algebraicos y match."),
@@ -72,7 +72,7 @@ pub const ES: Texts = Texts {
     commands_title: "Los comandos",
     commands: [
         ("rythme", "modo interactivo: escribe código y ve el resultado"),
-        ("rythme hola.ry", "ejecutar un programa"),
+        ("rythme hola.ry", "ejecutar un programa; rythme run --watch hola.ry lo repite con cada cambio"),
         ("rythme check hola.ry", "encontrar los problemas sin ejecutar el programa"),
         ("rythme test hola.ry", "ejecutar las pruebas escritas en el archivo; rythme test . las de una carpeta (--filter, --watch)"),
         ("rythme fmt hola.ry", "dar al código su formato oficial"),
@@ -186,8 +186,8 @@ pub const ES: Texts = Texts {
         ),
         step(
             "Funciones",
-            "Una línea con =, o un bloque cerrado por end. La última línea es el resultado; return sale antes.",
-            "fn doble(x) = x * 2\n\nfn saludar(nombre)\n  mensaje = \"¡Hola, {nombre}!\"\n  mensaje\nend\n\nprint(doble(21))\nprint(saludar(\"Ada\"))\n",
+            "Una línea con =, o un bloque cerrado por end. La última línea es el resultado; return sale antes. Un parámetro puede tener un valor para las llamadas que no lo dan.",
+            "fn doble(x) = x * 2\n\nfn saludar(nombre saludo = \"Hola\")\n  mensaje = \"¡{saludo}, {nombre}!\"\n  mensaje\nend\n\nprint(doble(21))\nprint(saludar(\"Ada\"))\nprint(saludar(\"Tom\" \"Buenas tardes\"))\n",
         ),
         step(
             "Una definición por caso",
@@ -201,13 +201,13 @@ pub const ES: Texts = Texts {
         ),
         step(
             "Bucles",
-            "for ejecuta su cuerpo para cada elemento de una lista, while mientras una condición sea verdadera. Un bucle puede cambiar los nombres que lo rodean; en una línea, no necesita end.",
-            "total = 0\nfor x in [1 2 3] do total += x\nprint(total)\n\nn = 27\npasos = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  pasos += 1\nend\nprint(pasos)\n",
+            "for ejecuta su cuerpo para cada elemento de una lista, while mientras una condición sea verdadera. Un bucle puede cambiar los nombres que lo rodean; en una línea, no necesita end. break sale del bucle, continue pasa a la vuelta siguiente.",
+            "total = 0\nfor x in [1 2 3] do total += x\nprint(total)\n\nn = 27\npasos = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  pasos += 1\nend\nprint(pasos)\n\nfor x in [3 8 12 5] do\n  if x > 10 then break\n  print(x)\nend\n",
         ),
         step(
             "Listas, rangos, registros",
-            "|> pasa un valor a la función siguiente. Actualizar un registro crea uno nuevo. Entre los elementos basta un espacio: las comas son opcionales. for x in lista do ... end recorre una lista, un elemento cada vez.",
-            "números = 1..10\nprint(números |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {nombre: \"Ada\" nacimiento: 1815}\notra = {..ada nacimiento: 1816}\nprint(ada.nacimiento otra.nacimiento)\n\nfor {nombre nacimiento} in [ada otra] do\n  print(\"{nombre}: {nacimiento}\")\nend\n",
+            "|> pasa un valor a la función siguiente. Una parte recibe un valor nuevo con =, y los demás nombres conservan el suyo. Entre los elementos basta un espacio: las comas son opcionales. for x in lista do ... end recorre una lista, un elemento cada vez.",
+            "números = 1..10\nprint(números |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {nombre: \"Ada\" nacimiento: 1815}\notra = ada\notra.nacimiento = 1816\nprint(ada.nacimiento otra.nacimiento)\n\nfor {nombre nacimiento} in [ada otra] do\n  print(\"{nombre}: {nacimiento}\")\nend\n",
         ),
         step(
             "Tus propios tipos, y match",

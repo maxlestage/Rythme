@@ -19,6 +19,8 @@
   "for"
   "while"
   "in"
+  "break"
+  "continue"
 ] @keyword
 
 [
@@ -82,9 +84,12 @@
 (block_parameters
   (identifier) @variable.parameter)
 
-; `fn area(w: Int)`, `do |n: Int|`
+; `fn area(w: Int)`, `do |n: Int|`, `fn greet(name greeting = "Hello")`
 (typed_parameter
   pattern: (identifier) @variable.parameter)
+
+(default_parameter
+  name: (identifier) @variable.parameter)
 
 (typed_block_parameter
   pattern: (identifier) @variable.parameter)

@@ -549,6 +549,12 @@ pub(crate) fn has_effect(name: &str) -> bool {
             | "append_file"
             | "create_folder"
             | "delete_file"
+            | "copy_file"
+            | "move_file"
+            | "write_bytes"
+            | "temp_folder"
+            | "run"
+            | "ask"
             | "random"
             | "shuffle"
             | "random_seed"
@@ -557,6 +563,7 @@ pub(crate) fn has_effect(name: &str) -> bool {
             | "train_test_split"
             | "http_get"
             | "http_post"
+            | "http_request"
             // A web address is read from the network.
             | "read"
             | "sleep"
@@ -769,9 +776,7 @@ fn walk_fn(def: &FnDef, lines: &mut BTreeSet<(u32, usize)>, fns: &mut BTreeSet<S
     }
     for c in &def.clauses {
         stop_at(&c.body, c.body.span, lines);
-        if let Some(g) = &c.guard {
-            walk(g, lines, fns);
-        }
+        c.defaults.iter().chain(&c.guard).for_each(|x| walk(x, lines, fns));
         walk(&c.body, lines, fns);
     }
 }
@@ -787,7 +792,10 @@ fn walk(e: &Expr, lines: &mut BTreeSet<(u32, usize)>, fns: &mut BTreeSet<String>
         | ExprKind::Text(_)
         | ExprKind::Symbol(_)
         | ExprKind::Var(_)
-        | ExprKind::Ctor(_) => {}
+        | ExprKind::Ctor(_)
+        | ExprKind::Break
+        | ExprKind::Continue => {}
+        ExprKind::Change(c) => c.inner().for_each(|x| walk(x, lines, fns)),
         ExprKind::Template(parts) => {
             for p in parts {
                 if let TemplatePart::Expr(x) = p {

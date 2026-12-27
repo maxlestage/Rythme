@@ -24,6 +24,9 @@
 (parameters
   (identifier) @local.definition.parameter)
 
+(default_parameter
+  name: (identifier) @local.definition.parameter)
+
 (block_parameters
   (identifier) @local.definition.parameter)
 

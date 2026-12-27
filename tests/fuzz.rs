@@ -438,8 +438,34 @@ impl Gen<'_> {
             // Names that change, loops that change them, `return`.
             10 => {
                 let v = self.rng.pick(VALUES);
-                match self.rng.below(7) {
+                match self.rng.below(12) {
                     0 => format!("{v} = {}", self.expr(2)),
+                    // A part of its value, `break` and `continue`.
+                    7 | 8 => {
+                        let path = match self.rng.below(5) {
+                            0 => format!(".{}", self.rng.pick(&["name", "age", "k", "a"])),
+                            1 => format!("[{}]", self.expr(1)),
+                            2 => format!("[{}][{}]", self.atom(), self.atom()),
+                            3 => format!(".{}[{}]", self.rng.pick(&["name", "k", "a"]), self.atom()),
+                            _ => format!("[{}].{}", self.atom(), self.rng.pick(&["name", "age", "a"])),
+                        };
+                        let op = self.rng.pick(&["=", "=", "=", "+=", "-=", "*=", "/="]);
+                        format!("w = {v}\n{v}{path} {op} {}\nprint({v} w)", self.expr(2))
+                    }
+                    9 => format!(
+                        "for v in {} do\n  if {} then continue\n  {v} = {}\n  if {} then break else print(v)\nend",
+                        self.expr(2),
+                        self.expr(1),
+                        self.expr(2),
+                        self.expr(1)
+                    ),
+                    10 => format!(
+                        "k = 0\nwhile true do\n  k += 1\n  match {}\n    0 -> continue\n    [a, ..] -> break\n    _ -> {v} = {}\n  end\n  if k > {} then break\nend\nprint(k {v})",
+                        self.atom(),
+                        self.expr(2),
+                        self.rng.below(4)
+                    ),
+                    11 => format!("for v in [1, 2, 3] do for w in {} do if v == {} then break else {v} = w", self.expr(1), self.atom()),
                     1 => format!("{v} {} {}", self.rng.pick(&["+=", "-=", "*=", "/="]), self.atom()),
                     2 => format!("for v in {} do {v} = {}", self.expr(2), self.expr(2)),
                     3 => format!("for [i v] in enumerate(xs) do\n  if {} then {v} += v else n -= i\n  print(i)\nend", self.expr(1)),
@@ -471,8 +497,16 @@ impl Gen<'_> {
             0..=2 => {
                 let name = format!("f{}", self.fns.len());
                 let arity = self.rng.below(3);
-                let params: Vec<String> = (0..arity).map(|i| format!("{}{}", ["p", "q", "w"][i], self.typed())).collect();
+                let mut params: Vec<String> = (0..arity).map(|i| format!("{}{}", ["p", "q", "w"][i], self.typed())).collect();
                 self.fns.push((name.clone(), arity));
+                // Its last parameters have a default value.
+                if self.rng.chance(25) {
+                    let first = self.rng.below(arity + 1);
+                    params.push(format!("z{}", self.typed()));
+                    for p in &mut params[first..] {
+                        *p = format!("{p} = {}", self.expr(1));
+                    }
+                }
                 let ret = if self.rng.chance(25) { format!(" -> {}", self.ty(2)) } else { String::new() };
                 let body = self.expr(3);
                 if arity == 1 && self.rng.chance(40) {
@@ -815,7 +849,8 @@ fn tame(src: String) -> String {
 /// replaced: no files or folders, no keyboard, no `exit`, no output, no
 /// clock (`time`, `now` and `today` give fixed values), no environment
 /// variables, no command line (`args` and `options` see no words), no network,
-/// no terminal (`style` gives its text, the keys and the size an `Err`).
+/// no terminal (`style` gives its text, the keys and the size an `Err`), and
+/// above all no other program (`run`, `ask`).
 fn sandbox() -> &'static Vec<&'static Builtin> {
     static SANDBOX: OnceLock<Vec<&'static Builtin>> = OnceLock::new();
     fn quiet(_: &mut Interp, a: &[Value], _: Span) -> Fallible<Value> {
@@ -892,7 +927,7 @@ fn sandbox() -> &'static Vec<&'static Builtin> {
             _ => real(it, a, span),
         }
     }
-    let fakes: [(&str, builtins::BuiltinFn); 37] = [
+    let fakes: [(&str, builtins::BuiltinFn); 47] = [
         ("print", quiet),
         ("debug", same),
         ("input", empty_text),
@@ -910,6 +945,15 @@ fn sandbox() -> &'static Vec<&'static Builtin> {
         ("list_folder", no_file),
         ("create_folder", no_file),
         ("delete_file", no_file),
+        ("copy_file", no_file),
+        ("move_file", no_file),
+        ("find_files", no_file),
+        ("read_bytes", no_file),
+        ("write_bytes", no_file),
+        ("current_folder", no_file),
+        ("temp_folder", no_file),
+        ("run", no_file),
+        ("ask", no_file),
         ("now", fixed_now),
         ("today", fixed_today),
         ("random_normal", normal),
@@ -917,6 +961,7 @@ fn sandbox() -> &'static Vec<&'static Builtin> {
         ("train_test_split", split),
         ("http_get", no_file),
         ("http_post", no_file),
+        ("http_request", no_file),
         ("sleep", no_wait),
         ("uuid", identifier),
         ("serve", no_file),
@@ -942,8 +987,25 @@ fn sandbox() -> &'static Vec<&'static Builtin> {
     })
 }
 
+/// A new built-in function that starts a program, writes a file... must have
+/// its stand-in above before the fuzzing calls it.
+#[test]
+fn everything_outside_of_the_program_is_replaced() {
+    use rythme::builtins::{outside, Outside};
+    let missing: Vec<&str> = builtins::BUILTINS
+        .iter()
+        .filter(|b| outside(b) == Outside::Talks && !sandbox().iter().any(|s| s.name == b.name))
+        .map(|b| b.name)
+        .collect();
+    // (A window opens only when the program shows one, and never in the sandbox.)
+    // `read` is one of the functions replaced (`read_file`, `http_get`).
+    assert_eq!(missing, ["read", "play", "app"]);
+}
+
 fn sandboxed_interp() -> Interp {
     let mut it = Interp::new();
+    // (Whatever a stand-in forgets touches no file and starts no program.)
+    it.sandboxed = true;
     for b in sandbox() {
         it.globals.insert(Sym::new(b.name), Value::Builtin(b));
     }
@@ -1371,8 +1433,31 @@ fn the_checker_never_rejects_what_runs() {
 const KINDS: &[(&str, &[&str])] = &[
     ("7", &["print(@ + 1)", "print(@ % 2 == 0)", "print(abs(@) * 2)", "print(@ - 1 < 3)", "@ += 2", "@ *= 3", "@ -= 1"]),
     ("\"abc\"", &["print(upper(@))", "print(len(@))", "print(@ + \"!\")", "print(@[0])", "@ += \"d\"", "@ += 1"]),
-    ("[4 5 6]", &["print(len(@))", "print(first(@))", "print(map(@ fn(v) = v + 1))", "print(@[0] + 1)", "print(sum(@))", "@ = push(@ 7)"]),
-    ("{name: \"Ada\" age: 36}", &["print(@.name)", "print(@.age + 1)", "print(upper(@.name))", "@ = {..@ age: 37}"]),
+    (
+        "[4 5 6]",
+        &[
+            "print(len(@))",
+            "print(first(@))",
+            "print(map(@ fn(v) = v + 1))",
+            "print(@[0] + 1)",
+            "print(sum(@))",
+            "@ = push(@ 7)",
+            "@[0] = 9",
+            "@[-1] += 1",
+        ],
+    ),
+    (
+        "{name: \"Ada\" age: 36}",
+        &[
+            "print(@.name)",
+            "print(@.age + 1)",
+            "print(upper(@.name))",
+            "@ = {..@ age: 37}",
+            "@.age += 1",
+            "@.town = 3",
+            "@[\"name\"] = \"Bob\"",
+        ],
+    ),
     ("fn(v) = v * 2", &["print(@(2))", "print(map([1 2] @))", "print(@(1) + 1)"]),
     ("true", &["print(not @)", "print(@ and true)", "if @ then print(\"yes\")", "@ = not @ or true"]),
     ("Some(3)", &["print(unwrap_or(@ 0) + 1)", "print(is_some(@))", "match @\n  Some(v) -> print(v + 1)\n  None -> print(0)\nend"]),
@@ -1403,7 +1488,19 @@ fn changing_program(rng: &mut Rng) -> String {
             let kind = rng.below(KINDS.len());
             let value = KINDS[kind].0;
             let i = indent;
-            match rng.below(11) {
+            match rng.below(15) {
+                10 => out.push_str(&format!(
+                    "{i}p{step} = {{x: 0 ys: [1 [2 3]]}}\n{i}q{step} = p{step}\n{i}p{step}.x = {value}\n{i}p{step}.ys[hide(1)][-1] = p{step}.x\n\
+                     {i}print(q{step} p{step})\n{i}{name} = p{step}.ys[1][1]\n"
+                )),
+                11 => out.push_str(&format!(
+                    "{i}d{step} = dict([[1 0]])\n{i}for i{step} in 1..3 do\n{i}  if i{step} == 2 then continue\n{i}  d{step}[i{step}] = {value}\n{i}end\n\
+                     {i}{name} = d{step}[3]\n"
+                )),
+                12 => out.push_str(&format!(
+                    "{i}while true do\n{i}  {name} = {value}\n{i}  if hide(true) then break\n{i}  {name} = 0\n{i}end\n"
+                )),
+                13 => out.push_str(&format!("{i}fn give{step}(n v = {value}) = if n == 0 then v else 0\n{i}{name} = give{step}(0)\n")),
                 0 | 1 => out.push_str(&format!("{i}{name} = {value}\n")),
                 2 => out.push_str(&format!("{i}if hide(true) then {name} = {value}\n")),
                 3 => out.push_str(&format!("{i}if hide(1) > 0 then\n{i}  {name} = {value}\n{i}end\n")),

@@ -190,7 +190,7 @@ pub const ES: Sections = Sections {
     work_title: "Rythme en el trabajo",
     work_lead: "Scripts, datos en CSV y JSON, procesamiento de texto y herramientas de línea de comandos, con pruebas, CI, salida JSON y una promesa de estabilidad.",
     work_data_title: "Scripts y datos",
-    work_data_lead: "La biblioteca lee CSV, JSON, fechas y regex, y cada error es un valor: un script dice qué salió mal en lugar de romperse. Cada programa se abre en el playground.",
+    work_data_lead: "La biblioteca lee CSV, JSON, fechas y regex, y cada error es un valor: un script dice qué salió mal en lugar de romperse. run lanza otro programa, y ask intercambia valores en JSON con uno escrito en Python, Go, Rust o Shell; find_files, copy_file y move_file se ocupan de los archivos. Cada programa se abre en el playground.",
     work_samples: [
         item("Una exportación CSV", "csv_records lee una tabla como registros; group_by y sum hacen el informe."),
         item("El JSON de un servicio", "parse_json da registros y listas; to_json los vuelve a escribir."),
@@ -218,7 +218,7 @@ pub const ES: Sections = Sections {
     work_stable: [
         "Un programa que funciona sigue funcionando, con la misma salida y el mismo código de salida.",
         "Los códigos de error y de advertencia conservan su sentido; se añaden nuevos, nunca se reutilizan.",
-        "Nada desaparece sin aviso: una función queda obsoleta durante toda una versión menor y solo se quita en 3.0.",
+        "Nada desaparece sin aviso: una función queda obsoleta durante toda una versión menor y solo se quita en 5.0.",
     ],
     work_speed_title: "El rendimiento, con honestidad",
     work_speed_lead: "Rythme está hecho para scripts, datos y enseñanza, no para cálculo pesado. Lo que dicen las mediciones:",

@@ -189,6 +189,12 @@ impl List {
         }
     }
 
+    /// How many values share its memory.
+    #[inline(always)]
+    pub(crate) fn sharers(&self) -> usize {
+        self.shared().refs.get()
+    }
+
     #[inline(always)]
     fn shared(&self) -> &Shared {
         let shared = self.shared;
@@ -309,6 +315,17 @@ impl List {
         let mut v = self.as_slice().to_vec();
         v[i] = x;
         List::new(v)
+    }
+
+    /// Its element `i`, to change it: the list is copied first when another
+    /// value shares its memory.
+    pub fn at_mut(&mut self, i: usize) -> &mut Value {
+        assert!(i < self.len());
+        if self.shared().floats.is_some() || self.shared().refs.get() != 1 {
+            *self = List::new(self.as_slice().to_vec());
+        }
+        let at = self.start() + i;
+        self.only_buf().expect("a list of its own").slot(at)
     }
 
     /// The memory of the list, when no other list shares it.
@@ -480,6 +497,11 @@ impl Record {
     /// The field at `i` (see `position`) becomes `val`.
     pub fn set_at(&mut self, i: usize, val: Value) {
         self.vals[i] = val;
+    }
+
+    /// The field at `i`, to change it.
+    pub fn at_mut(&mut self, i: usize) -> &mut Value {
+        &mut self.vals[i]
     }
 
     /// A record with the fields of `shape`, in order.

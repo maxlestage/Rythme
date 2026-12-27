@@ -103,7 +103,7 @@ pub fn format_named(name: &str, source: &str) -> Result<String, Vec<Diagnostic>>
     // An `else` on its own line after an `if` without `else` belongs to an
     // `if` around it only while it is written to the left of that inner
     // `if`: it then goes under the line of its own `if`.
-    let out = out.or_else(|| layout(&short, false, forms, true).filter(&same)).or_else(|| layout(&short, true, forms, true).filter(&same));
+    let out = out.or_else(|| layout(&short, false, forms, true).filter(same)).or_else(|| layout(&short, true, forms, true).filter(same));
     match out {
         Some(out) if uses_crlf(source) => Ok(out.replace('\n', "\r\n")),
         Some(out) => Ok(out),
@@ -972,11 +972,20 @@ impl<'a> Shaper<'a> {
         Some(k)
     }
 
-    /// A parameter, and its type if one is written: `w: Int`.
+    /// A parameter, with its type and its default value if they are written:
+    /// `w: Int = 2`.
     fn param(&mut self) -> Option<usize> {
         let first = self.pattern()?;
         if *self.peek() == Tok::Colon {
             self.typed(first)?;
+        }
+        // Its default value: `n = 2`.
+        if *self.peek() == Tok::Eq {
+            let eq = self.advance()?;
+            self.set(eq, Indent::Inner(first));
+            self.peek();
+            let value = self.expr()?;
+            self.set(value, Indent::Inner(eq));
         }
         Some(first)
     }
@@ -2403,6 +2412,26 @@ mod tests {
         gives("b = 2**-1\n", "b = 2 ** -1\n");
         same("r = {type: 1 \"full name\": 2}\n");
         gives("fn f(1 .. 9 | - 2.5 .. -1) = 1\nfn f(\"Mr \"+name) = name\n", "fn f(1..9 | -2.5..-1) = 1\nfn f(\"Mr \" + name) = name\n");
+    }
+
+    #[test]
+    fn default_values() {
+        gives("fn f( a  b=1 , c : Int=-2 ,d=[1 , 2] )=a\n", "fn f(a b = 1 c: Int = -2 d = [1 2]) = a\n");
+        gives("f=fn(x n=x*2)=x+n\n", "f = fn(x n = x * 2) = x + n\n");
+        same("fn f(\n  a\n  b = 1\n  c = [\n    2\n  ]\n)\n  a\nend\n");
+        same("fn f(g = fn(x) = x)\n  if g(1) > 0 then\n    each([1] fn(y z = 2)\n      print(y z)\n    end)\n  end\nend\n");
+    }
+
+    #[test]
+    fn parts_and_jumps() {
+        gives(
+            "p . x=3\nxs[ 0 ]+=1\ngrid[y][ x+1 ] = [1 , 2]\nd[\"a\"].b-=-1\n",
+            "p.x = 3\nxs[0] += 1\ngrid[y][x + 1] = [1 2]\nd[\"a\"].b -= -1\n",
+        );
+        gives("if a then  p.x=1  else  break\n", "if a then p.x = 1 else break\n");
+        gives("while true do\nbreak # out\nend\n", "while true do\n  break  # out\nend\n");
+        same("for x in xs do if x > 2 then break else continue\n");
+        same("match x\n  1 -> continue\n  _ -> xs[0] = 2\nend\n");
     }
 
     #[test]

@@ -492,6 +492,8 @@ pub fn complete(d: &mut Diagnostic) {
                 ));
             } else if (named_value || (w == "=" && before.trim_end().ends_with(is_name_char)))
                 && open_bracket(text, s) == Some('(')
+                // (Nor the default value of a parameter.)
+                && !in_parameters(text, s)
                 // (`for (i = 0; ...`: no call.)
                 && !starts_line(text, s, &["for (", "for("])
             {
@@ -612,6 +614,26 @@ fn open_bracket(text: &str, at: usize) -> Option<char> {
         }
     }
     None
+}
+
+/// Is `at` in the parameters of a function, `fn f(a b = 1)` or `fn(a) = a`?
+fn in_parameters(text: &str, at: usize) -> bool {
+    let mut depth = 0;
+    let open = text[..at].char_indices().rev().find(|&(_, c)| match c {
+        ')' | ']' | '}' => {
+            depth += 1;
+            false
+        }
+        '(' | '[' | '{' => {
+            depth -= 1;
+            depth < 0
+        }
+        _ => false,
+    });
+    let Some((open, '(')) = open else { return false };
+    let head = &text[..open];
+    let name = name_start(head);
+    &head[name..] == "fn" || head[..name].trim_end().ends_with("fn")
 }
 
 /// `{name = "Ada"}`: the `=` at `at` gives a field a value, in a record.

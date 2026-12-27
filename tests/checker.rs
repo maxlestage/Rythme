@@ -788,3 +788,30 @@ fn a_built_in_name_given_in_a_loop() {
     // Without such a name, the function itself.
     warns("print(max)", "W009", "to show what it gives, call it: `max(...)`");
 }
+
+#[test]
+fn breaks_in_a_loop() {
+    quiet("for x in 1..9 do\n  if x == 2 then continue\n  match x\n    4 -> break\n    _ -> print(x)\n  end\nend\nn = 0\nwhile true do\n  n += 1\n  if n > 3 then break\nend\nprint(n)\n");
+    quiet("break = 1\ncontinue = 2\nfor x in [1] do print(x + break + continue)\n");
+    finds("each([1 2] fn(x)\n  if x > 1 then break\n  print(x)\nend)", "E016", "cannot stop it: use a loop, which `break` leaves");
+    finds("if true then continue", "E016", "`continue` can only be used in a loop");
+    finds("fn f(x)\n  if x > 1 then break\n  x\nend\nprint(f(1))", "E016", "to leave the function, use `return`");
+}
+
+#[test]
+fn parts_that_get_a_new_value() {
+    quiet("p = {x: 1 at: [1 2]}\np.x = 2\np.at[-1] *= 3\nd = dict([[\"a\" 1]])\nd[\"b\"] = 2\nd[\"a\"] += 1\nprint(p d)\n");
+    quiet("fn first_to(xs v)\n  xs[0] = v\n  xs\nend\nprint(first_to([1 2] \"a\"))\n");
+    // (What is known of a name that changes refuses nothing before it runs.)
+    quiet("s = \"abc\"\nif false then s[0] = \"b\"\nprint(s)\n");
+    finds("p = {x: 1}\np.x = [1] * 2", "E005", "`*`");
+    finds("xs = [1]\nfn f()\n  xs[0] = 2\nend\nf()", "E011", "`xs`");
+}
+
+#[test]
+fn default_values_of_parameters() {
+    quiet("fn f(a b = a + 1 c: Int = 2) = a + b + c\nprint(f(1) f(1 2) f(1 2 3) 5 |> f(1))\n");
+    finds("fn f(a b = 1) = a + b\nprint(f())", "E004", "`f` takes 1 or 2 arguments, but 0 were given");
+    finds("fn f(a b = 1) = a + b\nprint(f(1 2 3))", "E004", "but 3 were given");
+    finds("fn f(a b: Int = \"x\") = a + b\nprint(f(1))", "E027", "not `Int`");
+}

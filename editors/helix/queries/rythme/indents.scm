@@ -11,6 +11,7 @@
   (brace_block)
   (match_expression)
   (for_expression)
+  (while_expression)
   (type_definition)
   (definition)
   (list)

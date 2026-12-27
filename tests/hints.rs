@@ -112,23 +112,26 @@ fn print_has_no_end_and_no_sep() {
 }
 
 #[test]
-fn a_change_in_place_says_what_to_write() {
-    helps(
-        "counts = {}\nfor w in [\"a\" \"b\"] do\n  counts[w] += 1\nend",
-        "E001",
-        "a dict or a list is not changed in place: give its name a new one, the same with another element:\n        for a dict: counts = update(counts w 1 fn(n) = n + 1)\n        for a list: counts = set_at(counts w counts[w] + 1)\n",
-    );
+fn a_part_that_changes_says_what_is_missing() {
+    let count = "to count, `update` also takes the value of a new key, here 1: `counts = update(counts w 1 fn(n) = n + 1)`";
+    helps("counts = {}\nfor w in [\"a\" \"b\"] do\n  counts[w] += 1\nend", "E010", count);
+    helps("counts = dict()\nfor w in [\"a\" \"b\"] do\n  counts[w] += 1\nend", "E010", count);
+    never("p = {}\np.x += 1", "E010", "update");
     ok("counts = {}\nfor w in [\"a\" \"b\" \"a\"] do\n  counts = update(counts w 1 fn(n) = n + 1)\nend\nprint(counts)", "{a: 2 b: 1}");
-    let r = fails("xs = [1 2]\nxs[0] *= 2 + 1", "E001");
-    assert!(r.stderr.contains("  xs = set_at(xs 0 xs[0] * (2 + 1))\n") && !r.stderr.contains("dict"), "{}", r.stderr);
-    let r = fails("p = {age: 1}\np.age += 1", "E001");
-    assert!(r.stderr.contains("  p = {..p age: p.age + 1}\n"), "{}", r.stderr);
-    // Three levels.
-    let user = "s = {user: {name: \"Ada\" address: {city: \"London\"}}}\n";
-    let new = "s = {..s user: {..s.user address: {..s.user.address city: \"Paris\"}}}";
-    let r = fails(&format!("{user}s.user.address.city = \"Paris\""), "E001");
-    assert!(r.stderr.contains(&format!("  {new}\n")), "{}", r.stderr);
-    ok(&format!("{user}{new}\nprint(s)"), "{user: {name: \"Ada\" address: {city: \"Paris\"}}}");
+    helps("s = {user: {name: \"Ada\"}}\ns.user.nam += \"!\"", "E010", "did you mean `name`?\n");
+    helps("xs = []\nfor i in 0..2 do xs[i] = 0", "E007", "to add an element at the end of a list, use `xs += [x]`");
+    // One expression: a comparison, or a loop.
+    helps("xs = [1 2]\nprint(filter(xs fn(x) = x.n = 2))", "E001", "to compare two values, use `==`");
+    helps(
+        "xs = [1 2]\neach(0..1 fn(i) = xs[i] = 0)",
+        "E001",
+        "a function cannot change `xs[i]`: use a loop:\n        for i in 0..1 do xs[i] = 0",
+    );
+    helps(
+        "p = {n: 0}\neach([1 2] fn(x) = p.n += x)",
+        "E001",
+        "a function cannot change `p.n`: use a loop:\n        for x in [1 2] do p.n += x",
+    );
     // A dict given to the function of lists, and a key that is not there yet.
     helps("print(set_at({} \"a\" 1))", "E005", "for a dict or a record, use `put(dict key value)`");
     helps("print(remove_at({a: 1} \"a\"))", "E005", "for a dict or a record, use `remove(dict key)`");
@@ -141,10 +144,11 @@ fn a_change_in_place_says_what_to_write() {
 #[test]
 fn an_element_taken_out_of_a_list() {
     let front =
-        "a list does not change: take the first element, then keep the rest:\n        x = queue[0]\n        queue = drop(queue 1)\n";
+        "no function changes a list: take the first element, then keep the rest:\n        x = queue[0]\n        queue = drop(queue 1)\n";
     helps("queue = [1 2 3]\nx = queue.pop(0)", "E003", front);
     helps("queue = [1 2 3]\nx = queue.shift()", "E003", front);
-    let back = "a list does not change: take the last element, then keep the rest:\n        z = xs[-1]\n        xs = remove_at(xs -1)\n";
+    let back =
+        "no function changes a list: take the last element, then keep the rest:\n        z = xs[-1]\n        xs = remove_at(xs -1)\n";
     helps("xs = [1 2 3]\nz = xs.pop()", "E003", back);
     ok("xs = [1 2 3]\nx = xs[-1]\nxs = remove_at(xs -1)\ny = xs[0]\nxs = drop(xs 1)\nprint(x y xs)", "3 1 [2]");
     // A function of the program keeps its name.
@@ -154,13 +158,9 @@ fn an_element_taken_out_of_a_list() {
 }
 
 #[test]
-fn a_parameter_has_no_default_value() {
-    let help = "a parameter has no default value: give every argument, or write a second function:\n        ";
-    helps("fn greet(name = \"you\") = \"hi {name}\"", "E001", &format!("{help}fn greet_default() = greet(\"you\")\n"));
-    helps("fn f(x, y=2) = x + y", "E001", &format!("{help}fn f_default(x) = f(x 2)\n"));
-    helps("fn area(w: Int h: Int = -2) = w * h", "E001", &format!("{help}fn area_default(w) = area(w -2)\n"));
-    ok("fn f(x, y) = x + y\nfn f_default(x) = f(x 2)\nprint(f_default(1))", "3");
-    helps("f = fn(x, y = 2) = x + y", "E001", "a parameter has no default value: give every argument in the call\n");
+fn a_default_value_is_not_a_named_argument() {
+    never("fn f([a] = [1]) = a", "E001", "named arguments");
+    never("fn f(a = 1 b) = a", "E001", "named arguments");
     // In a call, it is a named argument.
     helps("x = round(3.14159, digits=2)", "E001", "Rythme has no named arguments");
 }
@@ -412,4 +412,57 @@ fn adding_to_a_list_with_two_signs() {
     helps("xs = [1 2]\nfor i in xs do xs << i", "E001", &format!("{help}`xs = push(xs i)`\n"));
     helps("xs = [1 2]\nys = xs << 4", "E001", &format!("{help}`push(xs 4)`\n"));
     never("x = 1 < < 2", "E001", help);
+}
+
+#[test]
+fn a_change_of_the_name_of_a_loop() {
+    // The list does not change: the loop must go through its indexes.
+    let warned = |code: &str, help: &str| {
+        let r = warns(code, "W001");
+        assert!(r.stderr.contains("the new value of ") && r.stderr.contains(help), "{code}\n{}", r.stderr);
+    };
+    let xs = "xs = [{hp: 3} {hp: 5}]\n";
+    warned(&format!("{xs}for e in xs do e.hp -= 1\nprint(xs)"), "for [i e] in enumerate(xs) do xs[i].hp -= 1");
+    warned(&format!("{xs}for e in xs do\n  e.hp -= 1\nend\nprint(xs)"), "xs[i].hp -= 1");
+    // The index has a name of its own.
+    warned(&format!("i = 2\n{xs}for e in xs do e.hp = i\nprint(xs)"), "for [k e] in enumerate(xs) do xs[k].hp = i");
+    // Read after its change, it is of use.
+    for code in ["for e in xs do\n  e.hp -= 1\n  print(e)\nend", "for x in xs do\n  while x.hp > 0 do x.hp -= 1\nend"] {
+        ok(&format!("{xs}{code}"), if code.contains("print") { "{hp: 2}\n{hp: 4}" } else { "" });
+        let r = rythme(&["-e", &format!("{xs}{code}")]);
+        assert!(!r.stderr.contains("W001"), "{code}\n{}", r.stderr);
+    }
+    let each = format!("{xs}each(xs fn(e) = e.hp -= 1)");
+    helps(&each, "E001", "a function cannot change `e`, a name of its own: change the list, in a loop:\n  ");
+}
+
+#[test]
+fn keys_that_are_not_texts_need_a_dict() {
+    let dict = "for keys that are not texts, use a dict: start with `dict()`, not `{}` (an empty record)";
+    helps("scores = {}\nscores[3] = 1", "E005", dict);
+    helps("fn f(s)\n  s[3] = 1\n  s\nend\nprint(f({}))", "E005", dict);
+    never("scores = {}\nprint(scores[3])", "E005", dict);
+    ok("scores = dict()\nscores[3] = 1\nprint(scores)", "dict(3 => 1)");
+}
+
+#[test]
+fn a_text_is_not_a_list_of_bytes() {
+    for code in ["print(write_bytes(\"b.bin\" \"salut\"))", "fn w(t) = write_bytes(\"b.bin\" t)\nprint(w(\"salut\"))"] {
+        let r = fails(code, "E005");
+        assert!(r.stderr.contains("to write a text, use `write_file(path text)`") && !r.stderr.contains("chars("), "{}", r.stderr);
+    }
+}
+
+#[test]
+fn next_and_exec() {
+    for code in ["for x in [1 2] do\n  if x == 2 then next\nend", "for x in [1 2] do\n  next\nend"] {
+        let r = fails(code, "E003");
+        assert!(r.stderr.contains("in Rythme, this is called `continue`"), "{}", r.stderr);
+        assert_eq!(r.stderr.matches("error[").count(), 1, "{}", r.stderr);
+    }
+    never("print(next)", "E003", "`continue`");
+    ok("next = 3\nfor x in [1] do print(next)", "3");
+    helps("exec(\"ls\")", "E003", "in Rythme, this is called `run`");
+    let r = fails("re = \"a+\"\nprint(re.exec(\"aa\"))", "E003");
+    assert!(r.stderr.contains("in Rythme, this is called `captures`"), "{}", r.stderr);
 }

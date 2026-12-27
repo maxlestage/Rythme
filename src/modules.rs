@@ -52,10 +52,22 @@ pub fn is_private(s: Sym) -> bool {
 /// Rewrites `m.name` and `m.name(args)` into the name `m.name`, for each
 /// name `m` of `modules`.
 pub fn qualify(items: &mut [Item], modules: &HashSet<Sym>) {
-    if modules.is_empty() {
-        return;
+    if !modules.is_empty() {
+        rewrite(items, &Qualify { modules, jumps: &HashSet::new() });
     }
-    let q = Qualify { modules };
+}
+
+/// `break` and `continue`, in the loops of a file that uses another one (or,
+/// in the interactive mode, that comes after other lines) which defines
+/// them: they are these names, `is_defined`.
+pub fn name_jumps(items: &mut [Item], is_defined: impl Fn(Sym) -> bool) {
+    let jumps: HashSet<Sym> = ["break", "continue"].map(Sym::new).into_iter().filter(|s| is_defined(*s)).collect();
+    if !jumps.is_empty() {
+        rewrite(items, &Qualify { modules: &HashSet::new(), jumps: &jumps });
+    }
+}
+
+fn rewrite(items: &mut [Item], q: &Qualify) {
     for item in items {
         match item {
             Item::Stmt(s) => q.stmt(s),
@@ -71,6 +83,8 @@ pub fn qualify(items: &mut [Item], modules: &HashSet<Sym>) {
 
 struct Qualify<'a> {
     modules: &'a HashSet<Sym>,
+    /// `break`, `continue`, when they are names of the program.
+    jumps: &'a HashSet<Sym>,
 }
 
 impl Qualify<'_> {
@@ -85,9 +99,7 @@ impl Qualify<'_> {
         let Some(def) = Rc::get_mut(def) else { return };
         for c in &mut def.clauses {
             let Some(c) = Rc::get_mut(c) else { continue };
-            if let Some(g) = &mut c.guard {
-                self.expr(g);
-            }
+            c.defaults.iter_mut().chain(&mut c.guard).for_each(|e| self.expr(e));
             self.expr(&mut c.body);
         }
     }
@@ -134,6 +146,13 @@ impl Qualify<'_> {
             | ExprKind::Symbol(_)
             | ExprKind::Var(_)
             | ExprKind::Ctor(_) => {}
+            ExprKind::Break | ExprKind::Continue => {
+                let s = Sym::new(if matches!(e.kind, ExprKind::Break) { "break" } else { "continue" });
+                if self.jumps.contains(&s) {
+                    e.kind = ExprKind::Var(s);
+                }
+            }
+            ExprKind::Change(c) => c.inner_mut().for_each(|x| self.expr(x)),
             ExprKind::Template(parts) => {
                 for p in parts {
                     if let TemplatePart::Expr(x) = p {

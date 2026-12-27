@@ -4,7 +4,7 @@
 mod common;
 
 use std::io::{BufRead, BufReader};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -297,49 +297,117 @@ fn assert_eq_says_where_values_differ() {
     assert!(r.stderr.contains("première différence en [0] : obtenu 1, attendu 2"), "{}", r.stderr);
 }
 
-#[test]
-fn watch_runs_the_tests_again_when_a_file_changes() {
-    let dir = Dir::new("watch", &[("w.ry", "test \"one\" = assert_eq(1 1)\n")]);
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rythme"))
-        .args(["test", "--watch", &dir.path("")])
-        .env("RYTHME_LANG", "en")
-        .env("NO_COLOR", "1")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("run rythme");
-    let (tx, rx) = std::sync::mpsc::channel();
-    let stdout = child.stdout.take().unwrap();
-    std::thread::spawn(move || {
-        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-            if tx.send(line).is_err() {
-                break;
+/// A command that goes on (`--watch`), and the lines it writes.
+struct Watching {
+    child: std::process::Child,
+    lines: std::sync::mpsc::Receiver<String>,
+    seen: Vec<String>,
+}
+
+impl Watching {
+    fn new(dir: &Dir, args: &[&str]) -> Watching {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_rythme"))
+            .args(args)
+            .current_dir(&dir.0)
+            .env("RYTHME_LANG", "en")
+            .env("NO_COLOR", "1")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("run rythme");
+        let (tx, lines) = std::sync::mpsc::channel();
+        let stdout = child.stdout.take().unwrap();
+        std::thread::spawn(move || {
+            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                if tx.send(line).is_err() {
+                    break;
+                }
             }
-        }
-    });
-    let mut seen = Vec::new();
-    let mut wait_for = |text: &str| {
+        });
+        Watching { child, lines, seen: Vec::new() }
+    }
+
+    #[track_caller]
+    fn wait_for(&mut self, text: &str) {
         let deadline = Instant::now() + Duration::from_secs(30);
         while Instant::now() < deadline {
-            if let Ok(line) = rx.recv_timeout(Duration::from_millis(100)) {
+            if let Ok(line) = self.lines.recv_timeout(Duration::from_millis(100)) {
                 let found = line.contains(text);
-                seen.push(line);
+                self.seen.push(line);
                 if found {
-                    return true;
+                    return;
                 }
             }
         }
-        false
-    };
-    let watching = wait_for("Watching");
+        panic!("no {text:?} in:\n{}", self.seen.join("\n"));
+    }
+}
+
+impl Drop for Watching {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[test]
+fn watch_runs_the_tests_again_when_a_file_changes() {
+    let dir = Dir::new("watch", &[("w.ry", "test \"one\" = assert_eq(1 1)\n")]);
+    let mut watching = Watching::new(&dir, &["test", "--watch", "."]);
+    watching.wait_for("Watching");
     // A change of size is seen even when the clock of the file system is coarse.
-    std::thread::sleep(Duration::from_millis(100));
-    std::fs::write(Path::new(&dir.path("w.ry")), "test \"one\" = assert_eq(1 1)\ntest \"two\" = assert_eq(2 3)\n").unwrap();
-    let changed = watching && wait_for("w.ry changed");
-    let again = changed && wait_for("1 file(s), 2 test(s): 1 passed, 1 failed");
-    let _ = child.kill();
-    let _ = child.wait();
-    assert!(again, "{}", seen.join("\n"));
+    std::fs::write(dir.path("w.ry"), "test \"one\" = assert_eq(1 1)\ntest \"two\" = assert_eq(2 3)\n").unwrap();
+    watching.wait_for("w.ry changed");
+    watching.wait_for("1 file(s), 2 test(s): 1 passed, 1 failed");
+    // A change made while the tests run is seen after them.
+    std::fs::write(dir.path("w.ry"), "test \"slow\" = assert_eq(sleep(2) ())\n").unwrap();
+    watching.wait_for("w.ry changed");
+    std::thread::sleep(Duration::from_millis(1000));
+    std::fs::write(dir.path("w.ry"), "test \"end\" = assert_eq(1 1)\ntest \"more\" = assert(true)\n").unwrap();
+    watching.wait_for("1 test(s)");
+    watching.wait_for("w.ry changed");
+    watching.wait_for("2 test(s): 2 passed");
+}
+
+#[test]
+fn run_watch_runs_the_program_again_when_one_of_its_files_changes() {
+    let dir =
+        Dir::new("run-watch", &[("w.ry", "use lib\nprint(\"value\" lib.v() args())\n"), ("lib.ry", "fn v() = 1\n"), ("other.ry", "")]);
+    let mut watching = Watching::new(&dir, &["run", "--watch", "w.ry", "a b", "--x"]);
+    watching.wait_for("value 1 [\"a b\" \"--x\"]");
+    watching.wait_for("Watching 2 file(s)");
+    std::fs::write(dir.path("lib.ry"), "fn v() = 22\n").unwrap();
+    watching.wait_for("lib.ry changed: running again");
+    watching.wait_for("value 22 [\"a b\" \"--x\"]");
+    // Named once, even when it is missing for a moment.
+    std::fs::remove_file(dir.path("lib.ry")).unwrap();
+    watching.wait_for("lib.ry changed");
+    watching.wait_for("Watching 3 file(s)"); // with `other.ry`, which may become the one missing
+    std::fs::write(dir.path("lib.ry"), "fn v() = 5\n").unwrap();
+    watching.wait_for("value 5");
+    assert!(!watching.seen.join("\n").contains("lib.ry, lib.ry"), "{:?}", watching.seen);
+    // An error does not end the watch.
+    std::fs::write(dir.path("lib.ry"), "fn v( = 1\n").unwrap();
+    watching.wait_for("lib.ry changed");
+    watching.wait_for("Watching");
+    // A program that never ends is stopped, and runs again.
+    std::fs::write(dir.path("lib.ry"), "fn v() = 3\nprint(\"for a long time\")\nsleep(1000)\n").unwrap();
+    watching.wait_for("for a long time");
+    std::fs::write(dir.path("lib.ry"), "fn v() = 4\n").unwrap();
+    watching.wait_for("lib.ry changed");
+    watching.wait_for("value 4");
+    // Another file of the folder is not one of the program.
+    watching.wait_for("Watching 2 file(s)");
+    std::fs::write(dir.path("other.ry"), "print(\"other\")\n").unwrap();
+    std::thread::sleep(Duration::from_millis(1200));
+    assert!(watching.lines.try_recv().is_err());
+    let r = rythme(&["run", "--watch", "missing.ry"]);
+    assert!(r.code == 1 && r.stderr.contains("E017"), "{}", r.stderr);
+    for args in [&["run", "--watch", "-"][..], &["run", "--watch", "--format", "json", "w.ry"], &["run", "--watch"]] {
+        let r = rythme(args);
+        assert!(r.code == 2 && r.stdout.is_empty(), "{args:?}: {} {}", r.code, r.stderr);
+    }
 }
 
 #[test]
@@ -403,4 +471,30 @@ fn a_test_can_return_a_call() {
         &[],
     );
     assert_eq!(r.code, 0, "{}{}", r.stdout, r.stderr);
+}
+
+/// A test runs once, however its file is reached.
+#[test]
+fn the_tests_of_a_used_file_run_once() {
+    let dir = Dir::new(
+        "once",
+        &[
+            ("lib.ry", "fn one() = 1\ntest \"lib\" = one() == 1\n"),
+            ("a.ry", "use lib\nuse \"lib.ry\"\nuse \"./lib\" as other\ntest \"a\" = lib.one() + one() + other.one() == 3\n"),
+            ("z.ry", "use lib\ntest \"z\" = lib.one() == 1\n"),
+        ],
+    );
+    // One file: with the tests of the files it uses, as always.
+    let r = rythme(&["test", &dir.path("a.ry")]);
+    assert!(r.code == 0 && r.stdout.starts_with("Running 2 test(s)\n  ✓ lib\n  ✓ a\n"), "{}{}", r.stdout, r.stderr);
+    // Several: each test under its own file.
+    for args in [&["test", &dir.path("")][..], &["test", &dir.path("a.ry"), &dir.path("lib.ry"), &dir.path("z.ry")]] {
+        let r = rythme(args);
+        assert_eq!((r.code, r.stdout.matches('✓').count()), (0, 3), "{}{}", r.stdout, r.stderr);
+        assert!(r.stdout.contains("\n3 file(s), 3 test(s): 3 passed, 0 failed ("), "{}", r.stdout);
+        assert!(r.stdout.contains("lib.ry\n  ✓ lib\n"), "{}", r.stdout);
+    }
+    // A file that is not in the list: with the first one that uses it.
+    let r = rythme(&["test", "--filter", "lib", &dir.path("a.ry"), &dir.path("z.ry")]);
+    assert!(r.code == 0 && r.stdout.contains("2 file(s), 1 test(s): 1 passed, 0 failed, 2 left out by the filter ("), "{}", r.stdout);
 }

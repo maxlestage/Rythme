@@ -528,9 +528,9 @@ const HINTS: &[(&str, &str)] = &[
     ("print(\"a\", end=\"\")\n", "`print` always goes to the next line: build the whole line first"),
     ("print(round(2.5, digits=1))\n", "Rythme has no named arguments (`name=value`)"),
     ("n = 0\nfn up()\n  n = n + 1\nend\nup()\n", "make the new value the last line of `up`, and keep it where you call it"),
-    ("xs = [1]\nxs[0] = 2\n", "xs = set_at(xs 0 2)"),
-    ("p = {age: 1}\np.age = 2\n", "p = {..p age: 2}"),
-    ("for x in [1] do\n  break\nend\n", "leave it with `return`"),
+    ("xs = [1]\nlen(xs)[0] = 2\n", "a call or a value written in the code is not changed"),
+    ("each([1] fn(x)\n  break\nend)\n", "use a loop, which `break` leaves"),
+    ("for x in [1] do\n  break if x > 1\nend\n", "write the condition first: `if x > 1 then break`"),
     ("print(yield)\n", "Rythme has no generators"),
     ("x = 1\ncase x\nwhen 1 then 2\nend\n", "use `match`"),
     ("print(\"%d items\" % 3)\n", "to put values in a text, use braces"),
@@ -612,4 +612,22 @@ fn fix_needs_a_file() {
     let out = rythme_in(&dir, "en", &["fix", "missing.ry"]);
     assert_eq!(out.code, 1);
     assert!(out.stderr.contains("error[E017]"), "{}", out.stderr);
+}
+
+/// A problem of a file that others use is given once in the document.
+#[test]
+fn a_problem_of_a_used_file_is_given_once() {
+    let dir = folder(
+        "once",
+        &[("lib.ry", "center = 1\n"), ("a.ry", "use lib\nprint(lib.center)\n"), ("b.ry", "use lib\nprint(lib.center)\nprint(nope)\n")],
+    );
+    let (doc, code) = json(&dir, "en", &["check", "--format", "json", "."], "check");
+    assert_eq!(code, 1);
+    let codes: Vec<&str> = doc.get("diagnostics").as_array().iter().filter_map(|d| d.get("code").as_str()).collect();
+    assert_eq!(codes, ["W003", "E003"], "{doc}");
+    assert_eq!(doc.get_path(&["summary", "warnings"]).as_u64(), Some(1));
+    // Each file still says what is found when it is checked.
+    let warnings: Vec<_> = doc.get("files").as_array().iter().map(|f| f.get("warnings").as_u64().unwrap()).collect();
+    assert_eq!(warnings, [1, 1, 1], "{doc}");
+    let _ = std::fs::remove_dir_all(&dir);
 }

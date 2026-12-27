@@ -13,20 +13,20 @@ assistants d'IA.
 
 - **Peu à apprendre avant d'écrire de vrais programmes.** 18 mots-clés, une
   seule façon de définir une fonction, une seule façon de choisir
-  (`if`/`match`), deux boucles (`for`, `while`), pas de classes. Toute
-  la syntaxe tient sur une page (`rythme help syntax`).
+  (`if`/`match`), deux boucles (`for`, `while`, avec `break` et `continue`),
+  pas de classes. Toute la syntaxe tient sur une page (`rythme help syntax`).
 - **L'interpréteur est un assistant pédagogique.** Les erreurs pointent
   l'endroit exact, expliquent le problème et proposent une correction. Les
-  réflexes venus d'autres langages (`break`, `x++`, `xs[0] = 5`, `null`...)
+  réflexes venus d'autres langages (`x++`, `null`, `elif`, `&&`...)
   reçoivent une explication de la façon de faire en Rythme.
   `rythme explain E0xx` donne la version longue avec des exemples.
   `rythme check` trouve les problèmes sans lancer le programme, y compris
   les opérations qui échoueraient à coup sûr, comme `"3" * 2`.
 - **Deux portes d'entrée, un seul langage.** Un premier cours peut commencer
   comme les étudiants s'y attendent, avec des noms qui changent et des
-  boucles (`total += x`, `for`, `while`, `return`). Un cours de
-  programmation fonctionnelle y trouve ce qu'il lui faut : des valeurs qui
-  ne changent jamais sur place, des fonctions qui ne peuvent pas changer les
+  boucles (`total += x`, `for`, `while`, `break`, `return`,
+  `xs[0] = 9`). Un cours de programmation fonctionnelle y trouve ce qu'il lui
+  faut : des fonctions qui ne changent jamais ce qu'on leur donne ni les
   noms définis hors d'elles, fonctions comme valeurs, récursion, filtrage
   par motifs, types algébriques, erreurs comme valeurs (`Option`,
   `Result`) : les concepts de Haskell, OCaml, Elm, Elixir
@@ -45,6 +45,10 @@ assistants d'IA.
   connaissent Ruby ou Python trouvent le nom Rythme de ce qu'ils connaissent
   (`upper` pour `upcase`, `trim` pour `strip`) avec `rythme help ruby` et
   [la bibliothèque, comparée](stdlib-audit.md) (en anglais).
+- **Il travaille avec les langages qu'ils connaissent.** Un script peut lancer
+  un programme en Python, Go, Rust ou Shell et lire sa réponse (`run`, `ask`) :
+  Rythme sert aussi pour les fichiers, les données et les petits outils
+  ([manuel](reference.fr.md#6-bibliothèque-standard)).
 - **Dans la langue des étudiants**, et **facile à installer et
   gratuit** : un seul programme, aucune dépendance, pour Linux,
   macOS et Windows, ou rien à installer du tout avec le playground du site.
@@ -142,14 +146,15 @@ fonctionne sur tout fichier qui a des tests.
 rythme test --sandbox --format json rendus/ > resultats.json
 ```
 
-- **`--format json`** affiche un seul document JSON au lieu des messages
-  pour les personnes : pour chaque fichier, `tests`, `failed` et `broken`
-  (un fichier qui ne compile pas, ou s'arrête avant ses tests) ; pour
-  chaque test, son `name`, son `file`, `passed` et `failure` ; puis un
-  `summary`. Les clés ne changent jamais ([le schéma](rythme-output.schema.json)) ;
-  les messages suivent `--lang`.
+- **`--format json`** affiche un seul document JSON au lieu des messages pour
+  les personnes : pour chaque fichier, `tests`, `failed` et `broken` (un
+  fichier qui ne compile pas, ou s'arrête avant ses tests) ; pour chaque test,
+  son `name`, son `file`, `passed` et `failure` ; puis un `summary`. Les clés
+  ne changent jamais ([le schéma](rythme-output.schema.json)) ; les messages
+  suivent `--lang`.
 - **`--sandbox`** tient les programmes à l'écart des fichiers, des
-  dossiers, des variables d'environnement et du réseau. Il n'y a pas de
+  dossiers, des variables d'environnement, du réseau et des autres
+  programmes. Il n'y a pas de
   limite de temps : lancez la commande sous une limite (sous Linux,
   `timeout 60 rythme test ...`).
 - **Les étudiants peuvent modifier les tests** de leur fichier. Pour une
@@ -251,10 +256,10 @@ tablette ou téléphone.
 
 ## Dans la langue des étudiants
 
-- Chaque message, sujet d'aide, explication et page de `rythme learn`
-  existe en français, en anglais, en espagnol, en allemand, en portugais, en
-  chinois, en italien et en japonais. Rythme suit la langue du système ; `--lang es` ou la variable
-  `RYTHME_LANG=es` en choisissent une autre.
+- Chaque message, sujet d'aide, explication et page de `rythme learn` existe
+  en français, en anglais, en espagnol, en allemand, en portugais, en chinois,
+  en italien et en japonais. Rythme suit la langue du système ; `--lang es` ou
+  la variable `RYTHME_LANG=es` en choisissent une autre.
 - Les mots-clés, les noms des fonctions et les commandes restent les mêmes
   dans toutes les langues : un programme écrit dans une classe fonctionne
   partout, et `rythme help` accepte les noms des sujets dans chaque langue

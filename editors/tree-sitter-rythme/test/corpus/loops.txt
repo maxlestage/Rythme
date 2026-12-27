@@ -258,3 +258,106 @@ end
       (definition
         (identifier)
         (integer)))))
+
+================================================================================
+break and continue
+================================================================================
+
+for x in xs do
+  if x > 9 then break
+  if x == 2 then continue else print(x)
+  match x
+    1 -> break
+    _ -> continue
+  end
+end
+while true do break # leaves the loop
+while true do
+  if ready then
+    break
+  else
+    continue
+  end
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_expression
+    (for_patterns
+      (identifier))
+    (identifier)
+    (block
+      (if_expression
+        (binary_expression
+          (identifier)
+          (integer))
+        (break_expression))
+      (if_expression
+        (binary_expression
+          (identifier)
+          (integer))
+        (continue_expression)
+        (call
+          (identifier)
+          (arguments
+            (identifier))))
+      (match_expression
+        (identifier)
+        (match_arm
+          (integer)
+          (break_expression))
+        (match_arm
+          (identifier)
+          (continue_expression)))))
+  (while_expression
+    (boolean)
+    (break_expression))
+  (comment)
+  (while_expression
+    (boolean)
+    (block
+      (if_expression
+        (identifier)
+        (branch
+          (break_expression))
+        (branch
+          (continue_expression))))))
+
+================================================================================
+break and continue stay names
+================================================================================
+
+break = 5
+print(break + 1)
+p.continue
+continue(break)
+fn break(x) = {continue: x}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (definition
+    (identifier)
+    (integer))
+  (call
+    (identifier)
+    (arguments
+      (binary_expression
+        (identifier)
+        (integer))))
+  (field_expression
+    (identifier)
+    (field_name))
+  (call
+    (identifier)
+    (arguments
+      (identifier)))
+  (function_definition
+    (identifier)
+    (parameters
+      (identifier))
+    (record
+      (record_field
+        (field_name)
+        (identifier)))))

@@ -4,9 +4,11 @@
 //! (keywords), `t-str` (texts), `t-num` (numbers), `t-com` (comments), `t-ctor`
 //! (constructors), `t-fn` (built-in functions), `t-op` (`|>`, `->`).
 
-/// The keywords of Rythme.
-pub const KEYWORDS: &[&str] =
-    &["fn", "if", "then", "else", "match", "for", "in", "end", "do", "type", "test", "use", "and", "or", "not", "true", "false"];
+/// The keywords of Rythme, with `break` and `continue`, which are not reserved.
+pub const KEYWORDS: &[&str] = &[
+    "fn", "if", "then", "else", "match", "for", "in", "while", "break", "continue", "return", "end", "do", "type", "test", "use", "and",
+    "or", "not", "true", "false",
+];
 
 /// The built-in functions, in the order of the interpreter's `BUILTINS` (a test of the
 /// interpreter checks it), colored as `t-fn`.
@@ -166,6 +168,15 @@ pub const BUILTINS: &[&str] = &[
     "delete_file",
     "join_path",
     "split_path",
+    "copy_file",
+    "move_file",
+    "find_files",
+    "read_bytes",
+    "write_bytes",
+    "current_folder",
+    "temp_folder",
+    "run",
+    "ask",
     "now",
     "today",
     "parse_date",
@@ -219,6 +230,7 @@ pub const BUILTINS: &[&str] = &[
     "histogram",
     "http_get",
     "http_post",
+    "http_request",
     "await",
     "await_all",
     "inspect",

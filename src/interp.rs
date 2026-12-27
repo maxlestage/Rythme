@@ -150,6 +150,17 @@ impl Globals {
         }
     }
 
+    /// The value of `name`, to change a part of it: a list, a record or a
+    /// dict, which an instruction never keeps, so the stamp stays.
+    pub(crate) fn container_mut(&mut self, name: Sym) -> Option<&mut Value> {
+        self.map.get_mut(&name).filter(|v| matches!(v, Value::List(_) | Value::Record(_) | Value::Dict(_)))
+    }
+
+    /// Where the value of `name` is, to give back what `container_mut` gave.
+    pub(crate) fn part_mut(&mut self, name: Sym) -> Option<&mut Value> {
+        self.map.get_mut(&name)
+    }
+
     /// Takes the value of `name` away: it has none yet.
     pub fn remove(&mut self, name: Sym) {
         self.stamp = new_stamp();
@@ -896,7 +907,7 @@ impl Interp {
                         return Err(d.help(help).fix(fix).boxed());
                     }
                 }
-                if let Some(h) = suggest::alias_hint(name) {
+                if let Some(h) = suggest::method_hint(name) {
                     return Err(d.help(h).boxed());
                 }
                 // Neither a field nor a function: maybe a function with a close name.
@@ -1214,7 +1225,7 @@ pub(crate) fn unary(op: UnOp, v: &Value, span: Span, operand: Span) -> Fallible<
 #[inline(never)]
 pub(crate) fn fn_arity_error(def: &FnDef, got: usize, span: Span) -> Box<Diagnostic> {
     let name = def.name.map(|n| n.name().to_string()).unwrap_or_else(|| "fn".to_string());
-    arity_error(&name, &def.signature(), def.arity, def.arity, got, span, Some(def.span))
+    arity_error(&name, &def.signature(), def.min_arity(), def.arity, got, span, Some(def.span))
 }
 
 #[inline(never)]
@@ -1352,10 +1363,12 @@ pub(crate) fn try_error(v: &Value, span: Span) -> Box<Diagnostic> {
 pub(crate) fn pattern_mismatch(span: Span, v: &Value) -> Box<Diagnostic> {
     Diagnostic::error("E006", t!("the value {} does not match this pattern", "la valeur {} ne correspond pas à ce motif", v.describe()))
         .at(span)
-        .help(t!(
-            "use `match` to handle the different possible shapes of a value",
-            "utilisez `match` pour traiter les différentes formes possibles d'une valeur"
-        ))
+        .help(crate::mistakes::parts_in_pattern(span).unwrap_or_else(|| {
+            t!(
+                "use `match` to handle the different possible shapes of a value",
+                "utilisez `match` pour traiter les différentes formes possibles d'une valeur"
+            )
+        }))
         .boxed()
 }
 
@@ -1439,6 +1452,8 @@ pub fn arity_error(name: &str, sig: &str, min: usize, max: usize, got: usize, sp
         t!("{min} argument{s}", "{min} argument{s}")
     } else if max == usize::MAX {
         t!("at least {min} argument{s}", "au moins {min} argument{s}")
+    } else if max == min + 1 {
+        t!("{min} or {max} arguments", "{min} ou {max} arguments")
     } else {
         t!("{min} to {max} arguments", "de {min} à {max} arguments")
     };
@@ -1451,6 +1466,14 @@ pub fn arity_error(name: &str, sig: &str, min: usize, max: usize, got: usize, sp
             .help(t!("usage: `{sig}`", "utilisation : `{sig}`"));
     if let Some(def) = def {
         d = d.secondary(def, t!("defined here", "définie ici"));
+    } else if name == "ask" && got == 1 {
+        d.helps.insert(
+            0,
+            t!(
+                "to ask something to the user, write `input(\"Your name? \")`; `ask` asks another program",
+                "pour demander quelque chose à l'utilisateur, écrivez `input(\"Votre nom ? \")` ; `ask` demande à un autre programme"
+            ),
+        );
     }
     d.boxed()
 }
@@ -1986,7 +2009,15 @@ fn async_starter(def: &Rc<FnDef>, body: Sym) -> Rc<FnDef> {
     let args = Expr::new(ExprKind::List(params.iter().map(|&p| ListItem::One(var(p))).collect()), span);
     let name = Expr::new(ExprKind::Text(Rc::from(&*body.name())), span);
     let call = Expr::new(ExprKind::Call(Box::new(var(Sym::new(crate::tasks::SPAWN_NAME))), vec![name, args]), span);
-    let clause =
-        Clause { params: params.iter().map(|&p| Pattern::new(PatKind::Bind(p), span)).collect(), guard: None, body: call, span, ret: None };
+    // A value that the call does not give is not given to the task either.
+    let none = |d: &Expr| Expr::new(ExprKind::Symbol(Sym::new(crate::tasks::NOT_GIVEN)), d.span);
+    let clause = Clause {
+        params: params.iter().map(|&p| Pattern::new(PatKind::Bind(p), span)).collect(),
+        defaults: def.defaults().iter().map(none).collect(),
+        guard: None,
+        body: call,
+        span,
+        ret: None,
+    };
     Rc::new(FnDef { name: def.name, clauses: vec![Rc::new(clause)], arity: def.arity, doc: def.doc.clone(), span, is_async: true })
 }

@@ -10,7 +10,13 @@ fn kein_teiler_ab(n d) = kein_teiler_ab(n d + 1)
 
 fn ist_primzahl(n) = n >= 2 and kein_teiler_ab(n 2)
 
-fn naechste_primzahl(n) = if ist_primzahl(n + 1) then n + 1 else naechste_primzahl(n + 1)
+fn naechste_primzahl(n)
+  while true do
+    n += 1
+    if ist_primzahl(n) then break
+  end
+  n
+end
 
 # --- Tests (nicht verändern) ---
 

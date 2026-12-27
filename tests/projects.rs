@@ -473,6 +473,42 @@ fn mistakes_in_rythme_toml_are_shown_where_they_are() {
     assert!(r.stderr.contains("this entry of `rythme.lock` is not complete") && r.stderr.contains("delete it"), "{}", r.stderr);
 }
 
+/// `rythme = "4.1"`: the oldest Rythme that can run the project.
+#[test]
+fn a_project_says_which_rythme_it_needs() {
+    let t = Temp::new("needed");
+    let run = |lang: &str, wanted: &str, more: &str| {
+        let toml = format!("name = \"app\"\nversion = \"0.1.0\"\nrythme = \"{wanted}\"\n{more}");
+        t.write(&[("app/rythme.toml", &toml), ("app/src/main.ry", "print(1)\n")]);
+        t.rythme(lang, "app", &["run"])
+    };
+    let this = rythme::VERSION;
+    for good in ["4", "4.0", "3.9.9", this] {
+        ok(&run("en", good, ""));
+    }
+    // A newer version may have keys that this one does not know.
+    for more in ["", "speed = \"native\"\n", "[native]\n"] {
+        let r = run("en", "99.1", more);
+        assert_eq!((r.code, r.stdout.as_str()), (1, ""), "{}", r.stderr);
+        for w in [
+            &format!("error[E025]: this project needs Rythme 99.1 or newer, and this is Rythme {this}\n --> rythme.toml:3:1\n"),
+            "`rythme upgrade` says how",
+        ] {
+            assert!(r.stderr.contains(w), "{w}: {}", r.stderr);
+        }
+    }
+    let r = run("fr", "99", "");
+    assert!(r.stderr.contains("ce projet a besoin de Rythme 99 ou plus récent"), "{}", r.stderr);
+    for bad in ["", "new", ">=4.1", "4.1.0.0", "4..1", "v4"] {
+        let r = run("en", bad, "");
+        assert!(
+            r.code == 1 && r.stderr.contains("is not a version of Rythme") && r.stderr.contains("rythme = \"4.1\""),
+            "{bad}: {}",
+            r.stderr
+        );
+    }
+}
+
 #[test]
 fn test_at_the_root_runs_every_file_with_tests() {
     let t = Temp::new("tests");
@@ -489,12 +525,12 @@ fn test_at_the_root_runs_every_file_with_tests() {
     // The runner of `rythme test FOLDER`: each file, then one summary.
     let headers: Vec<&str> = r.stdout.lines().filter_map(|l| l.strip_prefix("Running ")?.split(" of ").nth(1)).collect();
     assert_eq!(headers, ["src/maths.ry", "tests/a_test.ry", "tests/more/b_test.ry"], "{}", r.stdout);
-    assert!(r.stdout.contains("3 file(s), 5 test(s): 4 passed, 1 failed"), "{}", r.stdout);
+    assert!(r.stdout.contains("3 file(s), 3 test(s): 2 passed, 1 failed"), "{}", r.stdout);
     assert!(r.stderr.contains("error[E015]"), "{}", r.stderr);
     // Its options work at the root too.
     let r = t.rythme("en", "p", &["test", "--filter", "inside"]);
     ok(&r);
-    assert!(r.stdout.contains("3 test(s): 3 passed, 0 failed, 2 left out by the filter"), "{}", r.stdout);
+    assert!(r.stdout.contains("1 test(s): 1 passed, 0 failed, 2 left out by the filter"), "{}", r.stdout);
     // `rythme check` checks them all, the program first.
     let r = t.rythme("en", "p", &["check"]);
     ok(&r);

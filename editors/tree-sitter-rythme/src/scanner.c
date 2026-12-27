@@ -15,6 +15,9 @@
 // the `do` of a `for` where the loop waits for it, which is then never the
 // start of a block given to a call (`for x in f(y) do`), as in src/parser.rs.
 //
+// And the words `break` and `continue` where a statement or a result starts,
+// when nothing follows them (`Parser::jump`); elsewhere they are names.
+//
 // And a `-` or a `..` with a space before it that touches what follows
 // (`[1 -2]`, `[a ..b]`): in a sequence it starts a new element, as in
 // src/parser.rs (`Parser::splits`); the grammar decides where.
@@ -24,7 +27,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum TokenType { NEWLINE, STRING_CONTENT, ERROR_SENTINEL, PREDICATE, UNLESS, COMMAND, FOR_DO, SPACED_MINUS, SPACED_DOTS, LOOP_DO_LINE };
+enum TokenType { NEWLINE, STRING_CONTENT, ERROR_SENTINEL, PREDICATE, UNLESS, COMMAND, FOR_DO, SPACED_MINUS, SPACED_DOTS, LOOP_DO_LINE, BREAK, CONTINUE };
 
 void *tree_sitter_rythme_external_scanner_create(void) { return NULL; }
 
@@ -139,6 +142,34 @@ static bool async_fn_follows(TSLexer *lexer) {
   return c == '_' || (c >= 'a' && c <= 'z') || c >= 0x80;
 }
 
+/// Consumes `word` if the text continues with it as a whole word.
+static bool is_word(TSLexer *lexer, const char *word) {
+  for (const char *w = word; *w; w++) {
+    if (lexer->lookahead != *w) {
+      return false;
+    }
+    advance(lexer);
+  }
+  return !is_word_char(lexer->lookahead);
+}
+
+/// After `break` or `continue` (the token end is marked): the end of a line,
+/// of a branch or of a bracket? Then the word is about the loop.
+static bool nothing_follows(TSLexer *lexer) {
+  while (is_space(lexer->lookahead)) {
+    advance(lexer);
+  }
+  int32_t c = lexer->lookahead;
+  if (lexer->eof(lexer) || c == '\n' || c == ';' || c == '#' || c == ')' || c == ']' || c == '}' || c == ',') {
+    return true;
+  }
+  if (c != 'e') {
+    return false;
+  }
+  advance(lexer);
+  return lexer->lookahead == 'l' ? is_word(lexer, "lse") : is_word(lexer, "nd");
+}
+
 /// A name at the lexer's position: `even?` (a name directly followed by `?`,
 /// which is a part of it when `(` follows directly or when it is a built-in
 /// name), the keyword `unless`, or the name of a call without parentheses.
@@ -173,6 +204,19 @@ static bool scan_name(TSLexer *lexer, const bool *valid_symbols) {
       lexer->result_symbol = UNLESS;
     }
     return value;
+  }
+  if ((valid_symbols[BREAK] || valid_symbols[CONTINUE]) && len < sizeof name) {
+    static const char *const JUMPS[] = {"break", "continue"};
+    name[len] = 0;
+    if (word_in(name, JUMPS, 2)) {
+      lexer->mark_end(lexer);
+      if (nothing_follows(lexer)) {
+        lexer->result_symbol = len == 5 ? BREAK : CONTINUE;
+        return true;
+      }
+      // Not a call without parentheses either: `break = 5`, `continue(x)`.
+      return false;
+    }
   }
   if (valid_symbols[COMMAND] && len < sizeof name) {
     name[len] = 0;
@@ -229,17 +273,6 @@ static bool scan_name(TSLexer *lexer, const bool *valid_symbols) {
     }
   }
   return false;
-}
-
-/// Consumes `word` if the text continues with it as a whole word.
-static bool is_word(TSLexer *lexer, const char *word) {
-  for (const char *w = word; *w; w++) {
-    if (lexer->lookahead != *w) {
-      return false;
-    }
-    advance(lexer);
-  }
-  return !is_word_char(lexer->lookahead);
 }
 
 /// Moves past a text, whose `"` was just read: to its closing `"`, past the
@@ -447,7 +480,7 @@ bool tree_sitter_rythme_external_scanner_scan(void *payload, TSLexer *lexer, con
     }
   }
 
-  if (valid_symbols[PREDICATE] || valid_symbols[UNLESS] || valid_symbols[COMMAND]) {
+  if (valid_symbols[PREDICATE] || valid_symbols[UNLESS] || valid_symbols[COMMAND] || valid_symbols[BREAK]) {
     while (is_space(lexer->lookahead)) {
       skip(lexer);
     }

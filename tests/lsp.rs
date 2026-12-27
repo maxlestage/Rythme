@@ -488,6 +488,27 @@ fn signature_help_counts_the_arguments() {
     assert_eq!(lsp.stop(), 0);
 }
 
+/// A parameter and its default value are one parameter, whatever is written there.
+#[test]
+fn signature_help_keeps_the_default_values_whole() {
+    let (mut lsp, _) = Lsp::start("en", INIT);
+    let u = "file:///nowhere/defaults.ry";
+    lsp.open(u, "fn f(a b = 1 c = [1 2] d = \"x y\" e: Int = a * 2) = [a b c d e]\nprint(f(1 2 3 4 5))\n");
+    let mut active = |column: u32| {
+        let sig = lsp.at("textDocument/signatureHelp", u, 1, column);
+        let first = sig.get("signatures").as_array()[0].clone();
+        let label = first.get("label").as_str().unwrap().to_string();
+        let i = sig.get("activeParameter").as_u64().unwrap() as usize;
+        let range = first.get("parameters").as_array()[i].get("label").clone();
+        let at = |k: usize| range.as_array()[k].as_u64().unwrap() as usize;
+        label[at(0)..at(1)].to_string()
+    };
+    for (column, wanted) in [(8, "a"), (10, "b = 1"), (12, "c = [1 2]"), (14, "d = \"x y\""), (16, "e: Int = a * 2")] {
+        assert_eq!(active(column), wanted);
+    }
+    assert_eq!(lsp.stop(), 0);
+}
+
 #[test]
 fn written_types_in_hover_signature_help_hints_and_problems() {
     let (mut lsp, _) = Lsp::start("en", INIT);
@@ -1460,5 +1481,57 @@ fn for_loops_are_understood() {
     let items = lsp.at("textDocument/completion", u, 5, 2);
     let snippet = items.as_array().iter().find(|i| i.get("label").as_str() == Some("for … in … do … end")).expect("the snippet of `for`");
     assert_eq!(snippet.get("insertText").as_str(), Some("for ${1:x} in ${2:list} do\n\t$0\nend"));
+    assert_eq!(lsp.stop(), 0);
+}
+
+/// `break`, a default value and `p.x = 3` in an editor.
+#[test]
+fn breaks_parts_and_default_values() {
+    let (mut lsp, _) = Lsp::start("en", INIT);
+    let u = "file:///nowhere/parts.ry";
+    let text = "## Adds.\nfn add(a by = 1) = a + by\np = {x: [1 2]}\nfor i in [0 1] do\n  if i > 9 then break\n  p.x[i] += add(i)\nend\nprint(p)\nz = add(1 \n";
+    lsp.open(u, text);
+    let h = hover_text(&lsp.at("textDocument/hover", u, 4, 17));
+    assert!(h.contains("**break**") && h.contains("Leaves the nearest loop"), "{h}");
+    let h = hover_text(&lsp.at("textDocument/hover", u, 5, 13));
+    assert!(h.contains("add(a by = 1)"), "{h}");
+    let sig = lsp.at("textDocument/signatureHelp", u, 8, 10);
+    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("add(a by = 1)"));
+    assert_eq!(sig.get("activeParameter").as_u64(), Some(1));
+    // `p.x[i] += ...` is a use of `p`, whose first value is its definition.
+    let d = lsp.at("textDocument/definition", u, 5, 2);
+    assert_eq!(range(&d), (2, 0, 2, 1), "{d}");
+    lsp.change(u, 2, text.trim_end_matches("z = add(1 \n"));
+    let r = lsp.request(
+        "textDocument/rename",
+        &format!(r#"{{"textDocument":{{"uri":{}}},"position":{{"line":2,"character":0}},"newName":"point"}}"#, s(u)),
+    );
+    assert_eq!(r.get_path(&["result", "changes", u]).as_array().len(), 3, "{r}");
+    assert_eq!(lsp.stop(), 0);
+}
+
+/// `run` and its options in an editor.
+#[test]
+fn programs_in_an_editor() {
+    let (mut lsp, _) = Lsp::start("en", INIT);
+    let u = "file:///nowhere/programs.ry";
+    let text = "fn sh(command options = {seconds: 5}) = run(command options)\nfor x in [1 2] do\n  if is_err(sh(\"ls | wc\")) then break\n  print(run(\"ls | wc\" {second: 1}))\nend\n";
+    let diags = lsp.open(u, text);
+    let codes: Vec<&str> = diags.iter().filter_map(|d| d.get("code").as_str()).collect();
+    assert_eq!(codes, ["E023"], "{diags:?}");
+    let diags = lsp.change(u, 2, &text.replace("second:", "seconds:"));
+    let codes: Vec<&str> = diags.iter().filter_map(|d| d.get("code").as_str()).collect();
+    assert_eq!(codes, ["W014"], "{diags:?}");
+    let h = hover_text(&lsp.at("textDocument/hover", u, 0, 41));
+    assert!(h.contains("run(command options)") && !h.contains("rythme run"), "{h}");
+    let h = hover_text(&lsp.at("textDocument/hover", u, 2, 13));
+    assert!(h.contains("sh(command options = {seconds: 5})"), "{h}");
+    let sig = lsp.at("textDocument/signatureHelp", u, 3, 22);
+    assert_eq!(sig.get("signatures").as_array()[0].get("label").as_str(), Some("run(command options)"));
+    assert_eq!(sig.get("activeParameter").as_u64(), Some(1));
+    let l = labels(&lsp.at("textDocument/completion", u, 3, 2));
+    for name in ["run", "ask", "copy_file", "break", "continue", "sh"] {
+        assert!(l.iter().any(|x| x == name), "{name}: {l:?}");
+    }
     assert_eq!(lsp.stop(), 0);
 }

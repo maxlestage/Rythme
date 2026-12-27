@@ -351,7 +351,7 @@ impl Ty {
                 Ty::set(t)
             }
             Value::Variant(var) => Ty::data(var.ctor.type_name, Some(vec![(var.ctor.name, var.fields.iter().map(inner).collect())])),
-            Value::Func(c) => Ty::func(Some((c.def.arity, c.def.arity)), Ty::Any, None),
+            Value::Func(c) => Ty::func(Some((c.def.min_arity(), c.def.arity)), Ty::Any, None),
             Value::Builtin(b) => Ty::func(Some((b.min, b.max)), Ty::Any, Some(Rc::from(b.sig))),
             Value::Ctor(c) => {
                 let n = c.fields.len();
@@ -389,7 +389,7 @@ impl Ty {
             }
             (Ty::Func(f), Value::Func(_) | Value::Builtin(_) | Value::Ctor(_)) => {
                 let n = match v {
-                    Value::Func(c) => (c.def.arity, c.def.arity),
+                    Value::Func(c) => (c.def.min_arity(), c.def.arity),
                     Value::Builtin(b) => (b.min, b.max),
                     Value::Ctor(c) => (c.fields.len(), c.fields.len()),
                     _ => return false,
@@ -1160,6 +1160,34 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
                 need(a, 0, Expected::Text)?;
                 Ty::result(Ty::list(Ty::Text), Ty::Text)
             }
+            "copy_file" | "move_file" => {
+                need(a, 0, Expected::Text)?;
+                need(a, 1, Expected::Text)?;
+                Ty::result(Ty::Unit, Ty::Text)
+            }
+            "find_files" => {
+                need(a, 0, Expected::Text)?;
+                need(a, 1, Expected::Text)?;
+                Ty::result(Ty::list(Ty::Text), Ty::Text)
+            }
+            "read_bytes" => {
+                need(a, 0, Expected::Text)?;
+                Ty::result(Ty::list(Ty::Int), Ty::Text)
+            }
+            "write_bytes" => {
+                need(a, 0, Expected::Text)?;
+                need(a, 1, Expected::List)?;
+                Ty::result(Ty::Unit, Ty::Text)
+            }
+            "current_folder" | "temp_folder" => Ty::result(Ty::Text, Ty::Text),
+            "run" => {
+                need(a, 1, Expected::Record)?;
+                Ty::result(Ty::Text, Ty::Text)
+            }
+            "ask" => {
+                need(a, 2, Expected::Record)?;
+                Ty::result(Ty::Any, Ty::Text)
+            }
             "create_folder" | "delete_file" => {
                 need(a, 0, Expected::Text)?;
                 Ty::result(Ty::Unit, Ty::Text)
@@ -1393,6 +1421,12 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
                 need(a, 0, Expected::Text)?;
                 need(a, 1, Expected::Text)?;
                 need(a, 2, Expected::RecordOrDict)?;
+                Ty::result(Ty::Text, Ty::Text)
+            }
+            "http_request" => {
+                need(a, 0, Expected::Text)?;
+                need(a, 1, Expected::Text)?;
+                need(a, 2, Expected::Record)?;
                 Ty::result(Ty::Text, Ty::Text)
             }
             "train_test_split" => {

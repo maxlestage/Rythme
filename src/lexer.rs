@@ -109,10 +109,14 @@ pub const KEYWORDS: &[&str] = &[
     "fn", "if", "then", "else", "match", "for", "while", "return", "end", "do", "type", "test", "use", "and", "or", "not", "true", "false",
 ];
 
+/// What leaves a loop, or goes on with it: words like any other elsewhere,
+/// and in a program that gives them another meaning (see `parser::jump_names`).
+pub const LOOP_WORDS: &[&str] = &["break", "continue"];
+
 /// Keywords of other languages. Using them gives a message explaining the Rythme way.
 pub const RESERVED: &[&str] = &[
-    "break", "continue", "let", "var", "const", "def", "function", "class", "elif", "elsif", "import", "try", "catch", "except", "raise",
-    "throw", "null", "nil", "lambda", "switch",
+    "let", "var", "const", "def", "function", "class", "elif", "elsif", "import", "try", "catch", "except", "raise", "throw", "null",
+    "nil", "lambda", "switch",
 ];
 
 pub fn keyword(s: &str) -> Option<Tok> {

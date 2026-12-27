@@ -33,10 +33,20 @@ const EFFECTS: &[&str] = &[
     "list_folder",
     "create_folder",
     "delete_file",
+    "copy_file",
+    "move_file",
+    "find_files",
+    "read_bytes",
+    "write_bytes",
+    "current_folder",
+    "temp_folder",
+    "run",
+    "ask",
     "now",
     "today",
     "http_get",
     "http_post",
+    "http_request",
     "print_error",
     "sleep",
     "serve",
@@ -459,8 +469,6 @@ fn wrong_values_get_a_hint() {
     assert!(r.stderr.contains("chars(text)"), "{}", r.stderr);
     let r = fails("filter({a: 1} fn(x) = true)", "E005");
     assert!(r.stderr.contains("entries(record)"), "{}", r.stderr);
-    let r = fails("xs = [1]\nxs[0] = 2", "E001");
-    assert!(r.stderr.contains("set_at"), "{}", r.stderr);
     let r = common::rythme_lang("fr", &["-e", "char_code(\"ab\")"]);
     assert!(r.stderr.contains("a besoin d'un seul caractère"), "{}", r.stderr);
 }
@@ -762,4 +770,44 @@ fn functions_removed_in_two_point_zero_say_what_to_write() {
     common::rythme(&["fix", file.to_str().unwrap()]);
     assert!(std::fs::read_to_string(&file).unwrap().contains("sort_desc([1 2])"));
     std::fs::remove_dir_all(&dir).ok();
+}
+
+/// The documents that say how many built-in functions there are say it right.
+#[test]
+fn the_number_of_functions_is_right_everywhere() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let words = [
+        "built-in functions",
+        "fonctions intégrées",
+        "funciones integradas",
+        "eingebaute",
+        "funções",
+        "funzioni",
+        "个内置",
+        "個の組み込み",
+    ];
+    let mut found = 0;
+    for folder in ["", "docs", "src", "editors/vscode"] {
+        for e in std::fs::read_dir(root.join(folder)).unwrap().flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            // (The changelog says how many there were.)
+            if !name.ends_with(".md") && !name.ends_with(".rs") && !name.ends_with(".txt") || name == "CHANGELOG.md" {
+                continue;
+            }
+            let text = std::fs::read_to_string(e.path()).unwrap();
+            for (at, word) in words.iter().flat_map(|w| text.match_indices(w)) {
+                let before = text[..at].trim_end();
+                let digits = before.len() - before.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+                if digits > 0 && digits <= 4 {
+                    let n = &before[before.len() - digits..];
+                    // (Small numbers count something else.)
+                    if n.len() >= 3 {
+                        found += 1;
+                        assert_eq!(n, rythme::builtins::BUILTINS.len().to_string(), "{name}: {n} {word}");
+                    }
+                }
+            }
+        }
+    }
+    assert!(found >= 3, "{found}");
 }

@@ -259,6 +259,19 @@ pub const EXAMPLES: &[Example] = &[
         ]
     ),
     example!(
+        "tidy",
+        [
+            "ranger les fichiers d'un dossier : temp_folder, list_folder, move_file, find_files, une valeur par défaut",
+            "tidying the files of a folder: temp_folder, list_folder, move_file, find_files, a default value",
+            "ordenar los archivos de una carpeta: temp_folder, list_folder, move_file, find_files, un valor por defecto",
+            "die Dateien eines Ordners aufräumen: temp_folder, list_folder, move_file, find_files, ein Standardwert",
+            "arrumar os arquivos de uma pasta: temp_folder, list_folder, move_file, find_files, um valor padrão",
+            "整理文件夹中的文件：temp_folder、list_folder、move_file、find_files、一个默认值",
+            "riordinare i file di una cartella: temp_folder, list_folder, move_file, find_files, un valore predefinito",
+            "フォルダーのファイルを整理する：temp_folder、list_folder、move_file、find_files、デフォルト値",
+        ]
+    ),
+    example!(
         "tree",
         [
             "un type récursif : arbre binaire de recherche",
@@ -429,6 +442,19 @@ pub const EXAMPLES: &[Example] = &[
             "遗传算法让一句话进化：选择、交叉、变异",
             "un algoritmo genetico fa evolvere una frase: selezione, incrocio, mutazione",
             "遺伝的アルゴリズムが文を進化させる：選択、交叉、突然変異",
+        ]
+    ),
+    example!(
+        "fourmi",
+        [
+            "la fourmi de Langton, une simulation : changer une partie d'une valeur, break, des valeurs par défaut",
+            "Langton's ant, a simulation in French: changing a part of a value, break, default values",
+            "la hormiga de Langton, una simulación en francés: cambiar una parte de un valor, break, valores por defecto",
+            "Langtons Ameise, eine Simulation auf Französisch: einen Teil eines Werts ändern, break, Standardwerte",
+            "a formiga de Langton, uma simulação em francês: mudar uma parte de um valor, break, valores padrão",
+            "兰顿蚂蚁，一个用法语写的模拟：修改值的一部分、break、默认值",
+            "la formica di Langton, una simulazione in francese: cambiare una parte di un valore, break, valori predefiniti",
+            "ラングトンのアリ、フランス語で書いたシミュレーション：値の一部の変更、break、デフォルト値",
         ]
     ),
     example!(

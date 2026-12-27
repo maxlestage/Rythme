@@ -96,7 +96,7 @@ fn the_stepper_gives_the_results_of_the_interpreter_on_every_example() {
                 assert_eq!(outcome(&path, Some(max)), real, "{}, {max} steps", path.display());
             }
             let expected = path.with_extension("out");
-            if expected.is_file() {
+            if expected.is_file() && common::can_run(&path) {
                 assert_eq!(real, std::fs::read_to_string(expected).unwrap().replace("\r\n", "\n"), "{}", path.display());
             }
         }
@@ -548,4 +548,16 @@ fn code_is_written_as_in_the_file() {
         let out = steps_of("written", code, &[]);
         assert_eq!(out.split("\n  →").next(), Some(code), "{out}");
     }
+}
+
+#[test]
+fn breaks_parts_and_default_values() {
+    let code = "p = {a: [1 2]}\np.a[0] += 5\nfor x in [1 2 3] do\n  if x == 1 then continue\n  if x == 3 then break\n  p.a[1] = x\nend\nfn f(x n = x + 1)\n  y = x * n\n  y + 1\nend\nprint(f(2))\n";
+    let out = steps_of("jumps", code, &[]);
+    assert!(out.contains("p.a[0] += 5\n  → p.a[0] += 5\n  → p = {a: [6 2]}\n\n"), "{out}");
+    assert!(
+        out.contains("  • x = 1\n    continue\n  • x = 2\n    → p.a[1] = 2\n    → p = {a: [6 2]}\n  • x = 3\n    break\n  → ()\n"),
+        "{out}"
+    );
+    assert!(out.ends_with("print(f(2))\n  → print(7)\n7\n  → ()\n"), "{out}");
 }

@@ -4,6 +4,11 @@
 petit langage de programmation, avec de l'aide partout.**
 Les programmes sont des fichiers qui finissent par `.ry`. L'interpréteur est écrit en Rust.
 
+Rythme sert pour les scripts, les fichiers, les données et les outils, pas
+seulement pour le web. Il travaille avec vos programmes en Python, Go, Rust ou
+Shell : il les lance, leur donne des valeurs et lit leurs réponses
+(`rythme help other_languages`).
+
 *[English version →](README.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
 
 ## Commencer en 1 minute
@@ -56,8 +61,9 @@ fn carre(x) = x * x
 - **Plus simple que Python.** 18 mots-clés (Python en a 35). Pas de classes,
   pas de `null`, pas d'exceptions : moins de concepts à apprendre, moins de
   bugs à traquer. Et ce qu'attend un débutant fonctionne :
-  `total = total + 1` ou `total += 1` change un nom, `for` et `while`
-  répètent, `return` quitte une fonction.
+  `total = total + 1` ou `total += 1` change un nom, `xs[0] = 9` une partie
+  de sa valeur, `for` et `while` répètent, `break` quitte une boucle,
+  `return` une fonction.
 - **Une seule façon d'écrire chaque chose.** Un appel a toujours des
   parenthèses (`print("salut")`), une fonction sans nom s'écrit toujours
   `fn(x) = x * 2`, une valeur passe d'étape en étape par un enchaînement
@@ -74,9 +80,14 @@ fn carre(x) = x * x
   (`read("notes.txt")`, `read("https://example.com")`), `write_file`
   l'écrit, et `rythme help rebol` montre ce qui est pareil et ce qui change.
   Et plus besoin de virgules : `[1 2 3]`, `f(a b)`, `{nom: "Ada" age: 36}`.
-- **Des valeurs sûres.** Une liste ou un enregistrement n'est jamais modifié
-  sur place, et une fonction ne peut pas changer les noms définis hors
-  d'elle : ce que vous avez donné à une fonction est toujours ce que vous
+- **Travaille avec vos autres programmes.** `run("git log -3")` lance un
+  programme et donne ce qu'il a écrit ; `ask("moyenne.py" [1 2 3])` envoie une
+  valeur à un programme en Python, Go, Rust, Shell ou JavaScript, et lit sa
+  réponse. Fichiers, CSV, JSON, dates, expressions régulières et web : rien de
+  plus à installer.
+- **Des valeurs sûres.** `xs[0] = 9` donne une nouvelle valeur au nom `xs`,
+  jamais à un autre nom, et une fonction ne peut pas changer les noms définis
+  hors d'elle : ce que vous avez donné à une fonction est toujours ce que vous
   aviez. Les fonctions sont des valeurs, chaque `if` et chaque `match` est
   une expression, et la récursion en position terminale n'épuise jamais la
   pile.
@@ -89,8 +100,8 @@ fn carre(x) = x * x
 - **De l'aide partout, tout le temps.**
   - Chaque erreur dit *où* elle est, *pourquoi*, et *comment la corriger*,
     comme Rust, et propose le bon nom en cas de faute de frappe.
-  - Vous venez d'un autre langage ? `break`, `null`, `x++`, `&&`, `def`,
-    `class`, `xs[0] = 5`... chacun reçoit une explication de la façon de
+  - Vous venez d'un autre langage ? `null`, `x++`, `&&`, `def`, `class`,
+    `elif`... chacun reçoit une explication de la façon de
     faire en Rythme, et `rythme help python` (ou `ruby`, `javascript`) montre
     les deux côte à côte.
   - Le programme est vérifié **avant** d'être exécuté : tous les noms
@@ -124,14 +135,13 @@ erreur[E003]: nom inconnu `agge`
 ```
 
 ```
-erreur[E001]: `break` n'est pas utilisé en Rythme
- --> boucle.ry:3:18
+erreur[E001]: `null` n'est pas utilisé en Rythme
+ --> chercher.ry:3:3
   |
-3 |   if x > 10 then break
-  |                  ^^^^^ vient d'un autre langage
+3 |   null
+  |   ^^^^ vient d'un autre langage
   |
-  = aide: Rythme n'a pas de `break` : dites dans la condition quand la boucle continue (`while not trouve and i < n do`),
-      ou mettez la boucle dans une fonction et quittez-la avec `return`
+  = aide: Rythme n'a pas de null : utilisez `None` pour « pas de valeur » et `Some(x)` pour une valeur
   = en savoir plus : `rythme explain E001`
 ```
 
@@ -155,8 +165,8 @@ langues), écrit en Rust avec Paquets.
 ## Installer
 
 Rythme a ses propres installeurs : rien d'autre à installer, ni Rust ni
-cargo. Ils téléchargent le programme prêt à l'emploi, hébergé sur
-Cloudflare R2, puis vérifient sa somme SHA-256.
+cargo. Ils téléchargent le programme prêt à l'emploi, puis
+vérifient sa somme SHA-256.
 
 **Linux et macOS** (x86_64 et arm64) : le script télécharge le programme de
 la dernière version, vérifie sa somme SHA-256 et le place dans
@@ -216,6 +226,7 @@ cargo install --path .       # ou l'installer dans le PATH
 |-----------------------------|-----------------------------------------------------|
 | `rythme`                    | mode interactif : tapez du code, voyez le résultat  |
 | `rythme bonjour.ry`         | lancer un programme (`rythme run bonjour.ry` marche aussi ; `rythme run --seed 42 bonjour.ry` : les mêmes tirages de `random` à chaque fois) |
+| `rythme run --watch bonjour.ry` | le relancer à chaque fois que vous enregistrez un de ses fichiers |
 | `rythme check bonjour.ry`   | trouver les problèmes sans lancer le programme      |
 | `rythme fix bonjour.ry`     | appliquer les corrections sûres de ces problèmes (`--dry-run` : montrer seulement le diff) |
 | `rythme test bonjour.ry`    | lancer les tests écrits dans le fichier (aussi un dossier : `rythme test .`, avec `--filter NOM`, `--watch`) |
@@ -256,11 +267,15 @@ for n in [1 2 3] do total += n            # sur une ligne : pas de `end`
 while total < 100 do
   total *= 2
 end
+for n in [4 8 -1 5] do
+  if n < 0 then break                     # quitte la boucle (`continue` : tour suivant)
+  print(n)
+end
 
 # Fonctions
 fn double(x) = x * 2
-fn saluer(nom)
-  message = "Bonjour, {nom} !"
+fn saluer(nom salut = "Bonjour")          # `salut` peut être omis
+  message = "{salut}, {nom} !"
   print(message)                          # la dernière ligne est le résultat
 end
 
@@ -287,6 +302,7 @@ ada = {nom: "Ada" naissance: 1815}
 autre = {..ada naissance: 1816}          # un nouvel enregistrement ; ada ne change pas
 ages = dict([["Ada" 36] ["Alan" 41]])  # un dictionnaire : des clés de toute sorte
 vus = set([1 2 2])                      # un ensemble : set(1 2)
+ada.naissance = 1816                     # une partie d'une valeur : aussi xs[0] = 9
 
 # Vos propres types, et match
 type Forme = Cercle(rayon) | Rect(largeur hauteur)
@@ -303,6 +319,12 @@ fn moyenne(a b)
   x = parse_float(a)?                     # s'arrête ici et renvoie le Err
   y = parse_float(b)?
   Ok((x + y) / 2)
+end
+
+# D'autres programmes, dans tout langage : un Result
+match run("git --version")
+  Ok(texte) -> print(texte)
+  Err(message) -> print("pas de git ici : {message}")
 end
 
 # Les tests vivent à côté du code : rythme test fichier.ry
@@ -342,6 +364,9 @@ Pour aller plus loin : le [manuel de référence](docs/reference.fr.md),
 | [`logs.ry`](examples/logs.ry) | lire un journal avec des regex : `named_captures`, `matches`, `find_all`, `replace_all`, `format_number` |
 | [`grades.ry`](examples/grades.ry) | les notes d'un tableur : `csv_records` avec `;`, `csv_format`, un tirage répétable avec `random_seed` |
 | [`report.ry`](examples/report.ry) | un tableau écrit avec des spécifications de `format` et `center`, `tally`, `most_common`, `sort_by_desc`, un motif de date, `word_wrap` |
+| [`tidy.ry`](examples/tidy.ry) | ranger les fichiers d'un dossier : `temp_folder`, `list_folder`, `move_file`, une valeur par défaut |
+| [`python/`](examples/python) | travailler avec un programme en Python : `ask` lui envoie une valeur et lit sa réponse |
+| [`fourmi.ry`](examples/fourmi.ry) | la fourmi de Langton : `break`, une partie d'une valeur qui change, des valeurs par défaut |
 | [`tree.ry`](examples/tree.ry) | un type récursif : arbre binaire de recherche |
 | [`primes.ry`](examples/primes.ry) | un crible récursif, `all`, `and` |
 | [`testing.ry`](examples/testing.ry) | les blocs `test` |
@@ -359,6 +384,8 @@ Pour aller plus loin : le [manuel de référence](docs/reference.fr.md),
 | [`genetic.ry`](examples/genetic.ry) | un algorithme génétique fait évoluer une phrase : sélection, croisement, mutation |
 | [`snake.ry`](examples/snake.ry) | un jeu dans le terminal : `read_key_timeout`, `draw_screen`, `style`, un nouvel état à chaque pas |
 | [`server.ry`](examples/server.ry) | un tout petit serveur web : `serve`, une fonction testée sans aucun serveur, du JSON |
+| [`window/pong.ry`](examples/window/pong.ry) | un jeu dans une fenêtre : `play`, un état, `step` pour chaque image et chaque touche, des formes à dessiner |
+| [`window/todo.ry`](examples/window/todo.ry) | une application de bureau : `app`, un champ de texte, des cases à cocher et des boutons dont les messages vont à `step` |
 
 ## Éditeurs
 
@@ -420,7 +447,7 @@ Détails dans [`site/README.md`](site/README.md#deploy).
 
 ## État
 
-Rythme 4.0 est un langage complet et testé : l'interpréteur, le vérificateur,
+Rythme 4.1 est un langage complet et testé : l'interpréteur, le vérificateur,
 le formateur, le serveur de langage, les éditeurs, le bac à sable, le manuel
 et des messages en huit langues. Son contenu est décrit dans
 [`CHANGELOG.md`](CHANGELOG.md) ; des idées pour la suite sont à la fin de
@@ -488,7 +515,10 @@ qu'attend un débutant : un nom peut recevoir une nouvelle valeur
 `while` et `return` existent, et une boucle sur une ligne se passe de `end`.
 Quelques programmes de la 3.x changent de sens (un bloc qui reprenait un nom
 du code autour de lui le change maintenant) : [`CHANGELOG.md`](CHANGELOG.md)
-en donne la liste. À partir de la 4.0, pour toutes les versions 4.x (4.0,
+en donne la liste. Rythme 4.1 ne fait qu'ajouter : `break` et `continue`, des
+valeurs par défaut pour les paramètres, `xs[0] = 9`, `run` et `ask` pour
+travailler avec d'autres programmes, plus de fonctions pour les fichiers.
+À partir de la 4.0, pour toutes les versions 4.x (4.0,
 4.1, 4.2...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même

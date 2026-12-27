@@ -43,7 +43,7 @@ impl ExprKind {
             exprs.map(|e| e.depth).max().unwrap_or(0)
         }
         fn clauses(def: &FnDef) -> u32 {
-            deepest(def.clauses.iter().flat_map(|c| std::iter::once(&c.body).chain(c.guard.as_ref())))
+            deepest(def.clauses.iter().flat_map(|c| std::iter::once(&c.body).chain(c.guard.as_ref()).chain(&c.defaults)))
         }
         match self {
             ExprKind::Unit
@@ -54,7 +54,9 @@ impl ExprKind {
             | ExprKind::Text(_)
             | ExprKind::Var(_)
             | ExprKind::Symbol(_)
-            | ExprKind::Ctor(_) => 0,
+            | ExprKind::Ctor(_)
+            | ExprKind::Break
+            | ExprKind::Continue => 0,
             ExprKind::Template(parts) => deepest(parts.iter().filter_map(|p| match p {
                 TemplatePart::Expr(e) => Some(e),
                 TemplatePart::Lit(_) => None,
@@ -74,6 +76,7 @@ impl ExprKind {
             ExprKind::Match(subject, arms) => {
                 subject.depth.max(deepest(arms.iter().flat_map(|a| std::iter::once(&a.body).chain(a.guard.as_ref()))))
             }
+            ExprKind::Change(c) => c.inner().map(|e| e.depth).max().unwrap_or(0),
             ExprKind::Block(stmts) => stmts
                 .iter()
                 .map(|s| match s {
@@ -124,10 +127,66 @@ pub enum ExprKind {
     /// `return value`: the running function gives `value` now (`return`
     /// alone gives `()`, written as a `Unit` with an empty span).
     Return(Box<Expr>),
+    /// `break`, in the body of a loop: the loop around it ends.
+    Break,
+    /// `continue`: the loop around it goes on with its next turn.
+    Continue,
     Block(Vec<Stmt>),
+    /// What `p.x = 3` or `grid[y][x] += 1` gives to the name `p` or `grid`:
+    /// the value of a `Stmt::Let` that gives it to this name.
+    Change(Box<Change>),
     /// `expr?`
     Try(Box<Expr>),
     Range(Box<Expr>, Box<Expr>),
+}
+
+/// The value of a name with another value for one of its parts: `{..p x: 3}`
+/// for `p.x = 3`, `set_at(xs 0 9)` for `xs[0] = 9`.
+#[derive(Debug)]
+pub struct Change {
+    /// The name, a `Var`: its value before.
+    pub from: Expr,
+    /// The way to the part, at least one step: `[y]`, then `[x]`.
+    pub path: Vec<Step>,
+    /// The operator of `+=`, and its place.
+    pub op: Option<(BinOp, Span)>,
+    pub value: Expr,
+}
+
+#[derive(Debug)]
+pub enum Step {
+    /// `.x`, and the place of `x`.
+    Field(Rc<str>, Span),
+    /// `[i]`, and the place of what it is a part of, with it: `grid[y][x]`.
+    Index(Expr, Span),
+}
+
+impl Change {
+    /// The expressions inside it, in the order they are computed.
+    pub fn inner(&self) -> impl Iterator<Item = &Expr> {
+        let indices = self.path.iter().filter_map(|s| match s {
+            Step::Index(i, _) => Some(i),
+            Step::Field(..) => None,
+        });
+        std::iter::once(&self.from).chain(indices).chain([&self.value])
+    }
+
+    /// The same, to change them.
+    pub fn inner_mut(&mut self) -> impl Iterator<Item = &mut Expr> {
+        let indices = self.path.iter_mut().filter_map(|s| match s {
+            Step::Index(i, _) => Some(i),
+            Step::Field(..) => None,
+        });
+        std::iter::once(&mut self.from).chain(indices).chain([&mut self.value])
+    }
+
+    /// The place of the part: `grid[y][x]`.
+    pub fn target(&self) -> Span {
+        match self.path.last() {
+            Some(Step::Field(_, at) | Step::Index(_, at)) => self.from.span.to(*at),
+            None => self.from.span,
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -167,6 +226,7 @@ pub struct FnDef {
     pub name: Option<Sym>,
     /// One per definition (`fn fib(0) = 0`, `fn fib(n) = ...`), tried in order.
     pub clauses: Vec<Rc<Clause>>,
+    /// The number of its parameters, those with a default value too.
     pub arity: usize,
     pub doc: Option<Rc<str>>,
     pub span: Span,
@@ -176,6 +236,45 @@ pub struct FnDef {
 }
 
 impl FnDef {
+    /// How many arguments a call must give: the others have a default value.
+    pub fn min_arity(&self) -> usize {
+        self.arity - self.defaults().len()
+    }
+
+    /// The fewest and the most arguments a call gives.
+    pub fn arities(&self) -> (usize, usize) {
+        (self.min_arity(), self.arity)
+    }
+
+    /// Can it be called with `n` arguments?
+    pub fn takes(&self, n: usize) -> bool {
+        (self.min_arity()..=self.arity).contains(&n)
+    }
+
+    /// The default values of the last parameters. (A function with several
+    /// definitions has none.)
+    pub fn defaults(&self) -> &[Expr] {
+        match self.clauses.as_slice() {
+            [c] => &c.defaults,
+            _ => &[],
+        }
+    }
+
+    /// The default value of parameter `i`, if it has one.
+    pub fn default_of(&self, i: usize) -> Option<&Expr> {
+        self.defaults().get(i.checked_sub(self.min_arity())?)
+    }
+
+    /// The default value of parameter `i`, as written in the code (`...` for
+    /// a long one).
+    pub fn default_text(&self, i: usize) -> Option<String> {
+        let d = self.default_of(i)?;
+        let file = crate::source::get(d.span.file);
+        let text = file.as_ref().and_then(|f| f.text.get(d.span.start as usize..d.span.end as usize));
+        let short = text.filter(|t| !t.is_empty() && t.chars().count() <= 40 && !t.contains('\n'));
+        Some(short.unwrap_or("...").to_string())
+    }
+
     /// The type written for parameter `i`, in the first definition that has one.
     pub fn param_type(&self, i: usize) -> Option<&Rc<TypeExpr>> {
         self.clauses.iter().find_map(|c| c.params.get(i).and_then(|p| p.ty.as_ref()))
@@ -187,10 +286,20 @@ impl FnDef {
     }
 
     /// `name(a b)`, built from the parameters of the first clause; with
-    /// the types written in the code, if any: `area(w: Int, h: Int) -> Int`.
+    /// the types and the default values written in the code, if any:
+    /// `area(w: Int, h: Int) -> Int`, `greet(name greeting = "Hello")`.
     pub fn signature(&self) -> String {
         let name = self.name.map(|n| n.name().to_string()).unwrap_or_else(|| "fn".to_string());
-        let params: Vec<String> = self.clauses[0]
+        let params = self.shown_params().join(" ");
+        match self.ret_type() {
+            Some(r) => format!("{name}({params}) -> {r}"),
+            None => format!("{name}({params})"),
+        }
+    }
+
+    /// Each parameter as `signature` shows it: `n: Int = 2`.
+    pub fn shown_params(&self) -> Vec<String> {
+        self.clauses[0]
             .params
             .iter()
             .enumerate()
@@ -207,21 +316,24 @@ impl FnDef {
                         })
                         .unwrap_or_else(|| format!("arg{}", i + 1)),
                 };
-                match self.param_type(i) {
+                let shown = match self.param_type(i) {
                     Some(t) => format!("{shown}: {t}"),
+                    None => shown,
+                };
+                match self.default_text(i) {
+                    Some(value) => format!("{shown} = {value}"),
                     None => shown,
                 }
             })
-            .collect();
-        match self.ret_type() {
-            Some(r) => format!("{name}({}) -> {r}", params.join(" ")),
-            None => format!("{name}({})", params.join(" ")),
-        }
+            .collect()
     }
 }
 
 pub struct Clause {
     pub params: Vec<Pattern>,
+    /// The default values of the last parameters (`fn f(a b = 1 c = 2)`:
+    /// two), computed by each call that does not give them.
+    pub defaults: Vec<Expr>,
     pub guard: Option<Expr>,
     pub body: Expr,
     /// From `fn` to the `=` (or the end of the line): the name, the
@@ -231,14 +343,17 @@ pub struct Clause {
     pub ret: Option<Rc<TypeExpr>>,
 }
 
-/// Like a derived `Debug`, with the type of the result only when it is
-/// written: the trees of programs without written types stay the same.
+/// Like a derived `Debug`, with the type of the result and the default values
+/// only when they are written: the trees of other programs stay the same.
 impl std::fmt::Debug for Clause {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut d = f.debug_struct("Clause");
         d.field("params", &self.params).field("guard", &self.guard).field("body", &self.body).field("span", &self.span);
         if let Some(ret) = &self.ret {
             d.field("ret", ret);
+        }
+        if !self.defaults.is_empty() {
+            d.field("defaults", &self.defaults);
         }
         d.finish()
     }

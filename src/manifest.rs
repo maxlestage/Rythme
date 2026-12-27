@@ -439,7 +439,8 @@ impl Manifest {
 }
 
 /// The top-level keys of `rythme.toml`.
-const KEYS: &[&str] = &["name", "version", "entry", "description", "license", "repository", "keywords", "authors", "index", "registry"];
+const KEYS: &[&str] =
+    &["name", "version", "entry", "rythme", "description", "license", "repository", "keywords", "authors", "index", "registry"];
 
 /// Can this name be used in `use name/file`? A Rythme name in lower case.
 pub fn is_package_name(name: &str) -> bool {
@@ -492,6 +493,39 @@ pub(crate) fn unknown_key(key: &str, span: Span, known: &[&str]) -> Box<Diagnost
     d.note(t!("the keys here are {}", "les clés ici sont {}", list.join(", "))).boxed()
 }
 
+/// `rythme = "4.1"`: the oldest Rythme that can run the project.
+fn check_rythme(e: &Entry) -> Result<(), Box<Diagnostic>> {
+    fn numbers(v: &str) -> Option<Vec<u64>> {
+        v.split('.').map(|n| if n.chars().all(|c| c.is_ascii_digit()) { n.parse().ok() } else { None }).collect()
+    }
+    let wanted = text_of(e, &t!("a text", "un texte"))?.trim();
+    let Some(needed) = numbers(wanted).filter(|n| n.len() <= 3) else {
+        let d = toml_error(t!("`{wanted}` is not a version of Rythme", "`{wanted}` n'est pas une version de Rythme"), e.span);
+        return Err(d
+            .help(t!(
+                "`rythme` is the oldest version that can run the project: `rythme = \"4.1\"`",
+                "`rythme` est la plus ancienne version qui peut lancer le projet : `rythme = \"4.1\"`"
+            ))
+            .boxed());
+    };
+    let version = crate::VERSION;
+    let mut this = numbers(version.split(['-', '+']).next().unwrap_or_default()).unwrap_or_default();
+    this.truncate(needed.len());
+    if this >= needed {
+        return Ok(());
+    }
+    let d = toml_error(
+        t!(
+            "this project needs Rythme {wanted} or newer, and this is Rythme {version}",
+            "ce projet a besoin de Rythme {wanted} ou plus récent, et ceci est Rythme {version}"
+        ),
+        e.span,
+    );
+    Err(d
+        .help(t!("`rythme upgrade` says how to install the latest version", "`rythme upgrade` dit comment installer la dernière version"))
+        .boxed())
+}
+
 /// Reads the `rythme.toml` of the folder `dir`.
 pub fn load(dir: &Path) -> Result<Manifest, Box<Diagnostic>> {
     let path = dir.join(MANIFEST);
@@ -502,8 +536,13 @@ pub fn load(dir: &Path) -> Result<Manifest, Box<Diagnostic>> {
     let mut entry = None;
     let (mut description, mut license, mut repository, mut index, mut registry) = (None, None, None, None, None);
     let (mut keywords, mut authors) = (Vec::new(), Vec::new());
+    // First: a newer Rythme may have other keys.
+    if let Some(e) = doc.top.iter().find(|e| e.key == "rythme") {
+        check_rythme(e)?;
+    }
     for e in &doc.top {
         match e.key.as_str() {
+            "rythme" => {}
             "description" | "license" => {
                 let text = text_of(e, &t!("a text", "un texte"))?.trim().to_string();
                 let slot = if e.key == "license" { &mut license } else { &mut description };

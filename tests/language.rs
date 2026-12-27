@@ -191,13 +191,6 @@ fn names_change() {
     ok("fs = []\nfor i in 1..3 do fs = push(fs fn() = i * 10)\nprint(map(fs fn(f) = f()))", "[10 20 30]");
     // A value itself never changes: another name for it keeps it.
     ok("xs = [1 2]\nys = xs\nxs = push(xs 3)\nprint(xs ys)", "[1 2 3] [1 2]");
-    // Tests are like functions: they have their own names.
-    let r = fails("p = {a: 1}\np.a = 2", "E001");
-    assert!(r.stderr.contains("p = {..p a: 2}"), "{}", r.stderr);
-    let r = fails("xs = [1 2]\nxs[0] = 5", "E001");
-    assert!(r.stderr.contains("xs = set_at(xs 0 5)"), "{}", r.stderr);
-    let r = fails("xs = [1 2]\nxs[0] += 5", "E001");
-    assert!(r.stderr.contains("`+=` changes a name"), "{}", r.stderr);
 }
 
 #[test]
@@ -274,12 +267,6 @@ fn a_name_without_a_value_needs_a_first_one() {
     assert!(r.stderr.contains("defined later, here"), "{}", r.stderr);
     let r = fails("x = 1\nbest = 0\nr = if x > best then best = x else best = 0\nprint(r)", "E019");
     assert!(r.stderr.contains("a branch of this `if` gives a value to a name"), "{}", r.stderr);
-    let r = fails("grid = [[1 2] [3 4]]\ngrid[0][1] = 9", "E001");
-    assert!(r.stderr.contains("grid = set_at(grid 0 set_at(grid[0] 1 9))"), "{}", r.stderr);
-    ok("grid = [[1 2] [3 4]]\ngrid = set_at(grid 0 set_at(grid[0] 1 9))\nprint(grid)", "[[1 9] [3 4]]");
-    let r = fails("p = {home: {city: \"Rome\"}}\np.home.city = \"Paris\"", "E001");
-    assert!(r.stderr.contains("p = {..p home: {..p.home city: \"Paris\"}}"), "{}", r.stderr);
-    ok("p = {home: {city: \"Rome\"}}\np = {..p home: {..p.home city: \"Paris\"}}\nprint(p.home.city)", "Paris");
 }
 
 #[test]
@@ -452,10 +439,6 @@ fn for_loops_explain_their_errors() {
     assert!(r.stderr.contains("`for` is a word of the language, not a name"), "{}", r.stderr);
     let r = fails("for 3 in [1] do print(1) end", "E001");
     assert!(r.stderr.contains("a name after `for`"), "{}", r.stderr);
-    let r = fails("for x in [1] do break end", "E001");
-    assert!(r.stderr.contains("leave it with `return`"), "{}", r.stderr);
-    let r = fails("for x in [1] do\n  continue\nend", "E001");
-    assert!(r.stderr.contains("put the rest of the loop in an `if`"), "{}", r.stderr);
 }
 
 #[test]
@@ -505,7 +488,230 @@ fn a_name_that_its_line_gives_or_a_block_gave() {
     // A name of a function says nothing of the lines after it.
     let r = fails("fn f()\n  if true then\n    big = 1\n    print(big)\n  end\nend\nf()\nprint(big)", "E003");
     assert!(!r.stderr.contains("a name of this block only"), "{}", r.stderr);
-    // A key of a dict is given with `put`.
-    let r = fails("d = dict([[\"a\" dict([[\"n\" 1]])]])\nd[\"a\"][\"n\"] = 5", "E001");
-    assert!(r.stderr.contains("d = put(d \"a\" put(d[\"a\"] \"n\" 5))") && !r.stderr.contains("set_at"), "{}", r.stderr);
+}
+
+/// `break` leaves the nearest loop, `continue` goes on with its next turn.
+#[test]
+fn break_and_continue() {
+    ok("for x in 1..9 do\n  if x == 2 then continue\n  if x > 4 then break\n  print(x)\nend\nprint(\"end\")", "1\n3\n4\nend");
+    ok("n = 0\nwhile true do\n  n += 1\n  if n % 2 == 0 then continue\n  if n > 6 then break\n  print(n)\nend\nprint(n)", "1\n3\n5\n7");
+    // On one line, in the branches of an `if`, in a `match`, in a `do`.
+    ok("for x in [3 4 5] do if x == 4 then break else print(x)", "3");
+    ok("while true do break\nprint(1)", "1");
+    ok(
+        "for x in [Some(1) None Some(3) Some(9)] do\n  match x\n    None -> continue\n    Some(9) -> break\n    Some(n) -> print(n)\n  end\n  \
+         print(\"-\")\nend",
+        "1\n-\n3\n-",
+    );
+    ok("for x in 1..3 do\n  y = do\n    if x == 2 then continue\n    x * 10\n  end\n  print(y)\nend", "10\n30");
+    ok("for x in 1..3 do\n  if x > 1 then\n    print(\"stop\")\n    break\n  else\n    print(x)\n  end\nend", "1\nstop");
+    // The nearest loop only; the condition of a `while` belongs to the loop around it.
+    ok("for x in 1..2 do\n  for y in 1..5 do\n    if y > x then break\n    print(\"{x}{y}\")\n  end\nend", "11\n21\n22");
+    ok("for x in 1..3 do\n  k = 0\n  while k < 9 do\n    k += 1\n    if k < 9 then continue\n  end\n  if x == 2 then break\n  print(x k)\nend", "1 9");
+    // The names changed before it keep their value; with several names; through a dict.
+    ok("s = 0\nfor [i x] in enumerate([5 6 7]) do\n  s += x\n  if i == 1 then break\nend\nprint(s)", "11");
+    ok("for k v in dict([[1 2] [3 4]]) do\n  if k == 1 then continue\n  print(k v)\nend", "3 4");
+    // In a function, whose result comes after the loop.
+    ok("fn find(xs p)\n  r = None\n  for x in xs do\n    if p(x) then\n      r = Some(x)\n      break\n    end\n  end\n  r\nend\nprint(find([1 4 6] is_even))", "Some(4)");
+    ok("fn f(xs)\n  for x in xs do\n    if x < 0 then return x\n    if x == 0 then break\n  end\n  \"none\"\nend\nprint(f([1 -2 0]) f([0 -2]) f([]))", "-2 none none");
+    // A loop in a function given to `each` is its own.
+    ok("each([1 2] fn(n)\n  for x in 1..9 do\n    if x > n then break\n    print(n x)\n  end\nend)", "1 1\n2 1\n2 2");
+    ok("for x in 1..3 do\n  if x == 2 then continue  # skipped\n  print(map([1] fn(y) = y + x))\nend", "[2]\n[4]");
+    ok("test \"t\"\n  for x in 1..3 do if x == 2 then break\nend\nfor x in 1..3 do if x == 2 then break else print(x)", "1");
+}
+
+#[test]
+fn break_and_continue_explain_their_errors() {
+    let says = |code: &str, error: &str, text: &str| {
+        let r = fails(code, error);
+        assert!(r.stderr.contains(text), "expected {text:?} for:\n{code}\nstderr:\n{}", r.stderr);
+        assert_eq!(r.stderr.matches("error[").count(), 1, "{code}\n{}", r.stderr);
+    };
+    says("break", "E016", "`break` can only be used in a loop");
+    says("if 1 > 2 then continue", "E016", "in the body of a `for` or of a `while`");
+    says("each([1 2] fn(x)\n  if x > 1 then break\n  print(x)\nend)", "E016", "a function given to `each` or `map` cannot stop it");
+    says("for x in [1 2] do each([3] fn(y) = if y > x then continue else print(y))", "E016", "`return` goes on to the next element");
+    says("fn f(x)\n  if x > 1 then break\n  x\nend\nprint(f(1))", "E016", "to leave the function, use `return`");
+    says("for x in 1..3 do\n  break if x > 1\nend", "E001", "write the condition first: `if x > 1 then break`");
+    says("for x in 1..3 do\n  if x > 1 then break x\nend", "E001", "`break` is written alone: it gives no value");
+    says("for x in 1..3 do\n  y = [1 break]\n  print(y)\nend", "E001", "`break` is written alone: it gives no value");
+}
+
+/// They are not reserved: a program gives them the meaning it wants.
+#[test]
+fn break_and_continue_may_be_names() {
+    ok("break = 3\nprint(break + 1)\nfor x in 1..2 do print(break * x)", "4\n3\n6");
+    ok("fn continue(x) = x + 1\nfor x in 1..2 do\n  print(continue(x))\nend", "2\n3");
+    ok("fn f(break) = break * 2\nprint(f(4))\np = {break: 5}\nprint(p.break)\nfor x in 1..3 do\n  print(p.break)\n  if x == 1 then continue\nend", "8\n5\n5\n5\n5");
+    ok("p = {break: 5 continue: 1}\nfor x in 1..3 do\n  if x == p.continue then continue\n  if x > 2 then break\n  print(x)\nend", "2");
+}
+
+#[test]
+fn parameters_with_a_default_value() {
+    ok("fn greet(name greeting = \"Hello\") = \"{greeting} {name}\"\nprint(greet(\"Ada\") greet(\"Ada\" \"Hi\"))", "Hello Ada Hi Ada");
+    ok("f = fn(x n = 2) = x * n\nprint(f(4) f(4 3))", "8 12");
+    // Spaces separate the parameters: each value is read as in a list.
+    ok("fn f(a b = 1 c = -2 d = [1 2] e = {x: 1} g = abs(-3)) = [a b c d e g]\nprint(f(0))", "[0 1 -2 [1 2] {x: 1} 3]");
+    ok("fn f(a = 1, b = a + 1, c = (a + b) * 2) = [a b c]\nprint(f() f(5) f(5 0) f(5 0 1))", "[1 2 6] [5 6 22] [5 0 10] [5 0 1]");
+    ok("fn f(\n  a\n  b = [1\n    2]\n  c =\n    3\n) = [a b c]\nprint(f(0))", "[0 [1 2] 3]");
+    ok("fn f(a b: Int = 2 c: List(Int) = []) -> Int = a + b + len(c)\nprint(f(1) f(1 1 [5]))", "3 3");
+    ok("fn f(x p = fn(y) = y > 1) = p(x)\nprint(f(1) f(2) f(0 fn(_) = true))", "false true true");
+    // Computed at each call that needs it, and only then, left to right.
+    ok(
+        "fn say(x)\n  print(\"say {x}\")\n  x\nend\nfn f(a = say(1) b = say(2)) = a + b\nprint(f())\nprint(f(5))\nprint(f(5 6))",
+        "say 1\nsay 2\n3\nsay 2\n7\n11",
+    );
+    ok("base = 10\nfn f(x n = base) = x + n\nprint(f(1))\nbase = 20\nprint(f(1))", "11\n21");
+    // Pipes, methods, functions given to others, recursion, a list changed in the function.
+    ok("fn f(x n = 2 m = 1) = x * n + m\nprint(5 |> f 5 |> f(3) 5.f() 5.f(3 0) map([1 2] f))", "11 16 11 15 [3 5]");
+    ok("fn count(xs n = 0) = if xs == [] then n else count(drop(xs 1) n + 1)\nprint(count([4 5 6]))", "3");
+    ok("fn f(x xs = [])\n  xs += [x]\n  xs\nend\nprint(f(1) f(2))", "[1] [2]");
+    ok("fn outer(k)\n  fn inner(x n = k) = x + n\n  [inner(1) inner(1 1)]\nend\nprint(outer(10))", "[11 2]");
+    ok("async fn work(x n = 3) = x * n\nprint(await(work(2)) await(work(2 5)))", "6 10");
+    ok(
+        "## Greets.\nfn greet(name: Text greeting = \"Hello\") = \"{greeting} {name}\"\nhelp(greet)",
+        "greet(name: Text greeting = \"Hello\")\n  Greets.\n  defined at <code>:2:4",
+    );
+}
+
+#[test]
+fn default_values_explain_their_errors() {
+    let says = |code: &str, error: &str, texts: &[&str]| {
+        let r = fails(code, error);
+        for text in texts {
+            assert!(r.stderr.contains(text), "expected {text:?} for:\n{code}\nstderr:\n{}", r.stderr);
+        }
+    };
+    says("fn f(a b = 1) = a + b\nprint(f())", "E004", &["`f` takes 1 or 2 arguments, but 0 were given", "usage: `f(a b = 1)`"]);
+    says("fn f(a b = 1 c = 2) = a + b + c\nprint(f(1 2 3 4))", "E004", &["`f` takes 1 to 3 arguments, but 4 were given"]);
+    // The same while running, when the function is not known before.
+    says("fn call(f) = f()\nfn g(a b = 1) = a + b\nprint(call(g))", "E004", &["`g` takes 1 or 2 arguments, but 0 were given"]);
+    says("fn f(a = 1 b) = a", "E001", &["a parameter without a default value cannot follow one that has a default value"]);
+    says(
+        "fn f(0 b = 1) = b\nfn f(a b) = a\nprint(f(1 2))",
+        "E001",
+        &["`f` has several definitions: none of them can give a parameter a default value"],
+    );
+    says(
+        "fn f(a) = a\nfn f(a b = 1) = b\nprint(f(1))",
+        "E001",
+        &["none of them can give a parameter a default value", "choose the case in it with `match`"],
+    );
+    says("fn f([a b] = [1 2]) = a\nprint(f())", "E001", &["only a name can have a default value"]);
+    says("fn f(a: Int = \"x\") = a\nprint(f())", "E027", &["`a` is written `Int`"]);
+    says("fn f(a = c c = 1) = a\nprint(f())", "E003", &["unknown name `c`"]);
+}
+
+/// `p.x = 3`: the name gets a new value, and another name keeps its own.
+#[test]
+fn a_part_of_a_value_changes() {
+    ok("p = {x: 1 y: 2}\nq = p\np.x = 3\np.z = 0\nprint(p q)", "{x: 3 y: 2 z: 0} {x: 1 y: 2}");
+    ok("xs = [1 2 3]\nys = xs\nxs[0] = 9\nxs[-1] = 0\nprint(xs ys)", "[9 2 0] [1 2 3]");
+    ok(
+        "d = dict([[\"a\" 1]])\ne = d\nd[\"b\"] = 2\nd[\"a\"] += 1\nd[[0 1]] = :x\nprint(d e)",
+        "dict(\"a\" => 2 \"b\" => 2 [0 1] => :x) dict(\"a\" => 1)",
+    );
+    ok("r = {a: 1}\nr[\"b c\"] = 2\nr[\"a\"] -= 3\nprint(r)", "{a: -2 \"b c\": 2}");
+    ok(
+        "game = {player: {score: 1 pos: [0 0]}}\ngame.player.score += 1\ngame.player.pos[1] = 7\nprint(game)",
+        "{player: {score: 2 pos: [0 7]}}",
+    );
+    ok("row = [0 0]\ngrid = [row row]\ngrid[1][0] = 1\nprint(grid row)", "[[0 0] [1 0]] [0 0]");
+    ok("x = [8 2.5 \"a\" [1]]\nx[0] -= 1\nx[0] *= 3\nx[1] /= 2\nx[2] += \"b\"\nx[3] += [2]\nprint(x)", "[21 1.25 \"ab\" [1 2]]");
+    // The value may read the name, which still has its old value.
+    ok("xs = [1 2 3]\nxs[0] = xs\nxs[1] = xs[0][2] + len(xs)\nprint(xs)", "[[1 2 3] 6 3]");
+    // Each index and the value are computed once, left to right.
+    ok("fn say(x)\n  print(x)\n  x\nend\ng = [[1 2] [3 4]]\ng[say(1)][say(0)] += say(5)\nprint(g)", "1\n0\n5\n[[1 2] [8 4]]");
+    // Where a name can get a value: branches, cases, loops, functions.
+    ok(
+        "xs = [1 2]\nif xs[0] == 1 then xs[0] = 5\nmatch 1\n  1 -> xs[1] = 6\n  _ -> ()\nend\nfor i in 0..1 do xs[i] *= 10\nprint(xs)",
+        "[50 60]",
+    );
+    ok(
+        "fn swap(xs i j)\n  old = xs[i]\n  xs[i] = xs[j]\n  xs[j] = old\n  xs\nend\nxs = [1 2 3]\nprint(swap(xs 0 2) xs)",
+        "[3 2 1] [1 2 3]",
+    );
+    ok("xs = [1 2]\nkeep = fn() = xs\nxs[0] = 5\nprint(keep())", "[5 2]");
+    ok("fn f()\n  xs = [1 2]\n  keep = fn() = xs\n  xs[0] = 5\n  [keep() xs]\nend\nprint(f())", "[[1 2] [5 2]]");
+    ok("xs = 1..5\nxs[2] = 0\nprint(xs)\nfs = [0.5 1.5]\nfs[0] = \"a\"\nprint(fs)", "[1 2 0 4 5]\n[\"a\" 1.5]");
+    ok("big = [2 ** 70 1]\nbig[1] += 2 ** 70\nprint(big[1] == 2 ** 70 + 1)", "true");
+}
+
+#[test]
+fn a_part_that_cannot_change_explains_why() {
+    let says = |code: &str, error: &str, texts: &[&str]| {
+        let r = fails(code, error);
+        for text in texts {
+            assert!(r.stderr.contains(text), "expected {text:?} for:\n{code}\nstderr:\n{}", r.stderr);
+        }
+    };
+    says("xs = [1 2]\nxs[2] = 3", "E007", &["index 2 is out of range: the list has 2 element(s)", "use `xs += [x]`"]);
+    says("xs = [1 2]\nxs[-3] = 3", "E007", &["index -3 is out of range"]);
+    says("p = {x: 1}\np.y += 1", "E010", &["this record has no field `y`"]);
+    says("d = dict()\nd[\"k\"] += 1", "E010", &["this dict has no key \"k\"", "`d = update(d \"k\" 1 fn(n) = n + 1)`"]);
+    says("d = dict()\nd.x = 1", "E010", &["a dict has no fields", "`d[\"x\"]`"]);
+    says("d = dict()\nd[len] = 1", "E023", &["cannot be a key of a dict"]);
+    says("s = \"abc\"\ns[0] = \"z\"", "E005", &["`s = replace(s \"old\" \"new\")`"]);
+    says("x = 1\nx[0] = 2", "E005", &["cannot use `[...]` on Int 1"]);
+    says("q.x = 3", "E003", &["`q` has no value yet", "q = {x: 0}"]);
+    says("q[0] = 3", "E003", &["`q` has no value yet", "q = [0 0 0]"]);
+    says("len([1])[0] = 4", "E001", &["only a part of a name can get a new value", "x = len([1])"]);
+    says("[1 2][0] = 4", "E001", &["only a part of a name can get a new value"]);
+    says("xs = [1]\nfn f()\n  xs[0] = 2\nend\nf()", "E011", &["`xs` is defined outside of this function, which cannot change it"]);
+    says("type P = P(name age)\np = P(\"Ada\" 36)\np.zip = 1", "E010", &["`P` has no field `zip`"]);
+    says("type P = P(name age)\np = P(\"Ada\" 36)\np.age = 1", "E005", &["build it again, with its constructor: `P(p.name 1)`"]);
+    let r = warns("fn f(xs)\n  xs[0] = 2\nend\nf([1])", "W001");
+    assert!(r.stderr.contains("the new value of `xs` is lost when the function ends"), "{}", r.stderr);
+}
+
+/// A loop that fills a list does not copy it at each turn.
+#[test]
+fn a_long_list_is_changed_where_it_is() {
+    ok(
+        "n = 300000\nxs = map(1..n fn(_) = 0)\nfor i in 0..n - 1 do xs[i] = i\nfor i in 0..n - 1 do xs[i] += 1\nprint(sum(xs))\n\
+         fn fill(n)\n  g = {xs: map(1..n fn(_) = 0) n: 0}\n  for i in 0..n - 1 do\n    g.xs[i] = i\n    g.n += 1\n  end\n  [sum(g.xs) g.n]\nend\nprint(fill(n))",
+        "45000150000\n[44999850000 300000]",
+    );
+}
+
+/// `node.parent = node`: the name still has its value when it is read.
+#[test]
+fn a_part_can_get_the_name_itself() {
+    ok(
+        "fn nest(node)\n  node.parent = node\n  node\nend\nprint(nest({name: \"a\"}))\nfn f(xs)\n  xs[0] = xs\n  xs\nend\nprint(f([1 2 3]))",
+        "{name: \"a\" parent: {name: \"a\"}}\n[[1 2 3] 2 3]",
+    );
+    ok(
+        "fn f(d)\n  d[d] = d\n  d\nend\nprint(f(dict([[1 2]])))\nfn g(xs)\n  xs[0] += xs\n  xs\nend\nprint(g([[1] 2 3]))",
+        "dict(1 => 2 dict(1 => 2) => dict(1 => 2))\n[[1 [1] 2 3] 2 3]",
+    );
+    ok("for i in [1] do\n  t = {n: i}\n  t.old = t\n  t.old.n += 1\n  print(t)\nend", "{n: 1 old: {n: 2}}");
+    ok("fn f(g)\n  g[0][1] = g\n  g[1] = [g[0] g]\n  g\nend\nprint(f([[1 2] 3]))", "[[1 [[1 2] 3]] [[1 [[1 2] 3]] [[1 [[1 2] 3]] 3]]]");
+}
+
+/// What the code around it reads does not make it be copied either.
+#[test]
+fn a_list_compared_in_a_loop_is_changed_where_it_is() {
+    let start = std::time::Instant::now();
+    for (test, set) in [
+        ("if xs == [] then break", "xs[i] = i"),
+        ("if [xs 1] == [] then break", "xs[i] = i"),
+        ("if xs != [i] and [xs] == [i] then break", "xs = set_at(xs i i)"),
+        ("if {a: xs} == {a: 1} then break", "xs = xs.set_at(i i)"),
+        ("if g[0] == [i] then break", "g[0][i] = i"),
+        ("if xs == [i] then break", "xs[i] = [i][0]"),
+        ("if xs == [i] then break", "xs[i] = int(\"{i}\")"),
+        ("if xs == [i] then break", "xs[i] = if i < 0 then 5 else match i\n      0 -> 0\n      n -> n\n    end"),
+    ] {
+        let body = format!("  for i in 0..n - 1 do\n    {test}\n    {set}\n  end\n  print(sum(xs) + sum(g[0]))\n");
+        let make = "  xs = map(1..n fn(_) = 0)\n  g = [map(1..n fn(_) = 0)]\n";
+        ok(&format!("fn f(n)\n{make}{body}end\nf(60000)"), "1799970000");
+        ok(&format!("do\n  n = 60000\n{make}{body}end"), "1799970000");
+        ok(&format!("n = 60000\n{}", format!("{make}{body}").replace("\n  ", "\n").trim_start()), "1799970000");
+    }
+    ok(
+        "fn f(n)\n  xs = map(1..n fn(_) = 0)\n  i = 0\n  while xs != [] and i < n do\n    xs[i] = i\n    i += 1\n  end\n  sum(xs)\nend\nprint(f(60000))",
+        "1799970000",
+    );
+    assert!(start.elapsed().as_secs() < 60, "{:?}", start.elapsed());
 }

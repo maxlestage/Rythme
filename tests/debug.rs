@@ -2,6 +2,8 @@
 //! terminal), `rythme dap` driven by the Debug Adapter Protocol, and every
 //! example run step by step under the debugger, which must change nothing.
 
+mod common;
+
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -363,7 +365,7 @@ fn every_example_runs_the_same_step_by_step() {
             found.sort();
             assert!(found.len() >= 10);
             let mut failures = Vec::new();
-            for path in found {
+            for path in found.into_iter().filter(|path| common::can_run(path)) {
                 rythme::io::capture();
                 let mut program = Program::load(&path, Vec::new(), false).expect("the example loads");
                 let mut bps = Breakpoints::default();
@@ -611,4 +613,23 @@ fn the_adapter_reports_a_program_with_errors() {
     dap.request("disconnect", obj([]));
     assert_eq!(dap.child.wait().unwrap().code(), Some(0));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn breaks_parts_and_default_values() {
+    let code = "fn f(xs n = 1)\n  for x in xs do\n    if x > n then break\n    xs[0] += x\n  end\n  xs\nend\np = {a: [1 2 3]}\np.a[1] = 0\nprint(f(p.a))\n";
+    let (out, exit) = session("en", &[("main.ry", code)], "break 4\nrun\nlocals\nstep\nlocals\nprint f(xs 9)\ncontinue\ncontinue\nquit\n");
+    assert_eq!(exit, 0, "{out}");
+    has(&out, &["  4 |     xs[0] += x\n", "  xs = [1 0 3]\n  n = 1\n  x = 1\n", "  xs = [2 0 3]\n  n = 1\n  x = 0\n", "\n[2 0 3]\n"]);
+}
+
+/// A default value which starts a program or makes a folder: `print` computes,
+/// it changes nothing.
+#[test]
+fn default_values_with_effects() {
+    let code = "fn made(path = unwrap(temp_folder())) = path\nfn out(c = run(\"w.ry\")) = c\nprint(1)\n";
+    let (out, exit) =
+        session("en", &[("main.ry", code), ("w.ry", "")], "break 3\nrun\nprint made()\nprint out()\nprint made(\"a\")\nquit\n");
+    assert_eq!(exit, 0, "{out}");
+    has(&out, &["`temp_folder` has an effect", "`run` has an effect", "\n\"a\"\n"]);
 }

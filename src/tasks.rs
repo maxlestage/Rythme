@@ -36,6 +36,10 @@ use crate::value::{CtorInfo, Fields, Record, Shape, Value, Variant};
 /// start its task (a name no program can write).
 pub const SPAWN_NAME: &str = "#spawn";
 
+/// The value, for the code of an `async fn`, of a parameter that the call
+/// leaves to its default value (a symbol no program can write).
+pub const NOT_GIVEN: &str = "#default";
+
 /// The name the body of the `async fn` `name` (as stored) is kept under.
 pub fn body_name(stored: Sym) -> Sym {
     Sym::new(&format!("#async.{}", stored.name()))
@@ -245,12 +249,14 @@ fn spawn(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
         return Ok(Value::Unit);
     };
     let name = Sym::new(name.as_str());
-    let args: Vec<Value> = args.iter().cloned().collect();
+    // The last ones, which the task computes itself.
+    let not_given = |a: &Value| matches!(a, Value::Symbol(s) if *s == Sym::new(NOT_GIVEN));
+    let args: Vec<Value> = args.iter().take_while(|a| !not_given(a)).cloned().collect();
     #[cfg(not(target_arch = "wasm32"))]
-    if !IN_WORKER.with(Cell::get) && !it.is_alone() && pool::ready() {
+    if !IN_WORKER.with(Cell::get) && !it.is_alone() && !it.pure_only && pool::ready() {
         if let Ok(sent) = args.iter().map(|a| plain(it, a)).collect::<Result<Vec<_>, _>>() {
             if let Some(values) = values_read(it, name) {
-                if let Some(rx) = pool::submit(&name.name(), sent, values) {
+                if let Some(rx) = pool::submit(&name.name(), sent, values, it.sandboxed) {
                     return Ok(new_task(State::Running(rx)));
                 }
             }
@@ -495,11 +501,16 @@ mod pool {
 
     /// Sends a task to the workers of this thread's program (started the first
     /// time); `None` when there is no program to load (the REPL...).
-    pub(super) fn submit(name: &str, args: Vec<Plain>, values: Vec<(String, Given)>) -> Option<Receiver<Result<Plain, Failure>>> {
+    pub(super) fn submit(
+        name: &str,
+        args: Vec<Plain>,
+        values: Vec<(String, Given)>,
+        sandboxed: bool,
+    ) -> Option<Receiver<Result<Plain, Failure>>> {
         let tx = POOL.with(|p| {
             let mut p = p.borrow_mut();
             if p.is_none() {
-                *p = start();
+                *p = start(sandboxed);
             }
             p.clone()
         })?;
@@ -508,7 +519,8 @@ mod pool {
         Some(rx)
     }
 
-    fn start() -> Option<Sender<Job>> {
+    /// `sandboxed`: the tasks touch no more than the program itself.
+    fn start(sandboxed: bool) -> Option<Sender<Job>> {
         let program = PROGRAM.with(|c| c.borrow().clone())?;
         let (tx, rx) = channel::<Job>();
         let rx = Arc::new(Mutex::new(rx));
@@ -517,8 +529,10 @@ mod pool {
         let stack = crate::interp::stack_budget() + (128 << 20);
         for i in 0..workers {
             let (rx, program) = (rx.clone(), program.clone());
-            let spawned =
-                std::thread::Builder::new().name(format!("rythme-task-{i}")).stack_size(stack).spawn(move || work(program, lang, rx));
+            let spawned = std::thread::Builder::new()
+                .name(format!("rythme-task-{i}"))
+                .stack_size(stack)
+                .spawn(move || work(program, lang, sandboxed, rx));
             if spawned.is_err() {
                 return None;
             }
@@ -537,11 +551,12 @@ mod pool {
 
     /// A worker: loads the program once (without running any line of it),
     /// then runs the tasks it is given.
-    fn work(program: Program, lang: crate::lang::Lang, jobs: Arc<Mutex<Receiver<Job>>>) {
+    fn work(program: Program, lang: crate::lang::Lang, sandboxed: bool, jobs: Arc<Mutex<Receiver<Job>>>) {
         crate::lang::set(lang);
         IN_WORKER.with(|w| w.set(true));
         let mut driver = crate::driver::Driver::new();
         driver.quiet = true;
+        driver.interp.sandboxed |= sandboxed;
         if let Some(setup) = WORKER_SETUP.get() {
             setup(&mut driver.interp);
         }

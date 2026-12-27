@@ -15,13 +15,17 @@ documents each one, with an example that the tests run. The names come from
 the ECMAScript specification and the habits of the language; the texts here
 are Rythme's own.
 
-Values never change in Rythme, which explains most of the differences:
+No function changes the value it is given, which explains most of the
+differences:
 
-- **Nothing changes a value in place.** `push`, `pop`, `shift`, `unshift`,
+- **Functions return new values.** `push`, `pop`, `shift`, `unshift`,
   `splice`, `sort`, `reverse`, `fill`, `copyWithin`, `Object.assign` change
   their array or object in JavaScript; in Rythme every function returns a new
   value (`push(xs, x)` is a new list, like `xs.concat([x])` or `toSpliced`).
   To keep it under the same name, give it to the name: `xs = push(xs x)`.
+  `xs[0] = 5` does the same for one part: the name gets a new value, and
+  another name (`ys = xs` before) keeps the old one, where JavaScript changes
+  both.
 - **No `null`, `undefined` or exceptions.** What JavaScript gives as
   `undefined`, `-1` or `null` when nothing is found is an `Option`
   (`Some(x)` or `None`); what throws is a `Result` (`Ok(x)` or `Err(message)`).
@@ -116,7 +120,7 @@ function added for this audit; *absent* says why there is none on purpose.
 | `a.concat(b)`, `[...a, ...b]` | `a + b`, `[..a, ..b]` |
 | `a.toSorted()`, `a.sort(cmp)` | `sort`, `sort_by(a, key)`, `reverse(sort(a))`, `sort_by_desc` |
 | `a.toReversed()`, `a.reverse()` | `reverse` |
-| `a.with(i, x)` | `set_at(a, i, x)` |
+| `a.with(i, x)`, `a[i] = x` | `set_at(a, i, x)` (a new list), `a[i] = x` (a new value for the name `a`) |
 | `a.toSpliced(i, n, ...xs)` | `remove_at`, `insert_at`, `slice` and `+` |
 | `a.push(x)`, `a.unshift(x)` | `push(a, x)`, `[x, ..a]`: new lists |
 | `a.pop()`, `a.shift()` | `last(a)`/`slice(a, 0, -1)`, `first(a)`/`drop(a, 1)` |
@@ -125,7 +129,7 @@ function added for this audit; *absent* says why there is none on purpose.
 | `Array.isArray(x)` | `type_of(x) == "List"` |
 | `Object.groupBy(a, f)` | `group_by(a, f)` |
 | `a.join(", ")` | `join(a, ", ")` |
-| `a.fill`, `copyWithin`, `splice` (in place) | *absent*: values never change; see `toSpliced` |
+| `a.fill`, `copyWithin`, `splice` (in place) | *absent*: no function changes its list; see `toSpliced`, or `xs[i] = x` for one element |
 
 ## Object and Map
 
@@ -137,7 +141,7 @@ function added for this audit; *absent* says why there is none on purpose.
 | `{...a, ...b}`, `Object.assign({}, a, b)` | `{..a, ..b}`, `union(a, b)` for dicts |
 | `delete o.k`, `map.delete(k)` | `remove(x, k)` (a new value) |
 | `new Map()`, `map.set(k, v)`, `map.get(k)`, `map.size` | `dict()`, `put(d, k, v)`, `get(d, k)`, `len(d)` |
-| `structuredClone(x)`, `Object.freeze(x)` | *absent*: values never change, a copy is the value itself |
+| `structuredClone(x)`, `Object.freeze(x)` | *absent*: another name never sees a change, so no copy is needed |
 | optional chaining `a?.b?.c` | `dig(a, ["b" "c"])` |
 
 ## Set
@@ -201,9 +205,12 @@ function added for this audit; *absent* says why there is none on purpose.
 | `new URLSearchParams(obj).toString()` | **new** `format_query(x)`: a record or dict as `a=1&b=x%20y` |
 | `crypto.randomUUID()` | **new** `uuid()`: a random UUID (version 4); `random_seed` makes it repeatable |
 | `crypto.subtle.digest("SHA-256", data)` | **new** `sha256(text)`: the hash in hexadecimal |
-| `fetch(url)` | `http_get(url)`, `http_post(url, body)`: a `Result` (in an `async fn` to run several at once) |
+| `fetch(url)` | `http_get(url)`, `http_post(url, body)`, `http_request(method, url, {headers, body})`: a `Result` (in an `async fn` to run several at once) |
 | `process.argv`, `process.env`, `process.exit` | `args()`, `env(name)`, `exit(code)` |
 | `fs.readFileSync`, `writeFileSync` | `read_file`, `write_file`: a `Result` |
+| `fs.cpSync`, `fs.renameSync`, `fs.readFileSync` of an image | `copy_file`, `move_file`, `read_bytes` and `write_bytes`; `find_files` for a pattern |
+| `process.cwd()`, `fs.mkdtempSync` | `current_folder()`, `temp_folder()` |
+| `child_process.execFileSync(program, args)` | `run([program arg])`: a `Result`, never through a shell; `ask` for a value in JSON both ways |
 
 ## What else differs
 
@@ -211,9 +218,10 @@ function added for this audit; *absent* says why there is none on purpose.
 |---|---|
 | `let`, `const`, `var` | `x = 1`: no keyword; `x = 2` later gives the name a new value |
 | `x += 1`, `i++` | `x += 1`, `i += 1` (there is no `++`) |
-| `xs[0] = 5`, `p.age = 37` | `xs = set_at(xs 0 5)`, `p = {..p age: 37}`: a new value for the name |
+| `xs[0] = 5`, `p.age = 37` | the same: a new value for the name `xs` or `p`, never for another name; also `d["k"] = 1`, `grid[y][x] += 1` |
 | `for (const x of xs) {}`, `while (c) {}` | `for x in xs do ... end`, `while c do ... end`; often `map`, `filter` or `fold` say it shorter |
-| `break`, `continue` | the condition of the `while`, an `if` around the rest of the body, or `return` in a function |
+| `break`, `continue` | the same, for the nearest loop (no labels: `return` leaves several loops at once) |
+| `function f(x, n = 10) {}` | `fn f(x n = 10) = ...` |
 | `return x` | `return x` to leave early; the last line of a function is its result |
 | a function that changes an outer variable | it gives the new value back: `score = hit(score)` |
 | `if (...) {} else {}`, `c ? a : b` | `if c then a else b`: an expression; `else` may be left out when the `if` only does something |

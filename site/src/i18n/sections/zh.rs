@@ -172,7 +172,7 @@ pub const ZH: Sections = Sections {
     work_title: "在工作中使用 Rythme",
     work_lead: "脚本、CSV 和 JSON 数据、文本处理和命令行工具，配有测试、CI、给工具用的 JSON 输出，以及稳定性承诺。",
     work_data_title: "脚本和数据",
-    work_data_lead: "标准库能读取 CSV、JSON、日期和正则表达式，而且每个错误都是一个值：脚本会说明哪里出了问题，而不是崩溃。每个程序都能在在线试玩中打开。",
+    work_data_lead: "标准库能读取 CSV、JSON、日期和正则表达式，而且每个错误都是一个值：脚本会说明哪里出了问题，而不是崩溃。run 启动另一个程序，ask 用 JSON 与用 Python、Go、Rust 或 Shell 写的程序交换值；find_files、copy_file 和 move_file 负责处理文件。每个程序都能在在线试玩中打开。",
     work_samples: [
         item("一份 CSV 导出", "csv_records 把表格读成记录；group_by 和 sum 生成汇总。"),
         item("来自服务的 JSON", "parse_json 得到记录和列表；to_json 再把它们写回去。"),
@@ -200,7 +200,7 @@ pub const ZH: Sections = Sections {
     work_stable: [
         "能运行的程序会继续运行，输出和退出码都不变。",
         "错误和警告代码保持原有含义；只会新增，绝不复用。",
-        "不会不打招呼就移除东西：一个功能会先被弃用整整一个次版本，只有在 3.0 中才会移除。",
+        "不会不打招呼就移除东西：一个功能会先被弃用整整一个次版本，只有在 5.0 中才会移除。",
     ],
     work_speed_title: "性能，实话实说",
     work_speed_lead: "Rythme 是为脚本、数据和教学设计的，不是为了繁重的计算。测量结果表明：",

@@ -3,6 +3,9 @@
 **比 Python 更简单，每件事只有一种写法：一门小巧的编程语言，处处都有帮助。**
 程序是以 `.ry` 结尾的文件。解释器用 Rust 编写。
 
+Rythme 适合写脚本、处理文件和数据、做小工具，不只是用于 Web。它能和你用 Python、Go、Rust 或 Shell
+写的程序一起工作：启动它们，把值交给它们，再读取它们的回答（`run`、`ask`、`rythme help other_languages`）。
+
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
 
 ## 1 分钟上手
@@ -58,7 +61,8 @@ fn square(x) = x * x
 
 - **比 Python 更简单。** 18 个关键字。没有类、没有 `null`、没有异常：要学的
   概念更少，要找的错误也更少。而且初学者期待的写法都能用：`total = total + 1`
-  或 `total += 1` 改变一个名字，`for` 和 `while` 用来重复，`return` 离开函数。
+  或 `total += 1` 改变一个名字，`xs[0] = 9` 改变它的值的一部分，`for` 和 `while` 用来重复，
+  `break` 离开循环，`return` 离开函数。
 - **每件事只有一种写法。** 调用总是带括号（`print("hello")`），没有名字的函数
   总是写成 `fn(x) = x * 2`，值用链式调用（`xs.filter(is_even).sum`）或 `|>` 一步一步传下去，每行一步，循环写成
   `for x in xs do ... end`。你在别人代码里读到的，就是你学过的。
@@ -93,14 +97,13 @@ fn square(x) = x * x
 ```
 
 ```
-错误[E001]: Rythme 中不使用 `break`
- --> loop.ry:3:18
+错误[E001]: Rythme 中不使用 `null`
+ --> search.ry:3:3
   |
-3 |   if x > 10 then break
-  |                  ^^^^^ 来自其他语言
+3 |   null
+  |   ^^^^ 来自其他语言
   |
-  = 帮助: Rythme 没有 `break`：请在循环的条件里说明循环什么时候继续（`while not found and i < n do`），
-      或者把循环放进一个函数，用 `return` 离开它
+  = 帮助: Rythme 没有 null：用 `None` 表示“没有值”，用 `Some(x)` 表示有值
   = 关于这个错误的更多信息：`rythme explain E001`
 ```
 
@@ -129,6 +132,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 |-----------------------------|--------------------------------------------------|
 | `rythme`                    | 交互模式：输入代码，查看结果                     |
 | `rythme hello.ry`           | 运行程序                                         |
+| `rythme run --watch hello.ry` | 每次保存它的文件时重新运行                     |
 | `rythme check hello.ry`     | 不运行程序，找出问题                             |
 | `rythme test hello.ry`      | 运行文件中写的测试                               |
 | `rythme fmt hello.ry`       | 把代码整理成官方格式                             |
@@ -156,6 +160,8 @@ Rythme 遵循[语义化版本](https://semver.org/lang/zh-CN/)。2.0 去掉了�
 名字可以得到新值（`total += 1`），循环会改变它周围代码中的名字，有了 `while` 和
 `return`，写在一行的循环不需要 `end`。少数 3.x 的程序含义会改变（重用了周围代码中
 名字的代码块，现在会改变这个名字）：[`CHANGELOG.md`](CHANGELOG.md) 列出了它们。
+4.1 只做增加：`break` 和 `continue`、参数的默认值、`xs[0] = 9`，以及用来和其他程序一起工作的
+`run` 和 `ask`。
 从 4.0 起，在所有 4.x 版本中
 （4.0、4.1、4.2……）：能运行的程序会继续运行，输出相同（输入相同时），退出码也相同；错误和
 警告代码（`E003`、`W004`……）的含义不变；要移除的功能会先给出警告，至少持续

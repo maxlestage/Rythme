@@ -172,3 +172,8 @@ fn a_task_sees_a_text_with_its_style() {
     let _ = std::fs::remove_file(&path);
     assert_eq!(String::from_utf8_lossy(&out.stdout), "true\n", "{}", String::from_utf8_lossy(&out.stderr));
 }
+
+#[test]
+fn a_task_with_default_values() {
+    ok("base = 10\nasync fn f(x n = base + x) = [x n]\na = f(1)\nb = f(1 2)\nprint(await a await b)", "[1 11] [1 2]");
+}

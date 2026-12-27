@@ -16,7 +16,7 @@ use super::scan;
 use super::text::{canonical, path_to_uri};
 use super::{Reply, RpcError, Server};
 use crate::builtins;
-use crate::lexer::{KEYWORDS, RESERVED};
+use crate::lexer::{KEYWORDS, LOOP_WORDS, RESERVED};
 
 /// A definition, the same in every analysis: its file and where its name starts.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -219,7 +219,7 @@ fn check_name(new: &str, old: &str, top: bool) -> Result<(), String> {
     if !valid {
         return Err(t!("`{new}` is not a valid name", "`{new}` n'est pas un nom valide"));
     }
-    if KEYWORDS.contains(&new) || RESERVED.contains(&new) {
+    if [KEYWORDS, LOOP_WORDS, RESERVED].iter().any(|words| words.contains(&new)) {
         return Err(t!("`{new}` is a keyword", "`{new}` est un mot-clé"));
     }
     let upper = |s: &str| s.chars().next().is_some_and(char::is_uppercase);

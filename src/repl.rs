@@ -14,7 +14,7 @@ use rustyline::{Context, Editor, Helper};
 use crate::builtins::BUILTINS;
 use crate::driver::Driver;
 use crate::interp::Mode;
-use crate::lexer::KEYWORDS;
+use crate::lexer::{KEYWORDS, LOOP_WORDS};
 use crate::symbol::Sym;
 use crate::value::Value;
 use crate::{help, lang, lexer, parser, source, suggest};
@@ -106,7 +106,7 @@ fn colorize(line: &str) -> String {
                 j += 1;
             }
             let word = &line[start..at(j)];
-            if KEYWORDS.contains(&word) {
+            if KEYWORDS.contains(&word) || LOOP_WORDS.contains(&word) {
                 "\x1b[35m"
             } else if c.is_uppercase() {
                 "\x1b[36m"
@@ -140,7 +140,7 @@ fn history_path() -> Option<PathBuf> {
 
 fn names(driver: &Driver) -> Vec<String> {
     let mut out: Vec<String> = driver.interp.globals.keys().filter(|s| !s.is_stored()).map(|s| s.name().to_string()).collect();
-    out.extend(KEYWORDS.iter().map(|k| k.to_string()));
+    out.extend(KEYWORDS.iter().chain(LOOP_WORDS).map(|k| k.to_string()));
     out.extend(COMMANDS.iter().map(|c| c.to_string()));
     out
 }

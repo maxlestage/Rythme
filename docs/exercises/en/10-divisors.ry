@@ -17,6 +17,8 @@
 #      then d + 1... It can stop as soon as `d * d > n`.
 #   3. `next_prime(n)` tries n + 1: if it is prime, that is the answer;
 #      otherwise, the answer is `next_prime(n + 1)`.
+#   4. A loop works too: in `while true do ... end`, add 1 to n, and leave
+#      with `break` as soon as n is prime.
 #
 # Check your work:  rythme exercise check 10-divisors.ry
 #              or:  rythme test 10-divisors.ry

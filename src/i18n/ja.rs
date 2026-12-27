@@ -1277,13 +1277,6 @@ Functions with this word: {}"#,
   for i in 1..3 do line += {piece}
   print(line)"#,
         ),
-        (
-            r#"a parameter has no default value: give every argument, or write a second function:
-  {second}"#,
-            r#"引数にデフォルト値は付けられない：すべての引数を渡すか、2 つ目の関数を書く：
-  {second}"#,
-        ),
-        ("a parameter has no default value: give every argument in the call", "引数にデフォルト値は付けられない：呼び出しですべての引数を渡す"),
         ("default", "default"),
         ("Rythme has no named arguments (`name: value`): give only the values, in order: `{call}`", "Rythme に名前付き引数（`name: value`）はない：値だけを順番どおりに渡す：`{call}`"),
         (
@@ -1306,22 +1299,6 @@ Functions with this word: {}"#,
   end"#,
         ),
         ("to count, `update` also takes the value of a new key, here 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`", "数えるときは、`update` に新しいキーの値も渡せる（ここでは 1）：`{dict} = update({dict} {key} 1 fn(n) = n + 1)`"),
-        (
-            r#"a list does not change: take the last element, then keep the rest:
-  {x} = {list}[-1]
-  {list} = remove_at({list} -1)"#,
-            r#"リストは変わらない：最後の要素を取り出してから、残りを新しい値にする：
-  {x} = {list}[-1]
-  {list} = remove_at({list} -1)"#,
-        ),
-        (
-            r#"a list does not change: take the first element, then keep the rest:
-  {x} = {list}[0]
-  {list} = drop({list} 1)"#,
-            r#"リストは変わらない：最初の要素を取り出してから、残りを新しい値にする：
-  {x} = {list}[0]
-  {list} = drop({list} 1)"#,
-        ),
         ("`fold` takes the start before the function: `.{new}`", "`fold` では、最初の値を関数の前に書く：`.{new}`"),
         ("write `.fold(0 {f})`: the value to start from (here `0`) comes before the function", "`.fold(0 {f})` と書く：最初の値（ここでは `0`）は関数の前に来る"),
         // src/interp.rs
@@ -1358,7 +1335,7 @@ or make the recursive call the last thing the function does, with an accumulator
   fn add([x ..rest] acc) = add(rest acc + x)"#,
         ),
         ("`{s}` has no value yet", "`{s}` にはまだ値がない"),
-        ("give it a first value before this line, for example:\n  {s} = 0", "この行より前で最初の値を与えよう。例：\n  {s} = 0"),
+        ("give it a first value before this line, for example:\n  {s} = {first}", "この行より前で最初の値を与えよう。例：\n  {s} = {first}"),
         ("a branch of this `if` gives a value to a name, but the value of the `if` is used", "この `if` の分岐が名前に値を与えているが、`if` の値が使われている"),
         ("write a value here", "ここには値を書く"),
         ("the value of this `if` is used", "この `if` の値が使われている"),
@@ -1369,7 +1346,6 @@ or make the recursive call the last thing the function does, with an accumulator
         ("`{s}` is a new name of this block, which ends without using it", "`{s}` はこのブロックの新しい名前だが、ブロックは使わずに終わっている"),
         ("a name of this block only", "このブロックだけの名前"),
         ("a name given for the first time in a block is gone after it. To keep it, give it a first value before the block:\n  {s} = ...", "ブロックの中で初めて付けた名前は、ブロックの後では消える。残すには、ブロックの前で最初の値を与えよう：\n  {s} = ..."),
-        ("a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})", "辞書はその場で変更できない。名前に、要素を 1 つ変えた新しい辞書を与えよう：\n  {old} = put({old} {i} {new})"),
         ("if you meant `{best}`, write that name instead", "`{best}` のつもりなら、その名前を書こう"),
         ("the result of an `async fn` has too many values inside each other", "`async fn` の結果は、値の入れ子が深すぎる"),
         ("in `rythme test` and `rythme steps`, the loops and branches that use `input`, files... do not run: a name may miss the value they give it", "`rythme test` と `rythme steps` では、`input` やファイルなどを使うループや分岐は実行されない。それらが与える値が名前に入っていないことがある"),
@@ -1465,17 +1441,17 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.", "`for` はリストの各値に同じことをします。`1..3` はリスト `[1 2 3]` です。複数行なら `end` で閉じます。"),
         ("show the numbers from 1 to 5, one per line", "1 から 5 までの数を 1 行に 1 つずつ表示しましょう"),
         ("Repeat while", "条件が正しい間くり返す"),
-        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.", "`while` は条件が正しい間くり返します。 ループの中で何かが変わらなければ、いつまでも止まりません。"),
+        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops. `break` leaves the loop at once.", "`while` は条件が正しい間くり返します。 ループの中で何かが変わらなければ、いつまでも止まりません。`break` はすぐにループを抜けます。"),
         ("double `n` while it is less than 100, then show it", "`n` が 100 より小さい間 `n` を 2 倍にして、表示しましょう"),
         ("Write a function", "関数を書く"),
-        ("`fn` gives a name to a calculation, to use it again.", "`fn` は計算に名前を付けて、何度も使えるようにします。"),
+        ("`fn` gives a name to a calculation, to use it again. Between its parentheses, `n = 2` is the value of `n` for the calls that leave it out.", "`fn` は計算に名前を付けて、何度も使えるようにします。かっこの中の `n = 2` は、呼び出しで `n` を省いたときの値です。"),
         ("write a function `triple`, and show `triple(7)`", "関数 `triple` を書いて、`triple(7)` を表示しましょう"),
         ("Change a whole list", "リスト全体を変える"),
         ("`map` makes a new list by giving each value to a function; `filter` keeps some of the values.", "`map` は値を 1 つずつ関数に渡して、新しいリストを作ります。 値の一部だけを残すのは `filter` です。"),
         ("show the list of `xs` with 10 added to each value", "`xs` のそれぞれの値に 10 を足したリストを表示しましょう"),
         ("Describe a thing", "ものを表す"),
-        ("A record holds values with a name. A dot reads one of them.", "レコードには、名前の付いた値が入ります。点を使うと、その 1 つを読めます。"),
-        ("show the name of `city`", "`city` の名前を表示しましょう"),
+        ("A record holds values with a name. A dot reads one of them, or gives it a new value.", "レコードには、名前の付いた値が入ります。点を使うと、その 1 つを読んだり、新しい値を渡したりできます。"),
+        ("add 5 to the score of `game`, then show it", "`game` の score に 5 を足して、表示しましょう"),
         ("When there is nothing", "何もないとき"),
         ("The first value of an empty list does not exist: `first` gives `None`, or `Some(value)`. `unwrap_or` takes the value inside, or another one.", "空のリストには最初の値がありません：`first` は `None` か `Some(値)` を返します。`unwrap_or` は中の値を取り出し、なければ別の値を使います。"),
         ("show the first value of `xs`, or 0 if there is none", "`xs` の最初の値を、なければ 0 を表示しましょう"),
@@ -1572,21 +1548,49 @@ print(total)                        # 6"#,
 while n > 0 do
   print(n)                # 3, then 2, then 1
   n -= 1
-end"#,
+end
+
+while true do
+  n += 1
+  if n * n > 50 then break
+end
+print(n)                  # 8"#,
             r#"n = 3
 while n > 0 do
   print(n)                # 3、2、1 の順
   n -= 1
-end"#,
+end
+
+while true do
+  n += 1
+  if n * n > 50 then break
+end
+print(n)                  # 8"#,
         ),
         (
             r#"ada = {name: "Ada" age: 36}
-print(ada.age)            # 36"#,
+ada.age += 1
+print(ada.age)            # 37"#,
             r#"ada = {name: "Ada" age: 36}
-print(ada.age)            # 36"#,
+ada.age += 1
+print(ada.age)            # 37"#,
         ),
-        ("city = {name: \"Paris\" country: \"France\"}", "city = {name: \"Paris\" country: \"France\"}"),
-        ("print(city.name)", "print(city.name)"),
+        ("game = {lives: 3 score: 10}", "game = {lives: 3 score: 10}"),
+        ("game.score += 5\nprint(game.score)", "game.score += 5\nprint(game.score)"),
+        (
+            r#"fn double(x) = x * 2
+print(double(4))          # 8
+
+fn times(x n = 2) = x * n
+print(times(4))           # 8
+print(times(4 10))        # 40"#,
+            r#"fn double(x) = x * 2
+print(double(4))          # 8
+
+fn times(x n = 2) = x * n
+print(times(4))           # 8
+print(times(4 10))        # 40"#,
+        ),
         (
             r#"people = [{name: "Ada" age: 36} {name: "Tom" age: 9}]
 for p in people do
@@ -1984,20 +1988,6 @@ To give it several lines, start them on the line after `do` (or `then`):
         ("this is not a name", "これは名前ではない"),
         ("`=` gives a name to a value", "`=` は値に名前を付ける"),
         ("to define a function, write `fn name(x) = ...`", "関数を定義するには `fn name(x) = ...` と書く"),
-        (
-            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
-  {old} = {{..{old} {name}: {new}}}"#,
-            r#"レコードはその場では変更できない：その名前に、`{name}` だけが違う新しいレコードを与える：
-  {old} = {{..{old} {name}: {new}}}"#,
-        ),
-        (
-            r#"a list or a dict is not changed in place: give its name a new one, the same with another element:
-  {old} = set_at({old} {i} {new})    for a list
-  {old} = put({old} {i} {new})       for a dict"#,
-            r#"リストや辞書はその場では変更できない：その名前に、要素を 1 つ変えた新しいものを与える：
-  {old} = set_at({old} {i} {new})    リストの場合
-  {old} = put({old} {i} {new})       辞書の場合"#,
-        ),
         ("a function name", "関数名"),
         ("`(` and the parameters", "`(` と引数"),
         ("even without parameters, write the parentheses: `fn greet() = print(\"hi\")`", "引数がなくても括弧は書く：`fn greet() = print(\"hi\")`"),
@@ -2147,21 +2137,7 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
     i += 1
   end"#,
         ),
-        (
-            r#"a list or a record is not changed in place: give its name a new value, like
-  xs = set_at(xs 0 xs[0] + 1)
-  person = {{..person age: person.age + 1}}"#,
-            r#"リストやレコードはその場では変更できない：その名前に新しい値を与える。例：
-  xs = set_at(xs 0 xs[0] + 1)
-  person = {{..person age: person.age + 1}}"#,
-        ),
         ("to keep both, give one of them another name", "両方を残すには、どちらかに別の名前を付ける"),
-        (
-            r#"if `{old}` was made with `{ctor}(...)`, build it again:
-  {old} = {ctor}({args})"#,
-            r#"`{old}` を `{ctor}(...)` で作ったのなら、もう一度作り直す：
-  {old} = {ctor}({args})"#,
-        ),
         (
             r#"a record needs no type: write it directly, like `{{name: "Ada" age: 36}}`;
 to make a type of your own, give it a constructor: `type {name} = {name}({fields})`"#,
@@ -2183,32 +2159,6 @@ to make a type of your own, give it a constructor: `type {name} = {name}({fields
   {word} {cond} then
     ...
   end"#,
-        ),
-        (
-            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
-  {old} = {{..{old} {name}: {}}}"#,
-            r#"レコードはその場では変更できない：その名前に、`{name}` だけが違う新しいレコードを与える：
-  {old} = {{..{old} {name}: {}}}"#,
-        ),
-        (
-            r#"a dict is not changed in place: give its name a new one, the same with another element:
-  {dict}"#,
-            r#"辞書はその場では変更できない：その名前に、要素を 1 つ変えた新しい辞書を与える：
-  {dict}"#,
-        ),
-        (
-            r#"a list is not changed in place: give its name a new one, the same with another element:
-  {list}"#,
-            r#"リストはその場では変更できない：その名前に、要素を 1 つ変えた新しいリストを与える：
-  {list}"#,
-        ),
-        (
-            r#"a dict or a list is not changed in place: give its name a new one, the same with another element:
-  for a dict: {dict}
-  for a list: {list}"#,
-            r#"辞書やリストはその場では変更できない：その名前に、要素を 1 つ変えた新しいものを与える：
-  辞書の場合：{dict}
-  リストの場合：{list}"#,
         ),
         // src/project.rs
         ("no folder to keep the packages in", "パッケージを保管するフォルダーがない"),
@@ -2456,28 +2406,7 @@ example: rythme steps fibonacci.ry "fib(4)""#,
         ("`n.times do |i| ... end` is written `for i in 0..n - 1 do ... end`", "`n.times do |i| ... end` は `for i in 0..n - 1 do ... end` と書く"),
         ("to use another file, write `use other_file`, then `other_file.name`", "別のファイルを使うには `use other_file` と書き、`other_file.name` とする"),
         ("there is no `new`: build values directly, like `{{name: \"Ada\"}}` or `Circle(2.0)`", "`new` はない：`{{name: \"Ada\"}}` や `Circle(2.0)` のように値を直接作る"),
-        ("values never change in Rythme: build a new value instead", "Rythme では値は変わらない：代わりに新しい値を作る"),
         ("a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list", "ループは `while condition do ... end` と書く。リストをたどるなら `for x in list do ... end`"),
-        (
-            r#"Rythme has no `break`: say when the loop goes on in its condition (`while not found and i < n do`),
-or put the loop in a function and leave it with `return`"#,
-            r#"Rythme に `break` はない：ループを続ける場合を条件に書く（`while not found and i < n do`）か、
-ループを関数に入れて `return` で抜ける"#,
-        ),
-        (
-            r#"Rythme has no `continue`: put the rest of the loop in an `if`, which the elements to skip do not enter:
-  for x in xs do
-    if x > 0 then
-      print(x)
-    end
-  end"#,
-            r#"Rythme に `continue` はない：ループの残りを `if` の中に入れる。飛ばす要素はそこに入らない：
-  for x in xs do
-    if x > 0 then
-      print(x)
-    end
-  end"#,
-        ),
         ("just write `name = value`: no keyword is needed, and `name = other` changes it later", "`name = value` と書くだけでよい：キーワードは要らず、後で `name = other` と書けば変更できる"),
         ("functions are written `fn name(x) = x * 2`, and anonymous ones `fn(x) = x * 2`", "関数は `fn name(x) = x * 2`、無名関数は `fn(x) = x * 2` と書く"),
         (
@@ -2507,14 +2436,6 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
 `match` で扱うか `?` で呼び出し元に渡す。`fail(message)` はプログラムを止める。"#,
         ),
         ("for a list of Results, `all_ok(list)` gives one Result", "Result のリストなら、`all_ok(list)` で 1 つの Result にまとめられる"),
-        (
-            r#"a list does not change: take an element, then keep the rest:
-  x = xs[0], then xs = drop(xs 1)            for the first
-  x = xs[-1], then xs = remove_at(xs -1)     for the last"#,
-            r#"リストは変わらない：要素を取り出してから、残りを新しい値にする：
-  x = xs[0] の後に xs = drop(xs 1)           最初の要素
-  x = xs[-1] の後に xs = remove_at(xs -1)    最後の要素"#,
-        ),
         ("; to count down: `reverse(1..10)`", "。逆に数えるには `reverse(1..10)`"),
         ("to read a web page, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "Web ページを読むには `http_get(url)` と書く。値を読み、なければデフォルト値にするには `unwrap_or(get(x key) default)`"),
         ("in Rythme, write `parse_json(text)` to read JSON, and `to_json(value)` to write it", "Rythme では、JSON を読むには `parse_json(text)`、書くには `to_json(value)` を使う"),
@@ -2686,6 +2607,7 @@ Values
 Names
   x = 5                          a name for a value
   x = x + 1   x += 1             the name gets a new value (also -= *= /=)
+  xs[0] = 9   p.age += 1         the same for a part: another name keeps its value
   [a b] = [1 2]                  take a value apart
   {name age} = person
 
@@ -2706,6 +2628,7 @@ Functions
     message = "Hello {name}"
     print(message)               the last line gives the result
   end
+  fn price(p rate = 0.2) = ...   the last parameters may have a default value
   fn(x) = x + 1                  a function without a name
   xs |> map(fn(x) = x * 2)       given to another function
   fn(x)                          on several lines, finished by `end`
@@ -2741,6 +2664,8 @@ Repeating while a condition is true
   while n > 0 do
     n -= 1
   end
+  if n == 5 then break           leaves the loop (a for too)
+  if n == 5 then continue        goes on with its next turn
 
 Leaving a function early
   return value                   the last line gives the result anyway
@@ -2784,6 +2709,7 @@ Comments
 名前
   x = 5                          値に名前を付ける
   x = x + 1   x += 1             名前が新しい値を受け取る（-= *= /= も同じ）
+  xs[0] = 9   p.age += 1         一部だけも同じ：ほかの名前の値はそのまま
   [a b] = [1 2]                  値を分解する
   {name age} = person
 
@@ -2804,6 +2730,7 @@ Comments
     message = "Hello {name}"
     print(message)               最後の行が結果になる
   end
+  fn price(p rate = 0.2) = ...   最後の引数にはデフォルト値を付けられる
   fn(x) = x + 1                  名前のない関数
   xs |> map(fn(x) = x * 2)       別の関数に渡す
   fn(x)                          複数行なら `end` で終える
@@ -2839,6 +2766,8 @@ Comments
   while n > 0 do
     n -= 1
   end
+  if n == 5 then break           ループを抜ける（for も同じ）
+  if n == 5 then continue        次の回へ進む
 
 関数を早めに抜ける
   return value                   return がなくても、最後の行が結果になる
@@ -2882,6 +2811,12 @@ One definition per case (tried in order)
   fn fib(0) = 0
   fn fib(1) = 1
   fn fib(n) = fib(n - 1) + fib(n - 2)
+
+A default value for the last parameters
+  fn greet(name greeting = "Hello") = "{greeting} {name}"
+  greet("Ada")                   # "Hello Ada"
+  greet("Ada" "Hi")              # "Hi Ada"
+  fn box(w h = w) = w * h        # computed at each call that needs it
 
 With a condition (a guard)
   fn sign(n) if n < 0 = "negative"
@@ -2929,6 +2864,12 @@ Recursion without limit
   fn fib(0) = 0
   fn fib(1) = 1
   fn fib(n) = fib(n - 1) + fib(n - 2)
+
+最後の引数のデフォルト値
+  fn greet(name greeting = "Hello") = "{greeting} {name}"
+  greet("Ada")                   # "Hello Ada"
+  greet("Ada" "Hi")              # "Hi Ada"
+  fn box(w h = w) = w * h        # 必要な呼び出しのたびに計算される
 
 条件付き（ガード）
   fn sign(n) if n < 0 = "negative"
@@ -2993,6 +2934,9 @@ Safe access (never an error)
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
   remove_at(numbers -1)          # [3 1]
+  copy = numbers
+  copy[0] = 9                    # copy = set_at(copy 0 9)
+  numbers                        # [3 1 2]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -3038,6 +2982,9 @@ All the functions: rythme help builtins"#,
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
   remove_at(numbers -1)          # [3 1]
+  copy = numbers
+  copy[0] = 9                    # copy = set_at(copy 0 9)
+  numbers                        # [3 1 2]
 
 リストの一部
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -3119,6 +3066,7 @@ A record groups named values:
 
 Records never change: build a new one from an old one
   older = {..ada born: 1816}    # same fields, `born` replaced
+  older.born = 1817              # older = {..older born: 1817}
 
 Take apart
   {name born} = ada
@@ -3148,6 +3096,7 @@ JSON, the format of data on the web
 
 レコードは決して変わりません：古いレコードから新しいレコードを作ります
   older = {..ada born: 1816}    # 同じフィールドで、`born` だけ置き換え
+  older.born = 1817              # older = {..older born: 1817}
 
 分解する
   {name born} = ada
@@ -3185,6 +3134,7 @@ written in).
 
 Dicts never change: functions give a new one, quickly (in O(log n))
   put(ages "Bob" 20)           # added (or replaced)
+  ages["Bob"] = 20               # ages = put(ages "Bob" 20)
   remove(ages "Ada")            # without this key
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
@@ -3215,6 +3165,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
 
 辞書は決して変わりません：関数が新しい辞書をすばやく（O(log n) で）返します
   put(ages "Bob" 20)           # 追加（または置き換え）
+  ages["Bob"] = 20               # ages = put(ages "Bob" 20)
   remove(ages "Ada")            # このキーを除いたもの
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
@@ -3438,6 +3389,20 @@ On one line, a branch of an `if` may give a value to a name too:
     if x > best then best = x
   end
 
+`break` leaves the nearest loop, and `continue` goes on with its next turn:
+
+  for x in numbers do
+    if x < 0 then continue
+    if x > 100 then break
+    print(x)
+  end
+
+A part of a value is changed through a name, and only this name changes:
+
+  scores[0] = 9                         # scores = set_at(scores 0 9)
+  game.player.score += 1
+  ages["Ada"] = 36                      # ages = put(ages "Ada" 36)
+
 Many loops are one function of the library, which says what is done rather
 than how:
 
@@ -3488,6 +3453,20 @@ Rythme では値は決して変わりません：`push(list 4)` は新しいリ�
   for x in numbers do
     if x > best then best = x
   end
+
+`break` は一番近いループを抜け、`continue` は次の回へ進みます：
+
+  for x in numbers do
+    if x < 0 then continue
+    if x > 100 then break
+    print(x)
+  end
+
+値の一部は名前を通して変えます。変わるのはその名前だけです：
+
+  scores[0] = 9                         # scores = set_at(scores 0 9)
+  game.player.score += 1
+  ages["Ada"] = 36                      # ages = put(ages "Ada" 36)
 
 多くのループは、ライブラリの関数 1 つで書けます。関数は、どうやるかでは
 なく、何をするかを伝えます：
@@ -3693,6 +3672,14 @@ Files and folders (relative paths start in the current folder)
   list_folder(".")               # Ok(["notes.txt" "photos"]), in order
   unwrap(create_folder("backup/2024"))     # with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
+  copy_file("a.txt" "b.txt")     # or a folder; move_file moves or renames it
+  find_files("." "*.txt")        # Ok(["a.txt" "2024/b.txt"]), at every level
+  read_bytes("cat.png")          # Ok([137 80 ...]); write_bytes writes them
+  current_folder()               # Ok("/home/ada"); temp_folder() makes a new one
+
+Other programs (rythme help other_languages)
+  run("git log -3")              # Ok(what it wrote) or Err(message)
+  ask("mean.py" [1 2 3])         # sends and receives values in JSON
 
 Paths that work on Linux, macOS and Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
@@ -3733,6 +3720,14 @@ functions give Err("... is not available in the browser ...")."#,
   list_folder(".")               # Ok(["notes.txt" "photos"])。順番どおり
   unwrap(create_folder("backup/2024"))     # 足りない上位フォルダーも作る
   delete_file("old.txt")         # Ok(())。フォルダーは決して削除しない
+  copy_file("a.txt" "b.txt")     # フォルダーも可。move_file は移動か名前の変更
+  find_files("." "*.txt")        # Ok(["a.txt" "2024/b.txt"]), すべての階層
+  read_bytes("cat.png")          # Ok([137 80 ...]); write_bytes で書く
+  current_folder()               # Ok("/home/ada"); temp_folder() は新しく作る
+
+ほかのプログラム（rythme help other_languages）
+  run("git log -3")              # Ok(書いた内容) か Err(message)
+  ask("mean.py" [1 2 3])         # 値を JSON で送り、受け取る
 
 Linux、macOS、Windows で使えるパス
   join_path(["data" "notes.txt"])       # "data/notes.txt"
@@ -3779,6 +3774,7 @@ rythme.toml describes the project:
   name = "hello"
   version = "0.1.0"
   entry = "src/main.ry"
+  rythme = "4.1"          # the oldest Rythme that can run it (optional)
 
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
@@ -3816,6 +3812,7 @@ rythme.toml はプロジェクトを記述します：
   name = "hello"
   version = "0.1.0"
   entry = "src/main.ry"
+  rythme = "4.1"          # これを動かせる一番古い Rythme（書かなくてもよい）
 
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
@@ -4335,6 +4332,9 @@ Ruby                                Rythme
   unless done then a else b           if not done then a else b
   x += 1                              x += 1
   while c do ... end                  while c do ... end
+  break, next                         break, continue
+  def f(x, n = 2) ... end             fn f(x n = 2) = ...
+  a[0] = 9, a[0] += 1                 the same; b, from b = a before, keeps its value
   xs << 4                             xs = push(xs 4)
   return x                            return x, or just x on the last line
   nil                                 None, and Some(x) for a value
@@ -4409,6 +4409,9 @@ Ruby                                Rythme
   unless done then a else b           if not done then a else b
   x += 1                              x += 1
   while c do ... end                  while c do ... end
+  break, next                         break, continue
+  def f(x, n = 2) ... end             fn f(x n = 2) = ...
+  a[0] = 9, a[0] += 1                 同じ。先に b = a とした b の値はそのまま
   xs << 4                             xs = push(xs 4)
   return x                            return x。最後の行なら x だけでよい
   nil                                 None、値があれば Some(x)
@@ -4452,9 +4455,9 @@ Rythme 2.0 で削除された Ruby の名前（rythme fix が新しい名前に�
         (
             r#"COMING FROM JAVASCRIPT
 
-Rythme looks like modern JavaScript without its traps: a value never
-changes (arrays and objects too: `push` gives a new one), there is no null,
-no undefined and no exceptions, and == never converts. What you write every
+Rythme looks like modern JavaScript without its traps: no function
+changes a value (`push` gives a new array), there is no null, no undefined
+and no exceptions, and == never converts. What you write every
 day has a short equivalent:
 
   names = ["Ada" "Grace" "Alan"]
@@ -4484,8 +4487,9 @@ The language
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
-  function f(x, y = 2)           no default value: a second function
+  function f(x, y = 2)           fn f(x y = 2) = ...
   {...a, [k]: v}                 put(a k v)
+  a[0] = 9, p.age += 1           the same; b, from b = a before, keeps its value
   s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (see rythme help regex)
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
@@ -4495,7 +4499,7 @@ The language
   x += 1                         x += 1
   xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs): new values
   return x                       return x, or just x on the last line
-  break, continue                a condition of the loop, or return
+  break, continue                the same, in a for or a while
 
 Methods are functions
   xs.map(f) is map(xs f), and both are written in Rythme: x.name(...)
@@ -4530,6 +4534,8 @@ Methods are functions
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
   fetch(url)                     http_get(url), http_post(url body)
+  fetch(url, {method: "PUT"})    http_request("PUT" url)
+  execFileSync("ls", ["-l"])     run(["ls" "-l"])
   console.log, console.error     print, print_error
 
 The whole standard library of JavaScript, with what is absent on purpose
@@ -4537,8 +4543,8 @@ and why: docs/javascript.md in the sources of Rythme; on its site, the page
 of each function says what JavaScript writes for it."#,
             r#"JAVASCRIPT から来た人へ
 
-Rythme は落とし穴のない現代的な JavaScript のように見えます：値は決して
-変わらず（配列もオブジェクトも：`push` は新しいものを返します）、null も
+Rythme は落とし穴のない現代的な JavaScript のように見えます：値を変える
+関数はなく（`push` は新しい配列を返します）、null も
 undefined も例外もなく、== は決して型を変換しません。毎日書くものには
 短い書き方があります：
 
@@ -4569,8 +4575,9 @@ undefined も例外もなく、== は決して型を変換しません。毎日�
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
-  function f(x, y = 2)           デフォルト値はない：2 つ目の関数を書く
+  function f(x, y = 2)           fn f(x y = 2) = ...
   {...a, [k]: v}                 put(a k v)
+  a[0] = 9, p.age += 1           同じ。先に b = a とした b の値はそのまま
   s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "")（rythme help regex
                                  を参照）
   import { f } from "./geo.js"   use geo のあと geo.f(x)
@@ -4581,7 +4588,7 @@ undefined も例外もなく、== は決して型を変換しません。毎日�
   x += 1                         x += 1
   xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs)：新しい値
   return x                       return x。最後の行なら x だけでよい
-  break, continue                ループの条件、または return
+  break, continue                同じ、for や while の中で
 
 メソッドは関数
   xs.map(f) は map(xs f) で、どちらも Rythme で書けます：x.name(...) は x を
@@ -4616,6 +4623,8 @@ undefined も例外もなく、== は決して型を変換しません。毎日�
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
   fetch(url)                     http_get(url), http_post(url body)
+  fetch(url, {method: "PUT"})    http_request("PUT" url)
+  execFileSync("ls", ["-l"])     run(["ls" "-l"])
   console.log, console.error     print, print_error
 
 JavaScript の標準ライブラリ全体と、わざと入れていないものとその理由は、
@@ -4630,7 +4639,7 @@ says what was expected. Frequent causes:
   - a missing `)`, `]` or `}`
   - `then` or `else` missing in an `if`, or the `end` of a block
   - braces { } used for a block (Rythme uses a new line and `end`)
-  - a keyword from another language (let, def, elif, break...)
+  - a keyword from another language (let, def, elif, null...)
 
 Wrong:   if x > 0 { print(x) }
 Right:   if x > 0 then print(x) else print("not positive")"#,
@@ -4641,7 +4650,7 @@ Right:   if x > 0 then print(x) else print("not positive")"#,
   - `)`、`]`、`}` が足りない
   - `if` に `then` や `else` がない、またはブロックに `end` がない
   - ブロックに波かっこ { } を使っている（Rythme は改行と `end` を使う）
-  - 他の言語のキーワード（let、def、elif、break など）
+  - 他の言語のキーワード（let、def、elif、null など）
 
 誤り：   if x > 0 { print(x) }
 正しい： if x > 0 then print(x) else print("正ではない")"#,
@@ -4724,6 +4733,10 @@ Wrong:   fn add(a b) = a + b
 Right:   add(1 2)
 Also right:  1 |> add(2)
 
+A parameter with a default value can be left out:
+  fn add(a b = 10) = a + b
+  add(1)                         # 11
+
 `rythme help NAME` shows how to call a built-in function."#,
             r#"E004 — 引数の数が違う
 
@@ -4734,6 +4747,10 @@ Also right:  1 |> add(2)
          add(1)
 正しい： add(1 2)
 これも正しい：  1 |> add(2)
+
+デフォルト値のある引数は省略できます：
+  fn add(a b = 10) = a + b
+  add(1)                         # 11
 
 組み込み関数の呼び方は `rythme help NAME` で確認できます。"#,
         ),
@@ -5063,7 +5080,7 @@ property false: it shows the simplest value found, and the seed that gave it
 （毎回同じ値が出てきます。`rythme test --seed N` で別の値を試せます）。"#,
         ),
         (
-            r#"E016 — Wrong use of ? or return
+            r#"E016 — Wrong use of ?, return, break or continue
 
 `x?` takes the value out of Some(...) or Ok(...); on None or Err(...), it makes
 the current function return it immediately. So it only works inside a
@@ -5077,8 +5094,15 @@ function, on an Option or a Result.
 
 `return value` leaves a function too, so it is only written inside one.
 Outside of a function, the code runs to its last line: put what must not
-always run in an `if`."#,
-            r#"E016 — ? や return の使い方の誤り
+always run in an `if`.
+
+`break` and `continue` are about the loop around them, `for` or `while`. A
+function is not one: the function given to `each` or `map` cannot leave them.
+  for x in xs do
+    if x < 0 then break
+    print(x)
+  end"#,
+            r#"E016 — ?、return、break、continue の使い方の誤り
 
 `x?` は Some(...) や Ok(...) から値を取り出し、None や Err(...) なら今の関数から
 すぐにそれを返します。そのため、関数の中で、Option か Result に対してしか
@@ -5092,7 +5116,14 @@ always run in an `if`."#,
 
 `return value` も関数を抜けるので、関数の中にしか書けません。関数の外では、
 コードは最後の行まで実行されます：いつも実行するとは限らない部分は、
-`if` の中に入れます。"#,
+`if` の中に入れます。
+
+`break` と `continue` は、それを囲むループ（`for` か `while`）のものです。関数は
+ループではありません：`each` や `map` に渡した関数から抜けることはできません。
+  for x in xs do
+    if x < 0 then break
+    print(x)
+  end"#,
         ),
         (
             r#"E017 — File problem
@@ -5714,7 +5745,7 @@ Right:   y = x - 1
         ),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "値の形に応じて選びます：1 行に 1 ケースで `pattern -> result` と書き、`end` で終えます。ケースは順に試され、`rythme check` は忘れたケースを警告します。"),
         ("Closes a block: a function written on several lines, a `match`, a `for` or a `while`, an `if` on several lines, a `do` or a `test`.", "ブロックを閉じます：複数行で書いた関数、`match`、`for` や `while`、複数行の `if`、`do`、`test`。"),
-        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`.", "リストを 1 要素ずつたどります：`for x in list do ... end` は各要素について本体を実行し、`()` を返します。本体は、ループの周りのコードの名前に新しい値を与えられます（`total += x`）。本体が同じ行で `do` に続くとき、ループは `end` なしで完結します：`for x in list do print(x)`。名前はパターンでもよく（`for [i x] in enumerate(xs)`）、辞書ならキーと値の 2 つの名前を渡します。集合も使えます。本体が名前の値を変えても、次の回には必ず次の要素が入ります：要素を飛ばすには `while` を使います。"),
+        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`. A change of this name does not change the list: for that, write `for [i x] in enumerate(xs) do xs[i].hp -= 1`.", "リストを 1 要素ずつたどります：`for x in list do ... end` は各要素について本体を実行し、`()` を返します。本体は、ループの周りのコードの名前に新しい値を与えられます（`total += x`）。本体が同じ行で `do` に続くとき、ループは `end` なしで完結します：`for x in list do print(x)`。名前はパターンでもよく（`for [i x] in enumerate(xs)`）、辞書ならキーと値の 2 つの名前を渡します。集合も使えます。本体が名前の値を変えても、次の回には必ず次の要素が入ります：要素を飛ばすには `while` を使います。この名前を変えてもリストは変わりません：リストを変えるには `for [i x] in enumerate(xs) do xs[i].hp -= 1` と書きます。"),
         ("Repeats its body while a condition is true: `while condition do ... end`. The body gives a new value to a name the condition reads, or the loop never ends. When the body follows `do` on the same line, the loop is complete without `end`. It gives `()`.", "条件が真の間、本体を繰り返します：`while condition do ... end`。本体は、条件が読む名前に新しい値を与えます。そうしないと、ループは終わりません。本体が同じ行で `do` に続くとき、ループは `end` なしで完結します。`()` を返します。"),
         ("Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop. In a `fn(x) ... end` given to `each`, it leaves only that `fn`: to leave the whole function, use a `for` loop.", "値を持って、すぐに関数を抜けます：`return value`（`return` だけなら `()` を返します）。関数の最後の行は、もともとその値を返します：`return` は、`if` やループの中からもっと早く抜けるためのものです。`each` に渡した `fn(x) ... end` の中では、その `fn` だけを抜けます：関数全体を抜けるには `for` ループを使います。"),
         ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other: to know if a list, a text or a dict contains a value, write `contains(xs x)`.", "`for` ループで、名前とループがたどるものを区切ります：`for x in list do ... end`。それ以外では `in` は普通の名前です：リスト、テキスト、辞書に値が含まれるかどうかを調べるには `contains(xs x)` と書きます。"),
@@ -6728,6 +6759,8 @@ end
 #      number built so far: `reverse_from(n built)`, with
 #      `reverse_from(0 built) = built`. Each step moves the last digit of n
 #      to the end of `built`: `built * 10 + n % 10`.
+#   4. Or without a helper: with `fn reverse_number(n built = 0)`, `built`
+#      is 0 for the calls that do not give it.
 #
 # Check your work:  rythme exercise check 08-digits.ry
 #              or:  rythme test 08-digits.ry
@@ -6777,6 +6810,8 @@ end
 #      引数はそれまでに作った数です：`reverse_from(n built)`。ただし
 #      `reverse_from(0 built) = built`。各ステップで n の最後の桁を `built` の
 #      末尾に移します：`built * 10 + n % 10`。
+#   4. 補助関数なしでも書けます：`fn reverse_number(n built = 0)` なら、
+#      呼び出しで省いた `built` は 0 になります。
 #
 # 答えをチェックする：  rythme exercise check 08-digits.ry
 #             または：  rythme test 08-digits.ry
@@ -6939,6 +6974,8 @@ end
 #      then d + 1... It can stop as soon as `d * d > n`.
 #   3. `next_prime(n)` tries n + 1: if it is prime, that is the answer;
 #      otherwise, the answer is `next_prime(n + 1)`.
+#   4. A loop works too: in `while true do ... end`, add 1 to n, and leave
+#      with `break` as soon as n is prime.
 #
 # Check your work:  rythme exercise check 10-divisors.ry
 #              or:  rythme test 10-divisors.ry
@@ -6989,6 +7026,8 @@ end
 #      書きます。`d * d > n` になったらすぐに止めてかまいません。
 #   3. `next_prime(n)` は n + 1 を試します：素数ならそれが答え、そうでなければ
 #      答えは `next_prime(n + 1)` です。
+#   4. ループでも書けます：`while true do ... end` の中で n に 1 を足し、
+#      n が素数になったら `break` で抜けます。
 #
 # 答えをチェックする：  rythme exercise check 10-divisors.ry
 #             または：  rythme test 10-divisors.ry
@@ -8082,9 +8121,10 @@ end
             r#"# Exercise 20 · Records  ★★☆
 #
 # A record groups named values: `{name: "Ada" born: 1815}`. `ada.name`
-# reads a field. A record never changes: `{..ada born: 1816}` is a new
-# record, a copy of ada with another `born`. A parameter can take a record
-# apart: `fn hello({name}) = "Hello, {name}"`.
+# reads a field. `{..ada born: 1816}` is a new record, a copy of ada with
+# another `born`; `ada.born = 1816` gives this new record to the name
+# `ada`. A parameter can take a record apart:
+# `fn hello({name}) = "Hello, {name}"`.
 #
 # Statement
 #   A person is a record `{name born}`; a point is a record `{x y}`.
@@ -8098,7 +8138,9 @@ end
 # Hints
 #   1. `person.born`, or a parameter `{born}`.
 #   2. `{..person name: name}`, which can be written `{..person name}`.
-#   3. The distance is the square root of (xb - xa)² + (yb - ya)².
+#   3. In `moved`, `point.x += dx` changes the name `point` of the function
+#      only; its last line gives `point`.
+#   4. The distance is the square root of (xb - xa)² + (yb - ya)².
 #
 # Check your work:  rythme exercise check 20-records.ry
 #              or:  rythme test 20-records.ry
@@ -8139,9 +8181,9 @@ end
             r#"# 練習問題 20 · レコード  ★★☆
 #
 # レコードは名前の付いた値をまとめます：`{name: "Ada" born: 1815}`。
-# `ada.name` はフィールドを読みます。レコードは決して変わりません：
-# `{..ada born: 1816}` は新しいレコードで、`born` だけが違う ada のコピーです。
-# 引数でレコードを分解することもできます：`fn hello({name}) = "こんにちは、{name}"`。
+# `ada.name` はフィールドを読みます。`{..ada born: 1816}` は新しいレコードで、
+# `born` だけが違う ada のコピーです。`ada.born = 1816` は、この新しい
+# レコードを名前 `ada` に渡します。
 #
 # 問題
 #   人はレコード `{name born}`、点はレコード `{x y}` です。
@@ -8154,7 +8196,9 @@ end
 # ヒント
 #   1. `person.born`、または引数 `{born}`。
 #   2. `{..person name: name}`。これは `{..person name}` とも書けます。
-#   3. 距離は (xb - xa)² + (yb - ya)² の平方根です。
+#   3. `moved` の中の `point.x += dx` が変えるのは、関数の中の名前 `point`
+#      だけです。最後の行で `point` を返します。
+#   4. 距離は (xb - xa)² + (yb - ya)² の平方根です。
 #
 # 答えをチェックする：  rythme exercise check 20-records.ry
 #             または：  rythme test 20-records.ry
@@ -10739,6 +10783,7 @@ Charts as text
 
 The web and language models
   http_get(url)  http_post(url body headers)   # Ok(text) or Err(message)
+  http_request("PUT" url {body: "..."})        # any method
   Keep API keys out of the code: env("API_KEY").
 
 A mistake of shape names both shapes ("cannot multiply a 2×3 matrix by a
@@ -10780,6 +10825,7 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
 
 Web と言語モデル
   http_get(url)  http_post(url body headers)   # Ok(テキスト) か Err(message)
+  http_request("PUT" url {body: "..."})        # 任意のメソッド
   API キーはコードに書かない：env("API_KEY")。
 
 形の誤りは両方の形を示します（「2×3 の行列に 2×2 の行列を掛けられない」）。
@@ -11238,12 +11284,16 @@ found:    {found}"#,
         ("how to install the latest version of Rythme", "Rythme の最新版のインストール方法"),
         (
             r#"  --seed N        the same draws of random and shuffle on every run
-  --sandbox       no files, folders, environment variables nor network
+  --watch         run the program again whenever one of its files changes
+  --sandbox       no files, folders, environment variables, network
+                  nor other programs
   --format json   the output and the errors as JSON, for tools
   FILE may be `-`: the program is read from the standard input.
   At the root of a project, `rythme run` runs its program."#,
             r#"  --seed N        random と shuffle の結果を毎回同じにする
-  --sandbox       ファイル、フォルダー、環境変数、ネットワークなし
+  --watch         プログラムのファイルが変わるたびにもう一度実行する
+  --sandbox       ファイル、フォルダー、環境変数、ネットワーク、
+                  ほかのプログラムなし
   --format json   出力とエラーを JSON で（ツール向け）
   FILE は `-` でもよい：プログラムを標準入力から読む。
   プロジェクトのルートでは、`rythme run` はそのプログラムを実行する。"#,
@@ -11262,13 +11312,15 @@ found:    {found}"#,
             r#"  --filter NAME   only the tests whose name contains NAME
   --seed N        the same draws of random on every run
   --watch         run the tests again whenever a file changes
-  --sandbox       no files, folders, environment variables nor network
+  --sandbox       no files, folders, environment variables, network
+                  nor other programs
   --format json   the results as JSON
   Exit code: 0 when every test passes, 1 otherwise."#,
             r#"  --filter NAME   名前に NAME を含むテストだけ
   --seed N        random の結果を毎回同じにする
   --watch         ファイルが変わるたびにテストを再実行する
-  --sandbox       ファイル、フォルダー、環境変数、ネットワークなし
+  --sandbox       ファイル、フォルダー、環境変数、ネットワーク、
+                  ほかのプログラムなし
   --format json   結果を JSON で
   終了コード：すべてのテストが成功すれば 0、そうでなければ 1。"#,
         ),
@@ -11840,7 +11892,6 @@ CHANGELOG を送ります。公開したバージョンは決して変わりま�
   はそのプログラムを作ります。別のシステムで macOS 用に作ったものは、Mac で
   `codesign --force -s - PROGRAM` が必要になることがあります。"#),
         ("this program, made by `rythme build`, is damaged: build it again", "`rythme build` で作られたこのプログラムは壊れています。もう一度ビルドしてください"),
-        ("cannot write the files of the program in `{shown}`: {e}", "プログラムのファイルを `{shown}` に書き込めません：{e}"),
         ("see `rythme build --help`", "`rythme build --help` を参照"),
         ("unknown system `{value}` for `--for`: write one of {known}", "`--for` のシステム `{value}` は不明です。{known} のいずれかを書いてください"),
         ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`", "不明なオプション `{a}`：`rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`"),
@@ -12080,9 +12131,13 @@ CLICOLOR_FORCE=1 はファイルでも色を残す。
         (r#"
 More topics
   window      windows: drawings, games and desktop applications (play, app)
+  other_languages
+              programs in Python, Go, Rust, Shell, JavaScript: run and ask
 "#, r#"
 その他のトピック
   window      ウィンドウ：描画、ゲーム、デスクトップアプリ（play、app）
+  other_languages
+              Python、Go、Rust、Shell、JavaScript のプログラム：run と ask
 "#),
         ("a window is already open: show one window at a time", "すでにウィンドウが開いています：ウィンドウは一度に一つずつ表示してください"),
         ("this build of Rythme has no windows (it was built without the feature `window`, or runs in a browser): draw without a window with `render` and `save_png`, or give `events` to replay", "この Rythme にはウィンドウがありません（機能 `window` なしでビルドされたか、ブラウザで動いています）：`render` と `save_png` でウィンドウなしに描くか、再生する `events` を渡してください"),
@@ -12377,7 +12432,7 @@ Lists
 Much stays the same: for, while, lists, input, len, sum. Four differences:
 
   - a block ends with `end`, not with its indentation;
-  - values never change: xs = push(xs 4), not xs.append(4);
+  - no function changes a value: xs = push(xs 4), not xs.append(4);
   - 1..5 includes 5, unlike range(1, 5);
   - no exceptions: what may fail gives Ok(value) or Err(message).
 
@@ -12392,6 +12447,7 @@ Much stays the same: for, while, lists, input, len, sum. Four differences:
 
 The language
   def f(x): return x * 2         fn f(x) = x * 2
+  def f(x, n=2): return x * n    fn f(x n = 2) = x * n
   lambda x: x * 2                fn(x) = x * 2
   a if c else b                  if c then a else b
   elif                           else if
@@ -12404,7 +12460,7 @@ The language
   x is None                      x == None (a value that is there is Some(x))
   True, False                    true, false
   try/except, raise              match on Ok(x) and Err(e), and ? to pass it on
-  break, continue                a condition of the loop, or return
+  break, continue                the same, in a for or a while
   class                          records {name: "Ada"} and types
   import math, csv, json         nothing: their functions are built in
   import shop                    use shop, then shop.f(x)
@@ -12419,22 +12475,25 @@ Values and functions
   s.upper(), s.strip()           upper(s), trim(s)
   s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
   xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
-  xs[0] = 9                      xs = set_at(xs 0 9)
+  xs[0] = 9, d[k] = v            the same (p.x = 3 and += too), and one difference:
+  ys = xs, then xs[0] = 9        ys keeps its value: only the name xs changes
+  for p in ps: p.hp -= 1         for [i p] in enumerate(ps) do ps[i].hp -= 1
   sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
   {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
-  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  del d[k]                       d = remove(d k)
   d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
   for k, v in d.items():         for k v in d do ... end
   random.randint(1, 6)           random(1 6)
   json.loads, json.dumps         parse_json (a Result), to_json
   open(p).read()                 read_file(p) (a Result)
+  subprocess.run(["ls"])         run(["ls"]) (a Result)
   datetime.now(), sys.argv       now(), args()"#,
             r#"PYTHON から来た人へ
 
 多くは同じです：for、while、リスト、input、len、sum。違いは 4 つあります：
 
   - ブロックはインデントではなく `end` で終わります。
-  - 値は決して変わりません：xs.append(4) ではなく xs = push(xs 4)。
+  - 値を変える関数はありません：xs.append(4) ではなく xs = push(xs 4)。
   - 1..5 は 5 を含みます。range(1, 5) は含みません。
   - 例外はありません：失敗するかもしれないものは Ok(値) か
     Err(メッセージ) を返します。
@@ -12450,6 +12509,7 @@ Values and functions
 
 言語
   def f(x): return x * 2         fn f(x) = x * 2
+  def f(x, n=2): return x * n    fn f(x n = 2) = x * n
   lambda x: x * 2                fn(x) = x * 2
   a if c else b                  if c then a else b
   elif                           else if
@@ -12463,7 +12523,7 @@ Values and functions
   True, False                    true, false
   try/except, raise              match で Ok(x) と Err(e) を扱う。? で
                                  呼び出し元に渡す
-  break, continue                ループの条件、または return
+  break, continue                同じ、for や while の中で
   class                          レコード {name: "Ada"} と型
   import math, csv, json         不要：これらの関数は組み込み
   import shop                    use shop のあと shop.f(x)
@@ -12478,15 +12538,18 @@ Values and functions
   s.upper(), s.strip()           upper(s), trim(s)
   s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
   xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
-  xs[0] = 9                      xs = set_at(xs 0 9)
+  xs[0] = 9, d[k] = v            同じ（p.x = 3 も += も）、違いは一つ：
+  ys = xs の後で xs[0] = 9       ys の値はそのまま：変わるのは名前 xs だけ
+  for p in ps: p.hp -= 1         for [i p] in enumerate(ps) do ps[i].hp -= 1
   sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
   {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
-  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  del d[k]                       d = remove(d k)
   d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
   for k, v in d.items():         for k v in d do ... end
   random.randint(1, 6)           random(1 6)
   json.loads, json.dumps         parse_json（Result を返す）, to_json
   open(p).read()                 read_file(p)（Result を返す）
+  subprocess.run(["ls"])         run(["ls"])（Result を返す）
   datetime.now(), sys.argv       now(), args()"#,
         ),
         (
@@ -12694,5 +12757,365 @@ JSON 出力（--format json）：バージョン {json}
             r#"in Rythme, write `{new}`"#,
             r#"Rythme では `{new}` と書きます"#,
         ),
+        // break, continue, default values, parts of values
+        ("{} cannot be a key of a dict", "{} は辞書のキーにできない"),
+        ("this file uses `{s}` as a name: give that name another one, then `{s}` alone on its line is about the loop", "このファイルは `{s}` を名前として使っている：その名前を別のものに変えると、行に単独で書いた `{s}` はループのものになる"),
+        ("write `{s}` on its own line, or after `then`: `if x > 3 then {s}`", "`{s}` は単独の行か、`then` の後に書く：`if x > 3 then {s}`"),
+        ("`{s}` can only be used in a loop", "`{s}` はループの中でしか使えない"),
+        ("no loop around it", "これを囲むループがない"),
+        ("a function given to `each` or `map` cannot stop it: use a loop, which `break` leaves:\n  for x in xs do\n    if x > 3 then break\n    print(x)\n  end", "`each` や `map` に渡した関数からは止められない：ループを使えば `break` で抜けられる：\n  for x in xs do\n    if x > 3 then break\n    print(x)\n  end"),
+        ("in a function given to `each` or `map`, `return` goes on to the next element; or use a loop:\n  for x in xs do\n    if x > 3 then continue\n    print(x)\n  end", "`each` や `map` に渡した関数の中では、`return` で次の要素へ進む。またはループを使う：\n  for x in xs do\n    if x > 3 then continue\n    print(x)\n  end"),
+        ("to leave the function, use `return`", "関数を抜けるには `return` を使う"),
+        ("write it in the body of a `for` or of a `while`; elsewhere, put what may not run in an `if`", "`for` か `while` の本体の中に書く。それ以外では、実行しないことがある部分を `if` の中に入れる"),
+        ("a part of a text cannot get a new value", "テキストの一部は新しい値を受け取れない"),
+        ("another user made it", "ほかのユーザーが作ったもの"),
+        ("`{f}`: a HEAD request has no body: remove the option `body`, or use another method", "`{f}`：HEAD リクエストに本文はない：オプション `body` を外すか、別のメソッドを使う"),
+        ("{how}: {said}", "{how}：{said}"),
+        ("`{name}` was not finished in time, but could not be stopped: it goes on (it became a program of another user)", "`{name}` は時間内に終わらず、止めることもできなかった：動き続けている（別のユーザーのプログラムになった）"),
+        ("`cd` is a command of the shell, not a program: to start a program in another folder, give the option `folder`: run(\"ls\" {{folder: \"/tmp\"}})", "`cd` はシェルのコマンドで、プログラムではない：別のフォルダーでプログラムを始めるには、オプション `folder` を渡す：run(\"ls\" {{folder: \"/tmp\"}})"),
+        ("file not found: `{name}` in the folder {folder}: give its full path, or its folder with the option `folder`", "ファイルが見つからない：フォルダー {folder} の `{name}`：完全なパスか、オプション `folder` でフォルダーを渡す"),
+        (" (signal {n})", "（シグナル {n}）"),
+        ("`{name}` changes while it is compiled: run it again", "`{name}` がコンパイル中に変わった：もう一度実行する"),
+        ("to write a text, use `write_file(path text)`", "テキストを書くには `write_file(path text)` を使う"),
+        ("the new value of `{s}` is lost at the next turn of the loop", "`{s}` の新しい値は、ループの次の回で失われる"),
+        ("`{s}` is a name of its own; to change `{xs}` itself, write:\n  {code}", "`{s}` は別の名前。`{xs}` 自体を変えるには、こう書く：\n  {code}"),
+        ("`{s}` is a name of its own: what the loop goes through stays as it is. Change it by its index, like `xs[i]{part}`, or build a new list with `map`", "`{s}` は別の名前：ループがたどるものは変わらない。`xs[i]{part}` のようにインデックスで変えるか、`map` で新しいリストを作る"),
+        ("a function cannot change `{target}`, a name of its own: change the list, in a loop:\n  {code}", "関数は自分の名前 `{target}` を変えても、リストは変わらない：ループの中でリストを変える：\n  {code}"),
+        ("a pattern gives new names, it changes no part of a value: change each part on its own line, like `xs[0] = 9`", "パターンは新しい名前を与えるもので、値の一部は変えない：`xs[0] = 9` のように、1 行に 1 つずつ変える"),
+        ("for keys that are not texts, use a dict: start with `dict()`, not `{{}}` (an empty record)", "テキストではないキーには辞書を使う：`{{}}`（空のレコード）ではなく `dict()` から始める"),
+        ("a part of a value of type `{ty}` cannot get a new value", "`{ty}` 型の値の一部は新しい値を受け取れない"),
+        ("a part of {shown} cannot get a new value", "{shown} の一部は新しい値を受け取れない"),
+        ("no function changes a list: take the last element, then keep the rest:\n  {x} = {list}[-1]\n  {list} = remove_at({list} -1)", "リストを変える関数はない：最後の要素を取り出してから、残りを取っておく：\n  {x} = {list}[-1]\n  {list} = remove_at({list} -1)"),
+        ("no function changes a list: take the first element, then keep the rest:\n  {x} = {list}[0]\n  {list} = drop({list} 1)", "リストを変える関数はない：最初の要素を取り出してから、残りを取っておく：\n  {x} = {list}[0]\n  {list} = drop({list} 1)"),
+        ("{min} or {max} arguments", "{min} 個または {max} 個の引数"),
+        ("`{s}` is written alone: it gives no value", "`{s}` は単独で書く：値は返さない"),
+        ("`{name}` has several definitions: none of them can give a parameter a default value", "`{name}` には定義が複数ある：どの定義でも引数にデフォルト値は付けられない"),
+        ("a default value", "デフォルト値"),
+        ("another definition of `{name}`", "`{name}` の別の定義"),
+        ("keep one definition, and choose the case in it with `match`; or give the other definitions another name", "定義を 1 つだけにして、その中で `match` を使って場合を選ぶ。または、ほかの定義に別の名前を付ける"),
+        ("a name of another file", "別のファイルの名前"),
+        ("only a part of a name can get a new value", "新しい値を受け取れるのは、名前の一部だけ"),
+        ("a part of a name gets a value alone, on its own line: `p.x = 3`", "名前の一部は、それだけの行で値を受け取る：`p.x = 3`"),
+        ("a parameter without a default value cannot follow one that has a default value", "デフォルト値のない引数を、デフォルト値のある引数の後に置くことはできない"),
+        ("every call must give this one", "どの呼び出しでもこれを渡す必要がある"),
+        ("write the parameters that every call gives first: `fn greet(name greeting = \"Hello\") = ...`", "どの呼び出しでも渡す引数を先に書く：`fn greet(name greeting = \"Hello\") = ...`"),
+        ("only a name can have a default value", "デフォルト値を持てるのは名前だけ"),
+        ("give the parameter a name, then take it apart in the function:\n  fn first(xs = [1 2])\n    [x ..] = xs\n    x\n  end", "引数に名前を付け、関数の中で分解する：\n  fn first(xs = [1 2])\n    [x ..] = xs\n    x\n  end"),
+        ("nothing can follow `{s}`", "`{s}` の後には何も書けない"),
+        ("write the condition first: `if {test} then {s}`", "条件を先に書く：`if {test} then {s}`"),
+        ("write the condition first: `if x > 3 then {s}`", "条件を先に書く：`if x > 3 then {s}`"),
+        ("to keep a value, give it to a name first, then write `{s}` alone on its line; to give the result of a function, use `return value`", "値を取っておくには、先に名前に渡してから、`{s}` を単独の行に書く。関数の結果を返すには `return value` を使う"),
+        ("`+=` changes a name or a part of one: `total += 1`, `scores[0] += 1`, `person.age += 1`", "`+=` は名前かその一部を変える：`total += 1`、`scores[0] += 1`、`person.age += 1`"),
+        ("a call or a value written in the code is not changed: give it a name first, then change this name:\n  x = {code}\n  x{part} {op}= ...", "呼び出しやコードに直接書いた値は変えられない：先に名前を付けてから、その名前を変える：\n  x = {code}\n  x{part} {op}= ..."),
+        ("no function changes a list: take an element, then keep the rest:\n  x = xs[0], then xs = drop(xs 1)            for the first\n  x = xs[-1], then xs = remove_at(xs -1)     for the last", "リストを変える関数はない：要素を取り出してから、残りを取っておく：\n  x = xs[0], 次に xs = drop(xs 1)            最初の要素\n  x = xs[-1], 次に xs = remove_at(xs -1)     最後の要素"),
+        ("to give a new value, write `=`: `x = 3` for a name, `p.age = 37` or `xs[0] = 9` for a part of its value", "新しい値を与えるには `=` を書く：名前なら `x = 3`、値の一部なら `p.age = 37` や `xs[0] = 9`"),
+        ("to add an element at the end of a list, use `{xs} += [x]`", "リストの最後に要素を加えるには `{xs} += [x]` を使う"),
+        ("a text is changed as a whole, for example `s = replace(s \"old\" \"new\")`", "テキストは全体で変える。例：`s = replace(s \"古い\" \"新しい\")`"),
+        ("the parts that can get a new value are the elements of a list, the fields of a record and the keys of a dict", "新しい値を受け取れるのは、リストの要素、レコードのフィールド、辞書のキー"),
+        ("a dict has no fields", "辞書にはフィールドがない"),
+        ("write its key in brackets: `{d}[\"{name}\"]`", "キーを角かっこの中に書く：`{d}[\"{name}\"]`"),
+        ("Leaves the nearest loop at once: the program goes on after its `end`. Written alone, on its line or after `then`: `if x > 3 then break`. It gives no value. Outside of a loop, `break` is a name like any other.", "一番近いループをすぐに抜けます：プログラムはその `end` の後から続きます。単独で、自分の行か `then` の後に書きます：`if x > 3 then break`。値は返しません。ループの外では、`break` はほかと同じただの名前です。"),
+        ("Goes on at once with the next turn of the nearest loop: the rest of the body does not run this time. Written alone, on its line or after `then`: `if x < 0 then continue`. It gives no value. Outside of a loop, `continue` is a name like any other.", "一番近いループの次の回へすぐに進みます：本体の残りは今回は実行されません。単独で、自分の行か `then` の後に書きます：`if x < 0 then continue`。値は返しません。ループの外では、`continue` はほかと同じただの名前です。"),
+        // Rythme 4.1: other programs, files, watching
+        ("The command:", "コマンド："),
+        ("the folder {to} already exists: give the name of a new folder", "フォルダー {to} はすでにある：新しいフォルダーの名前を指定する"),
+        ("{to} is a folder: write {inside}", "{to} はフォルダー：{inside} と書く"),
+        ("{to} already exists, and it is a file, not a folder", "{to} はすでにあり、フォルダーではなくファイル"),
+        ("{to} is inside the folder {from}: a folder cannot go into itself", "{to} はフォルダー {from} の中にある：フォルダーを自分自身の中に入れることはできない"),
+        ("{shown} is neither a file nor a folder", "{shown} はファイルでもフォルダーでもない"),
+        ("{from} and {to} are the same file: nothing was moved", "{from} と {to} は同じファイル：何も移動しなかった"),
+        ("{from} was copied to {to}, but the old one could not be deleted", "{from} は {to} にコピーしたが、古いほうを削除できなかった"),
+        ("{folder} is a file, not a folder", "{folder} はフォルダーではなくファイル"),
+        ("`write_bytes` needs a list of bytes, whole numbers from 0 to 255, but it holds {}", "`write_bytes` にはバイトのリスト（0 から 255 の整数）が必要だが、{} が入っている"),
+        ("`{f}` needs a method, like \"PUT\", \"PATCH\" or \"DELETE\", not \"{method}\"", "`{f}` には \"PUT\"、\"PATCH\"、\"DELETE\" のようなメソッドが必要。\"{method}\" は使えない"),
+        ("`{f}`: the option `body` is a text, not {got}", "`{f}`：オプション `body` はテキスト。{got} は使えない"),
+        ("to send a value as JSON: `body: to_json(value)`", "値を JSON で送るには：`body: to_json(value)`"),
+        ("`{name}` answered nothing: it must print one value in JSON", "`{name}` は何も答えなかった：JSON の値を 1 つ出力する必要がある"),
+        (
+            r#"`{name}` did not answer in JSON: {why}
+it printed: {got}"#,
+            r#"`{name}` の答えは JSON ではない：{why}
+出力：{got}"#,
+        ),
+        ("`{f}` is not available in the browser: a program here cannot start another one. Run it on your computer: rythme file.ry", "`{f}` はブラウザーでは使えない：ここではプログラムが別のプログラムを起動できない。自分のコンピューターで実行する：rythme file.ry"),
+        ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot start another one. Run it yourself: rythme file.ry", "`{f}` はサンドボックスでは使えない：ツールが実行するプログラム（`--sandbox`）は別のプログラムを起動できない。自分で実行する：rythme file.ry"),
+        ("a quote is never closed in the command: {s}", "コマンドの引用符が閉じられていない：{s}"),
+        ("`{f}`: the command is a list of texts, but it holds {}", "`{f}`：コマンドはテキストのリストだが、{} が入っている"),
+        ("the program, then each of its arguments: [\"git\" \"log\" \"-3\"]", "プログラム、続いてその引数を 1 つずつ：[\"git\" \"log\" \"-3\"]"),
+        ("`{f}` needs a command, a text or a list of texts, not {got}", "`{f}` にはコマンド（テキストかテキストのリスト）が必要。{got} は使えない"),
+        ("for example: `{f}(\"git log -3\")` or `{f}([\"git\" \"log\" \"-3\"])`", "例：`{f}(\"git log -3\")` または `{f}([\"git\" \"log\" \"-3\"])`"),
+        ("the command is empty: it starts with the name of a program", "コマンドが空：プログラムの名前で始まる"),
+        ("a command cannot hold the character number 0", "コマンドに番号 0 の文字は入れられない"),
+        ("no shell reads the command, so `{word}` is plain text here; to use one, write: {write}", "コマンドを読むシェルはないので、ここでは `{word}` はただのテキスト。シェルを使うには次のように書く：{write}"),
+        ("`{f}`: the option `{name}` is {wanted}, not {got}", "`{f}`：オプション `{name}` は{wanted}。{got} は使えない"),
+        ("a number of seconds", "秒数"),
+        ("`{f}`: the option `seconds` is a number above 0, not {n}", "`{f}`：オプション `seconds` は 0 より大きい数。{n} は使えない"),
+        ("a record or a dict of texts", "テキストのレコードか辞書"),
+        ("`{f}`: `{k}` cannot be the name of an environment variable", "`{f}`：`{k}` は環境変数の名前にできない"),
+        ("`{f}` has no option `{name}`", "`{f}` にオプション `{name}` はない"),
+        ("its options are: {list}", "オプションは次のとおり：{list}"),
+        ("`{name}` stopped with the code {code}", "`{name}` はコード {code} で終了した"),
+        ("`{name}` was stopped by the system{}", "`{name}` はシステムに止められた{}"),
+        ("what `{name}` wrote is not a text (UTF-8): make it write a file, then read it with `read_bytes`", "`{name}` が書いたものはテキスト（UTF-8）ではない：ファイルに書かせて、`read_bytes` で読む"),
+        ("`{name}` was stopped: it wrote more than {mb} MB", "`{name}` を止めた：{mb} MB より多く書いた"),
+        ("`{name}` needs {lang}, which is not installed on this computer (program not found: `{program}`)", "`{name}` には {lang} が必要だが、このコンピューターに入っていない（プログラムが見つからない：`{program}`）"),
+        ("cannot start `{name}`: to run a program of this folder, write `./{name}`", "`{name}` を起動できない：このフォルダーのプログラムを起動するには `./{name}` と書く"),
+        ("program not found: `{name}` (is it installed on this computer?)", "プログラムが見つからない：`{name}`（このコンピューターに入っている？）"),
+        ("permission denied: `{name}` is not a program that can be started", "許可がない：`{name}` は起動できるプログラムではない"),
+        ("cannot start `{name}`: {e}", "`{name}` を起動できない：{e}"),
+        ("`{name}` was stopped: it was not finished after {seconds} seconds", "`{name}` を止めた：{seconds} 秒たっても終わらなかった"),
+        ("no folder to keep the compiled `{name}`: the variable HOME is not set", "コンパイルした `{name}` を保存するフォルダーがない：変数 HOME が設定されていない"),
+        ("cannot write the compiled `{name}` in `{shown}`: {e}", "コンパイルした `{name}` を `{shown}` に書けない：{e}"),
+        ("`{name}` does not compile: {said}", "`{name}` はコンパイルできない：{said}"),
+        ("`{name}` was stopped: the time was over before the end of its compilation", "`{name}` を止めた：コンパイルが終わる前に時間切れになった"),
+        ("`{word}` is plain text in a command", "`{word}` はコマンドの中ではただのテキスト"),
+        ("to ask something to the user, write `input(\"Your name? \")`; `ask` asks another program", "利用者に質問するには `input(\"お名前は？\")` と書く。`ask` は別のプログラムに質問する"),
+        ("`--watch` cannot be used with `--format json`: the program runs again and again", "`--watch` は `--format json` と一緒に使えない：プログラムは何度も実行される"),
+        ("`--watch` needs a file: the standard input cannot change", "`--watch` にはファイルが必要：標準入力は変わらない"),
+        ("cannot start the program: {e}", "プログラムを起動できない：{e}"),
+        (
+            r#"
+Watching {n} file(s): the program runs again when one changes (Ctrl+C to stop)."#,
+            r#"
+{n} 個のファイルを監視中：変更されるとプログラムをもう一度実行します（止めるには Ctrl+C）。"#,
+        ),
+        (
+            r#"
+── {names} changed: running again ──
+"#,
+            r#"
+── {names} が変わった：もう一度実行 ──
+"#,
+        ),
+        (
+            r#"WITH OTHER LANGUAGES
+
+Rythme starts programs written in any language, and they start Rythme ones.
+
+run(command options) starts a program and waits: Ok(what it wrote) or
+Err(message). A file .py .go .rs .sh .js .rb or .ry is run with its language,
+which must be installed (a Rust file is compiled once, then kept).
+  run("git log -3")                    # a text, cut at its spaces
+  run(["python3" "plot.py" "my data.csv"])   # or a list: each argument as is
+  run("plot.py" {seconds: 10})         # stopped after 10 seconds
+  run("make" {folder: "site" env: {MODE: "test"} live: true})
+  run(["sh" "-c" "ls | wc -l"])        # | > * $X need a shell: name it
+
+ask(command value options) sends a value in JSON to the program, on its
+standard input, and reads the value it prints in JSON: Ok(value) or Err(why).
+  ask("mean.py" [2 4 6])               # Ok(4.0)
+
+The other side: the same small program, in five languages.
+  mean.py
+    import json, sys
+    xs = json.load(sys.stdin)
+    print(json.dumps(sum(xs) / len(xs)))
+  mean.js
+    const xs = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    console.log(JSON.stringify(xs.reduce((a, b) => a + b) / xs.length));
+  mean.go
+    package main
+
+    import (
+        "encoding/json"
+        "os"
+    )
+
+    func main() {
+        var xs []float64
+        json.NewDecoder(os.Stdin).Decode(&xs)
+        total := 0.0
+        for _, x := range xs {
+            total += x
+        }
+        json.NewEncoder(os.Stdout).Encode(total / float64(len(xs)))
+    }
+  mean.rs
+    fn main() {
+        let text = std::io::read_to_string(std::io::stdin()).unwrap();
+        let list = text.trim().trim_matches(['[', ']']);
+        let xs: Vec<f64> = list.split(',').map(|x| x.trim().parse().unwrap()).collect();
+        println!("{}", xs.iter().sum::<f64>() / xs.len() as f64);
+    }
+  mean.sh
+    tr -d '[] ' | tr ',' '\n' | awk '{ s += $1 } END { print s / NR }'
+
+The program prints only its answer on the standard output; its messages go to
+the error output, which you see. A code other than 0 gives an Err.
+
+From another language, a Rythme program is a command like any other:
+  double.ry
+    xs = unwrap(parse_json(args()[0]))
+    print(to_json(map(xs fn(x) = x * 2)))
+  call.sh
+    rythme double.ry "[1, 2]"
+  call.py
+    import json, subprocess
+    out = subprocess.run(["rythme", "double.ry", "[1, 2]"], capture_output=True, text=True, check=True)
+    print(json.loads(out.stdout))
+  call.go
+    package main
+
+    import (
+        "fmt"
+        "os/exec"
+    )
+
+    func main() {
+        out, err := exec.Command("rythme", "double.ry", "[1, 2]").Output()
+        fmt.Print(string(out), err, "\n")
+    }
+  call.rs
+    fn main() {
+        let out = std::process::Command::new("rythme").args(["double.ry", "[1, 2]"]).output().unwrap();
+        print!("{}", String::from_utf8(out.stdout).unwrap());
+    }
+
+To exchange files instead: read_file, csv_parse, read_bytes (rythme help
+system). In the playground and in the sandbox, run and ask give an Err."#,
+            r#"ほかの言語といっしょに使う
+
+Rythme はどの言語で書かれたプログラムも起動でき、ほかの言語からも Rythme の
+プログラムを起動できます。
+
+run(command options) はプログラムを起動して待ちます：Ok(書いた内容) か
+Err(message)。.py .go .rs .sh .js .rb .ry のファイルは、その言語で実行します。
+言語はインストールしておく必要があります（Rust のファイルは一度だけコンパイル
+して保存します）。
+  run("git log -3")                    # テキスト：空白で区切る
+  run(["python3" "plot.py" "my data.csv"])   # またはリスト：引数はそのまま
+  run("plot.py" {seconds: 10})         # 10 秒で止める
+  run("make" {folder: "site" env: {MODE: "test"} live: true})
+  run(["sh" "-c" "ls | wc -l"])        # | > * $X にはシェルが必要：名前を書く
+
+ask(command value options) は値を JSON でプログラムの標準入力に送り、JSON で
+出力された値を読みます：Ok(値) か Err(理由)。
+  ask("mean.py" [2 4 6])               # Ok(4.0)
+
+相手側：同じ小さなプログラムを 5 つの言語で。
+  mean.py
+    import json, sys
+    xs = json.load(sys.stdin)
+    print(json.dumps(sum(xs) / len(xs)))
+  mean.js
+    const xs = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    console.log(JSON.stringify(xs.reduce((a, b) => a + b) / xs.length));
+  mean.go
+    package main
+
+    import (
+        "encoding/json"
+        "os"
+    )
+
+    func main() {
+        var xs []float64
+        json.NewDecoder(os.Stdin).Decode(&xs)
+        total := 0.0
+        for _, x := range xs {
+            total += x
+        }
+        json.NewEncoder(os.Stdout).Encode(total / float64(len(xs)))
+    }
+  mean.rs
+    fn main() {
+        let text = std::io::read_to_string(std::io::stdin()).unwrap();
+        let list = text.trim().trim_matches(['[', ']']);
+        let xs: Vec<f64> = list.split(',').map(|x| x.trim().parse().unwrap()).collect();
+        println!("{}", xs.iter().sum::<f64>() / xs.len() as f64);
+    }
+  mean.sh
+    tr -d '[] ' | tr ',' '\n' | awk '{ s += $1 } END { print s / NR }'
+
+プログラムは標準出力に答えだけを出力します。メッセージはエラー出力に書けば、
+画面に表示されます。コードが 0 以外なら Err になります。
+
+ほかの言語から見ると、Rythme のプログラムはふつうのコマンドと同じです：
+  double.ry
+    xs = unwrap(parse_json(args()[0]))
+    print(to_json(map(xs fn(x) = x * 2)))
+  call.sh
+    rythme double.ry "[1, 2]"
+  call.py
+    import json, subprocess
+    out = subprocess.run(["rythme", "double.ry", "[1, 2]"], capture_output=True, text=True, check=True)
+    print(json.loads(out.stdout))
+  call.go
+    package main
+
+    import (
+        "fmt"
+        "os/exec"
+    )
+
+    func main() {
+        out, err := exec.Command("rythme", "double.ry", "[1, 2]").Output()
+        fmt.Print(string(out), err, "\n")
+    }
+  call.rs
+    fn main() {
+        let out = std::process::Command::new("rythme").args(["double.ry", "[1, 2]"]).output().unwrap();
+        print!("{}", String::from_utf8(out.stdout).unwrap());
+    }
+
+代わりにファイルでやり取りするには：read_file、csv_parse、read_bytes（rythme
+help system）。playground とサンドボックスでは、run と ask は Err を返します。"#,
+        ),
+        (
+            r#"W014 — A command written for a shell
+
+`run` and `ask` start a program themselves, without a shell: `|`, `>`, `&&`
+or `$HOME` are then plain text, given to the program as they are. A text that
+comes from somewhere else can so never start anything by itself.
+
+Wrong:   run("ls | wc -l")              # W014: `ls` looks for a file named `|`
+Right:   run(["sh" "-c" "ls | wc -l"])  # a shell reads the command
+Or do it in Rythme:
+         len(unwrap(list_folder(".")))
+         unwrap(write_file("list.txt" unwrap(run("ls"))))
+
+To give such a character to the program on purpose, put it between quotes, or
+write the command as a list: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
+            r#"W014 — シェル用に書かれたコマンド
+
+`run` と `ask` は、シェルを使わずに自分でプログラムを起動します：`|`、`>`、
+`&&`、`$HOME` はただのテキストで、そのままプログラムに渡されます。だから、よそ
+から来たテキストが勝手に何かを起動することはありません。
+
+誤り：   run("ls | wc -l")              # W014：`ls` は `|` という名前のファイルを探す
+正しい： run(["sh" "-c" "ls | wc -l"])  # シェルがコマンドを読む
+または Rythme で書く：
+         len(unwrap(list_folder(".")))
+         unwrap(write_file("list.txt" unwrap(run("ls"))))
+
+わざとこのような文字をプログラムに渡すには、引用符で囲むか、コマンドをリストで
+書きます：run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
+        ),
+        ("Copies a file, or a folder with all that it holds: `Ok(())` or `Err(message)`. Onto a file that already exists, it replaces its content, as `write_file` does; a folder is only copied to a new place.", "ファイル、または中身ごとフォルダーをコピーします：`Ok(())` か `Err(message)`。すでにあるファイルへは、`write_file` と同じく内容を置き換えます。フォルダーは新しい場所にだけコピーできます。"),
+        ("Moves a file or a folder, or gives it another name, also from one disk to another: `Ok(())` or `Err(message)`. A file that already exists there is replaced, as with `write_file`; a folder only goes to a new place. When it fails, the file is still where it was.", "ファイルやフォルダーを移動、または名前を変えます。別のディスクへも移せます：`Ok(())` か `Err(message)`。移動先にすでにあるファイルは、`write_file` と同じく置き換えます。フォルダーは新しい場所にだけ移せます。失敗したとき、ファイルは元の場所に残ります。"),
+        ("The paths of the files of a folder, and of all the folders inside it, whose name fits the pattern, in alphabetical order: `Ok(list of texts)` or `Err(message)`. In the pattern, `*` stands for any characters and `?` for one. A pattern with `/` is about the whole path inside the folder, where `**` stands for any folders: `\"src/**/*.ry\"`. Links to folders are not followed.", "フォルダーと、その中のすべてのフォルダーにあるファイルのうち、名前がパターンに合うもののパスを、アルファベット順に返します：`Ok(テキストのリスト)` か `Err(message)`。パターンの `*` は任意の文字の並び、`?` は 1 文字です。`/` を含むパターンはフォルダー内のパス全体と比べ、`**` は任意の深さのフォルダーです：`\"src/**/*.ry\"`。フォルダーへのリンクはたどりません。"),
+        ("Reads any file, even one that is not a text (an image, a sound...), as its bytes: `Ok(list of whole numbers from 0 to 255)`, or `Err(message)`.", "テキストでないファイル（画像、音声など）も含め、どんなファイルもバイトとして読みます：`Ok(0 から 255 の整数のリスト)` か `Err(message)`。"),
+        ("Writes a list of bytes (whole numbers from 0 to 255) in a file, replacing its content: `Ok(())` or `Err(message)`. `bytes(text)` gives the bytes of a text.", "バイトのリスト（0 から 255 の整数）をファイルに書き、内容を置き換えます：`Ok(())` か `Err(message)`。`bytes(text)` はテキストのバイトを返します。"),
+        ("The folder where the program was started, where relative paths begin: `Ok(path)` or `Err(message)`.", "プログラムを起動したフォルダーです。相対パスはここから始まります：`Ok(パス)` か `Err(message)`。"),
+        ("Creates a new empty folder for temporary files, that only you can open: `Ok(path)` or `Err(message)`. It is in the temporary folder of the system, which empties it some day.", "一時ファイル用の新しい空のフォルダーを作ります。開けるのは自分だけです：`Ok(パス)` か `Err(message)`。システムの一時フォルダーの中にあり、いつかシステムが空にします。"),
+        ("Starts another program and waits for its end: `Ok(what it wrote)`, without the last line break, or `Err(message)` when it cannot start or fails (a code other than 0). The command is a text, cut at its spaces, or a list: the program, then each argument as it is. No shell reads it: `|`, `>` or `*` are plain text. A script in Python, Go, Rust, Shell, JavaScript, Ruby or Rythme is started by the name of its file. The options are a record: `input` (a text to read), `folder`, `env` (variables to add), `seconds` (stops it after this time) and `live: true` (it writes straight on the screen, and the result is `Ok(\"\")`). See `rythme help other_languages`.", "別のプログラムを起動し、終わるまで待ちます：`Ok(書いた内容)`（最後の改行は除く）、起動できないか失敗したとき（コードが 0 以外）は `Err(message)`。コマンドは、空白で区切ったテキストか、リスト（プログラム、続いてそのままの引数）です。シェルは読みません：`|`、`>`、`*` はただのテキストです。Python、Go、Rust、Shell、JavaScript、Ruby、Rythme のスクリプトはファイル名で起動します。オプションはレコードです：`input`（読ませるテキスト）、`folder`、`env`（加える変数）、`seconds`（この時間で止める）、`live: true`（画面に直接書き、結果は `Ok(\"\")`）。`rythme help other_languages` も見てください。"),
+        ("Asks another program, in any language: starts it as `run` does, sends it the value in JSON on its standard input, and reads the value that it prints in JSON: `Ok(value)` or `Err(message)`. The options are a record: `folder`, `env` and `seconds`, as for `run`. `rythme help other_languages` shows the other side in Python, Go, Rust, Shell and JavaScript.", "どの言語で書かれた別のプログラムにも質問できます：`run` と同じように起動し、値を JSON で標準入力に送り、JSON で出力された値を読みます：`Ok(値)` か `Err(message)`。オプションはレコードです：`run` と同じ `folder`、`env`、`seconds`。`rythme help other_languages` に、相手側の Python、Go、Rust、Shell、JavaScript の例があります。"),
+        ("Sends a request with any method (PUT, PATCH, DELETE...) and gives `Ok(text of the answer)` or `Err(message)`, like `http_get`. The options are a record: `headers`, a record of texts, and `body`, a text. A redirection is followed only for GET, HEAD and POST.", "任意のメソッド（PUT、PATCH、DELETE など）でリクエストを送り、`http_get` と同じく `Ok(応答のテキスト)` か `Err(message)` を返します。オプションはレコードです：`headers`（テキストのレコード）と `body`（テキスト）。リダイレクトをたどるのは GET、HEAD、POST だけです。"),
+        ("`{out_shown}` is not an ordinary file (it is a device, a pipe or a socket): choose another name with `-o`", "`{out_shown}` は普通のファイルではありません（デバイス、パイプ、ソケットのどれかです）：`-o` で別の名前を選んでください"),
+        ("`{name}` was stopped: it was not finished after 1 second", "`{name}` を止めた：1 秒たっても終わらなかった"),
+        ("the program was stopped after 1 second: it may never end (a recursion without a base case?)", "1 秒でプログラムを止めた：終わらないのかもしれない（基底ケースのない再帰？）"),
+        (r#"  facile          install Facile, the web framework, beside rythme
+  --version TAG   with facile: this version, like v0.2.0 (without it, the latest)
+  --dir FOLDER    with facile: in this folder
+  Alone, at the root of a project: what [dependencies] of rythme.toml asks for."#, r#"  facile          Web フレームワーク Facile を rythme の隣にインストールする
+  --version TAG   facile と一緒に：このバージョン、例えば v0.2.0（書かなければ最新版）
+  --dir FOLDER    facile と一緒に：このフォルダーに
+  単独で、プロジェクトのルートで：rythme.toml の [dependencies] が求めるもの。"#),
+        ("`{p}` is not a Rythme file: in the sandbox (`--sandbox`), `use` reads only files that end with `.ry`", "`{p}` は Rythme のファイルではありません：サンドボックス（`--sandbox`）では、`use` は `.ry` で終わるファイルだけを読みます"),
+        ("run the program yourself: rythme file.ry", "自分でプログラムを実行してください：rythme file.ry"),
+        ("`{wanted}` is not a version of Rythme", "`{wanted}` は Rythme のバージョンではありません"),
+        ("`rythme` is the oldest version that can run the project: `rythme = \"4.1\"`", "`rythme` はこのプロジェクトを実行できる一番古いバージョンです：`rythme = \"4.1\"`"),
+        ("this project needs Rythme {wanted} or newer, and this is Rythme {version}", "このプロジェクトには Rythme {wanted} 以降が必要ですが、これは Rythme {version} です"),
+        ("`rythme upgrade` says how to install the latest version", "`rythme upgrade` が最新版のインストール方法を教えます"),
     ],
 }

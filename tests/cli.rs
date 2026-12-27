@@ -163,7 +163,6 @@ fn an_unknown_topic_gets_a_useful_answer() {
         assert_eq!(r.code, 2, "{word}: {}", r.stdout);
         r.stderr
     };
-    assert!(unknown("break").contains("\nRythme has no `break`"));
     assert!(unknown("elif").contains("\nwrite `else if`\ncoming from Python? `rythme help python`\n"));
     assert!(unknown("switch").contains("\nuse `match`"));
     assert!(unknown("timeout").contains("\nthere is no race and no time limit for tasks"));
@@ -359,6 +358,8 @@ fn the_mistakes_of_the_explanations_give_their_code() {
         ("W012", "x = 3\ny = x -1\nprint(y)"),
         ("W012", "a = 1\nb = 2\nc = 3\nprint(sum([a -b, c]))"),
         ("W013", "age = 2\nif age >= 18 then\n  print(1)\nelse\n  print(2)\n  print(3)"),
+        // (Checked only: `f` is never called.)
+        ("W014", "fn f() = run(\"ls | wc -l\")"),
     ] {
         std::fs::write(&file, format!("{wrong}\n")).unwrap();
         let r = rythme(&[file.to_str().unwrap()]);
@@ -555,7 +556,7 @@ fn every_command_has_a_help_in_every_language() {
             assert!(r.stdout.contains("--lang CODE"), "{cmd} {flag}:\n{}", r.stdout);
         }
     }
-    for cmd in ["version", "completions", "man", "upgrade", "search", "info", "add", "update", "publish", "build", "new"] {
+    for cmd in ["version", "completions", "man", "upgrade", "search", "info", "add", "update", "publish", "build", "new", "install"] {
         assert!(rythme(&[cmd, "--help"]).stdout.starts_with(&format!("rythme {cmd}")), "{cmd}");
     }
     let r = common::rythme_lang("fr", &["test", "--help"]);

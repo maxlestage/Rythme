@@ -5,10 +5,7 @@ fn nombre_de_chiffres(n) = if n < 10 then 1 else 1 + nombre_de_chiffres(n // 10)
 
 fn somme_des_chiffres(n) = if n < 10 then n else n % 10 + somme_des_chiffres(n // 10)
 
-fn inverser_depuis(0 construit) = construit
-fn inverser_depuis(n construit) = inverser_depuis(n // 10 construit * 10 + n % 10)
-
-fn nombre_inverse(n) = inverser_depuis(n 0)
+fn nombre_inverse(n construit = 0) = if n == 0 then construit else nombre_inverse(n // 10 construit * 10 + n % 10)
 
 # --- Tests (ne les modifiez pas) ---
 

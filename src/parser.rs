@@ -24,6 +24,7 @@ pub fn parse_with_layout(lexed: Lexed) -> Fallible<(Vec<Item>, Layout)> {
     let preds = Rc::new(predicates(&lexed.tokens));
     let value_spans = Rc::new(value_places(&lexed.tokens));
     let values = Rc::new(value_spans.keys().copied().collect());
+    let jump_names = Rc::new(jump_names(&lexed.tokens));
     let places: Rc<[lexer::Place]> = lexed.places.into();
     // An `if` on several lines may be closed by `end` or not, so an `end` could
     // close it or what is around it. The code is first read without any of
@@ -43,6 +44,7 @@ pub fn parse_with_layout(lexed: Lexed) -> Fallible<(Vec<Item>, Layout)> {
             preds: preds.clone(),
             values: Rc::clone(&values),
             value_spans: Rc::clone(&value_spans),
+            jump_names: Rc::clone(&jump_names),
             no_do: false,
             commands: HashSet::new(),
             command_ends: HashSet::new(),
@@ -332,6 +334,80 @@ fn value_places(toks: &[Token]) -> HashMap<Sym, Span> {
     out
 }
 
+/// Does a function of this line have its body below: is one `fn(...)` not
+/// followed by `=`? (The `=` of `fn(x n = 2)` is in its parentheses.)
+pub(crate) fn body_below(line: &[&Tok]) -> bool {
+    line.iter().enumerate().any(|(i, t)| {
+        let mut depth = 0;
+        **t == Tok::Fn
+            && line[i..].iter().all(|t| {
+                match t {
+                    Tok::LParen | Tok::LBracket | Tok::LBrace => depth += 1,
+                    Tok::RParen | Tok::RBracket | Tok::RBrace => depth -= 1,
+                    _ => {}
+                }
+                **t != Tok::Eq || depth > 0
+            })
+    })
+}
+
+/// Is this name `break` or `continue`, what leaves a loop or goes on with it?
+pub(crate) fn is_jump(s: Sym) -> bool {
+    lexer::LOOP_WORDS.contains(&&*s.name())
+}
+
+/// Does the code of this file use `s`, `break` or `continue`, as a name?
+pub(crate) fn jump_is_a_name(s: Sym, file: u32) -> bool {
+    let text = crate::source::get(file).map(|f| f.text.clone());
+    text.and_then(|t| lexer::lex(&t, file).ok()).is_some_and(|l| jump_names(&l.tokens).contains(&s))
+}
+
+/// The error for `break` or `continue` used as a value, or followed by one.
+pub(crate) fn jump_alone(s: Sym, at: Span) -> Diagnostic {
+    Diagnostic::error("E001", t!("`{s}` is written alone: it gives no value", "`{s}` s'écrit seul : il ne donne aucune valeur")).at(at)
+}
+
+/// `break` and `continue` are words like any other, except in a loop of a
+/// program that gives them no other meaning: those that this code uses as
+/// names (`break = 5`, `fn continue(x)`, a parameter), and where. A field
+/// (`p.break`, `{break: 1}`) is not one.
+fn jump_names(toks: &[Token]) -> HashSet<Sym> {
+    fn holds(toks: &[Token]) -> bool {
+        toks.iter().any(|t| match &t.tok {
+            Tok::Ident(s) => is_jump(*s),
+            Tok::Str(parts) => parts.iter().any(|p| matches!(p, StrPart::Code(code) if holds(code))),
+            _ => false,
+        })
+    }
+    if !holds(toks) {
+        return HashSet::new();
+    }
+    let mut out = HashSet::new();
+    let mut kept: Vec<Token> = Vec::with_capacity(toks.len());
+    let mut open: Vec<&Tok> = Vec::new();
+    for (i, t) in toks.iter().enumerate() {
+        match &t.tok {
+            Tok::LParen | Tok::LBracket | Tok::LBrace => open.push(&t.tok),
+            Tok::RParen | Tok::RBracket | Tok::RBrace => drop(open.pop()),
+            Tok::Ident(s) if is_jump(*s) => {
+                let before = i.checked_sub(1).map(|j| &toks[j].tok);
+                let key = matches!(open.last(), Some(Tok::LBrace)) && matches!(toks.get(i + 1).map(|t| &t.tok), Some(Tok::Colon));
+                match before {
+                    Some(Tok::Dot) => continue,
+                    _ if key => continue,
+                    // `fn break(x)`.
+                    Some(Tok::Fn) => drop(out.insert(*s)),
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+        kept.push(t.clone());
+    }
+    out.extend(value_names(&kept).into_iter().filter(|s| is_jump(*s)));
+    out
+}
+
 fn names_of_values(toks: &[Token], out: &mut HashMap<Sym, Span>) {
     for (i, t) in toks.iter().enumerate() {
         match &t.tok {
@@ -516,6 +592,8 @@ struct Parser {
     values: Rc<HashSet<Sym>>,
     /// The same names, with the first place where each is given a value.
     value_spans: Rc<HashMap<Sym, Span>>,
+    /// `break` and `continue`, when the code uses them as names (see `jump_names`).
+    jump_names: Rc<HashSet<Sym>>,
     /// Reading the arguments of a call without parentheses: a `do` block
     /// that follows is given to that call, not to its last argument.
     no_do: bool,
@@ -652,6 +730,9 @@ fn merge_fn(prev: &mut Rc<FnDef>, new: &mut Option<Rc<FnDef>>) -> Fallible<()> {
     if prev.name.is_none() || prev.name != n.name {
         return Ok(());
     }
+    if let Some(value) = prev.clauses.iter().chain(&n.clauses).find_map(|c| c.defaults.first()) {
+        return Err(default_in_cases(prev, n, value.span));
+    }
     if prev.arity != n.arity {
         let name = n.name.unwrap();
         return Err(Diagnostic::error(
@@ -675,6 +756,29 @@ fn merge_fn(prev: &mut Rc<FnDef>, new: &mut Option<Rc<FnDef>>) -> Fallible<()> {
         p.doc = n.doc;
     }
     Ok(())
+}
+
+/// A function with several definitions, one of which has a parameter with a
+/// default value, written at `value`.
+fn default_in_cases(prev: &FnDef, new: &FnDef, value: Span) -> Box<Diagnostic> {
+    let name = new.name.map(|n| n.to_string()).unwrap_or_default();
+    let mine = new.clauses.iter().any(|c| !c.defaults.is_empty());
+    let other = if mine { prev.span } else { new.span };
+    Diagnostic::error(
+        "E001",
+        t!(
+            "`{name}` has several definitions: none of them can give a parameter a default value",
+            "`{name}` a plusieurs définitions : aucune ne peut donner une valeur par défaut à un paramètre"
+        ),
+    )
+    .at(value)
+    .label(t!("a default value", "une valeur par défaut"))
+    .secondary(other, t!("another definition of `{name}`", "une autre définition de `{name}`"))
+    .help(t!(
+        "keep one definition, and choose the case in it with `match`; or give the other definitions another name",
+        "gardez une seule définition, et choisissez le cas dedans avec `match` ; ou donnez un autre nom aux autres définitions"
+    ))
+    .boxed()
 }
 
 /// Adds a statement to a block; consecutive `fn` with the same name become one function.
@@ -1149,6 +1253,9 @@ impl Parser {
             })?;
             return self.typed_value(pat);
         }
+        if let Some(e) = self.jump()? {
+            return Ok(Stmt::Expr(e));
+        }
         if let Some(first) = command_at(&self.toks, self.pos, &self.preds, &self.values) {
             return Ok(Stmt::Expr(self.command(first)?));
         }
@@ -1185,54 +1292,117 @@ impl Parser {
 
     /// What follows an expression that starts a statement: `= value` makes
     /// it the name (or the pattern) that receives the value, `+= value`
-    /// changes the name; anything else leaves the expression as it is.
+    /// changes the name; after a part of a name (`p.x`, `xs[0]`), both change
+    /// the name; anything else leaves the expression as it is.
     fn assignment(&mut self, e: Expr) -> Fallible<Stmt> {
-        match self.raw() {
-            Tok::Eq => {
-                let eq = self.advance();
-                let pat = self.expr_to_pattern(e, eq.span)?;
-                self.skip_newlines();
-                let value = self.expr()?;
-                Ok(Stmt::Let(pat, value))
-            }
+        let op = match self.raw() {
+            Tok::Eq => None,
             // `total += x` is `total = total + x`.
-            Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq => {
-                let t = self.advance();
-                let (op, sign) = match t.tok {
-                    Tok::PlusEq => (BinOp::Add, "+"),
-                    Tok::MinusEq => (BinOp::Sub, "-"),
-                    Tok::StarEq => (BinOp::Mul, "*"),
-                    _ => (BinOp::Div, "/"),
-                };
-                let ExprKind::Var(name) = e.kind else {
-                    let help = match &e.kind {
-                        // `geometry.unit += 5`.
-                        ExprKind::Field(obj, name, _) if matches!(&obj.kind, ExprKind::Var(s) if self.uses.contains(s)) => {
-                            let old = written(e.span).unwrap_or_else(|| name.to_string());
-                            other_file_help(name, &format!("{old} {sign} {}", changed_by(sign, t.span).unwrap_or_else(|| "1".into())))
-                        }
-                        _ => change_help(&e, sign, t.span).unwrap_or_else(in_place_help),
-                    };
-                    return Err(Diagnostic::error(
-                        "E001",
-                        t!("`{sign}=` changes a name, and this is not a name", "`{sign}=` change un nom, et ceci n'est pas un nom"),
-                    )
-                    .at(e.span)
-                    .label(t!("not a name", "pas un nom"))
-                    .help(help)
-                    .boxed());
-                };
-                let target = e.span;
-                self.skip_newlines();
-                let value = self.expr()?;
-                let span = target.to(value.span);
-                let old = Expr::new(ExprKind::Var(name), target);
-                let new = Expr::new(ExprKind::Binary(op, Box::new(old), Box::new(value), t.span), span);
-                let pat = self.expr_to_pattern(Expr::new(ExprKind::Var(name), target), t.span)?;
-                Ok(Stmt::Let(pat, new))
-            }
-            _ => Ok(Stmt::Expr(e)),
+            Tok::PlusEq => Some(BinOp::Add),
+            Tok::MinusEq => Some(BinOp::Sub),
+            Tok::StarEq => Some(BinOp::Mul),
+            Tok::SlashEq => Some(BinOp::Div),
+            _ => return Ok(Stmt::Expr(e)),
+        };
+        let sign = self.advance().span;
+        if matches!(e.kind, ExprKind::Field(..) | ExprKind::Index(..)) {
+            return self.change(e, op, sign);
         }
+        let Some(op) = op else {
+            let pat = self.expr_to_pattern(e, sign)?;
+            self.skip_newlines();
+            let value = self.expr()?;
+            return Ok(Stmt::Let(pat, value));
+        };
+        let ExprKind::Var(name) = e.kind else {
+            let sign = op.symbol();
+            let mut d = Diagnostic::error(
+                "E001",
+                t!("`{sign}=` changes a name, and this is not a name", "`{sign}=` change un nom, et ceci n'est pas un nom"),
+            )
+            .at(e.span)
+            .label(t!("not a name", "pas un nom"));
+            if !matches!(e.kind, ExprKind::Call(..) | ExprKind::Method(..)) {
+                d = d.help(change_help());
+            } else {
+                d = d.help(name_first_help(&e, "", sign));
+            }
+            return Err(d.boxed());
+        };
+        let target = e.span;
+        self.skip_newlines();
+        let value = self.expr()?;
+        let span = target.to(value.span);
+        let old = Expr::new(ExprKind::Var(name), target);
+        let new = Expr::new(ExprKind::Binary(op, Box::new(old), Box::new(value), sign), span);
+        let pat = self.expr_to_pattern(Expr::new(ExprKind::Var(name), target), sign)?;
+        Ok(Stmt::Let(pat, new))
+    }
+
+    /// `p.x = 3`, `grid[y][x] += 1`, once the sign is read (at `sign`): the
+    /// name `p`, `grid` gets its value with another one for this part.
+    fn change(&mut self, target: Expr, op: Option<BinOp>, sign: Span) -> Fallible<Stmt> {
+        let place = target.span;
+        let mut path = Vec::new();
+        let mut from = target;
+        loop {
+            let at = from.span;
+            from = match from.kind {
+                ExprKind::Field(x, name, span) => {
+                    path.push(Step::Field(name, span));
+                    *x
+                }
+                ExprKind::Index(x, i) => {
+                    path.push(Step::Index(*i, at));
+                    *x
+                }
+                kind => {
+                    from = Expr::new(kind, at);
+                    break;
+                }
+            };
+        }
+        path.reverse();
+        let shown = op.map_or("", BinOp::symbol);
+        match (&from.kind, &path[0]) {
+            // `geometry.unit = 5`.
+            (ExprKind::Var(s), Step::Field(name, span)) if self.uses.contains(s) => {
+                let new = written_after(sign).unwrap_or_else(|| "value".into());
+                let new = match (op, path.len()) {
+                    (None, 1) => new,
+                    (Some(_), 1) => format!("{s}.{name} {shown} {}", in_parentheses(new, shown)),
+                    // `geometry.sizes.small = 5`: a copy, then its part.
+                    _ => match written(Span { start: span.end, ..place }) {
+                        Some(part) => format!("{s}.{name}\n  {name}{part} {shown}= {new}"),
+                        None => format!("{s}.{name}"),
+                    },
+                };
+                return Err(Diagnostic::error("E001", t!("cannot give a value to this", "impossible de donner une valeur à ceci"))
+                    .at(place)
+                    .label(t!("a name of another file", "un nom d'un autre fichier"))
+                    .help(other_file_help(name, &new))
+                    .boxed());
+            }
+            (ExprKind::Var(s), _) if &*s.name() != "_" && !s.name().ends_with('?') => {}
+            _ => {
+                let part = Span { start: from.span.end, ..place };
+                return Err(Diagnostic::error(
+                    "E001",
+                    t!("only a part of a name can get a new value", "seule une partie d'un nom peut recevoir une nouvelle valeur"),
+                )
+                .at(from.span)
+                .label(t!("this is not a name", "ceci n'est pas un nom"))
+                .help(name_first_help(&from, &written(part).unwrap_or_else(|| ".x".into()), shown))
+                .boxed());
+            }
+        }
+        let ExprKind::Var(name) = from.kind else { unreachable!("a name") };
+        self.skip_newlines();
+        let value = self.expr()?;
+        let pat = Pattern::new(PatKind::Bind(name), from.span);
+        let change = Change { from, path, op: op.map(|op| (op, sign)), value };
+        let span = place.to(change.value.span);
+        Ok(Stmt::Let(pat, self.limit(Expr::new(ExprKind::Change(Box::new(change)), span), span)?))
     }
 
     /// `= value` after a name or a pattern and its type: `total: Float = 0.0`.
@@ -1310,6 +1480,9 @@ impl Parser {
         self.skip_soft();
         if self.at_async_fn() {
             return Err(nested_async(self.toks[self.pos].span));
+        }
+        if let Some(e) = self.jump()? {
+            return Ok(e);
         }
         if let Some(first) = command_at(&self.toks, self.pos, &self.preds, &self.values) {
             return self.command(first);
@@ -1519,73 +1692,10 @@ impl Parser {
                     ExprKind::Call(callee, _) if matches!(callee.kind, ExprKind::Var(_)) => {
                         d.help(t!("to define a function, write `fn name(x) = ...`", "pour définir une fonction, écrivez `fn nom(x) = ...`"))
                     }
-                    // `geometry.unit = 5`.
-                    ExprKind::Field(obj, name, _) if matches!(&obj.kind, ExprKind::Var(s) if self.uses.contains(s)) => {
-                        let new = written_after(eq).unwrap_or_else(|| "value".into());
-                        d.help(other_file_help(&name, &new))
-                    }
-                    // `person.age = 37`: with the names of the program when they are simple.
-                    ExprKind::Field(obj, name, _) => {
-                        let mut new = written_after(eq).unwrap_or_else(|| "value".into());
-                        let (mut old, mut name) = (written_name(&obj), name);
-                        // `person.home.city = "Paris"`: a new `home`, and so on up to the name.
-                        if let (None, Some(whole)) = (&old, written_path(&obj)) {
-                            let mut whole = whole.as_str();
-                            while let Some((rest, part)) = whole.rsplit_once('.') {
-                                new = format!("{{..{whole} {name}: {new}}}");
-                                (whole, name) = (rest, Rc::from(part));
-                            }
-                            old = Some(whole.to_string());
-                        }
-                        let old = old.unwrap_or_else(|| "person".into());
-                        // A type of the program has this field: a value of this type is not a record.
-                        if let Some((ctor, fields)) = self.constructor_with(&name) {
-                            let args: Vec<String> =
-                                fields.iter().map(|f| if **f == *name { new.clone() } else { format!("{old}.{f}") }).collect();
-                            let args = args.join(" ");
-                            d = d.help(t!(
-                                "if `{old}` was made with `{ctor}(...)`, build it again:\n  {old} = {ctor}({args})",
-                                "si `{old}` a été construit avec `{ctor}(...)`, construisez-le à nouveau :\n  {old} = {ctor}({args})"
-                            ));
-                        }
-                        d.help(t!(
-                            "a record is not changed in place: give its name a new record, the same with another `{name}`:\n  {old} = {{..{old} {name}: {new}}}",
-                            "un enregistrement ne se change pas sur place : donnez à son nom un nouvel enregistrement, le même avec un autre `{name}` :\n  {old} = {{..{old} {name}: {new}}}"
-                        ))
-                    }
-                    // `xs[0] = 5`.
-                    ExprKind::Index(obj, index) => {
-                        let mut new = written_after(eq).unwrap_or_else(|| "value".into());
-                        let mut i = written(index.span).unwrap_or_else(|| "i".into());
-                        let mut old = written_name(&obj);
-                        // A text is the key of a dict, a number most often a place in a list.
-                        let is_key = |e: &Expr| matches!(e.kind, ExprKind::Text(_) | ExprKind::Template(_) | ExprKind::Symbol(_));
-                        let mut key = is_key(&index);
-                        // `grid[0][1] = 9`: a new row.
-                        if let ExprKind::Index(whole, row) = &obj.kind {
-                            if let (Some(whole), Some(at)) = (written_name(whole), written(row.span)) {
-                                new = format!("{}({whole}[{at}] {i} {new})", if key { "put" } else { "set_at" });
-                                (old, i, key) = (Some(whole), at, is_key(row));
-                            }
-                        }
-                        if let (Some(old), true) = (&old, key) {
-                            return Err(d
-                                .help(t!(
-                                    "a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})",
-                                    "un dictionnaire ne se change pas sur place : donnez à son nom un nouveau dictionnaire, le même avec un autre élément :\n  {old} = put({old} {i} {new})"
-                                ))
-                                .boxed());
-                        }
-                        // Anything else: the general form only.
-                        let (old, i, new) = match old {
-                            Some(old) => (old, i, new),
-                            None => ("xs".into(), "i".into(), "value".into()),
-                        };
-                        d.help(t!(
-                            "a list or a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = set_at({old} {i} {new})    for a list\n  {old} = put({old} {i} {new})       for a dict",
-                            "une liste ou un dictionnaire ne se change pas sur place : donnez à son nom une nouvelle valeur, la même avec un autre élément :\n  {old} = set_at({old} {i} {new})    pour une liste\n  {old} = put({old} {i} {new})       pour un dictionnaire"
-                        ))
-                    }
+                    ExprKind::Field(..) | ExprKind::Index(..) => d.help(t!(
+                        "a part of a name gets a value alone, on its own line: `p.x = 3`",
+                        "une partie d'un nom reçoit une valeur seule, sur sa ligne : `p.x = 3`"
+                    )),
                     // `ma-note = 12`.
                     ExprKind::Binary(BinOp::Sub, ..) if mistakes::hyphen_name(&self.toks, span, eq).is_some() => {
                         d.help(mistakes::hyphen_name(&self.toks, span, eq).unwrap_or_default())
@@ -1596,47 +1706,6 @@ impl Parser {
             }
         };
         Ok(Pattern::new(kind, span))
-    }
-
-    /// The first constructor written in this file (`type Item = Item(name qty)`)
-    /// that has the field `name`, with its fields.
-    fn constructor_with(&self, name: &str) -> Option<(Sym, Vec<Rc<str>>)> {
-        let toks: Vec<&Tok> = self.toks.iter().map(|t| &t.tok).filter(|t| !matches!(t, Tok::Newline | Tok::Comma)).collect();
-        for start in toks.iter().enumerate().filter(|(_, t)| matches!(t, Tok::Type)).map(|(i, _)| i) {
-            // The variants, after `=` and each `|`.
-            let mut i = start + 1 + toks[start..].iter().position(|t| matches!(t, Tok::Eq))?;
-            loop {
-                i += usize::from(matches!(toks.get(i), Some(Tok::Bar)));
-                let Some(Tok::Ctor(ctor)) = toks.get(i) else { break };
-                i += 1;
-                if matches!(toks.get(i), Some(Tok::LParen)) {
-                    let mut depth = 0;
-                    let (mut names, mut typed) = (Vec::new(), Vec::new());
-                    while let Some(t) = toks.get(i) {
-                        match t {
-                            Tok::LParen => depth += 1,
-                            Tok::RParen => depth -= 1,
-                            // `Item(name: Text qty: Int)`: the types are not fields.
-                            Tok::Ident(s) if depth == 1 && matches!(toks.get(i + 1), Some(Tok::Colon)) => typed.push(s.name()),
-                            Tok::Ident(s) if depth == 1 => names.push(s.name()),
-                            _ => {}
-                        }
-                        i += 1;
-                        if depth == 0 {
-                            break;
-                        }
-                    }
-                    let fields = if typed.is_empty() { names } else { typed };
-                    if fields.iter().any(|f| **f == *name) {
-                        return Some((*ctor, fields));
-                    }
-                }
-                if !matches!(toks.get(i), Some(Tok::Bar)) {
-                    break;
-                }
-            }
-        }
-        None
     }
 
     fn block(&mut self, opener: Span, what: &str) -> Fallible<Vec<Stmt>> {
@@ -1699,9 +1768,12 @@ impl Parser {
             return Err(d);
         }
         self.advance();
+        let mut defaults = Vec::new();
         let params = self.comma_list(&Tok::RParen, |p| {
             let pat = p.pattern()?;
-            p.typed(pat)
+            let pat = p.typed(pat)?;
+            p.default_value(&pat, &mut defaults)?;
+            Ok(pat)
         })?;
         let ret = self.result_type(named)?;
         let guard = if named && matches!(self.raw(), Tok::If) {
@@ -1742,12 +1814,52 @@ impl Parser {
         let arity = params.len();
         Ok(FnDef {
             name,
-            clauses: vec![Rc::new(Clause { params, guard, body, span: head, ret })],
+            clauses: vec![Rc::new(Clause { params, defaults, guard, body, span: head, ret })],
             arity,
             doc,
             span: name_span,
             is_async: false,
         })
+    }
+
+    /// `= value` after a parameter: its default value, read as an element of
+    /// a list (`fn f(a = 1 b = -2)`).
+    fn default_value(&mut self, pat: &Pattern, defaults: &mut Vec<Expr>) -> Fallible<()> {
+        if !matches!(self.peek(), Tok::Eq) {
+            let Some(before) = defaults.last() else { return Ok(()) };
+            let d = Diagnostic::error(
+                "E001",
+                t!(
+                    "a parameter without a default value cannot follow one that has a default value",
+                    "un paramètre sans valeur par défaut ne peut pas suivre un paramètre qui en a une"
+                ),
+            )
+            .at(pat.span)
+            .label(t!("every call must give this one", "chaque appel doit donner celui-ci"))
+            .secondary(before.span, t!("a default value", "une valeur par défaut"));
+            return Err(d
+                .help(t!(
+                    "write the parameters that every call gives first: `fn greet(name greeting = \"Hello\") = ...`",
+                    "écrivez d'abord les paramètres que chaque appel donne : `fn saluer(nom salut = \"Bonjour\") = ...`"
+                ))
+                .boxed());
+        }
+        let eq = self.advance();
+        if !matches!(pat.kind, PatKind::Bind(_)) {
+            return Err(Diagnostic::error("E001", t!("only a name can have a default value", "seul un nom peut avoir une valeur par défaut"))
+                .at(pat.span)
+                .secondary(eq.span, t!("a default value", "une valeur par défaut"))
+                .help(t!(
+                    "give the parameter a name, then take it apart in the function:\n  fn first(xs = [1 2])\n    [x ..] = xs\n    x\n  end",
+                    "donnez un nom au paramètre, puis décomposez-le dans la fonction :\n  fn premier(xs = [1 2])\n    [x ..] = xs\n    x\n  end"
+                ))
+                .boxed());
+        }
+        let jux = std::mem::replace(&mut self.jux, true);
+        let value = self.expr();
+        self.jux = jux;
+        defaults.push(value?);
+        Ok(())
     }
 
     // ----- written types -----------------------------------------------
@@ -2418,7 +2530,7 @@ impl Parser {
             let arity = params.len();
             let def = FnDef {
                 name: None,
-                clauses: vec![Rc::new(Clause { params, guard: None, body, span: head, ret: None })],
+                clauses: vec![Rc::new(Clause { params, defaults: Vec::new(), guard: None, body, span: head, ret: None })],
                 arity,
                 doc: None,
                 span: open.span,
@@ -3062,6 +3174,7 @@ impl Parser {
                         preds: self.preds.clone(),
                         values: self.values.clone(),
                         value_spans: self.value_spans.clone(),
+                        jump_names: self.jump_names.clone(),
                         no_do: false,
                         commands: HashSet::new(),
                         command_ends: HashSet::new(),
@@ -3241,6 +3354,56 @@ impl Parser {
         Ok(Expr::new(ExprKind::Block(vec![s]), start.to(self.last)))
     }
 
+    /// `break` or `continue` where a statement or a result starts, in a loop
+    /// (a word like any other elsewhere, see `jump_names`).
+    fn jump(&mut self) -> Fallible<Option<Expr>> {
+        self.skip_soft();
+        let tok = self.toks[self.pos].clone();
+        let Tok::Ident(s) = tok.tok else { return Ok(None) };
+        if !is_jump(s) || self.jump_names.contains(&s) {
+            return Ok(None);
+        }
+        let next = self.toks.get(self.pos + 1).cloned();
+        let ends = matches!(
+            next.as_ref().map(|t| &t.tok),
+            None | Some(Tok::Newline | Tok::Eof | Tok::End | Tok::Else | Tok::RParen | Tok::RBracket | Tok::RBrace | Tok::Comma)
+        );
+        if ends {
+            self.advance();
+            let kind = if &*s.name() == "break" { ExprKind::Break } else { ExprKind::Continue };
+            return Ok(Some(Expr::new(kind, tok.span)));
+        }
+        let next = next.expect("a token");
+        // `break(...)`, `break.x`: the name of something of another file, perhaps.
+        if !starts_expression(&next.tok) && !matches!(next.tok, Tok::If | Tok::Not | Tok::Minus | Tok::Match)
+            || matches!(next.tok, Tok::LParen | Tok::LBracket)
+        {
+            return Ok(None);
+        }
+        let mut d = jump_alone(s, next.span).label(t!("nothing can follow `{s}`", "rien ne peut suivre `{s}`"));
+        // `break if x > 3`, as in Ruby.
+        let line = self.toks[self.pos..].iter().take_while(|t| !matches!(t.tok, Tok::Newline | Tok::Eof)).last().map(|t| t.span);
+        let test = line
+            .filter(|_| next.tok == Tok::If)
+            .and_then(|last| written(Span::new(next.span.file, next.span.end as usize, last.end as usize)));
+        d = match (&next.tok, test) {
+            (Tok::If, Some(test)) if !self.toks[self.pos..].iter().take_while(|t| t.tok != Tok::Newline).any(|t| t.tok == Tok::Then) => {
+                let last = line.expect("a line");
+                let all = Span::new(tok.span.file, tok.span.start as usize, last.end as usize);
+                d.help(t!("write the condition first: `if {test} then {s}`", "écrivez d'abord la condition : `if {test} then {s}`"))
+                    .fix(Fix::replace(all, format!("if {test} then {s}"), true))
+            }
+            (Tok::If, _) => {
+                d.help(t!("write the condition first: `if x > 3 then {s}`", "écrivez d'abord la condition : `if x > 3 then {s}`"))
+            }
+            _ => d.help(t!(
+                "to keep a value, give it to a name first, then write `{s}` alone on its line; to give the result of a function, use `return value`",
+                "pour garder une valeur, donnez-la d'abord à un nom, puis écrivez `{s}` seul sur sa ligne ; pour donner le résultat d'une fonction, utilisez `return valeur`"
+            )),
+        };
+        Err(d.boxed())
+    }
+
     fn at_assignment(&self) -> bool {
         matches!(self.raw(), Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq)
     }
@@ -3377,8 +3540,7 @@ impl Parser {
     fn left_open(&self, i: usize) -> usize {
         let line: Vec<&Tok> = self.toks[i..].iter().map(|t| &t.tok).take_while(|t| !matches!(t, Tok::Newline | Tok::Eof)).collect();
         // `fn(x)` at the end of the line: its body is on the next ones.
-        let body =
-            line.iter().rposition(|t| **t == Tok::Fn).is_some_and(|f| line.last() == Some(&&Tok::RParen) && !line[f..].contains(&&Tok::Eq));
+        let body = line.last() == Some(&&Tok::RParen) && body_below(&line);
         let opened = line.iter().filter(|t| matches!(t, Tok::Do | Tok::Match)).count() + usize::from(body);
         opened.saturating_sub(line.iter().filter(|t| ***t == Tok::End).count())
     }
@@ -3505,7 +3667,7 @@ impl Parser {
         let arity = params.len();
         let def = FnDef {
             name: None,
-            clauses: vec![Rc::new(Clause { params, guard: None, body, span: head, ret: None })],
+            clauses: vec![Rc::new(Clause { params, defaults: Vec::new(), guard: None, body, span: head, ret: None })],
             arity,
             doc: None,
             span: kw.span,
@@ -4289,11 +4451,20 @@ pub fn template_in_pattern() -> String {
     t!("a pattern cannot contain `{{...}}`", "un motif ne peut pas contenir `{{...}}`")
 }
 
-/// A list or a record is not changed in place: its name gets a new value.
-pub fn in_place_help() -> String {
+/// What `+=` and the others change.
+fn change_help() -> String {
     t!(
-        "a list or a record is not changed in place: give its name a new value, like\n  xs = set_at(xs 0 xs[0] + 1)\n  person = {{..person age: person.age + 1}}",
-        "une liste ou un enregistrement ne se change pas sur place : donnez une nouvelle valeur à son nom, comme\n  xs = set_at(xs 0 xs[0] + 1)\n  personne = {{..personne age: personne.age + 1}}"
+        "`+=` changes a name or a part of one: `total += 1`, `scores[0] += 1`, `person.age += 1`",
+        "`+=` change un nom ou une partie d'un nom : `total += 1`, `notes[0] += 1`, `personne.age += 1`"
+    )
+}
+
+/// `f(x).size = 3`: the value first gets a name, whose part can change.
+fn name_first_help(value: &Expr, part: &str, op: &str) -> String {
+    let code = written(value.span).unwrap_or_else(|| "...".into());
+    t!(
+        "a call or a value written in the code is not changed: give it a name first, then change this name:\n  x = {code}\n  x{part} {op}= ...",
+        "un appel ou une valeur écrite dans le code ne se change pas : donnez-lui d'abord un nom, puis changez ce nom :\n  x = {code}\n  x{part} {op}= ..."
     )
 }
 
@@ -4305,62 +4476,13 @@ fn other_file_help(name: &str, new: &str) -> String {
     )
 }
 
-/// What is written after `+=`, to use after the sign alone: `x - 1 + 2` would
+/// What is written after `-=`, to use after the sign alone: `x - 1 + 2` would
 /// not subtract what `x -= 1 + 2` does.
-fn changed_by(sign: &str, eq: Span) -> Option<String> {
-    let new = written_after(eq)?;
-    Some(if sign == "+" || !new.contains(' ') { new } else { format!("({new})") })
-}
-
-/// `counts[w] += 1`, `person.age += 1`: the new value, with the names of the
-/// program when they are simple. `eq` is the `+=`.
-fn change_help(e: &Expr, sign: &str, eq: Span) -> Option<String> {
-    let new = changed_by(sign, eq)?;
-    match &e.kind {
-        ExprKind::Field(obj, name, _) => {
-            let old = written_name(obj)?;
-            Some(t!(
-                "a record is not changed in place: give its name a new record, the same with another `{name}`:\n  {old} = {{..{old} {name}: {}}}",
-                "un enregistrement ne se change pas sur place : donnez à son nom un nouvel enregistrement, le même avec un autre `{name}` :\n  {old} = {{..{old} {name}: {}}}",
-                format!("{old}.{name} {sign} {new}")
-            ))
-        }
-        ExprKind::Index(obj, index) => {
-            let (old, i) = (written_name(obj)?, written(index.span)?);
-            // The value of a key that is not there yet: `0 + 1`.
-            let first = match sign {
-                "+" => new.clone(),
-                "-" if new.starts_with(|c: char| c.is_ascii_digit()) => format!("-{new}"),
-                "-" => format!("(0 - {new})"),
-                _ => "0".into(),
-            };
-            let list = format!("{old} = set_at({old} {i} {old}[{i}] {sign} {new})");
-            let dict = format!("{old} = update({old} {i} {first} fn(n) = n {sign} {new})");
-            Some(match index.kind {
-                ExprKind::Text(_) | ExprKind::Template(_) | ExprKind::Symbol(_) => t!(
-                    "a dict is not changed in place: give its name a new one, the same with another element:\n  {dict}",
-                    "un dictionnaire ne se change pas sur place : donnez à son nom un nouveau dictionnaire, le même avec un autre élément :\n  {dict}"
-                ),
-                ExprKind::Int(_) => t!(
-                    "a list is not changed in place: give its name a new one, the same with another element:\n  {list}",
-                    "une liste ne se change pas sur place : donnez à son nom une nouvelle liste, la même avec un autre élément :\n  {list}"
-                ),
-                _ => t!(
-                    "a dict or a list is not changed in place: give its name a new one, the same with another element:\n  for a dict: {dict}\n  for a list: {list}",
-                    "un dictionnaire ou une liste ne se change pas sur place : donnez à son nom une nouvelle valeur, la même avec un autre élément :\n  pour un dictionnaire : {dict}\n  pour une liste : {list}"
-                ),
-            })
-        }
-        _ => None,
-    }
-}
-
-/// `person.home.city`, when it is a name and its fields.
-fn written_path(e: &Expr) -> Option<String> {
-    match &e.kind {
-        ExprKind::Var(_) => written_name(e),
-        ExprKind::Field(obj, name, _) => Some(format!("{}.{name}", written_path(obj)?)),
-        _ => None,
+fn in_parentheses(new: String, sign: &str) -> String {
+    if sign == "+" || !new.contains(' ') {
+        new
+    } else {
+        format!("({new})")
     }
 }
 
@@ -4369,11 +4491,6 @@ fn written(span: Span) -> Option<String> {
     let file = crate::source::get(span.file)?;
     let text = file.text.get(span.start as usize..span.end as usize)?.trim();
     (!text.is_empty() && text.len() <= 30 && !text.contains('\n')).then(|| text.to_string())
-}
-
-/// The name written there, when it is just a name.
-fn written_name(e: &Expr) -> Option<String> {
-    matches!(e.kind, ExprKind::Var(_)).then(|| written(e.span)).flatten()
 }
 
 /// What is written after the `=` at `eq`, to the end of its line.

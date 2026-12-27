@@ -12,19 +12,20 @@ como o código roda, e uma política para os assistentes de IA.
 
 - **Pouco a aprender antes de escrever programas de verdade.** 18
   palavras-chave, uma só maneira de definir uma função, uma só maneira de
-  escolher (`if`/`match`), dois laços (`for`, `while`), sem classes. Toda a
-  sintaxe cabe em uma página (`rythme help syntax`).
+  escolher (`if`/`match`), dois laços (`for`, `while`, com `break` e
+  `continue`), sem classes. Toda a sintaxe cabe em uma página
+  (`rythme help syntax`).
 - **O interpretador é um assistente de ensino.** Os erros apontam o lugar
   exato, explicam o problema e propõem uma correção. Os hábitos vindos de
-  outras linguagens (`break`, `x++`, `xs[0] = 5`, `null`...) recebem uma
+  outras linguagens (`x++`, `null`, `elif`, `&&`...) recebem uma
   explicação do jeito Rythme. `rythme explain E0xx` dá a versão longa
   com exemplos. `rythme check` encontra os problemas sem rodar o programa,
   inclusive as operações que sempre falhariam, como `"3" * 2`.
 - **Duas portas de entrada, uma só linguagem.** Um primeiro curso pode
   começar como os alunos esperam, com nomes que mudam e laços
-  (`total += x`, `for`, `while`, `return`). Um curso de programação
-  funcional tem o que precisa: valores que nunca mudam no próprio lugar,
-  funções que não podem mudar os nomes definidos fora delas, funções como
+  (`total += x`, `for`, `while`, `break`, `return`, `xs[0] = 9`). Um curso de
+  programação funcional tem o que precisa: funções que nunca mudam o que
+  recebem nem os nomes definidos fora delas, funções como
   valores, recursão, padrões, tipos algébricos, erros como valores
   (`Option`, `Result`): os conceitos de Haskell, OCaml, Elm, Elixir ou
   Rust, sem a sintaxe deles nem um sistema de tipos para combater no
@@ -42,6 +43,9 @@ como o código roda, e uma política para os assistentes de IA.
   Python encontra o nome Rythme do que já conhece (`upper` para `upcase`,
   `trim` para `strip`) com `rythme help ruby` e
   [a biblioteca, comparada](stdlib-audit.md) (em inglês).
+- **Ele trabalha com as linguagens que eles conhecem.** Um script pode iniciar
+  um programa em Python, Go, Rust ou Shell e ler a resposta (`run`, `ask`): o
+  Rythme também serve para arquivos, dados e pequenas ferramentas.
 - **No idioma dos seus alunos**, e **fácil de instalar e
   gratuito**: um só programa, nenhuma dependência, para Linux,
   macOS e Windows, ou nada para instalar com o playground do site.
@@ -146,8 +150,8 @@ rythme test --sandbox --format json submissions/ > results.json
   chaves nunca mudam ([o esquema](rythme-output.schema.json)); as
   mensagens seguem `--lang`.
 - **`--sandbox`** mantém os programas longe dos arquivos, das pastas, das
-  variáveis de ambiente e da rede. Não há limite de tempo: rode o comando
-  com um (no Linux, `timeout 60 rythme test ...`).
+  variáveis de ambiente, da rede e dos outros programas. Não há limite de
+  tempo: rode o comando com um (no Linux, `timeout 60 rythme test ...`).
 - **Os alunos podem alterar os testes** do seu arquivo. Para uma nota, use
   a sua própria cópia: `rythme exercise check` diz quando os testes de um
   exercício integrado foram alterados, e as soluções de referência são
@@ -310,8 +314,8 @@ mostra.
   ([`editors/README.md`](../editors/README.md), em inglês).
 - `rythme fmt` dá a todos os arquivos a mesma formatação: os alunos podem
   rodá-lo (ou `rythme fmt --check .`) antes de entregar o trabalho.
-- Para um projeto maior, `rythme new NOME` cria uma pasta com `src/`,
-  `tests/` e `rythme.toml`; `rythme test` sozinho roda então todos os
-  testes do projeto, e `rythme install` instala os
-  [pacotes](reference.md#77-projects-and-packages) do `rythme.toml`, do git ou de uma pasta
-  (em inglês).
+- Para um projeto maior, `rythme new NOME` cria uma pasta com `src/`, `tests/`
+  e `rythme.toml`; `rythme test` sozinho roda então todos os testes do
+  projeto, e `rythme install` instala os
+  [pacotes](reference.md#77-projects-and-packages) do `rythme.toml`, do git ou
+  de uma pasta (em inglês).

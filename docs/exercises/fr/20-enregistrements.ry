@@ -1,10 +1,11 @@
 # Exercice 20 · Enregistrements  ★★☆
 #
 # Un enregistrement regroupe des valeurs nommées :
-# `{nom: "Ada" naissance: 1815}`. `ada.nom` lit un champ. Un enregistrement
-# ne change jamais : `{..ada naissance: 1816}` est un nouvel
-# enregistrement, une copie d'ada avec une autre `naissance`. Un paramètre
-# peut démonter un enregistrement : `fn bonjour({nom}) = "Bonjour {nom}"`.
+# `{nom: "Ada" naissance: 1815}`. `ada.nom` lit un champ.
+# `{..ada naissance: 1816}` est un nouvel enregistrement, une copie d'ada
+# avec une autre `naissance` ; `ada.naissance = 1816` donne ce nouvel
+# enregistrement au nom `ada`. Un paramètre peut démonter un
+# enregistrement : `fn bonjour({nom}) = "Bonjour {nom}"`.
 #
 # Énoncé
 #   Une personne est un enregistrement `{nom naissance}` ; un point est un
@@ -19,7 +20,9 @@
 # Indices
 #   1. `personne.naissance`, ou un paramètre `{naissance}`.
 #   2. `{..personne nom: nom}`, qui peut s'écrire `{..personne nom}`.
-#   3. La distance est la racine carrée de (xb - xa)² + (yb - ya)².
+#   3. Dans `deplace`, `point.x += dx` ne change que le nom `point` de la
+#      fonction ; sa dernière ligne donne `point`.
+#   4. La distance est la racine carrée de (xb - xa)² + (yb - ya)².
 #
 # Vérifiez votre travail :  rythme exercise check 20-enregistrements.ry
 #                     ou :  rythme test 20-enregistrements.ry

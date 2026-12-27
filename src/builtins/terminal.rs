@@ -538,7 +538,7 @@ pub(crate) fn cooked() {
 /// What the end of the program, or Ctrl-C, puts back: the mode of the
 /// terminal and the cursor. Only what is allowed in a signal handler.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn restore() {
+pub(crate) fn restore() {
     sys::cooked();
     if CURSOR_HIDDEN.swap(false, AtomicOrdering::SeqCst) {
         sys::write_out(b"\x1b[?25h");
@@ -664,7 +664,8 @@ mod sys {
         super::restore();
     }
 
-    extern "C" fn on_interrupt(_: c_int) {
+    extern "C" fn on_interrupt(sig: c_int) {
+        crate::processes::pass_on(sig);
         super::restore();
         // SAFETY: `signal` and `raise` may be called in a signal handler; the
         // program then stops as Ctrl-C always stops it.

@@ -14,7 +14,7 @@ pub const DE: Texts = Texts {
     nav_teach: "Unterrichten",
     menu: "Menü",
     lang_aria: "Sprache",
-    hero_eyebrow: "Programmiersprache · v4.0.2",
+    hero_eyebrow: "Programmiersprache · v4.1.0",
     hero_title: "Eine einfache Sprache, in der dir jeder Fehler hilft.",
     hero_lead: "Einfach und sicher: Werte, die sich nie hinter deinem Rücken ändern, kein null, keine Ausnahmen, und jeder Fehler erklärt, wie man ihn behebt, in acht Sprachen.",
     cta_try: "Im Browser ausprobieren",
@@ -30,7 +30,7 @@ pub const DE: Texts = Texts {
         ),
         item(
             "Verlässliche Werte",
-            "Eine Liste oder ein Record wird nie an Ort und Stelle geändert, und eine Funktion kann die Namen außerhalb von ihr nicht ändern. Funktionen sind Werte, jedes if und jedes match ist ein Ausdruck. Endrekursion läuft nie aus dem Stack.",
+            "Wer eine Liste oder einen Record unter einem Namen ändert, ändert keinen anderen Namen, und eine Funktion kann die Namen außerhalb von ihr nicht ändern. Funktionen sind Werte, jedes if und jedes match ist ein Ausdruck. Endrekursion läuft nie aus dem Stack.",
         ),
         item(
             "Sicher wie Rust",
@@ -55,8 +55,8 @@ pub const DE: Texts = Texts {
     habits_head: ["Anderswo", "In Rythme", "Warum"],
     habits: [
         habit("x++", "x += 1", "Ein Name bekommt mit = oder += einen neuen Wert."),
-        habit("xs.push(4)", "xs = push(xs 4)", "Eine Liste ändert sich nie an Ort und Stelle: ihr Name bekommt die neue Liste."),
-        habit("break", "return gefunden", "Kein break: die Bedingung des while, oder return in einer Funktion."),
+        habit("xs.push(4)", "xs = push(xs 4)", "push ergibt eine neue Liste: gib sie dem Namen."),
+        habit("subprocess.run", "run(\"git log\")", "Startet ein anderes Programm, in jeder Sprache, und ergibt Ok oder Err."),
         habit("null", "Some(x) | None", "Ein Wert, der fehlen kann, ist eine Option."),
         habit("try / catch", "Ok(x) | Err(e)", "Fehler sind Werte, weitergereicht mit ?."),
         habit("class Form", "type Form = Kreis(r) | Rechteck(b h)", "Algebraische Typen und match."),
@@ -72,7 +72,7 @@ pub const DE: Texts = Texts {
     commands_title: "Die Befehle",
     commands: [
         ("rythme", "interaktiver Modus: Code eintippen, Ergebnis sehen"),
-        ("rythme hallo.ry", "ein Programm ausführen"),
+        ("rythme hallo.ry", "ein Programm ausführen; rythme run --watch hallo.ry führt es bei jeder Änderung neu aus"),
         ("rythme check hallo.ry", "Probleme finden, ohne das Programm auszuführen"),
         ("rythme test hallo.ry", "die Tests der Datei ausführen; rythme test . die eines Ordners (--filter, --watch)"),
         ("rythme fmt hallo.ry", "den Code in die offizielle Form bringen"),
@@ -186,8 +186,8 @@ pub const DE: Texts = Texts {
         ),
         step(
             "Funktionen",
-            "Eine Zeile mit = oder ein Block, der mit end schließt. Die letzte Zeile ist das Ergebnis; return verlässt die Funktion früher.",
-            "fn doppelt(x) = x * 2\n\nfn begrüßen(name)\n  nachricht = \"Hallo, {name}!\"\n  nachricht\nend\n\nprint(doppelt(21))\nprint(begrüßen(\"Ada\"))\n",
+            "Eine Zeile mit = oder ein Block, der mit end schließt. Die letzte Zeile ist das Ergebnis; return verlässt die Funktion früher. Ein Parameter darf einen Wert für die Aufrufe haben, die ihn weglassen.",
+            "fn doppelt(x) = x * 2\n\nfn begrüßen(name gruß = \"Hallo\")\n  nachricht = \"{gruß}, {name}!\"\n  nachricht\nend\n\nprint(doppelt(21))\nprint(begrüßen(\"Ada\"))\nprint(begrüßen(\"Tom\" \"Willkommen\"))\n",
         ),
         step(
             "Eine Definition pro Fall",
@@ -201,13 +201,13 @@ pub const DE: Texts = Texts {
         ),
         step(
             "Schleifen",
-            "for führt seinen Rumpf für jedes Element einer Liste aus, while, solange eine Bedingung wahr ist. Eine Schleife darf die Namen um sie herum ändern; in einer Zeile braucht sie kein end.",
-            "summe = 0\nfor x in [1 2 3] do summe += x\nprint(summe)\n\nn = 27\nschritte = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  schritte += 1\nend\nprint(schritte)\n",
+            "for führt seinen Rumpf für jedes Element einer Liste aus, while, solange eine Bedingung wahr ist. Eine Schleife darf die Namen um sie herum ändern; in einer Zeile braucht sie kein end. break verlässt die Schleife, continue macht mit der nächsten Runde weiter.",
+            "summe = 0\nfor x in [1 2 3] do summe += x\nprint(summe)\n\nn = 27\nschritte = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  schritte += 1\nend\nprint(schritte)\n\nfor x in [3 8 12 5] do\n  if x > 10 then break\n  print(x)\nend\n",
         ),
         step(
             "Listen, Bereiche, Records",
-            "|> gibt einen Wert an die nächste Funktion weiter. Einen Record zu ändern erzeugt einen neuen. Zwischen den Elementen genügt ein Leerzeichen: Kommas sind freiwillig. for x in liste do ... end durchläuft eine Liste, ein Element nach dem anderen.",
-            "zahlen = 1..10\nprint(zahlen |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" geboren: 1815}\nandere = {..ada geboren: 1816}\nprint(ada.geboren andere.geboren)\n\nfor {name geboren} in [ada andere] do\n  print(\"{name}: {geboren}\")\nend\n",
+            "|> gibt einen Wert an die nächste Funktion weiter. Ein Teil bekommt mit = einen neuen Wert, und die anderen Namen behalten ihren. Zwischen den Elementen genügt ein Leerzeichen: Kommas sind freiwillig. for x in liste do ... end durchläuft eine Liste, ein Element nach dem anderen.",
+            "zahlen = 1..10\nprint(zahlen |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" geboren: 1815}\nandere = ada\nandere.geboren = 1816\nprint(ada.geboren andere.geboren)\n\nfor {name geboren} in [ada andere] do\n  print(\"{name}: {geboren}\")\nend\n",
         ),
         step(
             "Eigene Typen, und match",

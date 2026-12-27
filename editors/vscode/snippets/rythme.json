@@ -9,6 +9,11 @@
     "body": ["fn ${1:name}(${2:x})", "\t$0", "end"],
     "description": "A function on several lines"
   },
+  "Function with a default value": {
+    "prefix": "fnd",
+    "body": ["fn ${1:name}(${2:x} ${3:n} = ${4:1}) = ${0:x}"],
+    "description": "A function whose last parameter may be left out of a call"
+  },
   "Anonymous function": {
     "prefix": "lambda",
     "body": ["fn(${1:x}) = ${0:x}"],
@@ -43,6 +48,11 @@
     "prefix": "while",
     "body": ["while ${1:condition} do", "\t$0", "end"],
     "description": "Repeat while a condition is true"
+  },
+  "Leave a loop": {
+    "prefix": "break",
+    "body": ["if ${1:condition} then break"],
+    "description": "Leave the loop when a condition is true (`continue`: go on with its next turn)"
   },
   "Type": {
     "prefix": "type",

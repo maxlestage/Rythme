@@ -94,6 +94,257 @@ fn deleting_a_link_keeps_what_it_points_to() {
 }
 
 #[test]
+fn files_are_copied_and_moved_without_losing_any() {
+    let dir = folder("copy");
+    let write = |name: &str, text: &str| std::fs::write(dir.join(name), text).unwrap();
+    let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap_or_else(|e| format!("{:?}", e.kind()));
+    write("a.txt", "A");
+    write("b.txt", "a longer text");
+    std::fs::create_dir_all(dir.join("d/e/empty")).unwrap();
+    write("d/e/x.txt", "X");
+    // Onto a file: its content is replaced, as `write_file` does.
+    prints(&dir, r#"print(copy_file("a.txt" "new.txt") copy_file("a.txt" "b.txt"))"#, "Ok(()) Ok(())");
+    assert_eq!((read("a.txt"), read("b.txt"), read("new.txt")), ("A".into(), "A".into(), "A".into()));
+    // Onto itself, written in two ways: nothing is lost.
+    prints(
+        &dir,
+        r#"print(copy_file("a.txt" "a.txt") copy_file("a.txt" "d/../a.txt") move_file("a.txt" "./a.txt"))"#,
+        "Ok(()) Ok(()) Ok(())",
+    );
+    assert_eq!(read("a.txt"), "A");
+    // Folders, with all that they hold, and only to a new place.
+    prints(
+        &dir,
+        r#"print(copy_file("d" "d2") file_info("d2/e/empty") |> map(fn(i) = i.is_folder))
+print(copy_file("d" "d2"))
+print(copy_file("d" "d/e/inside") move_file("d" "d/e/inside") move_file("d" "d"))
+print(copy_file("a.txt" "d") move_file("a.txt" "d"))
+print(copy_file("d" "a.txt") move_file("d" "a.txt"))
+print(move_file("d2" "d"))"#,
+        r#"Ok(()) Ok(true)
+Err("the folder d2 already exists: give the name of a new folder")
+Err("d/e/inside is inside the folder d: a folder cannot go into itself") Err("d/e/inside is inside the folder d: a folder cannot go into itself") Ok(())
+Err("d is a folder: write d/a.txt") Err("d is a folder: write d/a.txt")
+Err("a.txt already exists, and it is a file, not a folder") Err("a.txt already exists, and it is a file, not a folder")
+Err("the folder d already exists: give the name of a new folder")"#,
+    );
+    assert_eq!((read("a.txt"), read("d/e/x.txt"), read("d2/e/x.txt")), ("A".into(), "X".into(), "X".into()));
+    // Moved: gone from the old place.
+    write("c.txt", "C");
+    prints(&dir, r#"print(move_file("c.txt" "a.txt") move_file("d2" "d3") move_file("d3/e/x.txt" "y.txt"))"#, "Ok(()) Ok(()) Ok(())");
+    assert_eq!((read("a.txt"), read("c.txt"), read("y.txt")), ("C".into(), "NotFound".into(), "X".into()));
+    assert!(dir.join("d3/e/empty").is_dir() && !dir.join("d2").exists());
+    // When it fails, the source is still there.
+    prints(
+        &dir,
+        r#"print(copy_file("no.txt" "b.txt") move_file("no.txt" "b.txt") move_file("a.txt" "no/b.txt") copy_file("" "b") move_file("a.txt" ""))"#,
+        r#"Err("file not found: no.txt") Err("file not found: no.txt") Err("folder not found: no") Err("the path is empty: write \".\" for the current folder") Err("the path is empty: write \".\" for the current folder")"#,
+    );
+    assert_eq!((read("a.txt"), read("b.txt")), ("C".into(), "A".into()));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A pipe is written into, and stays a pipe: only a real file is replaced.
+#[cfg(unix)]
+#[test]
+fn a_pipe_is_never_replaced_by_a_file() {
+    use std::io::Read;
+    use std::os::unix::fs::FileTypeExt;
+    let dir = folder("pipe");
+    std::fs::write(dir.join("a.txt"), "A").unwrap();
+    assert!(Command::new("mkfifo").arg(dir.join("pipe")).status().unwrap().success());
+    // Open on both sides, so that nobody waits.
+    let mut pipe = std::fs::OpenOptions::new().read(true).write(true).open(dir.join("pipe")).unwrap();
+    let mut received = |code: &str, expected: &str| {
+        prints(&dir, code, "Ok(())");
+        assert!(std::fs::symlink_metadata(dir.join("pipe")).unwrap().file_type().is_fifo(), "{code}");
+        let mut got = vec![0; expected.len()];
+        pipe.read_exact(&mut got).unwrap();
+        assert_eq!(String::from_utf8_lossy(&got), expected, "{code}");
+    };
+    received(r#"print(write_file("pipe" "one"))"#, "one");
+    received(r#"print(append_file("pipe" "two"))"#, "two");
+    received(r#"print(write_bytes("pipe" [65 66]))"#, "AB");
+    prints(&dir, r#"print(save_png(render(2 2 []) "pipe"))"#, "Ok(())");
+    if cfg!(target_os = "linux") {
+        // (The rest of the image is still in the pipe.)
+        prints(&dir, r#"print(copy_file("a.txt" "pipe"))"#, "Ok(())");
+    }
+    // A move puts one thing in the place of another: it is refused there.
+    prints(&dir, r#"print(move_file("a.txt" "pipe"))"#, r#"Err("pipe is neither a file nor a folder")"#);
+    assert!(std::fs::symlink_metadata(dir.join("pipe")).unwrap().file_type().is_fifo());
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "A");
+    std::fs::write(dir.join("lib.ry"), "# Twice x.\nfn twice(x) = x * 2\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_rythme")).args(["doc", "lib.ry", "-o", "pipe"]).current_dir(&dir).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(std::fs::symlink_metadata(dir.join("pipe")).unwrap().file_type().is_fifo());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn links_are_not_followed_too_far() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let dir = folder("copy-links");
+    std::fs::create_dir(dir.join("d")).unwrap();
+    std::fs::write(dir.join("a.txt"), "A").unwrap();
+    std::fs::write(dir.join("d/run.sh"), "x").unwrap();
+    std::fs::set_permissions(dir.join("d/run.sh"), std::fs::Permissions::from_mode(0o750)).unwrap();
+    symlink("../a.txt", dir.join("d/link")).unwrap();
+    symlink("..", dir.join("d/loop")).unwrap();
+    std::fs::hard_link(dir.join("a.txt"), dir.join("hard")).unwrap();
+    // A link in a folder is copied as a link: no endless copy.
+    prints(&dir, r#"print(copy_file("d" "d2") find_files("d2" "*"))"#, r#"Ok(()) Ok(["d2/link" "d2/run.sh"])"#);
+    assert_eq!(std::fs::read_link(dir.join("d2/link")).unwrap(), Path::new("../a.txt"));
+    assert_eq!(std::fs::metadata(dir.join("d2/run.sh")).unwrap().permissions().mode() & 0o777, 0o750);
+    // The link given is what it points to for a copy, itself for a move.
+    prints(
+        &dir,
+        r#"print(copy_file("d/link" "copy.txt") copy_file("d/link" "a.txt") copy_file("a.txt" "hard") move_file("d/link" "a.txt") move_file("a.txt" "hard"))"#,
+        r#"Ok(()) Ok(()) Ok(()) Err("d/link and a.txt are the same file: nothing was moved") Err("a.txt and hard are the same file: nothing was moved")"#,
+    );
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "A");
+    assert!(!std::fs::symlink_metadata(dir.join("copy.txt")).unwrap().is_symlink());
+    prints(&dir, r#"print(move_file("d/link" "e") read_file("a.txt"))"#, r#"Ok(()) Ok("A")"#);
+    assert_eq!(std::fs::read_link(dir.join("e")).unwrap(), Path::new("../a.txt"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A copy belongs to the one who makes it: no rights of another user, and a
+/// file that exists keeps its own.
+#[cfg(unix)]
+#[test]
+fn the_rights_of_a_copy() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = folder("rights");
+    let mode = |name: &str| std::fs::metadata(dir.join(name)).unwrap().permissions().mode() & 0o7777;
+    let set = |name: &str, mode: u32| std::fs::set_permissions(dir.join(name), std::fs::Permissions::from_mode(mode)).unwrap();
+    for name in ["tool", "secret"] {
+        std::fs::write(dir.join(name), name).unwrap();
+    }
+    std::fs::create_dir(dir.join("d")).unwrap();
+    std::fs::write(dir.join("d/x"), "x").unwrap();
+    set("tool", 0o4755);
+    set("secret", 0o600);
+    set("d", 0o555);
+    prints(
+        &dir,
+        r#"print(copy_file("tool" "tool2") copy_file("tool" "secret") copy_file("d" "d2") read_file("secret") read_file("d2/x"))"#,
+        r#"Ok(()) Ok(()) Ok(()) Ok("tool") Ok("x")"#,
+    );
+    assert_eq!((mode("tool2"), mode("secret"), mode("d2")), (0o755, 0o600, 0o555));
+    set("d", 0o755);
+    set("d2", 0o755);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// From one disk to another, where this computer has two.
+#[cfg(target_os = "linux")]
+#[test]
+fn files_move_from_one_disk_to_another() {
+    use std::os::unix::fs::MetadataExt;
+    let dir = folder("disks");
+    let disk = |p: &Path| std::fs::metadata(p).map(|m| m.dev()).ok();
+    let shm = Path::new("/dev/shm");
+    if disk(shm).is_none() || disk(shm) == disk(&dir) {
+        eprintln!("one disk only: not tested");
+        return;
+    }
+    let other = shm.join(format!("rythme-system-{}-disks", std::process::id()));
+    std::fs::create_dir(&other).unwrap();
+    std::fs::create_dir_all(dir.join("d/e")).unwrap();
+    std::fs::write(dir.join("d/e/x.txt"), "X").unwrap();
+    std::fs::write(dir.join("a.txt"), "A").unwrap();
+    std::fs::write(other.join("a.txt"), "old").unwrap();
+    std::os::unix::fs::symlink("nowhere", dir.join("d/link")).unwrap();
+    // A folder where nothing can be written.
+    let mode = |mode: u32| std::os::unix::fs::PermissionsExt::from_mode(mode);
+    std::fs::set_permissions(dir.join("d/e"), mode(0o555)).unwrap();
+    let to = other.to_string_lossy();
+    prints(
+        &dir,
+        &format!(
+            "print(move_file(\"d\" \"{to}/d\") move_file(\"a.txt\" \"{to}/a.txt\") file_exists(\"d\") file_exists(\"a.txt\"))\n\
+             print(list_folder(\"{to}\") read_file(\"{to}/a.txt\") read_file(\"{to}/d/e/x.txt\"))\n\
+             print(move_file(\"{to}/d\" \"missing/d\") move_file(\"{to}/d\" \"back\") list_folder(\"back\") list_folder(\"{to}\"))"
+        ),
+        "Ok(()) Ok(()) false false\nOk([\"a.txt\" \"d\"]) Ok(\"A\") Ok(\"X\")\n\
+         Err(\"folder not found: missing\") Ok(()) Ok([\"e\" \"link\"]) Ok([\"a.txt\"])",
+    );
+    assert_eq!(std::fs::metadata(dir.join("back/e")).unwrap().mode() & 0o777, 0o555);
+    std::fs::set_permissions(dir.join("back/e"), mode(0o755)).unwrap();
+    let _ = std::fs::remove_dir_all(&other);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn files_are_found_by_their_names() {
+    let dir = folder("find");
+    for file in ["b.txt", "a.md", "x/c.txt", "x/y/d.txt", "x/y/été.md", ".hidden/e.txt"] {
+        std::fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
+        std::fs::write(dir.join(file), "").unwrap();
+    }
+    for (folder, pattern, expected) in [
+        (".", "*.txt", r#"[".hidden/e.txt" "b.txt" "x/c.txt" "x/y/d.txt"]"#),
+        ("x", "*.txt", r#"["x/c.txt" "x/y/d.txt"]"#),
+        ("x/", "?.txt", r#"["x/c.txt" "x/y/d.txt"]"#),
+        (".", "x/*.txt", r#"["x/c.txt"]"#),
+        (".", "x/**/*.txt", r#"["x/c.txt" "x/y/d.txt"]"#),
+        (".", "**/y/*", r#"["x/y/d.txt" "x/y/été.md"]"#),
+        (".", "???.md", r#"["x/y/été.md"]"#),
+        (".", "*.png", "[]"),
+    ] {
+        let code = format!("print(find_files(\"{folder}\" \"{pattern}\") |> map(fn(all) = map(all fn(f) = replace(f \"\\\\\" \"/\"))))");
+        prints(&dir, &code, &format!("Ok({expected})"));
+    }
+    prints(
+        &dir,
+        r#"print(find_files("no" "*") find_files("b.txt" "*"))"#,
+        r#"Err("folder not found: no") Err("b.txt is a file, not a folder")"#,
+    );
+    // The files of a folder whose name is not UTF-8 are found too.
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let odd = dir.join(std::ffi::OsStr::from_bytes(b"caf\xe9"));
+        std::fs::create_dir(&odd).unwrap();
+        std::fs::write(odd.join("in.png"), "").unwrap();
+        prints(&dir, r#"print(find_files("." "*.png"))"#, "Ok([\"caf\u{fffd}/in.png\"])");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn bytes_of_files_and_folders_of_the_program() {
+    let dir = folder("bytes");
+    prints(
+        &dir,
+        r#"print(write_bytes("b.bin" [0 255 10 13]) read_bytes("b.bin") write_bytes("e.bin" []) read_bytes("e.bin"))
+print(write_bytes("t.txt" bytes("é")) read_file("t.txt") read_bytes("no.bin") is_err(read_bytes(".")))"#,
+        "Ok(()) Ok([0 255 10 13]) Ok(()) Ok([])\nOk(()) Ok(\"é\") Err(\"file not found: no.bin\") true",
+    );
+    assert_eq!(std::fs::read(dir.join("b.bin")).unwrap(), [0, 255, 10, 13]);
+    // A wrong byte: nothing is written.
+    for list in ["[1 256]", "[-1]", "[1.0]", "[\"a\"]"] {
+        let r = run_in(&dir, "en", &format!("print(write_bytes(\"b.bin\" {list}))"), &[], "");
+        assert!(r.code == 1 && r.stderr.contains("whole numbers from 0 to 255"), "{list}: {}", r.stderr);
+    }
+    assert_eq!(std::fs::read(dir.join("b.bin")).unwrap(), [0, 255, 10, 13]);
+
+    let r = run_in(&dir, "en", "print(unwrap(current_folder()))\nfor _ in 1..2 do print(unwrap(temp_folder()))", &[], "");
+    let lines: Vec<&str> = r.stdout.lines().collect();
+    assert_eq!(Path::new(lines[0]).canonicalize().unwrap(), dir.canonicalize().unwrap(), "{}", r.stderr);
+    assert_ne!(lines[1], lines[2]);
+    for made in &lines[1..] {
+        assert_eq!(std::fs::read_dir(made).unwrap().count(), 0, "a new folder is empty");
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::MetadataExt::mode(&std::fs::metadata(made).unwrap()) & 0o777, 0o700);
+        std::fs::remove_dir(made).unwrap();
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn file_info_tells_what_a_path_is() {
     let dir = folder("info");
     std::fs::write(dir.join("notes.txt"), "hello world").unwrap();
@@ -298,6 +549,12 @@ fn names_of_other_languages_point_to_these_functions() {
         ("path_join", "join_path"),
         ("argparse", "options"),
         ("stdin_lines", "input_lines"),
+        ("copyfile", "copy_file"),
+        ("rename", "move_file"),
+        ("rglob", "find_files"),
+        ("getcwd", "current_folder"),
+        ("mkdtemp", "temp_folder"),
+        ("popen", "run"),
     ] {
         let r = rythme(&["-e", &format!("{name}(\"x\")")]);
         assert!(r.stderr.contains(&format!("in Rythme, this is called `{rythme_name}`")), "{name}: {}", r.stderr);
@@ -312,6 +569,12 @@ fn the_checker_knows_what_these_functions_give() {
         ("n = len(split_path(5))\n", "E005"),
         ("x = join_path(\"a\")\n", "E005"),
         ("x = len(file_info(\"a\"))\n", "E005"),
+        ("x = find_files(\".\") + 1\n", "E004"),
+        ("x = sum(read_bytes(\"a\"))\n", "E005"),
+        ("x = write_bytes(\"a\" \"b\")\n", "E005"),
+        ("x = run(\"a\") + \"b\"\n", "E005"),
+        ("x = run(\"a\" {second: 5})\n", "E023"),
+        ("x = http_request(\"PUT\" \"http://a\" {header: {a: \"b\"}})\n", "E023"),
     ] {
         std::fs::write(dir.join("prog.ry"), code).unwrap();
         let r = Command::new(env!("CARGO_BIN_EXE_rythme"))

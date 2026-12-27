@@ -38,8 +38,8 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "run",
         aliases: &["lancer"],
-        synopsis: "rythme run [--seed N] [--sandbox] [--format json] FILE.ry|- [ARGS...]",
-        options: &["--seed", "--sandbox", "--format"],
+        synopsis: "rythme run [--seed N] [--watch] [--sandbox] [--format json] FILE.ry|- [ARGS...]",
+        options: &["--seed", "--watch", "--sandbox", "--format"],
         usage: Usage::BeforeFile,
         topic: Some("system"),
     },
@@ -121,7 +121,7 @@ const COMMANDS: &[Command] = &[
         aliases: &["installer"],
         synopsis: "rythme install [facile [--version TAG] [--dir FOLDER]]",
         options: &["--version", "--dir"],
-        usage: Usage::Own,
+        usage: Usage::Anywhere,
         topic: Some("projects"),
     },
     Command {
@@ -314,8 +314,8 @@ fn about(name: &str) -> String {
 fn details(name: &str) -> String {
     match name {
         "run" => format!("{}\n{}", t!(
-            "  --seed N        the same draws of random and shuffle on every run\n  --sandbox       no files, folders, environment variables nor network\n  --format json   the output and the errors as JSON, for tools\n  FILE may be `-`: the program is read from the standard input.\n  At the root of a project, `rythme run` runs its program.",
-            "  --seed N        les mêmes tirages de random et shuffle à chaque fois\n  --sandbox       ni fichiers, ni dossiers, ni variables d'environnement, ni réseau\n  --format json   la sortie et les erreurs en JSON, pour les outils\n  FICHIER peut être `-` : le programme est lu sur l'entrée standard.\n  À la racine d'un projet, `rythme run` lance son programme."
+            "  --seed N        the same draws of random and shuffle on every run\n  --watch         run the program again whenever one of its files changes\n  --sandbox       no files, folders, environment variables, network\n                  nor other programs\n  --format json   the output and the errors as JSON, for tools\n  FILE may be `-`: the program is read from the standard input.\n  At the root of a project, `rythme run` runs its program.",
+            "  --seed N        les mêmes tirages de random et shuffle à chaque fois\n  --watch         relancer le programme dès qu'un de ses fichiers change\n  --sandbox       ni fichiers, ni dossiers, ni variables d'environnement,\n                  ni réseau, ni autres programmes\n  --format json   la sortie et les erreurs en JSON, pour les outils\n  FICHIER peut être `-` : le programme est lu sur l'entrée standard.\n  À la racine d'un projet, `rythme run` lance son programme."
         ), t!(
             "  `rythme run -- ARGS...` gives arguments to this program.",
             "  `rythme run -- ARGS...` donne des arguments à ce programme."
@@ -325,8 +325,8 @@ fn details(name: &str) -> String {
             "  --format json   les problèmes en JSON, pour les outils et les assistants d'IA\n  Un dossier vérifie chaque fichier .ry qu'il contient ; à la racine d'un\n  projet, `rythme check` vérifie les fichiers du projet.\n  Code de sortie : 0 sans erreur (avertissements permis), 1 avec des erreurs."
         ),
         "test" => t!(
-            "  --filter NAME   only the tests whose name contains NAME\n  --seed N        the same draws of random on every run\n  --watch         run the tests again whenever a file changes\n  --sandbox       no files, folders, environment variables nor network\n  --format json   the results as JSON\n  Exit code: 0 when every test passes, 1 otherwise.",
-            "  --filter NOM    seulement les tests dont le nom contient NOM\n  --seed N        les mêmes tirages de random à chaque fois\n  --watch         relancer les tests dès qu'un fichier change\n  --sandbox       ni fichiers, ni dossiers, ni variables d'environnement, ni réseau\n  --format json   les résultats en JSON\n  Code de sortie : 0 quand tous les tests passent, 1 sinon."
+            "  --filter NAME   only the tests whose name contains NAME\n  --seed N        the same draws of random on every run\n  --watch         run the tests again whenever a file changes\n  --sandbox       no files, folders, environment variables, network\n                  nor other programs\n  --format json   the results as JSON\n  Exit code: 0 when every test passes, 1 otherwise.",
+            "  --filter NOM    seulement les tests dont le nom contient NOM\n  --seed N        les mêmes tirages de random à chaque fois\n  --watch         relancer les tests dès qu'un fichier change\n  --sandbox       ni fichiers, ni dossiers, ni variables d'environnement,\n                  ni réseau, ni autres programmes\n  --format json   les résultats en JSON\n  Code de sortie : 0 quand tous les tests passent, 1 sinon."
         ),
         "fmt" => t!(
             "  --check         only check, for continuous integration: exit code 1 when a\n                  file must be formatted\n  A folder formats all its .ry files; `-` reads the code from the standard\n  input and writes it formatted.",
@@ -351,6 +351,10 @@ fn details(name: &str) -> String {
         "exercise" => t!(
             "  list            the exercises, from the easiest\n  start NAME      write the file of an exercise, to complete\n  check FILE.ry   run its tests and give hints",
             "  list            les exercices, du plus facile au plus difficile\n  start NOM       écrire le fichier d'un exercice, à compléter\n  check FICHIER   lancer ses tests et donner des indices"
+        ),
+        "install" => t!(
+            "  facile          install Facile, the web framework, beside rythme\n  --version TAG   with facile: this version, like v0.2.0 (without it, the latest)\n  --dir FOLDER    with facile: in this folder\n  Alone, at the root of a project: what [dependencies] of rythme.toml asks for.",
+            "  facile            installer Facile, le framework web, à côté de rythme\n  --version TAG     avec facile : cette version, comme v0.2.0 (sans elle, la dernière)\n  --dir DOSSIER     avec facile : dans ce dossier\n  Seule, à la racine d'un projet : ce que demande [dependencies] de rythme.toml."
         ),
         "build" => format!("{}\n{}", t!(
             "  -o OUTPUT       the program to write (by default the name of the file\n                  without .ry, with .exe for Windows)\n  --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,\n                  macos-x86_64 or windows-x86_64 (downloads its rythme)\n  The program is checked first, and holds every file it uses. Its arguments\n  are all for args() and options(). At the root of a project, `rythme build`\n  makes its program. Built for macOS on another system, it may need\n  `codesign --force -s - PROGRAM` on the Mac.",
@@ -876,7 +880,7 @@ pub fn run_stdin(script_args: Vec<String>, seed: Option<i64>, sandbox: bool) -> 
     // The program took the standard input: `input()` finds its end.
     crate::io::close_input();
     let mut driver = Driver::new();
-    driver.interp.sandboxed = sandbox;
+    driver.interp.sandboxed |= sandbox;
     if let Some(seed) = seed {
         driver.interp.seed_random(seed);
     }

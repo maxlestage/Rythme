@@ -151,6 +151,8 @@ pub fn unclosed(toks: &[Token], places: &[Place], d: Box<Diagnostic>) -> Box<Dia
     let params = first == last && (toks[..last].last().is_some_and(|t| t.tok == Tok::Fn) || last > 1 && toks[last - 2].tok == Tok::Fn);
     let end = if params && matches!(toks[found].tok, Tok::Eq | Tok::Arrow) && found < line_end(toks, last) {
         Some(found - 1)
+    } else if let Some(eq) = own_sign(toks, places, last).filter(|_| params) {
+        Some(eq - 1)
     } else if !at_end && found < line_end(toks, last) {
         // `if len(name > 3 then`: where to close it is not known.
         let mut d = d;
@@ -201,6 +203,21 @@ pub fn unclosed(toks: &[Token], places: &[Place], d: Box<Diagnostic>) -> Box<Dia
     new.boxed()
 }
 
+/// `fn add(a, b = a + b`, read as a default value: the `=` of the function,
+/// unless its body is below.
+fn own_sign(toks: &[Token], places: &[Place], open: usize) -> Option<usize> {
+    let end = line_end(toks, open);
+    let below = toks.get(end + 1).filter(|t| t.tok != Tok::Eof).and_then(|_| places.get(end + 1));
+    if below.is_some_and(|p| p.column > places[open].indent) {
+        return None;
+    }
+    let mut depth = 0i32;
+    (open + 1..end).rev().find(|&i| {
+        depth += i32::from(closes(&toks[i].tok)) - i32::from(opens(&toks[i].tok));
+        depth == 0 && toks[i].tok == Tok::Eq
+    })
+}
+
 /// The last token of what the bracket at `open` holds, from the indentation:
 /// its own line, and the lines below that are further right or close a block
 /// that it opened. Nothing when it is not clear.
@@ -232,9 +249,8 @@ fn closing_place(toks: &[Token], places: &[Place], open: usize, params: bool) ->
                 Tok::Then if toks[i + 1].tok == Tok::Newline => blocks += 1,
                 // `fn(x)` at the end of a line: its body is below.
                 Tok::RParen if toks[i + 1].tok == Tok::Newline => {
-                    let line = &toks[line_start(toks, i)..i];
-                    let body = line.iter().rposition(|t| t.tok == Tok::Fn).is_some_and(|f| !line[f..].iter().any(|t| t.tok == Tok::Eq));
-                    blocks += usize::from(body);
+                    let line: Vec<&Tok> = toks[line_start(toks, i)..=i].iter().map(|t| &t.tok).collect();
+                    blocks += usize::from(crate::parser::body_below(&line));
                 }
                 Tok::End => blocks = blocks.saturating_sub(1),
                 _ => {}
@@ -349,7 +365,7 @@ fn has_lines(line: &[Token]) -> bool {
     let mut depth = 0i32;
     for t in line {
         depth += i32::from(opens(&t.tok)) - i32::from(closes(&t.tok));
-        if depth < 0 || t.tok == Tok::Eq {
+        if depth < 0 || depth == 0 && t.tok == Tok::Eq {
             return false;
         }
     }
@@ -928,21 +944,71 @@ pub fn comma_help(toks: &[Token], start: usize, i: usize) -> Option<String> {
     }
     let (left, right) = (between_commas(toks, start, eq)?, between_commas(toks, eq + 1, end)?);
     // `xs[0], xs[1] = xs[1], xs[0]`: two elements of one list.
-    if let ([a, b], [v, w]) = (left.as_slice(), right.as_slice()) {
-        let place = |part: &str| part.strip_suffix(']').and_then(|p| p.split_once('[')).map(|(xs, i)| (xs.to_string(), i.to_string()));
-        if let (Some((xs, at_a)), Some((ys, at_b))) = (place(a), place(b)) {
-            if xs != ys || xs.is_empty() || at_a.contains('[') || at_b.contains('[') {
-                return None;
-            }
-            let set = if at_a.starts_with('"') { "put" } else { "set_at" };
-            return Some(t!(
-                "to change two elements, give the name a new list: `{xs} = {set}({set}({xs} {at_a} {v}) {at_b} {w})`",
-                "pour changer deux éléments, donnez au nom une nouvelle liste : `{xs} = {set}({set}({xs} {at_a} {v}) {at_b} {w})`"
-            ));
-        }
+    if left.len() == 2 && left.iter().all(|p| place(p).is_some()) {
+        return two_parts(&left, &right);
     }
     let names = left.len() == 1 || left.iter().all(|p| p.chars().all(|c| c.is_alphanumeric() || c == '_'));
     names.then(|| in_list(format!("{} = {}", list(&left), list(&right))))
+}
+
+/// `xs[0]` as `xs` and `0`.
+fn place(part: &str) -> Option<(&str, &str)> {
+    part.strip_suffix(']')?.split_once('[')
+}
+
+/// The help for two parts of one value changed at once.
+fn two_parts(left: &[String], right: &[String]) -> Option<String> {
+    let ([a, b], [v, w]) = (left, right) else { return None };
+    let ((xs, at_a), (ys, at_b)) = (place(a)?, place(b)?);
+    if xs != ys || xs.is_empty() || at_a.contains('[') || at_b.contains('[') {
+        return None;
+    }
+    let set = if at_a.starts_with('"') { "put" } else { "set_at" };
+    Some(t!(
+        "to change two elements, give the name a new list: `{xs} = {set}({set}({xs} {at_a} {v}) {at_b} {w})`",
+        "pour changer deux éléments, donnez au nom une nouvelle liste : `{xs} = {set}({set}({xs} {at_a} {v}) {at_b} {w})`"
+    ))
+}
+
+/// `[xs[0] xs[1]] = [xs[1] xs[0]]`: the pattern (at `at`) makes new names, it
+/// does not change parts.
+pub fn parts_in_pattern(at: Span) -> Option<String> {
+    let file = crate::source::get(at.file)?;
+    let (pattern, rest) = (file.text.get(at.start as usize..at.end as usize)?, file.text.get(at.end as usize..)?);
+    let value = rest.lines().next()?.trim().strip_prefix('=')?.trim();
+    let left = elements(pattern)?;
+    if !left.iter().any(|p| place(p).is_some_and(|(xs, _)| xs.ends_with(|c: char| c.is_alphanumeric() || c == '_'))) {
+        return None;
+    }
+    let both = elements(value).and_then(|right| two_parts(&left, &right));
+    Some(both.unwrap_or_else(|| {
+        t!(
+            "a pattern gives new names, it changes no part of a value: change each part on its own line, like `xs[0] = 9`",
+            "un motif donne de nouveaux noms, il ne change pas une partie d'une valeur : changez chaque partie sur sa propre ligne, comme `xs[0] = 9`"
+        )
+    }))
+}
+
+/// The elements of `[a b[0] f(x y)]`, as they are written; `None` with a text
+/// or a comment in it.
+fn elements(list: &str) -> Option<Vec<String>> {
+    let inside = list.strip_prefix('[')?.strip_suffix(']')?;
+    let (mut parts, mut depth) = (vec![String::new()], 0i32);
+    for c in inside.chars() {
+        match c {
+            '"' | '#' | '\n' => return None,
+            '[' | '(' | '{' => depth += 1,
+            ']' | ')' | '}' => depth -= 1,
+            _ => {}
+        }
+        if c == ' ' && depth == 0 {
+            parts.push(String::new());
+        } else {
+            parts.last_mut()?.push(c);
+        }
+    }
+    parts.retain(|p| !p.is_empty());
+    Some(parts)
 }
 
 /// The statement that starts at `start` should end before the token at `i`,

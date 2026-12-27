@@ -14,7 +14,7 @@ pub const JA: Texts = Texts {
     nav_teach: "教える",
     menu: "メニュー",
     lang_aria: "言語",
-    hero_eyebrow: "プログラミング言語 · v4.0.2",
+    hero_eyebrow: "プログラミング言語 · v4.1.0",
     hero_title: "どのエラーも助けになる、シンプルな言語。",
     hero_lead: "シンプルで安全。値が知らないうちに変わることはなく、null も例外もなく、どのエラーも直し方を 8 か国語で説明します。",
     cta_try: "ブラウザーで試す",
@@ -30,7 +30,7 @@ pub const JA: Texts = Texts {
         ),
         item(
             "信頼できる値",
-            "リストやレコードがその場で変わることはなく、関数は外の名前を変更できません。関数も値で、if と match はすべて式です。末尾位置の再帰はスタックを使い果たしません。",
+            "ある名前のリストやレコードを変えても、ほかの名前の値は変わりません。関数は外の名前を変更できません。関数も値で、if と match はすべて式です。末尾位置の再帰はスタックを使い果たしません。",
         ),
         item(
             "Rust のように安全",
@@ -55,8 +55,8 @@ pub const JA: Texts = Texts {
     habits_head: ["他の言語", "Rythme では", "理由"],
     habits: [
         habit("x++", "x += 1", "名前は = や += で新しい値を受け取る。"),
-        habit("xs.push(4)", "xs = push(xs 4)", "リストはその場では変わらない：名前が新しいリストを受け取る。"),
-        habit("break", "return found", "break はない：while の条件か、関数の中の return。"),
+        habit("xs.push(4)", "xs = push(xs 4)", "push は新しいリストを返す：それを名前に渡す。"),
+        habit("subprocess.run", "run(\"git log\")", "どの言語で書かれたプログラムでも起動し、Ok か Err を返す。"),
         habit("null", "Some(x) | None", "ないかもしれない値は Option。"),
         habit("try / catch", "Ok(x) | Err(e)", "エラーは値で、? が渡す。"),
         habit("class Shape", "type Shape = Circle(r) | Rect(w h)", "代数的データ型と match。"),
@@ -72,7 +72,7 @@ pub const JA: Texts = Texts {
     commands_title: "コマンド",
     commands: [
         ("rythme", "対話モード：コードを入力して結果を見る"),
-        ("rythme hello.ry", "プログラムを実行する"),
+        ("rythme hello.ry", "プログラムを実行する。rythme run --watch hello.ry なら変更のたびに実行し直す"),
         ("rythme check hello.ry", "プログラムを実行せずに問題を見つける"),
         ("rythme test hello.ry", "ファイルに書いたテストを実行する。rythme test . ならフォルダーのテスト（--filter、--watch）"),
         ("rythme fmt hello.ry", "コードを公式のレイアウトに整形する"),
@@ -186,8 +186,8 @@ pub const JA: Texts = Texts {
         ),
         step(
             "関数",
-            "= で 1 行に書くか、end で閉じるブロックで書きます。最後の行が結果で、return を使うともっと早く抜けられます。",
-            "fn double(x) = x * 2\n\nfn greet(name)\n  message = \"こんにちは、{name}！\"\n  message\nend\n\nprint(double(21))\nprint(greet(\"Ada\"))\n",
+            "= で 1 行に書くか、end で閉じるブロックで書きます。最後の行が結果で、return を使うともっと早く抜けられます。引数には、呼び出しで省いたときの値を付けられます。",
+            "fn double(x) = x * 2\n\nfn greet(name greeting = \"こんにちは\")\n  message = \"{greeting}、{name}！\"\n  message\nend\n\nprint(double(21))\nprint(greet(\"Ada\"))\nprint(greet(\"Tom\" \"ようこそ\"))\n",
         ),
         step(
             "ケースごとに 1 つの定義",
@@ -201,13 +201,13 @@ pub const JA: Texts = Texts {
         ),
         step(
             "ループ",
-            "for はリストの各要素について本体を実行し、while は条件が正しい間、本体を実行します。ループは周りの名前を変更できます。1 行なら end は要りません。",
-            "total = 0\nfor x in [1 2 3] do total += x\nprint(total)\n\nn = 27\nsteps = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  steps += 1\nend\nprint(steps)\n",
+            "for はリストの各要素について本体を実行し、while は条件が正しい間、本体を実行します。ループは周りの名前を変更できます。1 行なら end は要りません。break はループを抜け、continue は次の回に進みます。",
+            "total = 0\nfor x in [1 2 3] do total += x\nprint(total)\n\nn = 27\nsteps = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  steps += 1\nend\nprint(steps)\n\nfor x in [3 8 12 5] do\n  if x > 10 then break\n  print(x)\nend\n",
         ),
         step(
             "リスト、範囲、レコード",
-            "|> は値を次の関数に渡します。レコードを更新すると新しいレコードができます。要素の間は空白 1 つで十分で、カンマは省略できます。for x in list do ... end はリストを 1 要素ずつたどります。",
-            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n\nfor {name born} in [ada older] do\n  print(\"{name}: {born}\")\nend\n",
+            "|> は値を次の関数に渡します。= で一部に新しい値を渡しても、ほかの名前の値はそのままです。要素の間は空白 1 つで十分で、カンマは省略できます。for x in list do ... end はリストを 1 要素ずつたどります。",
+            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = ada\nolder.born = 1816\nprint(ada.born older.born)\n\nfor {name born} in [ada older] do\n  print(\"{name}: {born}\")\nend\n",
         ),
         step(
             "独自の型と match",

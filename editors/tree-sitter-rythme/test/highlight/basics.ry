@@ -58,3 +58,18 @@ for [i x] in enumerate([1 2]) do
   print(i x)
 end
 # <- keyword
+
+fn greet(name greeting = "Hello") = greeting
+#        ^ variable.parameter
+#             ^ variable.parameter
+#                      ^ operator
+
+while true do
+  p.x += 1
+#   ^ variable.member
+#     ^ operator
+  if p.x == 3 then continue
+#                  ^ keyword.repeat
+  if p.x > 9 then break
+#                 ^ keyword.repeat
+end

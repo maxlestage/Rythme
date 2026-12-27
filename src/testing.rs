@@ -5,6 +5,7 @@
 //! [`run_paths`] is the reusable part: "test these files and folders", used
 //! by the command and by the tools that run tests for the user.
 
+use std::collections::HashSet;
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 
@@ -14,6 +15,7 @@ use crate::interp::{Mode, TestCase, Wrap};
 use crate::io::{err_line, out_line};
 use crate::source::Span;
 use crate::value::Value;
+use crate::watch::{changed, stamp};
 use crate::{lexer, suggest};
 
 /// How to run tests.
@@ -152,12 +154,21 @@ pub fn run_test(driver: &mut Driver, test: &TestCase) -> TestResult {
     TestResult { name: test.name.to_string(), span: test.span, failure, seconds }
 }
 
+/// The file of a span.
+fn source_path(span: Span) -> Option<PathBuf> {
+    let name = PathBuf::from(&crate::source::get(span.file)?.name);
+    Some(name.canonicalize().unwrap_or(name))
+}
+
 /// Runs the tests collected by `Mode::Test` in a loaded program, printing a
 /// line for each one and the report of each failure. `title` names the file
 /// when several files are tested. Returns the results and the number of
 /// tests left out by the filter.
 pub fn run_loaded(driver: &mut Driver, options: &Options, title: Option<&str>) -> (Vec<TestResult>, usize) {
-    let all = std::mem::take(&mut driver.interp.tests);
+    let mut all = std::mem::take(&mut driver.interp.tests);
+    // A file used in two ways (`use shop`, `use "shop.ry"`) is loaded twice: its tests run once.
+    let mut seen = HashSet::new();
+    all.retain(|t| seen.insert((source_path(t.span), t.span.start)));
     let total = all.len();
     let tests: Vec<TestCase> = all.into_iter().filter(|t| options.selects(&t.name)).collect();
     let left_out = total - tests.len();
@@ -236,15 +247,17 @@ fn no_match(options: &Options) {
 }
 
 /// Loads a file and runs its tests. `title`: the name shown for the file
-/// when several are tested.
-pub fn run_file(path: &Path, options: &Options, title: Option<&str>) -> FileReport {
+/// when several are tested. `others`: files whose tests do not run with those
+/// of this file when it uses them (canonical paths).
+fn run_file(path: &Path, options: &Options, title: Option<&str>, others: &[PathBuf]) -> FileReport {
     let mut driver = Driver::new();
     driver.interp.script_args = options.script_args.clone();
     driver.interp.property_seed = options.seed;
-    driver.interp.sandboxed = options.sandbox;
+    driver.interp.sandboxed |= options.sandbox;
     let mut report = FileReport { path: path.to_path_buf(), broken: true, results: Vec::new(), filtered_out: 0, files: Vec::new() };
     if let Some(module) = driver.load_file(path) {
         if driver.execute(&module, Mode::Test).is_ok() {
+            driver.interp.tests.retain(|t| source_path(t.span).is_none_or(|p| same_file(&p, path) || !others.contains(&p)));
             let (results, left_out) = run_loaded(&mut driver, options, title);
             report = FileReport { broken: false, results, filtered_out: left_out, ..report };
         }
@@ -361,9 +374,15 @@ pub fn run_paths(paths: &[PathBuf], options: &Options) -> Result<Summary, Box<Di
         ));
         return Ok(summary);
     }
+    // The tests of a used file run once: on its own, or with the first file that uses it.
+    let mut tested: Vec<PathBuf> = files.iter().filter_map(|f| f.canonicalize().ok()).collect();
     for file in &files {
         let shown = file.display().to_string();
-        summary.files.push(run_file(file, options, several.then_some(shown.as_str())));
+        let report = run_file(file, options, several.then_some(shown.as_str()), &tested);
+        if !report.broken {
+            tested.extend(report.files.iter().cloned());
+        }
+        summary.files.push(report);
     }
     summary.seconds = crate::io::now() - start;
     let (total, failed, broken, left_out) = (summary.total(), summary.failed(), summary.broken(), summary.filtered_out());
@@ -528,17 +547,6 @@ pub fn parse_args(args: &[String]) -> Result<Args, i32> {
     Ok(Args { options, paths, watch, random_seed })
 }
 
-/// What a file looks like on the disk, to see that it changed.
-type Stamp = Vec<(PathBuf, Option<(std::time::SystemTime, u64)>)>;
-
-fn stamp(files: &[PathBuf]) -> Stamp {
-    let mut out: Stamp =
-        files.iter().map(|f| (f.clone(), std::fs::metadata(f).ok().and_then(|m| Some((m.modified().ok()?, m.len()))))).collect();
-    out.sort_by(|a, b| a.0.cmp(&b.0));
-    out.dedup_by(|a, b| a.0 == b.0);
-    out
-}
-
 /// The files to watch: those tested and the files they use, and every `.ry`
 /// file of the folders given (a new test file starts a new run).
 fn watched(paths: &[PathBuf], summary: Option<&Summary>) -> Vec<PathBuf> {
@@ -571,12 +579,14 @@ fn watched(paths: &[PathBuf], summary: Option<&Summary>) -> Vec<PathBuf> {
 /// dependency, and it works the same on every system.
 fn watch_paths(paths: &[PathBuf], options: &Options) -> i32 {
     let mut first = true;
+    let mut last: Option<Summary> = None;
     loop {
         if !first && std::io::stdout().is_terminal() {
             // Clears the screen: each run starts at the top.
             crate::io::out("\x1b[2J\x1b[H");
         }
         first = false;
+        let started = stamp(&watched(paths, last.as_ref()));
         let summary = match run_paths(paths, options) {
             Ok(s) => Some(s),
             Err(d) => {
@@ -584,30 +594,28 @@ fn watch_paths(paths: &[PathBuf], options: &Options) -> i32 {
                 None
             }
         };
-        let files = watched(paths, summary.as_ref());
-        let before = stamp(&files);
+        let mut before = stamp(&watched(paths, summary.as_ref()));
         out_line(&t!(
             "\nWatching {} file(s): the tests run again when one changes (Ctrl+C to stop).",
             "\nSurveillance de {} fichier(s) : les tests sont relancés quand l'un d'eux change (Ctrl+C pour arrêter).",
             before.len()
         ));
+        // A file changed while the tests ran.
+        for f in &mut before {
+            f.clone_from(started.iter().find(|s| s.0 == f.0).unwrap_or(&f.clone()));
+        }
         loop {
-            std::thread::sleep(std::time::Duration::from_millis(500));
+            std::thread::sleep(crate::watch::PAUSE);
             let now = stamp(&watched(paths, summary.as_ref()));
             if now != before {
-                let changed: Vec<String> = now
-                    .iter()
-                    .filter(|f| !before.contains(f))
-                    .chain(before.iter().filter(|f| !now.iter().any(|n| n.0 == f.0)))
-                    .map(|f| f.0.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())
-                    .collect();
                 out_line(&t!(
                     "\n{} changed: running the tests again\n",
                     "\n{} a changé : nouvelle exécution des tests\n",
-                    changed.join(", ")
+                    changed(&before, &now)
                 ));
                 break;
             }
         }
+        last = summary;
     }
 }

@@ -241,7 +241,7 @@ fn format_whole(spec: &Spec, spec_text: &str, n: &BigInt, span: Span) -> Fallibl
 
 fn format_decimal(spec: &Spec, spec_text: &str, x: f64, span: Span) -> Fallible<String> {
     let kind = spec.kind;
-    let upper = matches!(kind, Some('E' | 'F' | 'G'));
+    let upper = matches!(kind, Some('E'..='G'));
     let negative = x.is_sign_negative() && !x.is_nan() && x != 0.0;
     let body = if !x.is_finite() {
         let word = if x.is_nan() { "nan" } else { "inf" };

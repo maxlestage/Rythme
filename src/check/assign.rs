@@ -132,9 +132,7 @@ impl Walk<'_> {
         for clause in &def.clauses {
             self.scopes.push(Vec::new());
             clause.params.iter().for_each(|p| self.declare(p));
-            if let Some(g) = &clause.guard {
-                self.expr(g);
-            }
+            clause.defaults.iter().chain(&clause.guard).for_each(|x| self.expr(x));
             self.body(&clause.body);
             self.scopes.pop();
         }
@@ -295,7 +293,13 @@ pub(super) fn give_back(s: Sym, f: Sym, arity: usize) -> String {
 fn reads(e: &Expr, s: Sym) -> bool {
     let binds = |p: &Pattern| bindings(p).iter().any(|(n, _)| *n == s);
     let func = |def: &FnDef| {
-        def.clauses.iter().any(|c| !c.params.iter().any(binds) && (c.guard.as_ref().is_some_and(|g| reads(g, s)) || reads(&c.body, s)))
+        def.clauses.iter().any(|c| {
+            // (A default value sees the parameters before it.)
+            let given = c.params.len() - c.defaults.len();
+            let default = |(i, d): (usize, &Expr)| !c.params[..given + i].iter().any(binds) && reads(d, s);
+            c.defaults.iter().enumerate().any(default)
+                || !c.params.iter().any(binds) && (c.guard.as_ref().is_some_and(|g| reads(g, s)) || reads(&c.body, s))
+        })
     };
     match &e.kind {
         ExprKind::Var(n) => *n == s,
@@ -384,7 +388,7 @@ fn jumps(e: &Expr) -> bool {
         found
     }
     let mut found = match &e.kind {
-        ExprKind::While(..) | ExprKind::Return(_) => true,
+        ExprKind::While(..) | ExprKind::Return(_) | ExprKind::Break | ExprKind::Continue => true,
         ExprKind::For(_, body) => has_try(body),
         _ => false,
     };

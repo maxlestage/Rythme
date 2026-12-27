@@ -20,6 +20,8 @@
 #      s'arrêter dès que `d * d > n`.
 #   3. `premier_suivant(n)` essaie n + 1 : s'il est premier, c'est la
 #      réponse ; sinon, la réponse est `premier_suivant(n + 1)`.
+#   4. Une boucle convient aussi : dans `while true do ... end`, ajoutez 1
+#      à n, et sortez avec `break` dès que n est premier.
 #
 # Vérifiez votre travail :  rythme exercise check 10-diviseurs.ry
 #                     ou :  rythme test 10-diviseurs.ry

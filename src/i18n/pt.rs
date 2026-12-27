@@ -1275,13 +1275,6 @@ Funções com esta palavra: {}"#,
   for i in 1..3 do linha += {piece}
   print(linha)"#,
         ),
-        (
-            r#"a parameter has no default value: give every argument, or write a second function:
-  {second}"#,
-            r#"um parâmetro não tem valor padrão: dê todos os argumentos, ou escreva uma segunda função:
-  {second}"#,
-        ),
-        ("a parameter has no default value: give every argument in the call", "um parâmetro não tem valor padrão: dê todos os argumentos na chamada"),
         ("default", "padrao"),
         ("Rythme has no named arguments (`name: value`): give only the values, in order: `{call}`", "o Rythme não tem argumentos nomeados (`nome: valor`): dê só os valores, na ordem: `{call}`"),
         (
@@ -1304,22 +1297,6 @@ Funções com esta palavra: {}"#,
   end"#,
         ),
         ("to count, `update` also takes the value of a new key, here 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`", "para contar, `update` também recebe o valor de uma chave nova, aqui 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`"),
-        (
-            r#"a list does not change: take the last element, then keep the rest:
-  {x} = {list}[-1]
-  {list} = remove_at({list} -1)"#,
-            r#"uma lista não muda: pegue o último elemento, depois fique com o resto:
-  {x} = {list}[-1]
-  {list} = remove_at({list} -1)"#,
-        ),
-        (
-            r#"a list does not change: take the first element, then keep the rest:
-  {x} = {list}[0]
-  {list} = drop({list} 1)"#,
-            r#"uma lista não muda: pegue o primeiro elemento, depois fique com o resto:
-  {x} = {list}[0]
-  {list} = drop({list} 1)"#,
-        ),
         ("`fold` takes the start before the function: `.{new}`", "`fold` recebe o valor inicial antes da função: `.{new}`"),
         ("write `.fold(0 {f})`: the value to start from (here `0`) comes before the function", "escreva `.fold(0 {f})`: o valor inicial (aqui `0`) vem antes da função"),
         // src/interp.rs
@@ -1356,7 +1333,7 @@ ou faça da chamada recursiva a última coisa que a função faz, com um acumula
   fn add([x ..rest] acc) = add(rest acc + x)"#,
         ),
         ("`{s}` has no value yet", "`{s}` ainda não tem valor"),
-        ("give it a first value before this line, for example:\n  {s} = 0", "dê a ele um primeiro valor antes desta linha, por exemplo:\n  {s} = 0"),
+        ("give it a first value before this line, for example:\n  {s} = {first}", "dê a ele um primeiro valor antes desta linha, por exemplo:\n  {s} = {first}"),
         ("a branch of this `if` gives a value to a name, but the value of the `if` is used", "um ramo deste `if` dá um valor a um nome, mas o valor do `if` é usado"),
         ("write a value here", "escreva um valor aqui"),
         ("the value of this `if` is used", "o valor deste `if` é usado"),
@@ -1367,7 +1344,6 @@ ou faça da chamada recursiva a última coisa que a função faz, com um acumula
         ("`{s}` is a new name of this block, which ends without using it", "`{s}` é um nome novo deste bloco, que termina sem usá-lo"),
         ("a name of this block only", "um nome só deste bloco"),
         ("a name given for the first time in a block is gone after it. To keep it, give it a first value before the block:\n  {s} = ...", "um nome dado pela primeira vez em um bloco desaparece depois dele. Para mantê-lo, dê a ele um primeiro valor antes do bloco:\n  {s} = ..."),
-        ("a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})", "um dicionário não é alterado no próprio lugar: dê ao nome dele um novo, o mesmo com outro elemento:\n  {old} = put({old} {i} {new})"),
         ("if you meant `{best}`, write that name instead", "se você quis dizer `{best}`, escreva esse nome"),
         ("the result of an `async fn` has too many values inside each other", "o resultado de uma `async fn` tem valores demais uns dentro dos outros"),
         ("in `rythme test` and `rythme steps`, the loops and branches that use `input`, files... do not run: a name may miss the value they give it", "em `rythme test` e `rythme steps`, os laços e os ramos que usam `input`, arquivos... não são executados: pode faltar a um nome o valor que eles dão"),
@@ -1463,17 +1439,17 @@ ou devolva um Result: `if b == 0 then Err("divisão por zero") else Ok(a / b)`"#
         ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.", "`for` faz a mesma coisa para cada valor de uma lista. A lista `[1 2 3]` também se escreve `1..3`. Em várias linhas, feche-o com `end`."),
         ("show the numbers from 1 to 5, one per line", "mostre os números de 1 a 5, um por linha"),
         ("Repeat while", "Repetir enquanto"),
-        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.", "`while` repete enquanto uma condição é verdadeira. Algo precisa mudar no laço, senão ele nunca para."),
+        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops. `break` leaves the loop at once.", "`while` repete enquanto uma condição é verdadeira. Algo precisa mudar no laço, senão ele nunca para. `break` sai do laço na hora."),
         ("double `n` while it is less than 100, then show it", "dobre `n` enquanto ele for menor que 100, depois mostre-o"),
         ("Write a function", "Escrever uma função"),
-        ("`fn` gives a name to a calculation, to use it again.", "`fn` dá um nome a um cálculo, para usá-lo de novo."),
+        ("`fn` gives a name to a calculation, to use it again. Between its parentheses, `n = 2` is the value of `n` for the calls that leave it out.", "`fn` dá um nome a um cálculo, para usá-lo de novo. Entre os parênteses dela, `n = 2` é o valor de `n` para as chamadas que não o dão."),
         ("write a function `triple`, and show `triple(7)`", "escreva uma função `triple`, e mostre `triple(7)`"),
         ("Change a whole list", "Mudar uma lista inteira"),
         ("`map` makes a new list by giving each value to a function; `filter` keeps some of the values.", "`map` faz uma nova lista dando cada valor a uma função; `filter` fica com alguns dos valores."),
         ("show the list of `xs` with 10 added to each value", "mostre a lista `xs` com 10 somado a cada valor"),
         ("Describe a thing", "Descrever uma coisa"),
-        ("A record holds values with a name. A dot reads one of them.", "Um registro contém valores que têm um nome. Um ponto lê um deles."),
-        ("show the name of `city`", "mostre o nome de `cidade`"),
+        ("A record holds values with a name. A dot reads one of them, or gives it a new value.", "Um registro contém valores que têm um nome. Um ponto lê um deles, ou dá a ele um novo valor."),
+        ("add 5 to the score of `game`, then show it", "some 5 aos pontos de `jogo`, depois mostre-os"),
         ("When there is nothing", "Quando não há nada"),
         ("The first value of an empty list does not exist: `first` gives `None`, or `Some(value)`. `unwrap_or` takes the value inside, or another one.", "O primeiro valor de uma lista vazia não existe: `first` dá `None`, ou `Some(valor)`. `unwrap_or` pega o valor que está dentro, ou outro."),
         ("show the first value of `xs`, or 0 if there is none", "mostre o primeiro valor de `xs`, ou 0 se não houver nenhum"),
@@ -1570,21 +1546,49 @@ print(total)                        # 6"#,
 while n > 0 do
   print(n)                # 3, then 2, then 1
   n -= 1
-end"#,
+end
+
+while true do
+  n += 1
+  if n * n > 50 then break
+end
+print(n)                  # 8"#,
             r#"n = 3
 while n > 0 do
   print(n)                # 3, depois 2, depois 1
   n -= 1
-end"#,
+end
+
+while true do
+  n += 1
+  if n * n > 50 then break
+end
+print(n)                  # 8"#,
         ),
         (
             r#"ada = {name: "Ada" age: 36}
-print(ada.age)            # 36"#,
+ada.age += 1
+print(ada.age)            # 37"#,
             r#"ada = {nome: "Ada" idade: 36}
-print(ada.idade)          # 36"#,
+ada.idade += 1
+print(ada.idade)          # 37"#,
         ),
-        (r#"city = {name: "Paris" country: "France"}"#, r#"cidade = {nome: "Paris" pais: "França"}"#),
-        ("print(city.name)", "print(cidade.nome)"),
+        ("game = {lives: 3 score: 10}", "jogo = {vidas: 3 pontos: 10}"),
+        ("game.score += 5\nprint(game.score)", "jogo.pontos += 5\nprint(jogo.pontos)"),
+        (
+            r#"fn double(x) = x * 2
+print(double(4))          # 8
+
+fn times(x n = 2) = x * n
+print(times(4))           # 8
+print(times(4 10))        # 40"#,
+            r#"fn double(x) = x * 2
+print(double(4))          # 8
+
+fn vezes(x n = 2) = x * n
+print(vezes(4))           # 8
+print(vezes(4 10))        # 40"#,
+        ),
         (
             r#"people = [{name: "Ada" age: 36} {name: "Tom" age: 9}]
 for p in people do
@@ -1982,20 +1986,6 @@ Para dar a ele várias linhas, comece-as na linha depois de `do` (ou `then`):
         ("this is not a name", "isto não é um nome"),
         ("`=` gives a name to a value", "`=` dá um nome a um valor"),
         ("to define a function, write `fn name(x) = ...`", "para definir uma função, escreva `fn name(x) = ...`"),
-        (
-            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
-  {old} = {{..{old} {name}: {new}}}"#,
-            r#"um registro não é alterado no próprio lugar: dê ao nome dele um novo registro, o mesmo com outro `{name}`:
-  {old} = {{..{old} {name}: {new}}}"#,
-        ),
-        (
-            r#"a list or a dict is not changed in place: give its name a new one, the same with another element:
-  {old} = set_at({old} {i} {new})    for a list
-  {old} = put({old} {i} {new})       for a dict"#,
-            r#"uma lista ou um dicionário não é alterado no próprio lugar: dê ao nome um novo valor, o mesmo com outro elemento:
-  {old} = set_at({old} {i} {new})    para uma lista
-  {old} = put({old} {i} {new})       para um dicionário"#,
-        ),
         ("a function name", "um nome de função"),
         ("`(` and the parameters", "`(` e os parâmetros"),
         ("even without parameters, write the parentheses: `fn greet() = print(\"hi\")`", "mesmo sem parâmetros, escreva os parênteses: `fn greet() = print(\"hi\")`"),
@@ -2135,21 +2125,7 @@ para combinar muitos valores, coloque-os em uma lista: `sum([a b c])`, `join([x 
         ("this `{what}` is never closed", "este `{what}` nunca é fechado"),
         ("the code ends here", "o código termina aqui"),
         ("add `end` on its own line after the last line of the block", "adicione `end` em uma linha própria depois da última linha do bloco"),
-        (
-            r#"a list or a record is not changed in place: give its name a new value, like
-  xs = set_at(xs 0 xs[0] + 1)
-  person = {{..person age: person.age + 1}}"#,
-            r#"uma lista ou um registro não é alterado no próprio lugar: dê um novo valor ao nome, como
-  xs = set_at(xs 0 xs[0] + 1)
-  person = {{..person age: person.age + 1}}"#,
-        ),
         ("to keep both, give one of them another name", "para manter as duas, dê outro nome a uma delas"),
-        (
-            r#"if `{old}` was made with `{ctor}(...)`, build it again:
-  {old} = {ctor}({args})"#,
-            r#"se `{old}` foi criado com `{ctor}(...)`, crie-o de novo:
-  {old} = {ctor}({args})"#,
-        ),
         (
             r#"a record needs no type: write it directly, like `{{name: "Ada" age: 36}}`;
 to make a type of your own, give it a constructor: `type {name} = {name}({fields})`"#,
@@ -2171,32 +2147,6 @@ para criar o seu próprio tipo, dê a ele um construtor: `type {name} = {name}({
   {word} {cond} then
     ...
   end"#,
-        ),
-        (
-            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
-  {old} = {{..{old} {name}: {}}}"#,
-            r#"um registro não é alterado no próprio lugar: dê ao nome dele um novo registro, o mesmo com outro `{name}`:
-  {old} = {{..{old} {name}: {}}}"#,
-        ),
-        (
-            r#"a dict is not changed in place: give its name a new one, the same with another element:
-  {dict}"#,
-            r#"um dicionário não é alterado no próprio lugar: dê ao nome dele um novo, o mesmo com outro elemento:
-  {dict}"#,
-        ),
-        (
-            r#"a list is not changed in place: give its name a new one, the same with another element:
-  {list}"#,
-            r#"uma lista não é alterada no próprio lugar: dê ao nome dela uma nova, a mesma com outro elemento:
-  {list}"#,
-        ),
-        (
-            r#"a dict or a list is not changed in place: give its name a new one, the same with another element:
-  for a dict: {dict}
-  for a list: {list}"#,
-            r#"um dicionário ou uma lista não é alterado no próprio lugar: dê ao nome um novo valor, o mesmo com outro elemento:
-  para um dicionário: {dict}
-  para uma lista: {list}"#,
         ),
         // src/project.rs
         ("no folder to keep the packages in", "nenhuma pasta para guardar os pacotes"),
@@ -2420,26 +2370,6 @@ exemplo: rythme steps fibonacci.ry "fib(4)""#,
         ("Rythme has no `{word}`: take this line away. A function can read the names of the file, but not change them: it gives the new value back, like `total = add(total 5)`", "Rythme não tem `{word}`: tire esta linha. Uma função pode ler os nomes do arquivo, mas não mudá-los: ela devolve o novo valor, como `total = add(total 5)`"),
         ("go through a list with `for x in list do ... end` (`for i in 1..10 do ... end`), work on the whole list (`map`, `filter`, `fold`), or write a recursive function. See `rythme help functional`.", "percorra uma lista com `for x in lista do ... end` (`for i in 1..10 do ... end`), trabalhe com a lista inteira (`map`, `filter`, `fold`), ou escreva uma função recursiva. Veja `rythme help functional`."),
         ("a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list", "um laço se escreve `while condição do ... end`, ou `for x in lista do ... end` para percorrer uma lista"),
-        (
-            r#"Rythme has no `break`: say when the loop goes on in its condition (`while not found and i < n do`),
-or put the loop in a function and leave it with `return`"#,
-            r#"o Rythme não tem `break`: diga na condição quando o laço continua (`while not achou and i < n do`),
-ou coloque o laço em uma função e saia dela com `return`"#,
-        ),
-        (
-            r#"Rythme has no `continue`: put the rest of the loop in an `if`, which the elements to skip do not enter:
-  for x in xs do
-    if x > 0 then
-      print(x)
-    end
-  end"#,
-            r#"o Rythme não tem `continue`: coloque o resto do laço em um `if`, em que os elementos a pular não entram:
-  for x in xs do
-    if x > 0 then
-      print(x)
-    end
-  end"#,
-        ),
         ("to join two lists or two texts, use `+`: `[1 2] + [3]`; for a list of lists, use `flatten`", "para juntar duas listas ou dois textos, use `+`: `[1 2] + [3]`; para uma lista de listas, use `flatten`"),
         ("in Rythme, this is called `{rythme}`", "no Rythme, isto se chama `{rythme}`"),
         ("booleans are written in lowercase: `true`", "os booleanos se escrevem em minúsculas: `true`"),
@@ -2460,7 +2390,6 @@ ou coloque o laço em uma função e saia dela com `return`"#,
         ("`n.times do |i| ... end` is written `for i in 0..n - 1 do ... end`", "`n.times do |i| ... end` se escreve `for i in 0..n - 1 do ... end`"),
         ("to use another file, write `use other_file`, then `other_file.name`", "para usar outro arquivo, escreva `use other_file`, depois `other_file.name`"),
         ("there is no `new`: build values directly, like `{{name: \"Ada\"}}` or `Circle(2.0)`", "não existe `new`: crie os valores diretamente, como `{{name: \"Ada\"}}` ou `Circle(2.0)`"),
-        ("values never change in Rythme: build a new value instead", "os valores nunca mudam no Rythme: crie um novo valor em vez disso"),
         ("just write `name = value`: no keyword is needed, and `name = other` changes it later", "escreva simplesmente `name = value`: nenhuma palavra-chave é necessária, e `name = other` o muda depois"),
         ("functions are written `fn name(x) = x * 2`, and anonymous ones `fn(x) = x * 2`", "as funções se escrevem `fn name(x) = x * 2`, e as anônimas `fn(x) = x * 2`"),
         (
@@ -2490,14 +2419,6 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
 depois trate-os com `match` ou repasse-os com `?`. `fail(message)` para o programa."#,
         ),
         ("for a list of Results, `all_ok(list)` gives one Result", "para uma lista de Results, `all_ok(lista)` dá um só Result"),
-        (
-            r#"a list does not change: take an element, then keep the rest:
-  x = xs[0], then xs = drop(xs 1)            for the first
-  x = xs[-1], then xs = remove_at(xs -1)     for the last"#,
-            r#"uma lista não muda: pegue um elemento, depois fique com o resto:
-  x = xs[0], depois xs = drop(xs 1)            para o primeiro
-  x = xs[-1], depois xs = remove_at(xs -1)     para o último"#,
-        ),
         ("; to count down: `reverse(1..10)`", "; para contar de trás para a frente: `reverse(1..10)`"),
         ("to read a web page, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "para ler uma página da web, escreva `http_get(url)`; para um valor ou o seu valor padrão, `unwrap_or(get(x chave) padrao)`"),
         ("in Rythme, write `parse_json(text)` to read JSON, and `to_json(value)` to write it", "no Rythme, escreva `parse_json(texto)` para ler JSON, e `to_json(valor)` para escrevê-lo"),
@@ -2669,6 +2590,7 @@ Values
 Names
   x = 5                          a name for a value
   x = x + 1   x += 1             the name gets a new value (also -= *= /=)
+  xs[0] = 9   p.age += 1         the same for a part: another name keeps its value
   [a b] = [1 2]                  take a value apart
   {name age} = person
 
@@ -2689,6 +2611,7 @@ Functions
     message = "Hello {name}"
     print(message)               the last line gives the result
   end
+  fn price(p rate = 0.2) = ...   the last parameters may have a default value
   fn(x) = x + 1                  a function without a name
   xs |> map(fn(x) = x * 2)       given to another function
   fn(x)                          on several lines, finished by `end`
@@ -2724,6 +2647,8 @@ Repeating while a condition is true
   while n > 0 do
     n -= 1
   end
+  if n == 5 then break           leaves the loop (a for too)
+  if n == 5 then continue        goes on with its next turn
 
 Leaving a function early
   return value                   the last line gives the result anyway
@@ -2767,6 +2692,7 @@ Valores
 Nomes
   x = 5                          um nome para um valor
   x = x + 1   x += 1             o nome recebe um novo valor (também -= *= /=)
+  xs[0] = 9   p.age += 1         o mesmo para uma parte: outro nome guarda o seu valor
   [a b] = [1 2]                  desmontar um valor
   {name age} = person
 
@@ -2787,6 +2713,7 @@ Funções
     mensagem = "Olá {nome}"
     print(mensagem)              a última linha dá o resultado
   end
+  fn price(p rate = 0.2) = ...   os últimos parâmetros podem ter um valor padrão
   fn(x) = x + 1                  uma função sem nome
   xs |> map(fn(x) = x * 2)       dada a outra função
   fn(x)                          em várias linhas, terminada por `end`
@@ -2822,6 +2749,8 @@ Repetir enquanto uma condição é verdadeira
   while n > 0 do
     n -= 1
   end
+  if n == 5 then break           sai do laço (de um for também)
+  if n == 5 then continue        passa para a volta seguinte
 
 Sair de uma função antes do fim
   return valor                   de todo modo, a última linha dá o resultado
@@ -2865,6 +2794,12 @@ One definition per case (tried in order)
   fn fib(0) = 0
   fn fib(1) = 1
   fn fib(n) = fib(n - 1) + fib(n - 2)
+
+A default value for the last parameters
+  fn greet(name greeting = "Hello") = "{greeting} {name}"
+  greet("Ada")                   # "Hello Ada"
+  greet("Ada" "Hi")              # "Hi Ada"
+  fn box(w h = w) = w * h        # computed at each call that needs it
 
 With a condition (a guard)
   fn sign(n) if n < 0 = "negative"
@@ -2912,6 +2847,12 @@ Uma definição por caso (testadas em ordem)
   fn fib(0) = 0
   fn fib(1) = 1
   fn fib(n) = fib(n - 1) + fib(n - 2)
+
+Um valor padrão para os últimos parâmetros
+  fn greet(name greeting = "Hello") = "{greeting} {name}"
+  greet("Ada")                   # "Hello Ada"
+  greet("Ada" "Hi")              # "Hi Ada"
+  fn box(w h = w) = w * h        # calculado em cada chamada que precisa dele
 
 Com uma condição (uma guarda)
   fn sinal(n) if n < 0 = "negativo"
@@ -2976,6 +2917,9 @@ Safe access (never an error)
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
   remove_at(numbers -1)          # [3 1]
+  copy = numbers
+  copy[0] = 9                    # copy = set_at(copy 0 9)
+  numbers                        # [3 1 2]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -3021,6 +2965,9 @@ Acesso seguro (nunca um erro)
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
   remove_at(numbers -1)          # [3 1]
+  copy = numbers
+  copy[0] = 9                    # copy = set_at(copy 0 9)
+  numbers                        # [3 1 2]
 
 Pedaços de uma lista
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -3102,6 +3049,7 @@ A record groups named values:
 
 Records never change: build a new one from an old one
   older = {..ada born: 1816}    # same fields, `born` replaced
+  older.born = 1817              # older = {..older born: 1817}
 
 Take apart
   {name born} = ada
@@ -3131,6 +3079,7 @@ Um registro agrupa valores com nome:
 
 Os registros nunca mudam: crie um novo a partir de um antigo
   older = {..ada born: 1816}    # os mesmos campos, `born` substituído
+  older.born = 1817              # older = {..older born: 1817}
 
 Desmontar
   {name born} = ada
@@ -3168,6 +3117,7 @@ written in).
 
 Dicts never change: functions give a new one, quickly (in O(log n))
   put(ages "Bob" 20)           # added (or replaced)
+  ages["Bob"] = 20               # ages = put(ages "Bob" 20)
   remove(ages "Ada")            # without this key
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
@@ -3199,6 +3149,7 @@ fica na ordem em que é escrito).
 
 Os dicionários nunca mudam: as funções dão um novo, rapidamente (em O(log n))
   put(ages "Bob" 20)           # adicionado (ou substituído)
+  ages["Bob"] = 20               # ages = put(ages "Bob" 20)
   remove(ages "Ada")            # sem esta chave
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
@@ -3421,6 +3372,20 @@ On one line, a branch of an `if` may give a value to a name too:
     if x > best then best = x
   end
 
+`break` leaves the nearest loop, and `continue` goes on with its next turn:
+
+  for x in numbers do
+    if x < 0 then continue
+    if x > 100 then break
+    print(x)
+  end
+
+A part of a value is changed through a name, and only this name changes:
+
+  scores[0] = 9                         # scores = set_at(scores 0 9)
+  game.player.score += 1
+  ages["Ada"] = 36                      # ages = put(ages "Ada" 36)
+
 Many loops are one function of the library, which says what is done rather
 than how:
 
@@ -3471,6 +3436,20 @@ Em uma linha, um ramo de um `if` também pode dar um valor a um nome:
   for x in numbers do
     if x > best then best = x
   end
+
+`break` sai do laço mais próximo, e `continue` passa para a volta seguinte:
+
+  for x in numbers do
+    if x < 0 then continue
+    if x > 100 then break
+    print(x)
+  end
+
+Uma parte de um valor muda por um nome, e só esse nome muda:
+
+  scores[0] = 9                         # scores = set_at(scores 0 9)
+  game.player.score += 1
+  ages["Ada"] = 36                      # ages = put(ages "Ada" 36)
 
 Muitos laços são uma só função da biblioteca, que diz o que é feito em vez
 de como é feito:
@@ -3672,6 +3651,14 @@ Files and folders (relative paths start in the current folder)
   list_folder(".")               # Ok(["notes.txt" "photos"]), in order
   unwrap(create_folder("backup/2024"))     # with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
+  copy_file("a.txt" "b.txt")     # or a folder; move_file moves or renames it
+  find_files("." "*.txt")        # Ok(["a.txt" "2024/b.txt"]), at every level
+  read_bytes("cat.png")          # Ok([137 80 ...]); write_bytes writes them
+  current_folder()               # Ok("/home/ada"); temp_folder() makes a new one
+
+Other programs (rythme help other_languages)
+  run("git log -3")              # Ok(what it wrote) or Err(message)
+  ask("mean.py" [1 2 3])         # sends and receives values in JSON
 
 Paths that work on Linux, macOS and Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
@@ -3712,6 +3699,14 @@ Arquivos e pastas (os caminhos relativos começam na pasta atual)
   list_folder(".")               # Ok(["notes.txt" "photos"]), em ordem
   unwrap(create_folder("backup/2024"))     # com as pastas que faltam em volta
   delete_file("old.txt")         # Ok(()); nunca uma pasta
+  copy_file("a.txt" "b.txt")     # ou uma pasta; move_file a move ou renomeia
+  find_files("." "*.txt")        # Ok(["a.txt" "2024/b.txt"]), em todos os níveis
+  read_bytes("cat.png")          # Ok([137 80 ...]); write_bytes os escreve
+  current_folder()               # Ok("/home/ada"); temp_folder() cria uma nova
+
+Outros programas (rythme help other_languages)
+  run("git log -3")              # Ok(o que ele escreveu) ou Err(mensagem)
+  ask("mean.py" [1 2 3])         # envia e recebe valores em JSON
 
 Caminhos que funcionam no Linux, no macOS e no Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
@@ -3758,6 +3753,7 @@ rythme.toml describes the project:
   name = "hello"
   version = "0.1.0"
   entry = "src/main.ry"
+  rythme = "4.1"          # the oldest Rythme that can run it (optional)
 
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
@@ -3795,6 +3791,7 @@ O rythme.toml descreve o projeto:
   name = "hello"
   version = "0.1.0"
   entry = "src/main.ry"
+  rythme = "4.1"          # o Rythme mais antigo que pode rodá-lo (opcional)
 
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
@@ -4318,6 +4315,9 @@ Ruby                                Rythme
   unless done then a else b           if not done then a else b
   x += 1                              x += 1
   while c do ... end                  while c do ... end
+  break, next                         break, continue
+  def f(x, n = 2) ... end             fn f(x n = 2) = ...
+  a[0] = 9, a[0] += 1                 the same; b, from b = a before, keeps its value
   xs << 4                             xs = push(xs 4)
   return x                            return x, or just x on the last line
   nil                                 None, and Some(x) for a value
@@ -4393,6 +4393,9 @@ Ruby                                Rythme
   unless done then a else b           if not done then a else b
   x += 1                              x += 1
   while c do ... end                  while c do ... end
+  break, next                         break, continue
+  def f(x, n = 2) ... end             fn f(x n = 2) = ...
+  a[0] = 9, a[0] += 1                 o mesmo; b, dado antes por b = a, guarda o seu valor
   xs << 4                             xs = push(xs 4)
   return x                            return x, ou só x na última linha
   nil                                 None, e Some(x) para um valor
@@ -4440,7 +4443,7 @@ Quando ? faz parte de um nome
 Much stays the same: for, while, lists, input, len, sum. Four differences:
 
   - a block ends with `end`, not with its indentation;
-  - values never change: xs = push(xs 4), not xs.append(4);
+  - no function changes a value: xs = push(xs 4), not xs.append(4);
   - 1..5 includes 5, unlike range(1, 5);
   - no exceptions: what may fail gives Ok(value) or Err(message).
 
@@ -4455,6 +4458,7 @@ Much stays the same: for, while, lists, input, len, sum. Four differences:
 
 The language
   def f(x): return x * 2         fn f(x) = x * 2
+  def f(x, n=2): return x * n    fn f(x n = 2) = x * n
   lambda x: x * 2                fn(x) = x * 2
   a if c else b                  if c then a else b
   elif                           else if
@@ -4467,7 +4471,7 @@ The language
   x is None                      x == None (a value that is there is Some(x))
   True, False                    true, false
   try/except, raise              match on Ok(x) and Err(e), and ? to pass it on
-  break, continue                a condition of the loop, or return
+  break, continue                the same, in a for or a while
   class                          records {name: "Ada"} and types
   import math, csv, json         nothing: their functions are built in
   import shop                    use shop, then shop.f(x)
@@ -4482,15 +4486,18 @@ Values and functions
   s.upper(), s.strip()           upper(s), trim(s)
   s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
   xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
-  xs[0] = 9                      xs = set_at(xs 0 9)
+  xs[0] = 9, d[k] = v            the same (p.x = 3 and += too), and one difference:
+  ys = xs, then xs[0] = 9        ys keeps its value: only the name xs changes
+  for p in ps: p.hp -= 1         for [i p] in enumerate(ps) do ps[i].hp -= 1
   sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
   {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
-  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  del d[k]                       d = remove(d k)
   d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
   for k, v in d.items():         for k v in d do ... end
   random.randint(1, 6)           random(1 6)
   json.loads, json.dumps         parse_json (a Result), to_json
   open(p).read()                 read_file(p) (a Result)
+  subprocess.run(["ls"])         run(["ls"]) (a Result)
   datetime.now(), sys.argv       now(), args()"#,
             r#"VINDO DO PYTHON
 
@@ -4498,7 +4505,7 @@ Muita coisa continua igual: for, while, as listas, input, len, sum. Quatro
 diferenças:
 
   - um bloco termina com `end`, e não com a sua indentação;
-  - os valores nunca mudam: xs = push(xs 4), e não xs.append(4);
+  - nenhuma função muda um valor: xs = push(xs 4), e não xs.append(4);
   - 1..5 inclui o 5, ao contrário de range(1, 5);
   - sem exceções: o que pode falhar dá Ok(valor) ou Err(mensagem).
 
@@ -4513,6 +4520,7 @@ diferenças:
 
 A linguagem
   def f(x): return x * 2         fn f(x) = x * 2
+  def f(x, n=2): return x * n    fn f(x n = 2) = x * n
   lambda x: x * 2                fn(x) = x * 2
   a if c else b                  if c then a else b
   elif                           else if
@@ -4525,7 +4533,7 @@ A linguagem
   x is None                      x == None (um valor presente é Some(x))
   True, False                    true, false
   try/except, raise              match com Ok(x) e Err(e), e ? para repassar
-  break, continue                uma condição do laço, ou return
+  break, continue                o mesmo, em um for ou um while
   class                          registros {nome: "Ada"} e tipos
   import math, csv, json         nada: as funções deles são embutidas
   import loja                    use loja, depois loja.f(x)
@@ -4540,23 +4548,26 @@ Valores e funções
   s.upper(), s.strip()           upper(s), trim(s)
   s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
   xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
-  xs[0] = 9                      xs = set_at(xs 0 9)
+  xs[0] = 9, d[k] = v            o mesmo (p.x = 3 e += também), com uma diferença:
+  ys = xs, depois xs[0] = 9      ys guarda o seu valor: só o nome xs muda
+  for p in ps: p.hp -= 1         for [i p] in enumerate(ps) do ps[i].hp -= 1
   sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
   {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
-  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  del d[k]                       d = remove(d k)
   d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
   for k, v in d.items():         for k v in d do ... end
   random.randint(1, 6)           random(1 6)
   json.loads, json.dumps         parse_json (um Result), to_json
   open(p).read()                 read_file(p) (um Result)
+  subprocess.run(["ls"])         run(["ls"]) (um Result)
   datetime.now(), sys.argv       now(), args()"#,
         ),
         (
             r#"COMING FROM JAVASCRIPT
 
-Rythme looks like modern JavaScript without its traps: a value never
-changes (arrays and objects too: `push` gives a new one), there is no null,
-no undefined and no exceptions, and == never converts. What you write every
+Rythme looks like modern JavaScript without its traps: no function
+changes a value (`push` gives a new array), there is no null, no undefined
+and no exceptions, and == never converts. What you write every
 day has a short equivalent:
 
   names = ["Ada" "Grace" "Alan"]
@@ -4586,8 +4597,9 @@ The language
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
-  function f(x, y = 2)           no default value: a second function
+  function f(x, y = 2)           fn f(x y = 2) = ...
   {...a, [k]: v}                 put(a k v)
+  a[0] = 9, p.age += 1           the same; b, from b = a before, keeps its value
   s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (see rythme help regex)
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
@@ -4597,7 +4609,7 @@ The language
   x += 1                         x += 1
   xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs): new values
   return x                       return x, or just x on the last line
-  break, continue                a condition of the loop, or return
+  break, continue                the same, in a for or a while
 
 Methods are functions
   xs.map(f) is map(xs f), and both are written in Rythme: x.name(...)
@@ -4632,6 +4644,8 @@ Methods are functions
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
   fetch(url)                     http_get(url), http_post(url body)
+  fetch(url, {method: "PUT"})    http_request("PUT" url)
+  execFileSync("ls", ["-l"])     run(["ls" "-l"])
   console.log, console.error     print, print_error
 
 The whole standard library of JavaScript, with what is absent on purpose
@@ -4639,8 +4653,8 @@ and why: docs/javascript.md in the sources of Rythme; on its site, the page
 of each function says what JavaScript writes for it."#,
             r#"VINDO DO JAVASCRIPT
 
-O Rythme parece JavaScript moderno sem as suas armadilhas: um valor nunca
-muda (arrays e objetos também: `push` dá um novo), não há null, nem
+O Rythme parece JavaScript moderno sem as suas armadilhas: nenhuma função
+muda um valor (`push` dá um novo array), não há null, nem
 undefined, nem exceções, e == nunca converte. O que você escreve todo dia
 tem um equivalente curto:
 
@@ -4671,8 +4685,9 @@ A linguagem
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
-  function f(x, y = 2)           sem valor padrão: uma segunda função
+  function f(x, y = 2)           fn f(x y = 2) = ...
   {...a, [k]: v}                 put(a k v)
+  a[0] = 9, p.age += 1           o mesmo; b, dado antes por b = a, guarda o seu valor
   s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (veja rythme help regex)
   import { f } from "./geo.js"   use geo, depois geo.f(x)
   class, new, this               registros {name: "Ada"} e tipos:
@@ -4682,7 +4697,7 @@ A linguagem
   x += 1                         x += 1
   xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs): valores novos
   return x                       return x, ou só x na última linha
-  break, continue                uma condição do laço, ou return
+  break, continue                o mesmo, em um for ou um while
 
 Métodos são funções
   xs.map(f) é map(xs f), e as duas formas se escrevem em Rythme: x.name(...)
@@ -4717,6 +4732,8 @@ Métodos são funções
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
   fetch(url)                     http_get(url), http_post(url body)
+  fetch(url, {method: "PUT"})    http_request("PUT" url)
+  execFileSync("ls", ["-l"])     run(["ls" "-l"])
   console.log, console.error     print, print_error
 
 Toda a biblioteca padrão do JavaScript, com o que falta de propósito e por
@@ -4731,7 +4748,7 @@ says what was expected. Frequent causes:
   - a missing `)`, `]` or `}`
   - `then` or `else` missing in an `if`, or the `end` of a block
   - braces { } used for a block (Rythme uses a new line and `end`)
-  - a keyword from another language (let, def, elif, break...)
+  - a keyword from another language (let, def, elif, null...)
 
 Wrong:   if x > 0 { print(x) }
 Right:   if x > 0 then print(x) else print("not positive")"#,
@@ -4742,7 +4759,7 @@ esperado. Causas frequentes:
   - falta um `)`, um `]` ou uma `}`
   - falta `then` ou `else` em um `if`, ou o `end` de um bloco
   - chaves { } usadas para um bloco (o Rythme usa uma nova linha e `end`)
-  - uma palavra-chave de outra linguagem (let, def, elif, break...)
+  - uma palavra-chave de outra linguagem (let, def, elif, null...)
 
 Errado:  if x > 0 { print(x) }
 Certo:   if x > 0 then print(x) else print("not positive")"#,
@@ -4826,6 +4843,10 @@ Wrong:   fn add(a b) = a + b
 Right:   add(1 2)
 Also right:  1 |> add(2)
 
+A parameter with a default value can be left out:
+  fn add(a b = 10) = a + b
+  add(1)                         # 11
+
 `rythme help NAME` shows how to call a built-in function."#,
             r#"E004 — Número errado de argumentos
 
@@ -4836,6 +4857,10 @@ Errado:  fn add(a b) = a + b
          add(1)
 Certo:   add(1 2)
 Também certo:  1 |> add(2)
+
+Um parâmetro com um valor padrão pode faltar:
+  fn add(a b = 10) = a + b
+  add(1)                         # 11
 
 `rythme help NOME` mostra como chamar uma função embutida."#,
         ),
@@ -5166,7 +5191,7 @@ propriedade falsa: ele mostra o valor mais simples encontrado, e a semente que o
 gerou (os mesmos valores voltam a cada execução; `rythme test --seed N` testa outros)."#,
         ),
         (
-            r#"E016 — Wrong use of ? or return
+            r#"E016 — Wrong use of ?, return, break or continue
 
 `x?` takes the value out of Some(...) or Ok(...); on None or Err(...), it makes
 the current function return it immediately. So it only works inside a
@@ -5180,8 +5205,15 @@ function, on an Option or a Result.
 
 `return value` leaves a function too, so it is only written inside one.
 Outside of a function, the code runs to its last line: put what must not
-always run in an `if`."#,
-            r#"E016 — Uso errado de ? ou de return
+always run in an `if`.
+
+`break` and `continue` are about the loop around them, `for` or `while`. A
+function is not one: the function given to `each` or `map` cannot leave them.
+  for x in xs do
+    if x < 0 then break
+    print(x)
+  end"#,
+            r#"E016 — Uso errado de ?, return, break ou continue
 
 `x?` tira o valor de dentro de Some(...) ou Ok(...); com None ou Err(...), ele faz
 a função atual devolvê-lo imediatamente. Então só funciona dentro de uma
@@ -5195,7 +5227,14 @@ função, com uma Option ou um Result.
 
 `return valor` também sai de uma função, então só se escreve dentro de uma.
 Fora de uma função, o código é executado até a última linha: coloque em um
-`if` o que não deve ser executado sempre."#,
+`if` o que não deve ser executado sempre.
+
+`break` e `continue` são do laço em volta deles, `for` ou `while`. Uma função
+não é um laço: a função dada a `each` ou `map` não pode sair deles.
+  for x in xs do
+    if x < 0 then break
+    print(x)
+  end"#,
         ),
         (
             r#"E017 — File problem
@@ -5861,7 +5900,7 @@ Se a linha realmente vem depois do `if`, alinhe-a com o `if`."#,
         ),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "Escolhe de acordo com a forma de um valor: um caso por linha, `pattern -> result`, terminado por `end`. Os casos são testados em ordem, e `rythme check` avisa sobre casos esquecidos."),
         ("Closes a block: a function written on several lines, a `match`, a `for` or a `while`, an `if` on several lines, a `do` or a `test`.", "Fecha um bloco: uma função escrita em várias linhas, um `match`, um `for` ou um `while`, um `if` em várias linhas, um `do` ou um `test`."),
-        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`.", "Percorre uma lista, um elemento de cada vez: `for x in lista do ... end` executa o corpo para cada elemento, e dá `()`. O corpo pode dar novos valores aos nomes do código em volta do laço (`total += x`). Quando o corpo vem depois de `do` na mesma linha, o laço está completo sem `end`: `for x in lista do print(x)`. O nome pode ser um padrão (`for [i x] in enumerate(xs)`); um dicionário dá dois nomes, a chave e o valor; um conjunto também serve. A volta seguinte sempre dá ao nome o próximo elemento, mesmo que o corpo o tenha mudado: para pular alguns, use um `while`."),
+        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`. A change of this name does not change the list: for that, write `for [i x] in enumerate(xs) do xs[i].hp -= 1`.", "Percorre uma lista, um elemento de cada vez: `for x in lista do ... end` executa o corpo para cada elemento, e dá `()`. O corpo pode dar novos valores aos nomes do código em volta do laço (`total += x`). Quando o corpo vem depois de `do` na mesma linha, o laço está completo sem `end`: `for x in lista do print(x)`. O nome pode ser um padrão (`for [i x] in enumerate(xs)`); um dicionário dá dois nomes, a chave e o valor; um conjunto também serve. A volta seguinte sempre dá ao nome o próximo elemento, mesmo que o corpo o tenha mudado: para pular alguns, use um `while`. Mudar esse nome não muda a lista: para isso, escreva `for [i x] in enumerate(xs) do xs[i].hp -= 1`."),
         ("Repeats its body while a condition is true: `while condition do ... end`. The body gives a new value to a name the condition reads, or the loop never ends. When the body follows `do` on the same line, the loop is complete without `end`. It gives `()`.", "Repete o seu corpo enquanto uma condição é verdadeira: `while condição do ... end`. O corpo dá um novo valor a um nome que a condição lê, senão o laço nunca termina. Quando o corpo vem depois de `do` na mesma linha, o laço está completo sem `end`. Dá `()`."),
         ("Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop. In a `fn(x) ... end` given to `each`, it leaves only that `fn`: to leave the whole function, use a `for` loop.", "Sai da função na hora, com um valor: `return valor` (`return` sozinho dá `()`). A última linha de uma função já dá o seu valor: `return` serve para sair antes, de dentro de um `if` ou de um laço. Em uma `fn(x) ... end` dada a `each`, ele só sai dessa `fn`: para sair da função inteira, use um laço `for`."),
         ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other: to know if a list, a text or a dict contains a value, write `contains(xs x)`.", "Num laço `for`, separa os nomes daquilo que o laço percorre: `for x in lista do ... end`. Fora disso, `in` é um nome como qualquer outro: para saber se uma lista, um texto ou um dicionário contém um valor, escreva `contains(xs x)`."),
@@ -6884,6 +6923,8 @@ end
 #      number built so far: `reverse_from(n built)`, with
 #      `reverse_from(0 built) = built`. Each step moves the last digit of n
 #      to the end of `built`: `built * 10 + n % 10`.
+#   4. Or without a helper: with `fn reverse_number(n built = 0)`, `built`
+#      is 0 for the calls that do not give it.
 #
 # Check your work:  rythme exercise check 08-digits.ry
 #              or:  rythme test 08-digits.ry
@@ -6936,6 +6977,8 @@ end
 #      `inverter_a_partir(0 construido) = construido`. Cada passo leva o
 #      último dígito de n para o fim de `construido`:
 #      `construido * 10 + n % 10`.
+#   4. Ou sem função auxiliar: com `fn inverter_numero(n construido = 0)`,
+#      `construido` é 0 para as chamadas que não o dão.
 #
 # Confira seu trabalho:  rythme exercise check 08-digitos.ry
 #                   ou:  rythme test 08-digitos.ry
@@ -7102,6 +7145,8 @@ end
 #      then d + 1... It can stop as soon as `d * d > n`.
 #   3. `next_prime(n)` tries n + 1: if it is prime, that is the answer;
 #      otherwise, the answer is `next_prime(n + 1)`.
+#   4. A loop works too: in `while true do ... end`, add 1 to n, and leave
+#      with `break` as soon as n is prime.
 #
 # Check your work:  rythme exercise check 10-divisors.ry
 #              or:  rythme test 10-divisors.ry
@@ -7154,6 +7199,8 @@ end
 #      parar assim que `d * d > n`.
 #   3. `proximo_primo(n)` testa n + 1: se for primo, essa é a resposta;
 #      senão, a resposta é `proximo_primo(n + 1)`.
+#   4. Um laço também serve: em `while true do ... end`, some 1 a n, e saia
+#      com `break` assim que n for primo.
 #
 # Confira seu trabalho:  rythme exercise check 10-divisores.ry
 #                   ou:  rythme test 10-divisores.ry
@@ -8266,9 +8313,10 @@ end
             r#"# Exercise 20 · Records  ★★☆
 #
 # A record groups named values: `{name: "Ada" born: 1815}`. `ada.name`
-# reads a field. A record never changes: `{..ada born: 1816}` is a new
-# record, a copy of ada with another `born`. A parameter can take a record
-# apart: `fn hello({name}) = "Hello, {name}"`.
+# reads a field. `{..ada born: 1816}` is a new record, a copy of ada with
+# another `born`; `ada.born = 1816` gives this new record to the name
+# `ada`. A parameter can take a record apart:
+# `fn hello({name}) = "Hello, {name}"`.
 #
 # Statement
 #   A person is a record `{name born}`; a point is a record `{x y}`.
@@ -8282,7 +8330,9 @@ end
 # Hints
 #   1. `person.born`, or a parameter `{born}`.
 #   2. `{..person name: name}`, which can be written `{..person name}`.
-#   3. The distance is the square root of (xb - xa)² + (yb - ya)².
+#   3. In `moved`, `point.x += dx` changes the name `point` of the function
+#      only; its last line gives `point`.
+#   4. The distance is the square root of (xb - xa)² + (yb - ya)².
 #
 # Check your work:  rythme exercise check 20-records.ry
 #              or:  rythme test 20-records.ry
@@ -8323,9 +8373,10 @@ end
             r#"# Exercício 20 · Registros  ★★☆
 #
 # Um registro agrupa valores com nome: `{nome: "Ada" nascimento: 1815}`.
-# `ada.nome` lê um campo. Um registro nunca muda: `{..ada nascimento: 1816}`
-# é um registro novo, uma cópia de ada com outro `nascimento`. Um parâmetro
-# pode desmontar um registro: `fn ola({nome}) = "Olá, {nome}"`.
+# `ada.nome` lê um campo. `{..ada nascimento: 1816}` é um registro novo, uma
+# cópia de ada com outro `nascimento`; `ada.nascimento = 1816` dá esse
+# registro novo ao nome `ada`. Um parâmetro pode desmontar um registro:
+# `fn ola({nome}) = "Olá, {nome}"`.
 #
 # Enunciado
 #   Uma pessoa é um registro `{nome nascimento}`; um ponto é um registro
@@ -8340,7 +8391,9 @@ end
 # Dicas
 #   1. `pessoa.nascimento`, ou um parâmetro `{nascimento}`.
 #   2. `{..pessoa nome: nome}`, que pode ser escrito `{..pessoa nome}`.
-#   3. A distância é a raiz quadrada de (xb - xa)² + (yb - ya)².
+#   3. Em `deslocado`, `ponto.x += dx` só muda o nome `ponto` da função; a
+#      última linha dela dá `ponto`.
+#   4. A distância é a raiz quadrada de (xb - xa)² + (yb - ya)².
 #
 # Confira seu trabalho:  rythme exercise check 20-registros.ry
 #                   ou:  rythme test 20-registros.ry
@@ -11143,6 +11196,7 @@ Charts as text
 
 The web and language models
   http_get(url)  http_post(url body headers)   # Ok(text) or Err(message)
+  http_request("PUT" url {body: "..."})        # any method
   Keep API keys out of the code: env("API_KEY").
 
 A mistake of shape names both shapes ("cannot multiply a 2×3 matrix by a
@@ -11185,6 +11239,7 @@ Gráficos de texto
 
 A web e os modelos de linguagem
   http_get(url)  http_post(url corpo cabecalhos)   # Ok(texto) ou Err(mensagem)
+  http_request("PUT" url {body: "..."})        # qualquer método
   Mantenha as chaves de API fora do código: env("API_KEY").
 
 Um erro de forma nomeia as duas formas ("não pode multiplicar uma matriz
@@ -11627,11 +11682,15 @@ encontrada: {found}"#,
         ("the manual page of the command, to install with `man`", "a página de manual do comando, para instalar com `man`"),
         ("how to install the latest version of Rythme", "como instalar a versão mais recente do Rythme"),
         (r#"  --seed N        the same draws of random and shuffle on every run
-  --sandbox       no files, folders, environment variables nor network
+  --watch         run the program again whenever one of its files changes
+  --sandbox       no files, folders, environment variables, network
+                  nor other programs
   --format json   the output and the errors as JSON, for tools
   FILE may be `-`: the program is read from the standard input.
   At the root of a project, `rythme run` runs its program."#, r#"  --seed N        os mesmos sorteios de random e shuffle a cada execução
-  --sandbox       sem arquivos, pastas, variáveis de ambiente nem rede
+  --watch         rodar o programa de novo quando um dos seus arquivos muda
+  --sandbox       sem arquivos, pastas, variáveis de ambiente, rede
+                  nem outros programas
   --format json   a saída e os erros em JSON, para as ferramentas
   ARQUIVO pode ser `-`: o programa é lido da entrada padrão.
   Na raiz de um projeto, `rythme run` executa o seu programa."#),
@@ -11645,12 +11704,14 @@ encontrada: {found}"#,
         (r#"  --filter NAME   only the tests whose name contains NAME
   --seed N        the same draws of random on every run
   --watch         run the tests again whenever a file changes
-  --sandbox       no files, folders, environment variables nor network
+  --sandbox       no files, folders, environment variables, network
+                  nor other programs
   --format json   the results as JSON
   Exit code: 0 when every test passes, 1 otherwise."#, r#"  --filter NOME   só os testes cujo nome contém NOME
   --seed N        os mesmos sorteios de random a cada execução
   --watch         executar os testes de novo sempre que um arquivo mudar
-  --sandbox       sem arquivos, pastas, variáveis de ambiente nem rede
+  --sandbox       sem arquivos, pastas, variáveis de ambiente, rede
+                  nem outros programas
   --format json   os resultados em JSON
   Código de saída: 0 quando todos os testes passam, 1 caso contrário."#),
         (r#"  --check         only check, for continuous integration: exit code 1 when a
@@ -12182,7 +12243,6 @@ publicada nunca muda."#,
   `rythme build` faz o programa dele. Feito para macOS em outro sistema, pode
   precisar de `codesign --force -s - PROGRAMA` no Mac."#),
         ("this program, made by `rythme build`, is damaged: build it again", "este programa, feito por `rythme build`, está danificado: construa-o de novo"),
-        ("cannot write the files of the program in `{shown}`: {e}", "não é possível escrever os arquivos do programa em `{shown}`: {e}"),
         ("see `rythme build --help`", "veja `rythme build --help`"),
         ("unknown system `{value}` for `--for`: write one of {known}", "sistema desconhecido `{value}` para `--for`: escreva um de {known}"),
         ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`", "opção desconhecida `{a}`: `rythme build ARQUIVO.ry [-o SAÍDA] [--for SISTEMA]`"),
@@ -12423,9 +12483,13 @@ Um jogo inteiro para ler: o exemplo snake."#),
         (r#"
 More topics
   window      windows: drawings, games and desktop applications (play, app)
+  other_languages
+              programs in Python, Go, Rust, Shell, JavaScript: run and ask
 "#, r#"
 Outros tópicos
   window      janelas: desenhos, jogos e aplicativos de desktop (play, app)
+  other_languages
+              programas em Python, Go, Rust, Shell, JavaScript: run e ask
 "#),
         ("a window is already open: show one window at a time", "já há uma janela aberta: mostre uma janela de cada vez"),
         ("this build of Rythme has no windows (it was built without the feature `window`, or runs in a browser): draw without a window with `render` and `save_png`, or give `events` to replay", "esta versão do Rythme não tem janelas (foi compilada sem o recurso `window`, ou roda em um navegador): desenhe sem janela com `render` e `save_png`, ou dê `events` para reproduzir"),
@@ -12881,5 +12945,365 @@ Mais simples: for x in xs do print(x)"#,
 ("45,50"):
   float(replace(t "," "."))"#,
         ),
+        // break, continue, default values, parts of values
+        ("{} cannot be a key of a dict", "{} não pode ser uma chave de um dicionário"),
+        ("this file uses `{s}` as a name: give that name another one, then `{s}` alone on its line is about the loop", "este arquivo usa `{s}` como nome: troque esse nome, e então `{s}` sozinho na sua linha vale para o laço"),
+        ("write `{s}` on its own line, or after `then`: `if x > 3 then {s}`", "escreva `{s}` na sua própria linha, ou depois de `then`: `if x > 3 then {s}`"),
+        ("`{s}` can only be used in a loop", "`{s}` só pode ser usado em um laço"),
+        ("no loop around it", "nenhum laço em volta"),
+        ("a function given to `each` or `map` cannot stop it: use a loop, which `break` leaves:\n  for x in xs do\n    if x > 3 then break\n    print(x)\n  end", "uma função dada a `each` ou a `map` não pode pará-lo: use um laço, do qual `break` sai:\n  for x in xs do\n    if x > 3 then break\n    print(x)\n  end"),
+        ("in a function given to `each` or `map`, `return` goes on to the next element; or use a loop:\n  for x in xs do\n    if x > 3 then continue\n    print(x)\n  end", "em uma função dada a `each` ou a `map`, `return` passa para o próximo elemento; ou use um laço:\n  for x in xs do\n    if x > 3 then continue\n    print(x)\n  end"),
+        ("to leave the function, use `return`", "para sair da função, use `return`"),
+        ("write it in the body of a `for` or of a `while`; elsewhere, put what may not run in an `if`", "escreva-o no corpo de um `for` ou de um `while`; em outro lugar, coloque em um `if` o que pode não ser executado"),
+        ("a part of a text cannot get a new value", "uma parte de um texto não pode receber um novo valor"),
+        ("another user made it", "outro usuário a criou"),
+        ("`{f}`: a HEAD request has no body: remove the option `body`, or use another method", "`{f}`: uma requisição HEAD não tem corpo: tire a opção `body`, ou use outro método"),
+        ("{how}: {said}", "{how}: {said}"),
+        ("`{name}` was not finished in time, but could not be stopped: it goes on (it became a program of another user)", "`{name}` não terminou a tempo, mas não pôde ser parado: ele continua (tornou-se um programa de outro usuário)"),
+        ("`cd` is a command of the shell, not a program: to start a program in another folder, give the option `folder`: run(\"ls\" {{folder: \"/tmp\"}})", "`cd` é um comando do shell, não um programa: para iniciar um programa em outra pasta, dê a opção `folder`: run(\"ls\" {{folder: \"/tmp\"}})"),
+        ("file not found: `{name}` in the folder {folder}: give its full path, or its folder with the option `folder`", "arquivo não encontrado: `{name}` na pasta {folder}: dê o seu caminho completo, ou a sua pasta com a opção `folder`"),
+        (" (signal {n})", " (sinal {n})"),
+        ("`{name}` changes while it is compiled: run it again", "`{name}` muda enquanto é compilado: execute-o de novo"),
+        ("to write a text, use `write_file(path text)`", "para escrever um texto, use `write_file(caminho texto)`"),
+        ("the new value of `{s}` is lost at the next turn of the loop", "o novo valor de `{s}` se perde na volta seguinte do laço"),
+        ("`{s}` is a name of its own; to change `{xs}` itself, write:\n  {code}", "`{s}` é um nome à parte; para mudar `{xs}`, escreva:\n  {code}"),
+        ("`{s}` is a name of its own: what the loop goes through stays as it is. Change it by its index, like `xs[i]{part}`, or build a new list with `map`", "`{s}` é um nome à parte: o que o laço percorre fica como está. Mude-o pelo índice, como `xs[i]{part}`, ou construa uma lista nova com `map`"),
+        ("a function cannot change `{target}`, a name of its own: change the list, in a loop:\n  {code}", "uma função não pode mudar `{target}`, um nome dela: mude a lista, em um laço:\n  {code}"),
+        ("a pattern gives new names, it changes no part of a value: change each part on its own line, like `xs[0] = 9`", "um padrão dá nomes novos, não muda uma parte de um valor: mude cada parte na sua própria linha, como `xs[0] = 9`"),
+        ("for keys that are not texts, use a dict: start with `dict()`, not `{{}}` (an empty record)", "para chaves que não são textos, use um dicionário: comece com `dict()`, não com `{{}}` (um registro vazio)"),
+        ("a part of a value of type `{ty}` cannot get a new value", "uma parte de um valor do tipo `{ty}` não pode receber um novo valor"),
+        ("a part of {shown} cannot get a new value", "uma parte de {shown} não pode receber um novo valor"),
+        ("no function changes a list: take the last element, then keep the rest:\n  {x} = {list}[-1]\n  {list} = remove_at({list} -1)", "nenhuma função muda uma lista: pegue o último elemento e depois guarde o resto:\n  {x} = {list}[-1]\n  {list} = remove_at({list} -1)"),
+        ("no function changes a list: take the first element, then keep the rest:\n  {x} = {list}[0]\n  {list} = drop({list} 1)", "nenhuma função muda uma lista: pegue o primeiro elemento e depois guarde o resto:\n  {x} = {list}[0]\n  {list} = drop({list} 1)"),
+        ("{min} or {max} arguments", "{min} ou {max} argumentos"),
+        ("`{s}` is written alone: it gives no value", "`{s}` se escreve sozinho: não dá nenhum valor"),
+        ("`{name}` has several definitions: none of them can give a parameter a default value", "`{name}` tem várias definições: nenhuma delas pode dar um valor padrão a um parâmetro"),
+        ("a default value", "um valor padrão"),
+        ("another definition of `{name}`", "outra definição de `{name}`"),
+        ("keep one definition, and choose the case in it with `match`; or give the other definitions another name", "deixe uma só definição e escolha o caso dentro dela com `match`; ou dê outro nome às outras definições"),
+        ("a name of another file", "um nome de outro arquivo"),
+        ("only a part of a name can get a new value", "só uma parte de um nome pode receber um novo valor"),
+        ("a part of a name gets a value alone, on its own line: `p.x = 3`", "uma parte de um nome recebe um valor sozinha, na sua própria linha: `p.x = 3`"),
+        ("a parameter without a default value cannot follow one that has a default value", "um parâmetro sem valor padrão não pode vir depois de um que tem valor padrão"),
+        ("every call must give this one", "cada chamada deve dar este"),
+        ("write the parameters that every call gives first: `fn greet(name greeting = \"Hello\") = ...`", "escreva primeiro os parâmetros que cada chamada dá: `fn greet(name greeting = \"Olá\") = ...`"),
+        ("only a name can have a default value", "só um nome pode ter um valor padrão"),
+        ("give the parameter a name, then take it apart in the function:\n  fn first(xs = [1 2])\n    [x ..] = xs\n    x\n  end", "dê um nome ao parâmetro e depois decomponha-o na função:\n  fn first(xs = [1 2])\n    [x ..] = xs\n    x\n  end"),
+        ("nothing can follow `{s}`", "nada pode vir depois de `{s}`"),
+        ("write the condition first: `if {test} then {s}`", "escreva primeiro a condição: `if {test} then {s}`"),
+        ("write the condition first: `if x > 3 then {s}`", "escreva primeiro a condição: `if x > 3 then {s}`"),
+        ("to keep a value, give it to a name first, then write `{s}` alone on its line; to give the result of a function, use `return value`", "para guardar um valor, dê-o primeiro a um nome e depois escreva `{s}` sozinho na sua linha; para dar o resultado de uma função, use `return valor`"),
+        ("`+=` changes a name or a part of one: `total += 1`, `scores[0] += 1`, `person.age += 1`", "`+=` muda um nome ou uma parte dele: `total += 1`, `scores[0] += 1`, `person.age += 1`"),
+        ("a call or a value written in the code is not changed: give it a name first, then change this name:\n  x = {code}\n  x{part} {op}= ...", "uma chamada ou um valor escrito no código não muda: dê-lhe primeiro um nome e depois mude esse nome:\n  x = {code}\n  x{part} {op}= ..."),
+        ("no function changes a list: take an element, then keep the rest:\n  x = xs[0], then xs = drop(xs 1)            for the first\n  x = xs[-1], then xs = remove_at(xs -1)     for the last", "nenhuma função muda uma lista: pegue um elemento e depois guarde o resto:\n  x = xs[0], depois xs = drop(xs 1)            para o primeiro\n  x = xs[-1], depois xs = remove_at(xs -1)     para o último"),
+        ("to give a new value, write `=`: `x = 3` for a name, `p.age = 37` or `xs[0] = 9` for a part of its value", "para dar um novo valor, escreva `=`: `x = 3` para um nome, `p.age = 37` ou `xs[0] = 9` para uma parte do seu valor"),
+        ("to add an element at the end of a list, use `{xs} += [x]`", "para acrescentar um elemento no fim de uma lista, use `{xs} += [x]`"),
+        ("a text is changed as a whole, for example `s = replace(s \"old\" \"new\")`", "um texto muda por inteiro, por exemplo `s = replace(s \"velho\" \"novo\")`"),
+        ("the parts that can get a new value are the elements of a list, the fields of a record and the keys of a dict", "as partes que podem receber um novo valor são os elementos de uma lista, os campos de um registro e as chaves de um dicionário"),
+        ("a dict has no fields", "um dicionário não tem campos"),
+        ("write its key in brackets: `{d}[\"{name}\"]`", "escreva a chave entre colchetes: `{d}[\"{name}\"]`"),
+        ("Leaves the nearest loop at once: the program goes on after its `end`. Written alone, on its line or after `then`: `if x > 3 then break`. It gives no value. Outside of a loop, `break` is a name like any other.", "Sai na hora do laço mais próximo: o programa continua depois do seu `end`. Escreve-se sozinho, na sua linha ou depois de `then`: `if x > 3 then break`. Não dá nenhum valor. Fora de um laço, `break` é um nome como qualquer outro."),
+        ("Goes on at once with the next turn of the nearest loop: the rest of the body does not run this time. Written alone, on its line or after `then`: `if x < 0 then continue`. It gives no value. Outside of a loop, `continue` is a name like any other.", "Passa na hora para a volta seguinte do laço mais próximo: o resto do corpo não é executado desta vez. Escreve-se sozinho, na sua linha ou depois de `then`: `if x < 0 then continue`. Não dá nenhum valor. Fora de um laço, `continue` é um nome como qualquer outro."),
+        // Rythme 4.1: other programs, files, watching
+        ("The command:", "O comando:"),
+        ("the folder {to} already exists: give the name of a new folder", "a pasta {to} já existe: dê o nome de uma pasta nova"),
+        ("{to} is a folder: write {inside}", "{to} é uma pasta: escreva {inside}"),
+        ("{to} already exists, and it is a file, not a folder", "{to} já existe, e é um arquivo, não uma pasta"),
+        ("{to} is inside the folder {from}: a folder cannot go into itself", "{to} está dentro da pasta {from}: uma pasta não pode ir para dentro de si mesma"),
+        ("{shown} is neither a file nor a folder", "{shown} não é nem um arquivo nem uma pasta"),
+        ("{from} and {to} are the same file: nothing was moved", "{from} e {to} são o mesmo arquivo: nada foi movido"),
+        ("{from} was copied to {to}, but the old one could not be deleted", "{from} foi copiado para {to}, mas o antigo não pôde ser apagado"),
+        ("{folder} is a file, not a folder", "{folder} é um arquivo, não uma pasta"),
+        ("`write_bytes` needs a list of bytes, whole numbers from 0 to 255, but it holds {}", "`write_bytes` precisa de uma lista de bytes, números inteiros de 0 a 255, mas ela contém {}"),
+        ("`{f}` needs a method, like \"PUT\", \"PATCH\" or \"DELETE\", not \"{method}\"", "`{f}` precisa de um método, como \"PUT\", \"PATCH\" ou \"DELETE\", não \"{method}\""),
+        ("`{f}`: the option `body` is a text, not {got}", "`{f}`: a opção `body` é um texto, não {got}"),
+        ("to send a value as JSON: `body: to_json(value)`", "para enviar um valor em JSON: `body: to_json(valor)`"),
+        ("`{name}` answered nothing: it must print one value in JSON", "`{name}` não respondeu nada: ele deve mostrar um valor em JSON"),
+        (
+            r#"`{name}` did not answer in JSON: {why}
+it printed: {got}"#,
+            r#"`{name}` não respondeu em JSON: {why}
+ele mostrou: {got}"#,
+        ),
+        ("`{f}` is not available in the browser: a program here cannot start another one. Run it on your computer: rythme file.ry", "`{f}` não está disponível no navegador: aqui um programa não pode iniciar outro. Execute-o no seu computador: rythme arquivo.ry"),
+        ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot start another one. Run it yourself: rythme file.ry", "`{f}` não está disponível na sandbox: um programa executado por uma ferramenta (`--sandbox`) não pode iniciar outro. Execute-o você mesmo: rythme arquivo.ry"),
+        ("a quote is never closed in the command: {s}", "uma aspa nunca é fechada no comando: {s}"),
+        ("`{f}`: the command is a list of texts, but it holds {}", "`{f}`: o comando é uma lista de textos, mas ela contém {}"),
+        ("the program, then each of its arguments: [\"git\" \"log\" \"-3\"]", "o programa, depois cada um dos seus argumentos: [\"git\" \"log\" \"-3\"]"),
+        ("`{f}` needs a command, a text or a list of texts, not {got}", "`{f}` precisa de um comando, um texto ou uma lista de textos, não {got}"),
+        ("for example: `{f}(\"git log -3\")` or `{f}([\"git\" \"log\" \"-3\"])`", "por exemplo: `{f}(\"git log -3\")` ou `{f}([\"git\" \"log\" \"-3\"])`"),
+        ("the command is empty: it starts with the name of a program", "o comando está vazio: ele começa com o nome de um programa"),
+        ("a command cannot hold the character number 0", "um comando não pode conter o caractere número 0"),
+        ("no shell reads the command, so `{word}` is plain text here; to use one, write: {write}", "nenhum shell lê o comando, então `{word}` é aqui um simples texto; para usar um, escreva: {write}"),
+        ("`{f}`: the option `{name}` is {wanted}, not {got}", "`{f}`: a opção `{name}` é {wanted}, não {got}"),
+        ("a number of seconds", "um número de segundos"),
+        ("`{f}`: the option `seconds` is a number above 0, not {n}", "`{f}`: a opção `seconds` é um número acima de 0, não {n}"),
+        ("a record or a dict of texts", "um registro ou um dicionário de textos"),
+        ("`{f}`: `{k}` cannot be the name of an environment variable", "`{f}`: `{k}` não pode ser o nome de uma variável de ambiente"),
+        ("`{f}` has no option `{name}`", "`{f}` não tem a opção `{name}`"),
+        ("its options are: {list}", "as opções são: {list}"),
+        ("`{name}` stopped with the code {code}", "`{name}` parou com o código {code}"),
+        ("`{name}` was stopped by the system{}", "`{name}` foi parado pelo sistema{}"),
+        ("what `{name}` wrote is not a text (UTF-8): make it write a file, then read it with `read_bytes`", "o que `{name}` escreveu não é um texto (UTF-8): faça-o escrever um arquivo e leia-o com `read_bytes`"),
+        ("`{name}` was stopped: it wrote more than {mb} MB", "`{name}` foi parado: escreveu mais de {mb} MB"),
+        ("`{name}` needs {lang}, which is not installed on this computer (program not found: `{program}`)", "`{name}` precisa de {lang}, que não está instalado neste computador (programa não encontrado: `{program}`)"),
+        ("cannot start `{name}`: to run a program of this folder, write `./{name}`", "impossível iniciar `{name}`: para iniciar um programa desta pasta, escreva `./{name}`"),
+        ("program not found: `{name}` (is it installed on this computer?)", "programa não encontrado: `{name}` (ele está instalado neste computador?)"),
+        ("permission denied: `{name}` is not a program that can be started", "permissão negada: `{name}` não é um programa que se possa iniciar"),
+        ("cannot start `{name}`: {e}", "impossível iniciar `{name}`: {e}"),
+        ("`{name}` was stopped: it was not finished after {seconds} seconds", "`{name}` foi parado: não tinha terminado depois de {seconds} segundos"),
+        ("no folder to keep the compiled `{name}`: the variable HOME is not set", "nenhuma pasta para guardar `{name}` compilado: a variável HOME não está definida"),
+        ("cannot write the compiled `{name}` in `{shown}`: {e}", "impossível escrever `{name}` compilado em `{shown}`: {e}"),
+        ("`{name}` does not compile: {said}", "`{name}` não compila: {said}"),
+        ("`{name}` was stopped: the time was over before the end of its compilation", "`{name}` foi parado: o tempo acabou antes do fim da compilação"),
+        ("`{word}` is plain text in a command", "`{word}` é um simples texto em um comando"),
+        ("to ask something to the user, write `input(\"Your name? \")`; `ask` asks another program", "para perguntar algo ao usuário, escreva `input(\"Seu nome? \")`; `ask` pergunta a outro programa"),
+        ("`--watch` cannot be used with `--format json`: the program runs again and again", "`--watch` não pode ser usado com `--format json`: o programa roda de novo e de novo"),
+        ("`--watch` needs a file: the standard input cannot change", "`--watch` precisa de um arquivo: a entrada padrão não pode mudar"),
+        ("cannot start the program: {e}", "impossível iniciar o programa: {e}"),
+        (
+            r#"
+Watching {n} file(s): the program runs again when one changes (Ctrl+C to stop)."#,
+            r#"
+Observando {n} arquivo(s): o programa roda de novo quando um deles muda (Ctrl+C para parar)."#,
+        ),
+        (
+            r#"
+── {names} changed: running again ──
+"#,
+            r#"
+── {names} mudou: nova execução ──
+"#,
+        ),
+        (
+            r#"WITH OTHER LANGUAGES
+
+Rythme starts programs written in any language, and they start Rythme ones.
+
+run(command options) starts a program and waits: Ok(what it wrote) or
+Err(message). A file .py .go .rs .sh .js .rb or .ry is run with its language,
+which must be installed (a Rust file is compiled once, then kept).
+  run("git log -3")                    # a text, cut at its spaces
+  run(["python3" "plot.py" "my data.csv"])   # or a list: each argument as is
+  run("plot.py" {seconds: 10})         # stopped after 10 seconds
+  run("make" {folder: "site" env: {MODE: "test"} live: true})
+  run(["sh" "-c" "ls | wc -l"])        # | > * $X need a shell: name it
+
+ask(command value options) sends a value in JSON to the program, on its
+standard input, and reads the value it prints in JSON: Ok(value) or Err(why).
+  ask("mean.py" [2 4 6])               # Ok(4.0)
+
+The other side: the same small program, in five languages.
+  mean.py
+    import json, sys
+    xs = json.load(sys.stdin)
+    print(json.dumps(sum(xs) / len(xs)))
+  mean.js
+    const xs = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    console.log(JSON.stringify(xs.reduce((a, b) => a + b) / xs.length));
+  mean.go
+    package main
+
+    import (
+        "encoding/json"
+        "os"
+    )
+
+    func main() {
+        var xs []float64
+        json.NewDecoder(os.Stdin).Decode(&xs)
+        total := 0.0
+        for _, x := range xs {
+            total += x
+        }
+        json.NewEncoder(os.Stdout).Encode(total / float64(len(xs)))
+    }
+  mean.rs
+    fn main() {
+        let text = std::io::read_to_string(std::io::stdin()).unwrap();
+        let list = text.trim().trim_matches(['[', ']']);
+        let xs: Vec<f64> = list.split(',').map(|x| x.trim().parse().unwrap()).collect();
+        println!("{}", xs.iter().sum::<f64>() / xs.len() as f64);
+    }
+  mean.sh
+    tr -d '[] ' | tr ',' '\n' | awk '{ s += $1 } END { print s / NR }'
+
+The program prints only its answer on the standard output; its messages go to
+the error output, which you see. A code other than 0 gives an Err.
+
+From another language, a Rythme program is a command like any other:
+  double.ry
+    xs = unwrap(parse_json(args()[0]))
+    print(to_json(map(xs fn(x) = x * 2)))
+  call.sh
+    rythme double.ry "[1, 2]"
+  call.py
+    import json, subprocess
+    out = subprocess.run(["rythme", "double.ry", "[1, 2]"], capture_output=True, text=True, check=True)
+    print(json.loads(out.stdout))
+  call.go
+    package main
+
+    import (
+        "fmt"
+        "os/exec"
+    )
+
+    func main() {
+        out, err := exec.Command("rythme", "double.ry", "[1, 2]").Output()
+        fmt.Print(string(out), err, "\n")
+    }
+  call.rs
+    fn main() {
+        let out = std::process::Command::new("rythme").args(["double.ry", "[1, 2]"]).output().unwrap();
+        print!("{}", String::from_utf8(out.stdout).unwrap());
+    }
+
+To exchange files instead: read_file, csv_parse, read_bytes (rythme help
+system). In the playground and in the sandbox, run and ask give an Err."#,
+            r#"COM OUTRAS LINGUAGENS
+
+Rythme inicia programas escritos em qualquer linguagem, e eles iniciam os de
+Rythme.
+
+run(comando opcoes) inicia um programa e espera: Ok(o que ele escreveu) ou
+Err(mensagem). Um arquivo .py .go .rs .sh .js .rb ou .ry é iniciado com a sua
+linguagem, que deve estar instalada (um arquivo Rust é compilado uma vez e
+depois guardado).
+  run("git log -3")                    # um texto, cortado nos espaços
+  run(["python3" "plot.py" "my data.csv"])   # ou uma lista: cada argumento como está
+  run("plot.py" {seconds: 10})         # parado depois de 10 segundos
+  run("make" {folder: "site" env: {MODE: "test"} live: true})
+  run(["sh" "-c" "ls | wc -l"])        # | > * $X precisam de um shell: diga qual
+
+ask(comando valor opcoes) envia um valor em JSON ao programa, pela entrada
+padrão dele, e lê o valor que ele mostra em JSON: Ok(valor) ou Err(por quê).
+  ask("mean.py" [2 4 6])               # Ok(4.0)
+
+O outro lado: o mesmo programinha, em cinco linguagens.
+  mean.py
+    import json, sys
+    xs = json.load(sys.stdin)
+    print(json.dumps(sum(xs) / len(xs)))
+  mean.js
+    const xs = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    console.log(JSON.stringify(xs.reduce((a, b) => a + b) / xs.length));
+  mean.go
+    package main
+
+    import (
+        "encoding/json"
+        "os"
+    )
+
+    func main() {
+        var xs []float64
+        json.NewDecoder(os.Stdin).Decode(&xs)
+        total := 0.0
+        for _, x := range xs {
+            total += x
+        }
+        json.NewEncoder(os.Stdout).Encode(total / float64(len(xs)))
+    }
+  mean.rs
+    fn main() {
+        let text = std::io::read_to_string(std::io::stdin()).unwrap();
+        let list = text.trim().trim_matches(['[', ']']);
+        let xs: Vec<f64> = list.split(',').map(|x| x.trim().parse().unwrap()).collect();
+        println!("{}", xs.iter().sum::<f64>() / xs.len() as f64);
+    }
+  mean.sh
+    tr -d '[] ' | tr ',' '\n' | awk '{ s += $1 } END { print s / NR }'
+
+O programa só mostra a sua resposta na saída padrão; as mensagens dele vão para
+a saída de erros, que você vê. Um código diferente de 0 dá um Err.
+
+A partir de outra linguagem, um programa Rythme é um comando como outro qualquer:
+  double.ry
+    xs = unwrap(parse_json(args()[0]))
+    print(to_json(map(xs fn(x) = x * 2)))
+  call.sh
+    rythme double.ry "[1, 2]"
+  call.py
+    import json, subprocess
+    out = subprocess.run(["rythme", "double.ry", "[1, 2]"], capture_output=True, text=True, check=True)
+    print(json.loads(out.stdout))
+  call.go
+    package main
+
+    import (
+        "fmt"
+        "os/exec"
+    )
+
+    func main() {
+        out, err := exec.Command("rythme", "double.ry", "[1, 2]").Output()
+        fmt.Print(string(out), err, "\n")
+    }
+  call.rs
+    fn main() {
+        let out = std::process::Command::new("rythme").args(["double.ry", "[1, 2]"]).output().unwrap();
+        print!("{}", String::from_utf8(out.stdout).unwrap());
+    }
+
+Para trocar arquivos em vez disso: read_file, csv_parse, read_bytes (rythme
+help system). No playground e na sandbox, run e ask dão um Err."#,
+        ),
+        (
+            r#"W014 — A command written for a shell
+
+`run` and `ask` start a program themselves, without a shell: `|`, `>`, `&&`
+or `$HOME` are then plain text, given to the program as they are. A text that
+comes from somewhere else can so never start anything by itself.
+
+Wrong:   run("ls | wc -l")              # W014: `ls` looks for a file named `|`
+Right:   run(["sh" "-c" "ls | wc -l"])  # a shell reads the command
+Or do it in Rythme:
+         len(unwrap(list_folder(".")))
+         unwrap(write_file("list.txt" unwrap(run("ls"))))
+
+To give such a character to the program on purpose, put it between quotes, or
+write the command as a list: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
+            r#"W014 — Um comando escrito para um shell
+
+`run` e `ask` iniciam um programa eles mesmos, sem shell: `|`, `>`, `&&` ou
+`$HOME` são então simples textos, dados ao programa como estão. Assim, um texto
+que vem de outro lugar nunca pode iniciar nada sozinho.
+
+Errado:  run("ls | wc -l")              # W014: `ls` procura um arquivo chamado `|`
+Certo:   run(["sh" "-c" "ls | wc -l"])  # um shell lê o comando
+Ou faça em Rythme:
+         len(unwrap(list_folder(".")))
+         unwrap(write_file("list.txt" unwrap(run("ls"))))
+
+Para dar de propósito um caractere desses ao programa, coloque-o entre aspas,
+ou escreva o comando como lista: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
+        ),
+        ("Copies a file, or a folder with all that it holds: `Ok(())` or `Err(message)`. Onto a file that already exists, it replaces its content, as `write_file` does; a folder is only copied to a new place.", "Copia um arquivo, ou uma pasta com tudo o que ela contém: `Ok(())` ou `Err(message)`. Sobre um arquivo que já existe, substitui o conteúdo, como `write_file`; uma pasta só é copiada para um lugar novo."),
+        ("Moves a file or a folder, or gives it another name, also from one disk to another: `Ok(())` or `Err(message)`. A file that already exists there is replaced, as with `write_file`; a folder only goes to a new place. When it fails, the file is still where it was.", "Move um arquivo ou uma pasta, ou lhe dá outro nome, também de um disco para outro: `Ok(())` ou `Err(message)`. Um arquivo que já existe lá é substituído, como com `write_file`; uma pasta só vai para um lugar novo. Quando falha, o arquivo continua onde estava."),
+        ("The paths of the files of a folder, and of all the folders inside it, whose name fits the pattern, in alphabetical order: `Ok(list of texts)` or `Err(message)`. In the pattern, `*` stands for any characters and `?` for one. A pattern with `/` is about the whole path inside the folder, where `**` stands for any folders: `\"src/**/*.ry\"`. Links to folders are not followed.", "Os caminhos dos arquivos de uma pasta, e de todas as pastas dentro dela, cujo nome corresponde ao padrão, em ordem alfabética: `Ok(lista de textos)` ou `Err(message)`. No padrão, `*` representa quaisquer caracteres e `?` um só. Um padrão com `/` diz respeito ao caminho inteiro dentro da pasta, onde `**` representa quaisquer pastas: `\"src/**/*.ry\"`. Os links para pastas não são seguidos."),
+        ("Reads any file, even one that is not a text (an image, a sound...), as its bytes: `Ok(list of whole numbers from 0 to 255)`, or `Err(message)`.", "Lê qualquer arquivo, mesmo um que não é um texto (uma imagem, um som...), como seus bytes: `Ok(lista de números inteiros de 0 a 255)`, ou `Err(message)`."),
+        ("Writes a list of bytes (whole numbers from 0 to 255) in a file, replacing its content: `Ok(())` or `Err(message)`. `bytes(text)` gives the bytes of a text.", "Escreve uma lista de bytes (números inteiros de 0 a 255) em um arquivo, substituindo o conteúdo: `Ok(())` ou `Err(message)`. `bytes(texto)` dá os bytes de um texto."),
+        ("The folder where the program was started, where relative paths begin: `Ok(path)` or `Err(message)`.", "A pasta onde o programa foi iniciado, onde começam os caminhos relativos: `Ok(caminho)` ou `Err(message)`."),
+        ("Creates a new empty folder for temporary files, that only you can open: `Ok(path)` or `Err(message)`. It is in the temporary folder of the system, which empties it some day.", "Cria uma pasta nova e vazia para arquivos temporários, que só você pode abrir: `Ok(caminho)` ou `Err(message)`. Ela fica na pasta temporária do sistema, que a esvazia um dia."),
+        ("Starts another program and waits for its end: `Ok(what it wrote)`, without the last line break, or `Err(message)` when it cannot start or fails (a code other than 0). The command is a text, cut at its spaces, or a list: the program, then each argument as it is. No shell reads it: `|`, `>` or `*` are plain text. A script in Python, Go, Rust, Shell, JavaScript, Ruby or Rythme is started by the name of its file. The options are a record: `input` (a text to read), `folder`, `env` (variables to add), `seconds` (stops it after this time) and `live: true` (it writes straight on the screen, and the result is `Ok(\"\")`). See `rythme help other_languages`.", "Inicia outro programa e espera o fim dele: `Ok(o que ele escreveu)`, sem a última quebra de linha, ou `Err(message)` quando ele não pode ser iniciado ou falha (um código diferente de 0). O comando é um texto, cortado nos espaços, ou uma lista: o programa, depois cada argumento como está. Nenhum shell o lê: `|`, `>` ou `*` são simples textos. Um script em Python, Go, Rust, Shell, JavaScript, Ruby ou Rythme é iniciado pelo nome do seu arquivo. As opções são um registro: `input` (um texto para ler), `folder`, `env` (variáveis a acrescentar), `seconds` (para-o depois desse tempo) e `live: true` (ele escreve direto na tela, e o resultado é `Ok(\"\")`). Veja `rythme help other_languages`."),
+        ("Asks another program, in any language: starts it as `run` does, sends it the value in JSON on its standard input, and reads the value that it prints in JSON: `Ok(value)` or `Err(message)`. The options are a record: `folder`, `env` and `seconds`, as for `run`. `rythme help other_languages` shows the other side in Python, Go, Rust, Shell and JavaScript.", "Pergunta a outro programa, em qualquer linguagem: inicia-o como `run`, envia-lhe o valor em JSON pela entrada padrão e lê o valor que ele mostra em JSON: `Ok(valor)` ou `Err(message)`. As opções são um registro: `folder`, `env` e `seconds`, como em `run`. `rythme help other_languages` mostra o outro lado em Python, Go, Rust, Shell e JavaScript."),
+        ("Sends a request with any method (PUT, PATCH, DELETE...) and gives `Ok(text of the answer)` or `Err(message)`, like `http_get`. The options are a record: `headers`, a record of texts, and `body`, a text. A redirection is followed only for GET, HEAD and POST.", "Envia uma requisição com qualquer método (PUT, PATCH, DELETE...) e dá `Ok(texto da resposta)` ou `Err(message)`, como `http_get`. As opções são um registro: `headers`, um registro de textos, e `body`, um texto. Um redirecionamento só é seguido com GET, HEAD e POST."),
+        ("`{out_shown}` is not an ordinary file (it is a device, a pipe or a socket): choose another name with `-o`", "`{out_shown}` não é um arquivo comum (é um dispositivo, um pipe ou um socket): escolha outro nome com `-o`"),
+        ("`{name}` was stopped: it was not finished after 1 second", "`{name}` foi parado: não tinha terminado depois de 1 segundo"),
+        ("the program was stopped after 1 second: it may never end (a recursion without a base case?)", "o programa foi interrompido após 1 segundo: talvez ele nunca termine (uma recursão sem caso base?)"),
+        (r#"  facile          install Facile, the web framework, beside rythme
+  --version TAG   with facile: this version, like v0.2.0 (without it, the latest)
+  --dir FOLDER    with facile: in this folder
+  Alone, at the root of a project: what [dependencies] of rythme.toml asks for."#, r#"  facile          instalar o Facile, o framework web, ao lado do rythme
+  --version TAG   com facile: esta versão, como v0.2.0 (sem ela, a mais recente)
+  --dir PASTA     com facile: nesta pasta
+  Sozinho, na raiz de um projeto: o que [dependencies] do rythme.toml pede."#),
+        ("`{p}` is not a Rythme file: in the sandbox (`--sandbox`), `use` reads only files that end with `.ry`", "`{p}` não é um arquivo Rythme: no ambiente isolado (`--sandbox`), `use` só lê arquivos que terminam em `.ry`"),
+        ("run the program yourself: rythme file.ry", "rode você mesmo o programa: rythme arquivo.ry"),
+        ("`{wanted}` is not a version of Rythme", "`{wanted}` não é uma versão do Rythme"),
+        ("`rythme` is the oldest version that can run the project: `rythme = \"4.1\"`", "`rythme` é a versão mais antiga que pode rodar o projeto: `rythme = \"4.1\"`"),
+        ("this project needs Rythme {wanted} or newer, and this is Rythme {version}", "este projeto precisa do Rythme {wanted} ou mais recente, e este é o Rythme {version}"),
+        ("`rythme upgrade` says how to install the latest version", "`rythme upgrade` diz como instalar a versão mais recente"),
     ],
 }

@@ -12,6 +12,56 @@ dit ce qu'une version 4.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-27
+
+Rythme works with your files and with programs in other languages, loops can be left with `break`, functions have default values, and a part of a value can change. A program that runs with 4.0.2 gives the same result; the few exceptions, in the sandbox and in web requests, are under Fixed.
+
+### Added
+
+- `break` leaves the nearest `for` or `while` at once, and `continue` goes on with its next turn, also from an `if`, a `match` or a `do` block of the loop: `if x > 9 then break`. They give no value. They are not reserved words: a name called `break` or `continue` still works. Outside of a loop, or in a function given to `each` or `map`, error E016 says what to write.
+- The last parameters of a function may have a default value: `fn greet(name greeting = "Hello") = "{greeting} {name}"`, `fn(x n = 2) = x * n`, `async fn`, and with a type `n: Int = 2`. It is computed at each call that needs it, and sees the parameters before it and the names of the file. `help`, the editors and error E004 ("1 or 2 arguments") show it. A function with several definitions cannot have default values.
+- A part of a value gets a new value through its name: `p.x = 3`, `xs[0] = 9`, `d["b"] = 2`, `game.player.score += 1`, `grid[y][x] = 1`, with `=`, `+=`, `-=`, `*=` and `/=`. It means exactly that the name gets a new value (`p = {..p x: 3}`, `xs = set_at(xs 0 9)`, `d = put(d "b" 2)`): another name that had the same value does not change. A loop that fills a long list this way does not copy it at each turn.
+- `run(command options)` starts another program and gives `Ok(what it wrote)` or `Err(message)`. The command is a list, or a text cut at its spaces, never read by a shell. A `.py`, `.go`, `.rs`, `.sh`, `.js`, `.rb` or `.ry` file is run with its language. Options: `input`, `folder`, `env`, `seconds`, `live`.
+- `ask(command value options)` sends a value in JSON to a program in any language and reads the value that it answers in JSON.
+- `rythme help other_languages`: the smallest programs to work with Python, Go, Rust, Shell and JavaScript, in both directions.
+- Files: `copy_file` and `move_file` (files and folders, also from one disk to another), `find_files(folder pattern)`, `read_bytes`, `write_bytes`, `current_folder` and `temp_folder`.
+- `http_request(method url options)`: a request with any method (PUT, PATCH, DELETE...), with `headers` and `body`.
+- `rythme run --watch file.ry` runs the program again each time one of its files changes.
+- `rythme.toml`: `rythme = "4.1"` says the oldest version of Rythme that can run the project; an older one (from 4.1 on) says so and runs nothing.
+- `rythme install --help`.
+- Warning W014: a command written for a shell (`|`, `>`, `$HOME`...) given to `run` or `ask`, with what to write instead.
+- Warning W001 for the change of a part of the name of a `for` that nothing reads afterwards: `for e in enemies do e.hp -= 1` does not change the list, and the help shows the loop that does (`for [i e] in enumerate(enemies) do enemies[i].hp -= 1`).
+- `rythme check` refuses an option that does not exist (`run`, `ask`, `http_request`: E023), and W008 also reports the lost errors of `run`, `copy_file`, `move_file` and `write_bytes`.
+- The names of other languages (`system`, `popen`, `exec`, `getcwd`, `rename`, `glob`, `use subprocess`...) lead to the new functions, and `next` in a loop leads to `continue`.
+- Editors: the Tree-sitter grammar (Zed, Helix) and the VS Code grammar know `break`, `continue`, default values and changes of a part (`p.x = 3`, `xs[0] += 1`). New VS Code snippets: `break` (leave a loop) and `fnd` (a function with a default value).
+- New examples: `tidy.ry` (tidying the files of a folder), `fourmi.ry` (Langton's ant, in French) and `python/main.ry` (working with a Python program through `ask`).
+
+### Changed
+
+- The messages, the hints, `rythme help` and `rythme explain` that said that Rythme has no `break`, no default values, or that a list, a record or a dict is not changed in place now show the new forms, in every language.
+- The title of error E016 is now "Wrong use of ?, return, break or continue".
+- `ask` is now a function; with a single text, the error still says to write `input(...)`.
+- `rythme help run` shows the function, then the command.
+- `rythme test` runs the tests of a file once, even when several tested files use it, or when it is used under two names.
+- `rythme check --format json` gives a problem of a file that others use once in `diagnostics` and in `summary`; each entry of `files` still counts what is found when it is checked.
+- A program made by `rythme build` reads its files from memory: it writes nothing in the cache folder, and works without a home folder.
+- `rythme learn`: the course, still 14 lessons, teaches `break`, default values and changing a part of a value (`ada.age += 1`), in the 8 languages.
+- Exercises 08, 10 and 20: new hints and solutions with a default value, `break` and `point.x += dx`, in the 8 languages. Their tests do not change.
+- `snake.ry` is simpler, and `loops.ry` shows `break` and `continue`.
+- Documentation: the reference manual (English and French) has complete chapters for `break` and `continue`, default values of parameters, parts of a value (`xs[0] = 9`), other programs (`run`, `ask`), the new functions for files, `http_request`, `rythme run --watch`, W014 and the sandbox. The READMEs in eight languages, the teaching guides and the comparisons with JavaScript, Ruby, Python and Elixir are up to date for 4.1. They say what Rythme is for: scripts, files, data and tools, with programs in Python, Go, Rust and Shell, not only the web.
+- Website: the tour, the habits and the examples show the language of 4.1, and a sentence presents work with files and with programs in Python, Go, Rust and Shell, in the 8 languages.
+
+### Fixed
+
+- The sandbox: `RYTHME_SANDBOX=1` counts for every command (`rythme run` and `rythme test` ignored it without `--sandbox`); the network (`http_get`, `http_post`, `read` of an address) is closed, also for the `run` tool of `rythme mcp`; an `async fn` stays in the sandbox; `use` opens only `.ry` files there, so that an error never shows a line of another file; `rythme mcp` refuses a `file` that is not a `.ry` file, also through a link.
+- `http_get` and `http_post`: an address with `[`, `]`, `{` or `}` is one address, as it is written; a body that starts with `@` is sent as it is, instead of the content of the file of that name; a body that holds the character number 0, or a very long one, is sent whole; a header with an empty value is sent.
+- `rythme build -o PATH` no longer replaces a device, a pipe or a socket by a file: it is an error that says so. It no longer follows a link placed beside the program that it writes.
+- The temporary folders of `rythme mcp`, `rythme build --for` and `rythme install facile` are private, with a name that nobody can guess.
+- `rythme test --watch` sees a file changed while the tests were running.
+- `rythme learn` no longer cuts a piece of code at the end of a line.
+- A time of one second is written "1 second", in every language.
+- The manual said that 917 504 calls may nest; the published program stops earlier, after more than 600 000 (682 793 in 4.0.2).
+
 ## [4.0.2] - 2026-12-24
 
 Clearer messages, and loops shown step by step. A correct program gives
@@ -1804,7 +1854,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v4.0.2...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v4.1.0...HEAD
+[4.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v4.1.0
 [4.0.2]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.2
 [4.0.1]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.1
 [4.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.0

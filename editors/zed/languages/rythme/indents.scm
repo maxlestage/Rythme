@@ -28,6 +28,10 @@
   body: (block
     "end" @end)) @indent
 
+(while_expression
+  body: (block
+    "end" @end)) @indent
+
 (_
   "(" ")" @end) @indent
 

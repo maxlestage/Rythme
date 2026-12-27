@@ -20,6 +20,9 @@
 #      `inverser_depuis(0 construit) = construit`. Chaque étape déplace le
 #      dernier chiffre de n à la fin de `construit` :
 #      `construit * 10 + n % 10`.
+#   4. Ou sans fonction auxiliaire : avec
+#      `fn nombre_inverse(n construit = 0)`, `construit` vaut 0 pour les
+#      appels qui ne le donnent pas.
 #
 # Vérifiez votre travail :  rythme exercise check 08-chiffres.ry
 #                     ou :  rythme test 08-chiffres.ry

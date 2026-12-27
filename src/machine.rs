@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use crate::builtins::{self, Builtin, BUILTINS};
 use crate::diagnostic::{self, Diagnostic, Fix, Severity};
-use crate::driver::{find_program, find_script, Driver};
+use crate::driver::{find_program, find_script, Driver, Shown};
 use crate::help;
 use crate::interp::Mode;
 use crate::lsp::json::{obj, Json};
@@ -186,8 +186,11 @@ pub fn check_command(files: &[String]) -> i32 {
     diagnostic::keep_shown();
     let mut entries = Vec::new();
     let mut all = Vec::new();
+    // A problem of a file that others use is given once.
+    let mut already = Shown::new();
     for name in files {
         let mut driver = Driver::new();
+        driver.shown = Some(std::mem::take(&mut already));
         let (shown, ok) = match script(name) {
             Ok(path) => (path.display().to_string(), driver.load_file(&path).is_some()),
             Err(d) => {
@@ -195,15 +198,15 @@ pub fn check_command(files: &[String]) -> i32 {
                 (name.clone(), false)
             }
         };
-        let found = diagnostic::take_kept();
-        let (errors, warnings) = counts(&found);
+        already = driver.shown.take().unwrap_or_default();
+        let (errors, warnings) = (driver.errors, driver.warnings);
         entries.push(obj([
             ("file", shown.into()),
             ("ok", (ok && errors == 0).into()),
             ("errors", errors.into()),
             ("warnings", warnings.into()),
         ]));
-        all.extend(found);
+        all.extend(diagnostic::take_kept());
     }
     let (errors, warnings) = counts(&all);
     let ok = entries.iter().all(|e| e.get("ok").as_bool() == Some(true));
@@ -289,7 +292,7 @@ fn run_inner(name: &str, script_args: Vec<String>, seed: Option<i64>, sandbox: b
     if let Some(seed) = seed {
         driver.interp.seed_random(seed);
     }
-    driver.interp.sandboxed = sandbox;
+    driver.interp.sandboxed |= sandbox;
     // `-`: the program is read from the standard input, as `rythme run -` does.
     if name == "-" {
         use std::io::Read;

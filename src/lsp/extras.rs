@@ -192,9 +192,7 @@ impl Tree {
                 }
                 self.pattern(p);
             }
-            if let Some(g) = &c.guard {
-                self.expr(g);
-            }
+            c.defaults.iter().chain(&c.guard).for_each(|x| self.expr(x));
             self.expr(&c.body);
         }
     }
@@ -219,7 +217,13 @@ impl Tree {
             | ExprKind::Float(_)
             | ExprKind::Text(_)
             | ExprKind::Var(_)
-            | ExprKind::Ctor(_) => {}
+            | ExprKind::Ctor(_)
+            | ExprKind::Break
+            | ExprKind::Continue => {}
+            ExprKind::Change(c) => {
+                self.node(c.target());
+                c.inner().for_each(|x| self.expr(x));
+            }
             ExprKind::Symbol(_) => self.symbols.push(e.span),
             ExprKind::Template(parts) => {
                 self.fold(e.span);
