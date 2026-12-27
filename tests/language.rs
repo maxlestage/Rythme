@@ -497,6 +497,9 @@ fn break_and_continue() {
     ok("n = 0\nwhile true do\n  n += 1\n  if n % 2 == 0 then continue\n  if n > 6 then break\n  print(n)\nend\nprint(n)", "1\n3\n5\n7");
     // On one line, in the branches of an `if`, in a `match`, in a `do`.
     ok("for x in [3 4 5] do if x == 4 then break else print(x)", "3");
+    // In the block of a default value, and with a parameter of that name.
+    ok("fn f(a b = do\n  t = 0\n  for i in 1..9 do\n    if i > a then break\n    if i == 2 then\n      continue\n    end\n    t += i\n  end\n  t\nend) = [a b]\nprint(f(3))", "[3 4]");
+    ok("fn f(break) = if true then break else 0\nfn g(a continue = 2) = if a > 1 then continue else a\nprint(f(5) g(2) g(1))", "5 2 1");
     ok("while true do break\nprint(1)", "1");
     ok(
         "for x in [Some(1) None Some(3) Some(9)] do\n  match x\n    None -> continue\n    Some(9) -> break\n    Some(n) -> print(n)\n  end\n  \

@@ -404,6 +404,14 @@ fn jump_names(toks: &[Token]) -> HashSet<Sym> {
                     Some(Tok::Fn) => drop(out.insert(*s)),
                     _ => {}
                 }
+                // `then break`, in the block of a default value too: never the
+                // place that gives a name its meaning.
+                let start = kept.iter().rev().find(|t| !matches!(t.tok, Tok::Newline));
+                let ends =
+                    matches!(toks.get(i + 1).map(|t| &t.tok), None | Some(Tok::Newline | Tok::Eof | Tok::End | Tok::Else | Tok::RParen));
+                if ends && matches!(start.map(|t| &t.tok), Some(Tok::Then | Tok::Else | Tok::Do | Tok::Arrow)) {
+                    continue;
+                }
             }
             _ => {}
         }

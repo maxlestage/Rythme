@@ -1484,6 +1484,37 @@ fn for_loops_are_understood() {
     assert_eq!(lsp.stop(), 0);
 }
 
+/// Promises in an editor: seen in hover, renamed with their function, completed.
+#[test]
+fn promises_in_the_editor() {
+    let (mut lsp, _) = Lsp::start("en", INIT);
+    let u = "file:///nowhere/promises.ry";
+    let text = "type Age = Age(years: Int) where years >= 0\n## A share.\nfn share(n: Int k: Int) -> Int\n  requires k > 0\n  ensures result * k <= n\n  n // k\nend\nprint(share(7 2) Age(3))\n";
+    let d = lsp.open(u, text);
+    assert!(d.is_empty(), "{d:?}");
+    let h = hover_text(&lsp.at("textDocument/hover", u, 7, 8));
+    assert!(h.contains("requires k > 0") && h.contains("ensures result * k <= n") && h.contains("A share."), "{h}");
+    let h = hover_text(&lsp.at("textDocument/hover", u, 7, 18));
+    assert!(h.contains("where years >= 0"), "{h}");
+    // `k`, in the promise, is the parameter: its name changes there too.
+    let d = lsp.at("textDocument/definition", u, 3, 11);
+    assert_eq!(range(&d), (2, 16, 2, 17), "{d}");
+    let r = lsp.request(
+        "textDocument/rename",
+        &format!(r#"{{"textDocument":{{"uri":{}}},"position":{{"line":2,"character":16}},"newName":"people"}}"#, s(u)),
+    );
+    let edits = r.get("result").get("changes").get(u).as_array().len();
+    assert_eq!(edits, 4, "{r}");
+    let names = labels(&lsp.at("textDocument/completion", u, 3, 2));
+    for word in ["requires", "ensures", "invariant"] {
+        assert!(names.iter().any(|n| n == word), "{word}: {names:?}");
+    }
+    // One that stops: the mistake is shown where the promise is written.
+    let d = lsp.change(u, 2, "fn f(n: Int)\n  requires nn > 0\n  n\nend\nprint(f(1))\n");
+    assert_eq!(range(&d[0]), (1, 11, 1, 13), "{d:?}");
+    assert_eq!(lsp.stop(), 0);
+}
+
 /// `break`, a default value and `p.x = 3` in an editor.
 #[test]
 fn breaks_parts_and_default_values() {

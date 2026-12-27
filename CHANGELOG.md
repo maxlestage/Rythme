@@ -28,6 +28,10 @@ A function can say what it needs and what it gives, and Rythme can prove some of
 
 - Inside, the source files, the messages and the names (`rythme-base`), the syntax (`rythme-syntax`) and the virtual machine (`rythme-vm`) are now crates of their own. The crate `rythme` still has them at the same paths.
 
+### Fixed
+
+- `break` and `continue` work in the block of a default value: `fn f(a b = do ... end)`.
+
 ## [4.1.0] - 2026-12-27
 
 Rythme works with your files and with programs in other languages, loops can be left with `break`, functions have default values, and a part of a value can change. A program that runs with 4.0.2 gives the same result; the few exceptions, in the sandbox and in web requests, are under Fixed.
