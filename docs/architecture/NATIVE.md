@@ -67,6 +67,10 @@ Les refus sont faits **avant d'écrire un fichier**, et seulement pour le code q
 - un morceau de code qui tient un très grand nombre de valeurs à la fois (`print` avec des milliers d'arguments calculés) :
   le compilateur y prendrait toute la mémoire.
 
+**Les promesses de la 5.0** (`requires`, `ensures`, `invariant`, `where`) sont refusées aussi, par `rythme-ir`, qui ne les a pas
+encore : partout dans le fichier, même dans une fonction que rien n'atteint. Elles ne sont **jamais oubliées en silence** :
+un programme sans ses promesses serait un autre programme.
+
 Sur les 729 programmes de `tests/compat/programs` et de `bench/` : **164 donnent la même chose** que `rythme`
 (dont 25 qui s'arrêtent sur une erreur), 84 sont refusés par `rythme` lui-même avec le même message, **481 ne sont
 pas encore acceptés** : 80 à cause d'un record, 11 de `dict`, 10 de `set`, 9 de `is_even`, 7 de `split`... Un programme
