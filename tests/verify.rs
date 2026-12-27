@@ -279,6 +279,50 @@ fn what_ends() {
     }
 }
 
+/// What a task ensures is known after its `await`, not before.
+#[test]
+fn tasks() {
+    let code = "async fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+async fn never(n: Int) -> Int
+  ensures result != result
+  half(n)
+  n
+end
+t = half(4)
+print(1 // (await t))
+print(1 // (await half(4) - 3))
+u = never(2)
+print(1 // 0)
+await u
+print(1 // 0)
+v = half(3)
+";
+    says(
+        "tasks.ry",
+        code,
+        &[
+            "2 division PROVED",
+            "3 ensures PROVED",
+            "4 division PROVED",
+            "7 ensures BROKEN",
+            "8 requires CHECKED",
+            "11 requires PROVED",
+            "12 division PROVED",
+            "13 division PROVED",
+            "13 requires PROVED",
+            "15 division BROKEN",
+            "17 division PROVED",
+            "18 requires PROVED",
+        ],
+    );
+    let (_, overall) = lines("ends.ry", &format!("async {HALF}print(await_all([half(4) half(6)]))\n"));
+    assert_eq!(overall, "FULLY VERIFIED");
+}
+
 #[test]
 fn a_program_with_other_files() {
     file("halves.ry", HALF);

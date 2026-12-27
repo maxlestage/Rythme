@@ -13235,8 +13235,6 @@ Lascia fuori: gli altri errori che fermano un programma, il suo tempo e la sua m
         ("`{name}` has several definitions: a promise needs a function with only one", "`{name}` ha più definizioni: una promessa vuole una funzione che ne ha una sola"),
         ("a promise", "una promessa"),
         ("keep one definition, and choose the case in it with `match`", "tieni una sola definizione, e scegli il caso al suo interno con `match`"),
-        ("an `async` function makes no promise yet", "una funzione `async` non fa ancora promesse"),
-        ("put the promise in an ordinary function, and call it from this one", "metti la promessa in una funzione normale, e chiamala da questa"),
         ("`{word}` goes at the top of a loop", "`{word}` va all'inizio di un ciclo"),
         ("`{word}` goes at the top of a function", "`{word}` va all'inizio di una funzione"),
         ("move this line up, before the others", "sposta questa riga più in alto, prima delle altre"),

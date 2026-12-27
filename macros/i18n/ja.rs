@@ -13161,8 +13161,6 @@ Leaves out: the other errors that stop a program, its time and its memory
         ("`{name}` has several definitions: a promise needs a function with only one", "`{name}` には定義がいくつもあります: 約束には定義が一つだけの関数が必要です"),
         ("a promise", "約束"),
         ("keep one definition, and choose the case in it with `match`", "定義を一つだけにして、その中で `match` を使って場合を選んでください"),
-        ("an `async` function makes no promise yet", "`async` 関数はまだ約束できません"),
-        ("put the promise in an ordinary function, and call it from this one", "約束をふつうの関数に入れて、ここから呼んでください"),
         ("`{word}` goes at the top of a loop", "`{word}` はループの先頭に書きます"),
         ("`{word}` goes at the top of a function", "`{word}` は関数の先頭に書きます"),
         ("move this line up, before the others", "この行を上に、ほかの行より前に移してください"),

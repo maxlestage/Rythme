@@ -13349,8 +13349,6 @@ Deixa de fora: os outros erros que param um programa, o seu tempo e a sua memór
         ("`{name}` has several definitions: a promise needs a function with only one", "`{name}` tem várias definições: uma promessa precisa de uma função com uma só"),
         ("a promise", "uma promessa"),
         ("keep one definition, and choose the case in it with `match`", "deixe uma só definição, e escolha o caso dentro dela com `match`"),
-        ("an `async` function makes no promise yet", "uma função `async` ainda não faz promessas"),
-        ("put the promise in an ordinary function, and call it from this one", "ponha a promessa numa função normal, e chame-a a partir desta"),
         ("`{word}` goes at the top of a loop", "`{word}` vai no início de um ciclo"),
         ("`{word}` goes at the top of a function", "`{word}` vai no início de uma função"),
         ("move this line up, before the others", "suba esta linha, antes das outras"),

@@ -317,6 +317,11 @@ impl Code {
     }
 }
 
+/// This statement is a `requires`.
+fn requires(s: &AstStmt) -> bool {
+    matches!(s, AstStmt::Expr(Expr { kind: ExprKind::Promise(p), .. }) if p.kind == PromiseKind::Requires)
+}
+
 /// The `ensures` that this statement is.
 fn ensures(s: &AstStmt) -> Option<&ast::Promise> {
     match s {
@@ -414,6 +419,25 @@ pub fn function_for(def: &FnDef, names: &Names, debug: bool) -> FnCode {
 /// Like [`function_for`], knowing the names that have a value.
 pub fn function_known(def: &FnDef, names: &Names, debug: bool, known: Known) -> FnCode {
     Compiler::new(names, debug, known).func(def, None, Vec::new(), Vec::new())
+}
+
+/// The two functions of an `async fn`: the one that a call runs, which checks
+/// its `requires` and starts the task (`start` calls the value of this name
+/// with this text and the list of the arguments), and the one the task runs.
+pub fn async_functions(def: &FnDef, names: &Names, debug: bool, known: Known, start: (Sym, &str)) -> (FnCode, FnCode) {
+    let half = |half| {
+        let mut c = Compiler::new(names, debug, known);
+        c.half = Some(half);
+        c.func(def, None, Vec::new(), Vec::new())
+    };
+    (half(Half::Call(start.0, start.1)), half(Half::Task))
+}
+
+/// Which one of the functions of an `async fn` is prepared.
+#[derive(Clone, Copy)]
+enum Half<'a> {
+    Call(Sym, &'a str),
+    Task,
 }
 
 /// Prepares an expression that runs outside of any function.
@@ -568,6 +592,7 @@ struct Compiler<'a> {
     loops: usize,
     /// For [`part`]: its mark, and how many names it gives back.
     part: Option<(Value, u32)>,
+    half: Option<Half<'a>>,
 }
 
 impl<'a> Compiler<'a> {
@@ -584,6 +609,7 @@ impl<'a> Compiler<'a> {
             global_binds: Vec::new(),
             loops: 0,
             part: None,
+            half: None,
         }
     }
 
@@ -600,6 +626,7 @@ impl<'a> Compiler<'a> {
         let arity = def.arity;
         let outer = self.scope.clone();
         let loops = std::mem::take(&mut self.loops);
+        let half = self.half.take();
         let self_slot = self_name.map(|_| arity as u32);
         let first_free = arity as u32 + u32::from(self_slot.is_some());
         let mut f = Func::new(first_free);
@@ -634,8 +661,13 @@ impl<'a> Compiler<'a> {
                 }
             }
             let guard = clause.guard.as_ref().map(|g| self.expr(g));
-            let body = self.expr(&clause.body);
-            let body = self.stop(body, clause.body.span);
+            let body = match half {
+                Some(half) => self.half(half, clause, arity),
+                None => {
+                    let body = self.expr(&clause.body);
+                    self.stop(body, clause.body.span)
+                }
+            };
             clauses.push(ClauseCode { tests, defaults, guard, body });
         }
         let f = self.funcs.pop().unwrap();
@@ -646,6 +678,29 @@ impl<'a> Compiler<'a> {
         let self_slot = if f.self_used { self_slot } else { None };
         let (chunk, entries) = gen::function(f.max as usize, self_slot, simple, arity, &clauses, &f.changed);
         FnCode { arity, entries, self_slot, captures: f.captures, capture_names: f.capture_names, simple, chunk }
+    }
+
+    /// The body of one of the functions of an `async fn`.
+    fn half(&mut self, half: Half, clause: &ast::Clause, arity: usize) -> Node {
+        let span = clause.body.span;
+        let Half::Call(start, name) = half else {
+            let body = match &clause.body.kind {
+                // The call has checked what it `requires`.
+                ExprKind::Block(stmts) => {
+                    let first = stmts.iter().position(|s| !requires(s)).unwrap_or(stmts.len());
+                    Node { kind: self.body(&stmts[first..], span), span }
+                }
+                _ => self.expr(&clause.body),
+            };
+            return self.stop(body, span);
+        };
+        let requires = ast::promises(&clause.body).filter(|p| p.kind == PromiseKind::Requires);
+        let checks = requires.map(|p| Stmt::Expr(self.promise(p))).collect();
+        let node = |kind| Node { kind, span: clause.span };
+        let args = (0..arity as u32).map(|i| Item::One(node(Kind::Local(i)))).collect();
+        let callee = Kind::Global(start, self.scope.clone(), true);
+        let call = Kind::Call(Box::new(node(callee)), vec![node(Kind::Const(Value::text(name))), node(Kind::List(args))]);
+        node(Kind::Block(checks, Some(Box::new(node(call)))))
     }
 
     fn current(&mut self) -> &mut Func {
@@ -832,6 +887,14 @@ impl<'a> Compiler<'a> {
         }
         let cond = self.expr(cond);
         Node { kind: Kind::Promise(Rc::new(Promise { kind: p.kind, cond, shown })), span: p.at }
+    }
+
+    fn body(&mut self, stmts: &[AstStmt], span: Span) -> Kind {
+        if stmts.iter().any(|s| ensures(s).is_some()) {
+            self.ensured(stmts, span)
+        } else {
+            self.block(stmts)
+        }
     }
 
     /// The statements of a body with at least one `ensures`: these are
@@ -1022,8 +1085,7 @@ impl<'a> Compiler<'a> {
                 Kind::Match(subject, arms)
             }
             ExprKind::Promise(p) => return self.promise(p),
-            ExprKind::Block(stmts) if stmts.iter().any(|s| ensures(s).is_some()) => self.ensured(stmts, e.span),
-            ExprKind::Block(stmts) => self.block(stmts),
+            ExprKind::Block(stmts) => self.body(stmts, e.span),
             ExprKind::Try(x) => Kind::Try(self.boxed(x)),
             ExprKind::Range(a, b) => Kind::Range(self.boxed(a), self.boxed(b)),
         };

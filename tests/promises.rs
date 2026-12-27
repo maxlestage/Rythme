@@ -141,7 +141,6 @@ fn misplaced_or_impossible_promises_are_refused() {
         ("fn f(n)\n  invariant n > 0\n  n\nend", "goes at the top of a loop"),
         ("for x in [1] do\n  requires x > 0\n  print(x)\nend", "goes at the top of a function"),
         ("fn f(0) = 1\nfn f(n)\n  requires n > 0\n  n\nend", "several definitions"),
-        ("async fn f(n)\n  requires n > 0\n  n\nend", "async"),
         ("fn f(result)\n  ensures result > 0\n  result\nend", "a parameter cannot have this name"),
         ("for x in [1] do\n  invariant x > 0\n  print(x)\nend", "also checked when the loop ends"),
         ("type T = A(x) | B(y) where y > 0", "only one constructor"),
@@ -194,4 +193,44 @@ fn promises_have_an_official_layout() {
     let written = "fn f(a b)\n  requires (a + b) % 2 == 0\n  ensures result > [1 -2][1]  # why\n\n  a\nend\n\ntype Age = Age(v: Int) where v >= 0 and v < 200\n\nfor _ in [] do\n  invariant 1 < 2\n  print(1)\nend\n";
     assert_eq!(rythme::format::format(code).unwrap(), written);
     assert_eq!(rythme::format::format(written).unwrap(), written);
+}
+
+const TASKS: &str = "base = 10
+async fn half(n: Int d = base // 5) -> Int
+  requires n % d == 0
+  requires d > 0
+  ensures result * d == n
+  n // d
+end
+async fn sum([a b])
+  requires a < b
+  ensures result > 0
+  a + b
+end
+";
+
+/// What a task needs is checked by the call, before it starts; what it
+/// ensures, when it ends: the `await` says it.
+#[test]
+fn an_async_function_makes_promises() {
+    let code = |rest: &str| format!("{TASKS}{rest}");
+    ok(&code("print(await half(4) await half(9 3) await_all([2 4] |> map(fn(k) = half(k))) await sum([1 2]))"), "2 3 [1 2] 3");
+    for (call, shown) in [
+        ("t = half(3)\nprint(1)", "called here, with n = 3, d = 2"),
+        ("t = sum([3 1])\nprint(1)", "called here, with a = 3, b = 1"),
+        ("ts = [2 3] |> map(half)\nprint(1)", "called here, with n = 3, d = 2"),
+    ] {
+        let r = fails(&code(call), "E029");
+        assert_eq!(r.stdout, "", "the task has not started: {call}");
+        assert!(r.stderr.contains(shown) && !r.stderr.contains("awaited"), "{}", r.stderr);
+    }
+    let r = fails(&code("t = sum([-3 -1])\nprint(1)\nprint(await t)"), "E029");
+    assert_eq!(r.stdout, "1\n");
+    assert!(r.stderr.contains("in the task awaited here") && r.stderr.contains("false here, with result = -4"), "{}", r.stderr);
+    // A task that runs in place (it gets a function) says the same.
+    let given = "async fn apply(f n)\n  requires n > 0\n  ensures result > 0\n  f(n)\nend\n";
+    ok(&format!("{given}print(await apply(fn(x) = (x + 1) 2))"), "3");
+    assert!(fails(&format!("{given}t = apply(abs 0)"), "E029").stderr.contains("requires `n > 0`"));
+    let r = fails(&format!("{given}t = apply(fn(x) = (0 - x) 2)\nprint(1)\nawait t"), "E029");
+    assert!(r.stdout == "1\n" && r.stderr.contains("ensures `result > 0`"), "{}", r.stderr);
 }

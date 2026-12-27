@@ -1269,18 +1269,6 @@ impl Parser {
     fn async_fn_def(&mut self) -> Fallible<Stmt> {
         let start = self.advance().span;
         let mut def = self.fn_def(true)?;
-        if let Some(p) = crate::ast::promises(&def.clauses[0].body).next() {
-            return Err(Diagnostic::error(
-                "E001",
-                t!("an `async` function makes no promise yet", "une fonction `async` ne fait pas encore de promesse"),
-            )
-            .at(p.written().span)
-            .help(t!(
-                "put the promise in an ordinary function, and call it from this one",
-                "mettez la promesse dans une fonction ordinaire, et appelez-la depuis celle-ci"
-            ))
-            .boxed());
-        }
         def.is_async = true;
         def.span = start.to(def.span);
         Ok(Stmt::Fn(Rc::new(def)))

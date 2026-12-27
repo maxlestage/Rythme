@@ -13422,8 +13422,6 @@ Lässt weg: die anderen Fehler, die ein Programm anhalten, seine Zeit und seinen
         ("`{name}` has several definitions: a promise needs a function with only one", "`{name}` hat mehrere Definitionen: ein Versprechen braucht eine Funktion mit nur einer"),
         ("a promise", "ein Versprechen"),
         ("keep one definition, and choose the case in it with `match`", "behalte eine einzige Definition und wähle den Fall darin mit `match`"),
-        ("an `async` function makes no promise yet", "eine `async`-Funktion gibt noch kein Versprechen"),
-        ("put the promise in an ordinary function, and call it from this one", "setz das Versprechen in eine gewöhnliche Funktion und ruf sie von dieser aus auf"),
         ("`{word}` goes at the top of a loop", "`{word}` steht am Anfang einer Schleife"),
         ("`{word}` goes at the top of a function", "`{word}` steht am Anfang einer Funktion"),
         ("move this line up, before the others", "schieb diese Zeile nach oben, vor die anderen"),

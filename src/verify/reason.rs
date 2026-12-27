@@ -385,6 +385,8 @@ pub struct Reasoner<'w> {
     ranges: HashMap<u32, (Poly, Poly)>,
     /// The values of the lists written in the code.
     lists: HashMap<u32, Vec<V>>,
+    /// The tasks started: the function, and its parameters.
+    tasks: HashMap<u32, (Rc<FnDef>, Vec<(Sym, V)>)>,
     /// Where the elements of the other lists come from.
     origins: HashMap<u32, Origin>,
     /// `all(xs f)`, by the number of its answer.
@@ -423,6 +425,7 @@ impl<'w> Reasoner<'w> {
             lengths: HashMap::new(),
             ranges: HashMap::new(),
             lists: HashMap::new(),
+            tasks: HashMap::new(),
             origins: HashMap::new(),
             alls: BTreeMap::new(),
             applied: 0,
@@ -958,7 +961,7 @@ impl<'w> Reasoner<'w> {
             self.calls_itself(&args, at, &path);
         }
         let one = match &def.clauses[..] {
-            [c] if !def.is_async && def.takes(args.len()) => c.clone(),
+            [c] if def.takes(args.len()) => c.clone(),
             _ => {
                 let v = self.thing();
                 return vec![(path, Out::Value(v))];
@@ -999,29 +1002,39 @@ impl<'w> Reasoner<'w> {
                 }
                 here = self.few(next);
             }
-            for mut path in here {
-                let result = self.of_type(def.ret_type(), &format!("the result of {name}"), &mut path);
-                let mut names = vec![(Sym::new("result"), result.clone())];
-                names.extend(given.iter().cloned());
-                let mut after = vec![path];
-                for p in promised(def, PromiseKind::Ensures) {
-                    let mut next = Vec::new();
-                    for path in after {
-                        for (mut path, b) in self.condition(p.written(), names.clone(), &path) {
-                            self.assume(&mut path, &b);
-                            path.relies.insert(format!("{name} ensures {}", ast::short_text(p.at)).into());
-                            next.push(path);
-                        }
-                    }
-                    after = self.few(next);
+            for path in here {
+                if def.is_async {
+                    let id = self.fresh();
+                    self.tasks.insert(id, (def.clone(), given.clone()));
+                    out.push((path, Out::Value(V::Thing(id))));
+                } else {
+                    out.extend(self.result_of(def, &given, path).into_iter().map(|(p, v)| (p, Out::Value(v))));
                 }
-                out.extend(after.into_iter().map(|mut path| {
-                    path.names = outside.clone();
-                    (path, Out::Value(result.clone()))
-                }));
             }
         }
+        out.iter_mut().for_each(|(path, _)| path.names = outside.clone());
         out
+    }
+
+    /// What is known of the result of a call that came back.
+    fn result_of(&mut self, def: &FnDef, given: &[(Sym, V)], mut path: Path) -> Vec<(Path, V)> {
+        let name = def.name.map(|n| n.name()).unwrap_or_else(|| "fn".into());
+        let result = self.of_type(def.ret_type(), &format!("the result of {name}"), &mut path);
+        let mut names = vec![(Sym::new("result"), result.clone())];
+        names.extend(given.iter().cloned());
+        let mut after = vec![path];
+        for p in promised(def, PromiseKind::Ensures) {
+            let mut next = Vec::new();
+            for path in after {
+                for (mut path, b) in self.condition(p.written(), names.clone(), &path) {
+                    self.assume(&mut path, &b);
+                    path.relies.insert(format!("{name} ensures {}", ast::short_text(p.at)).into());
+                    next.push(path);
+                }
+            }
+            after = self.few(next);
+        }
+        after.into_iter().map(|path| (path, result.clone())).collect()
     }
 
     /// A function goes elsewhere: its calls are not seen.
@@ -1897,6 +1910,13 @@ impl<'w> Reasoner<'w> {
     /// The built-in functions whose result says something.
     fn builtin(&mut self, name: &str, vs: Vec<V>, mut path: Path) -> Paths {
         let zero = Poly::constant(0);
+        if let ("await", [V::Thing(id)]) = (name, &vs[..]) {
+            // It has kept what its function ensures. (Before the `await`,
+            // nothing says that it will.)
+            if let Some((def, given)) = self.tasks.get(id).cloned() {
+                return self.result_of(&def, &given, path).into_iter().map(|(p, v)| (p, Out::Value(v))).collect();
+            }
+        }
         if let Some(V::Thing(id)) = vs.first() {
             if self.is_list(*id) {
                 if let Some(v) = self.list_builtin(name, *id, &vs[1..], &mut path) {

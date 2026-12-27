@@ -13096,8 +13096,6 @@ Leaves out: the other errors that stop a program, its time and its memory
         ("`{name}` has several definitions: a promise needs a function with only one", "`{name}` 有多个定义：承诺需要只有一个定义的函数"),
         ("a promise", "一个承诺"),
         ("keep one definition, and choose the case in it with `match`", "只保留一个定义，在其中用 `match` 选择情况"),
-        ("an `async` function makes no promise yet", "`async` 函数目前还不能作出承诺"),
-        ("put the promise in an ordinary function, and call it from this one", "把承诺放在普通函数里，再从这个函数调用它"),
         ("`{word}` goes at the top of a loop", "`{word}` 写在循环的开头"),
         ("`{word}` goes at the top of a function", "`{word}` 写在函数的开头"),
         ("move this line up, before the others", "把这一行移到上面，放在其他行之前"),

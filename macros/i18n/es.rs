@@ -13378,8 +13378,6 @@ Deja fuera: los otros errores que detienen un programa, su tiempo y su memoria
         ("`{name}` has several definitions: a promise needs a function with only one", "`{name}` tiene varias definiciones: una promesa necesita una función con una sola"),
         ("a promise", "una promesa"),
         ("keep one definition, and choose the case in it with `match`", "deja una sola definición, y elige el caso dentro con `match`"),
-        ("an `async` function makes no promise yet", "una función `async` todavía no hace promesas"),
-        ("put the promise in an ordinary function, and call it from this one", "pon la promesa en una función corriente, y llámala desde esta"),
         ("`{word}` goes at the top of a loop", "`{word}` va al principio de un bucle"),
         ("`{word}` goes at the top of a function", "`{word}` va al principio de una función"),
         ("move this line up, before the others", "sube esta línea, antes de las demás"),

@@ -540,6 +540,17 @@ impl Interp {
         if let Some(name) = def.name {
             self.not_a_value(self.stored(name));
             let known = |s: Sym| self.globals.contains_key(&s) || defined.contains_key(&s);
+            if def.is_async && crate::ast::promises(&def.clauses[0].body).any(|p| p.kind == PromiseKind::Requires) {
+                // What the call needs is checked there, before the task starts.
+                let body = crate::tasks::body_name(self.stored(name));
+                let start = (Sym::new(crate::tasks::SPAWN_NAME), &*body.name());
+                let (call, task) = compile::async_functions(def, &self.names, self.watched, &known, start);
+                for (name, code) in [(body, task), (self.stored(name), call)] {
+                    let clo = Closure { def: def.clone(), code: Rc::new(code), captured: Vec::new(), siblings: None };
+                    self.globals.insert(name, Value::Func(Rc::new(clo)));
+                }
+                return;
+            }
             let code = compile::function_known(def, &self.names, self.watched, &known);
             let clo = Closure { def: def.clone(), code: Rc::new(code), captured: Vec::new(), siblings: None };
             if def.is_async {

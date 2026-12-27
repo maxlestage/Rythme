@@ -250,7 +250,9 @@ fn may_not_end(items: &[Item], world: &World, reasoner: &Reasoner) -> Option<Str
         _ => {}
     });
     let unknown = |s: Sym| {
-        let known = scope.has_function(s) || scope.is_builtin(s) && reason::only_computes(&s.name()) && &*s.name() != "unfold";
+        // (A task ends when its function does, and `await` with it.)
+        let ends = |f: &str| reason::only_computes(f) && f != "unfold" || matches!(f, "await" | "await_all" | "await_for" | "cancel");
+        let known = scope.has_function(s) || scope.is_builtin(s) && ends(&s.name());
         bound.contains(&s) || !known && !matches!(&*s.name(), "print" | "debug")
     };
     each_expr(items, &mut |e| {
