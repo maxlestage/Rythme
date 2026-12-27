@@ -7,8 +7,8 @@ use crate::syntax::{BinOp, Span, Ty, UnOp};
 use crate::types::{self, Facts};
 
 pub fn module(m: &hir::Module) -> Module {
-    let arity: Vec<u32> = m.fns.iter().map(|f| f.arity).collect();
-    let facts = Facts { globals: &m.globals, arity: &arity };
+    let arities: Vec<(u32, u32)> = m.fns.iter().map(|f| f.arities()).collect();
+    let facts = Facts { globals: &m.globals, arities: &arities };
     Module {
         bodies: m.fns.iter().map(|f| function(m, facts, f)).collect(),
         globals: m.globals.clone(),
@@ -775,6 +775,7 @@ impl<'a> Lower<'a> {
                 self.dead(s)
             }
             Kind::Change { from, path, op, value } => {
+                let v = self.expr(from);
                 let path = path
                     .iter()
                     .map(|step| match step {
@@ -783,7 +784,6 @@ impl<'a> Lower<'a> {
                     })
                     .collect();
                 let value = self.expr(value);
-                let v = self.expr(from);
                 self.op2(Op::Change { from: v, path, op: *op, value }, s, from.span)
             }
         }

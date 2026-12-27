@@ -362,12 +362,13 @@ impl Scope<'_> {
                 must!(matches!(from.kind, Kind::Local(_) | Kind::Global(..)), "a change of something else than a name");
                 must!(!path.is_empty(), "a change of no part");
                 must!(!matches!(op, Some((BinOp::And | BinOp::Or, _))), "a change with `and` or `or`");
+                self.expr(from)?;
                 for s in path {
                     if let Step::Index(i, ..) = s {
                         self.expr(i)?;
                     }
                 }
-                self.exprs([&**value, from])
+                self.expr(value)
             }
         }
     }
@@ -411,7 +412,7 @@ type Sources = [Vec<(Block, usize)>];
 /// What the module around a body says about it.
 pub struct Around<'a> {
     m: &'a Module,
-    arity: Vec<u32>,
+    arities: Vec<(u32, u32)>,
     /// See [`since`].
     since: Vec<usize>,
     /// The first line that makes each function (0 at the top level).
@@ -441,14 +442,14 @@ impl<'a> Around<'a> {
                 todo.extend(made(&m.bodies[f.0 as usize], line));
             }
         }
-        Around { m, arity: m.arity(), since, lines }
+        Around { m, arities: m.arities(), since, lines }
     }
 
     /// One body of the module, or what it becomes; `line`: the first line
     /// that may run it ([`TESTS`] for a test).
     pub fn body(&self, b: &Body, line: usize) -> Check {
         shape(self.m, b)?;
-        let facts = Facts { globals: &self.m.globals, arity: &self.arity };
+        let facts = Facts { globals: &self.m.globals, arities: &self.arities };
         flow(facts, b, &|g| self.since[g.0 as usize] <= line)
     }
 }

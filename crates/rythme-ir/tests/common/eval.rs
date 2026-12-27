@@ -4,12 +4,13 @@
 //! that fails in the same way, at the same place.
 //!
 //! A function of the MIR is a function of the program (`map(xs f)` calls it):
-//! its code is `fn(a b) = #mir(taken [a b])`, and `#mir` runs its body.
+//! its code is `fn(a b) = #mir(taken [a b])`, and `#mir` runs its body. A last
+//! argument that is not given is `:#default` there: its body computes it.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use rythme::ast::{BinOp, Clause, Expr, ExprKind, FnDef, ListItem, PatKind, Pattern, RecordItem, TemplatePart, UnOp};
+use rythme::ast::{self, Clause, Expr, ExprKind, FnDef, ListItem, PatKind, Pattern, RecordItem, TemplatePart, UnOp};
 use rythme::builtins::{self, Builtin};
 use rythme::compile::FnCode;
 use rythme::diagnostic::{Diagnostic, Fallible};
@@ -20,18 +21,24 @@ use rythme::value::{Closure, Value};
 use rythme_ir::hir::{self, Const, FnId, Step};
 use rythme_ir::mir::*;
 
+/// A last argument that the caller did not give (no program can write it).
+const DEFAULT: &str = "#default";
 /// The code of an error that stops a run that is too long.
 pub const LIMIT: &str = "LIMIT";
 const STEPS: u64 = 3_000_000;
 const DEPTH: u32 = 20_000;
+
+/// How many arguments it takes, a function that makes them, its code.
+type Maker = ((u32, u32), Value, Rc<FnCode>);
 
 /// The program that runs.
 pub struct World {
     pub modules: Vec<Module>,
     steps: Cell<u64>,
     depth: Cell<u32>,
-    /// By number of parameters, what makes a function, and its code.
-    makers: RefCell<Vec<(usize, Value, Rc<FnCode>)>>,
+    /// By the fewest and the most arguments it takes, what makes a function,
+    /// and its code.
+    makers: RefCell<Vec<Maker>>,
 }
 
 thread_local! {
@@ -54,7 +61,8 @@ pub fn start(it: &mut Interp, modules: Vec<Module>) -> Rc<World> {
 fn from_outside(it: &mut Interp, a: &[Value], _: Span) -> Fallible<Value> {
     let w = WORLD.with(|w| w.borrow().clone()).expect("a program runs");
     let (id, taken) = unpack(&a[0]);
-    run(it, &w, id, taken, list(&a[1]).to_vec(), Span::default())
+    let given = list(&a[1]).iter().take_while(|v| !matches!(v, Value::Symbol(s) if *s == Sym::new(DEFAULT)));
+    run(it, &w, id, taken, given.cloned().collect(), Span::default())
 }
 
 fn list(v: &Value) -> &[Value] {
@@ -75,33 +83,34 @@ fn var(name: &str, span: Span) -> Expr {
     Expr::new(ExprKind::Var(Sym::new(name)), span)
 }
 
-fn lambda(name: Option<Sym>, params: Vec<Pattern>, guard: Option<Expr>, body: Expr) -> Rc<FnDef> {
+fn lambda(name: Option<Sym>, params: Vec<Pattern>, defaults: Vec<Expr>, guard: Option<Expr>, body: Expr) -> Rc<FnDef> {
     let span = body.span;
     let arity = params.len();
-    let clause = Clause { params, guard, body, span, ret: None };
+    let clause = Clause { params, defaults, guard, body, span, ret: None };
     Rc::new(FnDef { name, clauses: vec![Rc::new(clause)], arity, doc: None, span, is_async: false })
 }
 
 /// The function `id` with the values it takes.
 pub fn closure(it: &mut Interp, w: &World, id: Id, taken: &[Value]) -> Value {
     let body = &w.modules[id.0].bodies[id.1 .0 as usize];
-    let arity = body.arity();
-    let made = w.makers.borrow().iter().find(|m| m.0 == arity).map(|m| m.1.clone());
+    let arities = body.arities();
+    let made = w.makers.borrow().iter().find(|m| m.0 == arities).map(|m| m.1.clone());
     let maker = made.clone().unwrap_or_else(|| {
         let s = Span::default();
-        let names: Vec<String> = (0..arity).map(|i| format!("a{i}")).collect();
+        let names: Vec<String> = (0..arities.1).map(|i| format!("a{i}")).collect();
         let bind = |n: &str| Pattern::new(PatKind::Bind(Sym::new(n)), s);
         let args = names.iter().map(|n| ListItem::One(var(n, s))).collect();
         let call = ExprKind::Call(Box::new(var("#mir", s)), vec![var("taken", s), Expr::new(ExprKind::List(args), s)]);
-        let inner = lambda(None, names.iter().map(|n| bind(n)).collect(), None, Expr::new(call, s));
-        let outer = lambda(None, vec![bind("taken")], None, Expr::new(ExprKind::Lambda(inner), s));
+        let absent = (arities.0..arities.1).map(|_| Expr::new(ExprKind::Symbol(Sym::new(DEFAULT)), s)).collect();
+        let inner = lambda(None, names.iter().map(|n| bind(n)).collect(), absent, None, Expr::new(call, s));
+        let outer = lambda(None, vec![bind("taken")], vec![], None, Expr::new(ExprKind::Lambda(inner), s));
         it.eval_top(&Expr::new(ExprKind::Lambda(outer), s)).expect("a function")
     });
     let mut pack = vec![Value::Int(id.0 as i64), Value::Int(id.1 .0 as i64)];
     pack.extend_from_slice(taken);
     let Ok(Value::Func(f)) = it.call(maker.clone(), vec![Value::list(pack)], Span::default()) else { panic!("no function made") };
     if made.is_none() {
-        w.makers.borrow_mut().push((arity, maker, f.code.clone()));
+        w.makers.borrow_mut().push((arities, maker, f.code.clone()));
     }
     let def = body.def.clone().expect("a function");
     Value::Func(Rc::new(Closure { def, code: f.code.clone(), captured: f.captured.clone(), siblings: None }))
@@ -174,10 +183,16 @@ fn step(w: &World) -> Fallible<()> {
     Ok(())
 }
 
+/// Can this function be called with `n` arguments?
+fn takes(w: &World, id: Id, n: usize) -> bool {
+    let (min, max) = w.modules[id.0].bodies[id.1 .0 as usize].arities();
+    (min as usize..=max as usize).contains(&n)
+}
+
 fn call(it: &mut Interp, w: &World, f: Value, args: Vec<Value>, span: Span) -> Fallible<Value> {
     step(w)?;
     match known(w, &f) {
-        Some((id, taken)) if w.modules[id.0].bodies[id.1 .0 as usize].arity() == args.len() => run(it, w, id, taken, args, span),
+        Some((id, taken)) if takes(w, id, args.len()) => run(it, w, id, taken, args, span),
         _ => it.call(f, args, span).map_err(|mut d| {
             // (`from_outside` does not know where the call is.)
             if d.span == Some(Span::default()) {
@@ -229,11 +244,10 @@ fn body(it: &mut Interp, w: &World, m: usize, b: &Body, taken: &[Value], args: V
                     let v = callee(it, w, m, f, taken, args, &get, *span)?;
                     return Ok(Exit::Value(Value::Bool(truth(&v, *span)?)));
                 }
-                let full = |id: &FnId| w.modules[m].bodies[id.0 as usize].arity() == args.len();
                 let next = match f {
-                    Callee::Fn(id) if full(id) => Some(((m, *id), vec![])),
-                    Callee::Sibling(id) if full(id) => Some(((m, *id), taken.to_vec())),
-                    Callee::Val(v) => known(w, &get(v)).filter(|(id, _)| w.modules[id.0].bodies[id.1 .0 as usize].arity() == args.len()),
+                    Callee::Fn(id) => Some(((m, *id), vec![])),
+                    Callee::Sibling(id) => Some(((m, *id), taken.to_vec())),
+                    Callee::Val(v) => known(w, &get(v)).filter(|(id, _)| takes(w, *id, args.len())),
                     _ => None,
                 };
                 // (An error for the arguments is shown at the first call: a
@@ -443,7 +457,7 @@ fn op(it: &mut Interp, w: &World, m: usize, taken: &[Value], vals: &[Option<Valu
                 return Err(error(it, &[&x], |v| {
                     let any = || Pattern::new(PatKind::Wildcard, extra);
                     let unit = Expr::new(ExprKind::Unit, extra);
-                    let body = lambda(None, (0..*names).map(|_| any()).collect(), None, unit);
+                    let body = lambda(None, (0..*names).map(|_| any()).collect(), vec![], None, unit);
                     let body = Expr::new(ExprKind::Lambda(body), extra);
                     Expr::new(ExprKind::For(Box::new(v(0, span)), Box::new(body)), span)
                 }));
@@ -454,40 +468,20 @@ fn op(it: &mut Interp, w: &World, m: usize, taken: &[Value], vals: &[Option<Valu
             Value::Unit
         }
         Op::Change { from, path, op, value } => {
-            let path: Vec<Step<Value>> = path
-                .iter()
-                .map(|s| match s {
-                    Step::Field(k, at) => Step::Field(*k, *at),
-                    Step::Index(i, at, whole) => Step::Index(get(i), *at, *whole),
-                })
-                .collect();
-            change(it, &get(from), &path, *op, &get(value))?
+            // The same change of a name, in the virtual machine.
+            let mut values = vec![get(from), get(value)];
+            values.extend(path.iter().filter_map(|s| if let Step::Index(i, ..) = s { Some(get(i)) } else { None }));
+            vm(it, &values.iter().collect::<Vec<_>>(), |v| {
+                let mut next = 2..;
+                let path = path.iter().map(|s| match s {
+                    Step::Field(k, at) => ast::Step::Field(k.name(), *at),
+                    Step::Index(_, at, whole) => ast::Step::Index(v(next.next().expect("an index"), *at), *whole),
+                });
+                let change = ast::Change { from: v(0, extra), path: path.collect(), op: *op, value: v(1, span) };
+                Expr::new(ExprKind::Change(Box::new(change)), span)
+            })?
         }
     })
-}
-
-/// `v` with another value at the end of `path`. Its errors are not those of
-/// Rythme 4.1: the virtual machine of today has none to compare with.
-fn change(it: &mut Interp, v: &Value, path: &[Step<Value>], op: Option<(BinOp, Span)>, new: &Value) -> Fallible<Value> {
-    let Some((step, path)) = path.split_first() else {
-        return op.map_or(Ok(new.clone()), |(op, span)| binop(op, v, new, span));
-    };
-    match (v, step) {
-        (Value::Record(r), Step::Field(k, _)) => {
-            let old = r.get(&k.name()).cloned().unwrap_or(Value::Unit);
-            let new = change(it, &old, path, op, new)?;
-            Ok(with(it, Some(v), vec![(*k, new)]))
-        }
-        (Value::List(l), Step::Index(Value::Int(i), at, _)) => {
-            let mut l = l.as_slice().to_vec();
-            let Some(old) = usize::try_from(*i).ok().and_then(|i| l.get_mut(i)) else {
-                return Err(Diagnostic::error("E007", "no such element").at(*at).boxed());
-            };
-            *old = change(it, old, path, op, new)?;
-            Ok(Value::list(l))
-        }
-        _ => panic!("a change that these tests do not know"),
-    }
 }
 
 fn fail(it: &mut Interp, b: &Body, why: Why, v: &Value, span: Span, call_at: Span) -> Box<Diagnostic> {
@@ -499,7 +493,7 @@ fn fail(it: &mut Interp, b: &Body, why: Why, v: &Value, span: Span, call_at: Spa
             let args = list(v).to_vec();
             let any = args.iter().map(|_| Pattern::new(PatKind::Wildcard, span)).collect();
             let never = Expr::new(ExprKind::Bool(false), span);
-            let f = lambda(b.def.as_ref().expect("a function").name, any, Some(never), Expr::new(ExprKind::Unit, span));
+            let f = lambda(b.def.as_ref().expect("a function").name, any, vec![], Some(never), Expr::new(ExprKind::Unit, span));
             let f = it.eval_top(&Expr::new(ExprKind::Lambda(f), span)).expect("a function");
             it.call(f, args, call_at).err().expect("no definition")
         }

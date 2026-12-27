@@ -30,13 +30,18 @@ fn outer(k)
   even(9)
 end
 
-print(add([1 2]))
+fn last(xs from = 0 by = from + 1)
+  xs[from] = by
+  xs
+end
+
+print(add([1 2]) last([1 2]))
 late = 1
 print(late)
 "#;
 
 /// Changes the MIR of `PROGRAM` (`add` is fn#0, `name` fn#1, `outer` fn#2,
-/// `even` fn#3, `odd` fn#4) and gives what the verifier says.
+/// `last` fn#3, `even` fn#4, `odd` fn#5) and gives what the verifier says.
 #[track_caller]
 fn mir_says(why: &str, change: impl FnOnce(&mut mir::Module)) {
     let mut m = common::mir(PROGRAM);
@@ -76,6 +81,7 @@ fn broken_jumps() {
     mir_says("blocks that nothing reaches", |m| m.bodies[0].blocks[0].end = End::Return(Val(0)));
     mir_says("the first start is not b0", |m| m.bodies[0].starts = vec![Block(1)]);
     mir_says("does not have 1 parameters less", |m| m.bodies[0].starts.push(Block(1)));
+    mir_says("does not have 1 parameters less", |m| m.bodies[3].starts.swap(1, 2));
 }
 
 #[test]
@@ -95,7 +101,7 @@ fn broken_values() {
         m.bodies[0].blocks[3].end = End::Return(sum);
     });
     // Read before it is computed, in the same block.
-    mir_says("where it may not be computed", |m| m.bodies[3].blocks[0].insts.reverse());
+    mir_says("where it may not be computed", |m| m.bodies[4].blocks[0].insts.reverse());
     mir_says("no value v", |m| m.bodies[0].blocks[0].params[0] = Val(500));
 }
 
@@ -103,15 +109,16 @@ fn broken_values() {
 fn broken_instructions() {
     mir_says("no captured value 0", |m| push(m, 0, 0, Op::Captured(0)));
     mir_says("no global 77", |m| push(m, 0, 0, Op::Global(GlobalId(77), true)));
-    mir_says("not in the group", |m| push(m, 0, 0, Op::Sibling(FnId(3))));
-    mir_says("takes 0 values instead of 1", |m| push(m, 0, 0, Op::Closure(FnId(3), vec![])));
+    mir_says("not in the group", |m| push(m, 0, 0, Op::Sibling(FnId(4))));
+    mir_says("takes 0 values instead of 1", |m| push(m, 0, 0, Op::Closure(FnId(4), vec![])));
     mir_says("`and` is a jump", |m| push(m, 0, 0, Op::Binary(BinOp::And, Val(0), Val(0))));
     mir_says("a field twice", |m| {
         let k = rythme::symbol::Sym::new("k");
         push(m, 0, 0, Op::Record(vec![(k, Val(0)), (k, Val(0))]));
     });
+    mir_says("calls fn#3 with 0 arguments", |m| push(m, 0, 0, Op::Call(Callee::Fn(FnId(3)), vec![])));
     mir_says("calls fn#0 with 2 arguments", |m| push(m, 0, 0, Op::Call(Callee::Fn(FnId(0)), vec![Val(0), Val(0)])));
-    mir_says("without the values it takes", |m| push(m, 0, 0, Op::Call(Callee::Fn(FnId(3)), vec![Val(0)])));
+    mir_says("without the values it takes", |m| push(m, 0, 0, Op::Call(Callee::Fn(FnId(4)), vec![Val(0)])));
     mir_says("no function of the language", |m| push(m, 0, 0, Op::Call(Callee::Native(9999), vec![])));
     mir_says("calls the function of the language", |m| {
         let is = |g: &hir::Global| if let hir::Is::Native(n) = g.is { Some(n) } else { None };
@@ -238,17 +245,17 @@ fn broken_hir() {
     hir_says("no local name #40", |m| m.top[0].body = new(Kind::Local(LocalId(40))));
     hir_says("no global 77", |m| m.top[0].body = new(Kind::Global(GlobalId(77), true)));
     hir_says("fn#0 is made at 2 places", |m| m.top[0].body = new(Kind::Closure(FnId(0))));
-    hir_says("fn#4 is not in the group", |m| m.top[0].body = new(Kind::Sibling(FnId(4))));
+    hir_says("fn#5 is not in the group", |m| m.top[0].body = new(Kind::Sibling(FnId(5))));
     hir_says("outside of a loop", |m| m.top[0].body = new(Kind::Break));
     hir_says("a definition with 0 parameters instead of 1", |m| m.fns[0].clauses[0].params.clear());
     hir_says("the parameter 0 is named #1", |m| {
         m.fns[0].arity = 2;
         m.fns[0].clauses[0].params = vec![Pat::Bind(LocalId(1)), Pat::Any];
     });
-    hir_says("does not take the same values", |m| m.fns[3].captures.clear());
-    hir_says("takes fn#4, not in the group", |m| {
-        m.fns[3].captures[0].0 = Taken::Sibling(FnId(4));
-        m.fns[4].captures[0].0 = Taken::Sibling(FnId(4));
+    hir_says("does not take the same values", |m| m.fns[4].captures.clear());
+    hir_says("takes fn#5, not in the group", |m| {
+        m.fns[4].captures[0].0 = Taken::Sibling(FnId(5));
+        m.fns[5].captures[0].0 = Taken::Sibling(FnId(5));
     });
     hir_says("gives #0 again", |m| {
         m.fns[0].clauses[0].body =
@@ -263,6 +270,13 @@ fn broken_hir() {
         m.fns[0].clauses[0].body = new(Kind::Global(GlobalId(late as u32), true));
     });
     hir_says("more default values than parameters", |m| m.fns[0].defaults = vec![unit(), unit()]);
+    // The first default value cannot read the second one.
+    hir_says("#2 is read before", |m| m.fns[3].defaults[0] = new(Kind::Local(LocalId(2))));
+    hir_says("outside of a loop", |m| m.fns[3].defaults[0] = new(Kind::Continue));
+    hir_says("default values with several definitions", |m| {
+        let other = m.fns[5].clauses.pop().expect("a definition");
+        m.fns[3].clauses.push(other);
+    });
     hir_says("a change of no part", |m| {
         let (from, value) = (Box::new(new(Kind::Global(GlobalId(0), true))), Box::new(unit()));
         m.top[0].body = new(Kind::Change { from, path: vec![], op: None, value });

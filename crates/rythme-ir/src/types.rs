@@ -143,8 +143,8 @@ const ROUNDS: usize = 50;
 #[derive(Clone, Copy)]
 pub struct Facts<'a> {
     pub globals: &'a [Global],
-    /// How many parameters each function has.
-    pub arity: &'a [u32],
+    /// The fewest and the most arguments that each function takes.
+    pub arities: &'a [(u32, u32)],
 }
 
 impl Facts<'_> {
@@ -156,12 +156,12 @@ impl Facts<'_> {
     }
 
     fn function(&self, id: FnId) -> Ty {
-        function(self.arity[id.0 as usize])
+        function(self.arities[id.0 as usize])
     }
 }
 
-fn function(arity: u32) -> Ty {
-    Ty::func(Some((arity as usize, arity as usize)), Ty::Any, None)
+fn function((min, max): (u32, u32)) -> Ty {
+    Ty::func(Some((min as usize, max as usize)), Ty::Any, None)
 }
 
 // ----- the HIR ------------------------------------------------------------
@@ -170,8 +170,8 @@ fn function(arity: u32) -> Ty {
 /// (The second time, none does: `verify::hir_types`.)
 pub fn module(m: &mut hir::Module) -> bool {
     let mut changed = false;
-    let arity: Vec<u32> = m.fns.iter().map(|f| f.arity).collect();
-    let facts = Facts { globals: &m.globals, arity: &arity };
+    let arities: Vec<(u32, u32)> = m.fns.iter().map(|f| f.arities()).collect();
+    let facts = Facts { globals: &m.globals, arities: &arities };
     let mut todo: Vec<FnId> = m.defs.iter().map(|d| d.1).collect();
     for code in m.top.iter_mut().chain(m.tests.iter_mut().map(|t| &mut t.1)) {
         let made = solve(facts, &mut code.locals, &mut changed, &mut |s| drop(s.expr(&mut code.body)));

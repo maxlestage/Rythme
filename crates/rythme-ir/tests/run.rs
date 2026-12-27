@@ -267,6 +267,12 @@ fn random_programs() {
     random(&format!("the seed {seed}"), setting("RYTHME_FUZZ_CASES", 4000), move |i| common::fuzz::program(seed, i));
 }
 
+/// Names whose values change kind, the parts of values, loops left early.
+#[test]
+fn random_changes() {
+    random("changes", setting("RYTHME_FUZZ_CASES", 1000), common::fuzz::changing);
+}
+
 /// Those of `common/deep.rs`, always the same ones.
 #[test]
 fn deep_random_programs() {
@@ -370,4 +376,49 @@ const SMALL: &[&str] = &[
     "fn f(x) = x(print(:first))\nf(hide(1))",
     "fn f(a) = a\nhide(f)(print(:first) 2)",
     "fn f(a) = [print(:a) a.b print(:c)]\nf(hide(1))",
+    // `break` and `continue`: the nearest loop, through `if`, `match` and `do`.
+    "fn f(xs)\n  total = 0\n  last = 0\n  for x in xs do\n    if x == 2 then\n      last = 2\n      continue\n    end\n    if x > 4 then\n      last = x\n      break\n    end\n    total += x\n  end\n  [total last]\nend\nprint(f([1 2 3 4 5 6]) f([1 3]) f([]))",
+    "fn f(n)\n  i = 0\n  sum = 0\n  while true do\n    i += 1\n    if i > n then break\n    j = 0\n    while j < 10 do\n      j += 1\n      if j % 2 == 0 then continue\n      if j > i then break\n      sum += j\n    end\n  end\n  [i sum]\nend\nprint(f(0) f(5))",
+    "seen = []\nfor x in 1..9 do\n  match x % 4\n    0 -> continue\n    3 if x > 5 -> break\n    r -> seen += [r]\n  end\n  y = do\n    if x == 2 then continue\n    x * 10\n  end\n  seen += [y]\nend\nprint(seen)",
+    "fn f(xs)\n  out = []\n  for x in xs do\n    y = x?\n    if y == 0 then break\n    out += [if y == 1 then continue else y]\n  end\n  Some(out)\nend\nprint(f([Some(2) Some(1) Some(3)]) f([Some(2) Some(0) None]) f([Some(2) None Some(0)]))",
+    "n = 0\nwhile true do\n  n += 1\n  if n < 3 then continue\n  for i in 1..n do if i == 2 then break\n  break\nend\nprint(n)",
+    "print(map([1 5] fn(n)\n  best = 0\n  for i in 1..9 do\n    if i > n then break\n    best = i * i\n  end\n  best\nend))",
+    "fn f(xs)\n  k = 0\n  for x in xs do\n    k = x\n    g = fn() = k\n    if x == 2 then return [g() k]\n    if x == 7 then break\n    k = 0 - x\n  end\n  k\nend\nprint(f([1 2]) f([1 7 2]) f([1]) f([]))",
+    "for x in [1 2] do\n  while true do\n    break\n  end\n  for [a b] in [[x 1] [x]] do\n    if a == 2 then break\n    print(a b)\n  end\nend",
+    "i = 0\nwhile i < 5 do\n  for y in do\n    i += 1\n    if i % 2 == 0 then continue\n    [i]\n  end do\n    print(y)\n  end\nend",
+    // Default values: at each call, seeing what comes before.
+    "fn f(a b = a + 1 c = [a b]) = [a b c]\nprint(f(1) f(1 5) f(1 5 9))\nprint(f(\"x\"))\nprint(f(()))",
+    "rate = 0.2\nfn tax(price t: Float = price * rate) = price + t\nprint(tax(10))\nrate = 0.5\nprint(tax(10) 10 |> tax)\nprint([1 2 3] |> map(fn(x n = 2) = x * n))",
+    "fn f([a b] {k} c = print(a b k) d = if a == 1 then return :early else c) = [a c d]\nprint(f([1 2] {k: 3}) f([4 5] {k: 6}) f([4 5] {k: 6} 7) f([4 5] {k: 6} 7 8))\nf(hide([1]) {k: 1})",
+    "fn f(a b = 1) if a > b = [a b]\nprint(f(2) f(5 4))\nf(1)",
+    "fn f(a b = 1) if a > b = [a b]\nprint(f(3 2))\nf(hide(1) 5)",
+    "fn make(k)\n  g = fn(n m = n * k) = if n == 0 then m else g(n - 1 m)\n  fn even(n s = k) = if n == 0 then s else odd(n - 1)\n  fn odd(n s = -k) = if n == 0 then s else even(n - 1)\n  k = 100\n  [g(3) g(3 1) even(4) even(5) even(5 0) map([1 2] g)]\nend\nprint(make(7))",
+    "fn f(n acc = 0) = if n == 0 then acc else f(n - 1 acc + n)\nprint(f(2000))",
+    "fn f(a b = a?) = Some(b)\nprint(f(Some(1)) f(None) f(1 2))",
+    "fn f(a b = do\n  t = 0\n  for i in 1..9 do\n    if i < a then t += i\n  end\n  t\nend) = [a b]\nprint(f(3) f(20) f(0))",
+    "fn f(a b = true and not hide(a)) = a\nprint(f(1) f(true))",
+    "fn f(a b = later) = [a b]\nprint(f(1 2))\nprint(f(1))\nlater = 3",
+    "fn f(a = 1 b = 2) = [a b]\nprint(f() f(3) 4 |> f)\nhide(f)(1 2 3)",
+    "fn f(x n = 2) = x * n\nr = {g: f}\nprint(r.g(4) 4.f [1 2].map(f))",
+    // A part of a name gets a value: first the name, then the indices from
+    // left to right, then the value; another name keeps the old value.
+    "fn f(xs)\n  old = xs\n  xs[0] = 9\n  xs[-1] += 5\n  p = {x: 1 in_p: [1 2]}\n  p.in_p[0] += 10\n  p.y = 3\n  p[\"x\"] = [xs]\n  p.x[0][1] *= 2\n  [old xs p]\nend\nprint(f([1 2 3]))\nfn g(xs)\n  xs[7] = 9\n  xs\nend\nprint(g([1]))",
+    "xs = [[1 2] [3]]\nys = xs\nxs[0][1] = xs\nprint(xs ys)\nxs[1][0] /= 2\nprint(xs)\nd = dict([[\"k\" 1]])\nd[\"k\"] += 1\nd[[1]] = {a: d}\nd[[1]].a[\"k\"] -= 5\nprint(d)",
+    "fn say(x)\n  print(x)\n  x\nend\ng = [[0 0] [0 0]]\ng[say(0)][say(1)] = say(7)\nprint(g)\ng[say(5)][say(1)] = say(7)",
+    "fn f(xs)\n  i = 0\n  xs[i] = do\n    i = 1\n    xs = [:lost]\n    :new\n  end\n  xs[do\n    xs = [5]\n    0\n  end] = i\n  [xs i]\nend\nprint(f([1 2]))",
+    "xs = [1 2]\nif true then\n  xs[do\n    xs = [3]\n    1\n  end] = 9\nend\nprint(xs)",
+    "xs = [1 2]\nfor i in 0..1 do xs[i] += 10\nprint(xs)",
+    "fn f(p)\n  p.n += 1\n  p\nend\nprint(f({n: 1}))\nf({m: 1})",
+    "fn f(p)\n  p.n = 1\n  p\nend\nprint(f({m: 1}))\nf([1])",
+    "type P = P(x)\nfn f(p)\n  p.x = 1\n  p\nend\nf(P(2))",
+    "fn f(p i)\n  p[i] = 1\n  p\nend\nprint(f([1] 0) f({a: 2} \"b\") f(dict([]) 1.5))\nf(\"text\" 0)",
+    "fn f(p i)\n  p[i] = 1\n  p\nend\nf([1] hide(1.0))",
+    "fn f(p i)\n  p[i] = 1\n  p\nend\nf({} hide(3))",
+    "fn f(p i)\n  p[i] = 1\n  p\nend\nf([] 0)",
+    "fn f(p i)\n  p[i] += hide(1) - hide(:a)\n  p\nend\nf([1] 0)",
+    "fn f(p i v)\n  p.a[i].b += v\n  p\nend\nprint(f({a: [{b: 1}]} 0 2))\nf({a: [{b: 1}]} 0 hide(:no))",
+    "fn f(p i v)\n  p.a[i].b += v\n  p\nend\nf({a: [{b: 1}]} 2 1)",
+    "xs = [1 2]\nfor i in 0..5 do\n  xs[i] = 0\nend",
+    "xs = [[1] 2]\nxs[1][0] = 5",
+    "for e in [{hp: 1} {hp: 2}] do\n  e.hp -= 1\n  if e.hp > 0 then continue\n  print(e)\nend",
 ];

@@ -123,6 +123,8 @@ fn odd(k) = -k
 struct Function {
     name: String,
     params: Vec<Is>,
+    /// The first parameter with a default value.
+    given: usize,
     gives: Is,
 }
 
@@ -288,7 +290,10 @@ impl Writer {
         let f = of[self.r.under(of.len())];
         let (name, params) = (self.functions[f].name.clone(), self.functions[f].params.clone());
         let less = if self.inside.is_some() { "fuel - 1".to_string() } else { self.r.under(5).to_string() };
-        let args: Vec<String> = params.iter().map(|p| self.expr(*p, depth.min(1))).collect();
+        // The last ones may have a default value.
+        let (given, all) = (self.functions[f].given, params.len());
+        let count = if self.r.once_in(3) { all } else { given + self.r.under(all - given + 1) };
+        let args: Vec<String> = params[..count].iter().map(|p| self.expr(*p, depth.min(1))).collect();
         Some(format!("{name}({})", [vec![less], args].concat().join(", ")))
     }
 
@@ -313,6 +318,23 @@ impl Writer {
             self.statement(level);
         }
         self.names.truncate(known);
+    }
+
+    /// The body of a loop.
+    fn turns(&mut self, level: usize) {
+        self.body(level, 1);
+        if self.r.once_in(2) {
+            let (c, word) = (self.expr(Is::Bool, 2), self.r.pick(&["break", "continue"]));
+            let v = self.expr(Is::Any, 1);
+            let s = match self.r.under(4) {
+                // In the middle of an operation, in a `match`.
+                0 => vec![format!("print(1, if {c} then {word} else {v})")],
+                1 => vec![format!("match {v}"), format!("  {} -> {word}", self.r.pick(&PATTERNS)), "  _ -> ()".into(), "end".into()],
+                _ => vec![format!("if {c} then {word}")],
+            };
+            s.into_iter().for_each(|s| self.line(level, s));
+        }
+        self.body(level, 1);
     }
 
     fn statement(&mut self, level: usize) {
@@ -379,7 +401,7 @@ impl Writer {
                     self.line(level, format!("for {i} in {from}..{to} do"));
                 }
                 self.names.push((i, Is::Int));
-                self.body(level + 1, 2);
+                self.turns(level + 1);
                 self.names.pop();
                 self.line(level, "end".into());
             }
@@ -390,7 +412,7 @@ impl Writer {
                 self.line(level, format!("{w} = 0"));
                 self.line(level, format!("while {w} < {turns}{more} do"));
                 self.line(level + 1, format!("{w} += 1"));
-                self.body(level + 1, 2);
+                self.turns(level + 1);
                 self.line(level, "end".into());
             }
             _ => match self.inside {
@@ -411,11 +433,24 @@ impl Writer {
     }
 
     fn function(&mut self, f: usize) {
-        let Function { name, params, gives } = &self.functions[f];
-        let (name, params, gives) = (name.clone(), params.clone(), *gives);
+        let Function { name, params, given, gives } = &self.functions[f];
+        let (name, params, given, gives) = (name.clone(), params.clone(), *given, *gives);
         self.inside = Some(gives);
         let names: Vec<String> = (0..params.len()).map(|i| format!("a{i}")).collect();
         self.names = names.iter().cloned().zip(params.iter().copied()).collect();
+        if given < params.len() {
+            // Default values, that see the parameters before: one definition.
+            let mut own = vec!["fuel".to_string()];
+            for (i, n) in names.iter().enumerate() {
+                self.names = names[..i].iter().cloned().zip(params.iter().copied()).collect();
+                own.push(if i < given { n.clone() } else { format!("{n} = {}", self.expr(params[i], 2)) });
+            }
+            self.names = names.iter().cloned().zip(params.iter().copied()).collect();
+            self.line(0, format!("fn {name}({})", own.join(", ")));
+            let base = self.expr(gives, 0);
+            self.line(1, format!("if fuel <= 0 then return {base}"));
+            return self.code(gives);
+        }
         let base = self.expr(gives, 0);
         self.line(0, format!("fn {name}({}) if fuel <= 0 = {base}", [vec!["fuel".into()], names.clone()].concat().join(", ")));
         for _ in 0..self.r.under(3) {
@@ -433,6 +468,11 @@ impl Writer {
         }
         self.names = names.iter().cloned().zip(params.iter().copied()).collect();
         self.line(0, format!("fn {name}({})", [vec!["fuel".into()], names].concat().join(", ")));
+        self.code(gives);
+    }
+
+    /// The lines of a function, and its value.
+    fn code(&mut self, gives: Is) {
         let count = self.r.under(5);
         let known = self.names.len();
         for _ in 0..count {
@@ -484,8 +524,8 @@ impl Writer {
         for f in 0..w.r.under(4) {
             let count = if w.r.once_in(5) { 5 + w.r.under(8) } else { w.r.under(4) };
             let params = (0..count).map(|_| w.kind()).collect();
-            let gives = w.kind();
-            w.functions.push(Function { name: format!("f{f}"), params, gives });
+            let (gives, given) = (w.kind(), if w.r.once_in(3) { w.r.under(count + 1) } else { count });
+            w.functions.push(Function { name: format!("f{f}"), params, given, gives });
         }
         for f in 0..w.functions.len() {
             w.function(f);
