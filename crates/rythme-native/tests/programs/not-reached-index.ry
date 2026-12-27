@@ -1,0 +1,10 @@
+# `a` is never a list where it is read as one: that line must still be made.
+fn f(xs a)
+  if false then a = xs
+  if len(xs) > 2 then
+    xs[2] = (if a > 2 then a[0] else 0) + 1
+    xs[1] = a
+  end
+  xs
+end
+print(f([1 2 3] 2) f([] 9))

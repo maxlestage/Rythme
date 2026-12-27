@@ -953,8 +953,9 @@ impl Code<'_, '_, '_> {
         let (x, i) = (self.get(x), self.get(i));
         let (slow, after) = (self.cold(), self.b.create_block());
         let (k, b) = (self.b.append_block_param(after, I64), self.b.append_block_param(after, I64));
-        let at = self.position(&x, &i, slow);
+        // (Before the two ways: both read them.)
         let (kind, bits) = self.any(&x);
+        let at = self.position(&x, &i, slow);
         let found = self.part(kind, bits, at);
         self.share(&found);
         let (fk, fb) = self.any(&found);
