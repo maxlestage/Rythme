@@ -14,7 +14,7 @@
 //! - `tests/compat/record.sh path/to/rythme` writes `recorded/` again.
 //!
 //! `programs/since-4.1/` has what 4.1 added: its reference is the published
-//! 4.1.0, written by `RYTHME_COMPAT_ONLY=since-4.1/ tests/compat/record.sh`.
+//! 5.0.0, written by `RYTHME_COMPAT_ONLY=since-4.1/ tests/compat/record.sh`.
 //!
 //! A new way to run a program (another virtual machine, native code) is one
 //! more line in [`ENGINES`].

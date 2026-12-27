@@ -26,7 +26,7 @@ RYTHME_LSP_FUZZ_CASES=20000 cargo test --release --test lsp_fuzz
 
 ## Ce qui existe
 
-863 tests : 772 dans les 55 fichiers de `tests/`, 91 à l'intérieur de `src/`. Compté avec
+959 tests : 855 dans les fichiers de `tests/`, 104 à l'intérieur du code (`src/` et ses trois crates). Compté avec
 `grep -c '#\[test\]'` ; un seul de ces tests lance parfois des centaines de programmes.
 
 Presque tous lancent **le vrai programme `rythme`**, comme le ferait un utilisateur, et regardent ce qu'il
@@ -38,6 +38,7 @@ découper le code en plusieurs crates (des paquets Rust) sans les réécrire.
 | Le langage | `language`, `simple`, `ruby`, `dicts`, `tasks`, `dates`, `regex`, `csv`, `ml`, `interp`, `regressions` |
 | La vérification et les types | `checker`, `types`, `written_types`, `type_parameters`, `warnings` |
 | Les messages et les langues | `mistakes`, `hints`, `names`, `kinds`, `i18n`, `catalogs` |
+| Les promesses et leurs preuves | `promises`, `verify` (des programmes au hasard cherchent une preuve fausse) |
 | Les fonctions intégrées | `stdlib` : chaque exemple de la documentation est vrai |
 | Les fichiers, projets et paquets | `modules`, `projects`, `index`, `registry` |
 | Les commandes | `cli`, `testing`, `doc`, `format`, `steps`, `debug`, `machine` (`--format json` et `fix`), `build`, `exercises`, `course`, `install` |
@@ -70,7 +71,7 @@ un bytecode refusé.
 
 ### 10.2 Compatibilité
 
-**Existe.** `rythme-compat` : 708 programmes, 7 projets et le web, comparés à la 4.0.2 publiée. Les
+**Existe.** `rythme-compat` : 718 programmes, 7 projets et le web, comparés à la 4.0.2 publiée et, pour ce qu'elle a ajouté, à la 4.1.0. Les
 « programmes réels » sont ce qu'il y a de plus mince : 5, écrits pour la suite, et les 38 exemples. Des
 programmes écrits par d'autres, avec leur accord, vaudraient mieux.
 

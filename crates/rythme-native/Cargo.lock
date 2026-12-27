@@ -427,7 +427,7 @@ dependencies = [
 
 [[package]]
 name = "rythme"
-version = "4.1.0"
+version = "5.0.0"
 dependencies = [
  "rustyline",
  "rythme-base",
@@ -437,7 +437,7 @@ dependencies = [
 
 [[package]]
 name = "rythme-base"
-version = "4.1.0"
+version = "5.0.0"
 dependencies = [
  "rythme-macros",
 ]
@@ -451,7 +451,7 @@ dependencies = [
 
 [[package]]
 name = "rythme-macros"
-version = "4.1.0"
+version = "5.0.0"
 
 [[package]]
 name = "rythme-native"
@@ -475,14 +475,14 @@ dependencies = [
 
 [[package]]
 name = "rythme-syntax"
-version = "4.1.0"
+version = "5.0.0"
 dependencies = [
  "rythme-base",
 ]
 
 [[package]]
 name = "rythme-vm"
-version = "4.1.0"
+version = "5.0.0"
 dependencies = [
  "rythme-base",
  "rythme-syntax",

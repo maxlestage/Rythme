@@ -12,6 +12,8 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-27
+
 A function can say what it needs and what it gives, and Rythme can prove some of it. Rythme 5.0 adds to 4.1 and removes nothing: a program that runs with 4.1 gives the same result.
 
 ### Added
@@ -1868,7 +1870,8 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v4.1.0...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v5.0.0
 [4.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v4.1.0
 [4.0.2]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.2
 [4.0.1]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.1

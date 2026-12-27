@@ -11991,12 +11991,12 @@ Werkzeuge
 To install the latest version, type:
   {how}
 The versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-Within 4.x, a program that runs keeps running, with the same output.
+Within 5.x, a program that runs keeps running, with the same output.
 "#, r#"Das ist rythme {v} ({exe}).
 Um die neueste Version zu installieren, gib ein:
   {how}
 Die Versionen und was sich geändert hat: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-In den Versionen 4.x läuft ein Programm, das läuft, weiter, mit derselben Ausgabe.
+In den Versionen 5.x läuft ein Programm, das läuft, weiter, mit derselben Ausgabe.
 "#),
         ("unknown shell `{s}`.", "unbekannte Shell `{s}`."),
         ("which shell?", "welche Shell?"),

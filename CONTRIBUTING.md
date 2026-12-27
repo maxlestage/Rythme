@@ -302,5 +302,5 @@ Rythme is published nowhere else: no Homebrew, winget or crates.io
 
 A patch version (1.0.1) fixes bugs; a minor version (1.1.0) adds things.
 Both keep the [stability promise](README.md#stability-promise): nothing is
-removed in 4.x; what is deprecated keeps working with a warning during at
-least a whole minor version, and may only go in 5.0.
+removed in 5.x; what is deprecated keeps working with a warning during at
+least a whole minor version, and may only go in 6.0.

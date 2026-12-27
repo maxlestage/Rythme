@@ -11792,12 +11792,12 @@ Ferramentas
 To install the latest version, type:
   {how}
 The versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-Within 4.x, a program that runs keeps running, with the same output.
+Within 5.x, a program that runs keeps running, with the same output.
 "#, r#"Este é o rythme {v} ({exe}).
 Para instalar a versão mais recente, digite:
   {how}
 As versões e o que mudou: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-Nas versões 4.x, um programa que funciona continua funcionando, com a mesma saída.
+Nas versões 5.x, um programa que funciona continua funcionando, com a mesma saída.
 "#),
         ("unknown shell `{s}`.", "shell desconhecido `{s}`."),
         ("which shell?", "qual shell?"),

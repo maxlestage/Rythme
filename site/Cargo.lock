@@ -1387,7 +1387,7 @@ dependencies = [
 
 [[package]]
 name = "rythme"
-version = "4.1.0"
+version = "5.0.0"
 dependencies = [
  "rustyline",
  "rythme-base",
@@ -1397,25 +1397,25 @@ dependencies = [
 
 [[package]]
 name = "rythme-base"
-version = "4.1.0"
+version = "5.0.0"
 dependencies = [
  "rythme-macros",
 ]
 
 [[package]]
 name = "rythme-macros"
-version = "4.1.0"
+version = "5.0.0"
 
 [[package]]
 name = "rythme-playground"
-version = "4.1.0"
+version = "5.0.0"
 dependencies = [
  "rythme",
 ]
 
 [[package]]
 name = "rythme-site"
-version = "4.1.0"
+version = "5.0.0"
 dependencies = [
  "brotli",
  "flate2",
@@ -1444,14 +1444,14 @@ dependencies = [
 
 [[package]]
 name = "rythme-syntax"
-version = "4.1.0"
+version = "5.0.0"
 dependencies = [
  "rythme-base",
 ]
 
 [[package]]
 name = "rythme-vm"
-version = "4.1.0"
+version = "5.0.0"
 dependencies = [
  "minifb",
  "rythme-base",

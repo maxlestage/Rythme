@@ -10,7 +10,7 @@ says the same at length. To *write Rythme programs* instead, read
 A small language with help everywhere: simpler than
 Python, one way to write each thing, safe like Rust (no null, no exceptions, functions that never change what they are given), with
 Rust-style diagnostics that have a stable code (`E001`...`E029`,
-`W001`...`W014`) explained by `rythme explain CODE`. Version 4.x has a
+`W001`...`W014`) explained by `rythme explain CODE`. Version 5.x has a
 [stability promise](README.md#stability-promise): add, never break. It is for
 scripts, files, data and tools, and works with programs in other languages
 (`run`, `ask`), not only for the web.
@@ -80,7 +80,7 @@ After a change to the interpreter: `bench/run.sh` before and after.
   `help::CODES` and its translations.
 - **The checker has zero false positives.** When it is not sure, it says
   nothing: a correct program is never rejected.
-- **Stability (4.x).** No change of behavior or of existing output; only new
+- **Stability (5.x).** No change of behavior or of existing output; only new
   commands, options, functions, fields of the JSON output (version 1) and
   messages. No new keyword or syntax unless nothing simpler works.
 - **No new dependencies** unless clearly justified (the interpreter depends

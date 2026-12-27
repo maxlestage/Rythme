@@ -190,7 +190,7 @@ pub struct Texts {
     pub install_lead: &'static str,
     pub install_steps: [Item; 3],
     pub commands_title: &'static str,
-    pub commands: [(&'static str, &'static str); 16],
+    pub commands: [(&'static str, &'static str); 17],
     pub commands_lang: &'static str,
     pub copy: &'static str,
     pub copied: &'static str,
@@ -303,7 +303,7 @@ pub struct Texts {
     /// The link of a step of the tour that opens the playground on the steps of a
     /// calculation.
     pub learn_steps: &'static str,
-    pub tour: [Step; 10],
+    pub tour: [Step; 11],
     pub learn_names: &'static str,
     pub learn_next_title: &'static str,
     pub learn_next: [Item; 3],

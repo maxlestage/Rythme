@@ -3,7 +3,7 @@
 *[English version →](reference.md)*
 
 Ce manuel décrit le langage Rythme et ses outils, tels que les réalise
-l'interpréteur `rythme`, version 4.1.0. Il se veut complet et précis :
+l'interpréteur `rythme`, version 5.0.0. Il se veut complet et précis :
 quelqu'un qui voudrait écrire une seconde implémentation de Rythme doit y
 trouver toutes les règles. Il se veut aussi lisible par des étudiants :
 chaque règle est accompagnée d'un petit programme et de ce qu'il affiche
@@ -34,11 +34,13 @@ Rythme 4.1 a ajouté `break` et `continue`
 des paramètres ([4.5](#45-fonctions)), la nouvelle valeur donnée à une partie
 (`xs[0] = 9`, [4.2](#42-donner-une-nouvelle-valeur-à-un-nom)), et des
 fonctions qui travaillent avec les fichiers et avec des programmes en d'autres
-langages ([6](#6-bibliothèque-standard)).
+langages ([6](#6-bibliothèque-standard)). Rythme 5.0 a ajouté les promesses,
+vérifiées pendant que le programme tourne ([4.12](#412-promesses--requires-ensures-invariant-where)),
+et `rythme verify`, qui en prouve une partie ([7.13](#713-ce-qui-est-prouvé--rythme-verify)).
 Ce que décrit ce manuel (la
 syntaxe, les valeurs, les règles d'évaluation, les fonctions intégrées, les
 codes d'erreur et d'avertissement, `rythme.toml` et les commandes) vaut pour
-toutes les versions 4.x, comme le dit la [promesse de
+toutes les versions 5.x, comme le dit la [promesse de
 stabilité](../README.fr.md#promesse-de-stabilité) : les versions suivantes y
 ajoutent, et ce qui doit être retiré donne d'abord un avertissement pendant
 une version mineure entière. La formulation des messages montrés dans les
@@ -5242,7 +5244,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
-| `version` | `--version`, `-V` | affiche `rythme 4.1.0` |
+| `version` | `--version`, `-V` | affiche `rythme 5.0.0` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -5393,7 +5395,7 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 
 ```text
 $ rythme version
-rythme 4.1.0
+rythme 5.0.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("bonjour")'
@@ -5462,7 +5464,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 4.1.0 — :help pour l'aide, :quit pour quitter
+Rythme 5.0.0 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"
@@ -6282,7 +6284,7 @@ $ rythme check --format json somme.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "4.1.0", "language": "fr",
+{"version": 1, "command": "check", "rythme": "5.0.0", "language": "fr",
  "ok": false, "exit_code": 1,
  "files": [{"file": "somme.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -6803,7 +6805,7 @@ print(moitie(x))
 `rythme verify moitie.ry` :
 
 ```text
-rythme verify moitie.ry        rythme 4.1.0 · sha256:b78a32058903
+rythme verify moitie.ry        rythme 5.0.0 · sha256:b78a32058903
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED

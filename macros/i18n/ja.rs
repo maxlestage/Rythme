@@ -11433,13 +11433,13 @@ Tools
 To install the latest version, type:
   {how}
 The versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-Within 4.x, a program that runs keeps running, with the same output.
+Within 5.x, a program that runs keeps running, with the same output.
 "#,
             r#"これは rythme {v}（{exe}）です。
 最新版をインストールするには、次のように入力します：
   {how}
 バージョンと変更点：https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-4.x の間は、動くプログラムは同じ出力で動き続けます。
+5.x の間は、動くプログラムは同じ出力で動き続けます。
 "#,
         ),
         ("unknown shell `{s}`.", "不明なシェル `{s}`。"),

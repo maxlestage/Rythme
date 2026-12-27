@@ -1,7 +1,7 @@
 # De 4.x à 5.0 : le découpage, étape par étape
 
 **Les étapes 1, 2, 3 et 6 sont faites** : `rythme-base`, `rythme-syntax` et `rythme-vm` existent, et `rythme` les utilise. Deux autres crates existent déjà,
-`rythme-ir` et `rythme-native`, parce qu'elles ne sont faites que de code neuf (étapes 4 et 7). La règle de chaque étape :
+`rythme-ir` et `rythme-native`, parce qu'elles ne sont faites que de code neuf (étapes 4 et 7) ; les étapes 4, 5 et 7 se finiront dans des versions 5.x. La règle de chaque étape :
 
 1. **toute la suite de tests passe**, avant et après ;
 2. le programme `rythme` se comporte comme la 4.0.2 publiée (`tests/compat.rs`) ;
@@ -12,7 +12,7 @@ refuse les cycles entre crates : tout le travail est de couper les cycles, pas d
 
 ## Les crates
 
-Sept suffisent pour commencer, dont six existent, sans compter la façade.
+Sept suffisent pour commencer, et elles existent toutes, façade comprise.
 
 | Crate | Contient | État |
 |---|---|---|
@@ -220,8 +220,9 @@ compilation**. C'est pourquoi `help` part avec la VM, au lieu d'être branchée.
 Voir [NATIVE.md](NATIVE.md). Une crate en option, qui peut disparaître sans rien changer au reste.
 
 **Déjà fait** : `crates/rythme-native`, pour une petite partie du langage. Elle a son propre workspace et son propre
-`Cargo.lock`, et la racine l'exclut : Cranelift n'entre jamais dans la construction de `rythme`. En attendant l'étape 6,
-son runtime est tout `rythme` sans ses commandes. *À faire* : le reste du langage, puis l'option dans `rythme`.
+`Cargo.lock`, et la racine l'exclut : Cranelift n'entre jamais dans la construction de `rythme`. Son runtime
+est encore tout `rythme` sans ses commandes ; depuis l'étape 6, il peut n'être que `rythme-vm`. *À faire* : cela, le reste
+du langage, les promesses (refusées aujourd'hui, jamais oubliées), puis l'option dans `rythme`.
 
 ## Vérifier, à chaque étape
 
@@ -251,8 +252,6 @@ rythme = { path = "/chemin/vers/la/branche" }
 ```
 
 puis `cargo check --workspace --all-targets`, et ses tests.
-
-`carte.py` suit `src/` à la racine. À l'étape 1, il faudra lui donner aussi `crates/*/src`.
 
 ## Les chemins publics à garder
 

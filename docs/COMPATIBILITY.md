@@ -1,7 +1,7 @@
 # La compatibilité : `rythme-compat`
 
-Un programme qui marche avec Rythme 4.0 doit marcher de la même façon avec toutes les versions 4.x, et
-le plus possible avec la 5. Ce document dit ce qui est comparé, ce qui a le droit de changer, et quoi
+Un programme qui marche avec Rythme 4.0 marche de la même façon avec toutes les versions 4.x, et avec la
+5.0. Ce document dit ce qui est comparé, ce qui a le droit de changer, et quoi
 faire quand quelque chose change.
 
 État : **existe**. La suite est dans `tests/compat.rs` et `tests/compat/`. Elle répond aux points 10.2 et
@@ -62,7 +62,7 @@ différences. Tous deux sont permis : il suffit de les accepter en disant pourqu
 
 ## Ce que contient la suite
 
-708 programmes, 7 projets et le web, soit 2 553 résultats enregistrés.
+718 programmes, 7 projets et le web, soit 2 586 résultats enregistrés.
 
 | Dossier de `tests/compat/programs/` | Programmes | Ce qu'ils couvrent |
 |---|---|---|
@@ -71,6 +71,7 @@ différences. Tous deux sont permis : il suffit de les accepter en disant pourqu
 | `errors/` | 108 | chaque code d'erreur et d'avertissement, souvent sous plusieurs formes |
 | `exercises/`, `exercices/` | 72 | les solutions des 36 exercices, avec leurs tests, en anglais et en français |
 | `language/` | 41 | chaque construction du manuel : nombres, textes, motifs, boucles, types, tâches... |
+| `since-4.1/` | 10 | ce qu'a apporté la 4.1, comparé à la 4.1.0, et les mots des promesses employés comme noms |
 | `examples/` | 38 | tous les exemples de Rythme 4.0.2 |
 | `library/` | 14 | les cas limites des fonctions : listes vides, accents, mauvais nombre ou mauvaise sorte de valeurs |
 | `real/` | 5 | des programmes complets : calculatrice, comptes bancaires, jeu de la vie, ventes, outils de texte |

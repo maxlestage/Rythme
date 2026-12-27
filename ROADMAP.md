@@ -1,13 +1,17 @@
 # Feuille de route
 
-*In English: the way to Rythme 5.0, phase by phase, with what really exists today. The roadmap to 1.0,
+*In English: Rythme 5.0 and what comes after it, phase by phase, with what really exists today. The roadmap to 1.0,
 finished, is [below](#roadmap-to-rythme-10), in English, with the [ideas after 1.0](#after-10).*
 
 Rythme 5.0 est une **évolution** de Rythme 4.x, jamais une réécriture. La cible est écrite dans deux cahiers des
 charges du propriétaire : le [premier](docs/RYTHME_5_SPEC.md) (tout l'écosystème) et le
 [second](docs/RYTHME_5_SPEC_2.md) (vitesse et preuves), aussi [remis au propre](rythme-5-0-cahier-des-charges.md)
 par lui. **Il n'y a qu'un plan, celui-ci** : les 12 phases du second,
-où les 8 du premier ont trouvé leur place. Cette page dit où l'on en est **vraiment**, mesuré sur Rythme 4.0.2.
+où les 8 du premier ont trouvé leur place. Cette page dit où l'on en est **vraiment**.
+
+**La 5.0 n'est pas la fin de ce plan : elle en est la première partie.** Elle apporte les promesses vérifiées, `rythme verify`
+et un code découpé en crates. Le code machine, le mobile, le Studio et le reste viendront dans des versions 5.x,
+quand ils marcheront vraiment. [Ce que tient la 5.0](#ce-que-tient-la-50), point par point.
 
 - **existe** : dans le programme publié, avec des tests ;
 - **partiel** : une partie est là, ou un autre moyen rend le service ;
@@ -39,17 +43,17 @@ Les mots courts qui reviennent :
 | Phase | Du premier texte | État |
 |---|---|---|
 | [0. Audit et gel](#phase-0--audit-et-gel-des-fondations) | 0 | finie, sauf une description du langage écrite comme une norme |
-| [1. Workspace](#phase-1--workspace-rust) | 1 | commencé : trois crates sorties de `rythme`, `rythme-base`, `rythme-syntax` et `rythme-vm` ; deux neuves, à côté |
-| [2. Types](#phase-2--types-effets-et-hir) | 1, 3 | partiel ; la HIR est en cours |
+| [1. Workspace](#phase-1--workspace-rust) | 1 | **fait** : `rythme-base`, `rythme-syntax` et `rythme-vm` sont sorties de `rythme` ; deux crates neuves, à côté |
+| [2. Types](#phase-2--types-effets-et-hir) | 1, 3 | partiel ; types avec condition en 5.0 ; la HIR est en cours |
 | [3. Forme intermédiaire](#phase-3--la-forme-intermédiaire-mir) | 1 | en cours |
 | [4. Premier natif](#phase-4--premier-natif) | 2 | en cours ; un petit Rythme devient un programme pour Linux x86-64 |
 | [5. Optimisations](#phase-5--optimisations) | 2 | à faire, sauf quatre passes simples, en cours |
 | [6. Mémoire](#phase-6--mémoire) | 3 | l'essentiel existe déjà par construction |
-| [7. Vérification](#phase-7--vérification) | — | à faire |
+| [7. Vérification](#phase-7--vérification) | — | **l'essentiel existe en 5.0** : promesses, `rythme verify` ; ni solveur, ni Lean |
 | [8. Bibliothèque, tâches, paquets](#phase-8--bibliothèque-tâches-et-paquets) | 3, 4 | partiel |
 | [9. Plateformes](#phase-9--plateformes) | 5 | partiel : bureau et navigateur ; rien sur mobile |
 | [10. Qualité et vitesse](#phase-10--qualité-et-vitesse) | 7 | partiel |
-| [11. Stabilisation](#phase-11--stabilisation) | 7 | à faire |
+| [11. Stabilisation](#phase-11--stabilisation) | 7 | partiel : [ce que tient la 5.0](#ce-que-tient-la-50) |
 | [À part : Studio et IA](#à-part--studio-et-ia) | 6 | partiel : les services existent, pas l'application |
 
 **Durée.** Le premier texte dit 54 à 87 semaines, le second 12 à 18 mois pour une personne : à peu près la même
@@ -90,7 +94,7 @@ suivent une règle qu'il a déjà posée.
 | accolades, `->` sans `end`, `Result<T, E>`, virgules | la syntaxe de Rythme : `end`, `Result(T E)`, des espaces | décidé. Une accolade écrit un enregistrement ; celle d'un bloc est une erreur (E001, E028) |
 | « pas de débordement entier silencieux », `add.checked`, `i64` | **sans objet** : `Int` ne déborde pas | les entiers de 64 bits sont une optimisation que personne ne voit : au-delà, le calcul continue en grand entier. Seul arrêt : 100 000 chiffres (E023) |
 | mots `requires`, `ensures`, `invariant`, `where`, `needs` | des mots **contextuels** | un programme 4.x peut avoir ces noms ; la promesse de stabilité interdit un nouveau mot-clé. [Essayé](docs/language/CONTRACTS.md#ces-formes-sont-elles-libres-) |
-| `type UserId = Int where value > 0` | `type Age = Age(value: Int) where value >= 0` ; **à confirmer** | `type X = Int` marche déjà et veut dire autre chose |
+| `type UserId = Int where value > 0` | `type Age = Age(value: Int) where value >= 0`, en 5.0 | `type X = Int` marche déjà et veut dire autre chose |
 | `Vector<f32>`, `std.simd` | pas de type nouveau ; `dot`, `matmul` et `sum` d'abord | le programmeur ne change rien, et y gagne partout où ils servent |
 | typage statique strict | un type est **certain ou inconnu** | un débutant n'écrit jamais un type s'il n'en a pas envie |
 | refuser de construire si une propriété n'est pas satisfaite | seulement si elle est **sûrement fausse** ; sinon, vérifier à l'exécution et le dire dans le rapport | le vérificateur ne refuse jamais un programme correct |
@@ -102,10 +106,10 @@ suivent une règle qu'il a déjà posée.
 | Le second texte dit | La réponse | Pourquoi |
 |---|---|---|
 | `build --target aarch64-macos` | `build --for macos-arm64`, et `--target` répond « écrivez `--for` » | `--for` existe, la 4.x promet de la garder |
-| `build --release`, Debug, Dev, LTO, Verified | un seul réglage visible : `--backend native` ; **à confirmer** | la VM reste la réponse normale : elle ne demande aucun outil sur la machine. Une construction est toujours optimisée |
-| `verify --formal`, `--report json` | `verify`, et `--format json` | cette option existe déjà pour `check`, `run` et `test` |
+| `build --release`, Debug, Dev, LTO, Verified | un seul réglage visible, quand le natif sera prêt : `--backend native` ; **à confirmer** | la VM reste la réponse normale : elle ne demande aucun outil sur la machine. Une construction est toujours optimisée |
+| `verify --formal`, `--report json` | `rythme verify`, et `--format json`, en 5.0 | cette option existait déjà pour `check`, `run` et `test` |
 | `profile`, `bench` | à ajouter, chacune quand elle fait vraiment quelque chose | |
-| `PASSED` dans le rapport | non : `PROVED`, `CHECKED`, `TESTED` ou `NOT PROVED` | `PASSED` ne dit pas si c'est une preuve ou un test. [Les mots exacts](docs/VERIFICATION.md#les-mots-du-rapport) |
+| `PASSED` dans le rapport | non : `PROVED`, `CHECKED` ou `BROKEN` | `PASSED` ne dit pas si c'est une preuve ou un test. [Les mots exacts](docs/VERIFICATION.md#les-mots-du-rapport) |
 
 ### La mémoire
 
@@ -143,7 +147,7 @@ idées de preuve. Jamais une dépendance, jamais une partie du produit.
 | Async/Await est une nouvelle capacité | existe depuis la 1.1 ([détail](docs/runtime/ASYNC.md)) |
 | Les génériques sont à ajouter | types à paramètres et variables de type existent ([détail](docs/language/TYPES.md)) |
 | `rythme.toml` avec `[project]`, `[language]`, `[build]` | le format est plat (`name = "..."` en haut) ; 4.0 **refuse** toute clé ou section inconnue (E025) dès qu'elle lit ce fichier, ce que `rythme run fichier.ry` ne fait pas toujours |
-| Les exemples de `trait`, `where`, `async fn`, `permissions` | refusés par la syntaxe d'aujourd'hui ; une forme à la façon de Rythme est proposée dans chaque document |
+| Les exemples de `trait`, `where`, `async fn`, `permissions` | refusés par la syntaxe de la 4.0 ; une forme à la façon de Rythme est proposée dans chaque document |
 
 ## Ce qu'a apporté la 4.1
 
@@ -156,6 +160,15 @@ Elle prépare la 5.0 sans rien casser :
 
 Elle ne contient ni types nouveaux, ni permissions, ni architecture. Chaque construction qu'elle ajoute
 passe aussi par la nouvelle représentation du programme.
+
+## Ce qu'apporte la 5.0
+
+Elle ajoute, et n'enlève rien :
+
+- **langage** : `requires`, `ensures`, `invariant` et `where`, vérifiés pendant que le programme tourne, avec l'erreur E029.
+  Aucun mot n'est réservé ;
+- **outil** : `rythme verify`, qui dit ce qui est **prouvé** et ce qui est seulement vérifié ;
+- **architecture** : trois crates sorties de `rythme`, sans changer un seul chemin public.
 
 ## Phase 0 — Audit et gel des fondations
 
@@ -176,11 +189,11 @@ Livrable : Rythme construit avec la nouvelle architecture, sans rien changer pou
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Création des crates | en cours | `rythme-base` (langues, noms, sources, messages, sortie) `rythme-syntax` et `rythme-vm` sont sorties de `rythme`, qui les utilise ; `rythme-ir` et `rythme-native` existent, sans utilisateur | `cargo test` dans la crate |
+| Création des crates | existe | `rythme-base` (langues, noms, sources, messages, sortie), `rythme-syntax` et `rythme-vm` sont sorties de `rythme`, qui les utilise ; `rythme-ir` et `rythme-native` existent, sans utilisateur | `cargo test` dans la crate |
 | Séparation du frontend | existe | mots, phrases, AST, mise en forme et corrections : `crates/rythme-syntax`, qui n'utilise que `rythme-base`. Le vérificateur reste avec la VM ([pourquoi](docs/architecture/MIGRATION.md#les-crates)) | la carte : aucun lien de cette crate vers le haut |
-| Extraction de la VM | à faire | juste avant de lier un programme natif | toute la suite, avant et après |
+| Extraction de la VM | existe | `crates/rythme-vm`, qui ne connaît ni les commandes ni le débogueur | toute la suite, avant et après ; les instructions comptées |
 | Interfaces internes stables | partiel | les chemins à garder sont écrits | Facile, le site et le playground se construisent sans changer |
-| Erreurs communes | existe | `crates/rythme-base/src/diagnostic.rs`, 28 erreurs et 13 avertissements | `tests/i18n.rs`, `rythme explain` |
+| Erreurs communes | existe | `crates/rythme-base/src/diagnostic.rs`, 29 erreurs et 14 avertissements | `tests/i18n.rs`, `rythme explain` |
 | CI complète | partiel | mise en forme, clippy, tests sur 3 systèmes | voir la [phase 10](#phase-10--qualité-et-vitesse) |
 
 ## Phase 2 — Types, effets et HIR
@@ -193,7 +206,7 @@ Détails : [TYPES.md](docs/language/TYPES.md).
 | HIR (forme haute : un arbre, noms numérotés, types) | en cours | dans `crates/rythme-ir` ; le programme publié n'a qu'une forme partielle, `compile::Node` | tous les programmes du dépôt deviennent une HIR que la relecture accepte |
 | Génériques | partiel | variables de type, types à paramètres ; ni traits, ni contraintes écrites | `tests/written_types.rs`, `tests/type_parameters.rs` |
 | Inférence | partiel | ce qui est certain, et ce qu'une fonction demande à ses paramètres | `tests/types.rs` : les types trouvés sont ceux des valeurs |
-| Types avec condition | à faire | forme proposée : [CONTRACTS.md](docs/language/CONTRACTS.md#un-type-avec-une-condition) | chaque forme est une erreur en 4.0.2 |
+| Types avec condition | existe | `type Age = Age(value: Int) where value >= 0` : [CONTRACTS.md](docs/language/CONTRACTS.md#un-type-avec-une-condition) ; un type à un seul constructeur | `tests/promises.rs` |
 | Exhaustivité | partiel | un cas oublié est l'avertissement W002, pas une erreur : la 4.x a promis de lancer ces programmes | `tests/warnings.rs` |
 | Traits, types associés | à faire | forme proposée | |
 | Effets typés | partiel | connus pour les fonctions du langage (`Outside`), pas pour celles du programme | |
@@ -259,10 +272,10 @@ Livrable : des promesses écrites, et un rapport qui ne ment pas. Détails :
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Préconditions (`requires`), à l'exécution | à faire | premier pas ; la condition d'une définition en fait déjà une partie | aucun programme de 4.0.2 ne change |
-| Types avec condition, invariants, postconditions | à faire | dans cet ordre | |
-| `rythme verify` et son rapport | à faire | vocabulaire et format écrits | un test par mot : aucune promesse seulement testée n'est dite `PROVED` |
-| Petit calcul en Rust, puis solveur en option | à faire | | des promesses fausses exprès : aucune n'est prouvée |
+| Préconditions (`requires`), à l'exécution | existe | toujours vérifiées, sans option pour les couper | `tests/promises.rs` ; `tests/compat.rs` : aucun programme de 4.x ne change |
+| Types avec condition, invariants, postconditions | existe | `where`, `invariant`, `ensures` | les mêmes |
+| `rythme verify` et son rapport | existe | `PROVED`, `CHECKED`, `BROKEN`, et ce sur quoi chaque preuve s'appuie ; JSON | `tests/verify.rs` : des programmes au hasard, lancés pour chercher une preuve fausse |
+| Petit calcul en Rust, puis solveur en option | partiel | le calcul existe, pour les entiers et la longueur des listes ; pas de solveur | six fausses règles glissées exprès : les tests les voient toutes |
 | Exploration d'un modèle | à faire | après l'annulation des tâches | |
 | Preuves ciblées en Lean | à faire | un petit cœur de la MIR ; outil d'atelier | la preuve est relue par Lean ; le lien avec le code Rust n'est que testé |
 
@@ -316,9 +329,9 @@ Livrable : un rapport public. Détails : [TESTING.md](docs/TESTING.md), [BENCHMA
 
 ## Phase 11 — Stabilisation
 
-Livrable : Rythme 5.0. Tout est à faire : syntaxe, sens et bibliothèque figés, documentation et migration finies,
-construction reproductible (`rythme build` donne déjà deux fois le même fichier ; `rythme` lui-même : jamais vérifié),
-puis publication. Les conditions sont [plus bas](#critères-de-sortie-de-la-50).
+La 5.0 fige ce qu'elle apporte : la [promesse de stabilité](README.fr.md#promesse-de-stabilité) vaut maintenant pour toutes
+les versions 5.x. Restent à faire : la description du langage écrite comme une norme, et une construction de `rythme`
+lui-même que l'on puisse refaire à l'identique (`rythme build` donne déjà deux fois le même fichier).
 
 ## À part — Studio et IA
 
@@ -334,32 +347,32 @@ Du premier texte ; le second n'en parle pas. **Après le compilateur et la compa
 | Génération des tests | à faire | `check_all` produit des valeurs, pas des tests |
 | Playground, documentation interactive | partiel | étapes, tests, partage, hors ligne, téléphone ; `rythme learn`, 36 exercices |
 
-## Critères de sortie de la 5.0
+## Ce que tient la 5.0
 
-La section 16 du premier texte et la 14 du second, réunies. Une case ne se coche que si la vérification est
-**automatique ou écrite**, et refaite sur la version qui sera publiée. Aucune ne l'est aujourd'hui.
+La section 16 du premier texte et la 14 du second, réunies. **Tenu** : la vérification est automatique, et refaite sur la
+version publiée. Tout le reste passe dans des versions 5.x, avec ce qui manque.
 
-| Fait | Domaine | Critère | Comment le vérifier | Aujourd'hui |
-|---|---|---|---|---|
-| [ ] | Langage | Spécification publiée | un document normatif, chaque règle avec son test | manuel complet, pas une norme |
-| [ ] | Compatibilité | Projets 4.x préservés | la suite de référence 4.x passe entièrement avec la 5.0 | la suite existe ; la 4.1 y passe, avec 11 différences voulues |
-| [ ] | VM | Sémantique de référence | même suite, avec les instructions tirées de la MIR | VM stable, sans MIR |
-| [ ] | Natif | Compilation AOT sur toutes les cibles annoncées | même suite, mêmes sorties et mêmes codes que la VM | une partie du langage, pour Linux x86-64, à part de `rythme` |
-| [ ] | Optimisations | Aucun changement de sens, gains mesurés | chaque passe seule face à la VM ; mesures 4.x, VM 5 et natif 5 sur la même machine | 4.x seulement |
-| [ ] | Types | Vérification cohérente | aucun faux positif sur les programmes de référence ; mêmes types pour les deux sorties | tenu en 4.x, à garder |
-| [ ] | Mémoire | Propriétés de sécurité établies | Miri sur la VM dans la CI ; compteurs du natif vérifiés | Miri lancé à la main |
-| [ ] | Preuves | Statuts bien distingués | un test par mot du rapport | vocabulaire écrit |
-| [ ] | Hasard | Aucun plantage inexpliqué | longue recherche sur la version publiée, graine et durée écrites | jamais fait ainsi |
-| [ ] | Async | Concurrence structurée | annulation, délai, aucune tâche oubliée, testés | tâches sans annulation |
-| [ ] | Paquets | Registre sûr, constructions reproductibles | registre ouvert, signatures vérifiées ; deux constructions identiques | serveur prêt, pas ouvert, sans signature |
-| [ ] | Sécurité | Audit et sandbox | rapport externe ; test du refus pour chaque fonction | audit fait ; bac à sable fermé en 4.1, avec un test par fonction |
-| [ ] | WASM | Playground et runtime | suite de référence dans le navigateur et sous WASI | playground seulement |
-| [ ] | Bureau | Linux, Windows, macOS | suite complète sur chaque cible publiée | 3 cibles testées sur 5 publiées |
-| [ ] | Mobile | SDK iOS et Android | une application d'exemple sur un vrai appareil de chaque | rien |
-| [ ] | IDE | Studio opérationnel | parcours complet : créer, lancer, déboguer, tester | les services, pas l'application |
-| [ ] | IA | MCP et assistant facultatif | tout Rythme marche sans IA ; rien n'est publié sans confirmation | MCP existe |
-| [ ] | Documentation | Référence complète | chaque fonction, commande et code, dans les huit langues prévues | manuel en 2 langues, aide et messages en 8 |
-| [ ] | Tests | Matrice CI validée | toutes les cibles de la section 10.6 du premier texte au vert | 3 lignes sur 9 |
+| Domaine | Critère | En 5.0 | Il manque |
+|---|---|---|---|
+| Compatibilité | Projets 4.x préservés | **tenu** : 718 programmes, 7 projets et le web, face à la 4.0.2 et à la 4.1.0 | |
+| VM | Sémantique de référence | **tenu** : une seule façon d'exécuter, et `rythme build` donne les mêmes résultats | les instructions tirées de la MIR |
+| Types | Vérification cohérente | **tenu** : aucun faux positif sur les programmes de référence | traits |
+| Preuves | Statuts bien distingués | **tenu** : un test par mot, et des programmes au hasard contre les fausses preuves | solveur, listes et textes |
+| Bureau | Linux, Windows, macOS | partiel : 3 cibles testées sur 5 publiées | des tests sur Linux ARM64 et macOS Intel |
+| Mémoire | Propriétés de sécurité établies | partiel : Miri passe sur la VM, lancé à la main | Miri dans la CI |
+| Documentation | Référence complète | partiel : manuel en 2 langues, aide et messages en 8 | le manuel en 8 langues |
+| Langage | Spécification publiée | partiel : manuel complet, chaque exemple lancé par les tests | un document normatif |
+| Sécurité | Audit et sandbox | partiel : audit interne, un test par fonction refusée | un audit externe |
+| Hasard | Aucun plantage inexpliqué | partiel : à chaque passage des tests, avec des graines fixes | de longues recherches régulières |
+| WASM | Playground et runtime | partiel : playground et site | la suite dans le navigateur, WASI |
+| Tests | Matrice CI validée | partiel : 3 lignes sur 9 | les autres systèmes |
+| IA | MCP et assistant facultatif | partiel : `rythme mcp` ; tout marche sans IA | l'assistant |
+| Natif | Compilation AOT sur toutes les cibles annoncées | **pas en 5.0** : aucune n'est annoncée. Un essai existe dans `crates/rythme-native` | [ce qu'il refuse](docs/architecture/NATIVE.md#ce-qui-est-refusé) |
+| Optimisations | Gains mesurés | **pas en 5.0** : la même vitesse que la 4.1 | la MIR branchée |
+| Async | Concurrence structurée | **pas en 5.0** | annulation, délai |
+| Paquets | Registre sûr | **pas en 5.0** : le serveur est prêt, pas ouvert | registre ouvert, signatures |
+| Mobile | SDK iOS et Android | **pas en 5.0** | tout |
+| IDE | Studio opérationnel | **pas en 5.0** : les services existent | l'application |
 
 ## Les commandes
 
@@ -377,16 +390,13 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 
 ## Les prochains pas
 
-1. **Fait** : corriger ce que l'audit de sécurité a trouvé, et publier la 4.1.
-2. **Fait** : les tests de référence passent aussi sous Windows et macOS ; 329 fonctions, partout ; `rythme.toml`
-   accepte `rythme = "4.1"`.
-3. Tester Linux ARM64 et macOS Intel avant de les publier.
-4. `crates/rythme-ir` sait dire toute la 4.1. En tirer les instructions de la
-   VM (phase 3).
-5. **Fait** : extraire les diagnostics et les sources (`rythme-base`), le lexer et le parser (`rythme-syntax`) (phase 1).
-6. Agrandir le natif de Linux x86-64 (phase 4) : les listes d'abord. Il lui faut aussi `args` et `int` pour lancer les
-   programmes du [laboratoire](docs/BENCHMARKS.md).
-7. `requires`, vérifié à l'exécution (phase 7).
+1. Agrandir le natif de Linux x86-64 (phase 4) : les fiches (*records*), puis `dict` et `set`, puis les promesses. `rythme build
+   --backend native` attend que presque tous les programmes de référence passent.
+2. Tester Linux ARM64 et macOS Intel, et Miri, à chaque changement.
+3. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
+4. `rythme verify` : le contenu des listes, et la fin des fonctions récursives sur les listes.
+5. Annuler une tâche, lui donner un délai (phase 8).
+6. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
 
 ---
 

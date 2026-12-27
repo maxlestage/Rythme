@@ -11685,12 +11685,12 @@ Tools
 To install the latest version, type:
   {how}
 The versions and what changed: https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-Within 4.x, a program that runs keeps running, with the same output.
+Within 5.x, a program that runs keeps running, with the same output.
 "#, r#"这是 rythme {v}（{exe}）。
 要安装最新版本，请输入：
   {how}
 各个版本及其变化：https://github.com/maxlestage/Rythme/blob/master/CHANGELOG.md
-在 4.x 版本中，能运行的程序会一直能运行，并且输出相同。
+在 5.x 版本中，能运行的程序会一直能运行，并且输出相同。
 "#),
         ("unknown shell `{s}`.", "未知的 shell `{s}`。"),
         ("which shell?", "哪个 shell？"),
