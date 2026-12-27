@@ -43,6 +43,7 @@ pub fn note_types(items: &[Item], stored: impl Fn(Sym) -> Sym) {
 
 mod more;
 mod notes;
+mod programs;
 mod window;
 
 /// Topic names, in the order of the guided tour, with their aliases in the other languages.
@@ -347,6 +348,36 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "archivo",
             "datei",
             "arquivo",
+        ],
+    ),
+    (
+        "other_languages",
+        &[
+            "other-languages",
+            "languages",
+            "langages",
+            "autres_langages",
+            "programs",
+            "program",
+            "programmes",
+            "programme",
+            "programas",
+            "programa",
+            "programme starten",
+            "programmi",
+            "programma",
+            "程序",
+            "プログラム",
+            "command",
+            "commands",
+            "commande",
+            "commandes",
+            "subprocess",
+            "shell",
+            "bash",
+            "rust",
+            "go",
+            "golang",
         ],
     ),
     (
@@ -670,7 +701,7 @@ const WORDS: &[(&str, &[&str])] = &[
     ("end", &["fin", "fim", "ende", "fine"]),
     ("async", &["task", "tasks", "tache", "tâche", "taches", "tâches", "parallel", "parallele", "parallèle", "concurrency"]),
     ("async", &["promise", "promises", "thread", "threads"]),
-    ("input", &["question", "questions", "demander", "ask", "prompt", "saisie", "saisir"]),
+    ("input", &["question", "questions", "demander", "prompt", "saisie", "saisir"]),
     ("round", &["arrondir", "arrondi", "rounding", "decimals", "decimales", "décimales"]),
     ("sort", &["sorting", "tri", "trier"]),
     ("format", &["align", "alignment", "aligner", "alignement"]),
@@ -871,7 +902,13 @@ Toutes les commandes, tous les sujets et les outils : rythme help --all
 pub fn topic(name: &str) -> Option<String> {
     let builtin = builtins::lookup(name.trim());
     if let (Some(b), None) = (builtin, canonical_topic(name)) {
-        return Some(builtin_doc(b));
+        let text = builtin_doc(b);
+        // `run` is both a function and a command.
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(usage) = crate::cli::usage(b.name) {
+            return Some(format!("{text}\n\n{}\n{usage}", t!("The command:", "La commande :")));
+        }
+        return Some(text);
     }
     if let Some(text) = explain(name) {
         return Some(text);
@@ -1012,8 +1049,8 @@ const KEYWORD_DOCS: &[(&str, &str, &str, &str, &str)] = &[
     ),
     (
         "for",
-        "Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`.",
-        "Parcourt une liste, un élément à la fois : `for x in liste do ... end` exécute le corps pour chaque élément, et donne `()`. Le corps peut donner de nouvelles valeurs aux noms du code autour de la boucle (`total += x`). Quand le corps suit `do` sur la même ligne, la boucle est complète sans `end` : `for x in liste do print(x)`. Le nom peut être un motif (`for [i x] in enumerate(xs)`) ; un dictionnaire donne deux noms, sa clé et sa valeur ; un ensemble marche aussi. Le tour suivant donne toujours au nom l'élément suivant, même si le corps l'a changé : pour en sauter, utilisez un `while`.",
+        "Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`. A change of this name does not change the list: for that, write `for [i x] in enumerate(xs) do xs[i].hp -= 1`.",
+        "Parcourt une liste, un élément à la fois : `for x in liste do ... end` exécute le corps pour chaque élément, et donne `()`. Le corps peut donner de nouvelles valeurs aux noms du code autour de la boucle (`total += x`). Quand le corps suit `do` sur la même ligne, la boucle est complète sans `end` : `for x in liste do print(x)`. Le nom peut être un motif (`for [i x] in enumerate(xs)`) ; un dictionnaire donne deux noms, sa clé et sa valeur ; un ensemble marche aussi. Le tour suivant donne toujours au nom l'élément suivant, même si le corps l'a changé : pour en sauter, utilisez un `while`. Changer ce nom ne change pas la liste : pour cela, écrivez `for [i x] in enumerate(xs) do xs[i].hp -= 1`.",
         "for name in [\"Ada\" \"Alan\"] do\n  print(\"Hello, {name}!\")\nend\ntotal = 0\nfor i in 1..3 do total += i * i\nprint(total)",
         "lists",
     ),
@@ -1022,6 +1059,20 @@ const KEYWORD_DOCS: &[(&str, &str, &str, &str, &str)] = &[
         "Repeats its body while a condition is true: `while condition do ... end`. The body gives a new value to a name the condition reads, or the loop never ends. When the body follows `do` on the same line, the loop is complete without `end`. It gives `()`.",
         "Répète son corps tant qu'une condition est vraie : `while condition do ... end`. Le corps donne une nouvelle valeur à un nom que la condition lit, sinon la boucle ne finit jamais. Quand le corps suit `do` sur la même ligne, la boucle est complète sans `end`. Elle donne `()`.",
         "n = 27\nsteps = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  steps += 1\nend\nprint(steps)",
+        "functional",
+    ),
+    (
+        "break",
+        "Leaves the nearest loop at once: the program goes on after its `end`. Written alone, on its line or after `then`: `if x > 3 then break`. It gives no value. Outside of a loop, `break` is a name like any other.",
+        "Quitte tout de suite la boucle la plus proche : le programme continue après son `end`. S'écrit seul, sur sa ligne ou après `then` : `if x > 3 then break`. Il ne donne aucune valeur. En dehors d'une boucle, `break` est un nom comme un autre.",
+        "for x in [3 8 -1 5] do\n  if x < 0 then break\n  print(x)\nend\nprint(\"done\")",
+        "functional",
+    ),
+    (
+        "continue",
+        "Goes on at once with the next turn of the nearest loop: the rest of the body does not run this time. Written alone, on its line or after `then`: `if x < 0 then continue`. It gives no value. Outside of a loop, `continue` is a name like any other.",
+        "Passe tout de suite au tour suivant de la boucle la plus proche : la suite du corps ne s'exécute pas cette fois. S'écrit seul, sur sa ligne ou après `then` : `if x < 0 then continue`. Il ne donne aucune valeur. En dehors d'une boucle, `continue` est un nom comme un autre.",
+        "for x in [3 8 -1 5] do\n  if x < 0 then continue\n  print(x)\nend",
         "functional",
     ),
     (
@@ -1276,7 +1327,7 @@ const PYTHON_EN: &str = r#"COMING FROM PYTHON
 Much stays the same: for, while, lists, input, len, sum. Four differences:
 
   - a block ends with `end`, not with its indentation;
-  - values never change: xs = push(xs 4), not xs.append(4);
+  - no function changes a value: xs = push(xs 4), not xs.append(4);
   - 1..5 includes 5, unlike range(1, 5);
   - no exceptions: what may fail gives Ok(value) or Err(message).
 
@@ -1291,6 +1342,7 @@ Much stays the same: for, while, lists, input, len, sum. Four differences:
 
 The language
   def f(x): return x * 2         fn f(x) = x * 2
+  def f(x, n=2): return x * n    fn f(x n = 2) = x * n
   lambda x: x * 2                fn(x) = x * 2
   a if c else b                  if c then a else b
   elif                           else if
@@ -1303,7 +1355,7 @@ The language
   x is None                      x == None (a value that is there is Some(x))
   True, False                    true, false
   try/except, raise              match on Ok(x) and Err(e), and ? to pass it on
-  break, continue                a condition of the loop, or return
+  break, continue                the same, in a for or a while
   class                          records {name: "Ada"} and types
   import math, csv, json         nothing: their functions are built in
   import shop                    use shop, then shop.f(x)
@@ -1318,15 +1370,18 @@ Values and functions
   s.upper(), s.strip()           upper(s), trim(s)
   s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
   xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
-  xs[0] = 9                      xs = set_at(xs 0 9)
+  xs[0] = 9, d[k] = v            the same (p.x = 3 and += too), and one difference:
+  ys = xs, then xs[0] = 9        ys keeps its value: only the name xs changes
+  for p in ps: p.hp -= 1         for [i p] in enumerate(ps) do ps[i].hp -= 1
   sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
   {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
-  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  del d[k]                       d = remove(d k)
   d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
   for k, v in d.items():         for k v in d do ... end
   random.randint(1, 6)           random(1 6)
   json.loads, json.dumps         parse_json (a Result), to_json
   open(p).read()                 read_file(p) (a Result)
+  subprocess.run(["ls"])         run(["ls"]) (a Result)
   datetime.now(), sys.argv       now(), args()"#;
 
 const PYTHON_FR: &str = r#"VENIR DE PYTHON
@@ -1335,7 +1390,7 @@ Beaucoup de choses restent pareilles : for, while, les listes, input, len,
 sum. Quatre différences :
 
   - un bloc finit par `end`, et non par son indentation ;
-  - les valeurs ne changent jamais : xs = push(xs 4), et non xs.append(4) ;
+  - aucune fonction ne change une valeur : xs = push(xs 4), et non xs.append(4) ;
   - 1..5 contient 5, contrairement à range(1, 5) ;
   - pas d'exceptions : ce qui peut échouer donne Ok(valeur) ou Err(message).
 
@@ -1350,6 +1405,7 @@ sum. Quatre différences :
 
 Le langage
   def f(x): return x * 2         fn f(x) = x * 2
+  def f(x, n=2): return x * n    fn f(x n = 2) = x * n
   lambda x: x * 2                fn(x) = x * 2
   a if c else b                  if c then a else b
   elif                           else if
@@ -1362,7 +1418,7 @@ Le langage
   x is None                      x == None (une valeur présente est Some(x))
   True, False                    true, false
   try/except, raise              match sur Ok(x) et Err(e), et ? pour transmettre
-  break, continue                une condition de la boucle, ou return
+  break, continue                pareil, dans un for ou un while
   class                          des enregistrements {nom: "Ada"} et des types
   import math, csv, json         rien : leurs fonctions sont intégrées
   import magasin                 use magasin, puis magasin.f(x)
@@ -1377,22 +1433,25 @@ Valeurs et fonctions
   s.upper(), s.strip()           upper(s), trim(s)
   s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
   xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
-  xs[0] = 9                      xs = set_at(xs 0 9)
+  xs[0] = 9, d[k] = v            pareil (p.x = 3 et += aussi), à une différence près :
+  ys = xs, puis xs[0] = 9        ys garde sa valeur : seul le nom xs change
+  for p in ps: p.hp -= 1         for [i p] in enumerate(ps) do ps[i].hp -= 1
   sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
   {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
-  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  del d[k]                       d = remove(d k)
   d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
   for k, v in d.items():         for k v in d do ... end
   random.randint(1, 6)           random(1 6)
   json.loads, json.dumps         parse_json (un Result), to_json
   open(p).read()                 read_file(p) (un Result)
+  subprocess.run(["ls"])         run(["ls"]) (un Result)
   datetime.now(), sys.argv       now(), args()"#;
 
 const JAVASCRIPT_EN: &str = r#"COMING FROM JAVASCRIPT
 
-Rythme looks like modern JavaScript without its traps: a value never
-changes (arrays and objects too: `push` gives a new one), there is no null,
-no undefined and no exceptions, and == never converts. What you write every
+Rythme looks like modern JavaScript without its traps: no function
+changes a value (`push` gives a new array), there is no null, no undefined
+and no exceptions, and == never converts. What you write every
 day has a short equivalent:
 
   names = ["Ada" "Grace" "Alan"]
@@ -1422,8 +1481,9 @@ The language
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
-  function f(x, y = 2)           no default value: a second function
+  function f(x, y = 2)           fn f(x y = 2) = ...
   {...a, [k]: v}                 put(a k v)
+  a[0] = 9, p.age += 1           the same; b, from b = a before, keeps its value
   s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (see rythme help regex)
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
@@ -1433,7 +1493,7 @@ The language
   x += 1                         x += 1
   xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs): new values
   return x                       return x, or just x on the last line
-  break, continue                a condition of the loop, or return
+  break, continue                the same, in a for or a while
 
 Methods are functions
   xs.map(f) is map(xs f), and both are written in Rythme: x.name(...)
@@ -1468,6 +1528,8 @@ Methods are functions
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
   fetch(url)                     http_get(url), http_post(url body)
+  fetch(url, {method: "PUT"})    http_request("PUT" url)
+  execFileSync("ls", ["-l"])     run(["ls" "-l"])
   console.log, console.error     print, print_error
 
 The whole standard library of JavaScript, with what is absent on purpose
@@ -1476,9 +1538,9 @@ of each function says what JavaScript writes for it."#;
 
 const JAVASCRIPT_FR: &str = r#"VENIR DE JAVASCRIPT
 
-Rythme ressemble au JavaScript moderne sans ses pièges : une valeur ne
-change jamais (tableaux et objets aussi : `push` en donne un nouveau), il
-n'y a ni null, ni undefined, ni exceptions, et == ne convertit jamais. Ce
+Rythme ressemble au JavaScript moderne sans ses pièges : aucune
+fonction ne change une valeur (`push` donne un nouveau tableau), il n'y a
+ni null, ni undefined, ni exceptions, et == ne convertit jamais. Ce
 que vous écrivez tous les jours a un équivalent court :
 
   names = ["Ada" "Grace" "Alan"]
@@ -1508,8 +1570,9 @@ Le langage
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
-  function f(x, y = 2)           pas de valeur par défaut : une deuxième fonction
+  function f(x, y = 2)           fn f(x y = 2) = ...
   {...a, [k]: v}                 put(a k v)
+  a[0] = 9, p.age += 1           pareil ; b, donné avant par b = a, garde sa valeur
   s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (voir rythme help regex)
   import { f } from "./geo.js"   use geo, puis geo.f(x)
   class, new, this               des enregistrements {name: "Ada"} et des types :
@@ -1519,7 +1582,7 @@ Le langage
   x += 1                         x += 1
   xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs) : des valeurs neuves
   return x                       return x, ou simplement x sur la dernière ligne
-  break, continue                une condition de la boucle, ou return
+  break, continue                pareil, dans un for ou un while
 
 Les méthodes sont des fonctions
   xs.map(f) est map(xs f), et les deux s'écrivent en Rythme : x.nom(...)
@@ -1554,6 +1617,8 @@ Les méthodes sont des fonctions
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(secondes)
   fetch(url)                     http_get(url), http_post(url corps)
+  fetch(url, {method: "PUT"})    http_request("PUT" url)
+  execFileSync("ls", ["-l"])     run(["ls" "-l"])
   console.log, console.error     print, print_error
 
 Toute la bibliothèque standard de JavaScript, avec ce qui manque exprès et
@@ -1594,6 +1659,9 @@ Ruby                                Rythme
   unless done then a else b           if not done then a else b
   x += 1                              x += 1
   while c do ... end                  while c do ... end
+  break, next                         break, continue
+  def f(x, n = 2) ... end             fn f(x n = 2) = ...
+  a[0] = 9, a[0] += 1                 the same; b, from b = a before, keeps its value
   xs << 4                             xs = push(xs 4)
   return x                            return x, or just x on the last line
   nil                                 None, and Some(x) for a value
@@ -1670,6 +1738,9 @@ Ruby                                Rythme
   unless fini then a else b           if not fini then a else b
   x += 1                              x += 1
   while c do ... end                  while c do ... end
+  break, next                         break, continue
+  def f(x, n = 2) ... end             fn f(x n = 2) = ...
+  a[0] = 9, a[0] += 1                 pareil ; b, donné avant par b = a, garde sa valeur
   xs << 4                             xs = push(xs 4)
   return x                            return x, ou simplement x sur la dernière ligne
   nil                                 None, et Some(x) pour une valeur
@@ -1869,6 +1940,7 @@ fn topic_texts(name: &str) -> (&'static str, &'static str) {
         "javascript" => (JAVASCRIPT_EN, JAVASCRIPT_FR),
         "rebol" => (REBOL_EN, REBOL_FR),
         "window" => (window::EN, window::FR),
+        "other_languages" => (programs::EN, programs::FR),
         _ => ("", ""),
     }
 }
@@ -2069,6 +2141,7 @@ Values
 Names
   x = 5                          a name for a value
   x = x + 1   x += 1             the name gets a new value (also -= *= /=)
+  xs[0] = 9   p.age += 1         the same for a part: another name keeps its value
   [a b] = [1 2]                  take a value apart
   {name age} = person
 
@@ -2089,6 +2162,7 @@ Functions
     message = "Hello {name}"
     print(message)               the last line gives the result
   end
+  fn price(p rate = 0.2) = ...   the last parameters may have a default value
   fn(x) = x + 1                  a function without a name
   xs |> map(fn(x) = x * 2)       given to another function
   fn(x)                          on several lines, finished by `end`
@@ -2124,6 +2198,8 @@ Repeating while a condition is true
   while n > 0 do
     n -= 1
   end
+  if n == 5 then break           leaves the loop (a for too)
+  if n == 5 then continue        goes on with its next turn
 
 Leaving a function early
   return value                   the last line gives the result anyway
@@ -2168,6 +2244,7 @@ Valeurs
 Noms
   x = 5                          un nom pour une valeur
   x = x + 1   x += 1             le nom reçoit une nouvelle valeur (aussi -= *= /=)
+  xs[0] = 9   p.age += 1         pareil pour une partie : un autre nom garde sa valeur
   [a b] = [1 2]                  décomposer une valeur
   {nom age} = personne
 
@@ -2188,6 +2265,7 @@ Fonctions
     message = "Bonjour {nom}"
     print(message)               la dernière ligne donne le résultat
   end
+  fn price(p rate = 0.2) = ...   les derniers paramètres peuvent avoir une valeur par défaut
   fn(x) = x + 1                  une fonction sans nom
   xs |> map(fn(x) = x * 2)       donnée à une autre fonction
   fn(x)                          sur plusieurs lignes, terminée par `end`
@@ -2223,6 +2301,8 @@ Répéter tant qu'une condition est vraie
   while n > 0 do
     n -= 1
   end
+  if n == 5 then break           quitte la boucle (un for aussi)
+  if n == 5 then continue        passe au tour suivant
 
 Quitter une fonction plus tôt
   return valeur                  la dernière ligne donne déjà le résultat
@@ -2265,6 +2345,12 @@ One definition per case (tried in order)
   fn fib(0) = 0
   fn fib(1) = 1
   fn fib(n) = fib(n - 1) + fib(n - 2)
+
+A default value for the last parameters
+  fn greet(name greeting = "Hello") = "{greeting} {name}"
+  greet("Ada")                   # "Hello Ada"
+  greet("Ada" "Hi")              # "Hi Ada"
+  fn box(w h = w) = w * h        # computed at each call that needs it
 
 With a condition (a guard)
   fn sign(n) if n < 0 = "negative"
@@ -2313,6 +2399,12 @@ Une définition par cas (essayées dans l'ordre)
   fn fib(0) = 0
   fn fib(1) = 1
   fn fib(n) = fib(n - 1) + fib(n - 2)
+
+Une valeur par défaut pour les derniers paramètres
+  fn greet(name greeting = "Hello") = "{greeting} {name}"
+  greet("Ada")                   # "Hello Ada"
+  greet("Ada" "Hi")              # "Hi Ada"
+  fn box(w h = w) = w * h        # calculée à chaque appel qui en a besoin
 
 Avec une condition (une garde)
   fn signe(n) if n < 0 = "négatif"
@@ -2376,6 +2468,9 @@ Safe access (never an error)
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
   remove_at(numbers -1)          # [3 1]
+  copy = numbers
+  copy[0] = 9                    # copy = set_at(copy 0 9)
+  numbers                        # [3 1 2]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -2422,6 +2517,9 @@ Accès sûr (jamais d'erreur)
   set_at(nombres 0 9)          # [9 1 2]
   insert_at(nombres 1 7)       # [3 7 1 2]
   remove_at(nombres -1)          # [3 1]
+  copie = nombres
+  copie[0] = 9                   # copie = set_at(copie 0 9)
+  nombres                        # [3 1 2]
 
 Des morceaux d'une liste
   take_while(nombres fn(x) = x > 2)      # [3]
@@ -2503,6 +2601,7 @@ A record groups named values:
 
 Records never change: build a new one from an old one
   older = {..ada born: 1816}    # same fields, `born` replaced
+  older.born = 1817              # older = {..older born: 1817}
 
 Take apart
   {name born} = ada
@@ -2533,6 +2632,7 @@ Un enregistrement regroupe des valeurs nommées :
 
 Les enregistrements ne changent jamais : on en construit un nouveau
   autre = {..ada naissance: 1816}   # mêmes champs, `naissance` remplacé
+  autre.naissance = 1817         # autre = {..autre naissance: 1817}
 
 Décomposer
   {nom naissance} = ada
@@ -2569,6 +2669,14 @@ Files and folders (relative paths start in the current folder)
   list_folder(".")               # Ok(["notes.txt" "photos"]), in order
   unwrap(create_folder("backup/2024"))     # with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
+  copy_file("a.txt" "b.txt")     # or a folder; move_file moves or renames it
+  find_files("." "*.txt")        # Ok(["a.txt" "2024/b.txt"]), at every level
+  read_bytes("cat.png")          # Ok([137 80 ...]); write_bytes writes them
+  current_folder()               # Ok("/home/ada"); temp_folder() makes a new one
+
+Other programs (rythme help other_languages)
+  run("git log -3")              # Ok(what it wrote) or Err(message)
+  ask("mean.py" [1 2 3])         # sends and receives values in JSON
 
 Paths that work on Linux, macOS and Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
@@ -2610,6 +2718,14 @@ Fichiers et dossiers (les chemins relatifs partent du dossier courant)
   list_folder(".")               # Ok(["notes.txt" "photos"]), dans l'ordre
   unwrap(create_folder("sauvegarde/2024"))     # avec les dossiers manquants autour
   delete_file("ancien.txt")      # Ok(()) ; jamais un dossier
+  copy_file("a.txt" "b.txt")     # ou un dossier ; move_file le déplace ou le renomme
+  find_files("." "*.txt")        # Ok(["a.txt" "2024/b.txt"]), à tous les niveaux
+  read_bytes("chat.png")         # Ok([137 80 ...]) ; write_bytes les écrit
+  current_folder()               # Ok("/home/ada") ; temp_folder() en crée un nouveau
+
+Les autres programmes (rythme help other_languages)
+  run("git log -3")              # Ok(ce qu'il a écrit) ou Err(message)
+  ask("mean.py" [1 2 3])         # envoie et reçoit des valeurs en JSON
 
 Des chemins qui marchent sous Linux, macOS et Windows
   join_path(["données" "notes.txt"])    # "données/notes.txt"
@@ -2651,6 +2767,7 @@ written in).
 
 Dicts never change: functions give a new one, quickly (in O(log n))
   put(ages "Bob" 20)           # added (or replaced)
+  ages["Bob"] = 20               # ages = put(ages "Bob" 20)
   remove(ages "Ada")            # without this key
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
@@ -2684,6 +2801,7 @@ lequel on les ajoute (un enregistrement garde l'ordre où il est écrit).
 Les dictionnaires ne changent jamais : les fonctions en donnent un nouveau,
 rapidement (en O(log n))
   put(ages "Bob" 20)           # ajoutée (ou remplacée)
+  ages["Bob"] = 20               # ages = put(ages "Bob" 20)
   remove(ages "Ada")            # sans cette clé
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
@@ -2954,6 +3072,7 @@ Charts as text
 
 The web and language models
   http_get(url)  http_post(url body headers)   # Ok(text) or Err(message)
+  http_request("PUT" url {body: "..."})        # any method
   Keep API keys out of the code: env("API_KEY").
 
 A mistake of shape names both shapes ("cannot multiply a 2×3 matrix by a
@@ -2997,6 +3116,7 @@ Des graphiques en texte
 
 Le web et les modèles de langage
   http_get(url)  http_post(url corps en_tetes)   # Ok(texte) ou Err(message)
+  http_request("PUT" url {body: "..."})        # n'importe quelle méthode
   Gardez les clés d'API hors du code : env("API_KEY").
 
 Une erreur de forme nomme les deux formes (« impossible de multiplier une
@@ -3511,6 +3631,20 @@ On one line, a branch of an `if` may give a value to a name too:
     if x > best then best = x
   end
 
+`break` leaves the nearest loop, and `continue` goes on with its next turn:
+
+  for x in numbers do
+    if x < 0 then continue
+    if x > 100 then break
+    print(x)
+  end
+
+A part of a value is changed through a name, and only this name changes:
+
+  scores[0] = 9                         # scores = set_at(scores 0 9)
+  game.player.score += 1
+  ages["Ada"] = 36                      # ages = put(ages "Ada" 36)
+
 Many loops are one function of the library, which says what is done rather
 than how:
 
@@ -3563,6 +3697,20 @@ Une boucle dont le corps suit `do` sur la même ligne est complète sans
   for x in nombres do
     if x > record then record = x
   end
+
+`break` quitte la boucle la plus proche, et `continue` passe au tour suivant :
+
+  for x in nombres do
+    if x < 0 then continue
+    if x > 100 then break
+    print(x)
+  end
+
+Une partie d'une valeur se change par un nom, et seul ce nom change :
+
+  notes[0] = 9                          # notes = set_at(notes 0 9)
+  jeu.joueur.score += 1
+  ages["Ada"] = 36                      # ages = put(ages "Ada" 36)
 
 Beaucoup de boucles sont une fonction de la bibliothèque, qui dit ce qui est
 fait plutôt que comment :
@@ -3771,6 +3919,7 @@ rythme.toml describes the project:
   name = "hello"
   version = "0.1.0"
   entry = "src/main.ry"
+  rythme = "4.1"          # the oldest Rythme that can run it (optional)
 
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
@@ -3897,6 +4046,7 @@ rythme.toml décrit le projet :
   name = "bonjour"
   version = "0.1.0"
   entry = "src/main.ry"
+  rythme = "4.1"          # le plus ancien Rythme qui peut le lancer (facultatif)
 
   [dependencies]
   mathlib = { git = "https://github.com/quelqu-un/mathlib", tag = "v1.0.0" }
@@ -4377,7 +4527,7 @@ says what was expected. Frequent causes:
   - a missing `)`, `]` or `}`
   - `then` or `else` missing in an `if`, or the `end` of a block
   - braces { } used for a block (Rythme uses a new line and `end`)
-  - a keyword from another language (let, def, elif, break...)
+  - a keyword from another language (let, def, elif, null...)
 
 Wrong:   if x > 0 { print(x) }
 Right:   if x > 0 then print(x) else print("not positive")"#,
@@ -4388,7 +4538,7 @@ qui était attendu. Causes fréquentes :
   - un `)`, `]` ou `}` manquant
   - `then` ou `else` manquant dans un `if`, ou le `end` d'un bloc
   - des accolades { } pour un bloc (Rythme utilise une nouvelle ligne et `end`)
-  - un mot-clé d'un autre langage (let, def, elif, break...)
+  - un mot-clé d'un autre langage (let, def, elif, null...)
 
 Faux :   if x > 0 { print(x) }
 Juste :  if x > 0 then print(x) else print("pas positif")"#,
@@ -4474,6 +4624,10 @@ Wrong:   fn add(a b) = a + b
 Right:   add(1 2)
 Also right:  1 |> add(2)
 
+A parameter with a default value can be left out:
+  fn add(a b = 10) = a + b
+  add(1)                         # 11
+
 `rythme help NAME` shows how to call a built-in function."#,
             r#"E004 — Mauvais nombre d'arguments
 
@@ -4484,6 +4638,10 @@ Faux :   fn ajouter(a b) = a + b
          ajouter(1)
 Juste :  ajouter(1 2)
 Juste aussi :  1 |> ajouter(2)
+
+Un paramètre qui a une valeur par défaut peut manquer :
+  fn add(a b = 10) = a + b
+  add(1)                         # 11
 
 `rythme help NOM` montre comment appeler une fonction intégrée."#,
         ),
@@ -4821,7 +4979,7 @@ l'a donnée (les mêmes valeurs reviennent à chaque lancement ;
 `rythme test --seed N` en essaie d'autres)."#,
         ),
         "E016" => (
-            r#"E016 — Wrong use of ? or return
+            r#"E016 — Wrong use of ?, return, break or continue
 
 `x?` takes the value out of Some(...) or Ok(...); on None or Err(...), it makes
 the current function return it immediately. So it only works inside a
@@ -4835,8 +4993,15 @@ function, on an Option or a Result.
 
 `return value` leaves a function too, so it is only written inside one.
 Outside of a function, the code runs to its last line: put what must not
-always run in an `if`."#,
-            r#"E016 — Mauvaise utilisation de ? ou de return
+always run in an `if`.
+
+`break` and `continue` are about the loop around them, `for` or `while`. A
+function is not one: the function given to `each` or `map` cannot leave them.
+  for x in xs do
+    if x < 0 then break
+    print(x)
+  end"#,
+            r#"E016 — Mauvaise utilisation de ?, return, break ou continue
 
 `x?` sort la valeur de Some(...) ou Ok(...) ; sur None ou Err(...), il fait
 immédiatement renvoyer cette valeur par la fonction en cours. Il ne marche
@@ -4850,7 +5015,15 @@ donc que dans une fonction, sur une Option ou un Result.
 
 `return valeur` quitte aussi une fonction : il ne s'écrit donc que dans une
 fonction. En dehors, le code s'exécute jusqu'à sa dernière ligne : mettez
-dans un `if` ce qui ne doit pas toujours s'exécuter."#,
+dans un `if` ce qui ne doit pas toujours s'exécuter.
+
+`break` et `continue` concernent la boucle qui les entoure, `for` ou `while`.
+Une fonction n'en est pas une : celle donnée à `each` ou à `map` ne peut pas
+les quitter.
+  for x in xs do
+    if x < 0 then break
+    print(x)
+  end"#,
         ),
         "E017" => (
             r#"E017 — File problem
@@ -5597,6 +5770,36 @@ Juste :  if age >= 18 then
 
 Si la ligne vient bien après le `if`, alignez-la avec le `if`."#,
         ),
+        "W014" => (
+            r#"W014 — A command written for a shell
+
+`run` and `ask` start a program themselves, without a shell: `|`, `>`, `&&`
+or `$HOME` are then plain text, given to the program as they are. A text that
+comes from somewhere else can so never start anything by itself.
+
+Wrong:   run("ls | wc -l")              # W014: `ls` looks for a file named `|`
+Right:   run(["sh" "-c" "ls | wc -l"])  # a shell reads the command
+Or do it in Rythme:
+         len(unwrap(list_folder(".")))
+         unwrap(write_file("list.txt" unwrap(run("ls"))))
+
+To give such a character to the program on purpose, put it between quotes, or
+write the command as a list: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
+            r#"W014 — Une commande écrite pour un shell
+
+`run` et `ask` lancent un programme eux-mêmes, sans shell : `|`, `>`, `&&` ou
+`$HOME` sont alors de simples textes, donnés tels quels au programme. Un texte
+venu d'ailleurs ne peut ainsi jamais rien lancer tout seul.
+
+Faux :   run("ls | wc -l")              # W014 : `ls` cherche un fichier nommé `|`
+Juste :  run(["sh" "-c" "ls | wc -l"])  # un shell lit la commande
+Ou faites-le en Rythme :
+         len(unwrap(list_folder(".")))
+         unwrap(write_file("liste.txt" unwrap(run("ls"))))
+
+Pour donner exprès un tel caractère au programme, mettez-le entre guillemets,
+ou écrivez la commande en liste : run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
+        ),
         _ => return None,
     })
 }
@@ -5621,5 +5824,5 @@ pub fn fixed_texts() -> Vec<&'static str> {
 pub const CODES: &[&str] = &[
     "E001", "E002", "E003", "E004", "E005", "E006", "E007", "E008", "E009", "E010", "E011", "E012", "E013", "E014", "E015", "E016", "E017",
     "E018", "E019", "E020", "E021", "E022", "E023", "E024", "E025", "E026", "E027", "E028", "W001", "W002", "W003", "W004", "W005", "W006",
-    "W007", "W008", "W009", "W010", "W011", "W012", "W013",
+    "W007", "W008", "W009", "W010", "W011", "W012", "W013", "W014",
 ];

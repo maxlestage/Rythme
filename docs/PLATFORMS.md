@@ -149,7 +149,7 @@ jamais annoncer une cible qui ne marche pas. `rythme targets list` n'apporte rie
 7. Android, puis iOS, avec la machine virtuelle.
 8. Le compilateur natif, cible par cible, chacune testée avant d'être annoncée.
 
-## Ce qu'apporte la 4.1 (en cours)
+## Ce qu'a apporté la 4.1
 
 `run` et `ask` lancent d'autres programmes sous Linux, macOS et Windows ; dans le navigateur, ils
 donnent un `Err` clair. Aucune cible nouvelle.

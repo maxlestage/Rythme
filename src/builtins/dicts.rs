@@ -46,6 +46,22 @@ pub(super) fn key<'a>(f: &str, k: &'a Value, span: Span) -> Fallible<&'a Value> 
     }
 }
 
+/// The same for `d[k] = x`, with `k` at `span`.
+pub(crate) fn dict_key(k: &Value, span: Span) -> Fallible<&Value> {
+    match bad_key(k) {
+        None => Ok(k),
+        Some(_) => {
+            Err(Diagnostic::error("E023", t!("{} cannot be a key of a dict", "{} ne peut pas être une clé de dictionnaire", k.describe()))
+                .at(span)
+                .help(t!(
+                    "keys and elements must be values that can be compared: anything but functions and `nan`",
+                    "les clés et les éléments doivent être des valeurs comparables : tout sauf les fonctions et `nan`"
+                ))
+                .boxed())
+        }
+    }
+}
+
 /// Can this value be looked for in a dictionary or a set? (A function or
 /// `nan` never is in one.)
 pub(super) fn findable(k: &Value) -> bool {

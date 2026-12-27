@@ -16,6 +16,9 @@
 (parameters
   (identifier) @local.definition.variable.parameter)
 
+(default_parameter
+  name: (identifier) @local.definition.variable.parameter)
+
 (block_parameters
   (identifier) @local.definition.variable.parameter)
 

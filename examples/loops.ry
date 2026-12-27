@@ -50,6 +50,13 @@ end
 
 print("27 reaches 1 in {steps} steps")
 
+# `break` leaves the loop, and `continue` goes on with its next turn.
+for word in ["one" "" "two" "stop" "three"] do
+  if word == "" then continue
+  if word == "stop" then break
+  print(word)
+end
+
 # `return` leaves a function as soon as the answer is known.
 fn first_sold_out(stock)
   for fruit count in stock do

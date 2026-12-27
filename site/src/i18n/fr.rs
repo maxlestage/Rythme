@@ -14,7 +14,7 @@ pub const FR: Texts = Texts {
     nav_teach: "Enseigner",
     menu: "Menu",
     lang_aria: "Langue",
-    hero_eyebrow: "Langage de programmation · v4.0.2",
+    hero_eyebrow: "Langage de programmation · v4.1.0",
     hero_title: "Un langage simple, où chaque erreur vous aide.",
     hero_lead: "Simple et sûr : des valeurs qui ne changent jamais dans votre dos, ni null, ni exceptions, et chaque erreur explique comment la corriger, en huit langues.",
     cta_try: "Essayer dans le navigateur",
@@ -30,7 +30,7 @@ pub const FR: Texts = Texts {
         ),
         item(
             "Des valeurs sûres",
-            "Une liste ou un enregistrement n'est jamais modifié sur place, et une fonction ne peut pas changer les noms définis hors d'elle. Les fonctions sont des valeurs, chaque if et chaque match est une expression. La récursion terminale n'épuise jamais la pile.",
+            "Changer une liste ou un enregistrement sous un nom ne change aucun autre nom, et une fonction ne peut pas changer les noms définis hors d'elle. Les fonctions sont des valeurs, chaque if et chaque match est une expression. La récursion terminale n'épuise jamais la pile.",
         ),
         item(
             "Sûr comme Rust",
@@ -55,8 +55,8 @@ pub const FR: Texts = Texts {
     habits_head: ["Ailleurs", "En Rythme", "Pourquoi"],
     habits: [
         habit("x++", "x += 1", "Un nom reçoit une nouvelle valeur avec = ou +=."),
-        habit("xs.push(4)", "xs = push(xs 4)", "Une liste ne change jamais sur place : son nom reçoit la nouvelle liste."),
-        habit("break", "return trouve", "Pas de break : la condition du while, ou return dans une fonction."),
+        habit("xs.push(4)", "xs = push(xs 4)", "push donne une nouvelle liste : donnez-la au nom."),
+        habit("subprocess.run", "run(\"git log\")", "Lance un autre programme, dans n'importe quel langage, et donne Ok ou Err."),
         habit("null", "Some(x) | None", "Une valeur qui peut manquer est une Option."),
         habit("try / catch", "Ok(x) | Err(e)", "Les erreurs sont des valeurs, transmises par ?."),
         habit("class Forme", "type Forme = Cercle(r) | Rect(l h)", "Des types algébriques et match."),
@@ -72,7 +72,7 @@ pub const FR: Texts = Texts {
     commands_title: "Les commandes",
     commands: [
         ("rythme", "mode interactif : tapez du code, voyez le résultat"),
-        ("rythme bonjour.ry", "lancer un programme"),
+        ("rythme bonjour.ry", "lancer un programme ; rythme run --watch bonjour.ry le relance à chaque modification"),
         ("rythme check bonjour.ry", "trouver les problèmes sans lancer le programme"),
         ("rythme test bonjour.ry", "lancer les tests écrits dans le fichier ; rythme test . ceux d'un dossier (--filter, --watch)"),
         ("rythme fmt bonjour.ry", "mettre le code en forme dans le style officiel"),
@@ -186,8 +186,8 @@ pub const FR: Texts = Texts {
         ),
         step(
             "Fonctions",
-            "Une ligne avec =, ou un bloc fermé par end. La dernière ligne est le résultat ; return sort plus tôt.",
-            "fn double(x) = x * 2\n\nfn saluer(nom)\n  message = \"Bonjour, {nom} !\"\n  message\nend\n\nprint(double(21))\nprint(saluer(\"Ada\"))\n",
+            "Une ligne avec =, ou un bloc fermé par end. La dernière ligne est le résultat ; return sort plus tôt. Un paramètre peut avoir une valeur pour les appels qui ne le donnent pas.",
+            "fn double(x) = x * 2\n\nfn saluer(nom salut = \"Bonjour\")\n  message = \"{salut}, {nom} !\"\n  message\nend\n\nprint(double(21))\nprint(saluer(\"Ada\"))\nprint(saluer(\"Tom\" \"Bienvenue\"))\n",
         ),
         step(
             "Une définition par cas",
@@ -201,13 +201,13 @@ pub const FR: Texts = Texts {
         ),
         step(
             "Boucles",
-            "for exécute son corps pour chaque élément d'une liste, while tant qu'une condition est vraie. Une boucle peut changer les noms qui l'entourent ; sur une ligne, elle se passe de end.",
-            "total = 0\nfor x in [1 2 3] do total += x\nprint(total)\n\nn = 27\netapes = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  etapes += 1\nend\nprint(etapes)\n",
+            "for exécute son corps pour chaque élément d'une liste, while tant qu'une condition est vraie. Une boucle peut changer les noms qui l'entourent ; sur une ligne, elle se passe de end. break quitte la boucle, continue passe au tour suivant.",
+            "total = 0\nfor x in [1 2 3] do total += x\nprint(total)\n\nn = 27\netapes = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  etapes += 1\nend\nprint(etapes)\n\nfor x in [3 8 12 5] do\n  if x > 10 then break\n  print(x)\nend\n",
         ),
         step(
             "Listes, intervalles, enregistrements",
-            "|> passe une valeur à la fonction suivante. Mettre à jour un enregistrement en crée un nouveau. Entre les éléments, un espace suffit : les virgules sont facultatives. for x in liste do ... end parcourt une liste, un élément à la fois.",
-            "nombres = 1..10\nprint(nombres |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {nom: \"Ada\" naissance: 1815}\nautre = {..ada naissance: 1816}\nprint(ada.naissance autre.naissance)\n\nfor {nom naissance} in [ada autre] do\n  print(\"{nom}: {naissance}\")\nend\n",
+            "|> passe une valeur à la fonction suivante. Une partie reçoit une nouvelle valeur avec =, et les autres noms gardent la leur. Entre les éléments, un espace suffit : les virgules sont facultatives. for x in liste do ... end parcourt une liste, un élément à la fois.",
+            "nombres = 1..10\nprint(nombres |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {nom: \"Ada\" naissance: 1815}\nautre = ada\nautre.naissance = 1816\nprint(ada.naissance autre.naissance)\n\nfor {nom naissance} in [ada autre] do\n  print(\"{nom}: {naissance}\")\nend\n",
         ),
         step(
             "Vos propres types, et match",

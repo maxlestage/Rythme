@@ -19,7 +19,7 @@ use crate::routes::Page as PageKind;
 // ----- What the pages show, the same in every language ---------------------------------------
 
 /// The ways to install Rythme, in the order of `Sections::inst_ways`: its two
-/// installers, which download the program from Cloudflare R2.
+/// installers, which download the program.
 pub const INSTALL_WAYS: [&[&str]; 2] = [
     &[
         "curl -fsSL https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.sh | sh",

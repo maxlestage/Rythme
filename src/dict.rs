@@ -3,9 +3,10 @@
 //! A [`Map`] is a weight-balanced binary search tree (the kind Haskell's
 //! `Data.Map` uses): every node knows the size of its subtree, and no side
 //! of a node is more than three times larger than the other, so the tree is
-//! never deeper than about 2.5 log2(n). Nodes are shared, never changed:
-//! adding a key builds a new path from the root to the key (O(log n) new
-//! nodes) and shares everything else with the old map, which stays as it was.
+//! never deeper than about 2.5 log2(n). Nodes are shared, and a shared node
+//! never changes: adding a key builds a new path from the root to the key
+//! (O(log n) new nodes) and shares everything else with the old map, which
+//! stays as it was.
 //!
 //! Keys are ordered by [`key_cmp`], a total order over the values that can
 //! be keys (all of them but functions and `nan`), which agrees with `==`:
@@ -19,6 +20,7 @@ use crate::value::Value;
 
 type Link = Option<Rc<Node>>;
 
+#[derive(Clone)]
 struct Node {
     key: Value,
     val: Value,
@@ -220,6 +222,20 @@ impl Map {
 
     pub fn has(&self, key: &Value) -> bool {
         self.get_entry(key).is_some()
+    }
+
+    /// The value of `key`, to change it: the nodes on the way to it that
+    /// another map shares are copied first.
+    pub fn get_mut(&mut self, key: &Value) -> Option<&mut Value> {
+        let mut t = &mut self.root;
+        loop {
+            let n = Rc::make_mut(t.as_mut()?);
+            match key_cmp(key, &n.key) {
+                Ordering::Less => t = &mut n.left,
+                Ordering::Greater => t = &mut n.right,
+                Ordering::Equal => return Some(&mut n.val),
+            }
+        }
     }
 
     /// A new map where `key` gives `val`.

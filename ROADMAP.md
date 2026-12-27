@@ -5,7 +5,8 @@ finished, is [below](#roadmap-to-rythme-10), in English, with the [ideas after 1
 
 Rythme 5.0 est une **évolution** de Rythme 4.x, jamais une réécriture. La cible est écrite dans deux cahiers des
 charges du propriétaire : le [premier](docs/RYTHME_5_SPEC.md) (tout l'écosystème) et le
-[second](docs/RYTHME_5_SPEC_2.md) (vitesse et preuves). **Il n'y a qu'un plan, celui-ci** : les 12 phases du second,
+[second](docs/RYTHME_5_SPEC_2.md) (vitesse et preuves), aussi [remis au propre](rythme-5-0-cahier-des-charges.md)
+par lui. **Il n'y a qu'un plan, celui-ci** : les 12 phases du second,
 où les 8 du premier ont trouvé leur place. Cette page dit où l'on en est **vraiment**, mesuré sur Rythme 4.0.2.
 
 - **existe** : dans le programme publié, avec des tests ;
@@ -14,7 +15,7 @@ où les 8 du premier ont trouvé leur place. Cette page dit où l'on en est **vr
 - **à faire** : rien, ou seulement une idée ;
 - **écarté** : on a décidé de ne pas le faire, et [pourquoi](#quand-les-textes-et-le-code-ne-sont-pas-daccord).
 
-« 4.1 » veut dire : prévu dans la 4.1, **en cours**.
+La 4.1 est **publiée** depuis le 27 décembre 2026.
 
 Les mots courts qui reviennent :
 
@@ -37,7 +38,7 @@ Les mots courts qui reviennent :
 
 | Phase | Du premier texte | État |
 |---|---|---|
-| [0. Audit et gel](#phase-0--audit-et-gel-des-fondations) | 0 | presque finie : reste à lancer la suite de référence sous Windows et macOS |
+| [0. Audit et gel](#phase-0--audit-et-gel-des-fondations) | 0 | finie, sauf une description du langage écrite comme une norme |
 | [1. Workspace](#phase-1--workspace-rust) | 1 | commencé : deux crates neuves, à côté ; rien n'est encore déplacé |
 | [2. Types](#phase-2--types-effets-et-hir) | 1, 3 | partiel ; la HIR est en cours |
 | [3. Forme intermédiaire](#phase-3--la-forme-intermédiaire-mir) | 1 | en cours |
@@ -59,8 +60,8 @@ déplace rien, et la 6 presque sans travail. Le détail des étapes est dans
 [MIGRATION.md](docs/architecture/MIGRATION.md). Le principe des deux textes est le même : **un natif juste, puis rapide,
 puis des preuves**.
 
-**La sécurité passe avant la suite.** L'audit de `--sandbox` est fait ; ses corrections sortent avec la 4.1, avant
-toute autre chose. Le document [SECURITY.md](docs/SECURITY.md) sera complet avec elle.
+**La sécurité passe avant la suite.** L'audit de `--sandbox` est fait, et ses corrections sont dans la 4.1 :
+[SECURITY.md](docs/SECURITY.md).
 
 ## Quand les textes et le code ne sont pas d'accord
 
@@ -144,7 +145,7 @@ idées de preuve. Jamais une dépendance, jamais une partie du produit.
 | `rythme.toml` avec `[project]`, `[language]`, `[build]` | le format est plat (`name = "..."` en haut) ; 4.0 **refuse** toute clé ou section inconnue (E025) dès qu'elle lit ce fichier, ce que `rythme run fichier.ry` ne fait pas toujours |
 | Les exemples de `trait`, `where`, `async fn`, `permissions` | refusés par la syntaxe d'aujourd'hui ; une forme à la façon de Rythme est proposée dans chaque document |
 
-## Ce qu'apporte la 4.1 (en cours)
+## Ce qu'a apporté la 4.1
 
 Elle prépare la 5.0 sans rien casser :
 
@@ -154,8 +155,7 @@ Elle prépare la 5.0 sans rien casser :
 - **outils** : `rythme run --watch` (`rythme test --watch` existe déjà).
 
 Elle ne contient ni types nouveaux, ni permissions, ni architecture. Chaque construction qu'elle ajoute
-devra passer par la nouvelle représentation du programme : la terminer **avant** de figer
-celle-ci évite de la refaire.
+passe aussi par la nouvelle représentation du programme.
 
 ## Phase 0 — Audit et gel des fondations
 
@@ -163,9 +163,9 @@ Livrable : Rythme 4.x figé comme référence de compatibilité.
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Carte de tous les modules | existe | [OVERVIEW.md](docs/architecture/OVERVIEW.md) : 52 modules et leurs liens | `tools/carte.py --verifier` |
+| Carte de tous les modules | existe | [OVERVIEW.md](docs/architecture/OVERVIEW.md) : 54 modules et leurs liens | `tools/carte.py --verifier` |
 | Inventaire des fonctions | existe | 319, rangées dans [STDLIB.md](docs/STDLIB.md) | `rythme help --format json` |
-| Suite de conformité `.ry` | existe | 708 programmes et 7 projets comparés à la 4.0.2 : [COMPATIBILITY.md](docs/COMPATIBILITY.md) | `cargo test --release --test compat` ; Windows et macOS : pas encore lancé |
+| Suite de conformité `.ry` | existe | 708 programmes et 7 projets comparés à la 4.0.2 : [COMPATIBILITY.md](docs/COMPATIBILITY.md) | `cargo test --release --test compat` ; lancé aussi sous Windows et macOS par la CI |
 | Mesures de départ | existe | [15 programmes](bench/reference-4.0.2.md), et [face à Rust, C et Go](docs/BENCHMARKS.md) | `bench/run.sh`, `bench/lab/lab.py` |
 | Spécification du langage | partiel | le [manuel](docs/reference.fr.md) et sa grammaire (annexe A) ; pas écrit comme une norme | ses exemples sont lancés par `tests/manual.rs` |
 | Plan du workspace | existe | [MIGRATION.md](docs/architecture/MIGRATION.md) | la première étape a été essayée sur une copie |
@@ -273,7 +273,7 @@ viennent du premier texte.
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Bibliothèque standard | partiel | 319 fonctions ; 4.1 : dix de plus ; [STDLIB.md](docs/STDLIB.md) | chaque exemple de l'aide est lancé |
+| Bibliothèque standard | partiel | 329 fonctions ; [STDLIB.md](docs/STDLIB.md) | chaque exemple de l'aide est lancé |
 | Collections | existe | listes, fiches, dictionnaires, ensembles ; pas de version compacte pour les nombres, sauf dans quelques fonctions | `bench/` |
 | Async/Await | existe | [ASYNC.md](docs/runtime/ASYNC.md) ; 2 à 8 fils | `tests/tasks.rs` |
 | Annulation, délai, canaux | à faire | une tâche qui attend occupe un fil | aucune tâche oubliée, testé |
@@ -342,7 +342,7 @@ La section 16 du premier texte et la 14 du second, réunies. Une case ne se coch
 | Fait | Domaine | Critère | Comment le vérifier | Aujourd'hui |
 |---|---|---|---|---|
 | [ ] | Langage | Spécification publiée | un document normatif, chaque règle avec son test | manuel complet, pas une norme |
-| [ ] | Compatibilité | Projets 4.x préservés | la suite de référence 4.x passe entièrement avec la 5.0 | la suite existe ; la 4.0.2 y passe |
+| [ ] | Compatibilité | Projets 4.x préservés | la suite de référence 4.x passe entièrement avec la 5.0 | la suite existe ; la 4.1 y passe, avec 11 différences voulues |
 | [ ] | VM | Sémantique de référence | même suite, avec les instructions tirées de la MIR | VM stable, sans MIR |
 | [ ] | Natif | Compilation AOT sur toutes les cibles annoncées | même suite, mêmes sorties et mêmes codes que la VM | une partie du langage, pour Linux x86-64, à part de `rythme` |
 | [ ] | Optimisations | Aucun changement de sens, gains mesurés | chaque passe seule face à la VM ; mesures 4.x, VM 5 et natif 5 sur la même machine | 4.x seulement |
@@ -352,7 +352,7 @@ La section 16 du premier texte et la 14 du second, réunies. Une case ne se coch
 | [ ] | Hasard | Aucun plantage inexpliqué | longue recherche sur la version publiée, graine et durée écrites | jamais fait ainsi |
 | [ ] | Async | Concurrence structurée | annulation, délai, aucune tâche oubliée, testés | tâches sans annulation |
 | [ ] | Paquets | Registre sûr, constructions reproductibles | registre ouvert, signatures vérifiées ; deux constructions identiques | serveur prêt, pas ouvert, sans signature |
-| [ ] | Sécurité | Audit et sandbox | rapport externe ; test du refus pour chaque fonction | audit fait, corrections dans la 4.1 |
+| [ ] | Sécurité | Audit et sandbox | rapport externe ; test du refus pour chaque fonction | audit fait ; bac à sable fermé en 4.1, avec un test par fonction |
 | [ ] | WASM | Playground et runtime | suite de référence dans le navigateur et sous WASI | playground seulement |
 | [ ] | Bureau | Linux, Windows, macOS | suite complète sur chaque cible publiée | 3 cibles testées sur 5 publiées |
 | [ ] | Mobile | SDK iOS et Android | une application d'exemple sur un vrai appareil de chaque | rien |
@@ -377,13 +377,11 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 
 ## Les prochains pas
 
-1. Corriger ce que l'audit de sécurité a trouvé, et terminer la 4.1.
-2. Finir la phase 0 : lancer les tests de référence sous Windows et macOS, corriger 328 en 319 dans le README et le
-   manuel, tester Linux ARM64 et macOS Intel avant de les publier.
-3. Dans une 4.x, permettre à `rythme.toml` de dire sa version de Rythme (par exemple `rythme = "5.0"`,
-   une ligne, dans le format plat d'aujourd'hui). 4.0 refuse cette clé à la racine d'un projet (E025) :
-   plus tôt elle existe, moins de versions installées s'arrêteront dessus.
-4. `crates/rythme-ir` sait dire toute la 4.0.2. Lui faire lire ce qu'ajoute la 4.1, puis en tirer les instructions de la
+1. **Fait** : corriger ce que l'audit de sécurité a trouvé, et publier la 4.1.
+2. **Fait** : les tests de référence passent aussi sous Windows et macOS ; 329 fonctions, partout ; `rythme.toml`
+   accepte `rythme = "4.1"`.
+3. Tester Linux ARM64 et macOS Intel avant de les publier.
+4. `crates/rythme-ir` sait dire toute la 4.1. En tirer les instructions de la
    VM (phase 3).
 5. Extraire les diagnostics et les sources, puis le lexer et le parser (phase 1).
 6. Agrandir le natif de Linux x86-64 (phase 4) : les listes d'abord. Il lui faut aussi `args` et `int` pour lancer les

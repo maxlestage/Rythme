@@ -12,20 +12,20 @@ ejecuta el código, y una política para los asistentes de IA.
 
 - **Poco que aprender antes de escribir programas de verdad.** 18 palabras
   clave, una sola manera de definir una función, una sola manera de elegir
-  (`if`/`match`), dos bucles (`for`, `while`), sin clases. Toda la sintaxis
-  cabe en una página (`rythme help syntax`).
-- **El intérprete es un asistente de enseñanza.** Los errores señalan el
-  lugar exacto, explican el problema y proponen una corrección. Las
-  costumbres que vienen de otros lenguajes (`break`, `x++`, `xs[0] = 5`,
-  `null`...) reciben una explicación de la manera de hacerlo en Rythme.
-  `rythme explain E0xx` da la versión larga con ejemplos. `rythme check`
-  encuentra los problemas sin ejecutar el programa, incluidas las
-  operaciones que fallarían siempre, como `"3" * 2`.
+  (`if`/`match`), dos bucles (`for`, `while`, con `break` y `continue`), sin
+  clases. Toda la sintaxis cabe en una página (`rythme help syntax`).
+- **El intérprete es un asistente de enseñanza.** Los errores señalan el lugar
+  exacto, explican el problema y proponen una corrección. Las costumbres que
+  vienen de otros lenguajes (`x++`, `null`, `elif`, `&&`...) reciben una
+  explicación de la manera de hacerlo en Rythme. `rythme explain E0xx` da la
+  versión larga con ejemplos. `rythme check` encuentra los problemas sin
+  ejecutar el programa, incluidas las operaciones que fallarían siempre, como
+  `"3" * 2`.
 - **Dos puertas de entrada, un solo lenguaje.** Un primer curso puede
   empezar como esperan los estudiantes, con nombres que cambian y bucles
-  (`total += x`, `for`, `while`, `return`). Un curso de programación
-  funcional tiene lo que necesita: valores que nunca cambian en su sitio,
-  funciones que no pueden cambiar los nombres definidos fuera de ellas,
+  (`total += x`, `for`, `while`, `break`, `return`, `xs[0] = 9`). Un curso
+  de programación funcional tiene lo que necesita: funciones que nunca
+  cambian lo que reciben ni los nombres definidos fuera de ellas,
   funciones como valores, recursión, patrones, tipos algebraicos, errores
   como valores (`Option`, `Result`): los conceptos de Haskell, OCaml, Elm,
   Elixir o Rust, sin su sintaxis ni un sistema de tipos contra el que luchar
@@ -43,6 +43,9 @@ ejecuta el código, y una política para los asistentes de IA.
   Ruby o Python encuentran el nombre de Rythme de lo que conocen (`upper` para
   `upcase`, `trim` para `strip`) con `rythme help ruby` y
   [la biblioteca, comparada](stdlib-audit.md) (en inglés).
+- **Trabaja con los lenguajes que conocen.** Un script puede iniciar un
+  programa en Python, Go, Rust o Shell y leer su respuesta (`run`, `ask`):
+  Rythme también sirve para archivos, datos y pequeñas herramientas.
 - **En el idioma de tus estudiantes**, y **fácil de instalar y
   gratuito**: un solo programa, sin dependencias, para Linux,
   macOS y Windows, o nada que instalar con el playground del sitio web.
@@ -145,9 +148,9 @@ rythme test --sandbox --format json submissions/ > results.json
   prueba, su `name`, su `file`, `passed` y `failure`; y luego un `summary`.
   Las claves nunca cambian ([el esquema](rythme-output.schema.json)); los
   mensajes siguen a `--lang`.
-- **`--sandbox`** mantiene los programas lejos de los archivos, las
-  carpetas, las variables de entorno y la red. No hay límite de tiempo:
-  ejecuta el comando con uno (en Linux, `timeout 60 rythme test ...`).
+- **`--sandbox`** mantiene los programas lejos de los archivos, las carpetas,
+  las variables de entorno, la red y los demás programas. No hay límite de
+  tiempo: ejecuta el comando con uno (en Linux, `timeout 60 rythme test ...`).
 - **Los estudiantes pueden cambiar las pruebas** de su archivo. Para una
   nota, ejecuta tu propia copia: `rythme exercise check` dice cuándo se
   cambiaron las pruebas de un ejercicio integrado, y las soluciones de
@@ -317,7 +320,7 @@ programa y su salida o sus errores, listos para una conversación.
   pueden ejecutarlo (o `rythme fmt --check .`) antes de entregar su
   trabajo.
 - Para un proyecto más grande, `rythme new NOMBRE` crea una carpeta con
-  `src/`, `tests/` y `rythme.toml`; `rythme test` solo ejecuta entonces
-  todas las pruebas del proyecto, y `rythme install` instala los
-  [paquetes](reference.md#77-projects-and-packages) de `rythme.toml`, de git o de una
-  carpeta (en inglés).
+  `src/`, `tests/` y `rythme.toml`; `rythme test` solo ejecuta entonces todas
+  las pruebas del proyecto, y `rythme install` instala los
+  [paquetes](reference.md#77-projects-and-packages) de `rythme.toml`, de git o
+  de una carpeta (en inglés).

@@ -959,7 +959,8 @@ fn compare(cases: &[Case], of_these: impl Fn(&str) -> bool) {
     }
     if let (Ok(why), false) = (std::env::var("RYTHME_COMPAT_ACCEPT"), to_accept.is_empty()) {
         assert!(why.contains(": "), "RYTHME_COMPAT_ACCEPT=\"4.1: why the result changed\"");
-        let _guard = WRITING.lock().unwrap();
+        // The test that wrote first stopped with the lock in its hand: it is still good.
+        let _guard = WRITING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut text = read(&accepted_file);
         text.push_str(&to_accept.replace("\nwhy WHY\n", &format!("\nwhy {why}\n")));
         std::fs::write(&accepted_file, text).unwrap();

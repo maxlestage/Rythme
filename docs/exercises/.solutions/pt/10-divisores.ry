@@ -10,7 +10,13 @@ fn sem_divisor_a_partir(n d) = sem_divisor_a_partir(n d + 1)
 
 fn e_primo(n) = n >= 2 and sem_divisor_a_partir(n 2)
 
-fn proximo_primo(n) = if e_primo(n + 1) then n + 1 else proximo_primo(n + 1)
+fn proximo_primo(n)
+  while true do
+    n += 1
+    if e_primo(n) then break
+  end
+  n
+end
 
 # --- Testes (não os altere) ---
 

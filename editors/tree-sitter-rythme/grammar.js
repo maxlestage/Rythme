@@ -35,6 +35,10 @@
  * 0.0`, `Circle(radius: Float)`), and after the parameters of a function
  * for its result (`fn area(r) -> Float = ...`). A type may take type
  * variables: `type Tree(a) = Leaf | Node(left: Tree(a), value: a, right: Tree(a))`.
+ *
+ * `break` and `continue` are not keywords of Rythme: the scanner reads them
+ * as such where a statement or a result starts, with nothing after them. (A
+ * program may use them as names; this grammar does not look for that.)
  */
 
 /// <reference types="tree-sitter-cli/dsl" />
@@ -95,6 +99,8 @@ module.exports = grammar({
     $._spaced_minus,
     $._spaced_dots,
     $._loop_do_line,
+    $._break,
+    $._continue,
   ],
 
   extras: $ => [/[ \t\r\n\f﻿]/, ';', $.comment],
@@ -103,6 +109,8 @@ module.exports = grammar({
 
   conflicts: $ => [
     [$._loose_pattern, $.constructor_pattern],
+    [$._pattern, $.default_parameter],
+    [$._expression, $.assignment],
     [$._expression, $._loose_expression],
     [$._type, $.generic_type],
     [$.parenthesized_expression, $.arguments],
@@ -137,7 +145,7 @@ module.exports = grammar({
 
     _item: $ => choice($.use_declaration, $.type_definition, $.test_definition, $._statement),
 
-    _statement: $ => choice($.function_definition, $.definition, $.assignment, $.command_call, $._expression),
+    _statement: $ => choice($.function_definition, $.definition, $.assignment, $.command_call, $._jump, $._expression),
 
     /** `print x, y`: a call without parentheses, then a `do` block given to it. */
     command_call: $ =>
@@ -150,6 +158,13 @@ module.exports = grammar({
       ),
 
     command_arguments: $ => prec.right(seq($._expression, repeat(choice(seq(',', $._expression), prec.dynamic(-1, $._loose_expression))))),
+
+    /** What leaves the nearest loop, or goes on with its next turn. */
+    _jump: $ => choice($.break_expression, $.continue_expression),
+
+    break_expression: $ => alias($._break, 'break'),
+
+    continue_expression: $ => alias($._continue, 'continue'),
 
     comment: _ => token(seq('#', /[^\n]*/)),
 
@@ -201,10 +216,19 @@ module.exports = grammar({
         $._body,
       ),
 
-    parameters: $ => seq(paren(), commaSep(choice($._pattern, $.typed_parameter), choice($._loose_pattern, $.typed_parameter)), ')'),
+    parameters: $ =>
+      seq(
+        paren(),
+        commaSep(choice($._pattern, $.typed_parameter, $.default_parameter), choice($._loose_pattern, $.typed_parameter, $.default_parameter)),
+        ')',
+      ),
 
     /** `w: Int`: a parameter and its written type. */
     typed_parameter: $ => seq(field('pattern', $._pattern), field('type', $.type_annotation)),
+
+    /** `n = 2`, `n: Int = 2`: a parameter that a call may leave out, and its value then. */
+    default_parameter: $ =>
+      seq(field('name', $.identifier), optional(field('type', $.type_annotation)), '=', field('value', $._expression)),
 
     /** `-> Int`: the written type of the result of a function. */
     return_type: $ => seq('->', field('type', $._type)),
@@ -219,7 +243,7 @@ module.exports = grammar({
      * there, as at the start of a statement: `if ok then print "yes" else
      * print "no"`.
      */
-    _result: $ => choice($.command_call, $._expression),
+    _result: $ => choice($.command_call, $._jump, $._expression),
 
     /**
      * A branch written after `then`, `else` or `->`: it may also give a value
@@ -232,9 +256,22 @@ module.exports = grammar({
     definition: $ =>
       seq(field('pattern', $._pattern), optional(field('type', $.type_annotation)), '=', field('value', $._expression)),
 
-    /** `total += x`: the name gets a new value, computed from the one it has. */
+    /**
+     * `total += x`: the name gets a new value, computed from the one it has;
+     * `p.x = 3`, `xs[0] += 1`: a part of the value of a name.
+     */
     assignment: $ =>
-      seq(field('name', $.identifier), field('operator', choice('+=', '-=', '*=', '/=')), field('value', $._expression)),
+      choice(
+        seq(field('name', $.identifier), field('operator', choice('+=', '-=', '*=', '/=')), field('value', $._expression)),
+        prec.dynamic(
+          1,
+          seq(
+            field('part', choice($.field_expression, $.index_expression)),
+            field('operator', choice('=', '+=', '-=', '*=', '/=')),
+            field('value', $._expression),
+          ),
+        ),
+      ),
 
     // ----- written types ----------------------------------------------------
 
@@ -559,7 +596,7 @@ module.exports = grammar({
     _loop_body: $ =>
       choice(
         seq(alias($._for_do, 'do'), field('body', $.block)),
-        seq(alias($._loop_do_line, 'do'), field('body', choice($.definition, $.assignment, $.command_call, $._expression))),
+        seq(alias($._loop_do_line, 'do'), field('body', choice($.definition, $.assignment, $.command_call, $._jump, $._expression))),
       ),
 
     /** `return value`: leaves the function with this value (`return` alone: `()`). */

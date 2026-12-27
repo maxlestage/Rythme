@@ -128,7 +128,7 @@ fn in_stmt<'e>(s: &'e Stmt, top: bool, out: &mut Vec<(&'e Pattern, &'e Expr, boo
 
 fn in_fn<'e>(def: &'e FnDef, out: &mut Vec<(&'e Pattern, &'e Expr, bool)>) {
     for c in &def.clauses {
-        c.guard.iter().for_each(|g| in_expr(g, out));
+        c.defaults.iter().chain(&c.guard).for_each(|g| in_expr(g, out));
         in_expr(&c.body, out);
     }
 }
@@ -164,6 +164,8 @@ fn surely(e: &Expr, me: Option<(Sym, &Ty)>, builtin: &dyn Fn(Sym) -> bool) -> Op
         ExprKind::List(_) => Some(Ty::list(Ty::Any)),
         ExprKind::Range(..) => Some(Ty::list(Ty::Int)),
         ExprKind::Record(_) => Some(Ty::record(Vec::new(), false)),
+        // (Whatever its parts become.)
+        ExprKind::Change(c) => kind(&c.from),
         ExprKind::Var(s) => me.filter(|(n, _)| n == s).map(|(_, t)| t.clone()),
         ExprKind::Unary(UnOp::Not, _) => Some(Ty::Bool),
         ExprKind::Unary(UnOp::Neg, x) => kind(x).filter(|t| t.only(NUMBER)),

@@ -972,11 +972,20 @@ impl<'a> Shaper<'a> {
         Some(k)
     }
 
-    /// A parameter, and its type if one is written: `w: Int`.
+    /// A parameter, with its type and its default value if they are written:
+    /// `w: Int = 2`.
     fn param(&mut self) -> Option<usize> {
         let first = self.pattern()?;
         if *self.peek() == Tok::Colon {
             self.typed(first)?;
+        }
+        // Its default value: `n = 2`.
+        if *self.peek() == Tok::Eq {
+            let eq = self.advance()?;
+            self.set(eq, Indent::Inner(first));
+            self.peek();
+            let value = self.expr()?;
+            self.set(value, Indent::Inner(eq));
         }
         Some(first)
     }
@@ -2406,6 +2415,26 @@ mod tests {
     }
 
     #[test]
+    fn default_values() {
+        gives("fn f( a  b=1 , c : Int=-2 ,d=[1 , 2] )=a\n", "fn f(a b = 1 c: Int = -2 d = [1 2]) = a\n");
+        gives("f=fn(x n=x*2)=x+n\n", "f = fn(x n = x * 2) = x + n\n");
+        same("fn f(\n  a\n  b = 1\n  c = [\n    2\n  ]\n)\n  a\nend\n");
+        same("fn f(g = fn(x) = x)\n  if g(1) > 0 then\n    each([1] fn(y z = 2)\n      print(y z)\n    end)\n  end\nend\n");
+    }
+
+    #[test]
+    fn parts_and_jumps() {
+        gives(
+            "p . x=3\nxs[ 0 ]+=1\ngrid[y][ x+1 ] = [1 , 2]\nd[\"a\"].b-=-1\n",
+            "p.x = 3\nxs[0] += 1\ngrid[y][x + 1] = [1 2]\nd[\"a\"].b -= -1\n",
+        );
+        gives("if a then  p.x=1  else  break\n", "if a then p.x = 1 else break\n");
+        gives("while true do\nbreak # out\nend\n", "while true do\n  break  # out\nend\n");
+        same("for x in xs do if x > 2 then break else continue\n");
+        same("match x\n  1 -> continue\n  _ -> xs[0] = 2\nend\n");
+    }
+
+    #[test]
     fn for_loops() {
         same("for x in xs do print(x) end\n");
         gives("for  x  in  xs  do\nprint( x )\nend\n", "for x in xs do\n  print(x)\nend\n");
@@ -2460,6 +2489,20 @@ mod tests {
         gives("x = if a then 1\nelse 2\n", "x = if a then 1\n  else 2\n");
         same("x = if a then\n  1\nelse if b then\n  2\nelse\n  3\n");
         same("x = if a\n  then 1\n  else 2\n");
+    }
+
+    #[test]
+    fn an_else_stays_with_its_own_if() {
+        use super::syntax_tree;
+        // The `else` is to the left of the inner `if`: it belongs to the outer one.
+        let outer = "fn f(a b)\n  if a then\n    if b then puts 1\n  else\n    puts 2\n  end\nend\n";
+        // Here, it belongs to the inner `if`.
+        let inner = "fn f(a b)\n  if a then\n    if b then puts 1\n    else puts 2\n  end\nend\n";
+        for src in [outer, inner] {
+            assert!(syntax_tree(src).is_some(), "not a program:\n{src}");
+            assert_eq!(syntax_tree(&fmt(src)), syntax_tree(src), "the meaning changed:\n{src}");
+        }
+        assert_ne!(syntax_tree(outer), syntax_tree(inner));
     }
 
     #[test]

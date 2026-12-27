@@ -47,8 +47,8 @@ Face aux modules demandés :
 | Collections | partiel | listes, dictionnaires, ensembles | file d'attente et tas (`queue`, `heap`) |
 | Texte | existe | 59 fonctions, expressions régulières et Base64 comprises | normalisation Unicode, autres encodages que l'UTF-8 |
 | Mathématiques | partiel | entiers sans limite, statistiques, algèbre simple | décimal exact (argent) |
-| Système | partiel | fichiers, chemins, `env`, `options` | lancer un programme : **en cours, 4.1** |
-| Réseau | partiel | `http_get`, `http_post`, `serve` (une requête à la fois) | autres méthodes HTTP (**en cours, 4.1**), WebSocket, DNS, connexions brutes |
+| Système | partiel | fichiers, chemins, `env`, `options` | rien d'urgent : la 4.1 lance d'autres programmes (`run`, `ask`) |
+| Réseau | partiel | `http_get`, `http_post`, `http_request` (4.1), `serve` (une requête à la fois) | WebSocket, DNS, connexions brutes |
 | Données | partiel | JSON, CSV | XML, TOML, YAML |
 | Cryptographie | partiel | `sha256` | signature, chiffrement, mots de passe |
 | Dates | partiel | ISO 8601, décalage local | fuseaux nommés (`Europe/Paris`) |
@@ -99,18 +99,15 @@ comme un programme ordinaire.
 
 ## Le plus petit pas
 
-1. Corriger 328 en 319 et ajouter le test du nombre. C'est la base de tout inventaire.
+1. **Fait en 4.1** : corriger 328, et ajouter le test du nombre.
 2. Dans l'aide, dire pour chaque fonction ce qu'elle touche : rien, fichiers, réseau, clavier, fenêtre.
    Le code le sait déjà presque (`Outside` dans `src/builtins.rs`) ; [SECURITY.md](SECURITY.md) en a
    besoin pour les permissions.
 3. Un premier module `std/`, petit et écrit en Rythme (une file d'attente, par exemple), pour éprouver
    le chemin `use std/...`, l'éditeur, `rythme build` et le navigateur avant les gros modules.
 
-## Ce qu'apporte la 4.1 (en cours)
+## Ce qu'a apporté la 4.1
 
 Dix fonctions : `run`, `ask`, `copy_file`, `move_file`, `find_files`, `read_bytes`, `write_bytes`,
-`current_folder`, `temp_folder`, `http_request`. Le total prévu est donc 329, à recompter à la sortie.
-
-Un point à surveiller : `ask` est aujourd'hui l'ancien nom de `input`, retiré en 2.0, et `rythme fix`
-propose de l'écrire `input` (`REMOVED` dans `src/builtins.rs`). Cette ligne doit partir quand `ask`
-prend son nouveau sens.
+`current_folder`, `temp_folder`, `http_request`. Il y en a donc **329** ; un test compare ce nombre avec
+les textes. `ask` était l'ancien nom de `input`, retiré en 2.0 : il a maintenant son nouveau sens.

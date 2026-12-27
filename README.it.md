@@ -3,6 +3,10 @@
 **Più semplice di Python, con un solo modo di scrivere ogni cosa: un piccolo linguaggio di programmazione con aiuto ovunque.**
 I programmi sono file che finiscono con `.ry`. L'interprete è scritto in Rust.
 
+Rythme serve per script, file, dati e strumenti, non solo per il web. Lavora
+con i tuoi programmi in Python, Go, Rust o Shell: li avvia, dà loro dei valori
+e legge le loro risposte (`run`, `ask`, `rythme help other_languages`).
+
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [日本語 →](README.ja.md)*
 
 ## Iniziare in 1 minuto
@@ -61,8 +65,8 @@ fn square(x) = x * x
 - **Più semplice di Python.** 18 parole chiave. Niente classi, niente
   `null`, niente eccezioni: meno concetti da imparare, meno bug da cercare.
   E ciò che un principiante si aspetta funziona: `totale = totale + 1` o
-  `totale += 1` cambia un nome, `for` e `while` ripetono, `return` esce da
-  una funzione.
+  `totale += 1` cambia un nome, `xs[0] = 9` una parte del suo valore, `for` e
+  `while` ripetono, `break` esce da un ciclo, `return` da una funzione.
 - **Un solo modo di scrivere ogni cosa.** Una chiamata ha sempre le
   parentesi (`print("ciao")`), una funzione senza nome è sempre
   `fn(x) = x * 2`, un valore passa di passo in passo con una catena
@@ -102,14 +106,13 @@ errore[E003]: nome sconosciuto `etaa`
 ```
 
 ```
-errore[E001]: `break` non si usa in Rythme
- --> loop.ry:3:18
+errore[E001]: `null` non si usa in Rythme
+ --> cerca.ry:3:3
   |
-3 |   if x > 10 then break
-  |                  ^^^^^ viene da un altro linguaggio
+3 |   null
+  |   ^^^^ viene da un altro linguaggio
   |
-  = aiuto: Rythme non ha `break`: indica nella sua condizione quando il ciclo continua (`while not found and i < n do`),
-      o metti il ciclo in una funzione ed esci con `return`
+  = aiuto: Rythme non ha null: usa `None` per "nessun valore" e `Some(x)` per un valore
   = altro su questo errore: `rythme explain E001`
 ```
 
@@ -136,6 +139,7 @@ Altri modi nel [README in inglese](README.md#install).
 |-----------------------------|--------------------------------------------------|
 | `rythme`                    | modalità interattiva: scrivi codice, guarda il risultato |
 | `rythme hello.ry`           | esegue un programma                              |
+| `rythme run --watch hello.ry` | lo esegue di nuovo ogni volta che salvi uno dei suoi file |
 | `rythme check hello.ry`     | trova i problemi senza eseguire il programma     |
 | `rythme test hello.ry`      | esegue i test scritti nel file                   |
 | `rythme fmt hello.ry`       | dà al codice il suo formato ufficiale            |
@@ -170,7 +174,9 @@ nuovo valore (`totale += 1`), i cicli cambiano i nomi del codice che li
 circonda, `while` e `return` esistono, e un ciclo su una riga non ha bisogno
 di `end`. Alcuni programmi della 3.x cambiano significato (un blocco che
 riusava il nome del codice intorno ora lo cambia): [`CHANGELOG.md`](CHANGELOG.md)
-li elenca. Dalla 4.0 in poi, in tutte le versioni 4.x (4.0, 4.1, 4.2...): un
+li elenca. La 4.1 aggiunge soltanto: `break` e `continue`, valori predefiniti
+per i parametri, `xs[0] = 9`, `run` e `ask` per lavorare con altri programmi.
+Dalla 4.0 in poi, in tutte le versioni 4.x (4.0, 4.1, 4.2...): un
 programma che funziona continua a funzionare, con lo stesso output (a parità
 di input) e lo stesso codice di uscita; i codici di errore e di avviso
 (`E003`, `W004`...) mantengono il loro significato; una funzionalità da

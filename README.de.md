@@ -4,6 +4,11 @@
 kleine Programmiersprache mit Hilfe überall.**
 Programme sind Dateien, die auf `.ry` enden. Der Interpreter ist in Rust geschrieben.
 
+Rythme ist für Skripte, Dateien, Daten und Werkzeuge da, nicht nur für das Web.
+Es arbeitet mit deinen Programmen in Python, Go, Rust oder Shell: Es startet
+sie, gibt ihnen Werte und liest ihre Antworten (`run`, `ask`,
+`rythme help other_languages`).
+
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
 
 ## In 1 Minute loslegen
@@ -62,8 +67,9 @@ fn quadrat(x) = x * x
 - **Einfacher als Python.** 18 Schlüsselwörter. Keine Klassen, kein `null`,
   keine Exceptions: weniger Begriffe zu lernen, weniger Fehler zu suchen.
   Und was ein Anfänger erwartet, funktioniert: `summe = summe + 1` oder
-  `summe += 1` ändert einen Namen, `for` und `while` wiederholen, `return`
-  verlässt eine Funktion.
+  `summe += 1` ändert einen Namen, `xs[0] = 9` einen Teil seines Werts, `for`
+  und `while` wiederholen, `break` verlässt eine Schleife, `return` eine
+  Funktion.
 - **Eine Schreibweise für jede Sache.** Ein Aufruf hat immer Klammern
   (`print("hallo")`), eine Funktion ohne Namen ist immer `fn(x) = x * 2`,
   ein Wert geht mit einer Kette (`xs.filter(is_even).sum`) oder mit `|>`
@@ -105,14 +111,13 @@ Fehler[E003]: unbekannter Name `altr`
 ```
 
 ```
-Fehler[E001]: `break` wird in Rythme nicht verwendet
- --> schleife.ry:3:18
+Fehler[E001]: `null` wird in Rythme nicht verwendet
+ --> suche.ry:3:3
   |
-3 |   if x > 10 then break
-  |                  ^^^^^ kommt aus einer anderen Sprache
+3 |   null
+  |   ^^^^ kommt aus einer anderen Sprache
   |
-  = Hilfe: Rythme hat kein `break`: sag in der Bedingung, wann die Schleife weiterläuft (`while not gefunden and i < n do`),
-      oder setz die Schleife in eine Funktion und verlasse sie mit `return`
+  = Hilfe: Rythme hat kein null: verwende `None` für „kein Wert“ und `Some(x)` für einen Wert
   = mehr über diesen Fehler: `rythme explain E001`
 ```
 
@@ -139,6 +144,7 @@ Weitere Möglichkeiten in der [englischen README](README.md#install).
 |-----------------------------|---------------------------------------------------|
 | `rythme`                    | interaktiver Modus: Code tippen, Ergebnis sehen   |
 | `rythme hallo.ry`           | ein Programm ausführen                            |
+| `rythme run --watch hallo.ry` | es jedes Mal neu ausführen, wenn du eine seiner Dateien speicherst |
 | `rythme check hallo.ry`     | Probleme finden, ohne das Programm auszuführen    |
 | `rythme test hallo.ry`      | die Tests in der Datei ausführen                  |
 | `rythme fmt hallo.ry`       | dem Code sein offizielles Layout geben            |
@@ -174,7 +180,8 @@ erwartet: ein Name kann einen neuen Wert bekommen (`summe += 1`), Schleifen
 eine Schleife in einer Zeile braucht kein `end`. Einige Programme von 3.x
 ändern ihre Bedeutung (ein Block, der den Namen des Codes um ihn herum
 wiederverwendete, ändert ihn jetzt): [`CHANGELOG.md`](CHANGELOG.md) nennt
-sie. Ab 4.0 gilt: In allen Versionen 4.x (4.0, 4.1, 4.2...) läuft ein
+sie. 4.1 fügt nur hinzu: `break` und `continue`, Standardwerte für Parameter,
+`xs[0] = 9`, `run` und `ask` für die Arbeit mit anderen Programmen. Ab 4.0 gilt: In allen Versionen 4.x (4.0, 4.1, 4.2...) läuft ein
 Programm, das läuft, weiter, mit derselben Ausgabe (bei denselben Eingaben)
 und demselben Exit-Code; die Fehler- und Warnungscodes (`E003`, `W004`...)
 behalten ihre Bedeutung; was entfernt werden soll, gibt zuerst mindestens eine

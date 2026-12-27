@@ -39,6 +39,7 @@ use crate::interp::{self, too_big, Interp, Mode, Wrap, MAX_LIST, MAX_TEXT};
 use crate::source::Span;
 use crate::symbol::Sym;
 use crate::value::*;
+use crate::vm::{set_part, ChangeStep};
 
 /// The limits of a step-by-step evaluation.
 #[derive(Clone, Copy, Debug)]
@@ -120,6 +121,10 @@ enum K {
     For(Box<Term>, Rc<FnDef>, Env),
     While(Box<Term>, Box<Term>),
     Return(Box<Term>),
+    /// `break` or `continue`.
+    Jump(&'static str),
+    /// `[y][x] += 1`, after the name that changes.
+    Change(Vec<Hop>, Option<BinOp>, Box<Term>),
     /// The body of a called function: where a `?` returns to, and the
     /// function named in the call trace of an error. Not shown.
     Frame(Box<Term>, Option<(Rc<FnDef>, Span)>),
@@ -128,6 +133,12 @@ enum K {
 enum Part {
     Lit(Rc<str>),
     Expr(Term),
+}
+
+/// A step to a part of a value: `.x` or `[i]`.
+enum Hop {
+    Field(Rc<str>),
+    Index(Term),
 }
 
 enum Elem {
@@ -313,6 +324,15 @@ fn convert(e: &Expr, sub: &mut Sub) -> Term {
         ExprKind::Range(a, b) => K::Range(bx(a, sub), bx(b, sub)),
         ExprKind::While(c, body) => K::While(bx(c, sub), bx(body, sub)),
         ExprKind::Return(x) => K::Return(bx(x, sub)),
+        ExprKind::Break => K::Jump("break"),
+        ExprKind::Continue => K::Jump("continue"),
+        ExprKind::Change(c) => {
+            let hops = c.path.iter().map(|s| match s {
+                Step::Field(k, _) => Hop::Field(k.clone()),
+                Step::Index(i, _) => Hop::Index(convert(i, sub)),
+            });
+            K::Change(hops.collect(), c.op.map(|(op, _)| op), bx(&c.value, sub))
+        }
     };
     Term::new(k, span)
 }
@@ -382,7 +402,15 @@ fn subst(t: &mut Term, b: &[(Sym, Value)]) {
         return;
     }
     match &mut t.k {
-        K::Val(_) | K::Global(_) => {}
+        K::Val(_) | K::Global(_) | K::Jump(_) => {}
+        K::Change(hops, _, x) => {
+            for h in hops {
+                if let Hop::Index(i) = h {
+                    subst(i, b);
+                }
+            }
+            subst(x, b);
+        }
         K::Local(s) => {
             if let Some((_, val)) = b.iter().rev().find(|(n, _)| n == s) {
                 t.k = K::Val(val.clone());
@@ -543,13 +571,13 @@ enum Way {
     Terms,
     /// It loops, changes names or uses `return`: line by line.
     Lines,
-    /// One of its guards does: in one step.
+    /// One of its guards or of its default values does: in one step.
     Whole,
 }
 
 fn way(def: &FnDef) -> Way {
     let acts = |e: &Expr, c: &Clause| acts(e, &mut c.params.iter().flat_map(bound_names).collect(), &|_| false);
-    if def.clauses.iter().any(|c| c.guard.as_ref().is_some_and(|g| acts(g, c))) {
+    if def.clauses.iter().any(|c| c.defaults.iter().chain(&c.guard).any(|g| acts(g, c))) {
         Way::Whole
     } else if def.clauses.iter().any(|c| acts(&c.body, c)) {
         Way::Lines
@@ -565,6 +593,7 @@ fn acts(e: &Expr, names: &mut Vec<Sym>, value: &dyn Fn(Sym) -> bool) -> bool {
     let mark = names.len();
     let found = match &e.kind {
         ExprKind::For(..) | ExprKind::While(..) | ExprKind::Return(_) => true,
+        ExprKind::Break | ExprKind::Continue | ExprKind::Change(_) => true,
         ExprKind::Lambda(_) => false,
         ExprKind::Block(stmts) => stmts.iter().any(|s| match s {
             Stmt::Let(p, x) => {
@@ -628,6 +657,9 @@ enum Flow {
     Val(Value),
     /// A `return` or a `?`: the function gives this value.
     Ret(Value),
+    /// A `break` or a `continue`: the loop around ends, or goes on.
+    Break,
+    Continue,
 }
 
 /// The value of `Flow::Val`; a `return` leaves the code around.
@@ -743,7 +775,7 @@ impl<'a> Stepper<'a> {
             e(ExprKind::Block(stmts))
         };
         let params = env.iter().map(|(s, _)| Pattern::new(PatKind::Bind(*s), span)).collect();
-        let clause = Rc::new(Clause { params, guard: None, body, span, ret: None });
+        let clause = Rc::new(Clause { params, defaults: Vec::new(), guard: None, body, span, ret: None });
         let maker = FnDef { name: None, clauses: vec![clause], arity: env.len(), doc: None, span, is_async: false };
         let code = compile::function(&maker, &self.it.names);
         let maker = Closure { def: Rc::new(maker), code: Rc::new(code), captured: Vec::new(), siblings: None };
@@ -1005,7 +1037,7 @@ impl<'a> Stepper<'a> {
                 S::Did
             }
             // Never reached: the code they are in is followed line by line.
-            K::For(..) | K::While(..) | K::Return(_) => S::Err(not_stepped(span)),
+            K::For(..) | K::While(..) | K::Return(_) | K::Jump(_) | K::Change(..) => S::Err(not_stepped(span)),
             K::Try(x) => {
                 sub!(self, x, d);
                 let val = v(x).clone();
@@ -1056,9 +1088,7 @@ impl<'a> Stepper<'a> {
     /// The function `name` of `value.name(...)`, when the value has no such field.
     fn method_function(&self, name: Sym, nspan: Span) -> Fallible<Value> {
         self.lookup(name, nspan).map_err(|mut d| {
-            d.message = t!("no function named `{}`", "aucune fonction nommée `{}`", name);
-            d.notes.push(t!("`value.{0}(...)` calls `{0}(value ...)`", "`valeur.{0}(...)` appelle `{0}(valeur ...)`", name));
-            crate::hints::rewrite(&mut d);
+            crate::hints::no_method(&mut d, name);
             d
         })
     }
@@ -1076,7 +1106,7 @@ impl<'a> Stepper<'a> {
         let env = if whole { None } else { self.env_for(clo) };
         let Some(env) = env else { return Ok(Term::val(self.it.call(f, args, span)?, span)) };
         let def = clo.def.clone();
-        if args.len() != def.arity {
+        if args.len() < def.min_arity() || args.len() > def.arity {
             return Err(interp::fn_arity_error(&def, args.len(), span));
         }
         'clauses: for clause in &def.clauses {
@@ -1088,6 +1118,18 @@ impl<'a> Stepper<'a> {
             }
             let mut sub: Sub = env.iter().map(|(s, v)| (*s, Some(v.clone()))).collect();
             sub.extend(binds.into_iter().map(|(s, v)| (s, Some(v))));
+            for (i, param) in clause.params.iter().enumerate().skip(args.len()) {
+                let value = def.default_of(i).expect("a default value");
+                match self.hidden(convert(value, &mut sub), depth) {
+                    H::Val(v) => sub.extend(bound_names(param).into_iter().map(|s| (s, Some(v.clone())))),
+                    // A `?` there ends the call.
+                    H::Ret(r) => return Ok(Term::val(r, span)),
+                    H::Err(mut e) => {
+                        interp::add_frame(&mut e, &def, span);
+                        return Err(e);
+                    }
+                }
+            }
             if let Some(g) = &clause.guard {
                 match self.hidden(convert(g, &mut sub), depth) {
                     H::Val(gv) => {
@@ -1392,7 +1434,7 @@ impl<'a> Stepper<'a> {
                         },
                     }
                 }
-                K::For(..) | K::While(..) | K::Return(_) => return false,
+                K::For(..) | K::While(..) | K::Return(_) | K::Jump(_) | K::Change(..) => return false,
                 K::Try(x) => {
                     if !self.pure(x, d) {
                         return false;
@@ -1446,8 +1488,10 @@ impl<'a> Stepper<'a> {
             Flow::Val(r) => r,
             Flow::Ret(r) if in_function => r,
             Flow::Ret(_) => return Err(interp::question_outside(e.span)),
+            Flow::Break | Flow::Continue => unreachable!("in a loop"),
         };
-        if self.opts.show && (acts || self.hid) {
+        // (`xs[0] = 9` has shown the new value of `xs`.)
+        if self.opts.show && (acts || self.hid) && !matches!(e.kind, ExprKind::Change(_)) {
             let lines = self.render(&Term::val(result.clone(), e.span));
             self.write("→ ", "", &lines);
         }
@@ -1522,6 +1566,15 @@ impl<'a> Stepper<'a> {
             ExprKind::For(list, body) => self.for_loop(list, loop_def(body), sc, depth),
             ExprKind::While(c, body) => self.while_loop(c, body, sc, depth),
             ExprKind::Return(x) => Ok(Flow::Ret(val!(self.follow(x, sc, Say::Value("return "), depth)))),
+            ExprKind::Break => {
+                self.say("break");
+                Ok(Flow::Break)
+            }
+            ExprKind::Continue => {
+                self.say("continue");
+                Ok(Flow::Continue)
+            }
+            ExprKind::Change(c) => self.change(c, sc, depth),
             // Such code inside an expression runs in one step.
             _ if self.acts(e, sc) => {
                 let value = val!(self.unseen(e, sc));
@@ -1586,6 +1639,43 @@ impl<'a> Stepper<'a> {
         Ok(Flow::Val(value))
     }
 
+    /// Shows a line that is a word.
+    fn say(&mut self, word: &'static str) {
+        if self.room() && self.opts.show {
+            self.write("", "", &[word.to_string()]);
+        }
+    }
+
+    /// `grid[y][x] += 1`: the value given, after the part with its indexes
+    /// known (`grid[1][0] += `). It gives the whole new value.
+    fn change(&mut self, c: &Change, sc: &mut Scope, depth: u32) -> Fallible<Flow> {
+        let ExprKind::Var(name) = &c.from.kind else { unreachable!("a name") };
+        let whole = val!(self.unseen(&c.from, sc));
+        let mut head = name.to_string();
+        let (mut path, mut regs) = (Vec::new(), Vec::new());
+        for step in &c.path {
+            path.push(match step {
+                Step::Field(k, at) => {
+                    head.push_str(&format!(".{k}"));
+                    ChangeStep::Field(k.clone(), *at)
+                }
+                Step::Index(i, at) => {
+                    let value = val!(self.follow(i, sc, Say::Steps(&format!("{head}[…] : ")), depth));
+                    head.push_str(&format!("[{}]", self.on_a_line(&value)));
+                    regs.push(value);
+                    ChangeStep::Index(regs.len() as u32 - 1, i.span, *at)
+                }
+            });
+        }
+        let sign = c.op.map_or("", |(op, _)| op.symbol());
+        let value = val!(self.follow(&c.value, sc, Say::Value(&format!("{head} {sign}= ")), depth));
+        let new = self.it.new_part(&whole, c.from.span, &path, &regs, c.op, &value)?.unwrap_or(value);
+        let mut whole = whole;
+        set_part(&mut whole, &path, &regs, new);
+        self.show(&format!("{name} = "), &Term::val(whole.clone(), c.from.span));
+        Ok(Flow::Val(whole))
+    }
+
     /// Does `s = value` change a name here, rather than make a new one?
     fn has_value(&self, s: Sym, sc: &Scope) -> bool {
         sc.names[sc.kept..].iter().any(|(n, _)| *n == s) || !sc.function && self.it.values.contains_key(&self.it.stored(s))
@@ -1637,9 +1727,13 @@ impl<'a> Stepper<'a> {
             sc.names.extend(binds);
             let flow = self.turn_body(&clause.body, &mut turns, sc, depth);
             sc.names.truncate(mark);
-            if let ret @ Flow::Ret(_) = flow? {
-                self.end_loop(&turns);
-                return Ok(ret);
+            match flow? {
+                Flow::Val(_) | Flow::Continue => {}
+                Flow::Break => break,
+                ret @ Flow::Ret(_) => {
+                    self.end_loop(&turns);
+                    return Ok(ret);
+                }
             }
         }
         self.end_loop(&turns);
@@ -1661,8 +1755,10 @@ impl<'a> Stepper<'a> {
             if !goes {
                 break Flow::Val(Value::Unit);
             }
-            if let ret @ Flow::Ret(_) = self.turn_body(body, &mut turns, sc, depth)? {
-                break ret;
+            match self.turn_body(body, &mut turns, sc, depth)? {
+                Flow::Val(_) | Flow::Continue => {}
+                Flow::Break => break Flow::Val(Value::Unit),
+                ret @ Flow::Ret(_) => break ret,
             }
         };
         self.end_loop(&turns);
@@ -1709,7 +1805,7 @@ impl<'a> Stepper<'a> {
         self.level += 1;
         let flow = self.follow(body, sc, Say::Nothing, depth);
         (self.level, self.last, self.last_level) = (level, last, last_level);
-        let (Flow::Val(value) | Flow::Ret(value)) = flow?;
+        let (Flow::Val(value) | Flow::Ret(value)) = flow? else { unreachable!("a jump out of a function") };
         Ok(value)
     }
 
@@ -1736,7 +1832,11 @@ impl<'a> Stepper<'a> {
                 let mut given = l.iter().skip(1).cloned();
                 let value = given.next().unwrap_or(Value::Unit);
                 sc.names.iter_mut().zip(given).for_each(|((_, old), new)| *old = new);
-                Ok(Flow::Val(value))
+                Ok(match &value {
+                    Value::Symbol(s) if &*s.name() == compile::BREAK => Flow::Break,
+                    Value::Symbol(s) if &*s.name() == compile::CONTINUE => Flow::Continue,
+                    _ => Flow::Val(value),
+                })
             }
             _ => Ok(Flow::Ret(result)),
         }
@@ -2015,6 +2115,14 @@ fn clone_term(t: &Term) -> Term {
         K::Range(x, y) => K::Range(b(x), b(y)),
         K::While(x, y) => K::While(b(x), b(y)),
         K::Return(x) => K::Return(b(x)),
+        K::Jump(word) => K::Jump(word),
+        K::Change(hops, op, x) => {
+            let hops = hops.iter().map(|h| match h {
+                Hop::Field(k) => Hop::Field(k.clone()),
+                Hop::Index(i) => Hop::Index(clone_term(i)),
+            });
+            K::Change(hops.collect(), *op, b(x))
+        }
         K::Frame(x, info) => K::Frame(b(x), info.clone()),
     };
     Term { k, span: t.span, outer: t.outer }
@@ -2391,6 +2499,21 @@ impl Printer<'_> {
                     self.term(x, LOW);
                 }
             }
+            K::Jump(word) => self.push(word),
+            K::Change(hops, op, x) => {
+                for h in hops {
+                    match h {
+                        Hop::Field(k) => self.push(&format!(".{k}")),
+                        Hop::Index(i) => {
+                            self.push("[");
+                            self.term(i, LOW);
+                            self.push("]");
+                        }
+                    }
+                }
+                self.push(&format!(" {}= ", op.map_or("", BinOp::symbol)));
+                self.term(x, LOW);
+            }
         }
     }
 
@@ -2568,13 +2691,22 @@ impl Printer<'_> {
         }
     }
 
-    fn params(&mut self, params: &[Pattern]) {
+    /// The parameters of a clause, their default values with those of `env` in place.
+    fn params(&mut self, clause: &Clause, env: &Env) {
+        let mut sub: Sub = env.iter().map(|(s, v)| (*s, Some(v.clone()))).collect();
+        let given = clause.params.len() - clause.defaults.len();
         self.push("(");
-        for (i, p) in params.iter().enumerate() {
+        for (i, p) in clause.params.iter().enumerate() {
             if i > 0 {
                 self.push(" ");
             }
             self.pattern(p);
+            if i >= given {
+                self.push(" = ");
+                let value = convert(&clause.defaults[i - given], &mut sub);
+                self.term(&value, LOW);
+            }
+            sub.extend(bound_names(p).into_iter().map(|s| (s, None)));
         }
         self.push(")");
     }
@@ -2633,7 +2765,7 @@ impl Printer<'_> {
         self.term(c, OR);
         self.push(" then");
         let alone = is_nothing(b);
-        self.branch(a, lines, if alone || matches!(a.k, K::Return(_)) { LOW } else { OR });
+        self.branch(a, lines, if alone || matches!(a.k, K::Return(_) | K::Jump(_)) { LOW } else { OR });
         if alone {
             return;
         }
@@ -2695,6 +2827,7 @@ impl Printer<'_> {
                         self.push(&format!(" {}= ", op.symbol()));
                         self.term(r, LOW);
                     }
+                    K::Change(..) => self.bare(x),
                     _ => {
                         self.push(" = ");
                         self.term(x, LOW);
@@ -2721,7 +2854,7 @@ impl Printer<'_> {
     fn lambda(&mut self, def: &FnDef, env: &Env) {
         self.push("fn");
         if let Some(clause) = def.clauses.first() {
-            self.params(&clause.params);
+            self.params(clause, env);
             self.body(clause, env);
         }
     }
@@ -2733,7 +2866,7 @@ impl Printer<'_> {
             }
             self.push("fn ");
             self.push(&def.name.map(|n| n.name()).unwrap_or_else(|| Rc::from("")));
-            self.params(&clause.params);
+            self.params(clause, env);
             self.body(clause, env);
         }
     }

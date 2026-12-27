@@ -7,7 +7,11 @@ fn etikett({name geboren}) = "{name} ({geboren})"
 
 fn umbenannt(person name) = {..person name}
 
-fn verschoben({x y} dx dy) = {x: x + dx y: y + dy}
+fn verschoben(punkt dx dy)
+  punkt.x += dx
+  punkt.y += dy
+  punkt
+end
 
 fn abstand(a b) = sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2)
 

@@ -114,7 +114,7 @@ application)."##;
 /// The line that `rythme help` adds after its topics.
 pub fn overview() -> String {
     t!(
-        "\nMore topics\n  window      windows: drawings, games and desktop applications (play, app)\n",
-        "\nAutres sujets\n  window      fenêtres : dessins, jeux et applications de bureau (play, app)\n"
+        "\nMore topics\n  window      windows: drawings, games and desktop applications (play, app)\n  other_languages\n              programs in Python, Go, Rust, Shell, JavaScript: run and ask\n",
+        "\nAutres sujets\n  window      fenêtres : dessins, jeux et applications de bureau (play, app)\n  other_languages\n              des programmes en Python, Go, Rust, Shell, JavaScript : run et ask\n"
     )
 }

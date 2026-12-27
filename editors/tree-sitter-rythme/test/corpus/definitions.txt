@@ -257,3 +257,214 @@ async = 1
   (definition
     pattern: (identifier)
     value: (integer)))
+
+================================================================================
+Default values
+================================================================================
+
+fn greet(name greeting = "Hello") = "{greeting} {name}"
+fn f(a b = 1 c = -2 d: Int = 2) = a
+fn g(xs = [1 2] p = {x: 1} n = f(2) m = n * 2) = m
+fn h(
+  a
+  step = fn(x) = x + 1
+) = step(a)
+times = fn(x, n = 2) = x * n
+async fn load(url seconds = 10) = url
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (identifier)
+    (parameters
+      (identifier)
+      (default_parameter
+        (identifier)
+        (string
+          (string_content))))
+    (string
+      (interpolation
+        (identifier))
+      (string_content)
+      (interpolation
+        (identifier))))
+  (function_definition
+    (identifier)
+    (parameters
+      (identifier)
+      (default_parameter
+        (identifier)
+        (integer))
+      (default_parameter
+        (identifier)
+        (unary_expression
+          (integer)))
+      (default_parameter
+        (identifier)
+        (type_annotation
+          (type_name))
+        (integer)))
+    (identifier))
+  (function_definition
+    (identifier)
+    (parameters
+      (default_parameter
+        (identifier)
+        (list
+          (integer)
+          (integer)))
+      (default_parameter
+        (identifier)
+        (record
+          (record_field
+            (field_name)
+            (integer))))
+      (default_parameter
+        (identifier)
+        (call
+          (identifier)
+          (arguments
+            (integer))))
+      (default_parameter
+        (identifier)
+        (binary_expression
+          (identifier)
+          (integer))))
+    (identifier))
+  (function_definition
+    (identifier)
+    (parameters
+      (identifier)
+      (default_parameter
+        (identifier)
+        (lambda
+          (parameters
+            (identifier))
+          (binary_expression
+            (identifier)
+            (integer)))))
+    (call
+      (identifier)
+      (arguments
+        (identifier))))
+  (definition
+    (identifier)
+    (lambda
+      (parameters
+        (identifier)
+        (default_parameter
+          (identifier)
+          (integer)))
+      (binary_expression
+        (identifier)
+        (identifier))))
+  (function_definition
+    (async_marker)
+    (identifier)
+    (parameters
+      (identifier)
+      (default_parameter
+        (identifier)
+        (integer)))
+    (identifier)))
+
+================================================================================
+A part of a value
+================================================================================
+
+p.x = 3
+xs[0] = 9
+d["b"] = 2
+game.player.score += 1
+grid[y][x] = 1
+xs[-1] /= 2
+if ready then p.x -= 1 else xs[i] = p.x
+for i in 1..3 do xs[i] = i * i
+match e
+  Some(n) -> p.x = n
+end
+xs[0] == 9
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (field_expression
+      (identifier)
+      (field_name))
+    (integer))
+  (assignment
+    (index_expression
+      (identifier)
+      (integer))
+    (integer))
+  (assignment
+    (index_expression
+      (identifier)
+      (string
+        (string_content)))
+    (integer))
+  (assignment
+    (field_expression
+      (field_expression
+        (identifier)
+        (field_name))
+      (field_name))
+    (integer))
+  (assignment
+    (index_expression
+      (index_expression
+        (identifier)
+        (identifier))
+      (identifier))
+    (integer))
+  (assignment
+    (index_expression
+      (identifier)
+      (unary_expression
+        (integer)))
+    (integer))
+  (if_expression
+    (identifier)
+    (assignment
+      (field_expression
+        (identifier)
+        (field_name))
+      (integer))
+    (assignment
+      (index_expression
+        (identifier)
+        (identifier))
+      (field_expression
+        (identifier)
+        (field_name))))
+  (for_expression
+    (for_patterns
+      (identifier))
+    (range_expression
+      (integer)
+      (integer))
+    (assignment
+      (index_expression
+        (identifier)
+        (identifier))
+      (binary_expression
+        (identifier)
+        (identifier))))
+  (match_expression
+    (identifier)
+    (match_arm
+      (constructor_pattern
+        (constructor)
+        (identifier))
+      (assignment
+        (field_expression
+          (identifier)
+          (field_name))
+        (identifier))))
+  (binary_expression
+    (index_expression
+      (identifier)
+      (integer))
+    (integer)))

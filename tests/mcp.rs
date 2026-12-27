@@ -185,9 +185,9 @@ fn programs_stay_in_the_sandbox_and_within_their_limits() {
     assert!(error);
     assert!(texts[0].contains("stopped after 0.5 seconds"), "{texts:?}");
     // A loop that never ends makes no call: it is stopped the same way.
-    let (texts, error) = mcp.call("run", &format!(r#"{{"code":{},"timeout_seconds":0.5}}"#, q("n = 0\nwhile true do n += 1\n")));
+    let (texts, error) = mcp.call("run", &format!(r#"{{"code":{},"timeout_seconds":1}}"#, q("n = 0\nwhile true do n += 1\n")));
     assert!(error);
-    assert!(texts[0].contains("stopped after 0.5 seconds"), "{texts:?}");
+    assert!(texts[0].contains("stopped after 1 second:"), "{texts:?}");
     if cfg!(target_os = "linux") {
         let (texts, error) =
             mcp.call("run", &format!(r#"{{"code":{},"timeout_seconds":30}}"#, q("fn grow(xs) = grow(xs + xs)\ngrow([1])\n")));
@@ -197,6 +197,31 @@ fn programs_stay_in_the_sandbox_and_within_their_limits() {
     let doc = mcp.call_json("run", &format!(r#"{{"code":{}}}"#, q("print(\"still here\")\n")));
     assert_eq!(doc.get("stdout").as_str(), Some("still here\n"));
     assert_eq!(mcp.stop(), 0);
+}
+
+/// An error shows lines of the file: only of a program.
+#[cfg(unix)]
+#[test]
+fn a_file_that_is_no_program_is_not_shown() {
+    let dir = std::env::temp_dir().join(format!("rythme-mcp-test-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("notes.txt"), "secret = = 1\n").unwrap();
+    std::os::unix::fs::symlink("notes.txt", dir.join("link.ry")).unwrap();
+    std::fs::write(dir.join("main.ry"), "use link\n").unwrap();
+    let mut mcp = Mcp::start("en");
+    init(&mut mcp);
+    for tool in ["check", "run", "test", "steps", "fix"] {
+        for file in ["notes.txt", "link.ry", "link", "main.ry", "."] {
+            let file = q(&dir.join(file).to_string_lossy());
+            mcp.send(&format!(
+                r#"{{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{{"name":"{tool}","arguments":{{"file":{file}}}}}}}"#
+            ));
+            let reply = mcp.read().to_string();
+            assert!(!reply.contains("secret"), "{tool} {file}: {reply}");
+        }
+    }
+    assert_eq!(mcp.stop(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

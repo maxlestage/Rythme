@@ -1339,12 +1339,12 @@ rythme help llms
 ```
 
 (also at https://github.com/maxlestage/Rythme/blob/master/docs/llms-full.txt).
-Rythme is not Python, JavaScript or Ruby: a list or a record is never changed
-in place (`xs = push(xs 4)`, not `xs.append(4)`; no `xs[0] = 1`), a function
-cannot change a name defined outside of it (it gives the new value back), the
-loops are `for x in xs do ... end` and `while condition do ... end` (no
-`break`, no `continue`; often `map`, `filter` or `fold` say it shorter), the
-last expression of a function is its result (`return` only to leave early),
+Rythme is not Python, JavaScript or Ruby: no function changes the value it is
+given (`xs = push(xs 4)`, not `xs.append(4)`; `xs[0] = 1` and `p.age = 37`
+change what one name is worth, not the other names), a function cannot change
+a name defined outside of it (it gives the new value back), the loops are
+`for x in xs do ... end` and `while condition do ... end` (with `break` and
+`continue`; often `map`, `filter` or `fold` say it shorter), the last expression of a function is its result (`return` only to leave early),
 no null (`Some`, `None`), no exceptions (`Ok`, `Err`, `?`).
 Never guess a function name: `rythme help NAME` or `rythme help builtins`.
 

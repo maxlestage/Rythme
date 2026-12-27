@@ -42,6 +42,18 @@ pub fn rythme(args: &[&str]) -> Run {
     rythme_lang("en", args)
 }
 
+/// Can this example run here? The one of `examples/python/` needs Python; it
+/// is skipped, with a note, on a computer without it.
+pub fn can_run(example: &std::path::Path) -> bool {
+    let python = example.parent().is_some_and(|p| p.ends_with("examples/python"));
+    let here = |p: &str| Command::new(p).arg("--version").output().is_ok_and(|o| o.status.success());
+    let ok = !python || ["python3", "python", "py"].into_iter().any(here);
+    if !ok {
+        eprintln!("{} is not tested: Python is not installed", example.display());
+    }
+    ok
+}
+
 /// Runs code and checks what it prints.
 #[track_caller]
 pub fn ok(code: &str, expected: &str) {

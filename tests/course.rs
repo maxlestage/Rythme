@@ -20,6 +20,10 @@ fn every_lesson_is_right_in_every_language() {
                 assert!(lesson.example.contains(line.trim()), "{at}: prints {line}");
             }
             assert!(learn::is_right(&lesson, &answer.unwrap_or_default()), "{at}: {}", lesson.answer);
+            // A piece of code stays on one line.
+            for line in learn::wrap(&lesson.text).lines().chain(learn::wrap(&lesson.task).lines()) {
+                assert!(line.matches('`').count() % 2 == 0, "{at}: {line}");
+            }
             // The names and the texts of the task are those of the code.
             for word in lesson.task.split('`').skip(1).step_by(2) {
                 let found = [lesson.given, lesson.answer, lesson.prints].iter().any(|code| code.contains(word));

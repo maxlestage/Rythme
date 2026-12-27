@@ -12,7 +12,7 @@ use super::scan::{self, Place};
 use super::text::{Encoding, LineIndex, Pos};
 use crate::builtins::{self, Builtin, BUILTINS};
 use crate::diagnostic::{Diagnostic, Severity};
-use crate::lexer::{Tok, KEYWORDS, RESERVED};
+use crate::lexer::{Tok, KEYWORDS, LOOP_WORDS, RESERVED};
 use crate::source::{self, Span};
 use crate::types::Ty;
 use crate::{help, suggest};
@@ -740,7 +740,7 @@ pub fn completion(cx: &Ctx, a: &Analysis, offset: usize, trigger: Option<&str>) 
             items.push(item(p, kind::ENUM_MEMBER, None, Some(prelude_markdown(p)), "3", cx));
         }
     }
-    for k in KEYWORDS {
+    for k in KEYWORDS.iter().chain(LOOP_WORDS) {
         items.push(item(k, kind::KEYWORD, Some(t!("keyword", "mot-clé")), keyword_markdown(k), "4", cx));
     }
     if cx.snippets {
@@ -1161,6 +1161,18 @@ fn params_of(label: &str) -> Vec<(usize, usize)> {
     out
 }
 
+/// The byte ranges of the parameters `written` in the signature that shows
+/// them, `f(a b = 1 c = [1 2])`.
+fn places_of(label: &str, written: &[String]) -> Vec<(usize, usize)> {
+    let mut at = label.find('(').map_or(0, |i| i + 1);
+    let mut places = Vec::with_capacity(written.len());
+    for p in written {
+        places.push((at, at + p.len()));
+        at += p.len() + 1;
+    }
+    places
+}
+
 /// The forms of a signature: a built-in may show several (`random(a b) |
 /// random(list)`); a function of the program shows one.
 fn forms_of(label: &str) -> Vec<String> {
@@ -1198,6 +1210,9 @@ pub fn signature_help(cx: &Ctx, a: &Analysis, offset: usize) -> Json {
             None => by_name(a, &call.name).unwrap_or(Target::Unknown),
         },
     };
+    // The parameters of a function of the program are known; those of a
+    // built-in are read in its signature.
+    let mut written: &[String] = &[];
     let (label, doc): (String, Option<String>) = match &target {
         Target::Builtin(name) => match builtins::lookup(name) {
             Some(b) => (b.sig.to_string(), Some(b.doc().to_string())),
@@ -1205,7 +1220,10 @@ pub fn signature_help(cx: &Ctx, a: &Analysis, offset: usize) -> Json {
         },
         Target::Def(id) => match a.def(*id) {
             Some(d) => match &d.sig {
-                Some(sig) => (sig.clone(), d.doc.as_ref().map(|s| s.to_string())),
+                Some(sig) => {
+                    written = &d.params;
+                    (sig.clone(), d.doc.as_ref().map(|s| s.to_string()))
+                }
                 None => return Json::Null,
             },
             None => return Json::Null,
@@ -1222,6 +1240,7 @@ pub fn signature_help(cx: &Ctx, a: &Analysis, offset: usize) -> Json {
     };
     // A built-in may show several forms: `random(a b) | random(list)`.
     let forms = forms_of(&label);
+    let params_of = |form: &str| if written.is_empty() { params_of(form) } else { places_of(form, written) };
     let given = call.commas + usize::from(call.first_given);
     // The first form with room for the arguments given, else the longest.
     let chosen = forms
@@ -1475,6 +1494,8 @@ mod tests {
         assert_eq!(params("area(w: Int h: Int) -> Int"), ["w: Int", "h: Int"]);
         assert_eq!(params("each(xs: List(Int) f: fn(Int) -> Unit)"), ["xs: List(Int)", "f: fn(Int) -> Unit"]);
         assert!(params_of("time()").is_empty());
+        let (label, written) = ("f(a b = 1 c = [1 2] d = \"x y\") -> Int", ["a", "b = 1", "c = [1 2]", "d = \"x y\""].map(String::from));
+        assert_eq!(places_of(label, &written).into_iter().map(|(s, e)| &label[s..e]).collect::<Vec<_>>(), written);
         assert_eq!(proposed_name("vouliez-vous dire `print` ?"), Some("print"));
     }
 }

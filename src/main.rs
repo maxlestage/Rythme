@@ -20,6 +20,9 @@ fn main() {
     // A program made by `rythme build`: its own executable ends with it. Its
     // arguments are all the program's, never commands of rythme.
     let program = rythme::standalone::find();
+    if program.is_none() {
+        rythme::builtins::programs::this_is_rythme();
+    }
     // A word that is not UTF-8 (a file name made on another system) cannot
     // become a text of Rythme: said plainly, instead of the panic of `env::args`.
     let args: Vec<String> = match std::env::args_os().skip(1).map(|a| a.into_string()).collect::<Result<_, _>>() {
@@ -180,7 +183,24 @@ fn cli(mut args: Vec<String>) -> i32 {
                 Ok(found) => found,
                 Err(code) => return code,
             };
+            if opts.watch && opts.format == Format::Json {
+                return usage_error(t!(
+                    "`--watch` cannot be used with `--format json`: the program runs again and again",
+                    "`--watch` ne s'utilise pas avec `--format json` : le programme est relancé encore et encore"
+                ));
+            }
+            if opts.watch && rest.first().is_some_and(|f| f == "-") {
+                return usage_error(t!(
+                    "`--watch` needs a file: the standard input cannot change",
+                    "`--watch` a besoin d'un fichier : l'entrée standard ne peut pas changer"
+                ));
+            }
             let run = |file: &str, args: Vec<String>| match opts.format {
+                Format::Text if opts.watch => {
+                    let seed = opts.seed.map(|n| format!("--seed={n}"));
+                    let sandbox = opts.sandbox.then(|| "--sandbox".to_string());
+                    rythme::watch::run(file, &seed.into_iter().chain(sandbox).collect::<Vec<_>>(), &args)
+                }
                 Format::Json => machine::run_command(file, args, opts.seed, opts.sandbox),
                 Format::Text => run_file(file, args, opts.seed, opts.sandbox),
             };
@@ -427,17 +447,23 @@ struct RunOptions {
     format: Format,
     /// `--sandbox`: no files, folders or environment variables (for tools).
     sandbox: bool,
+    /// `--watch`: again when a file changes.
+    watch: bool,
 }
 
-/// `rythme run [--seed N] [--format json] [--sandbox] file.ry ARGS...`: the
-/// options before the file, in any order, and the other words.
+/// `rythme run [--seed N] [--format json] [--sandbox] [--watch] file.ry
+/// ARGS...`: the options before the file, in any order, and the other words.
 fn run_options(args: &[String]) -> Result<(RunOptions, &[String]), i32> {
-    let mut opts = RunOptions { seed: None, format: Format::Text, sandbox: false };
+    let mut opts = RunOptions { seed: None, format: Format::Text, sandbox: false, watch: false };
     let mut rest = args;
     loop {
         match rest.first().map(String::as_str) {
             Some("--sandbox") => {
                 opts.sandbox = true;
+                rest = &rest[1..];
+            }
+            Some("--watch" | "--surveiller" | "-w") => {
+                opts.watch = true;
                 rest = &rest[1..];
             }
             Some(first) if first == "--format" || first.starts_with("--format=") => {
@@ -460,7 +486,7 @@ fn run_options(args: &[String]) -> Result<(RunOptions, &[String]), i32> {
 
 fn run_file(name: &str, script_args: Vec<String>, seed: Option<i64>, sandbox: bool) -> i32 {
     let mut driver = Driver::new();
-    driver.interp.sandboxed = sandbox;
+    driver.interp.sandboxed |= sandbox;
     if let Some(seed) = seed {
         driver.interp.seed_random(seed);
     }

@@ -187,7 +187,7 @@ pub const IT: Sections = Sections {
     work_title: "Rythme al lavoro",
     work_lead: "Script, dati in CSV e JSON, elaborazione di testo e strumenti da riga di comando, con test, CI, output JSON per gli strumenti e una promessa di stabilità.",
     work_data_title: "Script e dati",
-    work_data_lead: "La libreria legge CSV, JSON, date e regex, e ogni errore è un valore: uno script dice cosa è andato storto invece di bloccarsi. Ogni programma si apre nel playground.",
+    work_data_lead: "La libreria legge CSV, JSON, date e regex, e ogni errore è un valore: uno script dice cosa è andato storto invece di bloccarsi. run avvia un altro programma, e ask scambia valori in JSON con uno scritto in Python, Go, Rust o Shell; find_files, copy_file e move_file si occupano dei file. Ogni programma si apre nel playground.",
     work_samples: [
         item("Un export CSV", "csv_records legge una tabella come record; group_by e sum fanno il resoconto."),
         item("Il JSON di un servizio", "parse_json dà record e liste; to_json li riscrive."),
@@ -215,7 +215,7 @@ pub const IT: Sections = Sections {
     work_stable: [
         "Un programma che funziona continua a funzionare, con lo stesso output e lo stesso codice di uscita.",
         "I codici di errore e di avviso mantengono il loro significato; se ne aggiungono, non se ne riusano.",
-        "Niente sparisce senza preavviso: una funzionalità è prima deprecata per un'intera versione minore, e rimossa solo nella 3.0.",
+        "Niente sparisce senza preavviso: una funzionalità è prima deprecata per un'intera versione minore, e rimossa solo nella 5.0.",
     ],
     work_speed_title: "Prestazioni, onestamente",
     work_speed_lead: "Rythme è fatto per script, dati e insegnamento, non per calcoli pesanti. Cosa dicono le misure:",

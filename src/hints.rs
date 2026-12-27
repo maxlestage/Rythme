@@ -10,6 +10,16 @@ use crate::fix;
 use crate::lexer::{self, StrPart, Tok, Token};
 use crate::source::{self, Span};
 
+/// The error for an unknown name, for the `name` of `value.name(...)`.
+pub fn no_method(d: &mut Diagnostic, name: crate::symbol::Sym) {
+    d.message = t!("no function named `{}`", "aucune fonction nommée `{}`", name);
+    d.notes.push(t!("`value.{0}(...)` calls `{0}(value ...)`", "`valeur.{0}(...)` appelle `{0}(valeur ...)`", name));
+    if &*name.name() == "exec" {
+        d.helps = crate::suggest::method_hint("exec").into_iter().collect();
+    }
+    rewrite(d);
+}
+
 /// Rewrites the helps of `d` when the text around it says what was meant.
 /// `true`: `d` has all its helps and fixes.
 pub fn rewrite(d: &mut Diagnostic) -> bool {
@@ -452,7 +462,6 @@ fn format_spec(d: &mut Diagnostic, c: &Code) -> bool {
 /// The errors of the parser, at the token `i`.
 fn syntax(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
     line_end(d, c, toks, i)
-        || default_value(d, c, toks, i)
         || named_values(d, c, toks, i)
         || change_in_fn(d, c, toks, i)
         || open_range(d, toks, i)
@@ -609,72 +618,6 @@ fn line_end(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
     )
 }
 
-/// `fn greet(name = "you")`: a parameter has no default value.
-fn default_value(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
-    if toks[i].tok != Tok::Eq {
-        return false;
-    }
-    let Some(open) = opener(toks, i).filter(|&o| toks[o].tok == Tok::LParen) else { return false };
-    let before = tok(toks, open.checked_sub(1));
-    let named = matches!(before, Some(Tok::Ident(_))) && tok(toks, open.checked_sub(2)) == Some(&Tok::Fn);
-    if !named && before != Some(&Tok::Fn) {
-        return false;
-    }
-    let second = if named { second_function(c, toks, open) } else { None };
-    only(
-        d,
-        match second {
-            Some(second) => t!(
-                "a parameter has no default value: give every argument, or write a second function:\n  {second}",
-                "un paramètre n'a pas de valeur par défaut : donnez tous les arguments, ou écrivez une deuxième fonction :\n  {second}"
-            ),
-            None => t!(
-                "a parameter has no default value: give every argument in the call",
-                "un paramètre n'a pas de valeur par défaut : donnez tous les arguments dans l'appel"
-            ),
-        },
-    )
-}
-
-/// `fn area(w h = 2)`: `fn area_default(w) = area(w 2)`.
-fn second_function(c: &Code, toks: &[Token], open: usize) -> Option<String> {
-    let close = closer(toks, open)?;
-    let f = name(toks, open.checked_sub(1))?;
-    let (mut params, mut args) = (Vec::new(), Vec::new());
-    let mut j = open + 1;
-    while j < close {
-        let Tok::Ident(p) = &toks[j].tok else { return None };
-        let p = p.name().to_string();
-        j += 1;
-        // Its type: `w: Int`.
-        if toks[j].tok == Tok::Colon {
-            j += 2;
-        }
-        if toks.get(j)?.tok == Tok::Eq {
-            let from = j + 1;
-            let mut to = from;
-            if opens(&toks[to].tok) {
-                to = closer(toks, to)?;
-            } else if toks[to].tok == Tok::Minus {
-                to += 1;
-            }
-            if to >= close {
-                return None;
-            }
-            args.push(c.short(toks, from, to)?.to_string());
-            j = to + 1;
-        } else {
-            params.push(p.clone());
-            args.push(p);
-        }
-        if toks[j].tok == Tok::Comma {
-            j += 1;
-        }
-    }
-    let suffix = t!("default", "defaut");
-    Some(format!("fn {f}_{suffix}({}) = {f}({})", params.join(" "), args.join(" ")))
-}
-
 /// `Item(name: "a" qty: 1)`: the arguments have no names.
 fn named_values(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
     if toks[i].tok != Tok::Colon || !matches!(tok(toks, i.checked_sub(1)), Some(Tok::Ident(_))) {
@@ -754,7 +697,7 @@ fn parameters(toks: &[Token], f: &str) -> Option<Vec<String>> {
     Some(names)
 }
 
-/// `each(xs fn(x) = total += x)`: a loop changes `total`, a function does not.
+/// `each(xs fn(x) = total += x)`, `each(0..2 fn(i) = xs[i] = 0)`: a loop changes `total`, a function does not.
 fn change_in_fn(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool {
     let sign = match toks[i].tok {
         Tok::Eq => "=",
@@ -764,16 +707,32 @@ fn change_in_fn(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool 
         Tok::SlashEq => "/=",
         _ => return false,
     };
-    if i < 5 || !matches!(toks[i - 1].tok, Tok::Ident(_)) || toks[i - 2].tok != Tok::Eq || toks[i - 3].tok != Tok::RParen {
+    // Where `total`, `p.score` or `xs[i]` starts.
+    let mut at = i;
+    loop {
+        at = match tok(toks, at.checked_sub(1)) {
+            Some(Tok::RBracket) => match opener(toks, at - 1) {
+                Some(open) => open,
+                None => return false,
+            },
+            Some(Tok::Ident(_)) if at >= 2 && toks[at - 2].tok == Tok::Dot => at - 2,
+            Some(Tok::Ident(_)) => break,
+            _ => return false,
+        };
+    }
+    if at < 5 || toks[at - 2].tok != Tok::Eq || toks[at - 3].tok != Tok::RParen {
         return false;
     }
+    let part = i - at > 1;
+    let (sign_at, i) = (i, at);
     let Some(open) = opener(toks, i - 3).filter(|&o| tok(toks, o.checked_sub(1)) == Some(&Tok::Fn)) else { return false };
     let Some(call) = opener(toks, i).filter(|&o| toks[o].tok == Tok::LParen) else { return false };
     let target = name(toks, Some(i - 1)).unwrap_or_default();
     let f = name(toks, call.checked_sub(1));
     let params: Vec<String> = (open + 1..i - 3).filter_map(|j| name(toks, Some(j))).collect();
     // `filter(xs fn(x) = x = 2)`: a comparison.
-    if sign == "=" && (params.contains(&target) || f.as_deref() != Some("each")) {
+    let its_own = params.contains(&target);
+    if sign == "=" && (its_own && !part || f.as_deref() != Some("each")) {
         return only(d, t!("to compare two values, use `==`", "pour comparer deux valeurs, utilisez `==`"));
     }
     // The list: `each(xs fn...)`, `xs.each(fn...)`.
@@ -792,9 +751,26 @@ fn change_in_fn(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool 
     } else {
         None
     };
+    // `each(enemies fn(e) = e.hp -= 1)`: the same loop would only change `e`.
+    if its_own {
+        let value = c.short(toks, sign_at + 1, value_end(toks, sign_at + 1)).unwrap_or("...");
+        let part = if part { c.short(toks, i, sign_at - 1).unwrap_or(".x") } else { "" };
+        let named = |l: &&str| !l.is_empty() && l.chars().all(|c| c.is_alphanumeric() || c == '_');
+        let first = list.filter(|l| !named(l)).map(|l| format!("xs = {l}\n  ")).unwrap_or_default();
+        let xs = list.filter(named).unwrap_or("xs");
+        let code = first + &crate::check::by_index(xs, &target, &format!("{part} {sign} {value}"));
+        return only(
+            d,
+            t!(
+                "a function cannot change `{target}`, a name of its own: change the list, in a loop:\n  {code}",
+                "une fonction ne peut pas changer `{target}`, un nom à elle : changez la liste, dans une boucle :\n  {code}"
+            ),
+        );
+    }
     let list = list.unwrap_or("xs");
     let x = params.first().filter(|_| params.len() == 1).cloned().unwrap_or_else(|| "x".into());
-    let value = c.short(toks, i + 1, value_end(toks, i + 1)).unwrap_or("...");
+    let value = c.short(toks, sign_at + 1, value_end(toks, sign_at + 1)).unwrap_or("...");
+    let target = c.short(toks, i - 1, sign_at - 1).unwrap_or(&target);
     only(
         d,
         t!(
@@ -1053,12 +1029,13 @@ pub fn default_values(diags: &mut Vec<Diagnostic>) {
     }
 }
 
-/// `counts[w] + 1` where `counts` has no key `w` yet (`at` is the index).
+/// `counts[w] + 1` or `counts[w] += 1` where `counts` has no key `w` yet (`at` is the index).
 pub fn counting(at: Span) -> Option<String> {
     let file = source::get(at.file)?;
     let text: &str = &file.text;
     let key = text.get(at.start as usize..at.end as usize)?;
     let after = text.get(at.end as usize..)?.strip_prefix(']')?.trim_start_matches(' ').strip_prefix('+')?;
+    let after = after.strip_prefix('=').unwrap_or(after);
     let before = text.get(..at.start as usize)?.strip_suffix('[')?;
     let dict = before.rsplit(|c: char| !is_name_char(c)).next().filter(|d| !d.is_empty() && !before.ends_with('.'))?;
     let one = after.trim_start().starts_with('1') && !after.trim_start()[1..].starts_with(|c: char| c.is_ascii_digit() || c == '.');
@@ -1140,6 +1117,13 @@ fn into_list(c: &Code, given: Span, name: &str) -> Option<String> {
 
 /// `"a "b c" d"` has two unknown names, and one mistake: it is said once.
 pub fn said_once(diags: &mut Vec<Diagnostic>) {
+    // `if x == 2 then next`: what follows from `next` is not said.
+    let goes_on = |f: &Fix| f.edits.first().filter(|(_, new)| new == "continue").map(|(at, _)| *at);
+    let nexts: Vec<Span> = diags.iter().filter(|d| d.code == "E003").filter_map(|d| goes_on(d.fixes.first()?)).collect();
+    diags.retain(|d| {
+        !(matches!(d.code, "E019" | "E024")
+            && d.span.is_some_and(|s| nexts.iter().any(|n| s.file == n.file && s.start <= n.start && n.end <= s.end)))
+    });
     let mut said: Vec<Vec<(Span, String)>> = Vec::new();
     diags.retain(|d| match d.fixes.first() {
         Some(fix) if d.code == "E003" && fix.edits.len() == 2 && !fix.safe => {
@@ -1215,13 +1199,13 @@ fn random(d: &mut Diagnostic, c: &Code) -> bool {
 pub fn take_out_help(x: &str, list: &str, last: bool) -> String {
     if last {
         return t!(
-            "a list does not change: take the last element, then keep the rest:\n  {x} = {list}[-1]\n  {list} = remove_at({list} -1)",
-            "une liste ne change pas : prenez le dernier élément, puis gardez le reste :\n  {x} = {list}[-1]\n  {list} = remove_at({list} -1)"
+            "no function changes a list: take the last element, then keep the rest:\n  {x} = {list}[-1]\n  {list} = remove_at({list} -1)",
+            "aucune fonction ne change une liste : prenez le dernier élément, puis gardez le reste :\n  {x} = {list}[-1]\n  {list} = remove_at({list} -1)"
         );
     }
     t!(
-        "a list does not change: take the first element, then keep the rest:\n  {x} = {list}[0]\n  {list} = drop({list} 1)",
-        "une liste ne change pas : prenez le premier élément, puis gardez le reste :\n  {x} = {list}[0]\n  {list} = drop({list} 1)"
+        "no function changes a list: take the first element, then keep the rest:\n  {x} = {list}[0]\n  {list} = drop({list} 1)",
+        "aucune fonction ne change une liste : prenez le premier élément, puis gardez le reste :\n  {x} = {list}[0]\n  {list} = drop({list} 1)"
     )
 }
 

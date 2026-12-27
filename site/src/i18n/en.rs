@@ -14,7 +14,7 @@ pub const EN: Texts = Texts {
     nav_teach: "Teach",
     menu: "Menu",
     lang_aria: "Language",
-    hero_eyebrow: "Programming language · v4.0.2",
+    hero_eyebrow: "Programming language · v4.1.0",
     hero_title: "A simple language where every error helps you.",
     hero_lead: "Simple and safe: values that never change behind your back, no null, no exceptions, and every error explains how to fix it, in eight languages.",
     cta_try: "Try it in your browser",
@@ -30,7 +30,7 @@ pub const EN: Texts = Texts {
         ),
         item(
             "Values you can trust",
-            "A list or a record is never changed in place, and a function cannot change the names outside of it. Functions are values, every if and match is an expression. Recursion in tail position never runs out of stack.",
+            "Changing a list or a record under one name changes no other name, and a function cannot change the names outside of it. Functions are values, every if and match is an expression. Recursion in tail position never runs out of stack.",
         ),
         item(
             "Safe like Rust",
@@ -55,8 +55,8 @@ pub const EN: Texts = Texts {
     habits_head: ["Elsewhere", "In Rythme", "Why"],
     habits: [
         habit("x++", "x += 1", "A name gets a new value with = or +=."),
-        habit("xs.push(4)", "xs = push(xs 4)", "A list never changes in place: its name gets the new list."),
-        habit("break", "return found", "No break: the condition of the while, or return in a function."),
+        habit("xs.push(4)", "xs = push(xs 4)", "push gives a new list: give it to the name."),
+        habit("subprocess.run", "run(\"git log\")", "Starts another program, in any language, and gives Ok or Err."),
         habit("null", "Some(x) | None", "A value that may be missing is an Option."),
         habit("try / catch", "Ok(x) | Err(e)", "Errors are values, passed on by ?."),
         habit("class Shape", "type Shape = Circle(r) | Rect(w h)", "Algebraic types and match."),
@@ -72,7 +72,7 @@ pub const EN: Texts = Texts {
     commands_title: "Commands",
     commands: [
         ("rythme", "interactive mode: type code, see the result"),
-        ("rythme hello.ry", "run a program"),
+        ("rythme hello.ry", "run a program; rythme run --watch hello.ry runs it again at each change"),
         ("rythme check hello.ry", "find problems without running the program"),
         ("rythme test hello.ry", "run the tests written in the file; rythme test . those of a folder (--filter, --watch)"),
         ("rythme fmt hello.ry", "give the code its official layout"),
@@ -186,8 +186,8 @@ pub const EN: Texts = Texts {
         ),
         step(
             "Functions",
-            "One line with =, or a block closed by end. The last line is the result; return leaves earlier.",
-            "fn double(x) = x * 2\n\nfn greet(name)\n  message = \"Hello, {name}!\"\n  message\nend\n\nprint(double(21))\nprint(greet(\"Ada\"))\n",
+            "One line with =, or a block closed by end. The last line is the result; return leaves earlier. A parameter may have a value for the calls that leave it out.",
+            "fn double(x) = x * 2\n\nfn greet(name greeting = \"Hello\")\n  message = \"{greeting}, {name}!\"\n  message\nend\n\nprint(double(21))\nprint(greet(\"Ada\"))\nprint(greet(\"Tom\" \"Welcome\"))\n",
         ),
         step(
             "One definition per case",
@@ -201,13 +201,13 @@ pub const EN: Texts = Texts {
         ),
         step(
             "Loops",
-            "for runs its body for each element of a list, while as long as a condition is true. A loop may change the names around it; on one line, it needs no end.",
-            "total = 0\nfor x in [1 2 3] do total += x\nprint(total)\n\nn = 27\nsteps = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  steps += 1\nend\nprint(steps)\n",
+            "for runs its body for each element of a list, while as long as a condition is true. A loop may change the names around it; on one line, it needs no end. break leaves the loop, continue goes on with its next turn.",
+            "total = 0\nfor x in [1 2 3] do total += x\nprint(total)\n\nn = 27\nsteps = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  steps += 1\nend\nprint(steps)\n\nfor x in [3 8 12 5] do\n  if x > 10 then break\n  print(x)\nend\n",
         ),
         step(
             "Lists, ranges, records",
-            "|> passes a value to the next function. Updating a record makes a new one. Between elements a space is enough: commas are optional. for x in list do ... end goes through a list, one element at a time.",
-            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n\nfor {name born} in [ada older] do\n  print(\"{name}: {born}\")\nend\n",
+            "|> passes a value to the next function. A part gets a new value with =, and the other names keep theirs. Between elements a space is enough: commas are optional. for x in list do ... end goes through a list, one element at a time.",
+            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = ada\nolder.born = 1816\nprint(ada.born older.born)\n\nfor {name born} in [ada older] do\n  print(\"{name}: {born}\")\nend\n",
         ),
         step(
             "Your own types, and match",

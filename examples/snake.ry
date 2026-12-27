@@ -2,9 +2,10 @@
 # fruit makes it longer, a wall or its own body ends the game; q quits.
 # Run it in a terminal: rythme examples/snake.ry
 #
-# Values never change: each step makes a new game from the previous one,
-# and `play` calls itself with it. `read_key_timeout` waits for a key a
-# little while, so that the snake goes on moving when no key is pressed.
+# Each step changes the parts of the game that move (`game.score += 1`) and
+# gives it back, and `play` calls itself with it. `read_key_timeout` waits
+# for a key a little while, so that the snake goes on moving when no key is
+# pressed.
 
 width = 24
 height = 12
@@ -54,18 +55,20 @@ fn inside(p) = p[0] >= 0 and p[0] < height and p[1] >= 0 and p[1] < width
 ## on itself), moves, and eats the fruit if it is there.
 fn step(game key)
   wanted = key |> and_then(direction_of) |> unwrap_or(game.direction)
-  direction = if wanted == opposite(game.direction) then game.direction else wanted
-  head = moved(game.snake[0] direction)
+  if wanted != opposite(game.direction) then game.direction = wanted
+  head = moved(game.snake[0] game.direction)
   eats = head == game.fruit
   body = if eats then game.snake else take(game.snake len(game.snake) - 1)
   if not inside(head) or contains(body head) then
-    {..game over: true}
-  else if eats then
-    snake = [head] + body
-    {..game snake: snake direction: direction fruit: free_square(snake) score: game.score + 1}
+    game.over = true
   else
-    {..game snake: [head] + body direction: direction}
+    game.snake = [head] + body
+    if eats then
+      game.fruit = free_square(game.snake)
+      game.score += 1
+    end
   end
+  game
 end
 
 fn square(game p) =

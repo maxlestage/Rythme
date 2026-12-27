@@ -52,7 +52,7 @@ fn look(e: &Expr, names: &mut Vec<Sym>, repeats: &mut bool) {
 
 fn each_body<'e>(def: &'e FnDef, f: &mut dyn FnMut(&'e Expr)) {
     for c in &def.clauses {
-        c.guard.iter().for_each(&mut *f);
+        c.defaults.iter().chain(&c.guard).for_each(&mut *f);
         f(&c.body);
     }
 }
@@ -177,7 +177,7 @@ impl Checker<'_> {
     /// another file) may do it.
     fn name_prints(&self, s: Sym, called: bool, prints: &HashSet<Sym>, mine: Option<&HashMap<Sym, usize>>) -> bool {
         if let Some(b) = self.surely_builtin(s) {
-            return matches!(b, "print" | "debug" | "print_error" | "append_file" | "write_file" | "draw_screen");
+            return matches!(b, "print" | "debug" | "print_error" | "append_file" | "write_file" | "write_bytes" | "run" | "draw_screen");
         }
         if prints.contains(&s) {
             return true;

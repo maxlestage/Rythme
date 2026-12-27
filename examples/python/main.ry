@@ -1,0 +1,17 @@
+# Working with a Python program: `ask` starts it, sends it a value in JSON
+# and reads its answer in JSON. Rythme has no fractions, Python has: see
+# fraction.py, a few lines long, next to this file.
+# Run it from the folder of the repository, with Python installed:
+#   rythme examples/python/main.ry
+# The same in Go, Rust, Shell and JavaScript: rythme help other_languages
+
+numbers = [0.75 0.333 1.6 pi]
+
+## The simple fractions close to some numbers, or why there is no answer.
+fn fractions(numbers) = ask("fraction.py" numbers {folder: "examples/python" seconds: 20})
+
+match fractions(numbers)
+  Ok(answers) ->
+    for [x answer] in zip(numbers answers) do print("{text(x 3)} is about {answer}")
+  Err(message) -> print("No answer: {message}")
+end

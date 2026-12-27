@@ -1270,13 +1270,6 @@ Functions with this word: {}"#,
   for i in 1..3 do line += {piece}
   print(line)"#,
         ),
-        (
-            r#"a parameter has no default value: give every argument, or write a second function:
-  {second}"#,
-            r#"参数没有默认值：请给出所有参数，或者再写一个函数：
-  {second}"#,
-        ),
-        ("a parameter has no default value: give every argument in the call", "参数没有默认值：请在调用时给出所有参数"),
         ("default", "default"),
         ("Rythme has no named arguments (`name: value`): give only the values, in order: `{call}`", "Rythme 没有命名参数（`名字: 值`）：请只按顺序给出值：`{call}`"),
         (
@@ -1299,22 +1292,6 @@ Functions with this word: {}"#,
   end"#,
         ),
         ("to count, `update` also takes the value of a new key, here 1: `{dict} = update({dict} {key} 1 fn(n) = n + 1)`", "要计数，`update` 还可以接受新键的值，这里是 1：`{dict} = update({dict} {key} 1 fn(n) = n + 1)`"),
-        (
-            r#"a list does not change: take the last element, then keep the rest:
-  {x} = {list}[-1]
-  {list} = remove_at({list} -1)"#,
-            r#"列表不会改变：请取出最后一个元素，然后保留其余的：
-  {x} = {list}[-1]
-  {list} = remove_at({list} -1)"#,
-        ),
-        (
-            r#"a list does not change: take the first element, then keep the rest:
-  {x} = {list}[0]
-  {list} = drop({list} 1)"#,
-            r#"列表不会改变：请取出第一个元素，然后保留其余的：
-  {x} = {list}[0]
-  {list} = drop({list} 1)"#,
-        ),
         ("`fold` takes the start before the function: `.{new}`", "`fold` 的初始值写在函数前面：`.{new}`"),
         ("write `.fold(0 {f})`: the value to start from (here `0`) comes before the function", "请写 `.fold(0 {f})`：初始值（这里是 `0`）写在函数前面"),
         // src/interp.rs
@@ -1351,7 +1328,7 @@ or make the recursive call the last thing the function does, with an accumulator
   fn add([x ..rest] acc) = add(rest acc + x)"#,
         ),
         ("`{s}` has no value yet", "`{s}` 还没有值"),
-        ("give it a first value before this line, for example:\n  {s} = 0", "请在这一行之前先给它一个值，例如：\n  {s} = 0"),
+        ("give it a first value before this line, for example:\n  {s} = {first}", "请在这一行之前先给它一个值，例如：\n  {s} = {first}"),
         ("a branch of this `if` gives a value to a name, but the value of the `if` is used", "这个 `if` 的一个分支给名字赋值，但 `if` 的值被使用了"),
         ("write a value here", "请在这里写一个值"),
         ("the value of this `if` is used", "这个 `if` 的值被使用了"),
@@ -1362,7 +1339,6 @@ or make the recursive call the last thing the function does, with an accumulator
         ("`{s}` is a new name of this block, which ends without using it", "`{s}` 是这个代码块的新名字，但代码块结束时并没有用到它"),
         ("a name of this block only", "只属于这个代码块的名字"),
         ("a name given for the first time in a block is gone after it. To keep it, give it a first value before the block:\n  {s} = ...", "在代码块中第一次给出的名字，在代码块之后就不存在了。要保留它，请在代码块之前先给它一个值：\n  {s} = ..."),
-        ("a dict is not changed in place: give its name a new one, the same with another element:\n  {old} = put({old} {i} {new})", "字典不会被原地修改：请给它的名字一个新的字典，内容相同，只换掉一个元素：\n  {old} = put({old} {i} {new})"),
         ("if you meant `{best}`, write that name instead", "如果你想写的是 `{best}`，请改用这个名字"),
         ("the result of an `async fn` has too many values inside each other", "`async fn` 的结果嵌套层数过多"),
         ("in `rythme test` and `rythme steps`, the loops and branches that use `input`, files... do not run: a name may miss the value they give it", "在 `rythme test` 和 `rythme steps` 中，使用 `input`、文件等的循环和分支不会运行：某个名字可能缺少它们给出的值"),
@@ -1458,17 +1434,17 @@ or return a Result: `if b == 0 then Err("division by zero") else Ok(a / b)`"#,
         ("`for` does the same thing for each value of a list. `1..3` is the list `[1 2 3]`. On several lines, close it with `end`.", "`for` 对列表里的每个值做同样的事。`1..3` 就是列表 `[1 2 3]`。多行时用 `end` 结束。"),
         ("show the numbers from 1 to 5, one per line", "显示从 1 到 5 的数，每行一个"),
         ("Repeat while", "只要条件为真就重复"),
-        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.", "`while` 只要条件为真就一直重复。 循环里必须有东西发生变化，否则它永远不会停止。"),
+        ("`while` repeats as long as a condition is true. Something must change in the loop, or it never stops. `break` leaves the loop at once.", "`while` 只要条件为真就一直重复。 循环里必须有东西发生变化，否则它永远不会停止。`break` 会立刻离开循环。"),
         ("double `n` while it is less than 100, then show it", "只要 `n` 小于 100 就把它翻倍，然后显示它"),
         ("Write a function", "编写函数"),
-        ("`fn` gives a name to a calculation, to use it again.", "`fn` 给一个计算起名字，方便以后再用。"),
+        ("`fn` gives a name to a calculation, to use it again. Between its parentheses, `n = 2` is the value of `n` for the calls that leave it out.", "`fn` 给一个计算起名字，方便以后再用。括号里的 `n = 2` 是调用时省略 `n` 所用的值。"),
         ("write a function `triple`, and show `triple(7)`", "写一个函数 `triple`，然后显示 `triple(7)`"),
         ("Change a whole list", "改变整个列表"),
         ("`map` makes a new list by giving each value to a function; `filter` keeps some of the values.", "`map` 把每个值交给一个函数，做出一个新列表；`filter` 只保留其中一些值。"),
         ("show the list of `xs` with 10 added to each value", "显示列表 `xs`，其中每个值都加上 10"),
         ("Describe a thing", "描述一个事物"),
-        ("A record holds values with a name. A dot reads one of them.", "记录里放着有名字的值。用一个点来读取其中一个。"),
-        ("show the name of `city`", "显示 `city` 的名字"),
+        ("A record holds values with a name. A dot reads one of them, or gives it a new value.", "记录里放着有名字的值。用一个点来读取其中一个，或者给它一个新值。"),
+        ("add 5 to the score of `game`, then show it", "给 `game` 的分数加上 5，然后显示它"),
         ("When there is nothing", "什么都没有的时候"),
         ("The first value of an empty list does not exist: `first` gives `None`, or `Some(value)`. `unwrap_or` takes the value inside, or another one.", "空列表没有第一个值：`first` 给出 `None`，或者 `Some(值)`。`unwrap_or` 取出里面的值，没有时就用另一个值。"),
         ("show the first value of `xs`, or 0 if there is none", "显示 `xs` 的第一个值，如果没有就显示 0"),
@@ -1565,21 +1541,49 @@ print(total)                        # 6"#,
 while n > 0 do
   print(n)                # 3, then 2, then 1
   n -= 1
-end"#,
+end
+
+while true do
+  n += 1
+  if n * n > 50 then break
+end
+print(n)                  # 8"#,
             r#"n = 3
 while n > 0 do
   print(n)                # 3，然后 2，然后 1
   n -= 1
-end"#,
+end
+
+while true do
+  n += 1
+  if n * n > 50 then break
+end
+print(n)                  # 8"#,
         ),
         (
             r#"ada = {name: "Ada" age: 36}
-print(ada.age)            # 36"#,
+ada.age += 1
+print(ada.age)            # 37"#,
             r#"ada = {name: "Ada" age: 36}
-print(ada.age)            # 36"#,
+ada.age += 1
+print(ada.age)            # 37"#,
         ),
-        ("city = {name: \"Paris\" country: \"France\"}", "city = {name: \"Paris\" country: \"France\"}"),
-        ("print(city.name)", "print(city.name)"),
+        ("game = {lives: 3 score: 10}", "game = {lives: 3 score: 10}"),
+        ("game.score += 5\nprint(game.score)", "game.score += 5\nprint(game.score)"),
+        (
+            r#"fn double(x) = x * 2
+print(double(4))          # 8
+
+fn times(x n = 2) = x * n
+print(times(4))           # 8
+print(times(4 10))        # 40"#,
+            r#"fn double(x) = x * 2
+print(double(4))          # 8
+
+fn times(x n = 2) = x * n
+print(times(4))           # 8
+print(times(4 10))        # 40"#,
+        ),
         (
             r#"people = [{name: "Ada" age: 36} {name: "Tom" age: 9}]
 for p in people do
@@ -1950,20 +1954,6 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("this is not a name", "这不是一个名字"),
         ("`=` gives a name to a value", "`=` 给一个值起名字"),
         ("to define a function, write `fn name(x) = ...`", "要定义函数，请写 `fn name(x) = ...`"),
-        (
-            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
-  {old} = {{..{old} {name}: {new}}}"#,
-            r#"记录不能在原处修改：请给它的名字一个新记录，和原来一样，只是 `{name}` 不同：
-  {old} = {{..{old} {name}: {new}}}"#,
-        ),
-        (
-            r#"a list or a dict is not changed in place: give its name a new one, the same with another element:
-  {old} = set_at({old} {i} {new})    for a list
-  {old} = put({old} {i} {new})       for a dict"#,
-            r#"列表或字典不能在原处修改：请给它的名字一个新的值，和原来一样，只是有一个元素不同：
-  {old} = set_at({old} {i} {new})    用于列表
-  {old} = put({old} {i} {new})       用于字典"#,
-        ),
         ("a function name", "函数名"),
         ("`(` and the parameters", "`(` 和参数"),
         ("even without parameters, write the parentheses: `fn greet() = print(\"hi\")`", "即使没有参数，也要写括号：`fn greet() = print(\"hi\")`"),
@@ -2104,14 +2094,6 @@ to combine many values, put them in a list: `sum([a b c])`, `join([x y z])`"#,
         ("the code ends here", "代码在这里结束"),
         ("add `end` on its own line after the last line of the block", "在代码块最后一行的后面单独写一行 `end`"),
         (
-            r#"a list or a record is not changed in place: give its name a new value, like
-  xs = set_at(xs 0 xs[0] + 1)
-  person = {{..person age: person.age + 1}}"#,
-            r#"列表或记录不能在原处修改：请给它的名字一个新值，例如
-  xs = set_at(xs 0 xs[0] + 1)
-  person = {{..person age: person.age + 1}}"#,
-        ),
-        (
             r#"a `while` loop is written:
   while i < 10 do
     i += 1
@@ -2137,12 +2119,6 @@ To give it several lines, start them on the line after `do` (or `then`):
         ),
         ("to keep both, give one of them another name", "要保留两者，请给其中一个换个名字"),
         (
-            r#"if `{old}` was made with `{ctor}(...)`, build it again:
-  {old} = {ctor}({args})"#,
-            r#"如果 `{old}` 是用 `{ctor}(...)` 创建的，请重新创建它：
-  {old} = {ctor}({args})"#,
-        ),
-        (
             r#"a record needs no type: write it directly, like `{{name: "Ada" age: 36}}`;
 to make a type of your own, give it a constructor: `type {name} = {name}({fields})`"#,
             r#"记录不需要类型：请直接写出来，例如 `{{name: "Ada" age: 36}}`；
@@ -2163,32 +2139,6 @@ to make a type of your own, give it a constructor: `type {name} = {name}({fields
   {word} {cond} then
     ...
   end"#,
-        ),
-        (
-            r#"a record is not changed in place: give its name a new record, the same with another `{name}`:
-  {old} = {{..{old} {name}: {}}}"#,
-            r#"记录不能在原处修改：请给它的名字一个新记录，和原来一样，只是 `{name}` 不同：
-  {old} = {{..{old} {name}: {}}}"#,
-        ),
-        (
-            r#"a dict is not changed in place: give its name a new one, the same with another element:
-  {dict}"#,
-            r#"字典不能在原处修改：请给它的名字一个新字典，和原来一样，只是有一个元素不同：
-  {dict}"#,
-        ),
-        (
-            r#"a list is not changed in place: give its name a new one, the same with another element:
-  {list}"#,
-            r#"列表不能在原处修改：请给它的名字一个新列表，和原来一样，只是有一个元素不同：
-  {list}"#,
-        ),
-        (
-            r#"a dict or a list is not changed in place: give its name a new one, the same with another element:
-  for a dict: {dict}
-  for a list: {list}"#,
-            r#"字典或列表不能在原处修改：请给它的名字一个新的值，和原来一样，只是有一个元素不同：
-  对于字典：{dict}
-  对于列表：{list}"#,
         ),
         // src/project.rs
         ("no folder to keep the packages in", "没有存放包的文件夹"),
@@ -2412,26 +2362,6 @@ example: rythme steps fibonacci.ry "fib(4)""#,
         ("Rythme has no `{word}`: take this line away. A function can read the names of the file, but not change them: it gives the new value back, like `total = add(total 5)`", "Rythme 没有 `{word}`：去掉这一行。函数可以读取文件中的名称，但不能改变它们：它返回新值，例如 `total = add(total 5)`"),
         ("go through a list with `for x in list do ... end` (`for i in 1..10 do ... end`), work on the whole list (`map`, `filter`, `fold`), or write a recursive function. See `rythme help functional`.", "用 `for x in list do ... end` 遍历列表（`for i in 1..10 do ... end`），处理整个列表（`map`、`filter`、`fold`），或者写一个递归函数。见 `rythme help functional`。"),
         ("a loop is written `while condition do ... end`, or `for x in list do ... end` to go through a list", "循环写作 `while condition do ... end`，要遍历列表则写作 `for x in list do ... end`"),
-        (
-            r#"Rythme has no `break`: say when the loop goes on in its condition (`while not found and i < n do`),
-or put the loop in a function and leave it with `return`"#,
-            r#"Rythme 没有 `break`：请在循环的条件里说明循环什么时候继续（`while not found and i < n do`），
-或者把循环放进一个函数，用 `return` 离开它"#,
-        ),
-        (
-            r#"Rythme has no `continue`: put the rest of the loop in an `if`, which the elements to skip do not enter:
-  for x in xs do
-    if x > 0 then
-      print(x)
-    end
-  end"#,
-            r#"Rythme 没有 `continue`：请把循环剩下的部分放进一个 `if`，要跳过的元素不会进入它：
-  for x in xs do
-    if x > 0 then
-      print(x)
-    end
-  end"#,
-        ),
         ("to join two lists or two texts, use `+`: `[1 2] + [3]`; for a list of lists, use `flatten`", "要连接两个列表或两个文本，请使用 `+`：`[1 2] + [3]`；对于由列表组成的列表，请使用 `flatten`"),
         ("in Rythme, this is called `{rythme}`", "在 Rythme 中，它叫 `{rythme}`"),
         ("booleans are written in lowercase: `true`", "布尔值用小写：`true`"),
@@ -2452,7 +2382,6 @@ or put the loop in a function and leave it with `return`"#,
         ("`n.times do |i| ... end` is written `for i in 0..n - 1 do ... end`", "`n.times do |i| ... end` 写作 `for i in 0..n - 1 do ... end`"),
         ("to use another file, write `use other_file`, then `other_file.name`", "要使用另一个文件，请写 `use other_file`，然后 `other_file.name`"),
         ("there is no `new`: build values directly, like `{{name: \"Ada\"}}` or `Circle(2.0)`", "没有 `new`：直接构造值，例如 `{{name: \"Ada\"}}` 或 `Circle(2.0)`"),
-        ("values never change in Rythme: build a new value instead", "在 Rythme 中值永远不会改变：请改为构造一个新值"),
         ("just write `name = value`: no keyword is needed, and `name = other` changes it later", "直接写 `name = value` 就行：不需要关键字，以后写 `name = other` 就能改变它"),
         ("functions are written `fn name(x) = x * 2`, and anonymous ones `fn(x) = x * 2`", "函数写作 `fn name(x) = x * 2`，匿名函数写作 `fn(x) = x * 2`"),
         (
@@ -2482,14 +2411,6 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
 然后用 `match` 处理它们，或者用 `?` 把它们传递出去。`fail(message)` 会停止程序。"#,
         ),
         ("for a list of Results, `all_ok(list)` gives one Result", "对于由 Result 组成的列表，`all_ok(list)` 给出一个 Result"),
-        (
-            r#"a list does not change: take an element, then keep the rest:
-  x = xs[0], then xs = drop(xs 1)            for the first
-  x = xs[-1], then xs = remove_at(xs -1)     for the last"#,
-            r#"列表不会改变：请取出一个元素，然后保留其余的：
-  x = xs[0]，然后 xs = drop(xs 1)            取第一个
-  x = xs[-1]，然后 xs = remove_at(xs -1)     取最后一个"#,
-        ),
         ("; to count down: `reverse(1..10)`", "；要倒着数：`reverse(1..10)`"),
         ("to read a web page, write `http_get(url)`; for a value or its default, `unwrap_or(get(x key) default)`", "要读取网页，请写 `http_get(url)`；要取一个值或它的默认值，请写 `unwrap_or(get(x key) default)`"),
         ("in Rythme, write `parse_json(text)` to read JSON, and `to_json(value)` to write it", "在 Rythme 中，读取 JSON 请写 `parse_json(text)`，写出 JSON 请写 `to_json(value)`"),
@@ -2661,6 +2582,7 @@ Values
 Names
   x = 5                          a name for a value
   x = x + 1   x += 1             the name gets a new value (also -= *= /=)
+  xs[0] = 9   p.age += 1         the same for a part: another name keeps its value
   [a b] = [1 2]                  take a value apart
   {name age} = person
 
@@ -2681,6 +2603,7 @@ Functions
     message = "Hello {name}"
     print(message)               the last line gives the result
   end
+  fn price(p rate = 0.2) = ...   the last parameters may have a default value
   fn(x) = x + 1                  a function without a name
   xs |> map(fn(x) = x * 2)       given to another function
   fn(x)                          on several lines, finished by `end`
@@ -2716,6 +2639,8 @@ Repeating while a condition is true
   while n > 0 do
     n -= 1
   end
+  if n == 5 then break           leaves the loop (a for too)
+  if n == 5 then continue        goes on with its next turn
 
 Leaving a function early
   return value                   the last line gives the result anyway
@@ -2759,6 +2684,7 @@ Comments
 名字
   x = 5                          给一个值起名字
   x = x + 1   x += 1             名字得到一个新值（还有 -= *= /=）
+  xs[0] = 9   p.age += 1         对其中一部分也一样：别的名字保留它的值
   [a b] = [1 2]                  拆开一个值
   {name age} = person
 
@@ -2779,6 +2705,7 @@ Comments
     message = "Hello {name}"
     print(message)               最后一行给出结果
   end
+  fn price(p rate = 0.2) = ...   最后的参数可以有默认值
   fn(x) = x + 1                  没有名字的函数
   xs |> map(fn(x) = x * 2)       传给另一个函数
   fn(x)                          写在多行，以 `end` 结束
@@ -2814,6 +2741,8 @@ Comments
   while n > 0 do
     n -= 1
   end
+  if n == 5 then break           离开循环（for 也一样）
+  if n == 5 then continue        进入下一轮
 
 提前离开函数
   return value                   最后一行本来就会给出结果
@@ -2857,6 +2786,12 @@ One definition per case (tried in order)
   fn fib(0) = 0
   fn fib(1) = 1
   fn fib(n) = fib(n - 1) + fib(n - 2)
+
+A default value for the last parameters
+  fn greet(name greeting = "Hello") = "{greeting} {name}"
+  greet("Ada")                   # "Hello Ada"
+  greet("Ada" "Hi")              # "Hi Ada"
+  fn box(w h = w) = w * h        # computed at each call that needs it
 
 With a condition (a guard)
   fn sign(n) if n < 0 = "negative"
@@ -2904,6 +2839,12 @@ Recursion without limit
   fn fib(0) = 0
   fn fib(1) = 1
   fn fib(n) = fib(n - 1) + fib(n - 2)
+
+最后的参数的默认值
+  fn greet(name greeting = "Hello") = "{greeting} {name}"
+  greet("Ada")                   # "Hello Ada"
+  greet("Ada" "Hi")              # "Hi Ada"
+  fn box(w h = w) = w * h        # 每次调用需要时才计算
 
 带条件（守卫）
   fn sign(n) if n < 0 = "negative"
@@ -2967,6 +2908,9 @@ Safe access (never an error)
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
   remove_at(numbers -1)          # [3 1]
+  copy = numbers
+  copy[0] = 9                    # copy = set_at(copy 0 9)
+  numbers                        # [3 1 2]
 
 Pieces of a list
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -3012,6 +2956,9 @@ All the functions: rythme help builtins"#,
   set_at(numbers 0 9)          # [9 1 2]
   insert_at(numbers 1 7)       # [3 7 1 2]
   remove_at(numbers -1)          # [3 1]
+  copy = numbers
+  copy[0] = 9                    # copy = set_at(copy 0 9)
+  numbers                        # [3 1 2]
 
 列表的片段
   take_while(numbers fn(x) = x > 2)      # [3]
@@ -3093,6 +3040,7 @@ A record groups named values:
 
 Records never change: build a new one from an old one
   older = {..ada born: 1816}    # same fields, `born` replaced
+  older.born = 1817              # older = {..older born: 1817}
 
 Take apart
   {name born} = ada
@@ -3122,6 +3070,7 @@ JSON, the format of data on the web
 
 记录永远不会改变：从旧记录构造一个新记录
   older = {..ada born: 1816}    # 相同的字段，替换了 `born`
+  older.born = 1817              # older = {..older born: 1817}
 
 拆开
   {name born} = ada
@@ -3159,6 +3108,7 @@ written in).
 
 Dicts never change: functions give a new one, quickly (in O(log n))
   put(ages "Bob" 20)           # added (or replaced)
+  ages["Bob"] = 20               # ages = put(ages "Bob" 20)
   remove(ages "Ada")            # without this key
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
@@ -3189,6 +3139,7 @@ object, a set as an array; `dict(parse_json(text)?)` reads an object back."#,
 
 字典永远不会改变：函数会很快地给出一个新字典（O(log n)）
   put(ages "Bob" 20)           # 添加（或替换）
+  ages["Bob"] = 20               # ages = put(ages "Bob" 20)
   remove(ages "Ada")            # 去掉这个键
   contains(ages "Ada")   len(ages)   keys(ages)   values(ages)   entries(ages)
   map_values(ages fn(n) = n + 1)
@@ -3409,6 +3360,20 @@ On one line, a branch of an `if` may give a value to a name too:
     if x > best then best = x
   end
 
+`break` leaves the nearest loop, and `continue` goes on with its next turn:
+
+  for x in numbers do
+    if x < 0 then continue
+    if x > 100 then break
+    print(x)
+  end
+
+A part of a value is changed through a name, and only this name changes:
+
+  scores[0] = 9                         # scores = set_at(scores 0 9)
+  game.player.score += 1
+  ages["Ada"] = 36                      # ages = put(ages "Ada" 36)
+
 Many loops are one function of the library, which says what is done rather
 than how:
 
@@ -3458,6 +3423,20 @@ which makes programs easy to read, test and trust:
   for x in numbers do
     if x > best then best = x
   end
+
+`break` 离开最近的循环，`continue` 进入它的下一轮：
+
+  for x in numbers do
+    if x < 0 then continue
+    if x > 100 then break
+    print(x)
+  end
+
+值的一部分通过名字来改变，而且只有这个名字改变：
+
+  scores[0] = 9                         # scores = set_at(scores 0 9)
+  game.player.score += 1
+  ages["Ada"] = 36                      # ages = put(ages "Ada" 36)
 
 许多循环其实就是库里的一个函数，它说的是做什么，而不是怎么做：
 
@@ -3653,6 +3632,14 @@ Files and folders (relative paths start in the current folder)
   list_folder(".")               # Ok(["notes.txt" "photos"]), in order
   unwrap(create_folder("backup/2024"))     # with the missing folders around it
   delete_file("old.txt")         # Ok(()); never a folder
+  copy_file("a.txt" "b.txt")     # or a folder; move_file moves or renames it
+  find_files("." "*.txt")        # Ok(["a.txt" "2024/b.txt"]), at every level
+  read_bytes("cat.png")          # Ok([137 80 ...]); write_bytes writes them
+  current_folder()               # Ok("/home/ada"); temp_folder() makes a new one
+
+Other programs (rythme help other_languages)
+  run("git log -3")              # Ok(what it wrote) or Err(message)
+  ask("mean.py" [1 2 3])         # sends and receives values in JSON
 
 Paths that work on Linux, macOS and Windows
   join_path(["data" "notes.txt"])       # "data/notes.txt"
@@ -3693,6 +3680,14 @@ functions give Err("... is not available in the browser ...")."#,
   list_folder(".")               # Ok(["notes.txt" "photos"])，按顺序排列
   unwrap(create_folder("backup/2024"))     # 同时创建缺少的上级文件夹
   delete_file("old.txt")         # Ok(())；从不删除文件夹
+  copy_file("a.txt" "b.txt")     # 或一个文件夹；move_file 移动它或给它改名
+  find_files("." "*.txt")        # Ok(["a.txt" "2024/b.txt"]), 包括所有层级
+  read_bytes("cat.png")          # Ok([137 80 ...]); write_bytes 写入字节
+  current_folder()               # Ok("/home/ada"); temp_folder() 创建一个新的
+
+其他程序（rythme help other_languages）
+  run("git log -3")              # Ok(它写出的内容) 或 Err(消息)
+  ask("mean.py" [1 2 3])         # 以 JSON 发送和接收值
 
 在 Linux、macOS 和 Windows 上都能用的路径
   join_path(["data" "notes.txt"])       # "data/notes.txt"
@@ -3739,6 +3734,7 @@ rythme.toml describes the project:
   name = "hello"
   version = "0.1.0"
   entry = "src/main.ry"
+  rythme = "4.1"          # the oldest Rythme that can run it (optional)
 
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
@@ -3776,6 +3772,7 @@ rythme.toml 描述了这个项目：
   name = "hello"
   version = "0.1.0"
   entry = "src/main.ry"
+  rythme = "4.1"          # 能运行它的最旧的 Rythme 版本（可不写）
 
   [dependencies]
   mathlib = { git = "https://github.com/someone/mathlib", tag = "v1.0.0" }
@@ -4286,6 +4283,9 @@ Ruby                                Rythme
   unless done then a else b           if not done then a else b
   x += 1                              x += 1
   while c do ... end                  while c do ... end
+  break, next                         break, continue
+  def f(x, n = 2) ... end             fn f(x n = 2) = ...
+  a[0] = 9, a[0] += 1                 the same; b, from b = a before, keeps its value
   xs << 4                             xs = push(xs 4)
   return x                            return x, or just x on the last line
   nil                                 None, and Some(x) for a value
@@ -4360,6 +4360,9 @@ Ruby                                Rythme
   unless done then a else b           if not done then a else b
   x += 1                              x += 1
   while c do ... end                  while c do ... end
+  break, next                         break, continue
+  def f(x, n = 2) ... end             fn f(x n = 2) = ...
+  a[0] = 9, a[0] += 1                 一样；之前由 b = a 得到的 b 保留它的值
   xs << 4                             xs = push(xs 4)
   return x                            return x，或者只在最后一行写 x
   nil                                 None，有值时用 Some(x)
@@ -4405,7 +4408,7 @@ x.name 是怎么工作的
 Much stays the same: for, while, lists, input, len, sum. Four differences:
 
   - a block ends with `end`, not with its indentation;
-  - values never change: xs = push(xs 4), not xs.append(4);
+  - no function changes a value: xs = push(xs 4), not xs.append(4);
   - 1..5 includes 5, unlike range(1, 5);
   - no exceptions: what may fail gives Ok(value) or Err(message).
 
@@ -4420,6 +4423,7 @@ Much stays the same: for, while, lists, input, len, sum. Four differences:
 
 The language
   def f(x): return x * 2         fn f(x) = x * 2
+  def f(x, n=2): return x * n    fn f(x n = 2) = x * n
   lambda x: x * 2                fn(x) = x * 2
   a if c else b                  if c then a else b
   elif                           else if
@@ -4432,7 +4436,7 @@ The language
   x is None                      x == None (a value that is there is Some(x))
   True, False                    true, false
   try/except, raise              match on Ok(x) and Err(e), and ? to pass it on
-  break, continue                a condition of the loop, or return
+  break, continue                the same, in a for or a while
   class                          records {name: "Ada"} and types
   import math, csv, json         nothing: their functions are built in
   import shop                    use shop, then shop.f(x)
@@ -4447,22 +4451,25 @@ Values and functions
   s.upper(), s.strip()           upper(s), trim(s)
   s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
   xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
-  xs[0] = 9                      xs = set_at(xs 0 9)
+  xs[0] = 9, d[k] = v            the same (p.x = 3 and += too), and one difference:
+  ys = xs, then xs[0] = 9        ys keeps its value: only the name xs changes
+  for p in ps: p.hp -= 1         for [i p] in enumerate(ps) do ps[i].hp -= 1
   sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
   {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
-  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  del d[k]                       d = remove(d k)
   d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
   for k, v in d.items():         for k v in d do ... end
   random.randint(1, 6)           random(1 6)
   json.loads, json.dumps         parse_json (a Result), to_json
   open(p).read()                 read_file(p) (a Result)
+  subprocess.run(["ls"])         run(["ls"]) (a Result)
   datetime.now(), sys.argv       now(), args()"#,
             r#"从 PYTHON 转过来
 
 很多东西都一样：for、while、列表、input、len、sum。有四点不同：
 
   - 代码块以 `end` 结束，而不是靠缩进；
-  - 值永远不会改变：写 xs = push(xs 4)，而不是 xs.append(4)；
+  - 没有函数会改变一个值：写 xs = push(xs 4)，而不是 xs.append(4)；
   - 1..5 包括 5，和 range(1, 5) 不同；
   - 没有异常：可能失败的操作给出 Ok(value) 或 Err(message)。
 
@@ -4477,6 +4484,7 @@ Values and functions
 
 语言本身
   def f(x): return x * 2         fn f(x) = x * 2
+  def f(x, n=2): return x * n    fn f(x n = 2) = x * n
   lambda x: x * 2                fn(x) = x * 2
   a if c else b                  if c then a else b
   elif                           else if
@@ -4489,7 +4497,7 @@ Values and functions
   x is None                      x == None（存在的值是 Some(x)）
   True, False                    true, false
   try/except, raise              用 match 处理 Ok(x) 和 Err(e)，用 ? 传递出去
-  break, continue                循环的条件，或者 return
+  break, continue                一样，写在 for 或 while 里
   class                          记录 {name: "Ada"} 和类型
   import math, csv, json         不需要：它们的函数是内置的
   import shop                    use shop，然后 shop.f(x)
@@ -4504,23 +4512,26 @@ Values and functions
   s.upper(), s.strip()           upper(s), trim(s)
   s.split(","), ", ".join(xs)    split(s ","), join(xs ", ")
   xs[-1], xs[1:3]                xs[-1], slice(xs 1 3)
-  xs[0] = 9                      xs = set_at(xs 0 9)
+  xs[0] = 9, d[k] = v            一样（p.x = 3 和 += 也是），只有一点不同：
+  ys = xs，然后 xs[0] = 9        ys 保留它的值：只有名字 xs 改变
+  for p in ps: p.hp -= 1         for [i p] in enumerate(ps) do ps[i].hp -= 1
   sorted(xs), sorted(xs, key=f)  sort(xs), sort_by(xs f)
   {}, {"Ada": 36}                dict(), dict([["Ada" 36]])
-  d[k] = v, del d[k]             d = put(d k v), d = remove(d k)
+  del d[k]                       d = remove(d k)
   d.get(k, 0), k in d            unwrap_or(get(d k) 0), contains(d k)
   for k, v in d.items():         for k v in d do ... end
   random.randint(1, 6)           random(1 6)
   json.loads, json.dumps         parse_json（一个 Result）, to_json
   open(p).read()                 read_file(p)（一个 Result）
+  subprocess.run(["ls"])         run(["ls"])（一个 Result）
   datetime.now(), sys.argv       now(), args()"#,
         ),
         (
             r#"COMING FROM JAVASCRIPT
 
-Rythme looks like modern JavaScript without its traps: a value never
-changes (arrays and objects too: `push` gives a new one), there is no null,
-no undefined and no exceptions, and == never converts. What you write every
+Rythme looks like modern JavaScript without its traps: no function
+changes a value (`push` gives a new array), there is no null, no undefined
+and no exceptions, and == never converts. What you write every
 day has a short equivalent:
 
   names = ["Ada" "Grace" "Alan"]
@@ -4550,8 +4561,9 @@ The language
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
-  function f(x, y = 2)           no default value: a second function
+  function f(x, y = 2)           fn f(x y = 2) = ...
   {...a, [k]: v}                 put(a k v)
+  a[0] = 9, p.age += 1           the same; b, from b = a before, keeps its value
   s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "") (see rythme help regex)
   import { f } from "./geo.js"   use geo, then geo.f(x)
   class, new, this               records {name: "Ada"} and types:
@@ -4561,7 +4573,7 @@ The language
   x += 1                         x += 1
   xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs): new values
   return x                       return x, or just x on the last line
-  break, continue                a condition of the loop, or return
+  break, continue                the same, in a for or a while
 
 Methods are functions
   xs.map(f) is map(xs f), and both are written in Rythme: x.name(...)
@@ -4596,6 +4608,8 @@ Methods are functions
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
   fetch(url)                     http_get(url), http_post(url body)
+  fetch(url, {method: "PUT"})    http_request("PUT" url)
+  execFileSync("ls", ["-l"])     run(["ls" "-l"])
   console.log, console.error     print, print_error
 
 The whole standard library of JavaScript, with what is absent on purpose
@@ -4603,8 +4617,8 @@ and why: docs/javascript.md in the sources of Rythme; on its site, the page
 of each function says what JavaScript writes for it."#,
             r#"从 JAVASCRIPT 转过来
 
-Rythme 看起来像没有陷阱的现代 JavaScript：值永远不会改变（数组和对象
-也是：`push` 给出一个新的），没有 null，没有 undefined，也没有异常，
+Rythme 看起来像没有陷阱的现代 JavaScript：没有函数会改变一个值
+（`push` 给出一个新的数组），没有 null，没有 undefined，也没有异常，
 而且 == 从不做类型转换。你每天写的东西都有简短的对应写法：
 
   names = ["Ada" "Grace" "Alan"]
@@ -4634,8 +4648,9 @@ Rythme 看起来像没有陷阱的现代 JavaScript：值永远不会改变（�
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
-  function f(x, y = 2)           没有默认值：再写一个函数
+  function f(x, y = 2)           fn f(x y = 2) = ...
   {...a, [k]: v}                 put(a k v)
+  a[0] = 9, p.age += 1           一样；之前由 b = a 得到的 b 保留它的值
   s.replace(/[0-9]+/g, "")       replace_all(s "[0-9]+" "")（见 rythme help regex）
   import { f } from "./geo.js"   use geo，然后 geo.f(x)
   class, new, this               记录 {name: "Ada"} 和类型：
@@ -4645,7 +4660,7 @@ Rythme 看起来像没有陷阱的现代 JavaScript：值永远不会改变（�
   x += 1                         x += 1
   xs.push(x), xs.sort()          xs = push(xs x), xs = sort(xs)：新的值
   return x                       return x，或者只在最后一行写 x
-  break, continue                循环的条件，或者 return
+  break, continue                一样，写在 for 或 while 里
 
 方法就是函数
   xs.map(f) 就是 map(xs f)，两种写法在 Rythme 中都可以：x.name(...) 以 x
@@ -4680,6 +4695,8 @@ Rythme 看起来像没有陷阱的现代 JavaScript：值永远不会改变（�
   crypto.randomUUID()            uuid()
   setTimeout                     sleep(seconds)
   fetch(url)                     http_get(url), http_post(url body)
+  fetch(url, {method: "PUT"})    http_request("PUT" url)
+  execFileSync("ls", ["-l"])     run(["ls" "-l"])
   console.log, console.error     print, print_error
 
 JavaScript 的整个标准库，以及哪些是故意没有的、为什么：见 Rythme 源代码中
@@ -4694,7 +4711,7 @@ says what was expected. Frequent causes:
   - a missing `)`, `]` or `}`
   - `then` or `else` missing in an `if`, or the `end` of a block
   - braces { } used for a block (Rythme uses a new line and `end`)
-  - a keyword from another language (let, def, elif, break...)
+  - a keyword from another language (let, def, elif, null...)
 
 Wrong:   if x > 0 { print(x) }
 Right:   if x > 0 then print(x) else print("not positive")"#,
@@ -4704,7 +4721,7 @@ Right:   if x > 0 then print(x) else print("not positive")"#,
   - 缺少 `)`、`]` 或 `}`
   - `if` 中缺少 `then` 或 `else`，或者代码块缺少 `end`
   - 用花括号 { } 表示代码块（Rythme 使用换行和 `end`）
-  - 使用了其他语言的关键字（let、def、elif、break……）
+  - 使用了其他语言的关键字（let、def、elif、null……）
 
 错误：   if x > 0 { print(x) }
 正确：   if x > 0 then print(x) else print("not positive")"#,
@@ -4786,6 +4803,10 @@ Wrong:   fn add(a b) = a + b
 Right:   add(1 2)
 Also right:  1 |> add(2)
 
+A parameter with a default value can be left out:
+  fn add(a b = 10) = a + b
+  add(1)                         # 11
+
 `rythme help NAME` shows how to call a built-in function."#,
             r#"E004 — 参数个数不对
 
@@ -4796,6 +4817,10 @@ Also right:  1 |> add(2)
          add(1)
 正确：   add(1 2)
 也正确：  1 |> add(2)
+
+有默认值的参数可以不给：
+  fn add(a b = 10) = a + b
+  add(1)                         # 11
 
 `rythme help NAME` 会显示如何调用一个内置函数。"#,
         ),
@@ -5116,7 +5141,7 @@ property false: it shows the simplest value found, and the seed that gave it
 `rythme test --seed N` 会尝试其他值）。"#,
         ),
         (
-            r#"E016 — Wrong use of ? or return
+            r#"E016 — Wrong use of ?, return, break or continue
 
 `x?` takes the value out of Some(...) or Ok(...); on None or Err(...), it makes
 the current function return it immediately. So it only works inside a
@@ -5130,8 +5155,15 @@ function, on an Option or a Result.
 
 `return value` leaves a function too, so it is only written inside one.
 Outside of a function, the code runs to its last line: put what must not
-always run in an `if`."#,
-            r#"E016 — ? 或 return 用错了
+always run in an `if`.
+
+`break` and `continue` are about the loop around them, `for` or `while`. A
+function is not one: the function given to `each` or `map` cannot leave them.
+  for x in xs do
+    if x < 0 then break
+    print(x)
+  end"#,
+            r#"E016 — ?、return、break 或 continue 用错了
 
 `x?` 从 Some(...) 或 Ok(...) 中取出值；遇到 None 或 Err(...) 时，它会让当前
 函数立即返回这个值。所以它只能在函数内部、对 Option 或 Result 使用。
@@ -5143,7 +5175,14 @@ always run in an `if`."#,
   end
 
 `return value` 也会离开函数，所以它只能写在函数内部。在函数外面，代码会
-一直运行到最后一行：请把不应该每次都运行的部分放进一个 `if`。"#,
+一直运行到最后一行：请把不应该每次都运行的部分放进一个 `if`。
+
+`break` 和 `continue` 属于包着它们的循环，`for` 或 `while`。函数不是循环：
+传给 `each` 或 `map` 的函数不能离开它们。
+  for x in xs do
+    if x < 0 then break
+    print(x)
+  end"#,
         ),
         (
             r#"E017 — File problem
@@ -5786,7 +5825,7 @@ If the line does come after the `if`, align it with the `if`."#,
         ("Removed in Rythme 3.0: write the opposite with `not`, `if not condition then a else b`. `rythme fix` rewrites it.", "已在 Rythme 3.0 中移除：用 `not` 写出相反的条件，`if not condition then a else b`。`rythme fix` 会改写它。"),
         ("Chooses according to the shape of a value: one case per line, `pattern -> result`, finished by `end`. Cases are tried in order, and `rythme check` warns about forgotten cases.", "根据值的形状进行选择：每行一种情况，`pattern -> result`，以 `end` 结束。情况按顺序尝试，`rythme check` 会对遗漏的情况发出警告。"),
         ("Closes a block: a function written on several lines, a `match`, a `for` or a `while`, an `if` on several lines, a `do` or a `test`.", "结束一个代码块：写成多行的函数、`match`、`for` 或 `while`、多行的 `if`、`do` 或 `test`。"),
-        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`.", "逐个元素遍历列表：`for x in list do ... end` 对每个元素执行循环体，并给出 `()`。循环体可以给循环周围代码中的名字赋新值（`total += x`）。如果循环体紧跟在 `do` 后面、写在同一行，循环不需要 `end` 就已经完整：`for x in list do print(x)`。名字可以是一个模式（`for [i x] in enumerate(xs)`）；字典给出两个名字，键和值；集合也可以。到了下一轮，名字总会得到下一个元素，即使循环体改变过它：要跳过一些元素，请使用 `while`。"),
+        ("Goes through a list, one element at a time: `for x in list do ... end` runs the body for each element, and gives `()`. The body may give new values to the names of the code around the loop (`total += x`). When the body follows `do` on the same line, the loop is complete without `end`: `for x in list do print(x)`. The name may be a pattern (`for [i x] in enumerate(xs)`); a dict gives two names, its key and its value; a set works too. The next turn always gives the name its next element, even if the body changed it: to skip some, use a `while`. A change of this name does not change the list: for that, write `for [i x] in enumerate(xs) do xs[i].hp -= 1`.", "逐个元素遍历列表：`for x in list do ... end` 对每个元素执行循环体，并给出 `()`。循环体可以给循环周围代码中的名字赋新值（`total += x`）。如果循环体紧跟在 `do` 后面、写在同一行，循环不需要 `end` 就已经完整：`for x in list do print(x)`。名字可以是一个模式（`for [i x] in enumerate(xs)`）；字典给出两个名字，键和值；集合也可以。到了下一轮，名字总会得到下一个元素，即使循环体改变过它：要跳过一些元素，请使用 `while`。改变这个名字不会改变列表：要改变列表，请写 `for [i x] in enumerate(xs) do xs[i].hp -= 1`。"),
         ("Repeats its body while a condition is true: `while condition do ... end`. The body gives a new value to a name the condition reads, or the loop never ends. When the body follows `do` on the same line, the loop is complete without `end`. It gives `()`.", "只要条件为真就重复执行循环体：`while condition do ... end`。循环体要给条件读取的某个名字一个新值，否则循环永远不会结束。如果循环体紧跟在 `do` 后面、写在同一行，循环不需要 `end` 就已经完整。它给出 `()`。"),
         ("Leaves the function at once, with a value: `return value` (`return` alone gives `()`). The last line of a function already gives its value: `return` is for leaving earlier, from an `if` or a loop. In a `fn(x) ... end` given to `each`, it leaves only that `fn`: to leave the whole function, use a `for` loop.", "立刻离开函数，并带回一个值：`return value`（单独的 `return` 给出 `()`）。函数的最后一行本来就会给出它的值：`return` 用来提前离开，比如从 `if` 或循环里。在交给 `each` 的 `fn(x) ... end` 中，它只离开这个 `fn`：要离开整个函数，请使用 `for` 循环。"),
         ("In a `for` loop, separates the names from what the loop goes through: `for x in list do ... end`. Elsewhere, `in` is a name like any other: to know if a list, a text or a dict contains a value, write `contains(xs x)`.", "在 `for` 循环中，把名字和循环遍历的对象分开：`for x in list do ... end`。在其他地方，`in` 和别的名字一样：要知道列表、文本或字典是否包含某个值，请写 `contains(xs x)`。"),
@@ -6792,6 +6831,8 @@ end
 #      number built so far: `reverse_from(n built)`, with
 #      `reverse_from(0 built) = built`. Each step moves the last digit of n
 #      to the end of `built`: `built * 10 + n % 10`.
+#   4. Or without a helper: with `fn reverse_number(n built = 0)`, `built`
+#      is 0 for the calls that do not give it.
 #
 # Check your work:  rythme exercise check 08-digits.ry
 #              or:  rythme test 08-digits.ry
@@ -6841,6 +6882,8 @@ end
 #      构造出的数：`reverse_from(n built)`，并且
 #      `reverse_from(0 built) = built`。每一步把 n 的最后一位移到 `built`
 #      的末尾：`built * 10 + n % 10`。
+#   4. 也可以不用辅助函数：写成 `fn reverse_number(n built = 0)`，调用时
+#      省略 `built`，它就是 0。
 #
 # 检查你的作业：  rythme exercise check 08-digits.ry
 #           或：  rythme test 08-digits.ry
@@ -7001,6 +7044,8 @@ end
 #      then d + 1... It can stop as soon as `d * d > n`.
 #   3. `next_prime(n)` tries n + 1: if it is prime, that is the answer;
 #      otherwise, the answer is `next_prime(n + 1)`.
+#   4. A loop works too: in `while true do ... end`, add 1 to n, and leave
+#      with `break` as soon as n is prime.
 #
 # Check your work:  rythme exercise check 10-divisors.ry
 #              or:  rythme test 10-divisors.ry
@@ -7050,6 +7095,8 @@ end
 #      然后 d + 1……一旦 `d * d > n` 就可以停下。
 #   3. `next_prime(n)` 尝试 n + 1：如果它是质数，这就是答案；否则答案是
 #      `next_prime(n + 1)`。
+#   4. 用循环也可以：在 `while true do ... end` 里给 n 加 1，n 一是质数就用
+#      `break` 离开。
 #
 # 检查你的作业：  rythme exercise check 10-divisors.ry
 #           或：  rythme test 10-divisors.ry
@@ -8134,9 +8181,10 @@ end
             r#"# Exercise 20 · Records  ★★☆
 #
 # A record groups named values: `{name: "Ada" born: 1815}`. `ada.name`
-# reads a field. A record never changes: `{..ada born: 1816}` is a new
-# record, a copy of ada with another `born`. A parameter can take a record
-# apart: `fn hello({name}) = "Hello, {name}"`.
+# reads a field. `{..ada born: 1816}` is a new record, a copy of ada with
+# another `born`; `ada.born = 1816` gives this new record to the name
+# `ada`. A parameter can take a record apart:
+# `fn hello({name}) = "Hello, {name}"`.
 #
 # Statement
 #   A person is a record `{name born}`; a point is a record `{x y}`.
@@ -8150,7 +8198,9 @@ end
 # Hints
 #   1. `person.born`, or a parameter `{born}`.
 #   2. `{..person name: name}`, which can be written `{..person name}`.
-#   3. The distance is the square root of (xb - xa)² + (yb - ya)².
+#   3. In `moved`, `point.x += dx` changes the name `point` of the function
+#      only; its last line gives `point`.
+#   4. The distance is the square root of (xb - xa)² + (yb - ya)².
 #
 # Check your work:  rythme exercise check 20-records.ry
 #              or:  rythme test 20-records.ry
@@ -8191,8 +8241,8 @@ end
             r#"# 练习 20 · 记录  ★★☆
 #
 # 记录把带名字的值放在一起：`{name: "Ada" born: 1815}`。`ada.name` 读取一个
-# 字段。记录永远不会改变：`{..ada born: 1816}` 是一个新记录，是 ada 的副本，
-# 只是 `born` 不同。参数可以拆开一个记录：
+# 字段。`{..ada born: 1816}` 是一个新记录，是 ada 的副本，只是 `born` 不同；
+# `ada.born = 1816` 把这个新记录交给名字 `ada`。参数可以拆开一个记录：
 # `fn hello({name}) = "你好，{name}"`。
 #
 # 题目
@@ -8206,7 +8256,9 @@ end
 # 提示
 #   1. `person.born`，或者一个参数 `{born}`。
 #   2. `{..person name: name}`，也可以写成 `{..person name}`。
-#   3. 距离是 (xb - xa)² + (yb - ya)² 的平方根。
+#   3. 在 `moved` 里，`point.x += dx` 只改变函数里的名字 `point`；它的最后
+#      一行给出 `point`。
+#   4. 距离是 (xb - xa)² + (yb - ya)² 的平方根。
 #
 # 检查你的作业：  rythme exercise check 20-records.ry
 #           或：  rythme test 20-records.ry
@@ -10909,6 +10961,7 @@ Charts as text
 
 The web and language models
   http_get(url)  http_post(url body headers)   # Ok(text) or Err(message)
+  http_request("PUT" url {body: "..."})        # any method
   Keep API keys out of the code: env("API_KEY").
 
 A mistake of shape names both shapes ("cannot multiply a 2×3 matrix by a
@@ -10950,6 +11003,7 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
 
 网络与语言模型
   http_get(url)  http_post(url body headers)   # Ok(文本) 或 Err(消息)
+  http_request("PUT" url {body: "..."})        # 任意方法
   不要把 API 密钥写进代码：用 env("API_KEY")。
 
 形状错误会同时给出两个形状（“无法将一个 2×3 矩阵乘以一个 2×2 矩阵”）。
@@ -11524,11 +11578,14 @@ found:    {found}"#,
         ("the manual page of the command, to install with `man`", "命令的手册页，可安装后用 `man` 查看"),
         ("how to install the latest version of Rythme", "如何安装最新版本的 Rythme"),
         (r#"  --seed N        the same draws of random and shuffle on every run
-  --sandbox       no files, folders, environment variables nor network
+  --watch         run the program again whenever one of its files changes
+  --sandbox       no files, folders, environment variables, network
+                  nor other programs
   --format json   the output and the errors as JSON, for tools
   FILE may be `-`: the program is read from the standard input.
   At the root of a project, `rythme run` runs its program."#, r#"  --seed N        每次运行时 random 和 shuffle 抽到相同的结果
-  --sandbox       不能使用文件、文件夹、环境变量和网络
+  --watch         程序的某个文件改变时重新运行程序
+  --sandbox       不能使用文件、文件夹、环境变量、网络和其他程序
   --format json   以 JSON 输出结果和错误，供工具使用
   FILE 可以是 `-`：从标准输入读取程序。
   在项目根目录下，`rythme run` 运行项目的程序。"#),
@@ -11542,12 +11599,13 @@ found:    {found}"#,
         (r#"  --filter NAME   only the tests whose name contains NAME
   --seed N        the same draws of random on every run
   --watch         run the tests again whenever a file changes
-  --sandbox       no files, folders, environment variables nor network
+  --sandbox       no files, folders, environment variables, network
+                  nor other programs
   --format json   the results as JSON
   Exit code: 0 when every test passes, 1 otherwise."#, r#"  --filter NAME   只运行名字包含 NAME 的测试
   --seed N        每次运行时 random 抽到相同的结果
   --watch         文件一改变就重新运行测试
-  --sandbox       不能使用文件、文件夹、环境变量和网络
+  --sandbox       不能使用文件、文件夹、环境变量、网络和其他程序
   --format json   以 JSON 输出结果
   退出码：所有测试都通过时为 0，否则为 1。"#),
         (r#"  --check         only check, for continuous integration: exit code 1 when a
@@ -12073,7 +12131,6 @@ LICENSE 和 CHANGELOG。已发布的版本永远不会改变。"#,
   在其他系统上为 macOS 构建的程序，可能需要在 Mac 上运行
   `codesign --force -s - PROGRAM`。"#),
         ("this program, made by `rythme build`, is damaged: build it again", "这个由 `rythme build` 制作的程序已损坏：请重新构建"),
-        ("cannot write the files of the program in `{shown}`: {e}", "无法把程序的文件写入 `{shown}`：{e}"),
         ("see `rythme build --help`", "参见 `rythme build --help`"),
         ("unknown system `{value}` for `--for`: write one of {known}", "`--for` 不认识系统 `{value}`：请写 {known} 之一"),
         ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`", "未知选项 `{a}`：`rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`"),
@@ -12311,9 +12368,13 @@ read_key 给出 Err。NO_COLOR 关闭颜色；CLICOLOR_FORCE=1 在文件中保�
         (r#"
 More topics
   window      windows: drawings, games and desktop applications (play, app)
+  other_languages
+              programs in Python, Go, Rust, Shell, JavaScript: run and ask
 "#, r#"
 更多主题
   window      窗口：绘图、游戏和桌面应用（play、app）
+  other_languages
+              用 Python、Go、Rust、Shell、JavaScript 写的程序：run 和 ask
 "#),
         ("a window is already open: show one window at a time", "已经有一个窗口打开了：一次只显示一个窗口"),
         ("this build of Rythme has no windows (it was built without the feature `window`, or runs in a browser): draw without a window with `render` and `save_png`, or give `events` to replay", "这个版本的 Rythme 没有窗口（构建时未启用功能 `window`，或运行在浏览器中）：请用 `render` 和 `save_png` 在没有窗口的情况下绘图，或给出要重放的 `events`"),
@@ -12634,5 +12695,362 @@ JSON 输出（--format json）：版本 {json}
         ),
         // src/check/annot.rs
         ("a number is an `Int` (whole) or a `Float` (with decimals); for both, write no type", "数字是 `Int`（整数）或 `Float`（带小数）；两种都要时，不写类型"),
+        // break, continue, default values, parts of values
+        ("{} cannot be a key of a dict", "{} 不能作为字典的键"),
+        ("this file uses `{s}` as a name: give that name another one, then `{s}` alone on its line is about the loop", "这个文件把 `{s}` 用作名字：请给它换一个名字，这样单独占一行的 `{s}` 就是针对循环的"),
+        ("write `{s}` on its own line, or after `then`: `if x > 3 then {s}`", "请把 `{s}` 单独写一行，或写在 `then` 后面：`if x > 3 then {s}`"),
+        ("`{s}` can only be used in a loop", "`{s}` 只能在循环里使用"),
+        ("no loop around it", "外面没有循环"),
+        ("a function given to `each` or `map` cannot stop it: use a loop, which `break` leaves:\n  for x in xs do\n    if x > 3 then break\n    print(x)\n  end", "交给 `each` 或 `map` 的函数不能让它停下：请使用循环，`break` 可以离开它：\n  for x in xs do\n    if x > 3 then break\n    print(x)\n  end"),
+        ("in a function given to `each` or `map`, `return` goes on to the next element; or use a loop:\n  for x in xs do\n    if x > 3 then continue\n    print(x)\n  end", "在交给 `each` 或 `map` 的函数里，`return` 会进入下一个元素；或者使用循环：\n  for x in xs do\n    if x > 3 then continue\n    print(x)\n  end"),
+        ("to leave the function, use `return`", "要离开函数，请使用 `return`"),
+        ("write it in the body of a `for` or of a `while`; elsewhere, put what may not run in an `if`", "请写在 `for` 或 `while` 的循环体里；在别处，请把可能不运行的部分放进 `if`"),
+        ("a part of a text cannot get a new value", "文本的一部分不能得到新值"),
+        ("another user made it", "它是另一个用户创建的"),
+        ("`{f}`: a HEAD request has no body: remove the option `body`, or use another method", "`{f}`：HEAD 请求没有正文：请去掉选项 `body`，或者使用别的方法"),
+        ("{how}: {said}", "{how}：{said}"),
+        ("`{name}` was not finished in time, but could not be stopped: it goes on (it became a program of another user)", "`{name}` 没有按时结束，但无法停止它：它仍在运行（它已经变成另一个用户的程序）"),
+        ("`cd` is a command of the shell, not a program: to start a program in another folder, give the option `folder`: run(\"ls\" {{folder: \"/tmp\"}})", "`cd` 是 shell 的命令，不是程序：要在另一个文件夹里启动程序，请给出选项 `folder`：run(\"ls\" {{folder: \"/tmp\"}})"),
+        ("file not found: `{name}` in the folder {folder}: give its full path, or its folder with the option `folder`", "找不到文件：文件夹 {folder} 里的 `{name}`：请给出完整路径，或者用选项 `folder` 给出它的文件夹"),
+        (" (signal {n})", "（信号 {n}）"),
+        ("`{name}` changes while it is compiled: run it again", "`{name}` 在编译时发生了变化：请再运行一次"),
+        ("to write a text, use `write_file(path text)`", "要写入文本，请使用 `write_file(path text)`"),
+        ("the new value of `{s}` is lost at the next turn of the loop", "`{s}` 的新值在循环的下一轮就会丢失"),
+        ("`{s}` is a name of its own; to change `{xs}` itself, write:\n  {code}", "`{s}` 是一个单独的名字；要改变 `{xs}` 本身，请写：\n  {code}"),
+        ("`{s}` is a name of its own: what the loop goes through stays as it is. Change it by its index, like `xs[i]{part}`, or build a new list with `map`", "`{s}` 是一个单独的名字：循环遍历的内容保持不变。请用索引来改变它，比如 `xs[i]{part}`，或者用 `map` 建立一个新列表"),
+        ("a function cannot change `{target}`, a name of its own: change the list, in a loop:\n  {code}", "函数不能通过自己的名字 `{target}` 改变列表：请在循环中改变列表：\n  {code}"),
+        ("a pattern gives new names, it changes no part of a value: change each part on its own line, like `xs[0] = 9`", "模式给出新的名字，它不会改变值的一部分：请在单独的一行里改变每个部分，比如 `xs[0] = 9`"),
+        ("for keys that are not texts, use a dict: start with `dict()`, not `{{}}` (an empty record)", "对于不是文本的键，请使用字典：从 `dict()` 开始，而不是 `{{}}`（空记录）"),
+        ("a part of a value of type `{ty}` cannot get a new value", "类型为 `{ty}` 的值的一部分不能得到新值"),
+        ("a part of {shown} cannot get a new value", "{shown} 的一部分不能得到新值"),
+        ("no function changes a list: take the last element, then keep the rest:\n  {x} = {list}[-1]\n  {list} = remove_at({list} -1)", "没有函数会改变列表：先取出最后一个元素，再保留其余的：\n  {x} = {list}[-1]\n  {list} = remove_at({list} -1)"),
+        ("no function changes a list: take the first element, then keep the rest:\n  {x} = {list}[0]\n  {list} = drop({list} 1)", "没有函数会改变列表：先取出第一个元素，再保留其余的：\n  {x} = {list}[0]\n  {list} = drop({list} 1)"),
+        ("{min} or {max} arguments", "{min} 或 {max} 个参数"),
+        ("`{s}` is written alone: it gives no value", "`{s}` 要单独写：它不给出任何值"),
+        ("`{name}` has several definitions: none of them can give a parameter a default value", "`{name}` 有多个定义：其中任何一个都不能给参数设默认值"),
+        ("a default value", "默认值"),
+        ("another definition of `{name}`", "`{name}` 的另一个定义"),
+        ("keep one definition, and choose the case in it with `match`; or give the other definitions another name", "只保留一个定义，在里面用 `match` 选择情况；或者给其他定义换一个名字"),
+        ("a name of another file", "另一个文件的名字"),
+        ("only a part of a name can get a new value", "只有名字的一部分才能得到新值"),
+        ("a part of a name gets a value alone, on its own line: `p.x = 3`", "名字的一部分要单独占一行来得到值：`p.x = 3`"),
+        ("a parameter without a default value cannot follow one that has a default value", "没有默认值的参数不能放在有默认值的参数后面"),
+        ("every call must give this one", "每次调用都必须给出这个"),
+        ("write the parameters that every call gives first: `fn greet(name greeting = \"Hello\") = ...`", "请先写每次调用都要给出的参数：`fn greet(name greeting = \"Hello\") = ...`"),
+        ("only a name can have a default value", "只有名字才能有默认值"),
+        ("give the parameter a name, then take it apart in the function:\n  fn first(xs = [1 2])\n    [x ..] = xs\n    x\n  end", "请给参数一个名字，然后在函数里拆开它：\n  fn first(xs = [1 2])\n    [x ..] = xs\n    x\n  end"),
+        ("nothing can follow `{s}`", "`{s}` 后面不能有任何东西"),
+        ("write the condition first: `if {test} then {s}`", "请先写条件：`if {test} then {s}`"),
+        ("write the condition first: `if x > 3 then {s}`", "请先写条件：`if x > 3 then {s}`"),
+        ("to keep a value, give it to a name first, then write `{s}` alone on its line; to give the result of a function, use `return value`", "要保留一个值，请先把它交给一个名字，再把 `{s}` 单独写一行；要给出函数的结果，请使用 `return value`"),
+        ("`+=` changes a name or a part of one: `total += 1`, `scores[0] += 1`, `person.age += 1`", "`+=` 改变一个名字或它的一部分：`total += 1`、`scores[0] += 1`、`person.age += 1`"),
+        ("a call or a value written in the code is not changed: give it a name first, then change this name:\n  x = {code}\n  x{part} {op}= ...", "调用或代码里直接写的值不能改变：请先给它一个名字，再改变这个名字：\n  x = {code}\n  x{part} {op}= ..."),
+        ("no function changes a list: take an element, then keep the rest:\n  x = xs[0], then xs = drop(xs 1)            for the first\n  x = xs[-1], then xs = remove_at(xs -1)     for the last", "没有函数会改变列表：先取出一个元素，再保留其余的：\n  x = xs[0], 然后 xs = drop(xs 1)            取第一个\n  x = xs[-1], 然后 xs = remove_at(xs -1)     取最后一个"),
+        ("to give a new value, write `=`: `x = 3` for a name, `p.age = 37` or `xs[0] = 9` for a part of its value", "要给一个新值，请写 `=`：名字用 `x = 3`，值的一部分用 `p.age = 37` 或 `xs[0] = 9`"),
+        ("to add an element at the end of a list, use `{xs} += [x]`", "要在列表末尾添加元素，请使用 `{xs} += [x]`"),
+        ("a text is changed as a whole, for example `s = replace(s \"old\" \"new\")`", "文本要整体改变，例如 `s = replace(s \"旧\" \"新\")`"),
+        ("the parts that can get a new value are the elements of a list, the fields of a record and the keys of a dict", "可以得到新值的部分是：列表的元素、记录的字段和字典的键"),
+        ("a dict has no fields", "字典没有字段"),
+        ("write its key in brackets: `{d}[\"{name}\"]`", "请把键写在方括号里：`{d}[\"{name}\"]`"),
+        ("Leaves the nearest loop at once: the program goes on after its `end`. Written alone, on its line or after `then`: `if x > 3 then break`. It gives no value. Outside of a loop, `break` is a name like any other.", "立刻离开最近的循环：程序从它的 `end` 之后继续。单独写，自成一行或写在 `then` 后面：`if x > 3 then break`。它不给出任何值。在循环外面，`break` 只是一个普通的名字。"),
+        ("Goes on at once with the next turn of the nearest loop: the rest of the body does not run this time. Written alone, on its line or after `then`: `if x < 0 then continue`. It gives no value. Outside of a loop, `continue` is a name like any other.", "立刻进入最近的循环的下一轮：循环体剩下的部分这一次不运行。单独写，自成一行或写在 `then` 后面：`if x < 0 then continue`。它不给出任何值。在循环外面，`continue` 只是一个普通的名字。"),
+        // Rythme 4.1: other programs, files, watching
+        ("The command:", "命令："),
+        ("the folder {to} already exists: give the name of a new folder", "文件夹 {to} 已经存在：请给出一个新文件夹的名字"),
+        ("{to} is a folder: write {inside}", "{to} 是文件夹：请写 {inside}"),
+        ("{to} already exists, and it is a file, not a folder", "{to} 已经存在，而且它是文件，不是文件夹"),
+        ("{to} is inside the folder {from}: a folder cannot go into itself", "{to} 在文件夹 {from} 里面：文件夹不能放进它自己里面"),
+        ("{shown} is neither a file nor a folder", "{shown} 既不是文件也不是文件夹"),
+        ("{from} and {to} are the same file: nothing was moved", "{from} 和 {to} 是同一个文件：什么都没有移动"),
+        ("{from} was copied to {to}, but the old one could not be deleted", "{from} 已复制到 {to}，但旧文件无法删除"),
+        ("{folder} is a file, not a folder", "{folder} 是文件，不是文件夹"),
+        ("`write_bytes` needs a list of bytes, whole numbers from 0 to 255, but it holds {}", "`write_bytes` 需要一个字节列表，即 0 到 255 的整数，但其中有 {}"),
+        ("`{f}` needs a method, like \"PUT\", \"PATCH\" or \"DELETE\", not \"{method}\"", "`{f}` 需要一个方法，例如 \"PUT\"、\"PATCH\" 或 \"DELETE\"，而不是 \"{method}\""),
+        ("`{f}`: the option `body` is a text, not {got}", "`{f}`：选项 `body` 是文本，不是 {got}"),
+        ("to send a value as JSON: `body: to_json(value)`", "要以 JSON 发送一个值：`body: to_json(value)`"),
+        ("`{name}` answered nothing: it must print one value in JSON", "`{name}` 什么都没有回答：它必须输出一个 JSON 值"),
+        (
+            r#"`{name}` did not answer in JSON: {why}
+it printed: {got}"#,
+            r#"`{name}` 的回答不是 JSON：{why}
+它输出了：{got}"#,
+        ),
+        ("`{f}` is not available in the browser: a program here cannot start another one. Run it on your computer: rythme file.ry", "`{f}` 在浏览器中不可用：这里的程序不能启动另一个程序。请在你的电脑上运行：rythme file.ry"),
+        ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot start another one. Run it yourself: rythme file.ry", "`{f}` 在沙箱中不可用：由工具运行的程序（`--sandbox`）不能启动另一个程序。请自己运行它：rythme file.ry"),
+        ("a quote is never closed in the command: {s}", "命令中有一个引号没有闭合：{s}"),
+        ("`{f}`: the command is a list of texts, but it holds {}", "`{f}`：命令是一个文本列表，但其中有 {}"),
+        ("the program, then each of its arguments: [\"git\" \"log\" \"-3\"]", "先是程序，然后是它的每个参数：[\"git\" \"log\" \"-3\"]"),
+        ("`{f}` needs a command, a text or a list of texts, not {got}", "`{f}` 需要一个命令，即文本或文本列表，而不是 {got}"),
+        ("for example: `{f}(\"git log -3\")` or `{f}([\"git\" \"log\" \"-3\"])`", "例如：`{f}(\"git log -3\")` 或 `{f}([\"git\" \"log\" \"-3\"])`"),
+        ("the command is empty: it starts with the name of a program", "命令是空的：它以程序的名字开头"),
+        ("a command cannot hold the character number 0", "命令中不能有编号为 0 的字符"),
+        ("no shell reads the command, so `{word}` is plain text here; to use one, write: {write}", "没有 shell 读取这个命令，所以 `{word}` 在这里是普通文本；要使用 shell，请写：{write}"),
+        ("`{f}`: the option `{name}` is {wanted}, not {got}", "`{f}`：选项 `{name}` 是{wanted}，不是 {got}"),
+        ("a number of seconds", "秒数"),
+        ("`{f}`: the option `seconds` is a number above 0, not {n}", "`{f}`：选项 `seconds` 是大于 0 的数，不是 {n}"),
+        ("a record or a dict of texts", "由文本组成的记录或字典"),
+        ("`{f}`: `{k}` cannot be the name of an environment variable", "`{f}`：`{k}` 不能作为环境变量的名字"),
+        ("`{f}` has no option `{name}`", "`{f}` 没有选项 `{name}`"),
+        ("its options are: {list}", "它的选项有：{list}"),
+        ("`{name}` stopped with the code {code}", "`{name}` 以代码 {code} 结束"),
+        ("`{name}` was stopped by the system{}", "`{name}` 被系统停止了{}"),
+        ("what `{name}` wrote is not a text (UTF-8): make it write a file, then read it with `read_bytes`", "`{name}` 写出的不是文本（UTF-8）：让它写入一个文件，然后用 `read_bytes` 读取"),
+        ("`{name}` was stopped: it wrote more than {mb} MB", "`{name}` 被停止了：它写出了超过 {mb} MB"),
+        ("`{name}` needs {lang}, which is not installed on this computer (program not found: `{program}`)", "`{name}` 需要 {lang}，但这台电脑上没有安装（找不到程序：`{program}`）"),
+        ("cannot start `{name}`: to run a program of this folder, write `./{name}`", "无法启动 `{name}`：要启动这个文件夹里的程序，请写 `./{name}`"),
+        ("program not found: `{name}` (is it installed on this computer?)", "找不到程序：`{name}`（这台电脑上安装了吗？）"),
+        ("permission denied: `{name}` is not a program that can be started", "权限被拒绝：`{name}` 不是可以启动的程序"),
+        ("cannot start `{name}`: {e}", "无法启动 `{name}`：{e}"),
+        ("`{name}` was stopped: it was not finished after {seconds} seconds", "`{name}` 被停止了：{seconds} 秒后它还没有结束"),
+        ("no folder to keep the compiled `{name}`: the variable HOME is not set", "没有可以保存编译后的 `{name}` 的文件夹：没有设置变量 HOME"),
+        ("cannot write the compiled `{name}` in `{shown}`: {e}", "无法把编译后的 `{name}` 写入 `{shown}`：{e}"),
+        ("`{name}` does not compile: {said}", "`{name}` 无法编译：{said}"),
+        ("`{name}` was stopped: the time was over before the end of its compilation", "`{name}` 被停止了：编译还没有结束，时间就到了"),
+        ("`{word}` is plain text in a command", "`{word}` 在命令中是普通文本"),
+        ("to ask something to the user, write `input(\"Your name? \")`; `ask` asks another program", "要向用户提问，请写 `input(\"你的名字？\")`；`ask` 是向另一个程序提问"),
+        ("`--watch` cannot be used with `--format json`: the program runs again and again", "`--watch` 不能和 `--format json` 一起使用：程序会一次又一次地运行"),
+        ("`--watch` needs a file: the standard input cannot change", "`--watch` 需要一个文件：标准输入不会改变"),
+        ("cannot start the program: {e}", "无法启动程序：{e}"),
+        (
+            r#"
+Watching {n} file(s): the program runs again when one changes (Ctrl+C to stop)."#,
+            r#"
+正在监视 {n} 个文件：其中任何一个改变时，程序都会重新运行（按 Ctrl+C 停止）。"#,
+        ),
+        (
+            r#"
+── {names} changed: running again ──
+"#,
+            r#"
+── {names} 已改变：重新运行 ──
+"#,
+        ),
+        (
+            r#"WITH OTHER LANGUAGES
+
+Rythme starts programs written in any language, and they start Rythme ones.
+
+run(command options) starts a program and waits: Ok(what it wrote) or
+Err(message). A file .py .go .rs .sh .js .rb or .ry is run with its language,
+which must be installed (a Rust file is compiled once, then kept).
+  run("git log -3")                    # a text, cut at its spaces
+  run(["python3" "plot.py" "my data.csv"])   # or a list: each argument as is
+  run("plot.py" {seconds: 10})         # stopped after 10 seconds
+  run("make" {folder: "site" env: {MODE: "test"} live: true})
+  run(["sh" "-c" "ls | wc -l"])        # | > * $X need a shell: name it
+
+ask(command value options) sends a value in JSON to the program, on its
+standard input, and reads the value it prints in JSON: Ok(value) or Err(why).
+  ask("mean.py" [2 4 6])               # Ok(4.0)
+
+The other side: the same small program, in five languages.
+  mean.py
+    import json, sys
+    xs = json.load(sys.stdin)
+    print(json.dumps(sum(xs) / len(xs)))
+  mean.js
+    const xs = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    console.log(JSON.stringify(xs.reduce((a, b) => a + b) / xs.length));
+  mean.go
+    package main
+
+    import (
+        "encoding/json"
+        "os"
+    )
+
+    func main() {
+        var xs []float64
+        json.NewDecoder(os.Stdin).Decode(&xs)
+        total := 0.0
+        for _, x := range xs {
+            total += x
+        }
+        json.NewEncoder(os.Stdout).Encode(total / float64(len(xs)))
+    }
+  mean.rs
+    fn main() {
+        let text = std::io::read_to_string(std::io::stdin()).unwrap();
+        let list = text.trim().trim_matches(['[', ']']);
+        let xs: Vec<f64> = list.split(',').map(|x| x.trim().parse().unwrap()).collect();
+        println!("{}", xs.iter().sum::<f64>() / xs.len() as f64);
+    }
+  mean.sh
+    tr -d '[] ' | tr ',' '\n' | awk '{ s += $1 } END { print s / NR }'
+
+The program prints only its answer on the standard output; its messages go to
+the error output, which you see. A code other than 0 gives an Err.
+
+From another language, a Rythme program is a command like any other:
+  double.ry
+    xs = unwrap(parse_json(args()[0]))
+    print(to_json(map(xs fn(x) = x * 2)))
+  call.sh
+    rythme double.ry "[1, 2]"
+  call.py
+    import json, subprocess
+    out = subprocess.run(["rythme", "double.ry", "[1, 2]"], capture_output=True, text=True, check=True)
+    print(json.loads(out.stdout))
+  call.go
+    package main
+
+    import (
+        "fmt"
+        "os/exec"
+    )
+
+    func main() {
+        out, err := exec.Command("rythme", "double.ry", "[1, 2]").Output()
+        fmt.Print(string(out), err, "\n")
+    }
+  call.rs
+    fn main() {
+        let out = std::process::Command::new("rythme").args(["double.ry", "[1, 2]"]).output().unwrap();
+        print!("{}", String::from_utf8(out.stdout).unwrap());
+    }
+
+To exchange files instead: read_file, csv_parse, read_bytes (rythme help
+system). In the playground and in the sandbox, run and ask give an Err."#,
+            r#"与其他语言配合
+
+Rythme 可以启动用任何语言写的程序，它们也可以启动 Rythme 程序。
+
+run(command options) 启动一个程序并等待：Ok(它写出的内容) 或 Err(消息)。
+.py .go .rs .sh .js .rb 或 .ry 文件用它自己的语言运行，该语言必须已安装
+（Rust 文件只编译一次，然后保留下来）。
+  run("git log -3")                    # 一个文本，在空格处切开
+  run(["python3" "plot.py" "my data.csv"])   # 或一个列表：每个参数保持原样
+  run("plot.py" {seconds: 10})         # 10 秒后停止
+  run("make" {folder: "site" env: {MODE: "test"} live: true})
+  run(["sh" "-c" "ls | wc -l"])        # | > * $X 需要 shell：请写出它
+
+ask(command value options) 通过标准输入把一个值以 JSON 发给程序，再读取它以
+JSON 输出的值：Ok(值) 或 Err(原因)。
+  ask("mean.py" [2 4 6])               # Ok(4.0)
+
+另一方：同一个小程序，用五种语言写成。
+  mean.py
+    import json, sys
+    xs = json.load(sys.stdin)
+    print(json.dumps(sum(xs) / len(xs)))
+  mean.js
+    const xs = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    console.log(JSON.stringify(xs.reduce((a, b) => a + b) / xs.length));
+  mean.go
+    package main
+
+    import (
+        "encoding/json"
+        "os"
+    )
+
+    func main() {
+        var xs []float64
+        json.NewDecoder(os.Stdin).Decode(&xs)
+        total := 0.0
+        for _, x := range xs {
+            total += x
+        }
+        json.NewEncoder(os.Stdout).Encode(total / float64(len(xs)))
+    }
+  mean.rs
+    fn main() {
+        let text = std::io::read_to_string(std::io::stdin()).unwrap();
+        let list = text.trim().trim_matches(['[', ']']);
+        let xs: Vec<f64> = list.split(',').map(|x| x.trim().parse().unwrap()).collect();
+        println!("{}", xs.iter().sum::<f64>() / xs.len() as f64);
+    }
+  mean.sh
+    tr -d '[] ' | tr ',' '\n' | awk '{ s += $1 } END { print s / NR }'
+
+程序在标准输出上只输出它的回答；它的消息写到错误输出，你可以看到。代码不是 0
+时得到 Err。
+
+对其他语言来说，Rythme 程序和别的命令一样：
+  double.ry
+    xs = unwrap(parse_json(args()[0]))
+    print(to_json(map(xs fn(x) = x * 2)))
+  call.sh
+    rythme double.ry "[1, 2]"
+  call.py
+    import json, subprocess
+    out = subprocess.run(["rythme", "double.ry", "[1, 2]"], capture_output=True, text=True, check=True)
+    print(json.loads(out.stdout))
+  call.go
+    package main
+
+    import (
+        "fmt"
+        "os/exec"
+    )
+
+    func main() {
+        out, err := exec.Command("rythme", "double.ry", "[1, 2]").Output()
+        fmt.Print(string(out), err, "\n")
+    }
+  call.rs
+    fn main() {
+        let out = std::process::Command::new("rythme").args(["double.ry", "[1, 2]"]).output().unwrap();
+        print!("{}", String::from_utf8(out.stdout).unwrap());
+    }
+
+如果想改为交换文件：read_file、csv_parse、read_bytes（rythme help system）。
+在 playground 和沙箱中，run 和 ask 给出 Err。"#,
+        ),
+        (
+            r#"W014 — A command written for a shell
+
+`run` and `ask` start a program themselves, without a shell: `|`, `>`, `&&`
+or `$HOME` are then plain text, given to the program as they are. A text that
+comes from somewhere else can so never start anything by itself.
+
+Wrong:   run("ls | wc -l")              # W014: `ls` looks for a file named `|`
+Right:   run(["sh" "-c" "ls | wc -l"])  # a shell reads the command
+Or do it in Rythme:
+         len(unwrap(list_folder(".")))
+         unwrap(write_file("list.txt" unwrap(run("ls"))))
+
+To give such a character to the program on purpose, put it between quotes, or
+write the command as a list: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
+            r#"W014 — 为 shell 写的命令
+
+`run` 和 `ask` 自己启动程序，不经过 shell：这时 `|`、`>`、`&&` 或 `$HOME`
+都是普通文本，原样交给程序。这样，来自别处的文本永远不能自己启动任何东西。
+
+错误：   run("ls | wc -l")              # W014：`ls` 会寻找名为 `|` 的文件
+正确：   run(["sh" "-c" "ls | wc -l"])  # 由 shell 读取命令
+或者用 Rythme 来做：
+         len(unwrap(list_folder(".")))
+         unwrap(write_file("list.txt" unwrap(run("ls"))))
+
+如果确实要把这样的字符交给程序，请把它放在引号里，或把命令写成列表：
+run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
+        ),
+        ("Copies a file, or a folder with all that it holds: `Ok(())` or `Err(message)`. Onto a file that already exists, it replaces its content, as `write_file` does; a folder is only copied to a new place.", "复制一个文件，或一个文件夹及其全部内容：`Ok(())` 或 `Err(message)`。如果目标文件已经存在，就替换它的内容，和 `write_file` 一样；文件夹只能复制到新的位置。"),
+        ("Moves a file or a folder, or gives it another name, also from one disk to another: `Ok(())` or `Err(message)`. A file that already exists there is replaced, as with `write_file`; a folder only goes to a new place. When it fails, the file is still where it was.", "移动一个文件或文件夹，或给它改名，也可以从一个磁盘移到另一个磁盘：`Ok(())` 或 `Err(message)`。目标处已经存在的文件会被替换，和 `write_file` 一样；文件夹只能移到新的位置。失败时，文件仍在原处。"),
+        ("The paths of the files of a folder, and of all the folders inside it, whose name fits the pattern, in alphabetical order: `Ok(list of texts)` or `Err(message)`. In the pattern, `*` stands for any characters and `?` for one. A pattern with `/` is about the whole path inside the folder, where `**` stands for any folders: `\"src/**/*.ry\"`. Links to folders are not followed.", "一个文件夹及其中所有文件夹里，名字符合模式的文件的路径，按字母顺序：`Ok(文本列表)` 或 `Err(message)`。在模式中，`*` 代表任意多个字符，`?` 代表一个字符。带 `/` 的模式针对文件夹内的整个路径，其中 `**` 代表任意多层文件夹：`\"src/**/*.ry\"`。不会进入指向文件夹的链接。"),
+        ("Reads any file, even one that is not a text (an image, a sound...), as its bytes: `Ok(list of whole numbers from 0 to 255)`, or `Err(message)`.", "读取任何文件的字节，即使它不是文本（图片、声音……）：`Ok(0 到 255 的整数列表)` 或 `Err(message)`。"),
+        ("Writes a list of bytes (whole numbers from 0 to 255) in a file, replacing its content: `Ok(())` or `Err(message)`. `bytes(text)` gives the bytes of a text.", "把一个字节列表（0 到 255 的整数）写入文件，替换原有内容：`Ok(())` 或 `Err(message)`。`bytes(text)` 给出文本的字节。"),
+        ("The folder where the program was started, where relative paths begin: `Ok(path)` or `Err(message)`.", "启动程序时所在的文件夹，相对路径从这里开始：`Ok(路径)` 或 `Err(message)`。"),
+        ("Creates a new empty folder for temporary files, that only you can open: `Ok(path)` or `Err(message)`. It is in the temporary folder of the system, which empties it some day.", "创建一个新的空文件夹，用来存放临时文件，只有你能打开它：`Ok(路径)` 或 `Err(message)`。它在系统的临时文件夹里，系统有一天会清空那里。"),
+        ("Starts another program and waits for its end: `Ok(what it wrote)`, without the last line break, or `Err(message)` when it cannot start or fails (a code other than 0). The command is a text, cut at its spaces, or a list: the program, then each argument as it is. No shell reads it: `|`, `>` or `*` are plain text. A script in Python, Go, Rust, Shell, JavaScript, Ruby or Rythme is started by the name of its file. The options are a record: `input` (a text to read), `folder`, `env` (variables to add), `seconds` (stops it after this time) and `live: true` (it writes straight on the screen, and the result is `Ok(\"\")`). See `rythme help other_languages`.", "启动另一个程序并等它结束：`Ok(它写出的内容)`，不含最后的换行；如果无法启动或失败（代码不是 0），则为 `Err(message)`。命令是一个在空格处切开的文本，或一个列表：先是程序，然后是原样的每个参数。没有 shell 读取它：`|`、`>` 或 `*` 都是普通文本。用 Python、Go、Rust、Shell、JavaScript、Ruby 或 Rythme 写的脚本用文件名启动。选项是一个记录：`input`（供它读取的文本）、`folder`、`env`（要添加的变量）、`seconds`（到时间就停止它）和 `live: true`（它直接写到屏幕上，结果是 `Ok(\"\")`）。参见 `rythme help other_languages`。"),
+        ("Asks another program, in any language: starts it as `run` does, sends it the value in JSON on its standard input, and reads the value that it prints in JSON: `Ok(value)` or `Err(message)`. The options are a record: `folder`, `env` and `seconds`, as for `run`. `rythme help other_languages` shows the other side in Python, Go, Rust, Shell and JavaScript.", "向另一个程序提问，它可以用任何语言写成：像 `run` 一样启动它，通过标准输入把值以 JSON 发给它，再读取它以 JSON 输出的值：`Ok(值)` 或 `Err(message)`。选项是一个记录：`folder`、`env` 和 `seconds`，和 `run` 一样。`rythme help other_languages` 展示了用 Python、Go、Rust、Shell 和 JavaScript 写的另一方。"),
+        ("Sends a request with any method (PUT, PATCH, DELETE...) and gives `Ok(text of the answer)` or `Err(message)`, like `http_get`. The options are a record: `headers`, a record of texts, and `body`, a text. A redirection is followed only for GET, HEAD and POST.", "用任意方法（PUT、PATCH、DELETE……）发送一个请求，得到 `Ok(回答的文本)` 或 `Err(message)`，和 `http_get` 一样。选项是一个记录：`headers` 是由文本组成的记录，`body` 是文本。只有 GET、HEAD 和 POST 会跟随重定向。"),
+        ("`{out_shown}` is not an ordinary file (it is a device, a pipe or a socket): choose another name with `-o`", "`{out_shown}` 不是普通文件（它是设备、管道或套接字）：请用 `-o` 选择另一个名字"),
+        ("`{name}` was stopped: it was not finished after 1 second", "`{name}` 被停止了：1 秒后它还没有结束"),
+        ("the program was stopped after 1 second: it may never end (a recursion without a base case?)", "程序在 1 秒后被停止：它可能永远不会结束（递归缺少基本情况？）"),
+        (r#"  facile          install Facile, the web framework, beside rythme
+  --version TAG   with facile: this version, like v0.2.0 (without it, the latest)
+  --dir FOLDER    with facile: in this folder
+  Alone, at the root of a project: what [dependencies] of rythme.toml asks for."#, r#"  facile          在 rythme 旁边安装 Web 框架 Facile
+  --version TAG   与 facile 一起用：这个版本，如 v0.2.0（不写则为最新版）
+  --dir FOLDER    与 facile 一起用：装到这个文件夹
+  单独使用，在项目的根目录：安装 rythme.toml 的 [dependencies] 所要求的依赖。"#),
+        ("`{p}` is not a Rythme file: in the sandbox (`--sandbox`), `use` reads only files that end with `.ry`", "`{p}` 不是 Rythme 文件：在沙箱（`--sandbox`）中，`use` 只读取以 `.ry` 结尾的文件"),
+        ("run the program yourself: rythme file.ry", "请自己运行程序：rythme file.ry"),
+        ("`{wanted}` is not a version of Rythme", "`{wanted}` 不是 Rythme 的版本"),
+        ("`rythme` is the oldest version that can run the project: `rythme = \"4.1\"`", "`rythme` 是能运行这个项目的最旧版本：`rythme = \"4.1\"`"),
+        ("this project needs Rythme {wanted} or newer, and this is Rythme {version}", "这个项目需要 Rythme {wanted} 或更新的版本，而当前是 Rythme {version}"),
+        ("`rythme upgrade` says how to install the latest version", "`rythme upgrade` 会说明如何安装最新版本"),
     ],
 }

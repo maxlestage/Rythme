@@ -4,6 +4,10 @@
 programming language with help everywhere.**
 Programs are files ending in `.ry`. The interpreter is written in Rust.
 
+Rythme is for scripts, files, data and tools, not only for websites. It works
+with your programs in Python, Go, Rust or Shell: it starts them, gives them
+values and reads their answers (`rythme help other_languages`).
+
 *[Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [Em português →](README.pt.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
 
 ## Start in 1 minute
@@ -56,7 +60,8 @@ fn square(x) = x * x
 - **Simpler than Python.** 18 keywords (Python has 35). No classes, no
   `null`, no exceptions: fewer concepts to learn, fewer bugs to chase. And
   what a beginner expects works: `total = total + 1` or `total += 1` changes
-  a name, `for` and `while` repeat, `return` leaves a function.
+  a name, `xs[0] = 9` a part of its value, `for` and `while` repeat, `break`
+  leaves a loop, `return` a function.
 - **One way to write each thing.** A call always has parentheses
   (`print("hi")`), a function without a name is always `fn(x) = x * 2`, a
   value goes from step to step with a chain (`xs.filter(is_even).sum`) or
@@ -73,9 +78,13 @@ fn square(x) = x * x
   it back, and `rythme help rebol` shows what is the same and what is
   different. And no commas needed: `[1 2 3]`, `f(a b)`,
   `{name: "Ada" age: 36}`.
-- **Values you can trust.** A list or a record is never changed in place,
-  and a function cannot change the names outside of it: what you gave to a
-  function is still what you had. Functions are values, every `if` and
+- **Works with your other programs.** `run("git log -3")` starts a program
+  and gives what it wrote; `ask("mean.py" [1 2 3])` sends a value to a program
+  in Python, Go, Rust, Shell or JavaScript, and reads its answer. Files, CSV,
+  JSON, dates, regexes and the web need nothing to install.
+- **Values you can trust.** `xs[0] = 9` gives a new value to the name `xs`,
+  never to another name, and a function cannot change the names outside of
+  it: what you gave to a function is still what you had. Functions are values, every `if` and
   `match` is an expression, and recursion in tail position never runs out
   of stack.
 - **Safe like Rust.** No `null`: a missing value is an `Option` (`Some(x)` or
@@ -86,8 +95,8 @@ fn square(x) = x * x
 - **Help everywhere, at all times.**
   - Every error says *where* it is, *why*, and *how to fix it*, the way Rust
     does, and suggests the right name when you make a typo.
-  - Coming from another language? `break`, `null`, `x++`, `&&`, `def`,
-    `class`, `xs[0] = 5`... each gets an explanation of the Rythme way, and
+  - Coming from another language? `null`, `x++`, `&&`, `def`, `class`,
+    `elif`... each gets an explanation of the Rythme way, and
     `rythme help python` (or `ruby`, `javascript`) shows both side by side.
   - The program is checked **before** it runs: all the unknown names, wrong
     numbers of arguments, operations on the wrong kinds of values
@@ -119,14 +128,13 @@ error[E003]: unknown name `agee`
 ```
 
 ```
-error[E001]: `break` is not used in Rythme
- --> loop.ry:3:18
+error[E001]: `null` is not used in Rythme
+ --> search.ry:3:3
   |
-3 |   if x > 10 then break
-  |                  ^^^^^ comes from another language
+3 |   null
+  |   ^^^^ comes from another language
   |
-  = help: Rythme has no `break`: say when the loop goes on in its condition (`while not found and i < n do`),
-      or put the loop in a function and leave it with `return`
+  = help: Rythme has no null: use `None` for "no value" and `Some(x)` for a value
   = more about this error: `rythme explain E001`
 ```
 
@@ -148,8 +156,7 @@ written in Rust with Paquets.
 ## Install
 
 Rythme has its own installers: nothing else to install, no Rust, no cargo.
-They download the ready-to-use program, hosted on Cloudflare R2, then check
-its SHA-256 checksum.
+They download the ready-to-use program, then check its SHA-256 checksum.
 
 **Linux and macOS** (x86_64 and arm64): the script downloads the program of
 the latest version, checks its SHA-256 checksum and puts it in `~/.local/bin`.
@@ -208,6 +215,7 @@ cargo install --path .       # or install it in your PATH
 |-----------------------------|------------------------------------------------|
 | `rythme`                    | interactive mode: type code, see the result    |
 | `rythme hello.ry`           | run a program (`rythme run hello.ry` also works; `rythme run --seed 42 hello.ry`: the same draws of `random` every time) |
+| `rythme run --watch hello.ry` | run it again each time you save one of its files |
 | `rythme check hello.ry`     | find problems without running the program      |
 | `rythme fix hello.ry`       | apply the safe fixes of those problems (`--dry-run`: only show the diff) |
 | `rythme test hello.ry`      | run the tests written in the file (also a folder: `rythme test .`, with `--filter NAME`, `--watch`) |
@@ -248,11 +256,15 @@ for n in [1 2 3] do total += n            # on one line: no `end`
 while total < 100 do
   total *= 2
 end
+for n in [4 8 -1 5] do
+  if n < 0 then break                     # leaves the loop (`continue`: next turn)
+  print(n)
+end
 
 # Functions
 fn double(x) = x * 2
-fn greet(name)
-  message = "Hello, {name}!"
+fn greet(name greeting = "Hello")         # `greeting` may be left out
+  message = "{greeting}, {name}!"
   print(message)                          # the last line is the result
 end
 
@@ -279,6 +291,7 @@ ada = {name: "Ada" born: 1815}
 older = {..ada born: 1816}               # a new record; ada is unchanged
 ages = dict([["Ada" 36] ["Alan" 41]])  # a dictionary: keys of any kind
 seen = set([1 2 2])                     # a set: set(1 2)
+ada.born = 1816                          # a part of a value: also xs[0] = 9
 
 # Your own types, and match
 type Shape = Circle(radius) | Rect(width height)
@@ -295,6 +308,12 @@ fn average(a b)
   x = parse_float(a)?                     # stops here and returns the Err
   y = parse_float(b)?
   Ok((x + y) / 2)
+end
+
+# Other programs, in any language: a Result
+match run("git --version")
+  Ok(text) -> print(text)
+  Err(message) -> print("no git here: {message}")
 end
 
 # Tests live next to the code: rythme test file.ry
@@ -329,6 +348,9 @@ More: the [reference manual](docs/reference.md), [`examples/`](examples),
 | [`logs.ry`](examples/logs.ry) | reading a log with regexes: `named_captures`, `matches`, `find_all`, `replace_all`, `format_number` |
 | [`grades.ry`](examples/grades.ry) | grades from a spreadsheet: `csv_records` with `;`, `csv_format`, a repeatable draw with `random_seed` |
 | [`report.ry`](examples/report.ry) | a table written with `format` specs and `center`, `tally`, `most_common`, `sort_by_desc`, a date pattern, `word_wrap` |
+| [`tidy.ry`](examples/tidy.ry) | tidying the files of a folder: `temp_folder`, `list_folder`, `move_file`, a default value |
+| [`python/`](examples/python) | working with a Python program: `ask` sends it a value and reads its answer |
+| [`fourmi.ry`](examples/fourmi.ry) | Langton's ant, in French: `break`, a part of a value that changes, default values |
 | [`tree.ry`](examples/tree.ry) | a recursive type: binary search tree |
 | [`primes.ry`](examples/primes.ry) | a recursive sieve, `all`, `and` |
 | [`testing.ry`](examples/testing.ry) | `test` blocks |
@@ -409,8 +431,9 @@ feature `window`, on by default) and is organised as a pipeline:
 | [`src/interp.rs`](src/interp.rs) | the interpreter: names of the program, calls, what the tools need |
 | [`src/bigint.rs`](src/bigint.rs) | whole numbers beyond 64 bits, without a dependency |
 | [`src/dict.rs`](src/dict.rs) | the persistent ordered tree behind dictionaries and sets, and the order of their keys |
-| [`src/builtins.rs`](src/builtins.rs) | 328 built-in functions, each with one name, documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
-| [`src/builtins/`](src/builtins) | dates, files and the system, dictionaries and sets, regexes and text tools, CSV, generators of property tests |
+| [`src/builtins.rs`](src/builtins.rs) | 329 built-in functions, each with one name, documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
+| [`src/builtins/`](src/builtins) | dates, files, other programs (`run`, `ask`), dictionaries and sets, regexes and text tools, CSV, generators of property tests |
+| [`src/processes.rs`](src/processes.rs), [`src/watch.rs`](src/watch.rs) | stopping the programs that Rythme started, and `rythme run --watch` |
 | [`src/window/`](src/window) | windows: its own drawing of shapes and texts (a bitmap font), the widgets of applications, PNG files, and the window itself through minifb |
 | [`src/help.rs`](src/help.rs) | topics, error explanations, guided tour |
 | [`src/diagnostic.rs`](src/diagnostic.rs) | Rust-style error messages |
@@ -443,7 +466,7 @@ Details in [`site/README.md`](site/README.md#deploy).
 
 ## Status
 
-Rythme 4.0 is a complete, tested language: the interpreter, the checker, the
+Rythme 4.1 is a complete, tested language: the interpreter, the checker, the
 formatter, the language server, the editors, the playground, the manual and
 messages in eight languages. What it contains is in
 [`CHANGELOG.md`](CHANGELOG.md); ideas for what comes next are at the end of
@@ -504,7 +527,9 @@ what a beginner expects: a name can be given a new value (`total += 1`),
 loops change the names of the code around them, `while` and `return` exist,
 and a loop on one line needs no `end`. A few programs of 3.x change meaning
 (a block that reused the name of the code around it now changes it):
-[`CHANGELOG.md`](CHANGELOG.md) lists them. From 4.0 on, for every 4.x
+[`CHANGELOG.md`](CHANGELOG.md) lists them. Rythme 4.1 only adds: `break` and
+`continue`, default values of parameters, `xs[0] = 9`, `run` and `ask` to work
+with other programs, more functions for files. From 4.0 on, for every 4.x
 version (4.0, 4.1, 4.2...):
 
 - **A program that runs keeps running, with the same output.** The same

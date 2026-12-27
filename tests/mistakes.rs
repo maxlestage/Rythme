@@ -188,6 +188,13 @@ fn a_comma_between_values() {
     says("x = 1, 2", "1:6", &["`x = [1 2]`"]);
     says("fn f(a b)\n  return a, b\nend", "2:11", &["`return [a b]`"]);
     says("xs = [1 2]\nxs[0], xs[1] = xs[1], xs[0]", "2:6", &["`xs = set_at(set_at(xs 0 xs[1]) 1 xs[0])`"]);
+    // The same with a pattern.
+    let swap = "`xs = set_at(set_at(xs 0 xs[1]) 1 xs[0])`";
+    assert!(fails("xs = [1 2]\n[xs[0] xs[1]] = [xs[1] xs[0]]", "E011").stderr.contains(swap));
+    let two = fails("xs = [1 2]\nys = [3 4]\n[xs[0] ys[1]] = [ys[1] xs[0]]", "E006").stderr;
+    assert!(two.contains("a pattern gives new names, it changes no part of a value"), "{two}");
+    let r = fails("[a [b]] = [1 2]", "E006").stderr;
+    assert!(!r.contains("a pattern gives new names"), "{r}");
     says("print(1), print(2)", "1:9", &["put each statement on its own line"]);
     // Commas still separate values there.
     ok("print(45,50)\nprint([1,20 0,95])", "45 50\n[1 20 0 95]");

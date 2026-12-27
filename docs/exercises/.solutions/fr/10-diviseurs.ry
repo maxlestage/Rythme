@@ -10,7 +10,13 @@ fn aucun_diviseur_depuis(n d) = aucun_diviseur_depuis(n d + 1)
 
 fn est_premier(n) = n >= 2 and aucun_diviseur_depuis(n 2)
 
-fn premier_suivant(n) = if est_premier(n + 1) then n + 1 else premier_suivant(n + 1)
+fn premier_suivant(n)
+  while true do
+    n += 1
+    if est_premier(n) then break
+  end
+  n
+end
 
 # --- Tests (ne les modifiez pas) ---
 

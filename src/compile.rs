@@ -7,11 +7,11 @@
 
 use std::rc::Rc;
 
-use crate::ast::{BinOp, Expr, ExprKind, FnDef, ListItem, Num, PatKind, Pattern, RecordItem, Stmt as AstStmt, TemplatePart, UnOp};
+use crate::ast::{self, BinOp, Expr, ExprKind, FnDef, ListItem, Num, PatKind, Pattern, RecordItem, Stmt as AstStmt, TemplatePart, UnOp};
 use crate::source::Span;
 use crate::symbol::{Sym, SymMap};
 use crate::value::{Shape, Value};
-use crate::vm::{gen, Chunk};
+use crate::vm::{gen, Chunk, Pc};
 
 /// An expression ready to run.
 pub struct Node {
@@ -63,6 +63,25 @@ pub enum Kind {
     While(Box<Node>, Box<Node>),
     /// `return value`: the running function gives the value now.
     Return(Box<Node>),
+    /// `break`, `continue`: of the loop around it.
+    Break,
+    Continue,
+    /// The value of a name with another one for one of its parts (`p.x = 3`).
+    Change(Box<Change>),
+}
+
+/// See `ast::Change`.
+pub struct Change {
+    /// The name, read.
+    pub from: Node,
+    pub path: Vec<Step>,
+    pub op: Option<(BinOp, Span)>,
+    pub value: Node,
+}
+
+pub enum Step {
+    Field(Rc<str>, Span),
+    Index(Node, Span),
 }
 
 /// `for x in xs do ... end`, run in the frame of the function it is in: a
@@ -185,6 +204,9 @@ pub enum Pat {
 /// names, then the temporary values of its instructions.
 pub struct FnCode {
     pub arity: usize,
+    /// Where a call starts that gives fewer arguments, and lets the last
+    /// parameters have their default value: with one less, two less...
+    pub entries: Box<[Pc]>,
     /// Where a local function sees itself, when it uses its own name.
     pub self_slot: Option<u32>,
     /// Where a new closure takes the values it captures, in the frame that creates it.
@@ -199,6 +221,12 @@ pub struct FnCode {
 }
 
 impl FnCode {
+    /// Where a call with `argc` arguments, not `arity`, starts, when the
+    /// others have a default value.
+    pub fn entry(&self, argc: usize) -> Option<Pc> {
+        self.entries.get(self.arity.checked_sub(argc)?.checked_sub(1)?).copied()
+    }
+
     /// The names of the program that this code uses, in the functions
     /// written in it too.
     pub fn names(&self, out: &mut Vec<Sym>) {
@@ -212,6 +240,8 @@ impl FnCode {
 pub struct ClauseCode {
     /// The parameters that are not plain names: their position and pattern.
     pub tests: Vec<(usize, Pat)>,
+    /// The default values of the last parameters.
+    pub defaults: Vec<Node>,
     pub guard: Option<Node>,
     pub body: Node,
 }
@@ -235,7 +265,15 @@ impl Code {
     /// The instructions of `node`, whose local names take `slots` slots.
     fn new(node: &Node, slots: u32, changed: &[u32]) -> Code {
         let chunk = gen::top(node, slots as usize, changed);
-        let code = FnCode { arity: 0, self_slot: None, captures: Vec::new(), capture_names: Vec::new(), simple: true, chunk };
+        let code = FnCode {
+            arity: 0,
+            entries: Box::default(),
+            self_slot: None,
+            captures: Vec::new(),
+            capture_names: Vec::new(),
+            simple: true,
+            chunk,
+        };
         Code { code: Rc::new(code), span: node.span }
     }
 }
@@ -371,12 +409,17 @@ pub fn part(e: &Expr, names: &Names, locals: &[Sym], kept: usize, mark: Value, k
     for (i, &s) in locals.iter().enumerate() {
         c.bind(s, i as u32);
     }
-    let mut items = vec![Kind::Const(mark), c.expr(e).kind];
-    items.extend((0..locals.len() as u32).map(Kind::Local));
-    let items = items.into_iter().map(|kind| Item::One(Node { kind, span: e.span })).collect();
+    c.part = Some((mark, locals.len() as u32));
+    let value = c.expr(e).kind;
+    let node = Node { kind: c.given_back(value, e.span), span: e.span };
     let f = c.funcs.pop().unwrap();
-    Code::new(&Node { kind: Kind::List(items), span: e.span }, f.max, &f.changed)
+    Code::new(&node, f.max, &f.changed)
 }
+
+/// In the place of its value, what [`part`] gives when it stops at a `break`
+/// or a `continue` of a loop around it (symbols no program can write).
+pub const BREAK: &str = "#break";
+pub const CONTINUE: &str = "#continue";
 
 /// The same name of a record field everywhere in the code (finding a field
 /// then often only compares addresses).
@@ -453,6 +496,10 @@ struct Compiler<'a> {
     /// The names of the program that the pattern being prepared changes,
     /// with the slot where it leaves their new value.
     global_binds: Vec<(Sym, u32)>,
+    /// How many loops are around the code being prepared, in its function.
+    loops: usize,
+    /// For [`part`]: its mark, and how many names it gives back.
+    part: Option<(Value, u32)>,
 }
 
 impl<'a> Compiler<'a> {
@@ -467,7 +514,16 @@ impl<'a> Compiler<'a> {
             global_sets: 0,
             assigning: false,
             global_binds: Vec::new(),
+            loops: 0,
+            part: None,
         }
+    }
+
+    /// What [`part`] gives for `value`: its mark, the value and the names.
+    fn given_back(&self, value: Kind, span: Span) -> Kind {
+        let (mark, count) = self.part.as_ref().expect("a part");
+        let kinds = [Kind::Const(mark.clone()), value].into_iter().chain((0..*count).map(Kind::Local));
+        Kind::List(kinds.map(|kind| Item::One(Node { kind, span })).collect())
     }
 
     /// Prepares a function that captures at least `captures` and sees the
@@ -475,6 +531,7 @@ impl<'a> Compiler<'a> {
     fn func(&mut self, def: &FnDef, self_name: Option<Sym>, captures: Vec<(Capture, Sym)>, siblings: Vec<(Sym, u32)>) -> FnCode {
         let arity = def.arity;
         let outer = self.scope.clone();
+        let loops = std::mem::take(&mut self.loops);
         let self_slot = self_name.map(|_| arity as u32);
         let first_free = arity as u32 + u32::from(self_slot.is_some());
         let mut f = Func::new(first_free);
@@ -493,7 +550,13 @@ impl<'a> Compiler<'a> {
                 self.bind(name, slot);
             }
             let mut tests = Vec::new();
+            let mut defaults = Vec::with_capacity(clause.defaults.len());
+            let given = clause.params.len() - clause.defaults.len();
             for (i, p) in clause.params.iter().enumerate() {
+                // A default value sees the parameters before it.
+                if i >= given {
+                    defaults.push(self.expr(&clause.defaults[i - given]));
+                }
                 match &p.kind {
                     PatKind::Bind(s) => self.bind(*s, i as u32),
                     _ => match self.pattern(p) {
@@ -505,15 +568,16 @@ impl<'a> Compiler<'a> {
             let guard = clause.guard.as_ref().map(|g| self.expr(g));
             let body = self.expr(&clause.body);
             let body = self.stop(body, clause.body.span);
-            clauses.push(ClauseCode { tests, guard, body });
+            clauses.push(ClauseCode { tests, defaults, guard, body });
         }
         let f = self.funcs.pop().unwrap();
         self.scope = outer;
+        self.loops = loops;
         let simple = matches!(def.clauses.as_slice(), [c] if c.guard.is_none()
             && c.params.iter().all(|p| matches!(p.kind, PatKind::Bind(_) | PatKind::Wildcard)));
         let self_slot = if f.self_used { self_slot } else { None };
-        let chunk = gen::function(f.max as usize, self_slot, simple, &clauses, &f.changed);
-        FnCode { arity, self_slot, captures: f.captures, capture_names: f.capture_names, simple, chunk }
+        let (chunk, entries) = gen::function(f.max as usize, self_slot, simple, arity, &clauses, &f.changed);
+        FnCode { arity, entries, self_slot, captures: f.captures, capture_names: f.capture_names, simple, chunk }
     }
 
     fn current(&mut self) -> &mut Func {
@@ -669,7 +733,9 @@ impl<'a> Compiler<'a> {
         let items = self.expr(list);
         let list = slot;
         let pats = clause.params.iter().map(|p| self.pattern(p)).collect();
+        self.loops += 1;
         let body = self.expr(&clause.body);
+        self.loops -= 1;
         let body = self.stop(body, clause.body.span);
         self.restore(mark);
         Kind::For(Box::new(ForLoop { items, list, index, pats, body, head: clause.span }))
@@ -786,10 +852,34 @@ impl<'a> Compiler<'a> {
             ExprKind::For(list, body) => self.for_loop(list, body),
             ExprKind::While(cond, body) => {
                 let cond = self.boxed(cond);
+                self.loops += 1;
                 let node = self.expr(body);
+                self.loops -= 1;
                 Kind::While(cond, Box::new(self.stop(node, body.span)))
             }
             ExprKind::Return(x) => Kind::Return(self.boxed(x)),
+            // In a part of the body of a loop: the loop is not in this code.
+            ExprKind::Break | ExprKind::Continue if self.loops == 0 && self.part.is_some() => {
+                let word = if matches!(e.kind, ExprKind::Break) { BREAK } else { CONTINUE };
+                let list = self.given_back(Kind::Const(Value::Symbol(Sym::new(word))), e.span);
+                Kind::Return(Box::new(Node { kind: list, span: e.span }))
+            }
+            // Outside of a loop, which is an error said before.
+            ExprKind::Break | ExprKind::Continue if self.loops == 0 => Kind::Const(Value::Unit),
+            ExprKind::Break => Kind::Break,
+            ExprKind::Continue => Kind::Continue,
+            ExprKind::Change(c) => {
+                let from = self.expr(&c.from);
+                let path = c
+                    .path
+                    .iter()
+                    .map(|s| match s {
+                        ast::Step::Field(k, at) => Step::Field(key(k), *at),
+                        ast::Step::Index(i, at) => Step::Index(self.expr(i), *at),
+                    })
+                    .collect();
+                Kind::Change(Box::new(Change { from, path, op: c.op, value: self.expr(&c.value) }))
+            }
             ExprKind::Match(subject, arms) => {
                 let subject = self.boxed(subject);
                 let arms = arms

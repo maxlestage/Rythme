@@ -1,0 +1,44 @@
+# La fourmi de Langton, une petite simulation. Sur une case blanche, la
+# fourmi tourne à droite ; sur une case noire, à gauche. Puis la case
+# change de couleur, et la fourmi avance d'un pas. Deux règles suffisent
+# pour un dessin que personne n'avait prévu.
+#
+# `fourmi.x += 1` et `noires[y][x] = true` donnent une nouvelle valeur à une
+# partie d'un nom, et `break` quitte la boucle.
+
+## Le voyage de la fourmi, qui part du milieu d'une grille carrée : elle
+## s'arrête après `pas` pas, ou quand elle sort de la grille.
+fn voyage(taille = 19 pas = 700)
+  milieu = taille // 2
+  noires = map(1..taille fn(_) = map(1..taille fn(_) = false))
+  fourmi = {x: milieu y: milieu dx: 0 dy: -1}
+  faits = 0
+  while faits < pas do
+    {x y dx dy} = fourmi
+    noire = noires[y][x]
+    noires[y][x] = not noire
+    fourmi.dx = if noire then dy else -dy
+    fourmi.dy = if noire then -dx else dx
+    fourmi.x += fourmi.dx
+    fourmi.y += fourmi.dy
+    faits += 1
+    if min(fourmi.x fourmi.y) < 0 or max(fourmi.x fourmi.y) >= taille then break
+  end
+  {noires faits sortie: faits < pas}
+end
+
+## La grille, avec # pour les cases noires.
+fn dessin(noires) =
+  noires
+    |> map(fn(ligne) = ligne |> map(fn(noire) = if noire then "#" else ".") |> join(" "))
+    |> join("\n")
+
+fn raconter(titre {noires faits sortie})
+  print(titre)
+  print(dessin(noires))
+  print(if sortie then "Elle est sortie après {faits} pas." else "Elle a fait {faits} pas.")
+end
+
+raconter("Une grille de 7 cases de côté :" voyage(7))
+print()
+raconter("Une plus grande grille :" voyage())

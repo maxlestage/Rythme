@@ -1,8 +1,7 @@
 //! `rythme build`: one program to give away, which runs on a computer
 //! without Rythme. The executable is a copy of `rythme` itself (or, with
 //! `--for`, of the ready-made `rythme` of another system, downloaded from
-//! the releases of Cloudflare R2 that the installers use), followed by the
-//! program: every Rythme file it uses, then a fixed trailer.
+//! the releases that the installers use), followed by the program: every Rythme file it uses, then a fixed trailer.
 //!
 //! The trailer is the last 24 bytes: the length of the payload (8 bytes,
 //! little endian) and the marker `%RYTHME-PROGRAM%`. The payload is the line
@@ -16,11 +15,11 @@
 //!
 //! At startup, `main.rs` first asks [`find`] whether its own executable ends
 //! with the trailer: if so, it never reads its arguments as commands, and
-//! [`run`] writes the files in a cache folder named by the SHA-256 of the
-//! payload (once), then runs the program as `rythme run` would, with every
-//! argument for `args()`. A `use` is then found in the table of the
-//! payload ([`resolve`]): the packages of a project need neither their
-//! `rythme.toml` nor `RYTHME_HOME` there.
+//! [`run`] runs the program as `rythme run` would, with every argument for
+//! `args()`. Its files are read from the payload ([`source`]), never from
+//! the disk, where someone else could change them. A `use` is found in the
+//! table of the payload ([`resolve`]): the packages of a project need
+//! neither their `rythme.toml` nor `RYTHME_HOME` there.
 //!
 //! As for `rythme install facile`, the downloads are made by `curl` and the
 //! archives opened by `tar` (`unzip` when `tar` cannot open a zip).
@@ -180,18 +179,21 @@ pub fn find() -> Option<Vec<u8>> {
     Some(if read.is_ok() { payload } else { Vec::new() })
 }
 
-/// The files of the running built program: where they were written, and the
-/// table of its `use`s.
+/// The files of the running built program, by path, and the table of its `use`s.
 struct Embedded {
-    root: PathBuf,
+    files: HashMap<String, String>,
     uses: HashMap<(String, String), String>,
 }
 
+/// The folder of the files of a built program: no disk can have it, as no
+/// system accepts this character in a path.
+const ROOT: &str = "\0rythme";
+
 static EMBEDDED: OnceLock<Embedded> = OnceLock::new();
 
-/// A path below `root`, written with `/` (`""` for `root` itself).
-fn below(path: &Path, root: &Path) -> Option<String> {
-    let rel = path.strip_prefix(root).ok()?;
+/// A path below `ROOT`, written with `/` (`""` for `ROOT` itself).
+fn below(path: &Path) -> Option<String> {
+    let rel = path.strip_prefix(ROOT).ok()?;
     let parts: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
     Some(parts.join("/"))
 }
@@ -199,13 +201,18 @@ fn below(path: &Path, root: &Path) -> Option<String> {
 /// In a built program, the file named by `use written` in the folder `base`.
 pub fn resolve(written: &str, base: &Path) -> Option<PathBuf> {
     let e = EMBEDDED.get()?;
-    let dir = below(base, &e.root)?;
-    e.uses.get(&(dir, written.to_string())).map(|to| e.root.join(to))
+    let dir = below(base)?;
+    e.uses.get(&(dir, written.to_string())).map(|to| Path::new(ROOT).join(to))
 }
 
-/// A path as messages show it: in a built program, without the cache folder.
+/// In a built program, the source of its file `path`.
+pub fn source(path: &Path) -> Option<String> {
+    EMBEDDED.get()?.files.get(&below(path)?).cloned()
+}
+
+/// A path as messages show it: a file of a built program, by its path there.
 pub fn shown(path: &Path) -> String {
-    match EMBEDDED.get().and_then(|e| below(path, &e.root)) {
+    match EMBEDDED.get().and_then(|_| below(path)) {
         Some(rel) if !rel.is_empty() => rel,
         _ => path.display().to_string(),
     }
@@ -222,29 +229,22 @@ pub fn run(payload: &[u8], args: Vec<String>) -> i32 {
         ));
         return 1;
     };
-    let root = match extract(&program, payload) {
-        Ok(root) => root,
-        Err(msg) => {
-            err_line(&msg);
-            return 1;
-        }
-    };
-    let uses = program.uses.iter().map(|(dir, written, to)| ((dir.clone(), written.clone()), to.clone())).collect();
-    let _ = EMBEDDED.set(Embedded { root: root.clone(), uses });
+    let main = Path::new(ROOT).join(&program.main);
+    let uses = program.uses.into_iter().map(|(dir, written, to)| ((dir, written), to)).collect();
+    let _ = EMBEDDED.set(Embedded { files: program.files.into_iter().collect(), uses });
     let mut driver = Driver::new();
     // Its warnings were shown when it was built: they are for its author.
     driver.hide_warnings = true;
     driver.interp.script_args = args;
-    let Some(module) = driver.load_file(&root.join(&program.main)) else { return 1 };
+    let Some(module) = driver.load_file(&main) else { return 1 };
     if driver.execute(&module, Mode::Run).is_err() {
         return 1;
     }
     0
 }
 
-/// The folders where built programs write their files: the cache folder of
-/// the user, then the temporary folder.
-fn cache_folders() -> Vec<PathBuf> {
+/// The folder of Rythme in the cache folder of the user, if the system names one.
+pub(crate) fn user_cache() -> Option<PathBuf> {
     let var = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
     let user = if cfg!(windows) {
         var("LOCALAPPDATA")
@@ -253,62 +253,7 @@ fn cache_folders() -> Vec<PathBuf> {
     } else {
         var("XDG_CACHE_HOME").or_else(|| var("HOME").map(|h| h.join(".cache")))
     };
-    let mut out: Vec<PathBuf> = user.into_iter().map(|u| u.join("rythme").join("programs")).collect();
-    out.push(std::env::temp_dir().join("rythme-programs"));
-    out
-}
-
-/// Does `dir` hold exactly the files of the program?
-fn holds(dir: &Path, p: &Payload) -> bool {
-    p.files.iter().all(|(path, src)| std::fs::read(dir.join(path)).is_ok_and(|b| b == src.as_bytes()))
-}
-
-fn write_files(dir: &Path, p: &Payload) -> std::io::Result<()> {
-    for (path, src) in &p.files {
-        let file = dir.join(path);
-        if let Some(parent) = file.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(file, src)?;
-    }
-    Ok(())
-}
-
-/// Writes the files of the program in a folder named by the SHA-256 of the
-/// payload, unless they are there already: that folder.
-fn extract(p: &Payload, payload: &[u8]) -> Result<PathBuf, String> {
-    let key = crate::sha256::hex(payload);
-    let mut failure = None;
-    for base in cache_folders() {
-        let dir = base.join(&key);
-        if holds(&dir, p) {
-            return Ok(dir);
-        }
-        // Written aside, then renamed: a program started twice at once never
-        // reads half-written files.
-        let fresh = base.join(format!("{key}-{}", std::process::id()));
-        let _ = crate::project::remove_all(&fresh);
-        if let Err(e) = write_files(&fresh, p) {
-            let _ = crate::project::remove_all(&fresh);
-            failure = Some((base, e));
-            continue;
-        }
-        if std::fs::rename(&fresh, &dir).is_ok() {
-            return Ok(dir);
-        }
-        // Another copy was quicker, or the folder holds something else.
-        if holds(&dir, p) {
-            let _ = crate::project::remove_all(&fresh);
-            return Ok(dir);
-        }
-        if crate::project::remove_all(&dir).is_ok() && std::fs::rename(&fresh, &dir).is_ok() {
-            return Ok(dir);
-        }
-        return Ok(fresh);
-    }
-    let (base, e) = failure.unwrap_or_else(|| (std::env::temp_dir(), std::io::Error::other("?")));
-    let shown = base.display();
-    Err(t!("cannot write the files of the program in `{shown}`: {e}", "impossible d'écrire les fichiers du programme dans `{shown}` : {e}"))
+    user.map(|u| u.join("rythme"))
 }
 
 // ----- rythme build ----------------------------------------------------------------
@@ -419,6 +364,13 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
             "`{out_shown}` est un dossier : donnez le nom du programme à écrire, comme `-o {out_shown}/programme`"
         ));
     }
+    // The program would take the place of a device or of a pipe, not go into it.
+    if std::fs::metadata(&output).is_ok_and(|m| !m.is_file()) {
+        return fail(t!(
+            "`{out_shown}` is not an ordinary file (it is a device, a pipe or a socket): choose another name with `-o`",
+            "`{out_shown}` n'est pas un fichier ordinaire (c'est un périphérique, un tube ou un socket) : choisissez un autre nom avec `-o`"
+        ));
+    }
     let exe = std::env::current_exe().map_err(|e| e.to_string());
     let same = |a: &Path, b: &Path| a.canonicalize().ok().is_some_and(|a| b.canonicalize().is_ok_and(|b| a == b));
     if same(&output, &path) || exe.as_ref().is_ok_and(|exe| same(&output, exe)) {
@@ -428,7 +380,8 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
         ));
     }
     // The executable to copy: this one, or the one of the system asked for.
-    let tmp = std::env::temp_dir().join(format!("rythme-build-{}", std::process::id()));
+    let mut tmp = None;
+    let clean = |tmp: &Option<PathBuf>| tmp.iter().for_each(|t| drop(crate::project::remove_all(t)));
     let base = match system {
         None => match exe {
             Ok(exe) => exe,
@@ -437,14 +390,15 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
             }
         },
         Some((_, asset)) => {
-            let _ = crate::project::remove_all(&tmp);
-            if let Err(e) = std::fs::create_dir_all(&tmp) {
-                return fail(t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", tmp.display()));
-            }
-            match download_rythme(asset, windows, &tmp) {
+            let temp = std::env::temp_dir();
+            let made = match crate::builtins::files::private_folder(&temp) {
+                Ok(made) => tmp.insert(made),
+                Err(e) => return fail(t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", temp.display())),
+            };
+            match download_rythme(asset, windows, made) {
                 Ok(p) => p,
                 Err(msg) => {
-                    let _ = crate::project::remove_all(&tmp);
+                    clean(&tmp);
                     return fail(msg);
                 }
             }
@@ -453,7 +407,7 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
     // A rythme older than `rythme build` would read the arguments of the
     // program as its commands: the marker it looks for is in its code.
     if system.is_some() && !std::fs::read(&base).is_ok_and(|b| b.windows(MAGIC.len()).any(|w| w == MAGIC)) {
-        let _ = crate::project::remove_all(&tmp);
+        clean(&tmp);
         let version = crate::VERSION;
         return fail(t!(
             "the rythme {version} of {target} cannot run programs made by `rythme build` (it was made before them); nothing was built",
@@ -461,7 +415,7 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
         ));
     }
     let written = write_program(&base, &payload.encode(), &output);
-    let _ = crate::project::remove_all(&tmp);
+    clean(&tmp);
     if let Err(e) = written {
         let dir = output.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
         return fail(t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", dir.display()));
@@ -576,10 +530,11 @@ fn names(files: &[PathBuf], root: &Path) -> HashMap<PathBuf, String> {
 /// aside, then renamed: replacing a program that runs works).
 fn write_program(base: &Path, payload: &[u8], output: &Path) -> std::io::Result<()> {
     let dir = output.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
-    let name = output.file_name().unwrap_or_default().to_string_lossy();
-    let staged = dir.join(format!(".{name}.new"));
+    std::fs::create_dir_all(dir)?;
+    // (A name that someone else can guess could already be there, as a link.)
+    let aside = crate::builtins::files::private_folder(dir)?;
+    let staged = aside.join("program");
     let written = (|| {
-        std::fs::create_dir_all(dir)?;
         std::fs::copy(base, &staged)?;
         let mut f = std::fs::OpenOptions::new().append(true).open(&staged)?;
         f.write_all(payload)?;
@@ -596,6 +551,7 @@ fn write_program(base: &Path, payload: &[u8], output: &Path) -> std::io::Result<
     if written.is_err() {
         let _ = std::fs::remove_file(&staged);
     }
+    let _ = std::fs::remove_dir(&aside);
     written
 }
 

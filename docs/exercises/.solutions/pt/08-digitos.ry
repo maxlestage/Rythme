@@ -5,10 +5,7 @@ fn quantidade_de_digitos(n) = if n < 10 then 1 else 1 + quantidade_de_digitos(n 
 
 fn soma_dos_digitos(n) = if n < 10 then n else n % 10 + soma_dos_digitos(n // 10)
 
-fn inverter_a_partir(0 construido) = construido
-fn inverter_a_partir(n construido) = inverter_a_partir(n // 10 construido * 10 + n % 10)
-
-fn inverter_numero(n) = inverter_a_partir(n 0)
+fn inverter_numero(n construido = 0) = if n == 0 then construido else inverter_numero(n // 10 construido * 10 + n % 10)
 
 # --- Testes (não os altere) ---
 

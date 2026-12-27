@@ -4,6 +4,11 @@
 pequena linguagem de programação, com ajuda em todo lugar.**
 Os programas são arquivos que terminam em `.ry`. O interpretador é escrito em Rust.
 
+O Rythme serve para scripts, arquivos, dados e ferramentas, não só para a web.
+Ele trabalha com os seus programas em Python, Go, Rust ou Shell: inicia esses
+programas, dá valores a eles e lê as respostas (`run`, `ask`,
+`rythme help other_languages`).
+
 *[English version →](README.md) · [Version française →](README.fr.md) · [En español →](README.es.md) · [Auf Deutsch →](README.de.md) · [中文 →](README.zh.md) · [In italiano →](README.it.md) · [日本語 →](README.ja.md)*
 
 ## Começar em 1 minuto
@@ -62,7 +67,8 @@ fn quadrado(x) = x * x
 - **Mais simples que Python.** 18 palavras-chave. Sem classes, sem `null`,
   sem exceções: menos conceitos para aprender, menos bugs para procurar. E o
   que um iniciante espera funciona: `total = total + 1` ou `total += 1` muda
-  um nome, `for` e `while` repetem, `return` sai de uma função.
+  um nome, `xs[0] = 9` uma parte do seu valor, `for` e `while` repetem, `break`
+  sai de um laço, `return` de uma função.
 - **Um só jeito de escrever cada coisa.** Uma chamada sempre tem parênteses
   (`print("olá")`), uma função sem nome é sempre `fn(x) = x * 2`, um valor
   passa de etapa em etapa com uma cadeia
@@ -102,14 +108,13 @@ erro[E003]: nome desconhecido `idad`
 ```
 
 ```
-erro[E001]: `break` não é usado no Rythme
- --> laco.ry:3:18
+erro[E001]: `null` não é usado no Rythme
+ --> busca.ry:3:3
   |
-3 |   if x > 10 then break
-  |                  ^^^^^ vem de outra linguagem
+3 |   null
+  |   ^^^^ vem de outra linguagem
   |
-  = ajuda: o Rythme não tem `break`: diga na condição quando o laço continua (`while not achou and i < n do`),
-      ou coloque o laço em uma função e saia dela com `return`
+  = ajuda: o Rythme não tem null: use `None` para "nenhum valor" e `Some(x)` para um valor
   = mais sobre este erro: `rythme explain E001`
 ```
 
@@ -136,6 +141,7 @@ Mais opções no [README em inglês](README.md#install).
 |-----------------------------|--------------------------------------------------|
 | `rythme`                    | modo interativo: digite código, veja o resultado |
 | `rythme ola.ry`             | executar um programa                             |
+| `rythme run --watch ola.ry` | executá-lo de novo cada vez que você salva um dos seus arquivos |
 | `rythme check ola.ry`       | encontrar os problemas sem executar o programa   |
 | `rythme test ola.ry`        | executar os testes escritos no arquivo           |
 | `rythme fmt ola.ry`         | dar ao código o seu layout oficial               |
@@ -169,7 +175,9 @@ um iniciante espera: um nome pode receber um novo valor (`total += 1`), os
 laços mudam os nomes do código em volta deles, `while` e `return` existem, e
 um laço em uma linha não precisa de `end`. Alguns programas da 3.x mudam de
 sentido (um bloco que reutilizava um nome do código em volta dele agora o
-muda): o [`CHANGELOG.md`](CHANGELOG.md) os lista. A partir da 4.0, em todas
+muda): o [`CHANGELOG.md`](CHANGELOG.md) os lista. A 4.1 só acrescenta: `break` e
+`continue`, valores padrão para os parâmetros, `xs[0] = 9`, `run` e `ask` para
+trabalhar com outros programas. A partir da 4.0, em todas
 as versões 4.x (4.0, 4.1, 4.2...), um programa que funciona continua
 funcionando, com a mesma saída (para as mesmas entradas) e o mesmo código de
 saída; os códigos de erro e de aviso (`E003`, `W004`...) mantêm o seu sentido;

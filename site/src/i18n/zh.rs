@@ -14,7 +14,7 @@ pub const ZH: Texts = Texts {
     nav_teach: "教学",
     menu: "菜单",
     lang_aria: "语言",
-    hero_eyebrow: "编程语言 · v4.0.2",
+    hero_eyebrow: "编程语言 · v4.1.0",
     hero_title: "一门简单的语言，每个错误都在帮你。",
     hero_lead: "简单，而且安全：值永远不会在你背后悄悄改变，没有 null，没有异常，每个错误都会告诉你怎么改，支持八种语言。",
     cta_try: "在浏览器中试用",
@@ -30,7 +30,7 @@ pub const ZH: Texts = Texts {
         ),
         item(
             "可以信赖的值",
-            "列表和记录永远不会在原处被修改，函数也不能改变它外面的名字。函数也是值，每个 if 和 match 都是表达式。尾递归永远不会耗尽栈。",
+            "通过一个名字修改列表或记录，不会影响其他名字，函数也不能改变它外面的名字。函数也是值，每个 if 和 match 都是表达式。尾递归永远不会耗尽栈。",
         ),
         item(
             "像 Rust 一样安全",
@@ -52,8 +52,8 @@ pub const ZH: Texts = Texts {
     habits_head: ["其他语言", "在 Rythme 中", "为什么"],
     habits: [
         habit("x++", "x += 1", "名字用 = 或 += 得到一个新值。"),
-        habit("xs.push(4)", "xs = push(xs 4)", "列表永远不会在原处改变：它的名字得到新的列表。"),
-        habit("break", "return found", "没有 break：用 while 的条件，或者在函数里用 return。"),
+        habit("xs.push(4)", "xs = push(xs 4)", "push 给出一个新列表：把它交给这个名字。"),
+        habit("subprocess.run", "run(\"git log\")", "启动另一个程序，不论它用什么语言写成，结果是 Ok 或 Err。"),
         habit("null", "Some(x) | None", "可能缺失的值是一个 Option。"),
         habit("try / catch", "Ok(x) | Err(e)", "错误也是值，用 ? 传下去。"),
         habit("class Shape", "type Shape = Circle(r) | Rect(w h)", "代数类型和 match。"),
@@ -69,7 +69,7 @@ pub const ZH: Texts = Texts {
     commands_title: "命令",
     commands: [
         ("rythme", "交互模式：输入代码，立即看到结果"),
-        ("rythme hello.ry", "运行一个程序"),
+        ("rythme hello.ry", "运行一个程序；rythme run --watch hello.ry 会在每次修改后重新运行它"),
         ("rythme check hello.ry", "不运行程序就找出问题"),
         ("rythme test hello.ry", "运行文件中写的测试；rythme test . 运行一个文件夹中的测试（--filter、--watch）"),
         ("rythme fmt hello.ry", "把代码整理成官方格式"),
@@ -183,8 +183,8 @@ pub const ZH: Texts = Texts {
         ),
         step(
             "函数",
-            "一行用 =，或者一个以 end 结束的块。最后一行就是结果；return 可以提前离开。",
-            "fn double(x) = x * 2\n\nfn greet(name)\n  message = \"你好，{name}！\"\n  message\nend\n\nprint(double(21))\nprint(greet(\"Ada\"))\n",
+            "一行用 =，或者一个以 end 结束的块。最后一行就是结果；return 可以提前离开。参数可以有默认值，调用时就能省略它。",
+            "fn double(x) = x * 2\n\nfn greet(name greeting = \"你好\")\n  message = \"{greeting}，{name}！\"\n  message\nend\n\nprint(double(21))\nprint(greet(\"Ada\"))\nprint(greet(\"Tom\" \"欢迎\"))\n",
         ),
         step(
             "按情况定义",
@@ -198,13 +198,13 @@ pub const ZH: Texts = Texts {
         ),
         step(
             "循环",
-            "for 对列表的每个元素执行它的循环体，while 在条件为真时一直执行。循环可以改变它周围的名字；写在一行时，它不需要 end。",
-            "total = 0\nfor x in [1 2 3] do total += x\nprint(total)\n\nn = 27\nsteps = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  steps += 1\nend\nprint(steps)\n",
+            "for 对列表的每个元素执行它的循环体，while 在条件为真时一直执行。循环可以改变它周围的名字；写在一行时，它不需要 end。break 离开循环，continue 进入下一轮。",
+            "total = 0\nfor x in [1 2 3] do total += x\nprint(total)\n\nn = 27\nsteps = 0\nwhile n != 1 do\n  n = if n % 2 == 0 then n // 2 else 3 * n + 1\n  steps += 1\nend\nprint(steps)\n\nfor x in [3 8 12 5] do\n  if x > 10 then break\n  print(x)\nend\n",
         ),
         step(
             "列表、区间、记录",
-            "|> 把一个值传给下一个函数。更新一个记录会得到一个新记录。元素之间一个空格就够了：逗号可以省略。for x in list do ... end 逐个遍历列表中的元素。",
-            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = {..ada born: 1816}\nprint(ada.born older.born)\n\nfor {name born} in [ada older] do\n  print(\"{name}: {born}\")\nend\n",
+            "|> 把一个值传给下一个函数。用 = 给其中一部分新的值，其他名字的值保持不变。元素之间一个空格就够了：逗号可以省略。for x in list do ... end 逐个遍历列表中的元素。",
+            "numbers = 1..10\nprint(numbers |> filter(is_even) |> map(fn(x) = x * x))\n\nada = {name: \"Ada\" born: 1815}\nolder = ada\nolder.born = 1816\nprint(ada.born older.born)\n\nfor {name born} in [ada older] do\n  print(\"{name}: {born}\")\nend\n",
         ),
         step(
             "自定义类型与 match",

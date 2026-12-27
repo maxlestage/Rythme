@@ -100,6 +100,9 @@ pub fn find_program(name: &str, args: &[String]) -> Result<PathBuf, Box<Diagnost
 
 /// Reads a source file, explaining in the user's language why it cannot be read.
 pub fn read_source(path: &Path) -> Result<String, Box<Diagnostic>> {
+    if let Some(src) = crate::standalone::source(path) {
+        return Ok(src);
+    }
     let shown = path.display();
     if path.is_dir() {
         return Err(folder_error(path).boxed());
@@ -450,6 +453,11 @@ impl Driver {
             // path written in the code (shorter in messages, and on Windows a
             // canonical path does not accept `/` in the paths joined to it).
             let dep = dep_path.canonicalize().unwrap_or_else(|_| dep_path.clone());
+            if self.interp.sandboxed && !is_rythme_file(&dep) {
+                self.report(&not_in_sandbox(u));
+                ok = false;
+                continue;
+            }
             if let (Some(used), Some(from)) = (&mut self.used, &path) {
                 used.push((from.clone(), u.path.to_string(), dep.clone()));
             }
@@ -540,6 +548,7 @@ impl Driver {
                 self.add_module_knowledge(*n, key, base_know, &mut know);
             }
         }
+        crate::modules::name_jumps(&mut items, |s| know.globals.contains_key(&s));
         know.last_is_lost = path.is_some() && !self.repl && !self.shows_values;
         know.all_is_shown = self.shows_values;
         let mut diags = check::check(&items, &know, self.repl);
@@ -584,7 +593,8 @@ impl Driver {
     fn merge_repl_definitions(&mut self, items: &mut [Item]) -> Option<Rc<FnDef>> {
         let [Item::Stmt(Stmt::Fn(def))] = items else { return None };
         let Some(prev) = &self.last_repl_fn else { return Some(def.clone()) };
-        if prev.name != def.name || prev.arity != def.arity {
+        // (With default values, a function has one definition: the last one typed.)
+        if prev.name != def.name || prev.arity != def.arity || !prev.defaults().is_empty() || !def.defaults().is_empty() {
             return Some(def.clone());
         }
         let mut clauses = prev.clauses.clone();
@@ -902,6 +912,26 @@ pub fn find_use(u: &Use, base: &Path) -> Result<PathBuf, Box<Diagnostic>> {
         None => {}
     }
     Err(d.boxed())
+}
+
+/// Is this the path of a Rythme file (`.ry`)?
+pub(crate) fn is_rythme_file(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ry"))
+}
+
+/// The error for a `use` that names another file than a program, in the
+/// sandbox: the errors of a file show its lines, and it may hold a secret.
+fn not_in_sandbox(u: &Use) -> Diagnostic {
+    let p = &u.path;
+    Diagnostic::error(
+        "E017",
+        t!(
+            "`{p}` is not a Rythme file: in the sandbox (`--sandbox`), `use` reads only files that end with `.ry`",
+            "`{p}` n'est pas un fichier Rythme : dans le bac à sable (`--sandbox`), `use` ne lit que les fichiers qui finissent par `.ry`"
+        ),
+    )
+    .at(u.path_span)
+    .help(t!("run the program yourself: rythme file.ry", "lancez le programme vous-même : rythme fichier.ry"))
 }
 
 /// The error for a `use` when files use each other in a circle: `chain` is

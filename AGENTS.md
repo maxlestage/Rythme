@@ -1,7 +1,6 @@
 # AGENTS.md: working on Rythme with an AI coding agent
 
-Instructions for AI coding agents (Codex, Copilot, Cursor...)
-that change this repository: the Rust implementation of the Rythme language,
+Instructions for AI coding agents that change this repository: the Rust implementation of the Rythme language,
 its tools, editors and website. People: [CONTRIBUTING.md](CONTRIBUTING.md)
 says the same at length. To *write Rythme programs* instead, read
 [`docs/llms-full.txt`](docs/llms-full.txt) (`rythme help llms`).
@@ -9,10 +8,12 @@ says the same at length. To *write Rythme programs* instead, read
 ## What Rythme is
 
 A small language with help everywhere: simpler than
-Python, one way to write each thing, safe like Rust (no null, no exceptions, values that never change in place), with
+Python, one way to write each thing, safe like Rust (no null, no exceptions, functions that never change what they are given), with
 Rust-style diagnostics that have a stable code (`E001`...`E028`,
-`W001`...`W013`) explained by `rythme explain CODE`. Version 4.x has a
-[stability promise](README.md#stability-promise): add, never break.
+`W001`...`W014`) explained by `rythme explain CODE`. Version 4.x has a
+[stability promise](README.md#stability-promise): add, never break. It is for
+scripts, files, data and tools, and works with programs in other languages
+(`run`, `ask`), not only for the web.
 
 ## Build and test
 
@@ -49,6 +50,7 @@ After a change to the interpreter: `bench/run.sh` before and after.
 | `src/fix.rs`, `src/machine.rs` | fixes (`rythme fix`) and `--format json` |
 | `src/help.rs` | help topics, keyword docs, every code's explanation (`CODES`, `explain`) |
 | `src/builtins.rs`, `src/builtins/` | the standard library (`BUILTINS`: signature, docs, example) |
+| `src/builtins/programs.rs`, `src/processes.rs`, `src/watch.rs` | other programs (`run`, `ask`), stopping what Rythme started, `rythme run --watch` |
 | `src/suggest.rs` | "did you mean", names and keywords from other languages |
 | `src/lang.rs`, `src/i18n/*.rs` | languages: `t!(en, fr)` plus a catalog per other language |
 | `src/lsp/` | the language server; `src/debug/` the debugger (terminal and DAP) |

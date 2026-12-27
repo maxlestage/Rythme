@@ -1,9 +1,10 @@
 # Exercise 20 · Records  ★★☆
 #
 # A record groups named values: `{name: "Ada" born: 1815}`. `ada.name`
-# reads a field. A record never changes: `{..ada born: 1816}` is a new
-# record, a copy of ada with another `born`. A parameter can take a record
-# apart: `fn hello({name}) = "Hello, {name}"`.
+# reads a field. `{..ada born: 1816}` is a new record, a copy of ada with
+# another `born`; `ada.born = 1816` gives this new record to the name
+# `ada`. A parameter can take a record apart:
+# `fn hello({name}) = "Hello, {name}"`.
 #
 # Statement
 #   A person is a record `{name born}`; a point is a record `{x y}`.
@@ -17,7 +18,9 @@
 # Hints
 #   1. `person.born`, or a parameter `{born}`.
 #   2. `{..person name: name}`, which can be written `{..person name}`.
-#   3. The distance is the square root of (xb - xa)² + (yb - ya)².
+#   3. In `moved`, `point.x += dx` changes the name `point` of the function
+#      only; its last line gives `point`.
+#   4. The distance is the square root of (xb - xa)² + (yb - ya)².
 #
 # Check your work:  rythme exercise check 20-records.ry
 #              or:  rythme test 20-records.ry

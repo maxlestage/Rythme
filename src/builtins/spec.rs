@@ -388,3 +388,33 @@ pub(super) fn digits(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value>
     }
     Ok(Value::list(n.digits_in(radix).into_iter().map(|d| Value::Int(i64::from(d))).collect()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn decimal(spec: &str, x: f64) -> String {
+        let parsed = parse_spec(spec, Span::default()).unwrap_or_else(|_| panic!("{spec} is a format spec"));
+        format_decimal(&parsed, spec, x, Span::default()).unwrap_or_else(|_| panic!("{spec} writes {x}"))
+    }
+
+    #[test]
+    fn capital_types_write_capitals() {
+        for spec in ["E", "F", "G"] {
+            assert_eq!(decimal(spec, f64::INFINITY), "INF", "{spec}");
+            assert_eq!(decimal(spec, f64::NAN), "NAN", "{spec}");
+        }
+        assert_eq!(decimal(".1E", 1500.0), "1.5E+03");
+        assert_eq!(decimal(".2G", 1500000.0), "1.5E+06");
+    }
+
+    #[test]
+    fn the_other_types_write_small_letters() {
+        for spec in ["e", "f", "g", "n", ""] {
+            assert_eq!(decimal(spec, f64::INFINITY), "inf", "{spec}");
+            assert_eq!(decimal(spec, f64::NAN), "nan", "{spec}");
+        }
+        assert_eq!(decimal("%", f64::INFINITY), "inf%");
+        assert_eq!(decimal(".1e", 1500.0), "1.5e+03");
+    }
+}

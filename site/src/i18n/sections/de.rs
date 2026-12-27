@@ -187,7 +187,7 @@ pub const DE: Sections = Sections {
     work_title: "Rythme im Beruf",
     work_lead: "Skripte, Daten in CSV und JSON, Textverarbeitung und Kommandozeilenwerkzeuge, mit Tests, CI, JSON-Ausgabe für Werkzeuge und einem Stabilitätsversprechen.",
     work_data_title: "Skripte und Daten",
-    work_data_lead: "Die Bibliothek liest CSV, JSON, Datumsangaben und Regex, und jeder Fehler ist ein Wert: Ein Skript sagt, was schiefging, statt abzustürzen. Jedes Programm öffnet sich im Playground.",
+    work_data_lead: "Die Bibliothek liest CSV, JSON, Datumsangaben und Regex, und jeder Fehler ist ein Wert: Ein Skript sagt, was schiefging, statt abzustürzen. run startet ein anderes Programm, und ask tauscht Werte in JSON mit einem Programm in Python, Go, Rust oder Shell aus; find_files, copy_file und move_file kümmern sich um die Dateien. Jedes Programm öffnet sich im Playground.",
     work_samples: [
         item("Ein CSV-Export", "csv_records liest eine Tabelle als Datensätze; group_by und sum machen den Bericht."),
         item("JSON von einem Dienst", "parse_json liefert Datensätze und Listen; to_json schreibt sie zurück."),
@@ -215,7 +215,7 @@ pub const DE: Sections = Sections {
     work_stable: [
         "Ein Programm, das läuft, läuft weiter, mit derselben Ausgabe und demselben Exit-Code.",
         "Fehler- und Warnungscodes behalten ihre Bedeutung; neue kommen hinzu, keiner wird wiederverwendet.",
-        "Nichts verschwindet ohne Ankündigung: Eine Funktion ist erst eine ganze Nebenversion lang veraltet und wird erst in 3.0 entfernt.",
+        "Nichts verschwindet ohne Ankündigung: Eine Funktion ist erst eine ganze Nebenversion lang veraltet und wird erst in 5.0 entfernt.",
     ],
     work_speed_title: "Leistung, ehrlich gesagt",
     work_speed_lead: "Rythme ist für Skripte, Daten und Unterricht gemacht, nicht für schwere Berechnungen. Was die Messungen sagen:",

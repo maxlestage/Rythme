@@ -123,7 +123,7 @@ def chemins(code):
 
 def lire():
     racine = sans_textes((SRC / "lib.rs").read_text())
-    noms = re.findall(r"^pub mod (\w+);", racine, re.M)
+    noms = re.findall(r"^(?:pub )?mod (\w+);", racine, re.M)
     absents = {re.search(r"mod (\w+)", racine[a:b]).group(1) for a, b in elements(racine, hors_wasm)}
     mods = {n: dict(lignes=0, tests=0, wasm=0, crate=0, fichiers=0, uses=defaultdict(set), essais=defaultdict(set), impls=set()) for n in noms}
     types = {}

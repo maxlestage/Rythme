@@ -23,9 +23,9 @@ The same inventory for JavaScript is [`javascript.md`](javascript.md).
 
 Legend: a name is the Rythme function; **new** marks one added after 1.0;
 *absent* says why Rythme has none on purpose. In Rythme,
-nothing changes a value in place, so `push!`, `pop`, `shift`, `sort!`,
+no function changes the value it is given, so `push!`, `pop`, `shift`, `sort!`,
 `list.append` have no equivalent, and every function below returns a new
-value. Iterators, generators and laziness are absent too: lists are built
+value (`xs[0] = 9` and `d["b"] = 2` give one to the name). Iterators, generators and laziness are absent too: lists are built
 whole, bounded (E023 beyond 50 million elements).
 
 ## Text (Ruby String, Python str and string, Elixir String)
@@ -62,7 +62,7 @@ whole, bounded (E023 beyond 50 million elements).
 | JSON, CSV | `JSON`, `CSV` | `json`, `csv` | (Jason) | `parse_json`, `to_json`, `csv_parse`, `csv_records`, `csv_format` |
 | Base64, URL encoding | `Base64`, `CGI.escape` | `base64`, `urllib.parse.quote` | `Base.encode64`, `URI.encode` | **new** `base64_encode`, `base64_decode`, `url_encode`, `url_decode` |
 | constants of characters | | `string.ascii_letters`, `digits` | | *absent*: `chars("abc...")` is as short |
-| mutation in place | `<<`, `upcase!` | | | *absent*: values never change |
+| mutation in place | `<<`, `upcase!` | | | *absent*: `s = upper(s)` gives the name a new text |
 
 ## Numbers (Ruby Integer, Float, Comparable; Python builtins and math; Elixir Integer, Float)
 
@@ -134,7 +134,7 @@ whole, bounded (E023 beyond 50 million elements).
 | keep, leave out keys | `slice`, `except` | comprehension | `Map.take`, `Map.drop` | **new** `select_keys`, `reject_keys` |
 | invert | `invert` | comprehension | | **new** `invert` |
 | filter, each | `select`, `each_pair` | comprehension | `filter`, `Enum.each` | `filter`, `reject`, `each` (and `each_pair`) |
-| default values | `Hash.new(0)` | `defaultdict` | | *absent*: `update` with a default |
+| default values | `Hash.new(0)` | `defaultdict` | | *absent* for a dictionary: `update` with a default |
 
 ## Sets (Ruby Set, Python set, Elixir MapSet)
 
@@ -187,11 +187,13 @@ whole, bounded (E023 beyond 50 million elements).
 |---|---|---|---|---|
 | print, to the error output | `puts`, `warn` | `print`, `print(file=sys.stderr)` | `IO.puts`, `IO.warn` | `print`, **new** `print_error` (and `puts`, `warn`), `debug` |
 | read a line, all lines | `gets`, `readlines` | `input`, `sys.stdin` | `IO.gets`, `IO.stream` | `input`, `input_lines` |
-| files and folders | `File`, `Dir` | `open`, `os`, `pathlib` | `File` | `read_file`, `write_file`, `append_file`, `file_exists`, `file_info`, `list_folder`, `create_folder`, `delete_file`, `join_path`, `split_path` |
+| files and folders | `File`, `Dir` | `open`, `os`, `pathlib` | `File` | `read_file`, `write_file`, `append_file`, `file_exists`, `file_info`, `list_folder`, `create_folder`, `delete_file`, `join_path`, `split_path`, `copy_file`, `move_file`, `find_files`, `read_bytes`, `write_bytes`, `current_folder`, `temp_folder` |
 | arguments, environment, exit | `ARGV`, `ENV`, `exit` | `sys.argv`, `os.environ`, `sys.exit` | `System.argv`, `System.get_env`, `System.halt` | `args`, `options`, `env`, `exit` |
-| HTTP | `Net::HTTP` | `urllib.request` | (Req) | `http_get`, `http_post` |
-| sleep, processes, threads, sockets | `sleep`, `system`, `Thread` | `time.sleep`, `subprocess`, `threading` | `Process`, `Task` | *absent*: a language for learning to compute; effects stay few and visible |
-| hashes (MD5, SHA) | `Digest` | `hashlib` | `:crypto` | *absent* for now: a pure function, a candidate for a later version |
+| HTTP | `Net::HTTP` | `urllib.request` | (Req) | `http_get`, `http_post`, `http_request` |
+| other programs | `system`, `Open3` | `subprocess` | `System.cmd` | `run`, and `ask` for a value in JSON both ways: never a shell |
+| threads | `Thread` | `threading` | `Task` | `async fn` and `await`, `await_all` |
+| sockets | `TCPSocket` | `socket` | `:gen_tcp` | *absent*: `http_request` for the web, `serve` for a small server, `run` for another program |
+| hashes (MD5, SHA) | `Digest` | `hashlib` | `:crypto` | `sha256`; the others are *absent* |
 
 ## What the tools gained
 

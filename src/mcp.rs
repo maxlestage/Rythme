@@ -58,7 +58,7 @@ pub fn run(args: &[String]) -> i32 {
     if std::io::stdin().is_terminal() {
         crate::io::err_line(&usage());
     }
-    let mut server = Server { tmp: 0 };
+    let mut server = Server;
     let stdin = std::io::stdin();
     let mut line = String::new();
     let mut input = stdin.lock();
@@ -105,10 +105,7 @@ fn reply(id: Json, result: Json) -> Json {
     obj([("jsonrpc", "2.0".into()), ("id", id), ("result", result)])
 }
 
-struct Server {
-    /// The number of the next temporary folder.
-    tmp: u64,
-}
+struct Server;
 
 impl Server {
     /// Handles one message: the reply to a request, nothing for a notification.
@@ -178,9 +175,8 @@ impl Server {
 
     /// A folder of its own for the code given to a tool, removed after the call.
     fn scratch(&mut self) -> Result<Scratch, String> {
-        self.tmp += 1;
-        let dir = std::env::temp_dir().join(format!("rythme-mcp-{}-{}", std::process::id(), self.tmp));
-        std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create a temporary folder: {e}"))?;
+        let dir =
+            crate::builtins::files::private_folder(&std::env::temp_dir()).map_err(|e| format!("cannot create a temporary folder: {e}"))?;
         Ok(Scratch { dir })
     }
 
@@ -195,6 +191,12 @@ impl Server {
             return Ok((dir, "main.ry".into()));
         }
         if let Some(file) = args.get("file").or_path() {
+            // An error shows lines of the file: only of a program, never of a
+            // secret. (The file opened: `link` may be `link.ry`.)
+            let opened = crate::driver::find_script(file).unwrap_or_else(|_| PathBuf::from(file));
+            if opened.canonicalize().is_ok_and(|p| p.is_file() && !crate::driver::is_rythme_file(&p)) {
+                return Err(format!("`{file}` is not a Rythme file: give the path of a .ry file"));
+            }
             return Ok((std::env::current_dir().unwrap_or_default(), file.to_string()));
         }
         Err("give `code` (Rythme code) or `file` (the path of a .ry file)".into())
@@ -374,10 +376,19 @@ fn child(mut c: Command, stdin: &str, seconds: f64) -> Child {
             Err(_) => break None,
         }
         if start.elapsed().as_secs_f64() > seconds {
-            stopped = Some(t!(
-                "the program was stopped after {seconds} seconds: it may never end (a recursion without a base case?)",
-                "le programme a été arrêté après {seconds} secondes : il ne finit peut-être jamais (une récursion sans cas de base ?)"
-            ));
+            // (In French, 1.5 is singular.)
+            let s = if seconds < 2.0 { "" } else { "s" };
+            stopped = Some(if seconds == 1.0 {
+                t!(
+                    "the program was stopped after 1 second: it may never end (a recursion without a base case?)",
+                    "le programme a été arrêté après 1 seconde : il ne finit peut-être jamais (une récursion sans cas de base ?)"
+                )
+            } else {
+                t!(
+                    "the program was stopped after {seconds} seconds: it may never end (a recursion without a base case?)",
+                    "le programme a été arrêté après {seconds} seconde{s} : il ne finit peut-être jamais (une récursion sans cas de base ?)"
+                )
+            });
         } else if memory(proc.id()).is_some_and(|m| m > MAX_MEMORY) {
             let mb = MAX_MEMORY >> 20;
             stopped = Some(t!(
@@ -420,7 +431,7 @@ fn json_answer(r: Child) -> Answer {
 }
 
 /// What the server tells the assistant when it connects.
-const INSTRUCTIONS: &str = "Rythme is a small programming language that you probably do not know well: read the resource rythme://docs/llms-full.txt (or call the tool `reference`) before writing Rythme. Then work in a loop: `check` the code, apply its fixes (or call `fix`), `test` it, `run` it, until there are no errors. Every diagnostic has a stable code (`explain` it), a range and a help that names the fix. `help` documents a built-in function. Programs run in a sandbox: no files, folders or environment variables.";
+const INSTRUCTIONS: &str = "Rythme is a small programming language that you probably do not know well: read the resource rythme://docs/llms-full.txt (or call the tool `reference`) before writing Rythme. Then work in a loop: `check` the code, apply its fixes (or call `fix`), `test` it, `run` it, until there are no errors. Every diagnostic has a stable code (`explain` it), a range and a help that names the fix. `help` documents a built-in function. Programs run in a sandbox: no files, folders, environment variables, network or other programs.";
 
 /// The resources: uri, name, description, text.
 type Resource = (&'static str, &'static str, &'static str, fn() -> String);
@@ -470,7 +481,7 @@ fn tools() -> Vec<Json> {
         tool(
             "run",
             "Run Rythme code",
-            "Checks then runs a Rythme program in a sandbox (no files, folders or environment variables; time and memory limited). Returns one JSON document: stdout, stderr, exit_code and the diagnostics (code, message, range, help, fixes).",
+            "Checks then runs a Rythme program in a sandbox (no files, folders, environment variables, network or other programs; time and memory limited). Returns one JSON document: stdout, stderr, exit_code and the diagnostics (code, message, range, help, fixes).",
             vec![
                 ("code", prop("string", CODE)),
                 ("file", prop("string", FILE)),
@@ -517,7 +528,7 @@ fn tools() -> Vec<Json> {
         tool(
             "explain",
             "Explain an error code",
-            "The long explanation of an error or warning code (E001...E027, W001...W013), with wrong and right examples. Without a code: the list of all codes with their titles.",
+            "The long explanation of an error or warning code (E001...E027, W001...W014), with wrong and right examples. Without a code: the list of all codes with their titles.",
             vec![("code", prop("string", "the code, like E005"))],
             &[],
         ),

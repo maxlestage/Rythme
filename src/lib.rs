@@ -54,6 +54,7 @@ pub mod modules;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod packages;
 pub mod parser;
+mod processes;
 pub mod project;
 // The registry of packages: `rythme search`, `add`, `install`, `publish` and `yank` through its API, with curl and tar.
 pub mod registry;
@@ -74,6 +75,7 @@ pub mod tools;
 pub mod types;
 pub mod value;
 pub mod vm;
+pub mod watch;
 // Windows: drawings, games and desktop applications (`play`, `app`, `render`).
 pub mod window;
 

@@ -10,22 +10,22 @@ läuft, und eine Regelung für KI-Assistenten.
 
 ## Warum es zu einem Kurs passt
 
-- **Wenig zu lernen, bevor echte Programme entstehen.** 18
-  Schlüsselwörter, ein Weg, eine Funktion zu definieren, ein Weg zu wählen
-  (`if`/`match`), zwei Schleifen (`for`, `while`), keine Klassen. Die
+- **Wenig zu lernen, bevor echte Programme entstehen.** 18 Schlüsselwörter,
+  ein Weg, eine Funktion zu definieren, ein Weg zu wählen (`if`/`match`), zwei
+  Schleifen (`for`, `while`, mit `break` und `continue`), keine Klassen. Die
   ganze Syntax passt auf eine Seite (`rythme help syntax`).
 - **Der Interpreter ist ein Tutor.** Fehler zeigen auf die genaue Stelle,
   erklären das Problem und schlagen eine Korrektur vor. Gewohnheiten aus
-  anderen Sprachen (`break`, `x++`, `xs[0] = 5`, `null`...) bekommen eine
+  anderen Sprachen (`x++`, `null`, `elif`, `&&`...) bekommen eine
   Erklärung des Wegs von Rythme. `rythme explain E0xx` gibt die lange
   Fassung mit Beispielen. `rythme check` findet Probleme, ohne das Programm
   auszuführen, auch Operationen, die immer scheitern würden, wie
   `"3" * 2`.
 - **Zwei Einstiege, eine Sprache.** Ein erster Kurs kann so beginnen, wie
   die Lernenden es erwarten, mit Namen, die sich ändern, und Schleifen
-  (`total += x`, `for`, `while`, `return`). Ein funktionaler Kurs hat, was
-  er braucht: Werte, die nie an Ort und Stelle geändert werden, Funktionen,
-  die die Namen außerhalb von ihnen nicht ändern können, Funktionen als
+  (`total += x`, `for`, `while`, `break`, `return`, `xs[0] = 9`). Ein
+  funktionaler Kurs hat, was er braucht: Funktionen, die nie ändern, was man
+  ihnen gibt, und auch nicht die Namen außerhalb von ihnen, Funktionen als
   Werte, Rekursion, Muster, algebraische Typen, Fehler als Werte
   (`Option`, `Result`): die Begriffe von Haskell, OCaml, Elm, Elixir oder
   Rust, ohne ihre Syntax und ohne ein Typsystem, mit dem man am ersten Tag
@@ -43,6 +43,9 @@ läuft, und eine Regelung für KI-Assistenten.
   Python kennt, findet den Rythme-Namen des Bekannten (`upper` für `upcase`,
   `trim` für `strip`) mit `rythme help ruby` und
   [die Bibliothek im Vergleich](stdlib-audit.md) (auf Englisch).
+- **Es arbeitet mit den Sprachen, die sie kennen.** Ein Skript kann ein
+  Programm in Python, Go, Rust oder Shell starten und seine Antwort lesen
+  (`run`, `ask`): Rythme dient auch für Dateien, Daten und kleine Werkzeuge.
 - **In der Sprache deiner Lernenden**, und **leicht zu installieren
   und kostenlos**: ein einziges Programm, keine Abhängigkeit,
   für Linux, macOS und Windows, oder gar nichts zu
@@ -139,15 +142,15 @@ Person führt ein einziger Befehl alle Tests der Klasse aus.
 rythme test --sandbox --format json submissions/ > results.json
 ```
 
-- **`--format json`** gibt ein einziges JSON-Dokument aus statt der
-  Meldungen für Menschen: für jede Datei `tests`, `failed` und `broken`
-  (eine Datei, die nicht kompiliert oder vor ihren Tests anhält); für
-  jeden Test seinen `name`, seine `file`, `passed` und `failure`; dann eine
-  `summary`. Die Schlüssel ändern sich nie ([das Schema](rythme-output.schema.json));
-  die Meldungen folgen `--lang`.
-- **`--sandbox`** hält die Programme von Dateien, Ordnern,
-  Umgebungsvariablen und dem Netz fern. Es gibt keine Zeitgrenze: führe
-  den Befehl mit einer aus (unter Linux `timeout 60 rythme test ...`).
+- **`--format json`** gibt ein einziges JSON-Dokument aus statt der Meldungen
+  für Menschen: für jede Datei `tests`, `failed` und `broken` (eine Datei, die
+  nicht kompiliert oder vor ihren Tests anhält); für jeden Test seinen `name`,
+  seine `file`, `passed` und `failure`; dann eine `summary`. Die Schlüssel
+  ändern sich nie ([das Schema](rythme-output.schema.json)); die Meldungen
+  folgen `--lang`.
+- **`--sandbox`** hält die Programme von Dateien, Ordnern, Umgebungsvariablen,
+  dem Netz und anderen Programmen fern. Es gibt keine Zeitgrenze: führe den
+  Befehl mit einer aus (unter Linux `timeout 60 rythme test ...`).
 - **Die Lernenden können die Tests** ihrer Datei verändern. Für eine Note
   verwende deine eigene Kopie: `rythme exercise check` sagt, wenn die Tests
   einer eingebauten Übung verändert wurden, und die Musterlösungen sind
@@ -249,8 +252,9 @@ Telefon anfangen.
 
 - Jede Meldung, jedes Hilfethema, jede Erklärung und jede Seite von
   `rythme learn` gibt es auf Englisch, Französisch, Spanisch, Deutsch,
-  Portugiesisch, Chinesisch, Italienisch und Japanisch. Rythme folgt der Sprache des Systems;
-  `--lang es` oder die Variable `RYTHME_LANG=es` wählen eine andere.
+  Portugiesisch, Chinesisch, Italienisch und Japanisch. Rythme folgt der
+  Sprache des Systems; `--lang es` oder die Variable `RYTHME_LANG=es` wählen
+  eine andere.
 - Schlüsselwörter, Namen der Funktionen und Befehle bleiben in jeder
   Sprache gleich: ein Programm aus einer Klasse läuft überall, und
   `rythme help` versteht die Namen der Themen in jeder Sprache
@@ -318,8 +322,8 @@ Programm und seine Ausgabe oder seine Fehler, bereit für einen Chat.
   ([`editors/README.md`](../editors/README.md), auf Englisch).
 - `rythme fmt` gibt allen Dateien dasselbe Layout: die Lernenden können
   es (oder `rythme fmt --check .`) vor der Abgabe ausführen.
-- Für ein größeres Projekt erzeugt `rythme new NAME` einen Ordner mit
-  `src/`, `tests/` und `rythme.toml`; `rythme test` allein führt dann alle
-  Tests des Projekts aus, und `rythme install` holt die
-  [Pakete](reference.md#77-projects-and-packages) aus `rythme.toml`, aus git oder aus einem
-  Ordner (auf Englisch).
+- Für ein größeres Projekt erzeugt `rythme new NAME` einen Ordner mit `src/`,
+  `tests/` und `rythme.toml`; `rythme test` allein führt dann alle Tests des
+  Projekts aus, und `rythme install` holt die
+  [Pakete](reference.md#77-projects-and-packages) aus `rythme.toml`, aus git
+  oder aus einem Ordner (auf Englisch).

@@ -118,10 +118,10 @@ pub fn lessons() -> Vec<Lesson> {
         lesson(
             t!("Repeat while", "Répéter tant que"),
             t!(
-                "`while` repeats as long as a condition is true. Something must change in the loop, or it never stops.",
-                "`while` répète tant qu'une condition est vraie. Quelque chose doit changer dans la boucle, sinon elle ne s'arrête jamais."
+                "`while` repeats as long as a condition is true. Something must change in the loop, or it never stops. `break` leaves the loop at once.",
+                "`while` répète tant qu'une condition est vraie. Quelque chose doit changer dans la boucle, sinon elle ne s'arrête jamais. `break` quitte la boucle aussitôt."
             ),
-            pick("n = 3\nwhile n > 0 do\n  print(n)                # 3, then 2, then 1\n  n -= 1\nend", "n = 3\nwhile n > 0 do\n  print(n)                # 3, puis 2, puis 1\n  n -= 1\nend"),
+            pick("n = 3\nwhile n > 0 do\n  print(n)                # 3, then 2, then 1\n  n -= 1\nend\n\nwhile true do\n  n += 1\n  if n * n > 50 then break\nend\nprint(n)                  # 8", "n = 3\nwhile n > 0 do\n  print(n)                # 3, puis 2, puis 1\n  n -= 1\nend\n\nwhile true do\n  n += 1\n  if n * n > 50 then break\nend\nprint(n)                  # 8"),
             "n = 1",
             t!("double `n` while it is less than 100, then show it", "doublez `n` tant qu'il est plus petit que 100, puis affichez-le"),
             "128",
@@ -129,8 +129,8 @@ pub fn lessons() -> Vec<Lesson> {
         ),
         lesson(
             t!("Write a function", "Écrire une fonction"),
-            t!("`fn` gives a name to a calculation, to use it again.", "`fn` donne un nom à un calcul, pour le réutiliser."),
-            "fn double(x) = x * 2\nprint(double(4))          # 8",
+            t!("`fn` gives a name to a calculation, to use it again. Between its parentheses, `n = 2` is the value of `n` for the calls that leave it out.", "`fn` donne un nom à un calcul, pour le réutiliser. Entre ses parenthèses, `n = 2` est la valeur de `n` pour les appels qui ne le donnent pas."),
+            pick("fn double(x) = x * 2\nprint(double(4))          # 8\n\nfn times(x n = 2) = x * n\nprint(times(4))           # 8\nprint(times(4 10))        # 40", "fn double(x) = x * 2\nprint(double(4))          # 8\n\nfn fois(x n = 2) = x * n\nprint(fois(4))            # 8\nprint(fois(4 10))         # 40"),
             "",
             t!("write a function `triple`, and show `triple(7)`", "écrivez une fonction `triple`, et affichez `triple(7)`"),
             "21",
@@ -150,12 +150,12 @@ pub fn lessons() -> Vec<Lesson> {
         ),
         lesson(
             t!("Describe a thing", "Décrire une chose"),
-            t!("A record holds values with a name. A dot reads one of them.", "Un enregistrement contient des valeurs qui ont un nom. Un point lit l'une d'elles."),
-            pick("ada = {name: \"Ada\" age: 36}\nprint(ada.age)            # 36", "ada = {nom: \"Ada\" age: 36}\nprint(ada.age)            # 36"),
-            pick("city = {name: \"Paris\" country: \"France\"}", "ville = {nom: \"Paris\" pays: \"France\"}"),
-            t!("show the name of `city`", "affichez le nom de `ville`"),
-            "Paris",
-            pick("print(city.name)", "print(ville.nom)"),
+            t!("A record holds values with a name. A dot reads one of them, or gives it a new value.", "Un enregistrement contient des valeurs qui ont un nom. Un point lit l'une d'elles, ou lui en donne une nouvelle."),
+            pick("ada = {name: \"Ada\" age: 36}\nada.age += 1\nprint(ada.age)            # 37", "ada = {nom: \"Ada\" age: 36}\nada.age += 1\nprint(ada.age)            # 37"),
+            pick("game = {lives: 3 score: 10}", "jeu = {vies: 3 score: 10}"),
+            t!("add 5 to the score of `game`, then show it", "ajoutez 5 au score de `jeu`, puis affichez-le"),
+            "15",
+            pick("game.score += 5\nprint(game.score)", "jeu.score += 5\nprint(jeu.score)"),
         ),
         lesson(
             t!("When there is nothing", "Quand il n'y a rien"),
@@ -208,11 +208,17 @@ fn show(l: &Lesson, n: usize, of: usize) {
     io::out_line(&wrap(&t!("Your turn: {}.", "À vous : {}.", l.task)));
 }
 
-/// The text on lines of at most 76 columns.
-fn wrap(text: &str) -> String {
+/// The text on lines of at most 76 columns. A piece of code between two `
+/// stays on one line.
+pub fn wrap(text: &str) -> String {
     let mut out = String::new();
     let mut width = 0;
-    for word in text.split(' ') {
+    let mut in_code = false;
+    let between = |c: char| {
+        in_code ^= c == '`';
+        c == ' ' && !in_code
+    };
+    for word in text.split(between) {
         let w = crate::diagnostic::display_width(word);
         if width > 0 && width + 1 + w > 76 {
             out.push('\n');

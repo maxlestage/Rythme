@@ -40,6 +40,8 @@ use crate::source::Span;
 use crate::symbol::Sym;
 use crate::value::{Shape, Value};
 
+mod change;
+pub(crate) use change::{dict_field, dict_help, fixed_type, parts_help, set_part, text_help};
 pub mod gen;
 pub mod run;
 mod stack;
@@ -290,6 +292,13 @@ pub enum Op {
         site: u32,
         done: Pc,
     },
+    /// `p.x = 3`, `grid[y][x] += 1` (`changes[site]`): the name gets its
+    /// value with another one for this part. The value changes where it is
+    /// when nothing else shares it, so that a loop does not copy it each
+    /// time. On an error, the name keeps its value.
+    Change {
+        site: u32,
+    },
     /// Jumps when `cond` is `when`; E005 when it is not a Bool. Span: the condition.
     JumpIf {
         cond: Reg,
@@ -338,8 +347,10 @@ pub enum Op {
     NoCase {
         src: Reg,
     },
-    /// No definition of the running function accepts its arguments.
-    NoClause,
+    /// No definition of the running function accepts its `argc` arguments.
+    NoClause {
+        argc: u32,
+    },
     /// A place where the debugger may pause (`stops[info]`), shown at the span.
     Stop {
         info: u32,
@@ -554,6 +565,30 @@ pub enum ReplaceName {
     Global(Sym),
 }
 
+/// A name that gets its value with another one for one part (`Op::Change`).
+pub struct ChangeSite {
+    pub name: ReplaceName,
+    /// The place of the name.
+    pub from: Span,
+    /// The way to the part, at least one step.
+    pub path: Box<[ChangeStep]>,
+    /// The operator of `+=`, and its place.
+    pub op: Option<(BinOp, Span)>,
+    /// The register of the value; `free`: a temporary one, which moves.
+    pub value: Reg,
+    pub free: bool,
+    /// The first register of those that nothing uses here.
+    pub unused: Reg,
+}
+
+pub enum ChangeStep {
+    /// `.x`, and the place of `x`.
+    Field(Rc<str>, Span),
+    /// `[i]`: the register of `i`, its place, and the place of the whole
+    /// (`grid[y]`).
+    Index(Reg, Span, Span),
+}
+
 /// The fields set by `{..r a: x b: y}` (`Op::RecordSets`).
 pub struct UpdateSite {
     pub keys: Box<[Rc<str>]>,
@@ -602,6 +637,7 @@ pub struct Chunk {
     pub ctors: Vec<CtorSite>,
     pub updates: Vec<UpdateSite>,
     pub replaces: Vec<ReplaceSite>,
+    pub changes: Vec<ChangeSite>,
     pub stops: Vec<Rc<StopInfo>>,
     /// Where the instructions that choose a definition of the function are
     /// (its tests and guards, `start..end`): an error there does not show
@@ -626,7 +662,7 @@ impl Chunk {
                     | Op::TailCallSibling { .. }
                     | Op::TailCallMethod { .. }
                     | Op::NoCase { .. }
-                    | Op::NoClause
+                    | Op::NoClause { .. }
                     | Op::Jump { .. }
             )
         ));
@@ -713,6 +749,22 @@ impl Chunk {
                         assert!(slot < s.args, "a name after the arguments");
                     }
                 }
+                Op::Change { site } => {
+                    let s = &self.changes[site as usize];
+                    one(s.value);
+                    let mut read = vec![s.value];
+                    for step in s.path.iter() {
+                        if let ChangeStep::Index(r, ..) = step {
+                            one(*r);
+                            read.push(*r);
+                        }
+                    }
+                    if let ReplaceName::Local(slot) = s.name {
+                        one(slot);
+                        assert!(!read.contains(&slot), "an index or a value in the name changed");
+                    }
+                    assert!(s.unused as usize <= regs && read.iter().all(|r| *r < s.unused), "a register both used and unused");
+                }
                 Op::JumpIf { cond, to, .. } => {
                     one(cond);
                     target(to);
@@ -750,7 +802,8 @@ impl Chunk {
                     range(s.args, s.args as u64 + s.argc as u64);
                 }
                 Op::Let { src, .. } | Op::NoCase { src } | Op::Return { src } => one(src),
-                Op::NoClause | Op::Stop { .. } => {}
+                Op::NoClause { argc } => assert!(argc as usize <= regs),
+                Op::Stop { .. } => {}
                 Op::Call { dst, f, argc } => {
                     one(dst);
                     range(f, f as u64 + 1 + argc as u64);
@@ -818,7 +871,7 @@ pub(crate) mod tests {
     use crate::interp::{Interp, Mode};
 
     /// The name of each kind of instruction, in the order of `kind`.
-    const KINDS: [&str; 57] = [
+    const KINDS: [&str; 58] = [
         "Move",
         "Const",
         "Captured",
@@ -876,6 +929,7 @@ pub(crate) mod tests {
         "ForNext",
         "SetGlobal",
         "Replace",
+        "Change",
     ];
 
     /// The number of the kind of `op` in `KINDS` (a new instruction must be added to both).
@@ -920,7 +974,7 @@ pub(crate) mod tests {
             Op::MatchCtor { .. } => 36,
             Op::Let { .. } => 37,
             Op::NoCase { .. } => 38,
-            Op::NoClause => 39,
+            Op::NoClause { .. } => 39,
             Op::Stop { .. } => 40,
             Op::Call { .. } => 41,
             Op::TailCall { .. } => 42,
@@ -938,6 +992,7 @@ pub(crate) mod tests {
             Op::ForNext { .. } => 54,
             Op::SetGlobal { .. } => 55,
             Op::Replace { .. } => 56,
+            Op::Change { .. } => 57,
         }
     }
 
@@ -1020,6 +1075,14 @@ pub(crate) mod tests {
                  a = [1 2 3]\nb = a\nfor i in 0..1 do a = set_at(a i [a])\n[f(b) a b]",
                 "[[[1 2 3] [3 10 14]] [[[1 2 3]] [[[[1 2 3]] 2 3]] 3] [1 2 3]]",
             ),
+            // One part of a value, where it is or in a copy; loops left early.
+            (
+                "fn f(p)\n  old = p\n  p.x = [1 2 3]\n  p.x[-1] += p.n\n  for i in 0..5 do\n    if i == 1 then continue\n    if i > 2 then break\n    p.x[i] = [i]\n  end\n  \
+                 p.d[\"k\"] = p.x\n  [old p]\nend\nf({n: 4 d: dict()})",
+                "[{n: 4 d: dict()} {n: 4 d: dict(\"k\" => [[0] 2 [2]]) x: [[0] 2 [2]]}]",
+            ),
+            ("fn f(a b = a + 1 c = [a b]) = [a b c]\n[f(1) f(1 5) f(1 5 0) map([7] f)]", "[[1 2 [1 2]] [1 5 [1 5]] [1 5 0] [[7 8 [7 8]]]]"),
+            ("xs = [1 2]\nxs[2] = 0", "error[E007] 0"),
             // Loops in the frame of their function, and names that change.
             (
                 "total = 0\nfor x in [1 2 3] do total += x\nfor k v in dict([[\"a\" 1]]) do total += v\nfor [a b] in [[1 2]] do total += a * b\n\
@@ -1069,7 +1132,7 @@ pub(crate) mod tests {
             .spawn(move || {
                 let got = cases.map(|(code, _)| run(code));
                 // The places where the debugger pauses, with what it reads there.
-                let debugged = debug(cases[9].0);
+                let debugged = debug(cases[12].0);
                 (got, debugged, not_seen())
             })
             .unwrap();

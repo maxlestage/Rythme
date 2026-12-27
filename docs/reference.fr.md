@@ -3,7 +3,7 @@
 *[English version →](reference.md)*
 
 Ce manuel décrit le langage Rythme et ses outils, tels que les réalise
-l'interpréteur `rythme`, version 4.0.2. Il se veut complet et précis :
+l'interpréteur `rythme`, version 4.1.0. Il se veut complet et précis :
 quelqu'un qui voudrait écrire une seconde implémentation de Rythme doit y
 trouver toutes les règles. Il se veut aussi lisible par des étudiants :
 chaque règle est accompagnée d'un petit programme et de ce qu'il affiche
@@ -29,6 +29,12 @@ langage de ce qu'attend un débutant : un nom peut recevoir une nouvelle
 valeur ([4.2](#42-donner-une-nouvelle-valeur-à-un-nom)), les boucles
 changent les noms qui les entourent, et `while` et `return` existent
 ([3.18](#318-répéter--while), [3.19](#319-quitter-une-fonction--return)).
+Rythme 4.1 a ajouté `break` et `continue`
+([3.20](#320-quitter-une-boucle--break-et-continue)), les valeurs par défaut
+des paramètres ([4.5](#45-fonctions)), la nouvelle valeur donnée à une partie
+(`xs[0] = 9`, [4.2](#42-donner-une-nouvelle-valeur-à-un-nom)), et des
+fonctions qui travaillent avec les fichiers et avec des programmes en d'autres
+langages ([6](#6-bibliothèque-standard)).
 Ce que décrit ce manuel (la
 syntaxe, les valeurs, les règles d'évaluation, les fonctions intégrées, les
 codes d'erreur et d'avertissement, `rythme.toml` et les commandes) vaut pour
@@ -211,6 +217,10 @@ devant un nom, un constructeur ou une liste (`await tache`) ; partout
 ailleurs, ce sont des noms comme les autres. `in` n'est pas un mot-clé : il
 n'a de sens qu'entre les noms d'un `for` et ce qu'il parcourt
 ([3.17](#317-parcourir-une-liste--for)) ; partout ailleurs, c'est un nom.
+`break` et `continue` n'en sont pas non plus : écrits seuls, ils agissent sur
+la boucle qui les entoure
+([3.20](#320-quitter-une-boucle--break-et-continue)), et un programme peut
+toujours s'en servir comme noms.
 
 Les mots suivants, venus d'autres langages, sont **réservés** : en utiliser
 un comme nom est une erreur (E001) dont le message explique comment faire la
@@ -218,8 +228,8 @@ même chose en Rythme. Comme les mots-clés, ils sont permis comme noms de
 champs.
 
 ```text
-break  continue  let  var  const  def  function  class  elif  elsif  import
-try  catch  except  raise  throw  null  nil  lambda  switch
+let  var  const  def  function  class  elif  elsif  import  try  catch
+except  raise  throw  null  nil  lambda  switch
 ```
 
 ### 1.6 Nombres
@@ -1070,12 +1080,13 @@ Dans un motif, `1..9` n'est pas une liste mais n'importe quel nombre de 1 à 9
 
 `f(a b)` évalue `f`, puis les arguments de gauche à droite, puis appelle la
 fonction. Une virgule finale est permise, et les retours à la ligne entre les
-parenthèses sont ignorés. Le nombre d'arguments doit être exactement le
-nombre de paramètres (E004 ; certaines fonctions intégrées acceptent un
-nombre variable d'arguments). Appeler une valeur qui n'est pas une fonction
+parenthèses sont ignorés. Le nombre d'arguments doit être le nombre de
+paramètres (E004) ; les derniers peuvent manquer quand leurs paramètres ont
+une valeur par défaut ([4.5](#45-fonctions)), et certaines fonctions intégrées
+acceptent aussi un nombre variable d'arguments. Appeler une valeur qui n'est pas une fonction
 est l'erreur E009, et `None()` aussi : un constructeur sans champs est une
-valeur, pas une fonction. Il n'y a ni arguments nommés, ni valeurs par
-défaut, ni application partielle. Un appel a toujours ses parenthèses
+valeur, pas une fonction. Il n'y a ni arguments nommés, ni application
+partielle. Un appel a toujours ses parenthèses
 ([3.15](#315-les-appels-ont-toujours-des-parenthèses)) ; pour donner une
 valeur à une fonction d'étape en étape, utilisez `|>`
 ([3.6](#36-enchaînements-)).
@@ -1143,7 +1154,9 @@ Ok(5) Err("\"deux\" n'est pas un nombre entier")
 | `enregistrement["nom"]` | le champ qui a ce nom | E010 s'il n'existe pas |
 | `dico[clé]` | la valeur de cette clé | E010 si elle n'existe pas |
 
-`get(x i)` fait la même chose, mais renvoie une Option au lieu d'échouer.
+`get(x i)` fait la même chose, mais renvoie une Option au lieu d'échouer. Pour
+donner une nouvelle valeur à un élément, écrivez `liste[i] = valeur`
+([4.2](#42-donner-une-nouvelle-valeur-à-un-nom)).
 
 ### 3.8 Champs et appels de méthode
 
@@ -1564,8 +1577,9 @@ corps d'une fonction écrite sur plusieurs lignes, le corps d'un `test` écrit
 sur plusieurs lignes, le corps d'un `for` ou d'un `while` écrit sur
 plusieurs lignes ([3.17](#317-parcourir-une-liste--for)) et `do ... end`
 sont des blocs. Une instruction donne une valeur à des noms
-(`motif = expression`, `nom += expression`), définit une `fn` locale, ou
-est une expression.
+(`motif = expression`, `nom += expression`, `xs[0] = expression`), définit
+une `fn` locale, est un `break` ou un `continue` dans une boucle, ou est une
+expression.
 
 - La valeur d'un bloc est celle de sa **dernière instruction**, quand c'est
   une expression. Quand la dernière instruction est une définition, ou que le
@@ -1612,7 +1626,8 @@ end
 ```
 
 Une fonction anonyme est une valeur. Ses paramètres sont des motifs, comme
-ceux des fonctions nommées. Elle peut utiliser les noms visibles là où elle
+ceux des fonctions nommées, et les derniers peuvent avoir une valeur par
+défaut (`fn(x n = 2) = x * n`). Elle peut utiliser les noms visibles là où elle
 est écrite (c'est une **fermeture**) : créée dans une fonction, elle garde les
 valeurs qu'avaient les noms de cette fonction à ce moment-là ; les noms du
 premier niveau sont lus quand elle s'exécute
@@ -1665,6 +1680,9 @@ droite : un champ écrit plus loin avec le même nom remplace la valeur
 précédente mais garde sa position. Écrire deux fois explicitement le même nom
 de champ est E011. **C'est ainsi qu'on « met à jour » un enregistrement** :
 `{..ada naissance: 1816}` est un nouvel enregistrement ; `ada` ne change pas.
+Quand c'est le nom `ada` qui doit recevoir le nouvel enregistrement,
+`ada.naissance = 1816` est plus court
+([4.2](#42-donner-une-nouvelle-valeur-à-un-nom)).
 
 La virgule finale est permise dans les deux cas.
 
@@ -1864,15 +1882,20 @@ quittent la fonction où se trouve la boucle. Ce que la boucle parcourt est
 calculé une seule fois, avant le premier tour.
 
 Pour calculer une valeur à partir de toute une liste, `map`, `filter`,
-`fold` ou `sum` sont souvent plus courts qu'une boucle ; pour s'arrêter
-avant la fin, `find`, `take_while`, ou un `return` dans une fonction. Il n'y
-a ni `break` ni `continue` (E001 explique quoi écrire à la place).
+`fold` ou `sum` sont souvent plus courts qu'une boucle. `break` quitte la
+boucle avant sa fin, et `continue` passe au tour suivant
+([3.20](#320-quitter-une-boucle--break-et-continue)).
 
 - Ce qui suit `for` est un motif, comme pour les paramètres d'une fonction
   ([3.10](#310-match-et-motifs)) : `for [i x] in enumerate(xs)` décompose
   chaque paire, `for {nom age} in personnes` chaque enregistrement,
   `for Some(x) in xs` chaque `Some` ; il peut avoir un type
   (`for x: Int in xs`).
+- Le nom de la boucle est **un nom à part** : lui donner une nouvelle valeur,
+  ou en changer une partie, ne change pas la liste. Pour changer la liste,
+  utilisez l'indice :
+  `for [i e] in enumerate(ennemis) do ennemis[i].pv -= 1`. Un changement de ce
+  nom que rien ne lit ensuite donne l'avertissement W001, qui le dit.
 - Ce que la boucle parcourt peut être une liste (`1..5` aussi), un
   dictionnaire ou un ensemble ([2.15](#215-dict-et-set)). Un dictionnaire
   donne deux noms, la clé et la valeur (`for cle valeur in ages`), dans
@@ -1951,7 +1974,8 @@ end
 le code où il est écrit, donne `()`, et se passe de `end` quand son corps
 suit `do` sur la même ligne. La condition doit valoir `true` ou `false`
 (E005). Une boucle dont le corps ne change rien de ce que lit la condition
-ne finit jamais : arrêtez le programme avec Ctrl+C (dans le playground, avec
+ne finit jamais, sauf si `break` la quitte
+([3.20](#320-quitter-une-boucle--break-et-continue)) : arrêtez le programme avec Ctrl+C (dans le playground, avec
 le bouton **Arrêter**).
 
 ```rythme
@@ -2015,6 +2039,63 @@ erreur[E016]: `return` ne peut être utilisé que dans une fonction
   = aide: en dehors d'une fonction, le code s'exécute jusqu'à sa dernière ligne : mettez la suite dans un `if`
   = en savoir plus : `rythme explain E016`
 ```
+
+### 3.20 Quitter une boucle : `break` et `continue`
+
+`break` quitte la boucle aussitôt : le programme continue après son `end`.
+`continue` passe au tour suivant : le reste du corps ne s'exécute pas cette
+fois. Les deux s'écrivent seuls, sur leur ligne ou après `then`, `else`, `->`
+ou `do`, et ne donnent pas de valeur.
+
+```rythme
+for x in [3 8 -1 5] do
+  if x < 0 then break         # la boucle s'arrête ici : 5 n'est jamais lu
+  if x == 3 then continue     # rien de plus pour 3
+  print(x)
+end
+n = 0
+while true do                 # une boucle que seul `break` peut arrêter
+  n += 1
+  if n * n > 50 then break
+end
+print("{n} est le premier nombre dont le carré dépasse 50")
+```
+
+```text
+8
+8 est le premier nombre dont le carré dépasse 50
+```
+
+Ils agissent sur le `for` ou le `while` **le plus proche** autour d'eux, à
+travers les `if`, `match` et `do` entre les deux. Pour quitter deux boucles
+d'un coup, mettez-les dans une fonction et utilisez `return`
+([3.19](#319-quitter-une-fonction--return)).
+
+Une fonction n'est pas une boucle : dans une fonction donnée à `each` ou à
+`map`, ou hors de toute boucle, c'est l'erreur E016.
+
+```rythme
+each([1 2 3] fn(x) = if x > 2 then break)
+```
+
+```text
+erreur[E016]: `break` ne peut être utilisé que dans une boucle
+ --> break.ry:1:36
+  |
+1 | each([1 2 3] fn(x) = if x > 2 then break)
+  |                                    ^^^^^ pas de boucle autour
+  |
+  = aide: une fonction donnée à `each` ou à `map` ne peut pas l'arrêter : utilisez une boucle, que `break` quitte :
+        for x in xs do
+          if x > 3 then break
+          print(x)
+        end
+  = en savoir plus : `rythme explain E016`
+```
+
+Ce ne sont pas des mots-clés : un programme écrit avant Rythme 4.1 qui a un
+nom `break` ou `continue` s'exécute comme avant, et dans ce fichier le mot est
+ce nom.
 
 ---
 
@@ -2123,8 +2204,8 @@ print(record pairs)
 8 1
 ```
 
-**Les valeurs, elles, ne changent jamais.** Une liste, un enregistrement ou
-un dictionnaire n'est jamais modifié sur place : `push(xs 4)` donne une
+**Les valeurs, elles, ne changent jamais.** Aucune fonction ne modifie la
+liste, l'enregistrement ou le dictionnaire qu'elle reçoit : `push(xs 4)` donne une
 nouvelle liste, et `xs` reste tel quel tant que le nom n'a pas reçu la
 nouvelle liste. Un autre nom de l'ancienne valeur la garde : une valeur
 donnée à une fonction, ou rangée dans une liste, n'est jamais modifiée dans
@@ -2141,32 +2222,71 @@ print(xs ys)
 [1 2 3] [1 2]
 ```
 
+**Une partie d'une valeur reçoit une nouvelle valeur par son nom.**
+`xs[0] = 9` veut dire exactement `xs = set_at(xs 0 9)`, `p.x = 3` veut dire
+`p = {..p x: 3}`, et `d["k"] = 2` veut dire `d = put(d "k" 2)` : le nom reçoit
+une nouvelle valeur, et un autre nom de l'ancienne la garde. `+=`, `-=`, `*=`
+et `/=` marchent aussi, et la partie peut être plus profonde :
+`jeu.joueur.score += 1`, `grille[y][x] = 1`. Une boucle peut remplir ainsi une
+longue liste : elle n'est pas recopiée à chaque tour.
+
 ```rythme
 xs = [1 2]
+ys = xs
 xs[0] = 9
+p = {x: 1 maison: {pieces: [2 3]}}
+p.maison.pieces[-1] += 1
+print(xs ys p)
 ```
 
 ```text
-erreur[E001]: impossible de donner une valeur à ceci
- --> 41-sur-place.ry:2:1
+[9 2] [1 2] {x: 1 maison: {pieces: [2 4]}}
+```
+
+- Ce qui change est un **nom**, suivi d'une partie ou plus (`.champ` ou
+  `[indice]`) : un appel ou une valeur écrite dans le code n'a pas de nom à
+  changer (E001), et un nom doit d'abord avoir une valeur (E003).
+- Dans une **liste**, la position doit exister (E007) : pour ajouter un
+  élément, écrivez `xs += [x]`. `xs[-1]` est le dernier.
+- Dans un **dictionnaire**, une nouvelle clé est ajoutée. Dans un
+  **enregistrement**, `=` peut ajouter un champ, et `p.x += 1` a besoin que le
+  champ existe (E010).
+- Un **texte** ne change qu'en entier (`s = replace(s "a" "b")`), et une valeur
+  d'un de vos types se refait avec son constructeur (E005).
+- Le nom d'un `for` est un nom comme les autres : `e.pv -= 1` change `e`, et
+  non la liste d'où il vient ([3.17](#317-parcourir-une-liste-for)).
+- Chaque indice, puis la valeur, est calculé une seule fois, de gauche à
+  droite.
+
+```rythme
+stock = dict([["pommes" 3]])
+stock["poires"] = 5
+stock["pommes"] += 1
+print(stock)
+xs = [3 1 2]
+xs[5] = 1
+```
+
+```text
+dict("poires" => 5 "pommes" => 4)
+erreur[E007]: l'indice 5 est hors limites : la liste a 3 élément(s)
+ --> partie.ry:6:4
   |
-2 | xs[0] = 9
-  | ^^^^^ ceci n'est pas un nom
+6 | xs[5] = 1
+  |    ^ aucun élément ici
   |
-2 | xs[0] = 9
-  |       - `=` donne un nom à une valeur
-  |
-  = aide: une liste ou un dictionnaire ne se change pas sur place : donnez à son nom une nouvelle valeur, la même avec un autre élément :
-        xs = set_at(xs 0 9)    pour une liste
-        xs = put(xs 0 9)       pour un dictionnaire
-  = en savoir plus : `rythme explain E001`
+  = aide: les indices valides vont de 0 à 2 (ou -1 pour le dernier élément)
+  = aide: pour ajouter un élément à la fin d'une liste, utilisez `xs += [x]`
+  = en savoir plus : `rythme explain E007`
 ```
 
 **Une fonction ne peut pas changer un nom défini hors d'elle.** Dans une
 fonction (nommée ou anonyme) et dans un test, `nom = expression` donne une
 nouvelle valeur à un nom de cette fonction (un paramètre, ou un nom auquel
 elle a donné une valeur), ou sinon crée un nouveau nom qui lui appartient :
-ce qu'une fonction fait de ses noms reste chez elle. Pour changer un nom du code qui l'appelle, une fonction rend la
+ce qu'une fonction fait de ses noms reste chez elle. Une partie suit la même
+règle : `xs[0] = 9` dans une fonction ne change qu'un `xs` de cette fonction.
+Pour changer un nom du code qui l'appelle, une fonction rend la
 nouvelle valeur, et celui qui l'appelle la garde. Écrire
 `compteur = compteur + 1` dans une fonction, pour un `compteur` du dehors,
 est l'erreur E011, trouvée avant l'exécution :
@@ -2362,6 +2482,8 @@ fn nom(paramètres) if garde = expression
   `fn bonjour() = ...`.
 - Les paramètres sont des **motifs** : `fn tete([x ..]) = x`,
   `fn saluer({nom}) = ...`.
+- Les derniers paramètres peuvent avoir une **valeur par défaut** :
+  `fn saluer(nom formule = "Bonjour") = ...` (voir plus bas).
 - Dans la forme en bloc, le corps commence à la ligne qui suit les paramètres
   (ou la garde) et se termine par `end` ; sa dernière instruction donne le
   résultat.
@@ -2458,11 +2580,53 @@ erreur[E006]: aucune définition de `nom` n'accepte ces arguments : nom(3)
   = en savoir plus : `rythme explain E006`
 ```
 
+**Valeurs par défaut.** `nom = expression`, après les paramètres que chaque
+appel donne : un appel peut omettre cet argument, et l'expression donne sa
+valeur.
+
+```rythme
+fn saluer(nom formule = "Bonjour") = "{formule} {nom} !"
+fn boite(largeur hauteur = largeur) = largeur * hauteur
+taux = 0.2
+fn avec_taxe(prix taxe: Float = prix * taux) = prix + taxe
+print(saluer("Ada") saluer("Ada" "Salut") "Grace" |> saluer("Bienvenue"))
+print(boite(3) boite(3 4) avec_taxe(10))
+taux = 0.5
+print(avec_taxe(10))
+print([1 2 3] |> map(fn(x n = 2) = x * n))
+print(saluer("Ada" "Salut" "encore"))
+```
+
+```text
+erreur[E004]: `saluer` attend 1 ou 2 arguments, mais en a reçu 3
+  --> defaut.ry:10:7
+   |
+10 | print(saluer("Ada" "Salut" "encore"))
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 3 argument(s) ici
+   |
+ 1 | fn saluer(nom formule = "Bonjour") = "{formule} {nom} !"
+   |    ------ définie ici
+   |
+   = aide: utilisation : `saluer(nom formule = "Bonjour")`
+   = en savoir plus : `rythme explain E004`
+```
+
+- L'expression est calculée **à chaque appel qui en a besoin**, jamais une
+  fois pour toutes : elle voit les paramètres placés avant elle et les noms du
+  fichier, avec les valeurs qu'ils ont alors.
+- Un paramètre sans valeur par défaut ne peut pas suivre un paramètre qui en a
+  une, et seul un nom peut en avoir une, avec son type si on veut
+  (`n: Int = 2`) : E001.
+- Les arguments se donnent dans l'ordre : il n'y a pas d'arguments nommés.
+- Une fonction qui a plusieurs définitions ne peut pas avoir de valeurs par
+  défaut (E001) : gardez une seule définition, avec un `match` à l'intérieur.
+- Les fonctions anonymes et les `async fn` peuvent en avoir aussi.
+
 ### 4.6 Récursion et appels terminaux
 
-À part `for` ([3.17](#317-parcourir-une-liste--for)), qui parcourt une liste pour ce que fait son
-corps, la répétition s'écrit par récursion ou avec les fonctions de listes
-(`map`, `filter`, `fold`...).
+À part `for` ([3.17](#317-parcourir-une-liste--for)) et `while`
+([3.18](#318-répéter--while)), la répétition s'écrit par récursion ou avec les
+fonctions de listes (`map`, `filter`, `fold`...).
 
 Un appel est un **appel terminal** quand c'est la toute dernière chose que
 fait une fonction. Les appels terminaux n'utilisent pas de pile : une
@@ -2483,9 +2647,9 @@ qui est suivi de `?`, n'est pas en position terminale.
 
 Les autres appels s'imbriquent, et l'imbrication est limitée par la pile :
 au-delà d'une limite, le programme s'arrête avec E014. Avec la commande
-`rythme`, la limite est de 917 504 appels imbriqués, quelle que soit la
+`rythme`, plus de 600 000 appels peuvent s'imbriquer, quelle que soit la
 fonction (un peu moins quand les appels passent par des fonctions comme
-`map`, qui appellent la fonction qu'on leur donne), et de 600 dans le
+`map`, qui appellent la fonction qu'on leur donne), et 600 dans le
 playground. Les fonctions de listes (`map`, `fold`...) ne s'imbriquent pas.
 
 ```rythme
@@ -2612,7 +2776,7 @@ Ils sont ignorés quand le programme est lancé normalement, et exécutés par
    donne une nouvelle valeur à un nom du premier niveau s'exécute, sans
    montrer ce qu'il affiche : les tests voient les noms tels que le programme
    les fait. (Celui qui en vient à utiliser `input`, `sleep`, `exit`, des
-   fichiers, le web, une fenêtre ou les touches, lui-même ou dans une fonction
+   fichiers, un autre programme, le web, une fenêtre ou les touches, lui-même ou dans une fonction
    qu'il appelle, s'arrête là : les noms gardent les valeurs qu'ils avaient
    avant lui.)
 3. les tests s'exécutent dans l'ordre : ceux des fichiers utilisés d'abord,
@@ -2672,7 +2836,8 @@ passage ; un test qui dure une demi-seconde ou plus montre aussi son temps.
 dossiers : pour un dossier (`rythme test .`), il lance les tests de chaque
 fichier `.ry` qu'il contient, sous-dossiers compris, qui a des tests, dans
 l'ordre alphabétique (les dossiers cachés, `target` et `node_modules` sont
-sautés). Chaque fichier s'exécute à part, après une ligne qui le nomme. Un
+sautés). Chaque fichier s'exécute à part, après une ligne qui le nomme ; les
+tests d'un fichier utilisé par un autre ne sont lancés qu'une fois. Un
 fichier avec des erreurs est signalé, et compté dans le résumé. À la fin,
 quand plusieurs fichiers ont été lancés ou qu'au moins deux tests ont échoué,
 les tests échoués sont listés avec leur position. Les options peuvent venir
@@ -3258,10 +3423,10 @@ Rythme n'a ni `null` ni exceptions. Une valeur qui peut manquer est une
 `Option` (`Some(valeur)` ou `None`) ; une opération qui peut échouer renvoie
 un `Result` (`Ok(valeur)` ou `Err(erreur)`). La bibliothèque suit cette
 règle : `first`, `last`, `get`, `find`, `index_of` et `env` renvoient des
-Options ; `parse_int`, `parse_float`, `parse_json`, `options`, `input_lines`
-et toutes les fonctions des fichiers et dossiers (`read_file`, `write_file`,
-`append_file`, `file_info`, `list_folder`, `create_folder`, `delete_file`)
-renvoient des Results.
+Options ; `parse_int`, `parse_float`, `parse_json`, `options`, `input_lines`,
+toutes les fonctions des fichiers et dossiers (`read_file`, `write_file`,
+`copy_file`, `find_files`...), du web (`http_get`...) et des autres programmes
+(`run`, `ask`) renvoient des Results.
 
 On les traite avec `match`, avec `?`, ou avec les fonctions `unwrap_or`,
 `unwrap`, `is_some`, `is_none`, `is_ok`, `is_err`, `map` (qui applique une
@@ -3384,7 +3549,8 @@ Le vérificateur trouve :
 - les fonctions, types, constructeurs et champs définis deux fois, les noms
   donnés deux fois dans un motif, et une fonction qui change un nom défini
   hors d'elle (E011) ;
-- `?` ou `return` hors d'une fonction (E016) ;
+- `?` ou `return` hors d'une fonction, `break` ou `continue` hors d'une
+  boucle (E016) ;
 - les façons d'écrire retirées dans Rythme 3.0 (E028) ;
 - les lignes dont la valeur est perdue (E024), `_` utilisé comme valeur et
   les possibilités de motifs qui donnent des noms (E001) ;
@@ -3392,7 +3558,7 @@ Le vérificateur trouve :
   intégrées masquées par une définition du premier niveau (W003), les cas qui
   ne peuvent jamais être atteints et les intervalles vides (W004), les
   fonctions inconnues après un point (W005), les intervalles qui se
-  chevauchent (W010).
+  chevauchent (W010), les commandes écrites pour un shell (W014).
 
 Le vérificateur connaît aussi la nature des valeurs quand elle est certaine :
 les valeurs écrites dans le code, et ce que donnent à coup sûr les
@@ -3640,7 +3806,7 @@ minuscules.
 | E013 | `unwrap` n'a pas trouvé de valeur | `unwrap` sur `None` ou `Err(...)` |
 | E014 | Trop d'appels imbriqués | des appels imbriqués plus profondément que la pile ne le permet |
 | E015 | Assertion échouée | `assert`, `assert_eq`, ou un test qui s'est terminé avec `false`, `Err(...)` ou `None` |
-| E016 | Mauvaise utilisation de `?` ou de `return` | `?` ou `return` hors d'une fonction, ou `?` sur une valeur qui n'est ni une Option ni un Result |
+| E016 | Mauvaise utilisation de `?`, `return`, `break` ou `continue` | `?` ou `return` hors d'une fonction, `break` ou `continue` hors d'une boucle ([3.20](#320-quitter-une-boucle--break-et-continue)), ou `?` sur une valeur qui n'est ni une Option ni un Result |
 | E017 | Problème de fichier | un fichier illisible ou introuvable, un dossier donné à la place d'un fichier, des fichiers qui s'utilisent en cercle, ou `input()` à la fin de l'entrée |
 | E018 | Caractère inattendu | un caractère ou un nombre qui n'a pas de sens ici (`'`, `&`, `2x`, `...`, `++`, une séquence d'échappement inconnue, un sosie comme `×` ou un caractère invisible copié depuis un document) |
 | E019 | `if` sans `else` | un `if` sans `else` dont la valeur est utilisée, ou dont la branche ne fait que calculer une valeur ([3.9](#39-if)) |
@@ -3666,12 +3832,13 @@ minuscules.
 | W011 | Indice ou soustraction au lieu d'un appel | `montre [1]` ou `montre -1` est écrit là où `montre` est une fonction, mais le fichier donne une valeur à `montre` ailleurs : c'est un indice ou une soustraction, pas un appel ; écrivez `montre([1])` ([3.15](#315-les-appels-ont-toujours-des-parenthèses)) |
 | W012 | Une espace entre des valeurs | hors d'une liste ou des arguments d'un appel, `x -1` soustrait, `xs [0]` est un indice et `f (x)` un appel, bien qu'ils ressemblent à deux valeurs ; dans une liste, `[f (x)]` donne une fonction et une valeur, et une espace sépare deux valeurs dans un crochet qui utilise des virgules (`[x -1, 2]` fait trois valeurs) ([3.16](#316-sans-virgules--une-espace-sépare-les-valeurs)) |
 | W013 | Une ligne en dehors du `else` | un `if` sur plusieurs lignes sans son `end`, suivi d'une ligne décalée comme si elle était dans le `else` : cette ligne s'exécute dans tous les cas ; ajoutez `end`, ou alignez la ligne avec le `if` ([3.9](#39-if)) |
+| W014 | Une commande écrite pour un shell | le texte donné à `run` ou à `ask` contient un signe que seul un shell comprend (`\|`, `>`, `&&`, `$HOME`...) : aucun shell ne le lit, c'est donc un simple texte ; l'aide écrit la commande avec un shell ([6](#6-bibliothèque-standard), *Autres programmes*) |
 
 ---
 
 ## 6. Bibliothèque standard
 
-Les 328 fonctions intégrées sont toujours disponibles, sans `use`. Comme les
+Les 329 fonctions intégrées sont toujours disponibles, sans `use`. Comme les
 mots-clés, leurs noms sont en anglais. `rythme help builtins` les liste
 toutes, une ligne chacune : l'essentiel d'abord, puis les autres par
 catégorie ; `rythme help NOM` (ou `help(NOM)`
@@ -3900,11 +4067,47 @@ pour un fichier ou un dossier), `file_info(chemin)` (`Ok({is_folder size})`,
 la taille en octets, 0 pour un dossier), `list_folder(chemin)` (les noms
 contenus dans un dossier, dans l'ordre alphabétique), `create_folder(chemin)`
 (avec les dossiers manquants autour ; `Ok(())` aussi quand il existe déjà),
-`delete_file(chemin)` (un fichier, jamais un dossier). Les chemins relatifs
+`delete_file(chemin)` (un fichier, jamais un dossier : aucune fonction ne
+supprime un dossier). Les chemins relatifs
 partent du dossier actuel. Chaque erreur est un `Err(message)` qui nomme le
 chemin : `"fichier introuvable : notes.txt"`, `"dossier introuvable :
 photos"`, `"permission refusée : ..."`, un fichier donné à la place d'un
 dossier ou l'inverse, un chemin vide.
+
+`copy_file(source cible)` copie un fichier, ou un dossier avec tout ce qu'il
+contient, et `move_file(source cible)` le déplace ou lui donne un autre nom,
+aussi d'un disque à un autre. Un fichier qui existe déjà au nouvel endroit est
+remplacé, comme avec `write_file` ; un dossier ne va que vers un nouvel endroit
+(`Err` s'il y en a déjà un). Quand un déplacement échoue, le fichier est
+toujours où il était. Une copie garde les droits du fichier, un fichier remplacé
+garde les siens. `find_files(dossier motif)` donne les chemins des fichiers
+d'un dossier et de tous les dossiers à l'intérieur, dans l'ordre alphabétique :
+dans le motif, `*` remplace n'importe quels caractères et `?` un seul
+(`"*.txt"`) ; un motif avec `/` porte sur tout le chemin, où `**` remplace
+n'importe quels dossiers (`"2024/**/*.jpg"`). Les liens vers des dossiers ne
+sont pas suivis. `read_bytes(chemin)` et `write_bytes(chemin octets)` lisent et
+écrivent n'importe quel fichier, une image par exemple, comme une liste de
+nombres entiers de 0 à 255. `current_folder()` est le dossier où le programme a
+été lancé, et `temp_folder()` crée un nouveau dossier vide, que vous seul
+pouvez ouvrir, pour des fichiers temporaires.
+
+```rythme
+unwrap(write_file("notes.txt" "bonjour"))
+unwrap(create_folder("copies/2024"))
+print(copy_file("notes.txt" "copies/2024/notes.txt"))
+print(move_file("notes.txt" "copies/premier.txt"))
+print(file_exists("notes.txt") find_files("copies" "*.txt"))
+print(copy_file("absent.txt" "copie.txt"))
+print(write_bytes("data.bin" [82 121 0 255]) read_bytes("data.bin"))
+```
+
+```text
+Ok(())
+Ok(())
+false Ok(["copies/2024/notes.txt" "copies/premier.txt"])
+Err("fichier introuvable : absent.txt")
+Ok(()) Ok([82 121 0 255])
+```
 
 `join_path(parties)` joint une liste de textes avec `/`, que Linux, macOS et
 Windows comprennent tous (avec `\` quand les parties utilisent seulement
@@ -3930,6 +4133,62 @@ avec `get(opts "nom")` (une Option) ou se teste avec `contains(opts "nom")`.
 Dans le playground, toutes les fonctions des fichiers et dossiers et
 `input_lines` donnent `Err("`read_file` n'est pas disponible dans le
 navigateur : ...")`, et `file_exists` vaut toujours `false`.
+
+**Autres programmes.** `run(commande options)` lance un autre programme, attend
+sa fin et donne `Ok(ce qu'il a écrit)`, sans le dernier retour à la ligne, ou
+`Err(message)` : quand il ne peut pas démarrer (`programme introuvable : ...`),
+ou quand il finit avec un autre code que 0 (le message donne le code et la fin
+de ce qu'il a écrit sur sa sortie d'erreur).
+
+- La commande est un **texte**, coupé à ses espaces (`run("git log -3")` ; des
+  guillemets gardent entier un mot avec des espaces), ou une **liste**, le
+  programme puis chaque argument tel quel
+  (`run(["python3" "dessin.py" "mes donnees.csv"])`). Prenez une liste quand un
+  argument vient d'ailleurs.
+- **Aucun shell ne lit la commande** : `|`, `>`, `*`, `&&` et `$HOME` sont de
+  simples textes, et `rythme check` le dit (W014). Quand il faut un shell,
+  nommez-le : `run(["sh" "-c" "ls | wc -l"])`.
+- Un **fichier** dont le nom finit par `.py`, `.go`, `.rs`, `.sh`, `.js`, `.rb`
+  ou `.ry` est lancé avec son langage, qui doit être installé :
+  `run("dessin.py")`. Un fichier Rust est compilé une fois, puis gardé dans le
+  dossier de cache de l'utilisateur ; il est compilé à nouveau quand un de ses
+  fichiers, ou une variable qu'il lit, change.
+- Les options sont un enregistrement : `input` (le texte que le programme lit,
+  vide sinon), `folder` (le dossier où il tourne), `env` (des variables à
+  ajouter), `seconds` (après ce temps, le programme et ceux qu'il a lancés sont
+  arrêtés, et le résultat est un `Err`) et `live: true` (il écrit directement à
+  l'écran, et le résultat est `Ok("")`). Une option qui n'existe pas est E023.
+
+`ask(commande valeur options)` parle avec un programme de n'importe quel
+langage : elle envoie la valeur en JSON sur son entrée standard, et donne
+`Ok(valeur)` à partir du JSON qu'il affiche, ou un `Err` qui montre ce qu'il a
+affiché à la place. Les options sont `folder`, `env` et `seconds`. Avec ce
+fichier `moyenne.py`, `ask("moyenne.py" [2 4 6])` donne `Ok(4.0)` :
+
+```python
+import json, sys
+xs = json.load(sys.stdin)
+print(json.dumps(sum(xs) / len(xs)))
+```
+
+`rythme help other_languages` montre le même programme en Go, Rust, Shell et
+JavaScript, et comment ces langages lancent un programme Rythme. Ici, l'autre
+programme est en Rythme, pour que l'exemple marche partout :
+
+```rythme
+unwrap(write_file("double.ry" "xs = unwrap(parse_json(input()))\nprint(to_json(map(xs fn(x) = x * 2)))"))
+print(ask("double.ry" [1 2 3]))
+print(run("double.ry" {input: "[10]" seconds: 30}))
+print(run("programme_absent --help"))
+```
+
+```text
+Ok([2 4 6])
+Ok("[20]")
+Err("programme introuvable : `programme_absent` (est-il installé sur cet ordinateur ?)")
+```
+
+Dans le playground et dans le bac à sable, `run` et `ask` donnent un `Err`.
 
 **Dates et heures.** Une date est un enregistrement `{year month day}`,
 avec `hour`, `minute` et `second` pour un moment de la journée (un champ
@@ -4172,7 +4431,9 @@ print(plot(map(0..20 fn(i) = 10 / (i + 1))))
       0                                               20
 ```
 
-**Le web.** `http_get(url en_tetes)` et `http_post(url corps en_tetes)`
+**Le web.** `http_get(url en_tetes)`, `http_post(url corps en_tetes)` et
+`http_request(methode url options)`, pour les autres méthodes (`"PUT"`,
+`"PATCH"`, `"DELETE"`...) avec les options `{headers body}`,
 donnent `Ok(texte de la réponse)`, ou `Err(message)` quand il n'y a pas de
 réseau, que l'adresse est fausse, que le serveur répond par un code d'erreur
 (le message commence par lui : `le serveur a répondu 404 : ...`), qu'il ne
@@ -4185,15 +4446,18 @@ programme curl, présent sous Windows 10 et après, macOS et la plupart des
 systèmes Linux (sinon, un `Err` dit comment l'installer) : l'adresse, les
 en-têtes et le corps lui sont donnés sur son entrée standard, jamais sur sa
 ligne de commande, pour qu'une clé d'API reste hors de la liste des
-processus. Gardez aussi les clés hors du code : lisez-les avec `env`. Dans
-le playground, les deux donnent un `Err`.
+processus (un corps très long passe par un fichier temporaire que vous seul
+pouvez lire). Gardez aussi les clés hors du code : lisez-les avec `env`. Dans
+le playground et dans le bac à sable, elles donnent un `Err`.
 
 ```rythme
 print(http_get("ftp://example.com/data.csv"))
+print(http_request("DELETE" "example.com/notes/3"))
 ```
 
 ```text
 Err("une adresse web commence par http:// ou https://, pas \"ftp://example.com/data.csv\"")
+Err("une adresse web commence par http:// ou https://, pas \"example.com/notes/3\"")
 ```
 
 **Un serveur web.** `serve(port handler)` écoute sur `127.0.0.1:port` (une
@@ -4535,7 +4799,7 @@ montrent le reste de ce qui est pareil et de ce qui s'écrit autrement.
 | Nom REBOL | Écrire | Nom REBOL | Écrire |
 |---|---|---|---|
 | `probe` | `debug` | `none?` | `is_none` |
-| `ask` | `input` | `write` | `write_file` |
+| `found?` | `is_some` | `write` | `write_file` |
 | `form` | `text` | `exists?` | `file_exists` |
 | `mold` | `inspect` | `info?` | `file_info` |
 | `rejoin` | `join` | `delete` | `delete_file` |
@@ -4545,7 +4809,6 @@ montrent le reste de ce qui est pareil et de ce qui s'écrit autrement.
 | `foreach` | `each` | `dehex` | `url_decode` |
 | `map_each` | `map` | `wait` | `sleep` |
 | `remove_each` | `reject` | `quit` | `exit` |
-| `found?` | `is_some` |  |  |
 
 Les fonctions qui faisaient ce qu'une autre façon fait déjà ont été retirées aussi
 (`rythme fix` écrit le nouveau code quand la forme de l'appel le rend exact) :
@@ -4831,7 +5094,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | Commande | Autres noms | Ce qu'elle fait |
 |----------|-------------|-----------------|
 | *(aucune)* | `repl` | le mode interactif (voir [7.2](#72-le-mode-interactif-repl)) |
-| `FICHIER [ARGS...]` | `run [--seed N] FICHIER [ARGS...]`, `lancer` | vérifie puis exécute le programme ; `ARGS` est donné à `args()` ; avec `--seed N` (un nombre entier, avant le fichier), `random` et `shuffle` tirent les mêmes valeurs à chaque lancement, comme après `random_seed(N)`. Sans fichier, dans un projet : son programme (voir [7.7](#77-projets-et-paquets)), et de même pour `test`, `check`, `fmt` et `doc` |
+| `FICHIER [ARGS...]` | `run [--seed N] [--watch] FICHIER [ARGS...]`, `lancer` | vérifie puis exécute le programme ; `ARGS` est donné à `args()` ; avec `--seed N` (un nombre entier, avant le fichier), `random` et `shuffle` tirent les mêmes valeurs à chaque lancement, comme après `random_seed(N)` ; avec `--watch`, il est relancé à chaque changement (voir plus bas). Sans fichier, dans un projet : son programme (voir [7.7](#77-projets-et-paquets)), et de même pour `test`, `check`, `fmt` et `doc` |
 | `check FICHIER...` | `verifier`, `vérifier` | vérifie chaque programme sans l'exécuter (voir [5.5](#55-la-vérification-avant-lexécution)) |
 | `test CHEMIN... [--filter TEXTE] [--seed N] [--watch] [-- ARGS...]` | `tester` | lance les tests de fichiers et de dossiers (voir [4.8](#48-tests)) |
 | `fmt [--check] FICHIER...` | `format`, `formater` | donne au code sa mise en forme officielle ; aussi un dossier, ou `-` pour l'entrée standard (voir [7.4](#74-la-mise-en-forme--rythme-fmt)) |
@@ -4857,7 +5120,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
-| `version` | `--version`, `-V` | affiche `rythme 4.0.2` |
+| `version` | `--version`, `-V` | affiche `rythme 4.1.0` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -4883,6 +5146,15 @@ rythme completions fish > ~/.config/fish/completions/rythme.fish
 rythme completions powershell >> $PROFILE
 rythme man > ~/.local/share/man/man1/rythme.1
 ```
+
+**Relancer à chaque changement.** `rythme run --watch jeu.ry` lance le
+programme, puis le relance chaque fois qu'un fichier `.ry` qu'il utilise
+change : enregistrez le fichier dans votre éditeur, et regardez le résultat.
+Une ligne entre deux lancements nomme le fichier qui a changé. Un programme
+encore en cours (un serveur, une fenêtre) est d'abord arrêté. Les fichiers sont
+regardés deux fois par seconde ; Ctrl+C arrête. Il faut un fichier, pas `-`, et
+l'option ne va pas avec `--format json`. `rythme test --watch` fait de même pour
+les tests ([4.8](#48-tests)).
 
 **Pour les programmes et les assistants d'IA.** `check`, `run`, `test`,
 `fix`, `explain`, `help`, `search` et `info` acceptent `--format json` : un seul document JSON
@@ -4934,9 +5206,10 @@ de l'exercice n'ont pas été modifiés, 1 sinon. Une action ou un exercice
 inconnu donne le code de sortie 2.
 
 **Sujets d'aide.** `rythme help SUJET` accepte `start`, `essentials`, `syntax`,
-`functions`, `lists`, `text`, `records`, `types`, `match`, `errors`,
-`functional`, `tests`, `exercises`, `modules`, `system`, `projects`, `packages`, `dates`, `csv`, `random`,
-`repl`, `fmt`, `doc`, `steps`, `editors`, `python`, `javascript`, `ruby`, `rebol` et
+`functions`, `lists`, `text`, `records`, `dicts`, `types`, `match`, `errors`,
+`functional`, `tests`, `exercises`, `modules`, `system`, `other_languages`,
+`projects`, `packages`, `dates`, `regex`, `csv`, `random`, `ml`, `server`,
+`terminal`, `window`, `repl`, `fmt`, `doc`, `steps`, `debug`, `editors`, `python`, `javascript`, `ruby`, `rebol` et
 `builtins`, des mots de tous les jours (`boucle`, `fichier`, `json`, `nombre`,
 `si`, `question`...), ainsi que des noms français ou alternatifs : `syntaxe`, `fonctions`, `listes`, `texte`,
 `enregistrements`, `motifs`, `erreurs`, `fonctionnel`, `boucles`, `exercices`,
@@ -4976,6 +5249,9 @@ noms italiens : `sintassi`, `funzioni`, `liste`, `testo`, `tipi`, `errori`,
   messages sont sans couleurs ; `--no-color` fait de même. Les couleurs ne
   sont utilisées que quand la sortie d'erreur est un terminal (sous Windows,
   seulement dans les terminaux connus pour les accepter).
+- `RYTHME_SANDBOX=1` : toutes les commandes lancent les programmes dans le bac
+  à sable, comme avec `--sandbox` (voir
+  [7.10](#710-rythme-et-les-assistants-dia)).
 - `HOME` (`USERPROFILE` sous Windows) : là où le mode interactif garde son
   historique, et où `rythme install` garde les paquets (`~/.rythme/packages`).
 - `RYTHME_HOME` : un autre dossier pour les paquets (`RYTHME_HOME/packages`),
@@ -4995,7 +5271,7 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 
 ```text
 $ rythme version
-rythme 4.0.2
+rythme 4.1.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("bonjour")'
@@ -5064,7 +5340,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 4.0.2 — :help pour l'aide, :quit pour quitter
+Rythme 4.1.0 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"
@@ -5125,7 +5401,8 @@ un menu d'exemples, et un panneau d'aide (sujets, recherche, et explication
 d'un code d'erreur en cliquant dessus).
 
 Différences avec la commande `rythme` : les fichiers ne peuvent être ni lus
-ni écrits (`read_file`, `write_file` et `append_file` renvoient `Err(...)`),
+ni écrits, aucun autre programme ne peut être lancé et aucune adresse web lue
+(`read_file`, `write_file`, `run`, `http_get`... renvoient `Err(...)`),
 `input()` renvoie un texte vide, `args()` est vide, `env(nom)` vaut `None`,
 `exit(code)` arrête le programme avec l'erreur E021, et les appels imbriqués
 s'arrêtent à 600 (les appels terminaux n'ont pas de limite).
@@ -5431,6 +5708,7 @@ commence un commentaire.
 name = "bonjour"          # obligatoire : le nom du paquet
 version = "0.1.0"         # obligatoire : trois nombres, majeure.mineure.correctif
 entry = "src/main.ry"     # le programme ; celui-ci quand il n'est pas donné
+rythme = "4.1"            # le plus ancien Rythme qui peut le lancer, si on veut le dire
 
 [dependencies]
 mathlib = { git = "https://github.com/quelqu-un/mathlib", tag = "v1.0.0" }
@@ -5444,7 +5722,9 @@ Une dépendance venant de git donne son adresse et une version fixe : un
 venant d'un dossier donne son `path`, relatif au projet. Une dépendance
 venant du registre donne un intervalle de versions (voir
 [7.11](#711-les-paquets-et-le-registre)). Le nom avant `=` est le nom utilisé dans
-`use`. Les clés `description`, `license`, `repository`, `keywords`,
+`use`. `rythme` est la plus ancienne version de Rythme qui peut lancer le
+projet (`"4.1"`, `"5.0"`) : une version plus ancienne le dit, et ne lance rien
+(la 4.0 ne connaît pas cette clé, et le dit). Les clés `description`, `license`, `repository`, `keywords`,
 `authors`, `registry` et `index` sont pour le registre (voir
 [7.11](#711-les-paquets-et-le-registre)). C'est une petite partie de TOML, lue par
 Rythme lui-même : des textes avec `"` (avec `\"`, `\\`, `\n`, `\t`) ou `'`,
@@ -5579,7 +5859,8 @@ paramètres, jusqu'à ce qu'il ne reste que le résultat.
   noms (pour un `while`, sa condition et ce qu'elle donne), ou l'appel d'une
   telle fonction ; dessous, plus à droite, ce que font ses lignes, déjà
   simplifiées comme le corps d'une fonction : les étapes de leurs appels, la
-  nouvelle valeur d'un nom (`→ total = 5`), `→ return 8`. Un tour sans rien
+  nouvelle valeur d'un nom (`→ total = 5`), `→ return 8`, `break` ou
+  `continue`. Un tour sans rien
   dessous n'a rien fait. Un tel code dans une autre expression
   (`f(do ... end)`), dans une fonction donnée à une fonction intégrée comme
   `map`, ou dans des appels à plus de 12 niveaux de profondeur donne son
@@ -5850,9 +6131,8 @@ porte le protocole).
 
 ### 7.10 Rythme et les assistants d'IA
 
-Les assistants d'IA et les agents de programmation (ChatGPT, Copilot,
-Cursor...) ont été entraînés avant que Rythme existe.
-Rythme leur donne de quoi l'apprendre vite, l'écrire, et corriger leurs
+Les assistants d'IA et les agents de programmation ont été
+entraînés avant que Rythme existe. Rythme leur donne de quoi l'apprendre vite, l'écrire, et corriger leurs
 propres erreurs en boucle, sans personne entre les deux : tout le langage en
 un texte, une sortie pour les programmes, des corrections exactes, et un
 serveur qu'ils peuvent appeler.
@@ -5881,7 +6161,7 @@ $ rythme check --format json somme.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "4.0.2", "language": "fr",
+{"version": 1, "command": "check", "rythme": "4.1.0", "language": "fr",
  "ok": false, "exit_code": 1,
  "files": [{"file": "somme.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -5925,6 +6205,9 @@ $ rythme check --format json somme.ry
   `"version": 1` : dans cette version, des champs peuvent seulement être
   ajoutés, jamais retirés ni changés de sens ; un lecteur doit donc ignorer
   les champs qu'il ne connaît pas.
+  Avec plusieurs fichiers, `check` donne une seule fois un problème d'un
+  fichier que d'autres utilisent, dans `diagnostics` et dans `summary` ; chaque
+  élément de `files` compte tout ce qui y a été trouvé.
   [`docs/rythme-output.schema.json`](rythme-output.schema.json) est le
   schéma JSON de chaque document, et les tests vérifient chaque document
   avec lui.
@@ -5963,10 +6246,19 @@ print(if x > 2 then "grand" else "petit")
 
 **Le bac à sable.** `rythme run --sandbox` et `rythme test --sandbox` (ou la
 variable `RYTHME_SANDBOX=1`, pour toutes les commandes) lancent un programme
-qui ne doit pas toucher à l'ordinateur : `read_file`, `write_file`,
-`list_folder` et les autres fonctions des fichiers donnent `Err` avec un
-message, `file_exists` donne `false`, `env` donne `None`. Le programme lit
-toujours son entrée standard et ses arguments.
+qui ne doit pas toucher à l'ordinateur, par exemple un programme que vous
+n'avez pas lu :
+
+- les fichiers et dossiers (`read_file`, `write_file`, `find_files`,
+  `temp_folder`...), le web (`http_get`, `http_request`, `read` d'une adresse,
+  `serve`...), les autres programmes (`run`, `ask`), les fenêtres et les
+  touches donnent un `Err` qui le dit ;
+- `file_exists` donne `false`, et `env` donne `None` ;
+- `use` ne lit que les fichiers qui finissent par `.ry` ;
+- une `async fn` reste aussi dans le bac à sable.
+
+Le programme lit toujours son entrée standard et ses arguments. Le bac à sable
+ne limite ni son temps ni sa mémoire : Ctrl+C l'arrête.
 
 **Dans un projet.** `rythme new` écrit aussi un `AGENTS.md` qui dit à un assistant d'IA comment travailler
 dans le projet : lire `rythme help llms`, puis boucler sur `rythme check
@@ -5982,7 +6274,7 @@ entrée et sa sortie standard (le transport *stdio* ; versions 2025-06-18,
 
 | Outil | Ce qu'il fait |
 |-------|---------------|
-| `run` | vérifie et lance `code` (ou un fichier `file`) dans le bac à sable, avec une entrée `stdin`, des arguments `args`, une graine `seed` et une limite `timeout_seconds` ; donne le document de `rythme run --format json` |
+| `run` | vérifie et lance `code` (ou un fichier `file`, dont le nom finit par `.ry`) dans le bac à sable, avec une entrée `stdin`, des arguments `args`, une graine `seed` et une limite `timeout_seconds` ; donne le document de `rythme run --format json` |
 | `check` | le document de `rythme check --format json` |
 | `test` | le document de `rythme test --format json`, avec un filtre `filter` |
 | `fix` | le code corrigé, puis le document de `rythme fix --format json` (`all` pour les propositions aussi) |
@@ -6006,7 +6298,7 @@ racine d'un projet, pour les assistants qui le lisent) :
 ```json
 {
   "mcpServers": {
-    "rythme": { "command": "rythme", "args": ["--lang" "fr" "mcp"] }
+    "rythme": { "command": "rythme", "args": ["--lang", "fr", "mcp"] }
   }
 }
 ```
@@ -6348,7 +6640,8 @@ Bonjour, Ada !
   `rythme salut.ry`. Sa sortie, ses erreurs et son code de sortie sont ceux
   de `rythme run`.
 - `-o SORTIE` choisit le fichier à écrire ; par défaut, le nom du fichier
-  sans `.ry`, dans le dossier actuel (avec `.exe` pour Windows).
+  sans `.ry`, dans le dossier actuel (avec `.exe` pour Windows). Un dossier,
+  un tube ou un périphérique est refusé, jamais remplacé.
 - `--for SYSTÈME` construit pour un autre système : `linux-x86_64`,
   `linux-arm64`, `macos-arm64`, `macos-x86_64` ou `windows-x86_64`. Rythme
   télécharge le `rythme` prêt à l'emploi de ce système, de sa propre
@@ -6363,12 +6656,8 @@ Bonjour, Ada !
   besoin de cette commande sur le Mac avant de démarrer :
   `codesign --force -s - salut`.
 - Comment ça marche : le fichier est une copie de `rythme`, suivie des
-  fichiers Rythme et d'une fin fixe que `rythme` cherche au démarrage. La
-  première fois qu'il tourne, le programme écrit ses fichiers dans un
-  dossier nommé par leur SHA-256, sous `rythme/programs` dans le dossier de
-  cache de l'utilisateur (`~/.cache` sous Linux, `~/Library/Caches` sous
-  macOS, `%LOCALAPPDATA%` sous Windows ; sinon le dossier temporaire), puis
-  les lit de là.
+  fichiers Rythme et d'une fin fixe que `rythme` cherche au démarrage. Le
+  programme lit ses fichiers là : il n'en écrit aucun sur le disque.
 
 ---
 
@@ -6385,14 +6674,18 @@ virgule finale est permise dans toute liste séparée par des virgules.
 ```text
 program      = { NL } { item ( NL | EOF ) } ;
 item         = type_def | test_def | use_def | statement ;
-statement    = fn_def | binding | change | expression ;
+statement    = fn_def | binding | change | jump | expression ;
 
 binding      = pattern_atom [ ":" type ] "=" expression ;
-change       = NAME ( "+=" | "-=" | "*=" | "/=" ) expression ;
+change       = NAME ( "+=" | "-=" | "*=" | "/=" ) expression
+             | NAME part { part } ( "=" | "+=" | "-=" | "*=" | "/=" ) expression ;
+part         = "." MEMBER | "[" expression "]" ;       (* 4.2 *)
+jump         = "break" | "continue" ;                  (* dans une boucle seulement, 3.20 *)
 fn_def       = "fn" NAME [ "?" ] "(" [ parameters ] ")" [ "->" type ]
                [ "if" expression ] body ;
 parameters   = parameter { "," parameter } ;
-parameter    = pattern [ ":" type ] ;
+parameter    = pattern [ ":" type ]
+             | NAME [ ":" type ] "=" expression ;      (* les derniers, 4.5 *)
 body         = "=" expression
              | NL block_end ;
 block_end    = { statement NL } [ statement ] "end" ;
@@ -6424,8 +6717,8 @@ primary      = INT | FLOAT | TEXT | SYMBOL | "true" | "false" | NAME | CTOR
              | "{" [ record_item { "," record_item } ] "}"
              | "fn" "(" [ parameters ] ")" [ "->" type ] body
              | "if" expression "then" expression [ "else" expression ]
-             | "if" expression "then" ( binding | change )   (* comme instruction *)
-               [ "else" ( expression | binding | change ) ]
+             | "if" expression "then" ( binding | change | jump )   (* comme instruction *)
+               [ "else" ( expression | binding | change | jump ) ]
              | "if" expression "then" lignes
                { "else" "if" expression "then" lignes } [ "else" lignes ] "end"
              | "match" expression NL case { NL case } NL "end"
@@ -6438,7 +6731,7 @@ loop_body    = block_end
 lignes       = NL { statement NL } ;
 list_item    = [ ".." ] expression ;
 record_item  = ".." expression | KEY ":" expression | NAME ;
-case         = pattern [ "if" expression ] "->" ( expression | binding | change ) ;
+case         = pattern [ "if" expression ] "->" ( expression | binding | change | jump ) ;
 for_param    = pattern_atom [ ":" type ] ;
 
 patterns     = pattern { "," pattern } ;
@@ -6471,7 +6764,10 @@ Remarques :
   Sinon, l'instruction est lue comme une expression et, si `=` suit, cette
   expression est transformée en motif : seuls un nom, `_`, un constructeur
   sans champs et un littéral y sont acceptés (sinon E001, avec une
-  indication pour `f(x) = ...`, `xs[0] = ...` et `e.x = ...`).
+  indication pour `f(x) = ...`), ou un nom suivi de parties, qui est un
+  `change` (`xs[0] = ...`, `e.x = ...`).
+- `jump` : rien ne peut suivre `break` ou `continue` sur la même ligne. Dans
+  un fichier qui se sert du mot comme nom, c'est ce nom.
 - `field_pattern` : `..` suivi d'un nom (`{nom, ..autres}`) est E001.
 - `NAME [ "?" ]` : un seul nom seulement quand le `?` touche le nom et que
   les règles de [1.4](#14-noms) le disent ; sinon le `?` est l'opérateur
@@ -6522,7 +6818,7 @@ Remarques :
 | imbrication des parenthèses, crochets, blocs et autres constructions dans le code | 256 niveaux | E001 |
 | profondeur d'une expression : chaque opérateur, appel, indice ou champ compte pour un niveau, donc `1 + 1 + ...` contient au plus 1000 nombres | 1000 niveaux | E001 |
 | textes imbriqués dans des `{...}` de textes | 32 niveaux | E001 |
-| appels imbriqués (non terminaux) | 917 504 avec `rythme` (un peu moins par des fonctions comme `map`), 600 dans le playground | E014 |
+| appels imbriqués (non terminaux) | plus de 600 000 avec `rythme` (un peu moins par des fonctions comme `map`), 600 dans le playground | E014 |
 | étapes de `rythme etapes` : montrées pour chaque expression ; en tout ; profondeur d'une expression en cours d'évaluation | 200 (`--max`) ; 10 000 000 ; 10 000 niveaux, 1 200 dans le playground | — |
 | chiffres de `round(x chiffres)` | ramenés entre −15 et 15 | — |
 | décimales de `text(x decimales)` | de 0 à 100 | E023 |

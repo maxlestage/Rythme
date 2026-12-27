@@ -40,11 +40,11 @@ pub fn index() -> String {
     format!(
         r#"# Rythme
 
-> Rythme is a small programming language with help everywhere: simpler than Python, safe like Rust (no null, no exceptions, lists and records that never change in place), with Rust-style error messages that name the fix. Version {version}. Models do not know it yet: read `llms-full.txt` (the whole language in one file) before writing Rythme, then check the code with `rythme check --format json` and fix it until it is clean.
+> Rythme is a small programming language with help everywhere: simpler than Python, safe like Rust (no null, no exceptions, values that no function can change), with Rust-style error messages that name the fix. Version {version}. Models do not know it yet: read `llms-full.txt` (the whole language in one file) before writing Rythme, then check the code with `rythme check --format json` and fix it until it is clean.
 
 How to work with Rythme as an AI assistant:
 
-- Read the full reference first: everything differs from Python, JavaScript and Ruby in small ways (lists and records are never changed in place, a function cannot change the names outside of it, `if` gives a value).
+- Read the full reference first: everything differs from Python, JavaScript and Ruby in small ways (`xs[0] = 9` changes what one name is worth, never another name with the same list; a function cannot change the names outside of it, `if` gives a value).
 - After writing code, run `rythme check --format json FILE.ry`: each diagnostic has a stable code, a place, help in words and code, and often fixes as text edits.
 - `rythme fix FILE.ry` applies the safe fixes; `rythme explain CODE` explains a code; `rythme help NAME --format json` documents a built-in function.
 - Run `rythme test --format json` and `rythme run --format json FILE.ry`; repeat until there are no errors.
@@ -139,25 +139,25 @@ fn code_section() -> String {
 
 const HEAD: &str = r#"# Rythme {version}: the complete language for AI assistants
 
-> Rythme is a small language: values (lists, records, texts) never change, names can be given new values, the loops are `for` and `while`, there is no null and no exceptions, and `if` can give a value. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
+> Rythme is a small language: no function changes the value it is given, a name can get a new value, or a new value for one part of it, the loops are `for` and `while`, there is no null and no exceptions, and `if` can give a value. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
 
 Work in a loop: write the code, run `rythme check --format json file.ry`, apply the fixes it gives (or `rythme fix file.ry`), read the help of each diagnostic, run `rythme test --format json`, and repeat until there are no errors. Never guess a function name: they are all listed below.
 
 ## The rules that differ from Python, JavaScript and Ruby
 
-1. Two loops: `for x in xs do ... end` runs its body once for each element, and `while condition do ... end` repeats it while the condition is true. Both run in the code they are written in: the body may give new values to the names around it (`total += x`). A loop whose body follows `do` on the same line is complete without `end` (`for x in xs do print(x)`). The name of a `for` may be a pattern (`for [i x] in enumerate(xs) do`, `for {name age} in people do`); a dict gives two names (`for key value in ages do`). `break` and `continue` do not exist: put the condition in the `while`, an `if` around the rest of the body, or the loop in a function that leaves with `return`. To compute a value from a whole list, `map`, `filter`, `fold`, `sum` and ranges (`1..10`) are shorter than a loop.
-2. Values never change, names do. After `x = 1`, the lines `x = 2`, `x = x + 1` or `x += 1` (also `-=`, `*=`, `/=`) give the name a new value; there is no `x++`. A list, a record or a dict is never changed in place: no `xs[0] = 1`, no `p.age = 37`. Functions such as `push(xs 4)`, `put(record "k" v)` or `set_at(xs 0 9)` give a new value and leave the old one as it was: give it to the name (`xs = push(xs 4)`). A function, named or anonymous, cannot change a name defined outside of it (error E011): it gives the new value back, and the code that calls it keeps it (`score = hit(score)`). A function reads the top-level names when it runs (their current values); an anonymous function made inside a function keeps the values that the names of that function had when it was made.
+1. Two loops: `for x in xs do ... end` runs its body once for each element, and `while condition do ... end` repeats it while the condition is true. Both run in the code they are written in: the body may give new values to the names around it (`total += x`). A loop whose body follows `do` on the same line is complete without `end` (`for x in xs do print(x)`). The name of a `for` may be a pattern (`for [i x] in enumerate(xs) do`, `for {name age} in people do`); a dict gives two names (`for key value in ages do`). `break` leaves the nearest loop and `continue` goes on with its next turn; each is written alone, on its line or after `then` (`if x > 9 then break`), gives no value, and does not work from a function given to `each` or `map` (error E016). To compute a value from a whole list, `map`, `filter`, `fold`, `sum` and ranges (`1..10`) are shorter than a loop.
+2. Values never change, names do. After `x = 1`, the lines `x = 2`, `x = x + 1` or `x += 1` (also `-=`, `*=`, `/=`) give the name a new value; there is no `x++`. A part of a value is changed through its name: `p.age = 37`, `xs[0] = 9`, `d["k"] = 2`, `game.player.score += 1`, `grid[y][x] = 1`. It means exactly that the name gets a new value (`p = {..p age: 37}`, `xs = set_at(xs 0 9)`, `d = put(d "k" 2)`): after `ys = xs`, the line `xs[0] = 9` leaves `ys` as it was. An index must exist (error E007): add to a list with `xs += [x]`. Functions such as `push(xs 4)`, `put(record "k" v)` or `set_at(xs 0 9)` give a new value and leave the old one as it was: give it to the name (`xs = push(xs 4)`). A function, named or anonymous, cannot change a name defined outside of it (error E011): it gives the new value back, and the code that calls it keeps it (`score = hit(score)`). A function reads the top-level names when it runs (their current values); an anonymous function made inside a function keeps the values that the names of that function had when it was made.
 3. `return value` leaves a function early, from an `if` or a loop; otherwise the last expression of a function is its result, without `return`. To stop early with an error, give back `Err(...)` and use `?`.
 4. No null: a value that may be missing is `Some(x)` or `None` (an Option); an operation that may fail gives `Ok(x)` or `Err(message)` (a Result). Handle them with `match`, `unwrap_or`, or `?`.
 5. No exceptions: errors are values (`Err(...)`); `fail("message")` stops the whole program.
 6. `if` gives a value: `sign = if x > 0 then "positive" else "other"`. To do something or nothing, leave out `else`: `if x > 0 then print(x)` (when the value is used, a missing `else` is error E019). Such a branch, or a case of a `match`, may give a name a new value: `if x > best then best = x`. On several lines, each branch holds statements and one `end` closes the whole `if ... else if ... else ... end`. Chain with `else if` (not `elif`).
-7. Functions: `fn name(x) = expression` on one line, or `fn name(x)` with the body on the next lines, finished by `end`. Anonymous: `fn(x) = x * 2`. Not `def`, `function`, `lambda` or `=>`.
+7. Functions: `fn name(x) = expression` on one line, or `fn name(x)` with the body on the next lines, finished by `end`. The last parameters may have a default value, computed at each call that needs it: `fn greet(name greeting = "Hello") = "{greeting} {name}"`, called `greet("Ada")` or `greet("Ada" "Hi")` (there are no named arguments; a function with several definitions has no default values). Anonymous: `fn(x) = x * 2`. Not `def`, `function`, `lambda` or `=>`.
 8. Texts are written with `"` and put values in with braces: `"total: {x}"`. No f-strings, no `%` or `.format`, `+` joins a text and a number into a text (`"age: " + 36` is `"age: 36"`), nothing else: `"3" * 2` and `"a" + true` are errors.
 9. Logic is written with words: `and`, `or`, `not`. Equality: `==` and `!=` (not `===`, `<>`). Booleans are `true` and `false` (lowercase).
 10. No braces or colons for blocks: a function body, `match`, `for` and `do` end with `end`.
 11. One way to write each thing (Rythme 3.0). A call always has parentheses: `print(x)`, never `print x`. A function without a name is always `fn(x) = ...`, given inside the parentheses of the call: `xs.map(fn(x) = x * 2)`. `value.f(args)` calls `f(value args)` when the value has no field `f`: `xs.map(f)` is `map(xs f)`, `"hi".upper()` is `upper("hi")`, `xs.len` is `len(xs)`; `xs |> map(f)` is the same too. No blocks `do |x| ... end` or `{ |x| ... }`, no `unless` (write `if not`), no `#{x}` in a text (write `{x}`): `rythme fix` rewrites them.
 12. Choose by shape with `match value ... end` and cases `pattern -> result`.
-13. Records are `{name: "Ada" age: 36}`; read with `p.name`; a changed copy is `{..p age: 37}`. Your own types: `type Shape = Circle(radius) | Rect(w h)`. No classes, no `self`, no `new`.
+13. Records are `{name: "Ada" age: 36}`; read with `p.name`; `p.age = 37` changes a field of the name `p`, and `{..p age: 37}` gives a changed copy. Your own types: `type Shape = Circle(radius) | Rect(w h)`. No classes, no `self`, no `new`.
 14. Tests are part of the language: `test "name" = assert_eq(actual expected)`, run by `rythme test`.
 15. Several files: `use geometry` (the file `geometry.ry`), then `geometry.area(2)`. Names starting with `_` stay private to their file. No `import`.
 16. Comments start with `#`; `##` above a function or a type documents it.
@@ -447,7 +447,7 @@ Packages: a dependency in `rythme.toml` comes from git (`NAME = { git = "https:/
 
 ### Input and output
 
-`print(a b)` writes a line; `input("prompt")` reads one; `input_lines()` reads all of the standard input; `args()` and `options()` give the command line; `read_file(path)` and `write_file(path text)` give a `Result`; `exit(code)` stops.
+`print(a b)` writes a line; `input("prompt")` reads one; `input_lines()` reads all of the standard input; `args()` and `options()` give the command line; `read_file(path)` and `write_file(path text)` give a `Result`; `exit(code)` stops. Other programs: `run("git log -3")` or `run(["python3" "plot.py" "my data.csv"] {seconds: 10})` gives `Ok(its output)` or `Err(why)`, never through a shell; `ask("mean.py" [1 2 3])` sends a value and receives one in JSON.
 "#;
 
 /// How a program with a window is written, after the functions of windows.
@@ -488,11 +488,12 @@ const MISTAKES: &str = r#"
 | `for i, x in enumerate(xs)`, `for k, v in d.items()` | `for [i x] in enumerate(xs) do ... end`, `for k v in d do ... end` |
 | `total = 0; for x in xs: total += x` | `total = 0`, then `for x in xs do total += x`; or `total = sum(xs)` |
 | `while n > 0: ...` | `while n > 0 do ... end` |
-| `break`, `continue` | the condition of the `while`, an `if` around the rest of the body, or `return` in a function |
+| `if x > 9: break`, `continue` | `if x > 9 then break`, `continue` (in a `for` or a `while`, not in a function given to `each`) |
+| `def f(x, n=2):` | `fn f(x n = 2) = ...` |
 | `x++` | `x += 1` |
 | `global score`, a function that changes an outer variable | give the new value back: `score = hit(score)` (E011) |
 | `xs.append(4)` / `xs.push(4)` alone on a line | `xs = push(xs 4)` (the result is a new list; W008 warns when it is lost) |
-| `xs[0] = 9`, `p.age = 37` | `xs = set_at(xs 0 9)`, `p = {..p age: 37}` |
+| `xs[0] = 9` in a function, to change the list of the caller | give the new list back: `xs = f(xs)`; `xs[0] = 9` only changes the name `xs` |
 | `return x` on the last line | just `x` (`return x` is for leaving earlier) |
 | `def f(x):` / `function f(x) {` / `const f = (x) => ...` | `fn f(x) = ...` or `fn f(x)` ... `end` |
 | `lambda x: x * 2` / `x => x * 2` | `fn(x) = x * 2` |
@@ -515,6 +516,7 @@ const MISTAKES: &str = r#"
 | `{"a": 1}` as a dictionary with any keys | a record `{a: 1}` for names, or `dict([["a" 1]])` |
 | `class Point: ...` | `type Point = Point(x y)` or a record `{x: 1 y: 2}` |
 | `import math`, `import csv`, `import json` | nothing: `sqrt`, `csv_parse`, `parse_json`... are built in |
+| `subprocess.run(["ls"])`, `system("ls")` | `run(["ls"])` (a `Result`); with what only a shell knows: `run(["sh" "-c" "ls > list.txt"])` |
 | `import shop` / `require "shop"` | `use shop` (a file `shop.ry`), then `shop.f(...)` |
 | `print("a", end="")` | `print("a")` writes a line; build the text first |
 | `switch x { case 1: ... }` | `match x` with `1 -> ...` cases, then `end` |
@@ -527,7 +529,7 @@ const MISTAKES: &str = r#"
 const TOOLS: &str = r#"
 ## Commands for the loop
 
-- `rythme file.ry [args]` or `rythme run file.ry`: check, then run. Add `--format json` for one JSON document with `stdout`, `stderr`, `exit_code` and the `diagnostics`; `--sandbox` keeps the program away from files, folders and environment variables.
+- `rythme file.ry [args]` or `rythme run file.ry`: check, then run. Add `--format json` for one JSON document with `stdout`, `stderr`, `exit_code` and the `diagnostics`; `--sandbox` keeps the program away from files, folders, environment variables, the network and other programs; `--watch` runs it again when one of its files changes.
 - `rythme check --format json file.ry ...`: every error and warning, without running. Each diagnostic: `code` (stable), `severity`, `message`, `file`, `range` (lines and columns from 1, end excluded), `labels`, `notes`, `help` (what to write), `fixes` (`title`, `safe`, `edits` with `range` and `new_text`). Exit code 0 when there are no errors.
 - `rythme fix file.ry`: applies the safe fixes until none is left; `--dry-run` shows the diff; `--all` also applies the guesses (misspelt names).
 - `rythme test --format json [file.ry | folder]`: each test with `passed` and its `failure`.

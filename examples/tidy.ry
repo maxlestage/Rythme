@@ -1,0 +1,46 @@
+# Tidying a folder: each file goes to the folder of its kind, `pictures`,
+# `notes` or `data`. This program works in a new temporary folder, with
+# files made for the occasion: nothing of yours moves.
+
+# The folder where each kind of file goes, by the end of its name.
+usual_places = dict([["jpg" "pictures"] ["png" "pictures"] ["txt" "notes"] ["md" "notes"] ["csv" "data"]])
+
+## The end of a file name, in lowercase: "png" for "Sea.PNG".
+fn ending(name) = split(name ".") |> last |> unwrap_or("") |> lower
+
+## Tidies a folder, and gives the number of files moved. Another dict of
+## places can be given: `tidy("photos" dict([["raw" "originals"]]))`.
+fn tidy(folder places = usual_places)
+  moved = 0
+  for name in list_folder(folder)? do
+    kind = ending(name)
+    if not contains(places kind) then continue
+    place = join_path([folder places[kind]])
+    create_folder(place)?
+    move_file(join_path([folder name]) join_path([place name]))?
+    moved += 1
+  end
+  Ok(moved)
+end
+
+fn demo()
+  folder = temp_folder()?
+  for name in ["cat.jpg" "Sea.PNG" "ideas.txt" "sales.csv" "budget.csv" "diary.md" "README"] do
+    write_file(join_path([folder name]) "This is {name}.")?
+  end
+
+  print("{tidy(folder)?} files moved:")
+
+  # Every file, at any depth, without the path of the temporary folder.
+  for path in find_files(folder "*")? do
+    parts = split_path(path) |> drop(len(split_path(folder)))
+    print("  {join(parts " / ")}")
+  end
+
+  Ok(())
+end
+
+match demo()
+  Ok(_) -> print("Done.")
+  Err(message) -> print("Something went wrong: {message}")
+end

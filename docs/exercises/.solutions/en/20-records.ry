@@ -7,7 +7,11 @@ fn label({name born}) = "{name} ({born})"
 
 fn renamed(person name) = {..person name}
 
-fn moved({x y} dx dy) = {x: x + dx y: y + dy}
+fn moved(point dx dy)
+  point.x += dx
+  point.y += dy
+  point
+end
 
 fn distance(a b) = sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2)
 

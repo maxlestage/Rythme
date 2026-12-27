@@ -10,23 +10,23 @@ come gira il codice, e delle regole per gli assistenti di IA.
 
 ## Perché va bene per un corso
 
-- **Poco da imparare prima di scrivere veri programmi.** 18 parole chiave,
-  un solo modo di definire una funzione, un solo modo di scegliere
-  (`if`/`match`), due cicli (`for`, `while`), niente classi. Gli
-  studenti possono leggere tutta la sintassi in una pagina
+- **Poco da imparare prima di scrivere veri programmi.** 18 parole chiave, un
+  solo modo di definire una funzione, un solo modo di scegliere
+  (`if`/`match`), due cicli (`for`, `while`, con `break` e `continue`), niente
+  classi. Gli studenti possono leggere tutta la sintassi in una pagina
   (`rythme help syntax`).
 - **L'interprete è un assistente didattico.** Gli errori indicano il punto
   esatto, spiegano il problema e propongono una correzione. Gli errori
-  portati da altri linguaggi (`break`, `x++`, `xs[0] = 5`, `null`...)
+  portati da altri linguaggi (`x++`, `null`, `elif`, `&&`...)
   ricevono una spiegazione del modo di Rythme. `rythme explain E0xx` dà
   la versione lunga con esempi. `rythme check` trova i problemi senza
   eseguire il programma, comprese le operazioni che fallirebbero sempre,
   come `"3" * 2`.
 - **Due ingressi, un solo linguaggio.** Un primo corso può cominciare come
   gli studenti si aspettano, con nomi che cambiano e cicli (`total += x`,
-  `for`, `while`, `return`). Un corso di programmazione funzionale ha ciò
-  che gli serve: valori che non cambiano mai sul posto, funzioni che non
-  possono cambiare i nomi definiti fuori da esse, funzioni come valori,
+  `for`, `while`, `break`, `return`, `xs[0] = 9`). Un corso di
+  programmazione funzionale ha ciò che gli serve: funzioni che non cambiano
+  mai ciò che ricevono né i nomi definiti fuori da esse, funzioni come valori,
   ricorsione, pattern matching, tipi algebrici, errori come valori
   (`Option`, `Result`): i concetti di Haskell, OCaml, Elm, Elixir o
   Rust, senza la loro sintassi né un sistema di tipi da combattere il primo
@@ -39,10 +39,13 @@ come gira il codice, e delle regole per gli assistenti di IA.
   possono arrivare con i loro test.
 - **Una libreria che gli studenti riconoscono.** Testi, liste, dizionari,
   date, CSV, espressioni regolari, e vettori, statistica e pendenze per
-  un'unità di apprendimento automatico (`rythme help ml`). Ogni funzione ha un solo
-  nome; chi conosce Ruby o Python trova il nome Rythme di ciò che conosce
-  (`upper` per `upcase`, `trim` per `strip`) con `rythme help ruby` e
-  [la libreria a confronto](stdlib-audit.md) (in inglese).
+  un'unità di apprendimento automatico (`rythme help ml`). Ogni funzione ha un
+  solo nome; chi conosce Ruby o Python trova il nome Rythme di ciò che conosce
+  (`upper` per `upcase`, `trim` per `strip`) con `rythme help ruby` e [la
+  libreria a confronto](stdlib-audit.md) (in inglese).
+- **Lavora con i linguaggi che conoscono.** Uno script può avviare un
+  programma in Python, Go, Rust o Shell e leggere la sua risposta (`run`,
+  `ask`): Rythme serve anche per file, dati e piccoli strumenti.
 - **Nella lingua dei tuoi studenti**, e **facile da installare e
   gratuito**: un solo programma, nessuna dipendenza, per Linux,
   macOS e Windows, o niente da installare con il playground del sito.
@@ -145,8 +148,8 @@ rythme test --sandbox --format json submissions/ > results.json
   mai ([lo schema](rythme-output.schema.json)); i messaggi seguono
   `--lang`.
 - **`--sandbox`** tiene i programmi lontani da file, cartelle, variabili
-  d'ambiente e rete. Non c'è limite di tempo: esegui il comando sotto un
-  limite (su Linux, `timeout 60 rythme test ...`).
+  d'ambiente, rete e altri programmi. Non c'è limite di tempo: esegui il
+  comando sotto un limite (su Linux, `timeout 60 rythme test ...`).
 - **Gli studenti possono cambiare i test** del loro file. Per un voto,
   esegui una tua copia: `rythme exercise check` dice quando i test di un
   esercizio integrato sono stati cambiati, e le soluzioni di riferimento
@@ -308,8 +311,8 @@ programma e il suo output o i suoi errori, pronti per una chat.
   ([`editors/README.md`](../editors/README.md)).
 - `rythme fmt` dà a ogni file lo stesso formato: gli studenti possono
   eseguirlo (o `rythme fmt --check .`) prima di consegnare il loro lavoro.
-- Per un progetto più grande, `rythme new NOME` crea una cartella con
-  `src/`, `tests/` e `rythme.toml`; `rythme test` da solo esegue allora
-  tutti i test del progetto, e `rythme install` installa i
-  [pacchetti](reference.md#77-projects-and-packages) di `rythme.toml`, da git o da una
-  cartella.
+- Per un progetto più grande, `rythme new NOME` crea una cartella con `src/`,
+  `tests/` e `rythme.toml`; `rythme test` da solo esegue allora tutti i test
+  del progetto, e `rythme install` installa i
+  [pacchetti](reference.md#77-projects-and-packages) di `rythme.toml`, da git
+  o da una cartella.

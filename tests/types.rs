@@ -75,7 +75,8 @@ fn samples(it: &Interp) -> Vec<Value> {
     ]
 }
 
-/// Built-in functions that read the keyboard, stop the program, change files or use the network.
+/// Built-in functions that read the keyboard, stop the program, change files, use the network
+/// or start other programs.
 const NOT_CALLED: &[&str] = &[
     "input",
     "input_lines",
@@ -84,6 +85,13 @@ const NOT_CALLED: &[&str] = &[
     "append_file",
     "create_folder",
     "delete_file",
+    "copy_file",
+    "move_file",
+    "write_bytes",
+    "temp_folder",
+    "run",
+    "ask",
+    "http_request",
     "help",
     "print",
     "debug",

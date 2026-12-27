@@ -133,6 +133,8 @@ pub struct Signature {
     /// The name of each parameter, and the kinds of values it must be, when
     /// they are known (`Int|Float`).
     pub params: Vec<(String, Option<String>)>,
+    /// The default values of the last ones, as written.
+    pub defaults: Vec<String>,
     /// What a call gives back, when it is known.
     pub ret: Option<String>,
 }
@@ -146,7 +148,7 @@ impl Signature {
 
 impl fmt::Display for Signature {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let params: Vec<String> = self
+        let mut params: Vec<String> = self
             .params
             .iter()
             .map(|(n, t)| match t {
@@ -154,6 +156,7 @@ impl fmt::Display for Signature {
                 None => n.clone(),
             })
             .collect();
+        params.iter_mut().rev().zip(self.defaults.iter().rev()).for_each(|(p, d)| *p += &format!(" = {d}"));
         write!(f, "fn {}({})", self.name, params.join(" "))?;
         if let Some(r) = &self.ret {
             write!(f, " -> {r}")?;
@@ -398,8 +401,8 @@ impl Checker<'_> {
     }
 
     /// `a[b]`.
-    pub(super) fn need_index(&mut self, a: &Expr, ta: &Ty, b: &Expr, tb: &Ty) {
-        self.need_operands(&[(Some(a), ta), (Some(b), tb)], |t| {
+    pub(super) fn need_index(&mut self, a: Option<&Expr>, ta: &Ty, b: &Expr, tb: &Ty) {
+        self.need_operands(&[(a, ta), (Some(b), tb)], |t| {
             t[0].never(LIST | TEXT | RECORD | DICT)
                 || (t[0].only(LIST | TEXT) && t[1].never(INT))
                 || (t[0].only(RECORD) && t[1].never(TEXT))
@@ -774,7 +777,8 @@ impl Checker<'_> {
             Some(t) => Some(t.to_string()),
             None => ret.and_then(type_text),
         };
-        Signature { name: def.name.map(|n| n.to_string()).unwrap_or_else(|| "fn".into()), params, ret }
+        let defaults = (def.min_arity()..def.arity).filter_map(|i| def.default_text(i)).collect();
+        Signature { name: def.name.map(|n| n.to_string()).unwrap_or_else(|| "fn".into()), params, defaults, ret }
     }
 
     /// The type of the values of the kinds a parameter needs.

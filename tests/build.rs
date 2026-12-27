@@ -83,15 +83,17 @@ fn a_built_program_runs_from_anywhere_with_its_arguments() {
         "Hello, world!\n[\"a\" \"--lang\" \"fr\" \"-o\" \"x\" \"run\" \"--help\" \"check\"]\nOk({args: [\"a\" \"fr\" \"x\" \"run\" \"check\"] lang: true o: true help: true})\n"
     );
     assert_eq!(stderr, "");
-    // The same output as `rythme app.ry ...` would give, and again from the cache.
+    // The same output as `rythme app.ry ...` would give, and nothing is
+    // written on the disk, where someone else could change it.
     let (code, again, _) = start(&out, &elsewhere, &cache, &[]);
     assert_eq!((code, again.as_str()), (0, "Hello, world!\n[]\nOk({args: []})\n"));
-    let kept: Vec<String> = std::fs::read_dir(cache.join("rythme").join("programs"))
-        .map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
-        .unwrap_or_default();
-    if !cfg!(target_os = "macos") {
-        assert!(kept.len() == 1 && kept[0].len() == 64 && kept[0].chars().all(|c| c.is_ascii_hexdigit()), "{kept:?}");
-    }
+    let temp = work.join("temp");
+    std::fs::create_dir_all(&temp).unwrap();
+    let mut alone = Command::new(&out);
+    alone.current_dir(&elsewhere).env_remove("HOME").env_remove("XDG_CACHE_HOME").env_remove("LOCALAPPDATA");
+    let (code, again, _) = run(alone.env("TMPDIR", &temp).env("TMP", &temp).env("TEMP", &temp));
+    assert_eq!((code, again.as_str()), (0, "Hello, world!\n[]\nOk({args: []})\n"));
+    assert!(!cache.exists() && std::fs::read_dir(&temp).unwrap().next().is_none());
     let _ = std::fs::remove_dir_all(&work);
 }
 
@@ -131,6 +133,46 @@ fn a_program_with_errors_is_not_built() {
     let _ = std::fs::remove_dir_all(&work);
 }
 
+/// A pipe or a folder keeps its place: `-o` writes a program only at a new
+/// path or over an ordinary file.
+#[cfg(unix)]
+#[test]
+fn only_an_ordinary_file_is_replaced() {
+    use std::os::unix::fs::FileTypeExt;
+    let work = temp_dir("special");
+    write(&work, &[("hello.ry", "print(\"hello\")\n"), ("old", "an old program")]);
+    std::fs::create_dir(work.join("folder")).unwrap();
+    assert!(Command::new("mkfifo").arg(work.join("pipe")).status().unwrap().success());
+    let socket = std::os::unix::net::UnixListener::bind(work.join("socket")).unwrap();
+    std::os::unix::fs::symlink("pipe", work.join("link")).unwrap();
+    for path in ["pipe", "socket", "link"] {
+        let (code, stdout, stderr) = rythme(&work, &["build", "hello.ry", "-o", path]);
+        assert_eq!((code, stdout.as_str()), (1, ""), "{path}: {stderr}");
+        assert!(stderr.contains(&format!("`{path}` is not an ordinary file (it is a device, a pipe or a socket)")), "{stderr}");
+    }
+    let (code, _, stderr) = rythme(&work, &["build", "hello.ry", "-o", "folder"]);
+    assert!(code == 1 && stderr.contains("`folder` is a folder"), "{stderr}");
+    for lang in ["fr", "es", "de", "pt", "zh", "it", "ja"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_rythme"))
+            .args(["build", "hello.ry", "-o", "pipe"])
+            .current_dir(&work)
+            .env("RYTHME_LANG", lang)
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success() && said.contains("`pipe`") && !said.contains("ordinary file"), "{lang}: {said}");
+    }
+    let kind = |p: &str| std::fs::symlink_metadata(work.join(p)).unwrap().file_type();
+    assert!(kind("pipe").is_fifo() && kind("socket").is_socket() && kind("link").is_symlink() && kind("folder").is_dir());
+    assert!(!work.join(".pipe.new").exists());
+    drop(socket);
+    // An ordinary file is replaced, as before.
+    let (code, _, stderr) = rythme(&work, &["build", "hello.ry", "-o", "old"]);
+    assert_eq!(code, 0, "{stderr}");
+    assert_eq!(start(&work.join("old"), &work, &work.join("cache"), &[]).1, "hello\n");
+    let _ = std::fs::remove_dir_all(&work);
+}
+
 #[test]
 fn a_project_is_built_with_its_packages() {
     let work = temp_dir("project");
@@ -163,6 +205,23 @@ fn a_project_is_built_with_its_packages() {
     let (code, stdout, stderr) = start(&program, &work, &work.join("cache"), &[]);
     assert_eq!(code, 0, "{stdout}{stderr}");
     assert_eq!(stdout, "Hello, World!\n6\n");
+    let _ = std::fs::remove_dir_all(&work);
+}
+
+/// The program is written aside under a name that nobody can guess: a link
+/// already there is not followed, and nothing is left beside the program.
+#[cfg(unix)]
+#[test]
+fn a_link_beside_the_output_is_not_followed() {
+    let work = temp_dir("link");
+    write(&work, &[("p.ry", "print(1)\n"), ("kept.txt", "kept")]);
+    std::os::unix::fs::symlink("kept.txt", work.join(".pp.new")).unwrap();
+    let (code, stdout, stderr) = rythme(&work, &["build", "p.ry", "-o", "pp"]);
+    assert_eq!(code, 0, "{stdout}{stderr}");
+    assert_eq!(std::fs::read_to_string(work.join("kept.txt")).unwrap(), "kept");
+    assert!(std::fs::symlink_metadata(work.join("pp")).unwrap().is_file());
+    assert_eq!(std::fs::read_dir(&work).unwrap().count(), 4);
+    assert_eq!(start(&work.join("pp"), &work, &work.join("cache"), &[]).1, "1\n");
     let _ = std::fs::remove_dir_all(&work);
 }
 

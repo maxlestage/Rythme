@@ -46,7 +46,7 @@ pub(crate) fn io_message(e: &std::io::Error, path: &str, folder: bool) -> String
     }
 }
 
-fn done(it: &mut Interp, r: Result<Value, String>) -> Value {
+pub(super) fn done(it: &mut Interp, r: Result<Value, String>) -> Value {
     match r {
         Ok(v) => it.ok(v),
         Err(e) => it.err(text_value(e)),
@@ -155,13 +155,13 @@ pub(super) fn input_lines(it: &mut Interp, _: &[Value], span: Span) -> Fallible<
 
 // ----- paths ---------------------------------------------------------------
 
-fn is_sep(c: char) -> bool {
+pub(super) fn is_sep(c: char) -> bool {
     c == '/' || c == '\\'
 }
 
 /// Where a path starts, if it is absolute: `/`, `\`, `\\` (Windows network
 /// paths), or a drive like `C:` with the separator after it if there is one.
-fn root(path: &str) -> &str {
+pub(super) fn root(path: &str) -> &str {
     let b = path.as_bytes();
     let drive = if b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' { 2 } else { 0 };
     let seps = path[drive..].bytes().take_while(|&c| c == b'/' || c == b'\\').count();

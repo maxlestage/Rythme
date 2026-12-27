@@ -42,6 +42,8 @@ pub struct Def {
     pub full: Span,
     /// `fib(n)` for functions (local ones too) and constructors.
     pub sig: Option<String>,
+    /// The parameters of a function, as `sig` shows them: `n = 2`.
+    pub params: Vec<String>,
     pub doc: Option<Rc<str>>,
     /// The heads of the definitions of a function: `fn fib(0)`, `fn fib(n)`.
     pub heads: Vec<Span>,
@@ -192,6 +194,7 @@ impl Indexer<'_> {
             span,
             full,
             sig: None,
+            params: Vec::new(),
             doc: None,
             heads: Vec::new(),
             names: Vec::new(),
@@ -275,6 +278,7 @@ impl Indexer<'_> {
         let last = def.clauses.last().map_or(def.span, |c| c.body.span);
         let mut d = Self::new_def(name.clone(), DefKind::Function, def.span, def.span.to(first).to(last), top);
         d.sig = Some(def.signature());
+        d.params = def.shown_params();
         d.doc = def.doc.clone();
         d.heads = def.clauses.iter().map(|c| c.span).collect();
         d.names = def.clauses.iter().skip(1).filter_map(|c| clause_name(self.text, c.span, &name)).collect();
@@ -440,18 +444,23 @@ impl Indexer<'_> {
             for p in &clause.params {
                 self.pattern_refs(p);
             }
-            let mut binds = Vec::new();
-            for p in &clause.params {
-                self.binds(p, &mut binds);
-            }
             let mut seen = Vec::new();
-            for (s, sp, punned) in binds {
-                if !seen.contains(&s) {
-                    seen.push(s);
-                    let idx = self.local(s, sp, DefKind::Param, visible, clause.span, punned);
-                    // `w: Int`: the parameter with its written type.
-                    if let Some(t) = clause.params.iter().find(|p| p.span == sp).and_then(|p| p.ty.as_ref()) {
-                        self.out.defs[idx as usize].sig = Some(format!("{s}: {t}"));
+            for (i, param) in clause.params.iter().enumerate() {
+                // A default value sees the parameters before it.
+                let given = clause.params.len() - clause.defaults.len();
+                if let Some(value) = i.checked_sub(given).and_then(|i| clause.defaults.get(i)) {
+                    self.expr(value);
+                }
+                let mut binds = Vec::new();
+                self.binds(param, &mut binds);
+                for (s, sp, punned) in binds {
+                    if !seen.contains(&s) {
+                        seen.push(s);
+                        let idx = self.local(s, sp, DefKind::Param, visible, clause.span, punned);
+                        // `w: Int`: the parameter with its written type.
+                        if let Some(t) = param.ty.as_ref().filter(|_| param.span == sp) {
+                            self.out.defs[idx as usize].sig = Some(format!("{s}: {t}"));
+                        }
                     }
                 }
             }
@@ -482,6 +491,7 @@ impl Indexer<'_> {
                         let idx = self.local(*name, p.span, DefKind::Local, (p.span.start, end), p.span.to(e.span), false);
                         let sig = lambda.signature().replacen("fn(", &format!("{name}("), 1);
                         self.out.defs[idx as usize].sig = Some(sig);
+                        self.out.defs[idx as usize].params = lambda.shown_params();
                         if let Some(t) = &p.ty {
                             self.type_refs(t);
                         }
@@ -517,7 +527,17 @@ impl Indexer<'_> {
             | ExprKind::Big(_)
             | ExprKind::Float(_)
             | ExprKind::Text(_)
-            | ExprKind::Symbol(_) => {}
+            | ExprKind::Symbol(_)
+            | ExprKind::Break
+            | ExprKind::Continue => {}
+            ExprKind::Change(c) => {
+                for step in &c.path {
+                    if let Step::Field(k, _) = step {
+                        self.out.fields.insert(k.clone());
+                    }
+                }
+                c.inner().for_each(|x| self.expr(x));
+            }
             ExprKind::Template(parts) => {
                 for p in parts {
                     if let TemplatePart::Expr(x) = p {

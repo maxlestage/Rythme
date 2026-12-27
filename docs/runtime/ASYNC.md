@@ -101,7 +101,7 @@ partagée, il n'y a rien à protéger ; le proposer enseignerait un problème qu
 
 ## Ordre de travail
 
-1. **D'abord, la sécurité** (4.1). Voir [SECURITY.md](../SECURITY.md).
+1. **Fait en 4.1** : une tâche ne sort plus du bac à sable. Voir [SECURITY.md](../SECURITY.md).
 2. **Le plus petit pas** : `await_for`. Une fonction, aucune syntaxe, utile dès la première requête.
 3. `cancel` et `await_first`.
 4. Plus de fils quand tous attendent, ou une boucle d'attente pour le réseau. Aucun changement visible
@@ -113,7 +113,7 @@ Sur iOS, Android et WebAssembly, l'interface reste la même ; seul change ce qui
 s'exécutent l'une après l'autre : c'est déjà la règle de 4.x, et elle doit être écrite dans la
 spécification.
 
-## Ce qu'apporte la 4.1 (en cours)
+## Ce qu'a apporté la 4.1
 
 `run` et `ask` lancent un autre programme, avec un délai (`seconds`) qui l'arrête. Appelés dans une
 `async fn`, ils en lancent plusieurs à la fois, dans la limite de 8. Rien ne change pour les tâches

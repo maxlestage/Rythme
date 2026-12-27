@@ -116,15 +116,15 @@ retirer la ligne.
 La référence, elle, reste celle de la 4.0.2 pendant toute la 4.x. La refaire à chaque version effacerait
 la mémoire des changements.
 
-## La 4.1, en cours
+## La 4.1
 
-La 4.1 s'écrit ailleurs (`break`, `continue`, valeurs par défaut, changement d'un champ, commandes,
-fichiers). Elle rend justes des programmes que la 4.0.2 refusait. **C'est permis** : un programme refusé ne
-marchait pas.
+La 4.1 publiée a été comparée à la 4.0.2 : **11 résultats** diffèrent, tous voulus, avec leur raison dans
+`tests/compat/accepted.txt` :
 
-Un programme de développement de la 4.1 a été comparé le jour de l'écriture de ce document : **un seul**
-programme diffère, `manual/04-02-4.ry`, parce que `xs[0] = 9` devient permis. Il faudra l'accepter. Ce
-résultat vaut pour ce jour-là : la 4.1 n'est pas finie.
+- `xs[0] = 9` était une erreur, c'est maintenant permis. Un programme refusé ne marchait pas ;
+- un programme qui a déjà une fonction `run`, `ask` ou `copy_file` reçoit l'avertissement W003. Il **donne le
+  même résultat** : son nom passe avant celui du langage ;
+- un message et un test, comptés deux fois quand un fichier était utilisé deux fois, le sont une fois.
 
 ## Plusieurs façons d'exécuter un programme
 
@@ -157,7 +157,7 @@ aussi quels dossiers elle sait déjà lancer : un compilateur natif commencera p
 L'enregistrement lance tout deux fois, et refuse un résultat qui change d'une fois à l'autre.
 
 Une fonction nouvelle de la 4.1 ne peut pas s'enregistrer avec la 4.0.2 : ses tests vont avec les autres
-tests de Rythme. Quand la 4.1 sera publiée, il faudra [choisir](#ce-quil-reste-à-décider) où mettre les siens.
+tests de Rythme. Il reste à [choisir](#ce-quil-reste-à-décider) où mettre les siens.
 
 `tests/compat/extract.py` a fait les premiers fichiers, à partir des exemples, des exercices, du manuel et
 de l'aide. Il n'écrase jamais un fichier : il ne sert plus qu'à voir d'où ils viennent.
@@ -200,8 +200,7 @@ programmes qui les emploient. La suite le garde (`language/06-free-words.ry`).
 - La vitesse.
 - Les textes affichés dans les autres langues : tout est lancé en anglais ; `tests/i18n.rs` vérifie les
   traductions.
-- Windows et macOS : le code est écrit pour eux et se compile pour Windows, mais la suite n'y a **pas
-  encore tourné**. `ci.yml` la lancera sans rien changer, car elle fait partie de `cargo test`.
+- Windows et macOS : la CI y lance la suite à chaque envoi, et elle passe. La durée n'y a pas été mesurée.
 - Linux ARM64, macOS Intel, WebAssembly, iOS, Android : [PLATFORMS.md](PLATFORMS.md).
 
 ## Ce qu'il reste à décider

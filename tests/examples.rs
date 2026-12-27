@@ -22,7 +22,7 @@ fn examples_print_their_expected_output() {
     outputs(&dir, &mut found);
     found.sort();
     assert!(found.len() >= 10, "examples are missing");
-    for out in found {
+    for out in found.into_iter().filter(|out| common::can_run(out)) {
         let program = out.with_extension("ry");
         let expected = std::fs::read_to_string(&out).unwrap().replace("\r\n", "\n");
         let r = common::rythme(&[program.to_str().unwrap()]);
@@ -35,8 +35,8 @@ fn examples_print_their_expected_output() {
 #[test]
 fn examples_have_no_warnings() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
+    let python = dir.join("python/main.ry");
+    for path in std::fs::read_dir(dir).unwrap().map(|entry| entry.unwrap().path()).chain([python]) {
         if path.extension().is_some_and(|e| e == "ry") {
             let r = common::rythme(&["check", path.to_str().unwrap()]);
             assert_eq!(r.code, 0, "{}", r.stderr);

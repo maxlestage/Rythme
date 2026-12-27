@@ -116,8 +116,8 @@ les a déjà doit passer devant, comme pour les fonctions intégrées (W003).
 À ne pas faire : rendre W002 bloquant en 4.x (des programmes qui tournent s'arrêteraient) ; demander
 des types aux paquets seulement parce que ce sont des paquets.
 
-## Ce qu'apporte la 4.1 (en cours)
+## Ce qu'a apporté la 4.1
 
 Des valeurs par défaut pour les paramètres, avec ou sans type (`fn f(n: Int = 2)`), et `p.x = 3`, qui
-donne au **nom** `p` une nouvelle valeur. Les valeurs restent immuables. Le vérificateur doit connaître
-les deux ; le système de types ne change pas.
+donne au **nom** `p` une nouvelle valeur. Les valeurs restent immuables. Le vérificateur connaît
+les deux ; le système de types n'a pas changé.

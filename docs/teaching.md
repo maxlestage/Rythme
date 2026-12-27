@@ -12,24 +12,25 @@ assistants.
 
 - **Little to learn before writing real programs.** 18 keywords, one way to
   define a function, one way to choose (`if`/`match`), two loops (`for`,
-  `while`), no classes. Students can read the whole syntax on one page
-  (`rythme help syntax`).
+  `while`, with `break` and `continue`), no classes. Students can read the
+  whole syntax on one page (`rythme help syntax`).
 - **The interpreter is a teaching assistant.** Errors point at the exact
   place, explain the problem and propose a fix. Mistakes carried over from
-  other languages (`break`, `x++`, `xs[0] = 5`, `null`...) get an explanation
+  other languages (`x++`, `null`, `elif`, `&&`...) get an explanation
   of the Rythme way. `rythme explain E0xx` gives the long version with
   examples. `rythme check` finds problems without running the program,
   including operations that would always fail, such as `"3" * 2`.
 - **Two ways in, one language.** A first course can start the way students
   expect, with names that change and loops (`total += x`, `for`, `while`,
-  `return`). A functional course has what it needs: values that never change
-  in place, functions that cannot change the names outside of them,
-  functions as values, recursion, pattern matching, algebraic types, errors
-  as values (`Option`, `Result`): the concepts of Haskell, OCaml, Elm, Elixir or Rust, without
-  their syntax or a type system to fight on the first day. Types are
-  optional: the checker finds them by itself, and once the course gets
-  there, students write them (`fn area(w: Int h: Int) -> Int`,
-  `type Tree(a)`) and the checker verifies them.
+  `break`, `return`, `xs[0] = 9`). A functional course has what it needs:
+  functions that never change what they are given, functions that cannot
+  change the names outside of them, functions as values, recursion, pattern
+  matching, algebraic types, errors as values (`Option`, `Result`): the
+  concepts of Haskell, OCaml, Elm, Elixir or Rust, without their syntax or a
+  type system to fight on the first day. Types are optional: the checker finds
+  them by itself, and once the course gets there, students write them
+  (`fn area(w: Int h: Int) -> Int`, `type Tree(a)`) and the checker verifies
+  them.
 - **Testing is built in.** `test "..." = assert_eq(actual expected)` next to
   the code, `rythme test file.ry` to run. Exercises can ship with their tests.
 - **A library students recognize.** Texts, lists, dictionaries, dates, CSV,
@@ -38,6 +39,10 @@ assistants.
   know Ruby or Python find the Rythme name of what they know (`upper` for
   `upcase`, `trim` for `strip`) with `rythme help ruby` and
   [the library, compared](stdlib-audit.md).
+- **It works with the languages they know.** A script can start a program in
+  Python, Go, Rust or Shell and read its answer (`run`, `ask`): Rythme also
+  serves for files, data and small tools
+  ([manual](reference.md#6-standard-library)).
 - **In your students' language**, and **easy to install, free to use**: one
   program, no dependency, for Linux, macOS and Windows, or
   nothing to install at all with the playground of the website.
@@ -139,8 +144,8 @@ rythme test --sandbox --format json submissions/ > results.json
   `file`, `passed` and `failure`; then a `summary`. The keys never change
   ([the schema](rythme-output.schema.json)); the messages follow `--lang`.
 - **`--sandbox`** keeps the programs away from files, folders, environment
-  variables and the network. There is no time limit: run the command under
-  one (on Linux, `timeout 60 rythme test ...`).
+  variables, the network and other programs. There is no time limit: run the
+  command under one (on Linux, `timeout 60 rythme test ...`).
 - **Students can change the tests** of their file. For a grade, run your
   own copy: `rythme exercise check` says when the tests of a built-in
   exercise were changed, and the reference solutions are public (in the
@@ -297,7 +302,7 @@ shows them.
 - `rythme fmt` gives every file the same layout: students can run it (or
   `rythme fmt --check .`) before handing in their work.
 - For a larger project, `rythme new NAME` creates a folder with `src/`,
-  `tests/` and `rythme.toml`; `rythme test` alone then runs every test of
-  the project, and `rythme install` brings in the
-  [packages](reference.md#77-projects-and-packages) of `rythme.toml`, from git or from a
-  folder.
+  `tests/` and `rythme.toml`; `rythme test` alone then runs every test of the
+  project, and `rythme install` brings in the
+  [packages](reference.md#77-projects-and-packages) of `rythme.toml`, from git
+  or from a folder.

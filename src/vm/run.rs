@@ -52,6 +52,9 @@ use crate::value::*;
 enum Kind {
     /// The body of a function called.
     Call,
+    /// The same, called with fewer arguments: it starts at this instruction,
+    /// which gives the others their default value (`FnCode::entries`).
+    Entry(super::Pc),
     /// A top-level expression: a `?` that returns from it is an error.
     Top,
     /// The body of a test: a `?` gives the value.
@@ -430,14 +433,18 @@ impl Interp {
             }
             let Value::Func(clo) = &f else { return self.call_other(f, base, argc, span) };
             let (def, code) = member_code(clo, member);
+            let mut kind = Kind::Call;
             if argc != code.arity {
-                let d = fn_arity_error(def, argc, span);
-                self.reset(base, base + argc);
-                return Err(d);
+                let Some(pc) = code.entry(argc) else {
+                    let d = fn_arity_error(def, argc, span);
+                    self.reset(base, base + argc);
+                    return Err(d);
+                };
+                kind = Kind::Entry(pc);
             }
             let regs = code.chunk.regs;
             self.ensure(base + regs);
-            match self.exec(code, Some(clo), member, base, Kind::Call, span) {
+            match self.exec(code, Some(clo), member, base, kind, span) {
                 Exec::Return(v) => {
                     self.reset(base, base + regs);
                     return Ok(v);
@@ -513,7 +520,11 @@ impl Interp {
         // The registers of the frame: those of the function called (another
         // function of its group may run in it, see `Op::TailCallSibling`).
         let frame = code.chunk.regs;
-        let mut ip = start;
+        let mut ip = match kind {
+            // SAFETY: an instruction of the chunk (`gen::function`).
+            Kind::Entry(pc) => unsafe { start.add(pc as usize) },
+            _ => start,
+        };
         debug_assert!(base + code.chunk.regs <= self.stack.len());
         // SAFETY: the registers of the frame are on the stack (see the module).
         let mut regs: *mut Value = unsafe { self.stack.as_mut_ptr().add(base) };
@@ -824,6 +835,11 @@ impl Interp {
                         ip = unsafe { start.add(done as usize) };
                     }
                 }
+                Op::Change { site } => {
+                    let r = self.change(&chunk!().changes[site as usize], base, chunk!().regs);
+                    refresh!();
+                    fail!(r);
+                }
                 Op::JumpIf { cond, when, to } => match r!(cond) {
                     Value::Bool(b) => {
                         if *b == when {
@@ -892,9 +908,9 @@ impl Interp {
                     }
                 }
                 Op::NoCase { src } => fail!(Err(no_case(r!(src), at!()))),
-                Op::NoClause => {
+                Op::NoClause { argc } => {
                     let def = member_code(clo.expect("a function"), member).0;
-                    return Exec::Error(no_clause(def, &self.stack[base..base + code.arity], span), None, member);
+                    return Exec::Error(no_clause(def, &self.stack[base..base + argc as usize], span), None, member);
                 }
                 Op::Stop { info } => {
                     let info = chunk!().stops[info as usize].clone();
@@ -1309,8 +1325,17 @@ impl Interp {
     #[inline(never)]
     fn replace(&mut self, chunk: &Chunk, site: u32, base: usize, at: usize) -> Fallible<bool> {
         let s = &chunk.replaces[site as usize];
-        let Some((list, i, calls)) = self.replaces(chunk, s, base, at)? else { return Ok(false) };
+        // What earlier code left in the registers that the call does not use
+        // would count as another name of the list (`if xs == [] then ...`).
+        // (The list has two names here: its own, and the argument.)
         let args = base + s.args as usize;
+        if matches!(&self.stack[args], Value::List(l) if l.sharers() > 2) {
+            if let super::ReplaceFn::Global(_) = s.func {
+                self.reset(args - 1, args);
+            }
+            self.reset(args + 3, base + chunk.regs);
+        }
+        let Some((list, i, calls)) = self.replaces(chunk, s, base, at)? else { return Ok(false) };
         if calls {
             // Everything stays in place while the function runs: it may read `xs`.
             let x = self.call_builtin_fast(&crate::builtins::UPDATED, args, 3, chunk.spans[at].0)?;
@@ -1544,9 +1569,7 @@ impl Interp {
     #[inline(never)]
     fn no_method(&self, name: crate::symbol::Sym, scope: &crate::compile::Scope, span: Span) -> Box<Diagnostic> {
         let mut d = *self.unknown_name(name, scope, span);
-        d.message = t!("no function named `{}`", "aucune fonction nommée `{}`", name);
-        d.notes.push(t!("`value.{0}(...)` calls `{0}(value ...)`", "`valeur.{0}(...)` appelle `{0}(valeur ...)`", name));
-        crate::hints::rewrite(&mut d);
+        crate::hints::no_method(&mut d, name);
         d.boxed()
     }
 
