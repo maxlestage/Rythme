@@ -817,7 +817,7 @@ impl Interp {
                         self.steps_left -= 1;
                     } else if self.debugger.is_none() {
                         // (The debugger's `print` runs without it: it always ends.)
-                        fail!(Err(crate::interp::endless_loop(at!())));
+                        fail!(self.goes_on(at!()).unwrap_or_else(|| Err(crate::interp::endless_loop(at!()))));
                     } else {
                         self.turn_hook();
                     }

@@ -11,7 +11,7 @@ use crate::diagnostic::{Diagnostic, Fallible};
 use crate::interp::{binop, resolve_index, too_big, Interp, Wrap, MAX_LIST, MAX_TEXT};
 pub use crate::removed::{removed, Removed, REMOVED};
 use crate::source::{self, Span};
-use crate::tasks::{await_all, await_task};
+use crate::tasks::{await_all, await_first, await_for, await_task, cancel};
 use crate::types::{self, Kinds, BOOL, DICT, FUNC, INT, LIST, NUMBER, OPTION, RECORD, RESULT, SET, TEXT};
 use crate::value::*;
 use crate::whole;
@@ -216,9 +216,8 @@ pub fn outside(b: &'static Builtin) -> Outside {
             "random" | "shuffle" | "random_seed" | "random_normal" | "random_choice_weighted" | "train_test_split" | "uuid" => {
                 Outside::Varies
             }
-            "now" | "today" | "time" | "env" | "args" | "options" | "await" | "await_all" | "terminal_size" | "style" | "sample" => {
-                Outside::Varies
-            }
+            "now" | "today" | "time" | "env" | "args" | "options" | "await" | "await_all" | "await_for" | "await_first" | "cancel"
+            | "terminal_size" | "style" | "sample" => Outside::Varies,
             "read_file" | "read_bytes" | "list_folder" | "find_files" | "file_info" | "file_exists" | "current_folder" => Outside::Talks,
             name if has_effect(name) => Outside::Talks,
             _ => Outside::Nothing,
@@ -1112,6 +1111,18 @@ pub static BUILTINS: &[Builtin] = &[
        "The results of a list of tasks (calls of `async fn`), in the order of the list, once all are done: the tasks run at the same time, so the whole takes about as long as the slowest one.",
        "Les résultats d'une liste de tâches (appels d'`async fn`), dans l'ordre de la liste, une fois toutes finies : les tâches tournent en même temps, donc l'ensemble dure à peu près autant que la plus lente.",
        "async fn square(x) = x * x\n[1 2 3] |> map(square) |> await_all    # [1 4 9]"),
+    b!("await_for", "await_for(task seconds)", 2, 2, Basics, await_for,
+       "Waits for a task, but no longer than this number of seconds: `Ok(result)`, or `Err(message)` when the task is not finished in time; it is then cancelled. An error in the task stops the program here, like `await`.",
+       "Attend une tâche, mais pas plus que ce nombre de secondes : `Ok(résultat)`, ou `Err(message)` quand la tâche n'a pas fini à temps ; elle est alors annulée. Une erreur dans la tâche arrête le programme ici, comme `await`.",
+       "async fn slow(x) = do\n  sleep(x)\n  \"done\"\nend\nslow(0) |> await_for(5)       # Ok(\"done\")\nslow(60) |> await_for(0.1)    # Err(\"the task was not finished after 0.1 seconds\")"),
+    b!("await_first", "await_first(tasks)", 1, 1, Basics, await_first,
+       "The result of the first task of a list that is finished; the others are cancelled. To ask the same thing to several servers and keep the quickest answer. When several are finished, the first in the list.",
+       "Le résultat de la première tâche finie d'une liste ; les autres sont annulées. Pour demander la même chose à plusieurs serveurs et garder la réponse la plus rapide. Quand plusieurs ont fini, la première de la liste.",
+       "async fn after(seconds name) = do\n  sleep(seconds)\n  name\nend\nawait_first([after(60 \"tortoise\") after(0 \"hare\")])    # \"hare\""),
+    b!("cancel", "cancel(task)", 1, 1, Basics, cancel,
+       "Asks a task to stop, with the tasks it started: it stops at its next call or turn of a loop, and what it waits for (`sleep`, a request, a program) is stopped at once. Nothing happens when it is finished. A cancelled task has no result: `await` on it is an error, `await_for` gives an `Err`.",
+       "Demande à une tâche de s'arrêter, avec les tâches qu'elle a lancées : elle s'arrête à son prochain appel ou tour de boucle, et ce qu'elle attend (`sleep`, une requête, un programme) est arrêté tout de suite. Rien ne se passe quand elle a fini. Une tâche annulée n'a pas de résultat : `await` est alors une erreur, `await_for` donne un `Err`.",
+       "async fn forever() = while true do sleep(1)\ntask = forever()\ncancel(task)"),
     // ----- More of the library: what Ruby, Python and Elixir have too -----
     b!("inspect", "inspect(value)", 1, 1, Basics, inspect,
        "The text that shows a value the way the REPL and `debug` show it: a text between quotes, with its special characters written as escapes. `text` gives a text as it is.",
@@ -2002,6 +2013,21 @@ fn number(a: &[Value], i: usize, f: &str, span: Span) -> Fallible<f64> {
         Value::Float(x) => Ok(*x),
         v => Err(wrong(f, i, Expected::Number, v, span)),
     }
+}
+
+/// A time given in seconds: 0 or more.
+pub fn seconds(a: &[Value], i: usize, f: &str, span: Span) -> Fallible<f64> {
+    let secs = number(a, i, f, span)?;
+    if secs.is_nan() || secs < 0.0 {
+        return Err(invalid(
+            t!(
+                "`{f}` needs a number of seconds of 0 or more, not {secs}",
+                "`{f}` a besoin d'un nombre de secondes positif ou nul, pas {secs}"
+            ),
+            span,
+        ));
+    }
+    Ok(secs)
 }
 
 fn func(a: &[Value], i: usize, f: &str, span: Span) -> Fallible<Value> {

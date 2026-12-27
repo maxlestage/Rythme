@@ -11,19 +11,23 @@
 //! same value). One that holds a function cannot be sent: when nothing
 //! changes it, the worker makes it itself from its definition.
 //!
-//! Where threads are not available (WebAssembly, the REPL, a worker running
-//! a task) or a value can neither be sent nor made again, the task runs at
-//! once, on the calling thread: the result is the same, only the waiting
-//! changes.
+//! Where threads are not available (WebAssembly, the REPL) or a value can
+//! neither be sent nor made again, the task runs at once, on the calling
+//! thread: the result is the same, only the waiting changes. So does a task
+//! started by a task, unless the code of that one uses `await_for`,
+//! `await_first` or `cancel`, which mean nothing in place (`starts_apart`).
+//!
+//! `pool` has the threads, `work` what a running task is and how it stops.
 
 // In WebAssembly there are no threads: tasks run when they are called, and
 // what sends them elsewhere is not used.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use crate::builtins::{Builtin, Category};
 use crate::diagnostic::{Diagnostic, Fallible};
@@ -31,6 +35,13 @@ use crate::interp::Interp;
 use crate::source::Span;
 use crate::symbol::Sym;
 use crate::value::{CtorInfo, Fields, Record, Shape, Value, Variant};
+
+#[cfg(not(target_arch = "wasm32"))]
+mod pool;
+mod work;
+
+use work::Work;
+pub use work::{rest, stopped};
 
 /// The name of the hidden built-in that the code of an `async fn` calls to
 /// start its task (a name no program can write).
@@ -191,21 +202,60 @@ struct Failure {
     message: String,
     /// The whole message, with its place in the program.
     shown: String,
+    /// The task was stopped: by `cancel`, or because it was too long.
+    stopped: bool,
+}
+
+impl Failure {
+    fn new(message: String) -> Failure {
+        Failure { code: "E023", message, shown: String::new(), stopped: false }
+    }
+}
+
+fn cancelled() -> Failure {
+    Failure { stopped: true, ..Failure::new(t!("this task was cancelled", "cette tâche a été annulée")) }
+}
+
+/// The error that ends the code of a task asked to stop.
+#[cold]
+pub fn stopped_here(span: Span) -> Box<Diagnostic> {
+    Diagnostic::error("E023", cancelled().message).at(span).boxed()
+}
+
+/// After a wait: an error when the task was asked to stop meanwhile.
+pub fn go_on(span: Span) -> Fallible<()> {
+    if stopped() {
+        return Err(stopped_here(span));
+    }
+    Ok(())
+}
+
+/// This thread runs a task, which may be asked to stop.
+pub fn inside() -> bool {
+    #[cfg(not(target_arch = "wasm32"))]
+    return pool::in_worker();
+    #[cfg(target_arch = "wasm32")]
+    false
+}
+
+/// Runs `wait`, which waits for something else than a core: another task may
+/// compute meanwhile.
+pub fn waiting<A>(wait: impl FnOnce() -> A) -> A {
+    #[cfg(not(target_arch = "wasm32"))]
+    return pool::waiting(wait);
+    #[cfg(target_arch = "wasm32")]
+    wait()
 }
 
 enum State {
     Done(Value),
     Failed(Failure),
-    Running(std::sync::mpsc::Receiver<Result<Plain, Failure>>),
-    /// Taken by `await` while it waits.
-    Taken,
+    Running(Arc<Work>),
 }
 
 thread_local! {
     static TASKS: RefCell<Vec<State>> = const { RefCell::new(Vec::new()) };
     static TASK_CTOR: RefCell<Option<Rc<CtorInfo>>> = const { RefCell::new(None) };
-    /// This thread is a worker running tasks: an `async fn` it calls runs at once.
-    static IN_WORKER: Cell<bool> = const { Cell::new(false) };
 }
 
 /// The constructor of the values `Task(n)` (not a global name: a task
@@ -255,14 +305,8 @@ fn spawn(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let not_given = |a: &Value| matches!(a, Value::Symbol(s) if *s == Sym::new(NOT_GIVEN));
     let args: Vec<Value> = args.iter().take_while(|a| !not_given(a)).cloned().collect();
     #[cfg(not(target_arch = "wasm32"))]
-    if !IN_WORKER.with(Cell::get) && !it.is_alone() && !it.pure_only && pool::ready() {
-        if let Ok(sent) = args.iter().map(|a| plain(it, a)).collect::<Result<Vec<_>, _>>() {
-            if let Some(values) = values_read(it, name) {
-                if let Some(rx) = pool::submit(&name.name(), sent, values, it.sandboxed) {
-                    return Ok(new_task(State::Running(rx)));
-                }
-            }
-        }
+    if let Some(work) = start(it, name, &args) {
+        return Ok(new_task(State::Running(work)));
     }
     // No other thread: the task runs now, and `await` gives its result.
     let body = it.globals.get(&name).cloned().unwrap_or(Value::Unit);
@@ -270,6 +314,33 @@ fn spawn(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
         Ok(v) => Ok(new_task(State::Done(v))),
         Err(d) => Ok(new_task(State::Failed(failure(&d)))),
     }
+}
+
+/// Starts the task on another thread; `None` when it must run in place.
+#[cfg(not(target_arch = "wasm32"))]
+fn start(it: &Interp, name: Sym, args: &[Value]) -> Option<Arc<Work>> {
+    if it.is_alone() || it.pure_only {
+        return None;
+    }
+    let inner = pool::in_worker();
+    let known = if inner { Some((pool::values_here()?, true)) } else { None };
+    if !inner && PROGRAM.with(|c| c.borrow().is_none()) {
+        return None;
+    }
+    let args = args.iter().map(|a| plain(it, a)).collect::<Result<Vec<_>, _>>().ok()?;
+    let (values, apart) = match known {
+        Some(known) => known,
+        None => {
+            let (values, apart) = values_read(it, name)?;
+            (Arc::new(values), apart)
+        }
+    };
+    let work = Arc::new(Work::default());
+    let job = pool::Job { work: work.clone(), name: name.name().to_string(), args, values, apart };
+    if inner {
+        work::me().started(&work);
+    }
+    pool::submit(job, it.sandboxed).then_some(work)
 }
 
 /// How a worker gets the value of a name of the top level.
@@ -310,13 +381,15 @@ fn copied(it: &Interp, s: Sym, v: &Value) -> Option<Arc<Plain>> {
 
 /// The values of the top level that the body of the task `name` may read, in
 /// the functions it calls too, as they are now; `None` when a worker cannot
-/// have one of them.
+/// have one of them. And whether this code uses a function that only means
+/// something for a task that runs apart (`starts_apart`).
 #[cfg(not(target_arch = "wasm32"))]
-fn values_read(it: &Interp, name: Sym) -> Option<Vec<(String, Given)>> {
+fn values_read(it: &Interp, name: Sym) -> Option<(Vec<(String, Given)>, bool)> {
     let mut values = Vec::new();
     let mut made = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut todo = vec![name];
+    let mut apart = false;
     while let Some(s) = todo.pop() {
         if !seen.insert(s) {
             continue;
@@ -338,16 +411,26 @@ fn values_read(it: &Interp, name: Sym) -> Option<Vec<(String, Given)>> {
             f.code.names(&mut todo);
             // The body of an `async fn`, which its code calls by a text.
             todo.extend(Some(body_name(s)).filter(|b| it.globals.contains_key(b)));
+        } else if let Value::Builtin(b) = v {
+            apart |= starts_apart(b);
         }
     }
     // In the order of the program: a definition may use those before it.
     made.sort_unstable_by_key(|(order, _)| *order);
     values.extend(made.into_iter().map(|(_, s)| (s.name().to_string(), Given::Made)));
-    Some(values)
+    Some((values, apart))
+}
+
+/// A task whose code uses one of these starts its own tasks on threads. The
+/// others run theirs in place, one after the other, as they did before these
+/// functions existed: what they print comes in the same order.
+#[cfg(not(target_arch = "wasm32"))]
+fn starts_apart(b: &Builtin) -> bool {
+    matches!(b.name, "await_for" | "await_first" | "cancel")
 }
 
 fn failure(d: &Diagnostic) -> Failure {
-    Failure { code: d.code, message: d.message.clone(), shown: d.render(false) }
+    Failure { code: d.code, message: d.message.clone(), shown: d.render(false), stopped: false }
 }
 
 /// The task a value stands for, or an error saying what `await` expects.
@@ -375,49 +458,114 @@ fn task_id(v: &Value, f: &str, span: Span) -> Fallible<usize> {
     .boxed())
 }
 
-/// Waits for the task `id` and gives its result.
-fn wait(it: &Interp, id: usize, span: Span) -> Fallible<Value> {
-    let state = TASKS.with(|t| t.borrow_mut().get_mut(id).map(|s| std::mem::replace(s, State::Taken)));
-    let done = match state {
-        Some(State::Done(v)) => Ok(v),
-        Some(State::Failed(f)) => Err(f),
-        Some(State::Running(rx)) => match rx.recv() {
-            Ok(Ok(p)) => Ok(value(it, &p)),
-            Ok(Err(f)) => Err(f),
-            Err(_) => Err(Failure {
-                code: "E023",
-                message: t!("the task stopped without a result", "la tâche s'est arrêtée sans résultat"),
-                shown: String::new(),
-            }),
-        },
-        Some(State::Taken) | None => {
-            // Not reached: an awaited task keeps its result (below), and a
-            // `Task` cannot be made by hand; kept so that nothing can panic.
-            return Err(Diagnostic::error("E023", t!("this task was already awaited", "cette tâche a déjà été attendue"))
-                .at(span)
-                .help(t!(
-                    "keep the result of `await` in a name and use that name again",
-                    "gardez le résultat de `await` dans un nom et réutilisez ce nom"
-                ))
-                .boxed());
-        }
-    };
-    // A task can be awaited again: its result stays.
+/// The running task `id`, unless it is over.
+fn running(id: usize) -> Option<Arc<Work>> {
+    TASKS.with(|t| match t.borrow().get(id) {
+        Some(State::Running(w)) => Some(w.clone()),
+        _ => None,
+    })
+}
+
+fn put(id: usize, state: State) {
     TASKS.with(|t| {
         if let Some(s) = t.borrow_mut().get_mut(id) {
-            *s = match &done {
-                Ok(v) => State::Done(v.clone()),
-                Err(f) => State::Failed(f.clone()),
-            };
+            *s = state;
         }
     });
-    done.map_err(|f| {
-        let mut d = Diagnostic::error(f.code, f.message).at(span).label(t!("in the task awaited here", "dans la tâche attendue ici"));
-        if !f.shown.is_empty() {
-            d = d.note(f.shown.trim_end().to_string());
+}
+
+/// Keeps the result of a finished task: it can be awaited again.
+fn keep(it: &Interp, id: usize, work: &Work) {
+    match work.take() {
+        Some(Ok(p)) => put(id, State::Done(value(it, &p))),
+        Some(Err(f)) => put(id, State::Failed(f)),
+        None => {}
+    }
+}
+
+/// Keeps the result of the task `id` if it is over.
+fn seen(it: &Interp, id: usize) {
+    if let Some(work) = running(id).filter(|w| w.is_finished()) {
+        keep(it, id, &work);
+    }
+}
+
+/// Asks the task `id` to stop, unless it is over; `why` is then its result.
+fn stop(it: &Interp, id: usize, why: Failure) {
+    seen(it, id);
+    if let Some(work) = running(id) {
+        put(id, State::Failed(why));
+        work.stop();
+        #[cfg(not(target_arch = "wasm32"))]
+        std::mem::drop(pool::take_back(&work));
+    }
+}
+
+/// Runs in place the task `id`, which no thread has begun: the thread of a
+/// task that waits for it can do it. (The thread of the program leaves it to
+/// the others: its names may have changed since the call.)
+fn run_here(it: &mut Interp, id: usize, work: &Arc<Work>) -> bool {
+    #[cfg(not(target_arch = "wasm32"))]
+    if pool::in_worker() {
+        if let Some(job) = pool::take_back(work) {
+            let args = job.args.iter().map(|a| value(it, a)).collect();
+            let body = it.globals.get(&Sym::new(&job.name)).cloned().unwrap_or(Value::Unit);
+            let state = match it.call(body, args, Span::default()) {
+                Ok(v) => State::Done(v),
+                Err(d) => State::Failed(failure(&d)),
+            };
+            put(id, state);
+            return true;
         }
-        d.boxed()
+    }
+    let _ = (it, id, work);
+    false
+}
+
+/// Waits until the task `id` is over, or until `until`.
+fn settle(it: &mut Interp, id: usize, until: Option<Instant>) {
+    let Some(work) = running(id) else { return };
+    if until.is_none() && run_here(it, id, &work) {
+        return;
+    }
+    if work.is_finished() || waiting(|| work::first_done(std::slice::from_ref(&work), until)).is_some() {
+        keep(it, id, &work);
+    }
+}
+
+/// The result of the task `id` when it is over.
+fn result(id: usize) -> Option<Result<Value, Failure>> {
+    TASKS.with(|t| match t.borrow().get(id) {
+        Some(State::Done(v)) => Some(Ok(v.clone())),
+        Some(State::Failed(f)) => Some(Err(f.clone())),
+        _ => None,
     })
+}
+
+/// The error of a task, at the `await` that waits for it.
+fn failed(f: Failure, span: Span) -> Box<Diagnostic> {
+    let mut d = Diagnostic::error(f.code, f.message).at(span).label(t!("in the task awaited here", "dans la tâche attendue ici"));
+    if !f.shown.is_empty() {
+        d = d.note(f.shown.trim_end().to_string());
+    }
+    if f.stopped {
+        d = d.help(t!(
+            "a cancelled task has no result; `await_for(task seconds)` gives an `Err` instead of an error",
+            "une tâche annulée n'a pas de résultat ; `await_for(tache secondes)` donne un `Err` au lieu d'une erreur"
+        ));
+    }
+    d.boxed()
+}
+
+/// Waits for the task `id` and gives its result.
+fn wait(it: &mut Interp, id: usize, span: Span) -> Fallible<Value> {
+    settle(it, id, None);
+    go_on(span)?;
+    match result(id) {
+        Some(r) => r.map_err(|f| failed(f, span)),
+        // Not reached: only a task that must stop leaves before the end.
+        None => Err(stopped_here(span)),
+    }
 }
 
 /// `await task`: the result of the task.
@@ -426,20 +574,113 @@ pub fn await_task(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     wait(it, id, span)
 }
 
-/// `await_all(tasks)`: the results of the tasks of a list, in its order.
-pub fn await_all(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    let Value::List(tasks) = &a[0] else {
-        let shown = a[0].describe();
+/// The tasks of a list.
+fn task_ids(v: &Value, f: &str, span: Span) -> Fallible<Vec<usize>> {
+    let Value::List(tasks) = v else {
+        let shown = v.describe();
         return Err(Diagnostic::error(
             "E006",
-            t!("`await_all` expects a list of tasks, not {shown}", "`await_all` attend une liste de tâches, pas {shown}"),
+            t!("`{f}` expects a list of tasks, not {shown}", "`{f}` attend une liste de tâches, pas {shown}"),
         )
         .at(span)
         .boxed());
     };
-    let ids = tasks.iter().map(|t| task_id(t, "await_all", span)).collect::<Fallible<Vec<_>>>()?;
+    tasks.iter().map(|t| task_id(t, f, span)).collect()
+}
+
+/// `await_all(tasks)`: the results of the tasks of a list, in its order.
+pub fn await_all(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    let ids = task_ids(&a[0], "await_all", span)?;
     let values = ids.into_iter().map(|id| wait(it, id, span)).collect::<Fallible<Vec<_>>>()?;
     Ok(Value::list(values))
+}
+
+/// `await_for(task seconds)`: `Ok(result)`, or `Err(message)` when the task
+/// takes longer; it is then cancelled.
+pub fn await_for(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    let id = task_id(&a[0], "await_for", span)?;
+    let seconds = crate::builtins::seconds(a, 1, "await_for", span)?;
+    if running(id).is_some() {
+        let far = Duration::from_secs(u32::MAX.into());
+        settle(it, id, Some(Instant::now() + Duration::try_from_secs_f64(seconds).unwrap_or(far).min(far)));
+        go_on(span)?;
+        if running(id).is_some() {
+            let s = if seconds < 2.0 { "" } else { "s" };
+            let message = if seconds == 1.0 {
+                t!("the task was not finished after 1 second", "la tâche n'avait pas fini après 1 seconde")
+            } else {
+                t!("the task was not finished after {seconds} seconds", "la tâche n'avait pas fini après {seconds} seconde{s}")
+            };
+            stop(it, id, Failure { stopped: true, ..Failure::new(message) });
+        }
+    }
+    match result(id) {
+        Some(Ok(v)) => Ok(it.ok(v)),
+        Some(Err(f)) if f.stopped => Ok(it.err(Value::text(&f.message))),
+        Some(Err(f)) => Err(failed(f, span)),
+        None => Err(stopped_here(span)),
+    }
+}
+
+/// `await_first(tasks)`: the result of the first task that is over; the
+/// others are cancelled.
+pub fn await_first(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    let ids = task_ids(&a[0], "await_first", span)?;
+    if ids.is_empty() {
+        return Err(Diagnostic::error(
+            "E023",
+            t!(
+                "`await_first` needs at least one task: the list is empty",
+                "`await_first` a besoin d'au moins une tâche : la liste est vide"
+            ),
+        )
+        .at(span)
+        .boxed());
+    }
+    // One that is over already (in the order of the list), then those that run.
+    ids.iter().for_each(|id| seen(it, *id));
+    let over = |id: &usize| match result(*id) {
+        Some(Err(f)) => !f.stopped,
+        r => r.is_some(),
+    };
+    let mut first = ids.iter().copied().find(over);
+    if first.is_none() {
+        let (going, works): (Vec<usize>, Vec<_>) = ids.iter().filter_map(|id| Some((*id, running(*id)?))).unzip();
+        first = match going.first() {
+            // All cancelled.
+            None => Some(ids[0]),
+            // (No thread for any of them: this one does the first.)
+            Some(id) if works.iter().all(is_queued) && run_here(it, *id, &works[0]) => Some(*id),
+            Some(_) => waiting(|| work::first_done(&works, None)).map(|i| {
+                keep(it, going[i], &works[i]);
+                going[i]
+            }),
+        };
+    }
+    go_on(span)?;
+    let Some(first) = first else { return Err(stopped_here(span)) };
+    for id in ids {
+        stop(it, id, cancelled());
+    }
+    wait(it, first, span)
+}
+
+/// No thread has begun this task.
+fn is_queued(work: &Arc<Work>) -> bool {
+    #[cfg(not(target_arch = "wasm32"))]
+    return pool::is_queued(work);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = work;
+        false
+    }
+}
+
+/// `cancel(task)`: asks a task to stop; nothing when it is over.
+pub fn cancel(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    let id = task_id(&a[0], "cancel", span)?;
+    stop(it, id, cancelled());
+    Ok(Value::Unit)
 }
 
 // ----- the program the workers load --------------------------------------------
@@ -484,159 +725,4 @@ pub fn set_program(p: Option<Program>) {
     PROGRAM.with(|c| *c.borrow_mut() = p);
     #[cfg(not(target_arch = "wasm32"))]
     pool::reset();
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-mod pool {
-    use super::*;
-    use std::sync::mpsc::{channel, Receiver, Sender};
-    use std::sync::Mutex;
-
-    struct Job {
-        name: String,
-        args: Vec<Plain>,
-        values: Vec<(String, Given)>,
-        reply: Sender<Result<Plain, Failure>>,
-    }
-
-    thread_local! {
-        static POOL: RefCell<Option<Sender<Job>>> = const { RefCell::new(None) };
-    }
-
-    pub(super) fn reset() {
-        POOL.with(|p| *p.borrow_mut() = None);
-        SENT.with(|s| s.borrow_mut().clear());
-    }
-
-    /// Is there a program that workers can load (not in the REPL...)?
-    pub(super) fn ready() -> bool {
-        PROGRAM.with(|c| c.borrow().is_some())
-    }
-
-    /// Sends a task to the workers of this thread's program (started the first
-    /// time); `None` when there is no program to load (the REPL...).
-    pub(super) fn submit(
-        name: &str,
-        args: Vec<Plain>,
-        values: Vec<(String, Given)>,
-        sandboxed: bool,
-    ) -> Option<Receiver<Result<Plain, Failure>>> {
-        let tx = POOL.with(|p| {
-            let mut p = p.borrow_mut();
-            if p.is_none() {
-                *p = start(sandboxed);
-            }
-            p.clone()
-        })?;
-        let (reply, rx) = channel();
-        tx.send(Job { name: name.to_string(), args, values, reply }).ok()?;
-        Some(rx)
-    }
-
-    /// `sandboxed`: the tasks touch no more than the program itself.
-    fn start(sandboxed: bool) -> Option<Sender<Job>> {
-        let program = PROGRAM.with(|c| c.borrow().clone())?;
-        let (tx, rx) = channel::<Job>();
-        let rx = Arc::new(Mutex::new(rx));
-        let workers = std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(2, 8);
-        let lang = crate::lang::get();
-        let stack = crate::interp::stack_budget() + (128 << 20);
-        for i in 0..workers {
-            let (rx, program) = (rx.clone(), program.clone());
-            let spawned = std::thread::Builder::new()
-                .name(format!("rythme-task-{i}"))
-                .stack_size(stack)
-                .spawn(move || work(program, lang, sandboxed, rx));
-            if spawned.is_err() {
-                return None;
-            }
-        }
-        Some(tx)
-    }
-
-    /// What a worker knows of the program.
-    struct Known {
-        program: Box<dyn Loaded>,
-        /// The value each name was last given, or `None` when it was made here.
-        given: std::collections::HashMap<String, Option<Arc<Plain>>>,
-    }
-
-    /// A worker: loads the program once (without running any line of it),
-    /// then runs the tasks it is given.
-    fn work(program: Program, lang: crate::lang::Lang, sandboxed: bool, jobs: Arc<Mutex<Receiver<Job>>>) {
-        crate::lang::set(lang);
-        IN_WORKER.with(|w| w.set(true));
-        let prepare = |it: &mut Interp| {
-            it.sandboxed |= sandboxed;
-            if let Some(setup) = WORKER_SETUP.get() {
-                setup(it);
-            }
-        };
-        let mut loaded = (program.load)(&program, &prepare).map(|program| Known { program, given: Default::default() });
-        loop {
-            let job = match jobs.lock() {
-                Ok(rx) => rx.recv(),
-                Err(_) => return,
-            };
-            let Ok(job) = job else { return };
-            let result = match &mut loaded {
-                Some(l) => run(l, &job.name, job.args, job.values),
-                None => Err(Failure {
-                    code: "E023",
-                    message: t!(
-                        "the program could not be loaded to run the task",
-                        "le programme n'a pas pu être chargé pour lancer la tâche"
-                    ),
-                    shown: String::new(),
-                }),
-            };
-            let _ = job.reply.send(result);
-        }
-    }
-
-    fn run(l: &mut Known, name: &str, args: Vec<Plain>, values: Vec<(String, Given)>) -> Result<Plain, Failure> {
-        // The names of the top level, as they were where the task was called.
-        for (name, v) in values {
-            let sym = Sym::new(&name);
-            match v {
-                // Already there, from an earlier task.
-                Given::Value(v) if matches!(l.given.get(&name), Some(Some(old)) if Arc::ptr_eq(old, &v)) => {}
-                Given::Value(v) => {
-                    let it = l.program.interp();
-                    let there = value(it, &v);
-                    it.globals.insert(sym, there);
-                    l.given.insert(name, Some(v));
-                }
-                Given::Nothing => {
-                    l.program.interp().globals.remove(sym);
-                    l.given.remove(&name);
-                }
-                Given::Made if matches!(l.given.get(&name), Some(None)) => {}
-                Given::Made => {
-                    l.program.make(sym).map_err(|d| failure(&d))?;
-                    l.given.insert(name, None);
-                }
-            }
-        }
-        let it = l.program.interp();
-        let body = it.globals.get(&Sym::new(name)).cloned().unwrap_or(Value::Unit);
-        let args = args.iter().map(|a| value(it, a)).collect();
-        match it.call(body, args, Span::default()) {
-            Ok(v) => plain(it, &v).map_err(|why| Failure {
-                code: "E023",
-                message: match why {
-                    Stuck::Deep => t!(
-                        "the result of an `async fn` has too many values inside each other",
-                        "le résultat d'une `async fn` a trop de valeurs les unes dans les autres"
-                    ),
-                    Stuck::Function | Stuck::Running => t!(
-                        "an `async fn` cannot give a function as its result",
-                        "une `async fn` ne peut pas donner une fonction comme résultat"
-                    ),
-                },
-                shown: String::new(),
-            }),
-            Err(d) => Err(failure(&d)),
-        }
-    }
 }

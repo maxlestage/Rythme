@@ -330,16 +330,7 @@ pub(super) fn options(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Valu
 /// a worker, and the page stays responsive.
 pub(super) fn sleep(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     crate::io::show_held();
-    let secs = number(a, 0, "sleep", span)?;
-    if secs.is_nan() || secs < 0.0 {
-        return Err(invalid(
-            t!(
-                "`sleep` needs a number of seconds of 0 or more, not {secs}",
-                "`sleep` a besoin d'un nombre de secondes positif ou nul, pas {secs}"
-            ),
-            span,
-        ));
-    }
+    let secs = seconds(a, 0, "sleep", span)?;
     let Ok(wait) = std::time::Duration::try_from_secs_f64(secs) else {
         return Err(invalid(t!("`sleep({secs})` would wait too long", "`sleep({secs})` attendrait trop longtemps"), span));
     };
@@ -349,7 +340,8 @@ pub(super) fn sleep(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> 
             std::hint::spin_loop();
         }
     } else {
-        std::thread::sleep(wait);
+        crate::tasks::waiting(|| crate::tasks::rest(wait));
+        crate::tasks::go_on(span)?;
     }
     Ok(Value::Unit)
 }

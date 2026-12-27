@@ -48,7 +48,9 @@ pub(super) fn run(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     if let Some(e) = no_programs(it, "run") {
         return Ok(e);
     }
-    Ok(match words.and_then(|w| start(&w, &options, options.input.as_bytes())) {
+    let done = words.and_then(|w| start(&w, &options, options.input.as_bytes()));
+    crate::tasks::go_on(span)?;
+    Ok(match done {
         Ok(text) => it.ok(text_value(text)),
         Err(e) => it.err(text_value(e)),
     })
@@ -64,6 +66,7 @@ pub(super) fn ask(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     // (With a line break, for the programs that read one line.)
     let question = format!("{question}\n");
     let answer = words.and_then(|w| Ok((start(&w, &options, question.as_bytes())?, w)));
+    crate::tasks::go_on(span)?;
     let (text, words) = match answer {
         Ok(found) => found,
         Err(e) => return Ok(it.err(text_value(e))),
@@ -507,6 +510,8 @@ fn not_run(why: Failure, name: &str, wanted: Option<(&str, String)>, is_file: bo
             let mb = MAX_TEXT / 1_000_000;
             return t!("`{name}` was stopped: it wrote more than {mb} MB", "`{name}` a été arrêté : il a écrit plus de {mb} Mo");
         }
+        // (Not seen: the task ends before it can use this value.)
+        Failure::Cancelled => return String::new(),
     };
     match (e.kind(), wanted) {
         (std::io::ErrorKind::NotFound, Some((lang, program))) => t!(
@@ -605,22 +610,22 @@ fn windows_script(name: &str) -> Option<PathBuf> {
 
 // ----- one program, from its start to its end ----------------------------------------------
 
-struct Job<'a> {
-    program: String,
-    args: Vec<String>,
-    folder: Option<&'a str>,
-    env: &'a [(String, String)],
-    input: &'a [u8],
-    deadline: Option<Instant>,
+pub(super) struct Job<'a> {
+    pub program: String,
+    pub args: Vec<String>,
+    pub folder: Option<&'a str>,
+    pub env: &'a [(String, String)],
+    pub input: &'a [u8],
+    pub deadline: Option<Instant>,
 }
 
-struct Done {
-    status: ExitStatus,
-    out: Vec<u8>,
-    err: Vec<u8>,
+pub(super) struct Done {
+    pub status: ExitStatus,
+    pub out: Vec<u8>,
+    pub err: Vec<u8>,
 }
 
-enum Failure {
+pub(super) enum Failure {
     Start(std::io::Error),
     /// Stopped at the deadline.
     Late,
@@ -628,7 +633,12 @@ enum Failure {
     Free,
     /// Stopped: it wrote more than a text may hold.
     TooLong,
+    /// Stopped, with the task that waited for it.
+    Cancelled,
 }
+
+/// A task that waits for a program looks this often whether it must stop.
+const LOOK: Duration = Duration::from_millis(20);
 
 /// What a program writes, piece by piece: on its error output (`true`) or
 /// not; an empty piece when it closes it.
@@ -637,7 +647,11 @@ type Piece = (bool, Vec<u8>);
 impl Job<'_> {
     /// Starts the program and waits for its end. `live`: what it writes goes
     /// to the screen, and is not kept.
-    fn run(self, live: bool) -> Result<Done, Failure> {
+    pub fn run(self, live: bool) -> Result<Done, Failure> {
+        crate::tasks::waiting(|| self.run_now(live))
+    }
+
+    fn run_now(self, live: bool) -> Result<Done, Failure> {
         let mut command = Command::new(&self.program);
         command.args(&self.args).envs(self.env.iter().map(|(k, v)| (k, v)));
         // The messages of another Rythme program in the same language.
@@ -683,11 +697,18 @@ impl Job<'_> {
             if open == 0 {
                 break None;
             }
-            let piece = match self.deadline {
+            if crate::tasks::stopped() {
+                break Some(Failure::Cancelled);
+            }
+            let left = self.deadline.map(|d| d.saturating_duration_since(Instant::now()));
+            // The end, or the next look at what the task is asked.
+            let pause = if crate::tasks::inside() { Some(left.map_or(LOOK, |l| l.min(LOOK))) } else { left };
+            let piece = match pause {
                 None => pieces.recv().map_err(|_| RecvTimeoutError::Disconnected),
-                Some(d) => pieces.recv_timeout(d.saturating_duration_since(Instant::now())),
+                Some(p) => pieces.recv_timeout(p),
             };
             match piece {
+                Err(RecvTimeoutError::Timeout) if pause != left => {}
                 Ok((_, bytes)) if bytes.is_empty() => open -= 1,
                 Ok((err, bytes)) => {
                     let kept = &mut kept[usize::from(err)];
@@ -746,18 +767,23 @@ fn read_all(mut pipe: impl std::io::Read + Send + 'static, err: bool, to: Sender
 }
 
 fn wait(child: &mut std::process::Child, deadline: Option<Instant>) -> Result<ExitStatus, Failure> {
-    let Some(deadline) = deadline else { return child.wait().map_err(Failure::Start) };
+    if deadline.is_none() && !crate::tasks::inside() {
+        return child.wait().map_err(Failure::Start);
+    }
     let mut pause = Duration::from_millis(1);
     loop {
         if let Some(status) = child.try_wait().map_err(Failure::Start)? {
             return Ok(status);
         }
-        let left = deadline.saturating_duration_since(Instant::now());
+        if crate::tasks::stopped() {
+            return Err(Failure::Cancelled);
+        }
+        let left = deadline.map_or(LOOK, |d| d.saturating_duration_since(Instant::now()));
         if left.is_zero() {
             return Err(Failure::Late);
         }
         std::thread::sleep(pause.min(left));
-        pause = (pause * 2).min(Duration::from_millis(20));
+        pause = (pause * 2).min(LOOK);
     }
 }
 

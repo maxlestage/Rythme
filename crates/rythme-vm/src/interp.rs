@@ -269,6 +269,10 @@ pub struct Interp {
     /// Calls that may still be made (see `set_step_limit`). A debugger keeps
     /// it at 0, so that each call goes through `call_hook`.
     pub steps_left: u64,
+    /// For a task, how many calls it makes before it looks whether it must
+    /// stop (0: not a task), and when it last looked.
+    slice: u64,
+    looked: Option<std::time::Instant>,
     /// The debugger watching the program (`rythme debug`, `rythme dap`).
     pub debugger: Option<Box<dyn crate::watcher::Watcher>>,
     /// A debugger watches: the code is prepared with the places where it may
@@ -364,6 +368,8 @@ impl Interp {
             changed: SymMap::default(),
             made: SymMap::default(),
             steps_left: u64::MAX,
+            slice: 0,
+            looked: None,
             debugger: None,
             watched: false,
             pure_only: false,
@@ -430,6 +436,33 @@ impl Interp {
     /// that any program, even one that never ends, can be run safely (tests).
     pub fn set_step_limit(&mut self, calls: u64) {
         self.steps_left = calls;
+    }
+
+    /// The program run is a task: every few calls or turns of a loop, it
+    /// looks whether it is asked to stop.
+    pub fn may_be_stopped(&mut self) {
+        self.slice = 256;
+        self.steps_left = self.slice;
+    }
+
+    /// The calls counted by `steps_left` are all made. For a task: goes on,
+    /// or stops when it is asked to; `None` for any other program.
+    #[cold]
+    #[inline(never)]
+    pub fn goes_on(&mut self, span: Span) -> Option<Fallible<()>> {
+        if self.slice == 0 {
+            return None;
+        }
+        // (Then no call is allowed any more.)
+        if crate::tasks::stopped() {
+            return Some(Err(crate::tasks::stopped_here(span)));
+        }
+        // Often enough for slow calls, seldom enough for quick ones.
+        let now = std::time::Instant::now();
+        let slow = now.duration_since(self.looked.replace(now).unwrap_or(now)).as_millis() >= 5;
+        self.slice = if slow { (self.slice / 4).max(1) } else { (self.slice * 2).min(1 << 14) };
+        self.steps_left = self.slice;
+        Some(Ok(()))
     }
 
     /// The calls allowed by `set_step_limit` are all made.
@@ -1031,7 +1064,7 @@ impl Interp {
     #[inline(never)]
     pub fn call_hook(&mut self, f: &Value, member: Option<u32>, base: usize, argc: usize, span: Span) -> Fallible<()> {
         if self.debugger.is_none() {
-            return Err(out_of_steps(span));
+            return self.goes_on(span).unwrap_or_else(|| Err(out_of_steps(span)));
         }
         self.with_watcher(Ok(()), |w, it, _| w.call(it, f, member, base, argc, span))
     }

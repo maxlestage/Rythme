@@ -1412,6 +1412,15 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
                 Ty::List(t) => Ty::list(t.awaited()),
                 _ => Ty::list(Ty::Any),
             },
+            "await_for" => {
+                need(a, 1, Expected::Number)?;
+                Ty::result(arg(0).awaited(), Ty::Text)
+            }
+            "await_first" => match arg(0) {
+                Ty::List(t) => t.awaited(),
+                _ => Ty::Any,
+            },
+            "cancel" => Ty::Unit,
             "http_get" => {
                 need(a, 0, Expected::Text)?;
                 need(a, 1, Expected::RecordOrDict)?;

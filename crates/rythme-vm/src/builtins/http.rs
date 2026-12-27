@@ -16,8 +16,7 @@
 //! most 30 seconds (10 to connect). The playground runs in a browser, which
 //! has no curl: there, they give an `Err` that says so.
 
-use std::process::{Command, Stdio};
-
+use super::programs::{Failure as Stop, Job};
 use super::*;
 
 /// The longest part of the answer of a server shown in an `Err`, in characters.
@@ -35,14 +34,18 @@ pub(super) fn http_get(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Val
 pub(super) fn get(it: &mut Interp, f: &str, a: &[Value], span: Span) -> Fallible<Value> {
     let url = text(a, 0, f, span)?;
     let headers = if a.len() > 1 { headers(a, 1, f, span)? } else { Vec::new() };
-    Ok(request(it, f, None, url, None, &headers))
+    let answer = request(it, f, None, url, None, &headers);
+    crate::tasks::go_on(span)?;
+    Ok(answer)
 }
 
 pub(super) fn http_post(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let url = text(a, 0, "http_post", span)?;
     let body = text(a, 1, "http_post", span)?;
     let headers = if a.len() > 2 { headers(a, 2, "http_post", span)? } else { Vec::new() };
-    Ok(request(it, "http_post", None, url, Some(body), &headers))
+    let answer = request(it, "http_post", None, url, Some(body), &headers);
+    crate::tasks::go_on(span)?;
+    Ok(answer)
 }
 
 /// `http_request(method, url, {headers body})`.
@@ -93,7 +96,9 @@ pub(super) fn http_request(it: &mut Interp, a: &[Value], span: Span) -> Fallible
             span,
         ));
     }
-    Ok(request(it, f, Some(&method), url, body.as_deref(), &sent))
+    let answer = request(it, f, Some(&method), url, body.as_deref(), &sent);
+    crate::tasks::go_on(span)?;
+    Ok(answer)
 }
 
 /// The headers given as argument `i`: a record or a dict of texts.
@@ -308,44 +313,43 @@ enum Failure {
 
 /// Runs curl with this configuration: the status code of the answer and its body.
 fn run_curl(config: &str) -> Result<(u16, String), Failure> {
-    let child = Command::new("curl")
-        .args([
-            "--disable",
-            // An address is taken as it is: `[1-3]` and `{a,b}` would make several requests.
-            "--globoff",
-            "--silent",
-            "--show-error",
-            "--max-redirs",
-            "5",
-            "--proto",
-            "=http,https",
-            "--proto-redir",
-            "=http,https",
-            "--connect-timeout",
-            "10",
-            "--max-time",
-            "30",
-            "--write-out",
-            "\n%{http_code}",
-            "--config",
-            "-",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn();
-    let mut child = match child {
-        Ok(c) => c,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(Failure::NoCurl),
-        Err(e) => return Err(Failure::Curl(-1, e.to_string())),
+    let args = [
+        "--disable",
+        // An address is taken as it is: `[1-3]` and `{a,b}` would make several requests.
+        "--globoff",
+        "--silent",
+        "--show-error",
+        "--max-redirs",
+        "5",
+        "--proto",
+        "=http,https",
+        "--proto-redir",
+        "=http,https",
+        "--connect-timeout",
+        "10",
+        "--max-time",
+        "30",
+        "--write-out",
+        "\n%{http_code}",
+        "--config",
+        "-",
+    ];
+    let args = args.map(String::from).to_vec();
+    // A curl that stops early closes its input: its exit code says why.
+    let job = Job { program: "curl".into(), args, folder: None, env: &[], input: config.as_bytes(), deadline: None };
+    let out = match job.run(false) {
+        Ok(out) => out,
+        Err(Stop::Start(e)) if e.kind() == std::io::ErrorKind::NotFound => return Err(Failure::NoCurl),
+        Err(Stop::Start(e)) => return Err(Failure::Curl(-1, e.to_string())),
+        Err(Stop::TooLong) => {
+            let mb = crate::interp::MAX_TEXT / 1_000_000;
+            return Err(Failure::Curl(-1, t!("the answer is longer than {mb} MB", "la réponse fait plus de {mb} Mo")));
+        }
+        // (The task that asked must stop: it does not see this.)
+        Err(_) => return Err(Failure::Curl(-1, String::new())),
     };
-    if let Some(mut stdin) = child.stdin.take() {
-        // A curl that stops early closes its input: its exit code says why.
-        let _ = stdin.write_all(config.as_bytes());
-    }
-    let out = child.wait_with_output().map_err(|e| Failure::Curl(-1, e.to_string()))?;
-    let said = String::from_utf8_lossy(&out.stderr).trim().trim_start_matches("curl: ").to_string();
-    let stdout = String::from_utf8_lossy(&out.stdout);
+    let said = String::from_utf8_lossy(&out.err).trim().trim_start_matches("curl: ").to_string();
+    let stdout = String::from_utf8_lossy(&out.out);
     if !out.status.success() {
         return Err(Failure::Curl(out.status.code().unwrap_or(-1), said));
     }

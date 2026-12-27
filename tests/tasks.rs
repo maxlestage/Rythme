@@ -177,3 +177,133 @@ fn a_task_sees_a_text_with_its_style() {
 fn a_task_with_default_values() {
     ok("base = 10\nasync fn f(x n = base + x) = [x n]\na = f(1)\nb = f(1 2)\nprint(await a await b)", "[1 11] [1 2]");
 }
+
+// ----- a limit of time, the first answer, stopping (5.1) --------------------
+
+/// A task that sleeps, and one that never ends by itself.
+const TASKS: &str = "async fn after(s x) = do\n  sleep(s)\n  x\nend\nasync fn forever() = do\n  n = 0\n  while true do n += 1\n  n\nend\nfn round(n) = round(n + 1)\nasync fn around() = round(0)\n";
+
+/// Runs `code` after `TASKS`: this output, in less than ten seconds.
+fn quick(code: &str, wanted: &str) {
+    let t = std::time::Instant::now();
+    ok(&format!("{TASKS}{code}"), wanted);
+    assert!(t.elapsed().as_secs() < 10, "{:?} for {code}", t.elapsed());
+}
+
+#[test]
+fn a_task_is_awaited_for_a_time() {
+    quick("print(after(0 :a) |> await_for(60))", "Ok(:a)");
+    let late = |s: &str| format!("Err(\"the task was not finished after {s} seconds\")");
+    quick("print(await_for(after(60 1) 0.1))", &late("0.1"));
+    // What computes stops too, in a loop as in calls.
+    quick("print(await_for(forever() 0.1))\nprint(await_for(around() 0.1))", &format!("{}\n{}", late("0.1"), late("0.1")));
+    quick("t = after(60 1)\nprint(await_for(t 0))\nprint(await_for(t 5))", &format!("{}\n{}", late("0"), late("0")));
+    // Its result stays; its error stops the program, as with `await`.
+    quick("t = after(0 2)\nprint(await_for(t 60) await t await_for(t 0))", "Ok(2) 2 Ok(2)");
+    let r = fails("async fn boom() = 1 // 0\nprint(await_for(boom() 60))", "E008");
+    assert!(r.stderr.contains("in the task awaited here"), "{}", r.stderr);
+    fails(&format!("{TASKS}print(await_for(after(0 1) -1))"), "E023");
+    fails("print(await_for(3 1))", "E006");
+}
+
+#[test]
+fn a_cancelled_task_stops() {
+    quick("t = forever()\ncancel(t)\ncancel(t)\nprint(await_for(t 60))", "Err(\"this task was cancelled\")");
+    // One that is over keeps its result.
+    quick("t = after(0 :a)\nsleep(0.2)\ncancel(t)\nprint(await t)\ncancel(t)\nprint(await t)", ":a\n:a");
+    let r = fails(&format!("{TASKS}t = after(60 1)\ncancel(t)\nprint(await t)"), "E023");
+    assert!(r.stderr.contains("this task was cancelled"), "{}", r.stderr);
+    // A task that has not begun never does.
+    let code = "ts = map(1..200 fn(i) = forever())\nfor t in ts do cancel(t)\nprint(await after(0 :a))";
+    quick(code, ":a");
+}
+
+#[test]
+fn the_first_task_that_is_over() {
+    quick("print(await_first([after(60 1) after(0.05 2) after(60 3) forever()]))", "2");
+    quick("t = after(60 1)\ncancel(t)\nprint(await_first([t after(0 2)]))", "2");
+    // The first of the list, when several are over; the others are cancelled.
+    quick(
+        "a = after(0 1)\nb = after(0 2)\nc = after(60 3)\nsleep(0.2)\nprint(await_first([c a b]))\nprint(await b)\nprint(await_for(c 0))",
+        "1\n2\nErr(\"this task was cancelled\")",
+    );
+    fails("print(await_first([]))", "E023");
+    fails("print(await_first(3))", "E006");
+    fails(&format!("{TASKS}t = after(60 1)\ncancel(t)\nprint(await_first([t]))"), "E023");
+    fails("async fn boom() = 1 // 0\nprint(await_first([boom()]))", "E008");
+}
+
+#[test]
+fn tasks_of_a_task_stop_with_it() {
+    let dir = std::env::temp_dir().join(format!("rythme-tasks-inner-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("alive.txt").to_string_lossy().replace('\\', "/");
+    let code = format!(
+        "async fn child() = do\n  sleep(0.5)\n  write_file(\"{file}\" \"alive\")\nend\n\
+         async fn parent() = do\n  t = child()\n  _ = await_for(child() 60)\n  await t\nend\n\
+         print(is_err(await_for(parent() 0.1)))\nsleep(1)\nprint(file_exists(\"{file}\"))\n"
+    );
+    ok(&code, "true\nfalse");
+    // A task waits for those it started and did not await.
+    let code = format!(
+        "async fn child() = do\n  sleep(0.2)\n  write_file(\"{file}\" \"alive\")\nend\n\
+         async fn parent() = do\n  _ = child()\n  cancel(child())\n  :over\nend\n\
+         print(await parent() file_exists(\"{file}\"))\n"
+    );
+    ok(&code, ":over true");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_limit_holds_in_a_task_too() {
+    let page = "async fn page(s) = match await_for(after(s s) 0.3)\n  Ok(x) -> x\n  Err(_) -> :late\nend\n";
+    quick(&format!("{page}print(await_all(map([0 60 0.1] page)))"), "[0 :late 0.1]");
+    // Many levels at once: no task waits for a thread for ever.
+    let code = "async fn leaf(i) = do\n  sleep(0.001)\n  i\nend\nasync fn mid(i) = sum(await_all(map(1..5 leaf)))\n\
+                async fn top(i) = unwrap(await_for(mid(i) 60))\nasync fn both(i) = await_first([leaf(i) leaf(i)])\n\
+                print(sum(await_all(map(1..200 top))))\nprint(sum(await_all(map(1..200 both))))";
+    quick(code, "3000\n20100");
+}
+
+#[test]
+fn a_task_without_a_limit_starts_its_tasks_in_place() {
+    // As before 5.1: what they print comes in the order of the code.
+    let code = "async fn child(i) = do\n  sleep(0.01)\n  print(\"child {i}\")\nend\n\
+                async fn parent() = do\n  a = child(1)\n  print(\"parent\")\n  b = child(2)\n  await b\n  await a\nend\nawait parent()";
+    for _ in 0..5 {
+        ok(code, "child 1\nparent\nchild 2");
+    }
+}
+
+#[test]
+fn tasks_that_wait_leave_the_cores_to_the_others() {
+    // 32 at once, where 4 cores took 8 turns.
+    let code = "t = time()\nxs = await_all(map(1..32 fn(i) = after(0.5 i)))\nprint(sum(xs) time() - t < 1.9)";
+    quick(code, "528 true");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_program_stops_with_the_task_that_waits_for_it() {
+    let dir = std::env::temp_dir().join(format!("rythme-tasks-run-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("alive.txt").display().to_string();
+    let code = format!(
+        "async fn long() = run([\"sh\" \"-c\" \"sleep 1; echo alive > {file}\"])\nprint(is_err(await_for(long() 0.3)))\nsleep(1.5)\nprint(file_exists(\"{file}\"))"
+    );
+    ok(&code, "true\nfalse");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_checker_knows_the_new_functions() {
+    let check = |line: &str, code: &str| {
+        let r = fails(&format!("async fn f() = 1\n{line}"), code);
+        assert!(r.stdout.is_empty(), "before the program runs: {}", r.stdout);
+    };
+    check("print(1)\nprint(await_for(f() 1) + 1)", "E005");
+    check("print(1)\nprint(await_for(f() \"a\"))", "E005");
+    check("print(1)\nprint(upper(await_first([f()])))", "E005");
+    // Names like any other.
+    ok("cancel = 3\nfn await_for(x) = x + 1\nprint(await_for(cancel))", "4");
+}
