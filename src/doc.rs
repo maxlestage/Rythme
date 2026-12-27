@@ -17,7 +17,7 @@ use crate::ast::{ExprKind, Item, PatKind, Stmt};
 use crate::builtins::{self, Builtin};
 use crate::diagnostic::{self, Diagnostic};
 use crate::lexer::{self, Tok};
-use crate::{driver, format, io, parser, source, suggest};
+use crate::{driver, fmt, io, parser, source, suggest};
 
 /// One documented file.
 struct FileDoc {
@@ -104,7 +104,7 @@ pub fn command(args: &[String]) -> i32 {
         };
         if path.is_dir() {
             let mut found = Vec::new();
-            format::ry_files(&path, &mut found);
+            fmt::ry_files(&path, &mut found);
             if found.is_empty() {
                 io::err_line(&t!("no .ry file in `{target}`", "aucun fichier .ry dans `{target}`"));
             }
@@ -114,7 +114,7 @@ pub fn command(args: &[String]) -> i32 {
         } else if path.is_file() {
             docs.load(&path);
         } else {
-            docs.report(&format::not_found(&path));
+            docs.report(&fmt::not_found(&path));
         }
     }
     let title = match targets.as_slice() {

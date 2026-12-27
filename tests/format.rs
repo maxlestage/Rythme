@@ -228,7 +228,7 @@ fn corpus() -> Vec<(String, String)> {
     files(&root().join("tests"), "rs", &mut rs);
     files(&root().join("site/src"), "rs", &mut rs);
     files(&root().join("site/client/src"), "rs", &mut rs);
-    files(&root().join("src"), "rs", &mut rs);
+    common::sources().iter().for_each(|dir| files(dir, "rs", &mut rs));
     for p in rs {
         for (k, s) in rust_strings(&std::fs::read_to_string(&p).unwrap()).into_iter().enumerate() {
             out.push((format!("{} (string {k})", p.display()), s));

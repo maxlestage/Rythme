@@ -137,7 +137,7 @@ fn read(v: &Value, depth: usize, span: Span) -> Fallible<Gen> {
         Some(Value::Int(n)) => Ok(*n),
         _ => Err(bad(name)),
     };
-    let whole_field = |name: &str| r.get(name).and_then(|v| bigint::big(v).map(std::borrow::Cow::into_owned)).ok_or_else(|| bad(name));
+    let whole_field = |name: &str| r.get(name).and_then(|v| whole::big(v).map(std::borrow::Cow::into_owned)).ok_or_else(|| bad(name));
     let float_field = |name: &str| match r.get(name) {
         Some(Value::Int(n)) => Ok(*n as f64),
         Some(Value::Big(n)) => Ok(n.to_f64()),
@@ -227,7 +227,7 @@ pub(crate) fn ints(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     if lo > hi {
         return Err(min_above_max("ints", &a[0], &a[1], span));
     }
-    Ok(make("ints", vec![field("min", bigint::value(lo.into_owned())), field("max", bigint::value(hi.into_owned()))]))
+    Ok(make("ints", vec![field("min", whole::value(lo.into_owned())), field("max", whole::value(hi.into_owned()))]))
 }
 
 pub(crate) fn floats(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
@@ -314,7 +314,7 @@ pub(crate) fn records_of(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Va
 fn generate(g: &Gen, rng: &mut Rng, size: f64, budget: &mut usize) -> Value {
     match g {
         Gen::Int(lo, hi) => Value::Int(gen_int(*lo, *hi, rng, size)),
-        Gen::Big(lo, hi) => bigint::value(gen_big(lo, hi, rng, size)),
+        Gen::Big(lo, hi) => whole::value(gen_big(lo, hi, rng, size)),
         Gen::Float(lo, hi) => Value::Float(gen_float(*lo, *hi, rng, size)),
         Gen::Bool => Value::Bool(rng.chance(2)),
         Gen::Text(max) => {
@@ -431,8 +431,8 @@ fn gen_char(rng: &mut Rng) -> char {
 fn shrink(g: &Gen, v: &Value) -> Vec<Value> {
     match (g, v) {
         (Gen::Int(lo, hi), Value::Int(x)) => shrink_int(*x, target_int(*lo, *hi)).into_iter().map(Value::Int).collect(),
-        (Gen::Big(lo, hi), Value::Int(_) | Value::Big(_)) => match bigint::big(v) {
-            Some(x) => shrink_big(&x, &target_big(lo, hi)).into_iter().map(bigint::value).collect(),
+        (Gen::Big(lo, hi), Value::Int(_) | Value::Big(_)) => match whole::big(v) {
+            Some(x) => shrink_big(&x, &target_big(lo, hi)).into_iter().map(whole::value).collect(),
             None => Vec::new(),
         },
         (Gen::Float(lo, hi), Value::Float(x)) => shrink_float(*x, target_float(*lo, *hi), *lo, *hi).into_iter().map(Value::Float).collect(),

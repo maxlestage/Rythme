@@ -3,111 +3,7 @@
 //! and whole numbers in any base (`to_base`, `from_base`, `digits`).
 
 use super::*;
-
-/// A format specification: `[[fill]align][sign][#][0][width][,|_][.precision][type]`.
-#[derive(Debug, Default)]
-struct Spec {
-    fill: Option<char>,
-    align: Option<char>,
-    sign: Option<char>,
-    alternate: bool,
-    zero: bool,
-    width: usize,
-    grouping: Option<char>,
-    precision: Option<usize>,
-    kind: Option<char>,
-}
-
-/// The widest result `format` makes (a width beyond is surely a mistake).
-const MAX_WIDTH: usize = 10_000;
-
-/// The most decimals `format` writes, like `text(x decimals)`.
-const MAX_PRECISION: usize = 100;
-
-fn spec_error(spec: &str, why: String, span: Span) -> Box<Diagnostic> {
-    Diagnostic::error("E023", t!("`format` cannot use \"{spec}\": {why}", "`format` ne peut pas utiliser \"{spec}\" : {why}"))
-        .at(span)
-        .help(t!(
-            "a spec is written [[fill]align][sign][#][0][width][,][.precision][type]: \">8\" (8 wide, on the right), \"^8\" (centered), \"08.2f\" (2 decimals, zeros before), \",d\" (thousands), \".1%\" (a percentage), \"x\" (hexadecimal), \"b\" (binary), \"e\" (exponent)",
-            "une spécification s'écrit [[remplissage]alignement][signe][#][0][largeur][,][.précision][type] : \">8\" (largeur 8, à droite), \"^8\" (centré), \"08.2f\" (2 décimales, des zéros devant), \",d\" (milliers), \".1%\" (un pourcentage), \"x\" (hexadécimal), \"b\" (binaire), \"e\" (exposant)"
-        ))
-        .boxed()
-}
-
-/// Is it a format spec that `format` reads: `>5`, `05d`, `,.2f`?
-pub(crate) fn is_format_spec(s: &str) -> bool {
-    parse_spec(s, Span::default()).is_ok()
-}
-
-fn parse_spec(s: &str, span: Span) -> Fallible<Spec> {
-    let chars: Vec<char> = s.chars().collect();
-    let mut spec = Spec::default();
-    let mut i = 0;
-    let is_align = |c: char| matches!(c, '<' | '>' | '^' | '=');
-    if chars.len() >= 2 && is_align(chars[1]) {
-        spec.fill = Some(chars[0]);
-        spec.align = Some(chars[1]);
-        i = 2;
-    } else if chars.first().copied().is_some_and(is_align) {
-        spec.align = Some(chars[0]);
-        i = 1;
-    }
-    if let Some(&c) = chars.get(i).filter(|c| matches!(c, '+' | '-' | ' ')) {
-        spec.sign = Some(c);
-        i += 1;
-    }
-    if chars.get(i) == Some(&'#') {
-        spec.alternate = true;
-        i += 1;
-    }
-    if chars.get(i) == Some(&'0') {
-        spec.zero = true;
-        i += 1;
-    }
-    let number = |i: &mut usize| -> Option<usize> {
-        let start = *i;
-        while chars.get(*i).is_some_and(char::is_ascii_digit) {
-            *i += 1;
-        }
-        let digits: String = chars[start..*i].iter().collect();
-        if digits.is_empty() {
-            None
-        } else {
-            Some(digits.parse().unwrap_or(usize::MAX))
-        }
-    };
-    if let Some(w) = number(&mut i) {
-        if w > MAX_WIDTH {
-            return Err(spec_error(s, t!("the width is at most {MAX_WIDTH}", "la largeur est au plus {MAX_WIDTH}"), span));
-        }
-        spec.width = w;
-    }
-    if let Some(&c) = chars.get(i).filter(|c| matches!(c, ',' | '_')) {
-        spec.grouping = Some(c);
-        i += 1;
-    }
-    if chars.get(i) == Some(&'.') {
-        i += 1;
-        match number(&mut i) {
-            Some(p) if p <= MAX_PRECISION => spec.precision = Some(p),
-            Some(_) => {
-                return Err(spec_error(s, t!("the precision is at most {MAX_PRECISION}", "la précision est au plus {MAX_PRECISION}"), span))
-            }
-            None => return Err(spec_error(s, t!("a number must follow the `.`", "un nombre doit suivre le `.`"), span)),
-        }
-    }
-    if let Some(&c) = chars.get(i) {
-        if !"bcdoxXeEfFgGns%".contains(c) {
-            return Err(spec_error(s, t!("`{c}` is not a type of format", "`{c}` n'est pas un type de format"), span));
-        }
-        spec.kind = Some(c);
-        i += 1;
-    }
-    if i < chars.len() {
-        return Err(spec_error(s, t!("this is not a format spec", "ce n'est pas une spécification de format"), span));
-    }
-    Ok(spec)
-}
+use crate::format_spec::{parse_spec, spec_error, Spec};
 
 /// `1234567` → `1,234,567` (every `every` digits from the right).
 fn group(digits: &str, sep: char, every: usize) -> String {
@@ -284,7 +180,7 @@ pub(super) fn format(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value>
     let spec = parse_spec(spec_text, span)?;
     let out = match &a[0] {
         Value::Int(_) | Value::Big(_) => {
-            let n = bigint::big(&a[0]).unwrap_or_default();
+            let n = whole::big(&a[0]).unwrap_or_default();
             match spec.kind {
                 Some('e' | 'E' | 'f' | 'F' | 'g' | 'G' | '%') => format_decimal(&spec, spec_text, n.to_f64(), span)?,
                 _ => format_whole(&spec, spec_text, &n, span)?,
@@ -372,7 +268,7 @@ pub(super) fn from_base(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Va
     let at_most = (bigint::MAX_DIGITS as f64 * 10f64.log(f64::from(radix))) as usize + 2;
     let n = if digits.len() > at_most { None } else { Some(BigInt::from_digits_in(neg, &digits, radix)) };
     Ok(match n.filter(|n| !n.too_large()) {
-        Some(n) => it.ok(bigint::value(n)),
+        Some(n) => it.ok(whole::value(n)),
         None => it.err(text_value(t!("this number has more than {} digits", "ce nombre a plus de {} chiffres", bigint::MAX_DIGITS))),
     })
 }

@@ -53,7 +53,7 @@ pub fn guess(d: Diagnostic, span: Span, old: &str, new: &str) -> Diagnostic {
 /// removed in Rythme 2.0 (`"hi".upcase`), the help that says what to write
 /// instead and, when the rewrite is exact, the fix that writes it.
 pub fn removed_name(d: Diagnostic, span: Span, name: &str) -> Diagnostic {
-    let (Some(_), Some(help)) = (crate::builtins::removed(name), suggest::alias_hint(name)) else { return d };
+    let (Some(_), Some(help)) = (crate::removed::removed(name), suggest::alias_hint(name)) else { return d };
     let d = d.help(help);
     match word_in(span, name).and_then(|at| removed_fix(at, name)) {
         Some(fix) => d.fix(fix),
@@ -68,7 +68,7 @@ pub fn removed_name(d: Diagnostic, span: Span, name: &str) -> Diagnostic {
 /// a function given as a value (`filter(xs is_positive)`) as an anonymous one.
 /// Safe: the new code does exactly what the old one did.
 pub fn removed_fix(at: Span, name: &str) -> Option<Fix> {
-    let r = crate::builtins::removed(name)?;
+    let r = crate::removed::removed(name)?;
     if r.is_rename() {
         return Some(Fix::replace(at, r.call, true));
     }
@@ -818,13 +818,15 @@ fn name_fix(w: &str, before: &str, after: &str, span: Span, renamed: bool) -> Op
         // `Math.sqrt(2)`: the functions of numbers are built in.
         "Math" | "math" if after.starts_with('.') && after[1..].starts_with(|c: char| c.is_ascii_lowercase()) => {
             let name: String = after[1..].chars().take_while(|&c| is_name_char(c)).collect();
-            crate::builtins::lookup(&name)?;
+            if !crate::names::is_builtin(&name) {
+                return None;
+            }
             Fix::replace(Span { end: span.end + 1, ..span }, "", true)
         }
         // A name removed in Rythme 2.0 (`upcase`, `xs.select(f)`, `rest(xs)`).
-        _ if renamed && crate::builtins::removed(w).is_some() => return removed_fix(span, w),
+        _ if renamed && crate::removed::removed(w).is_some() => return removed_fix(span, w),
         _ if renamed && !after.starts_with('.') => {
-            let new = suggest::rythme_name(w).filter(|n| *n != "+" && crate::builtins::removed(n).is_none())?;
+            let new = suggest::rythme_name(w).filter(|n| *n != "+" && crate::removed::removed(n).is_none())?;
             // Called (`str(3)`, `xs.append(4)`): the function of Rythme is meant
             // (but `printf("%d", n)` needs more than a new name).
             let called = after.trim_start().starts_with('(') || before.ends_with('.');

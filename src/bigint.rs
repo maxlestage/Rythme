@@ -9,23 +9,19 @@
 //! Numbers are kept under 100000 decimal digits (`MAX_DIGITS`): beyond, a
 //! calculation stops with E023 instead of filling the memory.
 
-use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::fmt;
 use std::rc::Rc;
 
-use crate::ast::BinOp;
-use crate::diagnostic::{Diagnostic, Fallible};
-use crate::interp::{div_zero, zero_to_negative_power};
+use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::value::Value;
 
 /// A whole number may have at most this many decimal digits.
 pub const MAX_DIGITS: usize = 100_000;
 
 /// The number of bits of 10^MAX_DIGITS: smaller numbers surely fit, larger
 /// ones surely do not.
-const LIMIT_BITS: u64 = 332_193;
+pub(crate) const LIMIT_BITS: u64 = 332_193;
 
 /// Under this many digits (in base 2^32), multiplying digit by digit is the fastest.
 const KARATSUBA: usize = 40;
@@ -635,42 +631,6 @@ impl fmt::Display for BigInt {
     }
 }
 
-// ----- Values --------------------------------------------------------------
-
-/// The value of a whole number: an `Int` when it fits in 64 bits.
-pub fn value(n: BigInt) -> Value {
-    match n.to_i64() {
-        Some(i) => Value::Int(i),
-        None => Value::Big(Rc::new(n)),
-    }
-}
-
-/// `value`, unless the number is too large (E023).
-pub fn checked(n: BigInt, span: Span) -> Fallible<Value> {
-    if n.too_large() {
-        return Err(too_large(span));
-    }
-    Ok(value(n))
-}
-
-/// A whole number (`Int` or `Big`) as a `BigInt`.
-pub fn big(v: &Value) -> Option<Cow<'_, BigInt>> {
-    match v {
-        Value::Int(n) => Some(Cow::Owned(BigInt::from_i64(*n))),
-        Value::Big(b) => Some(Cow::Borrowed(b)),
-        _ => None,
-    }
-}
-
-/// The value of a whole decimal number, exact (`floor(1e20)`).
-pub fn from_whole_f64(f: f64) -> Value {
-    if (-9.223_372_036_854_776e18..9.223_372_036_854_776e18).contains(&f) {
-        Value::Int(f as i64)
-    } else {
-        value(BigInt::from_whole_f64(f))
-    }
-}
-
 pub fn too_large(span: Span) -> Box<Diagnostic> {
     Diagnostic::error(
         "E023",
@@ -687,54 +647,42 @@ pub fn too_large(span: Span) -> Box<Diagnostic> {
     .boxed()
 }
 
-/// An arithmetic operator on two whole numbers, one of them large or the
-/// result too large for 64 bits.
-#[inline(never)]
-pub fn binop(op: BinOp, l: &Value, r: &Value, span: Span) -> Fallible<Value> {
-    let (a, b) = (big(l).unwrap(), big(r).unwrap());
-    match op {
-        BinOp::Add => checked(a.add(&b), span),
-        BinOp::Sub => checked(a.sub(&b), span),
-        BinOp::Mul => {
-            if !a.is_zero() && !b.is_zero() && a.bits() + b.bits() - 1 > LIMIT_BITS {
-                return Err(too_large(span));
-            }
-            checked(a.mul(&b), span)
+// ----- Decimal numbers ----------------------------------------------------
+
+/// The exact order between a whole number and a decimal one, `None` for `nan`.
+/// (Converting the whole number to a decimal could round it: 2^53 + 1 would
+/// equal 2^53.)
+pub fn cmp_int_float(i: i64, f: f64) -> Option<Ordering> {
+    const TWO_63: f64 = 9_223_372_036_854_775_808.0;
+    if f.is_nan() {
+        None
+    } else if f >= TWO_63 {
+        Some(Ordering::Less)
+    } else if f < -TWO_63 {
+        Some(Ordering::Greater)
+    } else {
+        // Both the whole part and the rest are exact.
+        let whole = f.trunc();
+        Some(i.cmp(&(whole as i64)).then_with(|| 0.0.partial_cmp(&(f - whole)).unwrap_or(Ordering::Equal)))
+    }
+}
+
+/// Decimal numbers always show a decimal point: `3.0`, `0.5`, `1e300`.
+pub fn fmt_float(f: f64) -> String {
+    if f.is_nan() {
+        "nan".into()
+    } else if f.is_infinite() {
+        if f > 0.0 {
+            "inf".into()
+        } else {
+            "-inf".into()
         }
-        BinOp::Div => {
-            if b.is_zero() {
-                return Err(div_zero(span));
-            }
-            Ok(Value::Float(a.div_f64(&b)))
-        }
-        BinOp::IntDiv | BinOp::Mod => {
-            if b.is_zero() {
-                return Err(div_zero(span));
-            }
-            let (q, m) = a.div_mod_floor(&b);
-            Ok(value(if op == BinOp::IntDiv { q } else { m }))
-        }
-        BinOp::Pow => {
-            if b.is_negative() {
-                if a.is_zero() {
-                    return Err(zero_to_negative_power(span));
-                }
-                return Ok(Value::Float(a.to_f64().powf(b.to_f64())));
-            }
-            // 0, 1 and -1 never grow, whatever the exponent.
-            match a.to_i64() {
-                Some(0) => return Ok(Value::Int(b.is_zero() as i64)),
-                Some(1) => return Ok(Value::Int(1)),
-                Some(-1) => return Ok(Value::Int(if b.is_even() { 1 } else { -1 })),
-                _ => {}
-            }
-            // The result has at least (bits - 1) * exp + 1 bits.
-            match b.to_i64() {
-                Some(e) if (a.bits() - 1).saturating_mul(e as u64) < LIMIT_BITS => checked(a.pow(e as u64), span),
-                _ => Err(too_large(span)),
-            }
-        }
-        _ => unreachable!("not an arithmetic operator: {op:?}"),
+    } else if f != 0.0 && (f.abs() >= 1e16 || f.abs() < 1e-5) {
+        format!("{f:e}")
+    } else if f == f.trunc() {
+        format!("{f:.1}")
+    } else {
+        format!("{f}")
     }
 }
 

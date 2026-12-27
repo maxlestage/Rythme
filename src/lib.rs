@@ -25,7 +25,10 @@ pub mod doc;
 pub mod driver;
 pub mod exercise;
 pub mod fix;
+// The command `rythme fmt`.
+pub mod fmt;
 pub mod format;
+mod format_spec;
 pub mod help;
 pub mod hints;
 // The package index: finding and sharing packages by name (`rythme search`, `add`, `publish`).
@@ -51,6 +54,7 @@ pub mod mcp;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod lsp;
 pub mod modules;
+pub mod names;
 // The commands of the package index, with their `--format json`.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod packages;
@@ -75,6 +79,7 @@ pub mod types;
 pub mod value;
 pub mod vm;
 pub mod watch;
+pub mod whole;
 // Windows: drawings, games and desktop applications (`play`, `app`, `render`).
 pub mod window;
 

@@ -368,7 +368,7 @@ pub fn method_hint(name: &str) -> Option<String> {
 /// Names from other languages and what to use in Rythme instead.
 pub fn alias_hint(name: &str) -> Option<String> {
     // The second names of functions, removed in Rythme 2.0 (`upcase`, `probe`).
-    if let Some(r) = crate::builtins::removed(name) {
+    if let Some(r) = crate::removed::removed(name) {
         let new = r.shown;
         let mut hint = t!("`{name}` was removed in Rythme 2.0: use `{new}`", "`{name}` a été retiré dans Rythme 2.0 : utilisez `{new}`");
         // Rust's `collect`, which makes one Result of many.
@@ -389,7 +389,7 @@ pub fn alias_hint(name: &str) -> Option<String> {
     }
     if let Some(rythme) = rythme_name(name) {
         // What Rythme 2.0 writes with other functions or an operator (`tail`: `drop(xs 1)`).
-        if let Some(r) = crate::builtins::removed(rythme).filter(|r| !r.is_rename()) {
+        if let Some(r) = crate::removed::removed(rythme).filter(|r| !r.is_rename()) {
             let new = r.shown;
             return Some(t!("in Rythme, write `{new}`", "en Rythme, écrivez `{new}`"));
         }
@@ -646,4 +646,16 @@ fn keyword_hint(word: &str) -> Option<String> {
         ),
         _ => return None,
     })
+}
+
+/// The help for a text that may miss its quotes: `print(hello)`.
+pub(crate) fn quotes_help(name: &str) -> String {
+    t!("if it is a text, write it between quotes: `\"{name}\"`", "si c'est un texte, écrivez-le entre guillemets : `\"{name}\"`")
+}
+
+/// The loop that changes each element of the list `xs`, called `x` there.
+pub(crate) fn by_index(xs: &str, x: &str, part: &str) -> String {
+    let taken = |n: &str| n == x || n == xs || part.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| w == n);
+    let i = ["i", "k", "n", "j"].into_iter().find(|n| !taken(n)).unwrap_or("index");
+    format!("for [{i} {x}] in enumerate({xs}) do {xs}[{i}]{part}")
 }

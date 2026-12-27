@@ -2086,7 +2086,7 @@ impl Decimal {
 
 /// The value of a whole number given by its digits.
 fn whole(digits: &str) -> Value {
-    rythme::bigint::value(rythme::bigint::BigInt::parse(digits, 10).unwrap().unwrap())
+    rythme::whole::value(rythme::bigint::BigInt::parse(digits, 10).unwrap().unwrap())
 }
 
 #[test]

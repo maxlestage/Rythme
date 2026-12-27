@@ -544,7 +544,7 @@ impl<'a> Lexer<'a> {
         let inside = before.rfind(['(', '[', '=', ',']).map_or("", |i| before[i + 1..].trim());
         let known = || self.src[..start - word.len()].split(|c| !is_ident_continue(c)).any(|w| w == word);
         if word.starts_with(is_ident_start) && !inside.is_empty() && !inside.contains('"') && !known() {
-            return Some(crate::check::quotes_help(inside));
+            return Some(crate::suggest::quotes_help(inside));
         }
         Some(t!("remove this `\"`, which opens another text", "supprimez ce `\"`, qui ouvre un autre texte"))
     }
@@ -618,7 +618,7 @@ impl<'a> Lexer<'a> {
         let d = self.error("E018", start, t!("unexpected character `{c}`", "caractère inattendu `{c}`"));
         let instead = |s: &str| d.clone().help(t!("write `{s}` instead", "écrivez plutôt `{s}`"));
         match c {
-            '\'' | '’' if self.prose(start).is_some() => d.help(crate::check::quotes_help(&self.prose(start).unwrap_or_default())),
+            '\'' | '’' if self.prose(start).is_some() => d.help(crate::suggest::quotes_help(&self.prose(start).unwrap_or_default())),
             '\'' if self.lit_word(start).is_some() && !self.line_before(start).ends_with(is_ident_continue) => {
                 // `'ok`, a word not closed by a quote: a lit-word of REBOL, a symbol of Lisp.
                 let word = self.lit_word(start).unwrap_or_default();

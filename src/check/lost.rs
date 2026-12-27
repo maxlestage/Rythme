@@ -15,6 +15,7 @@ use crate::ast::*;
 use crate::builtins::Category;
 use crate::diagnostic::{Diagnostic, Fix};
 use crate::source::Span;
+use crate::suggest::by_index;
 use crate::symbol::Sym;
 use crate::types::{self, Outcome, Ty, DATA, DICT, LIST, OPTION, RECORD, RESULT, SET, UNIT};
 
@@ -1046,13 +1047,6 @@ fn in_list(list: &Expr, params: &[Pattern], s: Sym, part: &str, can: impl Fn(Sym
         _ => return None,
     };
     can(xs).then_some((xs, code))
-}
-
-/// The loop that changes each element of the list `xs`, called `x` there.
-pub(crate) fn by_index(xs: &str, x: &str, part: &str) -> String {
-    let taken = |n: &str| n == x || n == xs || part.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| w == n);
-    let i = ["i", "k", "n", "j"].into_iter().find(|n| !taken(n)).unwrap_or("index");
-    format!("for [{i} {x}] in enumerate({xs}) do {xs}[{i}]{part}")
 }
 
 /// Whether `e` may read the name `s` after the change `x` of a part of it: in

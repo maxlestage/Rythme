@@ -29,9 +29,9 @@ DEBUT, FIN = "<!-- carte : début (python3 tools/carte.py) -->", "<!-- carte : f
 # n'utilise que celles d'avant. Les lignes du tableau « à couper » viennent de là.
 CRATES = [
     ("rythme-base", "lang symbol source diagnostic io"),
-    ("rythme-syntax", "ast bigint lexer parser removed suggest hints mistakes fix format modules"),
+    ("rythme-syntax", "ast bigint lexer parser names removed suggest hints mistakes fix format format_spec modules"),
     # Le vérificateur et la VM partagent valeurs, fonctions et messages : une seule crate.
-    ("rythme-vm", "buffer dict value types kinds check compile vm interp tasks window builtins help sha256"),
+    ("rythme-vm", "buffer dict value whole types kinds check compile vm interp tasks window builtins help sha256"),
     ("rythme", ""),  # tout le reste, avec les commandes : la crate de façade
 ]
 

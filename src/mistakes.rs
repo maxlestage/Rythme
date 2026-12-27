@@ -1069,8 +1069,7 @@ pub fn end_help(toks: &[Token], start: usize, i: usize, is_value: impl Fn(Sym) -
     }
     // `name = input "Name?"`.
     let simple = |t: &Tok| ends_value(t) && !closes(t);
-    let callee =
-        name_of(&toks[i - 1].tok).filter(|&s| !is_value(s) && (defines_fn(toks, s) || crate::builtins::lookup(&s.name()).is_some()));
+    let callee = name_of(&toks[i - 1].tok).filter(|&s| !is_value(s) && (defines_fn(toks, s) || crate::names::is_builtin(&s.name())));
     if let Some(name) = callee.filter(|_| simple(&toks[i].tok) && (i < 2 || toks[i - 2].tok != Tok::Dot)) {
         let whole = toks[i..end].iter().all(|t| simple(&t.tok));
         let args = code(toks, i, end).filter(|_| whole).unwrap_or_else(|| "...".into());
@@ -1535,7 +1534,7 @@ fn address(toks: &[Token], start: usize, i: usize) -> Option<(String, Option<Fix
     let text = source::get(from.file)?.text.get(from.start as usize..)?.to_string();
     let text = text.split(|c: char| c.is_whitespace() || matches!(c, '"' | ')' | ']' | ',')).next()?;
     let whole = Span { end: from.start + text.len() as u32, ..from };
-    Some((crate::check::quotes_help(text), Some(Fix::replace(whole, format!("\"{text}\""), true))))
+    Some((crate::suggest::quotes_help(text), Some(Fix::replace(whole, format!("\"{text}\""), true))))
 }
 
 /// `print(Hello world!)`, with the `!` at `i`: the text without its quotes.
@@ -1551,7 +1550,7 @@ fn exclamation(toks: &[Token], start: usize, i: usize) -> Option<String> {
     let end = line_end(toks, i);
     let close = if toks[open].tok == Tok::Eq { end } else { find(toks, open + 1, end, closes)? };
     let text = code(toks, open + 1, close).filter(|text| !text.contains(['"', '{', '}', '\\']))?;
-    Some(crate::check::quotes_help(&text))
+    Some(crate::suggest::quotes_help(&text))
 }
 
 /// The `:` at `i` was not meant to start a block when it is in the middle of a

@@ -7,13 +7,12 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::ast::*;
-use crate::bigint::{self, BigInt};
+use crate::bigint::BigInt;
 use crate::diagnostic::{Diagnostic, Fallible, Fix};
 use crate::lexer::{self, describe, Lexed, StrPart, Tok, Token};
-use crate::mistakes;
 use crate::source::Span;
 use crate::symbol::Sym;
-use crate::value::Value;
+use crate::{mistakes, names, removed};
 
 pub fn parse(lexed: Lexed) -> Fallible<Vec<Item>> {
     parse_with_layout(lexed).map(|(items, _)| items)
@@ -285,7 +284,7 @@ pub(crate) fn predicate_at(toks: &[Token], i: usize, preds: &[Sym]) -> Option<Sy
     let call = toks.get(i + 2).is_some_and(|t| t.tok == Tok::LParen && t.span.start == q.span.end);
     // A name removed in Rythme 2.0 (`even?`) stays one name, as before, so that
     // its error names the function to use and `rythme fix` can write it.
-    let known = |n: &str| crate::builtins::lookup(n).is_some() || crate::builtins::removed(n).is_some();
+    let known = |n: &str| names::is_builtin(n) || removed::removed(n).is_some();
     (call || preds.contains(&name) || known(&name.name())).then_some(name)
 }
 
@@ -4168,10 +4167,10 @@ fn negated(kind: ExprKind) -> ExprKind {
         ExprKind::Big(n) => (*n).clone(),
         other => return other,
     };
-    match bigint::value(n.neg()) {
-        Value::Int(m) => ExprKind::Int(m),
-        Value::Big(m) => ExprKind::Big(m),
-        _ => unreachable!(),
+    let n = n.neg();
+    match n.to_i64() {
+        Some(m) => ExprKind::Int(m),
+        None => ExprKind::Big(Rc::new(n)),
     }
 }
 

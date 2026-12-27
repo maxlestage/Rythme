@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::ast::*;
-use crate::bigint::{self, BigInt};
+use crate::bigint::BigInt;
 use crate::builtins::{Builtin, Outside as Kind, BUILTINS};
 use crate::compile::{self, Pat, Scope};
 use crate::diagnostic::{Diagnostic, Fallible};
@@ -20,6 +20,7 @@ use crate::source::Span;
 use crate::suggest;
 use crate::symbol::{Sym, SymMap};
 use crate::value::*;
+use crate::whole;
 
 #[derive(Clone)]
 pub struct TestCase {
@@ -1208,8 +1209,8 @@ pub fn match_pattern(p: &Pattern, v: &Value, names: &SymMap<Sym>, out: &mut Vec<
 #[inline(never)]
 pub(crate) fn unary(op: UnOp, v: &Value, span: Span, operand: Span) -> Fallible<Value> {
     match (op, v) {
-        (UnOp::Neg, Value::Int(n)) => Ok(n.checked_neg().map_or_else(|| bigint::value(BigInt::from_i64(*n).neg()), Value::Int)),
-        (UnOp::Neg, Value::Big(n)) => Ok(bigint::value(n.neg())),
+        (UnOp::Neg, Value::Int(n)) => Ok(n.checked_neg().map_or_else(|| whole::value(BigInt::from_i64(*n).neg()), Value::Int)),
+        (UnOp::Neg, Value::Big(n)) => Ok(whole::value(n.neg())),
         (UnOp::Neg, Value::Float(f)) => Ok(Value::Float(-f)),
         (UnOp::Not, Value::Bool(b)) => Ok(Value::Bool(!b)),
         (UnOp::Neg, other) => {
@@ -1689,10 +1690,10 @@ pub fn binop(op: BinOp, l: &Value, r: &Value, span: Span) -> Fallible<Value> {
             match res {
                 Some(n) => Ok(Int(n)),
                 // Too large for 64 bits: computed with large numbers.
-                None => bigint::binop(op, l, r, span),
+                None => whole::binop(op, l, r, span),
             }
         }
-        (Int(_) | Big(_), Int(_) | Big(_)) => bigint::binop(op, l, r, span),
+        (Int(_) | Big(_), Int(_) | Big(_)) => whole::binop(op, l, r, span),
         (Int(_) | Big(_) | Float(_), Int(_) | Big(_) | Float(_)) => {
             let (a, b) = (num(l).unwrap(), num(r).unwrap());
             Ok(Float(match op {
@@ -1777,7 +1778,7 @@ pub(crate) fn range(a: &Value, b: &Value, span: Span) -> Fallible<Value> {
             return Ok(Value::list((*a..=*b).map(Value::Int).collect()));
         }
     }
-    match (bigint::big(a), bigint::big(b)) {
+    match (whole::big(a), whole::big(b)) {
         (Some(a), Some(b)) => {
             if b < a {
                 return Ok(Value::list(Vec::new()));
@@ -1791,7 +1792,7 @@ pub(crate) fn range(a: &Value, b: &Value, span: Span) -> Fallible<Value> {
                     let mut x = a.into_owned();
                     for _ in 0..n {
                         let next = x.add(&one);
-                        n_items.push(bigint::value(x));
+                        n_items.push(whole::value(x));
                         x = next;
                     }
                     Ok(Value::list(n_items))

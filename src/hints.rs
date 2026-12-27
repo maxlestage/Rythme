@@ -244,7 +244,7 @@ fn comment(d: &mut Diagnostic, c: &Code) -> bool {
         "E003" if between.is_empty() => {
             // `total // cuont`: the name of the program that was meant is better.
             let close = d.fixes.first().and_then(|f| f.edits.first()).map(|(_, new)| new.clone());
-            let own = |new: &str| crate::builtins::lookup(new).is_none() || c.text.split(|ch| !is_name_char(ch)).any(|w| w == new);
+            let own = |new: &str| !crate::names::is_builtin(new) || c.text.split(|ch| !is_name_char(ch)).any(|w| w == new);
             if close.is_some_and(|new| own(&new)) || unclosed(&line[..at]) {
                 return false;
             }
@@ -427,7 +427,7 @@ fn format_spec(d: &mut Diagnostic, c: &Code) -> bool {
     if before.len() < open + 1 + value.len()
         || value.starts_with('"')
         || value.contains('{')
-        || !crate::builtins::is_format_spec(spec)
+        || !crate::format_spec::is_format_spec(spec)
         || spec.is_empty()
         || spec.starts_with(' ')
     {
@@ -758,7 +758,7 @@ fn change_in_fn(d: &mut Diagnostic, c: &Code, toks: &[Token], i: usize) -> bool 
         let named = |l: &&str| !l.is_empty() && l.chars().all(|c| c.is_alphanumeric() || c == '_');
         let first = list.filter(|l| !named(l)).map(|l| format!("xs = {l}\n  ")).unwrap_or_default();
         let xs = list.filter(named).unwrap_or("xs");
-        let code = first + &crate::check::by_index(xs, &target, &format!("{part} {sign} {value}"));
+        let code = first + &crate::suggest::by_index(xs, &target, &format!("{part} {sign} {value}"));
         return only(
             d,
             t!(

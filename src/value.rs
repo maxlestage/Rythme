@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 use crate::ast::FnDef;
 use crate::bigint::BigInt;
+pub use crate::bigint::{cmp_int_float, fmt_float};
 pub use crate::buffer::Text;
 use crate::buffer::{self, Buf};
 use crate::builtins::Builtin;
@@ -1166,24 +1167,6 @@ impl Value {
     }
 }
 
-/// The exact order between a whole number and a decimal one, `None` for `nan`.
-/// (Converting the whole number to a decimal could round it: 2^53 + 1 would
-/// equal 2^53.)
-pub fn cmp_int_float(i: i64, f: f64) -> Option<Ordering> {
-    const TWO_63: f64 = 9_223_372_036_854_775_808.0;
-    if f.is_nan() {
-        None
-    } else if f >= TWO_63 {
-        Some(Ordering::Less)
-    } else if f < -TWO_63 {
-        Some(Ordering::Greater)
-    } else {
-        // Both the whole part and the rest are exact.
-        let whole = f.trunc();
-        Some(i.cmp(&(whole as i64)).then_with(|| 0.0.partial_cmp(&(f - whole)).unwrap_or(Ordering::Equal)))
-    }
-}
-
 /// The order of two whole numbers, one of them at least large: a large
 /// number is beyond all the small ones.
 fn cmp_whole(a: &Value, b: &Value) -> Ordering {
@@ -1386,25 +1369,6 @@ pub fn int_digits(n: i64, buf: &mut [u8; 20]) -> &str {
         buf[i] = b'-';
     }
     std::str::from_utf8(&buf[i..]).unwrap_or_default()
-}
-
-/// Decimal numbers always show a decimal point: `3.0`, `0.5`, `1e300`.
-pub fn fmt_float(f: f64) -> String {
-    if f.is_nan() {
-        "nan".into()
-    } else if f.is_infinite() {
-        if f > 0.0 {
-            "inf".into()
-        } else {
-            "-inf".into()
-        }
-    } else if f != 0.0 && (f.abs() >= 1e16 || f.abs() < 1e-5) {
-        format!("{f:e}")
-    } else if f == f.trunc() {
-        format!("{f:.1}")
-    } else {
-        format!("{f}")
-    }
 }
 
 #[cfg(test)]

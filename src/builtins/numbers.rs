@@ -77,7 +77,7 @@ pub(super) fn binomial(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Valu
         let (q, _) = c.mul(&BigInt::from_i64(n - k + i)).div_mod_floor(&BigInt::from_i64(i));
         c = q;
     }
-    bigint::checked(c, span)
+    whole::checked(c, span)
 }
 
 pub(super) fn is_nan(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {

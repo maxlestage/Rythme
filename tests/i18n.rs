@@ -35,8 +35,8 @@ struct Text {
 fn every_catalog_matches_the_texts_of_the_program() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut texts: Vec<Text> = Vec::new();
-    for dir in ["src", "crates/rythme-base/src", "playground/src"] {
-        for file in rust_files(&root.join(dir)) {
+    for dir in common::sources().into_iter().chain([root.join("playground/src")]) {
+        for file in rust_files(&dir) {
             let source = std::fs::read_to_string(&file).unwrap();
             let name = file.strip_prefix(root).unwrap().display().to_string().replace('\\', "/");
             texts.extend(calls(&source, &name));

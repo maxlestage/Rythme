@@ -857,7 +857,7 @@ pub fn expand_folders(args: &[String]) -> Vec<String> {
         let path = Path::new(a);
         if path.is_dir() {
             let mut found: Vec<PathBuf> = Vec::new();
-            crate::format::ry_files(path, &mut found);
+            crate::fmt::ry_files(path, &mut found);
             if found.is_empty() {
                 crate::io::err_line(&t!("no .ry file in `{a}`", "aucun fichier .ry dans `{a}`"));
             }

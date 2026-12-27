@@ -282,8 +282,8 @@ fn key(rng: &mut Rng, depth: usize) -> Value {
             let big = rythme::bigint::BigInt::from_i64(i64::MAX).add(&rythme::bigint::BigInt::from_i64(small(rng)));
             match rng.below(3) {
                 0 => Value::Float(9223372036854775808.0),
-                1 => rythme::bigint::value(big.neg()),
-                _ => rythme::bigint::value(big),
+                1 => rythme::whole::value(big.neg()),
+                _ => rythme::whole::value(big),
             }
         }
         2 => Value::Float(small(rng) as f64),

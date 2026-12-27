@@ -244,10 +244,10 @@ fn cli(mut args: Vec<String>) -> i32 {
             }),
         },
         "fmt" | "format" | "formater" if !has_target(&rest, &[]) => {
-            in_project(Cmd::Fmt, |files| rythme::format::command(&[rest.clone(), files.to_vec()].concat()))
-                .unwrap_or_else(|| rythme::format::command(&rest))
+            in_project(Cmd::Fmt, |files| rythme::fmt::command(&[rest.clone(), files.to_vec()].concat()))
+                .unwrap_or_else(|| rythme::fmt::command(&rest))
         }
-        "fmt" | "format" | "formater" => rythme::format::command(&rest),
+        "fmt" | "format" | "formater" => rythme::fmt::command(&rest),
         "doc" | "documenter" if !has_target(&rest, &["-o", "--out", "--sortie"]) => {
             in_project(Cmd::Doc, |files| rythme::doc::command(&[rest.clone(), files.to_vec()].concat()))
                 .unwrap_or_else(|| rythme::doc::command(&rest))

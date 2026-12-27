@@ -16,7 +16,7 @@ use crate::diagnostic::Diagnostic;
 use crate::interp::{arity_error, Interp};
 use crate::kinds::{self, Held};
 use crate::source::Span;
-use crate::suggest;
+use crate::suggest::{self, quotes_help};
 use crate::symbol::{Sym, SymMap};
 use crate::types::{self, Outcome, Ty, BOOL, DATA, DICT, FUNC, INT, LIST, NUMBER, OPTION, RECORD, RESULT, SET, SYMBOL, TEXT, UNIT};
 use crate::value::{Record, Value};
@@ -26,7 +26,6 @@ mod assign;
 mod indent;
 mod kept;
 mod lost;
-pub(crate) use lost::by_index;
 mod needs;
 mod reach;
 
@@ -5317,11 +5316,6 @@ fn other_case(best: &str) -> String {
         "did you mean `{best}`? (capital and small letters are different)",
         "vouliez-vous dire `{best}` ? (majuscules et minuscules sont différentes)"
     )
-}
-
-/// The help for a text that may miss its quotes: `print(hello)`.
-pub(crate) fn quotes_help(name: &str) -> String {
-    t!("if it is a text, write it between quotes: `\"{name}\"`", "si c'est un texte, écrivez-le entre guillemets : `\"{name}\"`")
 }
 
 /// The help for `map(xs x * 2)`.

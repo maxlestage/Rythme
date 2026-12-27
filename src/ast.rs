@@ -610,7 +610,7 @@ pub enum Num {
 impl Num {
     /// Compares two numbers exactly, an Int with a Float too.
     pub fn compare(self, other: Num) -> Option<std::cmp::Ordering> {
-        use crate::value::cmp_int_float;
+        use crate::bigint::cmp_int_float;
         match (self, other) {
             (Num::Int(a), Num::Int(b)) => Some(a.cmp(&b)),
             (Num::Float(a), Num::Float(b)) => a.partial_cmp(&b),
@@ -625,7 +625,7 @@ impl std::fmt::Display for Num {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Num::Int(n) => write!(f, "{n}"),
-            Num::Float(x) => f.write_str(&crate::value::fmt_float(*x)),
+            Num::Float(x) => f.write_str(&crate::bigint::fmt_float(*x)),
         }
     }
 }

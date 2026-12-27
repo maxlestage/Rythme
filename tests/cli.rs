@@ -404,7 +404,7 @@ fn the_help_of_steps_and_of_the_interactive_mode() {
 #[test]
 fn every_error_code_used_in_the_sources_is_explained() {
     // The sources, folders included.
-    let mut todo = vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
+    let mut todo = common::sources();
     while let Some(path) = todo.pop() {
         if path.is_dir() {
             todo.extend(std::fs::read_dir(&path).unwrap().map(|e| e.unwrap().path()));

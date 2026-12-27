@@ -9,10 +9,12 @@ use std::rc::Rc;
 use crate::bigint::{self, BigInt};
 use crate::diagnostic::{Diagnostic, Fallible};
 use crate::interp::{binop, resolve_index, too_big, Interp, Wrap, MAX_LIST, MAX_TEXT};
+pub use crate::removed::{removed, Removed, REMOVED};
 use crate::source::{self, Span};
 use crate::tasks::{await_all, await_task};
 use crate::types::{self, Kinds, BOOL, DICT, FUNC, INT, LIST, NUMBER, OPTION, RECORD, RESULT, SET, TEXT};
 use crate::value::*;
+use crate::whole;
 
 pub(crate) mod date;
 mod dicts;
@@ -74,7 +76,6 @@ use lists_more::{
 use ml::{correlation, covariance, linspace};
 use numbers::{acosh, asinh, atanh, binomial, cbrt, constrain, cosh, divmod, hypot, is_finite, is_nan, sinh};
 use results::{all_ok, expect, unwrap_or_else};
-pub(crate) use spec::is_format_spec;
 use spec::{digits, format, from_base, to_base};
 use text_more::{
     bytes, camel_case, capitalize_words, center, edit_distance, inspect, is_lower, is_upper, kebab_case, last_index_of, occurrences,
@@ -230,149 +231,6 @@ pub fn outside(b: &'static Builtin) -> Outside {
         None if std::ptr::eq(b, &UPDATED) => Outside::Nothing,
         None => Outside::Host,
     }
-}
-
-/// A name removed in Rythme 2.0, and what to write instead.
-pub struct Removed {
-    pub name: &'static str,
-    /// What to write instead, as the error shows it: `upper`, `drop(xs 1)`.
-    pub shown: &'static str,
-    /// The call that replaces `name(a b)`, with `{0}`, `{1}`... for its
-    /// arguments: `drop({0} 1)`; a single name when it is only another name
-    /// (`upper`); empty when no rewrite is exact.
-    pub call: &'static str,
-    /// What replaces `.name` or `.name(b)` after a value (`{1}` is `b`):
-    /// `.drop(1)`; empty when there is none.
-    pub method: &'static str,
-    /// How many arguments the call takes.
-    pub arity: usize,
-    /// The call becomes an operation (`x > 0`): put it between parentheses
-    /// unless it stands alone.
-    pub operator: bool,
-}
-
-impl Removed {
-    /// Is it only another name for the same function?
-    pub fn is_rename(&self) -> bool {
-        !self.call.is_empty() && self.call.chars().all(|c| c.is_alphanumeric() || c == '_')
-    }
-}
-
-const fn rename(name: &'static str, new: &'static str) -> Removed {
-    Removed { name, shown: new, call: new, method: "", arity: 0, operator: false }
-}
-
-const fn rewrite(
-    name: &'static str,
-    shown: &'static str,
-    call: &'static str,
-    method: &'static str,
-    arity: usize,
-    operator: bool,
-) -> Removed {
-    Removed { name, shown, call, method, arity, operator }
-}
-
-/// The names that Rythme 2.0 removed, and what to write instead: the second
-/// names that built-in functions had until then, the names Ruby (`upcase`,
-/// `select`, `even?`) or REBOL (`probe`, `length?`) gives them, and
-/// the functions that did what another way already does (`rest` is
-/// `drop(xs 1)`, `has` is `contains`): one way for each thing. A program that
-/// still uses one gets an error that says what to write
-/// (`suggest::alias_hint`), and `rythme fix` writes it when the rewrite is
-/// exact. A program may give these names to its own things, as any other
-/// name.
-pub static REMOVED: &[Removed] = &[
-    rename("puts", "print"),
-    rename("to_s", "text"),
-    rename("to_i", "int"),
-    rename("to_f", "float"),
-    rename("even?", "is_even"),
-    rename("odd?", "is_odd"),
-    rename("length", "len"),
-    rename("size", "len"),
-    rename("upcase", "upper"),
-    rename("downcase", "lower"),
-    rename("strip", "trim"),
-    rename("include?", "contains"),
-    rename("start_with?", "starts_with"),
-    rename("end_with?", "ends_with"),
-    rename("select", "filter"),
-    rename("reduce", "fold"),
-    rename("inject", "fold"),
-    rename("uniq", "unique"),
-    rename("each_slice", "chunks"),
-    rename("each_cons", "windows"),
-    rename("any?", "any"),
-    rename("all?", "all"),
-    rename("empty?", "is_empty"),
-    rename("key?", "contains"),
-    rename("lstrip", "trim_start"),
-    rename("rstrip", "trim_end"),
-    rename("casecmp?", "equals_ignore_case"),
-    rename("clamp", "constrain"),
-    rename("swapcase", "swap_case"),
-    rename("ljust", "pad_right"),
-    rename("rjust", "pad_left"),
-    rename("ord", "char_code"),
-    rename("chr", "char"),
-    rename("delete_prefix", "remove_prefix"),
-    rename("delete_suffix", "remove_suffix"),
-    rename("rindex", "last_index_of"),
-    rewrite("positive?", "x > 0", "{0} > 0", "", 1, true),
-    rewrite("negative?", "x < 0", "{0} < 0", "", 1, true),
-    rewrite("zero?", "x == 0", "{0} == 0", "", 1, true),
-    rename("nan?", "is_nan"),
-    rename("finite?", "is_finite"),
-    rename("detect", "find"),
-    rename("collect", "map"),
-    rename("rotate", "rotate_by"),
-    rename("combination", "combinations"),
-    rename("permutation", "permutations"),
-    rename("transform_values", "map_values"),
-    rename("transform_keys", "map_keys"),
-    rename("each_pair", "each"),
-    rename("to_h", "dict"),
-    rename("subset?", "is_subset"),
-    rename("disjoint?", "is_disjoint"),
-    rename("warn", "print_error"),
-    rename("probe", "debug"),
-    rename("form", "text"),
-    rename("mold", "inspect"),
-    rename("rejoin", "join"),
-    rename("length?", "len"),
-    rename("uppercase", "upper"),
-    rename("lowercase", "lower"),
-    rename("foreach", "each"),
-    rename("map_each", "map"),
-    rename("remove_each", "reject"),
-    rename("found?", "is_some"),
-    rename("none?", "is_none"),
-    rename("write", "write_file"),
-    rename("exists?", "file_exists"),
-    rename("info?", "file_info"),
-    rename("delete", "delete_file"),
-    rename("make_dir", "create_folder"),
-    rename("enbase", "base64_encode"),
-    rename("debase", "base64_decode"),
-    rename("dehex", "url_decode"),
-    rename("wait", "sleep"),
-    rename("quit", "exit"),
-    // Functions that did what another way already does, removed in 2.0 too.
-    rewrite("each_with_index", "for [i x] in enumerate(xs) do ... end", "", "", 2, false),
-    rename("has", "contains"),
-    rewrite("rest", "drop(xs 1)", "drop({0} 1)", ".drop(1)", 1, false),
-    rewrite("is_positive", "x > 0", "{0} > 0", "", 1, true),
-    rewrite("is_negative", "x < 0", "{0} < 0", "", 1, true),
-    rewrite("is_zero", "x == 0", "{0} == 0", "", 1, true),
-    rewrite("sort_desc", "reverse(sort(xs))", "reverse(sort({0}))", ".sort.reverse", 1, false),
-    rewrite("count_by", "tally(map(xs f))", "tally(map({0} {1}))", ".map({1}).tally", 2, false),
-    rewrite("std_dev", "stats(xs).std_dev", "stats({0}).std_dev", ".stats.std_dev", 1, false),
-];
-
-/// What to write instead of `name`, a name removed in Rythme 2.0.
-pub fn removed(name: &str) -> Option<&'static Removed> {
-    REMOVED.iter().find(|r| r.name == name)
 }
 
 /// The essential functions: the ones most programs need, in the order of
@@ -2132,7 +1990,7 @@ fn short_number(n: &BigInt) -> String {
 
 /// A whole number of any size.
 fn whole<'a>(a: &'a [Value], i: usize, f: &str, span: Span) -> Fallible<std::borrow::Cow<'a, BigInt>> {
-    bigint::big(&a[i]).ok_or_else(|| wrong(f, i, Expected::Int, &a[i], span))
+    whole::big(&a[i]).ok_or_else(|| wrong(f, i, Expected::Int, &a[i], span))
 }
 
 fn number(a: &[Value], i: usize, f: &str, span: Span) -> Fallible<f64> {
@@ -2312,7 +2170,7 @@ fn f64_to_int(x: f64, span: Span) -> Fallible<Value> {
         ))
         .boxed());
     }
-    Ok(bigint::from_whole_f64(x))
+    Ok(whole::from_whole_f64(x))
 }
 
 // ----- Basics ------------------------------------------------------------
@@ -2653,8 +2511,8 @@ fn random_seed(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
 
 fn abs(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     match &a[0] {
-        Value::Int(n) => Ok(n.checked_abs().map_or_else(|| bigint::value(BigInt::from_i64(*n).abs()), Value::Int)),
-        Value::Big(n) => Ok(bigint::value(n.abs())),
+        Value::Int(n) => Ok(n.checked_abs().map_or_else(|| whole::value(BigInt::from_i64(*n).abs()), Value::Int)),
+        Value::Big(n) => Ok(whole::value(n.abs())),
         Value::Float(x) => Ok(Value::Float(x.abs())),
         v => Err(wrong("abs", 0, Expected::Number, v, span)),
     }
@@ -2906,7 +2764,7 @@ fn gcd(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
         }
     }
     let (x, y) = (whole(a, 0, "gcd", span)?, whole(a, 1, "gcd", span)?);
-    Ok(bigint::value(x.gcd(&y)))
+    Ok(whole::value(x.gcd(&y)))
 }
 
 fn lcm(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
@@ -2924,7 +2782,7 @@ fn lcm(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
         return Ok(Value::Int(0));
     }
     let (m, _) = x.abs().div_mod_floor(&x.gcd(&y));
-    binop(crate::ast::BinOp::Mul, &bigint::value(m), &bigint::value(y.abs()), span)
+    binop(crate::ast::BinOp::Mul, &whole::value(m), &whole::value(y.abs()), span)
 }
 
 // ----- Text --------------------------------------------------------------
@@ -3236,7 +3094,7 @@ fn read_whole(t: &str) -> Option<Result<Value, ()>> {
     if let Ok(n) = t.replace('_', "").parse::<i64>() {
         return Some(Ok(Value::Int(n)));
     }
-    BigInt::parse(&t.replace('_', ""), 10).map(|r| r.map(bigint::value))
+    BigInt::parse(&t.replace('_', ""), 10).map(|r| r.map(whole::value))
 }
 
 fn parse_float(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
@@ -3439,7 +3297,7 @@ impl Json<'_> {
                 return Ok(Value::Int(n));
             }
             if let Some(Ok(n)) = BigInt::parse(s, 10) {
-                return Ok(bigint::value(n));
+                return Ok(whole::value(n));
             }
         }
         // Also whole numbers with too many digits.
@@ -4113,7 +3971,7 @@ fn unique(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
             Value::Big(n) => Key::Big(n.clone()),
             Value::Float(f) if f.is_nan() => return None,
             // Whole decimal numbers have the key of the whole number they are worth.
-            Value::Float(f) if f.fract() == 0.0 => match bigint::from_whole_f64(*f) {
+            Value::Float(f) if f.fract() == 0.0 => match whole::from_whole_f64(*f) {
                 Value::Int(n) => Key::Int(n),
                 Value::Big(n) => Key::Big(n),
                 _ => unreachable!(),

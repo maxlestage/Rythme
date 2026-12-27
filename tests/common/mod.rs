@@ -16,6 +16,17 @@ fn finish(out: Output) -> Run {
     }
 }
 
+/// Every folder with the Rust code of the program: `src/`, and the `src/` of each
+/// crate of `crates/`, found by itself when there is a new one.
+pub fn sources() -> Vec<std::path::PathBuf> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut crates: Vec<_> = std::fs::read_dir(root.join("crates")).unwrap().map(|e| e.unwrap().path().join("src")).collect();
+    crates.sort();
+    let out: Vec<_> = std::iter::once(root.join("src")).chain(crates).filter(|p| p.is_dir()).collect();
+    assert!(out.len() > 1, "no crate in crates/");
+    out
+}
+
 pub fn rythme_lang(lang: &str, args: &[&str]) -> Run {
     // Windows refuses command lines longer than 32767 characters: very long
     // code goes through a file instead of `-e`.

@@ -96,42 +96,45 @@ python3 tools/carte.py --qui builtins                             # un module en
 ## La carte
 
 <!-- carte : début (python3 tools/carte.py) -->
-54 modules, 111 fichiers, 88571 lignes (dont 1974 de tests dans `src/`), 440 liens entre modules. Hors de WebAssembly : 10679 lignes. `main.rs`, `lib.rs` et les catalogues de `i18n/` ne sont pas comptés.
+58 modules, 115 fichiers, 88940 lignes (dont 1974 de tests dans `src/`), 450 liens entre modules. Hors de WebAssembly : 10679 lignes. `main.rs`, `lib.rs` et les catalogues de `i18n/` ne sont pas comptés.
 
 **Les modules.** « Utilise » et « utilisé par » : nombre de modules (hors tests). « Cycle » : le numéro du groupe ci-dessous. « `pub(crate)` » : ce qui n'est plus visible si le module part seul dans une crate.
 
 | Module | Lignes | dont tests | Utilise | Utilisé par | Cycle | `pub(crate)` | WebAssembly | Crate visée |
 |---|---:|---:|---:|---:|:-:|---:|---|---|
-| `lang` | 393 |  | 0 | 40 |  |  | 18 lignes en moins | rythme-base |
-| `diagnostic` | 383 |  | 3 | 28 |  |  | entier | rythme-base |
+| `lang` | 393 |  | 0 | 42 |  |  | 18 lignes en moins | rythme-base |
+| `diagnostic` | 383 |  | 3 | 31 |  |  | entier | rythme-base |
 | `io` | 282 |  | 1 | 21 |  |  | 4 lignes en moins | rythme-base |
-| `source` | 144 |  | 0 | 32 |  |  | entier | rythme-base |
+| `source` | 144 |  | 0 | 34 |  |  | entier | rythme-base |
 | `symbol` | 137 |  | 0 | 22 |  |  | entier | rythme-base |
-| `parser` | 4510 |  | 13 | 12 | 1 | 12 | entier | rythme-syntax |
-| `format` | 2570 | 197 | 10 | 5 | 1 | 2 | entier | rythme-syntax |
-| `mistakes` | 1579 |  | 9 | 6 | 1 |  | entier | rythme-syntax |
-| `hints` | 1266 |  | 11 | 7 | 1 |  | entier | rythme-syntax |
-| `lexer` | 1107 |  | 10 | 17 | 1 |  | entier | rythme-syntax |
-| `fix` | 970 | 17 | 10 | 5 | 1 |  | entier | rythme-syntax |
-| `bigint` | 812 | 72 | 6 | 8 | 1 |  | entier | rythme-syntax |
-| `ast` | 678 |  | 4 | 22 | 1 |  | entier | rythme-syntax |
-| `suggest` | 649 |  | 4 | 21 | 1 |  | entier | rythme-syntax |
-| `modules` | 208 |  | 3 | 4 | 1 |  | entier | rythme-syntax |
-| `removed` | 78 |  | 4 | 3 | 1 |  | entier | rythme-syntax |
-| `builtins` | 16581 | 546 | 21 | 25 | 1 | 45 | entier | rythme-vm |
-| `check` | 9721 |  | 18 | 8 | 1 | 5 | entier | rythme-vm |
+| `parser` | 4509 |  | 12 | 12 | 2 | 12 | entier | rythme-syntax |
+| `format` | 2370 | 197 | 7 | 4 |  |  | entier | rythme-syntax |
+| `mistakes` | 1578 |  | 8 | 6 | 2 |  | entier | rythme-syntax |
+| `hints` | 1266 |  | 11 | 7 | 2 |  | entier | rythme-syntax |
+| `lexer` | 1107 |  | 9 | 17 | 2 |  | entier | rythme-syntax |
+| `fix` | 972 | 17 | 11 | 5 | 2 |  | entier | rythme-syntax |
+| `bigint` | 760 | 72 | 3 | 9 |  | 1 | entier | rythme-syntax |
+| `ast` | 678 |  | 3 | 22 |  |  | entier | rythme-syntax |
+| `suggest` | 661 |  | 4 | 21 | 2 | 2 | entier | rythme-syntax |
+| `names` | 341 |  | 0 | 4 |  |  | entier | rythme-syntax |
+| `removed` | 225 |  | 4 | 6 |  |  | entier | rythme-syntax |
+| `modules` | 208 |  | 3 | 4 |  |  | entier | rythme-syntax |
+| `format_spec` | 110 |  | 3 | 2 |  | 15 | entier | rythme-syntax |
+| `builtins` | 16335 | 546 | 24 | 20 | 1 | 43 | entier | rythme-vm |
+| `check` | 9709 |  | 18 | 5 | 1 | 2 | entier | rythme-vm |
 | `help` | 6417 |  | 10 | 9 | 1 |  | 8 lignes en moins | rythme-vm |
 | `vm` | 4471 | 281 | 12 | 4 | 1 | 17 | entier | rythme-vm |
-| `interp` | 2023 |  | 21 | 17 | 1 | 64 | entier | rythme-vm |
+| `interp` | 2024 |  | 22 | 17 | 1 | 64 | entier | rythme-vm |
 | `types` | 1946 |  | 3 | 5 | 1 |  | entier | rythme-vm |
 | `window` | 1896 | 265 | 2 | 2 | 1 |  | 164 lignes en moins | rythme-vm |
-| `value` | 1518 | 109 | 8 | 20 | 1 | 5 | entier | rythme-vm |
+| `value` | 1482 | 109 | 8 | 18 | 1 | 5 | entier | rythme-vm |
 | `compile` | 1062 |  | 6 | 6 | 1 |  | entier | rythme-vm |
 | `tasks` | 632 |  | 10 | 3 | 1 | 2 | 225 lignes en moins | rythme-vm |
 | `kinds` | 553 |  | 7 | 4 | 1 |  | entier | rythme-vm |
 | `dict` | 544 |  | 1 | 4 | 1 | 2 | entier | rythme-vm |
 | `buffer` | 468 | 35 | 0 | 1 |  |  | entier | rythme-vm |
 | `sha256` | 140 | 26 | 0 | 6 |  |  | entier | rythme-vm |
+| `whole` | 98 |  | 6 | 2 | 1 |  | entier | rythme-vm |
 | `lsp` | 5818 | 173 | 19 | 5 | 1 |  | **absent** | rythme |
 | `steps` | 3066 |  | 18 | 1 |  |  | 2 lignes en moins | rythme |
 | `debug` | 1998 |  | 16 | 3 | 1 | 7 | 4 lignes en moins | rythme |
@@ -148,41 +151,30 @@ python3 tools/carte.py --qui builtins                             # un module en
 | `testing` | 621 |  | 12 | 2 | 1 |  | entier | rythme |
 | `mcp` | 563 |  | 9 | 0 |  |  | **absent** | rythme |
 | `llms` | 542 |  | 4 | 1 |  |  | entier | rythme |
-| `repl` | 468 | 38 | 15 | 1 | 2 | 1 | **absent** | rythme |
+| `repl` | 468 | 38 | 15 | 1 | 3 | 1 | **absent** | rythme |
 | `semver` | 401 | 60 | 0 | 5 |  |  | entier | rythme |
-| `learn` | 390 |  | 11 | 1 | 2 |  | **absent** | rythme |
+| `learn` | 390 |  | 11 | 1 | 3 |  | **absent** | rythme |
 | `exercise` | 370 |  | 6 | 1 | 1 |  | entier | rythme |
 | `processes` | 232 |  | 1 | 2 | 1 | 6 | entier | rythme |
+| `fmt` | 206 |  | 6 | 2 | 1 | 2 | entier | rythme |
 | `javascript` | 206 | 13 | 0 | 0 |  |  | entier | rythme |
 | `tools` | 177 |  | 5 | 2 | 1 | 2 | entier | rythme |
 | `watch` | 141 |  | 4 | 1 | 1 | 4 | entier | rythme |
 
 **Les cycles.** Des modules d'un même groupe ne peuvent pas aller dans des crates différentes.
 
-1. 38 modules : `ast`, `bigint`, `builtins`, `check`, `cli`, `compile`, `debug`, `dict`, `driver`, `exercise`, `fix`, `format`, `help`, `hints`, `index`, `interp`, `kinds`, `lexer`, `lsp`, `machine`, `manifest`, `mistakes`, `modules`, `parser`, `processes`, `project`, `registry`, `removed`, `standalone`, `suggest`, `tasks`, `testing`, `tools`, `types`, `value`, `vm`, `watch`, `window`
-2. 2 modules : `learn`, `repl`
+1. 29 modules : `builtins`, `check`, `cli`, `compile`, `debug`, `dict`, `driver`, `exercise`, `fmt`, `help`, `index`, `interp`, `kinds`, `lsp`, `machine`, `manifest`, `processes`, `project`, `registry`, `standalone`, `tasks`, `testing`, `tools`, `types`, `value`, `vm`, `watch`, `whole`, `window`
+2. 6 modules : `fix`, `hints`, `lexer`, `mistakes`, `parser`, `suggest`
+3. 2 modules : `learn`, `repl`
 
-Cycles directs (A utilise B, et B utilise A) : 42.
+Cycles directs (A utilise B, et B utilise A) : 36.
 
-`ast` ↔ `bigint`, `ast` ↔ `value`, `bigint` ↔ `interp`, `bigint` ↔ `value`, `builtins` ↔ `debug`, `builtins` ↔ `help`, `builtins` ↔ `interp`, `builtins` ↔ `processes`, `builtins` ↔ `standalone`, `builtins` ↔ `suggest`, `builtins` ↔ `tasks`, `builtins` ↔ `types`, `builtins` ↔ `value`, `check` ↔ `hints`, `check` ↔ `interp`, `check` ↔ `mistakes`, `cli` ↔ `help`, `compile` ↔ `value`, `compile` ↔ `vm`, `debug` ↔ `interp`, `dict` ↔ `value`, `driver` ↔ `manifest`, `driver` ↔ `project`, `driver` ↔ `standalone`, `driver` ↔ `tasks`, `driver` ↔ `testing`, `fix` ↔ `hints`, `fix` ↔ `lexer`, `fix` ↔ `parser`, `hints` ↔ `lexer`, `hints` ↔ `suggest`, `index` ↔ `manifest`, `index` ↔ `project`, `interp` ↔ `tasks`, `interp` ↔ `vm`, `learn` ↔ `repl`, `manifest` ↔ `project`, `manifest` ↔ `registry`, `mistakes` ↔ `parser`, `mistakes` ↔ `suggest`, `project` ↔ `registry`, `project` ↔ `tools`.
+`builtins` ↔ `debug`, `builtins` ↔ `help`, `builtins` ↔ `interp`, `builtins` ↔ `processes`, `builtins` ↔ `standalone`, `builtins` ↔ `tasks`, `builtins` ↔ `types`, `builtins` ↔ `value`, `check` ↔ `interp`, `cli` ↔ `help`, `compile` ↔ `value`, `compile` ↔ `vm`, `debug` ↔ `interp`, `dict` ↔ `value`, `driver` ↔ `manifest`, `driver` ↔ `project`, `driver` ↔ `standalone`, `driver` ↔ `tasks`, `driver` ↔ `testing`, `fix` ↔ `hints`, `fix` ↔ `lexer`, `fix` ↔ `parser`, `hints` ↔ `lexer`, `hints` ↔ `suggest`, `index` ↔ `manifest`, `index` ↔ `project`, `interp` ↔ `tasks`, `interp` ↔ `vm`, `interp` ↔ `whole`, `learn` ↔ `repl`, `manifest` ↔ `project`, `manifest` ↔ `registry`, `mistakes` ↔ `parser`, `mistakes` ↔ `suggest`, `project` ↔ `registry`, `project` ↔ `tools`.
 
 **À couper.** Les liens qui vont d'une crate visée vers une crate plus haute : tant qu'il en reste, les crates du plan ne compilent pas séparément.
 
 | De | Vers | Ce qui est utilisé |
 |---|---|---|
-| `ast` (rythme-syntax) | `value` (rythme-vm) | `cmp_int_float`, `fmt_float` |
-| `bigint` (rythme-syntax) | `interp` (rythme-vm) | `div_zero`, `zero_to_negative_power` |
-| `bigint` (rythme-syntax) | `value` (rythme-vm) | `Value` |
-| `fix` (rythme-syntax) | `builtins` (rythme-vm) | `lookup`, `removed` |
-| `format` (rythme-syntax) | `driver` (rythme) | `read_source` |
-| `hints` (rythme-syntax) | `builtins` (rythme-vm) | `is_format_spec`, `lookup` |
-| `hints` (rythme-syntax) | `check` (rythme-vm) | `by_index` |
-| `lexer` (rythme-syntax) | `check` (rythme-vm) | `quotes_help` |
-| `mistakes` (rythme-syntax) | `builtins` (rythme-vm) | `lookup` |
-| `mistakes` (rythme-syntax) | `check` (rythme-vm) | `quotes_help` |
-| `parser` (rythme-syntax) | `builtins` (rythme-vm) | `lookup`, `removed` |
-| `parser` (rythme-syntax) | `value` (rythme-vm) | `Value` |
-| `suggest` (rythme-syntax) | `builtins` (rythme-vm) | `removed` |
 | `builtins` (rythme-vm) | `debug` (rythme) | `has_effect` |
 | `builtins` (rythme-vm) | `processes` (rythme) | `(module)`, `pass_on` |
 | `builtins` (rythme-vm) | `project` (rythme) | `remove_all` |
