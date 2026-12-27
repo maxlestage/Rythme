@@ -76,7 +76,7 @@ fichiers, ni réseau, ni fils ; 600 appels imbriqués au lieu de plus de 600 000
 
 WASI donne à un module WebAssembly des fichiers et une horloge, hors du navigateur. Le code confond
 aujourd'hui « WebAssembly » et « navigateur » : 53 endroits, dans 17 fichiers de `src/`, se décident
-sur `target_arch = "wasm32"`. La ligne de commande y est retirée, et l'heure est demandée à la page (`src/io.rs`,
+sur `target_arch = "wasm32"`. La ligne de commande y est retirée, et l'heure est demandée à la page (`crates/rythme-base/src/io.rs`,
 `rythme_now`). **Le premier pas est de séparer les deux questions** (« suis-je dans un navigateur ? »,
 « ai-je des fichiers ? »), au même endroit que les permissions de [SECURITY.md](SECURITY.md).
 

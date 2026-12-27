@@ -1,7 +1,7 @@
 //! The macro behind `t!("English {x}", "Français {x}", ...)` in Rythme.
 //!
 //! English and French are written at each call. Every other language has a
-//! catalog, `src/i18n/<code>.rs`, a list of (English text, translation) pairs.
+//! catalog, `i18n/<code>.rs`, a list of (English text, translation) pairs.
 //! This macro looks the English text up in every catalog while compiling and
 //! adds one `format!` per translation found, so a translation is checked by the
 //! compiler like the two texts of the call (same `{names}`). A text missing
@@ -56,15 +56,27 @@ pub fn __language(input: TokenStream) -> TokenStream {
         Err(e) => return error(e, span),
     };
     let Some(c) = catalogs.iter().find(|c| c.code == code) else {
-        return error(&format!("__language!: no catalog `src/i18n/{code}.rs`"), span);
+        return error(&format!("__language!: no catalog `macros/i18n/{code}.rs`"), span);
     };
-    let file = format!("i18n/{code}.rs");
+    let file = folder().join(format!("{code}.rs")).display().to_string();
     let source = format!(
         "Language {{ code: {code:?}, name: {name:?}, texts: {{ const _: &str = include_str!({file:?}); &[] }} }}",
         code = c.code,
         name = c.name
     );
     TokenStream::from_str(&source).unwrap_or_else(|e| error(&format!("__language!: {e}"), span))
+}
+
+/// `__catalog!("es")`: a catalog with its texts, compiled in.
+#[proc_macro]
+pub fn __catalog(input: TokenStream) -> TokenStream {
+    let first = input.into_iter().next();
+    let span = first.as_ref().map_or(Span::call_site(), |t| t.span());
+    let Ok(Some(code)) = literal(first, span).map(|l| unescape(&l.to_string())) else {
+        return error("__catalog!: expected the code of a catalog, like \"es\"", span);
+    };
+    let file = folder().join(format!("{code}.rs")).display().to_string();
+    TokenStream::from_str(&format!("include!({file:?})")).unwrap_or_else(|e| error(&format!("__catalog!: {e}"), span))
 }
 
 /// An argument of `t!` after the two texts: `name = value`, or a value.
@@ -342,16 +354,9 @@ fn error(message: &str, span: Span) -> TokenStream {
     tokens.into_iter().collect()
 }
 
-/// The folder of the catalogs: `src/i18n/` of the crate being compiled
-/// (Rythme), or of the repository when another crate (the playground) uses `t!`.
+/// The folder of the catalogs, next to this crate: every crate that uses `t!` finds them.
 fn folder() -> PathBuf {
-    if let Some(dir) = std::env::var_os("CARGO_MANIFEST_DIR") {
-        let here = Path::new(&dir).join("src").join("i18n");
-        if here.is_dir() {
-            return here;
-        }
-    }
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("src").join("i18n")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n")
 }
 
 /// Every catalog, read once per compilation.

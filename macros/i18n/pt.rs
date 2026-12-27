@@ -817,7 +817,7 @@ depois escreva `ultimo_{name} = {name}` dentro do laço"#,
         ("a name for a value starts with a small letter: `{low} = {value}` (capitals are for types and their cases)", "o nome de um valor começa com letra minúscula: `{low} = {value}` (as maiúsculas são para os tipos e os seus casos)"),
         ("did you mean `{best}`? (capital and small letters are different)", "você quis dizer `{best}`? (letras maiúsculas e minúsculas são diferentes)"),
         ("if it is a text, write it between quotes: `\"{name}\"`", "se for um texto, escreva-o entre aspas: `\"{name}\"`"),
-        // src/diagnostic.rs
+        // crates/rythme-base/src/diagnostic.rs
         ("error", "erro"),
         ("warning", "aviso"),
         ("help", "ajuda"),

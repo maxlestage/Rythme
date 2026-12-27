@@ -1,7 +1,7 @@
 # De 4.x à 5.0 : le découpage, étape par étape
 
-Rien n'est déplacé aujourd'hui : ceci est un plan. Deux crates nouvelles existent déjà, `rythme-ir` et
-`rythme-native`, parce qu'elles ne sont faites que de code neuf (étapes 4 et 7). La règle de chaque étape :
+**L'étape 1 est faite** : `rythme-base` existe, et `rythme` l'utilise. Deux autres crates existent déjà,
+`rythme-ir` et `rythme-native`, parce qu'elles ne sont faites que de code neuf (étapes 4 et 7). La règle de chaque étape :
 
 1. **toute la suite de tests passe**, avant et après ;
 2. le programme `rythme` se comporte comme la 4.0.2 publiée (`tests/compat.rs`) ;
@@ -12,12 +12,12 @@ refuse les cycles entre crates : tout le travail est de couper les cycles, pas d
 
 ## Les crates
 
-Sept suffisent pour commencer, dont deux existent.
+Sept suffisent pour commencer, dont quatre existent, sans compter la façade.
 
 | Crate | Contient | État |
 |---|---|---|
 | `rythme-macros` | `t!`, et les traductions | existe |
-| `rythme-base` | langue, noms, fichiers sources, messages, sortie | à faire ; **essayé**, voir plus bas |
+| `rythme-base` | langue, noms, fichiers sources, messages, sortie | **existe** dans `crates/rythme-base`, utilisée par `rythme` |
 | `rythme-syntax` | mots, phrases, AST, corrections, mise en forme, entiers | à faire |
 | `rythme-ir` | types (`Ty`), HIR, MIR, leur vérification, les optimisations | **existe** dans `crates/rythme-ir`, sans utilisateur ; `Ty` est encore dans `rythme` |
 | `rythme-vm` | valeurs, fonctions du langage, vérificateur, aide, VM | à faire |
@@ -60,13 +60,7 @@ dépendance.
 
 ## Le point de départ
 
-**Déjà fait** : le `Cargo.toml` de la racine déclare un workspace, `members = ["crates/*"]`. Vérifié : `cargo build`
-et `cargo test` à la racine ne construisent toujours que `rythme`, avec les mêmes dépendances ; `cargo package`
-donne le même paquet, sans trace du workspace ; le playground, le site, le registre et l'extension Zed se
-vérifient seuls (`cargo check`). Une tâche de plus dans `ci.yml` teste `crates/`.
-
-Il faut **fusionner la 4.1 d'abord**. Elle modifie le parser, le vérificateur, `compile.rs` et la VM ; déplacer
-ces fichiers en même temps donnerait des conflits partout. Ensuite :
+La 4.1 est publiée et fusionnée : c'est elle que l'on découpe. Avant chaque étape :
 
 ```bash
 python3 tools/carte.py                    # les cycles et les liens à couper, à ce jour
@@ -74,60 +68,45 @@ cargo test && cargo clippy --all-targets  # tout est vert
 bench/run.sh > avant.txt                  # la vitesse de référence, sur cette machine
 ```
 
-La carte n'a que deux groupes de modules en cycle, dont un de 38 modules, et **19 liens à couper**. La liste
+La carte dit quels modules se tiennent en cycle, et **les liens à couper** (22 après l'étape 1). La liste
 exacte est dans [OVERVIEW.md](OVERVIEW.md#la-carte). Les étapes ci-dessous les nomment tous.
 
-## Étape 1. `rythme-base`
+## Étape 1. `rythme-base` : faite
 
 | | |
 |---|---|
-| Part | `lang`, `symbol`, `source`, `diagnostic`, `io` ; les traductions vont dans `macros/i18n/` |
-| À couper d'abord | `io` → `builtins::date` : l'heure et le décalage horaire restent dans la crate d'en haut, montrés par le même chemin `rythme::io` |
-| Vérifier | la suite, l'intérieur et l'extérieur du dépôt (voir « Vérifier ») |
+| Parti | `lang`, `symbol`, `source`, `diagnostic`, `io` ; les traductions sont dans `macros/i18n/` |
+| Coupé d'abord | `io` → `builtins::date` : le petit calcul de calendrier que les deux utilisent est maintenant dans `io` |
 | Défaire | `git revert` : les chemins `rythme::...` n'ont pas changé, personne ne s'en aperçoit |
 
-La façade garde les anciens chemins en deux lignes :
+La façade garde les anciens chemins en trois lignes, dans `src/lib.rs` :
 
 ```rust
 #[macro_use]
 extern crate rythme_base;
-pub use rythme_base::{diagnostic, lang, source, symbol, t};
+pub use rythme_base::{diagnostic, io, lang, source, symbol, t};
 ```
 
-**Cette étape a été essayée en entier**, sur une copie du dépôt (avec `buffer` en plus, qui n'utilise
-personne) :
-
-| Vérifié sur la copie | Résultat |
+| Vérifié | Résultat |
 |---|---|
-| `cargo test --workspace` (853 tests, sans compter `compat`), `cargo clippy --workspace --all-targets` | tout passe, aucun avertissement |
-| la suite `compat` | identique à la 4.0.2 pour les 708 programmes et les 7 projets |
+| toute la suite (`cargo test --release` : 927 tests), `cargo clippy --all-targets` | tout passe, aucun avertissement |
+| la suite `compat` | la 4.0.2, avec les 11 différences voulues de la 4.1, et rien d'autre |
 | Facile, toutes ses crates et leurs tests (`cargo check --workspace --all-targets`) | compile **sans changer une ligne** ; ses tests n'ont pas été lancés |
 | playground en WebAssembly, site, client du site | compilent sans changement |
 | registre | **non vérifié** : il utilise une version publiée, fixée par son `Cargo.lock` |
-| `cargo package --workspace` | les trois paquets se fabriquent et se compilent seuls, traductions comprises |
-| `bench/run.sh` | mêmes sorties pour les 15 programmes ; vitesse égale, au bruit de la machine près (7 programmes remesurés trois fois : 1 % d'écart au plus au-dessus de 0,1 s) |
+| `bench/run.sh` | mêmes sorties pour les 15 programmes ; vitesse égale, au bruit de la machine près |
 
-Quatre pièges trouvés, avec leur réponse (le dernier avec `rythme-ir`) :
+Trois pièges, à retenir pour les étapes suivantes :
 
-1. **Les traductions.** `t!` les cherche dans `src/i18n/` de la crate que l'on compile, sinon à côté de
-   `macros/`. Une crate publiée seule ne trouverait rien. Dans `macros/i18n/`, elles sont publiées avec la
-   macro, et toutes les crates les trouvent.
+1. **Les traductions.** `t!` les cherchait dans la crate que l'on compile : une crate publiée seule n'aurait rien
+   trouvé. Elles sont maintenant à côté de la macro, dans `macros/i18n/`, et toutes les crates les trouvent.
 2. **`tests/i18n.rs` lit une liste de dossiers.** Il faut y ajouter chaque nouvelle crate, sinon ses messages ne
-   sont plus vérifiés, et **aucun test ne le dit**.
-3. **`cargo test` à la racine ne teste que la racine.** Il faut `default-members` dans `Cargo.toml` :
+   sont plus vérifiés, et **aucun test ne le dit**. La carte aussi a sa liste (`SORTIES`, dans `tools/carte.py`).
+3. **`cargo test` à la racine ne teste que la racine**, sauf les crates nommées dans `default-members`, dans
+   `Cargo.toml`. `rythme-ir` n'y est pas encore : `rythme` ne l'utilise pas, et la CI la teste à part.
 
-```toml
-[workspace]
-members = ["macros", "crates/*"]
-default-members = [".", "macros", "crates/*"]
-exclude = ["playground", "site", "registry", "editors/zed"]
-```
-
-`playground/`, `site/`, `registry/` et `editors/zed/` restent dehors : ils ont leurs réglages de construction et
-leur `Cargo.lock`.
-
-4. **`default-members` attendra cette étape.** Aujourd'hui il ferait construire `rythme-ir` à qui veut
-   seulement `rythme`. La CI le teste à part (`cargo test --workspace --exclude rythme`).
+`playground/`, `site/`, `registry/`, `editors/zed/` et `crates/rythme-native/` restent dehors : ils ont leurs réglages
+de construction et leur `Cargo.lock`.
 
 ## Étape 2. Libérer la syntaxe, sans rien déplacer
 

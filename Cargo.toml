@@ -25,10 +25,11 @@ include = [
     "/LICENSE",
 ]
 
-# The crates of the compiler to come (docs/architecture/MIGRATION.md): `rythme` uses
-# none of them yet, and `cargo build` or `cargo test` here only do `rythme`.
+# The parts of `rythme`, and `rythme-ir`, the compiler to come, which it does not use yet:
+# `cargo build` and `cargo test` here leave that one out (docs/architecture/MIGRATION.md).
 [workspace]
-members = ["crates/*"]
+members = ["macros", "crates/*"]
+default-members = [".", "macros", "crates/rythme-base"]
 exclude = ["crates/rythme-native", "editors/zed", "playground", "registry", "site"]
 
 [[bin]]
@@ -36,15 +37,15 @@ name = "rythme"
 path = "src/main.rs"
 
 [dependencies]
-# The `t!` macro: each message in every language of src/i18n/ (no dependency).
-rythme-macros = { path = "macros", version = "4.1.0" }
+# Languages, names, sources, messages, output: what every part uses (no other dependency).
+rythme-base = { path = "crates/rythme-base", version = "4.1.0" }
 
 [features]
 # Only English and French compiled in; the catalogs of the other languages are
 # registered while running (`lang::register`). For the website's playground in
 # WebAssembly, which fetches the catalog of its page: every language compiled in
 # would be most of its download.
-runtime-catalogs = []
+runtime-catalogs = ["rythme-base/runtime-catalogs"]
 # Windows: `play` (2D drawings and games) and `app` (desktop applications) open a
 # real window, through minifb. Without it (and in WebAssembly), the functions exist,
 # draw without a window (`render`, the `events` of a replay) and say that this build

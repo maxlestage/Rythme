@@ -8,7 +8,7 @@ manque dans WebAssembly. Lit le code, ne change rien d'autre que le document dem
     python3 tools/carte.py --ecrire FICHIER.md    remplace la partie entre les deux repères
     python3 tools/carte.py --verifier FICHIER.md  échoue (1) si cette partie n'est plus à jour
 
-Un module est un fichier de src/ avec son dossier : `check` est check.rs et check/*.rs. Les
+Un module est un fichier de src/ (ou d'une crate déjà sortie de src/) avec son dossier : `check` est check.rs et check/*.rs. Les
 chemins `crate::a::b` et `super::...` sont lus après avoir retiré commentaires et textes. Ce
 qui passe par une méthode, sans nommer le module, n'est pas vu : il faut le compilateur.
 """
@@ -18,7 +18,11 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parent.parent / "src"
+RACINE = Path(__file__).resolve().parent.parent
+SRC = RACINE / "src"
+# Les crates déjà sorties de `src/` : leurs modules restent sur la carte.
+SORTIES = ["rythme-base"]
+DOSSIERS = [SRC, *(RACINE / "crates" / c / "src" for c in SORTIES)]
 DEBUT, FIN = "<!-- carte : début (python3 tools/carte.py) -->", "<!-- carte : fin -->"
 
 # Les crates du plan (docs/architecture/MIGRATION.md), de la base vers le haut : une crate
@@ -122,14 +126,16 @@ def chemins(code):
 
 
 def lire():
-    racine = sans_textes((SRC / "lib.rs").read_text())
-    noms = re.findall(r"^(?:pub )?mod (\w+);", racine, re.M)
-    absents = {re.search(r"mod (\w+)", racine[a:b]).group(1) for a, b in elements(racine, hors_wasm)}
+    noms, absents = [], set()
+    for dossier in DOSSIERS:
+        racine = sans_textes((dossier / "lib.rs").read_text())
+        noms += re.findall(r"^(?:pub )?mod (\w+);", racine, re.M)
+        absents |= {re.search(r"mod (\w+)", racine[a:b]).group(1) for a, b in elements(racine, hors_wasm)}
     mods = {n: dict(lignes=0, tests=0, wasm=0, crate=0, fichiers=0, uses=defaultdict(set), essais=defaultdict(set), impls=set()) for n in noms}
     types = {}
     textes = {}
-    for f in sorted(SRC.rglob("*.rs")):
-        chemin = f.relative_to(SRC).with_suffix("").parts
+    for dossier, f in ((d, f) for d in DOSSIERS for f in sorted(d.rglob("*.rs"))):
+        chemin = f.relative_to(dossier).with_suffix("").parts
         if chemin[0] in ("lib", "main", "i18n"):
             continue
         code = sans_textes(f.read_text())

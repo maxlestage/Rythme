@@ -4969,7 +4969,7 @@ code and page of `rythme learn` exists in English, French, Spanish
 simplified Chinese (`--lang zh`), Italian (`--lang it`) and Japanese (`--lang ja`); the keywords, the names of the built-in functions and the
 commands stay the same in every language. The files written by `rythme new`
 and the exercises of `rythme exercise` follow the language too. The texts of other languages are kept in
-catalogs (`src/i18n/`); CONTRIBUTING.md explains how to add one. In
+catalogs (`macros/i18n/`); CONTRIBUTING.md explains how to add one. In
 Chinese, Italian and Japanese, the code in the help stays as written in English (only its comments
 are translated), and the `^` under a mistake stay aligned: Chinese and Japanese characters
 take two columns of the terminal, in the code as in the messages.

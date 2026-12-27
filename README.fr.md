@@ -488,7 +488,7 @@ et des messages en huit langues. Son contenu est décrit dans
   compilé en WebAssembly.
 - **Langues.** Les messages existent en anglais, en français, en espagnol, en
   allemand, en portugais, en chinois simplifié, en italien et en japonais ; ajouter une langue consiste
-  à écrire un fichier de catalogue, `src/i18n/<code>.rs`, qu'un test compare à
+  à écrire un fichier de catalogue, `macros/i18n/<code>.rs`, qu'un test compare à
   tous les textes du programme (voir
   [CONTRIBUTING](CONTRIBUTING.md#messages-in-every-language)). Les
   contributions sont bienvenues.

@@ -475,6 +475,13 @@ version = "4.1.0"
 dependencies = [
  "minifb",
  "rustyline",
+ "rythme-base",
+]
+
+[[package]]
+name = "rythme-base"
+version = "4.1.0"
+dependencies = [
  "rythme-macros",
 ]
 

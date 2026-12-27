@@ -814,7 +814,7 @@ y luego escribe `ultimo_{name} = {name}` en el bucle"#,
         ("a name for a value starts with a small letter: `{low} = {value}` (capitals are for types and their cases)", "el nombre de un valor empieza por minúscula: `{low} = {value}` (las mayúsculas son para los tipos y sus casos)"),
         ("did you mean `{best}`? (capital and small letters are different)", "¿quisiste decir `{best}`? (las mayúsculas y las minúsculas son distintas)"),
         ("if it is a text, write it between quotes: `\"{name}\"`", "si es un texto, escríbelo entre comillas: `\"{name}\"`"),
-        // src/diagnostic.rs
+        // crates/rythme-base/src/diagnostic.rs
         ("error", "error"),
         ("warning", "advertencia"),
         ("help", "ayuda"),

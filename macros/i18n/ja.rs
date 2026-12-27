@@ -817,7 +817,7 @@ then write `last_{name} = {name}` in the loop"#,
         ("a name for a value starts with a small letter: `{low} = {value}` (capitals are for types and their cases)", "値の名前は小文字で始める：`{low} = {value}`（大文字は型とそのケースに使う）"),
         ("did you mean `{best}`? (capital and small letters are different)", "もしかして `{best}`？（大文字と小文字は区別される）"),
         ("if it is a text, write it between quotes: `\"{name}\"`", "テキストなら、引用符で囲む：`\"{name}\"`"),
-        // src/diagnostic.rs
+        // crates/rythme-base/src/diagnostic.rs
         ("error", "エラー"),
         ("warning", "警告"),
         ("help", "ヘルプ"),

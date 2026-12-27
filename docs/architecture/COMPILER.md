@@ -63,7 +63,7 @@ jetée dès que les instructions sont faites.
 | du programme | cherché dans la table `Globals` à l'exécution, avec une mémoire à l'endroit de l'appel (`GlobalSite`) |
 | d'un autre fichier | gardé sous un nom préparé, comme `#3.area` ; un nom privé, comme `#p2._x` (`Sym::stored`) |
 
-Un nom est un entier (`Sym`, `src/symbol.rs`) : comparer deux noms ne lit pas leur texte.
+Un nom est un entier (`Sym`, `crates/rythme-base/src/symbol.rs`) : comparer deux noms ne lit pas leur texte.
 
 **La même question est résolue trois fois** : par `check.rs`, par `compile.rs` et par `lsp/index.rs`,
 chacun avec ses règles écrites à part. Chaque nouveauté du langage (la 4.1 en a plusieurs) doit donc être
@@ -71,10 +71,10 @@ chacun avec ses règles écrites à part. Chaque nouveauté du langage (la 4.1 e
 
 ### Les places et les messages
 
-- **`Span`** (`src/source.rs`) : le numéro du fichier, l'octet de début, l'octet de fin. Il suit chaque
+- **`Span`** (`crates/rythme-base/src/source.rs`) : le numéro du fichier, l'octet de début, l'octet de fin. Il suit chaque
   mot, chaque élément de l'AST, chaque `Node`, et chaque instruction (`Chunk::spans`, deux places par
   instruction). Le texte des fichiers est dans une table du fil d'exécution (*thread*) en cours.
-- **`Diagnostic`** (`src/diagnostic.rs`) : une erreur, avant ou pendant l'exécution, toujours du même
+- **`Diagnostic`** (`crates/rythme-base/src/diagnostic.rs`) : une erreur, avant ou pendant l'exécution, toujours du même
   type : code, message, place, places secondaires, aides, corrections, appels en cours. Une étape qui
   peut échouer rend `Fallible<T>`, soit `Result<T, Box<Diagnostic>>`.
 - Le message est **traduit et mis en forme à sa création**, par `t!`. Il n'existe pas sous une forme

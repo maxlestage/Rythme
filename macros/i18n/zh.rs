@@ -814,7 +814,7 @@ then write `last_{name} = {name}` in the loop"#,
         ("a name for a value starts with a small letter: `{low} = {value}` (capitals are for types and their cases)", "值的名字以小写字母开头：`{low} = {value}`（大写字母用于类型和构造器）"),
         ("did you mean `{best}`? (capital and small letters are different)", "你是想写 `{best}` 吗？（大写和小写字母是不同的）"),
         ("if it is a text, write it between quotes: `\"{name}\"`", "如果它是文本，请写在引号里：`\"{name}\"`"),
-        // src/diagnostic.rs
+        // crates/rythme-base/src/diagnostic.rs
         ("error", "错误"),
         ("warning", "警告"),
         ("help", "帮助"),

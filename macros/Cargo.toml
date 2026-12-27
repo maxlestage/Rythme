@@ -2,7 +2,7 @@
 name = "rythme-macros"
 version = "4.1.0"
 edition = "2021"
-description = "The `t!` macro of Rythme: each message in every language of src/i18n/."
+description = "The `t!` macro of Rythme: each message in every language of i18n/."
 license-file = "../LICENSE"
 repository = "https://github.com/maxlestage/Rythme"
 

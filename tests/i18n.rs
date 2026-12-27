@@ -1,4 +1,4 @@
-//! Every message in every language: the catalogs of `src/i18n/` against the
+//! Every message in every language: the catalogs of `macros/i18n/` against the
 //! texts of the program.
 //!
 //! The texts to translate are the English texts of `t!("English", "Français")`
@@ -35,7 +35,7 @@ struct Text {
 fn every_catalog_matches_the_texts_of_the_program() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut texts: Vec<Text> = Vec::new();
-    for dir in ["src", "playground/src"] {
+    for dir in ["src", "crates/rythme-base/src", "playground/src"] {
         for file in rust_files(&root.join(dir)) {
             let source = std::fs::read_to_string(&file).unwrap();
             let name = file.strip_prefix(root).unwrap().display().to_string().replace('\\', "/");

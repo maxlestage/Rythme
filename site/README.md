@@ -230,7 +230,7 @@ for it.
 ## Languages
 
 French, English, Spanish, German, Portuguese (Brazilian, "você"), Chinese
-(simplified), Italian and Japanese: the languages of the interpreter (`LANGUAGES` in `src/lang.rs`).
+(simplified), Italian and Japanese: the languages of the interpreter (`LANGUAGES` in `crates/rythme-base/src/lang.rs`).
 
 - **Texts.** `src/i18n.rs` has `Lang` and the `Texts` structure; each language is a
   `Texts` constant in `src/i18n/<code>.rs`. Everything else that depends on the

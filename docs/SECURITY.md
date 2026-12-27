@@ -29,8 +29,9 @@ Ce bac à sable est tenu par Rythme lui-même, pas par le système : un défaut 
 **Le langage (9.1).** Existe : ni `null` ni exceptions ; `Option` et `Result` ; indices vérifiés (E007) ;
 entiers sans débordement ; motifs vérifiés ; valeurs immuables.
 
-**Le code `unsafe`.** C'est du Rust dont le compilateur ne vérifie pas la mémoire. Il est dans cinq
-fichiers de `src/` : `vm/run.rs`, `buffer.rs`, `builtins/terminal.rs`, `value.rs` et `io.rs`. Les règles
+**Le code `unsafe`.** C'est du Rust dont le compilateur ne vérifie pas la mémoire. Il est dans sept
+fichiers : `vm/run.rs`, `buffer.rs`, `builtins/terminal.rs`, `builtins/files.rs`, `processes.rs`, `value.rs`
+(dans `src/`) et `crates/rythme-base/src/io.rs`. Les règles
 de `vm/run.rs` sont écrites en tête, et `CONTRIBUTING.md` donne l'essai avec Miri (un outil qui surveille
 la mémoire). **Miri n'est pas lancé par l'intégration continue.**
 

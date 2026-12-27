@@ -4,7 +4,7 @@
 //!
 //! The files of `docs/exercises/` are in English and French; the other
 //! languages translate each file, and its name, in their catalog
-//! (`src/i18n/`), like the help pages: [`fixed_texts`] gives them to
+//! (`macros/i18n/`), like the help pages: [`fixed_texts`] gives them to
 //! `tests/i18n.rs`. The reference solutions of every language are in
 //! `docs/exercises/.solutions/<code>/`.
 

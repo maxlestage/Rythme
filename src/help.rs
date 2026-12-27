@@ -1,6 +1,6 @@
 //! Help everywhere: topics, function documentation, error explanations and
 //! a guided tour, in English and in French (and in the languages of
-//! `src/i18n/`, see [`crate::lang`]).
+//! `macros/i18n/`, see [`crate::lang`]).
 
 use std::cell::RefCell;
 use std::collections::HashMap;

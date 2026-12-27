@@ -91,20 +91,20 @@ python3 tools/carte.py --qui builtins                             # un module en
 ```
 
 `find src -name '*.rs' | xargs cat | wc -l` donne 161 847 lignes ; 76 862 sont les traductions de
-`src/i18n/`, que la carte ne compte pas.
+`macros/i18n/`, que la carte ne compte pas.
 
 ## La carte
 
 <!-- carte : début (python3 tools/carte.py) -->
-54 modules, 111 fichiers, 88570 lignes (dont 1974 de tests dans `src/`), 441 liens entre modules. Hors de WebAssembly : 10679 lignes. `main.rs`, `lib.rs` et les catalogues de `i18n/` ne sont pas comptés.
+54 modules, 111 fichiers, 88571 lignes (dont 1974 de tests dans `src/`), 440 liens entre modules. Hors de WebAssembly : 10679 lignes. `main.rs`, `lib.rs` et les catalogues de `i18n/` ne sont pas comptés.
 
 **Les modules.** « Utilise » et « utilisé par » : nombre de modules (hors tests). « Cycle » : le numéro du groupe ci-dessous. « `pub(crate)` » : ce qui n'est plus visible si le module part seul dans une crate.
 
 | Module | Lignes | dont tests | Utilise | Utilisé par | Cycle | `pub(crate)` | WebAssembly | Crate visée |
 |---|---:|---:|---:|---:|:-:|---:|---|---|
 | `lang` | 393 |  | 0 | 40 |  |  | 18 lignes en moins | rythme-base |
-| `diagnostic` | 383 |  | 3 | 28 | 1 |  | entier | rythme-base |
-| `io` | 271 |  | 2 | 21 | 1 |  | 4 lignes en moins | rythme-base |
+| `diagnostic` | 383 |  | 3 | 28 |  |  | entier | rythme-base |
+| `io` | 282 |  | 1 | 21 |  |  | 4 lignes en moins | rythme-base |
 | `source` | 144 |  | 0 | 32 |  |  | entier | rythme-base |
 | `symbol` | 137 |  | 0 | 22 |  |  | entier | rythme-base |
 | `parser` | 4510 |  | 13 | 12 | 1 | 12 | entier | rythme-syntax |
@@ -118,7 +118,7 @@ python3 tools/carte.py --qui builtins                             # un module en
 | `suggest` | 649 |  | 4 | 21 | 1 |  | entier | rythme-syntax |
 | `modules` | 208 |  | 3 | 4 | 1 |  | entier | rythme-syntax |
 | `removed` | 78 |  | 4 | 3 | 1 |  | entier | rythme-syntax |
-| `builtins` | 16591 | 546 | 21 | 26 | 1 | 46 | entier | rythme-vm |
+| `builtins` | 16581 | 546 | 21 | 25 | 1 | 45 | entier | rythme-vm |
 | `check` | 9721 |  | 18 | 8 | 1 | 5 | entier | rythme-vm |
 | `help` | 6417 |  | 10 | 9 | 1 |  | 8 lignes en moins | rythme-vm |
 | `vm` | 4471 | 281 | 12 | 4 | 1 | 17 | entier | rythme-vm |
@@ -159,18 +159,17 @@ python3 tools/carte.py --qui builtins                             # un module en
 
 **Les cycles.** Des modules d'un même groupe ne peuvent pas aller dans des crates différentes.
 
-1. 40 modules : `ast`, `bigint`, `builtins`, `check`, `cli`, `compile`, `debug`, `diagnostic`, `dict`, `driver`, `exercise`, `fix`, `format`, `help`, `hints`, `index`, `interp`, `io`, `kinds`, `lexer`, `lsp`, `machine`, `manifest`, `mistakes`, `modules`, `parser`, `processes`, `project`, `registry`, `removed`, `standalone`, `suggest`, `tasks`, `testing`, `tools`, `types`, `value`, `vm`, `watch`, `window`
+1. 38 modules : `ast`, `bigint`, `builtins`, `check`, `cli`, `compile`, `debug`, `dict`, `driver`, `exercise`, `fix`, `format`, `help`, `hints`, `index`, `interp`, `kinds`, `lexer`, `lsp`, `machine`, `manifest`, `mistakes`, `modules`, `parser`, `processes`, `project`, `registry`, `removed`, `standalone`, `suggest`, `tasks`, `testing`, `tools`, `types`, `value`, `vm`, `watch`, `window`
 2. 2 modules : `learn`, `repl`
 
-Cycles directs (A utilise B, et B utilise A) : 43.
+Cycles directs (A utilise B, et B utilise A) : 42.
 
-`ast` ↔ `bigint`, `ast` ↔ `value`, `bigint` ↔ `interp`, `bigint` ↔ `value`, `builtins` ↔ `debug`, `builtins` ↔ `help`, `builtins` ↔ `interp`, `builtins` ↔ `io`, `builtins` ↔ `processes`, `builtins` ↔ `standalone`, `builtins` ↔ `suggest`, `builtins` ↔ `tasks`, `builtins` ↔ `types`, `builtins` ↔ `value`, `check` ↔ `hints`, `check` ↔ `interp`, `check` ↔ `mistakes`, `cli` ↔ `help`, `compile` ↔ `value`, `compile` ↔ `vm`, `debug` ↔ `interp`, `dict` ↔ `value`, `driver` ↔ `manifest`, `driver` ↔ `project`, `driver` ↔ `standalone`, `driver` ↔ `tasks`, `driver` ↔ `testing`, `fix` ↔ `hints`, `fix` ↔ `lexer`, `fix` ↔ `parser`, `hints` ↔ `lexer`, `hints` ↔ `suggest`, `index` ↔ `manifest`, `index` ↔ `project`, `interp` ↔ `tasks`, `interp` ↔ `vm`, `learn` ↔ `repl`, `manifest` ↔ `project`, `manifest` ↔ `registry`, `mistakes` ↔ `parser`, `mistakes` ↔ `suggest`, `project` ↔ `registry`, `project` ↔ `tools`.
+`ast` ↔ `bigint`, `ast` ↔ `value`, `bigint` ↔ `interp`, `bigint` ↔ `value`, `builtins` ↔ `debug`, `builtins` ↔ `help`, `builtins` ↔ `interp`, `builtins` ↔ `processes`, `builtins` ↔ `standalone`, `builtins` ↔ `suggest`, `builtins` ↔ `tasks`, `builtins` ↔ `types`, `builtins` ↔ `value`, `check` ↔ `hints`, `check` ↔ `interp`, `check` ↔ `mistakes`, `cli` ↔ `help`, `compile` ↔ `value`, `compile` ↔ `vm`, `debug` ↔ `interp`, `dict` ↔ `value`, `driver` ↔ `manifest`, `driver` ↔ `project`, `driver` ↔ `standalone`, `driver` ↔ `tasks`, `driver` ↔ `testing`, `fix` ↔ `hints`, `fix` ↔ `lexer`, `fix` ↔ `parser`, `hints` ↔ `lexer`, `hints` ↔ `suggest`, `index` ↔ `manifest`, `index` ↔ `project`, `interp` ↔ `tasks`, `interp` ↔ `vm`, `learn` ↔ `repl`, `manifest` ↔ `project`, `manifest` ↔ `registry`, `mistakes` ↔ `parser`, `mistakes` ↔ `suggest`, `project` ↔ `registry`, `project` ↔ `tools`.
 
 **À couper.** Les liens qui vont d'une crate visée vers une crate plus haute : tant qu'il en reste, les crates du plan ne compilent pas séparément.
 
 | De | Vers | Ce qui est utilisé |
 |---|---|---|
-| `io` (rythme-base) | `builtins` (rythme-vm) | `date` |
 | `ast` (rythme-syntax) | `value` (rythme-vm) | `cmp_int_float`, `fmt_float` |
 | `bigint` (rythme-syntax) | `interp` (rythme-vm) | `div_zero`, `zero_to_negative_power` |
 | `bigint` (rythme-syntax) | `value` (rythme-vm) | `Value` |

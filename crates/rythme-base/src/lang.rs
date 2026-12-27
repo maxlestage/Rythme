@@ -1,8 +1,8 @@
-//! Language used for messages: English, French, and the languages of `src/i18n/`.
+//! Language used for messages: English, French, and the languages of `macros/i18n/`.
 //!
 //! Every message is written in English and French where it is used:
 //! `t!("unknown name `{name}`", "nom inconnu `{name}`")`. Every other language
-//! has a catalog, `src/i18n/<code>.rs`: the English texts with their
+//! has a catalog, `macros/i18n/<code>.rs`: the English texts with their
 //! translation. `t!` finds the translations while compiling (the compiler
 //! checks their `{names}`), [`pick`] finds those of fixed texts (help pages,
 //! documentation of functions) while running. A text missing from a catalog
@@ -32,15 +32,15 @@ pub struct Language {
     pub texts: &'static [(&'static str, &'static str)],
 }
 
-/// A catalog of `src/i18n/`, compiled in.
+/// A catalog of `macros/i18n/`, compiled in.
 #[cfg(not(feature = "runtime-catalogs"))]
 macro_rules! catalog {
     ($code:literal) => {
-        include!(concat!("i18n/", $code, ".rs"))
+        rythme_macros::__catalog!($code)
     };
 }
 
-/// With `runtime-catalogs`, the code and the name of a catalog of `src/i18n/`;
+/// With `runtime-catalogs`, the code and the name of a catalog of `macros/i18n/`;
 /// its texts are registered while running ([`register`]).
 #[cfg(feature = "runtime-catalogs")]
 macro_rules! catalog {
@@ -49,7 +49,7 @@ macro_rules! catalog {
     };
 }
 
-/// Every language. Adding one: its catalog in `src/i18n/` and its line here.
+/// Every language. Adding one: its catalog in `macros/i18n/` and its line here.
 pub static LANGUAGES: &[Language] = &[
     Language { code: "en", name: "English", texts: &[] },
     Language { code: "fr", name: "français", texts: &[] },
@@ -145,7 +145,7 @@ pub fn translation(lang: Lang, en: &str) -> Option<&'static str> {
 }
 
 /// Picks one of two fixed texts according to the current language; for the
-/// languages of `src/i18n/`, the translation of the English one.
+/// languages of `macros/i18n/`, the translation of the English one.
 pub fn pick(en: &'static str, fr: &'static str) -> &'static str {
     pick_in(get(), en, fr)
 }

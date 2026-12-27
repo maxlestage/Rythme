@@ -436,7 +436,7 @@ feature `window`, on by default) and is organised as a pipeline:
 | [`src/processes.rs`](src/processes.rs), [`src/watch.rs`](src/watch.rs) | stopping the programs that Rythme started, and `rythme run --watch` |
 | [`src/window/`](src/window) | windows: its own drawing of shapes and texts (a bitmap font), the widgets of applications, PNG files, and the window itself through minifb |
 | [`src/help.rs`](src/help.rs) | topics, error explanations, guided tour |
-| [`src/diagnostic.rs`](src/diagnostic.rs) | Rust-style error messages |
+| [`crates/rythme-base/src/diagnostic.rs`](crates/rythme-base/src/diagnostic.rs) | Rust-style error messages |
 | [`src/repl.rs`](src/repl.rs) | interactive mode with completion |
 | [`src/project.rs`](src/project.rs), [`src/manifest.rs`](src/manifest.rs) | projects and packages: `rythme new`, `rythme install`, `rythme.toml`, `use package/file` |
 | [`src/registry.rs`](src/registry.rs), [`src/packages.rs`](src/packages.rs), [`src/index.rs`](src/index.rs) | packages: the client of the registry ([`registry/`](registry) is the server), `rythme search`, `info`, `add`, `update`, `publish`, `yank`, `login`, a git index when a project chooses one, checksums ([`src/sha256.rs`](src/sha256.rs)) and ranges of versions ([`src/semver.rs`](src/semver.rs)) |
@@ -504,7 +504,7 @@ messages in eight languages. What it contains is in
   playground runs the interpreter compiled to WebAssembly.
 - **Languages.** Messages exist in English, French, Spanish, German,
   Portuguese, simplified Chinese, Italian and Japanese; adding a language means writing one
-  catalog file, `src/i18n/<code>.rs`, which a test checks against every text
+  catalog file, `macros/i18n/<code>.rs`, which a test checks against every text
   of the program (see [CONTRIBUTING](CONTRIBUTING.md#messages-in-every-language)).
   Contributions are welcome.
 - **Numbers.** Whole numbers have no size limit and stay exact (up to 100000

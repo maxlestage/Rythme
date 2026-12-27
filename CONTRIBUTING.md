@@ -123,14 +123,14 @@ t!("unknown name `{name}`", "nom inconnu `{name}`")
 ```
 
 The other languages (Spanish, German, Portuguese, Chinese, Italian and Japanese today) have a
-**catalog**, `src/i18n/<code>.rs`:
+**catalog**, `macros/i18n/<code>.rs`:
 each English text of the program with its translation, compiled into the
 program. Fixed texts that are not formatted (help pages, explanations of
 codes, documentation of functions) go through `lang::pick(en fr)` instead of
 `t!`, and find their translation the same way.
 
 ```rust
-// src/i18n/es.rs
+// macros/i18n/es.rs
 Language {
     code: "es",
     name: "español",
@@ -163,8 +163,8 @@ Language {
 - **Changing an English text** therefore means updating its entry in each
   catalog: the test names it.
 - **Adding a language** (Italian, Japanese...): add a line to
-  `LANGUAGES` in `src/lang.rs` (`catalog!("it")`), create
-  `src/i18n/it.rs` with `code`, `name` and an empty list, then run
+  `LANGUAGES` in `crates/rythme-base/src/lang.rs` (`catalog!("it")`), create
+  `macros/i18n/it.rs` with `code`, `name` and an empty list, then run
   `RYTHME_I18N_MISSING=missing.rs cargo test --test i18n`: `missing.rs` lists
   every text to translate, in the order of the sources, with the French text
   as a guide, as entries `("English", "")` ready to copy into the catalog. An
@@ -198,7 +198,7 @@ in `help::CODES` (a test checks it), and its translation in each catalog.
    a function given to it), which the checker uses too.
 2. Add a line to `BUILTINS` with its signature, number of arguments,
    category, documentation in English and French (and its translation in
-   each catalog of `src/i18n/`), and an example. Each
+   each catalog of `macros/i18n/`), and an example. Each
    example line `code   # value` is run by `tests/stdlib.rs`: it must give
    exactly that value.
 3. Write `docs/llms-full.txt` again (`cargo run -- help llms >

@@ -1,12 +1,15 @@
 //! Rythme: a simple programming language, with help
-//! everywhere. This crate contains the whole interpreter.
+//! everywhere. This crate contains the whole interpreter, except its base (languages,
+//! names, sources, messages, output), which is in `rythme-base` with the same paths here.
 //!
 //! The pipeline: [`lexer`] → [`parser`] → [`check`] → [`compile`] →
 //! [`vm`] (run by [`interp`]), driven by [`driver`]. Every message exists in English,
-//! French and the languages of `src/i18n/` ([`lang`]).
+//! French and the languages of `macros/i18n/` ([`lang`]).
 
 #[macro_use]
-pub mod lang;
+extern crate rythme_base;
+pub use rythme_base::{diagnostic, io, lang, source, symbol, t};
+
 pub mod ast;
 pub mod bigint;
 pub mod buffer;
@@ -17,7 +20,6 @@ pub mod check;
 pub mod cli;
 pub mod compile;
 pub mod debug;
-pub mod diagnostic;
 pub mod dict;
 pub mod doc;
 pub mod driver;
@@ -30,7 +32,6 @@ pub mod hints;
 pub mod index;
 pub mod interp;
 // Helps for a value of the wrong kind, the same before running (`check`) and while running.
-pub mod io;
 pub mod javascript;
 pub mod kinds;
 // The course reads the terminal, line by line, as the interactive mode does.
@@ -63,12 +64,10 @@ pub mod removed;
 pub mod repl;
 pub mod semver;
 pub mod sha256;
-pub mod source;
 // `rythme build`: a program and the files it uses, at the end of a copy of `rythme`.
 pub mod standalone;
 pub mod steps;
 pub mod suggest;
-pub mod symbol;
 pub mod tasks;
 pub mod testing;
 pub mod tools;

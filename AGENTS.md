@@ -46,13 +46,13 @@ After a change to the interpreter: `bench/run.sh` before and after.
 | Path | What |
 |---|---|
 | `src/lexer.rs` → `parser.rs` → `check.rs` (+ `types.rs`, `check/`) → `compile.rs` → `interp.rs` | the pipeline; `driver.rs` loads files, checks, runs, tests |
-| `src/diagnostic.rs` | diagnostics (`Diagnostic`, `Fix`) and their Rust-style rendering |
+| `crates/rythme-base/src/diagnostic.rs` | diagnostics (`Diagnostic`, `Fix`) and their Rust-style rendering |
 | `src/fix.rs`, `src/machine.rs` | fixes (`rythme fix`) and `--format json` |
 | `src/help.rs` | help topics, keyword docs, every code's explanation (`CODES`, `explain`) |
 | `src/builtins.rs`, `src/builtins/` | the standard library (`BUILTINS`: signature, docs, example) |
 | `src/builtins/programs.rs`, `src/processes.rs`, `src/watch.rs` | other programs (`run`, `ask`), stopping what Rythme started, `rythme run --watch` |
 | `src/suggest.rs` | "did you mean", names and keywords from other languages |
-| `src/lang.rs`, `src/i18n/*.rs` | languages: `t!(en, fr)` plus a catalog per other language |
+| `crates/rythme-base/src/lang.rs`, `macros/i18n/*.rs` | languages: `t!(en, fr)` plus a catalog per other language |
 | `src/lsp/` | the language server; `src/debug/` the debugger (terminal and DAP) |
 | `src/mcp.rs` | `rythme mcp`, the Model Context Protocol server for AI assistants |
 | `src/llms.rs` | generates `docs/llms.txt` and `docs/llms-full.txt` |
@@ -70,7 +70,7 @@ After a change to the interpreter: `bench/run.sh` before and after.
 - **Every user-facing text in eight languages.** Write
   `t!("English {x}", "Français {x}")` at the call (or `lang::pick(en fr)` for
   fixed texts), then add the translation of the English text to each catalog
-  `src/i18n/{es,de,pt,zh,it,ja}.rs`. `tests/i18n.rs` fails on a missing or stale
+  `macros/i18n/{es,de,pt,zh,it,ja}.rs`. `tests/i18n.rs` fails on a missing or stale
   entry; `RYTHME_I18N_MISSING=missing.rs cargo test --test i18n` writes the
   missing ones with the French text as a guide. Changing an English text
   means changing its key in every catalog.

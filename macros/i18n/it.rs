@@ -837,7 +837,7 @@ poi scrivi `ultimo_{name} = {name}` nel ciclo"#,
         ("a name for a value starts with a small letter: `{low} = {value}` (capitals are for types and their cases)", "il nome di un valore inizia con una minuscola: `{low} = {value}` (le maiuscole sono per i tipi e i loro casi)"),
         ("did you mean `{best}`? (capital and small letters are different)", "intendevi `{best}`? (maiuscole e minuscole sono diverse)"),
         ("if it is a text, write it between quotes: `\"{name}\"`", "se è un testo, scrivilo tra virgolette: `\"{name}\"`"),
-        // src/diagnostic.rs
+        // crates/rythme-base/src/diagnostic.rs
         ("error", "errore"),
         ("warning", "avviso"),
         ("help", "aiuto"),

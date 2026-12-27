@@ -817,7 +817,7 @@ und schreib dann in der Schleife `letzter_{name} = {name}`"#,
         ("a name for a value starts with a small letter: `{low} = {value}` (capitals are for types and their cases)", "der Name eines Werts beginnt mit einem Kleinbuchstaben: `{low} = {value}` (Großbuchstaben sind für Typen und ihre Varianten)"),
         ("did you mean `{best}`? (capital and small letters are different)", "meintest du `{best}`? (Groß- und Kleinbuchstaben sind verschieden)"),
         (r#"if it is a text, write it between quotes: `"{name}"`"#, r#"wenn es ein Text ist, schreib ihn zwischen Anführungszeichen: `"{name}"`"#),
-        // src/diagnostic.rs
+        // crates/rythme-base/src/diagnostic.rs
         ("error", "Fehler"),
         ("warning", "Warnung"),
         ("help", "Hilfe"),

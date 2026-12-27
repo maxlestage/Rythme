@@ -5185,7 +5185,7 @@ et page de `rythme learn` existe en anglais, en français, en espagnol
 (`--lang pt`), en chinois simplifié (`--lang zh`), en italien (`--lang it`) et en japonais (`--lang ja`) ; les mots-clés, les noms des fonctions intégrées et les
 commandes restent les mêmes dans toutes les langues. Les fichiers écrits par
 `rythme new` et les exercices de `rythme exercise` suivent aussi la langue. Les textes des
-autres langues sont rangés dans des catalogues (`src/i18n/`) ; CONTRIBUTING.md
+autres langues sont rangés dans des catalogues (`macros/i18n/`) ; CONTRIBUTING.md
 explique comment en ajouter une. En chinois, en italien et en japonais, le code de l'aide reste écrit
 comme en anglais (seuls ses commentaires sont traduits), et les `^` sous une
 erreur restent alignés : les caractères chinois et japonais prennent deux colonnes du
