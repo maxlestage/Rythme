@@ -14,9 +14,6 @@ use super::*;
 /// A thread more than there are cores waits this long for a task, then ends.
 const IDLE: Duration = Duration::from_secs(10);
 
-/// The threads of a program, however many of its tasks wait.
-const MOST: usize = 64;
-
 /// The values of the top level that a task reads.
 pub type Values = Arc<Vec<(String, Given)>>;
 
@@ -27,6 +24,8 @@ pub struct Job {
     pub values: Values,
     /// The tasks it starts run on threads too (see `starts_apart`).
     pub apart: bool,
+    /// Until it is over.
+    pub alive: group::Alive,
 }
 
 struct Pool {
@@ -59,13 +58,14 @@ struct Queue {
     closed: bool,
 }
 
-/// The pool of the thread of a program: closed with it.
-struct Owner(Arc<Pool>);
+/// The pool of the thread of a program, closed with it, and its group.
+struct Owner(Arc<Pool>, Arc<group::Group>);
 
 impl Drop for Owner {
     fn drop(&mut self) {
         self.0.queue().closed = true;
         self.0.news.notify_all();
+        self.1.end();
     }
 }
 
@@ -83,6 +83,7 @@ thread_local! {
 
 pub fn reset() {
     POOL.with(|p| *p.borrow_mut() = None);
+    group::enter(Arc::default());
     SENT.with(|s| s.borrow_mut().clear());
 }
 
@@ -111,7 +112,7 @@ pub fn submit(job: Job, sandboxed: bool) -> bool {
             let cores = std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(2, 8);
             let (queue, news, left) = Default::default();
             let lang = crate::lang::get();
-            *p = Some(Owner(Arc::new(Pool { queue, news, left, program, lang, sandboxed, cores })));
+            *p = Some(Owner(Arc::new(Pool { queue, news, left, program, lang, sandboxed, cores }), group::here()));
         }
         p.as_ref().map(|o| o.0.clone())
     });
@@ -192,7 +193,7 @@ impl Pool {
 
     /// One thread more, when a task has none and a core is free.
     fn help(self: &Arc<Pool>, q: &mut Queue) {
-        if q.jobs.len() <= q.idle || q.threads >= MOST || q.threads - q.idle - q.waiting >= self.cores {
+        if q.jobs.len() <= q.idle || q.threads >= MOST_THREADS || q.threads - q.idle - q.waiting >= self.cores {
             return;
         }
         let pool = self.clone();
@@ -259,6 +260,7 @@ impl Pool {
                 Some(l) => {
                     CURRENT.with(|c| *c.borrow_mut() = Some(Current { pool: self.clone(), values: job.values.clone(), apart: job.apart }));
                     work::set_me(Some(job.work.clone()));
+                    group::enter(job.alive.group());
                     let result = l.run(&job.name, &job.args, &job.values);
                     work::set_me(None);
                     CURRENT.with(|c| *c.borrow_mut() = None);
@@ -269,6 +271,11 @@ impl Pool {
                     "le programme n'a pas pu être chargé pour lancer la tâche"
                 ))),
             };
+            if let Err(f) = &result {
+                if !f.stopped && !channel::is_lonely(&f.message) {
+                    job.alive.group().failed(&f.shown);
+                }
+            }
             job.work.finish(result);
         }
     }
@@ -287,13 +294,13 @@ impl Known {
         it.may_be_stopped();
         self.names(values)?;
         let it = self.program.interp();
-        let first = TASKS.with(|t| t.borrow().len());
+        let first = NEXT_TASK.get();
         let body = it.globals.get(&Sym::new(name)).cloned().unwrap_or(Value::Unit);
         let args = args.iter().map(|a| value(it, a)).collect();
         let result = it.call(body, args, Span::default());
         // The tasks it started end with it: they are waited for, or stopped
         // when it failed.
-        for id in first..TASKS.with(|t| t.borrow().len()) {
+        for id in first..NEXT_TASK.get() {
             match result {
                 Ok(_) if !work::stopped() => settle(it, id, None),
                 _ => stop(it, id, cancelled()),

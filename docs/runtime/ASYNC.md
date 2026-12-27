@@ -9,7 +9,8 @@ que le système exécute sur un cœur du processeur.
 
 ## Ce qui existe
 
-`async fn`, `await` et `await_all` existent depuis Rythme 1.1. La 5.1 ajoute de quoi les arrêter et les limiter.
+`async fn`, `await` et `await_all` existent depuis Rythme 1.1. La 5.1 ajoute de quoi les arrêter et les limiter, la 5.2 les canaux et
+les promesses.
 
 | Demandé (5.3) | État | Aujourd'hui |
 |---|---|---|
@@ -19,7 +20,8 @@ que le système exécute sur un cœur du processeur.
 | Première réponse | existe, 5.1 | `await_first(taches)` |
 | Gestion structurée | partiel | une tâche attend celles qu'elle a lancées, et les arrête avec elle ; rien ne lie une tâche à la **fonction** qui l'a lancée |
 | Erreurs asynchrones | partiel | une erreur arrête le programme au `await` ; `?` dans une tâche donne un `Err` à traiter ; l'erreur d'une tâche que personne n'attend est perdue |
-| Canaux (*channels*) | à faire | |
+| Canaux (*channels*) | existe, 5.2 | `channel`, `send`, `receive`, `close`, `for x in canal` |
+| Contrats | existe, 5.2 | `requires` à l'appel, `ensures` à la fin de la tâche |
 | Synchronisation, mutex | sans objet | rien n'est partagé |
 | Plusieurs architectures | partiel | sans fils (WebAssembly), les tâches s'exécutent sur place, et aucun délai ne peut les arrêter |
 
@@ -62,11 +64,36 @@ tâche qui échoue les arrête.
 
 Jusqu'à la 5.0, elle s'exécutait toujours sur place, au moment de l'appel. Un délai n'aurait alors aucun sens. La lancer sur
 un autre fil changerait l'ordre de ce qu'affichent les programmes existants, et une version 5.x l'interdit. La règle :
-**sur place, sauf si le code de la tâche qui la lance se sert de `await_for`, `await_first` ou `cancel`**. Aucun
+**sur place, sauf si le code de la tâche qui la lance se sert de `await_for`, `await_first`, `cancel` ou des canaux**. Aucun
 programme plus ancien ne s'en sert, donc aucun ne change.
 
 Une tâche qui en attend une autre, que personne n'a commencée, la fait elle-même. Deux tâches ne peuvent donc pas
 s'attendre pour toujours, même quand les 64 fils sont pris.
+
+## Les canaux
+
+Un canal (`crates/rythme-vm/src/tasks/channel.rs`) est une file de copies, derrière un verrou. Celui qui attend dort ; un
+`send` ou un `close` le réveille. Un `Channel` est le même dans chaque tâche : son numéro est unique dans tout le programme.
+
+**Une attente sans fin est une erreur, pas un programme muet.** C'est le défaut habituel des canaux : un `close` oublié, et
+tout s'arrête sans rien dire. Rythme compte les fils d'un programme qui peuvent encore agir
+(`crates/rythme-vm/src/tasks/group.rs`). Quand **tous** attendent, sans limite de temps, une chose qui n'est pas là, rien ne peut plus
+changer : l'un de ceux qui attendent un canal reçoit E023, avec l'erreur de la tâche qui a échoué s'il y en a une.
+
+- Une tâche qui dort, calcule, lit le réseau ou attend avec un délai peut encore envoyer : elle compte comme active. Le
+  message ne vient donc jamais trop tôt.
+- Il ne vient pas du tout quand une tâche active ne servira à rien : un programme qui attend un canal pendant qu'une autre
+  tâche tourne sans fin attend toujours.
+- Au-delà de 64 tâches qui attendent, plus aucun fil n'est libre pour celles qui n'ont pas commencé : c'est aussi une
+  attente sans fin.
+
+**Sans limite par défaut** : `send` n'attend jamais, donc un programme simple ne peut pas se bloquer en écrivant.
+`channel(n)` est là pour une tâche qui produit plus vite que l'autre ne lit.
+
+## La mémoire
+
+Une tâche finie dont plus aucune valeur ne parle est oubliée, avec son résultat ; un canal aussi. Jusqu'à la 5.1, un serveur
+qui lançait une tâche par requête gardait tous les résultats.
 
 ## Pourquoi des fonctions, et pas des mots
 
@@ -87,8 +114,8 @@ user = await_for(get_user(1) 2)
 
 1. **Lier une tâche à sa fonction** : attendue ou annulée quand la fonction finit, jamais oubliée. Ce serait un changement de
    comportement ; en 5.x, on peut seulement prévenir, en étendant W008 aux fonctions.
-2. **Canaux** : utiles pour un flux continu entre deux tâches. L'annulation, nécessaire pour qu'ils ne bloquent pas un
-   programme, existe maintenant. **Mutex : ne pas en faire.** Sans valeur partagée, il n'y a rien à protéger.
+2. **Attendre plusieurs canaux à la fois** (*select*) : aujourd'hui, plusieurs tâches envoient dans le même canal.
+   **Mutex : ne pas en faire.** Sans valeur partagée, il n'y a rien à protéger.
 3. **Une boucle d'attente pour le réseau**, sans un fil par requête : seulement si une mesure montre que 64 ne suffisent pas.
 
 Sur iOS, Android et WebAssembly, l'interface reste la même ; seul change ce qui fait tourner les tâches.

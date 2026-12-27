@@ -11,13 +11,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
-use super::{Failure, Plain};
+use super::{group, Failure, Plain};
 
 /// A task, seen by the thread that runs it and by the one that started it.
 #[derive(Default)]
 pub struct Work {
     stopped: AtomicBool,
     finished: AtomicBool,
+    /// What it waits for never comes (see `group`).
+    alone: AtomicBool,
     inner: Mutex<Inner>,
     /// Rung when something changes for the thread that runs this task.
     bell: Condvar,
@@ -68,9 +70,20 @@ impl Work {
         self.finished.load(Ordering::SeqCst)
     }
 
-    fn ring(&self) {
+    pub fn ring(&self) {
         self.inner().rung = true;
         self.bell.notify_all();
+    }
+
+    /// What this thread waits for never comes.
+    pub fn give_up(&self) {
+        self.alone.store(true, Ordering::SeqCst);
+        self.ring();
+    }
+
+    /// It was told so, once.
+    pub fn gave_up(&self) -> bool {
+        self.alone.swap(false, Ordering::SeqCst)
     }
 
     /// Asks the task to stop, with those it started.
@@ -129,7 +142,7 @@ impl Work {
     }
 
     /// Waits for the bell, or for `until`.
-    fn pause(&self, until: Option<Instant>) {
+    pub fn pause(&self, until: Option<Instant>) {
         let mut inner = self.inner();
         if !inner.rung {
             inner = match until {
@@ -179,7 +192,11 @@ pub fn first_done(works: &[Arc<Work>], until: Option<Instant>) -> Option<usize> 
         if me.is_stopped() || until.is_some_and(|t| Instant::now() >= t) {
             return None;
         }
-        me.pause(until);
+        match until {
+            // (A task is always over some day, but it may wait for this one.)
+            None => drop(group::pause(&me, group::On::Tasks(works.to_vec()))),
+            Some(_) => me.pause(until),
+        }
     }
 }
 

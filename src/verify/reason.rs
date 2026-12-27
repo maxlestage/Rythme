@@ -94,6 +94,9 @@ enum V {
 
 type Names = Rc<Vec<(Sym, V)>>;
 
+/// The function of a task, and its parameters.
+type Started = (Rc<FnDef>, Vec<(Sym, V)>);
+
 /// Where the elements of a list come from.
 #[derive(Clone)]
 enum Origin {
@@ -386,7 +389,7 @@ pub struct Reasoner<'w> {
     /// The values of the lists written in the code.
     lists: HashMap<u32, Vec<V>>,
     /// The tasks started: the function, and its parameters.
-    tasks: HashMap<u32, (Rc<FnDef>, Vec<(Sym, V)>)>,
+    tasks: HashMap<u32, Started>,
     /// Where the elements of the other lists come from.
     origins: HashMap<u32, Origin>,
     /// `all(xs f)`, by the number of its answer.

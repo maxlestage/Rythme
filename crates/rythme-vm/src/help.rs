@@ -1034,8 +1034,8 @@ const KEYWORD_DOCS: &[(&str, &str, &str, &str, &str)] = &[
     ),
     (
         "await",
-        "Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time.",
-        "Devant une valeur : `await tâche` attend une tâche (l'appel d'une `async fn`) et donne son résultat, comme `await(tâche)`. Une erreur dans la tâche arrête le programme au `await`. `await_all(tâches)` attend une liste de tâches. `await_for(tâche secondes)` n'attend que ce temps.",
+        "Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time. A channel (`channel()`, `send`, `close`) gives values while the task runs.",
+        "Devant une valeur : `await tâche` attend une tâche (l'appel d'une `async fn`) et donne son résultat, comme `await(tâche)`. Une erreur dans la tâche arrête le programme au `await`. `await_all(tâches)` attend une liste de tâches. `await_for(tâche secondes)` n'attend que ce temps. Un canal (`channel()`, `send`, `close`) donne des valeurs pendant que la tâche tourne.",
         "async fn square(x) = x * x\nprint(await square(7) + 1)    # 50",
         "functions",
     ),
@@ -5402,14 +5402,24 @@ The function received a value of the right kind, but outside of what it
 accepts: a negative count, the minimum of an empty list, the square root of
 a negative number, a date that does not exist (30 February), a range, a
 list or a text too large, a whole number of more than 100000 digits... The
-message explains the limit."#,
+message explains the limit.
+
+Tasks have it too: a cancelled task has no result, a closed channel receives
+nothing, and a wait that nothing can end is an error, not a program that
+never answers. The task that sends in a channel calls `close(channel)` when
+it has finished."#,
             r#"E023 — Valeur invalide
 
 La fonction a reçu une valeur de la bonne sorte, mais en dehors de ce qu'elle
 accepte : un nombre négatif d'éléments, le minimum d'une liste vide, la
 racine carrée d'un nombre négatif, une date qui n'existe pas (30 février),
 un intervalle, une liste ou un texte trop grand, un nombre entier de plus de
-100000 chiffres... Le message explique la limite."#,
+100000 chiffres... Le message explique la limite.
+
+Les tâches l'ont aussi : une tâche annulée n'a pas de résultat, un canal fermé
+ne reçoit rien, et une attente que rien ne peut finir est une erreur, pas un
+programme qui ne répond jamais. La tâche qui envoie dans un canal appelle
+`close(canal)` quand elle a fini."#,
         ),
         "E026" => (
             r#"E026 — Invalid regex

@@ -3314,11 +3314,56 @@ answer from Oslo
 - A task that waits leaves its place: a hundred requests go 64 at a time,
   whatever the number of cores. Computations share the cores, 8 at most.
 - A task started by a task runs in place, when it is called, unless the code of
-  the one that starts it uses `await_for`, `await_first` or `cancel`. A task
-  only ends after those it started.
+  the one that starts it uses `await_for`, `await_first`, `cancel` or
+  a channel. A task only ends after those it started.
 - Where a task runs at once (the REPL, the playground, an argument that is a
   function), no time limit can stop it: when `await_for` or `cancel` gets it, it
   is already finished.
+
+#### Channels: values between two tasks
+
+A task gives one result, at its end. A **channel** lets it give values while it
+runs, to another task or to the program. `channel()` makes one, `send` puts a
+value in it, `for x in channel` takes the values one after the other, and
+`close` says that no more will come: the loop then ends.
+
+```rythme
+async fn squares(out n) = do
+  for i in 1..n do send(out i * i)
+  close(out)
+end
+
+numbers = channel()
+squares(numbers 4)
+for n in numbers do print(n)
+```
+
+```text
+1
+4
+9
+16
+```
+
+- `receive(channel)` takes one value: `Some(value)`, or `None` when the channel
+  is closed and empty. It waits when there is none yet.
+- Each value goes to one task only: several tasks that receive from the same
+  channel share the work.
+- `channel(10)` holds at most 10 values: `send` then waits for some room, and a
+  fast task cannot fill the memory. Without a number, `send` never waits.
+- A value sent is a copy, like the arguments of a task. A function, or a task
+  that still runs, cannot be sent (E023); a channel can.
+- Sending in a closed channel is an error (E023); closing it again changes
+  nothing.
+- When nothing can send any more, because the other tasks are finished or
+  wait too, a wait would last forever: the program stops with an error (E023)
+  that says so, and shows the error of the task that failed, if there is one.
+  Most often, a `close` is missing.
+- Where a task runs at once (the REPL, the playground, an argument that is a
+  function), the one that sends must be called before the one that receives,
+  and the channel must have no limit.
+
+The types are written `Task(Int)` and `Channel(Int)`, or `Task` and `Channel`.
 
 ### 4.12 Promises: `requires`, `ensures`, `invariant`, `where`
 
@@ -3360,8 +3405,10 @@ error[E029]: `half` requires `n % 2 == 0`
 - `ensures` speaks of `result`, what the function gives, and of the
   parameters, as the call gave them, even when the function gave their names
   other values. When it is false, the mistake is in the function.
-- A function with several definitions and an `async fn` have no promises
-  (E001).
+- A function with several definitions has no promises (E001).
+- In an `async fn`, `requires` is checked by the call, before the task starts:
+  the program stops there. `ensures` is checked at the end of the task: the
+  `await` says that it is false.
 
 **In a loop**, `invariant` says what stays true. It goes at the top of a
 `for` or a `while` on several lines, and is checked at the start of each turn,
@@ -3848,7 +3895,7 @@ with examples; the code may be written in lowercase.
 
 ## 6. Standard library
 
-The 332 built-in functions are always available, without `use`. Like the
+The 336 built-in functions are always available, without `use`. Like the
 keywords, their names are in English. `rythme help builtins` lists all of
 them, one line each: the essentials first, then the others by category; `rythme help NAME` (or `help(NAME)` in a
 program, or `:doc NAME` in the REPL) shows the documentation of one, with

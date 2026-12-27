@@ -283,6 +283,20 @@ fn type_markdown(name: &str) -> String {
                 "`Ok(valeur)` ou `Err(erreur)` : le résultat de ce qui peut échouer."
             ),
         ),
+        "Task" => (
+            "Task(Int)",
+            t!(
+                "The call of an `async fn`; `await` gives its result, of this type.",
+                "L'appel d'une `async fn` ; `await` donne son résultat, de ce type."
+            ),
+        ),
+        "Channel" => (
+            "Channel(Text)",
+            t!(
+                "What `channel()` makes: values of this type go through it, from a task to another.",
+                "Ce que crée `channel()` : des valeurs de ce type y passent, d'une tâche à une autre."
+            ),
+        ),
         "Record" => (
             "Record  {name: Text}",
             t!(

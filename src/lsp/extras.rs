@@ -83,6 +83,10 @@ fn label(t: &Ty, depth: usize) -> Option<String> {
                         format!("Result({} {})", ok.unwrap_or_else(q), err.unwrap_or_else(q))
                     }
                 },
+                "Task" | "Channel" => match field(&name) {
+                    Some(x) => format!("{name}({x})"),
+                    None => name,
+                },
                 _ => name,
             }
         }

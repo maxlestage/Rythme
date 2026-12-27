@@ -12,6 +12,21 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+### Added
+
+- **Channels**: values go from a task to another while both run. `channel()` makes one, `send(channel value)` puts a value in it, `for x in channel` takes them one after the other until `close(channel)`; `receive(channel)` takes one, `Some(value)` or `None`. `channel(10)` holds at most 10 values: `send` then waits.
+- **A wait that would last forever is an error** (E023): when every task waits for another one, the program says so, and shows the error of the task that failed, instead of never ending.
+- **Promises on an `async fn`**: `requires` is checked by the call, before the task starts, and `ensures` at the end of the task. `rythme verify` follows both.
+- **The types `Task` and `Channel`** can be written: `fn total(from: Channel(Int)) -> Int`.
+
+### Changed
+
+- A finished task that nothing names any more gives its memory back: a server that starts a task for each request no longer keeps every result.
+
+### Fixed
+
+- The call of an `async fn` with a written result (`-> Int`) was taken for an `Int`, not for a `Task(Int)`: `rythme check` now says that `await` is missing.
+
 ## [5.1.0] - 2026-12-27
 
 Tasks can be limited in time and stopped, and `rythme verify` proves more: what lists hold, and that a program ends. Rythme 5.1 adds to 5.0 and removes nothing: a program that runs with 5.0 gives the same result.

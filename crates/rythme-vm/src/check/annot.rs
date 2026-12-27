@@ -28,6 +28,8 @@ pub struct Written {
     /// The name of each parameter (or field), with its written type.
     pub params: Vec<(String, Option<Rc<TypeExpr>>)>,
     pub ret: Option<Rc<TypeExpr>>,
+    /// An `async fn`: a call gives a task, whose result has the type `ret`.
+    pub is_async: bool,
     /// The name of the file it comes from, when that file is used with a
     /// name (`use geometry`): its types are known as `geometry.Shape`.
     pub module: Option<Sym>,
@@ -43,6 +45,7 @@ impl Written {
             name: def.name.map_or_else(|| "fn".to_string(), |n| n.to_string()),
             params,
             ret,
+            is_async: def.is_async,
             module: None,
         })
     }
@@ -53,6 +56,7 @@ impl Written {
             name: v.name.to_string(),
             params: v.fields.iter().zip(&v.types).map(|(f, t)| (f.to_string(), t.clone())).collect(),
             ret: None,
+            is_async: false,
             module: None,
         })
     }
@@ -63,7 +67,7 @@ impl Written {
 fn builtin_type(name: &str) -> Option<&'static [usize]> {
     Some(match name {
         "Int" | "Float" | "Text" | "Bool" | "Unit" | "Symbol" | "Record" | "Function" => &[0],
-        "List" | "Set" | "Option" => &[0, 1],
+        "List" | "Set" | "Option" | "Task" | "Channel" => &[0, 1],
         "Dict" | "Result" => &[0, 2],
         _ => return None,
     })
@@ -295,6 +299,8 @@ impl Checker<'_> {
                     "Option" if !args.is_empty() => Ty::option(arg(0)),
                     "Result" if !args.is_empty() => Ty::result(arg(0), arg(1)),
                     "Option" | "Result" => Ty::data(*n, None),
+                    "Task" => Ty::task(arg(0)),
+                    "Channel" => Ty::channel(arg(0)),
                     "Record" => Ty::record(Vec::new(), false),
                     "Function" => Ty::func(None, Ty::Any, None),
                     _ => Ty::Any,
@@ -367,6 +373,8 @@ impl Checker<'_> {
                 ("List", [x], Ty::List(e)) | ("Set", [x], Ty::Set(e)) => go(x, e),
                 ("Dict", [k, v], Ty::Dict(a, b)) => go(k, a).or_else(|| go(v, b)),
                 ("Option", [x], Ty::Data(d)) if &*d.name.name() == "Option" => go(x, &d.payload()),
+                ("Task", [x], t @ Ty::Data(_)) => go(x, &t.awaited()),
+                ("Channel", [x], t @ Ty::Data(_)) => go(x, &t.sent().unwrap_or(Ty::Any)),
                 ("Result", [x, y], Ty::Data(d)) if &*d.name.name() == "Result" => {
                     let err = d.fields_of("Err", 1).and_then(|f| f.into_iter().next()).unwrap_or(Ty::Never);
                     go(x, &d.payload()).or_else(|| go(y, &err))
@@ -530,6 +538,7 @@ impl Checker<'_> {
     pub(super) fn written_result(&self, w: &Written, vars: &Vars, inferred: Ty) -> Ty {
         let Some(ret) = &w.ret else { return inferred };
         let wt = self.written(ret, vars, w.module);
+        let wt = if w.is_async { Ty::task(wt) } else { wt };
         if wt.is_known() && (has_vars(ret) || !inferred.is_known() || conflicts(&inferred, &wt)) {
             wt
         } else {
@@ -829,6 +838,8 @@ impl Checker<'_> {
                     "List" => "List(Int)",
                     "Set" => "Set(Text)",
                     "Option" => "Option(Int)",
+                    "Task" => "Task(Int)",
+                    "Channel" => "Channel(Text)",
                     "Dict" => "Dict(Text Int)",
                     "Result" => "Result(Int Text)",
                     _ => "",
@@ -875,6 +886,7 @@ impl Checker<'_> {
         let mut names: Vec<Rc<str>> =
             ["Int", "Float", "Text", "Bool", "Unit", "Symbol", "List", "Set", "Dict", "Option", "Result", "Record", "Function"]
                 .iter()
+                .chain(&["Task", "Channel"])
                 .map(|n| Rc::from(*n))
                 .collect();
         names.extend(self.types.keys().map(|t| t.name()));

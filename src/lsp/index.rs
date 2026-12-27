@@ -107,8 +107,8 @@ pub struct Index {
 pub const PRELUDE: [&str; 4] = ["Some", "None", "Ok", "Err"];
 
 /// The types of Rythme that a written type may name (`fn f(x: Int)`).
-pub const TYPES: [&str; 13] =
-    ["Int", "Float", "Text", "Bool", "Unit", "Symbol", "List", "Set", "Dict", "Option", "Result", "Record", "Function"];
+pub const TYPES: [&str; 15] =
+    ["Int", "Float", "Text", "Bool", "Unit", "Symbol", "List", "Set", "Dict", "Option", "Result", "Record", "Function", "Task", "Channel"];
 
 impl Index {
     /// The name written at a byte offset (a name ending right there counts too).

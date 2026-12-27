@@ -831,7 +831,12 @@ impl Interp {
                 Op::ForNext { list, dst, to } => {
                     let index = list + 1;
                     let (Value::List(l), Value::Int(i)) = (r!(list), r!(index)) else {
-                        unreachable!("the list and the position of a `for`")
+                        // A channel: its next value, or the end.
+                        match fail!(crate::tasks::next_turn(self, r!(list), at!())) {
+                            Some(x) => w!(dst, x),
+                            None => ip = unsafe { start.add(to as usize) },
+                        }
+                        continue;
                     };
                     let i = *i;
                     match l.as_slice().get(i as usize) {

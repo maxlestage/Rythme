@@ -15,17 +15,20 @@
 //! neither be sent nor made again, the task runs at once, on the calling
 //! thread: the result is the same, only the waiting changes. So does a task
 //! started by a task, unless the code of that one uses `await_for`,
-//! `await_first` or `cancel`, which mean nothing in place (`starts_apart`).
+//! `await_first`, `cancel` or channels, which mean nothing in place
+//! (`starts_apart`).
 //!
-//! `pool` has the threads, `work` what a running task is and how it stops.
+//! `pool` has the threads, `work` what a running task is and how it stops,
+//! `channel` the channels, `group` what tells a wait without an end.
 
 // In WebAssembly there are no threads: tasks run when they are called, and
 // what sends them elsewhere is not used.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::path::PathBuf;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -36,12 +39,18 @@ use crate::source::Span;
 use crate::symbol::Sym;
 use crate::value::{CtorInfo, Fields, Record, Shape, Value, Variant};
 
+mod channel;
+mod group;
 #[cfg(not(target_arch = "wasm32"))]
 mod pool;
 mod work;
 
+pub use channel::{channel, close, is_channel, next_turn, receive, send};
 use work::Work;
 pub use work::{rest, stopped};
+
+/// The threads of a program, however many of its tasks wait.
+const MOST_THREADS: usize = 64;
 
 /// The name of the hidden built-in that the code of an `async fn` calls to
 /// start its task (a name no program can write).
@@ -90,6 +99,7 @@ enum Plain {
     Builtin(&'static Builtin),
     /// A constructor with fields, not called: `Some`.
     Ctor(String),
+    Channel(Arc<channel::Chan>),
     /// A finished task.
     Task(Box<Result<Plain, Failure>>),
 }
@@ -124,7 +134,7 @@ fn plain(it: &Interp, v: &Value) -> Result<Plain, Stuck> {
         Value::Variant(var) if is_task(var) => {
             // (Its result is copied once `TASKS` is free again: it may be a task too.)
             let done = match var.fields.first() {
-                Some(Value::Int(id)) => TASKS.with(|t| match t.borrow().get(*id as usize) {
+                Some(Value::Int(id)) => TASKS.with(|t| match t.borrow().get(*id as u32) {
                     Some(State::Done(v)) => Ok(Ok(v.clone())),
                     Some(State::Failed(f)) => Ok(Err(f.clone())),
                     _ => Err(Stuck::Running),
@@ -136,7 +146,10 @@ fn plain(it: &Interp, v: &Value) -> Result<Plain, Stuck> {
                 Err(f) => Err(f),
             }))
         }
-        Value::Variant(var) => Plain::Variant(var.ctor.id.name().to_string(), all(&mut var.fields.iter())?),
+        Value::Variant(var) => match channel::of_variant(var) {
+            Some(c) => Plain::Channel(c),
+            None => Plain::Variant(var.ctor.id.name().to_string(), all(&mut var.fields.iter())?),
+        },
         Value::Dict(m) => Plain::Dict(m.iter().map(|(k, v)| Ok((plain(it, k)?, plain(it, v)?))).collect::<Result<_, _>>()?),
         Value::Set(m) => Plain::Set(all(&mut m.keys())?),
         Value::Builtin(b) => Plain::Builtin(b),
@@ -175,6 +188,7 @@ fn value(it: &Interp, p: &Plain) -> Value {
         Plain::Set(keys) => Value::Set(crate::dict::Map::from_pairs(keys.iter().map(|k| (value(it, k), Value::Unit)).collect())),
         Plain::Builtin(b) => Value::Builtin(b),
         Plain::Ctor(id) => ctor(it, id).map_or(Value::Unit, Value::Ctor),
+        Plain::Channel(c) => channel::value_of(c),
         Plain::Task(done) => new_task(match &**done {
             Ok(v) => State::Done(value(it, v)),
             Err(f) => State::Failed(f.clone()),
@@ -253,32 +267,85 @@ enum State {
     Running(Arc<Work>),
 }
 
-thread_local! {
-    static TASKS: RefCell<Vec<State>> = const { RefCell::new(Vec::new()) };
-    static TASK_CTOR: RefCell<Option<Rc<CtorInfo>>> = const { RefCell::new(None) };
+impl State {
+    /// Nothing else than a value of the program needs it.
+    fn is_over(&self) -> bool {
+        match self {
+            State::Running(w) => w.is_finished(),
+            _ => true,
+        }
+    }
 }
 
-/// The constructor of the values `Task(n)` (not a global name: a task
-/// cannot be made by hand).
-fn task_ctor() -> Rc<CtorInfo> {
-    TASK_CTOR.with(|c| {
-        c.borrow_mut()
-            .get_or_insert_with(|| {
-                let task = Sym::new("Task");
-                Rc::new(CtorInfo {
-                    type_name: task,
-                    name: task,
-                    id: task,
-                    type_id: task,
-                    fields: vec![Sym::new("id")],
-                    quick: 1,
-                    rule: None,
-                    index: 0,
-                    doc: None,
-                })
-            })
-            .clone()
+/// What the values `Task(n)` or `Channel(n)` of this thread stand for, by
+/// their number, as long as one of them is there: a server that starts a task
+/// for each request does not keep all their results.
+struct Table<S> {
+    held: HashMap<u32, (S, Weak<Variant>)>,
+    /// How many it may hold before it looks for those that are gone.
+    most: usize,
+}
+
+impl<S> Default for Table<S> {
+    fn default() -> Table<S> {
+        Table { held: HashMap::new(), most: 256 }
+    }
+}
+
+impl<S> Table<S> {
+    /// The value `ctor(n)`, which stands for `state`. `gone`: may this one be
+    /// forgotten when no value stands for it?
+    fn put(&mut self, n: u32, state: S, ctor: Rc<CtorInfo>, gone: impl Fn(&S) -> bool) -> Value {
+        if self.held.len() >= self.most {
+            self.held.retain(|_, (s, v)| v.strong_count() > 0 || !gone(s));
+            self.most = 256.max(self.held.len() * 2);
+        }
+        let v = Rc::new(Variant { ctor, fields: Fields::one(Value::Int(n.into())) });
+        self.held.insert(n, (state, Rc::downgrade(&v)));
+        Value::Variant(v)
+    }
+
+    /// The value that stands for this number already.
+    fn value(&self, n: u32) -> Option<Value> {
+        self.held.get(&n).and_then(|(_, v)| v.upgrade()).map(Value::Variant)
+    }
+
+    fn get(&self, n: u32) -> Option<&S> {
+        self.held.get(&n).map(|(s, _)| s)
+    }
+
+    fn get_mut(&mut self, n: u32) -> Option<&mut S> {
+        self.held.get_mut(&n).map(|(s, _)| s)
+    }
+}
+
+thread_local! {
+    static TASKS: RefCell<Table<State>> = RefCell::default();
+    static NEXT_TASK: Cell<u32> = const { Cell::new(0) };
+}
+
+/// The constructor of the values `Task(n)` or `Channel(n)` (not a global
+/// name: they cannot be made by hand).
+fn hidden_ctor(name: &str) -> Rc<CtorInfo> {
+    let name = Sym::new(name);
+    Rc::new(CtorInfo {
+        type_name: name,
+        name,
+        id: name,
+        type_id: name,
+        fields: vec![Sym::new("id")],
+        quick: 1,
+        rule: None,
+        index: 0,
+        doc: None,
     })
+}
+
+fn task_ctor() -> Rc<CtorInfo> {
+    thread_local! {
+        static CTOR: Rc<CtorInfo> = hidden_ctor("Task");
+    }
+    CTOR.with(Rc::clone)
 }
 
 /// (A type of the program may have a constructor named `Task` too.)
@@ -287,12 +354,8 @@ fn is_task(v: &Variant) -> bool {
 }
 
 fn new_task(state: State) -> Value {
-    let id = TASKS.with(|t| {
-        let mut t = t.borrow_mut();
-        t.push(state);
-        t.len() as i64 - 1
-    });
-    Value::Variant(Rc::new(Variant { ctor: task_ctor(), fields: Fields::one(Value::Int(id)) }))
+    let id = NEXT_TASK.replace(NEXT_TASK.get().wrapping_add(1));
+    TASKS.with(|t| t.borrow_mut().put(id, state, task_ctor(), State::is_over))
 }
 
 /// `#spawn(name, args)`: runs the body of an `async fn` as a task.
@@ -336,7 +399,7 @@ fn start(it: &Interp, name: Sym, args: &[Value]) -> Option<Arc<Work>> {
         }
     };
     let work = Arc::new(Work::default());
-    let job = pool::Job { work: work.clone(), name: name.name().to_string(), args, values, apart };
+    let job = pool::Job { work: work.clone(), name: name.name().to_string(), args, values, apart, alive: group::Alive::new() };
     if inner {
         work::me().started(&work);
     }
@@ -426,19 +489,22 @@ fn values_read(it: &Interp, name: Sym) -> Option<(Vec<(String, Given)>, bool)> {
 /// functions existed: what they print comes in the same order.
 #[cfg(not(target_arch = "wasm32"))]
 fn starts_apart(b: &Builtin) -> bool {
-    matches!(b.name, "await_for" | "await_first" | "cancel")
+    matches!(b.name, "await_for" | "await_first" | "cancel" | "channel" | "send" | "receive" | "close")
 }
 
 fn failure(d: &Diagnostic) -> Failure {
+    let mut d = d.clone();
+    // The call that started the task has its place at the `await`.
+    d.trace.retain(|(_, at)| *at != Span::default());
     Failure { code: d.code, message: d.message.clone(), shown: d.render(false), stopped: false }
 }
 
 /// The task a value stands for, or an error saying what `await` expects.
-fn task_id(v: &Value, f: &str, span: Span) -> Fallible<usize> {
+fn task_id(v: &Value, f: &str, span: Span) -> Fallible<u32> {
     if let Value::Variant(var) = v {
         if is_task(var) {
             if let Some(Value::Int(n)) = var.fields.first() {
-                return Ok(*n as usize);
+                return Ok(*n as u32);
             }
         }
     }
@@ -459,14 +525,14 @@ fn task_id(v: &Value, f: &str, span: Span) -> Fallible<usize> {
 }
 
 /// The running task `id`, unless it is over.
-fn running(id: usize) -> Option<Arc<Work>> {
+fn running(id: u32) -> Option<Arc<Work>> {
     TASKS.with(|t| match t.borrow().get(id) {
         Some(State::Running(w)) => Some(w.clone()),
         _ => None,
     })
 }
 
-fn put(id: usize, state: State) {
+fn put(id: u32, state: State) {
     TASKS.with(|t| {
         if let Some(s) = t.borrow_mut().get_mut(id) {
             *s = state;
@@ -475,7 +541,7 @@ fn put(id: usize, state: State) {
 }
 
 /// Keeps the result of a finished task: it can be awaited again.
-fn keep(it: &Interp, id: usize, work: &Work) {
+fn keep(it: &Interp, id: u32, work: &Work) {
     match work.take() {
         Some(Ok(p)) => put(id, State::Done(value(it, &p))),
         Some(Err(f)) => put(id, State::Failed(f)),
@@ -484,14 +550,14 @@ fn keep(it: &Interp, id: usize, work: &Work) {
 }
 
 /// Keeps the result of the task `id` if it is over.
-fn seen(it: &Interp, id: usize) {
+fn seen(it: &Interp, id: u32) {
     if let Some(work) = running(id).filter(|w| w.is_finished()) {
         keep(it, id, &work);
     }
 }
 
 /// Asks the task `id` to stop, unless it is over; `why` is then its result.
-fn stop(it: &Interp, id: usize, why: Failure) {
+fn stop(it: &Interp, id: u32, why: Failure) {
     seen(it, id);
     if let Some(work) = running(id) {
         put(id, State::Failed(why));
@@ -504,10 +570,12 @@ fn stop(it: &Interp, id: usize, why: Failure) {
 /// Runs in place the task `id`, which no thread has begun: the thread of a
 /// task that waits for it can do it. (The thread of the program leaves it to
 /// the others: its names may have changed since the call.)
-fn run_here(it: &mut Interp, id: usize, work: &Arc<Work>) -> bool {
+fn run_here(it: &mut Interp, id: u32, work: &Arc<Work>) -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     if pool::in_worker() {
         if let Some(job) = pool::take_back(work) {
+            // It is now a part of this one.
+            drop(job.alive);
             let args = job.args.iter().map(|a| value(it, a)).collect();
             let body = it.globals.get(&Sym::new(&job.name)).cloned().unwrap_or(Value::Unit);
             let state = match it.call(body, args, Span::default()) {
@@ -523,7 +591,7 @@ fn run_here(it: &mut Interp, id: usize, work: &Arc<Work>) -> bool {
 }
 
 /// Waits until the task `id` is over, or until `until`.
-fn settle(it: &mut Interp, id: usize, until: Option<Instant>) {
+fn settle(it: &mut Interp, id: u32, until: Option<Instant>) {
     let Some(work) = running(id) else { return };
     if until.is_none() && run_here(it, id, &work) {
         return;
@@ -534,7 +602,7 @@ fn settle(it: &mut Interp, id: usize, until: Option<Instant>) {
 }
 
 /// The result of the task `id` when it is over.
-fn result(id: usize) -> Option<Result<Value, Failure>> {
+fn result(id: u32) -> Option<Result<Value, Failure>> {
     TASKS.with(|t| match t.borrow().get(id) {
         Some(State::Done(v)) => Some(Ok(v.clone())),
         Some(State::Failed(f)) => Some(Err(f.clone())),
@@ -558,7 +626,7 @@ fn failed(f: Failure, span: Span) -> Box<Diagnostic> {
 }
 
 /// Waits for the task `id` and gives its result.
-fn wait(it: &mut Interp, id: usize, span: Span) -> Fallible<Value> {
+fn wait(it: &mut Interp, id: u32, span: Span) -> Fallible<Value> {
     settle(it, id, None);
     go_on(span)?;
     match result(id) {
@@ -575,7 +643,7 @@ pub fn await_task(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
 }
 
 /// The tasks of a list.
-fn task_ids(v: &Value, f: &str, span: Span) -> Fallible<Vec<usize>> {
+fn task_ids(v: &Value, f: &str, span: Span) -> Fallible<Vec<u32>> {
     let Value::List(tasks) = v else {
         let shown = v.describe();
         return Err(Diagnostic::error(
@@ -639,13 +707,13 @@ pub fn await_first(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> 
     }
     // One that is over already (in the order of the list), then those that run.
     ids.iter().for_each(|id| seen(it, *id));
-    let over = |id: &usize| match result(*id) {
+    let over = |id: &u32| match result(*id) {
         Some(Err(f)) => !f.stopped,
         r => r.is_some(),
     };
     let mut first = ids.iter().copied().find(over);
     if first.is_none() {
-        let (going, works): (Vec<usize>, Vec<_>) = ids.iter().filter_map(|id| Some((*id, running(*id)?))).unzip();
+        let (going, works): (Vec<u32>, Vec<_>) = ids.iter().filter_map(|id| Some((*id, running(*id)?))).unzip();
         first = match going.first() {
             // All cancelled.
             None => Some(ids[0]),

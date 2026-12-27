@@ -2961,7 +2961,8 @@ impl<'a> Checker<'a> {
         self.may_fail = true;
         let tys = [t.clone(), Ty::Any];
         let mut never = t == Ty::Never;
-        if !never {
+        let sent = t.sent();
+        if !never && sent.is_none() {
             if let Some(Outcome::Wrong { index: 0, expected }) = types::builtin_call("each", &tys) {
                 let shown = what(Some(list), &t);
                 let mut d = crate::builtins::wrong_argument("for", 0, expected, &shown, t.kinds(), list.span);
@@ -2975,6 +2976,7 @@ impl<'a> Checker<'a> {
         let wanted = match &t {
             Ty::Dict(..) => Some(2),
             Ty::List(_) | Ty::Set(_) => Some(1),
+            _ if sent.is_some() => Some(1),
             _ => None,
         };
         if wanted.is_some_and(|n| n != def.arity) && !never {
@@ -2983,6 +2985,7 @@ impl<'a> Checker<'a> {
         }
         // The names of the loop are the elements (the key and the value of a dict).
         let elems = match types::callback("each", 1, &tys) {
+            _ if sent.is_some() => sent.into_iter().chain([Ty::Any]).take(def.arity).collect(),
             Some(cb) if cb.params.len() == def.arity && !never => cb.params,
             _ => vec![Ty::Any; def.arity],
         };

@@ -490,6 +490,15 @@ impl Checker<'_> {
         if self.repl || !self.running.is_empty() || e.span.start < self.reach.goes_on {
             return;
         }
+        // One that sends in a channel is waited for there.
+        let inner: Vec<&Expr> = match &e.kind {
+            ExprKind::Call(_, args) => args.iter().collect(),
+            ExprKind::Method(x, _, args, _) => std::iter::once(&**x).chain(args).collect(),
+            _ => Vec::new(),
+        };
+        if inner.iter().any(|x| self.type_of_argument(x).sent().is_some()) {
+            return;
+        }
         let call = if matches!(e.kind, ExprKind::Call(..)) { format!("await {call}") } else { format!("await({call})") };
         self.diags.push(
             Diagnostic::warning("W008", t!("the task of `{s}` is never awaited", "la tâche de `{s}` n'est jamais attendue"))

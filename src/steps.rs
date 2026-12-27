@@ -1759,11 +1759,17 @@ impl<'a> Stepper<'a> {
         self.loops -= 1;
         let xs = val!(xs);
         let made = crate::builtins::for_items(&xs, def.arity, list.span, clause.span)?;
-        let Value::List(items) = made.as_ref().unwrap_or(&xs) else { unreachable!("`for_items` gives a list") };
+        let items = made.as_ref().unwrap_or(&xs).clone();
         let mark = sc.names.len();
         let mut turns = Turns::default();
         self.loops += 1;
-        for x in items.iter() {
+        for i in 0.. {
+            let x = match &items {
+                Value::List(l) => l.get(i).cloned(),
+                // A channel.
+                c => crate::tasks::next_turn(self.it, c, list.span)?,
+            };
+            let Some(x) = &x else { break };
             let mut binds = Vec::new();
             let mut matches = |p: &Pattern, v: &Value| interp::match_pattern(p, v, &self.it.names, &mut binds);
             let fits = match (clause.params.as_slice(), x) {

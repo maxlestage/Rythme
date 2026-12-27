@@ -734,7 +734,7 @@ impl Gen {
                     ps => (self.temp(), Some(self.pat(&Pat::List(ps.to_vec(), None)))),
                 };
                 debug_assert_eq!(f.index, f.list + 1, "the position of a loop follows its list");
-                let done = self.emit(Op::ForNext { list: f.list, dst: elem, to: 0 }, span);
+                let done = self.emit(Op::ForNext { list: f.list, dst: elem, to: 0 }, f.items.span);
                 if let Some(pat) = pat {
                     self.emit(Op::Let { src: elem, pat }, f.head);
                 }

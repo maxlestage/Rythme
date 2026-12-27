@@ -136,6 +136,21 @@ impl Ty {
         }
     }
 
+    /// A channel of `t`: `Channel(t)`.
+    pub fn channel(t: Ty) -> Ty {
+        Ty::data(Sym::new("Channel"), Some(vec![(Sym::new("Channel"), vec![t])]))
+    }
+
+    /// What goes through it, when this is a channel.
+    pub fn sent(&self) -> Option<Ty> {
+        match self {
+            Ty::Data(d) if d.name == Sym::new("Channel") => {
+                Some(d.ctors.as_ref().and_then(|c| c.first()).and_then(|(_, f)| f.first().cloned()).unwrap_or(Ty::Any))
+            }
+            _ => None,
+        }
+    }
+
     /// `Ok(ok)` or `Err(err)`.
     pub fn result(ok: Ty, err: Ty) -> Ty {
         Ty::data(Sym::new("Result"), Some(vec![(Sym::new("Ok"), vec![ok]), (Sym::new("Err"), vec![err])]))
@@ -1420,7 +1435,9 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
                 Ty::List(t) => t.awaited(),
                 _ => Ty::Any,
             },
-            "cancel" => Ty::Unit,
+            "cancel" | "send" | "close" => Ty::Unit,
+            "channel" => Ty::channel(Ty::Any),
+            "receive" => Ty::option(arg(0).sent().unwrap_or(Ty::Any)),
             "http_get" => {
                 need(a, 0, Expected::Text)?;
                 need(a, 1, Expected::RecordOrDict)?;

@@ -3455,11 +3455,56 @@ réponse de Oslo
   fois, quel que soit le nombre de cœurs. Les calculs, eux, se partagent les
   cœurs, au plus 8.
 - Une tâche lancée par une tâche tourne sur place, au moment de l'appel, sauf
-  si le code de celle qui la lance se sert de `await_for`, `await_first` ou
-  `cancel`. Une tâche ne finit qu'après celles qu'elle a lancées.
+  si le code de celle qui la lance se sert de `await_for`, `await_first`,
+  `cancel` ou d'un canal. Une tâche ne finit qu'après celles qu'elle a lancées.
 - Là où une tâche tourne tout de suite (le REPL, le playground, un argument
   qui est une fonction), aucun délai ne peut l'arrêter : quand `await_for` ou
   `cancel` la reçoit, elle a déjà fini.
+
+#### Les canaux : des valeurs entre deux tâches
+
+Une tâche donne un seul résultat, à la fin. Un **canal** lui permet de donner des
+valeurs pendant qu'elle tourne, à une autre tâche ou au programme. `channel()`
+en crée un, `send` y met une valeur, `for x in canal` prend les valeurs l'une
+après l'autre, et `close` dit qu'il n'en viendra plus : la boucle finit alors.
+
+```rythme
+async fn carres(sortie n) = do
+  for i in 1..n do send(sortie i * i)
+  close(sortie)
+end
+
+nombres = channel()
+carres(nombres 4)
+for n in nombres do print(n)
+```
+
+```text
+1
+4
+9
+16
+```
+
+- `receive(canal)` prend une valeur : `Some(valeur)`, ou `None` quand le canal est
+  fermé et vide. Il attend quand il n'y en a pas encore.
+- Chaque valeur ne va qu'à une tâche : plusieurs tâches qui reçoivent du même
+  canal se partagent le travail.
+- `channel(10)` garde au plus 10 valeurs : `send` attend alors de la place, et une
+  tâche rapide ne peut pas remplir la mémoire. Sans nombre, `send` n'attend jamais.
+- Une valeur envoyée est une copie, comme les arguments d'une tâche. Une fonction,
+  ou une tâche en cours, ne peut pas être envoyée (E023) ; un canal, si.
+- Envoyer dans un canal fermé est une erreur (E023) ; le fermer à nouveau ne
+  change rien.
+- Quand plus rien ne peut envoyer, parce que les autres tâches ont fini ou
+  attendent aussi, l'attente durerait toujours : le programme s'arrête sur une
+  erreur (E023) qui le dit, et montre l'erreur de la tâche qui a échoué, s'il y en
+  a une. Le plus souvent, il manque un `close`.
+- Là où une tâche tourne tout de suite (le REPL, le playground, un argument qui
+  est une fonction), celle qui envoie doit être appelée avant celle qui reçoit, et
+  le canal ne doit pas avoir de limite.
+
+Les types s'écrivent `Task(Int)` et `Channel(Int)`, ou `Task` et `Channel`.
 
 ### 4.12 Promesses : `requires`, `ensures`, `invariant`, `where`
 
@@ -3501,8 +3546,10 @@ erreur[E029]: `moitie` demande `n % 2 == 0`
 - `ensures` parle de `result`, ce que donne la fonction, et des paramètres,
   tels que l'appel les a donnés, même si la fonction a donné d'autres valeurs à
   leurs noms. S'il est faux, l'erreur est dans la fonction.
-- Une fonction à plusieurs définitions et une `async fn` n'ont pas de promesse
-  (E001).
+- Une fonction à plusieurs définitions n'a pas de promesse (E001).
+- Dans une `async fn`, `requires` se vérifie à l'appel, avant de lancer la tâche :
+  le programme s'arrête là. `ensures` se vérifie à la fin de la tâche : c'est le
+  `await` qui dit qu'elle est fausse.
 
 **Dans une boucle**, `invariant` dit ce qui reste vrai. Il s'écrit en haut d'un
 `for` ou d'un `while` sur plusieurs lignes, et il est vérifié au début de
@@ -4005,7 +4052,7 @@ minuscules.
 
 ## 6. Bibliothèque standard
 
-Les 332 fonctions intégrées sont toujours disponibles, sans `use`. Comme les
+Les 336 fonctions intégrées sont toujours disponibles, sans `use`. Comme les
 mots-clés, leurs noms sont en anglais. `rythme help builtins` les liste
 toutes, une ligne chacune : l'essentiel d'abord, puis les autres par
 catégorie ; `rythme help NOM` (ou `help(NOM)`

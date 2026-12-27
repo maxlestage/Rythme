@@ -11,7 +11,7 @@ use crate::diagnostic::{Diagnostic, Fallible};
 use crate::interp::{binop, resolve_index, too_big, Interp, Wrap, MAX_LIST, MAX_TEXT};
 pub use crate::removed::{removed, Removed, REMOVED};
 use crate::source::{self, Span};
-use crate::tasks::{await_all, await_first, await_for, await_task, cancel};
+use crate::tasks::{await_all, await_first, await_for, await_task, cancel, channel, close, receive, send};
 use crate::types::{self, Kinds, BOOL, DICT, FUNC, INT, LIST, NUMBER, OPTION, RECORD, RESULT, SET, TEXT};
 use crate::value::*;
 use crate::whole;
@@ -217,7 +217,7 @@ pub fn outside(b: &'static Builtin) -> Outside {
                 Outside::Varies
             }
             "now" | "today" | "time" | "env" | "args" | "options" | "await" | "await_all" | "await_for" | "await_first" | "cancel"
-            | "terminal_size" | "style" | "sample" => Outside::Varies,
+            | "channel" | "send" | "receive" | "close" | "terminal_size" | "style" | "sample" => Outside::Varies,
             "read_file" | "read_bytes" | "list_folder" | "find_files" | "file_info" | "file_exists" | "current_folder" => Outside::Talks,
             name if has_effect(name) => Outside::Talks,
             _ => Outside::Nothing,
@@ -237,7 +237,7 @@ pub fn outside(b: &'static Builtin) -> Outside {
 /// The essential functions: the ones most programs need, in the order of
 /// `rythme help essentials`. `rythme help builtins` and the reference of the
 /// website show them first, before the other functions grouped by category,
-/// so that a newcomer does not start with 332 names.
+/// so that a newcomer does not start with 336 names.
 pub const ESSENTIALS: &[&str] = &[
     "print",
     "input",
@@ -1123,6 +1123,22 @@ pub static BUILTINS: &[Builtin] = &[
        "Asks a task to stop, with the tasks it started: it stops at its next call or turn of a loop, and what it waits for (`sleep`, a request, a program) is stopped at once. Nothing happens when it is finished. A cancelled task has no result: `await` on it is an error, `await_for` gives an `Err`.",
        "Demande à une tâche de s'arrêter, avec les tâches qu'elle a lancées : elle s'arrête à son prochain appel ou tour de boucle, et ce qu'elle attend (`sleep`, une requête, un programme) est arrêté tout de suite. Rien ne se passe quand elle a fini. Une tâche annulée n'a pas de résultat : `await` est alors une erreur, `await_for` donne un `Err`.",
        "async fn forever() = while true do sleep(1)\ntask = forever()\ncancel(task)"),
+    b!("channel", "channel(most)", 0, 1, Basics, channel,
+       "A channel: values go through it from a task to another while both run. `send` puts one in, `for x in channel` takes them one after the other, `close` says that no more will come. With a number, at most this many values wait in it: `send` then waits for some room.",
+       "Un canal : des valeurs y passent d'une tâche à une autre pendant que les deux tournent. `send` en met une, `for x in canal` les prend l'une après l'autre, `close` dit qu'il n'en viendra plus. Avec un nombre, au plus autant de valeurs y attendent : `send` attend alors de la place.",
+       "async fn give(out) = do\n  for i in 1..3 do send(out i)\n  close(out)\nend\nnumbers = channel()\ngive(numbers)\nfor n in numbers do print(n)    # 1, 2, 3"),
+    b!("send", "send(channel value)", 2, 2, Basics, send,
+       "Puts a copy of a value in a channel, for the task that receives from it. When the channel has a limit and is full, waits for some room. A function or a task that still runs cannot be sent, and nothing can be sent in a closed channel.",
+       "Met une copie d'une valeur dans un canal, pour la tâche qui en reçoit. Quand le canal a une limite et qu'il est plein, attend de la place. Une fonction ou une tâche en cours ne peut pas être envoyée, et rien ne peut être envoyé dans un canal fermé.",
+       "messages = channel()\nsend(messages \"hello\")\nreceive(messages)      # Some(\"hello\")"),
+    b!("receive", "receive(channel)", 1, 1, Basics, receive,
+       "Takes the oldest value of a channel: `Some(value)`, or `None` when the channel is closed and empty. Waits when there is none yet. Each value is received once, by one task. To take them all, use `for x in channel`.",
+       "Prend la plus ancienne valeur d'un canal : `Some(valeur)`, ou `None` quand le canal est fermé et vide. Attend quand il n'y en a pas encore. Chaque valeur est reçue une fois, par une seule tâche. Pour les prendre toutes, utilisez `for x in canal`.",
+       "messages = channel()\nsend(messages 1)\nclose(messages)\nreceive(messages)      # Some(1)\nreceive(messages)      # None"),
+    b!("close", "close(channel)", 1, 1, Basics, close,
+       "Says that no more value will be sent in a channel: those in it can still be received, then `for x in channel` ends and `receive` gives `None`. Closing it again does nothing.",
+       "Dit qu'aucune valeur ne sera plus envoyée dans un canal : celles qui y sont peuvent encore être reçues, puis `for x in canal` finit et `receive` donne `None`. Le fermer à nouveau ne fait rien.",
+       "messages = channel()\nsend(messages \"last\")\nclose(messages)\nfor m in messages do print(m)    # last"),
     // ----- More of the library: what Ruby, Python and Elixir have too -----
     b!("inspect", "inspect(value)", 1, 1, Basics, inspect,
        "The text that shows a value the way the REPL and `debug` show it: a text between quotes, with its special characters written as escapes. `text` gives a text as it is.",
@@ -1875,11 +1891,12 @@ pub fn for_names(wanted: usize, given: usize, at: Span) -> Box<Diagnostic> {
 
 /// What a `for` with `names` names goes through, as a list to go through:
 /// `None` for a list (itself), the elements of a set, the `[key value]`
-/// pairs of a dict. `span`: what it goes through; `head`: `for` and its names.
+/// pairs of a dict. A channel stays itself (`tasks::next_turn`). `span`: what it goes through; `head`: `for` and its names.
 pub fn for_items(v: &Value, names: usize, span: Span, head: Span) -> Fallible<Option<Value>> {
     let wanted = match v {
         Value::List(_) | Value::Set(_) => 1,
         Value::Dict(_) => 2,
+        v if crate::tasks::is_channel(v) => 1,
         v => return Err(wrong("for", 0, Expected::ListDictOrSet, v, span)),
     };
     if names != wanted {

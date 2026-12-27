@@ -186,7 +186,7 @@ Livrable : Rythme 4.x figé comme référence de compatibilité.
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
 | Carte de tous les modules | existe | [OVERVIEW.md](docs/architecture/OVERVIEW.md) : 54 modules et leurs liens | `tools/carte.py --verifier` |
-| Inventaire des fonctions | existe | 319 en 4.0.2, 329 en 4.1, 332 en 5.1, rangées dans [STDLIB.md](docs/STDLIB.md) | `rythme help --format json` |
+| Inventaire des fonctions | existe | 319 en 4.0.2, 329 en 4.1, 332 en 5.1, 336 en 5.2, rangées dans [STDLIB.md](docs/STDLIB.md) | `rythme help --format json` |
 | Suite de conformité `.ry` | existe | 708 programmes et 7 projets comparés à la 4.0.2 : [COMPATIBILITY.md](docs/COMPATIBILITY.md) | `cargo test --release --test compat` ; lancé aussi sous Windows et macOS par la CI |
 | Mesures de départ | existe | [15 programmes](bench/reference-4.0.2.md), et [face à Rust, C et Go](docs/BENCHMARKS.md) | `bench/run.sh`, `bench/lab/lab.py` |
 | Spécification du langage | partiel | le [manuel](docs/reference.fr.md) et sa grammaire (annexe A) ; pas écrit comme une norme | ses exemples sont lancés par `tests/manual.rs` |
@@ -295,7 +295,7 @@ viennent du premier texte.
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Bibliothèque standard | partiel | 332 fonctions ; [STDLIB.md](docs/STDLIB.md) | chaque exemple de l'aide est lancé |
+| Bibliothèque standard | partiel | 336 fonctions ; [STDLIB.md](docs/STDLIB.md) | chaque exemple de l'aide est lancé |
 | Collections | existe | listes, fiches, dictionnaires, ensembles ; pas de version compacte pour les nombres, sauf dans quelques fonctions | `bench/` |
 | Async/Await | existe | [ASYNC.md](docs/runtime/ASYNC.md) ; 2 à 8 fils qui calculent, 64 en tout | `tests/tasks.rs` |
 | Annulation, délai, première réponse | existe | `cancel`, `await_for`, `await_first` ; une tâche qui attend laisse son cœur aux autres | `tests/tasks.rs` : une tâche arrêtée arrête celles qu'elle a lancées, et le programme qu'elle attend |
@@ -378,7 +378,7 @@ version publiée. Tout le reste passe dans des versions 5.x, avec ce qui manque.
 | IA | MCP et assistant facultatif | partiel : `rythme mcp` ; tout marche sans IA | l'assistant |
 | Natif | Compilation AOT sur toutes les cibles annoncées | **pas en 5.0** : aucune n'est annoncée. Un essai existe dans `crates/rythme-native` | [ce qu'il refuse](docs/architecture/NATIVE.md#ce-qui-est-refusé) |
 | Optimisations | Gains mesurés | **pas en 5.0** : la même vitesse que la 4.1 | la MIR branchée |
-| Async | Concurrence structurée | **pas en 5.0** | annulation et délai : faits en 5.1 ; canaux |
+| Async | Concurrence structurée | **pas en 5.0** | annulation et délai : faits en 5.1 ; canaux : faits en 5.2 ; lier une tâche à sa fonction |
 | Paquets | Registre sûr | **pas en 5.0** : le serveur est prêt, pas ouvert | registre ouvert, signatures |
 | Mobile | SDK iOS et Android | **pas en 5.0** | tout |
 | IDE | Studio opérationnel | **pas en 5.0** : les services existent | l'application |
@@ -403,8 +403,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
    --backend native` attend que presque tous les programmes de référence passent.
 2. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
 3. `rythme verify` : le contenu des fiches et des dictionnaires, et la fin des fonctions qui s'appellent l'une l'autre.
-4. Des promesses pour les fonctions `async`, et des canaux entre les tâches (phase 8).
-5. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
+4. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
 
 ---
 
