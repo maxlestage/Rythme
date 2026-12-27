@@ -1,0 +1,4 @@
+fn early() = g(1)
+k = early()
+g = fn(x) = 10 / x
+print(g(0) k)

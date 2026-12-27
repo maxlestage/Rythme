@@ -353,6 +353,13 @@ pub extern "C" fn rythme_binary(out: *mut Raw, op: i64, site: i64, fp: usize, ke
             }
             _ => {}
         }
+    } else if list::is_list(a) || list::is_list(b) {
+        // (`xs == ()`: whatever the length of the list.)
+        match BINARY[op as usize] {
+            BinOp::Eq => return put(out, Raw { kind: abi::BOOL, bits: 0 }),
+            BinOp::Ne => return put(out, Raw { kind: abi::BOOL, bits: 1 }),
+            _ => {}
+        }
     }
     give(out, here.or_stop(binop(BINARY[op as usize], &value(ak, ab), &value(bk, bb), here.span())));
 }
@@ -470,8 +477,59 @@ fn quick(name: &str, args: &[Raw]) -> Option<Raw> {
         }
         ("reverse", []) => list::make(list::elements(*l).iter().rev().map(|x| list::dup(*x))),
         ("sum", []) => return sum(list::elements(*l)),
+        // `rythme` only moves the elements: a list among them may be long.
+        ("slice", [start, ends @ ..]) => {
+            let bound = |r: &Raw| (r.kind == abi::INT).then(|| from_end(r.bits, len));
+            let start = bound(start)?;
+            let end = ends.first().map_or(Some(len), bound)?;
+            list::slice(*l, start, end.max(start))
+        }
+        ("insert_at", [i, x]) => {
+            // (One more place than there are elements.)
+            let i = usize::try_from(if i.bits < 0 { i.bits + len as i64 + 1 } else { i.bits });
+            let i = i.ok().filter(|i| rest[0].kind == abi::INT && *i <= len)?;
+            let (before, after) = list::elements(*l).split_at(i);
+            made(len + 1, before.iter().chain([x]).chain(after))
+        }
+        ("remove_at", [i]) => {
+            let i = list::position(*l, *i)?;
+            let xs = list::elements(*l);
+            made(len - 1, xs[..i].iter().chain(&xs[i + 1..]))
+        }
+        ("step_by", [n]) if n.kind == abi::INT && n.bits > 0 => {
+            let n = n.bits as usize;
+            made(len.div_ceil(n), list::elements(*l).iter().step_by(n))
+        }
+        ("enumerate", []) => list::make(list::elements(*l).iter().enumerate().map(|(i, x)| {
+            let i = Raw { kind: abi::INT, bits: i as i64 };
+            made(2, [&i, x].into_iter())
+        })),
+        ("zip", others) if others.iter().all(|l| list::is_list(*l)) => {
+            let lists: Vec<&[Raw]> = args.iter().map(|l| list::elements(*l)).collect();
+            let n = lists.iter().map(|l| l.len()).min().unwrap_or(0);
+            list::make((0..n).map(|i| made(lists.len(), lists.iter().map(|l| &l[i]))))
+        }
+        ("flatten", []) => {
+            let lists = list::elements(*l);
+            let size = lists.iter().try_fold(0, |n, l| list::is_list(*l).then(|| n + list::len(*l)))?;
+            if size > MAX_LIST {
+                return None;
+            }
+            made(size, lists.iter().flat_map(|l| list::elements(*l)))
+        }
         _ => return None,
     })
+}
+
+/// A new list with these values, which others hold too.
+fn made<'a>(n: usize, values: impl Iterator<Item = &'a Raw>) -> Raw {
+    list::make_of(n, values.map(|x| list::dup(*x)))
+}
+
+/// A bound of `slice` (negative: from the end), brought into the list.
+fn from_end(n: i64, len: usize) -> usize {
+    let n = if n < 0 { n + len as i64 } else { n };
+    n.clamp(0, len as i64) as usize
 }
 
 /// The sum of whole numbers and of Floats; nothing when it needs more.
@@ -671,6 +729,10 @@ pub extern "C" fn rythme_change(
     let new = match change.op {
         NONE => given_value,
         op => {
+            let add = BINARY[op as usize] == BinOp::Add && list::is_list(old) && list::is_list(given_value);
+            if add && list::len(old) + list::len(given_value) > MAX_LIST {
+                stop(interp::too_big(true, span(change.at)), here);
+            }
             let other = || binop(BINARY[op as usize], &value(old.kind, old.bits), &value(vk, vb), span(change.at));
             let new = added(op, old, given_value).or_else(|| other().ok().map(raw));
             let Some(new) = new else { wrong_change(here, change, whole, indices, given_value) };
@@ -692,10 +754,11 @@ pub extern "C" fn rythme_change(
     put(out, whole);
 }
 
-/// `a op b` when both are small whole numbers, Floats or, for `+`, lists.
+/// `a op b` when both are small whole numbers, Floats or, for `+`, lists that
+/// are not too long together.
 fn added(op: u32, a: Raw, b: Raw) -> Option<Raw> {
     let op = BINARY[op as usize];
-    if list::is_list(a) && list::is_list(b) && op == BinOp::Add && list::len(a) + list::len(b) <= MAX_LIST {
+    if list::is_list(a) && list::is_list(b) && op == BinOp::Add {
         return Some(list::concat(a, list::elements(b)));
     }
     if a.kind == abi::INT && b.kind == abi::INT {

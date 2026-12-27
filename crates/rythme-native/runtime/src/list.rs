@@ -94,6 +94,20 @@ unsafe fn write(head: *mut Head, x: Raw) {
     (*head).used += 1;
 }
 
+/// The same with several values.
+///
+/// # Safety
+/// `head` was given by `row`, is still counted, and has room for `most` more.
+unsafe fn fill(head: *mut Head, most: usize, values: impl Iterator<Item = Raw>) {
+    debug_assert!((*head).used + most <= (*head).cap);
+    let (from, mut n) = (place(head, (*head).used), 0);
+    values.take(most).for_each(|x| {
+        from.add(n).write(x);
+        n += 1;
+    });
+    (*head).used += n;
+}
+
 /// The elements of a list, which must live as long as they are used.
 pub fn elements<'a>(r: Raw) -> &'a [Raw] {
     // SAFETY: the elements of a list are written, and nothing changes them
@@ -103,11 +117,18 @@ pub fn elements<'a>(r: Raw) -> &'a [Raw] {
 
 /// A list that owns these values now.
 pub fn make(items: impl ExactSizeIterator<Item = Raw>) -> Raw {
-    let n = items.len();
+    make_of(items.len(), items)
+}
+
+/// The same with `n` values at most.
+pub fn make_of(n: usize, items: impl Iterator<Item = Raw>) -> Raw {
     let head = row(n, false);
     // SAFETY: a new row, with room for `n` values.
-    items.take(n).for_each(|x| unsafe { write(head, x) });
-    list(head, 0, n)
+    let used = unsafe {
+        fill(head, n, items);
+        (*head).used
+    };
+    list(head, 0, used)
 }
 
 /// One more owner of a value.
@@ -214,12 +235,15 @@ pub fn concat(l: Raw, tail: &[Raw]) -> Raw {
         let head = head(dup(l));
         // (`tail` may be among the values of this row: not those written now.)
         // SAFETY: the row has room for `tail`.
-        tail.iter().for_each(|x| unsafe { write(head, dup(*x)) });
+        unsafe { fill(head, tail.len(), tail.iter().map(|x| dup(*x))) };
         return list(head, start(l), n);
     }
     let new = row(room(l, n), true);
     // SAFETY: a new row, with room for all of them.
-    elements(l).iter().chain(tail).for_each(|x| unsafe { write(new, dup(*x)) });
+    unsafe {
+        fill(new, len(l), elements(l).iter().map(|x| dup(*x)));
+        fill(new, tail.len(), tail.iter().map(|x| dup(*x)));
+    }
     list(new, 0, n)
 }
 
