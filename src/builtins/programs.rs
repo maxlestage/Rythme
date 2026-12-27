@@ -772,7 +772,7 @@ fn wait(child: &mut std::process::Child, deadline: Option<Instant>) -> Result<Ex
 /// named by what they hold.
 fn compiled(source: &Path, name: &str, env: &[(String, String)], deadline: Option<Instant>) -> Result<Option<PathBuf>, String> {
     let source = std::path::absolute(source).map_err(|e| io_message(&e, name, false))?;
-    let Some(user) = crate::standalone::user_cache() else {
+    let Some(user) = crate::folders::user_cache() else {
         return Err(t!(
             "no folder to keep the compiled `{name}`: the variable HOME is not set",
             "aucun dossier où garder `{name}` compilé : la variable HOME n'est pas définie"
@@ -852,7 +852,7 @@ fn compiled(source: &Path, name: &str, env: &[(String, String)], deadline: Optio
         }
         Err(t!("`{name}` changes while it is compiled: run it again", "`{name}` change pendant sa compilation : relancez-le"))
     })();
-    let _ = crate::project::remove_all(&fresh);
+    let _ = crate::folders::remove_all(&fresh);
     made
 }
 

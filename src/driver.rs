@@ -172,6 +172,31 @@ pub type Shown = HashSet<(Option<PathBuf>, &'static str, Option<u32>, String)>;
 #[derive(Default)]
 pub struct Definitions(HashMap<Sym, (Rc<Module>, usize, crate::compile::Names)>);
 
+/// A program loaded again by a worker, for its tasks (see [`crate::tasks`]).
+struct ForTasks {
+    driver: Driver,
+    lets: Definitions,
+}
+
+impl crate::tasks::Loaded for ForTasks {
+    fn interp(&mut self) -> &mut Interp {
+        &mut self.driver.interp
+    }
+
+    fn make(&mut self, stored: Sym) -> Result<(), Box<Diagnostic>> {
+        self.driver.make(&self.lets, stored)
+    }
+}
+
+fn load_for_tasks(p: &crate::tasks::Program, prepare: &dyn Fn(&mut Interp)) -> Option<Box<dyn crate::tasks::Loaded>> {
+    let mut driver = Driver::new();
+    driver.quiet = true;
+    prepare(&mut driver.interp);
+    let module = driver.load_source(&p.name, &p.src, p.path.clone(), &p.base)?;
+    let lets = driver.definitions(&module);
+    Some(Box::new(ForTasks { driver, lets }))
+}
+
 pub struct Driver {
     pub interp: Interp,
     modules: HashMap<UnitKey, Rc<Module>>,
@@ -323,7 +348,7 @@ impl Driver {
                 let base = path.parent().map(Path::to_path_buf).unwrap_or_default();
                 let canon = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
                 let name = crate::standalone::shown(path);
-                crate::tasks::set_program(Some(crate::tasks::Program { name, src, path: Some(canon), base }));
+                crate::tasks::set_program(Some(crate::tasks::Program { name, src, path: Some(canon), base, load: load_for_tasks }));
             }
         }
         self.load_unit(path, 0, false)
@@ -362,6 +387,7 @@ impl Driver {
                 src: src.to_string(),
                 path: path.clone(),
                 base: base.to_path_buf(),
+                load: load_for_tasks,
             });
             crate::tasks::set_program(program);
         }
@@ -784,8 +810,7 @@ impl Driver {
     }
 
     /// Runs the definition of the name `stored`, without showing anything.
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    pub(crate) fn make(&mut self, lets: &Definitions, stored: Sym) -> Result<(), Box<Diagnostic>> {
+    fn make(&mut self, lets: &Definitions, stored: Sym) -> Result<(), Box<Diagnostic>> {
         let Some((m, i, names)) = lets.0.get(&stored) else { return Ok(()) };
         let Item::Stmt(Stmt::Let(pat, e)) = &m.items[*i] else { return Ok(()) };
         let it = &mut self.interp;

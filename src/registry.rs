@@ -676,7 +676,7 @@ fn unpack(bytes: &[u8], dir: &Path, name: &str, version: &str) -> Result<(), Box
     }
     let leaf = dir.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
     let tmp = parent.join(format!(".download-{leaf}-{}", std::process::id()));
-    project::remove_all(&tmp).map_err(|e| cannot_write(e, &tmp))?;
+    crate::folders::remove_all(&tmp).map_err(|e| cannot_write(e, &tmp))?;
     std::fs::create_dir_all(&tmp).map_err(|e| cannot_write(e, &tmp))?;
     let result = (|| {
         let tmp_text = tmp.display().to_string();
@@ -701,11 +701,11 @@ fn unpack(bytes: &[u8], dir: &Path, name: &str, version: &str) -> Result<(), Box
         if !tmp.join(MANIFEST).is_file() {
             return Err(bad(t!("it has no `rythme.toml` at its root", "elle n'a pas de `rythme.toml` à sa racine")));
         }
-        project::remove_all(dir).map_err(|e| cannot_write(e, dir))?;
+        crate::folders::remove_all(dir).map_err(|e| cannot_write(e, dir))?;
         std::fs::rename(&tmp, dir).map_err(|e| cannot_write(e, dir))
     })();
     if result.is_err() {
-        let _ = project::remove_all(&tmp);
+        let _ = crate::folders::remove_all(&tmp);
     }
     result
 }

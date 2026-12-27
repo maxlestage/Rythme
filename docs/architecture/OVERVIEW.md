@@ -66,7 +66,7 @@ Le cahier des charges parle d'un monolithe. C'est vrai pour le cœur, pas pour l
 | « un interpréteur Rust et une VM » (3.1, 10.3) | il n'y a plus d'interpréteur séparé. `src/interp.rs` tient les noms, les appels et les limites ; `src/vm/run.rs` exécute tout | comparer « interpréteur / VM / natif » devient « 4.0.2 publiée / VM / natif » |
 | HIR à créer | une HIR **partielle** existe dans `src/compile.rs`, fabriquée puis jetée, fonction par fonction | on part d'elle, pas de zéro |
 | `.rybc`, un bytecode versionné (12) | **à faire**. Les instructions ne se gardent pas dans un fichier ([VM.md](VM.md#ce-qui-manque-pour-un-fichier-rybc)) | après la MIR, pas avant |
-| environ 50 crates (4) | un cœur de 52 modules, dont 38 se tiennent en **un seul cycle** | 7 crates au plus pour commencer ([MIGRATION.md](MIGRATION.md#les-crates)) |
+| environ 50 crates (4) | un cœur qui était de 52 modules, dont 38 en **un seul cycle** ; 15 y sont encore, ceux de la VM | 7 crates au plus pour commencer ([MIGRATION.md](MIGRATION.md#les-crates)) |
 | `rythme build` | existe, mais fait une copie de `rythme` suivie du code source (`src/standalone.rs`) | ce n'est pas du natif, et il faut continuer à le dire |
 
 ## Lire la carte
@@ -76,10 +76,9 @@ modules, jamais entre crates. C'est donc la seule question qui compte pour déco
 
 Trois choses à retenir :
 
-1. **38 modules sur 52 forment un seul cycle.** Aucun ne peut partir aujourd'hui avec ses voisins.
-2. **Peu de liens en sont la cause.** Si l'on range les modules dans les crates visées, 19 liens sur 421
-   vont dans le mauvais sens (tableau « À couper »). Cinq vont vers `builtins`, seulement pour savoir si
-   un nom est celui d'une fonction du langage.
+1. **Le grand cycle a été défait.** 38 modules sur 52 n'en faisaient qu'un, à cause de 22 liens sur 421. Il en
+   reste quatre petits, et chacun tient dans une seule des crates visées.
+2. **Le tableau « À couper » est vide, et doit le rester.** Une ligne qui y revient empêche le découpage.
 3. **Les plus gros modules sont au milieu** : `builtins` et `check` font à eux deux plus du quart du code.
 
 Les tableaux sont calculés. Ne pas les corriger à la main :
@@ -96,94 +95,89 @@ python3 tools/carte.py --qui builtins                             # un module en
 ## La carte
 
 <!-- carte : début (python3 tools/carte.py) -->
-58 modules, 115 fichiers, 88940 lignes (dont 1974 de tests dans `src/`), 450 liens entre modules. Hors de WebAssembly : 10679 lignes. `main.rs`, `lib.rs` et les catalogues de `i18n/` ne sont pas comptés.
+61 modules, 119 fichiers, 89065 lignes (dont 2029 de tests dans `src/`), 458 liens entre modules. Hors de WebAssembly : 10681 lignes. `main.rs`, `lib.rs` et les catalogues de `i18n/` ne sont pas comptés.
 
 **Les modules.** « Utilise » et « utilisé par » : nombre de modules (hors tests). « Cycle » : le numéro du groupe ci-dessous. « `pub(crate)` » : ce qui n'est plus visible si le module part seul dans une crate.
 
 | Module | Lignes | dont tests | Utilise | Utilisé par | Cycle | `pub(crate)` | WebAssembly | Crate visée |
 |---|---:|---:|---:|---:|:-:|---:|---|---|
-| `lang` | 393 |  | 0 | 42 |  |  | 18 lignes en moins | rythme-base |
-| `diagnostic` | 383 |  | 3 | 31 |  |  | entier | rythme-base |
+| `lang` | 393 |  | 0 | 43 |  |  | 18 lignes en moins | rythme-base |
+| `diagnostic` | 383 |  | 3 | 32 |  |  | entier | rythme-base |
 | `io` | 282 |  | 1 | 21 |  |  | 4 lignes en moins | rythme-base |
-| `source` | 144 |  | 0 | 34 |  |  | entier | rythme-base |
+| `source` | 144 |  | 0 | 35 |  |  | entier | rythme-base |
 | `symbol` | 137 |  | 0 | 22 |  |  | entier | rythme-base |
-| `parser` | 4509 |  | 12 | 12 | 2 |  | entier | rythme-syntax |
+| `parser` | 4509 |  | 12 | 12 | 3 |  | entier | rythme-syntax |
 | `format` | 2370 | 197 | 7 | 4 |  |  | entier | rythme-syntax |
-| `mistakes` | 1578 |  | 8 | 6 | 2 |  | entier | rythme-syntax |
-| `hints` | 1266 |  | 11 | 7 | 2 |  | entier | rythme-syntax |
-| `lexer` | 1107 |  | 9 | 17 | 2 |  | entier | rythme-syntax |
-| `fix` | 972 | 17 | 11 | 5 | 2 |  | entier | rythme-syntax |
+| `mistakes` | 1578 |  | 8 | 6 | 3 |  | entier | rythme-syntax |
+| `hints` | 1266 |  | 11 | 7 | 3 |  | entier | rythme-syntax |
+| `lexer` | 1107 |  | 9 | 17 | 3 |  | entier | rythme-syntax |
+| `fix` | 972 | 17 | 11 | 5 | 3 |  | entier | rythme-syntax |
 | `bigint` | 760 | 72 | 3 | 9 |  |  | entier | rythme-syntax |
 | `ast` | 678 |  | 3 | 22 |  |  | entier | rythme-syntax |
-| `suggest` | 661 |  | 4 | 21 | 2 |  | entier | rythme-syntax |
+| `suggest` | 661 |  | 4 | 21 | 3 |  | entier | rythme-syntax |
 | `names` | 341 |  | 0 | 4 |  |  | entier | rythme-syntax |
 | `removed` | 225 |  | 4 | 6 |  |  | entier | rythme-syntax |
 | `modules` | 208 |  | 3 | 4 |  |  | entier | rythme-syntax |
 | `format_spec` | 110 |  | 3 | 2 |  |  | entier | rythme-syntax |
-| `builtins` | 16335 | 546 | 24 | 20 | 1 | 43 | entier | rythme-vm |
+| `builtins` | 16401 | 546 | 22 | 20 | 1 | 46 | entier | rythme-vm |
 | `check` | 9709 |  | 18 | 5 | 1 | 2 | entier | rythme-vm |
-| `help` | 6417 |  | 10 | 9 | 1 |  | 8 lignes en moins | rythme-vm |
-| `vm` | 4471 | 281 | 12 | 4 | 1 | 17 | entier | rythme-vm |
-| `interp` | 2024 |  | 22 | 17 | 1 | 64 | entier | rythme-vm |
+| `help` | 6416 |  | 9 | 9 | 1 |  | 8 lignes en moins | rythme-vm |
+| `vm` | 4483 | 293 | 11 | 4 | 1 | 17 | entier | rythme-vm |
+| `interp` | 2034 |  | 22 | 18 | 1 | 65 | entier | rythme-vm |
 | `types` | 1946 |  | 3 | 5 | 1 |  | entier | rythme-vm |
 | `window` | 1896 | 265 | 2 | 2 | 1 |  | 164 lignes en moins | rythme-vm |
-| `value` | 1482 | 109 | 8 | 18 | 1 | 5 | entier | rythme-vm |
-| `compile` | 1062 |  | 6 | 6 | 1 |  | entier | rythme-vm |
-| `tasks` | 632 |  | 10 | 3 | 1 | 2 | 225 lignes en moins | rythme-vm |
+| `value` | 1482 | 109 | 8 | 19 | 1 | 5 | entier | rythme-vm |
+| `compile` | 1062 |  | 6 | 7 | 1 |  | entier | rythme-vm |
+| `tasks` | 640 |  | 9 | 3 | 1 | 2 | 221 lignes en moins | rythme-vm |
 | `kinds` | 553 |  | 7 | 4 | 1 |  | entier | rythme-vm |
 | `dict` | 544 |  | 1 | 4 | 1 | 2 | entier | rythme-vm |
 | `buffer` | 468 | 35 | 0 | 1 |  |  | entier | rythme-vm |
+| `commands` | 443 |  | 1 | 2 |  | 12 | **absent** | rythme-vm |
+| `processes` | 232 |  | 1 | 2 | 1 | 6 | entier | rythme-vm |
 | `sha256` | 140 | 26 | 0 | 6 |  |  | entier | rythme-vm |
 | `whole` | 98 |  | 6 | 2 | 1 |  | entier | rythme-vm |
-| `lsp` | 5818 | 173 | 19 | 5 | 1 |  | **absent** | rythme |
+| `folders` | 42 |  | 0 | 7 |  | 2 | entier | rythme-vm |
+| `watcher` | 30 |  | 5 | 2 | 1 |  | entier | rythme-vm |
+| `lsp` | 5818 | 173 | 19 | 5 | 2 |  | **absent** | rythme |
 | `steps` | 3066 |  | 18 | 1 |  |  | 2 lignes en moins | rythme |
-| `debug` | 1998 |  | 16 | 3 | 1 | 7 | 4 lignes en moins | rythme |
-| `project` | 1483 | 13 | 14 | 11 | 1 | 13 | entier | rythme |
-| `packages` | 1374 |  | 11 | 0 |  |  | **absent** | rythme |
-| `driver` | 1089 |  | 20 | 17 | 1 | 3 | entier | rythme |
-| `manifest` | 969 |  | 10 | 6 | 1 | 3 | entier | rythme |
+| `debug` | 1964 | 43 | 17 | 0 |  |  | 4 lignes en moins | rythme |
+| `project` | 1457 | 13 | 15 | 9 | 2 | 12 | entier | rythme |
+| `packages` | 1374 |  | 12 | 0 |  |  | **absent** | rythme |
+| `driver` | 1114 |  | 20 | 16 | 2 | 2 | entier | rythme |
+| `manifest` | 969 |  | 10 | 6 | 2 | 3 | entier | rythme |
 | `doc` | 903 | 46 | 12 | 0 |  |  | entier | rythme |
-| `cli` | 894 |  | 9 | 2 | 1 |  | **absent** | rythme |
-| `registry` | 864 | 25 | 8 | 3 | 1 | 2 | 2 lignes en moins | rythme |
-| `index` | 858 | 24 | 8 | 4 | 1 | 1 | entier | rythme |
-| `machine` | 745 |  | 12 | 3 | 1 |  | **absent** | rythme |
-| `standalone` | 661 | 34 | 9 | 2 | 1 | 1 | entier | rythme |
-| `testing` | 621 |  | 12 | 2 | 1 |  | entier | rythme |
+| `registry` | 864 | 25 | 9 | 3 | 2 | 2 | 2 lignes en moins | rythme |
+| `index` | 858 | 24 | 9 | 4 | 2 | 1 | entier | rythme |
+| `machine` | 745 |  | 12 | 3 |  |  | **absent** | rythme |
+| `standalone` | 648 | 34 | 10 | 1 | 2 |  | entier | rythme |
+| `testing` | 621 |  | 12 | 2 | 2 |  | entier | rythme |
 | `mcp` | 563 |  | 9 | 0 |  |  | **absent** | rythme |
 | `llms` | 542 |  | 4 | 1 |  |  | entier | rythme |
-| `repl` | 468 | 38 | 15 | 1 | 3 | 1 | **absent** | rythme |
+| `repl` | 468 | 38 | 15 | 1 | 4 | 1 | **absent** | rythme |
+| `cli` | 457 |  | 10 | 1 |  |  | **absent** | rythme |
 | `semver` | 401 | 60 | 0 | 5 |  |  | entier | rythme |
-| `learn` | 390 |  | 11 | 1 | 3 |  | **absent** | rythme |
-| `exercise` | 370 |  | 6 | 1 | 1 |  | entier | rythme |
-| `processes` | 232 |  | 1 | 2 | 1 | 6 | entier | rythme |
-| `fmt` | 206 |  | 6 | 2 | 1 | 2 | entier | rythme |
+| `learn` | 390 |  | 11 | 1 | 4 |  | **absent** | rythme |
+| `exercise` | 370 |  | 6 | 0 |  |  | entier | rythme |
+| `fmt` | 206 |  | 6 | 2 |  | 2 | entier | rythme |
 | `javascript` | 206 | 13 | 0 | 0 |  |  | entier | rythme |
-| `tools` | 177 |  | 5 | 2 | 1 | 2 | entier | rythme |
-| `watch` | 141 |  | 4 | 1 | 1 | 4 | entier | rythme |
+| `tools` | 177 |  | 5 | 2 |  | 2 | entier | rythme |
+| `watch` | 141 |  | 4 | 1 | 2 | 4 | entier | rythme |
 
 **Les cycles.** Des modules d'un même groupe ne peuvent pas aller dans des crates différentes.
 
-1. 29 modules : `builtins`, `check`, `cli`, `compile`, `debug`, `dict`, `driver`, `exercise`, `fmt`, `help`, `index`, `interp`, `kinds`, `lsp`, `machine`, `manifest`, `processes`, `project`, `registry`, `standalone`, `tasks`, `testing`, `tools`, `types`, `value`, `vm`, `watch`, `whole`, `window`
-2. 6 modules : `fix`, `hints`, `lexer`, `mistakes`, `parser`, `suggest`
-3. 2 modules : `learn`, `repl`
+1. 15 modules : `builtins`, `check`, `compile`, `dict`, `help`, `interp`, `kinds`, `processes`, `tasks`, `types`, `value`, `vm`, `watcher`, `whole`, `window`
+2. 9 modules : `driver`, `index`, `lsp`, `manifest`, `project`, `registry`, `standalone`, `testing`, `watch`
+3. 6 modules : `fix`, `hints`, `lexer`, `mistakes`, `parser`, `suggest`
+4. 2 modules : `learn`, `repl`
 
-Cycles directs (A utilise B, et B utilise A) : 36.
+Cycles directs (A utilise B, et B utilise A) : 31.
 
-`builtins` ↔ `debug`, `builtins` ↔ `help`, `builtins` ↔ `interp`, `builtins` ↔ `processes`, `builtins` ↔ `standalone`, `builtins` ↔ `tasks`, `builtins` ↔ `types`, `builtins` ↔ `value`, `check` ↔ `interp`, `cli` ↔ `help`, `compile` ↔ `value`, `compile` ↔ `vm`, `debug` ↔ `interp`, `dict` ↔ `value`, `driver` ↔ `manifest`, `driver` ↔ `project`, `driver` ↔ `standalone`, `driver` ↔ `tasks`, `driver` ↔ `testing`, `fix` ↔ `hints`, `fix` ↔ `lexer`, `fix` ↔ `parser`, `hints` ↔ `lexer`, `hints` ↔ `suggest`, `index` ↔ `manifest`, `index` ↔ `project`, `interp` ↔ `tasks`, `interp` ↔ `vm`, `interp` ↔ `whole`, `learn` ↔ `repl`, `manifest` ↔ `project`, `manifest` ↔ `registry`, `mistakes` ↔ `parser`, `mistakes` ↔ `suggest`, `project` ↔ `registry`, `project` ↔ `tools`.
+`builtins` ↔ `help`, `builtins` ↔ `interp`, `builtins` ↔ `processes`, `builtins` ↔ `tasks`, `builtins` ↔ `types`, `builtins` ↔ `value`, `check` ↔ `interp`, `compile` ↔ `value`, `compile` ↔ `vm`, `dict` ↔ `value`, `driver` ↔ `manifest`, `driver` ↔ `project`, `driver` ↔ `standalone`, `driver` ↔ `testing`, `fix` ↔ `hints`, `fix` ↔ `lexer`, `fix` ↔ `parser`, `hints` ↔ `lexer`, `hints` ↔ `suggest`, `index` ↔ `manifest`, `index` ↔ `project`, `interp` ↔ `tasks`, `interp` ↔ `vm`, `interp` ↔ `watcher`, `interp` ↔ `whole`, `learn` ↔ `repl`, `manifest` ↔ `project`, `manifest` ↔ `registry`, `mistakes` ↔ `parser`, `mistakes` ↔ `suggest`, `project` ↔ `registry`.
 
 **À couper.** Les liens qui vont d'une crate visée vers une crate plus haute : tant qu'il en reste, les crates du plan ne compilent pas séparément.
 
 | De | Vers | Ce qui est utilisé |
 |---|---|---|
-| `builtins` (rythme-vm) | `debug` (rythme) | `has_effect` |
-| `builtins` (rythme-vm) | `processes` (rythme) | `(module)`, `pass_on` |
-| `builtins` (rythme-vm) | `project` (rythme) | `remove_all` |
-| `builtins` (rythme-vm) | `standalone` (rythme) | `user_cache` |
-| `help` (rythme-vm) | `cli` (rythme) | `usage` |
-| `help` (rythme-vm) | `exercise` (rythme) | `fixed_texts` |
-| `interp` (rythme-vm) | `debug` (rythme) | `Session`, `call`, `effect_refused`, `error`, `has_effect`, `returned`, `stop` |
-| `tasks` (rythme-vm) | `driver` (rythme) | `Definitions`, `Driver` |
-| `vm` (rythme-vm) | `debug` (rythme) | `turn` |
 
 **Méthodes écrites loin de leur type.** Rust n'accepte `impl T` que dans la crate de `T`.
 

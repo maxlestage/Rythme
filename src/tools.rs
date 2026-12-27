@@ -90,7 +90,7 @@ pub fn install(args: &[String]) -> i32 {
         Err(e) => return fail(t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", tmp.display())),
     };
     let code = install_from(&url, asset, &version, &tmp, &dir);
-    let _ = crate::project::remove_all(&tmp);
+    let _ = crate::folders::remove_all(&tmp);
     code
 }
 

@@ -13,7 +13,7 @@
 //! - the interpreter's limit of calls stays at 0, so that each call goes
 //!   through a hook (`Interp::call_hook`) instead of counting down, and each
 //!   result through another (`return_hook`): the frames of the calls are
-//!   followed here, and a call in tail position, which replaces the frame
+//!   followed here ([`Watcher`]), and a call in tail position, which replaces the frame
 //!   of its caller, is noted as such. An error goes through `error_hook`;
 //! - built-in functions run on the stack of the program (`watched`), so that
 //!   the frames below a function given to `map` stay visible.
@@ -33,6 +33,7 @@ use crate::interp::{Interp, Mode};
 use crate::source::{self, Span};
 use crate::symbol::Sym;
 use crate::value::{Closure, Value};
+use crate::watcher::Watcher;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod dap;
@@ -380,33 +381,21 @@ pub fn line_of(span: Span) -> (u32, usize) {
     }
 }
 
-// ----- hooks of the interpreter -------------------------------------------
+// ----- what the interpreter tells ------------------------------------------
 
-/// Runs `f` with the session taken out of the interpreter (so that both can
-/// be changed), when a debugger watches; otherwise gives back `arg`.
-fn with_session<A>(it: &mut Interp, arg: A, f: impl FnOnce(&mut Session, &mut Interp, A) -> A) -> A {
-    let Some(mut s) = it.debugger.take() else { return arg };
-    let r = f(&mut s, it, arg);
-    it.debugger = Some(s);
-    r
-}
+impl Watcher for Session {
+    /// The lines of the loop pause again at each turn, even when the body is one line.
+    fn turn(&mut self) {
+        self.last = None;
+    }
 
-/// A loop goes round: its lines pause again at each turn, even when the
-/// body is one line.
-pub(crate) fn turn(it: &mut Interp) {
-    with_session(it, (), |s, _, ()| s.last = None);
-}
-
-/// A place where the program may pause: `at`, with the names of `info`, in
-/// the frame starting at `base`.
-pub(crate) fn stop(it: &mut Interp, at: Span, info: &Rc<StopInfo>, base: usize) {
-    with_session(it, (), |s, it, _| {
+    fn stop(&mut self, it: &mut Interp, at: Span, info: &Rc<StopInfo>, base: usize) {
         let depth = it.call_depth();
-        s.ensure_top();
-        while s.frames.len() > 1 && s.frames.last().is_some_and(|f| f.depth > depth) {
-            s.frames.pop();
+        self.ensure_top();
+        while self.frames.len() > 1 && self.frames.last().is_some_and(|f| f.depth > depth) {
+            self.frames.pop();
         }
-        let f = if depth == 0 { &mut s.frames[0] } else { s.frames.last_mut().expect("a frame") };
+        let f = if depth == 0 { &mut self.frames[0] } else { self.frames.last_mut().expect("a frame") };
         if depth == 0 {
             f.base = base;
         }
@@ -414,14 +403,14 @@ pub(crate) fn stop(it: &mut Interp, at: Span, info: &Rc<StopInfo>, base: usize) 
         let id = f.id;
         let entry = f.entry_break.take();
         let (file, line) = line_of(at);
-        let again = s.last == Some((id, file, line));
+        let again = self.last == Some((id, file, line));
         if !again {
-            s.last = None;
+            self.last = None;
         }
         let asked = {
-            let mut frontend = s.frontend.take().expect("a frontend");
-            let asked = frontend.interrupt(&mut s.breakpoints);
-            s.frontend = Some(frontend);
+            let mut frontend = self.frontend.take().expect("a frontend");
+            let asked = frontend.interrupt(&mut self.breakpoints);
+            self.frontend = Some(frontend);
             asked
         };
         let reason = if asked {
@@ -430,40 +419,37 @@ pub(crate) fn stop(it: &mut Interp, at: Span, info: &Rc<StopInfo>, base: usize) 
             Some(Reason::Function(n))
         } else if again {
             None
-        } else if s.entry {
+        } else if self.entry {
             Some(Reason::Entry)
         } else {
-            let hits = s.breakpoints.at(file, line);
+            let hits = self.breakpoints.at(file, line);
             if !hits.is_empty() {
                 Some(Reason::Breakpoint(hits))
             } else {
-                match s.mode {
+                match self.mode {
                     Resume::Step => Some(Reason::Step),
-                    Resume::Next if depth <= s.depth_mark => Some(Reason::Step),
+                    Resume::Next if depth <= self.depth_mark => Some(Reason::Step),
                     _ => None,
                 }
             }
         };
         if let Some(reason) = reason {
-            s.pause(it, reason, at);
+            self.pause(it, reason, at);
         }
-    })
-}
+    }
 
-/// A call starts: `f`, with its `argc` arguments from `base` on.
-pub(crate) fn call(it: &mut Interp, f: &Value, member: Option<u32>, base: usize, argc: usize, span: Span) -> Fallible<()> {
-    with_session(it, Ok(()), |s, it, _| {
+    fn call(&mut self, it: &mut Interp, f: &Value, member: Option<u32>, base: usize, argc: usize, span: Span) -> Fallible<()> {
         let depth = it.call_depth();
-        s.ensure_top();
+        self.ensure_top();
         let mut replaced = None;
         let mut call = Some(span);
-        while s.frames.len() > 1 && s.frames.last().is_some_and(|fr| fr.depth > depth) {
-            s.frames.pop();
+        while self.frames.len() > 1 && self.frames.last().is_some_and(|fr| fr.depth > depth) {
+            self.frames.pop();
         }
         // The frame at this depth is still there: a call in tail position
         // replaces it, and gives its result where that one was called.
-        if s.frames.len() > 1 && s.frames.last().is_some_and(|fr| fr.depth == depth) {
-            let old = s.frames.pop().expect("a frame");
+        if self.frames.len() > 1 && self.frames.last().is_some_and(|fr| fr.depth == depth) {
+            let old = self.frames.pop().expect("a frame");
             call = old.call.or(call);
             replaced = match old.what {
                 What::Func { def, .. } => Some(fn_name(&def)),
@@ -486,113 +472,48 @@ pub(crate) fn call(it: &mut Interp, f: &Value, member: Option<u32>, base: usize,
             Value::Builtin(b) => What::Builtin(b),
             _ => return Ok(()),
         };
-        let mut frame = s.new_frame(depth, what, args, call, base);
+        let mut frame = self.new_frame(depth, what, args, call, base);
         frame.replaced = replaced;
         if let What::Func { def, .. } = &frame.what {
             if let Some(name) = def.name {
-                frame.entry_break = s.breakpoints.function(&name.name());
+                frame.entry_break = self.breakpoints.function(&name.name());
             }
         }
-        s.frames.push(frame);
+        self.frames.push(frame);
         Ok(())
-    })
-}
+    }
 
-/// A call gives its result (or an error).
-pub(crate) fn returned(it: &mut Interp, r: Fallible<Value>) -> Fallible<Value> {
-    with_session(it, r, |s, it, r| {
+    fn returned(&mut self, it: &mut Interp, r: Fallible<Value>) -> Fallible<Value> {
         let depth = it.call_depth();
-        let Some(f) = s.frames.last() else { return r };
+        let Some(f) = self.frames.last() else { return r };
         if f.depth != depth || matches!(f.what, What::Top) {
             return r;
         }
-        let f = s.frames.pop().expect("a frame");
-        if let (What::Func { def, .. }, Ok(v), Resume::Finish) = (&f.what, &r, s.mode) {
-            if depth <= s.depth_mark {
+        let f = self.frames.pop().expect("a frame");
+        if let (What::Func { def, .. }, Ok(v), Resume::Finish) = (&f.what, &r, self.mode) {
+            if depth <= self.depth_mark {
                 let at = f.call.unwrap_or_default();
-                s.pause(it, Reason::Returned { name: fn_name(def), value: v.clone() }, at);
+                self.pause(it, Reason::Returned { name: fn_name(def), value: v.clone() }, at);
             }
         }
         r
-    })
-}
+    }
 
-/// An error stops the program: pause where it happened, once.
-pub(crate) fn error(it: &mut Interp, d: Box<Diagnostic>) -> Box<Diagnostic> {
-    with_session(it, d, |s, it, d| {
-        if s.error_seen {
+    /// An error stops the program: pause where it happened, once.
+    fn error(&mut self, it: &mut Interp, d: Box<Diagnostic>) -> Box<Diagnostic> {
+        if self.error_seen {
             return d;
         }
-        s.error_seen = true;
-        s.ensure_top();
+        self.error_seen = true;
+        self.ensure_top();
         let depth = it.call_depth();
-        while s.frames.len() > 1 && s.frames.last().is_some_and(|f| f.depth > depth) {
-            s.frames.pop();
+        while self.frames.len() > 1 && self.frames.last().is_some_and(|f| f.depth > depth) {
+            self.frames.pop();
         }
-        let at = d.span.or_else(|| s.frames.last().and_then(|f| f.stop.as_ref().map(|(sp, _)| *sp))).unwrap_or_default();
-        s.pause(it, Reason::Error(d.clone()), at);
+        let at = d.span.or_else(|| self.frames.last().and_then(|f| f.stop.as_ref().map(|(sp, _)| *sp))).unwrap_or_default();
+        self.pause(it, Reason::Error(d.clone()), at);
         d
-    })
-}
-
-/// The built-in functions that a debugger's `print` refuses: they would
-/// change something outside of the values (output, files, input, chance).
-pub(crate) fn has_effect(name: &str) -> bool {
-    matches!(
-        name,
-        "print"
-            | "debug"
-            | "input"
-            | "input_lines"
-            | "exit"
-            | "write_file"
-            | "append_file"
-            | "create_folder"
-            | "delete_file"
-            | "copy_file"
-            | "move_file"
-            | "write_bytes"
-            | "temp_folder"
-            | "run"
-            | "ask"
-            | "random"
-            | "shuffle"
-            | "random_seed"
-            | "random_normal"
-            | "random_choice_weighted"
-            | "train_test_split"
-            | "http_get"
-            | "http_post"
-            | "http_request"
-            // A web address is read from the network.
-            | "read"
-            | "sleep"
-            | "uuid"
-            | "serve"
-            | "clear_screen"
-            | "move_cursor"
-            | "hide_cursor"
-            | "show_cursor"
-            | "draw_screen"
-            | "read_key"
-            | "read_key_timeout"
-            // A window shows something and waits for the user; a PNG file is written.
-            | "play"
-            | "app"
-            | "save_png"
-    )
-}
-
-pub(crate) fn effect_refused(name: &str, span: Span) -> Box<Diagnostic> {
-    Diagnostic::error(
-        "",
-        t!(
-            "`{name}` has an effect: the debugger only computes values, without changing anything",
-            "`{name}` a un effet : le débogueur ne fait que calculer des valeurs, sans rien changer"
-        ),
-    )
-    .at(span)
-    .boxed()
+    }
 }
 
 // ----- breakpoints -----------------------------------------------------------
@@ -929,7 +850,52 @@ impl Program {
         let it = &mut self.driver.interp;
         it.watched = false;
         it.steps_left = u64::MAX;
-        let session = *it.debugger.take().expect("the session");
+        let watcher: Box<dyn std::any::Any> = it.debugger.take().expect("the session");
+        let session = *watcher.downcast::<Session>().expect("the session given above");
         (outcome, session)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Steps through `code` under the debugger, reading the frames, the local
+    /// names and an expression at each pause: its value and how many pauses.
+    fn debug(code: &str) -> String {
+        struct Steps(std::rc::Rc<std::cell::Cell<usize>>);
+        impl Frontend for Steps {
+            fn paused(&mut self, p: &mut Paused) -> Resume {
+                self.0.set(self.0.get() + 1);
+                let frames = p.frames();
+                for i in 0..frames.len() {
+                    let _ = p.locals(i);
+                }
+                let _ = p.eval(0, "1 + 2");
+                // Into the calls, then over them, then out of them.
+                [Resume::Step, Resume::Step, Resume::Next, Resume::Finish][self.0.get() % 4]
+            }
+        }
+        let pauses = std::rc::Rc::new(std::cell::Cell::new(0));
+        let file = crate::source::add("debugged.ry", code);
+        let items = crate::parser::parse(crate::lexer::lex(code, file).unwrap()).unwrap();
+        let mut it = Interp::new();
+        it.watched = true;
+        it.steps_left = 0;
+        it.debugger = Some(Box::new(Session::new(Box::new(Steps(pauses.clone())), Breakpoints::default(), Resume::Step, true)));
+        let r = match it.exec_items(&items, Mode::Run) {
+            Ok(v) => format!("ok {}", v.map(|v| v.repr()).unwrap_or_default()),
+            Err(d) => format!("error[{}]", d.code),
+        };
+        format!("{r}, pauses {}", pauses.get())
+    }
+
+    #[test]
+    fn every_pause_can_read_the_program() {
+        let code = "fn g(n)\n  fn a(0) = 0\n  fn a(k) = b(k - 1) + 1\n  fn b(k) = a(k)\n  a(n)\nend\n[g(20), 1..3, [1 2] |> sum, (\"ab\" |> upper)]";
+        // More stack than the budget of nested calls, as `rythme` has.
+        let run = std::thread::Builder::new().stack_size(64 << 20).spawn(move || debug(code)).unwrap();
+        let debugged = run.join().unwrap();
+        assert!(debugged.starts_with("ok [20 [1 2 3] 3 \"AB\"], pauses "), "{debugged}");
     }
 }

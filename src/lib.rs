@@ -19,6 +19,8 @@ pub mod check;
 // The polish of the command: --help of each command, completions, manual page...
 #[cfg(not(target_arch = "wasm32"))]
 pub mod cli;
+#[cfg(not(target_arch = "wasm32"))]
+mod commands;
 pub mod compile;
 pub mod debug;
 pub mod dict;
@@ -27,6 +29,7 @@ pub mod driver;
 pub mod exercise;
 // The command `rythme fmt`.
 pub mod fmt;
+mod folders;
 pub mod help;
 // The package index: finding and sharing packages by name (`rythme search`, `add`, `publish`).
 pub mod index;
@@ -69,6 +72,7 @@ pub mod types;
 pub mod value;
 pub mod vm;
 pub mod watch;
+pub mod watcher;
 pub mod whole;
 // Windows: drawings, games and desktop applications (`play`, `app`, `render`).
 pub mod window;

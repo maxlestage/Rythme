@@ -1032,35 +1032,47 @@ pub(crate) mod tests {
         }
     }
 
-    /// Steps through `code` under the debugger, reading the frames, the local
-    /// names and an expression at each pause: its value and how many pauses.
+    /// Runs `code` as under the debugger, reading the stack at each place where
+    /// it may pause: its value and how many places (see `debug` for the real one).
     fn debug(code: &str) -> String {
-        use crate::debug::{Breakpoints, Frontend, Paused, Resume, Session};
-        struct Steps(std::rc::Rc<std::cell::Cell<usize>>);
-        impl Frontend for Steps {
-            fn paused(&mut self, p: &mut Paused) -> Resume {
+        use crate::diagnostic::{Diagnostic, Fallible};
+        use crate::source::Span;
+        use crate::value::Value;
+        use std::rc::Rc;
+        #[derive(Default)]
+        struct Stops(Rc<std::cell::Cell<usize>>);
+        impl crate::watcher::Watcher for Stops {
+            fn turn(&mut self) {}
+            fn stop(&mut self, it: &mut Interp, _: Span, info: &Rc<crate::compile::StopInfo>, base: usize) {
                 self.0.set(self.0.get() + 1);
-                let frames = p.frames();
-                for i in 0..frames.len() {
-                    let _ = p.locals(i);
+                for (_, slot) in &info.names {
+                    let _ = it.stack_values().get(base + *slot as usize).map(|v| v.repr());
                 }
-                let _ = p.eval(0, "1 + 2");
-                // Into the calls, then over them, then out of them.
-                [Resume::Step, Resume::Step, Resume::Next, Resume::Finish][self.0.get() % 4]
+            }
+            fn call(&mut self, it: &mut Interp, _: &Value, _: Option<u32>, base: usize, argc: usize, _: Span) -> Fallible<()> {
+                let _ = it.stack_values().get(base..base + argc).map(<[Value]>::to_vec);
+                Ok(())
+            }
+            fn returned(&mut self, _: &mut Interp, r: Fallible<Value>) -> Fallible<Value> {
+                r
+            }
+            fn error(&mut self, _: &mut Interp, d: Box<Diagnostic>) -> Box<Diagnostic> {
+                d
             }
         }
-        let pauses = std::rc::Rc::new(std::cell::Cell::new(0));
+        let stops = Stops::default();
+        let count = stops.0.clone();
         let file = crate::source::add("debugged.ry", code);
         let items = crate::parser::parse(crate::lexer::lex(code, file).unwrap()).unwrap();
         let mut it = Interp::new();
         it.watched = true;
         it.steps_left = 0;
-        it.debugger = Some(Box::new(Session::new(Box::new(Steps(pauses.clone())), Breakpoints::default(), Resume::Step, true)));
+        it.debugger = Some(Box::new(stops));
         let r = match it.exec_items(&items, Mode::Run) {
             Ok(v) => format!("ok {}", v.map(|v| v.repr()).unwrap_or_default()),
             Err(d) => format!("error[{}]", d.code),
         };
-        format!("{r}, pauses {}", pauses.get())
+        format!("{r}, stops {}", count.get())
     }
 
     /// Programs that go through every kind of instruction: run under Miri
@@ -1137,7 +1149,7 @@ pub(crate) mod tests {
             })
             .unwrap();
         let (got, debugged, missing) = runs.join().unwrap();
-        assert!(debugged.starts_with("ok [20 [1 2 3] 3 \"AB\"], pauses "), "{debugged}");
+        assert!(debugged.starts_with("ok [20 [1 2 3] 3 \"AB\"], stops "), "{debugged}");
         for ((code, expected), got) in cases.iter().zip(got) {
             assert_eq!(&got, expected, "{code}");
         }

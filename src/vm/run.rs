@@ -797,7 +797,7 @@ impl Interp {
                         // (The debugger's `print` runs without it: it always ends.)
                         fail!(Err(crate::interp::endless_loop(at!())));
                     } else {
-                        crate::debug::turn(self);
+                        self.turn_hook();
                     }
                     ip = unsafe { start.add(to as usize) };
                 }

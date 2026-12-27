@@ -269,13 +269,13 @@ impl Index {
         } else {
             let leaf = self.folder.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
             let tmp = parent.join(format!(".download-{leaf}-{}", std::process::id()));
-            project::remove_all(&tmp).map_err(|e| cannot(e, &tmp))?;
+            crate::folders::remove_all(&tmp).map_err(|e| cannot(e, &tmp))?;
             let tmp_text = tmp.display().to_string();
             if let Err(e) = project::git_safe(&["clone", "--quiet", "--depth", "1", "--", &self.url, &tmp_text], &parent) {
-                let _ = project::remove_all(&tmp);
+                let _ = crate::folders::remove_all(&tmp);
                 return Err(said(e));
             }
-            project::remove_all(&self.folder).map_err(|e| cannot(e, &self.folder))?;
+            crate::folders::remove_all(&self.folder).map_err(|e| cannot(e, &self.folder))?;
             std::fs::rename(&tmp, &self.folder).map_err(|e| cannot(e, &self.folder))?;
         }
         std::fs::write(&self.stamp, format!("{}\n{}\n", self.url, now())).map_err(|e| cannot(e, &self.stamp))?;

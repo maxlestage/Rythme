@@ -15,9 +15,11 @@ use crate::tasks::{await_all, await_task};
 use crate::types::{self, Kinds, BOOL, DICT, FUNC, INT, LIST, NUMBER, OPTION, RECORD, RESULT, SET, TEXT};
 use crate::value::*;
 use crate::whole;
+pub(crate) use effects::{effect_refused, has_effect};
 
 pub(crate) mod date;
 mod dicts;
+mod effects;
 pub(crate) use dicts::dict_key;
 pub(crate) mod files;
 pub mod programs;
@@ -218,7 +220,7 @@ pub fn outside(b: &'static Builtin) -> Outside {
                 Outside::Varies
             }
             "read_file" | "read_bytes" | "list_folder" | "find_files" | "file_info" | "file_exists" | "current_folder" => Outside::Talks,
-            name if crate::debug::has_effect(name) => Outside::Talks,
+            name if has_effect(name) => Outside::Talks,
             _ => Outside::Nothing,
         };
         BUILTINS.iter().map(kind).collect()

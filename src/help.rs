@@ -905,7 +905,7 @@ pub fn topic(name: &str) -> Option<String> {
         let text = builtin_doc(b);
         // `run` is both a function and a command.
         #[cfg(not(target_arch = "wasm32"))]
-        if let Some(usage) = crate::cli::usage(b.name) {
+        if let Some(usage) = crate::commands::usage(b.name) {
             return Some(format!("{text}\n\n{}\n{usage}", t!("The command:", "La commande :")));
         }
         return Some(text);
@@ -922,7 +922,7 @@ pub fn topic(name: &str) -> Option<String> {
         }
         // `rythme help run`: the usage of the command.
         #[cfg(not(target_arch = "wasm32"))]
-        if let Some(text) = crate::cli::usage(name.trim()) {
+        if let Some(text) = crate::commands::usage(name.trim()) {
             return Some(text);
         }
         let word = name.trim().to_lowercase();
@@ -5805,8 +5805,8 @@ ou écrivez la commande en liste : run("grep '|' a.txt"), run(["grep" "|" "a.txt
 }
 
 /// Every fixed text that [`pick`] translates while running (help pages,
-/// explanations, keywords, functions, months, exercises): `tests/i18n.rs` looks for each
-/// one in every catalog. The texts given to `t!` are found in the sources.
+/// explanations, keywords, functions, months): `tests/i18n.rs` looks for each
+/// one in every catalog, with those of `exercise`. The texts given to `t!` are found in the sources.
 #[doc(hidden)]
 pub fn fixed_texts() -> Vec<&'static str> {
     let mut texts: Vec<&'static str> = TOPICS.iter().map(|(name, _)| topic_texts(name).0).filter(|t| !t.is_empty()).collect();
@@ -5815,7 +5815,6 @@ pub fn fixed_texts() -> Vec<&'static str> {
     texts.extend(KEYWORD_DOCS.iter().map(|k| k.1));
     texts.extend(BUILTINS.iter().map(|b| b.en));
     texts.extend(builtins::date::MONTHS_EN);
-    texts.extend(crate::exercise::fixed_texts());
     texts.extend(more::fixed_texts());
     texts.extend(notes::fixed_texts());
     texts

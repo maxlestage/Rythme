@@ -72,7 +72,7 @@ suivent une règle qu'il a déjà posée.
 
 | Le second texte dit | La réponse | Pourquoi |
 |---|---|---|
-| 43 crates | **7 pour commencer**, une autre quand elle a un vrai contenu | décidé. Deux modules qui s'appellent dans les deux sens ne peuvent pas vivre dans deux crates, et 38 modules sur 52 sont dans ce cas. [Où va chacune](docs/architecture/MIGRATION.md#les-crates) |
+| 43 crates | **7 pour commencer**, une autre quand elle a un vrai contenu | décidé. Deux modules qui s'appellent dans les deux sens ne peuvent pas vivre dans deux crates, et 38 modules sur 52 étaient dans ce cas au départ. [Où va chacune](docs/architecture/MIGRATION.md#les-crates) |
 | « RIR », une forme à inventer | c'est la **MIR** du premier texte et du code | une seule chose, un seul nom |
 | un interpréteur et une VM | **un seul** chemin : la VM. `rythme steps` a son évaluateur, pour montrer les étapes | l'ancien interpréteur n'existe plus ; le refaire n'apporterait rien |
 | LLVM en complément | **pas dans Rythme** | c'est du C++. Cranelift, en Rust, seul et isolé dans sa crate. Si un jour il ne suffit pas : un programme à part, en option |

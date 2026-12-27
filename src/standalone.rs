@@ -243,19 +243,6 @@ pub fn run(payload: &[u8], args: Vec<String>) -> i32 {
     0
 }
 
-/// The folder of Rythme in the cache folder of the user, if the system names one.
-pub(crate) fn user_cache() -> Option<PathBuf> {
-    let var = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
-    let user = if cfg!(windows) {
-        var("LOCALAPPDATA")
-    } else if cfg!(target_os = "macos") {
-        var("HOME").map(|h| h.join("Library").join("Caches"))
-    } else {
-        var("XDG_CACHE_HOME").or_else(|| var("HOME").map(|h| h.join(".cache")))
-    };
-    user.map(|u| u.join("rythme"))
-}
-
 // ----- rythme build ----------------------------------------------------------------
 
 fn usage(msg: String) -> i32 {
@@ -381,7 +368,7 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
     }
     // The executable to copy: this one, or the one of the system asked for.
     let mut tmp = None;
-    let clean = |tmp: &Option<PathBuf>| tmp.iter().for_each(|t| drop(crate::project::remove_all(t)));
+    let clean = |tmp: &Option<PathBuf>| tmp.iter().for_each(|t| drop(crate::folders::remove_all(t)));
     let base = match system {
         None => match exe {
             Ok(exe) => exe,

@@ -603,32 +603,6 @@ fn resolve(dir: &Path, name: &str, url: &str, rev: &Rev) -> Result<String, Box<D
     }
 }
 
-/// Removes a folder and what it holds, even the files marked read-only (git
-/// marks some of its files so on Windows).
-pub(crate) fn remove_all(dir: &Path) -> std::io::Result<()> {
-    if !dir.exists() {
-        return Ok(());
-    }
-    if std::fs::remove_dir_all(dir).is_ok() {
-        return Ok(());
-    }
-    fn writable(p: &Path) {
-        if let Ok(meta) = std::fs::symlink_metadata(p) {
-            let mut perms = meta.permissions();
-            #[allow(clippy::permissions_set_readonly_false)]
-            perms.set_readonly(false);
-            let _ = std::fs::set_permissions(p, perms);
-            if meta.is_dir() {
-                for e in std::fs::read_dir(p).into_iter().flatten().flatten() {
-                    writable(&e.path());
-                }
-            }
-        }
-    }
-    writable(dir);
-    std::fs::remove_dir_all(dir)
-}
-
 /// Downloads a dependency from git into its folder, at the commit of the
 /// lock file when there is one. Gives the commit, and whether it was
 /// downloaded. `fresh`: download it again even when it is there (`rythme
@@ -654,7 +628,7 @@ fn fetch(name: &str, url: &str, rev: &Rev, base: &Path, locked: Option<&str>, fr
     std::fs::create_dir_all(&parent).map_err(|e| cannot(e, &parent))?;
     let leaf = dir.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
     let tmp = parent.join(format!(".download-{leaf}-{}", std::process::id()));
-    remove_all(&tmp).map_err(|e| cannot(e, &tmp))?;
+    crate::folders::remove_all(&tmp).map_err(|e| cannot(e, &tmp))?;
     let tmp_text = tmp.display().to_string();
     git(&["clone", "--quiet", "--no-checkout", "--", &address, &tmp_text], base)
         .map_err(|e| git_error(e, t!("cannot download `{name}` from `{url}`", "impossible de télécharger `{name}` depuis `{url}`")))?;
@@ -666,12 +640,12 @@ fn fetch(name: &str, url: &str, rev: &Rev, base: &Path, locked: Option<&str>, fr
         git(&["checkout", "--quiet", "--detach", &commit], &tmp).map_err(|e| {
             git_error(e, t!("cannot take the commit `{commit}` of `{name}`", "impossible de prendre le commit `{commit}` de `{name}`"))
         })?;
-        remove_all(&dir).map_err(|e| cannot(e, &dir))?;
+        crate::folders::remove_all(&dir).map_err(|e| cannot(e, &dir))?;
         std::fs::rename(&tmp, &dir).map_err(|e| cannot(e, &dir))?;
         Ok(commit)
     })();
     if result.is_err() {
-        let _ = remove_all(&tmp);
+        let _ = crate::folders::remove_all(&tmp);
     }
     Ok((result?, true))
 }
@@ -701,7 +675,7 @@ fn fetch_index(name: &str, p: &Pinned) -> Result<bool, Box<Diagnostic>> {
     std::fs::create_dir_all(&parent).map_err(|e| cannot(e, &parent))?;
     let leaf = dir.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
     let tmp = parent.join(format!(".download-{leaf}-{}", std::process::id()));
-    remove_all(&tmp).map_err(|e| cannot(e, &tmp))?;
+    crate::folders::remove_all(&tmp).map_err(|e| cannot(e, &tmp))?;
     let tmp_text = tmp.display().to_string();
     let url = &p.url;
     git_safe(&["clone", "--quiet", "--no-checkout", "--", url, &tmp_text], &parent)
@@ -748,12 +722,12 @@ fn fetch_index(name: &str, p: &Pinned) -> Result<bool, Box<Diagnostic>> {
         git_safe(&["checkout", "--quiet", "--detach", commit], &tmp).map_err(|e| {
             git_error(e, t!("cannot take the commit `{commit}` of `{name}`", "impossible de prendre le commit `{commit}` de `{name}`"))
         })?;
-        remove_all(&dir).map_err(|e| cannot(e, &dir))?;
+        crate::folders::remove_all(&dir).map_err(|e| cannot(e, &dir))?;
         std::fs::rename(&tmp, &dir).map_err(|e| cannot(e, &dir))?;
         Ok(())
     })();
     if result.is_err() {
-        let _ = remove_all(&tmp);
+        let _ = crate::folders::remove_all(&tmp);
     }
     result.map(|()| true)
 }

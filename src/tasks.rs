@@ -442,13 +442,25 @@ pub(crate) fn await_all(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Va
 
 // ----- the program the workers load --------------------------------------------
 
-/// What a worker needs to load the program: its source and where it is.
+/// A program loaded by a worker, without running any line of it.
+pub trait Loaded {
+    fn interp(&mut self) -> &mut Interp;
+    /// Runs the definition of the top-level name `stored`, showing nothing.
+    fn make(&mut self, stored: Sym) -> Result<(), Box<Diagnostic>>;
+}
+
+/// Loads a program in a worker; `prepare` changes its interpreter first.
+pub type Load = fn(&Program, prepare: &dyn Fn(&mut Interp)) -> Option<Box<dyn Loaded>>;
+
+/// What a worker needs to load the program: its source, where it is, and
+/// what loads it (`driver`, which this module does not know).
 #[derive(Clone)]
 pub struct Program {
     pub name: String,
     pub src: String,
     pub path: Option<PathBuf>,
     pub base: PathBuf,
+    pub load: Load,
 }
 
 thread_local! {
@@ -541,10 +553,8 @@ mod pool {
     }
 
     /// What a worker knows of the program.
-    struct Loaded {
-        driver: crate::driver::Driver,
-        /// Its top-level definitions, by the names they give.
-        lets: crate::driver::Definitions,
+    struct Known {
+        program: Box<dyn Loaded>,
         /// The value each name was last given, or `None` when it was made here.
         given: std::collections::HashMap<String, Option<Arc<Plain>>>,
     }
@@ -554,16 +564,13 @@ mod pool {
     fn work(program: Program, lang: crate::lang::Lang, sandboxed: bool, jobs: Arc<Mutex<Receiver<Job>>>) {
         crate::lang::set(lang);
         IN_WORKER.with(|w| w.set(true));
-        let mut driver = crate::driver::Driver::new();
-        driver.quiet = true;
-        driver.interp.sandboxed |= sandboxed;
-        if let Some(setup) = WORKER_SETUP.get() {
-            setup(&mut driver.interp);
-        }
-        let mut loaded = driver
-            .load_source(&program.name, &program.src, program.path.clone(), &program.base)
-            .map(|m| driver.definitions(&m))
-            .map(|lets| Loaded { driver, lets, given: Default::default() });
+        let prepare = |it: &mut Interp| {
+            it.sandboxed |= sandboxed;
+            if let Some(setup) = WORKER_SETUP.get() {
+                setup(it);
+            }
+        };
+        let mut loaded = (program.load)(&program, &prepare).map(|program| Known { program, given: Default::default() });
         loop {
             let job = match jobs.lock() {
                 Ok(rx) => rx.recv(),
@@ -585,7 +592,7 @@ mod pool {
         }
     }
 
-    fn run(l: &mut Loaded, name: &str, args: Vec<Plain>, values: Vec<(String, Given)>) -> Result<Plain, Failure> {
+    fn run(l: &mut Known, name: &str, args: Vec<Plain>, values: Vec<(String, Given)>) -> Result<Plain, Failure> {
         // The names of the top level, as they were where the task was called.
         for (name, v) in values {
             let sym = Sym::new(&name);
@@ -593,22 +600,23 @@ mod pool {
                 // Already there, from an earlier task.
                 Given::Value(v) if matches!(l.given.get(&name), Some(Some(old)) if Arc::ptr_eq(old, &v)) => {}
                 Given::Value(v) => {
-                    let there = value(&l.driver.interp, &v);
-                    l.driver.interp.globals.insert(sym, there);
+                    let it = l.program.interp();
+                    let there = value(it, &v);
+                    it.globals.insert(sym, there);
                     l.given.insert(name, Some(v));
                 }
                 Given::Nothing => {
-                    l.driver.interp.globals.remove(sym);
+                    l.program.interp().globals.remove(sym);
                     l.given.remove(&name);
                 }
                 Given::Made if matches!(l.given.get(&name), Some(None)) => {}
                 Given::Made => {
-                    l.driver.make(&l.lets, sym).map_err(|d| failure(&d))?;
+                    l.program.make(sym).map_err(|d| failure(&d))?;
                     l.given.insert(name, None);
                 }
             }
         }
-        let it = &mut l.driver.interp;
+        let it = l.program.interp();
         let body = it.globals.get(&Sym::new(name)).cloned().unwrap_or(Value::Unit);
         let args = args.iter().map(|a| value(it, a)).collect();
         match it.call(body, args, Span::default()) {

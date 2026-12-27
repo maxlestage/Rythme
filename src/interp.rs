@@ -270,7 +270,7 @@ pub struct Interp {
     /// it at 0, so that each call goes through `call_hook`.
     pub(crate) steps_left: u64,
     /// The debugger watching the program (`rythme debug`, `rythme dap`).
-    pub(crate) debugger: Option<Box<crate::debug::Session>>,
+    pub(crate) debugger: Option<Box<dyn crate::watcher::Watcher>>,
     /// A debugger watches: the code is prepared with the places where it may
     /// pause, and built-in functions keep one stack (see `call_builtin`).
     pub(crate) watched: bool,
@@ -700,7 +700,7 @@ impl Interp {
         if self.outside.alone && matches!(kind, Kind::Talks | Kind::Host) {
             self.outside.used = true;
             // (Not shown: see `eval_for_names`.)
-            return Err(crate::debug::effect_refused(b.name, span));
+            return Err(crate::builtins::effect_refused(b.name, span));
         }
         if !self.outside.alone && matches!(kind, Kind::Talks | Kind::Varies) {
             self.outside.used = true;
@@ -984,8 +984,8 @@ impl Interp {
     #[cold]
     #[inline(never)]
     fn call_builtin_watched(&mut self, b: &'static crate::builtins::Builtin, base: usize, argc: usize, span: Span) -> Fallible<Value> {
-        if self.pure_only && crate::debug::has_effect(b.name) {
-            return Err(crate::debug::effect_refused(b.name, span));
+        if self.pure_only && crate::builtins::has_effect(b.name) {
+            return Err(crate::builtins::effect_refused(b.name, span));
         }
         let args = self.stack[base..base + argc].to_vec();
         (b.func)(self, &args, span)
@@ -993,11 +993,27 @@ impl Interp {
 
     // ----- the debugger ------------------------------------------------
 
+    /// Runs `f` with the watcher taken out of the interpreter (so that both can
+    /// be changed); without a watcher, gives back `arg`.
+    fn with_watcher<A>(&mut self, arg: A, f: impl FnOnce(&mut dyn crate::watcher::Watcher, &mut Interp, A) -> A) -> A {
+        let Some(mut w) = self.debugger.take() else { return arg };
+        let r = f(&mut *w, self, arg);
+        self.debugger = Some(w);
+        r
+    }
+
+    /// A loop goes round while a debugger watches.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn turn_hook(&mut self) {
+        self.with_watcher((), |w, _, ()| w.turn())
+    }
+
     /// A place where the debugger may pause (only in code prepared for it).
     #[cold]
     #[inline(never)]
     pub(crate) fn debug_stop(&mut self, at: Span, info: &Rc<compile::StopInfo>, base: usize) {
-        crate::debug::stop(self, at, info, base)
+        self.with_watcher((), |w, it, ()| w.stop(it, at, info, base))
     }
 
     /// No more calls allowed (see `set_step_limit`), or a debugger watches
@@ -1008,27 +1024,21 @@ impl Interp {
         if self.debugger.is_none() {
             return Err(out_of_steps(span));
         }
-        crate::debug::call(self, f, member, base, argc, span)
+        self.with_watcher(Ok(()), |w, it, _| w.call(it, f, member, base, argc, span))
     }
 
     /// A call watched by a debugger returns.
     #[cold]
     #[inline(never)]
     pub(crate) fn return_hook(&mut self, r: Fallible<Value>) -> Fallible<Value> {
-        if self.debugger.is_none() {
-            return r;
-        }
-        crate::debug::returned(self, r)
+        self.with_watcher(r, |w, it, r| w.returned(it, r))
     }
 
     /// An error stops the program watched by a debugger: it may pause there.
     #[cold]
     #[inline(never)]
     pub(crate) fn error_hook(&mut self, d: Box<Diagnostic>) -> Box<Diagnostic> {
-        if self.debugger.is_none() {
-            return d;
-        }
-        crate::debug::error(self, d)
+        self.with_watcher(d, |w, it, d| w.error(it, d))
     }
 
     /// The values of the stack (the frames of the running functions).

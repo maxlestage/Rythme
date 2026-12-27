@@ -31,7 +31,7 @@ CRATES = [
     ("rythme-base", "lang symbol source diagnostic io"),
     ("rythme-syntax", "ast bigint lexer parser names removed suggest hints mistakes fix format format_spec modules"),
     # Le vérificateur et la VM partagent valeurs, fonctions et messages : une seule crate.
-    ("rythme-vm", "buffer dict value whole types kinds check compile vm interp tasks window builtins help sha256"),
+    ("rythme-vm", "buffer dict value whole types kinds check compile vm interp watcher tasks window builtins folders processes commands help sha256"),
     ("rythme", ""),  # tout le reste, avec les commandes : la crate de façade
 ]
 

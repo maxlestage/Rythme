@@ -1275,7 +1275,7 @@ fn verify(files: &[String]) -> i32 {
 fn verify_versions(entry: &Entry, n: usize) -> Result<usize, Box<Diagnostic>> {
     let home = project::rythme_home()?;
     let tmp = home.join("index").join(format!(".verify-{}-{n}", std::process::id()));
-    let _ = project::remove_all(&tmp);
+    let _ = crate::folders::remove_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(|e| {
         Diagnostic::error("E025", t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", tmp.display())).boxed()
     })?;
@@ -1369,6 +1369,6 @@ fn verify_versions(entry: &Entry, n: usize) -> Result<usize, Box<Diagnostic>> {
         }
         Ok(entry.releases.len())
     })();
-    let _ = project::remove_all(&tmp);
+    let _ = crate::folders::remove_all(&tmp);
     result
 }

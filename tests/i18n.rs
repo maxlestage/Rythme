@@ -43,7 +43,7 @@ fn every_catalog_matches_the_texts_of_the_program() {
         }
     }
     assert!(texts.len() > 1000, "only {} texts found in the sources: is the scanner broken?", texts.len());
-    for fixed in rythme::help::fixed_texts() {
+    for fixed in rythme::help::fixed_texts().into_iter().chain(rythme::exercise::fixed_texts()) {
         texts.push(Text { en: fixed.to_string(), fr: String::new(), at: "rythme::help::fixed_texts".into(), format: false });
     }
     // Each English text once, in the order of the sources.

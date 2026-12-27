@@ -68,7 +68,7 @@ cargo test && cargo clippy --all-targets  # tout est vert
 bench/run.sh > avant.txt                  # la vitesse de référence, sur cette machine
 ```
 
-La carte dit quels modules se tiennent en cycle, et **les liens à couper** (9 après l'étape 3). La liste
+La carte dit quels modules se tiennent en cycle, et **les liens à couper** (il n'y en a plus). La liste
 exacte est dans [OVERVIEW.md](OVERVIEW.md#la-carte). Les étapes ci-dessous les nomment tous.
 
 ## Étape 1. `rythme-base` : faite
@@ -191,15 +191,21 @@ plus, puis il est supprimé : deux compilateurs à entretenir, c'est chaque nouv
 À faire **juste avant le natif**, qui doit lier la VM et ses fonctions sans les commandes. Pas avant : aucune
 autre étape n'en a besoin.
 
-| Lien à couper | Coupure |
+Les liens sont coupés, dans la crate actuelle. Il reste à déplacer les fichiers.
+
+| Lien | Coupure |
 |---|---|
-| `interp`, `vm`, `builtins` → `debug` (3) | la VM appelle un trait, `Watcher` (« un appel commence », « un tour de boucle »), que le débogueur remplit. `has_effect` et `effect_refused` descendent avec les fonctions |
-| `tasks` → `driver` | celui qui lance le programme donne la fonction qui prépare une tâche. Sert aussi au natif, qui n'a pas de sources à relire |
-| `help` → `cli::usage`, `exercise` (2) | l'aide des commandes descend dans `help` |
+| `interp`, `vm` → `debug` | la VM parle à un `Watcher` (`src/watcher.rs`) : « un tour de boucle », « un appel commence », « une erreur ». Elle ne sait pas que c'est un débogueur |
+| `builtins`, `interp` → `debug`, pour la liste des fonctions qui ont un effet | dans `src/builtins/effects.rs` |
+| `tasks` → `driver` | celui qui lance le programme donne la fonction qui le recharge pour une tâche (`Program::load`). Le natif, qui n'a pas de sources à relire, donnera la sienne |
+| `help` → `cli` | ce qu'est chaque commande : `src/commands.rs`, que l'aide, la complétion et le manuel lisent |
+| `help` → `exercise` | seul un test en avait besoin : il lit les deux |
+| `builtins` → `project`, `standalone` | le dossier de cache, et effacer un dossier : `src/folders.rs` |
+| `builtins` → `processes` | `processes` part avec la VM |
 
 | | |
 |---|---|
-| Part | `buffer`, `dict`, `value`, `types`, `kinds`, `check`, `compile`, `vm`, `interp`, `tasks`, `window`, `builtins`, `help`, `sha256` |
+| Part | `buffer`, `dict`, `value`, `whole`, `types`, `kinds`, `check`, `compile`, `vm`, `interp`, `watcher`, `tasks`, `window`, `builtins`, `folders`, `processes`, `commands`, `help`, `sha256` |
 | Vérifier | la suite ; Miri (`cargo +nightly miri test --lib vm`, dans la nouvelle crate) ; `bench/run.sh` ; la taille du module WebAssembly |
 | Défaire | `git revert` |
 
