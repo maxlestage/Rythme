@@ -1026,6 +1026,7 @@ Commands
   rythme file.ry            run a program
   rythme run --seed 42 f.ry run it with the same draws of random every time
   rythme check file.ry      find problems without running the program
+  rythme verify file.ry     say which promises are proved (rythme help promises)
   rythme fix file.ry        apply the safe fixes of those problems (--dry-run: only show them)
   rythme test file.ry       run the tests of a file (or of a folder)
   rythme fmt file.ry        give the code its official layout (--check: only check)
@@ -1055,6 +1056,7 @@ Topics (rythme help TOPIC)
   records     records {{name: value}}
   dicts       dictionaries and sets: dict(...), set(...)
   types       your own types, and types written in the code
+  promises    what a function needs and gives, checked: requires, ensures
   match       choosing according to the shape of a value
   errors      Option, Result and ?
   functional  loops (for, while), and the functions that replace them
@@ -1092,6 +1094,7 @@ A specific function: rythme help map
   rythme file.ry            プログラムを実行する
   rythme run --seed 42 f.ry random の結果を毎回同じにして実行する
   rythme check file.ry      プログラムを実行せずに問題を見つける
+  rythme verify file.ry     どの約束が証明されたかを示す (rythme help promises)
   rythme fix file.ry        それらの問題の安全な修正を適用する（--dry-run：表示だけ）
   rythme test file.ry       ファイル（またはフォルダー）のテストを実行する
   rythme fmt file.ry        コードを公式のレイアウトに整形する（--check：チェックだけ）
@@ -1121,6 +1124,7 @@ A specific function: rythme help map
   records     レコード {{name: value}}
   dicts       辞書と集合：dict(...)、set(...)
   types       独自の型と、コードに書く型
+  promises    関数が必要とするものと返すものを確かめる: requires、ensures
   match       値の形に応じて選ぶ
   errors      Option、Result、?
   functional  ループ（for、while）と、その代わりになる関数
@@ -1210,14 +1214,6 @@ Topics: start, syntax, functions, lists, text, records, types, match, errors, fu
 "#,
         ),
         ("defined at", "定義場所"),
-        (
-            r#"{}({})
-  A constructor of the type `{}`.
-"#,
-            r#"{}({})
-  型 `{}` のコンストラクター。
-"#,
-        ),
         (
             r#"This is a value of type {ty}: {}
 "#,
@@ -13117,5 +13113,294 @@ write the command as a list: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#
         ("`rythme` is the oldest version that can run the project: `rythme = \"4.1\"`", "`rythme` はこのプロジェクトを実行できる一番古いバージョンです：`rythme = \"4.1\"`"),
         ("this project needs Rythme {wanted} or newer, and this is Rythme {version}", "このプロジェクトには Rythme {wanted} 以降が必要ですが、これは Rythme {version} です"),
         ("`rythme upgrade` says how to install the latest version", "`rythme upgrade` が最新版のインストール方法を教えます"),
+        ("which file? Example: rythme verify hello.ry", "どのファイルですか？ 例: rythme verify hello.ry"),
+        ("the divisor is not 0", "割る数は 0 ではない"),
+        ("the index is in the list", "添字はリストの範囲内にある"),
+        ("by the integer rules", "整数の規則による"),
+        ("false with {v}", "{v} のとき偽"),
+        ("false each time", "毎回偽"),
+        ("the type of `{s}` is not written: `{s}: Int`?", "`{s}` の型が書かれていません: `{s}: Int`？"),
+        ("no proof found", "証明は見つかりませんでした"),
+        ("called through a value, with arguments not known here", "値を通して呼ばれ、引数がここでは分かりません"),
+        ("this code is never reached, or too complex to follow", "このコードには決して届かないか、複雑すぎて追えません"),
+        ("nothing uses it in this file", "このファイルでは何も使っていません"),
+        ("it depends on a value not known here", "ここでは分からない値によります"),
+        ("it uses other files", "ほかのファイルを使っています"),
+        ("a `while` may never end", "`while` は終わらないかもしれません"),
+        ("what `{s}` does is not known here", "`{s}` が何をするかはここでは分かりません"),
+        ("it calls a function that is not known here", "ここでは分からない関数を呼んでいます"),
+        ("`{s}` calls itself", "`{s}` は自分自身を呼びます"),
+        (
+            r#"    relying on: {}
+"#,
+            r#"    前提: {}
+"#,
+        ),
+        (
+            r#"    true in the {} cases tried
+"#,
+            r#"    試した {} 通りの場合すべてで真
+"#,
+        ),
+        (
+            r#"
+Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED); the types written in the code
+Leaves out: the other errors that stop a program, its time and its memory
+"#,
+            r#"
+証明せずに頼っているもの: 整数の規則、コンパイラ、仮想マシン (TESTED)、コードに書かれた型
+含まないもの: プログラムを止めるほかのエラー、時間とメモリ
+"#,
+        ),
+        ("`{name}` has several definitions: a promise needs a function with only one", "`{name}` には定義がいくつもあります: 約束には定義が一つだけの関数が必要です"),
+        ("a promise", "約束"),
+        ("keep one definition, and choose the case in it with `match`", "定義を一つだけにして、その中で `match` を使って場合を選んでください"),
+        ("an `async` function makes no promise yet", "`async` 関数はまだ約束できません"),
+        ("put the promise in an ordinary function, and call it from this one", "約束をふつうの関数に入れて、ここから呼んでください"),
+        ("`{word}` goes at the top of a loop", "`{word}` はループの先頭に書きます"),
+        ("`{word}` goes at the top of a function", "`{word}` は関数の先頭に書きます"),
+        ("move this line up, before the others", "この行を上に、ほかの行より前に移してください"),
+        (
+            r#"write it on the line after the name of the function:
+  fn half(n)
+    requires n % 2 == 0
+    n // 2
+  end"#,
+            r#"関数名の次の行に書いてください:
+  fn half(n)
+    requires n % 2 == 0
+    n // 2
+  end"#,
+        ),
+        (
+            r#"write it on the line after the name of the function:
+  fn double(n)
+    ensures result == n + n
+    n * 2
+  end"#,
+            r#"関数名の次の行に書いてください:
+  fn double(n)
+    ensures result == n + n
+    n * 2
+  end"#,
+        ),
+        (
+            r#"write it on the line after `do`:
+  for x in xs do
+    invariant total >= 0
+    total += x * x
+  end"#,
+            r#"`do` の次の行に書いてください:
+  for x in xs do
+    invariant total >= 0
+    total += x * x
+  end"#,
+        ),
+        ("in `ensures`, `result` is the result of the function: a parameter cannot have this name", "`ensures` の中では `result` は関数の結果です: 引数にこの名前は付けられません"),
+        ("which `result` is it?", "どちらの `result` ですか？"),
+        ("give the parameter another name", "引数に別の名前を付けてください"),
+        ("`where` needs a type with only one constructor: this one has {}", "`where` にはコンストラクタが一つだけの型が必要です: この型には {} 個あります"),
+        ("give this constructor a type of its own: `type Age = Age(value: Int) where value >= 0`", "このコンストラクタに専用の型を作ってください: `type Age = Age(value: Int) where value >= 0`"),
+        ("a constructor", "コンストラクタ"),
+        ("an `invariant` is also checked when the loop ends, where `{s}` has no value", "`invariant` はループが終わるときにも確かめられ、そこでは `{s}` に値がありません"),
+        ("speak of what the loop changes: a total, a list being built...", "ループが変えるものについて書いてください: 合計、作っているリストなど"),
+        ("the condition of `{}` only computes a value: this cannot be in it", "`{}` の条件は値を計算するだけです: これは中に書けません"),
+        ("compute the value in the function, and write here a simple condition: `n > 0`, `len(xs) > 0`", "値は関数の中で計算し、ここには簡単な条件を書いてください: `n > 0`、`len(xs) > 0`"),
+        ("a condition gives no name a value: `if` and `match` are enough", "条件は名前に値を与えません: `if` と `match` で足ります"),
+        ("`{s}` checks this condition itself: speak of its fields", "`{s}` はこの条件を自分で確かめます: そのフィールドについて書いてください"),
+        ("the condition of a type only speaks of its fields, not of `{s}`", "型の条件はそのフィールドについてだけ書けます。`{s}` については書けません"),
+        ("write the value itself in the condition", "条件の中に値そのものを書いてください"),
+        ("the condition of `{word}` only computes a value: `{name}` does something else", "`{word}` の条件は値を計算するだけです: `{name}` は別のことをします"),
+        ("a program does the same thing with and without its promises", "約束があってもなくても、プログラムは同じことをします"),
+        ("the condition of `{word}` only calls functions of the language: `{s}` is not one", "`{word}` の条件が呼べるのは言語の関数だけです: `{s}` は違います"),
+        ("write the condition itself here, with `and`, `or`, `len`, `all`...", "ここに条件そのものを書いてください。`and`、`or`、`len`、`all` などが使えます"),
+        ("say which promises of a program (requires, ensures...) are proved", "プログラムのどの約束 (requires、ensures など) が証明されたかを示す"),
+        (
+            r#"  --format json   the report as JSON, for tools and AI assistants
+  Nothing of the program is run, but its functions that only compute, on a few
+  values. PROVED: true each time. CHECKED: looked at while the program runs,
+  which stops when it is false. BROKEN: a case where it is false was found.
+  Exit code: 1 when a promise is BROKEN, or when the file has errors."#,
+            r#"  --format json   ツールや AI アシスタント向けの JSON 形式の報告
+  プログラムは実行しません。ただし計算だけをする関数は、いくつかの値で
+  実行します。PROVED: 毎回真。CHECKED: プログラムの実行中に確かめ、
+  偽なら止まります。BROKEN: 偽になる場合が見つかりました。
+  終了コード: BROKEN の約束があるか、ファイルにエラーがあれば 1。"#,
+        ),
+        (
+            r#"{}{}
+  A constructor of the type `{}`.
+"#,
+            r#"{}{}
+  型 `{}` のコンストラクタ。
+"#,
+        ),
+        ("this promise is broken", "この約束は守られていません"),
+        ("called here, with {v}", "ここで呼ばれました: {v}"),
+        ("`{name}` requires `{text}`", "`{name}` は `{text}` を必要とします"),
+        ("change what this call gives, or the promise", "この呼び出しが渡す値か、約束を変えてください"),
+        ("`{name}` ensures `{text}`", "`{name}` は `{text}` を保証します"),
+        ("false here, with {v}", "ここで偽: {v}"),
+        ("the mistake is in `{name}`, or in what it promises, not in the call", "間違いは `{name}` か、その約束にあります。呼び出しではありません"),
+        ("this loop does not keep `{text}`", "このループは `{text}` を保っていません"),
+        ("an `invariant` is true before each turn of the loop, and when it ends", "`invariant` はループの各回の前と、終わるときに真です"),
+        ("made here, with {v}", "ここで作られました: {v}"),
+        ("made here", "ここで作られました"),
+        ("the condition of the type", "型の条件"),
+        ("check the value before making it: `if {text} then {name}(...) else ...`", "作る前に値を確かめてください: `if {text} then {name}(...) else ...`"),
+        (
+            r#"PROMISES
+
+What a function needs and what it gives can be written in the code, and
+checked. Nothing here is required: a program without promises works the same.
+
+What the function needs, and what its result is: at the top of its body.
+  fn half(n: Int) -> Int
+    requires n % 2 == 0
+    ensures result * 2 == n
+    n // 2
+  end
+  print(half(4))         # 2
+  # half(3) stops with E029, and shows the call that gave 3
+
+`requires` speaks of the parameters. `ensures` speaks of the parameters, as
+the call gave them, and of `result`, what the function gives.
+
+What stays true in a loop: at the top of a loop on several lines.
+  fn sum_of_squares(xs)
+    sum = 0
+    for x in xs do
+      invariant sum >= 0
+      sum += x * x
+    end
+    sum
+  end
+It is checked at the start of each turn, and when the loop ends by itself.
+
+What is true of every value of a type: after its only constructor.
+  type Age = Age(value: Int) where value >= 0
+  ada = Age(36)          # Age(-1) stops with E029
+
+The condition
+  It is `true` or `false`, and only computes: it cannot print, read a file or
+  change a name. It calls functions of the language (len, all, contains...),
+  not those of the program. Write one promise per line, as many as needed.
+
+What it costs
+  Promises are checked each time, and never switched off. A function with
+  `ensures` still has work to do after its last call: a very deep recursion
+  (more than about 600,000 calls) then needs a loop.
+
+What can be known without running
+  rythme verify file.ry  says, for each promise, whether it is PROVED (true
+  every time), CHECKED (looked at while the program runs) or BROKEN.
+
+requires, ensures, invariant, where and result stay names like any other
+elsewhere: `result = 3` is fine. Error: rythme explain E029."#,
+            r#"約束
+
+関数が必要とするものと返すものは、コードに書いて確かめることができます。
+どれも必須ではありません。約束のないプログラムも同じように動きます。
+
+関数が必要とするもの、結果がどうなるか: 本体の先頭に書きます。
+  fn half(n: Int) -> Int
+    requires n % 2 == 0
+    ensures result * 2 == n
+    n // 2
+  end
+  print(half(4))         # 2
+  # half(3) は E029 で止まり、3 を渡した呼び出しを示します
+
+`requires` は引数について書きます。`ensures` は、呼び出しが渡したままの
+引数と、関数が返す `result` について書きます。
+
+ループの中で真であり続けること: 複数行のループの先頭に書きます。
+  fn sum_of_squares(xs)
+    sum = 0
+    for x in xs do
+      invariant sum >= 0
+      sum += x * x
+    end
+    sum
+  end
+各回の始めと、ループが自分で終わるときに確かめます。
+
+型のどの値についても真であること: ただ一つのコンストラクタの後に書きます。
+  type Age = Age(value: Int) where value >= 0
+  ada = Age(36)          # Age(-1) は E029 で止まります
+
+条件
+  `true` か `false` で、計算するだけです。表示したり、ファイルを読んだり、
+  名前を変えたりはできません。呼べるのは言語の関数 (len、all、contains など)
+  で、プログラムの関数ではありません。1 行に一つ、必要なだけ書きます。
+
+かかる手間
+  約束は毎回確かめられ、止めることはできません。`ensures` のある関数は
+  最後の呼び出しの後にも仕事が残ります。とても深い再帰 (およそ 600,000 回
+  より多い呼び出し) にはループが必要です。
+
+実行せずに分かること
+  rythme verify file.ry  は約束ごとに、PROVED (毎回真)、CHECKED
+  (プログラムの実行中に確かめる)、BROKEN のどれかを示します。
+
+requires、ensures、invariant、where、result は、ほかの場所ではふつうの
+名前のままです: `result = 3` と書けます。エラー: rythme explain E029。"#,
+        ),
+        (
+            r#"E029 — A broken promise
+
+A function can promise something: `requires` says what it needs, `ensures`
+what its result is. A loop keeps an `invariant`, and a type can have a
+condition, after `where`. The program checks these promises while it runs,
+and stops at the first one that is false.
+
+`requires` is false:   the call gives a wrong value: look at the call.
+`ensures` is false:    the function gives a wrong result: look at the function.
+`invariant` is false:  the loop does something else than what was thought.
+`where` is false:      this value of the type cannot exist.
+
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+
+Wrong:   print(half(3))                # 3 is not even
+Right:   print(half(4))
+
+When the value comes from outside (typed by a person, read in a file), look
+at it before: `if n % 2 == 0 then half(n) else ...`
+
+More: `rythme help promises`."#,
+            r#"E029 — 守られていない約束
+
+関数は約束をすることができます。`requires` は必要とするもの、`ensures` は
+結果がどうなるかを示します。ループは `invariant` を保ち、型は `where` の
+後に条件を持てます。プログラムは実行中にこれらの約束を確かめ、最初に偽に
+なったところで止まります。
+
+`requires` が偽:   呼び出しが間違った値を渡しています: 呼び出しを見てください。
+`ensures` が偽:    関数が間違った結果を返しています: 関数を見てください。
+`invariant` が偽:  ループは思っていたことをしていません。
+`where` が偽:      この型にそのような値はありえません。
+
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+
+誤り:   print(half(3))                # 3 は偶数ではない
+正しい: print(half(4))
+
+値が外から来るとき (人が入力した、ファイルから読んだ) は、先に見てください:
+`if n % 2 == 0 then half(n) else ...`
+
+詳しくは `rythme help promises`。"#,
+        ),
+        ("At the top of a function, what it needs: `requires n > 0`. It is checked at each call; when it is false, the program stops (E029) and shows the call. Elsewhere, `requires` is a name like any other.", "関数の先頭に、必要とするものを書きます: `requires n > 0`。呼び出しのたびに確かめ、偽ならプログラムは止まり (E029)、呼び出しを示します。ほかの場所では `requires` はふつうの名前です。"),
+        ("At the top of a function, what its result is: `ensures result >= 0`. `result` is what the function gives, and the parameters are as the call gave them. It is checked each time the function gives a result. Elsewhere, `ensures` is a name like any other.", "関数の先頭に、結果がどうなるかを書きます: `ensures result >= 0`。`result` は関数が返すもので、引数は呼び出しが渡したままの値です。関数が結果を返すたびに確かめます。ほかの場所では `ensures` はふつうの名前です。"),
+        ("At the top of a loop on several lines, what stays true: `invariant total >= 0`. It is checked at the start of each turn, and when the loop ends by itself. Elsewhere, `invariant` is a name like any other.", "複数行のループの先頭に、真であり続けることを書きます: `invariant total >= 0`。各回の始めと、ループが自分で終わるときに確かめます。ほかの場所では `invariant` はふつうの名前です。"),
+        ("After the only constructor of a type, what is true of all its values: `type Age = Age(value: Int) where value >= 0`. It is checked each time a value is made. Elsewhere, `where` is a name like any other.", "型のただ一つのコンストラクタの後に、そのすべての値について真であることを書きます: `type Age = Age(value: Int) where value >= 0`。値を作るたびに確かめます。ほかの場所では `where` はふつうの名前です。"),
     ],
 }

@@ -34,6 +34,8 @@ fn samples(it: &Interp) -> Vec<Value> {
         id: Sym::new("A"),
         type_id: Sym::new("T"),
         fields: vec![Sym::new("x")],
+        quick: 1,
+        rule: None,
         index: 0,
         doc: None,
     });

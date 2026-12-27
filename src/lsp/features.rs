@@ -12,7 +12,7 @@ use super::scan::{self, Place};
 use super::text::{Encoding, LineIndex, Pos};
 use crate::builtins::{self, Builtin, BUILTINS};
 use crate::diagnostic::{Diagnostic, Severity};
-use crate::lexer::{Tok, KEYWORDS, LOOP_WORDS, RESERVED};
+use crate::lexer::{Tok, KEYWORDS, LOOP_WORDS, PROMISE_WORDS, RESERVED};
 use crate::source::{self, Span};
 use crate::types::Ty;
 use crate::{help, suggest};
@@ -341,11 +341,16 @@ fn inferred(a: &Analysis, id: DefId, def: &Def) -> Option<String> {
     sig.is_informative().then(|| format!("{}\n{}", t!("Inferred from its code:", "Déduit de son code :"), code_block(&sig.to_string())))
 }
 
+/// Under its first line, what a function or a type promises.
+fn with_promises(head: String, def: &Def) -> String {
+    def.promised.iter().fold(head, |all, p| format!("{all}\n  {p}"))
+}
+
 fn def_markdown(a: &Analysis, id: DefId, def: &Def) -> String {
     let mut parts = Vec::new();
     match def.kind {
         DefKind::Function => {
-            parts.push(code_block(&heads(def)));
+            parts.push(code_block(&with_promises(heads(def), def)));
             if !def.top {
                 parts.push(t!("local function", "fonction locale"));
             }
@@ -376,7 +381,7 @@ fn def_markdown(a: &Analysis, id: DefId, def: &Def) -> String {
         }
         DefKind::Type => parts.push(code_block(&snippet(def.full, 200))),
         DefKind::Ctor => {
-            parts.push(code_block(def.sig.as_deref().unwrap_or(&def.name)));
+            parts.push(code_block(&with_promises(def.sig.clone().unwrap_or_else(|| def.name.to_string()), def)));
             if let Some(owner) = &def.owner {
                 // `Tree(a)`: the type with its parameters.
                 let header = a
@@ -740,7 +745,7 @@ pub fn completion(cx: &Ctx, a: &Analysis, offset: usize, trigger: Option<&str>) 
             items.push(item(p, kind::ENUM_MEMBER, None, Some(prelude_markdown(p)), "3", cx));
         }
     }
-    for k in KEYWORDS.iter().chain(LOOP_WORDS) {
+    for k in KEYWORDS.iter().chain(LOOP_WORDS).chain(PROMISE_WORDS) {
         items.push(item(k, kind::KEYWORD, Some(t!("keyword", "mot-clé")), keyword_markdown(k), "4", cx));
     }
     if cx.snippets {

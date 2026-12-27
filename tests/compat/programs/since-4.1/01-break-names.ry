@@ -1,0 +1,5 @@
+# A program written before 4.1 may have these names.
+break = 3
+continue = break + 1
+print(break continue)
+for x in [1 2] do print(x + break)

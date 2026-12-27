@@ -113,6 +113,10 @@ pub const KEYWORDS: &[&str] = &[
 /// and in a program that gives them another meaning (see `parser::jump_names`).
 pub const LOOP_WORDS: &[&str] = &["break", "continue"];
 
+/// What starts the line of a promise: words like any other elsewhere (see
+/// `parser::promise_at`).
+pub const PROMISE_WORDS: &[&str] = &["requires", "ensures", "invariant"];
+
 /// Keywords of other languages. Using them gives a message explaining the Rythme way.
 pub const RESERVED: &[&str] = &[
     "let", "var", "const", "def", "function", "class", "elif", "elsif", "import", "try", "catch", "except", "raise", "throw", "null",

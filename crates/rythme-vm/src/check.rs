@@ -27,6 +27,7 @@ mod indent;
 mod kept;
 mod lost;
 mod needs;
+mod promise;
 mod reach;
 
 pub use assign::{changed_values, code_changes, gives_values};
@@ -539,6 +540,8 @@ struct Checker<'a> {
     giving: Vec<Sym>,
     /// The name being looked for is the function of a call.
     called: bool,
+    /// The type written for the result of the function being checked.
+    written_result: Option<Ty>,
     /// Where the names given by `name = value` in blocks are; those whose
     /// block is over, with how many functions were being checked; and those
     /// already said to be lost.
@@ -675,6 +678,7 @@ impl<'a> Checker<'a> {
             running: Vec::new(),
             giving: Vec::new(),
             called: false,
+            written_result: None,
             block_names: HashSet::new(),
             plain_names: HashSet::new(),
             gone: Vec::new(),
@@ -994,7 +998,8 @@ impl<'a> Checker<'a> {
                     self.fn_depth -= 1;
                     self.test_checks_something(body, &t.join(&early), *span);
                 }
-                Item::Type(_) | Item::Use(..) => {}
+                Item::Type(t) => self.type_rule(t),
+                Item::Use(..) => {}
             }
         }
     }
@@ -1951,10 +1956,13 @@ impl<'a> Checker<'a> {
                 self.require(g, BOOL);
                 self.need_guard_end(start, &clause.params);
             }
+            let result = clause.ret.as_ref().map(|t| self.written(t, &annot::Vars::new(), None));
+            let around = std::mem::replace(&mut self.written_result, result);
             let body = match &clause.body.kind {
                 ExprKind::Block(stmts) => self.stmts(stmts),
                 _ => self.expr(&clause.body),
             };
+            self.written_result = around;
             if matches {
                 if speaks {
                     self.written_body(def, &clause.body, &body);
@@ -2214,6 +2222,7 @@ impl<'a> Checker<'a> {
                 Ty::Never
             }
             ExprKind::Change(c) => self.change(c),
+            ExprKind::Promise(p) => self.promise(p),
             ExprKind::Index(a, b) => self.spaced_operation(a.span, b.span, spaces::Join::Bracket, |c| {
                 let ta = c.expr(a);
                 let tb = c.expr(b);
@@ -2995,6 +3004,7 @@ impl<'a> Checker<'a> {
                 self.declare_local(s, sp, false, t);
             }
         }
+        self.invariant_names(&clause.params, &clause.body);
         self.loop_body(&clause.body, Some((def.arity, wanted.map_or(def.arity == 2, |n| n == 2))));
         self.pop_scope();
         let after = self.set_ways(before);
@@ -5193,6 +5203,7 @@ pub fn each_inner<'e>(e: &'e Expr, f: &mut dyn FnMut(&'e Expr)) {
             }
         }
         ExprKind::Change(c) => c.inner().for_each(f),
+        ExprKind::Promise(p) => f(&p.cond),
         _ => {}
     }
 }
@@ -5261,7 +5272,7 @@ fn has_effect(e: &Expr, may_call: &dyn Fn(&str) -> bool, changed: &HashSet<Span>
         ExprKind::Call(..) | ExprKind::Method(..) | ExprKind::Try(_) | ExprKind::For(..) | ExprKind::While(..) | ExprKind::Return(_) => {
             true
         }
-        ExprKind::Break | ExprKind::Continue => true,
+        ExprKind::Break | ExprKind::Continue | ExprKind::Promise(_) => true,
         ExprKind::Change(c) => c.inner().any(effect),
         ExprKind::Template(parts) => parts.iter().any(|p| matches!(p, TemplatePart::Expr(x) if effect(x))),
         ExprKind::List(items) => items.iter().any(|it| match it {

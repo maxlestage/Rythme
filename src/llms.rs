@@ -141,7 +141,7 @@ const HEAD: &str = r#"# Rythme {version}: the complete language for AI assistant
 
 > Rythme is a small language: no function changes the value it is given, a name can get a new value, or a new value for one part of it, the loops are `for` and `while`, there is no null and no exceptions, and `if` can give a value. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
 
-Work in a loop: write the code, run `rythme check --format json file.ry`, apply the fixes it gives (or `rythme fix file.ry`), read the help of each diagnostic, run `rythme test --format json`, and repeat until there are no errors. Never guess a function name: they are all listed below.
+Work in a loop: write the code, run `rythme check --format json file.ry`, apply the fixes it gives (or `rythme fix file.ry`), read the help of each diagnostic, run `rythme test --format json`, and repeat until there are no errors (`rythme verify --format json file.ry` says which promises are proved). Never guess a function name: they are all listed below.
 
 ## The rules that differ from Python, JavaScript and Ruby
 
@@ -416,6 +416,33 @@ liftoff
 ```
 
 A recursive call as the very last step can repeat without limit.
+
+### Promises, checked while the program runs
+
+```rythme
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+fn sum_of_squares(xs: List(Int)) -> Int
+  ensures result >= 0
+  sum = 0
+  for x in xs do
+    invariant sum >= 0
+    sum += x * x
+  end
+  sum
+end
+type Age = Age(value: Int) where value >= 0
+print(half(4) sum_of_squares([3 -4]) Age(36))
+```
+
+```text
+2 25 Age(36)
+```
+
+They are optional. `requires` and `ensures` are the first lines of a function that ends with `end` (one definition, not `async`), `invariant` the first lines of a loop on several lines, `where` follows the only constructor of a type. The condition only computes, with built-in functions, not with those of the program; `result` is what the function gives. A false one stops the program (error E029); they are never switched off. For a value that comes from a person or a file, check it first and give an `Err` instead. `rythme verify file.ry` says which promises are `PROVED` for every value, only `CHECKED` while running, or `BROKEN` (it understands whole numbers: write the types of the parameters).
 
 ### Tests
 

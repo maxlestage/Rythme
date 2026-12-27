@@ -579,10 +579,22 @@ pub struct CtorInfo {
     pub id: Sym,
     pub type_id: Sym,
     pub fields: Vec<Sym>,
+    /// How many values a call gives when the value is made at once: as many as
+    /// `fields`, or a number no call gives when the type has a condition to
+    /// check first (see `Interp::construct`).
+    pub quick: usize,
+    /// `where value >= 0`: the condition of the type.
+    pub rule: Option<Rule>,
     /// Position of the constructor in its type: `<` orders values by it.
     pub index: usize,
     /// The `##` documentation of its type.
     pub doc: Option<Rc<str>>,
+}
+
+/// The condition of a type, a function of its fields.
+pub struct Rule {
+    pub def: Rc<FnDef>,
+    pub check: Value,
 }
 
 pub struct Variant {
@@ -1451,6 +1463,8 @@ mod tests {
             id: Sym::new("A"),
             type_id: Sym::new("T"),
             fields: vec![],
+            quick: 0,
+            rule: None,
             index: 0,
             doc: None,
         });

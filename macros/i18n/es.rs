@@ -1019,6 +1019,7 @@ Commands
   rythme file.ry            run a program
   rythme run --seed 42 f.ry run it with the same draws of random every time
   rythme check file.ry      find problems without running the program
+  rythme verify file.ry     say which promises are proved (rythme help promises)
   rythme fix file.ry        apply the safe fixes of those problems (--dry-run: only show them)
   rythme test file.ry       run the tests of a file (or of a folder)
   rythme fmt file.ry        give the code its official layout (--check: only check)
@@ -1048,6 +1049,7 @@ Topics (rythme help TOPIC)
   records     records {{name: value}}
   dicts       dictionaries and sets: dict(...), set(...)
   types       your own types, and types written in the code
+  promises    what a function needs and gives, checked: requires, ensures
   match       choosing according to the shape of a value
   errors      Option, Result and ?
   functional  loops (for, while), and the functions that replace them
@@ -1085,6 +1087,7 @@ Comandos
   rythme archivo.ry         ejecutar un programa
   rythme run --seed 42 f.ry ejecutarlo con los mismos sorteos de random cada vez
   rythme check archivo.ry   encontrar problemas sin ejecutar el programa
+  rythme verify archivo.ry  decir qué promesas están probadas (rythme help promises)
   rythme fix archivo.ry     aplicar las correcciones seguras de esos problemas (--dry-run: solo mostrarlas)
   rythme test archivo.ry    ejecutar las pruebas de un archivo (o de una carpeta)
   rythme fmt archivo.ry     dar al código su formato oficial (--check: solo comprobar)
@@ -1114,6 +1117,7 @@ Temas (rythme help TEMA)
   records     registros {{nombre: valor}}
   dicts       diccionarios y conjuntos: dict(...), set(...)
   types       tus propios tipos, y los tipos escritos en el código
+  promises    lo que necesita y da una función, comprobado: requires, ensures
   match       elegir según la forma de un valor
   errors      Option, Result y ?
   functional  los bucles (for, while), y las funciones que los reemplazan
@@ -1203,14 +1207,6 @@ Temas: start, syntax, functions, lists, text, records, types, match, errors, fun
 "#,
         ),
         ("defined at", "definida en"),
-        (
-            r#"{}({})
-  A constructor of the type `{}`.
-"#,
-            r#"{}({})
-  Un constructor del tipo `{}`.
-"#,
-        ),
         (
             r#"This is a value of type {ty}: {}
 "#,
@@ -13334,5 +13330,294 @@ escribe el comando como lista: run("grep '|' a.txt"), run(["grep" "|" "a.txt"]).
         ("`rythme` is the oldest version that can run the project: `rythme = \"4.1\"`", "`rythme` es la versión más antigua que puede ejecutar el proyecto: `rythme = \"4.1\"`"),
         ("this project needs Rythme {wanted} or newer, and this is Rythme {version}", "este proyecto necesita Rythme {wanted} o más reciente, y este es Rythme {version}"),
         ("`rythme upgrade` says how to install the latest version", "`rythme upgrade` dice cómo instalar la última versión"),
+        ("which file? Example: rythme verify hello.ry", "¿qué archivo? Ejemplo: rythme verify hola.ry"),
+        ("the divisor is not 0", "el divisor no es 0"),
+        ("the index is in the list", "el índice está en la lista"),
+        ("by the integer rules", "por las reglas de los enteros"),
+        ("false with {v}", "falso con {v}"),
+        ("false each time", "falso siempre"),
+        ("the type of `{s}` is not written: `{s}: Int`?", "el tipo de `{s}` no está escrito: ¿`{s}: Int`?"),
+        ("no proof found", "no se encontró una prueba"),
+        ("called through a value, with arguments not known here", "llamada a través de un valor, con argumentos desconocidos aquí"),
+        ("this code is never reached, or too complex to follow", "este código nunca se alcanza, o es demasiado complejo para seguirlo"),
+        ("nothing uses it in this file", "nada la usa en este archivo"),
+        ("it depends on a value not known here", "depende de un valor desconocido aquí"),
+        ("it uses other files", "usa otros archivos"),
+        ("a `while` may never end", "un `while` puede no terminar nunca"),
+        ("what `{s}` does is not known here", "aquí no se sabe qué hace `{s}`"),
+        ("it calls a function that is not known here", "llama a una función desconocida aquí"),
+        ("`{s}` calls itself", "`{s}` se llama a sí misma"),
+        (
+            r#"    relying on: {}
+"#,
+            r#"    apoyándose en: {}
+"#,
+        ),
+        (
+            r#"    true in the {} cases tried
+"#,
+            r#"    verdadero en los {} casos probados
+"#,
+        ),
+        (
+            r#"
+Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED); the types written in the code
+Leaves out: the other errors that stop a program, its time and its memory
+"#,
+            r#"
+Se apoya en esto, sin haberlo probado: las reglas de los enteros, el compilador, la máquina virtual (TESTED); los tipos escritos en el código
+Deja fuera: los otros errores que detienen un programa, su tiempo y su memoria
+"#,
+        ),
+        ("`{name}` has several definitions: a promise needs a function with only one", "`{name}` tiene varias definiciones: una promesa necesita una función con una sola"),
+        ("a promise", "una promesa"),
+        ("keep one definition, and choose the case in it with `match`", "deja una sola definición, y elige el caso dentro con `match`"),
+        ("an `async` function makes no promise yet", "una función `async` todavía no hace promesas"),
+        ("put the promise in an ordinary function, and call it from this one", "pon la promesa en una función corriente, y llámala desde esta"),
+        ("`{word}` goes at the top of a loop", "`{word}` va al principio de un bucle"),
+        ("`{word}` goes at the top of a function", "`{word}` va al principio de una función"),
+        ("move this line up, before the others", "sube esta línea, antes de las demás"),
+        (
+            r#"write it on the line after the name of the function:
+  fn half(n)
+    requires n % 2 == 0
+    n // 2
+  end"#,
+            r#"escríbela en la línea que sigue al nombre de la función:
+  fn half(n)
+    requires n % 2 == 0
+    n // 2
+  end"#,
+        ),
+        (
+            r#"write it on the line after the name of the function:
+  fn double(n)
+    ensures result == n + n
+    n * 2
+  end"#,
+            r#"escríbela en la línea que sigue al nombre de la función:
+  fn double(n)
+    ensures result == n + n
+    n * 2
+  end"#,
+        ),
+        (
+            r#"write it on the line after `do`:
+  for x in xs do
+    invariant total >= 0
+    total += x * x
+  end"#,
+            r#"escríbela en la línea que sigue a `do`:
+  for x in xs do
+    invariant total >= 0
+    total += x * x
+  end"#,
+        ),
+        ("in `ensures`, `result` is the result of the function: a parameter cannot have this name", "en `ensures`, `result` es el resultado de la función: un parámetro no puede llamarse así"),
+        ("which `result` is it?", "¿qué `result` es?"),
+        ("give the parameter another name", "dale otro nombre al parámetro"),
+        ("`where` needs a type with only one constructor: this one has {}", "`where` necesita un tipo con un solo constructor: este tiene {}"),
+        ("give this constructor a type of its own: `type Age = Age(value: Int) where value >= 0`", "dale a este constructor un tipo propio: `type Age = Age(value: Int) where value >= 0`"),
+        ("a constructor", "un constructor"),
+        ("an `invariant` is also checked when the loop ends, where `{s}` has no value", "un `invariant` también se comprueba cuando termina el bucle, donde `{s}` no tiene valor"),
+        ("speak of what the loop changes: a total, a list being built...", "habla de lo que cambia el bucle: un total, una lista que se construye..."),
+        ("the condition of `{}` only computes a value: this cannot be in it", "la condición de `{}` solo calcula un valor: esto no puede estar en ella"),
+        ("compute the value in the function, and write here a simple condition: `n > 0`, `len(xs) > 0`", "calcula el valor en la función, y escribe aquí una condición simple: `n > 0`, `len(xs) > 0`"),
+        ("a condition gives no name a value: `if` and `match` are enough", "una condición no da un valor a ningún nombre: bastan `if` y `match`"),
+        ("`{s}` checks this condition itself: speak of its fields", "`{s}` comprueba esta condición por sí mismo: habla de sus campos"),
+        ("the condition of a type only speaks of its fields, not of `{s}`", "la condición de un tipo solo habla de sus campos, no de `{s}`"),
+        ("write the value itself in the condition", "escribe el propio valor en la condición"),
+        ("the condition of `{word}` only computes a value: `{name}` does something else", "la condición de `{word}` solo calcula un valor: `{name}` hace otra cosa"),
+        ("a program does the same thing with and without its promises", "un programa hace lo mismo con sus promesas y sin ellas"),
+        ("the condition of `{word}` only calls functions of the language: `{s}` is not one", "la condición de `{word}` solo llama a funciones del lenguaje: `{s}` no lo es"),
+        ("write the condition itself here, with `and`, `or`, `len`, `all`...", "escribe aquí la propia condición, con `and`, `or`, `len`, `all`..."),
+        ("say which promises of a program (requires, ensures...) are proved", "decir qué promesas de un programa (requires, ensures...) están probadas"),
+        (
+            r#"  --format json   the report as JSON, for tools and AI assistants
+  Nothing of the program is run, but its functions that only compute, on a few
+  values. PROVED: true each time. CHECKED: looked at while the program runs,
+  which stops when it is false. BROKEN: a case where it is false was found.
+  Exit code: 1 when a promise is BROKEN, or when the file has errors."#,
+            r#"  --format json   el informe en JSON, para herramientas y asistentes de IA
+  No se ejecuta nada del programa, salvo sus funciones que solo calculan, con
+  unos pocos valores. PROVED: verdadera siempre. CHECKED: se mira mientras el
+  programa se ejecuta, y se detiene si es falsa. BROKEN: se encontró un caso falso.
+  Código de salida: 1 si una promesa es BROKEN, o si el archivo tiene errores."#,
+        ),
+        (
+            r#"{}{}
+  A constructor of the type `{}`.
+"#,
+            r#"{}{}
+  Un constructor del tipo `{}`.
+"#,
+        ),
+        ("this promise is broken", "esta promesa no se cumple"),
+        ("called here, with {v}", "llamada aquí, con {v}"),
+        ("`{name}` requires `{text}`", "`{name}` requiere `{text}`"),
+        ("change what this call gives, or the promise", "cambia lo que da esta llamada, o la promesa"),
+        ("`{name}` ensures `{text}`", "`{name}` garantiza `{text}`"),
+        ("false here, with {v}", "falso aquí, con {v}"),
+        ("the mistake is in `{name}`, or in what it promises, not in the call", "el error está en `{name}`, o en lo que promete, no en la llamada"),
+        ("this loop does not keep `{text}`", "este bucle no mantiene `{text}`"),
+        ("an `invariant` is true before each turn of the loop, and when it ends", "un `invariant` es verdadero antes de cada vuelta del bucle, y cuando termina"),
+        ("made here, with {v}", "creado aquí, con {v}"),
+        ("made here", "creado aquí"),
+        ("the condition of the type", "la condición del tipo"),
+        ("check the value before making it: `if {text} then {name}(...) else ...`", "comprueba el valor antes de crearlo: `if {text} then {name}(...) else ...`"),
+        (
+            r#"PROMISES
+
+What a function needs and what it gives can be written in the code, and
+checked. Nothing here is required: a program without promises works the same.
+
+What the function needs, and what its result is: at the top of its body.
+  fn half(n: Int) -> Int
+    requires n % 2 == 0
+    ensures result * 2 == n
+    n // 2
+  end
+  print(half(4))         # 2
+  # half(3) stops with E029, and shows the call that gave 3
+
+`requires` speaks of the parameters. `ensures` speaks of the parameters, as
+the call gave them, and of `result`, what the function gives.
+
+What stays true in a loop: at the top of a loop on several lines.
+  fn sum_of_squares(xs)
+    sum = 0
+    for x in xs do
+      invariant sum >= 0
+      sum += x * x
+    end
+    sum
+  end
+It is checked at the start of each turn, and when the loop ends by itself.
+
+What is true of every value of a type: after its only constructor.
+  type Age = Age(value: Int) where value >= 0
+  ada = Age(36)          # Age(-1) stops with E029
+
+The condition
+  It is `true` or `false`, and only computes: it cannot print, read a file or
+  change a name. It calls functions of the language (len, all, contains...),
+  not those of the program. Write one promise per line, as many as needed.
+
+What it costs
+  Promises are checked each time, and never switched off. A function with
+  `ensures` still has work to do after its last call: a very deep recursion
+  (more than about 600,000 calls) then needs a loop.
+
+What can be known without running
+  rythme verify file.ry  says, for each promise, whether it is PROVED (true
+  every time), CHECKED (looked at while the program runs) or BROKEN.
+
+requires, ensures, invariant, where and result stay names like any other
+elsewhere: `result = 3` is fine. Error: rythme explain E029."#,
+            r#"PROMESAS
+
+Lo que una función necesita y lo que da se puede escribir en el código, y
+comprobar. Nada de esto es obligatorio: un programa sin promesas funciona igual.
+
+Lo que necesita la función, y cómo es su resultado: al principio de su cuerpo.
+  fn half(n: Int) -> Int
+    requires n % 2 == 0
+    ensures result * 2 == n
+    n // 2
+  end
+  print(half(4))         # 2
+  # half(3) se detiene con E029, y muestra la llamada que dio 3
+
+`requires` habla de los parámetros. `ensures` habla de los parámetros, tal
+como los dio la llamada, y de `result`, lo que da la función.
+
+Lo que sigue siendo cierto en un bucle: al principio de un bucle de varias líneas.
+  fn sum_of_squares(xs)
+    sum = 0
+    for x in xs do
+      invariant sum >= 0
+      sum += x * x
+    end
+    sum
+  end
+Se comprueba al empezar cada vuelta, y cuando el bucle termina por sí solo.
+
+Lo que es cierto de cada valor de un tipo: después de su único constructor.
+  type Age = Age(value: Int) where value >= 0
+  ada = Age(36)          # Age(-1) se detiene con E029
+
+La condición
+  Es `true` o `false`, y solo calcula: no puede mostrar nada, leer un archivo
+  ni cambiar un nombre. Llama a funciones del lenguaje (len, all, contains...),
+  no a las del programa. Una promesa por línea, tantas como hagan falta.
+
+Lo que cuesta
+  Las promesas se comprueban siempre, y nunca se desactivan. Una función con
+  `ensures` aún tiene trabajo después de su última llamada: una recursión muy
+  profunda (más de unas 600 000 llamadas) necesita entonces un bucle.
+
+Lo que se puede saber sin ejecutar
+  rythme verify archivo.ry  dice, de cada promesa, si es PROVED (verdadera
+  siempre), CHECKED (se mira mientras el programa se ejecuta) o BROKEN.
+
+requires, ensures, invariant, where y result siguen siendo nombres como los
+demás en otros lugares: `result = 3` vale. Error: rythme explain E029."#,
+        ),
+        (
+            r#"E029 — A broken promise
+
+A function can promise something: `requires` says what it needs, `ensures`
+what its result is. A loop keeps an `invariant`, and a type can have a
+condition, after `where`. The program checks these promises while it runs,
+and stops at the first one that is false.
+
+`requires` is false:   the call gives a wrong value: look at the call.
+`ensures` is false:    the function gives a wrong result: look at the function.
+`invariant` is false:  the loop does something else than what was thought.
+`where` is false:      this value of the type cannot exist.
+
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+
+Wrong:   print(half(3))                # 3 is not even
+Right:   print(half(4))
+
+When the value comes from outside (typed by a person, read in a file), look
+at it before: `if n % 2 == 0 then half(n) else ...`
+
+More: `rythme help promises`."#,
+            r#"E029 — Una promesa que no se cumple
+
+Una función puede prometer algo: `requires` dice lo que necesita, `ensures`
+cómo es su resultado. Un bucle mantiene un `invariant`, y un tipo puede tener
+una condición, después de `where`. El programa comprueba estas promesas
+mientras se ejecuta, y se detiene en la primera que es falsa.
+
+`requires` es falso:   la llamada da un valor equivocado: mira la llamada.
+`ensures` es falso:    la función da un resultado equivocado: mira la función.
+`invariant` es falso:  el bucle no hace lo que se pensaba.
+`where` es falso:      este valor del tipo no puede existir.
+
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+
+Mal:    print(half(3))                # 3 no es par
+Bien:   print(half(4))
+
+Cuando el valor viene de fuera (lo escribe una persona, se lee de un archivo),
+míralo antes: `if n % 2 == 0 then half(n) else ...`
+
+Más: `rythme help promises`."#,
+        ),
+        ("At the top of a function, what it needs: `requires n > 0`. It is checked at each call; when it is false, the program stops (E029) and shows the call. Elsewhere, `requires` is a name like any other.", "Al principio de una función, lo que necesita: `requires n > 0`. Se comprueba en cada llamada; cuando es falso, el programa se detiene (E029) y muestra la llamada. En otro lugar, `requires` es un nombre como los demás."),
+        ("At the top of a function, what its result is: `ensures result >= 0`. `result` is what the function gives, and the parameters are as the call gave them. It is checked each time the function gives a result. Elsewhere, `ensures` is a name like any other.", "Al principio de una función, cómo es su resultado: `ensures result >= 0`. `result` es lo que da la función, y los parámetros son los que dio la llamada. Se comprueba cada vez que la función da un resultado. En otro lugar, `ensures` es un nombre como los demás."),
+        ("At the top of a loop on several lines, what stays true: `invariant total >= 0`. It is checked at the start of each turn, and when the loop ends by itself. Elsewhere, `invariant` is a name like any other.", "Al principio de un bucle de varias líneas, lo que sigue siendo cierto: `invariant total >= 0`. Se comprueba al empezar cada vuelta, y cuando el bucle termina por sí solo. En otro lugar, `invariant` es un nombre como los demás."),
+        ("After the only constructor of a type, what is true of all its values: `type Age = Age(value: Int) where value >= 0`. It is checked each time a value is made. Elsewhere, `where` is a name like any other.", "Después del único constructor de un tipo, lo que es cierto de todos sus valores: `type Age = Age(value: Int) where value >= 0`. Se comprueba cada vez que se crea un valor. En otro lugar, `where` es un nombre como los demás."),
     ],
 }

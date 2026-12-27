@@ -202,6 +202,28 @@ fn diagnostics(doc: &Json) -> &[Json] {
 }
 
 #[test]
+fn verify_gives_each_promise_with_its_word() {
+    let half = "fn half(n: Int) -> Int\n  requires n % 2 == 0\n  ensures result * 2 == n\n  n // 2\nend\n";
+    let dir = folder(
+        "verify",
+        &[
+            ("half.ry", &format!("{half}print(half(4))\nprint(half(int(input())))\n")),
+            ("broken.ry", &format!("{half}print(half(3))\n")),
+            ("tried.ry", "fn f(n: Int) -> Int\n  ensures result != 7\n  n * n * n * n\nend\n"),
+        ],
+    );
+    let (doc, code) = json(&dir, "en", &["verify", "--format", "json", "half.ry"], "verify");
+    assert_eq!((code, doc.get("overall").as_str()), (0, Some("NOT FULLY VERIFIED")));
+    let words: Vec<&str> = doc.get("promises").as_array().iter().filter_map(|p| p.get("status").as_str()).collect();
+    assert_eq!(words, ["PROVED", "PROVED", "PROVED", "PROVED", "CHECKED"]);
+    let (doc, code) = json(&dir, "fr", &["prouver", "broken.ry", "tried.ry", "--format=json"], "verify");
+    assert_eq!((code, doc.get("overall").as_str()), (1, Some("BROKEN")));
+    assert_eq!(doc.get("files").as_array().len(), 2);
+    let broken = doc.get("promises").as_array().iter().find(|p| p.get("status").as_str() == Some("BROKEN")).unwrap();
+    assert_eq!(broken.get("values").as_str(), Some("n = 3"));
+}
+
+#[test]
 fn check_gives_codes_places_and_fixes() {
     let dir = folder(
         "check",
@@ -415,7 +437,7 @@ fn the_schema_knows_every_code_and_language() {
     assert_eq!(langs.iter().filter_map(Json::as_str).collect::<Vec<_>>(), codes);
     // Every definition is reachable from the top.
     let tops: Vec<&str> = schema.get("anyOf").as_array().iter().filter_map(|r| r.get("$ref").as_str()).collect();
-    for name in ["check", "run", "test", "fix_report", "explain_one", "explain_all", "help_all", "help_one", "search", "info"] {
+    for name in ["check", "verify", "run", "test", "fix_report", "explain_one", "explain_all", "help_all", "help_one", "search", "info"] {
         assert!(tops.contains(&format!("#/$defs/{name}").as_str()), "{name}");
     }
 }

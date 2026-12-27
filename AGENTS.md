@@ -9,7 +9,7 @@ says the same at length. To *write Rythme programs* instead, read
 
 A small language with help everywhere: simpler than
 Python, one way to write each thing, safe like Rust (no null, no exceptions, functions that never change what they are given), with
-Rust-style diagnostics that have a stable code (`E001`...`E028`,
+Rust-style diagnostics that have a stable code (`E001`...`E029`,
 `W001`...`W014`) explained by `rythme explain CODE`. Version 4.x has a
 [stability promise](README.md#stability-promise): add, never break. It is for
 scripts, files, data and tools, and works with programs in other languages

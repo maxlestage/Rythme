@@ -232,3 +232,30 @@ p: Pair(Int, geo.Shape) = Pair(1, s)
       (arguments
         (integer)
         (identifier)))))
+
+================================================================================
+A type with a condition
+================================================================================
+
+type Age = Age(value: Int) where value >= 0
+where = 3
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (type_definition
+    (type_identifier)
+    (variant
+      (constructor)
+      (variant_fields
+        (typed_field
+          (identifier)
+          (type_annotation
+            (type_name)))))
+    (type_condition
+      (binary_expression
+        (identifier)
+        (integer))))
+  (definition
+    (identifier)
+    (integer)))

@@ -1,11 +1,11 @@
 # Vérifier : ce qui est sûr, et ce qui ne l'est pas
 
-Ce document dit ce que Rythme vérifie **aujourd'hui** (4.0.2), ce qu'il vérifiera, et les mots exacts qu'un
-rapport aura le droit d'employer. La cible est dans les parties 6 et 7 du
+Ce document dit ce que Rythme vérifie **aujourd'hui** (5.0), ce qu'il vérifiera, et les mots exacts qu'un
+rapport a le droit d'employer. La cible est dans les parties 6 et 7 du
 [second cahier des charges](RYTHME_5_SPEC_2.md#7-vérification-formelle--rythme-formal-proof-system).
 
-**Rien n'est prouvé aujourd'hui**, ni dans les programmes, ni dans Rythme lui-même. La commande `rythme verify`
-n'existe pas.
+Depuis la 5.0, `rythme verify` prouve **quelques** promesses des programmes, sur les entiers. **Rien n'est prouvé dans
+Rythme lui-même**, le calcul qui prouve compris : il est testé, et le rapport le dit.
 
 ## Tester n'est pas prouver
 
@@ -21,8 +21,9 @@ oubliée rend la preuve trompeuse : le rapport doit donc les montrer.
 | nom inconnu | E003, avant la première ligne | E003 |
 | mauvais type | E005, E009, E027 **quand c'est certain** ; sinon, silence | E005 |
 | cas oublié | W002, un avertissement | E006 |
-| indice hors de la liste | non | E007 |
-| division par zéro | non | E008 |
+| indice hors de la liste | `rythme verify`, quand il sait le prouver | E007 |
+| division par zéro | `rythme verify`, quand il sait le prouver | E008 |
+| promesse fausse (`requires`, `ensures`, `invariant`, `where`) | `rythme verify`, quand il sait le prouver | E029, à chaque passage |
 | débordement d'un entier | sans objet : `Int` n'en a pas | au-delà de 100 000 chiffres, E023 ; jamais un résultat faux |
 | liste ou texte bien trop grand | non | E023 |
 | mémoire de la machine épuisée | non | non : le système arrête le programme |
@@ -50,14 +51,14 @@ Tous ces moyens sont des tests ou des contrôles. Aucun n'est une preuve que Ryt
 
 ## Ce qui viendra
 
-Dans l'ordre. Les deux premières lignes sont commencées, à côté de `rythme`.
+Dans l'ordre. Les deux premières lignes sont commencées, à côté de `rythme` ; les 3 et 4 sont dans la 5.0.
 
 | Étape | Ce qu'on saura dire | Ce qu'on ne saura toujours pas dire |
 |---|---|---|
 | 1. **Relecture des formes** (*IR verifier*) après chaque passe | la MIR est bien formée | qu'elle fait ce que dit le programme |
 | 2. **Tests différentiels** : 4.0.2, VM du jour, MIR, natif, sur les mêmes programmes | aucune différence sur ces programmes : `TESTED` | qu'il n'y en a pas ailleurs |
-| 3. **Contrats** pendant l'exécution ([CONTRACTS.md](language/CONTRACTS.md)) | une promesse fausse arrête le programme : `CHECKED` | qu'elle est toujours vraie |
-| 4. **Petit calcul en Rust** sur les entiers et les comparaisons | quelques promesses pour toutes les valeurs : `PROVED` | les autres : elles restent `CHECKED` |
+| 3. **Contrats** pendant l'exécution ([CONTRACTS.md](language/CONTRACTS.md)) : **fait** | une promesse fausse arrête le programme : `CHECKED` | qu'elle est toujours vraie |
+| 4. **Petit calcul en Rust** sur les entiers et les comparaisons : **fait** | quelques promesses pour toutes les valeurs : `PROVED` | les autres : elles restent `CHECKED` |
 | 5. **Solveur** extérieur, en option | plus de promesses `PROVED` | ce qu'il abandonne après son délai |
 | 6. **Lean**, sur un petit cœur de la MIR | des passes justes **sur le modèle** | que le code Rust est le modèle |
 
@@ -107,8 +108,8 @@ explications autour sont traduites.
 | Mot | Sens exact | Ce que le rapport doit donner avec |
 |---|---|---|
 | `PROVED` | vraie chaque fois que le programme passe à cet endroit, sous les hypothèses écrites | par quoi, et chaque hypothèse |
-| `CHECKED` | vérifiée pendant l'exécution, à chaque passage ; fausse, elle arrête le programme | l'endroit de la vérification |
-| `TESTED` | vraie dans tous les cas essayés | le nombre de cas, et la graine |
+| `CHECKED` | vérifiée pendant l'exécution, à chaque passage ; fausse, elle arrête le programme | pourquoi elle n'est pas prouvée, et le nombre de cas essayés s'il y en a |
+| `TESTED` | vraie dans tous les cas essayés, et rien ne la vérifie à l'exécution | le nombre de cas |
 | `NOT PROVED` | on ne sait pas, et rien ne la vérifie | ce qui a bloqué |
 | `BROKEN` | fausse : un cas a été trouvé | ce cas |
 
@@ -141,11 +142,12 @@ ou d'un test : c'est justement la confusion que le cahier des charges interdit.
 
 ## Le rapport
 
-**Format proposé : `rythme verify` n'existe pas.** Pour ce fichier `half.ry` :
+Pour ce fichier `half.ry` :
 
 ```text
 fn half(n: Int) -> Int
   requires n % 2 == 0
+  ensures result * 2 == n
   n // 2
 end
 x = int(input())
@@ -153,20 +155,23 @@ print(half(4))
 print(half(x))
 ```
 
-le texte serait :
+le texte est :
 
 ```text
-rythme verify half.ry        rythme 5.0.0 · half.ry sha256:1f3a...
+rythme verify half.ry        rythme 5.0.0 · sha256:60335868678a
 
-Contracts           PARTIAL      1 PROVED, 1 CHECKED
-Division by zero    PROVED       2 places
+Contracts           PARTIAL      2 PROVED, 1 CHECKED
+Division by zero    PROVED       2 PROVED
 Index in range      NONE
-Termination         NOT PROVED
+Termination         NOT PROVED   what `input` does is not known here
 
-half.ry:6  requires n % 2 == 0  PROVED   by the integer rules
-half.ry:7  requires n % 2 == 0  CHECKED  the value of `x` is not known here
+half.ry:3  ensures result * 2 == n  PROVED   by the integer rules
+    relying on: n: Int; requires n % 2 == 0
+half.ry:7  requires n % 2 == 0      PROVED   by the integer rules
+half.ry:8  requires n % 2 == 0      CHECKED  it depends on a value not known here
 
-Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED)
+Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED); the types written in the code
+Leaves out: the other errors that stop a program, its time and its memory
 
 Overall: NOT FULLY VERIFIED
 ```
@@ -176,35 +181,30 @@ servi à prouver (elles aussi sont un programme, qui peut se tromper), le compil
 de l'écrire tant que la VM contient du code `unsafe` seulement testé. Un programme ne peut pas **demander** une
 faute de mémoire ; ce que fait la VM, lui, est dans cette ligne.
 
-`rythme verify half.ry --format json` donne la même chose ; ici, seulement les deux contrats. `--format json` existe déjà pour `check`, `run` et `test` ;
-`--report json`, dans le cahier des charges, ferait un deuxième nom.
+`rythme verify half.ry --format json` donne la même chose, avec les divisions et les indices, prouvés ou non. Le
+format est dans [le schéma](rythme-output.schema.json) (`verify`). Ici, les deux appels seulement :
 
 ```json
 {
-  "version": 1,
-  "rythme": "5.0.0",
-  "files": [{"path": "half.ry", "sha256": "1f3a..."}],
+  "version": 1, "command": "verify", "rythme": "5.0.0", "language": "en",
+  "files": [{"path": "half.ry", "sha256": "6033...", "termination": "NOT PROVED", "overall": "NOT FULLY VERIFIED"}],
   "promises": [
     {
-      "kind": "requires",
-      "text": "n % 2 == 0",
-      "at": {"path": "half.ry", "line": 6, "column": 7},
-      "status": "PROVED",
-      "by": "integers",
-      "assumes": []
+      "kind": "requires", "text": "n % 2 == 0",
+      "at": {"path": "half.ry", "line": 7, "column": 7},
+      "status": "PROVED", "by": "integers", "assumes": []
     },
     {
-      "kind": "requires",
-      "text": "n % 2 == 0",
-      "at": {"path": "half.ry", "line": 7, "column": 7},
-      "status": "CHECKED",
-      "why": "the value of `x` is not known here"
+      "kind": "requires", "text": "n % 2 == 0",
+      "at": {"path": "half.ry", "line": 8, "column": 7},
+      "status": "CHECKED", "why": "it depends on a value not known here"
     }
   ],
   "relies_on": [
     {"name": "integers", "status": "TESTED"},
     {"name": "compiler", "status": "TESTED"},
-    {"name": "vm", "status": "TESTED"}
+    {"name": "vm", "status": "TESTED"},
+    {"name": "written_types", "status": "NOT PROVED"}
   ],
   "overall": "NOT FULLY VERIFIED"
 }
@@ -214,11 +214,39 @@ faute de mémoire ; ce que fait la VM, lui, est dans cette ligne.
 |---|---|
 | `kind`, `text`, `at`, `status` | oui |
 | `by`, `assumes` | avec `PROVED` ; une liste vide se lit « aucune hypothèse » |
-| `cases`, `seed` | avec `TESTED` |
-| `why` | avec `CHECKED` et `NOT PROVED` |
+| `why` | avec `CHECKED` |
+| `cases` | avec `CHECKED`, quand la fonction a pu être lancée sur des valeurs |
 | `values` | avec `BROKEN` |
 
 Code de sortie : 0, ou 1 si une promesse est `BROKEN`. Ne pas tout prouver n'est pas une faute.
+
+## Comment `rythme verify` prouve
+
+Le code est dans `src/verify/` : `reason.rs` suit le programme sans le lancer, `numbers.rs` fait le calcul, `tried.rs`
+essaie des valeurs.
+
+1. **Suivre chaque chemin.** Un paramètre `n: Int` est un entier inconnu. À chaque `if`, les deux chemins sont suivis,
+   chacun avec ce que l'on sait en plus. Ce qui n'est pas compris donne une valeur inconnue : on prouve moins, jamais
+   faux.
+2. **Une boucle** : les noms qu'elle change deviennent inconnus, sauf ce que dit l'`invariant`. Celui-ci est jugé à
+   l'entrée, puis à la fin d'un tour quelconque.
+3. **Prouver**, c'est supposer le contraire et n'y trouver aucune solution entière. `a // b` et `a % b` deviennent deux
+   entiers `q` et `r` avec `a == b * q + r` et un reste borné par `b`. Le reste est du calcul de sommes (la méthode de
+   Fourier et Motzkin, en arrondissant aux entiers), plus deux faits : un carré n'est pas négatif, un produit de deux
+   nombres positifs est positif.
+4. **La recherche s'arrête** après un travail fixé, le même sur toutes les machines : la promesse reste `CHECKED`.
+5. **Chercher un cas faux** : les fonctions qui ne font que calculer, dont les paramètres sont écrits `Int`, `Bool` ou
+   `List(Int)`, sont lancées sur 300 cas au plus, toujours les mêmes.
+
+**Ce qui est cru, et écrit dans le rapport** : un type écrit (`n: Int` n'est pas vérifié à l'exécution quand la valeur
+vient d'ailleurs), et une promesse déjà passée (le programme s'arrête si elle est fausse).
+
+**Comment on sait qu'il ne ment pas** : `tests/verify.rs` écrit des programmes au hasard, avec des promesses au hasard, les
+juge, puis les lance sur 169 paires de valeurs. Une promesse dite `PROVED` qui arrête un seul de ces lancements fait
+échouer le test. Un autre test passe en revue 432 phrases sur `//` et `%`, pour tous les signes. La suite essaie 120
+programmes à chaque passage ; 13 500 autres ont été essayés avant la publication : 11 701 `PROVED`, aucun faux. Et six
+fausses règles, glissées exprès une par une dans le calcul, ont toutes fait échouer ces tests. Ce sont des tests, pas une
+preuve.
 
 ## Ce que le cahier des charges vise, et ce qu'on peut en promettre
 

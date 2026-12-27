@@ -77,6 +77,7 @@ impl ExprKind {
                 subject.depth.max(deepest(arms.iter().flat_map(|a| std::iter::once(&a.body).chain(a.guard.as_ref()))))
             }
             ExprKind::Change(c) => c.inner().map(|e| e.depth).max().unwrap_or(0),
+            ExprKind::Promise(p) => p.cond.depth,
             ExprKind::Block(stmts) => stmts
                 .iter()
                 .map(|s| match s {
@@ -135,9 +136,85 @@ pub enum ExprKind {
     /// What `p.x = 3` or `grid[y][x] += 1` gives to the name `p` or `grid`:
     /// the value of a `Stmt::Let` that gives it to this name.
     Change(Box<Change>),
+    /// `requires n > 0`, on its line: it gives `()`, or stops the program
+    /// when the condition is false. The parser puts promises only before the
+    /// other lines of a function (`requires`, `ensures`) or of a loop
+    /// (`invariant`).
+    Promise(Box<Promise>),
     /// `expr?`
     Try(Box<Expr>),
     Range(Box<Expr>, Box<Expr>),
+}
+
+/// What a function or a loop promises, checked each time the program runs.
+#[derive(Debug)]
+pub struct Promise {
+    pub kind: PromiseKind,
+    /// The condition. The one of `ensures` is a function of the result,
+    /// `fn(result) = ...`: `result` has a meaning only there.
+    pub cond: Expr,
+    /// The place of the condition, with the parentheses around it.
+    pub at: Span,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PromiseKind {
+    /// What each call must give to the function.
+    Requires,
+    /// What the function promises about its result.
+    Ensures,
+    /// What stays true at each turn of a loop, and when it ends.
+    Invariant,
+}
+
+impl PromiseKind {
+    pub fn of(word: &str) -> Option<PromiseKind> {
+        Some(match word {
+            "requires" => PromiseKind::Requires,
+            "ensures" => PromiseKind::Ensures,
+            "invariant" => PromiseKind::Invariant,
+            _ => return None,
+        })
+    }
+
+    pub fn word(self) -> &'static str {
+        match self {
+            PromiseKind::Requires => "requires",
+            PromiseKind::Ensures => "ensures",
+            PromiseKind::Invariant => "invariant",
+        }
+    }
+}
+
+impl Promise {
+    /// The condition as it is written, without the `fn(result) =` that the
+    /// parser puts around the one of `ensures`.
+    pub fn written(&self) -> &Expr {
+        match &self.cond.kind {
+            ExprKind::Lambda(def) if self.kind == PromiseKind::Ensures => &def.clauses[0].body,
+            _ => &self.cond,
+        }
+    }
+}
+
+/// The promises before the other statements of a body.
+pub fn promises(body: &Expr) -> impl Iterator<Item = &Promise> {
+    let stmts: &[Stmt] = match &body.kind {
+        ExprKind::Block(stmts) => stmts,
+        _ => &[],
+    };
+    stmts.iter().map_while(|s| match s {
+        Stmt::Expr(Expr { kind: ExprKind::Promise(p), .. }) => Some(&**p),
+        _ => None,
+    })
+}
+
+/// The code at `span`, on one line (`...` for a long one).
+pub fn short_text(span: Span) -> String {
+    let file = crate::source::get(span.file);
+    let text = file.as_ref().and_then(|f| f.text.get(span.start as usize..span.end as usize));
+    let short = text.filter(|t| !t.is_empty() && t.chars().count() <= 80 && !t.contains('\n'));
+    short.unwrap_or("...").to_string()
 }
 
 /// The value of a name with another value for one of its parts: `{..p x: 3}`
@@ -297,6 +374,11 @@ impl FnDef {
         }
     }
 
+    /// What the function promises, as written: `requires n > 0`.
+    pub fn promised(&self) -> Vec<String> {
+        promises(&self.clauses[0].body).map(|p| format!("{} {}", p.kind.word(), short_text(p.at))).collect()
+    }
+
     /// Each parameter as `signature` shows it: `n: Int = 2`.
     pub fn shown_params(&self) -> Vec<String> {
         self.clauses[0]
@@ -365,6 +447,9 @@ pub struct TypeDef {
     /// `type Tree(a) = ...`. Only the checker reads them.
     pub params: Vec<(Sym, Span)>,
     pub variants: Vec<VariantDef>,
+    /// `where value >= 0`, after the only constructor of the type: the
+    /// condition on its fields, a function of them, checked for each value made.
+    pub rule: Option<Rc<FnDef>>,
     pub doc: Option<Rc<str>>,
     /// From `type` to its name.
     pub span: Span,
@@ -379,7 +464,11 @@ impl std::fmt::Debug for TypeDef {
         if !self.params.is_empty() {
             d.field("params", &self.params);
         }
-        d.field("variants", &self.variants).field("doc", &self.doc).field("span", &self.span);
+        d.field("variants", &self.variants);
+        if let Some(rule) = &self.rule {
+            d.field("rule", rule);
+        }
+        d.field("doc", &self.doc).field("span", &self.span);
         d.finish()
     }
 }
@@ -393,6 +482,16 @@ impl TypeDef {
         let params: Vec<String> = self.params.iter().map(|(p, _)| p.to_string()).collect();
         format!("{}({})", self.name, params.join(" "))
     }
+
+    /// `where value >= 0`, as written, for a type with a condition.
+    pub fn where_text(&self) -> Option<String> {
+        self.rule.as_ref().map(|r| rule_text(r))
+    }
+}
+
+/// `where value >= 0`, for the condition of a type.
+pub fn rule_text(rule: &FnDef) -> String {
+    format!("where {}", short_text(rule.span))
 }
 
 pub struct VariantDef {

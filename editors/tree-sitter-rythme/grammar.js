@@ -39,6 +39,10 @@
  * `break` and `continue` are not keywords of Rythme: the scanner reads them
  * as such where a statement or a result starts, with nothing after them. (A
  * program may use them as names; this grammar does not look for that.)
+ *
+ * `requires`, `ensures` and `invariant` are not keywords either: the scanner
+ * reads them as such where a statement starts, with a condition after them on
+ * their line (`requires n > 0`).
  */
 
 /// <reference types="tree-sitter-cli/dsl" />
@@ -101,6 +105,7 @@ module.exports = grammar({
     $._loop_do_line,
     $._break,
     $._continue,
+    $._promise,
   ],
 
   extras: $ => [/[ \t\r\n\f﻿]/, ';', $.comment],
@@ -145,7 +150,10 @@ module.exports = grammar({
 
     _item: $ => choice($.use_declaration, $.type_definition, $.test_definition, $._statement),
 
-    _statement: $ => choice($.function_definition, $.definition, $.assignment, $.command_call, $._jump, $._expression),
+    _statement: $ => choice($.function_definition, $.definition, $.assignment, $.command_call, $._jump, $.promise, $._expression),
+
+    /** `requires n > 0`, `ensures result >= 0`, `invariant total >= 0`. */
+    promise: $ => seq(field('kind', alias($._promise, $.promise_keyword)), field('condition', $._expression)),
 
     /** `print x, y`: a call without parentheses, then a `do` block given to it. */
     command_call: $ =>
@@ -186,7 +194,11 @@ module.exports = grammar({
         optional('|'),
         $.variant,
         repeat(seq('|', $.variant)),
+        optional($.type_condition),
       ),
+
+    /** `where value >= 0`: what is true of every value of the type. */
+    type_condition: $ => seq('where', field('condition', $._expression)),
 
     /** `(a, b)` in `type Pair(a, b) = ...`: the type variables of the type. */
     type_parameters: $ =>

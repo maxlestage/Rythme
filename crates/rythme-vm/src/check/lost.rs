@@ -346,7 +346,9 @@ impl Checker<'_> {
         };
         match &e.kind {
             ExprKind::Lambda(_) => true,
-            ExprKind::Try(_) | ExprKind::Return(_) | ExprKind::While(..) | ExprKind::Break | ExprKind::Continue => false,
+            ExprKind::Try(_) | ExprKind::Return(_) | ExprKind::While(..) | ExprKind::Break | ExprKind::Continue | ExprKind::Promise(_) => {
+                false
+            }
             ExprKind::Index(..) => !strict && inner(e),
             ExprKind::For(list, body) => {
                 self.computes(list, strict) && matches!(&body.kind, ExprKind::Lambda(def) if self.computing_def(def, strict))
@@ -1009,6 +1011,11 @@ impl Checker<'_> {
             );
         }
     }
+}
+
+/// May the condition of a promise call this built-in function?
+pub(super) fn computes_only(b: &'static str) -> bool {
+    only_computes(b, false) || matches!(b, "unwrap" | "type_of" | "is_nan")
 }
 
 /// A built-in function that computes its result and does nothing else.

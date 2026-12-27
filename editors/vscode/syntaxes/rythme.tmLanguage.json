@@ -98,6 +98,16 @@
           "name": "keyword.control.loop.rythme",
           "match": "(?<![.=(,] |[.(\\[{])\\b(break|continue)\\b(?=[ \\t]*(?:$|#|;|(?:end|else)\\b))"
         },
+        {
+          "comment": "`requires n > 0` at the start of a line, with a condition after it; they are names elsewhere (`requires = 5`, `requires(x)`)",
+          "match": "^[ \\t]*(requires|ensures|invariant)\\b(?=[ \\t]+(?:[\\w\"\\[(]|-[\\w(]))",
+          "captures": { "1": { "name": "keyword.other.promise.rythme" } }
+        },
+        {
+          "comment": "type Age = Age(value: Int) where value >= 0",
+          "name": "keyword.other.promise.rythme",
+          "match": "(?<=\\)[ \\t])where\\b(?=[ \\t]+\\S)"
+        },
         { "name": "keyword.control.rythme", "match": "\\b(if|then|else|match|end|do)\\b" },
         { "name": "keyword.control.flow.rythme", "match": "\\breturn\\b" },
         { "name": "keyword.declaration.function.rythme", "match": "\\bfn\\b" },

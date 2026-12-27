@@ -18,6 +18,10 @@
 // And the words `break` and `continue` where a statement or a result starts,
 // when nothing follows them (`Parser::jump`); elsewhere they are names.
 //
+// And the words `requires`, `ensures` and `invariant` where a statement
+// starts, followed on its line by a space and the start of a condition
+// (`promise_at`); elsewhere they are names.
+//
 // And a `-` or a `..` with a space before it that touches what follows
 // (`[1 -2]`, `[a ..b]`): in a sequence it starts a new element, as in
 // src/parser.rs (`Parser::splits`); the grammar decides where.
@@ -27,7 +31,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum TokenType { NEWLINE, STRING_CONTENT, ERROR_SENTINEL, PREDICATE, UNLESS, COMMAND, FOR_DO, SPACED_MINUS, SPACED_DOTS, LOOP_DO_LINE, BREAK, CONTINUE };
+enum TokenType { NEWLINE, STRING_CONTENT, ERROR_SENTINEL, PREDICATE, UNLESS, COMMAND, FOR_DO, SPACED_MINUS, SPACED_DOTS, LOOP_DO_LINE, BREAK, CONTINUE, PROMISE };
 
 void *tree_sitter_rythme_external_scanner_create(void) { return NULL; }
 
@@ -215,6 +219,18 @@ static bool scan_name(TSLexer *lexer, const bool *valid_symbols) {
         return true;
       }
       // Not a call without parentheses either: `break = 5`, `continue(x)`.
+      return false;
+    }
+  }
+  if (valid_symbols[PROMISE] && len < sizeof name) {
+    static const char *const PROMISES[] = {"requires", "ensures", "invariant"};
+    name[len] = 0;
+    if (word_in(name, PROMISES, 3)) {
+      lexer->mark_end(lexer);
+      if (command_follows(lexer)) {
+        lexer->result_symbol = PROMISE;
+        return true;
+      }
       return false;
     }
   }

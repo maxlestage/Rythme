@@ -20,9 +20,15 @@ pub fn parse(lexed: Lexed) -> Fallible<Vec<Item>> {
 
 /// Like [`parse`], with the separators of the program (see [`Layout`]).
 pub fn parse_with_layout(lexed: Lexed) -> Fallible<(Vec<Item>, Layout)> {
+    parse_knowing(lexed, &[])
+}
+
+/// Like [`parse_with_layout`], in a file where `names` have a value given by
+/// another file.
+pub fn parse_knowing(lexed: Lexed, names: &[Sym]) -> Fallible<(Vec<Item>, Layout)> {
     let preds = Rc::new(predicates(&lexed.tokens));
     let value_spans = Rc::new(value_places(&lexed.tokens));
-    let values = Rc::new(value_spans.keys().copied().collect());
+    let values = Rc::new(value_spans.keys().chain(names).copied().collect());
     let jump_names = Rc::new(jump_names(&lexed.tokens));
     let places: Rc<[lexer::Place]> = lexed.places.into();
     // An `if` on several lines may be closed by `end` or not, so an `end` could
@@ -534,6 +540,31 @@ pub fn async_fn_at(toks: &[Token], i: usize) -> bool {
         && matches!(toks.get(i + 2).map(|t| &t.tok), Some(Tok::Ident(_)))
 }
 
+/// `requires n > 0`: is it a promise? Only where the word starts a line and a
+/// condition follows, written in a way that was never accepted before (a call
+/// without parentheses). `requires - n`, `requires = 1` and `requires` alone
+/// still use the name `requires`; and so does `requires (a + b) > 0`, unless
+/// the program gives no value to this name and the line is in the `place` of
+/// such a promise: the top of a function (`fn`) or of a loop.
+pub fn promise_at(toks: &[Token], i: usize, preds: &[Sym], values: &HashSet<Sym>, place: Option<&str>) -> Option<PromiseKind> {
+    let Tok::Ident(s) = &toks[i].tok else { return None };
+    let kind = PromiseKind::of(&s.name())?;
+    let next = toks.get(i + 1)?;
+    let paren = next.tok == Tok::LParen && next.span.start > toks[i].span.end && !values.contains(s);
+    let function = |t: &[Token]| t[0].tok == Tok::Fn && matches!(&t[1].tok, Tok::Ident(n) if n == s);
+    let paren = paren && !toks.windows(2).any(function);
+    let here = place.is_some_and(|what| promise_goes_in(kind, what));
+    (paren && here || !matches!(next.tok, Tok::Fn) && command_at(toks, i, preds, values) == Some(i + 1)).then_some(kind)
+}
+
+/// Is `what` (`fn`, `for`, `while`...) what this promise speaks of?
+fn promise_goes_in(kind: PromiseKind, what: &str) -> bool {
+    match kind {
+        PromiseKind::Invariant => matches!(what, "for" | "while"),
+        PromiseKind::Requires | PromiseKind::Ensures => what == "fn",
+    }
+}
+
 pub fn command_at(toks: &[Token], i: usize, preds: &[Sym], values: &HashSet<Sym>) -> Option<usize> {
     let Tok::Ident(s) = &toks[i].tok else { return None };
     if &*s.name() == "_" || unless_at(toks, i) || async_fn_at(toks, i) {
@@ -732,6 +763,24 @@ fn merge_fn(prev: &mut Rc<FnDef>, new: &mut Option<Rc<FnDef>>) -> Fallible<()> {
     if let Some(value) = prev.clauses.iter().chain(&n.clauses).find_map(|c| c.defaults.first()) {
         return Err(default_in_cases(prev, n, value.span));
     }
+    if let Some(at) = prev.clauses.iter().chain(&n.clauses).find_map(|c| crate::ast::promises(&c.body).next()) {
+        let name = n.name.unwrap();
+        return Err(Diagnostic::error(
+            "E001",
+            t!(
+                "`{name}` has several definitions: a promise needs a function with only one",
+                "`{name}` a plusieurs définitions : une promesse demande une fonction qui n'en a qu'une"
+            ),
+        )
+        .at(at.written().span)
+        .label(t!("a promise", "une promesse"))
+        .secondary(n.span, t!("another definition of `{name}`", "une autre définition de `{name}`"))
+        .help(t!(
+            "keep one definition, and choose the case in it with `match`",
+            "gardez une seule définition, et choisissez le cas dedans avec `match`"
+        ))
+        .boxed());
+    }
     if prev.arity != n.arity {
         let name = n.name.unwrap();
         return Err(Diagnostic::error(
@@ -778,6 +827,15 @@ fn default_in_cases(prev: &FnDef, new: &FnDef, value: Span) -> Box<Diagnostic> {
         "gardez une seule définition, et choisissez le cas dedans avec `match` ; ou donnez un autre nom aux autres définitions"
     ))
     .boxed()
+}
+
+/// `cond` as a function of the names it may use besides those around it.
+/// `span`: its place, with the parentheses around it.
+fn condition_of(params: Vec<Pattern>, cond: Expr, span: Span) -> Expr {
+    let arity = params.len();
+    let clause = Clause { params, defaults: Vec::new(), guard: None, body: cond, span, ret: None };
+    let def = FnDef { name: None, clauses: vec![Rc::new(clause)], arity, doc: None, span, is_async: false };
+    Expr::new(ExprKind::Lambda(Rc::new(def)), span)
 }
 
 /// Adds a statement to a block; consecutive `fn` with the same name become one function.
@@ -1203,6 +1261,18 @@ impl Parser {
     fn async_fn_def(&mut self) -> Fallible<Stmt> {
         let start = self.advance().span;
         let mut def = self.fn_def(true)?;
+        if let Some(p) = crate::ast::promises(&def.clauses[0].body).next() {
+            return Err(Diagnostic::error(
+                "E001",
+                t!("an `async` function makes no promise yet", "une fonction `async` ne fait pas encore de promesse"),
+            )
+            .at(p.written().span)
+            .help(t!(
+                "put the promise in an ordinary function, and call it from this one",
+                "mettez la promesse dans une fonction ordinaire, et appelez-la depuis celle-ci"
+            ))
+            .boxed());
+        }
         def.is_async = true;
         def.span = start.to(def.span);
         Ok(Stmt::Fn(Rc::new(def)))
@@ -1423,6 +1493,9 @@ impl Parser {
     /// A call without parentheses (see [`command_at`]): `print x, y`, then
     /// a `do` block that is given to it, as its last argument.
     fn command(&mut self, first: usize) -> Fallible<Expr> {
+        if let Some(kind) = promise_at(&self.toks, self.pos, &self.preds, &self.values, None) {
+            return Err(self.promise_misplaced(kind, false));
+        }
         if let Some(d) = mistakes::foreign_statement(&self.toks, self.pos, |s| self.values.contains(&s)) {
             return Err(d);
         }
@@ -1727,11 +1800,68 @@ impl Parser {
                     }
                     _ => {}
                 }
-                let s = p.stmt()?;
+                let s = match p.promise(what, stmts.iter().all(|s| matches!(s, Stmt::Expr(Expr { kind: ExprKind::Promise(_), .. }))))? {
+                    Some(promise) => Stmt::Expr(promise),
+                    None => p.stmt()?,
+                };
                 p.stmt_end(Some(&s))?;
                 push_stmt(&mut stmts, s)?;
             }
         })
+    }
+
+    /// A promise on its line, in the body of `what` (`fn`, `for`...):
+    /// `first`, before every other line.
+    fn promise(&mut self, what: &str, first: bool) -> Fallible<Option<Expr>> {
+        let at = first.then_some(what);
+        let Some(kind) = promise_at(&self.toks, self.pos, &self.preds, &self.values, at) else { return Ok(None) };
+        let place = promise_goes_in(kind, what);
+        if !place || !first {
+            return Err(self.promise_misplaced(kind, place));
+        }
+        let word = self.advance().span;
+        let start = self.peek_token().span;
+        let cond = self.expr()?;
+        let at = start.to(self.last);
+        let cond = if kind == PromiseKind::Ensures {
+            let result = Pattern::new(PatKind::Bind(Sym::new("result")), word);
+            condition_of(vec![result], cond, at)
+        } else {
+            cond
+        };
+        Ok(Some(Expr::new(ExprKind::Promise(Box::new(Promise { kind, cond, at })), word.to(at))))
+    }
+
+    /// A promise written where none can be. `place`: after another line of
+    /// the function or the loop it speaks of.
+    fn promise_misplaced(&self, kind: PromiseKind, place: bool) -> Box<Diagnostic> {
+        let word = kind.word();
+        let d = Diagnostic::error(
+            "E001",
+            match kind {
+                PromiseKind::Invariant => t!("`{word}` goes at the top of a loop", "`{word}` s'écrit en haut d'une boucle"),
+                _ => t!("`{word}` goes at the top of a function", "`{word}` s'écrit en haut d'une fonction"),
+            },
+        )
+        .at(self.toks[self.pos].span);
+        if place {
+            return d.help(t!("move this line up, before the others", "remontez cette ligne, avant les autres")).boxed();
+        }
+        d.help(match kind {
+            PromiseKind::Requires => t!(
+                "write it on the line after the name of the function:\n  fn half(n)\n    requires n % 2 == 0\n    n // 2\n  end",
+                "écrivez-la sur la ligne qui suit le nom de la fonction :\n  fn moitie(n)\n    requires n % 2 == 0\n    n // 2\n  end"
+            ),
+            PromiseKind::Ensures => t!(
+                "write it on the line after the name of the function:\n  fn double(n)\n    ensures result == n + n\n    n * 2\n  end",
+                "écrivez-la sur la ligne qui suit le nom de la fonction :\n  fn double(n)\n    ensures result == n + n\n    n * 2\n  end"
+            ),
+            PromiseKind::Invariant => t!(
+                "write it on the line after `do`:\n  for x in xs do\n    invariant total >= 0\n    total += x * x\n  end",
+                "écrivez-la sur la ligne qui suit `do` :\n  for x in xs do\n    invariant total >= 0\n    total += x * x\n  end"
+            ),
+        })
+        .boxed()
     }
 
     // ----- definitions -------------------------------------------------
@@ -1811,6 +1941,27 @@ impl Parser {
             }
         };
         let arity = params.len();
+        if let Some(p) = crate::ast::promises(&body).find(|p| p.kind == PromiseKind::Ensures) {
+            let result = Sym::new("result");
+            let names = |p: &Pattern| {
+                let mut b = Vec::new();
+                p.bindings(&mut b);
+                b.iter().any(|(s, _)| *s == result)
+            };
+            if let Some(other) = params.iter().find(|p| names(p)) {
+                return Err(Diagnostic::error(
+                    "E001",
+                    t!(
+                        "in `ensures`, `result` is the result of the function: a parameter cannot have this name",
+                        "dans `ensures`, `result` est le résultat de la fonction : un paramètre ne peut pas porter ce nom"
+                    ),
+                )
+                .at(other.span)
+                .secondary(p.written().span, t!("which `result` is it?", "de quel `result` s'agit-il ?"))
+                .help(t!("give the parameter another name", "donnez un autre nom au paramètre"))
+                .boxed());
+            }
+        }
         Ok(FnDef {
             name,
             clauses: vec![Rc::new(Clause { params, defaults, guard, body, span: head, ret })],
@@ -2132,7 +2283,45 @@ impl Parser {
             }
             break;
         }
-        Ok(Item::Type(TypeDef { name, params, variants, doc, span: kw.span.to(t.span) }))
+        let rule = self.type_rule(&variants)?;
+        Ok(Item::Type(TypeDef { name, params, variants, rule, doc, span: kw.span.to(t.span) }))
+    }
+
+    /// `where value >= 0`, at the end of a type: the condition on the fields
+    /// of its only constructor.
+    fn type_rule(&mut self, variants: &[VariantDef]) -> Fallible<Option<Rc<FnDef>>> {
+        if !matches!(self.raw(), Tok::Ident(s) if &*s.name() == "where") {
+            return Ok(None);
+        }
+        let word = self.advance().span;
+        let [v] = variants else {
+            let last = variants.last().expect("a constructor");
+            return Err(Diagnostic::error(
+                "E001",
+                t!(
+                    "`where` needs a type with only one constructor: this one has {}",
+                    "`where` demande un type qui n'a qu'un constructeur : celui-ci en a {}",
+                    variants.len()
+                ),
+            )
+            .at(word)
+            .help(t!(
+                "give this constructor a type of its own: `type Age = Age(value: Int) where value >= 0`",
+                "donnez à ce constructeur un type à lui : `type Age = Age(valeur: Int) where valeur >= 0`"
+            ))
+            .secondary(last.span, t!("a constructor", "un constructeur"))
+            .boxed());
+        };
+        let start = self.peek_token().span;
+        let cond = self.expr()?;
+        let at = start.to(self.last);
+        let fields = v.fields.iter().zip(&v.types).map(|(f, t)| {
+            let mut p = Pattern::new(PatKind::Bind(*f), v.span);
+            p.ty = t.clone();
+            p
+        });
+        let Expr { kind: ExprKind::Lambda(def), .. } = condition_of(fields.collect(), cond, at) else { unreachable!("a function") };
+        Ok(Some(def))
     }
 
     /// `type Account = {owner: String, balance: Int}`, after its `{`: a type

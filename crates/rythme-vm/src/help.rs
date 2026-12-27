@@ -248,6 +248,29 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "型",
         ],
     ),
+    (
+        "promises",
+        &[
+            "promesses",
+            "promesse",
+            "contracts",
+            "contract",
+            "contrats",
+            "contrat",
+            "promesas",
+            "contratos",
+            "versprechen",
+            "verträge",
+            "vertrag",
+            "promessas",
+            "承诺",
+            "契约",
+            "promessa",
+            "contratti",
+            "約束",
+            "契約",
+        ],
+    ),
     ("match", &["patterns", "motifs", "patrones", "muster", "padroes", "padrões", "模式", "匹配", "パターン"]),
     ("errors", &["erreurs", "option", "result", "?", "errores", "fehler", "erros", "错误", "errori", "エラー", "exception", "exceptions"]),
     (
@@ -722,6 +745,7 @@ Commands
   rythme file.ry            run a program
   rythme run --seed 42 f.ry run it with the same draws of random every time
   rythme check file.ry      find problems without running the program
+  rythme verify file.ry     say which promises are proved (rythme help promises)
   rythme fix file.ry        apply the safe fixes of those problems (--dry-run: only show them)
   rythme test file.ry       run the tests of a file (or of a folder)
   rythme fmt file.ry        give the code its official layout (--check: only check)
@@ -751,6 +775,7 @@ Topics (rythme help TOPIC)
   records     records {{name: value}}
   dicts       dictionaries and sets: dict(...), set(...)
   types       your own types, and types written in the code
+  promises    what a function needs and gives, checked: requires, ensures
   match       choosing according to the shape of a value
   errors      Option, Result and ?
   functional  loops (for, while), and the functions that replace them
@@ -788,6 +813,7 @@ Commandes
   rythme fichier.ry         lancer un programme
   rythme run --seed 42 f.ry le lancer avec les mêmes tirages de random à chaque fois
   rythme check fichier.ry   trouver les problèmes sans lancer le programme
+  rythme prouver fichier.ry dire quelles promesses sont prouvées (rythme help promises)
   rythme fix fichier.ry     appliquer les corrections sûres de ces problèmes (--dry-run : les montrer seulement)
   rythme test fichier.ry    lancer les tests d'un fichier (ou d'un dossier)
   rythme fmt fichier.ry     mettre le code en forme (--check : vérifier seulement)
@@ -817,6 +843,7 @@ Sujets (rythme help SUJET)
   records     enregistrements {{nom: valeur}}
   dicts       dictionnaires et ensembles : dict(...), set(...)
   types       vos propres types, et les types écrits dans le code
+  promises    ce qu'il faut à une fonction et ce qu'elle donne, vérifié : requires, ensures
   match       choisir selon la forme d'une valeur
   errors      Option, Result et ?
   functional  les boucles (for, while), et les fonctions qui les remplacent
@@ -1090,6 +1117,34 @@ const KEYWORD_DOCS: &[(&str, &str, &str, &str, &str)] = &[
         "lists",
     ),
     (
+        "requires",
+        "At the top of a function, what it needs: `requires n > 0`. It is checked at each call; when it is false, the program stops (E029) and shows the call. Elsewhere, `requires` is a name like any other.",
+        "En haut d'une fonction, ce qu'il lui faut : `requires n > 0`. C'est vérifié à chaque appel ; si c'est faux, le programme s'arrête (E029) et montre l'appel. Ailleurs, `requires` est un nom comme un autre.",
+        "fn half(n)\n  requires n % 2 == 0\n  n // 2\nend\nprint(half(4))",
+        "promises",
+    ),
+    (
+        "ensures",
+        "At the top of a function, what its result is: `ensures result >= 0`. `result` is what the function gives, and the parameters are as the call gave them. It is checked each time the function gives a result. Elsewhere, `ensures` is a name like any other.",
+        "En haut d'une fonction, ce que vaut son résultat : `ensures result >= 0`. `result` est ce que donne la fonction, et les paramètres sont tels que l'appel les a donnés. C'est vérifié chaque fois que la fonction donne un résultat. Ailleurs, `ensures` est un nom comme un autre.",
+        "fn gap(a b)\n  ensures result >= 0\n  if a > b then a - b else b - a\nend\nprint(gap(3 8))",
+        "promises",
+    ),
+    (
+        "invariant",
+        "At the top of a loop on several lines, what stays true: `invariant total >= 0`. It is checked at the start of each turn, and when the loop ends by itself. Elsewhere, `invariant` is a name like any other.",
+        "En haut d'une boucle sur plusieurs lignes, ce qui reste vrai : `invariant total >= 0`. C'est vérifié au début de chaque tour, et quand la boucle finit d'elle-même. Ailleurs, `invariant` est un nom comme un autre.",
+        "total = 0\nfor x in [1 -2 3] do\n  invariant total >= 0\n  total += x * x\nend\nprint(total)",
+        "promises",
+    ),
+    (
+        "where",
+        "After the only constructor of a type, what is true of all its values: `type Age = Age(value: Int) where value >= 0`. It is checked each time a value is made. Elsewhere, `where` is a name like any other.",
+        "Après le seul constructeur d'un type, ce qui est vrai de toutes ses valeurs : `type Age = Age(valeur: Int) where valeur >= 0`. C'est vérifié chaque fois qu'une valeur est faite. Ailleurs, `where` est un nom comme un autre.",
+        "type Age = Age(value: Int) where value >= 0\nprint(Age(36))",
+        "promises",
+    ),
+    (
         "end",
         "Closes a block: a function written on several lines, a `match`, a `for` or a `while`, an `if` on several lines, a `do` or a `test`.",
         "Ferme un bloc : une fonction écrite sur plusieurs lignes, un `match`, un `for` ou un `while`, un `if` sur plusieurs lignes, un `do` ou un `test`.",
@@ -1241,6 +1296,9 @@ pub fn help_for_value(it: &Interp, v: Option<&Value>) -> String {
         Value::Builtin(b) => builtin_doc(b),
         Value::Func(c) => {
             let mut out = format!("{}\n", c.def.signature());
+            for promise in c.def.promised() {
+                out.push_str(&format!("  {promise}\n"));
+            }
             match &c.def.doc {
                 Some(doc) => {
                     for line in doc.lines() {
@@ -1266,8 +1324,9 @@ pub fn help_for_value(it: &Interp, v: Option<&Value>) -> String {
                 Some((inside, ty))
             });
             let (fields, ty) = written.unwrap_or_else(|| (fields.join(" "), c.type_name.to_string()));
-            let mut out =
-                t!("{}({})\n  A constructor of the type `{}`.\n", "{}({})\n  Un constructeur du type `{}`.\n", c.name, fields, ty);
+            let rule = c.rule.as_ref().map(|r| format!(" {}", crate::ast::rule_text(&r.def))).unwrap_or_default();
+            let fields = format!("({fields}){rule}");
+            let mut out = t!("{}{}\n  A constructor of the type `{}`.\n", "{}{}\n  Un constructeur du type `{}`.\n", c.name, fields, ty);
             push_type_doc(&mut out, c);
             out
         }
@@ -1896,6 +1955,107 @@ Ce qui s'écrit autrement
 Les opérateurs suivent les règles des mathématiques, pas l'ordre de la ligne :
 1 + 2 * 3 vaut 7 (REBOL donne 9). Écrivez (1 + 2) * 3 pour 9."#;
 
+const PROMISES_EN: &str = r#"PROMISES
+
+What a function needs and what it gives can be written in the code, and
+checked. Nothing here is required: a program without promises works the same.
+
+What the function needs, and what its result is: at the top of its body.
+  fn half(n: Int) -> Int
+    requires n % 2 == 0
+    ensures result * 2 == n
+    n // 2
+  end
+  print(half(4))         # 2
+  # half(3) stops with E029, and shows the call that gave 3
+
+`requires` speaks of the parameters. `ensures` speaks of the parameters, as
+the call gave them, and of `result`, what the function gives.
+
+What stays true in a loop: at the top of a loop on several lines.
+  fn sum_of_squares(xs)
+    sum = 0
+    for x in xs do
+      invariant sum >= 0
+      sum += x * x
+    end
+    sum
+  end
+It is checked at the start of each turn, and when the loop ends by itself.
+
+What is true of every value of a type: after its only constructor.
+  type Age = Age(value: Int) where value >= 0
+  ada = Age(36)          # Age(-1) stops with E029
+
+The condition
+  It is `true` or `false`, and only computes: it cannot print, read a file or
+  change a name. It calls functions of the language (len, all, contains...),
+  not those of the program. Write one promise per line, as many as needed.
+
+What it costs
+  Promises are checked each time, and never switched off. A function with
+  `ensures` still has work to do after its last call: a very deep recursion
+  (more than about 600,000 calls) then needs a loop.
+
+What can be known without running
+  rythme verify file.ry  says, for each promise, whether it is PROVED (true
+  every time), CHECKED (looked at while the program runs) or BROKEN.
+
+requires, ensures, invariant, where and result stay names like any other
+elsewhere: `result = 3` is fine. Error: rythme explain E029."#;
+
+const PROMISES_FR: &str = r#"LES PROMESSES
+
+Ce qu'il faut à une fonction et ce qu'elle donne peuvent s'écrire dans le code,
+et se vérifier. Rien n'est obligatoire : un programme sans promesse marche pareil.
+
+Ce qu'il faut à la fonction, et ce que vaut son résultat : en haut de son corps.
+  fn moitie(n: Int) -> Int
+    requires n % 2 == 0
+    ensures result * 2 == n
+    n // 2
+  end
+  print(moitie(4))       # 2
+  # moitie(3) s'arrête sur E029, et montre l'appel qui a donné 3
+
+`requires` parle des paramètres. `ensures` parle des paramètres, tels que
+l'appel les a donnés, et de `result`, ce que donne la fonction.
+
+Ce qui reste vrai dans une boucle : en haut d'une boucle sur plusieurs lignes.
+  fn somme_des_carres(xs)
+    somme = 0
+    for x in xs do
+      invariant somme >= 0
+      somme += x * x
+    end
+    somme
+  end
+C'est vérifié au début de chaque tour, et quand la boucle finit d'elle-même.
+
+Ce qui est vrai de chaque valeur d'un type : après son seul constructeur.
+  type Age = Age(valeur: Int) where valeur >= 0
+  ada = Age(36)          # Age(-1) s'arrête sur E029
+
+La condition
+  Elle vaut `true` ou `false`, et ne fait que calculer : elle ne peut ni
+  afficher, ni lire un fichier, ni changer un nom. Elle appelle des fonctions du
+  langage (len, all, contains...), pas celles du programme. Une promesse par
+  ligne, autant qu'il en faut.
+
+Ce que cela coûte
+  Les promesses sont vérifiées à chaque fois, et ne se coupent jamais. Une
+  fonction avec `ensures` a encore du travail après son dernier appel : une
+  récursion très profonde (plus de 600 000 appels environ) demande alors une
+  boucle.
+
+Ce qu'on peut savoir sans lancer
+  rythme verify fichier.ry  dit, pour chaque promesse, si elle est PROVED
+  (vraie à chaque fois), CHECKED (regardée pendant l'exécution) ou BROKEN
+  (rompue).
+
+requires, ensures, invariant, where et result restent des noms comme les
+autres partout ailleurs : `result = 3` est permis. Erreur : rythme explain E029."#;
+
 fn topic_text(name: &str) -> &'static str {
     let (en, fr) = topic_texts(name);
     pick(en, fr)
@@ -1913,6 +2073,7 @@ fn topic_texts(name: &str) -> (&'static str, &'static str) {
         "records" => (RECORDS_EN, RECORDS_FR),
         "dicts" => (DICTS_EN, DICTS_FR),
         "types" => (TYPES_EN, TYPES_FR),
+        "promises" => (PROMISES_EN, PROMISES_FR),
         "match" => (MATCH_EN, MATCH_FR),
         "errors" => (ERRORS_EN, ERRORS_FR),
         "functional" => (FUNCTIONAL_EN, FUNCTIONAL_FR),
@@ -5287,6 +5448,58 @@ les accolades \{ et \} ("[0-9]\{4\}"). `rythme help regex` montre tout ce
 qu'une regex peut dire. Quand la regex est écrite dans le code,
 `rythme check` trouve l'erreur avant de lancer le programme."#,
         ),
+        "E029" => (
+            r#"E029 — A broken promise
+
+A function can promise something: `requires` says what it needs, `ensures`
+what its result is. A loop keeps an `invariant`, and a type can have a
+condition, after `where`. The program checks these promises while it runs,
+and stops at the first one that is false.
+
+`requires` is false:   the call gives a wrong value: look at the call.
+`ensures` is false:    the function gives a wrong result: look at the function.
+`invariant` is false:  the loop does something else than what was thought.
+`where` is false:      this value of the type cannot exist.
+
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+
+Wrong:   print(half(3))                # 3 is not even
+Right:   print(half(4))
+
+When the value comes from outside (typed by a person, read in a file), look
+at it before: `if n % 2 == 0 then half(n) else ...`
+
+More: `rythme help promises`."#,
+            r#"E029 — Une promesse rompue
+
+Une fonction peut promettre quelque chose : `requires` dit ce qu'il lui faut,
+`ensures` ce que vaut son résultat. Une boucle garde un `invariant`, et un type
+peut avoir une condition, après `where`. Le programme vérifie ces promesses
+pendant qu'il tourne, et s'arrête à la première qui est fausse.
+
+`requires` est faux :   l'appel donne une mauvaise valeur : regardez l'appel.
+`ensures` est faux :    la fonction donne un mauvais résultat : regardez la fonction.
+`invariant` est faux :  la boucle ne fait pas ce qu'on croyait.
+`where` est faux :      cette valeur du type ne peut pas exister.
+
+fn moitie(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+
+Faux :   print(moitie(3))              # 3 n'est pas pair
+Juste :  print(moitie(4))
+
+Quand la valeur vient de l'extérieur (tapée par quelqu'un, lue dans un
+fichier), regardez-la avant : `if n % 2 == 0 then moitie(n) else ...`
+
+Plus : `rythme help promises`."#,
+        ),
         "E028" => (
             r#"E028 — A way of writing removed in Rythme 3.0
 
@@ -5822,6 +6035,6 @@ pub fn fixed_texts() -> Vec<&'static str> {
 
 pub const CODES: &[&str] = &[
     "E001", "E002", "E003", "E004", "E005", "E006", "E007", "E008", "E009", "E010", "E011", "E012", "E013", "E014", "E015", "E016", "E017",
-    "E018", "E019", "E020", "E021", "E022", "E023", "E024", "E025", "E026", "E027", "E028", "W001", "W002", "W003", "W004", "W005", "W006",
-    "W007", "W008", "W009", "W010", "W011", "W012", "W013", "W014",
+    "E018", "E019", "E020", "E021", "E022", "E023", "E024", "E025", "E026", "E027", "E028", "E029", "W001", "W002", "W003", "W004", "W005",
+    "W006", "W007", "W008", "W009", "W010", "W011", "W012", "W013", "W014",
 ];

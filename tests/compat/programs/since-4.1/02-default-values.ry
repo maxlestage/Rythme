@@ -1,0 +1,12 @@
+fn greet(name greeting = "Hello") = "{greeting} {name}"
+print(greet("Ada") greet("Ada" "Hi"))
+rate = 2
+fn price(n: Int by = n * rate more: Int = by + 1) = [n by more]
+print(price(3) price(3 1) price(3 1 9))
+rate = 10
+print(price(3))
+twice = fn(x n = 2) = x * n
+print(twice(4) twice(4 5) [1 2] |> map(twice))
+fn list(xs = []) = push(xs 1)
+print(list() list() list([7]))
+print("Ada".greet() "Ada".greet("Yo"))

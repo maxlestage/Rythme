@@ -13,6 +13,9 @@
 //!   `accepted.txt`, to be read again before they are committed;
 //! - `tests/compat/record.sh path/to/rythme` writes `recorded/` again.
 //!
+//! `programs/since-4.1/` has what 4.1 added: its reference is the published
+//! 4.1.0, written by `RYTHME_COMPAT_ONLY=since-4.1/ tests/compat/record.sh`.
+//!
 //! A new way to run a program (another virtual machine, native code) is one
 //! more line in [`ENGINES`].
 
@@ -1085,7 +1088,13 @@ fn record() {
         cases.extend(web());
         cases
     };
-    let (cases, again) = (all(), all());
+    let (mut cases, mut again) = (all(), all());
+    // What a later version added has its own reference: it is written alone.
+    let only = std::env::var("RYTHME_COMPAT_ONLY").unwrap_or_default();
+    if !only.starts_with("since-") {
+        cases.retain(|c| !c.name.starts_with("since-"));
+        again.retain(|c| !c.name.starts_with("since-"));
+    }
     let mut files: BTreeMap<String, String> = BTreeMap::new();
     let mut unstable = Vec::new();
     for (case, second) in cases.iter().zip(&again) {
@@ -1106,8 +1115,12 @@ fn record() {
     files.insert("inventory".into(), head + &inventory().join("\n") + "\n");
     let folder = root().join("recorded");
     std::fs::create_dir_all(&folder).unwrap();
-    // With RYTHME_COMPAT_ONLY, only a part ran: nothing is written.
-    if std::env::var_os("RYTHME_COMPAT_ONLY").is_some() {
+    if let Some(text) = only.strip_suffix('/').filter(|o| o.starts_with("since-")).and_then(|o| files.get(o)) {
+        std::fs::write(folder.join(format!("{}.txt", only.trim_end_matches('/'))), format!("# program {version}{text}")).unwrap();
+        return;
+    }
+    // With another RYTHME_COMPAT_ONLY, only a part ran: nothing is written.
+    if !only.is_empty() {
         files.values().for_each(|text| println!("{text}"));
         return;
     }

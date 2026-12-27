@@ -313,6 +313,8 @@ impl Interp {
                 id: Sym::new(n),
                 type_id: t,
                 fields: fields.iter().map(|f| Sym::new(f)).collect(),
+                quick: fields.len(),
+                rule: None,
                 index,
                 doc: None,
             })
@@ -461,12 +463,19 @@ impl Interp {
     pub fn register_type(&mut self, t: &TypeDef) {
         let mut ctors = Vec::new();
         for (index, v) in t.variants.iter().enumerate() {
+            let rule = t.rule.as_ref().map(|def| {
+                let code = compile::function_known(def, &self.names, self.watched, &|_| false);
+                let check = Closure { def: def.clone(), code: Rc::new(code), captured: Vec::new(), siblings: None };
+                Rule { def: def.clone(), check: Value::Func(Rc::new(check)) }
+            });
             let info = Rc::new(CtorInfo {
                 type_name: t.name,
                 name: v.name,
                 id: self.stored(v.name),
                 type_id: self.stored(t.name),
                 fields: v.fields.clone(),
+                quick: if rule.is_some() { usize::MAX } else { v.fields.len() },
+                rule,
                 index,
                 doc: t.doc.clone(),
             });
@@ -1058,6 +1067,14 @@ impl Interp {
         if argc != c.fields.len() {
             return Err(ctor_arity_error(&c, argc, span));
         }
+        if let Some(rule) = &c.rule {
+            let args = self.stack[base..base + argc].to_vec();
+            let kept = self.call(rule.check.clone(), args, rule.def.span)?;
+            if !truth(&kept, rule.def.span)? {
+                let names = c.fields.iter().zip(&self.stack[base..base + argc]).map(|(f, v)| (*f, v.repr()));
+                return Err(broken_rule(&c, rule, names.collect(), span));
+            }
+        }
         let fields = Fields::take_from(&mut self.stack[base..base + argc]);
         Ok(Value::Variant(Rc::new(Variant { ctor: c, fields })))
     }
@@ -1259,6 +1276,89 @@ pub fn no_clause(def: &FnDef, args: &[Value], span: Span) -> Box<Diagnostic> {
     d.help(t!(
         "add a definition that handles this case, for example one that ends with a plain name or `_`",
         "ajoutez une définition qui traite ce cas, par exemple une qui se termine par un simple nom ou `_`"
+    ))
+    .boxed()
+}
+
+/// `n = 3`, `n = 3, name = "Ada"`: the values of the names of a condition.
+fn with_values(names: &[(Sym, String)]) -> Option<String> {
+    let shown: Vec<String> = names
+        .iter()
+        .take(4)
+        .map(
+            |(s, v)| {
+                if v.chars().count() > 60 {
+                    format!("{s} = {}...", v.chars().take(57).collect::<String>())
+                } else {
+                    format!("{s} = {v}")
+                }
+            },
+        )
+        .collect();
+    (!shown.is_empty()).then(|| shown.join(", "))
+}
+
+/// E029: the condition of a promise is false. `call`: where the function
+/// `def` was called, for a `requires`, which is about the call.
+#[cold]
+#[inline(never)]
+pub fn broken_promise(kind: PromiseKind, cond: Span, def: Option<&FnDef>, names: Vec<(Sym, String)>, call: Span) -> Box<Diagnostic> {
+    let text = crate::ast::short_text(cond);
+    let name = def.and_then(|d| d.name).map(|n| n.name().to_string()).unwrap_or_else(|| "fn".to_string());
+    let values = with_values(&names);
+    let promise = t!("this promise is broken", "cette promesse n'est pas tenue");
+    match kind {
+        PromiseKind::Requires => {
+            let label = match values {
+                Some(v) => t!("called here, with {v}", "appelée ici, avec {v}"),
+                None => t!("called here", "appelée ici"),
+            };
+            Diagnostic::error("E029", t!("`{name}` requires `{text}`", "`{name}` demande `{text}`"))
+                .at(call)
+                .label(label)
+                .secondary(cond, promise)
+                .help(t!("change what this call gives, or the promise", "changez ce que donne cet appel, ou la promesse"))
+        }
+        PromiseKind::Ensures => {
+            let d = Diagnostic::error("E029", t!("`{name}` ensures `{text}`", "`{name}` garantit `{text}`")).at(cond);
+            match values {
+                Some(v) => d.label(t!("false here, with {v}", "faux ici, avec {v}")),
+                None => d.label(promise),
+            }
+            .help(t!(
+                "the mistake is in `{name}`, or in what it promises, not in the call",
+                "l'erreur est dans `{name}`, ou dans ce qu'elle promet, pas dans l'appel"
+            ))
+        }
+        PromiseKind::Invariant => {
+            let d = Diagnostic::error("E029", t!("this loop does not keep `{text}`", "cette boucle ne garde pas `{text}`")).at(cond);
+            match values {
+                Some(v) => d.label(t!("false here, with {v}", "faux ici, avec {v}")),
+                None => d.label(promise),
+            }
+            .help(t!(
+                "an `invariant` is true before each turn of the loop, and when it ends",
+                "un `invariant` est vrai avant chaque tour de la boucle, et quand elle finit"
+            ))
+        }
+    }
+    .boxed()
+}
+
+/// E029: a value of a type whose condition is false.
+#[cold]
+#[inline(never)]
+fn broken_rule(c: &CtorInfo, rule: &Rule, names: Vec<(Sym, String)>, span: Span) -> Box<Diagnostic> {
+    let (name, text) = (c.name, crate::ast::short_text(rule.def.span));
+    let d = Diagnostic::error("E029", t!("`{name}` requires `{text}`", "`{name}` demande `{text}`")).at(span);
+    match with_values(&names) {
+        Some(v) => d.label(t!("made here, with {v}", "créée ici, avec {v}")),
+        None => d.label(t!("made here", "créée ici")),
+    }
+    .secondary(rule.def.span, t!("the condition of the type", "la condition du type"))
+    .help(t!(
+        "check the value before making it: `if {text} then {name}(...) else ...`",
+        "vérifiez la valeur avant de la créer : `if {text} then {name}(...) else ...`"
     ))
     .boxed()
 }

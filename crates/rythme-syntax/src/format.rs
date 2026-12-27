@@ -526,6 +526,9 @@ struct Shaper<'a> {
     /// Write such an `else` under the line of its `if`, not under the `if`
     /// inside, which would take it (see `format_named`).
     else_out: bool,
+    /// The block that starts now is the body of a function (`fn`) or of a
+    /// loop: promises may be at its top.
+    place: Option<&'static str>,
 }
 
 type Item<'a> = fn(&mut Shaper<'a>) -> Option<usize>;
@@ -565,6 +568,7 @@ impl<'a> Shaper<'a> {
             loops: loops.iter(),
             dangling: None,
             else_out: false,
+            place: None,
         }
     }
 
@@ -708,6 +712,14 @@ impl<'a> Shaper<'a> {
         Some(first)
     }
 
+    /// `requires n > 0`: the word, and its condition.
+    fn promise(&mut self) -> Option<usize> {
+        let word = self.take(Role::Word)?;
+        let cond = self.expr()?;
+        self.set(cond, Indent::Inner(word));
+        Some(word)
+    }
+
     /// `= 0` or `+= x` after the name `first`, if it is there.
     fn assignment(&mut self, first: usize) -> Option<()> {
         if matches!(self.raw(), Tok::Eq | Tok::PlusEq | Tok::MinusEq | Tok::StarEq | Tok::SlashEq) {
@@ -802,6 +814,7 @@ impl<'a> Shaper<'a> {
     /// The statements of a block, up to `close` (`end`, or `}` for `{ |x| ... }`):
     /// the first statement (or the end) and the end.
     fn block_until(&mut self, anchor: usize, close: &Tok) -> Option<(usize, usize)> {
+        let mut place = self.place.take();
         self.with_sig(true, |p| {
             let mut first = None;
             loop {
@@ -814,7 +827,9 @@ impl<'a> Shaper<'a> {
                     Tok::Eof => return None,
                     _ => {}
                 }
-                let s = p.stmt()?;
+                let promise = parser::promise_at(p.toks, p.pos, &p.preds, &p.values, place).is_some();
+                place = place.filter(|_| promise);
+                let s = if promise { p.promise()? } else { p.stmt()? };
                 p.set(s, Indent::Inner(anchor));
                 p.s.force[s] = true;
                 p.s.separate[s] = true;
@@ -923,7 +938,10 @@ impl<'a> Shaper<'a> {
                 let body = self.result()?;
                 self.set(body, Indent::Inner(eq));
             }
-            Tok::Newline => self.block(f)?,
+            Tok::Newline => {
+                self.place = Some("fn");
+                self.block(f)?
+            }
             _ => return None,
         }
         Some(f)
@@ -967,6 +985,12 @@ impl<'a> Shaper<'a> {
             bar = Some(b);
         }
         self.s.types.push(variants);
+        if matches!(self.raw(), Tok::Ident(s) if &*s.name() == "where") {
+            let w = self.take(Role::Word)?;
+            self.set(w, Indent::Inner(k));
+            let cond = self.expr()?;
+            self.set(cond, Indent::Inner(w));
+        }
         Some(k)
     }
 
@@ -1581,6 +1605,7 @@ impl<'a> Shaper<'a> {
             let body = self.stmt()?;
             self.set(body, Indent::Inner(anchor));
         } else {
+            self.place = Some("for");
             let region = self.block_until(anchor, &Tok::End)?;
             self.s.inline.push(region);
         }

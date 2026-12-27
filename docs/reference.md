@@ -203,7 +203,9 @@ something only between the names of a `for` and what it goes through
 ([3.17](#317-going-through-a-list-for)); anywhere else it is a name.
 `break` and `continue` are not keywords either: written alone, they act on
 the loop around them ([3.20](#320-leaving-a-loop-break-and-continue)), and a
-program may still use them as names.
+program may still use them as names. `requires`, `ensures`, `invariant` and
+`where` are not keywords: they mean something only where a promise is written
+([4.12](#412-promises-requires-ensures-invariant-where)).
 
 The following words, taken from other languages, are **reserved**: using one
 as a name is an error (E001) whose message explains how to do the same thing
@@ -3272,6 +3274,121 @@ print(await slow_fib(10) + 1)
 - `async fn` is only allowed at the top level of a file (E001): a task runs
   apart from the values around it.
 
+### 4.12 Promises: `requires`, `ensures`, `invariant`, `where`
+
+What a function needs, and what it gives, can be written in the code. The
+program checks these promises while it runs, and stops at the first one that
+is false (E029). Nothing here is required: a program without promises works
+the same, and costs nothing more.
+
+```rythme
+fn half(n: Int) -> Int
+  requires n % 2 == 0         # what the call must give
+  ensures result * 2 == n     # what the function gives
+  n // 2
+end
+print(half(4))
+print(half(3))
+```
+
+```text
+2
+error[E029]: `half` requires `n % 2 == 0`
+ --> half.ry:7:7
+  |
+7 | print(half(3))
+  |       ^^^^^^^ called here, with n = 3
+  |
+2 |   requires n % 2 == 0         # what the call must give
+  |            ---------- this promise is broken
+  |
+  = help: change what this call gives, or the promise
+  = more about this error: `rythme explain E029`
+```
+
+- `requires` and `ensures` are written at the top of the body of a function,
+  before its other lines, one promise per line, as many as needed. A function
+  written with `=` has none: it takes the form with `end`.
+- `requires` speaks of the parameters. When it is false, the message shows the
+  **call**: that is where the mistake is.
+- `ensures` speaks of `result`, what the function gives, and of the
+  parameters, as the call gave them, even when the function gave their names
+  other values. When it is false, the mistake is in the function.
+- A function with several definitions and an `async fn` have no promises
+  (E001).
+
+**In a loop**, `invariant` says what stays true. It goes at the top of a
+`for` or a `while` on several lines, and is checked at the start of each turn,
+and when the loop ends by itself (not after a `break` or a `return`). It cannot
+speak of the names of the `for`, which have no value at the end.
+
+```rythme
+fn sum_of_squares(xs)
+  sum = 0
+  for x in xs do
+    invariant sum >= 0
+    sum += x * x
+  end
+  sum
+end
+print(sum_of_squares([3 -4]))
+```
+
+```text
+25
+```
+
+**On a type** with only one constructor, `where` says what is true of all its
+values. It speaks of the fields, and is checked each time a value is made, so
+it stays true: a value never changes.
+
+```rythme
+type Age = Age(value: Int) where value >= 0
+ada = Age(36)
+print(ada.value)
+print(Age(-1))
+```
+
+```text
+36
+error[E029]: `Age` requires `value >= 0`
+ --> age.ry:4:7
+  |
+4 | print(Age(-1))
+  |       ^^^^^^^ made here, with value = -1
+  |
+1 | type Age = Age(value: Int) where value >= 0
+  |                                  ---------- the condition of the type
+  |
+  = help: check the value before making it: `if value >= 0 then Age(...) else ...`
+  = more about this error: `rythme explain E029`
+```
+
+When the value comes from a person or from a file, look at it before, and
+answer with `Ok` or `Err` ([5.1](#51-errors-are-values)): a wrong age is not a
+mistake of the program.
+
+**The condition** gives `true` or `false`, and only computes: it cannot print,
+read a file, or give a name a value. It calls the functions of the language
+that only compute (`len`, `all`, `contains`...), not those of the program. When
+the condition itself stops on an error (`requires 10 // n > 1` with `n == 0`),
+the program stops with that error.
+
+**What it costs.** Promises are checked each time, and never switched off. A
+function with `ensures` still has something to do after its last call, so this
+call is no longer a tail call ([4.6](#46-recursion-and-tail-calls)): a
+recursion of millions of calls then needs a loop.
+
+**The words** `requires`, `ensures`, `invariant`, `where` and `result` are not
+keywords: a program that has these names runs as before. A line is a promise
+only at one of the places above, and when the file does not give another
+meaning to the word: with `fn requires(x) = x` in the file,
+`requires (n > 0)` is a call.
+
+`help(half)`, `rythme doc` and the editors show the promises with the function.
+`rythme verify` says which ones are true every time
+([7.13](#713-what-is-proved-rythme-verify)).
+
 ---
 
 ## 5. Errors
@@ -3665,6 +3782,7 @@ with examples; the code may be written in lowercase.
 | E026 | Invalid regex | a regex that breaks a rule (a `(` never closed, `*` with nothing to repeat, an unknown `\q`...), or a replacement of `replace_all` with a group that does not exist |
 | E027 | A written type does not fit | a value that surely has another type than the one written for it (`total: Float = 0`, an argument, a result), or a written type that does not exist ([4.10](#410-written-types)) |
 | E028 | A way of writing removed in Rythme 3.0 | a second way of writing the same thing, taken from Ruby: `"#{x}"`, `unless`, a call without parentheses (`print "hi"`), a block (`xs.map do \|x\| ... end`, `{ \|x\| ... }`); `rythme fix` rewrites them as `"{x}"`, `if not`, `print("hi")` and `fn(x) = ...` ([3.14](#314-functions-given-to-calls)) |
+| E029 | A broken promise | a `requires`, an `ensures`, an `invariant` or the `where` of a type is false while the program runs ([4.12](#412-promises-requires-ensures-invariant-where)) |
 | W001 | Unused name | a local name is defined but never used, its new value is lost when the function ends, or a file only defines functions and never calls its `main` |
 | W002 | Forgotten case | a `match` or a one-parameter function does not handle every possible value |
 | W003 | Built-in function hidden | a top-level definition takes the name of a built-in function |
@@ -4883,6 +5001,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMAND] [ARGUMENTS...]
 | *(none)* | `repl` | the interactive mode (see [7.2](#72-the-interactive-mode-repl)) |
 | `FILE [ARGS...]` | `run [--seed N] [--watch] FILE [ARGS...]`, `lancer` | checks then runs the program; `ARGS` are given to `args()`; with `--seed N` (a whole number, before the file), `random` and `shuffle` draw the same values on every run, as after `random_seed(N)`; with `--watch`, it runs again at each change (see below). Without a file, in a project: its program (see [7.7](#77-projects-and-packages)), and so for `test`, `check`, `fmt` and `doc` |
 | `check FILE...` | `verifier`, `vérifier` | checks each program without running it (see [5.5](#55-the-check-before-running)) |
+| `verify [--format json] FILE...` | `prouver` | says which promises are proved (see [7.13](#713-what-is-proved-rythme-verify)) |
 | `test PATH... [--filter TEXT] [--seed N] [--watch] [-- ARGS...]` | `tester` | runs the tests of files and folders (see [4.8](#48-tests)) |
 | `fmt [--check] FILE...` | `format`, `formater` | gives the code its official layout; also a folder, or `-` for the standard input (see [7.4](#74-the-formatter-rythme-fmt)) |
 | `doc [--html] [--out FILE] FILE...` | `documenter` | writes the documentation of files or folders, in Markdown or as a web page (see [7.6](#76-documentation-rythme-doc)) |
@@ -5898,9 +6017,8 @@ not up to date; they are always in English. Give the first one to an
 assistant before asking it to write Rythme.
 
 **Output for programs: `--format json`.** `rythme check`, `run`, `test`,
-`fix`, `explain` and `help` accept `--format json` (anywhere after the
-command for `check`, `test`, `explain`, `help` and `fix`, before the file
-for `run`). They then print one JSON document on the standard output,
+`fix`, `verify`, `explain` and `help` accept `--format json` (anywhere after
+the command, before the file for `run`). They then print one JSON document on the standard output,
 instead of the messages for people, which stay the default:
 
 ```sh
@@ -6388,6 +6506,78 @@ Hello, Ada!
 
 ---
 
+### 7.13 What is proved: `rythme verify`
+
+`rythme verify file.ry` looks at the promises of a program
+([4.12](#412-promises-requires-ensures-invariant-where)) without running it,
+and says what is known of each one, for **every** value, not only for those of a
+test. For this file, `half.ry`:
+
+```rythme
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+x = int(input())
+print(half(4))
+print(half(x))
+```
+
+`rythme verify half.ry`:
+
+```text
+rythme verify half.ry        rythme 4.1.0 · sha256:60335868678a
+
+Contracts           PARTIAL      2 PROVED, 1 CHECKED
+Division by zero    PROVED       2 PROVED
+Index in range      NONE
+Termination         NOT PROVED   what `input` does is not known here
+
+half.ry:3  ensures result * 2 == n  PROVED   by the integer rules
+    relying on: n: Int; requires n % 2 == 0
+half.ry:7  requires n % 2 == 0      PROVED   by the integer rules
+half.ry:8  requires n % 2 == 0      CHECKED  it depends on a value not known here
+
+Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED); the types written in the code
+Leaves out: the other errors that stop a program, its time and its memory
+
+Overall: NOT FULLY VERIFIED
+```
+
+| Word | What it means |
+|------|---------------|
+| `PROVED` | true each time the program comes there, for every value, if what it relies on is true |
+| `CHECKED` | not known: looked at while the program runs, which stops when it is false |
+| `BROKEN` | a case where it is false was found; the case is shown |
+| `NOT PROVED` | not known, and nothing looks at it: only for `Termination`, does the program always end? |
+
+It also looks at the divisions (is the divisor never 0?) and at the indexes
+(`xs[i]`: is `i` always in the list?). Those that are not proved are shown.
+
+- What it understands: whole numbers, `+`, `-`, `*`, `//`, `%`, comparisons,
+  `and`, `or`, `not`, `if`, `match`, loops, calls, the lengths of lists and texts,
+  `abs`, `min`, `max`. The rest is not wrong: it is `CHECKED`.
+- Write the types of the parameters: `n: Int`. Without them, `n` may be
+  anything, and little can be proved.
+- `requires` is judged at each call, `ensures` once in the function, from its
+  `requires` alone. In a loop, only what an `invariant` says is known of the
+  names that change.
+- A proof may rely on something: a written type, or a promise that the program
+  checks before coming there. The report names each one.
+- Nothing of the program is run, except its functions that only compute, on a
+  few hundred small values, to look for a `BROKEN` promise.
+
+The last line is `FULLY VERIFIED` when everything is `PROVED`, `BROKEN` when a
+promise is false, and `NOT FULLY VERIFIED` otherwise, which is not a fault: the
+exit code is 1 only for `BROKEN`, or when the file has errors. The report does not
+speak of the other errors that can stop a program, of its time or of its
+memory. It believes the compiler, the virtual machine and its own rules, which
+are tested, not proved.
+
+`--format json` gives the same report to a program. The French name of the
+command is `rythme prouver`.
+
 ## Appendix A. Grammar
 
 This grammar, in EBNF, describes the syntax accepted by the interpreter.
@@ -6413,9 +6603,11 @@ parameters   = parameter { "," parameter } ;
 parameter    = pattern [ ":" type ]
              | NAME [ ":" type ] "=" expression ;      (* the last ones, 4.5 *)
 body         = "=" expression
-             | NL block_end ;
+             | NL { promise NL } block_end ;
+promise      = ( "requires" | "ensures" | "invariant" ) expression ;   (* 4.12 *)
 block_end    = { statement NL } [ statement ] "end" ;
-type_def     = "type" CTOR [ "(" NAME { "," NAME } ")" ] "=" [ "|" ] variant { "|" variant } ;
+type_def     = "type" CTOR [ "(" NAME { "," NAME } ")" ] "=" [ "|" ] variant { "|" variant }
+               [ "where" expression ] ;                 (* after the only variant, 4.12 *)
 variant      = CTOR [ "(" [ field { "," field } ] ")" ] ;
 field        = NAME [ ":" type ] ;
 test_def     = "test" PLAIN_TEXT body ;
@@ -6493,6 +6685,9 @@ Notes:
   parts, which is a `change` (`xs[0] = ...`, `r.x = ...`).
 - `jump`: nothing may follow `break` or `continue` on the same line. In a file
   that uses the word as a name, it is this name.
+- `promise`: only at the top of the body of a `fn` (`requires`, `ensures`) or of
+  a `for` or a `while` on several lines (`invariant`), and when the file has no
+  name that gives the line another meaning.
 - `field_pattern`: `..` followed by a name (`{name, ..others}`) is E001.
 - `NAME [ "?" ]`: one name only when the `?` touches the name and the rules
   of [1.4](#14-names) say so; otherwise the `?` is the `postfix` operator.

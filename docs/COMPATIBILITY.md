@@ -203,10 +203,9 @@ programmes qui les emploient. La suite le garde (`language/06-free-words.ry`).
 - Windows et macOS : la CI y lance la suite à chaque envoi, et elle passe. La durée n'y a pas été mesurée.
 - Linux ARM64, macOS Intel, WebAssembly, iOS, Android : [PLATFORMS.md](PLATFORMS.md).
 
-## Ce qu'il reste à décider
+## Ce qui a été décidé
 
-- **Les mots nouveaux de la 5** : mots-clés, ou mots qui n'ont un sens spécial qu'à leur place, comme
-  `async` aujourd'hui ? Recommandation : la seconde façon. Elle coûte un peu plus dans le parser et ne casse
-  aucun programme.
-- **La référence de la 4.1** : un second enregistrement à côté de celui de la 4.0.2, ou un remplacement ?
-  Recommandation : un second, avec ses propres programmes ; la 4.0.2 reste la mémoire de la promesse.
+- **Les mots nouveaux de la 5** (`requires`, `ensures`, `invariant`, `where`) n'ont un sens spécial qu'à leur place ; partout
+  ailleurs, ce sont des noms.
+- **La référence de la 4.1** est un second enregistrement, avec ses propres programmes : `programs/since-4.1/` et
+  `recorded/since-4.1.txt`, écrits par le programme 4.1.0 publié. La 4.0.2 reste la mémoire de la promesse.

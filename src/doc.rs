@@ -214,7 +214,8 @@ impl Docs {
                     let variants: Vec<String> = t.variants.iter().map(|v| v.signature()).collect();
                     // With its parameters, if any: `type Tree(a) = ...`.
                     let header = t.header();
-                    let one_line = format!("type {header} = {}", variants.join(" | "));
+                    let rule = t.where_text().map(|w| format!(" {w}")).unwrap_or_default();
+                    let one_line = format!("type {header} = {}{rule}", variants.join(" | "));
                     let code = if one_line.chars().count() <= 80 {
                         one_line
                     } else {
@@ -224,7 +225,8 @@ impl Docs {
                 }
                 Item::Stmt(Stmt::Fn(f)) => {
                     let Some(name) = f.name.map(|n| n.name().to_string()).filter(|n| !n.starts_with('_')) else { continue };
-                    let code: Vec<String> = f.clauses.iter().map(|c| one_line(&text(c.span))).collect();
+                    let mut code: Vec<String> = f.clauses.iter().map(|c| one_line(&text(c.span))).collect();
+                    code.extend(f.promised().iter().map(|p| format!("  {p}")));
                     doc.functions.push(Entry { name, code: code.join("\n"), doc: f.doc.as_deref().map(str::to_string) });
                 }
                 Item::Stmt(Stmt::Let(p, e)) => {

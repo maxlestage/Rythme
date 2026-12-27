@@ -42,6 +42,8 @@ pub struct Def {
     pub full: Span,
     /// `fib(n)` for functions (local ones too) and constructors.
     pub sig: Option<String>,
+    /// What it promises: `requires n > 0`, `where value >= 0`.
+    pub promised: Vec<String>,
     /// The parameters of a function, as `sig` shows them: `n = 2`.
     pub params: Vec<String>,
     pub doc: Option<Rc<str>>,
@@ -145,6 +147,8 @@ pub fn build(items: &[Item], file: u32, text: &str, deps: &HashMap<Sym, DefId>, 
         text,
         out: Index { file, ..Index::default() },
         scopes: Vec::new(),
+        result_from: None,
+        skipped: Vec::new(),
         own: HashMap::new(),
         own_types: HashMap::new(),
         deps,
@@ -164,6 +168,10 @@ struct Indexer<'a> {
     text: &'a str,
     out: Index,
     scopes: Vec<Vec<(Sym, u32)>>,
+    /// In the condition of an `ensures`: how many scopes are around it.
+    result_from: Option<usize>,
+    /// In the condition of a type: its fields.
+    skipped: Vec<Sym>,
     own: HashMap<Sym, u32>,
     /// The types defined in this file.
     own_types: HashMap<Sym, u32>,
@@ -194,6 +202,7 @@ impl Indexer<'_> {
             span,
             full,
             sig: None,
+            promised: Vec::new(),
             params: Vec::new(),
             doc: None,
             heads: Vec::new(),
@@ -241,6 +250,7 @@ impl Indexer<'_> {
                     let name = t.name.name();
                     let span = name_at_end(self.text, t.span, &name);
                     let full = t.variants.last().map_or(t.span, |v| t.span.to(v.span));
+                    let full = t.rule.as_ref().map_or(full, |r| full.to(r.span));
                     let mut d = Self::new_def(name.clone(), DefKind::Type, span, full, true);
                     d.doc = t.doc.clone();
                     // `Tree(a)`: with its parameters.
@@ -254,6 +264,7 @@ impl Indexer<'_> {
                         let vspan = name_at_start(self.text, v.span, &vname);
                         let mut d = Self::new_def(vname.clone(), DefKind::Ctor, vspan, v.span, true);
                         d.sig = Some(v.signature());
+                        d.promised = t.where_text().into_iter().collect();
                         d.owner = Some(name.clone());
                         d.doc = t.doc.clone();
                         let idx = self.add(d);
@@ -278,6 +289,7 @@ impl Indexer<'_> {
         let last = def.clauses.last().map_or(def.span, |c| c.body.span);
         let mut d = Self::new_def(name.clone(), DefKind::Function, def.span, def.span.to(first).to(last), top);
         d.sig = Some(def.signature());
+        d.promised = def.promised();
         d.params = def.shown_params();
         d.doc = def.doc.clone();
         d.heads = def.clauses.iter().map(|c| c.span).collect();
@@ -371,6 +383,17 @@ impl Indexer<'_> {
         }
     }
 
+    /// `result`, in the condition of an `ensures`: what the function gives.
+    fn is_result(&self, s: Sym) -> bool {
+        let own = |n: usize| self.scopes[n..].iter().flatten().any(|(x, _)| *x == s);
+        &*s.name() == "result" && self.result_from.is_some_and(|n| !own(n))
+    }
+
+    /// A field, in the condition of its type, and not a name written there.
+    fn is_field(&self, s: Sym) -> bool {
+        self.skipped.contains(&s) && !self.scopes.iter().flatten().any(|(x, _)| *x == s)
+    }
+
     fn resolve(&self, s: Sym) -> Target {
         for scope in self.scopes.iter().rev() {
             if let Some((_, idx)) = scope.iter().rev().find(|(n, _)| *n == s) {
@@ -422,6 +445,9 @@ impl Indexer<'_> {
                     for ty in t.variants.iter().flat_map(|v| v.types.iter().flatten()) {
                         self.type_refs(ty);
                     }
+                    if let Some(rule) = &t.rule {
+                        self.rule(t, rule);
+                    }
                 }
                 Item::Test(_, body, _) => {
                     self.scopes.push(Vec::new());
@@ -434,6 +460,16 @@ impl Indexer<'_> {
                 Item::Use(..) => {}
             }
         }
+    }
+
+    /// `where value >= 0`, in a type: its names are the fields.
+    fn rule(&mut self, t: &TypeDef, rule: &FnDef) {
+        let fields = &t.variants[0].fields;
+        self.scopes.push(Vec::new());
+        self.skipped = fields.clone();
+        self.expr(&rule.clauses[0].body);
+        self.skipped.clear();
+        self.scopes.pop();
     }
 
     fn func(&mut self, def: &FnDef) {
@@ -545,6 +581,14 @@ impl Indexer<'_> {
                     }
                 }
             }
+            ExprKind::Promise(p) => {
+                // `result`, in `ensures`, has no other place in the code.
+                let around = self.result_from.take();
+                self.result_from = (p.kind == PromiseKind::Ensures).then_some(self.scopes.len());
+                self.expr(p.written());
+                self.result_from = around;
+            }
+            ExprKind::Var(s) if self.is_result(*s) || self.is_field(*s) => {}
             ExprKind::Var(s) => {
                 // (In `total += x`, `total` was noted where it gets its value.)
                 let noted = self.changed.contains(&e.span) && self.out.occs.iter().any(|o| o.span == e.span);

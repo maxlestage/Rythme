@@ -209,6 +209,7 @@ impl<'a> Loader<'a> {
                 all.extend(inner.iter().map(|d| d.items.as_slice()));
                 know.add_module(*n, Rc::from(short_name(&m.uri)), &inside, &all);
             }
+            modules::name_promises(&mut items, &names, |s| know.globals.contains_key(&s));
             modules::name_jumps(&mut items, |s| know.globals.contains_key(&s));
             know.last_is_lost = true;
             if let Some(analysis) = guard(|| check::analyze_all(&items, &know, false, true, true)) {

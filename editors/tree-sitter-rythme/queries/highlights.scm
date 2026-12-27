@@ -32,6 +32,7 @@
   "end"
   "return"
   "test"
+  "where"
 ] @keyword
 
 "type" @keyword.type
@@ -52,6 +53,9 @@
   "or"
   "not"
 ] @keyword.operator
+
+; `requires`, `ensures`, `invariant`
+(promise_keyword) @keyword
 
 ; Definitions and calls
 

@@ -97,10 +97,12 @@ fn cli(mut args: Vec<String>) -> i32 {
     }
     // `--format json`, anywhere after these commands.
     let format = match cmd.as_str() {
-        "check" | "verifier" | "vérifier" | "explain" | "expliquer" | "test" | "tester" => match machine::take_format(&mut rest) {
-            Ok(f) => f,
-            Err(code) => return code,
-        },
+        "check" | "verifier" | "vérifier" | "verify" | "prouver" | "explain" | "expliquer" | "test" | "tester" => {
+            match machine::take_format(&mut rest) {
+                Ok(f) => f,
+                Err(code) => return code,
+            }
+        }
         _ => Format::Text,
     };
     match cmd.as_str() {
@@ -243,6 +245,12 @@ fn cli(mut args: Vec<String>) -> i32 {
                 usage_error(t!("which file? Example: rythme check hello.ry", "quel fichier ? Exemple : rythme check bonjour.ry"))
             }),
         },
+        "verify" | "prouver" => match rest.first() {
+            Some(_) => rythme::verify::command(&rythme::cli::expand_folders(&rest), format),
+            None => in_project(Cmd::Check, |files| rythme::verify::command(files, format)).unwrap_or_else(|| {
+                usage_error(t!("which file? Example: rythme verify hello.ry", "quel fichier ? Exemple : rythme prouver bonjour.ry"))
+            }),
+        },
         "fmt" | "format" | "formater" if !has_target(&rest, &[]) => {
             in_project(Cmd::Fmt, |files| rythme::fmt::command(&[rest.clone(), files.to_vec()].concat()))
                 .unwrap_or_else(|| rythme::fmt::command(&rest))
@@ -287,6 +295,7 @@ fn cli(mut args: Vec<String>) -> i32 {
             let commands = [
                 "run",
                 "check",
+                "verify",
                 "test",
                 "fmt",
                 "doc",

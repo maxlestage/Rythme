@@ -151,6 +151,8 @@ fn check_samples(path: &str, lang: &str, at_least: usize) {
             Some("doc")
         } else if shown.before.contains("rythme steps") || shown.before.contains("rythme etapes") {
             Some("steps")
+        } else if shown.before.contains("rythme verify") {
+            Some("verify")
         } else {
             None
         };

@@ -125,6 +125,8 @@ enum K {
     Jump(&'static str),
     /// `[y][x] += 1`, after the name that changes.
     Change(Vec<Hop>, Option<BinOp>, Box<Term>),
+    /// `requires`, `ensures`, `invariant`, and the condition.
+    Promise(&'static str, Box<Term>),
     /// The body of a called function: where a `?` returns to, and the
     /// function named in the call trace of an error. Not shown.
     Frame(Box<Term>, Option<(Rc<FnDef>, Span)>),
@@ -324,6 +326,15 @@ fn convert(e: &Expr, sub: &mut Sub) -> Term {
         ExprKind::Range(a, b) => K::Range(bx(a, sub), bx(b, sub)),
         ExprKind::While(c, body) => K::While(bx(c, sub), bx(body, sub)),
         ExprKind::Return(x) => K::Return(bx(x, sub)),
+        ExprKind::Promise(p) => {
+            let mark = sub.len();
+            if p.kind == PromiseKind::Ensures {
+                sub.push((Sym::new("result"), None));
+            }
+            let cond = bx(p.written(), sub);
+            sub.truncate(mark);
+            K::Promise(p.kind.word(), cond)
+        }
         ExprKind::Break => K::Jump("break"),
         ExprKind::Continue => K::Jump("continue"),
         ExprKind::Change(c) => {
@@ -410,6 +421,11 @@ fn subst(t: &mut Term, b: &[(Sym, Value)]) {
                 }
             }
             subst(x, b);
+        }
+        K::Promise(word, x) => {
+            // `result` only has a value at the end of the function.
+            let own: Vec<(Sym, Value)> = b.iter().filter(|(s, _)| *word != "ensures" || &*s.name() != "result").cloned().collect();
+            subst(x, &own);
         }
         K::Local(s) => {
             if let Some((_, val)) = b.iter().rev().find(|(n, _)| n == s) {
@@ -577,7 +593,9 @@ enum Way {
 
 fn way(def: &FnDef) -> Way {
     let acts = |e: &Expr, c: &Clause| acts(e, &mut c.params.iter().flat_map(bound_names).collect(), &|_| false);
-    if def.clauses.iter().any(|c| c.defaults.iter().chain(&c.guard).any(|g| acts(g, c))) {
+    // (The result of a function with an `ensures` is checked by the machine.)
+    let checked = |c: &Clause| crate::ast::promises(&c.body).any(|p| p.kind == PromiseKind::Ensures);
+    if def.clauses.iter().any(|c| checked(c) || c.defaults.iter().chain(&c.guard).any(|g| acts(g, c))) {
         Way::Whole
     } else if def.clauses.iter().any(|c| acts(&c.body, c)) {
         Way::Lines
@@ -593,7 +611,7 @@ fn acts(e: &Expr, names: &mut Vec<Sym>, value: &dyn Fn(Sym) -> bool) -> bool {
     let mark = names.len();
     let found = match &e.kind {
         ExprKind::For(..) | ExprKind::While(..) | ExprKind::Return(_) => true,
-        ExprKind::Break | ExprKind::Continue | ExprKind::Change(_) => true,
+        ExprKind::Break | ExprKind::Continue | ExprKind::Change(_) | ExprKind::Promise(_) => true,
         ExprKind::Lambda(_) => false,
         ExprKind::Block(stmts) => stmts.iter().any(|s| match s {
             Stmt::Let(p, x) => {
@@ -644,6 +662,8 @@ struct Scope {
     kept: usize,
     /// The code of a function or of a test, not of the top level.
     function: bool,
+    /// The function, and where it was called.
+    call: Option<(Rc<FnDef>, Span)>,
 }
 
 impl Scope {
@@ -1037,7 +1057,7 @@ impl<'a> Stepper<'a> {
                 S::Did
             }
             // Never reached: the code they are in is followed line by line.
-            K::For(..) | K::While(..) | K::Return(_) | K::Jump(_) | K::Change(..) => S::Err(not_stepped(span)),
+            K::For(..) | K::While(..) | K::Return(_) | K::Jump(_) | K::Change(..) | K::Promise(..) => S::Err(not_stepped(span)),
             K::Try(x) => {
                 sub!(self, x, d);
                 let val = v(x).clone();
@@ -1144,11 +1164,14 @@ impl<'a> Stepper<'a> {
             }
             if way == Way::Lines {
                 let names = sub.into_iter().filter_map(|(s, v)| Some((s, v?))).collect();
-                let mut sc = Scope { names, kept: env.len(), function: true };
+                let mut sc = Scope { names, kept: env.len(), function: true, call: Some((def.clone(), span)) };
                 let args = args.iter().map(|a| Term::val(a.clone(), span)).collect();
                 let call = Term::new(K::Call(Box::new(Term::val(f.clone(), span)), args, look), span);
                 let result = self.follow_call(&call, &clause.body, &mut sc, depth + 8).map_err(|mut e| {
-                    interp::add_frame(&mut e, &def, span);
+                    // (A broken `requires` is about the call: the body did not start.)
+                    if e.code != "E029" || e.span != Some(span) {
+                        interp::add_frame(&mut e, &def, span);
+                    }
                     e
                 })?;
                 return Ok(Term::val(result, span));
@@ -1257,7 +1280,7 @@ impl<'a> Stepper<'a> {
                     }
                     // Only a value of a type is made without a call.
                     match f.value() {
-                        Some(Value::Ctor(c)) if all && c.fields.len() == args.len() => {
+                        Some(Value::Ctor(c)) if all && c.quick == args.len() => {
                             let fields = args.iter().map(|a| v(a).clone()).collect();
                             K::Val(Value::Variant(Rc::new(Variant { ctor: c.clone(), fields })))
                         }
@@ -1434,7 +1457,7 @@ impl<'a> Stepper<'a> {
                         },
                     }
                 }
-                K::For(..) | K::While(..) | K::Return(_) | K::Jump(_) | K::Change(..) => return false,
+                K::For(..) | K::While(..) | K::Return(_) | K::Jump(_) | K::Change(..) | K::Promise(..) => return false,
                 K::Try(x) => {
                     if !self.pure(x, d) {
                         return false;
@@ -1478,7 +1501,7 @@ impl<'a> Stepper<'a> {
             let St::Let(_, term) = first else { unreachable!() };
             t = term;
         }
-        let mut sc = Scope { names: Vec::new(), kept: 0, function: in_function };
+        let mut sc = Scope { names: Vec::new(), kept: 0, function: in_function, call: None };
         let acts = self.acts(e, &sc);
         let flow = if acts { self.follow(e, &mut sc, Say::Nothing, 0) } else { self.reduce(&mut t, "", true, 0) };
         if self.hid && !self.told {
@@ -1566,6 +1589,10 @@ impl<'a> Stepper<'a> {
             ExprKind::For(list, body) => self.for_loop(list, loop_def(body), sc, depth),
             ExprKind::While(c, body) => self.while_loop(c, body, sc, depth),
             ExprKind::Return(x) => Ok(Flow::Ret(val!(self.follow(x, sc, Say::Value("return "), depth)))),
+            ExprKind::Promise(p) => {
+                self.promise(p, sc)?;
+                Ok(Flow::Val(Value::Unit))
+            }
             ExprKind::Break => {
                 self.say("break");
                 Ok(Flow::Break)
@@ -1637,6 +1664,36 @@ impl<'a> Stepper<'a> {
             i += 1;
         }
         Ok(Flow::Val(value))
+    }
+
+    /// `requires n > 0`: the condition, with the values of the moment.
+    fn promise(&mut self, p: &Promise, sc: &mut Scope) -> Fallible<()> {
+        let cond = p.written();
+        let written = if self.opts.show && !self.hid { self.with_values(cond, sc) } else { String::new() };
+        let kept = match self.unseen(cond, sc)? {
+            Flow::Val(v) => interp::truth(&v, cond.span)?,
+            _ => unreachable!("a condition only gives a value"),
+        };
+        if self.room() && self.opts.show {
+            self.write("", "", &[format!("{} {written} → {kept}", p.kind.word())]);
+        }
+        if kept {
+            return Ok(());
+        }
+        let mut names = Vec::new();
+        compile::used_names(cond, &mut names);
+        let value = |s: Sym| {
+            let own = sc.names.iter().rev().find(|(n, _)| *n == s).map(|(_, v)| v);
+            let v = own.or_else(|| self.it.globals.get(&self.it.stored(s)))?;
+            (!matches!(v, Value::Func(_) | Value::Builtin(_))).then(|| (s, v.repr()))
+        };
+        let (def, call) = sc.call.as_ref().map_or((None, p.at), |(d, at)| (Some(&**d), *at));
+        Err(interp::broken_promise(p.kind, p.at, def, names.into_iter().filter_map(value).collect(), call))
+    }
+
+    /// The `invariant`s of a loop that ended by itself.
+    fn invariants(&mut self, body: &Expr, sc: &mut Scope) -> Fallible<()> {
+        crate::ast::promises(body).filter(|p| p.kind == PromiseKind::Invariant).try_for_each(|p| self.promise(p, sc))
     }
 
     /// Shows a line that is a word.
@@ -1729,7 +1786,10 @@ impl<'a> Stepper<'a> {
             sc.names.truncate(mark);
             match flow? {
                 Flow::Val(_) | Flow::Continue => {}
-                Flow::Break => break,
+                Flow::Break => {
+                    self.end_loop(&turns);
+                    return Ok(Flow::Val(Value::Unit));
+                }
                 ret @ Flow::Ret(_) => {
                     self.end_loop(&turns);
                     return Ok(ret);
@@ -1737,6 +1797,7 @@ impl<'a> Stepper<'a> {
             }
         }
         self.end_loop(&turns);
+        self.invariants(&clause.body, sc)?;
         Ok(Flow::Val(Value::Unit))
     }
 
@@ -1753,7 +1814,9 @@ impl<'a> Stepper<'a> {
             let goes = interp::truth(&value, test.span)?;
             self.turn(|_| if written == goes.to_string() { written } else { format!("{written} → {goes}") });
             if !goes {
-                break Flow::Val(Value::Unit);
+                self.end_loop(&turns);
+                self.invariants(body, sc)?;
+                return Ok(Flow::Val(Value::Unit));
             }
             match self.turn_body(body, &mut turns, sc, depth)? {
                 Flow::Val(_) | Flow::Continue => {}
@@ -2116,6 +2179,7 @@ fn clone_term(t: &Term) -> Term {
         K::While(x, y) => K::While(b(x), b(y)),
         K::Return(x) => K::Return(b(x)),
         K::Jump(word) => K::Jump(word),
+        K::Promise(word, x) => K::Promise(word, b(x)),
         K::Change(hops, op, x) => {
             let hops = hops.iter().map(|h| match h {
                 Hop::Field(k) => Hop::Field(k.clone()),
@@ -2500,6 +2564,11 @@ impl Printer<'_> {
                 }
             }
             K::Jump(word) => self.push(word),
+            K::Promise(word, x) => {
+                self.push(word);
+                self.push(" ");
+                self.term(x, LOW);
+            }
             K::Change(hops, op, x) => {
                 for h in hops {
                     match h {

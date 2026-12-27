@@ -1,0 +1,22 @@
+# Words that mean something in the promises of 5.0, and that were names.
+requires = 1
+ensures = 2
+invariant = 3
+where = 4
+result = 5
+print(requires + ensures + invariant + where + result)
+r = {requires: 1 ensures: 2 invariant: 3 where: 4 result: 5}
+print(r.requires r.ensures r.invariant r.where r.result)
+fn f(requires ensures)
+  invariant = requires
+  invariant += ensures
+  result = invariant * 2
+  result
+end
+print(f(1 2))
+requires -= 1
+print(requires -requires)
+fn g(where)
+  where > 0
+end
+print(g(1))

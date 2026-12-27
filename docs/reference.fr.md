@@ -220,7 +220,9 @@ n'a de sens qu'entre les noms d'un `for` et ce qu'il parcourt
 `break` et `continue` n'en sont pas non plus : écrits seuls, ils agissent sur
 la boucle qui les entoure
 ([3.20](#320-quitter-une-boucle--break-et-continue)), et un programme peut
-toujours s'en servir comme noms.
+toujours s'en servir comme noms. `requires`,
+`ensures`, `invariant` et `where` non plus : ils n'ont de sens que là où s'écrit
+une promesse ([4.12](#412-promesses--requires-ensures-invariant-where)).
 
 Les mots suivants, venus d'autres langages, sont **réservés** : en utiliser
 un comme nom est une erreur (E001) dont le message explique comment faire la
@@ -3413,6 +3415,124 @@ print(await fib_lent(10) + 1)
 - `async fn` n'est permise qu'au premier niveau d'un fichier (E001) : une
   tâche tourne à part des valeurs qui l'entourent.
 
+### 4.12 Promesses : `requires`, `ensures`, `invariant`, `where`
+
+Ce qu'il faut à une fonction, et ce qu'elle donne, peut s'écrire dans le code.
+Le programme vérifie ces promesses pendant qu'il tourne, et s'arrête à la
+première qui est fausse (E029). Rien n'est obligatoire : un programme sans
+promesse marche pareil, et ne coûte rien de plus.
+
+```rythme
+fn moitie(n: Int) -> Int
+  requires n % 2 == 0         # ce que l'appel doit donner
+  ensures result * 2 == n     # ce que donne la fonction
+  n // 2
+end
+print(moitie(4))
+print(moitie(3))
+```
+
+```text
+2
+erreur[E029]: `moitie` demande `n % 2 == 0`
+ --> moitie.ry:7:7
+  |
+7 | print(moitie(3))
+  |       ^^^^^^^^^ appelée ici, avec n = 3
+  |
+2 |   requires n % 2 == 0         # ce que l'appel doit donner
+  |            ---------- cette promesse n'est pas tenue
+  |
+  = aide: changez ce que donne cet appel, ou la promesse
+  = en savoir plus : `rythme explain E029`
+```
+
+- `requires` et `ensures` s'écrivent en haut du corps d'une fonction, avant ses
+  autres lignes, une promesse par ligne, autant qu'il en faut. Une fonction
+  écrite avec `=` n'en a pas : elle prend la forme avec `end`.
+- `requires` parle des paramètres. S'il est faux, le message montre
+  **l'appel** : c'est là qu'est l'erreur.
+- `ensures` parle de `result`, ce que donne la fonction, et des paramètres,
+  tels que l'appel les a donnés, même si la fonction a donné d'autres valeurs à
+  leurs noms. S'il est faux, l'erreur est dans la fonction.
+- Une fonction à plusieurs définitions et une `async fn` n'ont pas de promesse
+  (E001).
+
+**Dans une boucle**, `invariant` dit ce qui reste vrai. Il s'écrit en haut d'un
+`for` ou d'un `while` sur plusieurs lignes, et il est vérifié au début de
+chaque tour, et quand la boucle finit d'elle-même (pas après un `break` ou un
+`return`). Il ne peut pas parler des noms du `for`, qui n'ont pas de valeur à la
+fin.
+
+```rythme
+fn somme_des_carres(xs)
+  somme = 0
+  for x in xs do
+    invariant somme >= 0
+    somme += x * x
+  end
+  somme
+end
+print(somme_des_carres([3 -4]))
+```
+
+```text
+25
+```
+
+**Sur un type** qui n'a qu'un constructeur, `where` dit ce qui est vrai de
+toutes ses valeurs. Il parle des champs, et il est vérifié chaque fois qu'une
+valeur est créée ; il reste donc vrai : une valeur ne change jamais.
+
+```rythme
+type Age = Age(valeur: Int) where valeur >= 0
+ada = Age(36)
+print(ada.valeur)
+print(Age(-1))
+```
+
+```text
+36
+erreur[E029]: `Age` demande `valeur >= 0`
+ --> age.ry:4:7
+  |
+4 | print(Age(-1))
+  |       ^^^^^^^ créée ici, avec valeur = -1
+  |
+1 | type Age = Age(valeur: Int) where valeur >= 0
+  |                                   ----------- la condition du type
+  |
+  = aide: vérifiez la valeur avant de la créer : `if valeur >= 0 then Age(...) else ...`
+  = en savoir plus : `rythme explain E029`
+```
+
+Quand la valeur vient d'une personne ou d'un fichier, regardez-la avant, et
+répondez par `Ok` ou `Err` ([5.1](#51-les-erreurs-sont-des-valeurs)) : un âge
+faux n'est pas une erreur du programme.
+
+**La condition** donne `true` ou `false`, et ne fait que calculer : elle ne peut
+ni afficher, ni lire un fichier, ni donner une valeur à un nom. Elle appelle
+les fonctions du langage qui ne font que calculer (`len`, `all`,
+`contains`...), pas celles du programme. Quand la condition elle-même s'arrête
+sur une erreur (`requires 10 // n > 1` avec `n == 0`), le programme s'arrête sur
+cette erreur.
+
+**Ce que cela coûte.** Les promesses sont vérifiées à chaque fois, et ne se
+coupent jamais. Une fonction avec `ensures` a encore quelque chose à faire après
+son dernier appel, qui n'est donc plus un appel terminal
+([4.6](#46-récursion-et-appels-terminaux)) : une récursion de millions d'appels
+demande alors une boucle.
+
+**Les mots** `requires`, `ensures`, `invariant`, `where` et `result` ne sont pas
+des mots-clés : un programme qui a ces noms marche comme avant. Une ligne est
+une promesse seulement à l'un des endroits ci-dessus, et quand le fichier ne
+donne pas un autre sens au mot : avec `fn requires(x) = x` dans le fichier,
+`requires (n > 0)` est un appel.
+
+`help(moitie)`, `rythme doc` et les éditeurs montrent les promesses avec la
+fonction. `rythme verify` dit lesquelles sont vraies à chaque fois
+([7.13](#713-ce-qui-est-prouvé--rythme-verify)).
+
 ---
 
 ## 5. Erreurs
@@ -3819,6 +3939,7 @@ minuscules.
 | E026 | Regex invalide | une regex qui ne respecte pas une règle (une `(` jamais fermée, `*` sans rien à répéter, un `\q` inconnu...), ou un remplacement de `replace_all` avec un groupe qui n'existe pas |
 | E027 | Un type écrit ne correspond pas | une valeur qui a sûrement un autre type que celui écrit pour elle (`total: Float = 0`, un argument, un résultat), ou un type écrit qui n'existe pas ([4.10](#410-types-écrits)) |
 | E028 | Une façon d'écrire retirée dans Rythme 3.0 | une seconde façon d'écrire la même chose, venue de Ruby : `"#{x}"`, `unless`, un appel sans parenthèses (`print "salut"`), un bloc (`xs.map do \|x\| ... end`, `{ \|x\| ... }`) ; `rythme fix` les réécrit en `"{x}"`, `if not`, `print("salut")` et `fn(x) = ...` ([3.14](#314-fonctions-données-aux-appels)) |
+| E029 | Une promesse non tenue | un `requires`, un `ensures`, un `invariant` ou le `where` d'un type est faux pendant l'exécution ([4.12](#412-promesses--requires-ensures-invariant-where)) |
 | W001 | Nom inutilisé | un nom local est défini mais jamais utilisé, sa nouvelle valeur est perdue à la fin de la fonction, ou un fichier ne fait que définir des fonctions et n'appelle jamais son `main` |
 | W002 | Cas oublié | un `match` ou une fonction à un paramètre ne traite pas toutes les valeurs possibles |
 | W003 | Fonction intégrée masquée | une définition du premier niveau prend le nom d'une fonction intégrée |
@@ -5096,6 +5217,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | *(aucune)* | `repl` | le mode interactif (voir [7.2](#72-le-mode-interactif-repl)) |
 | `FICHIER [ARGS...]` | `run [--seed N] [--watch] FICHIER [ARGS...]`, `lancer` | vérifie puis exécute le programme ; `ARGS` est donné à `args()` ; avec `--seed N` (un nombre entier, avant le fichier), `random` et `shuffle` tirent les mêmes valeurs à chaque lancement, comme après `random_seed(N)` ; avec `--watch`, il est relancé à chaque changement (voir plus bas). Sans fichier, dans un projet : son programme (voir [7.7](#77-projets-et-paquets)), et de même pour `test`, `check`, `fmt` et `doc` |
 | `check FICHIER...` | `verifier`, `vérifier` | vérifie chaque programme sans l'exécuter (voir [5.5](#55-la-vérification-avant-lexécution)) |
+| `verify [--format json] FICHIER...` | `prouver` | dit quelles promesses sont prouvées (voir [7.13](#713-ce-qui-est-prouvé--rythme-verify)) |
 | `test CHEMIN... [--filter TEXTE] [--seed N] [--watch] [-- ARGS...]` | `tester` | lance les tests de fichiers et de dossiers (voir [4.8](#48-tests)) |
 | `fmt [--check] FICHIER...` | `format`, `formater` | donne au code sa mise en forme officielle ; aussi un dossier, ou `-` pour l'entrée standard (voir [7.4](#74-la-mise-en-forme--rythme-fmt)) |
 | `doc [--html] [--out FICHIER] FICHIER...` | `documenter` | écrit la documentation de fichiers ou de dossiers, en Markdown ou sous forme de page web (voir [7.6](#76-la-documentation--rythme-doc)) |
@@ -6151,9 +6273,8 @@ toujours en anglais. Donnez le premier à un assistant avant de lui demander
 d'écrire du Rythme.
 
 **Une sortie pour les programmes : `--format json`.** `rythme check`, `run`,
-`test`, `fix`, `explain` et `help` acceptent `--format json` (n'importe où
-après la commande pour `check`, `test`, `explain`, `help` et `fix`, avant le
-fichier pour `run`). Ils affichent alors un seul document JSON sur la sortie
+`test`, `fix`, `verify`, `explain` et `help` acceptent `--format json`
+(n'importe où après la commande, avant le fichier pour `run`). Ils affichent alors un seul document JSON sur la sortie
 standard, au lieu des messages pour les personnes, qui restent le défaut :
 
 ```sh
@@ -6661,6 +6782,80 @@ Bonjour, Ada !
 
 ---
 
+### 7.13 Ce qui est prouvé : `rythme verify`
+
+`rythme verify fichier.ry` regarde les promesses d'un programme
+([4.12](#412-promesses--requires-ensures-invariant-where)) sans le lancer, et
+dit ce que l'on sait de chacune, pour **toutes** les valeurs, pas seulement pour
+celles d'un test. Pour ce fichier, `moitie.ry` :
+
+```rythme
+fn moitie(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+x = int(input())
+print(moitie(4))
+print(moitie(x))
+```
+
+`rythme verify moitie.ry` :
+
+```text
+rythme verify moitie.ry        rythme 4.1.0 · sha256:b78a32058903
+
+Contracts           PARTIAL      2 PROVED, 1 CHECKED
+Division by zero    PROVED       2 PROVED
+Index in range      NONE
+Termination         NOT PROVED   ce que fait `input` n'est pas connu ici
+
+moitie.ry:3  ensures result * 2 == n  PROVED   par les règles des entiers
+    en s'appuyant sur : n: Int; requires n % 2 == 0
+moitie.ry:7  requires n % 2 == 0      PROVED   par les règles des entiers
+moitie.ry:8  requires n % 2 == 0      CHECKED  cela dépend d'une valeur inconnue ici
+
+S'appuie sur ceci, sans l'avoir prouvé : les règles des entiers, le compilateur, la machine virtuelle (TESTED) ; les types écrits dans le code
+Laisse de côté : les autres erreurs qui arrêtent un programme, son temps et sa mémoire
+
+Overall: NOT FULLY VERIFIED
+```
+
+| Mot | Ce qu'il veut dire |
+|-----|--------------------|
+| `PROVED` | vraie chaque fois que le programme passe là, pour toutes les valeurs, si ce sur quoi elle s'appuie est vrai |
+| `CHECKED` | on ne sait pas : regardée pendant l'exécution, qui s'arrête si elle est fausse |
+| `BROKEN` | un cas où elle est fausse a été trouvé ; il est montré |
+| `NOT PROVED` | on ne sait pas, et rien ne la regarde : seulement pour `Termination`, le programme finit-il toujours ? |
+
+Elle regarde aussi les divisions (le diviseur n'est-il jamais 0 ?) et les indices
+(`xs[i]` : `i` est-il toujours dans la liste ?). Ceux qui ne sont pas prouvés sont
+montrés.
+
+- Ce qu'elle comprend : les entiers, `+`, `-`, `*`, `//`, `%`, les comparaisons,
+  `and`, `or`, `not`, `if`, `match`, les boucles, les appels, les longueurs des
+  listes et des textes, `abs`, `min`, `max`. Le reste n'est pas faux : il est
+  `CHECKED`.
+- Écrivez les types des paramètres : `n: Int`. Sans eux, `n` peut être n'importe
+  quoi, et presque rien ne se prouve.
+- `requires` est jugé à chaque appel, `ensures` une fois dans la fonction, à partir
+  de ses seuls `requires`. Dans une boucle, on ne sait des noms qui changent que
+  ce que dit un `invariant`.
+- Une preuve peut s'appuyer sur quelque chose : un type écrit, ou une promesse que
+  le programme vérifie avant d'arriver là. Le rapport nomme chacune.
+- Rien du programme n'est lancé, sauf ses fonctions qui ne font que calculer, sur
+  quelques centaines de petites valeurs, pour chercher une promesse `BROKEN`.
+
+La dernière ligne est `FULLY VERIFIED` quand tout est `PROVED`, `BROKEN` quand une
+promesse est fausse, et `NOT FULLY VERIFIED` sinon, ce qui n'est pas une faute : le
+code de sortie est 1 seulement pour `BROKEN`, ou quand le fichier a des erreurs. Le
+rapport ne parle ni des autres erreurs qui peuvent arrêter un programme, ni de
+son temps, ni de sa mémoire. Il croit le compilateur, la machine virtuelle et ses
+propres règles, qui sont testés, pas prouvés.
+
+`--format json` donne le même rapport à un programme. Le nom français de la
+commande est `rythme prouver`.
+
 ## Annexe A. Grammaire
 
 Cette grammaire, en EBNF, décrit la syntaxe acceptée par l'interpréteur.
@@ -6687,9 +6882,11 @@ parameters   = parameter { "," parameter } ;
 parameter    = pattern [ ":" type ]
              | NAME [ ":" type ] "=" expression ;      (* les derniers, 4.5 *)
 body         = "=" expression
-             | NL block_end ;
+             | NL { promise NL } block_end ;
+promise      = ( "requires" | "ensures" | "invariant" ) expression ;   (* 4.12 *)
 block_end    = { statement NL } [ statement ] "end" ;
-type_def     = "type" CTOR [ "(" NAME { "," NAME } ")" ] "=" [ "|" ] variant { "|" variant } ;
+type_def     = "type" CTOR [ "(" NAME { "," NAME } ")" ] "=" [ "|" ] variant { "|" variant }
+               [ "where" expression ] ;                 (* après le seul variant, 4.12 *)
 variant      = CTOR [ "(" [ field { "," field } ] ")" ] ;
 field        = NAME [ ":" type ] ;
 test_def     = "test" PLAIN_TEXT body ;
@@ -6768,6 +6965,9 @@ Remarques :
   `change` (`xs[0] = ...`, `e.x = ...`).
 - `jump` : rien ne peut suivre `break` ou `continue` sur la même ligne. Dans
   un fichier qui se sert du mot comme nom, c'est ce nom.
+- `promise` : seulement en haut du corps d'une `fn` (`requires`, `ensures`) ou d'un
+  `for` ou d'un `while` sur plusieurs lignes (`invariant`), et quand le fichier
+  n'a pas de nom qui donne un autre sens à la ligne.
 - `field_pattern` : `..` suivi d'un nom (`{nom, ..autres}`) est E001.
 - `NAME [ "?" ]` : un seul nom seulement quand le `?` touche le nom et que
   les règles de [1.4](#14-noms) le disent ; sinon le `?` est l'opérateur

@@ -217,6 +217,7 @@ cargo install --path .       # or install it in your PATH
 | `rythme hello.ry`           | run a program (`rythme run hello.ry` also works; `rythme run --seed 42 hello.ry`: the same draws of `random` every time) |
 | `rythme run --watch hello.ry` | run it again each time you save one of its files |
 | `rythme check hello.ry`     | find problems without running the program      |
+| `rythme verify hello.ry`    | say which promises (`requires`, `ensures`...) are proved, without running the program |
 | `rythme fix hello.ry`       | apply the safe fixes of those problems (`--dry-run`: only show the diff) |
 | `rythme test hello.ry`      | run the tests written in the file (also a folder: `rythme test .`, with `--filter NAME`, `--watch`) |
 | `rythme fmt hello.ry`       | give the code its official layout (also a folder: `rythme fmt .`) |
@@ -389,7 +390,7 @@ learn it fast and fix their own mistakes:
 
 - `rythme help llms` prints [the whole language in one text](docs/llms-full.txt)
   (also [`docs/llms.txt`](docs/llms.txt)): give it to the assistant first.
-- `rythme check --format json`, `run`, `test`, `explain` and `help` print
+- `rythme check --format json`, `verify`, `run`, `test`, `explain` and `help` print
   [versioned JSON](docs/rythme-output.schema.json): stable codes, exact
   places, help that names the fix, and fixes as text edits;
   `rythme fix` applies the safe ones.

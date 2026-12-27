@@ -1,0 +1,12 @@
+fn requires(x) = "requires {x}"
+fn ensures(x y) = x + y
+fn invariant(x) = x
+fn check(n)
+  print(requires (n > 0))
+  requires (n > 0)
+end
+print(check(3))
+for i in 1..2 do
+  print(invariant (i))
+end
+print(ensures(1 2) [1 2] |> map(requires))

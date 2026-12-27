@@ -67,6 +67,25 @@ pub fn name_jumps(items: &mut [Item], is_defined: impl Fn(Sym) -> bool) {
     }
 }
 
+/// `requires (a + b) > 0`, in a file that uses another one which defines
+/// `requires`: a call of this function, not a promise. The items read again
+/// from the file, when it may have one.
+pub fn name_promises(items: &mut Vec<Item>, modules: &HashSet<Sym>, is_defined: impl Fn(Sym) -> bool) {
+    let names: Vec<Sym> = crate::lexer::PROMISE_WORDS.iter().map(|w| Sym::new(w)).filter(|s| is_defined(*s)).collect();
+    let file = items.iter().find_map(|item| match item {
+        Item::Stmt(Stmt::Fn(def)) => Some(def.span.file),
+        Item::Stmt(Stmt::Let(_, e) | Stmt::Expr(e)) => Some(e.span.file),
+        Item::Test(_, body, _) => Some(body.span.file),
+        _ => None,
+    });
+    let Some(file) = file.filter(|_| !names.is_empty()) else { return };
+    let Some(text) = crate::source::get(file).map(|f| f.text.clone()) else { return };
+    if let Ok((new, _)) = crate::lexer::lex(&text, file).and_then(|l| crate::parser::parse_knowing(l, &names)) {
+        *items = new;
+        qualify(items, modules);
+    }
+}
+
 fn rewrite(items: &mut [Item], q: &Qualify) {
     for item in items {
         match item {
@@ -76,7 +95,8 @@ fn rewrite(items: &mut [Item], q: &Qualify) {
                     q.expr(body);
                 }
             }
-            Item::Type(_) | Item::Use(_) => {}
+            Item::Type(t) => t.rule.iter_mut().for_each(|r| q.func(r)),
+            Item::Use(_) => {}
         }
     }
 }
@@ -152,6 +172,7 @@ impl Qualify<'_> {
                     e.kind = ExprKind::Var(s);
                 }
             }
+            ExprKind::Promise(p) => self.expr(&mut p.cond),
             ExprKind::Change(c) => c.inner_mut().for_each(|x| self.expr(x)),
             ExprKind::Template(parts) => {
                 for p in parts {

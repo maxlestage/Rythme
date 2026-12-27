@@ -60,4 +60,5 @@ pub mod standalone;
 pub mod steps;
 pub mod testing;
 pub mod tools;
+pub mod verify;
 pub mod watch;

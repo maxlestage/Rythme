@@ -7,7 +7,9 @@
 
 use std::rc::Rc;
 
-use crate::ast::{self, BinOp, Expr, ExprKind, FnDef, ListItem, Num, PatKind, Pattern, RecordItem, Stmt as AstStmt, TemplatePart, UnOp};
+use crate::ast::{
+    self, BinOp, Expr, ExprKind, FnDef, ListItem, Num, PatKind, Pattern, PromiseKind, RecordItem, Stmt as AstStmt, TemplatePart, UnOp,
+};
 use crate::source::Span;
 use crate::symbol::{Sym, SymMap};
 use crate::value::{Shape, Value};
@@ -59,8 +61,9 @@ pub enum Kind {
     Try(Box<Node>),
     Range(Box<Node>, Box<Node>),
     For(Box<ForLoop>),
-    /// `while condition do ... end`: the condition, the body.
-    While(Box<Node>, Box<Node>),
+    /// `while condition do ... end`: the condition, the body, and its
+    /// `invariant`s, checked once more when it ends by itself.
+    While(Box<Node>, Box<Node>, Vec<Node>),
     /// `return value`: the running function gives the value now.
     Return(Box<Node>),
     /// `break`, `continue`: of the loop around it.
@@ -68,6 +71,40 @@ pub enum Kind {
     Continue,
     /// The value of a name with another one for one of its parts (`p.x = 3`).
     Change(Box<Change>),
+    /// `requires n > 0`: gives `()`, or stops the program (E029).
+    Promise(Rc<Promise>),
+    /// The body of a function with an `ensures`.
+    Ensured(Box<Ensured>),
+}
+
+/// See `ast::Promise`.
+pub struct Promise {
+    pub kind: PromiseKind,
+    /// The condition, with its place in the code.
+    pub cond: Node,
+    /// The names it uses, to show their values when it is false.
+    pub shown: Vec<(Sym, Shown)>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Shown {
+    Local(u32),
+    Captured(u32),
+    /// A name of the file, as the interpreter stores it.
+    Global(Sym),
+}
+
+/// A body whose result is checked before the function gives it. Nothing in it
+/// is a tail call.
+pub struct Ensured {
+    /// The parameters that a condition uses, as the call gave them: copied
+    /// from the second slot to the first one before the body runs.
+    pub kept: Vec<(u32, u32)>,
+    /// The slot of the result.
+    pub result: u32,
+    pub body: Node,
+    /// The promises, after a place where the debugger may pause.
+    pub checks: Vec<Stmt>,
 }
 
 /// See `ast::Change`.
@@ -95,6 +132,8 @@ pub struct ForLoop {
     /// The names of the loop: one for a list or a set, two for a dict.
     pub pats: Vec<Pat>,
     pub body: Node,
+    /// Its `invariant`s, checked once more when it ends by itself.
+    pub after: Vec<Node>,
     /// The place of `for` and its names, for errors.
     pub head: Span,
 }
@@ -276,6 +315,35 @@ impl Code {
         };
         Code { code: Rc::new(code), span: node.span }
     }
+}
+
+/// The `ensures` that this statement is.
+fn ensures(s: &AstStmt) -> Option<&ast::Promise> {
+    match s {
+        AstStmt::Expr(Expr { kind: ExprKind::Promise(p), .. }) if p.kind == PromiseKind::Ensures => Some(p),
+        _ => None,
+    }
+}
+
+/// The names around it that `e` reads, each one once, in the order of the code.
+pub fn used_names(e: &Expr, out: &mut Vec<Sym>) {
+    if let ExprKind::Lambda(def) = &e.kind {
+        let mut names = Vec::new();
+        for c in &def.clauses {
+            let mut own = Vec::new();
+            c.params.iter().for_each(|p| p.bindings(&mut own));
+            used_names(&c.body, &mut names);
+            names.retain(|s| !own.iter().any(|(o, _)| o == s));
+        }
+        names.retain(|s| !out.contains(s));
+        return out.extend(names);
+    }
+    if let ExprKind::Var(s) = &e.kind {
+        if !out.contains(s) {
+            out.push(*s);
+        }
+    }
+    crate::check::each_inner(e, &mut |x| used_names(x, out));
 }
 
 /// The local names visible at some point of the program, innermost first.
@@ -738,7 +806,62 @@ impl<'a> Compiler<'a> {
         self.loops -= 1;
         let body = self.stop(body, clause.body.span);
         self.restore(mark);
-        Kind::For(Box::new(ForLoop { items, list, index, pats, body, head: clause.span }))
+        let after = self.invariants(&clause.body);
+        Kind::For(Box::new(ForLoop { items, list, index, pats, body, after, head: clause.span }))
+    }
+
+    /// The `invariant`s of the body of a loop, prepared for its end.
+    fn invariants(&mut self, body: &Expr) -> Vec<Node> {
+        ast::promises(body).filter(|p| p.kind == PromiseKind::Invariant).map(|p| self.promise(p)).collect()
+    }
+
+    /// `requires n > 0`: the condition, and the names whose values are shown
+    /// when it is false.
+    fn promise(&mut self, p: &ast::Promise) -> Node {
+        let cond = p.written();
+        let mut names = Vec::new();
+        used_names(cond, &mut names);
+        let mut shown = Vec::new();
+        for s in names {
+            match self.resolve(self.funcs.len() - 1, s) {
+                Some(Loc::Local(slot)) => shown.push((s, Shown::Local(slot))),
+                Some(Loc::Captured(i)) => shown.push((s, Shown::Captured(i))),
+                Some(Loc::Sibling(_)) => {}
+                None => shown.push((s, Shown::Global(self.names.get(&s).copied().unwrap_or(s)))),
+            }
+        }
+        let cond = self.expr(cond);
+        Node { kind: Kind::Promise(Rc::new(Promise { kind: p.kind, cond, shown })), span: p.at }
+    }
+
+    /// The statements of a body with at least one `ensures`: these are
+    /// prepared first, where the parameters are those of the call.
+    fn ensured(&mut self, stmts: &[AstStmt], span: Span) -> Kind {
+        let ensures: Vec<&ast::Promise> = stmts.iter().filter_map(ensures).collect();
+        let mut names = Vec::new();
+        ensures.iter().for_each(|p| used_names(p.written(), &mut names));
+        names.retain(|s| &*s.name() != "result");
+        let (bound, _, scope) = self.mark();
+        let mut kept = Vec::new();
+        for s in names {
+            if let Some(Loc::Local(from)) = self.resolve(self.funcs.len() - 1, s) {
+                let slot = self.new_slot();
+                kept.push((slot, from));
+                self.bind(s, slot);
+            }
+        }
+        let result = self.new_slot();
+        self.bind(Sym::new("result"), result);
+        let mut checks = Vec::new();
+        for p in ensures {
+            self.stop_before(&mut checks, p.written().span);
+            checks.push(Stmt::Expr(self.promise(p)));
+        }
+        // The names are forgotten, their slots stay taken.
+        self.current().names.truncate(bound);
+        self.scope = scope;
+        let body = Node { kind: self.block(stmts), span };
+        Kind::Ensured(Box::new(Ensured { kept, result, body, checks }))
     }
 
     fn boxed(&mut self, e: &Expr) -> Box<Node> {
@@ -855,7 +978,9 @@ impl<'a> Compiler<'a> {
                 self.loops += 1;
                 let node = self.expr(body);
                 self.loops -= 1;
-                Kind::While(cond, Box::new(self.stop(node, body.span)))
+                let node = self.stop(node, body.span);
+                let after = self.invariants(body);
+                Kind::While(cond, Box::new(node), after)
             }
             ExprKind::Return(x) => Kind::Return(self.boxed(x)),
             // In a part of the body of a loop: the loop is not in this code.
@@ -896,6 +1021,8 @@ impl<'a> Compiler<'a> {
                     .collect();
                 Kind::Match(subject, arms)
             }
+            ExprKind::Promise(p) => return self.promise(p),
+            ExprKind::Block(stmts) if stmts.iter().any(|s| ensures(s).is_some()) => self.ensured(stmts, e.span),
             ExprKind::Block(stmts) => self.block(stmts),
             ExprKind::Try(x) => Kind::Try(self.boxed(x)),
             ExprKind::Range(a, b) => Kind::Range(self.boxed(a), self.boxed(b)),
@@ -907,7 +1034,7 @@ impl<'a> Compiler<'a> {
     /// runs, shown at `at` (a body, a branch): `{ stop; node }`. A block
     /// pauses at its own statements instead.
     fn stop(&self, node: Node, at: Span) -> Node {
-        if !self.debug || matches!(node.kind, Kind::Block(..)) {
+        if !self.debug || matches!(node.kind, Kind::Block(..) | Kind::Ensured(_)) {
             return node;
         }
         let span = node.span;
@@ -944,6 +1071,8 @@ impl<'a> Compiler<'a> {
         let mut last = None;
         for (i, s) in stmts.iter().enumerate() {
             match s {
+                // Checked at the end (see `ensured`).
+                _ if ensures(s).is_some() => {}
                 // Functions written one after the other see each other.
                 AstStmt::Fn(_) if i > 0 && matches!(stmts[i - 1], AstStmt::Fn(_)) => {}
                 AstStmt::Fn(_) if matches!(stmts.get(i + 1), Some(AstStmt::Fn(_))) => {

@@ -143,7 +143,7 @@ fn has_vars(t: &TypeExpr) -> bool {
 }
 
 /// The type variables of a call, each with the type it was found to be and where.
-type Vars = HashMap<Sym, (Ty, Span)>;
+pub(super) type Vars = HashMap<Sym, (Ty, Span)>;
 
 /// How many times a type of the program with parameters is unfolded inside
 /// itself (`Tree(Int)` holds two `Tree(Int)`): deeper, nothing is known.

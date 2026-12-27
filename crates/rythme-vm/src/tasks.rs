@@ -221,6 +221,8 @@ fn task_ctor() -> Rc<CtorInfo> {
                     id: task,
                     type_id: task,
                     fields: vec![Sym::new("id")],
+                    quick: 1,
+                    rule: None,
                     index: 0,
                     doc: None,
                 })

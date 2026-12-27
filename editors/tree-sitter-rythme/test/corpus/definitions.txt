@@ -468,3 +468,51 @@ xs[0] == 9
       (identifier)
       (integer))
     (integer)))
+
+================================================================================
+Promises
+================================================================================
+
+fn half(n)
+  requires (n + 0) % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+requires = 3
+requires(x)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (identifier)
+    (parameters
+      (identifier))
+    (block
+      (promise
+        (promise_keyword)
+        (binary_expression
+          (binary_expression
+            (parenthesized_expression
+              (binary_expression
+                (identifier)
+                (integer)))
+            (integer))
+          (integer)))
+      (promise
+        (promise_keyword)
+        (binary_expression
+          (binary_expression
+            (identifier)
+            (integer))
+          (identifier)))
+      (binary_expression
+        (identifier)
+        (integer))))
+  (definition
+    (identifier)
+    (integer))
+  (call
+    (identifier)
+    (arguments
+      (identifier))))

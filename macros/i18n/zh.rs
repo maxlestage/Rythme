@@ -1019,6 +1019,7 @@ Commands
   rythme file.ry            run a program
   rythme run --seed 42 f.ry run it with the same draws of random every time
   rythme check file.ry      find problems without running the program
+  rythme verify file.ry     say which promises are proved (rythme help promises)
   rythme fix file.ry        apply the safe fixes of those problems (--dry-run: only show them)
   rythme test file.ry       run the tests of a file (or of a folder)
   rythme fmt file.ry        give the code its official layout (--check: only check)
@@ -1048,6 +1049,7 @@ Topics (rythme help TOPIC)
   records     records {{name: value}}
   dicts       dictionaries and sets: dict(...), set(...)
   types       your own types, and types written in the code
+  promises    what a function needs and gives, checked: requires, ensures
   match       choosing according to the shape of a value
   errors      Option, Result and ?
   functional  loops (for, while), and the functions that replace them
@@ -1085,6 +1087,7 @@ A specific function: rythme help map
   rythme file.ry            运行程序
   rythme run --seed 42 f.ry 每次都用相同的 random 抽取结果运行它
   rythme check file.ry      不运行程序，找出问题
+  rythme verify 文件.ry     说明哪些承诺已被证明（rythme help promises）
   rythme fix file.ry        应用这些问题的安全修正（--dry-run：只显示）
   rythme test file.ry       运行一个文件（或一个文件夹）的测试
   rythme fmt file.ry        把代码整理成官方格式（--check：只检查）
@@ -1114,6 +1117,7 @@ A specific function: rythme help map
   records     记录 {{name: value}}
   dicts       字典和集合：dict(...)、set(...)
   types       你自己的类型，以及写在代码中的类型
+  promises    函数需要什么、给出什么，并加以检查：requires、ensures
   match       根据值的形状进行选择
   errors      Option、Result 和 ?
   functional  循环（for、while），以及可以代替它们的函数
@@ -1203,14 +1207,6 @@ Topics: start, syntax, functions, lists, text, records, types, match, errors, fu
 "#,
         ),
         ("defined at", "定义于"),
-        (
-            r#"{}({})
-  A constructor of the type `{}`.
-"#,
-            r#"{}({})
-  类型 `{}` 的一个构造器。
-"#,
-        ),
         (
             r#"This is a value of type {ty}: {}
 "#,
@@ -13052,5 +13048,293 @@ run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
         ("`rythme` is the oldest version that can run the project: `rythme = \"4.1\"`", "`rythme` 是能运行这个项目的最旧版本：`rythme = \"4.1\"`"),
         ("this project needs Rythme {wanted} or newer, and this is Rythme {version}", "这个项目需要 Rythme {wanted} 或更新的版本，而当前是 Rythme {version}"),
         ("`rythme upgrade` says how to install the latest version", "`rythme upgrade` 会说明如何安装最新版本"),
+        ("which file? Example: rythme verify hello.ry", "哪个文件？例如：rythme verify hello.ry"),
+        ("the divisor is not 0", "除数不是 0"),
+        ("the index is in the list", "下标在列表范围内"),
+        ("by the integer rules", "根据整数规则"),
+        ("false with {v}", "当 {v} 时为假"),
+        ("false each time", "每次都为假"),
+        ("the type of `{s}` is not written: `{s}: Int`?", "没有写出 `{s}` 的类型：`{s}: Int`？"),
+        ("no proof found", "没有找到证明"),
+        ("called through a value, with arguments not known here", "通过一个值调用，参数在这里未知"),
+        ("this code is never reached, or too complex to follow", "这段代码永远不会执行到，或者太复杂而无法跟踪"),
+        ("nothing uses it in this file", "这个文件里没有任何地方使用它"),
+        ("it depends on a value not known here", "它取决于一个在这里未知的值"),
+        ("it uses other files", "它使用了其他文件"),
+        ("a `while` may never end", "`while` 可能永远不会结束"),
+        ("what `{s}` does is not known here", "这里不知道 `{s}` 做什么"),
+        ("it calls a function that is not known here", "它调用了一个在这里未知的函数"),
+        ("`{s}` calls itself", "`{s}` 调用了自己"),
+        (
+            r#"    relying on: {}
+"#,
+            r#"    依据：{}
+"#,
+        ),
+        (
+            r#"    true in the {} cases tried
+"#,
+            r#"    在尝试过的 {} 种情况中都为真
+"#,
+        ),
+        (
+            r#"
+Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED); the types written in the code
+Leaves out: the other errors that stop a program, its time and its memory
+"#,
+            r#"
+所依赖但没有证明的：整数规则、编译器、虚拟机（TESTED）；代码中写出的类型
+不包括：其他会使程序停止的错误、程序的时间和内存
+"#,
+        ),
+        ("`{name}` has several definitions: a promise needs a function with only one", "`{name}` 有多个定义：承诺需要只有一个定义的函数"),
+        ("a promise", "一个承诺"),
+        ("keep one definition, and choose the case in it with `match`", "只保留一个定义，在其中用 `match` 选择情况"),
+        ("an `async` function makes no promise yet", "`async` 函数目前还不能作出承诺"),
+        ("put the promise in an ordinary function, and call it from this one", "把承诺放在普通函数里，再从这个函数调用它"),
+        ("`{word}` goes at the top of a loop", "`{word}` 写在循环的开头"),
+        ("`{word}` goes at the top of a function", "`{word}` 写在函数的开头"),
+        ("move this line up, before the others", "把这一行移到上面，放在其他行之前"),
+        (
+            r#"write it on the line after the name of the function:
+  fn half(n)
+    requires n % 2 == 0
+    n // 2
+  end"#,
+            r#"写在函数名之后的那一行：
+  fn half(n)
+    requires n % 2 == 0
+    n // 2
+  end"#,
+        ),
+        (
+            r#"write it on the line after the name of the function:
+  fn double(n)
+    ensures result == n + n
+    n * 2
+  end"#,
+            r#"写在函数名之后的那一行：
+  fn double(n)
+    ensures result == n + n
+    n * 2
+  end"#,
+        ),
+        (
+            r#"write it on the line after `do`:
+  for x in xs do
+    invariant total >= 0
+    total += x * x
+  end"#,
+            r#"写在 `do` 之后的那一行：
+  for x in xs do
+    invariant total >= 0
+    total += x * x
+  end"#,
+        ),
+        ("in `ensures`, `result` is the result of the function: a parameter cannot have this name", "在 `ensures` 中，`result` 是函数的结果：参数不能用这个名字"),
+        ("which `result` is it?", "这是哪个 `result`？"),
+        ("give the parameter another name", "给参数换一个名字"),
+        ("`where` needs a type with only one constructor: this one has {}", "`where` 需要只有一个构造器的类型：这个类型有 {} 个"),
+        ("give this constructor a type of its own: `type Age = Age(value: Int) where value >= 0`", "给这个构造器一个单独的类型：`type Age = Age(value: Int) where value >= 0`"),
+        ("a constructor", "一个构造器"),
+        ("an `invariant` is also checked when the loop ends, where `{s}` has no value", "循环结束时也会检查 `invariant`，而那时 `{s}` 没有值"),
+        ("speak of what the loop changes: a total, a list being built...", "请描述循环所改变的东西：一个总和、一个正在构建的列表……"),
+        ("the condition of `{}` only computes a value: this cannot be in it", "`{}` 的条件只计算一个值：这里不能写这个"),
+        ("compute the value in the function, and write here a simple condition: `n > 0`, `len(xs) > 0`", "在函数里计算这个值，在这里写一个简单的条件：`n > 0`、`len(xs) > 0`"),
+        ("a condition gives no name a value: `if` and `match` are enough", "条件不会给任何名字赋值：`if` 和 `match` 就够了"),
+        ("`{s}` checks this condition itself: speak of its fields", "`{s}` 自己会检查这个条件：请描述它的字段"),
+        ("the condition of a type only speaks of its fields, not of `{s}`", "类型的条件只能谈论它的字段，不能谈论 `{s}`"),
+        ("write the value itself in the condition", "在条件里直接写出这个值"),
+        ("the condition of `{word}` only computes a value: `{name}` does something else", "`{word}` 的条件只计算一个值：`{name}` 做的是别的事"),
+        ("a program does the same thing with and without its promises", "程序有没有承诺，做的事都一样"),
+        ("the condition of `{word}` only calls functions of the language: `{s}` is not one", "`{word}` 的条件只调用语言自带的函数：`{s}` 不是"),
+        ("write the condition itself here, with `and`, `or`, `len`, `all`...", "在这里直接写出条件，用 `and`、`or`、`len`、`all`……"),
+        ("say which promises of a program (requires, ensures...) are proved", "说明程序的哪些承诺（requires、ensures……）已被证明"),
+        (
+            r#"  --format json   the report as JSON, for tools and AI assistants
+  Nothing of the program is run, but its functions that only compute, on a few
+  values. PROVED: true each time. CHECKED: looked at while the program runs,
+  which stops when it is false. BROKEN: a case where it is false was found.
+  Exit code: 1 when a promise is BROKEN, or when the file has errors."#,
+            r#"  --format json   JSON 格式的报告，供工具和 AI 助手使用
+  不会运行程序，只会用少量的值运行其中只做计算的函数。
+  PROVED：每次都为真。CHECKED：在程序运行时检查，
+  为假时程序停止。BROKEN：找到了为假的情况。
+  退出码：有承诺为 BROKEN，或文件有错误时为 1。"#,
+        ),
+        (
+            r#"{}{}
+  A constructor of the type `{}`.
+"#,
+            r#"{}{}
+  类型 `{}` 的构造器。
+"#,
+        ),
+        ("this promise is broken", "这个承诺没有兑现"),
+        ("called here, with {v}", "在这里调用，{v}"),
+        ("`{name}` requires `{text}`", "`{name}` 要求 `{text}`"),
+        ("change what this call gives, or the promise", "修改这个调用给出的值，或者修改承诺"),
+        ("`{name}` ensures `{text}`", "`{name}` 保证 `{text}`"),
+        ("false here, with {v}", "这里为假，{v}"),
+        ("the mistake is in `{name}`, or in what it promises, not in the call", "错误在 `{name}` 里，或在它的承诺里，而不在调用处"),
+        ("this loop does not keep `{text}`", "这个循环没有保持 `{text}`"),
+        ("an `invariant` is true before each turn of the loop, and when it ends", "`invariant` 在循环的每一轮之前以及循环结束时都为真"),
+        ("made here, with {v}", "在这里创建，{v}"),
+        ("made here", "在这里创建"),
+        ("the condition of the type", "类型的条件"),
+        ("check the value before making it: `if {text} then {name}(...) else ...`", "创建之前先检查这个值：`if {text} then {name}(...) else ...`"),
+        (
+            r#"PROMISES
+
+What a function needs and what it gives can be written in the code, and
+checked. Nothing here is required: a program without promises works the same.
+
+What the function needs, and what its result is: at the top of its body.
+  fn half(n: Int) -> Int
+    requires n % 2 == 0
+    ensures result * 2 == n
+    n // 2
+  end
+  print(half(4))         # 2
+  # half(3) stops with E029, and shows the call that gave 3
+
+`requires` speaks of the parameters. `ensures` speaks of the parameters, as
+the call gave them, and of `result`, what the function gives.
+
+What stays true in a loop: at the top of a loop on several lines.
+  fn sum_of_squares(xs)
+    sum = 0
+    for x in xs do
+      invariant sum >= 0
+      sum += x * x
+    end
+    sum
+  end
+It is checked at the start of each turn, and when the loop ends by itself.
+
+What is true of every value of a type: after its only constructor.
+  type Age = Age(value: Int) where value >= 0
+  ada = Age(36)          # Age(-1) stops with E029
+
+The condition
+  It is `true` or `false`, and only computes: it cannot print, read a file or
+  change a name. It calls functions of the language (len, all, contains...),
+  not those of the program. Write one promise per line, as many as needed.
+
+What it costs
+  Promises are checked each time, and never switched off. A function with
+  `ensures` still has work to do after its last call: a very deep recursion
+  (more than about 600,000 calls) then needs a loop.
+
+What can be known without running
+  rythme verify file.ry  says, for each promise, whether it is PROVED (true
+  every time), CHECKED (looked at while the program runs) or BROKEN.
+
+requires, ensures, invariant, where and result stay names like any other
+elsewhere: `result = 3` is fine. Error: rythme explain E029."#,
+            r#"承诺
+
+函数需要什么、给出什么，都可以写在代码里并加以检查。
+这些都不是必需的：没有承诺的程序照样运行。
+
+函数需要什么，结果是怎样的：写在函数体的开头。
+  fn half(n: Int) -> Int
+    requires n % 2 == 0
+    ensures result * 2 == n
+    n // 2
+  end
+  print(half(4))         # 2
+  # half(3) 会以 E029 停止，并显示给出 3 的调用
+
+`requires` 谈论参数。`ensures` 谈论参数（调用时给出的值）
+以及 `result`，也就是函数给出的结果。
+
+循环中始终为真的事：写在多行循环的开头。
+  fn sum_of_squares(xs)
+    sum = 0
+    for x in xs do
+      invariant sum >= 0
+      sum += x * x
+    end
+    sum
+  end
+在每一轮开始时检查，循环自己结束时也检查。
+
+类型的每个值都满足的事：写在它唯一的构造器之后。
+  type Age = Age(value: Int) where value >= 0
+  ada = Age(36)          # Age(-1) 会以 E029 停止
+
+条件
+  它是 `true` 或 `false`，并且只做计算：不能显示内容、读取文件
+  或改变名字。它调用语言自带的函数（len、all、contains……），
+  而不是程序里的函数。每行一个承诺，需要多少写多少。
+
+代价
+  承诺每次都会检查，永远不会关闭。带有 `ensures` 的函数在
+  最后一次调用之后还有事要做：非常深的递归（大约超过 600,000 次
+  调用）就需要改用循环。
+
+不运行就能知道的事
+  rythme verify 文件.ry  对每个承诺说明它是 PROVED（每次都为真）、
+  CHECKED（在程序运行时检查）还是 BROKEN。
+
+requires、ensures、invariant、where 和 result 在别处仍是普通的名字：
+`result = 3` 没有问题。错误：rythme explain E029。"#,
+        ),
+        (
+            r#"E029 — A broken promise
+
+A function can promise something: `requires` says what it needs, `ensures`
+what its result is. A loop keeps an `invariant`, and a type can have a
+condition, after `where`. The program checks these promises while it runs,
+and stops at the first one that is false.
+
+`requires` is false:   the call gives a wrong value: look at the call.
+`ensures` is false:    the function gives a wrong result: look at the function.
+`invariant` is false:  the loop does something else than what was thought.
+`where` is false:      this value of the type cannot exist.
+
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+
+Wrong:   print(half(3))                # 3 is not even
+Right:   print(half(4))
+
+When the value comes from outside (typed by a person, read in a file), look
+at it before: `if n % 2 == 0 then half(n) else ...`
+
+More: `rythme help promises`."#,
+            r#"E029 — 没有兑现的承诺
+
+函数可以作出承诺：`requires` 说明它需要什么，`ensures` 说明它的
+结果是怎样的。循环保持一个 `invariant`，类型可以在 `where` 之后
+带一个条件。程序在运行时检查这些承诺，遇到第一个为假的就停止。
+
+`requires` 为假：   调用给了错误的值：请看调用处。
+`ensures` 为假：    函数给出了错误的结果：请看函数。
+`invariant` 为假：  循环做的不是预想的事。
+`where` 为假：      这个类型不可能有这样的值。
+
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+
+错误：  print(half(3))                # 3 不是偶数
+正确：  print(half(4))
+
+当值来自外部（由人输入，或从文件读取）时，先看一看它：
+`if n % 2 == 0 then half(n) else ...`
+
+更多：`rythme help promises`。"#,
+        ),
+        ("At the top of a function, what it needs: `requires n > 0`. It is checked at each call; when it is false, the program stops (E029) and shows the call. Elsewhere, `requires` is a name like any other.", "写在函数的开头，说明它需要什么：`requires n > 0`。每次调用时检查；为假时程序停止（E029）并显示调用处。在别处，`requires` 是普通的名字。"),
+        ("At the top of a function, what its result is: `ensures result >= 0`. `result` is what the function gives, and the parameters are as the call gave them. It is checked each time the function gives a result. Elsewhere, `ensures` is a name like any other.", "写在函数的开头，说明它的结果是怎样的：`ensures result >= 0`。`result` 是函数给出的结果，参数是调用时给出的值。函数每次给出结果时检查。在别处，`ensures` 是普通的名字。"),
+        ("At the top of a loop on several lines, what stays true: `invariant total >= 0`. It is checked at the start of each turn, and when the loop ends by itself. Elsewhere, `invariant` is a name like any other.", "写在多行循环的开头，说明什么始终为真：`invariant total >= 0`。在每一轮开始时检查，循环自己结束时也检查。在别处，`invariant` 是普通的名字。"),
+        ("After the only constructor of a type, what is true of all its values: `type Age = Age(value: Int) where value >= 0`. It is checked each time a value is made. Elsewhere, `where` is a name like any other.", "写在类型唯一的构造器之后，说明它的所有值都满足什么：`type Age = Age(value: Int) where value >= 0`。每次创建值时检查。在别处，`where` 是普通的名字。"),
     ],
 }

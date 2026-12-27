@@ -54,6 +54,11 @@
     "body": ["if ${1:condition} then break"],
     "description": "Leave the loop when a condition is true (`continue`: go on with its next turn)"
   },
+  "Function with promises": {
+    "prefix": "requires",
+    "body": ["fn ${1:name}(${2:n})", "\\trequires ${3:condition}", "\\tensures ${4:condition on result}", "\\t$0", "end"],
+    "description": "A function that says what it needs and what it gives, checked while the program runs"
+  },
   "Type": {
     "prefix": "type",
     "body": ["type ${1:Name} = ${2:First}(${3:field}) | ${0:Second}"],

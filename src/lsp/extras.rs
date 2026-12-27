@@ -124,6 +124,7 @@ impl Tree {
                     for v in &d.variants {
                         t.node(v.span);
                     }
+                    d.rule.iter().for_each(|r| t.expr(&r.clauses[0].body));
                 }
                 Item::Test(_, body, span) => {
                     t.node(span.to(body.span));
@@ -224,6 +225,7 @@ impl Tree {
                 self.node(c.target());
                 c.inner().for_each(|x| self.expr(x));
             }
+            ExprKind::Promise(p) => self.expr(p.written()),
             ExprKind::Symbol(_) => self.symbols.push(e.span),
             ExprKind::Template(parts) => {
                 self.fold(e.span);

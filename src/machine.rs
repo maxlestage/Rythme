@@ -78,12 +78,12 @@ pub fn take_flag(args: &mut Vec<String>, name: &str) -> bool {
     }
 }
 
-fn print(doc: Json) {
+pub(crate) fn print(doc: Json) {
     crate::io::out_line(&doc.to_string());
 }
 
 /// The fields that start every document.
-fn head(command: &str) -> Vec<(String, Json)> {
+pub(crate) fn head(command: &str) -> Vec<(String, Json)> {
     vec![
         ("version".into(), Json::from(VERSION)),
         ("command".into(), command.into()),
@@ -92,7 +92,7 @@ fn head(command: &str) -> Vec<(String, Json)> {
     ]
 }
 
-fn with(mut fields: Vec<(String, Json)>, more: Vec<(&str, Json)>) -> Json {
+pub(crate) fn with(mut fields: Vec<(String, Json)>, more: Vec<(&str, Json)>) -> Json {
     fields.extend(more.into_iter().map(|(k, v)| (k.to_string(), v)));
     Json::Obj(fields)
 }

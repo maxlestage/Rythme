@@ -1,0 +1,32 @@
+p = {name: "Ada" age: 36 home: {city: "Paris"}}
+q = p
+p.age = 37
+p.home.city = "Lyon"
+p.new = true
+print(p q)
+xs = [1 2 3]
+ys = xs
+xs[0] = 9
+xs[-1] += 10
+xs[1] *= 4
+print(xs ys)
+grid = [[0 0] [0 0]]
+grid[1][0] = 5
+grid[1][0] -= 2
+print(grid)
+d = dict([["a" 1]])
+d["b"] = 2
+d["a"] += 1
+print(d)
+game = {player: {score: 1} enemies: [{hp: 3} {hp: 4}]}
+game.player.score += 1
+for [i e] in enumerate(game.enemies) do game.enemies[i].hp -= i + 1
+print(game)
+fn changed(r)
+  r.age = 1
+  r
+end
+print(changed(p).age p.age)
+squares = repeat([0] 5)
+for i in 0..4 do squares[i] = i * i
+print(squares)

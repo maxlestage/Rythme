@@ -12,6 +12,20 @@ dit ce qu'une version 4.x peut changer ou non.*
 
 ## [Unreleased]
 
+A function can say what it needs and what it gives, and Rythme can prove some of it. Rythme 5.0 adds to 4.1 and removes nothing: a program that runs with 4.1 gives the same result.
+
+### Added
+
+- **Promises**, checked while the program runs and never switched off: `requires n > 0` and `ensures result >= 0` at the top of a function, `invariant total >= 0` at the top of a loop on several lines, and `where value >= 0` after the only constructor of a type. A false one stops the program with the new error **E029**: for `requires`, the message shows the call and its values.
+- The condition of a promise only computes, with the functions of the language. `ensures` sees the parameters as the call gave them.
+- `requires`, `ensures`, `invariant`, `where` and `result` are not reserved words: a program that uses these names runs as before.
+- **`rythme verify file.ry`** (`rythme prouver`) says, without running the program, which promises are `PROVED` (true each time, for every value), `CHECKED` (looked at while the program runs) or `BROKEN` (with a case where it is false). It also looks at divisions by zero and at indexes. The report names what each proof relies on, `--format json` gives it to a program, and the exit code is 1 only when a promise is `BROKEN` or when the file has errors.
+- `rythme help promises`, `help(f)`, `rythme doc`, `rythme steps`, `rythme fmt` and the editors know the promises. The Tree-sitter and VS Code grammars color them, and a VS Code snippet writes a function with promises.
+
+### Changed
+
+- Inside, the source files, the messages and the names (`rythme-base`), the syntax (`rythme-syntax`) and the virtual machine (`rythme-vm`) are now crates of their own. The crate `rythme` still has them at the same paths.
+
 ## [4.1.0] - 2026-12-27
 
 Rythme works with your files and with programs in other languages, loops can be left with `break`, functions have default values, and a part of a value can change. A program that runs with 4.0.2 gives the same result; the few exceptions, in the sandbox and in web requests, are under Fixed.

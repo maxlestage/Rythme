@@ -574,6 +574,9 @@ impl Driver {
                 self.add_module_knowledge(*n, key, base_know, &mut know);
             }
         }
+        if !self.repl {
+            crate::modules::name_promises(&mut items, &names, |s| know.globals.contains_key(&s));
+        }
         crate::modules::name_jumps(&mut items, |s| know.globals.contains_key(&s));
         know.last_is_lost = path.is_some() && !self.repl && !self.shows_values;
         know.all_is_shown = self.shows_values;

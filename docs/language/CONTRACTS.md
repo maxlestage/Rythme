@@ -1,9 +1,10 @@
 # Les contrats : ce qu'une fonction promet
 
-**Proposition : rien de ceci ne marche aujourd'hui.** Rythme 4.0.2 refuse toutes ces formes. La cible est la
-partie 7 du [second cahier des charges](../RYTHME_5_SPEC_2.md#7-vérification-formelle--rythme-formal-proof-system),
-dont les exemples entre accolades ne sont pas du Rythme. Ce document propose la forme, le premier pas, et ce
-que chaque niveau a le droit de dire.
+**Existe depuis la 5.0**, vérifié à l'exécution (E029). Le mode d'emploi est dans le
+[manuel, 4.12](../reference.fr.md#412-promesses--requires-ensures-invariant-where), ou `rythme help promises` ; ce document
+garde les raisons. La cible était la partie 7 du
+[second cahier des charges](../RYTHME_5_SPEC_2.md#7-vérification-formelle--rythme-formal-proof-system), dont les exemples
+entre accolades ne sont pas du Rythme.
 
 Trois mots :
 
@@ -17,9 +18,9 @@ Trois mots :
 aucune instruction de plus dans la VM. `requires`, `ensures`, `invariant`, `where` et `result` restent des noms
 permis partout.
 
-## Ce qui existe déjà
+## Ce qui existait avant
 
-La condition d'une définition est presque une précondition. Ceci marche avec 4.0.2 :
+La condition d'une définition est presque une précondition. Ceci marche depuis la 4.0 :
 
 ```rythme
 fn half(n) if n % 2 == 0 = n // 2
@@ -48,7 +49,7 @@ L'exemple du cahier des charges, `value * b == a`, est **faux** pour des entiers
 vaut pas 7. Il manque le reste, `a % b`. Le texte prévient lui-même que ce n'est qu'une illustration. Un contrat se
 trompe aussi facilement qu'un programme.
 
-## Les formes proposées
+## Les formes
 
 ```text
 fn half(n: Int) -> Int
@@ -122,17 +123,13 @@ seul puis avec un nom, un paramètre ou une fonction du même nom.
 | **`requires > 0`**, **`requires == n`**, **`requires + n > 0`**, si `requires` a une valeur | **marche** en dernière ligne : un calcul avec ce nom |
 | **`requires = 10`**, `requires` seul sur sa ligne | **marche** : donner ou lire un nom |
 
-D'où la règle : `requires`, `ensures` ou `invariant` n'ouvre un contrat que si **la condition commence juste après, par
-un nom, un nombre, un texte ou un mot comme `not`**. Devant `(`, `[`, `-`, `.`, `=`, un opérateur, ou la fin de la ligne,
-c'est un nom, comme aujourd'hui. Ainsi aucun programme accepté par 4.0.2 ne change.
+D'où la règle : `requires`, `ensures` ou `invariant` ouvre une promesse quand la 4.x aurait répondu E028, c'est-à-dire
+quand **la condition commence juste après, par un nom, un nombre, un texte ou un mot comme `not`**. Devant `(`, `[` ou `-`,
+c'est une promesse **si le fichier ne donne aucun autre sens au mot** (ni valeur, ni fonction, ni nom d'un fichier utilisé) et
+si la ligne est à la place d'une promesse. Ainsi `requires (a + b) % 2 == 0` marche, et aucun programme accepté par la 4.x
+ne change.
 
-**Le prix de cette règle** : un débutant écrira un jour `requires (a + b) % 2 == 0`, et ce ne sera pas un contrat.
-L'erreur sera E003, « nom inconnu : `requires` ». Son aide devra montrer l'écriture qui marche, `requires 0 == (a + b) % 2`.
-Le cas silencieux est rare : il faut que le programme ait déjà une fonction `requires`. W012, l'avertissement sur
-l'espace avant `(`, y répond déjà.
-
-À garder par un test : chaque ligne de ce tableau, et `language/06-free-words.ry` de la suite de compatibilité avec
-ces mots en plus.
+`tests/promises.rs` garde chaque ligne de ce tableau.
 
 ## Ce que chaque niveau peut dire
 
@@ -157,57 +154,25 @@ trouvé un cas faux : c'est une erreur du programme, pas un niveau.
   comme en mathématiques. Au-delà de 100 000 chiffres, le calcul s'arrête (E023) : jamais un résultat faux. Les `Float` sont plus
   difficiles (arrondis, `nan`) : au début, `CHECKED`.
 
-## Le plus petit premier pas
+## Ce que cela coûte
 
-**`requires` seul, vérifié pendant l'exécution.** Il est utile tout de suite : le message accuse l'appel, et la
-promesse apparaît dans `help(half)`, `rythme doc` et l'éditeur. Il ne **prouve** rien, et le dit.
+- `requires` se vérifie à l'entrée et ne change rien aux appels. `ensures` oblige à revenir dans la fonction après son
+  dernier appel, qui n'est donc **plus terminal** : une récursion de plus de 600 000 appels demande alors une boucle.
+- Un programme sans promesse a exactement les mêmes instructions qu'avant.
 
-```text
-error[E0xx]: `half` requires `n % 2 == 0`
- --> main.ry:6:7
-6 | print(half(3))
-  |       ^^^^^^^ called here, with n = 3
-2 |   requires n % 2 == 0
-  |            ---------- this promise is broken
-```
+## Ce qui n'est pas là
 
-Pourquoi lui d'abord, et pas `ensures` : vérifier un résultat oblige à revenir dans la fonction après son
-dernier appel. Un **appel terminal** est la dernière chose que fait une fonction ; il prend sa place, donc on peut en
-faire des millions de suite. **Avec `ensures`, il ne serait plus terminal** : dix millions d'appels, qui marchent
-aujourd'hui, s'arrêteraient sur E014 (trop d'appels en cours). `requires` se vérifie à l'entrée et ne change rien aux appels.
+- Une condition qui appelle une fonction **du programme** : Rythme ne sait pas encore lesquelles touchent au dehors.
+- Une promesse sur une fonction à plusieurs définitions, ou `async`.
+- Enlever une vérification parce qu'elle est `PROVED` : `rythme` vérifie tout, prouvé ou non.
+- Le code machine de `rythme-native` : il refuse les programmes avec des promesses.
+- Un solveur extérieur, en option ([VERIFICATION.md](../VERIFICATION.md#le-solveur)).
 
-### Ce qu'il demande
-
-| Où | Quoi |
-|---|---|
-| parser, `rythme fmt`, éditeurs | la ligne, avec la règle ci-dessus |
-| vérificateur | la condition n'appelle que des fonctions du langage qui n'agissent pas sur le dehors ; elle est refusée si elle n'est **sûrement** pas un `Bool`, sinon E005 à l'exécution, comme pour `if` ; une fonction à plusieurs définitions, ou `async`, est refusée pour commencer |
-| HIR | la liste des conditions, dans `Function` |
-| MIR | **presque rien** : le bloc d'entrée teste la condition (`End::If`), et sinon s'arrête (`End::Fail`). Il faut une raison de plus à côté de `Why::NoClause`, qui montre déjà l'appel, avec le **numéro du contrat** |
-| VM | rien de nouveau : c'est le chemin des définitions avec condition |
-| `rythme steps`, débogueur | montrer la condition comme une étape |
-
-Le numéro est ce qui servira ensuite : si une passe de la MIR enlève un test, le rapport sait **quel** contrat a
-disparu et quelle passe l'a fait. Sans lui, on ne pourrait pas distinguer « prouvé » de « perdu ».
-
-À faire quand `rythme` se servira de la HIR : aujourd'hui, il résout les noms à trois endroits
-([COMPILER.md](../architecture/COMPILER.md#les-noms)), et une forme de plus serait écrite trois fois.
-
-## La suite, dans l'ordre
-
-1. `requires`, vérifié pendant l'exécution.
-2. `where` sur un type : même vérification, dans le constructeur.
-3. `invariant` : à chaque tour, donc un prix à mesurer dans `bench/`.
-4. `ensures`. S'il n'est pas `PROVED`, la fonction perd ses appels sans limite (ci-dessus) : l'éditeur et
-   `check` doivent le dire à l'écriture.
-5. `rythme verify`, qui essaie de prouver : d'abord les entiers, les comparaisons et `and`, `or`, `not`, avec un petit
-   calcul écrit en Rust ; un solveur extérieur ensuite, en option ([VERIFICATION.md](../VERIFICATION.md#le-solveur)).
-
-## À décider par le propriétaire
+## Les choix faits
 
 - **Un mot ou la condition qui existe ?** On pourrait garder `fn half(n) if ... =` et n'ajouter que le rapport.
-  Recommandation : `requires`. La condition choisit entre des définitions ; un contrat accuse l'appel. Ce sont
+  Choisi : `requires`. La condition choisit entre des définitions ; un contrat accuse l'appel. Ce sont
   deux idées, et W002 ne peut pas deviner laquelle est voulue.
-- **Peut-on couper les vérifications pour aller plus vite ?** Recommandation : non. Les deux cahiers des charges
+- **Peut-on couper les vérifications pour aller plus vite ?** Non. Les deux cahiers des charges
   refusent la vitesse payée par une garantie. Une promesse trop chère s'enlève en la prouvant.
-- **`where value >= 0` sur `Int` directement ?** Recommandation : non, pour la raison donnée plus haut.
+- **`where value >= 0` sur `Int` directement ?** Non, pour la raison donnée plus haut.

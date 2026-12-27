@@ -46,6 +46,14 @@ pub const COMMANDS: &[Command] = &[
         topic: Some("errors"),
     },
     Command {
+        name: "verify",
+        aliases: &["prouver"],
+        synopsis: "rythme verify [--format json] [FILE.ry|FOLDER...]",
+        options: &["--format"],
+        usage: Usage::Anywhere,
+        topic: Some("promises"),
+    },
+    Command {
         name: "test",
         aliases: &["tester"],
         synopsis: "rythme test [--filter NAME] [--seed N] [--watch] [--sandbox] [--format json] [FILE.ry|FOLDER...]",
@@ -238,6 +246,10 @@ pub fn about(name: &str) -> String {
             "run a program; the words after the file are its arguments",
             "lancer un programme ; les mots après le fichier sont ses arguments"
         ),
+        "verify" => t!(
+            "say which promises of a program (requires, ensures...) are proved",
+            "dire quelles promesses d'un programme (requires, ensures...) sont prouvées"
+        ),
         "check" => t!("find problems without running the program", "trouver les problèmes sans lancer le programme"),
         "test" => t!("run the tests of a file or of a folder", "lancer les tests d'un fichier ou d'un dossier"),
         "fmt" => t!("give the code its official layout", "donner au code sa mise en forme officielle"),
@@ -314,6 +326,10 @@ pub fn details(name: &str) -> String {
             "  `rythme run -- ARGS...` gives arguments to this program.",
             "  `rythme run -- ARGS...` donne des arguments à ce programme."
         )),
+        "verify" => t!(
+            "  --format json   the report as JSON, for tools and AI assistants\n  Nothing of the program is run, but its functions that only compute, on a few\n  values. PROVED: true each time. CHECKED: looked at while the program runs,\n  which stops when it is false. BROKEN: a case where it is false was found.\n  Exit code: 1 when a promise is BROKEN, or when the file has errors.",
+            "  --format json   le rapport en JSON, pour les outils et les assistants d'IA\n  Rien du programme n'est lancé, sauf ses fonctions qui ne font que calculer,\n  sur quelques valeurs. PROVED : vraie à chaque fois. CHECKED : regardée pendant\n  l'exécution, qui s'arrête si elle est fausse. BROKEN : un cas faux est trouvé.\n  Code de sortie : 1 si une promesse est BROKEN, ou si le fichier a des erreurs."
+        ),
         "check" => t!(
             "  --format json   the problems as JSON, for tools and AI assistants\n  A folder checks every .ry file inside it; at the root of a project,\n  `rythme check` checks the files of the project.\n  Exit code: 0 without errors (warnings allowed), 1 with errors.",
             "  --format json   les problèmes en JSON, pour les outils et les assistants d'IA\n  Un dossier vérifie chaque fichier .ry qu'il contient ; à la racine d'un\n  projet, `rythme check` vérifie les fichiers du projet.\n  Code de sortie : 0 sans erreur (avertissements permis), 1 avec des erreurs."

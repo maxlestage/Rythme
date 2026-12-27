@@ -437,6 +437,10 @@
         {
           "type": "function_definition",
           "named": true
+        },
+        {
+          "type": "promise",
+          "named": true
         }
       ]
     }
@@ -531,6 +535,10 @@
         {
           "type": "function_definition",
           "named": true
+        },
+        {
+          "type": "promise",
+          "named": true
         }
       ]
     }
@@ -569,6 +577,10 @@
         },
         {
           "type": "function_definition",
+          "named": true
+        },
+        {
+          "type": "promise",
           "named": true
         }
       ]
@@ -1824,6 +1836,32 @@
     }
   },
   {
+    "type": "promise",
+    "named": true,
+    "fields": {
+      "condition": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      },
+      "kind": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "promise_keyword",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "qualified_constructor",
     "named": true,
     "fields": {
@@ -2166,6 +2204,10 @@
           "named": true
         },
         {
+          "type": "promise",
+          "named": true
+        },
+        {
           "type": "test_definition",
           "named": true
         },
@@ -2315,6 +2357,22 @@
     }
   },
   {
+    "type": "type_condition",
+    "named": true,
+    "fields": {
+      "condition": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "type_definition",
     "named": true,
     "fields": {
@@ -2343,6 +2401,10 @@
       "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "type_condition",
+          "named": true
+        },
         {
           "type": "variant",
           "named": true
@@ -2914,6 +2976,10 @@
     "named": true
   },
   {
+    "type": "promise_keyword",
+    "named": true
+  },
+  {
     "type": "return",
     "named": false
   },
@@ -2959,6 +3025,10 @@
   },
   {
     "type": "use",
+    "named": false
+  },
+  {
+    "type": "where",
     "named": false
   },
   {

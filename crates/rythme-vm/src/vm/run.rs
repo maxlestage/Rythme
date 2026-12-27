@@ -40,11 +40,12 @@
 use std::rc::Rc;
 
 use super::{Callee, Chunk, Op, Reg};
-use crate::ast::{BinOp, FnDef, UnOp};
-use crate::compile::FnCode;
+use crate::ast::{BinOp, FnDef, PromiseKind, UnOp};
+use crate::compile::{FnCode, Shown};
 use crate::diagnostic::{Diagnostic, Fallible};
 use crate::interp::*;
 use crate::source::Span;
+use crate::symbol::Sym;
 use crate::value::*;
 
 /// What runs in `exec`.
@@ -295,12 +296,25 @@ impl Interp {
         self.call_member(Value::Builtin(b), None, args, argc, span)
     }
 
+    /// The names of a condition that is false, with their values.
+    #[cold]
+    #[inline(never)]
+    fn shown(&self, p: &crate::compile::Promise, base: usize, clo: Option<&Closure>) -> Vec<(Sym, String)> {
+        let value = |s: &Shown| match s {
+            Shown::Local(slot) => self.stack.get(base + *slot as usize),
+            Shown::Captured(i) => clo.and_then(|c| c.captured.get(*i as usize)),
+            Shown::Global(s) => self.globals.get(s),
+        };
+        let all = p.shown.iter().filter_map(|(name, s)| value(s).map(|v| (*name, v)));
+        all.filter(|(_, v)| !matches!(v, Value::Func(_) | Value::Builtin(_))).map(|(name, v)| (name, v.repr())).collect()
+    }
+
     /// A value built by its constructor (`Circle(r)`): what `call_member`,
     /// `call_loop` and `construct` do for it, without their frames.
     #[inline(never)]
     fn construct_fast(&mut self, c: Rc<CtorInfo>, args: usize, argc: usize, span: Span) -> Fallible<Value> {
         let (calls, values) = call_limits();
-        if c.fields.len() == argc && self.steps_left != 0 && self.depth < calls && self.stack.len() <= values && !self.stack_too_deep() {
+        if c.quick == argc && self.steps_left != 0 && self.depth < calls && self.stack.len() <= values && !self.stack_too_deep() {
             self.steps_left -= 1;
             let fields = Fields::take_from(&mut self.stack[args..args + argc]);
             let r = Ok(Value::Variant(Rc::new(Variant { ctor: c, fields })));
@@ -368,7 +382,7 @@ impl Interp {
         // A value built last (`Node(l v r)`) takes its fields where they
         // are, without counting as a call.
         if let Value::Ctor(c) = &next {
-            if c.fields.len() == argc {
+            if c.quick == argc {
                 let fields = Fields::take_from(&mut self.stack[args..args + argc]);
                 self.reset(base, base + regs);
                 return Ok(Value::Variant(Rc::new(Variant { ctor: c.clone(), fields })));
@@ -466,7 +480,7 @@ impl Interp {
                     // A value built last (`Node(l v r)`) takes its fields
                     // where they are, without counting as a call.
                     if let Value::Ctor(c) = &next {
-                        if c.fields.len() == next_argc {
+                        if c.quick == next_argc {
                             let fields = Fields::take_from(&mut self.stack[args..args + next_argc]);
                             self.reset(base, base + regs);
                             return Ok(Value::Variant(Rc::new(Variant { ctor: c.clone(), fields })));
@@ -710,6 +724,14 @@ impl Interp {
                         return Exec::Error(question_outside(span), None, member);
                     }
                 },
+                Op::TryOr { dst, src, to } => match self.wrap(r!(src)) {
+                    Wrap::Some | Wrap::Ok => w!(dst, Interp::payload(r!(src))),
+                    Wrap::Other => fail!(Err(try_error(r!(src), at!()))),
+                    Wrap::None | Wrap::Err => {
+                        w!(dst, r!(src).clone());
+                        ip = unsafe { start.add(to as usize) };
+                    }
+                },
                 Op::Field { dst, src, site } => {
                     // A record with the fields of the last one read here.
                     if let Value::Record(rec) = r!(src) {
@@ -912,6 +934,17 @@ impl Interp {
                     let def = member_code(clo.expect("a function"), member).0;
                     return Exec::Error(no_clause(def, &self.stack[base..base + argc as usize], span), None, member);
                 }
+                Op::Broken { p } => {
+                    let p = chunk!().promises[p as usize].clone();
+                    let names = self.shown(&p, base, clo.map(|c| &**c));
+                    let def = clo.map(|c| &**member_code(c, member).0);
+                    let d = broken_promise(p.kind, at!(), def, names, span);
+                    // A `requires` is about the call: the body did not start.
+                    if p.kind == PromiseKind::Requires {
+                        return Exec::Error(d, None, member);
+                    }
+                    fail!(Err(d));
+                }
                 Op::Stop { info } => {
                     let info = chunk!().stops[info as usize].clone();
                     self.debug_stop(at!(), &info, base);
@@ -1104,7 +1137,7 @@ impl Interp {
     #[inline(never)]
     fn built_last(&mut self, callee: &Value, args: usize, argc: usize, test: bool) -> Option<Value> {
         match callee {
-            Value::Ctor(c) if c.fields.len() == argc && !test => {
+            Value::Ctor(c) if c.quick == argc && !test => {
                 let fields = Fields::take_from(&mut self.stack[args..args + argc]);
                 Some(Value::Variant(Rc::new(Variant { ctor: c.clone(), fields })))
             }
@@ -1123,7 +1156,7 @@ impl Interp {
         }
         let seen = site.value.borrow();
         match &*seen {
-            super::Seen::Plain(Value::Ctor(c)) if c.fields.len() == argc => {
+            super::Seen::Plain(Value::Ctor(c)) if c.quick == argc => {
                 let fields = Fields::take_from(&mut self.stack[args..args + argc]);
                 Some(Value::Variant(Rc::new(Variant { ctor: c.clone(), fields })))
             }

@@ -228,6 +228,7 @@ cargo install --path .       # ou l'installer dans le PATH
 | `rythme bonjour.ry`         | lancer un programme (`rythme run bonjour.ry` marche aussi ; `rythme run --seed 42 bonjour.ry` : les mêmes tirages de `random` à chaque fois) |
 | `rythme run --watch bonjour.ry` | le relancer à chaque fois que vous enregistrez un de ses fichiers |
 | `rythme check bonjour.ry`   | trouver les problèmes sans lancer le programme      |
+| `rythme verify bonjour.ry`  | dire quelles promesses (`requires`, `ensures`...) sont prouvées, sans lancer le programme |
 | `rythme fix bonjour.ry`     | appliquer les corrections sûres de ces problèmes (`--dry-run` : montrer seulement le diff) |
 | `rythme test bonjour.ry`    | lancer les tests écrits dans le fichier (aussi un dossier : `rythme test .`, avec `--filter NOM`, `--watch`) |
 | `rythme fmt bonjour.ry`     | mettre le code en forme dans le style officiel (aussi un dossier : `rythme fmt .`) |
@@ -406,7 +407,7 @@ il est fait pour qu'ils l'apprennent vite et corrigent leurs propres erreurs :
 
 - `rythme help llms` affiche [tout le langage en un texte](docs/llms-full.txt)
   (aussi [`docs/llms.txt`](docs/llms.txt)) : donnez-le d'abord à l'assistant.
-- `rythme check --format json`, `run`, `test`, `explain` et `help` affichent
+- `rythme check --format json`, `verify`, `run`, `test`, `explain` et `help` affichent
   un [JSON versionné](docs/rythme-output.schema.json) : codes stables,
   endroits exacts, aide qui nomme la correction, et corrections sous forme
   de modifications du texte ; `rythme fix` applique les corrections sûres.

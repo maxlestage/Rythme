@@ -717,6 +717,7 @@ fn walk(e: &Expr, lines: &mut BTreeSet<(u32, usize)>, fns: &mut BTreeSet<String>
         | ExprKind::Break
         | ExprKind::Continue => {}
         ExprKind::Change(c) => c.inner().for_each(|x| walk(x, lines, fns)),
+        ExprKind::Promise(p) => walk(p.written(), lines, fns),
         ExprKind::Template(parts) => {
             for p in parts {
                 if let TemplatePart::Expr(x) = p {

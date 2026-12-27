@@ -164,6 +164,13 @@ pub enum Op {
         dst: Reg,
         src: Reg,
     },
+    /// `src?` in a function with an `ensures`: `dst` becomes the value inside
+    /// `Some` / `Ok`, or the result `src`, with a jump to where it is checked.
+    TryOr {
+        dst: Reg,
+        src: Reg,
+        to: Pc,
+    },
     /// `src.name`: a field, or the function `name` called with `src`
     /// (`fields[site]`); spans: the expression, the name.
     Field {
@@ -350,6 +357,10 @@ pub enum Op {
     /// No definition of the running function accepts its `argc` arguments.
     NoClause {
         argc: u32,
+    },
+    /// The condition of `promises[p]` is false (E029).
+    Broken {
+        p: u32,
     },
     /// A place where the debugger may pause (`stops[info]`), shown at the span.
     Stop {
@@ -639,6 +650,7 @@ pub struct Chunk {
     pub replaces: Vec<ReplaceSite>,
     pub changes: Vec<ChangeSite>,
     pub stops: Vec<Rc<StopInfo>>,
+    pub promises: Vec<Rc<crate::compile::Promise>>,
     /// Where the instructions that choose a definition of the function are
     /// (its tests and guards, `start..end`): an error there does not show
     /// the function in the trace of calls, since its body did not start.
@@ -803,6 +815,16 @@ impl Chunk {
                 }
                 Op::Let { src, .. } | Op::NoCase { src } | Op::Return { src } => one(src),
                 Op::NoClause { argc } => assert!(argc as usize <= regs),
+                Op::Broken { p } => self.promises[p as usize].shown.iter().for_each(|(_, s)| {
+                    if let crate::compile::Shown::Local(slot) = s {
+                        one(*slot);
+                    }
+                }),
+                Op::TryOr { dst, src, to } => {
+                    one(dst);
+                    one(src);
+                    target(to);
+                }
                 Op::Stop { .. } => {}
                 Op::Call { dst, f, argc } => {
                     one(dst);
@@ -871,7 +893,7 @@ pub mod tests {
     use crate::interp::{Interp, Mode};
 
     /// The name of each kind of instruction, in the order of `kind`.
-    const KINDS: [&str; 58] = [
+    const KINDS: [&str; 60] = [
         "Move",
         "Const",
         "Captured",
@@ -930,6 +952,8 @@ pub mod tests {
         "SetGlobal",
         "Replace",
         "Change",
+        "TryOr",
+        "Broken",
     ];
 
     /// The number of the kind of `op` in `KINDS` (a new instruction must be added to both).
@@ -993,6 +1017,8 @@ pub mod tests {
             Op::SetGlobal { .. } => 55,
             Op::Replace { .. } => 56,
             Op::Change { .. } => 57,
+            Op::TryOr { .. } => 58,
+            Op::Broken { .. } => 59,
         }
     }
 
@@ -1125,6 +1151,19 @@ pub mod tests {
                 "rs = [{a: 1 b: 0} {a: 2 b: 0} {b: 5 a: 3}]\n[fold(rs, 0, fn(acc, r) = acc + r.a), fold(1..3, {n: 0 m: 1}, fn(s, i) = {..s, n: s.n + i})]",
                 "[6 {n: 6 m: 1}]",
             ),
+            // Promises: a result checked wherever the function ends, and the
+            // parameters as the call gave them.
+            (
+                "fn half(n)\n  requires n % 2 == 0\n  ensures result * 2 == n\n  n = n // 2\n  n\nend\n\
+                 fn f(xs, k)\n  ensures result == None or k > 0\n  ensures not (result == [k])\n  for x in xs do\n    invariant k >= 0\n    if x > 9 then return [x]\n  end\n  \
+                 while k < 2 do\n    invariant k < 3\n    k += 1\n  end\n  y = first(xs)?\n  k = Some(y + k)?\n  if k > 4 then k else [k ..xs]\nend\n\
+                 [half(6) f([] 1) f([1 10] 1) f([1 2] 1) f([3 4] 1)]",
+                "[3 None [10] [3 1 2] 5]",
+            ),
+            ("fn half(n)\n  requires n % 2 == 0\n  n // 2\nend\nfn g(n) = half(n) + 1\ng(3)", "error[E029] 1 g"),
+            ("fn g(n)\n  ensures result > n\n  n\nend\nfn h(n) = g(n) + 1\nh(3)", "error[E029] 2 g h"),
+            ("type Age = Age(v) where v >= 0\nfn f(n) = Age(n)\nfn g(n) = Age(n).v\n[f(1) g(2) map([3] Age)]", "[Age(1) 2 [Age(3)]]"),
+            ("type Age = Age(v) where v >= 0\nfn f(n) = Age(n)\nf(-1)", "error[E029] 0"),
             ("x = Some(2)\nmatch x\n  None -> 0\nend", "error[E006] 0"),
             // Functions of a group that call each other last, in one frame;
             // the trace of an error names the one that failed.

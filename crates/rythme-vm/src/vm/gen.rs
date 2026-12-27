@@ -18,7 +18,7 @@ use super::{
     Callee, ChangeSite, ChangeStep, Chunk, FieldSite, GroupSite, MethodSite, Op, Pc, Reg, ReplaceFn, ReplaceName, ReplaceSite, SiblingSite,
 };
 use crate::ast::{BinOp, UnOp};
-use crate::compile::{Arm, Change, ClauseCode, Field, Item, Kind, Method, Node, Part, Pat, Step, Stmt};
+use crate::compile::{Arm, Change, ClauseCode, Ensured, Field, Item, Kind, Method, Node, Part, Pat, Shown, Step, Stmt};
 use crate::source::Span;
 use crate::symbol::Sym;
 use crate::value::{Record, Shape, Value};
@@ -129,6 +129,7 @@ fn last_uses(c: &mut Chunk) {
                 | Op::TailCallMethod { .. }
                 | Op::NoCase { .. }
                 | Op::NoClause { .. }
+                | Op::Broken { .. }
                 | Op::Jump { .. }
                 | Op::Loop { .. }
         );
@@ -153,7 +154,8 @@ fn last_uses(c: &mut Chunk) {
             | Op::ForNext { to, .. }
             | Op::JumpIf { to, .. }
             | Op::JumpCmp { to, .. }
-            | Op::JumpCmpInt { to, .. } => Some(to),
+            | Op::JumpCmpInt { to, .. }
+            | Op::TryOr { to, .. } => Some(to),
             Op::Match { fail, .. } | Op::MatchCtor { fail, .. } => Some(fail),
             Op::Replace { done, .. } => Some(done),
             _ => None,
@@ -218,6 +220,7 @@ fn last_uses(c: &mut Chunk) {
             | Op::SubInt { a, .. }
             | Op::Unary { src: a, .. }
             | Op::Try { src: a, .. }
+            | Op::TryOr { src: a, .. }
             | Op::ListFrom { src: a, .. }
             | Op::ListCheck { dst: a }
             | Op::JumpIf { cond: a, .. }
@@ -290,6 +293,11 @@ fn last_uses(c: &mut Chunk) {
                 }
             }
             Op::CallMethod { site, f, .. } | Op::TailCallMethod { site, f, .. } => range(here, f, c.methods[site as usize].argc + 2),
+            Op::Broken { p } => c.promises[p as usize].shown.iter().for_each(|(_, s)| {
+                if let Shown::Local(slot) = s {
+                    read(here, *slot);
+                }
+            }),
             // Every register: the arguments shown by the error, the names
             // shown by the debugger.
             Op::NoClause { .. } | Op::Stop { .. } => here.fill(u64::MAX),
@@ -309,6 +317,9 @@ struct Gen {
     top: bool,
     /// The loops around the code being written, the innermost last.
     loops: Vec<Jumps>,
+    /// In a function with an `ensures`: the register of its result, and the
+    /// jumps to where it is checked.
+    finish: Option<(Reg, Vec<usize>)>,
 }
 
 /// The jumps of the `break` and the `continue` of a loop, to land later.
@@ -343,7 +354,8 @@ fn may_assign(n: &Node) -> bool {
             };
             stmts.iter().any(may) || last.as_ref().is_some_and(|x| may_assign(x))
         }
-        Kind::For(_) | Kind::While(..) | Kind::Change(_) => true,
+        Kind::Promise(p) => may_assign(&p.cond),
+        Kind::For(_) | Kind::While(..) | Kind::Change(_) | Kind::Ensured(_) => true,
     }
 }
 
@@ -368,7 +380,15 @@ fn is_call(n: &Node) -> bool {
 impl Gen {
     fn new(slots: usize, changed: &[u32]) -> Gen {
         let next = Reg::try_from(slots).expect("a function with fewer than 4 billion names");
-        Gen { c: Chunk { regs: slots, ..Chunk::default() }, next, changed: changed.to_vec(), temps: next, top: false, loops: Vec::new() }
+        Gen {
+            c: Chunk { regs: slots, ..Chunk::default() },
+            next,
+            changed: changed.to_vec(),
+            temps: next,
+            top: false,
+            loops: Vec::new(),
+            finish: None,
+        }
     }
 
     fn set_self(&mut self, slot: Option<u32>) {
@@ -418,6 +438,7 @@ impl Gen {
                 | Op::JumpIf { to: t, .. }
                 | Op::JumpCmp { to: t, .. }
                 | Op::JumpCmpInt { to: t, .. }
+                | Op::TryOr { to: t, .. }
                 | Op::Match { fail: t, .. }
                 | Op::MatchCtor { fail: t, .. }
                 | Op::Replace { done: t, .. } => *t = to,
@@ -681,7 +702,17 @@ impl Gen {
             }
             Kind::Try(x) => {
                 let src = self.operand(x);
-                self.emit(Op::Try { dst, src }, span);
+                if self.finish.is_some() {
+                    // What the function gives with `?` is checked too.
+                    let r = self.finish.as_ref().map(|(r, _)| *r).expect("the result");
+                    let at = self.emit(Op::TryOr { dst: r, src, to: 0 }, span);
+                    self.finish.as_mut().expect("the result").1.push(at);
+                    if dst != r {
+                        self.emit(Op::Take { dst, src: r }, span);
+                    }
+                } else {
+                    self.emit(Op::Try { dst, src }, span);
+                }
             }
             Kind::Range(a, b) => {
                 let a = self.before(a, b);
@@ -708,7 +739,12 @@ impl Gen {
                     self.emit(Op::Let { src: elem, pat }, f.head);
                 }
                 let mut out = self.body(&f.body, start, span);
-                out.push(done);
+                if f.after.is_empty() {
+                    out.push(done);
+                } else {
+                    self.land(vec![done]);
+                    f.after.iter().for_each(|p| self.promise(p));
+                }
                 self.land(out);
                 // The loop does not keep the list: the name it comes from,
                 // alone to have it again, can change it where it is.
@@ -717,14 +753,21 @@ impl Gen {
                 }
                 self.konst(Value::Unit, dst, span);
             }
-            Kind::While(c, body) => {
+            Kind::While(c, body, after) => {
                 let start = self.here();
                 let mut done = Vec::new();
                 self.cond(c, false, &mut done);
-                done.extend(self.body(body, start, span));
+                let breaks = self.body(body, start, span);
                 self.land(done);
+                after.iter().for_each(|p| self.promise(p));
+                self.land(breaks);
                 self.konst(Value::Unit, dst, span);
             }
+            Kind::Promise(_) => {
+                self.promise(n);
+                self.konst(Value::Unit, dst, span);
+            }
+            Kind::Ensured(_) => unreachable!("the body of a function"),
             // The code after it never runs.
             Kind::Return(x) => self.tail(x),
             Kind::Break | Kind::Continue => self.jump(n),
@@ -736,6 +779,32 @@ impl Gen {
             }
         }
         self.next = mark;
+    }
+
+    /// `requires n > 0`: nothing when the condition is true, or E029.
+    fn promise(&mut self, n: &Node) {
+        let Kind::Promise(p) = &n.kind else { unreachable!("a promise") };
+        let mark = self.next;
+        let mut kept = Vec::new();
+        self.cond(&p.cond, true, &mut kept);
+        let i = Gen::index(&mut self.c.promises, p.clone());
+        self.emit(Op::Broken { p: i }, n.span);
+        self.land(kept);
+        self.next = mark;
+    }
+
+    /// The body of a function with an `ensures`: its result goes to a slot,
+    /// wherever the function ends, and is checked there.
+    fn ensured(&mut self, e: &Ensured, span: Span) {
+        for &(slot, from) in &e.kept {
+            self.emit(Op::Move { dst: slot, src: from }, span);
+        }
+        self.finish = Some((e.result, Vec::new()));
+        self.expr(&e.body, e.result);
+        let (_, jumps) = self.finish.take().expect("the result");
+        self.land(jumps);
+        self.stmts(&e.checks);
+        self.emit(Op::Return { src: e.result }, span);
     }
 
     /// The body of a loop, then the jump to its start: the jumps of its
@@ -810,6 +879,12 @@ impl Gen {
     /// Code that makes `n` the result of the function: a call there is a
     /// tail call.
     fn tail(&mut self, n: &Node) {
+        // `return x` in a function with an `ensures`.
+        if let Some(r) = self.finish.as_ref().map(|(r, _)| *r) {
+            self.expr(n, r);
+            let at = self.emit(Op::Jump { to: 0 }, n.span);
+            return self.finish.as_mut().expect("the result").1.push(at);
+        }
         let mark = self.next;
         match &n.kind {
             Kind::If(c, a, b) => {
@@ -825,6 +900,7 @@ impl Gen {
                 let r = self.operand(n);
                 self.emit(Op::Return { src: r }, n.span);
             }
+            Kind::Ensured(e) => self.ensured(e, n.span),
             Kind::Match(subject, arms) => self.match_(subject, arms, None),
             Kind::Block(stmts, last) => {
                 self.stmts(stmts);
@@ -911,6 +987,7 @@ impl Gen {
             let mark = self.next;
             match s {
                 Stmt::Set(slot, x) => self.expr(x, *slot),
+                Stmt::Expr(x) if matches!(x.kind, Kind::Promise(_)) => self.promise(x),
                 // These write their register last, after they read the
                 // name: the others may write it before, so they get one of
                 // their own.
