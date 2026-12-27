@@ -41,6 +41,7 @@ fn what_is_not_supported_is_said_with_its_place() {
             "1:41",
             "a function that calls itself through `map`",
         ),
+        ("fn f(gs xs) = map(xs gs[0])\nprint(f([1] [2]))\n", "1:15", "this function given to `map`"),
         ("type T = A(x) | B\nprint(A(1))\n", "2:7", "`A`"),
         ("last = 1\nprint(last)\n", "1:1", "the name `last`, which is also a function of the language"),
     ] {

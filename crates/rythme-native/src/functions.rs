@@ -18,7 +18,7 @@ use rythme_ir::syntax::{BinOp, Span, Sym, Ty};
 
 /// The functions of the language that are made of loops here (and `sum`, when
 /// it receives a function).
-const LOOPS: [&str; 9] = ["map", "filter", "reject", "fold", "scan", "each", "any", "all", "count"];
+pub const LOOPS: [&str; 9] = ["map", "filter", "reject", "fold", "scan", "each", "any", "all", "count"];
 
 /// What the rest must know of these loops.
 #[derive(Default)]

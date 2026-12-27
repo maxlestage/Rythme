@@ -270,7 +270,7 @@ impl<'a> Maker<'a> {
             // (The code around the calls has no place: `SourceLoc::default`.)
             let last = locs.partition_point(|l| l.start < ret).checked_sub(1)?;
             let at = (ret <= locs[last].end).then_some(locs[last].loc);
-            at.filter(|l| l.is_abs()).map(|l| l.as_abs().bits())
+            at.filter(|l| l.is_abs()).map(|l| l.as_abs()).filter(|l| !l.is_default()).map(|l| l.bits())
         };
         let calls = buffer.call_sites().filter_map(|c| Some((c.ret_addr, site(c.ret_addr)?))).collect();
         let kept = kept.map(|slot| layout.frame_to_fp_offset - layout.stackslots[slot].offset);
@@ -423,6 +423,9 @@ fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut
     let (id, less, tail) = piece;
     let body = id.body(maker.p);
     let known = &maker.facts.codes[&id];
+    // (Cranelift keeps the places from the first one it sees, and the one just
+    // before it would read as no place at all: `note` needs them all.)
+    func.params.ensure_base_srcloc(SourceLoc::new(0));
     let mut b = FunctionBuilder::new(func, frontend);
     let start = b.create_block();
     b.append_block_params_for_function_params(start);

@@ -14,6 +14,7 @@ use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Module, Op, Test, Val,
 use rythme_ir::syntax::{BinOp, Span, Sym, UnOp};
 
 use crate::functions::At;
+use crate::functions::LOOPS;
 use crate::{counts, NotYet, Program};
 
 /// How a value travels in the machine code.
@@ -303,7 +304,12 @@ impl Finder<'_> {
                 let name = global.stored;
                 if self.functions.contains(&name) || !matches!(global.is, Is::Value) {
                     given_to(body, out)?;
-                    return no(format!("the function `{}` used as a value", name.shown()), span);
+                    let here = !self.functions.contains(&name) || module.defs.iter().any(|d| d.0 == *g);
+                    let what = match here {
+                        true => format!("the function `{}` used as a value", name.shown()),
+                        false => format!("the function `{}` of another file", name.shown()),
+                    };
+                    return no(what, span);
                 }
                 if self.others.contains(&name) {
                     return no(format!("a value of a `type` (`{}`)", name.shown()), span);
@@ -464,7 +470,7 @@ impl Finder<'_> {
                     // (They are loops when their function is known.)
                     Some(_) if matches!(name, "sum" | "count") && args.len() == 2 => no(format!("this function given to `{name}`"), span),
                     Some(k) => Ok(k),
-                    None => no(format!("the function `{name}` of the language"), span),
+                    None => no(of_the_language(name), span),
                 }
             }
             Callee::Sibling(_) => no("a function used as a value in this way", span),
@@ -588,6 +594,14 @@ fn calls(id: Id, body: &Body) -> Vec<(Id, bool)> {
     out
 }
 
+fn of_the_language(name: &str) -> String {
+    match LOOPS.contains(&name) {
+        // (The others are loops now.)
+        true => format!("this function given to `{name}`"),
+        false => format!("the function `{name}` of the language"),
+    }
+}
+
 /// A function given to one of the language that is not supported: this is
 /// what is said, at its call.
 fn given_to(body: &Body, f: Val) -> Result<(), NotYet> {
@@ -605,7 +619,7 @@ fn given_to(body: &Body, f: Val) -> Result<(), NotYet> {
             _ => None,
         };
         if let Some((n, span)) = calls.chain(last).next() {
-            return no(format!("the function `{n}` of the language"), span);
+            return no(of_the_language(n), span);
         }
     }
     Ok(())
