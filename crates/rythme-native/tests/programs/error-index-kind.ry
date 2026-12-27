@@ -1,0 +1,3 @@
+xs = [1 2]
+i = if len(xs) == 2 then "a" else 0
+print(xs[i])

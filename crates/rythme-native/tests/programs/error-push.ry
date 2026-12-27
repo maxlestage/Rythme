@@ -1,0 +1,5 @@
+fn given(0) = "a"
+fn given(_) = [0]
+fn f(x) = push(x 1)
+print(f([0]))
+print(f(given(0)))

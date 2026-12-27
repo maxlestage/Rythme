@@ -427,7 +427,7 @@ dependencies = [
 
 [[package]]
 name = "rythme"
-version = "4.0.2"
+version = "4.1.0"
 dependencies = [
  "rustyline",
  "rythme-macros",
@@ -442,7 +442,7 @@ dependencies = [
 
 [[package]]
 name = "rythme-macros"
-version = "4.0.2"
+version = "4.1.0"
 
 [[package]]
 name = "rythme-native"

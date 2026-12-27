@@ -1,0 +1,3 @@
+fn f(xs) = if len(xs) == 0 then 0 else 1 + f(xs)
+print(f([]))
+print(f([1]))

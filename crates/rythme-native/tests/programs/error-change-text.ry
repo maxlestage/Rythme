@@ -1,0 +1,5 @@
+fn f(t)
+  t[0] = "b"
+  t
+end
+print(f("abc"))

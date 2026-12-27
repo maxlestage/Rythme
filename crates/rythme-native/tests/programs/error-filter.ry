@@ -1,0 +1,4 @@
+fn odd(x) = if x > 2 then x else x % 2 == 1
+fn g(xs) = filter(xs odd)
+print(g([1 2]))
+print(g([1 2 3]))

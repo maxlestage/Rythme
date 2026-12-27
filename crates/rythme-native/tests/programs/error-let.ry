@@ -1,0 +1,2 @@
+[a b] = drop([1 2 3] 2)
+print(a b)

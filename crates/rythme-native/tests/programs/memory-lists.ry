@@ -1,0 +1,20 @@
+# Lists nested a hundred thousand times, and long loops that keep nothing.
+deep = []
+for i in 1..100_000 do deep = [deep]
+other = []
+for i in 1..100_000 do other = [other]
+print(deep == other)
+deep = 1
+total = 0
+for i in 1..200_000 do
+  xs = [i "text {i}" [i i + 1]]
+  xs[2][0] += 1
+  xs += [xs]
+  total += xs[3][2][0] + len(xs)
+end
+print(total)
+fn chain(n xs) = if n == 0 then len(xs) else chain(n - 1 [n ..take(xs 5)])
+print(chain(300_000 []))
+q = 1..10
+for i in 1..100_000 do q = drop(q 1) + [i]
+print(q)

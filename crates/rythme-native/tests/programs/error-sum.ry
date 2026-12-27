@@ -1,0 +1,3 @@
+fn g(xs) = sum(xs)
+print(g([1 2.5]))
+print(g([1 "a"]))

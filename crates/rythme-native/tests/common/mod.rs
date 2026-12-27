@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 #[path = "../../../rythme-ir/tests/common/deep.rs"]
 pub mod deep;
+pub mod lists;
 
 pub const NATIVE: &str = env!("CARGO_BIN_EXE_rythme-native");
 
@@ -73,6 +74,9 @@ pub enum Seen {
     Wrong,
     /// `rythme` takes too long: not compared.
     Long,
+    /// Both stop with too many nested calls, but `rythme` earlier: its own
+    /// stack was full. What the calls wrote until then is the same.
+    Deep,
     Differs(String),
 }
 
@@ -106,6 +110,15 @@ fn depth(said: &str) -> String {
     said.split('\n').map(line).collect::<Vec<_>>().join("\n")
 }
 
+/// Takes out what `RYTHME_NATIVE_COUNT` adds after everything: how many
+/// values the program did not free.
+pub fn left(native: &mut Output) -> Option<i64> {
+    let said = text(&native.stderr);
+    let (before, n) = said.trim_end().rsplit_once("values left: ")?;
+    native.stderr = before.as_bytes().to_vec();
+    n.parse().ok()
+}
+
 /// Compares on the program `file` of the folder `dir`, in a language;
 /// `rythme` has `limit` seconds.
 pub fn compare(dir: &Path, file: &str, lang: &str, limit: u64) -> Seen {
@@ -116,7 +129,7 @@ pub fn compare(dir: &Path, file: &str, lang: &str, limit: u64) -> Seen {
     let said = text(&build.stderr);
     let run = |program: &Path, args: &[&str], limit| {
         let mut c = command(program, dir);
-        c.env("RYTHME_LANG", lang).args(args);
+        c.env("RYTHME_LANG", lang).env("RYTHME_NATIVE_COUNT", "1").args(args);
         wait(c, Duration::from_secs(limit))
     };
     if !build.status.success() {
@@ -138,10 +151,24 @@ pub fn compare(dir: &Path, file: &str, lang: &str, limit: u64) -> Seen {
         };
     }
     let Some(vm) = run(&vm(), &[file], limit) else { return Seen::Long };
-    let Some(native) = run(&program, &[], 2 * limit) else { return Seen::Differs(format!("{file}: the machine code does not end")) };
+    let Some(mut native) = run(&program, &[], 2 * limit) else { return Seen::Differs(format!("{file}: the machine code does not end")) };
+    // Every value was freed, once; an error stops the program where it is.
+    match left(&mut native) {
+        Some(0) => {}
+        Some(n) if native.status.code() != Some(0) && n > 0 => {}
+        n => return Seen::Differs(format!("{file}: {} ends with values left: {n:?}\n{}", native.status, text(&native.stderr))),
+    }
     // `rythme` shows the warnings when it runs, `rythme-native` when it builds.
     let (expected, err) = (depth(&text(&vm.stderr)), depth(&(said + &text(&native.stderr))));
     if vm.status.code() != native.status.code() || vm.stdout != native.stdout || expected != err {
+        let deep = "error[E014]: ";
+        if text(&vm.stderr).contains(deep)
+            && text(&native.stderr).contains(deep)
+            && vm.stdout != native.stdout
+            && native.stdout.starts_with(&vm.stdout)
+        {
+            return Seen::Deep;
+        }
         let (a, b) = (text(&vm.stdout) + &expected, text(&native.stdout) + &err);
         let same = a.lines().zip(b.lines()).take_while(|(a, b)| a == b).count();
         let rest = |s: &str| s.lines().skip(same).take(15).map(|l| format!("  {l}\n")).collect::<String>();
@@ -189,7 +216,7 @@ pub fn random_programs(usual: u64, program: fn(u64) -> String) {
         std::fs::write(temp.join(&file), program(*seed)).expect("a file");
         compare(temp.path(), &file, "en", 5)
     });
-    let (mut ends, mut errors, mut wrong, mut wide, mut long, mut bad) = (0, 0, 0, 0, 0, Vec::new());
+    let (mut ends, mut errors, mut wrong, mut wide, mut long, mut deep, mut bad) = (0, 0, 0, 0, 0, 0, Vec::new());
     for (seed, seen) in seeds.iter().zip(seen) {
         match seen {
             Seen::Same(0) => ends += 1,
@@ -199,6 +226,7 @@ pub fn random_programs(usual: u64, program: fn(u64) -> String) {
             Seen::Refused(line) => bad.push(format!("everything is supported here: {line}\n{}", program(*seed))),
             Seen::Wrong => wrong += 1,
             Seen::Long => long += 1,
+            Seen::Deep => deep += 1,
             Seen::Differs(why) => {
                 if let Some(dir) = std::env::var_os("RYTHME_KEEP") {
                     std::fs::write(Path::new(&dir).join(format!("{seed}.ry")), program(*seed)).expect("a file");
@@ -207,7 +235,7 @@ pub fn random_programs(usual: u64, program: fn(u64) -> String) {
             }
         }
     }
-    println!("{count} programs: {ends} go to their end, {errors} stop with an error, {wrong} refused by rythme, {wide} too wide, {long} too long");
+    println!("{count} programs: {ends} go to their end, {errors} stop with an error, {wrong} refused by rythme, {wide} too wide, {long} too long, {deep} too deep for rythme");
     assert!(bad.is_empty(), "{} differ, the first ones:\n{}", bad.len(), bad[..bad.len().min(3)].join("\n"));
     assert!((ends + errors) * 4 >= count, "too few programs run");
 }

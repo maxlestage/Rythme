@@ -1,0 +1,3 @@
+fn g(a xs) = a and any(xs fn(x) = xs[x])
+print(g(true [1 true]))
+print(g(true [0]))

@@ -28,14 +28,21 @@ fn refused(dir: &Path, args: &[&str], code: i32, what: &str, files: &[&str]) {
 #[test]
 fn what_is_not_supported_is_said_with_its_place() {
     for (program, at, what) in [
-        ("xs = [1, 2]\n", "1:6", "a list"),
+        ("xs = [1, 2]\nprint(find(xs, fn(x) = x > 1))\n", "2:7", "the function `find` of the language"),
+        ("p = {a: 1}\np.a = 2\n", "1:5", "a record"),
         ("print(1)\nr = {a: 1}\n", "2:5", "a record"),
-        ("print(len(\"a\"))\n", "1:7", "the function `len` of the language"),
-        ("fn f(x) = x\ng = f\nprint(g(1))\n", "2:5", "the function `f` used as a value"),
+        ("print(upper(\"a\"))\n", "1:7", "the function `upper` of the language"),
+        ("fn f(x) = x\nprint(1, f)\n", "2:10", "the function `f` used as a value"),
+        ("g = fn(x) = x\nprint(g(1))\nprint(g)\n", "3:7", "a function used as a value"),
+        ("fn f(g) = g(1)\nprint(f(fn(x) = x))\n", "2:9", "a function used as a value"),
+        ("fn f(x)\n  gs = [fn(y) = x + y]\n  len(gs)\nend\nprint(f(1))\n", "2:9", "a function used as a value"),
+        (
+            "fn depth(x) = if x == 0 then 0 else sum(map([x - 1], fn(y) = depth(y)))\nprint(depth(3))\n",
+            "1:41",
+            "a function that calls itself through `map`",
+        ),
         ("type T = A(x) | B\nprint(A(1))\n", "2:7", "`A`"),
         ("last = 1\nprint(last)\n", "1:1", "the name `last`, which is also a function of the language"),
-        ("fn f(x)\n  g = fn(y) = x + y\n  g(1)\nend\nprint(f(1))\n", "2:3", "a function written inside another one"),
-        ("r = 1..3\nprint(r)\n", "1:5", "a list (a range is only supported in a `for`)"),
     ] {
         let dir = Temp::new();
         std::fs::write(dir.join("a.ry"), program).unwrap();
@@ -213,6 +220,57 @@ fn the_program_needs_nothing() {
     assert!(text(&out.stderr).contains("1 | fn f(x) = 1 // x"), "{}", text(&out.stderr));
 }
 
+/// The words after the name of the program.
+#[test]
+fn the_words_given_to_the_program() {
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), "words_given = args()\nprint(words_given len(args()) sum(map(drop(args() 1) int)))\n").unwrap();
+    assert!(native(dir.path(), &["build", "a.ry"]).status.success());
+    let out = command(&dir.join("a"), dir.path()).args(["\u{e9} a", "12", "-3"]).output().unwrap();
+    assert_eq!(text(&out.stdout), "[\"\u{e9} a\" \"12\" \"-3\"] 3 9\n");
+}
+
+/// What an error leaves is what the calls in progress hold: not more after
+/// more turns, and nothing at all when no error comes (`common::compare` looks
+/// at it for every program).
+#[test]
+fn an_error_after_many_turns_leaves_no_more() {
+    let left = |turns: usize, last: usize| {
+        let program = format!(
+            "fn work(xs i)
+  ys = [..xs [i \"text {{i}}\"] ..map(xs fn(x) = [x i])]
+  ys[0] = ys
+  ys[-1] += [i]
+  zs = ys
+  zs += [ys[1]]
+  match ys
+    [a b ..rest] if i % 3 == 0 -> [a b]
+    [_ ..rest] -> fold(rest [] fn(acc x) = push(take(acc 2) x))
+  end
+end
+total = 0
+kept = []
+for i in 1..{turns} do
+  kept = work([1 \"two\" [3]] i)
+  if i == {last} then print(kept[99])
+  total += len(kept)
+end
+print(total)
+"
+        );
+        let dir = Temp::new();
+        std::fs::write(dir.join("a.ry"), program).unwrap();
+        let built = native(dir.path(), &["build", "a.ry"]);
+        assert!(built.status.success(), "{}", text(&built.stderr));
+        let mut out = command(&dir.join("a"), dir.path()).env("RYTHME_NATIVE_COUNT", "1").output().unwrap();
+        (out.status.code(), common::left(&mut out).expect("a number"))
+    };
+    let (few, many) = (left(30, 30), left(30_000, 30_000));
+    assert_eq!((few.0, few), (Some(1), many));
+    assert!((1..100).contains(&few.1), "{few:?}");
+    assert_eq!(left(30_000, 0), (Some(0), 0));
+}
+
 /// Large numbers and texts are freed: the memory does not grow with the turns.
 #[test]
 fn the_memory_does_not_grow() {
@@ -321,7 +379,7 @@ fn the_object_file_is_always_the_same() {
 /// The table of the program is read as it was written.
 #[test]
 fn the_table_of_the_program() {
-    use rythme_native::abi::{Code, Constant, Function, Info, Number, Pack, Question, Site, NONE};
+    use rythme_native::abi::{Change, Code, Constant, Function, Info, Number, Pack, Question, Site, NONE};
     let info = Info {
         sources: vec![("é.ry".into(), "print(1)\n".into()), (String::new(), String::new())],
         constants: vec![Constant::Big("-12".into()), Constant::Text("a\nb".into()), Constant::Symbol("s".into())],
@@ -330,11 +388,13 @@ fn the_table_of_the_program() {
             Question::Float(-0.5),
             Question::Constant(2),
             Question::Between(Number::Int(i64::MIN), Number::Float(1.5)),
+            Question::Starts("Mr ".into()),
         ],
         globals: vec!["x".into()],
         known: vec!["f".into(), "g".into()],
         given: vec![vec![("x".into(), (0, 1, 2))], vec![]],
         natives: vec!["print".into()],
+        changes: vec![Change { op: 1, at: (0, 1, 2), steps: vec![((1, 2, 3), (4, 5, 6))] }],
         functions: vec![Function { name: "f".into(), clauses: vec![(1, 2, 3), (4, 5, 6)] }],
         sites: vec![Site { at: (0, 1, 2), extra: (3, 4, u32::MAX), function: NONE, file: 1, hidden: true }],
         codes: vec![Code { kept: Some(8), calls: vec![(9, 0)] }, Code { kept: None, calls: vec![] }],

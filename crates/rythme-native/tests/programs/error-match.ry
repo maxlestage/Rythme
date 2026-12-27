@@ -1,0 +1,4 @@
+match [1 2 3]
+  [a b] -> print(a b)
+  [] -> print(0)
+end

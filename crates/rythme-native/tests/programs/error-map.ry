@@ -1,0 +1,7 @@
+fn f(x) = 10 / x
+fn g(xs)
+  ys = map(xs f)
+  ys
+end
+print(g([1 2]))
+print(g([1 0]))

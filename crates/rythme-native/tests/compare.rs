@@ -38,6 +38,7 @@ fn all(files: &[String], lang: &str) -> (usize, usize, Vec<String>) {
             Seen::Refused(line) => refused.push(line),
             Seen::Wrong => {}
             Seen::Long => bad.push(format!("{file}: rythme takes too long")),
+            Seen::Deep => bad.push(format!("{file}: too deep for rythme")),
             Seen::Differs(why) => bad.push(why),
         }
     }

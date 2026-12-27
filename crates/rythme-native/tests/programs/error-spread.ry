@@ -1,0 +1,5 @@
+fn given(0) = "ab"
+fn given(_) = [0]
+fn f(x) = [1 ..x 2]
+print(f([5]))
+print(f(given(0)))
