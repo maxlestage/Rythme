@@ -188,16 +188,16 @@ jusqu'à ce que plus rien ne change ; `pass::run` lance celles que l'on choisit,
 | `dead` | enlève ce que personne ne lit, si `effect` le permet. Un appel ou une opération qui peut échouer n'est jamais mort |
 | `jumps` | réunit deux blocs qui se suivent toujours, saute par-dessus un bloc vide |
 
-Elles enlèvent peu aux programmes du dépôt : 88 532 instructions avant, 86 933 après. Leur but est une MIR
+Elles enlèvent peu aux programmes du dépôt : 91 484 instructions avant, 89 786 après. Leur but est une MIR
 propre, pas encore la vitesse.
 
 ### Ce que les tests montrent
 
 | Test de `crates/rythme-ir/tests` | Résultat |
 |---|---|
-| `corpus` : tous les `.ry` du dépôt | sur 1 225, le vérificateur de Rythme en refuse 111, exprès ; tous les autres deviennent une HIR et une MIR justes (7 831 corps), et le restent après chaque passe, seule ou avec les autres |
-| `names` : les noms trouvés, comparés à `compile.rs` | les mêmes, pour 2 337 fonctions et celles écrites dedans, valeurs par défaut comprises |
-| `run` : la MIR et la VM donnent-elles la même chose ? Affichage, valeurs, erreur, message, place | oui, pour 1 069 programmes du dépôt (159 finissent par une erreur) et pour les programmes au hasard |
+| `corpus` : tous les `.ry` du dépôt | sur 1 271, le vérificateur de Rythme en refuse 111, exprès ; tous les autres deviennent une HIR et une MIR justes (8 153 corps), et le restent après chaque passe, seule ou avec les autres |
+| `names` : les noms trouvés, comparés à `compile.rs` | les mêmes, pour 2 406 fonctions et celles écrites dedans, valeurs par défaut comprises |
+| `run` : la MIR et la VM donnent-elles la même chose ? Affichage, valeurs, erreur, message, place | oui, pour 1 112 programmes du dépôt (195 finissent par une erreur) et pour les programmes au hasard |
 | `fold` : les calculs de la passe, comparés à la VM | les mêmes, pour 4 368 opérations sur des valeurs extrêmes |
 | `text` : les textes attendus de quelques programmes | `tests/golden/` ; `RYTHME_IR_WRITE=1` les écrit à nouveau |
 | `broken` : des formes cassées exprès | chacune est refusée, avec la bonne raison |
@@ -212,7 +212,7 @@ vérification après chaque passe, sans aucun écart :
 
 **Trois limites.** La MIR est lancée par un petit évaluateur de test, lent, qui demande à la VM ses fonctions et
 ses messages d'erreur : il compare le compilateur, pas une seconde bibliothèque. Les programmes avec `async`
-(8 dans le dépôt) et ceux qui sont trop longs pour les tests (37) deviennent une MIR vérifiée, mais leur
+(8 dans le dépôt) et ceux qui sont trop longs pour les tests (40) deviennent une MIR vérifiée, mais leur
 résultat n'est **pas** comparé. Ceux qui ouvrent une fenêtre non plus.
 
 ### Les nouveautés de la 4.1
