@@ -4,11 +4,13 @@
 //! usual call, and for a call in tail position, which also receives its own
 //! place (for the list of calls of an error) and the place of the `and` or
 //! `or` that wants a Bool. All receive `left`, how many more calls may nest.
+//! (With default values, one more of each for the calls that give fewer
+//! arguments.)
 //!
 //! The common case of an operation (two whole numbers of 64 bits, two Floats)
 //! is a few instructions; everything else goes to the runtime, out of the way.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use cranelift_codegen::ir::condcodes::{FloatCC, IntCC};
 use cranelift_codegen::ir::types::{F64, I32, I64, I8};
@@ -23,8 +25,9 @@ use cranelift_module::{default_libcall_names, DataDescription, DataId, FuncId, L
 use cranelift_object::{ObjectBuilder, ObjectModule};
 
 use rythme::builtins::BUILTINS;
-use rythme_ir::hir::Const;
-use rythme_ir::mir::{Block, Body, Callee, End, Goto, Op, Test, Val, Why};
+use rythme::interp::MAX_LIST;
+use rythme_ir::hir::{Const, Step};
+use rythme_ir::mir::{Block, Body, Callee, End, Goto, Op, Spread, Test, Val, Why};
 use rythme_ir::syntax::{BinOp, Num, Span, Sym, UnOp};
 
 use crate::abi::{self, Info, Number, Pack, Place, Question, Site, NONE};
@@ -65,9 +68,20 @@ fn processor(target: &Target, options: Options) -> Result<isa::OwnedTargetIsa, R
 
 /// The functions of the runtime: their name, how many words they receive, and
 /// whether they give one.
-const RUNTIME: [(&str, usize, bool); 12] = [
-    ("rythme_dup", 1, false),
-    ("rythme_drop", 1, false),
+const RUNTIME: [(&str, usize, bool); 23] = [
+    ("rythme_dup", 2, false),
+    ("rythme_drop", 2, false),
+    ("rythme_list", 3, false),
+    ("rythme_append", 5, false),
+    ("rythme_extend", 9, false),
+    ("rythme_spread", 8, false),
+    ("rythme_sized", 4, false),
+    ("rythme_index", 8, false),
+    ("rythme_items", 6, false),
+    ("rythme_rest", 4, false),
+    ("rythme_change", 10, false),
+    ("rythme_numbers", 8, false),
+    ("rythme_wrong", 7, false),
     ("rythme_binary", 9, false),
     ("rythme_unary", 7, false),
     ("rythme_matches", 3, true),
@@ -87,6 +101,8 @@ enum Held {
     Bool(Value),
     Small(Value),
     Float(Value),
+    /// The same two words as `Any`.
+    List(Value, Value),
     /// Its kind, its bits.
     Any(Value, Value),
     /// The first number, and how many there are.
@@ -101,7 +117,7 @@ fn words(k: Kind) -> &'static [ir::Type] {
         Kind::Bool => &[I8],
         Kind::Small => &[I64],
         Kind::Float => &[F64],
-        Kind::Any | Kind::Never => &[I64, I64],
+        Kind::Any | Kind::List | Kind::Never => &[I64, I64],
         Kind::Range(_) | Kind::Arguments => unreachable!("only read where it is made"),
     }
 }
@@ -113,13 +129,14 @@ fn held(k: Kind, w: &[Value]) -> Held {
         Kind::Bool => Held::Bool(w[0]),
         Kind::Small => Held::Small(w[0]),
         Kind::Float => Held::Float(w[0]),
+        Kind::List => Held::List(w[0], w[1]),
         _ => Held::Any(w[0], w[1]),
     }
 }
 
-/// A piece of code: some code of the program, and whether a call in tail
-/// position leads to it.
-type Piece = (Id, bool);
+/// A piece of code: some code of the program, how many arguments less its
+/// calls give, and whether a call in tail position leads to it.
+type Piece = (Id, usize, bool);
 
 struct Maker<'a> {
     p: &'a Program,
@@ -198,7 +215,8 @@ impl<'a> Maker<'a> {
             Id::Line(m, i) => format!("rythme.{m}.line.{i}"),
             Id::Fn(m, f) => {
                 let def = self.p.modules[m].bodies[f.0 as usize].def.as_ref().and_then(|d| d.name);
-                format!("rythme.{m}.{}.{}{}", f.0, def.map_or("fn".into(), |n| n.name()), if piece.1 { ".tail" } else { "" })
+                let less = if piece.1 > 0 { format!(".{}", piece.1) } else { String::new() };
+                format!("rythme.{m}.{}.{}{less}{}", f.0, def.map_or("fn".into(), |n| n.name()), if piece.2 { ".tail" } else { "" })
             }
         };
         let id = self.m.declare_function(&name, Linkage::Local, &sig).expect("declared once");
@@ -209,10 +227,10 @@ impl<'a> Maker<'a> {
 
     /// The parameters, then `left`, then for a tail call its site and the one
     /// that wants a Bool (or `NONE`).
-    fn signature(&self, (id, tail): Piece) -> Signature {
-        let known = &self.facts.codes[&id];
+    fn signature(&self, (id, less, tail): Piece) -> Signature {
+        let (known, body) = (&self.facts.codes[&id], id.body(self.p));
         let mut sig = Signature::new(CallConv::Tail);
-        for p in &id.body(self.p).blocks[0].params {
+        for p in &body.block(body.starts[less]).params {
             sig.params.extend(words(known.vals[p.0 as usize]).iter().map(|t| AbiParam::new(*t)));
         }
         sig.params.push(AbiParam::new(I64));
@@ -225,7 +243,7 @@ impl<'a> Maker<'a> {
 
     fn program(mut self) -> Vec<u8> {
         let lines: Vec<Id> = self.facts.order.iter().copied().filter(|id| matches!(id, Id::Line(..))).collect();
-        let lines: Vec<(Kind, FuncId)> = lines.into_iter().map(|id| (self.facts.codes[&id].gives, self.piece((id, false)))).collect();
+        let lines: Vec<(Kind, FuncId)> = lines.into_iter().map(|id| (self.facts.codes[&id].gives, self.piece((id, 0, false)))).collect();
         let mut context = Context::new();
         let mut frontend = FunctionBuilderContext::new();
         let mut done = 0;
@@ -244,7 +262,7 @@ impl<'a> Maker<'a> {
 
     /// What the runtime must know of the piece just made: its calls, and
     /// where it keeps the site of its tail call.
-    fn note(&mut self, (id, _): Piece, context: &Context, kept: Option<StackSlot>) {
+    fn note(&mut self, (id, ..): Piece, context: &Context, kept: Option<StackSlot>) {
         let buffer = &context.compiled_code().expect("just compiled").buffer;
         let layout = buffer.frame_layout().expect("a function has a frame");
         let locs = buffer.get_srclocs_sorted();
@@ -252,7 +270,7 @@ impl<'a> Maker<'a> {
             // (The code around the calls has no place: `SourceLoc::default`.)
             let last = locs.partition_point(|l| l.start < ret).checked_sub(1)?;
             let at = (ret <= locs[last].end).then_some(locs[last].loc);
-            at.filter(|l| l.is_abs()).map(|l| l.as_abs().bits())
+            at.filter(|l| l.is_abs()).map(|l| l.as_abs()).filter(|l| !l.is_default()).map(|l| l.bits())
         };
         let calls = buffer.call_sites().filter_map(|c| Some((c.ret_addr, site(c.ret_addr)?))).collect();
         let kept = kept.map(|slot| layout.frame_to_fp_offset - layout.stackslots[slot].offset);
@@ -261,7 +279,7 @@ impl<'a> Maker<'a> {
         // at once for those of the calls that may replace it.
         let own = &context.func.signature;
         let last = id.body(self.p).blocks.iter().filter_map(|b| match b.end {
-            End::TailCall { f: Callee::Fn(f), .. } => Some(self.signature((Id::Fn(id.module(), f), true)).params.len()),
+            End::TailCall { f: Callee::Fn(f), ref args, .. } => Some(self.signature(self.called(id, f, args.len(), true)).params.len()),
             _ => None,
         });
         let words = last.fold(own.params.len(), usize::max) + own.returns.len();
@@ -271,6 +289,12 @@ impl<'a> Maker<'a> {
         } else {
             self.info.once += frame;
         }
+    }
+
+    /// The piece that a call of `f` with `n` arguments runs.
+    fn called(&self, from: Id, f: rythme_ir::hir::FnId, n: usize, tail: bool) -> Piece {
+        let to = Id::Fn(from.module(), f);
+        (to, to.body(self.p).arity() - n, tail)
     }
 
     /// Runs the lines in their order; the runtime calls it.
@@ -360,11 +384,11 @@ impl<'a> Maker<'a> {
 fn free(b: &mut FunctionBuilder, m: &mut ObjectModule, drop: FuncId, kind: Value, bits: Value) {
     let (yes, after) = (b.create_block(), b.create_block());
     b.set_cold_block(yes);
-    let object = b.ins().icmp_imm_s(IntCC::Equal, kind, abi::OBJECT);
-    b.ins().brif(object, yes, &[], after, &[]);
+    let counted = b.ins().icmp_imm_u(IntCC::UnsignedGreaterThanOrEqual, kind, abi::OBJECT);
+    b.ins().brif(counted, yes, &[], after, &[]);
     b.switch_to_block(yes);
     let f = m.declare_func_in_func(drop, b.func);
-    b.ins().call(f, &[bits]);
+    b.ins().call(f, &[kind, bits]);
     b.ins().jump(after, &[]);
     b.switch_to_block(after);
 }
@@ -396,9 +420,12 @@ struct Code<'m, 'a, 'f> {
 
 /// Makes one piece; gives where it keeps the site of its tail call.
 fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut FunctionBuilderContext) -> Option<StackSlot> {
-    let (id, tail) = piece;
+    let (id, less, tail) = piece;
     let body = id.body(maker.p);
     let known = &maker.facts.codes[&id];
+    // (Cranelift keeps the places from the first one it sees, and the one just
+    // before it would read as no place at all: `note` needs them all.)
+    func.params.ensure_base_srcloc(SourceLoc::new(0));
     let mut b = FunctionBuilder::new(func, frontend);
     let start = b.create_block();
     b.append_block_params_for_function_params(start);
@@ -421,7 +448,7 @@ fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut
         }
     }
     let first: Vec<BlockArg> = given[..args].iter().map(|v| BlockArg::from(*v)).collect();
-    b.ins().jump(blocks[0], &first);
+    b.ins().jump(blocks[body.starts[less].0 as usize], &first);
     let mut reads = vec![0; body.vals.len()];
     let read = body.blocks.iter().flat_map(|b| b.insts.iter().flat_map(|i| i.op.reads()).chain(b.end.reads()));
     read.for_each(|v| reads[v.0 as usize] += 1);
@@ -442,7 +469,7 @@ fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut
         blocks,
         room,
     };
-    for block in body.order() {
+    for block in reached(body, body.starts[less]) {
         code.block(block);
     }
     code.b.seal_all_blocks();
@@ -451,9 +478,25 @@ fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut
     kept
 }
 
+/// The blocks that a call starting at `start` may run, those that surely run
+/// before another one first.
+fn reached(body: &Body, start: Block) -> Vec<Block> {
+    let (mut seen, mut todo) = (HashSet::from([start]), vec![start]);
+    while let Some(at) = todo.pop() {
+        todo.extend(body.block(at).end.gotos().iter().map(|g| g.to).filter(|to| seen.insert(*to)));
+    }
+    let mut out = body.order();
+    out.retain(|b| seen.contains(b));
+    // (`order` gives b0 and what follows it first: here, after what leads to it.)
+    let first = out.iter().position(|b| *b == start).expect("the start");
+    out.rotate_left(first);
+    out
+}
+
 /// The most values given at once to the runtime.
 fn most(body: &Body) -> usize {
     let insts = body.blocks.iter().flat_map(|b| &b.insts).map(|i| match &i.op {
+        Op::Change { path, .. } => path.len(),
         Op::Call(Callee::Native(_), vs) | Op::Text(vs) | Op::List(vs) => vs.len(),
         _ => 0,
     });
@@ -480,7 +523,7 @@ impl Code<'_, '_, '_> {
             Held::Bool(x) => (abi::BOOL, self.b.ins().uextend(I64, *x)),
             Held::Small(x) => (abi::INT, *x),
             Held::Float(x) => (abi::FLOAT, self.b.ins().bitcast(I64, MemFlagsData::new(), *x)),
-            Held::Any(k, x) => return (*k, *x),
+            Held::Any(k, x) | Held::List(k, x) => return (*k, *x),
             Held::Range(..) | Held::Arguments(_) => unreachable!("refused before"),
         };
         (self.int(kind), bits)
@@ -491,7 +534,7 @@ impl Code<'_, '_, '_> {
         match (h, k) {
             (_, Kind::Unit) => vec![],
             (Held::Bool(x), Kind::Bool) | (Held::Small(x), Kind::Small) | (Held::Float(x), Kind::Float) => vec![*x],
-            (_, Kind::Any | Kind::Never) => {
+            (_, Kind::Any | Kind::List | Kind::Never) => {
                 let (kind, bits) = self.any(h);
                 vec![kind, bits]
             }
@@ -581,17 +624,30 @@ impl Code<'_, '_, '_> {
 
     // ----- counts ---------------------------------------------------------
 
-    fn dup(&mut self, v: Val) {
-        match self.get(v) {
+    /// One more owner of this value.
+    fn share(&mut self, h: &Held) {
+        match h {
             Held::Any(kind, bits) => {
                 let (yes, after) = (self.cold(), self.b.create_block());
-                let object = self.b.ins().icmp_imm_s(IntCC::Equal, kind, abi::OBJECT);
-                self.b.ins().brif(object, yes, &[], after, &[]);
+                let counted = self.b.ins().icmp_imm_u(IntCC::UnsignedGreaterThanOrEqual, *kind, abi::OBJECT);
+                self.b.ins().brif(counted, yes, &[], after, &[]);
                 self.b.switch_to_block(yes);
-                self.runtime("rythme_dup", &[bits]);
+                self.runtime("rythme_dup", &[*kind, *bits]);
                 self.b.ins().jump(after, &[]);
                 self.b.switch_to_block(after);
             }
+            Held::List(_, bits) => {
+                let count = self.b.ins().load(I64, MemFlagsData::trusted(), *bits, abi::OWNERS);
+                let count = self.b.ins().iadd_imm_s(count, 1);
+                self.b.ins().store(MemFlagsData::trusted(), count, *bits, abi::OWNERS);
+            }
+            _ => {}
+        }
+    }
+
+    fn dup(&mut self, v: Val) {
+        match self.get(v) {
+            h @ (Held::Any(..) | Held::List(..)) => self.share(&h),
             Held::Range(first, n) => {
                 let Held::Any(kind, bits) = *first else { return };
                 self.vals[v.0 as usize] = Some(Held::Any(kind, bits));
@@ -610,6 +666,20 @@ impl Code<'_, '_, '_> {
     fn forget(&mut self, h: &Held) {
         match h {
             Held::Any(kind, bits) => free(&mut self.b, &mut self.maker.m, self.maker.runtime["rythme_drop"], *kind, *bits),
+            Held::List(kind, bits) => {
+                let (last, more, after) = (self.b.create_block(), self.b.create_block(), self.b.create_block());
+                let count = self.b.ins().load(I64, MemFlagsData::trusted(), *bits, abi::OWNERS);
+                let one = self.b.ins().icmp_imm_s(IntCC::Equal, count, 1);
+                self.b.ins().brif(one, last, &[], more, &[]);
+                self.b.switch_to_block(more);
+                let count = self.b.ins().iadd_imm_s(count, -1);
+                self.b.ins().store(MemFlagsData::trusted(), count, *bits, abi::OWNERS);
+                self.b.ins().jump(after, &[]);
+                self.b.switch_to_block(last);
+                self.runtime("rythme_drop", &[*kind, *bits]);
+                self.b.ins().jump(after, &[]);
+                self.b.switch_to_block(after);
+            }
             Held::Range(first, _) => self.forget(first),
             _ => {}
         }
@@ -628,12 +698,13 @@ impl Code<'_, '_, '_> {
             _ => None,
         };
         let count = data.insts.len() - last.map_or(0, |()| 1);
-        for (inst, change) in data.insts.iter().zip(&plan.insts).take(count) {
+        for (n, (inst, change)) in data.insts.iter().zip(&plan.insts).take(count).enumerate() {
             change.dup.iter().for_each(|v| self.dup(*v));
             // (Only its own cases that call the runtime free what an operator
             // reads: in the others, nothing is counted.)
             let own = matches!(inst.op, Op::Binary(..) | Op::Unary(..) | Op::Test(..));
             let (after, now): (Vec<Val>, Vec<Val>) = change.drop.iter().partition(|v| !own || **v == inst.out);
+            self.release(&inst.op, inst.out, data.insts.get(n + 1).map(|i| &i.op));
             let held = match own {
                 true => self.compute(&inst.op, inst.out, inst.span, &now, None).expect("an answer"),
                 false => self.op(&inst.op, inst.out, inst.span),
@@ -664,11 +735,13 @@ impl Code<'_, '_, '_> {
             }
             End::Goto(goto) => self.jump(goto, &plan.jumps[0], &[]),
             End::Next { list, at, body, done } => {
-                let (Held::Range(first, n), Held::Small(at)) = (self.get(*list), self.get(*at)) else {
-                    // What gives the list never gives a value.
-                    self.b.ins().trap(TrapCode::unwrap_user(1));
-                    self.counts[i] = plan;
-                    return;
+                let (list, Held::Small(at)) = (self.get(*list), self.get(*at)) else { unreachable!("a position") };
+                let n = match &list {
+                    Held::Range(_, n) => *n,
+                    list => {
+                        let (kind, _) = self.any(list);
+                        self.length(kind)
+                    }
                 };
                 let (more, over) = (self.b.create_block(), self.b.create_block());
                 let inside = self.b.ins().icmp(IntCC::SignedLessThan, at, n);
@@ -676,7 +749,15 @@ impl Code<'_, '_, '_> {
                 self.b.switch_to_block(over);
                 self.jump(done, &plan.jumps[1], &[]);
                 self.b.switch_to_block(more);
-                let x = self.element(&first, at);
+                let x = match &list {
+                    Held::Range(first, _) => self.element(first, at),
+                    list => {
+                        let (kind, bits) = self.any(list);
+                        let x = self.part(kind, bits, at);
+                        self.share(&x);
+                        x
+                    }
+                };
                 let next = self.b.ins().iadd_imm_s(at, 1);
                 self.jump(body, &plan.jumps[0], &[x, Held::Small(next)]);
             }
@@ -719,6 +800,329 @@ impl Code<'_, '_, '_> {
         self.b.ins().jump(self.blocks[g.to.0 as usize], &args);
     }
 
+    // ----- lists ----------------------------------------------------------
+    //
+    // (`abi.rs` says how a list is made.)
+
+    fn length(&mut self, kind: Value) -> Value {
+        self.b.ins().ushr_imm_u(kind, 32)
+    }
+
+    fn is_list(&mut self, h: &Held) -> Value {
+        match h {
+            Held::List(..) => self.b.ins().iconst(I8, 1),
+            Held::Any(kind, _) => {
+                let tag = self.b.ins().band_imm_u(*kind, 0xFF);
+                self.b.ins().icmp_imm_s(IntCC::Equal, tag, abi::LIST)
+            }
+            _ => self.b.ins().iconst(I8, 0),
+        }
+    }
+
+    /// The address of the element `i` of a list, which has it.
+    fn place_of(&mut self, kind: Value, bits: Value, i: Value) -> Value {
+        // (Its start is in the bits 8 to 31 of `kind`; an element, 16 bytes.)
+        let start = self.b.ins().ushr_imm_u(kind, 4);
+        let start = self.b.ins().band_imm_u(start, 0x0FFF_FFF0);
+        let from = self.b.ins().iadd(bits, start);
+        let i = self.b.ins().ishl_imm_u(i, 4);
+        self.b.ins().iadd(from, i)
+    }
+
+    /// The element `i` of a list, which has it; the list still owns it.
+    fn part(&mut self, kind: Value, bits: Value, i: Value) -> Held {
+        let at = self.place_of(kind, bits, i);
+        let kind = self.b.ins().load(I64, MemFlagsData::trusted(), at, abi::ELEMENTS);
+        let bits = self.b.ins().load(I64, MemFlagsData::trusted(), at, abi::ELEMENTS + 8);
+        Held::Any(kind, bits)
+    }
+
+    /// Goes on when `x` is a list, `i` a whole number and a position in it,
+    /// which it gives, from 0; to `slow` in the other cases.
+    fn position(&mut self, x: &Held, i: &Held, slow: ir::Block) -> Value {
+        let (list, whole) = (self.is_list(x), self.all(&[i], abi::INT));
+        let ((kind, _), (_, i)) = (self.any(x), self.any(i));
+        let known = self.b.ins().band(list, whole);
+        self.when(known, slow);
+        // (-1 is the last one.)
+        let n = self.length(kind);
+        let negative = self.b.ins().sshr_imm_u(i, 63);
+        let more = self.b.ins().band(negative, n);
+        let i = self.b.ins().iadd(i, more);
+        let inside = self.b.ins().icmp(IntCC::UnsignedLessThan, i, n);
+        self.when(inside, slow);
+        i
+    }
+
+    fn when(&mut self, good: Value, slow: ir::Block) {
+        let yes = self.b.create_block();
+        self.b.ins().brif(good, yes, &[], slow, &[]);
+        self.b.switch_to_block(yes);
+    }
+
+    /// `x` can be written after a list, in its row: gives the first word of the
+    /// longer list. Goes to `slow` when it cannot.
+    fn grown(&mut self, kind: Value, bits: Value, x: &Held, limit: bool, slow: ir::Block) -> Value {
+        let load = |c: &mut Self, at| c.b.ins().load(I64, MemFlagsData::trusted(), bits, at);
+        let n = self.length(kind);
+        let start = self.b.ins().ushr_imm_u(kind, 8);
+        let start = self.b.ins().band_imm_u(start, 0x00FF_FFFF);
+        let end = self.b.ins().iadd(start, n);
+        let (used, cap) = (load(self, abi::USED), load(self, abi::ROOM));
+        let (last, room) = (self.b.ins().icmp(IntCC::Equal, end, used), self.b.ins().icmp(IntCC::UnsignedLessThan, used, cap));
+        let mut good = self.b.ins().band(last, room);
+        if limit {
+            let short = self.b.ins().icmp_imm_u(IntCC::UnsignedLessThan, n, MAX_LIST as i64);
+            good = self.b.ins().band(good, short);
+        }
+        if matches!(x, Held::List(..) | Held::Any(..)) {
+            // (A list could hold this very row: only when the row is shared.)
+            let list = self.is_list(x);
+            let owners = load(self, abi::OWNERS);
+            let alone = self.b.ins().icmp_imm_s(IntCC::Equal, owners, 1);
+            let plain = self.b.ins().bxor_imm_u(list, 1);
+            let safe = self.b.ins().bor(plain, alone);
+            good = self.b.ins().band(good, safe);
+        }
+        self.when(good, slow);
+        let at = self.b.ins().ishl_imm_u(used, 4);
+        let at = self.b.ins().iadd(bits, at);
+        let (xk, xb) = self.any(x);
+        self.b.ins().store(MemFlagsData::trusted(), xk, at, abi::ELEMENTS);
+        self.b.ins().store(MemFlagsData::trusted(), xb, at, abi::ELEMENTS + 8);
+        let used = self.b.ins().iadd_imm_s(used, 1);
+        self.b.ins().store(MemFlagsData::trusted(), used, bits, abi::USED);
+        self.b.ins().iadd_imm_s(kind, 1 << 32)
+    }
+
+    /// `l + [x y]`: the second list is never made.
+    fn extend(&mut self, l: Val, added: Val, spans: (Span, Span), drop: &[Val], to: &mut Answer) {
+        let Held::Arguments(vs) = self.get(added) else { unreachable!("a list that is not made") };
+        let h = self.get(l);
+        let (kind, bits) = self.any(&h);
+        // (Read for the last time: its owner becomes the one of the result.)
+        let last = drop.contains(&l);
+        let slow = self.slow(to);
+        if let [x] = vs[..] {
+            if matches!(h, Held::List(..) | Held::Any(..)) {
+                let list = self.is_list(&h);
+                self.when(list, slow);
+                let x = self.get(x);
+                let new = self.grown(kind, bits, &x, true, slow);
+                let new = Held::List(new, bits);
+                if !last {
+                    self.share(&new);
+                }
+                self.answer(to, new);
+                self.b.switch_to_block(slow);
+            } else {
+                self.b.ins().jump(slow, &[]);
+                self.b.switch_to_block(slow);
+            }
+        } else {
+            self.b.ins().jump(slow, &[]);
+            self.b.switch_to_block(slow);
+        }
+        let from = self.pass(&vs);
+        let site = self.site(spans, false);
+        let out = self.b.ins().stack_addr(I64, self.room, 0);
+        let (n, last) = (self.int(vs.len() as i64), self.int(last.into()));
+        let [site, fp, kept] = self.here(site);
+        self.runtime("rythme_extend", &[out, last, site, fp, kept, kind, bits, from, n]);
+        let Held::Any(kind, bits) = self.taken() else { unreachable!("any value") };
+        self.received(kind, bits, to);
+    }
+
+    /// `l` followed by `x`, both taken over; the other cases are for the runtime.
+    fn append(&mut self, l: Val, x: Val, limit: bool, other: impl FnOnce(&mut Self) -> Held) -> Held {
+        let (l, x) = (self.get(l), self.get(x));
+        let (slow, after) = (self.cold(), self.b.create_block());
+        let words = [self.b.append_block_param(after, I64), self.b.append_block_param(after, I64)];
+        let list = self.is_list(&l);
+        self.when(list, slow);
+        let (kind, bits) = self.any(&l);
+        let new = self.grown(kind, bits, &x, limit, slow);
+        self.b.ins().jump(after, &[new.into(), bits.into()]);
+        self.b.switch_to_block(slow);
+        let r = other(self);
+        let (rk, rb) = self.any(&r);
+        self.b.ins().jump(after, &[rk.into(), rb.into()]);
+        self.b.switch_to_block(after);
+        Held::List(words[0], words[1])
+    }
+
+    /// `x[i]`.
+    fn index(&mut self, x: Val, i: Val, spans: (Span, Span)) -> Held {
+        let (x, i) = (self.get(x), self.get(i));
+        let (slow, after) = (self.cold(), self.b.create_block());
+        let (k, b) = (self.b.append_block_param(after, I64), self.b.append_block_param(after, I64));
+        // (Before the two ways: both read them.)
+        let (kind, bits) = self.any(&x);
+        let at = self.position(&x, &i, slow);
+        let found = self.part(kind, bits, at);
+        self.share(&found);
+        let (fk, fb) = self.any(&found);
+        self.b.ins().jump(after, &[fk.into(), fb.into()]);
+        self.b.switch_to_block(slow);
+        let (ik, ib) = self.any(&i);
+        let site = self.site(spans, false);
+        let to = self.b.ins().stack_addr(I64, self.room, 0);
+        let [site, fp, kept] = self.here(site);
+        self.runtime("rythme_index", &[to, site, fp, kept, kind, bits, ik, ib]);
+        let r = self.taken();
+        let (rk, rb) = self.any(&r);
+        self.b.ins().jump(after, &[rk.into(), rb.into()]);
+        self.b.switch_to_block(after);
+        Held::Any(k, b)
+    }
+
+    /// `xs[i] = v`, `grid[y][x] += v`: gives the new value of the name.
+    fn change(&mut self, op: &Op, spans: (Span, Span)) -> Held {
+        let Op::Change { from, path, op, value } = op else { unreachable!("a change") };
+        let steps = path.iter().map(|s| if let Step::Index(i, at, whole) = s { (*i, *at, *whole) } else { unreachable!("refused before") });
+        let steps: Vec<(Val, Span, Span)> = steps.collect();
+        let operator = op.map_or(NONE, |(op, _)| operator(op));
+        let at = op.map_or(Span::default(), |(_, at)| at);
+        let change = abi::Change { op: operator, at: place(at), steps: steps.iter().map(|s| (place(s.1), place(s.2))).collect() };
+        let change = index(&mut self.maker.info.changes, change);
+        let (from, value) = (self.get(*from), self.get(*value));
+        let ((fk, fb), (vk, vb)) = (self.any(&from), self.any(&value));
+        let (slow, after) = (self.cold(), self.b.create_block());
+        let words = [self.b.append_block_param(after, I64), self.b.append_block_param(after, I64)];
+        if self.change_there(&from, &steps, op.map(|o| o.0), &value, slow) {
+            self.b.ins().jump(after, &[fk.into(), fb.into()]);
+        } else {
+            self.b.ins().jump(slow, &[]);
+        }
+        self.b.switch_to_block(slow);
+        let indices: Vec<Val> = steps.iter().map(|s| s.0).collect();
+        let indices = self.pass(&indices);
+        let site = self.site(spans, false);
+        let to = self.b.ins().stack_addr(I64, self.room, 0);
+        let change = self.int(change.into());
+        let [site, fp, kept] = self.here(site);
+        self.runtime("rythme_change", &[to, change, site, fp, kept, fk, fb, vk, vb, indices]);
+        let r = self.taken();
+        let (rk, rb) = self.any(&r);
+        self.b.ins().jump(after, &[rk.into(), rb.into()]);
+        self.b.switch_to_block(after);
+        Held::Any(words[0], words[1])
+    }
+
+    /// The usual change: every list of the way has one owner, the positions
+    /// are in them, and an operator has two numbers of the same kind. Goes to
+    /// `slow`, before any change, in the other cases; `false`: always.
+    fn change_there(&mut self, from: &Held, steps: &[(Val, Span, Span)], op: Option<BinOp>, value: &Held, slow: ir::Block) -> bool {
+        if !matches!(op, None | Some(BinOp::Add | BinOp::Sub | BinOp::Mul)) || !matches!(from, Held::Any(..) | Held::List(..)) {
+            return false;
+        }
+        let trusted = MemFlagsData::trusted();
+        let mut old = (self.any(from), None);
+        for (i, ..) in steps {
+            let ((kind, bits), i) = (old.0, self.get(*i));
+            if !matches!(i, Held::Any(..) | Held::Small(_)) {
+                return false;
+            }
+            let i = self.position(&Held::Any(kind, bits), &i, slow);
+            let owners = self.b.ins().load(I64, trusted, bits, abi::OWNERS);
+            let alone = self.b.ins().icmp_imm_s(IntCC::Equal, owners, 1);
+            self.when(alone, slow);
+            let at = self.place_of(kind, bits, i);
+            let kind = self.b.ins().load(I64, trusted, at, abi::ELEMENTS);
+            let bits = self.b.ins().load(I64, trusted, at, abi::ELEMENTS + 8);
+            old = ((kind, bits), Some(at));
+        }
+        let ((ok, ob), Some(at)) = old else { unreachable!("at least one step") };
+        let store = |c: &mut Self, h: &Held| {
+            let (kind, bits) = c.any(h);
+            c.b.ins().store(trusted, kind, at, abi::ELEMENTS);
+            c.b.ins().store(trusted, bits, at, abi::ELEMENTS + 8);
+        };
+        let Some(op) = op else {
+            store(self, value);
+            self.forget(&Held::Any(ok, ob));
+            return true;
+        };
+        let old = Held::Any(ok, ob);
+        let done = self.b.create_block();
+        let mut other = slow;
+        if matches!(value, Held::Any(..) | Held::Small(_)) {
+            if matches!(value, Held::Any(..)) {
+                other = self.b.create_block();
+            }
+            let both = self.all(&[&old, value], abi::INT);
+            self.when(both, other);
+            let y = self.any(value).1;
+            let (r, over) = match op {
+                BinOp::Add => self.b.ins().sadd_overflow(ob, y),
+                BinOp::Sub => self.b.ins().ssub_overflow(ob, y),
+                _ => self.b.ins().smul_overflow(ob, y),
+            };
+            self.unless(over, slow);
+            store(self, &Held::Small(r));
+            self.b.ins().jump(done, &[]);
+            if other != slow {
+                self.b.switch_to_block(other);
+            }
+        }
+        if matches!(value, Held::Any(..) | Held::Float(_)) {
+            let both = self.all(&[&old, value], abi::FLOAT);
+            self.when(both, slow);
+            let (x, y) = (self.float(&old), self.float(value));
+            let r = match op {
+                BinOp::Add => self.b.ins().fadd(x, y),
+                BinOp::Sub => self.b.ins().fsub(x, y),
+                _ => self.b.ins().fmul(x, y),
+            };
+            store(self, &Held::Float(r));
+            self.b.ins().jump(done, &[]);
+        } else if !matches!(value, Held::Small(_)) {
+            self.b.ins().jump(slow, &[]);
+        }
+        self.b.switch_to_block(done);
+        true
+    }
+
+    /// `xs[i] = v` outside of any function: the name of the program gives its
+    /// value away before it receives the new one, so that a list that only
+    /// this name holds changes where it is.
+    fn release(&mut self, op: &Op, out: Val, next: Option<&Op>) {
+        let from = match op {
+            Op::Change { from, .. } => *from,
+            Op::Call(f @ Callee::Native(_), args) if counts::takes(f) => args[0],
+            _ => return,
+        };
+        let Some(Op::SetGlobal(g, v)) = next else { return };
+        if *v != out {
+            return;
+        }
+        let from = self.get(from);
+        let (kind, bits) = self.any(&from);
+        let (at, offset) = self.global_at(self.name(*g));
+        let now = [0, 8].map(|n| self.b.ins().load(I64, MemFlagsData::trusted(), at, offset + n));
+        let (same, after) = (self.b.create_block(), self.b.create_block());
+        // (A list: the other values have nothing to change.)
+        let list = self.is_list(&Held::Any(kind, bits));
+        let (a, b) = (self.b.ins().icmp(IntCC::Equal, now[0], kind), self.b.ins().icmp(IntCC::Equal, now[1], bits));
+        let both = self.b.ins().band(a, b);
+        let both = self.b.ins().band(both, list);
+        self.b.ins().brif(both, same, &[], after, &[]);
+        self.b.switch_to_block(same);
+        let unit = self.int(abi::UNIT);
+        self.b.ins().store(MemFlagsData::trusted(), unit, at, offset);
+        self.forget(&Held::List(kind, bits));
+        self.b.ins().jump(after, &[]);
+        self.b.switch_to_block(after);
+    }
+
+    /// The runtime stops the program there; the code that follows never runs.
+    fn never(&mut self, name: &str, args: &[Value]) -> Held {
+        self.stops(name, args);
+        let after = self.b.create_block();
+        self.b.switch_to_block(after);
+        Held::Any(self.int(abi::UNIT), self.int(0))
+    }
+
     /// The number of a range at the position `at`.
     fn element(&mut self, first: &Held, at: Value) -> Held {
         let (kind, bits) = match first {
@@ -745,15 +1149,23 @@ impl Code<'_, '_, '_> {
 
     /// The value as true or false, or E005.
     fn condition(&mut self, v: Val, spans: (Span, Span)) -> Value {
-        let (kind, bits) = match self.get(v) {
-            Held::Bool(c) => return c,
-            h => self.any(&h),
+        let h = self.get(v);
+        if let Held::Bool(c) = h {
+            return c;
+        }
+        let site = self.site(spans, false);
+        self.truth(&h, site)
+    }
+
+    fn truth(&mut self, h: &Held, site: u32) -> Value {
+        let (kind, bits) = match h {
+            Held::Bool(c) => return *c,
+            h => self.any(h),
         };
         let (bad, good) = (self.cold(), self.b.create_block());
         let ok = self.b.ins().icmp_imm_s(IntCC::Equal, kind, abi::BOOL);
         self.b.ins().brif(ok, good, &[], bad, &[]);
         self.b.switch_to_block(bad);
-        let site = self.site(spans, false);
         let [site, fp, kept] = self.here(site);
         self.stops("rythme_condition", &[site, fp, kept, kind, bits]);
         self.b.switch_to_block(good);
@@ -787,15 +1199,13 @@ impl Code<'_, '_, '_> {
             let r = self.native(f, args, site);
             drop.iter().for_each(|v| self.drop(*v));
             if test {
-                let (kind, bits) = self.any(&r);
-                let [site, fp, kept] = self.here(site);
-                // (None of them gives a Bool yet.)
-                return self.stops("rythme_condition", &[site, fp, kept, kind, bits]);
+                let c = self.truth(&r, site);
+                return self.give(&Held::Bool(c));
             }
             return self.give(&r);
         };
-        let to = Id::Fn(self.id.module(), *f);
-        let mut w = self.arguments(to, args);
+        let piece = self.maker.called(self.id, *f, args.len(), true);
+        let mut w = self.arguments(piece, args);
         w.push(self.left);
         let site = self.b.ins().iconst(I32, i64::from(site as i32));
         let wants = match (test, self.tail) {
@@ -804,15 +1214,15 @@ impl Code<'_, '_, '_> {
             (false, None) => self.b.ins().iconst(I32, i64::from(NONE as i32)),
         };
         w.extend([site, wants]);
-        let f = self.maker.piece((to, true));
+        let f = self.maker.piece(piece);
         let f = self.reference(f);
         self.b.ins().return_call(f, &w);
     }
 
     /// The words of the arguments of a function of the program.
-    fn arguments(&mut self, to: Id, args: &[Val]) -> Vec<Value> {
+    fn arguments(&mut self, (to, less, _): Piece, args: &[Val]) -> Vec<Value> {
         let (p, facts) = (self.maker.p, self.maker.facts);
-        let params = &to.body(p).blocks[0].params;
+        let params = &to.body(p).block(to.body(p).starts[less]).params;
         let kinds = &facts.codes[&to].vals;
         let mut out = Vec::new();
         for (p, a) in params.iter().zip(args) {
@@ -853,6 +1263,10 @@ impl Code<'_, '_, '_> {
                 let ((ak, ab), (bk, bb)) = (self.any(&a), self.any(&b));
                 let to = self.b.ins().stack_addr(I64, self.room, 0);
                 let [site, fp, kept] = self.here(site);
+                if self.kinds[out.0 as usize] == Kind::List {
+                    self.runtime("rythme_numbers", &[to, site, fp, kept, ak, ab, bk, bb]);
+                    return self.taken_list();
+                }
                 let n = self.runtime("rythme_range", &[to, site, fp, kept, ak, ab, bk, bb])[0];
                 let first = match self.kinds[out.0 as usize] {
                     // (Nothing reads it when there are none.)
@@ -861,8 +1275,89 @@ impl Code<'_, '_, '_> {
                 };
                 Held::Range(Box::new(first), n)
             }
-            Op::Items(x, _) => self.get(*x),
-            Op::List(vs) => Held::Arguments(vs.clone()),
+            Op::Items(x, names) => {
+                let h = self.get(*x);
+                if let (Held::Range(..) | Held::List(..), 1) = (&h, names) {
+                    return h;
+                }
+                let site = self.site(spans, false);
+                let (kind, bits) = self.any(&h);
+                let good = match names {
+                    1 => self.is_list(&h),
+                    _ => self.b.ins().iconst(I8, 0),
+                };
+                let bad = self.cold();
+                self.when(good, bad);
+                let yes = self.b.current_block().expect("a block");
+                self.b.switch_to_block(bad);
+                let names = self.int(i64::from(*names));
+                let [site, fp, kept] = self.here(site);
+                self.stops("rythme_items", &[names, site, fp, kept, kind, bits]);
+                self.b.switch_to_block(yes);
+                Held::List(kind, bits)
+            }
+            Op::List(vs) if self.kinds[out.0 as usize] == Kind::Arguments => Held::Arguments(vs.clone()),
+            Op::List(vs) => {
+                let from = self.pass(vs);
+                let to = self.b.ins().stack_addr(I64, self.room, 0);
+                let n = self.int(vs.len() as i64);
+                self.runtime("rythme_list", &[to, from, n]);
+                self.taken_list()
+            }
+            Op::Append(l, x, Spread::One) => self.append(*l, *x, false, |c| {
+                let (l, x) = (c.get(*l), c.get(*x));
+                let ((lk, lb), (xk, xb)) = (c.any(&l), c.any(&x));
+                let to = c.b.ins().stack_addr(I64, c.room, 0);
+                c.runtime("rythme_append", &[to, lk, lb, xk, xb]);
+                c.taken_list()
+            }),
+            Op::Append(l, x, Spread::All) => {
+                let (l, x) = (self.get(*l), self.get(*x));
+                let ((lk, lb), (xk, xb)) = (self.any(&l), self.any(&x));
+                let to = self.b.ins().stack_addr(I64, self.room, 0);
+                let site = self.site(spans, false);
+                let [site, fp, kept] = self.here(site);
+                self.runtime("rythme_spread", &[to, site, fp, kept, lk, lb, xk, xb]);
+                self.taken_list()
+            }
+            Op::Sized(l) => {
+                let h = self.get(*l);
+                let (kind, bits) = self.any(&h);
+                let bad = self.cold();
+                let n = self.length(kind);
+                let good = self.b.ins().icmp_imm_u(IntCC::UnsignedLessThanOrEqual, n, MAX_LIST as i64);
+                self.when(good, bad);
+                let yes = self.b.current_block().expect("a block");
+                self.b.switch_to_block(bad);
+                let site = self.site(spans, false);
+                let [site, fp, kept] = self.here(site);
+                self.stops("rythme_sized", &[site, fp, kept, kind]);
+                self.b.switch_to_block(yes);
+                Held::List(kind, bits)
+            }
+            Op::Index(x, i) => self.index(*x, *i, spans),
+            Op::Part(x, i) => match self.get(*x) {
+                Held::Any(kind, bits) | Held::List(kind, bits) => {
+                    let i = self.int((*i).into());
+                    let x = self.part(kind, bits, i);
+                    self.share(&x);
+                    x
+                }
+                // (No test lets this code run.)
+                _ => Held::Any(self.int(abi::UNIT), self.int(0)),
+            },
+            Op::Rest(x, i) => {
+                let h = self.get(*x);
+                let (kind, bits) = self.any(&h);
+                let to = self.b.ins().stack_addr(I64, self.room, 0);
+                let i = self.int((*i).into());
+                self.runtime("rythme_rest", &[to, kind, bits, i]);
+                self.taken_as(self.kinds[out.0 as usize])
+            }
+            Op::Change { .. } => {
+                let r = self.change(op, spans);
+                self.known(&r, self.kinds[out.0 as usize])
+            }
             Op::Text(vs) => {
                 let site = self.site(spans, false);
                 let from = self.pass(vs);
@@ -873,18 +1368,23 @@ impl Code<'_, '_, '_> {
                 self.taken()
             }
             Op::Call(f, args) => {
-                let site = self.site(spans, false);
+                let (loops, here) = (&self.maker.p.loops[self.id.module()], (self.id.at(), out));
+                let (last, error) = (loops.last.contains(&here), loops.errors.contains(&here));
+                let site = self.site(spans, last);
+                if error {
+                    return self.wrong(f, args, site);
+                }
                 self.enough(site);
                 let Callee::Fn(g) = f else { return self.native(f, args, site) };
-                let to = Id::Fn(self.id.module(), *g);
-                let mut w = self.arguments(to, args);
+                let piece = self.maker.called(self.id, *g, args.len(), false);
+                let mut w = self.arguments(piece, args);
                 w.push(self.b.ins().iadd_imm_s(self.left, -1));
-                let f = self.maker.piece((to, false));
+                let f = self.maker.piece(piece);
                 // (The runtime finds the site from the address of return.)
                 self.b.set_srcloc(SourceLoc::new(site));
                 let r = self.call(f, &w);
                 self.b.set_srcloc(SourceLoc::default());
-                held(self.maker.facts.codes[&to].gives, &r)
+                held(self.maker.facts.codes[&piece.0].gives, &r)
             }
             Op::Turn => Held::Unit,
             _ => unreachable!("refused before"),
@@ -903,14 +1403,39 @@ impl Code<'_, '_, '_> {
 
     fn native(&mut self, f: &Callee, args: &[Val], site: u32) -> Held {
         let Callee::Native(n) = f else { unreachable!("refused before") };
-        let native = index(&mut self.maker.info.natives, BUILTINS[*n as usize].name.to_string());
+        let name = BUILTINS[*n as usize].name;
+        if name == "len" {
+            if let Held::List(kind, _) = self.get(args[0]) {
+                return Held::Small(self.length(kind));
+            }
+        }
+        if name == "push" {
+            return self.append(args[0], args[1], true, |c| c.runs(*n, args, site));
+        }
+        self.runs(*n, args, site)
+    }
+
+    /// The runtime runs this function.
+    fn runs(&mut self, n: u32, args: &[Val], site: u32) -> Held {
+        let name = BUILTINS[n as usize].name;
+        let native = index(&mut self.maker.info.natives, name.to_string());
         let from = self.pass(args);
         let to = self.b.ins().stack_addr(I64, self.room, 0);
         let (native, n) = (self.int(native.into()), self.int(args.len() as i64));
         let [site, fp, kept] = self.here(site);
         self.runtime("rythme_native", &[to, native, site, fp, kept, from, n]);
-        // (`facts::NATIVES`: they give `()`.)
-        Held::Unit
+        self.taken_as(facts::native(name).expect("supported"))
+    }
+
+    /// An error of `map`, `filter`... (see `functions::Loops`).
+    fn wrong(&mut self, f: &Callee, args: &[Val], site: u32) -> Held {
+        let Callee::Native(n) = f else { unreachable!("a function of the language") };
+        let native = index(&mut self.maker.info.natives, BUILTINS[*n as usize].name.to_string());
+        let h = self.get(*args.last().expect("a value"));
+        let (kind, bits) = self.any(&h);
+        let (native, answer) = (self.int(native.into()), self.int(i64::from(args.len() > 1)));
+        let [site, fp, kept] = self.here(site);
+        self.never("rythme_wrong", &[native, answer, site, fp, kept, kind, bits])
     }
 
     /// Puts the values in `room`, for the runtime; gives their address.
@@ -930,6 +1455,22 @@ impl Code<'_, '_, '_> {
         let kind = self.b.ins().stack_load(I64, I64, self.room, 0);
         let bits = self.b.ins().stack_load(I64, I64, self.room, 8);
         Held::Any(kind, bits)
+    }
+
+    fn taken_list(&mut self) -> Held {
+        self.taken_as(Kind::List)
+    }
+
+    /// What the runtime just gave, of this kind for sure.
+    fn taken_as(&mut self, k: Kind) -> Held {
+        let h = self.taken();
+        self.known(&h, k)
+    }
+
+    /// The same value, which surely is of this kind.
+    fn known(&mut self, h: &Held, k: Kind) -> Held {
+        let w = self.as_kind(h, k);
+        held(k, &w)
     }
 
     fn constant(&mut self, c: &Const) -> Held {
@@ -996,16 +1537,11 @@ impl Code<'_, '_, '_> {
                 let x = self.narrow(bits, k);
                 held(k, &[x])
             }
-            _ => {
+            k => {
                 // The name keeps its value: one more owner.
-                let (yes, after) = (self.cold(), self.b.create_block());
-                let object = self.b.ins().icmp_imm_s(IntCC::Equal, kind, abi::OBJECT);
-                self.b.ins().brif(object, yes, &[], after, &[]);
-                self.b.switch_to_block(yes);
-                self.runtime("rythme_dup", &[bits]);
-                self.b.ins().jump(after, &[]);
-                self.b.switch_to_block(after);
-                Held::Any(kind, bits)
+                let h = if k == Kind::List { Held::List(kind, bits) } else { Held::Any(kind, bits) };
+                self.share(&h);
+                h
             }
         }
     }
@@ -1025,6 +1561,7 @@ impl Code<'_, '_, '_> {
         };
         let mut to = Answer { kind, ways, after: None, slow: None };
         match op {
+            Op::Binary(BinOp::Add, a, b) if matches!(self.get(*b), Held::Arguments(_)) => self.extend(*a, *b, spans, drop, &mut to),
             Op::Binary(op, a, b) => self.binary(*op, *a, *b, spans, drop, &mut to),
             Op::Unary(op, x) => self.unary(*op, *x, spans, drop, &mut to),
             Op::Test(x, t) => self.question(*x, t, drop, &mut to),
@@ -1248,6 +1785,7 @@ impl Code<'_, '_, '_> {
     fn received(&mut self, kind: Value, bits: Value, to: &mut Answer) {
         let h = match to.kind {
             Kind::Any => Held::Any(kind, bits),
+            Kind::List => Held::List(kind, bits),
             k => {
                 let x = self.narrow(bits, k);
                 held(k, &[x])
@@ -1257,10 +1795,10 @@ impl Code<'_, '_, '_> {
     }
 
     fn binary_call(&mut self, op: BinOp, a: &Held, b: &Held, site: u32) -> (Value, Value) {
-        let i = abi::OPERATORS.iter().position(|o| *o == op.symbol()).expect("an operator of the runtime");
+        let i = operator(op);
         let ((ak, ab), (bk, bb)) = (self.any(a), self.any(b));
         let to = self.b.ins().stack_addr(I64, self.room, 0);
-        let i = self.int(i as i64);
+        let i = self.int(i.into());
         let [site, fp, kept] = self.here(site);
         self.runtime("rythme_binary", &[to, i, site, fp, kept, ak, ab, bk, bb]);
         let Held::Any(kind, bits) = self.taken() else { unreachable!("any value") };
@@ -1322,6 +1860,15 @@ impl Code<'_, '_, '_> {
     /// Does `x` answer the question of a pattern?
     fn question(&mut self, x: Val, t: &Test, drop: &[Val], to: &mut Answer) {
         let h = self.get(x);
+        if let Test::List { n, more } = t {
+            let (kind, _) = self.any(&h);
+            let (list, count) = (self.is_list(&h), self.length(kind));
+            let cc = if *more { IntCC::UnsignedGreaterThanOrEqual } else { IntCC::Equal };
+            let enough = self.b.ins().icmp_imm_u(cc, count, i64::from(*n));
+            let r = self.b.ins().band(list, enough);
+            drop.iter().for_each(|v| self.drop(*v));
+            return self.answer(to, Held::Bool(r));
+        }
         let (easy, question) = match t {
             Test::Same(Const::Unit) => (Some((abi::UNIT, 0)), None),
             Test::Same(Const::Bool(b)) => (Some((abi::BOOL, i64::from(*b))), None),
@@ -1329,6 +1876,7 @@ impl Code<'_, '_, '_> {
             Test::Same(Const::Float(x)) => (None, Some(Question::Float(*x))),
             Test::Same(c) => (None, Some(Question::Constant(self.kept(c)))),
             Test::Between(a, b) => (None, Some(Question::Between(number(*a), number(*b)))),
+            Test::Starts(t) => (None, Some(Question::Starts(t.to_string()))),
             _ => unreachable!("refused before"),
         };
         let (kind, bits) = self.any(&h);
@@ -1355,6 +1903,11 @@ impl Code<'_, '_, '_> {
         let r = self.b.ins().ireduce(I8, r);
         self.answer(to, Held::Bool(r));
     }
+}
+
+/// The number of an operator of the runtime.
+fn operator(op: BinOp) -> u32 {
+    abi::OPERATORS.iter().position(|o| *o == op.symbol()).expect("an operator of the runtime") as u32
 }
 
 /// Where the answer of an operation goes.

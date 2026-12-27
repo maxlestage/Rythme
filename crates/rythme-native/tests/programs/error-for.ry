@@ -1,0 +1,5 @@
+fn f(x)
+  for y in x do print(y)
+end
+f([1])
+f(12)

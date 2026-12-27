@@ -444,7 +444,7 @@ dependencies = [
 
 [[package]]
 name = "rythme-ir"
-version = "4.0.2"
+version = "5.0.0"
 dependencies = [
  "rythme",
 ]
@@ -455,7 +455,7 @@ version = "5.0.0"
 
 [[package]]
 name = "rythme-native"
-version = "4.0.2"
+version = "5.0.0"
 dependencies = [
  "cranelift-codegen",
  "cranelift-frontend",
@@ -468,7 +468,7 @@ dependencies = [
 
 [[package]]
 name = "rythme-runtime"
-version = "4.0.2"
+version = "5.0.0"
 dependencies = [
  "rythme",
 ]

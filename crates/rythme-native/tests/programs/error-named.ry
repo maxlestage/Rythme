@@ -1,0 +1,3 @@
+g = fn(n) = if n == 0 then 1 / 0 else g(n - 1)
+fn go() = 1 + g(3)
+print(go())

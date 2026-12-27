@@ -1,0 +1,7 @@
+xs = [1 [2 "a"]]
+fn add(v)
+  ys = xs
+  ys[1][1] -= v
+  ys
+end
+print(add(1))

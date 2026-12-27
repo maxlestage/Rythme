@@ -1,0 +1,5 @@
+fn given(0) = 2.5
+fn given(_) = [0]
+fn f(n) = 1..n
+print(f(3))
+print(f(given(0)))

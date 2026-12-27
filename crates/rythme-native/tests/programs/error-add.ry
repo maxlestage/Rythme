@@ -1,0 +1,5 @@
+fn given(0) = 3
+fn given(_) = [0]
+fn f(a) = a + [1 2]
+print(f([0]))
+print(f(given(0)))

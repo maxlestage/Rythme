@@ -5,6 +5,15 @@
 //! In the machine code, a value of an unknown type is two words: its kind
 //! (these numbers), then its bits. A `Bool` is 0 or 1, a Float its bits, an
 //! `OBJECT` the address of a counted `Value` of `rythme`.
+//!
+//! A list is a part of a row of values, which other lists may share. Its
+//! first word holds `LIST` (8 bits), the position of its first element in the
+//! row (24 bits) and its length (32 bits); its second word is the address of
+//! the row: how many lists share it, how many values are written, how many
+//! fit, whether it grew already; then the values, two words each. The values
+//! written never change, unless a single list holds the row. (These are the
+//! choices of `rythme`, in `src/buffer.rs`: adding at the end, taking the
+//! rest and changing an element cost the same in both.)
 #![allow(dead_code)]
 
 /// A name of the program without a value yet.
@@ -15,6 +24,15 @@ pub const BOOL: i64 = 2;
 pub const INT: i64 = 3;
 pub const FLOAT: i64 = 4;
 pub const OBJECT: i64 = 5;
+/// The first 8 bits. (`OBJECT` and more: the values that are counted.)
+pub const LIST: i64 = 6;
+
+/// In a row: how many lists share it, how many values are written, how many
+/// fit, and where they start.
+pub const OWNERS: i32 = 0;
+pub const USED: i32 = 8;
+pub const ROOM: i32 = 16;
+pub const ELEMENTS: i32 = 32;
 
 /// No site, no function.
 pub const NONE: u32 = u32::MAX;
@@ -46,6 +64,7 @@ pub struct Info {
     pub given: Vec<Vec<(String, Place)>>,
     /// The functions of the language that it calls.
     pub natives: Vec<String>,
+    pub changes: Vec<Change>,
     pub functions: Vec<Function>,
     pub sites: Vec<Site>,
     /// The pieces of machine code, in the order of the table of addresses.
@@ -72,12 +91,24 @@ pub enum Question {
     Float(f64),
     Constant(u32),
     Between(Number, Number),
+    /// A text that starts with this one.
+    Starts(String),
 }
 
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum Number {
     Int(i64),
     Float(f64),
+}
+
+/// `xs[i] = v`, `grid[y][x] += v`.
+#[derive(Debug, PartialEq, Clone)]
+pub struct Change {
+    /// The operator, or `NONE`, and its place.
+    pub op: u32,
+    pub at: Place,
+    /// For each index: its place, and the one from the name to `]`.
+    pub steps: Vec<(Place, Place)>,
 }
 
 /// A function of the program: its name, and its definitions.
@@ -208,8 +239,9 @@ macro_rules! fields {
         }
     };
 }
-fields!(Info sources constants questions globals known given natives functions sites codes frame once);
+fields!(Info sources constants questions globals known given natives changes functions sites codes frame once);
 fields!(Function name clauses);
+fields!(Change op at steps);
 fields!(Site at extra function file hidden);
 fields!(Code kept calls);
 
@@ -234,5 +266,5 @@ macro_rules! cases {
     };
 }
 cases!(Constant 0 Text(s) 1 Symbol(s) 2 Big(s));
-cases!(Question 0 Int(n) 1 Float(x) 2 Constant(i) 3 Between(a, b));
+cases!(Question 0 Int(n) 1 Float(x) 2 Constant(i) 3 Between(a, b) 4 Starts(s));
 cases!(Number 0 Int(n) 1 Float(x));

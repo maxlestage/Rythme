@@ -1,0 +1,4 @@
+fn f(0) = 0
+fn f(l) = flatten(l)
+print(f(0))
+print(f([1 2 3]))

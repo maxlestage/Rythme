@@ -2,7 +2,7 @@
 //! of `rythme-ir` becomes an object file, which the linker of the system puts
 //! together with the runtime (`runtime/`).
 //!
-//! The way: [`program::load`] → [`facts::find`] (what is supported, which
+//! The way: [`program::load`], with [`functions`] (no function value is left) → [`facts::find`] (what is supported, which
 //! values have a certain kind) → [`counts`] (who frees what) → [`Backend`] →
 //! [`link::program`]. What is not supported yet is refused ([`NotYet`]),
 //! before any file is written: never an answer that differs from `rythme`.
@@ -12,6 +12,7 @@ pub mod abi;
 pub mod counts;
 pub mod cranelift;
 pub mod facts;
+pub mod functions;
 pub mod link;
 #[path = "../../rythme-ir/examples/load/mod.rs"]
 mod load;

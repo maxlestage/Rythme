@@ -1,4 +1,4 @@
-//! Who frees what. A large number or a text counts its owners; this says, for
+//! Who frees what. A large number, a text or a list counts its owners; this says, for
 //! a body of the MIR, where one more is counted and where one goes, so that
 //! each value is freed once, as soon as nothing reads it anymore.
 //!
@@ -9,8 +9,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use rythme::builtins::BUILTINS;
 use rythme_ir::hir::Const;
-use rythme_ir::mir::{Body, Callee, End, Op, Val};
+use rythme_ir::mir::{Body, Callee, End, Op, Spread, Val};
 
 use crate::facts::Kind;
 
@@ -47,11 +48,24 @@ fn fixed(b: &Body) -> Vec<bool> {
 /// The values that `op` takes over; it only reads the others.
 fn taken(op: &Op) -> Vec<Val> {
     match op {
-        Op::Call(Callee::Fn(_), args) => args.clone(),
-        Op::SetGlobal(_, v) | Op::Items(v, _) => vec![*v],
-        // (Kept until the message that shows them.)
+        Op::Call(f, args) if takes(f) => args.clone(),
+        Op::SetGlobal(_, v) | Op::Items(v, _) | Op::Sized(v) => vec![*v],
+        // (Those that no definition accepts are kept until the message.)
         Op::List(vs) => vs.clone(),
+        // A list that nothing else holds changes where it is.
+        Op::Append(l, x, Spread::One) => vec![*l, *x],
+        Op::Append(l, _, Spread::All) => vec![*l],
+        Op::Change { from, value, .. } => vec![*from, *value],
         _ => Vec::new(),
+    }
+}
+
+/// Does this function take over its arguments? (Not when it only looks at them.)
+pub fn takes(f: &Callee) -> bool {
+    match f {
+        Callee::Fn(_) => true,
+        Callee::Native(n) => matches!(BUILTINS[*n as usize].name, "push" | "set_at"),
+        _ => false,
     }
 }
 
@@ -161,7 +175,7 @@ fn block(plan: &Plan, b: usize, before: &[Set]) -> BlockCounts {
     let none = Set::new();
     out.end = match &data.end {
         End::Return(v) => plan.step(&[*v], &[], &none),
-        End::TailCall { f: Callee::Fn(_), args, .. } => plan.step(args, &[], &none),
+        End::TailCall { f, args, .. } if takes(f) => plan.step(args, &[], &none),
         End::TailCall { args, .. } => plan.step(&[], args, &none),
         _ => Change::default(),
     };
@@ -188,7 +202,7 @@ pub fn check(body: &Body, kinds: &[Kind], counts: &[BlockCounts]) -> Result<(), 
     let owned = |v: Val| counted(v) && !fixed[v.0 as usize];
     let mut needs: Vec<Option<Set>> = vec![None; body.blocks.len()];
     // What holds at the start of a block is what its first jump gives.
-    let mut todo = vec![(0usize, Set::new())];
+    let mut todo: Vec<(usize, Set)> = body.starts.iter().map(|s| (s.0 as usize, Set::new())).collect();
     while let Some((b, given)) = todo.pop() {
         match &needs[b] {
             Some(old) if *old == given => continue,
@@ -238,12 +252,14 @@ pub fn check(body: &Body, kinds: &[Kind], counts: &[BlockCounts]) -> Result<(), 
         change(&mut held, &plan.end.dup, 1)?;
         match &data.end {
             End::Return(v) => change(&mut held, &[*v], -1)?,
-            End::TailCall { f: Callee::Fn(_), args, .. } => change(&mut held, args, -1)?,
+            End::TailCall { f, args, .. } if takes(f) => change(&mut held, args, -1)?,
             _ => {}
         }
         change(&mut held, &plan.end.drop, -1)?;
-        if matches!(data.end, End::Return(_) | End::TailCall { .. }) {
-            if let Some(v) = held.keys().next() {
+        // (The program stops: only what the message shows is still held.)
+        let shown = if let End::Fail(_, v, _) = &data.end { Some(*v) } else { None };
+        if data.end.gotos().is_empty() {
+            if let Some(v) = held.keys().find(|v| Some(**v) != shown) {
                 return Err(format!("b{b}: v{} is never freed", v.0));
             }
         }

@@ -1,0 +1,8 @@
+fn f(xs i)
+  rows = [1 xs]
+  rows[i] += xs
+  len(rows[1])
+end
+xs = 1..25_000_000
+print(f(xs 1))
+print(f([..xs 0] 1))

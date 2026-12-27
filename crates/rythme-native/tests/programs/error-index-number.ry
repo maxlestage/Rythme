@@ -1,0 +1,4 @@
+fn given(0) = 12
+fn given(_) = [0]
+fn f(x) = x[0]
+print(f(given(0)))

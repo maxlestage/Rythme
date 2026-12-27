@@ -1,0 +1,5 @@
+# The call of the default value comes first, the one that fails was seen before.
+fn g(x) = if x == 0 then 1 / x else [x]
+fn f(n a = g(5)) = [g(n)]
+print(f(1 1))
+print(f(1) f(0))

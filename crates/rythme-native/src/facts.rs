@@ -1,5 +1,5 @@
 //! What is certain in a whole program. Nothing calls its functions but itself
-//! (a function used as a value is refused), so the values that a parameter
+//! (`functions` left no function value, or it is refused), so the values that a parameter
 //! receives are all known: when each one is a Float, it is a Float.
 //!
 //! This is also where what is not supported yet is refused, for every line and
@@ -9,10 +9,12 @@ use std::collections::{HashMap, HashSet};
 
 use rythme::builtins::BUILTINS;
 use rythme::interp::MAX_LIST;
-use rythme_ir::hir::{Const, FnId, Is};
-use rythme_ir::mir::{Body, Callee, End, Module, Op, Test, Val, Why};
+use rythme_ir::hir::{Const, FnId, Is, Step};
+use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Module, Op, Test, Val, Why};
 use rythme_ir::syntax::{BinOp, Span, Sym, UnOp};
 
+use crate::functions::At;
+use crate::functions::LOOPS;
 use crate::{counts, NotYet, Program};
 
 /// How a value travels in the machine code.
@@ -25,6 +27,7 @@ pub enum Kind {
     /// A whole number of 64 bits, for sure. (An `Int` of the MIR may be larger.)
     Small,
     Float,
+    List,
     /// One of these, a large number, a text or a symbol: known when it runs.
     Any,
     /// `a..b` for a `for`, never made as a list; its numbers are `Small`.
@@ -44,7 +47,7 @@ impl Kind {
 
     /// May it be a value that is counted, or hold one (the start of a range)?
     pub fn counted(self) -> bool {
-        matches!(self, Kind::Any | Kind::Never | Kind::Range(false))
+        matches!(self, Kind::Any | Kind::List | Kind::Never | Kind::Range(false))
     }
 }
 
@@ -56,6 +59,14 @@ pub enum Id {
 }
 
 impl Id {
+    /// The same, for `functions`.
+    pub fn at(self) -> At {
+        match self {
+            Id::Line(_, i) => At::Line(i),
+            Id::Fn(_, f) => At::Fn(f),
+        }
+    }
+
     pub fn module(self) -> usize {
         match self {
             Id::Line(m, _) | Id::Fn(m, _) => m,
@@ -91,9 +102,40 @@ pub struct Facts {
     pub nested: HashSet<Id>,
 }
 
-/// The functions of the language that may be called: they give `()`, and call
-/// nothing.
-pub const NATIVES: [&str; 1] = ["print"];
+/// The functions of the language that may be called, and what they give. They
+/// call nothing, and what they give is supported when what they receive is.
+const NATIVES: [(&str, Kind); 25] = [
+    ("print", Kind::Unit),
+    ("args", Kind::List),
+    ("int", Kind::Any),
+    ("float", Kind::Float),
+    ("len", Kind::Small),
+    ("count", Kind::Small),
+    ("sum", Kind::Any),
+    ("product", Kind::Any),
+    ("is_empty", Kind::Bool),
+    ("contains", Kind::Bool),
+    ("join", Kind::Any),
+    ("push", Kind::List),
+    ("set_at", Kind::List),
+    ("insert_at", Kind::List),
+    ("remove_at", Kind::List),
+    ("sort", Kind::List),
+    ("unique", Kind::List),
+    ("zip", Kind::List),
+    ("enumerate", Kind::List),
+    ("flatten", Kind::List),
+    ("reverse", Kind::Any),
+    ("take", Kind::Any),
+    ("drop", Kind::Any),
+    ("slice", Kind::Any),
+    ("step_by", Kind::Any),
+];
+
+/// What the function of the language of this name gives, when it is supported.
+pub fn native(name: &str) -> Option<Kind> {
+    NATIVES.iter().find(|n| n.0 == name).map(|n| n.1)
+}
 
 /// The most values that one call may hold for the number of nested calls to be
 /// the only limit: the machine of `rythme` allows 917,504 calls, and 24 bytes
@@ -120,6 +162,7 @@ pub fn find(p: &Program) -> Result<Facts, NotYet> {
             i += 1;
         }
     }
+    f.through()?;
     f.facts.nested = f.facts.order.iter().copied().filter(|id| nested(p, *id)).collect();
     f.too_wide()?;
     f.too_large()?;
@@ -139,9 +182,16 @@ fn no<T>(what: impl Into<String>, span: Span) -> Result<T, NotYet> {
     Err(NotYet { what: what.into(), span })
 }
 
-/// Is every value that `v` may read a range? (Then only a `for` may read it.)
-fn is_list(k: Kind) -> bool {
+/// A value of the MIR that never exists when the program runs.
+fn is_absent(k: Kind) -> bool {
     matches!(k, Kind::Range(_) | Kind::Arguments)
+}
+
+/// Is this range only read by a `for`? (Then it is never made as a list.)
+fn only_followed(body: &Body, range: Val) -> bool {
+    body.blocks.iter().all(|b| {
+        b.insts.iter().all(|i| matches!(i.op, Op::Items(_, 1)) || !i.op.reads().contains(&range)) && !b.end.reads().contains(&range)
+    })
 }
 
 impl Finder<'_> {
@@ -149,11 +199,26 @@ impl Finder<'_> {
     /// limit of `rythme` (E014) before the number of calls says so.
     fn too_wide(&self) -> Result<(), NotYet> {
         for &id in &self.facts.order {
-            let (Id::Fn(module, f), Some(def)) = (id, &id.body(self.p).def) else { continue };
-            let global =
-                self.p.modules[module].defs.iter().find(|d| d.1 == f).map(|d| self.p.modules[module].globals[d.0 .0 as usize].stored);
-            if global.and_then(|s| self.p.held.get(&s)).is_some_and(|n| *n > MOST_HELD) && self.facts.nested.contains(&id) {
+            let (Id::Fn(..), Some(def)) = (id, &id.body(self.p).def) else { continue };
+            let held = self.p.held.get(&(def.span.file, def.span.start, def.span.end));
+            if held.is_none_or(|n| *n > MOST_HELD) && self.facts.nested.contains(&id) {
                 return no("a function that calls itself and holds many values (more than 40 names and steps at once)", def.span);
+            }
+        }
+        Ok(())
+    }
+
+    /// A function called by `map`... that leads to the same call again: the
+    /// machine of `rythme` then nests its own code, and has another limit.
+    fn through(&self) -> Result<(), NotYet> {
+        for &id in &self.facts.order {
+            let body = id.body(self.p);
+            for i in body.blocks.iter().flat_map(|b| &b.insts) {
+                let Op::Call(Callee::Fn(f), _) = &i.op else { continue };
+                let made = self.p.loops[id.module()].calls.contains(&(id.at(), i.out));
+                if made && leads(self.p, Id::Fn(id.module(), *f), id) {
+                    return no("a function that calls itself through `map`, `filter`, `fold`...", i.span.0);
+                }
             }
         }
         Ok(())
@@ -197,9 +262,6 @@ impl Finder<'_> {
     fn code(&mut self, id: Id) -> Result<(), NotYet> {
         let p = self.p;
         let (module, body) = (&p.modules[id.module()], id.body(p));
-        if body.starts.len() > 1 {
-            return no("a parameter with a default value", body.def.as_ref().map_or(Span::default(), |d| d.span));
-        }
         for at in body.order() {
             let block = body.block(at);
             for i in &block.insts {
@@ -220,10 +282,10 @@ impl Finder<'_> {
         self.facts.codes[&id].vals[v.0 as usize]
     }
 
-    /// The kind of a value read by something else than a `for`.
+    /// The kind of a value that something reads.
     fn read(&self, id: Id, v: Val, span: Span) -> Result<Kind, NotYet> {
         match self.kind(id, v) {
-            k if is_list(k) => no("a list (a range is only supported in a `for`)", span),
+            k if is_absent(k) => no("a list used in this way", span),
             k => Ok(k),
         }
     }
@@ -241,7 +303,13 @@ impl Finder<'_> {
                 let global = &module.globals[g.0 as usize];
                 let name = global.stored;
                 if self.functions.contains(&name) || !matches!(global.is, Is::Value) {
-                    return no(format!("the function `{}` used as a value", name.shown()), span);
+                    given_to(body, out)?;
+                    let here = !self.functions.contains(&name) || module.defs.iter().any(|d| d.0 == *g);
+                    let what = match here {
+                        true => format!("the function `{}` used as a value", name.shown()),
+                        false => format!("the function `{}` of another file", name.shown()),
+                    };
+                    return no(what, span);
                 }
                 if self.others.contains(&name) {
                     return no(format!("a value of a `type` (`{}`)", name.shown()), span);
@@ -267,50 +335,87 @@ impl Finder<'_> {
                 (UnOp::Neg, _) => Kind::Any,
             },
             Op::Binary(op, a, b) => {
-                let (ka, kb) = (self.read(id, *a, span)?, self.read(id, *b, span)?);
+                let ka = self.read(id, *a, span)?;
+                let kb = match self.kind(id, *b) {
+                    Kind::Arguments => Kind::List,
+                    _ => self.read(id, *b, span)?,
+                };
                 let positive = self.constant(id, *b).is_some_and(|n| n > 0);
                 binary(*op, ka, kb, positive)
             }
             Op::Range(a, b) => {
                 self.read(id, *a, span)?;
                 self.read(id, *b, span)?;
+                if !only_followed(body, out) {
+                    return Ok(Kind::List);
+                }
                 // The numbers go up from the first one; `a..b` stops when there
                 // are more than `MAX_LIST`.
                 Kind::Range(self.constant(id, *a).is_some_and(|n| n < i64::MAX - MAX_LIST as i64))
             }
             Op::Items(x, names) => match self.kind(id, *x) {
                 k @ (Kind::Range(_) | Kind::Never) if *names == 1 => k,
-                _ => return no("`for` on something else than a range `a..b`", span),
+                _ if *names == 1 => Kind::List,
+                // (Those of a dict: an error.)
+                _ => Kind::Never,
             },
             Op::Test(x, t) => {
                 self.read(id, *x, span)?;
                 match t {
-                    Test::Same(_) | Test::Between(..) => Kind::Bool,
-                    Test::Starts(_) => return no("a pattern that takes a text apart", span),
+                    Test::Same(_) | Test::Between(..) | Test::List { .. } | Test::Starts(_) => Kind::Bool,
                     Test::Good | Test::Bad => return no("`?`", span),
                     Test::Field(_) | Test::Callable => return no("`x.name`", span),
                     Test::Record | Test::Key(_) => return no("a record", span),
-                    Test::List { .. } => return no("a list", span),
                     Test::Ctor(..) => return no("a value of a `type`", span),
                 }
             }
-            Op::List(vs) if only_refused(body, out) => {
+            Op::List(vs) => {
                 vs.iter().try_for_each(|v| self.read(id, *v, span).map(drop))?;
-                Kind::Arguments
+                if only_refused(body, out) || only_added(body, out) {
+                    Kind::Arguments
+                } else {
+                    Kind::List
+                }
+            }
+            Op::Append(l, x, _) => {
+                self.read(id, *l, span)?;
+                self.read(id, *x, span)?;
+                Kind::List
+            }
+            Op::Sized(l) => self.read(id, *l, span)?,
+            Op::Index(x, i) => {
+                self.read(id, *x, span)?;
+                self.read(id, *i, span)?;
+                Kind::Any
+            }
+            Op::Part(x, _) => {
+                self.read(id, *x, span)?;
+                Kind::Any
+            }
+            Op::Rest(x, _) => self.read(id, *x, span)?,
+            Op::Change { from, path, value, .. } => {
+                let k = self.read(id, *from, span)?;
+                self.read(id, *value, span)?;
+                for step in path {
+                    match step {
+                        Step::Index(i, ..) => drop(self.read(id, *i, span)?),
+                        Step::Field(_, at) => return no("a record", *at),
+                    }
+                }
+                k
             }
             Op::Text(vs) => {
                 vs.iter().try_for_each(|v| self.read(id, *v, span).map(drop))?;
                 Kind::Any
             }
-            Op::Call(f, args) => self.call(id, module, body, f, args, span)?,
+            Op::Call(f, args) => self.call(id, module, body, f, args, Some(out), span)?,
             Op::Turn => Kind::Unit,
-            Op::Captured(_) | Op::Sibling(_) | Op::Closure(..) => return no("a function written inside another one", span),
-            Op::List(_) | Op::Append(..) | Op::Sized(_) => return no("a list", span),
+            Op::Captured(_) | Op::Sibling(_) | Op::Closure(..) => {
+                given_to(body, out)?;
+                return no("a function used as a value in this way", span);
+            }
             Op::Record(_) | Op::With(..) | Op::Merge(..) => return no("a record", span),
-            Op::Index(..) => return no("`x[i]`", span),
             Op::Field(..) => return no("`x.name`", span),
-            Op::Part(..) | Op::Rest(..) => return no("a pattern that takes a value apart", span),
-            Op::Change { .. } => return no("changing a part of a value", span),
         })
     }
 
@@ -335,27 +440,40 @@ impl Finder<'_> {
         Ok(self.facts.global[&name])
     }
 
-    fn call(&mut self, id: Id, module: &Module, body: &Body, f: &Callee, args: &[Val], span: Span) -> Result<Kind, NotYet> {
+    /// `out`: the value of the call; none in tail position.
+    #[allow(clippy::too_many_arguments)]
+    fn call(
+        &mut self,
+        id: Id,
+        module: &Module,
+        body: &Body,
+        f: &Callee,
+        args: &[Val],
+        out: Option<Val>,
+        span: Span,
+    ) -> Result<Kind, NotYet> {
         let kinds = args.iter().map(|a| self.read(id, *a, span)).collect::<Result<Vec<_>, _>>()?;
         match f {
             Callee::Fn(g) => {
                 let to = Id::Fn(id.module(), *g);
                 self.reach(to);
-                let params = &to.body(self.p).blocks[0].params;
-                if params.len() != args.len() {
-                    return no("a call with fewer arguments", span);
-                }
+                let params = &to.body(self.p).block(start(to.body(self.p), args.len())).params;
                 params.iter().zip(kinds).for_each(|(p, k)| self.give(to, *p, k));
                 Ok(self.facts.codes[&to].gives)
             }
             Callee::Native(n) => {
-                let name = BUILTINS[*n as usize].name;
-                if !NATIVES.contains(&name) {
-                    return no(format!("the function `{name}` of the language"), span);
+                if out.is_some_and(|out| self.p.loops[id.module()].errors.contains(&(id.at(), out))) {
+                    return Ok(Kind::Never);
                 }
-                Ok(Kind::Unit)
+                let name = BUILTINS[*n as usize].name;
+                match native(name) {
+                    // (They are loops when their function is known.)
+                    Some(_) if matches!(name, "sum" | "count") && args.len() == 2 => no(format!("this function given to `{name}`"), span),
+                    Some(k) => Ok(k),
+                    None => no(of_the_language(name), span),
+                }
             }
-            Callee::Sibling(_) => no("a function written inside another one", span),
+            Callee::Sibling(_) => no("a function used as a value in this way", span),
             Callee::Val(v) => {
                 // Say its name when it has one.
                 let op = body.blocks.iter().flat_map(|b| &b.insts).find(|i| i.out == *v).map(|i| &i.op);
@@ -381,7 +499,7 @@ impl Finder<'_> {
                     Kind::Range(true) => Kind::Small,
                     Kind::Range(false) => Kind::Any,
                     Kind::Never => Kind::Never,
-                    _ => return no("`for` on something else than a range `a..b`", near(*list)),
+                    _ => Kind::Any,
                 };
                 self.give(id, params[0], elem);
                 self.give(id, params[1], Kind::Small);
@@ -389,7 +507,7 @@ impl Finder<'_> {
             for (p, a) in params[end.given(n)..].iter().zip(&goto.args) {
                 // (The place is looked for in the whole body: only for a refusal.)
                 let k = match self.kind(id, *a) {
-                    k if is_list(k) => self.read(id, *a, near(*a))?,
+                    k if is_absent(k) => self.read(id, *a, near(*a))?,
                     k => k,
                 };
                 self.give(id, *p, k);
@@ -403,7 +521,7 @@ impl Finder<'_> {
                 self.gives(id, k);
             }
             End::TailCall { f, args, test, span } => {
-                let k = self.call(id, module, body, f, args, *span)?;
+                let k = self.call(id, module, body, f, args, None, *span)?;
                 self.gives(id, k);
                 if *test {
                     self.gives(id, Kind::Bool);
@@ -444,6 +562,23 @@ fn nested(p: &Program, id: Id) -> bool {
     false
 }
 
+/// May a call of `from` lead to one of `to`?
+fn leads(p: &Program, from: Id, to: Id) -> bool {
+    let (mut seen, mut todo) = (HashSet::from([from]), vec![from]);
+    while let Some(at) = todo.pop() {
+        if at == to {
+            return true;
+        }
+        todo.extend(calls(at, at.body(p)).into_iter().map(|c| c.0).filter(|c| seen.insert(*c)));
+    }
+    false
+}
+
+/// Where a call with `n` arguments starts.
+pub fn start(body: &Body, n: usize) -> Block {
+    body.starts[body.arity() - n]
+}
+
 /// The functions that this code calls, and whether the call replaces it.
 fn calls(id: Id, body: &Body) -> Vec<(Id, bool)> {
     let mut out = Vec::new();
@@ -457,6 +592,37 @@ fn calls(id: Id, body: &Body) -> Vec<(Id, bool)> {
         }
     }
     out
+}
+
+fn of_the_language(name: &str) -> String {
+    match LOOPS.contains(&name) {
+        // (The others are loops now.)
+        true => format!("this function given to `{name}`"),
+        false => format!("the function `{name}` of the language"),
+    }
+}
+
+/// A function given to one of the language that is not supported: this is
+/// what is said, at its call.
+fn given_to(body: &Body, f: Val) -> Result<(), NotYet> {
+    let name = |c: &Callee, args: &[Val]| match c {
+        Callee::Native(n) if args.contains(&f) => Some(BUILTINS[*n as usize].name).filter(|n| native(n).is_none()),
+        _ => None,
+    };
+    for b in &body.blocks {
+        let calls = b.insts.iter().filter_map(|i| match &i.op {
+            Op::Call(c, args) => Some((name(c, args)?, i.span.0)),
+            _ => None,
+        });
+        let last = match &b.end {
+            End::TailCall { f, args, span, .. } => name(f, args).map(|n| (n, *span)),
+            _ => None,
+        };
+        if let Some((n, span)) = calls.chain(last).next() {
+            return no(of_the_language(n), span);
+        }
+    }
+    Ok(())
 }
 
 /// Where `v` is computed; for a parameter of a block, the function.
@@ -474,6 +640,18 @@ fn written(body: &Body) -> Vec<Option<i64>> {
         }
     }
     out
+}
+
+/// Is this list only what `xs + [x]` adds, just after? (Then it is never made.)
+fn only_added(body: &Body, list: Val) -> bool {
+    let reads =
+        |b: &BlockData| b.insts.iter().filter(|i| i.op.reads().contains(&list)).count() + usize::from(b.end.reads().contains(&list));
+    let added = |b: &BlockData| {
+        let at = b.insts.iter().position(|i| i.out == list);
+        let next = at.and_then(|at| b.insts.get(at + 1));
+        next.is_some_and(|i| matches!(i.op, Op::Binary(BinOp::Add, a, b) if b == list && a != list))
+    };
+    body.blocks.iter().any(added) && body.blocks.iter().map(reads).sum::<usize>() == 1
 }
 
 /// Is this list only the arguments that no definition accepts?
@@ -495,6 +673,7 @@ fn binary(op: BinOp, a: Kind, b: Kind, positive: bool) -> Kind {
         BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge | BinOp::And | BinOp::Or => Kind::Bool,
         // (A number and a text give a text.)
         BinOp::Add if numbers && float => Kind::Float,
+        BinOp::Add if a == Kind::List && b == Kind::List => Kind::List,
         BinOp::Add => Kind::Any,
         _ if float => Kind::Float,
         BinOp::Div => Kind::Float,

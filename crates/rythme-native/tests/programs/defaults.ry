@@ -1,0 +1,40 @@
+# Default values, `break`, `continue`.
+fn say(v)
+  print("said" v)
+  v
+end
+fn f(a b = say(a + 1) c = say([a b])) = [a b c]
+print(f(1) f(1 2) f(1 2 3))
+fn line(n = 3 text = "-")
+  out = ""
+  for i in 1..n do
+    if i == 2 then continue
+    if i > 5 then break
+    out += text
+  end
+  out
+end
+print(line() line(1) line(9 "ab"))
+fn chain(xs n = len(xs) half = n // 2) = if n == 0 then "end" else chain(drop(xs half + 1))
+print(chain([1 2 3 4 5]))
+fn grow(xs = [] n = 3)
+  xs += [n]
+  if n == 0 then xs else grow(xs n - 1)
+end
+print(grow() grow([9]) grow([] 1))
+for y in 1..4 do
+  for x in 1..4 do
+    if x == y then continue
+    if x * y > 6 then break
+    print(x y)
+  end
+  if y == 3 then break
+end
+n = 0
+while true do
+  n += 1
+  v = if n < 5 then continue else n * 2
+  print(v)
+  if v > 12 then break
+end
+print(n)

@@ -1,0 +1,3 @@
+fn f(n) = 1..n
+print(len(f(3)))
+print(len(f(50_000_001)))

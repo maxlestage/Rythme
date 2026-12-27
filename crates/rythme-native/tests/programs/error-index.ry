@@ -1,0 +1,3 @@
+fn third(xs) = xs[2]
+print(third([1 2 3]))
+print(third([1 2]))

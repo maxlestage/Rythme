@@ -1,0 +1,6 @@
+fn f(xs)
+  xs[0] = 1
+  xs[5] = 2
+  xs
+end
+print(f([0 0]))
