@@ -1,0 +1,17 @@
+# A time limit, the first answer, cancelling.
+async fn answer(server seconds) = do
+  sleep(seconds)
+  "answer from {server}"
+end
+
+print(answer("Lyon" 0) |> await_for(5))
+print(answer("Oslo" 60) |> await_for(0.1))
+print(await_first([answer("Lyon" 60) answer("Oslo" 0.05) answer("Rome" 60)]))
+t = answer("Nice" 60)
+cancel(t)
+cancel(t)
+print(await_for(t 1))
+done = answer("Metz" 0)
+print(await done)
+cancel(done)
+print(await done)

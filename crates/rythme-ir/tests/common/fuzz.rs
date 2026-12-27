@@ -13,6 +13,8 @@ pub fn changing(i: u64) -> String {
 }
 
 /// The functions of the language that touch nothing outside of the program.
+/// (For a new run: its channels are numbered from 1.)
 pub fn fakes() -> &'static Vec<&'static Builtin> {
+    first_channel();
     sandbox()
 }

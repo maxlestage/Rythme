@@ -2431,6 +2431,32 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
         ("the task was not finished after {seconds} seconds", "任务在 {seconds} 秒后还没有完成"),
         ("this task was cancelled", "这个任务已被取消"),
         ("a cancelled task has no result; `await_for(task seconds)` gives an `Err` instead of an error", "被取消的任务没有结果；`await_for(task 秒数)` 会给出 `Err`，而不是错误"),
+        ("The call of an `async fn`; `await` gives its result, of this type.", "`async fn` 的调用；`await` 给出它的结果，类型就是这个。"),
+        ("What `channel()` makes: values of this type go through it, from a task to another.", "`channel()` 创建的通道：这种类型的值从一个任务传到另一个任务。"),
+        ("`{f}` expects a Channel, not {shown}", "`{f}` 需要一个 Channel，而不是 {shown}"),
+        ("make it with `messages = channel()`, and give it to the tasks that use it", "用 `messages = channel()` 创建它，并把它交给使用它的任务"),
+        ("`channel` expects how many values may wait in it, at least 1, not {shown}", "`channel` 需要通道中最多可等待的值的个数，至少为 1，而不是 {shown}"),
+        ("without a limit: `channel()`", "没有上限：`channel()`"),
+        ("a function cannot go in a channel", "函数不能通过通道传递"),
+        ("a task that still runs cannot go in a channel", "仍在运行的任务不能通过通道传递"),
+        ("this value has too many values inside each other to go in a channel", "这个值嵌套太深，不能通过通道传递"),
+        ("send its result: `send(channel await task)`", "发送它的结果：`send(channel await task)`"),
+        ("this channel is closed", "这个通道已关闭"),
+        ("nothing more can be sent in it", "不能再向其中发送任何值"),
+        ("call `close` after the last `send`", "在最后一个 `send` 之后调用 `close`"),
+        ("nothing can receive from it any more", "再也没有谁能从中接收"),
+        ("start the task that receives before this `send`, or make the channel without a limit: `channel()`", "在这个 `send` 之前启动接收的任务，或者创建没有上限的通道：`channel()`"),
+        ("this waits forever: the channel is empty", "这里会永远等待：通道是空的"),
+        ("this waits forever: the channel is full", "这里会永远等待：通道已满"),
+        ("a task stopped with an error:", "一个任务因错误而停止："),
+        ("nothing can send in it any more", "再也没有谁能向其中发送"),
+        (r#"the task that sends calls `close(channel)` when it has finished;
+it is started before this line, with `async fn`"#, r#"发送的任务在结束时调用 `close(channel)`；
+它要在这一行之前用 `async fn` 启动"#),
+        ("A channel: values go through it from a task to another while both run. `send` puts one in, `for x in channel` takes them one after the other, `close` says that no more will come. With a number, at most this many values wait in it: `send` then waits for some room.", "通道：两个任务都在运行时，值从一个任务传到另一个任务。`send` 放入一个值，`for x in channel` 依次取出，`close` 表示不会再有值。给出一个数时，最多有这么多值在其中等待：此时 `send` 会等到有空位。"),
+        ("Puts a copy of a value in a channel, for the task that receives from it. When the channel has a limit and is full, waits for some room. A function or a task that still runs cannot be sent, and nothing can be sent in a closed channel.", "把一个值的副本放入通道，供接收的任务使用。通道有上限且已满时，会等到有空位。函数或仍在运行的任务不能发送，已关闭的通道不能再发送任何值。"),
+        ("Takes the oldest value of a channel: `Some(value)`, or `None` when the channel is closed and empty. Waits when there is none yet. Each value is received once, by one task. To take them all, use `for x in channel`.", "取出通道中最早的值：`Some(value)`；通道已关闭且为空时给出 `None`。还没有值时会等待。每个值只被一个任务接收一次。要全部取出，请使用 `for x in channel`。"),
+        ("Says that no more value will be sent in a channel: those in it can still be received, then `for x in channel` ends and `receive` gives `None`. Closing it again does nothing.", "表示不会再向通道发送值：其中的值仍可接收，之后 `for x in channel` 结束，`receive` 给出 `None`。再次关闭不会有任何作用。"),
         ("`await_first` needs at least one task: the list is empty", "`await_first` 至少需要一个任务：列表是空的"),
         ("the answer is longer than {mb} MB", "响应超过了 {mb} MB"),
         ("the program could not be loaded to run the task", "无法加载程序来运行这个任务"),
@@ -5336,19 +5362,26 @@ Result：
     Err(e) -> print(e)
   end"#,
         ),
-        (
-            r#"E023 — Invalid value
+        (r#"E023 — Invalid value
 
 The function received a value of the right kind, but outside of what it
 accepts: a negative count, the minimum of an empty list, the square root of
 a negative number, a date that does not exist (30 February), a range, a
 list or a text too large, a whole number of more than 100000 digits... The
-message explains the limit."#,
-            r#"E023 — 无效的值
+message explains the limit.
+
+Tasks have it too: a cancelled task has no result, a closed channel receives
+nothing, and a wait that nothing can end is an error, not a program that
+never answers. The task that sends in a channel calls `close(channel)` when
+it has finished."#, r#"E023 — 无效的值
 
 函数收到的值类型正确，但超出了它接受的范围：负数的个数、空列表的最小值、
 负数的平方根、不存在的日期（2 月 30 日）、太大的范围、列表或文本、超过
-100000 位的整数……消息会说明限制是什么。"#,
+100000 位的整数……消息会说明限制是什么。
+
+任务也会遇到它：被取消的任务没有结果，已关闭的通道不再接收任何值，
+而永远无法结束的等待是一个错误，而不是一个永不响应的程序。
+向通道发送的任务在结束时调用 `close(channel)`。"#,
         ),
         (
             r#"E024 — A value is lost
@@ -5817,7 +5850,7 @@ If the line does come after the `if`, align it with the `if`."#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "定义一个函数：`fn name(x) = expression`，或者把函数体写在后面几行，并以 `end` 结束。没有名字的 `fn(x) = x * 2` 是匿名函数。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "写在 `fn` 前面，位于文件的最外层：`async fn name(x) = ...` 定义一个函数，调用它会立即启动它并给出一个 Task；`await task` 给出它的结果。任务在其他核心上同时运行：先启动几个，再等待它们。`async` 只有在 `fn` 前面才是关键字；在别处它是一个普通的名字。"),
-        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time.", "写在一个值前面：`await task` 等待一个任务（一次 `async fn` 调用）并给出它的结果，和 `await(task)` 一样。任务中的错误会让程序在这个 `await` 处停止。`await_all(tasks)` 等待一个任务列表。`await_for(task 秒数)` 只等待这么长时间。"),
+        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time. A channel (`channel()`, `send`, `close`) gives values while the task runs.", "写在一个值前面：`await task` 等待一个任务（一次 `async fn` 调用）并给出它的结果，和 `await(task)` 一样。任务中的错误会让程序在这个 `await` 处停止。`await_all(tasks)` 等待一个任务列表。`await_for(task 秒数)` 只等待这么长时间。通道（`channel()`、`send`、`close`）在任务运行时给出值。"),
         ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "在两个值之间选择：`if condition then value else other`；或者不写 `else`，只在条件为真时做某件事。写成多行时，用 `end` 结束。"),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "把 `if` 的条件和条件为真时给出的值分开。"),
         ("Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.", "给出条件为假时 `if` 的值；`else if` 可以串联多个条件。只是做某件事的 `if`（`if ready then print(x)`）不需要 `else`。"),

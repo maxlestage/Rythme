@@ -45,7 +45,7 @@ mod group;
 mod pool;
 mod work;
 
-pub use channel::{channel, close, is_channel, next_turn, receive, send};
+pub use channel::{channel, close, is_channel, next_turn, numbered, receive, send};
 use work::Work;
 pub use work::{rest, stopped};
 

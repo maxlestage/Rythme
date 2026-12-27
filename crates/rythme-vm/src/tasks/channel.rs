@@ -159,7 +159,14 @@ fn chan(v: &Value, f: &str, span: Span) -> Fallible<Arc<Chan>> {
 }
 
 /// `channel()`, `channel(most)`.
-pub fn channel(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+pub fn channel(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+    numbered(it, a, span, || NUMBER.fetch_add(1, Ordering::Relaxed))
+}
+
+/// The same with a number that the caller chooses: the random tests compare
+/// two runs of a program, which must show the same `Channel(1)`.
+#[doc(hidden)]
+pub fn numbered(_: &mut Interp, a: &[Value], span: Span, number: impl FnOnce() -> u32) -> Fallible<Value> {
     let most = match a.first() {
         None => None,
         Some(Value::Int(n)) if *n >= 1 => usize::try_from(*n).ok(),
@@ -177,8 +184,7 @@ pub fn channel(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
             .boxed());
         }
     };
-    let number = NUMBER.fetch_add(1, Ordering::Relaxed);
-    Ok(value_of(&Arc::new(Chan { number, most, inner: Mutex::default() })))
+    Ok(value_of(&Arc::new(Chan { number: number(), most, inner: Mutex::default() })))
 }
 
 /// `send(channel value)`.

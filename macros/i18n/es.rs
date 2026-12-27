@@ -2433,6 +2433,32 @@ y luego trátalos con `match` o pásalos hacia arriba con `?`. `fail(mensaje)` d
         ("the task was not finished after {seconds} seconds", "la tarea no había terminado después de {seconds} segundos"),
         ("this task was cancelled", "esta tarea fue cancelada"),
         ("a cancelled task has no result; `await_for(task seconds)` gives an `Err` instead of an error", "una tarea cancelada no tiene resultado; `await_for(tarea segundos)` da un `Err` en lugar de un error"),
+        ("The call of an `async fn`; `await` gives its result, of this type.", "La llamada de una `async fn`; `await` da su resultado, de este tipo."),
+        ("What `channel()` makes: values of this type go through it, from a task to another.", "Lo que crea `channel()`: por él pasan valores de este tipo, de una tarea a otra."),
+        ("`{f}` expects a Channel, not {shown}", "`{f}` espera un Channel, no {shown}"),
+        ("make it with `messages = channel()`, and give it to the tasks that use it", "créelo con `mensajes = channel()`, y déselo a las tareas que lo usan"),
+        ("`channel` expects how many values may wait in it, at least 1, not {shown}", "`channel` espera cuántos valores pueden esperar en él, al menos 1, no {shown}"),
+        ("without a limit: `channel()`", "sin límite: `channel()`"),
+        ("a function cannot go in a channel", "una función no puede pasar por un canal"),
+        ("a task that still runs cannot go in a channel", "una tarea en curso no puede pasar por un canal"),
+        ("this value has too many values inside each other to go in a channel", "este valor tiene demasiados valores unos dentro de otros para pasar por un canal"),
+        ("send its result: `send(channel await task)`", "envíe su resultado: `send(canal await tarea)`"),
+        ("this channel is closed", "este canal está cerrado"),
+        ("nothing more can be sent in it", "ya no se puede enviar nada en él"),
+        ("call `close` after the last `send`", "llame a `close` después del último `send`"),
+        ("nothing can receive from it any more", "ya nada puede recibir de él"),
+        ("start the task that receives before this `send`, or make the channel without a limit: `channel()`", "lance la tarea que recibe antes de este `send`, o cree el canal sin límite: `channel()`"),
+        ("this waits forever: the channel is empty", "esto espera para siempre: el canal está vacío"),
+        ("this waits forever: the channel is full", "esto espera para siempre: el canal está lleno"),
+        ("a task stopped with an error:", "una tarea se detuvo con un error:"),
+        ("nothing can send in it any more", "ya nada puede enviar en él"),
+        (r#"the task that sends calls `close(channel)` when it has finished;
+it is started before this line, with `async fn`"#, r#"la tarea que envía llama a `close(canal)` cuando ha terminado;
+se lanza antes de esta línea, con `async fn`"#),
+        ("A channel: values go through it from a task to another while both run. `send` puts one in, `for x in channel` takes them one after the other, `close` says that no more will come. With a number, at most this many values wait in it: `send` then waits for some room.", "Un canal: por él pasan valores de una tarea a otra mientras las dos se ejecutan. `send` pone uno, `for x in canal` los toma uno tras otro, `close` dice que no vendrán más. Con un número, como mucho esperan en él esa cantidad de valores: `send` espera entonces a que haya sitio."),
+        ("Puts a copy of a value in a channel, for the task that receives from it. When the channel has a limit and is full, waits for some room. A function or a task that still runs cannot be sent, and nothing can be sent in a closed channel.", "Pone una copia de un valor en un canal, para la tarea que recibe de él. Cuando el canal tiene un límite y está lleno, espera a que haya sitio. No se puede enviar una función ni una tarea en curso, y nada en un canal cerrado."),
+        ("Takes the oldest value of a channel: `Some(value)`, or `None` when the channel is closed and empty. Waits when there is none yet. Each value is received once, by one task. To take them all, use `for x in channel`.", "Toma el valor más antiguo de un canal: `Some(valor)`, o `None` cuando el canal está cerrado y vacío. Espera cuando aún no hay ninguno. Cada valor se recibe una vez, por una sola tarea. Para tomarlos todos, use `for x in canal`."),
+        ("Says that no more value will be sent in a channel: those in it can still be received, then `for x in channel` ends and `receive` gives `None`. Closing it again does nothing.", "Dice que no se enviará ningún valor más en un canal: los que contiene aún se pueden recibir, luego `for x in canal` termina y `receive` da `None`. Cerrarlo otra vez no hace nada."),
         ("`await_first` needs at least one task: the list is empty", "`await_first` necesita al menos una tarea: la lista está vacía"),
         ("the answer is longer than {mb} MB", "la respuesta tiene más de {mb} MB"),
         ("the program could not be loaded to run the task", "no se pudo cargar el programa para ejecutar la tarea"),
@@ -5398,21 +5424,29 @@ archivo, usa las versiones seguras, que dan un Result:
     Err(e) -> print(e)
   end"#,
         ),
-        (
-            r#"E023 — Invalid value
+        (r#"E023 — Invalid value
 
 The function received a value of the right kind, but outside of what it
 accepts: a negative count, the minimum of an empty list, the square root of
 a negative number, a date that does not exist (30 February), a range, a
 list or a text too large, a whole number of more than 100000 digits... The
-message explains the limit."#,
-            r#"E023 — Valor no válido
+message explains the limit.
+
+Tasks have it too: a cancelled task has no result, a closed channel receives
+nothing, and a wait that nothing can end is an error, not a program that
+never answers. The task that sends in a channel calls `close(channel)` when
+it has finished."#, r#"E023 — Valor no válido
 
 La función recibió un valor del tipo correcto, pero fuera de lo que acepta:
 una cantidad negativa, el mínimo de una lista vacía, la raíz cuadrada de un
 número negativo, una fecha que no existe (30 de febrero), un intervalo, una
 lista o un texto demasiado grandes, un número entero de más de 100000
-cifras... El mensaje explica el límite."#,
+cifras... El mensaje explica el límite.
+
+Las tareas también lo tienen: una tarea cancelada no tiene resultado, un canal
+cerrado no recibe nada, y una espera que nada puede terminar es un error, no un
+programa que nunca responde. La tarea que envía en un canal llama a
+`close(canal)` cuando ha terminado."#,
         ),
         (
             r#"E024 — A value is lost
@@ -5897,7 +5931,7 @@ Si la línea va de verdad después del `if`, alinéala con el `if`."#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "Define una función: `fn nombre(x) = expresión`, o con su cuerpo en las líneas siguientes, terminado con `end`. Sin nombre, `fn(x) = x * 2` es una función anónima."),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "Delante de `fn`, en el nivel superior de un archivo: `async fn nombre(x) = ...` define una función cuya llamada la inicia enseguida y da una Task; `await tarea` da su resultado. Las tareas se ejecutan al mismo tiempo, en otros núcleos: inicia varias y luego espéralas. `async` solo es una palabra clave delante de `fn`; en otros sitios es un nombre como cualquier otro."),
-        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time.", "Delante de un valor: `await tarea` espera una tarea (la llamada de una `async fn`) y da su resultado, como `await(tarea)`. Un error en la tarea detiene el programa en el `await`. `await_all(tareas)` espera una lista de tareas. `await_for(tarea segundos)` espera solo ese tiempo."),
+        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time. A channel (`channel()`, `send`, `close`) gives values while the task runs.", "Delante de un valor: `await tarea` espera una tarea (la llamada de una `async fn`) y da su resultado, como `await(tarea)`. Un error en la tarea detiene el programa en el `await`. `await_all(tareas)` espera una lista de tareas. `await_for(tarea segundos)` espera solo ese tiempo. Un canal (`channel()`, `send`, `close`) da valores mientras la tarea se ejecuta."),
         ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "Elige entre dos valores, `if condición then valor else otro`, o hace algo solo cuando una condición es verdadera, sin `else`. En varias líneas, se cierra con `end`."),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "Separa la condición de un `if` del valor que da cuando la condición es verdadera."),
         ("Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.", "Da el valor de un `if` cuando la condición es falsa; `else if` encadena varias condiciones. Un `if` que solo hace algo (`if listo then print(x)`) no necesita `else`."),

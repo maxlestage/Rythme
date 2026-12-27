@@ -1,0 +1,67 @@
+# program rythme 5.1.0
+== since-5.1/01-limits.ry
+-- run
+exit 0
+out| Ok("answer from Lyon")
+out| Err("the task was not finished after 0.1 seconds")
+out| answer from Oslo
+out| Err("this task was cancelled")
+out| answer from Metz
+out| answer from Metz
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== since-5.1/02-cancelled.ry
+-- run
+exit 1
+out| before
+error E023 02-cancelled.ry:5:1
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== since-5.1/03-nested.ry
+-- run
+exit 0
+out| [5 14 26]
+out| Ok(3) Err("too large")
+out| 100
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| # A task that starts others, and limits them.
+text| async fn leaf(n) = do
+text|   sleep(0.02)
+text|   n * n
+text| end
+text|
+text| async fn sum_of(n) = 1..n |> map(leaf) |> await_all |> sum
+text| async fn limited(n) = unwrap_or(await_for(leaf(n) 30) 0) + 1
+text| async fn may_fail(n) = if n > 2 then Err("too large") else Ok(n)
+text|
+text| fn both(n) = do
+text|   a = await_for(may_fail(n) 30)??
+text|   Ok(a + 1)
+text| end
+text|
+text| print(await_all([sum_of(2) sum_of(3) limited(5)]))
+text| print(both(2) both(3))
+text| print(len(1..100 |> map(leaf) |> await_all))
+== since-5.1/04-failed.ry
+-- run
+exit 1
+out| Ok(2)
+error E008 04-failed.ry:3:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same

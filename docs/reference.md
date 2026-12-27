@@ -3,7 +3,7 @@
 *[Version française →](reference.fr.md)*
 
 This manual describes the Rythme language and its tools, as implemented by
-the `rythme` interpreter, version 5.1.0. It is meant to be complete and
+the `rythme` interpreter, version 5.2.0. It is meant to be complete and
 precise: someone who wants to write a second implementation of Rythme should
 find every rule here. It is also meant to be read by students: each rule
 comes with a short program and the exact output it gives.
@@ -5119,7 +5119,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMAND] [ARGUMENTS...]
 | `help [NAME] [--all]` | `aide`, `--help`, `-h` | a short help for a newcomer (the commands and topics to start with), with `--all` every command and topic, or the help of a topic, a built-in function or an error code |
 | `explain [CODE]` | `expliquer` | the explanation of an error or warning code; without a code, the list of codes |
 | `learn [LESSON]` | `apprendre`, `tutorial`, `tutoriel` | the course, 14 short lessons: each one shows a few lines, then asks for a few more, runs them and corrects them at once (`rythme learn 5` starts at lesson 5); without a terminal, it prints the lessons with their answers |
-| `version` | `--version`, `-V` | prints `rythme 5.1.0` |
+| `version` | `--version`, `-V` | prints `rythme 5.2.0` |
 | `version --verbose` | | also the system, the languages, the numbers of built-in functions and of codes, and the version of the JSON output |
 | `completions SHELL` | | a completion script for `bash`, `zsh`, `fish` or `powershell` (see below) |
 | `man` | | the manual page of the command, in roff: `rythme man > rythme.1` |
@@ -5264,7 +5264,7 @@ warning messages and `debug` go to the error output.
 
 ```text
 $ rythme version
-rythme 5.1.0
+rythme 5.2.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("hello")'
@@ -5330,7 +5330,7 @@ the help of the REPL; `exit`, `quit` (or `quitter`) leaves.
 A session (the inputs are shown after the prompts):
 
 ```text
-Rythme 5.1.0 — :help for help, :quit to leave
+Rythme 5.2.0 — :help for help, :quit to leave
 ry> 1 + 2
 3
 ry> name = "Ada"
@@ -6119,7 +6119,7 @@ $ rythme check --format json sum.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "5.1.0", "language": "en",
+{"version": 1, "command": "check", "rythme": "5.2.0", "language": "en",
  "ok": false, "exit_code": 1,
  "files": [{"file": "sum.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -6620,7 +6620,7 @@ print(half(x))
 `rythme verify half.ry`:
 
 ```text
-rythme verify half.ry        rythme 5.1.0 · sha256:60335868678a
+rythme verify half.ry        rythme 5.2.0 · sha256:60335868678a
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -6646,7 +6646,7 @@ Overall: NOT FULLY VERIFIED
 | `NOT PROVED` | not known, and nothing looks at it: only for `Termination`, does the program always end? |
 
 It also looks at the divisions (is the divisor never 0?) and at the indexes
-(`xs[i]`: is `i` always in the list?). Those that are not proved are shown.
+(`xs[i]`, `d[k]`: is `i` always in the list, or the key in the dictionary?). Those that are not proved are shown.
 
 - What it understands: whole numbers, `+`, `-`, `*`, `//`, `%`, comparisons,
   `and`, `or`, `not`, `if`, `match`, loops, calls, the lengths of lists and texts,
@@ -6654,6 +6654,8 @@ It also looks at the divisions (is the divisor never 0?) and at the indexes
 - It also follows the elements of lists, through `all`, `map`, `filter`, `push`,
   `+`, `take`, `drop`, `sort`, `reverse`, `unique`, `slice`, `sum` and `xs[i] = v`.
   Write what is true of each element with `all`.
+- And the fields of records (`{..p x: 3}`, `p.x += 1`), and the keys of
+  dictionaries: after `if contains(d k)`, or in `for k v in d`, `d[k]` is there.
 - Write the types of the parameters: `n: Int`. Without them, `n` may be
   anything, and little can be proved.
 - `requires` is judged at each call, `ensures` once in the function, from its
@@ -6685,11 +6687,28 @@ end
 print(mean([4 6]) positives([3 -1 2]))
 ```
 
-Here everything is `PROVED`, also that the program ends.
+Here everything is `PROVED`, also that the program ends. For a record and a
+dictionary, the names of the fields and the types are enough:
 
-`Termination` is `PROVED` when each function that calls itself, and each `while`,
-gets nearer to its end every time: a whole number that is not below 0 gets
-smaller, or a list gets shorter. A `for` always ends. Write the condition so that
+```rythme
+fn deposit(account: {balance: Int} amount: Int)
+  requires amount > 0
+  ensures result.balance > account.balance
+  {..account balance: account.balance + amount}
+end
+fn tallied(words: List(Text)) -> Dict(Text Int)
+  found = dict()
+  for w in words do
+    if contains(found w) then found[w] += 1 else found[w] = 1
+  end
+  found
+end
+print(deposit({balance: 5} 3) tallied(["a" "b" "a"]))
+```
+
+`Termination` is `PROVED` when each function that calls itself, or that calls
+others which come back to it, and each `while`, gets nearer to its end every time:
+a whole number that is not below 0 gets smaller, or a list gets shorter. A `for` always ends. Write the condition so that
 it can be seen: `if n <= 1 then ...` rather than `if n == 0 then ...`, which never
 ends for `-1`.
 

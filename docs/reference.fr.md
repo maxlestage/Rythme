@@ -3,7 +3,7 @@
 *[English version →](reference.md)*
 
 Ce manuel décrit le langage Rythme et ses outils, tels que les réalise
-l'interpréteur `rythme`, version 5.1.0. Il se veut complet et précis :
+l'interpréteur `rythme`, version 5.2.0. Il se veut complet et précis :
 quelqu'un qui voudrait écrire une seconde implémentation de Rythme doit y
 trouver toutes les règles. Il se veut aussi lisible par des étudiants :
 chaque règle est accompagnée d'un petit programme et de ce qu'il affiche
@@ -5335,7 +5335,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
-| `version` | `--version`, `-V` | affiche `rythme 5.1.0` |
+| `version` | `--version`, `-V` | affiche `rythme 5.2.0` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -5486,7 +5486,7 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 
 ```text
 $ rythme version
-rythme 5.1.0
+rythme 5.2.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("bonjour")'
@@ -5555,7 +5555,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 5.1.0 — :help pour l'aide, :quit pour quitter
+Rythme 5.2.0 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"
@@ -6375,7 +6375,7 @@ $ rythme check --format json somme.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "5.1.0", "language": "fr",
+{"version": 1, "command": "check", "rythme": "5.2.0", "language": "fr",
  "ok": false, "exit_code": 1,
  "files": [{"file": "somme.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -6896,7 +6896,7 @@ print(moitie(x))
 `rythme verify moitie.ry` :
 
 ```text
-rythme verify moitie.ry        rythme 5.1.0 · sha256:b78a32058903
+rythme verify moitie.ry        rythme 5.2.0 · sha256:b78a32058903
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -6922,7 +6922,7 @@ Overall: NOT FULLY VERIFIED
 | `NOT PROVED` | on ne sait pas, et rien ne la regarde : seulement pour `Termination`, le programme finit-il toujours ? |
 
 Elle regarde aussi les divisions (le diviseur n'est-il jamais 0 ?) et les indices
-(`xs[i]` : `i` est-il toujours dans la liste ?). Ceux qui ne sont pas prouvés sont
+(`xs[i]`, `d[k]` : `i` est-il toujours dans la liste, ou la clé dans le dictionnaire ?). Ceux qui ne sont pas prouvés sont
 montrés.
 
 - Ce qu'elle comprend : les entiers, `+`, `-`, `*`, `//`, `%`, les comparaisons,
@@ -6932,6 +6932,8 @@ montrés.
 - Elle suit aussi les éléments des listes, à travers `all`, `map`, `filter`,
   `push`, `+`, `take`, `drop`, `sort`, `reverse`, `unique`, `slice`, `sum` et
   `xs[i] = v`. Écrivez ce qui est vrai de chaque élément avec `all`.
+- Et les champs des enregistrements (`{..p x: 3}`, `p.x += 1`), et les clés des
+  dictionnaires : après `if contains(d k)`, ou dans `for k v in d`, `d[k]` est là.
 - Écrivez les types des paramètres : `n: Int`. Sans eux, `n` peut être n'importe
   quoi, et presque rien ne se prouve.
 - `requires` est jugé à chaque appel, `ensures` une fois dans la fonction, à partir
@@ -6963,11 +6965,28 @@ end
 print(moyenne([4 6]) positifs([3 -1 2]))
 ```
 
-Ici tout est `PROVED`, y compris que le programme finit.
+Ici tout est `PROVED`, y compris que le programme finit. Pour un enregistrement
+ou un dictionnaire, les noms des champs et les types suffisent :
 
-`Termination` est `PROVED` quand chaque fonction qui s'appelle elle-même, et chaque
-`while`, se rapproche de sa fin à chaque fois : un entier qui n'est pas sous 0
-diminue, ou une liste raccourcit. Un `for` finit toujours. Écrivez la condition pour
+```rythme
+fn depot(compte: {solde: Int} montant: Int)
+  requires montant > 0
+  ensures result.solde > compte.solde
+  {..compte solde: compte.solde + montant}
+end
+fn comptes(mots: List(Text)) -> Dict(Text Int)
+  trouves = dict()
+  for m in mots do
+    if contains(trouves m) then trouves[m] += 1 else trouves[m] = 1
+  end
+  trouves
+end
+print(depot({solde: 5} 3) comptes(["a" "b" "a"]))
+```
+
+`Termination` est `PROVED` quand chaque fonction qui s'appelle elle-même, ou qui en
+appelle d'autres qui reviennent à elle, et chaque `while`, se rapproche de sa fin à
+chaque fois : un entier qui n'est pas sous 0 diminue, ou une liste raccourcit. Un `for` finit toujours. Écrivez la condition pour
 que cela se voie : `if n <= 1 then ...` plutôt que `if n == 0 then ...`, qui ne finit
 jamais pour `-1`.
 

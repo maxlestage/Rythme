@@ -12,11 +12,17 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.2.0] - 2026-12-27
+
+Tasks can talk to each other while they run, and `rythme verify` follows records, dictionaries and functions that call each other. Rythme 5.2 adds to 5.1 and removes nothing: a program that runs with 5.1 gives the same result.
+
 ### Added
 
 - **Channels**: values go from a task to another while both run. `channel()` makes one, `send(channel value)` puts a value in it, `for x in channel` takes them one after the other until `close(channel)`; `receive(channel)` takes one, `Some(value)` or `None`. `channel(10)` holds at most 10 values: `send` then waits.
 - **A wait that would last forever is an error** (E023): when every task waits for another one, the program says so, and shows the error of the task that failed, instead of never ending.
 - **Promises on an `async fn`**: `requires` is checked by the call, before the task starts, and `ensures` at the end of the task. `rythme verify` follows both.
+- **`rythme verify` follows records and dictionaries**: their fields after `{..p x: 3}` or `p.x += 1`, and the keys: after `if contains(d k)`, or in `for k v in d`, it proves that `d[k]` is there. It also tries a function on records and dictionaries, to look for a case where a promise is false.
+- **`rythme verify` proves that functions which call each other end**, like `even` and `odd`, when a whole number gets smaller on each way back.
 - **The types `Task` and `Channel`** can be written: `fn total(from: Channel(Int)) -> Int`.
 
 ### Changed
@@ -1912,7 +1918,9 @@ The first version (pull requests #1 and #2).
 - Crashes, wrong results, false positives of the checker and problems of
   the interactive mode found by an independent review.
 
-[Unreleased]: https://github.com/maxlestage/Rythme/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/maxlestage/Rythme/compare/v5.2.0...HEAD
+[5.2.0]: https://github.com/maxlestage/Rythme/releases/tag/v5.2.0
+[5.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v5.1.0
 [5.0.0]: https://github.com/maxlestage/Rythme/releases/tag/v5.0.0
 [4.1.0]: https://github.com/maxlestage/Rythme/releases/tag/v4.1.0
 [4.0.2]: https://github.com/maxlestage/Rythme/releases/tag/v4.0.2

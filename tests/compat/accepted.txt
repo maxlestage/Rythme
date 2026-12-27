@@ -34,59 +34,6 @@ version 1 ok false
 pass src/parts/words.ry:3:1-3:14 in src
 fail tests/words_test.ry:2:1-2:13 shout: E015 tests/words_test.ry:2:16-2:48
 error E015 tests/words_test.ry:2:16-2:48
-== language/06-free-words-functions.ry
--- run
-why 4.1: `run`, `ask` or `copy_file`, names of this program, are functions of the language now: a warning, the program runs the same
-exit 0
-out| 2 2 2 4
-out| 54
-out| [2 3] [2 3]
-warning W003 06-free-words-functions.ry:2:4
-warning W003 06-free-words-functions.ry:3:4
-warning W003 06-free-words-functions.ry:4:4
-== language/06-free-words-functions.ry
--- check
-why 4.1: `run`, `ask` or `copy_file`, names of this program, are functions of the language now: a warning, the program runs the same
-exit 0
-version 1 ok true
-warning W003 06-free-words-functions.ry:2:4-2:7
-warning W003 06-free-words-functions.ry:3:4-3:7
-warning W003 06-free-words-functions.ry:4:4-4:16
-== language/06-free-words-functions.ry
--- fix
-why 4.1: `run`, `ask` or `copy_file`, names of this program, are functions of the language now: a warning, the program runs the same
-exit 0
-version 1 ok true
-warning W003 06-free-words-functions.ry:2:4-2:7
-warning W003 06-free-words-functions.ry:3:4-3:7
-warning W003 06-free-words-functions.ry:4:4-4:16
-same
-== language/06-free-words.ry
--- run
-why 4.1: `run`, `ask` or `copy_file`, names of this program, are functions of the language now: a warning, the program runs the same
-exit 0
-out| 1431
-out| 54 2 1
-warning W003 06-free-words.ry:3:1
-warning W003 06-free-words.ry:4:1
-warning W003 06-free-words.ry:5:1
-== language/06-free-words.ry
--- check
-why 4.1: `run`, `ask` or `copy_file`, names of this program, are functions of the language now: a warning, the program runs the same
-exit 0
-version 1 ok true
-warning W003 06-free-words.ry:3:1-3:4
-warning W003 06-free-words.ry:4:1-4:4
-warning W003 06-free-words.ry:5:1-5:13
-== language/06-free-words.ry
--- fix
-why 4.1: `run`, `ask` or `copy_file`, names of this program, are functions of the language now: a warning, the program runs the same
-exit 0
-version 1 ok true
-warning W003 06-free-words.ry:3:1-3:4
-warning W003 06-free-words.ry:4:1-4:4
-warning W003 06-free-words.ry:5:1-5:13
-same
 == manual/04-02-4.ry
 -- run
 why 4.1: `p.x = 3` was an error, and gives `p` its new value now
@@ -100,4 +47,75 @@ version 1 ok true
 -- fmt
 why 4.1: `p.x = 3` was an error, and gives `p` its new value now
 exit 0
+same
+== language/06-free-words-functions.ry
+-- run
+why 4.1 and 5.2: `run`, `ask`, `copy_file`, `send` or `receive`, names of this program, are functions of the language now: a warning, the program runs the same
+exit 0
+out| 2 2 2 4
+out| 54
+out| [2 3] [2 3]
+warning W003 06-free-words-functions.ry:2:4
+warning W003 06-free-words-functions.ry:3:4
+warning W003 06-free-words-functions.ry:4:4
+warning W003 06-free-words-functions.ry:24:4
+warning W003 06-free-words-functions.ry:52:4
+warning W003 06-free-words-functions.ry:53:4
+== language/06-free-words-functions.ry
+-- check
+why 4.1 and 5.2: `run`, `ask`, `copy_file`, `send` or `receive`, names of this program, are functions of the language now: a warning, the program runs the same
+exit 0
+version 1 ok true
+warning W003 06-free-words-functions.ry:2:4-2:7
+warning W003 06-free-words-functions.ry:3:4-3:7
+warning W003 06-free-words-functions.ry:4:4-4:16
+warning W003 06-free-words-functions.ry:24:4-24:11
+warning W003 06-free-words-functions.ry:52:4-52:8
+warning W003 06-free-words-functions.ry:53:4-53:11
+== language/06-free-words-functions.ry
+-- fix
+why 4.1 and 5.2: `run`, `ask`, `copy_file`, `send` or `receive`, names of this program, are functions of the language now: a warning, the program runs the same
+exit 0
+version 1 ok true
+warning W003 06-free-words-functions.ry:2:4-2:7
+warning W003 06-free-words-functions.ry:3:4-3:7
+warning W003 06-free-words-functions.ry:4:4-4:16
+warning W003 06-free-words-functions.ry:24:4-24:11
+warning W003 06-free-words-functions.ry:52:4-52:8
+warning W003 06-free-words-functions.ry:53:4-53:11
+same
+== language/06-free-words.ry
+-- run
+why 4.1 and 5.2: `run`, `ask`, `copy_file`, `send` or `receive`, names of this program, are functions of the language now: a warning, the program runs the same
+exit 0
+out| 1431
+out| 54 2 1
+warning W003 06-free-words.ry:3:1
+warning W003 06-free-words.ry:4:1
+warning W003 06-free-words.ry:5:1
+warning W003 06-free-words.ry:25:1
+warning W003 06-free-words.ry:53:1
+warning W003 06-free-words.ry:54:1
+== language/06-free-words.ry
+-- check
+why 4.1 and 5.2: `run`, `ask`, `copy_file`, `send` or `receive`, names of this program, are functions of the language now: a warning, the program runs the same
+exit 0
+version 1 ok true
+warning W003 06-free-words.ry:3:1-3:4
+warning W003 06-free-words.ry:4:1-4:4
+warning W003 06-free-words.ry:5:1-5:13
+warning W003 06-free-words.ry:25:1-25:8
+warning W003 06-free-words.ry:53:1-53:5
+warning W003 06-free-words.ry:54:1-54:8
+== language/06-free-words.ry
+-- fix
+why 4.1 and 5.2: `run`, `ask`, `copy_file`, `send` or `receive`, names of this program, are functions of the language now: a warning, the program runs the same
+exit 0
+version 1 ok true
+warning W003 06-free-words.ry:3:1-3:4
+warning W003 06-free-words.ry:4:1-4:4
+warning W003 06-free-words.ry:5:1-5:13
+warning W003 06-free-words.ry:25:1-25:8
+warning W003 06-free-words.ry:53:1-53:5
+warning W003 06-free-words.ry:54:1-54:8
 same

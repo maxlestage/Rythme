@@ -158,7 +158,7 @@ print(half(x))
 le texte est :
 
 ```text
-rythme verify half.ry        rythme 5.1.0 · sha256:60335868678a
+rythme verify half.ry        rythme 5.2.0 · sha256:60335868678a
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -186,7 +186,7 @@ format est dans [le schéma](rythme-output.schema.json) (`verify`). Ici, les deu
 
 ```json
 {
-  "version": 1, "command": "verify", "rythme": "5.1.0", "language": "en",
+  "version": 1, "command": "verify", "rythme": "5.2.0", "language": "en",
   "files": [{"path": "half.ry", "sha256": "6033...", "termination": "NOT PROVED", "overall": "NOT FULLY VERIFIED"}],
   "promises": [
     {
@@ -231,19 +231,24 @@ essaie des valeurs.
 2. **Une liste** se souvient d'où viennent ses éléments : d'une autre liste, d'un `filter`, d'un `map`, de `push`. Pour
    juger `all(xs f)`, un élément quelconque est pris, et `f` suivie sur lui. Après un `all` vrai, on le sait de chaque
    élément de cette liste, et d'aucune autre.
+   **Un enregistrement** se souvient de ses champs, et de ce que l'on ne sait pas des autres : après `{..p x: 3}`, ceux de
+   `p` sont toujours ceux de `p`. **Un dictionnaire** se souvient des clés mises et enlevées. Deux clés dont on ne sait pas
+   si elles sont la même laissent les deux cas ouverts.
 3. **Une boucle** : les noms qu'elle change deviennent inconnus, sauf ce que dit l'`invariant`. Celui-ci est jugé à
-   l'entrée, puis à la fin d'un tour quelconque. Une liste d'entiers qui le reste à chaque tour est encore une liste
-   d'entiers après.
+   l'entrée, puis à la fin d'un tour quelconque. Ce qui garde sa sorte à chaque tour (un entier, une liste
+   d'entiers, un enregistrement avec les mêmes champs, un dictionnaire) l'a encore après.
 4. **La fin** : pour un `while`, ou une fonction qui s'appelle elle-même, un entier (un paramètre, une longueur, ou une
    différence de deux) doit être au moins 0 et diminuer à chaque fois, sur tous les chemins. Le même pour tous les
-   appels. Une fonction qui passe par une autre pour revenir à elle, ou qui est donnée en valeur, reste `NOT PROVED`.
+   appels. Pour des fonctions qui s'appellent l'une l'autre, un entier est cherché pour chacune : aucun appel ne
+   l'agrandit, et sur chaque retour à la même fonction, un appel le diminue et un appel part d'un nombre au moins égal
+   à 0. Une fonction donnée en valeur reste `NOT PROVED`.
 5. **Prouver**, c'est supposer le contraire et n'y trouver aucune solution entière. `a // b` et `a % b` deviennent deux
    entiers `q` et `r` avec `a == b * q + r` et un reste borné par `b`. Le reste est du calcul de sommes (la méthode de
    Fourier et Motzkin, en arrondissant aux entiers), plus deux faits : un carré n'est pas négatif, un produit de deux
    nombres positifs est positif.
 6. **La recherche s'arrête** après un travail fixé, le même sur toutes les machines : la promesse reste `CHECKED`.
 7. **Chercher un cas faux** : les fonctions qui ne font que calculer, dont les paramètres sont écrits `Int`, `Bool` ou
-   `List(Int)`, sont lancées sur 300 cas au plus, toujours les mêmes.
+   `List(Int)`, `Dict(Int Int)`, `Dict(Text Int)`, ou un enregistrement de ceux-là, sont lancées sur 300 cas au plus, toujours les mêmes.
 
 **Ce qui est cru, et écrit dans le rapport** : un type écrit (`n: Int` n'est pas vérifié à l'exécution quand la valeur
 vient d'ailleurs), et une promesse déjà passée (le programme s'arrête si elle est fausse).
@@ -253,9 +258,10 @@ juge, puis les lance sur 169 paires de valeurs. Une promesse dite `PROVED` qui a
 échouer le test. Deux autres font de même pour les listes (152 cas chacun), et pour les fonctions et les `while` dont la
 fin est dite `PROVED` : un seul qui continue sans fin fait échouer le test. Un autre passe en revue 432 phrases sur `//`
 et `%`, pour tous les signes. La suite essaie 480 programmes à chaque passage ; 13 500 autres avaient été essayés avant la
-5.0 : 11 701 `PROVED`, aucun faux. Et quatorze fausses règles, glissées exprès une par une, ont toutes fait échouer ces
-tests. Ce sont des tests, pas une
-preuve.
+5.0 : 11 701 `PROVED`, aucun faux. Depuis la 5.2, deux recherches de plus font de même pour les enregistrements et les dictionnaires (210 cas chacun),
+et pour deux ou trois fonctions qui s'appellent l'une l'autre : 3 500 programmes essayés avant la 5.2, aucun faux. Et 24
+fausses règles, glissées exprès une par une, ont toutes fait échouer un de ces tests, au hasard ou écrit à la main. Ce sont
+des tests, pas une preuve.
 
 ## Ce que le cahier des charges vise, et ce qu'on peut en promettre
 

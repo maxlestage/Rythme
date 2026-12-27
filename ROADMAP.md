@@ -179,6 +179,16 @@ Elle ajoute, et n'enlève rien :
 - **`rythme verify`** suit le contenu des listes, et peut prouver qu'un programme finit ;
 - **atelier** : Linux ARM64, macOS Intel et Miri dans la CI.
 
+## Ce qu'apporte la 5.2
+
+Elle ajoute, et n'enlève rien :
+
+- **canaux** entre les tâches : `channel`, `send`, `receive`, `close` et `for x in canal`. Une attente que rien ne peut
+  finir est une erreur, pas un programme muet ;
+- **promesses** des fonctions `async` ;
+- **`rythme verify`** suit les enregistrements et les dictionnaires, et prouve que des fonctions qui s'appellent l'une
+  l'autre finissent.
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.
@@ -402,7 +412,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 1. Agrandir le natif de Linux x86-64 (phase 4) : les fiches (*records*), puis `dict` et `set`, puis les promesses. `rythme build
    --backend native` attend que presque tous les programmes de référence passent.
 2. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
-3. `rythme verify` : le contenu des fiches et des dictionnaires, et la fin des fonctions qui s'appellent l'une l'autre.
+3. `rythme verify` : les textes, les `Option`, et ce qu'une fonction donnée en valeur reçoit.
 4. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
 
 ---

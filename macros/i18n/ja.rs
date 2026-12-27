@@ -2456,6 +2456,32 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
         ("the task was not finished after {seconds} seconds", "タスクは {seconds} 秒たっても終わらなかった"),
         ("this task was cancelled", "このタスクは取り消された"),
         ("a cancelled task has no result; `await_for(task seconds)` gives an `Err` instead of an error", "取り消されたタスクに結果はない；`await_for(task 秒数)` ならエラーではなく `Err` を返す"),
+        ("The call of an `async fn`; `await` gives its result, of this type.", "`async fn` の呼び出し。`await` でこの型の結果が得られます。"),
+        ("What `channel()` makes: values of this type go through it, from a task to another.", "`channel()` が作るもの。この型の値が、タスクから別のタスクへ通ります。"),
+        ("`{f}` expects a Channel, not {shown}", "`{f}` は Channel を期待しますが、{shown} を受け取りました"),
+        ("make it with `messages = channel()`, and give it to the tasks that use it", "`messages = channel()` で作り、それを使うタスクに渡してください"),
+        ("`channel` expects how many values may wait in it, at least 1, not {shown}", "`channel` は中で待てる値の数（1 以上）を期待しますが、{shown} を受け取りました"),
+        ("without a limit: `channel()`", "制限なし: `channel()`"),
+        ("a function cannot go in a channel", "関数はチャネルを通れません"),
+        ("a task that still runs cannot go in a channel", "実行中のタスクはチャネルを通れません"),
+        ("this value has too many values inside each other to go in a channel", "この値は入れ子が深すぎて、チャネルを通れません"),
+        ("send its result: `send(channel await task)`", "結果を送ってください: `send(channel await task)`"),
+        ("this channel is closed", "このチャネルは閉じています"),
+        ("nothing more can be sent in it", "もう何も送れません"),
+        ("call `close` after the last `send`", "最後の `send` の後で `close` を呼んでください"),
+        ("nothing can receive from it any more", "もう誰も受け取れません"),
+        ("start the task that receives before this `send`, or make the channel without a limit: `channel()`", "この `send` の前に受け取るタスクを開始するか、制限なしのチャネルを作ってください: `channel()`"),
+        ("this waits forever: the channel is empty", "これは永遠に待ちます: チャネルが空です"),
+        ("this waits forever: the channel is full", "これは永遠に待ちます: チャネルがいっぱいです"),
+        ("a task stopped with an error:", "タスクがエラーで止まりました:"),
+        ("nothing can send in it any more", "もう誰も送れません"),
+        (r#"the task that sends calls `close(channel)` when it has finished;
+it is started before this line, with `async fn`"#, r#"送るタスクは、終わったら `close(channel)` を呼びます。
+そのタスクは、この行より前に `async fn` で開始します"#),
+        ("A channel: values go through it from a task to another while both run. `send` puts one in, `for x in channel` takes them one after the other, `close` says that no more will come. With a number, at most this many values wait in it: `send` then waits for some room.", "チャネル。両方のタスクの実行中に、値があるタスクから別のタスクへ通ります。`send` は値を一つ入れ、`for x in channel` は順に取り出し、`close` はもう来ないことを伝えます。数を渡すと、中で待てる値は最大でその数です。いっぱいのとき `send` は空きを待ちます。"),
+        ("Puts a copy of a value in a channel, for the task that receives from it. When the channel has a limit and is full, waits for some room. A function or a task that still runs cannot be sent, and nothing can be sent in a closed channel.", "値のコピーを、受け取るタスクのためにチャネルに入れます。チャネルに制限があり、いっぱいのときは、空きを待ちます。関数や実行中のタスクは送れません。閉じたチャネルには何も送れません。"),
+        ("Takes the oldest value of a channel: `Some(value)`, or `None` when the channel is closed and empty. Waits when there is none yet. Each value is received once, by one task. To take them all, use `for x in channel`.", "チャネルの最も古い値を取り出します。`Some(value)`、チャネルが閉じていて空なら `None`。まだ値がないときは待ちます。各値は一度だけ、一つのタスクが受け取ります。すべて取り出すには `for x in channel` を使います。"),
+        ("Says that no more value will be sent in a channel: those in it can still be received, then `for x in channel` ends and `receive` gives `None`. Closing it again does nothing.", "チャネルにもう値を送らないことを伝えます。中の値はまだ受け取れます。その後 `for x in channel` は終わり、`receive` は `None` を返します。もう一度閉じても何も起こりません。"),
         ("`await_first` needs at least one task: the list is empty", "`await_first` には少なくとも 1 つのタスクが必要：リストが空"),
         ("the answer is longer than {mb} MB", "応答が {mb} MB を超えている"),
         ("the program could not be loaded to run the task", "タスクを実行するためのプログラムを読み込めなかった"),
@@ -5279,20 +5305,27 @@ Result を返す安全な版を使ってください：
     Err(e) -> print(e)
   end"#,
         ),
-        (
-            r#"E023 — Invalid value
+        (r#"E023 — Invalid value
 
 The function received a value of the right kind, but outside of what it
 accepts: a negative count, the minimum of an empty list, the square root of
 a negative number, a date that does not exist (30 February), a range, a
 list or a text too large, a whole number of more than 100000 digits... The
-message explains the limit."#,
-            r#"E023 — 無効な値
+message explains the limit.
+
+Tasks have it too: a cancelled task has no result, a closed channel receives
+nothing, and a wait that nothing can end is an error, not a program that
+never answers. The task that sends in a channel calls `close(channel)` when
+it has finished."#, r#"E023 — 無効な値
 
 関数は正しい種類の値を受け取りましたが、受け付ける範囲の外でした：負の
 回数、空のリストの最小値、負の数の平方根、存在しない日付（2 月 30 日）、
 大きすぎる範囲・リスト・テキスト、100000 桁を超える整数など。メッセージが
-限界を説明します。"#,
+限界を説明します。
+
+タスクでも起こります。取り消されたタスクには結果がなく、閉じたチャネルは何も
+受け取らず、終わりようのない待機は、応答しないプログラムではなくエラーになります。
+チャネルに送るタスクは、終わったら `close(channel)` を呼びます。"#,
         ),
         (
             r#"E024 — A value is lost
@@ -5734,7 +5767,7 @@ Right:   y = x - 1
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "関数を定義します：`fn name(x) = expression`、または本体を次の行から書いて `end` で終えます。名前なしの `fn(x) = x * 2` は無名関数です。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "`fn` の前、ファイルの最上位に書きます：`async fn name(x) = ...` は、呼び出すとすぐに動き始めて Task を返す関数を定義します。`await task` はその結果を返します。タスクは別のコアで同時に動きます：いくつか開始してから、それらを await します。`async` は `fn` の前でだけキーワードで、それ以外の場所では普通の名前です。"),
-        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time.", "値の前に書きます：`await task` はタスク（`async fn` の呼び出し）を待ち、その結果を返します。`await(task)` と同じです。タスクの中でエラーが起きると、プログラムはその `await` で停止します。`await_all(tasks)` はタスクのリストを待ちます。`await_for(task 秒数)` はその時間だけ待ちます。"),
+        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time. A channel (`channel()`, `send`, `close`) gives values while the task runs.", "値の前に書きます：`await task` はタスク（`async fn` の呼び出し）を待ち、その結果を返します。`await(task)` と同じです。タスクの中でエラーが起きると、プログラムはその `await` で停止します。`await_all(tasks)` はタスクのリストを待ちます。`await_for(task 秒数)` はその時間だけ待ちます。チャネル（`channel()`、`send`、`close`）は、タスクの実行中に値を渡します。"),
         ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "2 つの値から選びます：`if condition then value else other`。`else` を書かなければ、条件が正しいときだけ何かをします。複数行なら `end` で閉じます。"),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "`if` の条件と、条件が真のときに返す値を区切ります。"),
         ("Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.", "条件が偽のときの `if` の値を与えます。`else if` で複数の条件をつなげます。何かをするだけの `if`（`if ready then print(x)`）に `else` は要りません。"),

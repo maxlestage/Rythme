@@ -407,5 +407,6 @@ fn tasks_and_channels_have_types() {
 /// A program that starts many tasks forgets those that nothing names.
 #[test]
 fn finished_tasks_give_their_memory_back() {
-    quick("total = 0\nfor i in 1..3000 do\n  t = after(0 1..100)\n  total += len(await t)\nend\nprint(total)\nt = after(0 5)\nfor i in 1..1000 do await after(0 i)\nprint(await t)", "300000\n5");
+    // (No limit of time: these 4,000 tasks take seconds on a busy machine.)
+    ok(&format!("{TASKS}total = 0\nfor i in 1..3000 do\n  t = after(0 1..100)\n  total += len(await t)\nend\nprint(total)\nt = after(0 5)\nfor i in 1..1000 do await after(0 i)\nprint(await t)"), "300000\n5");
 }

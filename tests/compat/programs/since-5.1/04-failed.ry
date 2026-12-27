@@ -1,0 +1,3 @@
+async fn bad(n) = 10 // n
+print(await_for(bad(5) 30))
+print(await_first([bad(0)]))

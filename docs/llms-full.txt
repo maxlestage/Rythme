@@ -1,4 +1,4 @@
-# Rythme 5.1.0: the complete language for AI assistants
+# Rythme 5.2.0: the complete language for AI assistants
 
 > Rythme is a small language: no function changes the value it is given, a name can get a new value, or a new value for one part of it, the loops are `for` and `while`, there is no null and no exceptions, and `if` can give a value. Files end with `.ry`; `rythme file.ry` runs one. This file is the whole language in one text: read it all before writing Rythme. Every example here runs as shown (`rythme help llms` prints this file; it is generated from the sources of Rythme and tested).
 
@@ -363,6 +363,10 @@ Always available, no import. `f(x y)` can also be written `x.f(y)` or `x |> f(y)
 - `await_for(task seconds)`: Waits for a task, but no longer than this number of seconds: `Ok(result)`, or `Err(message)` when the task is not finished in time; it is then cancelled.
 - `await_first(tasks)`: The result of the first task of a list that is finished; the others are cancelled.
 - `cancel(task)`: Asks a task to stop, with the tasks it started: it stops at its next call or turn of a loop, and what it waits for (`sleep`, a request, a program) is stopped at once.
+- `channel(most)`: A channel: values go through it from a task to another while both run.
+- `send(channel value)`: Puts a copy of a value in a channel, for the task that receives from it.
+- `receive(channel)`: Takes the oldest value of a channel: `Some(value)`, or `None` when the channel is closed and empty.
+- `close(channel)`: Says that no more value will be sent in a channel: those in it can still be received, then `for x in channel` ends and `receive` gives `None`.
 - `inspect(value)`: The text that shows a value the way the REPL and `debug` show it: a text between quotes, with its special characters written as escapes.
 - `print_error(value ...)`: Shows values on the error output (stderr), separated by spaces, then goes to the next line: for messages that must not mix with the results of a program, which go to the standard output.
 - `sleep(seconds)`: Waits `seconds` seconds (0.5 for half a second), then the program goes on: between two requests to a web service, or to show something step by step.
@@ -746,7 +750,7 @@ Each function has one name. The Ruby and REBOL names of Rythme 1 were removed in
 
 - `fn`: Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.
 - `async`: Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.
-- `await`: Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time.
+- `await`: Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time. A channel (`channel()`, `send`, `close`) gives values while the task runs.
 - `if`: Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.
 - `then`: Separates the condition of an `if` from the value it gives when the condition is true.
 - `else`: Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.

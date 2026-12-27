@@ -845,6 +845,15 @@ fn tame(src: String) -> String {
 
 // ----- running a case --------------------------------------------------------
 
+thread_local! {
+    static CHANNELS: std::cell::Cell<u32> = const { std::cell::Cell::new(1) };
+}
+
+/// Another run begins: its channels are numbered from 1.
+fn first_channel() {
+    CHANNELS.set(1);
+}
+
 /// Built-in functions that touch the world outside of the program are
 /// replaced: no files or folders, no keyboard, no `exit`, no output, no
 /// clock (`time`, `now` and `today` give fixed values), no environment
@@ -927,7 +936,13 @@ fn sandbox() -> &'static Vec<&'static Builtin> {
             _ => real(it, a, span),
         }
     }
-    let fakes: [(&str, builtins::BuiltinFn); 47] = [
+    /// The first channel of a program is `Channel(1)`, whatever ran before
+    /// ([`first_channel`]).
+    fn numbered_channel(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
+        rythme::tasks::numbered(it, a, span, || CHANNELS.replace(CHANNELS.get() + 1))
+    }
+    let fakes: [(&str, builtins::BuiltinFn); 48] = [
+        ("channel", numbered_channel),
         ("print", quiet),
         ("debug", same),
         ("input", empty_text),
@@ -1003,6 +1018,7 @@ fn everything_outside_of_the_program_is_replaced() {
 }
 
 fn sandboxed_interp() -> Interp {
+    first_channel();
     let mut it = Interp::new();
     // (Whatever a stand-in forgets touches no file and starts no program.)
     it.sandboxed = true;
@@ -1356,7 +1372,7 @@ fn checker_agrees(seed: u64, i: u64) -> Result<(), String> {
     let plain = edge_expr_wrapped(&mut plain_rng, depth, &|v| format!("({v})"));
     let hidden = program(edge_expr_wrapped(&mut hidden_rng, depth, &|v| format!("hide({v})")));
     // The sandbox's stand-ins for files, clock, network... accept anything.
-    if sandbox().iter().any(|b| plain.contains(&format!("{}(", b.name))) {
+    if sandbox().iter().any(|b| b.name != "channel" && plain.contains(&format!("{}(", b.name))) {
         return Ok(());
     }
     let plain = program(plain);

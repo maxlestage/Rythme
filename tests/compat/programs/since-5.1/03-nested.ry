@@ -1,0 +1,15 @@
+# A task that starts others, and limits them.
+async fn leaf(n) = do
+  sleep(0.02)
+  n * n
+end
+async fn sum_of(n) = 1..n |> map(leaf) |> await_all |> sum
+async fn limited(n) = unwrap_or(await_for(leaf(n) 30) 0) + 1
+async fn may_fail(n) = if n > 2 then Err("too large") else Ok(n)
+fn both(n) = do
+  a = await_for(may_fail(n) 30)??
+  Ok(a + 1)
+end
+print(await_all([sum_of(2) sum_of(3) limited(5)]))
+print(both(2) both(3))
+print(len(1..100 |> map(leaf) |> await_all))

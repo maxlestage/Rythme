@@ -1,0 +1,5 @@
+async fn slow() = sleep(60)
+t = slow()
+cancel(t)
+print("before")
+await t
