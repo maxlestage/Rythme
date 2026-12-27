@@ -1,7 +1,7 @@
 # Le code natif
 
-**Un premier pas existe**, dans `crates/rythme-native` : il transforme un petit Rythme (nombres, textes,
-fonctions, boucles, `print`) en un vrai programme de code machine pour Linux x86_64. Tout le reste du langage
+**Un premier pas existe**, dans `crates/rythme-native` : il transforme une partie de Rythme (nombres,
+textes, listes, fonctions, boucles) en un vrai programme de code machine pour Linux x86_64. Tout le reste du langage
 est **refusé clairement**, avec la ligne en cause.
 
 **`rythme` ne s'en sert pas.** `rythme build` fait toujours une copie de `rythme` suivie du code source
@@ -22,34 +22,61 @@ cargo run --release -- object fichier.ry --target aarch64-apple-ios -o fichier.o
 | opérations | toutes celles de ces valeurs ; `and`, `or`, `not` |
 | noms | locaux et du fichier, qui changent (`=`, `+=`) |
 | choix | `if`, `match`, plusieurs définitions, conditions (`fn f(x) if ...`), motifs simples et intervalles |
-| boucles | `while`, `for` sur `a..b`, `return` au milieu |
-| fonctions | récursion, appels terminaux **sans limite** |
-| fonctions du langage | **`print` seulement** |
+| boucles | `while`, `for` sur `a..b`, une liste ou un texte, `break`, `continue`, `return` au milieu |
+| fonctions | récursion, appels terminaux **sans limite**, valeurs par défaut (calculées à chaque appel) |
+| listes | `[a ..xs b]`, `xs[i]` et `xs[-1]`, `+`, `==`, `<`, intervalles, motifs `[x ..reste]`, listes de listes |
+| changements | `xs[i] = v`, `xs[i] += v`, `xs[i][j] = v` : sur place quand la liste n'a qu'un propriétaire, sinon une copie |
+| fonctions en valeur | seulement quand elles sont **connues à la construction** (voir plus bas) |
+| fonctions du langage | les 33 de la liste qui suit |
 | fichiers | plusieurs (`use`), quand chacun n'appelle que ses fonctions |
 | erreurs | le même message, la même place, la même liste des appels, le même code de retour que `rythme`, en huit langues |
 
-`break` existe dans la MIR, mais le langage ne l'écrit pas : rien à tester avant la 4.1.
+Les 33 fonctions du langage :
+
+- `print`, `args`, `int`, `float` ;
+- `len`, `count`, `sum`, `product`, `is_empty`, `contains`, `join` ;
+- `push`, `set_at`, `insert_at`, `remove_at`, `sort`, `unique`, `zip`, `enumerate`, `flatten`, `reverse`, `take`,
+  `drop`, `slice`, `step_by` ;
+- celles qui reçoivent une fonction : `map`, `filter`, `reject`, `fold`, `scan`, `each`, `any`, `all`, et aussi
+  `count(xs f)` et `sum(xs f)`. Elles deviennent des boucles : aucune fonction n'est fabriquée.
+
+Rythme n'a pas de `reduce` : c'est `fold(liste départ f)`.
+
+**Une fonction en valeur est connue** quand la construction sait laquelle c'est : `map(xs fn(x) = x * k)`,
+`map(xs double)`, `f = fn(x) = x + k` puis `f(1)` dans la même fonction, une fonction écrite dans une autre, ou un nom du
+fichier qui ne reçoit qu'une seule fonction (`double = fn(x) = x * 2`). Les valeurs prises autour (`k`) deviennent des
+paramètres de plus.
 
 ## Ce qui est refusé
 
 ```text
-a.ry:3:6: not supported in machine code yet: a list
+a.ry:3:6: not supported in machine code yet: a record
 `rythme a.ry` runs it; nothing was written
 ```
 
 Les refus sont faits **avant d'écrire un fichier**, et seulement pour le code que le programme peut atteindre :
 
-- les listes (un intervalle hors d'un `for` en est une), les records, les `type`, `Some`, `Ok`, `?` ;
-- toutes les autres fonctions du langage : `len`, `sqrt`, `input`... ;
-- les fonctions écrites dans une autre, passées en valeur, ou d'un autre fichier ;
+- les records, les `type`, les dictionnaires, les ensembles, `None`, `Some`, `Ok`, `?`, les tâches ;
+- toutes les autres fonctions du langage : `sqrt`, `repeat`, `last`, `split`, `input`... ;
+- une fonction en valeur qui n'est pas connue à la construction : dans une liste, affichée, rendue par une fonction, donnée
+  à une fonction du programme (`appliquer(f x)`), ou un nom qui en reçoit deux ;
+- une fonction qui s'appelle elle-même en passant par `map`, `filter`... ;
+- une fonction d'un autre fichier : `use` marche quand le fichier est lancé, pas encore quand on appelle ses fonctions ;
 - un nom du fichier qui est aussi celui d'une fonction du langage (`last = 0`) : avant cette ligne, il vaut la fonction ;
 - une fonction qui s'appelle elle-même (pas en dernier) et qui tient plus de 40 valeurs à la fois (voir E014 plus bas) ;
 - un morceau de code qui tient un très grand nombre de valeurs à la fois (`print` avec des milliers d'arguments calculés) :
   le compilateur y prendrait toute la mémoire.
 
-Sur les 729 programmes de `tests/compat/programs` et de `bench/` : **102 donnent la même chose** que `rythme`
-(dont 14 qui s'arrêtent sur une erreur), 85 sont refusés par `rythme` lui-même avec le même message, **542 ne sont
-pas encore acceptés** : 194 à cause d'une liste, 55 d'un record, 22 d'une fonction écrite dans une autre.
+**Les promesses de la 5.0** (`requires`, `ensures`, `invariant`, `where`) sont refusées aussi, par `rythme-ir`, qui ne les a pas
+encore : partout dans le fichier, même dans une fonction que rien n'atteint. Elles ne sont **jamais oubliées en silence** :
+un programme sans ses promesses serait un autre programme.
+
+Sur les 729 programmes de `tests/compat/programs` et de `bench/` : **164 donnent la même chose** que `rythme`
+(dont 25 qui s'arrêtent sur une erreur), 84 sont refusés par `rythme` lui-même avec le même message, **481 ne sont
+pas encore acceptés** : 80 à cause d'un record, 11 de `dict`, 10 de `set`, 9 de `is_even`, 7 de `split`... Un programme
+est compté pour son premier refus seulement ; après les records, les causes sont très dispersées.
+
+Dans `bench/lab` : `appels`, `entiers`, `matrices` et `vide` se construisent. `crible` attend `repeat` ; `mots` attend `dict`.
 
 Le fichier de sortie doit être nouveau, ou un fichier ordinaire. Un dossier, un lien, un `/dev/...` ou un fichier du
 programme sont refusés. Le programme est écrit à côté puis renommé : entier, ou pas du tout.
@@ -57,7 +84,7 @@ programme sont refusés. Le programme est écrit à côté puis renommé : entie
 ## Comment c'est fait
 
 ```text
- fichier.ry ─► HIR ─► MIR ─► facts ─► counts ─► Backend (Cranelift) ─► programme.o ─┐
+ fichier.ry ─► HIR ─► MIR ─► functions ─► facts ─► counts ─► Backend (Cranelift) ─► programme.o ─┐
                                                                                     ├─► cc ─► programme
                rythme, sans ses commandes, compilé par Rust ──────────► runtime.a ──┘
 ```
@@ -70,11 +97,13 @@ c'est celui du système, lancé par `cc`. S'il manque, la commande le dit et exp
 
 | Fichier | Ce qu'il fait |
 |---|---|
+| `src/functions.rs` | rend directes les fonctions connues ; fait des boucles de `map`, `filter`, `fold`... |
 | `src/facts.rs` | refuse ce qui n'est pas accepté ; trouve ce qui est certain dans tout le programme |
-| `src/counts.rs` | dit où un grand nombre ou un texte gagne ou perd un propriétaire ; relit son propre plan à chaque fois |
+| `src/counts.rs` | dit où un grand nombre, un texte ou une liste gagne ou perd un propriétaire ; relit son propre plan à chaque fois |
 | `src/lib.rs` | l'interface `Backend` : aucun type de Cranelift n'en sort |
 | `src/cranelift.rs` | le seul fichier qui connaît Cranelift |
 | `src/link.rs` | `cc`, et l'écriture du programme |
+| `runtime/src/list.rs` | les listes : copier, ajouter, changer, comparer, libérer |
 | `runtime/` | ce que le code machine appelle ; les seuls `unsafe` de la crate, chacun expliqué |
 
 Les deux règles de départ tiennent :
@@ -103,6 +132,25 @@ Un nombre faux est donc impossible par oubli : c'est le chemin lent qui est appe
 Les grands entiers, les textes, `print` et **tous les messages d'erreur** sont le code de `rythme` lui-même. Rien n'est
 récrit.
 
+### Les listes
+
+Les éléments sont dans une **rangée** : un compteur de propriétaires, le nombre de places écrites, le nombre de places
+prévues, puis 16 octets par élément. Une liste est un morceau d'une rangée : sa première place, sa longueur, l'adresse de
+la rangée. `drop(xs 1)` ne copie donc rien.
+
+- `xs += [x]` écrit dans la place libre qui suit, comme la VM : ajouter un million d'éléments reste rapide, et
+  `[x]` n'est jamais fabriquée.
+- `xs[i] = v` écrit sur place si la rangée n'a qu'un propriétaire. Sinon la liste est copiée d'abord : l'autre nom ne voit rien.
+- Lire `xs[i]`, avancer dans un `for`, ajouter un élément et changer un nombre sur place sont faits **par le code
+  machine**. Les autres cas (une copie, `sort`, une erreur...) passent par le runtime.
+- Le runtime garde les mêmes règles de croissance et de partage que `src/buffer.rs`.
+- Une erreur ne change rien avant de s'arrêter, et son message est fait par le code de `rythme`.
+
+**La mémoire est comptée.** Avec la variable `RYTHME_NATIVE_COUNT`, le programme écrit à la fin combien de valeurs sont
+encore en mémoire. Les tests l'exigent pour chaque programme comparé : **0** après une fin normale. Après une erreur, le
+programme s'arrête sans tout rendre : il reste ce que tenaient les appels en cours et les noms du fichier. Un test vérifie que
+ce reste est le même après 30 ou 30 000 tours.
+
 ### Les erreurs
 
 Le plan d'avant disait : chaque appel rend un état et un résultat. Ce n'est pas nécessaire aujourd'hui : dans ce qui
@@ -116,8 +164,8 @@ Le jour où une erreur devra être rattrapée (une tâche, une application qui a
 - **Appels terminaux** : la convention d'appel `tail` de Cranelift. 30 millions d'appels de suite dans les tests.
 - **Trop d'appels (E014)** : chaque fonction reçoit le nombre d'appels encore permis. L'erreur arrive à
   917 504 appels, le nombre écrit dans `src/main.rs`. La VM s'arrête souvent **avant** : aussi quand sa propre pile
-  est pleine, et chaque appel y prend plus ou moins de place selon le Rust qui l'a construite. La 4.0.2 publiée
-  (Rust 1.100) s'arrête à 682 793 ; construite avec Rust 1.97, à 917 504. Les tests ne comparent donc pas ce nombre ; un test à part vérifie 917 504.
+  est pleine, et chaque appel y prend plus ou moins de place selon le Rust qui l'a construite et selon la fonction. La 4.1
+  construite avec Rust 1.101 s'arrête à 674 945 pour une petite fonction, à 515 090 pour une plus grande. Les tests ne comparent donc pas ce nombre ; un test à part vérifie 917 504.
 - `rythme` limite aussi les valeurs tenues par les appels en cours. Pour une fonction très large, cette limite viendrait
   avant l'autre : elle est refusée si elle s'appelle elle-même.
 
@@ -126,6 +174,7 @@ Le jour où une erreur devra être rattrapée (une tâche, une application qui a
 | Différence | Pourquoi |
 |---|---|
 | les avertissements sont montrés à la construction, pas à chaque lancement | il n'y a plus de vérificateur dans le programme |
+| une récursion sans fin qui affiche écrit plus de lignes avant E014 | la même raison que la ligne du nombre d'appels |
 | un intervalle de 50 millions de nombres ne prend pas de mémoire dans un `for` | la liste n'est jamais faite |
 | le nombre d'appels avant E014, selon la construction de `rythme` | voir plus haut : il change déjà d'un `rythme` à l'autre |
 | si le système refuse la mémoire de la pile, E014 arrive plus tôt | la pile demandée dépend du programme |
@@ -138,38 +187,59 @@ Sont comparés à l'octet près : la sortie, les messages (sauf le nombre d'appe
 
 | Test | Résultat |
 |---|---|
-| `tests/compare.rs` : `tests/compat/programs` et `bench/` | 102 pareils, 0 différent |
-| `tests/compare.rs` : 25 programmes de la crate, en anglais et en français | 50 pareils, 0 différent |
+| `tests/compare.rs` : `tests/compat/programs` et `bench/` | 164 pareils, 0 différent |
+| `tests/compare.rs` : 71 programmes de la crate, en anglais et en français | 142 pareils, 0 différent |
 | `tests/random.rs` : 400 programmes tirés au hasard, toujours les mêmes | 0 différent |
-| `tests/random_deep.rs` : 400 autres, faits pour l'ordre d'évaluation, les appels croisés et profonds, les noms cachés | 0 différent |
-| `tests/random.rs`, une fois, sur 8 500 autres programmes | 6 634 comparés, 0 différent ; `rythme` refuse les autres, ou les trouve trop longs (31) |
-| `tests/command.rs` : refus, sortie, `cc` absent, mémoire qui ne grandit pas, plans abîmés | tout passe |
+| `tests/random_deep.rs` : 400 autres, faits pour l'ordre d'évaluation, les appels croisés et profonds, `break`, `continue`, les valeurs par défaut | 0 différent ; un est une récursion sans fin qui affiche |
+| `tests/random_lists.rs` : 400 autres, faits de listes, de changements, de motifs et de fonctions données | 0 différent |
+| `tests/random_lists.rs`, une fois, sur 24 500 programmes, dont 17 500 avec les vérifications du runtime | 24 330 comparés, 0 différent ; `rythme` en refuse 99, 69 sont trop longs, 2 trop profonds |
+| `tests/random_deep.rs`, une fois, sur 10 500 programmes | 9 201 comparés, 0 différent |
+| `tests/random.rs`, une fois, sur 3 500 programmes | 2 769 comparés, 0 différent |
+| `tests/command.rs` : refus, sortie, `cc` absent, mémoire, plans abîmés (plus de 800, tous vus) | tout passe |
 
-Les programmes au hasard ont trouvé deux vrais défauts pendant l'écriture : un `for` qui passe la limite des 64 bits, et
-`a or f(x)` quand `f` ne rend pas un `Bool`. C'est `TESTED`, pas `PROVED` : rien ne dit qu'il n'en reste pas.
+Avant ces nombres, les programmes au hasard ont trouvé trois défauts, corrigés, chacun avec un programme qui le garde :
+`slice`, `insert_at` ou `zip` relisaient toute la liste, et une boucle ne finissait pas ; le compilateur s'arrêtait sur un
+`a[0]` jamais atteint où `a` n'est jamais une liste ; une erreur dans certains appels arrêtait le programme sans son message.
+Ils étaient rares : un programme sur plusieurs milliers. C'est `TESTED`, pas `PROVED` : rien ne dit qu'il ne reste aucun défaut.
 
 Règle gardée : aucune différence sur `+ - * /` et la comparaison des `Float`. L'optimiseur ne réunit pas `a * b + c`.
 
 ## La vitesse
 
-Meilleur de 7 lancements, démarrage compris, face à `rythme` 4.0.2. Processeur à 2,3 GHz, machine partagée : regarder
-l'ordre de grandeur. À refaire avec `cargo run --release --example speed`.
+Mesures du 27 décembre 2026, démarrage compris, face à `rythme` 4.1.0 construit sur la même machine : 4 processeurs Intel
+Xeon à 2,3 GHz, 15 Go, Linux, Rust 1.101. Machine partagée : regarder l'ordre de grandeur.
+
+**Trois lancements de chaque**, sur des programmes faits de listes :
+
+| Programme | `rythme` (ms) | Code machine (ms) | |
+|---|---|---|---|
+| crible jusqu'à 5 000 000, `marks[j] = false` | 1 170, 1 637, 1 243 | 226, 174, 167 | **7 fois** |
+| tri fusion de 500 000 nombres, écrit en Rythme | 2 022, 2 005, 2 006 | 283, 286, 281 | **7 fois** |
+| tri rapide de 200 000 nombres, avec `filter` et des motifs | 535, 537, 536 | 114, 114, 115 | **5 fois** |
+| somme d'une liste d'un million, 20 fois avec `for`, 20 fois avec `sum` | 428, 397, 405 | 47, 47, 46 | **9 fois** |
+| `bench/lab/entiers` (300 000) | 1 356, 1 268, 1 323 | 133, 139, 178 | **9 fois** |
+| `bench/lab/matrices` (150) | 215, 208, 213 | 23, 22, 23 | **9 fois** |
+| `bench/lab/appels` (32) | 235, 205, 163 | 20, 19, 19 | **10 fois** |
+
+Meilleur de 7 lancements, à refaire avec `cargo run --release --example speed` :
 
 | Programme | `rythme` | Code machine | |
 |---|---|---|---|
-| `fib(32)` (`bench/fib.ry`) | 163 ms | 22 ms | **7 fois** |
-| `fib(38)` | 2,9 s | 0,36 s | **8 fois** |
-| `while`, 30 millions de tours, entiers | 650 ms | 98 ms | **6 à 7 fois** |
-| `for` de 20 millions, un nom du fichier | 0,98 s | 19 ms | **50 fois** |
-| appels terminaux, `Float` | 2,1 s | 76 ms | **26 fois** |
-| un million de petits textes | 150 ms | 150 ms | **pas de gain** |
+| `fib(32)` (`bench/fib.ry`) | 161 ms | 18 ms | **9 fois** |
+| `fib(38)` | 2,9 s | 0,29 s | **10 fois** |
+| `while`, 30 millions de tours, entiers | 652 ms | 82 ms | **8 fois** |
+| `for` de 20 millions, un nom du fichier | 1,2 s | 16 ms | **70 fois** |
+| appels terminaux, `Float` | 2,2 s | 75 ms | **30 fois** |
+| un million de petits textes | 141 ms | 164 ms | **plus lent** |
 
 Ce que cela dit :
 
-- **Les `Float` au genre certain gagnent beaucoup ; les entiers moins.** Un paramètre entier garde deux mots et un test à
-  chaque opération, parce que rien ne prouve qu'il reste petit. C'est la prochaine chose à améliorer pour `fib`.
-- **Ce qui passe par le runtime ne gagne rien.** Un programme fait surtout de textes ou de listes n'ira pas plus vite.
-- Fabriquer un programme prend 0,3 s, surtout l'éditeur de liens. Le résultat pèse 9,3 Mo (`rythme` : 14,5 Mo) :
+- **Les listes de nombres gagnent 5 à 9 fois**, parce que lire, ajouter et changer sont dans le code machine.
+- **Les `Float` au genre certain gagnent le plus ; les entiers moins.** Un paramètre entier garde deux mots et un test à
+  chaque opération, parce que rien ne prouve qu'il reste petit.
+- **Ce qui passe par le runtime ne gagne rien**, comme les textes. `sort`, `unique`, `product` et `join` copient d'abord la
+  liste vers les valeurs de `rythme` : sur une liste de très longues listes, `sort` et `unique` peuvent être plus lents que la VM.
+- Fabriquer un programme prend environ 0,3 s, surtout l'éditeur de liens. Le résultat pèse 9,8 Mo (`rythme` : 15,1 Mo) :
   presque tout est le runtime, qui garde toutes les fonctions du langage et les huit langues.
 
 ## Les autres systèmes
@@ -180,8 +250,8 @@ WebAssembly ; la commande le dit.
 
 ## Plateforme par plateforme
 
-« Accepté » : `cargo check --lib --no-default-features --target ...` passe avec Rust 1.97, depuis Linux. Rien de
-plus : ni lancé, ni publié. L'état complet est dans [PLATFORMS.md](../PLATFORMS.md).
+« Accepté » : `cargo check --lib --target ...` passe sur `runtime/` avec Rust 1.101, depuis Linux. Rien de plus : ni
+lancé, ni publié. Les listes demandent un processeur 64 bits : ailleurs, le runtime refuse de se compiler. L'état complet est dans [PLATFORMS.md](../PLATFORMS.md).
 
 | Cible | Le runtime | Le code machine | Il manque |
 |---|---|---|---|
@@ -189,8 +259,8 @@ plus : ni lancé, ni publié. L'état complet est dans [PLATFORMS.md](../PLATFOR
 | Linux ARM64, macOS, Windows (x86_64 et ARM64) | accepté | objet fait | l'édition de liens, le runtime en `.a`, les tests sur place |
 | iOS ARM64 | accepté | objet fait | tout ce qui suit |
 | Android ARM64 | accepté | objet fait | tout ce qui suit |
-| Android ARMv7 | accepté | **impossible** avec Cranelift | la VM seulement |
-| WebAssembly | accepté, publié (site) | à part | rester sur la VM en WebAssembly |
+| Android ARMv7 | refusé (32 bits) ; la VM, elle, est acceptée | **impossible** avec Cranelift | la VM seulement |
+| WebAssembly | refusé (32 bits) ; la VM, elle, est publiée (site) | à part | rester sur la VM en WebAssembly |
 
 ### iOS
 
@@ -215,12 +285,10 @@ la même dans les deux cas : c'est par elle qu'il faut commencer.
 
 ## La suite
 
-1. **Les listes** : le premier refus, de loin. Avec elles, les compteurs de `counts.rs` serviront vraiment, pour le
-   changement sur place.
-2. Les fonctions du langage qui ne prennent que des nombres et des textes (`len`, `sqrt`, `int`...) : peu de travail,
-   elles s'appellent comme `print`.
+1. **Les records** : le premier refus. Ils suivront le chemin des listes.
+2. Les fonctions du langage qui manquent (`repeat`, `last`, `split`, `sqrt`...) : peu de travail pour chacune.
 3. Prouver que plus d'entiers restent petits, pour les garder dans un seul registre.
-4. Records, `type`, fonctions en valeur, `map` et les autres ; `tests/compat/` en entier.
+4. `type`, `dict`, `set`, les fonctions qui ne sont pas connues à la construction ; `tests/compat/` en entier.
 5. Linux ARM64, puis macOS et Windows, chacun testé sur sa machine avant d'être annoncé.
 6. Un runtime plus petit, quand la VM sera une crate à part ([MIGRATION.md](MIGRATION.md)).
 7. Les tâches : `async fn` relit les fichiers du programme aujourd'hui (`crates/rythme-vm/src/tasks.rs`). `help(f)` a besoin de la
