@@ -105,6 +105,10 @@ pub fn set_max_depth(depth: usize) {
 /// Approximate address of the top of the stack.
 #[inline(always)]
 pub fn stack_position() -> usize {
+    if cfg!(miri) {
+        // The addresses that Miri gives say nothing of the depth.
+        return 0;
+    }
     let marker = 0u8;
     std::hint::black_box(&marker) as *const u8 as usize
 }

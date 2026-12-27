@@ -1,6 +1,6 @@
 [package]
 name = "rythme-runtime"
-version = "5.0.0"
+version = "5.1.0"
 edition = "2021"
 description = "What the machine code of a Rythme program calls: large numbers, texts, output, errors."
 license-file = "../../../LICENSE"

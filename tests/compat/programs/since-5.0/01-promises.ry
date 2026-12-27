@@ -1,0 +1,28 @@
+# What 5.0 added: requires, ensures, invariant and where, all kept.
+fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+fn squares(xs)
+  total = 0
+  for x in xs do
+    invariant total >= 0
+    total += x * x
+  end
+  total
+end
+type Age = Age(value: Int) where value >= 0
+fn largest(xs: List(Int)) -> Int
+  requires len(xs) > 0
+  ensures all(xs fn(x) = x <= result)
+  max(xs)
+end
+n = 5
+while n > 0 do
+  invariant n >= 0
+  n -= 1
+end
+requires = 1
+result = [requires 2]
+print(half(10) squares([1 -2 3]) Age(3) largest([4 9 2]) n result)

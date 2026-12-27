@@ -233,6 +233,9 @@ pub const BUILTINS: &[&str] = &[
     "http_request",
     "await",
     "await_all",
+    "await_for",
+    "await_first",
+    "cancel",
     "inspect",
     "print_error",
     "constrain",
@@ -392,7 +395,7 @@ pub fn tokenize(code: &str) -> Vec<(Option<&'static str>, String)> {
                 j += 1;
             }
             let word = take(i, j);
-            let class = if KEYWORDS.contains(&word.as_str()) {
+            let class = if KEYWORDS.contains(&word.as_str()) || makes_a_promise(&chars, i, j, &word) {
                 Some("t-kw")
             } else if c.is_uppercase() {
                 Some("t-ctor")
@@ -412,6 +415,21 @@ pub fn tokenize(code: &str) -> Vec<(Option<&'static str>, String)> {
         }
     }
     out
+}
+
+/// Is this word, from `i` to `j`, the first word of a promise? `requires`, `ensures`
+/// and `invariant` start their line, `where` follows the constructor of a type; a value
+/// follows them. Elsewhere, they are names like any other.
+fn makes_a_promise(chars: &[char], i: usize, j: usize, word: &str) -> bool {
+    let before: String = chars[..i].iter().rev().take_while(|c| **c != '\n').collect::<Vec<_>>().into_iter().rev().collect();
+    let place = match word {
+        "requires" | "ensures" | "invariant" => before.trim().is_empty(),
+        "where" => before.trim_start().starts_with("type "),
+        _ => false,
+    };
+    let after: String = chars[j..].iter().take_while(|c| **c != '\n').take(3).collect();
+    let value = after.trim_start().chars().next();
+    place && after.starts_with(' ') && value.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '(' | '[' | '-' | '"'))
 }
 
 /// `text` with `&`, `<` and `>` escaped, for HTML.
@@ -461,6 +479,17 @@ mod tests {
         assert_eq!(class_of("# done"), Some("t-com"));
         assert_eq!(class_of("\"a\""), Some("t-str"));
         assert_eq!(class_of("3.5"), Some("t-num"));
+    }
+
+    #[test]
+    fn colors_promises_and_not_names() {
+        let class_of = |code: &str, word: &str| tokenize(code).into_iter().find(|(_, t)| t.trim() == word).and_then(|(c, _)| c);
+        assert_eq!(class_of("fn f(n)\n  requires n > 0\n  n\nend", "requires"), Some("t-kw"));
+        assert_eq!(class_of("type Age = Age(value) where value >= 0", "where"), Some("t-kw"));
+        assert_eq!(class_of("requires", "requires"), None);
+        for name in ["requires = 1", "x = ensures + 1", "print(where)", "invariant(3)"] {
+            assert!(tokenize(name).iter().all(|(c, _)| *c != Some("t-kw")), "{name}");
+        }
     }
 
     #[test]

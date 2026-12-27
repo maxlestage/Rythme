@@ -1,0 +1,6 @@
+fn low(n)
+  ensures result < n
+  if n > 2 then n - 1 else n
+end
+print(low(5))
+print(low(1))

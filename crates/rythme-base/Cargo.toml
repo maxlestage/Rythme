@@ -1,6 +1,6 @@
 [package]
 name = "rythme-base"
-version = "5.0.0"
+version = "5.1.0"
 edition = "2021"
 description = "What every part of Rythme uses: languages, names, sources, messages, output."
 license-file = "../../LICENSE"
@@ -8,7 +8,7 @@ repository = "https://github.com/maxlestage/Rythme"
 
 [dependencies]
 # The `t!` macro, and the texts of every language (no dependency).
-rythme-macros = { path = "../../macros", version = "5.0.0" }
+rythme-macros = { path = "../../macros", version = "5.1.0" }
 
 [features]
 # Only English and French compiled in (see the feature of `rythme`).

@@ -33,7 +33,7 @@ entiers sans débordement ; motifs vérifiés ; valeurs immuables.
 fichiers : `vm/run.rs`, `buffer.rs`, `builtins/terminal.rs`, `builtins/files.rs`, `processes.rs`, `value.rs`
 (dans `src/`) et `crates/rythme-base/src/io.rs`. Les règles
 de `vm/run.rs` sont écrites en tête, et `CONTRIBUTING.md` donne l'essai avec Miri (un outil qui surveille
-la mémoire). **Miri n'est pas lancé par l'intégration continue.**
+la mémoire). Depuis la 5.1, l'intégration continue le lance à chaque changement.
 
 **Les limites à l'exécution (9.2).**
 
@@ -171,7 +171,7 @@ d'accès.
    d'abord, puis des équivalents sous macOS et Windows. À appeler sans nouvelle dépendance, ou avec une
    seule, justifiée.
 6. **Les paquets** : signature des versions de Rythme, puis des paquets ; audit ; SBOM ; quarantaine.
-7. Miri et un audit des dépendances (94 paquets dans `Cargo.lock`, Rythme compris) dans l'intégration continue. Peu de
+7. Un audit des dépendances (94 paquets dans `Cargo.lock`, Rythme compris) dans l'intégration continue. Peu de
    travail : cela peut passer avant.
 8. **Audit externe**, en phase 7, comme prévu. Il ne remplace aucune étape.
 

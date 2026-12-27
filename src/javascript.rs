@@ -159,6 +159,8 @@ pub static EQUIVALENTS: &[(&str, &str)] = &[
     // Promise, timers and console
     ("await_all", "Promise.all(ps)"),
     ("await", "await p"),
+    ("await_first", "Promise.race(ps)"),
+    ("cancel", "controller.abort()"),
     ("sleep", "await new Promise(r => setTimeout(r, ms))"),
     ("print", "console.log(x)"),
     ("print_error", "console.error(x)"),

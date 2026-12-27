@@ -52,7 +52,7 @@ Face aux modules demandés :
 | Données | partiel | JSON, CSV | XML, TOML, YAML |
 | Cryptographie | partiel | `sha256` | signature, chiffrement, mots de passe |
 | Dates | partiel | ISO 8601, décalage local | fuseaux nommés (`Europe/Paris`) |
-| Concurrence | partiel | `async fn`, `await`, `await_all` | voir [ASYNC.md](runtime/ASYNC.md) |
+| Concurrence | partiel | `async fn`, `await`, `await_all`, `await_for`, `await_first`, `cancel` | voir [ASYNC.md](runtime/ASYNC.md) |
 | Base de données | à faire | rien dans Rythme ; un programme hôte écrit en Rust peut ajouter ses propres fonctions (`crates/rythme-vm/src/tasks.rs`, `on_worker_start`) | tout |
 | Tests | existe | `test`, `assert_eq`, `check_all` et ses générateurs | |
 | Applications | partiel | `play`, `app`, dessins et 5 éléments d'interface (texte, bouton, champ, case, liste) | vraies applications de bureau : menus, plusieurs fenêtres, accessibilité |
@@ -109,5 +109,10 @@ comme un programme ordinaire.
 ## Ce qu'a apporté la 4.1
 
 Dix fonctions : `run`, `ask`, `copy_file`, `move_file`, `find_files`, `read_bytes`, `write_bytes`,
-`current_folder`, `temp_folder`, `http_request`. Il y en a donc **329** ; un test compare ce nombre avec
-les textes. `ask` était l'ancien nom de `input`, retiré en 2.0 : il a maintenant son nouveau sens.
+`current_folder`, `temp_folder`, `http_request`. Il y en avait donc 329.
+`ask` était l'ancien nom de `input`, retiré en 2.0 : il a maintenant son nouveau sens.
+
+## Ce qu'apporte la 5.1
+
+Trois fonctions pour les tâches : `await_for`, `await_first`, `cancel`. Il y en a donc **332** ; un test compare ce nombre
+avec les textes.

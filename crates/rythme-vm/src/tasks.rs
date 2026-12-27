@@ -598,8 +598,8 @@ pub fn await_all(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
 /// `await_for(task seconds)`: `Ok(result)`, or `Err(message)` when the task
 /// takes longer; it is then cancelled.
 pub fn await_for(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
-    let id = task_id(&a[0], "await_for", span)?;
     let seconds = crate::builtins::seconds(a, 1, "await_for", span)?;
+    let id = task_id(&a[0], "await_for", span)?;
     if running(id).is_some() {
         let far = Duration::from_secs(u32::MAX.into());
         settle(it, id, Some(Instant::now() + Duration::try_from_secs_f64(seconds).unwrap_or(far).min(far)));

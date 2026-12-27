@@ -4077,9 +4077,9 @@ impl Parser {
         let first = self.pattern_atom()?;
         self.peek();
         // `[first ..rest]`: a list pattern without commas, not a range (only a
-        // number can start one).
+        // number can start one, and end it: `[1 ..rest]` is not a range).
         let rest = matches!(self.raw(), Tok::DotDot)
-            && range_bound(&first).is_err()
+            && (range_bound(&first).is_err() || self.toks[self.pos].span.start > first.span.end)
             && self.toks.get(self.pos + 1).is_some_and(|n| {
                 matches!(n.tok, Tok::RBracket | Tok::Comma)
                     || (matches!(n.tok, Tok::Ident(_)) && n.span.start == self.toks[self.pos].span.end)

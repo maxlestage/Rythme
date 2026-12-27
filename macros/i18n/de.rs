@@ -200,7 +200,7 @@ ihre Gegenteile \D, \W, \S, \B, \n, \t, und `\` vor einem Zeichen für das Zeich
         ("`{w}` cannot be an option: the field `args` holds the words that are not options", "`{w}` kann keine Option sein: das Feld `args` enthält die Wörter, die keine Optionen sind"),
         ("the option `{name}` is given twice", "die Option `{name}` wird zweimal angegeben"),
         ("`options` needs a list of texts, like the one of `args()`, but it contains {}", "`options` braucht eine Liste von Texten, wie die von `args()`, aber sie enthält {}"),
-        ("`sleep` needs a number of seconds of 0 or more, not {secs}", "`sleep` braucht eine Anzahl Sekunden größer oder gleich 0, nicht {secs}"),
+        ("`{f}` needs a number of seconds of 0 or more, not {secs}", "`{f}` braucht eine Anzahl Sekunden größer oder gleich 0, nicht {secs}"),
         ("`sleep({secs})` would wait too long", "`sleep({secs})` würde zu lange warten"),
         // crates/rythme-vm/src/builtins/text_tools.rs
         ("`{f}` writes at most 100 decimals, not {d}", "`{f}` schreibt höchstens 100 Nachkommastellen, nicht {d}"),
@@ -2432,11 +2432,14 @@ und behandle sie dann mit `match` oder gib sie mit `?` weiter. `fail(message)` h
         // crates/rythme-vm/src/tasks.rs
         ("`{f}` expects a Task, the result of a call to an `async fn`, not {shown}", "`{f}` erwartet einen Task, das Ergebnis eines Aufrufs einer `async fn`, nicht {shown}"),
         ("define the function with `async fn`, then `await` what its call gives", "definiere die Funktion mit `async fn` und wende dann `await` auf das an, was ihr Aufruf liefert"),
-        ("the task stopped without a result", "der Task wurde ohne Ergebnis beendet"),
-        ("this task was already awaited", "auf diesen Task wurde schon gewartet"),
-        ("keep the result of `await` in a name and use that name again", "speichere das Ergebnis von `await` unter einem Namen und verwende diesen Namen wieder"),
         ("in the task awaited here", "im hier abgewarteten Task"),
-        ("`await_all` expects a list of tasks, not {shown}", "`await_all` erwartet eine Liste von Tasks, nicht {shown}"),
+        ("`{f}` expects a list of tasks, not {shown}", "`{f}` erwartet eine Liste von Tasks, nicht {shown}"),
+        ("the task was not finished after 1 second", "der Task war nach 1 Sekunde nicht fertig"),
+        ("the task was not finished after {seconds} seconds", "der Task war nach {seconds} Sekunden nicht fertig"),
+        ("this task was cancelled", "dieser Task wurde abgebrochen"),
+        ("a cancelled task has no result; `await_for(task seconds)` gives an `Err` instead of an error", "ein abgebrochener Task hat kein Ergebnis; `await_for(task sekunden)` gibt ein `Err` statt eines Fehlers"),
+        ("`await_first` needs at least one task: the list is empty", "`await_first` braucht mindestens einen Task: Die Liste ist leer"),
+        ("the answer is longer than {mb} MB", "die Antwort ist länger als {mb} MB"),
         ("the program could not be loaded to run the task", "das Programm konnte nicht geladen werden, um den Task auszuführen"),
         ("an `async fn` cannot give a function as its result", "eine `async fn` kann keine Funktion als Ergebnis liefern"),
         // src/testing.rs
@@ -4596,8 +4599,8 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
-  Promise.race, a timeout        none: `await` waits until the task is done
-                                 (http_get gives an Err after 30 seconds)
+  Promise.race(ps)               await_first(tasks)
+  a timeout, AbortController     await_for(task seconds), cancel(task)
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -4684,8 +4687,8 @@ Die Sprache
   try/catch, throw               Ok(x) oder Err(message), und ? gibt es weiter
   async function, await          async fn, await (Tasks auf anderen Kernen)
   Promise.all(ps)                await_all(tasks)
-  Promise.race, ein Zeitlimit    gibt es nicht: `await` wartet, bis der Task fertig ist
-                                 (http_get gibt nach 30 Sekunden ein Err)
+  Promise.race(ps)               await_first(tasks)
+  Zeitlimit, AbortController     await_for(task sekunden), cancel(task)
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -5910,7 +5913,7 @@ das `if`."#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "Definiert eine Funktion: `fn name(x) = expression`, oder mit ihrem Rumpf in den folgenden Zeilen, abgeschlossen mit `end`. Ohne Namen ist `fn(x) = x * 2` eine anonyme Funktion."),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "Vor `fn`, auf der obersten Ebene einer Datei: `async fn name(x) = ...` definiert eine Funktion, deren Aufruf sie sofort startet und einen Task liefert; `await task` liefert sein Ergebnis. Tasks laufen gleichzeitig, auf anderen Kernen: starte mehrere und warte dann auf sie. `async` ist nur vor `fn` ein Schlüsselwort; anderswo ist es ein Name wie jeder andere."),
-        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "Vor einem Wert: `await task` wartet auf einen Task (den Aufruf einer `async fn`) und liefert sein Ergebnis, wie `await(task)`. Ein Fehler im Task beendet das Programm beim `await`. `await_all(tasks)` wartet auf eine Liste von Tasks."),
+        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time.", "Vor einem Wert: `await task` wartet auf einen Task (den Aufruf einer `async fn`) und liefert sein Ergebnis, wie `await(task)`. Ein Fehler im Task beendet das Programm beim `await`. `await_all(tasks)` wartet auf eine Liste von Tasks. `await_for(task sekunden)` wartet nur so lange."),
         ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "Wählt zwischen zwei Werten, `if condition then value else other`, oder tut ohne `else` etwas nur dann, wenn eine Bedingung wahr ist. Über mehrere Zeilen wird es mit `end` abgeschlossen."),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "Trennt die Bedingung eines `if` von dem Wert, den es liefert, wenn die Bedingung wahr ist."),
         ("Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.", "Gibt den Wert eines `if` an, wenn die Bedingung falsch ist; `else if` verkettet mehrere Bedingungen. Ein `if`, das nur etwas tut (`if ready then print(x)`), braucht kein `else`."),
@@ -10751,6 +10754,9 @@ Cursor und andere: siehe Handbuch, Abschnitt 7.10."#,
         ),
         ("The result of a task: the call of an `async fn` starts the function and gives a Task at once; `await` waits until it is done and gives what it returned (an error in the task stops the program here). Tasks run at the same time, on other cores: start several, then await them. A task can be awaited again: it gives the same result.", "Das Ergebnis eines Tasks: Der Aufruf einer `async fn` startet die Funktion und liefert sofort einen Task; `await` wartet, bis er fertig ist, und liefert, was die Funktion zurückgegeben hat (ein Fehler im Task beendet das Programm hier). Tasks laufen gleichzeitig, auf anderen Kernen: starte mehrere und warte dann auf sie. Auf einen Task kann erneut gewartet werden: Er liefert dasselbe Ergebnis."),
         ("The results of a list of tasks (calls of `async fn`), in the order of the list, once all are done: the tasks run at the same time, so the whole takes about as long as the slowest one.", "Die Ergebnisse einer Liste von Tasks (Aufrufe von `async fn`), in der Reihenfolge der Liste, sobald alle fertig sind: Die Tasks laufen gleichzeitig, daher dauert das Ganze etwa so lange wie der langsamste."),
+        ("Waits for a task, but no longer than this number of seconds: `Ok(result)`, or `Err(message)` when the task is not finished in time; it is then cancelled. An error in the task stops the program here, like `await`.", "Wartet auf einen Task, aber nicht länger als diese Anzahl Sekunden: `Ok(ergebnis)`, oder `Err(nachricht)`, wenn der Task nicht rechtzeitig fertig ist; er wird dann abgebrochen. Ein Fehler im Task beendet das Programm hier, wie bei `await`."),
+        ("The result of the first task of a list that is finished; the others are cancelled. To ask the same thing to several servers and keep the quickest answer. When several are finished, the first in the list.", "Das Ergebnis des ersten fertigen Tasks einer Liste; die anderen werden abgebrochen. Um mehrere Server dasselbe zu fragen und die schnellste Antwort zu behalten. Sind mehrere fertig, der erste der Liste."),
+        ("Asks a task to stop, with the tasks it started: it stops at its next call or turn of a loop, and what it waits for (`sleep`, a request, a program) is stopped at once. Nothing happens when it is finished. A cancelled task has no result: `await` on it is an error, `await_for` gives an `Err`.", "Bittet einen Task anzuhalten, mit den Tasks, die er gestartet hat: Er hält beim nächsten Aufruf oder Schleifendurchgang an, und worauf er wartet (`sleep`, eine Anfrage, ein Programm), wird sofort angehalten. Ist er schon fertig, passiert nichts. Ein abgebrochener Task hat kein Ergebnis: `await` ist dann ein Fehler, `await_for` gibt ein `Err`."),
         // docs/exercises: the exercises about artificial intelligence (31 to 36)
         ("31-vectors", "31-vektoren"),
         (

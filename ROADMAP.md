@@ -170,6 +170,15 @@ Elle ajoute, et n'enlève rien :
 - **outil** : `rythme verify`, qui dit ce qui est **prouvé** et ce qui est seulement vérifié ;
 - **architecture** : trois crates sorties de `rythme`, sans changer un seul chemin public.
 
+## Ce qu'apporte la 5.1
+
+Elle ajoute, et n'enlève rien :
+
+- **tâches** : `await_for` (un délai), `await_first` (la première réponse) et `cancel`. Une tâche qui attend laisse son
+  cœur aux autres ;
+- **`rythme verify`** suit le contenu des listes, et peut prouver qu'un programme finit ;
+- **atelier** : Linux ARM64, macOS Intel et Miri dans la CI.
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.
@@ -177,7 +186,7 @@ Livrable : Rythme 4.x figé comme référence de compatibilité.
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
 | Carte de tous les modules | existe | [OVERVIEW.md](docs/architecture/OVERVIEW.md) : 54 modules et leurs liens | `tools/carte.py --verifier` |
-| Inventaire des fonctions | existe | 319 en 4.0.2, 329 en 4.1, rangées dans [STDLIB.md](docs/STDLIB.md) | `rythme help --format json` |
+| Inventaire des fonctions | existe | 319 en 4.0.2, 329 en 4.1, 332 en 5.1, rangées dans [STDLIB.md](docs/STDLIB.md) | `rythme help --format json` |
 | Suite de conformité `.ry` | existe | 708 programmes et 7 projets comparés à la 4.0.2 : [COMPATIBILITY.md](docs/COMPATIBILITY.md) | `cargo test --release --test compat` ; lancé aussi sous Windows et macOS par la CI |
 | Mesures de départ | existe | [15 programmes](bench/reference-4.0.2.md), et [face à Rust, C et Go](docs/BENCHMARKS.md) | `bench/run.sh`, `bench/lab/lab.py` |
 | Spécification du langage | partiel | le [manuel](docs/reference.fr.md) et sa grammaire (annexe A) ; pas écrit comme une norme | ses exemples sont lancés par `tests/manual.rs` |
@@ -275,7 +284,7 @@ Livrable : des promesses écrites, et un rapport qui ne ment pas. Détails :
 | Préconditions (`requires`), à l'exécution | existe | toujours vérifiées, sans option pour les couper | `tests/promises.rs` ; `tests/compat.rs` : aucun programme de 4.x ne change |
 | Types avec condition, invariants, postconditions | existe | `where`, `invariant`, `ensures` | les mêmes |
 | `rythme verify` et son rapport | existe | `PROVED`, `CHECKED`, `BROKEN`, et ce sur quoi chaque preuve s'appuie ; JSON | `tests/verify.rs` : des programmes au hasard, lancés pour chercher une preuve fausse |
-| Petit calcul en Rust, puis solveur en option | partiel | le calcul existe, pour les entiers et la longueur des listes ; pas de solveur | six fausses règles glissées exprès : les tests les voient toutes |
+| Petit calcul en Rust, puis solveur en option | partiel | le calcul existe, pour les entiers, le contenu des listes et la fin des boucles et des fonctions ; pas de solveur | quatorze fausses règles glissées exprès : les tests les voient toutes |
 | Exploration d'un modèle | à faire | après l'annulation des tâches | |
 | Preuves ciblées en Lean | à faire | un petit cœur de la MIR ; outil d'atelier | la preuve est relue par Lean ; le lien avec le code Rust n'est que testé |
 
@@ -286,10 +295,11 @@ viennent du premier texte.
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Bibliothèque standard | partiel | 329 fonctions ; [STDLIB.md](docs/STDLIB.md) | chaque exemple de l'aide est lancé |
+| Bibliothèque standard | partiel | 332 fonctions ; [STDLIB.md](docs/STDLIB.md) | chaque exemple de l'aide est lancé |
 | Collections | existe | listes, fiches, dictionnaires, ensembles ; pas de version compacte pour les nombres, sauf dans quelques fonctions | `bench/` |
-| Async/Await | existe | [ASYNC.md](docs/runtime/ASYNC.md) ; 2 à 8 fils | `tests/tasks.rs` |
-| Annulation, délai, canaux | à faire | une tâche qui attend occupe un fil | aucune tâche oubliée, testé |
+| Async/Await | existe | [ASYNC.md](docs/runtime/ASYNC.md) ; 2 à 8 fils qui calculent, 64 en tout | `tests/tasks.rs` |
+| Annulation, délai, première réponse | existe | `cancel`, `await_for`, `await_first` ; une tâche qui attend laisse son cœur aux autres | `tests/tasks.rs` : une tâche arrêtée arrête celles qu'elle a lancées, et le programme qu'elle attend |
+| Canaux | à faire | | |
 | Erreurs | partiel | typées (`Result(Text Erreur)`, `map_err`) ; pas de chaîne de causes toute faite | |
 | Cryptographie | écarté dans `rythme` | rien au-delà des sommes de contrôle : des bibliothèques auditées, ou pas de fonction | |
 | Gestionnaire de paquets | existe | `new`, `add`, `install`, `update`, `search`, `info`, `publish`, `yank`, `login` ; `rythme.lock` ; registres privés | `tests/projects.rs`, `tests/registry.rs` |
@@ -304,8 +314,7 @@ Livrable : Rythme sur six plateformes. Détails : [PLATFORMS.md](docs/PLATFORMS.
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Linux x86-64, Windows x86-64, macOS ARM64 | existe | la VM | la CI, à chaque changement |
-| Linux ARM64, macOS Intel | partiel | publiés, **jamais testés** | la suite sur une telle machine, avant de publier |
+| Linux et macOS (x86-64 et ARM64), Windows x86-64 | existe | la VM ; Linux ARM64 et macOS Intel testés depuis la 5.1 | la CI, à chaque changement |
 | Navigateur | partiel | la VM en WebAssembly, pour le playground | la suite de référence dans le module lui-même |
 | WASI | à faire | la bibliothèque est acceptée, la commande non | |
 | Windows ARM64 | à faire | l'installeur donne le programme x86-64 | |
@@ -357,9 +366,9 @@ version publiée. Tout le reste passe dans des versions 5.x, avec ce qui manque.
 | Compatibilité | Projets 4.x préservés | **tenu** : 718 programmes, 7 projets et le web, face à la 4.0.2 et à la 4.1.0 | |
 | VM | Sémantique de référence | **tenu** : une seule façon d'exécuter, et `rythme build` donne les mêmes résultats | les instructions tirées de la MIR |
 | Types | Vérification cohérente | **tenu** : aucun faux positif sur les programmes de référence | traits |
-| Preuves | Statuts bien distingués | **tenu** : un test par mot, et des programmes au hasard contre les fausses preuves | solveur, listes et textes |
-| Bureau | Linux, Windows, macOS | partiel : 3 cibles testées sur 5 publiées | des tests sur Linux ARM64 et macOS Intel |
-| Mémoire | Propriétés de sécurité établies | partiel : Miri passe sur la VM, lancé à la main | Miri dans la CI |
+| Preuves | Statuts bien distingués | **tenu** : un test par mot, et des programmes au hasard contre les fausses preuves | solveur, textes (listes : fait en 5.1) |
+| Bureau | Linux, Windows, macOS | partiel : 3 cibles testées sur 5 publiées | rien : les 5 sont testées depuis la 5.1 |
+| Mémoire | Propriétés de sécurité établies | partiel : Miri passe sur la VM, lancé à la main | dans la CI depuis la 5.1 ; Miri sur le reste |
 | Documentation | Référence complète | partiel : manuel en 2 langues, aide et messages en 8 | le manuel en 8 langues |
 | Langage | Spécification publiée | partiel : manuel complet, chaque exemple lancé par les tests | un document normatif |
 | Sécurité | Audit et sandbox | partiel : audit interne, un test par fonction refusée | un audit externe |
@@ -369,7 +378,7 @@ version publiée. Tout le reste passe dans des versions 5.x, avec ce qui manque.
 | IA | MCP et assistant facultatif | partiel : `rythme mcp` ; tout marche sans IA | l'assistant |
 | Natif | Compilation AOT sur toutes les cibles annoncées | **pas en 5.0** : aucune n'est annoncée. Un essai existe dans `crates/rythme-native` | [ce qu'il refuse](docs/architecture/NATIVE.md#ce-qui-est-refusé) |
 | Optimisations | Gains mesurés | **pas en 5.0** : la même vitesse que la 4.1 | la MIR branchée |
-| Async | Concurrence structurée | **pas en 5.0** | annulation, délai |
+| Async | Concurrence structurée | **pas en 5.0** | annulation et délai : faits en 5.1 ; canaux |
 | Paquets | Registre sûr | **pas en 5.0** : le serveur est prêt, pas ouvert | registre ouvert, signatures |
 | Mobile | SDK iOS et Android | **pas en 5.0** | tout |
 | IDE | Studio opérationnel | **pas en 5.0** : les services existent | l'application |
@@ -392,11 +401,10 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 
 1. Agrandir le natif de Linux x86-64 (phase 4) : les fiches (*records*), puis `dict` et `set`, puis les promesses. `rythme build
    --backend native` attend que presque tous les programmes de référence passent.
-2. Tester Linux ARM64 et macOS Intel, et Miri, à chaque changement.
-3. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
-4. `rythme verify` : le contenu des listes, et la fin des fonctions récursives sur les listes.
-5. Annuler une tâche, lui donner un délai (phase 8).
-6. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
+2. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
+3. `rythme verify` : le contenu des fiches et des dictionnaires, et la fin des fonctions qui s'appellent l'une l'autre.
+4. Des promesses pour les fonctions `async`, et des canaux entre les tâches (phase 8).
+5. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
 
 ---
 

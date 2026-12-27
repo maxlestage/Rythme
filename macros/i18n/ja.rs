@@ -200,7 +200,7 @@ their opposites \D, \W, \S, \B, \n, \t, and `\` before a sign for the sign itsel
         ("`{w}` cannot be an option: the field `args` holds the words that are not options", "`{w}` はオプションにできない：フィールド `args` にはオプションでない単語が入る"),
         ("the option `{name}` is given twice", "オプション `{name}` が 2 回指定されている"),
         ("`options` needs a list of texts, like the one of `args()`, but it contains {}", "`options` には `args()` が返すようなテキストのリストが必要だが、{} が含まれている"),
-        ("`sleep` needs a number of seconds of 0 or more, not {secs}", "`sleep` には 0 以上の秒数が必要（{secs} は不可）"),
+        ("`{f}` needs a number of seconds of 0 or more, not {secs}", "`{f}` には 0 以上の秒数が必要（{secs} は不可）"),
         ("`sleep({secs})` would wait too long", "`sleep({secs})` では待ち時間が長すぎる"),
         // crates/rythme-vm/src/builtins/text_tools.rs
         ("`{f}` writes at most 100 decimals, not {d}", "`{f}` が書ける小数は最大 100 桁（{d} は不可）"),
@@ -2450,11 +2450,14 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
         // crates/rythme-vm/src/tasks.rs
         ("`{f}` expects a Task, the result of a call to an `async fn`, not {shown}", "`{f}` には Task（`async fn` を呼び出した結果）が必要で、{shown} ではない"),
         ("define the function with `async fn`, then `await` what its call gives", "関数を `async fn` で定義し、その呼び出しが返すものに `await` を使う"),
-        ("the task stopped without a result", "タスクが結果を返さずに停止した"),
-        ("this task was already awaited", "このタスクはすでに await された"),
-        ("keep the result of `await` in a name and use that name again", "`await` の結果に名前を付けて、その名前をもう一度使う"),
         ("in the task awaited here", "ここで await したタスクの中"),
-        ("`await_all` expects a list of tasks, not {shown}", "`await_all` にはタスクのリストが必要で、{shown} ではない"),
+        ("`{f}` expects a list of tasks, not {shown}", "`{f}` にはタスクのリストが必要で、{shown} ではない"),
+        ("the task was not finished after 1 second", "タスクは 1 秒たっても終わらなかった"),
+        ("the task was not finished after {seconds} seconds", "タスクは {seconds} 秒たっても終わらなかった"),
+        ("this task was cancelled", "このタスクは取り消された"),
+        ("a cancelled task has no result; `await_for(task seconds)` gives an `Err` instead of an error", "取り消されたタスクに結果はない；`await_for(task 秒数)` ならエラーではなく `Err` を返す"),
+        ("`await_first` needs at least one task: the list is empty", "`await_first` には少なくとも 1 つのタスクが必要：リストが空"),
+        ("the answer is longer than {mb} MB", "応答が {mb} MB を超えている"),
         ("the program could not be loaded to run the task", "タスクを実行するためのプログラムを読み込めなかった"),
         ("an `async fn` cannot give a function as its result", "`async fn` は関数を結果として返せない"),
         // src/testing.rs
@@ -4478,8 +4481,8 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
-  Promise.race, a timeout        none: `await` waits until the task is done
-                                 (http_get gives an Err after 30 seconds)
+  Promise.race(ps)               await_first(tasks)
+  a timeout, AbortController     await_for(task seconds), cancel(task)
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -4566,8 +4569,8 @@ undefined も例外もなく、== は決して型を変換しません。毎日�
   try/catch, throw               Ok(x) か Err(message)。? で呼び出し元に渡す
   async function, await          async fn, await（タスクは別のコアで動く）
   Promise.all(ps)                await_all(tasks)
-  Promise.race, timeout          なし：`await` はタスクが終わるまで待つ（http_get は
-                                 30 秒たつと Err を返す）
+  Promise.race(ps)               await_first(tasks)
+  timeout、AbortController       await_for(task 秒数)、cancel(task)
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -5731,7 +5734,7 @@ Right:   y = x - 1
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "関数を定義します：`fn name(x) = expression`、または本体を次の行から書いて `end` で終えます。名前なしの `fn(x) = x * 2` は無名関数です。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "`fn` の前、ファイルの最上位に書きます：`async fn name(x) = ...` は、呼び出すとすぐに動き始めて Task を返す関数を定義します。`await task` はその結果を返します。タスクは別のコアで同時に動きます：いくつか開始してから、それらを await します。`async` は `fn` の前でだけキーワードで、それ以外の場所では普通の名前です。"),
-        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "値の前に書きます：`await task` はタスク（`async fn` の呼び出し）を待ち、その結果を返します。`await(task)` と同じです。タスクの中でエラーが起きると、プログラムはその `await` で停止します。`await_all(tasks)` はタスクのリストを待ちます。"),
+        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time.", "値の前に書きます：`await task` はタスク（`async fn` の呼び出し）を待ち、その結果を返します。`await(task)` と同じです。タスクの中でエラーが起きると、プログラムはその `await` で停止します。`await_all(tasks)` はタスクのリストを待ちます。`await_for(task 秒数)` はその時間だけ待ちます。"),
         ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "2 つの値から選びます：`if condition then value else other`。`else` を書かなければ、条件が正しいときだけ何かをします。複数行なら `end` で閉じます。"),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "`if` の条件と、条件が真のときに返す値を区切ります。"),
         ("Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.", "条件が偽のときの `if` の値を与えます。`else if` で複数の条件をつなげます。何かをするだけの `if`（`if ready then print(x)`）に `else` は要りません。"),
@@ -10159,6 +10162,9 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ("Sends a text (often JSON, made with `to_json`) to a web address and gives `Ok(text of the answer)` or `Err(message)`, like `http_get`. To call a web service or a language model: `http_post(url to_json(request) {\"content-type\": \"application/json\"})`. Keep keys out of your code: read them with `env`.", "テキスト（多くは `to_json` で作った JSON）を Web アドレスに送り、`http_get` と同じく `Ok(応答のテキスト)` か `Err(message)` を返します。Web サービスや言語モデルを呼ぶには：`http_post(url to_json(request) {\"content-type\": \"application/json\"})`。キーはコードに書かず、`env` で読みます。"),
         ("The result of a task: the call of an `async fn` starts the function and gives a Task at once; `await` waits until it is done and gives what it returned (an error in the task stops the program here). Tasks run at the same time, on other cores: start several, then await them. A task can be awaited again: it gives the same result.", "タスクの結果です：`async fn` を呼び出すと関数が始まり、すぐに Task が返ります。`await` はそれが終わるまで待ち、関数が返したものを返します（タスクの中でエラーが起きると、プログラムはここで停止します）。タスクは別のコアで同時に動きます：いくつか開始してから、それらを await します。タスクはもう一度 await できます：同じ結果を返します。"),
         ("The results of a list of tasks (calls of `async fn`), in the order of the list, once all are done: the tasks run at the same time, so the whole takes about as long as the slowest one.", "タスク（`async fn` の呼び出し）のリストの結果を、すべて終わった後にリストの順で返します：タスクは同時に動くので、全体にかかる時間はいちばん遅いタスクとほぼ同じです。"),
+        ("Waits for a task, but no longer than this number of seconds: `Ok(result)`, or `Err(message)` when the task is not finished in time; it is then cancelled. An error in the task stops the program here, like `await`.", "タスクを待ちますが、この秒数より長くは待ちません：`Ok(結果)`、間に合わなければ `Err(メッセージ)` を返し、そのタスクは取り消されます。タスクの中のエラーは、`await` と同じくここでプログラムを停止します。"),
+        ("The result of the first task of a list that is finished; the others are cancelled. To ask the same thing to several servers and keep the quickest answer. When several are finished, the first in the list.", "リストの中で最初に終わったタスクの結果を返し、ほかのタスクは取り消します。同じことを複数のサーバーに頼み、いちばん速い応答を使うために。複数が終わっているときは、リストの先頭に近いものです。"),
+        ("Asks a task to stop, with the tasks it started: it stops at its next call or turn of a loop, and what it waits for (`sleep`, a request, a program) is stopped at once. Nothing happens when it is finished. A cancelled task has no result: `await` on it is an error, `await_for` gives an `Err`.", "タスクに、それが始めたタスクとともに停止を求めます：次の呼び出しかループの次の回で止まり、待っているもの（`sleep`、リクエスト、プログラム）はすぐに止まります。すでに終わっていれば何も起きません。取り消されたタスクに結果はありません：`await` はエラーになり、`await_for` は `Err` を返します。"),
         // docs/exercises: the exercises about artificial intelligence (31 to 36)
         ("31-vectors", "31-vectors"),
         (

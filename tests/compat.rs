@@ -15,6 +15,7 @@
 //!
 //! `programs/since-4.1/` has what 4.1 added: its reference is the published
 //! 5.0.0, written by `RYTHME_COMPAT_ONLY=since-4.1/ tests/compat/record.sh`.
+//! `programs/since-5.0/` has what 5.0 added, written the same way.
 //!
 //! A new way to run a program (another virtual machine, native code) is one
 //! more line in [`ENGINES`].

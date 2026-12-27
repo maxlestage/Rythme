@@ -237,7 +237,7 @@ pub fn outside(b: &'static Builtin) -> Outside {
 /// The essential functions: the ones most programs need, in the order of
 /// `rythme help essentials`. `rythme help builtins` and the reference of the
 /// website show them first, before the other functions grouped by category,
-/// so that a newcomer does not start with 329 names.
+/// so that a newcomer does not start with 332 names.
 pub const ESSENTIALS: &[&str] = &[
     "print",
     "input",

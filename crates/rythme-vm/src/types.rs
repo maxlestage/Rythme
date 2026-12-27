@@ -1252,14 +1252,14 @@ pub fn builtin_call(name: &str, a: &[Ty]) -> Option<Outcome> {
                     need(a, 2, Expected::Int)
                 };
                 let last = || -> Result<(), Outcome> {
-                    need(a, n - 1, Expected::Function)?;
+                    need(a, n.saturating_sub(1), Expected::Function)?;
                     need(a, 0, Expected::Generator)?;
                     if n == 3 {
                         need(a, 1, Expected::Int)?;
                     }
                     Ok(())
                 };
-                let (f0, fl) = (arg(0).kinds() & FUNC != 0, arg(n - 1).kinds() & FUNC != 0);
+                let (f0, fl) = (arg(0).kinds() & FUNC != 0, arg(n.saturating_sub(1)).kinds() & FUNC != 0);
                 if arg(0).kinds() == FUNC || !fl {
                     first()?;
                 } else if !f0 {

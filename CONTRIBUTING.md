@@ -65,7 +65,8 @@ source text ─▶ lexer.rs ─▶ parser.rs ─▶ check.rs ─▶ compile.rs �
   that programs print exactly the same. Its only `unsafe` code reads the
   registers of the running frame through a pointer: the rules it relies on
   are written at the top of the file, `Chunk::check` validates every chunk,
-  and `cargo +nightly miri test --lib vm` checks it. `interp.rs` keeps the
+  and `cargo +nightly miri test -p rythme-vm --lib vm` checks it, with
+  `MIRIFLAGS=-Zmiri-disable-isolation` (programs read the clock). `interp.rs` keeps the
   names of the program (with a stamp that changes when they change, so that
   an instruction can keep the value of a name), the calls made by built-in
   functions (`call_value`) and what the tools need. After a change to the

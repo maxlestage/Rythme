@@ -78,6 +78,8 @@ fn patterns() {
         "[\"zero\" \"small\" \"neg\" \"big\"]",
     );
     ok("fn s([]) = 0\nfn s([x ..rest]) = x + s(rest)\nprint(s([1 2 3]))", "6");
+    // A number before the rest, and a range of numbers.
+    ok("fn s(xs) = match xs\n  [1 ..rest] -> rest\n  [6 ..9] -> 0\n  _ -> 1\nend\nprint(s([1 2]) s([7]) s([5]))", "[2] 0 1");
     ok("[a, b, ..rest] = [1 2 3 4]\nprint(a b rest)", "1 2 [3 4]");
     ok("fn name({name}) = name\nprint(name({name: \"Ada\" age: 1}))", "Ada");
     ok("print(match Some([1 2])\n  Some([x y]) -> x + y\n  _ -> 0\nend)", "3");

@@ -1,0 +1,134 @@
+# program rythme 5.0.0
+== since-5.0/01-promises.ry
+-- run
+exit 0
+out| 5 14 Age(3) 9 0 [1 2]
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| # What 5.0 added: requires, ensures, invariant and where, all kept.
+text| fn half(n: Int) -> Int
+text|   requires n % 2 == 0
+text|   ensures result * 2 == n
+text|   n // 2
+text| end
+text|
+text| fn squares(xs)
+text|   total = 0
+text|   for x in xs do
+text|     invariant total >= 0
+text|     total += x * x
+text|   end
+text|   total
+text| end
+text|
+text| type Age = Age(value: Int) where value >= 0
+text|
+text| fn largest(xs: List(Int)) -> Int
+text|   requires len(xs) > 0
+text|   ensures all(xs fn(x) = x <= result)
+text|   max(xs)
+text| end
+text|
+text| n = 5
+text|
+text| while n > 0 do
+text|   invariant n >= 0
+text|   n -= 1
+text| end
+text|
+text| requires = 1
+text| result = [requires 2]
+text| print(half(10) squares([1 -2 3]) Age(3) largest([4 9 2]) n result)
+== since-5.0/02-requires-false.ry
+-- run
+exit 1
+out| 2
+error E029 02-requires-false.ry:6:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn half(n: Int) -> Int
+text|   requires n % 2 == 0
+text|   n // 2
+text| end
+text|
+text| print(half(4))
+text| print(half(7))
+== since-5.0/03-ensures-false.ry
+-- run
+exit 1
+out| 4
+error E029 03-ensures-false.ry:2:11
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| fn low(n)
+text|   ensures result < n
+text|   if n > 2 then n - 1 else n
+text| end
+text|
+text| print(low(5))
+text| print(low(1))
+== since-5.0/04-invariant-false.ry
+-- run
+exit 1
+out| 3
+out| 2
+error E029 04-invariant-false.ry:3:13
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| x = 3
+text|
+text| for i in 1..5 do
+text|   invariant x > 0
+text|   print(x)
+text|   x -= i
+text| end
+== since-5.0/05-where-false.ry
+-- run
+exit 1
+out| Range(1 2)
+error E029 05-where-false.ry:3:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same
+== since-5.0/06-tasks.ry
+-- run
+exit 1
+out| [10 20 30]
+out| 20
+out| 20 20
+out| [1 2 3 4 5]
+error E008 06-tasks.ry:13:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| # Tasks as 5.0 ran them: results in order, errors as values or at the await.
+text| async fn slow(n)
+text|   sleep(0.01 * (4 - n))
+text|   n * 10
+text| end
+text|
+text| async fn nested(n) = if n == 0 then 0 else 1 + await nested(n - 1)
+text| async fn wrong(n) = 10 // n
+text| print(await_all([slow(1) slow(2) slow(3)]))
+text| print(await nested(20))
+text| t = slow(2)
+text| print(await t await t)
+text| print(await_all(1..5 |> map(fn(x) = nested(x))))
+text| print(await wrong(0))

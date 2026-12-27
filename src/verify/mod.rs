@@ -136,7 +136,7 @@ fn verify(path: &Path, module: &Rc<Module>, driver: &Driver, tries: bool) -> Rep
         path: crate::project::shown(path),
         sha256: crate::sha256::hex(&source),
         lines,
-        may_not_end: may_not_end(&module.items, &world),
+        may_not_end: may_not_end(&module.items, &world, &reasoner),
     }
 }
 
@@ -216,7 +216,7 @@ fn file_of(items: &[Item]) -> Option<u32> {
 }
 
 /// Something in the program may go on for ever, or this is not known.
-fn may_not_end(items: &[Item], world: &World) -> Option<String> {
+fn may_not_end(items: &[Item], world: &World, reasoner: &Reasoner) -> Option<String> {
     let scope = file_of(items).and_then(|f| world.get(&f))?;
     if items.iter().any(|i| matches!(i, Item::Use(_))) {
         return Some(t!("it uses other files", "il utilise d'autres fichiers"));
@@ -255,7 +255,7 @@ fn may_not_end(items: &[Item], world: &World) -> Option<String> {
     };
     each_expr(items, &mut |e| {
         let found = match &e.kind {
-            ExprKind::While(..) => Some(t!("a `while` may never end", "un `while` peut ne jamais finir")),
+            ExprKind::While(..) if !reasoner.loop_ends(e.span) => Some(t!("a `while` may never end", "un `while` peut ne jamais finir")),
             ExprKind::Call(f, _) => match &f.kind {
                 ExprKind::Var(s) if unknown(*s) => Some(t!("what `{s}` does is not known here", "ce que fait `{s}` n'est pas connu ici")),
                 ExprKind::Var(_) | ExprKind::Ctor(_) | ExprKind::Lambda(_) => None,
@@ -270,11 +270,11 @@ fn may_not_end(items: &[Item], world: &World) -> Option<String> {
             why = found;
         }
     });
-    why.or_else(|| calls_itself(items, scope).map(|s| t!("`{s}` calls itself", "`{s}` s'appelle elle-même")))
+    why.or_else(|| calls_itself(items, scope, reasoner).map(|s| t!("`{s}` calls itself", "`{s}` s'appelle elle-même")))
 }
 
 /// A function that may come back to itself, by the names written in the functions.
-fn calls_itself(items: &[Item], scope: &Scope) -> Option<Sym> {
+fn calls_itself(items: &[Item], scope: &Scope, reasoner: &Reasoner) -> Option<Sym> {
     let mut uses: HashMap<Sym, HashSet<Sym>> = HashMap::new();
     for item in items {
         let Item::Stmt(Stmt::Fn(d)) = item else { continue };
@@ -286,6 +286,9 @@ fn calls_itself(items: &[Item], scope: &Scope) -> Option<Sym> {
             _ => {}
         };
         each_expr(std::slice::from_ref(item), &mut |e| see(e));
+        if reasoner.function_ends(d) {
+            found.remove(&name);
+        }
         uses.insert(name, found);
     }
     let reaches = |from: Sym| {

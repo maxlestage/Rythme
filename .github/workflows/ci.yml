@@ -38,6 +38,37 @@ jobs:
           for f in examples/*.ry; do ./target/release/rythme "$f" > /dev/null; done
           ./target/release/rythme test examples/testing.ry
 
+  # The two published systems that no job above has. The tests are the same;
+  # the format and the remarks of clippy do not change with the processor.
+  other-systems:
+    name: Test (${{ matrix.os }})
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test
+        run: cargo test --no-fail-fast
+
+  # The `unsafe` blocks of the virtual machine, watched by Miri (docs/architecture/VM.md).
+  miri:
+    name: Miri on the virtual machine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: miri, rust-src
+      - name: Test
+        # (Programs read the clock, which Miri refuses otherwise.)
+        env:
+          MIRIFLAGS: -Zmiri-disable-isolation
+        run: cargo miri test -p rythme-vm --lib vm
+
   crates:
     name: The crates of the compiler to come (crates/)
     runs-on: ubuntu-latest

@@ -432,7 +432,7 @@ feature `window`, on by default) and is organised as a pipeline:
 | [`crates/rythme-vm/src/interp.rs`](crates/rythme-vm/src/interp.rs) | the interpreter: names of the program, calls, what the tools need |
 | [`crates/rythme-syntax/src/bigint.rs`](crates/rythme-syntax/src/bigint.rs) | whole numbers beyond 64 bits, without a dependency |
 | [`crates/rythme-vm/src/dict.rs`](crates/rythme-vm/src/dict.rs) | the persistent ordered tree behind dictionaries and sets, and the order of their keys |
-| [`crates/rythme-vm/src/builtins.rs`](crates/rythme-vm/src/builtins.rs) | 329 built-in functions, each with one name, documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
+| [`crates/rythme-vm/src/builtins.rs`](crates/rythme-vm/src/builtins.rs) | 332 built-in functions, each with one name, documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
 | [`crates/rythme-vm/src/builtins/`](crates/rythme-vm/src/builtins) | dates, files, other programs (`run`, `ask`), dictionaries and sets, regexes and text tools, CSV, generators of property tests |
 | [`crates/rythme-vm/src/processes.rs`](crates/rythme-vm/src/processes.rs), [`src/watch.rs`](src/watch.rs) | stopping the programs that Rythme started, and `rythme run --watch` |
 | [`crates/rythme-vm/src/window/`](crates/rythme-vm/src/window) | windows: its own drawing of shapes and texts (a bitmap font), the widgets of applications, PNG files, and the window itself through minifb |

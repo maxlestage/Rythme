@@ -200,7 +200,7 @@ their opposites \D, \W, \S, \B, \n, \t, and `\` before a sign for the sign itsel
         ("`{w}` cannot be an option: the field `args` holds the words that are not options", "`{w}` 不能作为选项：字段 `args` 存放的是不是选项的单词"),
         ("the option `{name}` is given twice", "选项 `{name}` 给了两次"),
         ("`options` needs a list of texts, like the one of `args()`, but it contains {}", "`options` 需要一个文本列表，比如 `args()` 给出的那种，但其中包含 {}"),
-        ("`sleep` needs a number of seconds of 0 or more, not {secs}", "`sleep` 需要一个大于或等于 0 的秒数，而不是 {secs}"),
+        ("`{f}` needs a number of seconds of 0 or more, not {secs}", "`{f}` 需要一个大于或等于 0 的秒数，而不是 {secs}"),
         ("`sleep({secs})` would wait too long", "`sleep({secs})` 会等待太久"),
         // crates/rythme-vm/src/builtins/text_tools.rs
         ("`{f}` writes at most 100 decimals, not {d}", "`{f}` 最多写 100 位小数，不能是 {d}"),
@@ -2425,11 +2425,14 @@ then handle them with `match` or pass them on with `?`. `fail(message)` stops th
         // crates/rythme-vm/src/tasks.rs
         ("`{f}` expects a Task, the result of a call to an `async fn`, not {shown}", "`{f}` 需要一个 Task，即调用 `async fn` 的结果，而不是 {shown}"),
         ("define the function with `async fn`, then `await` what its call gives", "用 `async fn` 定义这个函数，然后对它的调用结果使用 `await`"),
-        ("the task stopped without a result", "任务停止了，没有给出结果"),
-        ("this task was already awaited", "这个任务已经等待过了"),
-        ("keep the result of `await` in a name and use that name again", "把 `await` 的结果存到一个名字里，然后再次使用这个名字"),
         ("in the task awaited here", "在这里等待的任务中"),
-        ("`await_all` expects a list of tasks, not {shown}", "`await_all` 需要一个任务列表，而不是 {shown}"),
+        ("`{f}` expects a list of tasks, not {shown}", "`{f}` 需要一个任务列表，而不是 {shown}"),
+        ("the task was not finished after 1 second", "任务在 1 秒后还没有完成"),
+        ("the task was not finished after {seconds} seconds", "任务在 {seconds} 秒后还没有完成"),
+        ("this task was cancelled", "这个任务已被取消"),
+        ("a cancelled task has no result; `await_for(task seconds)` gives an `Err` instead of an error", "被取消的任务没有结果；`await_for(task 秒数)` 会给出 `Err`，而不是错误"),
+        ("`await_first` needs at least one task: the list is empty", "`await_first` 至少需要一个任务：列表是空的"),
+        ("the answer is longer than {mb} MB", "响应超过了 {mb} MB"),
         ("the program could not be loaded to run the task", "无法加载程序来运行这个任务"),
         ("an `async fn` cannot give a function as its result", "`async fn` 不能把函数作为结果"),
         // src/testing.rs
@@ -4552,8 +4555,8 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
-  Promise.race, a timeout        none: `await` waits until the task is done
-                                 (http_get gives an Err after 30 seconds)
+  Promise.race(ps)               await_first(tasks)
+  a timeout, AbortController     await_for(task seconds), cancel(task)
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -4639,8 +4642,8 @@ Rythme 看起来像没有陷阱的现代 JavaScript：没有函数会改变一�
   try/catch, throw               Ok(x) 或 Err(message)，用 ? 传递出去
   async function, await          async fn, await（任务在其他核心上运行）
   Promise.all(ps)                await_all(tasks)
-  Promise.race、超时             没有：`await` 会等到任务完成（http_get 在
-                                 30 秒后给出 Err）
+  Promise.race(ps)               await_first(tasks)
+  超时、AbortController          await_for(task 秒数)、cancel(task)
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -5814,7 +5817,7 @@ If the line does come after the `if`, align it with the `if`."#,
         ),
         ("Defines a function: `fn name(x) = expression`, or with its body on the following lines, finished by `end`. Without a name, `fn(x) = x * 2` is an anonymous function.", "定义一个函数：`fn name(x) = expression`，或者把函数体写在后面几行，并以 `end` 结束。没有名字的 `fn(x) = x * 2` 是匿名函数。"),
         ("Before `fn`, at the top level of a file: `async fn name(x) = ...` defines a function whose call starts it at once and gives a Task; `await task` gives its result. Tasks run at the same time, on other cores: start several, then await them. `async` is a keyword only before `fn`; elsewhere it is a name like any other.", "写在 `fn` 前面，位于文件的最外层：`async fn name(x) = ...` 定义一个函数，调用它会立即启动它并给出一个 Task；`await task` 给出它的结果。任务在其他核心上同时运行：先启动几个，再等待它们。`async` 只有在 `fn` 前面才是关键字；在别处它是一个普通的名字。"),
-        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.", "写在一个值前面：`await task` 等待一个任务（一次 `async fn` 调用）并给出它的结果，和 `await(task)` 一样。任务中的错误会让程序在这个 `await` 处停止。`await_all(tasks)` 等待一个任务列表。"),
+        ("Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time.", "写在一个值前面：`await task` 等待一个任务（一次 `async fn` 调用）并给出它的结果，和 `await(task)` 一样。任务中的错误会让程序在这个 `await` 处停止。`await_all(tasks)` 等待一个任务列表。`await_for(task 秒数)` 只等待这么长时间。"),
         ("Chooses between two values, `if condition then value else other`, or does something only when a condition is true, without `else`. On several lines, it is closed by `end`.", "在两个值之间选择：`if condition then value else other`；或者不写 `else`，只在条件为真时做某件事。写成多行时，用 `end` 结束。"),
         ("Separates the condition of an `if` from the value it gives when the condition is true.", "把 `if` 的条件和条件为真时给出的值分开。"),
         ("Gives the value of an `if` when the condition is false; `else if` chains several conditions. An `if` that only does something (`if ready then print(x)`) needs no `else`.", "给出条件为假时 `if` 的值；`else if` 可以串联多个条件。只是做某件事的 `if`（`if ready then print(x)`）不需要 `else`。"),
@@ -10335,6 +10338,9 @@ Cursor 等：见手册第 7.10 节。"#,
         ),
         ("The result of a task: the call of an `async fn` starts the function and gives a Task at once; `await` waits until it is done and gives what it returned (an error in the task stops the program here). Tasks run at the same time, on other cores: start several, then await them. A task can be awaited again: it gives the same result.", "任务的结果：调用 `async fn` 会启动这个函数并立即给出一个 Task；`await` 等到它完成，并给出函数返回的值（任务中的错误会让程序在这里停止）。任务在其他核心上同时运行：先启动几个，再等待它们。一个任务可以再次等待：它给出相同的结果。"),
         ("The results of a list of tasks (calls of `async fn`), in the order of the list, once all are done: the tasks run at the same time, so the whole takes about as long as the slowest one.", "一个任务列表（`async fn` 的调用）的结果，按列表的顺序，在全部完成后给出：这些任务同时运行，所以总用时大约等于最慢的那个。"),
+        ("Waits for a task, but no longer than this number of seconds: `Ok(result)`, or `Err(message)` when the task is not finished in time; it is then cancelled. An error in the task stops the program here, like `await`.", "等待一个任务，但不超过这个秒数：给出 `Ok(结果)`；如果任务没有按时完成，则给出 `Err(消息)`，并取消该任务。任务中的错误会让程序在这里停止，和 `await` 一样。"),
+        ("The result of the first task of a list that is finished; the others are cancelled. To ask the same thing to several servers and keep the quickest answer. When several are finished, the first in the list.", "给出列表中最先完成的任务的结果；其他任务会被取消。可以向几个服务器请求同样的内容，保留最快的响应。如果有几个已经完成，取列表中的第一个。"),
+        ("Asks a task to stop, with the tasks it started: it stops at its next call or turn of a loop, and what it waits for (`sleep`, a request, a program) is stopped at once. Nothing happens when it is finished. A cancelled task has no result: `await` on it is an error, `await_for` gives an `Err`.", "要求一个任务停止，连同它启动的任务：它会在下一次调用或下一轮循环时停止，而它正在等待的东西（`sleep`、请求、程序）会立刻停止。如果它已经完成，什么也不会发生。被取消的任务没有结果：此时 `await` 是一个错误，`await_for` 给出 `Err`。"),
         // docs/exercises: the exercises about artificial intelligence (31 to 36)
         ("31-vectors", "31-vectors"),
         (

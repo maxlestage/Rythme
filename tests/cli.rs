@@ -252,7 +252,7 @@ fn the_first_pages_ask_and_show_numbers() {
         ("en", "dicts", "dict(k => v ...) and\nset(a b ...)"),
         ("en", "system", "split_path(\"C:\\\\Users\\\\ada\")           # [\"C:\\\\\" \"Users\" \"ada\"]"),
         ("fr", "json", "None | Some(None) -> 0"),
-        ("en", "javascript", "Promise.race, a timeout"),
+        ("en", "javascript", "a timeout, AbortController     await_for(task seconds)"),
     ] {
         let page = common::rythme_lang(lang, &["help", topic]).stdout;
         assert!(page.contains(line), "{lang} {topic}: {line}\n{page}");

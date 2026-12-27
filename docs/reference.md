@@ -3,7 +3,7 @@
 *[Version française →](reference.fr.md)*
 
 This manual describes the Rythme language and its tools, as implemented by
-the `rythme` interpreter, version 5.0.0. It is meant to be complete and
+the `rythme` interpreter, version 5.1.0. It is meant to be complete and
 precise: someone who wants to write a second implementation of Rythme should
 find every rule here. It is also meant to be read by students: each rule
 comes with a short program and the exact output it gives.
@@ -3276,6 +3276,50 @@ print(await slow_fib(10) + 1)
 - `async fn` is only allowed at the top level of a file (E001): a task runs
   apart from the values around it.
 
+#### A time limit, the first answer, cancelling
+
+`await_for(task seconds)` waits for a task, but no longer than this time:
+`Ok(result)`, or `Err(message)` when it is not finished; it is then cancelled.
+`await_first(tasks)` gives the result of the first finished task of a list, and
+cancels the others. `cancel(task)` cancels a task whose result is of no use any
+more.
+
+```rythme
+async fn answer(server seconds) = do
+  sleep(seconds)
+  "answer from {server}"
+end
+
+print(answer("Lyon" 0) |> await_for(5))
+print(answer("Oslo" 60) |> await_for(0.1))
+print(await_first([answer("Lyon" 60) answer("Oslo" 0.1)]))
+```
+
+```text
+Ok("answer from Lyon")
+Err("the task was not finished after 0.1 seconds")
+answer from Oslo
+```
+
+- A cancelled task stops at its next function call or turn of a loop, with the
+  tasks it started. What it waits for is stopped at once: `sleep`, a request, a
+  program started by `run`. A function of the language that computes for a long
+  time finishes its computation first.
+- A cancelled task has no result: `await` is an error (E023), `await_for` gives
+  an `Err`. Cancelling a finished task changes nothing.
+- An error in a task stops the program, with `await_for` and `await_first` as
+  with `await`. A task that may fail gives a `Result` (with `?`):
+  `await_for(load(url) 2)` then gives `Ok(Ok(page))`, `Ok(Err(reason))` or
+  `Err(too late)`, and `await_for(load(url) 2)??` the page alone.
+- A task that waits leaves its place: a hundred requests go 64 at a time,
+  whatever the number of cores. Computations share the cores, 8 at most.
+- A task started by a task runs in place, when it is called, unless the code of
+  the one that starts it uses `await_for`, `await_first` or `cancel`. A task
+  only ends after those it started.
+- Where a task runs at once (the REPL, the playground, an argument that is a
+  function), no time limit can stop it: when `await_for` or `cancel` gets it, it
+  is already finished.
+
 ### 4.12 Promises: `requires`, `ensures`, `invariant`, `where`
 
 What a function needs, and what it gives, can be written in the code. The
@@ -3804,7 +3848,7 @@ with examples; the code may be written in lowercase.
 
 ## 6. Standard library
 
-The 329 built-in functions are always available, without `use`. Like the
+The 332 built-in functions are always available, without `use`. Like the
 keywords, their names are in English. `rythme help builtins` lists all of
 them, one line each: the essentials first, then the others by category; `rythme help NAME` (or `help(NAME)` in a
 program, or `:doc NAME` in the REPL) shows the documentation of one, with
@@ -5028,7 +5072,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMAND] [ARGUMENTS...]
 | `help [NAME] [--all]` | `aide`, `--help`, `-h` | a short help for a newcomer (the commands and topics to start with), with `--all` every command and topic, or the help of a topic, a built-in function or an error code |
 | `explain [CODE]` | `expliquer` | the explanation of an error or warning code; without a code, the list of codes |
 | `learn [LESSON]` | `apprendre`, `tutorial`, `tutoriel` | the course, 14 short lessons: each one shows a few lines, then asks for a few more, runs them and corrects them at once (`rythme learn 5` starts at lesson 5); without a terminal, it prints the lessons with their answers |
-| `version` | `--version`, `-V` | prints `rythme 5.0.0` |
+| `version` | `--version`, `-V` | prints `rythme 5.1.0` |
 | `version --verbose` | | also the system, the languages, the numbers of built-in functions and of codes, and the version of the JSON output |
 | `completions SHELL` | | a completion script for `bash`, `zsh`, `fish` or `powershell` (see below) |
 | `man` | | the manual page of the command, in roff: `rythme man > rythme.1` |
@@ -5173,7 +5217,7 @@ warning messages and `debug` go to the error output.
 
 ```text
 $ rythme version
-rythme 5.0.0
+rythme 5.1.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("hello")'
@@ -5239,7 +5283,7 @@ the help of the REPL; `exit`, `quit` (or `quitter`) leaves.
 A session (the inputs are shown after the prompts):
 
 ```text
-Rythme 5.0.0 — :help for help, :quit to leave
+Rythme 5.1.0 — :help for help, :quit to leave
 ry> 1 + 2
 3
 ry> name = "Ada"
@@ -6028,7 +6072,7 @@ $ rythme check --format json sum.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "5.0.0", "language": "en",
+{"version": 1, "command": "check", "rythme": "5.1.0", "language": "en",
  "ok": false, "exit_code": 1,
  "files": [{"file": "sum.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -6529,7 +6573,7 @@ print(half(x))
 `rythme verify half.ry`:
 
 ```text
-rythme verify half.ry        rythme 5.0.0 · sha256:60335868678a
+rythme verify half.ry        rythme 5.1.0 · sha256:60335868678a
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -6560,6 +6604,9 @@ It also looks at the divisions (is the divisor never 0?) and at the indexes
 - What it understands: whole numbers, `+`, `-`, `*`, `//`, `%`, comparisons,
   `and`, `or`, `not`, `if`, `match`, loops, calls, the lengths of lists and texts,
   `abs`, `min`, `max`. The rest is not wrong: it is `CHECKED`.
+- It also follows the elements of lists, through `all`, `map`, `filter`, `push`,
+  `+`, `take`, `drop`, `sort`, `reverse`, `unique`, `slice`, `sum` and `xs[i] = v`.
+  Write what is true of each element with `all`.
 - Write the types of the parameters: `n: Int`. Without them, `n` may be
   anything, and little can be proved.
 - `requires` is judged at each call, `ensures` once in the function, from its
@@ -6569,6 +6616,35 @@ It also looks at the divisions (is the divisor never 0?) and at the indexes
   checks before coming there. The report names each one.
 - Nothing of the program is run, except its functions that only compute, on a
   few hundred small values, to look for a `BROKEN` promise.
+
+For lists, `all` says it:
+
+```rythme
+fn mean(xs: List(Int)) -> Int
+  requires len(xs) > 0
+  requires all(xs fn(x) = x >= 0)
+  ensures result >= 0
+  sum(xs) // len(xs)
+end
+fn positives(xs: List(Int)) -> List(Int)
+  ensures all(result fn(x) = x > 0)
+  kept = []
+  for x in xs do
+    invariant all(kept fn(x) = x > 0)
+    if x > 0 then kept = push(kept x)
+  end
+  kept
+end
+print(mean([4 6]) positives([3 -1 2]))
+```
+
+Here everything is `PROVED`, also that the program ends.
+
+`Termination` is `PROVED` when each function that calls itself, and each `while`,
+gets nearer to its end every time: a whole number that is not below 0 gets
+smaller, or a list gets shorter. A `for` always ends. Write the condition so that
+it can be seen: `if n <= 1 then ...` rather than `if n == 0 then ...`, which never
+ends for `-1`.
 
 The last line is `FULLY VERIFIED` when everything is `PROVED`, `BROKEN` when a
 promise is false, and `NOT FULLY VERIFIED` otherwise, which is not a fault: the

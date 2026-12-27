@@ -19,16 +19,16 @@ Trois mots, à ne pas confondre :
 | Linux x86_64 | oui | **oui** | oui | `ci.yml` (tests, exemples) ; `release.yml` |
 | Windows x86_64 | oui | **oui** | oui | `ci.yml` ; `release.yml` |
 | macOS ARM64 (puces Apple) | oui | **oui** | oui | `macos-latest` dans `ci.yml` ; `release.yml` |
-| Linux ARM64 | oui | **non** | oui | fabriqué depuis x86_64, jamais lancé avant d'être publié |
-| macOS x86_64 (Intel) | oui | **non** | oui | fabriqué par `release.yml`, jamais lancé |
+| Linux ARM64 | oui | **oui** | oui | `ubuntu-24.04-arm` dans `ci.yml`, depuis la 5.1 ; `release.yml` le fabrique depuis x86_64 |
+| macOS x86_64 (Intel) | oui | **oui** | oui | `macos-15-intel` dans `ci.yml`, depuis la 5.1 ; `release.yml` |
 | Windows ARM64 | non | non | non | l'installeur donne le programme x86_64, que Windows émule (`install.ps1`) |
 | WebAssembly, navigateur | oui | partiel | oui (le site) | construit par `ci.yml` ; des programmes tournent dans un vrai Chromium (`site/tests/pwa/check.js`), mais pas la suite des tests |
 | WebAssembly, WASI | non | non | non | voir plus bas |
 | iOS ARM64 | non | non | non | |
 | Android ARM64, ARMv7 | non | non | non | |
 
-**Rythme publie donc deux programmes qu'aucun test automatique n'a lancés** : Linux ARM64 et macOS
-Intel. C'est l'écart le plus facile à fermer.
+Les cinq programmes publiés sont donc testés à chaque changement. Les programmes exacts que `release.yml` fabrique
+ne sont lancés avant la publication que pour Linux x86_64 : les autres viennent du même code, déjà testé.
 
 **Tout cela est la machine virtuelle.** `rythme` ne fait pas de code machine. Un premier pas, pour une partie du
 langage et Linux x86_64 seulement, est dans une crate à part ([NATIVE.md](architecture/NATIVE.md)).
@@ -57,9 +57,8 @@ ni construit, ni testé.
 
 ### Linux ARM64 et macOS Intel
 
-Lancer la suite des tests sur une machine de ce type, avant de publier. `release.yml` note que les
-machines macOS ARM64 se faisaient souvent attendre ; prévoir une attente plus longue plutôt qu'une
-publication sans test.
+Fait en 5.1 : la suite complète y passe à chaque envoi. Les machines Intel d'Apple sont les dernières que GitHub
+propose ; quand elles disparaîtront, cette ligne redeviendra « publié, pas testé », et il faudra le dire.
 
 ### Windows ARM64
 

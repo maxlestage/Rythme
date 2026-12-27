@@ -165,6 +165,121 @@ fn what_is_only_checked() {
 }
 
 #[test]
+fn the_elements_of_lists() {
+    let grow = "fn grow(xs: List(Int)) -> List(Int)
+  ensures all(result fn(x) = x > 0)
+  ensures len(result) <= 2 * len(xs)
+  out = []
+  for x in xs do
+    invariant all(out fn(x) = x > 0)
+    if x > 0 then out = push(out x)
+  end
+  out + map(out fn(x) = x * x) |> take(2 * len(xs))
+end
+print(grow([1 2]))
+";
+    says("grow.ry", grow, &["2 ensures PROVED", "3 ensures PROVED", "6 invariant PROVED"]);
+    let mean = "fn mean(xs: List(Int)) -> Int
+  requires len(xs) > 0
+  requires all(xs fn(x) = x >= 0)
+  ensures result >= 0
+  sum(xs) // len(xs)
+end
+print(mean([1 2]) mean(filter([1 2 -3 4] fn(x) = x > 0) + [1]))
+print(mean([1 -2]))
+";
+    let (found, end) = lines("mean.ry", mean);
+    let expected =
+        ["4 ensures PROVED", "5 division PROVED", "7 requires PROVED", "7 requires PROVED", "7 requires PROVED", "7 requires PROVED"];
+    assert!(expected.iter().all(|e| found.iter().any(|l| l == e)), "{found:?}");
+    assert!(found.contains(&"8 requires BROKEN".to_string()) && end == "BROKEN", "{found:?} {end}");
+    // A function given to `map` only gets the elements of the list.
+    let share = "fn share(xs: List(Int)) -> List(Int)
+  requires all(xs fn(x) = x != 0)
+  map(xs fn(x) = 100 // x)
+end
+print(share([1 2]) (1..5 |> map(fn(x) = 10 // x)))
+xs = [3 1 2]
+xs[1] = 5
+xs[-1] += 1
+print(xs[2])
+";
+    says(
+        "share.ry",
+        share,
+        &["3 division PROVED", "5 requires PROVED", "5 division PROVED", "7 index PROVED", "8 index PROVED", "9 index PROVED"],
+    );
+}
+
+#[test]
+fn what_is_only_checked_in_lists() {
+    let no = |name, code: &str, line: &str| {
+        let (found, _) = lines(name, code);
+        assert!(found.iter().any(|l| l == line), "{line}: {found:?}\n{code}");
+    };
+    // An element was changed since the promise.
+    no(
+        "l1.ry",
+        "fn f(xs: List(Int))\n  requires all(xs fn(x) = x > 0)\n  xs[0] = 0\n  map(xs fn(x) = 10 // x)\nend\n",
+        "4 division CHECKED",
+    );
+    // A list may be empty: nothing says what it holds.
+    no("l2.ry", "fn f(xs: List(Int)) = xs[0]\n", "1 index CHECKED");
+    no("l3.ry", "fn f(xs: List(Int)) -> Int\n  ensures result > 0\n  sum(filter(xs fn(x) = x > 0))\nend\n", "2 ensures BROKEN");
+    // The promise of one list says nothing of another one.
+    no(
+        "l4.ry",
+        "fn f(xs: List(Int) ys: List(Int))\n  requires all(xs fn(x) = x > 0)\n  map(ys fn(y) = 10 // y)\nend\n",
+        "3 division CHECKED",
+    );
+    // Another function, on the same list.
+    no("l5.ry", "fn f(xs: List(Int))\n  requires all(xs fn(x) = x > 0)\n  ensures all(xs fn(x) = x > 1)\n  xs\nend\n", "3 ensures BROKEN");
+}
+
+#[test]
+fn what_ends() {
+    let ends = |name: &str, code: &str| {
+        let r = verify(name, code);
+        let line = r.stdout.lines().find(|l| l.starts_with("Termination")).unwrap_or_default().to_string();
+        assert!(!line.is_empty(), "{} {}", r.stdout, r.stderr);
+        line.split_whitespace().nth(1) == Some("PROVED")
+    };
+    for (i, code) in [
+        "fn f(n: Int) = if n < 2 then n else f(n - 1) + f(n - 2)\nprint(f(5))\n",
+        "fn f(xs: List(Int)) = match xs\n  [] -> 0\n  [x ..rest] -> x + f(rest)\nend\n",
+        "fn f(a: Int b: Int) -> Int\n  requires b >= 0\n  if b == 0 then a else f(b a % b)\nend\n",
+        "fn f(i: Int n: Int) = if i >= n then 0 else 1 + f(i + 1 n)\n",
+        "fn f(n: Int)\n  while n > 0 do n = n // 10\n  n\nend\n",
+        "fn f(xs: List(Int))\n  while len(xs) > 0 do xs = drop(xs 1)\n  xs\nend\n",
+        "fn f(xs: List(Int) x: Int)\n  low = 0\n  high = len(xs) - 1\n  while low <= high do\n    mid = (low + high) // 2\n    if xs[mid] == x then return Some(mid)\n    if xs[mid] < x then low = mid + 1 else high = mid - 1\n  end\n  None\nend\n",
+        "x = 10\nwhile x > 3 do x -= 2\nprint(x)\n",
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert!(ends(&format!("end{i}.ry"), code), "{code}");
+    }
+    for (i, code) in [
+        "fn f(n: Int) = if n == 0 then 0 else f(n - 1)\n",
+        "fn f(n) = if n < 2 then n else f(n - 1)\n",
+        "fn f(n: Int) = if n > 0 then f(n + 1) else 0\n",
+        "fn f(n: Int m: Int) = if n > m then f(n - 1 m - 1) else 0\n",
+        "fn f(xs: List(Int)) = if len(xs) > 3 then f(drop(xs 0)) else 0\n",
+        "fn f(n: Int) = if n > 0 then f(n - 1) + g(n) else 0\nfn g(n: Int) = f(n)\n",
+        "fn f(n: Int) = if n > 0 then map([n n - 1] f) else [n]\n",
+        "fn f(n: Int)\n  while n > 0 do\n    if n == 3 then continue\n    n -= 1\n  end\n  n\nend\n",
+        "fn f(n: Int)\n  while n != 0 do n -= 1\n  n\nend\n",
+        "fn f(n: Int m: Int)\n  while n > 0 do\n    n -= 1\n    if m > n then n += 1\n  end\n  n\nend\n",
+        "x = 1.0\nwhile x > 0 do x = x / 2\nprint(x)\n",
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert!(!ends(&format!("no_end{i}.ry"), code), "{code}");
+    }
+}
+
+#[test]
 fn a_program_with_other_files() {
     file("halves.ry", HALF);
     let code = "use halves\nprint(halves.half(4))\nprint(halves.half(6) // 3)\n";
@@ -297,6 +412,224 @@ impl Chance {
         out.push_str(&format!("  {}\nend\n", self.number(&names, 1)));
         out
     }
+
+    // ----- lists
+
+    fn list_number(&mut self, names: &[&str], lists: &[&str], depth: usize) -> String {
+        if depth == 0 {
+            return self.number(names, 0);
+        }
+        match self.below(9) {
+            0 | 1 => self.number(names, 1),
+            2 | 3 => format!("len({})", self.list(names, lists, depth - 1)),
+            4 => format!("sum({})", self.list(names, lists, depth - 1)),
+            5 => format!("{}[{}]", self.one(lists), self.list_number(names, lists, depth - 1)),
+            6 => format!("count({} {})", self.one(lists), self.about_one(names)),
+            _ => format!(
+                "({} {} {})",
+                self.list_number(names, lists, depth - 1),
+                self.one(&["+", "-", "*", "//", "%"]),
+                self.list_number(names, lists, depth - 1)
+            ),
+        }
+    }
+
+    /// A function of one element.
+    fn about_one(&mut self, names: &[&str]) -> String {
+        let inside: Vec<&str> = ["x"].iter().chain(names).copied().collect();
+        match self.below(4) {
+            0..=2 => format!("fn(x) = x {} {}", self.one(&["<", "<=", ">", ">=", "!="]), self.number(names, 0)),
+            _ => format!("fn(x) = {}", self.condition(&inside, 0)),
+        }
+    }
+
+    fn list(&mut self, names: &[&str], lists: &[&str], depth: usize) -> String {
+        if depth == 0 {
+            return self.one(lists).to_string();
+        }
+        let of = self.list(names, lists, depth - 1);
+        match self.below(14) {
+            0 => of,
+            1 => format!("[{} {}]", self.number(names, 0), self.number(names, 0)).replace("0 - ", "-"),
+            2 => format!("push({of} ({}))", self.number(names, 1)),
+            3 | 4 => {
+                let inside: Vec<&str> = ["x"].iter().chain(names).copied().collect();
+                format!("map({of} fn(x) = {})", self.number(&inside, 1))
+            }
+            5 | 6 => format!("filter({of} {})", self.about_one(names)),
+            7 => format!("{}({of} abs({}))", self.one(&["take", "drop"]), self.number(names, 0)),
+            8 => format!("{}({of})", self.one(&["reverse", "sort", "unique"])),
+            9 => format!("({of} + {})", self.one(lists)),
+            10 => format!("slice({of} ({}))", self.number(names, 0)),
+            11 => format!("({}..({}))", self.one(names), self.number(names, 0)),
+            12 => format!("{}({of} {})", self.one(&["take_while", "drop_while"]), self.about_one(names)),
+            _ => format!("[({}) ..{of}]", self.number(names, 0)),
+        }
+    }
+
+    fn list_condition(&mut self, names: &[&str], lists: &[&str]) -> String {
+        match self.below(5) {
+            0..=2 => format!("all({} {})", self.one(lists), self.about_one(names)),
+            3 => format!("len({}) {} {}", self.one(lists), self.one(&["<", "<=", ">", ">=", "=="]), self.list_number(names, lists, 1)),
+            _ => format!("{} {} {}", self.list_number(names, lists, 1), self.one(&["<", ">=", "!="]), self.number(names, 0)),
+        }
+    }
+
+    /// `f(xs a)`, on a list.
+    fn list_program(&mut self) -> String {
+        let (names, lists) = (["a", "u"], ["xs", "ys"]);
+        let mut out = "fn f(xs: List(Int) a: Int) -> List(Int)\n".to_string();
+        for _ in 0..self.below(3) {
+            out.push_str(&format!("  requires {}\n", self.list_condition(&["a"], &["xs"])));
+        }
+        for _ in 0..1 + self.below(2) {
+            out.push_str(&format!("  ensures {}\n", self.list_condition(&["a"], &["result", "result", "xs"])));
+        }
+        out.push_str(&format!("  ys = {}\n  u = {}\n", self.list(&["a"], &["xs"], 1), self.list_number(&["a"], &["xs", "ys"], 1)));
+        for _ in 0..1 + self.below(3) {
+            match self.below(7) {
+                0 | 1 => out.push_str(&format!("  ys = {}\n", self.list(&names, &lists, 2))),
+                2 => out.push_str(&format!("  u = {}\n", self.list_number(&names, &lists, 2))),
+                3 => {
+                    let op = self.one(&["=", "+=", "-="]);
+                    out.push_str(&format!("  ys[{}] {op} {}\n", self.number(&names, 0), self.list_number(&names, &lists, 1)));
+                }
+                4 | 5 => {
+                    out.push_str(&format!("  for i in {} do\n", self.list(&names, &lists, 1)));
+                    for _ in 0..self.below(3) {
+                        out.push_str(&format!("    invariant {}\n", self.list_condition(&names, &lists)));
+                    }
+                    let inside = ["a", "u", "i"];
+                    if self.below(3) == 0 {
+                        let word = self.one(&["break", "continue", "return ys"]);
+                        out.push_str(&format!("    if {} then {word}\n", self.condition(&inside, 0)));
+                    }
+                    match self.below(4) {
+                        0 | 1 => out.push_str(&format!("    ys = push(ys {})\n", self.one(&["i", "u", "i * i", "abs(i)", "a"]))),
+                        2 => out.push_str(&format!("    ys = {}\n", self.list(&inside, &lists, 1))),
+                        _ => out.push_str(&format!("    u += {}\n", self.list_number(&inside, &lists, 1))),
+                    }
+                    out.push_str("  end\n");
+                }
+                _ => {
+                    let what = self.one(&["ys", "xs"]);
+                    out.push_str(&format!("  ys = match {what}\n    [] -> [{}]\n", self.one(&["1", "a", "u"])));
+                    out.push_str(&format!("    [w ..rest] -> {}\n  end\n", self.one(&["rest", "[w]", "push(rest w)", "[u // len(xs)]"])));
+                }
+            }
+        }
+        out.push_str(&format!("  {}\nend\n", self.list(&names, &lists, 1)));
+        out
+    }
+
+    /// A short program, whose promises are close to what is true.
+    fn short_list_program(&mut self) -> String {
+        let about = |c: &mut Chance| format!("fn(x) = x {} {}", c.one(&[">", ">=", ">", "!=", "<"]), c.below(3) as i64 - 1);
+        let mut out = "fn f(xs: List(Int) a: Int)\n".to_string();
+        if self.below(4) > 0 {
+            out.push_str(&format!("  requires all(xs {})\n", about(self)));
+        }
+        if self.below(3) == 0 {
+            out.push_str(&format!("  requires a {} 0\n", self.one(&[">", ">=", "!="])));
+        }
+        let sum = self.below(6) == 0;
+        if sum {
+            out.push_str(&format!("  ensures result {} {}\n", self.one(&[">=", ">", "!="]), self.one(&["0", "a", "len(xs)"])));
+        } else {
+            match self.below(3) {
+                0 | 1 => out.push_str(&format!("  ensures all(result {})\n", about(self))),
+                _ => {
+                    let (op, more) = (self.one(&["==", "<=", ">=", ">"]), self.one(&["", "", " + 1", " - 1"]));
+                    out.push_str(&format!("  ensures len(result) {op} len(xs){more}\n"));
+                }
+            }
+        }
+        out.push_str(&format!("  ys = {}\n", self.one(&["xs", "xs", "[]", "[1 2]", "reverse(xs)"])));
+        for _ in 0..1 + self.below(2) {
+            let about = about(self);
+            let v = self.one(&["a", "0", "1", "-1", "len(xs)"]);
+            let line = match self.below(11) {
+                0 => format!("ys = push(ys {v})"),
+                1 => format!("ys = filter(ys {about})"),
+                2 => format!("ys = map(ys fn(x) = x {} {v})", self.one(&["+", "*", "//"]))
+                    .replace("// 0", "* x")
+                    .replace("// len(xs)", "* x"),
+                3 => "ys = unique(ys)".into(),
+                4 => format!("ys = {}(ys abs({v}))", self.one(&["take", "drop"])),
+                5 => format!("ys = ys + {}", self.one(&["xs", "[1]", "[0 a]", "ys"])),
+                6 => format!("if len(ys) > 0 then ys[{}] = {v}", self.one(&["0", "-1", "len(ys) - 1"])),
+                7 => format!("ys = [{v} ..ys]"),
+                8 => format!("ys = insert_at(ys 0 {v})"),
+                9 => format!("for x in xs do\n    invariant all(ys {about})\n    if x > 0 then ys = push(ys x)\n  end"),
+                _ => format!("ys = {}(ys {about})", self.one(&["take_while", "drop_while"])),
+            };
+            out.push_str(&format!("  {line}\n"));
+        }
+        out.push_str(if sum { "  sum(ys)\nend\n" } else { "  ys\nend\n" });
+        out
+    }
+
+    // ----- functions that may never end
+
+    fn endless_program(&mut self) -> String {
+        let step = |c: &mut Chance, n: &str| {
+            let k = c.below(3);
+            let more = [format!("{n} - {k}"), format!("{n} + {k}"), format!("{n} // {}", k + 1), format!("{n} % {}", k + 2), n.to_string()];
+            match c.below(8) {
+                i @ 0..=4 => more[i].clone(),
+                5 => "a % b".into(),
+                6 => "b - a".into(),
+                _ => format!("{n} - 1"),
+            }
+        };
+        let mut out = "fn f(a: Int b: Int)\n".to_string();
+        for _ in 0..self.below(2) {
+            out.push_str(&format!("  requires {}\n", self.condition(&["a", "b"], 0)));
+        }
+        let test = if self.below(3) == 0 { self.condition(&["a", "b"], 1) } else { self.condition(&["a", "b"], 0) };
+        if self.below(2) == 0 {
+            let (x, y) = (step(self, "a"), step(self, "b"));
+            out.push_str(&format!("  if {test} then return 0\n"));
+            if self.below(3) == 0 {
+                let (x, y) = (step(self, "a"), step(self, "b"));
+                out.push_str(&format!("  if {} then return f(({x}) ({y}))\n", self.condition(&["a", "b"], 0)));
+            }
+            out.push_str(&format!("  {}f(({x}) ({y}))\nend\n", self.one(&["", "1 + "])));
+        } else {
+            out.push_str(&format!("  while {test} do\n"));
+            if self.below(3) == 0 {
+                out.push_str(&format!("    if {} then {}\n", self.condition(&["a", "b"], 0), self.one(&["break", "continue", "a -= 1"])));
+            }
+            for n in ["a", "b"] {
+                if self.below(3) > 0 {
+                    out.push_str(&format!("    {n} = {}\n", step(self, n)));
+                }
+            }
+            out.push_str("  end\n  a\nend\n");
+        }
+        out
+    }
+
+    /// The same, for a list.
+    fn endless_list(&mut self) -> String {
+        let next = |c: &mut Chance| {
+            let k = c.below(3);
+            let all =
+                [format!("drop(xs {k})"), format!("take(xs {k})"), "filter(xs fn(x) = x > a)".into(), "push(xs a)".into(), "rest".into()];
+            all[c.below(5)].clone()
+        };
+        let guard = self.condition(&["a", "len(xs)"], 0);
+        let (one, two) = (next(self), next(self));
+        let step = self.one(&["a", "a - 1", "a + 1", "w", "len(rest)"]).to_string();
+        match self.below(2) {
+            0 => format!("fn f(xs: List(Int) a: Int)\n  match xs\n    [] -> 0\n    [w ..rest] if {guard} -> 1 + f({one} ({step}))\n    [w ..rest] -> f({two} a)\n  end\nend\n"),
+            _ => {
+                let one = one.replace("rest", "xs[1..len(xs) - 1]").replace("xs[1..len(xs) - 1]", "drop(xs 1)");
+                let step = step.replace("len(rest)", "len(xs)").replace('w', "len(xs) - 1");
+                format!("fn f(xs: List(Int) a: Int)\n  while {guard} do\n    xs = {one}\n    a = {step}\n  end\n  a\nend\n")
+            }
+        }
+    }
 }
 
 /// `//` and `%` for numbers of every sign: what is proved is true, and the
@@ -362,47 +695,121 @@ fn divisions_of_every_sign() {
     assert!(proved > 60, "{proved} proved");
 }
 
+/// How many programs a test tries, and the first number of their choice.
+fn chosen(seed: u64) -> (usize, Chance) {
+    let given = |name| std::env::var(name).ok().and_then(|n| n.parse::<u64>().ok());
+    (given("RYTHME_VERIFY_PROGRAMS").unwrap_or(40) as usize, Chance(given("RYTHME_VERIFY_SEED").unwrap_or(0) + seed))
+}
+
+/// What is `PROVED` of `f` in this program is true for all these arguments:
+/// how many places are proved, how many runs stopped at a promise, and
+/// whether `f` is said to end each time.
+fn tried(name: &str, code: &str, all: &[Vec<rythme::value::Value>]) -> (usize, usize, bool) {
+    let path = file(name, code);
+    let text = rythme::verify::json_of(&path);
+    let json = Json::parse(&text).unwrap_or_else(|_| panic!("{code}\n{text}"));
+    let Json::Arr(promises) = json.get("promises") else { panic!("{text}") };
+    // The words of each place: a line and a column.
+    let mut words: HashMap<(i64, i64), Vec<&str>> = HashMap::new();
+    let (mut proved, mut stopped) = (0, 0);
+    for p in promises {
+        let at = (p.get("at").get("line").as_i64().unwrap(), p.get("at").get("column").as_i64().unwrap());
+        words.entry(at).or_default().push(p.get("status").as_str().unwrap());
+        proved += usize::from(p.get("status").as_str() == Some("PROVED"));
+    }
+    let ends = json.get("files").as_array()[0].get("termination").as_str() == Some("PROVED");
+    let mut driver = rythme::driver::Driver::new();
+    driver.quiet = true;
+    let module = driver.load_file(&path).unwrap_or_else(|| panic!("{code}"));
+    driver.definitions(&module);
+    let f = driver.interp.globals.get(&rythme::symbol::Sym::new("f")).cloned().unwrap();
+    for args in all {
+        driver.interp.set_step_limit(20_000);
+        let shown: Vec<String> = args.iter().map(|v| v.repr()).collect();
+        let Err(d) = driver.interp.call(f.clone(), args.clone(), rythme::source::Span::default()) else { continue };
+        let endless = driver.interp.out_of_steps() || d.code == "E014";
+        // (A `for` always ends, but may be too long to wait for.)
+        assert!(!(ends && endless) || code.contains("  for "), "f({}) goes on\n{code}", shown.join(" "));
+        if endless {
+            stopped += 1;
+        }
+        let Some(span) = d.span.filter(|s| matches!(d.code, "E029" | "E008" | "E007") && s.end > 0) else { continue };
+        stopped += 1;
+        let source = rythme::source::get(span.file).unwrap();
+        let (line, column) = source.line_col(span.start as usize);
+        // (E008 shows the operator or the whole division: the line is enough.)
+        let found: Vec<&str> = match d.code {
+            "E029" => words.get(&(line as i64, column as i64)).cloned().unwrap_or_default(),
+            _ => words.iter().filter(|((l, _), _)| *l == line as i64).flat_map(|(_, w)| w.clone()).collect(),
+        };
+        let what = format!("f({}) stops: {} at {line}:{column}\n{code}\n{text}", shown.join(" "), d.message);
+        assert!(found.iter().any(|w| *w != "PROVED"), "{what}");
+    }
+    (proved, stopped, ends)
+}
+
+fn int(n: i64) -> rythme::value::Value {
+    rythme::value::Value::Int(n)
+}
+
+fn pairs() -> Vec<Vec<rythme::value::Value>> {
+    (-6..7).flat_map(|a| (-6..7).map(move |b| vec![int(a), int(b)])).collect()
+}
+
+/// Some lists, each with some numbers.
+fn lists() -> Vec<Vec<rythme::value::Value>> {
+    let mut chance = Chance(7);
+    let mut all: Vec<Vec<i64>> = vec![vec![], vec![0], vec![1], vec![-1], vec![2, 1], vec![1, 1, 1], vec![-3, 0, 4]];
+    all.extend((0..12).map(|i| (0..1 + i % 6).map(|_| chance.below(9) as i64 - 4).collect()));
+    let with = |xs: &Vec<i64>, a: i64| vec![rythme::value::Value::list(xs.iter().map(|n| int(*n)).collect()), int(a)];
+    all.iter().flat_map(|xs| (-3..5).map(move |a| with(xs, a))).collect()
+}
+
 /// What is `PROVED` of random functions is true for every value tried.
 fn proved_is_never_false(seed: u64) {
-    let count = std::env::var("RYTHME_VERIFY_PROGRAMS").ok().and_then(|n| n.parse().ok()).unwrap_or(40);
-    let mut chance = Chance(std::env::var("RYTHME_VERIFY_SEED").ok().and_then(|n| n.parse().ok()).unwrap_or(0) + seed);
+    let (count, mut chance) = chosen(seed);
     let (mut proved, mut stopped) = (0, 0);
+    let all = pairs();
     for _ in 0..count {
-        let code = chance.program();
-        let path = file(&format!("random{seed}.ry"), &code);
-        let text = rythme::verify::json_of(&path);
-        let json = Json::parse(&text).unwrap_or_else(|_| panic!("{code}\n{text}"));
-        let Json::Arr(promises) = json.get("promises") else { panic!("{text}") };
-        // The words of each place: a line and a column.
-        let mut words: HashMap<(i64, i64), Vec<&str>> = HashMap::new();
-        for p in promises {
-            let at = (p.get("at").get("line").as_i64().unwrap(), p.get("at").get("column").as_i64().unwrap());
-            words.entry(at).or_default().push(p.get("status").as_str().unwrap());
-            proved += usize::from(p.get("status").as_str() == Some("PROVED"));
-        }
-        let mut driver = rythme::driver::Driver::new();
-        driver.quiet = true;
-        let module = driver.load_file(&path).unwrap_or_else(|| panic!("{code}"));
-        driver.definitions(&module);
-        let f = driver.interp.globals.get(&rythme::symbol::Sym::new("f")).cloned().unwrap();
-        for (a, b) in (-6..7).flat_map(|a| (-6..7).map(move |b| (a, b))) {
-            driver.interp.set_step_limit(20_000);
-            let args = vec![rythme::value::Value::Int(a), rythme::value::Value::Int(b)];
-            let Err(d) = driver.interp.call(f.clone(), args, rythme::source::Span::default()) else { continue };
-            let Some(span) = d.span.filter(|s| matches!(d.code, "E029" | "E008" | "E007") && s.end > 0) else { continue };
-            stopped += 1;
-            let source = rythme::source::get(span.file).unwrap();
-            let (line, column) = source.line_col(span.start as usize);
-            // (E008 shows the operator or the whole division: the line is enough.)
-            let found: Vec<&str> = match d.code {
-                "E029" => words.get(&(line as i64, column as i64)).cloned().unwrap_or_default(),
-                _ => words.iter().filter(|((l, _), _)| *l == line as i64).flat_map(|(_, w)| w.clone()).collect(),
-            };
-            assert!(found.iter().any(|w| *w != "PROVED"), "f({a} {b}) stops: {} at {line}:{column}\n{code}\n{text}", d.message);
-        }
+        let (p, s, _) = tried(&format!("random{seed}.ry"), &chance.program(), &all);
+        (proved, stopped) = (proved + p, stopped + s);
     }
     println!("{proved} proved, {stopped} stopped");
     assert!(proved > count / 2 && stopped > count, "{proved} proved, {stopped} stopped");
+}
+
+#[test]
+fn proved_of_lists_is_never_false() {
+    let (count, mut chance) = chosen(4);
+    let (mut proved, mut stopped) = (0, 0);
+    let all = lists();
+    for i in 0..5 * count {
+        let code = if i % 5 == 0 { chance.list_program() } else { chance.short_list_program() };
+        let (p, s, _) = tried("random_lists.ry", &code, &all);
+        (proved, stopped) = (proved + p, stopped + s);
+    }
+    println!("{proved} proved, {stopped} stopped");
+    assert!(proved > count / 2 && stopped > count, "{proved} proved, {stopped} stopped");
+}
+
+#[test]
+fn what_ends_is_never_false() {
+    // (Calls that never end need more room than the thread of a test has.)
+    std::thread::Builder::new().stack_size(256 << 20).spawn(try_what_ends).unwrap().join().unwrap();
+}
+
+fn try_what_ends() {
+    let (count, mut chance) = chosen(5);
+    let (mut proved, mut endless) = (0, 0);
+    let (numbers, xs) = (pairs(), lists());
+    for i in 0..4 * count {
+        let (_, stopped, ends) =
+            if i % 3 == 0 { tried("ends.ry", &chance.endless_list(), &xs) } else { tried("ends.ry", &chance.endless_program(), &numbers) };
+        proved += usize::from(ends);
+        endless += usize::from(!ends && stopped > 0);
+    }
+    println!("{proved} end, {endless} do not");
+    assert!(proved > count / 3 && endless > count, "{proved} end, {endless} do not");
 }
 
 #[test]

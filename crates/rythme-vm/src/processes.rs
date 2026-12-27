@@ -87,7 +87,7 @@ mod sys {
     const SIGSTOP: c_int = if cfg!(target_os = "linux") { 19 } else { 17 };
     const SIGCONT: c_int = if cfg!(target_os = "linux") { 18 } else { 19 };
     const SIG_DFL: usize = 0;
-    const SIG_IGN: usize = 1;
+    const SIG_ERR: usize = usize::MAX;
 
     /// What the signals are passed on to: a process, or minus a group; 0 is free.
     static FOLLOWED: [AtomicI32; 64] = [const { AtomicI32::new(0) }; 64];
@@ -118,10 +118,12 @@ mod sys {
         WATCH.call_once(|| {
             for sig in [SIGHUP, SIGINT, SIGTERM] {
                 // SAFETY: the handler only calls functions allowed in one. A
-                // signal ignored from the start (`nohup`) stays ignored.
+                // signal ignored from the start (`nohup`) stays ignored, and
+                // a program that has Rythme inside it keeps its own handler.
                 unsafe {
-                    if signal(sig, on_signal as extern "C" fn(c_int) as usize) == SIG_IGN {
-                        signal(sig, SIG_IGN);
+                    let before = signal(sig, on_signal as extern "C" fn(c_int) as usize);
+                    if before != SIG_DFL && before != SIG_ERR {
+                        signal(sig, before);
                     }
                 }
             }

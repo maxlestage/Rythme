@@ -110,7 +110,7 @@ part, la dernière instruction sort. **Tout nouveau fabricant d'instructions, ce
 passer par `Chunk::check`.** Un outil de Rust, Miri, cherche les fautes de mémoire :
 
 ```bash
-cargo +nightly miri test -p rythme-vm --lib vm
+MIRIFLAGS=-Zmiri-disable-isolation cargo +nightly miri test -p rythme-vm --lib vm
 ```
 
 ## Le débogueur

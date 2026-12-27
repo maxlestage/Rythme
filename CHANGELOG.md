@@ -12,6 +12,29 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-27
+
+Tasks can be limited in time and stopped, and `rythme verify` proves more: what lists hold, and that a program ends. Rythme 5.1 adds to 5.0 and removes nothing: a program that runs with 5.0 gives the same result.
+
+### Added
+
+- **`await_for(task seconds)`** waits for a task no longer than this time: `Ok(result)`, or `Err(message)` and the task is cancelled.
+- **`await_first(tasks)`** gives the result of the first finished task of a list and cancels the others.
+- **`cancel(task)`** stops a task, with the tasks it started. It stops at its next call or turn of a loop; the `sleep`, the request or the program it waits for is stopped at once.
+- **`rythme verify` follows the elements of lists**: `requires all(xs fn(x) = x > 0)` is known inside the function, and `ensures all(result ...)` can be `PROVED` through `map`, `filter`, `push`, `+`, `take`, `drop`, `sort`, `slice`, `sum`, `xs[i] = v` and loops. A function given to `map` or `filter` is judged for the elements of the list only.
+- **`rythme verify` can prove that a program ends**: `Termination` is `PROVED` when each function that calls itself, and each `while`, gets nearer to its end every time.
+
+### Changed
+
+- A task that waits (`sleep`, a request, `run`) leaves its core to the others: 32 tasks that wait 0.3 seconds take 0.3 seconds, not 2.4 on 4 cores. Up to 64 run at once; those that compute still share the cores.
+- Linux on ARM64 and macOS on Intel run every test, and Miri watches the memory of the virtual machine, at each change.
+
+### Fixed
+
+- `[1 ..rest]` in a `match` is a list that starts with 1, like `[1, ..rest]`, not the beginning of a range.
+- A program in Rust that has Rythme inside it keeps its own handlers of signals when a Rythme program starts another one.
+- The site and the playground color `requires`, `ensures`, `invariant` and `where`.
+
 ## [5.0.0] - 2026-12-27
 
 A function can say what it needs and what it gives, and Rythme can prove some of it. Rythme 5.0 adds to 4.1 and removes nothing: a program that runs with 4.1 gives the same result.

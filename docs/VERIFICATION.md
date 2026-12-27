@@ -42,7 +42,7 @@ jamais refuser un programme correct.
 | `Chunk::check` | chaque instruction de la VM lit une case qui existe, chaque saut arrive quelque part | existe, à chaque fonction compilée |
 | 959 tests, 718 programmes de référence | mêmes résultats que la 4.0.2 et la 4.1.0 | existe : [TESTING.md](TESTING.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
 | programmes au hasard | aucun plantage trouvé | existe, avec une graine fixe |
-| Miri, sur la VM | pas de faute de mémoire dans les cas lancés | existe, lancé à la main, pas dans la CI |
+| Miri, sur la VM | pas de faute de mémoire dans les cas lancés | existe, à chaque changement, dans la CI |
 | relecture de la HIR et de la MIR, les deux formes du futur compilateur ([COMPILER.md](architecture/COMPILER.md)) | leur forme est correcte après chaque passe | écrit et testé, dans `crates/rythme-ir` ; **`rythme` ne s'en sert pas** |
 | même résultat par la MIR et par la VM | sur les programmes du dépôt et au hasard | de même |
 | même résultat par le code natif et par la VM | sur la partie du langage qu'il accepte | écrit et testé, dans `crates/rythme-native` ([NATIVE.md](architecture/NATIVE.md)) ; de même |
@@ -93,7 +93,7 @@ Rust. Une passe de Rythme dont le modèle est démontré reste donc `TESTED` ; l
 
 | Outil | Place proposée |
 |---|---|
-| Miri | dans la CI, sur la VM : le plus utile et le moins cher |
+| Miri | dans la CI depuis la 5.1, sur la VM |
 | Kani, Creusot | un essai, sur `buffer.rs` ou `bigint.rs`, petits et sensibles ; gardés s'ils trouvent quelque chose |
 | proptest | non : `tests/fuzz.rs` et `check_all` font déjà ce travail, sans dépendance |
 | exploration d'un modèle (*model checking*) | plus tard, pour les tâches et leur annulation, quand elles existeront |
@@ -158,7 +158,7 @@ print(half(x))
 le texte est :
 
 ```text
-rythme verify half.ry        rythme 5.0.0 · sha256:60335868678a
+rythme verify half.ry        rythme 5.1.0 · sha256:60335868678a
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -186,7 +186,7 @@ format est dans [le schéma](rythme-output.schema.json) (`verify`). Ici, les deu
 
 ```json
 {
-  "version": 1, "command": "verify", "rythme": "5.0.0", "language": "en",
+  "version": 1, "command": "verify", "rythme": "5.1.0", "language": "en",
   "files": [{"path": "half.ry", "sha256": "6033...", "termination": "NOT PROVED", "overall": "NOT FULLY VERIFIED"}],
   "promises": [
     {
@@ -228,14 +228,21 @@ essaie des valeurs.
 1. **Suivre chaque chemin.** Un paramètre `n: Int` est un entier inconnu. À chaque `if`, les deux chemins sont suivis,
    chacun avec ce que l'on sait en plus. Ce qui n'est pas compris donne une valeur inconnue : on prouve moins, jamais
    faux.
-2. **Une boucle** : les noms qu'elle change deviennent inconnus, sauf ce que dit l'`invariant`. Celui-ci est jugé à
-   l'entrée, puis à la fin d'un tour quelconque.
-3. **Prouver**, c'est supposer le contraire et n'y trouver aucune solution entière. `a // b` et `a % b` deviennent deux
+2. **Une liste** se souvient d'où viennent ses éléments : d'une autre liste, d'un `filter`, d'un `map`, de `push`. Pour
+   juger `all(xs f)`, un élément quelconque est pris, et `f` suivie sur lui. Après un `all` vrai, on le sait de chaque
+   élément de cette liste, et d'aucune autre.
+3. **Une boucle** : les noms qu'elle change deviennent inconnus, sauf ce que dit l'`invariant`. Celui-ci est jugé à
+   l'entrée, puis à la fin d'un tour quelconque. Une liste d'entiers qui le reste à chaque tour est encore une liste
+   d'entiers après.
+4. **La fin** : pour un `while`, ou une fonction qui s'appelle elle-même, un entier (un paramètre, une longueur, ou une
+   différence de deux) doit être au moins 0 et diminuer à chaque fois, sur tous les chemins. Le même pour tous les
+   appels. Une fonction qui passe par une autre pour revenir à elle, ou qui est donnée en valeur, reste `NOT PROVED`.
+5. **Prouver**, c'est supposer le contraire et n'y trouver aucune solution entière. `a // b` et `a % b` deviennent deux
    entiers `q` et `r` avec `a == b * q + r` et un reste borné par `b`. Le reste est du calcul de sommes (la méthode de
    Fourier et Motzkin, en arrondissant aux entiers), plus deux faits : un carré n'est pas négatif, un produit de deux
    nombres positifs est positif.
-4. **La recherche s'arrête** après un travail fixé, le même sur toutes les machines : la promesse reste `CHECKED`.
-5. **Chercher un cas faux** : les fonctions qui ne font que calculer, dont les paramètres sont écrits `Int`, `Bool` ou
+6. **La recherche s'arrête** après un travail fixé, le même sur toutes les machines : la promesse reste `CHECKED`.
+7. **Chercher un cas faux** : les fonctions qui ne font que calculer, dont les paramètres sont écrits `Int`, `Bool` ou
    `List(Int)`, sont lancées sur 300 cas au plus, toujours les mêmes.
 
 **Ce qui est cru, et écrit dans le rapport** : un type écrit (`n: Int` n'est pas vérifié à l'exécution quand la valeur
@@ -243,9 +250,11 @@ vient d'ailleurs), et une promesse déjà passée (le programme s'arrête si ell
 
 **Comment on sait qu'il ne ment pas** : `tests/verify.rs` écrit des programmes au hasard, avec des promesses au hasard, les
 juge, puis les lance sur 169 paires de valeurs. Une promesse dite `PROVED` qui arrête un seul de ces lancements fait
-échouer le test. Un autre test passe en revue 432 phrases sur `//` et `%`, pour tous les signes. La suite essaie 120
-programmes à chaque passage ; 13 500 autres ont été essayés avant la publication : 11 701 `PROVED`, aucun faux. Et six
-fausses règles, glissées exprès une par une dans le calcul, ont toutes fait échouer ces tests. Ce sont des tests, pas une
+échouer le test. Deux autres font de même pour les listes (152 cas chacun), et pour les fonctions et les `while` dont la
+fin est dite `PROVED` : un seul qui continue sans fin fait échouer le test. Un autre passe en revue 432 phrases sur `//`
+et `%`, pour tous les signes. La suite essaie 480 programmes à chaque passage ; 13 500 autres avaient été essayés avant la
+5.0 : 11 701 `PROVED`, aucun faux. Et quatorze fausses règles, glissées exprès une par une, ont toutes fait échouer ces
+tests. Ce sont des tests, pas une
 preuve.
 
 ## Ce que le cahier des charges vise, et ce qu'on peut en promettre

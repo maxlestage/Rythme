@@ -1034,8 +1034,8 @@ const KEYWORD_DOCS: &[(&str, &str, &str, &str, &str)] = &[
     ),
     (
         "await",
-        "Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks.",
-        "Devant une valeur : `await tâche` attend une tâche (l'appel d'une `async fn`) et donne son résultat, comme `await(tâche)`. Une erreur dans la tâche arrête le programme au `await`. `await_all(tâches)` attend une liste de tâches.",
+        "Before a value: `await task` waits for a task (the call of an `async fn`) and gives its result, like `await(task)`. An error in the task stops the program at the `await`. `await_all(tasks)` waits for a list of tasks. `await_for(task seconds)` waits no longer than that time.",
+        "Devant une valeur : `await tâche` attend une tâche (l'appel d'une `async fn`) et donne son résultat, comme `await(tâche)`. Une erreur dans la tâche arrête le programme au `await`. `await_all(tâches)` attend une liste de tâches. `await_for(tâche secondes)` n'attend que ce temps.",
         "async fn square(x) = x * x\nprint(await square(7) + 1)    # 50",
         "functions",
     ),
@@ -1535,8 +1535,8 @@ The language
   try/catch, throw               Ok(x) or Err(message), and ? to pass it on
   async function, await          async fn, await (tasks run on other cores)
   Promise.all(ps)                await_all(tasks)
-  Promise.race, a timeout        none: `await` waits until the task is done
-                                 (http_get gives an Err after 30 seconds)
+  Promise.race(ps)               await_first(tasks)
+  a timeout, AbortController     await_for(task seconds), cancel(task)
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)
@@ -1624,8 +1624,8 @@ Le langage
   try/catch, throw               Ok(x) ou Err(message), et ? pour le transmettre
   async function, await          async fn, await (des tâches sur d'autres cœurs)
   Promise.all(ps)                await_all(taches)
-  Promise.race, un délai limite  rien : `await` attend la fin de la tâche (http_get
-                                 donne un Err après 30 secondes)
+  Promise.race(ps)               await_first(taches)
+  un délai, AbortController      await_for(tache secondes), cancel(tache)
   [...xs, 3], {...a, b: 2}       [..xs 3], {..a b: 2}
   a?.b?.c                        dig(a ["b" "c"])
   a.b ?? 0                       unwrap_or(get(a "b") 0)

@@ -1,0 +1,13 @@
+# Tasks as 5.0 ran them: results in order, errors as values or at the await.
+async fn slow(n)
+  sleep(0.01 * (4 - n))
+  n * 10
+end
+async fn nested(n) = if n == 0 then 0 else 1 + await nested(n - 1)
+async fn wrong(n) = 10 // n
+print(await_all([slow(1) slow(2) slow(3)]))
+print(await nested(20))
+t = slow(2)
+print(await t await t)
+print(await_all(1..5 |> map(fn(x) = nested(x))))
+print(await wrong(0))
