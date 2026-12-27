@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 const RUNS: usize = 7;
 
-const PROGRAMS: [(&str, &str); 6] = [
+const PROGRAMS: [(&str, &str); 9] = [
     ("fib(32), as in bench/fib.ry", "fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)\nprint(fib(32))\n"),
     ("fib(38)", "fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)\nprint(fib(38))\n"),
     (
@@ -38,6 +38,72 @@ for a in 1..500 do
   for b in 1..500 do total += step(0.0, 0.0, a / 250 - 1.5, b / 250 - 1.0, 200) end
 end
 print(total)
+",
+    ),
+    (
+        "sieve of 5,000,000",
+        "fn sieve(n)
+  marks = map(0..n fn(i) = i > 1)
+  i = 2
+  while i * i <= n do
+    if marks[i] then
+      j = i * i
+      while j <= n do
+        marks[j] = false
+        j += i
+      end
+    end
+    i += 1
+  end
+  count(marks fn(m) = m)
+end
+print(sieve(5_000_000))
+",
+    ),
+    (
+        "merge sort of 500,000",
+        "fn merge(a b)
+  out = []
+  i = 0
+  j = 0
+  while i < len(a) and j < len(b) do
+    if a[i] <= b[j] then
+      out += [a[i]]
+      i += 1
+    else
+      out += [b[j]]
+      j += 1
+    end
+  end
+  [..out ..drop(a i) ..drop(b j)]
+end
+fn merge_sort(xs)
+  n = len(xs)
+  if n < 2 then return xs
+  half = n // 2
+  merge(merge_sort(take(xs half)) merge_sort(drop(xs half)))
+end
+numbers = []
+x = 42
+for i in 1..500_000 do
+  x = (x * 1103515245 + 12345) % 2147483648
+  numbers += [x]
+end
+sorted = merge_sort(numbers)
+print(sorted[0] sorted[249_999] sorted[-1])
+",
+    ),
+    (
+        "sum of a million numbers, 40 times",
+        "xs = map(1..1_000_000 fn(i) = i * 3 % 1000)
+fn total(xs)
+  t = 0
+  for x in xs do t += x
+  t
+end
+whole = 0
+for turn in 1..20 do whole += total(xs) + sum(xs)
+print(whole)
 ",
     ),
     (

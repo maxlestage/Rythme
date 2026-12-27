@@ -53,7 +53,7 @@ fn the_programs_of_tests_compat_and_bench() {
     files.extend(programs("bench"));
     let (ran, errors, refused) = all(&files, "en");
     // (Fewer would mean that something supported is not anymore.)
-    assert!(ran >= 90 && errors >= 14, "only {ran} programs run, {errors} with an error");
+    assert!(ran >= 160 && errors >= 25, "only {ran} programs run, {errors} with an error");
     let mut why = std::collections::BTreeMap::new();
     for line in &refused {
         // FILE:LINE:COLUMN: not supported in machine code yet: WHAT

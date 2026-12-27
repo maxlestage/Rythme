@@ -256,8 +256,10 @@ pub fn check(body: &Body, kinds: &[Kind], counts: &[BlockCounts]) -> Result<(), 
             _ => {}
         }
         change(&mut held, &plan.end.drop, -1)?;
-        if matches!(data.end, End::Return(_) | End::TailCall { .. }) {
-            if let Some(v) = held.keys().next() {
+        // (The program stops: only what the message shows is still held.)
+        let shown = if let End::Fail(_, v, _) = &data.end { Some(*v) } else { None };
+        if data.end.gotos().is_empty() {
+            if let Some(v) = held.keys().find(|v| Some(**v) != shown) {
                 return Err(format!("b{b}: v{} is never freed", v.0));
             }
         }

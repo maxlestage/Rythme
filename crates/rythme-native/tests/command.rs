@@ -411,8 +411,7 @@ fn the_table_of_the_program() {
 /// The plan of the counts is checked, and the check sees a broken plan.
 #[test]
 fn a_broken_plan_is_seen() {
-    let (_dir, p) = load(
-        "fn f(a, b)
+    let small = "fn f(a, b)
   c = a + b
   if c == a then c = b + c end
   while c != a do
@@ -423,8 +422,22 @@ fn a_broken_plan_is_seen() {
   f(c, a)
 end
 f(\"a\", \"b\")
-",
-    );
+";
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/programs");
+    let mut files: Vec<_> = std::fs::read_dir(dir).unwrap().map(|f| f.unwrap().path()).collect();
+    files.sort();
+    let texts = files.iter().filter(|f| f.is_file()).map(|f| std::fs::read_to_string(f).unwrap());
+    let mut broken = 0;
+    for text in texts.filter(|t| !t.lines().any(|l| l.starts_with("use "))).chain([small.to_string()]) {
+        broken += broken_plans(&text);
+    }
+    println!("{broken} broken plans, all seen");
+    assert!(broken > 600, "only {broken} broken plans");
+}
+
+/// Breaks the plan of each body of a program, one owner at a time.
+fn broken_plans(text: &str) -> usize {
+    let (_dir, p) = load(text);
     let facts = facts::find(&p).unwrap_or_else(|n| panic!("{n}"));
     let mut broken = 0;
     for id in &facts.order {
@@ -451,5 +464,5 @@ f(\"a\", \"b\")
             }
         }
     }
-    assert!(broken > 5, "only {broken} broken plans");
+    broken
 }
