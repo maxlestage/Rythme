@@ -11,7 +11,7 @@ fn main() {
     for path in ["Cargo.toml", "Cargo.lock", "runtime"] {
         println!("cargo::rerun-if-changed={}", here.join(path).display());
     }
-    for path in ["Cargo.toml", "src", "macros"] {
+    for path in ["Cargo.toml", "src", "macros", "crates/rythme-base", "crates/rythme-syntax"] {
         println!("cargo::rerun-if-changed={}", root.join(path).display());
     }
 

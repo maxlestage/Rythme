@@ -407,7 +407,7 @@ fn no_clause(here: Here, args: Vec<Value>) {
         let at = span(*at);
         let params = args.iter().map(|_| Pattern::new(PatKind::Wildcard, at)).collect();
         let guard = Some(Expr::new(ExprKind::Bool(false), at));
-        Rc::new(Clause { params, guard, body: Expr::new(ExprKind::Unit, at), span: at, ret: None })
+        Rc::new(Clause { params, guard, body: Expr::new(ExprKind::Unit, at), span: at, ret: None, defaults: Vec::new() })
     };
     let def = FnDef {
         name: Some(Sym::new(&f.name)),
