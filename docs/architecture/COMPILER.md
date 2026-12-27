@@ -8,9 +8,9 @@ commande `rythme` ne dépend d'aucune des deux, et la VM reçoit toujours ses in
 
 | Étape | Fichier | Reçoit | Donne |
 |---|---|---|---|
-| 1. les mots | `src/lexer.rs`, `lex` | le texte, le numéro du fichier | `Lexed` : les mots, leur place, les commentaires `##` |
-| 2. les phrases | `src/parser.rs`, `parse` | `Lexed` | `Vec<Item>`, l'**AST** (`src/ast.rs`) |
-| 3. les autres fichiers | `src/driver.rs`, `src/modules.rs` | les `use` | les modules chargés ; `geometry.area` devient un seul nom |
+| 1. les mots | `crates/rythme-syntax/src/lexer.rs`, `lex` | le texte, le numéro du fichier | `Lexed` : les mots, leur place, les commentaires `##` |
+| 2. les phrases | `crates/rythme-syntax/src/parser.rs`, `parse` | `Lexed` | `Vec<Item>`, l'**AST** (`crates/rythme-syntax/src/ast.rs`) |
+| 3. les autres fichiers | `src/driver.rs`, `crates/rythme-syntax/src/modules.rs` | les `use` | les modules chargés ; `geometry.area` devient un seul nom |
 | 4. la vérification | `src/check.rs`, `src/types.rs` | l'AST, les noms déjà connus | des erreurs et des avertissements |
 | 5. les noms numérotés | `src/compile.rs` | l'AST, une fonction à la fois | l'arbre `Node` : la forme intermédiaire d'aujourd'hui |
 | 6. les instructions | `src/vm/gen.rs` | `Node` | `Chunk` : la liste d'instructions de la fonction |

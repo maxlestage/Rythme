@@ -421,15 +421,15 @@ feature `window`, on by default) and is organised as a pipeline:
 
 | File | Role |
 |------|------|
-| [`src/lexer.rs`](src/lexer.rs) | text → tokens (with `{...}` inside texts) |
-| [`src/parser.rs`](src/parser.rs) | tokens → syntax tree, with hints for common mistakes |
+| [`crates/rythme-syntax/src/lexer.rs`](crates/rythme-syntax/src/lexer.rs) | text → tokens (with `{...}` inside texts) |
+| [`crates/rythme-syntax/src/parser.rs`](crates/rythme-syntax/src/parser.rs) | tokens → syntax tree, with hints for common mistakes |
 | [`src/check.rs`](src/check.rs) | finds errors before running: names, arguments, kinds of values, forgotten cases |
 | [`src/types.rs`](src/types.rs) | what the checker knows for sure about values: their types |
 | [`src/check/needs.rs`](src/check/needs.rs) | what the parameters of each function must be, and the calls that always fail |
 | [`src/compile.rs`](src/compile.rs) | prepares functions: each local name becomes a numbered slot |
 | [`src/vm/`](src/vm) | the virtual machine: instructions on registers, with tail calls that do not grow the stack |
 | [`src/interp.rs`](src/interp.rs) | the interpreter: names of the program, calls, what the tools need |
-| [`src/bigint.rs`](src/bigint.rs) | whole numbers beyond 64 bits, without a dependency |
+| [`crates/rythme-syntax/src/bigint.rs`](crates/rythme-syntax/src/bigint.rs) | whole numbers beyond 64 bits, without a dependency |
 | [`src/dict.rs`](src/dict.rs) | the persistent ordered tree behind dictionaries and sets, and the order of their keys |
 | [`src/builtins.rs`](src/builtins.rs) | 329 built-in functions, each with one name, documented in eight languages, JSON, CSV, HTTP and machine learning included ([compared with Ruby, Python and Elixir](docs/stdlib-audit.md), [and with JavaScript](docs/javascript.md)) |
 | [`src/builtins/`](src/builtins) | dates, files, other programs (`run`, `ask`), dictionaries and sets, regexes and text tools, CSV, generators of property tests |
@@ -441,7 +441,7 @@ feature `window`, on by default) and is organised as a pipeline:
 | [`src/project.rs`](src/project.rs), [`src/manifest.rs`](src/manifest.rs) | projects and packages: `rythme new`, `rythme install`, `rythme.toml`, `use package/file` |
 | [`src/registry.rs`](src/registry.rs), [`src/packages.rs`](src/packages.rs), [`src/index.rs`](src/index.rs) | packages: the client of the registry ([`registry/`](registry) is the server), `rythme search`, `info`, `add`, `update`, `publish`, `yank`, `login`, a git index when a project chooses one, checksums ([`src/sha256.rs`](src/sha256.rs)) and ranges of versions ([`src/semver.rs`](src/semver.rs)) |
 | [`src/testing.rs`](src/testing.rs) | `rythme test`: files and folders, `--filter`, `--watch`, the summary |
-| [`src/format.rs`](src/format.rs) | `rythme fmt`: the official layout, which never changes the meaning |
+| [`crates/rythme-syntax/src/format.rs`](crates/rythme-syntax/src/format.rs) | `rythme fmt`: the official layout, which never changes the meaning |
 | [`src/steps.rs`](src/steps.rs) | `rythme steps`: the evaluation shown step by step, for teaching |
 | [`src/debug/`](src/debug) | the debugger: `rythme debug` in a terminal, `rythme dap` for editors |
 | [`src/lsp/`](src/lsp) | the language server (`rythme lsp`): help inside editors |

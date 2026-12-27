@@ -21,7 +21,7 @@ pub const MAX_DIGITS: usize = 100_000;
 
 /// The number of bits of 10^MAX_DIGITS: smaller numbers surely fit, larger
 /// ones surely do not.
-pub(crate) const LIMIT_BITS: u64 = 332_193;
+pub const LIMIT_BITS: u64 = 332_193;
 
 /// Under this many digits (in base 2^32), multiplying digit by digit is the fastest.
 const KARATSUBA: usize = 40;

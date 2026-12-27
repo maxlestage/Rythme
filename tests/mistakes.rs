@@ -1,5 +1,5 @@
 //! What a beginner writes by mistake, or as in another language: the error is
-//! at the right place, and its help is the code to write (`src/mistakes.rs`).
+//! at the right place, and its help is the code to write (`crates/rythme-syntax/src/mistakes.rs`).
 
 mod common;
 

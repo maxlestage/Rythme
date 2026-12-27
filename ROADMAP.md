@@ -39,7 +39,7 @@ Les mots courts qui reviennent :
 | Phase | Du premier texte | État |
 |---|---|---|
 | [0. Audit et gel](#phase-0--audit-et-gel-des-fondations) | 0 | finie, sauf une description du langage écrite comme une norme |
-| [1. Workspace](#phase-1--workspace-rust) | 1 | commencé : une première crate sortie de `rythme`, `rythme-base` ; deux neuves, à côté |
+| [1. Workspace](#phase-1--workspace-rust) | 1 | commencé : deux crates sorties de `rythme`, `rythme-base` et `rythme-syntax` ; deux neuves, à côté |
 | [2. Types](#phase-2--types-effets-et-hir) | 1, 3 | partiel ; la HIR est en cours |
 | [3. Forme intermédiaire](#phase-3--la-forme-intermédiaire-mir) | 1 | en cours |
 | [4. Premier natif](#phase-4--premier-natif) | 2 | en cours ; un petit Rythme devient un programme pour Linux x86-64 |
@@ -176,8 +176,8 @@ Livrable : Rythme construit avec la nouvelle architecture, sans rien changer pou
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Création des crates | en cours | `rythme-base` (langues, noms, sources, messages, sortie) est sortie de `rythme`, qui l'utilise ; `rythme-ir` et `rythme-native` existent, sans utilisateur | `cargo test` dans la crate |
-| Séparation du frontend | à faire | trois fichiers séparés (`src/lexer.rs`, `parser.rs`, `ast.rs`), une seule crate | 13 liens à couper, comptés par `tools/carte.py` |
+| Création des crates | en cours | `rythme-base` (langues, noms, sources, messages, sortie) et `rythme-syntax` sont sorties de `rythme`, qui les utilise ; `rythme-ir` et `rythme-native` existent, sans utilisateur | `cargo test` dans la crate |
+| Séparation du frontend | existe | mots, phrases, AST, mise en forme et corrections : `crates/rythme-syntax`, qui n'utilise que `rythme-base`. Le vérificateur reste avec la VM ([pourquoi](docs/architecture/MIGRATION.md#les-crates)) | la carte : aucun lien de cette crate vers le haut |
 | Extraction de la VM | à faire | juste avant de lier un programme natif | toute la suite, avant et après |
 | Interfaces internes stables | partiel | les chemins à garder sont écrits | Facile, le site et le playground se construisent sans changer |
 | Erreurs communes | existe | `crates/rythme-base/src/diagnostic.rs`, 28 erreurs et 13 avertissements | `tests/i18n.rs`, `rythme explain` |
@@ -383,7 +383,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 3. Tester Linux ARM64 et macOS Intel avant de les publier.
 4. `crates/rythme-ir` sait dire toute la 4.1. En tirer les instructions de la
    VM (phase 3).
-5. Extraire les diagnostics et les sources : **fait** (`rythme-base`). Puis le lexer et le parser (phase 1).
+5. **Fait** : extraire les diagnostics et les sources (`rythme-base`), le lexer et le parser (`rythme-syntax`) (phase 1).
 6. Agrandir le natif de Linux x86-64 (phase 4) : les listes d'abord. Il lui faut aussi `args` et `int` pour lancer les
    programmes du [laboratoire](docs/BENCHMARKS.md).
 7. `requires`, vérifié à l'exécution (phase 7).

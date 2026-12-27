@@ -107,19 +107,19 @@ python3 tools/carte.py --qui builtins                             # un module en
 | `io` | 282 |  | 1 | 21 |  |  | 4 lignes en moins | rythme-base |
 | `source` | 144 |  | 0 | 34 |  |  | entier | rythme-base |
 | `symbol` | 137 |  | 0 | 22 |  |  | entier | rythme-base |
-| `parser` | 4509 |  | 12 | 12 | 2 | 12 | entier | rythme-syntax |
+| `parser` | 4509 |  | 12 | 12 | 2 |  | entier | rythme-syntax |
 | `format` | 2370 | 197 | 7 | 4 |  |  | entier | rythme-syntax |
 | `mistakes` | 1578 |  | 8 | 6 | 2 |  | entier | rythme-syntax |
 | `hints` | 1266 |  | 11 | 7 | 2 |  | entier | rythme-syntax |
 | `lexer` | 1107 |  | 9 | 17 | 2 |  | entier | rythme-syntax |
 | `fix` | 972 | 17 | 11 | 5 | 2 |  | entier | rythme-syntax |
-| `bigint` | 760 | 72 | 3 | 9 |  | 1 | entier | rythme-syntax |
+| `bigint` | 760 | 72 | 3 | 9 |  |  | entier | rythme-syntax |
 | `ast` | 678 |  | 3 | 22 |  |  | entier | rythme-syntax |
-| `suggest` | 661 |  | 4 | 21 | 2 | 2 | entier | rythme-syntax |
+| `suggest` | 661 |  | 4 | 21 | 2 |  | entier | rythme-syntax |
 | `names` | 341 |  | 0 | 4 |  |  | entier | rythme-syntax |
 | `removed` | 225 |  | 4 | 6 |  |  | entier | rythme-syntax |
 | `modules` | 208 |  | 3 | 4 |  |  | entier | rythme-syntax |
-| `format_spec` | 110 |  | 3 | 2 |  | 15 | entier | rythme-syntax |
+| `format_spec` | 110 |  | 3 | 2 |  |  | entier | rythme-syntax |
 | `builtins` | 16335 | 546 | 24 | 20 | 1 | 43 | entier | rythme-vm |
 | `check` | 9709 |  | 18 | 5 | 1 | 2 | entier | rythme-vm |
 | `help` | 6417 |  | 10 | 9 | 1 |  | 8 lignes en moins | rythme-vm |

@@ -1,6 +1,6 @@
 # De 4.x à 5.0 : le découpage, étape par étape
 
-**L'étape 1 est faite** : `rythme-base` existe, et `rythme` l'utilise. Deux autres crates existent déjà,
+**Les étapes 1 à 3 sont faites** : `rythme-base` et `rythme-syntax` existent, et `rythme` les utilise. Deux autres crates existent déjà,
 `rythme-ir` et `rythme-native`, parce qu'elles ne sont faites que de code neuf (étapes 4 et 7). La règle de chaque étape :
 
 1. **toute la suite de tests passe**, avant et après ;
@@ -12,13 +12,13 @@ refuse les cycles entre crates : tout le travail est de couper les cycles, pas d
 
 ## Les crates
 
-Sept suffisent pour commencer, dont quatre existent, sans compter la façade.
+Sept suffisent pour commencer, dont cinq existent, sans compter la façade.
 
 | Crate | Contient | État |
 |---|---|---|
 | `rythme-macros` | `t!`, et les traductions | existe |
 | `rythme-base` | langue, noms, fichiers sources, messages, sortie | **existe** dans `crates/rythme-base`, utilisée par `rythme` |
-| `rythme-syntax` | mots, phrases, AST, corrections, mise en forme, entiers | à faire |
+| `rythme-syntax` | mots, phrases, AST, corrections, mise en forme, entiers | **existe** dans `crates/rythme-syntax`, utilisée par `rythme` |
 | `rythme-ir` | types (`Ty`), HIR, MIR, leur vérification, les optimisations | **existe** dans `crates/rythme-ir`, sans utilisateur ; `Ty` est encore dans `rythme` |
 | `rythme-vm` | valeurs, fonctions du langage, vérificateur, aide, VM | à faire |
 | `rythme-native` | Cranelift, et lui seul | **commencée** dans `crates/rythme-native`, sans utilisateur, dans un workspace à part |
@@ -68,7 +68,7 @@ cargo test && cargo clippy --all-targets  # tout est vert
 bench/run.sh > avant.txt                  # la vitesse de référence, sur cette machine
 ```
 
-La carte dit quels modules se tiennent en cycle, et **les liens à couper** (22 après l'étape 1). La liste
+La carte dit quels modules se tiennent en cycle, et **les liens à couper** (9 après l'étape 3). La liste
 exacte est dans [OVERVIEW.md](OVERVIEW.md#la-carte). Les étapes ci-dessous les nomment tous.
 
 ## Étape 1. `rythme-base` : faite
@@ -100,46 +100,50 @@ Trois pièges, à retenir pour les étapes suivantes :
 
 1. **Les traductions.** `t!` les cherchait dans la crate que l'on compile : une crate publiée seule n'aurait rien
    trouvé. Elles sont maintenant à côté de la macro, dans `macros/i18n/`, et toutes les crates les trouvent.
-2. **`tests/i18n.rs` lit une liste de dossiers.** Il faut y ajouter chaque nouvelle crate, sinon ses messages ne
-   sont plus vérifiés, et **aucun test ne le dit**. La carte aussi a sa liste (`SORTIES`, dans `tools/carte.py`).
+2. **Des tests lisent le code de Rythme** : voir l'étape 3. La carte a sa liste de crates (`SORTIES`, dans
+   `tools/carte.py`).
 3. **`cargo test` à la racine ne teste que la racine**, sauf les crates nommées dans `default-members`, dans
    `Cargo.toml`. `rythme-ir` n'y est pas encore : `rythme` ne l'utilise pas, et la CI la teste à part.
 
 `playground/`, `site/`, `registry/`, `editors/zed/` et `crates/rythme-native/` restent dehors : ils ont leurs réglages
 de construction et leur `Cargo.lock`.
 
-## Étape 2. Libérer la syntaxe, sans rien déplacer
+## Étape 2. Libérer la syntaxe : faite
 
-Douze liens partent du lexer, du parser et de leurs voisins vers le haut. Ils se coupent **dans la crate
-actuelle**, un par un, chacun dans son propre changement :
+Treize liens partaient du lexer, du parser et de leurs voisins vers le haut. Ils ont été coupés dans la crate
+d'alors, avant tout déplacement :
 
 | Lien | Coupure |
 |---|---|
-| `fix`, `hints`, `mistakes`, `parser`, `suggest` → `builtins` (5) | ils veulent seulement savoir si un nom est celui d'une fonction du langage. Une liste de noms triée dans `removed.rs`, et un test qui la compare à `BUILTINS` ; `removed` et `is_format_spec` descendent aussi |
-| `ast` → `value` | `cmp_int_float` et `fmt_float` ne parlent que de nombres : dans `bigint.rs` |
-| `bigint` → `interp` | deux messages d'erreur sur des nombres : dans `bigint.rs` |
-| `bigint`, `parser` → `value` (2) | `bigint` rend « petit ou grand » par un type à lui, que `Value` sait lire |
-| `lexer`, `mistakes` → `check::quotes_help` (2) | une phrase : dans `suggest.rs` |
-| `format` → `driver::read_source` | dans `source.rs` ; la commande `rythme fmt`, qui est dans le même fichier, reste en haut |
+| `fix`, `hints`, `mistakes`, `parser`, `suggest` → `builtins` | ils voulaient seulement savoir si un nom est celui d'une fonction du langage : `names.rs` a la liste, et un test la compare au vrai tableau. Les noms retirés en 2.0 sont dans `removed.rs` |
+| `hints` → la lecture des formats (`">8.2f"`) | dans `format_spec.rs` ; ce qui écrit les nombres reste avec les fonctions |
+| `ast` → `value` | la comparaison exacte d'un entier et d'un nombre à virgule, et l'écriture de celui-ci : dans `bigint.rs` |
+| `bigint`, `parser` → `value`, `interp` | les opérations sur des **valeurs** sont dans `src/whole.rs` ; `bigint.rs` ne connaît que des nombres |
+| `hints`, `lexer`, `mistakes` → `check` | deux phrases d'aide : dans `suggest.rs` |
+| `format` → `driver` | la commande `rythme fmt` est dans `src/fmt.rs` ; `format.rs` ne lit aucun fichier |
+
+Le grand cycle est passé de 38 à 29 modules.
+
+## Étape 3. `rythme-syntax` : faite
 
 | | |
 |---|---|
-| Vérifier | la carte : plus aucune ligne de `rythme-syntax` dans « À couper » ; la suite ; `bench/run.sh`, à cause de `bigint` |
-| Défaire | chaque coupure seule |
+| Parti | `ast`, `bigint`, `lexer`, `parser`, `names`, `removed`, `suggest`, `hints`, `mistakes`, `fix`, `format`, `format_spec`, `modules` |
+| Changé | ce qui était `pub(crate)` dans ces fichiers est `pub` ; la crate dit elle-même qu'elle ne promet rien |
+| Défaire | `git revert` : les chemins `rythme::...` sont les mêmes |
 
-Elles rendent le code plus clair, même si le découpage s'arrête là.
+**Un chemin a changé** à l'étape 2 : `rythme::bigint::value` et ses quatre voisines sont dans `rythme::whole`. Ni Facile,
+ni le site, ni le playground ne s'en servaient.
 
-## Étape 3. `rythme-syntax`
-
-| | |
+| Vérifié, étapes 2 et 3 ensemble | Résultat |
 |---|---|
-| Part | `ast`, `bigint`, `lexer`, `parser`, `removed`, `suggest`, `hints`, `mistakes`, `fix`, `format`, `modules` |
-| À couper d'abord | l'étape 2 ; les éléments `pub(crate)` que les autres lisent deviennent `pub`, sous `#[doc(hidden)]` |
-| Vérifier | `cargo test`, `rythme fmt --check` sur `examples/`, les programmes au hasard |
-| Défaire | `git revert` |
+| toute la suite (928 tests, comparaison avec la 4.0.2 comprise), `cargo clippy --all-targets` | tout passe, aucun avertissement |
+| Facile (`cargo check --workspace --all-targets`), site, client du site, playground en WebAssembly | compilent **sans changer une ligne** |
+| `bench/run.sh`, face à la 4.1.0 | mêmes sorties pour les 15 programmes ; entre 5 % plus vite et 3 % plus lent, le bruit de la machine |
 
-Un déplacement et un changement ne vont **jamais** dans le même commit : `git mv` seul, puis le reste. Sinon
-l'histoire des fichiers est perdue, et personne ne peut relire.
+Un piège de plus, à retenir : trois tests lisent **le code de Rythme** (messages à traduire, codes d'erreur
+expliqués, programmes à mettre en forme). Avec une liste de dossiers écrite à la main, ils cessaient de regarder une
+partie du code **sans le dire**. `sources()`, dans `tests/common/mod.rs`, trouve maintenant toutes les crates.
 
 ## Étape 4. `rythme-ir` : la HIR
 

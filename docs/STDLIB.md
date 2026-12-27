@@ -10,8 +10,8 @@ exemple par fonction : `rythme help builtins`. La comparaison avec Ruby, Python 
 | | Cahier des charges | Mesuré | Comment |
 |---|---|---|---|
 | Fonctions intégrées | 328 | **319** | `rythme version --verbose`, et la table `BUILTINS` de `src/builtins.rs` |
-| Mots-clés | 18 | **18** | `KEYWORDS` de `src/lexer.rs` |
-| Mots réservés pour aider (`let`, `class`...) | — | 20 | `RESERVED` de `src/lexer.rs` |
+| Mots-clés | 18 | **18** | `KEYWORDS` de `crates/rythme-syntax/src/lexer.rs` |
+| Mots réservés pour aider (`let`, `class`...) | — | 20 | `RESERVED` de `crates/rythme-syntax/src/lexer.rs` |
 | Langues des messages | 8 | **8** (en, fr, es, de, pt, zh, it, ja) | `LANGUAGES` de `crates/rythme-base/src/lang.rs` |
 | Commandes | — | 32 | `COMMANDS` de `src/cli.rs` |
 

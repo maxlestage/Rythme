@@ -30,11 +30,11 @@ Le cahier des charges présente les génériques comme une nouveauté. Une bonne
 | Contraintes de types | partiel | trouvées toutes seules (`a > b` exige des valeurs qui se comparent), mais on ne peut pas les écrire | `src/check/needs.rs` |
 | Traits | à faire | aucun | |
 | Types associés | à faire | dépendent des traits | |
-| Types algébriques | existe | `type Forme = Cercle(rayon) \| Rect(largeur hauteur)` | `src/parser.rs` |
-| Types récursifs | existe | `Arbre(a)` contient des `Arbre(a)` | `src/parser.rs` |
+| Types algébriques | existe | `type Forme = Cercle(rayon) \| Rect(largeur hauteur)` | `crates/rythme-syntax/src/parser.rs` |
+| Types récursifs | existe | `Arbre(a)` contient des `Arbre(a)` | `crates/rythme-syntax/src/parser.rs` |
 | Types de fonctions | existe | `fn(Int Int) -> Bool` | `src/check/annot.rs` |
 | Types immuables | existe | toute valeur est immuable ; seul un **nom** reçoit une nouvelle valeur | `src/value.rs` |
-| Types numériques spécialisés | à faire | `Int` sans limite de taille et `Float` ; ni décimal exact, ni entier de 8 ou 32 bits | `src/bigint.rs` |
+| Types numériques spécialisés | à faire | `Int` sans limite de taille et `Float` ; ni décimal exact, ni entier de 8 ou 32 bits | `crates/rythme-syntax/src/bigint.rs` |
 | Types de références | à faire | sans objet tant que les valeurs ne changent pas | |
 | Vérification des conversions | existe | E022, E005 ; seul `+` convertit, un nombre ajouté à un texte | `src/builtins.rs` |
 | Exhaustivité des motifs | partiel | un cas oublié est l'avertissement W002, pas une erreur ; à l'exécution il devient E006 | `src/check.rs` |

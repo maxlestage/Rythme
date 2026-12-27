@@ -258,7 +258,7 @@ fn ternary_fix(toks: &[Token], q: usize) -> Option<crate::diagnostic::Fix> {
 
 /// The names of the functions defined with a `?` at the end in this code:
 /// `fn adult?(person) = ...`.
-pub(crate) fn predicates(toks: &[Token]) -> Vec<Sym> {
+pub fn predicates(toks: &[Token]) -> Vec<Sym> {
     let mut out = Vec::new();
     for w in toks.windows(3) {
         if let [Token { tok: Tok::Fn, .. }, name @ Token { tok: Tok::Ident(s), .. }, q] = w {
@@ -275,7 +275,7 @@ pub(crate) fn predicates(toks: &[Token]) -> Vec<Sym> {
 /// (`even?(4)`) or when a function of that name exists: a built-in one, or
 /// one defined in the code (`preds`). Otherwise the `?` is the operator that
 /// stops on `None` or `Err` (`value?`).
-pub(crate) fn predicate_at(toks: &[Token], i: usize, preds: &[Sym]) -> Option<Sym> {
+pub fn predicate_at(toks: &[Token], i: usize, preds: &[Sym]) -> Option<Sym> {
     let (Tok::Ident(s), Some(q)) = (&toks[i].tok, toks.get(i + 1)) else { return None };
     if q.tok != Tok::Question || q.span.start != toks[i].span.end {
         return None;
@@ -292,7 +292,7 @@ pub(crate) fn predicate_at(toks: &[Token], i: usize, preds: &[Sym]) -> Option<Sy
 /// does when the start of a value follows on the same line: a name, a number,
 /// a text, a symbol, `not`..., or a bracket after a space (`unless(x)` and
 /// `unless[0]`, without a space, use a value named `unless`).
-pub(crate) fn unless_at(toks: &[Token], i: usize) -> bool {
+pub fn unless_at(toks: &[Token], i: usize) -> bool {
     if !matches!(&toks[i].tok, Tok::Ident(s) if &*s.name() == "unless") {
         return false;
     }
@@ -322,7 +322,7 @@ pub(crate) fn unless_at(toks: &[Token], i: usize) -> bool {
 /// names than needed, never fewer. A call without parentheses whose first
 /// argument starts with `[` or `-` needs a name that is not among them (see
 /// [`command_at`]).
-pub(crate) fn value_names(toks: &[Token]) -> HashSet<Sym> {
+pub fn value_names(toks: &[Token]) -> HashSet<Sym> {
     value_places(toks).into_keys().collect()
 }
 
@@ -335,7 +335,7 @@ fn value_places(toks: &[Token]) -> HashMap<Sym, Span> {
 
 /// Does a function of this line have its body below: is one `fn(...)` not
 /// followed by `=`? (The `=` of `fn(x n = 2)` is in its parentheses.)
-pub(crate) fn body_below(line: &[&Tok]) -> bool {
+pub fn body_below(line: &[&Tok]) -> bool {
     line.iter().enumerate().any(|(i, t)| {
         let mut depth = 0;
         **t == Tok::Fn
@@ -351,18 +351,18 @@ pub(crate) fn body_below(line: &[&Tok]) -> bool {
 }
 
 /// Is this name `break` or `continue`, what leaves a loop or goes on with it?
-pub(crate) fn is_jump(s: Sym) -> bool {
+pub fn is_jump(s: Sym) -> bool {
     lexer::LOOP_WORDS.contains(&&*s.name())
 }
 
 /// Does the code of this file use `s`, `break` or `continue`, as a name?
-pub(crate) fn jump_is_a_name(s: Sym, file: u32) -> bool {
+pub fn jump_is_a_name(s: Sym, file: u32) -> bool {
     let text = crate::source::get(file).map(|f| f.text.clone());
     text.and_then(|t| lexer::lex(&t, file).ok()).is_some_and(|l| jump_names(&l.tokens).contains(&s))
 }
 
 /// The error for `break` or `continue` used as a value, or followed by one.
-pub(crate) fn jump_alone(s: Sym, at: Span) -> Diagnostic {
+pub fn jump_alone(s: Sym, at: Span) -> Diagnostic {
     Diagnostic::error("E001", t!("`{s}` is written alone: it gives no value", "`{s}` s'écrit seul : il ne donne aucune valeur")).at(at)
 }
 
@@ -528,13 +528,13 @@ fn nested_async(span: Span) -> Box<Diagnostic> {
 }
 
 /// `async fn name`: the start of an `async fn`, never a call of `async`.
-pub(crate) fn async_fn_at(toks: &[Token], i: usize) -> bool {
+pub fn async_fn_at(toks: &[Token], i: usize) -> bool {
     matches!(toks.get(i).map(|t| &t.tok), Some(Tok::Ident(s)) if &*s.name() == "async")
         && matches!(toks.get(i + 1).map(|t| &t.tok), Some(Tok::Fn))
         && matches!(toks.get(i + 2).map(|t| &t.tok), Some(Tok::Ident(_)))
 }
 
-pub(crate) fn command_at(toks: &[Token], i: usize, preds: &[Sym], values: &HashSet<Sym>) -> Option<usize> {
+pub fn command_at(toks: &[Token], i: usize, preds: &[Sym], values: &HashSet<Sym>) -> Option<usize> {
     let Tok::Ident(s) = &toks[i].tok else { return None };
     if &*s.name() == "_" || unless_at(toks, i) || async_fn_at(toks, i) {
         return None;
@@ -669,7 +669,7 @@ const MAX_NESTING: usize = 256;
 const MAX_DEPTH: u32 = 1000;
 
 /// Tokens that may start a line and still continue the previous expression.
-pub(crate) fn is_continuation(t: &Tok) -> bool {
+pub fn is_continuation(t: &Tok) -> bool {
     matches!(
         t,
         Tok::PipeGt
@@ -4432,7 +4432,7 @@ fn binary(op: BinOp, l: Expr, r: Expr, op_span: Span) -> Expr {
     Expr::new(ExprKind::Binary(op, Box::new(l), Box::new(r), op_span), span)
 }
 
-pub(crate) fn missing_end(at: Span, opener: Span, what: &str) -> Box<Diagnostic> {
+pub fn missing_end(at: Span, opener: Span, what: &str) -> Box<Diagnostic> {
     Diagnostic::error("E020", t!("missing `end` to close this `{what}`", "il manque `end` pour fermer ce `{what}`"))
         .at(opener)
         .label(t!("this `{what}` is never closed", "ce `{what}` n'est jamais fermé"))

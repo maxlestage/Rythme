@@ -6,25 +6,25 @@ use crate::source::Span;
 
 /// A format specification: `[[fill]align][sign][#][0][width][,|_][.precision][type]`.
 #[derive(Debug, Default)]
-pub(crate) struct Spec {
-    pub(crate) fill: Option<char>,
-    pub(crate) align: Option<char>,
-    pub(crate) sign: Option<char>,
-    pub(crate) alternate: bool,
-    pub(crate) zero: bool,
-    pub(crate) width: usize,
-    pub(crate) grouping: Option<char>,
-    pub(crate) precision: Option<usize>,
-    pub(crate) kind: Option<char>,
+pub struct Spec {
+    pub fill: Option<char>,
+    pub align: Option<char>,
+    pub sign: Option<char>,
+    pub alternate: bool,
+    pub zero: bool,
+    pub width: usize,
+    pub grouping: Option<char>,
+    pub precision: Option<usize>,
+    pub kind: Option<char>,
 }
 
 /// The widest result `format` makes (a width beyond is surely a mistake).
-pub(crate) const MAX_WIDTH: usize = 10_000;
+pub const MAX_WIDTH: usize = 10_000;
 
 /// The most decimals `format` writes, like `text(x decimals)`.
-pub(crate) const MAX_PRECISION: usize = 100;
+pub const MAX_PRECISION: usize = 100;
 
-pub(crate) fn spec_error(spec: &str, why: String, span: Span) -> Box<Diagnostic> {
+pub fn spec_error(spec: &str, why: String, span: Span) -> Box<Diagnostic> {
     Diagnostic::error("E023", t!("`format` cannot use \"{spec}\": {why}", "`format` ne peut pas utiliser \"{spec}\" : {why}"))
         .at(span)
         .help(t!(
@@ -35,11 +35,11 @@ pub(crate) fn spec_error(spec: &str, why: String, span: Span) -> Box<Diagnostic>
 }
 
 /// Is it a format spec that `format` reads: `>5`, `05d`, `,.2f`?
-pub(crate) fn is_format_spec(s: &str) -> bool {
+pub fn is_format_spec(s: &str) -> bool {
     parse_spec(s, Span::default()).is_ok()
 }
 
-pub(crate) fn parse_spec(s: &str, span: Span) -> Fallible<Spec> {
+pub fn parse_spec(s: &str, span: Span) -> Fallible<Spec> {
     let chars: Vec<char> = s.chars().collect();
     let mut spec = Spec::default();
     let mut i = 0;

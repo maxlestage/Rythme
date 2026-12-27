@@ -1392,6 +1392,7 @@ dependencies = [
  "minifb",
  "rustyline",
  "rythme-base",
+ "rythme-syntax",
 ]
 
 [[package]]
@@ -1439,6 +1440,13 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "rythme-syntax"
+version = "4.1.0"
+dependencies = [
+ "rythme-base",
 ]
 
 [[package]]

@@ -476,6 +476,7 @@ dependencies = [
  "minifb",
  "rustyline",
  "rythme-base",
+ "rythme-syntax",
 ]
 
 [[package]]
@@ -495,6 +496,13 @@ dependencies = [
 [[package]]
 name = "rythme-macros"
 version = "4.1.0"
+
+[[package]]
+name = "rythme-syntax"
+version = "4.1.0"
+dependencies = [
+ "rythme-base",
+]
 
 [[package]]
 name = "scoped-tls"

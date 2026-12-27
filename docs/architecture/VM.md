@@ -71,7 +71,7 @@ La MIR, où l'on suit chaque valeur, règle ce cas.
 | appels en cours, page web | 600 | E014 | `playground/src/lib.rs` |
 | éléments d'une liste | 50 millions | — | `src/interp.rs` |
 | taille d'un texte | 100 Mo | — | `src/interp.rs` |
-| chiffres d'un entier | 100 000 | E023 | `src/bigint.rs` |
+| chiffres d'un entier | 100 000 | E023 | `crates/rythme-syntax/src/bigint.rs` |
 
 Le premier nombre est un plafond : la pile peut être pleine avant, selon le Rust qui a construit `rythme`. La 4.0.2
 publiée s'arrête à 682 793 :

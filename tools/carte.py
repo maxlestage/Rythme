@@ -21,7 +21,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 SRC = RACINE / "src"
 # Les crates déjà sorties de `src/` : leurs modules restent sur la carte.
-SORTIES = ["rythme-base"]
+SORTIES = ["rythme-base", "rythme-syntax"]
 DOSSIERS = [SRC, *(RACINE / "crates" / c / "src" for c in SORTIES)]
 DEBUT, FIN = "<!-- carte : début (python3 tools/carte.py) -->", "<!-- carte : fin -->"
 

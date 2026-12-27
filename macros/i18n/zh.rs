@@ -40,7 +40,7 @@ see `rythme help`"#,
         ("✗ {shown}: {n} error(s)", "✗ {shown}：{n} 个错误"),
         ("which lesson? Example: rythme learn 3", "哪一课？例如：rythme learn 3"),
         ("✗ {shown}: uses {other}, which has errors", "✗ {shown}：使用了有错误的 {other}"),
-        // src/bigint.rs
+        // crates/rythme-syntax/src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "这个整数会太大（超过 {MAX_DIGITS} 位）"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "它是不是在一个调用自身的函数里无限增长？如果只需要近似值，请使用小数（Float），例如 `2.0 ** 1000`"),
         // src/builtins/date.rs
@@ -514,7 +514,7 @@ To leave it alone on purpose: `_ = ...`"#,
         ("write the call without a space: `{name}(...)`", "调用不要加空格：`{name}(...)`"),
         ("`{shown}` gives two arguments: a space before `-`, `[` or `(` starts a new value; for one, write `{one}`", "`{shown}` 给出两个参数：`-`、`[` 或 `(` 前面的空格开始一个新值；如果只要一个，请写 `{one}`"),
         ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "在列表、记录或调用的参数中，`-x`、`[` 或 `(` 前面的空格开始一个新值：`[1 -2]` 是两个数，`[x - 1]` 是一个"),
-        // src/parser.rs
+        // crates/rythme-syntax/src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "要调用 `{f}`，请写 `{f}(...)`，不要空格：在列表或调用的参数中，`(` 前面的空格开始一个新值"),
         // src/check/assign.rs
         ("`{s}` is a function: it keeps its value", "`{s}` 是一个函数：它的值保持不变"),
@@ -978,7 +978,7 @@ to start this exercise: rythme exercise start {}"#,
             r#"  - 从上面的第一个失败开始：比较你得到的结果和期望的结果。
   - 卡住了？阅读文件顶部的提示，或者用 `rythme help NAME` 查看某个函数。"#,
         ),
-        // src/format.rs
+        // crates/rythme-syntax/src/format.rs
         ("`{name}` could not be formatted safely, so it was left as it is", "无法安全地格式化 `{name}`，所以保持原样"),
         ("this is a bug in Rythme, not in your program: please report it, with the file, at https://github.com/maxlestage/Rythme/issues", "这是 Rythme 的缺陷，不是你的程序的问题：请把问题连同文件一起报告到 https://github.com/maxlestage/Rythme/issues"),
         ("unknown option `{o}` for `rythme fmt`", "`rythme fmt` 的未知选项 `{o}`"),
@@ -1249,7 +1249,7 @@ Functions with this word: {}"#,
             r#"
 包含这个词的函数：{}"#,
         ),
-        // src/hints.rs
+        // crates/rythme-syntax/src/hints.rs
         ("inside a text, a quote is written `\\\"`: `{new}`", "在文本里，引号要写成 `\\\"`：`{new}`"),
         ("to put two texts together, write `+`: `{new}`", "要把两个文本连在一起，请写 `+`：`{new}`"),
         ("a power is written with `**`: `{base} ** {n}`", "乘方用 `**` 来写：`{base} ** {n}`"),
@@ -1610,7 +1610,7 @@ end"#,
 end"#,
         ),
         ("(this is not finished: go on, or type [Enter] alone to try it as it is)", "（还没有写完：请继续，或者只按 [Enter] 就这样试一试）"),
-        // src/lexer.rs
+        // crates/rythme-syntax/src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` 不是 Rythme 的运算符"),
         ("write `1..10` for a range (10 included), or `[first ..rest]` in a list", "范围写作 `1..10`（包括 10），在列表中写作 `[first ..rest]`"),
         ("in a text, the braces of a regex are written `{shown}`: `{new}`", "在文本中，正则表达式的花括号写作 `{shown}`：`{new}`"),
@@ -1844,7 +1844,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
 # 请把这个文件和项目放在一起，让每个人都得到相同的代码。
 "#,
         ),
-        // src/mistakes.rs
+        // crates/rythme-syntax/src/mistakes.rs
         ("missing `{close}`", "缺少 `{close}`"),
         ("this `{bracket}` is never closed", "这个 `{bracket}` 一直没有闭合"),
         ("add `{close}` before `{next}`", "请在 `{next}` 前面加上 `{close}`"),
@@ -1894,7 +1894,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("the types inside a type go between parentheses", "类型里面的类型要写在括号里"),
         ("write `List(Text)`", "请写 `List(Text)`"),
         ("the type of a parameter comes after a colon, and may be left out: `a: {ty}`, or just `a`", "参数的类型写在冒号后面，也可以省略：`a: {ty}`，或者只写 `a`"),
-        // src/parser.rs
+        // crates/rythme-syntax/src/parser.rs
         (
             r#"a `for` loop is written:
   for x in list do
@@ -2314,7 +2314,7 @@ version = "0.1.0"
 entry = "{entry}""#,
         ),
         ("# The program made by `rythme build` (a folder {name}/ is kept).", "# `rythme build` 生成的程序（名为 {name}/ 的文件夹仍会保存）。"),
-        // src/removed.rs
+        // crates/rythme-syntax/src/removed.rs
         ("Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you", "Rythme 3.0 中每件事只有一种写法；`rythme fix` 会帮你改写"),
         // src/repl.rs
         ("usage: :explain CODE, like :explain E003   (codes: {})", "用法：:explain 代码，例如 :explain E003   （代码：{}）"),
@@ -2356,7 +2356,7 @@ example: rythme steps fibonacci.ry "fib(4)""#,
         ("... (1 more turn, not shown: {n} steps are shown at most, change it with --max)", "...（还有 1 轮未显示：最多显示 {n} 步，可用 --max 更改）"),
         ("... ({turns} more turns, not shown: {n} steps are shown at most, change it with --max)", "...（还有 {turns} 轮未显示：最多显示 {n} 步，可用 --max 更改）"),
         ("this code changes names as it runs, and cannot be shown step by step", "这段代码在运行时会改变名字，无法一步一步显示"),
-        // src/suggest.rs
+        // crates/rythme-syntax/src/suggest.rs
         ("Rythme has no `pass`: take it away; where a value is needed, `()` does nothing", "Rythme 没有 `pass`：把它去掉；需要值的地方，`()` 什么也不做"),
         ("Rythme has no `del`: take this line away, a name you no longer need can stay. To take an element out of a list: `xs = remove_at(xs 0)`; a key out of a dict: `d = remove(d key)`", "Rythme 没有 `del`：去掉这一行，不再需要的名称可以留着。要从列表中去掉一个元素：`xs = remove_at(xs 0)`；要从字典中去掉一个键：`d = remove(d key)`"),
         ("Rythme has no `{word}`: take this line away. A function can read the names of the file, but not change them: it gives the new value back, like `total = add(total 5)`", "Rythme 没有 `{word}`：去掉这一行。函数可以读取文件中的名称，但不能改变它们：它返回新值，例如 `total = add(total 5)`"),
@@ -9859,7 +9859,7 @@ print 只计算值：输出、读取、写文件或抽随机数的函数在这�
 F5）：在页边设置断点，查看名字的值，单步跳过、单步进入、单步跳出。其他编辑器
 可以启动 `rythme dap`，它使用 Debug Adapter Protocol。
 函数 `debug(值)` 是另一回事：它输出一个值并把它返回。"#),
-        // src/check/annot.rs, src/parser.rs: types written in the code
+        // src/check/annot.rs, crates/rythme-syntax/src/parser.rs: types written in the code
         ("a whole number is an Int, not a Float: write it with a decimal point (`2.0`), or convert it with `float(...)`", "整数是 Int，不是 Float：写成带小数点的形式（`2.0`），或用 `float(...)` 转换"),
         ("a decimal number is a Float, not an Int: convert it with `int(...)`, `round(...)` or `floor(...)`", "小数是 Float，不是 Int：用 `int(...)`、`round(...)` 或 `floor(...)` 转换"),
         ("change the value, or the type written for it; types written in the code are checked before running, and are never needed (see `rythme help types`)", "修改这个值，或修改为它写的类型；代码中写的类型会在运行前检查，而且从来不是必需的（见 `rythme help types`）"),
@@ -10060,7 +10060,7 @@ Rythme 会自己推断类型。你也可以在有助于阅读代码的地方把�
 编辑器和 `rythme doc` 会显示它们。"#,
         ),
         ("`type {name} = {only}` does not give another name to `{only}`: it makes a new value, called `{only}`. Write `{only}` instead of `{name}`", "`type {name} = {only}` 并不是给 `{only}` 起另一个名字：它会创建一个新的值，叫做 `{only}`。请用 `{only}` 代替 `{name}`"),
-        // src/fix.rs, src/machine.rs: fixes and output for programs
+        // crates/rythme-syntax/src/fix.rs, src/machine.rs: fixes and output for programs
         ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot touch files or folders. Run it yourself: rythme file.ry", "`{f}` 在沙箱中不可用：由工具运行的程序（`--sandbox`）不能访问文件或文件夹。请自己运行它：rythme file.ry"),
         ("Remove `{}`", "删除 `{}`"),
         (r#""not equal" is written `!=`: `a != b`"#, "“不等于”写作 `!=`：`a != b`"),
@@ -10106,7 +10106,7 @@ Cursor 等：见手册第 7.10 节。"#,
         ),
         ("the program was stopped after {seconds} seconds: it may never end (a recursion without a base case?)", "程序在 {seconds} 秒后被停止：它可能永远不会结束（递归缺少基本情况？）"),
         ("the program was stopped: it took more than {mb} MB of memory", "程序被停止：它占用了超过 {mb} MB 的内存"),
-        // src/fix.rs, src/suggest.rs: habits from other languages
+        // crates/rythme-syntax/src/fix.rs, crates/rythme-syntax/src/suggest.rs: habits from other languages
         ("to add up a list, write `sum(xs)`; to combine its elements, `fold(xs 0 fn(acc x) = acc + x)`", "要对列表求和，写 `sum(xs)`；要组合它的元素，写 `fold(xs 0 fn(acc x) = acc + x)`"),
         ("a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)", "取列表或文本的一部分要用函数：`slice(xs 1 3)`、`drop(xs 1)`（去掉第一个）、`take(xs 2)`（前两个）"),
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "记录的字段用 `:` 写：`{{{field}: value}}`"),
@@ -11011,7 +11011,7 @@ genetic; exercises 31 to 36 (rythme exercise list)."#,
 knn、naive_bayes、markov、tictactoe、pathfinding 和 genetic；练习 31 到 36
 （rythme exercise list）。"#,
         ),
-        // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, src/parser.rs
+        // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, crates/rythme-syntax/src/parser.rs
         ("the type variable `{name}` appears twice in `{ty}`", "类型变量 `{name}` 在 `{ty}` 中出现了两次"),
         ("give each one its own letter: `type Pair(a b)`", "给每个类型变量一个自己的字母：`type Pair(a b)`"),
         ("`{name}` cannot be a type variable: a type variable is one lowercase letter", "`{name}` 不能作为类型变量：类型变量是一个小写字母"),

@@ -1,4 +1,4 @@
-//! The helps made from the text around a mistake (`src/hints.rs`): what other
+//! The helps made from the text around a mistake (`crates/rythme-syntax/src/hints.rs`): what other
 //! languages write another way, said with the names of the program.
 
 mod common;

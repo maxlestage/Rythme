@@ -301,7 +301,7 @@ fn the_same_helps_in_french() {
     }
 }
 
-/// The list that the parser and the helps read (`src/names.rs`).
+/// The list that the parser and the helps read (`crates/rythme-syntax/src/names.rs`).
 #[test]
 fn the_names_are_those_of_the_functions() {
     use rythme::builtins::BUILTINS;
@@ -311,7 +311,7 @@ fn the_names_are_those_of_the_functions() {
     names.dedup();
     let missing: Vec<_> = names.iter().filter(|n| !NAMES.contains(n)).collect();
     let extra: Vec<_> = NAMES.iter().filter(|n| !names.contains(n)).collect();
-    assert!(missing.is_empty() && extra.is_empty(), "src/names.rs: to add {missing:?}, to remove {extra:?}");
-    assert!(NAMES.windows(2).all(|w| w[0] < w[1]), "src/names.rs: the names must be in the order of their bytes");
+    assert!(missing.is_empty() && extra.is_empty(), "crates/rythme-syntax/src/names.rs: to add {missing:?}, to remove {extra:?}");
+    assert!(NAMES.windows(2).all(|w| w[0] < w[1]), "crates/rythme-syntax/src/names.rs: the names must be in the order of their bytes");
     assert!(names.iter().all(|n| is_builtin(n)) && !is_builtin("puts") && !is_builtin(""));
 }

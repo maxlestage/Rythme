@@ -40,7 +40,7 @@ see `rythme help`"#,
         ("✗ {shown}: {n} error(s)", "✗ {shown}：エラー {n} 件"),
         ("which lesson? Example: rythme learn 3", "どのレッスン？ 例：rythme learn 3"),
         ("✗ {shown}: uses {other}, which has errors", "✗ {shown}：使っている {other} にエラーがある"),
-        // src/bigint.rs
+        // crates/rythme-syntax/src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "この整数は大きすぎる（{MAX_DIGITS} 桁を超える）"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "自分自身を呼ぶ関数の中で、際限なく大きくなっていないか？ 近似値でよければ小数（Float）を使う。例：`2.0 ** 1000`"),
         // src/builtins/date.rs
@@ -517,7 +517,7 @@ To leave it alone on purpose: `_ = ...`"#,
         ("in a text, `{{{n}}}` inserts the value {n}", "テキストの中では、`{{{n}}}` は値 {n} を埋め込む"),
         ("the regex gets `{n}`", "正規表現が受け取るのは `{n}`"),
         ("to repeat {n} times in a regex, write `\\{{{n}\\}}`", "正規表現で {n} 回の繰り返しを表すには `\\{{{n}\\}}` と書く"),
-        // src/parser.rs
+        // crates/rythme-syntax/src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "`{f}` を呼び出すには、スペースなしで `{f}(...)` と書きます：リストや呼び出しの引数の中では、`(` の前のスペースが新しい値を始めます"),
         // src/check/assign.rs
         ("`{s}` is a function: it keeps its value", "`{s}` は関数：その値は変わらない"),
@@ -983,9 +983,9 @@ to start this exercise: rythme exercise start {}"#,
   - 行き詰まったら、ファイル先頭のヒントを読むか、関数について
     `rythme help NAME` を見てください。"#,
         ),
-        // src/fix.rs
+        // crates/rythme-syntax/src/fix.rs
         ("Add `use {stem}`", "`use {stem}` を加える"),
-        // src/format.rs
+        // crates/rythme-syntax/src/format.rs
         ("`{name}` could not be formatted safely, so it was left as it is", "`{name}` は安全に整形できなかったので、そのままにした"),
         ("this is a bug in Rythme, not in your program: please report it, with the file, at https://github.com/maxlestage/Rythme/issues", "これは Rythme のバグで、あなたのプログラムの誤りではありません：ファイルを添えて https://github.com/maxlestage/Rythme/issues に報告してください"),
         ("unknown option `{o}` for `rythme fmt`", "`rythme fmt` に不明なオプション `{o}`"),
@@ -1256,7 +1256,7 @@ Functions with this word: {}"#,
             r#"
 この単語を含む関数：{}"#,
         ),
-        // src/hints.rs
+        // crates/rythme-syntax/src/hints.rs
         ("inside a text, a quote is written `\\\"`: `{new}`", "テキストの中の引用符は `\\\"` と書く：`{new}`"),
         ("to put two texts together, write `+`: `{new}`", "2 つのテキストをつなぐには `+` と書く：`{new}`"),
         ("a power is written with `**`: `{base} ** {n}`", "べき乗は `**` で書く：`{base} ** {n}`"),
@@ -1617,7 +1617,7 @@ end"#,
 end"#,
         ),
         ("(this is not finished: go on, or type [Enter] alone to try it as it is)", "（まだ終わっていません：続きを入力するか、[Enter] だけを押すと、このまま試します）"),
-        // src/lexer.rs
+        // crates/rythme-syntax/src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` は Rythme の演算子ではない"),
         ("write `1..10` for a range (10 included), or `[first ..rest]` in a list", "範囲なら `1..10`（10 を含む）、リストの中なら `[first ..rest]` と書く"),
         ("in a text, the braces of a regex are written `{shown}`: `{new}`", "文字列の中では、正規表現の波かっこは `{shown}` と書く：`{new}`"),
@@ -1851,7 +1851,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
 # 全員が同じコードを使えるよう、このファイルはプロジェクトと一緒に保管します。
 "#,
         ),
-        // src/mistakes.rs
+        // crates/rythme-syntax/src/mistakes.rs
         ("missing `{close}`", "`{close}` がない"),
         ("this `{bracket}` is never closed", "この `{bracket}` が閉じられていない"),
         ("add `{close}` before `{next}`", "`{next}` の前に `{close}` を加える"),
@@ -1902,7 +1902,7 @@ Its definitions are used through the name `{n}`: `{n}.name`"#,
         ("the types inside a type go between parentheses", "型の中の型は括弧に入れる"),
         ("write `List(Text)`", "`List(Text)` と書く"),
         ("the type of a parameter comes after a colon, and may be left out: `a: {ty}`, or just `a`", "引数の型はコロンの後に書く。省略してもよい：`a: {ty}`、または `a` だけ"),
-        // src/parser.rs
+        // crates/rythme-syntax/src/parser.rs
         (
             r#"a `for` loop is written:
   for x in list do
@@ -2334,7 +2334,7 @@ version = "0.1.0"
 entry = "{entry}""#,
         ),
         ("# The program made by `rythme build` (a folder {name}/ is kept).", "# `rythme build` が作るプログラム（フォルダー {name}/ は保存する）。"),
-        // src/removed.rs
+        // crates/rythme-syntax/src/removed.rs
         ("Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you", "Rythme 3.0 では書き方はひとつだけ。`rythme fix` がこれを書き換える"),
         // src/repl.rs
         ("usage: :explain CODE, like :explain E003   (codes: {})", "使い方：:explain CODE（例：:explain E003）   （コード：{}）"),
@@ -2381,7 +2381,7 @@ example: rythme steps fibonacci.ry "fib(4)""#,
         ("... (1 more turn, not shown: {n} steps are shown at most, change it with --max)", "...（あと 1 回は省略：表示は最大 {n} ステップ。--max で変更できる）"),
         ("... ({turns} more turns, not shown: {n} steps are shown at most, change it with --max)", "...（あと {turns} 回は省略：表示は最大 {n} ステップ。--max で変更できる）"),
         ("this code changes names as it runs, and cannot be shown step by step", "このコードは実行中に名前を変更するため、ステップごとに表示できない"),
-        // src/suggest.rs
+        // crates/rythme-syntax/src/suggest.rs
         ("Rythme has no `pass`: take it away; where a value is needed, `()` does nothing", "Rythme に `pass` はない：取り除く；値が必要なところでは `()` が何もしない値になる"),
         ("Rythme has no `del`: take this line away, a name you no longer need can stay. To take an element out of a list: `xs = remove_at(xs 0)`; a key out of a dict: `d = remove(d key)`", "Rythme に `del` はない：この行を取り除く。要らなくなった名前は残しておいてよい。リストから要素を取り除くには `xs = remove_at(xs 0)`、辞書からキーを取り除くには `d = remove(d key)`"),
         ("Rythme has no `{word}`: take this line away. A function can read the names of the file, but not change them: it gives the new value back, like `total = add(total 5)`", "Rythme に `{word}` はない：この行を取り除く。関数はファイルの名前を読めるが変更できず、新しい値を返す：`total = add(total 5)`"),
@@ -9823,7 +9823,7 @@ VS Code では：Rythme 拡張機能がデバッガーを追加します（実�
 Protocol を話す `rythme dap` を起動できます。
 関数 `debug(value)` は別物です：値を表示し、それを返します。"#,
         ),
-        // src/check/annot.rs, src/parser.rs: types written in the code
+        // src/check/annot.rs, crates/rythme-syntax/src/parser.rs: types written in the code
         ("a whole number is an Int, not a Float: write it with a decimal point (`2.0`), or convert it with `float(...)`", "整数は Float ではなく Int：小数点を付けて書く（`2.0`）か、`float(...)` で変換する"),
         ("a decimal number is a Float, not an Int: convert it with `int(...)`, `round(...)` or `floor(...)`", "小数は Int ではなく Float：`int(...)`、`round(...)`、`floor(...)` のどれかで変換する"),
         ("change the value, or the type written for it; types written in the code are checked before running, and are never needed (see `rythme help types`)", "値か、それに書いた型を変える。コードに書く型は実行前にチェックされ、決して必須ではない（`rythme help types` を参照）"),
@@ -10026,7 +10026,7 @@ Rythme は型を自分で見つけます。コードが読みやすくなる場�
 書いた型は決して必須ではなく、実行時には何も変えません。エディターと
 `rythme doc` がそれを表示します。"#,
         ),
-        // src/fix.rs, src/machine.rs: fixes and output for programs
+        // crates/rythme-syntax/src/fix.rs, src/machine.rs: fixes and output for programs
         ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot touch files or folders. Run it yourself: rythme file.ry", "`{f}` はサンドボックスでは使えない：ツールが実行するプログラム（`--sandbox`）はファイルにもフォルダーにも触れられない。自分で実行する：rythme file.ry"),
         ("Remove `{}`", "`{}` を取り除く"),
         ("\"not equal\" is written `!=`: `a != b`", "「等しくない」は `!=` と書く：`a != b`"),
@@ -10071,7 +10071,7 @@ Cursor などはマニュアルの 7.10 節を参照してください。"#,
         ),
         ("the program was stopped after {seconds} seconds: it may never end (a recursion without a base case?)", "{seconds} 秒でプログラムを止めた：終わらないのかもしれない（基底ケースのない再帰？）"),
         ("the program was stopped: it took more than {mb} MB of memory", "プログラムを止めた：{mb} MB を超えるメモリを使った"),
-        // src/fix.rs, src/suggest.rs: habits from other languages
+        // crates/rythme-syntax/src/fix.rs, crates/rythme-syntax/src/suggest.rs: habits from other languages
         ("to add up a list, write `sum(xs)`; to combine its elements, `fold(xs 0 fn(acc x) = acc + x)`", "リストを合計するには `sum(xs)`、要素をまとめるには `fold(xs 0 fn(acc x) = acc + x)` と書く"),
         ("a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)", "リストやテキストの一部は関数で取る：`slice(xs 1 3)`、`drop(xs 1)`（最初以外すべて）、`take(xs 2)`（最初の 2 つ）"),
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "レコードのフィールドは `:` で書く：`{{{field}: value}}`"),
@@ -10833,7 +10833,7 @@ Web と言語モデル
 knn、naive_bayes、markov、tictactoe、pathfinding、genetic。練習問題 31〜36
 （rythme exercise list）。"#,
         ),
-        // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, src/parser.rs
+        // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, crates/rythme-syntax/src/parser.rs
         ("the type variable `{name}` appears twice in `{ty}`", "型変数 `{name}` が `{ty}` に 2 回出てくる"),
         ("give each one its own letter: `type Pair(a b)`", "それぞれに別の文字を付ける：`type Pair(a b)`"),
         ("`{name}` cannot be a type variable: a type variable is one lowercase letter", "`{name}` は型変数にできない：型変数は小文字 1 文字"),

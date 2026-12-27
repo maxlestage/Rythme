@@ -40,7 +40,7 @@ vedi `rythme help`"#,
         ("✗ {shown}: {n} error(s)", "✗ {shown}: {n} errore/i"),
         ("which lesson? Example: rythme learn 3", "quale lezione? Esempio: rythme learn 3"),
         ("✗ {shown}: uses {other}, which has errors", "✗ {shown}: usa {other}, che ha degli errori"),
-        // src/bigint.rs
+        // crates/rythme-syntax/src/bigint.rs
         ("this whole number would be too large (more than {MAX_DIGITS} digits)", "questo numero intero sarebbe troppo grande (più di {MAX_DIGITS} cifre)"),
         ("does it grow without end, in a function that calls itself? For an approximate value, use a decimal number (Float), like `2.0 ** 1000`", "cresce senza fine, in una funzione che chiama se stessa? Per un valore approssimato, usa un numero decimale (Float), come `2.0 ** 1000`"),
         // src/builtins/date.rs
@@ -514,7 +514,7 @@ Per lasciarlo andare da solo, apposta: `_ = ...`"#,
         ("write the call without a space: `{name}(...)`", "scrivi la chiamata senza spazio: `{name}(...)`"),
         ("`{shown}` gives two arguments: a space before `-`, `[` or `(` starts a new value; for one, write `{one}`", "`{shown}` dà due argomenti: uno spazio prima di `-`, `[` o `(` inizia un nuovo valore; per uno solo, scrivi `{one}`"),
         ("in a list, a record or the arguments of a call, a space before `-x`, `[` or `(` starts a new value: `[1 -2]` is two numbers, `[x - 1]` one", "in una lista, un record o gli argomenti di una chiamata, uno spazio prima di `-x`, `[` o `(` inizia un nuovo valore: `[1 -2]` sono due numeri, `[x - 1]` uno solo"),
-        // src/parser.rs
+        // crates/rythme-syntax/src/parser.rs
         ("to call `{f}`, write `{f}(...)` without a space: in a list or the arguments of a call, a space before `(` starts a new value", "per chiamare `{f}`, scrivi `{f}(...)` senza spazio: in una lista o negli argomenti di una chiamata, uno spazio prima di `(` inizia un nuovo valore"),
         ("to keep both, give one of them another name", "per tenerle entrambe, dai un altro nome a una delle due"),
         (
@@ -1001,7 +1001,7 @@ per iniziare questo esercizio: rythme exercise start {}"#,
             r#"  - Comincia dal primo fallimento qui sopra: confronta quello che hai ottenuto con quello atteso.
   - Bloccato? Leggi i suggerimenti in cima al file, o `rythme help NOME` per una funzione."#,
         ),
-        // src/format.rs
+        // crates/rythme-syntax/src/format.rs
         ("`{name}` could not be formatted safely, so it was left as it is", "`{name}` non si poteva formattare in modo sicuro, quindi è stato lasciato com'è"),
         ("this is a bug in Rythme, not in your program: please report it, with the file, at https://github.com/maxlestage/Rythme/issues", "è un errore di Rythme, non del tuo programma: segnalalo, con il file, su https://github.com/maxlestage/Rythme/issues"),
         ("unknown option `{o}` for `rythme fmt`", "opzione sconosciuta `{o}` per `rythme fmt`"),
@@ -1272,7 +1272,7 @@ Functions with this word: {}"#,
             r#"
 Funzioni con questa parola: {}"#,
         ),
-        // src/hints.rs
+        // crates/rythme-syntax/src/hints.rs
         ("inside a text, a quote is written `\\\"`: `{new}`", "dentro un testo, le virgolette si scrivono `\\\"`: `{new}`"),
         ("to put two texts together, write `+`: `{new}`", "per unire due testi, scrivi `+`: `{new}`"),
         ("a power is written with `**`: `{base} ** {n}`", "una potenza si scrive con `**`: `{base} ** {n}`"),
@@ -1632,7 +1632,7 @@ end"#,
 end"#,
         ),
         ("(this is not finished: go on, or type [Enter] alone to try it as it is)", "(non è finito: continua, o premi solo [Invio] per provarlo così com'è)"),
-        // src/lexer.rs
+        // crates/rythme-syntax/src/lexer.rs
         ("`...` is not an operator in Rythme", "`...` non è un operatore in Rythme"),
         ("write `1..10` for a range (10 included), or `[first ..rest]` in a list", "scrivi `1..10` per un intervallo (10 incluso), o `[first ..rest]` in una lista"),
         ("in a text, the braces of a regex are written `{shown}`: `{new}`", "in un testo, le graffe di una regex si scrivono `{shown}`: `{new}`"),
@@ -1866,7 +1866,7 @@ Le sue definizioni si usano tramite il nome `{n}`: `{n}.nome`"#,
 # Tieni questo file con il progetto, perché tutti abbiano lo stesso codice.
 "#,
         ),
-        // src/mistakes.rs
+        // crates/rythme-syntax/src/mistakes.rs
         ("missing `{close}`", "manca `{close}`"),
         ("this `{bracket}` is never closed", "questa `{bracket}` non viene mai chiusa"),
         ("add `{close}` before `{next}`", "aggiungi `{close}` prima di `{next}`"),
@@ -1916,7 +1916,7 @@ Le sue definizioni si usano tramite il nome `{n}`: `{n}.nome`"#,
         ("the types inside a type go between parentheses", "i tipi dentro un tipo vanno tra parentesi"),
         ("write `List(Text)`", "scrivi `List(Text)`"),
         ("the type of a parameter comes after a colon, and may be left out: `a: {ty}`, or just `a`", "il tipo di un parametro viene dopo i due punti, e non è obbligatorio: `a: {ty}`, o solo `a`"),
-        // src/parser.rs
+        // crates/rythme-syntax/src/parser.rs
         (
             r#"a `for` loop is written:
   for x in list do
@@ -2329,7 +2329,7 @@ version = "0.1.0"
 entry = "{entry}""#,
         ),
         ("# The program made by `rythme build` (a folder {name}/ is kept).", "# Il programma fatto da `rythme build` (una cartella {name}/ non viene ignorata)."),
-        // src/removed.rs
+        // crates/rythme-syntax/src/removed.rs
         ("Rythme 3.0 has one way to write each thing; `rythme fix` rewrites this for you", "Rythme 3.0 ha un solo modo di scrivere ogni cosa; `rythme fix` lo riscrive per te"),
         // src/repl.rs
         ("usage: :explain CODE, like :explain E003   (codes: {})", "uso: :explain CODICE, come :explain E003   (codici: {})"),
@@ -2376,7 +2376,7 @@ esempio: rythme steps fibonacci.ry "fib(4)""#,
         ("... (1 more turn, not shown: {n} steps are shown at most, change it with --max)", "... (ancora 1 giro, non mostrato: al massimo {n} passi sono mostrati, si cambia con --max)"),
         ("... ({turns} more turns, not shown: {n} steps are shown at most, change it with --max)", "... (ancora {turns} giri, non mostrati: al massimo {n} passi sono mostrati, si cambia con --max)"),
         ("this code changes names as it runs, and cannot be shown step by step", "questo codice cambia dei nomi mentre viene eseguito, e non può essere mostrato passo per passo"),
-        // src/suggest.rs
+        // crates/rythme-syntax/src/suggest.rs
         ("Rythme has no `pass`: take it away; where a value is needed, `()` does nothing", "Rythme non ha `pass`: toglilo; dove serve un valore, `()` non fa niente"),
         ("Rythme has no `del`: take this line away, a name you no longer need can stay. To take an element out of a list: `xs = remove_at(xs 0)`; a key out of a dict: `d = remove(d key)`", "Rythme non ha `del`: togli questa riga, un nome che non serve più può restare. Per togliere un elemento da una lista: `xs = remove_at(xs 0)`; una chiave da un dizionario: `d = remove(d key)`"),
         ("Rythme has no `{word}`: take this line away. A function can read the names of the file, but not change them: it gives the new value back, like `total = add(total 5)`", "Rythme non ha `{word}`: togli questa riga. Una funzione può leggere i nomi del file, ma non cambiarli: restituisce il nuovo valore, come `total = add(total 5)`"),
@@ -10178,7 +10178,7 @@ esegui istruzione/routine, esci da istruzione/routine. Altri editor possono
 avviare `rythme dap`, che parla il Debug Adapter Protocol.
 La funzione `debug(value)` è un'altra cosa: stampa un valore e lo restituisce."#,
         ),
-        // src/check/annot.rs, src/parser.rs: types written in the code
+        // src/check/annot.rs, crates/rythme-syntax/src/parser.rs: types written in the code
         ("a whole number is an Int, not a Float: write it with a decimal point (`2.0`), or convert it with `float(...)`", "un numero intero è un Int, non un Float: scrivilo con il punto decimale (`2.0`), o convertilo con `float(...)`"),
         ("a decimal number is a Float, not an Int: convert it with `int(...)`, `round(...)` or `floor(...)`", "un numero decimale è un Float, non un Int: convertilo con `int(...)`, `round(...)` o `floor(...)`"),
         ("change the value, or the type written for it; types written in the code are checked before running, and are never needed (see `rythme help types`)", "cambia il valore, o il tipo scritto per esso; i tipi scritti nel codice vengono controllati prima dell'esecuzione, e non sono mai obbligatori (vedi `rythme help types`)"),
@@ -10383,7 +10383,7 @@ I tipi scritti non sono mai obbligatori e non cambiano niente quando il
 programma gira; gli editor e `rythme doc` li mostrano."#,
         ),
         ("`type {name} = {only}` does not give another name to `{only}`: it makes a new value, called `{only}`. Write `{only}` instead of `{name}`", "`type {name} = {only}` non dà un altro nome a `{only}`: crea un nuovo valore, chiamato `{only}`. Scrivi `{only}` al posto di `{name}`"),
-        // src/fix.rs, src/machine.rs: fixes and output for programs
+        // crates/rythme-syntax/src/fix.rs, src/machine.rs: fixes and output for programs
         ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) cannot touch files or folders. Run it yourself: rythme file.ry", "`{f}` non è disponibile nella sandbox: un programma eseguito da uno strumento (`--sandbox`) non può toccare file né cartelle. Eseguilo tu: rythme file.ry"),
         ("Remove `{}`", "Togli `{}`"),
         ("\"not equal\" is written `!=`: `a != b`", "\"diverso da\" si scrive `!=`: `a != b`"),
@@ -10428,7 +10428,7 @@ Cursor e gli altri: vedi il manuale, sezione 7.10."#,
         ),
         ("the program was stopped after {seconds} seconds: it may never end (a recursion without a base case?)", "il programma è stato fermato dopo {seconds} secondi: potrebbe non finire mai (una ricorsione senza caso base?)"),
         ("the program was stopped: it took more than {mb} MB of memory", "il programma è stato fermato: ha usato più di {mb} MB di memoria"),
-        // src/fix.rs, src/suggest.rs: habits from other languages
+        // crates/rythme-syntax/src/fix.rs, crates/rythme-syntax/src/suggest.rs: habits from other languages
         ("to add up a list, write `sum(xs)`; to combine its elements, `fold(xs 0 fn(acc x) = acc + x)`", "per sommare una lista, scrivi `sum(xs)`; per combinarne gli elementi, `fold(xs 0 fn(acc x) = acc + x)`"),
         ("a part of a list or a text is taken with a function: `slice(xs 1 3)`, `drop(xs 1)` (all but the first), `take(xs 2)` (the first two)", "una parte di una lista o di un testo si prende con una funzione: `slice(xs 1 3)`, `drop(xs 1)` (tutti tranne il primo), `take(xs 2)` (i primi due)"),
         ("the fields of a record are written with `:`: `{{{field}: value}}`", "i campi di un record si scrivono con `:`: `{{{field}: value}}`"),
@@ -11202,7 +11202,7 @@ matrice 2×3 per una matrice 2×2"). Programmi da leggere: gli esempi
 linear_regression, perceptron, xor_network, kmeans, knn, naive_bayes, markov,
 tictactoe, pathfinding e genetic; gli esercizi da 31 a 36 (rythme exercise list)."#,
         ),
-        // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, src/parser.rs
+        // Types with parameters: src/check/annot.rs, src/help.rs, src/lsp/features.rs, crates/rythme-syntax/src/parser.rs
         ("the type variable `{name}` appears twice in `{ty}`", "la variabile di tipo `{name}` compare due volte in `{ty}`"),
         ("give each one its own letter: `type Pair(a b)`", "dai a ognuna la sua lettera: `type Pair(a b)`"),
         ("`{name}` cannot be a type variable: a type variable is one lowercase letter", "`{name}` non può essere una variabile di tipo: una variabile di tipo è una sola lettera minuscola"),

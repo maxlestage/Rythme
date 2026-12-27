@@ -649,12 +649,12 @@ fn keyword_hint(word: &str) -> Option<String> {
 }
 
 /// The help for a text that may miss its quotes: `print(hello)`.
-pub(crate) fn quotes_help(name: &str) -> String {
+pub fn quotes_help(name: &str) -> String {
     t!("if it is a text, write it between quotes: `\"{name}\"`", "si c'est un texte, écrivez-le entre guillemets : `\"{name}\"`")
 }
 
 /// The loop that changes each element of the list `xs`, called `x` there.
-pub(crate) fn by_index(xs: &str, x: &str, part: &str) -> String {
+pub fn by_index(xs: &str, x: &str, part: &str) -> String {
     let taken = |n: &str| n == x || n == xs || part.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| w == n);
     let i = ["i", "k", "n", "j"].into_iter().find(|n| !taken(n)).unwrap_or("index");
     format!("for [{i} {x}] in enumerate({xs}) do {xs}[{i}]{part}")
