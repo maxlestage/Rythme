@@ -247,7 +247,7 @@ pub fn local_offset(secs: i64) -> Option<i64> {
     if unsafe { localtime_r(&t, &mut tm) }.is_null() {
         return None;
     }
-    let days = crate::builtins::date::days_from_civil(i64::from(tm.year) + 1900, i64::from(tm.mon) + 1, i64::from(tm.mday));
+    let days = days_from_civil(i64::from(tm.year) + 1900, i64::from(tm.mon) + 1, i64::from(tm.mday));
     let local = days * 86_400 + i64::from(tm.hour) * 3600 + i64::from(tm.min) * 60 + i64::from(tm.sec);
     Some((local - secs).div_euclid(60))
 }
@@ -268,4 +268,15 @@ pub fn local_offset(secs: i64) -> Option<i64> {
 #[cfg(not(any(all(unix, target_pointer_width = "64"), target_arch = "wasm32")))]
 pub fn local_offset(_secs: i64) -> Option<i64> {
     None
+}
+
+/// The number of days from 1 January 1970 to this day (negative before).
+pub fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
 }

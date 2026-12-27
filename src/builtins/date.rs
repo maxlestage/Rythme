@@ -5,6 +5,7 @@
 //! is 0 (UTC) otherwise.
 
 use super::*;
+use crate::io::days_from_civil;
 
 /// The fields a date may have, in the order they are shown.
 const FIELDS: [&str; 7] = ["year", "month", "day", "hour", "minute", "second", "offset"];
@@ -40,17 +41,6 @@ pub(crate) fn month_len(year: i64, month: i64) -> i64 {
         4 | 6 | 9 | 11 => 30,
         _ => 31,
     }
-}
-
-/// The number of days from 1 January 1970 to this day (negative before).
-pub(crate) fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
-    let y = if month <= 2 { year - 1 } else { year };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let mp = (month + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
 }
 
 /// The day that is `days` days after 1 January 1970: (year, month, day).
