@@ -467,7 +467,7 @@ Details in [`site/README.md`](site/README.md#deploy).
 
 ## Status
 
-Rythme 4.1 is a complete, tested language: the interpreter, the checker, the
+Rythme 5.0 is a complete, tested language: the interpreter, the checker, the
 formatter, the language server, the editors, the playground, the manual and
 messages in eight languages. What it contains is in
 [`CHANGELOG.md`](CHANGELOG.md); ideas for what comes next are at the end of
@@ -530,8 +530,10 @@ and a loop on one line needs no `end`. A few programs of 3.x change meaning
 (a block that reused the name of the code around it now changes it):
 [`CHANGELOG.md`](CHANGELOG.md) lists them. Rythme 4.1 only adds: `break` and
 `continue`, default values of parameters, `xs[0] = 9`, `run` and `ask` to work
-with other programs, more functions for files. From 4.0 on, for every 4.x
-version (4.0, 4.1, 4.2...):
+with other programs, more functions for files. Rythme 5.0 only adds too:
+promises (`requires`, `ensures`, `invariant`, `where`) and `rythme verify`.
+No program of 4.x has to change. From 5.0 on, for every 5.x version (5.0,
+5.1, 5.2...):
 
 - **A program that runs keeps running, with the same output.** The same
   program, given the same input (arguments, files, standard input, clock),
@@ -547,10 +549,10 @@ version (4.0, 4.1, 4.2...):
   added, never reused.
 - **Nothing disappears without notice.** A feature to be removed is first
   *deprecated*: it keeps working and gives a warning, with the way to
-  replace it, during at least one whole minor version (deprecated in 4.1,
-  still there and warning in all of 4.2). Removals only happen in a 5.0.
+  replace it, during at least one whole minor version (deprecated in 5.1,
+  still there and warning in all of 5.2). Removals only happen in a 6.0.
 
-What may change in a 4.x version:
+What may change in a 5.x version:
 
 - the wording of messages, hints and help pages, in every language (rely on
   the codes, not on the text);

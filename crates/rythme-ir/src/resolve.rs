@@ -12,6 +12,9 @@ use crate::Unsupported;
 
 type Res<T> = Result<T, Unsupported>;
 
+/// What is refused for the promises of 5.0, that this form does not have yet.
+pub const PROMISE: &str = "a promise (`requires`, `ensures`, `invariant`, `where`)";
+
 /// What the rest of the program says about the names of a file.
 pub struct Env<'a> {
     /// How the top-level names of the file are stored, when not under the
@@ -116,6 +119,9 @@ impl Resolver<'_> {
         for item in items {
             match item {
                 ast::Item::Type(t) => {
+                    if let Some(rule) = &t.rule {
+                        return Err(Unsupported(PROMISE, rule.span));
+                    }
                     let variants: Vec<_> = t.variants.iter().map(|v| (self.stored(v.name), v.fields.clone())).collect();
                     self.known.extend(variants.iter().map(|v| (v.0, ())));
                     self.m.types.push(TypeDef { name: self.stored(t.name), variants });
@@ -539,6 +545,8 @@ impl Resolver<'_> {
                 Kind::For { pats, items, body, head: clause.span }
             }
             ExprKind::While(c, body) => Kind::While(self.boxed(c)?, self.boxed(body)?),
+            // Never left out: a program without its promises is another program.
+            ExprKind::Promise(_) => return Err(Unsupported(PROMISE, e.span)),
             ExprKind::Return(x) => Kind::Return(self.boxed(x)?),
             // (Outside of a loop, the checker refuses them.)
             ExprKind::Break => Kind::Break,

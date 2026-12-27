@@ -47,7 +47,13 @@ fn the_same_names_as_the_virtual_machine() {
             let mut d = common::quiet();
             let Some(m) = d.load_file(&path) else { continue };
             let files = common::load::files(&mut d, &m);
-            let forms = common::load::hir(&files, &rythme::interp::Interp::new()).expect("a form for everything");
+            let forms = match common::load::hir(&files, &rythme::interp::Interp::new()) {
+                Ok(forms) => forms,
+                Err(e) => {
+                    assert_eq!(e.0, rythme_ir::resolve::PROMISE, "{}", path.display());
+                    continue;
+                }
+            };
             for (file, hir) in files.iter().zip(&forms) {
                 let defs = file.module.items.iter().filter_map(|i| if let Item::Stmt(Stmt::Fn(def)) = i { Some(def) } else { None });
                 for (def, (_, id)) in defs.zip(&hir.defs) {

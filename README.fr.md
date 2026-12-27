@@ -448,7 +448,7 @@ Détails dans [`site/README.md`](site/README.md#deploy).
 
 ## État
 
-Rythme 4.1 est un langage complet et testé : l'interpréteur, le vérificateur,
+Rythme 5.0 est un langage complet et testé : l'interpréteur, le vérificateur,
 le formateur, le serveur de langage, les éditeurs, le bac à sable, le manuel
 et des messages en huit langues. Son contenu est décrit dans
 [`CHANGELOG.md`](CHANGELOG.md) ; des idées pour la suite sont à la fin de
@@ -519,8 +519,10 @@ du code autour de lui le change maintenant) : [`CHANGELOG.md`](CHANGELOG.md)
 en donne la liste. Rythme 4.1 ne fait qu'ajouter : `break` et `continue`, des
 valeurs par défaut pour les paramètres, `xs[0] = 9`, `run` et `ask` pour
 travailler avec d'autres programmes, plus de fonctions pour les fichiers.
-À partir de la 4.0, pour toutes les versions 4.x (4.0,
-4.1, 4.2...) :
+Rythme 5.0 ne fait qu'ajouter, elle aussi : les promesses (`requires`,
+`ensures`, `invariant`, `where`) et `rythme verify`. Aucun programme de la 4.x
+n'a besoin de changer. À partir de la 5.0, pour toutes les versions 5.x (5.0,
+5.1, 5.2...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même
   sortie.** Le même programme, avec les mêmes entrées (arguments, fichiers,
@@ -539,10 +541,10 @@ travailler avec d'autres programmes, plus de fonctions pour les fichiers.
 - **Rien ne disparaît sans prévenir.** Ce qui doit être retiré est d'abord
   *déprécié* : cela continue de fonctionner et donne un avertissement, avec
   la façon de le remplacer, pendant au moins une version mineure entière
-  (déprécié en 4.1, encore là et signalé pendant toute la 4.2). Les retraits
-  n'arrivent que dans une 5.0.
+  (déprécié en 5.1, encore là et signalé pendant toute la 5.2). Les retraits
+  n'arrivent que dans une 6.0.
 
-Ce qui peut changer dans une version 4.x :
+Ce qui peut changer dans une version 5.x :
 
 - la formulation des messages, des conseils et des pages d'aide, dans toutes
   les langues (comptez sur les codes, pas sur le texte) ;

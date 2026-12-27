@@ -4,11 +4,11 @@ All notable changes to Rythme are written down here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Rythme follows
 [semantic versioning](https://semver.org): the
 [stability promise](README.md#stability-promise) says what a version may and
-may not change within 4.x (and said it for 1.x, 2.x and 3.x).
+may not change within 5.x (and said it for 1.x, 2.x, 3.x and 4.x).
 
 *En français : le journal des modifications de Rythme. La version 1.0 réunit
 tout ce qui suit ; la [promesse de stabilité](README.fr.md#promesse-de-stabilité)
-dit ce qu'une version 4.x peut changer ou non.*
+dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 

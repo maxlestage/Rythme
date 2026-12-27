@@ -141,6 +141,7 @@ Altri modi nel [README in inglese](README.md#install).
 | `rythme hello.ry`           | esegue un programma                              |
 | `rythme run --watch hello.ry` | lo esegue di nuovo ogni volta che salvi uno dei suoi file |
 | `rythme check hello.ry`     | trova i problemi senza eseguire il programma     |
+| `rythme verify hello.ry`    | dice quali promesse (`requires`, `ensures`...) sono dimostrate, senza eseguire il programma |
 | `rythme test hello.ry`      | esegue i test scritti nel file                   |
 | `rythme fmt hello.ry`       | dà al codice il suo formato ufficiale            |
 | `rythme new hello`          | nuovo progetto: `rythme.toml`, `src/`, `tests/`  |
@@ -176,12 +177,14 @@ di `end`. Alcuni programmi della 3.x cambiano significato (un blocco che
 riusava il nome del codice intorno ora lo cambia): [`CHANGELOG.md`](CHANGELOG.md)
 li elenca. La 4.1 aggiunge soltanto: `break` e `continue`, valori predefiniti
 per i parametri, `xs[0] = 9`, `run` e `ask` per lavorare con altri programmi.
-Dalla 4.0 in poi, in tutte le versioni 4.x (4.0, 4.1, 4.2...): un
+Anche la 5.0 aggiunge soltanto: promesse (`requires`, `ensures`, `invariant`,
+`where`) e `rythme verify`; nessun programma della 4.x deve cambiare.
+Dalla 5.0 in poi, in tutte le versioni 5.x (5.0, 5.1, 5.2...): un
 programma che funziona continua a funzionare, con lo stesso output (a parità
 di input) e lo stesso codice di uscita; i codici di errore e di avviso
 (`E003`, `W004`...) mantengono il loro significato; una funzionalità da
 togliere riceve prima un avviso per almeno una versione minore intera, e viene
-tolta solo in una 5.0. Possono cambiare la formulazione dei messaggi, le
+tolta solo in una 6.0. Possono cambiare la formulazione dei messaggi, le
 prestazioni e i nuovi avvisi di `rythme check`. Dettagli nel
 [README in inglese](README.md#stability-promise), il contenuto di ogni
 versione in [`CHANGELOG.md`](CHANGELOG.md).

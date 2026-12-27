@@ -60,5 +60,7 @@ pub mod standalone;
 pub mod steps;
 pub mod testing;
 pub mod tools;
+// `rythme verify`: which promises of a program are proved, with its `--format json`.
+#[cfg(not(target_arch = "wasm32"))]
 pub mod verify;
 pub mod watch;

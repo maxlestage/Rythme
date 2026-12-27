@@ -143,6 +143,7 @@ Mais opções no [README em inglês](README.md#install).
 | `rythme ola.ry`             | executar um programa                             |
 | `rythme run --watch ola.ry` | executá-lo de novo cada vez que você salva um dos seus arquivos |
 | `rythme check ola.ry`       | encontrar os problemas sem executar o programa   |
+| `rythme verify ola.ry`      | dizer quais promessas (`requires`, `ensures`...) estão provadas, sem executar o programa |
 | `rythme test ola.ry`        | executar os testes escritos no arquivo           |
 | `rythme fmt ola.ry`         | dar ao código o seu layout oficial               |
 | `rythme new ola`            | um projeto novo: `rythme.toml`, `src/`, `tests/` |
@@ -177,12 +178,14 @@ um laço em uma linha não precisa de `end`. Alguns programas da 3.x mudam de
 sentido (um bloco que reutilizava um nome do código em volta dele agora o
 muda): o [`CHANGELOG.md`](CHANGELOG.md) os lista. A 4.1 só acrescenta: `break` e
 `continue`, valores padrão para os parâmetros, `xs[0] = 9`, `run` e `ask` para
-trabalhar com outros programas. A partir da 4.0, em todas
-as versões 4.x (4.0, 4.1, 4.2...), um programa que funciona continua
+trabalhar com outros programas. A 5.0 também só acrescenta: promessas
+(`requires`, `ensures`, `invariant`, `where`) e `rythme verify`; nenhum programa
+da 4.x precisa mudar. A partir da 5.0, em todas
+as versões 5.x (5.0, 5.1, 5.2...), um programa que funciona continua
 funcionando, com a mesma saída (para as mesmas entradas) e o mesmo código de
 saída; os códigos de erro e de aviso (`E003`, `W004`...) mantêm o seu sentido;
 o que for removido primeiro dá um aviso durante pelo menos uma versão menor
-inteira, e só sai em uma 5.0. Podem mudar a redação das mensagens, o
+inteira, e só sai em uma 6.0. Podem mudar a redação das mensagens, o
 desempenho e os avisos novos do `rythme check`. Os detalhes estão no
 [README em inglês](README.md#stability-promise) e o conteúdo de cada versão
 em [`CHANGELOG.md`](CHANGELOG.md).

@@ -146,6 +146,7 @@ Weitere Möglichkeiten in der [englischen README](README.md#install).
 | `rythme hallo.ry`           | ein Programm ausführen                            |
 | `rythme run --watch hallo.ry` | es jedes Mal neu ausführen, wenn du eine seiner Dateien speicherst |
 | `rythme check hallo.ry`     | Probleme finden, ohne das Programm auszuführen    |
+| `rythme verify hallo.ry`    | sagen, welche Versprechen (`requires`, `ensures`...) bewiesen sind, ohne das Programm auszuführen |
 | `rythme test hallo.ry`      | die Tests in der Datei ausführen                  |
 | `rythme fmt hallo.ry`       | dem Code sein offizielles Layout geben            |
 | `rythme new hallo`          | ein neues Projekt: `rythme.toml`, `src/`, `tests/` |
@@ -181,11 +182,14 @@ eine Schleife in einer Zeile braucht kein `end`. Einige Programme von 3.x
 ändern ihre Bedeutung (ein Block, der den Namen des Codes um ihn herum
 wiederverwendete, ändert ihn jetzt): [`CHANGELOG.md`](CHANGELOG.md) nennt
 sie. 4.1 fügt nur hinzu: `break` und `continue`, Standardwerte für Parameter,
-`xs[0] = 9`, `run` und `ask` für die Arbeit mit anderen Programmen. Ab 4.0 gilt: In allen Versionen 4.x (4.0, 4.1, 4.2...) läuft ein
+`xs[0] = 9`, `run` und `ask` für die Arbeit mit anderen Programmen. Auch
+5.0 fügt nur hinzu: Versprechen (`requires`, `ensures`, `invariant`, `where`) und
+`rythme verify`; kein Programm von 4.x muss sich ändern. Ab 5.0 gilt: In allen
+Versionen 5.x (5.0, 5.1, 5.2...) läuft ein
 Programm, das läuft, weiter, mit derselben Ausgabe (bei denselben Eingaben)
 und demselben Exit-Code; die Fehler- und Warnungscodes (`E003`, `W004`...)
 behalten ihre Bedeutung; was entfernt werden soll, gibt zuerst mindestens eine
-ganze Nebenversion lang eine Warnung und verschwindet erst in einer 5.0.
+ganze Nebenversion lang eine Warnung und verschwindet erst in einer 6.0.
 Ändern können sich der Wortlaut der Meldungen, die Geschwindigkeit und neue
 Warnungen von `rythme check`. Die Einzelheiten stehen im [englischen
 README](README.md#stability-promise), der Inhalt jeder Version in

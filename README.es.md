@@ -142,6 +142,7 @@ Más opciones en el [README en inglés](README.md#install).
 | `rythme hola.ry`            | ejecutar un programa                             |
 | `rythme run --watch hola.ry` | ejecutarlo de nuevo cada vez que guardas uno de sus archivos |
 | `rythme check hola.ry`      | encontrar los problemas sin ejecutar el programa |
+| `rythme verify hola.ry`     | decir qué promesas (`requires`, `ensures`...) están demostradas, sin ejecutar el programa |
 | `rythme test hola.ry`       | ejecutar las pruebas escritas en el archivo      |
 | `rythme fmt hola.ry`        | dar al código su formato oficial                 |
 | `rythme new hola`           | un proyecto nuevo: `rythme.toml`, `src/`, `tests/` |
@@ -177,12 +178,14 @@ no necesita `end`. Algunos programas de la 3.x cambian de sentido (un bloque
 que reutilizaba un nombre del código que lo rodea ahora lo cambia):
 [`CHANGELOG.md`](CHANGELOG.md) da la lista. La 4.1 solo añade: `break` y
 `continue`, valores por defecto para los parámetros, `xs[0] = 9`, `run` y
-`ask` para trabajar con otros programas. A partir de la 4.0, en todas las
-versiones 4.x (4.0, 4.1, 4.2...), un programa que funciona sigue funcionando,
+`ask` para trabajar con otros programas. La 5.0 también solo
+añade: promesas (`requires`, `ensures`, `invariant`, `where`) y `rythme verify`;
+ningún programa de la 4.x tiene que cambiar. A partir de la 5.0, en todas las
+versiones 5.x (5.0, 5.1, 5.2...), un programa que funciona sigue funcionando,
 con la misma salida (para las mismas entradas) y el mismo código de salida;
 los códigos de error y de aviso (`E003`, `W004`...) no cambian de sentido; lo
 que vaya a retirarse primero da un aviso durante al menos una versión menor
-completa, y solo se retira en una 5.0. Pueden cambiar la redacción de los
+completa, y solo se retira en una 6.0. Pueden cambiar la redacción de los
 mensajes, el rendimiento y los avisos nuevos de `rythme check`. Los detalles
 están en el [README en inglés](README.md#stability-promise) y el contenido de
 cada versión en [`CHANGELOG.md`](CHANGELOG.md).

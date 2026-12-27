@@ -117,12 +117,18 @@ fn names_only(load: Load) -> Driver {
     d
 }
 
-/// The same with the MIR, after these passes.
+/// The same with the MIR, after these passes; nothing for a program with promises.
 fn mir(load: Load, passes: &[(&str, Pass)]) -> Option<Outcome> {
     let mut d = common::quiet();
     let m = load(&mut d)?;
     let files = common::load::files(&mut names_only(load), &m);
-    let forms = common::load::hir(&files, &Interp::new()).expect("a form for everything");
+    let forms = match common::load::hir(&files, &Interp::new()) {
+        Ok(forms) => forms,
+        Err(e) => {
+            assert_eq!(e.0, rythme_ir::resolve::PROMISE);
+            return None;
+        }
+    };
     let modules: Vec<_> = forms
         .iter()
         .map(|hir| {
@@ -155,6 +161,8 @@ struct Counts {
     /// With `async fn`: a call runs in another thread.
     tasks: u32,
     too_long: u32,
+    /// Refused by the HIR, not by the checker.
+    promises: u32,
     same: u32,
     errors: u32,
     /// Try each pass alone on each program.
@@ -180,7 +188,10 @@ fn compare(what: &str, text: &str, load: Load, counts: &mut Counts) -> Result<()
     let alone = if counts.each { 0..PASSES.len() } else { one..one + 1 };
     for passes in [0..0, 0..PASSES.len()].into_iter().chain(alone.map(|i| i..i + 1)) {
         let passes = &PASSES[passes];
-        let got = mir(load, passes).expect("the same program");
+        let Some(got) = mir(load, passes) else {
+            counts.promises += 1;
+            return Ok(());
+        };
         if got.stopped {
             counts.too_long += 1;
             return Ok(());
