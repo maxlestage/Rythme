@@ -237,6 +237,72 @@ fn what_is_only_checked_in_lists() {
 }
 
 #[test]
+fn records_and_dictionaries() {
+    let f = "fn f(p: {x: Int y: Int} d: Dict(Int Int) a: Int b: Int)\n";
+    // Each promise or place, proved: what `f` does, and its lines.
+    for (i, (code, places)) in [
+        ("  requires a > 0\n  ensures result.x > p.x\n  ensures result.y == p.y\n  {..p x: p.x + a}\n", 2),
+        ("  ensures result == {x: 1 y: a}\n  q = {x: a y: a}\n  q.x = 1\n  q\n", 1),
+        ("  ensures result == p.y\n  match p\n    {x: 0 y} -> y\n    {y: w} -> w\n  end\n", 1),
+        ("  requires p.x > 0\n  10 // p[\"x\"]\n", 2),
+        ("  n = {x: 0 done: false}\n  for i in 1..3 do\n    invariant n.x >= 0\n    n.x += i\n  end\n  10 // (n.x + 1)\n", 2),
+        ("  requires contains(d a)\n  d[a]\n", 1),
+        ("  ensures contains(result a)\n  ensures len(result) >= len(d)\n  if contains(d a) then d[a] += 1 else d[a] = 1\n  d\n", 4),
+        ("  ensures not contains(result a)\n  remove(d a)\n", 1),
+        ("  for k in sort(keys(d)) do print(d[k])\n", 1),
+        ("  for k v in d do print(v + d[k])\n", 1),
+        ("  t = dict([[\"a\" 1] [\"b\" a]])\n  t[\"c\"] = 2\n  10 // t[\"a\"] + t[\"b\"] // t[\"c\"]\n", 6),
+        ("  t = {in: {n: 1}}\n  t.in.n += 1\n  10 // t.in.n\n", 1),
+        ("  t = dict()\n  t[a] = [1]\n  t[a][0] = 2\n  t[a][0]\n", 5),
+        ("  ensures result == a + b\n  s = {v: a}\n  s.v += b\n  s.v\n", 1),
+        ("  e = update(d a 1 fn(n) = 2)\n  e[a]\n", 1),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let (found, _) = lines(&format!("part{i}.ry"), &format!("{f}{code}end\n"));
+        let proved = found.iter().filter(|l| l.ends_with("PROVED")).count();
+        let left: Vec<&String> = found.iter().filter(|l| !l.ends_with("PROVED") && !l.contains("requires")).collect();
+        assert!(left.is_empty() && proved >= *places, "{found:?}\n{code}");
+    }
+    // What is false for some values, or not known: the line, after `fn`.
+    let mut wrong = Vec::new();
+    for (i, (code, line)) in [
+        // `..p` may have an `x`, and takes the place of the first one.
+        ("  ensures result.x == 1\n  {x: 1 ..p}\n", "2 ensures BROKEN"),
+        ("  ensures result[a] == 1\n  d[a] = 1\n  d[b] = 2\n  d\n", "2 ensures BROKEN"),
+        ("  requires contains(d a)\n  ensures result == d[a]\n  e = d\n  e[b] = 7\n  e[a]\n", "3 ensures BROKEN"),
+        ("  requires contains(d a)\n  remove(d a)[a]\n", "3 index BROKEN"),
+        ("  requires contains(d a)\n  remove(d b)[a]\n", "3 index CHECKED"),
+        ("  requires contains(d a)\n  d[b]\n", "3 index CHECKED"),
+        ("  requires contains(d a)\n  ensures result == d[a]\n  map_values(d fn(n) = n + 1)[a]\n", "3 ensures BROKEN"),
+        ("  q = {x: 1}\n  for i in 1..2 do q = remove(q \"x\")\n  q[\"x\"]\n", "4 index CHECKED"),
+        ("  q = {x: 1}\n  for i in 1..a do q.x = \"a\"\n  10 // q.x\n", "4 division CHECKED"),
+        ("  for k in keys(d) do\n    d = remove(d k)\n    print(d[k])\n  end\n", "4 index CHECKED"),
+        ("  ensures len(result) > len(d)\n  d[a] = 1\n  d\n", "2 ensures BROKEN"),
+        ("  d = dict()\n  d[a]\n", "3 index BROKEN"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let (found, _) = lines(&format!("no_part{i}.ry"), &format!("{f}{code}end\n"));
+        if !found.iter().any(|l| l == line) {
+            wrong.push(format!("{line}: {found:?}\n{code}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // Nothing is written of the fields of `p`: only that they stay the same.
+    let code = "fn f(p) -> {x: Int}\n  ensures result.x == 1\n  {x: 1 ..p}\nend\nfn g(p q)\n  requires p.ok\n  ensures result.ok\n  {..p ..q}\nend\nfn h(p)\n  requires p.ok\n  ensures result.ok\n  {..p x: 1}\nend\n";
+    let (found, _) = lines("rest.ry", code);
+    let ensures: Vec<&String> = found.iter().filter(|l| l.contains("ensures")).collect();
+    assert_eq!(ensures, ["2 ensures CHECKED", "7 ensures CHECKED", "12 ensures PROVED"]);
+    // `p.size` calls the function when `p` has no such field.
+    let (found, _) =
+        lines("calls.ry", "fn size(r) = len(r)\nfn f(p)\n  ensures result\n  q = {..p x: 2}\n  p.size == q.size\nend\nprint(f({y: 1}))\n");
+    assert!(found.contains(&"3 ensures CHECKED".to_string()), "{found:?}");
+}
+
+#[test]
 fn what_ends() {
     let ends = |name: &str, code: &str| {
         let r = verify(name, code);
@@ -253,6 +319,9 @@ fn what_ends() {
         "fn f(xs: List(Int))\n  while len(xs) > 0 do xs = drop(xs 1)\n  xs\nend\n",
         "fn f(xs: List(Int) x: Int)\n  low = 0\n  high = len(xs) - 1\n  while low <= high do\n    mid = (low + high) // 2\n    if xs[mid] == x then return Some(mid)\n    if xs[mid] < x then low = mid + 1 else high = mid - 1\n  end\n  None\nend\n",
         "x = 10\nwhile x > 3 do x -= 2\nprint(x)\n",
+        "fn even(n: Int) = if n <= 0 then true else odd(n - 1)\nfn odd(n: Int) = if n <= 0 then false else even(n - 1)\n",
+        "fn f(n: Int m: Int) = if n <= 0 then 0 else g(m n)\nfn g(a: Int b: Int) = if a > 3 then f(b - 1 a) else h(b - 2)\nfn h(k: Int) = f(k 5)\n",
+        "fn f(xs: List(Int)) = match xs\n  [] -> 0\n  [x ..rest] -> g(rest x)\nend\nfn g(ys: List(Int) n: Int) = n + f(ys)\n",
     ]
     .iter()
     .enumerate()
@@ -270,6 +339,11 @@ fn what_ends() {
         "fn f(n: Int)\n  while n > 0 do\n    if n == 3 then continue\n    n -= 1\n  end\n  n\nend\n",
         "fn f(n: Int)\n  while n != 0 do n -= 1\n  n\nend\n",
         "fn f(n: Int m: Int)\n  while n > 0 do\n    n -= 1\n    if m > n then n += 1\n  end\n  n\nend\n",
+        "fn f(n: Int) = if n <= 0 then 0 else g(n)\nfn g(n: Int) = f(n)\n",
+        "fn f(n: Int) = if n <= 0 then 0 else g(n + 1)\nfn g(n: Int) = f(n - 1)\n",
+        "fn f(n: Int) = g(n - 1)\nfn g(n: Int) = f(n)\n",
+        "fn f(n: Int) = if n <= 0 then 0 else g(n - 1)\nfn g(n: Int) = map([n + 1] f)\n",
+        "fn f(a: Int b: Int) = if a <= 0 then 0 else g(a - 1 b + 1)\nfn g(a: Int b: Int) = if b <= 0 then 0 else f(a + 1 b - 1)\n",
         "x = 1.0\nwhile x > 0 do x = x / 2\nprint(x)\n",
     ]
     .iter()
@@ -613,7 +687,233 @@ impl Chance {
         out
     }
 
+    // ----- records and dictionaries
+
+    /// A field, or a part of a dictionary, or a number.
+    fn part(&mut self, names: &[&str], depth: usize) -> String {
+        match self.below(if depth == 0 { 6 } else { 9 }) {
+            0 | 1 => format!("{}.{}", self.one(&["p", "q", "q"]), self.one(&["x", "y"])),
+            2 => self.number(names, 0),
+            3 => format!("e[{}]", self.key(names)),
+            4 => format!("len({})", self.one(&["e", "d", "q"])),
+            5 => self.one(&["q[\"x\"]", "unwrap_or(get(e a) 1)", "p.y", "q.x"]).to_string(),
+            6 => format!("({} // {})", self.part(names, depth - 1), self.part(names, depth - 1)),
+            _ => format!("({} {} {})", self.part(names, depth - 1), self.one(&["+", "-", "*"]), self.part(names, depth - 1)),
+        }
+    }
+
+    fn key(&mut self, names: &[&str]) -> String {
+        match self.below(5) {
+            0 | 1 => self.below(3).to_string(),
+            2 => "p.x".into(),
+            _ => self.one(names).to_string(),
+        }
+    }
+
+    fn part_condition(&mut self, names: &[&str]) -> String {
+        match self.below(6) {
+            0 | 1 => format!("contains({} {})", self.one(&["d", "e", "e"]), self.key(names)),
+            2 => format!("not contains(e {})", self.key(names)),
+            3 => format!("({} and {})", self.part_condition(names), self.part_condition(names)),
+            _ => format!("{} {} {}", self.part(names, 0), self.one(&["<", "<=", ">", ">=", "==", "!="]), self.part(names, 0)),
+        }
+    }
+
+    /// `p` never changes; `q`, a record, `e`, a dictionary, and `u` do.
+    fn part_lines(&mut self, names: &[&str], margin: &str, depth: usize, out: &mut String) {
+        for _ in 0..1 + self.below(3) {
+            let op = self.one(&["=", "+=", "-="]);
+            let deep = format!("{margin}  ");
+            let line = match self.below(if depth == 0 { 9 } else { 13 }) {
+                0 | 1 => format!("q.{} {op} {}", self.one(&["x", "y", "x", "z"]), self.part(names, 1))
+                    .replace("z +=", "z =")
+                    .replace("z -=", "z ="),
+                2 => format!("q = {{..{} x: {}}}", self.one(&["p", "q", "q"]), self.part(names, 1)),
+                3 => format!("q = {{{} ..{}}}", self.one(&["x: a", "y: 0", "w: 3"]), self.one(&["p", "q"])),
+                4 | 5 => format!("e[{}] {op} {}", self.key(names), self.part(names, 0)),
+                6 => format!("e = remove(e {})", self.key(names)),
+                7 => self
+                    .one(&[
+                        "e = dict()",
+                        "e = dict([[a 1] [2 a]])",
+                        "e = update(e a 0 fn(n) = n + 1)",
+                        "e = put(e a 3)",
+                        "e = d",
+                        "q = {x: a y: u}",
+                        "e = map_values(e fn(n) = n + 1)",
+                    ])
+                    .into(),
+                8 => format!("u {op} {}", self.part(names, 1)),
+                9 | 10 => {
+                    out.push_str(&format!("{margin}if {} then\n", self.part_condition(names)));
+                    self.part_lines(names, &deep, depth - 1, out);
+                    if self.below(2) == 0 {
+                        out.push_str(&format!("{margin}else\n"));
+                        self.part_lines(names, &deep, depth - 1, out);
+                    }
+                    "end".into()
+                }
+                _ => {
+                    let (head, new): (&str, &[&str]) = [
+                        ("i in 1..3", &["i"][..]),
+                        ("k v in e", &["k", "v"]),
+                        ("k in keys(d)", &["k"]),
+                        ("v in values(e)", &["v"]),
+                        ("k v in d", &["k", "v"]),
+                    ][self.below(5)];
+                    out.push_str(&format!("{margin}for {head} do\n"));
+                    if self.below(2) == 0 {
+                        out.push_str(&format!("{deep}invariant {}\n", self.part_condition(&["a", "u"])));
+                    }
+                    let inside: Vec<&str> = names.iter().chain(new).copied().collect();
+                    self.part_lines(&inside, &deep, depth - 1, out);
+                    "end".into()
+                }
+            };
+            out.push_str(&format!("{margin}{line}\n"));
+        }
+    }
+
+    /// `f(p d a)`: a record, a dictionary and a number.
+    fn part_program(&mut self) -> String {
+        let mut out = "fn f(p: {x: Int y: Int} d: Dict(Int Int) a: Int)\n".to_string();
+        let only = |c: String| c.replace("e[", "d[").replace("(e", "(d").replace('q', "p");
+        for _ in 0..self.below(3) {
+            out.push_str(&format!("  requires {}\n", only(self.part_condition(&["a"]))));
+        }
+        let result = ["result.x", "result.y", "p.x", "a", "len(d)", "1", "p.x + 1"];
+        for _ in 0..1 + self.below(2) {
+            out.push_str(&format!("  ensures {} {} {}\n", result[self.below(2)], self.one(&["==", ">=", ">", "!="]), self.one(&result)));
+        }
+        out.push_str("  q = p\n  e = d\n  u = 1\n");
+        self.part_lines(&["a", "u"], "  ", 2, &mut out);
+        out.push_str(self.one(&["  q\nend\n", "  q\nend\n", "  {x: u y: len(e)}\nend\n"]));
+        out
+    }
+
+    /// A short program, whose promises are close to what is true.
+    fn short_part_program(&mut self) -> String {
+        let mut out = "fn f(p: {x: Int y: Int} d: Dict(Int Int) a: Int)\n".to_string();
+        let given = ["contains(d a)", "p.x > 0", "p.y >= p.x", "a >= 0", "contains(d 1)", "not contains(d a)", "p.x == a"];
+        for _ in 0..self.below(3) {
+            out.push_str(&format!("  requires {}\n", self.one(&given)));
+        }
+        let dict = self.below(2) == 0;
+        let of_dict = [
+            "contains(result a)",
+            "result[a] == 1",
+            "len(result) >= len(d)",
+            "len(result) > len(d)",
+            "contains(result 1)",
+            "not contains(result a)",
+            "len(result) == len(d)",
+            "result[a] > 0",
+            "contains(result p.x)",
+        ];
+        let of_record = [
+            "result.x == p.x",
+            "result.y == p.y",
+            "result.x > p.x",
+            "result.x > 0",
+            "result.y >= result.x",
+            "result == {x: p.x y: p.y}",
+            "result.x == a",
+            "result.y != a",
+            "result == {x: a y: 1}",
+        ];
+        for _ in 0..1 + self.below(2) {
+            out.push_str(&format!("  ensures {}\n", self.one(if dict { &of_dict } else { &of_record })));
+        }
+        out.push_str(&format!(
+            "  q = {}\n  e = {}\n",
+            self.one(&["p", "p", "{x: a y: 1}", "{y: a ..p}", "{..p x: a}"]),
+            self.one(&["d", "d", "dict()", "dict([[a 1]])", "put(d a 1)"])
+        ));
+        let lines = [
+            "q.x += 1",
+            "q.y = q.x",
+            "q.x = max(q.x 1)",
+            "q = {..q y: 1}",
+            "q = {x: 1 ..q}",
+            "q[\"x\"] = a",
+            "if q.x < 1 then q.x = 1",
+            "q = match q\n    {x: 0 y} -> {x: y y: 0}\n    {x y: w} -> {x: w y: x}\n  end",
+            "for i in 1..2 do q.x += i",
+            "for i in 1..3 do\n    invariant q.x >= p.x\n    q.x += 1\n  end",
+            "q = {x: p.y y: p.x}",
+            "q = remove({..q w: 3} \"w\")",
+        ];
+        let dicts = [
+            "e[a] = 1",
+            "e[1] = a",
+            "if contains(e a) then e[a] += 1 else e[a] = 1",
+            "e = remove(e a)",
+            "e = remove(e p.x)",
+            "e[p.x] = 1",
+            "for k v in d do e[k] = v",
+            "for k in keys(e) do e[k] += 1",
+            "e = map_values(e fn(n) = 1)",
+            "e = update(e a 1 fn(n) = 1)",
+            "for i in 1..2 do\n    invariant contains(e a)\n    e[i] = 1\n  end",
+            "e = dict([[p.x 1] [a 2] [1 1]])",
+            "e[a + 1] = 1",
+            "if get(e a) == None then e[a] = 1",
+            "for k in keys(d) do e = remove(e k)",
+            "if len(e) == 0 then e[a] = 1",
+        ];
+        for _ in 0..1 + self.below(3) {
+            out.push_str(&format!("  {}\n", self.one(if dict { &dicts } else { &lines })));
+        }
+        out.push_str(if dict { "  e\nend\n" } else { "  q\nend\n" });
+        out
+    }
+
     // ----- functions that may never end
+
+    /// Two or three functions that call each other.
+    fn endless_calls(&mut self) -> String {
+        let names = ["f", "g", "h"];
+        let count = 2 + self.below(2);
+        let mut out = String::new();
+        for (i, name) in names.iter().take(count).enumerate() {
+            let call = |c: &mut Chance, other: usize| {
+                let mut step = |n: &str, m: &str| {
+                    let k = c.below(3);
+                    let all = [
+                        n.to_string(),
+                        n.to_string(),
+                        format!("{n} - {k}"),
+                        format!("{n} - 1"),
+                        format!("{n} - 1"),
+                        format!("{n} + {k}"),
+                        m.to_string(),
+                        "a - b".into(),
+                    ];
+                    all[c.below(8)].clone()
+                };
+                let (x, y) = (step("a", "b"), step("b", "a"));
+                format!("{}(({x}) ({y}))", names[other])
+            };
+            let next = (i + 1) % count;
+            let one = call(self, next);
+            out.push_str(&format!("fn {name}(a: Int b: Int)\n"));
+            if self.below(3) > 0 || i == 0 {
+                let stop = match self.below(3) {
+                    0 => self.condition(&["a", "b"], 0),
+                    1 => "a <= 0".into(),
+                    _ => "a <= 0 or b <= 0".into(),
+                };
+                out.push_str(&format!("  if {stop} then return 0\n"));
+            }
+            if self.below(3) == 0 {
+                let other = self.below(count);
+                let two = call(self, other);
+                out.push_str(&format!("  if {} then return {two}\n", self.condition(&["a", "b"], 0)));
+            }
+            out.push_str(&format!("  {one}\nend\n"));
+        }
+        out
+    }
 
     fn endless_program(&mut self) -> String {
         let step = |c: &mut Chance, n: &str| {
@@ -777,7 +1077,7 @@ fn tried(name: &str, code: &str, all: &[Vec<rythme::value::Value>]) -> (usize, u
         if endless {
             stopped += 1;
         }
-        let Some(span) = d.span.filter(|s| matches!(d.code, "E029" | "E008" | "E007") && s.end > 0) else { continue };
+        let Some(span) = d.span.filter(|s| matches!(d.code, "E029" | "E008" | "E007" | "E010") && s.end > 0) else { continue };
         stopped += 1;
         let source = rythme::source::get(span.file).unwrap();
         let (line, column) = source.line_col(span.start as usize);
@@ -834,6 +1134,59 @@ fn proved_of_lists_is_never_false() {
     }
     println!("{proved} proved, {stopped} stopped");
     assert!(proved > count / 2 && stopped > count, "{proved} proved, {stopped} stopped");
+}
+
+/// Records, dictionaries and numbers.
+fn parts() -> Vec<Vec<rythme::value::Value>> {
+    use rythme::value::{Record, Value};
+    let record = |x: i64, y: i64| {
+        let mut r = Record::default();
+        r.set("x".into(), int(x));
+        r.set("y".into(), int(y));
+        Value::Record(std::rc::Rc::new(r))
+    };
+    let dicts: [&[(i64, i64)]; 7] =
+        [&[], &[(0, 0)], &[(1, 3)], &[(0, 1), (1, -1)], &[(-1, 2), (2, 0), (3, 1)], &[(0, 4), (1, 1), (2, 2)], &[(5, 5)]];
+    let dict = |ps: &[(i64, i64)]| Value::dict(ps.iter().map(|(k, v)| (int(*k), int(*v))).collect());
+    let mut out = Vec::new();
+    for (x, y) in [(0, 0), (1, 0), (0, 1), (-1, 2), (2, 2), (3, -2)] {
+        for d in dicts {
+            out.extend((-1..4).map(|a| vec![record(x, y), dict(d), int(a)]));
+        }
+    }
+    out
+}
+
+#[test]
+fn proved_of_parts_is_never_false() {
+    let (count, mut chance) = chosen(6);
+    let (mut proved, mut stopped) = (0, 0);
+    let all = parts();
+    for i in 0..6 * count {
+        let code = if i % 6 == 0 { chance.part_program() } else { chance.short_part_program() };
+        let (p, s, _) = tried("random_parts.ry", &code, &all);
+        (proved, stopped) = (proved + p, stopped + s);
+    }
+    println!("{proved} proved, {stopped} stopped");
+    assert!(proved > count && stopped > count, "{proved} proved, {stopped} stopped");
+}
+
+#[test]
+fn what_ends_together_is_never_false() {
+    std::thread::Builder::new().stack_size(256 << 20).spawn(try_what_ends_together).unwrap().join().unwrap();
+}
+
+fn try_what_ends_together() {
+    let (count, mut chance) = chosen(8);
+    let (mut proved, mut endless) = (0, 0);
+    let numbers = pairs();
+    for _ in 0..5 * count {
+        let (_, stopped, ends) = tried("together.ry", &chance.endless_calls(), &numbers);
+        proved += usize::from(ends);
+        endless += usize::from(!ends && stopped > 0);
+    }
+    println!("{proved} end, {endless} do not");
+    assert!(proved > count / 3 && endless > count, "{proved} end, {endless} do not");
 }
 
 #[test]

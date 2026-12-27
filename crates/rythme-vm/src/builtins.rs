@@ -1126,7 +1126,7 @@ pub static BUILTINS: &[Builtin] = &[
     b!("channel", "channel(most)", 0, 1, Basics, channel,
        "A channel: values go through it from a task to another while both run. `send` puts one in, `for x in channel` takes them one after the other, `close` says that no more will come. With a number, at most this many values wait in it: `send` then waits for some room.",
        "Un canal : des valeurs y passent d'une tâche à une autre pendant que les deux tournent. `send` en met une, `for x in canal` les prend l'une après l'autre, `close` dit qu'il n'en viendra plus. Avec un nombre, au plus autant de valeurs y attendent : `send` attend alors de la place.",
-       "async fn give(out) = do\n  for i in 1..3 do send(out i)\n  close(out)\nend\nnumbers = channel()\ngive(numbers)\nfor n in numbers do print(n)    # 1, 2, 3"),
+       "async fn give(out) = do\n  for i in 1..3 do send(out i)\n  close(out)\nend\nnumbers = channel()\ngive(numbers)\ntotal = 0\nfor n in numbers do total += n\ntotal                  # 6"),
     b!("send", "send(channel value)", 2, 2, Basics, send,
        "Puts a copy of a value in a channel, for the task that receives from it. When the channel has a limit and is full, waits for some room. A function or a task that still runs cannot be sent, and nothing can be sent in a closed channel.",
        "Met une copie d'une valeur dans un canal, pour la tâche qui en reçoit. Quand le canal a une limite et qu'il est plein, attend de la place. Une fonction ou une tâche en cours ne peut pas être envoyée, et rien ne peut être envoyé dans un canal fermé.",
@@ -1138,7 +1138,7 @@ pub static BUILTINS: &[Builtin] = &[
     b!("close", "close(channel)", 1, 1, Basics, close,
        "Says that no more value will be sent in a channel: those in it can still be received, then `for x in channel` ends and `receive` gives `None`. Closing it again does nothing.",
        "Dit qu'aucune valeur ne sera plus envoyée dans un canal : celles qui y sont peuvent encore être reçues, puis `for x in canal` finit et `receive` donne `None`. Le fermer à nouveau ne fait rien.",
-       "messages = channel()\nsend(messages \"last\")\nclose(messages)\nfor m in messages do print(m)    # last"),
+       "messages = channel()\nsend(messages \"last\")\nclose(messages)\nreceive(messages)      # Some(\"last\")\nreceive(messages)      # None"),
     // ----- More of the library: what Ruby, Python and Elixir have too -----
     b!("inspect", "inspect(value)", 1, 1, Basics, inspect,
        "The text that shows a value the way the REPL and `debug` show it: a text between quotes, with its special characters written as escapes. `text` gives a text as it is.",

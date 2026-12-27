@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
 
-use crate::ast::{self, Expr, ExprKind, Item, PromiseKind, Stmt};
+use crate::ast::{self, ExprKind, Item, PromiseKind, Stmt};
 use crate::driver::{find_program, Driver, Module};
 use crate::lsp::json::{obj, Json};
 use crate::machine::Format;
@@ -148,7 +148,7 @@ fn line((at, what, cond): reason::Place, seen: Seen, cases: usize) -> Line {
     };
     let text = match what {
         What::Division => t!("the divisor is not 0", "le diviseur n'est pas 0"),
-        What::Index => t!("the index is in the list", "l'indice est dans la liste"),
+        What::Index => t!("the index or the key exists", "l'indice ou la clé existe"),
         _ => ast::short_text(cond),
     };
     let values = seen.broken.filter(|v| !v.is_empty());
@@ -272,44 +272,7 @@ fn may_not_end(items: &[Item], world: &World, reasoner: &Reasoner) -> Option<Str
             why = found;
         }
     });
-    why.or_else(|| calls_itself(items, scope, reasoner).map(|s| t!("`{s}` calls itself", "`{s}` s'appelle elle-même")))
-}
-
-/// A function that may come back to itself, by the names written in the functions.
-fn calls_itself(items: &[Item], scope: &Scope, reasoner: &Reasoner) -> Option<Sym> {
-    let mut uses: HashMap<Sym, HashSet<Sym>> = HashMap::new();
-    for item in items {
-        let Item::Stmt(Stmt::Fn(d)) = item else { continue };
-        let Some(name) = d.name else { continue };
-        let mut found = HashSet::new();
-        let mut see = |e: &Expr| match &e.kind {
-            ExprKind::Var(s) | ExprKind::Method(_, s, _, _) if scope.has_function(*s) => drop(found.insert(*s)),
-            ExprKind::Field(_, s, _) if scope.has_function(Sym::new(s)) => drop(found.insert(Sym::new(s))),
-            _ => {}
-        };
-        each_expr(std::slice::from_ref(item), &mut |e| see(e));
-        if reasoner.function_ends(d) {
-            found.remove(&name);
-        }
-        uses.insert(name, found);
-    }
-    let reaches = |from: Sym| {
-        let (mut seen, mut next) = (HashSet::new(), vec![from]);
-        while let Some(s) = next.pop() {
-            for t in uses.get(&s).into_iter().flatten() {
-                if *t == from {
-                    return true;
-                }
-                if seen.insert(*t) {
-                    next.push(*t);
-                }
-            }
-        }
-        false
-    };
-    let mut all: Vec<Sym> = uses.keys().copied().collect();
-    all.sort_by_key(|s| s.name());
-    all.into_iter().find(|s| reaches(*s))
+    why.or_else(|| reasoner.endless_functions(items).first().map(|s| t!("`{s}` calls itself", "`{s}` s'appelle elle-même")))
 }
 
 /// One word for several lines, and how many have each.

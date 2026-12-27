@@ -13338,7 +13338,7 @@ escribe el comando como lista: run("grep '|' a.txt"), run(["grep" "|" "a.txt"]).
         ("`rythme upgrade` says how to install the latest version", "`rythme upgrade` dice cómo instalar la última versión"),
         ("which file? Example: rythme verify hello.ry", "¿qué archivo? Ejemplo: rythme verify hola.ry"),
         ("the divisor is not 0", "el divisor no es 0"),
-        ("the index is in the list", "el índice está en la lista"),
+        ("the index or the key exists", "el índice o la clave existe"),
         ("by the integer rules", "por las reglas de los enteros"),
         ("false with {v}", "falso con {v}"),
         ("false each time", "falso siempre"),

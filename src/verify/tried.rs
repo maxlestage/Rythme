@@ -13,7 +13,7 @@ use crate::ast::{self, Expr, ExprKind, FnDef, Item, PatKind, PromiseKind, Stmt, 
 use crate::driver::Driver;
 use crate::source::Span;
 use crate::symbol::Sym;
-use crate::value::Value;
+use crate::value::{Record, Value};
 
 use super::reason::{only_computes, Place, Seen, What};
 
@@ -159,28 +159,45 @@ fn computes(def: &Rc<FnDef>, functions: &[&Rc<FnDef>]) -> bool {
     true
 }
 
-#[derive(Clone, Copy)]
 enum Kind {
     Int,
     Bool,
     Ints,
+    /// `{x: Int ok: Bool}`
+    Fields(Vec<(Rc<str>, Kind)>),
+    /// `Dict(Text Int)`, or with keys that are whole numbers.
+    Texts,
+    Numbers,
 }
 
 /// The kinds of its parameters, when they are written and simple.
 fn kinds(def: &FnDef) -> Option<Vec<Kind>> {
     let [clause] = &def.clauses[..] else { return None };
     let kind = |p: &ast::Pattern| {
-        let is = |t: &ast::TypeExpr, name: &str| matches!(&t.kind, TypeKind::Named(n, args) if args.is_empty() && &*n.name() == name);
         let t = p.ty.as_ref().filter(|_| matches!(p.kind, PatKind::Bind(_)))?;
-        match &t.kind {
-            _ if is(t, "Int") => Some(Kind::Int),
-            _ if is(t, "Bool") => Some(Kind::Bool),
-            TypeKind::List(inside) if is(inside, "Int") => Some(Kind::Ints),
-            TypeKind::Named(n, args) if &*n.name() == "List" && args.len() == 1 && is(&args[0], "Int") => Some(Kind::Ints),
-            _ => None,
-        }
+        kind_of(t, 0)
     };
     clause.params.iter().map(kind).collect()
+}
+
+fn kind_of(t: &ast::TypeExpr, depth: usize) -> Option<Kind> {
+    let is = |t: &ast::TypeExpr, name: &str| matches!(&t.kind, TypeKind::Named(n, args) if args.is_empty() && &*n.name() == name);
+    match &t.kind {
+        _ if is(t, "Int") => Some(Kind::Int),
+        _ if is(t, "Bool") => Some(Kind::Bool),
+        TypeKind::List(inside) if is(inside, "Int") => Some(Kind::Ints),
+        TypeKind::Named(n, args) => match (&*n.name(), &args[..]) {
+            ("List", [of]) if is(of, "Int") => Some(Kind::Ints),
+            ("Dict", [key, of]) if is(of, "Int") && is(key, "Text") => Some(Kind::Texts),
+            ("Dict", [key, of]) if is(of, "Int") && is(key, "Int") => Some(Kind::Numbers),
+            _ => None,
+        },
+        TypeKind::Record(fields) if depth < 2 => {
+            let all: Option<Vec<_>> = fields.iter().map(|(k, t)| Some((k.clone(), kind_of(t, depth + 1)?))).collect();
+            all.map(Kind::Fields)
+        }
+        _ => None,
+    }
 }
 
 /// The numbers to try: small ones, and those around the ones of the function.
@@ -200,18 +217,41 @@ fn numbers(def: &FnDef) -> Vec<i64> {
 
 /// The arguments to try, the simplest ones first.
 fn cases(kinds: &[Kind], numbers: &[i64]) -> Vec<Vec<Value>> {
+    let mut out = together(kinds.iter().map(|k| values(k, numbers)).collect());
+    out.truncate(CASES);
+    out
+}
+
+/// Some values of this kind, the simplest ones first.
+fn values(kind: &Kind, numbers: &[i64]) -> Vec<Value> {
     let ints = |ns: &[i64]| Value::list(ns.iter().map(|n| Value::Int(*n)).collect());
-    let choices: Vec<Vec<Value>> = kinds
-        .iter()
-        .map(|k| match k {
-            Kind::Int => numbers.iter().map(|n| Value::Int(*n)).collect(),
-            Kind::Bool => vec![Value::Bool(false), Value::Bool(true)],
-            Kind::Ints => [&[][..], &[0], &[1], &[-1], &[1, 2, 3], &[3, -2], &[-5, -5], &[7, 0, 7, 2]].map(ints).to_vec(),
-        })
-        .collect();
+    let dict = |pairs: &[(Value, i64)]| Value::dict(pairs.iter().map(|(k, n)| (k.clone(), Value::Int(*n))).collect());
+    let some = |key: &dyn Fn(i64) -> Value| {
+        let all: [&[(i64, i64)]; 6] = [&[], &[(0, 0)], &[(1, 1)], &[(0, 1), (1, -2)], &[(1, 5), (2, 0), (3, 3)], &[(0, -1), (2, 7)]];
+        all.iter().map(|ps| dict(&ps.iter().map(|(k, n)| (key(*k), *n)).collect::<Vec<_>>())).collect()
+    };
+    match kind {
+        Kind::Int => numbers.iter().map(|n| Value::Int(*n)).collect(),
+        Kind::Bool => vec![Value::Bool(false), Value::Bool(true)],
+        Kind::Ints => [&[][..], &[0], &[1], &[-1], &[1, 2, 3], &[3, -2], &[-5, -5], &[7, 0, 7, 2]].map(ints).to_vec(),
+        Kind::Numbers => some(&Value::Int),
+        Kind::Texts => some(&|n| Value::Text(["", "a", "b", "Ana"][n as usize].into())),
+        Kind::Fields(fields) => together(fields.iter().map(|(_, k)| values(k, numbers)).collect())
+            .into_iter()
+            .map(|vals| {
+                let mut r = Record::default();
+                fields.iter().zip(vals).for_each(|((k, _), v)| r.set(k.clone(), v));
+                Value::Record(Rc::new(r))
+            })
+            .collect(),
+    }
+}
+
+/// One of each, in every way, the simplest ones first.
+fn together(choices: Vec<Vec<Value>>) -> Vec<Vec<Value>> {
     let mut out: Vec<Vec<Value>> = Vec::new();
     // By how far each choice is from the first one, all together.
-    let most: usize = choices.iter().map(|c| c.len() - 1).sum();
+    let most: usize = choices.iter().map(|c| c.len().saturating_sub(1)).sum();
     fn fill(choices: &[Vec<Value>], left: usize, args: &mut Vec<Value>, out: &mut Vec<Vec<Value>>) {
         if out.len() >= CASES {
             return;

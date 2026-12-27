@@ -13382,7 +13382,7 @@ Anführungszeichen, oder schreibe den Befehl als Liste: run("grep '|' a.txt"), r
         ("`rythme upgrade` says how to install the latest version", "`rythme upgrade` sagt, wie man die neueste Version installiert"),
         ("which file? Example: rythme verify hello.ry", "welche Datei? Beispiel: rythme verify hallo.ry"),
         ("the divisor is not 0", "der Divisor ist nicht 0"),
-        ("the index is in the list", "der Index liegt in der Liste"),
+        ("the index or the key exists", "der Index oder der Schlüssel existiert"),
         ("by the integer rules", "nach den Regeln der ganzen Zahlen"),
         ("false with {v}", "falsch mit {v}"),
         ("false each time", "jedes Mal falsch"),
