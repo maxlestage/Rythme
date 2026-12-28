@@ -1,0 +1,38 @@
+# Calls of every kind: nested, last, with default values, through values.
+fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
+fn down(n total = 0) = if n == 0 then total else down(n - 1 total + n)
+fn even(n) = if n == 0 then true else odd(n - 1)
+fn odd(n) = if n == 0 then false else even(n - 1)
+fn greet(name greeting = "Hello" end_with = greeting + "!") = greeting + " " + name + " " + end_with
+fn ack(0 n) = n + 1
+fn ack(m 0) = ack(m - 1 1)
+fn ack(m n) = ack(m - 1 ack(m n - 1))
+print(fib(20) down(100000) down(3 10) even(50001))
+print(greet("Ada") greet("Ada" "Hi") greet("Ada" "Hi" "."))
+print(ack(2 3))
+
+fn counter(start)
+  step = 2
+  fn next(n) = if n > 20 then n else next(n + step + start)
+  next
+end
+print(counter(1)(0) counter(5)(3))
+
+fn twice(f x) = f(f(x))
+fn compose(f g) = fn(x) = g(f(x))
+print(twice(fn(x) = x * x 3) compose(fib down)(7))
+print([3 1 2] |> map(fib) |> fold(0 fn(a b) = a * 10 + b))
+print([5 3 8].map(down).filter(fn(n) = n > 6))
+
+fn first_big(xs limit)
+  for x in xs do
+    if x > limit then return Some(x)
+  end
+  None
+end
+fn both(xs) -> Option(Int)
+  a = first_big(xs 3)?
+  b = first_big(xs a)?
+  Some(a + b)
+end
+print(both([1 4 9]) both([1 4]) both([]))

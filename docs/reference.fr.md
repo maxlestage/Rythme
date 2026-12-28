@@ -3,7 +3,7 @@
 *[English version →](reference.md)*
 
 Ce manuel décrit le langage Rythme et ses outils, tels que les réalise
-l'interpréteur `rythme`, version 5.3.0. Il se veut complet et précis :
+l'interpréteur `rythme`, version 5.4.0. Il se veut complet et précis :
 quelqu'un qui voudrait écrire une seconde implémentation de Rythme doit y
 trouver toutes les règles. Il se veut aussi lisible par des étudiants :
 chaque règle est accompagnée d'un petit programme et de ce qu'il affiche
@@ -5336,7 +5336,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
-| `version` | `--version`, `-V` | affiche `rythme 5.3.0` |
+| `version` | `--version`, `-V` | affiche `rythme 5.4.0` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -5487,7 +5487,7 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 
 ```text
 $ rythme version
-rythme 5.3.0
+rythme 5.4.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("bonjour")'
@@ -5556,7 +5556,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 5.3.0 — :help pour l'aide, :quit pour quitter
+Rythme 5.4.0 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"
@@ -6376,7 +6376,7 @@ $ rythme check --format json somme.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "5.3.0", "language": "fr",
+{"version": 1, "command": "check", "rythme": "5.4.0", "language": "fr",
  "ok": false, "exit_code": 1,
  "files": [{"file": "somme.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -6897,7 +6897,7 @@ print(moitie(x))
 `rythme verify moitie.ry` :
 
 ```text
-rythme verify moitie.ry        rythme 5.3.0 · sha256:b78a32058903
+rythme verify moitie.ry        rythme 5.4.0 · sha256:b78a32058903
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -6941,6 +6941,13 @@ Elle regarde aussi les divisions (le diviseur n'est-il jamais 0 ?) et les indice
 - Et les Option et les Result : après `if is_some(x)`, `if x != None` ou
   `Some(v) ->`, il y a une valeur. `first(xs)` en a une quand `len(xs) > 0`,
   `get(xs i)` quand `i` est dans la liste, `get(d k)` quand la clé est là.
+- Et les types à plusieurs cas : dans un `match`, chaque cas sait que ceux d'avant
+  n'ont pas pris la valeur, et `s` a le même cas et les mêmes champs la deuxième
+  fois. Après tous les cas du type, il ne reste rien.
+- Et les fonctions données à d'autres : dans `map(xs moitie)`, `xs |> filter(pair)`,
+  `fold(xs 0 ajoute)` ou `deux_fois(moitie 3)`, le `requires` de `moitie` est jugé pour les
+  valeurs qu'elle reçoit. Une fonction gardée dans une liste, ou donnée à du code qui
+  n'est pas suivi, est `CHECKED`.
 - Écrivez les types des paramètres : `n: Int`. Sans eux, `n` peut être n'importe
   quoi, et presque rien ne se prouve.
 - `requires` est jugé à chaque appel, `ensures` une fois dans la fonction, à partir
@@ -7011,9 +7018,33 @@ end
 print(initiales("Ada" "Lovelace") plus_grand([3 8 5]) unwrap(plus_grand([2])))
 ```
 
+Pour un type à plusieurs cas, et des fonctions données à d'autres :
+
+```rythme
+type Forme = Point | Carre(cote: Int) | Groupe(formes: List(Forme))
+fn moitie(n: Int) -> Int
+  requires n > 0
+  ensures result >= 0
+  n // 2
+end
+fn taille(f: Forme) -> Int
+  ensures result >= 0
+  match f
+    Point -> 0
+    Carre(n) if n > 0 -> n
+    Carre(n) -> 0 - n
+    Groupe(formes) -> fold(formes 0 fn(total x) = total + taille(x))
+  end
+end
+print(map([4 6] moitie) taille(Groupe([Carre(3) Point])))
+```
+
+Ici aussi, tout est `PROVED` : `taille` ne s'appelle que sur les parties de `f`, donc elle finit.
+
 `Termination` est `PROVED` quand chaque fonction qui s'appelle elle-même, ou qui en
 appelle d'autres qui reviennent à elle, et chaque `while`, se rapproche de sa fin à
-chaque fois : un entier qui n'est pas sous 0 diminue, ou une liste raccourcit. Un `for` finit toujours. Écrivez la condition pour
+chaque fois : un entier qui n'est pas sous 0 diminue, une liste raccourcit, ou l'appel
+porte sur une partie de la valeur, comme une branche d'un arbre. Un `for` finit toujours. Écrivez la condition pour
 que cela se voie : `if n <= 1 then ...` plutôt que `if n == 0 then ...`, qui ne finit
 jamais pour `-1`.
 

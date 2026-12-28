@@ -146,10 +146,10 @@ fn what_is_only_checked() {
     };
     // Its type is not written; it is called through a value; nothing calls it.
     no("n1.ry", "fn f(n)\n  requires n > 0\n  10 // n\nend\nprint(f(1))\n", "3 division CHECKED");
-    no("n2.ry", &format!("{HALF}print([2 4] |> map(half))\n"), "6 requires CHECKED");
+    no("n2.ry", &format!("{HALF}print([2 5] |> map(half))\n"), "6 requires CHECKED");
     no("n3.ry", HALF, "2 requires CHECKED");
     // `n.half` may be the field of a record.
-    no("n4.ry", &format!("{HALF}print(4.half)\n"), "6 requires CHECKED");
+    no("n4.ry", &format!("{HALF}fn f(n) = n.half\n"), "6 requires CHECKED");
     // A name of the file that changes, read in a function.
     no("n5.ry", "k = 1\nfn f(n: Int) = n // k\nk = 0\nprint(f(3))\n", "2 division CHECKED");
     // A dictionary asks for its keys.
@@ -396,6 +396,134 @@ fn texts_and_options() {
     assert!(r.code == 1 && r.stdout.contains("false with f(\"\")"), "{}", r.stdout);
 }
 
+/// Which case a value is, and its fields.
+#[test]
+fn types_with_cases() {
+    let types = "type Shape = Dot | Circle(r: Int) | Rect(w: Int h: Int) | Group(inner: Shape n: Int)
+type Age = Age(years: Int) where years > 0
+type Who = Known(age: Age) | Unknown
+type Box(a) = Full(it: a) | Empty
+";
+    let result = |code: &str| {
+        let (found, _) = lines("cases.ry", &format!("{types}{code}"));
+        found.into_iter().filter(|l| !l.contains(" where ")).map(|l| l.split_once(' ').unwrap().1.to_string()).collect::<Vec<_>>()
+    };
+    for (body, proved) in [
+        // After all the cases, nothing is left.
+        ("match s\n    Dot -> 1\n    Circle(_) -> 2\n    Rect(_ _) -> 3\n    Group(_ _) -> 4\n    _ -> 0\n  end", true),
+        ("match s\n    Dot -> 1\n    Circle(_) -> 2\n    Group(_ _) -> 4\n    _ -> 0\n  end", false),
+        // The same case, and the same fields, the second time.
+        ("match s\n    Circle(r) -> match s\n      Circle(q) -> 1 + r - q\n      _ -> 0\n    end\n    _ -> 1\n  end", true),
+        ("match s\n    Circle(r) -> match s\n      Circle(q) -> r - q\n      _ -> 1\n    end\n    _ -> 1\n  end", false),
+        ("match s\n    Rect(w _) if w > 0 -> w\n    Rect(w _) -> 1 - w\n    _ -> 1\n  end", true),
+        ("match s\n    Rect(w _) if w > 0 -> w\n    Rect(w _) -> 0 - w\n    _ -> 1\n  end", false),
+        ("match s\n    Group(Dot n) if n > 0 -> n\n    Group(Dot n) -> 1 - n\n    _ -> 1\n  end", true),
+        ("match s\n    Circle(1..3 | 5) -> 1\n    Circle(4) -> 2\n    Circle(r) if r > 0 -> r - 5\n    _ -> 1\n  end", true),
+        ("match s\n    Circle(1..3) -> 1\n    Circle(4) -> 2\n    Circle(r) if r > 0 -> r - 5\n    _ -> 1\n  end", false),
+        ("match s\n    Circle(1..3) -> 1\n    Circle(0) -> 0\n    _ -> 1\n  end", false),
+        ("match s\n    Circle(1..3) -> 1\n    Circle(4) -> 0\n    _ -> 1\n  end", false),
+        ("if s == Circle(4) then match s\n    Circle(r) -> r - 3\n    _ -> 0\n  end else 1", true),
+        ("if s == Dot then match s\n    Dot -> 1\n    _ -> 0\n  end else 1", true),
+        ("if s != Dot then match s\n    Dot -> 0\n    _ -> 1\n  end else 1", true),
+        ("if s != Dot then match s\n    Dot -> 1\n    _ -> 0\n  end else 1", false),
+        ("if s.w > 0 then s.w else match s\n    Rect(_ _) -> 1\n    _ -> 0\n  end", true),
+    ] {
+        let code = format!("fn f(s: Shape) -> Int\n  ensures result > 0\n  {body}\nend\n");
+        assert_eq!(result(&code), [if proved { "ensures PROVED" } else { "ensures CHECKED" }], "{code}");
+    }
+    // The condition of a type is true of its values, in this case only.
+    let known = "fn f(w: Who) -> Int = match w\n  Known(Age(y)) -> 10 // y\n  Unknown -> 1\nend\n";
+    assert_eq!(result(known), ["division PROVED"]);
+    let boxed =
+        "fn f(b: Box(Int)) -> Int\n  ensures result != 0\n  match b\n    Full(0) -> 1\n    Full(n) -> n\n    Empty -> 1\n  end\nend\n";
+    assert_eq!(result(boxed), ["ensures PROVED"]);
+    // Without a type, it may be another value.
+    for all in ["Dot -> 1\n    Circle(_) -> 2\n    Rect(_ _) -> 3\n    Group(_ _) -> 4", "Age(_) -> 1"] {
+        for (of, status) in [("", "CHECKED"), (if all.len() > 20 { ": Shape" } else { ": Age" }, "PROVED")] {
+            let code = format!("fn f(s{of}) -> Int\n  ensures result > 0\n  match s\n    {all}\n    _ -> 0\n  end\nend\n");
+            assert_eq!(result(&code), [format!("ensures {status}")], "{code}");
+        }
+    }
+    // Each definition comes after the others.
+    assert_eq!(result("fn f(0) = 1\nfn f(n: Int) = 10 // n\n"), ["division PROVED"]);
+    assert_eq!(result("fn f(1) = 1\nfn f(n: Int) = 10 // n\n"), ["division CHECKED"]);
+    assert_eq!(result("fn f(n: Int) if n < 1 = 1\nfn f(n: Int) = 10 // n\n"), ["division PROVED"]);
+}
+
+/// A function given to another one only gets the values it is given.
+#[test]
+fn functions_given() {
+    let half = "fn half(n: Int) -> Int
+  requires n > 0
+  ensures result >= 0
+  n // 2
+end
+fn add(a: Int b: Int) -> Int
+  requires a >= 0
+  ensures result >= a
+  a + abs(b)
+end
+type Age = Age(years: Int) where years >= 0
+fn once(g n: Int) = g(n)
+fn again(g n: Int) = once(g n + 1)
+fn all_of(xs: List(Int) g) = map(xs g)
+fn never(g n: Int) = n
+fn keeps(g n: Int) = [g]
+";
+    let (of_half, _) = lines("given.ry", half);
+    for (line, expected) in [
+        ("print(map([1 2 3] half))", "requires PROVED"),
+        ("print(map([1 0 3] half))", "requires CHECKED"),
+        ("print([1 2].map(half))", "requires PROVED"),
+        ("print([1 0].map(half))", "requires CHECKED"),
+        ("fn f(r) = r.map(half)", "requires CHECKED"),
+        ("print(4.half)", "requires PROVED"),
+        ("print(0.half)", "requires BROKEN"),
+        ("fn f(xs: List(Int)) = map(xs half)", "requires CHECKED"),
+        ("fn f(xs: List(Int)) = map(filter(xs fn(x) = x > 0) half)", "requires PROVED"),
+        ("fn f(o: Option(Int)) = map(o half)", "requires CHECKED"),
+        ("fn f(xs: List(Int)) = map(find(xs fn(x) = x > 0) half)", "requires PROVED"),
+        ("print(map([1 2] Age))", "where PROVED"),
+        ("print(map([1 (0 - 2)] Age))", "where CHECKED"),
+        ("print(fold([1 (0 - 2)] 0 add))", "requires PROVED"),
+        ("print(fold([1 (0 - 2)] (0 - 1) add))", "requires CHECKED"),
+        ("print(once(half 3))", "requires PROVED"),
+        ("print(once(half 0))", "requires CHECKED"),
+        ("print(again(half 0))", "requires PROVED"),
+        ("print(again(half (0 - 1)))", "requires CHECKED"),
+        ("print(all_of([1 2] half))", "requires PROVED"),
+        ("print(all_of([1 0] half))", "requires CHECKED"),
+        ("print(never(half 3))", "requires CHECKED"),
+        ("print(keeps(half 3))", "requires CHECKED"),
+        ("print([half])", "requires CHECKED"),
+        ("for x in map([4 6] half) do print(10 // (x + 1))", "division PROVED"),
+    ] {
+        let at = half.lines().count() + 1;
+        let (found, _) = lines("given.ry", &format!("{half}{line}\n"));
+        let new: Vec<&String> = found.iter().filter(|l| l.starts_with(&format!("{at} "))).collect();
+        assert!(new.iter().any(|l| **l == format!("{at} {expected}")), "{line}: {new:?} {of_half:?}");
+        assert!(!expected.ends_with("PROVED") || new.iter().all(|l| l.ends_with("PROVED")), "{line}: {new:?}");
+    }
+    // What a `fold` gives stays of the same kind, or not.
+    for (body, status) in [("Some(x)", "PROVED"), ("if x > 0 then p else None", "CHECKED")] {
+        let code = format!("fn f(xs: List(Int)) = unwrap(fold(xs Some(1) fn(p x) = {body}))\n");
+        says("folds.ry", &code, &[&format!("1 unwrap {status}")]);
+    }
+    // What a `fold` keeps at each turn.
+    for (start, body, promise, proved) in [
+        ("0", "if x > p then x else p", "result >= 0", true),
+        ("0", "p + x", "result >= 0", false),
+        ("1", "p + x * x", "result >= 1", true),
+        ("5", "min(p x)", "result <= 5", true),
+        ("5", "min(p x)", "result >= 0", false),
+        ("5", "p - 1", "result <= 4", false),
+    ] {
+        let code = format!("fn f(xs: List(Int)) -> Int\n  ensures {promise}\n  fold(xs {start} fn(p x) = {body})\nend\n");
+        let (found, _) = lines("folds.ry", &code);
+        assert_eq!(found == ["2 ensures PROVED"], proved, "{code}{found:?}");
+    }
+}
+
 #[test]
 fn what_ends() {
     let ends = |name: &str, code: &str| {
@@ -416,6 +544,13 @@ fn what_ends() {
         "fn even(n: Int) = if n <= 0 then true else odd(n - 1)\nfn odd(n: Int) = if n <= 0 then false else even(n - 1)\n",
         "fn f(n: Int m: Int) = if n <= 0 then 0 else g(m n)\nfn g(a: Int b: Int) = if a > 3 then f(b - 1 a) else h(b - 2)\nfn h(k: Int) = f(k 5)\n",
         "fn f(xs: List(Int)) = match xs\n  [] -> 0\n  [x ..rest] -> g(rest x)\nend\nfn g(ys: List(Int) n: Int) = n + f(ys)\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) -> Int = match t\n  Leaf -> 0\n  Node(l v r) -> f(l) + v + f(r)\n  Many(kids) -> sum(map(kids f))\nend\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) -> Int = match t\n  Many(kids) -> fold(kids 0 fn(a k) = a + f(k))\n  _ -> 0\nend\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree)\n  match t\n    Many(kids) ->\n      for k in kids do f(k)\n    Node(l _ _) -> f(l)\n    Leaf -> 0\n  end\nend\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) -> Int = match t\n  Many([]) -> 0\n  Many([k ..rest]) -> f(k) + f(Many(rest))\n  _ -> 0\nend\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Node(l v r) -> g(r)\n  _ -> 0\nend\nfn g(t: Tree) = match t\n  Many(kids) -> sum(kids f)\n  Node(l _ _) -> g(l)\n  _ -> f(t)\nend\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(o: Option(Tree)) = match o\n  Some(Node(l _ _)) -> f(Some(l))\n  _ -> 0\nend\n",
+        "fn f(low: Int high: Int) = if low < high then f(low + 1 high) + f(low high - 1) else 0\n",
     ]
     .iter()
     .enumerate()
@@ -439,6 +574,17 @@ fn what_ends() {
         "fn f(n: Int) = if n <= 0 then 0 else g(n - 1)\nfn g(n: Int) = map([n + 1] f)\n",
         "fn f(a: Int b: Int) = if a <= 0 then 0 else g(a - 1 b + 1)\nfn g(a: Int b: Int) = if b <= 0 then 0 else f(a + 1 b - 1)\n",
         "x = 1.0\nwhile x > 0 do x = x / 2\nprint(x)\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Node(l v r) -> f(Node(l v Leaf)) + f(r)\n  _ -> 0\nend\n",
+        "type Tree = Leaf | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Many(kids) -> map([t] f)\n  _ -> []\nend\n",
+        "type Tree = Leaf | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Many([..rest]) -> f(Many(rest))\n  _ -> 0\nend\n",
+        "fn once(g n: Int) = g(n)\nfn f(n: Int) = if n > 0 then once(f n) else 0\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Node(l v r) -> f(Node(r v l))\n  _ -> 0\nend\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Many(kids) -> f(Many(kids))\n  _ -> 0\nend\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Node(l v r) -> f(Many([l r]))\n  Many(kids) -> f(Many(drop(kids 0)))\n  _ -> 0\nend\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Many(kids) -> sum(map(push(kids t) f))\n  _ -> 0\nend\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t) = match t\n  Many(kids) -> f(Many(kids))\n  other -> f(other)\nend\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Node(l _ _) -> f(l)\n  _ -> g(t)\nend\nfn g(t: Tree) = f(t)\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Many(kids) -> [f]\n  _ -> [f]\nend\n",
     ]
     .iter()
     .enumerate()
@@ -1175,6 +1321,193 @@ impl Chance {
         out
     }
 
+    // ----- types with several cases, functions given to others
+
+    fn shape(&mut self) -> String {
+        match self.below(12) {
+            0..=2 => "s".into(),
+            3 => "Dot".into(),
+            4 => format!("Circle({})", self.one(&["a", "u", "1", "0", "a * a", "len(xs)"])),
+            5 => format!("Rect({} {})", self.one(&["a", "u", "1"]), self.one(&["a", "a + 1", "u"])),
+            6 => format!("Group({} {})", self.one(&["s", "Dot", "make(a)"]), self.one(&["a", "u"])),
+            7 | 8 => format!("make({})", self.one(&["a", "u", "0", "1"])),
+            9 => format!("(if {} then {} else s)", self.case_condition(), self.one(&["Dot", "Circle(a)", "make(a)"])),
+            10 => format!("(match s\n    Group(i _) -> i\n    o -> {}\n  end)", self.one(&["o", "Dot", "Circle(1)"])),
+            _ => self.one(&["fold(xs s fn(p x) = if x > 0 then Circle(x) else p)", "fold(xs Dot fn(p x) = Group(p x))"]).into(),
+        }
+    }
+
+    fn case_condition(&mut self) -> String {
+        match self.below(8) {
+            0 | 1 => format!("s {} {}", self.one(&["==", "!="]), self.one(&["Dot", "Circle(a)", "Circle(1)", "Group(Dot a)", "make(a)"])),
+            2 => self.one(&["(match s\n    Dot -> true\n    _ -> false\n  end)", "len(xs) > 0", "all(xs fn(x) = x > 0)"]).into(),
+            _ => format!("{} {} {}", self.one(&["a", "u"]), self.one(&["<", "<=", ">", ">=", "==", "!="]), self.one(&["0", "1", "a", "u"])),
+        }
+    }
+
+    /// A number that depends on which case `s` is.
+    fn cases(&mut self, s: &str, margin: &str) -> String {
+        let mut out = format!("match {s}\n");
+        for _ in 0..1 + self.below(4) {
+            let pat = self.one(&[
+                "Dot",
+                "Circle(p)",
+                "Circle(0)",
+                "Circle(1..3)",
+                "Rect(p q)",
+                "Rect(0 p)",
+                "Rect(p 0 | 1)",
+                "Group(Dot p)",
+                "Group(Circle(p) q)",
+                "Group(_ p)",
+                "Group(Group(_ p) _)",
+                "Dot | Circle(_)",
+            ]);
+            let names: Vec<&str> = ["p", "q"].into_iter().filter(|n| pat.contains(n)).chain(["a", "u"]).collect();
+            let guard = if self.below(3) == 0 { format!(" if {}", self.condition(&names, 0)) } else { String::new() };
+            out.push_str(&format!("{margin}  {pat}{guard} -> {}\n", self.number(&names, 1)));
+        }
+        out.push_str(&format!("{margin}  _ -> {}\n{margin}end", self.one(&["1", "u", "a", "10 // u", "0"])));
+        out
+    }
+
+    fn given_number(&mut self) -> String {
+        let given = self.one(&["need", "need", "plain", "fn(x) = x * x", "fn(x) = 10 // x", "fn(x) = need(x)"]);
+        let two = self.one(&[
+            "fn(p x) = p + x",
+            "fn(p x) = max(p x)",
+            "fn(p x) = p + need(x)",
+            "fn(p x) = need(p)",
+            "both",
+            "fn(p x) = p - x * x",
+        ]);
+        match self.below(9) {
+            0 | 1 => format!("sum(map(xs {given}))"),
+            2 => format!("fold(xs {} {two})", self.one(&["0", "1", "a", "len(xs)"])),
+            3 => format!("through({given} {})", self.one(&["a", "u", "1", "0"])),
+            4 => format!("fold(map(xs {given}) 0 {two})"),
+            5 => format!("sum(filter(xs fn(x) = x > 0) {given})"),
+            6 => format!("unwrap_or(map(first(xs) {given}) 1)"),
+            7 => "(match map(xs Age)\n    [] -> 0\n    [Age(y) .._] -> 10 // y\n  end)".into(),
+            _ => format!("({}).need", self.one(&["a", "u", "1"])),
+        }
+    }
+
+    /// `f(xs a)`, with a type of several cases in it, and functions given.
+    fn case_program(&mut self) -> String {
+        let mut out = "type Shape = Dot | Circle(r: Int) | Rect(w: Int h: Int) | Group(inner: Shape n: Int)
+type Age = Age(years: Int) where years > 0
+fn make(n: Int) -> Shape = if n > 0 then Circle(n) else if n == 0 then Dot else Rect(n n + 1)
+fn plain(n: Int) -> Int = n + 1
+fn both(p: Int q: Int) -> Int
+"
+        .to_string();
+        if self.below(2) == 0 {
+            out.push_str(&format!("  requires {}\n", self.condition(&["p", "q"], 0)));
+        }
+        let ensures = self.one(&["result >= 0", "result >= p", "result != 0", "result > 0"]);
+        let body = self.one(&["p + q", "max(p q)", "abs(p) + 1", "p * q", "p + abs(q)"]);
+        out.push_str(&format!("  ensures {ensures}\n  {body}\nend\nfn need(n: Int) -> Int\n  requires {}\n", self.condition(&["n"], 0)));
+        out.push_str(&format!("  ensures {}\n  {}\nend\n", self.condition(&["n", "result"], 0), self.number(&["n"], 1)));
+        let through = self.one(&[
+            "g(n)",
+            "g(g(n))",
+            "if n > 0 then g(n) else 0",
+            "map([n 1] g)[0]",
+            "n.g",
+            "fold([n] n fn(p x) = g(x))",
+            "again(g n)",
+        ]);
+        out.push_str(&format!("fn again(g n: Int) = g(n) + 1\nfn through(g n: Int) = {through}\n"));
+        let which = format!("fn which(s: Shape a: Int u: Int) -> Int\n  ensures {}\n  ", self.condition(&["a", "u", "result"], 0));
+        out.push_str(&format!("{which}{}\nend\nfn f(xs: List(Int) a: Int)\n", self.cases("s", "  ")));
+        if self.below(2) == 0 {
+            out.push_str(&format!("  requires {}\n", self.one(&["a > 0", "len(xs) > 0", "all(xs fn(x) = x > 0)", "a >= 0", "a != 0"])));
+        }
+        out.push_str(&format!("  ensures {}\n", self.condition(&["a", "result"], 0)));
+        out.push_str(&format!("  s = {}\n  u = 1\n", self.one(&["make(a)", "Dot", "Circle(a)", "Group(make(a) 1)"])));
+        for _ in 0..1 + self.below(4) {
+            let line = match self.below(11) {
+                0 | 1 => format!("s = {}", self.shape()),
+                2 | 3 => format!("u = {}", self.cases("s", "  ")),
+                4 | 5 => format!("u = {}", self.given_number()),
+                6 => format!("if {} then u = {}", self.case_condition(), self.given_number()),
+                7 => format!("if {} then s = {}", self.case_condition(), self.shape()),
+                8 => format!("u = which({} a u)", self.shape()),
+                9 => format!("for x in xs do\n    s = {}\n    u = {}\n  end", self.shape(), self.cases("s", "    ")),
+                _ => format!("if {} then u = {}", self.case_condition(), self.one(&["10 // s.r", "s.w", "10 // s.n", "10 // u"])),
+            };
+            out.push_str(&format!("  {line}\n"));
+        }
+        out.push_str(&format!("  {}\nend\n", self.one(&["u", "u", "10 // u", "which(s a u)"])));
+        out
+    }
+
+    /// Functions that go through a tree.
+    fn endless_tree(&mut self) -> String {
+        let to = |c: &mut Chance| c.one(&["walk", "walk", "other"]).to_string();
+        let number = |c: &mut Chance| c.one(&["a", "a", "a - 1", "a + 1", "0"]).to_string();
+        let leaf = |c: &mut Chance| {
+            let (f, a) = (to(c), number(c));
+            match c.below(8) {
+                0 => format!("if a > 0 then {f}(Leaf {a}) else 0"),
+                1 => format!("{f}(Leaf {a})"),
+                _ => "1".into(),
+            }
+        };
+        let node = |c: &mut Chance| {
+            let (f, g, a, b) = (to(c), to(c), number(c), number(c));
+            match c.below(10) {
+                0..=2 => format!("{f}(l {a}) + {g}(r {b})"),
+                3 => format!("{f}(Node(r v Leaf) {a})"),
+                4 => format!("{f}(Many([l r]) {a})"),
+                5 => format!("{f}(t {a})"),
+                6 => format!("sum(map([l r] fn(k) = {f}(k {a})))"),
+                7 => format!("if v > a then {f}(l v) else {g}(r a)"),
+                8 => format!("{f}(Node(Leaf v r) {a})"),
+                _ => format!("{f}({} {a})", c.one(&["l", "r", "t.left", "Node(l v l)", "swap(l)"])),
+            }
+        };
+        let many = |c: &mut Chance| {
+            let (f, a) = (to(c), number(c));
+            match c.below(8) {
+                0 | 1 => format!("sum(map(kids fn(k) = {f}(k {a})))"),
+                2 => format!("fold(kids 0 fn(p k) = p + {f}(k {a}))"),
+                3 => format!("sum(kids fn(k) = {f}(k {a}))"),
+                4 => format!("match kids\n      [] -> 0\n      [k ..rest] -> {f}(k {a}) + {}(Many(rest) a)\n    end", to(c)),
+                5 => format!("{f}(Many({}) {a})", c.one(&["kids", "drop(kids 1)", "push(kids Leaf)", "[]"])),
+                6 => "sum(map(kids all))".into(),
+                _ => format!("if len(kids) > 0 then {f}(kids[0] {a}) else 0"),
+            }
+        };
+        let mut out = "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))
+fn build(xs: List(Int)) -> Tree = match xs
+  [] -> Leaf
+  [x ..rest] if x > 0 -> Node(build(rest) x Leaf)
+  [x ..rest] if x == 0 -> Node(Leaf x build(rest))
+  [_ ..rest] -> Many([Leaf build(rest)])
+end
+fn swap(t: Tree) -> Tree = match t
+  Leaf -> Leaf
+  Node(l v r) -> Node(swap(r) v swap(l))
+  Many(kids) -> Many(map(kids swap))
+end
+"
+        .to_string();
+        let all = self.one(&["all(l) + all(r)", "all(l) + walk(r 1)", "all(l)"]);
+        out.push_str(&format!(
+            "fn all(t: Tree) -> Int = match t\n  Leaf -> 1\n  Node(l _ r) -> {all}\n  Many(kids) -> sum(map(kids all))\nend\n"
+        ));
+        for name in ["walk", "other"] {
+            let (l, n, m) = (leaf(self), node(self), many(self));
+            out.push_str(&format!(
+                "fn {name}(t: Tree a: Int) -> Int\n  match t\n    Leaf -> {l}\n    Node(l v r) -> {n}\n    Many(kids) -> {m}\n  end\nend\n"
+            ));
+        }
+        out.push_str("fn f(xs: List(Int) a: Int) = walk(build(take(xs 4)) a)\n");
+        out
+    }
+
     // ----- functions that may never end
 
     /// Two or three functions that call each other.
@@ -1386,10 +1719,14 @@ fn tried(name: &str, code: &str, all: &[Vec<rythme::value::Value>]) -> (usize, u
     let Json::Arr(promises) = json.get("promises") else { panic!("{text}") };
     // The words of each place: a line and a column.
     let mut words: HashMap<(i64, i64), Vec<&str>> = HashMap::new();
+    let mut contracts = words.clone();
     let (mut proved, mut stopped) = (0, 0);
     for p in promises {
         let at = (p.get("at").get("line").as_i64().unwrap(), p.get("at").get("column").as_i64().unwrap());
         words.entry(at).or_default().push(p.get("status").as_str().unwrap());
+        if !matches!(p.get("kind").as_str(), Some("division" | "index" | "unwrap")) {
+            contracts.entry(at).or_default().push(p.get("status").as_str().unwrap());
+        }
         proved += usize::from(p.get("status").as_str() == Some("PROVED"));
     }
     let ends = json.get("files").as_array()[0].get("termination").as_str() == Some("PROVED");
@@ -1409,16 +1746,28 @@ fn tried(name: &str, code: &str, all: &[Vec<rythme::value::Value>]) -> (usize, u
             stopped += 1;
         }
         let Some(span) = d.span.filter(|s| matches!(d.code, "E029" | "E008" | "E007" | "E010" | "E013") && s.end > 0) else { continue };
+        if d.message.contains("has no field") {
+            continue;
+        }
         stopped += 1;
         let source = rythme::source::get(span.file).unwrap();
         let (line, column) = source.line_col(span.start as usize);
-        // (E008 shows the operator or the whole division: the line is enough.)
+        // (E008 shows the operator or the whole division: the line is enough.
+        // For E029 in `map(xs half)` or `fn twice(g n) = g(g(n))`, the place is
+        // where the function is given.)
         let found: Vec<&str> = match d.code {
-            "E029" => words.get(&(line as i64, column as i64)).cloned().unwrap_or_default(),
+            "E029" => contracts.get(&(line as i64, column as i64)).cloned().unwrap_or_default(),
             _ => words.iter().filter(|((l, _), _)| *l == line as i64).flat_map(|(_, w)| w.clone()).collect(),
         };
+        let given: Vec<&str> = match found.is_empty() && d.code == "E029" {
+            true => promises.iter().filter(|p| d.message.contains(&format!("`{}`", p.get("text").as_str().unwrap()))).collect(),
+            false => Vec::new(),
+        }
+        .iter()
+        .filter_map(|p| p.get("status").as_str())
+        .collect();
         let what = format!("f({}) stops: {} at {line}:{column}\n{code}\n{text}", shown.join(" "), d.message);
-        assert!(found.iter().any(|w| *w != "PROVED"), "{what}");
+        assert!(found.iter().chain(&given).any(|w| *w != "PROVED"), "{what}");
     }
     (proved, stopped, ends)
 }
@@ -1556,6 +1905,47 @@ fn proved_of_options_is_never_false() {
     }
     println!("{proved} proved, {stopped} stopped, {refused} refused");
     assert!(proved > count && stopped > count && refused < 2 * count, "{proved} proved, {stopped} stopped");
+}
+
+#[test]
+fn proved_of_cases_is_never_false() {
+    let (count, mut chance) = chosen(11);
+    let (mut proved, mut stopped, mut refused) = (0, 0, 0);
+    let all = lists();
+    for _ in 0..3 * count {
+        let code = chance.case_program();
+        if !is_correct("random_cases.ry", &code) {
+            refused += 1;
+            continue;
+        }
+        let (p, s, _) = tried("random_cases.ry", &code, &all);
+        (proved, stopped) = (proved + p, stopped + s);
+    }
+    println!("{proved} proved, {stopped} stopped, {refused} refused");
+    assert!(proved > count && stopped > count && refused < count, "{proved} proved, {stopped} stopped, {refused} refused");
+}
+
+#[test]
+fn what_ends_in_trees_is_never_false() {
+    std::thread::Builder::new().stack_size(256 << 20).spawn(try_what_ends_in_trees).unwrap().join().unwrap();
+}
+
+fn try_what_ends_in_trees() {
+    let (count, mut chance) = chosen(12);
+    let (mut proved, mut endless, mut refused) = (0, 0, 0);
+    let all = lists();
+    for _ in 0..4 * count {
+        let code = chance.endless_tree();
+        if !is_correct("trees.ry", &code) {
+            refused += 1;
+            continue;
+        }
+        let (_, stopped, ends) = tried("trees.ry", &code, &all);
+        proved += usize::from(ends);
+        endless += usize::from(!ends && stopped > 0);
+    }
+    println!("{proved} end, {endless} do not, {refused} refused");
+    assert!(proved > count / 3 && endless > count / 2 && refused < count, "{proved} end, {endless} do not, {refused} refused");
 }
 
 #[test]

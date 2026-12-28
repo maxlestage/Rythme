@@ -46,6 +46,8 @@ pub(super) enum Shape {
     /// Its fields; `true`: it has no others.
     Record(BTreeMap<Rc<str>, Shape>, bool),
     Made(Rc<Known>, usize, Vec<Shape>),
+    /// One of the cases of this type.
+    Of(Rc<Known>),
     /// A text, and its length when it is always the same.
     Text(Option<i128>),
     /// An Option or a Result: is there a value, and the kinds of what it may
@@ -74,6 +76,7 @@ impl Shape {
             (Shape::Made(a, i, xs), Shape::Made(b, j, ys)) if Rc::ptr_eq(a, b) && i == j => {
                 Shape::Made(a.clone(), *i, xs.iter().zip(ys).map(|(x, y)| x.with(y)).collect())
             }
+            (Shape::Made(a, ..) | Shape::Of(a), Shape::Made(b, ..) | Shape::Of(b)) if Rc::ptr_eq(a, b) => Shape::Of(a.clone()),
             _ => Shape::Any,
         }
     }
@@ -82,6 +85,7 @@ impl Shape {
         match (self, other) {
             (Shape::None, Shape::None) | (Shape::Any, Shape::Any) | (Shape::Int, Shape::Int) | (Shape::Bool, Shape::Bool) => true,
             (Shape::Text(a), Shape::Text(b)) => a == b,
+            (Shape::Of(a), Shape::Of(b)) => Rc::ptr_eq(a, b),
             (Shape::Choice(k, a, x), Shape::Choice(l, b, y)) => k == l && a == b && x[0].same(&y[0]) && x[1].same(&y[1]),
             (Shape::List(a), Shape::List(b)) | (Shape::Dict(a), Shape::Dict(b)) => a.same(b),
             (Shape::Record(a, x), Shape::Record(b, y)) => {
@@ -148,7 +152,11 @@ impl Reasoner<'_> {
     pub(super) fn has_no_field(&self, id: u32, name: &str) -> bool {
         match self.parts.records.get(&id) {
             Some(r) => r.rest.is_none() && !r.known.contains_key(name),
-            None => self.is_counted(id) || self.is_dict(id) || self.kind_of(id) != Kind::Unknown,
+            None => {
+                let own =
+                    self.own_type(id).is_some_and(|(known, _)| !known.variants.iter().any(|v| v.1.iter().any(|f| *f.name() == *name)));
+                own || self.is_counted(id) || self.is_dict(id) || self.kind_of(id) != Kind::Unknown
+            }
         }
     }
 
@@ -249,6 +257,9 @@ impl Reasoner<'_> {
     }
 
     pub(super) fn equal(&mut self, a: &V, b: &V) -> B {
+        if let Some(b) = self.equal_cases(a, b) {
+            return b;
+        }
         match (a, b) {
             (V::Int(x), V::Int(y)) => self.fact(Fact::equal(x, y, true)),
             (V::Bool(B::Is(x)), V::Bool(B::Is(y))) => B::Is(x == y),
@@ -638,6 +649,7 @@ impl Reasoner<'_> {
                 let parts = parts.iter().map(|v| self.shape(v, path, depth + 1)).collect();
                 Shape::Made(known.clone(), *i, parts)
             }
+            V::Thing(id) if self.own_type(*id).is_some() => self.own_type(*id).map_or(Shape::Any, |(known, _)| Shape::Of(known)),
             V::Thing(id) if self.is_record(*id) => {
                 let Some(r) = self.parts.records.get(id).cloned() else { return Shape::Any };
                 let known = r.known.iter().map(|(k, v)| (k.clone(), self.shape(v, path, depth + 1))).collect();
@@ -711,6 +723,7 @@ impl Reasoner<'_> {
             // (There is no such value: all that is said of it is true.)
             Shape::None | Shape::Int => self.int(),
             Shape::Any => self.thing(),
+            Shape::Of(known) => self.of_known(known),
             Shape::Bool => V::Bool(B::Sure(self.fresh(), true)),
             Shape::List(of) => {
                 let id = self.fresh();

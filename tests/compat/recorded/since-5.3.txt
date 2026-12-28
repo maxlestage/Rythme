@@ -1,0 +1,159 @@
+# program rythme 5.3.0
+== since-5.3/01-calls.ry
+-- run
+exit 0
+out| 6765 5000050000 16 false
+out| Hello Ada Hello! Hi Ada Hi! Hi Ada .
+out| 9
+out| 21 24
+out| 81 91
+out| 211
+out| [15 36]
+out| Some(13) None None
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| # Calls of every kind: nested, last, with default values, through values.
+text| fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)
+text| fn down(n total = 0) = if n == 0 then total else down(n - 1 total + n)
+text| fn even(n) = if n == 0 then true else odd(n - 1)
+text| fn odd(n) = if n == 0 then false else even(n - 1)
+text| fn greet(name greeting = "Hello" end_with = greeting + "!") = greeting + " " + name + " " + end_with
+text| fn ack(0 n) = n + 1
+text| fn ack(m 0) = ack(m - 1 1)
+text| fn ack(m n) = ack(m - 1 ack(m n - 1))
+text| print(fib(20) down(100000) down(3 10) even(50001))
+text| print(greet("Ada") greet("Ada" "Hi") greet("Ada" "Hi" "."))
+text| print(ack(2 3))
+text|
+text| fn counter(start)
+text|   step = 2
+text|   fn next(n) = if n > 20 then n else next(n + step + start)
+text|   next
+text| end
+text|
+text| print(counter(1)(0) counter(5)(3))
+text|
+text| fn twice(f x) = f(f(x))
+text| fn compose(f g) = fn(x) = g(f(x))
+text| print(twice(fn(x) = x * x 3) compose(fib down)(7))
+text| print([3 1 2] |> map(fib) |> fold(0 fn(a b) = a * 10 + b))
+text| print([5 3 8].map(down).filter(fn(n) = n > 6))
+text|
+text| fn first_big(xs limit)
+text|   for x in xs do
+text|     if x > limit then return Some(x)
+text|   end
+text|   None
+text| end
+text|
+text| fn both(xs) -> Option(Int)
+text|   a = first_big(xs 3)?
+text|   b = first_big(xs a)?
+text|   Some(a + b)
+text| end
+text|
+text| print(both([1 4 9]) both([1 4]) both([]))
+== since-5.3/02-deep.ry
+-- run
+exit 0
+out| 10000 200000
+out| 1250025000
+out| 2000
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| # Calls one in another, many times.
+text| fn deep(n) = if n == 0 then 0 else 1 + deep(n - 1)
+text| print(deep(10000) deep(200000))
+text|
+text| fn sum_to(n)
+text|   if n == 0 then return 0
+text|   rest = sum_to(n - 1)
+text|   rest + n
+text| end
+text|
+text| print(sum_to(50000))
+text| fn nested(n) = if n == 0 then [] else [nested(n - 1)]
+text| fn depth(xs) = if len(xs) == 0 then 0 else 1 + depth(xs[0])
+text| print(depth(nested(2000)))
+== since-5.3/03-traces.ry
+-- run
+exit 1
+out| got 12
+out| 12
+error E008 03-traces.ry:2:19
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| # An error far inside: which functions were called.
+text| fn inside(n) = 10 // n
+text|
+text| fn middle(n)
+text|   r = inside(n - 1)
+text|   r + 1
+text| end
+text|
+text| fn outside(n)
+text|   x = middle(n) * 2
+text|   print("got" x)
+text|   x
+text| end
+text|
+text| print(outside(3))
+text| print(outside(1))
+== since-5.3/04-trees.ry
+-- run
+exit 1
+out| [1 2 3 5 8 9]
+out| 7
+out| [Age(1) Age(2)]
+out| [2 3]
+error E029 04-trees.ry:30:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| # Types with several cases, and functions that go through them.
+text| type Tree = Leaf | Node(left: Tree value: Int right: Tree)
+text| type Item = File(size: Int) | Folder(items: List(Item))
+text| type Age = Age(years: Int) where years >= 0
+text|
+text| fn insert(t: Tree v: Int) -> Tree = match t
+text|   Leaf -> Node(Leaf v Leaf)
+text|   Node(l x r) if v < x -> Node(insert(l v) x r)
+text|   Node(l x r) -> Node(l x insert(r v))
+text| end
+text|
+text| fn listed(t: Tree) -> List(Int) = match t
+text|   Leaf -> []
+text|   Node(l x r) -> listed(l) + [x] + listed(r)
+text| end
+text|
+text| fn size(i: Item) -> Int
+text|   ensures result >= 0
+text|   match i
+text|     File(n) if n >= 0 -> n
+text|     File(_) -> 0
+text|     Folder(items) -> sum(map(items size))
+text|   end
+text| end
+text|
+text| print(listed(fold([5 2 8 1 9 3] Leaf insert)))
+text| print(size(Folder([File(3) Folder([File(4) File(-1)]) Folder([])])))
+text| print(map([1 2] Age))
+text|
+text| fn half(n: Int) -> Int
+text|   requires n > 0
+text|   n // 2
+text| end
+text|
+text| print([4 6] |> map(half))
+text| print([4 0] |> map(half))

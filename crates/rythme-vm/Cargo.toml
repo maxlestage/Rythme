@@ -1,6 +1,6 @@
 [package]
 name = "rythme-vm"
-version = "5.3.0"
+version = "5.4.0"
 edition = "2021"
 description = "Runs Rythme: the checker, the virtual machine, the values, the functions of the language and their help."
 license-file = "../../LICENSE"
@@ -11,8 +11,8 @@ repository = "https://github.com/maxlestage/Rythme"
 window = ["dep:minifb"]
 
 [dependencies]
-rythme-base = { path = "../rythme-base", version = "5.3.0" }
-rythme-syntax = { path = "../rythme-syntax", version = "5.3.0" }
+rythme-base = { path = "../rythme-base", version = "5.4.0" }
+rythme-syntax = { path = "../rythme-syntax", version = "5.4.0" }
 
 # A window and its pixels, the keyboard and the mouse, on Linux (X11 and Wayland, loaded
 # while running: no development package needed to build), macOS and Windows. Rythme

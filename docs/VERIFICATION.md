@@ -41,7 +41,7 @@ jamais refuser un programme correct.
 |---|---|---|
 | le compilateur Rust | pas de faute de mémoire, **si** les blocs `unsafe` sont justes | existe ; la VM a des blocs `unsafe` ([la liste](architecture/VM.md#le-code-unsafe)) |
 | `Chunk::check` | chaque instruction de la VM lit une case qui existe, chaque saut arrive quelque part | existe, à chaque fonction compilée |
-| 959 tests, 718 programmes de référence | mêmes résultats que la 4.0.2 et la 4.1.0 | existe : [TESTING.md](TESTING.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
+| TESTS tests, PROGS programmes de référence | mêmes résultats que la 4.0.2 et la 4.1.0 | existe : [TESTING.md](TESTING.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
 | programmes au hasard | aucun plantage trouvé | existe, avec une graine fixe |
 | Miri, sur la VM | pas de faute de mémoire dans les cas lancés | existe, à chaque changement, dans la CI |
 | relecture de la HIR et de la MIR, les deux formes du futur compilateur ([COMPILER.md](architecture/COMPILER.md)) | leur forme est correcte après chaque passe | écrit et testé, dans `crates/rythme-ir` ; **`rythme` ne s'en sert pas** |
@@ -159,7 +159,7 @@ print(half(x))
 le texte est :
 
 ```text
-rythme verify half.ry        rythme 5.3.0 · sha256:60335868678a
+rythme verify half.ry        rythme 5.4.0 · sha256:60335868678a
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -188,7 +188,7 @@ format est dans [le schéma](rythme-output.schema.json) (`verify`). Ici, les deu
 
 ```json
 {
-  "version": 1, "command": "verify", "rythme": "5.3.0", "language": "en",
+  "version": 1, "command": "verify", "rythme": "5.4.0", "language": "en",
   "files": [{"path": "half.ry", "sha256": "6033...", "termination": "NOT PROVED", "overall": "NOT FULLY VERIFIED"}],
   "promises": [
     {
@@ -240,14 +240,23 @@ essaie des valeurs.
    deux. Deux textes égaux ont la même longueur ; l'inverse n'est vrai que pour `""`.
    **Une `Option`** est une condition (y a-t-il une valeur ?) et la valeur. Ce que l'on sait de la valeur n'est vrai
    qu'avec la condition : `first(xs)` est positif si tout `xs` l'est, mais il peut ne pas y avoir de premier.
+   **Un type à plusieurs cas** : quel cas est une valeur, c'est un nombre entre 0 et le nombre de cas. Un motif qui ne prend
+   pas la valeur dit que ce n'est pas ce nombre-là ; après tous les cas, il n'en reste aucun. Sans type écrit, la valeur peut
+   aussi être autre chose. Les champs d'un cas sont les mêmes à chaque fois, et la condition du type n'est sue que dans son cas.
+   **Une fonction donnée à une autre** est suivie sur les éléments de la liste (`map(xs half)`), ou à travers le code de la
+   fonction du programme qui la reçoit (`twice(half 3)`, trois l'une dans l'autre au plus). Si elle y part ailleurs, dans une
+   liste ou un résultat, ses `requires` restent `CHECKED`.
 3. **Une boucle** : les noms qu'elle change deviennent inconnus, sauf ce que dit l'`invariant`. Celui-ci est jugé à
-   l'entrée, puis à la fin d'un tour quelconque. Ce qui garde sa sorte à chaque tour (un entier, une liste
+   l'entrée, puis à la fin d'un tour quelconque. Pour un `fold`, trois faits simples sont essayés sans qu'on les écrive : jamais
+   sous 0, jamais sous la première valeur, jamais au-dessus. Ce qui garde sa sorte à chaque tour (un entier, une liste
    d'entiers, un enregistrement avec les mêmes champs, un dictionnaire) l'a encore après.
-4. **La fin** : pour un `while`, ou une fonction qui s'appelle elle-même, un entier (un paramètre, une longueur, ou une
-   différence de deux) doit être au moins 0 et diminuer à chaque fois, sur tous les chemins. Le même pour tous les
+4. **La fin** : pour un `while`, ou une fonction qui s'appelle elle-même, un entier (un paramètre, une longueur, la
+   différence ou la somme de deux, ou un poids) doit être au moins 0 et diminuer à chaque fois, sur tous les chemins. Le même pour tous les
    appels. Pour des fonctions qui s'appellent l'une l'autre, un entier est cherché pour chacune : aucun appel ne
    l'agrandit, et sur chaque retour à la même fonction, un appel le diminue et un appel part d'un nombre au moins égal
-   à 0. Une fonction donnée en valeur reste `NOT PROVED`.
+   à 0. Le **poids** d'une valeur est 1 de plus que celui de toutes ses parties : une
+   branche pèse moins que son arbre, un élément moins que sa liste. Les appels à travers `map(xs f)` comptent aussi ; une
+   fonction qui part ailleurs reste `NOT PROVED`.
 5. **Prouver**, c'est supposer le contraire et n'y trouver aucune solution entière. `a // b` et `a % b` deviennent deux
    entiers `q` et `r` avec `a == b * q + r` et un reste borné par `b`. Le reste est du calcul de sommes (la méthode de
    Fourier et Motzkin, en arrondissant aux entiers), plus deux faits : un carré n'est pas négatif, un produit de deux

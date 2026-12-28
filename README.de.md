@@ -186,7 +186,7 @@ sie. 4.1 fügt nur hinzu: `break` und `continue`, Standardwerte für Parameter,
 `xs[0] = 9`, `run` und `ask` für die Arbeit mit anderen Programmen. Auch
 5.0 fügt nur hinzu: Versprechen (`requires`, `ensures`, `invariant`, `where`) und
 `rythme verify`; kein Programm von 4.x muss sich ändern. Ab 5.0 gilt: In allen
-Versionen 5.x (5.0, 5.1, 5.2, 5.3...) läuft ein
+Versionen 5.x (5.0, 5.1, 5.2, 5.3, 5.4...) läuft ein
 Programm, das läuft, weiter, mit derselben Ausgabe (bei denselben Eingaben)
 und demselben Exit-Code; die Fehler- und Warnungscodes (`E003`, `W004`...)
 behalten ihre Bedeutung; was entfernt werden soll, gibt zuerst mindestens eine

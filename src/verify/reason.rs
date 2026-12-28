@@ -18,13 +18,16 @@ use crate::symbol::Sym;
 
 use super::numbers::{impossible, Fact, Poly};
 
+mod cases;
 mod ends;
 mod fields;
+mod given;
 mod options;
 
+use cases::{field_types, Cases};
 use ends::{Ends, Frame};
 use fields::{Parts, Shape};
-use options::{Choice, Kind, Meaning};
+use options::{Choice, Meaning};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum What {
@@ -165,6 +168,8 @@ type Paths = Vec<(Path, Out)>;
 /// More paths than this at one place, or more steps than this for a function:
 /// it is no longer followed.
 const PATHS: usize = 64;
+/// The longest list whose values are looked at one by one.
+const EACH: usize = 4;
 const STEPS: u32 = 60_000;
 /// How much calculation the proofs of a function may take: about a second.
 const WORK: u64 = 4_000_000;
@@ -190,6 +195,8 @@ type Variant = (Sym, Vec<Sym>, Vec<Option<Rc<TypeExpr>>>);
 /// A type of the program: its constructors, with their fields.
 #[derive(Debug)]
 struct Known {
+    /// The types it takes: `a` in `type Tree(a) = ...`.
+    params: Vec<Sym>,
     variants: Vec<Variant>,
     rule: Option<Rc<FnDef>>,
 }
@@ -241,7 +248,7 @@ impl Scope {
 
     fn add_type(&mut self, t: &TypeDef, named: &dyn Fn(Sym) -> Sym) {
         let variants = t.variants.iter().map(|v| (named(v.name), v.fields.clone(), v.types.clone())).collect();
-        let known = Rc::new(Known { variants, rule: t.rule.clone() });
+        let known = Rc::new(Known { params: t.params.iter().map(|p| p.0).collect(), variants, rule: t.rule.clone() });
         for (i, v) in t.variants.iter().enumerate() {
             self.types.insert(named(v.name), (known.clone(), i));
         }
@@ -399,7 +406,21 @@ pub struct Reasoner<'w> {
     meanings: HashMap<u32, Meaning>,
     /// The texts made by the program.
     built_texts: HashSet<u32>,
-    /// The tasks started: the function, and its parameters.
+    /// The values that have one of these types for sure.
+    own: HashMap<u32, Rc<Known>>,
+    /// Which case of a type each value is, by its number and the type.
+    cases: HashMap<(u32, usize), Cases>,
+    /// The number that says how much each value weighs.
+    weights: HashMap<u32, u32>,
+    /// The functions of the program being followed with those they are given.
+    through: Vec<Rc<FnDef>>,
+    /// Where the calls seen in these functions are written.
+    elsewhere: Option<Span>,
+    /// The functions given there are followed: they do not go elsewhere.
+    quiet: HashSet<Span>,
+    /// The values of a list no longer than this are looked at one by one.
+    each: usize,
+    /// The tasks started.
     tasks: HashMap<u32, Started>,
     /// Where the elements of the other lists come from.
     origins: HashMap<u32, Origin>,
@@ -440,6 +461,13 @@ impl<'w> Reasoner<'w> {
             choices: HashMap::new(),
             meanings: HashMap::new(),
             built_texts: HashSet::new(),
+            own: HashMap::new(),
+            cases: HashMap::new(),
+            weights: HashMap::new(),
+            through: Vec::new(),
+            elsewhere: None,
+            quiet: HashSet::new(),
+            each: EACH,
             tasks: HashMap::new(),
             origins: HashMap::new(),
             alls: BTreeMap::new(),
@@ -576,7 +604,10 @@ impl<'w> Reasoner<'w> {
         self.see(place, Seen { why: Some(why), ..Seen::default() });
     }
 
-    fn see(&mut self, place: Place, seen: Seen) {
+    fn see(&mut self, mut place: Place, seen: Seen) {
+        if let (Some(at), What::Requires) = (self.elsewhere, place.1) {
+            place.0 = at;
+        }
         let all = match self.now.get(&place) {
             Some(old) => joined(old, seen),
             None => seen,
@@ -607,13 +638,15 @@ impl<'w> Reasoner<'w> {
     fn of_type_in(&mut self, ty: Option<&Rc<TypeExpr>>, what: &str, path: &mut Path, depth: u32) -> V {
         let Some(t) = ty else { return self.thing() };
         let v = match &t.kind {
-            TypeKind::Named(n, args) if args.is_empty() => match &*n.name() {
+            TypeKind::Named(n, args) if args.is_empty() || self.type_named(*n, t.span).is_some() => match &*n.name() {
                 _ if self.type_named(*n, t.span).is_some() => {
                     let Some(known) = self.type_named(*n, t.span) else { return self.thing() };
-                    let [(ctor, fields, types)] = &known.variants[..] else { return self.thing() };
-                    if depth > 2 {
-                        return self.thing();
-                    }
+                    // (One of several cases, or far inside: looked at when it is needed.)
+                    let ([(ctor, fields, _)], true) = (&known.variants[..], depth <= 2) else {
+                        path.relies.insert(format!("{what}: {t}").into());
+                        return self.typed_thing(t);
+                    };
+                    let types = field_types(&known, 0, args);
                     let parts: Vec<V> = types.iter().map(|t| self.of_type_in(t.as_ref(), what, path, depth + 1)).collect();
                     self.assume_rule(&known, *ctor, fields, &parts, path);
                     V::Made(known.clone(), 0, parts)
@@ -869,7 +902,7 @@ impl<'w> Reasoner<'w> {
             return;
         }
         self.inside += 1;
-        for clause in &def.clauses {
+        for (n, clause) in def.clauses.iter().enumerate() {
             if self.inside == 1 {
                 self.ends.frame = None;
             }
@@ -882,27 +915,27 @@ impl<'w> Reasoner<'w> {
             for d in &clause.defaults {
                 self.eval(d, Path { certain: false, ..path.clone() });
             }
-            let mut paths = vec![(path, Vec::new())];
+            let mut all = Vec::new();
             for p in &clause.params {
-                let mut next = Vec::new();
-                for (mut path, given) in paths {
-                    let name = match &p.kind {
-                        PatKind::Bind(s) => s.name(),
-                        _ => Rc::from("a parameter"),
-                    };
-                    let v = self.of_type(p.ty.as_ref(), &name, &mut path);
-                    if let (V::Thing(id), PatKind::Bind(s), None) = (&v, &p.kind, &p.ty) {
-                        self.untyped.insert(*id, *s);
-                    }
-                    let mut all: Vec<V> = given;
-                    all.push(v.clone());
-                    next.extend(self.bind(p, &v, path, false).into_iter().map(|path| (path, all.clone())));
+                let name = match &p.kind {
+                    PatKind::Bind(s) => s.name(),
+                    _ => Rc::from("a parameter"),
+                };
+                let v = self.of_type(p.ty.as_ref(), &name, &mut path);
+                if let (V::Thing(id), PatKind::Bind(s), None) = (&v, &p.kind, &p.ty) {
+                    self.untyped.insert(*id, *s);
                 }
-                paths = next;
+                all.push(v);
             }
-            for (path, all) in paths {
+            // The definitions before this one did not take them.
+            let mut paths = vec![path];
+            for before in &def.clauses[..n] {
+                paths = self.others(&before.params, before.guard.as_ref(), &all, paths);
+            }
+            let paths: Vec<Path> = paths.into_iter().flat_map(|p| self.bind_all(&clause.params, &all, p, false)).collect();
+            for path in paths {
                 if self.inside == 1 && of_file {
-                    self.ends.frame = Some(Frame { def: def.clone(), given: all });
+                    self.ends.frame = Some(Frame { def: def.clone(), given: all.clone() });
                 }
                 let given = path.names.clone();
                 let ready = match &clause.guard {
@@ -951,59 +984,59 @@ impl<'w> Reasoner<'w> {
     /// A call of a function of the program, with these values.
     fn call(&mut self, name: &str, def: &Rc<FnDef>, around: &Names, args: Vec<V>, at: Span, mut path: Path) -> Paths {
         self.may_come_back(def, &args, at, &path);
-        let one = match &def.clauses[..] {
-            [c] if def.takes(args.len()) => c.clone(),
-            _ => {
-                let v = self.thing();
-                return vec![(path, Out::Value(v))];
-            }
-        };
+        // (A function with several definitions promises nothing.)
+        if !def.takes(args.len()) || def.clauses.len() > 1 {
+            let v = match def.ret_type() {
+                Some(_) if def.takes(args.len()) && !def.is_async => {
+                    return self.result_of(def, &[], path).into_iter().map(|(p, v)| (p, Out::Value(v))).collect();
+                }
+                _ => self.thing(),
+            };
+            return vec![(path, Out::Value(v))];
+        }
+        // (The value written in the function, when it is a simple one.)
+        let given: Vec<V> = (0..def.arity)
+            .map(|i| match args.get(i) {
+                Some(v) => v.clone(),
+                None => match def.default_of(i).map(|d| &d.kind) {
+                    Some(ExprKind::Int(n)) => V::Int(Poly::constant(i128::from(*n))),
+                    Some(ExprKind::Bool(b)) => V::Bool(B::Is(*b)),
+                    _ => self.thing(),
+                },
+            })
+            .collect();
+        let one = &def.clauses[0];
         let outside = std::mem::replace(&mut path.names, around.to_vec());
-        let mut paths = vec![path];
-        for (i, pat) in one.params.iter().enumerate() {
+        let mut here: Vec<(Path, Names)> =
+            self.bind_all(&one.params, &given, path, false).into_iter().map(|p| (p.clone(), Rc::new(p.names))).collect();
+        for p in promised(def, PromiseKind::Requires) {
             let mut next = Vec::new();
-            for path in paths {
-                let v = match args.get(i) {
-                    Some(v) => v.clone(),
-                    // The value written in the function, when it is a simple one.
-                    None => match def.default_of(i).map(|d| &d.kind) {
-                        Some(ExprKind::Int(n)) => V::Int(Poly::constant(i128::from(*n))),
-                        Some(ExprKind::Bool(b)) => V::Bool(B::Is(*b)),
-                        _ => self.thing(),
-                    },
-                };
-                next.extend(self.bind(pat, &v, path, false));
+            for (path, given) in here {
+                for (mut path, b) in self.condition(p.written(), given.to_vec(), &path) {
+                    let used = used(p.written(), &given);
+                    self.judge((at, What::Requires, p.at), &b, &path, &used);
+                    self.after(&mut path, &b);
+                    path.relies.insert(format!("{name} requires {}", ast::short_text(p.at)).into());
+                    next.push((path, given.clone()));
+                }
             }
-            paths = next;
+            if next.len() > PATHS {
+                self.steps = 0;
+                return Vec::new();
+            }
+            here = next;
         }
         let mut out = Vec::new();
-        for path in paths {
-            let given = path.names.clone();
-            let mut here = vec![path];
-            for p in promised(def, PromiseKind::Requires) {
-                let mut next = Vec::new();
-                for path in here {
-                    for (mut path, b) in self.condition(p.written(), given.clone(), &path) {
-                        let used = used(p.written(), &given);
-                        self.judge((at, What::Requires, p.at), &b, &path, &used);
-                        self.after(&mut path, &b);
-                        path.relies.insert(format!("{name} requires {}", ast::short_text(p.at)).into());
-                        next.push(path);
-                    }
-                }
-                here = self.few(next);
-            }
-            for path in here {
-                if def.is_async {
-                    let id = self.fresh();
-                    self.tasks.insert(id, (def.clone(), given.clone()));
-                    out.push((path, Out::Value(V::Thing(id))));
-                } else {
-                    out.extend(self.result_of(def, &given, path).into_iter().map(|(p, v)| (p, Out::Value(v))));
-                }
+        for (mut path, given) in here {
+            path.names = outside.clone();
+            if def.is_async {
+                let id = self.fresh();
+                self.tasks.insert(id, (def.clone(), given.to_vec()));
+                out.push((path, Out::Value(V::Thing(id))));
+            } else {
+                out.extend(self.result_of(def, &given, path).into_iter().map(|(p, v)| (p, Out::Value(v))));
             }
         }
-        out.iter_mut().for_each(|(path, _)| path.names = outside.clone());
         out
     }
 
@@ -1011,25 +1044,13 @@ impl<'w> Reasoner<'w> {
     fn result_of(&mut self, def: &FnDef, given: &[(Sym, V)], mut path: Path) -> Vec<(Path, V)> {
         let name = def.name.map(|n| n.name()).unwrap_or_else(|| "fn".into());
         let result = self.of_type(def.ret_type(), &format!("the result of {name}"), &mut path);
-        let mut names = vec![(Sym::new("result"), result.clone())];
-        names.extend(given.iter().cloned());
-        let mut after = vec![path];
-        for p in promised(def, PromiseKind::Ensures) {
-            let mut next = Vec::new();
-            for path in after {
-                for (mut path, b) in self.condition(p.written(), names.clone(), &path) {
-                    self.assume(&mut path, &b);
-                    path.relies.insert(format!("{name} ensures {}", ast::short_text(p.at)).into());
-                    next.push(path);
-                }
-            }
-            after = self.few(next);
-        }
-        after.into_iter().map(|path| (path, result.clone())).collect()
+        let ensures: Vec<&ast::Promise> = promised(def, PromiseKind::Ensures).collect();
+        self.promised_of(&ensures, &name, given, result, path)
     }
 
     /// A function goes elsewhere: its calls are not seen.
     fn escapes(&mut self, def: &FnDef, at: Span) {
+        self.ends.leaves(at);
         for p in promised(def, PromiseKind::Requires) {
             self.unproved((at, What::Requires, p.at), Why::AsValue);
         }
@@ -1073,6 +1094,26 @@ impl<'w> Reasoner<'w> {
                 self.assume(&mut path, &b);
                 self.alive(path)
             }
+            (PatKind::Range(ast::Num::Int(a), ast::Num::Int(b)), V::Int(p)) => {
+                let (a, b) = (Poly::constant(i128::from(*a)), Poly::constant(i128::from(*b)));
+                for f in [Fact::at_least(p, &a, 0), Fact::at_least(&b, p, 0)] {
+                    let b = self.fact(f);
+                    self.assume(&mut path, &b);
+                }
+                self.alive(path)
+            }
+            (PatKind::Or(pats), v) => {
+                if let Some(not) = self.not_taken(pat, v, &mut path) {
+                    let mut names = Vec::new();
+                    pat.bindings(&mut names);
+                    if names.is_empty() {
+                        let b = self.not(&not);
+                        self.assume(&mut path, &b);
+                        return self.alive(path);
+                    }
+                }
+                pats.iter().flat_map(|p| self.bind(p, v, path.clone(), again)).collect()
+            }
             (PatKind::Text(t), V::Thing(id)) if self.is_text(*id) => {
                 let t = self.written_text(t);
                 let b = self.equal(v, &t);
@@ -1093,33 +1134,26 @@ impl<'w> Reasoner<'w> {
             }
             (PatKind::Ctor(name, pats), v) => {
                 let ctor = self.ctor(*name, pat.span);
-                if ctor.is_none() {
-                    if let Some((parts, b)) = self.choice_pattern(&name.name(), pats, v) {
-                        self.assume(&mut path, &b);
-                        return self.alive(path).into_iter().flat_map(|path| self.bind_all(pats, &parts, path, again)).collect();
+                if let Some((known, i)) = ctor.filter(|(known, i)| known.variants[*i].1.len() == pats.len()) {
+                    let b = self.is_case(v, &known, i, &mut path);
+                    self.assume(&mut path, &b);
+                    let mut out = Vec::new();
+                    for mut path in self.alive(path) {
+                        let parts = self.fields_of(v, &known, i, &mut path);
+                        out.extend(self.bind_all(pats, &parts, path, again));
                     }
+                    return out;
                 }
-                let parts = match (v, &ctor) {
-                    (V::Made(known, i, parts), Some((other, j))) if Rc::ptr_eq(known, other) => {
-                        if i != j {
-                            return Vec::new();
-                        }
-                        parts.clone()
+                if let Some((parts, b)) = self.choice_pattern(&name.name(), pats, v).filter(|_| self.ctor(*name, pat.span).is_none()) {
+                    self.assume(&mut path, &b);
+                    let mut out = Vec::new();
+                    for mut path in self.alive(path) {
+                        self.weighs_more(v, &parts, &mut path);
+                        out.extend(self.bind_all(pats, &parts, path, again));
                     }
-                    _ => match ctor {
-                        Some((known, i)) if known.variants[i].1.len() == pats.len() => {
-                            let (ctor, fields, types) = &known.variants[i];
-                            let parts: Vec<V> = fields
-                                .iter()
-                                .zip(types)
-                                .map(|(f, t)| self.of_type(t.as_ref(), &format!("{ctor}.{f}"), &mut path))
-                                .collect();
-                            self.assume_rule(&known, *ctor, fields, &parts, &mut path);
-                            parts
-                        }
-                        _ => pats.iter().map(|_| self.thing()).collect(),
-                    },
-                };
+                    return out;
+                }
+                let parts: Vec<V> = pats.iter().map(|_| self.thing()).collect();
                 self.bind_all(pats, &parts, path, again)
             }
             (PatKind::List(pats, rest), V::Thing(id)) => {
@@ -1140,7 +1174,14 @@ impl<'w> Reasoner<'w> {
                     if let Some(left) = len.plus(-1, &count) {
                         self.lengths.insert(more, left);
                     }
+                    let mut all = parts.clone();
+                    all.push(V::Thing(more));
+                    if !pats.is_empty() {
+                        self.weighs_more(v, &all, &mut path);
+                    }
                     give(&mut path, *s, V::Thing(more));
+                } else {
+                    self.weighs_more(v, &parts, &mut path);
                 }
                 if self.never(&path, 1) {
                     return Vec::new();
@@ -1149,6 +1190,10 @@ impl<'w> Reasoner<'w> {
             }
             (PatKind::Record(fields), V::Thing(id)) => {
                 let Some(parts) = self.field_patterns(*id, fields) else { return Vec::new() };
+                // (A field written twice is only one part.)
+                let is_new = |i: usize| fields[..i].iter().all(|f| f.0 != fields[i].0);
+                let values: Vec<V> = parts.iter().enumerate().filter(|(i, _)| is_new(*i)).map(|(_, (_, v))| v.clone()).collect();
+                self.weighs_more(v, &values, &mut path);
                 let mut paths = vec![path];
                 for (p, v) in parts {
                     paths = paths.into_iter().flat_map(|path| self.bind(p, &v, path, again)).collect();
@@ -1212,7 +1257,16 @@ impl<'w> Reasoner<'w> {
 
     /// One element of a list, any of them.
     fn element(&mut self, id: u32, path: &mut Path) -> V {
+        let v = self.element_of(id, path);
+        self.weighs_more(&V::Thing(id), std::slice::from_ref(&v), path);
+        v
+    }
+
+    fn element_of(&mut self, id: u32, path: &mut Path) -> V {
+        // (Any of them, even for a short list.)
+        let each = std::mem::replace(&mut self.each, 1);
         let mut all = self.elements(id, path, 0);
+        self.each = each;
         if let [(p, v)] = &mut all[..] {
             let names = std::mem::take(&mut path.names);
             *path = Path { names, ..std::mem::take(p) };
@@ -1266,10 +1320,14 @@ impl<'w> Reasoner<'w> {
                 let v = self.value_at(of, &key, &mut path, 0);
                 vec![(path, v)]
             }
-            Some(Origin::Unknown) | None => {
-                let v = self.plain_element(id, &mut path);
-                vec![(path, v)]
-            }
+            Some(Origin::Unknown) | None => match self.lists.get(&id) {
+                // (A few values written there: each one.)
+                Some(all) if (1..=self.each).contains(&all.len()) => all.iter().map(|v| (path.clone(), v.clone())).collect(),
+                _ => {
+                    let v = self.plain_element(id, &mut path);
+                    vec![(path, v)]
+                }
+            },
         };
         // What `all(xs f)` said of them.
         let said: Vec<(Rc<FnDef>, Names)> = self
@@ -1291,7 +1349,12 @@ impl<'w> Reasoner<'w> {
             let (first, _) = out.swap_remove(0);
             let mut path = Path { facts: Vec::new(), any: Vec::new(), sure: BTreeMap::new(), ..first };
             let v = self.of_shape(&shape, &mut path);
-            return vec![(path, v)];
+            out = vec![(path, v)];
+        }
+        if depth == 0 {
+            for (p, v) in &mut out {
+                self.weighs_more(&V::Thing(id), std::slice::from_ref(v), p);
+            }
         }
         out
     }
@@ -1313,27 +1376,60 @@ impl<'w> Reasoner<'w> {
         }
         // (The places in its code are looked at elsewhere, for any value.)
         let now = self.now.clone();
-        let out = self.applied_to(def, around, v, path);
+        let frame = self.ends.frame.take();
+        let out = self.applied_to(def, around, &[v], path);
+        self.ends.frame = frame;
         self.now = now;
         Some(out)
     }
 
     /// The same, looking at the places in its code.
-    fn applied_to(&mut self, def: &Rc<FnDef>, around: &Names, v: V, path: &Path) -> Vec<(Path, V)> {
+    fn applied_to(&mut self, def: &Rc<FnDef>, around: &Names, vs: &[V], path: &Path) -> Vec<(Path, V)> {
         let one = &def.clauses[0];
         self.applied += 1;
+        let ensures: Vec<&ast::Promise> = promised(def, PromiseKind::Ensures).collect();
         let mut out = Vec::new();
         let inside = Path { names: around.to_vec(), certain: false, ..path.clone() };
-        for p in self.bind(&one.params[0], &v, inside, false) {
+        let mut vs = vs.to_vec();
+        while vs.len() < one.params.len() {
+            let v = self.thing();
+            vs.push(v);
+        }
+        for p in self.bind_all(&one.params, &vs, inside, false) {
+            let given = p.names.clone();
             for (mut p, end) in self.eval(&one.body, p) {
                 if let Out::Value(v) | Out::Return(v) = end {
                     p.names = path.names.clone();
-                    out.push((p, v));
+                    if ensures.is_empty() {
+                        out.push((p, v));
+                    } else {
+                        let name = def.name.map_or_else(|| "fn".into(), |n| n.name());
+                        out.extend(self.promised_of(&ensures, &name, &given, v, p));
+                    }
                 }
             }
         }
         self.applied -= 1;
         out
+    }
+
+    /// The result of a call that came back is as the function says.
+    fn promised_of(&mut self, ensures: &[&ast::Promise], name: &str, given: &[(Sym, V)], result: V, path: Path) -> Vec<(Path, V)> {
+        let mut names = vec![(Sym::new("result"), result.clone())];
+        names.extend(given.iter().cloned());
+        let mut after = vec![path];
+        for p in ensures {
+            let mut next = Vec::new();
+            for path in after {
+                for (mut path, b) in self.condition(p.written(), names.clone(), &path) {
+                    self.assume(&mut path, &b);
+                    path.relies.insert(format!("{name} ensures {}", ast::short_text(p.at)).into());
+                    next.push(path);
+                }
+            }
+            after = self.few(next);
+        }
+        after.into_iter().map(|path| (path, result.clone())).collect()
     }
 
     /// The paths where the function is true for this value, which stays the same.
@@ -1598,7 +1694,9 @@ impl<'w> Reasoner<'w> {
             ExprKind::Var(s) => {
                 let v = self.name(*s, e.span, &path);
                 if let V::Func(def, _) = &v {
-                    self.escapes(def, e.span);
+                    if !self.quiet.contains(&e.span) {
+                        self.escapes(def, e.span);
+                    }
                 }
                 value(path, v)
             }
@@ -1672,6 +1770,11 @@ impl<'w> Reasoner<'w> {
                 let inner: Vec<&Expr> = std::iter::once(&**x).chain(args).collect();
                 let target = self.program_function(*name, e.span, &path);
                 let known = self.is_builtin(*name, e.span, &path);
+                if known {
+                    if let Some(out) = self.giving(&name.name(), &inner, e.span, true, &path) {
+                        return out;
+                    }
+                }
                 self.then_all(&inner, path, &mut |r, vs, p| match &target {
                     // (A record with a field of this name gives something else.)
                     Some(def) if !matches!(vs[0], V::Thing(id) if !r.has_no_field(id, &name.name())) => {
@@ -1691,12 +1794,17 @@ impl<'w> Reasoner<'w> {
                 let called = Sym::new(name);
                 let target = self.program_function(called, e.span, &path);
                 let known = self.is_builtin(called, e.span, &path);
-                self.then(x, path, |r, v, p| {
+                self.then(x, path, |r, v, mut p| {
                     // `n.half`: a call, when `n` is not a record with this field.
+                    let no_field = matches!(v, V::Thing(id) if r.has_no_field(id, name))
+                        || matches!(&v, V::Made(known, i, _) if !known.variants[*i].1.contains(&called))
+                        || matches!(v, V::Int(_));
                     if let Some(def) = &target {
+                        if no_field && def.takes(1) {
+                            return r.call(name, def, &Rc::default(), vec![v], e.span, p);
+                        }
                         r.escapes(def, e.span);
                     }
-                    let no_field = matches!(v, V::Thing(id) if r.has_no_field(id, name)) || matches!(v, V::Int(_));
                     if known && (no_field || is_unwrap(name) && !matches!(v, V::Thing(id) if r.is_record(id))) {
                         return r.builtin(name, vec![v], e.span, p);
                     }
@@ -1705,7 +1813,10 @@ impl<'w> Reasoner<'w> {
                             Some(at) => parts[at].clone(),
                             None => r.about(&format!("field {name}"), &[&v], Self::thing),
                         },
-                        V::Thing(id) => r.field(*id, name, known || target.is_some()),
+                        V::Thing(id) => match r.case_field(&v, called, &mut p) {
+                            Some(v) => v,
+                            None => r.field(*id, name, known || target.is_some()),
+                        },
                         _ => r.about(&format!("field {name}"), &[&v], Self::thing),
                     };
                     vec![(p, Out::Value(v))]
@@ -1755,63 +1866,27 @@ impl<'w> Reasoner<'w> {
             }),
             ExprKind::Match(x, arms) => self.then(x, path, |r, v, p| {
                 let mut out = Vec::new();
-                let mut rest = Path { certain: false, ..p };
+                let mark = p.names.len();
+                let mut rest = vec![Path { certain: false, ..p }];
                 for arm in arms {
-                    let mark = rest.names.len();
-                    for p in r.bind(&arm.pat, &v, rest.clone(), false) {
-                        let ready = match &arm.guard {
-                            Some(g) => r.decided(g, p, true),
-                            None => vec![p],
-                        };
-                        for p in ready {
-                            for (mut p, end) in r.eval(&arm.body, p) {
-                                p.names.truncate(mark);
-                                out.push((p, end));
+                    for start in &rest {
+                        for p in r.bind(&arm.pat, &v, start.clone(), false) {
+                            let ready = match &arm.guard {
+                                Some(g) => r.decided(g, p, true),
+                                None => vec![p],
+                            };
+                            for p in ready {
+                                for (mut p, end) in r.eval(&arm.body, p) {
+                                    p.names.truncate(mark);
+                                    out.push((p, end));
+                                }
                             }
                         }
                     }
                     // The next cases: not this one.
-                    if arm.guard.is_none() {
-                        let not = match (&arm.pat.kind, &v) {
-                            (PatKind::Wildcard | PatKind::Bind(_), _) => B::Is(false),
-                            (PatKind::Int(n), V::Int(q)) => r.fact(Fact::equal(q, &Poly::constant(i128::from(*n)), false)),
-                            (PatKind::Bool(x), v) => {
-                                let b = r.truth(v);
-                                if *x {
-                                    r.not(&b)
-                                } else {
-                                    b
-                                }
-                            }
-                            // (Another empty value, like `""`, is not `[]`.)
-                            (PatKind::List(pats, None), V::Thing(id)) if pats.is_empty() && r.is_list(*id) => {
-                                let len = r.length(*id);
-                                r.fact(Fact::equal(&len, &Poly::constant(0), false))
-                            }
-                            (PatKind::List(pats, Some(_)), V::Thing(id)) if r.is_list(*id) && pats.iter().all(Self::takes_all) => {
-                                let len = r.length(*id);
-                                r.fact(Fact::at_least(&Poly::constant(pats.len() as i128), &len, 1))
-                            }
-                            (PatKind::Text(t), V::Thing(id)) if r.is_text(*id) => {
-                                let t = r.written_text(t);
-                                let b = r.equal(&v, &t);
-                                r.not(&b)
-                            }
-                            (PatKind::Ctor(name, pats), V::Thing(id))
-                                if r.kind_of(*id) != Kind::Unknown && pats.iter().all(Self::takes_all) =>
-                            {
-                                let own = r.ctor(*name, arm.pat.span).is_some();
-                                match r.choice_pattern(&name.name(), pats, &v).filter(|_| !own) {
-                                    Some((_, b)) => r.not(&b),
-                                    None => B::Is(true),
-                                }
-                            }
-                            _ => B::Is(true),
-                        };
-                        r.assume(&mut rest, &not);
-                        if rest.dead {
-                            break;
-                        }
+                    rest = r.others(std::slice::from_ref(&arm.pat), arm.guard.as_ref(), std::slice::from_ref(&v), rest);
+                    if rest.is_empty() {
+                        break;
                     }
                 }
                 out
@@ -1885,18 +1960,26 @@ impl<'w> Reasoner<'w> {
             ExprKind::Var(s) => {
                 let target = self.name(*s, callee.span, &path);
                 let builtin = self.is_builtin(*s, callee.span, &path);
-                if let ([xs, f], true) = (&args[..], builtin) {
-                    if let ExprKind::Lambda(def) = &f.kind {
-                        if ONE_BY_ONE.contains(&&*s.name()) && is_plain(def) {
-                            return self.then(xs, path, |r, v, p| r.one_by_one(&s.name(), v, def, f.span, p));
-                        }
+                if builtin {
+                    if let Some(out) = self.giving(&s.name(), &args, e.span, false, &path) {
+                        return out;
                     }
                 }
-                self.then_all(&args, path, &mut |r, vs, p| match &target {
-                    V::Func(def, around) => r.call(&s.name(), def, around, vs, e.span, p),
+                let given = self.given_through(&target, &args, &path);
+                self.quiet.extend(given.iter().map(|(i, ..)| args[*i].span));
+                let out = self.then_all(&args, path, &mut |r, vs, mut p| match &target {
+                    V::Func(def, around) => {
+                        r.look_through(&target, &vs, &args, &given, &p);
+                        r.call(&s.name(), def, around, vs, e.span, p)
+                    }
                     _ if builtin => r.builtin(&s.name(), vs, e.span, p),
-                    _ => vec![(p, Out::Value(r.thing()))],
-                })
+                    f => {
+                        let v = r.typed_result(f, &s.name(), &mut p).unwrap_or_else(|| r.thing());
+                        vec![(p, Out::Value(v))]
+                    }
+                });
+                self.quiet.retain(|at| !given.iter().any(|(i, ..)| args[*i].span == *at));
+                out
             }
             ExprKind::Ctor(c) => {
                 let target = self.ctor(*c, callee.span);
@@ -1917,35 +2000,6 @@ impl<'w> Reasoner<'w> {
                 })
             }
         }
-    }
-
-    /// `map(xs fn(x) = 10 // x)`: the function only gets the elements of `xs`.
-    fn one_by_one(&mut self, name: &str, xs: V, def: &Rc<FnDef>, at: Span, path: Path) -> Paths {
-        let list = match xs {
-            V::Thing(id) if self.is_list(id) && self.applied < 3 => Some(id),
-            _ => None,
-        };
-        let f = match list {
-            Some(id) => {
-                let around = self.around(&path, def.span);
-                for (p, x) in self.elements(id, &path, 0) {
-                    self.applied_to(def, &around, x, &p);
-                }
-                V::Func(def.clone(), around)
-            }
-            None => match self.choice_of(&xs).filter(|c| matches!(name, "map" | "and_then") && c.kind != Kind::Unknown) {
-                Some(c) => {
-                    let around = self.around(&path, def.span);
-                    if let Some(p) = self.branch(path.clone(), &c.yes, true) {
-                        self.applied_to(def, &around, c.value.clone(), &p);
-                    }
-                    V::Func(def.clone(), around)
-                }
-                None => self.lambda(def, &path),
-            },
-        };
-        self.escapes(def, at);
-        self.builtin(name, vec![xs, f], at, path)
     }
 
     /// `Age(3)`: the condition of the type is looked at.
@@ -2032,6 +2086,16 @@ impl<'w> Reasoner<'w> {
             ("filter" | "take_while" | "drop_while", [V::Func(f, around)]) => {
                 let from = if name == "drop_while" { Origin::Of(id) } else { Origin::Kept(id, f.clone(), around.clone()) };
                 self.part(from, &len, path)
+            }
+            ("map", [f @ V::Thing(_)]) if self.gives_type(f).is_some() => {
+                let id = self.fresh();
+                self.types.extend(self.gives_type(f).map(|t| (id, t)));
+                self.lengths.insert(id, len);
+                V::Thing(id)
+            }
+            ("sum", [V::Func(f, around)]) => {
+                let V::Thing(all) = self.list(Origin::Each(id, f.clone(), around.clone()), len) else { return None };
+                return self.list_builtin("sum", all, &[], path);
             }
             ("map" | "enumerate", [] | [_]) => self.list(Origin::Unknown, len),
             ("sort" | "reverse", []) | ("sort_by", [_]) => self.list(Origin::Of(id), len),
@@ -2529,12 +2593,6 @@ const ONE_BY_ONE: [&str; 12] =
 /// The functions that stop the program when there is no value.
 fn is_unwrap(name: &str) -> bool {
     matches!(name, "unwrap" | "expect")
-}
-
-/// A function of one value, without a written type nor a promise.
-fn is_plain(def: &FnDef) -> bool {
-    let [one] = &def.clauses[..] else { return false };
-    matches!(&one.params[..], [p] if p.ty.is_none()) && def.takes(1) && !def.is_async && ast::promises(&one.body).next().is_none()
 }
 
 /// The numbers compared by a condition, the one that must stay larger first.

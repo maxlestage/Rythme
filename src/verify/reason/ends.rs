@@ -15,9 +15,41 @@ use crate::symbol::Sym;
 
 use super::{each_expr, each_inner, Fact, Path, Poly, Reasoner, Scope, V};
 
-/// What gets smaller: a parameter, or a parameter minus another one (a list
-/// counts for its length).
-type Measure = (usize, Option<usize>);
+/// What gets smaller, made from the parameters. (A list counts for its length.)
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Measure {
+    One(usize),
+    /// The first one minus the second one.
+    Minus(usize, usize),
+    /// Both together.
+    Plus(usize, usize),
+    /// How much it weighs (`cases.rs`).
+    Weight(usize),
+}
+
+/// The measures of a function with this number of parameters; `all`: those of
+/// two parameters too.
+fn measures(n: usize, all: bool) -> Vec<Measure> {
+    let mut out: Vec<Measure> = (0..n).flat_map(|i| [Measure::One(i), Measure::Weight(i)]).collect();
+    if all {
+        out.extend((0..n).flat_map(|i| (0..n).filter(move |j| *j != i).map(move |j| Measure::Minus(i, j))));
+        out.extend((0..n).flat_map(|i| (i + 1..n).map(move |j| Measure::Plus(i, j))));
+    }
+    out
+}
+
+/// The sizes and the weights of some values.
+type Sizes = Vec<(Option<Poly>, Option<Poly>)>;
+
+fn measured(sizes: &Sizes, m: Measure) -> Option<Poly> {
+    let size = |i: usize| sizes.get(i)?.0.clone();
+    match m {
+        Measure::One(i) => size(i),
+        Measure::Minus(i, j) => size(i)?.plus(-1, &size(j)?),
+        Measure::Plus(i, j) => size(i)?.plus(1, &size(j)?),
+        Measure::Weight(i) => sizes.get(i)?.1.clone(),
+    }
+}
 
 /// The function being followed, for the calls it makes of itself.
 pub(super) struct Frame {
@@ -46,6 +78,8 @@ pub(super) struct Ends {
     pub(super) frame: Option<Frame>,
     /// The places of the calls that were followed.
     seen: HashSet<Span>,
+    /// Those where a function goes elsewhere: its calls are not followed.
+    left: HashSet<Span>,
     calls: HashMap<(Sym, Sym), Call>,
     /// The functions followed to their end.
     followed: HashSet<Sym>,
@@ -76,7 +110,28 @@ fn reached(from: Sym, uses: &HashMap<Sym, HashSet<Sym>>) -> HashSet<Sym> {
     seen
 }
 
+impl Ends {
+    /// A function goes elsewhere from there. (Without a frame, this code is
+    /// only followed for what it gives: its places are looked at elsewhere.)
+    pub(super) fn leaves(&mut self, at: Span) {
+        if self.frame.is_some() {
+            self.left.insert(at);
+        }
+    }
+
+    /// Is this call, or the function given there, followed each time?
+    fn is_seen(&self, at: Span) -> bool {
+        self.seen.contains(&at) && !self.left.contains(&at)
+    }
+}
+
 impl Reasoner<'_> {
+    /// Does the function being followed come back to itself?
+    pub(super) fn comes_back(&self) -> bool {
+        let name = self.ends.frame.as_ref().and_then(|f| f.def.name);
+        name.is_some_and(|n| self.ends.groups.contains_key(&n))
+    }
+
     /// Which functions come back to themselves?
     pub(super) fn find_groups(&mut self, items: &[Item], scope: &Scope) {
         let uses = named_by(items, scope);
@@ -127,13 +182,14 @@ impl Reasoner<'_> {
     fn only_called(&self, e: &Expr, group: &BTreeSet<Sym>, ok: &mut bool) {
         match &e.kind {
             ExprKind::Call(f, args) if matches!(f.kind, ExprKind::Var(s) if group.contains(&s)) => {
-                *ok &= self.ends.seen.contains(&e.span);
+                *ok &= self.ends.is_seen(e.span);
                 args.iter().for_each(|a| self.only_called(a, group, ok));
                 return;
             }
-            ExprKind::Var(s) => *ok &= !group.contains(s),
-            ExprKind::Method(_, s, _, _) if group.contains(s) => *ok &= self.ends.seen.contains(&e.span),
-            ExprKind::Field(_, s, _) => *ok &= !group.contains(&Sym::new(s)),
+            // `map(xs f)`: `f` only gets the elements of `xs`, which were looked at.
+            ExprKind::Var(s) => *ok &= !group.contains(s) || self.ends.is_seen(e.span),
+            ExprKind::Method(_, s, _, _) if group.contains(s) => *ok &= self.ends.is_seen(e.span),
+            ExprKind::Field(_, s, _) => *ok &= !group.contains(&Sym::new(s)) || self.ends.is_seen(e.span),
             _ => {}
         }
         each_inner(e, &mut |x| self.only_called(x, group, ok));
@@ -198,10 +254,6 @@ impl Reasoner<'_> {
         }
         let (itself, given) = (Rc::ptr_eq(&frame.def, to), frame.given.clone());
         self.ends.seen.insert(at);
-        let measures = |n: usize, differences: bool| -> Vec<Measure> {
-            let all = (0..n).flat_map(|i| (0..n).map(move |j| (i, (i != j).then_some(j))));
-            all.filter(|(_, j)| differences || j.is_none()).collect()
-        };
         let new = Kept { smaller: true, positive: true };
         let all: Vec<((Measure, Measure), Kept)> = match self.ends.calls.get(&(from, name)) {
             Some(left) => left.iter().map(|(m, kept)| (*m, *kept)).collect(),
@@ -214,18 +266,12 @@ impl Reasoner<'_> {
             }
         };
         let mut path = path.clone();
-        let sizes = |r: &mut Self, vs: &[V], path: &mut Path| vs.iter().map(|v| r.size(v, path)).collect::<Vec<_>>();
+        let sizes =
+            |r: &mut Self, vs: &[V], path: &mut Path| -> Sizes { vs.iter().map(|v| (r.size(v, path), r.weight(v, path))).collect() };
         let (before, after) = (sizes(self, &given, &mut path), sizes(self, args, &mut path));
-        let of = |sizes: &[Option<Poly>], (i, j): Measure| {
-            let a = sizes.get(i)?.clone()?;
-            match j {
-                Some(j) => a.plus(-1, sizes.get(j)?.as_ref()?),
-                None => Some(a),
-            }
-        };
         let mut left = Call::new();
         for ((a, b), old) in all {
-            let (Some(before), Some(after)) = (of(&before, a), of(&after, b)) else { continue };
+            let (Some(before), Some(after)) = (measured(&before, a), measured(&after, b)) else { continue };
             let mut is = |a: &Poly, b: &Poly, more| {
                 let b = self.fact(Fact::at_least(a, b, more));
                 self.proved(&path, &b)

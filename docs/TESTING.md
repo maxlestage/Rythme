@@ -26,7 +26,7 @@ RYTHME_LSP_FUZZ_CASES=20000 cargo test --release --test lsp_fuzz
 
 ## Ce qui existe
 
-959 tests : 855 dans les fichiers de `tests/`, 104 à l'intérieur du code (`src/` et ses trois crates). Compté avec
+997 tests : 893 dans les fichiers de `tests/`, 104 à l'intérieur du code (`src/` et ses trois crates). Compté avec
 `grep -c '#\[test\]'` ; un seul de ces tests lance parfois des centaines de programmes.
 
 Presque tous lancent **le vrai programme `rythme`**, comme le ferait un utilisateur, et regardent ce qu'il
@@ -71,7 +71,7 @@ un bytecode refusé.
 
 ### 10.2 Compatibilité
 
-**Existe.** `rythme-compat` : 718 programmes, 7 projets et le web, comparés à la 4.0.2 publiée et, pour ce qu'elle a ajouté, à la 4.1.0. Les
+**Existe.** `rythme-compat` : 736 programmes, 7 projets et le web, comparés à la 4.0.2 publiée et, pour ce qu'elle a ajouté, à la 4.1.0. Les
 « programmes réels » sont ce qu'il y a de plus mince : 5, écrits pour la suite, et les 38 exemples. Des
 programmes écrits par d'autres, avec leur accord, vaudraient mieux.
 

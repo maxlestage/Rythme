@@ -169,7 +169,13 @@ impl Reasoner<'_> {
         if let Some(c) = self.choices.get(id) {
             return Some(c.clone());
         }
-        if self.is_counted(*id) || self.is_dict(*id) || self.is_record(*id) || self.is_word(*id) || self.types.contains_key(id) {
+        if self.is_counted(*id)
+            || self.is_dict(*id)
+            || self.is_record(*id)
+            || self.is_word(*id)
+            || self.types.contains_key(id)
+            || self.own.contains_key(id)
+        {
             return None;
         }
         let yes = B::Sure(self.fresh(), true);

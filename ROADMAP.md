@@ -198,6 +198,15 @@ Elle ajoute, et n'enlève rien :
 - **`rythme profile`** : où un programme passe son temps, par fonction et par ligne ;
 - **`rythme verify`** suit les textes, par leur longueur, les `Option` et les `Result`, et regarde chaque `unwrap`.
 
+## Ce qu'apporte la 5.4
+
+Elle ajoute, et n'enlève rien :
+
+- **vitesse** : les appels de fonctions restent dans la même boucle de la VM ; un programme fait de petits appels prend 40 % de
+  temps en moins ;
+- **`rythme verify`** suit les types à plusieurs cas, les fonctions données à d'autres et ce que garde un `fold`, et prouve
+  qu'une fonction qui parcourt un arbre finit.
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.
@@ -303,7 +312,7 @@ Livrable : des promesses écrites, et un rapport qui ne ment pas. Détails :
 | Préconditions (`requires`), à l'exécution | existe | toujours vérifiées, sans option pour les couper | `tests/promises.rs` ; `tests/compat.rs` : aucun programme de 4.x ne change |
 | Types avec condition, invariants, postconditions | existe | `where`, `invariant`, `ensures` | les mêmes |
 | `rythme verify` et son rapport | existe | `PROVED`, `CHECKED`, `BROKEN`, et ce sur quoi chaque preuve s'appuie ; JSON | `tests/verify.rs` : des programmes au hasard, lancés pour chercher une preuve fausse |
-| Petit calcul en Rust, puis solveur en option | partiel | le calcul existe, pour les entiers, le contenu des listes, les fiches, les dictionnaires, les textes, les `Option` et la fin des boucles et des fonctions ; pas de solveur | 51 fausses règles glissées exprès, une par une : les tests les voient toutes |
+| Petit calcul en Rust, puis solveur en option | partiel | le calcul existe, pour les entiers, le contenu des listes, les fiches, les dictionnaires, les textes, les `Option`, les types à plusieurs cas, les fonctions données en valeur et la fin des boucles et des fonctions ; pas de solveur | 51 fausses règles glissées exprès, une par une : les tests les voient toutes |
 | Exploration d'un modèle | à faire | après l'annulation des tâches | |
 | Preuves ciblées en Lean | à faire | un petit cœur de la MIR ; outil d'atelier | la preuve est relue par Lean ; le lien avec le code Rust n'est que testé |
 
@@ -421,7 +430,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 1. Agrandir le natif de Linux x86-64 (phase 4) : les fiches (*records*), puis `dict` et `set`, puis les promesses. `rythme build
    --backend native` attend que presque tous les programmes de référence passent.
 2. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
-3. `rythme verify` : ce qu'une fonction donnée en valeur reçoit, et les types du programme à plusieurs cas.
+3. `rythme verify` : les nombres à virgule, et ce que garde une boucle sans qu'on écrive son `invariant`.
 4. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
 
 ---

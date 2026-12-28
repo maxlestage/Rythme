@@ -12,6 +12,22 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.4.0] - 2026-12-28
+
+Function calls are faster, and `rythme verify` follows the types with several cases and the functions given to others. Rythme 5.4 adds to 5.3 and removes nothing: a program that runs with 5.3 gives the same result.
+
+### Added
+
+- **`rythme verify` follows the types with several cases**: in a `match`, which cases are left, and that the same value has the same case and the same fields the second time. A `match` that treats every case has nothing left, and the condition of a type (`where`) is known in its case.
+- **`rythme verify` follows the functions given to others**: `map(xs half)`, `[4 6] |> map(half)`, `map(xs Age)`, `fold(xs 0 add)`, and `twice(half 3)` where `twice` is a function of the program. The `requires` of `half` is judged for the values that it gets, where the function is given.
+- **`rythme verify` finds what a `fold` keeps**: never below 0, never below its first value, or never above it.
+- **`rythme verify` proves that a function which goes through a tree ends**: one that calls itself on the parts of a value, also through `map`, `fold`, `sum` or a `for`, and one where the sum of two numbers gets smaller.
+
+### Changed
+
+- **Function calls are faster**: the virtual machine stays in the same loop for a call, a last call and a call that leaves out a default value. A program made of small calls, like `fib`, takes 40 % less time; `bench/` gives each number.
+- A function may call itself 983,040 times before the error E014, more than with 5.3, and `rythme native` has the same limit.
+
 ## [5.3.0] - 2026-12-28
 
 Loops are two to four times faster, `rythme profile` says where a program spends its time, and `rythme verify` follows texts and Options. Rythme 5.3 adds to 5.2 and removes nothing: a program that runs with 5.2 gives the same result.

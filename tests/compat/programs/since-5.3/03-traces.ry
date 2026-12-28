@@ -1,0 +1,13 @@
+# An error far inside: which functions were called.
+fn inside(n) = 10 // n
+fn middle(n)
+  r = inside(n - 1)
+  r + 1
+end
+fn outside(n)
+  x = middle(n) * 2
+  print("got" x)
+  x
+end
+print(outside(3))
+print(outside(1))

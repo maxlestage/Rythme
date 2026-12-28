@@ -182,7 +182,7 @@ que reutilizaba un nombre del código que lo rodea ahora lo cambia):
 `ask` para trabajar con otros programas. La 5.0 también solo
 añade: promesas (`requires`, `ensures`, `invariant`, `where`) y `rythme verify`;
 ningún programa de la 4.x tiene que cambiar. A partir de la 5.0, en todas las
-versiones 5.x (5.0, 5.1, 5.2, 5.3...), un programa que funciona sigue funcionando,
+versiones 5.x (5.0, 5.1, 5.2, 5.3, 5.4...), un programa que funciona sigue funcionando,
 con la misma salida (para las mismas entradas) y el mismo código de salida;
 los códigos de error y de aviso (`E003`, `W004`...) no cambian de sentido; lo
 que vaya a retirarse primero da un aviso durante al menos una versión menor

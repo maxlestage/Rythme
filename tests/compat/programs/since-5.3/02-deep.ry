@@ -1,0 +1,12 @@
+# Calls one in another, many times.
+fn deep(n) = if n == 0 then 0 else 1 + deep(n - 1)
+print(deep(10000) deep(200000))
+fn sum_to(n)
+  if n == 0 then return 0
+  rest = sum_to(n - 1)
+  rest + n
+end
+print(sum_to(50000))
+fn nested(n) = if n == 0 then [] else [nested(n - 1)]
+fn depth(xs) = if len(xs) == 0 then 0 else 1 + depth(xs[0])
+print(depth(nested(2000)))

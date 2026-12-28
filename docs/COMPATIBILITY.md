@@ -62,7 +62,7 @@ différences. Tous deux sont permis : il suffit de les accepter en disant pourqu
 
 ## Ce que contient la suite
 
-718 programmes, 7 projets et le web, soit 2 586 résultats enregistrés.
+736 programmes, 7 projets et le web, soit 2 586 résultats enregistrés.
 
 | Dossier de `tests/compat/programs/` | Programmes | Ce qu'ils couvrent |
 |---|---|---|
@@ -72,6 +72,7 @@ différences. Tous deux sont permis : il suffit de les accepter en disant pourqu
 | `exercises/`, `exercices/` | 72 | les solutions des 36 exercices, avec leurs tests, en anglais et en français |
 | `language/` | 41 | chaque construction du manuel : nombres, textes, motifs, boucles, types, tâches... |
 | `since-4.1/` | 10 | ce qu'a apporté la 4.1, comparé à la 4.1.0, et les mots des promesses employés comme noms |
+| `since-5.0/` à `since-5.3/` | 18 | ce qu'a apporté chaque version 5.x ou ce que la suivante a rendu plus rapide, comparé à la version publiée du même numéro |
 | `examples/` | 38 | tous les exemples de Rythme 4.0.2 |
 | `library/` | 14 | les cas limites des fonctions : listes vides, accents, mauvais nombre ou mauvaise sorte de valeurs |
 | `real/` | 5 | des programmes complets : calculatrice, comptes bancaires, jeu de la vie, ventes, outils de texte |

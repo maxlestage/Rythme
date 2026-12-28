@@ -124,3 +124,7 @@ compare ce nombre avec les textes.
 ## Ce qu'apporte la 5.3
 
 Aucune fonction de plus : la 5.3 rend la VM plus rapide, et ajoute la commande `rythme profile`.
+
+## Ce qu'apporte la 5.4
+
+Aucune fonction de plus : la 5.4 rend les appels de fonctions plus rapides, et `rythme verify` prouve plus de choses.

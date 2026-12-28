@@ -180,7 +180,7 @@ li elenca. La 4.1 aggiunge soltanto: `break` e `continue`, valori predefiniti
 per i parametri, `xs[0] = 9`, `run` e `ask` per lavorare con altri programmi.
 Anche la 5.0 aggiunge soltanto: promesse (`requires`, `ensures`, `invariant`,
 `where`) e `rythme verify`; nessun programma della 4.x deve cambiare.
-Dalla 5.0 in poi, in tutte le versioni 5.x (5.0, 5.1, 5.2, 5.3...): un
+Dalla 5.0 in poi, in tutte le versioni 5.x (5.0, 5.1, 5.2, 5.3, 5.4...): un
 programma che funziona continua a funzionare, con lo stesso output (a parità
 di input) e lo stesso codice di uscita; i codici di errore e di avviso
 (`E003`, `W004`...) mantengono il loro significato; una funzionalità da
