@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use crate::ast::{self, Expr, ExprKind, FnDef, Item, PatKind, PromiseKind, Stmt, TypeKind};
 use crate::driver::Driver;
+use crate::interp::Interp;
 use crate::source::Span;
 use crate::symbol::Sym;
 use crate::value::{Record, Value};
@@ -52,7 +53,7 @@ pub fn try_functions(path: &Path, items: &[Item], found: &mut BTreeMap<Place, (S
         let Some(f) = driver.interp.globals.get(&name).cloned() else { continue };
         let at = def.span;
         let mut kept = 0;
-        for args in cases(&kinds, &numbers(def)) {
+        for args in cases(&driver.interp, &kinds, &numbers(def)) {
             driver.interp.set_step_limit(CALLS);
             let shown: Vec<String> = args.iter().map(Value::repr).collect();
             let done = crate::io::captured_by(|| driver.interp.call(f.clone(), args, at)).0;
@@ -163,6 +164,10 @@ enum Kind {
     Int,
     Bool,
     Ints,
+    Text,
+    ListOfTexts,
+    /// `Option(Int)`, or of another simple kind.
+    Option(Box<Kind>),
     /// `{x: Int ok: Bool}`
     Fields(Vec<(Rc<str>, Kind)>),
     /// `Dict(Text Int)`, or with keys that are whole numbers.
@@ -185,9 +190,13 @@ fn kind_of(t: &ast::TypeExpr, depth: usize) -> Option<Kind> {
     match &t.kind {
         _ if is(t, "Int") => Some(Kind::Int),
         _ if is(t, "Bool") => Some(Kind::Bool),
+        _ if is(t, "Text") => Some(Kind::Text),
         TypeKind::List(inside) if is(inside, "Int") => Some(Kind::Ints),
+        TypeKind::List(inside) if is(inside, "Text") => Some(Kind::ListOfTexts),
         TypeKind::Named(n, args) => match (&*n.name(), &args[..]) {
             ("List", [of]) if is(of, "Int") => Some(Kind::Ints),
+            ("List", [of]) if is(of, "Text") => Some(Kind::ListOfTexts),
+            ("Option", [of]) if depth < 2 => Some(Kind::Option(Box::new(kind_of(of, depth + 1)?))),
             ("Dict", [key, of]) if is(of, "Int") && is(key, "Text") => Some(Kind::Texts),
             ("Dict", [key, of]) if is(of, "Int") && is(key, "Int") => Some(Kind::Numbers),
             _ => None,
@@ -216,14 +225,14 @@ fn numbers(def: &FnDef) -> Vec<i64> {
 }
 
 /// The arguments to try, the simplest ones first.
-fn cases(kinds: &[Kind], numbers: &[i64]) -> Vec<Vec<Value>> {
-    let mut out = together(kinds.iter().map(|k| values(k, numbers)).collect());
+fn cases(it: &Interp, kinds: &[Kind], numbers: &[i64]) -> Vec<Vec<Value>> {
+    let mut out = together(kinds.iter().map(|k| values(it, k, numbers)).collect());
     out.truncate(CASES);
     out
 }
 
 /// Some values of this kind, the simplest ones first.
-fn values(kind: &Kind, numbers: &[i64]) -> Vec<Value> {
+fn values(it: &Interp, kind: &Kind, numbers: &[i64]) -> Vec<Value> {
     let ints = |ns: &[i64]| Value::list(ns.iter().map(|n| Value::Int(*n)).collect());
     let dict = |pairs: &[(Value, i64)]| Value::dict(pairs.iter().map(|(k, n)| (k.clone(), Value::Int(*n))).collect());
     let some = |key: &dyn Fn(i64) -> Value| {
@@ -234,9 +243,15 @@ fn values(kind: &Kind, numbers: &[i64]) -> Vec<Value> {
         Kind::Int => numbers.iter().map(|n| Value::Int(*n)).collect(),
         Kind::Bool => vec![Value::Bool(false), Value::Bool(true)],
         Kind::Ints => [&[][..], &[0], &[1], &[-1], &[1, 2, 3], &[3, -2], &[-5, -5], &[7, 0, 7, 2]].map(ints).to_vec(),
+        Kind::Text => ["", "a", "ab", " a ", "12", "-3", "a,b", "é", "hello world"].map(|t| Value::Text(t.into())).to_vec(),
+        Kind::ListOfTexts => {
+            let all: [&[&str]; 5] = [&[], &["a"], &[""], &["ab", "", "c"], &["12", "x"]];
+            all.map(|ts| Value::list(ts.iter().map(|t| Value::Text((*t).into())).collect())).to_vec()
+        }
+        Kind::Option(of) => std::iter::once(it.none()).chain(values(it, of, numbers).into_iter().map(|v| it.some(v))).collect(),
         Kind::Numbers => some(&Value::Int),
         Kind::Texts => some(&|n| Value::Text(["", "a", "b", "Ana"][n as usize].into())),
-        Kind::Fields(fields) => together(fields.iter().map(|(_, k)| values(k, numbers)).collect())
+        Kind::Fields(fields) => together(fields.iter().map(|(_, k)| values(it, k, numbers)).collect())
             .into_iter()
             .map(|vals| {
                 let mut r = Record::default();

@@ -7,6 +7,7 @@ use std::rc::Rc;
 use crate::ast::{BinOp, Change, Pattern, RecordItem, Step, TypeKind};
 use crate::source::Span;
 
+use super::options::Kind;
 use super::{Fact, Known, Names, Origin, Out, Path, Paths, Poly, Reasoner, What, Why, B, V};
 use crate::ast::FnDef;
 
@@ -45,6 +46,11 @@ pub(super) enum Shape {
     /// Its fields; `true`: it has no others.
     Record(BTreeMap<Rc<str>, Shape>, bool),
     Made(Rc<Known>, usize, Vec<Shape>),
+    /// A text, and its length when it is always the same.
+    Text(Option<i128>),
+    /// An Option or a Result: is there a value, and the kinds of what it may
+    /// hold.
+    Choice(Kind, Option<bool>, Box<[Shape; 2]>),
 }
 
 impl Shape {
@@ -54,6 +60,10 @@ impl Shape {
             (Shape::None, s) | (s, Shape::None) => s.clone(),
             (Shape::Int, Shape::Int) => Shape::Int,
             (Shape::Bool, Shape::Bool) => Shape::Bool,
+            (Shape::Text(a), Shape::Text(b)) => Shape::Text(a.filter(|_| a == b)),
+            (Shape::Choice(k, a, x), Shape::Choice(l, b, y)) if k == l => {
+                Shape::Choice(*k, a.filter(|_| a == b), Box::new([x[0].with(&y[0]), x[1].with(&y[1])]))
+            }
             (Shape::List(a), Shape::List(b)) => Shape::List(Box::new(a.with(b))),
             (Shape::Dict(a), Shape::Dict(b)) => Shape::Dict(Box::new(a.with(b))),
             (Shape::Record(a, no_others), Shape::Record(b, none_too)) => {
@@ -71,6 +81,8 @@ impl Shape {
     pub(super) fn same(&self, other: &Shape) -> bool {
         match (self, other) {
             (Shape::None, Shape::None) | (Shape::Any, Shape::Any) | (Shape::Int, Shape::Int) | (Shape::Bool, Shape::Bool) => true,
+            (Shape::Text(a), Shape::Text(b)) => a == b,
+            (Shape::Choice(k, a, x), Shape::Choice(l, b, y)) => k == l && a == b && x[0].same(&y[0]) && x[1].same(&y[1]),
             (Shape::List(a), Shape::List(b)) | (Shape::Dict(a), Shape::Dict(b)) => a.same(b),
             (Shape::Record(a, x), Shape::Record(b, y)) => {
                 x == y && a.len() == b.len() && a.iter().zip(b).all(|((k, s), (l, t))| k == l && s.same(t))
@@ -88,21 +100,29 @@ pub(super) struct Parts {
     dicts: HashMap<u32, Dict>,
     /// The texts written in the code, and the symbols (`true`).
     texts: HashMap<u32, (Rc<str>, bool)>,
-    /// `get(d k)`: the value, when there is one.
-    options: HashMap<u32, V>,
 }
 
 /// More fields than this, or more keys written one after the other: not followed.
 const MOST: usize = 40;
 
 impl Reasoner<'_> {
+    /// The text written in the code with this number.
+    pub(super) fn literal(&self, id: u32) -> Option<Rc<str>> {
+        self.parts.texts.get(&id).filter(|(_, symbol)| !symbol).map(|(t, _)| t.clone())
+    }
+
+    /// Is it a text of the code, or a symbol?
+    pub(super) fn is_word(&self, id: u32) -> bool {
+        self.parts.texts.contains_key(&id)
+    }
+
     pub(super) fn text_value(&mut self, id: u32, text: &str, symbol: bool) {
         self.parts.texts.insert(id, (text.into(), symbol));
     }
 
     fn text_of(&self, v: &V) -> Option<Rc<str>> {
         let V::Thing(id) = v else { return None };
-        self.parts.texts.get(id).filter(|(_, symbol)| !symbol).map(|(t, _)| t.clone())
+        self.literal(*id)
     }
 
     /// Is it a dictionary for sure?
@@ -128,7 +148,7 @@ impl Reasoner<'_> {
     pub(super) fn has_no_field(&self, id: u32, name: &str) -> bool {
         match self.parts.records.get(&id) {
             Some(r) => r.rest.is_none() && !r.known.contains_key(name),
-            None => self.is_counted(id) || self.is_dict(id),
+            None => self.is_counted(id) || self.is_dict(id) || self.kind_of(id) != Kind::Unknown,
         }
     }
 
@@ -239,11 +259,17 @@ impl Reasoner<'_> {
                     self.not(x)
                 }
             }
+            (V::Bool(x), V::Bool(y)) => {
+                let (no_x, no_y) = (self.not(x), self.not(y));
+                let both = vec![self.and(vec![x.clone(), y.clone()]), self.and(vec![no_x, no_y])];
+                self.or(both)
+            }
             (V::Thing(x), V::Thing(y)) => {
                 if let (Some(x), Some(y)) = (self.parts.texts.get(x), self.parts.texts.get(y)) {
                     return B::Is(x == y);
                 }
-                match self.equal_records(*x, *y) {
+                let known = self.equal_records(*x, *y).or_else(|| self.equal_choices(*x, *y));
+                match known.or_else(|| self.equal_texts(a, b)) {
                     Some(b) => b,
                     None => self.sure("equal", &[a, b]),
                 }
@@ -296,7 +322,7 @@ impl Reasoner<'_> {
                 return Some(true);
             }
         }
-        let word = |r: &Self, v: &V| matches!(v, V::Thing(id) if r.parts.texts.contains_key(id));
+        let word = |r: &Self, v: &V| matches!(v, V::Thing(id) if r.is_word(*id) || r.is_text(*id));
         if matches!(a, V::Int(_)) && word(self, b) || matches!(b, V::Int(_)) && word(self, a) {
             return Some(false);
         }
@@ -398,11 +424,6 @@ impl Reasoner<'_> {
         }
         let V::Thing(id) = vs.first()? else { return None };
         let id = *id;
-        if name == "unwrap_or" {
-            let inside = self.parts.options.get(&id)?.clone();
-            let shape = self.shape(&inside, path, 0).with(&self.shape(&vs[1], path, 0));
-            return Some(self.of_shape(&shape, path));
-        }
         let (dict, record) = (self.is_dict(id), self.is_record(id));
         if name == "dict" {
             if let Some(pairs) = self.lists.get(&id).cloned().filter(|all| all.len() <= MOST) {
@@ -432,15 +453,15 @@ impl Reasoner<'_> {
         Some(match (name, &vs[1..]) {
             ("contains", [k]) => V::Bool(self.has(id, k, path, 0)),
             ("get", [k]) => {
-                let v = if dict {
-                    self.value_at(id, k, path, 0)
+                let has = self.has(id, k, path, 0);
+                let (v, more) = if dict {
+                    self.aside(path, |r, p| r.value_at(id, k, p, 0))
                 } else {
                     let name = self.text_of(k)?;
-                    self.field(id, &name, false)
+                    (self.field(id, &name, false), Vec::new())
                 };
-                let option = self.fresh();
-                self.parts.options.insert(option, v);
-                V::Thing(option)
+                let yes = self.with_more(has, more, path);
+                self.some(yes, v)
             }
             ("put", [k, v]) if dict => self.put(id, k.clone(), v.clone(), path),
             ("put", [k, v]) => {
@@ -507,11 +528,6 @@ impl Reasoner<'_> {
             shape = shape.with(&self.shape(&v, &p, 0));
         }
         shape
-    }
-
-    /// The value in `Some(...)`, for a pattern on `get(d k)`.
-    pub(super) fn inside(&self, id: u32) -> Option<V> {
-        self.parts.options.get(&id).cloned()
     }
 
     // ----- a part that changes -------------------------------------------
@@ -627,6 +643,11 @@ impl Reasoner<'_> {
                 let known = r.known.iter().map(|(k, v)| (k.clone(), self.shape(v, path, depth + 1))).collect();
                 Shape::Record(known, r.rest.is_none())
             }
+            V::Thing(id) if self.kind_of(*id) != Kind::Unknown => {
+                let Some(c) = self.choice_of(v) else { return Shape::Any };
+                self.choice_shape(&c, path, depth + 1)
+            }
+            V::Thing(id) if self.is_text(*id) => Shape::Text(self.length(*id).value()),
             V::Thing(id) if self.is_list(*id) => Shape::List(Box::new(self.elements_shape(*id, path, depth + 1))),
             V::Thing(id) if self.is_dict(*id) => Shape::Dict(Box::new(self.values_shape(*id, path, depth + 1))),
             _ => Shape::Any,
@@ -697,6 +718,11 @@ impl Reasoner<'_> {
                 V::Thing(id)
             }
             Shape::Dict(of) => self.dict(Dict::Of((**of).clone())),
+            Shape::Text(len) => {
+                let len = len.map_or_else(|| Poly::atom(self.fresh()), Poly::constant);
+                self.new_text(len)
+            }
+            Shape::Choice(kind, yes, parts) => self.choice_of_shape(*kind, *yes, parts, path),
             Shape::Record(fields, no_others) => {
                 let known = fields.iter().map(|(k, s)| (k.clone(), self.of_shape(s, path))).collect();
                 let rest = if *no_others { None } else { Some(self.fresh()) };

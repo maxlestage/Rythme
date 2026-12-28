@@ -13248,6 +13248,7 @@ write the command as a list: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#
         ("`rythme upgrade` says how to install the latest version", "`rythme upgrade` が最新版のインストール方法を教えます"),
         ("which file? Example: rythme verify hello.ry", "どのファイルですか？ 例: rythme verify hello.ry"),
         ("the divisor is not 0", "割る数は 0 ではない"),
+        ("there is a value", "値がある"),
         ("the index or the key exists", "位置またはキーが存在する"),
         ("by the integer rules", "整数の規則による"),
         ("false with {v}", "{v} のとき偽"),

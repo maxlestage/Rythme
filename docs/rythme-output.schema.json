@@ -492,8 +492,8 @@
             "type": "object",
             "required": ["kind", "text", "at", "status"],
             "properties": {
-              "kind": { "enum": ["requires", "ensures", "invariant", "where", "division", "index"] },
-              "text": { "type": "string", "description": "The condition as written; for a division or an index, what must be true." },
+              "kind": { "enum": ["requires", "ensures", "invariant", "where", "division", "index", "unwrap"] },
+              "text": { "type": "string", "description": "The condition as written; for a division, an index or an `unwrap`, what must be true." },
               "at": {
                 "type": "object",
                 "required": ["path", "line", "column"],

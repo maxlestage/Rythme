@@ -22,6 +22,7 @@ oubliée rend la preuve trompeuse : le rapport doit donc les montrer.
 | mauvais type | E005, E009, E027 **quand c'est certain** ; sinon, silence | E005 |
 | cas oublié | W002, un avertissement | E006 |
 | indice hors de la liste | `rythme verify`, quand il sait le prouver | E007 |
+| `unwrap` sans valeur | `rythme verify`, quand il sait le prouver | E013 |
 | division par zéro | `rythme verify`, quand il sait le prouver | E008 |
 | promesse fausse (`requires`, `ensures`, `invariant`, `where`) | `rythme verify`, quand il sait le prouver | E029, à chaque passage |
 | débordement d'un entier | sans objet : `Int` n'en a pas | au-delà de 100 000 chiffres, E023 ; jamais un résultat faux |
@@ -163,6 +164,7 @@ rythme verify half.ry        rythme 5.2.0 · sha256:60335868678a
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
 Index in range      NONE
+Value to unwrap     NONE
 Termination         NOT PROVED   what `input` does is not known here
 
 half.ry:3  ensures result * 2 == n  PROVED   by the integer rules
@@ -181,7 +183,7 @@ servi à prouver (elles aussi sont un programme, qui peut se tromper), le compil
 de l'écrire tant que la VM contient du code `unsafe` seulement testé. Un programme ne peut pas **demander** une
 faute de mémoire ; ce que fait la VM, lui, est dans cette ligne.
 
-`rythme verify half.ry --format json` donne la même chose, avec les divisions et les indices, prouvés ou non. Le
+`rythme verify half.ry --format json` donne la même chose, avec les divisions, les indices et les `unwrap`, prouvés ou non. Le
 format est dans [le schéma](rythme-output.schema.json) (`verify`). Ici, les deux appels seulement :
 
 ```json
@@ -234,6 +236,10 @@ essaie des valeurs.
    **Un enregistrement** se souvient de ses champs, et de ce que l'on ne sait pas des autres : après `{..p x: 3}`, ceux de
    `p` sont toujours ceux de `p`. **Un dictionnaire** se souvient des clés mises et enlevées. Deux clés dont on ne sait pas
    si elles sont la même laissent les deux cas ouverts.
+   **Un texte** est connu par sa longueur : `len` compte ses caractères un par un, donc celle de `a + b` est la somme des
+   deux. Deux textes égaux ont la même longueur ; l'inverse n'est vrai que pour `""`.
+   **Une `Option`** est une condition (y a-t-il une valeur ?) et la valeur. Ce que l'on sait de la valeur n'est vrai
+   qu'avec la condition : `first(xs)` est positif si tout `xs` l'est, mais il peut ne pas y avoir de premier.
 3. **Une boucle** : les noms qu'elle change deviennent inconnus, sauf ce que dit l'`invariant`. Celui-ci est jugé à
    l'entrée, puis à la fin d'un tour quelconque. Ce qui garde sa sorte à chaque tour (un entier, une liste
    d'entiers, un enregistrement avec les mêmes champs, un dictionnaire) l'a encore après.
@@ -247,8 +253,8 @@ essaie des valeurs.
    Fourier et Motzkin, en arrondissant aux entiers), plus deux faits : un carré n'est pas négatif, un produit de deux
    nombres positifs est positif.
 6. **La recherche s'arrête** après un travail fixé, le même sur toutes les machines : la promesse reste `CHECKED`.
-7. **Chercher un cas faux** : les fonctions qui ne font que calculer, dont les paramètres sont écrits `Int`, `Bool` ou
-   `List(Int)`, `Dict(Int Int)`, `Dict(Text Int)`, ou un enregistrement de ceux-là, sont lancées sur 300 cas au plus, toujours les mêmes.
+7. **Chercher un cas faux** : les fonctions qui ne font que calculer, dont les paramètres sont écrits `Int`, `Bool`,
+   `Text`, `List(Int)`, `List(Text)`, `Option(Int)`, `Dict(Int Int)`, `Dict(Text Int)`, ou un enregistrement de ceux-là, sont lancées sur 300 cas au plus, toujours les mêmes.
 
 **Ce qui est cru, et écrit dans le rapport** : un type écrit (`n: Int` n'est pas vérifié à l'exécution quand la valeur
 vient d'ailleurs), et une promesse déjà passée (le programme s'arrête si elle est fausse).

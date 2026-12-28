@@ -6625,6 +6625,7 @@ rythme verify half.ry        rythme 5.2.0 · sha256:60335868678a
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
 Index in range      NONE
+Value to unwrap     NONE
 Termination         NOT PROVED   what `input` does is not known here
 
 half.ry:3  ensures result * 2 == n  PROVED   by the integer rules
@@ -6646,7 +6647,8 @@ Overall: NOT FULLY VERIFIED
 | `NOT PROVED` | not known, and nothing looks at it: only for `Termination`, does the program always end? |
 
 It also looks at the divisions (is the divisor never 0?) and at the indexes
-(`xs[i]`, `d[k]`: is `i` always in the list, or the key in the dictionary?). Those that are not proved are shown.
+(`xs[i]`, `d[k]`: is `i` always in the list, or the key in the dictionary?), and at `unwrap(x)` and `expect(x ...)`
+(is there always a value?). Those that are not proved are shown.
 
 - What it understands: whole numbers, `+`, `-`, `*`, `//`, `%`, comparisons,
   `and`, `or`, `not`, `if`, `match`, loops, calls, the lengths of lists and texts,
@@ -6656,6 +6658,11 @@ It also looks at the divisions (is the divisor never 0?) and at the indexes
   Write what is true of each element with `all`.
 - And the fields of records (`{..p x: 3}`, `p.x += 1`), and the keys of
   dictionaries: after `if contains(d k)`, or in `for k v in d`, `d[k]` is there.
+- And texts, by their length, through `+`, `"{...}"`, `take`, `drop`, `t[i]`,
+  `trim`, `repeat`, `pad_left`...: after `if t != ""`, `t[0]` is there.
+- And Options and Results: after `if is_some(x)`, `if x != None` or `Some(v) ->`,
+  there is a value. `first(xs)` has one when `len(xs) > 0`, `get(xs i)` when `i` is in
+  the list, `get(d k)` when the key is there.
 - Write the types of the parameters: `n: Int`. Without them, `n` may be
   anything, and little can be proved.
 - `requires` is judged at each call, `ensures` once in the function, from its
@@ -6704,6 +6711,26 @@ fn tallied(words: List(Text)) -> Dict(Text Int)
   found
 end
 print(deposit({balance: 5} 3) tallied(["a" "b" "a"]))
+```
+
+For a text and an Option:
+
+```rythme
+fn initials(first_name: Text name: Text) -> Text
+  requires first_name != "" and name != ""
+  ensures len(result) == 2
+  first_name[0] + name[0]
+end
+fn largest(xs: List(Int)) -> Option(Int)
+  ensures is_some(result) == (len(xs) > 0)
+  best = first(xs)
+  for x in xs do
+    invariant is_some(best) == (len(xs) > 0)
+    if best != None and x > unwrap(best) then best = Some(x)
+  end
+  best
+end
+print(initials("Ada" "Lovelace") largest([3 8 5]) unwrap(largest([2])))
 ```
 
 `Termination` is `PROVED` when each function that calls itself, or that calls

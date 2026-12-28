@@ -6901,6 +6901,7 @@ rythme verify moitie.ry        rythme 5.2.0 · sha256:b78a32058903
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
 Index in range      NONE
+Value to unwrap     NONE
 Termination         NOT PROVED   ce que fait `input` n'est pas connu ici
 
 moitie.ry:3  ensures result * 2 == n  PROVED   par les règles des entiers
@@ -6922,8 +6923,8 @@ Overall: NOT FULLY VERIFIED
 | `NOT PROVED` | on ne sait pas, et rien ne la regarde : seulement pour `Termination`, le programme finit-il toujours ? |
 
 Elle regarde aussi les divisions (le diviseur n'est-il jamais 0 ?) et les indices
-(`xs[i]`, `d[k]` : `i` est-il toujours dans la liste, ou la clé dans le dictionnaire ?). Ceux qui ne sont pas prouvés sont
-montrés.
+(`xs[i]`, `d[k]` : `i` est-il toujours dans la liste, ou la clé dans le dictionnaire ?), et les `unwrap(x)` et `expect(x ...)`
+(y a-t-il toujours une valeur ?). Ceux qui ne sont pas prouvés sont montrés.
 
 - Ce qu'elle comprend : les entiers, `+`, `-`, `*`, `//`, `%`, les comparaisons,
   `and`, `or`, `not`, `if`, `match`, les boucles, les appels, les longueurs des
@@ -6934,6 +6935,11 @@ montrés.
   `xs[i] = v`. Écrivez ce qui est vrai de chaque élément avec `all`.
 - Et les champs des enregistrements (`{..p x: 3}`, `p.x += 1`), et les clés des
   dictionnaires : après `if contains(d k)`, ou dans `for k v in d`, `d[k]` est là.
+- Et les textes, par leur longueur, à travers `+`, `"{...}"`, `take`, `drop`,
+  `t[i]`, `trim`, `repeat`, `pad_left`... : après `if t != ""`, `t[0]` est là.
+- Et les Option et les Result : après `if is_some(x)`, `if x != None` ou
+  `Some(v) ->`, il y a une valeur. `first(xs)` en a une quand `len(xs) > 0`,
+  `get(xs i)` quand `i` est dans la liste, `get(d k)` quand la clé est là.
 - Écrivez les types des paramètres : `n: Int`. Sans eux, `n` peut être n'importe
   quoi, et presque rien ne se prouve.
 - `requires` est jugé à chaque appel, `ensures` une fois dans la fonction, à partir
@@ -6982,6 +6988,26 @@ fn comptes(mots: List(Text)) -> Dict(Text Int)
   trouves
 end
 print(depot({solde: 5} 3) comptes(["a" "b" "a"]))
+```
+
+Pour un texte et une Option :
+
+```rythme
+fn initiales(prenom: Text nom: Text) -> Text
+  requires prenom != "" and nom != ""
+  ensures len(result) == 2
+  prenom[0] + nom[0]
+end
+fn plus_grand(xs: List(Int)) -> Option(Int)
+  ensures is_some(result) == (len(xs) > 0)
+  meilleur = first(xs)
+  for x in xs do
+    invariant is_some(meilleur) == (len(xs) > 0)
+    if meilleur != None and x > unwrap(meilleur) then meilleur = Some(x)
+  end
+  meilleur
+end
+print(initiales("Ada" "Lovelace") plus_grand([3 8 5]) unwrap(plus_grand([2])))
 ```
 
 `Termination` est `PROVED` quand chaque fonction qui s'appelle elle-même, ou qui en

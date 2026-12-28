@@ -149,6 +149,7 @@ fn line((at, what, cond): reason::Place, seen: Seen, cases: usize) -> Line {
     let text = match what {
         What::Division => t!("the divisor is not 0", "le diviseur n'est pas 0"),
         What::Index => t!("the index or the key exists", "l'indice ou la clé existe"),
+        What::Unwrap => t!("there is a value", "il y a une valeur"),
         _ => ast::short_text(cond),
     };
     let values = seen.broken.filter(|v| !v.is_empty());
@@ -314,6 +315,7 @@ fn text(r: &Report) -> String {
     part("Contracts", summary(r.lines.iter().filter(|l| l.what.is_promise())));
     part("Division by zero", summary(r.lines.iter().filter(|l| l.what == What::Division)));
     part("Index in range", summary(r.lines.iter().filter(|l| l.what == What::Index)));
+    part("Value to unwrap", summary(r.lines.iter().filter(|l| l.what == What::Unwrap)));
     match &r.may_not_end {
         None => out.push_str("Termination         PROVED\n"),
         Some(why) => out.push_str(&format!("Termination         NOT PROVED   {why}\n")),

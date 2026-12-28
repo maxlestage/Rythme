@@ -302,6 +302,84 @@ fn records_and_dictionaries() {
     assert!(found.contains(&"3 ensures CHECKED".to_string()), "{found:?}");
 }
 
+/// What is known of a text (its length) and of an Option (is there a value?).
+#[test]
+fn texts_and_options() {
+    let left = |name: String, code: &str| -> Vec<String> {
+        // (Nothing calls these functions: their `requires` are left out, and the condition of a type.)
+        lines(&name, code)
+            .0
+            .into_iter()
+            .filter(|l| !l.ends_with(" PROVED") && !l.contains(" requires ") && !l.contains(" where "))
+            .collect()
+    };
+    for (i, code) in [
+        "fn f(t: Text) -> Int\n  match t\n    \"\" -> 0\n    _ -> 10 // len(t)\n  end\nend\n",
+        "fn f(t: Text) -> Int\n  if t == \"\" then return 0\n  10 // len(t)\nend\n",
+        "fn f(t: Text) -> Text\n  requires t != \"\"\n  t[0]\nend\n",
+        "fn f(a: Text b: Text) -> Text\n  ensures len(result) == len(a) + len(b) + 1\n  a + \" \" + b\nend\n",
+        "fn f(a: Text n: Int) -> Text\n  ensures len(result) > len(a) + 3\n  \"{a} = {n}\"\nend\n",
+        "fn f(t: Text) -> Text\n  ensures len(result) <= 5\n  take(t 5)\nend\n",
+        "fn f(t: Text) -> Text\n  ensures len(result) <= 5\n  if len(t) > 5 then take(t 4) + \"…\" else t\nend\n",
+        "fn f(t: Text) -> Text\n  ensures len(result) == len(t)\n  out = \"\"\n  i = 0\n  while i < len(t) do\n    invariant len(out) == i\n    invariant i <= len(t)\n    out = t[i] + out\n    i += 1\n  end\n  out\nend\n",
+        "fn f(xs: List(Int)) -> Int\n  match first(xs)\n    Some(_) -> xs[0]\n    None -> 0\n  end\nend\n",
+        "fn f(xs: List(Int)) -> Option(Int)\n  ensures result != None\n  requires len(xs) > 0\n  first(xs)\nend\n",
+        "fn f(xs: List(Int)) -> Int\n  requires len(xs) > 0\n  unwrap(first(xs))\nend\n",
+        "fn f(xs: List(Int)) -> Int\n  ensures result >= 0\n  requires all(xs fn(x) = x >= 0)\n  unwrap_or(first(xs) 0)\nend\n",
+        "fn f(d: Dict(Text Int) k: Text) -> Int\n  if contains(d k) then unwrap(get(d k)) else 0\nend\n",
+        "fn f(o: Option(Int)) -> Int\n  if is_some(o) then unwrap(o) else 0\nend\n",
+        "fn f(o: Option(Int)) -> Int\n  if o == None then return 0\n  o.unwrap\nend\n",
+        "fn f(o: Option(Int)) -> Int\n  match o\n    None -> 0\n    _ -> o.unwrap()\n  end\nend\n",
+        "fn f(t: Text) -> Result(Int Text)\n  ensures is_err(result) or unwrap(result) >= 0\n  n = parse_int(t)?\n  if n < 0 then Err(\"negative\") else Ok(n)\nend\n",
+        "fn f(xs: List(Int)) -> Option(Int)\n  ensures result == None or unwrap(result) > 0\n  find(xs fn(x) = x > 0)\nend\n",
+        "fn f(xs: List(Int)) -> Option(Int)\n  best = None\n  for x in xs do\n    invariant best == None or unwrap(best) >= 0\n    if x >= 0 then best = Some(x)\n  end\n  best\nend\n",
+        "fn f(xs: List(Int) v: Int) -> Int\n  match index_of(xs v)\n    Some(i) -> xs[i]\n    None -> 0\n  end\nend\n",
+        "fn f(t: Text) -> Text\n  match index_of(t \",\")\n    Some(i) -> t[i]\n    None -> t\n  end\nend\n",
+        "fn f(t: Text) -> Int\n  if starts_with(t \"ab\") then 1 // len(t) else 0\nend\n",
+        "fn f(t: Text) -> Int\n  match t\n    \"ab\" + rest -> 1 // (len(rest) + 1)\n    _ -> 0\n  end\nend\n",
+        "fn f(o: Option(Int)) -> Option(Int)\n  ensures is_some(result) == is_some(o)\n  map(o fn(x) = x + 1)\nend\n",
+        "fn f(xs: List(Int)) -> Int\n  match xs\n    [] -> 0\n    _ -> 10 // len(xs)\n  end\nend\n",
+        "fn f(xs: List(Int)) -> Int\n  match xs\n    [x ..] -> x\n    _ -> 10 // (len(xs) + 1)\n  end\nend\n",
+        "fn f(t: Text) -> List(Text)\n  ensures len(result) >= 1\n  split(t \",\")\nend\n",
+        "fn f(a: Int b: Int) -> Option(Int)\n  ensures b == 0 or is_some(result)\n  if b == 0 then None else Some(a // b)\nend\n",
+        "fn f(o: Option(Int)) -> Int\n  requires is_some(o)\n  expect(o \"no\")\nend\n",
+        "fn f(o: Option(Int)) -> Result(Int Text)\n  ensures is_ok(result) == is_some(o)\n  ok_or(o \"none\")\nend\n",
+        "fn f(p: {name: Text age: Option(Int)}) -> Int\n  match p.age\n    Some(n) if n > 0 -> 10 // n\n    _ -> len(p.name)\n  end\nend\n",
+        "fn f(xs: List(Int) i: Int) -> Int\n  match get(xs i)\n    Some(_) -> xs[i]\n    None -> 0\n  end\nend\n",
+        "fn f(xs: List(Int) i: Int) -> Int\n  requires 0 <= i and i < len(xs)\n  unwrap(get(xs i))\nend\n",
+        "fn f(w: Text n: Int) -> Text\n  requires n >= len(w)\n  ensures len(result) == n\n  w + repeat(\" \" n - len(w))\nend\n",
+        "fn f(w: Text n: Int) -> Text\n  requires n >= 0\n  ensures len(result) >= n\n  pad_left(w n)\nend\n",
+        "type Age = Age(v: Int) where v > 0\nfn f(a: Option(Age)) -> Int\n  match a\n    Some(Age(v)) -> 10 // v\n    None -> 0\n  end\nend\n",
+        "fn g(n: Int) -> Option(Int)\n  ensures n <= 0 or is_some(result)\n  if n > 0 then Some(n) else None\nend\nprint(unwrap(g(3)))\n",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let found = left(format!("known{i}.ry"), code);
+        assert!(found.is_empty(), "{found:?}\n{code}");
+    }
+    for (i, code) in [
+        "type No = No(v: Int) where v != v\nfn f(a: Option(No)) -> Int\n  1 // 0\nend\n",
+        "fn f(t) = match t\n  [] -> 0\n  _ -> 10 // len(t)\nend\n",
+        "fn f(o: Option(Int)) -> Int = unwrap(o)\n",
+        "fn f(o: Result(Int Text)) -> Int\n  if is_err(o) then unwrap(o) else 0\nend\n",
+        "fn f(t: Text u: Text) -> Text\n  ensures len(result) == len(t)\n  upper(t)\nend\n",
+        "fn f(o)\n  if not is_none(o) then unwrap(o) else 0\nend\n",
+        "fn f(xs: List(Int)) -> Int\n  requires all(xs fn(x) = x > 0)\n  ensures result > 0\n  unwrap_or(first(xs) 0)\nend\n",
+        "fn f(o: Option(Int)) = map([o] unwrap)\n",
+        "print(unwrap(None))\n",
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert!(!left(format!("not_known{i}.ry"), code).is_empty(), "{code}");
+    }
+    let r = verify("unwrap.ry", "fn f(o: Option(Int)) = unwrap(o)\nprint(f(Some(1)))\n");
+    assert!(r.stdout.contains("Value to unwrap     CHECKED") && r.stdout.contains(":1  there is a value"), "{}", r.stdout);
+    let r = verify("texts.ry", "fn f(t: Text) -> Text\n  ensures len(result) > len(t)\n  trim(t + \" \")\nend\n");
+    assert!(r.code == 1 && r.stdout.contains("false with f(\"\")"), "{}", r.stdout);
+}
+
 #[test]
 fn what_ends() {
     let ends = |name: &str, code: &str| {
@@ -868,6 +946,218 @@ impl Chance {
         out
     }
 
+    // ----- texts and options
+
+    /// A text made from `t`, `u` (which changes) and `a`.
+    fn text(&mut self, depth: usize) -> String {
+        if depth == 0 {
+            return self.one(&["t", "u", "u", "\"\"", "\"ab\"", "\"é\"", "t"]).into();
+        }
+        let of = self.text(depth - 1);
+        match self.below(16) {
+            0..=2 => format!("({of} + {})", self.text(0)),
+            3 => format!("take({of} abs(a))"),
+            4 => format!("drop({of} {})", self.below(3)),
+            5 => format!("trim({of})"),
+            6 => format!("reverse({of})"),
+            7 => format!("{}({of})", self.one(&["upper", "lower"])),
+            8 => format!("\"{{{of}}}-{{a}}\"").replace("\"\"", "t").replace("\"ab\"", "u").replace("\"é\"", "u"),
+            9 => format!("repeat({of} {})", self.one(&["2", "abs(a)", "len(u)", "0"])),
+            10 => format!("pad_{}({of} {})", self.one(&["left", "right"]), self.one(&["3", "len(t)", "abs(a)"])),
+            11 => format!("({of} + a)"),
+            12 => format!("replace({of} \"a\" {})", self.one(&["\"\"", "\"bb\"", "u"])),
+            13 => format!("slice({of} {} {})", self.one(&["0", "a", "1"]), self.one(&["a", "2", "len(u)"])),
+            14 => format!("unwrap_or({} {of})", self.one(&["first(t)", "last(u)", "get(t a)", "first(split(t \",\"))"])),
+            _ => format!("(if {} then {of} else {})", self.text_condition(), self.text(0)),
+        }
+    }
+
+    fn text_number(&mut self) -> String {
+        match self.below(10) {
+            0..=3 => format!("len({})", self.text(0)),
+            4 => format!("len({})", self.text(1)),
+            5 => format!("unwrap_or(index_of({} {}) 0)", self.text(0), self.text(0)),
+            6 => format!("unwrap_or(parse_int({}) 1)", self.text(0)),
+            7 => format!("len({}({}))", self.one(&["chars", "words", "split", "lines"]), self.text(0)),
+            8 => self.below(4).to_string(),
+            _ => "a".into(),
+        }
+    }
+
+    fn text_condition(&mut self) -> String {
+        match self.below(9) {
+            0..=2 => format!("{} {} {}", self.text_number(), self.one(&["<", "<=", ">", ">=", "==", "!="]), self.text_number()),
+            3 => format!("{} {} \"\"", self.one(&["t", "u"]), self.one(&["==", "!="])),
+            4 => format!("{} {} {}", self.text(0), self.one(&["==", "!="]), self.text(0)),
+            5 => format!("{}({} {})", self.one(&["contains", "starts_with", "ends_with"]), self.text(0), self.text(0)),
+            6 => format!("is_empty({})", self.text(0)),
+            7 => format!("({} {} {})", self.text_condition(), self.one(&["and", "or"]), self.text_condition()),
+            _ => format!("not ({})", self.text_condition()),
+        }
+    }
+
+    /// `f(t a)`: a text and a number.
+    fn text_program(&mut self) -> String {
+        let mut out = "fn f(t: Text a: Int)\n".to_string();
+        for _ in 0..self.below(3) {
+            out.push_str(&format!("  requires {}\n", renamed(&self.text_condition(), "u", "t")));
+        }
+        for _ in 0..1 + self.below(2) {
+            let limit = self.one(&["len(t)", "0", "1", "a", "len(t) + 1", "2 * len(t)", "len(t) + 2"]);
+            let line = match self.below(5) {
+                0..=2 => format!("len(result) {} {limit}", self.one(&[">=", "<=", "==", ">", "!="])),
+                3 => format!("result {} {}", self.one(&["==", "!="]), self.one(&["t", "\"\"", "\"ab\""])),
+                _ => format!("is_empty(t) or len(result) {} {limit}", self.one(&[">=", ">"])),
+            };
+            out.push_str(&format!("  ensures {line}\n"));
+        }
+        out.push_str(&format!("  u = {}\n", self.one(&["t", "t", "\"\"", "\"ab\"", "text(a)"])));
+        for _ in 0..1 + self.below(3) {
+            let line = match self.below(12) {
+                0..=3 => format!("u = {}", self.text(1)),
+                4 => format!("u += {}", self.text(0)),
+                5 => format!("if {} then u = {}", self.text_condition(), self.text(1)),
+                6 => format!("if {} then return {}", self.text_condition(), self.text(1)),
+                7 => format!("a = 10 // {}", self.one(&["len(t)", "len(u)", "(len(u) + 1)", "len(t + \"b\")", "len(\"{a}{u}\")"])),
+                8 => format!("u = {}[{}]", self.one(&["t", "u"]), self.one(&["0", "-1", "a", "len(u) - 1"])),
+                9 => format!(
+                    "for c in {}({}) do\n    invariant {}\n    u = {}\n  end",
+                    self.one(&["chars", "words", "split"]),
+                    self.text(0),
+                    self.text_condition(),
+                    self.one(&["u + c", "c", "c + u", "take(u 1)", "u + \"{c}!\""])
+                ),
+                10 => format!(
+                    "u = match {}\n    {} -> {}\n    {} -> {}\n    _ -> {}\n  end",
+                    self.one(&["t", "u"]),
+                    self.one(&["\"\"", "\"a\"", "[]", "\"ab\""]),
+                    self.text(1),
+                    self.one(&["\"a\" + r", "\"b\"", "w if len(w) > 2", "[_ ..]"]),
+                    self.text(1),
+                    self.one(&["t", "u[0]", "drop(t 1)", "text(6 // len(t))", "text(6 // len(u))"])
+                ),
+                _ => format!(
+                    "match {}\n    {} -> u = {}\n    _ -> ()\n  end",
+                    self.one(&["index_of(t \"a\")", "index_of(t u)", "index_of(u \"b\")"]),
+                    self.one(&["Some(i)", "Some(i) if i > 0"]),
+                    self.one(&["t[i]", "take(t i)", "drop(t i)", "u[i]"])
+                ),
+            };
+            out.push_str(&format!("  {line}\n"));
+        }
+        out.push_str(&format!("  {}\nend\n", self.one(&["u", "u", "u", "t", "u + t"])));
+        out
+    }
+
+    /// An `Option(Int)` made from `o`, `p` (which changes), `xs` and `a`.
+    fn option(&mut self, depth: usize) -> String {
+        match self.below(if depth == 0 { 4 } else { 16 }) {
+            0 | 1 => "p".into(),
+            2 => "o".into(),
+            3 => self.one(&["None", "Some(a)", "Some(1)"]).into(),
+            4 => format!("{}(xs)", self.one(&["first", "last"])),
+            5 => format!("get(xs {})", self.one(&["0", "a", "-1", "len(xs)"])),
+            6 | 7 => format!("{}(xs {})", self.one(&["find", "find_last"]), self.about_one(&["a"])),
+            8 => format!("map({} fn(x) = {})", self.option(0), self.one(&["x + 1", "x * x", "abs(x)", "a", "10 // x"]))
+                .replace("Some(1)", "o"),
+            9 => format!(
+                "and_then({} fn(x) = {})",
+                self.one(&["o", "p"]),
+                self.one(&["if x > 0 then Some(x) else None", "Some(x + 1)", "first(xs)", "None", "o"])
+            ),
+            10 => format!("index_of(xs {})", self.one(&["a", "0", "1"])),
+            11 => format!("get(dict([[1 a] [a 2]]) {})", self.one(&["a", "1", "2"])),
+            12 => format!("{}(xs fn(x) = abs(x))", self.one(&["min_by", "max_by"])),
+            13 => format!("find_index(xs {})", self.about_one(&["a"])),
+            14 => format!("(if {} then {} else {})", self.option_condition(), self.option(0), self.option(0)),
+            _ => self.one(&["Some(unwrap_or(p a))", "get([a 1] a)", "Some(len(xs))"]).into(),
+        }
+    }
+
+    fn option_number(&mut self) -> String {
+        match self.below(6) {
+            0 | 1 => format!("unwrap_or({} {})", self.option(0), self.one(&["0", "a", "1"])),
+            2 => "a".into(),
+            3 => "len(xs)".into(),
+            4 => format!("unwrap({})", self.option(0)),
+            _ => (self.below(4) as i64 - 1).to_string().replace('-', "0 - "),
+        }
+    }
+
+    fn option_condition(&mut self) -> String {
+        match self.below(8) {
+            0 | 1 => format!("{}({})", self.one(&["is_some", "is_none", "is_some", "is_ok"]), self.option(0)),
+            2 => format!("{} {} None", self.one(&["o", "p"]), self.one(&["==", "!="])),
+            3 => format!("{} {} {}", self.option(0), self.one(&["==", "!="]), self.option(0)),
+            4 | 5 => format!("{} {} {}", self.option_number(), self.one(&["<", "<=", ">", ">=", "==", "!="]), self.option_number()),
+            6 => format!("({} {} {})", self.option_condition(), self.one(&["and", "or"]), self.option_condition()),
+            _ => format!("not ({})", self.option_condition()),
+        }
+    }
+
+    /// `f(o xs a)`: an Option, a list and a number.
+    fn option_program(&mut self) -> String {
+        let mut out = "fn f(o: Option(Int) xs: List(Int) a: Int)\n".to_string();
+        for _ in 0..self.below(3) {
+            let given = [
+                "is_some(o)",
+                "len(xs) > 0",
+                "all(xs fn(x) = x > 0)",
+                "a > 0",
+                "o != None",
+                "unwrap_or(o 1) > 0",
+                "o == Some(a)",
+                "a >= 0",
+            ];
+            out.push_str(&format!("  requires {}\n", self.one(&given)));
+        }
+        for _ in 0..1 + self.below(2) {
+            let promises = [
+                "is_some(result)",
+                "result != None",
+                "result == o",
+                "is_none(result) or unwrap(result) > 0",
+                "result == None or unwrap(result) >= 0",
+                "unwrap_or(result 1) > 0",
+                "unwrap_or(result 0) >= 0",
+                "is_some(result) == is_some(o)",
+                "is_some(result) or len(xs) == 0",
+                "is_none(result) or len(xs) > 0",
+                "result == Some(a)",
+                "unwrap(result) != 0",
+                "is_none(result) or unwrap(result) < len(xs)",
+            ];
+            out.push_str(&format!("  ensures {}\n", self.one(&promises)));
+        }
+        out.push_str(&format!("  p = {}\n", renamed(&self.option(1), "p", "o")));
+        for _ in 0..1 + self.below(3) {
+            let line = match self.below(11) {
+                0 | 1 => format!("p = {}", self.option(1)),
+                2 | 3 => format!("if {} then p = {}", self.option_condition(), self.option(1)),
+                4 => format!("if {} then return {}", self.option_condition(), self.option(1)),
+                5 => format!("a = {}", self.one(&["unwrap(p)", "p?", "o?", "unwrap_or(p a)", "first(xs)?", "10 // unwrap_or(p 1)"])),
+                6 => format!(
+                    "p = match {}\n    {} -> {}\n    _ -> {}\n  end",
+                    self.option(1),
+                    self.one(&["Some(x)", "None", "Some(x) if x > 0", "Some(0)"]),
+                    self.one(&["Some(a)", "None", "Some(1)", "o"]),
+                    self.one(&["p", "None", "Some(unwrap(p))", "Some(10 // len(xs))", "Some(a)"])
+                ),
+                7 => format!("a = 10 // {}", self.one(&["unwrap_or(p 1)", "len(xs)", "unwrap(p)", "unwrap_or(first(xs) 1)"])),
+                8 | 9 => format!(
+                    "for x in xs do\n    invariant {}\n    if {} then p = {}\n  end",
+                    self.option_condition(),
+                    self.one(&["x > 0", "x >= 0", "is_none(p)", "p == None or unwrap(p) < x"]),
+                    self.one(&["Some(x)", "Some(a)", "None", "map(p fn(y) = y + x)"])
+                ),
+                _ => format!("if {} then a = {}", self.option_condition(), self.option_number()),
+            };
+            out.push_str(&format!("  {line}\n"));
+        }
+        out.push_str(&format!("  {}\nend\n", self.one(&["p", "p", "p", "Some(a)", "map(p fn(x) = x + 1)"])));
+        out
+    }
+
     // ----- functions that may never end
 
     /// Two or three functions that call each other.
@@ -976,6 +1266,30 @@ impl Chance {
     }
 }
 
+/// The code with another name in the place of this one.
+fn renamed(code: &str, from: &str, to: &str) -> String {
+    let mut out = String::new();
+    let mut word = String::new();
+    for c in code.chars().chain(['\n']) {
+        if c.is_alphanumeric() || c == '_' {
+            word.push(c);
+        } else {
+            out.push_str(if word == from { to } else { &word });
+            word.clear();
+            out.push(c);
+        }
+    }
+    out.pop();
+    out
+}
+
+/// Is this program without errors? (Some mix a text and a number.)
+fn is_correct(name: &str, code: &str) -> bool {
+    let mut driver = rythme::driver::Driver::new();
+    driver.quiet = true;
+    driver.load_file(&file(name, code)).is_some()
+}
+
 /// `//` and `%` for numbers of every sign: what is proved is true, and the
 /// simplest facts are proved.
 #[test]
@@ -1077,7 +1391,7 @@ fn tried(name: &str, code: &str, all: &[Vec<rythme::value::Value>]) -> (usize, u
         if endless {
             stopped += 1;
         }
-        let Some(span) = d.span.filter(|s| matches!(d.code, "E029" | "E008" | "E007" | "E010") && s.end > 0) else { continue };
+        let Some(span) = d.span.filter(|s| matches!(d.code, "E029" | "E008" | "E007" | "E010" | "E013") && s.end > 0) else { continue };
         stopped += 1;
         let source = rythme::source::get(span.file).unwrap();
         let (line, column) = source.line_col(span.start as usize);
@@ -1169,6 +1483,62 @@ fn proved_of_parts_is_never_false() {
     }
     println!("{proved} proved, {stopped} stopped");
     assert!(proved > count && stopped > count, "{proved} proved, {stopped} stopped");
+}
+
+/// Texts whose characters, letters and lines do not count the same.
+fn texts() -> Vec<Vec<rythme::value::Value>> {
+    let all = ["", "a", "ab", "ba,b", "é", "e\u{301}", "\r\n", " a ", "ß", "İb", "12", "-3", "👩\u{200d}👧", "🇫🇷", "aab b", "ab\nab"];
+    all.iter().flat_map(|t| (-2..4).map(move |a| vec![rythme::value::Value::Text((*t).into()), int(a)])).collect()
+}
+
+#[test]
+fn proved_of_texts_is_never_false() {
+    let (count, mut chance) = chosen(9);
+    let (mut proved, mut stopped, mut refused) = (0, 0, 0);
+    let all = texts();
+    for _ in 0..5 * count {
+        let code = chance.text_program();
+        if !is_correct("random_texts.ry", &code) {
+            refused += 1;
+            continue;
+        }
+        let (p, s, _) = tried("random_texts.ry", &code, &all);
+        (proved, stopped) = (proved + p, stopped + s);
+    }
+    println!("{proved} proved, {stopped} stopped, {refused} refused");
+    assert!(proved > count && stopped > count && refused < 2 * count, "{proved} proved, {stopped} stopped");
+}
+
+/// An Option, a list and a number.
+fn options() -> Vec<Vec<rythme::value::Value>> {
+    let it = rythme::driver::Driver::new().interp;
+    let lists: [&[i64]; 7] = [&[], &[0], &[1], &[2, 1], &[-1, 3], &[1, 1, 0], &[-2, -1]];
+    let mut out = Vec::new();
+    for o in [None, Some(0), Some(1), Some(-1), Some(2)] {
+        for xs in lists {
+            let xs = rythme::value::Value::list(xs.iter().map(|n| int(*n)).collect());
+            out.extend((-1..3).map(|a| vec![it.option(o.map(int)), xs.clone(), int(a)]));
+        }
+    }
+    out
+}
+
+#[test]
+fn proved_of_options_is_never_false() {
+    let (count, mut chance) = chosen(10);
+    let (mut proved, mut stopped, mut refused) = (0, 0, 0);
+    let all = options();
+    for _ in 0..5 * count {
+        let code = chance.option_program();
+        if !is_correct("random_options.ry", &code) {
+            refused += 1;
+            continue;
+        }
+        let (p, s, _) = tried("random_options.ry", &code, &all);
+        (proved, stopped) = (proved + p, stopped + s);
+    }
+    println!("{proved} proved, {stopped} stopped, {refused} refused");
+    assert!(proved > count && stopped > count && refused < 2 * count, "{proved} proved, {stopped} stopped");
 }
 
 #[test]

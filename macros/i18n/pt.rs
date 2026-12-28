@@ -13442,6 +13442,7 @@ ou escreva o comando como lista: run("grep '|' a.txt"), run(["grep" "|" "a.txt"]
         ("`rythme upgrade` says how to install the latest version", "`rythme upgrade` diz como instalar a versão mais recente"),
         ("which file? Example: rythme verify hello.ry", "que ficheiro? Exemplo: rythme verify ola.ry"),
         ("the divisor is not 0", "o divisor não é 0"),
+        ("there is a value", "há um valor"),
         ("the index or the key exists", "o índice ou a chave existe"),
         ("by the integer rules", "pelas regras dos inteiros"),
         ("false with {v}", "falso com {v}"),

@@ -20,9 +20,11 @@ use super::numbers::{impossible, Fact, Poly};
 
 mod ends;
 mod fields;
+mod options;
 
 use ends::{Ends, Frame};
 use fields::{Parts, Shape};
+use options::{Choice, Kind, Meaning};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum What {
@@ -32,6 +34,8 @@ pub enum What {
     Where,
     Division,
     Index,
+    /// `unwrap(x)`: there is a value.
+    Unwrap,
 }
 
 impl What {
@@ -43,11 +47,12 @@ impl What {
             What::Where => "where",
             What::Division => "division",
             What::Index => "index",
+            What::Unwrap => "unwrap",
         }
     }
 
     pub fn is_promise(self) -> bool {
-        !matches!(self, What::Division | What::Index)
+        !matches!(self, What::Division | What::Index | What::Unwrap)
     }
 }
 
@@ -388,6 +393,12 @@ pub struct Reasoner<'w> {
     lists: HashMap<u32, Vec<V>>,
     /// The parts of the records and of the dictionaries.
     parts: Parts,
+    /// The Options and the Results.
+    choices: HashMap<u32, Choice>,
+    /// What a condition with this number means.
+    meanings: HashMap<u32, Meaning>,
+    /// The texts made by the program.
+    built_texts: HashSet<u32>,
     /// The tasks started: the function, and its parameters.
     tasks: HashMap<u32, Started>,
     /// Where the elements of the other lists come from.
@@ -426,6 +437,9 @@ impl<'w> Reasoner<'w> {
             lengths: HashMap::new(),
             ranges: HashMap::new(),
             lists: HashMap::new(),
+            choices: HashMap::new(),
+            meanings: HashMap::new(),
+            built_texts: HashSet::new(),
             tasks: HashMap::new(),
             origins: HashMap::new(),
             alls: BTreeMap::new(),
@@ -443,7 +457,19 @@ impl<'w> Reasoner<'w> {
     /// Follows a file: its functions, its tests, then its lines.
     pub fn file(&mut self, items: &[Item]) {
         // What is not followed is not proved.
+        let mut calls: HashSet<Span> = HashSet::new();
+        let scope = super::file_of(items).and_then(|f| self.world.get(&f));
+        let unwraps = |s: Sym| is_unwrap(&s.name()) && scope.is_some_and(|w| w.is_builtin(s));
         each_expr(items, &mut |e| match &e.kind {
+            ExprKind::Call(f, _) if matches!(&f.kind, ExprKind::Var(s) if unwraps(*s)) => {
+                calls.insert(f.span);
+                self.unproved((e.span, What::Unwrap, e.span), Why::NotFollowed);
+            }
+            ExprKind::Var(s) if unwraps(*s) && !calls.contains(&e.span) => {
+                self.unproved((e.span, What::Unwrap, e.span), Why::AsValue);
+            }
+            ExprKind::Method(_, s, _, _) if unwraps(*s) => self.unproved((e.span, What::Unwrap, e.span), Why::NotFollowed),
+            ExprKind::Field(_, s, _) if unwraps(Sym::new(s)) => self.unproved((e.span, What::Unwrap, e.span), Why::NotFollowed),
             ExprKind::Binary(BinOp::Div | BinOp::IntDiv | BinOp::Mod, _, _, _) => {
                 self.unproved((e.span, What::Division, e.span), Why::NotFollowed)
             }
@@ -594,8 +620,18 @@ impl<'w> Reasoner<'w> {
                 }
                 "Int" => self.int(),
                 "Bool" => V::Bool(B::Sure(self.fresh(), true)),
+                "Option" | "Result" => match self.typed_choice(t, what, path, depth) {
+                    Some(v) => v,
+                    None => self.typed_thing(t),
+                },
                 _ => self.typed_thing(t),
             },
+            TypeKind::Named(n, _) if depth <= 2 && matches!(&*n.name(), "Option" | "Result") && self.type_named(*n, t.span).is_none() => {
+                match self.typed_choice(t, what, path, depth) {
+                    Some(v) => v,
+                    None => self.typed_thing(t),
+                }
+            }
             TypeKind::Record(fields) if depth <= 2 => {
                 let known =
                     fields.iter().map(|(k, t)| (k.clone(), self.of_type_in(Some(&Rc::new(t.clone())), what, path, depth + 1))).collect();
@@ -696,8 +732,11 @@ impl<'w> Reasoner<'w> {
                 None => B::Sure(self.fresh(), true),
             },
             B::Sure(id, x) => B::Sure(*id, !x),
-            // (Its opposite is several things at once: not kept.)
-            B::Any(_) => B::Sure(self.fresh(), true),
+            // Its opposite: several things at once.
+            B::Any(bs) => {
+                let nots = bs.iter().map(|b| self.not(b)).collect();
+                self.and(nots)
+            }
         }
     }
 
@@ -715,7 +754,15 @@ impl<'w> Reasoner<'w> {
         match b {
             B::Is(x) => path.dead |= !x,
             B::Fact(f) => path.facts.push(f.clone()),
-            B::Sure(id, x) => path.dead |= path.sure.insert(*id, *x).is_some_and(|old| old != *x),
+            B::Sure(id, x) => {
+                let old = path.sure.insert(*id, *x);
+                path.dead |= old.is_some_and(|old| old != *x);
+                if old.is_none() {
+                    // What it means.
+                    let all = self.meanings.get(id).map(|m| if *x { m.yes.clone() } else { m.no.clone() }).unwrap_or_default();
+                    all.iter().for_each(|b| self.assume(path, b));
+                }
+            }
             B::Any(bs) => path.any.push(bs.clone()),
         }
     }
@@ -770,7 +817,11 @@ impl<'w> Reasoner<'w> {
     /// Notes if `b`, which must be true at `place`, is.
     fn judge(&mut self, place: Place, b: &B, path: &Path, names: &[(Sym, V)]) {
         let nothing = Path::default();
-        if matches!(b, B::Is(true)) || !matches!(b, B::Is(_)) && self.proved(&nothing, b) {
+        // (What a condition means may rely on something.)
+        let meanings = std::mem::take(&mut self.meanings);
+        let always = matches!(b, B::Is(true)) || !matches!(b, B::Is(_)) && self.proved(&nothing, b);
+        self.meanings = meanings;
+        if always {
             return self.see(place, Seen { proved: true, ..Seen::default() });
         }
         if self.proved(path, b) {
@@ -1022,12 +1073,32 @@ impl<'w> Reasoner<'w> {
                 self.assume(&mut path, &b);
                 self.alive(path)
             }
-            (PatKind::Ctor(name, pats), V::Thing(id)) if &*name.name() == "Some" && pats.len() == 1 && self.inside(*id).is_some() => {
-                let v = self.inside(*id).unwrap_or(V::Unit);
-                self.bind_all(pats, &[v], path, again)
+            (PatKind::Text(t), V::Thing(id)) if self.is_text(*id) => {
+                let t = self.written_text(t);
+                let b = self.equal(v, &t);
+                self.assume(&mut path, &b);
+                self.alive(path)
+            }
+            // `"Mr " + name`
+            (PatKind::Prefix(t, rest), V::Thing(id)) if self.is_text(*id) => {
+                let left = self.length(*id).plus(-1, &Poly::constant(t.chars().count() as i128));
+                let Some(left) = left else {
+                    let v = self.thing();
+                    return self.bind(rest, &v, path, again);
+                };
+                let b = self.fact(Fact::at_least(&left, &Poly::constant(0), 0));
+                self.assume(&mut path, &b);
+                let v = self.new_text(left);
+                self.alive(path).into_iter().flat_map(|path| self.bind(rest, &v, path, again)).collect()
             }
             (PatKind::Ctor(name, pats), v) => {
                 let ctor = self.ctor(*name, pat.span);
+                if ctor.is_none() {
+                    if let Some((parts, b)) = self.choice_pattern(&name.name(), pats, v) {
+                        self.assume(&mut path, &b);
+                        return self.alive(path).into_iter().flat_map(|path| self.bind_all(pats, &parts, path, again)).collect();
+                    }
+                }
                 let parts = match (v, &ctor) {
                     (V::Made(known, i, parts), Some((other, j))) if Rc::ptr_eq(known, other) => {
                         if i != j {
@@ -1342,6 +1413,9 @@ impl<'w> Reasoner<'w> {
     }
 
     fn plain_element(&mut self, id: u32, path: &mut Path) -> V {
+        if self.is_text(id) {
+            return self.new_text(Poly::constant(1));
+        }
         if let Some((from, to)) = self.ranges.get(&id).cloned() {
             let v = Poly::atom(self.fresh());
             for f in [Fact::at_least(&v, &from, 0), Fact::at_least(&to, &v, 0)] {
@@ -1387,7 +1461,7 @@ impl<'w> Reasoner<'w> {
             TypeKind::Named(n, _) => self.type_named(*n, t.span).is_none() && matches!(&*n.name(), "List" | "Text"),
             _ => false,
         };
-        self.is_list(id) || self.types.get(&id).is_some_and(listed)
+        self.is_list(id) || self.is_text(id) || self.types.get(&id).is_some_and(listed)
     }
 
     /// Is it a list for sure?
@@ -1494,16 +1568,7 @@ impl<'w> Reasoner<'w> {
             }
             ExprKind::Float(x) => value(path, V::Float(*x)),
             ExprKind::Text(t) => {
-                let v = self.same_for(format!("text {t:?}"), |r| {
-                    let id = r.fresh();
-                    r.lengths.insert(id, Poly::constant(t.chars().count() as i128));
-                    // (Letters made of several characters count as Rythme counts them: not known here.)
-                    if !t.is_ascii() {
-                        r.lengths.remove(&id);
-                    }
-                    r.text_value(id, t, false);
-                    V::Thing(id)
-                });
+                let v = self.written_text(t);
                 value(path, v)
             }
             ExprKind::Symbol(s) => {
@@ -1524,7 +1589,10 @@ impl<'w> Reasoner<'w> {
                         self.unproved((e.span, What::Where, rule.span), Why::AsValue);
                     }
                 }
-                let v = self.same_for(format!("ctor {s}"), Self::thing);
+                let v = match self.built_in_ctor(&s.name(), &[]).filter(|_| self.ctor(*s, e.span).is_none()) {
+                    Some(v) => v,
+                    None => self.same_for(format!("ctor {s}"), Self::thing),
+                };
                 value(path, v)
             }
             ExprKind::Var(s) => {
@@ -1542,7 +1610,10 @@ impl<'w> Reasoner<'w> {
                         TemplatePart::Lit(_) => None,
                     })
                     .collect();
-                self.then_all(&inner, path, &mut |r, _, p| vec![(p, Out::Value(r.thing()))])
+                self.then_all(&inner, path, &mut |r, vs, mut p| {
+                    let v = r.template(parts, vs, &mut p);
+                    vec![(p, Out::Value(v))]
+                })
             }
             ExprKind::List(items) => {
                 let inner: Vec<&Expr> = items
@@ -1610,7 +1681,9 @@ impl<'w> Reasoner<'w> {
                         r.call(&name.name(), def, &Rc::default(), vs, e.span, p.clone());
                         vec![(p, Out::Value(r.thing()))]
                     }
-                    None if known && !matches!(vs[0], V::Thing(id) if !r.has_no_field(id, &name.name())) => r.builtin(&name.name(), vs, p),
+                    None if known && (is_unwrap(&name.name()) || !matches!(vs[0], V::Thing(id) if !r.has_no_field(id, &name.name()))) => {
+                        r.builtin(&name.name(), vs, e.span, p)
+                    }
                     None => vec![(p, Out::Value(r.thing()))],
                 })
             }
@@ -1624,8 +1697,8 @@ impl<'w> Reasoner<'w> {
                         r.escapes(def, e.span);
                     }
                     let no_field = matches!(v, V::Thing(id) if r.has_no_field(id, name)) || matches!(v, V::Int(_));
-                    if known && no_field {
-                        return r.builtin(name, vec![v], p);
+                    if known && (no_field || is_unwrap(name) && !matches!(v, V::Thing(id) if r.is_record(id))) {
+                        return r.builtin(name, vec![v], e.span, p);
                     }
                     let v = match &v {
                         V::Made(known, i, parts) => match known.variants[*i].1.iter().position(|f| *f == called) {
@@ -1710,9 +1783,28 @@ impl<'w> Reasoner<'w> {
                                     b
                                 }
                             }
-                            (PatKind::List(pats, None), V::Thing(id)) if pats.is_empty() => {
+                            // (Another empty value, like `""`, is not `[]`.)
+                            (PatKind::List(pats, None), V::Thing(id)) if pats.is_empty() && r.is_list(*id) => {
                                 let len = r.length(*id);
                                 r.fact(Fact::equal(&len, &Poly::constant(0), false))
+                            }
+                            (PatKind::List(pats, Some(_)), V::Thing(id)) if r.is_list(*id) && pats.iter().all(Self::takes_all) => {
+                                let len = r.length(*id);
+                                r.fact(Fact::at_least(&Poly::constant(pats.len() as i128), &len, 1))
+                            }
+                            (PatKind::Text(t), V::Thing(id)) if r.is_text(*id) => {
+                                let t = r.written_text(t);
+                                let b = r.equal(&v, &t);
+                                r.not(&b)
+                            }
+                            (PatKind::Ctor(name, pats), V::Thing(id))
+                                if r.kind_of(*id) != Kind::Unknown && pats.iter().all(Self::takes_all) =>
+                            {
+                                let own = r.ctor(*name, arm.pat.span).is_some();
+                                match r.choice_pattern(&name.name(), pats, &v).filter(|_| !own) {
+                                    Some((_, b)) => r.not(&b),
+                                    None => B::Is(true),
+                                }
                             }
                             _ => B::Is(true),
                         };
@@ -1752,11 +1844,7 @@ impl<'w> Reasoner<'w> {
                 }
                 out
             }
-            ExprKind::Try(x) => self.then(x, path, |r, _, p| {
-                let leaves = Path { certain: false, ..p.clone() };
-                let (kept, left) = (r.thing(), r.thing());
-                vec![(p, Out::Value(kept)), (leaves, Out::Return(left))]
-            }),
+            ExprKind::Try(x) => self.then(x, path, |r, v, p| r.tried(v, p)),
             ExprKind::Range(a, b) => self.then_all(&[a, b], path, &mut |r, vs, p| {
                 let id = r.fresh();
                 if let (V::Int(a), V::Int(b)) = (&vs[0], &vs[1]) {
@@ -1806,7 +1894,7 @@ impl<'w> Reasoner<'w> {
                 }
                 self.then_all(&args, path, &mut |r, vs, p| match &target {
                     V::Func(def, around) => r.call(&s.name(), def, around, vs, e.span, p),
-                    _ if builtin => r.builtin(&s.name(), vs, p),
+                    _ if builtin => r.builtin(&s.name(), vs, e.span, p),
                     _ => vec![(p, Out::Value(r.thing()))],
                 })
             }
@@ -1814,6 +1902,10 @@ impl<'w> Reasoner<'w> {
                 let target = self.ctor(*c, callee.span);
                 self.then_all(&args, path, &mut |r, vs, p| match &target {
                     Some((known, i)) if known.variants[*i].1.len() == vs.len() => r.make(known, *i, vs, e.span, p),
+                    None => {
+                        let v = r.built_in_ctor(&c.name(), &vs);
+                        vec![(p, Out::Value(v.unwrap_or_else(|| r.thing())))]
+                    }
                     _ => vec![(p, Out::Value(r.thing()))],
                 })
             }
@@ -1841,10 +1933,19 @@ impl<'w> Reasoner<'w> {
                 }
                 V::Func(def.clone(), around)
             }
-            None => self.lambda(def, &path),
+            None => match self.choice_of(&xs).filter(|c| matches!(name, "map" | "and_then") && c.kind != Kind::Unknown) {
+                Some(c) => {
+                    let around = self.around(&path, def.span);
+                    if let Some(p) = self.branch(path.clone(), &c.yes, true) {
+                        self.applied_to(def, &around, c.value.clone(), &p);
+                    }
+                    V::Func(def.clone(), around)
+                }
+                None => self.lambda(def, &path),
+            },
         };
         self.escapes(def, at);
-        self.builtin(name, vec![xs, f], path)
+        self.builtin(name, vec![xs, f], at, path)
     }
 
     /// `Age(3)`: the condition of the type is looked at.
@@ -1864,7 +1965,7 @@ impl<'w> Reasoner<'w> {
     }
 
     /// The built-in functions whose result says something.
-    fn builtin(&mut self, name: &str, vs: Vec<V>, mut path: Path) -> Paths {
+    fn builtin(&mut self, name: &str, vs: Vec<V>, at: Span, mut path: Path) -> Paths {
         let zero = Poly::constant(0);
         if let ("await", [V::Thing(id)]) = (name, &vs[..]) {
             // It has kept what its function ensures. (Before the `await`,
@@ -1873,12 +1974,23 @@ impl<'w> Reasoner<'w> {
                 return self.result_of(&def, &given, path).into_iter().map(|(p, v)| (p, Out::Value(v))).collect();
             }
         }
+        if let (true, Some(v)) = (is_unwrap(name), vs.first()) {
+            return self.unwrapped(at, v, path);
+        }
         if let Some(V::Thing(id)) = vs.first() {
-            if self.is_list(*id) {
-                if let Some(v) = self.list_builtin(name, *id, &vs[1..], &mut path) {
-                    return vec![(path, Out::Value(v))];
-                }
+            let known = if self.is_list(*id) {
+                self.list_builtin(name, *id, &vs[1..], &mut path)
+            } else if self.is_text(*id) {
+                self.text_builtin(name, *id, &vs[1..], &mut path)
+            } else {
+                self.choice_builtin(name, &vs, &mut path)
+            };
+            if let Some(v) = known {
+                return vec![(path, Out::Value(v))];
             }
+        }
+        if let Some(v) = self.to_text(name, &vs, &mut path) {
+            return vec![(path, Out::Value(v))];
         }
         if let Some(v) = self.parts_builtin(name, &vs, &mut path) {
             return vec![(path, Out::Value(v))];
@@ -1943,6 +2055,10 @@ impl<'w> Reasoner<'w> {
             ("push", [v]) => self.list(Origin::Both(vec![id], vec![v.clone()]), len.plus(1, &one)?),
             ("insert_at", [_, v]) => self.list(Origin::Both(vec![id], vec![v.clone()]), len.plus(1, &one)?),
             ("min" | "max", []) => self.element(id, path),
+            ("first" | "last", []) | ("get" | "find" | "find_last" | "min_by" | "max_by", [_]) => {
+                return self.one_element(name, id, more, path);
+            }
+            ("index_of" | "last_index_of", [_]) | ("find_index", [V::Func(..)]) => self.position(id, None, path),
             ("count", _) => {
                 let n = Poly::atom(self.fresh());
                 for f in [Fact::at_least(&n, &Poly::constant(0), 0), Fact::at_least(&len, &n, 0)] {
@@ -2052,6 +2168,11 @@ impl<'w> Reasoner<'w> {
                     let v = self.list(Origin::Both(vec![*x, *y], Vec::new()), len);
                     return vec![(path, Out::Value(v))];
                 }
+            }
+        }
+        if op == BinOp::Add {
+            if let Some(v) = self.joined_texts(a, b, &mut path) {
+                return vec![(path, Out::Value(v))];
             }
         }
         let v = match (op, a, b) {
@@ -2402,7 +2523,13 @@ impl<'w> Reasoner<'w> {
 }
 
 /// The functions of the language that give each element of a list to a function.
-const ONE_BY_ONE: [&str; 11] = ["map", "filter", "all", "any", "each", "count", "sum", "sort_by", "take_while", "drop_while", "find"];
+const ONE_BY_ONE: [&str; 12] =
+    ["map", "and_then", "filter", "all", "any", "each", "count", "sum", "sort_by", "take_while", "drop_while", "find"];
+
+/// The functions that stop the program when there is no value.
+fn is_unwrap(name: &str) -> bool {
+    matches!(name, "unwrap" | "expect")
+}
 
 /// A function of one value, without a written type nor a promise.
 fn is_plain(def: &FnDef) -> bool {
