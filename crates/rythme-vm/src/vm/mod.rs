@@ -15,17 +15,17 @@
 //! three instructions and two copies for `n - 1`.)
 //!
 //! **Calls.** A call of a function of the program pushes a frame on the value
-//! stack and runs the callee's instructions in a nested `run::exec` (a loop
-//! that keeps every frame on the value stack was tried: in safe Rust, it
-//! keeps less in the machine's registers and was slower). The arguments of
-//! a call are evaluated into the last registers of the caller, which become
-//! the first slots of the callee: they are not copied. A call in tail
-//! position puts its arguments in place of the frame of its caller, so that
-//! a function that calls itself (or another one) last loops forever without
-//! growing either stack. Built-in functions that call functions of the
-//! program (`map`, `fold`...) enter `exec` again (`Interp::call_given`). The
-//! limit of nested calls (E014) counts every call, and the machine's stack
-//! is measured at each one (`interp::set_stack_budget`).
+//! stack, notes in `Interp::waiting` where the caller goes on, and goes to
+//! the callee's instructions in the same loop (`run::exec`): it takes
+//! nothing on the machine's stack. The arguments of a call are evaluated
+//! into the last registers of the caller, which become the first slots of
+//! the callee: they are not copied. A call in tail position puts its
+//! arguments in place of the frame of its caller, so that a function that
+//! calls itself (or another one) last loops forever without growing any
+//! stack. Built-in functions that call functions of the program (`map`,
+//! `fold`...) enter `exec` again (`Interp::call_given`). The limit of nested
+//! calls (E014) counts every call; the machine's stack is measured each time
+//! `exec` is entered (`interp::set_stack_budget`).
 //!
 //! **Same behavior.** Every instruction does what the tree-walking
 //! interpreter of Rythme 1.0 did, in the same order: the same values, the
@@ -1334,6 +1334,22 @@ pub mod tests {
             // Functions of a group that call each other last, in one frame;
             // the trace of an error names the one that failed.
             ("fn g(n)\n  fn a(k) = if k == 0 then [1 2][k + 7] else b(k - 1)\n  fn b(k) = 1 * c(k)\n  fn c(k) = a(k)\n  fn d(k) = c(k)\n  1 + d(n)\nend\ng(3)", "error[E007] 5 a b b b g"),
+            // Functions entered in the loop that end with a call of something
+            // else: a built-in function that calls back, a function that lacks
+            // an argument, a constructor with a condition, a function with a
+            // larger frame; the stack grows meanwhile.
+            (
+                "fn wide(a b)\n  c = [a b]\n  d = [c c]\n  [d ..map([1 2] fn(x) = [x a b ..c])]\nend\nfn deep(n) = if n == 0 then [] else [n ..deep(n - 1)]\n\
+                 fn some(a b = [a]) = [b ..deep(a)]\ntype Age = Age(v) where v >= 0\nfn m(xs) = map(xs fn(x) = len(deep(x * 9)))\nfn d(n) = some(n)\nfn w(n) = wide(n [n])\n\
+                 fn g(n) = Age(n)\nfn t(n) = n > 1 and len(d(n)) > 2\nfn f(n)\n  a = [m([n 5]) d(n) w(n) g(n) t(n) t(n + 2)]\n  a\nend\n[len(f(2)) f(1)]",
+                "[6 [[9 45] [[1] 1] [[[1 [1]] [1 [1]]] [1 1 [1] 1 [1]] [2 1 [1] 1 [1]]] Age(1) false true]]",
+            ),
+            ("fn up(xs i) = xs[i]\nfn d(a b = up(a 7)) = [a b]\nfn mid(n) = d([n])\nfn top(n) = [mid(n)]\ntop(1)", "error[E007] 3 up d top"),
+            ("fn bad(x) = x.a + [][3]\nfn m(xs) = map(xs bad)\nfn top(n) = 1 + sum(m([{a: n}]))\ntop(1)", "error[E007] 2 bad top"),
+            (
+                "fn g(n)\n  fn a(k) = if k == 0 then b(1 2 3) else a(k - 1)\n  fn b(x y z) = [x y z ..map([k(x)] fn(v) = v + y)]\n  fn k(x) = if x > 5 then x else k(x + 1)\n  [a(n) k(n)]\nend\ng(3)",
+                "[[1 2 3 8] 6]",
+            ),
             // Values moved at their last use (`Take`, `CtorSite::last`,
             // `UpdateSite::last`): those still read elsewhere stay as they are.
             (

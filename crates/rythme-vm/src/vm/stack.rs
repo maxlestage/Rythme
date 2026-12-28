@@ -116,6 +116,11 @@ impl Stack {
         }
     }
 
+    /// Whether `p` points into the stack, or just after it.
+    pub fn holds(&self, p: *const Value) -> bool {
+        self.vals.as_ptr_range().contains(&p) || p == self.vals.as_ptr_range().end
+    }
+
     /// Whether no value from `from` on, the room above the length included,
     /// holds memory of its own.
     pub fn is_plain_from(&self, from: usize) -> bool {

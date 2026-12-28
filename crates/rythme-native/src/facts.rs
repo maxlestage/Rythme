@@ -138,8 +138,8 @@ pub fn native(name: &str) -> Option<Kind> {
 }
 
 /// The most values that one call may hold for the number of nested calls to be
-/// the only limit: the machine of `rythme` allows 917,504 calls, and 24 bytes
-/// for each value in the same 896 MB (42), less a margin.
+/// the only limit: the machine of `rythme` allows 983,040 calls, and 24 bytes
+/// for each value in the same 960 MB (42), less a margin.
 const MOST_HELD: usize = 40;
 
 pub fn find(p: &Program) -> Result<Facts, NotYet> {

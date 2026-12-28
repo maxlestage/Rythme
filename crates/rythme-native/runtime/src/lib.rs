@@ -61,7 +61,7 @@ extern "C" {
 }
 
 /// How many calls may nest: what the `rythme` command allows.
-const CALLS: i64 = ((1 << 30) - (128 << 20)) / 1024;
+const CALLS: i64 = ((1 << 30) - (64 << 20)) / 1024;
 /// The stack for the runtime itself, above the calls of the program.
 const MARGIN: usize = 64 << 20;
 

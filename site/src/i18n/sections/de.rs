@@ -224,7 +224,7 @@ pub const DE: Sections = Sections {
         "Programme, die ihre Zeit in eingebauten Funktionen verbringen (Regex, maschinelles Lernen), laufen so schnell wie zuvor: Diese sind in Rust geschrieben.",
         "Das liegt im Bereich von Python, weit weg von kompiliertem Rust.",
         "An einen Text oder eine Liste anhängen kostet konstante Zeit: 100 000 Anhänge dauern etwa 0,1 s. Ein Produkt zweier 100×100-Matrizen dauert etwa 0,4 ms.",
-        "Ganze Zahlen haben keine Größengrenze; bis zu 917 504 verschachtelte Aufrufe, und Aufrufe in Endposition brauchen nie Stapelplatz.",
+        "Ganze Zahlen haben keine Größengrenze; bis zu 983 040 verschachtelte Aufrufe, und Aufrufe in Endposition brauchen nie Stapelplatz.",
     ],
 
     exo_title: "Übungen",

@@ -227,7 +227,7 @@ pub const ES: Sections = Sections {
         "Los programas que pasan su tiempo en funciones integradas (regex, aprendizaje automático) van tan rápido como antes: están escritas en Rust.",
         "Es del orden de Python, lejos de Rust compilado.",
         "Añadir a un texto o a una lista lleva tiempo constante: 100 000 adiciones tardan unos 0,1 s. Un producto de dos matrices de 100×100 tarda unos 0,4 ms.",
-        "Los enteros no tienen límite de tamaño; hasta 917 504 llamadas anidadas, y las llamadas en posición final nunca usan la pila.",
+        "Los enteros no tienen límite de tamaño; hasta 983 040 llamadas anidadas, y las llamadas en posición final nunca usan la pila.",
     ],
 
     exo_title: "Ejercicios",

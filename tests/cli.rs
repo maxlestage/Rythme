@@ -402,6 +402,35 @@ fn the_help_of_steps_and_of_the_interactive_mode() {
     assert!(common::rythme_lang("fr", &["help", "repl"]).stdout.contains(":noms "));
 }
 
+/// A recursion that never ends stops with E014, whatever it goes through:
+/// the stack of the machine is never full.
+#[test]
+fn a_recursion_without_end_always_stops() {
+    let programs = [
+        "fn f(n) = 1 + f(n + 1)",
+        "fn f(n a = 1) = 1 + f(n + 1)",
+        "fn g(n) = f(n)\nfn f(n a = 1) = 1 + g(n + 1)",
+        "fn f(n a = f(n)) = a",
+        "fn g(n) = n > 0 and f(n)\nfn f(n) = [g(n)][0]",
+        "fn f(n) = map([n] f)",
+        "fn f(n a = 0) = fold([n] a f)",
+        "fn f(n) = sort_by([n n] f)",
+        "fn f(n) = {a: n f: f}.f(1) + 1",
+        "fn f(n) = \"a{f(n)}\"",
+        "fn f(n)\n  fn a(k) = 1 + b(k)\n  fn b(k c = a(k)) = c\n  a(n)\nend",
+    ];
+    std::thread::scope(|s| {
+        for part in programs.chunks(3) {
+            s.spawn(move || {
+                for p in part {
+                    let r = rythme(&["eval", &format!("{p}\nprint(f(1))")]);
+                    assert!(r.stderr.contains("error[E014]: too many nested calls"), "{p}\n{}", r.stderr);
+                }
+            });
+        }
+    });
+}
+
 #[test]
 fn every_error_code_used_in_the_sources_is_explained() {
     // The sources, folders included.

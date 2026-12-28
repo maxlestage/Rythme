@@ -224,7 +224,7 @@ pub const IT: Sections = Sections {
         "I programmi che passano il tempo nelle funzioni integrate (regex, apprendimento automatico) vanno veloci come prima: sono scritte in Rust.",
         "È nell'ordine di Python, lontano dal Rust compilato.",
         "Aggiungere a un testo o a una lista richiede tempo costante: 100 000 aggiunte richiedono circa 0,1 s. Un prodotto di due matrici 100×100 richiede circa 0,4 ms.",
-        "I numeri interi non hanno limiti di dimensione; fino a 917 504 chiamate annidate, e le chiamate in coda non usano mai lo stack.",
+        "I numeri interi non hanno limiti di dimensione; fino a 983 040 chiamate annidate, e le chiamate in coda non usano mai lo stack.",
     ],
 
     exo_title: "Esercizi",

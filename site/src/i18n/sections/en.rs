@@ -224,7 +224,7 @@ pub const EN: Sections = Sections {
         "Programs that spend their time in built-in functions (regexes, machine learning) run as fast as before: those are written in Rust.",
         "That is in the range of Python, far from compiled Rust.",
         "Adding to a text or a list takes constant time: 100,000 additions take about 0.1 s. A product of two 100×100 matrices takes about 0.4 ms.",
-        "Whole numbers have no size limit; up to 917,504 nested calls, and calls in tail position never use the stack.",
+        "Whole numbers have no size limit; up to 983,040 nested calls, and calls in tail position never use the stack.",
     ],
 
     exo_title: "Exercises",

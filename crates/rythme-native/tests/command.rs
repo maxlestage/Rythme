@@ -54,18 +54,18 @@ fn what_is_not_supported_is_said_with_its_place() {
     }
 }
 
-/// 917,504 nested calls, the most that `rythme` allows (it may stop before, when its own stack is full).
+/// 983,040 nested calls, the most that `rythme` allows.
 #[test]
 fn the_number_of_nested_calls() {
     let dir = Temp::new();
-    std::fs::write(dir.join("a.ry"), "fn deep(n) = if n == 0 then 0 else 1 + deep(n - 1)\nprint(deep(917_503))\nprint(deep(917_504))\n")
+    std::fs::write(dir.join("a.ry"), "fn deep(n) = if n == 0 then 0 else 1 + deep(n - 1)\nprint(deep(983_039))\nprint(deep(983_040))\n")
         .unwrap();
     assert!(native(dir.path(), &["build", "a.ry"]).status.success());
     let out = command(&dir.join("a"), dir.path()).output().unwrap();
-    assert_eq!((out.status.code(), text(&out.stdout)), (Some(1), "917503\n".to_string()));
+    assert_eq!((out.status.code(), text(&out.stdout)), (Some(1), "983039\n".to_string()));
     let said = text(&out.stderr);
-    assert!(said.starts_with("error[E014]: too many nested calls (917504 calls in progress)"), "{said}");
-    assert!(said.contains("in `deep` (\u{d7}40) called at a.ry:1:40") && said.contains("and 917464 more calls"), "{said}");
+    assert!(said.starts_with("error[E014]: too many nested calls (983040 calls in progress)"), "{said}");
+    assert!(said.contains("in `deep` (\u{d7}40) called at a.ry:1:40") && said.contains("and 983000 more calls"), "{said}");
 }
 
 /// `rythme` also limits the values that the calls in progress hold: a function

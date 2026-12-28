@@ -1,12 +1,16 @@
 //! Runs the instructions of the virtual machine (see the module `vm`).
 //!
-//! A call of a function of the program (`Interp::call_member`) runs the
-//! instructions of its definition in `exec`, until they give a result, make a
-//! call in tail position, or stop with an error. A call in tail position
-//! comes back to `call_loop`, which runs the function called in the same
-//! frame: a function that calls itself (or another one) last loops without
-//! growing the stack; a function that calls itself last even starts again in
-//! `exec` at once. Other calls nest: `exec` calls `Interp::call_member`.
+//! `exec` runs the instructions of a function, and of those it calls: the
+//! function that waits for a result is noted in `Interp::waiting` (`enter!`),
+//! and goes on when the one it called ends (`Return`). A call in tail
+//! position runs in the frame of the function that makes it (`tail!`), which
+//! does not wait: a function that calls itself (or another one) last loops
+//! without growing anything.
+//!
+//! The function that `exec` was entered for (`Interp::call_member`, a call
+//! made by the interpreter or by a built-in function) is the floor: its
+//! result, its call in tail position or its error leaves `exec`, for
+//! `call_loop`, which runs the function called last in the same frame.
 //!
 //! The frame of a running function, on the value stack (`Interp::stack`),
 //! holds its arguments, its local names and its temporary values: its
@@ -29,9 +33,12 @@
 //! - the registers of a frame are `self.stack[base..base + chunk.regs]`: the
 //!   stack is made that long before the frame runs (`call_loop`, `run_top`),
 //!   and it only gets shorter above the frames that run;
-//! - the pointer is taken again from the stack before each instruction, and
-//!   an instruction that may move the stack (a call, a hook, anything that
-//!   runs code) no longer uses it afterwards;
+//! - the pointer is taken again from the stack (`refresh!`) after anything
+//!   that may move the stack: a call, a hook, anything that runs code (each
+//!   instruction checks it in a debug build);
+//! - `Interp::waiting` holds the code of the functions that wait as pointers;
+//!   the closure each one runs is kept alive by a count of its own
+//!   (`Running`), given back when the function ends;
 //! - `Chunk::check` ensures, when a chunk is made, that every register an
 //!   instruction names is a register of its frame.
 //!
@@ -81,8 +88,8 @@ enum Exec {
 /// What a call in tail position gives, made by a function entered in `exec`
 /// (`tail_here`).
 enum Tail {
-    /// This function runs in the same frame.
-    Runs(Rc<Closure>),
+    /// This function runs in the same frame, from this instruction.
+    Runs(Rc<Closure>, super::Pc),
     Value(Value),
     Error(Box<Diagnostic>),
 }
@@ -657,7 +664,8 @@ impl Interp {
     /// The functions it calls run in the same loop: `enter` keeps what is
     /// needed to go on after the call (`Interp::waiting`), and the end of the
     /// function called gives its value back. The stack of the machine does not grow.
-    #[allow(clippy::too_many_arguments)]
+    // (`end` is found again by each `refresh!`, read or not after it.)
+    #[allow(clippy::too_many_arguments, unused_assignments)]
     fn exec<'a>(
         &mut self,
         mut code: &'a FnCode,
@@ -884,13 +892,13 @@ impl Interp {
             // register `args`: what `call_member` and `call_loop` do with it, in
             // this loop. `own` gives the frame its count of the closure. Goes on
             // with `else` when it cannot run here (a debugger watches, a limit
-            // is reached, arguments are missing): `call_member` does it.
+            // is reached, the number of arguments is wrong): `call_member` does it.
             macro_rules! enter {
                 ($callee:expr, $code:expr, $args:expr, $argc:expr, $dst:expr, own $own:block else $slow:block) => {{
                     let (callee, args): (Running, Reg) = ($callee, $args);
                     // SAFETY: the code of `callee`, which this frame owns until it ends.
                     let next: &'a FnCode = unsafe { &*Rc::as_ptr($code) };
-                    if $argc as usize == next.arity && self.steps_left != 0 {
+                    if let (Some(start), true) = (start(next, $argc as usize), self.steps_left != 0) {
                         let mut at = regs.wrapping_add(args as usize);
                         let mut may = true;
                         if at.wrapping_add(next.chunk.regs).cast_const() > end || self.waiting.len() >= top {
@@ -918,7 +926,8 @@ impl Interp {
                             }
                             clo = callee;
                             code = next;
-                            ip = code.chunk.ops.as_ptr();
+                            // SAFETY: as in `tail!`.
+                            ip = unsafe { code.chunk.ops.as_ptr().add(start as usize) };
                             regs = at;
                             continue;
                         }
@@ -937,8 +946,11 @@ impl Interp {
                     if self.waiting.len() == first {
                         return Exec::Tail(callee, now, from, argc, at!(), test);
                     }
-                    match self.tail_here(callee, now, base, code.chunk.regs, from, argc, at!(), test) {
-                        Tail::Runs(callee) => {
+                    let ended = self.tail_here(callee, now, base, code.chunk.regs, from, argc, at!(), test);
+                    // (It may have run other functions, in any of the three cases.)
+                    refresh!(base);
+                    match ended {
+                        Tail::Runs(callee, start) => {
                             let place = at!();
                             let w = self.waiting.last_mut().expect("a function waits");
                             (w.called, w.last) = (LAST, std::mem::MaybeUninit::new(place));
@@ -948,8 +960,9 @@ impl Interp {
                             code = unsafe { &*Rc::as_ptr(member_code(clo.get().expect("a function"), now).1) };
                             // SAFETY: the function that ran in this frame.
                             unsafe { over.over() };
-                            ip = code.chunk.ops.as_ptr();
-                            refresh!(base);
+                            // SAFETY: 0, or where a call that gives fewer arguments
+                            // starts (`FnCode::entry`): an instruction of the chunk.
+                            ip = unsafe { code.chunk.ops.as_ptr().add(start as usize) };
                             continue;
                         }
                         Tail::Value(v) => break v,
@@ -965,6 +978,7 @@ impl Interp {
                 // may go on (the last one does not), or jumps to one (`Chunk::check`).
                 let op: &Op = unsafe { &*ip };
                 ip = unsafe { ip.add(1) };
+                debug_assert!(self.stack.holds(regs), "the stack moved: `refresh` is missing");
                 #[cfg(test)]
                 super::tests::saw(op);
                 match *op {
@@ -1622,14 +1636,22 @@ impl Interp {
         test: bool,
     ) -> Tail {
         match next {
-            Value::Func(clo) if !test && self.steps_left != 0 && argc == member_code(&clo, member).1.arity => {
+            Value::Func(clo) if !test && self.steps_left != 0 && start(member_code(&clo, member).1, argc).is_some() => {
+                let start = start(member_code(&clo, member).1, argc).expect("seen above");
                 self.steps_left -= 1;
                 for i in 0..argc {
                     self.stack.swap(base + i, args + i);
                 }
                 self.reset(base + argc, base + regs);
                 self.ensure(base + member_code(&clo, member).1.chunk.regs);
-                Tail::Runs(clo)
+                Tail::Runs(clo, start)
+            }
+            // (This one runs in another `exec`: a debugger watches, or the
+            // call must give true or false.)
+            Value::Func(_) if self.stack_too_deep() => {
+                self.reset(base, base + regs);
+                self.reset(args, args + argc);
+                Tail::Error(too_deep(self.calls_now(), span))
             }
             next => {
                 let mut test = test.then_some(span);
@@ -2294,6 +2316,24 @@ const VALUE_COST: usize = 24;
 pub fn set_limits(budget: usize, depth: usize) {
     CALLS.store(depth.min(budget / CALL_COST), std::sync::atomic::Ordering::Relaxed);
     VALUES.store(budget / VALUE_COST, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The instruction where a call of `code` with `argc` arguments starts; none
+/// when it cannot have that many.
+#[inline(always)]
+fn start(code: &FnCode, argc: usize) -> Option<super::Pc> {
+    if argc == code.arity {
+        Some(0)
+    } else {
+        missing(code, argc)
+    }
+}
+
+/// `start` of a call that gives fewer arguments, or too many.
+#[cold]
+#[inline(never)]
+fn missing(code: &FnCode, argc: usize) -> Option<super::Pc> {
+    code.entry(argc)
 }
 
 /// The function number `i` of the group of the closure `clo`, as a closure

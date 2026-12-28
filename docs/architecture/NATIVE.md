@@ -163,9 +163,9 @@ Le jour où une erreur devra être rattrapée (une tâche, une application qui a
 
 - **Appels terminaux** : la convention d'appel `tail` de Cranelift. 30 millions d'appels de suite dans les tests.
 - **Trop d'appels (E014)** : chaque fonction reçoit le nombre d'appels encore permis. L'erreur arrive à
-  917 504 appels, le nombre écrit dans `src/main.rs`. La VM s'arrête souvent **avant** : aussi quand sa propre pile
-  est pleine, et chaque appel y prend plus ou moins de place selon le Rust qui l'a construite et selon la fonction. La 4.1
-  construite avec Rust 1.101 s'arrête à 674 945 pour une petite fonction, à 515 090 pour une plus grande. Les tests ne comparent donc pas ce nombre ; un test à part vérifie 917 504.
+  983 040 appels, comme avec `rythme` : 960 Mio (`src/main.rs`), à 1 Kio par appel. Un test le vérifie. Jusqu'à la
+  5.3, la VM s'arrêtait souvent avant, quand sa propre pile était pleine : ses appels n'y prennent plus de place.
+  Les tests qui comparent les deux ne comparent pas ce nombre : un appel fait à travers `map` en prend encore.
 - `rythme` limite aussi les valeurs tenues par les appels en cours. Pour une fonction très large, cette limite viendrait
   avant l'autre : elle est refusée si elle s'appelle elle-même.
 

@@ -57,11 +57,15 @@ La MIR, où l'on suit chaque valeur, règle ce cas.
 
 - Les arguments sont calculés dans les dernières cases de celui qui appelle. Elles deviennent les
   premières de celui qui est appelé : rien n'est copié.
-- Un appel ordinaire relance la boucle d'exécution (`exec`), dans une fonction Rust de plus. Chaque appel
-  Rythme utilise donc un peu de la pile de la machine.
+- Un appel ordinaire reste dans la même boucle (`exec`), depuis la 5.4. La fonction qui attend est notée dans une
+  liste (`Interp::waiting`) : où reprendre, où ranger le résultat, où est son cadre. L'appel ne prend **rien** sur la
+  pile de la machine.
+- À la fin d'une fonction, ses cases sont vidées. `gen::finish` sait lesquelles ne tiennent sûrement plus rien, selon
+  le chemin suivi : `Return` commence après elles (`free`).
 - Un **appel terminal** (la dernière chose que fait une fonction) prend la place de celui qui appelle. Il
   n'y a **pas de limite** à leur nombre, entre plusieurs fonctions aussi.
-- Une fonction du langage qui appelle une fonction du programme (`map`, `fold`) entre à nouveau dans `exec`.
+- Une fonction du langage qui appelle une fonction du programme (`map`, `fold`) entre à nouveau dans `exec`. Là
+  seulement, un appel prend de la pile de la machine.
 
 ### Les boucles, depuis la 5.3
 
@@ -82,19 +86,19 @@ programmes au hasard de `tests/fuzz.rs` le vérifient.
 
 | Limite | Valeur | Erreur | Où |
 |---|---|---|---|
-| appels en cours, commande `rythme` | 917 504 au plus | E014 | pile de 1 Gio moins 128 Mio, à 1 Kio par appel (`src/main.rs`, `crates/rythme-vm/src/vm/run.rs`) |
+| appels en cours, commande `rythme` | 983 040 | E014 | 960 Mio, à 1 Kio par appel (`src/main.rs`, `crates/rythme-vm/src/vm/run.rs`) |
 | appels en cours, page web | 600 | E014 | `playground/src/lib.rs` |
 | éléments d'une liste | 50 millions | — | `crates/rythme-vm/src/interp.rs` |
 | taille d'un texte | 100 Mo | — | `crates/rythme-vm/src/interp.rs` |
 | chiffres d'un entier | 100 000 | E023 | `crates/rythme-syntax/src/bigint.rs` |
 
-Le premier nombre est un plafond : la pile peut être pleine avant, selon le Rust qui a construit `rythme`. La 5.3.0
-s'arrête à 898 779 (la 5.2.0 : 706 905) :
+Le premier nombre est exact pour une fonction qui s'appelle elle-même (la 5.3.0 s'arrêtait à 898 779, la 5.2.0 à
+706 905). Il est atteint avant par une fonction qui tient plus de 42 valeurs, ou qui se rappelle à travers `map` :
 
 ```bash
 rythme -e 'fn f(n) = if n == 0 then 0 else 1 + f(n - 1)
 print(f(2000000))'
-# error[E014]: too many nested calls (898779 calls in progress)
+# error[E014]: too many nested calls (983040 calls in progress)
 ```
 
 L'hôte peut aussi limiter les **étapes** (appels et tours de boucle) avec `Interp::set_step_limit`. Facile
@@ -117,7 +121,7 @@ texte, liste, enregistrement, variante, dictionnaire, ensemble, fonction.
 ## Le code `unsafe`
 
 Rust vérifie la mémoire, sauf dans un bloc `unsafe`, où c'est à nous de le faire. Lignes qui contiennent ce
-mot (`grep -c unsafe`) : `vm/run.rs` 56, `builtins/terminal.rs` 19, `buffer.rs` 13, `processes.rs` 4,
+mot (`grep -c unsafe`) : `vm/run.rs` 88, `builtins/terminal.rs` 19, `buffer.rs` 13, `processes.rs` 4,
 `value.rs` 3, `vm/machine.rs` 2, `vm/mod.rs` 1.
 
 La VM s'appuie sur les vérifications de `Chunk::check` : chaque registre existe, chaque saut arrive quelque
