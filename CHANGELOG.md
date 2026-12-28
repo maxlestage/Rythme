@@ -33,6 +33,11 @@ Loops are two to four times faster, `rythme profile` says where a program spends
 
 - `rythme verify` could say `PROVED` of a division by zero: in a `match`, after the case `[]`, it took the empty text `""` for impossible too.
 
+### Hosting
+
+- `releases/versions.txt`, beside the programs, lists the versions published, one on
+  each line: a tool that installs Rythme can find the last 5.1.
+
 ## [5.2.0] - 2026-12-27
 
 Tasks can talk to each other while they run, and `rythme verify` follows records, dictionaries and functions that call each other. Rythme 5.2 adds to 5.1 and removes nothing: a program that runs with 5.1 gives the same result.

@@ -1,0 +1,35 @@
+name: List of versions
+
+# Writes releases/versions.txt on Cloudflare R2, the list of the versions published.
+# release.yml does it for each new version; this one is for the versions of before, when
+# the list or the way to write it changes, or by hand (Actions → List of versions → Run
+# workflow). It builds nothing and changes no version. See packaging/README.md.
+
+on:
+  push:
+    branches: [master]
+    paths: ["packaging/list-versions.sh", ".github/workflows/versions.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    name: List the versions on R2
+    runs-on: ubuntu-latest
+    env:
+      R2_ENDPOINT: https://9e894b0318427c33504d675c5d225006.r2.cloudflarestorage.com
+      R2_BUCKET: rythme
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@v4
+      - name: No R2 secrets
+        if: env.AWS_ACCESS_KEY_ID == ''
+        run: |
+          echo "::warning::No R2_ACCESS_KEY_ID secret: the list is NOT written. Add the line of the version by hand (see packaging/README.md)."
+      - name: Write releases/versions.txt
+        if: env.AWS_ACCESS_KEY_ID != ''
+        run: ./packaging/list-versions.sh

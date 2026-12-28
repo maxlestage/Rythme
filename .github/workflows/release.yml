@@ -4,7 +4,8 @@ name: Release
 # version tag (like v1.1.0) is pushed, or when started by hand (Actions →
 # Release → Run workflow, for the version of Cargo.toml), and puts them on
 # Cloudflare R2, in the bucket `rythme`, under releases/<tag>/ and releases/latest/, with SHA256SUMS
-# (the checksums that install.sh and install.ps1 verify). The installers
+# (the checksums that install.sh and install.ps1 verify), and lists it in
+# releases/versions.txt (packaging/list-versions.sh). The installers
 # download from there. No GitHub release, Homebrew, winget or crates.io.
 # Needs the secrets R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (an R2 API token
 # with Object Read & Write on the bucket); without them, the files stay as the
@@ -143,7 +144,7 @@ jobs:
       - name: No R2 secrets
         if: env.AWS_ACCESS_KEY_ID == ''
         run: |
-          echo "::notice::No R2_ACCESS_KEY_ID secret: the files are in the artifact rythme-release; put them on R2 by hand (see packaging/README.md)."
+          echo "::notice::No R2_ACCESS_KEY_ID secret: the files are in the artifact rythme-release; put them on R2 by hand, and the version in releases/versions.txt (see packaging/README.md)."
       - name: Upload to R2 (releases/<tag>/, then releases/latest/)
         if: env.AWS_ACCESS_KEY_ID != ''
         run: |
@@ -158,3 +159,7 @@ jobs:
               --content-type "text/plain; charset=utf-8" --cache-control "public, max-age=300" --only-show-errors
           done
           curl -fsS "https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/SHA256SUMS"
+      # On its own: the version is published, whatever becomes of the list.
+      - name: List the versions (releases/versions.txt)
+        if: env.AWS_ACCESS_KEY_ID != ''
+        run: ./packaging/list-versions.sh
