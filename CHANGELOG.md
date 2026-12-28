@@ -12,6 +12,11 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+### Hosting
+
+- `releases/versions.txt`, beside the programs, lists the versions published, one on
+  each line: a tool that installs Rythme can find the last 5.1.
+
 ## [5.2.0] - 2026-12-27
 
 Tasks can talk to each other while they run, and `rythme verify` follows records, dictionaries and functions that call each other. Rythme 5.2 adds to 5.1 and removes nothing: a program that runs with 5.1 gives the same result.
