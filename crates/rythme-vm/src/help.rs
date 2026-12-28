@@ -654,6 +654,32 @@ pub const TOPICS: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "profile",
+        &[
+            "profiler",
+            "profiling",
+            "profil",
+            "speed",
+            "vitesse",
+            "slow",
+            "lent",
+            "performance",
+            "perfil",
+            "profilo",
+            "rendimiento",
+            "velocidad",
+            "leistung",
+            "geschwindigkeit",
+            "desempenho",
+            "velocidade",
+            "prestazioni",
+            "velocità",
+            "性能",
+            "速度",
+            "プロファイル",
+        ],
+    ),
+    (
         "editors",
         &["editor", "lsp", "editeurs", "éditeurs", "editeur", "éditeur", "vscode", "ide", "editores", "editoren", "编辑器", "エディター"],
     ),
@@ -752,6 +778,7 @@ Commands
   rythme doc file.ry        write its documentation, in Markdown (--html: a web page)
   rythme steps file.ry      show the calculation step by step (fib(3) → fib(2) + fib(1) → ...)
   rythme debug file.ry      pause the program where you want and look at its values
+  rythme profile file.ry    show where the program spends its time
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
@@ -797,6 +824,7 @@ Topics (rythme help TOPIC)
   doc         documentation from the ## comments (rythme doc)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
+  profile     where a program spends its time (rythme profile)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
   python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
@@ -820,6 +848,7 @@ Commandes
   rythme doc fichier.ry     écrire sa documentation, en Markdown (--html : une page web)
   rythme etapes fichier.ry  montrer le calcul étape par étape (fib(3) → fib(2) + fib(1) → ...)
   rythme debug fichier.ry   mettre le programme en pause où vous voulez et regarder ses valeurs
+  rythme profile fichier.ry montrer où le programme passe son temps
   rythme exercise           exercices corrigés automatiquement (list, start, check)
   rythme new NOM            créer un projet (rythme.toml, src/, tests/)
   rythme install            télécharger les dépendances du projet
@@ -865,6 +894,7 @@ Sujets (rythme help SUJET)
   doc         la documentation tirée des commentaires ## (rythme doc)
   steps       le calcul montré étape par étape (rythme etapes)
   debug       le débogueur : points d'arrêt, ligne par ligne, valeurs (rythme debug)
+  profile     où un programme passe son temps (rythme profile)
   editors     Rythme dans votre éditeur (VS Code, Neovim, Helix...)
   python      venir de Python : ce qui change, côte à côte
   ruby        venir de Ruby : blocs, symboles, enchaînements de méthodes
@@ -2095,6 +2125,7 @@ fn topic_texts(name: &str) -> (&'static str, &'static str) {
         "doc" => (DOC_EN, DOC_FR),
         "steps" => (STEPS_EN, STEPS_FR),
         "debug" => (DEBUG_EN, DEBUG_FR),
+        "profile" => (PROFILE_EN, PROFILE_FR),
         "editors" => (EDITORS_EN, EDITORS_FR),
         "python" => (PYTHON_EN, PYTHON_FR),
         "ruby" => (RUBY_EN, RUBY_FR),
@@ -4415,6 +4446,80 @@ montre sa condition.
 
 En mode interactif : :etapes fib(4). Dans le playground : le bouton Étapes.
 En anglais : rythme steps."#;
+
+const PROFILE_EN: &str = r#"WHERE A PROGRAM SPENDS ITS TIME: rythme profile
+
+`rythme profile` runs a program, then says where its time went:
+
+  rythme profile scores.ry
+
+  function   calls  its own time         with its calls
+  sort          10      61.20 ms  58 %        61.20 ms  58 %  of Rythme
+  best          10      40.02 ms  38 %       101.22 ms  96 %  scores.ry:3
+
+  line         calls       time
+  scores.ry:5     10   61.20 ms  58 %  sorted = sort(scores)
+
+  calls            how many times it was called: counted, not estimated
+  its own time     the time spent in the function itself
+  with its calls   the same, with everything it calls
+
+The functions come in the order of their own time: the first one is the one
+to improve. A line shows the time of everything that runs from it: the calls
+written there, or the turns of its loop. What takes less than a half percent
+of the time is left out.
+
+The words after the file are the arguments of the program, as with
+`rythme run`. The program runs more slowly, since each call is followed: the
+time of this work is not counted. What `async` functions do in their tasks is
+not followed: the time to wait for them is the one of `await`.
+
+What often makes a program faster:
+  - a call moved out of a loop, when its result is the same at each turn;
+  - `xs[i] = v` and `d = put(d key v)`, which change a value where it is;
+  - a set or a dict to look for a value, instead of `contains` on a list.
+
+`rythme profile --format json scores.ry` gives every function and every line
+to programs. The place where a program is slow is seldom the one you think:
+measure first, change after."#;
+
+const PROFILE_FR: &str = r#"OÙ UN PROGRAMME PASSE SON TEMPS : rythme profile
+
+`rythme profile` lance un programme, puis dit où est passé son temps :
+
+  rythme profile scores.ry
+
+  fonction   appels  temps propre        avec ses appels
+  sort           10      61.20 ms  58 %         61.20 ms  58 %  de Rythme
+  meilleurs      10      40.02 ms  38 %        101.22 ms  96 %  scores.ry:3
+
+  ligne        appels      temps
+  scores.ry:5      10   61.20 ms  58 %  tries = sort(scores)
+
+  appels            combien de fois elle est appelée : compté, pas estimé
+  temps propre      le temps passé dans la fonction elle-même
+  avec ses appels   le même, avec tout ce qu'elle appelle
+
+Les fonctions viennent dans l'ordre de leur temps propre : la première est
+celle à améliorer. Une ligne montre le temps de tout ce qui part d'elle : les
+appels écrits là, ou les tours de sa boucle. Ce qui prend moins d'un demi pour
+cent du temps n'est pas montré.
+
+Les mots après le fichier sont les arguments du programme, comme avec
+`rythme run`. Le programme tourne plus lentement, car chaque appel est suivi :
+le temps de ce travail n'est pas compté. Ce que les fonctions `async` font dans
+leurs tâches n'est pas suivi : le temps de les attendre est celui de `await`.
+
+Ce qui rend souvent un programme plus rapide :
+  - un appel sorti d'une boucle, quand son résultat est le même à chaque tour ;
+  - `xs[i] = v` et `d = put(d cle v)`, qui changent une valeur là où elle est ;
+  - un ensemble ou un dictionnaire pour chercher une valeur, au lieu de
+    `contains` sur une liste.
+
+`rythme profile --format json scores.ry` donne chaque fonction et chaque ligne
+aux programmes. L'endroit où un programme est lent est rarement celui qu'on
+croit : mesurez d'abord, changez ensuite.
+En français : rythme profiler."#;
 
 const DEBUG_EN: &str = r#"THE DEBUGGER: rythme debug
 

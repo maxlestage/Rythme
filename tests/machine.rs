@@ -653,3 +653,115 @@ fn a_problem_of_a_used_file_is_given_once() {
     assert_eq!(warnings, [1, 1, 1], "{doc}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ----- rythme profile --------------------------------------------------------------
+
+/// The profile of a program as JSON: `(document, exit code)`.
+#[track_caller]
+fn profile(name: &str, code: &str, args: &[&str]) -> (Json, i32) {
+    let dir = folder(&format!("profile-{name}"), &[("p.ry", code)]);
+    let mut all = vec!["profile", "--format", "json", "p.ry"];
+    all.extend(args);
+    let (doc, code) = json(&dir, "en", &all, "profile");
+    let seconds = |v: &Json, key: &str| v.get(key).as_f64().expect(key);
+    let whole = seconds(&doc, "measured_seconds");
+    let funcs = doc.get("functions").as_array();
+    // The time of the program is shared between its functions, and nothing takes more than all of it.
+    let own: f64 = funcs.iter().map(|f| seconds(f, "own_seconds")).sum();
+    assert!((own - whole).abs() < 1e-4, "{own} is not {whole}:\n{doc}");
+    for f in funcs {
+        assert!(seconds(f, "own_seconds") <= seconds(f, "seconds") + 2e-6 && seconds(f, "seconds") <= whole + 2e-6, "{f}\n{doc}");
+    }
+    for l in doc.get("lines").as_array() {
+        assert!(seconds(l, "seconds") <= whole + 2e-6, "{l}\n{doc}");
+    }
+    (doc, code)
+}
+
+/// How many times the function was called, and how many calls start on the line.
+#[track_caller]
+fn calls(doc: &Json, name: &str) -> u64 {
+    let found = doc.get("functions").as_array().iter().find(|f| f.get("name").as_str() == Some(name));
+    found.unwrap_or_else(|| panic!("no function {name}:\n{doc}")).get("calls").as_u64().expect("a number")
+}
+
+#[track_caller]
+fn from_line(doc: &Json, line: u64) -> u64 {
+    let found = doc.get("lines").as_array().iter().find(|l| l.get("line").as_u64() == Some(line));
+    found.unwrap_or_else(|| panic!("no line {line}:\n{doc}")).get("calls").as_u64().expect("a number")
+}
+
+#[test]
+fn profile_counts_every_call() {
+    let (doc, code) = profile("fib", "fn fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)\nprint(fib(10))\n", &[]);
+    assert_eq!((code, doc.get("stdout").as_str()), (0, Some("55\n")));
+    assert_eq!((calls(&doc, "fib"), calls(&doc, "print"), from_line(&doc, 1), from_line(&doc, 2)), (177, 1, 176, 2));
+    // A call in tail position takes the place of its caller; a value built is not a call.
+    let program = "type T = N | T(l r)\n\nfn count(0 acc) = acc\nfn count(n acc) = count(n - 1 acc + 1)\nfn even(n) = if n == 0 then true else odd(n - 1)\n\
+                   fn odd(n) = if n == 0 then false else even(n - 1)\nfn tree(0) = N\nfn tree(n) = T(tree(n - 1) tree(n - 1))\n\
+                   xs = [count(5000 0) even(1001)]\ntree(6)\nys = map(1..30 fn(x) = xs)\n";
+    let (doc, code) = profile("tail", program, &[]);
+    assert_eq!(code, 0, "{doc}");
+    let found = ["count", "even", "odd", "tree", "map"].map(|f| calls(&doc, f));
+    assert_eq!(found, [5001, 501, 501, 127, 1], "{doc}");
+    assert_eq!((from_line(&doc, 4), from_line(&doc, 9), from_line(&doc, 11)), (5000, 2, 31), "{doc}");
+    let nameless = doc.get("functions").as_array().iter().find(|f| f.get("name").is_null() && f.get("kind").as_str() == Some("function"));
+    assert_eq!(nameless.expect("fn(x) = xs").get("calls").as_u64(), Some(30));
+}
+
+#[test]
+fn profile_keeps_the_exit_code_and_the_error() {
+    let (doc, code) = profile("error", "fn f(n) = if n == 0 then 1 / 0 else 1 + f(n - 1)\nprint(\"a\")\nf(3)\n", &[]);
+    assert_eq!((code, calls(&doc, "f"), doc.get("stdout").as_str()), (1, 4, Some("a\n")));
+    assert_eq!(doc.get("diagnostics").as_array()[0].get("code").as_str(), Some("E008"));
+    let (doc, code) = profile("exit", "fn f(n) = if n == 0 then exit(7) else f(n - 1) + 0\nf(3)\n", &[]);
+    assert_eq!((code, calls(&doc, "f"), calls(&doc, "exit")), (7, 4, 1));
+    let (doc, code) = profile("args", "print(args())\n", &["--seed", "x"]);
+    assert_eq!((code, doc.get("stdout").as_str()), (0, Some("[\"--seed\" \"x\"]\n")));
+    // The program does not run: its errors are in the document.
+    let (doc, code) = profile("broken", "print(nothing_here)\n", &[]);
+    assert_eq!((code, doc.get("functions").as_array().len(), doc.get("diagnostics").as_array().len()), (1, 1, 1));
+}
+
+/// The lists and the dicts change where they are under `profile` too, so
+/// that it shows the time of the program and not another one.
+#[test]
+fn profile_does_not_change_how_a_program_runs() {
+    let program = "n = 40000\nxs = map(1..n fn(_) = 0)\nfor i in 0..n - 1 do xs = set_at(xs i i)\nd = dict()\nfor i in 1..n do d = put(d i i)\n\
+                   fn f(n)\n  ys = map(1..n fn(_) = 0)\n  for i in 0..n - 1 do ys = ys.set_at(i i)\n  for i in 0..n - 1 do ys[i] += 1\n  sum(ys)\nend\nprint(sum(xs) len(d) f(n))\n";
+    let start = std::time::Instant::now();
+    let (doc, code) = profile("in-place", program, &[]);
+    assert_eq!((code, doc.get("stdout").as_str()), (0, Some("799980000 40000 800020000\n")));
+    assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
+}
+
+/// The examples print the same with `rythme profile` as with `rythme run`.
+#[test]
+fn profile_runs_the_examples_as_run_does() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
+    let names = ["fibonacci.ry", "loops.ry", "library.ry", "genetic.ry", "pathfinding.ry", "tictactoe.ry", "tree.ry", "results.ry", "kmeans.ry", "report.ry"];
+    for name in names {
+        let expected = std::fs::read_to_string(dir.join(name).with_extension("out")).unwrap();
+        let r = rythme_in(&dir, "en", &["profile", name]);
+        assert_eq!((r.code, r.stdout.replace("\r\n", "\n")), (0, expected.replace("\r\n", "\n")), "{name}: {}", r.stderr);
+    }
+}
+
+#[test]
+fn profile_shows_a_report_for_people() {
+    let program = "fn slow(n)\n  total = 0\n  for i in 1..n do\n    total += i % 7\n  end\n  total\nend\n\nprint(slow(200000))\n";
+    let dir = folder("profile-text", &[("p.ry", program)]);
+    let r = rythme_in(&dir, "en", &["profile", "p.ry"]);
+    assert_eq!((r.code, r.stdout.as_str()), (0, "599997\n"), "{}", r.stderr);
+    let lines: Vec<&str> = r.stderr.lines().collect();
+    assert!(lines[1].starts_with("Time of the program: ") && lines[1].ends_with(" ms"), "{}", r.stderr);
+    assert!(lines[3].starts_with("  function"), "{}", r.stderr);
+    assert!(lines[4].starts_with("  slow") && lines[4].ends_with("p.ry:1"), "{}", r.stderr);
+    assert!(r.stderr.contains("p.ry:3") && r.stderr.contains("for i in 1..n do"), "{}", r.stderr);
+    let r = rythme_in(&dir, "fr", &["profiler", "p.ry"]);
+    assert!(r.stderr.contains("Temps du programme : ") && r.stderr.contains("temps propre"), "{}", r.stderr);
+    assert_eq!(rythme_in(&dir, "en", &["profile", "nowhere.ry"]).code, 1);
+    let r = rythme_in(&dir, "en", &["profile", "--watch", "p.ry"]);
+    assert_eq!(r.code, 2);
+    assert!(r.stderr.contains("it has no `--watch`"), "{}", r.stderr);
+}

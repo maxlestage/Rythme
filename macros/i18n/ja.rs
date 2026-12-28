@@ -1033,6 +1033,7 @@ Commands
   rythme doc file.ry        write its documentation, in Markdown (--html: a web page)
   rythme steps file.ry      show the calculation step by step (fib(3) → fib(2) + fib(1) → ...)
   rythme debug file.ry      pause the program where you want and look at its values
+  rythme profile file.ry    show where the program spends its time
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
@@ -1078,6 +1079,7 @@ Topics (rythme help TOPIC)
   doc         documentation from the ## comments (rythme doc)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
+  profile     where a program spends its time (rythme profile)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
   python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
@@ -1101,6 +1103,7 @@ A specific function: rythme help map
   rythme doc file.ry        ドキュメントを Markdown で書く（--html：Web ページ）
   rythme steps file.ry      計算を 1 ステップずつ表示する（fib(3) → fib(2) + fib(1) → ...）
   rythme debug file.ry      好きな場所でプログラムを一時停止し、値を調べる
+  rythme profile file.ry    プログラムがどこで時間を使うかを示す
   rythme exercise           自動でチェックされる練習問題（list、start、check）
   rythme new NAME           プロジェクトを作る（rythme.toml、src/、tests/）
   rythme install            プロジェクトの依存関係をダウンロードする
@@ -1146,6 +1149,7 @@ A specific function: rythme help map
   doc         ## コメントから作るドキュメント（rythme doc）
   steps       1 ステップずつ表示される計算（rythme steps）
   debug       デバッガー：ブレークポイント、1 行ずつの実行、値（rythme debug）
+  profile     プログラムがどこで時間を使うか（rythme profile）
   editors     エディターで使う Rythme（VS Code、Neovim、Helix...）
   python      Python から来た人へ：何が変わるかを並べて比べる
   ruby        Ruby から来た人へ：ブロック、シンボル、メソッドチェーン
@@ -9773,6 +9777,96 @@ An empty line repeats next, step, finish or continue."#,
         ("Debugging {shown}. Pause somewhere with `break 12` or `break function`, then `run`; `help` lists the commands.", "{shown} をデバッグ中。`break 12` や `break function` で止める場所を決めてから `run`。`help` でコマンドを一覧できます。"),
         ("The program finished. `run` starts it again, `quit` leaves.", "プログラムが終了しました。`run` でもう一度開始、`quit` で終了します。"),
         ("The program stopped on an error. `run` starts it again, `quit` leaves.", "プログラムがエラーで止まりました。`run` でもう一度開始、`quit` で終了します。"),
+        // src/profile.rs: rythme profile
+        ("which file? Example: rythme profile hello.ry", "どのファイルですか？ 例: rythme profile hello.ry"),
+        ("run a program and show where it spends its time", "プログラムを実行し、どこで時間を使うかを示す"),
+        ("`rythme profile` follows one run of a program: it has no `--watch`", "`rythme profile` はプログラムの 1 回の実行を追います：`--watch` はありません"),
+        ("\nTime of the program: {}", "\nプログラムの時間：{}"),
+        ("function", "関数"),
+        ("calls", "呼び出し"),
+        ("its own time", "自身の時間"),
+        ("with its calls", "呼び出し先を含む"),
+        ("line", "行"),
+        ("time", "時間"),
+        ("(outside of any function)", "（関数の外）"),
+        ("of Rythme", "Rythme の関数"),
+        (r#"  --seed N        the same draws of random on every run
+  --sandbox       no files, folders, environment variables, network
+                  nor other programs
+  --format json   the report as JSON, with every function and every line
+  The program runs as with `rythme run`, more slowly: each call is followed.
+  The report comes at the end, on the error output. Exit code: the program's."#, r#"  --seed N        実行のたびに同じ乱数
+  --sandbox       ファイル、フォルダー、環境変数、ネットワーク、
+                  ほかのプログラムを使わせない
+  --format json   すべての関数と行を含む JSON の報告
+  プログラムは `rythme run` と同じように動きますが、呼び出しを 1 つずつ追うので
+  遅くなります。報告は最後にエラー出力へ書かれます。終了コード：プログラムのもの。"#),
+        (r#"WHERE A PROGRAM SPENDS ITS TIME: rythme profile
+
+`rythme profile` runs a program, then says where its time went:
+
+  rythme profile scores.ry
+
+  function   calls  its own time         with its calls
+  sort          10      61.20 ms  58 %        61.20 ms  58 %  of Rythme
+  best          10      40.02 ms  38 %       101.22 ms  96 %  scores.ry:3
+
+  line         calls       time
+  scores.ry:5     10   61.20 ms  58 %  sorted = sort(scores)
+
+  calls            how many times it was called: counted, not estimated
+  its own time     the time spent in the function itself
+  with its calls   the same, with everything it calls
+
+The functions come in the order of their own time: the first one is the one
+to improve. A line shows the time of everything that runs from it: the calls
+written there, or the turns of its loop. What takes less than a half percent
+of the time is left out.
+
+The words after the file are the arguments of the program, as with
+`rythme run`. The program runs more slowly, since each call is followed: the
+time of this work is not counted. What `async` functions do in their tasks is
+not followed: the time to wait for them is the one of `await`.
+
+What often makes a program faster:
+  - a call moved out of a loop, when its result is the same at each turn;
+  - `xs[i] = v` and `d = put(d key v)`, which change a value where it is;
+  - a set or a dict to look for a value, instead of `contains` on a list.
+
+`rythme profile --format json scores.ry` gives every function and every line
+to programs. The place where a program is slow is seldom the one you think:
+measure first, change after."#, r#"プログラムがどこで時間を使うか：rythme profile
+
+`rythme profile` はプログラムを実行し、時間をどこで使ったかを示します：
+
+  rythme profile scores.ry
+
+  関数     呼び出し  自身の時間        呼び出し先を含む
+  sort           10    61.20 ms  58 %   61.20 ms  58 %  Rythme の関数
+  best           10    40.02 ms  38 %  101.22 ms  96 %  scores.ry:3
+
+  行           呼び出し      時間
+  scores.ry:5        10  61.20 ms  58 %  sorted = sort(scores)
+
+  呼び出し            呼び出された回数：推定ではなく、数えたもの
+  自身の時間          その関数自身で使った時間
+  呼び出し先を含む    同じく、その関数が呼び出すものすべてを含む
+
+関数は自身の時間の順に並びます：最初のものが改善すべき関数です。行には、そこから
+実行されるすべての時間が示されます：そこに書かれた呼び出しや、ループの各回です。
+時間の 0.5 パーセント未満のものは省かれます。
+
+ファイルの後の語は、`rythme run` と同じくプログラムの引数です。呼び出しを 1 つずつ
+追うので、プログラムは遅くなりますが、その作業の時間は数えません。`async` 関数が
+タスクの中ですることは追いません：それを待つ時間は `await` の時間です。
+
+プログラムを速くすることが多いもの：
+  - 毎回結果が同じ呼び出しをループの外に出す；
+  - 値をその場で変える `xs[i] = v` と `d = put(d key v)`；
+  - 値を探すとき、リストの `contains` の代わりに集合や辞書を使う。
+
+`rythme profile --format json scores.ry` は、すべての関数と行をプログラムに渡します。
+遅い場所は、思っている場所とは違うことがほとんどです：まず測り、それから変えましょう。"#),
         (
             r#"THE DEBUGGER: rythme debug
 

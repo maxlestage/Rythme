@@ -1026,6 +1026,7 @@ Commands
   rythme doc file.ry        write its documentation, in Markdown (--html: a web page)
   rythme steps file.ry      show the calculation step by step (fib(3) → fib(2) + fib(1) → ...)
   rythme debug file.ry      pause the program where you want and look at its values
+  rythme profile file.ry    show where the program spends its time
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
@@ -1071,6 +1072,7 @@ Topics (rythme help TOPIC)
   doc         documentation from the ## comments (rythme doc)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
+  profile     where a program spends its time (rythme profile)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
   python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
@@ -1094,6 +1096,7 @@ A specific function: rythme help map
   rythme doc file.ry        生成它的文档，Markdown 格式（--html：网页）
   rythme steps file.ry      一步一步显示计算过程（fib(3) → fib(2) + fib(1) → ...）
   rythme debug file.ry      在你想要的地方暂停程序，查看它的值
+  rythme profile file.ry    显示程序的时间花在哪里
   rythme exercise           自动检查的练习（list、start、check）
   rythme new NAME           创建项目（rythme.toml、src/、tests/）
   rythme install            下载项目的依赖
@@ -1139,6 +1142,7 @@ A specific function: rythme help map
   doc         根据 ## 注释生成文档（rythme doc）
   steps       一步一步显示计算过程（rythme steps）
   debug       调试器：断点、逐行执行、查看值（rythme debug）
+  profile     程序的时间花在哪里（rythme profile）
   editors     在你的编辑器中使用 Rythme（VS Code、Neovim、Helix……）
   python      从 Python 转过来：有哪些不同，逐项对照
   ruby        从 Ruby 转过来：代码块、符号、方法链
@@ -9815,6 +9819,94 @@ An empty line repeats next, step, finish or continue."#, r#"命令（括号里�
         ("Debugging {shown}. Pause somewhere with `break 12` or `break function`, then `run`; `help` lists the commands.", "正在调试 {shown}。用 `break 12` 或 `break 函数名` 在某处暂停，然后输入 `run`；`help` 列出所有命令。"),
         ("The program finished. `run` starts it again, `quit` leaves.", "程序已结束。`run` 重新启动它，`quit` 退出。"),
         ("The program stopped on an error. `run` starts it again, `quit` leaves.", "程序因错误而停止。`run` 重新启动它，`quit` 退出。"),
+        // src/profile.rs: rythme profile
+        ("which file? Example: rythme profile hello.ry", "哪个文件？例如：rythme profile hello.ry"),
+        ("run a program and show where it spends its time", "运行程序，并显示它的时间花在哪里"),
+        ("`rythme profile` follows one run of a program: it has no `--watch`", "`rythme profile` 只跟踪程序的一次运行：它没有 `--watch`"),
+        ("\nTime of the program: {}", "\n程序用时：{}"),
+        ("function", "函数"),
+        ("calls", "调用"),
+        ("its own time", "自身用时"),
+        ("with its calls", "含其调用"),
+        ("line", "行"),
+        ("time", "用时"),
+        ("(outside of any function)", "（函数之外）"),
+        ("of Rythme", "Rythme 自带"),
+        (r#"  --seed N        the same draws of random on every run
+  --sandbox       no files, folders, environment variables, network
+                  nor other programs
+  --format json   the report as JSON, with every function and every line
+  The program runs as with `rythme run`, more slowly: each call is followed.
+  The report comes at the end, on the error output. Exit code: the program's."#, r#"  --seed N        每次运行都得到相同的随机数
+  --sandbox       不能使用文件、文件夹、环境变量、网络和其他程序
+  --format json   以 JSON 给出报告，包含每个函数和每一行
+  程序像 `rythme run` 那样运行，但会慢一些：每次调用都被跟踪。报告在最后写到
+  错误输出。退出码：程序自己的退出码。"#),
+        (r#"WHERE A PROGRAM SPENDS ITS TIME: rythme profile
+
+`rythme profile` runs a program, then says where its time went:
+
+  rythme profile scores.ry
+
+  function   calls  its own time         with its calls
+  sort          10      61.20 ms  58 %        61.20 ms  58 %  of Rythme
+  best          10      40.02 ms  38 %       101.22 ms  96 %  scores.ry:3
+
+  line         calls       time
+  scores.ry:5     10   61.20 ms  58 %  sorted = sort(scores)
+
+  calls            how many times it was called: counted, not estimated
+  its own time     the time spent in the function itself
+  with its calls   the same, with everything it calls
+
+The functions come in the order of their own time: the first one is the one
+to improve. A line shows the time of everything that runs from it: the calls
+written there, or the turns of its loop. What takes less than a half percent
+of the time is left out.
+
+The words after the file are the arguments of the program, as with
+`rythme run`. The program runs more slowly, since each call is followed: the
+time of this work is not counted. What `async` functions do in their tasks is
+not followed: the time to wait for them is the one of `await`.
+
+What often makes a program faster:
+  - a call moved out of a loop, when its result is the same at each turn;
+  - `xs[i] = v` and `d = put(d key v)`, which change a value where it is;
+  - a set or a dict to look for a value, instead of `contains` on a list.
+
+`rythme profile --format json scores.ry` gives every function and every line
+to programs. The place where a program is slow is seldom the one you think:
+measure first, change after."#, r#"程序的时间花在哪里：rythme profile
+
+`rythme profile` 运行一个程序，然后说明它的时间花在了哪里：
+
+  rythme profile scores.ry
+
+  函数     调用    自身用时         含其调用
+  sort       10    61.20 ms  58 %   61.20 ms  58 %  Rythme 自带
+  best       10    40.02 ms  38 %  101.22 ms  96 %  scores.ry:3
+
+  行           调用      用时
+  scores.ry:5    10  61.20 ms  58 %  sorted = sort(scores)
+
+  调用        被调用了多少次：是数出来的，不是估计的
+  自身用时    函数自己花的时间
+  含其调用    同上，再加上它调用的一切
+
+函数按自身用时排序：第一个就是最值得改进的。一行显示从它出发运行的一切所用的
+时间：写在那里的调用，或者它的循环的每一轮。用时不到百分之零点五的内容不显示。
+
+文件之后的词是程序的参数，和 `rythme run` 一样。程序会运行得慢一些，因为每次
+调用都被跟踪：这项工作的时间不计入。`async` 函数在任务里做的事不被跟踪：等待它们
+的时间算在 `await` 上。
+
+常常能让程序变快的做法：
+  - 如果每一轮的结果都相同，把调用移到循环外面；
+  - `xs[i] = v` 和 `d = put(d key v)`，它们就地修改值；
+  - 查找一个值时用集合或字典，而不是在列表上用 `contains`。
+
+`rythme profile --format json scores.ry` 把每个函数和每一行交给程序处理。程序慢的
+地方很少是你以为的地方：先测量，再修改。"#),
         (r#"THE DEBUGGER: rythme debug
 
 `rythme debug` runs a program and pauses it where you ask, to look at the

@@ -1031,6 +1031,7 @@ Commands
   rythme doc file.ry        write its documentation, in Markdown (--html: a web page)
   rythme steps file.ry      show the calculation step by step (fib(3) → fib(2) + fib(1) → ...)
   rythme debug file.ry      pause the program where you want and look at its values
+  rythme profile file.ry    show where the program spends its time
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
@@ -1076,6 +1077,7 @@ Topics (rythme help TOPIC)
   doc         documentation from the ## comments (rythme doc)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
+  profile     where a program spends its time (rythme profile)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
   python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
@@ -1099,6 +1101,7 @@ Comandos
   rythme doc arquivo.ry     escrever a documentação dele, em Markdown (--html: uma página web)
   rythme steps arquivo.ry   mostrar o cálculo passo a passo (fib(3) → fib(2) + fib(1) → ...)
   rythme debug arquivo.ry   pausar o programa onde quiser e olhar seus valores
+  rythme profile file.ry    mostra onde o programa passa o seu tempo
   rythme exercise           exercícios verificados automaticamente (list, start, check)
   rythme new NOME           criar um projeto (rythme.toml, src/, tests/)
   rythme install            baixar as dependências do projeto
@@ -1144,6 +1147,7 @@ Temas (rythme help TEMA)
   doc         documentação a partir dos comentários ## (rythme doc)
   steps       o cálculo mostrado passo a passo (rythme steps)
   debug       o depurador: pontos de parada, linha por linha, valores (rythme debug)
+  profile     onde um programa passa o seu tempo (rythme profile)
   editors     o Rythme no seu editor (VS Code, Neovim, Helix...)
   python      vindo do Python: o que muda, lado a lado
   ruby        vindo do Ruby: blocos, símbolos, cadeias de métodos
@@ -9989,6 +9993,101 @@ Uma linha vazia repete next, step, finish ou continue."#),
         ("Debugging {shown}. Pause somewhere with `break 12` or `break function`, then `run`; `help` lists the commands.", "Depurando {shown}. Pause em algum lugar com `break 12` ou `break função`, depois `run`; `help` lista os comandos."),
         ("The program finished. `run` starts it again, `quit` leaves.", "O programa terminou. `run` o inicia de novo, `quit` sai."),
         ("The program stopped on an error. `run` starts it again, `quit` leaves.", "O programa parou por causa de um erro. `run` o inicia de novo, `quit` sai."),
+        // src/profile.rs: rythme profile
+        ("which file? Example: rythme profile hello.ry", "que ficheiro? Exemplo: rythme profile ola.ry"),
+        ("run a program and show where it spends its time", "executar um programa e mostrar onde passa o seu tempo"),
+        ("`rythme profile` follows one run of a program: it has no `--watch`", "`rythme profile` segue uma execução de um programa: não tem `--watch`"),
+        ("\nTime of the program: {}", "\nTempo do programa: {}"),
+        ("function", "função"),
+        ("calls", "chamadas"),
+        ("its own time", "tempo próprio"),
+        ("with its calls", "com as suas chamadas"),
+        ("line", "linha"),
+        ("time", "tempo"),
+        ("(outside of any function)", "(fora de qualquer função)"),
+        ("of Rythme", "do Rythme"),
+        (r#"  --seed N        the same draws of random on every run
+  --sandbox       no files, folders, environment variables, network
+                  nor other programs
+  --format json   the report as JSON, with every function and every line
+  The program runs as with `rythme run`, more slowly: each call is followed.
+  The report comes at the end, on the error output. Exit code: the program's."#, r#"  --seed N        os mesmos números ao acaso em cada execução
+  --sandbox       sem ficheiros, pastas, variáveis de ambiente, rede nem
+                  outros programas
+  --format json   o relatório em JSON, com cada função e cada linha
+  O programa é executado como com `rythme run`, mais devagar: cada chamada é
+  seguida. O relatório vem no fim, na saída de erro. Código de saída: o do
+  programa."#),
+        (r#"WHERE A PROGRAM SPENDS ITS TIME: rythme profile
+
+`rythme profile` runs a program, then says where its time went:
+
+  rythme profile scores.ry
+
+  function   calls  its own time         with its calls
+  sort          10      61.20 ms  58 %        61.20 ms  58 %  of Rythme
+  best          10      40.02 ms  38 %       101.22 ms  96 %  scores.ry:3
+
+  line         calls       time
+  scores.ry:5     10   61.20 ms  58 %  sorted = sort(scores)
+
+  calls            how many times it was called: counted, not estimated
+  its own time     the time spent in the function itself
+  with its calls   the same, with everything it calls
+
+The functions come in the order of their own time: the first one is the one
+to improve. A line shows the time of everything that runs from it: the calls
+written there, or the turns of its loop. What takes less than a half percent
+of the time is left out.
+
+The words after the file are the arguments of the program, as with
+`rythme run`. The program runs more slowly, since each call is followed: the
+time of this work is not counted. What `async` functions do in their tasks is
+not followed: the time to wait for them is the one of `await`.
+
+What often makes a program faster:
+  - a call moved out of a loop, when its result is the same at each turn;
+  - `xs[i] = v` and `d = put(d key v)`, which change a value where it is;
+  - a set or a dict to look for a value, instead of `contains` on a list.
+
+`rythme profile --format json scores.ry` gives every function and every line
+to programs. The place where a program is slow is seldom the one you think:
+measure first, change after."#, r#"ONDE UM PROGRAMA PASSA O SEU TEMPO: rythme profile
+
+`rythme profile` executa um programa e depois diz para onde foi o seu tempo:
+
+  rythme profile scores.ry
+
+  função     cham.  tempo próprio  com as suas chamadas
+  sort          10      61.20 ms  58 %        61.20 ms  58 %  do Rythme
+  best          10      40.02 ms  38 %       101.22 ms  96 %  scores.ry:3
+
+  linha        cham.      tempo
+  scores.ry:5     10   61.20 ms  58 %  sorted = sort(scores)
+
+  chamadas                quantas vezes foi chamada: contado, não estimado
+  tempo próprio           o tempo passado na própria função
+  com as suas chamadas    o mesmo, com tudo o que ela chama
+
+As funções vêm na ordem do seu tempo próprio: a primeira é a que se deve
+melhorar. Uma linha mostra o tempo de tudo o que parte dela: as chamadas
+escritas ali, ou as voltas do seu ciclo. O que leva menos de meio por cento do
+tempo não é mostrado.
+
+As palavras depois do ficheiro são os argumentos do programa, como com
+`rythme run`. O programa corre mais devagar, porque cada chamada é seguida: o
+tempo desse trabalho não é contado. O que as funções `async` fazem nas suas
+tarefas não é seguido: o tempo de esperar por elas é o de `await`.
+
+O que muitas vezes torna um programa mais rápido:
+  - uma chamada fora de um ciclo, quando o resultado é igual em cada volta;
+  - `xs[i] = v` e `d = put(d chave v)`, que mudam um valor onde ele está;
+  - um conjunto ou um dicionário para procurar um valor, em vez de `contains`
+    numa lista.
+
+`rythme profile --format json scores.ry` dá cada função e cada linha aos
+programas. O lugar onde um programa é lento raramente é o que se pensa:
+primeiro medir, depois mudar."#),
         (r#"THE DEBUGGER: rythme debug
 
 `rythme debug` runs a program and pauses it where you ask, to look at the

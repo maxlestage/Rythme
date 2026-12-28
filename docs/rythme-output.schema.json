@@ -2,10 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/maxlestage/Rythme/blob/master/docs/rythme-output.schema.json",
   "title": "Rythme machine-readable output, version 1",
-  "description": "The JSON documents printed by `rythme check|verify|run|test|fix|explain|help|search|info --format json`. Within version 1, fields are only added, never removed or changed in meaning; readers must ignore fields they do not know. Messages, labels, help, titles and documentation are in the language of the messages (`--lang`); codes, keys and enumerated values never change.",
+  "description": "The JSON documents printed by `rythme check|verify|run|profile|test|fix|explain|help|search|info --format json`. Within version 1, fields are only added, never removed or changed in meaning; readers must ignore fields they do not know. Messages, labels, help, titles and documentation are in the language of the messages (`--lang`); codes, keys and enumerated values never change.",
   "anyOf": [
     { "$ref": "#/$defs/check" }, { "$ref": "#/$defs/verify" },
     { "$ref": "#/$defs/run" },
+    { "$ref": "#/$defs/profile" },
     { "$ref": "#/$defs/test" },
     { "$ref": "#/$defs/fix_report" },
     { "$ref": "#/$defs/explain_one" },
@@ -21,7 +22,7 @@
       "required": ["version", "command", "rythme", "language"],
       "properties": {
         "version": { "const": 1, "description": "The version of these documents." },
-        "command": { "enum": ["check", "verify", "run", "test", "fix", "explain", "help", "search", "info"] },
+        "command": { "enum": ["check", "verify", "run", "profile", "test", "fix", "explain", "help", "search", "info"] },
         "rythme": { "type": "string", "description": "The version of Rythme, like \"1.0.0\"." },
         "language": { "enum": ["en", "fr", "es", "de", "pt", "zh", "it", "ja"], "description": "The language of the messages." }
       }
@@ -156,6 +157,62 @@
           }
         },
         "diagnostics": { "$ref": "#/$defs/diagnostics" }
+      }
+    },
+    "profile": {
+      "allOf": [{ "$ref": "#/$defs/head" }],
+      "type": "object",
+      "required": ["file", "ok", "exit_code", "stdout", "stderr", "seconds", "summary", "diagnostics", "measured_seconds", "functions", "lines"],
+      "properties": {
+        "command": { "const": "profile" },
+        "file": { "type": "string" },
+        "ok": { "type": "boolean" },
+        "exit_code": { "type": "integer", "minimum": 0, "maximum": 255, "description": "The one of the program." },
+        "stdout": { "type": "string", "description": "What the program printed." },
+        "stderr": { "type": "string", "description": "What the program wrote on the error output (`debug`), without the diagnostics." },
+        "seconds": { "type": "number", "minimum": 0, "description": "With the time taken to follow the calls." },
+        "summary": {
+          "type": "object",
+          "required": ["errors", "warnings"],
+          "properties": {
+            "errors": { "type": "integer", "minimum": 0 },
+            "warnings": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "diagnostics": { "$ref": "#/$defs/diagnostics" },
+        "measured_seconds": { "type": "number", "minimum": 0, "description": "The time of the program: the one that the functions share." },
+        "functions": {
+          "type": "array",
+          "description": "Every function that ran, the one that took the most time itself first.",
+          "items": {
+            "type": "object",
+            "required": ["name", "kind", "file", "range", "calls", "own_seconds", "seconds"],
+            "properties": {
+              "name": { "type": ["string", "null"], "description": "null: a function without a name, or what is outside of any function." },
+              "kind": { "enum": ["function", "builtin", "program"], "description": "program: what is written outside of any function." },
+              "file": { "type": ["string", "null"] },
+              "range": { "anyOf": [{ "$ref": "#/$defs/range" }, { "type": "null" }] },
+              "calls": { "type": "integer", "minimum": 0 },
+              "own_seconds": { "type": "number", "minimum": 0, "description": "Without what it calls." },
+              "seconds": { "type": "number", "minimum": 0, "description": "With what it calls." }
+            }
+          }
+        },
+        "lines": {
+          "type": "array",
+          "description": "Every line with a call or a loop, the one that took the most time first.",
+          "items": {
+            "type": "object",
+            "required": ["file", "line", "text", "calls", "seconds"],
+            "properties": {
+              "file": { "type": "string" },
+              "line": { "type": "integer", "minimum": 1 },
+              "text": { "type": "string" },
+              "calls": { "type": "integer", "minimum": 0, "description": "The calls made from it." },
+              "seconds": { "type": "number", "minimum": 0, "description": "What runs from it: its calls, with all that they do, and the turns of its loop." }
+            }
+          }
+        }
       }
     },
     "test": {
