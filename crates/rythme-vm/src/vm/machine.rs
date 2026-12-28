@@ -8,6 +8,8 @@ use std::arch::asm;
 
 /// `x`, of which the compiler knows nothing more: what it holds is read when
 /// it is needed, not all at once before.
+// (`nomem` with a pointer: true here, there is no instruction to use it.)
+#[allow(clippy::pointers_in_nomem_asm_block)]
 #[inline(always)]
 pub fn unseen<T>(x: &T) -> &T {
     #[cfg(all(any(target_arch = "x86_64", target_arch = "aarch64"), not(miri)))]

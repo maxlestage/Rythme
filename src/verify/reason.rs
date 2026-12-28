@@ -1989,7 +1989,7 @@ impl<'w> Reasoner<'w> {
                 return vec![(path, Out::Value(v))];
             }
         }
-        if let Some(v) = self.to_text(name, &vs, &mut path) {
+        if let Some(v) = self.as_text(name, &vs, &mut path) {
             return vec![(path, Out::Value(v))];
         }
         if let Some(v) = self.parts_builtin(name, &vs, &mut path) {

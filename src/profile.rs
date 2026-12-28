@@ -312,7 +312,7 @@ impl Profile {
     /// The functions, those that take the most time themselves first.
     fn sorted_funcs(&self) -> Vec<&Func> {
         let mut funcs: Vec<&Func> = self.funcs.iter().collect();
-        funcs.sort_by(|a, b| b.own.cmp(&a.own));
+        funcs.sort_by_key(|f| std::cmp::Reverse(f.own));
         funcs
     }
 

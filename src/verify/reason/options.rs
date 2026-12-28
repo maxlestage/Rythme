@@ -330,7 +330,7 @@ impl Reasoner<'_> {
     }
 
     /// `first(xs)`, `get(xs i)`, `find(xs f)`: an element of a list or a
-    /// character of a text, when there is one.
+    /// character of a text, when there is one. And `min_by(xs f)`.
     pub(super) fn one_element(&mut self, name: &str, id: u32, more: &[V], path: &mut Path) -> Option<V> {
         let zero = Poly::constant(0);
         let len = self.known_length(id, path);
@@ -348,7 +348,12 @@ impl Reasoner<'_> {
                 let V::Thing(kept) = self.part(Origin::Kept(id, f.clone(), around.clone()), &len, path) else { return None };
                 (yes, kept)
             }
-            ("min_by" | "max_by", [_]) if self.is_list(id) => (self.fact(some), id),
+            // The element itself: with an empty list, the program stops.
+            ("min_by" | "max_by", [_]) if self.is_list(id) => {
+                let some = self.fact(some);
+                self.after(path, &some);
+                return Some(self.element(id, path));
+            }
             _ => return None,
         };
         let (v, more) = self.aside(path, |r, p| r.element(of, p));
@@ -663,7 +668,7 @@ impl Reasoner<'_> {
     }
 
     /// `text(n)`, and the texts made of a list.
-    pub(super) fn to_text(&mut self, name: &str, vs: &[V], path: &mut Path) -> Option<V> {
+    pub(super) fn as_text(&mut self, name: &str, vs: &[V], path: &mut Path) -> Option<V> {
         match (name, vs) {
             ("text", [V::Int(n)]) => match n.value() {
                 Some(n) => Some(self.written_text(&n.to_string())),
