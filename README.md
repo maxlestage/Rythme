@@ -218,6 +218,7 @@ cargo install --path .       # or install it in your PATH
 | `rythme run --watch hello.ry` | run it again each time you save one of its files |
 | `rythme check hello.ry`     | find problems without running the program      |
 | `rythme verify hello.ry`    | say which promises (`requires`, `ensures`...) are proved, without running the program |
+| `rythme profile hello.ry`   | say where a program spends its time: the functions and the lines that take the most |
 | `rythme fix hello.ry`       | apply the safe fixes of those problems (`--dry-run`: only show the diff) |
 | `rythme test hello.ry`      | run the tests written in the file (also a folder: `rythme test .`, with `--filter NAME`, `--watch`) |
 | `rythme fmt hello.ry`       | give the code its official layout (also a folder: `rythme fmt .`) |
@@ -533,7 +534,7 @@ and a loop on one line needs no `end`. A few programs of 3.x change meaning
 with other programs, more functions for files. Rythme 5.0 only adds too:
 promises (`requires`, `ensures`, `invariant`, `where`) and `rythme verify`.
 No program of 4.x has to change. From 5.0 on, for every 5.x version (5.0,
-5.1, 5.2...):
+5.1, 5.2, 5.3...):
 
 - **A program that runs keeps running, with the same output.** The same
   program, given the same input (arguments, files, standard input, clock),

@@ -75,6 +75,7 @@ pub const JA: Texts = Texts {
         ("rythme hello.ry", "プログラムを実行する。rythme run --watch hello.ry なら変更のたびに実行し直す"),
         ("rythme check hello.ry", "プログラムを実行せずに問題を見つける"),
         ("rythme verify hello.ry", "プログラムを実行せずに、どの約束（requires、ensures）が証明されているかを示す"),
+        ("rythme profile hello.ry", "プログラムがどこで時間を使っているかを示す：最も時間のかかる関数と行"),
         ("rythme test hello.ry", "ファイルに書いたテストを実行する。rythme test . ならフォルダーのテスト（--filter、--watch）"),
         ("rythme fmt hello.ry", "コードを公式のレイアウトに整形する"),
         ("rythme help map", "トピックや関数のヘルプ"),

@@ -3,7 +3,7 @@
 *[English version →](reference.md)*
 
 Ce manuel décrit le langage Rythme et ses outils, tels que les réalise
-l'interpréteur `rythme`, version 5.2.0. Il se veut complet et précis :
+l'interpréteur `rythme`, version 5.3.0. Il se veut complet et précis :
 quelqu'un qui voudrait écrire une seconde implémentation de Rythme doit y
 trouver toutes les règles. Il se veut aussi lisible par des étudiants :
 chaque règle est accompagnée d'un petit programme et de ce qu'il affiche
@@ -5311,6 +5311,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `FICHIER [ARGS...]` | `run [--seed N] [--watch] FICHIER [ARGS...]`, `lancer` | vérifie puis exécute le programme ; `ARGS` est donné à `args()` ; avec `--seed N` (un nombre entier, avant le fichier), `random` et `shuffle` tirent les mêmes valeurs à chaque lancement, comme après `random_seed(N)` ; avec `--watch`, il est relancé à chaque changement (voir plus bas). Sans fichier, dans un projet : son programme (voir [7.7](#77-projets-et-paquets)), et de même pour `test`, `check`, `fmt` et `doc` |
 | `check FICHIER...` | `verifier`, `vérifier` | vérifie chaque programme sans l'exécuter (voir [5.5](#55-la-vérification-avant-lexécution)) |
 | `verify [--format json] FICHIER...` | `prouver` | dit quelles promesses sont prouvées (voir [7.13](#713-ce-qui-est-prouvé--rythme-verify)) |
+| `profile [--seed N] [--sandbox] [--format json] FICHIER [ARGS...]` | `profiler` | lance le programme, puis dit où son temps est passé (voir [7.14](#714-où-passe-le-temps--rythme-profile)) |
 | `test CHEMIN... [--filter TEXTE] [--seed N] [--watch] [-- ARGS...]` | `tester` | lance les tests de fichiers et de dossiers (voir [4.8](#48-tests)) |
 | `fmt [--check] FICHIER...` | `format`, `formater` | donne au code sa mise en forme officielle ; aussi un dossier, ou `-` pour l'entrée standard (voir [7.4](#74-la-mise-en-forme--rythme-fmt)) |
 | `doc [--html] [--out FICHIER] FICHIER...` | `documenter` | écrit la documentation de fichiers ou de dossiers, en Markdown ou sous forme de page web (voir [7.6](#76-la-documentation--rythme-doc)) |
@@ -5335,7 +5336,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
-| `version` | `--version`, `-V` | affiche `rythme 5.2.0` |
+| `version` | `--version`, `-V` | affiche `rythme 5.3.0` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -5486,7 +5487,7 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 
 ```text
 $ rythme version
-rythme 5.2.0
+rythme 5.3.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("bonjour")'
@@ -5555,7 +5556,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 5.2.0 — :help pour l'aide, :quit pour quitter
+Rythme 5.3.0 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"
@@ -6375,7 +6376,7 @@ $ rythme check --format json somme.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "5.2.0", "language": "fr",
+{"version": 1, "command": "check", "rythme": "5.3.0", "language": "fr",
  "ok": false, "exit_code": 1,
  "files": [{"file": "somme.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -6896,7 +6897,7 @@ print(moitie(x))
 `rythme verify moitie.ry` :
 
 ```text
-rythme verify moitie.ry        rythme 5.2.0 · sha256:b78a32058903
+rythme verify moitie.ry        rythme 5.3.0 · sha256:b78a32058903
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -7025,6 +7026,68 @@ propres règles, qui sont testés, pas prouvés.
 
 `--format json` donne le même rapport à un programme. Le nom français de la
 commande est `rythme prouver`.
+
+### 7.14 Où passe le temps : `rythme profile`
+
+`rythme profile fichier.ry` (`rythme profiler`) lance un programme, puis dit où son
+temps est passé. Pour ce fichier, `premiers.ry` :
+
+```rythme
+fn est_premier(n)
+  for d in 2..n - 1 do
+    if n % d == 0 then return false
+  end
+  true
+end
+
+fn premiers(limite)
+  trouves = []
+  for n in 2..limite do
+    if est_premier(n) then trouves = push(trouves n)
+  end
+  trouves
+end
+
+print(len(premiers(5000)))
+```
+
+`rythme profile premiers.ry` :
+
+```text
+669
+
+Temps du programme : 74.62 ms
+
+  fonction     appels  temps propre        avec ses appels
+  est_premier   4 999      73.65 ms  99 %         73.65 ms   99 %  premiers.ry:1
+  premiers          1       0.66 ms   1 %         74.50 ms  100 %  premiers.ry:8
+
+  ligne           appels     temps
+  premiers.ry:16       3  74.62 ms  100 %  print(len(premiers(5000)))
+  premiers.ry:11   5 668  74.27 ms  100 %  if est_premier(n) then trouves = push(trouves n)
+  premiers.ry:2        0  73.34 ms   98 %  for d in 2..n - 1 do
+```
+
+- **appels** : combien de fois la fonction a été appelée. C'est compté, pas estimé.
+- **temps propre** : passé dans la fonction elle-même ; les fonctions sont dans cet
+  ordre, et la première est celle à améliorer.
+- **avec ses appels** : le même, avec tout ce qu'elle appelle.
+- Une **ligne** montre le temps de tout ce qui part d'elle : les appels qui y sont
+  écrits, ou les tours de sa boucle.
+
+Ici, `est_premier` essaie tous les diviseurs : `if d * d > n then return true` en haut
+de sa boucle rend le programme plus de dix fois plus rapide.
+
+Le programme fait ce qu'il fait avec `rythme run` : même affichage, même code de
+sortie, même erreur ; ses arguments suivent le fichier. Le rapport est sur la sortie
+d'erreur : `rythme profile fichier.ry > resultat.txt` ne garde que le résultat. `--seed N`
+et `--sandbox` marchent comme avec `run`. Le programme est plus lent pendant qu'il est
+suivi ; le temps de ce travail n'est pas compté. Ce qui prend moins d'un demi pour cent
+du temps n'est pas dans le texte, mais il est dans `--format json`, dont les temps sont en
+secondes.
+
+Ce que font les fonctions `async` dans leurs tâches n'est pas suivi : le temps passé à
+les attendre est celui d'`await`.
 
 ## Annexe A. Grammaire
 

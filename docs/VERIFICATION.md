@@ -159,7 +159,7 @@ print(half(x))
 le texte est :
 
 ```text
-rythme verify half.ry        rythme 5.2.0 · sha256:60335868678a
+rythme verify half.ry        rythme 5.3.0 · sha256:60335868678a
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -188,7 +188,7 @@ format est dans [le schéma](rythme-output.schema.json) (`verify`). Ici, les deu
 
 ```json
 {
-  "version": 1, "command": "verify", "rythme": "5.2.0", "language": "en",
+  "version": 1, "command": "verify", "rythme": "5.3.0", "language": "en",
   "files": [{"path": "half.ry", "sha256": "6033...", "termination": "NOT PROVED", "overall": "NOT FULLY VERIFIED"}],
   "promises": [
     {
@@ -265,7 +265,8 @@ juge, puis les lance sur 169 paires de valeurs. Une promesse dite `PROVED` qui a
 fin est dite `PROVED` : un seul qui continue sans fin fait échouer le test. Un autre passe en revue 432 phrases sur `//`
 et `%`, pour tous les signes. La suite essaie 480 programmes à chaque passage ; 13 500 autres avaient été essayés avant la
 5.0 : 11 701 `PROVED`, aucun faux. Depuis la 5.2, deux recherches de plus font de même pour les enregistrements et les dictionnaires (210 cas chacun),
-et pour deux ou trois fonctions qui s'appellent l'une l'autre : 3 500 programmes essayés avant la 5.2, aucun faux. Et 24
+et pour deux ou trois fonctions qui s'appellent l'une l'autre : 3 500 programmes essayés avant la 5.2, aucun faux. Depuis la 5.3,
+deux autres le font pour les textes et pour les `Option` : NNNN programmes essayés, aucun faux. Et 51
 fausses règles, glissées exprès une par une, ont toutes fait échouer un de ces tests, au hasard ou écrit à la main. Ce sont
 des tests, pas une preuve.
 

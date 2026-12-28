@@ -114,6 +114,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme run --watch hello.ry` | ファイルを保存するたびにもう一度実行する      |
 | `rythme check hello.ry`     | プログラムを実行せずに問題を見つける             |
 | `rythme verify hello.ry`    | プログラムを実行せずに、どの約束（`requires`、`ensures` など）が証明されているかを示す |
+| `rythme profile hello.ry`   | プログラムがどこで時間を使っているかを示す：最も時間のかかる関数と行 |
 | `rythme test hello.ry`      | ファイルに書いたテストを実行する                 |
 | `rythme fmt hello.ry`       | コードを公式のレイアウトに整形する               |
 | `rythme new hello`          | 新しいプロジェクト：`rythme.toml`、`src/`、`tests/` |

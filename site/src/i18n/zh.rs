@@ -72,6 +72,7 @@ pub const ZH: Texts = Texts {
         ("rythme hello.ry", "运行一个程序；rythme run --watch hello.ry 会在每次修改后重新运行它"),
         ("rythme check hello.ry", "不运行程序就找出问题"),
         ("rythme verify hello.ry", "不运行程序，说明哪些承诺（requires、ensures）已被证明"),
+        ("rythme profile hello.ry", "说明程序的时间花在哪里：最耗时的函数和行"),
         ("rythme test hello.ry", "运行文件中写的测试；rythme test . 运行一个文件夹中的测试（--filter、--watch）"),
         ("rythme fmt hello.ry", "把代码整理成官方格式"),
         ("rythme help map", "某个主题或函数的帮助"),

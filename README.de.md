@@ -147,6 +147,7 @@ Weitere Möglichkeiten in der [englischen README](README.md#install).
 | `rythme run --watch hallo.ry` | es jedes Mal neu ausführen, wenn du eine seiner Dateien speicherst |
 | `rythme check hallo.ry`     | Probleme finden, ohne das Programm auszuführen    |
 | `rythme verify hallo.ry`    | sagen, welche Versprechen (`requires`, `ensures`...) bewiesen sind, ohne das Programm auszuführen |
+| `rythme profile hallo.ry`   | sagen, wo ein Programm seine Zeit verbringt: die Funktionen und Zeilen, die am meisten brauchen |
 | `rythme test hallo.ry`      | die Tests in der Datei ausführen                  |
 | `rythme fmt hallo.ry`       | dem Code sein offizielles Layout geben            |
 | `rythme new hallo`          | ein neues Projekt: `rythme.toml`, `src/`, `tests/` |
@@ -185,7 +186,7 @@ sie. 4.1 fügt nur hinzu: `break` und `continue`, Standardwerte für Parameter,
 `xs[0] = 9`, `run` und `ask` für die Arbeit mit anderen Programmen. Auch
 5.0 fügt nur hinzu: Versprechen (`requires`, `ensures`, `invariant`, `where`) und
 `rythme verify`; kein Programm von 4.x muss sich ändern. Ab 5.0 gilt: In allen
-Versionen 5.x (5.0, 5.1, 5.2...) läuft ein
+Versionen 5.x (5.0, 5.1, 5.2, 5.3...) läuft ein
 Programm, das läuft, weiter, mit derselben Ausgabe (bei denselben Eingaben)
 und demselben Exit-Code; die Fehler- und Warnungscodes (`E003`, `W004`...)
 behalten ihre Bedeutung; was entfernt werden soll, gibt zuerst mindestens eine

@@ -229,6 +229,7 @@ cargo install --path .       # ou l'installer dans le PATH
 | `rythme run --watch bonjour.ry` | le relancer à chaque fois que vous enregistrez un de ses fichiers |
 | `rythme check bonjour.ry`   | trouver les problèmes sans lancer le programme      |
 | `rythme verify bonjour.ry`  | dire quelles promesses (`requires`, `ensures`...) sont prouvées, sans lancer le programme |
+| `rythme profile bonjour.ry` | dire où un programme passe son temps : les fonctions et les lignes qui en prennent le plus |
 | `rythme fix bonjour.ry`     | appliquer les corrections sûres de ces problèmes (`--dry-run` : montrer seulement le diff) |
 | `rythme test bonjour.ry`    | lancer les tests écrits dans le fichier (aussi un dossier : `rythme test .`, avec `--filter NOM`, `--watch`) |
 | `rythme fmt bonjour.ry`     | mettre le code en forme dans le style officiel (aussi un dossier : `rythme fmt .`) |
@@ -522,7 +523,7 @@ travailler avec d'autres programmes, plus de fonctions pour les fichiers.
 Rythme 5.0 ne fait qu'ajouter, elle aussi : les promesses (`requires`,
 `ensures`, `invariant`, `where`) et `rythme verify`. Aucun programme de la 4.x
 n'a besoin de changer. À partir de la 5.0, pour toutes les versions 5.x (5.0,
-5.1, 5.2...) :
+5.1, 5.2, 5.3...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même
   sortie.** Le même programme, avec les mêmes entrées (arguments, fichiers,

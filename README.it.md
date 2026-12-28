@@ -142,6 +142,7 @@ Altri modi nel [README in inglese](README.md#install).
 | `rythme run --watch hello.ry` | lo esegue di nuovo ogni volta che salvi uno dei suoi file |
 | `rythme check hello.ry`     | trova i problemi senza eseguire il programma     |
 | `rythme verify hello.ry`    | dice quali promesse (`requires`, `ensures`...) sono dimostrate, senza eseguire il programma |
+| `rythme profile hello.ry`   | dice dove un programma passa il suo tempo: le funzioni e le righe che ne prendono di più |
 | `rythme test hello.ry`      | esegue i test scritti nel file                   |
 | `rythme fmt hello.ry`       | dà al codice il suo formato ufficiale            |
 | `rythme new hello`          | nuovo progetto: `rythme.toml`, `src/`, `tests/`  |
@@ -179,7 +180,7 @@ li elenca. La 4.1 aggiunge soltanto: `break` e `continue`, valori predefiniti
 per i parametri, `xs[0] = 9`, `run` e `ask` per lavorare con altri programmi.
 Anche la 5.0 aggiunge soltanto: promesse (`requires`, `ensures`, `invariant`,
 `where`) e `rythme verify`; nessun programma della 4.x deve cambiare.
-Dalla 5.0 in poi, in tutte le versioni 5.x (5.0, 5.1, 5.2...): un
+Dalla 5.0 in poi, in tutte le versioni 5.x (5.0, 5.1, 5.2, 5.3...): un
 programma che funziona continua a funzionare, con lo stesso output (a parità
 di input) e lo stesso codice di uscita; i codici di errore e di avviso
 (`E003`, `W004`...) mantengono il loro significato; una funzionalità da

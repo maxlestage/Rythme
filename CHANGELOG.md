@@ -12,6 +12,27 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-28
+
+Loops are two to four times faster, `rythme profile` says where a program spends its time, and `rythme verify` follows texts and Options. Rythme 5.3 adds to 5.2 and removes nothing: a program that runs with 5.2 gives the same result.
+
+### Added
+
+- **`rythme profile file.ry`** (`rythme profiler`) runs a program, then says where its time went: for each function, how many times it was called, its own time and its time with what it calls, then the lines that take the most. The program prints what it prints with `run`; the report is on the error output, and `--format json` gives it to a program. `rythme help profile` explains it.
+- **`rythme verify` follows texts**, by their length: after `if t != ""`, `t[0]` is there; `ensures len(result) <= 20` can be `PROVED` through `+`, `"{...}"`, `take`, `drop`, `trim`, `repeat`, `pad_left`, `split` and loops.
+- **`rythme verify` follows `Option` and `Result`**: `first`, `last`, `get`, `find`, `index_of`, `parse_int`, `map`, `and_then`, `unwrap_or`, `ok_or`, `?`, `match`, `is_some` and `== None`. The report has a new line, `Value to unwrap`: is there always a value at each `unwrap` and `expect`? In JSON, these places have the kind `unwrap`.
+- `rythme verify` tries functions on texts and Options too, to look for a case where a promise is false.
+
+### Changed
+
+- **The virtual machine is faster**: whole numbers in a loop, numbers with a point, `for i in 1..n`, `while i < n`, and lists and dictionaries changed where they are (`xs[i] = v`, `d[k] += 1`, `grid[y][x] = v`). In the laboratory (`bench/lab`), four programs of five take between a half and a quarter of the time.
+- A function may call itself deeper before the error E014.
+- `rythme verify`: an `unwrap` that surely stops the program is `BROKEN`, and one that is not proved is `CHECKED`: a file that was `FULLY VERIFIED` may have such a line now.
+
+### Fixed
+
+- `rythme verify` could say `PROVED` of a division by zero: in a `match`, after the case `[]`, it took the empty text `""` for impossible too.
+
 ## [5.2.0] - 2026-12-27
 
 Tasks can talk to each other while they run, and `rythme verify` follows records, dictionaries and functions that call each other. Rythme 5.2 adds to 5.1 and removes nothing: a program that runs with 5.1 gives the same result.

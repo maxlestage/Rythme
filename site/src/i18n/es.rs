@@ -75,6 +75,7 @@ pub const ES: Texts = Texts {
         ("rythme hola.ry", "ejecutar un programa; rythme run --watch hola.ry lo repite con cada cambio"),
         ("rythme check hola.ry", "encontrar los problemas sin ejecutar el programa"),
         ("rythme verify hola.ry", "decir qué promesas (requires, ensures) están demostradas, sin ejecutar el programa"),
+        ("rythme profile hola.ry", "decir en qué gasta su tiempo un programa: las funciones y las líneas que más ocupan"),
         ("rythme test hola.ry", "ejecutar las pruebas escritas en el archivo; rythme test . las de una carpeta (--filter, --watch)"),
         ("rythme fmt hola.ry", "dar al código su formato oficial"),
         ("rythme help map", "la ayuda de un tema o de una función"),

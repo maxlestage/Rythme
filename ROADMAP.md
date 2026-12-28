@@ -189,6 +189,15 @@ Elle ajoute, et n'enlève rien :
 - **`rythme verify`** suit les enregistrements et les dictionnaires, et prouve que des fonctions qui s'appellent l'une
   l'autre finissent.
 
+## Ce qu'apporte la 5.3
+
+Elle ajoute, et n'enlève rien :
+
+- **vitesse** : la VM lance deux à quatre fois plus vite les boucles sur des entiers, sur des nombres à virgule et sur une
+  liste ou un dictionnaire changé sur place ; aucun programme de `bench/` n'est plus lent ;
+- **`rythme profile`** : où un programme passe son temps, par fonction et par ligne ;
+- **`rythme verify`** suit les textes, par leur longueur, les `Option` et les `Result`, et regarde chaque `unwrap`.
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.
@@ -294,7 +303,7 @@ Livrable : des promesses écrites, et un rapport qui ne ment pas. Détails :
 | Préconditions (`requires`), à l'exécution | existe | toujours vérifiées, sans option pour les couper | `tests/promises.rs` ; `tests/compat.rs` : aucun programme de 4.x ne change |
 | Types avec condition, invariants, postconditions | existe | `where`, `invariant`, `ensures` | les mêmes |
 | `rythme verify` et son rapport | existe | `PROVED`, `CHECKED`, `BROKEN`, et ce sur quoi chaque preuve s'appuie ; JSON | `tests/verify.rs` : des programmes au hasard, lancés pour chercher une preuve fausse |
-| Petit calcul en Rust, puis solveur en option | partiel | le calcul existe, pour les entiers, le contenu des listes et la fin des boucles et des fonctions ; pas de solveur | quatorze fausses règles glissées exprès : les tests les voient toutes |
+| Petit calcul en Rust, puis solveur en option | partiel | le calcul existe, pour les entiers, le contenu des listes, les fiches, les dictionnaires, les textes, les `Option` et la fin des boucles et des fonctions ; pas de solveur | 51 fausses règles glissées exprès, une par une : les tests les voient toutes |
 | Exploration d'un modèle | à faire | après l'annulation des tâches | |
 | Preuves ciblées en Lean | à faire | un petit cœur de la MIR ; outil d'atelier | la preuve est relue par Lean ; le lien avec le code Rust n'est que testé |
 
@@ -309,7 +318,7 @@ viennent du premier texte.
 | Collections | existe | listes, fiches, dictionnaires, ensembles ; pas de version compacte pour les nombres, sauf dans quelques fonctions | `bench/` |
 | Async/Await | existe | [ASYNC.md](docs/runtime/ASYNC.md) ; 2 à 8 fils qui calculent, 64 en tout | `tests/tasks.rs` |
 | Annulation, délai, première réponse | existe | `cancel`, `await_for`, `await_first` ; une tâche qui attend laisse son cœur aux autres | `tests/tasks.rs` : une tâche arrêtée arrête celles qu'elle a lancées, et le programme qu'elle attend |
-| Canaux | à faire | | |
+| Canaux | existe | `channel`, `send`, `receive`, `close` ; une attente que rien ne peut finir est une erreur | `tests/tasks.rs` |
 | Erreurs | partiel | typées (`Result(Text Erreur)`, `map_err`) ; pas de chaîne de causes toute faite | |
 | Cryptographie | écarté dans `rythme` | rien au-delà des sommes de contrôle : des bibliothèques auditées, ou pas de fonction | |
 | Gestionnaire de paquets | existe | `new`, `add`, `install`, `update`, `search`, `info`, `publish`, `yank`, `login` ; `rythme.lock` ; registres privés | `tests/projects.rs`, `tests/registry.rs` |
@@ -342,7 +351,7 @@ Livrable : un rapport public. Détails : [TESTING.md](docs/TESTING.md), [BENCHMA
 | Mesures face à d'autres langages | partiel | Rust, C et Go, 5 programmes : la VM est environ 15 à 60 fois plus lente que Rust | `bench/lab/lab.py` |
 | Mesures face à Blood | à faire | quand le natif saura lancer le laboratoire, pas avant | la même ligne du même tableau |
 | Rien ne ralentit sans qu'on le sache | existe | la CI échoue si un programme de `bench/` demande 5 % d'instructions de plus que la version publiée | `bench/instructions.sh` |
-| Profileur | à faire | | |
+| Profileur | existe | `rythme profile` : appels comptés, temps par fonction et par ligne ; ne suit pas les tâches | `tests/machine.rs` : même affichage qu'avec `run`, sur des exemples |
 | Audit des dépendances | à faire | rien ne le vérifie | une ligne de CI |
 | Audit de sécurité externe | à faire | l'audit interne de `--sandbox` est fait | un rapport écrit par d'autres |
 
@@ -400,7 +409,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 
 | Commande demandée | Recommandation |
 |---|---|
-| `targets`, `audit`, `migrate`, `profile`, `bench` | à ajouter, chacune quand elle fait vraiment quelque chose |
+| `targets`, `audit`, `migrate`, `bench` (`profile` : fait en 5.3) | à ajouter, chacune quand elle fait vraiment quelque chose |
 | `verify` | les contrats d'un programme, comme dans le second texte (phase 7). La vérification des signatures des paquets, que le premier texte mettait là, va dans `install` et `audit` ; **à confirmer** |
 | `compile` | non : ce serait un deuxième nom pour `build` |
 | `lint` | non : `check` donne déjà les avertissements ; plutôt une option de `check` |
@@ -412,7 +421,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 1. Agrandir le natif de Linux x86-64 (phase 4) : les fiches (*records*), puis `dict` et `set`, puis les promesses. `rythme build
    --backend native` attend que presque tous les programmes de référence passent.
 2. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
-3. `rythme verify` : les textes, les `Option`, et ce qu'une fonction donnée en valeur reçoit.
+3. `rythme verify` : ce qu'une fonction donnée en valeur reçoit, et les types du programme à plusieurs cas.
 4. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
 
 ---

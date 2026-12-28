@@ -1,0 +1,24 @@
+# Lists, dictionaries and records changed where they are, and those that share them.
+fn f(n)
+  xs = [0 0.5 9223372036854775807 0]
+  old = [xs]
+  s = 0
+  for i in 0..n do
+    xs[0] += i * i - 1
+    xs[1] *= 2.0
+    xs[2] += 1
+    xs[-1] = [i]
+    x = i
+    while x != 0 do x = if x % 2 == 0 then x // 2 else x - 1
+    s = s + i % 3 * i // 2
+  end
+  k = 0
+  while k < n do k += 1
+  t = 1.5
+  while t < n do t = t * t - 0.25 + t
+  c = s * 2 - k
+  for i in 5..1 do c = i
+  for i in 9223372036854775806..9223372036854775807 do c -= i
+  [xs old c t]
+end
+print(f(4))

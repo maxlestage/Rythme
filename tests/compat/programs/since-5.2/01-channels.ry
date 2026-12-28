@@ -1,0 +1,31 @@
+# Values that go from a task to another.
+async fn numbers(to n)
+  for i in 1..n do send(to i)
+  close(to)
+end
+async fn squares(from to)
+  for x in from do send(to x * x)
+  close(to)
+end
+a = channel(3)
+b = channel()
+numbers(a 20)
+squares(a b)
+total = 0
+for x in b do total += x
+print(total receive(b) receive(a))
+fn total_of(from: Channel(Int)) -> Int
+  s = 0
+  for x in from do s += x
+  s
+end
+c = channel(5)
+for i in 1..5 do send(c i)
+close(c)
+print(total_of(c))
+async fn half(n: Int) -> Int
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+print(await_all([half(4) half(10)]))

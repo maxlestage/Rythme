@@ -75,6 +75,7 @@ pub const PT: Texts = Texts {
         ("rythme ola.ry", "rodar um programa; rythme run --watch ola.ry o roda de novo a cada mudança"),
         ("rythme check ola.ry", "encontrar os problemas sem rodar o programa"),
         ("rythme verify ola.ry", "dizer quais promessas (requires, ensures) estão provadas, sem executar o programa"),
+        ("rythme profile ola.ry", "dizer onde um programa gasta o tempo: as funções e as linhas que mais demoram"),
         ("rythme test ola.ry", "rodar os testes escritos no arquivo; rythme test . os de uma pasta (--filter, --watch)"),
         ("rythme fmt ola.ry", "dar ao código a formatação oficial"),
         ("rythme help map", "a ajuda de um assunto ou de uma função"),

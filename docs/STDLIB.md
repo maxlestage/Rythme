@@ -120,3 +120,7 @@ Trois fonctions pour les tâches : `await_for`, `await_first`, `cancel`. Il y en
 
 Quatre fonctions pour les canaux entre les tâches : `channel`, `send`, `receive`, `close`. Il y en a donc **336** ; un test
 compare ce nombre avec les textes.
+
+## Ce qu'apporte la 5.3
+
+Aucune fonction de plus : la 5.3 rend la VM plus rapide, et ajoute la commande `rythme profile`.

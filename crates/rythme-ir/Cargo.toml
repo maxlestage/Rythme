@@ -1,6 +1,6 @@
 [package]
 name = "rythme-ir"
-version = "5.2.0"
+version = "5.3.0"
 edition = "2021"
 description = "The intermediate forms of the Rythme compiler: HIR and MIR."
 license-file = "../../LICENSE"

@@ -442,7 +442,7 @@ print(half(4) sum_of_squares([3 -4]) Age(36))
 2 25 Age(36)
 ```
 
-They are optional. `requires` and `ensures` are the first lines of a function that ends with `end` (one definition, not `async`), `invariant` the first lines of a loop on several lines, `where` follows the only constructor of a type. The condition only computes, with built-in functions, not with those of the program; `result` is what the function gives. A false one stops the program (error E029); they are never switched off. For a value that comes from a person or a file, check it first and give an `Err` instead. `rythme verify file.ry` says which promises are `PROVED` for every value, only `CHECKED` while running, or `BROKEN` (it understands whole numbers: write the types of the parameters).
+They are optional. `requires` and `ensures` are the first lines of a function that ends with `end` (one definition; an `async fn` may have them), `invariant` the first lines of a loop on several lines, `where` follows the only constructor of a type. The condition only computes, with built-in functions, not with those of the program; `result` is what the function gives. A false one stops the program (error E029); they are never switched off. For a value that comes from a person or a file, check it first and give an `Err` instead. `rythme verify file.ry` says which promises are `PROVED` for every value, only `CHECKED` while running, or `BROKEN` (it follows whole numbers, lengths of lists and texts, records, dictionaries and Options: write the types of the parameters).
 
 ### Tests
 
@@ -461,6 +461,8 @@ print(add(2 2))
 ```
 
 `rythme test file.ry` (or `rythme test` in a project, or `rythme test folder/`) runs the tests; running the file does not.
+
+`rythme profile file.ry` says which functions and which lines take the time of a program that is slow.
 
 ### Several files and projects
 

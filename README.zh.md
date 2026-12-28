@@ -135,6 +135,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme run --watch hello.ry` | 每次保存它的文件时重新运行                     |
 | `rythme check hello.ry`     | 不运行程序，找出问题                             |
 | `rythme verify hello.ry`    | 不运行程序，说明哪些承诺（`requires`、`ensures` 等）已被证明 |
+| `rythme profile hello.ry`   | 说明程序的时间花在哪里：最耗时的函数和行 |
 | `rythme test hello.ry`      | 运行文件中写的测试                               |
 | `rythme fmt hello.ry`       | 把代码整理成官方格式                             |
 | `rythme new hello`          | 新项目：`rythme.toml`、`src/`、`tests/`          |
@@ -166,7 +167,7 @@ Rythme 遵循[语义化版本](https://semver.org/lang/zh-CN/)。2.0 去掉了�
 5.0 也只做增加：承诺（`requires`、`ensures`、`invariant`、`where`）和 `rythme verify`；
 4.x 的程序都不需要改动。
 从 5.0 起，在所有 5.x 版本中
-（5.0、5.1、5.2……）：能运行的程序会继续运行，输出相同（输入相同时），退出码也相同；错误和
+（5.0、5.1、5.2、5.3……）：能运行的程序会继续运行，输出相同（输入相同时），退出码也相同；错误和
 警告代码（`E003`、`W004`……）的含义不变；要移除的功能会先给出警告，至少持续
 一个完整的次版本，并且只会在 6.0 中移除。可能变化的是消息的措辞、性能，以及
 `rythme check` 的新警告。详情见[英文 README](README.md#stability-promise)，

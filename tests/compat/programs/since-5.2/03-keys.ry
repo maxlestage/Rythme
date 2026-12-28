@@ -1,0 +1,38 @@
+# Keys that are equal, and dictionaries that stay as they were.
+d = dict([[1 "a"] [2 "b"]])
+print(update(d 1.0 "z" fn(x) = x + "!"))
+print(put(d 1.0 "z"))
+e = d
+e = update(e 1.0 "z" fn(x) = x + "!")
+print(e d)
+e = put(e 2.0 "q")
+print(e d)
+e[2.0] = "r"
+print(e d)
+fn f(d)
+  d = put(d 3 4)
+  d = put(d 3.0 5)
+  d = update(d 3 0 fn(x) = x + 1)
+  d = update(d 1.0 0 fn(x) = x + "1")
+  d = remove(d 2.0)
+  d
+end
+print(f(d) d)
+s = set([1 2])
+t = s
+s = push(s 1.0)
+s = push(s 3)
+s = remove(s 2)
+print(s t)
+fn seen(x) = [x len(d)]
+d = update(d 1 0 seen)
+print(d)
+n = 0
+for i in 1..5 do d = update(d "k{i % 2}" [i] fn(l) = push(l i))
+d = d.put(7 8).remove(7)
+d = d.put(9 8)
+print(d)
+g = {a: 1}
+g = put(g "b" 2)
+print(g)
+d = put(d (0.0 / 0.0) 1)

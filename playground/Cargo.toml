@@ -1,6 +1,6 @@
 [package]
 name = "rythme-playground"
-version = "5.2.0"
+version = "5.3.0"
 edition = "2021"
 description = "The Rythme interpreter compiled to WebAssembly, for the web playground."
 license-file = "../LICENSE"

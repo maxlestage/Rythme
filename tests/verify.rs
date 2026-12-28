@@ -368,6 +368,20 @@ fn texts_and_options() {
         "fn f(xs: List(Int)) -> Int\n  requires all(xs fn(x) = x > 0)\n  ensures result > 0\n  unwrap_or(first(xs) 0)\nend\n",
         "fn f(o: Option(Int)) = map([o] unwrap)\n",
         "print(unwrap(None))\n",
+        "fn f(t: Text) -> Text\n  ensures len(result) == len(t)\n  trim_end(t)\nend\n",
+        "fn f(n: Int) -> Text\n  ensures len(result) == 1\n  \"{n}\"\nend\n",
+        "fn f(t: Text by: Text) -> Text = split(t by)[0]\n",
+        "fn f(n: Int) -> Text = text(n)[1]\n",
+        "fn f(d: Dict(Int Int) k: Int j: Int) -> Bool\n  requires not contains(d j)\n  ensures not result\n  contains(put(d k 1) j)\nend\n",
+        "fn f(o: Option(Int)) -> Int\n  ensures result == 0\n  match o\n    Some(0) -> 0\n    _ -> if is_some(o) then 5 else 0\n  end\nend\n",
+        "fn f(xs: List(Int)) -> Int\n  ensures result == 0\n  match xs\n    [0 ..rest] -> 0\n    _ -> if len(xs) > 0 then 5 else 0\n  end\nend\n",
+        "fn f(a: Int o: Option(Int)) -> Bool\n  requires a <= 0\n  ensures not result\n  a > 0 or is_some(o)\nend\n",
+        "fn f(t: Text n: Int) -> Text\n  ensures len(result) <= n\n  pad_left(t n)\nend\n",
+        "fn f(o: Option(Int)) -> Option(Int)\n  ensures is_some(result) == is_some(o)\n  and_then(o fn(x) = if x > 0 then Some(x) else None)\nend\n",
+        "fn f(o: Option(Int)) -> Option(Int)\n  ensures is_some(result) == is_some(o)\n  and_then(o fn(x) = None)\nend\n",
+        "fn f(t: Text by: Text) -> Int = if contains(t by) then 10 // (len(t) - len(by)) else 0\n",
+        "fn f(a: Text b: Text) -> Bool\n  ensures result == (a == b)\n  len(a) == len(b)\nend\n",
+        "fn f(xs: List(Int) v: Int) -> Option(Int)\n  ensures is_none(result) or unwrap(result) < len(xs) - 1\n  index_of(xs v)\nend\n",
     ]
     .iter()
     .enumerate()
@@ -1126,6 +1140,7 @@ impl Chance {
                 "result == Some(a)",
                 "unwrap(result) != 0",
                 "is_none(result) or unwrap(result) < len(xs)",
+                "is_none(result) or unwrap(result) < len(xs) - 1",
             ];
             out.push_str(&format!("  ensures {}\n", self.one(&promises)));
         }
