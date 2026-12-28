@@ -43,6 +43,7 @@ use crate::value::{Shape, Value};
 mod change;
 pub use change::{dict_field, dict_help, fixed_type, parts_help, set_part, text_help};
 pub mod gen;
+mod machine;
 pub mod run;
 mod stack;
 
@@ -77,6 +78,11 @@ pub enum Op {
     Const {
         dst: Reg,
         k: u32,
+    },
+    /// `dst = n`, a small whole number written in the code.
+    Int {
+        dst: Reg,
+        n: i32,
     },
     /// The value number `i` captured by the closure of the running function.
     Captured {
@@ -136,6 +142,36 @@ pub enum Op {
     },
     /// `dst = a - n` (`n - 1`).
     SubInt {
+        dst: Reg,
+        a: Reg,
+        n: i32,
+    },
+    /// `dst = a - b`
+    Sub {
+        dst: Reg,
+        a: Reg,
+        b: Reg,
+    },
+    /// `dst = a * b`
+    Mul {
+        dst: Reg,
+        a: Reg,
+        b: Reg,
+    },
+    /// `dst = a * n` (`x * 2`).
+    MulInt {
+        dst: Reg,
+        a: Reg,
+        n: i32,
+    },
+    /// `dst = a % n`, for `n` greater than 0 (`x % 2`).
+    ModInt {
+        dst: Reg,
+        a: Reg,
+        n: i32,
+    },
+    /// `dst = a // n`, for `n` greater than 0 (`x // 2`).
+    DivInt {
         dst: Reg,
         a: Reg,
         n: i32,
@@ -273,10 +309,29 @@ pub enum Op {
         list: Reg,
         names: u8,
     },
+    /// What `for i in a..b` goes through, with one name: the last number goes
+    /// to `list` and the first to the register after it, without making the
+    /// list; or the list (and the position 0), when the numbers are not
+    /// small enough or not whole. Span: the range.
+    ForRange {
+        list: Reg,
+        a: Reg,
+        b: Reg,
+    },
     /// The element of `list` at the position kept in the register after
     /// `list` (a whole number) goes to `dst`, and the position to the next
-    /// one; after the last element, jumps to `to`.
+    /// one; after the last element, jumps to `to`. After `ForRange`, the
+    /// number in the register after `list` itself goes to `dst`, up to the
+    /// one in `list`. Spans: the loop, what it goes through.
     ForNext {
+        list: Reg,
+        dst: Reg,
+        to: Pc,
+    },
+    /// `Loop` and `ForNext` in one, at the end of the body of a `for`: jumps
+    /// back to `to`, the start of the body, with the next element in `dst`;
+    /// after the last one, goes on. Spans: as `ForNext`.
+    ForTurn {
         list: Reg,
         dst: Reg,
         to: Pc,
@@ -294,10 +349,29 @@ pub enum Op {
     /// changes where it is when no other value shares it, so that a loop
     /// does not copy it each time. Otherwise (a wrong position, another
     /// function of this name...), nothing is done and the call follows.
-    /// Span: the call.
+    /// The same for a name of the program and `d = put(d k v)`, `update`,
+    /// `push` or `remove`, on a dict or a set. Span: the call.
     Replace {
         site: u32,
         done: Pc,
+    },
+    /// `xs[idx] = src`, or `xs[idx] op= src`, for the local name `list`: done
+    /// at once, skipping the next instruction, when it is a list that
+    /// nothing else shares and the change surely works. Otherwise nothing is
+    /// done, and the next instruction, the `Change` that says the same,
+    /// does it or says what is wrong.
+    /// (`free`: `src` is a temporary value, which moves to the list.)
+    SetItem {
+        free: bool,
+        list: Reg,
+        idx: Reg,
+        src: Reg,
+    },
+    ItemOp {
+        op: BinOp,
+        list: Reg,
+        idx: Reg,
+        src: Reg,
     },
     /// `p.x = 3`, `grid[y][x] += 1` (`changes[site]`): the name gets its
     /// value with another one for this part. The value changes where it is
@@ -328,6 +402,24 @@ pub enum Op {
         op: BinOp,
         jumps: u8,
         when: bool,
+        a: Reg,
+        n: i32,
+        to: Pc,
+    },
+    /// `Loop` and `JumpCmp` in one, at the end of the body of a `while` with
+    /// a comparison: jumps back to `to`, the start of the body, when it is
+    /// true. Spans: the loop, the operator.
+    LoopCmp {
+        op: BinOp,
+        jumps: u8,
+        a: Reg,
+        b: Reg,
+        to: Pc,
+    },
+    /// `Loop` and `JumpCmpInt` in one (see `LoopCmp`).
+    LoopCmpInt {
+        op: BinOp,
+        jumps: u8,
         a: Reg,
         n: i32,
         to: Pc,
@@ -549,12 +641,17 @@ pub struct CtorSite {
     pub last: bool,
 }
 
-/// A call that gives a name its own list with another element (`Op::Replace`).
+/// A call that gives a name its own list with another element, or its own
+/// dict with another key (`Op::Replace`).
 pub struct ReplaceSite {
     pub func: ReplaceFn,
     /// The register of the first argument: the list, the position, then the
-    /// element or the function.
+    /// element or the function. How many there are (3 for a list).
     pub args: Reg,
+    pub argc: u32,
+    /// The first register of those before the arguments that nothing reads
+    /// before the call writes it.
+    pub unused: Reg,
     /// The name that is the first argument and gets the result.
     pub name: ReplaceName,
 }
@@ -684,7 +781,7 @@ impl Chunk {
         let range = |from: Reg, to: u64| assert!(from as u64 <= to && to <= regs as u64, "registers {from}..{to} of {regs}");
         let one = |r: Reg| range(r, r as u64 + 1);
         let target = |to: Pc| assert!((to as usize) < n, "a jump to {to} of {n}");
-        for op in &self.ops {
+        for (pc, op) in self.ops.iter().enumerate() {
             match *op {
                 Op::Move { dst, src } => {
                     one(dst);
@@ -699,7 +796,8 @@ impl Chunk {
                     one(dst);
                     assert!((k as usize) < self.consts.len());
                 }
-                Op::Captured { dst, .. }
+                Op::Int { dst, .. }
+                | Op::Captured { dst, .. }
                 | Op::Global { dst, .. }
                 | Op::Sibling { dst, .. }
                 | Op::Closure { dst, .. }
@@ -709,7 +807,12 @@ impl Chunk {
                 | Op::RecordNew { dst }
                 | Op::TextLit { dst, .. } => one(dst),
                 Op::Group { g } => self.groups[g as usize].slots.iter().for_each(|&(slot, _)| one(slot)),
-                Op::Binary { dst, a, b, .. } | Op::Add { dst, a, b } | Op::Index { dst, obj: a, idx: b } | Op::Range { dst, a, b } => {
+                Op::Binary { dst, a, b, .. }
+                | Op::Add { dst, a, b }
+                | Op::Sub { dst, a, b }
+                | Op::Mul { dst, a, b }
+                | Op::Index { dst, obj: a, idx: b }
+                | Op::Range { dst, a, b } => {
                     one(dst);
                     one(a);
                     one(b);
@@ -717,6 +820,9 @@ impl Chunk {
                 Op::BinaryInt { dst, a, .. }
                 | Op::AddInt { dst, a, .. }
                 | Op::SubInt { dst, a, .. }
+                | Op::MulInt { dst, a, .. }
+                | Op::ModInt { dst, a, .. }
+                | Op::DivInt { dst, a, .. }
                 | Op::Unary { dst, src: a, .. }
                 | Op::Try { dst, src: a }
                 | Op::ListFrom { dst, src: a }
@@ -743,7 +849,12 @@ impl Chunk {
                 }
                 Op::Jump { to } | Op::Loop { to } => target(to),
                 Op::ForPrep { list, .. } => one(list),
-                Op::ForNext { list, dst, to } => {
+                Op::ForRange { list, a, b } => {
+                    range(list, list as u64 + 2);
+                    one(a);
+                    one(b);
+                }
+                Op::ForNext { list, dst, to } | Op::ForTurn { list, dst, to } => {
                     range(list, list as u64 + 2);
                     one(dst);
                     target(to);
@@ -752,7 +863,8 @@ impl Chunk {
                 Op::Replace { site, done } => {
                     target(done);
                     let s = &self.replaces[site as usize];
-                    range(s.args, s.args as u64 + 3);
+                    range(s.args, s.args as u64 + s.argc as u64);
+                    assert!(s.unused < s.args, "unused registers before the arguments");
                     if let ReplaceFn::Reg(f) = s.func {
                         one(f);
                     }
@@ -760,6 +872,14 @@ impl Chunk {
                         one(slot);
                         assert!(slot < s.args, "a name after the arguments");
                     }
+                }
+                Op::SetItem { list, idx, src, .. } | Op::ItemOp { list, idx, src, .. } => {
+                    one(list);
+                    one(idx);
+                    one(src);
+                    assert!(list != idx && list != src, "an index or a value in the name changed");
+                    assert!(matches!(self.ops.get(pc + 1), Some(Op::Change { .. })), "a change to go on with");
+                    assert!(pc + 2 < n, "an instruction after a change");
                 }
                 Op::Change { site } => {
                     let s = &self.changes[site as usize];
@@ -781,12 +901,12 @@ impl Chunk {
                     one(cond);
                     target(to);
                 }
-                Op::JumpCmp { a, b, to, .. } => {
+                Op::JumpCmp { a, b, to, .. } | Op::LoopCmp { a, b, to, .. } => {
                     one(a);
                     one(b);
                     target(to);
                 }
-                Op::JumpCmpInt { a, to, .. } => {
+                Op::JumpCmpInt { a, to, .. } | Op::LoopCmpInt { a, to, .. } => {
                     one(a);
                     target(to);
                 }
@@ -893,7 +1013,7 @@ pub mod tests {
     use crate::interp::{Interp, Mode};
 
     /// The name of each kind of instruction, in the order of `kind`.
-    const KINDS: [&str; 60] = [
+    const KINDS: [&str; 72] = [
         "Move",
         "Const",
         "Captured",
@@ -954,6 +1074,18 @@ pub mod tests {
         "Change",
         "TryOr",
         "Broken",
+        "Int",
+        "Sub",
+        "Mul",
+        "MulInt",
+        "ModInt",
+        "DivInt",
+        "ForRange",
+        "ForTurn",
+        "LoopCmp",
+        "LoopCmpInt",
+        "SetItem",
+        "ItemOp",
     ];
 
     /// The number of the kind of `op` in `KINDS` (a new instruction must be added to both).
@@ -1019,12 +1151,24 @@ pub mod tests {
             Op::Change { .. } => 57,
             Op::TryOr { .. } => 58,
             Op::Broken { .. } => 59,
+            Op::Int { .. } => 60,
+            Op::Sub { .. } => 61,
+            Op::Mul { .. } => 62,
+            Op::MulInt { .. } => 63,
+            Op::ModInt { .. } => 64,
+            Op::DivInt { .. } => 65,
+            Op::ForRange { .. } => 66,
+            Op::ForTurn { .. } => 67,
+            Op::LoopCmp { .. } => 68,
+            Op::LoopCmpInt { .. } => 69,
+            Op::SetItem { .. } => 70,
+            Op::ItemOp { .. } => 71,
         }
     }
 
     thread_local! {
         /// The kinds of instructions run by this thread (bit `kind`).
-        static SEEN: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+        static SEEN: std::cell::Cell<u128> = const { std::cell::Cell::new(0) };
     }
 
     /// Called by `run` before each instruction, in tests.
@@ -1068,7 +1212,7 @@ pub mod tests {
         #[derive(Default)]
         struct Stops(Rc<std::cell::Cell<usize>>);
         impl crate::watcher::Watcher for Stops {
-            fn turn(&mut self) {}
+            fn turn(&mut self, _: Span) {}
             fn stop(&mut self, it: &mut Interp, _: Span, info: &Rc<crate::compile::StopInfo>, base: usize) {
                 self.0.set(self.0.get() + 1);
                 for (_, slot) in &info.names {
@@ -1128,6 +1272,14 @@ pub mod tests {
                  [total first([1 5]) first([])]",
                 "[9 [1 5] None]",
             ),
+            // The instructions of the most common loops, with whole numbers, `Float`s and large numbers.
+            (
+                "fn f(n)\n  xs = [0 0.5 9223372036854775807 0]\n  old = [xs]\n  s = 0\n  for i in 0..n do\n    xs[0] += i * i - 1\n    xs[1] *= 2.0\n    xs[2] += 1\n    xs[-1] = [i]\n    \
+                 x = i\n    while x != 0 do x = if x % 2 == 0 then x // 2 else x - 1\n    s = s + i % 3 * i // 2\n  end\n  k = 0\n  while k < n do k += 1\n  \
+                 t = 1.5\n  while t < n do t = t * t - 0.25 + t\n  c = s * 2 - k\n  for i in 5..1 do c = i\n  for i in 9223372036854775806..9223372036854775807 do c -= i\n  [xs old c t]\nend\nf(4)",
+                "[[25 16.0 9223372036854775812 [4]] [[0 0.5 9223372036854775807 0]] -18446744073709551609 15.5]",
+            ),
+            ("fn f(xs)\n  for i in 0..2 do xs[i] = i\n  xs\nend\nf([7 8])", "error[E007] 1 f"),
             ("fn count(0, acc) = acc\nfn count(n, acc) = count(n - 1, acc + 1)\ncount(300, 0)", "300"),
             ("fn add(n) = fn(x) = x + n\nmap([1 2 3], add(10))", "[11 12 13]"),
             ("type T = L | N(l, v, r)\nfn ins(L, x) = N(L, x, L)\nfn ins(N(l, v, r), x) = if x < v then N(ins(l, x), v, r) else N(l, v, ins(r, x))\nfn sum(L) = 0\nfn sum(N(l, v, r)) = sum(l) + v + sum(r)\nsum(fold([5 3 8 1], L, ins))", "17"),
@@ -1183,7 +1335,7 @@ pub mod tests {
             .spawn(move || {
                 let got = cases.map(|(code, _)| run(code));
                 // The places where the debugger pauses, with what it reads there.
-                let debugged = debug(cases[12].0);
+                let debugged = debug(cases[14].0);
                 (got, debugged, not_seen())
             })
             .unwrap();

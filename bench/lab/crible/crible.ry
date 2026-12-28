@@ -5,7 +5,7 @@ fn sieve(n)
     if prime[i] and i * i <= n then
       j = i * i
       while j <= n do
-        prime = set_at(prime j false)
+        prime[j] = false
         j += i
       end
     end

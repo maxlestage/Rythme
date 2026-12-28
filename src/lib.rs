@@ -49,6 +49,9 @@ pub mod lsp;
 // The commands of the package index, with their `--format json`.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod packages;
+// `rythme profile`: where a program spends its time.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod profile;
 pub mod project;
 // The registry of packages: `rythme search`, `add`, `install`, `publish` and `yank` through its API, with curl and tar.
 pub mod registry;

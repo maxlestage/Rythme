@@ -229,6 +229,23 @@ fn cli(mut args: Vec<String>) -> i32 {
                 }),
             }
         }
+        "profile" | "profiler" => {
+            let (opts, rest) = match run_options(&rest) {
+                Ok(found) => found,
+                Err(code) => return code,
+            };
+            let run = |file: &str, args: Vec<String>| rythme::profile::command(file, args, opts.seed, opts.sandbox, opts.format);
+            match rest.first() {
+                _ if opts.watch => usage_error(t!(
+                    "`rythme profile` follows one run of a program: it has no `--watch`",
+                    "`rythme profile` suit une exécution d'un programme : il n'a pas de `--watch`"
+                )),
+                Some(file) => run(file, rest[1..].to_vec()),
+                None => in_project(Cmd::Run, |files| run(&files[0], Vec::new())).unwrap_or_else(|| {
+                    usage_error(t!("which file? Example: rythme profile hello.ry", "quel fichier ? Exemple : rythme profiler bonjour.ry"))
+                }),
+            }
+        }
         // With no file, at the root of a project: the files of the project with tests.
         "test" | "tester" if format == Format::Json => machine::test_command(&rest),
         "test" | "tester" => rythme::testing::command(&rest),
@@ -297,6 +314,7 @@ fn cli(mut args: Vec<String>) -> i32 {
                 "check",
                 "verify",
                 "test",
+                "profile",
                 "fmt",
                 "doc",
                 "help",
@@ -374,7 +392,7 @@ fn common_option(args: &mut Vec<String>, i: usize, chosen: &mut Option<lang::Lan
 /// belong to a program stay its own: those after its file, or after `--`.
 fn options_after(cmd: &str, rest: &mut Vec<String>, chosen: &mut Option<lang::Lang>) -> Result<(), i32> {
     let before_file = match cmd {
-        "run" | "lancer" | "debug" | "deboguer" | "déboguer" | "-e" | "eval" => true,
+        "run" | "lancer" | "profile" | "profiler" | "debug" | "deboguer" | "déboguer" | "-e" | "eval" => true,
         // The language server reads its own options.
         "lsp" => return Ok(()),
         _ if rythme::cli::is_command(cmd) => false,

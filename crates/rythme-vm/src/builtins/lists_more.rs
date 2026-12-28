@@ -160,7 +160,7 @@ pub(super) fn unique_by(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Va
         let new = if dicts::findable(&k) {
             let new = !found.has(&k);
             if new {
-                found = found.insert(k, Value::Unit);
+                found.set(k, Value::Unit);
             }
             new
         } else {

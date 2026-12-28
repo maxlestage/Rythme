@@ -103,23 +103,59 @@ pub fn top(node: &Node, slots: usize, changed: &[u32]) -> Chunk {
 /// the value matched by a constructor pattern (`CtorSite::last`) and for the
 /// record that `{..r a: x}` updates (`UpdateSite::last`).
 ///
-/// Jumps only go forward (a function that calls itself last starts again
-/// with new arguments in its first registers and frees the others), so the
-/// registers read after each instruction are found in one pass from the
-/// end. Errors read nothing more: their messages show the values that the
-/// instruction that fails reads, and the debugger only shows the local
-/// names of code prepared for it (with `Stop`), which keeps every `Move`.
+/// The registers read after each instruction are found in one pass from the
+/// end, and in a few more when the function has loops, whose jumps go back
+/// (a function that calls itself last starts again with new arguments in its
+/// first registers and frees the others). Errors read nothing more: their
+/// messages show the values that the instruction that fails reads, and the
+/// debugger only shows the local names of code prepared for it (with
+/// `Stop`), which keeps every `Move`.
 fn last_uses(c: &mut Chunk) {
     let n = c.ops.len();
     let words = c.regs.div_ceil(64).max(1);
     // The registers read by the instruction `i` or after it: `n` sets of `words` words.
     let mut live = vec![0u64; (n + 1) * words];
+    // With a jump back, what is read at its target is not known yet when the
+    // jump is met: found again until nothing more is.
+    let back = c.ops.iter().enumerate().any(|(i, op)| target(op).is_some_and(|to| to as usize <= i));
+    if back {
+        while pass(c, &mut live, words, false) {}
+    }
+    pass(c, &mut live, words, true);
+}
+
+/// Where the instruction may jump.
+fn target(op: &Op) -> Option<Pc> {
+    match *op {
+        Op::Jump { to }
+        | Op::Loop { to }
+        | Op::ForNext { to, .. }
+        | Op::ForTurn { to, .. }
+        | Op::JumpIf { to, .. }
+        | Op::JumpCmp { to, .. }
+        | Op::JumpCmpInt { to, .. }
+        | Op::LoopCmp { to, .. }
+        | Op::LoopCmpInt { to, .. }
+        | Op::TryOr { to, .. } => Some(to),
+        Op::Match { fail, .. } | Op::MatchCtor { fail, .. } => Some(fail),
+        Op::Replace { done, .. } => Some(done),
+        _ => None,
+    }
+}
+
+/// A pass of `last_uses`, from the last instruction to the first: whether
+/// it found registers read that `live` had not. `apply`: they are all found,
+/// the instructions change.
+fn pass(c: &mut Chunk, live: &mut [u64], words: usize, apply: bool) -> bool {
+    let n = c.ops.len();
+    let mut found = false;
+    let mut now = vec![0u64; words];
     for i in (0..n).rev() {
         let op = c.ops[i];
-        let (head, tail) = live.split_at_mut((i + 1) * words);
-        let here = &mut head[i * words..];
+        now.fill(0);
+        let here = &mut now[..];
         // What runs next: the next instruction, the target of a jump.
-        let next = |pc: usize| &tail[(pc - i - 1) * words..(pc - i) * words];
+        let next = |pc: usize| &live[pc * words..(pc + 1) * words];
         let goes_on = !matches!(
             op,
             Op::Return { .. }
@@ -139,48 +175,42 @@ fn last_uses(c: &mut Chunk) {
         // A constructor pattern whose value is read by nothing after it
         // matches (the instructions that follow; not those of the next
         // pattern, tried when it does not match).
-        if let Op::MatchCtor { src, site, .. } = op {
+        if let (Op::MatchCtor { src, site, .. }, true) = (op, apply) {
             c.ctors[site as usize].last = here[src as usize / 64] & 1 << (src % 64) == 0;
         }
         // `{..r a: x}` where nothing reads `r` after the update.
-        if let Op::RecordSets { dst, site } = op {
+        if let (Op::RecordSets { dst, site }, true) = (op, apply) {
             let u = &mut c.updates[site as usize];
             let fields = u.first..u.first + u.keys.len() as u32;
             u.last = u.from != dst && !fields.contains(&u.from) && here[u.from as usize / 64] & 1 << (u.from % 64) == 0;
         }
-        let target = match op {
-            Op::Jump { to }
-            | Op::Loop { to }
-            | Op::ForNext { to, .. }
-            | Op::JumpIf { to, .. }
-            | Op::JumpCmp { to, .. }
-            | Op::JumpCmpInt { to, .. }
-            | Op::TryOr { to, .. } => Some(to),
-            Op::Match { fail, .. } | Op::MatchCtor { fail, .. } => Some(fail),
-            Op::Replace { done, .. } => Some(done),
-            _ => None,
-        };
-        if let Some(to) = target {
-            let to = to as usize;
-            if to <= i {
-                // Not expected: then every value is copied, as before.
-                return;
+        if let Some(to) = target(&op) {
+            for (w, x) in here.iter_mut().zip(next(to as usize)) {
+                *w |= x;
             }
-            for (w, x) in here.iter_mut().zip(next(to)) {
+        }
+        // Done by the instruction before it, or by it.
+        if let Op::SetItem { .. } | Op::ItemOp { .. } = op {
+            for (w, x) in here.iter_mut().zip(next(i + 2)) {
                 *w |= x;
             }
         }
         // `Move` turns into `Take` when nothing after it reads its source.
-        if let Op::Move { dst, src } = op {
+        if let (Op::Move { dst, src }, true) = (op, apply) {
             if here[src as usize / 64] & 1 << (src % 64) == 0 {
                 c.ops[i] = Op::Take { dst, src };
             }
+        }
+        // What it writes was not read before it.
+        if let Some(dst) = written(&op) {
+            here[dst as usize / 64] &= !(1 << (dst % 64));
         }
         let read = |here: &mut [u64], r: Reg| here[r as usize / 64] |= 1 << (r % 64);
         let range = |here: &mut [u64], from: Reg, len: u32| (from..from + len).for_each(|r| read(here, r));
         match op {
             Op::Move { src, .. } | Op::Take { src, .. } => read(here, src),
             Op::Const { .. }
+            | Op::Int { .. }
             | Op::Captured { .. }
             | Op::Global { .. }
             | Op::Sibling { .. }
@@ -189,7 +219,7 @@ fn last_uses(c: &mut Chunk) {
             | Op::RecordNew { .. }
             | Op::Jump { .. }
             | Op::Loop { .. } => {}
-            Op::ForNext { list, .. } => {
+            Op::ForNext { list, .. } | Op::ForTurn { list, .. } => {
                 read(here, list);
                 read(here, list + 1);
             }
@@ -209,6 +239,10 @@ fn last_uses(c: &mut Chunk) {
             }
             Op::Binary { a, b, .. }
             | Op::Add { a, b, .. }
+            | Op::Sub { a, b, .. }
+            | Op::Mul { a, b, .. }
+            | Op::ForRange { a, b, .. }
+            | Op::LoopCmp { a, b, .. }
             | Op::Index { obj: a, idx: b, .. }
             | Op::Range { a, b, .. }
             | Op::JumpCmp { a, b, .. } => {
@@ -218,6 +252,10 @@ fn last_uses(c: &mut Chunk) {
             Op::BinaryInt { a, .. }
             | Op::AddInt { a, .. }
             | Op::SubInt { a, .. }
+            | Op::MulInt { a, .. }
+            | Op::ModInt { a, .. }
+            | Op::DivInt { a, .. }
+            | Op::LoopCmpInt { a, .. }
             | Op::Unary { src: a, .. }
             | Op::Try { src: a, .. }
             | Op::TryOr { src: a, .. }
@@ -256,7 +294,7 @@ fn last_uses(c: &mut Chunk) {
             }
             Op::Replace { site, .. } => {
                 let s = &c.replaces[site as usize];
-                range(here, s.args, 3);
+                range(here, s.args, s.argc);
                 if let ReplaceFn::Reg(f) = s.func {
                     read(here, f);
                 }
@@ -264,6 +302,11 @@ fn last_uses(c: &mut Chunk) {
                 if let ReplaceName::Local(slot) = s.name {
                     read(here, slot);
                 }
+            }
+            Op::SetItem { list, idx, src, .. } | Op::ItemOp { list, idx, src, .. } => {
+                read(here, list);
+                read(here, idx);
+                read(here, src);
             }
             Op::Change { site } => {
                 let s = &c.changes[site as usize];
@@ -302,7 +345,64 @@ fn last_uses(c: &mut Chunk) {
             // shown by the debugger.
             Op::NoClause { .. } | Op::Stop { .. } => here.fill(u64::MAX),
         }
+        let old = &mut live[i * words..(i + 1) * words];
+        if *old != *here {
+            found = true;
+            old.copy_from_slice(here);
+        }
     }
+    found
+}
+
+/// The register that the instruction surely gives a new value, when it goes
+/// on to the next one, without keeping any of the old one (only for the most
+/// common instructions: the others are taken to read what they write).
+fn written(op: &Op) -> Option<Reg> {
+    match *op {
+        Op::Move { dst, .. }
+        | Op::Take { dst, .. }
+        | Op::Const { dst, .. }
+        | Op::Int { dst, .. }
+        | Op::Captured { dst, .. }
+        | Op::Global { dst, .. }
+        | Op::Binary { dst, .. }
+        | Op::BinaryInt { dst, .. }
+        | Op::Add { dst, .. }
+        | Op::Sub { dst, .. }
+        | Op::Mul { dst, .. }
+        | Op::AddInt { dst, .. }
+        | Op::SubInt { dst, .. }
+        | Op::MulInt { dst, .. }
+        | Op::ModInt { dst, .. }
+        | Op::DivInt { dst, .. }
+        | Op::Unary { dst, .. }
+        | Op::Index { dst, .. }
+        | Op::Range { dst, .. }
+        | Op::Field { dst, .. }
+        | Op::List { dst, .. }
+        | Op::Record { dst, .. }
+        | Op::Call { dst, .. }
+        | Op::CallGlobal { dst, .. }
+        | Op::CallSibling { dst, .. }
+        | Op::CallMethod { dst, .. } => Some(dst),
+        _ => None,
+    }
+}
+
+/// Does the code of `n` write its register last, once everything that it
+/// reads is read? `x = if x > 0 then x - 1 else 0` then writes `x` itself.
+fn writes_last(n: &Node) -> bool {
+    match &n.kind {
+        Kind::Const(_) | Kind::Local(_) | Kind::Binary(..) | Kind::Unary(..) | Kind::Index(..) | Kind::Field(..) | Kind::Range(..) => true,
+        Kind::Call(..) | Kind::SiblingCall(..) | Kind::Method(_) => true,
+        Kind::If(_, a, b) => writes_last(a) && writes_last(b),
+        _ => false,
+    }
+}
+
+/// `x` or a small whole number: an operand read where it is.
+fn is_simple(n: &Node) -> bool {
+    matches!(n.kind, Kind::Local(_)) || small_int(n).is_some()
 }
 
 struct Gen {
@@ -461,6 +561,12 @@ impl Gen {
     }
 
     fn konst(&mut self, v: Value, dst: Reg, span: Span) {
+        if let Value::Int(n) = v {
+            if let Ok(n) = i32::try_from(n) {
+                self.emit(Op::Int { dst, n }, span);
+                return;
+            }
+        }
         let k = Gen::index(&mut self.c.consts, v);
         self.emit(Op::Const { dst, k }, span);
     }
@@ -567,12 +673,23 @@ impl Gen {
     }
 
     /// Whether `x` is `set_at(xs i x)` or `update_at(xs i f)`, also written
-    /// `xs.set_at(i x)`, where `xs` is the name that `is_name` knows.
-    fn replaces(&self, x: &Node, is_name: impl Fn(&Node) -> bool) -> bool {
-        let named = |f: &Node| matches!(&f.kind, Kind::Global(s, ..) if matches!(&*s.name(), "set_at" | "update_at"));
+    /// `xs.set_at(i x)`, where `xs` is the name that `is_name` knows; with
+    /// `keys`, the functions that change a dict or a set too (a local name
+    /// gives it to them, see `last_uses`; one of the program keeps it).
+    fn replaces(&self, x: &Node, keys: bool, is_name: impl Fn(&Node) -> bool) -> bool {
+        let named = |f: &Node, args: usize| {
+            let Kind::Global(s, ..) = &f.kind else { return false };
+            match &*s.name() {
+                "set_at" | "update_at" => args == 3,
+                "put" => keys && args == 3,
+                "update" => keys && args == 4,
+                "push" | "remove" => keys && args == 2,
+                _ => false,
+            }
+        };
         match &x.kind {
-            Kind::Call(f, args) => args.len() == 3 && named(f) && is_name(&args[0]),
-            Kind::Method(m) => m.args.len() == 2 && named(&m.func) && is_name(&m.recv),
+            Kind::Call(f, args) => named(f, args.len()) && is_name(&args[0]),
+            Kind::Method(m) => named(&m.func, m.args.len() + 1) && is_name(&m.recv),
             _ => false,
         }
     }
@@ -591,16 +708,21 @@ impl Gen {
     fn replace(&mut self, name: ReplaceName) -> usize {
         let call = self.c.ops.pop().expect("a call");
         let (span, extra) = self.c.spans.pop().expect("its place");
-        let (func, args) = match call {
-            Op::Call { f, .. } => (ReplaceFn::Reg(f), f + 1),
-            Op::CallMethod { f, .. } => (ReplaceFn::Reg(f), f + 1),
+        // The result may go to a register of its own, before the function.
+        let result = match call {
+            Op::Call { dst, .. } | Op::CallMethod { dst, .. } | Op::CallGlobal { dst, .. } if dst >= self.temps => dst,
+            _ => Reg::MAX,
+        };
+        let (func, args, argc) = match call {
+            Op::Call { f, argc, .. } => (ReplaceFn::Reg(f), f + 1, argc),
+            Op::CallMethod { f, site, .. } => (ReplaceFn::Reg(f), f + 1, self.c.methods[site as usize].argc + 1),
             Op::CallGlobal { site, .. } => {
                 let s = &self.c.calls[site as usize];
-                (ReplaceFn::Global(s.g), s.args)
+                (ReplaceFn::Global(s.g), s.args, s.argc)
             }
             _ => unreachable!("a call of a function of the program"),
         };
-        let site = Gen::index(&mut self.c.replaces, ReplaceSite { func, args, name });
+        let site = Gen::index(&mut self.c.replaces, ReplaceSite { func, args, argc, unused: result.min(args - 1), name });
         let at = self.emit2(Op::Replace { site, done: 0 }, span, extra);
         self.emit2(call, span, extra);
         at
@@ -660,12 +782,23 @@ impl Gen {
             Kind::Binary(op, l, r, op_span) => {
                 let a = self.before(l, r);
                 match (op, small_int(r)) {
+                    (BinOp::Mul, Some(n)) => self.emit(Op::MulInt { dst, a, n }, *op_span),
+                    (BinOp::Mod, Some(n)) if n > 0 => self.emit(Op::ModInt { dst, a, n }, *op_span),
+                    (BinOp::IntDiv, Some(n)) if n > 0 => self.emit(Op::DivInt { dst, a, n }, *op_span),
                     (BinOp::Add, Some(n)) => self.emit(Op::AddInt { dst, a, n }, *op_span),
                     (BinOp::Sub, Some(n)) => self.emit(Op::SubInt { dst, a, n }, *op_span),
                     (_, Some(n)) => self.emit(Op::BinaryInt { op: *op, dst, a, n }, *op_span),
                     (BinOp::Add, None) => {
                         let b = self.operand(r);
                         self.emit(Op::Add { dst, a, b }, *op_span)
+                    }
+                    (BinOp::Sub, None) => {
+                        let b = self.operand(r);
+                        self.emit(Op::Sub { dst, a, b }, *op_span)
+                    }
+                    (BinOp::Mul, None) => {
+                        let b = self.operand(r);
+                        self.emit(Op::Mul { dst, a, b }, *op_span)
                     }
                     (_, None) => {
                         let b = self.operand(r);
@@ -719,48 +852,8 @@ impl Gen {
                 let b = self.operand(b);
                 self.emit(Op::Range { dst, a, b }, span);
             }
-            Kind::For(f) => {
-                self.expr(&f.items, f.list);
-                let names = u8::try_from(f.pats.len()).unwrap_or(u8::MAX);
-                self.emit2(Op::ForPrep { list: f.list, names }, f.items.span, f.head);
-                self.konst(Value::Int(0), f.index, span);
-                let start = self.here();
-                // One plain name receives each element; a pattern, or the
-                // two names of a dict, take it apart.
-                let (elem, pat) = match f.pats.as_slice() {
-                    [Pat::Bind(slot)] => (*slot, None),
-                    [Pat::Any] => (self.temp(), None),
-                    [p] => (self.temp(), Some(self.pat(p))),
-                    ps => (self.temp(), Some(self.pat(&Pat::List(ps.to_vec(), None)))),
-                };
-                debug_assert_eq!(f.index, f.list + 1, "the position of a loop follows its list");
-                let done = self.emit(Op::ForNext { list: f.list, dst: elem, to: 0 }, f.items.span);
-                if let Some(pat) = pat {
-                    self.emit(Op::Let { src: elem, pat }, f.head);
-                }
-                let mut out = self.body(&f.body, start, span);
-                if f.after.is_empty() {
-                    out.push(done);
-                } else {
-                    self.land(vec![done]);
-                    f.after.iter().for_each(|p| self.promise(p));
-                }
-                self.land(out);
-                // The loop does not keep the list: the name it comes from,
-                // alone to have it again, can change it where it is.
-                if !matches!(f.items.kind, Kind::Range(..) | Kind::Const(_)) {
-                    self.konst(Value::Unit, f.list, span);
-                }
-                self.konst(Value::Unit, dst, span);
-            }
-            Kind::While(c, body, after) => {
-                let start = self.here();
-                let mut done = Vec::new();
-                self.cond(c, false, &mut done);
-                let breaks = self.body(body, start, span);
-                self.land(done);
-                after.iter().for_each(|p| self.promise(p));
-                self.land(breaks);
+            Kind::For(_) | Kind::While(..) => {
+                self.loop_(n);
                 self.konst(Value::Unit, dst, span);
             }
             Kind::Promise(_) => {
@@ -779,6 +872,116 @@ impl Gen {
             }
         }
         self.next = mark;
+    }
+
+    /// Code that runs `n` for what it does: nothing reads its value.
+    fn effect(&mut self, n: &Node) {
+        let mark = self.next;
+        match &n.kind {
+            Kind::Const(_) | Kind::Local(_) => {}
+            Kind::Block(stmts, last) => {
+                self.stmts(stmts);
+                if let Some(x) = last {
+                    self.effect(x);
+                }
+            }
+            Kind::If(c, a, b) => {
+                let mut no = Vec::new();
+                self.cond(c, false, &mut no);
+                self.effect(a);
+                if matches!(b.kind, Kind::Const(_) | Kind::Local(_)) {
+                    self.land(no);
+                } else {
+                    let done = self.emit(Op::Jump { to: 0 }, n.span);
+                    self.land(no);
+                    self.effect(b);
+                    self.land(vec![done]);
+                }
+            }
+            Kind::For(_) | Kind::While(..) => self.loop_(n),
+            Kind::Promise(_) => self.promise(n),
+            _ => {
+                self.operand(n);
+            }
+        }
+        self.next = mark;
+    }
+
+    /// A `for` or a `while`: nothing is written for its value, `()`.
+    fn loop_(&mut self, n: &Node) {
+        let span = n.span;
+        match &n.kind {
+            Kind::For(f) => {
+                debug_assert_eq!(f.index, f.list + 1, "the position of a loop follows its list");
+                match &f.items.kind {
+                    Kind::Range(a, b) if f.pats.len() == 1 => {
+                        let mark = self.next;
+                        let a = self.before(a, b);
+                        let b = self.operand(b);
+                        self.emit(Op::ForRange { list: f.list, a, b }, f.items.span);
+                        self.next = mark;
+                    }
+                    _ => {
+                        self.expr(&f.items, f.list);
+                        let names = u8::try_from(f.pats.len()).unwrap_or(u8::MAX);
+                        self.emit2(Op::ForPrep { list: f.list, names }, f.items.span, f.head);
+                        self.konst(Value::Int(0), f.index, span);
+                    }
+                }
+                // One plain name receives each element; a pattern, or the
+                // two names of a dict, take it apart.
+                let (elem, pat) = match f.pats.as_slice() {
+                    [Pat::Bind(slot)] => (*slot, None),
+                    [Pat::Any] => (self.temp(), None),
+                    [p] => (self.temp(), Some(self.pat(p))),
+                    ps => (self.temp(), Some(self.pat(&Pat::List(ps.to_vec(), None)))),
+                };
+                let done = self.emit2(Op::ForNext { list: f.list, dst: elem, to: 0 }, span, f.items.span);
+                let start = self.here();
+                if let Some(pat) = pat {
+                    self.emit(Op::Let { src: elem, pat }, f.head);
+                }
+                let mut out = self.body(&f.body);
+                self.emit2(Op::ForTurn { list: f.list, dst: elem, to: start }, span, f.items.span);
+                if f.after.is_empty() {
+                    out.push(done);
+                } else {
+                    self.land(vec![done]);
+                    f.after.iter().for_each(|p| self.promise(p));
+                }
+                self.land(out);
+                // The loop does not keep the list: the name it comes from,
+                // alone to have it again, can change it where it is.
+                if !matches!(f.items.kind, Kind::Range(..) | Kind::Const(_)) {
+                    self.konst(Value::Unit, f.list, span);
+                }
+            }
+            Kind::While(c, body, after) => {
+                let start = self.here();
+                let mut done = Vec::new();
+                self.cond(c, false, &mut done);
+                let inside = self.here();
+                let breaks = self.body(body);
+                match &c.kind {
+                    // `while x != 1`: looked at again without going back.
+                    Kind::Binary(op, l, r, op_span) if is_comparison(*op) && matches!(l.kind, Kind::Local(_)) && is_simple(r) => {
+                        let (a, jumps) = (self.operand(l), super::jumps(*op, true));
+                        let again = match small_int(r) {
+                            Some(n) => Op::LoopCmpInt { op: *op, jumps, a, n, to: inside },
+                            None => Op::LoopCmp { op: *op, jumps, a, b: self.operand(r), to: inside },
+                        };
+                        self.emit2(again, span, *op_span);
+                    }
+                    _ => {
+                        self.emit(Op::Loop { to: start }, span);
+                    }
+                }
+                self.land(done);
+                after.iter().for_each(|p| self.promise(p));
+                self.land(breaks);
+            }
+            _ => unreachable!("a loop"),
+        }
     }
 
     /// `requires n > 0`: nothing when the condition is true, or E029.
@@ -807,16 +1010,13 @@ impl Gen {
         self.emit(Op::Return { src: e.result }, span);
     }
 
-    /// The body of a loop, then the jump to its start: the jumps of its
+    /// The body of a loop, whose jump to its start follows: the jumps of its
     /// `break`s, to land after the loop.
-    fn body(&mut self, body: &Node, start: Pc, span: Span) -> Vec<usize> {
-        let mark = self.next;
+    fn body(&mut self, body: &Node) -> Vec<usize> {
         self.loops.push(Jumps::default());
-        self.operand(body);
-        self.next = mark;
+        self.effect(body);
         let jumps = self.loops.pop().expect("the loop");
         self.land(jumps.continues);
-        self.emit(Op::Loop { to: start }, span);
         jumps.breaks
     }
 
@@ -871,6 +1071,13 @@ impl Gen {
             _ => self.operand(&c.value),
         };
         let free = value >= self.temps;
+        if let (ReplaceName::Local(list), [ChangeStep::Index(idx, ..)]) = (name, &path[..]) {
+            let (idx, src) = (*idx, value);
+            match c.op {
+                None => self.emit(Op::SetItem { free, list, idx, src }, span),
+                Some((op, _)) => self.emit(Op::ItemOp { op, list, idx, src }, span),
+            };
+        }
         let site = ChangeSite { name, from: c.from.span, path: path.into(), op: c.op, value, free, unused: self.next };
         let site = Gen::index(&mut self.c.changes, site);
         self.emit(Op::Change { site }, span);
@@ -991,12 +1198,7 @@ impl Gen {
                 // These write their register last, after they read the
                 // name: the others may write it before, so they get one of
                 // their own.
-                Stmt::Assign(slot, x)
-                    if matches!(x.kind, Kind::Const(_) | Kind::Binary(..) | Kind::Unary(..) | Kind::Index(..) | Kind::Range(..)) =>
-                {
-                    self.expr(x, *slot)
-                }
-                Stmt::Assign(slot, x) if self.replaces(x, |n| matches!(n.kind, Kind::Local(s) if s == *slot)) => {
+                Stmt::Assign(slot, x) if self.replaces(x, false, |n| matches!(n.kind, Kind::Local(s) if s == *slot)) => {
                     // (A call writes its result last too.)
                     self.expr(x, *slot);
                     let done = self.replace(ReplaceName::Local(*slot));
@@ -1006,6 +1208,7 @@ impl Gen {
                     let c = self.changes(x, |_| true).expect("a change");
                     self.change(ReplaceName::Local(*slot), c, x.span);
                 }
+                Stmt::Assign(slot, x) if writes_last(x) => self.expr(x, *slot),
                 Stmt::Assign(slot, x) => {
                     let r = self.operand(x);
                     if r != *slot {
@@ -1018,7 +1221,7 @@ impl Gen {
                 }
                 Stmt::SetGlobal(name, x) => {
                     let src = self.operand(x);
-                    let done = self.replaces(x, |n| matches!(&n.kind, Kind::Global(s, ..) if s == name));
+                    let done = self.replaces(x, true, |n| matches!(&n.kind, Kind::Global(s, ..) if s == name));
                     let done = done.then(|| self.replace(ReplaceName::Global(*name)));
                     let g = self.global(*name, &crate::compile::Scope::default());
                     self.emit(Op::SetGlobal { g, src, free: src >= self.temps }, x.span);
@@ -1038,9 +1241,7 @@ impl Gen {
                     let pat = self.pat(p);
                     self.emit(Op::Let { src, pat }, *span);
                 }
-                Stmt::Expr(x) => {
-                    self.operand(x);
-                }
+                Stmt::Expr(x) => self.effect(x),
                 Stmt::Fn(slot, def, code) => {
                     let f = Gen::index(&mut self.c.lambdas, (def.clone(), code.clone()));
                     self.emit(Op::Closure { dst: *slot, f }, def.span);

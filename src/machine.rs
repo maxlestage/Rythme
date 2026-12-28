@@ -107,7 +107,7 @@ fn position(f: &source::SourceFile, offset: usize) -> Json {
 }
 
 /// `{"file", "range": {"start", "end"}}` of a span (the end is not included).
-fn place(span: Span) -> Option<(Json, Json)> {
+pub(crate) fn place(span: Span) -> Option<(Json, Json)> {
     let f = source::get(span.file)?;
     let (start, end) = (span.start as usize, span.end as usize);
     let name = f.shown(f.line_col(start).0).0.to_string();
@@ -247,11 +247,16 @@ fn split_output(captured: &str) -> (String, String) {
 }
 
 fn run_report(file: &str, code: i32, start: f64) -> Json {
+    Json::Obj(ran("run", file, code, start))
+}
+
+/// What a document says of a program that ran: its output, its diagnostics...
+pub(crate) fn ran(command: &str, file: &str, code: i32, start: f64) -> Vec<(String, Json)> {
     let (stdout, stderr) = split_output(&crate::io::take_captured());
     let diags = diagnostic::take_kept();
     let (errors, warnings) = counts(&diags);
-    with(
-        head("run"),
+    let doc = with(
+        head(command),
         vec![
             ("file", file.into()),
             ("ok", (code == 0).into()),
@@ -262,7 +267,11 @@ fn run_report(file: &str, code: i32, start: f64) -> Json {
             ("summary", obj([("errors", errors.into()), ("warnings", warnings.into())])),
             ("diagnostics", diagnostics_json(&diags)),
         ],
-    )
+    );
+    match doc {
+        Json::Obj(fields) => fields,
+        _ => unreachable!("an object"),
+    }
 }
 
 /// `rythme run --format json FILE [ARGS...]`: runs the program with its
@@ -282,7 +291,7 @@ pub fn run_command(name: &str, script_args: Vec<String>, seed: Option<i64>, sand
 }
 
 /// Prints a document after the output was captured: capturing stops first.
-fn print_captured(doc: Json) {
+pub(crate) fn print_captured(doc: Json) {
     let _ = crate::io::take_captured();
     print(doc);
 }

@@ -114,7 +114,77 @@ fn dup(v: &Value) -> Value {
     }
 }
 
+use super::machine::{jumps as jump_there, unseen};
 use super::stack::is_plain;
+
+/// `*dst = *a op b`. Kept out of `exec`, like the functions after it: what
+/// they need would make its frame, which nests with the calls of the
+/// program, larger.
+///
+/// # Safety
+/// `dst` and `a` are registers of the running frame, and so is `b`, or a
+/// value outside of the stack.
+#[inline(never)]
+unsafe fn binop_to(op: BinOp, dst: *mut Value, a: *const Value, b: &Value, span: Span) -> Fallible<()> {
+    let v = binop(op, unsafe { &*a }, b, span)?;
+    set(unsafe { &mut *dst }, v);
+    Ok(())
+}
+
+/// `*dst = obj[idx]`.
+///
+/// # Safety
+/// Three registers of the running frame.
+#[inline(never)]
+unsafe fn index_to(dst: *mut Value, obj: *const Value, idx: *const Value, span: Span, idx_span: Span) -> Fallible<()> {
+    let v = index(unsafe { &*obj }, unsafe { &*idx }, span, idx_span)?;
+    set(unsafe { &mut *dst }, v);
+    Ok(())
+}
+
+/// `Op::ForRange`: `list` and the register after it.
+///
+/// # Safety
+/// Four registers of the running frame.
+#[inline(never)]
+unsafe fn for_range(list: *mut Value, a: *const Value, b: *const Value, span: Span) -> Fallible<()> {
+    let (a, b) = unsafe { (&*a, &*b) };
+    let (items, at) = match turns(a, b) {
+        Some((last, first)) => (Value::Int(last), first),
+        None => (range(a, b, span)?, 0),
+    };
+    unsafe {
+        set(&mut *list, items);
+        set(&mut *list.add(1), Value::Int(at));
+    }
+    Ok(())
+}
+
+/// `Op::SetItem`: is it done?
+///
+/// # Safety
+/// Three registers of the running frame, `list` another one than the others.
+#[inline(never)]
+unsafe fn set_item(list: *mut Value, idx: *const Value, src: *mut Value, free: bool) -> bool {
+    let (Value::List(l), Value::Int(n)) = (unsafe { &mut *list }, unsafe { &*idx }) else { return false };
+    let Some(slot) = l.own_mut(*n) else { return false };
+    let v = if free { take(unsafe { &mut *src }) } else { dup(unsafe { &*src }) };
+    set(slot, v);
+    true
+}
+
+/// `Op::ItemOp`: is it done?
+///
+/// # Safety
+/// As for `set_item`.
+#[inline(never)]
+unsafe fn item_op(op: BinOp, list: *mut Value, idx: *const Value, src: *const Value) -> bool {
+    let (Value::List(l), Value::Int(n)) = (unsafe { &mut *list }, unsafe { &*idx }) else { return false };
+    let Some(slot) = l.own_mut(*n) else { return false };
+    let Some(new) = super::change::item_op(op, slot, unsafe { &*src }) else { return false };
+    set(slot, new);
+    true
+}
 
 impl Interp {
     /// Runs `code` as a top-level expression whose first slots hold `values`
@@ -546,7 +616,7 @@ impl Interp {
         // compiler would read them all when the call starts).
         macro_rules! chunk {
             () => {
-                std::hint::black_box(&code.chunk)
+                unseen(&code.chunk)
             };
         }
         // The position of the instruction that runs.
@@ -602,6 +672,16 @@ impl Interp {
                 }
             };
         }
+        // One more turn of a loop, counted as a call is.
+        macro_rules! turn {
+            () => {
+                if self.steps_left != 0 {
+                    self.steps_left -= 1;
+                } else {
+                    fail!(self.last_turn(at!()));
+                }
+            };
+        }
         macro_rules! at {
             () => {
                 chunk!().spans[pc!()].0
@@ -611,6 +691,82 @@ impl Interp {
             () => {
                 chunk!().spans[pc!()].1
             };
+        }
+        // An operator on other values than two small whole numbers.
+        macro_rules! slow {
+            ($op:expr, $dst:expr, $a:expr, $b:expr) => {{
+                let (b, span) = ($b, at!());
+                // SAFETY: registers of the frame (`Chunk::check`); the
+                // operands are no longer used once the result is written.
+                let r = unsafe { binop_to($op, regs.add($dst as usize), regs.add($a as usize), b, span) };
+                fail!(r);
+            }};
+        }
+        macro_rules! arith {
+            ($checked:ident, $op:expr, $dst:expr, $a:expr, $b:expr) => {{
+                match (r!($a), r!($b)) {
+                    (Value::Int(x), Value::Int(y)) => {
+                        if let Some(n) = x.$checked(*y) {
+                            w_int!($dst, n);
+                            continue;
+                        }
+                    }
+                    (Value::Float(x), Value::Float(y)) => {
+                        let v = Value::Float(float_op($op, *x, *y));
+                        w!($dst, v);
+                        continue;
+                    }
+                    _ => {}
+                }
+                slow!($op, $dst, $a, r!($b));
+            }};
+        }
+        macro_rules! arith_int {
+            ($checked:ident, $op:expr, $dst:expr, $a:expr, $n:expr) => {{
+                if let Value::Int(x) = r!($a) {
+                    if let Some(n) = x.$checked($n as i64) {
+                        w_int!($dst, n);
+                        continue;
+                    }
+                }
+                slow!($op, $dst, $a, &Value::Int($n as i64));
+            }};
+        }
+        // The next element of a `for` in the register `dst`: is there one?
+        macro_rules! next {
+            ($list:expr, $dst:expr) => {{
+                let index = $list + 1;
+                match (r!($list), r!(index)) {
+                    (Value::Int(last), Value::Int(i)) => {
+                        let (i, more) = (*i, i <= last);
+                        if more {
+                            w_int!($dst, i);
+                            w_int!(index, i + 1);
+                        }
+                        more
+                    }
+                    (Value::List(l), Value::Int(i)) => {
+                        let i = *i;
+                        match l.as_slice().get(i as usize) {
+                            Some(x) => {
+                                let x = dup(x);
+                                w!($dst, x);
+                                w_int!(index, i + 1);
+                                true
+                            }
+                            None => false,
+                        }
+                    }
+                    _ => {
+                        // A channel: its next value, or the end.
+                        // (All of it there: a larger frame here takes some depth from
+                        // every function that calls itself.)
+                        let r = self.channel_turn(chunk!(), base, pc!());
+                        refresh!();
+                        !fail!(r)
+                    }
+                }
+            }};
         }
         loop {
             // SAFETY: `ip` is at an instruction of the chunk: it starts at the
@@ -629,6 +785,7 @@ impl Interp {
                     w!(dst, v);
                 }
                 Op::Const { dst, k } => w!(dst, dup(&chunk!().consts[k as usize])),
+                Op::Int { dst, n } => w_int!(dst, n as i64),
                 Op::Captured { dst, i } => w!(dst, dup(&clo.expect("a closure").captured[i as usize])),
                 Op::Global { dst, g } => {
                     let v = fail!(self.global(chunk!(), g, pc!()));
@@ -645,57 +802,43 @@ impl Interp {
                 }
                 Op::SetSelf { dst } => w!(dst, Value::Func(clo.expect("a closure").clone())),
 
-                Op::Add { dst, a, b } => {
-                    if let (Value::Int(x), Value::Int(y)) = (r!(a), r!(b)) {
-                        if let Some(n) = x.checked_add(*y) {
-                            w_int!(dst, n);
-                            continue;
-                        }
-                    }
-                    let v = fail!(binop(BinOp::Add, r!(a), r!(b), at!()));
-                    w!(dst, v);
-                }
-                Op::AddInt { dst, a, n } => {
+                Op::Add { dst, a, b } => arith!(checked_add, BinOp::Add, dst, a, b),
+                Op::Sub { dst, a, b } => arith!(checked_sub, BinOp::Sub, dst, a, b),
+                Op::Mul { dst, a, b } => arith!(checked_mul, BinOp::Mul, dst, a, b),
+                Op::AddInt { dst, a, n } => arith_int!(checked_add, BinOp::Add, dst, a, n),
+                Op::SubInt { dst, a, n } => arith_int!(checked_sub, BinOp::Sub, dst, a, n),
+                Op::MulInt { dst, a, n } => arith_int!(checked_mul, BinOp::Mul, dst, a, n),
+                Op::ModInt { dst, a, n } => {
                     if let Value::Int(x) = r!(a) {
-                        if let Some(n) = x.checked_add(n as i64) {
-                            w_int!(dst, n);
-                            continue;
-                        }
+                        w_int!(dst, div_mod(*x, n).1);
+                        continue;
                     }
-                    let v = fail!(binop(BinOp::Add, r!(a), &Value::Int(n as i64), at!()));
-                    w!(dst, v);
+                    slow!(BinOp::Mod, dst, a, &Value::Int(n as i64));
                 }
-                Op::SubInt { dst, a, n } => {
+                Op::DivInt { dst, a, n } => {
                     if let Value::Int(x) = r!(a) {
-                        if let Some(n) = x.checked_sub(n as i64) {
-                            w_int!(dst, n);
-                            continue;
-                        }
+                        w_int!(dst, div_mod(*x, n).0);
+                        continue;
                     }
-                    let v = fail!(binop(BinOp::Sub, r!(a), &Value::Int(n as i64), at!()));
-                    w!(dst, v);
+                    slow!(BinOp::IntDiv, dst, a, &Value::Int(n as i64));
                 }
                 Op::Binary { op, dst, a, b } => {
-                    let v = match (r!(a), r!(b)) {
-                        (Value::Int(x), Value::Int(y)) => int_op(op, *x, *y),
-                        _ => None,
-                    };
-                    let v = match v {
-                        Some(v) => v,
-                        None => fail!(binop(op, r!(a), r!(b), at!())),
-                    };
-                    w!(dst, v);
+                    if let (Value::Int(x), Value::Int(y)) = (r!(a), r!(b)) {
+                        if let Some(v) = int_op(op, *x, *y) {
+                            w!(dst, v);
+                            continue;
+                        }
+                    }
+                    slow!(op, dst, a, r!(b));
                 }
                 Op::BinaryInt { op, dst, a, n } => {
-                    let v = match r!(a) {
-                        Value::Int(x) => int_op(op, *x, n as i64),
-                        _ => None,
-                    };
-                    let v = match v {
-                        Some(v) => v,
-                        None => fail!(binop(op, r!(a), &Value::Int(n as i64), at!())),
-                    };
-                    w!(dst, v);
+                    if let Value::Int(x) = r!(a) {
+                        if let Some(v) = int_op(op, *x, n as i64) {
+                            w!(dst, v);
+                            continue;
+                        }
+                    }
+                    slow!(op, dst, a, &Value::Int(n as i64));
                 }
                 Op::Unary { op, dst, src } => {
                     let v = match (op, r!(src)) {
@@ -706,8 +849,18 @@ impl Interp {
                     w!(dst, v);
                 }
                 Op::Index { dst, obj, idx } => {
-                    let v = fail!(index(r!(obj), r!(idx), at!(), at2!()));
-                    w!(dst, v);
+                    if let (Value::List(l), Value::Int(n)) = (r!(obj), r!(idx)) {
+                        // (One not in the list from its start: `index`.)
+                        if let Some(v) = l.as_slice().get(*n as usize) {
+                            let v = dup(v);
+                            w!(dst, v);
+                            continue;
+                        }
+                    }
+                    let (span, idx_span) = (at!(), at2!());
+                    // SAFETY: as in `slow`.
+                    let r = unsafe { index_to(regs.add(dst as usize), regs.add(obj as usize), regs.add(idx as usize), span, idx_span) };
+                    fail!(r);
                 }
                 Op::Range { dst, a, b } => {
                     let v = fail!(range(r!(a), r!(b), at!()));
@@ -813,14 +966,7 @@ impl Interp {
                 // SAFETY (the jumps): an instruction of the chunk (`Chunk::check`).
                 Op::Jump { to } => ip = unsafe { start.add(to as usize) },
                 Op::Loop { to } => {
-                    if self.steps_left != 0 {
-                        self.steps_left -= 1;
-                    } else if self.debugger.is_none() {
-                        // (The debugger's `print` runs without it: it always ends.)
-                        fail!(self.goes_on(at!()).unwrap_or_else(|| Err(crate::interp::endless_loop(at!()))));
-                    } else {
-                        self.turn_hook();
-                    }
+                    turn!();
                     ip = unsafe { start.add(to as usize) };
                 }
                 Op::ForPrep { list, names } => {
@@ -828,27 +974,57 @@ impl Interp {
                         w!(list, items);
                     }
                 }
+                Op::ForRange { list, a, b } => {
+                    let span = at!();
+                    // SAFETY: registers of the frame (`Chunk::check`), one at a time.
+                    let r = unsafe { for_range(regs.add(list as usize), regs.add(a as usize), regs.add(b as usize), span) };
+                    fail!(r);
+                }
                 Op::ForNext { list, dst, to } => {
-                    let index = list + 1;
-                    let (Value::List(l), Value::Int(i)) = (r!(list), r!(index)) else {
-                        // A channel: its next value, or the end.
-                        // (All of it there: a larger frame here takes some depth from
-                        // every function that calls itself.)
-                        let r = self.channel_turn(chunk!(), base, pc!());
-                        refresh!();
-                        if fail!(r) {
-                            ip = unsafe { start.add(to as usize) };
-                        }
-                        continue;
+                    if !next!(list, dst) {
+                        ip = unsafe { start.add(to as usize) };
+                    }
+                }
+                Op::ForTurn { list, dst, to } => {
+                    turn!();
+                    if next!(list, dst) {
+                        ip = unsafe { start.add(to as usize) };
+                    }
+                }
+                Op::LoopCmp { op, jumps, a, b, to } => {
+                    turn!();
+                    let jump = match (r!(a), r!(b)) {
+                        (Value::Int(x), Value::Int(y)) => jumps >> (x.cmp(y) as i8 + 1) as u8 & 1 != 0,
+                        (x, y) => fail!(compare(op, x, y, at2!())),
                     };
-                    let i = *i;
-                    match l.as_slice().get(i as usize) {
-                        Some(x) => {
-                            let x = dup(x);
-                            w!(dst, x);
-                            w_int!(index, i + 1);
-                        }
-                        None => ip = unsafe { start.add(to as usize) },
+                    if jump {
+                        jump_there();
+                        ip = unsafe { start.add(to as usize) };
+                    }
+                }
+                Op::LoopCmpInt { op, jumps, a, n, to } => {
+                    turn!();
+                    let jump = match r!(a) {
+                        Value::Int(x) => jumps >> (x.cmp(&(n as i64)) as i8 + 1) as u8 & 1 != 0,
+                        x => fail!(compare(op, x, &Value::Int(n as i64), at2!())),
+                    };
+                    if jump {
+                        jump_there();
+                        ip = unsafe { start.add(to as usize) };
+                    }
+                }
+                Op::SetItem { free, list, idx, src } => {
+                    // SAFETY: three registers of the frame, the list another
+                    // one than the two others (`Chunk::check`).
+                    if unsafe { set_item(regs.add(list as usize), regs.add(idx as usize), regs.add(src as usize), free) } {
+                        // SAFETY: an instruction follows the `Change` (`Chunk::check`).
+                        ip = unsafe { ip.add(1) };
+                    }
+                }
+                Op::ItemOp { op, list, idx, src } => {
+                    // SAFETY: as for `SetItem`.
+                    if unsafe { item_op(op, regs.add(list as usize), regs.add(idx as usize), regs.add(src as usize)) } {
+                        ip = unsafe { ip.add(1) };
                     }
                 }
                 Op::SetGlobal { g, src, free } => {
@@ -873,6 +1049,7 @@ impl Interp {
                 Op::JumpIf { cond, when, to } => match r!(cond) {
                     Value::Bool(b) => {
                         if *b == when {
+                            jump_there();
                             ip = unsafe { start.add(to as usize) };
                         }
                     }
@@ -884,6 +1061,7 @@ impl Interp {
                         (x, y) => fail!(compare(op, x, y, at!())) == when,
                     };
                     if jump {
+                        jump_there();
                         ip = unsafe { start.add(to as usize) };
                     }
                 }
@@ -893,6 +1071,7 @@ impl Interp {
                         x => fail!(compare(op, x, &Value::Int(n as i64), at!())) == when,
                     };
                     if jump {
+                        jump_there();
                         ip = unsafe { start.add(to as usize) };
                     }
                 }
@@ -990,7 +1169,7 @@ impl Interp {
                     let (args, argc) = (s.args as usize, s.argc as usize);
                     // A function that calls itself last starts again here.
                     if let (Some(me), None) = (clo, member) {
-                        if argc == std::hint::black_box(code).arity && !test && self.steps_left != 0 && self.is_global(chunk!(), s.g, me) {
+                        if argc == unseen(code).arity && !test && self.steps_left != 0 && self.is_global(chunk!(), s.g, me) {
                             self.steps_left -= 1;
                             span = at!();
                             self.restart(regs, args, argc, chunk!().regs);
@@ -1036,7 +1215,7 @@ impl Interp {
                     let argc = argc as usize;
                     // A function that calls itself last starts again here.
                     if let (Value::Func(c), Some(me), None) = (r!(f), clo, member) {
-                        if Rc::ptr_eq(c, me) && argc == std::hint::black_box(code).arity && !test && self.steps_left != 0 {
+                        if Rc::ptr_eq(c, me) && argc == unseen(code).arity && !test && self.steps_left != 0 {
                             self.steps_left -= 1;
                             span = at!();
                             self.restart(regs, f as usize + 1, argc, chunk!().regs);
@@ -1056,7 +1235,7 @@ impl Interp {
                 Op::TailCallSibling { site, test } => {
                     let s = &chunk!().siblings[site as usize];
                     let (i, args, argc) = (s.i, s.args as usize, s.argc as usize);
-                    if member == Some(i) && argc == std::hint::black_box(code).arity && !test && self.steps_left != 0 {
+                    if member == Some(i) && argc == unseen(code).arity && !test && self.steps_left != 0 {
                         self.steps_left -= 1;
                         span = at!();
                         self.restart(regs, args, argc, chunk!().regs);
@@ -1144,13 +1323,26 @@ impl Interp {
     #[cold]
     #[inline(never)]
     fn channel_turn(&mut self, chunk: &Chunk, base: usize, pc: usize) -> Fallible<bool> {
-        let Op::ForNext { list, dst, .. } = chunk.ops[pc] else { return Ok(true) };
-        let value = crate::tasks::next_turn(self, &self.stack[base + list as usize], chunk.spans[pc].0)?;
+        let (Op::ForNext { list, dst, .. } | Op::ForTurn { list, dst, .. }) = chunk.ops[pc] else { return Ok(true) };
+        let value = crate::tasks::next_turn(self, &self.stack[base + list as usize], chunk.spans[pc].1)?;
         let over = value.is_none();
         if let Some(x) = value {
             self.stack[base + dst as usize] = x;
         }
         Ok(over)
+    }
+
+    /// A turn of a loop when no more calls are allowed, or a debugger
+    /// watches: the error that stops it, if any.
+    #[cold]
+    #[inline(never)]
+    fn last_turn(&mut self, span: Span) -> Fallible<()> {
+        if self.debugger.is_some() {
+            self.turn_hook(span);
+            return Ok(());
+        }
+        // (The debugger's `print` runs without it: it always ends.)
+        self.goes_on(span).unwrap_or_else(|| Err(crate::interp::endless_loop(span)))
     }
 
     /// A value built last (`Node(l v r)` in tail position), with its
@@ -1380,14 +1572,20 @@ impl Interp {
     #[inline(never)]
     fn replace(&mut self, chunk: &Chunk, site: u32, base: usize, at: usize) -> Fallible<bool> {
         let s = &chunk.replaces[site as usize];
+        if let Value::Dict(_) | Value::Set(_) = self.stack[base + s.args as usize] {
+            return self.replace_key(chunk, s, base, at);
+        }
+        if s.argc != 3 {
+            return Ok(false);
+        }
         // What earlier code left in the registers that the call does not use
         // would count as another name of the list (`if xs == [] then ...`).
         // (The list has two names here: its own, and the argument.)
         let args = base + s.args as usize;
         if matches!(&self.stack[args], Value::List(l) if l.sharers() > 2) {
-            if let super::ReplaceFn::Global(_) = s.func {
-                self.reset(args - 1, args);
-            }
+            // (The function of the call may be just before them.)
+            let end = if let super::ReplaceFn::Global(_) = s.func { args } else { args - 1 };
+            self.reset(base + s.unused as usize, end);
             self.reset(args + 3, base + chunk.regs);
         }
         let Some((list, i, calls)) = self.replaces(chunk, s, base, at)? else { return Ok(false) };
@@ -1396,7 +1594,7 @@ impl Interp {
             let x = self.call_builtin_fast(&crate::builtins::UPDATED, args, 3, chunk.spans[at].0)?;
             self.replaced(s, base, list, i, x);
         } else {
-            self.steps_left -= 1;
+            self.count_one();
             let x = take(&mut self.stack[args + 2]);
             self.reset(args, args + 2);
             self.replaced(s, base, list, i, x);
@@ -1418,11 +1616,87 @@ impl Interp {
         let Some((i, calls)) = crate::builtins::replaces(b, &self.stack[args..args + 3]) else { return Ok(None) };
         // The same calls are counted and limited as in `call_builtin_fast`.
         let (depth, values) = call_limits();
-        if self.watched || self.steps_left < 2 || self.depth >= depth || self.stack.len() > values || self.stack_too_deep() {
+        if self.no_shortcut() || self.depth >= depth || self.stack.len() > values || self.stack_too_deep() {
             return Ok(None);
         }
         let Value::List(list) = &self.stack[args] else { return Ok(None) };
         Ok(Some((list.clone(), i, calls)))
+    }
+
+    /// Must the call after an `Op::Replace` be made as any other? A debugger
+    /// watches it, or no more calls are allowed (`rythme profile` counts them
+    /// at 0, with no limit).
+    fn no_shortcut(&self) -> bool {
+        self.watched || (self.steps_left < 2 && self.debugger.is_none())
+    }
+
+    /// One call fewer allowed, for the one that an `Op::Replace` does itself.
+    fn count_one(&mut self) {
+        self.steps_left = self.steps_left.saturating_sub(1);
+    }
+
+    /// `replace` for a dict or a set that is the value of a name of the
+    /// program: `d = put(d key value)`, `d = update(d key first f)`...
+    #[inline(never)]
+    fn replace_key(&mut self, chunk: &Chunk, s: &super::ReplaceSite, base: usize, at: usize) -> Fallible<bool> {
+        use crate::builtins::dicts::{key_change, KeyChange, UPDATED_KEY};
+        let super::ReplaceName::Global(name) = s.name else { return Ok(false) };
+        let f = match s.func {
+            super::ReplaceFn::Global(g) => self.global(chunk, g, at)?,
+            super::ReplaceFn::Reg(f) => self.stack[base + f as usize].clone(),
+        };
+        let Value::Builtin(b) = f else { return Ok(false) };
+        let (args, argc) = (base + s.args as usize, s.argc as usize);
+        // Another value now, for example after `d = put(d k f())`, where `f`
+        // changes `d`: the call says what happens.
+        let same = match (&self.stack[args], self.globals.part_mut(name)) {
+            (Value::Dict(a), Some(Value::Dict(b))) | (Value::Set(a), Some(Value::Set(b))) => a.is_same(b),
+            _ => false,
+        };
+        let (depth, values) = call_limits();
+        if !same || self.no_shortcut() || self.depth >= depth || self.stack.len() > values || self.stack_too_deep() {
+            return Ok(false);
+        }
+        let Some(change) = key_change(b.name, &self.stack[args..args + argc]) else { return Ok(false) };
+        let whole = self.stack[args].clone();
+        let key = self.stack[args + 1].clone();
+        let new = match change {
+            // Everything stays in place while the function runs: it may read `d`.
+            KeyChange::Call => Some(self.call_builtin_fast(&UPDATED_KEY, args, argc, chunk.spans[at].0)?),
+            KeyChange::Set(i) => {
+                self.count_one();
+                Some(take(&mut self.stack[args + i]))
+            }
+            KeyChange::Add => {
+                self.count_one();
+                Some(Value::Unit)
+            }
+            KeyChange::Remove => {
+                self.count_one();
+                None
+            }
+        };
+        self.reset(args, args + argc);
+        self.key_replaced(name, whole, key, new);
+        Ok(true)
+    }
+
+    /// The name gets `whole`, a dict or a set, with the value `new` for
+    /// `key`, or without this key. It leaves its value first, as in `replaced`.
+    #[inline(never)]
+    fn key_replaced(&mut self, name: Sym, mut whole: Value, key: Value, new: Option<Value>) {
+        if let Some(v) = self.globals.part_mut(name) {
+            *v = Value::Unit;
+        }
+        if let Value::Dict(m) | Value::Set(m) = &mut whole {
+            match new {
+                Some(new) => m.set(key, new),
+                None => m.unset(&key),
+            }
+        }
+        if let Some(v) = self.globals.part_mut(name) {
+            *v = whole;
+        }
     }
 
     /// The name of `s` gets `list` with `x` at the position `i`. It leaves

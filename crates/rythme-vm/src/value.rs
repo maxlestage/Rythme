@@ -329,7 +329,25 @@ impl List {
         self.only_buf().expect("a list of its own").slot(at)
     }
 
+    /// Its element number `n` (from the end when it is negative), to change
+    /// it at once: `None` when there is none, when another value shares the
+    /// memory of the list, or when it is kept as numbers (see `at_mut`).
+    #[inline(always)]
+    pub fn own_mut(&mut self, n: i64) -> Option<&mut Value> {
+        let len = self.len() as i64;
+        let k = if n < 0 { n + len } else { n };
+        if k < 0 || k >= len {
+            return None;
+        }
+        let at = self.start() + k as usize;
+        if self.shared().floats.is_some() {
+            return None;
+        }
+        Some(self.only_buf()?.slot(at))
+    }
+
     /// The memory of the list, when no other list shares it.
+    #[inline(always)]
     fn only_buf(&mut self) -> Option<&mut Buf<Value>> {
         let shared = self.shared;
         // SAFETY: the memory lives as long as this list, the only one that

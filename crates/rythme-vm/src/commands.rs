@@ -54,6 +54,14 @@ pub const COMMANDS: &[Command] = &[
         topic: Some("promises"),
     },
     Command {
+        name: "profile",
+        aliases: &["profiler"],
+        synopsis: "rythme profile [--seed N] [--sandbox] [--format json] [FILE.ry [ARGS...]]",
+        options: &["--seed", "--sandbox", "--format"],
+        usage: Usage::BeforeFile,
+        topic: Some("profile"),
+    },
+    Command {
         name: "test",
         aliases: &["tester"],
         synopsis: "rythme test [--filter NAME] [--seed N] [--watch] [--sandbox] [--format json] [FILE.ry|FOLDER...]",
@@ -250,6 +258,7 @@ pub fn about(name: &str) -> String {
             "say which promises of a program (requires, ensures...) are proved",
             "dire quelles promesses d'un programme (requires, ensures...) sont prouvées"
         ),
+        "profile" => t!("run a program and show where it spends its time", "lancer un programme et montrer où il passe son temps"),
         "check" => t!("find problems without running the program", "trouver les problèmes sans lancer le programme"),
         "test" => t!("run the tests of a file or of a folder", "lancer les tests d'un fichier ou d'un dossier"),
         "fmt" => t!("give the code its official layout", "donner au code sa mise en forme officielle"),
@@ -329,6 +338,10 @@ pub fn details(name: &str) -> String {
         "verify" => t!(
             "  --format json   the report as JSON, for tools and AI assistants\n  Nothing of the program is run, but its functions that only compute, on a few\n  values. PROVED: true each time. CHECKED: looked at while the program runs,\n  which stops when it is false. BROKEN: a case where it is false was found.\n  Exit code: 1 when a promise is BROKEN, or when the file has errors.",
             "  --format json   le rapport en JSON, pour les outils et les assistants d'IA\n  Rien du programme n'est lancé, sauf ses fonctions qui ne font que calculer,\n  sur quelques valeurs. PROVED : vraie à chaque fois. CHECKED : regardée pendant\n  l'exécution, qui s'arrête si elle est fausse. BROKEN : un cas faux est trouvé.\n  Code de sortie : 1 si une promesse est BROKEN, ou si le fichier a des erreurs."
+        ),
+        "profile" => t!(
+            "  --seed N        the same draws of random on every run\n  --sandbox       no files, folders, environment variables, network\n                  nor other programs\n  --format json   the report as JSON, with every function and every line\n  The program runs as with `rythme run`, more slowly: each call is followed.\n  The report comes at the end, on the error output. Exit code: the program's.",
+            "  --seed N        les mêmes tirages de random à chaque fois\n  --sandbox       ni fichiers, ni dossiers, ni variables d'environnement,\n                  ni réseau, ni autres programmes\n  --format json   le rapport en JSON, avec chaque fonction et chaque ligne\n  Le programme se lance comme avec `rythme run`, plus lentement : chaque appel\n  est suivi. Le rapport vient à la fin, sur la sortie d'erreur. Code de sortie :\n  celui du programme."
         ),
         "check" => t!(
             "  --format json   the problems as JSON, for tools and AI assistants\n  A folder checks every .ry file inside it; at the root of a project,\n  `rythme check` checks the files of the project.\n  Exit code: 0 without errors (warnings allowed), 1 with errors.",

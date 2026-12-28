@@ -60,7 +60,7 @@ pub(super) fn merge_with(it: &mut Interp, a: &[Value], span: Span) -> Fallible<V
                     Some(old) => call_given2(it, "merge_with", &f, old.clone(), v.clone(), span)?,
                     None => v.clone(),
                 };
-                out = out.insert(k.clone(), merged);
+                out.set(k.clone(), merged);
             }
             Ok(Value::Dict(out))
         }

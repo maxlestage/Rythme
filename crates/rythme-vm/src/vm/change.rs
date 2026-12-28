@@ -11,19 +11,58 @@ use super::{ChangeSite, ChangeStep, ReplaceName};
 use crate::ast::BinOp;
 use crate::compile::Scope;
 use crate::diagnostic::{Diagnostic, Fallible};
-use crate::interp::{binop, index, resolve_index, Interp};
+use crate::interp::{binop, float_op, index, int_op, resolve_index, Interp};
 use crate::kinds;
 use crate::source::Span;
 use crate::value::Value;
+
+/// The most common changes, at once: a part already there, on a way of lists
+/// and of records that nothing else shares. `false`: nothing is done, the
+/// change is made with every check, or says what is wrong.
+fn change_alone(whole: &mut Value, site: &ChangeSite, regs: &mut [Value]) -> bool {
+    let mut v = whole;
+    for step in site.path.iter() {
+        let next = match (v, step) {
+            (Value::List(l), ChangeStep::Index(i, ..)) => match &regs[*i as usize] {
+                Value::Int(n) => l.own_mut(*n),
+                _ => None,
+            },
+            (Value::Record(r), ChangeStep::Field(name, _)) => Rc::get_mut(r).and_then(|r| Some(r.at_mut(r.position(name)?))),
+            _ => None,
+        };
+        let Some(next) = next else { return false };
+        v = next;
+    }
+    let value = &mut regs[site.value as usize];
+    *v = match site.op {
+        None if site.free => std::mem::replace(value, Value::Unit),
+        None => value.clone(),
+        Some((op, _)) => match item_op(op, v, value) {
+            Some(new) => new,
+            None => return false,
+        },
+    };
+    true
+}
+
+/// `x op y` for two whole numbers or two `Float`s, when it is quick (`binop`
+/// for the rest).
+#[inline(always)]
+pub(super) fn item_op(op: BinOp, x: &Value, y: &Value) -> Option<Value> {
+    match (x, y) {
+        (Value::Int(x), Value::Int(y)) => int_op(op, *x, *y),
+        (Value::Float(x), Value::Float(y)) if matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) => {
+            Some(Value::Float(float_op(op, *x, *y)))
+        }
+        _ => None,
+    }
+}
 
 impl Interp {
     /// Runs an `Op::Change`, whose name is in the frame at `base` or among
     /// those of the program. `regs`: how many registers the frame has.
     #[inline(never)]
     pub(super) fn change(&mut self, site: &ChangeSite, base: usize, regs: usize) -> Fallible<()> {
-        // What earlier code left in the registers would count as another name
-        // of the list, copied at each change (`if [xs] == ys then ...`).
-        self.stack.reset(base + site.unused as usize, base + regs);
         // The value leaves its name, alone if nothing else shares it.
         let mut whole = match site.name {
             ReplaceName::Local(slot) => std::mem::replace(&mut self.stack[base + slot as usize], Value::Unit),
@@ -37,14 +76,14 @@ impl Interp {
             },
         };
         let value = base + site.value as usize;
-        let regs = &self.stack[base..];
-        let new = match self.new_part(&whole, site.from, &site.path, regs, site.op, &self.stack[value]) {
-            Ok(Some(new)) => Ok(new),
-            Ok(None) if site.free => Ok(std::mem::replace(&mut self.stack[value], Value::Unit)),
-            Ok(None) => Ok(self.stack[value].clone()),
-            Err(d) => Err(d),
+        let done = if change_alone(&mut whole, site, &mut self.stack[base..]) {
+            Ok(())
+        } else {
+            // What earlier code left in the registers would count as another name
+            // of the list, copied at each change (`if [xs] == ys then ...`).
+            self.stack.reset(base + site.unused as usize, base + regs);
+            self.change_part(&mut whole, site, base, value)
         };
-        let done = new.map(|new| set_part(&mut whole, &site.path, &self.stack[base..], new));
         match site.name {
             ReplaceName::Local(slot) => self.stack[base + slot as usize] = whole,
             ReplaceName::Global(name) => {
@@ -54,6 +93,19 @@ impl Interp {
             }
         }
         done
+    }
+
+    /// The part of `whole` that `site` says gets its new value: everything is
+    /// checked first, and what other values share is copied.
+    fn change_part(&mut self, whole: &mut Value, site: &ChangeSite, base: usize, value: usize) -> Fallible<()> {
+        let regs = &self.stack[base..];
+        let new = match self.new_part(whole, site.from, &site.path, regs, site.op, &self.stack[value]) {
+            Ok(Some(new)) => Ok(new),
+            Ok(None) if site.free => Ok(std::mem::replace(&mut self.stack[value], Value::Unit)),
+            Ok(None) => Ok(self.stack[value].clone()),
+            Err(d) => Err(d),
+        };
+        new.map(|new| set_part(whole, &site.path, &self.stack[base..], new))
     }
 
     /// Checks that the part of `whole` (written at `from`) at the end of
@@ -160,7 +212,7 @@ pub fn set_part(whole: &mut Value, path: &[ChangeStep], regs: &[Value], new: Val
             (Value::Dict(m), ChangeStep::Index(i, ..)) => {
                 let key = &regs[*i as usize];
                 if last && !m.has(key) {
-                    *m = m.insert(key.clone(), new);
+                    m.set(key.clone(), new);
                     return;
                 }
                 m.get_mut(key).expect("a key of the dict")

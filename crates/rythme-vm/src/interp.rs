@@ -277,7 +277,8 @@ pub struct Interp {
     /// stop (0: not a task), and when it last looked.
     slice: u64,
     looked: Option<std::time::Instant>,
-    /// The debugger watching the program (`rythme debug`, `rythme dap`).
+    /// What follows the program: the debugger (`rythme debug`, `rythme dap`)
+    /// or `rythme profile`.
     pub debugger: Option<Box<dyn crate::watcher::Watcher>>,
     /// A debugger watches: the code is prepared with the places where it may
     /// pause, and built-in functions keep one stack (see `call_builtin`).
@@ -471,7 +472,7 @@ impl Interp {
 
     /// The calls allowed by `set_step_limit` are all made.
     pub fn out_of_steps(&self) -> bool {
-        self.steps_left == 0 && !self.watched
+        self.steps_left == 0 && self.debugger.is_none()
     }
 
     pub fn random_u64(&mut self) -> u64 {
@@ -1028,8 +1029,13 @@ impl Interp {
         // The builtin reads its arguments where they are, and the
         // functions it calls (`map`...) get a stack of their own.
         let spare = std::mem::take(&mut self.spare);
-        let stack = std::mem::replace(&mut self.stack, spare);
-        let r = (b.func)(self, &stack[base..base + argc], span);
+        let mut stack = std::mem::replace(&mut self.stack, spare);
+        let r = if argc > 1 && crate::builtins::dicts::is_alone(&stack[base]) {
+            let changed = crate::builtins::dicts::change_alone(self, b.name, &mut stack[base..base + argc], span);
+            changed.unwrap_or_else(|| (b.func)(self, &stack[base..base + argc], span))
+        } else {
+            (b.func)(self, &stack[base..base + argc], span)
+        };
         let mut spare = std::mem::replace(&mut self.stack, stack);
         spare.truncate(0);
         self.spare = spare;
@@ -1062,8 +1068,8 @@ impl Interp {
     /// A loop goes round while a debugger watches.
     #[cold]
     #[inline(never)]
-    pub fn turn_hook(&mut self) {
-        self.with_watcher((), |w, _, ()| w.turn())
+    pub fn turn_hook(&mut self, at: Span) {
+        self.with_watcher((), |w, _, ()| w.turn(at))
     }
 
     /// A place where the debugger may pause (only in code prepared for it).
@@ -1728,6 +1734,32 @@ pub fn set(slot: &mut Value, v: Value) {
     }
 }
 
+/// `x // n` and `x % n` for `n` greater than 0, rounded down. Most divisions
+/// are by 2, or of small numbers, which the machine divides faster.
+#[inline(always)]
+pub fn div_mod(x: i64, n: i32) -> (i64, i64) {
+    let n = n as i64;
+    if n & (n - 1) == 0 {
+        (x >> n.trailing_zeros(), x & (n - 1))
+    } else if let Ok(x) = u32::try_from(x) {
+        let n = n as u32;
+        ((x / n) as i64, (x % n) as i64)
+    } else {
+        (x.div_euclid(n), x.rem_euclid(n))
+    }
+}
+
+/// Two `Float`s added, subtracted or multiplied (`binop` for the rest).
+#[inline(always)]
+pub fn float_op(op: BinOp, x: f64, y: f64) -> f64 {
+    match op {
+        BinOp::Add => x + y,
+        BinOp::Sub => x - y,
+        BinOp::Mul => x * y,
+        _ => unreachable!("an operator of `binop`"),
+    }
+}
+
 /// `binop` on two whole numbers, for the common operators; `None` leaves the
 /// other cases and the errors to `binop`.
 #[inline(always)]
@@ -1924,6 +1956,17 @@ pub fn binop(op: BinOp, l: &Value, r: &Value, span: Span) -> Fallible<Value> {
             Ok(List(a.concat(b.as_slice())))
         }
         _ => Err(op_error(op, l, r, span)),
+    }
+}
+
+/// What a `for` goes through for `a..b` without making the list: the last
+/// number and the first one. `None`: `range` makes the list, or the error.
+#[inline(always)]
+pub fn turns(a: &Value, b: &Value) -> Option<(i64, i64)> {
+    match (a, b) {
+        // (The number after the last one is a whole number of 64 bits too.)
+        (Value::Int(a), Value::Int(b)) if b.saturating_sub(*a) < MAX_RANGE && *b < i64::MAX => Some((*b, *a)),
+        _ => None,
     }
 }
 

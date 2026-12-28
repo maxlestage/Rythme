@@ -18,7 +18,7 @@ use crate::whole;
 pub use effects::{effect_refused, has_effect};
 
 pub mod date;
-mod dicts;
+pub(crate) mod dicts;
 mod effects;
 pub use dicts::dict_key;
 pub mod files;
@@ -229,7 +229,7 @@ pub fn outside(b: &'static Builtin) -> Outside {
     match kinds.get(at) {
         Some(kind) => *kind,
         None if std::ptr::eq(b, &crate::tasks::SPAWN) => Outside::Varies,
-        None if std::ptr::eq(b, &UPDATED) => Outside::Nothing,
+        None if std::ptr::eq(b, &UPDATED) || std::ptr::eq(b, &dicts::UPDATED_KEY) => Outside::Nothing,
         None => Outside::Host,
     }
 }

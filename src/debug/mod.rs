@@ -385,7 +385,7 @@ pub fn line_of(span: Span) -> (u32, usize) {
 
 impl Watcher for Session {
     /// The lines of the loop pause again at each turn, even when the body is one line.
-    fn turn(&mut self) {
+    fn turn(&mut self, _: Span) {
         self.last = None;
     }
 

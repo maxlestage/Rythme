@@ -6,7 +6,8 @@
 //! never deeper than about 2.5 log2(n). Nodes are shared, and a shared node
 //! never changes: adding a key builds a new path from the root to the key
 //! (O(log n) new nodes) and shares everything else with the old map, which
-//! stays as it was.
+//! stays as it was. Only the nodes that no other map shares change where
+//! they are ([`Map::set`]).
 //!
 //! Keys are ordered by [`key_cmp`], a total order over the values that can
 //! be keys (all of them but functions and `nan`), which agrees with `==`:
@@ -61,100 +62,130 @@ fn node(key: Value, val: Value, left: Link, right: Link) -> Link {
 }
 
 /// A node whose sides were balanced, but one of which may have grown or
-/// shrunk by one element since.
-fn balance(key: Value, val: Value, left: Link, right: Link) -> Link {
-    let (sl, sr) = (size(&left), size(&right));
+/// shrunk by one element since: its size is set right, and it is rotated
+/// when a side became too large. Nodes that nothing else shares change
+/// where they are; the others are copied first.
+fn balance(t: &mut Link) {
+    let Some(rc) = t else { return };
+    let n = Rc::make_mut(rc);
+    let (sl, sr) = (size(&n.left), size(&n.right));
+    n.size = sl + sr + 1;
     if sl + sr <= 1 {
-        node(key, val, left, right)
-    } else if sr > DELTA * sl {
-        let Some(r) = right else { unreachable!() };
-        if size(&r.left) < RATIO * size(&r.right) {
-            node(r.key.clone(), r.val.clone(), node(key, val, left, r.left.clone()), r.right.clone())
-        } else {
-            let Some(rl) = &r.left else { unreachable!() };
-            node(
-                rl.key.clone(),
-                rl.val.clone(),
-                node(key, val, left, rl.left.clone()),
-                node(r.key.clone(), r.val.clone(), rl.right.clone(), r.right.clone()),
-            )
+        return;
+    }
+    if sr > DELTA * sl {
+        let r = Rc::make_mut(n.right.as_mut().expect("the larger side"));
+        if size(&r.left) >= RATIO * size(&r.right) {
+            rotate_right(&mut n.right);
         }
+        rotate_left(t);
     } else if sl > DELTA * sr {
-        let Some(l) = left else { unreachable!() };
-        if size(&l.right) < RATIO * size(&l.left) {
-            node(l.key.clone(), l.val.clone(), l.left.clone(), node(key, val, l.right.clone(), right))
-        } else {
-            let Some(lr) = &l.right else { unreachable!() };
-            node(
-                lr.key.clone(),
-                lr.val.clone(),
-                node(l.key.clone(), l.val.clone(), l.left.clone(), lr.left.clone()),
-                node(key, val, lr.right.clone(), right),
-            )
+        let l = Rc::make_mut(n.left.as_mut().expect("the larger side"));
+        if size(&l.right) >= RATIO * size(&l.left) {
+            rotate_left(&mut n.left);
         }
-    } else {
-        node(key, val, left, right)
+        rotate_right(t);
     }
 }
 
-fn insert(t: &Link, key: Value, val: Value) -> Link {
-    match t {
-        None => node(key, val, None, None),
-        Some(n) => match key_cmp(&key, &n.key) {
-            Ordering::Less => balance(n.key.clone(), n.val.clone(), insert(&n.left, key, val), n.right.clone()),
-            Ordering::Greater => balance(n.key.clone(), n.val.clone(), n.left.clone(), insert(&n.right, key, val)),
-            // The key stays the one already there (`1` when `1.0` is put).
-            Ordering::Equal => node(n.key.clone(), val, n.left.clone(), n.right.clone()),
-        },
+/// The right side of a node takes its place, and the node becomes its left side.
+fn rotate_left(t: &mut Link) {
+    let Some(mut top) = t.take() else { return };
+    let n = Rc::make_mut(&mut top);
+    let Some(mut up) = n.right.take() else { unreachable!("a side to rotate") };
+    let u = Rc::make_mut(&mut up);
+    n.right = u.left.take();
+    n.size = size(&n.left) + size(&n.right) + 1;
+    u.size = n.size + size(&u.right) + 1;
+    u.left = Some(top);
+    *t = Some(up);
+}
+
+/// The left side of a node takes its place, and the node becomes its right side.
+fn rotate_right(t: &mut Link) {
+    let Some(mut top) = t.take() else { return };
+    let n = Rc::make_mut(&mut top);
+    let Some(mut up) = n.left.take() else { unreachable!("a side to rotate") };
+    let u = Rc::make_mut(&mut up);
+    n.left = u.right.take();
+    n.size = size(&n.left) + size(&n.right) + 1;
+    u.size = n.size + size(&u.left) + 1;
+    u.right = Some(top);
+    *t = Some(up);
+}
+
+fn insert(t: &mut Link, key: Value, val: Value) {
+    let Some(rc) = t else {
+        *t = node(key, val, None, None);
+        return;
+    };
+    let n = Rc::make_mut(rc);
+    let before = n.size;
+    let side = match key_cmp(&key, &n.key) {
+        Ordering::Less => &mut n.left,
+        Ordering::Greater => &mut n.right,
+        // The key stays the one already there (`1` when `1.0` is put).
+        Ordering::Equal => return n.val = val,
+    };
+    insert(side, key, val);
+    // The key was there already: the same shape.
+    if size(&n.left) + size(&n.right) + 1 != before {
+        balance(t);
     }
 }
 
-fn remove(t: &Link, key: &Value) -> Link {
-    match t {
-        None => None,
-        Some(n) => match key_cmp(key, &n.key) {
-            Ordering::Less => balance(n.key.clone(), n.val.clone(), remove(&n.left, key), n.right.clone()),
-            Ordering::Greater => balance(n.key.clone(), n.val.clone(), n.left.clone(), remove(&n.right, key)),
-            Ordering::Equal => glue(&n.left, &n.right),
-        },
+/// Removes a key that is there.
+fn remove(t: &mut Link, key: &Value) {
+    let Some(rc) = t else { return };
+    let n = Rc::make_mut(rc);
+    match key_cmp(key, &n.key) {
+        Ordering::Less => remove(&mut n.left, key),
+        Ordering::Greater => remove(&mut n.right, key),
+        Ordering::Equal => {
+            let (left, right) = (n.left.take(), n.right.take());
+            return *t = glue(left, right);
+        }
     }
+    balance(t);
 }
 
 /// The two sides of a removed node, joined.
-fn glue(left: &Link, right: &Link) -> Link {
-    match (left, right) {
-        (None, r) => r.clone(),
-        (l, None) => l.clone(),
-        (Some(l), Some(r)) => {
-            if l.size > r.size {
-                let (k, v, rest) = remove_max(l);
-                balance(k, v, rest, right.clone())
-            } else {
-                let (k, v, rest) = remove_min(r);
-                balance(k, v, left.clone(), rest)
-            }
-        }
+fn glue(mut left: Link, mut right: Link) -> Link {
+    if left.is_none() {
+        return right;
     }
+    if right.is_none() {
+        return left;
+    }
+    let mut top = if size(&left) > size(&right) { take_max(&mut left) } else { take_min(&mut right) };
+    let n = Rc::make_mut(top.as_mut().expect("a side that is not empty"));
+    (n.left, n.right) = (left, right);
+    balance(&mut top);
+    top
 }
 
-fn remove_min(n: &Node) -> (Value, Value, Link) {
-    match &n.left {
-        None => (n.key.clone(), n.val.clone(), n.right.clone()),
-        Some(l) => {
-            let (k, v, rest) = remove_min(l);
-            (k, v, balance(n.key.clone(), n.val.clone(), rest, n.right.clone()))
-        }
+/// Takes the node of the smallest key out, without its sides.
+fn take_min(t: &mut Link) -> Link {
+    let n = Rc::make_mut(t.as_mut()?);
+    if n.left.is_some() {
+        let min = take_min(&mut n.left);
+        balance(t);
+        return min;
     }
+    let rest = n.right.take();
+    std::mem::replace(t, rest)
 }
 
-fn remove_max(n: &Node) -> (Value, Value, Link) {
-    match &n.right {
-        None => (n.key.clone(), n.val.clone(), n.left.clone()),
-        Some(r) => {
-            let (k, v, rest) = remove_max(r);
-            (k, v, balance(n.key.clone(), n.val.clone(), n.left.clone(), rest))
-        }
+/// Takes the node of the greatest key out, without its sides.
+fn take_max(t: &mut Link) -> Link {
+    let n = Rc::make_mut(t.as_mut()?);
+    if n.right.is_some() {
+        let max = take_max(&mut n.right);
+        balance(t);
+        return max;
     }
+    let rest = n.left.take();
+    std::mem::replace(t, rest)
 }
 
 /// A perfectly balanced tree of the next `n` pairs, in order.
@@ -240,15 +271,35 @@ impl Map {
 
     /// A new map where `key` gives `val`.
     pub fn insert(&self, key: Value, val: Value) -> Map {
-        Map { root: insert(&self.root, key, val) }
+        let mut m = self.clone();
+        m.set(key, val);
+        m
+    }
+
+    /// `key` gives `val`. The nodes that another map shares are copied, the
+    /// others change where they are: filling a map that nothing else shares
+    /// makes one new node by key.
+    pub fn set(&mut self, key: Value, val: Value) {
+        insert(&mut self.root, key, val);
+    }
+
+    /// Does nothing else share its first node (so most of the others)?
+    pub fn is_alone(&self) -> bool {
+        self.root.as_ref().is_none_or(|n| Rc::strong_count(n) == 1)
     }
 
     /// A new map without `key` (the same map if it has no such key).
     pub fn remove(&self, key: &Value) -> Map {
-        if !self.has(key) {
-            return self.clone();
+        let mut m = self.clone();
+        m.unset(key);
+        m
+    }
+
+    /// Without `key` any more (see `set`).
+    pub fn unset(&mut self, key: &Value) {
+        if self.has(key) {
+            remove(&mut self.root, key);
         }
-        Map { root: remove(&self.root, key) }
     }
 
     /// The pairs, in the order of their keys.
@@ -280,7 +331,7 @@ impl Map {
                     Some((mine, _)) => mine.clone(),
                     None => k.clone(),
                 };
-                out = out.insert(key, v.clone());
+                out.set(key, v.clone());
             }
             return out;
         }
@@ -322,7 +373,7 @@ impl Map {
             // Few keys to take away.
             let mut out = self.clone();
             for k in other.keys() {
-                out = out.remove(k);
+                out.unset(k);
             }
             return out;
         } else {

@@ -193,6 +193,101 @@ pub(super) fn remove(m: &Map, k: &Value) -> Map {
     }
 }
 
+/// `d = put(d key value)`, `seen = push(seen x)`...: a function that gives its
+/// first argument with one part changed, called with a dict, a set or a
+/// record that nothing else holds (`d` gets the result, so its old value left
+/// it for the arguments, see `vm::gen::last_uses`): the value changes where
+/// it is. `None`, with the arguments as they were: the function does it, or
+/// says what is wrong.
+pub fn change_alone(it: &mut Interp, name: &str, a: &mut [Value], span: Span) -> Option<Fallible<Value>> {
+    let (whole, rest) = a.split_first_mut()?;
+    let take = |v: &mut Value| std::mem::replace(v, Value::Unit);
+    match (whole, name, rest) {
+        (Value::Dict(m), "put", [k, x]) if findable(k) => m.set(take(k), take(x)),
+        (Value::Dict(m), "update", [k, first, f]) if f.is_callable() && findable(k) => match m.get_mut(k) {
+            Some(slot) => {
+                let old = take(slot);
+                match call_given1(it, "update", f, old, span) {
+                    Ok(new) => *slot = new,
+                    Err(e) => return Some(Err(e)),
+                }
+            }
+            None => m.set(take(k), take(first)),
+        },
+        (Value::Dict(m) | Value::Set(m), "remove", [k]) if findable(k) => m.unset(k),
+        (Value::Set(m), "push", [x]) if findable(x) => {
+            if !m.has(x) {
+                m.set(take(x), Value::Unit);
+            }
+        }
+        (Value::Record(r), "put", [Value::Text(k), x]) => {
+            let r = std::rc::Rc::get_mut(r)?;
+            let x = take(x);
+            match r.position(k) {
+                Some(i) => *r.at_mut(i) = x,
+                None => r.set(std::rc::Rc::from(&**k), x),
+            }
+        }
+        _ => return None,
+    }
+    Some(Ok(take(&mut a[0])))
+}
+
+/// What a call changes in its first argument, a dict or a set (see `key_change`).
+pub enum KeyChange {
+    /// The key, the second argument, gets the value of this argument.
+    Set(usize),
+    /// It gets what `UPDATED_KEY` gives.
+    Call,
+    /// The set gets this element.
+    Add,
+    Remove,
+}
+
+/// For `d = put(d key value)`, where `d` is a name of the program: the
+/// changes of `change_alone`, when the arguments are right.
+pub fn key_change(name: &str, a: &[Value]) -> Option<KeyChange> {
+    match (a.first()?, name, &a[1..]) {
+        (Value::Dict(_), "put", [k, _]) if findable(k) => Some(KeyChange::Set(2)),
+        (Value::Dict(m), "update", [k, _, f]) if f.is_callable() && findable(k) => {
+            Some(if m.has(k) { KeyChange::Call } else { KeyChange::Set(2) })
+        }
+        (Value::Dict(_) | Value::Set(_), "remove", [k]) if findable(k) => Some(KeyChange::Remove),
+        // (Not an element already there: it stays the same.)
+        (Value::Set(m), "push", [x]) if findable(x) && !m.has(x) => Some(KeyChange::Add),
+        _ => None,
+    }
+}
+
+/// `update` of a key that the dict has, which gives its new value only.
+pub static UPDATED_KEY: super::Builtin = super::Builtin {
+    name: "update",
+    sig: "update(dict key first f)",
+    min: 4,
+    max: 4,
+    cat: super::Category::Dicts,
+    en: "",
+    fr: "",
+    example: "",
+    func: |it, a, span| match (&a[0], &a[3]) {
+        (Value::Dict(m), f) => {
+            let old = m.get(&a[1]).expect("a key of the dict").clone();
+            call_given1(it, "update", f, old, span)
+        }
+        _ => unreachable!("a dict"),
+    },
+};
+
+/// Can `change_alone` do something with this first argument?
+#[inline(always)]
+pub fn is_alone(v: &Value) -> bool {
+    match v {
+        Value::Dict(m) | Value::Set(m) => m.is_alone(),
+        Value::Record(r) => std::rc::Rc::strong_count(r) == 1,
+        _ => false,
+    }
+}
+
 /// `get(dict key)`.
 pub(super) fn get(it: &Interp, m: &Map, k: &Value) -> Value {
     it.option(if findable(k) { m.get(k).cloned() } else { None })
