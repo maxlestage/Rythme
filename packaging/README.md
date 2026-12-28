@@ -31,7 +31,9 @@ artifact `rythme-release` of the run and upload its files to both folders.
 newest last: a tool that installs Rythme reads it to find the last 5.1.
 [`list-versions.sh`](list-versions.sh) writes it from the folders that are
 there, with each release, or alone with the workflow
-[`versions.yml`](../.github/workflows/versions.yml).
+[`versions.yml`](../.github/workflows/versions.yml). Without the secrets, it is
+not written: add the line of the version by hand, once its folder is there
+(*Cache-Control: public, max-age=300*).
 
 ## The registry of packages
 
@@ -86,7 +88,9 @@ fichiers dans les deux dossiers.
 récente à la fin : un outil qui installe Rythme la lit pour trouver la
 dernière 5.1. [`list-versions.sh`](list-versions.sh) l'écrit d'après les
 dossiers présents, à chaque version, ou seule avec le workflow
-[`versions.yml`](../.github/workflows/versions.yml).
+[`versions.yml`](../.github/workflows/versions.yml). Sans les secrets, elle
+n'est pas écrite : ajoutez la ligne de la version à la main, une fois son
+dossier en place (*Cache-Control: public, max-age=300*).
 
 ## Le registre des paquets
 

@@ -28,7 +28,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: No R2 secrets
         if: env.AWS_ACCESS_KEY_ID == ''
-        run: echo "::notice::No R2_ACCESS_KEY_ID secret; the list is not written."
+        run: |
+          echo "::warning::No R2_ACCESS_KEY_ID secret: the list is NOT written. Add the line of the version by hand (see packaging/README.md)."
       - name: Write releases/versions.txt
         if: env.AWS_ACCESS_KEY_ID != ''
         run: ./packaging/list-versions.sh

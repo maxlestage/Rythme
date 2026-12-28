@@ -144,7 +144,7 @@ jobs:
       - name: No R2 secrets
         if: env.AWS_ACCESS_KEY_ID == ''
         run: |
-          echo "::notice::No R2_ACCESS_KEY_ID secret: the files are in the artifact rythme-release; put them on R2 by hand (see packaging/README.md)."
+          echo "::notice::No R2_ACCESS_KEY_ID secret: the files are in the artifact rythme-release; put them on R2 by hand, and the version in releases/versions.txt (see packaging/README.md)."
       - name: Upload to R2 (releases/<tag>/, then releases/latest/)
         if: env.AWS_ACCESS_KEY_ID != ''
         run: |
