@@ -61,6 +61,11 @@ default = ["window"]
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rustyline = "19"
 
+# Without any optimization, a call of Rythme takes 17 KB of the stack: too much
+# for the deep programs of the tests. (The assertions stay, as in all of dev.)
+[profile.dev.package.rythme-vm]
+opt-level = 1
+
 [profile.release]
 opt-level = 3
 lto = true

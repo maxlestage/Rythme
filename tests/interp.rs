@@ -190,9 +190,8 @@ fn a_set_at_that_fails_leaves_the_list_as_it_was() {
 }
 
 /// How many calls nest depends on the machine's stack that each one takes in
-/// `Interp::exec`: these programs ran in Rythme 4.0, and must still run. (Their
-/// limits are 15% higher or more without optimizations, the case where a
-/// call takes the most.)
+/// `Interp::exec`: these programs ran in Rythme 4.0, and must still run. (The
+/// machine is built with some optimization for the tests too, see `Cargo.toml`.)
 #[test]
 fn deep_programs_still_run() {
     ok("fn depth(0) = 0\nfn depth(n) = 1 + sum(map([n - 1] depth))\nprint(depth(27000))", "27000");

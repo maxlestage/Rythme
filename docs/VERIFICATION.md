@@ -266,7 +266,8 @@ fin est dite `PROVED` : un seul qui continue sans fin fait échouer le test. Un 
 et `%`, pour tous les signes. La suite essaie 480 programmes à chaque passage ; 13 500 autres avaient été essayés avant la
 5.0 : 11 701 `PROVED`, aucun faux. Depuis la 5.2, deux recherches de plus font de même pour les enregistrements et les dictionnaires (210 cas chacun),
 et pour deux ou trois fonctions qui s'appellent l'une l'autre : 3 500 programmes essayés avant la 5.2, aucun faux. Depuis la 5.3,
-deux autres le font pour les textes et pour les `Option` : NNNN programmes essayés, aucun faux. Et 51
+deux autres le font pour les textes et pour les `Option` : plus de 110 000 `PROVED` essayés, aucun faux. Avant cela, elles
+en avaient trouvé deux : la règle prenait `min_by` pour une fonction qui donne une `Option`. Et 51
 fausses règles, glissées exprès une par une, ont toutes fait échouer un de ces tests, au hasard ou écrit à la main. Ce sont
 des tests, pas une preuve.
 

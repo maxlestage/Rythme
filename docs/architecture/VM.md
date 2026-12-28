@@ -63,6 +63,21 @@ La MIR, où l'on suit chaque valeur, règle ce cas.
   n'y a **pas de limite** à leur nombre, entre plusieurs fonctions aussi.
 - Une fonction du langage qui appelle une fonction du programme (`map`, `fold`) entre à nouveau dans `exec`.
 
+### Les boucles, depuis la 5.3
+
+Ce qu'une boucle fait à chaque tour n'est plus une suite de petites instructions :
+
+- un calcul ou une comparaison entre un nom et un nombre écrit (`i += 1`, `while i < n`, `x % 2 == 0`) est **une**
+  instruction, qui saute elle-même ;
+- `for i in 1..n` compte dans un registre, sans fabriquer la suite ;
+- `xs[i] = v`, `d[k] += 1`, `grid[y][x] = v` changent la valeur **là où elle est**, quand elle n'est tenue qu'une fois ;
+- deux nombres à virgule, ou deux petits entiers, sont traités dans la boucle de la VM ; le reste (grands entiers,
+  erreurs) est dans des fonctions à part, pour que la boucle reste petite ;
+- `vm/machine.rs` demande au compilateur de garder de vrais sauts, que le processeur devine.
+
+Le résultat est celui d'avant dans tous les cas : `tests/compat/programs/since-5.2` et les
+programmes au hasard de `tests/fuzz.rs` le vérifient.
+
 ### Les limites
 
 | Limite | Valeur | Erreur | Où |
@@ -73,13 +88,13 @@ La MIR, où l'on suit chaque valeur, règle ce cas.
 | taille d'un texte | 100 Mo | — | `crates/rythme-vm/src/interp.rs` |
 | chiffres d'un entier | 100 000 | E023 | `crates/rythme-syntax/src/bigint.rs` |
 
-Le premier nombre est un plafond : la pile peut être pleine avant, selon le Rust qui a construit `rythme`. La 4.0.2
-publiée s'arrête à 682 793 :
+Le premier nombre est un plafond : la pile peut être pleine avant, selon le Rust qui a construit `rythme`. La 5.3.0
+s'arrête à 898 779 (la 5.2.0 : 706 905) :
 
 ```bash
 rythme -e 'fn f(n) = if n == 0 then 0 else 1 + f(n - 1)
 print(f(2000000))'
-# error[E014]: too many nested calls (682793 calls in progress)
+# error[E014]: too many nested calls (898779 calls in progress)
 ```
 
 L'hôte peut aussi limiter les **étapes** (appels et tours de boucle) avec `Interp::set_step_limit`. Facile
@@ -102,8 +117,8 @@ texte, liste, enregistrement, variante, dictionnaire, ensemble, fonction.
 ## Le code `unsafe`
 
 Rust vérifie la mémoire, sauf dans un bloc `unsafe`, où c'est à nous de le faire. Lignes qui contiennent ce
-mot (`grep -c unsafe`) : `vm/run.rs` 29, `builtins/terminal.rs` 19, `buffer.rs` 13, `value.rs` 3, `io.rs` 3,
-`vm/mod.rs` 1.
+mot (`grep -c unsafe`) : `vm/run.rs` 56, `builtins/terminal.rs` 19, `buffer.rs` 13, `processes.rs` 4,
+`value.rs` 3, `vm/machine.rs` 2, `vm/mod.rs` 1.
 
 La VM s'appuie sur les vérifications de `Chunk::check` : chaque registre existe, chaque saut arrive quelque
 part, la dernière instruction sort. **Tout nouveau fabricant d'instructions, celui de la MIR compris, doit

@@ -57,7 +57,31 @@ Trois règles de plus :
    entiers n'ont pas de limite : c'est à `rust` qu'il faut le comparer.
 3. **Une défaite se publie** comme une victoire.
 
-## Les nombres du 26 décembre 2026
+## Les nombres du 28 décembre 2026 : la 5.3
+
+Même machine, mêmes outils que deux jours avant ; elle était plus calme (charge de 1,2 à 2,0). Toutes les réponses étaient
+égales. Mêmes programmes, sauf une ligne de `crible` : `prime = set_at(prime j false)` est devenu `prime[j] = false`, comme on
+l'écrit aujourd'hui. Chaque temps est dans [`resultats/2026-12-28.json`](../bench/lab/resultats/2026-12-28.json).
+
+| Programme | rythme-vm | rust | rust-sans | c | go |
+|---|---:|---:|---:|---:|---:|
+| `vide` | 3,1 (2,8 à 4,0) ×1,98 | 1,6 (1,4 à 1,7) | 1,5 (1,4 à 1,9) ≈ | 1,3 (1,1 à 1,4) ≈ | 1,6 (1,3 à 1,8) ≈ |
+| `appels` | 1784 (1724 à 2019) ×20 | 87,0 (86,1 à 90,6) | 48,8 (48,3 à 51,7) ×0,56 | 35,8 (34,7 à 49,0) ×0,41 | 104 (101 à 118) ×1,19 |
+| `entiers` | 460 (444 à 613) ×7,18 | 64,1 (63,2 à 67,9) | 42,1 (41,3 à 45,0) ×0,66 | 56,1 (55,4 à 60,8) ×0,88 | 64,7 (63,4 à 79,4) ≈ |
+| `crible` | 600 (559 à 671) ×21 | 28,9 (28,1 à 32,9) | 25,1 (24,5 à 27,5) ×0,87 | 28,0 (27,2 à 29,1) ≈ | 28,3 (26,3 à 34,2) ≈ |
+| `matrices` | 716 (699 à 851) ×12 | 58,0 (57,2 à 61,4) | 57,7 (57,0 à 61,1) ≈ | 15,2 (14,5 à 20,3) ×0,26 | 29,6 (27,4 à 41,6) ×0,51 |
+| `mots` | 308 (300 à 425) ×5,04 | 61,2 (59,6 à 86,4) | 59,8 (58,9 à 62,8) ≈ | 57,4 (53,0 à 72,0) ≈ | 67,3 (63,1 à 80,7) ≈ |
+
+Ce que cela dit :
+
+- **La VM est 5 à 21 fois plus lente que Rust**, au lieu de 15 à 60 en 4.0.2. `mots` passe de ×19 à ×5, `crible` de ×62 à
+  ×21, `entiers` de ×17 à ×7, `matrices` de ×23 à ×12.
+- **`appels` n'a presque pas bougé** : un appel de fonction reste ce que la VM fait de plus cher. C'est le prochain travail,
+  avec le code natif.
+- Face à la 5.2 publiée, sur les programmes de `bench/`, **aucun ne demande plus d'instructions** (`bench/instructions.sh` : de
+  0,2 % à 6,6 % de moins).
+
+## Les nombres du 26 décembre 2026 : la 4.0.2
 
 Intel Xeon à 2,30 GHz, 4 cœurs, 15,7 Gio, machine virtuelle partagée ; Linux 6.18.44, x86_64. **La machine n'était
 pas calme** (charge de 2,5 à 2,8 pour 4 cœurs) : à lire comme un ordre de grandeur.
