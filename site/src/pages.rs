@@ -599,7 +599,7 @@ fn hero(ctx: &Ctx) -> Element {
         .child(
             div()
                 .class("hero__text")
-                .child(p().class("eyebrow").text(t.hero_eyebrow))
+                .child(p().class("eyebrow").text(format!("{} · v{}", t.hero_eyebrow, env!("CARGO_PKG_VERSION"))))
                 .child(h1().class("hero__title").id("hero-title").text(t.hero_title))
                 .child(p().class("hero__lead").text(t.hero_lead))
                 // The first screen says it all: one sentence, the line that installs,

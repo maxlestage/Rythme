@@ -269,6 +269,9 @@ fn the_languages_are_the_interpreters() {
         assert_eq!(interpreter_lang(lang).code(), lang.code(), "{lang:?}");
     }
     assert_eq!(rythme::lang::Lang::all().count(), Lang::ALL.len());
+    // The home page shows the version of the site: the one of `rythme`.
+    let cargo = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Cargo.toml")).unwrap();
+    assert!(cargo.contains(concat!("\nversion = \"", env!("CARGO_PKG_VERSION"), "\"\n")), "site/Cargo.toml and Cargo.toml differ");
     // The playground gives its worker the language by its position, found in the
     // interpreter's own list.
     let code = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("client/src/playground/mod.rs")).unwrap();
