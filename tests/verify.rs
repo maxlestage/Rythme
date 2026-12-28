@@ -631,6 +631,10 @@ fn what_ends() {
         "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Node(l v r) -> g(r)\n  _ -> 0\nend\nfn g(t: Tree) = match t\n  Many(kids) -> sum(kids f)\n  Node(l _ _) -> g(l)\n  _ -> f(t)\nend\n",
         "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(o: Option(Tree)) = match o\n  Some(Node(l _ _)) -> f(Some(l))\n  _ -> 0\nend\n",
         "fn f(low: Int high: Int) = if low < high then f(low + 1 high) + f(low high - 1) else 0\n",
+        "fn f([]) = 0\nfn f([_ ..rest]) = 1 + f(rest)\n",
+        "fn f([] sum) = sum\nfn f([x ..rest] sum) = f(rest sum + x)\n",
+        "fn f(0) = 0\nfn f(n: Int) if n > 0 = 1 + f(n - 1)\nfn f(_) = 0\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree)\nfn f(Leaf) = 0\nfn f(Node(l _ r)) = 1 + max(f(l) f(r))\n",
     ]
     .iter()
     .enumerate()
@@ -665,6 +669,10 @@ fn what_ends() {
         "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t) = match t\n  Many(kids) -> f(Many(kids))\n  other -> f(other)\nend\n",
         "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Node(l _ _) -> f(l)\n  _ -> g(t)\nend\nfn g(t: Tree) = f(t)\n",
         "type Tree = Leaf | Node(left: Tree value: Int right: Tree) | Many(kids: List(Tree))\nfn f(t: Tree) = match t\n  Many(kids) -> [f]\n  _ -> [f]\nend\n",
+        "fn f([]) = 0\nfn f([x ..rest]) = 1 + f([x ..rest])\n",
+        "fn f([]) = 0\nfn f(xs) if len(xs) > 0 and f(xs) > 0 = 1\nfn f([_ ..rest]) = f(rest)\n",
+        "fn f([_ ..rest]) = f(rest)\nfn f(xs) = f(xs)\n",
+        "type Tree = Leaf | Node(left: Tree value: Int right: Tree)\nfn f(Leaf) = 0\nfn f(Node(l v r)) = f(l) + f(Node(r v l))\n",
     ]
     .iter()
     .enumerate()
@@ -1590,6 +1598,26 @@ end
         ));
         for name in ["walk", "other"] {
             let (l, n, m) = (leaf(self), node(self), many(self));
+            if self.below(3) == 0 {
+                // One definition for each case, in any order.
+                let n = n.replace("t.left", "l").replace("(t ", "(Node(l v r) ");
+                let mut all = vec![("Leaf", l), ("Node(l v r)", n), ("Many(kids)", m)];
+                let first = self.below(3);
+                all.rotate_left(first);
+                if self.below(4) == 0 {
+                    all[2] = ("t", self.one(&["1", "all(t)", "other(t a)", "walk(t a - 1)"]).into());
+                }
+                for (case, body) in all {
+                    let guard = match self.below(8) {
+                        0 => " if a > 0".to_string(),
+                        1 => format!(" if {}({case} a - 1) > 0", to(self)),
+                        _ => String::new(),
+                    };
+                    out.push_str(&format!("fn {name}({case} a: Int){guard}\n  {body}\nend\n"));
+                }
+                out.push_str(self.one(&["", &format!("fn {name}(_ _) = 0\n")]));
+                continue;
+            }
             out.push_str(&format!(
                 "fn {name}(t: Tree a: Int) -> Int\n  match t\n    Leaf -> {l}\n    Node(l v r) -> {n}\n    Many(kids) -> {m}\n  end\nend\n"
             ));

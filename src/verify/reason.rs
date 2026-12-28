@@ -930,6 +930,10 @@ impl<'w> Reasoner<'w> {
                 }
                 all.push(v);
             }
+            // (What its patterns say of the weights is for this function too.)
+            if self.inside == 1 && of_file {
+                self.ends.frame = Some(Frame { def: def.clone(), given: all.clone() });
+            }
             // The definitions before this one did not take them.
             let mut paths = vec![path];
             for before in &def.clauses[..n] {

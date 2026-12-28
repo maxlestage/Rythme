@@ -21,7 +21,7 @@ Function calls are faster, and `rythme verify` follows the types with several ca
 - **`rythme verify` follows the types with several cases**: in a `match`, which cases are left, and that the same value has the same case and the same fields the second time. A `match` that treats every case has nothing left, and the condition of a type (`where`) is known in its case.
 - **`rythme verify` follows the functions given to others**: `map(xs half)`, `[4 6] |> map(half)`, `map(xs Age)`, `fold(xs 0 add)`, and `twice(half 3)` where `twice` is a function of the program. The `requires` of `half` is judged for the values that it gets, where the function is given.
 - **`rythme verify` finds what a `fold` keeps**: never below 0, never below its first value, or never above it.
-- **`rythme verify` proves that a function which goes through a tree ends**: one that calls itself on the parts of a value, also through `map`, `fold`, `sum` or a `for`, and one where the sum of two numbers gets smaller.
+- **`rythme verify` proves that a function which goes through a tree ends**: one that calls itself on the parts of a value, also through `map`, `fold`, `sum` or a `for`, and one where the sum of two numbers gets smaller. The function may be written with a `match`, or with one definition for each case (`fn len_of([]) = 0`, then `fn len_of([_ ..rest]) = 1 + len_of(rest)`).
 
 ### Changed
 
