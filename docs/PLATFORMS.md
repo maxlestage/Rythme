@@ -18,7 +18,7 @@ Trois mots, à ne pas confondre :
 |---|---|---|---|---|
 | Linux x86_64 | oui | **oui** | oui | `ci.yml` (tests, exemples) ; `release.yml` |
 | Windows x86_64 | oui | **oui** | oui | `ci.yml` ; `release.yml` |
-| macOS ARM64 (puces Apple) | oui | **oui** | oui | `macos-latest` dans `ci.yml` ; `release.yml` |
+| macOS ARM64 (puces Apple) | oui | **oui** | oui | `macos-15` dans `ci.yml` ; `release.yml` |
 | Linux ARM64 | oui | **oui** | oui | `ubuntu-24.04-arm` dans `ci.yml`, depuis la 5.1 ; `release.yml` le fabrique depuis x86_64 |
 | macOS x86_64 (Intel) | oui | **oui** | oui | `macos-15-intel` dans `ci.yml`, depuis la 5.1 ; `release.yml` |
 | Windows ARM64 | non | non | non | l'installeur donne le programme x86_64, que Windows émule (`install.ps1`) |
