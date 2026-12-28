@@ -5,13 +5,15 @@
 //! elements of the list. For one of the program, its code is followed with
 //! this function, and each call of it is looked at.
 
+use std::collections::HashSet;
 use std::rc::Rc;
 
-use crate::ast::{self, Expr, ExprKind, FnDef, PromiseKind, TypeExpr, TypeKind};
+use crate::ast::{self, Expr, ExprKind, FnDef, PatKind, Pattern, PromiseKind, Stmt, TypeExpr, TypeKind};
 use crate::source::Span;
+use crate::symbol::Sym;
 
 use super::options::Kind;
-use super::{promised, Fact, Known, Names, Out, Path, Paths, Poly, Reasoner, What, Why, B, ONE_BY_ONE, V};
+use super::{each_inner, mentions, promised, Fact, Known, Names, Out, Path, Paths, Poly, Reasoner, What, Why, B, ONE_BY_ONE, V};
 
 /// A function as it is given.
 #[derive(Clone)]
@@ -250,6 +252,9 @@ impl Reasoner<'_> {
         let mut out = Vec::new();
         for (i, a) in args.iter().enumerate() {
             let ExprKind::Var(s) = &a.kind else { continue };
+            if !kept_name(to, i) {
+                continue;
+            }
             if let V::Func(def, around) = self.name(*s, a.span, path) {
                 if promised(&def, PromiseKind::Requires).next().is_some() {
                     out.push((i, def, around));
@@ -265,15 +270,28 @@ impl Reasoner<'_> {
         let V::Func(to, around) = to else { return };
         for (i, def, _) in given {
             let at = args[*i].span;
-            let saved = std::mem::take(&mut self.now);
+            let places = std::mem::take(&mut self.now);
             let frame = self.ends.frame.take();
             let outer = self.elsewhere.replace(at);
+            let met = self.met_names.replace(HashSet::new());
             self.through.push(to.clone());
+            self.inside += 1;
             self.applied_to(to, around, vs, path);
+            self.inside -= 1;
             self.through.pop();
+            let seen_names = std::mem::replace(&mut self.met_names, met).unwrap_or_default();
             self.elsewhere = outer;
             self.ends.frame = frame;
-            let seen = std::mem::replace(&mut self.now, saved);
+            let seen = std::mem::replace(&mut self.now, places);
+            // Each place where it is named must have been followed.
+            let mut all = Vec::new();
+            if let PatKind::Bind(s) = &to.clauses[0].params[*i].kind {
+                named(&to.clauses[0].body, *s, &mut all);
+            }
+            if !all.iter().all(|s| seen_names.contains(s)) {
+                self.escapes(def, at);
+                continue;
+            }
             for p in promised(def, PromiseKind::Requires) {
                 let place = (at, What::Requires, p.at);
                 match seen.get(&place) {
@@ -303,4 +321,55 @@ impl Reasoner<'_> {
         let TypeKind::Func(_, ret) = &t.kind else { return None };
         Some(self.of_type(Some(&Rc::new((**ret).clone())), &format!("the result of {name}"), path))
     }
+}
+
+/// Is the parameter `i` of this function a name that keeps its value, and
+/// that only the lines of its body speak of?
+fn kept_name(def: &FnDef, i: usize) -> bool {
+    let [c] = &def.clauses[..] else { return false };
+    let Some(PatKind::Bind(s)) = c.params.get(i).map(|p| &p.kind) else { return false };
+    let is = |n: Sym| n == *s;
+    let twice = c.params.iter().enumerate().any(|(j, p)| j != i && binds(p, *s));
+    !twice && !c.guard.iter().chain(&c.defaults).any(|e| mentions(e, &is)) && keeps_value(&c.body, *s)
+}
+
+fn binds(p: &Pattern, s: Sym) -> bool {
+    let mut names = Vec::new();
+    p.bindings(&mut names);
+    names.iter().any(|(n, _)| *n == s)
+}
+
+/// Nothing in `e` gives `s` another value, nor another meaning; `x.s` is not
+/// followed.
+fn keeps_value(e: &Expr, s: Sym) -> bool {
+    let def_keeps = |d: &FnDef| {
+        d.name != Some(s)
+            && d.clauses
+                .iter()
+                .all(|c| !c.params.iter().any(|p| binds(p, s)) && !c.guard.iter().chain(&c.defaults).any(|e| mentions(e, &|n| n == s)))
+    };
+    let here = match &e.kind {
+        ExprKind::Field(_, n, _) => Sym::new(n) != s,
+        ExprKind::Method(_, n, _, _) => *n != s,
+        ExprKind::Lambda(d) => def_keeps(d),
+        ExprKind::Match(_, arms) => !arms.iter().any(|a| binds(&a.pat, s)),
+        ExprKind::Change(c) => !matches!(c.from.kind, ExprKind::Var(n) if n == s),
+        ExprKind::Block(stmts) => stmts.iter().all(|line| match line {
+            Stmt::Let(p, _) => !binds(p, s),
+            Stmt::Fn(d) => def_keeps(d),
+            Stmt::Expr(_) => true,
+        }),
+        _ => true,
+    };
+    let mut all = here;
+    each_inner(e, &mut |x| all = all && keeps_value(x, s));
+    all
+}
+
+/// The places where `s` is written.
+fn named(e: &Expr, s: Sym, out: &mut Vec<Span>) {
+    if matches!(e.kind, ExprKind::Var(n) if n == s) {
+        out.push(e.span);
+    }
+    each_inner(e, &mut |x| named(x, s, out));
 }

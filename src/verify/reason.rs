@@ -416,6 +416,8 @@ pub struct Reasoner<'w> {
     through: Vec<Rc<FnDef>>,
     /// Where the calls seen in these functions are written.
     elsewhere: Option<Span>,
+    /// In them, the places where a name is a function that is known.
+    met_names: Option<HashSet<Span>>,
     /// The functions given there are followed: they do not go elsewhere.
     quiet: HashSet<Span>,
     /// The values of a list no longer than this are looked at one by one.
@@ -466,6 +468,7 @@ impl<'w> Reasoner<'w> {
             weights: HashMap::new(),
             through: Vec::new(),
             elsewhere: None,
+            met_names: None,
             quiet: HashSet::new(),
             each: EACH,
             tasks: HashMap::new(),
@@ -1813,10 +1816,12 @@ impl<'w> Reasoner<'w> {
                             Some(at) => parts[at].clone(),
                             None => r.about(&format!("field {name}"), &[&v], Self::thing),
                         },
-                        V::Thing(id) => match r.case_field(&v, called, &mut p) {
-                            Some(v) => v,
-                            None => r.field(*id, name, known || target.is_some()),
-                        },
+                        V::Thing(id) => {
+                            // (`Dot.w` calls the function `w`, if there is one.)
+                            let function = known || target.is_some();
+                            let v = if function { None } else { r.case_field(&v, called, &mut p) };
+                            v.unwrap_or_else(|| r.field(*id, name, function))
+                        }
                         _ => r.about(&format!("field {name}"), &[&v], Self::thing),
                     };
                     vec![(p, Out::Value(v))]
@@ -1933,6 +1938,9 @@ impl<'w> Reasoner<'w> {
     /// What a name is here.
     fn name(&mut self, s: Sym, at: Span, path: &Path) -> V {
         if let Some((_, v)) = path.names.iter().rev().find(|(n, _)| *n == s) {
+            if let (V::Func(..), Some(met)) = (v, &mut self.met_names) {
+                met.insert(at);
+            }
             return v.clone();
         }
         let Some(scope) = self.world.get(&at.file) else { return self.thing() };

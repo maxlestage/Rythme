@@ -312,7 +312,7 @@ Livrable : des promesses écrites, et un rapport qui ne ment pas. Détails :
 | Préconditions (`requires`), à l'exécution | existe | toujours vérifiées, sans option pour les couper | `tests/promises.rs` ; `tests/compat.rs` : aucun programme de 4.x ne change |
 | Types avec condition, invariants, postconditions | existe | `where`, `invariant`, `ensures` | les mêmes |
 | `rythme verify` et son rapport | existe | `PROVED`, `CHECKED`, `BROKEN`, et ce sur quoi chaque preuve s'appuie ; JSON | `tests/verify.rs` : des programmes au hasard, lancés pour chercher une preuve fausse |
-| Petit calcul en Rust, puis solveur en option | partiel | le calcul existe, pour les entiers, le contenu des listes, les fiches, les dictionnaires, les textes, les `Option`, les types à plusieurs cas, les fonctions données en valeur et la fin des boucles et des fonctions ; pas de solveur | 51 fausses règles glissées exprès, une par une : les tests les voient toutes |
+| Petit calcul en Rust, puis solveur en option | partiel | le calcul existe, pour les entiers, le contenu des listes, les fiches, les dictionnaires, les textes, les `Option`, les types à plusieurs cas, les fonctions données en valeur et la fin des boucles et des fonctions ; pas de solveur | 68 fausses règles glissées exprès, une par une : les tests les voient toutes |
 | Exploration d'un modèle | à faire | après l'annulation des tâches | |
 | Preuves ciblées en Lean | à faire | un petit cœur de la MIR ; outil d'atelier | la preuve est relue par Lean ; le lien avec le code Rust n'est que testé |
 

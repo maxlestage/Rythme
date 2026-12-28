@@ -431,6 +431,10 @@ type Box(a) = Full(it: a) | Empty
         let code = format!("fn f(s: Shape) -> Int\n  ensures result > 0\n  {body}\nend\n");
         assert_eq!(result(&code), [if proved { "ensures PROVED" } else { "ensures CHECKED" }], "{code}");
     }
+    // `s.w` is the field of one case, or a call of the function `w` for the others.
+    let field = "fn f(s: Shape) -> Int\n  ensures result > 0\n  x = s.w\n  match s\n    Rect(_ _) -> 1\n    _ -> 0\n  end\nend\n";
+    assert_eq!(result(field), ["ensures PROVED"]);
+    assert_eq!(result(&format!("fn w(s) = 5\n{field}")), ["ensures CHECKED"]);
     // The condition of a type is true of its values, in this case only.
     let known = "fn f(w: Who) -> Int = match w\n  Known(Age(y)) -> 10 // y\n  Unknown -> 1\nend\n";
     assert_eq!(result(known), ["division PROVED"]);
@@ -521,6 +525,82 @@ fn keeps(g n: Int) = [g]
         let code = format!("fn f(xs: List(Int)) -> Int\n  ensures {promise}\n  fold(xs {start} fn(p x) = {body})\nend\n");
         let (found, _) = lines("folds.ry", &code);
         assert_eq!(found == ["2 ensures PROVED"], proved, "{code}{found:?}");
+    }
+}
+
+/// The function given is called with 0 somewhere: in a loop where its name
+/// changes, in a function written there, by `n.g`...
+#[test]
+fn functions_given_and_lost() {
+    let defs = "fn half(n: Int) -> Int
+  requires n > 0
+  n // 2
+end
+fn other(n) = n
+fn apply1(g n: Int)
+  r = g(n)
+  for i in 1..2 do
+    r = g(0)
+    g = other
+  end
+  r
+end
+fn apply2(g xs) = g(5) + sum(map(xs fn(x) = g(x)))
+fn apply3(g xs)
+  h = fn(x) = g(x)
+  g(5) + h(0)
+end
+fn apply4(g n)
+  fn inner(x) = g(x)
+  g(5) + inner(n)
+end
+fn apply5(g n) = g(5) + n.g
+fn apply6(g n) = g(5) + (n |> g)
+fn apply7(g n)
+  k = [1 2]
+  k[0] = g(n)
+  g(5)
+end
+fn apply8(g n) = g(5) + (if n == 0 then g else other)(n)
+fn apply9(g n)
+  while n < 1 do n = g(n) + 1
+  g(5)
+end
+fn apply10(g n) = g(5) + fold([n] 0 fn(a x) = a + g(x))
+fn apply11(g n = 0) = g(5) + g(n)
+fn apply12(g n) = \"{g(5)} {g(n)}\"
+fn apply14(g n) = await_all([1 2] |> map(fn(x) = g(x) + g(n)))
+fn apply15(_ n) = half(5)
+fn apply16(g n) = g(5) + (match n
+  0 -> g(0)
+  _ -> 1
+end)
+";
+    for (call, status) in [
+        ("apply1(half 3)", "CHECKED"),
+        ("apply2(half [0])", "CHECKED"),
+        ("apply2(half [3])", "PROVED"),
+        ("apply3(half [0])", "CHECKED"),
+        ("apply4(half 0)", "CHECKED"),
+        ("apply5(half 0)", "CHECKED"),
+        ("apply6(half 0)", "CHECKED"),
+        ("apply6(half 1)", "PROVED"),
+        ("apply7(half 0)", "CHECKED"),
+        ("apply8(half 0)", "CHECKED"),
+        ("apply9(half 0)", "CHECKED"),
+        ("apply10(half 0)", "CHECKED"),
+        ("apply11(half)", "CHECKED"),
+        ("apply12(half 0)", "CHECKED"),
+        ("apply12(half 1)", "PROVED"),
+        ("apply14(half 0)", "CHECKED"),
+        ("apply15(half 0)", "CHECKED"),
+        ("apply16(half 0)", "CHECKED"),
+    ] {
+        for code in [format!("{defs}print({call})\n"), format!("{defs}fn f() = {call}\n")] {
+            let at = defs.lines().count() + 1;
+            let (found, _) = lines("lost.ry", &code);
+            assert!(found.contains(&format!("{at} requires {status}")), "{call}: {found:?}");
+        }
     }
 }
 
@@ -1417,7 +1497,13 @@ fn both(p: Int q: Int) -> Int
             "n.g",
             "fold([n] n fn(p x) = g(x))",
             "again(g n)",
+            "sum(map([n 1] fn(x) = g(x)))",
+            "(match n\n  0 -> g(0)\n  _ -> 1\nend)",
         ]);
+        if self.below(3) == 0 {
+            // (`s.w` may call it.)
+            out.push_str(self.one(&["fn w(s: Shape) = 5\n", "fn r(s) = 1\n", "fn n(s) = 0\n"]));
+        }
         out.push_str(&format!("fn again(g n: Int) = g(n) + 1\nfn through(g n: Int) = {through}\n"));
         let which = format!("fn which(s: Shape a: Int u: Int) -> Int\n  ensures {}\n  ", self.condition(&["a", "u", "result"], 0));
         out.push_str(&format!("{which}{}\nend\nfn f(xs: List(Int) a: Int)\n", self.cases("s", "  ")));
@@ -1435,7 +1521,11 @@ fn both(p: Int q: Int) -> Int
                 7 => format!("if {} then s = {}", self.case_condition(), self.shape()),
                 8 => format!("u = which({} a u)", self.shape()),
                 9 => format!("for x in xs do\n    s = {}\n    u = {}\n  end", self.shape(), self.cases("s", "    ")),
-                _ => format!("if {} then u = {}", self.case_condition(), self.one(&["10 // s.r", "s.w", "10 // s.n", "10 // u"])),
+                _ => format!(
+                    "if {} then u = {}",
+                    self.case_condition(),
+                    self.one(&["10 // s.r", "s.w", "10 // s.n", "10 // u", "10 // (s.w - 5)", "s.r + s.n"])
+                ),
             };
             out.push_str(&format!("  {line}\n"));
         }

@@ -41,7 +41,7 @@ jamais refuser un programme correct.
 |---|---|---|
 | le compilateur Rust | pas de faute de mémoire, **si** les blocs `unsafe` sont justes | existe ; la VM a des blocs `unsafe` ([la liste](architecture/VM.md#le-code-unsafe)) |
 | `Chunk::check` | chaque instruction de la VM lit une case qui existe, chaque saut arrive quelque part | existe, à chaque fonction compilée |
-| 997 tests, 736 programmes de référence | mêmes résultats que la 4.0.2 et que chaque version publiée depuis | existe : [TESTING.md](TESTING.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
+| 998 tests, 736 programmes de référence | mêmes résultats que la 4.0.2 et que chaque version publiée depuis | existe : [TESTING.md](TESTING.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
 | programmes au hasard | aucun plantage trouvé | existe, avec une graine fixe |
 | Miri, sur la VM | pas de faute de mémoire dans les cas lancés | existe, à chaque changement, dans la CI |
 | relecture de la HIR et de la MIR, les deux formes du futur compilateur ([COMPILER.md](architecture/COMPILER.md)) | leur forme est correcte après chaque passe | écrit et testé, dans `crates/rythme-ir` ; **`rythme` ne s'en sert pas** |
@@ -245,7 +245,7 @@ essaie des valeurs.
    aussi être autre chose. Les champs d'un cas sont les mêmes à chaque fois, et la condition du type n'est sue que dans son cas.
    **Une fonction donnée à une autre** est suivie sur les éléments de la liste (`map(xs half)`), ou à travers le code de la
    fonction du programme qui la reçoit (`twice(half 3)`, trois l'une dans l'autre au plus). Si elle y part ailleurs, dans une
-   liste ou un résultat, ses `requires` restent `CHECKED`.
+   liste, un résultat ou un nom qui change, ses `requires` restent `CHECKED`.
 3. **Une boucle** : les noms qu'elle change deviennent inconnus, sauf ce que dit l'`invariant`. Celui-ci est jugé à
    l'entrée, puis à la fin d'un tour quelconque. Pour un `fold`, trois faits simples sont essayés sans qu'on les écrive : jamais
    sous 0, jamais sous la première valeur, jamais au-dessus. Ce qui garde sa sorte à chaque tour (un entier, une liste
@@ -276,9 +276,12 @@ et `%`, pour tous les signes. La suite essaie 480 programmes à chaque passage ;
 5.0 : 11 701 `PROVED`, aucun faux. Depuis la 5.2, deux recherches de plus font de même pour les enregistrements et les dictionnaires (210 cas chacun),
 et pour deux ou trois fonctions qui s'appellent l'une l'autre : 3 500 programmes essayés avant la 5.2, aucun faux. Depuis la 5.3,
 deux autres le font pour les textes et pour les `Option` : plus de 110 000 `PROVED` essayés, aucun faux. Avant cela, elles
-en avaient trouvé deux : la règle prenait `min_by` pour une fonction qui donne une `Option`. Et 51
-fausses règles, glissées exprès une par une, ont toutes fait échouer un de ces tests, au hasard ou écrit à la main. Ce sont
-des tests, pas une preuve.
+en avaient trouvé deux : la règle prenait `min_by` pour une fonction qui donne une `Option`. Depuis la 5.4,
+deux autres le font pour les types à plusieurs cas avec des fonctions données en valeur, et pour les fonctions qui
+parcourent un arbre : plus de 13 000 `PROVED` essayés, aucun faux. Avant cela, une relecture en avait trouvé trois sortes que le
+hasard ne voyait pas : un champ qui est aussi une fonction, un nom de fonction qui change dans une boucle, une fonction donnée depuis le haut du
+fichier. Elles ont maintenant leurs tests. Et 68 fausses règles, glissées exprès une par une, ont toutes fait échouer un de ces
+tests, au hasard ou écrit à la main. Ce sont des tests, pas une preuve.
 
 ## Ce que le cahier des charges vise, et ce qu'on peut en promettre
 
