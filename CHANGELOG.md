@@ -25,7 +25,7 @@ Function calls are faster, and `rythme verify` follows the types with several ca
 
 ### Changed
 
-- **Function calls are faster**: the virtual machine stays in the same loop for a call, a last call and a call that leaves out a default value. A program made of small calls, like `fib`, takes 40 % less time; `bench/` gives each number.
+- **Function calls are faster**: the virtual machine stays in the same loop for a call, a last call and a call that leaves out a default value. A program made of small calls, like `fib`, takes about 40 % less time; `bench/` gives each number.
 - A function may call itself 983,040 times before the error E014, more than with 5.3, and `rythme native` has the same limit.
 
 ## [5.3.0] - 2026-12-28

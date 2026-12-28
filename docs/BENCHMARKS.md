@@ -57,6 +57,28 @@ Trois règles de plus :
    entiers n'ont pas de limite : c'est à `rust` qu'il faut le comparer.
 3. **Une défaite se publie** comme une victoire.
 
+## Les nombres du 28 décembre 2026 : la 5.4
+
+Même machine, mêmes outils et mêmes programmes que pour la 5.3, le soir du même jour ; charge de 1,0 à 1,2. Toutes les réponses
+étaient égales. Chaque temps est dans [`resultats/2026-12-28-5.4.json`](../bench/lab/resultats/2026-12-28-5.4.json).
+
+| Programme | rythme-vm | rust | rust-sans | c | go |
+|---|---:|---:|---:|---:|---:|
+| `vide` | 3,3 (3,0 à 3,8) ×2,10 | 1,6 (1,5 à 2,0) | 1,6 (1,5 à 1,7) ≈ | 1,3 (1,2 à 1,5) ≈ | 1,6 (1,5 à 1,9) ≈ |
+| `appels` | 1120 (1086 à 1326) ×13 | 88,2 (86,8 à 101) | 50,3 (48,5 à 56,3) ×0,57 | 35,8 (35,1 à 47,0) ×0,41 | 105 (102 à 123) ×1,19 |
+| `entiers` | 451 (435 à 611) ×6,97 | 64,7 (63,4 à 73,5) | 42,6 (41,9 à 43,4) ×0,66 | 57,3 (56,1 à 60,0) ×0,89 | 66,7 (64,4 à 79,3) ≈ |
+| `crible` | 647 (603 à 735) ×22 | 29,7 (28,7 à 33,4) | 25,1 (24,7 à 27,4) ×0,84 | 28,1 (27,6 à 30,7) ≈ | 28,2 (27,4 à 31,5) ≈ |
+| `matrices` | 740 (709 à 1001) ×13 | 58,8 (57,6 à 67,9) | 59,0 (57,5 à 65,0) ≈ | 15,4 (15,0 à 17,1) ×0,26 | 30,4 (28,9 à 38,7) ×0,52 |
+| `mots` | 315 (306 à 421) ×5,14 | 61,3 (59,9 à 83,4) | 60,7 (59,2 à 84,4) ≈ | 58,8 (53,0 à 80,5) ≈ | 71,2 (66,1 à 86,2) ≈ |
+
+Ce que cela dit :
+
+- **`appels` prend 37 % de temps en moins** : de 1784 à 1120 ms, donc de ×20 à ×13. Un appel de fonction reste plus cher
+  qu'en Rust, qui en fait disparaître une partie en construisant le programme.
+- Les autres n'ont pas bougé : les intervalles se touchent, dans un sens ou dans l'autre.
+- Face à la 5.3 publiée, sur les programmes de `bench/`, en instructions (`bench/instructions.sh`) : `fib` −36 %, `closures`
+  −15 %, `match` −15 %, `count` −9 %, `bst` −5 %, `pipeline` −5 %, `sort` −4 %, `append` −1 %, `text` ≈ ; **`records` +2,5 %**.
+
 ## Les nombres du 28 décembre 2026 : la 5.3
 
 Même machine, mêmes outils que deux jours avant ; elle était plus calme (charge de 1,2 à 2,0). Toutes les réponses étaient
@@ -76,8 +98,8 @@ Ce que cela dit :
 
 - **La VM est 5 à 21 fois plus lente que Rust**, au lieu de 15 à 60 en 4.0.2. `mots` passe de ×19 à ×5, `crible` de ×62 à
   ×21, `entiers` de ×17 à ×7, `matrices` de ×23 à ×12.
-- **`appels` n'a presque pas bougé** : un appel de fonction reste ce que la VM fait de plus cher. C'est le prochain travail,
-  avec le code natif.
+- **`appels` n'a presque pas bougé** : un appel de fonction reste ce que la VM fait de plus cher. C'était le travail de la
+  5.4, ci-dessus.
 - Face à la 5.2 publiée, sur les programmes de `bench/`, **aucun ne demande plus d'instructions** (`bench/instructions.sh` : de
   0,2 % à 6,6 % de moins).
 

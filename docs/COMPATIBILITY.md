@@ -62,7 +62,7 @@ différences. Tous deux sont permis : il suffit de les accepter en disant pourqu
 
 ## Ce que contient la suite
 
-736 programmes, 7 projets et le web, soit 2 586 résultats enregistrés.
+736 programmes, 7 projets et le web, soit 2 642 résultats enregistrés.
 
 | Dossier de `tests/compat/programs/` | Programmes | Ce qu'ils couvrent |
 |---|---|---|

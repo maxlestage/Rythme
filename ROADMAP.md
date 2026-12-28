@@ -202,8 +202,8 @@ Elle ajoute, et n'enlève rien :
 
 Elle ajoute, et n'enlève rien :
 
-- **vitesse** : les appels de fonctions restent dans la même boucle de la VM ; un programme fait de petits appels prend 40 % de
-  temps en moins ;
+- **vitesse** : les appels de fonctions restent dans la même boucle de la VM ; un programme fait de petits appels prend environ
+  40 % de temps en moins ;
 - **`rythme verify`** suit les types à plusieurs cas, les fonctions données à d'autres et ce que garde un `fold`, et prouve
   qu'une fonction qui parcourt un arbre finit.
 
@@ -391,7 +391,7 @@ version publiée. Tout le reste passe dans des versions 5.x, avec ce qui manque.
 
 | Domaine | Critère | En 5.0 | Il manque |
 |---|---|---|---|
-| Compatibilité | Projets 4.x préservés | **tenu** : 718 programmes, 7 projets et le web, face à la 4.0.2 et à la 4.1.0 | |
+| Compatibilité | Projets 4.x préservés | **tenu** : 736 programmes, 7 projets et le web, face à la 4.0.2 et à chaque version publiée depuis | |
 | VM | Sémantique de référence | **tenu** : une seule façon d'exécuter, et `rythme build` donne les mêmes résultats | les instructions tirées de la MIR |
 | Types | Vérification cohérente | **tenu** : aucun faux positif sur les programmes de référence | traits |
 | Preuves | Statuts bien distingués | **tenu** : un test par mot, et des programmes au hasard contre les fausses preuves | solveur, textes (listes : fait en 5.1) |
