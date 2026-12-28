@@ -549,7 +549,9 @@ fn scratch(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn every_command_has_a_help_in_every_language() {
-    for cmd in ["run", "profile", "check", "test", "fmt", "fix", "steps", "debug", "dap", "exercise", "learn", "help", "explain", "-e", "repl"] {
+    for cmd in
+        ["run", "profile", "check", "test", "fmt", "fix", "steps", "debug", "dap", "exercise", "learn", "help", "explain", "-e", "repl"]
+    {
         for flag in ["--help", "-h"] {
             let r = rythme(&[cmd, flag]);
             assert_eq!(r.code, 0, "{cmd} {flag}: {}", r.stderr);

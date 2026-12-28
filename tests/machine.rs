@@ -739,7 +739,18 @@ fn profile_does_not_change_how_a_program_runs() {
 #[test]
 fn profile_runs_the_examples_as_run_does() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
-    let names = ["fibonacci.ry", "loops.ry", "library.ry", "genetic.ry", "pathfinding.ry", "tictactoe.ry", "tree.ry", "results.ry", "kmeans.ry", "report.ry"];
+    let names = [
+        "fibonacci.ry",
+        "loops.ry",
+        "library.ry",
+        "genetic.ry",
+        "pathfinding.ry",
+        "tictactoe.ry",
+        "tree.ry",
+        "results.ry",
+        "kmeans.ry",
+        "report.ry",
+    ];
     for name in names {
         let expected = std::fs::read_to_string(dir.join(name).with_extension("out")).unwrap();
         let r = rythme_in(&dir, "en", &["profile", name]);
