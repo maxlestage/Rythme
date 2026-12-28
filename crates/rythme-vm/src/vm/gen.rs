@@ -79,7 +79,7 @@ pub fn function(
     if g.c.stops.is_empty() {
         last_uses(&mut g.c);
     }
-    g.c.check();
+    finish(&mut g.c, arity, &entries);
     entries.iter().for_each(|&pc| assert!((pc as usize) < g.c.ops.len()));
     (g.c, entries.into())
 }
@@ -90,9 +90,190 @@ pub fn top(node: &Node, slots: usize, changed: &[u32]) -> Chunk {
     let mut g = Gen::new(slots, changed);
     g.top = true;
     let r = g.operand(node);
-    g.emit(Op::Return { src: r }, node.span);
-    g.c.check();
+    g.emit(Op::Return { src: r, free: 0 }, node.span);
+    finish(&mut g.c, slots, &[]);
     g.c
+}
+
+/// The last pass over the instructions: what `run` relies on is checked, then
+/// the ends of the function are told which registers they free, and each jump
+/// counts from the instruction after it.
+fn finish(c: &mut Chunk, given: usize, entries: &[Pc]) {
+    c.check();
+    frees(c, given, entries);
+    for i in 0..c.ops.len() {
+        if let Some(to) = target_mut(&mut c.ops[i]) {
+            *to = to.wrapping_sub(i as u32 + 1);
+        }
+    }
+}
+
+/// Gives each `Return` and each call in tail position the register from which
+/// the registers of the frame surely hold no memory there: they need not be
+/// freed one by one. Most registers above the names are the arguments of
+/// calls, which the functions called used up.
+///
+/// Followed from the starts of the function (its first instruction and those
+/// of `entries`), where its first `given` registers hold its arguments, along
+/// each way it may take. (The others may still hold what the caller left in
+/// them: these are registers of the caller too, which frees them.)
+fn frees(c: &mut Chunk, given: usize, entries: &[Pc]) {
+    let regs = c.regs as Reg;
+    let words = c.regs.div_ceil(64).max(1);
+    let mut start = vec![0u64; words];
+    (0..given.min(c.regs)).for_each(|r| start[r / 64] |= 1 << (r % 64));
+    // The registers that may hold memory before each instruction met.
+    let mut before: Vec<Option<Box<[u64]>>> = vec![None; c.ops.len()];
+    let mut ready = Vec::new();
+    // One more way to the instruction `to`: read (again) when it adds a register.
+    let mut go = |to: usize, held: &[u64], ready: &mut Vec<usize>| match &mut before[to] {
+        Some(old) => {
+            let mut more = false;
+            for (w, x) in old.iter_mut().zip(held) {
+                more |= x & !*w != 0;
+                *w |= x;
+            }
+            if more {
+                ready.push(to);
+            }
+            old.clone()
+        }
+        none => {
+            ready.push(to);
+            none.insert(held.into()).clone()
+        }
+    };
+    let _ = go(0, &start, &mut ready);
+    for &pc in entries {
+        let _ = go(pc as usize, &start, &mut ready);
+    }
+    while let Some(i) = ready.pop() {
+        let mut held = go(i, &[], &mut ready);
+        let op = c.ops[i];
+        match op {
+            Op::Return { .. }
+            | Op::TailCall { .. }
+            | Op::TailCallGlobal { .. }
+            | Op::TailCallSibling { .. }
+            | Op::TailCallMethod { .. }
+            | Op::NoCase { .. }
+            | Op::NoClause { .. }
+            | Op::Broken { .. } => continue,
+            _ => {}
+        }
+        after(c, &op, &mut held);
+        if let Some(to) = target(&op) {
+            go(to as usize, &held, &mut ready);
+        }
+        if let Op::SetItem { .. } | Op::ItemOp { .. } = op {
+            go(i + 2, &held, &mut ready);
+        }
+        if !matches!(op, Op::Jump { .. } | Op::Loop { .. }) {
+            go(i + 1, &held, &mut ready);
+        }
+    }
+    for (i, held) in before.into_iter().enumerate() {
+        // (An instruction that no way leads to never runs.)
+        let Some(mut held) = held else { continue };
+        let clear = |held: &mut [u64], from: Reg, len: u32| (from..from + len).for_each(|r| held[r as usize / 64] &= !(1 << (r % 64)));
+        match c.ops[i] {
+            Op::Return { src, .. } => clear(&mut held, src, 1),
+            Op::TailCall { f, argc, .. } => clear(&mut held, f + 1, argc),
+            Op::TailCallGlobal { site, .. } => clear(&mut held, c.calls[site as usize].args, c.calls[site as usize].argc),
+            Op::TailCallSibling { site, .. } => clear(&mut held, c.siblings[site as usize].args, c.siblings[site as usize].argc),
+            _ => continue,
+        }
+        let last = held.iter().enumerate().rev().find(|(_, w)| **w != 0);
+        // (`after` may name registers above those of the frame.)
+        let from = last.map_or(0, |(i, w)| i as u32 * 64 + (64 - w.leading_zeros())).min(regs);
+        if let Op::Return { free, .. } | Op::TailCall { free, .. } | Op::TailCallGlobal { free, .. } | Op::TailCallSibling { free, .. } =
+            &mut c.ops[i]
+        {
+            *free = from;
+        }
+    }
+}
+
+/// The registers that may hold memory after the instruction `op`, for
+/// `frees`: `held` were those before it. (An instruction not named here may
+/// leave some in any register.)
+fn after(c: &Chunk, op: &Op, held: &mut [u64]) {
+    let mut set = |r: Reg, holds: bool| {
+        let (w, bit) = (&mut held[r as usize / 64], 1 << (r % 64));
+        *w = if holds { *w | bit } else { *w & !bit };
+    };
+    // The arguments of a call are used up; its result may be anything.
+    let mut call = |from: Reg, len: u32, dst: Reg| {
+        (from..from + len).for_each(|r| set(r, false));
+        set(dst, true);
+    };
+    match *op {
+        Op::Call { dst, f, argc } => call(f, argc + 1, dst),
+        Op::CallGlobal { argc, dst, args, .. } => call(args, argc as u32, dst),
+        Op::CallSibling { dst, site } => call(c.siblings[site as usize].args, c.siblings[site as usize].argc, dst),
+        Op::CallMethod { dst, site, f } => call(f, c.methods[site as usize].argc + 2, dst),
+        Op::MethodFn { f, .. } => set(f, true),
+        Op::Int { dst, .. } => set(dst, false),
+        Op::Const { dst, k } => set(dst, !crate::value::is_plain(&c.consts[k as usize])),
+        Op::Take { dst, src } => {
+            set(dst, true);
+            set(src, false);
+        }
+        Op::Move { dst, .. }
+        | Op::Captured { dst, .. }
+        | Op::Global { dst, .. }
+        | Op::Sibling { dst, .. }
+        | Op::Closure { dst, .. }
+        | Op::SetSelf { dst }
+        | Op::Binary { dst, .. }
+        | Op::BinaryInt { dst, .. }
+        | Op::Add { dst, .. }
+        | Op::Sub { dst, .. }
+        | Op::Mul { dst, .. }
+        | Op::AddInt { dst, .. }
+        | Op::SubInt { dst, .. }
+        | Op::MulInt { dst, .. }
+        | Op::ModInt { dst, .. }
+        | Op::DivInt { dst, .. }
+        | Op::Unary { dst, .. }
+        | Op::Index { dst, .. }
+        | Op::Range { dst, .. }
+        | Op::Try { dst, .. }
+        | Op::TryOr { dst, .. }
+        | Op::List { dst, .. }
+        | Op::ListNew { dst, .. }
+        | Op::ListFrom { dst, .. }
+        | Op::ListPush { dst, .. }
+        | Op::ListSpread { dst, .. }
+        | Op::Record { dst, .. }
+        | Op::RecordNew { dst }
+        | Op::RecordSet { dst, .. }
+        | Op::RecordSets { dst, .. }
+        | Op::RecordSpread { dst, .. }
+        | Op::TextLit { dst, .. }
+        | Op::TextVal { dst, .. }
+        | Op::ForNext { dst, .. }
+        | Op::ForTurn { dst, .. }
+        | Op::ForPrep { list: dst, .. }
+        | Op::ForRange { list: dst, .. } => set(dst, true),
+        Op::Field { dst, site, .. } => {
+            set(c.fields[site as usize].arg, true);
+            set(dst, true);
+        }
+        Op::MatchCtor { site, .. } => c.ctors[site as usize].binds.iter().flatten().for_each(|&slot| set(slot, true)),
+        Op::ListCheck { .. }
+        | Op::Jump { .. }
+        | Op::Loop { .. }
+        | Op::JumpIf { .. }
+        | Op::JumpCmp { .. }
+        | Op::JumpCmpInt { .. }
+        | Op::LoopCmp { .. }
+        | Op::LoopCmpInt { .. }
+        | Op::SetGlobal { .. }
+        | Op::SetItem { .. }
+        | Op::ItemOp { .. } => {}
+        _ => held.fill(u64::MAX),
+    }
 }
 
 /// Turns each `Move` whose source is read by no instruction that may run
@@ -127,6 +308,25 @@ fn last_uses(c: &mut Chunk) {
 /// Where the instruction may jump.
 fn target(op: &Op) -> Option<Pc> {
     match *op {
+        Op::Jump { to }
+        | Op::Loop { to }
+        | Op::ForNext { to, .. }
+        | Op::ForTurn { to, .. }
+        | Op::JumpIf { to, .. }
+        | Op::JumpCmp { to, .. }
+        | Op::JumpCmpInt { to, .. }
+        | Op::LoopCmp { to, .. }
+        | Op::LoopCmpInt { to, .. }
+        | Op::TryOr { to, .. } => Some(to),
+        Op::Match { fail, .. } | Op::MatchCtor { fail, .. } => Some(fail),
+        Op::Replace { done, .. } => Some(done),
+        _ => None,
+    }
+}
+
+/// `target`, to change it.
+fn target_mut(op: &mut Op) -> Option<&mut Pc> {
+    match op {
         Op::Jump { to }
         | Op::Loop { to }
         | Op::ForNext { to, .. }
@@ -269,7 +469,7 @@ fn pass(c: &mut Chunk, live: &mut [u64], words: usize, apply: bool) -> bool {
             | Op::NoCase { src: a }
             | Op::ForPrep { list: a, .. }
             | Op::SetGlobal { src: a, .. }
-            | Op::Return { src: a } => read(here, a),
+            | Op::Return { src: a, .. } => read(here, a),
             Op::ListPush { dst, src }
             | Op::ListSpread { dst, src }
             | Op::RecordSet { dst, src, .. }
@@ -321,7 +521,8 @@ fn pass(c: &mut Chunk, live: &mut [u64], words: usize, apply: bool) -> bool {
                 }
             }
             Op::Call { f, argc, .. } | Op::TailCall { f, argc, .. } => range(here, f, argc + 1),
-            Op::CallGlobal { site, .. } | Op::TailCallGlobal { site, .. } => {
+            Op::CallGlobal { args, argc, .. } => range(here, args, argc as u32),
+            Op::TailCallGlobal { site, .. } => {
                 let s = &c.calls[site as usize];
                 range(here, s.args, s.argc);
             }
@@ -532,18 +733,7 @@ impl Gen {
     fn land(&mut self, from: Vec<usize>) {
         let to = self.here();
         for at in from {
-            match &mut self.c.ops[at] {
-                Op::Jump { to: t }
-                | Op::ForNext { to: t, .. }
-                | Op::JumpIf { to: t, .. }
-                | Op::JumpCmp { to: t, .. }
-                | Op::JumpCmpInt { to: t, .. }
-                | Op::TryOr { to: t, .. }
-                | Op::Match { fail: t, .. }
-                | Op::MatchCtor { fail: t, .. }
-                | Op::Replace { done: t, .. } => *t = to,
-                _ => unreachable!("not a jump"),
-            }
+            *target_mut(&mut self.c.ops[at]).expect("a jump") = to;
         }
     }
 
@@ -716,10 +906,7 @@ impl Gen {
         let (func, args, argc) = match call {
             Op::Call { f, argc, .. } => (ReplaceFn::Reg(f), f + 1, argc),
             Op::CallMethod { f, site, .. } => (ReplaceFn::Reg(f), f + 1, self.c.methods[site as usize].argc + 1),
-            Op::CallGlobal { site, .. } => {
-                let s = &self.c.calls[site as usize];
-                (ReplaceFn::Global(s.g), s.args, s.argc)
-            }
+            Op::CallGlobal { g, args, argc, .. } => (ReplaceFn::Global(g), args, argc as u32),
             _ => unreachable!("a call of a function of the program"),
         };
         let site = Gen::index(&mut self.c.replaces, ReplaceSite { func, args, argc, unused: result.min(args - 1), name });
@@ -1007,7 +1194,7 @@ impl Gen {
         let (_, jumps) = self.finish.take().expect("the result");
         self.land(jumps);
         self.stmts(&e.checks);
-        self.emit(Op::Return { src: e.result }, span);
+        self.emit(Op::Return { src: e.result, free: 0 }, span);
     }
 
     /// The body of a loop, whose jump to its start follows: the jumps of its
@@ -1105,7 +1292,7 @@ impl Gen {
             Kind::Break | Kind::Continue => self.jump(n),
             _ if self.top => {
                 let r = self.operand(n);
-                self.emit(Op::Return { src: r }, n.span);
+                self.emit(Op::Return { src: r, free: 0 }, n.span);
             }
             Kind::Ensured(e) => self.ensured(e, n.span),
             Kind::Match(subject, arms) => self.match_(subject, arms, None),
@@ -1116,7 +1303,7 @@ impl Gen {
                     None => {
                         let r = self.temp();
                         self.konst(Value::Unit, r, n.span);
-                        self.emit(Op::Return { src: r }, n.span);
+                        self.emit(Op::Return { src: r, free: 0 }, n.span);
                     }
                 }
             }
@@ -1138,11 +1325,11 @@ impl Gen {
                 self.land(decided);
                 let res = self.temp();
                 self.konst(Value::Bool(or), res, n.span);
-                self.emit(Op::Return { src: res }, n.span);
+                self.emit(Op::Return { src: res, free: 0 }, n.span);
             }
             _ => {
                 let r = self.operand(n);
-                self.emit(Op::Return { src: r }, n.span);
+                self.emit(Op::Return { src: r, free: 0 }, n.span);
             }
         }
         self.next = mark;
@@ -1279,14 +1466,17 @@ impl Gen {
         let argc = u32::try_from(args.len()).expect("fewer than 4 billion arguments");
         match (dst, global) {
             (Some(dst), None) => self.emit(Op::Call { dst, f, argc }, span),
-            (None, None) => self.emit(Op::TailCall { f, argc, test }, span),
-            (Some(dst), Some(g)) => {
-                let site = Gen::index(&mut self.c.calls, super::CallSite { g, args: f + 1, argc });
-                self.emit(Op::CallGlobal { dst, site }, span)
-            }
+            (None, None) => self.emit(Op::TailCall { f, argc, test, free: 0 }, span),
+            (Some(dst), Some(g)) => match u8::try_from(argc) {
+                Ok(argc) => self.emit(Op::CallGlobal { argc, dst, g, args: f + 1 }, span),
+                Err(_) => {
+                    self.emit(Op::Global { dst: f, g }, span);
+                    self.emit(Op::Call { dst, f, argc }, span)
+                }
+            },
             (None, Some(g)) => {
                 let site = Gen::index(&mut self.c.calls, super::CallSite { g, args: f + 1, argc });
-                self.emit(Op::TailCallGlobal { site, test }, span)
+                self.emit(Op::TailCallGlobal { site, test, free: 0 }, span)
             }
         };
     }
@@ -1302,7 +1492,7 @@ impl Gen {
         let site = Gen::index(&mut self.c.siblings, SiblingSite { i, args: first, argc });
         match dst {
             Some(dst) => self.emit(Op::CallSibling { dst, site }, span),
-            None => self.emit(Op::TailCallSibling { site, test }, span),
+            None => self.emit(Op::TailCallSibling { site, test, free: 0 }, span),
         };
     }
 

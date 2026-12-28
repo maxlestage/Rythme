@@ -470,20 +470,27 @@ pub enum Op {
     /// The same call in tail position: the callee replaces the running
     /// function. `test`: its result must be true or false (the right side of
     /// `and` / `or`).
+    /// The registers from `free` on hold no memory (see `Return`).
     TailCall {
         f: Reg,
         argc: u32,
         test: bool,
+        free: Reg,
     },
-    /// Calls the function named by `calls[site]`, a name of the program that
-    /// surely has a value: read at the call, after the arguments.
+    /// Calls the function named by `globals[g]`, a name of the program that
+    /// surely has a value, with the arguments from `args` on: read at the
+    /// call, after them.
     CallGlobal {
+        argc: u8,
         dst: Reg,
-        site: u32,
+        g: u32,
+        args: Reg,
     },
+    /// The same call in tail position (`calls[site]`).
     TailCallGlobal {
         site: u32,
         test: bool,
+        free: Reg,
     },
     /// Calls a function of the group of the running function (`siblings[site]`).
     CallSibling {
@@ -493,6 +500,7 @@ pub enum Op {
     TailCallSibling {
         site: u32,
         test: bool,
+        free: Reg,
     },
     /// `recv.name(args)`, with `recv` in `f + 1`: puts in `f` the field `name`
     /// of `recv`, or else the function `name` (`methods[site]`). Spans: the
@@ -513,9 +521,11 @@ pub enum Op {
         f: Reg,
         test: bool,
     },
-    /// The running function gives `src` as its result.
+    /// The running function gives `src` as its result. The registers of its
+    /// frame from `free` on hold no memory: only those before are freed.
     Return {
         src: Reg,
+        free: Reg,
     },
 }
 
@@ -620,7 +630,7 @@ pub struct SiblingSite {
     pub argc: u32,
 }
 
-/// A call of a name of the program that surely has a value (`Op::CallGlobal`).
+/// A call of a name of the program that surely has a value (`Op::TailCallGlobal`).
 pub struct CallSite {
     /// The name: `globals[g]`.
     pub g: u32,
@@ -924,16 +934,17 @@ impl Chunk {
                     let s = &self.updates[site as usize];
                     range(s.first, s.first as u64 + s.keys.len() as u64);
                 }
-                Op::CallGlobal { dst, site } => {
+                Op::CallGlobal { argc, dst, g, args } => {
                     one(dst);
-                    let s = &self.calls[site as usize];
-                    range(s.args, s.args as u64 + s.argc as u64);
+                    assert!((g as usize) < self.globals.len());
+                    range(args, args as u64 + argc as u64);
+                    assert!(dst < args, "a result before the frame of the call");
                 }
                 Op::TailCallGlobal { site, .. } => {
                     let s = &self.calls[site as usize];
                     range(s.args, s.args as u64 + s.argc as u64);
                 }
-                Op::Let { src, .. } | Op::NoCase { src } | Op::Return { src } => one(src),
+                Op::Let { src, .. } | Op::NoCase { src } | Op::Return { src, .. } => one(src),
                 Op::NoClause { argc } => assert!(argc as usize <= regs),
                 Op::Broken { p } => self.promises[p as usize].shown.iter().for_each(|(_, s)| {
                     if let crate::compile::Shown::Local(slot) = s {
@@ -948,12 +959,14 @@ impl Chunk {
                 Op::Stop { .. } => {}
                 Op::Call { dst, f, argc } => {
                     one(dst);
+                    assert!(dst <= f, "a result before the frame of the call");
                     range(f, f as u64 + 1 + argc as u64);
                 }
                 Op::TailCall { f, argc, .. } => range(f, f as u64 + 1 + argc as u64),
                 Op::CallSibling { dst, site } => {
                     one(dst);
                     let s = &self.siblings[site as usize];
+                    assert!(dst < s.args, "a result before the frame of the call");
                     range(s.args, s.args as u64 + s.argc as u64);
                 }
                 Op::TailCallSibling { site, .. } => {
@@ -965,6 +978,7 @@ impl Chunk {
                 }
                 Op::CallMethod { dst, site, f } => {
                     one(dst);
+                    assert!(dst <= f, "a result before the frame of the call");
                     range(f, f as u64 + 2 + self.methods[site as usize].argc as u64);
                 }
             }

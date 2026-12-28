@@ -64,6 +64,7 @@ enum Kind {
 
 /// How `exec` stops.
 enum Exec {
+    /// The value it gives; its registers are freed.
     Return(Value),
     /// A call in tail position: the function (and the function of its group
     /// it calls), where its arguments are, how many, where it is written,
@@ -75,6 +76,123 @@ enum Exec {
     /// function called itself last, the place of that call. Then the
     /// function of the group that was running (see `Op::TailCallSibling`).
     Error(Box<Diagnostic>, Option<Span>, Option<u32>),
+}
+
+/// What a call in tail position gives, made by a function entered in `exec`
+/// (`tail_here`).
+enum Tail {
+    /// This function runs in the same frame.
+    Runs(Rc<Closure>),
+    Value(Value),
+    Error(Box<Diagnostic>),
+}
+
+/// The closure of the running function (none at the top level). A pointer,
+/// not a reference: the function that runs in `exec` changes with each call.
+///
+/// What it points to is alive as long as it is the running one: the caller of
+/// `exec` holds the function it runs first, and each function entered in
+/// `exec` (`enter`) owns one count of its closure, given back when it ends.
+#[derive(Clone, Copy)]
+struct Running(*const Closure);
+
+impl Running {
+    fn of(clo: Option<&Rc<Closure>>) -> Running {
+        Running(clo.map_or(std::ptr::null(), Rc::as_ptr))
+    }
+
+    #[inline(always)]
+    fn get<'a>(self) -> Option<&'a Closure> {
+        // SAFETY: null, or the closure of the running function, alive (see `Running`).
+        unsafe { self.0.as_ref() }
+    }
+
+    /// The closure, counted once more.
+    #[inline(always)]
+    fn counted(self) -> Rc<Closure> {
+        self.count();
+        // SAFETY: the count just added.
+        unsafe { Rc::from_raw(self.0) }
+    }
+
+    /// Counts it once more, for the function entered.
+    #[inline(always)]
+    fn count(self) {
+        debug_assert!(!self.0.is_null(), "a closure");
+        // SAFETY: from `Rc::as_ptr` or `Rc::into_raw`, and alive (see `Running`).
+        unsafe { Rc::increment_strong_count(self.0) };
+    }
+
+    /// The count that a function entered in `exec` owns, given back.
+    ///
+    /// # Safety
+    /// `enter` made it, and it is no longer the running one.
+    #[inline(always)]
+    unsafe fn over(self) {
+        drop(unsafe { Rc::from_raw(self.0) });
+    }
+}
+
+/// A function that waits, in `exec`, for the result of a call it made: what
+/// `exec` knows of it, and what the call needs when it ends. (As large as
+/// what the machine reads at once.)
+#[repr(align(64))]
+pub struct Waiting {
+    /// The instruction after the call.
+    ip: *const Op,
+    code: *const FnCode,
+    clo: Running,
+    /// Where the function it waits for was called: null for the call itself,
+    /// `LAST` for `last`, else a place kept with the code that runs.
+    called: *const Span,
+    /// The register that takes the result.
+    dst: Reg,
+    /// The register of the first argument, where the frame of the function
+    /// called starts.
+    args: Reg,
+    /// The function called ended with a call of another function, which runs
+    /// in its frame: the place of that call (written with `LAST`).
+    last: std::mem::MaybeUninit<Span>,
+}
+
+/// See `Waiting::called`.
+const LAST: *const Span = std::ptr::dangling();
+
+impl Waiting {
+    /// Its code, and the position of the call.
+    fn at(&self) -> (&FnCode, usize) {
+        // SAFETY: its closure is alive, and holds its code (see `Running`);
+        // both pointers are into the instructions of the chunk.
+        unsafe {
+            let code = &*self.code;
+            (code, self.ip.offset_from(code.chunk.ops.as_ptr()) as usize - 1)
+        }
+    }
+
+    /// Where the function it waits for was called.
+    fn place(&self) -> Span {
+        if self.called.is_null() {
+            let (code, pc) = self.at();
+            code.chunk.spans[pc].0
+        } else if self.called == LAST {
+            // SAFETY: written with `LAST`.
+            unsafe { self.last.assume_init() }
+        } else {
+            // SAFETY: a place kept with the code that runs.
+            unsafe { *self.called }
+        }
+    }
+}
+
+/// Which function of the group of `clo` has the code `code` (`None`: `clo` itself).
+#[cold]
+fn member_of(clo: Running, code: &FnCode) -> Option<u32> {
+    let clo = clo.get()?;
+    if std::ptr::eq(Rc::as_ptr(&clo.code), code) {
+        return None;
+    }
+    let group = clo.siblings.as_ref()?;
+    group.iter().position(|s| std::ptr::eq(Rc::as_ptr(&s.code), code)).map(|i| i as u32)
 }
 
 /// The nominal stack a nested call used in the tree-walking interpreter: the
@@ -197,7 +315,10 @@ impl Interp {
         self.stack.grow_to(base + code.chunk.regs.max(n));
         let kind = if test { Kind::Test } else { Kind::Top };
         match self.exec(code, None, None, base, kind, span) {
-            Exec::Return(v) => Ok(v),
+            Exec::Return(v) => {
+                debug_assert!(self.stack.is_plain_from(base), "values that hold memory left in a frame");
+                Ok(v)
+            }
             Exec::Error(d, ..) => Err(d),
             Exec::Tail(..) => unreachable!("no call in tail position at the top level"),
         }
@@ -234,7 +355,7 @@ impl Interp {
         let Value::Func(clo) = f else { return None };
         let code = &clo.code;
         let (calls, values) = call_limits();
-        if argc != code.arity || self.steps_left == 0 || self.depth >= calls || self.stack.len() > values || self.stack_too_deep() {
+        if argc != code.arity || self.steps_left == 0 || self.calls_now() >= calls || self.stack.len() > values || self.stack_too_deep() {
             return None;
         }
         let args = self.stack.len() - argc;
@@ -244,16 +365,14 @@ impl Interp {
         let mut test = None;
         let r = match self.exec(code, Some(clo), None, args, Kind::Call, span) {
             Exec::Return(v) => Ok(v),
-            // The registers are freed below.
-            Exec::Error(d, called, member) => Err(self.call_failed(d, called, clo, member, args, 0)),
+            Exec::Error(d, called, member) => Err(self.call_failed(d, called, clo, member, args, code.chunk.regs)),
             Exec::Tail(next, next_member, next_args, next_argc, next_span, next_test) => {
                 test = next_test.then_some(next_span);
                 self.tail_chain_here(next, next_member, args, code.chunk.regs, next_args, next_argc, next_span, &mut test)
             }
         };
-        // The registers and the arguments: nothing is left above `args`
-        // (the frames of the calls it made were freed when they ended).
-        self.reset(args, args + code.chunk.regs);
+        // Nothing is left above `args`: the frame was freed when the function
+        // ended, those of the calls it made too.
         self.stack.drop_plain(args);
         let r = if self.steps_left == 0 { self.return_hook(r) } else { r };
         self.depth -= 1;
@@ -286,66 +405,16 @@ impl Interp {
         self.stack.reset(from, to);
     }
 
-    /// `call_member`, with the common call of a function of the program (no
-    /// debugger, no limit reached, no call in tail position) in place: what
-    /// it does is what `call_member` and `call_loop` do then.
+    /// A call of `f`, not a function of the program that `exec` can run
+    /// itself: `call_member`, or what it does with a built-in function or a
+    /// constructor, in place.
     #[inline(always)]
-    fn call_fast(&mut self, f: Value, member: Option<u32>, args: usize, argc: usize, span: Span) -> Fallible<Value> {
+    fn call_fast(&mut self, f: Value, args: usize, argc: usize, span: Span) -> Fallible<Value> {
         match f {
-            Value::Func(clo) => self.call_closure(clo, member, args, argc, span),
             Value::Builtin(b) => self.call_builtin_fast(b, args, argc, span),
             Value::Ctor(c) => self.construct_fast(c, args, argc, span),
-            f => self.call_member(f, member, args, argc, span),
+            f => self.call_member(f, None, args, argc, span),
         }
-    }
-
-    /// `call_fast` for a function of the program. (Not in place without
-    /// optimizations: `exec`, which nests with the calls of the program,
-    /// would keep room on the machine's stack for each copy.)
-    #[cfg_attr(not(debug_assertions), inline(always))]
-    fn call_closure(&mut self, clo: Rc<Closure>, member: Option<u32>, args: usize, argc: usize, span: Span) -> Fallible<Value> {
-        let (calls, values) = call_limits();
-        let code = member_code(&clo, member).1;
-        if argc == code.arity && self.steps_left != 0 && self.depth < calls && self.stack.len() <= values && !self.stack_too_deep() {
-            self.depth += 1;
-            self.steps_left -= 1;
-            let regs = code.chunk.regs;
-            self.ensure(args + regs);
-            let r = match self.exec(code, Some(&clo), member, args, Kind::Call, span) {
-                Exec::Return(v) => {
-                    self.reset(args, args + regs);
-                    if self.steps_left == 0 {
-                        self.return_hook(Ok(v))
-                    } else {
-                        Ok(v)
-                    }
-                }
-                Exec::Error(d, called, now) => {
-                    let d = self.call_failed(d, called, &clo, now, args, regs);
-                    if self.steps_left == 0 {
-                        self.return_hook(Err(d))
-                    } else {
-                        Err(d)
-                    }
-                }
-                Exec::Tail(next, next_member, next_args, next_argc, next_span, next_test) => {
-                    let mut test = next_test.then_some(next_span);
-                    let mut r = self.tail_chain(next, next_member, args, regs, next_args, next_argc, next_span, &mut test);
-                    if self.steps_left == 0 {
-                        r = self.return_hook(r);
-                    }
-                    match test {
-                        Some(at) => r.and_then(|v| truth(&v, at).map(Value::Bool)),
-                        None => r,
-                    }
-                }
-            };
-            self.depth -= 1;
-            // The function, freed here without a call (`f` was one).
-            drop(clo);
-            return r;
-        }
-        self.call_member(Value::Func(clo), member, args, argc, span)
     }
 
     /// A call of a built-in function: what `call_member`, `call_loop` and
@@ -354,7 +423,7 @@ impl Interp {
     #[inline(never)]
     fn call_builtin_fast(&mut self, b: &'static crate::builtins::Builtin, args: usize, argc: usize, span: Span) -> Fallible<Value> {
         let (calls, values) = call_limits();
-        if self.steps_left != 0 && self.depth < calls && self.stack.len() <= values && !self.stack_too_deep() {
+        if self.steps_left != 0 && self.calls_now() < calls && self.stack.len() <= values && !self.stack_too_deep() {
             self.depth += 1;
             self.steps_left -= 1;
             let r = self.call_builtin(b, args, argc, span);
@@ -384,7 +453,7 @@ impl Interp {
     #[inline(never)]
     fn construct_fast(&mut self, c: Rc<CtorInfo>, args: usize, argc: usize, span: Span) -> Fallible<Value> {
         let (calls, values) = call_limits();
-        if c.quick == argc && self.steps_left != 0 && self.depth < calls && self.stack.len() <= values && !self.stack_too_deep() {
+        if c.quick == argc && self.steps_left != 0 && self.calls_now() < calls && self.stack.len() <= values && !self.stack_too_deep() {
             self.steps_left -= 1;
             let fields = Fields::take_from(&mut self.stack[args..args + argc]);
             let r = Ok(Value::Variant(Rc::new(Variant { ctor: c, fields })));
@@ -476,9 +545,9 @@ impl Interp {
     #[inline(always)]
     fn call_nested(&mut self, f: Value, member: Option<u32>, args: usize, argc: usize, span: Span) -> Fallible<Value> {
         let (calls, values) = call_limits();
-        if self.depth >= calls || self.stack.len() > values || self.stack_too_deep() {
+        if self.calls_now() >= calls || self.stack.len() > values || self.stack_too_deep() {
             self.reset(args, args + argc);
-            return Err(too_deep(self.depth, span));
+            return Err(too_deep(self.calls_now(), span));
         }
         self.depth += 1;
         let mut test = None;
@@ -529,10 +598,7 @@ impl Interp {
             let regs = code.chunk.regs;
             self.ensure(base + regs);
             match self.exec(code, Some(clo), member, base, kind, span) {
-                Exec::Return(v) => {
-                    self.reset(base, base + regs);
-                    return Ok(v);
-                }
+                Exec::Return(v) => return Ok(v),
                 Exec::Error(mut d, called, now) => {
                     if let Some(span) = called {
                         if self.steps_left == 0 {
@@ -587,735 +653,1047 @@ impl Interp {
     /// Runs the instructions of `code` (of the closure `clo`, the function
     /// `member` of its group) in the frame at `base`, from the first one.
     /// `span`: where it was called, or the place of a top-level expression.
+    ///
+    /// The functions it calls run in the same loop: `enter` keeps what is
+    /// needed to go on after the call (`Interp::waiting`), and the end of the
+    /// function called gives its value back. The stack of the machine does not grow.
     #[allow(clippy::too_many_arguments)]
     fn exec<'a>(
         &mut self,
         mut code: &'a FnCode,
         clo: Option<&'a Rc<Closure>>,
-        mut member: Option<u32>,
+        member: Option<u32>,
         base: usize,
         kind: Kind,
-        mut span: Span,
+        span: Span,
     ) -> Exec {
+        let mut clo = Running::of(clo);
+        // The functions that wait above this mark wait for this `exec`: when
+        // there is none, the function that runs is the one it was called for.
+        let first = self.waiting.len();
+        debug_assert!(clo.0.is_null() || std::ptr::eq(code, Rc::as_ptr(member_code(clo.get().unwrap(), member).1)));
         // What each instruction needs, kept in registers of the machine:
         // where the instruction is, and where the registers of the frame
         // are. The rest is read where it is needed.
-        let mut start: *const Op = code.chunk.ops.as_ptr();
-        // The registers of the frame: those of the function called (another
-        // function of its group may run in it, see `Op::TailCallSibling`).
-        let frame = code.chunk.regs;
-        let mut ip = match kind {
+        let mut ip: *const Op = code.chunk.ops.as_ptr();
+        if let Kind::Entry(pc) = kind {
             // SAFETY: an instruction of the chunk (`gen::function`).
-            Kind::Entry(pc) => unsafe { start.add(pc as usize) },
-            _ => start,
-        };
+            ip = unsafe { ip.add(pc as usize) };
+        }
         debug_assert!(base + code.chunk.regs <= self.stack.len());
         // SAFETY: the registers of the frame are on the stack (see the module).
         let mut regs: *mut Value = unsafe { self.stack.as_mut_ptr().add(base) };
-        // The table of the chunk, read when an instruction needs it (the
-        // compiler would read them all when the call starts).
-        macro_rules! chunk {
-            () => {
-                unseen(&code.chunk)
-            };
-        }
-        // The position of the instruction that runs.
-        macro_rules! pc {
-            () => {
-                // SAFETY: both point into the instructions of the chunk.
-                unsafe { ip.offset_from(start) as usize - 1 }
-            };
-        }
-        // The pointer to the registers, after something that may have moved
-        // the stack, or used it otherwise (a call, a hook, a function of the
-        // interpreter that writes a register).
-        macro_rules! refresh {
-            () => {
-                debug_assert!(base + code.chunk.regs <= self.stack.len());
-                // SAFETY: as above.
-                regs = unsafe { self.stack.as_mut_ptr().add(base) };
-            };
-        }
-        // A register read or written in place.
-        macro_rules! r {
-            ($r:expr) => {
-                // SAFETY: a register of the frame (`Chunk::check`).
-                unsafe { &*regs.add($r as usize) }
-            };
-        }
-        macro_rules! w {
-            ($r:expr, $v:expr) => {{
-                let v = $v;
-                // SAFETY: a register of the frame (`Chunk::check`), and no
-                // other reference to it is alive.
-                set(unsafe { &mut *regs.add($r as usize) }, v)
-            }};
-        }
-        // A whole number written in a register: when it holds one already,
-        // only the number changes.
-        macro_rules! w_int {
-            ($r:expr, $n:expr) => {{
-                let n = $n;
-                // SAFETY: as for `w`.
-                let slot = unsafe { &mut *regs.add($r as usize) };
-                match slot {
-                    Value::Int(x) => *x = n,
-                    slot => set(slot, Value::Int(n)),
-                }
-            }};
-        }
-        macro_rules! fail {
-            ($e:expr) => {
-                match $e {
-                    Ok(v) => v,
-                    Err(d) => return failed(d, code, pc!(), span, member),
-                }
-            };
-        }
-        // One more turn of a loop, counted as a call is.
-        macro_rules! turn {
-            () => {
-                if self.steps_left != 0 {
-                    self.steps_left -= 1;
-                } else {
-                    fail!(self.last_turn(at!()));
-                }
-            };
-        }
-        macro_rules! at {
-            () => {
-                chunk!().spans[pc!()].0
-            };
-        }
-        macro_rules! at2 {
-            () => {
-                chunk!().spans[pc!()].1
-            };
-        }
-        // An operator on other values than two small whole numbers.
-        macro_rules! slow {
-            ($op:expr, $dst:expr, $a:expr, $b:expr) => {{
-                let (b, span) = ($b, at!());
-                // SAFETY: registers of the frame (`Chunk::check`); the
-                // operands are no longer used once the result is written.
-                let r = unsafe { binop_to($op, regs.add($dst as usize), regs.add($a as usize), b, span) };
-                fail!(r);
-            }};
-        }
-        macro_rules! arith {
-            ($checked:ident, $op:expr, $dst:expr, $a:expr, $b:expr) => {{
-                match (r!($a), r!($b)) {
-                    (Value::Int(x), Value::Int(y)) => {
-                        if let Some(n) = x.$checked(*y) {
+        // How many registers the caller of `exec` made room for, and frees.
+        let room = code.chunk.regs;
+        // Where the room of the stack ends, and how many functions may wait
+        // before `may_call` is asked: a call within both is entered at once.
+        // (Found at the first call: many functions given to `map` make none.)
+        let mut end: *const Value = std::ptr::null();
+        let mut top = 0;
+        // Where the function that `exec` was called for was called, when it
+        // is not `span`: it called itself last (see `Waiting::called`).
+        let mut called: *const Span = std::ptr::null();
+        let (error, traced) = 'run: loop {
+            // The table of the chunk, read when an instruction needs it (the
+            // compiler would read them all when the call starts).
+            macro_rules! chunk {
+                () => {
+                    unseen(&code.chunk)
+                };
+            }
+            // The position of the instruction that runs.
+            macro_rules! pc {
+                () => {
+                    // SAFETY: both point into the instructions of the chunk.
+                    unsafe { ip.offset_from(code.chunk.ops.as_ptr()) as usize - 1 }
+                };
+            }
+            // Where the frame is on the stack.
+            macro_rules! base {
+                () => {
+                    // SAFETY: a frame of the stack, which did not move since `refresh`.
+                    unsafe { regs.offset_from(self.stack.as_ptr()) as usize }
+                };
+            }
+            // The place where the running function was called.
+            macro_rules! place {
+                () => {
+                    // SAFETY: null, or a place kept with the code that runs (see `called`).
+                    self.place(unsafe { called.as_ref() }, first, span)
+                };
+            }
+            // The running function starts again, called by this instruction.
+            macro_rules! called_here {
+                () => {{
+                    let here: *const Span = &chunk!().spans[pc!()].0;
+                    if self.waiting.len() == first {
+                        called = here;
+                    } else {
+                        self.waiting.last_mut().expect("a function waits").called = here;
+                    }
+                }};
+            }
+            // The pointer to the registers, after something that may have moved
+            // the stack, or used it otherwise (a call, a hook, a function of the
+            // interpreter that writes a register).
+            macro_rules! refresh {
+                ($base:expr) => {
+                    debug_assert!($base + code.chunk.regs <= self.stack.len());
+                    // SAFETY: as above.
+                    unsafe {
+                        regs = self.stack.as_mut_ptr().add($base);
+                        end = self.stack.as_ptr().add(self.stack.len());
+                    }
+                };
+            }
+            // A register read or written in place.
+            macro_rules! r {
+                ($r:expr) => {
+                    // SAFETY: a register of the frame (`Chunk::check`).
+                    unsafe { &*regs.add($r as usize) }
+                };
+            }
+            macro_rules! w {
+                ($r:expr, $v:expr) => {{
+                    let v = $v;
+                    // SAFETY: a register of the frame (`Chunk::check`), and no
+                    // other reference to it is alive.
+                    set(unsafe { &mut *regs.add($r as usize) }, v)
+                }};
+            }
+            // A whole number written in a register: when it holds one already,
+            // only the number changes.
+            macro_rules! w_int {
+                ($r:expr, $n:expr) => {{
+                    let n = $n;
+                    // SAFETY: as for `w`.
+                    let slot = unsafe { &mut *regs.add($r as usize) };
+                    match slot {
+                        Value::Int(x) => *x = n,
+                        slot => set(slot, Value::Int(n)),
+                    }
+                }};
+            }
+            macro_rules! fail {
+                ($e:expr) => {
+                    match $e {
+                        Ok(v) => v,
+                        Err(d) => break 'run (d, (!code.chunk.chooses(pc!())).then(|| place!())),
+                    }
+                };
+            }
+            // One more turn of a loop, counted as a call is.
+            macro_rules! turn {
+                () => {
+                    if self.steps_left != 0 {
+                        self.steps_left -= 1;
+                    } else {
+                        fail!(self.last_turn(at!()));
+                    }
+                };
+            }
+            macro_rules! at {
+                () => {
+                    chunk!().spans[pc!()].0
+                };
+            }
+            macro_rules! at2 {
+                () => {
+                    chunk!().spans[pc!()].1
+                };
+            }
+            // An operator on other values than two small whole numbers.
+            macro_rules! slow {
+                ($op:expr, $dst:expr, $a:expr, $b:expr) => {{
+                    let (b, span) = ($b, at!());
+                    // SAFETY: registers of the frame (`Chunk::check`); the
+                    // operands are no longer used once the result is written.
+                    let r = unsafe { binop_to($op, regs.add($dst as usize), regs.add($a as usize), b, span) };
+                    fail!(r);
+                }};
+            }
+            macro_rules! arith {
+                ($checked:ident, $op:expr, $dst:expr, $a:expr, $b:expr) => {{
+                    match (r!($a), r!($b)) {
+                        (Value::Int(x), Value::Int(y)) => {
+                            if let Some(n) = x.$checked(*y) {
+                                w_int!($dst, n);
+                                continue;
+                            }
+                        }
+                        (Value::Float(x), Value::Float(y)) => {
+                            let v = Value::Float(float_op($op, *x, *y));
+                            w!($dst, v);
+                            continue;
+                        }
+                        _ => {}
+                    }
+                    slow!($op, $dst, $a, r!($b));
+                }};
+            }
+            macro_rules! arith_int {
+                ($checked:ident, $op:expr, $dst:expr, $a:expr, $n:expr) => {{
+                    if let Value::Int(x) = r!($a) {
+                        if let Some(n) = x.$checked($n as i64) {
                             w_int!($dst, n);
                             continue;
                         }
                     }
-                    (Value::Float(x), Value::Float(y)) => {
-                        let v = Value::Float(float_op($op, *x, *y));
-                        w!($dst, v);
-                        continue;
-                    }
-                    _ => {}
-                }
-                slow!($op, $dst, $a, r!($b));
-            }};
-        }
-        macro_rules! arith_int {
-            ($checked:ident, $op:expr, $dst:expr, $a:expr, $n:expr) => {{
-                if let Value::Int(x) = r!($a) {
-                    if let Some(n) = x.$checked($n as i64) {
-                        w_int!($dst, n);
-                        continue;
-                    }
-                }
-                slow!($op, $dst, $a, &Value::Int($n as i64));
-            }};
-        }
-        // The next element of a `for` in the register `dst`: is there one?
-        macro_rules! next {
-            ($list:expr, $dst:expr) => {{
-                let index = $list + 1;
-                match (r!($list), r!(index)) {
-                    (Value::Int(last), Value::Int(i)) => {
-                        let (i, more) = (*i, i <= last);
-                        if more {
-                            w_int!($dst, i);
-                            w_int!(index, i + 1);
-                        }
-                        more
-                    }
-                    (Value::List(l), Value::Int(i)) => {
-                        let i = *i;
-                        match l.as_slice().get(i as usize) {
-                            Some(x) => {
-                                let x = dup(x);
-                                w!($dst, x);
-                                w_int!(index, i + 1);
-                                true
-                            }
-                            None => false,
-                        }
-                    }
-                    _ => {
-                        // A channel: its next value, or the end.
-                        // (All of it there: a larger frame here takes some depth from
-                        // every function that calls itself.)
-                        let r = self.channel_turn(chunk!(), base, pc!());
-                        refresh!();
-                        !fail!(r)
-                    }
-                }
-            }};
-        }
-        loop {
-            // SAFETY: `ip` is at an instruction of the chunk: it starts at the
-            // first one, goes to the next one only after an instruction that
-            // may go on (the last one does not), or jumps to one (`Chunk::check`).
-            let op: &Op = unsafe { &*ip };
-            ip = unsafe { ip.add(1) };
-            #[cfg(test)]
-            super::tests::saw(op);
-            match *op {
-                Op::Move { dst, src } => w!(dst, dup(r!(src))),
-                Op::Take { dst, src } => {
-                    // SAFETY: a register of the frame (`Chunk::check`), not
-                    // `dst`; the reference ends at once.
-                    let v = take(unsafe { &mut *regs.add(src as usize) });
-                    w!(dst, v);
-                }
-                Op::Const { dst, k } => w!(dst, dup(&chunk!().consts[k as usize])),
-                Op::Int { dst, n } => w_int!(dst, n as i64),
-                Op::Captured { dst, i } => w!(dst, dup(&clo.expect("a closure").captured[i as usize])),
-                Op::Global { dst, g } => {
-                    let v = fail!(self.global(chunk!(), g, pc!()));
-                    w!(dst, v);
-                }
-                Op::Sibling { dst, i } => w!(dst, sibling(clo, i)),
-                Op::Closure { dst, f } => {
-                    self.closure(chunk!(), f, base, dst, clo);
-                    refresh!();
-                }
-                Op::Group { g } => {
-                    self.group(chunk!(), g, base, clo);
-                    refresh!();
-                }
-                Op::SetSelf { dst } => w!(dst, Value::Func(clo.expect("a closure").clone())),
-
-                Op::Add { dst, a, b } => arith!(checked_add, BinOp::Add, dst, a, b),
-                Op::Sub { dst, a, b } => arith!(checked_sub, BinOp::Sub, dst, a, b),
-                Op::Mul { dst, a, b } => arith!(checked_mul, BinOp::Mul, dst, a, b),
-                Op::AddInt { dst, a, n } => arith_int!(checked_add, BinOp::Add, dst, a, n),
-                Op::SubInt { dst, a, n } => arith_int!(checked_sub, BinOp::Sub, dst, a, n),
-                Op::MulInt { dst, a, n } => arith_int!(checked_mul, BinOp::Mul, dst, a, n),
-                Op::ModInt { dst, a, n } => {
-                    if let Value::Int(x) = r!(a) {
-                        w_int!(dst, div_mod(*x, n).1);
-                        continue;
-                    }
-                    slow!(BinOp::Mod, dst, a, &Value::Int(n as i64));
-                }
-                Op::DivInt { dst, a, n } => {
-                    if let Value::Int(x) = r!(a) {
-                        w_int!(dst, div_mod(*x, n).0);
-                        continue;
-                    }
-                    slow!(BinOp::IntDiv, dst, a, &Value::Int(n as i64));
-                }
-                Op::Binary { op, dst, a, b } => {
-                    if let (Value::Int(x), Value::Int(y)) = (r!(a), r!(b)) {
-                        if let Some(v) = int_op(op, *x, *y) {
-                            w!(dst, v);
-                            continue;
-                        }
-                    }
-                    slow!(op, dst, a, r!(b));
-                }
-                Op::BinaryInt { op, dst, a, n } => {
-                    if let Value::Int(x) = r!(a) {
-                        if let Some(v) = int_op(op, *x, n as i64) {
-                            w!(dst, v);
-                            continue;
-                        }
-                    }
-                    slow!(op, dst, a, &Value::Int(n as i64));
-                }
-                Op::Unary { op, dst, src } => {
-                    let v = match (op, r!(src)) {
-                        (UnOp::Not, Value::Bool(b)) => Value::Bool(!b),
-                        (UnOp::Neg, Value::Int(n)) if *n != i64::MIN => Value::Int(-n),
-                        (_, v) => fail!(unary(op, v, at!(), at2!())),
-                    };
-                    w!(dst, v);
-                }
-                Op::Index { dst, obj, idx } => {
-                    if let (Value::List(l), Value::Int(n)) = (r!(obj), r!(idx)) {
-                        // (One not in the list from its start: `index`.)
-                        if let Some(v) = l.as_slice().get(*n as usize) {
-                            let v = dup(v);
-                            w!(dst, v);
-                            continue;
-                        }
-                    }
-                    let (span, idx_span) = (at!(), at2!());
-                    // SAFETY: as in `slow`.
-                    let r = unsafe { index_to(regs.add(dst as usize), regs.add(obj as usize), regs.add(idx as usize), span, idx_span) };
-                    fail!(r);
-                }
-                Op::Range { dst, a, b } => {
-                    let v = fail!(range(r!(a), r!(b), at!()));
-                    w!(dst, v);
-                }
-                Op::Try { dst, src } => match self.wrap(r!(src)) {
-                    Wrap::Some | Wrap::Ok => w!(dst, Interp::payload(r!(src))),
-                    Wrap::Other => fail!(Err(try_error(r!(src), at!()))),
-                    // The running function returns it.
-                    Wrap::None | Wrap::Err if kind != Kind::Top => return Exec::Return(r!(src).clone()),
-                    // Outside of any function: an error, not one the debugger stops on.
-                    Wrap::None | Wrap::Err => {
-                        self.question_at_top = true;
-                        return Exec::Error(question_outside(span), None, member);
-                    }
-                },
-                Op::TryOr { dst, src, to } => match self.wrap(r!(src)) {
-                    Wrap::Some | Wrap::Ok => w!(dst, Interp::payload(r!(src))),
-                    Wrap::Other => fail!(Err(try_error(r!(src), at!()))),
-                    Wrap::None | Wrap::Err => {
-                        w!(dst, r!(src).clone());
-                        ip = unsafe { start.add(to as usize) };
-                    }
-                },
-                Op::Field { dst, src, site } => {
-                    // A record with the fields of the last one read here.
-                    if let Value::Record(rec) = r!(src) {
-                        if let Some(at) = chunk!().fields[site as usize].seen.get(rec) {
-                            let v = rec.at(at[0]).clone();
-                            drop(at);
-                            w!(dst, v);
-                            continue;
-                        }
-                    }
-                    let found = self.field_or_fn(chunk!(), site, base, src, clo, pc!());
-                    refresh!();
-                    match fail!(found) {
-                        Ok(v) => w!(dst, v),
-                        Err((f, arg)) => {
-                            let v = self.call_member(f, None, base + arg as usize, 1, at!());
-                            refresh!();
-                            w!(dst, fail!(v));
-                        }
-                    }
-                }
-
-                Op::List { dst, first, n } => {
-                    // SAFETY: registers of the frame (`Chunk::check`), one at a time.
-                    let items = (first..first + n).map(|i| take(unsafe { &mut *regs.add(i as usize) })).collect();
-                    w!(dst, Value::list(items));
-                }
-                Op::ListNew { dst, cap } => w!(dst, Value::list(Vec::with_capacity(cap as usize))),
-                Op::ListFrom { dst, src } => match r!(src) {
-                    Value::List(l) => w!(dst, Value::List(l.clone())),
-                    other => fail!(Err(spread_error(other, at!(), true))),
-                },
-                Op::ListPush { dst, src } => {
-                    let x = r!(src).clone();
-                    // SAFETY: a register of the frame, the only reference to it.
-                    if let Value::List(l) = unsafe { &mut *regs.add(dst as usize) } {
-                        l.push_mut(x);
-                    }
-                }
-                Op::ListSpread { dst, src } => {
-                    let r = self.list_spread(base + dst as usize, base + src as usize, chunk!().spans[pc!()]);
-                    refresh!();
-                    fail!(r);
-                }
-                Op::ListCheck { dst } => {
-                    if matches!(r!(dst), Value::List(l) if l.len() > MAX_LIST) {
-                        fail!(Err(too_big(true, at!())));
-                    }
-                }
-                Op::Record { dst, shape, first } => {
-                    self.record(chunk!(), shape, base, dst, first);
-                    refresh!();
-                }
-                Op::RecordNew { dst } => w!(dst, Value::Record(Rc::new(Record::new()))),
-                Op::RecordSets { dst, site } => {
-                    self.record_sets(&chunk!().updates[site as usize], base, dst);
-                    refresh!();
-                }
-                Op::RecordSet { dst, key, src } => {
-                    self.record_set(chunk!(), key, base + dst as usize, base + src as usize);
-                    refresh!();
-                }
-                Op::RecordSpread { dst, src, first } => {
-                    let r = self.record_spread(base + dst as usize, base + src as usize, first, at!());
-                    refresh!();
-                    fail!(r);
-                }
-                Op::TextLit { dst, k, cap } => {
-                    let r = self.text_lit(chunk!(), k, cap, base + dst as usize, at!());
-                    refresh!();
-                    fail!(r);
-                }
-                Op::TextVal { dst, src, cap, head } => {
-                    let r = self.text_piece(base + dst as usize, base + src as usize, cap, head, at!());
-                    refresh!();
-                    fail!(r);
-                }
-
-                // SAFETY (the jumps): an instruction of the chunk (`Chunk::check`).
-                Op::Jump { to } => ip = unsafe { start.add(to as usize) },
-                Op::Loop { to } => {
-                    turn!();
-                    ip = unsafe { start.add(to as usize) };
-                }
-                Op::ForPrep { list, names } => {
-                    if let Some(items) = fail!(crate::builtins::for_items(r!(list), names as usize, at!(), at2!())) {
-                        w!(list, items);
-                    }
-                }
-                Op::ForRange { list, a, b } => {
-                    let span = at!();
-                    // SAFETY: registers of the frame (`Chunk::check`), one at a time.
-                    let r = unsafe { for_range(regs.add(list as usize), regs.add(a as usize), regs.add(b as usize), span) };
-                    fail!(r);
-                }
-                Op::ForNext { list, dst, to } => {
-                    if !next!(list, dst) {
-                        ip = unsafe { start.add(to as usize) };
-                    }
-                }
-                Op::ForTurn { list, dst, to } => {
-                    turn!();
-                    if next!(list, dst) {
-                        ip = unsafe { start.add(to as usize) };
-                    }
-                }
-                Op::LoopCmp { op, jumps, a, b, to } => {
-                    turn!();
-                    let jump = match (r!(a), r!(b)) {
-                        (Value::Int(x), Value::Int(y)) => jumps >> (x.cmp(y) as i8 + 1) as u8 & 1 != 0,
-                        (x, y) => fail!(compare(op, x, y, at2!())),
-                    };
-                    if jump {
-                        jump_there();
-                        ip = unsafe { start.add(to as usize) };
-                    }
-                }
-                Op::LoopCmpInt { op, jumps, a, n, to } => {
-                    turn!();
-                    let jump = match r!(a) {
-                        Value::Int(x) => jumps >> (x.cmp(&(n as i64)) as i8 + 1) as u8 & 1 != 0,
-                        x => fail!(compare(op, x, &Value::Int(n as i64), at2!())),
-                    };
-                    if jump {
-                        jump_there();
-                        ip = unsafe { start.add(to as usize) };
-                    }
-                }
-                Op::SetItem { free, list, idx, src } => {
-                    // SAFETY: three registers of the frame, the list another
-                    // one than the two others (`Chunk::check`).
-                    if unsafe { set_item(regs.add(list as usize), regs.add(idx as usize), regs.add(src as usize), free) } {
-                        // SAFETY: an instruction follows the `Change` (`Chunk::check`).
-                        ip = unsafe { ip.add(1) };
-                    }
-                }
-                Op::ItemOp { op, list, idx, src } => {
-                    // SAFETY: as for `SetItem`.
-                    if unsafe { item_op(op, regs.add(list as usize), regs.add(idx as usize), regs.add(src as usize)) } {
-                        ip = unsafe { ip.add(1) };
-                    }
-                }
-                Op::SetGlobal { g, src, free } => {
-                    let name = chunk!().globals[g as usize].name;
-                    // SAFETY: a register of the frame, the only reference to it.
-                    let v = if free { take(unsafe { &mut *regs.add(src as usize) }) } else { dup(r!(src)) };
-                    self.globals.insert(name, v);
-                }
-                Op::Replace { site, done } => {
-                    let r = self.replace(chunk!(), site, base, pc!());
-                    refresh!();
-                    if fail!(r) {
-                        // SAFETY: an instruction of the chunk (`Chunk::check`).
-                        ip = unsafe { start.add(done as usize) };
-                    }
-                }
-                Op::Change { site } => {
-                    let r = self.change(&chunk!().changes[site as usize], base, chunk!().regs);
-                    refresh!();
-                    fail!(r);
-                }
-                Op::JumpIf { cond, when, to } => match r!(cond) {
-                    Value::Bool(b) => {
-                        if *b == when {
-                            jump_there();
-                            ip = unsafe { start.add(to as usize) };
-                        }
-                    }
-                    other => fail!(Err(condition_error(other, at!()))),
-                },
-                Op::JumpCmp { op, jumps, when, a, b, to } => {
-                    let jump = match (r!(a), r!(b)) {
-                        (Value::Int(x), Value::Int(y)) => jumps >> (x.cmp(y) as i8 + 1) as u8 & 1 != 0,
-                        (x, y) => fail!(compare(op, x, y, at!())) == when,
-                    };
-                    if jump {
-                        jump_there();
-                        ip = unsafe { start.add(to as usize) };
-                    }
-                }
-                Op::JumpCmpInt { op, jumps, when, a, n, to } => {
-                    let jump = match r!(a) {
-                        Value::Int(x) => jumps >> (x.cmp(&(n as i64)) as i8 + 1) as u8 & 1 != 0,
-                        x => fail!(compare(op, x, &Value::Int(n as i64), at!())) == when,
-                    };
-                    if jump {
-                        jump_there();
-                        ip = unsafe { start.add(to as usize) };
-                    }
-                }
-                Op::MatchCtor { src, site, fail } => {
-                    let s = &chunk!().ctors[site as usize];
-                    // SAFETY: a register of the frame; the names written
-                    // below take other slots than `src`.
-                    match unsafe { &mut *regs.add(src as usize) } {
-                        Value::Variant(var) if var.ctor.id == s.id && var.fields.len() == s.binds.len() => {
-                            // Nothing reads the value after it matches, and
-                            // no other value shares it: its fields move to the names.
-                            let only = if s.last { Rc::get_mut(var) } else { None };
-                            if let Some(only) = only {
-                                for (bind, v) in s.binds.iter().zip(only.fields.iter_mut()) {
-                                    if let Some(slot) = *bind {
-                                        w!(slot, take(v));
-                                    }
-                                }
-                            } else {
-                                for (bind, v) in s.binds.iter().zip(&var.fields) {
-                                    if let Some(slot) = *bind {
-                                        // A slot of a name, never `src`: `var` stays as it is.
-                                        w!(slot, dup(v));
-                                    }
-                                }
-                            }
-                        }
-                        _ => ip = unsafe { start.add(fail as usize) },
-                    }
-                }
-                Op::Match { src, pat, fail } => {
-                    let yes = self.match_slots(chunk!(), pat, base, src);
-                    refresh!();
-                    if !yes {
-                        ip = unsafe { start.add(fail as usize) };
-                    }
-                }
-                Op::Let { src, pat } => {
-                    let yes = self.match_slots(chunk!(), pat, base, src);
-                    refresh!();
-                    if !yes {
-                        fail!(Err(pattern_mismatch(at!(), r!(src))));
-                    }
-                }
-                Op::NoCase { src } => fail!(Err(no_case(r!(src), at!()))),
-                Op::NoClause { argc } => {
-                    let def = member_code(clo.expect("a function"), member).0;
-                    return Exec::Error(no_clause(def, &self.stack[base..base + argc as usize], span), None, member);
-                }
-                Op::Broken { p } => {
-                    let p = chunk!().promises[p as usize].clone();
-                    let names = self.shown(&p, base, clo.map(|c| &**c));
-                    let def = clo.map(|c| &**member_code(c, member).0);
-                    let d = broken_promise(p.kind, at!(), def, names, span);
-                    // A `requires` is about the call: the body did not start.
-                    if p.kind == PromiseKind::Requires {
-                        return Exec::Error(d, None, member);
-                    }
-                    fail!(Err(d));
-                }
-                Op::Stop { info } => {
-                    let info = chunk!().stops[info as usize].clone();
-                    self.debug_stop(at!(), &info, base);
-                    refresh!();
-                }
-
-                Op::Call { dst, f, argc } => {
-                    // SAFETY: a register of the frame, the only reference to it.
-                    let callee = take(unsafe { &mut *regs.add(f as usize) });
-                    let v = self.call_fast(callee, None, base + f as usize + 1, argc as usize, at!());
-                    refresh!();
-                    w!(dst, fail!(v));
-                }
-                Op::CallGlobal { dst, site } => {
-                    let s = &chunk!().calls[site as usize];
-                    let (args, argc) = (base + s.args as usize, s.argc as usize);
-                    let v = match self.global_fn(chunk!(), s.g) {
-                        Some(clo) => self.call_closure(clo, None, args, argc, at!()),
-                        None => {
-                            // A function of the program comes here the first
-                            // time only: no need of its fast path, which
-                            // would make the frame of `exec` larger.
-                            match fail!(self.global(chunk!(), s.g, pc!())) {
-                                Value::Builtin(b) => self.call_builtin_fast(b, args, argc, at!()),
-                                Value::Ctor(c) => self.construct_fast(c, args, argc, at!()),
-                                callee => self.call_member(callee, None, args, argc, at!()),
-                            }
-                        }
-                    };
-                    refresh!();
-                    w!(dst, fail!(v));
-                }
-                Op::TailCallGlobal { site, test } => {
-                    let s = &chunk!().calls[site as usize];
-                    let (args, argc) = (s.args as usize, s.argc as usize);
-                    // A function that calls itself last starts again here.
-                    if let (Some(me), None) = (clo, member) {
-                        if argc == unseen(code).arity && !test && self.steps_left != 0 && self.is_global(chunk!(), s.g, me) {
-                            self.steps_left -= 1;
-                            span = at!();
-                            self.restart(regs, args, argc, chunk!().regs);
-                            ip = start;
-                            continue;
-                        }
-                    }
-                    // A value built last (`Node(l v r)`), by a constructor seen here already.
-                    if !test {
-                        if let Some(v) = self.built_global(chunk!(), s.g, base + args, argc) {
-                            return Exec::Return(v);
-                        }
-                    }
-                    let callee = fail!(self.global(chunk!(), s.g, pc!()));
-                    if let (Value::Ctor(_), false) = (&callee, test) {
-                        if let Some(v) = self.built_last(&callee, base + args, argc, test) {
-                            return Exec::Return(v);
-                        }
-                    }
-                    return Exec::Tail(callee, None, base + args, argc, at!(), test);
-                }
-                Op::CallSibling { dst, site } => {
-                    let s = &chunk!().siblings[site as usize];
-                    let (i, args, argc) = (s.i, base + s.args as usize, s.argc as usize);
-                    let group = clo.expect("a function of a group").clone();
-                    let v = self.call_closure(group, Some(i), args, argc, at!());
-                    refresh!();
-                    w!(dst, fail!(v));
-                }
-                Op::MethodFn { site, f } => {
-                    let func = self.method_fn(chunk!(), site, base, f, clo, pc!());
-                    refresh!();
-                    w!(f, fail!(func));
-                }
-                Op::CallMethod { dst, site, f } => {
-                    let (args, argc) = self.method_args(chunk!(), site, base + f as usize + 1);
-                    let callee = take(&mut self.stack[base + f as usize]);
-                    let v = self.call_member(callee, None, args, argc, at!());
-                    refresh!();
-                    w!(dst, fail!(v));
-                }
-                Op::TailCall { f, argc, test } => {
-                    let argc = argc as usize;
-                    // A function that calls itself last starts again here.
-                    if let (Value::Func(c), Some(me), None) = (r!(f), clo, member) {
-                        if Rc::ptr_eq(c, me) && argc == unseen(code).arity && !test && self.steps_left != 0 {
-                            self.steps_left -= 1;
-                            span = at!();
-                            self.restart(regs, f as usize + 1, argc, chunk!().regs);
-                            ip = start;
-                            continue;
-                        }
-                    }
-                    // SAFETY: a register of the frame, the only reference to it.
-                    let callee = take(unsafe { &mut *regs.add(f as usize) });
-                    if let (Value::Ctor(_), false) = (&callee, test) {
-                        if let Some(v) = self.built_last(&callee, base + f as usize + 1, argc, test) {
-                            return Exec::Return(v);
-                        }
-                    }
-                    return Exec::Tail(callee, None, base + f as usize + 1, argc, at!(), test);
-                }
-                Op::TailCallSibling { site, test } => {
-                    let s = &chunk!().siblings[site as usize];
-                    let (i, args, argc) = (s.i, s.args as usize, s.argc as usize);
-                    if member == Some(i) && argc == unseen(code).arity && !test && self.steps_left != 0 {
-                        self.steps_left -= 1;
-                        span = at!();
-                        self.restart(regs, args, argc, chunk!().regs);
-                        ip = start;
-                        continue;
-                    }
-                    let me = clo.expect("a function of a group");
-                    // Another function of the group, whose registers fit in
-                    // the frame, runs in it at once: what `call_loop` does
-                    // with this call, without leaving `exec`.
-                    if !test {
-                        if let Some(next) = self.enter_sibling(me, s, base, code, frame) {
-                            span = at!();
-                            code = next;
-                            member = Some(i);
-                            start = code.chunk.ops.as_ptr();
-                            ip = start;
-                            continue;
-                        }
-                    }
-                    let group = Value::Func(me.clone());
-                    return Exec::Tail(group, Some(i), base + args, argc, at!(), test);
-                }
-                Op::TailCallMethod { site, f, test } => {
-                    let (args, argc) = self.method_args(chunk!(), site, base + f as usize + 1);
-                    let callee = take(&mut self.stack[base + f as usize]);
-                    return Exec::Tail(callee, None, args, argc, at!(), test);
-                }
-                // SAFETY: a register of the frame, the only reference to it.
-                Op::Return { src } => return Exec::Return(take(unsafe { &mut *regs.add(src as usize) })),
+                    slow!($op, $dst, $a, &Value::Int($n as i64));
+                }};
             }
+            // The next element of a `for` in the register `dst`: is there one?
+            macro_rules! next {
+                ($list:expr, $dst:expr) => {{
+                    let index = $list + 1;
+                    match (r!($list), r!(index)) {
+                        (Value::Int(last), Value::Int(i)) => {
+                            let (i, more) = (*i, i <= last);
+                            if more {
+                                w_int!($dst, i);
+                                w_int!(index, i + 1);
+                            }
+                            more
+                        }
+                        (Value::List(l), Value::Int(i)) => {
+                            let i = *i;
+                            match l.as_slice().get(i as usize) {
+                                Some(x) => {
+                                    let x = dup(x);
+                                    w!($dst, x);
+                                    w_int!(index, i + 1);
+                                    true
+                                }
+                                None => false,
+                            }
+                        }
+                        _ => {
+                            // A channel: its next value, or the end.
+                            // (All of it there: a larger frame here takes some depth from
+                            // every function that calls itself.)
+                            let base = base!();
+                            let r = self.channel_turn(chunk!(), base, pc!());
+                            refresh!(base);
+                            !fail!(r)
+                        }
+                    }
+                }};
+            }
+            // `code`, the code of the function `clo` of the program (or of a
+            // function of its group), called with the `argc` values from the
+            // register `args`: what `call_member` and `call_loop` do with it, in
+            // this loop. `own` gives the frame its count of the closure. Goes on
+            // with `else` when it cannot run here (a debugger watches, a limit
+            // is reached, arguments are missing): `call_member` does it.
+            macro_rules! enter {
+                ($callee:expr, $code:expr, $args:expr, $argc:expr, $dst:expr, own $own:block else $slow:block) => {{
+                    let (callee, args): (Running, Reg) = ($callee, $args);
+                    // SAFETY: the code of `callee`, which this frame owns until it ends.
+                    let next: &'a FnCode = unsafe { &*Rc::as_ptr($code) };
+                    if $argc as usize == next.arity && self.steps_left != 0 {
+                        let mut at = regs.wrapping_add(args as usize);
+                        let mut may = true;
+                        if at.wrapping_add(next.chunk.regs).cast_const() > end || self.waiting.len() >= top {
+                            let base = base!();
+                            may = self.may_call(base + args as usize + next.chunk.regs);
+                            top = self.may_wait();
+                            refresh!(base);
+                            at = regs.wrapping_add(args as usize);
+                        }
+                        if may {
+                            self.steps_left -= 1;
+                            $own
+                            let n = self.waiting.len();
+                            debug_assert!(n < self.waiting.capacity());
+                            // SAFETY: room for it (`may_wait`).
+                            unsafe {
+                                let w = self.waiting.as_mut_ptr().add(n);
+                                (&raw mut (*w).ip).write(ip);
+                                (&raw mut (*w).code).write(code);
+                                (&raw mut (*w).clo).write(clo);
+                                (&raw mut (*w).called).write(std::ptr::null());
+                                (&raw mut (*w).dst).write($dst);
+                                (&raw mut (*w).args).write(args);
+                                self.waiting.set_len(n + 1);
+                            }
+                            clo = callee;
+                            code = next;
+                            ip = code.chunk.ops.as_ptr();
+                            regs = at;
+                            continue;
+                        }
+                    }
+                    $slow
+                }};
+            }
+            // A call in tail position. For the function that `exec` was called
+            // for, its caller goes on (`call_loop`); one entered here is replaced
+            // by the function called, in its frame.
+            macro_rules! tail {
+                ($callee:expr, $member:expr, $args:expr, $argc:expr, $test:expr) => {{
+                    let (callee, now, args, argc, test): (Value, Option<u32>, Reg, u32, bool) = ($callee, $member, $args, $argc, $test);
+                    let base = base!();
+                    let (from, argc) = (base + args as usize, argc as usize);
+                    if self.waiting.len() == first {
+                        return Exec::Tail(callee, now, from, argc, at!(), test);
+                    }
+                    match self.tail_here(callee, now, base, code.chunk.regs, from, argc, at!(), test) {
+                        Tail::Runs(callee) => {
+                            let place = at!();
+                            let w = self.waiting.last_mut().expect("a function waits");
+                            (w.called, w.last) = (LAST, std::mem::MaybeUninit::new(place));
+                            let over = clo;
+                            clo = Running(Rc::into_raw(callee));
+                            // SAFETY: the code of `callee`, which this frame owns until it ends.
+                            code = unsafe { &*Rc::as_ptr(member_code(clo.get().expect("a function"), now).1) };
+                            // SAFETY: the function that ran in this frame.
+                            unsafe { over.over() };
+                            ip = code.chunk.ops.as_ptr();
+                            refresh!(base);
+                            continue;
+                        }
+                        Tail::Value(v) => break v,
+                        Tail::Error(d) => break 'run (d, None),
+                    }
+                }};
+            }
+            // The instructions, until a function ends with this value
+            // (otherwise than by `Return`).
+            let value = loop {
+                // SAFETY: `ip` is at an instruction of the chunk: it starts at the
+                // first one, goes to the next one only after an instruction that
+                // may go on (the last one does not), or jumps to one (`Chunk::check`).
+                let op: &Op = unsafe { &*ip };
+                ip = unsafe { ip.add(1) };
+                #[cfg(test)]
+                super::tests::saw(op);
+                match *op {
+                    Op::Move { dst, src } => w!(dst, dup(r!(src))),
+                    Op::Take { dst, src } => {
+                        // SAFETY: a register of the frame (`Chunk::check`), not
+                        // `dst`; the reference ends at once.
+                        let v = take(unsafe { &mut *regs.add(src as usize) });
+                        w!(dst, v);
+                    }
+                    Op::Const { dst, k } => w!(dst, dup(&chunk!().consts[k as usize])),
+                    Op::Int { dst, n } => w_int!(dst, n as i64),
+                    Op::Captured { dst, i } => w!(dst, dup(&clo.get().expect("a closure").captured[i as usize])),
+                    Op::Global { dst, g } => {
+                        let v = fail!(self.global(chunk!(), g, pc!()));
+                        w!(dst, v);
+                    }
+                    Op::Sibling { dst, i } => w!(dst, sibling(clo, i)),
+                    Op::Closure { dst, f } => {
+                        let base = base!();
+                        self.closure(chunk!(), f, base, dst, clo);
+                        refresh!(base);
+                    }
+                    Op::Group { g } => {
+                        let base = base!();
+                        self.group(chunk!(), g, base, clo);
+                        refresh!(base);
+                    }
+                    Op::SetSelf { dst } => w!(dst, Value::Func(clo.counted())),
+
+                    Op::Add { dst, a, b } => arith!(checked_add, BinOp::Add, dst, a, b),
+                    Op::Sub { dst, a, b } => arith!(checked_sub, BinOp::Sub, dst, a, b),
+                    Op::Mul { dst, a, b } => arith!(checked_mul, BinOp::Mul, dst, a, b),
+                    Op::AddInt { dst, a, n } => arith_int!(checked_add, BinOp::Add, dst, a, n),
+                    Op::SubInt { dst, a, n } => arith_int!(checked_sub, BinOp::Sub, dst, a, n),
+                    Op::MulInt { dst, a, n } => arith_int!(checked_mul, BinOp::Mul, dst, a, n),
+                    Op::ModInt { dst, a, n } => {
+                        if let Value::Int(x) = r!(a) {
+                            w_int!(dst, div_mod(*x, n).1);
+                            continue;
+                        }
+                        slow!(BinOp::Mod, dst, a, &Value::Int(n as i64));
+                    }
+                    Op::DivInt { dst, a, n } => {
+                        if let Value::Int(x) = r!(a) {
+                            w_int!(dst, div_mod(*x, n).0);
+                            continue;
+                        }
+                        slow!(BinOp::IntDiv, dst, a, &Value::Int(n as i64));
+                    }
+                    Op::Binary { op, dst, a, b } => {
+                        if let (Value::Int(x), Value::Int(y)) = (r!(a), r!(b)) {
+                            if let Some(v) = int_op(op, *x, *y) {
+                                w!(dst, v);
+                                continue;
+                            }
+                        }
+                        slow!(op, dst, a, r!(b));
+                    }
+                    Op::BinaryInt { op, dst, a, n } => {
+                        if let Value::Int(x) = r!(a) {
+                            if let Some(v) = int_op(op, *x, n as i64) {
+                                w!(dst, v);
+                                continue;
+                            }
+                        }
+                        slow!(op, dst, a, &Value::Int(n as i64));
+                    }
+                    Op::Unary { op, dst, src } => {
+                        let v = match (op, r!(src)) {
+                            (UnOp::Not, Value::Bool(b)) => Value::Bool(!b),
+                            (UnOp::Neg, Value::Int(n)) if *n != i64::MIN => Value::Int(-n),
+                            (_, v) => fail!(unary(op, v, at!(), at2!())),
+                        };
+                        w!(dst, v);
+                    }
+                    Op::Index { dst, obj, idx } => {
+                        if let (Value::List(l), Value::Int(n)) = (r!(obj), r!(idx)) {
+                            // (One not in the list from its start: `index`.)
+                            if let Some(v) = l.as_slice().get(*n as usize) {
+                                let v = dup(v);
+                                w!(dst, v);
+                                continue;
+                            }
+                        }
+                        let (span, idx_span) = (at!(), at2!());
+                        // SAFETY: as in `slow`.
+                        let r = unsafe { index_to(regs.add(dst as usize), regs.add(obj as usize), regs.add(idx as usize), span, idx_span) };
+                        fail!(r);
+                    }
+                    Op::Range { dst, a, b } => {
+                        let v = fail!(range(r!(a), r!(b), at!()));
+                        w!(dst, v);
+                    }
+                    Op::Try { dst, src } => match self.wrap(r!(src)) {
+                        Wrap::Some | Wrap::Ok => w!(dst, Interp::payload(r!(src))),
+                        Wrap::Other => fail!(Err(try_error(r!(src), at!()))),
+                        // The running function returns it.
+                        Wrap::None | Wrap::Err if kind != Kind::Top || self.waiting.len() != first => break r!(src).clone(),
+                        // Outside of any function: an error, not one the debugger stops on.
+                        Wrap::None | Wrap::Err => {
+                            self.question_at_top = true;
+                            break 'run (question_outside(place!()), None);
+                        }
+                    },
+                    Op::TryOr { dst, src, to } => match self.wrap(r!(src)) {
+                        Wrap::Some | Wrap::Ok => w!(dst, Interp::payload(r!(src))),
+                        Wrap::Other => fail!(Err(try_error(r!(src), at!()))),
+                        Wrap::None | Wrap::Err => {
+                            w!(dst, r!(src).clone());
+                            ip = unsafe { ip.offset(to as i32 as isize) };
+                        }
+                    },
+                    Op::Field { dst, src, site } => {
+                        let base = base!();
+                        // A record with the fields of the last one read here.
+                        if let Value::Record(rec) = r!(src) {
+                            if let Some(at) = chunk!().fields[site as usize].seen.get(rec) {
+                                let v = rec.at(at[0]).clone();
+                                drop(at);
+                                w!(dst, v);
+                                continue;
+                            }
+                        }
+                        let found = self.field_or_fn(chunk!(), site, base, src, clo, pc!());
+                        refresh!(base);
+                        match fail!(found) {
+                            Ok(v) => w!(dst, v),
+                            Err((f, arg)) => {
+                                let v = self.call_member(f, None, base + arg as usize, 1, at!());
+                                refresh!(base);
+                                w!(dst, fail!(v));
+                            }
+                        }
+                    }
+
+                    Op::List { dst, first, n } => {
+                        // SAFETY: registers of the frame (`Chunk::check`), one at a time.
+                        let items = (first..first + n).map(|i| take(unsafe { &mut *regs.add(i as usize) })).collect();
+                        w!(dst, Value::list(items));
+                    }
+                    Op::ListNew { dst, cap } => w!(dst, Value::list(Vec::with_capacity(cap as usize))),
+                    Op::ListFrom { dst, src } => match r!(src) {
+                        Value::List(l) => w!(dst, Value::List(l.clone())),
+                        other => fail!(Err(spread_error(other, at!(), true))),
+                    },
+                    Op::ListPush { dst, src } => {
+                        let x = r!(src).clone();
+                        // SAFETY: a register of the frame, the only reference to it.
+                        if let Value::List(l) = unsafe { &mut *regs.add(dst as usize) } {
+                            l.push_mut(x);
+                        }
+                    }
+                    Op::ListSpread { dst, src } => {
+                        let base = base!();
+                        let r = self.list_spread(base + dst as usize, base + src as usize, chunk!().spans[pc!()]);
+                        refresh!(base);
+                        fail!(r);
+                    }
+                    Op::ListCheck { dst } => {
+                        if matches!(r!(dst), Value::List(l) if l.len() > MAX_LIST) {
+                            fail!(Err(too_big(true, at!())));
+                        }
+                    }
+                    Op::Record { dst, shape, first } => {
+                        let base = base!();
+                        self.record(chunk!(), shape, base, dst, first);
+                        refresh!(base);
+                    }
+                    Op::RecordNew { dst } => w!(dst, Value::Record(Rc::new(Record::new()))),
+                    Op::RecordSets { dst, site } => {
+                        let base = base!();
+                        self.record_sets(&chunk!().updates[site as usize], base, dst);
+                        refresh!(base);
+                    }
+                    Op::RecordSet { dst, key, src } => {
+                        let base = base!();
+                        self.record_set(chunk!(), key, base + dst as usize, base + src as usize);
+                        refresh!(base);
+                    }
+                    Op::RecordSpread { dst, src, first } => {
+                        let base = base!();
+                        let r = self.record_spread(base + dst as usize, base + src as usize, first, at!());
+                        refresh!(base);
+                        fail!(r);
+                    }
+                    Op::TextLit { dst, k, cap } => {
+                        let base = base!();
+                        let r = self.text_lit(chunk!(), k, cap, base + dst as usize, at!());
+                        refresh!(base);
+                        fail!(r);
+                    }
+                    Op::TextVal { dst, src, cap, head } => {
+                        let base = base!();
+                        let r = self.text_piece(base + dst as usize, base + src as usize, cap, head, at!());
+                        refresh!(base);
+                        fail!(r);
+                    }
+
+                    // SAFETY (the jumps): an instruction of the chunk (`Chunk::check`).
+                    Op::Jump { to } => ip = unsafe { ip.offset(to as i32 as isize) },
+                    Op::Loop { to } => {
+                        turn!();
+                        ip = unsafe { ip.offset(to as i32 as isize) };
+                    }
+                    Op::ForPrep { list, names } => {
+                        if let Some(items) = fail!(crate::builtins::for_items(r!(list), names as usize, at!(), at2!())) {
+                            w!(list, items);
+                        }
+                    }
+                    Op::ForRange { list, a, b } => {
+                        let span = at!();
+                        // SAFETY: registers of the frame (`Chunk::check`), one at a time.
+                        let r = unsafe { for_range(regs.add(list as usize), regs.add(a as usize), regs.add(b as usize), span) };
+                        fail!(r);
+                    }
+                    Op::ForNext { list, dst, to } => {
+                        if !next!(list, dst) {
+                            ip = unsafe { ip.offset(to as i32 as isize) };
+                        }
+                    }
+                    Op::ForTurn { list, dst, to } => {
+                        turn!();
+                        if next!(list, dst) {
+                            ip = unsafe { ip.offset(to as i32 as isize) };
+                        }
+                    }
+                    Op::LoopCmp { op, jumps, a, b, to } => {
+                        turn!();
+                        let jump = match (r!(a), r!(b)) {
+                            (Value::Int(x), Value::Int(y)) => jumps >> (x.cmp(y) as i8 + 1) as u8 & 1 != 0,
+                            (x, y) => fail!(compare(op, x, y, at2!())),
+                        };
+                        if jump {
+                            jump_there();
+                            ip = unsafe { ip.offset(to as i32 as isize) };
+                        }
+                    }
+                    Op::LoopCmpInt { op, jumps, a, n, to } => {
+                        turn!();
+                        let jump = match r!(a) {
+                            Value::Int(x) => jumps >> (x.cmp(&(n as i64)) as i8 + 1) as u8 & 1 != 0,
+                            x => fail!(compare(op, x, &Value::Int(n as i64), at2!())),
+                        };
+                        if jump {
+                            jump_there();
+                            ip = unsafe { ip.offset(to as i32 as isize) };
+                        }
+                    }
+                    Op::SetItem { free, list, idx, src } => {
+                        // SAFETY: three registers of the frame, the list another
+                        // one than the two others (`Chunk::check`).
+                        if unsafe { set_item(regs.add(list as usize), regs.add(idx as usize), regs.add(src as usize), free) } {
+                            // SAFETY: an instruction follows the `Change` (`Chunk::check`).
+                            ip = unsafe { ip.add(1) };
+                        }
+                    }
+                    Op::ItemOp { op, list, idx, src } => {
+                        // SAFETY: as for `SetItem`.
+                        if unsafe { item_op(op, regs.add(list as usize), regs.add(idx as usize), regs.add(src as usize)) } {
+                            ip = unsafe { ip.add(1) };
+                        }
+                    }
+                    Op::SetGlobal { g, src, free } => {
+                        let name = chunk!().globals[g as usize].name;
+                        // SAFETY: a register of the frame, the only reference to it.
+                        let v = if free { take(unsafe { &mut *regs.add(src as usize) }) } else { dup(r!(src)) };
+                        self.globals.insert(name, v);
+                    }
+                    Op::Replace { site, done } => {
+                        let base = base!();
+                        let r = self.replace(chunk!(), site, base, pc!());
+                        refresh!(base);
+                        if fail!(r) {
+                            // SAFETY: an instruction of the chunk (`Chunk::check`).
+                            ip = unsafe { ip.offset(done as i32 as isize) };
+                        }
+                    }
+                    Op::Change { site } => {
+                        let base = base!();
+                        let r = self.change(&chunk!().changes[site as usize], base, chunk!().regs);
+                        refresh!(base);
+                        fail!(r);
+                    }
+                    Op::JumpIf { cond, when, to } => match r!(cond) {
+                        Value::Bool(b) => {
+                            if *b == when {
+                                jump_there();
+                                ip = unsafe { ip.offset(to as i32 as isize) };
+                            }
+                        }
+                        other => fail!(Err(condition_error(other, at!()))),
+                    },
+                    Op::JumpCmp { op, jumps, when, a, b, to } => {
+                        let jump = match (r!(a), r!(b)) {
+                            (Value::Int(x), Value::Int(y)) => jumps >> (x.cmp(y) as i8 + 1) as u8 & 1 != 0,
+                            (x, y) => fail!(compare(op, x, y, at!())) == when,
+                        };
+                        if jump {
+                            jump_there();
+                            ip = unsafe { ip.offset(to as i32 as isize) };
+                        }
+                    }
+                    Op::JumpCmpInt { op, jumps, when, a, n, to } => {
+                        let jump = match r!(a) {
+                            Value::Int(x) => jumps >> (x.cmp(&(n as i64)) as i8 + 1) as u8 & 1 != 0,
+                            x => fail!(compare(op, x, &Value::Int(n as i64), at!())) == when,
+                        };
+                        if jump {
+                            jump_there();
+                            ip = unsafe { ip.offset(to as i32 as isize) };
+                        }
+                    }
+                    Op::MatchCtor { src, site, fail } => {
+                        let s = &chunk!().ctors[site as usize];
+                        // SAFETY: a register of the frame; the names written
+                        // below take other slots than `src`.
+                        match unsafe { &mut *regs.add(src as usize) } {
+                            Value::Variant(var) if var.ctor.id == s.id && var.fields.len() == s.binds.len() => {
+                                // Nothing reads the value after it matches, and
+                                // no other value shares it: its fields move to the names.
+                                let only = if s.last { Rc::get_mut(var) } else { None };
+                                if let Some(only) = only {
+                                    for (bind, v) in s.binds.iter().zip(only.fields.iter_mut()) {
+                                        if let Some(slot) = *bind {
+                                            w!(slot, take(v));
+                                        }
+                                    }
+                                } else {
+                                    for (bind, v) in s.binds.iter().zip(&var.fields) {
+                                        if let Some(slot) = *bind {
+                                            // A slot of a name, never `src`: `var` stays as it is.
+                                            w!(slot, dup(v));
+                                        }
+                                    }
+                                }
+                            }
+                            _ => ip = unsafe { ip.offset(fail as i32 as isize) },
+                        }
+                    }
+                    Op::Match { src, pat, fail } => {
+                        let base = base!();
+                        let yes = self.match_slots(chunk!(), pat, base, src);
+                        refresh!(base);
+                        if !yes {
+                            ip = unsafe { ip.offset(fail as i32 as isize) };
+                        }
+                    }
+                    Op::Let { src, pat } => {
+                        let base = base!();
+                        let yes = self.match_slots(chunk!(), pat, base, src);
+                        refresh!(base);
+                        if !yes {
+                            fail!(Err(pattern_mismatch(at!(), r!(src))));
+                        }
+                    }
+                    Op::NoCase { src } => fail!(Err(no_case(r!(src), at!()))),
+                    Op::NoClause { argc } => {
+                        let (def, place, base) = (member_code(clo.get().expect("a function"), member_of(clo, code)).0, place!(), base!());
+                        break 'run (no_clause(def, &self.stack[base..base + argc as usize], place), None);
+                    }
+                    Op::Broken { p } => {
+                        let p = chunk!().promises[p as usize].clone();
+                        let base = base!();
+                        let names = self.shown(&p, base, clo.get());
+                        let def = clo.get().map(|c| &**member_code(c, member_of(clo, code)).0);
+                        let d = broken_promise(p.kind, at!(), def, names, place!());
+                        // A `requires` is about the call: the body did not start.
+                        if p.kind == PromiseKind::Requires {
+                            break 'run (d, None);
+                        }
+                        fail!(Err(d));
+                    }
+                    Op::Stop { info } => {
+                        let base = base!();
+                        let info = chunk!().stops[info as usize].clone();
+                        self.debug_stop(at!(), &info, base);
+                        refresh!(base);
+                    }
+
+                    Op::Call { dst, f, argc } => {
+                        if let Value::Func(callee) = r!(f) {
+                            enter!(Running(Rc::as_ptr(callee)), &callee.code, f + 1, argc, dst, own {
+                                // The count of the register.
+                                // SAFETY: a register of the frame, the only reference to it.
+                                std::mem::forget(take(unsafe { &mut *regs.add(f as usize) }));
+                            } else {});
+                        }
+                        // SAFETY: a register of the frame, the only reference to it.
+                        let callee = take(unsafe { &mut *regs.add(f as usize) });
+                        let base = base!();
+                        let v = self.call_fast(callee, base + f as usize + 1, argc as usize, at!());
+                        refresh!(base);
+                        w!(dst, fail!(v));
+                    }
+                    Op::CallGlobal { argc, dst, g, args } => {
+                        // SAFETY: a name of the chunk (`Chunk::check`).
+                        let site = unsafe { chunk!().globals.get_unchecked(g as usize) };
+                        let callee = Running(site.func.get());
+                        if site.seen.get() == self.globals.stamp() && !callee.0.is_null() {
+                            // A function seen here already: the names of the
+                            // program did not change since, it is still alive.
+                            enter!(callee, &(*callee.0).code, args, argc, dst, own { callee.count() } else {});
+                        }
+                        // (A function of the program comes here the first time only.)
+                        let callee = fail!(self.global(chunk!(), g, pc!()));
+                        let base = base!();
+                        let v = self.call_fast(callee, base + args as usize, argc as usize, at!());
+                        refresh!(base);
+                        w!(dst, fail!(v));
+                    }
+                    Op::TailCallGlobal { site, test, free } => {
+                        let s = &chunk!().calls[site as usize];
+                        // A function that calls itself last starts again here.
+                        if clo.get().is_some_and(|c| std::ptr::eq(Rc::as_ptr(&c.code), code))
+                            && s.argc as usize == unseen(code).arity
+                            && !test
+                            && self.steps_left != 0
+                            && self.is_global(chunk!(), s.g, clo)
+                        {
+                            self.steps_left -= 1;
+                            called_here!();
+                            restart(regs, s.args, s.argc, free);
+                            ip = code.chunk.ops.as_ptr();
+                            continue;
+                        }
+                        // A value built last (`Node(l v r)`), by a constructor seen here already.
+                        let (from, argc) = (base!() + s.args as usize, s.argc as usize);
+                        if !test {
+                            if let Some(v) = self.built_global(chunk!(), s.g, from, argc) {
+                                break v;
+                            }
+                        }
+                        let callee = fail!(self.global(chunk!(), s.g, pc!()));
+                        if let (Value::Ctor(_), false) = (&callee, test) {
+                            if let Some(v) = self.built_last(&callee, from, argc, test) {
+                                break v;
+                            }
+                        }
+                        tail!(callee, None, s.args, s.argc, test);
+                    }
+                    Op::CallSibling { dst, site } => {
+                        let s = &chunk!().siblings[site as usize];
+                        let next = member_code(clo.get().expect("a function of a group"), Some(s.i)).1;
+                        enter!(clo, next, s.args, s.argc, dst, own { clo.count() } else {
+                            let (i, args, argc, base) = (s.i, s.args as usize, s.argc as usize, base!());
+                            let v = self.call_member(Value::Func(clo.counted()), Some(i), base + args, argc, at!());
+                            refresh!(base);
+                            w!(dst, fail!(v));
+                        });
+                    }
+                    Op::MethodFn { site, f } => {
+                        let base = base!();
+                        let func = self.method_fn(chunk!(), site, base, f, clo, pc!());
+                        refresh!(base);
+                        w!(f, fail!(func));
+                    }
+                    Op::CallMethod { dst, site, f } => {
+                        let base = base!();
+                        let (args, argc) = self.method_args(chunk!(), site, base, f + 1);
+                        refresh!(base);
+                        if let Value::Func(callee) = r!(f) {
+                            enter!(Running(Rc::as_ptr(callee)), &callee.code, args, argc, dst, own {
+                                // SAFETY: a register of the frame, the only reference to it.
+                                std::mem::forget(take(unsafe { &mut *regs.add(f as usize) }));
+                            } else {});
+                        }
+                        // SAFETY: a register of the frame, the only reference to it.
+                        let callee = take(unsafe { &mut *regs.add(f as usize) });
+                        let v = self.call_fast(callee, base + args as usize, argc as usize, at!());
+                        refresh!(base);
+                        w!(dst, fail!(v));
+                    }
+                    Op::TailCall { f, argc, test, free } => {
+                        // A function that calls itself last starts again here.
+                        if let Value::Func(c) = r!(f) {
+                            if std::ptr::eq(Rc::as_ptr(c), clo.0)
+                                && std::ptr::eq(Rc::as_ptr(&c.code), code)
+                                && argc as usize == unseen(code).arity
+                                && !test
+                                && self.steps_left != 0
+                            {
+                                self.steps_left -= 1;
+                                called_here!();
+                                restart(regs, f + 1, argc, free);
+                                ip = code.chunk.ops.as_ptr();
+                                continue;
+                            }
+                        }
+                        // SAFETY: a register of the frame, the only reference to it.
+                        let callee = take(unsafe { &mut *regs.add(f as usize) });
+                        let from = base!() + f as usize + 1;
+                        if let (Value::Ctor(_), false) = (&callee, test) {
+                            if let Some(v) = self.built_last(&callee, from, argc as usize, test) {
+                                break v;
+                            }
+                        }
+                        tail!(callee, None, f + 1, argc, test);
+                    }
+                    Op::TailCallSibling { site, test, free } => {
+                        let s = &chunk!().siblings[site as usize];
+                        let me = clo.get().expect("a function of a group");
+                        if std::ptr::eq(Rc::as_ptr(member_code(me, Some(s.i)).1), code)
+                            && s.argc as usize == unseen(code).arity
+                            && !test
+                            && self.steps_left != 0
+                        {
+                            self.steps_left -= 1;
+                            called_here!();
+                            restart(regs, s.args, s.argc, free);
+                            ip = code.chunk.ops.as_ptr();
+                            continue;
+                        }
+                        // Another function of the group, whose registers fit in
+                        // the frame, runs in it at once: what `call_loop` does
+                        // with this call, without leaving `exec`.
+                        if !test {
+                            let room = if self.waiting.len() == first { room } else { code.chunk.regs };
+                            if let Some(next) = self.enter_sibling(me, s, regs, free, room) {
+                                // (In the code of the group, which `clo` holds.)
+                                called_here!();
+                                code = next;
+                                ip = code.chunk.ops.as_ptr();
+                                continue;
+                            }
+                        }
+                        tail!(Value::Func(clo.counted()), Some(s.i), s.args, s.argc, test);
+                    }
+                    Op::TailCallMethod { site, f, test } => {
+                        let base = base!();
+                        let (args, argc) = self.method_args(chunk!(), site, base, f + 1);
+                        refresh!(base);
+                        // SAFETY: a register of the frame, the only reference to it.
+                        let callee = take(unsafe { &mut *regs.add(f as usize) });
+                        tail!(callee, None, args, argc, test);
+                    }
+                    Op::Return { src, free } => {
+                        // SAFETY: a register of the frame, the only reference to it.
+                        let src = unsafe { &mut *regs.add(src as usize) };
+                        if self.waiting.len() == first {
+                            let value = take(src);
+                            // SAFETY: the registers of the frame, with no reference to them.
+                            unsafe { free_registers(regs, free as usize) };
+                            return Exec::Return(value);
+                        }
+                        // The function that waits for the value goes on.
+                        // SAFETY: more functions wait than when `exec`
+                        // started; its frame is before this one, and the
+                        // register of the result too (`Chunk::check`).
+                        let w = unsafe { self.waited() };
+                        unsafe {
+                            regs = regs.sub(w.args as usize);
+                            set(&mut *regs.add(w.dst as usize), take(src));
+                            free_registers(regs.add(w.args as usize), free as usize);
+                            clo.over();
+                            code = &*w.code;
+                        }
+                        (clo, ip) = (w.clo, w.ip);
+                    }
+                }
+            };
+            if self.waiting.len() == first {
+                // SAFETY: as for `Return`.
+                unsafe { free_registers(regs, code.chunk.regs) };
+                return Exec::Return(value);
+            }
+            // SAFETY: as for `Return`.
+            let w = unsafe { self.waited() };
+            unsafe {
+                free_registers(regs, code.chunk.regs);
+                clo.over();
+                code = &*w.code;
+                regs = regs.sub(w.args as usize);
+            }
+            (clo, ip) = (w.clo, w.ip);
+            w!(w.dst, value);
+        };
+        // SAFETY: a frame of the stack.
+        let base = unsafe { regs.offset_from(self.stack.as_ptr()) as usize };
+        self.unwind(error, traced, (code, clo, base), called, first, span)
+    }
+
+    /// The function that waits last, which no longer does.
+    ///
+    /// # Safety
+    /// There is one, and the reference is no longer used once another waits.
+    #[inline(always)]
+    unsafe fn waited<'a>(&mut self) -> &'a Waiting {
+        debug_assert!(!self.waiting.is_empty());
+        // SAFETY: what is above the length of the vector stays there until
+        // something else is written.
+        unsafe {
+            let n = self.waiting.len() - 1;
+            self.waiting.set_len(n);
+            &*self.waiting.as_ptr().add(n)
         }
     }
 
-    /// The running function, whose `regs` registers start at `frame`, calls
-    /// itself in tail position with the `argc` arguments in the registers
-    /// from `args` on: they take the place of its parameters (`args` is above
-    /// them), and its other registers are freed.
-    #[inline(always)]
-    fn restart(&mut self, frame: *mut Value, args: usize, argc: usize, regs: usize) {
-        for i in 0..argc {
-            // SAFETY: registers of the frame (`Chunk::check`), distinct since
-            // `args >= argc`; the references end at once.
-            let (param, arg) = unsafe { (&mut *frame.add(i), &mut *frame.add(args + i)) };
-            set(param, take(arg));
+    /// Where the running function was called: the function that waits for it
+    /// knows it, or, for the one that `exec` was called for (`first` functions
+    /// wait below it), `called` or else `span`.
+    #[cold]
+    #[inline(never)]
+    fn place(&self, called: Option<&Span>, first: usize, span: Span) -> Span {
+        match self.waiting.last() {
+            Some(w) if self.waiting.len() > first => w.place(),
+            _ => called.copied().unwrap_or(span),
         }
-        for i in argc..regs {
-            // SAFETY: a register of the frame, the only reference to it.
-            let v = unsafe { &mut *frame.add(i) };
-            if !is_plain(v) {
-                *v = Value::Unit;
+    }
+
+    /// The running function (its code, its closure and its frame) stopped
+    /// with the error `d` (`traced`: see `Exec::Error`), and so do the
+    /// functions that wait for it, down to the one that `exec` was called for
+    /// (`first` functions wait below it; `called`, `span`: see `place`).
+    #[cold]
+    #[inline(never)]
+    fn unwind(
+        &mut self,
+        mut d: Box<Diagnostic>,
+        mut traced: Option<Span>,
+        (mut code, mut clo, mut base): (&FnCode, Running, usize),
+        called: *const Span,
+        first: usize,
+        span: Span,
+    ) -> Exec {
+        while self.waiting.len() > first {
+            d = self.call_failed(d, traced, clo.get().expect("a function"), member_of(clo, code), base, code.chunk.regs);
+            // SAFETY: the function ends, `enter` or `tail` put it there.
+            unsafe { clo.over() };
+            let w = self.waiting.pop().expect("a function waits");
+            // SAFETY: its closure is alive, and holds its code (see `Running`).
+            code = unsafe { &*w.code };
+            clo = w.clo;
+            base -= w.args as usize;
+            // SAFETY: null, or a place kept with the code that runs.
+            traced = (!code.chunk.chooses(w.at().1)).then(|| self.place(unsafe { called.as_ref() }, first, span));
+        }
+        Exec::Error(d, traced, member_of(clo, code))
+    }
+
+    /// A function entered in `exec`, whose `regs` registers start at `base`,
+    /// calls `next` last (see `Exec::Tail`): it runs in its place in `exec`,
+    /// its arguments already there, or else what the call gives.
+    #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
+    fn tail_here(
+        &mut self,
+        next: Value,
+        member: Option<u32>,
+        base: usize,
+        regs: usize,
+        args: usize,
+        argc: usize,
+        span: Span,
+        test: bool,
+    ) -> Tail {
+        match next {
+            Value::Func(clo) if !test && self.steps_left != 0 && argc == member_code(&clo, member).1.arity => {
+                self.steps_left -= 1;
+                for i in 0..argc {
+                    self.stack.swap(base + i, args + i);
+                }
+                self.reset(base + argc, base + regs);
+                self.ensure(base + member_code(&clo, member).1.chunk.regs);
+                Tail::Runs(clo)
+            }
+            next => {
+                let mut test = test.then_some(span);
+                let r = self.tail_chain(next, member, base, regs, args, argc, span, &mut test);
+                let r = match test {
+                    Some(at) => r.and_then(|v| truth(&v, at).map(Value::Bool)),
+                    None => r,
+                };
+                match r {
+                    Ok(v) => Tail::Value(v),
+                    Err(d) => Tail::Error(d),
+                }
             }
         }
     }
 
     /// The code of the function of the group of `me` called last at `s`,
-    /// from the frame at `base` (of `regs` registers, those of the function
-    /// called first) where `running` runs, when it runs in the frame at
-    /// once: its arguments are then in place (see `Op::TailCallSibling`).
+    /// from the frame at `frame` (of `room` registers, those from `free` on
+    /// hold no memory), when it runs in the frame at once: its arguments are
+    /// then in place (see `Op::TailCallSibling`).
     /// Kept out of `exec`, whose frame on the machine's stack stays small.
     #[inline(never)]
     fn enter_sibling<'a>(
         &mut self,
         me: &'a Closure,
         s: &super::SiblingSite,
-        base: usize,
-        running: &FnCode,
-        regs: usize,
+        frame: *mut Value,
+        free: Reg,
+        room: usize,
     ) -> Option<&'a FnCode> {
-        let (args, argc) = (s.args as usize, s.argc as usize);
         let next = &me.siblings.as_ref().expect("a function of a group")[s.i as usize].code;
-        if self.steps_left == 0 || argc != next.arity || next.chunk.regs > regs {
+        if self.steps_left == 0 || s.argc as usize != next.arity || next.chunk.regs > room {
             return None;
         }
         self.steps_left -= 1;
-        debug_assert!(base + regs <= self.stack.len());
-        // SAFETY: the registers of the frame are on the stack (see the module).
-        let frame = unsafe { self.stack.as_mut_ptr().add(base) };
-        self.restart(frame, args, argc, running.chunk.regs);
+        restart(frame, s.args, s.argc, free);
         Some(next)
+    }
+
+    /// Whether one more call may nest, whose registers go up to `len` on the
+    /// stack: makes room for them, and for the function that will wait.
+    #[inline(never)]
+    fn may_call(&mut self, len: usize) -> bool {
+        let (calls, values) = call_limits();
+        let may = self.calls_now() < calls && self.stack.len() <= values;
+        if may {
+            self.stack.grow_to(len);
+            if self.waiting.len() == self.waiting.capacity() {
+                self.waiting.reserve(16);
+            }
+        }
+        may
+    }
+
+    /// How many functions may wait in the room of `waiting`, within the limit of calls.
+    #[inline(always)]
+    fn may_wait(&self) -> usize {
+        self.waiting.capacity().min(call_limits().0.saturating_sub(self.depth))
+    }
+
+    /// How many calls are in progress.
+    #[inline(always)]
+    pub fn calls_now(&self) -> usize {
+        self.depth + self.waiting.len()
     }
 
     /// `Op::ForNext` over a channel: its next value goes in the register `dst`.
@@ -1395,24 +1773,10 @@ impl Interp {
         self.look_up(site, chunk.spans[at].0)
     }
 
-    /// The function that the name of the program `chunk.globals[g]` has as
-    /// its value, when the instruction saw it already (else `global`).
-    #[inline(always)]
-    fn global_fn(&self, chunk: &Chunk, g: u32) -> Option<Rc<Closure>> {
-        let site = &chunk.globals[g as usize];
-        if site.seen.get() == self.globals.stamp() {
-            if let super::Seen::Func(f) = &*site.value.borrow() {
-                // The names of the program did not change: it is still alive.
-                return f.upgrade();
-            }
-        }
-        None
-    }
-
     /// Whether the name of the program `chunk.globals[g]` has the function
     /// `clo` as its value (without a copy of it, when it was seen already).
     #[inline(always)]
-    fn is_global(&self, chunk: &Chunk, g: u32, clo: &Rc<Closure>) -> bool {
+    fn is_global(&self, chunk: &Chunk, g: u32, clo: Running) -> bool {
         let site = &chunk.globals[g as usize];
         if site.seen.get() != self.globals.stamp() {
             // Seen for the first time (a function that only calls itself
@@ -1420,9 +1784,9 @@ impl Interp {
             self.remember(site);
         }
         if site.seen.get() == self.globals.stamp() {
-            return std::ptr::eq(site.func.get(), Rc::as_ptr(clo));
+            return std::ptr::eq(site.func.get(), clo.0);
         }
-        matches!(self.globals.get(&site.name), Some(Value::Func(f)) if Rc::ptr_eq(f, clo))
+        matches!(self.globals.get(&site.name), Some(Value::Func(f)) if std::ptr::eq(Rc::as_ptr(f), clo.0))
     }
 
     #[inline(never)]
@@ -1474,7 +1838,7 @@ impl Interp {
     /// A new closure of `chunk.lambdas[f]`, with the values it captures from
     /// the frame at `base`, in `dst`.
     #[inline(never)]
-    fn closure(&mut self, chunk: &Chunk, f: u32, base: usize, dst: Reg, clo: Option<&Rc<Closure>>) {
+    fn closure(&mut self, chunk: &Chunk, f: u32, base: usize, dst: Reg, clo: Running) {
         let (def, code) = &chunk.lambdas[f as usize];
         let captured = self.captures(code, base, clo);
         let f = Closure { def: def.clone(), code: code.clone(), captured, siblings: None };
@@ -1490,7 +1854,7 @@ impl Interp {
         site: u32,
         base: usize,
         src: Reg,
-        clo: Option<&Rc<Closure>>,
+        clo: Running,
         at: usize,
     ) -> Fallible<Result<Value, (Value, Reg)>> {
         let s = &chunk.fields[site as usize];
@@ -1616,7 +1980,7 @@ impl Interp {
         let Some((i, calls)) = crate::builtins::replaces(b, &self.stack[args..args + 3]) else { return Ok(None) };
         // The same calls are counted and limited as in `call_builtin_fast`.
         let (depth, values) = call_limits();
-        if self.no_shortcut() || self.depth >= depth || self.stack.len() > values || self.stack_too_deep() {
+        if self.no_shortcut() || self.calls_now() >= depth || self.stack.len() > values || self.stack_too_deep() {
             return Ok(None);
         }
         let Value::List(list) = &self.stack[args] else { return Ok(None) };
@@ -1654,7 +2018,7 @@ impl Interp {
             _ => false,
         };
         let (depth, values) = call_limits();
-        if !same || self.no_shortcut() || self.depth >= depth || self.stack.len() > values || self.stack_too_deep() {
+        if !same || self.no_shortcut() || self.calls_now() >= depth || self.stack.len() > values || self.stack_too_deep() {
             return Ok(false);
         }
         let Some(change) = key_change(b.name, &self.stack[args..args + argc]) else { return Ok(false) };
@@ -1824,7 +2188,7 @@ impl Interp {
 
     /// The local functions of `chunk.groups[g]`, made in their slots (`Op::Group`).
     #[inline(never)]
-    fn group(&mut self, chunk: &Chunk, g: u32, base: usize, clo: Option<&Rc<Closure>>) {
+    fn group(&mut self, chunk: &Chunk, g: u32, base: usize, clo: Running) {
         let site = &chunk.groups[g as usize];
         // They all capture the same values.
         let captured = self.captures(&site.group[0].code, base, clo);
@@ -1836,22 +2200,22 @@ impl Interp {
     }
 
     /// The values a new closure of `code` captures from the frame at `base`.
-    fn captures(&self, code: &FnCode, base: usize, clo: Option<&Rc<Closure>>) -> Vec<Value> {
+    fn captures(&self, code: &FnCode, base: usize, clo: Running) -> Vec<Value> {
         code.captures
             .iter()
             .map(|c| match *c {
                 crate::compile::Capture::Local(slot) => self.stack[base + slot as usize].clone(),
-                crate::compile::Capture::Captured(i) => clo.expect("a closure").captured[i as usize].clone(),
+                crate::compile::Capture::Captured(i) => clo.get().expect("a closure").captured[i as usize].clone(),
                 crate::compile::Capture::Sibling(i) => sibling(clo, i),
             })
             .collect()
     }
 
     /// The function a local name or a captured value holds (see `Callee`).
-    fn callee_value(&self, func: Callee, base: usize, clo: Option<&Rc<Closure>>) -> Value {
+    fn callee_value(&self, func: Callee, base: usize, clo: Running) -> Value {
         match func {
             Callee::Local(slot) => self.stack[base + slot as usize].clone(),
-            Callee::Captured(i) => clo.expect("a closure").captured[i as usize].clone(),
+            Callee::Captured(i) => clo.get().expect("a closure").captured[i as usize].clone(),
             Callee::Sibling(i) => sibling(clo, i),
             Callee::Global(_) => unreachable!("looked up by the caller"),
         }
@@ -1860,7 +2224,7 @@ impl Interp {
     /// The function of `recv.name(...)`, whose receiver is in `f + 1`: its
     /// field `name`, or else the function `name` (`Op::MethodFn`).
     #[inline(never)]
-    fn method_fn(&self, chunk: &Chunk, site: u32, base: usize, f: Reg, clo: Option<&Rc<Closure>>, at: usize) -> Fallible<Value> {
+    fn method_fn(&self, chunk: &Chunk, site: u32, base: usize, f: Reg, clo: Running, at: usize) -> Fallible<Value> {
         let site = &chunk.methods[site as usize];
         let field = match &self.stack[base + f as usize + 1] {
             Value::Record(r) => r.get(&site.key).cloned(),
@@ -1879,17 +2243,19 @@ impl Interp {
         })
     }
 
-    /// The arguments of a method call whose receiver is at `recv`: after it
-    /// when the receiver has a field of the name, else from it on.
+    /// The arguments of a method call whose receiver is in the register
+    /// `recv` of the frame at `base`: after it when the receiver has a field
+    /// of the name, else from it on.
     #[inline(never)]
-    fn method_args(&mut self, chunk: &Chunk, site: u32, recv: usize) -> (usize, usize) {
+    fn method_args(&mut self, chunk: &Chunk, site: u32, base: usize, recv: Reg) -> (Reg, u32) {
         let site = &chunk.methods[site as usize];
-        let field = matches!(&self.stack[recv], Value::Record(r) if r.get(&site.key).is_some());
+        let v = &mut self.stack[base + recv as usize];
+        let field = matches!(v, Value::Record(r) if r.get(&site.key).is_some());
         if field {
-            set(&mut self.stack[recv], Value::Unit);
-            (recv + 1, site.argc as usize)
+            set(v, Value::Unit);
+            (recv + 1, site.argc)
         } else {
-            (recv, site.argc as usize + 1)
+            (recv, site.argc + 1)
         }
     }
 
@@ -1933,8 +2299,8 @@ pub fn set_limits(budget: usize, depth: usize) {
 /// The function number `i` of the group of the closure `clo`, as a closure
 /// of its own, which captures the same values.
 #[inline(never)]
-fn sibling(clo: Option<&Rc<Closure>>, i: u32) -> Value {
-    let clo = clo.expect("a function of a group");
+fn sibling(clo: Running, i: u32) -> Value {
+    let clo = clo.get().expect("a function of a group");
     let group = clo.siblings.as_ref().expect("a function of a group");
     let s = &group[i as usize];
     Value::Func(Rc::new(Closure {
@@ -1945,12 +2311,37 @@ fn sibling(clo: Option<&Rc<Closure>>, i: u32) -> Value {
     }))
 }
 
-/// How `exec` stops with the error `d` at the instruction `pc` of `code`
-/// (see `Exec::Error`), out of line: `exec` stays small.
-#[cold]
-#[inline(never)]
-fn failed(d: Box<Diagnostic>, code: &FnCode, pc: usize, span: Span, member: Option<u32>) -> Exec {
-    Exec::Error(d, (!code.chunk.chooses(pc)).then_some(span), member)
+/// The running function, whose registers start at `frame`, calls itself in
+/// tail position with the `argc` arguments in the registers from `args` on:
+/// they take the place of its parameters (`args` is above them), and its
+/// other registers are freed (those from `free` on hold no memory).
+#[inline(always)]
+fn restart(frame: *mut Value, args: Reg, argc: u32, free: Reg) {
+    for i in 0..argc as usize {
+        // SAFETY: registers of the frame (`Chunk::check`), distinct since
+        // `args >= argc`; the references end at once.
+        let (param, arg) = unsafe { (&mut *frame.add(i), &mut *frame.add(args as usize + i)) };
+        set(param, take(arg));
+    }
+    if free > argc {
+        // SAFETY: registers of the frame, with no reference to them.
+        unsafe { free_registers(frame.add(argc as usize), (free - argc) as usize) };
+    }
+}
+
+/// Frees the values of `n` registers from `first` on.
+///
+/// # Safety
+/// They are registers of a frame, with no reference to them.
+#[inline(always)]
+unsafe fn free_registers(first: *mut Value, n: usize) {
+    for i in 0..n {
+        // SAFETY: said by the caller.
+        let v = unsafe { &mut *first.add(i) };
+        if !is_plain(v) {
+            *v = Value::Unit;
+        }
+    }
 }
 
 /// A comparison of any two values, true or false.

@@ -46,6 +46,12 @@ impl Stack {
         self.vals.as_mut_ptr()
     }
 
+    /// The same, to tell where a pointer into the stack is.
+    #[inline(always)]
+    pub fn as_ptr(&self) -> *const Value {
+        self.vals.as_ptr()
+    }
+
     #[inline(always)]
     pub fn push(&mut self, v: Value) {
         if self.len < self.vals.len() {
@@ -108,6 +114,12 @@ impl Stack {
             self.reset(len, self.len);
             self.len = len;
         }
+    }
+
+    /// Whether no value from `from` on, the room above the length included,
+    /// holds memory of its own.
+    pub fn is_plain_from(&self, from: usize) -> bool {
+        self.vals[from..].iter().all(is_plain)
     }
 
     /// Removes the values above `len`, which hold no memory of their own

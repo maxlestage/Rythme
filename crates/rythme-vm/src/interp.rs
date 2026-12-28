@@ -246,12 +246,14 @@ pub struct Interp {
     /// How the top-level names of the file being run are stored (see
     /// `compile::Names`); set by the driver before running each file.
     pub names: compile::Names,
-    /// How many calls are in progress.
+    /// How many calls are in progress, besides those of `waiting` (see `call_depth`).
     pub depth: usize,
     pub stack_base: usize,
     /// The registers of the running functions, one frame after the other:
     /// their arguments, local names and temporary values.
     pub stack: crate::vm::Stack,
+    /// The functions that wait for the result of a call (see `vm::run`).
+    pub waiting: Vec<crate::vm::run::Waiting>,
     /// The stack of the functions that a builtin calls, kept between calls.
     spare: crate::vm::Stack,
     /// A `?` ended a top-level expression (an error, but not one of the program
@@ -364,6 +366,7 @@ impl Interp {
             depth: 0,
             stack_base: stack_position(),
             stack: crate::vm::Stack::new(),
+            waiting: Vec::new(),
             spare: crate::vm::Stack::new(),
             question_at_top: false,
             scratch: String::new(),
@@ -1111,7 +1114,7 @@ impl Interp {
 
     /// How many calls are in progress.
     pub fn call_depth(&self) -> usize {
-        self.depth
+        self.calls_now()
     }
 
     /// Builds a value of a type (`Some(x)`, `Circle(r)`) from the `argc`
