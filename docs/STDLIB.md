@@ -136,3 +136,7 @@ Aucune fonction de plus : `rythme verify` prouve plus de choses, dans les boucle
 ## Ce qu'apporte la 5.6
 
 Aucune fonction de plus : `rythme build --native` fait du code machine.
+
+## Ce qu'apporte la 5.7
+
+Aucune fonction de plus : `rythme build --native` marche sous Windows, et avec toutes les fonctions du langage.

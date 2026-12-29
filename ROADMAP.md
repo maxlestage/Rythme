@@ -46,7 +46,7 @@ Les mots courts qui reviennent :
 | [1. Workspace](#phase-1--workspace-rust) | 1 | **fait** : `rythme-base`, `rythme-syntax` et `rythme-vm` sont sorties de `rythme` ; deux crates neuves, à côté |
 | [2. Types](#phase-2--types-effets-et-hir) | 1, 3 | partiel ; types avec condition en 5.0 ; la HIR est en cours |
 | [3. Forme intermédiaire](#phase-3--la-forme-intermédiaire-mir) | 1 | en cours |
-| [4. Premier natif](#phase-4--premier-natif) | 2 | **fait en 5.6** pour Linux et macOS : `rythme build --native` ; il manque Windows et les tâches |
+| [4. Premier natif](#phase-4--premier-natif) | 2 | **fait** : `rythme build --native`, en 5.6 pour Linux et macOS, en 5.7 pour Windows et avec les tâches |
 | [5. Optimisations](#phase-5--optimisations) | 2 | à faire, sauf quatre passes simples, en cours |
 | [6. Mémoire](#phase-6--mémoire) | 3 | l'essentiel existe déjà par construction |
 | [7. Vérification](#phase-7--vérification) | — | **l'essentiel existe en 5.0** : promesses, `rythme verify` ; ni solveur, ni Lean |
@@ -217,6 +217,11 @@ les nombres à virgule, avec l'arrondi, l'infini et le `nan` de la machine.
 Elle ajoute, et n'enlève rien : **`rythme build --native`** fait du code machine de presque tout programme, sous Linux et macOS,
 sans aucun autre outil. Un calcul y est 3 à 9 fois plus rapide ([NATIVE.md](docs/architecture/NATIVE.md)).
 
+## Ce qu'apporte la 5.7
+
+Elle ajoute, et n'enlève rien : `rythme build --native` marche **sous Windows**, et fait du code machine de **tout programme** : les
+tâches, les canaux, les serveurs, les jeux et les applications.
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.
@@ -280,11 +285,11 @@ donne un fichier qui est la VM suivie du code source ; avec `--native`, c'est du
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
 | Cranelift dans une crate à part, en option | existe | `crates/rythme-native`, dans son propre workspace ; `rythme build --native` télécharge ce programme la première fois | `rythme` se construit sans elle, avec les mêmes dépendances |
-| Linux x86-64 | existe | presque tout le langage : 652 des 675 programmes comparés ; le reste est **refusé**, jamais approché | `cargo test --release` dans `crates/rythme-native` |
+| Linux x86-64 | existe | tout le langage : les 675 programmes comparés | `cargo test --release` dans `crates/rythme-native` |
 | Listes, textes, erreurs avec leur place | existe | listes, fiches, dictionnaires, types, promesses, fonctions en valeur | mêmes messages que la VM |
 | ARM64, macOS | existe | Linux ARM64, macOS ARM64 et x86-64 | la même suite, **sur** chaque machine, dans la CI |
-| Windows | à faire | refusé, avec un message | la même suite |
-| Tâches, `serve`, `app`, `play`, `check_all`, `help` | à faire | refusés | la même suite |
+| Windows | existe | x86-64, depuis la 5.7 | la même suite, sur Windows, dans la CI |
+| Tâches, `serve`, `app`, `play`, `check_all`, `help` | existe | depuis la 5.7 | la même suite, et des programmes au hasard avec des tâches |
 | Liaison, exécutables | existe | sans éditeur de liens : le programme est une copie du runtime, suivie du code machine | un programme lancé sur chaque système annoncé |
 | Débogage natif | à faire | | |
 
@@ -439,9 +444,8 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 
 ## Les prochains pas
 
-1. Le code machine pour Windows, puis les tâches (phase 4).
-2. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
-3. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
+1. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
+2. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
 
 ---
 

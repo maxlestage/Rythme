@@ -59,7 +59,7 @@ After a change to the interpreter: `bench/run.sh` before and after.
 | `src/fmt.rs` (the formatter: `crates/rythme-syntax/src/format.rs`), `doc.rs`, `steps.rs`, `testing.rs`, `project.rs`, `exercise.rs` | `fmt`, `doc`, `steps`, `test`, `new`/`install`/`update`, `exercise` |
 | `src/registry.rs`, `src/packages.rs`, `src/index.rs` (+ `semver.rs`) | packages: the registry (its client; the server is `registry/`), `search`, `info`, `add`, `publish`, `yank`, `login`; a git index when a project chooses one |
 | `crates/rythme-ir` | the forms of the compiler to come (HIR, MIR), their verifier and passes; `rythme` does not use it yet (`docs/architecture/COMPILER.md`); test with `cargo test -p rythme-ir` |
-| `crates/rythme-native` | machine code for a part of the language, with Cranelift, in a workspace of its own; `rythme` does not use it (`docs/architecture/NATIVE.md`); test with `cargo test --release` in this folder, after `cargo build --release` at the root |
+| `crates/rythme-native` | machine code (`rythme build --native`), with Cranelift, in a workspace of its own; `rythme` does not use it (`docs/architecture/NATIVE.md`); test with `cargo test --release` in this folder, after `cargo build --release` at the root |
 | `docs/reference.md`, `docs/reference.fr.md` | the manual (EN and FR); samples are run by `tests/manual.rs` |
 | `tests/` | integration tests; `tests/common/mod.rs` runs the binary |
 | `editors/` | VS Code, Tree-sitter, Zed, Helix |

@@ -1,20 +1,20 @@
 # Le code natif
 
 `rythme build --native fichier.ry` fait d'un programme un vrai programme de **code machine**, pour l'ordinateur où il est
-construit : Linux et macOS, x86_64 et ARM64. Sur les 675 programmes de référence que `rythme` accepte, **652 donnent
-exactement la même chose**, à l'octet près. Les 23 autres sont **refusés clairement**, avec la ligne en cause.
+construit : Linux et macOS, x86_64 et ARM64, et Windows x86_64. Les 675 programmes de référence que `rythme` accepte donnent
+**exactement la même chose**, à l'octet près.
 
 **La réponse normale reste la machine virtuelle** : `rythme fichier.ry` et `rythme build` ne changent pas. `--native` est une
 option, pour un programme qui calcule beaucoup.
 
 ```text
 $ rythme build --native fib.ry
-fib est construit pour linux-x86_64 (code machine) : 1 fichier(s) Rythme, 9.5 Mo.
+fib est construit pour linux-x86_64 (code machine) : 1 fichier(s) Rythme, 10.6 Mo.
 $ ./fib
 ```
 
 Il ne demande **aucun outil** : ni compilateur C, ni éditeur de liens. La première fois, `rythme` télécharge le sien,
-`rythme-native` (11 Mo), depuis le dossier des installeurs, vérifie sa somme SHA-256 et le garde dans `native/VERSION/`,
+`rythme-native` (15 Mo), depuis le dossier des installeurs, vérifie sa somme SHA-256 et le garde dans `native/VERSION/`,
 à côté des autres fichiers de `rythme`.
 
 Dans le dépôt, sans rien télécharger :
@@ -27,7 +27,7 @@ cargo run --release -- object fichier.ry --target aarch64-apple-ios -o fichier.o
 
 ## Ce qui marche
 
-Presque tout Rythme :
+Tout Rythme :
 
 | | Détail |
 |---|---|
@@ -37,29 +37,16 @@ Presque tout Rythme :
 | boucles | `while`, `for` sur tout ce qui se parcourt, `break`, `continue`, `return` au milieu |
 | fonctions | récursion, appels terminaux **sans limite**, valeurs par défaut, fonctions en valeur, données, rendues, gardées dans une liste |
 | promesses | `requires`, `ensures`, `invariant`, `decreases`, `where`, vérifiées comme avec `rythme` |
-| fonctions du langage | toutes, sauf les cinq qui suivent |
+| fonctions du langage | toutes, avec `help`, `check_all`, et `serve`, `play`, `app` |
+| tâches | `async fn`, `await`, les délais, l'annulation, les canaux : chaque tâche lance le code machine |
 | fichiers | plusieurs (`use`), et leurs fonctions et leurs types |
 | erreurs | le même message, la même place, la même liste des appels, le même code de retour que `rythme`, en huit langues |
 
 ## Ce qui est refusé
 
-```text
-a.ry:3:6: not supported in machine code yet: `work`, an `async fn` or a function whose name changes
-nothing was built: without `--native`, `rythme build` makes a program of it
-```
-
-Les refus sont faits **avant d'écrire un fichier**, et seulement pour le code que le programme peut atteindre :
-
-| Refusé | Programmes de référence | Pourquoi |
-|---|---|---|
-| `async fn`, les tâches, les canaux | 10 | une tâche relit aujourd'hui les fichiers du programme avec la VM |
-| `app`, `play`, `serve` | 6 | une erreur y est rattrapée, puis le programme continue ; ici, elle l'arrête |
-| `help` | 4 | il lui faut la documentation de la fonction, qui n'est pas dans le programme |
-| `check_all` | 2 | il rattrape les erreurs des essais |
-| une promesse d'une `async fn` | 1 | comme les tâches |
-
-Deux refus de plus, rares : une fonction qui s'appelle elle-même et tient des milliers de valeurs à la fois (voir E014 plus
-bas), et un morceau de code si grand que le compilateur y prendrait toute la mémoire.
+Depuis la 5.7, **aucun programme de référence**. Il reste deux refus, rares, faits avant d'écrire un fichier et avec la ligne en
+cause : une fonction qui s'appelle elle-même et tient des milliers de valeurs à la fois (voir E014 plus bas), et un morceau
+de code si grand que le compilateur y prendrait toute la mémoire. `rythme build`, sans `--native`, en fait un programme.
 
 Le fichier de sortie doit être nouveau, ou un fichier ordinaire. Un dossier, un lien, un `/dev/...` ou un fichier du
 programme sont refusés. Le programme est écrit à côté puis renommé : entier, ou pas du tout.
@@ -93,6 +80,9 @@ avant de le lancer. C'est pour cela qu'aucun éditeur de liens n'est nécessaire
 | `runtime/src/quick.rs`, `numbers.rs` | les fonctions du langage les plus courantes, sans copie de ce qu'elles reçoivent |
 | `runtime/src/given.rs` | celles qui en reçoivent une autre (`sort_by`, `find`, `update`...) : elles appellent le code machine directement |
 | `runtime/src/bridge.rs`, `calls.rs` | le passage vers les valeurs de `rythme` et retour, pour toutes les autres |
+| `runtime/src/tasks.rs` | les tâches : ce qui leur est envoyé, leurs noms à elles, leur fin |
+| `runtime/src/failure.rs` | une erreur, et où elle est rattrapée |
+| `runtime/src/written.rs` | une fonction comme elle est écrite, pour `help` |
 | `runtime/src/alloc.rs` | la mémoire des petites valeurs |
 
 Les deux règles de départ tiennent :
@@ -156,11 +146,22 @@ ce reste est le même après 30 ou 30 000 tours.
 
 ### Les erreurs
 
-Le plan d'avant disait : chaque appel rend un état et un résultat. Ce n'est pas nécessaire aujourd'hui : dans ce qui
-est accepté, rien ne rattrape une erreur. Le runtime montre donc l'erreur et arrête le programme. Il retrouve la
-liste des appels en lisant la pile, avec une table faite à la compilation. **Un programme sans erreur ne paie rien.**
+Le runtime montre l'erreur et arrête le programme. Il retrouve la liste des appels en lisant la pile, avec une table faite à
+la compilation. **Un programme sans erreur ne paie rien.**
 
-Le jour où une erreur devra être rattrapée (une tâche, une application qui appelle Rythme), il faudra revoir ce point.
+Une erreur est **rattrapée** à trois endroits : la fin d'une tâche (`await` la montre à son tour), un essai de `check_all`, une
+demande faite à `serve`, `play` ou `app`. La pile est alors remontée par Rust jusque-là (`catch_unwind`) ; le code machine n'a
+rien à y rendre lui-même. Les valeurs que tenaient les appels coupés restent en mémoire : quelques-unes, une fois, car l'erreur
+arrête ensuite le programme, sauf dans une tâche dont l'erreur est gardée.
+
+Ce moteur, qui sait remonter la pile, n'est donné qu'aux programmes qui en ont besoin : `rythme-native` en porte deux, et les
+autres gardent le plus rapide.
+
+### Les tâches
+
+Comme avec `rythme`, chaque tâche a son fil et ses propres valeurs : ce qu'on lui donne est **copié**, sauf ce que personne ne
+peut changer. Les noms du fichier que lit une tâche sont copiés quand elle démarre, et seulement ceux-là, trouvés à la
+compilation. Une fonction envoyée à une tâche, puis revenue, reste égale (`==`) à elle-même.
 
 ### Les appels
 
@@ -192,13 +193,13 @@ Sont comparés à l'octet près : la sortie, les messages (sauf le nombre d'appe
 
 | Test | Résultat |
 |---|---|
-| `tests/compare.rs` : `tests/compat/programs` et `bench/`, 761 programmes | 652 pareils, 0 différent ; 86 sont refusés par `rythme` lui-même, avec le même message ; 23 refusés ici |
-| `tests/compare.rs` : les programmes de la crate, 132 comparaisons en anglais et en français | 132 pareils, 0 différent |
-| `tests/random.rs`, `random_deep.rs`, `random_lists.rs`, `random_records.rs`, `random_functions.rs` : 400 programmes tirés au hasard chacun, toujours les mêmes | 0 différent |
-| les mêmes, une fois, sur 12 000 autres programmes pour la 5.6, après 38 500 pour les versions d'avant | 0 différent |
+| `tests/compare.rs` : `tests/compat/programs` et `bench/`, 761 programmes | 675 pareils, 0 différent ; 86 sont refusés par `rythme` lui-même, avec le même message |
+| `tests/compare.rs` : les programmes de la crate, 324 comparaisons en anglais et en français | 324 pareils, 0 différent |
+| `tests/random.rs`, `random_deep.rs`, `random_lists.rs`, `random_records.rs`, `random_functions.rs`, `random_tasks.rs` : 400 programmes tirés au hasard chacun, toujours les mêmes | 0 différent |
+| les mêmes, une fois, sur 12 000 autres programmes pour la 5.6, après 38 500 pour les versions d'avant ; 2 400 autres avec des tâches pour la 5.7 | 0 différent |
 | `tests/command.rs` : refus, sortie, aucun outil sur la machine, mémoire, plans abîmés (plus de 800, tous vus) | tout passe |
 
-Tous passent dans la CI, à chaque envoi, sur Linux x86_64 et ARM64, macOS ARM64 et x86_64.
+Tous passent dans la CI, à chaque envoi, sur Linux x86_64 et ARM64, macOS ARM64 et x86_64, Windows x86_64.
 
 Les programmes au hasard ont trouvé des défauts avant chaque publication, tous corrigés, chacun avec un programme qui le
 garde. C'est `TESTED`, pas `PROVED` : rien ne dit qu'il n'en reste aucun.
@@ -241,7 +242,7 @@ Ce que cela dit :
 - **Une fonction rare sur une très grande valeur peut être plus lente** que dans la VM, à cause de la copie : jusqu'à 4 ou 5 fois
   pour `bytes` d'un long texte, `text`, `inspect` ou `map_keys` d'un grand dictionnaire. 708 appels, sur des listes de 5 000 éléments,
   ont été mesurés un par un ; les fonctions courantes qui perdaient (`min`, `sort`, `join`, `index_of`...) n'y passent plus.
-- Construire un programme prend quelques centièmes de seconde. Il pèse 9,5 Mo : presque tout est le runtime, qui garde toutes les
+- Construire un programme prend quelques centièmes de seconde. Il pèse 10,6 Mo : presque tout est le runtime, qui garde toutes les
   fonctions du langage et les huit langues.
 
 ## Plateforme par plateforme
@@ -253,7 +254,7 @@ L'état complet, avec la VM, est dans [PLATFORMS.md](../PLATFORMS.md). Chaque sy
 |---|---|---|
 | **Linux x86_64, Linux ARM64** | **publié**, testé dans la CI | |
 | **macOS ARM64, macOS x86_64** | **publié**, testé dans la CI | |
-| Windows x86_64 | refusé, avec un message ; `rythme build` y marche | la convention d'appel du système, la mémoire du code, les tests sur place |
+| **Windows x86_64** | **publié**, testé dans la CI | |
 | iOS ARM64, Android ARM64 | seulement un fichier objet (`object`), jamais lancé | tout ce qui suit |
 | Android ARMv7 | **impossible** avec Cranelift ; la VM, elle, est acceptée | la VM seulement |
 | WebAssembly | à part : Cranelift n'en produit pas ; la VM, elle, est publiée (site) | rester sur la VM en WebAssembly |
@@ -281,9 +282,6 @@ la même dans les deux cas : c'est par elle qu'il faut commencer.
 
 ## La suite
 
-1. **Windows.**
-2. **Les tâches** : `async fn` doit lancer le code machine au lieu de relire les fichiers.
-3. `serve`, `app`, `play` et `check_all` : continuer après une erreur.
-4. Prouver que plus d'entiers restent petits, pour les garder dans un seul registre.
-5. Les fonctions du langage qui copient encore ce qu'elles reçoivent.
-6. Mobile, après l'essai avec la VM seule.
+1. Prouver que plus d'entiers restent petits, pour les garder dans un seul registre.
+2. Les fonctions du langage qui copient encore ce qu'elles reçoivent.
+3. Mobile, après l'essai avec la VM seule.

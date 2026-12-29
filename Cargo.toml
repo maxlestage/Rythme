@@ -1,6 +1,6 @@
 [package]
 name = "rythme"
-version = "5.6.0"
+version = "5.7.0"
 edition = "2021"
 description = "Rythme: a simple programming language with help everywhere."
 license-file = "LICENSE"
@@ -38,11 +38,11 @@ path = "src/main.rs"
 
 [dependencies]
 # Languages, names, sources, messages, output: what every part uses (no other dependency).
-rythme-base = { path = "crates/rythme-base", version = "5.6.0" }
+rythme-base = { path = "crates/rythme-base", version = "5.7.0" }
 # Words, sentences, the syntax tree, the formatter and the fixes.
-rythme-syntax = { path = "crates/rythme-syntax", version = "5.6.0" }
+rythme-syntax = { path = "crates/rythme-syntax", version = "5.7.0" }
 # The checker, the virtual machine, the functions of the language and their help.
-rythme-vm = { path = "crates/rythme-vm", version = "5.6.0" }
+rythme-vm = { path = "crates/rythme-vm", version = "5.7.0" }
 
 [features]
 # Only English and French compiled in; the catalogs of the other languages are

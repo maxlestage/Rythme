@@ -10,7 +10,7 @@ La cible est le [cahier des charges](../RYTHME_5_SPEC.md). Trois mots disent l'�
 | celui-ci | les grandes parties, et la carte mesurée des modules |
 | [COMPILER.md](COMPILER.md) | du texte aux instructions : aujourd'hui, puis la HIR et la MIR proposées |
 | [VM.md](VM.md) | ce qui exécute les instructions |
-| [NATIVE.md](NATIVE.md) | le code machine : un premier pas, dans une crate à part |
+| [NATIVE.md](NATIVE.md) | le code machine, dans une crate à part |
 | [MIGRATION.md](MIGRATION.md) | l'ordre des travaux, étape par étape |
 
 ## Les mots

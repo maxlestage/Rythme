@@ -336,6 +336,6 @@ la maquette ne le fait pas ; elle range aussi des valeurs que personne ne lit au
 | noms résolus une fois pour tous | partiel : trois fois dans `rythme`, une quatrième dans `rythme-ir`, comparée à celle de `compile.rs` |
 | types donnés à la suite du compilateur | partiel : la HIR et la MIR les ont ; ce qu'un appel donne reste inconnu (`Any`) |
 | MIR → instructions de la VM, les arrêts du débogueur | à faire |
-| MIR → code machine | existe dans `rythme-native`, pour presque tout le langage : [NATIVE.md](NATIVE.md) |
+| MIR → code machine | existe dans `rythme-native`, pour tout le langage : [NATIVE.md](NATIVE.md) |
 
 L'ordre des travaux est dans [MIGRATION.md](MIGRATION.md).

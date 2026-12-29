@@ -242,7 +242,7 @@ cargo install --path .       # ou l'installer dans le PATH
 | `rythme new bonjour`        | un nouveau projet : `rythme.toml`, `src/`, `tests/` ; puis `rythme run`, `rythme test`... sans fichier |
 | `rythme install`            | télécharger les dépendances de `rythme.toml` (git, dossiers ou un registre), et écrire `rythme.lock` |
 | `rythme search vecteurs`    | trouver des paquets sur un [registre](docs/reference.fr.md#711-les-paquets-et-le-registre) que vous choisissez (il n'y en a pas de public pour l'instant) ; `rythme add mathlib` en ajoute un au projet, `rythme update` prend les versions les plus récentes, `rythme login` puis `rythme publish` partage les vôtres |
-| `rythme build bonjour.ry`   | un exécutable qui lance le programme sur un ordinateur sans Rythme (`--for windows-x86_64` : pour un autre système ; `--native` : du code machine, plus rapide quand il calcule beaucoup, sous Linux et macOS ; [manuel](docs/reference.fr.md#712-un-programme-à-donner--rythme-build)) |
+| `rythme build bonjour.ry`   | un exécutable qui lance le programme sur un ordinateur sans Rythme (`--for windows-x86_64` : pour un autre système ; `--native` : du code machine, plus rapide quand il calcule beaucoup ; [manuel](docs/reference.fr.md#712-un-programme-à-donner--rythme-build)) |
 | `rythme exercise`           | [36 exercices gradués](docs/exercises/README.fr.md) : `list`, `start 1`, `check FICHIER` |
 | `rythme etapes fib.ry "fib(4)"` | le calcul étape par étape : `fib(4)` → `fib(3) + fib(2)` → ... |
 | `rythme debug fib.ry`       | le débogueur : `break 12`, `run`, `next`, `step`, `where`, `print n * 2` ([manuel](docs/reference.fr.md#79-le-débogueur--rythme-debug)) |
@@ -523,7 +523,7 @@ travailler avec d'autres programmes, plus de fonctions pour les fichiers.
 Rythme 5.0 ne fait qu'ajouter, elle aussi : les promesses (`requires`,
 `ensures`, `invariant`, `where`) et `rythme verify`. Aucun programme de la 4.x
 n'a besoin de changer. À partir de la 5.0, pour toutes les versions 5.x (5.0,
-5.1, 5.2, 5.3, 5.4, 5.5, 5.6...) :
+5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même
   sortie.** Le même programme, avec les mêmes entrées (arguments, fichiers,

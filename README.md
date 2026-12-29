@@ -227,7 +227,7 @@ cargo install --path .       # or install it in your PATH
 | `rythme new hello`          | a new project: `rythme.toml`, `src/`, `tests/`; then `rythme run`, `rythme test`... without a file |
 | `rythme install`            | download the dependencies of `rythme.toml` (git, folders or a registry), and write `rythme.lock` |
 | `rythme search vectors`     | find packages on a [registry](docs/reference.md#711-packages-and-the-registry) that you choose (there is no public one for now); `rythme add mathlib` adds one to the project, `rythme update` takes the newest versions, `rythme login` then `rythme publish` shares yours |
-| `rythme build hello.ry`     | one executable that runs the program on a computer without Rythme (`--for windows-x86_64`: for another system; `--native`: machine code, faster when it calculates a lot, on Linux and macOS; [manual](docs/reference.md#712-one-program-to-give-away-rythme-build)) |
+| `rythme build hello.ry`     | one executable that runs the program on a computer without Rythme (`--for windows-x86_64`: for another system; `--native`: machine code, faster when it calculates a lot; [manual](docs/reference.md#712-one-program-to-give-away-rythme-build)) |
 | `rythme help [topic]`       | help on a topic or a function                  |
 | `rythme help --all`         | every command and every topic (`rythme help` alone: the short help) |
 | `rythme explain E003`       | explain an error code                          |
@@ -536,7 +536,7 @@ and a loop on one line needs no `end`. A few programs of 3.x change meaning
 with other programs, more functions for files. Rythme 5.0 only adds too:
 promises (`requires`, `ensures`, `invariant`, `where`) and `rythme verify`.
 No program of 4.x has to change. From 5.0 on, for every 5.x version (5.0,
-5.1, 5.2, 5.3, 5.4, 5.5, 5.6...):
+5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7...):
 
 - **A program that runs keeps running, with the same output.** The same
   program, given the same input (arguments, files, standard input, clock),

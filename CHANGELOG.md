@@ -12,6 +12,20 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.7.0] - 2026-12-30
+
+`rythme build --native` works on Windows too, and with every program. Rythme 5.7 adds to 5.6 and removes nothing: a program that runs with 5.6 gives the same result.
+
+### Added
+
+- **`rythme build --native` on Windows** (x86_64), as on Linux and macOS: no other tool is needed.
+- **Tasks in machine code**: `async fn`, `await`, `await_all`, `await_for`, `cancel`, channels. Each task runs the machine code, with its own values.
+- **Everything else that 5.6 refused**: `serve`, `play`, `app`, `check_all`, `help`, and a type with a condition (`where`) given as a function, like `map(xs Age)`.
+
+### Fixed
+
+- `help` of an `async fn` shows the names of its parameters.
+
 ## [5.6.0] - 2026-12-29
 
 `rythme build --native` makes machine code. Rythme 5.6 adds to 5.5 and removes nothing: a program that runs with 5.5 gives the same result.

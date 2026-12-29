@@ -78,7 +78,7 @@ pub const JA: Texts = Texts {
         ("rythme profile hello.ry", "プログラムがどこで時間を使っているかを示す：最も時間のかかる関数と行"),
         (
             "rythme build --native hello.ry",
-            "Rythme がなくても動くプログラムを 1 つ作る。--native：機械語にする。計算が速くなる（Linux、macOS）",
+            "Rythme がなくても動くプログラムを 1 つ作る。--native：機械語にする。計算が速くなる",
         ),
         ("rythme test hello.ry", "ファイルに書いたテストを実行する。rythme test . ならフォルダーのテスト（--filter、--watch）"),
         ("rythme fmt hello.ry", "コードを公式のレイアウトに整形する"),

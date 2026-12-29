@@ -34,8 +34,8 @@ ne sont lancés avant la publication que pour Linux x86_64 : les autres viennent
 code source (`src/standalone.rs`), pour les cinq cibles `linux-x86_64`, `linux-arm64`, `macos-arm64`, `macos-x86_64` et
 `windows-x86_64`.
 
-**Depuis la 5.6, `rythme build --native` fait du code machine** pour presque tout le langage, sur Linux et macOS, x86_64 et
-ARM64 ; chaque système construit pour lui-même. Windows ne l'a pas encore. Ce qui est refusé, et la vitesse :
+**Depuis la 5.6, `rythme build --native` fait du code machine**, sur Linux et macOS, x86_64 et ARM64, et depuis la 5.7 sur Windows
+x86_64, pour tout le langage ; chaque système construit pour lui-même. Comment, et la vitesse :
 [NATIVE.md](architecture/NATIVE.md).
 
 ## Un essai : le code accepte-t-il les cibles manquantes ?

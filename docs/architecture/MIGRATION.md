@@ -219,7 +219,7 @@ compilation**. C'est pourquoi `help` part avec la VM, au lieu d'être branchée.
 
 Voir [NATIVE.md](NATIVE.md). Une crate en option, qui peut disparaître sans rien changer au reste.
 
-**Fait en 5.6** : `crates/rythme-native`, pour presque tout le langage, et `rythme build --native`. Elle a son propre workspace et son propre
+**Fait en 5.6** : `crates/rythme-native`, pour presque tout le langage (tout, depuis la 5.7), et `rythme build --native`. Elle a son propre workspace et son propre
 `Cargo.lock`, et la racine l'exclut : Cranelift n'entre jamais dans la construction de `rythme`. Son runtime
 est encore tout `rythme` sans ses commandes ; depuis l'étape 6, il peut n'être que `rythme-vm`. *À faire* : cela, les tâches, et
 Windows.

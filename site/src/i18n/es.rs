@@ -78,7 +78,7 @@ pub const ES: Texts = Texts {
         ("rythme profile hola.ry", "decir en qué gasta su tiempo un programa: las funciones y las líneas que más ocupan"),
         (
             "rythme build --native hola.ry",
-            "hacer un programa que funciona sin Rythme; --native: código máquina, más rápido para calcular (Linux, macOS)",
+            "hacer un programa que funciona sin Rythme; --native: código máquina, más rápido para calcular",
         ),
         ("rythme test hola.ry", "ejecutar las pruebas escritas en el archivo; rythme test . las de una carpeta (--filter, --watch)"),
         ("rythme fmt hola.ry", "dar al código su formato oficial"),

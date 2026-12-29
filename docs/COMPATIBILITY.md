@@ -142,7 +142,7 @@ programme :
 |---|---|---|
 | `vm` | `rythme run programme.ry` | existe, c'est la référence |
 | `built` | le programme fait par `rythme build` | existe ; c'est la même machine virtuelle dans un autre fichier |
-| code natif | les mêmes programmes, comparés à `vm` par `crates/rythme-native/tests/compare.rs` | existe : 652 pareils, 23 refusés ([NATIVE.md](architecture/NATIVE.md#ce-qui-est-refusé)) |
+| code natif | les mêmes programmes, comparés à `vm` par `crates/rythme-native/tests/compare.rs` | existe : 675 pareils ([NATIVE.md](architecture/NATIVE.md#comparer-le-natif-et-la-vm)) |
 | nouvelle machine virtuelle | une ligne de plus dans la table | à faire, avec elle |
 
 Chaque façon doit donner la même sortie, le même code et les mêmes erreurs que la première. Une ligne dit

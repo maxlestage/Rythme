@@ -3,7 +3,7 @@
 *[English version →](reference.md)*
 
 Ce manuel décrit le langage Rythme et ses outils, tels que les réalise
-l'interpréteur `rythme`, version 5.6.0. Il se veut complet et précis :
+l'interpréteur `rythme`, version 5.7.0. Il se veut complet et précis :
 quelqu'un qui voudrait écrire une seconde implémentation de Rythme doit y
 trouver toutes les règles. Il se veut aussi lisible par des étudiants :
 chaque règle est accompagnée d'un petit programme et de ce qu'il affiche
@@ -5336,7 +5336,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
-| `version` | `--version`, `-V` | affiche `rythme 5.6.0` |
+| `version` | `--version`, `-V` | affiche `rythme 5.7.0` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -5490,7 +5490,7 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 
 ```text
 $ rythme version
-rythme 5.6.0
+rythme 5.7.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("bonjour")'
@@ -5559,7 +5559,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 5.6.0 — :help pour l'aide, :quit pour quitter
+Rythme 5.7.0 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"
@@ -6379,7 +6379,7 @@ $ rythme check --format json somme.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "5.6.0", "language": "fr",
+{"version": 1, "command": "check", "rythme": "5.7.0", "language": "fr",
  "ok": false, "exit_code": 1,
  "files": [{"file": "somme.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -6868,17 +6868,16 @@ Bonjour, Ada !
   pas) ; `RYTHME_DOWNLOAD_URL` remplace ce dossier. Un `rythme` plus ancien
   que `rythme build` est refusé : il lirait les arguments du programme comme
   ses commandes. Sans `--for`, le programme est pour cet ordinateur.
-- `--native` fait du **code machine**, sous Linux et macOS, pour cet
-  ordinateur seulement (pas avec `--for`). Le programme affiche exactement la
+- `--native` fait du **code machine**, pour cet ordinateur seulement (pas avec `--for`). Le programme affiche exactement la
   même chose et s'arrête avec les mêmes erreurs ; il est 3 à 9 fois plus
   rapide quand il calcule, et pas plus rapide quand il travaille sur des
   textes. Rien d'autre n'est à installer : la première fois, Rythme
-  télécharge son compilateur (11 Mo) depuis le même dossier que `--for`,
+  télécharge son compilateur (15 Mo) depuis le même dossier que `--for`,
   vérifie sa somme de contrôle et le garde dans `~/.rythme/native/` (ou
-  `RYTHME_HOME`) ; `RYTHME_NATIVE` donne le chemin d'un autre. Ce qui ne peut
-  pas encore devenir du code machine est refusé, avec sa ligne, et rien n'est
-  écrit : les `async fn` et les tâches, `app`, `play`, `serve`, `check_all` et
-  `help`. Sans `--native`, `rythme build` en fait aussi un programme.
+  `RYTHME_HOME`) ; `RYTHME_NATIVE` donne le chemin d'un autre. Une très
+  grande fonction qui s'appelle elle-même peut être refusée, avec sa ligne,
+  et rien n'est alors écrit : sans `--native`, `rythme build` en fait aussi
+  un programme.
 - Pour macOS, le programme est signé à nouveau (ad hoc,
   `codesign --force -s -`) quand `codesign` est là, c'est-à-dire quand il
   est construit sur un Mac. Construit sur un autre système, il peut avoir
@@ -6911,7 +6910,7 @@ print(moitie(x))
 `rythme verify moitie.ry` :
 
 ```text
-rythme verify moitie.ry        rythme 5.6.0 · sha256:b78a32058903
+rythme verify moitie.ry        rythme 5.7.0 · sha256:b78a32058903
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
