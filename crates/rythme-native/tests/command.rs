@@ -29,8 +29,7 @@ fn refused(dir: &Path, args: &[&str], code: i32, what: &str, files: &[&str]) {
 fn what_is_not_supported_is_said_with_its_place() {
     for (program, at, what) in [
         ("print(1)\nhelp(len)\n", "2:1", "the function `help` of the language"),
-        ("async fn f(x)\n  requires x > 0\n  x\nend\nprint(1)\n", "2:12", "a promise of an `async fn`"),
-        ("async fn f(x) = x\nprint(await f(1))\n", "2:13", "`f`, an `async fn`"),
+        ("print(1)\nprint(check_all(len ints()))\n", "2:7", "the function `check_all` of the language"),
         ("type T = A(x) where x > 0\nprint(map([1], [A][0]))\n", "2:17", "`A`, whose type has a condition (`where`), used as a value"),
     ] {
         let dir = Temp::new();
@@ -384,7 +383,7 @@ fn the_object_file_is_always_the_same() {
 /// The table of the program is read as it was written.
 #[test]
 fn the_table_of_the_program() {
-    use rythme_native::abi::{Callable, Change, Code, Constant, Ctor, Function, Info, Number, Pack, Question, Site, Step, NONE};
+    use rythme_native::abi::{Callable, Change, Code, Constant, Ctor, Function, Info, Number, Pack, Question, Site, Step, Task, NONE};
     let info = Info {
         sources: vec![("é.ry".into(), "print(1)\n".into()), (String::new(), String::new())],
         constants: vec![
@@ -428,10 +427,14 @@ fn the_table_of_the_program() {
             ret: "Int".into(),
         }],
         width: 3,
-        sites: vec![Site { at: (0, 1, 2), extra: (3, 4, u32::MAX), function: NONE, file: 1, hidden: true }],
+        sites: vec![Site { at: (0, 1, 2), extra: (3, 4, u32::MAX), function: NONE, file: 1, hidden: true, held: 0 }],
         codes: vec![Code { kept: Some(8), calls: vec![(9, 0)] }, Code { kept: None, calls: vec![] }],
         frame: 144,
         once: 32,
+        tasks: vec![Task { name: "t".into(), constant: 4, reads: vec![0], apart: true }],
+        again: vec![Some(vec![0]), None],
+        helds: vec![vec![16, 32], vec![]],
+        cells: 3,
     };
     let mut bytes = Vec::new();
     info.put(&mut bytes);
@@ -476,6 +479,10 @@ fn broken_plans(text: &str) -> usize {
         let (body, kinds) = (id.body(&p), &facts.codes[id].vals);
         let plan = counts::of(body, kinds);
         counts::check(body, kinds, &plan).expect("a good plan");
+        // (Without an end, nothing says when a value was to be freed.)
+        if body.order().iter().all(|b| !body.blocks[b.0 as usize].end.gotos().is_empty()) {
+            continue;
+        }
         for b in body.order().iter().map(|b| b.0 as usize) {
             for change in 0..plan[b].insts.len() + plan[b].jumps.len() + 1 {
                 for more in [true, false] {
@@ -529,22 +536,25 @@ fn what_the_functions_of_the_language_give() {
         "Err(2)",
         "set([2 1])",
         "dict([[1 2]])",
+        "channel()",
+        "task()",
     ];
     let source = format!("[{}]", values.join(" "));
     let mut d = Driver::new();
     d.interp.sandboxed = true;
     let dir = Temp::new();
-    std::fs::write(dir.join("a.ry"), format!("all = {source}\n")).unwrap();
+    std::fs::write(dir.join("a.ry"), format!("async fn task() = 1\nall = {source}\n")).unwrap();
     let m = d.load_file(&dir.join("a.ry")).expect("a program");
-    d.interp.exec_items(&m.items, rythme::interp::Mode::Run).expect("the values");
-    let all = d.interp.globals.values().find_map(|v| match v {
-        Value::List(l) if l.len() == values.len() => Some(l.as_slice().to_vec()),
-        _ => None,
-    });
-    let all = all.expect("the values");
     let (mut tried, mut never) = (0, Vec::new());
     for b in BUILTINS.iter().filter(|b| !["print", "args", "time"].contains(&b.name)) {
         let before = tried;
+        // (Again for each one: `close` closes the channel.)
+        d.interp.exec_items(&m.items, rythme::interp::Mode::Run).expect("the values");
+        let all = d.interp.globals.values().find_map(|v| match v {
+            Value::List(l) if l.len() == values.len() => Some(l.as_slice().to_vec()),
+            _ => None,
+        });
+        let all = all.expect("the values");
         for n in b.min..=b.max.min(3) {
             for i in 0..all.len().pow(n as u32) {
                 let args: Vec<Value> = (0..n).map(|k| all[i / all.len().pow(k as u32) % all.len()].clone()).collect();

@@ -1,0 +1,50 @@
+fn twice(f x) = f(f(x))
+async fn inner(f x) = twice(f x)
+async fn outer(x)
+  a = inner(fn(y) = "{y}!" x)
+  b = inner(fn(y) = [y y] x)
+  [await a await b]
+end
+print(await outer("k"))
+async fn bad(f x) = f(x)[9]
+async fn outer2(x)
+  a = bad(fn(y) = ["{y}!" "z{y}"] x)
+  print("still here")
+  await a
+end
+_ = outer2("k")
+sleep(0.1)
+async fn deepin(f n) = if n == 0 then f("end") else await deepin(fn(x) = f("{x}{n}") n - 1)
+print(await deepin(fn(x) = [x] 30))
+f1 = fn(x) = [x "r"]
+async fn sortit(l) = l |> sort_by(fn(x) = await inner((fn(y) = y) x))
+print(await sortit([3 1 2]))
+print([1 2 3] |> map(fn(x) = await inner(f1 x)))
+g = dict([["a" ["x"]] ["b" ["y"]]])
+h = g
+async fn upd(d k) = update(d k [] fn(l) = l + [k l[0]])
+print(await upd(g "a") await upd(g "b") g h)
+async fn updbad(d k) = update(d k [] fn(l) = l + [k l[7]])
+_ = updbad(g "a")
+async fn updbad2(d k)
+  e = d
+  r = update(d k [] fn(l) = l + [k l[7]])
+  [e r]
+end
+_ = updbad2(g "a")
+async fn updbad3(k)
+  e = {a: ["q{k}"] b: 2}
+  r = update(e k [] fn(l) = l + [k l[7]])
+  [e r]
+end
+_ = updbad3("a")
+async fn updbad4(k)
+  e = [["q{k}"] ["2"]]
+  update_at(update_at(e 1 fn(l) = [..l k]) 0 fn(l) = l + [k l[7]])
+end
+_ = updbad4("a")
+
+
+async fn thread(l) = l |> map(fn(x) = l |> map(fn(y) = "{x}{y}") |> filter(fn(z) = z == "33" and l[8] == 1)) |> len
+_ = thread([1 2 3])
+sleep(0.2)

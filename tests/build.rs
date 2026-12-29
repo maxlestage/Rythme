@@ -335,7 +335,7 @@ fn builds_for_another_system_after_checking_the_checksum() {
 #[cfg(unix)]
 const COMPILER: &str = "#!/bin/sh
 [ \"$1 $2 $3\" = 'build --quiet -o' ] || exit 9
-if grep -q async \"$5\"; then echo \"refused ($RYTHME_LANG)\" >&2; exit 1; fi
+if grep -q help \"$5\"; then echo \"refused ($RYTHME_LANG)\" >&2; exit 1; fi
 printf '#!/bin/sh\\necho machine code: $1\\n' > \"$4\"
 chmod +x \"$4\"
 ";
@@ -344,7 +344,7 @@ chmod +x \"$4\"
 #[test]
 fn builds_machine_code_with_a_compiler_downloaded_once() {
     let work = temp_dir("native");
-    write(&work, &[("hello.ry", "print(\"Hello\")\n"), ("task.ry", "async fn f() = 1\nprint(await(f()))\n"), ("bad.ry", "print(x)\n")]);
+    write(&work, &[("hello.ry", "print(\"Hello\")\n"), ("help.ry", "help(len)\n"), ("bad.ry", "print(x)\n")]);
     write(&work, &[("stage/rythme-native", COMPILER)]);
     let program = work.join("stage/rythme-native");
     std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
@@ -392,9 +392,9 @@ fn builds_machine_code_with_a_compiler_downloaded_once() {
     let (code, stdout, stderr) = build("nowhere", &["hello.ry", "--for", &system]);
     assert!(code == 0 && stderr.is_empty() && stdout.contains("Built hello for"), "{stdout}{stderr}");
     // What it refuses, it says itself.
-    let (code, stdout, stderr) = build("nowhere", &["task.ry"]);
+    let (code, stdout, stderr) = build("nowhere", &["help.ry"]);
     assert_eq!((code, stdout.as_str(), stderr.trim()), (1, "", "refused (en)"));
-    assert!(!work.join("task").exists());
+    assert!(!work.join("help").exists());
     // The errors of the program are those of `rythme check`, before anything else.
     let (code, _, stderr) = build("nowhere", &["bad.ry"]);
     assert!(code == 1 && stderr.contains("E003") && stderr.contains("nothing was built"), "{stderr}");

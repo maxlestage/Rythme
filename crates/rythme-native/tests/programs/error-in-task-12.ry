@@ -1,0 +1,5 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e12(x) = {..x a: "q{x.b}" b: x.zz}
+print("before")
+print(await e12({b: 1}))

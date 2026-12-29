@@ -1,0 +1,6 @@
+zero = 0
+xs = [1 2 3 4]
+fn rec(n acc) = if n == 0 then acc[1000] else rec(n - 1 [..acc "z{n}"]) + [n]
+async fn e8(n) = rec(n [])
+print("before")
+print(await e8(20))

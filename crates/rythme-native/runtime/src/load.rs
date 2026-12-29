@@ -30,7 +30,8 @@ pub fn is_here(table: usize) {
 /// A function that the machine code calls. An error inside of a task leaves
 /// it as a panic, which must not go through the machine code: see `landing`.
 trait Outside<Args> {
-    fn address(self) -> usize;
+    /// `STOPS`: may it leave so? (The others are called again and again.)
+    fn address<const STOPS: bool>(self) -> usize;
 }
 
 macro_rules! outside {
@@ -39,18 +40,21 @@ macro_rules! outside {
         where
             F: Fn($($a),*) -> R + Copy,
         {
-            fn address(self) -> usize {
+            fn address<const STOPS: bool>(self) -> usize {
                 #[allow(non_snake_case, clippy::too_many_arguments)]
-                extern "C" fn outside<F: Fn($($a),*) -> R + Copy, R, $($a),*>($($a: $a),*) -> R {
+                extern "C" fn outside<const STOPS: bool, F: Fn($($a),*) -> R + Copy, R, $($a),*>($($a: $a),*) -> R {
                     const { assert!(size_of::<F>() == 0, "a function, not an address") };
                     // SAFETY: nothing is in it, and `address` received one.
                     let f = unsafe { std::mem::MaybeUninit::<F>::uninit().assume_init() };
+                    if !STOPS || cfg!(panic = "abort") {
+                        return f($($a),*);
+                    }
                     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f($($a),*))) {
                         Ok(r) => r,
                         Err(why) => failure::over(why),
                     }
                 }
-                outside::<F, R, $($a),*> as *const () as usize
+                outside::<STOPS, F, R, $($a),*> as *const () as usize
             }
         }
     };
@@ -68,21 +72,23 @@ outside!(A B C D E G H I J K);
 
 /// The functions that the machine code calls.
 macro_rules! functions {
-    ($($name:ident)*) => {
+    ($($name:ident)*; $($never:ident)*) => {
         fn address(name: &str) -> Option<usize> {
             match name {
-                $(stringify!($name) => Some(Outside::address($name)),)*
+                $(stringify!($name) => Some(Outside::address::<true>($name)),)*
+                $(stringify!($never) => Some(Outside::address::<false>($never)),)*
                 _ => None,
             }
         }
     };
 }
 functions! {
-    rythme_dup rythme_drop rythme_list rythme_append rythme_extend rythme_spread rythme_sized rythme_index
-    rythme_items rythme_record rythme_with rythme_merge rythme_variant rythme_find rythme_function rythme_call
-    rythme_rest rythme_after rythme_change rythme_numbers rythme_wrong rythme_binary rythme_unary rythme_matches rythme_range
-    rythme_text rythme_native rythme_condition rythme_too_deep rythme_unknown rythme_fail
-    rythme_next rythme_stopped
+    rythme_extend rythme_spread rythme_sized rythme_index rythme_items rythme_merge rythme_call
+    rythme_change rythme_numbers rythme_wrong rythme_binary rythme_unary rythme_range rythme_text
+    rythme_native rythme_condition rythme_too_deep rythme_unknown rythme_fail rythme_next rythme_stopped;
+    // These never stop.
+    rythme_dup rythme_drop rythme_list rythme_append rythme_record rythme_with rythme_variant rythme_find
+    rythme_function rythme_rest rythme_after rythme_matches
 }
 
 /// The code that this program carries.

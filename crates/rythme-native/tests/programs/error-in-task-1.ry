@@ -1,0 +1,9 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e1(n)
+  xs = 1..n |> map(fn(i) = "t{i}")
+  s = {a: xs b: [xs xs]}
+  s.a[n + 5]
+end
+print("before")
+print(await e1(3))

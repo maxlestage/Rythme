@@ -223,12 +223,10 @@ pub struct Frame {
 
 /// May the runtime stop the program at this instruction?
 fn may_stop(op: &Op) -> bool {
-    match op {
-        Op::Const(_) | Op::Global(_, true) | Op::Defined(_) | Op::Captured(_) | Op::Sibling(_) | Op::SetGlobal(..) => false,
-        Op::Closure(..) | Op::List(_) | Op::Record(_) | Op::With(..) | Op::Append(_, _, Spread::One) => false,
-        Op::Test(..) | Op::Field(..) | Op::Part(..) | Op::Rest(..) => false,
-        _ => true,
-    }
+    let names = matches!(op, Op::Const(_) | Op::Global(_, true) | Op::Defined(_) | Op::Captured(_) | Op::Sibling(_) | Op::SetGlobal(..));
+    let makes = matches!(op, Op::Closure(..) | Op::List(_) | Op::Record(_) | Op::With(..) | Op::Append(_, _, Spread::One));
+    let reads = matches!(op, Op::Test(..) | Op::Field(..) | Op::Part(..) | Op::Rest(..));
+    !(names || makes || reads)
 }
 
 pub fn frame(body: &Body, kinds: &[Kind], counts: &[BlockCounts]) -> Frame {

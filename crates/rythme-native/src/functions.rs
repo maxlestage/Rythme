@@ -306,9 +306,7 @@ fn body(
                                 shape.push(Taken::Fn(*g, vs.len()));
                                 values.extend(vs);
                             }
-                            Some(Known::Native(b))
-                                if called(n, &|n| (at_place(*b).min..=at_place(*b).max).contains(&n)) =>
-                            {
+                            Some(Known::Native(b)) if called(n, &|n| (at_place(*b).min..=at_place(*b).max).contains(&n)) => {
                                 shape.push(Taken::Native(*b))
                             }
                             _ => {

@@ -1,0 +1,29 @@
+async fn spin(n)
+  i = 0
+  xs = ["a{n}"]
+  while true do
+    i += 1
+    xs = ["b{i}" xs[0]]
+  end
+  i
+end
+fn down(n) = if n == 0 then down(5) + 1 else down(n - 1)
+fn forever(n s) = forever(n + 1 "s{n}")
+async fn rec(n) = forever(n "")
+async fn both(n)
+  t = spin(n)
+  u = rec(n)
+  await_first([t u])
+end
+print(await_for(spin(1) 0.05))
+print(await_for(rec(1) 0.05))
+t = both(3)
+sleep(0.05)
+cancel(t)
+print(await_for(t 1))
+fn deep(n) = 1 + deep(n + 1)
+print("deep")
+async fn d(n) = deep([n "x"][0])
+_ = d(1)
+sleep(0.2)
+print("end")

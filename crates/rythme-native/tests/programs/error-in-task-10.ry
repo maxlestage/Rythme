@@ -1,0 +1,13 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e10(l)
+  total = []
+  for x in l do
+    y = "x{x}"
+    total = total + [y]
+    if x == 3 then print([y total][5])
+  end
+  total
+end
+print("before")
+print(await e10(xs))

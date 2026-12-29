@@ -93,9 +93,8 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
     let main = driver.load_file(path).ok_or(Failed::Shown)?;
     let files = load::files(driver, &main);
     let fresh = Interp::new();
-    let forms = load::hir(&files, &fresh).map_err(|rythme_ir::Unsupported(what, span)| {
-        Failed::NotYet(NotYet { what: what.to_string(), span })
-    })?;
+    let forms =
+        load::hir(&files, &fresh).map_err(|rythme_ir::Unsupported(what, span)| Failed::NotYet(NotYet { what: what.to_string(), span }))?;
     let start = body_name(Sym::new("")).to_string();
     let tasks = forms.iter().flat_map(|f| &f.globals).any(|g| g.stored.to_string().starts_with(&start));
     let mut written = Vec::new();

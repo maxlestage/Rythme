@@ -1,0 +1,5 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e5(l) = l |> fold([] fn(acc x) = if x == 3 then acc[99] else [..acc "v{x}"])
+print("before")
+print(await e5(xs))

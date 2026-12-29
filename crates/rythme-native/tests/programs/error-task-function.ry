@@ -1,0 +1,33 @@
+fn counted(xs) = update({k: xs} "k" [] fn(l) = l + [len(l)])
+state = {n: 0 fs: [fn(x) = x + 1]}
+async fn g(i) = state.fs[0](i) + state.n
+print(await g(1))
+state.n = 5
+print(await g(1))
+state.fs = state.fs + [fn(x) = x]
+print(await g(1))
+async fn h(f x) = f(x)
+print(await h(fn(x) = x * 7 6))
+async fn mk(n) = fn(x) = x + n
+k = await mk(5)
+print(k(1))
+async fn asks(n) = await_for(h(len [n]) 1)
+print(await asks(3))
+t = g(4)
+print(t)
+print([t t] == [t t] type_of(t) await t await t)
+print({..counted([1]) z: 1})
+async fn nested(n) = if n == 0 then [] else [n ..await nested(n - 1)]
+print(await nested(20))
+async fn nested2(n)
+  if n == 0 then return []
+  r = await_for(nested2(n - 1) 10)
+  match r
+    Ok(v) -> [n ..v]
+    Err(e) -> [e]
+  end
+end
+print(await nested2(20))
+async fn stops(n) = exit(n)
+print("x")
+await stops(3)

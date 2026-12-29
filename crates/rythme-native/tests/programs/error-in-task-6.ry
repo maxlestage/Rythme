@@ -1,0 +1,5 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e6(l) = l |> filter(fn(x) = "a{x}")
+print("before")
+print(await e6(xs))

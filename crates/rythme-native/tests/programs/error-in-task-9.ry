@@ -1,0 +1,5 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e9(l) = unique_by(l fn(x) = [x "u"][x])
+print("before")
+print(await e9(xs))

@@ -1,0 +1,8 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e13(x)
+  requires x > 5
+  [x]
+end
+print("before")
+print(await e13(2))

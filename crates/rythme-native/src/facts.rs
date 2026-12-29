@@ -337,9 +337,11 @@ impl Finder<'_> {
     fn tasks(&mut self) {
         let p = self.p;
         let start = body_name(Sym::new("")).to_string();
-        let defs = p.modules.iter().enumerate().flat_map(|(m, module)| {
-            module.defs.iter().map(move |(g, f)| (module.globals[g.0 as usize].stored, Id::Fn(m, *f)))
-        });
+        let defs = p
+            .modules
+            .iter()
+            .enumerate()
+            .flat_map(|(m, module)| module.defs.iter().map(move |(g, f)| (module.globals[g.0 as usize].stored, Id::Fn(m, *f))));
         let tasks: Vec<(Sym, Id)> =
             defs.filter(|(name, id)| name.to_string().starts_with(&start) && self.facts.codes.contains_key(id)).collect();
         if tasks.is_empty() {
@@ -555,11 +557,7 @@ impl Finder<'_> {
                     Is::Value if self.functions.contains(&name) => {
                         let Some(f) = self.home(name).filter(|f| f.module() != id.module()) else {
                             return no(
-                                t!(
-                                    "`{}`, a function whose name changes",
-                                    "`{}`, une fonction dont le nom change",
-                                    name.shown()
-                                ),
+                                t!("`{}`, a function whose name changes", "`{}`, une fonction dont le nom change", name.shown()),
                                 span,
                             );
                         };

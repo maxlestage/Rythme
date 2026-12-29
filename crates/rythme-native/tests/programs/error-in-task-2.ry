@@ -1,0 +1,5 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e2(d) = update(d "k" [] fn(l) = l + [l[0] / zero])
+print("before")
+print(await e2(dict([["k" [1 2]]])))

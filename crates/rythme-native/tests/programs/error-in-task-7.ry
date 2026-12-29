@@ -1,0 +1,5 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e7(l) = l |> group_by(fn(x) = if x > 2 then x / zero else "k{x}")
+print("before")
+print(await e7(xs))

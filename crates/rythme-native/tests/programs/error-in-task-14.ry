@@ -1,0 +1,5 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e14(l) = l |> map(fn(x) = "a{x}") |> flat_map(fn(x) = if x == "a3" then 5 else [x x])
+print("before")
+print(await e14(xs))

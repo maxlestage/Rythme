@@ -179,7 +179,9 @@ fn main() {
     let (first, same) = ((table, code.clone(), info.clone()), args.clone());
     let run = thread(whole).spawn(move || start(first, same, CALLS, whole));
     // Less room than asked: fewer calls may nest, and E014 comes earlier.
-    let run = run.or_else(|_| thread(small).spawn(move || start((table, code, info), args, CALLS.min(((small - once) / frame.max(1)) as i64), small)));
+    let run = run.or_else(|_| {
+        thread(small).spawn(move || start((table, code, info), args, CALLS.min(((small - once) / frame.max(1)) as i64), small))
+    });
     let code = match run {
         Ok(run) => run.join().map_or(101, |()| 0),
         Err(e) => {
@@ -278,7 +280,7 @@ fn forget_all() {
         (0..info.constants.len()).for_each(|i| list::forget(*image().constants.add(i)));
         (0..info.globals.len()).for_each(|i| list::forget(*image().globals.add(i)));
         for i in 0..info.cells as usize {
-            let shape = *image().cells.add(i * abi::CELL as usize / 8 + 2);
+            let shape = *image().cells.add(i * abi::CELL / 8 + 2);
             if shape != 0 {
                 drop(Rc::from_raw(shape as *const Shape));
             }
@@ -539,6 +541,7 @@ const BINARY: [BinOp; 13] = [
     BinOp::Ge,
 ];
 
+#[allow(clippy::too_many_arguments)]
 pub fn rythme_binary(out: *mut Raw, op: i64, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) {
     let here = here(site, fp, kept);
     let (a, b) = (Raw { kind: ak, bits: ab }, Raw { kind: bk, bits: bb });
@@ -592,6 +595,7 @@ pub fn rythme_matches(question: i64, kind: i64, bits: i64) -> i64 {
 }
 
 /// `a..b`: gives how many numbers, and puts the first one in `out`.
+#[allow(clippy::too_many_arguments)]
 pub fn rythme_range(out: *mut Raw, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) -> i64 {
     // (Beyond, the machine of `rythme` stops: a range is a list for it.)
     if ak == abi::INT && bk == abi::INT && bb.saturating_sub(ab) < MAX_LIST as i64 {
@@ -664,18 +668,7 @@ fn native_call(f: &'static Builtin, args: &[Raw], here: Here) -> Raw {
 /// their function, which takes from `min` to `max` arguments: an error, or the
 /// result when they go through nothing. `what`: see `abi::ANSWER`.
 #[allow(clippy::too_many_arguments)]
-pub fn rythme_wrong(
-    out: *mut Raw,
-    native: i64,
-    what: i64,
-    min: i64,
-    max: i64,
-    site: i64,
-    fp: usize,
-    kept: i64,
-    from: *const Raw,
-    n: i64,
-) {
+pub fn rythme_wrong(out: *mut Raw, native: i64, what: i64, min: i64, max: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
     if what == abi::KEY && map::is_key(given(from, n)[0]) {
         return;
     }
@@ -764,6 +757,7 @@ pub fn rythme_extend(out: *mut Raw, last: i64, site: i64, fp: usize, kept: i64, 
 }
 
 /// `[..l ..x]`: takes over the first one.
+#[allow(clippy::too_many_arguments)]
 pub fn rythme_spread(out: *mut Raw, site: i64, fp: usize, kept: i64, lk: i64, lb: i64, xk: i64, xb: i64) {
     let here = here(site, fp, kept);
     let (l, x) = (Raw { kind: lk, bits: lb }, Raw { kind: xk, bits: xb });
@@ -810,6 +804,7 @@ fn text<'a>(r: Raw) -> Option<&'a str> {
 
 /// `x[i]`, when it is not an element of a list: the value of a key, a
 /// character, or an error.
+#[allow(clippy::too_many_arguments)]
 pub fn rythme_index(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bits: i64, ik: i64, ib: i64) {
     let (x, i) = (Raw { kind, bits }, Raw { kind: ik, bits: ib });
     if let Some(part) = part(x, i) {
@@ -980,6 +975,7 @@ pub fn rythme_rest(out: *mut Raw, kind: i64, bits: i64, n: i64) {
 }
 
 /// `a..b` as a list.
+#[allow(clippy::too_many_arguments)]
 pub fn rythme_numbers(out: *mut Raw, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) {
     let many = bb.saturating_sub(ab).saturating_add(1).max(0) as usize;
     if ak == abi::INT && bk == abi::INT && many <= MAX_LIST {
@@ -994,18 +990,7 @@ pub fn rythme_numbers(out: *mut Raw, site: i64, fp: usize, kept: i64, ak: i64, a
 /// `x[i] = v`, `x.a[j] += v`: takes over `x` and `v`. Everything is checked
 /// before anything changes.
 #[allow(clippy::too_many_arguments)]
-pub fn rythme_change(
-    out: *mut Raw,
-    change: i64,
-    site: i64,
-    fp: usize,
-    kept: i64,
-    fk: i64,
-    fb: i64,
-    vk: i64,
-    vb: i64,
-    indices: *const Raw,
-) {
+pub fn rythme_change(out: *mut Raw, change: i64, site: i64, fp: usize, kept: i64, fk: i64, fb: i64, vk: i64, vb: i64, indices: *const Raw) {
     let here = here(site, fp, kept);
     let change = &state().info.changes[change as usize];
     let (whole, new) = (Raw { kind: fk, bits: fb }, Raw { kind: vk, bits: vb });

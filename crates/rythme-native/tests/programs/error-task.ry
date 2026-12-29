@@ -1,0 +1,25 @@
+type Shape = Circle(r) | Square(s)
+base = {name: "base" values: [1 2 3]}
+table = dict([["a" 1] ["b" 2]])
+add = fn(x) = x + len(base.values)
+adders = [add fn(x) = x * 2]
+async fn apply(n) = {n: n total: adders |> map(fn(f) = f(n)) t: table base: base}
+print(await apply(5))
+print(await_all([1 2 3] |> map(apply)))
+async fn fails(xs)
+  ys = xs |> map(fn(x) = [x "text {x}"])
+  zs = ys |> map(fn(y) = y[0] / 0)
+  [ys zs]
+end
+r = await_for(apply(3) 5)
+print(r)
+async fn shaped(s) = match s
+  Circle(r) -> Square(r)
+  Square(s) -> Circle({s: s})
+end
+print(await shaped(Circle(4)) await shaped(Square(4)))
+base = {..base values: [1 2 3 4]}
+print(await apply(1))
+async fn deep(n) = if n == 0 then 0 else 1 + await deep(n - 1)
+print(await deep(50))
+print(await fails([1 2 3]))

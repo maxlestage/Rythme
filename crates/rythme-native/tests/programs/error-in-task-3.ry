@@ -1,0 +1,5 @@
+zero = 0
+xs = [1 2 3 4]
+async fn e3(l) = update_at(l 1 fn(x) = [x "a{x}"][7])
+print("before")
+print(await e3(["a" "b" "c"]))

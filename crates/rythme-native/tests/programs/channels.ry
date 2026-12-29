@@ -1,0 +1,40 @@
+async fn producer(c n)
+  for i in 1..n do send(c {i: i t: "text {i}"})
+  close(c)
+  n
+end
+async fn consumer(c)
+  total = 0
+  for x in c do total += x.i + len(x.t)
+  total
+end
+c = channel(100)
+p = producer(c 200000)
+print(await consumer(c) await p)
+d = channel()
+async fn squares(c out)
+  for x in c do send(out x * x)
+  "done"
+end
+out = channel()
+w = [1 2 3 4] |> map(fn(_) = squares(d out))
+for i in 1..1000 do send(d i)
+close(d)
+print(await_all(w))
+close(out)
+total = 0
+for x in out do total += x
+print(total)
+for x in [1 2] do print(x)
+fn show(xs)
+  for x in xs do print("v" x)
+  0
+end
+print(show([1 2]))
+e = channel()
+send(e "a")
+send(e "b")
+close(e)
+print(show(e))
+print(receive(e))
+print(e == e [e] == [e] type_of(e))
