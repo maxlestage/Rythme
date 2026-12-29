@@ -18,6 +18,7 @@ mod bridge;
 mod calls;
 mod given;
 mod list;
+mod load;
 mod map;
 mod numbers;
 mod order;
@@ -26,12 +27,12 @@ mod quick;
 use std::cell::{OnceCell, RefCell};
 use std::cmp::Ordering;
 use std::collections::HashMap;
-use std::ffi::CStr;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, Ordering::Relaxed};
 
 use abi::{Constant, Info, Number, Pack, Place, Question, NONE};
 use bridge::Bridge;
+use load::image;
 use rythme::ast::{
     BinOp, Change, Clause, Expr, ExprKind, FnDef, Item, ListItem, Num, PatKind, Pattern, PromiseKind, RecordItem, Step, Stmt, UnOp,
 };
@@ -72,11 +73,6 @@ struct Image {
     /// For each number of arguments, the code that calls one of `entries`
     /// for the runtime.
     backs: *const usize,
-}
-
-extern "C" {
-    static rythme_program: Image;
-    fn signal(number: i32, handler: usize) -> usize;
 }
 
 #[global_allocator]
@@ -145,26 +141,14 @@ fn state() -> &'static State {
     STATE.with(|s| *s.get().expect("the program started"))
 }
 
-fn image() -> &'static Image {
-    // SAFETY: the compiler writes this table, whole, in every program.
-    unsafe { &rythme_program }
-}
-
 // ----- the start ----------------------------------------------------------
 
-/// The start of the program.
-///
-/// # Safety
-/// `words` has `n` addresses of texts that end with a 0: the C library calls
-/// this once, with them.
-#[no_mangle]
-pub unsafe extern "C" fn main(n: i32, words: *const *const std::ffi::c_char) -> i32 {
-    // SAFETY: `i` is less than `n`.
-    let word = |i: i32| unsafe { CStr::from_ptr(*words.add(i as usize)) };
-    let args: Vec<String> = (1..n).map(|i| word(i).to_string_lossy().into_owned()).collect();
-    // SAFETY: a call of the C library, with the numbers of Linux and macOS:
-    // SIGPIPE is ignored, as in any Rust program (`program | head`).
-    unsafe { signal(13, 1) };
+fn main() {
+    if let Err(why) = load::load() {
+        eprintln!("{why}");
+        std::process::exit(2);
+    }
+    let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
     // SAFETY: `info` and `len` are those of the table in the program.
     let mut bytes = unsafe { std::slice::from_raw_parts(image().info, image().len) };
     let info = Info::take(&mut bytes);
@@ -393,13 +377,11 @@ fn drop_object(bits: i64) {
 }
 
 /// One more owner of an `OBJECT` or of a list.
-#[no_mangle]
 pub extern "C" fn rythme_dup(kind: i64, bits: i64) {
     list::dup(Raw { kind, bits });
 }
 
 /// One owner less: freed after the last one.
-#[no_mangle]
 pub extern "C" fn rythme_drop(kind: i64, bits: i64) {
     list::forget(Raw { kind, bits });
 }
@@ -454,7 +436,6 @@ const BINARY: [BinOp; 13] = [
     BinOp::Ge,
 ];
 
-#[no_mangle]
 pub extern "C" fn rythme_binary(out: *mut Raw, op: i64, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) {
     let here = here(site, fp, kept);
     let (a, b) = (Raw { kind: ak, bits: ab }, Raw { kind: bk, bits: bb });
@@ -491,7 +472,6 @@ pub extern "C" fn rythme_binary(out: *mut Raw, op: i64, site: i64, fp: usize, ke
 }
 
 /// `-x` and `not x`.
-#[no_mangle]
 pub extern "C" fn rythme_unary(out: *mut Raw, not: i64, site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
     let here = here(site, fp, kept);
     let op = if not != 0 { UnOp::Not } else { UnOp::Neg };
@@ -500,7 +480,6 @@ pub extern "C" fn rythme_unary(out: *mut Raw, not: i64, site: i64, fp: usize, ke
 }
 
 /// Does the value answer the question of a pattern?
-#[no_mangle]
 pub extern "C" fn rythme_matches(question: i64, kind: i64, bits: i64) -> i64 {
     // (No question here is about the values made of others.)
     if list::is_made(Raw { kind, bits }) {
@@ -510,7 +489,6 @@ pub extern "C" fn rythme_matches(question: i64, kind: i64, bits: i64) -> i64 {
 }
 
 /// `a..b`: gives how many numbers, and puts the first one in `out`.
-#[no_mangle]
 pub extern "C" fn rythme_range(out: *mut Raw, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) -> i64 {
     // (Beyond, the machine of `rythme` stops: a range is a list for it.)
     if ak == abi::INT && bk == abi::INT && bb.saturating_sub(ab) < MAX_LIST as i64 {
@@ -526,7 +504,6 @@ pub extern "C" fn rythme_range(out: *mut Raw, site: i64, fp: usize, kept: i64, a
 }
 
 /// `"{a} and {b}"`.
-#[no_mangle]
 pub extern "C" fn rythme_text(out: *mut Raw, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
     let (mut long, mut rest) = (None, String::with_capacity(32));
     for (i, part) in given(from, n).iter().enumerate() {
@@ -551,7 +528,6 @@ pub extern "C" fn rythme_text(out: *mut Raw, site: i64, fp: usize, kept: i64, fr
 }
 
 /// A function of the language.
-#[no_mangle]
 pub extern "C" fn rythme_native(out: *mut Raw, native: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
     put(out, native_call(state().natives[native as usize], given(from, n), here(site, fp, kept)));
 }
@@ -575,7 +551,6 @@ fn native_call(f: &'static Builtin, args: &[Raw], here: Here) -> Raw {
 /// What `map`, `filter`..., whose loop is machine code, do without calling
 /// their function, which takes from `min` to `max` arguments: an error, or the
 /// result when they go through nothing. `what`: see `abi::ANSWER`.
-#[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub extern "C" fn rythme_wrong(
     out: *mut Raw,
@@ -647,19 +622,16 @@ fn lambda(name: Option<Sym>, clauses: Vec<Rc<Clause>>) -> Expr {
 // ----- lists --------------------------------------------------------------
 
 /// `[a b c]`: takes over the values.
-#[no_mangle]
 pub extern "C" fn rythme_list(out: *mut Raw, from: *const Raw, n: i64) {
     put(out, list::make(given(from, n).iter().copied()));
 }
 
 /// `[..l x]`: takes over both.
-#[no_mangle]
 pub extern "C" fn rythme_append(out: *mut Raw, lk: i64, lb: i64, xk: i64, xb: i64) {
     put(out, list::append(Raw { kind: lk, bits: lb }, Raw { kind: xk, bits: xb }));
 }
 
 /// `a + [x y]`: takes over the values of the second list, and `a` with `last`.
-#[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub extern "C" fn rythme_extend(out: *mut Raw, last: i64, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, from: *const Raw, n: i64) {
     let (a, items) = (Raw { kind: ak, bits: ab }, given(from, n));
@@ -680,7 +652,6 @@ pub extern "C" fn rythme_extend(out: *mut Raw, last: i64, site: i64, fp: usize, 
 }
 
 /// `[..l ..x]`: takes over the first one.
-#[no_mangle]
 pub extern "C" fn rythme_spread(out: *mut Raw, site: i64, fp: usize, kept: i64, lk: i64, lb: i64, xk: i64, xb: i64) {
     let here = here(site, fp, kept);
     let (l, x) = (Raw { kind: lk, bits: lb }, Raw { kind: xk, bits: xb });
@@ -698,7 +669,6 @@ pub extern "C" fn rythme_spread(out: *mut Raw, site: i64, fp: usize, kept: i64, 
 }
 
 /// This list is too long.
-#[no_mangle]
 pub extern "C" fn rythme_sized(site: i64, fp: usize, kept: i64, _: i64) {
     let here = here(site, fp, kept);
     stop(interp::too_big(true, here.span()), here);
@@ -728,7 +698,6 @@ fn text<'a>(r: Raw) -> Option<&'a str> {
 
 /// `x[i]`, when it is not an element of a list: the value of a key, a
 /// character, or an error.
-#[no_mangle]
 pub extern "C" fn rythme_index(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bits: i64, ik: i64, ib: i64) {
     let (x, i) = (Raw { kind, bits }, Raw { kind: ik, bits: ib });
     if let Some(part) = part(x, i) {
@@ -743,7 +712,6 @@ pub extern "C" fn rythme_index(out: *mut Raw, site: i64, fp: usize, kept: i64, k
 
 /// What a `for` with `names` names goes through, when it is not a list: the
 /// elements of a set, the pairs of a dict; or an error. Takes over the value.
-#[no_mangle]
 pub extern "C" fn rythme_items(out: *mut Raw, names: i64, site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
     let x = Raw { kind, bits };
     let items = match (kind, names) {
@@ -771,14 +739,12 @@ fn made<'a>(n: usize, values: impl Iterator<Item = &'a Raw>) -> Raw {
 // ----- records, types ----------------------------------------------------
 
 /// `{x: 1 y: 2}`: takes over the values.
-#[no_mangle]
 pub extern "C" fn rythme_record(out: *mut Raw, shape: i64, from: *const Raw) {
     let shape = &state().shapes[shape as usize];
     put(out, list::record(shape.clone(), given(from, shape.len() as i64).iter().copied()));
 }
 
 /// `{..r x: 1}`: takes over the record and the values.
-#[no_mangle]
 pub extern "C" fn rythme_with(out: *mut Raw, shape: i64, kind: i64, bits: i64, from: *const Raw) {
     let r = Raw { kind, bits };
     let names = state().shapes[shape as usize].names();
@@ -798,7 +764,6 @@ pub extern "C" fn rythme_with(out: *mut Raw, shape: i64, kind: i64, bits: i64, f
 }
 
 /// `{..r ..x}`: takes over the first one.
-#[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub extern "C" fn rythme_merge(out: *mut Raw, site: i64, fp: usize, kept: i64, rk: i64, rb: i64, xk: i64, xb: i64) {
     let (r, x) = (Raw { kind: rk, bits: rb }, Raw { kind: xk, bits: xb });
@@ -816,14 +781,12 @@ pub extern "C" fn rythme_merge(out: *mut Raw, site: i64, fp: usize, kept: i64, r
 }
 
 /// `Circle(2)`: takes over the values.
-#[no_mangle]
 pub extern "C" fn rythme_variant(out: *mut Raw, ctor: i64, from: *const Raw, n: i64) {
     put(out, list::variant(ctor, given(from, n).iter().copied()));
 }
 
 /// Where the field of this name is in a record or a value of a `type`, or -1;
 /// the machine code finds it in `cell` the next times (see `abi::CELL`).
-#[no_mangle]
 pub extern "C" fn rythme_find(cell: usize, name: i64, kind: i64, bits: i64) -> i64 {
     let x = Raw { kind, bits };
     let name = &state().info.names[name as usize];
@@ -851,7 +814,6 @@ pub extern "C" fn rythme_find(cell: usize, name: i64, kind: i64, bits: i64) -> i
 
 /// A function of the program with what it takes from around it: takes over
 /// the values.
-#[no_mangle]
 pub extern "C" fn rythme_function(out: *mut Raw, number: i64, from: *const Raw, n: i64) {
     put(out, list::function(number, given(from, n).iter().copied()));
 }
@@ -859,7 +821,6 @@ pub extern "C" fn rythme_function(out: *mut Raw, number: i64, from: *const Raw, 
 /// `f(a b)` where `f` is a value, but not a function of the program that takes
 /// this many arguments: one of the language, a constructor, or an error.
 /// Takes over `f` and the arguments.
-#[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub extern "C" fn rythme_call(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bits: i64, from: *const Raw, n: i64) {
     let here = here(site, fp, kept);
@@ -885,7 +846,6 @@ pub extern "C" fn rythme_call(out: *mut Raw, site: i64, fp: usize, kept: i64, ki
 
 /// What is left of a list after `n` elements, of a text after `n` bytes; a
 /// question said that they exist.
-#[no_mangle]
 pub extern "C" fn rythme_rest(out: *mut Raw, kind: i64, bits: i64, n: i64) {
     let x = Raw { kind, bits };
     if list::is_list(x) {
@@ -896,7 +856,6 @@ pub extern "C" fn rythme_rest(out: *mut Raw, kind: i64, bits: i64, n: i64) {
 }
 
 /// `a..b` as a list.
-#[no_mangle]
 pub extern "C" fn rythme_numbers(out: *mut Raw, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) {
     let many = bb.saturating_sub(ab).saturating_add(1).max(0) as usize;
     if ak == abi::INT && bk == abi::INT && many <= MAX_LIST {
@@ -910,7 +869,6 @@ pub extern "C" fn rythme_numbers(out: *mut Raw, site: i64, fp: usize, kept: i64,
 
 /// `x[i] = v`, `x.a[j] += v`: takes over `x` and `v`. Everything is checked
 /// before anything changes.
-#[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub extern "C" fn rythme_change(
     out: *mut Raw,
@@ -1084,14 +1042,12 @@ fn wrong_change(here: Here, change: &abi::Change, whole: Raw, steps: &[Way], new
 }
 
 /// `if x`: when `x` is not a Bool.
-#[no_mangle]
 pub extern "C" fn rythme_condition(site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
     let here = here(site, fp, kept);
     here.or_stop(truth(&value(kind, bits), here.span()));
 }
 
 /// One nested call too many.
-#[no_mangle]
 pub extern "C" fn rythme_too_deep(site: i64, fp: usize, kept: i64) {
     let here = here(site, fp, kept);
     let trace = trace(here);
@@ -1106,7 +1062,6 @@ pub extern "C" fn rythme_too_deep(site: i64, fp: usize, kept: i64) {
 }
 
 /// A name of the program without a value yet.
-#[no_mangle]
 pub extern "C" fn rythme_unknown(global: i64, site: i64, fp: usize, kept: i64) {
     let here = here(site, fp, kept);
     let trace = trace(here);
@@ -1150,7 +1105,6 @@ fn eval_known(values: &[Value], build: impl FnOnce(&dyn Fn(usize, Span) -> Expr)
 }
 
 /// Nothing matches (`abi::NO_CASE`...) these values, or they have no such field.
-#[no_mangle]
 pub extern "C" fn rythme_fail(why: i64, name: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
     let here = here(site, fp, kept);
     let at = here.span();

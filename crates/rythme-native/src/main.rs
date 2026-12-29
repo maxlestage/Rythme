@@ -14,10 +14,11 @@ use rythme_native::{cranelift::Cranelift, link, Backend, Options, Refused, Targe
 /// A program may be nested deeply: its forms are read with recursion.
 const STACK: usize = 1 << 30;
 
-const HERE: &str = "x86_64-unknown-linux-gnu";
+/// The system of the programs that `build` makes: this one.
+const HERE: &str = if cfg!(target_arch = "aarch64") { "aarch64-unknown-linux-gnu" } else { "x86_64-unknown-linux-gnu" };
 
 const USAGE: &str = "rythme-native build FILE.ry [-o PROGRAM]
-    a program for Linux x86_64, which runs without Rythme
+    a program for this system, which runs without Rythme
 rythme-native object FILE.ry --target TARGET [-o FILE.o]
     only the machine code, for another system: made, never run by us";
 
@@ -62,11 +63,8 @@ fn command(mut args: Vec<String>) -> Done {
     let [command, file] = &args[..] else { return Err(usage("")) };
     match (command.as_str(), target) {
         ("build", None) => {
-            if !cfg!(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu")) {
-                return Err((
-                    1,
-                    "`build` only makes programs on Linux x86_64 today; `object` makes the machine code for other systems".into(),
-                ));
+            if !cfg!(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64"), target_env = "gnu")) {
+                return Err((1, "`build` only makes programs on Linux today; `object` makes the machine code for other systems".into()));
             }
             make(file, output, HERE, true)
         }

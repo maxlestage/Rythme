@@ -195,21 +195,15 @@ fn names_of_files() {
     assert!(text(&out.stderr).contains("is not valid UTF-8"), "{}", text(&out.stderr));
 }
 
+/// No linker, no compiler, no other command: nothing to install.
 #[test]
-fn without_a_linker() {
+fn without_any_tool() {
     let dir = Temp::new();
     std::fs::write(dir.join("a.ry"), "print(1)\n").unwrap();
     let out = command(Path::new(NATIVE), dir.path()).env("PATH", dir.path()).args(["build", "a.ry"]).output().unwrap();
-    let said = text(&out.stderr);
-    assert!(out.status.code() == Some(1) && said.contains("no linker: `cc` is not installed"), "{said}");
-    assert!(!dir.join("a").exists());
-    // One that fails: what it says is shown.
-    std::fs::write(dir.join("cc"), "#!/bin/sh\necho no room >&2\nexit 3\n").unwrap();
-    std::fs::set_permissions(dir.join("cc"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
-    let out = command(Path::new(NATIVE), dir.path()).env("PATH", dir.path()).args(["build", "a.ry"]).output().unwrap();
-    let said = text(&out.stderr);
-    assert!(out.status.code() == Some(1) && said.contains("the linker `cc` failed") && said.contains("no room"), "{said}");
-    assert!(!dir.join("a").exists());
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let ran = command(&dir.join("a"), dir.path()).output().unwrap();
+    assert_eq!((ran.status.code(), text(&ran.stdout)), (Some(0), "1\n".to_string()));
 }
 
 /// The program made runs alone: not in the folder of its file, without it.

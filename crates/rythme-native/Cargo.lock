@@ -461,6 +461,7 @@ dependencies = [
  "cranelift-frontend",
  "cranelift-module",
  "cranelift-object",
+ "object",
  "rythme",
  "rythme-ir",
  "target-lexicon",

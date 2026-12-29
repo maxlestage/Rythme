@@ -7,11 +7,12 @@ license-file = "../../../LICENSE"
 repository = "https://github.com/maxlestage/Rythme"
 publish = false
 
-# `build.rs` of `rythme-native` makes it, with its own settings.
-[lib]
-crate-type = ["staticlib"]
+# `build.rs` of `rythme-native` makes it, with its own settings. Every program
+# of machine code is a copy of it, followed by the code (`src/load.rs`).
+[[bin]]
+name = "rythme-runtime"
+path = "src/main.rs"
 test = false
-doctest = false
 
 [dependencies]
 rythme = { path = "../../..", default-features = false }

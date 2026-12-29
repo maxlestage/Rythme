@@ -1,9 +1,13 @@
-//! From the object file to the program: the linker of the system, called
-//! through `cc`, and where the program is written.
+//! From the object file to the program: the code put together, after the
+//! runtime, and where the program is written.
 
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+
+use object::{elf, Architecture, Object, ObjectSection, ObjectSymbol, RelocationFlags, RelocationTarget, SectionKind, SymbolIndex};
+
+use crate::abi::{Assembled, Pack, MACHINE};
 
 /// The runtime, built by `build.rs`.
 const RUNTIME: &[u8] = include_bytes!(env!("RYTHME_RUNTIME"));
@@ -31,29 +35,6 @@ pub fn output(path: &Path, sources: &[PathBuf]) -> Result<(), String> {
     Ok(())
 }
 
-/// A folder of our own, removed at the end.
-struct Temp(PathBuf);
-
-impl Temp {
-    fn new() -> std::io::Result<Temp> {
-        for n in 0..100 {
-            let dir = std::env::temp_dir().join(format!("rythme-native-{}-{n}", std::process::id()));
-            match std::fs::create_dir(&dir) {
-                Ok(()) => return Ok(Temp(dir)),
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
-                Err(e) => return Err(e),
-            }
-        }
-        Err(std::io::Error::other("no name left for a temporary folder"))
-    }
-}
-
-impl Drop for Temp {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
 /// Writes a file at once: whole, or not at all.
 pub fn write(path: &Path, bytes: &[u8], program: bool) -> Result<(), String> {
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
@@ -73,28 +54,160 @@ pub fn write(path: &Path, bytes: &[u8], program: bool) -> Result<(), String> {
     written.map_err(|e| format!("cannot write `{}`: {e}", path.display()))
 }
 
-/// Makes the program `path` from the object file `object`.
+/// Makes the program `path` from the object file `object`: the runtime, then
+/// the code. No linker of the system, which a beginner may not have.
 pub fn program(object: &[u8], path: &Path) -> Result<(), String> {
-    let failed = |e: std::io::Error| format!("cannot write in the temporary folder: {e}");
-    let temp = Temp::new().map_err(failed)?;
-    let file = |name: &str| temp.0.join(name);
-    std::fs::write(file("program.o"), object).map_err(failed)?;
-    std::fs::write(file("runtime.a"), RUNTIME).map_err(failed)?;
-    let mut cc = Command::new("cc");
-    cc.arg("-o").arg(file("program")).arg(file("program.o")).arg(file("runtime.a"));
-    // What the standard library of Rust uses; what nothing uses is left out.
-    cc.args(["-Wl,--gc-sections", "-Wl,-s", "-lgcc_s", "-lutil", "-lrt", "-lpthread", "-lm", "-ldl", "-lc"]);
-    let done = cc.output().map_err(|e| match e.kind() {
-        std::io::ErrorKind::NotFound => {
-            "no linker: `cc` is not installed. It puts the machine code and the runtime together; it comes with a C compiler \
-             (on Debian and Ubuntu: `sudo apt install gcc`)"
-                .to_string()
-        }
-        _ => format!("cannot run the linker `cc`: {e}"),
-    })?;
-    if !done.status.success() {
-        return Err(format!("the linker `cc` failed ({}):\n{}", done.status, String::from_utf8_lossy(&done.stderr).trim_end()));
-    }
-    let program = std::fs::read(file("program")).map_err(failed)?;
+    let assembled = assemble(object)?;
+    let mut program = RUNTIME.to_vec();
+    assembled.put(&mut program);
+    let len = (program.len() - RUNTIME.len()) as u64;
+    program.extend(len.to_le_bytes());
+    program.extend(MACHINE);
     write(path, &program, true)
+}
+
+/// Where a symbol of the object file is.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Target {
+    /// This many bytes after the start of a part: the code, the constants, the data.
+    Here(usize, u64),
+    Outside(String),
+}
+
+/// Puts the sections of an ELF object file of `cranelift` one after the other,
+/// with the addresses that are known, and says where the others go.
+pub fn assemble(object: &[u8]) -> Result<Assembled, String> {
+    let file = object::File::parse(object).map_err(|e| format!("cannot read the machine code: {e}"))?;
+    let mut parts: [Vec<u8>; 3] = Default::default();
+    let mut zeros = 0;
+    // For each section, its part and where it starts there.
+    let mut starts = HashMap::new();
+    // (What starts at 0 comes last.)
+    let sorted = |empty: bool| file.sections().filter(move |s| (s.kind() == SectionKind::UninitializedData) == empty);
+    for s in sorted(false).chain(sorted(true)) {
+        let part = match s.kind() {
+            SectionKind::Text => 0,
+            _ if s.name().is_ok_and(|n| n.starts_with(".data.rel.ro")) => 1,
+            SectionKind::ReadOnlyData | SectionKind::ReadOnlyDataWithRel | SectionKind::ReadOnlyString => 1,
+            SectionKind::Data | SectionKind::UninitializedData => 2,
+            _ => continue,
+        };
+        let start = (parts[part].len() + zeros).next_multiple_of(s.align().max(1) as usize);
+        starts.insert(s.index(), (part, start as u64));
+        if s.kind() == SectionKind::UninitializedData {
+            zeros = start + s.size() as usize - parts[part].len();
+        } else {
+            parts[part].resize(start, 0);
+            parts[part].extend(s.data().map_err(|e| format!("cannot read the machine code: {e}"))?);
+        }
+    }
+    let target = |i: SymbolIndex| -> Target {
+        let s = file.symbol_by_index(i).expect("a symbol of the file");
+        match s.section_index() {
+            Some(section) => {
+                let (part, start) = starts[&section];
+                Target::Here(part, start + s.address())
+            }
+            None => Target::Outside(s.name().expect("a name").to_string()),
+        }
+    };
+    let table = file.symbols().find(|s| s.name() == Ok("rythme_program")).expect("the first table");
+    let table = target(table.index());
+    // Each address that the code reads in a cell of its own, at the end of the constants.
+    let mut fixes = Vec::new();
+    let mut cells: HashMap<Target, u64> = HashMap::new();
+    parts[1].resize(parts[1].len().next_multiple_of(8), 0);
+    let first = parts[1].len() as u64;
+    for s in file.sections() {
+        let Some((part, start)) = starts.get(&s.index()).copied() else { continue };
+        for (at, r) in s.relocations() {
+            let RelocationTarget::Symbol(symbol) = r.target() else { return Err("an address of the machine code without a name".into()) };
+            let RelocationFlags::Elf { r_type } = r.flags() else { return Err("not the machine code of an ELF file".into()) };
+            let to = target(symbol);
+            let mut fix = Fix { part, at: start + at, r_type, add: r.addend(), to };
+            // `mov` from the cell of an address of the program: `lea`, which reads nothing.
+            if r_type == elf::R_X86_64_GOTPCREL && matches!(fix.to, Target::Here(..)) && parts[part][fix.at as usize - 2] == 0x8B {
+                parts[part][fix.at as usize - 2] = 0x8D;
+                fix.r_type = elf::R_X86_64_PC32;
+            }
+            if matches!(fix.r_type, elf::R_X86_64_GOTPCREL | elf::R_AARCH64_ADR_GOT_PAGE | elf::R_AARCH64_LD64_GOT_LO12_NC) {
+                let next = first + 8 * cells.len() as u64;
+                let cell = *cells.entry(fix.to).or_insert(next);
+                fix.to = Target::Here(1, cell);
+            }
+            fixes.push(fix);
+        }
+    }
+    parts[1].resize((first + 8 * cells.len() as u64) as usize, 0);
+    let [code, constants, data] = parts;
+    let mut out = Assembled { code, constants, data, zeros: zeros as u32, ..Assembled::default() };
+    let [second, third] = out.parts();
+    let place = |part: usize, at: u64| [0, second as u64, third as u64][part] + at;
+    let Target::Here(part, at) = table else { unreachable!("the first table is in the file") };
+    out.table = place(part, at) as u32;
+    let x86 = file.architecture() == Architecture::X86_64;
+    let whole = if x86 { elf::R_X86_64_64 } else { elf::R_AARCH64_ABS64 };
+    fixes.extend(cells.into_iter().map(|(to, at)| Fix { part: 1, at, r_type: whole, add: 0, to }));
+    fixes.sort_by_key(|f| (f.part, f.at));
+    for f in fixes {
+        let from = place(f.part, f.at);
+        let to = match f.to {
+            Target::Here(part, at) => place(part, at).wrapping_add_signed(f.add),
+            Target::Outside(name) if f.r_type == whole && f.add == 0 => {
+                out.outside.push((from as u32, name));
+                continue;
+            }
+            Target::Outside(name) => return Err(format!("the machine code goes straight to `{name}`")),
+        };
+        let bytes = &mut [&mut out.code, &mut out.constants, &mut out.data][f.part][f.at as usize..];
+        if f.r_type == whole {
+            bytes[..8].copy_from_slice(&to.to_le_bytes());
+            out.own.push(from as u32);
+        } else if x86 {
+            // (`from` is where the four bytes are: `add` counts them.)
+            if !matches!(f.r_type, elf::R_X86_64_PC32 | elf::R_X86_64_PLT32 | elf::R_X86_64_GOTPCREL) {
+                return Err(unknown(f.r_type));
+            }
+            let far = i32::try_from(to as i64 - from as i64).map_err(|_| "the program is too large")?;
+            bytes[..4].copy_from_slice(&far.to_le_bytes());
+        } else {
+            let word = u32::from_le_bytes(bytes[..4].try_into().expect("4 bytes"));
+            let word = arm64(f.r_type, word, from, to)?;
+            bytes[..4].copy_from_slice(&word.to_le_bytes());
+        }
+    }
+    Ok(out)
+}
+
+/// A place of a part that holds the address `to`, or how far it is.
+struct Fix {
+    part: usize,
+    at: u64,
+    r_type: elf::RelocationType,
+    add: i64,
+    to: Target,
+}
+
+/// The instruction `word`, at `from`, with the address `to`. (The code goes in
+/// memory at the start of a page: these addresses end as the true ones.)
+fn arm64(r_type: elf::RelocationType, word: u32, from: u64, to: u64) -> Result<u32, String> {
+    let far = to as i64 - from as i64;
+    let pages = (to >> 12) as i64 - (from >> 12) as i64;
+    let low = (to & 0xFFF) as u32;
+    if far.unsigned_abs() >= 1 << 27 {
+        return Err("the program is too large".into());
+    }
+    Ok(match r_type {
+        elf::R_AARCH64_CALL26 | elf::R_AARCH64_JUMP26 => word | ((far >> 2) as u32 & 0x3FF_FFFF),
+        elf::R_AARCH64_ADR_PREL_PG_HI21 | elf::R_AARCH64_ADR_GOT_PAGE => {
+            word | (pages as u32 & 3) << 29 | ((pages >> 2) as u32 & 0x7_FFFF) << 5
+        }
+        elf::R_AARCH64_ADD_ABS_LO12_NC => word | low << 10,
+        elf::R_AARCH64_LD64_GOT_LO12_NC => word | (low >> 3) << 10,
+        other => return Err(unknown(other)),
+    })
+}
+
+fn unknown(r_type: elf::RelocationType) -> String {
+    format!("an address of the machine code of an unknown kind: {r_type:?}")
 }

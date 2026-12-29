@@ -1,5 +1,5 @@
-//! Builds the runtime as a static library, which `rythme-native` carries with
-//! it. In a folder of its own: the outer `cargo` holds the lock of the other.
+//! Builds the runtime, a program which `rythme-native` carries with it and
+//! puts at the start of those it makes. In a folder of its own: the outer `cargo` holds the lock of the other.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -20,13 +20,21 @@ fn main() {
     for name in ["RUSTC_WORKSPACE_WRAPPER", "RUSTC_WRAPPER", "CARGO_ENCODED_RUSTFLAGS", "RUSTFLAGS", "CLIPPY_ARGS"] {
         cargo.env_remove(name);
     }
-    cargo.args(["rustc", "--release", "--package", "rythme-runtime", "--lib", "--quiet"]);
+    cargo.args(["build", "--release", "--package", "rythme-runtime", "--quiet"]);
     cargo.arg("--manifest-path").arg(here.join("Cargo.toml"));
     cargo.arg("--target-dir").arg(out.join("runtime"));
-    for (key, value) in [("PANIC", "abort"), ("LTO", "fat"), ("CODEGEN_UNITS", "1"), ("DEBUG", "0"), ("STRIP", "debuginfo")] {
+    for (key, value) in [("PANIC", "abort"), ("LTO", "fat"), ("CODEGEN_UNITS", "1"), ("DEBUG", "0"), ("STRIP", "symbols")] {
         cargo.env(format!("CARGO_PROFILE_RELEASE_{key}"), value);
     }
+    // (For the system of `rythme-native` itself, which may not be this one.)
+    let system = |name: &str| std::env::var(name).expect("a system");
+    let target = system("TARGET");
+    let cross = target != system("HOST");
+    if cross {
+        cargo.args(["--target", &target]);
+    }
+    let folder = if cross { format!("runtime/{target}/release") } else { "runtime/release".into() };
     let done = cargo.status().expect("cargo runs");
     assert!(done.success(), "the runtime does not build");
-    println!("cargo::rustc-env=RYTHME_RUNTIME={}", out.join("runtime/release/librythme_runtime.a").display());
+    println!("cargo::rustc-env=RYTHME_RUNTIME={}", out.join(folder).join("rythme-runtime").display());
 }

@@ -249,11 +249,44 @@ pub struct Code {
     pub calls: Vec<(u32, u32)>,
 }
 
+/// The machine code of a program, put together (`link::assemble`): the
+/// runtime puts it in memory and runs it (`load.rs`). A program is the
+/// runtime, then these bytes, their length (8 bytes) and [`MACHINE`].
+#[derive(Default)]
+pub struct Assembled {
+    /// The instructions; from its start, each place is counted.
+    pub code: Vec<u8>,
+    /// What is only read, then what changes, each at the start of a page.
+    pub constants: Vec<u8>,
+    pub data: Vec<u8>,
+    /// How many bytes at 0 come after the data.
+    pub zeros: u32,
+    /// The places of the addresses of the program itself: they hold a place.
+    pub own: Vec<u32>,
+    /// The places of the addresses of the functions of the runtime.
+    pub outside: Vec<(u32, String)>,
+    /// The place of the first table (`Image` in the runtime).
+    pub table: u32,
+}
+
+/// The largest page of the systems we know.
+pub const PAGE: usize = 1 << 16;
+
+pub const MACHINE: &[u8; 16] = b"%RYTHME-MACHINE%";
+
+impl Assembled {
+    /// The places where the constants and the data start.
+    pub fn parts(&self) -> [usize; 2] {
+        let constants = self.code.len().next_multiple_of(PAGE);
+        [constants, (constants + self.constants.len()).next_multiple_of(PAGE)]
+    }
+}
+
 // ----- as bytes -----------------------------------------------------------
 
 pub trait Pack: Sized {
     fn put(&self, out: &mut Vec<u8>);
-    /// The tables come from the compiler, in the same program: never cut.
+    /// These bytes come from the compiler, in the same program: never cut.
     fn take(from: &mut &[u8]) -> Self;
 }
 
@@ -353,6 +386,7 @@ fields!(Change op at steps);
 fields!(Ctor name stored type_name type_stored index fields rule);
 fields!(Site at extra function file hidden);
 fields!(Code kept calls);
+fields!(Assembled code constants data zeros own outside table);
 
 macro_rules! cases {
     ($t:ident $($n:literal $c:ident($($x:ident),*))*) => {
