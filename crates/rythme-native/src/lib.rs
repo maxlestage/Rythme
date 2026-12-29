@@ -13,10 +13,12 @@ pub mod counts;
 pub mod cranelift;
 pub mod facts;
 pub mod functions;
+pub mod kinds;
 pub mod link;
 #[path = "../../rythme-ir/examples/load/mod.rs"]
 mod load;
 pub mod program;
+mod ways;
 
 pub use program::Program;
 use rythme::t;

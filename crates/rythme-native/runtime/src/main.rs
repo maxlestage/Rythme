@@ -51,7 +51,7 @@ use rythme::interp::{self, binop, match_pattern, truth, Interp, MAX_LIST, MAX_TE
 use rythme::source::{self, Span};
 use rythme::symbol::{Sym, SymMap};
 use rythme::value::{CtorInfo, Shape, Value};
-use rythme::{io, lang, window};
+use rythme::{io, lang, t, window};
 
 /// A value of the machine code.
 #[repr(C)]
@@ -573,7 +573,7 @@ pub fn rythme_binary(out: *mut Raw, op: i64, site: i64, fp: usize, kept: i64, ak
                 if list::len(a) + list::len(b) > MAX_LIST {
                     stop(interp::too_big(true, here.span()), here);
                 }
-                return put(out, list::concat(a, list::elements(b)));
+                return put(out, list::concat(a, list::Tail::List(b)));
             }
             BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
                 if let Some(o) = order::compare(a, b) {
@@ -777,7 +777,7 @@ pub fn rythme_extend(out: *mut Raw, last: i64, site: i64, fp: usize, kept: i64, 
     if last != 0 {
         return put(out, items.iter().fold(a, |l, x| list::append(l, *x)));
     }
-    let new = list::concat(a, items);
+    let new = list::concat(a, list::Tail::These(items));
     items.iter().for_each(|x| list::forget(*x));
     put(out, new);
 }
@@ -795,7 +795,7 @@ pub fn rythme_spread(out: *mut Raw, site: i64, fp: usize, kept: i64, lk: i64, lb
         stop(interp::too_big(true, here.span()), here);
     }
     // (`[..xs x]` in a loop: `xs` grows where it is.)
-    let new = if list::len(l) == 0 { list::dup(x) } else { list::concat(l, list::elements(x)) };
+    let new = if list::len(l) == 0 { list::dup(x) } else { list::concat(l, list::Tail::List(x)) };
     list::forget(l);
     put(out, new);
 }
@@ -809,7 +809,7 @@ pub fn rythme_sized(site: i64, fp: usize, kept: i64, _: i64) {
 /// What a list has at this position, a record in this field, a dict for this key.
 fn part(x: Raw, i: Raw) -> Option<Raw> {
     match x.kind & 0xFF {
-        abi::LIST => list::position(x, i).map(|at| list::elements(x)[at]),
+        abi::LIST => list::position(x, i).map(|at| list::at(x, at)),
         abi::RECORD => list::shape(x).position(text(i)?).map(|at| list::elements(x)[at]),
         abi::DICT if map::is_key(i) => map::get(x, i),
         _ => None,
@@ -849,7 +849,7 @@ pub fn rythme_items(out: *mut Raw, names: i64, site: i64, fp: usize, kept: i64, 
     let x = Raw { kind, bits };
     let items = match (kind, names) {
         (abi::SET, 1) => list::make_of(map::tree(x).len(), map::tree(x).keys().map(|k| list::dup(k.raw()))),
-        (abi::DICT, 2) => list::make(map::tree(x).iter().map(|(k, v)| made(2, [&k.raw(), &v.raw()].into_iter()))),
+        (abi::DICT, 2) => list::make(map::tree(x).iter().map(|(k, v)| made(2, [k.raw(), v.raw()].into_iter()))),
         (_, 2) if list::is_list(x) => return put(out, x),
         (abi::OBJECT, 1) if rythme::tasks::is_channel(&seen(x)) => return put(out, x),
         _ => {
@@ -877,8 +877,8 @@ pub fn rythme_next(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bi
 }
 
 /// A new list with these values, which others hold too.
-fn made<'a>(n: usize, values: impl Iterator<Item = &'a Raw>) -> Raw {
-    list::make_of(n, values.map(|x| list::dup(*x)))
+fn made(n: usize, values: impl Iterator<Item = Raw>) -> Raw {
+    list::make_of(n, values.map(list::dup))
 }
 
 // ----- records, types ----------------------------------------------------
@@ -1056,6 +1056,9 @@ pub fn rythme_change(out: *mut Raw, change: i64, site: i64, fp: usize, kept: i64
             let r = added(op, old, new).or_else(|| other().ok().map(raw));
             let Some(r) = r else { wrong_change(here, change, whole, &steps, new) };
             list::forget(new);
+            if change.small && r.kind != abi::INT {
+                stop(too_far(span(change.at)), here);
+            }
             r
         }
         _ => new,
@@ -1105,8 +1108,7 @@ fn changed(whole: Raw, steps: &[Way], new: Raw) -> Raw {
         };
         let last = n + 1 == steps.len();
         let next = match at {
-            // SAFETY: the place is used at once.
-            Some(at) => unsafe { list::only(&mut x, at).replace(leave) },
+            Some(at) => list::leave(&mut x, at),
             None if last => leave,
             None => {
                 let Way::Index(key) = step else { unreachable!("a part checked before") };
@@ -1123,8 +1125,8 @@ fn changed(whole: Raw, steps: &[Way], new: Raw) -> Raw {
     for ((mut x, at), step) in way.into_iter().zip(steps).rev() {
         new = match (at, step) {
             (Some(at), _) => {
-                // SAFETY: the place is used at once; a single owner still.
-                unsafe { list::only(&mut x, at).write(new) };
+                // (What was there left it, or is not counted.)
+                list::replace(&mut x, at, new);
                 x
             }
             (None, Way::Index(key)) if x.kind == abi::DICT => map::set(x, list::dup(*key), new),
@@ -1140,7 +1142,7 @@ fn changed(whole: Raw, steps: &[Way], new: Raw) -> Raw {
 fn added(op: u32, a: Raw, b: Raw) -> Option<Raw> {
     let op = BINARY[op as usize];
     if list::is_list(a) && list::is_list(b) && op == BinOp::Add {
-        return Some(list::concat(a, list::elements(b)));
+        return Some(list::concat(a, list::Tail::List(b)));
     }
     if a.kind == abi::INT && b.kind == abi::INT {
         let n = match op {
@@ -1203,6 +1205,22 @@ pub fn rythme_too_deep(site: i64, fp: usize, kept: i64) {
 pub fn rythme_stopped(site: i64, fp: usize, kept: i64) {
     let here = here(site, fp, kept);
     stop(rythme::tasks::stopped_here(here.span()), here)
+}
+
+/// A whole number grew by small steps until it needs more than 64 bits, which
+/// takes months: the machine code keeps no room for more (`kinds::Bounds`).
+pub fn rythme_too_far(site: i64, fp: usize, kept: i64) {
+    let here = here(site, fp, kept);
+    stop(too_far(here.span()), here)
+}
+
+fn too_far(span: Span) -> Box<Diagnostic> {
+    let msg = t!("a whole number counted too far for the machine code", "un nombre entier a compté trop loin pour le code machine");
+    let help = t!(
+        "run this program with `rythme run`: its numbers have no limit",
+        "lancez ce programme avec `rythme run` : ses nombres n'ont pas de limite"
+    );
+    Diagnostic::error("E023", msg).at(span).help(help).boxed()
 }
 
 /// A name of the program without a value yet.

@@ -20,6 +20,7 @@ use rythme::value::Value;
 
 use crate::bridge::Bridge;
 use crate::calls::{self, Machine};
+use crate::list::All;
 use crate::map::{raws, Own, Tree, UNIT};
 use crate::{abi, failure, list, map, order, quick, with_interp, Here, Raw};
 
@@ -102,10 +103,10 @@ impl Call<'_> {
     }
 
     fn on_list(&self, l: Raw, rest: &[Raw]) -> Option<Raw> {
-        let xs = list::elements(l);
-        let found = |i: Option<usize>| i.map_or_else(none, |i| some(list::dup(xs[i])));
+        let xs = list::all(l);
+        let found = |i: Option<usize>| i.map_or_else(none, |i| some(list::dup(xs.at(i))));
         let place = |i: Option<usize>| i.map_or_else(none, |i| some(int(i)));
-        let mut each = xs.iter().copied();
+        let mut each = xs;
         Some(match (self.native.name, rest) {
             ("map", []) => {
                 let mut out = Vec::with_capacity(xs.len());
@@ -123,8 +124,8 @@ impl Call<'_> {
             ("count", []) => int(each.filter(|x| self.test(*x)).count()),
             ("find", []) => found(each.position(|x| self.test(x))),
             ("find_index", []) => place(each.position(|x| self.test(x))),
-            ("find_last", []) => found((0..xs.len()).rev().find(|i| self.test(xs[*i]))),
-            ("find_last_index", []) => place((0..xs.len()).rev().find(|i| self.test(xs[*i]))),
+            ("find_last", []) => found((0..xs.len()).rev().find(|i| self.test(xs.at(*i)))),
+            ("find_last_index", []) => place((0..xs.len()).rev().find(|i| self.test(xs.at(*i)))),
             ("take_while", []) => list::slice(l, 0, each.position(|x| !self.test(x)).unwrap_or(xs.len())),
             ("drop_while", []) => list::slice(l, each.position(|x| !self.test(x)).unwrap_or(xs.len()), xs.len()),
             ("partition", []) => {
@@ -142,8 +143,8 @@ impl Call<'_> {
             }
             ("zip_with", [other]) if list::is_list(*other) && list::len(*other) == xs.len() => {
                 let mut out = Vec::with_capacity(xs.len());
-                for (x, y) in each.zip(list::elements(*other)) {
-                    out.push(Own::new(self.f.call(&[list::dup(x), list::dup(*y)])));
+                for (x, y) in each.zip(list::all(*other)) {
+                    out.push(Own::new(self.f.call(&[list::dup(x), list::dup(y)])));
                 }
                 whole(out)
             }
@@ -160,7 +161,7 @@ impl Call<'_> {
                 for x in each {
                     let r = Own::new(self.ask1(x));
                     if is(r.raw(), abi::SOME) {
-                        out.push(Own::of(list::elements(r.raw())[0]));
+                        out.push(Own::of(list::at(r.raw(), 0)));
                     } else if !is(r.raw(), abi::NONE_VALUE) {
                         return Some(self.replay(whole(vec![Own::of(x)]), vec![r]));
                     }
@@ -195,9 +196,9 @@ impl Call<'_> {
     }
 
     /// The elements in the order of their keys (`builtins::sort_pairs`).
-    fn sorted(&self, xs: &[Raw]) -> Raw {
+    fn sorted(&self, xs: All) -> Raw {
         let mut keys = Vec::with_capacity(xs.len());
-        xs.iter().for_each(|x| keys.push(Own::new(self.ask1(*x))));
+        xs.for_each(|x| keys.push(Own::new(self.ask1(x))));
         let down = self.native.name == "sort_by_desc";
         let Some(mut order) = order::sorted(raws(&keys), down) else {
             return self.replay(list::dup(self.args[0]), keys);
@@ -205,44 +206,43 @@ impl Call<'_> {
         if down {
             order.reverse();
         }
-        list::make(order.into_iter().map(|i| list::dup(xs[i])))
+        list::make(order.into_iter().map(|i| list::dup(xs.at(i))))
     }
 
-    fn best(&self, xs: &[Raw], want: Ordering) -> Option<Raw> {
-        let (first, others) = xs.split_first()?;
-        let mut best = (Own::new(self.ask1(*first)), *first);
-        for x in others {
-            let k = Own::new(self.ask1(*x));
+    fn best(&self, mut xs: All, want: Ordering) -> Option<Raw> {
+        let first = xs.next()?;
+        let mut best = (Own::new(self.ask1(first)), first);
+        for x in xs {
+            let k = Own::new(self.ask1(x));
             match order::compare(k.raw(), best.0.raw()) {
-                Some(o) if o == want => best = (k, *x),
+                Some(o) if o == want => best = (k, x),
                 Some(_) => {}
-                None => return Some(self.replay(whole(vec![Own::of(best.1), Own::of(*x)]), vec![best.0, k])),
+                None => return Some(self.replay(whole(vec![Own::of(best.1), Own::of(x)]), vec![best.0, k])),
             }
         }
         Some(list::dup(best.1))
     }
 
-    fn flat(&self, xs: &[Raw]) -> Raw {
+    fn flat(&self, xs: All) -> Raw {
         let mut parts = Vec::with_capacity(xs.len());
         let mut size = 0;
-        for (i, x) in xs.iter().enumerate() {
-            let part = self.ask1(*x);
+        for (i, x) in xs.enumerate() {
+            let part = self.ask1(x);
             parts.push(Own::new(part));
             size += if list::is_list(part) { list::len(part) } else { MAX_LIST + 1 };
             if size > MAX_LIST {
-                return self.replay(whole(xs[..=i].iter().map(|x| Own::of(*x)).collect()), parts);
+                return self.replay(whole(xs.part(0, i + 1).map(Own::of).collect()), parts);
             }
         }
-        let all = list::make_of(size, parts.iter().flat_map(|p| list::elements(p.raw())).map(|x| list::dup(*x)));
-        all
+        list::make_of(size, parts.iter().flat_map(|p| list::all(p.raw())).map(list::dup))
     }
 
-    fn groups(&self, xs: &[Raw]) -> Raw {
+    fn groups(&self, xs: All) -> Raw {
         let mut names: Vec<Rc<str>> = Vec::new();
         let mut groups: Vec<Vec<Own>> = Vec::new();
         let mut known: HashMap<Rc<str>, usize> = HashMap::new();
         for x in xs {
-            let k = self.ask1(*x);
+            let k = self.ask1(x);
             let name = calls::display(k);
             list::forget(k);
             let at = known.get(&*name).copied().unwrap_or_else(|| {
@@ -252,15 +252,15 @@ impl Call<'_> {
                 known.insert(name, groups.len() - 1);
                 groups.len() - 1
             });
-            groups[at].push(Own::of(*x));
+            groups[at].push(Own::of(x));
         }
         list::record(Rc::new(Shape::new(names)), groups.into_iter().map(whole))
     }
 
-    fn unique(&self, xs: &[Raw]) -> Raw {
+    fn unique(&self, xs: All) -> Raw {
         let (mut found, mut others, mut out) = (Tree::new(), Vec::new(), Vec::new());
         for x in xs {
-            let k = Own::new(self.ask1(*x));
+            let k = Own::new(self.ask1(x));
             let new = if map::is_key(k.raw()) {
                 let new = !found.has(&k);
                 if new {
@@ -275,7 +275,7 @@ impl Call<'_> {
                 new
             };
             if new {
-                out.push(Own::of(*x));
+                out.push(Own::of(x));
             }
         }
         whole(out)
@@ -305,8 +305,7 @@ impl Call<'_> {
             // function that adds to it changes it where it is. (The list too,
             // unless `only` copies it.)
             let shared = (!list::is_alone(l)).then(|| list::dup(l));
-            // SAFETY: the place is used at once.
-            let old = unsafe { list::only(&mut l, i).replace(UNIT) };
+            let old = list::leave(&mut l, i);
             let new = self.f.try_call(&[old]);
             if new.is_none() && shared.is_some() {
                 list::forget(l);
@@ -316,12 +315,11 @@ impl Call<'_> {
             new
         } else {
             // (The function may look at the name.)
-            let new = self.ask1(list::elements(l)[i]);
+            let new = self.ask1(list::at(l, i));
             self.let_go(l);
             new
         };
-        // SAFETY: the place is used at once.
-        list::forget(unsafe { list::only(&mut l, i).replace(new) });
+        list::forget(list::replace(&mut l, i, new));
         list::forget(self.function());
         l
     }
@@ -340,7 +338,7 @@ impl Call<'_> {
     fn on_option(&self, x: Raw, rest: &[Raw]) -> Option<Raw> {
         let of = list::of(x);
         let good = matches!(of, abi::SOME | abi::OK);
-        let held = || list::elements(x)[0];
+        let held = || list::at(x, 0);
         if of > abi::ERR {
             return (self.native.name == "iterate").then(|| self.iterate(&[&[x], rest].concat()))?;
         }

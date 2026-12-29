@@ -153,8 +153,8 @@ struct Sending<'a> {
 }
 
 impl Sending<'_> {
-    fn all(&mut self, xs: &[Raw], level: usize) -> Result<Vec<Sent>, Stuck> {
-        xs.iter().map(|x| self.sent(*x, level + 1)).collect()
+    fn all(&mut self, xs: impl Iterator<Item = Raw>, level: usize) -> Result<Vec<Sent>, Stuck> {
+        xs.map(|x| self.sent(x, level + 1)).collect()
     }
 
     fn sent(&mut self, r: Raw, level: usize) -> Result<Sent, Stuck> {
@@ -164,12 +164,12 @@ impl Sending<'_> {
         Ok(match r.kind & 0xFF {
             abi::NOTHING => Sent::Nothing,
             abi::OBJECT => carry(self.it, &value(r.kind, r.bits)).map(Sent::Object).ok_or(Stuck)?,
-            abi::LIST => Sent::List(self.all(list::elements(r), level)?),
+            abi::LIST => Sent::List(self.all(list::all(r), level)?),
             abi::RECORD => {
                 let names = list::shape(r).names().iter().map(|n| n.to_string()).collect();
-                Sent::Record(names, self.all(list::elements(r), level)?)
+                Sent::Record(names, self.all(list::all(r), level)?)
             }
-            abi::VARIANT => Sent::Variant(list::of(r), self.all(list::elements(r), level)?),
+            abi::VARIANT => Sent::Variant(list::of(r), self.all(list::all(r), level)?),
             abi::FUNCTION if list::of(r) == abi::LANGUAGE => Sent::Language(Box::new(self.sent(list::elements(r)[0], level + 1)?)),
             abi::FUNCTION if !self.may => return Err(Stuck),
             abi::FUNCTION => {
@@ -179,10 +179,10 @@ impl Sending<'_> {
                     let next = f.len() as u32;
                     f.entry(r.bits).or_insert_with(|| (next, Own::of(r))).0
                 });
-                Sent::Function(own, list::of(r), self.all(list::elements(r), level)?)
+                Sent::Function(own, list::of(r), self.all(list::all(r), level)?)
             }
-            abi::DICT => Sent::Dict(self.all(&map::parts(r), level)?),
-            abi::SET => Sent::Set(self.all(&map::parts(r), level)?),
+            abi::DICT => Sent::Dict(self.all(map::parts(r).into_iter(), level)?),
+            abi::SET => Sent::Set(self.all(map::parts(r).into_iter(), level)?),
             _ => Sent::Whole(r.kind, r.bits),
         })
     }

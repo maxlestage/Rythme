@@ -121,7 +121,10 @@ fn calls_nested_through_the_language() {
 fn a_wide_function_leaves_room_for_the_others() {
     let numbers = |n: usize| (0..n).map(|i| format!("n + {i}")).collect::<Vec<_>>().join(", ");
     let program = |n| {
-        format!("fn deep(n) = if n == 0 then 0 else 1 + deep(n - 1)\nfn wide(n) = print({})\nwide(3)\nprint(deep(900_000))\n", numbers(n))
+        format!(
+            "fn deep(n) = if n == 0 then 0 else 1 + deep(n - 1)\nfn wide(n) = print({})\nwide(int(\"3\"))\nprint(deep(900_000))\n",
+            numbers(n)
+        )
     };
     let dir = Temp::new();
     std::fs::write(dir.join("a.ry"), program(600)).unwrap();
@@ -429,7 +432,12 @@ fn the_table_of_the_program() {
         known: vec!["f".into(), "g".into()],
         given: vec![vec![("x".into(), (0, 1, 2))], vec![]],
         natives: vec!["print".into()],
-        changes: vec![Change { op: 1, at: (0, 1, 2), steps: vec![Step::Index((1, 2, 3), (4, 5, 6)), Step::Field(1, (7, 8, 9))] }],
+        changes: vec![Change {
+            op: 1,
+            at: (0, 1, 2),
+            steps: vec![Step::Index((1, 2, 3), (4, 5, 6)), Step::Field(1, (7, 8, 9))],
+            small: true,
+        }],
         ctors: vec![Ctor {
             name: "Money".into(),
             stored: "Money#1".into(),
@@ -534,8 +542,27 @@ fn broken_plans(text: &str) -> usize {
 /// language gives: tried here on many arguments, with `rythme`.
 #[test]
 fn what_the_functions_of_the_language_give() {
-    use facts::Kind;
     use rythme::{builtins::BUILTINS, source::Span, value::Value};
+    use rythme_native::kinds::{native, Bounds, Kind};
+    /// What this value is, and nothing more.
+    fn exact(v: &Value) -> Kind {
+        match v {
+            Value::Unit => Kind::Unit,
+            Value::Bool(_) => Kind::Bool,
+            Value::Int(n) => Kind::Small(Bounds::one(*n)),
+            Value::Float(_) => Kind::Float,
+            Value::List(l) => Kind::list(l.iter().fold(Kind::Never, |k, x| k.join(exact(x)))),
+            _ => Kind::Any,
+        }
+    }
+    fn is(v: &Value, k: Kind) -> bool {
+        match (v, k) {
+            (_, Kind::Any) | (Value::Unit, Kind::Unit) | (Value::Bool(_), Kind::Bool) | (Value::Float(_), Kind::Float) => true,
+            (Value::Int(n), Kind::Small(s)) => s.lo <= *n && *n <= s.hi,
+            (Value::List(l), Kind::List(of)) => l.iter().all(|x| is(x, of.element())),
+            _ => false,
+        }
+    }
     let values = [
         "()",
         "true",
@@ -562,6 +589,8 @@ fn what_the_functions_of_the_language_give() {
         "dict([[1 2]])",
         "channel()",
         "task()",
+        "is_even",
+        "abs",
     ];
     let source = format!("[{}]", values.join(" "));
     let mut d = Driver::new();
@@ -582,25 +611,17 @@ fn what_the_functions_of_the_language_give() {
         for n in b.min..=b.max.min(3) {
             for i in 0..all.len().pow(n as u32) {
                 let args: Vec<Value> = (0..n).map(|k| all[i / all.len().pow(k as u32) % all.len()].clone()).collect();
-                let first = args.first().map(|v| if matches!(v, Value::List(_)) { Kind::List } else { Kind::Any });
-                let kind = facts::native(b.name, first);
+                let kinds: Vec<Kind> = args.iter().map(exact).collect();
+                let kind = native(b.name, &kinds, Kind::Any);
                 if kind == Kind::Any {
                     continue;
                 }
                 let Ok(v) = (b.func)(&mut d.interp, &args, Span::default()) else { continue };
                 tried += 1;
-                let right = match kind {
-                    Kind::Unit => matches!(v, Value::Unit),
-                    Kind::Bool => matches!(v, Value::Bool(_)),
-                    Kind::Small => matches!(v, Value::Int(_)),
-                    Kind::Float => matches!(v, Value::Float(_)),
-                    Kind::List => matches!(v, Value::List(_)),
-                    k => panic!("`{}` gives {k:?}", b.name),
-                };
-                assert!(right, "`{}` gives {}, not {kind:?}", b.name, v.repr());
+                assert!(is(&v, kind), "`{}` gives {}, not {kind:?}, for {kinds:?}", b.name, v.repr());
             }
         }
-        if tried == before && facts::native(b.name, Some(Kind::List)) != Kind::Any {
+        if tried == before && native(b.name, &[Kind::LIST, Kind::Any, Kind::Any], Kind::Any) != Kind::Any {
             never.push(b.name);
         }
     }

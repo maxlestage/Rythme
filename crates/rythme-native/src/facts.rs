@@ -12,48 +12,13 @@ use rythme::interp::MAX_LIST;
 use rythme::t;
 use rythme::tasks::{body_name, starts_apart, SPAWN_NAME};
 use rythme_ir::hir::{Const, FnId, Is, Step};
-use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Module, Op, Test, Val, Why};
+use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Module, Op, Spread, Test, Val, Why};
 use rythme_ir::syntax::{BinOp, Span, Sym, UnOp};
 
 use crate::functions::{At, What, Wrong};
+use crate::kinds::{self, Bounds, Kind, Of};
+use crate::ways::{self, Ways};
 use crate::{counts, NotYet, Program};
-
-/// How a value travels in the machine code.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind {
-    /// No value comes here.
-    Never,
-    Unit,
-    Bool,
-    /// A whole number of 64 bits, for sure. (An `Int` of the MIR may be larger.)
-    Small,
-    Float,
-    List,
-    /// One of these, a large number, a text, a symbol, a record, a value of a
-    /// `type`, a dict or a set: known when it runs.
-    Any,
-    /// `a..b` for a `for`, never made as a list; its numbers are `Small`.
-    Range(bool),
-    /// The arguments that no definition accepts, for the message.
-    Arguments,
-    /// A constructor, to call.
-    Ctor,
-}
-
-impl Kind {
-    fn join(self, other: Kind) -> Kind {
-        match (self, other) {
-            (Kind::Never, k) | (k, Kind::Never) => k,
-            (a, b) if a == b => a,
-            _ => Kind::Any,
-        }
-    }
-
-    /// May it be a value that is counted, or hold one (the start of a range)?
-    pub fn counted(self) -> bool {
-        matches!(self, Kind::Any | Kind::List | Kind::Never | Kind::Range(false))
-    }
-}
 
 /// Some code of the program: a function, or a line outside of any.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
@@ -92,6 +57,12 @@ pub struct Known {
     /// The whole numbers written in the program.
     pub written: Vec<Option<i64>>,
     pub gives: Kind,
+    /// What it gives by itself: `gives` is any value for a function used as a value.
+    own: Kind,
+    /// The lists written in the program: their elements; and the functions.
+    lists: HashMap<Val, Vec<Val>>,
+    made: HashMap<Val, FnId>,
+    ways: Ways,
     /// The questions of patterns: what they ask, of which value.
     pub asked: HashMap<Val, (Val, Test)>,
     /// The blocks that may run.
@@ -107,6 +78,19 @@ impl Known {
             Kind::Never => (false, false),
             k => sure(k, test).map_or((true, true), |yes| (yes, !yes)),
         }
+    }
+
+    /// What `v` is in this block.
+    pub fn there(&self, at: Block, v: Val) -> Kind {
+        let Kind::Small(mut s) = self.vals[v.0 as usize] else { return self.vals[v.0 as usize] };
+        let other = |y: Val| if let Kind::Small(s) = self.vals[y.0 as usize] { Some(s) } else { None };
+        for said in self.ways.there(at) {
+            match ways::narrowed(said, v, s, other) {
+                Some(new) => s = new,
+                None => return Kind::Never,
+            }
+        }
+        Kind::Small(s)
     }
 
     /// The next blocks that may run.
@@ -128,8 +112,8 @@ pub fn sure(k: Kind, test: &Test) -> Option<bool> {
         (Test::Callable, Kind::Ctor) => Some(true),
         (_, Kind::Any | Kind::Never | Kind::Range(_) | Kind::Arguments | Kind::Ctor) => None,
         (Test::Callable, _) => Some(false),
-        (Test::List { n: 0, more: true }, Kind::List) => Some(true),
-        (Test::List { .. }, Kind::List) => None,
+        (Test::List { n: 0, more: true }, Kind::List(_)) => Some(true),
+        (Test::List { .. }, Kind::List(_)) => None,
         (Test::List { .. } | Test::Starts(_), _) => Some(false),
         (Test::Record | Test::Key(_) | Test::Field(_) | Test::Ctor(..) | Test::Good | Test::Bad, _) => Some(false),
         (Test::Same(_) | Test::Between(..), _) => None,
@@ -180,84 +164,6 @@ impl Facts {
     }
 }
 
-/// What these functions of the language surely give; the others: any value.
-const GIVES: [(&str, Kind); 61] = [
-    ("print", Kind::Unit),
-    ("args", Kind::List),
-    ("float", Kind::Float),
-    ("len", Kind::Small),
-    ("count", Kind::Small),
-    ("is_empty", Kind::Bool),
-    ("contains", Kind::Bool),
-    ("set_at", Kind::List),
-    ("insert_at", Kind::List),
-    ("remove_at", Kind::List),
-    ("sort", Kind::List),
-    ("unique", Kind::List),
-    ("zip", Kind::List),
-    ("enumerate", Kind::List),
-    ("flatten", Kind::List),
-    ("shuffle", Kind::List),
-    ("chunks", Kind::List),
-    ("windows", Kind::List),
-    ("split_at", Kind::List),
-    ("keys", Kind::List),
-    ("values", Kind::List),
-    ("entries", Kind::List),
-    ("split", Kind::List),
-    ("chars", Kind::List),
-    ("lines", Kind::List),
-    ("words", Kind::List),
-    ("starts_with", Kind::Bool),
-    ("ends_with", Kind::Bool),
-    ("is_digit", Kind::Bool),
-    ("is_letter", Kind::Bool),
-    ("is_space", Kind::Bool),
-    ("is_even", Kind::Bool),
-    ("is_odd", Kind::Bool),
-    ("is_subset", Kind::Bool),
-    ("is_disjoint", Kind::Bool),
-    ("is_some", Kind::Bool),
-    ("is_none", Kind::Bool),
-    ("is_ok", Kind::Bool),
-    ("is_err", Kind::Bool),
-    ("is_nan", Kind::Bool),
-    ("is_finite", Kind::Bool),
-    ("sqrt", Kind::Float),
-    ("sin", Kind::Float),
-    ("cos", Kind::Float),
-    ("tan", Kind::Float),
-    ("asin", Kind::Float),
-    ("acos", Kind::Float),
-    ("atan", Kind::Float),
-    ("log", Kind::Float),
-    ("exp", Kind::Float),
-    ("cbrt", Kind::Float),
-    ("hypot", Kind::Float),
-    ("time", Kind::Float),
-    ("char_code", Kind::Small),
-    ("assert", Kind::Unit),
-    ("assert_eq", Kind::Unit),
-    ("random_seed", Kind::Unit),
-    ("await_all", Kind::List),
-    ("cancel", Kind::Unit),
-    ("send", Kind::Unit),
-    ("close", Kind::Unit),
-];
-
-/// What the function of the language of this name gives.
-/// `first`: the kind of its first argument.
-pub fn native(name: &str, first: Option<Kind>) -> Kind {
-    match name {
-        // (On a set, a set.)
-        "push" if first != Some(Kind::List) => Kind::Any,
-        "push" => Kind::List,
-        "reverse" | "take" | "drop" | "slice" | "step_by" if first == Some(Kind::List) => Kind::List,
-        // (`log` of a large number... are Floats too.)
-        name => GIVES.iter().find(|n| n.0 == name).map_or(Kind::Any, |n| n.1),
-    }
-}
-
 /// May this function of the language call one that it receives?
 fn calls_others(name: &str) -> bool {
     // (A task may run where it is started, or where it is waited for.)
@@ -269,7 +175,9 @@ fn calls_others(name: &str) -> bool {
 }
 
 pub fn find(p: &Program) -> Result<Facts, NotYet> {
-    let mut f = Finder { p, facts: Facts::default(), functions: HashSet::new(), changed: true, channels: false };
+    let ints = p.modules.iter().flat_map(|m| m.bodies.iter().chain(&m.top)).flat_map(|b| written(b).into_iter().flatten());
+    let (stops, at) = (kinds::stops(ints), Block(0));
+    let mut f = Finder { p, facts: Facts::default(), functions: HashSet::new(), changed: true, channels: false, stops, at };
     f.channels = p.uses(|name| name == "channel");
     for m in &p.modules {
         f.functions.extend(m.defs.iter().map(|d| m.globals[d.0 .0 as usize].stored));
@@ -280,7 +188,7 @@ pub fn find(p: &Program) -> Result<Facts, NotYet> {
         }
     }
     // Again until nothing changes: a kind only goes from `Never` to one kind,
-    // then to `Any`.
+    // whose bounds only grow, through few steps, then to `Any`.
     while std::mem::take(&mut f.changed) {
         let mut i = 0;
         while i < f.facts.order.len() {
@@ -302,6 +210,10 @@ struct Finder<'a> {
     changed: bool,
     /// Something it goes through may be a channel.
     channels: bool,
+    /// See `kinds::stops`.
+    stops: Vec<i64>,
+    /// The block that it looks at.
+    at: Block,
 }
 
 /// What some code uses, in the functions it calls or makes too.
@@ -475,8 +387,17 @@ impl Finder<'_> {
         if !self.facts.codes.contains_key(&id) {
             let vals = vec![Kind::Never; id.body(self.p).vals.len()];
             let body = id.body(self.p);
-            let known =
-                Known { vals, written: written(body), gives: Kind::Never, asked: asked(body), runs: vec![false; body.blocks.len()] };
+            let known = Known {
+                vals,
+                written: written(body),
+                gives: Kind::Never,
+                own: Kind::Never,
+                lists: lists(body),
+                made: functions(&self.p.modules[id.module()], body),
+                ways: Ways::of(body),
+                asked: asked(body),
+                runs: vec![false; body.blocks.len()],
+            };
             self.facts.codes.insert(id, known);
             self.facts.order.push(id);
             self.changed = true;
@@ -490,16 +411,18 @@ impl Finder<'_> {
 
     fn give(&mut self, id: Id, v: Val, k: Kind) {
         let slot = &mut self.facts.codes.get_mut(&id).expect("reached").vals[v.0 as usize];
-        let new = slot.join(k);
-        self.changed |= new != *slot;
-        *slot = new;
+        self.changed |= add(slot, k, &self.stops);
     }
 
     fn gives(&mut self, id: Id, k: Kind) {
-        let slot = &mut self.facts.codes.get_mut(&id).expect("reached").gives;
-        let new = slot.join(k);
-        self.changed |= new != *slot;
-        *slot = new;
+        let known = self.facts.codes.get_mut(&id).expect("reached");
+        self.changed |= add(&mut known.gives, k, &self.stops);
+    }
+
+    fn gives_itself(&mut self, id: Id, k: Kind) {
+        let known = self.facts.codes.get_mut(&id).expect("reached");
+        self.changed |= add(&mut known.own, k, &self.stops);
+        self.gives(id, k);
     }
 
     fn code(&mut self, id: Id) -> Result<(), NotYet> {
@@ -513,6 +436,7 @@ impl Finder<'_> {
                 continue;
             }
             let block = body.block(at);
+            self.at = at;
             for i in &block.insts {
                 let k = self.op(id, module, body, &i.op, i.out, i.span)?;
                 self.give(id, i.out, k);
@@ -525,13 +449,9 @@ impl Finder<'_> {
         Ok(())
     }
 
-    /// The whole number that `v` surely is.
-    fn constant(&self, id: Id, v: Val) -> Option<i64> {
-        self.facts.codes[&id].written[v.0 as usize]
-    }
-
+    /// What `v` is in the block that it looks at.
     fn kind(&self, id: Id, v: Val) -> Kind {
-        self.facts.codes[&id].vals[v.0 as usize]
+        self.facts.codes[&id].there(self.at, v)
     }
 
     /// The kind of a value that something reads.
@@ -548,7 +468,7 @@ impl Finder<'_> {
             Op::Const(c) => match c {
                 Const::Unit => Kind::Unit,
                 Const::Bool(_) => Kind::Bool,
-                Const::Int(_) => Kind::Small,
+                Const::Int(n) => Kind::Small(Bounds::one(*n)),
                 Const::Float(_) => Kind::Float,
                 Const::Big(_) | Const::Text(_) | Const::Symbol(_) => Kind::Any,
             },
@@ -604,39 +524,42 @@ impl Finder<'_> {
                 let k = self.read(id, *v, place(body, *v))?;
                 let name = module.globals[g.0 as usize].stored;
                 self.global(name, span)?;
-                let new = self.facts.global[&name].join(k);
-                self.changed |= self.facts.global.insert(name, new) != Some(new);
+                let slot = self.facts.global.get_mut(&name).expect("just there");
+                self.changed |= add(slot, k, &self.stops);
                 Kind::Unit
             }
             Op::Unary(op, x) => match (op, self.read(id, *x, span)?) {
                 (UnOp::Not, _) => Kind::Bool,
-                (UnOp::Neg, Kind::Float) => Kind::Float,
-                (UnOp::Neg, Kind::Never) => Kind::Never,
-                (UnOp::Neg, _) => Kind::Any,
+                (UnOp::Neg, k) => kinds::minus(k),
             },
             Op::Binary(op, a, b) => {
                 let ka = self.read(id, *a, span)?;
                 let kb = match self.kind(id, *b) {
-                    Kind::Arguments => Kind::List,
+                    Kind::Arguments => self.list(id, *b),
                     _ => self.read(id, *b, span)?,
                 };
-                let positive = self.constant(id, *b).is_some_and(|n| n > 0);
-                binary(*op, ka, kb, positive)
+                kinds::binary(*op, ka, kb)
             }
             Op::Range(a, b) => {
-                self.read(id, *a, span)?;
-                self.read(id, *b, span)?;
-                if !only_followed(body, out) {
-                    return Ok(Kind::List);
-                }
                 // The numbers go up from the first one; `a..b` stops when there
                 // are more than `MAX_LIST`.
-                Kind::Range(self.constant(id, *a).is_some_and(|n| n < i64::MAX - MAX_LIST as i64))
+                let numbers = match (self.read(id, *a, span)?, self.read(id, *b, span)?) {
+                    (Kind::Never, _) | (_, Kind::Never) => return Ok(Kind::Never),
+                    (Kind::Small(a), b) => a.hi.checked_add(MAX_LIST as i64).map(|most| {
+                        let last = if let Kind::Small(b) = b { b.hi.min(most) } else { most };
+                        Bounds::new(a.lo, last.max(a.lo))
+                    }),
+                    _ => None,
+                };
+                match only_followed(body, out) {
+                    true => Kind::Range(numbers),
+                    false => numbers.map_or(Kind::LIST, |s| Kind::list(Kind::Small(s))),
+                }
             }
             Op::Items(x, names) => match self.kind(id, *x) {
-                k @ (Kind::Range(_) | Kind::Never) if *names == 1 => k,
+                k @ (Kind::Range(_) | Kind::Never | Kind::List(_)) if *names == 1 => k,
                 Kind::Any if *names == 1 && self.channels => Kind::Any,
-                _ => Kind::List,
+                _ => Kind::LIST,
             },
             Op::Test(x, t) => {
                 if !matches!(t, Test::Callable) {
@@ -649,35 +572,38 @@ impl Finder<'_> {
                 if only_refused(body, out) || only_added(body, out) {
                     Kind::Arguments
                 } else {
-                    Kind::List
+                    self.list(id, out)
                 }
             }
-            Op::Append(l, x, _) => {
-                self.read(id, *l, span)?;
-                self.read(id, *x, span)?;
-                Kind::List
+            Op::Append(l, x, spread) => {
+                let (l, x) = (self.read(id, *l, span)?, self.read(id, *x, span)?);
+                match (l, spread) {
+                    (Kind::List(of), Spread::One) => Kind::List(of.with(x)),
+                    (l @ Kind::List(_), Spread::All) if x.is_list() => l.join(x),
+                    _ => Kind::LIST,
+                }
             }
             Op::Sized(l) => self.read(id, *l, span)?,
             Op::Index(x, i) => {
-                self.read(id, *x, span)?;
                 self.read(id, *i, span)?;
-                Kind::Any
+                element(self.read(id, *x, span)?)
             }
-            Op::Part(x, _) => {
-                self.read(id, *x, span)?;
-                Kind::Any
-            }
+            Op::Part(x, _) => element(self.read(id, *x, span)?),
             Op::Rest(x, _) => self.read(id, *x, span)?,
-            Op::Change { from, path, value, .. } => {
+            Op::Change { from, path, op, value } => {
                 let k = self.read(id, *from, span)?;
-                self.read(id, *value, span)?;
+                let new = self.read(id, *value, span)?;
+                let mut way = Vec::with_capacity(path.len());
                 for step in path {
-                    match step {
-                        Step::Index(i, ..) => drop(self.read(id, *i, span)?),
-                        Step::Field(..) => {}
-                    }
+                    way.push(match step {
+                        Step::Index(i, ..) => {
+                            self.read(id, *i, span)?;
+                            Some(())
+                        }
+                        Step::Field(..) => None,
+                    });
                 }
-                k
+                kinds::changed(k, &way, &|old| op.map_or(new, |(op, _)| kinds::binary(op, old, new)))
             }
             Op::Text(vs) => {
                 vs.iter().try_for_each(|v| self.read(id, *v, span).map(drop))?;
@@ -772,7 +698,8 @@ impl Finder<'_> {
                 if let Some(wrong) = wrong {
                     return Ok(gives_when_wrong(wrong, at_place(*n).name));
                 }
-                Ok(native(at_place(*n).name, kinds.first().copied()))
+                let f = args.last().map_or(Kind::Any, |f| self.answers(id, *f));
+                Ok(kinds::native(at_place(*n).name, &kinds, f))
             }
             Callee::Sibling(_) => {
                 no(t!("a function used as a value in this way", "une fonction utilisée comme valeur de cette façon"), span)
@@ -781,6 +708,23 @@ impl Finder<'_> {
             // (Another value is not a function: an error when it runs.)
             Callee::Val(v) => Ok(if self.kind(id, *v) == Kind::Any { Kind::Any } else { Kind::Never }),
         }
+    }
+
+    /// The kind of a list written in the program.
+    fn list(&self, id: Id, list: Val) -> Kind {
+        let elements = self.facts.codes[&id].lists.get(&list);
+        let of = elements.into_iter().flatten().fold(Of::none(), |of, v| of.with(self.kind(id, *v)));
+        if elements.is_some() {
+            Kind::List(of)
+        } else {
+            Kind::LIST
+        }
+    }
+
+    /// What this function gives, when it is known.
+    fn answers(&self, id: Id, f: Val) -> Kind {
+        let made = self.facts.codes[&id].made.get(&f).map(|f| Id::Fn(id.module(), *f));
+        made.and_then(|f| self.facts.codes.get(&f)).map_or(Kind::Any, |f| f.own)
     }
 
     /// Does `functions` check the condition of this constructor in this code?
@@ -801,13 +745,12 @@ impl Finder<'_> {
             let params = &body.block(goto.to).params;
             if let (0, End::Next { list, .. }) = (n, end) {
                 let elem = match self.kind(id, *list) {
-                    Kind::Range(true) => Kind::Small,
-                    Kind::Range(false) => Kind::Any,
-                    Kind::Never => Kind::Never,
-                    _ => Kind::Any,
+                    Kind::Range(Some(s)) => Kind::Small(s),
+                    Kind::Range(None) => Kind::Any,
+                    k => element(k),
                 };
                 self.give(id, params[0], elem);
-                self.give(id, params[1], Kind::Small);
+                self.give(id, params[1], Kind::Small(kinds::TURNS));
             }
             for (p, a) in params[end.given(n)..].iter().zip(&goto.args) {
                 // (The place is looked for in the whole body: only for a refusal.)
@@ -823,13 +766,15 @@ impl Finder<'_> {
             End::If(v, _, _, span) => drop(self.read(id, *v, *span)?),
             End::Return(v) => {
                 let k = self.read(id, *v, near(*v))?;
-                self.gives(id, k);
+                self.gives_itself(id, k);
             }
             End::TailCall { f, args, test, span } => {
                 let k = self.call(id, f, args, None, *span)?;
                 self.gives(id, k);
+                let own = if let Callee::Fn(g) = f { self.facts.codes[&Id::Fn(id.module(), *g)].own } else { k };
+                self.gives_itself(id, own);
                 if *test {
-                    self.gives(id, Kind::Bool);
+                    self.gives_itself(id, Kind::Bool);
                 }
                 // The function called gives its value in the same way.
                 if let Callee::Fn(g) = f {
@@ -841,6 +786,25 @@ impl Finder<'_> {
             End::Fail(_, v, span) => drop(self.read(id, *v, *span)?),
         }
         Ok(())
+    }
+}
+
+/// Adds a kind to what a place may have; does it change?
+fn add(slot: &mut Kind, k: Kind, stops: &[i64]) -> bool {
+    let new = slot.join(k);
+    if new == *slot {
+        return false;
+    }
+    *slot = new.wider(*slot, stops);
+    true
+}
+
+/// One of the values that this one is made of.
+fn element(k: Kind) -> Kind {
+    match k {
+        Kind::List(of) => of.element(),
+        Kind::Never => Kind::Never,
+        _ => Kind::Any,
     }
 }
 
@@ -875,6 +839,26 @@ fn gives_when_wrong(wrong: &Wrong, name: &str) -> Kind {
             }
         }
     }
+}
+
+/// The lists written in this code, and their elements.
+fn lists(body: &Body) -> HashMap<Val, Vec<Val>> {
+    let insts = body.blocks.iter().flat_map(|b| &b.insts);
+    insts.filter_map(|i| if let Op::List(vs) = &i.op { Some((i.out, vs.clone())) } else { None }).collect()
+}
+
+/// The functions made in this code, or read by their name.
+fn functions(module: &Module, body: &Body) -> HashMap<Val, FnId> {
+    let insts = body.blocks.iter().flat_map(|b| &b.insts);
+    let function = |op: &Op| match op {
+        Op::Closure(f, _) => Some(*f),
+        Op::Global(g, _) => match module.globals[g.0 as usize].is {
+            Is::Fn(f) => Some(f),
+            _ => None,
+        },
+        _ => None,
+    };
+    insts.filter_map(|i| Some((i.out, function(&i.op)?))).collect()
 }
 
 /// The values that questions of patterns answer.
@@ -985,26 +969,4 @@ fn only_refused(body: &Body, list: Val) -> bool {
         b.insts.iter().all(|i| !i.op.reads().contains(&list))
             && (!b.end.reads().contains(&list) || matches!(b.end, End::Fail(Why::NoClause | Why::Rule(_), ..)))
     })
-}
-
-/// What `a op b` gives when it gives a value; `positive`: `b` is written, and
-/// more than 0.
-fn binary(op: BinOp, a: Kind, b: Kind, positive: bool) -> Kind {
-    let float = a == Kind::Float || b == Kind::Float;
-    let small = a == Kind::Small && b == Kind::Small;
-    let numbers = matches!(a, Kind::Small | Kind::Float) && matches!(b, Kind::Small | Kind::Float);
-    match op {
-        _ if a == Kind::Never || b == Kind::Never => Kind::Never,
-        BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge | BinOp::And | BinOp::Or => Kind::Bool,
-        // (A number and a text give a text.)
-        BinOp::Add if numbers && float => Kind::Float,
-        BinOp::Add if a == Kind::List && b == Kind::List => Kind::List,
-        BinOp::Add => Kind::Any,
-        _ if float => Kind::Float,
-        BinOp::Div => Kind::Float,
-        // (`-9223372036854775808 // -1` is a large number.)
-        BinOp::IntDiv if small && positive => Kind::Small,
-        BinOp::Mod if small => Kind::Small,
-        _ => Kind::Any,
-    }
 }

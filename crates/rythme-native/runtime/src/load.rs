@@ -85,7 +85,8 @@ macro_rules! functions {
 functions! {
     rythme_extend rythme_spread rythme_sized rythme_index rythme_items rythme_merge rythme_call
     rythme_change rythme_numbers rythme_wrong rythme_binary rythme_unary rythme_range rythme_text
-    rythme_native rythme_condition rythme_too_deep rythme_unknown rythme_fail rythme_next rythme_stopped;
+    rythme_native rythme_condition rythme_too_deep rythme_unknown rythme_fail rythme_next rythme_stopped
+    rythme_too_far;
     // These never stop.
     rythme_dup rythme_drop rythme_list rythme_append rythme_record rythme_with rythme_variant rythme_find
     rythme_function rythme_rest rythme_after rythme_matches

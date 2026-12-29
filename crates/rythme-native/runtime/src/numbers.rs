@@ -2,6 +2,7 @@
 //! usual cases: the same operations in the same order as in `rythme`, whose
 //! code runs the other cases.
 
+use crate::list::Numbers;
 use crate::{abi, list, Raw};
 
 /// Larger products are for `rythme`, which has a limit: the copy of the
@@ -20,8 +21,16 @@ fn raw(x: f64) -> Raw {
     Raw { kind: abi::FLOAT, bits: x.to_bits() as i64 }
 }
 
+/// The numbers of a list; `None`: it has something else.
+fn cells_of(l: Raw) -> Option<Vec<f64>> {
+    match list::numbers(l) {
+        Some(Numbers::Floats(xs)) => Some(xs.to_vec()),
+        _ => list::all(l).map(number).collect(),
+    }
+}
+
 fn vector(xs: &[f64]) -> Raw {
-    list::make(xs.iter().map(|x| raw(*x)))
+    list::floats(xs)
 }
 
 /// Rows of the same length, without an empty one.
@@ -32,15 +41,13 @@ struct Matrix {
 
 impl Matrix {
     fn of(r: Raw) -> Option<Matrix> {
-        let rows = list::is_list(r).then(|| list::elements(r))?;
-        let first = rows.first().filter(|row| list::is_list(**row))?;
-        let cols = Some(list::len(*first)).filter(|n| *n > 0)?;
+        let rows = list::is_list(r).then(|| list::all(r))?;
+        let first = rows.first().filter(|row| list::is_list(*row))?;
+        let cols = Some(list::len(first)).filter(|n| *n > 0)?;
         let mut cells = Vec::with_capacity(rows.len() * cols);
         for row in rows {
-            let row = list::is_list(*row).then(|| list::elements(*row)).filter(|row| row.len() == cols)?;
-            for x in row {
-                cells.push(number(*x)?);
-            }
+            let row = list::is_list(row).then_some(row).filter(|row| list::len(*row) == cols)?;
+            cells.extend(cells_of(row)?);
         }
         Some(Matrix { cells, cols })
     }
@@ -56,7 +63,7 @@ impl Matrix {
 
 fn product(a: Raw, b: Raw) -> Option<Raw> {
     let m = Matrix::of(a)?;
-    let numbers: Option<Vec<f64>> = list::elements(b).iter().map(|x| number(*x)).collect();
+    let numbers = cells_of(b);
     let by_vector = numbers.is_some();
     let n = match numbers {
         Some(cells) => Matrix { cells, cols: 1 },
@@ -85,34 +92,32 @@ fn both(a: Raw, b: Raw, op: fn(f64, f64) -> f64) -> Option<Raw> {
     if list::len(a) != list::len(b) || list::len(a) == 0 {
         return None;
     }
-    if list::is_list(list::elements(a)[0]) {
+    if list::is_list(list::at(a, 0)) {
         let (x, y) = (Matrix::of(a)?, Matrix::of(b)?);
         let cells: Vec<f64> = x.cells.iter().zip(&y.cells).map(|(p, q)| op(*p, *q)).collect();
         return (x.cols == y.cols).then(|| Matrix { cells, cols: x.cols }.raw());
     }
-    let pairs = list::elements(a).iter().zip(list::elements(b));
-    let all: Option<Vec<f64>> = pairs.map(|(p, q)| Some(op(number(*p)?, number(*q)?))).collect();
-    Some(vector(&all?))
+    let (xs, ys) = (cells_of(a)?, cells_of(b)?);
+    Some(vector(&xs.iter().zip(&ys).map(|(p, q)| op(*p, *q)).collect::<Vec<f64>>()))
 }
 
 fn scale(a: Raw, k: f64) -> Option<Raw> {
-    if list::is_list(*list::elements(a).first()?) {
+    if list::is_list(list::all(a).first()?) {
         let mut m = Matrix::of(a)?;
         m.cells.iter_mut().for_each(|x| *x *= k);
         return Some(m.raw());
     }
-    let all: Option<Vec<f64>> = list::elements(a).iter().map(|x| Some(number(*x)? * k)).collect();
-    Some(vector(&all?))
+    Some(vector(&cells_of(a)?.iter().map(|x| x * k).collect::<Vec<f64>>()))
 }
 
 fn dot(a: Raw, b: Raw) -> Option<Raw> {
-    let (xs, ys) = (list::elements(a), list::elements(b));
-    if xs.len() != ys.len() {
+    if list::len(a) != list::len(b) {
         return None;
     }
+    let (xs, ys) = (cells_of(a)?, cells_of(b)?);
     let mut total = 0.0;
-    for (x, y) in xs.iter().zip(ys) {
-        total += number(*x)? * number(*y)?;
+    for (x, y) in xs.iter().zip(&ys) {
+        total += x * y;
     }
     Some(raw(total))
 }

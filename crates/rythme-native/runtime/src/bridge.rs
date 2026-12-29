@@ -10,6 +10,7 @@ use std::rc::Rc;
 use rythme::dict::Map;
 use rythme::value::{List, Record, Value, Variant};
 
+use crate::list::Numbers;
 use crate::map::{Own, Tree, UNIT};
 use crate::{abi, calls, list, map, raw, state, value, Raw};
 
@@ -69,10 +70,16 @@ impl Hasher for Mix {
     }
 }
 
-/// The values that are made at once: a function, a list of Floats.
+/// The values that are made at once: a function, a compact list, a list of
+/// Floats.
 fn whole(r: Raw) -> Option<Value> {
     if r.kind & 0xFF == abi::FUNCTION {
         return Some(calls::value(r));
+    }
+    match list::numbers(r) {
+        Some(Numbers::Floats(xs)) if !xs.is_empty() => return Some(Value::List(List::floats(xs.to_vec()))),
+        Some(_) => return Some(Value::list(list::all(r).map(|x| value(x.kind, x.bits)).collect())),
+        None => {}
     }
     Some(Value::List(List::floats(floats(r)?)))
 }
@@ -196,7 +203,7 @@ impl Bridge<'_> {
                 let known = place(v).and_then(|at| self.back.get_mut().get(at).or_else(|| under(at))).map(list::dup);
                 let known = known.or_else(|| simple(v)).or_else(|| {
                     let Value::List(l) = v else { return None };
-                    let r = list::make(l.as_floats()?.iter().map(|x| Raw { kind: abi::FLOAT, bits: x.to_bits() as i64 }));
+                    let r = list::floats(l.as_floats()?);
                     // (Not when it is the whole value, or empty: see `place`.)
                     if let Some(at) = place(v).filter(|_| !open.is_empty() && !l.is_empty()) {
                         self.back.get_mut().known.insert(at, r);

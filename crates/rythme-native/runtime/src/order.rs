@@ -32,8 +32,8 @@ pub fn total(a: Raw, b: Raw) -> Ordering {
     if !list::is_made(a) {
         return seen(a, b, Value::total_cmp);
     }
-    let (xs, ys) = (list::elements(a), list::elements(b));
-    let first = xs.iter().zip(ys).map(|(x, y)| if x.kind == abi::INT && y.kind == abi::INT { x.bits.cmp(&y.bits) } else { total(*x, *y) });
+    let (xs, ys) = (list::all(a), list::all(b));
+    let first = xs.zip(ys).map(|(x, y)| if x.kind == abi::INT && y.kind == abi::INT { x.bits.cmp(&y.bits) } else { total(x, y) });
     first.into_iter().find(|o| o.is_ne()).unwrap_or(xs.len().cmp(&ys.len()))
 }
 
@@ -51,7 +51,7 @@ pub fn sorted(keys: &[Raw], back: bool) -> Option<Vec<usize>> {
     // (What `Value::total_cmp` says of numbers of two kinds in lists is not
     // that of each one.)
     let plain = |k: &Raw| !list::is_made(*k);
-    let easy = |k: &Raw| list::is_list(*k) && list::elements(*k).iter().all(|x| plain(x) && x.kind != abi::FLOAT);
+    let easy = |k: &Raw| list::is_list(*k) && list::all(*k).all(|x| plain(&x) && x.kind != abi::FLOAT);
     if !keys.iter().all(plain) && !keys.iter().all(easy) {
         return None;
     }
@@ -60,9 +60,9 @@ pub fn sorted(keys: &[Raw], back: bool) -> Option<Vec<usize>> {
 }
 
 /// The smallest of these values, or the largest, the first of the equal ones.
-pub fn best(xs: &[Raw], want: Ordering) -> Option<Raw> {
-    let (first, others) = xs.split_first()?;
-    others.iter().try_fold(*first, |best, x| Some(if compare(*x, best)? == want { *x } else { best }))
+pub fn best(mut xs: impl Iterator<Item = Raw>, want: Ordering) -> Option<Raw> {
+    let first = xs.next()?;
+    xs.try_fold(first, |best, x| Some(if compare(x, best)? == want { x } else { best }))
 }
 
 /// `a == b`.
@@ -78,6 +78,10 @@ pub fn same(a: &[Raw], b: &[Raw]) -> bool {
                 (true, true) if tag(*x) != tag(*y) => false,
                 (true, true) if map::is(*x) => same_map(*x, *y),
                 (true, true) if tag(*x) == abi::FUNCTION => x.bits == y.bits || same_language(*x, *y),
+                (true, true) if list::numbers(*x).is_some() || list::numbers(*y).is_some() => {
+                    let alike = |x: Raw, y: Raw| !list::is_made(x) && !list::is_made(y) && same(&[x], &[y]);
+                    list::len(*x) == list::len(*y) && list::all(*x).zip(list::all(*y)).all(|(x, y)| alike(x, y))
+                }
                 (true, true) => {
                     let (xs, ys) = (list::elements(*x), list::elements(*y));
                     let alike = list::is_list(*x) || list::of(*x) == list::of(*y);
@@ -129,7 +133,7 @@ struct Pair {
 }
 
 enum Parts {
-    Slice(&'static [Raw]),
+    Row(list::All),
     Made(std::vec::IntoIter<Raw>),
 }
 
@@ -137,24 +141,20 @@ impl Parts {
     fn of(r: Raw) -> Parts {
         match map::is(r) {
             true => Parts::Made(map::parts(r).into_iter()),
-            false => Parts::Slice(list::elements(r)),
+            false => Parts::Row(list::all(r)),
         }
     }
 
     fn len(&self) -> usize {
         match self {
-            Parts::Slice(s) => s.len(),
+            Parts::Row(xs) => xs.len(),
             Parts::Made(v) => v.len(),
         }
     }
 
     fn next(&mut self) -> Option<Raw> {
         match self {
-            Parts::Slice(s) => {
-                let (x, rest) = s.split_first()?;
-                *s = rest;
-                Some(*x)
-            }
+            Parts::Row(xs) => xs.next(),
             Parts::Made(v) => v.next(),
         }
     }
@@ -219,8 +219,8 @@ fn other_keys(a: Raw, b: Raw) -> Ordering {
         (true, false) => Ordering::Greater,
         _ if tag(a) != tag(b) => tag(a).cmp(&tag(b)),
         _ if list::is_list(a) => {
-            let (xs, ys) = (list::elements(a), list::elements(b));
-            let first = xs.iter().zip(ys).map(|(x, y)| keys(*x, *y)).find(|o| *o != Ordering::Equal);
+            let (xs, ys) = (list::all(a), list::all(b));
+            let first = xs.zip(ys).map(|(x, y)| keys(x, y)).find(|o| *o != Ordering::Equal);
             first.unwrap_or_else(|| xs.len().cmp(&ys.len()))
         }
         _ => {

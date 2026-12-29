@@ -13,7 +13,7 @@ use rythme::builtins::at_place;
 use rythme_ir::hir::Const;
 use rythme_ir::mir::{Body, Callee, End, Op, Spread, Val};
 
-use crate::facts::Kind;
+use crate::kinds::Kind;
 
 /// Values to count once more (one entry for each time), then to forget.
 #[derive(Default, Clone, Debug, PartialEq)]

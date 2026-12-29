@@ -144,7 +144,7 @@ pub fn is_key(k: Raw) -> bool {
             return false;
         }
         if list::is_row(r) {
-            todo.extend(list::elements(r));
+            todo.extend(list::all(r));
         } else if is(r) && !is_set(r) {
             todo.extend(tree(r).iter().map(|(_, x)| x.raw()));
         }

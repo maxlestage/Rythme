@@ -10,8 +10,11 @@
 //! first word holds `LIST` (8 bits), the position of its first element in the
 //! row (24 bits) and its length (32 bits); its second word is the address of
 //! the row: how many lists share it, how many values are written, how many
-//! fit, whether it grew already; then the values, two words each. The values
-//! written never change, unless a single list holds the row. (These are the
+//! fit, whether it grew already and the kind of the values, then the address of
+//! the first one. Whole numbers only, Floats only or Bools only take 8 bytes
+//! each, or 1 (a compact list): their kind is in the row. The others take two
+//! words each. A compact row may become a wide one, never the other way. The
+//! values written never change, unless a single list holds the row. (These are the
 //! choices of `rythme`, in `src/buffer.rs`: adding at the end, taking the
 //! rest and changing an element cost the same in both.)
 //!
@@ -47,9 +50,13 @@ pub const LANGUAGE: i64 = 0;
 pub const OWNERS: i32 = 0;
 pub const USED: i32 = 8;
 pub const ROOM: i32 = 16;
-/// The fourth word of a record or of a value of a `type`.
+/// The fourth word of a record or of a value of a `type`, then their values.
 pub const OF: i32 = 24;
 pub const ELEMENTS: i32 = 32;
+/// In the row of a list: the kind of its elements (32 bits) when it is compact,
+/// 0 otherwise, and the address of the first one.
+pub const LAYOUT: i32 = 24;
+pub const DATA: i32 = 32;
 
 /// The first constructors of `Info::ctors`: those of the language.
 pub const CTORS: [&str; 4] = ["None", "Some", "Ok", "Err"];
@@ -236,6 +243,9 @@ pub struct Change {
     /// For each index: its place, and the one from the name to `]`. For each
     /// field: its name among `Info::names`, and the place of this name.
     pub steps: Vec<Step>,
+    /// The code counts on a whole number of 64 bits there: a larger one stops
+    /// the program (`rythme_too_far`).
+    pub small: bool,
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -412,7 +422,7 @@ fields!(Info sources constants questions globals known given natives changes cto
 fields!(Task name constant reads apart);
 fields!(Function name clauses);
 fields!(Callable name at params defaults ret);
-fields!(Change op at steps);
+fields!(Change op at steps small);
 fields!(Ctor name stored type_name type_stored index fields rule check);
 fields!(Site at extra function file hidden held);
 fields!(Code kept calls);
