@@ -152,7 +152,7 @@ impl Writer {
         let int = |w: &mut Self| w.expr(Is::Int, d);
         let one = [Is::Int];
         match is {
-            Is::Int => match self.r.under(15) {
+            Is::Int => match self.r.under(18) {
                 0..=2 => format!("{}({})", self.expr(Is::Fn, d), int(self)),
                 3 => format!("{}({} {})", self.expr(Is::Two, d), int(self), int(self)),
                 4 => format!("{}({})({})", self.expr(Is::Makes, d), self.expr(Is::Fn, d), int(self)),
@@ -168,6 +168,13 @@ impl Writer {
                 }
                 12 => format!("fold({} {} fn(z k) = k(z))", self.expr(Is::Fns, d), int(self)),
                 13 => format!("len(filter({} {}))", self.expr(Is::List, d), self.expr(Is::Asks, d)),
+                14 => format!("{}({})", self.r.pick(&["max", "min"]), self.expr(Is::List, d)),
+                15 => {
+                    let (f, k) = (self.r.pick(&["index_of", "last_index_of"]), [Is::List, Is::Text][self.r.under(2)]);
+                    let part = if k == Is::List { Is::Int } else { k };
+                    format!("unwrap_or({f}({} {}) 9)", self.expr(k, d), self.expr(part, d))
+                }
+                16 => format!("occurrences({} {})", self.expr(Is::Fns, d), self.expr(Is::Fn, d)),
                 _ => format!("({} {} {})", int(self), self.r.pick(&["+", "-", "*"]), int(self)),
             },
             Is::Bool => match self.r.under(6) {
@@ -179,12 +186,13 @@ impl Writer {
                 }
                 _ => format!("({} {} {})", int(self), self.r.pick(&["<", ">=", "=="]), int(self)),
             },
-            Is::Text => match self.r.under(3) {
+            Is::Text => match self.r.under(4) {
                 0 => format!("tag({})", self.expr(Is::Any, d)),
                 1 => format!("text({})", self.expr(Is::Fn, d)),
+                2 => format!("join({} {})", self.expr(Is::List, d), self.expr(Is::Text, d)),
                 _ => format!("({} + text({}))", self.expr(Is::Text, d), int(self)),
             },
-            Is::List => match self.r.under(19) {
+            Is::List => match self.r.under(24) {
                 0..=2 => format!("map({} {})", self.expr(Is::List, d), self.expr(Is::Fn, d)),
                 3 => format!("filter({} {})", self.expr(Is::List, d), self.expr(Is::Asks, d)),
                 4 | 5 => format!("sort_by({} {})", self.expr(Is::List, d), self.expr(Is::Fn, d)),
@@ -206,6 +214,18 @@ impl Writer {
                     let (l, c) = (self.expr(Is::List, d), self.expr(Is::Asks, d));
                     format!("filter_map({l} fn(z) = if {c}(z) then Some(z) else None)")
                 }
+                18 => format!("update_at({} {} {})", self.expr(Is::List, d), self.r.pick(&["0", "-1", "1"]), self.expr(Is::Fn, d)),
+                19 => format!("{}({})", self.r.pick(&["sort", "rotate_by", "reverse"]), self.expr(Is::List, d)),
+                20 => {
+                    let (l, m) = (self.expr(Is::List, d), self.expr(Is::List, d));
+                    if self.r.once_in(2) {
+                        format!("interleave({l} {m})")
+                    } else {
+                        format!("flatten(sort([{l} {m}]))")
+                    }
+                }
+                21 => format!("{}({} {})", self.r.pick(&["intersperse", "rotate_by", "repeat"]), self.expr(Is::List, d), self.r.under(4)),
+                22 => format!("flatten(unzip([{} {}]))", self.expr(Is::List, d), self.expr(Is::List, d)),
                 _ => format!("[{} {}]", int(self), int(self)),
             },
             Is::Fn => match self.r.under(12) {
@@ -240,8 +260,9 @@ impl Writer {
                 4 => format!("kept({})", self.expr(Is::Fn, d)),
                 _ => format!("[{} {}]", self.expr(Is::Fn, d), self.expr(Is::Fn, d)),
             },
-            Is::Rec => match self.r.under(3) {
+            Is::Rec => match self.r.under(4) {
                 0 => format!("{{..{} go: {}}}", self.expr(Is::Rec, d), self.expr(Is::Fn, d)),
+                1 => format!("update({} \"n\" 0 {})", self.expr(Is::Rec, d), self.expr(Is::Fn, d)),
                 _ => format!("{{go: {} n: {}}}", self.expr(Is::Fn, d), int(self)),
             },
             Is::Any => {
@@ -269,7 +290,7 @@ impl Writer {
     }
 
     fn statement(&mut self, level: usize) {
-        match self.r.under(if level > 3 { 12 } else { 18 }) {
+        match self.r.under(if level > 3 { 14 } else { 20 }) {
             0..=3 => {
                 let (a, b) = (self.kind(), [Is::Int, Is::List, Is::Text][self.r.under(3)]);
                 let (a, b) = (self.expr(a, 2), self.expr(b, 3));
@@ -301,7 +322,22 @@ impl Writer {
                 let n = self.r.under(6);
                 self.line(level, format!("print(down(down {n}) times(30 less 40))"));
             }
-            12 | 13 => {
+            // The function may look at the name that changes.
+            12 => {
+                if let Some(n) = self.name(Is::List) {
+                    let (i, f) = (self.r.pick(&["0", "-1", "1"]), self.expr(Is::Fn, 2));
+                    let f = if self.r.once_in(2) { f } else { format!("(fn(z) = {f}(z) + len({n}))") };
+                    self.line(level, format!("if len({n}) > 0 then {n} = update_at({n} {i} {f})"));
+                }
+            }
+            13 => {
+                if let Some(n) = self.name(Is::Rec) {
+                    let (k, f) = (self.r.pick(&["n", "m"]), self.expr(Is::Fn, 2));
+                    let f = if self.r.once_in(2) { f } else { format!("(fn(z) = {f}(z) + {n}.n)") };
+                    self.line(level, format!("{n} = update({n} \"{k}\" 5 {f})"));
+                }
+            }
+            14 | 15 => {
                 let x = self.unused();
                 let known = self.names.len();
                 let (of, one) = [(Is::Fns, Is::Fn), (Is::List, Is::Int)][self.r.under(2)];
@@ -312,7 +348,7 @@ impl Writer {
                 self.names.truncate(known);
                 self.line(level, "end");
             }
-            14 => {
+            16 => {
                 let c = self.expr(Is::Bool, 2);
                 self.line(level, format!("if {c} then"));
                 self.body(level + 1, 2);
@@ -320,7 +356,7 @@ impl Writer {
                 self.body(level + 1, 1);
                 self.line(level, "end");
             }
-            15 => {
+            17 => {
                 let k = [Is::Any, Is::Fn, Is::Rec][self.r.under(3)];
                 let v = self.expr(k, 2);
                 self.line(level, format!("match {v}"));
