@@ -76,7 +76,10 @@ pub const PT: Texts = Texts {
         ("rythme check ola.ry", "encontrar os problemas sem rodar o programa"),
         ("rythme verify ola.ry", "dizer quais promessas (requires, ensures) estão provadas, sem executar o programa"),
         ("rythme profile ola.ry", "dizer onde um programa gasta o tempo: as funções e as linhas que mais demoram"),
-        ("rythme build --native ola.ry", "fazer um programa que funciona sem Rythme; --native: código de máquina, mais rápido a calcular (Linux, macOS)"),
+        (
+            "rythme build --native ola.ry",
+            "fazer um programa que funciona sem Rythme; --native: código de máquina, mais rápido a calcular (Linux, macOS)",
+        ),
         ("rythme test ola.ry", "rodar os testes escritos no arquivo; rythme test . os de uma pasta (--filter, --watch)"),
         ("rythme fmt ola.ry", "dar ao código a formatação oficial"),
         ("rythme help map", "a ajuda de um assunto ou de uma função"),

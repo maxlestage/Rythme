@@ -76,7 +76,10 @@ pub const FR: Texts = Texts {
         ("rythme check bonjour.ry", "trouver les problèmes sans lancer le programme"),
         ("rythme prouver bonjour.ry", "dire quelles promesses (requires, ensures) sont prouvées, sans lancer le programme"),
         ("rythme profiler bonjour.ry", "dire où un programme passe son temps : les fonctions et les lignes qui en prennent le plus"),
-        ("rythme construire --native bonjour.ry", "faire un programme qui marche sans Rythme ; --native : du code machine, plus rapide pour calculer (Linux, macOS)"),
+        (
+            "rythme construire --native bonjour.ry",
+            "faire un programme qui marche sans Rythme ; --native : du code machine, plus rapide pour calculer (Linux, macOS)",
+        ),
         ("rythme test bonjour.ry", "lancer les tests écrits dans le fichier ; rythme test . ceux d'un dossier (--filter, --watch)"),
         ("rythme fmt bonjour.ry", "mettre le code en forme dans le style officiel"),
         ("rythme help map", "l'aide d'un sujet ou d'une fonction"),
