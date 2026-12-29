@@ -7,13 +7,10 @@ use std::rc::Rc;
 
 use crate::hir::*;
 use crate::syntax::ast::{self, ExprKind, ListItem, PatKind, Pattern, RecordItem, Stmt, TemplatePart};
-use crate::syntax::{used_names, FnDef, PromiseKind, Span, Sym, SymMap, Ty};
+use crate::syntax::{body_name, used_names, FnDef, PromiseKind, Span, Sym, SymMap, Ty, NOT_GIVEN, SPAWN_NAME};
 use crate::Unsupported;
 
 type Res<T> = Result<T, Unsupported>;
-
-/// What is refused for the promises, that this form does not have yet there.
-pub const PROMISE: &str = "a promise of an `async fn`";
 
 /// What the rest of the program says about the names of a file.
 pub struct Env<'a> {
@@ -50,6 +47,7 @@ pub fn file(items: &[ast::Item], env: &Env) -> Res<Module> {
         line: false,
         giving: Giving::New,
         given: Vec::new(),
+        half: None,
     };
     r.file(items)?;
     r.m.fns = r.fns.into_iter().map(|f| f.expect("each function is prepared")).collect();
@@ -110,6 +108,17 @@ struct Resolver<'a> {
     /// The names of the program that a pattern gives, with where it leaves
     /// their value.
     given: Vec<(Sym, LocalId, Span)>,
+    /// The function to prepare is one of the two of an `async fn`.
+    half: Option<Half>,
+}
+
+/// The functions of an `async fn` with a `requires`: the one that a call runs,
+/// which checks it and starts the task (with the function of this name), and
+/// the one the task runs. (Without a `requires`: `ast::async_starter`.)
+#[derive(Clone, Copy)]
+enum Half {
+    Call(Sym),
+    Task,
 }
 
 impl Resolver<'_> {
@@ -144,18 +153,31 @@ impl Resolver<'_> {
         let mut defs = Vec::new();
         for item in items {
             if let ast::Item::Stmt(Stmt::Fn(def)) = item {
-                let id = self.new_fn();
                 let name = self.stored(def.name.expect("seen above"));
-                let g = self.global(name);
-                if times[&name] == 1 && (self.env.own)(name) && !def.is_async {
-                    self.m.globals[g.0 as usize].is = Is::Fn(id);
+                let sure = times[&name] == 1 && (self.env.own)(name);
+                if !def.is_async {
+                    defs.push(self.define(name, sure, def.clone(), None));
+                    continue;
                 }
-                self.m.defs.push((g, id));
-                defs.push((id, def));
+                let task = body_name(name);
+                self.start.insert(task, ());
+                self.known.insert(task, ());
+                if ast::promises(&def.clauses[0].body).any(|p| p.kind == PromiseKind::Requires) {
+                    defs.push(self.define(task, sure, def.clone(), Some(Half::Task)));
+                    defs.push(self.define(name, sure, def.clone(), Some(Half::Call(task))));
+                } else {
+                    defs.push(self.define(task, sure, def.clone(), None));
+                    let names = (Sym::new(SPAWN_NAME), Sym::new(NOT_GIVEN));
+                    defs.push(self.define(name, sure, ast::async_starter(def, task, names, true), None));
+                }
             }
         }
-        for (id, def) in rules.into_iter().chain(defs) {
+        for (id, def) in rules {
             self.func(def, id, Vec::new(), &[])?;
+        }
+        for (id, def, half) in defs {
+            self.half = half;
+            self.func(&def, id, Vec::new(), &[])?;
         }
         self.line = true;
         for item in items {
@@ -189,6 +211,16 @@ impl Resolver<'_> {
             }
         }
         Ok(())
+    }
+
+    /// A function of the file, to prepare. `sure`: nothing replaces it.
+    fn define(&mut self, name: Sym, sure: bool, def: Rc<FnDef>, half: Option<Half>) -> (FnId, Rc<FnDef>, Option<Half>) {
+        let (id, g) = (self.new_fn(), self.global(name));
+        if sure {
+            self.m.globals[g.0 as usize].is = Is::Fn(id);
+        }
+        self.m.defs.push((g, id));
+        (id, def, half)
     }
 
     fn code(&mut self, span: Span, body: impl FnOnce(&mut Self) -> Res<Expr>) -> Res<Code> {
@@ -377,6 +409,7 @@ impl Resolver<'_> {
         start: &[(Taken, Option<Sym>)],
     ) -> Res<Vec<(Taken, Option<Sym>)>> {
         let members = group.iter().map(|g| g.1).collect();
+        let half = self.half.take();
         self.funs.push(Fun { group, ..Fun::default() });
         for _ in 0..def.arity {
             self.new_local(None, def.span);
@@ -406,7 +439,7 @@ impl Resolver<'_> {
                 });
             }
             let guard = c.guard.as_ref().map(|g| self.expr(g)).transpose()?;
-            clauses.push(Clause { params, guard, body: self.body(def, &c.body)? });
+            clauses.push(Clause { params, guard, body: self.body(def, c, half)? });
         }
         let f = self.funs.pop().expect("the function");
         let taken = f.captures.iter().map(|&(t, l)| (t, f.locals[l.0 as usize].name)).collect();
@@ -425,15 +458,26 @@ impl Resolver<'_> {
     }
 
     /// The body of a definition of `def`: with an `ensures`, its result is checked.
-    fn body(&mut self, def: &FnDef, body: &ast::Expr) -> Res<Expr> {
-        if def.is_async {
-            if let Some(p) = ast::promises(body).next() {
-                return Err(Unsupported(PROMISE, p.at));
-            }
+    fn body(&mut self, def: &FnDef, clause: &ast::Clause, half: Option<Half>) -> Res<Expr> {
+        let body = &clause.body;
+        if let Some(Half::Call(task)) = half {
+            let requires = ast::promises(body).filter(|p| p.kind == PromiseKind::Requires);
+            let mut out = requires.map(|p| self.promise(p)).collect::<Res<Vec<_>>>()?;
+            let args = (0..def.arity).map(|i| Item::One(at(Kind::Local(LocalId(number(i))), clause.span))).collect();
+            let name = at(Kind::Const(Const::Text(Rc::from(&*task.name()))), clause.span);
+            let args = vec![name, at(Kind::List(args), clause.span), self.name(task, clause.span)];
+            let start = self.name(Sym::new(SPAWN_NAME), clause.span);
+            out.push(at(Kind::Call(Box::new(start), args), clause.span));
+            return Ok(at(Kind::Block(out), clause.span));
         }
+        // (The call has checked what it `requires`.)
+        let first = match (&body.kind, half) {
+            (ExprKind::Block(stmts), Some(Half::Task)) => stmts.iter().take_while(|s| requires(s)).count(),
+            _ => 0,
+        };
         let ensures: Vec<&ast::Promise> = ast::promises(body).filter(|p| p.kind == PromiseKind::Ensures).collect();
         if ensures.is_empty() {
-            return self.expr(body);
+            return self.after(body, first);
         }
         let mark = self.f().names.len();
         let name = Sym::new("result");
@@ -441,8 +485,17 @@ impl Resolver<'_> {
         self.bind(name, result);
         let checks = ensures.into_iter().map(|p| self.promise(p)).collect::<Res<_>>()?;
         self.f().names.truncate(mark);
-        let inside = self.expr(body)?;
+        let inside = self.after(body, first)?;
         Ok(at(Kind::Ensured(Box::new(Ensured { body: inside, result, checks })), body.span))
+    }
+
+    /// The body, without its `first` statements when it is a block.
+    fn after(&mut self, body: &ast::Expr, first: usize) -> Res<Expr> {
+        let ExprKind::Block(stmts) = &body.kind else { return self.expr(body) };
+        let mark = self.f().names.len();
+        let block = self.block(&stmts[first..])?;
+        self.f().names.truncate(mark);
+        Ok(at(block, body.span))
     }
 
     fn promise(&mut self, p: &ast::Promise) -> Res<Expr> {
@@ -656,6 +709,11 @@ impl Resolver<'_> {
         // A block that does not end with a value gives `()`.
         Ok(Kind::Block(out))
     }
+}
+
+/// Is this statement a `requires`?
+fn requires(s: &Stmt) -> bool {
+    matches!(s, Stmt::Expr(ast::Expr { kind: ExprKind::Promise(p), .. }) if p.kind == PromiseKind::Requires)
 }
 
 fn at(kind: Kind, span: Span) -> Expr {

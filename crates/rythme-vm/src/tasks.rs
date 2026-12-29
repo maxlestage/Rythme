@@ -46,8 +46,9 @@ mod pool;
 mod work;
 
 pub use channel::{channel, close, is_channel, next_turn, numbered, receive, send};
+
 use work::Work;
-pub use work::{rest, stopped};
+pub use work::{rest, stopped, Flag};
 
 /// The threads of a program, however many of its tasks wait.
 const MOST_THREADS: usize = 64;
@@ -70,7 +71,8 @@ pub static SPAWN: Builtin = Builtin {
     name: SPAWN_NAME,
     sig: "#spawn(name args)",
     min: 2,
-    max: 2,
+    // (In machine code, the function of this name too: see `ast::async_starter`.)
+    max: 3,
     cat: Category::Basics,
     en: "Starts the task of an `async fn` (used by the code of `async fn`).",
     fr: "Démarre la tâche d'une `async fn` (utilisé par le code des `async fn`).",
@@ -372,11 +374,60 @@ fn spawn(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
         return Ok(new_task(State::Running(work)));
     }
     // No other thread: the task runs now, and `await` gives its result.
-    let body = it.globals.get(&name).cloned().unwrap_or(Value::Unit);
-    match it.call(body, args, span) {
+    match run_body(it, name, args, span) {
         Ok(v) => Ok(new_task(State::Done(v))),
         Err(d) => Ok(new_task(State::Failed(failure(&d)))),
     }
+}
+
+/// Runs the body of a task, stored as `name`, on this thread.
+fn run_body(it: &mut Interp, name: Sym, args: Vec<Value>, span: Span) -> Fallible<Value> {
+    let body = it.globals.get(&name).cloned().unwrap_or(Value::Unit);
+    match HOST.get() {
+        Some(host) => (host.run)(it, body, args, span),
+        None => it.call(body, args, span),
+    }
+}
+
+/// A value of the program that hides what it stands for: a `Task`, a `Channel`.
+pub fn is_hidden(v: &Value) -> bool {
+    matches!(v, Value::Variant(var) if is_task(var)) || is_channel(v)
+}
+
+// ----- the programs of machine code ---------------------------------------------
+
+/// Something of a program that another thread may have.
+pub type Own = Arc<dyn std::any::Any + Send + Sync>;
+
+/// What a task reads, by name, and whether its own tasks run apart.
+pub type Read = (Vec<(String, Own)>, bool);
+
+/// How a program that keeps its values outside of the interpreter (the
+/// machine code of `rythme build --native`) runs its tasks.
+pub struct Host {
+    /// Runs the body of a task.
+    pub run: fn(&mut Interp, Value, Vec<Value>, Span) -> Fallible<Value>,
+    /// What the task whose body is stored under this name reads; `None`: the
+    /// task must run in place.
+    pub read: fn(&Interp, Sym) -> Option<Read>,
+}
+
+static HOST: std::sync::OnceLock<Host> = std::sync::OnceLock::new();
+
+/// For the whole life of the process.
+pub fn set_host(host: Host) {
+    let _ = HOST.set(host);
+}
+
+/// The copy of a value, for another thread.
+pub struct Carried(Plain);
+
+pub fn carry(it: &Interp, v: &Value) -> Option<Carried> {
+    plain(it, v).ok().map(Carried)
+}
+
+pub fn carried(it: &Interp, c: &Carried) -> Value {
+    value(it, &c.0)
 }
 
 /// Starts the task on another thread; `None` when it must run in place.
@@ -394,7 +445,13 @@ fn start(it: &Interp, name: Sym, args: &[Value]) -> Option<Arc<Work>> {
     let (values, apart) = match known {
         Some(known) => known,
         None => {
-            let (values, apart) = values_read(it, name)?;
+            let (values, apart) = match HOST.get() {
+                Some(host) => {
+                    let (values, apart) = (host.read)(it, name)?;
+                    (values.into_iter().map(|(name, v)| (name, Given::Own(v))).collect(), apart)
+                }
+                None => values_read(it, name)?,
+            };
             (Arc::new(values), apart)
         }
     };
@@ -415,6 +472,8 @@ enum Given {
     Nothing,
     /// The worker makes it from its definition.
     Made,
+    /// See `Host`.
+    Own(Own),
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -488,7 +547,7 @@ fn values_read(it: &Interp, name: Sym) -> Option<(Vec<(String, Given)>, bool)> {
 /// others run theirs in place, one after the other, as they did before these
 /// functions existed: what they print comes in the same order.
 #[cfg(not(target_arch = "wasm32"))]
-fn starts_apart(b: &Builtin) -> bool {
+pub fn starts_apart(b: &Builtin) -> bool {
     matches!(b.name, "await_for" | "await_first" | "cancel" | "channel" | "send" | "receive" | "close")
 }
 
@@ -577,8 +636,7 @@ fn run_here(it: &mut Interp, id: u32, work: &Arc<Work>) -> bool {
             // It is now a part of this one.
             drop(job.alive);
             let args = job.args.iter().map(|a| value(it, a)).collect();
-            let body = it.globals.get(&Sym::new(&job.name)).cloned().unwrap_or(Value::Unit);
-            let state = match it.call(body, args, Span::default()) {
+            let state = match run_body(it, Sym::new(&job.name), args, Span::default()) {
                 Ok(v) => State::Done(v),
                 Err(d) => State::Failed(failure(&d)),
             };
@@ -758,6 +816,8 @@ pub trait Loaded {
     fn interp(&mut self) -> &mut Interp;
     /// Runs the definition of the top-level name `stored`, showing nothing.
     fn make(&mut self, stored: Sym) -> Result<(), Box<Diagnostic>>;
+    /// Gives a name what `Host::read` found.
+    fn put(&mut self, _name: &str, _value: &Own) {}
 }
 
 /// Loads a program in a worker; `prepare` changes its interpreter first.

@@ -16,6 +16,12 @@ use crate::{abi, count, list, order, Raw};
 #[repr(transparent)]
 pub struct Own(Raw);
 
+/// These values, still owned there.
+pub fn raws(all: &[Own]) -> &[Raw] {
+    // SAFETY: an `Own` is a `Raw` and nothing else.
+    unsafe { std::slice::from_raw_parts(all.as_ptr().cast(), all.len()) }
+}
+
 impl Own {
     pub fn new(r: Raw) -> Own {
         Own(r)
@@ -86,6 +92,14 @@ pub fn tree<'a>(r: Raw) -> &'a Tree {
     debug_assert!(is(r));
     // SAFETY: an address given by `make`, still counted.
     unsafe { &*(r.bits as *const Tree) }
+}
+
+/// Does nothing else hold this dict or this set?
+pub fn is_alone(r: Raw) -> bool {
+    debug_assert!(is(r));
+    // SAFETY: an address given by `make`, still counted; the `Rc` is only looked at.
+    let tree = ManuallyDrop::new(unsafe { Rc::from_raw(r.bits as *const Tree) });
+    Rc::strong_count(&tree) == 1
 }
 
 pub fn dup(r: Raw) {

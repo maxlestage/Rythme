@@ -209,6 +209,31 @@ pub fn promises(body: &Expr) -> impl Iterator<Item = &Promise> {
     })
 }
 
+/// The function that stands for the `async fn` `def`, whose body is a function
+/// of its own, stored as `body`: `fn name(#a0, #a1...) = #spawn("body" [#a0 #a1...])`.
+/// `names`: `#spawn`, and what it receives for a value that the call does not
+/// give. `read`: `#spawn` also receives the function itself, last.
+pub fn async_starter(def: &Rc<FnDef>, body: Sym, names: (Sym, Sym), read: bool) -> Rc<FnDef> {
+    let span = def.span;
+    let params: Vec<Sym> = (0..def.arity).map(|i| Sym::new(&format!("#a{i}"))).collect();
+    let var = |s: Sym| Expr::new(ExprKind::Var(s), span);
+    let args = Expr::new(ExprKind::List(params.iter().map(|&p| ListItem::One(var(p))).collect()), span);
+    let mut given = vec![Expr::new(ExprKind::Text(Rc::from(&*body.name())), span), args];
+    given.extend(read.then(|| var(body)));
+    let call = Expr::new(ExprKind::Call(Box::new(var(names.0)), given), span);
+    // (It is not given to the task either.)
+    let none = |d: &Expr| Expr::new(ExprKind::Symbol(names.1), d.span);
+    let clause = Clause {
+        params: params.iter().map(|&p| Pattern::new(PatKind::Bind(p), span)).collect(),
+        defaults: def.defaults().iter().map(none).collect(),
+        guard: None,
+        body: call,
+        span,
+        ret: None,
+    };
+    Rc::new(FnDef { name: def.name, clauses: vec![Rc::new(clause)], arity: def.arity, doc: def.doc.clone(), span, is_async: true })
+}
+
 /// The code at `span`, on one line (`...` for a long one).
 pub fn short_text(span: Span) -> String {
     let file = crate::source::get(span.file);

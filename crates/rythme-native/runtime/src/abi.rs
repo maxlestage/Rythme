@@ -133,6 +133,30 @@ pub struct Info {
     pub frame: u32,
     /// All the bytes that the others take, once each.
     pub once: u32,
+    /// The `async fn`s.
+    pub tasks: Vec<Task>,
+    /// For each of `globals`, when a task may receive its value although it
+    /// holds functions: the names that these functions read (their places in
+    /// `globals`). `None`: such a task runs where it is started.
+    pub again: Vec<Option<Vec<u32>>>,
+    /// The values that the frame of a function owns at a site: where they are,
+    /// this many bytes under the frame pointer, two words each.
+    pub helds: Vec<Vec<u32>>,
+    /// How many times `CELL` bytes `Image::cells` has.
+    pub cells: u32,
+}
+
+/// The body of an `async fn`.
+#[derive(Debug, PartialEq, Clone)]
+pub struct Task {
+    /// As `rythme` stores it.
+    pub name: String,
+    /// The function, among `Info::constants`.
+    pub constant: u32,
+    /// The names that it reads, by their places in `globals`.
+    pub reads: Vec<u32>,
+    /// The tasks that it starts run on threads too.
+    pub apart: bool,
 }
 
 /// A value made once, when the program starts.
@@ -238,6 +262,9 @@ pub struct Site {
     /// Its function is not in the list of calls: it was choosing its
     /// definition, or this call replaces it.
     pub hidden: bool,
+    /// What the runtime frees when a task stops there: a place in
+    /// `Info::helds`, or `NONE`.
+    pub held: u32,
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -379,12 +406,13 @@ macro_rules! fields {
         }
     };
 }
-fields!(Info sources constants questions globals known given natives changes ctors shapes names functions callables width sites codes frame once);
+fields!(Info sources constants questions globals known given natives changes ctors shapes names functions callables width sites codes frame once tasks again helds cells);
+fields!(Task name constant reads apart);
 fields!(Function name clauses);
 fields!(Callable name at params defaults ret);
 fields!(Change op at steps);
 fields!(Ctor name stored type_name type_stored index fields rule);
-fields!(Site at extra function file hidden);
+fields!(Site at extra function file hidden held);
 fields!(Code kept calls);
 fields!(Assembled code constants data zeros own outside table);
 

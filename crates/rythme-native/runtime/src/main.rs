@@ -10,27 +10,32 @@
 //! - a site is a number of `Info::sites`;
 //! - `fp` is the frame pointer of the function that calls: at this address,
 //!   the one of its caller; just after it, the address where it returns;
-//! - everything runs on one thread.
+//! - each thread has its own copy of the program and of its values: nothing of
+//!   it goes from one to another (`tasks.rs`).
 
 mod abi;
 mod alloc;
 mod bridge;
 mod calls;
+mod failure;
 mod given;
+mod landing;
 mod list;
 mod load;
 mod map;
 mod numbers;
 mod order;
 mod quick;
+mod tasks;
 
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI64, Ordering::Relaxed};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
-use abi::{Constant, Info, Number, Pack, Place, Question, NONE};
+use abi::{Assembled, Constant, Info, Number, Pack, Place, Question, NONE};
 use bridge::Bridge;
 use load::image;
 use rythme::ast::{
@@ -39,7 +44,7 @@ use rythme::ast::{
 use rythme::bigint::BigInt;
 use rythme::buffer::Text;
 use rythme::builtins::{self, Builtin};
-use rythme::diagnostic::{self, Diagnostic, Fallible};
+use rythme::diagnostic::{Diagnostic, Fallible};
 use rythme::dict::Map;
 use rythme::interp::{self, binop, match_pattern, truth, Interp, MAX_LIST, MAX_TEXT};
 use rythme::source::{self, Span};
@@ -73,6 +78,10 @@ struct Image {
     /// For each number of arguments, the code that calls one of `entries`
     /// for the runtime.
     backs: *const usize,
+    /// Where the machine code keeps the places of fields (`Info::cells`).
+    cells: *mut i64,
+    /// The address of what says that the task of this thread must stop.
+    stop: *mut *const AtomicBool,
 }
 
 #[global_allocator]
@@ -86,7 +95,7 @@ const MARGIN: usize = 64 << 20;
 type Places = Option<(Rc<Shape>, Vec<usize>)>;
 
 struct State {
-    info: Info,
+    info: Arc<Info>,
     questions: Vec<Pattern>,
     natives: Vec<&'static Builtin>,
     /// The constructors, by their numbers, and their numbers (when one is needed:
@@ -104,7 +113,7 @@ struct State {
 }
 
 thread_local! {
-    static STATE: OnceCell<&'static State> = const { OnceCell::new() };
+    static STATE: Cell<Option<&'static State>> = const { Cell::new(None) };
 }
 
 impl State {
@@ -138,31 +147,39 @@ fn shapes(all: &[Vec<String>]) -> Vec<Rc<Shape>> {
 }
 
 fn state() -> &'static State {
-    STATE.with(|s| *s.get().expect("the program started"))
+    STATE.get().expect("the program started")
 }
 
 // ----- the start ----------------------------------------------------------
 
 fn main() {
-    if let Err(why) = load::load() {
+    let read = load::load().and_then(|code| {
+        let loaded = load::put(&code).map_err(|e| format!("no memory for the machine code of the program: {e}"))?;
+        Ok((code, loaded))
+    });
+    let (code, loaded) = read.unwrap_or_else(|why| {
         eprintln!("{why}");
-        std::process::exit(2);
-    }
-    let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+        std::process::exit(2)
+    });
+    let table = std::ptr::from_ref(image()) as usize;
     // SAFETY: `info` and `len` are those of the table in the program.
     let mut bytes = unsafe { std::slice::from_raw_parts(image().info, image().len) };
     let info = Info::take(&mut bytes);
+    // (Until the end of the process.)
+    std::mem::forget(loaded);
+    let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
     let (frame, once) = (info.frame as usize, info.once as usize + MARGIN);
     // (The functions that `rythme` calls also need its own calls on the stack.)
     let through = if info.callables.is_empty() { 0 } else { 2 << 30 };
+    let code = Arc::new(std::sync::Mutex::new((!info.tasks.is_empty()).then_some(code)));
     let whole = (CALLS as usize * frame).max(through) + once;
     let thread = |stack: usize| std::thread::Builder::new().name("rythme".into()).stack_size(stack);
     // (Only what is used of this stack takes memory.)
-    let (info, small) = (std::sync::Arc::new(info), once + (1 << 30));
-    let (first, same) = (info.clone(), args.clone());
-    let run = thread(whole).spawn(move || start(&first, same, CALLS, whole));
+    let (info, small) = (Arc::new(info), once + (1 << 30));
+    let (first, same) = ((table, code.clone(), info.clone()), args.clone());
+    let run = thread(whole).spawn(move || start(first, same, CALLS, whole));
     // Less room than asked: fewer calls may nest, and E014 comes earlier.
-    let run = run.or_else(|_| thread(small).spawn(move || start(&info, args, CALLS.min(((small - once) / frame.max(1)) as i64), small)));
+    let run = run.or_else(|_| thread(small).spawn(move || start((table, code, info), args, CALLS.min(((small - once) / frame.max(1)) as i64), small)));
     let code = match run {
         Ok(run) => run.join().map_or(101, |()| 0),
         Err(e) => {
@@ -174,8 +191,34 @@ fn main() {
     std::process::exit(code)
 }
 
-fn start(info: &Info, args: Vec<String>, calls: i64, stack: usize) {
+/// The address of the table of the program in memory, its code when it has
+/// tasks, what the compiler says of it.
+type Whole = (usize, Arc<std::sync::Mutex<Option<Assembled>>>, Arc<Info>);
+
+fn start((table, code, info): Whole, args: Vec<String>, calls: i64, stack: usize) {
     lang::set(lang::detect());
+    load::is_here(table);
+    prepare(&info, args);
+    let kept = info.once as usize + MARGIN;
+    calls::limit(stack, kept);
+    // (With half of what is kept for the runtime: a program without calls that
+    // may nest has nothing else.)
+    interp::set_stack_budget(stack - kept + MARGIN / 2);
+    constants();
+    tasks::never_stops();
+    let code = code.lock().expect("one start").take();
+    if let Some(code) = code {
+        tasks::begin(code, &info);
+    }
+    (image().entry)(calls);
+    if counts() {
+        forget_all();
+        show_count();
+    }
+}
+
+/// What the runtime knows of the program, for this thread: see [`close`].
+fn prepare(info: &Arc<Info>, args: Vec<String>) -> *mut State {
     for (name, text) in &info.sources {
         source::add(name, text);
     }
@@ -185,7 +228,7 @@ fn start(info: &Info, args: Vec<String>, calls: i64, stack: usize) {
     starts.sort_unstable();
     let state = State {
         questions: info.questions.iter().map(|q| Pattern::new(question(q, info), Span::default())).collect(),
-        natives: info.natives.iter().map(|n| builtins::lookup(n).expect("a function of the language")).collect(),
+        natives: info.natives.iter().map(|n| native(n)).collect(),
         ctors: OnceCell::new(),
         shapes: shapes(&info.shapes),
         ways: info.shapes.iter().map(|_| RefCell::new(None)).collect(),
@@ -193,8 +236,23 @@ fn start(info: &Info, args: Vec<String>, calls: i64, stack: usize) {
         args,
         info: info.clone(),
     };
-    STATE.with(|s| s.set(Box::leak(Box::new(state))).ok().expect("one start"));
-    calls::limit(stack, info.once as usize + MARGIN);
+    let state = Box::into_raw(Box::new(state));
+    // SAFETY: it lives until `close`, after everything that uses it.
+    STATE.set(Some(unsafe { &*state }));
+    state
+}
+
+/// # Safety
+/// `state` was given by `prepare` on this thread, where nothing of the program
+/// runs any more.
+unsafe fn close(state: *mut State) {
+    STATE.set(None);
+    drop(Box::from_raw(state));
+}
+
+/// Makes the values that are made once.
+fn constants() {
+    let info = &state().info;
     let constants = info.constants.iter().map(|c| match c {
         Constant::Text(s) => object(Value::text(s)),
         Constant::Symbol(s) => object(Value::Symbol(Sym::new(s))),
@@ -209,15 +267,29 @@ fn start(info: &Info, args: Vec<String>, calls: i64, stack: usize) {
         // nothing else runs yet.
         unsafe { image().constants.add(i).write(r) };
     }
-    (image().entry)(calls);
-    if counts() {
-        // SAFETY: the tables have these lengths, and the program is over.
-        unsafe {
-            (0..info.constants.len()).for_each(|i| list::forget(*image().constants.add(i)));
-            (0..info.globals.len()).for_each(|i| list::forget(*image().globals.add(i)));
+}
+
+/// Forgets the values of the program, which is over on this thread.
+fn forget_all() {
+    tasks::forget();
+    let info = &state().info;
+    // SAFETY: the tables have these lengths, and nothing reads them any more.
+    unsafe {
+        (0..info.constants.len()).for_each(|i| list::forget(*image().constants.add(i)));
+        (0..info.globals.len()).for_each(|i| list::forget(*image().globals.add(i)));
+        for i in 0..info.cells as usize {
+            let shape = *image().cells.add(i * abi::CELL as usize / 8 + 2);
+            if shape != 0 {
+                drop(Rc::from_raw(shape as *const Shape));
+            }
         }
-        show_count();
     }
+}
+
+fn native(name: &str) -> &'static Builtin {
+    // (No program can write this one.)
+    let spawn = (name == rythme::tasks::SPAWN_NAME).then_some(&rythme::tasks::SPAWN);
+    spawn.or_else(|| builtins::lookup(name)).expect("a function of the language")
 }
 
 /// Those of the language are the ones that its functions know.
@@ -245,12 +317,41 @@ fn constructor(c: &abi::Ctor) -> Rc<CtorInfo> {
 
 // ----- what is counted ----------------------------------------------------
 
-/// How many `OBJECT`s, rows, dicts and sets exist: the tests look at it. (On one
-/// thread: a plain addition.)
-static LIVE: AtomicI64 = AtomicI64::new(0);
+use live::count;
 
-fn count(n: i64) {
-    LIVE.store(LIVE.load(Relaxed) + n, Relaxed);
+/// How many `OBJECT`s, rows, dicts and sets exist: the tests look at it.
+mod live {
+    use std::cell::Cell;
+    use std::sync::atomic::{AtomicI64, Ordering::SeqCst};
+
+    thread_local! {
+        static LIVE: Cell<i64> = const { Cell::new(0) };
+    }
+    /// What tasks left on their threads.
+    static OTHERS: AtomicI64 = AtomicI64::new(0);
+
+    #[inline(always)]
+    pub fn count(n: i64) {
+        LIVE.set(LIVE.get() + n);
+    }
+
+    pub fn now() -> i64 {
+        LIVE.get()
+    }
+
+    /// (For what the thread of a task keeps for the next ones.)
+    pub fn set(n: i64) {
+        LIVE.set(n);
+    }
+
+    /// After a task: its thread has nothing left.
+    pub fn tell() {
+        OTHERS.fetch_add(LIVE.take(), SeqCst);
+    }
+
+    pub fn all() -> i64 {
+        LIVE.get() + OTHERS.load(SeqCst)
+    }
 }
 
 /// Does a test ask how many are left at the end?
@@ -260,7 +361,7 @@ fn counts() -> bool {
 
 fn show_count() {
     io::show_held();
-    eprintln!("values left: {}", LIVE.load(Relaxed));
+    eprintln!("values left: {}", live::all());
 }
 
 fn question(q: &Question, info: &Info) -> PatKind {
@@ -295,6 +396,8 @@ fn raw(v: Value) -> Raw {
         Value::Bool(b) => Raw { kind: abi::BOOL, bits: b.into() },
         Value::Int(n) => Raw { kind: abi::INT, bits: n },
         Value::Float(x) => Raw { kind: abi::FLOAT, bits: x.to_bits() as i64 },
+        // (A task or a channel: `rythme` alone looks inside.)
+        v if rythme::tasks::is_hidden(&v) => object(v),
         Value::List(_) | Value::Record(_) | Value::Variant(_) | Value::Dict(_) | Value::Set(_) => Bridge::default().raw(v),
         Value::Func(_) | Value::Builtin(_) | Value::Ctor(_) => calls::raw(v),
         v => object(v),
@@ -377,12 +480,12 @@ fn drop_object(bits: i64) {
 }
 
 /// One more owner of an `OBJECT` or of a list.
-pub extern "C" fn rythme_dup(kind: i64, bits: i64) {
+pub fn rythme_dup(kind: i64, bits: i64) {
     list::dup(Raw { kind, bits });
 }
 
 /// One owner less: freed after the last one.
-pub extern "C" fn rythme_drop(kind: i64, bits: i64) {
+pub fn rythme_drop(kind: i64, bits: i64) {
     list::forget(Raw { kind, bits });
 }
 
@@ -436,7 +539,7 @@ const BINARY: [BinOp; 13] = [
     BinOp::Ge,
 ];
 
-pub extern "C" fn rythme_binary(out: *mut Raw, op: i64, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) {
+pub fn rythme_binary(out: *mut Raw, op: i64, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) {
     let here = here(site, fp, kept);
     let (a, b) = (Raw { kind: ak, bits: ab }, Raw { kind: bk, bits: bb });
     let op = BINARY[op as usize];
@@ -472,7 +575,7 @@ pub extern "C" fn rythme_binary(out: *mut Raw, op: i64, site: i64, fp: usize, ke
 }
 
 /// `-x` and `not x`.
-pub extern "C" fn rythme_unary(out: *mut Raw, not: i64, site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
+pub fn rythme_unary(out: *mut Raw, not: i64, site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
     let here = here(site, fp, kept);
     let op = if not != 0 { UnOp::Not } else { UnOp::Neg };
     let r = eval(&[value(kind, bits)], |v| Expr::new(ExprKind::Unary(op, Box::new(v(0, here.extra()))), here.span()));
@@ -480,7 +583,7 @@ pub extern "C" fn rythme_unary(out: *mut Raw, not: i64, site: i64, fp: usize, ke
 }
 
 /// Does the value answer the question of a pattern?
-pub extern "C" fn rythme_matches(question: i64, kind: i64, bits: i64) -> i64 {
+pub fn rythme_matches(question: i64, kind: i64, bits: i64) -> i64 {
     // (No question here is about the values made of others.)
     if list::is_made(Raw { kind, bits }) {
         return 0;
@@ -489,7 +592,7 @@ pub extern "C" fn rythme_matches(question: i64, kind: i64, bits: i64) -> i64 {
 }
 
 /// `a..b`: gives how many numbers, and puts the first one in `out`.
-pub extern "C" fn rythme_range(out: *mut Raw, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) -> i64 {
+pub fn rythme_range(out: *mut Raw, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) -> i64 {
     // (Beyond, the machine of `rythme` stops: a range is a list for it.)
     if ak == abi::INT && bk == abi::INT && bb.saturating_sub(ab) < MAX_LIST as i64 {
         give(out, Value::Int(ab));
@@ -504,7 +607,7 @@ pub extern "C" fn rythme_range(out: *mut Raw, site: i64, fp: usize, kept: i64, a
 }
 
 /// `"{a} and {b}"`.
-pub extern "C" fn rythme_text(out: *mut Raw, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
+pub fn rythme_text(out: *mut Raw, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
     let (mut long, mut rest) = (None, String::with_capacity(32));
     for (i, part) in given(from, n).iter().enumerate() {
         match &*seen(*part) {
@@ -528,7 +631,7 @@ pub extern "C" fn rythme_text(out: *mut Raw, site: i64, fp: usize, kept: i64, fr
 }
 
 /// A function of the language.
-pub extern "C" fn rythme_native(out: *mut Raw, native: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
+pub fn rythme_native(out: *mut Raw, native: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
     put(out, native_call(state().natives[native as usize], given(from, n), here(site, fp, kept)));
 }
 
@@ -540,8 +643,17 @@ fn native_call(f: &'static Builtin, args: &[Raw], here: Here) -> Raw {
     let mut lists = Bridge::now();
     let values: Vec<Value> = args.iter().map(|r| lists.value(*r)).collect();
     let (r, kept) = calls::during(here, &lists, || with_interp(|it| (f.func)(it, &values, here.span())));
-    let r = lists.raw(here.or_stop(r));
+    let r = match r {
+        Ok(r) => lists.raw(r),
+        Err(d) => {
+            kept.into_iter().for_each(list::forget);
+            stop(d, here)
+        }
+    };
     kept.into_iter().for_each(list::forget);
+    if let "send" | "receive" = f.name {
+        alloc::sent();
+    }
     if quick::takes(f.name) {
         args.iter().for_each(|a| list::forget(*a));
     }
@@ -552,7 +664,7 @@ fn native_call(f: &'static Builtin, args: &[Raw], here: Here) -> Raw {
 /// their function, which takes from `min` to `max` arguments: an error, or the
 /// result when they go through nothing. `what`: see `abi::ANSWER`.
 #[allow(clippy::too_many_arguments)]
-pub extern "C" fn rythme_wrong(
+pub fn rythme_wrong(
     out: *mut Raw,
     native: i64,
     what: i64,
@@ -622,18 +734,18 @@ fn lambda(name: Option<Sym>, clauses: Vec<Rc<Clause>>) -> Expr {
 // ----- lists --------------------------------------------------------------
 
 /// `[a b c]`: takes over the values.
-pub extern "C" fn rythme_list(out: *mut Raw, from: *const Raw, n: i64) {
+pub fn rythme_list(out: *mut Raw, from: *const Raw, n: i64) {
     put(out, list::make(given(from, n).iter().copied()));
 }
 
 /// `[..l x]`: takes over both.
-pub extern "C" fn rythme_append(out: *mut Raw, lk: i64, lb: i64, xk: i64, xb: i64) {
+pub fn rythme_append(out: *mut Raw, lk: i64, lb: i64, xk: i64, xb: i64) {
     put(out, list::append(Raw { kind: lk, bits: lb }, Raw { kind: xk, bits: xb }));
 }
 
 /// `a + [x y]`: takes over the values of the second list, and `a` with `last`.
 #[allow(clippy::too_many_arguments)]
-pub extern "C" fn rythme_extend(out: *mut Raw, last: i64, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, from: *const Raw, n: i64) {
+pub fn rythme_extend(out: *mut Raw, last: i64, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, from: *const Raw, n: i64) {
     let (a, items) = (Raw { kind: ak, bits: ab }, given(from, n));
     let here = here(site, fp, kept);
     if !list::is_list(a) {
@@ -652,7 +764,7 @@ pub extern "C" fn rythme_extend(out: *mut Raw, last: i64, site: i64, fp: usize, 
 }
 
 /// `[..l ..x]`: takes over the first one.
-pub extern "C" fn rythme_spread(out: *mut Raw, site: i64, fp: usize, kept: i64, lk: i64, lb: i64, xk: i64, xb: i64) {
+pub fn rythme_spread(out: *mut Raw, site: i64, fp: usize, kept: i64, lk: i64, lb: i64, xk: i64, xb: i64) {
     let here = here(site, fp, kept);
     let (l, x) = (Raw { kind: lk, bits: lb }, Raw { kind: xk, bits: xb });
     if !list::is_list(x) {
@@ -669,7 +781,7 @@ pub extern "C" fn rythme_spread(out: *mut Raw, site: i64, fp: usize, kept: i64, 
 }
 
 /// This list is too long.
-pub extern "C" fn rythme_sized(site: i64, fp: usize, kept: i64, _: i64) {
+pub fn rythme_sized(site: i64, fp: usize, kept: i64, _: i64) {
     let here = here(site, fp, kept);
     stop(interp::too_big(true, here.span()), here);
 }
@@ -698,7 +810,7 @@ fn text<'a>(r: Raw) -> Option<&'a str> {
 
 /// `x[i]`, when it is not an element of a list: the value of a key, a
 /// character, or an error.
-pub extern "C" fn rythme_index(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bits: i64, ik: i64, ib: i64) {
+pub fn rythme_index(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bits: i64, ik: i64, ib: i64) {
     let (x, i) = (Raw { kind, bits }, Raw { kind: ik, bits: ib });
     if let Some(part) = part(x, i) {
         return put(out, list::dup(part));
@@ -712,12 +824,13 @@ pub extern "C" fn rythme_index(out: *mut Raw, site: i64, fp: usize, kept: i64, k
 
 /// What a `for` with `names` names goes through, when it is not a list: the
 /// elements of a set, the pairs of a dict; or an error. Takes over the value.
-pub extern "C" fn rythme_items(out: *mut Raw, names: i64, site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
+pub fn rythme_items(out: *mut Raw, names: i64, site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
     let x = Raw { kind, bits };
     let items = match (kind, names) {
         (abi::SET, 1) => list::make_of(map::tree(x).len(), map::tree(x).keys().map(|k| list::dup(k.raw()))),
         (abi::DICT, 2) => list::make(map::tree(x).iter().map(|(k, v)| made(2, [&k.raw(), &v.raw()].into_iter()))),
         (_, 2) if list::is_list(x) => return put(out, x),
+        (abi::OBJECT, 1) if rythme::tasks::is_channel(&seen(x)) => return put(out, x),
         _ => {
             let here = here(site, fp, kept);
             let r = eval(&[value(kind, bits)], |v| {
@@ -731,6 +844,17 @@ pub extern "C" fn rythme_items(out: *mut Raw, names: i64, site: i64, fp: usize, 
     put(out, items);
 }
 
+/// The next turn of a `for` through a channel, which waits for a value: is
+/// there one?
+pub fn rythme_next(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bits: i64) -> i64 {
+    let here = here(site, fp, kept);
+    let r = with_interp(|it| rythme::tasks::next_turn(it, &seen(Raw { kind, bits }), here.span()));
+    alloc::sent();
+    let Some(x) = here.or_stop(r) else { return 0 };
+    give(out, x);
+    1
+}
+
 /// A new list with these values, which others hold too.
 fn made<'a>(n: usize, values: impl Iterator<Item = &'a Raw>) -> Raw {
     list::make_of(n, values.map(|x| list::dup(*x)))
@@ -739,13 +863,13 @@ fn made<'a>(n: usize, values: impl Iterator<Item = &'a Raw>) -> Raw {
 // ----- records, types ----------------------------------------------------
 
 /// `{x: 1 y: 2}`: takes over the values.
-pub extern "C" fn rythme_record(out: *mut Raw, shape: i64, from: *const Raw) {
+pub fn rythme_record(out: *mut Raw, shape: i64, from: *const Raw) {
     let shape = &state().shapes[shape as usize];
     put(out, list::record(shape.clone(), given(from, shape.len() as i64).iter().copied()));
 }
 
 /// `{..r x: 1}`: takes over the record and the values.
-pub extern "C" fn rythme_with(out: *mut Raw, shape: i64, kind: i64, bits: i64, from: *const Raw) {
+pub fn rythme_with(out: *mut Raw, shape: i64, kind: i64, bits: i64, from: *const Raw) {
     let r = Raw { kind, bits };
     let names = state().shapes[shape as usize].names();
     let values = given(from, names.len() as i64);
@@ -765,7 +889,7 @@ pub extern "C" fn rythme_with(out: *mut Raw, shape: i64, kind: i64, bits: i64, f
 
 /// `{..r ..x}`: takes over the first one.
 #[allow(clippy::too_many_arguments)]
-pub extern "C" fn rythme_merge(out: *mut Raw, site: i64, fp: usize, kept: i64, rk: i64, rb: i64, xk: i64, xb: i64) {
+pub fn rythme_merge(out: *mut Raw, site: i64, fp: usize, kept: i64, rk: i64, rb: i64, xk: i64, xb: i64) {
     let (r, x) = (Raw { kind: rk, bits: rb }, Raw { kind: xk, bits: xb });
     if xk & 0xFF != abi::RECORD {
         let here = here(site, fp, kept);
@@ -781,13 +905,13 @@ pub extern "C" fn rythme_merge(out: *mut Raw, site: i64, fp: usize, kept: i64, r
 }
 
 /// `Circle(2)`: takes over the values.
-pub extern "C" fn rythme_variant(out: *mut Raw, ctor: i64, from: *const Raw, n: i64) {
+pub fn rythme_variant(out: *mut Raw, ctor: i64, from: *const Raw, n: i64) {
     put(out, list::variant(ctor, given(from, n).iter().copied()));
 }
 
 /// Where the field of this name is in a record or a value of a `type`, or -1;
 /// the machine code finds it in `cell` the next times (see `abi::CELL`).
-pub extern "C" fn rythme_find(cell: usize, name: i64, kind: i64, bits: i64) -> i64 {
+pub fn rythme_find(cell: usize, name: i64, kind: i64, bits: i64) -> i64 {
     let x = Raw { kind, bits };
     let name = &state().info.names[name as usize];
     let record = kind & 0xFF == abi::RECORD;
@@ -814,7 +938,7 @@ pub extern "C" fn rythme_find(cell: usize, name: i64, kind: i64, bits: i64) -> i
 
 /// A function of the program with what it takes from around it: takes over
 /// the values.
-pub extern "C" fn rythme_function(out: *mut Raw, number: i64, from: *const Raw, n: i64) {
+pub fn rythme_function(out: *mut Raw, number: i64, from: *const Raw, n: i64) {
     put(out, list::function(number, given(from, n).iter().copied()));
 }
 
@@ -822,7 +946,7 @@ pub extern "C" fn rythme_function(out: *mut Raw, number: i64, from: *const Raw, 
 /// this many arguments: one of the language, a constructor, or an error.
 /// Takes over `f` and the arguments.
 #[allow(clippy::too_many_arguments)]
-pub extern "C" fn rythme_call(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bits: i64, from: *const Raw, n: i64) {
+pub fn rythme_call(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bits: i64, from: *const Raw, n: i64) {
     let here = here(site, fp, kept);
     let (f, args) = (Raw { kind, bits }, given(from, n));
     let (r, held) = match value(kind, bits) {
@@ -846,7 +970,7 @@ pub extern "C" fn rythme_call(out: *mut Raw, site: i64, fp: usize, kept: i64, ki
 
 /// What is left of a list after `n` elements, of a text after `n` bytes; a
 /// question said that they exist.
-pub extern "C" fn rythme_rest(out: *mut Raw, kind: i64, bits: i64, n: i64) {
+pub fn rythme_rest(out: *mut Raw, kind: i64, bits: i64, n: i64) {
     let x = Raw { kind, bits };
     if list::is_list(x) {
         return put(out, list::slice(x, n as usize, list::len(x)));
@@ -856,7 +980,7 @@ pub extern "C" fn rythme_rest(out: *mut Raw, kind: i64, bits: i64, n: i64) {
 }
 
 /// `a..b` as a list.
-pub extern "C" fn rythme_numbers(out: *mut Raw, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) {
+pub fn rythme_numbers(out: *mut Raw, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) {
     let many = bb.saturating_sub(ab).saturating_add(1).max(0) as usize;
     if ak == abi::INT && bk == abi::INT && many <= MAX_LIST {
         return put(out, list::make((0..many).map(|i| Raw { kind: abi::INT, bits: ab + i as i64 })));
@@ -870,7 +994,7 @@ pub extern "C" fn rythme_numbers(out: *mut Raw, site: i64, fp: usize, kept: i64,
 /// `x[i] = v`, `x.a[j] += v`: takes over `x` and `v`. Everything is checked
 /// before anything changes.
 #[allow(clippy::too_many_arguments)]
-pub extern "C" fn rythme_change(
+pub fn rythme_change(
     out: *mut Raw,
     change: i64,
     site: i64,
@@ -1041,27 +1165,27 @@ fn wrong_change(here: Here, change: &abi::Change, whole: Raw, steps: &[Way], new
 }
 
 /// `if x`: when `x` is not a Bool.
-pub extern "C" fn rythme_condition(site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
+pub fn rythme_condition(site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
     let here = here(site, fp, kept);
     here.or_stop(truth(&value(kind, bits), here.span()));
 }
 
 /// One nested call too many.
-pub extern "C" fn rythme_too_deep(site: i64, fp: usize, kept: i64) {
+pub fn rythme_too_deep(site: i64, fp: usize, kept: i64) {
     let here = here(site, fp, kept);
     let trace = trace(here);
-    // The machine of `rythme` makes the message, with no call allowed.
-    interp::set_max_depth(0);
-    let print = Value::Builtin(builtins::lookup("print").expect("print"));
-    let mut d = Interp::new().call(print, Vec::new(), here.span()).err().expect("no call is allowed");
-    // How many calls are in progress (a tail call replaced one of them).
-    let deep = trace.nested;
-    d.message = d.message.replacen('0', &deep.to_string(), 1);
-    show(d, trace);
+    // (`nested`: a tail call replaced one of the calls in progress.)
+    failure::stop(interp::too_deep(trace.nested, here.span()), here, || trace)
+}
+
+/// The task is asked to stop.
+pub fn rythme_stopped(site: i64, fp: usize, kept: i64) {
+    let here = here(site, fp, kept);
+    stop(rythme::tasks::stopped_here(here.span()), here)
 }
 
 /// A name of the program without a value yet.
-pub extern "C" fn rythme_unknown(global: i64, site: i64, fp: usize, kept: i64) {
+pub fn rythme_unknown(global: i64, site: i64, fp: usize, kept: i64) {
     let here = here(site, fp, kept);
     let trace = trace(here);
     let info = &state().info;
@@ -1073,7 +1197,8 @@ pub extern "C" fn rythme_unknown(global: i64, site: i64, fp: usize, kept: i64) {
         Item::Stmt(Stmt::Let(Pattern::new(PatKind::Bind(Sym::new(name)), span(*at)), unit))
     });
     it.define_items(&given.collect::<Vec<_>>());
-    show(it.unknown_name(Sym::new(&info.globals[global as usize]), &Default::default(), here.span()), trace);
+    let d = it.unknown_name(Sym::new(&info.globals[global as usize]), &Default::default(), here.span());
+    failure::stop(d, here, || trace)
 }
 
 /// Gives the names of the program to `it`, which looks for one like them.
@@ -1104,7 +1229,7 @@ fn eval_known(values: &[Value], build: impl FnOnce(&dyn Fn(usize, Span) -> Expr)
 }
 
 /// Nothing matches (`abi::NO_CASE`...) these values, or they have no such field.
-pub extern "C" fn rythme_fail(why: i64, name: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
+pub fn rythme_fail(why: i64, name: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
     let here = here(site, fp, kept);
     let at = here.span();
     let args: Vec<Value> = values(from, n).collect();
@@ -1154,7 +1279,7 @@ fn broken(kind: PromiseKind, here: Here, names: &Value) {
     // (Only the name of the function is read.)
     let f = name.map(|n| function(Some(n), 0, Expr::new(ExprKind::Unit, at), at));
     let def = f.as_ref().and_then(|f| if let ExprKind::Lambda(def) = &f.kind { Some(&**def) } else { None });
-    show(interp::broken_promise(kind, at, def, names, called), trace);
+    failure::stop(interp::broken_promise(kind, at, def, names, called), here, || trace)
 }
 
 /// The function has no definition for these arguments: shown at its call.
@@ -1173,7 +1298,8 @@ fn no_clause(here: Here, args: Vec<Value>) {
     let mut it = Interp::new();
     let f = it.eval_top(&lambda(name, f.clauses.iter().map(clause).collect())).expect("a function");
     let called = trace.called;
-    show(it.call(f, args, called).err().expect("no definition"), trace);
+    let d = it.call(f, args, called).err().expect("no definition");
+    failure::stop(d, here, || trace)
 }
 
 /// Runs a small expression on these values in the machine of `rythme`:
@@ -1238,10 +1364,12 @@ fn trace(here: Here) -> Trace {
     let at = |site: u32| span(info.sites[site as usize].at);
     let mut t = Trace { calls: Vec::new(), nested: 0, called: Span::default(), file: 0 };
     let Here { mut site, mut fp, mut kept } = here;
-    let mut above = calls::places().into_iter();
+    let (mut above, mut task) = (calls::places().into_iter(), false);
     loop {
         let s = &info.sites[site as usize];
-        t.file = s.file;
+        if !task {
+            t.file = s.file;
+        }
         if s.function == NONE {
             return t;
         }
@@ -1251,15 +1379,18 @@ fn trace(here: Here) -> Trace {
         let Some((code, from)) = caller(state, address) else {
             // `rythme` called it, for the machine code that called `rythme`.
             let Some(under) = above.next() else { return t };
-            let called = at(under.site);
+            let called = under.map_or_else(|span| span, |under| at(under.site));
             if t.nested == 0 {
                 t.called = called;
             }
             t.nested += 1;
-            if !s.hidden {
+            if !s.hidden && !task {
                 t.calls.push((info.functions[s.function as usize].name.clone(), if kept == NONE { called } else { at(kept) }));
             }
-            Here { site, fp, kept } = under;
+            // Of a task, only its own calls are shown; those that led to it count.
+            task |= under.is_err();
+            let Some(Here { site: s, fp: f, kept: k }) = under.ok().or_else(|| above.find_map(Result::ok)) else { return t };
+            (site, fp, kept) = (s, f, k);
             continue;
         };
         let called = at(if kept == NONE { from } else { kept });
@@ -1267,7 +1398,7 @@ fn trace(here: Here) -> Trace {
             t.called = called;
         }
         t.nested += 1;
-        if !s.hidden {
+        if !s.hidden && !task {
             t.calls.push((info.functions[s.function as usize].name.clone(), called));
         }
         (site, fp) = (from, up);
@@ -1276,19 +1407,7 @@ fn trace(here: Here) -> Trace {
     }
 }
 
-/// Shows the error and stops the program.
+/// Stops the task, or shows the error and stops the program.
 fn stop(d: Box<Diagnostic>, here: Here) -> ! {
-    show(d, trace(here))
-}
-
-fn show(mut d: Box<Diagnostic>, trace: Trace) -> ! {
-    // (The small expressions of `eval` call nothing: no call of theirs.)
-    d.trace.clear();
-    trace.calls.into_iter().for_each(|(name, at)| d.push_frame(name, at));
-    io::show_held();
-    diagnostic::show(&d, diagnostic::use_color());
-    if counts() {
-        show_count();
-    }
-    std::process::exit(1)
+    failure::stop(d, here, || trace(here))
 }

@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use rythme::ast::{Item, Stmt};
-use rythme::builtins::BUILTINS;
+use rythme::builtins;
 use rythme::compile::Names;
 use rythme::driver::{Driver, Module};
 use rythme::interp::Interp;
@@ -79,11 +79,9 @@ pub fn hir(files: &[File], fresh: &Interp) -> Result<Vec<hir::Module>, Unsupport
         let before = |s: Sym| match fresh.globals.get(&s) {
             _ if has.contains(&s) => Before::Value,
             Some(Value::Builtin(b)) if !times.contains_key(&s) => {
-                let number = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-                BUILTINS
-                    .iter()
-                    .position(|x| x.name == b.name)
-                    .map_or(Before::Value, |at| Before::Native(Native { at: number(at), min: number(b.min), max: number(b.max) }))
+                let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+                let native = |at| Before::Native(Native { at, min: count(b.min), max: count(b.max) });
+                builtins::place(b).map_or(Before::Value, native)
             }
             Some(_) => Before::Value,
             None => Before::Nothing,

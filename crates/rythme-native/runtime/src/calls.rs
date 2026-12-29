@@ -14,14 +14,14 @@ use std::rc::Rc;
 use rythme::ast::{Clause, Expr, ExprKind, FnDef, PatKind, Pattern, TypeExpr, TypeKind};
 use rythme::builtins::Builtin;
 use rythme::compile::FnCode;
-use rythme::diagnostic::Fallible;
+use rythme::diagnostic::{Diagnostic, Fallible};
 use rythme::interp::Interp;
 use rythme::source::Span;
 use rythme::symbol::Sym;
 use rythme::value::{Closure, Value};
 
 use crate::bridge::Bridge;
-use crate::{abi, image, list, object, state, with_interp, Here, Raw, CALLS, MARGIN};
+use crate::{abi, failure, image, landing, list, object, state, trace, with_interp, Here, Raw, CALLS, NONE};
 
 /// A call of `rythme` in progress.
 struct Call {
@@ -30,6 +30,8 @@ struct Call {
     bridge: *const Bridge<'static>,
     /// The values given back to it that hold functions.
     kept: Vec<Raw>,
+    /// It is the start of a task, called there: nothing below is its business.
+    root: Option<Span>,
 }
 
 /// How `rythme` sees a function of the program.
@@ -58,9 +60,6 @@ pub fn limit(stack: usize, kept: usize) {
     let nested = state().info.frame > 0;
     LOWEST.set(if nested { (near() + kept).saturating_sub(stack) } else { 0 });
     HIGHEST.set(near());
-    // (With half of what is kept for the runtime: a program without calls that
-    // may nest has nothing else.)
-    rythme::interp::set_stack_budget(stack - kept + MARGIN / 2);
 }
 
 /// Where the stack starts, for the machine of `rythme`.
@@ -84,15 +83,48 @@ pub fn inside<T>(here: Here, f: impl FnOnce() -> T) -> T {
 /// Between two calls of `inside`: what stops here is not in one of them.
 pub fn outside<T>(f: impl FnOnce() -> T) -> T {
     let call = CALLS_NOW.with(|c| c.borrow_mut().pop()).expect("a call in progress");
-    let r = f();
-    CALLS_NOW.with(|c| c.borrow_mut().push(call));
-    r
+    struct Back(Option<Call>);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            CALLS_NOW.with(|c| c.borrow_mut().extend(self.0.take()));
+        }
+    }
+    let _back = Back(Some(call));
+    f()
 }
 
 fn enter<T>(here: Here, bridge: *const Bridge<'static>, f: impl FnOnce() -> T) -> (T, Vec<Raw>) {
-    CALLS_NOW.with(|c| c.borrow_mut().push(Call { here, bridge, kept: Vec::new() }));
+    /// When `f` does not return: what the machine code held there is freed.
+    struct Stopped;
+    impl Drop for Stopped {
+        fn drop(&mut self) {
+            let call = CALLS_NOW.with(|c| c.borrow_mut().pop()).expect("this call");
+            call.kept.into_iter().for_each(list::forget);
+            failure::free(call.here);
+        }
+    }
+    CALLS_NOW.with(|c| c.borrow_mut().push(Call { here, bridge, kept: Vec::new(), root: None }));
+    let stopped = Stopped;
     let r = f();
+    std::mem::forget(stopped);
     (r, CALLS_NOW.with(|c| c.borrow_mut().pop()).expect("this call").kept)
+}
+
+/// Runs the code of a task, that `it` called at `span`.
+pub fn root<T>(it: &mut Interp, span: Span, f: impl FnOnce() -> T) -> T {
+    let here = Here { site: NONE, fp: 0, kept: NONE };
+    CALLS_NOW.with(|c| c.borrow_mut().push(Call { here, bridge: std::ptr::null(), kept: Vec::new(), root: Some(span) }));
+    let r = lend(it, f);
+    CALLS_NOW.with(|c| c.borrow_mut().pop());
+    r
+}
+
+/// Runs `f`, for which this machine of `rythme` is the one of the program.
+pub fn lend<T>(it: &mut Interp, f: impl FnOnce() -> T) -> T {
+    let before = MACHINE.replace(it);
+    let r = f();
+    MACHINE.set(before);
+    r
 }
 
 /// What the call in progress received.
@@ -103,9 +135,16 @@ pub fn under<'a>() -> Option<&'a Bridge<'a>> {
     last.filter(|b| !b.is_null()).map(|b| unsafe { &*b.cast() })
 }
 
-/// Where the machine code called `rythme`, the last call first.
-pub fn places() -> Vec<Here> {
-    CALLS_NOW.with(|c| c.borrow().iter().rev().map(|c| c.here).collect())
+/// Where the machine code called `rythme`, the last call first; or where a
+/// task was called.
+pub fn places() -> Vec<Result<Here, Span>> {
+    CALLS_NOW.with(|c| c.borrow().iter().rev().map(|c| c.root.map_or(Ok(c.here), Err)).collect())
+}
+
+/// The error of a task called at `span`, when no more calls may nest.
+pub fn too_deep(span: Span) -> Box<Diagnostic> {
+    let last = places().into_iter().find_map(Result::ok);
+    rythme::interp::too_deep(last.map_or(0, |here| trace(here).nested), span)
 }
 
 /// Gives the machine of `rythme` that calls a function of the program now.
@@ -122,7 +161,7 @@ pub fn with_machine<T>(f: impl FnOnce(Option<&mut Interp>) -> T) -> T {
 pub struct Machine {
     row: i64,
     code: usize,
-    back: extern "C" fn(*mut Raw, usize, i64, *const Raw, i64),
+    back: landing::Back,
     /// How many calls may still nest.
     left: i64,
 }
@@ -132,6 +171,15 @@ impl Machine {
     /// function must live as long.
     #[inline(never)]
     pub fn new(f: Raw, n: usize, here: Here) -> Option<Machine> {
+        let machine = Machine::find(f, n)?;
+        if machine.is_too_deep() {
+            crate::rythme_too_deep(here.site.into(), here.fp, here.kept.into());
+        }
+        Some(machine)
+    }
+
+    /// The same: [`Machine::is_too_deep`] says whether it may be called.
+    pub fn find(f: Raw, n: usize) -> Option<Machine> {
         let (number, info) = (list::of(f), &state().info);
         if number == abi::LANGUAGE || n >= info.width as usize {
             return None;
@@ -140,23 +188,46 @@ impl Machine {
         // arguments that it takes, the code that receives this many values.
         let (code, back) = unsafe {
             let code = *image().entries.add(2 * (number as usize * info.width as usize + n));
-            (code, std::mem::transmute::<usize, extern "C" fn(*mut Raw, usize, i64, *const Raw, i64)>(*image().backs.add(n)))
+            (code, std::mem::transmute::<usize, landing::Back>(*image().backs.add(n)))
         };
         let left = near().saturating_sub(LOWEST.get()) / (info.frame as usize).max(1);
-        if left == 0 {
-            crate::rythme_too_deep(here.site.into(), here.fp, here.kept.into());
-        }
         (code != 0).then_some(Machine { row: f.bits, code, back, left: (left as i64).min(CALLS) })
+    }
+
+    pub fn is_too_deep(&self) -> bool {
+        self.left == 0
     }
 
     /// Takes over the arguments, as many as `new` was told.
     #[inline(always)]
     pub fn call(&self, args: &[Raw]) -> Raw {
+        if failure::inside() {
+            return self.call_in_task(args).unwrap_or_else(|| failure::go_on());
+        }
         let mut out = Raw { kind: abi::UNIT, bits: 0 };
         // (The code takes over the function too.)
         list::dup(list::function_at(self.row));
         (self.back)(&mut out, self.code, self.row, args.as_ptr(), self.left);
         out
+    }
+
+    /// The same; `None` when an error stopped it: `failure::go_on` comes next.
+    pub fn try_call(&self, args: &[Raw]) -> Option<Raw> {
+        if failure::inside() {
+            return self.call_in_task(args);
+        }
+        Some(self.call(args))
+    }
+
+    #[inline(never)]
+    fn call_in_task(&self, args: &[Raw]) -> Option<Raw> {
+        let mut out = Raw { kind: abi::UNIT, bits: 0 };
+        list::dup(list::function_at(self.row));
+        if landing::call(self.back, &mut out, self.code, self.row, args.as_ptr(), self.left) {
+            return Some(out);
+        }
+        failure::landed();
+        None
     }
 }
 
@@ -173,11 +244,19 @@ fn machine(it: &mut Interp, args: &[Value], _: Span) -> Fallible<Value> {
     let args = &args[..args.iter().position(|a| a.equals(&absent)).unwrap_or(args.len())];
     let f = list::dup(list::function_at(*bits));
     let here = CALLS_NOW.with(|c| c.borrow().last().map(|c| c.here)).expect("a call in progress");
-    let machine = outside(|| Machine::new(f, args.len(), here)).expect("a function that takes these arguments");
+    let machine = Machine::find(f, args.len()).expect("a function that takes these arguments");
+    if machine.is_too_deep() {
+        list::forget(f);
+        return Err(outside(|| rythme::interp::too_deep(trace(here).nested, here.span())));
+    }
     let before = MACHINE.replace(it);
     let given: Vec<Raw> = args.iter().map(|v| Bridge::now().raw(v.clone())).collect();
-    let out = machine.call(&given);
+    let out = machine.try_call(&given);
     list::forget(f);
+    let Some(out) = out else {
+        MACHINE.set(before);
+        return Err(failure::told());
+    };
     let mut bridge = Bridge::now();
     let v = bridge.value(out);
     if bridge.functions {
@@ -270,7 +349,7 @@ pub fn raw(v: Value) -> Raw {
 }
 
 /// The address of the function, when it is one that `value` made.
-fn ours(f: &Closure) -> Option<i64> {
+pub fn ours(f: &Closure) -> Option<i64> {
     let [Value::Int(bits), Value::Int(number)] = f.captured[..] else { return None };
     let known = |forms: &Vec<OnceCell<Form>>| forms.get(number as usize - 1)?.get().map(|(def, _)| Rc::ptr_eq(def, &f.def));
     FORMS.with(|forms| forms.get().and_then(known)).filter(|yes| *yes).map(|_| bits)

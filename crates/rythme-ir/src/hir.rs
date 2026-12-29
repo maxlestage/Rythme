@@ -43,7 +43,7 @@ pub struct Global {
 pub enum Is {
     /// Nothing is sure: its value is read when it is used.
     Value,
-    /// A function of this file that nothing replaces, and not an `async fn`.
+    /// A function of this file that nothing replaces.
     Fn(FnId),
     /// A function of the language that nothing replaces.
     Native(Native),

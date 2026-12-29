@@ -23,7 +23,7 @@ fn main() {
     cargo.args(["build", "--release", "--package", "rythme-runtime", "--quiet"]);
     cargo.arg("--manifest-path").arg(here.join("Cargo.toml"));
     cargo.arg("--target-dir").arg(out.join("runtime"));
-    for (key, value) in [("PANIC", "abort"), ("LTO", "fat"), ("CODEGEN_UNITS", "1"), ("DEBUG", "0"), ("STRIP", "symbols")] {
+    for (key, value) in [("PANIC", "unwind"), ("LTO", "fat"), ("CODEGEN_UNITS", "1"), ("DEBUG", "0"), ("STRIP", "symbols")] {
         cargo.env(format!("CARGO_PROFILE_RELEASE_{key}"), value);
     }
     // (For the system of `rythme-native` itself, which may not be this one.)

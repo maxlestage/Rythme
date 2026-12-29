@@ -277,7 +277,8 @@ fn there(from: Raw, made: Vec<Value>) -> Value {
 /// The value, when it is not made of others.
 fn simple(v: &Value) -> Option<Raw> {
     match v {
-        Value::List(_) | Value::Record(_) | Value::Variant(_) | Value::Dict(_) | Value::Set(_) => None,
+        Value::Variant(_) if !rythme::tasks::is_hidden(v) => None,
+        Value::List(_) | Value::Record(_) | Value::Dict(_) | Value::Set(_) => None,
         v => Some(raw(v.clone())),
     }
 }

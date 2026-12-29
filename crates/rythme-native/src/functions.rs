@@ -12,7 +12,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
-use rythme::builtins::BUILTINS;
+use rythme::builtins::{at_place, BUILTINS};
 use rythme_ir::hir::{Const, FnId, GlobalId, Is};
 use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Goto, Inst, Module, Op, Spread, Test, Val, ValData, Why};
 use rythme_ir::syntax::{BinOp, Span, Sym, Ty};
@@ -139,7 +139,7 @@ fn all_called(m: &Module, b: &Body, which: &dyn Fn(&Op) -> bool, takes: &dyn Fn(
     }
     let none = |vs: &[Val]| !vs.iter().any(|v| vals.contains(v));
     let call = |f: &Callee, args: &[Val]| match f {
-        Callee::Native(n) if loops(BUILTINS[*n as usize].name, args.len()) => none(&args[..args.len() - 1]),
+        Callee::Native(n) if loops(at_place(*n).name, args.len()) => none(&args[..args.len() - 1]),
         Callee::Val(f) if vals.contains(f) => none(args) && takes(args.len()),
         _ => none(args),
     };
@@ -307,7 +307,7 @@ fn body(
                                 values.extend(vs);
                             }
                             Some(Known::Native(b))
-                                if called(n, &|n| (BUILTINS[*b as usize].min..=BUILTINS[*b as usize].max).contains(&n)) =>
+                                if called(n, &|n| (at_place(*b).min..=at_place(*b).max).contains(&n)) =>
                             {
                                 shape.push(Taken::Native(*b))
                             }
@@ -354,7 +354,7 @@ fn body(
                     *f = Callee::Fn(*g);
                 }
                 Some(Known::Native(n)) => {
-                    let native = &BUILTINS[*n as usize];
+                    let native = at_place(*n);
                     if (native.min..=native.max).contains(&args.len()) {
                         *f = Callee::Native(*n);
                     }
@@ -498,7 +498,7 @@ impl Maker<'_> {
     /// `map(xs f)` in tail position: the call, then its value.
     fn last(&mut self, block: usize, known: &HashMap<Val, Known>) {
         let End::TailCall { f: f @ Callee::Native(n), args, test, span } = &self.b.blocks[block].end else { return };
-        let name = BUILTINS[*n as usize].name;
+        let name = at_place(*n).name;
         // (`a and map(xs f)`: an error, which the others do not tell.)
         let made = args.last().is_some_and(|v| known.contains_key(v)) && (!test || matches!(name, "any" | "all"));
         if made && loops(name, args.len()) {
@@ -547,13 +547,13 @@ impl Maker<'_> {
         let inst = &self.b.blocks[block].insts[i];
         let Op::Call(Callee::Native(native), args) = &inst.op else { return false };
         let (native, args, out, span) = (*native, args.clone(), inst.out, inst.span.0);
-        let name = BUILTINS[native as usize].name;
+        let name = at_place(native).name;
         let more = u32::from(matches!(name, "fold" | "scan"));
         let right = loops(name, args.len());
         let Some(f) = args.last().and_then(|f| known.get(f)).filter(|_| right).cloned() else { return false };
         let (min, max) = match &f {
             Known::Fn(g, _) => takes(*g),
-            Known::Native(n) => (BUILTINS[*n as usize].min as u32, BUILTINS[*n as usize].max as u32),
+            Known::Native(n) => (at_place(*n).min as u32, at_place(*n).max as u32),
             Known::Ctor(_, n) => (*n as u32, *n as u32),
         };
         let fits = |n: u32| (min..=max).contains(&n);

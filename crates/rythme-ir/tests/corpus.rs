@@ -4,14 +4,13 @@
 mod common;
 
 use rythme::interp::Interp;
-use rythme_ir::{pass, resolve, verify};
+use rythme_ir::{pass, verify};
 
 #[test]
 fn every_program_of_the_repository() {
     common::with_stack(|| {
         let programs = common::programs();
         assert!(programs.len() > 1100, "only {} programs found", programs.len());
-        let mut promises = Vec::new();
         let (mut files, mut refused, mut bodies, mut before, mut after) = (0, Vec::new(), 0, 0, 0);
         for path in &programs {
             let mut d = common::quiet();
@@ -22,10 +21,6 @@ fn every_program_of_the_repository() {
             let parts = common::load::files(&mut d, &m);
             let forms = match common::load::hir(&parts, &Interp::new()) {
                 Ok(forms) => forms,
-                Err(e) if e.0 == resolve::PROMISE => {
-                    promises.push(path);
-                    continue;
-                }
                 Err(e) => panic!("{}: {e:?}", path.display()),
             };
             for hir in &forms {
@@ -46,13 +41,11 @@ fn every_program_of_the_repository() {
                 bodies += mir.each_body().count();
             }
         }
-        assert!(promises.len() * 20 < programs.len(), "{} programs with promises: {promises:?}", promises.len());
         // Those that show an error of the checker, on purpose.
         println!(
-            "{} programs, {} refused by the checker, {} with promises, {files} files: {bodies} bodies, {before} instructions, {after} after the passes",
+            "{} programs, {} refused by the checker, {files} files: {bodies} bodies, {before} instructions, {after} after the passes",
             programs.len(),
-            refused.len(),
-            promises.len()
+            refused.len()
         );
         assert!(refused.len() * 4 < programs.len(), "{} programs refused: {refused:?}", refused.len());
     });

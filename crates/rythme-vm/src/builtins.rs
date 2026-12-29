@@ -173,6 +173,19 @@ macro_rules! b {
     };
 }
 
+/// The function that this place stands for in a program made ready (`rythme-ir`):
+/// its place in `BUILTINS`, or `#spawn` after them.
+pub fn at_place(n: u32) -> &'static Builtin {
+    BUILTINS.get(n as usize).unwrap_or(&crate::tasks::SPAWN)
+}
+
+/// Its place there.
+pub fn place(b: &Builtin) -> Option<u32> {
+    let at = BUILTINS.iter().position(|x| x.name == b.name);
+    let at = at.or_else(|| (b.name == crate::tasks::SPAWN_NAME).then_some(BUILTINS.len()))?;
+    u32::try_from(at).ok()
+}
+
 /// The built-in function `name`.
 pub fn lookup(name: &str) -> Option<&'static Builtin> {
     type Index = std::collections::HashMap<&'static str, Option<&'static Builtin>, std::hash::BuildHasherDefault<crate::symbol::SymHasher>>;

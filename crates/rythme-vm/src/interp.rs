@@ -562,7 +562,8 @@ impl Interp {
                 // function calls `#spawn` with it: a call gives a Task.
                 let body = crate::tasks::body_name(self.stored(name));
                 self.globals.insert(body, Value::Func(Rc::new(clo)));
-                let starter = async_starter(def, body);
+                let names = (Sym::new(crate::tasks::SPAWN_NAME), Sym::new(crate::tasks::NOT_GIVEN));
+                let starter = crate::ast::async_starter(def, body, names, false);
                 let code = compile::function_known(&starter, &self.names, self.watched, &|_| true);
                 let clo = Closure { def: starter, code: Rc::new(code), captured: Vec::new(), siblings: None };
                 self.globals.insert(self.stored(name), Value::Func(Rc::new(clo)));
@@ -2202,27 +2203,4 @@ pub fn resolve_index(n: i64, len: usize) -> Option<usize> {
     } else {
         None
     }
-}
-
-/// The function that stands for the `async fn` `def` (whose body is stored as
-/// `body`): `fn name(#a0, #a1...) = #spawn("#async.name", [#a0, #a1...])`.
-fn async_starter(def: &Rc<FnDef>, body: Sym) -> Rc<FnDef> {
-    use crate::ast::{Clause, Expr, ExprKind, ListItem, PatKind, Pattern};
-    let span = def.span;
-    let params: Vec<Sym> = (0..def.arity).map(|i| Sym::new(&format!("#a{i}"))).collect();
-    let var = |s: Sym| Expr::new(ExprKind::Var(s), span);
-    let args = Expr::new(ExprKind::List(params.iter().map(|&p| ListItem::One(var(p))).collect()), span);
-    let name = Expr::new(ExprKind::Text(Rc::from(&*body.name())), span);
-    let call = Expr::new(ExprKind::Call(Box::new(var(Sym::new(crate::tasks::SPAWN_NAME))), vec![name, args]), span);
-    // A value that the call does not give is not given to the task either.
-    let none = |d: &Expr| Expr::new(ExprKind::Symbol(Sym::new(crate::tasks::NOT_GIVEN)), d.span);
-    let clause = Clause {
-        params: params.iter().map(|&p| Pattern::new(PatKind::Bind(p), span)).collect(),
-        defaults: def.defaults().iter().map(none).collect(),
-        guard: None,
-        body: call,
-        span,
-        ret: None,
-    };
-    Rc::new(FnDef { name: def.name, clauses: vec![Rc::new(clause)], arity: def.arity, doc: def.doc.clone(), span, is_async: true })
 }

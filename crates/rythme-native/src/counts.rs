@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use rythme::builtins::BUILTINS;
+use rythme::builtins::at_place;
 use rythme_ir::hir::Const;
 use rythme_ir::mir::{Body, Callee, End, Op, Spread, Val};
 
@@ -72,7 +72,7 @@ fn with_function(f: &Callee, args: &[Val]) -> Vec<Val> {
 pub fn takes(f: &Callee) -> bool {
     match f {
         Callee::Fn(_) | Callee::Val(_) => true,
-        Callee::Native(n) => matches!(BUILTINS[*n as usize].name, "push" | "set_at" | "put" | "remove" | "update" | "update_at"),
+        Callee::Native(n) => matches!(at_place(*n).name, "push" | "set_at" | "put" | "remove" | "update" | "update_at"),
         Callee::Sibling(_) => false,
     }
 }
@@ -198,6 +198,110 @@ fn block(plan: &Plan, b: usize, before: &[Set]) -> BlockCounts {
     }
     out.insts.reverse();
     out.start = data.params.iter().copied().filter(|p| plan.owned(*p) && !live.contains(p)).collect();
+    out
+}
+
+/// What the frame of a function owns while something else runs, so that the
+/// runtime can free it when a task stops there.
+#[derive(Default)]
+pub struct Frame {
+    /// For each block: at its start, then at each instruction, then at its end,
+    /// the values that it owns while the runtime works, each one as many times
+    /// as it does. (Those that the runtime takes over are still there: it only
+    /// has them when it succeeds.)
+    pub held: Vec<Vec<Vec<Val>>>,
+    /// The same while a function of the program, which has its arguments, runs.
+    pub left: Vec<Vec<Vec<Val>>>,
+    /// The place of each value in the frame. Two values held at the same time
+    /// have different ones.
+    pub homes: Vec<Option<u32>>,
+    pub places: u32,
+    /// The values written in the program: only held once they are counted
+    /// more, and put in their place then.
+    pub fixed: Vec<bool>,
+}
+
+/// May the runtime stop the program at this instruction?
+fn may_stop(op: &Op) -> bool {
+    match op {
+        Op::Const(_) | Op::Global(_, true) | Op::Defined(_) | Op::Captured(_) | Op::Sibling(_) | Op::SetGlobal(..) => false,
+        Op::Closure(..) | Op::List(_) | Op::Record(_) | Op::With(..) | Op::Append(_, _, Spread::One) => false,
+        Op::Test(..) | Op::Field(..) | Op::Part(..) | Op::Rest(..) => false,
+        _ => true,
+    }
+}
+
+pub fn frame(body: &Body, kinds: &[Kind], counts: &[BlockCounts]) -> Frame {
+    let plan = plan(body, kinds);
+    let before = plan.before(usize::MAX).expect("no limit");
+    let mut out = Frame { homes: vec![None; body.vals.len()], fixed: plan.fixed.clone(), ..Frame::default() };
+    // For each value, those that are there with it.
+    let mut near: BTreeMap<Val, Set> = BTreeMap::new();
+    // (Of a list that is not made, `Kind::Arguments`, its parts are held.)
+    let mut parts: BTreeMap<Val, Vec<Val>> = BTreeMap::new();
+    for (b, data) in body.blocks.iter().enumerate() {
+        let mut held: BTreeMap<Val, usize> = BTreeMap::new();
+        before[b].iter().chain(data.params.iter().filter(|p| plan.owned(**p))).for_each(|v| *held.entry(*v).or_default() += 1);
+        let all = |held: &BTreeMap<Val, usize>| held.iter().flat_map(|(v, n)| vec![*v; *n]).collect::<Vec<Val>>();
+        let mut meet = |held: &BTreeMap<Val, usize>, vs: &[Val]| {
+            for v in vs.iter().filter(|v| held.contains_key(v)) {
+                for x in held.keys().filter(|x| *x != v) {
+                    near.entry(*v).or_default().insert(*x);
+                    near.entry(*x).or_default().insert(*v);
+                }
+            }
+        };
+        let add = |held: &mut BTreeMap<Val, usize>, vs: &[Val]| {
+            vs.iter().filter(|v| kinds[v.0 as usize].counted()).for_each(|v| *held.entry(*v).or_default() += 1);
+        };
+        let cut = |held: &mut BTreeMap<Val, usize>, vs: &[Val]| {
+            for v in vs {
+                if let Some(n) = held.get_mut(v) {
+                    *n -= 1;
+                    if *n == 0 {
+                        held.remove(v);
+                    }
+                }
+            }
+        };
+        // (Each one, the first time: this also says who meets whom.)
+        let first: Vec<Val> = held.keys().copied().collect();
+        meet(&held, &first);
+        cut(&mut held, &counts[b].start);
+        let (mut during, mut left) = (vec![all(&held)], vec![Vec::new()]);
+        for (i, c) in data.insts.iter().zip(&counts[b].insts) {
+            add(&mut held, &c.dup);
+            meet(&held, &c.dup);
+            during.push(if may_stop(&i.op) { all(&held) } else { Vec::new() });
+            if kinds[i.out.0 as usize] == Kind::Arguments {
+                let vs = taken(&i.op);
+                parts.insert(i.out, vs.iter().copied().filter(|v| held.contains_key(v)).collect());
+            } else {
+                cut(&mut held, &taken(&i.op));
+                let used: Vec<Val> = i.op.reads().iter().filter_map(|v| parts.get(v)).flatten().copied().collect();
+                cut(&mut held, &used);
+            }
+            left.push(if matches!(i.op, Op::Call(..)) { all(&held) } else { Vec::new() });
+            if plan.owned(i.out) {
+                add(&mut held, &[i.out]);
+                meet(&held, &[i.out]);
+            }
+            cut(&mut held, &c.drop);
+        }
+        add(&mut held, &counts[b].end.dup);
+        meet(&held, &counts[b].end.dup);
+        during.push(all(&held));
+        left.push(Vec::new());
+        out.held.push(during);
+        out.left.push(left);
+    }
+    let wanted: Set = out.held.iter().chain(&out.left).flatten().flatten().copied().collect();
+    for v in &wanted {
+        let used: BTreeSet<u32> = near.get(v).into_iter().flatten().filter_map(|x| out.homes[x.0 as usize]).collect();
+        let home = (0..).find(|n| !used.contains(n)).expect("a place");
+        out.homes[v.0 as usize] = Some(home);
+        out.places = out.places.max(home + 1);
+    }
     out
 }
 

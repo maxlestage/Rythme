@@ -295,9 +295,8 @@ impl Known {
         self.names(values)?;
         let it = self.program.interp();
         let first = NEXT_TASK.get();
-        let body = it.globals.get(&Sym::new(name)).cloned().unwrap_or(Value::Unit);
         let args = args.iter().map(|a| value(it, a)).collect();
-        let result = it.call(body, args, Span::default());
+        let result = run_body(it, Sym::new(name), args, Span::default());
         // The tasks it started end with it: they are waited for, or stopped
         // when it failed.
         for id in first..NEXT_TASK.get() {
@@ -348,6 +347,7 @@ impl Known {
                     self.program.make(sym).map_err(|d| failure(&d))?;
                     self.given.insert(name.clone(), None);
                 }
+                Given::Own(v) => self.program.put(name, v),
             }
         }
         Ok(())

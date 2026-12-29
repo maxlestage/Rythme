@@ -56,6 +56,20 @@ pub fn stopped() -> bool {
     ME.with(|m| m.borrow().as_ref().is_some_and(|w| w.is_stopped()))
 }
 
+/// Whether the task of this thread is asked to stop, at an address that is
+/// good as long as this lives.
+pub struct Flag(Arc<Work>);
+
+impl Flag {
+    pub fn now() -> Flag {
+        Flag(me())
+    }
+
+    pub fn at(&self) -> *const AtomicBool {
+        &self.0.stopped
+    }
+}
+
 impl Work {
     /// (A thread that panicked while it held the lock left nothing half done.)
     fn inner(&self) -> MutexGuard<'_, Inner> {

@@ -47,21 +47,24 @@ fn the_same_names_as_the_virtual_machine() {
             let mut d = common::quiet();
             let Some(m) = d.load_file(&path) else { continue };
             let files = common::load::files(&mut d, &m);
-            let forms = match common::load::hir(&files, &rythme::interp::Interp::new()) {
-                Ok(forms) => forms,
-                Err(e) => {
-                    assert_eq!(e.0, rythme_ir::resolve::PROMISE, "{}", path.display());
-                    continue;
-                }
-            };
+            let forms = common::load::hir(&files, &rythme::interp::Interp::new()).expect("a form for every program");
             for (file, hir) in files.iter().zip(&forms) {
                 let defs = file.module.items.iter().filter_map(|i| if let Item::Stmt(Stmt::Fn(def)) = i { Some(def) } else { None });
-                for (def, (_, id)) in defs.zip(&hir.defs) {
+                let mut ids = hir.defs.iter().map(|d| d.1);
+                for def in defs {
+                    let id = ids.next().expect("a function");
+                    if def.is_async {
+                        // (Two functions: the task, then the one that starts it.)
+                        ids.next().expect("a function");
+                        if rythme::ast::promises(&def.clauses[0].body).next().is_some() {
+                            continue;
+                        }
+                    }
                     let vm = compile::function(def, &file.names);
                     let (mut expected, mut got) = (Vec::new(), Vec::new());
                     let mut globals = BTreeSet::new();
                     of_vm(&vm, &mut expected);
-                    of_hir(hir, *id, &mut got, &mut globals);
+                    of_hir(hir, id, &mut got, &mut globals);
                     expected.sort();
                     got.sort();
                     assert_eq!(got, expected, "{}: {:?}", path.display(), def.name);

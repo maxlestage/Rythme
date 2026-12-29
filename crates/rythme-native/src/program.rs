@@ -7,6 +7,7 @@ use rythme::ast::{Item, Stmt};
 use rythme::driver::Driver;
 use rythme::interp::Interp;
 use rythme::t;
+use rythme::tasks::body_name;
 use rythme::value::Value;
 use rythme_ir::mir::Module;
 use rythme_ir::syntax::{source, Span, Sym};
@@ -18,6 +19,9 @@ use crate::{load, NotYet};
 /// The files are in the order they run: a file it uses comes before it.
 pub struct Program {
     pub modules: Vec<Module>,
+    /// The same as they were written, with what never runs: which names a task
+    /// reads does not depend on what the passes see. Empty without tasks.
+    pub written: Vec<Module>,
     /// Every file read: its name and its text. The places of the MIR are in them.
     pub sources: Vec<(String, String)>,
     /// For each module, the names that its lines give, and where.
@@ -30,6 +34,8 @@ pub struct Program {
     /// The constructors, those of the language first, and their numbers.
     pub ctors: Vec<Ctor>,
     pub ctor: HashMap<Sym, usize>,
+    /// The names that a line may give another value.
+    pub changed: HashSet<Sym>,
 }
 
 /// Those of the language, in the order of `abi::CTORS`, and those of the types
@@ -88,12 +94,14 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
     let files = load::files(driver, &main);
     let fresh = Interp::new();
     let forms = load::hir(&files, &fresh).map_err(|rythme_ir::Unsupported(what, span)| {
-        let promise = what == rythme_ir::resolve::PROMISE;
-        let what = if promise { t!("a promise of an `async fn`", "une promesse d'une `async fn`") } else { what.to_string() };
-        Failed::NotYet(NotYet { what, span })
+        Failed::NotYet(NotYet { what: what.to_string(), span })
     })?;
+    let start = body_name(Sym::new("")).to_string();
+    let tasks = forms.iter().flat_map(|f| &f.globals).any(|g| g.stored.to_string().starts_with(&start));
+    let mut written = Vec::new();
     let modules = forms.iter().map(|hir| {
         let mut m = rythme_ir::mir(hir);
+        written.extend(tasks.then(|| m.clone()));
         rythme_ir::pass::module(&mut m);
         // (In a release build too: a wrong form would make a wrong program.)
         if let Err(why) = rythme_ir::verify::mir(&m) {
@@ -112,6 +120,10 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
         names.retain(|(s, _)| seen.insert(*s));
         names.into_iter().map(|(s, at)| (f.names.get(&s).copied().unwrap_or(s), at)).collect()
     });
+    let changed = files.iter().flat_map(|f| {
+        let changed = rythme::check::changed_values(&f.module.items);
+        changed.into_iter().map(|s| f.names.get(&s).copied().unwrap_or(s))
+    });
     let before = fresh.globals.iter().map(|(s, v)| (*s, if let Value::Float(x) = v { Some(*x) } else { None }));
     let mut modules: Vec<Module> = modules.collect();
     // How many files use each name of the program.
@@ -126,7 +138,9 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
         ctors,
         ctor,
         modules,
+        written,
         given: given.collect(),
+        changed: changed.collect(),
         before: before.collect(),
         sources: (0..).map_while(source::get).map(|f| (f.name.clone(), f.text.to_string())).collect(),
     })

@@ -1,29 +1,77 @@
 //! The start: this program carries the machine code of a Rythme program after
 //! its own (`abi::Assembled`), puts it in memory and runs it.
 
+use std::cell::Cell;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
-use std::sync::atomic::{AtomicPtr, Ordering::Relaxed};
 
 use crate::abi::{Assembled, Pack, MACHINE};
 use crate::given::rythme_after;
 use crate::*;
 
-/// The table of the program, once its code is in memory.
-static IMAGE: AtomicPtr<Image> = AtomicPtr::new(std::ptr::null_mut());
+thread_local! {
+    /// The table of the program, once its code is in the memory of this thread:
+    /// each one has its own, with its own values.
+    static IMAGE: Cell<*const Image> = const { Cell::new(std::ptr::null()) };
+}
 
 #[inline(always)]
 pub fn image() -> &'static Image {
-    // SAFETY: set before anything of the program runs, for its whole life.
-    unsafe { &*IMAGE.load(Relaxed) }
+    // SAFETY: set before anything of the program runs on this thread, and
+    // there until nothing of it does.
+    unsafe { &*IMAGE.get() }
 }
+
+/// Its table is there, for this thread too: another one put it in memory.
+pub fn is_here(table: usize) {
+    IMAGE.set(table as *const Image);
+}
+
+/// A function that the machine code calls. An error inside of a task leaves
+/// it as a panic, which must not go through the machine code: see `landing`.
+trait Outside<Args> {
+    fn address(self) -> usize;
+}
+
+macro_rules! outside {
+    ($($a:ident)*) => {
+        impl<F, R, $($a),*> Outside<fn($($a),*) -> R> for F
+        where
+            F: Fn($($a),*) -> R + Copy,
+        {
+            fn address(self) -> usize {
+                #[allow(non_snake_case, clippy::too_many_arguments)]
+                extern "C" fn outside<F: Fn($($a),*) -> R + Copy, R, $($a),*>($($a: $a),*) -> R {
+                    const { assert!(size_of::<F>() == 0, "a function, not an address") };
+                    // SAFETY: nothing is in it, and `address` received one.
+                    let f = unsafe { std::mem::MaybeUninit::<F>::uninit().assume_init() };
+                    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f($($a),*))) {
+                        Ok(r) => r,
+                        Err(why) => failure::over(why),
+                    }
+                }
+                outside::<F, R, $($a),*> as *const () as usize
+            }
+        }
+    };
+}
+outside!(A);
+outside!(A B);
+outside!(A B C);
+outside!(A B C D);
+outside!(A B C D E);
+outside!(A B C D E G);
+outside!(A B C D E G H);
+outside!(A B C D E G H I);
+outside!(A B C D E G H I J);
+outside!(A B C D E G H I J K);
 
 /// The functions that the machine code calls.
 macro_rules! functions {
     ($($name:ident)*) => {
         fn address(name: &str) -> Option<usize> {
             match name {
-                $(stringify!($name) => Some($name as *const () as usize),)*
+                $(stringify!($name) => Some(Outside::address($name)),)*
                 _ => None,
             }
         }
@@ -34,6 +82,7 @@ functions! {
     rythme_items rythme_record rythme_with rythme_merge rythme_variant rythme_find rythme_function rythme_call
     rythme_rest rythme_after rythme_change rythme_numbers rythme_wrong rythme_binary rythme_unary rythme_matches rythme_range
     rythme_text rythme_native rythme_condition rythme_too_deep rythme_unknown rythme_fail
+    rythme_next rythme_stopped
 }
 
 /// The code that this program carries.
@@ -72,6 +121,7 @@ mod memory {
     extern "C" {
         fn mmap(at: *mut u8, len: usize, may: i32, flags: i32, file: i32, offset: i64) -> *mut u8;
         fn mprotect(at: *mut u8, len: usize, may: i32) -> i32;
+        fn munmap(at: *mut u8, len: usize) -> i32;
         #[cfg(all(target_arch = "aarch64", not(target_os = "macos")))]
         fn __clear_cache(from: *mut u8, to: *mut u8);
         #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
@@ -87,6 +137,12 @@ mod memory {
             return Err(Error::last_os_error());
         }
         Ok(base)
+    }
+
+    /// # Safety
+    /// What `new` gave, which nothing uses any more.
+    pub unsafe fn free(at: *mut u8, len: usize) {
+        munmap(at, len);
     }
 
     /// # Safety
@@ -121,6 +177,7 @@ mod memory {
     #[link(name = "kernel32")]
     extern "system" {
         fn VirtualAlloc(at: *mut u8, len: usize, kind: u32, may: u32) -> *mut u8;
+        fn VirtualFree(at: *mut u8, len: usize, kind: u32) -> i32;
         fn VirtualProtect(at: *mut u8, len: usize, may: u32, before: *mut u32) -> i32;
         fn GetCurrentProcess() -> isize;
         fn FlushInstructionCache(process: isize, at: *const u8, len: usize) -> i32;
@@ -133,6 +190,13 @@ mod memory {
             return Err(Error::last_os_error());
         }
         Ok(base)
+    }
+
+    /// # Safety
+    /// What `new` gave, which nothing uses any more.
+    pub unsafe fn free(at: *mut u8, _: usize) {
+        // MEM_RELEASE.
+        VirtualFree(at, 0, 0x8000);
     }
 
     /// # Safety
@@ -149,12 +213,28 @@ mod memory {
     }
 }
 
-/// Puts the code in memory. Nothing there is ever both written and executed.
-fn put(p: &Assembled) -> std::io::Result<()> {
+/// The program in the memory of a thread, until it is dropped.
+pub struct Loaded {
+    base: *mut u8,
+    len: usize,
+}
+
+impl Drop for Loaded {
+    fn drop(&mut self) {
+        IMAGE.set(std::ptr::null());
+        // SAFETY: nothing of the program runs on this thread any more.
+        unsafe { memory::free(self.base, self.len) };
+    }
+}
+
+/// Puts the code in memory, for this thread. Nothing there is ever both
+/// written and executed.
+pub fn put(p: &Assembled) -> std::io::Result<Loaded> {
     let [constants, data] = p.parts();
     let whole = data + p.data.len() + p.zeros as usize;
     // (Its start is on a page.)
-    let base = memory::new(whole.max(1))?;
+    let loaded = Loaded { base: memory::new(whole.max(1))?, len: whole.max(1) };
+    let base = loaded.base;
     // SAFETY: the compiler made these places, all of them in the `whole` bytes.
     unsafe {
         for (at, bytes) in [(0, &p.code), (constants, &p.constants), (data, &p.data)] {
@@ -169,14 +249,14 @@ fn put(p: &Assembled) -> std::io::Result<()> {
         }
         memory::keep(base, constants, true)?;
         memory::keep(base.add(constants), data - constants, false)?;
-        IMAGE.store(base.add(p.table as usize).cast(), Relaxed);
+        IMAGE.set(base.add(p.table as usize).cast());
     }
-    Ok(())
+    Ok(loaded)
 }
 
-pub fn load() -> Result<(), String> {
+pub fn load() -> Result<Assembled, String> {
     match carried() {
-        Ok(Some(p)) => put(&p).map_err(|e| format!("no memory for the machine code of the program: {e}")),
+        Ok(Some(p)) => Ok(p),
         Ok(None) => Err("this file carries no program: `rythme build --native` makes one from it".into()),
         Err(e) => Err(format!("the program cannot read its own file: {e}")),
     }

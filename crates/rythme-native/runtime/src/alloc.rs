@@ -3,8 +3,9 @@
 //! system. A program holds, for each size, the most it has needed at once.
 
 use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::UnsafeCell;
+use std::cell::{Cell, UnsafeCell};
 use std::ptr::null_mut;
+use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
 
 /// The sizes: 16, 32... up to this many bytes.
 const LARGEST: usize = 512;
@@ -24,7 +25,7 @@ struct Kept {
 pub struct Memory;
 
 thread_local! {
-    // (One per thread: a piece may go to the pieces of another one.)
+    // (One per thread: a piece may go to the pieces of another one, see `share`.)
     static KEPT: UnsafeCell<Kept> = const { UnsafeCell::new(Kept { free: [null_mut(); SIZES], from: null_mut(), left: 0 }) };
 }
 
@@ -33,9 +34,79 @@ fn size(layout: Layout) -> Option<usize> {
     (layout.size() <= LARGEST && layout.align() <= 16 && layout.size() > 0).then(|| (layout.size() - 1) / 16)
 }
 
+/// For each size, the pieces that a thread gave to the others: the first of
+/// some that follow each other, whose second word is the first of the next ones.
+static SHARED: [AtomicPtr<u8>; SIZES] = [const { AtomicPtr::new(null_mut()) }; SIZES];
+/// A thread changes `SHARED`.
+static BUSY: AtomicBool = AtomicBool::new(false);
+
+/// Runs `f`, which is a few instructions, while no other thread does.
+fn alone<T>(f: impl FnOnce() -> T) -> T {
+    while BUSY.swap(true, Ordering::Acquire) {
+        std::thread::yield_now();
+    }
+    let r = f();
+    BUSY.store(false, Ordering::Release);
+    r
+}
+
+/// Gives what this thread keeps to those that need it: a program whose tasks
+/// free what another thread made would grow for ever.
+pub fn share() {
+    KEPT.with(|k| {
+        // SAFETY: as in `Memory`.
+        let k = unsafe { &mut *k.get() };
+        if k.free.iter().all(|p| p.is_null()) {
+            return;
+        }
+        alone(|| {
+            for (mine, shared) in k.free.iter_mut().zip(&SHARED) {
+                let first = std::mem::replace(mine, null_mut());
+                if !first.is_null() {
+                    // SAFETY: a piece that nothing uses, of 16 bytes at least.
+                    unsafe { first.cast::<*mut u8>().add(1).write(shared.load(Ordering::Relaxed)) };
+                    shared.store(first, Ordering::Relaxed);
+                }
+            }
+        });
+    });
+}
+
+/// The same, now and then: a value went from a thread to another one.
+pub fn sent() {
+    thread_local! {
+        static TIMES: Cell<u8> = const { Cell::new(0) };
+    }
+    TIMES.set(TIMES.get().wrapping_add(1));
+    if TIMES.get() == 0 {
+        share();
+    }
+}
+
+/// Some pieces of this size that another thread gave.
+fn given(size: usize) -> *mut u8 {
+    if SHARED[size].load(Ordering::Relaxed).is_null() {
+        return null_mut();
+    }
+    alone(|| {
+        let first = SHARED[size].load(Ordering::Relaxed);
+        if !first.is_null() {
+            // SAFETY: `share` wrote it.
+            SHARED[size].store(unsafe { first.cast::<*mut u8>().add(1).read() }, Ordering::Relaxed);
+        }
+        first
+    })
+}
+
 impl Kept {
     #[cold]
     fn cut(&mut self, size: usize) -> *mut u8 {
+        let first = given(size);
+        if !first.is_null() {
+            // SAFETY: the address of the next piece, as in `free`.
+            self.free[size] = unsafe { first.cast::<*mut u8>().read() };
+            return first;
+        }
         let bytes = (size + 1) * 16;
         if self.left < bytes {
             // (The end of the last ones is lost: less than `LARGEST`.)

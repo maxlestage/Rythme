@@ -7,9 +7,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use rythme::builtins::BUILTINS;
+use rythme::builtins::{at_place, outside, Outside, BUILTINS};
 use rythme::interp::MAX_LIST;
 use rythme::t;
+use rythme::tasks::{body_name, starts_apart, SPAWN_NAME};
 use rythme_ir::hir::{Const, FnId, Is, Step};
 use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Module, Op, Test, Val, Why};
 use rythme_ir::syntax::{BinOp, Span, Sym, UnOp};
@@ -151,6 +152,25 @@ pub struct Facts {
     /// Those that another file reads by their name, which receives its value
     /// when their file starts.
     pub shared: Vec<(Sym, Id)>,
+    /// The bodies of the `async fn`s.
+    pub tasks: Vec<Task>,
+    /// For each name of `globals`, see `abi::Info::again`.
+    pub again: Vec<Option<Vec<u32>>>,
+    /// The code that a task may run.
+    pub tasked: HashSet<Id>,
+    /// The functions among them that may run again and again.
+    pub endless: HashSet<Id>,
+}
+
+/// The body of an `async fn`.
+pub struct Task {
+    /// As `rythme` stores it.
+    pub name: Sym,
+    pub id: Id,
+    /// The names of the program that it reads, by their places in `globals`.
+    pub reads: Vec<u32>,
+    /// The tasks that it starts run on threads too (`tasks::starts_apart`).
+    pub apart: bool,
 }
 
 impl Facts {
@@ -161,7 +181,7 @@ impl Facts {
 }
 
 /// What these functions of the language surely give; the others: any value.
-const GIVES: [(&str, Kind); 57] = [
+const GIVES: [(&str, Kind); 61] = [
     ("print", Kind::Unit),
     ("args", Kind::List),
     ("float", Kind::Float),
@@ -219,27 +239,15 @@ const GIVES: [(&str, Kind); 57] = [
     ("assert", Kind::Unit),
     ("assert_eq", Kind::Unit),
     ("random_seed", Kind::Unit),
+    ("await_all", Kind::List),
+    ("cancel", Kind::Unit),
+    ("send", Kind::Unit),
+    ("close", Kind::Unit),
 ];
 
-/// Those that need the machine of `rythme` while the program runs (tasks), the
-/// text of the program (`help`), a window, or to go on after an error of a
-/// function of the program.
-const REFUSED: [&str; 14] = [
-    "help",
-    "await",
-    "await_all",
-    "await_for",
-    "await_first",
-    "cancel",
-    "channel",
-    "send",
-    "receive",
-    "close",
-    "check_all",
-    "serve",
-    "play",
-    "app",
-];
+/// Those that need the text of the program (`help`), a window, or to go on after
+/// an error of a function of the program.
+const REFUSED: [&str; 5] = ["help", "check_all", "serve", "play", "app"];
 
 /// What the function of the language of this name gives, when it is supported.
 /// `first`: the kind of its first argument.
@@ -256,12 +264,17 @@ pub fn native(name: &str, first: Option<Kind>) -> Option<Kind> {
 
 /// May this function of the language call one that it receives?
 fn calls_others(name: &str) -> bool {
+    // (A task may run where it is started, or where it is waited for.)
+    if name == SPAWN_NAME || name.starts_with("await") {
+        return true;
+    }
     let sig = BUILTINS.iter().find(|b| b.name == name).map_or("", |b| b.sig);
     sig.split(['(', ' ', ')']).skip(1).any(|w| matches!(w, "f" | "key"))
 }
 
 pub fn find(p: &Program) -> Result<Facts, NotYet> {
-    let mut f = Finder { p, facts: Facts::default(), functions: HashSet::new(), changed: true };
+    let mut f = Finder { p, facts: Facts::default(), functions: HashSet::new(), changed: true, channels: false };
+    f.channels = p.modules.iter().flat_map(|m| &m.globals).any(|g| matches!(g.is, Is::Native(n) if at_place(n.at).name == "channel"));
     for m in &p.modules {
         f.functions.extend(m.defs.iter().map(|d| m.globals[d.0 .0 as usize].stored));
     }
@@ -281,6 +294,7 @@ pub fn find(p: &Program) -> Result<Facts, NotYet> {
     }
     f.facts.nested = f.facts.order.iter().copied().filter(|id| nested(p, *id, &f.facts.values)).collect();
     f.too_large()?;
+    f.tasks();
     Ok(f.facts)
 }
 
@@ -290,6 +304,16 @@ struct Finder<'a> {
     /// The names of the functions of the program.
     functions: HashSet<Sym>,
     changed: bool,
+    /// Something it goes through may be a channel.
+    channels: bool,
+}
+
+/// What some code uses, in the functions it calls or makes too.
+#[derive(Default)]
+struct Used {
+    /// Names with a value in memory.
+    globals: Vec<Sym>,
+    natives: Vec<u32>,
 }
 
 fn no<T>(what: String, span: Span) -> Result<T, NotYet> {
@@ -309,6 +333,120 @@ fn only_followed(body: &Body, range: Val) -> bool {
 }
 
 impl Finder<'_> {
+    /// What the runtime must know of the tasks.
+    fn tasks(&mut self) {
+        let p = self.p;
+        let start = body_name(Sym::new("")).to_string();
+        let defs = p.modules.iter().enumerate().flat_map(|(m, module)| {
+            module.defs.iter().map(move |(g, f)| (module.globals[g.0 as usize].stored, Id::Fn(m, *f)))
+        });
+        let tasks: Vec<(Sym, Id)> =
+            defs.filter(|(name, id)| name.to_string().starts_with(&start) && self.facts.codes.contains_key(id)).collect();
+        if tasks.is_empty() {
+            return;
+        }
+        let at = |name: &Sym| self.facts.globals.iter().position(|g| g == name).map(|i| i as u32);
+        let places = |used: &Used| used.globals.iter().filter_map(at).collect::<Vec<u32>>();
+        let list = tasks.iter().map(|(name, id)| {
+            let used = self.used(*id);
+            let apart = used.natives.iter().any(|n| starts_apart(at_place(*n)));
+            Task { name: *name, id: *id, reads: places(&used), apart }
+        });
+        let list: Vec<Task> = list.collect();
+        let again = self.facts.globals.iter().map(|g| self.again(*g).map(|used| places(&used))).collect();
+        let mut todo: Vec<Id> = tasks.iter().map(|t| t.1).collect();
+        let mut tasked: HashSet<Id> = todo.iter().copied().collect();
+        while let Some(id) = todo.pop() {
+            todo.extend(calls(p, id, &self.facts.values).into_iter().map(|c| c.0).filter(|c| tasked.insert(*c)));
+        }
+        let endless = |id: &Id| {
+            let (mut seen, mut todo) = (HashSet::new(), vec![*id]);
+            while let Some(at) = todo.pop() {
+                todo.extend(calls(p, at, &self.facts.values).into_iter().map(|c| c.0).filter(|c| seen.insert(*c)));
+            }
+            seen.contains(id)
+        };
+        self.facts.endless = tasked.iter().copied().filter(endless).collect();
+        (self.facts.tasks, self.facts.again, self.facts.tasked) = (list, again, tasked);
+    }
+
+    fn used(&self, from: Id) -> Used {
+        let (mut out, mut seen, mut todo) = (Used::default(), HashSet::from([from]), vec![from]);
+        while let Some(id) = todo.pop() {
+            let module = &self.p.written[id.module()];
+            let own = |f: &FnId| Id::Fn(id.module(), *f);
+            let mut found: Vec<Id> = Vec::new();
+            let call = |out: &mut Used, f: &Callee| match f {
+                Callee::Fn(f) | Callee::Sibling(f) => Some(own(f)),
+                Callee::Native(n) => {
+                    out.natives.push(*n);
+                    None
+                }
+                Callee::Val(_) => None,
+            };
+            let body = match id {
+                Id::Line(_, i) => &module.top[i],
+                Id::Fn(_, f) => &module.bodies[f.0 as usize],
+            };
+            for b in &body.blocks {
+                for i in &b.insts {
+                    match &i.op {
+                        Op::Closure(f, _) | Op::Sibling(f) => found.push(own(f)),
+                        Op::Call(f, _) => found.extend(call(&mut out, f)),
+                        Op::Global(g, _) | Op::Defined(g) | Op::SetGlobal(g, _) => {
+                            let global = &module.globals[g.0 as usize];
+                            match global.is {
+                                Is::Fn(f) => found.push(own(&f)),
+                                Is::Native(n) => out.natives.push(n.at),
+                                Is::Value => {
+                                    if !out.globals.contains(&global.stored) {
+                                        out.globals.push(global.stored);
+                                    }
+                                    found.extend(self.home(global.stored));
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                if let End::TailCall { f, .. } = &b.end {
+                    found.extend(call(&mut out, f));
+                }
+            }
+            todo.extend(found.into_iter().filter(|id| seen.insert(*id)));
+        }
+        out
+    }
+
+    /// What the definition of this name uses, when its value may go to a task
+    /// although it holds functions (`Interp::made_again`).
+    fn again(&self, name: Sym) -> Option<Used> {
+        if let Some((_, id)) = self.facts.shared.iter().find(|s| s.0 == name) {
+            return Some(self.used(*id));
+        }
+        if self.p.before.iter().any(|b| b.0 == name) {
+            return Some(Used::default());
+        }
+        if self.p.changed.contains(&name) {
+            return None;
+        }
+        // The line `name = value`, and the value.
+        let sets = |m: usize, op: &Op| match op {
+            Op::SetGlobal(g, v) if self.p.modules[m].globals[g.0 as usize].stored == name => Some(*v),
+            _ => None,
+        };
+        let lines = self.facts.order.iter().filter(|id| matches!(id, Id::Line(..)));
+        let (line, value) = lines.copied().find_map(|id| {
+            let insts = id.body(self.p).blocks.iter().flat_map(|b| &b.insts);
+            Some((id, insts.filter_map(|i| sets(id.module(), &i.op)).next()?))
+        })?;
+        let used = self.used(line);
+        let written = line.body(self.p).blocks.iter().flat_map(|b| &b.insts).find(|i| i.out == value);
+        let function = matches!(written.map(|i| &i.op), Some(Op::Closure(_, taken)) if taken.is_empty());
+        let outside = |n: &u32| matches!(outside(at_place(*n)), Outside::Talks | Outside::Varies | Outside::Host);
+        (function || !used.globals.iter().any(|g| self.p.changed.contains(g)) && !used.natives.iter().any(outside)).then_some(used)
+    }
+
     fn too_large(&self) -> Result<(), NotYet> {
         for id in &self.facts.order {
             let body = id.body(self.p);
@@ -418,8 +556,8 @@ impl Finder<'_> {
                         let Some(f) = self.home(name).filter(|f| f.module() != id.module()) else {
                             return no(
                                 t!(
-                                    "`{}`, an `async fn` or a function whose name changes",
-                                    "`{}`, une `async fn` ou une fonction dont le nom change",
+                                    "`{}`, a function whose name changes",
+                                    "`{}`, une fonction dont le nom change",
                                     name.shown()
                                 ),
                                 span,
@@ -500,6 +638,7 @@ impl Finder<'_> {
             }
             Op::Items(x, names) => match self.kind(id, *x) {
                 k @ (Kind::Range(_) | Kind::Never) if *names == 1 => k,
+                Kind::Any if *names == 1 && self.channels => Kind::Any,
                 _ => Kind::List,
             },
             Op::Test(x, t) => {
@@ -634,9 +773,9 @@ impl Finder<'_> {
             Callee::Native(n) => {
                 let wrong = out.and_then(|out| self.p.loops[id.module()].errors.get(&(id.at(), out)));
                 if let Some(wrong) = wrong {
-                    return Ok(gives_when_wrong(wrong, BUILTINS[*n as usize].name));
+                    return Ok(gives_when_wrong(wrong, at_place(*n).name));
                 }
-                let name = BUILTINS[*n as usize].name;
+                let name = at_place(*n).name;
                 match native(name, kinds.first().copied()) {
                     Some(k) => Ok(k),
                     None => no(t!("the function `{name}` of the language", "la fonction `{name}` du langage"), span),
@@ -793,7 +932,7 @@ fn calls(p: &Program, id: Id, values: &[(Id, usize)]) -> Vec<(Id, bool)> {
     let mut out = Vec::new();
     let mut add = |f: &Callee, last: bool| match f {
         Callee::Fn(f) => out.push((Id::Fn(id.module(), *f), last)),
-        Callee::Native(n) if calls_others(BUILTINS[*n as usize].name) => out.extend(values.iter().map(|v| (v.0, false))),
+        Callee::Native(n) if calls_others(at_place(*n).name) => out.extend(values.iter().map(|v| (v.0, false))),
         Callee::Val(f) if constructor(p, id, *f).is_none() => out.extend(values.iter().map(|v| (v.0, last))),
         _ => {}
     };
