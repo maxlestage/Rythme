@@ -162,7 +162,10 @@ impl Writer {
                 8 => format!("fold({} {} {})", self.expr(Is::List, d), int(self), self.expr(Is::Two, d)),
                 9 => format!("sum({} {})", self.expr(Is::List, d), self.expr(Is::Fn, d)),
                 10 => format!("{}.go({})", self.atom(Is::Rec, d), int(self)),
-                11 => format!("unwrap_or(find({} {}) {})", self.expr(Is::List, d), self.expr(Is::Asks, d), int(self)),
+                11 => {
+                    let f = self.r.pick(&["find", "find_last", "find_index", "find_last_index"]);
+                    format!("unwrap_or({f}({} {}) {})", self.expr(Is::List, d), self.expr(Is::Asks, d), int(self))
+                }
                 12 => format!("fold({} {} fn(z k) = k(z))", self.expr(Is::Fns, d), int(self)),
                 13 => format!("len(filter({} {}))", self.expr(Is::List, d), self.expr(Is::Asks, d)),
                 _ => format!("({} {} {})", int(self), self.r.pick(&["+", "-", "*"]), int(self)),
@@ -181,7 +184,7 @@ impl Writer {
                 1 => format!("text({})", self.expr(Is::Fn, d)),
                 _ => format!("({} + text({}))", self.expr(Is::Text, d), int(self)),
             },
-            Is::List => match self.r.under(13) {
+            Is::List => match self.r.under(19) {
                 0..=2 => format!("map({} {})", self.expr(Is::List, d), self.expr(Is::Fn, d)),
                 3 => format!("filter({} {})", self.expr(Is::List, d), self.expr(Is::Asks, d)),
                 4 | 5 => format!("sort_by({} {})", self.expr(Is::List, d), self.expr(Is::Fn, d)),
@@ -191,6 +194,18 @@ impl Writer {
                 9 => format!("zip_with({} {} {})", self.expr(Is::List, d), self.expr(Is::List, d), self.expr(Is::Two, d)),
                 10 => format!("scan({} {} {})", self.expr(Is::List, d), int(self), self.expr(Is::Two, d)),
                 11 => format!("iterate({} 4 {})", int(self), self.expr(Is::Fn, d)),
+                12 => format!("sort_by_desc({} {})", self.expr(Is::List, d), self.expr(Is::Fn, d)),
+                13 => format!("sort_by({} {})", self.expr(Is::List, d), self.function(&one, Is::List, d)),
+                14 => format!("unique_by({} {})", self.expr(Is::List, d), self.expr(Is::Fn, d)),
+                15 => {
+                    let f = self.r.pick(&["partition", "chunk_by", "drop_while"]);
+                    format!("flatten({f}({} {}))", self.expr(Is::List, d), self.expr(Is::Asks, d))
+                }
+                16 => format!("values(group_by({} {}))[0]", self.expr(Is::List, d), self.expr(Is::Fn, d)),
+                17 => {
+                    let (l, c) = (self.expr(Is::List, d), self.expr(Is::Asks, d));
+                    format!("filter_map({l} fn(z) = if {c}(z) then Some(z) else None)")
+                }
                 _ => format!("[{} {}]", int(self), int(self)),
             },
             Is::Fn => match self.r.under(12) {
@@ -202,7 +217,11 @@ impl Writer {
                 8 => format!("{}({})", self.function(&one, Is::Fn, d), int(self)),
                 9 => format!("(fn(z) = {}(z {}))", self.expr(Is::Two, d), int(self)),
                 10 => format!("unwrap_or(first({}) less)", self.expr(Is::Fns, d)),
-                _ => format!("max_by({} fn(k) = k(3))", self.name(Is::Fns).map_or("[less abs]".into(), |n| format!("({n} + [abs])"))),
+                _ => format!(
+                    "{}({} fn(k) = k(3))",
+                    self.r.pick(&["max_by", "min_by"]),
+                    self.name(Is::Fns).map_or("[less abs]".into(), |n| format!("({n} + [abs])"))
+                ),
             },
             Is::Two => match self.r.under(3) {
                 0 => format!("flip({})", self.expr(Is::Two, d)),

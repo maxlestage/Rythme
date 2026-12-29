@@ -73,6 +73,15 @@ pub fn highest() -> usize {
 pub fn during<T>(here: Here, bridge: &Bridge, f: impl FnOnce() -> T) -> (T, Vec<Raw>) {
     // (The lifetime is only forgotten until the end of this function.)
     let bridge = std::ptr::from_ref(bridge).cast();
+    enter(here, bridge, f)
+}
+
+/// The same without `rythme`: only the places of the calls are for it.
+pub fn inside<T>(here: Here, f: impl FnOnce() -> T) -> T {
+    enter(here, std::ptr::null(), f).0
+}
+
+fn enter<T>(here: Here, bridge: *const Bridge<'static>, f: impl FnOnce() -> T) -> (T, Vec<Raw>) {
     CALLS_NOW.with(|c| c.borrow_mut().push(Call { here, bridge, kept: Vec::new() }));
     let r = f();
     (r, CALLS_NOW.with(|c| c.borrow_mut().pop()).expect("this call").kept)
@@ -83,7 +92,7 @@ pub fn under<'a>() -> Option<&'a Bridge<'a>> {
     let last = CALLS_NOW.with(|c| c.borrow().last().map(|c| c.bridge));
     // SAFETY: `during` holds this `Bridge` until its call ends, after every
     // function that this call makes; nothing changes it before.
-    last.map(|b| unsafe { &*b.cast() })
+    last.filter(|b| !b.is_null()).map(|b| unsafe { &*b.cast() })
 }
 
 /// Where the machine code called `rythme`, the last call first.
@@ -101,6 +110,53 @@ pub fn with_machine<T>(f: impl FnOnce(Option<&mut Interp>) -> T) -> T {
     r
 }
 
+/// A function of the program to call with some number of arguments.
+pub struct Machine {
+    row: i64,
+    code: usize,
+    back: extern "C" fn(*mut Raw, usize, i64, *const Raw, i64),
+    /// How many calls may still nest.
+    left: i64,
+}
+
+impl Machine {
+    /// None when it is not one, or takes another number of arguments. The
+    /// function must live as long.
+    #[inline(never)]
+    pub fn new(f: Raw, n: usize, here: Here) -> Option<Machine> {
+        let (number, info) = (list::of(f), &state().info);
+        if number == abi::LANGUAGE || n >= info.width as usize {
+            return None;
+        }
+        // SAFETY: the compiler writes, for each function and each number of
+        // arguments that it takes, the code that receives this many values.
+        let (code, back) = unsafe {
+            let code = *image().entries.add(2 * (number as usize * info.width as usize + n));
+            (code, std::mem::transmute::<usize, extern "C" fn(*mut Raw, usize, i64, *const Raw, i64)>(*image().backs.add(n)))
+        };
+        let left = near().saturating_sub(LOWEST.get()) / (info.frame as usize).max(1);
+        if left == 0 {
+            crate::rythme_too_deep(here.site.into(), here.fp, here.kept.into());
+        }
+        (code != 0).then_some(Machine { row: f.bits, code, back, left: (left as i64).min(CALLS) })
+    }
+
+    /// Takes over the arguments, as many as `new` was told.
+    #[inline(always)]
+    pub fn call(&self, args: &[Raw]) -> Raw {
+        let mut out = Raw { kind: abi::UNIT, bits: 0 };
+        // (The code takes over the function too.)
+        list::dup(list::function_at(self.row));
+        (self.back)(&mut out, self.code, self.row, args.as_ptr(), self.left);
+        out
+    }
+}
+
+/// The text of a value, as `print` writes it.
+pub fn display(r: Raw) -> String {
+    crate::seen(r).display()
+}
+
 /// `#machine(row a b)`.
 fn machine(it: &mut Interp, args: &[Value], _: Span) -> Fallible<Value> {
     let (Value::Int(bits), args) = args.split_first().expect("a function") else { unreachable!("the address of a function") };
@@ -108,26 +164,12 @@ fn machine(it: &mut Interp, args: &[Value], _: Span) -> Fallible<Value> {
     // (Those that the call does not give.)
     let args = &args[..args.iter().position(|a| a.equals(&absent)).unwrap_or(args.len())];
     let f = list::dup(list::function_at(*bits));
-    let info = &state().info;
-    let left = near().saturating_sub(LOWEST.get()) / (info.frame as usize).max(1);
-    if left == 0 {
-        let here = CALLS_NOW.with(|c| c.borrow().last().map(|c| c.here)).expect("a call in progress");
-        crate::rythme_too_deep(here.site.into(), here.fp, here.kept.into());
-    }
+    let here = CALLS_NOW.with(|c| c.borrow().last().map(|c| c.here)).expect("a call in progress");
+    let machine = Machine::new(f, args.len(), here).expect("a function that takes these arguments");
     let before = MACHINE.replace(it);
     let given: Vec<Raw> = args.iter().map(|v| Bridge::now().raw(v.clone())).collect();
-    let mut out = Raw { kind: abi::UNIT, bits: 0 };
-    let place = list::of(f) as usize * info.width as usize + args.len();
-    type Back = extern "C" fn(*mut Raw, usize, i64, *const Raw, i64);
-    // SAFETY: the compiler writes, for each function and each number of
-    // arguments that it takes, the code that receives this many values.
-    let (code, back) = unsafe {
-        let back = *image().backs.add(args.len());
-        (*image().entries.add(2 * place), std::mem::transmute::<usize, Back>(back))
-    };
-    debug_assert!(code != 0);
-    // (It takes over the function and the arguments.)
-    back(&mut out, code, f.bits, given.as_ptr(), (left as i64).min(CALLS));
+    let out = machine.call(&given);
+    list::forget(f);
     let mut bridge = Bridge::now();
     let v = bridge.value(out);
     if bridge.functions {

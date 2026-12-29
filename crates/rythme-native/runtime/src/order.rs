@@ -26,6 +26,17 @@ fn tag(r: Raw) -> i64 {
     r.kind & 0xFF
 }
 
+/// `Value::total_cmp` of two values not made of others, or of two lists of
+/// such values without Floats.
+pub fn total(a: Raw, b: Raw) -> Ordering {
+    if !list::is_made(a) {
+        return seen(a, b, Value::total_cmp);
+    }
+    let (xs, ys) = (list::elements(a), list::elements(b));
+    let first = xs.iter().zip(ys).map(|(x, y)| if x.kind == abi::INT && y.kind == abi::INT { x.bits.cmp(&y.bits) } else { total(*x, *y) });
+    first.into_iter().find(|o| o.is_ne()).unwrap_or(xs.len().cmp(&ys.len()))
+}
+
 /// `a == b`.
 pub fn same(a: &[Raw], b: &[Raw]) -> bool {
     if a.len() != b.len() {

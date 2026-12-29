@@ -16,6 +16,7 @@ mod abi;
 mod alloc;
 mod bridge;
 mod calls;
+mod given;
 mod list;
 mod map;
 mod numbers;
@@ -556,8 +557,8 @@ pub extern "C" fn rythme_native(out: *mut Raw, native: i64, site: i64, fp: usize
 }
 
 /// (Those of `quick::takes` take over their arguments.)
-fn native_call(f: &Builtin, args: &[Raw], here: Here) -> Raw {
-    if let Some(r) = quick::run(f.name, args) {
+fn native_call(f: &'static Builtin, args: &[Raw], here: Here) -> Raw {
+    if let Some(r) = quick::run(f.name, args).or_else(|| given::run(f, args, here)) {
         return r;
     }
     let mut lists = Bridge::now();

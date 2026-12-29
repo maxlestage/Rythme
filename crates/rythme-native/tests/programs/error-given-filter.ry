@@ -1,0 +1,13 @@
+fn say(x)
+  print(x)
+  x
+end
+
+fn id(x) = x
+fs = [id]
+
+fn go(f)
+  print(filter_map([Some(1) 2] f))
+end
+
+go(fs[0])

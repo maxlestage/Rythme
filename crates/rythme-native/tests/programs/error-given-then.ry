@@ -1,0 +1,13 @@
+fn say(x)
+  print(x)
+  x
+end
+
+fn id(x) = x
+fs = [id]
+
+fn go(f)
+  print(and_then(Some(1) f))
+end
+
+go(fs[0])

@@ -1,0 +1,34 @@
+# What the language gives with a function of the program
+fn half(n) = if n % 2 == 0 then Some(n // 2) else None
+rows = [{n: 3 t: "c"} {n: 1 t: "a"} {n: 2 t: "b"} {n: 1 t: "z"}]
+print(sort_by(rows fn(r) = r.n) |> map(fn(r) = r.t))
+print(sort_by_desc(rows fn(r) = r.n) |> map(fn(r) = r.t))
+print(sort_by(rows fn(r) = [r.n r.t]) |> map(fn(r) = r.t))
+print(sort_by(rows fn(r) = [0.0 - r.n r.t]) |> map(fn(r) = r.t))
+print(sort_by([1 0.5 -0.0 0.0 0 2] fn(x) = x) sort_by_desc(["b" "é" "a"] fn(x) = x))
+print(min_by(rows fn(r) = r.t) max_by(rows fn(r) = r.n) max_by([1 2 3 4] fn(x) = x % 2))
+print(find_index(rows fn(r) = r.n == 2) find_last(rows fn(r) = r.n == 1) find_last_index([1 2] fn(x) = x > 5))
+print(take_while([] fn(x) = x) drop_while([1 5 1] fn(x) = x < 3) partition(1..6 fn(x) = x % 3 == 0))
+print(take_while("aab" fn(c) = c == "a") map_values(dict([[1 2] [3 4]]) fn(x) = x * x))
+print(filter_map(1..6 half) flat_map([1 2] fn(x) = [x [x]]) unique_by([1 2 3 4 1.0] fn(x) = x % 3))
+print(unique_by([0.0 1 0.0] fn(x) = 1e999 * x) unique_by([1 2] fn(x) = fn() = x) |> map(fn(x) = text(x)))
+print(chunk_by([1 3 2 4 5] fn(x) = x % 2) chunk_by([] fn(x) = x) update_at([1 2 3] -1 fn(x) = x * 10))
+print(group_by(rows fn(r) = r.n) group_by([1 "1" 1.5] fn(x) = x))
+print(and_then(Some(4) half) and_then(Some(3) half) and_then(None half) and_then(Err(1) half) and_then(Ok(1) fn(x) = Err(x)))
+print(map_err(Err(1) fn(x) = x + 1) map_err(Ok(1) fn(x) = x + 1))
+print(unwrap_or_else(None fn() = 5) unwrap_or_else(Err(2) fn(x) = x) unwrap_or_else(Some(1) fn() = 0))
+print(update({a: 1} "a" 0 fn(x) = x + 1) update({a: 1} "b" 7 fn(x) = x + 1) update(dict([]) 1 9 fn(x) = x) update(dict([[1 1]]) 1 9 fn(x) = [x]))
+print(iterate([1] 3 fn(l) = push(l len(l))) iterate(None 2 fn(x) = Some(x)) iterate(1 0 fn(x) = x))
+
+fn all_of(f xs)
+  print(map(xs f) sum(xs f) fold(xs 1 fn(a x) = a + f(x)) scan(xs 0 fn(a x) = a * 2 + f(x)))
+  print(any(xs fn(x) = f(x) > 5) all(xs fn(x) = f(x) > 0) count(xs fn(x) = f(x) > 2))
+  each(xs f)
+end
+
+all_of(fn(x) = x * 2 [1 2 3])
+all_of(fn(x) = x / 2 [1 2 3])
+all_of(fn(x) = 2 ** (60 + x) [1 2 3])
+print(zip_with([1 2] [3 4] fn(a b) = a * b) map(Some(2) fn(x) = x + 1) map(Err(2) fn(x) = x))
+fn twice(xs f) = map(sort_by(xs f) fn(x) = [f(x) x])
+print(twice(["bb" "a"] len) twice(["bb" "a"] fn(x) = 0 - len(x)))
