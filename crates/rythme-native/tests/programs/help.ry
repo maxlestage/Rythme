@@ -1,0 +1,30 @@
+type Shape(a) = Circle(r) | Dot | Rect(w h)
+type Age = Age(n) where n >= 0
+## Adds one.
+## Twice.
+fn add(x: Int y = 2) -> Int
+  requires x > 0
+  x + y
+end
+fn nodoc(a) = a
+## In the background.
+async fn later(n) = n
+help(add)
+help(nodoc)
+help(later)
+help(Circle)
+help(Age(4))
+help(Dot)
+help(Circle(3))
+help(fn(x) = x)
+help(map)
+help("lists")
+help([1 2])
+help()
+help(5)
+fn around(k)
+  ## inner doc
+  fn inside(z) = z + k
+  help(inside)
+end
+around(2)

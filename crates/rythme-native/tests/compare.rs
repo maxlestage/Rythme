@@ -53,17 +53,8 @@ fn the_programs_of_tests_compat_and_bench() {
     files.extend(programs("bench"));
     let (ran, errors, refused) = all(&files, "en");
     // (Fewer would mean that something supported is not anymore.)
-    assert!(ran >= 520 && errors >= 55, "only {ran} programs run, {errors} with an error");
-    let mut why = std::collections::BTreeMap::new();
-    for line in &refused {
-        // FILE:LINE:COLUMN: not supported in machine code yet: WHAT
-        let (at, what) = line.split_once(": not supported in machine code yet: ").expect("what");
-        assert!(at.rsplitn(3, ':').take(2).all(|n| n.parse::<u32>().is_ok_and(|n| n > 0)), "no place: {line}");
-        *why.entry(what).or_insert(0) += 1;
-    }
-    let mut why: Vec<_> = why.into_iter().collect();
-    why.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
-    why.iter().take(12).for_each(|(what, n)| println!("  {n:4} {what}"));
+    assert!(ran >= 535 && errors >= 55, "only {ran} programs run, {errors} with an error");
+    assert!(refused.is_empty(), "refused: {refused:#?}");
 }
 
 /// The programs written for this crate all run.

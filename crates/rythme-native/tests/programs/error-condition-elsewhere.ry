@@ -1,0 +1,9 @@
+use "files/money.ry" as m
+print(m.twice(m.Money(4)))
+print(map([1 2] m.Money))
+f = m.Money
+print(f(3))
+help(m.Money)
+help(m.twice)
+help(m.Money(3))
+print(m.Money(-1))

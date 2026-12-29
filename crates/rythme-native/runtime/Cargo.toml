@@ -14,5 +14,9 @@ name = "rythme-runtime"
 path = "src/main.rs"
 test = false
 
+[features]
+# `play` and `app` open a real window.
+window = ["rythme/window"]
+
 [dependencies]
 rythme = { path = "../../..", default-features = false }

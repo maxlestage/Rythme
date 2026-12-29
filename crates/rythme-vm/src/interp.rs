@@ -565,7 +565,7 @@ impl Interp {
                 let names = (Sym::new(crate::tasks::SPAWN_NAME), Sym::new(crate::tasks::NOT_GIVEN));
                 let starter = crate::ast::async_starter(def, body, names, false);
                 let code = compile::function_known(&starter, &self.names, self.watched, &|_| true);
-                let clo = Closure { def: starter, code: Rc::new(code), captured: Vec::new(), siblings: None };
+                let clo = Closure { def: def.clone(), code: Rc::new(code), captured: Vec::new(), siblings: None };
                 self.globals.insert(self.stored(name), Value::Func(Rc::new(clo)));
                 return;
             }

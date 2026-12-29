@@ -18,7 +18,7 @@ use rythme::diagnostic::{Diagnostic, Fallible};
 use rythme::interp::Interp;
 use rythme::source::Span;
 use rythme::symbol::Sym;
-use rythme::value::{Closure, Value};
+use rythme::value::{Closure, Rule, Value};
 
 use crate::bridge::Bridge;
 use crate::{abi, failure, image, landing, list, object, state, trace, with_interp, Here, Raw, CALLS, NONE};
@@ -32,6 +32,8 @@ struct Call {
     kept: Vec<Raw>,
     /// It is the start of a task, called there: nothing below is its business.
     root: Option<Span>,
+    /// It goes on after an error of a function of the program.
+    goes_on: bool,
 }
 
 /// How `rythme` sees a function of the program.
@@ -72,12 +74,18 @@ pub fn highest() -> usize {
 pub fn during<T>(here: Here, bridge: &Bridge, f: impl FnOnce() -> T) -> (T, Vec<Raw>) {
     // (The lifetime is only forgotten until the end of this function.)
     let bridge = std::ptr::from_ref(bridge).cast();
-    enter(here, bridge, f)
+    enter(here, bridge, false, f)
+}
+
+/// The same, for one that goes on after an error of a function of the program.
+pub fn during_all<T>(here: Here, bridge: &Bridge, f: impl FnOnce() -> T) -> (T, Vec<Raw>) {
+    let bridge = std::ptr::from_ref(bridge).cast();
+    failure::catching(|| enter(here, bridge, true, f))
 }
 
 /// The same without `rythme`: only the places of the calls are for it.
 pub fn inside<T>(here: Here, f: impl FnOnce() -> T) -> T {
-    enter(here, std::ptr::null(), f).0
+    enter(here, std::ptr::null(), false, f).0
 }
 
 /// Between two calls of `inside`: what stops here is not in one of them.
@@ -93,7 +101,7 @@ pub fn outside<T>(f: impl FnOnce() -> T) -> T {
     f()
 }
 
-fn enter<T>(here: Here, bridge: *const Bridge<'static>, f: impl FnOnce() -> T) -> (T, Vec<Raw>) {
+fn enter<T>(here: Here, bridge: *const Bridge<'static>, goes_on: bool, f: impl FnOnce() -> T) -> (T, Vec<Raw>) {
     /// When `f` does not return: what the machine code held there is freed.
     struct Stopped;
     impl Drop for Stopped {
@@ -103,7 +111,7 @@ fn enter<T>(here: Here, bridge: *const Bridge<'static>, f: impl FnOnce() -> T) -
             failure::free(call.here);
         }
     }
-    CALLS_NOW.with(|c| c.borrow_mut().push(Call { here, bridge, kept: Vec::new(), root: None }));
+    CALLS_NOW.with(|c| c.borrow_mut().push(Call { here, bridge, kept: Vec::new(), root: None, goes_on }));
     let stopped = Stopped;
     let r = f();
     std::mem::forget(stopped);
@@ -113,7 +121,7 @@ fn enter<T>(here: Here, bridge: *const Bridge<'static>, f: impl FnOnce() -> T) -
 /// Runs the code of a task, that `it` called at `span`.
 pub fn root<T>(it: &mut Interp, span: Span, f: impl FnOnce() -> T) -> T {
     let here = Here { site: NONE, fp: 0, kept: NONE };
-    CALLS_NOW.with(|c| c.borrow_mut().push(Call { here, bridge: std::ptr::null(), kept: Vec::new(), root: Some(span) }));
+    CALLS_NOW.with(|c| c.borrow_mut().push(Call { here, bridge: std::ptr::null(), kept: Vec::new(), root: Some(span), goes_on: false }));
     let r = lend(it, f);
     CALLS_NOW.with(|c| c.borrow_mut().pop());
     r
@@ -255,7 +263,8 @@ fn machine(it: &mut Interp, args: &[Value], _: Span) -> Fallible<Value> {
     list::forget(f);
     let Some(out) = out else {
         MACHINE.set(before);
-        return Err(failure::told());
+        let goes_on = CALLS_NOW.with(|c| c.borrow().last().is_some_and(|c| c.goes_on));
+        return Err(if goes_on { failure::taken() } else { failure::told() });
     };
     let mut bridge = Bridge::now();
     let v = bridge.value(out);
@@ -288,6 +297,12 @@ pub fn value(f: Raw) -> Value {
         forms[at].get_or_init(|| form(&info.callables[at])).clone()
     });
     Value::Func(Rc::new(Closure { def, code, captured: vec![Value::Int(f.bits), Value::Int(number)], siblings: None }))
+}
+
+/// The condition of a type, written there, that this function checks.
+pub fn rule(f: Raw, at: Span) -> Rule {
+    let def = shown(&state().info.callables[list::of(f) as usize - 1], at);
+    Rule { def: Rc::new(def), check: value(f) }
 }
 
 /// `fn(row) = fn name(a b) = #machine(row a b)`, called once.

@@ -1,0 +1,12 @@
+fn step(state e) = match e
+  {key: k} -> {..state seen: [..state.seen k] next: fn(x) = [x k]}
+  {tick: _} -> if len(state.seen) > 2 then [1][9] else state
+  _ -> state
+end
+fn draw(state) = [circle(10 * len(state.seen) 20 5 :red) text_at(1 1 "{state.seen}")]
+fn game(keys) = play({events: keys} {seen: [] next: len} step draw)
+r = game([{key: :up} {key: :down} :tick])
+print(unwrap(r).seen unwrap(r).next(5))
+async fn inside(keys) = unwrap(game(keys)).seen
+print(await inside([{key: :a}]))
+print(await_for(inside([{key: :up} {key: :down} {key: :up} :tick]) 5))

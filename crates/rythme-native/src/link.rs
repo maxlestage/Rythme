@@ -13,7 +13,7 @@ use crate::abi::{Assembled, Pack, MACHINE};
 
 /// The runtime, built by `build.rs`.
 const RUNTIME: &[u8] = include_bytes!(env!("RYTHME_RUNTIME"));
-/// The one of the programs with tasks (see `build.rs`).
+/// The one of the programs with tasks, or a window (see `build.rs`).
 const TASKS: &[u8] = include_bytes!(env!("RYTHME_RUNTIME_TASKS"));
 
 /// Can the output be written there? `sources`: the files of the program.
@@ -64,9 +64,9 @@ pub fn write(path: &Path, bytes: &[u8], program: bool) -> Result<(), String> {
 
 /// Makes the program `path` from the object file `object`: the runtime, then
 /// the code. No linker of the system, which a beginner may not have.
-pub fn program(object: &[u8], tasks: bool, path: &Path) -> Result<(), String> {
+pub fn program(object: &[u8], stops: bool, path: &Path) -> Result<(), String> {
     let assembled = assemble(object)?;
-    let runtime = if tasks { TASKS } else { RUNTIME };
+    let runtime = if stops { TASKS } else { RUNTIME };
     let mut program = runtime.to_vec();
     assembled.put(&mut program);
     let len = (program.len() - runtime.len()) as u64;

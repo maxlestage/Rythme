@@ -38,6 +38,15 @@ pub fn task<T>(f: impl FnOnce() -> T) -> Fallible<T> {
     })
 }
 
+/// While `rythme` runs `f`, which goes on after an error of a function of the
+/// program: it stops as in a task.
+pub fn catching<T>(f: impl FnOnce() -> T) -> T {
+    INSIDE.set(INSIDE.get() + 1);
+    let r = f();
+    INSIDE.set(INSIDE.get() - 1);
+    r
+}
+
 /// A mistake of the runtime itself, already shown.
 fn wrong(why: Box<dyn Any + Send>) -> ! {
     drop(why);
@@ -66,6 +75,11 @@ pub fn go_on() -> ! {
 /// gives back.
 pub fn told() -> Box<Diagnostic> {
     Diagnostic::error("", "").boxed()
+}
+
+/// The error itself, with its calls: `catching`.
+pub fn taken() -> Box<Diagnostic> {
+    FAILURE.with(|f| f.borrow_mut().take()).expect("an error")
 }
 
 /// The machine code that the runtime called stopped.
@@ -104,13 +118,18 @@ pub fn free(here: Here) {
 pub fn stop(d: Box<Diagnostic>, here: Here, trace: impl FnOnce() -> Trace) -> ! {
     // (Already there: a function of the program that `rythme` called stopped,
     // and this is what `told` gave.)
-    if !(inside() && FAILURE.with(|f| f.borrow().is_some())) {
-        let d = with_calls(d, trace());
-        if !inside() {
-            show(&d);
-        }
-        FAILURE.with(|f| *f.borrow_mut() = Some(d));
+    let there = inside() && FAILURE.with(|f| f.borrow().is_some());
+    stop_with(if there { d } else { with_calls(d, trace()) }, here)
+}
+
+/// The same, for an error which has its calls.
+pub fn stop_with(d: Box<Diagnostic>, here: Here) -> ! {
+    if !inside() {
+        show(&d);
     }
+    FAILURE.with(|f| {
+        f.borrow_mut().get_or_insert(d);
+    });
     free(here);
     go_on()
 }

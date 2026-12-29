@@ -1,7 +1,8 @@
 //! Builds the runtime, a program which `rythme-native` carries with it and
 //! puts at the start of those it makes; two times: an error in a task must not
 //! stop the others, and what this needs makes the rest slower, so only the
-//! programs with tasks have it. In a folder of its own: the outer `cargo` holds
+//! programs with tasks have it (or `check_all`, `serve`, `play`, `app`, and
+//! windows). In a folder of its own: the outer `cargo` holds
 //! the lock of the other.
 
 use std::path::{Path, PathBuf};
@@ -34,6 +35,9 @@ fn runtime(here: &Path, out: &Path, panic: &str) -> PathBuf {
         cargo.env_remove(name);
     }
     cargo.args(["build", "--release", "--package", "rythme-runtime", "--quiet"]);
+    if panic == "unwind" {
+        cargo.args(["--features", "window"]);
+    }
     cargo.arg("--manifest-path").arg(here.join("Cargo.toml"));
     cargo.arg("--target-dir").arg(out);
     for (key, value) in [("PANIC", panic), ("LTO", "fat"), ("CODEGEN_UNITS", "1"), ("DEBUG", "0"), ("STRIP", "symbols")] {

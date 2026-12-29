@@ -25,20 +25,43 @@ fn refused(dir: &Path, args: &[&str], code: i32, what: &str, files: &[&str]) {
     assert_eq!(left, files, "{args:?}");
 }
 
+/// `serve` answers the requests, and stops at the first error of the program.
 #[test]
-fn what_is_not_supported_is_said_with_its_place() {
-    for (program, at, what) in [
-        ("print(1)\nhelp(len)\n", "2:1", "the function `help` of the language"),
-        ("print(1)\nprint(check_all(len ints()))\n", "2:7", "the function `check_all` of the language"),
-        ("type T = A(x) where x > 0\nprint(map([1], [A][0]))\n", "2:17", "`A`, whose type has a condition (`where`), used as a value"),
-    ] {
-        let dir = Temp::new();
-        std::fs::write(dir.join("a.ry"), program).unwrap();
-        let line = format!("a.ry:{at}: not supported in machine code yet: ");
-        refused(dir.path(), &["build", "a.ry", "-o", "a"], 1, &line, &["a.ry"]);
-        refused(dir.path(), &["build", "a.ry", "-o", "a"], 1, what, &["a.ry"]);
-        refused(dir.path(), &["build", "a.ry", "-o", "a"], 1, "nothing was built", &["a.ry"]);
+fn a_program_that_serves() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let dir = Temp::new();
+    let program = "seen = {n: 0}
+fn page(r) = match r.path
+  \"/\" -> \"{r.method} {seen.n}\"
+  \"/list\" -> {status: 201 body: join(map(keys(r.query) fn(k) = \"{k}!\") \" \")}
+  p -> [1][p]
+end
+serve(0 fn(r) = page(r))
+";
+    std::fs::write(dir.join("a.ry"), program).unwrap();
+    assert!(native(dir.path(), &["build", "a.ry"]).status.success());
+    let mut child = command(&dir.program("a"), dir.path()).stderr(std::process::Stdio::piped()).spawn().unwrap();
+    let mut said = BufReader::new(child.stderr.take().unwrap());
+    let mut line = String::new();
+    said.read_line(&mut line).unwrap();
+    let address = line.split("http://").nth(1).and_then(|a| a.split(' ').next()).expect("an address").to_string();
+    let ask = |path: &str| {
+        let mut stream = std::net::TcpStream::connect(&address).unwrap();
+        write!(stream, "GET {path} HTTP/1.1\r\nHost: test\r\n\r\n").unwrap();
+        let mut answer = String::new();
+        let _ = stream.read_to_string(&mut answer);
+        let (head, body) = answer.split_once("\r\n\r\n").expect("an answer");
+        (head.split(' ').nth(1).expect("a status").to_string(), body.to_string())
+    };
+    for _ in 0..50 {
+        assert_eq!(ask("/"), ("200".into(), "GET 0".into()));
     }
+    assert_eq!(ask("/list?a=1&b=2"), ("201".into(), "a! b!".into()));
+    assert_eq!(ask("/wrong").0, "500");
+    assert_eq!(child.wait().unwrap().code(), Some(1));
+    let mut rest = String::new();
+    said.read_to_string(&mut rest).unwrap();
+    assert!(rest.contains("a.ry:5:12") && rest.contains("in `page` called at a.ry:7:17"), "{rest}");
 }
 
 /// 983,040 nested calls, the most that `rythme` allows.
@@ -415,6 +438,7 @@ fn the_table_of_the_program() {
             index: 0,
             fields: vec!["value".into()],
             rule: Some((0, 5, 9)),
+            check: Some(1),
         }],
         shapes: vec![vec!["x".into(), "y".into()], vec![]],
         names: vec!["x".into(), "é".into()],
@@ -559,7 +583,10 @@ fn what_the_functions_of_the_language_give() {
             for i in 0..all.len().pow(n as u32) {
                 let args: Vec<Value> = (0..n).map(|k| all[i / all.len().pow(k as u32) % all.len()].clone()).collect();
                 let first = args.first().map(|v| if matches!(v, Value::List(_)) { Kind::List } else { Kind::Any });
-                let Some(kind) = facts::native(b.name, first).filter(|k| *k != Kind::Any) else { continue };
+                let kind = facts::native(b.name, first);
+                if kind == Kind::Any {
+                    continue;
+                }
                 let Ok(v) = (b.func)(&mut d.interp, &args, Span::default()) else { continue };
                 tried += 1;
                 let right = match kind {
@@ -573,7 +600,7 @@ fn what_the_functions_of_the_language_give() {
                 assert!(right, "`{}` gives {}, not {kind:?}", b.name, v.repr());
             }
         }
-        if tried == before && facts::native(b.name, Some(Kind::List)).is_some_and(|k| k != Kind::Any) {
+        if tried == before && facts::native(b.name, Some(Kind::List)) != Kind::Any {
             never.push(b.name);
         }
     }

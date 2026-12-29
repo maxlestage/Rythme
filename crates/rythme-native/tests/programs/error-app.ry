@@ -1,0 +1,7 @@
+fn step(n message) = if message == :more then n + 1 else [n][message]
+fn view(n) = [label("Count: {n}") button("+1" :more) button("bad" "text") text_field("t{n}" (fn(s) = if s == "t1!" then :more else s))]
+fn shown(events) = app({events: events} 0 step view)
+print(shown([{click: {x: 30 y: 60}}]))
+print(shown([{click: {x: 30 y: 60}} {click: {x: 30 y: 60}}]))
+print(shown([{click: {x: 30 y: 60}} {click: {x: 30 y: 160}} {text: "!"}]))
+print(shown([{click: {x: 30 y: 100}}]))

@@ -4,15 +4,18 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use rythme::ast::{Item, Stmt};
+use rythme::builtins::at_place;
 use rythme::driver::Driver;
 use rythme::interp::Interp;
 use rythme::t;
 use rythme::tasks::body_name;
 use rythme::value::Value;
+use rythme_ir::hir::Is;
 use rythme_ir::mir::Module;
 use rythme_ir::syntax::{source, Span, Sym};
 
 use crate::abi::Ctor;
+use crate::facts::Id;
 use crate::functions::{self, Loops};
 use crate::{load, NotYet};
 
@@ -33,6 +36,8 @@ pub struct Program {
     pub loops: Vec<Loops>,
     /// The constructors, those of the language first, and their numbers.
     pub ctors: Vec<Ctor>,
+    /// The function of the condition (`where`) of each one.
+    pub conditions: Vec<Option<Id>>,
     pub ctor: HashMap<Sym, usize>,
     /// The names that a line may give another value.
     pub changed: HashSet<Sym>,
@@ -49,6 +54,7 @@ fn constructors(modules: &[Module]) -> Result<Vec<Ctor>, NotYet> {
         index,
         fields: field.iter().map(|f| f.to_string()).collect(),
         rule: None,
+        check: None,
     };
     let mut out = vec![
         language("None", "Option", 0, None),
@@ -67,6 +73,7 @@ fn constructors(modules: &[Module]) -> Result<Vec<Ctor>, NotYet> {
                 index,
                 fields: fields.iter().map(|f| f.to_string()).collect(),
                 rule: rule.map(|s| (s.file, s.start, s.end)),
+                check: None,
             };
             if out.iter().any(|c| c.stored == ctor.stored) {
                 return Err(NotYet {
@@ -78,6 +85,15 @@ fn constructors(modules: &[Module]) -> Result<Vec<Ctor>, NotYet> {
         }
     }
     Ok(out)
+}
+
+/// The function of the condition (`where`) of each of these constructors.
+fn conditions(modules: &[Module], ctor: &HashMap<Sym, usize>) -> Vec<Option<Id>> {
+    let mut out = vec![None; ctor.len()];
+    for (m, t) in modules.iter().enumerate().flat_map(|(m, module)| module.types.iter().map(move |t| (m, t))) {
+        t.variants.iter().for_each(|v| out[ctor[&v.0]] = t.rule.map(|f| Id::Fn(m, f)));
+    }
+    out
 }
 
 /// Why there is no program.
@@ -134,6 +150,7 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
     let loops = modules.iter_mut().map(|m| functions::module(m, &|name| used.get(&name) == Some(&1), &fields)).collect();
     Ok(Program {
         loops,
+        conditions: conditions(&modules, &ctor),
         ctors,
         ctor,
         modules,
@@ -143,4 +160,25 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
         before: before.collect(),
         sources: (0..).map_while(source::get).map(|f| (f.name.clone(), f.text.to_string())).collect(),
     })
+}
+
+/// The functions of the language that go on after an error of a function of the
+/// program, or have more to say of it.
+const GO_ON: [&str; 4] = ["check_all", "serve", "play", "app"];
+
+impl Program {
+    /// Does it use one of `GO_ON`?
+    pub fn goes_on(&self) -> bool {
+        self.uses(|name| GO_ON.contains(&name))
+    }
+
+    /// Does some code stop without the program?
+    pub fn stops(&self) -> bool {
+        self.goes_on() || !self.written.is_empty()
+    }
+
+    /// Does it name such a function of the language?
+    pub fn uses(&self, which: impl Fn(&str) -> bool) -> bool {
+        self.modules.iter().flat_map(|m| &m.globals).any(|g| matches!(g.is, Is::Native(n) if which(at_place(n.at).name)))
+    }
 }

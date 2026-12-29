@@ -206,6 +206,8 @@ pub struct Ctor {
     pub fields: Vec<String>,
     /// Where the condition of its type is written, after `where`.
     pub rule: Option<Place>,
+    /// Its function, when the constructor is used as a value.
+    pub check: Option<u32>,
 }
 
 /// Equal to a value, or between two numbers.
@@ -411,7 +413,7 @@ fields!(Task name constant reads apart);
 fields!(Function name clauses);
 fields!(Callable name at params defaults ret);
 fields!(Change op at steps);
-fields!(Ctor name stored type_name type_stored index fields rule);
+fields!(Ctor name stored type_name type_stored index fields rule check);
 fields!(Site at extra function file hidden held);
 fields!(Code kept calls);
 fields!(Assembled code constants data zeros own outside table);

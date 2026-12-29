@@ -216,7 +216,15 @@ impl<'a> Maker<'a> {
             sources: p.sources.clone(),
             globals: facts.globals.iter().map(names).collect(),
             known: functions.map(|s| s.to_string()).collect(),
-            ctors: p.ctors.clone(),
+            ctors: p
+                .ctors
+                .iter()
+                .zip(&p.conditions)
+                .map(|(c, f)| {
+                    let value = f.filter(|f| facts.values.iter().any(|v| v.0 == *f));
+                    abi::Ctor { check: value.map(|f| facts.number(f)), ..c.clone() }
+                })
+                .collect(),
             width: callables.iter().map(|c| c.arities().1 + 1).max().unwrap_or(0),
             callables,
             again: facts.again.clone(),
@@ -1983,7 +1991,7 @@ impl Code<'_, '_, '_> {
 
     fn native_gives(&self, n: u32, args: &[Val]) -> Kind {
         let first = args.first().map(|a| self.kinds[a.0 as usize]);
-        facts::native(at_place(n).name, first).expect("supported")
+        facts::native(at_place(n).name, first)
     }
 
     /// What `map`, `filter`... do without calling their function (see

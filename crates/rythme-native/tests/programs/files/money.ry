@@ -1,0 +1,5 @@
+## An amount.
+type Money = Money(value) where value >= 0
+## Two of them.
+fn twice(m: Money) -> Money = Money(m.value * 2)
+fn _hidden(x) = x

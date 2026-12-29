@@ -27,6 +27,7 @@ mod numbers;
 mod order;
 mod quick;
 mod tasks;
+mod written;
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Ordering;
@@ -50,7 +51,7 @@ use rythme::interp::{self, binop, match_pattern, truth, Interp, MAX_LIST, MAX_TE
 use rythme::source::{self, Span};
 use rythme::symbol::{Sym, SymMap};
 use rythme::value::{CtorInfo, Shape, Value};
-use rythme::{io, lang};
+use rythme::{io, lang, window};
 
 /// A value of the machine code.
 #[repr(C)]
@@ -177,13 +178,17 @@ fn main() {
     // (Only what is used of this stack takes memory.)
     let (info, small) = (Arc::new(info), once + (1 << 30));
     let (first, same) = ((table, code.clone(), info.clone()), args.clone());
-    let run = thread(whole).spawn(move || start(first, same, CALLS, whole));
+    let host = window::claim_main_thread();
+    let ends = host.finished();
+    let run = thread(whole).spawn(move || start(first, same, CALLS, whole, ends));
     // Less room than asked: fewer calls may nest, and E014 comes earlier.
     let run = run.or_else(|_| {
-        thread(small).spawn(move || start((table, code, info), args, CALLS.min(((small - once) / frame.max(1)) as i64), small))
+        let ends = host.finished();
+        thread(small).spawn(move || start((table, code, info), args, CALLS.min(((small - once) / frame.max(1)) as i64), small, ends))
     });
     let code = match run {
-        Ok(run) => run.join().map_or(101, |()| 0),
+        // (The windows of `play` and `app` are shown here.)
+        Ok(run) => host.serve(run),
         Err(e) => {
             eprintln!("no memory for the stack of the program: {e}");
             1
@@ -197,7 +202,8 @@ fn main() {
 /// tasks, what the compiler says of it.
 type Whole = (usize, Arc<std::sync::Mutex<Option<Assembled>>>, Arc<Info>);
 
-fn start((table, code, info): Whole, args: Vec<String>, calls: i64, stack: usize) {
+fn start((table, code, info): Whole, args: Vec<String>, calls: i64, stack: usize, ends: window::host::Finished) -> i32 {
+    let _ends = ends;
     lang::set(lang::detect());
     load::is_here(table);
     prepare(&info, args);
@@ -217,6 +223,7 @@ fn start((table, code, info): Whole, args: Vec<String>, calls: i64, stack: usize
         forget_all();
         show_count();
     }
+    0
 }
 
 /// What the runtime knows of the program, for this thread: see [`close`].
@@ -274,6 +281,7 @@ fn constants() {
 /// Forgets the values of the program, which is over on this thread.
 fn forget_all() {
     tasks::forget();
+    CHECKS.with(|c| c.take()).into_iter().for_each(list::forget);
     let info = &state().info;
     // SAFETY: the tables have these lengths, and nothing reads them any more.
     unsafe {
@@ -294,6 +302,11 @@ fn native(name: &str) -> &'static Builtin {
     spawn.or_else(|| builtins::lookup(name)).expect("a function of the language")
 }
 
+thread_local! {
+    /// The functions of the conditions, for `rythme`.
+    static CHECKS: RefCell<Vec<Raw>> = const { RefCell::new(Vec::new()) };
+}
+
 /// Those of the language are the ones that its functions know.
 fn constructor(c: &abi::Ctor) -> Rc<CtorInfo> {
     if abi::CTORS.contains(&c.stored.as_str()) {
@@ -310,8 +323,12 @@ fn constructor(c: &abi::Ctor) -> Rc<CtorInfo> {
         id: Sym::new(&c.stored),
         type_id: Sym::new(&c.type_stored),
         fields: c.fields.iter().map(|f| Sym::new(f)).collect(),
-        quick: c.fields.len(),
-        rule: None,
+        quick: if c.check.is_some() { usize::MAX } else { c.fields.len() },
+        rule: c.check.map(|n| {
+            let f = list::function(n.into(), std::iter::empty());
+            CHECKS.with(|c| c.borrow_mut().push(f));
+            calls::rule(f, span(c.rule.expect("a condition")))
+        }),
         index: c.index as usize,
         doc: None,
     })
@@ -645,12 +662,21 @@ fn native_call(f: &'static Builtin, args: &[Raw], here: Here) -> Raw {
         return r;
     }
     let mut lists = Bridge::now();
-    let values: Vec<Value> = args.iter().map(|r| lists.value(*r)).collect();
-    let (r, kept) = calls::during(here, &lists, || with_interp(|it| (f.func)(it, &values, here.span())));
+    let mut values: Vec<Value> = args.iter().map(|r| lists.value(*r)).collect();
+    if f.name == "help" {
+        values = values.into_iter().map(written::known).collect();
+    }
+    let goes_on = matches!(f.name, "check_all" | "serve" | "play" | "app");
+    let run = || with_interp(|it| (f.func)(it, &values, here.span()));
+    let (r, kept) = if goes_on { calls::during_all(here, &lists, run) } else { calls::during(here, &lists, run) };
     let r = match r {
         Ok(r) => lists.raw(r),
         Err(d) => {
             kept.into_iter().for_each(list::forget);
+            if goes_on && !d.trace.is_empty() {
+                // (The one of a function of the program: it has its calls.)
+                failure::stop_with(d, here)
+            }
             stop(d, here)
         }
     };
@@ -946,7 +972,17 @@ pub fn rythme_call(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bi
     let (f, args) = (Raw { kind, bits }, given(from, n));
     let (r, held) = match value(kind, bits) {
         Value::Builtin(b) if (b.min..=b.max).contains(&args.len()) => (native_call(b, args, here), !quick::takes(b.name)),
-        Value::Ctor(c) if c.fields.len() == args.len() => (list::variant(state().number(c.id), args.iter().copied()), false),
+        Value::Ctor(c) if c.fields.len() == args.len() && c.rule.is_none() => {
+            (list::variant(state().number(c.id), args.iter().copied()), false)
+        }
+        Value::Ctor(c) if c.fields.len() == args.len() => {
+            let mut bridge = Bridge::now();
+            let args: Vec<Value> = args.iter().map(|r| bridge.value(*r)).collect();
+            let (r, kept) = calls::during(here, &bridge, || with_interp(|it| it.call(Value::Ctor(c), args, here.span())));
+            let r = r.map(|v| bridge.raw(v));
+            kept.into_iter().for_each(list::forget);
+            (here.or_stop(r), true)
+        }
         f => {
             // (Before: making functions needs the machine of `rythme` too.)
             let args = values(from, n).collect();
@@ -1364,7 +1400,10 @@ fn trace(here: Here) -> Trace {
         let Some((code, from)) = caller(state, address) else {
             // `rythme` called it, for the machine code that called `rythme`.
             let Some(under) = above.next() else { return t };
-            let called = under.map_or_else(|span| span, |under| at(under.site));
+            // (The condition of a type is called where it is written.)
+            let own = info.functions[s.function as usize].clauses.first();
+            let condition = info.ctors.iter().find_map(|c| c.rule.filter(|r| Some(r) == own));
+            let called = under.map_or_else(|span| span, |under| condition.map_or_else(|| at(under.site), span));
             if t.nested == 0 {
                 t.called = called;
             }

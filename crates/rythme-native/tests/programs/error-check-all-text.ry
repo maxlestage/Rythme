@@ -1,0 +1,7 @@
+fn rev(xs) = reverse(reverse(xs)) == xs
+print(check_all(rev lists_of(ints())))
+fn small(x) = x < 50
+fn deep(x) = if x > 30 then [1][x] == 1 else true
+fn outer(k) = check_all(deep ints())
+print("a")
+check_all(fn(x) = "a{x}" ints() 10)

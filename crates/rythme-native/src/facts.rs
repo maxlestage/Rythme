@@ -245,20 +245,16 @@ const GIVES: [(&str, Kind); 61] = [
     ("close", Kind::Unit),
 ];
 
-/// Those that need the text of the program (`help`), a window, or to go on after
-/// an error of a function of the program.
-const REFUSED: [&str; 5] = ["help", "check_all", "serve", "play", "app"];
-
-/// What the function of the language of this name gives, when it is supported.
+/// What the function of the language of this name gives.
 /// `first`: the kind of its first argument.
-pub fn native(name: &str, first: Option<Kind>) -> Option<Kind> {
+pub fn native(name: &str, first: Option<Kind>) -> Kind {
     match name {
         // (On a set, a set.)
-        "push" => Some(if first == Some(Kind::List) { Kind::List } else { Kind::Any }),
-        "reverse" | "take" | "drop" | "slice" | "step_by" if first == Some(Kind::List) => Some(Kind::List),
+        "push" if first != Some(Kind::List) => Kind::Any,
+        "push" => Kind::List,
+        "reverse" | "take" | "drop" | "slice" | "step_by" if first == Some(Kind::List) => Kind::List,
         // (`log` of a large number... are Floats too.)
-        name if REFUSED.contains(&name) => None,
-        name => Some(GIVES.iter().find(|n| n.0 == name).map_or(Kind::Any, |n| n.1)),
+        name => GIVES.iter().find(|n| n.0 == name).map_or(Kind::Any, |n| n.1),
     }
 }
 
@@ -274,7 +270,7 @@ fn calls_others(name: &str) -> bool {
 
 pub fn find(p: &Program) -> Result<Facts, NotYet> {
     let mut f = Finder { p, facts: Facts::default(), functions: HashSet::new(), changed: true, channels: false };
-    f.channels = p.modules.iter().flat_map(|m| &m.globals).any(|g| matches!(g.is, Is::Native(n) if at_place(n.at).name == "channel"));
+    f.channels = p.uses(|name| name == "channel");
     for m in &p.modules {
         f.functions.extend(m.defs.iter().map(|d| m.globals[d.0 .0 as usize].stored));
     }
@@ -345,6 +341,9 @@ impl Finder<'_> {
         let tasks: Vec<(Sym, Id)> =
             defs.filter(|(name, id)| name.to_string().starts_with(&start) && self.facts.codes.contains_key(id)).collect();
         if tasks.is_empty() {
+            if p.goes_on() {
+                self.facts.tasked = self.facts.order.iter().copied().collect();
+            }
             return;
         }
         let at = |name: &Sym| self.facts.globals.iter().position(|g| g == name).map(|i| i as u32);
@@ -361,6 +360,11 @@ impl Finder<'_> {
         while let Some(id) = todo.pop() {
             todo.extend(calls(p, id, &self.facts.values).into_iter().map(|c| c.0).filter(|c| tasked.insert(*c)));
         }
+        let stops = tasked.clone();
+        // (What such a function calls stops too: any of them.)
+        if p.goes_on() {
+            tasked.extend(&self.facts.order);
+        }
         let endless = |id: &Id| {
             let (mut seen, mut todo) = (HashSet::new(), vec![*id]);
             while let Some(at) = todo.pop() {
@@ -368,7 +372,7 @@ impl Finder<'_> {
             }
             seen.contains(id)
         };
-        self.facts.endless = tasked.iter().copied().filter(endless).collect();
+        self.facts.endless = stops.iter().copied().filter(endless).collect();
         (self.facts.tasks, self.facts.again, self.facts.tasked) = (list, again, tasked);
     }
 
@@ -577,18 +581,13 @@ impl Finder<'_> {
                     if ctor.fields.is_empty() {
                         return Ok(Kind::Any);
                     }
-                    if only_called(body, out, ctor.fields.len()) {
+                    let condition = self.p.conditions[*n].filter(|_| !self.rule_here(id, *n));
+                    if only_called(body, out, ctor.fields.len()) && condition.is_none() {
                         return Ok(Kind::Ctor);
                     }
-                    if ctor.rule.is_some() {
-                        return no(
-                            t!(
-                                "`{}`, whose type has a condition (`where`), used as a value",
-                                "`{}`, dont le type a une condition (`where`), utilisé comme valeur",
-                                name.shown()
-                            ),
-                            span,
-                        );
+                    // (What makes a value of it then asks its condition.)
+                    if let Some(f) = self.p.conditions[*n] {
+                        self.escape(f, &[]);
                     }
                     return Ok(Kind::Any);
                 }
@@ -773,22 +772,12 @@ impl Finder<'_> {
                 if let Some(wrong) = wrong {
                     return Ok(gives_when_wrong(wrong, at_place(*n).name));
                 }
-                let name = at_place(*n).name;
-                match native(name, kinds.first().copied()) {
-                    Some(k) => Ok(k),
-                    None => no(t!("the function `{name}` of the language", "la fonction `{name}` du langage"), span),
-                }
+                Ok(native(at_place(*n).name, kinds.first().copied()))
             }
             Callee::Sibling(_) => {
                 no(t!("a function used as a value in this way", "une fonction utilisée comme valeur de cette façon"), span)
             }
-            Callee::Val(v) if self.kind(id, *v) == Kind::Ctor => match self.constructor(id, *v) {
-                Some(n) if self.p.ctors[n].rule.is_some() && !self.rule_here(id, n) => no(
-                    t!("a type of another file with a condition (`where`)", "un type d'un autre fichier avec une condition (`where`)"),
-                    span,
-                ),
-                _ => Ok(Kind::Any),
-            },
+            Callee::Val(v) if self.kind(id, *v) == Kind::Ctor => Ok(Kind::Any),
             // (Another value is not a function: an error when it runs.)
             Callee::Val(v) => Ok(if self.kind(id, *v) == Kind::Any { Kind::Any } else { Kind::Never }),
         }
@@ -799,11 +788,6 @@ impl Finder<'_> {
         let name = Sym::new(&self.p.ctors[ctor].stored);
         let types = &self.p.modules[id.module()].types;
         types.iter().any(|t| t.variants.iter().any(|v| v.0 == name)) && self.p.loops[id.module()].done.contains(&id.at())
-    }
-
-    /// The number of the constructor that this value is.
-    fn constructor(&self, id: Id, v: Val) -> Option<usize> {
-        constructor(self.p, id, v)
     }
 
     fn end(&mut self, id: Id, body: &Body, end: &End) -> Result<(), NotYet> {
@@ -931,7 +915,10 @@ fn calls(p: &Program, id: Id, values: &[(Id, usize)]) -> Vec<(Id, bool)> {
     let mut add = |f: &Callee, last: bool| match f {
         Callee::Fn(f) => out.push((Id::Fn(id.module(), *f), last)),
         Callee::Native(n) if calls_others(at_place(*n).name) => out.extend(values.iter().map(|v| (v.0, false))),
-        Callee::Val(f) if constructor(p, id, *f).is_none() => out.extend(values.iter().map(|v| (v.0, last))),
+        Callee::Val(f) => match constructor(p, id, *f) {
+            Some(n) => out.extend(p.conditions[n].map(|f| (f, last))),
+            None => out.extend(values.iter().map(|v| (v.0, last))),
+        },
         _ => {}
     };
     for b in body.order().into_iter().map(|b| body.block(b)) {

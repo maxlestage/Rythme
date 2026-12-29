@@ -1,0 +1,15 @@
+type Age = Age(n) where n >= 0
+type Pair = Pair(a b) where (if a == 0 then [a][5] else a <= b)
+type Same = Same(a b) where a <= b
+print(map([1 2 3] Age))
+mk = [Age Age][1]
+print(mk(4) mk == Age type_of(mk))
+fs = [Pair Same]
+print(fs[0](1 2) fs[1](2 2) fold([3 4] 1 fn(a b) = Same(a b).b))
+print(group_by([1 2 3] fn(x) = fs[x % 2](x x + 1)))
+print(sort_by([3 1 2] fn(x) = mk(x).n))
+fn apply(f x) = f(x)
+print(apply(Age 3))
+help(Age)
+help(Pair)
+print([1 2] |> filter(fn(x) = mk(x - 1) != Age(0)))

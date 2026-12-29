@@ -118,7 +118,7 @@ fn make(file: &str, output: Option<PathBuf>, target: &str, build: bool, quiet: b
         },
     )?;
     if build {
-        link::program(&object, !program.written.is_empty(), &output).map_err(fail)
+        link::program(&object, program.stops(), &output).map_err(fail)
     } else {
         link::write(&output, &object, false).map_err(fail)
     }
