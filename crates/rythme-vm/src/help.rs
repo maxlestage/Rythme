@@ -1325,11 +1325,17 @@ pub fn help_for_value(it: &Interp, v: Option<&Value>) -> String {
     match v {
         Value::Builtin(b) => builtin_doc(b),
         Value::Func(c) => {
-            let mut out = format!("{}\n", c.def.signature());
-            for promise in c.def.promised() {
+            // (A call of an `async fn` starts its body: the function as it is written.)
+            let body = it.globals.values().find_map(|v| match v {
+                Value::Func(f) if f.def.is_async && f.def.span == c.def.span => Some(&f.def),
+                _ => None,
+            });
+            let def = body.unwrap_or(&c.def);
+            let mut out = format!("{}\n", def.signature());
+            for promise in def.promised() {
                 out.push_str(&format!("  {promise}\n"));
             }
-            match &c.def.doc {
+            match &def.doc {
                 Some(doc) => {
                     for line in doc.lines() {
                         out.push_str(&format!("  {line}\n"));
@@ -1340,8 +1346,8 @@ pub fn help_for_value(it: &Interp, v: Option<&Value>) -> String {
                     "  (pas de documentation : écrivez `## description` sur la ligne au-dessus de `fn`)\n"
                 )),
             }
-            if c.def.name.is_some() {
-                out.push_str(&format!("  {} {}\n", t!("defined at", "définie en"), source::location(c.def.span)));
+            if def.name.is_some() {
+                out.push_str(&format!("  {} {}\n", t!("defined at", "définie en"), source::location(def.span)));
             }
             out
         }
