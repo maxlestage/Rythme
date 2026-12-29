@@ -407,21 +407,26 @@ impl Call<'_> {
                 map::make(Tree::from_sorted(pairs.collect()), false)
             }
             ("update", [k, other]) if map::is_key(*k) => {
-                let Some(old) = map::get(m, *k) else {
-                    self.let_go(m);
-                    list::forget(self.function());
-                    return Some(map::set(m, *k, *other));
-                };
                 // (As `at_place`.)
-                let (mut m, mut x) = (m, UNIT);
-                if self.name.is_null() {
-                    m = map::change(m, |t| map::at(t, *k, |place| std::mem::swap(place, &mut x)));
-                    x = self.f.call(&[x]);
-                } else {
-                    x = self.ask1(old);
+                let (mut m, mut new) = (m, None);
+                if !self.name.is_null() {
+                    new = map::get(m, *k).map(|old| self.ask1(old));
                     self.let_go(m);
                 }
-                let m = map::change(m, |t| map::at(t, *k, |place| list::forget(std::mem::replace(place, x))));
+                // SAFETY: after `only`, nothing else holds this dict: the
+                // function can neither change it nor free it.
+                unsafe {
+                    let Some(place) = map::only(&mut m, *k) else {
+                        list::forget(self.function());
+                        return Some(map::set(m, *k, *other));
+                    };
+                    let old = place.replace(UNIT);
+                    match new {
+                        Some(_) => list::forget(old),
+                        None => new = Some(self.f.call(&[old])),
+                    }
+                    place.write(new.expect("what the function gave"));
+                }
                 [*k, *other, self.function()].into_iter().for_each(list::forget);
                 m
             }

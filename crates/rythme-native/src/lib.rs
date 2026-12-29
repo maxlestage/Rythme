@@ -1,5 +1,5 @@
 //! Machine code for Rythme programs (`docs/architecture/NATIVE.md`): the MIR
-//! of `rythme-ir` becomes an object file, which the linker of the system puts
+//! of `rythme-ir` becomes an object file, which `link.rs` puts
 //! together with the runtime (`runtime/`).
 //!
 //! The way: [`program::load`], with [`functions`] (no function value is left) → [`facts::find`] (what is supported, which

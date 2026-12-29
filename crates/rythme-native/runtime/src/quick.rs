@@ -272,7 +272,7 @@ fn on_list(name: &str, l: Raw, rest: &[Raw], args: &[Raw]) -> Option<Raw> {
         ("occurrences", [x]) => int(list::elements(l).iter().filter(|y| equal(y, x)).count()),
         ("repeat", [n]) if n.kind == abi::INT && n.bits >= 0 => {
             let size = usize::try_from(n.bits).ok()?.checked_mul(len).filter(|n| *n <= MAX_LIST)?;
-            made(size, list::elements(l).iter().cycle().take(size))
+            list::make_of(size, std::iter::repeat_n(list::elements(l), n.bits as usize).flatten().map(|x| list::dup(*x)))
         }
         ("join", _) => return joined(list::elements(l), if let [by] = rest { text(*by)? } else { "" }),
         ("rotate_by", _) if len > 0 => {

@@ -8,6 +8,9 @@ dans docs/BENCHMARKS.md. Un outil d'atelier : `rythme` n'en dépend pas.
     python3 bench/lab/lab.py --programmes appels,mots          seulement ceux-là
     python3 bench/lab/lab.py --json mesures.json               chaque temps mesuré, en plus
 
+`rythme-natif` est le code machine : RYTHME_NATIVE donne le `rythme-native` à mesurer, sinon `rythme`
+prend celui de sa version.
+
 Un tour lance chaque programme une fois avec chaque façon, dans un ordre tiré au hasard. Tous
 doivent afficher la même chose : sinon l'outil s'arrête (code 1) et ne montre aucun temps.
 """
@@ -40,9 +43,10 @@ PROGRAMMES = {
 }
 
 # Le nom, la fin du fichier, l'outil à trouver, la commande qui dit sa version, la construction
-# ({src}, {exe}). Un jour, `rythme build` en code machine sera une ligne de plus.
+# ({src}, {exe}).
 FACONS = [
     ("rythme-vm", "ry", "rythme", ["version"], None),
+    ("rythme-natif", "ry", "rythme", ["version"], ["build", "--native", "-o", "{exe}", "{src}"]),
     ("rust", "rs", "rustc", ["--version"], ["-C", "opt-level=3", "-C", "overflow-checks=on", "-o", "{exe}", "{src}"]),
     ("rust-sans", "rs", "rustc", ["--version"], ["-C", "opt-level=3", "-o", "{exe}", "{src}"]),
     ("c", "c", "cc", ["--version"], ["-O3", "-o", "{exe}", "{src}"]),

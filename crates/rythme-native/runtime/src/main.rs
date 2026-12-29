@@ -965,9 +965,8 @@ fn changed(whole: Raw, steps: &[Way], new: Raw) -> Raw {
             None if last => leave,
             None => {
                 let Way::Index(key) = step else { unreachable!("a part checked before") };
-                let mut part = leave;
-                x = map::change(x, |t| map::at(t, *key, |old| part = std::mem::replace(old, leave)));
-                part
+                // SAFETY: the place is used at once.
+                unsafe { map::only(&mut x, *key).expect("a key of the dict").replace(leave) }
             }
         };
         way.push((x, at));

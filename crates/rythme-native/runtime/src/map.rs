@@ -145,10 +145,16 @@ pub fn get(r: Raw, key: Raw) -> Option<Raw> {
     tree(r).get(&key).map(Own::raw)
 }
 
-/// Gives `f` the value of this key, which is there, to change it.
-pub fn at(t: &mut Tree, key: Raw, f: impl FnOnce(&mut Raw)) {
+/// The place of the value of this key in a dict, to change it; `None`: it has
+/// no such key. What something else holds is copied first.
+///
+/// # Safety
+/// The place lives until the dict changes again, or is forgotten.
+pub unsafe fn only(m: &mut Raw, key: Raw) -> Option<*mut Raw> {
     let key = ManuallyDrop::new(Own(key));
-    f(&mut t.get_mut(&key).expect("a key of the dict").0);
+    let mut place = None;
+    *m = change(*m, |t| place = t.get_mut(&key).map(|x| &raw mut x.0));
+    place
 }
 
 /// `d[k] = x`: takes over the three.

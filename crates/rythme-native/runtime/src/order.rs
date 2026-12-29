@@ -204,6 +204,9 @@ pub fn keys(a: Raw, b: Raw) -> Ordering {
     if a.kind == abi::INT && b.kind == abi::INT {
         return a.bits.cmp(&b.bits);
     }
+    if let (Some(x), Some(y)) = (crate::text(a), crate::text(b)) {
+        return x.cmp(y);
+    }
     other_keys(a, b)
 }
 
