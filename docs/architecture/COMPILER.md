@@ -1,7 +1,7 @@
 # Le compilateur : du texte aux instructions
 
 Première partie : ce que fait Rythme 4.1, lu dans le code. Seconde partie : la HIR et la MIR, dans la
-crate `crates/rythme-ir`. Elles **existent et sont vérifiées**, mais seule `rythme-native`, une autre crate à part, s'en sert : la
+crate `crates/rythme-ir`. Elles **existent et sont vérifiées**, mais seule `rythme-native`, une autre crate à part, s'en sert (`rythme build --native`) : la
 commande `rythme` ne dépend d'aucune des deux, et la VM reçoit toujours ses instructions de `compile.rs`.
 
 ## Aujourd'hui, étape par étape
@@ -89,7 +89,7 @@ programme natif ne pourrait plus montrer où est l'erreur.
 
 ```text
  AST ──► HIR ──► MIR ──► instructions de la VM (à faire)
-      noms      ordre   └► code machine (commencé, NATIVE.md)
+      noms      ordre   └► code machine (NATIVE.md)
       types     exact
 ```
 
@@ -336,6 +336,6 @@ la maquette ne le fait pas ; elle range aussi des valeurs que personne ne lit au
 | noms résolus une fois pour tous | partiel : trois fois dans `rythme`, une quatrième dans `rythme-ir`, comparée à celle de `compile.rs` |
 | types donnés à la suite du compilateur | partiel : la HIR et la MIR les ont ; ce qu'un appel donne reste inconnu (`Any`) |
 | MIR → instructions de la VM, les arrêts du débogueur | à faire |
-| MIR → code machine | commencé dans `rythme-native`, pour une partie du langage : [NATIVE.md](NATIVE.md) |
+| MIR → code machine | existe dans `rythme-native`, pour presque tout le langage : [NATIVE.md](NATIVE.md) |
 
 L'ordre des travaux est dans [MIGRATION.md](MIGRATION.md).

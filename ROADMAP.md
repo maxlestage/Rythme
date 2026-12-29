@@ -10,8 +10,8 @@ par lui. **Il n'y a qu'un plan, celui-ci** : les 12 phases du second,
 où les 8 du premier ont trouvé leur place. Cette page dit où l'on en est **vraiment**.
 
 **La 5.0 n'est pas la fin de ce plan : elle en est la première partie.** Elle apporte les promesses vérifiées, `rythme verify`
-et un code découpé en crates. Le code machine, le mobile, le Studio et le reste viendront dans des versions 5.x,
-quand ils marcheront vraiment. [Ce que tient la 5.0](#ce-que-tient-la-50), point par point.
+et un code découpé en crates. Le code machine est arrivé en 5.6 ; le mobile, le Studio et le reste viendront dans des versions
+5.x, quand ils marcheront vraiment. [Ce que tient la 5.0](#ce-que-tient-la-50), point par point.
 
 - **existe** : dans le programme publié, avec des tests ;
 - **partiel** : une partie est là, ou un autre moyen rend le service ;
@@ -46,7 +46,7 @@ Les mots courts qui reviennent :
 | [1. Workspace](#phase-1--workspace-rust) | 1 | **fait** : `rythme-base`, `rythme-syntax` et `rythme-vm` sont sorties de `rythme` ; deux crates neuves, à côté |
 | [2. Types](#phase-2--types-effets-et-hir) | 1, 3 | partiel ; types avec condition en 5.0 ; la HIR est en cours |
 | [3. Forme intermédiaire](#phase-3--la-forme-intermédiaire-mir) | 1 | en cours |
-| [4. Premier natif](#phase-4--premier-natif) | 2 | en cours ; un petit Rythme devient un programme pour Linux x86-64 |
+| [4. Premier natif](#phase-4--premier-natif) | 2 | **fait en 5.6** pour Linux et macOS : `rythme build --native` ; il manque Windows et les tâches |
 | [5. Optimisations](#phase-5--optimisations) | 2 | à faire, sauf quatre passes simples, en cours |
 | [6. Mémoire](#phase-6--mémoire) | 3 | l'essentiel existe déjà par construction |
 | [7. Vérification](#phase-7--vérification) | — | **l'essentiel existe en 5.0** : promesses, `rythme verify` ; ni solveur, ni Lean |
@@ -106,7 +106,7 @@ suivent une règle qu'il a déjà posée.
 | Le second texte dit | La réponse | Pourquoi |
 |---|---|---|
 | `build --target aarch64-macos` | `build --for macos-arm64`, et `--target` répond « écrivez `--for` » | `--for` existe, la 4.x promet de la garder |
-| `build --release`, Debug, Dev, LTO, Verified | un seul réglage visible, quand le natif sera prêt : `--backend native` ; **à confirmer** | la VM reste la réponse normale : elle ne demande aucun outil sur la machine. Une construction est toujours optimisée |
+| `build --release`, Debug, Dev, LTO, Verified | un seul réglage visible : `--native`, depuis la 5.6 | la VM reste la réponse normale. Une construction est toujours optimisée |
 | `verify --formal`, `--report json` | `rythme verify`, et `--format json`, en 5.0 | cette option existait déjà pour `check`, `run` et `test` |
 | `profile`, `bench` | à ajouter, chacune quand elle fait vraiment quelque chose | |
 | `PASSED` dans le rapport | non : `PROVED`, `CHECKED` ou `BROKEN` | `PASSED` ne dit pas si c'est une preuve ou un test. [Les mots exacts](docs/VERIFICATION.md#les-mots-du-rapport) |
@@ -212,6 +212,11 @@ Elle ajoute, et n'enlève rien :
 Elle ajoute, et n'enlève rien : **`rythme verify`** trouve ce que garde une boucle sans qu'on écrive son `invariant`, et suit
 les nombres à virgule, avec l'arrondi, l'infini et le `nan` de la machine.
 
+## Ce qu'apporte la 5.6
+
+Elle ajoute, et n'enlève rien : **`rythme build --native`** fait du code machine de presque tout programme, sous Linux et macOS,
+sans aucun autre outil. Un calcul y est 3 à 9 fois plus rapide ([NATIVE.md](docs/architecture/NATIVE.md)).
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.
@@ -231,7 +236,7 @@ Livrable : Rythme construit avec la nouvelle architecture, sans rien changer pou
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Création des crates | existe | `rythme-base` (langues, noms, sources, messages, sortie), `rythme-syntax` et `rythme-vm` sont sorties de `rythme`, qui les utilise ; `rythme-ir` et `rythme-native` existent, sans utilisateur | `cargo test` dans la crate |
+| Création des crates | existe | `rythme-base` (langues, noms, sources, messages, sortie), `rythme-syntax` et `rythme-vm` sont sorties de `rythme`, qui les utilise ; `rythme-ir` et `rythme-native` servent à `rythme build --native` | `cargo test` dans la crate |
 | Séparation du frontend | existe | mots, phrases, AST, mise en forme et corrections : `crates/rythme-syntax`, qui n'utilise que `rythme-base`. Le vérificateur reste avec la VM ([pourquoi](docs/architecture/MIGRATION.md#les-crates)) | la carte : aucun lien de cette crate vers le haut |
 | Extraction de la VM | existe | `crates/rythme-vm`, qui ne connaît ni les commandes ni le débogueur | toute la suite, avant et après ; les instructions comptées |
 | Interfaces internes stables | partiel | les chemins à garder sont écrits | Facile, le site et le playground se construisent sans changer |
@@ -269,16 +274,18 @@ Livrable : une forme indépendante de ce qui exécute le programme, et qu'on peu
 
 ## Phase 4 — Premier natif
 
-Livrable : le premier vrai compilateur AOT. Détails : [NATIVE.md](docs/architecture/NATIVE.md). `rythme build` donne
-déjà un seul fichier, mais c'est la VM suivie du code source : **ce n'est pas du natif**.
+Livrable : le premier vrai compilateur AOT. Détails : [NATIVE.md](docs/architecture/NATIVE.md). `rythme build` seul
+donne un fichier qui est la VM suivie du code source ; avec `--native`, c'est du code machine.
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Cranelift dans une crate à part, en option | en cours | `crates/rythme-native`, dans son propre workspace ; pas d'option dans `rythme` | `rythme` se construit sans elle, avec les mêmes dépendances |
-| Linux x86-64 : nombres, boucles, appels | en cours | marche et testé, dans cette crate : nombres, textes, `if`, `match`, boucles, fonctions, `print` : 102 des 729 programmes comparés ; le reste est **refusé**, jamais approché | `cargo test --release` dans `crates/rythme-native` |
-| Listes, textes, erreurs avec leur place | en cours | textes et erreurs : oui ; listes : refusées | mêmes messages que la VM |
-| ARM64 | à faire | des fichiers objets, jamais liés ni lancés | la suite, **sur** une machine ARM64 |
-| Liaison, exécutables | en cours | Linux x86-64, avec l'éditeur de liens du système (`cc`) | un programme lancé sur chaque système annoncé |
+| Cranelift dans une crate à part, en option | existe | `crates/rythme-native`, dans son propre workspace ; `rythme build --native` télécharge ce programme la première fois | `rythme` se construit sans elle, avec les mêmes dépendances |
+| Linux x86-64 | existe | presque tout le langage : 652 des 675 programmes comparés ; le reste est **refusé**, jamais approché | `cargo test --release` dans `crates/rythme-native` |
+| Listes, textes, erreurs avec leur place | existe | listes, fiches, dictionnaires, types, promesses, fonctions en valeur | mêmes messages que la VM |
+| ARM64, macOS | existe | Linux ARM64, macOS ARM64 et x86-64 | la même suite, **sur** chaque machine, dans la CI |
+| Windows | à faire | refusé, avec un message | la même suite |
+| Tâches, `serve`, `app`, `play`, `check_all`, `help` | à faire | refusés | la même suite |
+| Liaison, exécutables | existe | sans éditeur de liens : le programme est une copie du runtime, suivie du code machine | un programme lancé sur chaque système annoncé |
 | Débogage natif | à faire | | |
 
 ## Phase 5 — Optimisations
@@ -291,7 +298,7 @@ erreur, ni sa place.
 | Constantes, code inutile, copies, sauts | en cours | quatre passes dans `crates/rythme-ir` | chacune seule, comparée à la VM |
 | Fonctions mises en place (*inlining*), boucles | à faire | | même comparaison, et le [laboratoire](docs/BENCHMARKS.md) |
 | Moins d'allocations (*escape analysis*) | partiel | la VM change sur place ce que personne d'autre ne tient | la mémoire tenue, mesurée |
-| Appels terminaux | existe | garantis par la VM, sans limite ; le natif devra les garantir aussi | `bench/count.ry` |
+| Appels terminaux | existe | garantis par la VM et par le code machine, sans limite | `bench/count.ry` |
 | SIMD | à faire | en dernier, comme le demande le texte ; dans `dot`, `matmul` et `sum` d'abord | mêmes bits en sortie : une addition de `Float` dans un autre ordre change le résultat |
 | LTO, PGO, déroulage de boucles | à faire | seulement si une mesure le demande | |
 
@@ -304,7 +311,7 @@ Livrable : un modèle mémoire sûr et documenté. [Pourquoi l'essentiel existe 
 | Ownership, borrow checker, lifetimes, régions | écarté | sans objet dans le langage | |
 | Nom toujours initialisé | existe | E003 avant la première ligne, sauf pour les noms du programme lus trop tôt | la relecture de la MIR le refait pour les valeurs |
 | Dernière lecture d'une valeur | partiel | `Take` dans la VM, incomplet dans les boucles | la MIR le saura partout |
-| Compteurs de références du natif | à faire | écrits dans la MIR, pas inventés par chaque générateur | un programme de test qui compte, et Miri pour la VM |
+| Compteurs de références du natif | existe | un plan relu à chaque construction (`counts.rs`) | chaque programme comparé finit avec 0 valeur en mémoire ; Miri pour la VM |
 | Extensions en C (FFI) | à faire | il n'y en a pas : rien à contrôler aujourd'hui | |
 
 ## Phase 7 — Vérification
@@ -362,8 +369,8 @@ Livrable : un rapport public. Détails : [TESTING.md](docs/TESTING.md), [BENCHMA
 |---|---|---|---|
 | Programmes au hasard | partiel | à chaque test, avec une graine fixe ; la longue recherche est lancée à la main | une fois par semaine, graine nouvelle |
 | Conformité | existe | la suite de la phase 0 ; une ligne de plus par façon d'exécuter | |
-| Mesures face à d'autres langages | partiel | Rust, C et Go, 5 programmes : la VM est environ 15 à 60 fois plus lente que Rust | `bench/lab/lab.py` |
-| Mesures face à Blood | à faire | quand le natif saura lancer le laboratoire, pas avant | la même ligne du même tableau |
+| Mesures face à d'autres langages | partiel | Rust, C et Go, 5 programmes : la VM est 5 à 28 fois plus lente que Rust, le code machine 2 à 12 fois | `bench/lab/lab.py` |
+| Mesures face à Blood | à faire | possible depuis la 5.6 : le code machine sait lancer le laboratoire | la même ligne du même tableau |
 | Rien ne ralentit sans qu'on le sache | existe | la CI échoue si un programme de `bench/` demande 5 % d'instructions de plus que la version publiée | `bench/instructions.sh` |
 | Profileur | existe | `rythme profile` : appels comptés, temps par fonction et par ligne ; ne suit pas les tâches | `tests/machine.rs` : même affichage qu'avec `run`, sur des exemples |
 | Audit des dépendances | à faire | rien ne le vérifie | une ligne de CI |
@@ -409,7 +416,7 @@ version publiée. Tout le reste passe dans des versions 5.x, avec ce qui manque.
 | WASM | Playground et runtime | partiel : playground et site | la suite dans le navigateur, WASI |
 | Tests | Matrice CI validée | partiel : 3 lignes sur 9 | les autres systèmes |
 | IA | MCP et assistant facultatif | partiel : `rythme mcp` ; tout marche sans IA | l'assistant |
-| Natif | Compilation AOT sur toutes les cibles annoncées | **pas en 5.0** : aucune n'est annoncée. Un essai existe dans `crates/rythme-native` | [ce qu'il refuse](docs/architecture/NATIVE.md#ce-qui-est-refusé) |
+| Natif | Compilation AOT sur toutes les cibles annoncées | **pas en 5.0** ; fait en 5.6 pour Linux et macOS | [ce qu'il refuse](docs/architecture/NATIVE.md#ce-qui-est-refusé) |
 | Optimisations | Gains mesurés | **pas en 5.0** : la même vitesse que la 4.1 | la MIR branchée |
 | Async | Concurrence structurée | **pas en 5.0** | annulation et délai : faits en 5.1 ; canaux : faits en 5.2 ; lier une tâche à sa fonction |
 | Paquets | Registre sûr | **pas en 5.0** : le serveur est prêt, pas ouvert | registre ouvert, signatures |
@@ -432,8 +439,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 
 ## Les prochains pas
 
-1. Agrandir le natif de Linux x86-64 (phase 4) : les fiches (*records*), puis `dict` et `set`, puis les promesses. `rythme build
-   --backend native` attend que presque tous les programmes de référence passent.
+1. Le code machine pour Windows, puis les tâches (phase 4).
 2. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
 3. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
 

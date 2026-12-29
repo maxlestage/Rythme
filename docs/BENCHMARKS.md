@@ -57,6 +57,30 @@ Trois règles de plus :
    entiers n'ont pas de limite : c'est à `rust` qu'il faut le comparer.
 3. **Une défaite se publie** comme une victoire.
 
+## Les nombres du 29 décembre 2026 : la 5.6 et son code machine
+
+Même machine, mêmes outils, mêmes programmes ; charge de 1,3 à 2,3. Une colonne de plus : `rythme-natif`, le programme fait par
+`rythme build --native`. Toutes les réponses étaient égales. Chaque temps est dans
+[`resultats/2026-12-29-5.6.json`](../bench/lab/resultats/2026-12-29-5.6.json).
+
+| Programme | rythme-vm | rythme-natif | rust | rust-sans | c | go |
+|---|---:|---:|---:|---:|---:|---:|
+| `vide` | 4,0 (3,8 à 4,9) ×2,10 | 3,5 (2,9 à 4,4) ×1,82 | 1,9 (1,7 à 2,4) | 1,9 (1,7 à 2,4) ≈ | 1,6 (1,4 à 2,1) ≈ | 2,0 (1,8 à 2,3) ≈ |
+| `appels` | 1171 (1094 à 1434) ×13 | 189 (184 à 219) ×2,11 | 89,2 (87,4 à 97,0) | 50,0 (48,8 à 51,9) ×0,56 | 36,8 (35,6 à 48,9) ×0,41 | 106 (103 à 118) ×1,19 |
+| `entiers` | 475 (452 à 659) ×7,30 | 150 (147 à 183) ×2,31 | 65,1 (64,1 à 72,5) | 42,5 (42,0 à 45,8) ×0,65 | 57,2 (56,5 à 64,7) ≈ | 66,7 (64,6 à 75,7) ≈ |
+| `crible` | 872 (745 à 954) ×28 | 387 (341 à 451) ×12 | 31,0 (30,3 à 33,5) | 27,2 (26,0 à 31,8) ≈ | 30,0 (28,8 à 31,4) ≈ | 30,0 (29,2 à 36,3) ≈ |
+| `matrices` | 748 (714 à 950) ×12 | 194 (177 à 260) ×3,15 | 61,6 (58,5 à 79,9) | 61,4 (58,5 à 69,2) ≈ | 16,1 (15,6 à 20,6) ×0,26 | 31,9 (29,4 à 42,6) ×0,52 |
+| `mots` | 321 (309 à 429) ×4,87 | 271 (260 à 363) ×4,12 | 65,8 (61,0 à 97,1) | 63,0 (60,5 à 76,2) ≈ | 56,0 (53,3 à 78,2) ≈ | 68,1 (65,4 à 87,8) ≈ |
+
+Ce que cela dit :
+
+- **Le code machine est à 2 ou 3 fois le temps de Rust sur les calculs** (`appels`, `entiers`, `matrices`), au lieu de 7 à 13 pour
+  la VM.
+- **`crible` reste à ×12.** Un élément d'une liste prend 16 octets, contre 1 en Rust pour un `bool` : ici, c'est la mémoire
+  qui coûte. Une liste compacte de `Bool` ou d'entiers serait le vrai gain, dans la VM aussi.
+- **`mots` ne gagne presque rien** : les textes et les dictionnaires sont le même code dans les deux.
+- La VM n'a pas bougé depuis la 5.4.
+
 ## Les nombres du 28 décembre 2026 : la 5.4
 
 Même machine, mêmes outils et mêmes programmes que pour la 5.3, le soir du même jour ; charge de 1,0 à 1,2. Toutes les réponses
@@ -149,8 +173,8 @@ Une progression qu'on peut vérifier :
 | Étape | Se vérifie par | État |
 |---|---|---|
 | la MIR ne ralentit pas la VM | `bench/run.sh`, avant et après | à faire |
-| le natif bat nettement la VM sur `appels` et `entiers` | ce laboratoire, une ligne de plus | commencé : 7 à 8 fois sur le même Fibonacci ([NATIVE.md](architecture/NATIVE.md#la-vitesse)). Le laboratoire attend : `args` et `int` y sont encore refusés |
-| le natif à moins de deux fois le temps de `rust` sur les programmes aux types certains | le même tableau | à faire |
+| le natif bat nettement la VM sur `appels` et `entiers` | ce laboratoire | **fait en 5.6** : 6 fois et 3 fois |
+| le natif à moins de deux fois le temps de `rust` sur les programmes aux types certains | le même tableau | presque : ×2,1 et ×2,3 |
 | égaler `rust` quelque part | le même tableau, sans `≈` ambigu | à faire |
 
 Aucune publicité sur la vitesse avant la ligne correspondante. Et un programme aux types inconnus ira moins vite :
@@ -160,7 +184,7 @@ Aucune publicité sur la vitesse avant la ligne correspondante. Et un programme 
 
 - Une machine calme, toujours la même. Sans elle, ces nombres ne servent pas à juger un petit changement ; le
   **nombre d'instructions** y est plus sûr ([comment](../bench/reference-4.0.2.md#les-instructions-sont-elles-stables-)).
-- Le natif, quand il saura lancer ces programmes, et Rythme en WebAssembly ; C++ et Swift ; la mémoire.
+- Rythme en WebAssembly ; C++ et Swift ; la mémoire.
 - Entrées-sorties, JSON, tâches, et de vrais programmes. `matmul`, qui existe, mérite sa propre ligne face à la boucle
   écrite à la main.
 

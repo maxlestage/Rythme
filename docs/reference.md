@@ -5249,8 +5249,11 @@ names: `sintassi`, `funzioni`, `liste`, `testo`, `tipi`, `errori`, `esercizi`,
 - `HOME` (`USERPROFILE` on Windows): where the REPL keeps its history, and
   where `rythme install` keeps packages (`~/.rythme/packages`).
 - `RYTHME_HOME`: another folder for the packages (`RYTHME_HOME/packages`),
-  the API tokens of `rythme login` (`RYTHME_HOME/credentials.toml`) and the
-  copy of a package index (`RYTHME_HOME/index`).
+  the API tokens of `rythme login` (`RYTHME_HOME/credentials.toml`), the
+  copy of a package index (`RYTHME_HOME/index`) and the compiler of
+  `rythme build --native` (`RYTHME_HOME/native`).
+- `RYTHME_NATIVE`: the path of another compiler for `rythme build --native`
+  (see [7.12](#712-one-program-to-give-away-rythme-build)).
 - `RYTHME_REGISTRY`: the registry of packages, `https://...` (see
   [7.11](#711-packages-and-the-registry)); `registry = "..."` in `rythme.toml` wins over it.
 - `RYTHME_TOKEN`: the API token of the registry, instead of the one of
@@ -6590,6 +6593,16 @@ Hello, Ada!
   replaces that folder. A `rythme` made before `rythme build` existed is
   refused: it would read the arguments of the program as its commands.
   Without `--for`, the program is for this computer.
+- `--native` makes **machine code**, on Linux and macOS, for this computer
+  only (not with `--for`). The program prints exactly the same and stops with
+  the same errors; it is 3 to 9 times as fast when it calculates, and not
+  faster when it works on texts. Nothing else has to be installed: the first
+  time, Rythme downloads its compiler (11 MB) from the same folder as
+  `--for`, checks its checksum and keeps it in `~/.rythme/native/` (or
+  `RYTHME_HOME`); `RYTHME_NATIVE` gives the path of another one. What cannot
+  be machine code yet is refused, with its line, and nothing is written:
+  `async fn` and tasks, `app`, `play`, `serve`, `check_all` and `help`.
+  Without `--native`, `rythme build` makes a program of them too.
 - For macOS, the program is signed again (ad hoc, `codesign --force -s -`)
   when `codesign` is there, that is when it is built on a Mac. Built on
   another system, it may need that command on the Mac before it starts:

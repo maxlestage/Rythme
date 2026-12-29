@@ -131,7 +131,8 @@ La 4.1 publiée a été comparée à la 4.0.2 : **11 résultats** diffèrent, to
 ## Plusieurs façons d'exécuter un programme
 
 Le cahier des charges (10.3) demande de lancer un même programme par trois chemins : interpréteur, machine
-virtuelle et code natif. **Aujourd'hui, il n'y en a qu'un vrai** : la machine virtuelle (`crates/rythme-vm/src/vm/`).
+virtuelle et code natif. Il y en a **deux** : la machine virtuelle (`crates/rythme-vm/src/vm/`), la référence, et le code machine
+de `rythme build --native`.
 L'ancien interpréteur, qui suivait l'arbre du programme, n'existe plus.
 
 La suite est prête pour la suite. La table `ENGINES` de `tests/compat.rs` donne les façons de lancer un
@@ -141,10 +142,11 @@ programme :
 |---|---|---|
 | `vm` | `rythme run programme.ry` | existe, c'est la référence |
 | `built` | le programme fait par `rythme build` | existe ; c'est la même machine virtuelle dans un autre fichier |
-| nouvelle machine virtuelle, code natif | une ligne de plus dans la table | à faire, avec elles |
+| code natif | les mêmes programmes, comparés à `vm` par `crates/rythme-native/tests/compare.rs` | existe : 652 pareils, 23 refusés ([NATIVE.md](architecture/NATIVE.md#ce-qui-est-refusé)) |
+| nouvelle machine virtuelle | une ligne de plus dans la table | à faire, avec elle |
 
 Chaque façon doit donner la même sortie, le même code et les mêmes erreurs que la première. Une ligne dit
-aussi quels dossiers elle sait déjà lancer : un compilateur natif commencera par quelques-uns.
+aussi quels dossiers elle sait déjà lancer.
 
 `built` n'affiche pas les avertissements, que son auteur a déjà vus : c'est la seule différence admise.
 

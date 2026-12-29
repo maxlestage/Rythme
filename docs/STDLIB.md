@@ -132,3 +132,7 @@ Aucune fonction de plus : la 5.4 rend les appels de fonctions plus rapides, et `
 ## Ce qu'apporte la 5.5
 
 Aucune fonction de plus : `rythme verify` prouve plus de choses, dans les boucles et sur les nombres à virgule.
+
+## Ce qu'apporte la 5.6
+
+Aucune fonction de plus : `rythme build --native` fait du code machine.

@@ -80,8 +80,8 @@ programmes écrits par d'autres, avec leur accord, vaudraient mieux.
 **Partiel.** Le test sait comparer plusieurs façons d'exécuter un programme : sortie, erreurs, code de sortie.
 Il n'y a aujourd'hui qu'une machine virtuelle, lancée de deux façons (`rythme run`, et le programme fait par
 `rythme build`). Le cahier des charges parle aussi d'un interpréteur : l'ancien n'existe plus, et il ne faut
-pas le refaire pour ce test. Les deux chemins à venir sont la VM nourrie par la MIR, et le code natif, qui a déjà sa
-propre comparaison dans sa crate.
+pas le refaire pour ce test. Le code natif (`rythme build --native`) a sa propre comparaison, dans sa
+crate ; le chemin à venir est la VM nourrie par la MIR.
 
 Ce qui manque : donner aux deux chemins des programmes **tirés au hasard**. `tests/fuzz.rs` sait déjà en
 fabriquer ; il ne compare rien, faute d'un second chemin.

@@ -5471,8 +5471,11 @@ noms italiens : `sintassi`, `funzioni`, `liste`, `testo`, `tipi`, `errori`,
 - `HOME` (`USERPROFILE` sous Windows) : là où le mode interactif garde son
   historique, et où `rythme install` garde les paquets (`~/.rythme/packages`).
 - `RYTHME_HOME` : un autre dossier pour les paquets (`RYTHME_HOME/packages`),
-  les jetons d'API de `rythme login` (`RYTHME_HOME/credentials.toml`) et la
-  copie d'un index des paquets (`RYTHME_HOME/index`).
+  les jetons d'API de `rythme login` (`RYTHME_HOME/credentials.toml`), la
+  copie d'un index des paquets (`RYTHME_HOME/index`) et le compilateur de
+  `rythme build --native` (`RYTHME_HOME/native`).
+- `RYTHME_NATIVE` : le chemin d'un autre compilateur pour
+  `rythme build --native` (voir [7.12](#712-un-programme-à-donner--rythme-build)).
 - `RYTHME_REGISTRY` : le registre des paquets, `https://...` (voir
   [7.11](#711-les-paquets-et-le-registre)) ; `registry = "..."` dans `rythme.toml` l'emporte sur elle.
 - `RYTHME_TOKEN` : le jeton d'API du registre, à la place de celui de
@@ -6865,6 +6868,17 @@ Bonjour, Ada !
   pas) ; `RYTHME_DOWNLOAD_URL` remplace ce dossier. Un `rythme` plus ancien
   que `rythme build` est refusé : il lirait les arguments du programme comme
   ses commandes. Sans `--for`, le programme est pour cet ordinateur.
+- `--native` fait du **code machine**, sous Linux et macOS, pour cet
+  ordinateur seulement (pas avec `--for`). Le programme affiche exactement la
+  même chose et s'arrête avec les mêmes erreurs ; il est 3 à 9 fois plus
+  rapide quand il calcule, et pas plus rapide quand il travaille sur des
+  textes. Rien d'autre n'est à installer : la première fois, Rythme
+  télécharge son compilateur (11 Mo) depuis le même dossier que `--for`,
+  vérifie sa somme de contrôle et le garde dans `~/.rythme/native/` (ou
+  `RYTHME_HOME`) ; `RYTHME_NATIVE` donne le chemin d'un autre. Ce qui ne peut
+  pas encore devenir du code machine est refusé, avec sa ligne, et rien n'est
+  écrit : les `async fn` et les tâches, `app`, `play`, `serve`, `check_all` et
+  `help`. Sans `--native`, `rythme build` en fait aussi un programme.
 - Pour macOS, le programme est signé à nouveau (ad hoc,
   `codesign --force -s -`) quand `codesign` est là, c'est-à-dire quand il
   est construit sur un Mac. Construit sur un autre système, il peut avoir

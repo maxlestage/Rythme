@@ -190,7 +190,7 @@ pub struct Texts {
     pub install_lead: &'static str,
     pub install_steps: [Item; 3],
     pub commands_title: &'static str,
-    pub commands: [(&'static str, &'static str); 18],
+    pub commands: [(&'static str, &'static str); 19],
     pub commands_lang: &'static str,
     pub copy: &'static str,
     pub copied: &'static str,

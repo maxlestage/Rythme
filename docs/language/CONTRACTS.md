@@ -165,7 +165,7 @@ trouvé un cas faux : c'est une erreur du programme, pas un niveau.
 - Une condition qui appelle une fonction **du programme** : Rythme ne sait pas encore lesquelles touchent au dehors.
 - Une promesse sur une fonction à plusieurs définitions.
 - Enlever une vérification parce qu'elle est `PROVED` : `rythme` vérifie tout, prouvé ou non.
-- Le code machine de `rythme-native` : il refuse les programmes avec des promesses.
+- Dans le code machine (`rythme build --native`), les promesses d'une `async fn`, refusée tout entière. Les autres y sont vérifiées.
 - Un solveur extérieur, en option ([VERIFICATION.md](../VERIFICATION.md#le-solveur)).
 
 ## Les choix faits

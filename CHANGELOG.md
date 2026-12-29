@@ -12,6 +12,16 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.6.0] - 2026-12-29
+
+`rythme build --native` makes machine code. Rythme 5.6 adds to 5.5 and removes nothing: a program that runs with 5.5 gives the same result.
+
+### Added
+
+- **`rythme build --native file.ry` makes a program of machine code**, on Linux and macOS, x86_64 and ARM64. It prints exactly the same as `rythme file.ry`, and stops with the same errors at the same places. A program that calculates is 3 to 9 times as fast; one that works on texts, as fast as before.
+- No other tool is needed, no C compiler and no linker: the first time, Rythme downloads its compiler (11 MB), checks its checksum and keeps it in `~/.rythme/native/`. `RYTHME_NATIVE` gives the path of another one.
+- What cannot be machine code yet is refused before anything is written, with its line: `async fn` and tasks, `app`, `play`, `serve`, `check_all` and `help`. `rythme build` without `--native` makes a program of them, as before.
+
 ## [5.5.0] - 2026-12-29
 
 `rythme verify` finds by itself what a loop keeps, and follows decimal numbers. Rythme 5.5 adds to 5.4 and removes nothing: a program that runs with 5.4 gives the same result.

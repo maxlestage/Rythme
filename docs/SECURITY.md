@@ -65,7 +65,8 @@ défaut et limite la taille et la durée de chaque requête.
 
 **L'installation de Rythme.** Les installeurs vérifient une somme SHA-256, mais elle vient du même
 endroit que le programme. Elle protège d'un téléchargement abîmé, pas d'un serveur piraté. Il faut une
-**signature**, dont la clé n'est pas sur ce serveur.
+**signature**, dont la clé n'est pas sur ce serveur. Il en va de même pour ce que `rythme build` télécharge avec `--for` et
+`--native` : le même dossier, la même somme.
 
 **La compilation (9.6).** Aujourd'hui, vérifier un programme n'exécute rien de lui : pas de macros, pas
 de scripts de construction. C'est la meilleure protection. Toute macro future doit la garder : une

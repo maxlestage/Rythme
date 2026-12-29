@@ -30,11 +30,13 @@ Trois mots, à ne pas confondre :
 Les cinq programmes publiés sont donc testés à chaque changement. Les programmes exacts que `release.yml` fabrique
 ne sont lancés avant la publication que pour Linux x86_64 : les autres viennent du même code, déjà testé.
 
-**Tout cela est la machine virtuelle.** `rythme` ne fait pas de code machine. Un premier pas, pour une partie du
-langage et Linux x86_64 seulement, est dans une crate à part ([NATIVE.md](architecture/NATIVE.md)).
-`rythme build` fait un seul fichier à donner, mais c'est une copie de `rythme` suivie du code source
-(`src/standalone.rs`), pas du code machine. Il existe pour cinq cibles : `linux-x86_64`,
-`linux-arm64`, `macos-arm64`, `macos-x86_64`, `windows-x86_64`.
+**La réponse normale est la machine virtuelle.** `rythme build` fait un seul fichier à donner : une copie de `rythme` suivie du
+code source (`src/standalone.rs`), pour les cinq cibles `linux-x86_64`, `linux-arm64`, `macos-arm64`, `macos-x86_64` et
+`windows-x86_64`.
+
+**Depuis la 5.6, `rythme build --native` fait du code machine** pour presque tout le langage, sur Linux et macOS, x86_64 et
+ARM64 ; chaque système construit pour lui-même. Windows ne l'a pas encore. Ce qui est refusé, et la vitesse :
+[NATIVE.md](architecture/NATIVE.md).
 
 ## Un essai : le code accepte-t-il les cibles manquantes ?
 
@@ -128,8 +130,8 @@ macOS depuis un autre système, il peut falloir une signature locale sur le Mac
 
 Le cahier des charges écrit `rythme build --target linux-x86_64`. **L'option existe déjà sous un autre
 nom : `--for`.** Une seule façon d'écrire chaque chose : garder `--for` (la 4.x promet qu'elle marche),
-et faire répondre à `--target` « écrivez `--for` ». Même remarque pour `--backend native` : attendre que
-le compilateur natif existe avant d'accepter l'option.
+et faire répondre à `--target` « écrivez `--for` ». `--backend native` s'écrit **`--native`**, depuis la 5.6 : un
+seul mot, et rien à choisir d'autre.
 
 `rythme targets` peut arriver dès la 4.x : une liste des cibles avec leur état réel (« prête »,
 « demande un téléchargement », « pas encore »). Elle doit lire la même table que `rythme build`, pour ne

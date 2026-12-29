@@ -227,7 +227,7 @@ cargo install --path .       # or install it in your PATH
 | `rythme new hello`          | a new project: `rythme.toml`, `src/`, `tests/`; then `rythme run`, `rythme test`... without a file |
 | `rythme install`            | download the dependencies of `rythme.toml` (git, folders or a registry), and write `rythme.lock` |
 | `rythme search vectors`     | find packages on a [registry](docs/reference.md#711-packages-and-the-registry) that you choose (there is no public one for now); `rythme add mathlib` adds one to the project, `rythme update` takes the newest versions, `rythme login` then `rythme publish` shares yours |
-| `rythme build hello.ry`     | one executable that runs the program on a computer without Rythme (`--for windows-x86_64`: for another system; [manual](docs/reference.md#712-one-program-to-give-away-rythme-build)) |
+| `rythme build hello.ry`     | one executable that runs the program on a computer without Rythme (`--for windows-x86_64`: for another system; `--native`: machine code, faster when it calculates a lot, on Linux and macOS; [manual](docs/reference.md#712-one-program-to-give-away-rythme-build)) |
 | `rythme help [topic]`       | help on a topic or a function                  |
 | `rythme help --all`         | every command and every topic (`rythme help` alone: the short help) |
 | `rythme explain E003`       | explain an error code                          |
@@ -480,7 +480,9 @@ messages in eight languages. What it contains is in
   run up to about twice as fast as with Rythme 1.0, whose interpreter
   walked the syntax tree (as fast when they spend their time in built-in
   functions, like `regex`), and print exactly the same; that is in the range
-  of Python, far from compiled Rust.
+  of Python, far from compiled Rust. `rythme build --native` makes machine
+  code, 3 to 9 times as fast for calculations
+  ([what it refuses](docs/architecture/NATIVE.md), in French).
   Building a text with `+` or `"{acc}..."` and adding to a list (`push`,
   `xs + [x]`, `[..xs x]`) take constant time per addition: 100 000 of them
   take 0.1 s, instead of 23 s (texts) and 150 s (lists) before. Local

@@ -19,9 +19,9 @@ Sept suffisent pour commencer, et elles existent toutes, façade comprise.
 | `rythme-macros` | `t!`, et les traductions | existe |
 | `rythme-base` | langue, noms, fichiers sources, messages, sortie | **existe** dans `crates/rythme-base`, utilisée par `rythme` |
 | `rythme-syntax` | mots, phrases, AST, corrections, mise en forme, entiers | **existe** dans `crates/rythme-syntax`, utilisée par `rythme` |
-| `rythme-ir` | types (`Ty`), HIR, MIR, leur vérification, les optimisations | **existe** dans `crates/rythme-ir`, sans utilisateur ; `Ty` est encore dans `rythme` |
+| `rythme-ir` | types (`Ty`), HIR, MIR, leur vérification, les optimisations | **existe** dans `crates/rythme-ir` ; seule `rythme-native` s'en sert ; `Ty` est encore dans `rythme` |
 | `rythme-vm` | valeurs, fonctions du langage, vérificateur, aide, VM | **existe** dans `crates/rythme-vm`, utilisée par `rythme` |
-| `rythme-native` | Cranelift, et lui seul | **commencée** dans `crates/rythme-native`, sans utilisateur, dans un workspace à part |
+| `rythme-native` | Cranelift, et lui seul | **existe** dans `crates/rythme-native`, dans un workspace à part ; `rythme build --native` la lance |
 | `rythme` | la **façade** : les mêmes chemins qu'aujourd'hui, plus les commandes et les outils | existe |
 
 Chacune n'utilise que celles qui sont au-dessus d'elle dans le tableau. **Une exception pour l'instant** :
@@ -219,10 +219,10 @@ compilation**. C'est pourquoi `help` part avec la VM, au lieu d'être branchée.
 
 Voir [NATIVE.md](NATIVE.md). Une crate en option, qui peut disparaître sans rien changer au reste.
 
-**Déjà fait** : `crates/rythme-native`, pour une petite partie du langage. Elle a son propre workspace et son propre
+**Fait en 5.6** : `crates/rythme-native`, pour presque tout le langage, et `rythme build --native`. Elle a son propre workspace et son propre
 `Cargo.lock`, et la racine l'exclut : Cranelift n'entre jamais dans la construction de `rythme`. Son runtime
-est encore tout `rythme` sans ses commandes ; depuis l'étape 6, il peut n'être que `rythme-vm`. *À faire* : cela, le reste
-du langage, les promesses (refusées aujourd'hui, jamais oubliées), puis l'option dans `rythme`.
+est encore tout `rythme` sans ses commandes ; depuis l'étape 6, il peut n'être que `rythme-vm`. *À faire* : cela, les tâches, et
+Windows.
 
 ## Vérifier, à chaque étape
 
