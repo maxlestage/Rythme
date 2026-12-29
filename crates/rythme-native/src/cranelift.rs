@@ -69,7 +69,7 @@ fn processor(target: &Target, options: Options) -> Result<isa::OwnedTargetIsa, R
 
 /// The functions of the runtime: their name, how many words they receive, and
 /// whether they give one.
-const RUNTIME: [(&str, usize, bool); 30] = [
+const RUNTIME: [(&str, usize, bool); 31] = [
     ("rythme_dup", 2, false),
     ("rythme_drop", 2, false),
     ("rythme_list", 3, false),
@@ -87,6 +87,7 @@ const RUNTIME: [(&str, usize, bool); 30] = [
     ("rythme_function", 4, false),
     ("rythme_call", 8, false),
     ("rythme_rest", 4, false),
+    ("rythme_after", 1, false),
     ("rythme_change", 10, false),
     ("rythme_numbers", 8, false),
     ("rythme_wrong", 10, false),
@@ -1370,9 +1371,15 @@ impl Code<'_, '_, '_> {
         if *v != out {
             return;
         }
+        let (at, offset) = self.global_at(self.name(*g));
+        if matches!(op, Op::Call(Callee::Native(n), _) if matches!(BUILTINS[*n as usize].name, "update" | "update_at")) {
+            // (After the function that they call, which may look at the name.)
+            let name = self.b.ins().iadd_imm_s(at, i64::from(offset));
+            self.runtime("rythme_after", &[name]);
+            return;
+        }
         let from = self.get(from);
         let (kind, bits) = self.any(&from);
-        let (at, offset) = self.global_at(self.name(*g));
         let now = [0, 8].map(|n| self.b.ins().load(I64, MemFlagsData::trusted(), at, offset + n));
         let (same, after) = (self.b.create_block(), self.b.create_block());
         // (The other values have nothing to change.)

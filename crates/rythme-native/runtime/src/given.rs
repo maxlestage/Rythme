@@ -7,9 +7,10 @@
 //! keys of `sort_by` must compare), the function of `rythme` runs on the same
 //! elements with the answers already given ([`replay`]), and says it.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::ptr::null_mut;
 use std::rc::Rc;
 
 use rythme::builtins::Builtin;
@@ -28,10 +29,14 @@ struct Call<'a> {
     args: &'a [Raw],
     f: Machine,
     here: Here,
+    /// See `rythme_after`.
+    name: *mut Raw,
 }
 
-/// What the function gives; `None`, before any call: `rythme` runs it.
+/// What the function gives; `None`, before any call: `rythme` runs it. (Those
+/// of `quick::takes` take over their arguments.)
 pub fn run(native: &'static Builtin, args: &[Raw], here: Here) -> Option<Raw> {
+    let name = NAME.replace(null_mut());
     let (f, others) = args.split_last()?;
     if f.kind & 0xFF != abi::FUNCTION || others.is_empty() {
         return None;
@@ -43,7 +48,7 @@ pub fn run(native: &'static Builtin, args: &[Raw], here: Here) -> Option<Raw> {
         _ => 1,
     };
     let f = Machine::new(*f, n, here)?;
-    let call = Call { native, args, f, here };
+    let call = Call { native, args, f, here, name };
     calls::inside(here, || match others[0].kind & 0xFF {
         abi::LIST => call.on_list(others[0], &others[1..]),
         abi::VARIANT => call.on_option(others[0], &others[1..]),
@@ -187,8 +192,7 @@ impl Call<'_> {
             }
             ("update_at", [i]) => {
                 let at = list::position(l, *i)?;
-                let new = self.ask1(xs[at]);
-                whole(xs.iter().enumerate().map(|(i, x)| if i == at { new } else { list::dup(*x) }).collect())
+                self.at_place(l, at)
             }
             ("iterate", _) => return self.iterate(&[&[l], rest].concat()),
             _ => return None,
@@ -200,27 +204,9 @@ impl Call<'_> {
         let mut keys = Vec::with_capacity(xs.len());
         xs.iter().for_each(|x| keys.push(self.ask1(*x)));
         let down = self.native.name == "sort_by_desc";
-        let mut order: Vec<usize> = (0..xs.len()).collect();
-        if down {
-            order.reverse();
-        }
-        let good = if keys.iter().all(|k| k.kind == abi::INT) {
-            order.sort_by_key(|i| keys[*i].bits);
-            true
-        } else {
-            // (What `Value::total_cmp` says of numbers of two kinds in lists
-            // is not that of each one: `rythme` sorts them.)
-            let plain = |k: &Raw| !list::is_made(*k);
-            let easy = |k: &Raw| list::is_list(*k) && list::elements(*k).iter().all(|x| plain(x) && x.kind != abi::FLOAT);
-            let good = keys.iter().all(plain) || keys.iter().all(easy);
-            if good {
-                order.sort_by(|i, j| order::total(keys[*i], keys[*j]));
-            }
-            good && order.windows(2).all(|w| order::compare(keys[w[0]], keys[w[1]]).is_some())
-        };
-        if !good {
+        let Some(mut order) = order::sorted(&keys, down) else {
             return self.replay(list::dup(self.args[0]), keys);
-        }
+        };
         keys.into_iter().for_each(list::forget);
         if down {
             order.reverse();
@@ -310,6 +296,43 @@ impl Call<'_> {
         whole(out)
     }
 
+    fn function(&self) -> Raw {
+        self.args[self.args.len() - 1]
+    }
+
+    /// The name of the program that holds this value, the first argument,
+    /// gives it away: it receives the new one next.
+    fn let_go(&self, x: Raw) {
+        // SAFETY: `rythme_after` received the address of a name, or this is
+        // null; only this thread reads and writes it.
+        if let Some(name) = unsafe { self.name.as_mut() } {
+            if (name.kind, name.bits) == (x.kind, x.bits) {
+                list::forget(std::mem::replace(name, UNIT));
+            }
+        }
+    }
+
+    /// This list or this record with the element `i` that the function gives.
+    /// Takes over the list and the function.
+    fn at_place(&self, mut l: Raw, i: usize) -> Raw {
+        let new = if self.name.is_null() {
+            // The old one is taken out first: when nothing else holds it, a
+            // function that adds to it changes it where it is.
+            // SAFETY: the place is used at once.
+            let old = unsafe { list::only(&mut l, i).replace(UNIT) };
+            self.f.call(&[old])
+        } else {
+            // (The function may look at the name.)
+            let new = self.ask1(list::elements(l)[i]);
+            self.let_go(l);
+            new
+        };
+        // SAFETY: the place is used at once.
+        list::forget(unsafe { list::only(&mut l, i).replace(new) });
+        list::forget(self.function());
+        l
+    }
+
     fn iterate(&self, args: &[Raw]) -> Option<Raw> {
         let [start, n] = args else { return None };
         let n = usize::try_from(n.bits).ok().filter(|k| n.kind == abi::INT && *k <= MAX_LIST)?;
@@ -357,12 +380,20 @@ impl Call<'_> {
                 list::record(list::shape_too(r), new.into_iter())
             }
             ("update", [name, other]) => {
-                let name = crate::text(*name)?;
-                let new = match list::shape(r).position(name) {
-                    Some(i) => self.ask1(xs[i]),
-                    None => list::dup(*other),
+                let field = crate::text(*name)?;
+                let new = match list::shape(r).position(field) {
+                    Some(i) => {
+                        list::forget(*other);
+                        self.at_place(r, i)
+                    }
+                    None => {
+                        self.let_go(r);
+                        list::forget(self.function());
+                        list::with(r, field, *other)
+                    }
                 };
-                list::with(list::dup(r), name, new)
+                list::forget(*name);
+                new
             }
             ("iterate", _) => return self.iterate(&[&[r], rest].concat()),
             _ => return None,
@@ -376,11 +407,23 @@ impl Call<'_> {
                 map::make(Tree::from_sorted(pairs.collect()), false)
             }
             ("update", [k, other]) if map::is_key(*k) => {
-                let new = match map::get(m, *k) {
-                    Some(old) => self.ask1(old),
-                    None => list::dup(*other),
+                let Some(old) = map::get(m, *k) else {
+                    self.let_go(m);
+                    list::forget(self.function());
+                    return Some(map::set(m, *k, *other));
                 };
-                map::set(list::dup(m), list::dup(*k), new)
+                // (As `at_place`.)
+                let (mut m, mut x) = (m, UNIT);
+                if self.name.is_null() {
+                    m = map::change(m, |t| map::at(t, *k, |place| std::mem::swap(place, &mut x)));
+                    x = self.f.call(&[x]);
+                } else {
+                    x = self.ask1(old);
+                    self.let_go(m);
+                }
+                let m = map::change(m, |t| map::at(t, *k, |place| list::forget(std::mem::replace(place, x))));
+                [*k, *other, self.function()].into_iter().for_each(list::forget);
+                m
             }
             ("iterate", _) => return self.iterate(&[&[m], rest].concat()),
             _ => return None,
@@ -388,7 +431,14 @@ impl Call<'_> {
     }
 }
 
+/// `d = update(d k x f)` outside of any function: `f` may look at `d`, which
+/// gives its value away after `f`, and receives the new one next.
+pub extern "C" fn rythme_after(name: *mut Raw) {
+    NAME.set(name);
+}
+
 thread_local! {
+    static NAME: Cell<*mut Raw> = const { Cell::new(null_mut()) };
     /// The answers left to give to each function of `rythme` that `replay`
     /// runs, the last one first.
     static ANSWERS: RefCell<Vec<Value>> = const { RefCell::new(Vec::new()) };

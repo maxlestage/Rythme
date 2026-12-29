@@ -2,6 +2,7 @@
 //! others hold is made once, and comes back as the one it was: what is shared
 //! stays shared. The values received must live as long as the [`Bridge`].
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
@@ -20,8 +21,24 @@ pub struct Bridge<'a> {
     pub functions: bool,
     /// From the two words of a value.
     there: HashMap<(i64, i64), Value, Quick>,
-    /// From the place of a value of `rythme` in memory, and its length.
-    back: HashMap<(usize, usize), Raw, Quick>,
+    back: RefCell<Places>,
+}
+
+/// From the place of a value of `rythme` in memory, and its length.
+#[derive(Default)]
+struct Places {
+    known: HashMap<Place, Raw, Quick>,
+    /// Those that nobody asked for yet: many calls give nothing back.
+    new: Vec<(Place, Raw)>,
+}
+
+type Place = (usize, usize);
+
+impl Places {
+    fn get(&mut self, at: Place) -> Option<Raw> {
+        self.known.extend(self.new.drain(..));
+        self.known.get(&at).copied()
+    }
 }
 
 type Quick = BuildHasherDefault<Mix>;
@@ -70,7 +87,7 @@ fn floats(r: Raw) -> Option<Vec<f64>> {
 
 /// Where a value made of others is in memory; two of them are never at the
 /// same place while both live.
-fn place(v: &Value) -> Option<(usize, usize)> {
+fn place(v: &Value) -> Option<Place> {
     Some(match v {
         Value::List(l) => match l.as_floats() {
             Some(xs) => (xs.as_ptr() as usize, l.len()),
@@ -107,11 +124,15 @@ impl Bridge<'_> {
         Bridge { under: calls::under(), ..Bridge::default() }
     }
 
-    fn keep(&mut self, r: Raw, v: &Value) {
+    /// (`inside`: it is a part of another one.)
+    fn keep(&mut self, r: Raw, v: &Value, inside: bool) {
         if let Some(at) = place(v) {
-            self.back.insert(at, r);
+            self.back.get_mut().new.push((at, r));
         }
-        self.there.insert((r.kind, r.bits), v.clone());
+        // What only one value holds is not asked for twice.
+        if !inside || !list::is_alone(r) {
+            self.there.insert((r.kind, r.bits), v.clone());
+        }
     }
 
     /// The same value for `rythme`.
@@ -132,7 +153,7 @@ impl Bridge<'_> {
                     }
                 } else if let Some(v) = whole(r) {
                     self.functions |= matches!(v, Value::Func(_));
-                    self.keep(r, &v);
+                    self.keep(r, &v, !open.is_empty());
                     match open.last_mut() {
                         Some(up) => up.made.push(v),
                         None => return v,
@@ -156,7 +177,7 @@ impl Bridge<'_> {
             }
             let There { from, made, .. } = open.pop().expect("a value being made");
             let v = there(from, made);
-            self.keep(from, &v);
+            self.keep(from, &v, !open.is_empty());
             match open.last_mut() {
                 Some(up) => up.made.push(v),
                 None => return v,
@@ -171,14 +192,14 @@ impl Bridge<'_> {
         let mut next = Some(&v);
         let whole = 'all: loop {
             if let Some(v) = next.take() {
-                let under = |at: (usize, usize)| self.under.and_then(|b| b.back.get(&at));
-                let known = place(v).and_then(|at| self.back.get(&at).or_else(|| under(at))).map(|r| list::dup(*r));
+                let under = |at: Place| self.under.and_then(|b| b.back.borrow_mut().get(at));
+                let known = place(v).and_then(|at| self.back.get_mut().get(at).or_else(|| under(at))).map(list::dup);
                 let known = known.or_else(|| simple(v)).or_else(|| {
                     let Value::List(l) = v else { return None };
                     let r = list::make(l.as_floats()?.iter().map(|x| Raw { kind: abi::FLOAT, bits: x.to_bits() as i64 }));
                     // (Not when it is the whole value, or empty: see `place`.)
                     if let Some(at) = place(v).filter(|_| !open.is_empty() && !l.is_empty()) {
-                        self.back.insert(at, r);
+                        self.back.get_mut().known.insert(at, r);
                         made.push(at);
                     }
                     Some(r)
@@ -212,14 +233,14 @@ impl Bridge<'_> {
             let Some(up) = open.last_mut() else { break 'all r };
             // (Kept until the end, when another one may hold it too.)
             if let Some(at) = place(from) {
-                self.back.insert(at, r);
+                self.back.get_mut().known.insert(at, r);
                 made.push(at);
             }
             up.made.push(r);
         };
         // (Their places may soon be those of other values.)
         for at in made {
-            self.back.remove(&at);
+            self.back.get_mut().known.remove(&at);
         }
         whole
     }

@@ -72,7 +72,7 @@ fn with_function(f: &Callee, args: &[Val]) -> Vec<Val> {
 pub fn takes(f: &Callee) -> bool {
     match f {
         Callee::Fn(_) | Callee::Val(_) => true,
-        Callee::Native(n) => matches!(BUILTINS[*n as usize].name, "push" | "set_at" | "put" | "remove"),
+        Callee::Native(n) => matches!(BUILTINS[*n as usize].name, "push" | "set_at" | "put" | "remove" | "update" | "update_at"),
         Callee::Sibling(_) => false,
     }
 }

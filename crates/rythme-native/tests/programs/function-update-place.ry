@@ -1,0 +1,25 @@
+fn add(d w) = update(d w 1 fn(n) = n + 1)
+print(fold(["a" "b" "a"] dict([]) add))
+fn group(xs f)
+  d = dict([])
+  for x in xs do d = update(d f(x) [x] fn(l) = push(l x))
+  d
+end
+print(group(1..10 fn(x) = x % 3))
+r = {a: [1] b: 2}
+s = r
+r = update(r "a" [] fn(l) = push(l 2))
+r = update(r "c" [9] fn(l) = push(l 2))
+print(r s)
+xs = [[1] [2]]
+ys = xs
+f = fn(l) = push(l 5)
+xs = update_at(xs 0 f)
+xs = update_at(xs -1 f)
+print(xs ys update_at(xs 1 fn(l) = len(l)) xs)
+print(["u" fn(d) = update(d "z" 0 fn(x) = x)][1](dict([])))
+g = [update update_at]
+print(g[0]({k: 1} "k" 0 fn(x) = x + 1) g[1]([1 2] 1 fn(x) = x * 7))
+d = dict([[1 [1]]])
+e = d
+print(update(d 1 [] fn(l) = push(l e)) d e)

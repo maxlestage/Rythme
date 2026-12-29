@@ -37,6 +37,34 @@ pub fn total(a: Raw, b: Raw) -> Ordering {
     first.into_iter().find(|o| o.is_ne()).unwrap_or(xs.len().cmp(&ys.len()))
 }
 
+/// The positions of these keys once sorted (the last ones first among equal
+/// ones, when `back`); `None`: `rythme` sorts them, or says what is wrong.
+pub fn sorted(keys: &[Raw], back: bool) -> Option<Vec<usize>> {
+    let mut order: Vec<usize> = (0..keys.len()).collect();
+    if back {
+        order.reverse();
+    }
+    if keys.iter().all(|k| k.kind == abi::INT) {
+        order.sort_by_key(|i| keys[*i].bits);
+        return Some(order);
+    }
+    // (What `Value::total_cmp` says of numbers of two kinds in lists is not
+    // that of each one.)
+    let plain = |k: &Raw| !list::is_made(*k);
+    let easy = |k: &Raw| list::is_list(*k) && list::elements(*k).iter().all(|x| plain(x) && x.kind != abi::FLOAT);
+    if !keys.iter().all(plain) && !keys.iter().all(easy) {
+        return None;
+    }
+    order.sort_by(|i, j| total(keys[*i], keys[*j]));
+    order.windows(2).all(|w| compare(keys[w[0]], keys[w[1]]).is_some()).then_some(order)
+}
+
+/// The smallest of these values, or the largest, the first of the equal ones.
+pub fn best(xs: &[Raw], want: Ordering) -> Option<Raw> {
+    let (first, others) = xs.split_first()?;
+    others.iter().try_fold(*first, |best, x| Some(if compare(*x, best)? == want { *x } else { best }))
+}
+
 /// `a == b`.
 pub fn same(a: &[Raw], b: &[Raw]) -> bool {
     if a.len() != b.len() {

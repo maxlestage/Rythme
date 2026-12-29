@@ -1,0 +1,33 @@
+# The function that `update` receives may look at the name that changes.
+d = dict([[1 [1]]])
+fn seen(x) = push(x len(d))
+d = update(d 1 [] seen)
+d = update(d 2 [0] seen)
+d = update(d 1 [] fn(x) = push(x get(d 1)))
+print(d)
+xs = [1 2 3]
+fn all(x) = x + sum(xs)
+xs = update_at(xs 0 all)
+xs = update_at(xs -1 all)
+print(xs)
+r = {a: 1 b: [2]}
+fn fields(x) = [x len(r)]
+r = update(r "a" 0 fields)
+r = update(r "c" 7 fields)
+r = update(r "b" 0 fields)
+print(r)
+fn deeper(x)
+  ys = [1 2]
+  ys = update_at(ys 1 fn(y) = y + len(xs))
+  ys
+end
+xs = update_at(xs 1 deeper)
+print(xs)
+s = xs
+xs = update_at(xs 0 fn(x) = x + 1)
+print(s xs)
+xs = update_at(xs 0 text)
+print(xs)
+xs = update_at(xs 0 len)
+xs = set_at(xs 0 9)
+print(xs s)

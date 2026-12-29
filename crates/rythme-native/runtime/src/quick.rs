@@ -2,11 +2,13 @@
 //! in their usual cases: without a copy of what they receive, as in
 //! `rythme`. The other cases, the errors too, are the code of `rythme`.
 
+use std::cmp::Ordering;
+use std::fmt::Write;
 use std::rc::Rc;
 
 use rythme::buffer::Text;
 use rythme::builtins;
-use rythme::interp::MAX_LIST;
+use rythme::interp::{MAX_LIST, MAX_TEXT};
 use rythme::source::Span;
 use rythme::value::{Shape, Value};
 
@@ -15,7 +17,7 @@ use crate::{abi, list, made, map, numbers, object, order, text, with_interp, Raw
 
 /// The functions that take over their arguments (`counts::takes`).
 pub fn takes(name: &str) -> bool {
-    matches!(name, "push" | "set_at" | "put" | "remove")
+    matches!(name, "push" | "set_at" | "put" | "remove" | "update" | "update_at")
 }
 
 fn int(n: usize) -> Raw {
@@ -42,6 +44,32 @@ fn option(x: Option<Raw>) -> Raw {
     }
 }
 
+fn option_int(n: Option<usize>) -> Raw {
+    option(n.map(int))
+}
+
+fn equal(x: &Raw, y: &Raw) -> bool {
+    order::same(std::slice::from_ref(x), std::slice::from_ref(y))
+}
+
+/// The texts and the whole numbers of `join`.
+fn joined(xs: &[Raw], by: &str) -> Option<Raw> {
+    let mut all = String::new();
+    for (i, x) in xs.iter().enumerate() {
+        if i > 0 {
+            all.push_str(by);
+        }
+        match x.kind {
+            abi::INT => write!(all, "{}", x.bits).ok()?,
+            _ => all.push_str(text(*x)?),
+        }
+        if all.len() + by.len() > MAX_TEXT {
+            return None;
+        }
+    }
+    Some(written(&all))
+}
+
 /// What the function gives; `None`: `rythme` runs it.
 pub fn run(name: &str, args: &[Raw]) -> Option<Raw> {
     let Some((x, rest)) = args.split_first() else {
@@ -54,6 +82,17 @@ pub fn run(name: &str, args: &[Raw]) -> Option<Raw> {
     if let (true, "type_of", []) = (list::is_made(*x), name, rest) {
         return Some(written(&type_name(*x)));
     }
+    match (name, rest) {
+        ("is_date", []) if x.kind & 0xFF != abi::RECORD => return Some(bool(false)),
+        ("dig", [path]) if list::is_list(*path) => return dig(*x, list::elements(*path)),
+        ("assert_eq", [y]) if list::is_made(*x) && equal(x, y) => return Some(UNIT),
+        _ => {}
+    }
+    if let "min" | "max" = name {
+        let all = if rest.is_empty() && list::is_list(*x) { list::elements(*x) } else { args };
+        let want = if name == "min" { Ordering::Less } else { Ordering::Greater };
+        return (all.len() > 1 || list::is_list(*x)).then(|| order::best(all, want))?.map(list::dup);
+    }
     match x.kind & 0xFF {
         abi::LIST => on_list(name, *x, rest, args),
         abi::RECORD => on_record(name, *x, rest),
@@ -61,6 +100,22 @@ pub fn run(name: &str, args: &[Raw]) -> Option<Raw> {
         abi::DICT | abi::SET => on_map(name, *x, rest),
         _ => None,
     }
+}
+
+fn dig(mut x: Raw, path: &[Raw]) -> Option<Raw> {
+    for k in path {
+        let next = match x.kind & 0xFF {
+            abi::RECORD if text(*k).is_some() => list::shape(x).position(text(*k)?).map(|i| list::elements(x)[i]),
+            abi::DICT => map::is_key(*k).then(|| map::get(x, *k)).flatten(),
+            abi::LIST if k.kind == abi::INT => list::position(x, *k).map(|i| list::elements(x)[i]),
+            _ => return None,
+        };
+        match next {
+            Some(v) => x = v,
+            None => return Some(option(None)),
+        }
+    }
+    Some(option(Some(x)))
 }
 
 fn type_name(x: Raw) -> String {
@@ -167,6 +222,15 @@ fn on_map(name: &str, m: Raw, rest: &[Raw]) -> Option<Raw> {
         ("union", [b]) => map::make(tree.union(other(b)?), set),
         ("intersection", [b]) => map::make(tree.filter_keys(other(b)?, true), set),
         ("difference", [b]) => map::make(tree.filter_keys(other(b)?, false), set),
+        ("symmetric_difference", [b]) if set => {
+            let b = other(b)?;
+            map::make(tree.filter_keys(b, false).union(&b.filter_keys(tree, false)), set)
+        }
+        ("is_disjoint", [b]) if set => {
+            let b = other(b)?;
+            let (small, large) = if tree.len() <= b.len() { (tree, b) } else { (b, tree) };
+            bool(!small.keys().any(|k| large.has(k)))
+        }
         ("is_subset", [b]) if set => bool(tree.keys_within(other(b)?)),
         _ => return None,
     })
@@ -193,9 +257,43 @@ fn on_list(name: &str, l: Raw, rest: &[Raw], args: &[Raw]) -> Option<Raw> {
         ("drop", [n]) => list::slice(l, index(n)?, len),
         ("len" | "count", []) => int(len),
         ("is_empty", []) => bool(len == 0),
-        ("contains", [x]) => {
-            let x = std::slice::from_ref(x);
-            bool(list::elements(l).iter().any(|y| order::same(std::slice::from_ref(y), x)))
+        ("contains", [x]) => bool(list::elements(l).iter().any(|y| equal(y, x))),
+        ("sort", []) => {
+            let xs = list::elements(l);
+            if xs.iter().all(|x| x.kind == abi::INT) {
+                let mut whole: Vec<i64> = xs.iter().map(|x| x.bits).collect();
+                whole.sort_unstable();
+                return Some(list::make(whole.into_iter().map(|bits| Raw { kind: abi::INT, bits })));
+            }
+            list::make(order::sorted(xs, false)?.into_iter().map(|i| list::dup(xs[i])))
+        }
+        ("index_of", [x]) => option_int(list::elements(l).iter().position(|y| equal(y, x))),
+        ("last_index_of", [x]) => option_int(list::elements(l).iter().rposition(|y| equal(y, x))),
+        ("occurrences", [x]) => int(list::elements(l).iter().filter(|y| equal(y, x)).count()),
+        ("repeat", [n]) if n.kind == abi::INT && n.bits >= 0 => {
+            let size = usize::try_from(n.bits).ok()?.checked_mul(len).filter(|n| *n <= MAX_LIST)?;
+            made(size, list::elements(l).iter().cycle().take(size))
+        }
+        ("join", _) => return joined(list::elements(l), if let [by] = rest { text(*by)? } else { "" }),
+        ("rotate_by", _) if len > 0 => {
+            let n = rest.first().map_or(Some(1), |n| (n.kind == abi::INT).then_some(n.bits))?;
+            let (last, first) = list::elements(l).split_at(n.rem_euclid(len as i64) as usize);
+            made(len, first.iter().chain(last))
+        }
+        ("intersperse", [x]) if len <= MAX_LIST / 2 => {
+            made(len * 2, list::elements(l).iter().enumerate().flat_map(|(i, y)| (i > 0).then_some(x).into_iter().chain([y])))
+        }
+        ("interleave", [other]) if list::is_list(*other) && len + list::len(*other) <= MAX_LIST => {
+            let (xs, ys) = (list::elements(l), list::elements(*other));
+            let both = xs.len().min(ys.len());
+            let pairs = xs.iter().zip(ys).flat_map(|(x, y)| [x, y]);
+            made(xs.len() + ys.len(), pairs.chain(&xs[both..]).chain(&ys[both..]))
+        }
+        ("unzip", []) => {
+            let rows: Option<Vec<&[Raw]>> = list::elements(l).iter().map(|r| list::is_list(*r).then(|| list::elements(*r))).collect();
+            let rows = rows?;
+            let width = rows.iter().map(|r| r.len()).min().unwrap_or(0);
+            list::make((0..width).map(|c| made(rows.len(), rows.iter().map(|r| &r[c]))))
         }
         ("reverse", []) => list::make(list::elements(l).iter().rev().map(|x| list::dup(*x))),
         ("sum", []) => return sum(list::elements(l)),

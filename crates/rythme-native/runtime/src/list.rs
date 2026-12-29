@@ -264,6 +264,12 @@ fn forget_row(r: Raw, todo: &mut Vec<Raw>) {
     }
 }
 
+/// Is this value one that only one other holds? (Dicts and sets, functions:
+/// it is not known.)
+pub fn is_alone(r: Raw) -> bool {
+    matches!(r.kind & 0xFF, abi::LIST | abi::RECORD | abi::VARIANT) && alone(r)
+}
+
 /// Does nothing else hold this row?
 fn alone(r: Raw) -> bool {
     // SAFETY: a list still counted.

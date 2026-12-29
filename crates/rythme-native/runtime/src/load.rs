@@ -6,6 +6,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::sync::atomic::{AtomicPtr, Ordering::Relaxed};
 
 use crate::abi::{Assembled, Pack, MACHINE};
+use crate::given::rythme_after;
 use crate::*;
 
 /// The table of the program, once its code is in memory.
@@ -31,7 +32,7 @@ macro_rules! functions {
 functions! {
     rythme_dup rythme_drop rythme_list rythme_append rythme_extend rythme_spread rythme_sized rythme_index
     rythme_items rythme_record rythme_with rythme_merge rythme_variant rythme_find rythme_function rythme_call
-    rythme_rest rythme_change rythme_numbers rythme_wrong rythme_binary rythme_unary rythme_matches rythme_range
+    rythme_rest rythme_after rythme_change rythme_numbers rythme_wrong rythme_binary rythme_unary rythme_matches rythme_range
     rythme_text rythme_native rythme_condition rythme_too_deep rythme_unknown rythme_fail
 }
 
