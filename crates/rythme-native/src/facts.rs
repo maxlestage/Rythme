@@ -220,9 +220,10 @@ const GIVES: [(&str, Kind); 57] = [
     ("random_seed", Kind::Unit),
 ];
 
-/// Those that need the machine of `rythme` while the program runs: tasks,
-/// functions that call others again later, windows.
-const REFUSED: [&str; 27] = [
+/// Those that need the machine of `rythme` while the program runs (tasks), the
+/// text of the program (`help`), a window, or to go on after an error of a
+/// function of the program.
+const REFUSED: [&str; 14] = [
     "help",
     "await",
     "await_all",
@@ -234,22 +235,9 @@ const REFUSED: [&str; 27] = [
     "receive",
     "close",
     "check_all",
-    "sample",
-    "ints",
-    "floats",
-    "texts",
-    "bools",
-    "lists_of",
-    "one_of",
-    "records_of",
     "serve",
     "play",
     "app",
-    "render",
-    "save_png",
-    "exit",
-    "options",
-    "input_lines",
 ];
 
 /// What the function of the language of this name gives, when it is supported.

@@ -81,6 +81,14 @@ pub fn inside<T>(here: Here, f: impl FnOnce() -> T) -> T {
     enter(here, std::ptr::null(), f).0
 }
 
+/// Between two calls of `inside`: what stops here is not in one of them.
+pub fn outside<T>(f: impl FnOnce() -> T) -> T {
+    let call = CALLS_NOW.with(|c| c.borrow_mut().pop()).expect("a call in progress");
+    let r = f();
+    CALLS_NOW.with(|c| c.borrow_mut().push(call));
+    r
+}
+
 fn enter<T>(here: Here, bridge: *const Bridge<'static>, f: impl FnOnce() -> T) -> (T, Vec<Raw>) {
     CALLS_NOW.with(|c| c.borrow_mut().push(Call { here, bridge, kept: Vec::new() }));
     let r = f();
@@ -165,7 +173,7 @@ fn machine(it: &mut Interp, args: &[Value], _: Span) -> Fallible<Value> {
     let args = &args[..args.iter().position(|a| a.equals(&absent)).unwrap_or(args.len())];
     let f = list::dup(list::function_at(*bits));
     let here = CALLS_NOW.with(|c| c.borrow().last().map(|c| c.here)).expect("a call in progress");
-    let machine = Machine::new(f, args.len(), here).expect("a function that takes these arguments");
+    let machine = outside(|| Machine::new(f, args.len(), here)).expect("a function that takes these arguments");
     let before = MACHINE.replace(it);
     let given: Vec<Raw> = args.iter().map(|v| Bridge::now().raw(v.clone())).collect();
     let out = machine.call(&given);

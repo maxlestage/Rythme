@@ -92,7 +92,7 @@ impl Call<'_> {
     /// The function of `rythme` on `first` instead of the first argument, with
     /// one that gives these answers.
     fn replay(&self, first: Raw, answers: Vec<Raw>) -> Raw {
-        replay(self.native, first, &self.args[1..self.args.len() - 1], answers, self.here)
+        calls::outside(|| replay(self.native, first, &self.args[1..self.args.len() - 1], answers, self.here))
     }
 
     fn on_list(&self, l: Raw, rest: &[Raw]) -> Option<Raw> {
@@ -143,7 +143,7 @@ impl Call<'_> {
             }
             ("sum", []) => {
                 let values = whole(each.map(|x| self.ask1(x)).collect());
-                let total = crate::native_call(self.native, &[values], self.here);
+                let total = calls::outside(|| crate::native_call(self.native, &[values], self.here));
                 list::forget(values);
                 total
             }

@@ -1,0 +1,11 @@
+print(options(["--a" "x"]) options() options(["-"]))
+random_seed(3)
+print(sample(records_of({a: ints() b: one_of(["x" "y"])}) 3) sample(floats(0 1)) sample(lists_of(bools() 3) 2) sample(texts(4) 2))
+print(len(text(render(4 4 []))))
+
+fn stop(n)
+  print("bye")
+  exit(n)
+end
+
+stop(3)

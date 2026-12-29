@@ -1,0 +1,6 @@
+fn id(x) = x
+fn f(g n) = if n == 0 then sort_by([1 "a"] g) else [..f(g n - 1) 1]
+fn h(g n) = if n == 0 then sum([1 "a"] g) else h(g n - 1) + 1
+fs = [id]
+if len(args()) > 0 then print(f(fs[0] 2))
+print(h(fs[0] 3))
