@@ -41,7 +41,7 @@ jamais refuser un programme correct.
 |---|---|---|
 | le compilateur Rust | pas de faute de mémoire, **si** les blocs `unsafe` sont justes | existe ; la VM a des blocs `unsafe` ([la liste](architecture/VM.md#le-code-unsafe)) |
 | `Chunk::check` | chaque instruction de la VM lit une case qui existe, chaque saut arrive quelque part | existe, à chaque fonction compilée |
-| 998 tests, 740 programmes de référence | mêmes résultats que la 4.0.2 et que chaque version publiée depuis | existe : [TESTING.md](TESTING.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
+| 1 006 tests, 740 programmes de référence | mêmes résultats que la 4.0.2 et que chaque version publiée depuis | existe : [TESTING.md](TESTING.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
 | programmes au hasard | aucun plantage trouvé | existe, avec une graine fixe |
 | Miri, sur la VM | pas de faute de mémoire dans les cas lancés | existe, à chaque changement, dans la CI |
 | relecture de la HIR et de la MIR, les deux formes du futur compilateur ([COMPILER.md](architecture/COMPILER.md)) | leur forme est correcte après chaque passe | écrit et testé, dans `crates/rythme-ir` ; **`rythme` ne s'en sert pas** |
@@ -293,9 +293,10 @@ deux autres le font pour les types à plusieurs cas avec des fonctions données 
 parcourent un arbre : plus de 13 000 `PROVED` essayés, aucun faux. Avant cela, une relecture en avait trouvé trois sortes que le
 hasard ne voyait pas : un champ qui est aussi une fonction, un nom de fonction qui change dans une boucle, une fonction donnée depuis le haut du
 fichier. Elles ont maintenant leurs tests. Depuis la 5.5, deux autres le font pour les
-boucles sans `invariant` et pour les nombres à virgule, avec l'infini, `nan`, les plus petits et les plus grands nombres : NOMBRE, aucun faux. Avant cela, une
-relecture en avait trouvé une sorte : les conditions qui peuvent arrêter le programme, ci-dessus. Et FAUSSES fausses règles, glissées exprès une par une, ont toutes fait échouer un de ces
-tests, au hasard ou écrit à la main. Ce sont des tests, pas une preuve.
+boucles sans `invariant` et pour les nombres à virgule, avec l'infini, `nan`, les plus petits et les plus grands nombres : 8 300 programmes essayés avant la 5.5, aucun faux. Avant cela, une
+relecture en avait trouvé une sorte : les conditions qui peuvent arrêter le programme, ci-dessus. Et 92 fausses règles, glissées exprès une par une, ont fait échouer un de ces
+tests, au hasard ou écrit à la main. Deux autres changements n'ont été vus par aucun : ils enlèvent une précaution dont aucun programme
+essayé n'a besoin. Ce sont des tests, pas une preuve.
 
 ## Ce que le cahier des charges vise, et ce qu'on peut en promettre
 

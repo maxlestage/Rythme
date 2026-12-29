@@ -26,7 +26,7 @@ RYTHME_LSP_FUZZ_CASES=20000 cargo test --release --test lsp_fuzz
 
 ## Ce qui existe
 
-998 tests : 894 dans les fichiers de `tests/`, 104 à l'intérieur du code (`src/` et ses trois crates). Compté avec
+1 006 tests : 901 dans les fichiers de `tests/`, 105 à l'intérieur du code (`src/` et ses trois crates). Compté avec
 `grep -c '#\[test\]'` ; un seul de ces tests lance parfois des centaines de programmes.
 
 Presque tous lancent **le vrai programme `rythme`**, comme le ferait un utilisateur, et regardent ce qu'il
