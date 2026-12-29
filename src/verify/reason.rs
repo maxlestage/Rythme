@@ -23,6 +23,7 @@ mod ends;
 mod fields;
 mod given;
 mod options;
+mod turns;
 
 use cases::{field_types, Cases};
 use ends::{Ends, Frame};
@@ -441,6 +442,11 @@ pub struct Reasoner<'w> {
     untyped: HashMap<u32, Sym>,
     /// How many functions are being followed, one in another.
     inside: u32,
+    /// What each turn of a loop keeps is looked for (`turns.rs`).
+    hopes: bool,
+    again: turns::Again,
+    /// The functions in the `all(...)` of the `ensures` being followed.
+    wanted: Vec<Rc<FnDef>>,
 }
 
 impl<'w> Reasoner<'w> {
@@ -482,6 +488,9 @@ impl<'w> Reasoner<'w> {
             endless: HashSet::new(),
             untyped: HashMap::new(),
             inside: 0,
+            hopes: true,
+            again: turns::Again::default(),
+            wanted: Vec::new(),
         }
     }
 
@@ -560,12 +569,23 @@ impl<'w> Reasoner<'w> {
     }
 
     /// Follows one piece of code; keeps what was seen, or that it was not followed.
-    fn piece(&mut self, run: impl FnOnce(&mut Self)) {
-        self.steps = STEPS;
-        self.work = WORK;
-        self.same.clear();
-        self.divisions.clear();
-        run(self);
+    fn piece(&mut self, run: impl Fn(&mut Self)) {
+        // (Too much to look for: once more, with only what is written.)
+        for hopes in [true, false] {
+            self.steps = STEPS;
+            self.work = WORK;
+            self.same.clear();
+            self.divisions.clear();
+            self.now.clear();
+            self.loops.clear();
+            self.inside = 0;
+            self.hopes = hopes;
+            self.again = turns::Again::default();
+            run(self);
+            if self.steps > 0 && self.work > 0 {
+                break;
+            }
+        }
         let tired = self.steps == 0;
         for (at, ends) in std::mem::take(&mut self.loops) {
             // (A loop may be met again by another piece.)
@@ -951,6 +971,9 @@ impl<'w> Reasoner<'w> {
                 };
                 for path in ready {
                     let ensures: Vec<&ast::Promise> = ast::promises(&clause.body).filter(|p| p.kind == PromiseKind::Ensures).collect();
+                    if self.inside == 1 {
+                        self.wanted = ensures.iter().flat_map(|p| turns::told_of_all(p.written())).collect();
+                    }
                     for (p, out) in self.eval(&clause.body, path) {
                         let (Out::Value(v) | Out::Return(v)) = out else { continue };
                         self.check_result(&ensures, &given, v, p);
@@ -2321,6 +2344,13 @@ impl<'w> Reasoner<'w> {
         self.after(&mut path, &low);
         self.after(&mut path, &high);
         let v = self.element(*id, &mut path);
+        if let V::Int(n) = &v {
+            // The same place of the same list: the same number.
+            if let V::Int(same) = self.same_for(format!("item {id} {i:?}"), Self::int) {
+                let b = self.fact(Fact::equal(n, &same, true));
+                self.assume(&mut path, &b);
+            }
+        }
         vec![(path, Out::Value(v))]
     }
 
@@ -2403,199 +2433,6 @@ impl<'w> Reasoner<'w> {
             }
         }
     }
-
-    // ----- loops -------------------------------------------------------
-
-    /// A loop: the names it changes may have any value at the start of a turn,
-    /// where its invariants are true.
-    fn turns(&mut self, xs: Option<&V>, cond: Option<&Expr>, body: &Expr, at: Span, path: Path) -> Paths {
-        let (pat, body) = match (&body.kind, xs) {
-            (ExprKind::Lambda(def), Some(_)) => (Some(&def.clauses[0].params), &def.clauses[0].body),
-            _ => (None, body),
-        };
-        let mark = path.names.len();
-        let invariants: Vec<&ast::Promise> = ast::promises(body).filter(|p| p.kind == PromiseKind::Invariant).collect();
-        let mut starts = vec![path];
-        for p in &invariants {
-            starts = self.kept(p, starts);
-        }
-        let new: HashSet<Sym> = changed(body).into_iter().collect();
-        let mut out = Vec::new();
-        let mut ends_each_time = true;
-        for start in starts {
-            // The place of each name that changes: the last one with this name.
-            let mut slots: Vec<usize> = new.iter().filter_map(|s| start.names.iter().rposition(|(n, _)| n == s)).collect();
-            slots.sort_unstable();
-            // The kind of their values, that all the turns keep.
-            let mut shapes: Vec<Shape> = slots.iter().map(|&i| self.shape(&start.names[i].1, &start, 0)).collect();
-            let before = self.now.clone();
-            'again: loop {
-                self.now = before.clone();
-                let mut head = Path { certain: false, ..start.clone() };
-                for (&i, shape) in slots.iter().zip(&shapes) {
-                    head.names[i].1 = self.of_shape(shape, &mut head);
-                }
-                // What may get smaller at each turn.
-                let sizes: Vec<(&Expr, &Expr)> = cond.map(differences).unwrap_or_default();
-                let mut left: Vec<bool> = vec![true; sizes.len() + slots.len()];
-                let mut heads = vec![head];
-                for p in &invariants {
-                    heads = self.believed(p, heads);
-                }
-                let mut ends = Vec::new();
-                for head in heads {
-                    let ready = match (cond, pat, xs) {
-                        (Some(c), _, _) => {
-                            // The loop ends when its condition is false.
-                            let left = self.decided(c, head.clone(), false);
-                            ends.extend(left.into_iter().map(|p| (p, Out::Value(V::Unit))));
-                            self.decided(c, head, true)
-                        }
-                        (None, Some(pats), Some(xs)) => {
-                            ends.push((head.clone(), Out::Value(V::Unit)));
-                            let mut inside = head;
-                            match (&pats[..], xs) {
-                                ([p], V::Thing(id)) => {
-                                    let v = self.element(*id, &mut inside);
-                                    if self.never(&inside, 1) {
-                                        Vec::new()
-                                    } else {
-                                        self.bind(p, &v, inside, false)
-                                    }
-                                }
-                                // `for key value in d`
-                                ([_, _], V::Thing(id)) if self.is_dict(*id) => {
-                                    let key = self.any_key(*id, &mut inside);
-                                    let v = self.value_at(*id, &key, &mut inside, 0);
-                                    if self.never(&inside, 1) {
-                                        Vec::new()
-                                    } else {
-                                        self.bind_all(pats, &[key, v], inside, false)
-                                    }
-                                }
-                                _ => {
-                                    let parts: Vec<V> = pats.iter().map(|_| self.thing()).collect();
-                                    self.bind_all(pats, &parts, inside, false)
-                                }
-                            }
-                        }
-                        _ => Vec::new(),
-                    };
-                    for p in ready {
-                        let first = p.names.clone();
-                        for (mut p, end) in self.eval(body, p) {
-                            p.names.truncate(mark);
-                            match end {
-                                Out::Value(_) | Out::Continue => {
-                                    // A name that no longer has the same kind of value: start again.
-                                    let mut worse = false;
-                                    for (&i, shape) in slots.iter().zip(&mut shapes) {
-                                        let both = shape.with(&self.shape(&p.names[i].1, &p, 0));
-                                        if !both.same(shape) {
-                                            *shape = both;
-                                            worse = true;
-                                        }
-                                    }
-                                    if worse {
-                                        continue 'again;
-                                    }
-                                    if cond.is_some() {
-                                        self.smaller_turn(&sizes, &slots, &first, &p, &mut left);
-                                    }
-                                    let mut last = vec![p];
-                                    for q in &invariants {
-                                        last = self.kept(q, last);
-                                    }
-                                }
-                                Out::Break => ends.push((p, Out::Value(V::Unit))),
-                                Out::Return(v) => ends.push((p, Out::Return(v))),
-                            }
-                        }
-                    }
-                }
-                out.extend(ends);
-                ends_each_time &= left.contains(&true);
-                break;
-            }
-        }
-        if cond.is_some() {
-            let known = self.loops.entry(at).or_insert(true);
-            *known &= ends_each_time;
-        }
-        out
-    }
-
-    /// Keeps in `left` what got smaller in a turn, from the names `first` to
-    /// those at the end of `path`: the differences that the condition looks
-    /// at, then the names that change.
-    fn smaller_turn(&mut self, sizes: &[(&Expr, &Expr)], slots: &[usize], first: &[(Sym, V)], path: &Path, left: &mut [bool]) {
-        for (i, (a, b)) in sizes.iter().enumerate() {
-            if !left[i] {
-                continue;
-            }
-            let mut path = path.clone();
-            let names = std::mem::take(&mut path.names);
-            let before = self.difference(a, b, first.to_vec(), &mut path);
-            let after = self.difference(a, b, names, &mut path);
-            left[i] = self.decreases(before, after, &path);
-        }
-        for (i, &slot) in slots.iter().enumerate() {
-            let i = sizes.len() + i;
-            if left[i] {
-                let mut path = path.clone();
-                let before = self.size(&first[slot].1, &mut path);
-                let after = self.size(&path.names[slot].1.clone(), &mut path);
-                left[i] = self.decreases(before, after, &path);
-            }
-        }
-    }
-
-    /// `a - b`, for these names.
-    fn difference(&mut self, a: &Expr, b: &Expr, names: Vec<(Sym, V)>, path: &mut Path) -> Option<Poly> {
-        let now = self.now.clone();
-        let mut inside = path.clone();
-        inside.names = names;
-        let mut all = self.then_all(&[a, b], inside, &mut |r, vs, p| {
-            let v = match (&vs[0], &vs[1]) {
-                (V::Int(a), V::Int(b)) => a.plus(-1, b).map(V::Int),
-                _ => None,
-            };
-            vec![(p, Out::Value(v.unwrap_or_else(|| r.thing())))]
-        });
-        self.now = now;
-        let [(p, Out::Value(V::Int(n)))] = &mut all[..] else { return None };
-        let n = n.clone();
-        *path = std::mem::take(p);
-        path.names = Vec::new();
-        Some(n)
-    }
-
-    /// The invariant must be true on these paths; it is, after it.
-    fn kept(&mut self, p: &ast::Promise, paths: Vec<Path>) -> Vec<Path> {
-        self.invariant(p, paths, true)
-    }
-
-    fn believed(&mut self, p: &ast::Promise, paths: Vec<Path>) -> Vec<Path> {
-        self.invariant(p, paths, false)
-    }
-
-    fn invariant(&mut self, p: &ast::Promise, paths: Vec<Path>, judged: bool) -> Vec<Path> {
-        let mut out = Vec::new();
-        for path in paths {
-            let names = path.names.clone();
-            for (mut q, b) in self.condition(p.written(), names.clone(), &path) {
-                if judged {
-                    self.judge((p.at, What::Invariant, p.at), &b, &q, &used(p.written(), &names));
-                }
-                self.after(&mut q, &b);
-                q.relies.insert(format!("invariant {}", ast::short_text(p.at)).into());
-                if !self.never(&q, 1) {
-                    out.push(q);
-                }
-            }
-        }
-        self.few(out)
-    }
 }
 
 /// The functions of the language that give each element of a list to a function.
@@ -2605,17 +2442,6 @@ const ONE_BY_ONE: [&str; 12] =
 /// The functions that stop the program when there is no value.
 fn is_unwrap(name: &str) -> bool {
     matches!(name, "unwrap" | "expect")
-}
-
-/// The numbers compared by a condition, the one that must stay larger first.
-fn differences(cond: &Expr) -> Vec<(&Expr, &Expr)> {
-    match &cond.kind {
-        ExprKind::Binary(BinOp::And, a, b, _) => [differences(a), differences(b)].concat(),
-        ExprKind::Binary(BinOp::Lt | BinOp::Le, a, b, _) => vec![(&**b, &**a)],
-        ExprKind::Binary(BinOp::Gt | BinOp::Ge, a, b, _) => vec![(&**a, &**b)],
-        ExprKind::Binary(BinOp::Ne, a, b, _) => vec![(&**a, &**b), (&**b, &**a)],
-        _ => Vec::new(),
-    }
 }
 
 /// What two paths to the same place say of it.

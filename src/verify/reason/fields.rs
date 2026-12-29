@@ -162,6 +162,12 @@ impl Reasoner<'_> {
 
     // ----- records -----------------------------------------------------
 
+    /// The fields of a record that are whole numbers.
+    pub(super) fn number_fields(&self, id: u32) -> Vec<Rc<str>> {
+        let fields = self.parts.records.get(&id).into_iter().flat_map(|r| &r.known);
+        fields.filter(|(_, v)| matches!(v, V::Int(_))).map(|(k, _)| k.clone()).collect()
+    }
+
     pub(super) fn record(&mut self, known: BTreeMap<Rc<str>, V>, rest: Option<u32>) -> V {
         let id = self.fresh();
         if rest.is_none() {
