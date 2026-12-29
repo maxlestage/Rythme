@@ -61,7 +61,7 @@ impl Writer {
             return if self.r.once_in(3) { self.written() } else { self.name() };
         }
         let a = self.number(depth - 1);
-        match self.r.under(14) {
+        match self.r.under(18) {
             0..=2 => format!("({a} + {})", self.number(depth - 1)),
             3 | 4 => format!("({a} - {})", self.number(depth - 1)),
             5 => format!("({a} * {})", self.number(depth - 1)),
@@ -71,6 +71,10 @@ impl Writer {
             10 => format!("len({})", self.list()),
             11 => format!("at({} {a})", self.list()),
             12 => format!("(if {} then {a} else {})", self.question(), self.number(depth - 1)),
+            13 => format!("total({a} % 40)"),
+            14 => format!("product({a} % {})", self.r.pick(&["9", "21", "22", "30"])),
+            15 => format!("floor(half({a}))"),
+            16 => format!("turns({a} {})[{}]", self.number(0), self.r.under(2)),
             _ => format!("f({a} {})", self.number(0)),
         }
     }
@@ -206,6 +210,18 @@ impl Writer {
 
 const START: &str = "fn at(xs i) = if i >= 0 and i < len(xs) then xs[i] else if i < 0 and -i <= len(xs) then xs[i] else 0
 fn f(a b) = if a > b then a - b else if a == b then 0 else b % 1000 + a
+fn any(n) = if n == 77 then \"a\" else n
+fn total(n sum = 0) = if n <= 0 then sum else total(n - 1 sum + n)
+fn product(n) = if n < 2 then n else n * product(n - 1)
+fn half(n by = 2) = if n > 5 then half(n / by) else n
+fn turns(n m)
+  k = 0
+  while n > 0 and k < 40 do
+    n = if n % 2 == 0 then n // 2 else n - m
+    k += 1
+  end
+  [n k]
+end
 ";
 
 fn program(seed: u64) -> String {
@@ -232,6 +248,7 @@ fn program(seed: u64) -> String {
     w.line(1, &said);
     w.line(0, "end");
     let (a, b) = (w.written(), w.written());
+    let a = if w.r.once_in(2) { format!("any({a})") } else { a };
     w.line(0, &format!("go({a})"));
     if w.r.once_in(2) {
         w.line(0, &format!("go({b})"));

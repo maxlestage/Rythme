@@ -25,6 +25,9 @@ use crate::{counts, NotYet, Program};
 pub enum Id {
     Line(usize, usize),
     Fn(usize, FnId),
+    /// The same function, for a call where some parameters (`Facts::small`) are
+    /// whole numbers of 64 bits.
+    Small(usize, FnId),
 }
 
 impl Id {
@@ -32,20 +35,20 @@ impl Id {
     pub fn at(self) -> At {
         match self {
             Id::Line(_, i) => At::Line(i),
-            Id::Fn(_, f) => At::Fn(f),
+            Id::Fn(_, f) | Id::Small(_, f) => At::Fn(f),
         }
     }
 
     pub fn module(self) -> usize {
         match self {
-            Id::Line(m, _) | Id::Fn(m, _) => m,
+            Id::Line(m, _) | Id::Fn(m, _) | Id::Small(m, _) => m,
         }
     }
 
     pub fn body(self, p: &Program) -> &Body {
         match self {
             Id::Line(m, i) => &p.modules[m].top[i],
-            Id::Fn(m, f) => &p.modules[m].bodies[f.0 as usize],
+            Id::Fn(m, f) | Id::Small(m, f) => &p.modules[m].bodies[f.0 as usize],
         }
     }
 }
@@ -144,6 +147,32 @@ pub struct Facts {
     pub tasked: HashSet<Id>,
     /// The functions among them that may run again and again.
     pub endless: HashSet<Id>,
+    /// The functions made twice, and the places of the parameters that are
+    /// whole numbers of 64 bits in the second one (`Id::Small`).
+    pub small: HashMap<Id, Vec<usize>>,
+    /// The parameters that receive any value, and those that surely receive
+    /// something else than a whole number, sometimes.
+    any: HashSet<(Id, usize)>,
+    other: HashSet<(Id, usize)>,
+}
+
+/// The code that a call of a function runs.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Which {
+    One(Id),
+    /// The second one when each argument that it wants so is a whole number of
+    /// 64 bits; it is seen when the program runs.
+    Two(Id, Id),
+}
+
+impl Which {
+    pub fn all(self) -> impl Iterator<Item = Id> {
+        let (a, b) = match self {
+            Which::One(a) => (a, None),
+            Which::Two(a, b) => (a, Some(b)),
+        };
+        std::iter::once(a).chain(b)
+    }
 }
 
 /// The body of an `async fn`.
@@ -158,6 +187,40 @@ pub struct Task {
 }
 
 impl Facts {
+    /// What a call of `f`, in the code `from`, runs for arguments of these kinds.
+    pub fn which(&self, from: Id, f: FnId, args: &[Kind]) -> Which {
+        let (general, small) = (Id::Fn(from.module(), f), Id::Small(from.module(), f));
+        let Some(places) = self.small.get(&general) else { return Which::One(general) };
+        let mut wanted = places.iter().filter_map(|i| args.get(*i)).peekable();
+        if wanted.peek().is_none() || wanted.clone().any(|k| !matches!(k, Kind::Any | Kind::Small(_) | Kind::Never)) {
+            return Which::One(general);
+        }
+        match wanted.any(|k| *k == Kind::Any) {
+            true => Which::Two(general, small),
+            false => Which::One(small),
+        }
+    }
+
+    /// Which functions to make twice.
+    fn twice(&self, p: &Program) -> HashMap<Id, Vec<usize>> {
+        let mut out = HashMap::new();
+        for id in &self.order {
+            let body = id.body(p);
+            let most = if self.nested.contains(id) || turns(body) { TWICE_LOOP } else { TWICE };
+            if body.starts.is_empty() || body.vals.len() > most {
+                continue;
+            }
+            let params = body.block(Block(0)).params.iter().enumerate();
+            let places =
+                params.filter(|(i, v)| self.any.contains(&(*id, *i)) && !self.other.contains(&(*id, *i)) && counts_with(body, **v));
+            let places: Vec<usize> = places.map(|p| p.0).collect();
+            if !places.is_empty() {
+                out.insert(*id, places);
+            }
+        }
+        out
+    }
+
     /// The number of a function used as a value.
     pub fn number(&self, id: Id) -> u32 {
         1 + self.values.iter().position(|v| v.0 == id).expect("a function used as a value") as u32
@@ -174,10 +237,43 @@ fn calls_others(name: &str) -> bool {
     sig.split(['(', ' ', ')']).skip(1).any(|w| matches!(w, "f" | "key"))
 }
 
+/// The most values of a function made twice, and of one that runs its code
+/// again and again.
+const TWICE: usize = 300;
+const TWICE_LOOP: usize = 3000;
+
+/// Does it hold a loop?
+fn turns(body: &Body) -> bool {
+    let order = body.order();
+    let place: HashMap<Block, usize> = order.iter().copied().zip(0..).collect();
+    order.iter().any(|b| body.block(*b).end.gotos().into_iter().any(|g| place[&g.to] <= place[b]))
+}
+
+/// Does it calculate with this value, or compare it?
+fn counts_with(body: &Body, v: Val) -> bool {
+    body.blocks.iter().flat_map(|b| &b.insts).any(|i| match &i.op {
+        Op::Binary(_, a, b) | Op::Range(a, b) => *a == v || *b == v,
+        Op::Unary(UnOp::Neg, a) | Op::Index(_, a) => *a == v,
+        Op::Test(a, Test::Same(Const::Int(_)) | Test::Between(..)) => *a == v,
+        _ => false,
+    })
+}
+
 pub fn find(p: &Program) -> Result<Facts, NotYet> {
+    let once = found(p, HashMap::new())?;
+    let small = once.twice(p);
+    if small.is_empty() {
+        return Ok(once);
+    }
+    found(p, small)
+}
+
+/// `small`: see `Facts::small`.
+fn found(p: &Program, small: HashMap<Id, Vec<usize>>) -> Result<Facts, NotYet> {
     let ints = p.modules.iter().flat_map(|m| m.bodies.iter().chain(&m.top)).flat_map(|b| written(b).into_iter().flatten());
     let (stops, at) = (kinds::stops(ints), Block(0));
-    let mut f = Finder { p, facts: Facts::default(), functions: HashSet::new(), changed: true, channels: false, stops, at };
+    let mut f =
+        Finder { p, facts: Facts { small, ..Facts::default() }, functions: HashSet::new(), changed: true, channels: false, stops, at };
     f.channels = p.uses(|name| name == "channel");
     for m in &p.modules {
         f.functions.extend(m.defs.iter().map(|d| m.globals[d.0 .0 as usize].stored));
@@ -196,7 +292,7 @@ pub fn find(p: &Program) -> Result<Facts, NotYet> {
             i += 1;
         }
     }
-    f.facts.nested = f.facts.order.iter().copied().filter(|id| nested(p, *id, &f.facts.values)).collect();
+    f.facts.nested = f.facts.order.iter().copied().filter(|id| nested(p, *id, &f.facts)).collect();
     f.too_large()?;
     f.tasks();
     Ok(f.facts)
@@ -270,7 +366,7 @@ impl Finder<'_> {
         let mut todo: Vec<Id> = tasks.iter().map(|t| t.1).collect();
         let mut tasked: HashSet<Id> = todo.iter().copied().collect();
         while let Some(id) = todo.pop() {
-            todo.extend(calls(p, id, &self.facts.values).into_iter().map(|c| c.0).filter(|c| tasked.insert(*c)));
+            todo.extend(calls(p, id, &self.facts).into_iter().map(|c| c.0).filter(|c| tasked.insert(*c)));
         }
         let stops = tasked.clone();
         // (What such a function calls stops too: any of them.)
@@ -280,7 +376,7 @@ impl Finder<'_> {
         let endless = |id: &Id| {
             let (mut seen, mut todo) = (HashSet::new(), vec![*id]);
             while let Some(at) = todo.pop() {
-                todo.extend(calls(p, at, &self.facts.values).into_iter().map(|c| c.0).filter(|c| seen.insert(*c)));
+                todo.extend(calls(p, at, &self.facts).into_iter().map(|c| c.0).filter(|c| seen.insert(*c)));
             }
             seen.contains(id)
         };
@@ -304,7 +400,7 @@ impl Finder<'_> {
             };
             let body = match id {
                 Id::Line(_, i) => &module.top[i],
-                Id::Fn(_, f) => &module.bodies[f.0 as usize],
+                Id::Fn(_, f) | Id::Small(_, f) => &module.bodies[f.0 as usize],
             };
             for b in &body.blocks {
                 for i in &b.insts {
@@ -687,11 +783,26 @@ impl Finder<'_> {
         let kinds = args.iter().map(|a| self.read(id, *a, span)).collect::<Result<Vec<_>, _>>()?;
         match f {
             Callee::Fn(g) => {
-                let to = Id::Fn(id.module(), *g);
-                self.reach(to);
-                let params = &to.body(self.p).block(start(to.body(self.p), args.len())).params;
-                params.iter().zip(kinds).for_each(|(p, k)| self.give(to, *p, k));
-                Ok(self.facts.codes[&to].gives)
+                let which = self.facts.which(id, *g, &kinds);
+                for (i, k) in kinds.iter().enumerate() {
+                    match k {
+                        Kind::Any => drop(self.facts.any.insert((Id::Fn(id.module(), *g), i))),
+                        Kind::Small(_) | Kind::Never => {}
+                        _ => drop(self.facts.other.insert((Id::Fn(id.module(), *g), i))),
+                    }
+                }
+                let mut gives = Kind::Never;
+                for to in which.all() {
+                    self.reach(to);
+                    let params = &to.body(self.p).block(start(to.body(self.p), args.len())).params;
+                    for (i, (p, k)) in params.iter().zip(&kinds).enumerate() {
+                        let small = matches!(to, Id::Small(..)) && *k == Kind::Any;
+                        let small = small && self.facts.small[&Id::Fn(id.module(), *g)].contains(&i);
+                        self.give(to, *p, if small { Kind::SMALL } else { *k });
+                    }
+                    gives = gives.join(self.facts.codes[&to].gives);
+                }
+                Ok(gives)
             }
             Callee::Native(n) => {
                 let wrong = out.and_then(|out| self.p.loops[id.module()].errors.get(&(id.at(), out)));
@@ -771,16 +882,16 @@ impl Finder<'_> {
             End::TailCall { f, args, test, span } => {
                 let k = self.call(id, f, args, None, *span)?;
                 self.gives(id, k);
-                let own = if let Callee::Fn(g) = f { self.facts.codes[&Id::Fn(id.module(), *g)].own } else { k };
+                let kinds: Vec<Kind> = args.iter().map(|a| self.kind(id, *a)).collect();
+                let called = if let Callee::Fn(g) = f { Some(self.facts.which(id, *g, &kinds)) } else { None };
+                let own = called.map_or(k, |f| f.all().fold(Kind::Never, |k, f| k.join(self.facts.codes[&f].own)));
                 self.gives_itself(id, own);
                 if *test {
                     self.gives_itself(id, Kind::Bool);
                 }
                 // The function called gives its value in the same way.
-                if let Callee::Fn(g) = f {
-                    let k = self.facts.codes[&id].gives;
-                    self.gives(Id::Fn(id.module(), *g), k);
-                }
+                let k = self.facts.codes[&id].gives;
+                called.into_iter().flat_map(Which::all).for_each(|f| self.gives(f, k));
             }
             End::Fail(Why::NoClause | Why::Rule(_), ..) => {}
             End::Fail(_, v, span) => drop(self.read(id, *v, *span)?),
@@ -868,12 +979,12 @@ fn asked(body: &Body) -> HashMap<Val, (Val, Test)> {
 }
 
 /// May a call of `id` be in progress under another one?
-fn nested(p: &Program, id: Id, values: &[(Id, usize)]) -> bool {
+fn nested(p: &Program, id: Id, facts: &Facts) -> bool {
     // The functions in progress under it, and whether a call of the way keeps
     // the one that calls.
     let (mut seen, mut todo) = (HashSet::new(), vec![(id, false)]);
     while let Some((at, kept)) = todo.pop() {
-        for (to, last) in calls(p, at, values) {
+        for (to, last) in calls(p, at, facts) {
             let next = (to, kept || !last);
             if next == (id, true) {
                 return true;
@@ -892,12 +1003,16 @@ pub fn start(body: &Body, n: usize) -> Block {
 }
 
 /// The functions that this code calls, and whether the call replaces it. A
-/// value may be any of `values`.
-fn calls(p: &Program, id: Id, values: &[(Id, usize)]) -> Vec<(Id, bool)> {
+/// value may be any of `facts.values`.
+fn calls(p: &Program, id: Id, facts: &Facts) -> Vec<(Id, bool)> {
+    let values = &facts.values;
     let body = id.body(p);
     let mut out = Vec::new();
     let mut add = |f: &Callee, last: bool| match f {
-        Callee::Fn(f) => out.push((Id::Fn(id.module(), *f), last)),
+        Callee::Fn(f) => {
+            let all = [Id::Fn(id.module(), *f), Id::Small(id.module(), *f)];
+            out.extend(all.into_iter().filter(|f| facts.codes.contains_key(f)).map(|f| (f, last)));
+        }
         Callee::Native(n) if calls_others(at_place(*n).name) => out.extend(values.iter().map(|v| (v.0, false))),
         Callee::Val(f) => match constructor(p, id, *f) {
             Some(n) => out.extend(p.conditions[n].map(|f| (f, last))),

@@ -26,13 +26,13 @@ use cranelift_object::{ObjectBuilder, ObjectModule};
 
 use rythme::builtins::at_place;
 use rythme::interp::MAX_LIST;
-use rythme_ir::hir::{Const, Is, Step};
+use rythme_ir::hir::{Const, FnId, Is, Step};
 use rythme_ir::mir::{Block, Body, Callee, End, Goto, Op, Spread, Test, Val, Why};
 use rythme_ir::syntax::{BinOp, Num, PromiseKind, Span, Sym, UnOp};
 
 use crate::abi::{self, Info, Number, Pack, Place, Question, Site, NONE};
 use crate::counts::{self, BlockCounts};
-use crate::facts::{self, Facts, Id, Known};
+use crate::facts::{self, Facts, Id, Known, Which};
 use crate::functions::{What, Wrong};
 use crate::kinds::{self, Bounds, Kind, Of};
 use crate::{Backend, Options, Program, Refused, Target};
@@ -270,10 +270,11 @@ impl<'a> Maker<'a> {
         let sig = self.signature(piece);
         let name = match piece.0 {
             Id::Line(m, i) => format!("rythme.{m}.line.{i}"),
-            Id::Fn(m, f) => {
+            Id::Fn(m, f) | Id::Small(m, f) => {
+                let small = if let Id::Small(..) = piece.0 { ".small" } else { "" };
                 let def = self.p.modules[m].bodies[f.0 as usize].def.as_ref().and_then(|d| d.name);
                 let less = if piece.1 > 0 { format!(".{}", piece.1) } else { String::new() };
-                format!("rythme.{m}.{}.{}{less}{}", f.0, def.map_or("fn".into(), |n| n.name()), if piece.2 { ".tail" } else { "" })
+                format!("rythme.{m}.{}.{}{small}{less}{}", f.0, def.map_or("fn".into(), |n| n.name()), if piece.2 { ".tail" } else { "" })
             }
         };
         let id = self.m.declare_function(&name, Linkage::Local, &sig).expect("declared once");
@@ -352,7 +353,10 @@ impl<'a> Maker<'a> {
         let runs = self.facts.codes[&id].runs.iter();
         let blocks = id.body(self.p).blocks.iter().zip(runs).filter(|(_, runs)| **runs).map(|(b, _)| b);
         let last = blocks.filter_map(|b| match b.end {
-            End::TailCall { f: Callee::Fn(f), ref args, .. } => Some(self.signature(self.called(id, f, args.len(), true)).params.len()),
+            End::TailCall { f: Callee::Fn(f), ref args, .. } => {
+                let all = [Id::Fn(id.module(), f), Id::Small(id.module(), f)].into_iter().filter(|f| self.facts.codes.contains_key(f));
+                all.map(|f| self.signature(self.called(f, args.len(), true)).params.len()).max()
+            }
             End::TailCall { f: Callee::Val(_), ref args, .. } => Some(self.value_signature(args.len(), true).params.len()),
             _ => None,
         });
@@ -439,9 +443,8 @@ impl<'a> Maker<'a> {
         out
     }
 
-    /// The piece that a call of `f` with `n` arguments runs.
-    fn called(&self, from: Id, f: rythme_ir::hir::FnId, n: usize, tail: bool) -> Piece {
-        let to = Id::Fn(from.module(), f);
+    /// The piece that a call of `to` with `n` arguments runs.
+    fn called(&self, to: Id, n: usize, tail: bool) -> Piece {
         (to, to.body(self.p).arity() - n, tail)
     }
 
@@ -1926,13 +1929,62 @@ impl Code<'_, '_, '_> {
             }
             return self.give(&r);
         };
-        let piece = self.maker.called(self.id, *f, args.len(), true);
+        let last = |c: &mut Self, to: Id| {
+            let piece = c.maker.called(to, args.len(), true);
+            let mut w = c.arguments(piece, args);
+            w.push(c.left);
+            w.extend(c.last_words(test, site));
+            let f = c.maker.piece(piece);
+            let f = c.reference(f);
+            c.b.ins().return_call(f, &w);
+        };
+        match self.which(*f, args) {
+            Which::One(to) => last(self, to),
+            Which::Two(general, small) => {
+                let (yes, no) = self.if_small(general, args);
+                self.b.switch_to_block(yes);
+                last(self, small);
+                self.b.switch_to_block(no);
+                last(self, general);
+            }
+        }
+    }
+
+    /// The code that this call runs.
+    fn which(&self, f: FnId, args: &[Val]) -> Which {
+        let kinds: Vec<Kind> = args.iter().map(|a| self.known.there(self.at, *a)).collect();
+        self.maker.facts.which(self.id, f, &kinds)
+    }
+
+    /// Two blocks: the first one when the arguments that `Id::Small` wants so
+    /// are whole numbers of 64 bits.
+    fn if_small(&mut self, general: Id, args: &[Val]) -> (ir::Block, ir::Block) {
+        let (yes, no) = (self.b.create_block(), self.b.create_block());
+        let facts = self.maker.facts;
+        let mut all: Option<Value> = None;
+        for a in facts.small[&general].iter().filter_map(|i| args.get(*i)) {
+            if let Held::Any(kind, _) = self.get(*a) {
+                let small = self.b.ins().icmp_imm_s(IntCC::Equal, kind, abi::INT);
+                all = Some(all.map_or(small, |all| self.b.ins().band(all, small)));
+            }
+        }
+        let all = all.expect("an argument of any kind");
+        self.b.ins().brif(all, yes, &[], no, &[]);
+        (yes, no)
+    }
+
+    /// Calls this function of the program; its value.
+    fn call_of(&mut self, to: Id, args: &[Val], spans: (Span, Span), last: bool) -> Held {
+        let piece = self.maker.called(to, args.len(), false);
         let mut w = self.arguments(piece, args);
-        w.push(self.left);
-        w.extend(self.last_words(test, site));
+        w.push(self.b.ins().iadd_imm_s(self.left, -1));
         let f = self.maker.piece(piece);
-        let f = self.reference(f);
-        self.b.ins().return_call(f, &w);
+        let site = self.holding(self.left_there, |c| c.site(spans, last));
+        // (The runtime finds the site from the address of return.)
+        self.b.set_srcloc(SourceLoc::new(site));
+        let r = self.call(f, &w);
+        self.b.set_srcloc(SourceLoc::default());
+        held(self.maker.facts.codes[&to].gives, &r)
     }
 
     /// What a call in tail position also gives: its site, and the one that
@@ -2143,16 +2195,21 @@ impl Code<'_, '_, '_> {
                 }
                 self.enough(site);
                 let Callee::Fn(g) = f else { return self.native(f, args, site) };
-                let piece = self.maker.called(self.id, *g, args.len(), false);
-                let mut w = self.arguments(piece, args);
-                w.push(self.b.ins().iadd_imm_s(self.left, -1));
-                let f = self.maker.piece(piece);
-                let site = self.holding(self.left_there, |c| c.site(spans, last));
-                // (The runtime finds the site from the address of return.)
-                self.b.set_srcloc(SourceLoc::new(site));
-                let r = self.call(f, &w);
-                self.b.set_srcloc(SourceLoc::default());
-                held(self.maker.facts.codes[&piece.0].gives, &r)
+                let (general, small) = match self.which(*g, args) {
+                    Which::One(to) => return self.call_of(to, args, spans, last),
+                    Which::Two(general, small) => (general, small),
+                };
+                let (yes, no) = self.if_small(general, args);
+                let (after, k) = (self.b.create_block(), self.kinds[out.0 as usize]);
+                let w: Vec<Value> = words(k).iter().map(|t| self.b.append_block_param(after, *t)).collect();
+                for (block, to) in [(yes, small), (no, general)] {
+                    self.b.switch_to_block(block);
+                    let r = self.call_of(to, args, spans, last);
+                    let r: Vec<BlockArg> = self.as_kind(&r, k).into_iter().map(BlockArg::from).collect();
+                    self.b.ins().jump(after, &r);
+                }
+                self.b.switch_to_block(after);
+                held(k, &w)
             }
             Op::Turn => {
                 self.may_stop(spans);
@@ -2722,7 +2779,14 @@ impl Code<'_, '_, '_> {
                     let not_positive = self.b.ins().icmp_imm_s(IntCC::SignedLessThanOrEqual, y, 0);
                     self.unless(not_positive, slow);
                 }
-                let r = if positive {
+                // (By 1, 2, 4, 8...: the bits below it, or those above.)
+                let bits = (lo == hi && lo > 0 && lo.count_ones() == 1).then(|| i64::from(lo.trailing_zeros()));
+                let r = if let Some(bits) = bits {
+                    match op {
+                        BinOp::Mod => self.b.ins().band_imm_s(x, lo - 1),
+                        _ => self.b.ins().sshr_imm_u(x, bits),
+                    }
+                } else if positive {
                     match op {
                         BinOp::Mod => self.b.ins().urem(x, y),
                         _ => self.b.ins().udiv(x, y),
