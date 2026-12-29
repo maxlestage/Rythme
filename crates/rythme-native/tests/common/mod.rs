@@ -184,6 +184,10 @@ pub fn compare(dir: &Path, file: &str, lang: &str, limit: u64) -> Seen {
         let (dir, _temp) = place(dir);
         let mut c = command(program, &dir);
         c.env("RYTHME_LANG", lang).env("RYTHME_NATIVE_COUNT", "1").args(args);
+        if Path::new(file).components().any(|c| c.as_os_str() == "window") {
+            // One picture, and no window: where there is a screen, it would stay open.
+            c.env("RYTHME_SCREENSHOT", "picture.png");
+        }
         wait(c, Duration::from_secs(limit))
     };
     if !build.status.success() {
