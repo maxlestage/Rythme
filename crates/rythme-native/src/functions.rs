@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 use rythme::builtins::BUILTINS;
 use rythme_ir::hir::{Const, FnId, GlobalId, Is};
-use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Goto, Inst, Module, Op, Spread, Test, Val, ValData};
+use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Goto, Inst, Module, Op, Spread, Test, Val, ValData, Why};
 use rythme_ir::syntax::{BinOp, Span, Sym, Ty};
 
 /// The functions of the language that are made of loops here (and `sum`, when
@@ -28,10 +28,37 @@ pub struct Loops {
     /// What a call in tail position became: the function that calls is not
     /// among the calls in progress anymore.
     pub last: HashSet<Place>,
-    /// The calls that only show an error of the function of the language. With
-    /// one argument: this value is not a list. With `()` and another one: this
-    /// answer of the function it calls is not true or false.
-    pub errors: HashSet<Place>,
+    /// The calls, without the function to call, that show an error of the
+    /// function of the language, or have nothing to call.
+    pub errors: HashMap<Place, Wrong>,
+    /// The bodies where all this was done.
+    pub done: HashSet<At>,
+}
+
+/// What a call of `Loops::errors` is for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Wrong {
+    pub what: What,
+    /// The fewest and the most arguments of the function it was given.
+    pub takes: (u32, u32),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum What {
+    /// It goes through the first value, which is of another kind, or empty.
+    Value,
+    /// This answer of the function it calls is not true or false.
+    Answer,
+    /// This answer goes in a set: an error when it cannot.
+    Key,
+}
+
+/// What is gone through.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Over {
+    List,
+    Set,
+    Dict,
 }
 
 /// A body (a function, or a line), and an instruction of it.
@@ -49,6 +76,8 @@ enum Known {
     /// A function of the file, and the values it takes from around.
     Fn(FnId, Vec<Val>),
     Native(u32),
+    /// A constructor, this value, and how many values it takes.
+    Ctor(Val, usize),
 }
 
 /// What a function takes from around it.
@@ -88,13 +117,21 @@ fn named(m: &Module, own: &dyn Fn(Sym) -> bool) -> HashMap<GlobalId, FnId> {
     out.into_iter().filter_map(|(g, f)| Some((g, f?))).collect()
 }
 
+/// A constructor of a type with a condition, the function that checks it, and
+/// where the condition is written.
+type Rule = (Sym, FnId, Span);
+
+/// How many values a constructor takes, by its name; not those without any.
+type Ctors<'a> = &'a dyn Fn(Sym) -> Option<usize>;
+
 /// Changes the functions and the lines of `m`; the tests are left.
-pub fn module(m: &mut Module, own: &dyn Fn(Sym) -> bool) -> Loops {
+pub fn module(m: &mut Module, own: &dyn Fn(Sym) -> bool, ctors: Ctors) -> Loops {
     let named = named(m, own);
     let mut loops = Loops::default();
     let mut shapes = Shapes::new();
+    let rules: HashMap<Sym, FnId> = m.types.iter().flat_map(|t| t.variants.iter().filter_map(|v| Some((v.0, t.rule?)))).collect();
     let mut todo: VecDeque<At> = (0..m.top.len()).map(At::Line).collect();
-    todo.extend(m.defs.iter().map(|d| At::Fn(d.1)));
+    todo.extend(m.defs.iter().map(|d| d.1).chain(rules.values().copied()).map(At::Fn));
     let mut seen: HashSet<At> = todo.iter().copied().collect();
     // A function comes after the one that it is written in.
     while let Some(at) = todo.pop_front() {
@@ -108,9 +145,10 @@ pub fn module(m: &mut Module, own: &dyn Fn(Sym) -> bool) -> Loops {
             _ => Some(&[]),
         };
         let Some(own) = own.map(<[Taken]>::to_vec) else { continue };
-        if body(m, &mut b, at, &own, &named, &mut shapes, &mut loops).is_none() {
+        if body(m, &mut b, at, &own, &named, ctors, &rules, &mut shapes, &mut loops).is_none() {
             continue;
         }
+        loops.done.insert(at);
         todo.extend(shapes.keys().map(|f| At::Fn(*f)).filter(|f| seen.insert(*f)));
         match at {
             At::Fn(f) => m.bodies[f.0 as usize] = b,
@@ -121,12 +159,15 @@ pub fn module(m: &mut Module, own: &dyn Fn(Sym) -> bool) -> Loops {
 }
 
 /// `None`: this body stays as it was.
+#[allow(clippy::too_many_arguments)]
 fn body(
     m: &Module,
     b: &mut Body,
     at: At,
     own: &[Taken],
     named: &HashMap<GlobalId, FnId>,
+    ctors: Ctors,
+    rules: &HashMap<Sym, FnId>,
     shapes: &mut Shapes,
     loops: &mut Loops,
 ) -> Option<()> {
@@ -174,6 +215,10 @@ fn body(
                     }
                 }
                 Op::Sibling(f) => drop(known.insert(i.out, Known::Fn(*f, taken.clone()))),
+                Op::Global(g, _) if ctors(m.globals[g.0 as usize].stored).is_some() => {
+                    let n = ctors(m.globals[g.0 as usize].stored).expect("a constructor");
+                    known.insert(i.out, Known::Ctor(i.out, n));
+                }
                 Op::Global(g, true) => match m.globals[g.0 as usize].is {
                     Is::Fn(f) => drop(known.insert(i.out, Known::Fn(f, vec![]))),
                     Is::Native(n) => drop(known.insert(i.out, Known::Native(n.at))),
@@ -192,7 +237,8 @@ fn body(
                                 values.extend(vs);
                             }
                             Some(Known::Native(n)) => shape.push(Taken::Native(*n)),
-                            None => {
+                            // (A constructor taken as a value: refused later.)
+                            Some(Known::Ctor(..)) | None => {
                                 shape.push(Taken::Value);
                                 values.push(v);
                             }
@@ -218,12 +264,13 @@ fn body(
     b.captures.clear();
 
     // The calls of these functions.
-    let takes = |f: FnId, n: usize| {
+    let arities = |f: FnId| {
         let (min, max) = m.bodies[f.0 as usize].arities();
         // (Its body may have received its new parameters already.)
         let more = shapes.get(&f).filter(|_| m.bodies[f.0 as usize].captures.is_empty()).map_or(0, |s| s.iter().map(width).sum());
-        (min as usize - more..=max as usize - more).contains(&n)
+        (min - more as u32, max - more as u32)
     };
+    let takes = |f: FnId, n: usize| (arities(f).0 as usize..=arities(f).1 as usize).contains(&n);
     for (block, region) in regions.iter().enumerate() {
         let taken = &given[region.unwrap_or(0)];
         let direct = |f: &mut Callee, args: &mut Vec<Val>| match f {
@@ -257,19 +304,35 @@ fn body(
         }
     }
 
+    let insts = b.blocks.iter().flat_map(|b| &b.insts);
+    let globals: HashMap<Val, GlobalId> = insts.filter_map(|i| if let Op::Global(g, _) = i.op { Some((i.out, g)) } else { None }).collect();
+
     // The functions of the language that call one of these.
-    let mut maker = Maker { b, at, loops };
+    let mut maker = Maker { b, at, loops, checked: HashSet::new() };
     let mut block = 0;
     while block < maker.b.blocks.len() {
         maker.last(block, &known);
         let mut i = 0;
         while i < maker.b.blocks[block].insts.len() {
-            if maker.expand(block, i, &known, &takes) {
+            if maker.expand(block, i, &known, &arities) {
                 // What follows it is in another block, seen later.
                 break;
             }
             i += 1;
         }
+        block += 1;
+    }
+
+    // The values of a type with a condition.
+    let rule = |v: &Val| {
+        let g = globals.get(v).filter(|_| matches!(known.get(v), Some(Known::Ctor(..))))?;
+        let name = m.globals[g.0 as usize].stored;
+        let f = *rules.get(&name)?;
+        Some((name, f, m.bodies[f.0 as usize].def.as_ref().expect("a function").span))
+    };
+    let mut block = 0;
+    while block < maker.b.blocks.len() {
+        maker.rules(Block(block as u32), &rule);
         block += 1;
     }
 
@@ -337,6 +400,8 @@ struct Maker<'a> {
     b: &'a mut Body,
     at: At,
     loops: &'a mut Loops,
+    /// The blocks that start with a value whose condition was just checked.
+    checked: HashSet<Block>,
 }
 
 fn go(to: Block, args: Vec<Val>) -> Goto {
@@ -361,13 +426,6 @@ impl Maker<'_> {
         self.b.blocks[at.0 as usize].end = end;
     }
 
-    fn error(&mut self, call: Val, last: bool) {
-        self.loops.errors.insert((self.at, call));
-        if last {
-            self.loops.last.insert((self.at, call));
-        }
-    }
-
     /// `map(xs f)` in tail position: the call, then its value.
     fn last(&mut self, block: usize, known: &HashMap<Val, Known>) {
         let End::TailCall { f: f @ Callee::Native(n), args, test, span } = &self.b.blocks[block].end else { return };
@@ -382,25 +440,56 @@ impl Maker<'_> {
         }
     }
 
-    /// Writes the loop for the instruction `i` when it is one of them.
-    fn expand(&mut self, block: usize, i: usize, known: &HashMap<Val, Known>, takes: &dyn Fn(FnId, usize) -> bool) -> bool {
+    /// Checks the condition of a type before the first value of it that this
+    /// block makes; what follows is in another block, seen later.
+    fn rules(&mut self, block: Block, rule: &dyn Fn(&Val) -> Option<Rule>) {
+        let data = &self.b.blocks[block.0 as usize];
+        let of = |f: &Callee| if let Callee::Val(v) = f { rule(v) } else { None };
+        // (The one that was just checked is the first of its block.)
+        let checked = |i: usize| i == 0 && self.checked.contains(&block);
+        let mut made = data.insts.iter().enumerate().filter(|(i, _)| !checked(*i));
+        let found = made.find_map(|(i, inst)| match &inst.op {
+            Op::Call(f, args) => Some((i, of(f)?, args.clone(), inst.span.0, self.loops.last.contains(&(self.at, inst.out)))),
+            _ => None,
+        });
+        let found = found.or_else(|| match &data.end {
+            End::TailCall { f, args, span, .. } if !checked(data.insts.len()) => {
+                Some((data.insts.len(), of(f)?, args.clone(), *span, true))
+            }
+            _ => None,
+        });
+        let Some((i, (name, f, cond), args, span, last)) = found else { return };
+        let ((yes, _), (no, _)) = (self.block(0), self.block(0));
+        let rest = self.b.blocks[block.0 as usize].insts.split_off(i);
+        self.b.blocks[yes.0 as usize].insts = rest;
+        self.checked.insert(yes);
+        let c = self.op(block, Op::Call(Callee::Fn(f), args.clone()), cond);
+        let end = std::mem::replace(&mut self.b.blocks[block.0 as usize].end, End::If(c, go(yes, vec![]), go(no, vec![]), cond));
+        self.end(yes, end);
+        let list = self.op(no, Op::List(args), span);
+        self.end(no, End::Fail(Why::Rule(name), list, span));
+        if last {
+            self.loops.last.extend([(self.at, c), (self.at, list)]);
+        }
+    }
+
+    /// Writes the loops for the instruction `i` when it is one of them.
+    fn expand(&mut self, block: usize, i: usize, known: &HashMap<Val, Known>, takes: &dyn Fn(FnId) -> (u32, u32)) -> bool {
         let inst = &self.b.blocks[block].insts[i];
         let Op::Call(Callee::Native(native), args) = &inst.op else { return false };
         let (native, args, out, span) = (*native, args.clone(), inst.out, inst.span.0);
         let name = BUILTINS[native as usize].name;
-        let more = usize::from(matches!(name, "fold" | "scan"));
-        let right = LOOPS.contains(&name) && args.len() == 2 + more || name == "sum" && args.len() == 2;
+        let more = u32::from(matches!(name, "fold" | "scan"));
+        let right = LOOPS.contains(&name) && args.len() == 2 + more as usize || name == "sum" && args.len() == 2;
         let Some(f) = args.last().and_then(|f| known.get(f)).filter(|_| right).cloned() else { return false };
-        let fits = match &f {
-            Known::Fn(g, _) => takes(*g, 1 + more),
-            Known::Native(n) => (BUILTINS[*n as usize].min..=BUILTINS[*n as usize].max).contains(&(1 + more)),
+        let (min, max) = match &f {
+            Known::Fn(g, _) => takes(*g),
+            Known::Native(n) => (BUILTINS[*n as usize].min as u32, BUILTINS[*n as usize].max as u32),
+            Known::Ctor(_, n) => (*n as u32, *n as u32),
         };
-        if !fits {
-            return false;
-        }
+        let fits = |n: u32| (min..=max).contains(&n);
         let last = self.loops.last.remove(&(self.at, out));
         let xs = args[0];
-        let start = Block(block as u32);
 
         // What comes after: it receives the result.
         let rest = self.b.blocks[block].insts.split_off(i + 1);
@@ -410,24 +499,93 @@ impl Maker<'_> {
         let data = &mut self.b.blocks[after.0 as usize];
         (data.params, data.insts, data.end) = (vec![out], rest, end);
 
+        let mut l = Loop { f, name, native, args, takes: (min, max), last, after, span, at: Block(block as u32) };
         // A list, for sure or not.
         let range = self.b.blocks.iter().flat_map(|b| &b.insts).any(|i| i.out == xs && matches!(i.op, Op::Range(..) | Op::List(_)));
-        let mut at = start;
-        if !range {
-            let is = self.op(at, Op::Test(xs, Test::List { n: 0, more: true }), span);
-            let ((yes, _), (no, _)) = (self.block(0), self.block(0));
-            self.end(at, End::If(is, go(yes, vec![]), go(no, vec![]), span));
-            let wrong = self.op(no, Op::Call(Callee::Native(native), vec![xs]), span);
-            self.error(wrong, last);
-            self.end(no, End::Goto(go(after, vec![wrong])));
-            at = yes;
+        if fits(1 + more) {
+            if range {
+                self.through(&l, Over::List, xs);
+                return true;
+            }
+            let yes = self.when(&mut l, Op::Test(xs, Test::List { n: 0, more: true }));
+            self.through(&Loop { at: yes, ..l.clone() }, Over::List, xs);
         }
+        let set = matches!(name, "each" | "map" | "filter" | "reject") && fits(1);
+        let dict = matches!(name, "each" | "filter" | "reject") && fits(2);
+        if set || dict {
+            let kind = self.op(l.at, Op::Call(language("type_of"), vec![xs]), span);
+            for (over, wanted, title, parts) in [(Over::Set, set, "Set", "values"), (Over::Dict, dict, "Dict", "entries")] {
+                if wanted {
+                    let yes = self.when(&mut l, Op::Test(kind, Test::Same(Const::Text(title.into()))));
+                    let items = self.op(yes, Op::Call(language(parts), vec![xs]), span);
+                    self.through(&Loop { at: yes, ..l.clone() }, over, items);
+                }
+            }
+        }
+        if name == "map" && fits(1) {
+            for ctor in ["Some", "Ok"] {
+                let yes = self.when(&mut l, Op::Test(xs, Test::Ctor(Sym::new(ctor), 1)));
+                let x = self.op(yes, Op::Part(xs, 0), span);
+                let y = self.call(&l, yes, vec![x]);
+                // (`Some(y)`, then `Ok(y)`, without their names.)
+                let list = self.op(yes, Op::List(vec![y]), span);
+                let mut r = self.op(yes, Op::Call(language("first"), vec![list]), span);
+                if ctor == "Ok" {
+                    let unit = self.op(yes, Op::Const(Const::Unit), span);
+                    r = self.op(yes, Op::Call(language("ok_or"), vec![r, unit]), span);
+                }
+                self.end(yes, End::Goto(go(after, vec![r])));
+            }
+        }
+        let received = l.args[..l.args.len() - 1].to_vec();
+        let r = self.wrong(&l, l.at, What::Value, received);
+        self.end(l.at, End::Goto(go(after, vec![r])));
+        true
+    }
+
+    /// Goes on in another block when the answer is no; gives the one for yes.
+    fn when(&mut self, l: &mut Loop, question: Op) -> Block {
+        let c = self.op(l.at, question, l.span);
+        let ((yes, _), (no, _)) = (self.block(0), self.block(0));
+        self.end(l.at, End::If(c, go(yes, vec![]), go(no, vec![]), l.span));
+        l.at = no;
+        yes
+    }
+
+    fn wrong(&mut self, l: &Loop, at: Block, what: What, args: Vec<Val>) -> Val {
+        let v = self.op(at, Op::Call(Callee::Native(l.native), args), l.span);
+        self.loops.errors.insert((self.at, v), Wrong { what, takes: l.takes });
+        if l.last {
+            self.loops.last.insert((self.at, v));
+        }
+        v
+    }
+
+    /// Calls the function that was given.
+    fn call(&mut self, l: &Loop, at: Block, args: Vec<Val>) -> Val {
+        let op = match &l.f {
+            Known::Fn(g, vs) => Op::Call(Callee::Fn(*g), [args, vs.clone()].concat()),
+            Known::Native(n) => Op::Call(Callee::Native(*n), args),
+            Known::Ctor(v, _) => Op::Call(Callee::Val(*v), args),
+        };
+        let y = self.op(at, op, l.span);
+        self.loops.calls.insert((self.at, y));
+        if l.last {
+            self.loops.last.insert((self.at, y));
+        }
+        y
+    }
+
+    /// The loop through the list `xs`: the one received, the elements of a
+    /// set, or the pairs of a dict.
+    fn through(&mut self, l: &Loop, over: Over, xs: Val) {
+        let (name, at, span, after) = (l.name, l.at, l.span, l.after);
         let list = self.op(at, Op::Items(xs, 1), span);
         let zero = self.op(at, Op::Const(Const::Int(0)), span);
         // What the loop builds: a list, a value, nothing.
         let mut states = Vec::new();
         if matches!(name, "fold" | "scan") {
-            states.push(args[1]);
+            states.push(l.args[1]);
         }
         match name {
             "map" | "filter" | "reject" | "scan" | "sum" => states.push(self.op(at, Op::List(vec![]), span)),
@@ -442,49 +600,36 @@ impl Maker<'_> {
         let (x, next, state) = (given[0], given[1], now[1..].to_vec());
 
         // One turn.
-        let call = |m: &mut Self, args: Vec<Val>| {
-            let op = match &f {
-                Known::Fn(g, vs) => Op::Call(Callee::Fn(*g), [args, vs.clone()].concat()),
-                Known::Native(n) => Op::Call(Callee::Native(*n), args),
-            };
-            let y = m.op(inside, op, span);
-            m.loops.calls.insert((m.at, y));
-            if last {
-                m.loops.last.insert((m.at, y));
-            }
-            y
+        let args = match over {
+            // (A key, then its value.)
+            Over::Dict => vec![self.op(inside, Op::Part(x, 0), span), self.op(inside, Op::Part(x, 1), span)],
+            _ if matches!(name, "fold" | "scan") => vec![state[0], x],
+            _ => vec![x],
         };
+        let y = self.call(l, inside, args);
         let turn = |state: Vec<Val>| End::Goto(go(head, [vec![next], state].concat()));
         match name {
             "map" | "sum" => {
-                let y = call(self, vec![x]);
+                if over == Over::Set {
+                    self.wrong(l, inside, What::Key, vec![y]);
+                }
                 let more = self.op(inside, Op::Append(state[0], y, Spread::One), span);
                 self.end(inside, turn(vec![more]));
             }
-            "fold" => {
-                let y = call(self, vec![state[0], x]);
-                self.end(inside, turn(vec![y]));
-            }
+            "fold" => self.end(inside, turn(vec![y])),
             "scan" => {
-                let y = call(self, vec![state[0], x]);
                 let more = self.op(inside, Op::Append(state[1], y, Spread::One), span);
                 self.end(inside, turn(vec![y, more]));
             }
-            "each" => {
-                call(self, vec![x]);
-                self.end(inside, turn(vec![]));
-            }
+            "each" => self.end(inside, turn(vec![])),
             _ => {
-                let y = call(self, vec![x]);
                 let ((yes, _), (no, _)) = (self.block(0), self.block(0));
                 let ((other, _), (wrong, _)) = (self.block(0), self.block(0));
                 let c = self.op(inside, Op::Test(y, Test::Same(Const::Bool(true))), span);
                 self.end(inside, End::If(c, go(yes, vec![]), go(other, vec![]), span));
                 let c = self.op(other, Op::Test(y, Test::Same(Const::Bool(false))), span);
                 self.end(other, End::If(c, go(no, vec![]), go(wrong, vec![]), span));
-                let unit = self.op(wrong, Op::Const(Const::Unit), span);
-                let v = self.op(wrong, Op::Call(Callee::Native(native), vec![unit, y]), span);
-                self.error(v, last);
+                let v = self.wrong(l, wrong, What::Answer, vec![y]);
                 self.end(wrong, End::Goto(go(after, vec![v])));
                 match name {
                     "filter" | "reject" => {
@@ -509,20 +654,46 @@ impl Maker<'_> {
                 }
             }
         }
-        let result = match name {
+        let mut result = match name {
             "each" => self.op(done, Op::Const(Const::Unit), span),
             "any" | "all" => self.op(done, Op::Const(Const::Bool(name == "all")), span),
             "scan" => state[1],
             "sum" => {
-                let total = self.op(done, Op::Call(Callee::Native(native), vec![state[0]]), span);
-                if last {
+                let total = self.op(done, Op::Call(Callee::Native(l.native), vec![state[0]]), span);
+                if l.last {
                     self.loops.last.insert((self.at, total));
                 }
                 total
             }
             _ => state[0],
         };
+        if name != "each" && over != Over::List {
+            let made = if over == Over::Set { "set" } else { "dict" };
+            result = self.op(done, Op::Call(language(made), vec![result]), span);
+        }
         self.end(done, End::Goto(go(after, vec![result])));
-        true
     }
+}
+
+/// A function of the language that becomes loops: what they share.
+#[derive(Clone)]
+struct Loop {
+    f: Known,
+    name: &'static str,
+    native: u32,
+    args: Vec<Val>,
+    /// The fewest and the most arguments of `f`.
+    takes: (u32, u32),
+    /// The call was in tail position.
+    last: bool,
+    /// The block that receives the result.
+    after: Block,
+    span: Span,
+    /// Where it is being written.
+    at: Block,
+}
+
+fn language(name: &str) -> Callee {
+    let at = BUILTINS.iter().position(|b| b.name == name).expect("a function of the language");
+    Callee::Native(at as u32)
 }

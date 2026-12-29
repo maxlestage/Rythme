@@ -1,0 +1,35 @@
+# Types with several constructors, options, results and `?`.
+type Tree = Leaf | Node(left, value, right)
+type Shape = Circle(radius) | Rect(width, height)
+
+fn insert(t, v)
+  match t
+    Leaf -> Node(Leaf, v, Leaf)
+    Node(l, x, r) if v < x -> Node(insert(l, v), x, r)
+    Node(l, x, r) -> Node(l, x, insert(r, v))
+  end
+end
+fn all_of(Leaf) = []
+fn all_of(Node(l, x, r)) = all_of(l) + [x] + all_of(r)
+fn area(Circle(r)) = 3 * r * r
+fn area(Rect(w, h)) = w * h
+
+fn safe(a, b) = if b == 0 then Err("zero under {a}") else Ok(a // b)
+fn both(a, b)
+  x = safe(a, b)?
+  y = safe(100, x)?
+  Ok([x, y])
+end
+fn found(xs, n)
+  x = get(xs, n)?
+  Some(x * 2)
+end
+
+t = fold([5, 2, 8, 1, 9, 2], Leaf, insert)
+print(all_of(t), t.value, t.left.value, t)
+print(map([Circle(2), Rect(3, 4), Circle(1.5)], area), Rect(3, 4).height)
+print(both(10, 2), both(10, 0), both(1, 10))
+print(found([1, 2, 3], 1), found([1, 2, 3], 9), found({a: 4}, "a"))
+print(Some(3) == Some(3.0), Some(1) < Some(2), None == Leaf, [Leaf] == [Leaf])
+print(map(Some(3), fn(x) = x + 1), map(None, fn(x) = x + 1), map(Ok(1), Some), map(Err("no"), Some))
+print(unwrap_or(None, 5), unwrap_or(Ok(6), 5), is_some(Some(())), ok_or(None, "e"))

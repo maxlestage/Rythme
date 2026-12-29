@@ -469,14 +469,21 @@ impl Shape {
         }
     }
 
-    fn position(&self, key: &str) -> Option<usize> {
+    /// Its names, in order.
+    pub fn names(&self) -> &[Rc<str>] {
+        &self.keys
+    }
+
+    /// Where the field `key` is.
+    pub fn position(&self, key: &str) -> Option<usize> {
         match &self.index {
             Some(index) => index.get(key).copied(),
             None => self.keys.iter().position(|k| same_key(k, key)),
         }
     }
 
-    fn push(&mut self, key: Rc<str>) {
+    /// One more field, whose name is new.
+    pub fn push(&mut self, key: Rc<str>) {
         if let Some(index) = &mut self.index {
             index.insert(key.clone(), self.keys.len());
         }

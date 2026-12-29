@@ -175,6 +175,9 @@ fn compare(what: &str, text: &str, load: Load, counts: &mut Counts) -> Result<()
         return Ok(());
     }
     let Some(expected) = vm(load) else {
+        if std::env::var("RYTHME_REFUSED").is_ok() {
+            println!("{}", common::refusal(text));
+        }
         counts.refused += 1;
         return Ok(());
     };
@@ -300,6 +303,19 @@ fn small_programs() {
 
 /// What the lowering must not get wrong.
 const SMALL: &[&str] = &[
+    // The promises: the parameters as the call gave them, `return`, `?`, the names shown.
+    "fn f(n k = 2)\n  requires n > 0\n  requires k != n or n > 5\n  ensures result > n\n  n = n * k\n  if n > 10 then return n\n  n + 1\nend\nprint(f(1) f(6) f(9 1))\nprint(f(2))",
+    "fn f(n)\n  ensures result == n\n  n += 1\n  if n > 3 then return n\n  n - 1\nend\nprint(f(1))\nprint(f(3))",
+    "fn f(x)\n  ensures result != None\n  Some(x? + 1)\nend\nprint(f(Some(1)))\nprint(f(None))",
+    "fn half(n)\n  requires is_even(n)\n  n // 2\nend\nfn g(n) = half(n)\nprint(g(4))\nprint(g(5))",
+    "fn f(n)\n  ensures result >= 0\n  if n == 0 then 0 else f(n - 1)\nend\nprint(f(50))\nfn g(n)\n  requires (n)\n  n\nend\ng(hide(1))",
+    "limit = 3\nfn f(n)\n  requires n < limit and n != later or n == 7\n  n\nend\nlater = 1\nprint(f(2) f(7))\nprint(f(1))",
+    "fn f(n)\n  requires n < 2 and n < later\n  n\nend\nprint(f(5))\nlater = 1",
+    "i = 0\nwhile i < 5 do\n  invariant i <= 5\n  i += 1\nend\nprint(i)\nwhile i > 0 do\n  invariant i != 2\n  i -= 1\nend",
+    "fn f(n)\n  t = 0\n  for i in 1..n do\n    invariant t < 7\n    if i == 9 then break\n    t += i\n  end\n  t\nend\nprint(f(2) f(3))\nprint(f(4))",
+    "fn f(n)\n  t = 0\n  while true do\n    invariant t < 5\n    t += n\n    if t > 5 then break\n  end\n  t\nend\nprint(f(4))\nprint(f(2))\nprint(f(5))",
+    "type Money = Money(value) where value >= 0\nprint(Money(1).value)\nprint(map([1 2] Money))\nprint(Money(hide(-1)))",
+    "fn f(xs)\n  requires all(xs fn(x) = x > 0)\n  ensures len(result) == len(xs)\n  map(xs fn(x) = x * 2)\nend\nprint(f([1 2]))\nf([1 0])",
     // Names that change in one branch, in a loop, in a condition.
     "fn f(n)\n  a = 1\n  b = 2\n  if n > 0 then\n    a = 10\n  else\n    b = 20\n  end\n  [a b]\nend\nprint(f(1) f(0))",
     "fn f(n)\n  a = 0\n  i = 0\n  while i < n do\n    i += 1\n    if i % 2 == 0 then a += i end\n  end\n  [a i]\nend\nprint(f(7))",

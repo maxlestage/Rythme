@@ -1,0 +1,23 @@
+# Dicts and sets: made, read, changed, gone through, compared.
+fn counted(words)
+  d = dict([])
+  for w in words do d[w] = unwrap_or(get(d, w), 0) + 1
+  d
+end
+d = counted(["b", "a", "b", "c", "b", "a"])
+print(d, d["b"], len(d), keys(d), values(d), entries(d))
+more = d
+more["z"] = [1, 2]
+more["z"][0] += 10
+print(more, d, contains(more, "z"), contains(d, "z"), get(d, "z"))
+for k v in d do print(k, v)
+print(remove(d, "a"), put(d, "a", 0), d == counted(["a", "a", "b", "b", "b", "c"]))
+s = set([3, 1, 3, 2, 1.0])
+print(s, len(s), contains(s, 3.0), union(s, set([9])), intersection(s, set([1, 9])), difference(s, set([1])))
+for x in s do print(x)
+print(map(s, fn(x) = x % 2), filter(d, fn(k, v) = v > 1))
+big = dict([])
+for i in 0..2000 do big[i % 700] = i
+print(len(big), big[699], sum(values(big)))
+mixed = dict([[[1, 2], "list"], [{a: 1}, "record"], [Some(1), "some"], [:a, "symbol"]])
+print(mixed[[1, 2]], mixed[{a: 1}], mixed[Some(1)], mixed[:a])

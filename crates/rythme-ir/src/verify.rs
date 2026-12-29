@@ -56,6 +56,10 @@ pub fn hir(m: &hir::Module) -> Check {
         must!((f.0 as usize) < m.fns.len(), "def: no function {}", f.0);
         made[f.0 as usize] += 1;
     }
+    for f in m.types.iter().filter_map(|t| t.rule) {
+        must!((f.0 as usize) < m.fns.len(), "a type: no function {}", f.0);
+        made[f.0 as usize] += 1;
+    }
     globals(&m.globals, m.fns.len())?;
     let code = |c: &hir::Code, what: String, made: &mut Vec<u32>| {
         let mut s = Scope { m, locals: &c.locals, group: &[], has: vec![false; c.locals.len()], loops: 0, made };
@@ -336,7 +340,7 @@ impl Scope<'_> {
                 self.expr(x)?;
                 self.pat(p, false)
             }
-            Kind::For { pats, items, body, .. } => {
+            Kind::For { pats, items, body, after, .. } => {
                 must!(!pats.is_empty(), "a `for` without a name");
                 self.expr(items)?;
                 self.maybe(|s| {
@@ -345,14 +349,28 @@ impl Scope<'_> {
                     let ok = s.expr(body);
                     s.loops -= 1;
                     ok
+                })?;
+                self.maybe(|s| s.exprs(after))
+            }
+            Kind::Promise(p) => {
+                self.expr(&p.cond)?;
+                p.shown.iter().try_for_each(|(_, x)| self.maybe(|s| s.expr(x)))
+            }
+            Kind::Ensured(e) => {
+                self.maybe(|s| s.expr(&e.body))?;
+                self.maybe(|s| {
+                    must!(!s.has[e.result.0 as usize], "the result has a value before the end");
+                    s.has[e.result.0 as usize] = true;
+                    s.exprs(&e.checks)
                 })
             }
-            Kind::While(c, body) => self.maybe(|s| {
+            Kind::While(c, body, after) => self.maybe(|s| {
                 s.expr(c)?;
                 s.loops += 1;
                 let ok = s.expr(body);
                 s.loops -= 1;
-                ok
+                ok?;
+                s.exprs(after)
             }),
             Kind::Break | Kind::Continue => {
                 must!(self.loops > 0, "`break` or `continue` outside of a loop");
@@ -433,7 +451,8 @@ impl<'a> Around<'a> {
             let of = |op: &Op| if let Op::Closure(f, _) = op { Some((*f, line)) } else { None };
             ops.filter_map(of).collect::<Vec<_>>()
         };
-        let mut todo: Vec<(FnId, usize)> = m.defs.iter().map(|d| (d.1, 0)).collect();
+        let rules = m.types.iter().filter_map(|t| t.rule);
+        let mut todo: Vec<(FnId, usize)> = m.defs.iter().map(|d| d.1).chain(rules).map(|f| (f, 0)).collect();
         todo.extend(m.top.iter().enumerate().flat_map(|(i, b)| made(b, i)));
         todo.extend(m.tests.iter().flat_map(|t| made(&t.1, TESTS)));
         while let Some((f, line)) = todo.pop() {

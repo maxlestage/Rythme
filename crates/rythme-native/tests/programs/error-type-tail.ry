@@ -1,0 +1,4 @@
+type Pair = Pair(a, b) where a < b
+fn made(a) = Pair(a, 3)
+print(made(1))
+print(made("a"))

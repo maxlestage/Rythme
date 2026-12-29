@@ -2,8 +2,9 @@
 //! whole numbers and types. When they are in crates of their own
 //! (docs/architecture/MIGRATION.md), only this file changes.
 
-pub use rythme::ast::{self, BinOp, FnDef, Num, UnOp};
+pub use rythme::ast::{self, BinOp, FnDef, Num, PromiseKind, UnOp};
 pub use rythme::bigint::BigInt;
+pub use rythme::compile::used_names;
 pub use rythme::source::{self, Span};
 pub use rythme::symbol::{Sym, SymMap};
 pub use rythme::types::{Ty, BOOL, DATA, FLOAT, INT, LIST, NUMBER, OPTION, RECORD, RESULT, TEXT, UNIT};

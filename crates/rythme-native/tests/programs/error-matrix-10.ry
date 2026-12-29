@@ -1,0 +1,4 @@
+fn run_it(a, b) = vector_scale(a, b)
+print(1)
+xs = [1, "a"]
+print(run_it([1], xs[1]))

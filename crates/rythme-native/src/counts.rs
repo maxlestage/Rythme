@@ -54,7 +54,9 @@ fn taken(op: &Op) -> Vec<Val> {
         Op::List(vs) => vs.clone(),
         // A list that nothing else holds changes where it is.
         Op::Append(l, x, Spread::One) => vec![*l, *x],
-        Op::Append(l, _, Spread::All) => vec![*l],
+        Op::Append(l, _, Spread::All) | Op::Merge(l, _) => vec![*l],
+        Op::Record(fields) => fields.iter().map(|f| f.1).collect(),
+        Op::With(r, fields) => fields.iter().map(|f| f.1).chain([*r]).collect(),
         Op::Change { from, value, .. } => vec![*from, *value],
         _ => Vec::new(),
     }
@@ -63,9 +65,10 @@ fn taken(op: &Op) -> Vec<Val> {
 /// Does this function take over its arguments? (Not when it only looks at them.)
 pub fn takes(f: &Callee) -> bool {
     match f {
-        Callee::Fn(_) => true,
-        Callee::Native(n) => matches!(BUILTINS[*n as usize].name, "push" | "set_at"),
-        _ => false,
+        // (A value that is called: a constructor, or an error.)
+        Callee::Fn(_) | Callee::Val(_) => true,
+        Callee::Native(n) => matches!(BUILTINS[*n as usize].name, "push" | "set_at" | "put" | "remove"),
+        Callee::Sibling(_) => false,
     }
 }
 
@@ -175,7 +178,8 @@ fn block(plan: &Plan, b: usize, before: &[Set]) -> BlockCounts {
     let none = Set::new();
     out.end = match &data.end {
         End::Return(v) => plan.step(&[*v], &[], &none),
-        End::TailCall { f, args, .. } if takes(f) => plan.step(args, &[], &none),
+        // (`f` may be a value too.)
+        End::TailCall { f, args, .. } if takes(f) => plan.step(args, &data.end.reads(), &none),
         End::TailCall { args, .. } => plan.step(&[], args, &none),
         _ => Change::default(),
     };

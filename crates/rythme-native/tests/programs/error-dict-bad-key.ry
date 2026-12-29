@@ -1,0 +1,6 @@
+fn put_in(d, k)
+  d[k] = 1
+  d
+end
+print(put_in(dict([]), "a"))
+print(put_in(dict([]), [1, 1e308 * 10 - 1e308 * 10]))

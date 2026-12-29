@@ -1,0 +1,19 @@
+# Values in values, dropped in every way: nothing is left at the end.
+type Node = End | Next(value, rest)
+fn chain(n) = fold(1..n, End, fn(rest, i) = Next({id: i, text: "n{i}"}, rest))
+fn size(End, n) = n
+fn size(Next(_, rest), n) = size(rest, n + 1)
+fn early(xs)
+  for x in xs do
+    if x.id > 3 then return Some(x)
+  end
+  None
+end
+print(size(chain(50000), 0))
+rows = map(1..10, fn(i) = {id: i, d: dict([[i, [i]]])})
+print(early(rows), early([]))
+rows[3].d[4] = {again: rows[3]}
+print(len(rows), rows[3])
+r = {a: 1}
+for i in 1..1000 do r = {a: r.a + 1, old: [i]}
+print(r)

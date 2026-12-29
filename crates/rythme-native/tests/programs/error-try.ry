@@ -1,0 +1,5 @@
+fn f(x)
+  y = x?
+  Some(y)
+end
+for x in [Some(1), None, {a: 3}.a] do print(f(x))

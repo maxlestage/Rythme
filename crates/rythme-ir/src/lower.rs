@@ -37,6 +37,8 @@ struct Lower<'a> {
     locals: &'a [hir::Local],
     place: Place,
     loops: Vec<Loop>,
+    /// With an `ensures`: where the result goes to be checked.
+    finish: Option<Block>,
 }
 
 /// Where two ways meet: `names` come as parameters, then the result.
@@ -122,7 +124,7 @@ fn breaks(e: &Expr) -> bool {
     match &e.kind {
         Kind::Break => true,
         // (Inside, only the body belongs to the other loop.)
-        Kind::For { items: x, .. } | Kind::While(x, _) => breaks(x),
+        Kind::For { items: x, .. } | Kind::While(x, ..) => breaks(x),
         _ => {
             let mut found = false;
             e.each(&mut |x| found |= breaks(x));
@@ -146,7 +148,7 @@ fn short(t: &Ty) -> bool {
 impl<'a> Lower<'a> {
     fn new(m: &'a hir::Module, locals: &'a [hir::Local], place: Place) -> Lower<'a> {
         let b = Body { def: None, group: vec![], captures: vec![], starts: vec![Block(0)], blocks: vec![], vals: vec![] };
-        Lower { m, b, at: Block(0), now: vec![None; locals.len()], locals, place, loops: vec![] }
+        Lower { m, b, at: Block(0), now: vec![None; locals.len()], locals, place, loops: vec![], finish: None }
     }
 
     fn finish(mut self, facts: Facts) -> Body {
@@ -531,9 +533,71 @@ impl<'a> Lower<'a> {
 
     // ----- expressions -------------------------------------------------------------
 
+    /// The function gives this value.
+    fn give(&mut self, v: Val) {
+        self.end(match self.finish {
+            Some(to) => End::Goto(Goto { to, args: vec![v] }),
+            None => End::Return(v),
+        });
+    }
+
+    /// The body of a function with an `ensures`: nothing in it is a tail call.
+    fn ensured(&mut self, e: &hir::Ensured) {
+        let before = self.now.clone();
+        let r = self.param(e.result);
+        let to = self.block(vec![r]);
+        self.finish = Some(to);
+        self.tail(&e.body);
+        self.finish = None;
+        self.at = to;
+        self.now = before;
+        self.set(e.result, r);
+        self.exprs(&e.checks);
+        self.end(End::Return(r));
+    }
+
+    /// `requires n > 0`: goes on when the condition is true.
+    fn promise(&mut self, p: &hir::Promise, span: Span) -> Val {
+        let (yes, no) = self.condition(&p.cond);
+        self.at = no;
+        let mut names = self.op(Op::List(vec![]), span);
+        for (name, x) in &p.shown {
+            let is = if let Kind::Global(g, _) = x.kind { self.m.globals[g.0 as usize].is } else { hir::Is::Value };
+            if is != hir::Is::Value {
+                continue;
+            }
+            let mut after = None;
+            let v = match x.kind {
+                Kind::Global(g, false) => {
+                    let c = self.op(Op::Defined(g), span);
+                    let list = self.val();
+                    let meet = self.block(vec![list]);
+                    let yes = self.block(vec![]);
+                    self.end(End::If(c, go(yes), Goto { to: meet, args: vec![names] }, span));
+                    self.at = yes;
+                    after = Some((meet, list));
+                    self.op(Op::Global(g, true), span)
+                }
+                _ => self.expr(x),
+            };
+            let name = self.konst(Const::Text(name.name()), span);
+            let pair = self.op(Op::List(vec![name, v]), span);
+            names = self.op(Op::Append(names, pair, Spread::One), span);
+            if let Some((meet, list)) = after {
+                self.end(End::Goto(Goto { to: meet, args: vec![names] }));
+                self.at = meet;
+                names = list;
+            }
+        }
+        self.end(End::Fail(Why::Broken(p.kind), names, span));
+        self.at = yes;
+        self.konst(Const::Unit, span)
+    }
+
     /// `e` is the result of the function.
     fn tail(&mut self, e: &Expr) {
         match &e.kind {
+            Kind::Ensured(x) => return self.ensured(x),
             Kind::Return(x) => return self.tail(x),
             Kind::If(c, a, b) => {
                 let (yes, no) = self.condition(c);
@@ -556,7 +620,8 @@ impl<'a> Lower<'a> {
                 }
             }
             // A call outside of any function is not a tail call.
-            _ if self.place != Place::Function => {}
+            // (Nor is one whose result is checked.)
+            _ if self.place != Place::Function || self.finish.is_some() => {}
             Kind::Call(..) | Kind::Method(..) => {
                 self.calls(e, Some(false));
                 return;
@@ -575,7 +640,7 @@ impl<'a> Lower<'a> {
             _ => {}
         }
         let v = self.expr(e);
-        self.end(End::Return(v));
+        self.give(v);
     }
 
     /// Two new blocks, for when the condition `c` is true and when it is not.
@@ -703,7 +768,7 @@ impl<'a> Lower<'a> {
                 self.take(p, v, *at);
                 self.konst(Const::Unit, s)
             }
-            Kind::For { pats, items, body, head } => {
+            Kind::For { pats, items, body, after, head } => {
                 let v = self.expr(items);
                 let names = u8::try_from(pats.len()).unwrap_or(u8::MAX);
                 let list = self.op2(Op::Items(v, names), items.span, *head);
@@ -712,8 +777,17 @@ impl<'a> Lower<'a> {
                 let l = self.enter_loop([&**body], Some((at, zero)), breaks(body), s);
                 let (x, next) = (self.val(), self.val());
                 let inside = self.block(vec![x, next]);
-                let done = self.left(&l);
-                self.end(End::Next { list, at, body: go(inside), done });
+                if after.is_empty() {
+                    let done = self.left(&l);
+                    self.end(End::Next { list, at, body: go(inside), done });
+                } else {
+                    let over = self.block(vec![]);
+                    self.end(End::Next { list, at, body: go(inside), done: go(over) });
+                    self.at = over;
+                    self.exprs(after);
+                    let done = self.left(&l);
+                    self.end(End::Goto(done));
+                }
                 self.at = inside;
                 match &pats[..] {
                     [p] => self.take(p, x, *head),
@@ -723,10 +797,11 @@ impl<'a> Lower<'a> {
                 self.expr(body);
                 self.leave_loop(s)
             }
-            Kind::While(c, body) => {
+            Kind::While(c, body, after) => {
                 let l = self.enter_loop([&**c, &**body], None, breaks(body), s);
                 let (yes, no) = self.condition(c);
                 self.at = no;
+                self.exprs(after);
                 let done = self.left(&l);
                 self.end(End::Goto(done));
                 // Without a `break`, the names have the values of the last check.
@@ -741,6 +816,8 @@ impl<'a> Lower<'a> {
                 }
                 v
             }
+            Kind::Promise(p) => self.promise(p, s),
+            Kind::Ensured(_) => unreachable!("only the body of a function"),
             Kind::Try(x) => {
                 let v = self.expr(x);
                 let c = self.op(Op::Test(v, Test::Good), s);
@@ -749,10 +826,10 @@ impl<'a> Lower<'a> {
                 let c = self.op(Op::Test(v, Test::Bad), s);
                 let (bad, other) = self.branch(c, s);
                 self.at = bad;
-                self.end(match self.place {
-                    Place::Line(line) => End::Fail(Why::Outside, v, line),
-                    _ => End::Return(v),
-                });
+                match self.place {
+                    Place::Line(line) => self.end(End::Fail(Why::Outside, v, line)),
+                    _ => self.give(v),
+                }
                 self.at = other;
                 self.end(End::Fail(Why::NotWrapped, v, s));
                 self.at = good;

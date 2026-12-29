@@ -29,9 +29,9 @@ fn refused(dir: &Path, args: &[&str], code: i32, what: &str, files: &[&str]) {
 fn what_is_not_supported_is_said_with_its_place() {
     for (program, at, what) in [
         ("xs = [1, 2]\nprint(find(xs, fn(x) = x > 1))\n", "2:7", "the function `find` of the language"),
-        ("p = {a: 1}\np.a = 2\n", "1:5", "a record"),
-        ("print(1)\nr = {a: 1}\n", "2:5", "a record"),
-        ("print(upper(\"a\"))\n", "1:7", "the function `upper` of the language"),
+        ("print(1)\nr = {f: fn(x) = x}\nprint(r.f(1))\n", "2:9", "a function used as a value"),
+        ("xs = [2, 1]\nprint(sort_by(xs, fn(x) = -x))\n", "2:7", "the function `sort_by` of the language"),
+        ("async fn f(x)\n  requires x > 0\n  x\nend\nprint(1)\n", "2:12", "a promise of an `async fn`"),
         ("fn f(x) = x\nprint(1, f)\n", "2:10", "the function `f` used as a value"),
         ("g = fn(x) = x\nprint(g(1))\nprint(g)\n", "3:7", "a function used as a value"),
         ("fn f(g) = g(1)\nprint(f(fn(x) = x))\n", "2:9", "a function used as a value"),
@@ -42,7 +42,7 @@ fn what_is_not_supported_is_said_with_its_place() {
             "a function that calls itself through `map`",
         ),
         ("fn f(gs xs) = map(xs gs[0])\nprint(f([1] [2]))\n", "1:15", "this function given to `map`"),
-        ("type T = A(x) | B\nprint(A(1))\n", "2:7", "`A`"),
+        ("type T = A(x) | B\nprint([A][0](1))\n", "2:7", "a constructor used as a value"),
         ("last = 1\nprint(last)\n", "1:1", "the name `last`, which is also a function of the language"),
     ] {
         let dir = Temp::new();
@@ -380,10 +380,10 @@ fn the_object_file_is_always_the_same() {
 /// The table of the program is read as it was written.
 #[test]
 fn the_table_of_the_program() {
-    use rythme_native::abi::{Change, Code, Constant, Function, Info, Number, Pack, Question, Site, NONE};
+    use rythme_native::abi::{Change, Code, Constant, Ctor, Function, Info, Number, Pack, Question, Site, Step, NONE};
     let info = Info {
         sources: vec![("é.ry".into(), "print(1)\n".into()), (String::new(), String::new())],
-        constants: vec![Constant::Big("-12".into()), Constant::Text("a\nb".into()), Constant::Symbol("s".into())],
+        constants: vec![Constant::Big("-12".into()), Constant::Text("a\nb".into()), Constant::Symbol("s".into()), Constant::Variant(4)],
         questions: vec![
             Question::Int(-1),
             Question::Float(-0.5),
@@ -395,7 +395,18 @@ fn the_table_of_the_program() {
         known: vec!["f".into(), "g".into()],
         given: vec![vec![("x".into(), (0, 1, 2))], vec![]],
         natives: vec!["print".into()],
-        changes: vec![Change { op: 1, at: (0, 1, 2), steps: vec![((1, 2, 3), (4, 5, 6))] }],
+        changes: vec![Change { op: 1, at: (0, 1, 2), steps: vec![Step::Index((1, 2, 3), (4, 5, 6)), Step::Field(1, (7, 8, 9))] }],
+        ctors: vec![Ctor {
+            name: "Money".into(),
+            stored: "Money#1".into(),
+            type_name: "Money".into(),
+            type_stored: "Money#1".into(),
+            index: 0,
+            fields: vec!["value".into()],
+            rule: Some((0, 5, 9)),
+        }],
+        shapes: vec![vec!["x".into(), "y".into()], vec![]],
+        names: vec!["x".into(), "é".into()],
         functions: vec![Function { name: "f".into(), clauses: vec![(1, 2, 3), (4, 5, 6)] }],
         sites: vec![Site { at: (0, 1, 2), extra: (3, 4, u32::MAX), function: NONE, file: 1, hidden: true }],
         codes: vec![Code { kept: Some(8), calls: vec![(9, 0)] }, Code { kept: None, calls: vec![] }],
@@ -466,4 +477,77 @@ fn broken_plans(text: &str) -> usize {
         }
     }
     broken
+}
+
+/// The machine code relies on the kind of value that a function of the
+/// language gives: tried here on many arguments, with `rythme`.
+#[test]
+fn what_the_functions_of_the_language_give() {
+    use facts::Kind;
+    use rythme::{builtins::BUILTINS, source::Span, value::Value};
+    let values = [
+        "()",
+        "true",
+        "0",
+        "2",
+        "-1",
+        "2 ** 70",
+        "0.5",
+        "9.0",
+        "\"\"",
+        "\"3\"",
+        "\"b a\\nc\"",
+        ":b",
+        "[]",
+        "[2 1 2]",
+        "[1.5 2]",
+        "[\"b\" \"a\"]",
+        "[[1 2] [3 4]]",
+        "{x: 1}",
+        "Some([1])",
+        "None",
+        "Err(2)",
+        "set([2 1])",
+        "dict([[1 2]])",
+    ];
+    let source = format!("[{}]", values.join(" "));
+    let mut d = Driver::new();
+    d.interp.sandboxed = true;
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), format!("all = {source}\n")).unwrap();
+    let m = d.load_file(&dir.join("a.ry")).expect("a program");
+    d.interp.exec_items(&m.items, rythme::interp::Mode::Run).expect("the values");
+    let all = d.interp.globals.values().find_map(|v| match v {
+        Value::List(l) if l.len() == values.len() => Some(l.as_slice().to_vec()),
+        _ => None,
+    });
+    let all = all.expect("the values");
+    let (mut tried, mut never) = (0, Vec::new());
+    for b in BUILTINS.iter().filter(|b| !["print", "args", "time"].contains(&b.name)) {
+        let before = tried;
+        for n in b.min..=b.max.min(3) {
+            for i in 0..all.len().pow(n as u32) {
+                let args: Vec<Value> = (0..n).map(|k| all[i / all.len().pow(k as u32) % all.len()].clone()).collect();
+                let first = args.first().map(|v| if matches!(v, Value::List(_)) { Kind::List } else { Kind::Any });
+                let Some(kind) = facts::native(b.name, first).filter(|k| *k != Kind::Any) else { continue };
+                let Ok(v) = (b.func)(&mut d.interp, &args, Span::default()) else { continue };
+                tried += 1;
+                let right = match kind {
+                    Kind::Unit => matches!(v, Value::Unit),
+                    Kind::Bool => matches!(v, Value::Bool(_)),
+                    Kind::Small => matches!(v, Value::Int(_)),
+                    Kind::Float => matches!(v, Value::Float(_)),
+                    Kind::List => matches!(v, Value::List(_)),
+                    k => panic!("`{}` gives {k:?}", b.name),
+                };
+                assert!(right, "`{}` gives {}, not {kind:?}", b.name, v.repr());
+            }
+        }
+        if tried == before && facts::native(b.name, Some(Kind::List)).is_some_and(|k| k != Kind::Any) {
+            never.push(b.name);
+        }
+    }
+    println!("{tried} calls");
+    assert!(tried > 1000, "only {tried} calls");
+    assert!(never.is_empty(), "no call of these works: {never:?}");
 }

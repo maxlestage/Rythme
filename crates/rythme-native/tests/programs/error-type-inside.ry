@@ -1,0 +1,7 @@
+type Money = Money(value) where value >= 0
+fn made(x)
+  m = Money(x)
+  [m]
+end
+print(made(1))
+print(made("a"))

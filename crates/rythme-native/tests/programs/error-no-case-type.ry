@@ -1,0 +1,9 @@
+type T = A(x) | B
+fn f(t)
+  match t
+    A(1) -> :one
+    B -> :b
+  end
+end
+print(f(A(1)), f(B))
+print(f(A({x: [1, "a"]})))

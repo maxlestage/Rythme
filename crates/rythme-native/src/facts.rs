@@ -13,8 +13,7 @@ use rythme_ir::hir::{Const, FnId, Is, Step};
 use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Module, Op, Test, Val, Why};
 use rythme_ir::syntax::{BinOp, Span, Sym, UnOp};
 
-use crate::functions::At;
-use crate::functions::LOOPS;
+use crate::functions::{At, What, Wrong, LOOPS};
 use crate::{counts, NotYet, Program};
 
 /// How a value travels in the machine code.
@@ -28,12 +27,15 @@ pub enum Kind {
     Small,
     Float,
     List,
-    /// One of these, a large number, a text or a symbol: known when it runs.
+    /// One of these, a large number, a text, a symbol, a record, a value of a
+    /// `type`, a dict or a set: known when it runs.
     Any,
     /// `a..b` for a `for`, never made as a list; its numbers are `Small`.
     Range(bool),
     /// The arguments that no definition accepts, for the message.
     Arguments,
+    /// A constructor, to call.
+    Ctor,
 }
 
 impl Kind {
@@ -88,6 +90,49 @@ pub struct Known {
     /// The whole numbers written in the program.
     pub written: Vec<Option<i64>>,
     pub gives: Kind,
+    /// The questions of patterns: what they ask, of which value.
+    pub asked: HashMap<Val, (Val, Test)>,
+    /// The blocks that may run.
+    pub runs: Vec<bool>,
+}
+
+impl Known {
+    /// Which ways may an `if` on `v` take?
+    pub fn ways(&self, v: Val) -> (bool, bool) {
+        let Some((x, test)) = self.asked.get(&v) else { return (true, true) };
+        match self.vals[x.0 as usize] {
+            // (Nothing comes here: `v` neither.)
+            Kind::Never => (false, false),
+            k => sure(k, test).map_or((true, true), |yes| (yes, !yes)),
+        }
+    }
+
+    /// The next blocks that may run.
+    pub fn next(&self, end: &End) -> Vec<Block> {
+        let all = end.gotos().into_iter().map(|g| g.to);
+        match end {
+            End::If(v, ..) => {
+                let (yes, no) = self.ways(*v);
+                all.zip([yes, no]).filter(|(_, w)| *w).map(|(b, _)| b).collect()
+            }
+            _ => all.collect(),
+        }
+    }
+}
+
+/// The answer that every value of this kind gives.
+pub fn sure(k: Kind, test: &Test) -> Option<bool> {
+    match (test, k) {
+        (Test::Callable, Kind::Ctor) => Some(true),
+        // (No function is a value here.)
+        (Test::Callable, _) => Some(false),
+        (_, Kind::Any | Kind::Never | Kind::Range(_) | Kind::Arguments | Kind::Ctor) => None,
+        (Test::List { n: 0, more: true }, Kind::List) => Some(true),
+        (Test::List { .. }, Kind::List) => None,
+        (Test::List { .. } | Test::Starts(_), _) => Some(false),
+        (Test::Record | Test::Key(_) | Test::Field(_) | Test::Ctor(..) | Test::Good | Test::Bad, _) => Some(false),
+        (Test::Same(_) | Test::Between(..), _) => None,
+    }
 }
 
 #[derive(Default)]
@@ -102,21 +147,15 @@ pub struct Facts {
     pub nested: HashSet<Id>,
 }
 
-/// The functions of the language that may be called, and what they give. They
-/// call nothing, and what they give is supported when what they receive is.
-const NATIVES: [(&str, Kind); 25] = [
+/// What these functions of the language surely give; the others: any value.
+const GIVES: [(&str, Kind); 57] = [
     ("print", Kind::Unit),
     ("args", Kind::List),
-    ("int", Kind::Any),
     ("float", Kind::Float),
     ("len", Kind::Small),
     ("count", Kind::Small),
-    ("sum", Kind::Any),
-    ("product", Kind::Any),
     ("is_empty", Kind::Bool),
     ("contains", Kind::Bool),
-    ("join", Kind::Any),
-    ("push", Kind::List),
     ("set_at", Kind::List),
     ("insert_at", Kind::List),
     ("remove_at", Kind::List),
@@ -125,16 +164,101 @@ const NATIVES: [(&str, Kind); 25] = [
     ("zip", Kind::List),
     ("enumerate", Kind::List),
     ("flatten", Kind::List),
-    ("reverse", Kind::Any),
-    ("take", Kind::Any),
-    ("drop", Kind::Any),
-    ("slice", Kind::Any),
-    ("step_by", Kind::Any),
+    ("shuffle", Kind::List),
+    ("chunks", Kind::List),
+    ("windows", Kind::List),
+    ("split_at", Kind::List),
+    ("keys", Kind::List),
+    ("values", Kind::List),
+    ("entries", Kind::List),
+    ("split", Kind::List),
+    ("chars", Kind::List),
+    ("lines", Kind::List),
+    ("words", Kind::List),
+    ("starts_with", Kind::Bool),
+    ("ends_with", Kind::Bool),
+    ("is_digit", Kind::Bool),
+    ("is_letter", Kind::Bool),
+    ("is_space", Kind::Bool),
+    ("is_even", Kind::Bool),
+    ("is_odd", Kind::Bool),
+    ("is_subset", Kind::Bool),
+    ("is_disjoint", Kind::Bool),
+    ("is_some", Kind::Bool),
+    ("is_none", Kind::Bool),
+    ("is_ok", Kind::Bool),
+    ("is_err", Kind::Bool),
+    ("is_nan", Kind::Bool),
+    ("is_finite", Kind::Bool),
+    ("sqrt", Kind::Float),
+    ("sin", Kind::Float),
+    ("cos", Kind::Float),
+    ("tan", Kind::Float),
+    ("asin", Kind::Float),
+    ("acos", Kind::Float),
+    ("atan", Kind::Float),
+    ("log", Kind::Float),
+    ("exp", Kind::Float),
+    ("cbrt", Kind::Float),
+    ("hypot", Kind::Float),
+    ("time", Kind::Float),
+    ("char_code", Kind::Small),
+    ("assert", Kind::Unit),
+    ("assert_eq", Kind::Unit),
+    ("random_seed", Kind::Unit),
+];
+
+/// Those that need the machine of `rythme` while the program runs: tasks,
+/// functions that call others again later, windows; and those that give functions.
+const REFUSED: [&str; 27] = [
+    "help",
+    "await",
+    "await_all",
+    "await_for",
+    "await_first",
+    "cancel",
+    "channel",
+    "send",
+    "receive",
+    "close",
+    "check_all",
+    "sample",
+    "ints",
+    "floats",
+    "texts",
+    "bools",
+    "lists_of",
+    "one_of",
+    "records_of",
+    "serve",
+    "play",
+    "app",
+    "render",
+    "save_png",
+    "exit",
+    "options",
+    "input_lines",
 ];
 
 /// What the function of the language of this name gives, when it is supported.
-pub fn native(name: &str) -> Option<Kind> {
-    NATIVES.iter().find(|n| n.0 == name).map(|n| n.1)
+/// `first`: the kind of its first argument.
+pub fn native(name: &str, first: Option<Kind>) -> Option<Kind> {
+    match name {
+        // (On a set, a set.)
+        "push" => Some(if first == Some(Kind::List) { Kind::List } else { Kind::Any }),
+        "reverse" | "take" | "drop" | "slice" | "step_by" if first == Some(Kind::List) => Some(Kind::List),
+        // (`log` of a large number... are Floats too.)
+        name if REFUSED.contains(&name) || needs(name) => None,
+        name => Some(GIVES.iter().find(|n| n.0 == name).map_or(Kind::Any, |n| n.1)),
+    }
+}
+
+/// Does this function always call one that it receives?
+fn needs(name: &str) -> bool {
+    let sig = BUILTINS.iter().find(|b| b.name == name).map_or("", |b| b.sig);
+    let given = |w: &str| matches!(w, "f" | "key" | "property" | "init" | "update" | "handler");
+    let calls = !matches!(name, "get" | "sum" | "count" | "sort_by" | "sort_by_desc" | "min_by" | "max_by" | "group_by");
+    calls && sig.split(['(', ' ', ')']).skip(1).any(given) || matches!(name, "sort_by" | "sort_by_desc" | "min_by" | "max_by" | "group_by")
 }
 
 /// The most values that one call may hold for the number of nested calls to be
@@ -143,10 +267,9 @@ pub fn native(name: &str) -> Option<Kind> {
 const MOST_HELD: usize = 40;
 
 pub fn find(p: &Program) -> Result<Facts, NotYet> {
-    let mut f = Finder { p, facts: Facts::default(), functions: HashSet::new(), others: HashSet::new(), changed: true };
+    let mut f = Finder { p, facts: Facts::default(), functions: HashSet::new(), changed: true };
     for m in &p.modules {
         f.functions.extend(m.defs.iter().map(|d| m.globals[d.0 .0 as usize].stored));
-        f.others.extend(m.types.iter().flat_map(|t| t.variants.iter().map(|v| v.0)));
     }
     for (m, module) in p.modules.iter().enumerate() {
         for line in 0..module.top.len() {
@@ -172,9 +295,8 @@ pub fn find(p: &Program) -> Result<Facts, NotYet> {
 struct Finder<'a> {
     p: &'a Program,
     facts: Facts,
-    /// The names of the functions of the program, and of its constructors.
+    /// The names of the functions of the program.
     functions: HashSet<Sym>,
-    others: HashSet<Sym>,
     changed: bool,
 }
 
@@ -184,7 +306,7 @@ fn no<T>(what: impl Into<String>, span: Span) -> Result<T, NotYet> {
 
 /// A value of the MIR that never exists when the program runs.
 fn is_absent(k: Kind) -> bool {
-    matches!(k, Kind::Range(_) | Kind::Arguments)
+    matches!(k, Kind::Range(_) | Kind::Arguments | Kind::Ctor)
 }
 
 /// Is this range only read by a `for`? (Then it is never made as a list.)
@@ -239,10 +361,18 @@ impl Finder<'_> {
     fn reach(&mut self, id: Id) {
         if !self.facts.codes.contains_key(&id) {
             let vals = vec![Kind::Never; id.body(self.p).vals.len()];
-            self.facts.codes.insert(id, Known { vals, written: written(id.body(self.p)), gives: Kind::Never });
+            let body = id.body(self.p);
+            let known =
+                Known { vals, written: written(body), gives: Kind::Never, asked: asked(body), runs: vec![false; body.blocks.len()] };
+            self.facts.codes.insert(id, known);
             self.facts.order.push(id);
             self.changed = true;
         }
+    }
+
+    fn run(&mut self, id: Id, b: Block) {
+        let runs = &mut self.facts.codes.get_mut(&id).expect("reached").runs[b.0 as usize];
+        self.changed |= !std::mem::replace(runs, true);
     }
 
     fn give(&mut self, id: Id, v: Val, k: Kind) {
@@ -262,13 +392,22 @@ impl Finder<'_> {
     fn code(&mut self, id: Id) -> Result<(), NotYet> {
         let p = self.p;
         let (module, body) = (&p.modules[id.module()], id.body(p));
+        for start in &body.starts {
+            self.run(id, *start);
+        }
         for at in body.order() {
+            if !self.facts.codes[&id].runs[at.0 as usize] {
+                continue;
+            }
             let block = body.block(at);
             for i in &block.insts {
                 let k = self.op(id, module, body, &i.op, i.out, i.span)?;
                 self.give(id, i.out, k);
             }
             self.end(id, module, body, &block.end)?;
+            for next in self.facts.codes[&id].next(&block.end) {
+                self.run(id, next);
+            }
         }
         Ok(())
     }
@@ -285,6 +424,7 @@ impl Finder<'_> {
     /// The kind of a value that something reads.
     fn read(&self, id: Id, v: Val, span: Span) -> Result<Kind, NotYet> {
         match self.kind(id, v) {
+            Kind::Ctor => no("a constructor used as a value", span),
             k if is_absent(k) => no("a list used in this way", span),
             k => Ok(k),
         }
@@ -311,13 +451,17 @@ impl Finder<'_> {
                     };
                     return no(what, span);
                 }
-                if self.others.contains(&name) {
-                    return no(format!("a value of a `type` (`{}`)", name.shown()), span);
+                if let Some(n) = self.p.ctor.get(&name) {
+                    // (Without fields, it is a value.)
+                    return Ok(if self.p.ctors[*n].fields.is_empty() { Kind::Any } else { Kind::Ctor });
                 }
                 self.global(name, span)?
             }
             Op::Defined(g) => {
-                self.global(module.globals[g.0 as usize].stored, span)?;
+                let name = module.globals[g.0 as usize].stored;
+                if !self.p.ctor.contains_key(&name) {
+                    self.global(name, span)?;
+                }
                 Kind::Bool
             }
             Op::SetGlobal(g, v) => {
@@ -355,19 +499,13 @@ impl Finder<'_> {
             }
             Op::Items(x, names) => match self.kind(id, *x) {
                 k @ (Kind::Range(_) | Kind::Never) if *names == 1 => k,
-                _ if *names == 1 => Kind::List,
-                // (Those of a dict: an error.)
-                _ => Kind::Never,
+                _ => Kind::List,
             },
             Op::Test(x, t) => {
-                self.read(id, *x, span)?;
-                match t {
-                    Test::Same(_) | Test::Between(..) | Test::List { .. } | Test::Starts(_) => Kind::Bool,
-                    Test::Good | Test::Bad => return no("`?`", span),
-                    Test::Field(_) | Test::Callable => return no("`x.name`", span),
-                    Test::Record | Test::Key(_) => return no("a record", span),
-                    Test::Ctor(..) => return no("a value of a `type`", span),
+                if !matches!(t, Test::Callable) {
+                    self.read(id, *x, span)?;
                 }
+                Kind::Bool
             }
             Op::List(vs) => {
                 vs.iter().try_for_each(|v| self.read(id, *v, span).map(drop))?;
@@ -399,7 +537,7 @@ impl Finder<'_> {
                 for step in path {
                     match step {
                         Step::Index(i, ..) => drop(self.read(id, *i, span)?),
-                        Step::Field(_, at) => return no("a record", *at),
+                        Step::Field(..) => {}
                     }
                 }
                 k
@@ -414,8 +552,24 @@ impl Finder<'_> {
                 given_to(body, out)?;
                 return no("a function used as a value in this way", span);
             }
-            Op::Record(_) | Op::With(..) | Op::Merge(..) => return no("a record", span),
-            Op::Field(..) => return no("`x.name`", span),
+            Op::Record(fields) => {
+                fields.iter().try_for_each(|(_, v)| self.read(id, *v, span).map(drop))?;
+                Kind::Any
+            }
+            Op::With(r, fields) => {
+                self.read(id, *r, span)?;
+                fields.iter().try_for_each(|(_, v)| self.read(id, *v, span).map(drop))?;
+                Kind::Any
+            }
+            Op::Merge(a, b) => {
+                self.read(id, *a, span)?;
+                self.read(id, *b, span)?;
+                Kind::Any
+            }
+            Op::Field(x, _) => {
+                self.read(id, *x, span)?;
+                Kind::Any
+            }
         })
     }
 
@@ -462,11 +616,12 @@ impl Finder<'_> {
                 Ok(self.facts.codes[&to].gives)
             }
             Callee::Native(n) => {
-                if out.is_some_and(|out| self.p.loops[id.module()].errors.contains(&(id.at(), out))) {
-                    return Ok(Kind::Never);
+                let wrong = out.and_then(|out| self.p.loops[id.module()].errors.get(&(id.at(), out)));
+                if let Some(wrong) = wrong {
+                    return Ok(gives_when_wrong(wrong, BUILTINS[*n as usize].name));
                 }
                 let name = BUILTINS[*n as usize].name;
-                match native(name) {
+                match native(name, kinds.first().copied()) {
                     // (They are loops when their function is known.)
                     Some(_) if matches!(name, "sum" | "count") && args.len() == 2 => no(format!("this function given to `{name}`"), span),
                     Some(k) => Ok(k),
@@ -474,6 +629,15 @@ impl Finder<'_> {
                 }
             }
             Callee::Sibling(_) => no("a function used as a value in this way", span),
+            Callee::Val(v) if self.kind(id, *v) == Kind::Ctor => match self.constructor(id, *v) {
+                Some(n) if self.p.ctors[n].rule.is_some() && !self.rule_here(id, n) => {
+                    no("a type of another file with a condition (`where`)", span)
+                }
+                Some(n) if self.p.ctors[n].fields.len() == args.len() => Ok(Kind::Any),
+                _ => no("a constructor called with too few or too many values", span),
+            },
+            // (Any other value is not a function: an error when it runs.)
+            Callee::Val(v) if !matches!(self.defines(id, *v), Some(Op::Global(..) | Op::Closure(..) | Op::Sibling(_))) => Ok(Kind::Never),
             Callee::Val(v) => {
                 // Say its name when it has one.
                 let op = body.blocks.iter().flat_map(|b| &b.insts).find(|i| i.out == *v).map(|i| &i.op);
@@ -489,10 +653,31 @@ impl Finder<'_> {
         }
     }
 
+    /// The instruction that gives this value.
+    fn defines(&self, id: Id, v: Val) -> Option<&Op> {
+        id.body(self.p).blocks.iter().flat_map(|b| &b.insts).find(|i| i.out == v).map(|i| &i.op)
+    }
+
+    /// Does `functions` check the condition of this constructor in this code?
+    fn rule_here(&self, id: Id, ctor: usize) -> bool {
+        let name = Sym::new(&self.p.ctors[ctor].stored);
+        let types = &self.p.modules[id.module()].types;
+        types.iter().any(|t| t.variants.iter().any(|v| v.0 == name)) && self.p.loops[id.module()].done.contains(&id.at())
+    }
+
+    /// The number of the constructor that this value is.
+    fn constructor(&self, id: Id, v: Val) -> Option<usize> {
+        constructor(self.p, id, v)
+    }
+
     fn end(&mut self, id: Id, module: &Module, body: &Body, end: &End) -> Result<(), NotYet> {
         // (Where a value goes to another block has no place of its own.)
         let near = |v: Val| place(body, v);
+        let runs = self.facts.codes[&id].next(end);
         for (n, goto) in end.gotos().into_iter().enumerate() {
+            if !runs.contains(&goto.to) {
+                continue;
+            }
             let params = &body.block(goto.to).params;
             if let (0, End::Next { list, .. }) = (n, end) {
                 let elem = match self.kind(id, *list) {
@@ -532,15 +717,50 @@ impl Finder<'_> {
                     self.gives(Id::Fn(id.module(), *g), k);
                 }
             }
-            End::Fail(why, v, span) => match why {
-                Why::NoCase | Why::NoMatch => drop(self.read(id, *v, *span)?),
-                Why::NoClause => {}
-                Why::NoField(_) | Why::NoMethod(_) => return no("`x.name`", *span),
-                Why::NotWrapped | Why::Outside => return no("`?`", *span),
-            },
+            End::Fail(Why::NoClause | Why::Rule(_), ..) => {}
+            End::Fail(_, v, span) => drop(self.read(id, *v, *span)?),
         }
         Ok(())
     }
+}
+
+/// The number of the constructor that this value of the code `id` is.
+pub fn constructor(p: &Program, id: Id, v: Val) -> Option<usize> {
+    let mut insts = id.body(p).blocks.iter().flat_map(|b| &b.insts);
+    match insts.find(|i| i.out == v)?.op {
+        Op::Global(g, _) => p.ctor.get(&p.modules[id.module()].globals[g.0 as usize].stored).copied(),
+        _ => None,
+    }
+}
+
+/// What a call of `Loops::errors` gives when it is not an error: something
+/// empty, that has nothing to call.
+fn gives_when_wrong(wrong: &Wrong, name: &str) -> Kind {
+    match wrong.what {
+        What::Key => Kind::Unit,
+        What::Answer => Kind::Never,
+        What::Value => {
+            let (min, max) = wrong.takes;
+            let takes = |n: u32| (min..=max).contains(&n);
+            let all = match name {
+                "fold" | "scan" => takes(2),
+                "each" | "filter" | "reject" => takes(1) && takes(2),
+                _ => takes(1),
+            };
+            // (`map(None f)`)
+            if all && name != "map" {
+                Kind::Never
+            } else {
+                Kind::Any
+            }
+        }
+    }
+}
+
+/// The values that questions of patterns answer.
+fn asked(body: &Body) -> HashMap<Val, (Val, Test)> {
+    let insts = body.blocks.iter().flat_map(|b| &b.insts);
+    insts.filter_map(|i| if let Op::Test(x, t) = &i.op { Some((i.out, (*x, t.clone()))) } else { None }).collect()
 }
 
 /// May a call of `id` be in progress under another one?
@@ -606,7 +826,7 @@ fn of_the_language(name: &str) -> String {
 /// what is said, at its call.
 fn given_to(body: &Body, f: Val) -> Result<(), NotYet> {
     let name = |c: &Callee, args: &[Val]| match c {
-        Callee::Native(n) if args.contains(&f) => Some(BUILTINS[*n as usize].name).filter(|n| native(n).is_none()),
+        Callee::Native(n) if args.contains(&f) => Some(BUILTINS[*n as usize].name),
         _ => None,
     };
     for b in &body.blocks {
@@ -618,7 +838,9 @@ fn given_to(body: &Body, f: Val) -> Result<(), NotYet> {
             End::TailCall { f, args, span, .. } => name(f, args).map(|n| (n, *span)),
             _ => None,
         };
-        if let Some((n, span)) = calls.chain(last).next() {
+        // (The others only need another value: said where the function is.)
+        let cannot = |n: &str| LOOPS.contains(&n) || native(n, None).is_none();
+        if let Some((n, span)) = calls.chain(last).find(|(n, _)| cannot(n)) {
             return no(of_the_language(n), span);
         }
     }
@@ -658,7 +880,7 @@ fn only_added(body: &Body, list: Val) -> bool {
 fn only_refused(body: &Body, list: Val) -> bool {
     body.blocks.iter().all(|b| {
         b.insts.iter().all(|i| !i.op.reads().contains(&list))
-            && (!b.end.reads().contains(&list) || matches!(b.end, End::Fail(Why::NoClause, ..)))
+            && (!b.end.reads().contains(&list) || matches!(b.end, End::Fail(Why::NoClause | Why::Rule(_), ..)))
     })
 }
 

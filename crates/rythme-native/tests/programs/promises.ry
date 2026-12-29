@@ -1,0 +1,59 @@
+# Promises that are kept: the parameters as the call gave them, `return`, `?`.
+limit = 100
+
+fn clamp(n lo = 0 hi = limit)
+  requires lo <= hi
+  requires n != () and type_of(n) == "Int"
+  ensures result >= lo and result <= hi
+  ensures result == n or n < lo or n > hi
+  if n < lo then return lo
+  if n > hi then return hi
+  n
+end
+
+fn next(n)
+  ensures result == n + 1
+  n += 1
+  n
+end
+
+fn wrapped(x)
+  ensures result != Some(0)
+  v = x?
+  Some(v + 1)
+end
+
+fn total(xs)
+  requires all(xs fn(x) = x >= 0)
+  ensures result >= 0 and result == sum(xs)
+  t = 0
+  for x in xs do
+    invariant t >= 0
+    t += x
+  end
+  t
+end
+
+fn down(n)
+  requires n >= 0
+  ensures result == 0
+  while n > 0 do
+    invariant n >= 0
+    n -= 1
+    if n == 3 then break
+  end
+  if n == 3 then 0 else n
+end
+
+type Money = Money(value) where value >= 0
+type Range = Range(low, high) where low <= high
+
+fn add(a, b) = Money(a.value + b.value)
+
+print(clamp(5), clamp(-5), clamp(500), clamp(5, 7), clamp(5, 1, 3))
+print(next(1), next(1.5), next(9223372036854775807))
+print(wrapped(Some(1)), wrapped(None))
+print(total([1, 2, 3]), total([]), total(1..100))
+print(down(10), down(2), down(0))
+print(add(Money(1), Money(2)), map([1, 2], Money), Range("a", "b"))
+print(map([1, 2, 3], fn(n) = Range(n, n * 2)).last.unwrap_or(0).high)

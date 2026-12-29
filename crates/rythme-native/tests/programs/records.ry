@@ -1,0 +1,30 @@
+# Records: read, changed in place or copied, spread, compared, in patterns.
+fn moved(p, by) = {..p, x: p.x + by, moved: true}
+fn grown(p)
+  p.x += 1
+  p.tags[0] = "changed"
+  p.more = [p.x]
+  p
+end
+fn kind(r)
+  match r
+    {name: "Ada", ..} -> :ada
+    {x, y} if x == y -> [:same, x]
+    {x} -> [:x, x]
+    {} -> :none
+    _ -> :other
+  end
+end
+point = {x: 1, y: 2, tags: ["a", "b"]}
+print(moved(point, 5), grown(point), point)
+print(map([{name: "Ada"}, point, {x: 3, y: 3}, {}, 5], kind))
+print({a: 1, b: 2} == {b: 2, a: 1}, {a: 1} == {a: 1.0}, {a: 1} == {a: 2}, {a: {b: 1}}.a.b)
+f = {twice: 2, ..{twice: 3, once: 1}}
+print(f, keys(f), values(f), len(f), contains(f, "once"), get(f, "nothing"))
+rows = []
+for i in 1..5 do rows = push(rows, {id: i, squares: map(1..i, fn(x) = x * x)})
+rows[2].squares[1] += 100
+print(rows, sum(map(rows, fn(r) = r.id)))
+print("{point} {rows[0]}")
+fn len2(r) = r.size
+print(len2({size: 3}))

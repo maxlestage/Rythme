@@ -1129,7 +1129,7 @@ impl Interp {
             let kept = self.call(rule.check.clone(), args, rule.def.span)?;
             if !truth(&kept, rule.def.span)? {
                 let names = c.fields.iter().zip(&self.stack[base..base + argc]).map(|(f, v)| (*f, v.repr()));
-                return Err(broken_rule(&c, rule, names.collect(), span));
+                return Err(broken_rule(c.name, rule.def.span, names.collect(), span));
             }
         }
         let fields = Fields::take_from(&mut self.stack[base..base + argc]);
@@ -1402,17 +1402,17 @@ pub fn broken_promise(kind: PromiseKind, cond: Span, def: Option<&FnDef>, names:
     .boxed()
 }
 
-/// E029: a value of a type whose condition is false.
+/// E029: a value of a type whose condition is false; `name`: its constructor.
 #[cold]
 #[inline(never)]
-fn broken_rule(c: &CtorInfo, rule: &Rule, names: Vec<(Sym, String)>, span: Span) -> Box<Diagnostic> {
-    let (name, text) = (c.name, crate::ast::short_text(rule.def.span));
+pub fn broken_rule(name: Sym, cond: Span, names: Vec<(Sym, String)>, span: Span) -> Box<Diagnostic> {
+    let text = crate::ast::short_text(cond);
     let d = Diagnostic::error("E029", t!("`{name}` requires `{text}`", "`{name}` demande `{text}`")).at(span);
     match with_values(&names) {
         Some(v) => d.label(t!("made here, with {v}", "créée ici, avec {v}")),
         None => d.label(t!("made here", "créée ici")),
     }
-    .secondary(rule.def.span, t!("the condition of the type", "la condition du type"))
+    .secondary(cond, t!("the condition of the type", "la condition du type"))
     .help(t!(
         "check the value before making it: `if {text} then {name}(...) else ...`",
         "vérifiez la valeur avant de la créer : `if {text} then {name}(...) else ...`"

@@ -1,0 +1,9 @@
+fn double(n, text)
+  ensures result == n * 2
+  n += 1
+  if n > 5 then return n * 2
+  n * 2 - 2
+end
+fn used(x) = double(x, "a")
+print(used(2))
+print(used(7))

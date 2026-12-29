@@ -1,20 +1,20 @@
-//! The lists of the machine code (`abi.rs` says how they are made): the same
-//! choices as `rythme` (`src/buffer.rs`, `src/value.rs`), so that nothing
-//! costs more there than here.
+//! The lists, the records and the values of types of the machine code
+//! (`abi.rs` says how they are made): the same choices as `rythme`
+//! (`src/buffer.rs`, `src/value.rs`), so that nothing costs more there than here.
 //!
-//! What the `unsafe` code relies on: a `Raw` list holds the address of a row
-//! made by [`row`], counted by its `refs`; the first `used` places of the row
-//! are written; a list is a part of them. A written place changes only when
-//! its row has a single list ([`only`]). Nothing here recurses: lists may be
-//! nested millions of times.
+//! What the `unsafe` code relies on: a `Raw` list, record or variant holds the
+//! address of a row made by [`row`], counted by its `refs`; the first `used`
+//! places of the row are written; a list is a part of them, the others are
+//! the whole row. A written place changes only when its row has a single
+//! owner ([`only`]). Nothing here recurses: values may be nested millions of
+//! times.
 
 use std::alloc::{alloc, dealloc, handle_alloc_error, realloc, Layout};
-use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::rc::Rc;
 
-use rythme::value::{List, Value};
+use rythme::value::Shape;
 
-use crate::{abi, count, raw, value, Raw};
+use crate::{abi, count, map, Raw};
 
 /// The start of a row, before its values.
 #[repr(C)]
@@ -23,8 +23,10 @@ struct Head {
     refs: usize,
     used: usize,
     cap: usize,
-    /// Made by adding to a list: it will likely grow again.
-    grows: usize,
+    /// In the row of a list: made by adding to it, it will likely grow again.
+    /// For a record, a `Shape`, that the row owns; for a variant, the number
+    /// of its constructor.
+    of: usize,
 }
 
 const HEAD: usize = std::mem::size_of::<Head>();
@@ -40,6 +42,16 @@ fn layout(cap: usize) -> Layout {
 
 pub fn is_list(r: Raw) -> bool {
     r.kind & 0xFF == abi::LIST
+}
+
+/// A list, a record or a variant.
+pub fn is_row(r: Raw) -> bool {
+    matches!(r.kind & 0xFF, abi::LIST | abi::RECORD | abi::VARIANT)
+}
+
+/// Made of other values, maybe: what the machine code never copies.
+pub fn is_made(r: Raw) -> bool {
+    r.kind & 0xFF >= abi::LIST
 }
 
 pub fn len(r: Raw) -> usize {
@@ -58,7 +70,7 @@ fn list(head: *mut Head, start: usize, len: usize) -> Raw {
 }
 
 fn head(r: Raw) -> *mut Head {
-    debug_assert!(is_list(r));
+    debug_assert!(is_row(r));
     r.bits as *mut Head
 }
 
@@ -70,8 +82,8 @@ unsafe fn place(head: *mut Head, i: usize) -> *mut Raw {
     head.cast::<u8>().add(HEAD).cast::<Raw>().add(i)
 }
 
-/// A new row, empty, for one list.
-fn row(cap: usize, grows: bool) -> *mut Head {
+/// A new row, empty, for one owner.
+fn row(cap: usize, of: usize) -> *mut Head {
     let layout = layout(cap);
     // SAFETY: the layout has a size (the head at least).
     let head = unsafe { alloc(layout) }.cast::<Head>();
@@ -79,7 +91,7 @@ fn row(cap: usize, grows: bool) -> *mut Head {
         handle_alloc_error(layout);
     }
     // SAFETY: just allocated, with room for the head.
-    unsafe { head.write(Head { refs: 1, used: 0, cap, grows: grows.into() }) };
+    unsafe { head.write(Head { refs: 1, used: 0, cap, of }) };
     count(1);
     head
 }
@@ -122,7 +134,7 @@ pub fn make(items: impl ExactSizeIterator<Item = Raw>) -> Raw {
 
 /// The same with `n` values at most.
 pub fn make_of(n: usize, items: impl Iterator<Item = Raw>) -> Raw {
-    let head = row(n, false);
+    let head = row(n, 0);
     // SAFETY: a new row, with room for `n` values.
     let used = unsafe {
         fill(head, n, items);
@@ -131,20 +143,66 @@ pub fn make_of(n: usize, items: impl Iterator<Item = Raw>) -> Raw {
     list(head, 0, used)
 }
 
+/// A record with these fields, or a value of a `type`: owns the values now.
+fn whole(tag: i64, of: usize, n: usize, items: impl Iterator<Item = Raw>) -> Raw {
+    let head = row(n, of);
+    // SAFETY: a new row, with room for `n` values.
+    unsafe {
+        fill(head, n, items);
+        debug_assert_eq!((*head).used, n);
+    }
+    Raw { kind: tag | (n as i64) << 32, bits: head as i64 }
+}
+
+pub fn record(shape: Rc<Shape>, items: impl Iterator<Item = Raw>) -> Raw {
+    let n = shape.len();
+    whole(abi::RECORD, Rc::into_raw(shape) as usize, n, items)
+}
+
+pub fn variant(ctor: i64, items: impl ExactSizeIterator<Item = Raw>) -> Raw {
+    whole(abi::VARIANT, ctor as usize, items.len(), items)
+}
+
+/// The fourth word of the row of a record or of a variant.
+pub fn of(r: Raw) -> i64 {
+    debug_assert!(is_row(r) && !is_list(r));
+    // SAFETY: a row still counted.
+    unsafe { (*head(r)).of as i64 }
+}
+
+/// The names of the fields of a record, which must live as long as they are used.
+pub fn shape<'a>(r: Raw) -> &'a Shape {
+    debug_assert_eq!(r.kind & 0xFF, abi::RECORD);
+    // SAFETY: the address of a `Shape` that the row of this record owns.
+    unsafe { &*(of(r) as *const Shape) }
+}
+
+/// The same, as one more owner.
+pub fn shape_too(r: Raw) -> Rc<Shape> {
+    let shape = std::ptr::from_ref(shape(r));
+    // SAFETY: the address was given by `Rc::into_raw`, and is still counted.
+    unsafe {
+        Rc::increment_strong_count(shape);
+        Rc::from_raw(shape)
+    }
+}
+
 /// One more owner of a value.
 pub fn dup(r: Raw) -> Raw {
-    if is_list(r) {
-        // SAFETY: a list still counted.
+    if is_row(r) {
+        // SAFETY: a row still counted.
         unsafe { (*head(r)).refs += 1 };
     } else if r.kind == abi::OBJECT {
         crate::dup_object(r.bits);
+    } else if is_made(r) {
+        map::dup(r);
     }
     r
 }
 
 /// One owner less.
 pub fn forget(r: Raw) {
-    if !is_list(r) {
+    if !is_made(r) {
         if r.kind == abi::OBJECT {
             crate::drop_object(r.bits);
         }
@@ -153,54 +211,68 @@ pub fn forget(r: Raw) {
     let mut todo = Vec::new();
     let mut next = Some(r);
     while let Some(r) = next {
-        let head = head(r);
-        // SAFETY: a list still counted, that the caller (or the row freed
-        // before) forgets now; nothing reads a row freed by its last list.
-        unsafe {
-            (*head).refs -= 1;
-            if (*head).refs == 0 {
-                for i in 0..(*head).used {
-                    let x = *place(head, i);
-                    if is_list(x) {
-                        todo.push(x);
-                    } else if x.kind == abi::OBJECT {
-                        crate::drop_object(x.bits);
-                    }
-                }
-                let layout = layout((*head).cap);
-                if cfg!(debug_assertions) {
-                    // (So that reading it again does not look right.)
-                    head.cast::<u8>().write_bytes(0xAA, layout.size());
-                }
-                dealloc(head.cast(), layout);
-                count(-1);
-            }
+        if is_row(r) {
+            forget_row(r, &mut todo);
+        } else {
+            map::forget(r, &mut todo);
         }
         next = todo.pop();
     }
 }
 
-/// Does nothing else hold the row of this list?
+/// The same for a row; what it held and is made of others goes to `todo`.
+fn forget_row(r: Raw, todo: &mut Vec<Raw>) {
+    let head = head(r);
+    // SAFETY: a row still counted, that the caller (or the row freed
+    // before) forgets now; nothing reads a row freed by its last owner.
+    unsafe {
+        (*head).refs -= 1;
+        if (*head).refs == 0 {
+            for i in 0..(*head).used {
+                let x = *place(head, i);
+                if is_row(x) && !alone(x) {
+                    (*self::head(x)).refs -= 1;
+                } else if is_made(x) {
+                    todo.push(x);
+                } else if x.kind == abi::OBJECT {
+                    crate::drop_object(x.bits);
+                }
+            }
+            if r.kind & 0xFF == abi::RECORD {
+                drop(Rc::from_raw((*head).of as *const Shape));
+            }
+            let layout = layout((*head).cap);
+            if cfg!(debug_assertions) {
+                // (So that reading it again does not look right.)
+                head.cast::<u8>().write_bytes(0xAA, layout.size());
+            }
+            dealloc(head.cast(), layout);
+            count(-1);
+        }
+    }
+}
+
+/// Does nothing else hold this row?
 fn alone(r: Raw) -> bool {
     // SAFETY: a list still counted.
     unsafe { (*head(r)).refs == 1 }
 }
 
 /// May one of these values hold the row of `r`? Those with many parts are not
-/// looked at in full: they are assumed to.
+/// looked at in full, nor are dicts and sets: they are assumed to.
 fn holds(values: &[Raw], r: Raw) -> bool {
     let mut left = 64usize;
     let mut todo = vec![values];
     while let Some(vs) = todo.pop() {
-        if !vs.iter().any(|v| is_list(*v)) {
+        if !vs.iter().any(|v| is_made(*v)) {
             continue;
         }
         if vs.len() > left {
             return true;
         }
         left -= vs.len();
-        for v in vs.iter().filter(|v| is_list(**v)) {
-            if v.bits == r.bits {
+        for v in vs.iter().filter(|v| is_made(**v)) {
+            if v.bits == r.bits || !is_row(*v) {
                 return true;
             }
             todo.push(elements(*v));
@@ -220,12 +292,25 @@ fn fits(l: Raw, tail: &[Raw]) -> bool {
 /// The room of a row of `len` values made from this one.
 fn room(l: Raw, len: usize) -> usize {
     // SAFETY: a list still counted.
-    let grows = unsafe { (*head(l)).grows != 0 && (*head(l)).used == start(l) + self::len(l) };
+    let grows = unsafe { (*head(l)).of != 0 && (*head(l)).used == start(l) + self::len(l) };
     if grows {
         len.max(8).saturating_mul(2)
     } else {
         len
     }
+}
+
+/// The same row with more room, maybe at another address.
+///
+/// # Safety
+/// `old` was given by `row`, a single value holds it, and `cap` is larger than its room.
+unsafe fn grown(old: *mut Head, cap: usize) -> *mut Head {
+    let new = realloc(old.cast(), layout((*old).cap), layout(cap).size()).cast::<Head>();
+    if new.is_null() {
+        handle_alloc_error(layout(cap));
+    }
+    (*new).cap = cap;
+    new
 }
 
 /// `l + tail`: the caller keeps both.
@@ -238,7 +323,7 @@ pub fn concat(l: Raw, tail: &[Raw]) -> Raw {
         unsafe { fill(head, tail.len(), tail.iter().map(|x| dup(*x))) };
         return list(head, start(l), n);
     }
-    let new = row(room(l, n), true);
+    let new = row(room(l, n), 1);
     // SAFETY: a new row, with room for all of them.
     unsafe {
         fill(new, len(l), elements(l).iter().map(|x| dup(*x)));
@@ -261,15 +346,11 @@ pub fn append(l: Raw, x: Raw) -> Raw {
     if whole {
         // Nothing else sees this row: it only needs more room.
         let cap = room(l, n);
-        // SAFETY: the row was allocated with this layout, and `cap` is larger.
-        let new = unsafe { realloc(old.cast(), layout((*old).cap), layout(cap).size()) }.cast::<Head>();
-        if new.is_null() {
-            handle_alloc_error(layout(cap));
-        }
+        // SAFETY: nothing else holds the row, and `cap` is larger.
+        let new = unsafe { grown(old, cap) };
         // SAFETY: the same row at another address, with more room.
         unsafe {
-            (*new).cap = cap;
-            (*new).grows = 1;
+            (*new).of = 1;
             write(new, x);
         }
         return list(new, 0, n);
@@ -291,18 +372,74 @@ pub fn slice(l: Raw, from: usize, to: usize) -> Raw {
     list(head(dup(l)), first, to - from)
 }
 
-/// The place of the element `i` of the list, to change it: the list is copied
-/// first when something else holds its row.
+/// The place of the element `i` of a list, a record or a variant, to change
+/// it: it is copied first when something else holds its row.
 ///
 /// # Safety
-/// The place lives until the list changes again, or is forgotten.
+/// The place lives until the value changes again, or is forgotten.
 pub unsafe fn only(l: &mut Raw, i: usize) -> *mut Raw {
     assert!(i < len(*l));
     if !alone(*l) {
-        let new = make(elements(*l).iter().map(|x| dup(*x)));
+        let items = elements(*l).iter().map(|x| dup(*x));
+        let new = match l.kind & 0xFF {
+            abi::LIST => make(items),
+            abi::RECORD => record(shape_too(*l), items),
+            _ => variant(of(*l), items),
+        };
         forget(std::mem::replace(l, new));
     }
     place(head(*l), start(*l) + i)
+}
+
+/// This record with these values at these places: takes over all of them.
+pub fn with_at(mut r: Raw, places: &[usize], values: &[Raw]) -> Raw {
+    if places.is_empty() {
+        return r;
+    }
+    // SAFETY: the record has these places, and its row is only its own after
+    // the call; nothing else touches it before the end.
+    unsafe {
+        only(&mut r, 0);
+        for (i, x) in places.iter().zip(values) {
+            let old = place(head(r), *i).replace(*x);
+            if old.kind == abi::OBJECT || is_made(old) {
+                forget(old);
+            }
+        }
+    }
+    r
+}
+
+/// This record with `x` in its field `name`: takes over both.
+pub fn with(mut r: Raw, name: &str, x: Raw) -> Raw {
+    if let Some(i) = shape(r).position(name) {
+        // SAFETY: the place is used at once.
+        forget(unsafe { only(&mut r, i).replace(x) });
+        return r;
+    }
+    let n = len(r);
+    if !alone(r) {
+        let mut names = (*shape_too(r)).clone();
+        names.push(Rc::from(name));
+        let new = record(Rc::new(names), elements(r).iter().map(|x| dup(*x)).chain([x]));
+        forget(r);
+        return new;
+    }
+    // Nothing else sees this row: it only needs more room, sometimes.
+    let mut new = head(r);
+    // SAFETY: the row was allocated with this layout, and `cap` is larger; its
+    // `Shape` leaves it, then comes back.
+    unsafe {
+        if (*new).used == (*new).cap {
+            let cap = (2 * n).max(4);
+            new = grown(new, cap);
+        }
+        let mut names = Rc::from_raw((*new).of as *const Shape);
+        Rc::make_mut(&mut names).push(Rc::from(name));
+        (*new).of = Rc::into_raw(names) as usize;
+        write(new, x);
+    }
+    Raw { kind: abi::RECORD | (n as i64 + 1) << 32, bits: new as i64 }
 }
 
 /// The position that this index names, when the list has it.
@@ -310,148 +447,4 @@ pub fn position(l: Raw, i: Raw) -> Option<usize> {
     let n = len(l) as i64;
     let at = if i.bits < 0 { i.bits.checked_add(n)? } else { i.bits };
     (i.kind == abi::INT && (0..n).contains(&at)).then_some(at as usize)
-}
-
-/// `a == b`.
-pub fn same(a: &[Raw], b: &[Raw]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut todo = vec![(a, b)];
-    while let Some((a, b)) = todo.pop() {
-        for (x, y) in a.iter().zip(b) {
-            let good = match (is_list(*x), is_list(*y)) {
-                (true, true) => {
-                    todo.push((elements(*x), elements(*y)));
-                    len(*x) == len(*y)
-                }
-                (false, false) if x.kind == abi::INT && y.kind == abi::INT => x.bits == y.bits,
-                (false, false) => value(x.kind, x.bits).equals(&value(y.kind, y.bits)),
-                _ => false,
-            };
-            if !good {
-                return false;
-            }
-        }
-    }
-    true
-}
-
-/// The order of two lists; `None`: two of their elements have none.
-pub fn compare(a: &[Raw], b: &[Raw]) -> Option<Ordering> {
-    // What is left to compare; the innermost ones last.
-    let mut todo = vec![(a, b)];
-    while let Some((a, b)) = todo.pop() {
-        let ([x, xs @ ..], [y, ys @ ..]) = (a, b) else {
-            match a.len().cmp(&b.len()) {
-                Ordering::Equal => continue,
-                o => return Some(o),
-            }
-        };
-        todo.push((xs, ys));
-        match (is_list(*x), is_list(*y)) {
-            (true, true) => todo.push((elements(*x), elements(*y))),
-            (false, false) => match value(x.kind, x.bits).compare(&value(y.kind, y.bits))? {
-                Ordering::Equal => {}
-                o => return Some(o),
-            },
-            _ => return None,
-        }
-    }
-    Some(Ordering::Equal)
-}
-
-/// Lists from the machine code to `rythme` and back. A list that several
-/// others hold is made once, and comes back as the one it was: what is shared
-/// stays shared. The values received must live as long as this.
-#[derive(Default)]
-pub struct Bridge {
-    /// From the two words of a list.
-    there: HashMap<(i64, i64), List>,
-    /// From the place and the length of the elements in `rythme`.
-    back: HashMap<(usize, usize), Raw>,
-}
-
-impl Bridge {
-    /// The same value for `rythme`.
-    pub fn value(&mut self, r: Raw) -> Value {
-        if !is_list(r) {
-            return value(r.kind, r.bits);
-        }
-        // The lists being made, the innermost one last.
-        let mut open: Vec<(Raw, Vec<Value>)> = Vec::new();
-        let mut next = Some(r);
-        loop {
-            if let Some(r) = next.take() {
-                match self.there.get(&(r.kind, r.bits)) {
-                    Some(l) => match open.last_mut() {
-                        Some((_, out)) => out.push(Value::List(l.clone())),
-                        None => return Value::List(l.clone()),
-                    },
-                    None => open.push((r, Vec::with_capacity(len(r)))),
-                }
-            }
-            let (r, out) = open.last_mut().expect("a list being made");
-            for x in &elements(*r)[out.len()..] {
-                if is_list(*x) {
-                    next = Some(*x);
-                    break;
-                }
-                out.push(value(x.kind, x.bits));
-            }
-            if next.is_some() {
-                continue;
-            }
-            let (r, out) = open.pop().expect("a list being made");
-            let l = List::new(out);
-            self.back.insert((l.as_slice().as_ptr() as usize, l.len()), r);
-            self.there.insert((r.kind, r.bits), l.clone());
-            match open.last_mut() {
-                Some((_, out)) => out.push(Value::List(l)),
-                None => return Value::List(l),
-            }
-        }
-    }
-
-    /// The same value for the machine code, which owns it.
-    pub fn raw(&mut self, v: Value) -> Raw {
-        let Value::List(l) = v else { return raw(v) };
-        let mut open: Vec<(&List, Vec<Raw>)> = Vec::new();
-        let mut made = Vec::new();
-        let mut next = Some(&l);
-        let whole = 'all: loop {
-            if let Some(l) = next.take() {
-                let known = self.back.get(&(l.as_slice().as_ptr() as usize, l.len()));
-                match known {
-                    Some(r) => match open.last_mut() {
-                        Some((_, out)) => out.push(dup(*r)),
-                        None => break 'all dup(*r),
-                    },
-                    None => open.push((l, Vec::with_capacity(l.len()))),
-                }
-            }
-            let (l, out) = open.last_mut().expect("a list being made");
-            for x in &l.as_slice()[out.len()..] {
-                if let Value::List(x) = x {
-                    next = Some(x);
-                    break;
-                }
-                out.push(raw(x.clone()));
-            }
-            if next.is_some() {
-                continue;
-            }
-            let (l, out) = open.pop().expect("a list being made");
-            let r = make(out.into_iter());
-            let Some((_, out)) = open.last_mut() else { break 'all r };
-            // (Kept until the end, when another one may hold it too.)
-            self.back.insert((l.as_slice().as_ptr() as usize, l.len()), r);
-            made.push(l);
-            out.push(r);
-        };
-        for l in made {
-            self.back.remove(&(l.as_slice().as_ptr() as usize, l.len()));
-        }
-        whole
-    }
 }

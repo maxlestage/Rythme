@@ -19,26 +19,59 @@ use std::rc::Rc;
 
 use crate::value::Value;
 
-type Link = Option<Rc<Node>>;
+/// What a map holds, as keys and as values: a [`Value`], or the value of the
+/// machine code (`crates/rythme-native/runtime`).
+pub trait Item: Clone {
+    /// The order of the keys (see [`key_cmp`]).
+    fn order(&self, other: &Self) -> Ordering;
+    /// Is it made of other values?
+    fn holds_others(&self) -> bool;
+    /// Frees values, however deep they are nested (see `value::free_parts`).
+    fn free(parts: &mut Vec<Self>);
+}
+
+impl Item for Value {
+    #[inline(always)]
+    fn order(&self, other: &Value) -> Ordering {
+        key_cmp(self, other)
+    }
+
+    #[inline(always)]
+    fn holds_others(&self) -> bool {
+        crate::value::is_container(self)
+    }
+
+    fn free(parts: &mut Vec<Value>) {
+        crate::value::free_parts(parts);
+    }
+}
+
+type Link<T> = Option<Rc<Node<T>>>;
 
 #[derive(Clone)]
-struct Node {
-    key: Value,
-    val: Value,
+struct Node<T: Item> {
+    key: T,
+    val: T,
     size: usize,
-    left: Link,
-    right: Link,
+    left: Link<T>,
+    right: Link<T>,
 }
 
 /// An immutable map from keys to values, ordered by its keys.
-#[derive(Clone, Default)]
-pub struct Map {
-    root: Link,
+#[derive(Clone)]
+pub struct Map<T: Item = Value> {
+    root: Link<T>,
 }
 
-impl Map {
+impl<T: Item> Default for Map<T> {
+    fn default() -> Map<T> {
+        Map { root: None }
+    }
+}
+
+impl<T: Item> Map<T> {
     /// The same memory (see `Value::is_same`).
-    pub fn is_same(&self, other: &Map) -> bool {
+    pub fn is_same(&self, other: &Map<T>) -> bool {
         match (&self.root, &other.root) {
             (Some(a), Some(b)) => Rc::ptr_eq(a, b),
             (None, None) => true,
@@ -53,11 +86,11 @@ impl Map {
 const DELTA: usize = 3;
 const RATIO: usize = 2;
 
-fn size(l: &Link) -> usize {
+fn size<T: Item>(l: &Link<T>) -> usize {
     l.as_ref().map_or(0, |n| n.size)
 }
 
-fn node(key: Value, val: Value, left: Link, right: Link) -> Link {
+fn node<T: Item>(key: T, val: T, left: Link<T>, right: Link<T>) -> Link<T> {
     Some(Rc::new(Node { size: size(&left) + size(&right) + 1, key, val, left, right }))
 }
 
@@ -65,7 +98,7 @@ fn node(key: Value, val: Value, left: Link, right: Link) -> Link {
 /// shrunk by one element since: its size is set right, and it is rotated
 /// when a side became too large. Nodes that nothing else shares change
 /// where they are; the others are copied first.
-fn balance(t: &mut Link) {
+fn balance<T: Item>(t: &mut Link<T>) {
     let Some(rc) = t else { return };
     let n = Rc::make_mut(rc);
     let (sl, sr) = (size(&n.left), size(&n.right));
@@ -89,7 +122,7 @@ fn balance(t: &mut Link) {
 }
 
 /// The right side of a node takes its place, and the node becomes its left side.
-fn rotate_left(t: &mut Link) {
+fn rotate_left<T: Item>(t: &mut Link<T>) {
     let Some(mut top) = t.take() else { return };
     let n = Rc::make_mut(&mut top);
     let Some(mut up) = n.right.take() else { unreachable!("a side to rotate") };
@@ -102,7 +135,7 @@ fn rotate_left(t: &mut Link) {
 }
 
 /// The left side of a node takes its place, and the node becomes its right side.
-fn rotate_right(t: &mut Link) {
+fn rotate_right<T: Item>(t: &mut Link<T>) {
     let Some(mut top) = t.take() else { return };
     let n = Rc::make_mut(&mut top);
     let Some(mut up) = n.left.take() else { unreachable!("a side to rotate") };
@@ -114,14 +147,14 @@ fn rotate_right(t: &mut Link) {
     *t = Some(up);
 }
 
-fn insert(t: &mut Link, key: Value, val: Value) {
+fn insert<T: Item>(t: &mut Link<T>, key: T, val: T) {
     let Some(rc) = t else {
         *t = node(key, val, None, None);
         return;
     };
     let n = Rc::make_mut(rc);
     let before = n.size;
-    let side = match key_cmp(&key, &n.key) {
+    let side = match key.order(&n.key) {
         Ordering::Less => &mut n.left,
         Ordering::Greater => &mut n.right,
         // The key stays the one already there (`1` when `1.0` is put).
@@ -135,10 +168,10 @@ fn insert(t: &mut Link, key: Value, val: Value) {
 }
 
 /// Removes a key that is there.
-fn remove(t: &mut Link, key: &Value) {
+fn remove<T: Item>(t: &mut Link<T>, key: &T) {
     let Some(rc) = t else { return };
     let n = Rc::make_mut(rc);
-    match key_cmp(key, &n.key) {
+    match key.order(&n.key) {
         Ordering::Less => remove(&mut n.left, key),
         Ordering::Greater => remove(&mut n.right, key),
         Ordering::Equal => {
@@ -150,7 +183,7 @@ fn remove(t: &mut Link, key: &Value) {
 }
 
 /// The two sides of a removed node, joined.
-fn glue(mut left: Link, mut right: Link) -> Link {
+fn glue<T: Item>(mut left: Link<T>, mut right: Link<T>) -> Link<T> {
     if left.is_none() {
         return right;
     }
@@ -165,7 +198,7 @@ fn glue(mut left: Link, mut right: Link) -> Link {
 }
 
 /// Takes the node of the smallest key out, without its sides.
-fn take_min(t: &mut Link) -> Link {
+fn take_min<T: Item>(t: &mut Link<T>) -> Link<T> {
     let n = Rc::make_mut(t.as_mut()?);
     if n.left.is_some() {
         let min = take_min(&mut n.left);
@@ -177,7 +210,7 @@ fn take_min(t: &mut Link) -> Link {
 }
 
 /// Takes the node of the greatest key out, without its sides.
-fn take_max(t: &mut Link) -> Link {
+fn take_max<T: Item>(t: &mut Link<T>) -> Link<T> {
     let n = Rc::make_mut(t.as_mut()?);
     if n.right.is_some() {
         let max = take_max(&mut n.right);
@@ -189,7 +222,7 @@ fn take_max(t: &mut Link) -> Link {
 }
 
 /// A perfectly balanced tree of the next `n` pairs, in order.
-fn build(items: &mut impl Iterator<Item = (Value, Value)>, n: usize) -> Link {
+fn build<T: Item>(items: &mut impl Iterator<Item = (T, T)>, n: usize) -> Link<T> {
     if n == 0 {
         return None;
     }
@@ -199,13 +232,13 @@ fn build(items: &mut impl Iterator<Item = (Value, Value)>, n: usize) -> Link {
     node(k, v, left, right)
 }
 
-impl Map {
-    pub fn new() -> Map {
+impl<T: Item> Map<T> {
+    pub fn new() -> Map<T> {
         Map::default()
     }
 
     /// A map of pairs whose keys are already in order, all different.
-    pub fn from_sorted(pairs: Vec<(Value, Value)>) -> Map {
+    pub fn from_sorted(pairs: Vec<(T, T)>) -> Map<T> {
         let n = pairs.len();
         Map { root: build(&mut pairs.into_iter(), n) }
     }
@@ -213,13 +246,13 @@ impl Map {
     /// A map of pairs in any order: when a key comes several times, its last
     /// value wins (and its first key stays, `1` for `1` then `1.0`). The
     /// keys must be valid (see [`bad_key`]).
-    pub fn from_pairs(mut pairs: Vec<(Value, Value)>) -> Map {
+    pub fn from_pairs(mut pairs: Vec<(T, T)>) -> Map<T> {
         // A stable sort keeps the pairs of one key in their order.
-        pairs.sort_by(|a, b| key_cmp(&a.0, &b.0));
-        let mut out: Vec<(Value, Value)> = Vec::with_capacity(pairs.len());
+        pairs.sort_by(|a, b| a.0.order(&b.0));
+        let mut out: Vec<(T, T)> = Vec::with_capacity(pairs.len());
         for (k, v) in pairs {
             match out.last_mut() {
-                Some(last) if key_cmp(&last.0, &k) == Ordering::Equal => last.1 = v,
+                Some(last) if last.0.order(&k) == Ordering::Equal => last.1 = v,
                 _ => out.push((k, v)),
             }
         }
@@ -235,10 +268,10 @@ impl Map {
     }
 
     /// The key as it is stored, and its value.
-    pub fn get_entry(&self, key: &Value) -> Option<(&Value, &Value)> {
+    pub fn get_entry(&self, key: &T) -> Option<(&T, &T)> {
         let mut t = &self.root;
         while let Some(n) = t {
-            match key_cmp(key, &n.key) {
+            match key.order(&n.key) {
                 Ordering::Less => t = &n.left,
                 Ordering::Greater => t = &n.right,
                 Ordering::Equal => return Some((&n.key, &n.val)),
@@ -247,21 +280,21 @@ impl Map {
         None
     }
 
-    pub fn get(&self, key: &Value) -> Option<&Value> {
+    pub fn get(&self, key: &T) -> Option<&T> {
         self.get_entry(key).map(|(_, v)| v)
     }
 
-    pub fn has(&self, key: &Value) -> bool {
+    pub fn has(&self, key: &T) -> bool {
         self.get_entry(key).is_some()
     }
 
     /// The value of `key`, to change it: the nodes on the way to it that
     /// another map shares are copied first.
-    pub fn get_mut(&mut self, key: &Value) -> Option<&mut Value> {
+    pub fn get_mut(&mut self, key: &T) -> Option<&mut T> {
         let mut t = &mut self.root;
         loop {
             let n = Rc::make_mut(t.as_mut()?);
-            match key_cmp(key, &n.key) {
+            match key.order(&n.key) {
                 Ordering::Less => t = &mut n.left,
                 Ordering::Greater => t = &mut n.right,
                 Ordering::Equal => return Some(&mut n.val),
@@ -270,7 +303,7 @@ impl Map {
     }
 
     /// A new map where `key` gives `val`.
-    pub fn insert(&self, key: Value, val: Value) -> Map {
+    pub fn insert(&self, key: T, val: T) -> Map<T> {
         let mut m = self.clone();
         m.set(key, val);
         m
@@ -279,7 +312,7 @@ impl Map {
     /// `key` gives `val`. The nodes that another map shares are copied, the
     /// others change where they are: filling a map that nothing else shares
     /// makes one new node by key.
-    pub fn set(&mut self, key: Value, val: Value) {
+    pub fn set(&mut self, key: T, val: T) {
         insert(&mut self.root, key, val);
     }
 
@@ -289,33 +322,33 @@ impl Map {
     }
 
     /// A new map without `key` (the same map if it has no such key).
-    pub fn remove(&self, key: &Value) -> Map {
+    pub fn remove(&self, key: &T) -> Map<T> {
         let mut m = self.clone();
         m.unset(key);
         m
     }
 
     /// Without `key` any more (see `set`).
-    pub fn unset(&mut self, key: &Value) {
+    pub fn unset(&mut self, key: &T) {
         if self.has(key) {
             remove(&mut self.root, key);
         }
     }
 
     /// The pairs, in the order of their keys.
-    pub fn iter(&self) -> Iter<'_> {
+    pub fn iter(&self) -> Iter<'_, T> {
         let mut it = Iter { stack: Vec::new(), left: self.len() };
         it.descend(&self.root);
         it
     }
 
-    pub fn keys(&self) -> impl Iterator<Item = &Value> {
+    pub fn keys(&self) -> impl Iterator<Item = &T> {
         self.iter().map(|(k, _)| k)
     }
 
     /// The pairs of both maps; for a key in both, the value of `other` wins
     /// (and the key of `self` stays).
-    pub fn union(&self, other: &Map) -> Map {
+    pub fn union(&self, other: &Map<T>) -> Map<T> {
         let (n, m) = (self.len(), other.len());
         if m == 0 {
             return self.clone();
@@ -339,7 +372,7 @@ impl Map {
         let (mut a, mut b) = (self.iter().peekable(), other.iter().peekable());
         loop {
             let order = match (a.peek(), b.peek()) {
-                (Some(x), Some(y)) => key_cmp(x.0, y.0),
+                (Some(x), Some(y)) => x.0.order(y.0),
                 (Some(_), None) => Ordering::Less,
                 (None, Some(_)) => Ordering::Greater,
                 (None, None) => break,
@@ -364,9 +397,9 @@ impl Map {
     }
 
     /// The pairs of `self` whose key is in `other` (`keep`), or is not (`!keep`).
-    pub fn filter_keys(&self, other: &Map, keep: bool) -> Map {
+    pub fn filter_keys(&self, other: &Map<T>, keep: bool) -> Map<T> {
         let (n, m) = (self.len(), other.len());
-        let pairs: Vec<(Value, Value)> = if n * log2(m) < m + n {
+        let pairs: Vec<(T, T)> = if n * log2(m) < m + n {
             // Few keys to look for.
             self.iter().filter(|(k, _)| other.has(k) == keep).map(|(k, v)| (k.clone(), v.clone())).collect()
         } else if !keep && m * log2(n) < n {
@@ -380,10 +413,10 @@ impl Map {
             let mut out = Vec::new();
             let mut b = other.keys().peekable();
             for (k, v) in self.iter() {
-                while b.peek().is_some_and(|x| key_cmp(x, k) == Ordering::Less) {
+                while b.peek().is_some_and(|x| x.order(k) == Ordering::Less) {
                     b.next();
                 }
-                let found = b.peek().is_some_and(|x| key_cmp(x, k) == Ordering::Equal);
+                let found = b.peek().is_some_and(|x| x.order(k) == Ordering::Equal);
                 if found == keep {
                     out.push((k.clone(), v.clone()));
                 }
@@ -394,20 +427,20 @@ impl Map {
     }
 
     /// Is every key of `self` a key of `other`?
-    pub fn keys_within(&self, other: &Map) -> bool {
+    pub fn keys_within(&self, other: &Map<T>) -> bool {
         self.len() <= other.len() && self.keys().all(|k| other.has(k))
     }
 
     /// Is the tree right: keys in strictly increasing order, the size of
     /// every node right, and every node balanced? (For the tests.)
     pub fn is_valid(&self) -> bool {
-        fn check(t: &Link, low: Option<&Value>, high: Option<&Value>) -> bool {
+        fn check<T: Item>(t: &Link<T>, low: Option<&T>, high: Option<&T>) -> bool {
             let Some(n) = t else { return true };
             let (sl, sr) = (size(&n.left), size(&n.right));
             n.size == sl + sr + 1
                 && (sl + sr <= 1 || (sl <= DELTA * sr && sr <= DELTA * sl))
-                && low.is_none_or(|k| key_cmp(k, &n.key) == Ordering::Less)
-                && high.is_none_or(|k| key_cmp(&n.key, k) == Ordering::Less)
+                && low.is_none_or(|k| k.order(&n.key) == Ordering::Less)
+                && high.is_none_or(|k| n.key.order(k) == Ordering::Less)
                 && check(&n.left, low, Some(&n.key))
                 && check(&n.right, Some(&n.key), high)
         }
@@ -415,14 +448,14 @@ impl Map {
     }
 
     /// Takes the keys and values out of a map that nothing else shares,
-    /// putting those that hold other values in `parts` (see `value::free_parts`).
-    pub fn dismantle(&mut self, parts: &mut Vec<Value>) {
-        fn take(link: Link, parts: &mut Vec<Value>) {
+    /// putting those that hold other values in `parts` (see `Item::free`).
+    pub fn dismantle(&mut self, parts: &mut Vec<T>) {
+        fn take<T: Item>(link: Link<T>, parts: &mut Vec<T>) {
             if let Some(rc) = link {
                 if let Ok(n) = Rc::try_unwrap(rc) {
                     let Node { key, val, left, right, .. } = n;
                     for v in [key, val] {
-                        if crate::value::is_container(&v) {
+                        if v.holds_others() {
                             parts.push(v);
                         }
                     }
@@ -440,26 +473,26 @@ fn log2(n: usize) -> usize {
     (usize::BITS - n.leading_zeros()).max(1) as usize
 }
 
-impl Drop for Map {
+impl<T: Item> Drop for Map<T> {
     fn drop(&mut self) {
         if self.root.as_ref().is_some_and(|r| Rc::strong_count(r) == 1) {
             let mut parts = Vec::new();
             self.dismantle(&mut parts);
             if !parts.is_empty() {
-                crate::value::free_parts(&mut parts);
+                T::free(&mut parts);
             }
         }
     }
 }
 
 /// The pairs of a map, in order.
-pub struct Iter<'a> {
-    stack: Vec<&'a Node>,
+pub struct Iter<'a, T: Item = Value> {
+    stack: Vec<&'a Node<T>>,
     left: usize,
 }
 
-impl<'a> Iter<'a> {
-    fn descend(&mut self, mut t: &'a Link) {
+impl<'a, T: Item> Iter<'a, T> {
+    fn descend(&mut self, mut t: &'a Link<T>) {
         while let Some(n) = t {
             self.stack.push(n);
             t = &n.left;
@@ -467,8 +500,8 @@ impl<'a> Iter<'a> {
     }
 }
 
-impl<'a> Iterator for Iter<'a> {
-    type Item = (&'a Value, &'a Value);
+impl<'a, T: Item> Iterator for Iter<'a, T> {
+    type Item = (&'a T, &'a T);
 
     fn next(&mut self) -> Option<Self::Item> {
         let n = self.stack.pop()?;
@@ -482,7 +515,7 @@ impl<'a> Iterator for Iter<'a> {
     }
 }
 
-impl ExactSizeIterator for Iter<'_> {}
+impl<T: Item> ExactSizeIterator for Iter<'_, T> {}
 
 // ----- the order of keys ----------------------------------------------------
 

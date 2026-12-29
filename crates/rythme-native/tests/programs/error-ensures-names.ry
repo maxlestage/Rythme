@@ -1,0 +1,8 @@
+one = {name: "Ada", age: 36}
+fn f(xs)
+  ensures len(result) > len(xs) and result != one and len(xs) < later
+  xs + [1]
+end
+later = 2
+print(f([]))
+print(f([1, 2, 3]))

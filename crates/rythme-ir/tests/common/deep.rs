@@ -320,8 +320,31 @@ impl Writer {
         self.names.truncate(known);
     }
 
+    /// What a loop keeps true, written before its names exist.
+    fn kept(&mut self) -> Option<String> {
+        self.r.once_in(6).then(|| self.promised())
+    }
+
+    /// The condition of a promise, often true: names and functions of the
+    /// language, as the checker asks.
+    fn promised(&mut self) -> String {
+        let one = |w: &mut Self| match w.r.under(4) {
+            0 => w.r.pick(&["0", "2", "\"a\"", "1.5"]).to_string(),
+            _ => w.name(Is::Any).unwrap_or_else(|| "1".into()),
+        };
+        let (a, b) = (one(self), one(self));
+        match self.r.under(6) {
+            0 => format!("{a} == {b}"),
+            1 => format!("{a} != {b} and type_of({b}) != \"Float\""),
+            2 => format!("{a} < {b} or {b} != 0"),
+            3 => format!("len(\"{{{a}}}\") < 9"),
+            _ => format!("{a} == {a} or {b} != {b}"),
+        }
+    }
+
     /// The body of a loop.
-    fn turns(&mut self, level: usize) {
+    fn turns(&mut self, level: usize, kept: Option<String>) {
+        kept.into_iter().for_each(|c| self.line(level, format!("invariant {c}")));
         self.body(level, 1);
         if self.r.once_in(2) {
             let (c, word) = (self.expr(Is::Bool, 2), self.r.pick(&["break", "continue"]));
@@ -400,8 +423,9 @@ impl Writer {
                 } else {
                     self.line(level, format!("for {i} in {from}..{to} do"));
                 }
+                let kept = self.kept();
                 self.names.push((i, Is::Int));
-                self.turns(level + 1);
+                self.turns(level + 1, kept);
                 self.names.pop();
                 self.line(level, "end".into());
             }
@@ -411,8 +435,13 @@ impl Writer {
                 let more = if self.r.once_in(3) { format!(" and {}", self.expr(Is::Bool, 1)) } else { String::new() };
                 self.line(level, format!("{w} = 0"));
                 self.line(level, format!("while {w} < {turns}{more} do"));
+                let kept = self.kept();
+                if self.r.once_in(4) {
+                    self.line(level + 1, format!("invariant {w} >= 0"));
+                }
+                kept.into_iter().for_each(|c| self.line(level + 1, format!("invariant {c}")));
                 self.line(level + 1, format!("{w} += 1"));
-                self.turns(level + 1);
+                self.turns(level + 1, None);
                 self.line(level, "end".into());
             }
             _ => match self.inside {
@@ -447,6 +476,16 @@ impl Writer {
             }
             self.names = names.iter().cloned().zip(params.iter().copied()).collect();
             self.line(0, format!("fn {name}({})", own.join(", ")));
+            while self.r.once_in(3) {
+                let c = self.promised();
+                self.line(1, format!("requires {c}"));
+            }
+            while self.r.once_in(3) {
+                self.names.push(("result".into(), gives));
+                let c = self.promised();
+                self.names.pop();
+                self.line(1, format!("ensures {c}"));
+            }
             let base = self.expr(gives, 0);
             self.line(1, format!("if fuel <= 0 then return {base}"));
             return self.code(gives);

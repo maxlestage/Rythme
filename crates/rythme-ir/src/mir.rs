@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use crate::hir::{Const, FnId, Global, GlobalId, Step, TypeDef};
-use crate::syntax::{BinOp, FnDef, Num, Span, Sym, Ty, UnOp, BOOL, FLOAT, INT, LIST, NUMBER, RECORD, TEXT};
+use crate::syntax::{BinOp, FnDef, Num, PromiseKind, Span, Sym, Ty, UnOp, BOOL, FLOAT, INT, LIST, NUMBER, RECORD, TEXT};
 use crate::types::only;
 
 /// A value, computed at one place of the code.
@@ -220,6 +220,12 @@ pub enum Why {
     NotWrapped,
     /// E016: `?` outside of a function.
     Outside,
+    /// E029: a promise, with the names it reads and their values: a list of
+    /// `[name value]`. A `requires` is shown at the call.
+    Broken(PromiseKind),
+    /// E029: the condition of the type of this constructor, on this list of
+    /// fields. (Constructors see to it themselves, but in machine code.)
+    Rule(Sym),
 }
 
 /// What an instruction does besides giving its value, from the least to the most.

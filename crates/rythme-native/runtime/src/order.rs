@@ -1,0 +1,182 @@
+//! Equal, before, after: as `rythme` says it (`src/value.rs`, `src/dict.rs`),
+//! without copies of the lists, the records, the values of types, the dicts
+//! and the sets.
+
+use std::cmp::Ordering;
+use std::mem::ManuallyDrop;
+
+use rythme::dict::key_cmp;
+use rythme::value::Value;
+
+use crate::bridge::Bridge;
+use crate::{abi, list, map, value, Raw};
+
+/// Does `f` with these two values, neither made of others.
+fn seen<T>(a: Raw, b: Raw, f: impl FnOnce(&Value, &Value) -> T) -> T {
+    // SAFETY: an `OBJECT` is an address given by `object`, still counted; the
+    // copy of a value that is not one owns nothing.
+    let of = |r: Raw| match r.kind {
+        abi::OBJECT => unsafe { ManuallyDrop::new(std::ptr::read(r.bits as *const Value)) },
+        _ => ManuallyDrop::new(value(r.kind, r.bits)),
+    };
+    f(&of(a), &of(b))
+}
+
+fn tag(r: Raw) -> i64 {
+    r.kind & 0xFF
+}
+
+/// `a == b`.
+pub fn same(a: &[Raw], b: &[Raw]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    // (Two lists of the same length.)
+    let mut todo = vec![(a, b)];
+    while let Some((a, b)) = todo.pop() {
+        for (x, y) in a.iter().zip(b) {
+            let good = match (list::is_made(*x), list::is_made(*y)) {
+                (true, true) if tag(*x) != tag(*y) => false,
+                (true, true) if map::is(*x) => same_map(*x, *y),
+                (true, true) => {
+                    let (xs, ys) = (list::elements(*x), list::elements(*y));
+                    let alike = list::is_list(*x) || list::of(*x) == list::of(*y);
+                    if !alike && tag(*x) == abi::RECORD {
+                        same_record(*x, *y, &mut todo)
+                    } else {
+                        todo.push((xs, ys));
+                        alike && xs.len() == ys.len()
+                    }
+                }
+                (false, false) if x.kind == abi::INT && y.kind == abi::INT => x.bits == y.bits,
+                (false, false) => seen(*x, *y, Value::equals),
+                _ => false,
+            };
+            if !good {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// Two records whose fields are not in the same order, maybe.
+fn same_record<'a>(x: Raw, y: Raw, todo: &mut Vec<(&'a [Raw], &'a [Raw])>) -> bool {
+    let (xs, ys) = (list::elements(x), list::elements(y));
+    let names = list::shape(y);
+    xs.len() == ys.len()
+        && xs.iter().zip(list::shape(x).names()).all(|(x, name)| {
+            let at = names.position(name);
+            at.inspect(|i| todo.push((std::slice::from_ref(x), std::slice::from_ref(&ys[*i])))).is_some()
+        })
+}
+
+/// Two dicts, or two sets. (This recurses once for each dict in a dict.)
+fn same_map(x: Raw, y: Raw) -> bool {
+    map::tree(x).len() == map::tree(y).len() && same(&map::parts(x), &map::parts(y))
+}
+
+/// What is left to compare of two values.
+struct Pair {
+    a: Parts,
+    b: Parts,
+}
+
+enum Parts {
+    Slice(&'static [Raw]),
+    Made(std::vec::IntoIter<Raw>),
+}
+
+impl Parts {
+    fn of(r: Raw) -> Parts {
+        match map::is(r) {
+            true => Parts::Made(map::parts(r).into_iter()),
+            false => Parts::Slice(list::elements(r)),
+        }
+    }
+
+    fn len(&self) -> usize {
+        match self {
+            Parts::Slice(s) => s.len(),
+            Parts::Made(v) => v.len(),
+        }
+    }
+
+    fn next(&mut self) -> Option<Raw> {
+        match self {
+            Parts::Slice(s) => {
+                let (x, rest) = s.split_first()?;
+                *s = rest;
+                Some(*x)
+            }
+            Parts::Made(v) => v.next(),
+        }
+    }
+}
+
+/// The order of two values made of others; `None`: two of their parts have none.
+pub fn compare(a: Raw, b: Raw) -> Option<Ordering> {
+    // What is left to compare; the innermost ones last.
+    let mut todo: Vec<Pair> = Vec::new();
+    let mut next = Some((a, b));
+    loop {
+        if let Some((x, y)) = next.take() {
+            match (list::is_made(x), list::is_made(y)) {
+                (true, true) if tag(x) == tag(y) && tag(x) != abi::RECORD => {
+                    if tag(x) == abi::VARIANT && list::of(x) != list::of(y) {
+                        return ctors(x, y);
+                    }
+                    todo.push(Pair { a: Parts::of(x), b: Parts::of(y) });
+                }
+                (false, false) => match seen(x, y, Value::compare)? {
+                    Ordering::Equal => {}
+                    o => return Some(o),
+                },
+                _ => return None,
+            }
+        }
+        let Some(pair) = todo.last_mut() else { return Some(Ordering::Equal) };
+        let lengths = pair.a.len().cmp(&pair.b.len());
+        match (pair.a.next(), pair.b.next()) {
+            (Some(x), Some(y)) => next = Some((x, y)),
+            _ if lengths == Ordering::Equal => drop(todo.pop()),
+            _ => return Some(lengths),
+        }
+    }
+}
+
+/// Two values made by two constructors.
+fn ctors(x: Raw, y: Raw) -> Option<Ordering> {
+    let ctors = &crate::state().info.ctors;
+    let (x, y) = (&ctors[list::of(x) as usize], &ctors[list::of(y) as usize]);
+    (x.type_stored == y.type_stored).then(|| x.index.cmp(&y.index))
+}
+
+/// The order of the keys of a dict (`rythme::dict::key_cmp`).
+#[inline(always)]
+pub fn keys(a: Raw, b: Raw) -> Ordering {
+    if a.kind == abi::INT && b.kind == abi::INT {
+        return a.bits.cmp(&b.bits);
+    }
+    other_keys(a, b)
+}
+
+#[inline(never)]
+fn other_keys(a: Raw, b: Raw) -> Ordering {
+    match (list::is_made(a), list::is_made(b)) {
+        (false, false) => seen(a, b, key_cmp),
+        // (The others come before those that are made.)
+        (false, true) => Ordering::Less,
+        (true, false) => Ordering::Greater,
+        _ if tag(a) != tag(b) => tag(a).cmp(&tag(b)),
+        _ if list::is_list(a) => {
+            let (xs, ys) = (list::elements(a), list::elements(b));
+            let first = xs.iter().zip(ys).map(|(x, y)| keys(*x, *y)).find(|o| *o != Ordering::Equal);
+            first.unwrap_or_else(|| xs.len().cmp(&ys.len()))
+        }
+        _ => {
+            let mut there = Bridge::default();
+            key_cmp(&there.value(a), &there.value(b))
+        }
+    }
+}

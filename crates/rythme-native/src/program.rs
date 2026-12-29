@@ -11,7 +11,7 @@ use rythme::value::Value;
 use rythme_ir::mir::Module;
 use rythme_ir::syntax::{source, Span, Sym};
 
-use crate::abi::Place;
+use crate::abi::{Ctor, Place};
 use crate::functions::{self, Loops};
 use crate::{load, NotYet};
 
@@ -30,6 +30,48 @@ pub struct Program {
     pub held: HashMap<Place, usize>,
     /// For each module, what `functions` made of the calls of `map`...
     pub loops: Vec<Loops>,
+    /// The constructors, those of the language first, and their numbers.
+    pub ctors: Vec<Ctor>,
+    pub ctor: HashMap<Sym, usize>,
+}
+
+/// Those of the language, in the order of `abi::CTORS`, and those of the types
+/// of the program.
+fn constructors(modules: &[Module]) -> Result<Vec<Ctor>, NotYet> {
+    let language = |name: &str, type_name: &str, index: u32, field: Option<&str>| Ctor {
+        name: name.into(),
+        stored: name.into(),
+        type_name: type_name.into(),
+        type_stored: type_name.into(),
+        index,
+        fields: field.iter().map(|f| f.to_string()).collect(),
+        rule: None,
+    };
+    let mut out = vec![
+        language("None", "Option", 0, None),
+        language("Some", "Option", 1, Some("value")),
+        language("Ok", "Result", 0, Some("value")),
+        language("Err", "Result", 1, Some("error")),
+    ];
+    for (m, t) in modules.iter().flat_map(|m| m.types.iter().map(move |t| (m, t))) {
+        let rule = t.rule.map(|f| m.bodies[f.0 as usize].def.as_ref().expect("a function").span);
+        for (index, (name, fields)) in (0..).zip(&t.variants) {
+            let ctor = Ctor {
+                name: name.shown().to_string(),
+                stored: name.to_string(),
+                type_name: t.name.shown().to_string(),
+                type_stored: t.name.to_string(),
+                index,
+                fields: fields.iter().map(|f| f.to_string()).collect(),
+                rule: rule.map(|s| (s.file, s.start, s.end)),
+            };
+            if out.iter().any(|c| c.stored == ctor.stored) {
+                return Err(NotYet { what: format!("two constructors named `{}`", ctor.name), span: Span::default() });
+            }
+            out.push(ctor);
+        }
+    }
+    Ok(out)
 }
 
 /// Why there is no program.
@@ -76,10 +118,15 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
     // How many files use each name of the program.
     let mut used: HashMap<Sym, usize> = HashMap::new();
     modules.iter().flat_map(|m| &m.globals).for_each(|g| *used.entry(g.stored).or_insert(0) += 1);
-    let loops = modules.iter_mut().map(|m| functions::module(m, &|name| used.get(&name) == Some(&1))).collect();
+    let ctors = constructors(&modules).map_err(Failed::NotYet)?;
+    let ctor: HashMap<Sym, usize> = ctors.iter().map(|c| Sym::new(&c.stored)).zip(0..).collect();
+    let fields = |name: Sym| ctor.get(&name).map(|n| ctors[*n].fields.len()).filter(|n| *n > 0);
+    let loops = modules.iter_mut().map(|m| functions::module(m, &|name| used.get(&name) == Some(&1), &fields)).collect();
     Ok(Program {
         held,
         loops,
+        ctors,
+        ctor,
         modules,
         given: given.collect(),
         before: before.collect(),

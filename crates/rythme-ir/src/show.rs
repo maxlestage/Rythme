@@ -69,7 +69,8 @@ impl<'a> Hir<'a> {
     fn module(&mut self) {
         for t in &self.m.types {
             let variants = join(&t.variants, |(c, fields)| format!("{c}({})", join(fields, |f| f.to_string())));
-            self.line(&format!("type {} = {variants}", t.name));
+            let rule = t.rule.map_or(String::new(), |f| format!(" where fn#{}", f.0));
+            self.line(&format!("type {} = {variants}{rule}", t.name));
         }
         for (i, f) in self.m.fns.iter().enumerate() {
             self.function(FnId(i as u32), f);
@@ -201,7 +202,8 @@ impl<'a> Hir<'a> {
                 let op = op.map_or("", |(op, _)| op.symbol());
                 format!("({} with {path} {op}= {})", self.short(from)?, self.short(value)?)
             }
-            Kind::If(..) | Kind::Match(..) | Kind::Block(_) | Kind::For { .. } | Kind::While(..) => return None,
+            Kind::If(..) | Kind::Match(..) | Kind::Block(_) | Kind::For { .. } | Kind::While(..) | Kind::Ensured(_) => return None,
+            Kind::Promise(p) => format!("{} {}", p.kind.word(), self.short(&p.cond)?),
         })
     }
 
@@ -226,9 +228,15 @@ impl<'a> Hir<'a> {
                 self.line("else");
                 self.inside(|s| s.expr("", b));
             }
-            Kind::While(c, body) => {
+            Kind::While(c, body, _) => {
                 self.expr(&format!("{head}while "), c);
                 self.inside(|s| s.expr("", body));
+            }
+            Kind::Promise(p) => self.expr(&format!("{head}{} ", p.kind.word()), &p.cond),
+            Kind::Ensured(e) => {
+                self.line(&format!("{} = the result of", self.local(e.result)));
+                self.inside(|s| s.expr("", &e.body));
+                e.checks.iter().for_each(|x| self.expr("", x));
             }
             Kind::For { pats, items, body, .. } => {
                 let head = format!("{head}for {} in ", join(pats, |p| self.pat(p)));
@@ -445,6 +453,8 @@ fn end(m: &Module, b: &Body, e: &End) -> String {
                 Why::NoMethod(k) => format!("no function {k}"),
                 Why::NotWrapped => "not an option or a result".into(),
                 Why::Outside => "? outside of a function".into(),
+                Why::Rule(name) => format!("a broken condition of {name}"),
+                Why::Broken(kind) => format!("a broken {}", kind.word()),
             };
             format!("fail {why}: {}", val(b, *v))
         }

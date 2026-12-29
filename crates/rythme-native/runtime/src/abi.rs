@@ -14,6 +14,10 @@
 //! written never change, unless a single list holds the row. (These are the
 //! choices of `rythme`, in `src/buffer.rs`: adding at the end, taking the
 //! rest and changing an element cost the same in both.)
+//!
+//! A record and a value of a `type` are rows too, always whole, whose fourth
+//! word says what they are: the names of the fields, or the number of the
+//! constructor. A dict and a set are an address that only the runtime reads.
 #![allow(dead_code)]
 
 /// A name of the program without a value yet.
@@ -26,13 +30,33 @@ pub const FLOAT: i64 = 4;
 pub const OBJECT: i64 = 5;
 /// The first 8 bits. (`OBJECT` and more: the values that are counted.)
 pub const LIST: i64 = 6;
+/// The first 8 bits; the length is where a list has it.
+pub const RECORD: i64 = 7;
+pub const VARIANT: i64 = 8;
+pub const DICT: i64 = 9;
+pub const SET: i64 = 10;
 
 /// In a row: how many lists share it, how many values are written, how many
 /// fit, and where they start.
 pub const OWNERS: i32 = 0;
 pub const USED: i32 = 8;
 pub const ROOM: i32 = 16;
+/// The fourth word of a record or of a value of a `type`.
+pub const OF: i32 = 24;
 pub const ELEMENTS: i32 = 32;
+
+/// The first constructors of `Info::ctors`: those of the language.
+pub const CTORS: [&str; 4] = ["None", "Some", "Ok", "Err"];
+pub const NONE_VALUE: i64 = 0;
+pub const SOME: i64 = 1;
+pub const OK: i64 = 2;
+pub const ERR: i64 = 3;
+
+/// Where an instruction keeps the last place of a field: what the value was
+/// (the fourth word of its row), then the position of the field, or -1; then
+/// what the runtime needs. (`EMPTY`: nothing yet.)
+pub const CELL: usize = 24;
+pub const EMPTY: i64 = -1;
 
 /// No site, no function.
 pub const NONE: u32 = u32::MAX;
@@ -44,6 +68,24 @@ pub const OPERATORS: [&str; 13] = ["+", "-", "*", "/", "//", "%", "**", "==", "!
 pub const NO_CASE: i64 = 0;
 pub const NO_MATCH: i64 = 1;
 pub const NO_CLAUSE: i64 = 2;
+/// The next ones are about a field: their name is a number of `Info::names`.
+pub const NO_FIELD: i64 = 3;
+pub const NO_METHOD: i64 = 4;
+pub const NOT_WRAPPED: i64 = 5;
+pub const OUTSIDE: i64 = 6;
+/// A promise, with a list of the names it reads and their values.
+pub const REQUIRES: i64 = 7;
+pub const ENSURES: i64 = 8;
+pub const INVARIANT: i64 = 9;
+/// The condition of a type: the number of the constructor instead of a name.
+pub const RULE: i64 = 10;
+
+/// Why `rythme_wrong` runs: it goes through a value that is not made for it,
+/// or empty; what its function answered is not true or false; this answer goes
+/// in a set.
+pub const VALUE: i64 = 0;
+pub const ANSWER: i64 = 1;
+pub const KEY: i64 = 2;
 
 /// A place of the source: the file, the first byte, the one after the last.
 pub type Place = (u32, u32, u32);
@@ -65,6 +107,12 @@ pub struct Info {
     /// The functions of the language that it calls.
     pub natives: Vec<String>,
     pub changes: Vec<Change>,
+    /// The constructors: `CTORS`, then those of the program.
+    pub ctors: Vec<Ctor>,
+    /// The fields of the records that the program writes.
+    pub shapes: Vec<Vec<String>>,
+    /// The names of fields that it reads.
+    pub names: Vec<String>,
     pub functions: Vec<Function>,
     pub sites: Vec<Site>,
     /// The pieces of machine code, in the order of the table of addresses.
@@ -82,6 +130,23 @@ pub enum Constant {
     Text(String),
     Symbol(String),
     Big(String),
+    /// A value of a `type` without fields: the number of its constructor.
+    Variant(u32),
+}
+
+/// A constructor. `stored`: the names that tell it and its type apart from
+/// those of another file.
+#[derive(Debug, PartialEq, Clone)]
+pub struct Ctor {
+    pub name: String,
+    pub stored: String,
+    pub type_name: String,
+    pub type_stored: String,
+    /// Its place in its type.
+    pub index: u32,
+    pub fields: Vec<String>,
+    /// Where the condition of its type is written, after `where`.
+    pub rule: Option<Place>,
 }
 
 /// Equal to a value, or between two numbers.
@@ -101,14 +166,21 @@ pub enum Number {
     Float(f64),
 }
 
-/// `xs[i] = v`, `grid[y][x] += v`.
+/// `xs[i] = v`, `grid[y][x] += v`, `p.x = v`.
 #[derive(Debug, PartialEq, Clone)]
 pub struct Change {
     /// The operator, or `NONE`, and its place.
     pub op: u32,
     pub at: Place,
-    /// For each index: its place, and the one from the name to `]`.
-    pub steps: Vec<(Place, Place)>,
+    /// For each index: its place, and the one from the name to `]`. For each
+    /// field: its name among `Info::names`, and the place of this name.
+    pub steps: Vec<Step>,
+}
+
+#[derive(Debug, PartialEq, Clone)]
+pub enum Step {
+    Index(Place, Place),
+    Field(u32, Place),
 }
 
 /// A function of the program: its name, and its definitions.
@@ -239,9 +311,10 @@ macro_rules! fields {
         }
     };
 }
-fields!(Info sources constants questions globals known given natives changes functions sites codes frame once);
+fields!(Info sources constants questions globals known given natives changes ctors shapes names functions sites codes frame once);
 fields!(Function name clauses);
 fields!(Change op at steps);
+fields!(Ctor name stored type_name type_stored index fields rule);
 fields!(Site at extra function file hidden);
 fields!(Code kept calls);
 
@@ -265,6 +338,7 @@ macro_rules! cases {
         }
     };
 }
-cases!(Constant 0 Text(s) 1 Symbol(s) 2 Big(s));
+cases!(Constant 0 Text(s) 1 Symbol(s) 2 Big(s) 3 Variant(n));
+cases!(Step 0 Index(at, whole) 1 Field(name, at));
 cases!(Question 0 Int(n) 1 Float(x) 2 Constant(i) 3 Between(a, b) 4 Starts(s));
 cases!(Number 0 Int(n) 1 Float(x));

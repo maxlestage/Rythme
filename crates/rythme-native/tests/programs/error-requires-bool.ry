@@ -1,0 +1,7 @@
+fn odd(n) = [1, "a", 2][n]
+print(odd(0))
+fn f(n)
+  requires n
+  n
+end
+f(odd(1))

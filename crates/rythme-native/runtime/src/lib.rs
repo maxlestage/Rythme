@@ -13,25 +13,35 @@
 //! - everything runs on one thread.
 
 mod abi;
+mod alloc;
+mod bridge;
 mod list;
+mod map;
+mod numbers;
+mod order;
+mod quick;
 
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::ffi::CStr;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, Ordering::Relaxed};
 
 use abi::{Constant, Info, Number, Pack, Place, Question, NONE};
-use list::Bridge;
-use rythme::ast::{BinOp, Change, Clause, Expr, ExprKind, FnDef, Item, ListItem, Num, PatKind, Pattern, Step, Stmt, UnOp};
+use bridge::Bridge;
+use rythme::ast::{
+    BinOp, Change, Clause, Expr, ExprKind, FnDef, Item, ListItem, Num, PatKind, Pattern, PromiseKind, RecordItem, Step, Stmt, UnOp,
+};
 use rythme::bigint::BigInt;
 use rythme::buffer::Text;
 use rythme::builtins::{self, Builtin};
 use rythme::diagnostic::{self, Diagnostic, Fallible};
+use rythme::dict::Map;
 use rythme::interp::{self, binop, match_pattern, truth, Interp, MAX_LIST, MAX_TEXT};
 use rythme::source::{self, Span};
 use rythme::symbol::{Sym, SymMap};
-use rythme::value::Value;
+use rythme::value::{CtorInfo, Shape, Value};
 use rythme::{io, lang};
 
 /// A value of the machine code.
@@ -60,15 +70,28 @@ extern "C" {
     fn signal(number: i32, handler: usize) -> usize;
 }
 
+#[global_allocator]
+static MEMORY: alloc::Memory = alloc::Memory;
+
 /// How many calls may nest: what the `rythme` command allows.
 const CALLS: i64 = ((1 << 30) - (64 << 20)) / 1024;
 /// The stack for the runtime itself, above the calls of the program.
 const MARGIN: usize = 64 << 20;
 
+type Places = Option<(Rc<Shape>, Vec<usize>)>;
+
 struct State {
     info: Info,
     questions: Vec<Pattern>,
     natives: Vec<&'static Builtin>,
+    /// The constructors, by their numbers, and their numbers (when one is needed:
+    /// they start the machine of `rythme`).
+    ctors: OnceCell<(Vec<Rc<CtorInfo>>, SymMap<i64>)>,
+    /// The fields of `Info::shapes`.
+    shapes: Vec<Rc<Shape>>,
+    /// For each of them, the last record that received these fields, which it
+    /// had already: its own fields, and the places of these ones there.
+    ways: Vec<RefCell<Places>>,
     /// The words after the name of the program on the command line.
     args: Vec<String>,
     /// Where each piece of code starts, from the lowest address, and its number.
@@ -77,6 +100,36 @@ struct State {
 
 thread_local! {
     static STATE: OnceCell<&'static State> = const { OnceCell::new() };
+}
+
+impl State {
+    fn ctors(&self) -> &(Vec<Rc<CtorInfo>>, SymMap<i64>) {
+        self.ctors.get_or_init(|| {
+            let ctors: Vec<Rc<CtorInfo>> = self.info.ctors.iter().map(constructor).collect();
+            let numbers = ctors.iter().map(|c| c.id).zip(0..).collect();
+            (ctors, numbers)
+        })
+    }
+
+    fn ctor(&self, number: i64) -> &Rc<CtorInfo> {
+        &self.ctors().0[number as usize]
+    }
+
+    fn number(&self, ctor: Sym) -> i64 {
+        *self.ctors().1.get(&ctor).expect("a constructor of the program or of the language")
+    }
+}
+
+/// The fields of these records. (The same name is at the same address: enough
+/// to compare them, most of the time.)
+fn shapes(all: &[Vec<String>]) -> Vec<Rc<Shape>> {
+    let mut known: HashMap<&str, Rc<str>> = HashMap::new();
+    let mut out = Vec::new();
+    for names in all {
+        let names = names.iter().map(|n| known.entry(n).or_insert_with(|| n.as_str().into()).clone());
+        out.push(Rc::new(Shape::new(names.collect())));
+    }
+    out
 }
 
 fn state() -> &'static State {
@@ -132,14 +185,15 @@ fn start(info: &Info, args: Vec<String>, calls: i64) {
         source::add(name, text);
     }
     let constants = info.constants.iter().map(|c| match c {
-        Constant::Text(s) => Value::text(s),
-        Constant::Symbol(s) => Value::Symbol(Sym::new(s)),
-        Constant::Big(s) => Value::Big(Rc::new(BigInt::parse(s, 10).and_then(Result::ok).expect("a number"))),
+        Constant::Text(s) => object(Value::text(s)),
+        Constant::Symbol(s) => object(Value::Symbol(Sym::new(s))),
+        Constant::Big(s) => object(Value::Big(Rc::new(BigInt::parse(s, 10).and_then(Result::ok).expect("a number")))),
+        Constant::Variant(n) => list::variant((*n).into(), std::iter::empty()),
     });
-    for (i, v) in constants.enumerate() {
+    for (i, r) in constants.enumerate() {
         // SAFETY: the table has as many places as `Info::constants`, and
         // nothing else runs yet.
-        unsafe { image().constants.add(i).write(object(v)) };
+        unsafe { image().constants.add(i).write(r) };
     }
     // SAFETY: as many addresses as `Info::codes`.
     let codes = unsafe { std::slice::from_raw_parts(image().codes, info.codes.len()) };
@@ -148,6 +202,9 @@ fn start(info: &Info, args: Vec<String>, calls: i64) {
     let state = State {
         questions: info.questions.iter().map(|q| Pattern::new(question(q, info), Span::default())).collect(),
         natives: info.natives.iter().map(|n| builtins::lookup(n).expect("a function of the language")).collect(),
+        ctors: OnceCell::new(),
+        shapes: shapes(&info.shapes),
+        ways: info.shapes.iter().map(|_| RefCell::new(None)).collect(),
         starts,
         args,
         info: info.clone(),
@@ -164,9 +221,32 @@ fn start(info: &Info, args: Vec<String>, calls: i64) {
     }
 }
 
+/// Those of the language are the ones that its functions know.
+fn constructor(c: &abi::Ctor) -> Rc<CtorInfo> {
+    if abi::CTORS.contains(&c.stored.as_str()) {
+        let known = with_interp(|it| it.globals.get(&Sym::new(&c.stored)).cloned());
+        return match known {
+            Some(Value::Ctor(c)) => c,
+            Some(Value::Variant(v)) => v.ctor.clone(),
+            _ => unreachable!("a constructor of the language"),
+        };
+    }
+    Rc::new(CtorInfo {
+        type_name: Sym::new(&c.type_name),
+        name: Sym::new(&c.name),
+        id: Sym::new(&c.stored),
+        type_id: Sym::new(&c.type_stored),
+        fields: c.fields.iter().map(|f| Sym::new(f)).collect(),
+        quick: c.fields.len(),
+        rule: None,
+        index: c.index as usize,
+        doc: None,
+    })
+}
+
 // ----- what is counted ----------------------------------------------------
 
-/// How many `OBJECT`s and rows of lists exist: the tests look at it. (On one
+/// How many `OBJECT`s, rows, dicts and sets exist: the tests look at it. (On one
 /// thread: a plain addition.)
 static LIVE: AtomicI64 = AtomicI64::new(0);
 
@@ -198,6 +278,7 @@ fn question(q: &Question, info: &Info) -> PatKind {
             Constant::Text(s) => PatKind::Text(s.as_str().into()),
             Constant::Symbol(s) => PatKind::Symbol(Sym::new(s)),
             Constant::Big(s) => PatKind::Big(Rc::new(BigInt::parse(s, 10).and_then(Result::ok).expect("a number"))),
+            Constant::Variant(_) => unreachable!("a `Test::Ctor`"),
         },
     }
 }
@@ -215,8 +296,35 @@ fn raw(v: Value) -> Raw {
         Value::Bool(b) => Raw { kind: abi::BOOL, bits: b.into() },
         Value::Int(n) => Raw { kind: abi::INT, bits: n },
         Value::Float(x) => Raw { kind: abi::FLOAT, bits: x.to_bits() as i64 },
-        Value::List(_) => Bridge::default().raw(v),
+        Value::List(_) | Value::Record(_) | Value::Variant(_) | Value::Dict(_) | Value::Set(_) => Bridge::default().raw(v),
         v => object(v),
+    }
+}
+
+/// A value that `rythme` only looks at: made for it, or the one that the
+/// machine code keeps.
+enum Seen<'a> {
+    Made(Value),
+    Kept(&'a Value),
+}
+
+impl std::ops::Deref for Seen<'_> {
+    type Target = Value;
+
+    fn deref(&self) -> &Value {
+        match self {
+            Seen::Made(v) => v,
+            Seen::Kept(v) => v,
+        }
+    }
+}
+
+fn seen<'a>(r: Raw) -> Seen<'a> {
+    match r.kind {
+        // SAFETY: an `OBJECT` is an address given by `object`, still counted
+        // while the runtime looks at it.
+        abi::OBJECT => Seen::Kept(unsafe { &*(r.bits as *const Value) }),
+        _ => Seen::Made(value(r.kind, r.bits)),
     }
 }
 
@@ -229,7 +337,7 @@ fn value(kind: i64, bits: i64) -> Value {
         abi::FLOAT => Value::Float(f64::from_bits(bits as u64)),
         // SAFETY: an `OBJECT` is an address given by `object`, still counted.
         abi::OBJECT => unsafe { (*(bits as *const Value)).clone() },
-        kind if list::is_list(Raw { kind, bits }) => Bridge::default().value(Raw { kind, bits }),
+        kind if list::is_made(Raw { kind, bits }) => Bridge::default().value(Raw { kind, bits }),
         kind => unreachable!("no value of the kind {kind}"),
     }
 }
@@ -334,16 +442,21 @@ const BINARY: [BinOp; 13] = [
 pub extern "C" fn rythme_binary(out: *mut Raw, op: i64, site: i64, fp: usize, kept: i64, ak: i64, ab: i64, bk: i64, bb: i64) {
     let here = here(site, fp, kept);
     let (a, b) = (Raw { kind: ak, bits: ab }, Raw { kind: bk, bits: bb });
-    if list::is_list(a) && list::is_list(b) {
-        let (x, y) = (list::elements(a), list::elements(b));
-        let bool = |b: bool| Raw { kind: abi::BOOL, bits: b.into() };
-        match BINARY[op as usize] {
-            BinOp::Add if x.len() + y.len() > MAX_LIST => stop(interp::too_big(true, here.span()), here),
-            BinOp::Add => return put(out, list::concat(a, y)),
-            BinOp::Eq => return put(out, bool(list::same(x, y))),
-            BinOp::Ne => return put(out, bool(!list::same(x, y))),
-            op @ (BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge) => {
-                if let Some(o) = list::compare(x, y) {
+    let op = BINARY[op as usize];
+    let bool = |b: bool| Raw { kind: abi::BOOL, bits: b.into() };
+    // (The others are few instructions, or the business of `rythme`.)
+    if list::is_made(a) || list::is_made(b) {
+        match op {
+            BinOp::Eq => return put(out, bool(order::same(&[a], &[b]))),
+            BinOp::Ne => return put(out, bool(!order::same(&[a], &[b]))),
+            BinOp::Add if list::is_list(a) && list::is_list(b) => {
+                if list::len(a) + list::len(b) > MAX_LIST {
+                    stop(interp::too_big(true, here.span()), here);
+                }
+                return put(out, list::concat(a, list::elements(b)));
+            }
+            BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
+                if let Some(o) = order::compare(a, b) {
                     return put(
                         out,
                         bool(match op {
@@ -357,15 +470,8 @@ pub extern "C" fn rythme_binary(out: *mut Raw, op: i64, site: i64, fp: usize, ke
             }
             _ => {}
         }
-    } else if list::is_list(a) || list::is_list(b) {
-        // (`xs == ()`: whatever the length of the list.)
-        match BINARY[op as usize] {
-            BinOp::Eq => return put(out, Raw { kind: abi::BOOL, bits: 0 }),
-            BinOp::Ne => return put(out, Raw { kind: abi::BOOL, bits: 1 }),
-            _ => {}
-        }
     }
-    give(out, here.or_stop(binop(BINARY[op as usize], &value(ak, ab), &value(bk, bb), here.span())));
+    give(out, here.or_stop(binop(op, &seen(a), &seen(b), here.span())));
 }
 
 /// `-x` and `not x`.
@@ -380,8 +486,8 @@ pub extern "C" fn rythme_unary(out: *mut Raw, not: i64, site: i64, fp: usize, ke
 /// Does the value answer the question of a pattern?
 #[no_mangle]
 pub extern "C" fn rythme_matches(question: i64, kind: i64, bits: i64) -> i64 {
-    // (No question here is about the lists.)
-    if list::is_list(Raw { kind, bits }) {
+    // (No question here is about the values made of others.)
+    if list::is_made(Raw { kind, bits }) {
         return 0;
     }
     match_pattern(&state().questions[question as usize], &value(kind, bits), &SymMap::default(), &mut Vec::new()).into()
@@ -407,10 +513,10 @@ pub extern "C" fn rythme_range(out: *mut Raw, site: i64, fp: usize, kept: i64, a
 #[no_mangle]
 pub extern "C" fn rythme_text(out: *mut Raw, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
     let (mut long, mut rest) = (None, String::with_capacity(32));
-    for (i, part) in values(from, n).enumerate() {
-        match part {
+    for (i, part) in given(from, n).iter().enumerate() {
+        match &*seen(*part) {
             // `"{long}..."` in a loop: the rest goes in the room after it.
-            Value::Text(t) if i == 0 && t.len() >= 32 => long = Some(t),
+            Value::Text(t) if i == 0 && t.len() >= 32 => long = Some(t.clone()),
             part => part.write_display(&mut rest),
         }
     }
@@ -433,7 +539,7 @@ pub extern "C" fn rythme_text(out: *mut Raw, site: i64, fp: usize, kept: i64, fr
 pub extern "C" fn rythme_native(out: *mut Raw, native: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
     let args = given(from, n);
     let f = state().natives[native as usize];
-    if let Some(r) = quick(f.name, args) {
+    if let Some(r) = quick::run(f.name, args) {
         return put(out, r);
     }
     let here = here(site, fp, kept);
@@ -441,154 +547,75 @@ pub extern "C" fn rythme_native(out: *mut Raw, native: i64, site: i64, fp: usize
     let values: Vec<Value> = args.iter().map(|r| lists.value(*r)).collect();
     let r = here.or_stop(with_interp(|it| (f.func)(it, &values, here.span())));
     let r = lists.raw(r);
-    if taken(f.name) {
+    if quick::takes(f.name) {
         args.iter().for_each(|a| list::forget(*a));
     }
     put(out, r);
 }
 
-/// The functions that take over their arguments (`counts::takes`).
-fn taken(name: &str) -> bool {
-    matches!(name, "push" | "set_at")
-}
-
-/// The usual cases of the functions on lists, without a copy of the list. The
-/// others, the errors too, are for `rythme`.
-fn quick(name: &str, args: &[Raw]) -> Option<Raw> {
-    let (l, rest) = args.split_first()?;
-    if !list::is_list(*l) {
-        return None;
-    }
-    let len = list::len(*l);
-    let index = |r: &Raw| (r.kind == abi::INT && r.bits >= 0).then(|| (r.bits as usize).min(len));
-    Some(match (name, rest) {
-        ("push", [x]) if len < MAX_LIST => list::append(*l, *x),
-        ("set_at", [i, x]) => {
-            let (mut l, i) = (*l, list::position(*l, *i)?);
-            // SAFETY: the place is used at once.
-            let old = unsafe { list::only(&mut l, i).replace(*x) };
-            list::forget(old);
-            l
-        }
-        ("take", [n]) => list::slice(*l, 0, index(n)?),
-        ("drop", [n]) => list::slice(*l, index(n)?, len),
-        ("len" | "count", []) => Raw { kind: abi::INT, bits: len as i64 },
-        ("is_empty", []) => Raw { kind: abi::BOOL, bits: (len == 0).into() },
-        ("contains", [x]) => {
-            let x = std::slice::from_ref(x);
-            let found = list::elements(*l).iter().any(|y| list::same(std::slice::from_ref(y), x));
-            Raw { kind: abi::BOOL, bits: found.into() }
-        }
-        ("reverse", []) => list::make(list::elements(*l).iter().rev().map(|x| list::dup(*x))),
-        ("sum", []) => return sum(list::elements(*l)),
-        // `rythme` only moves the elements: a list among them may be long.
-        ("slice", [start, ends @ ..]) => {
-            let bound = |r: &Raw| (r.kind == abi::INT).then(|| from_end(r.bits, len));
-            let start = bound(start)?;
-            let end = ends.first().map_or(Some(len), bound)?;
-            list::slice(*l, start, end.max(start))
-        }
-        ("insert_at", [i, x]) => {
-            // (One more place than there are elements.)
-            let i = usize::try_from(if i.bits < 0 { i.bits + len as i64 + 1 } else { i.bits });
-            let i = i.ok().filter(|i| rest[0].kind == abi::INT && *i <= len)?;
-            let (before, after) = list::elements(*l).split_at(i);
-            made(len + 1, before.iter().chain([x]).chain(after))
-        }
-        ("remove_at", [i]) => {
-            let i = list::position(*l, *i)?;
-            let xs = list::elements(*l);
-            made(len - 1, xs[..i].iter().chain(&xs[i + 1..]))
-        }
-        ("step_by", [n]) if n.kind == abi::INT && n.bits > 0 => {
-            let n = n.bits as usize;
-            made(len.div_ceil(n), list::elements(*l).iter().step_by(n))
-        }
-        ("enumerate", []) => list::make(list::elements(*l).iter().enumerate().map(|(i, x)| {
-            let i = Raw { kind: abi::INT, bits: i as i64 };
-            made(2, [&i, x].into_iter())
-        })),
-        ("zip", others) if others.iter().all(|l| list::is_list(*l)) => {
-            let lists: Vec<&[Raw]> = args.iter().map(|l| list::elements(*l)).collect();
-            let n = lists.iter().map(|l| l.len()).min().unwrap_or(0);
-            list::make((0..n).map(|i| made(lists.len(), lists.iter().map(|l| &l[i]))))
-        }
-        ("flatten", []) => {
-            let lists = list::elements(*l);
-            let size = lists.iter().try_fold(0, |n, l| list::is_list(*l).then(|| n + list::len(*l)))?;
-            if size > MAX_LIST {
-                return None;
-            }
-            made(size, lists.iter().flat_map(|l| list::elements(*l)))
-        }
-        _ => return None,
-    })
-}
-
-/// A new list with these values, which others hold too.
-fn made<'a>(n: usize, values: impl Iterator<Item = &'a Raw>) -> Raw {
-    list::make_of(n, values.map(|x| list::dup(*x)))
-}
-
-/// A bound of `slice` (negative: from the end), brought into the list.
-fn from_end(n: i64, len: usize) -> usize {
-    let n = if n < 0 { n + len as i64 } else { n };
-    n.clamp(0, len as i64) as usize
-}
-
-/// The sum of whole numbers and of Floats; nothing when it needs more.
-fn sum(xs: &[Raw]) -> Option<Raw> {
-    let (mut whole, mut at) = (0i64, 0);
-    while let Some(x) = xs.get(at).filter(|x| x.kind == abi::INT) {
-        whole = whole.checked_add(x.bits)?;
-        at += 1;
-    }
-    if at == xs.len() {
-        return Some(Raw { kind: abi::INT, bits: whole });
-    }
-    let mut total = whole as f64;
-    for x in &xs[at..] {
-        total += match x.kind {
-            abi::FLOAT => f64::from_bits(x.bits as u64),
-            abi::INT => x.bits as f64,
-            _ => return None,
-        };
-    }
-    Some(Raw { kind: abi::FLOAT, bits: total.to_bits() as i64 })
-}
-
-/// An error of `map`, `filter`..., whose loop is machine code: with `answer`,
-/// what the given function answered is not true or false; else, what it goes
-/// through is not a list.
+/// What `map`, `filter`..., whose loop is machine code, do without calling
+/// their function, which takes from `min` to `max` arguments: an error, or the
+/// result when they go through nothing. `what`: see `abi::ANSWER`.
 #[no_mangle]
-pub extern "C" fn rythme_wrong(native: i64, answer: i64, site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn rythme_wrong(
+    out: *mut Raw,
+    native: i64,
+    what: i64,
+    min: i64,
+    max: i64,
+    site: i64,
+    fp: usize,
+    kept: i64,
+    from: *const Raw,
+    n: i64,
+) {
+    if what == abi::KEY && map::is_key(given(from, n)[0]) {
+        return;
+    }
     let here = here(site, fp, kept);
     let f = state().natives[native as usize];
-    let v = value(kind, bits);
-    let r = if answer != 0 {
-        let name = Sym::new("#answer");
+    let args = values(from, n).collect::<Vec<_>>();
+    let r = if what == abi::VALUE {
         with_interp(|it| {
-            it.globals.insert(name, v);
-            let given = function(None, 1, Expr::new(ExprKind::Var(name), Span::default()), Span::default());
-            let given = it.eval_top(&given).expect("a function");
-            (f.func)(it, &[Value::list(vec![Value::Unit]), given], here.span())
+            let given = takes(it, min as usize, max as usize);
+            (f.func)(it, &[args, vec![given]].concat(), here.span())
         })
     } else {
-        let print = Value::Builtin(builtins::lookup("print").expect("print"));
-        let mut args = vec![v];
-        // (`fold` and `scan` have one more, before the function.)
-        args.resize(f.min.max(2) - 1, Value::Unit);
-        args.push(print);
-        with_interp(|it| (f.func)(it, &args, here.span()))
+        // (A function that answers this.)
+        let list = [Value::Unit];
+        let through =
+            if what == abi::KEY { Value::Set(Map::from_sorted(vec![(Value::Unit, Value::Unit)])) } else { Value::list(list.to_vec()) };
+        let name = Sym::new("#answer");
+        with_interp(|it| {
+            it.globals.insert(name, args[0].clone());
+            let given = function(None, 1, Expr::new(ExprKind::Var(name), Span::default()), Span::default());
+            let given = it.eval_top(&given).expect("a function");
+            (f.func)(it, &[through, given], here.span())
+        })
     };
-    stop(r.err().expect("an error"), here);
+    give(out, here.or_stop(r));
+}
+
+/// A function that takes from `min` to `max` arguments, never called.
+fn takes(it: &mut Interp, min: usize, max: usize) -> Value {
+    if let Some(b) = builtins::BUILTINS.iter().find(|b| (b.min, b.max) == (min, max)) {
+        return Value::Builtin(b);
+    }
+    let nothing = || Expr::new(ExprKind::Unit, Span::default());
+    let mut f = clause(max, nothing(), Span::default());
+    f.defaults = (min..max).map(|_| nothing()).collect();
+    it.eval_top(&lambda(None, vec![Rc::new(f)])).expect("a function")
 }
 
 /// `fn(_ _) = body`, whose definition is at this place.
 fn function(name: Option<Sym>, params: usize, body: Expr, at: Span) -> Expr {
+    lambda(name, vec![Rc::new(clause(params, body, at))])
+}
+
+fn clause(params: usize, body: Expr, at: Span) -> Clause {
     let params = (0..params).map(|_| Pattern::new(PatKind::Wildcard, at)).collect();
-    let clause = Clause { params, defaults: Vec::new(), guard: None, body, span: at, ret: None };
-    lambda(name, vec![Rc::new(clause)])
+    Clause { params, defaults: Vec::new(), guard: None, body, span: at, ret: None }
 }
 
 fn lambda(name: Option<Sym>, clauses: Vec<Rc<Clause>>) -> Expr {
@@ -657,9 +684,36 @@ pub extern "C" fn rythme_sized(site: i64, fp: usize, kept: i64, _: i64) {
     stop(interp::too_big(true, here.span()), here);
 }
 
-/// `x[i]`, when it is not an element of a list: a character, or an error.
+/// What a list has at this position, a record in this field, a dict for this key.
+fn part(x: Raw, i: Raw) -> Option<Raw> {
+    match x.kind & 0xFF {
+        abi::LIST => list::position(x, i).map(|at| list::elements(x)[at]),
+        abi::RECORD => list::shape(x).position(text(i)?).map(|at| list::elements(x)[at]),
+        abi::DICT if map::is_key(i) => map::get(x, i),
+        _ => None,
+    }
+}
+
+/// The text of a value that is one.
+fn text<'a>(r: Raw) -> Option<&'a str> {
+    if r.kind != abi::OBJECT {
+        return None;
+    }
+    // SAFETY: an `OBJECT` is an address given by `object`, still counted.
+    match unsafe { &*(r.bits as *const Value) } {
+        Value::Text(t) => Some(t),
+        _ => None,
+    }
+}
+
+/// `x[i]`, when it is not an element of a list: the value of a key, a
+/// character, or an error.
 #[no_mangle]
 pub extern "C" fn rythme_index(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bits: i64, ik: i64, ib: i64) {
+    let (x, i) = (Raw { kind, bits }, Raw { kind: ik, bits: ib });
+    if let Some(part) = part(x, i) {
+        return put(out, list::dup(part));
+    }
     let here = here(site, fp, kept);
     let r = eval(&[value(kind, bits), value(ik, ib)], |v| {
         Expr::new(ExprKind::Index(Box::new(v(0, here.span())), Box::new(v(1, here.extra()))), here.span())
@@ -667,16 +721,124 @@ pub extern "C" fn rythme_index(out: *mut Raw, site: i64, fp: usize, kept: i64, k
     give(out, here.or_stop(r));
 }
 
-/// `for` with `names` names on something that is not made for it.
+/// What a `for` with `names` names goes through, when it is not a list: the
+/// elements of a set, the pairs of a dict; or an error. Takes over the value.
 #[no_mangle]
-pub extern "C" fn rythme_items(names: i64, site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
-    let here = here(site, fp, kept);
-    let r = eval(&[value(kind, bits)], |v| {
-        let body = function(None, names as usize, Expr::new(ExprKind::Unit, here.extra()), here.extra());
-        Expr::new(ExprKind::For(Box::new(v(0, here.span())), Box::new(body)), here.span())
-    });
-    stop(r.err().expect("an error"), here);
+pub extern "C" fn rythme_items(out: *mut Raw, names: i64, site: i64, fp: usize, kept: i64, kind: i64, bits: i64) {
+    let x = Raw { kind, bits };
+    let items = match (kind, names) {
+        (abi::SET, 1) => list::make_of(map::tree(x).len(), map::tree(x).keys().map(|k| list::dup(k.raw()))),
+        (abi::DICT, 2) => list::make(map::tree(x).iter().map(|(k, v)| made(2, [&k.raw(), &v.raw()].into_iter()))),
+        (_, 2) if list::is_list(x) => return put(out, x),
+        _ => {
+            let here = here(site, fp, kept);
+            let r = eval(&[value(kind, bits)], |v| {
+                let body = function(None, names as usize, Expr::new(ExprKind::Unit, here.extra()), here.extra());
+                Expr::new(ExprKind::For(Box::new(v(0, here.span())), Box::new(body)), here.span())
+            });
+            stop(r.err().expect("an error"), here);
+        }
+    };
+    list::forget(x);
+    put(out, items);
 }
+
+/// A new list with these values, which others hold too.
+fn made<'a>(n: usize, values: impl Iterator<Item = &'a Raw>) -> Raw {
+    list::make_of(n, values.map(|x| list::dup(*x)))
+}
+
+// ----- records, types ----------------------------------------------------
+
+/// `{x: 1 y: 2}`: takes over the values.
+#[no_mangle]
+pub extern "C" fn rythme_record(out: *mut Raw, shape: i64, from: *const Raw) {
+    let shape = &state().shapes[shape as usize];
+    put(out, list::record(shape.clone(), given(from, shape.len() as i64).iter().copied()));
+}
+
+/// `{..r x: 1}`: takes over the record and the values.
+#[no_mangle]
+pub extern "C" fn rythme_with(out: *mut Raw, shape: i64, kind: i64, bits: i64, from: *const Raw) {
+    let r = Raw { kind, bits };
+    let names = state().shapes[shape as usize].names();
+    let values = given(from, names.len() as i64);
+    // The same line often changes records with the same fields.
+    let mut ways = state().ways[shape as usize].borrow_mut();
+    if !ways.as_ref().is_some_and(|w| std::ptr::eq(&*w.0, list::shape(r))) {
+        let shape = list::shape_too(r);
+        let places: Option<Vec<usize>> = names.iter().map(|name| shape.position(name)).collect();
+        *ways = places.map(|places| (shape, places));
+    }
+    if let Some((_, places)) = &*ways {
+        return put(out, list::with_at(r, places, values));
+    }
+    drop(ways);
+    put(out, names.iter().zip(values).fold(r, |r, (name, x)| list::with(r, name, *x)));
+}
+
+/// `{..r ..x}`: takes over the first one.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn rythme_merge(out: *mut Raw, site: i64, fp: usize, kept: i64, rk: i64, rb: i64, xk: i64, xb: i64) {
+    let (r, x) = (Raw { kind: rk, bits: rb }, Raw { kind: xk, bits: xb });
+    if xk & 0xFF != abi::RECORD {
+        let here = here(site, fp, kept);
+        let e = eval(&[value(xk, xb)], |v| Expr::new(ExprKind::Record(vec![RecordItem::Spread(v(0, here.span()))]), here.span()));
+        stop(e.err().expect("not a record"), here);
+    }
+    if list::len(r) == 0 {
+        list::forget(r);
+        return put(out, list::dup(x));
+    }
+    let fields = list::shape(x).names().iter().zip(list::elements(x));
+    put(out, fields.fold(r, |r, (name, v)| list::with(r, name, list::dup(*v))));
+}
+
+/// `Circle(2)`: takes over the values.
+#[no_mangle]
+pub extern "C" fn rythme_variant(out: *mut Raw, ctor: i64, from: *const Raw, n: i64) {
+    put(out, list::variant(ctor, given(from, n).iter().copied()));
+}
+
+/// Where the field of this name is in a record or a value of a `type`, or -1;
+/// the machine code finds it in `cell` the next times (see `abi::CELL`).
+#[no_mangle]
+pub extern "C" fn rythme_find(cell: usize, name: i64, kind: i64, bits: i64) -> i64 {
+    let x = Raw { kind, bits };
+    let name = &state().info.names[name as usize];
+    let record = kind & 0xFF == abi::RECORD;
+    let at = match record {
+        true => list::shape(x).position(name),
+        false => state().info.ctors[list::of(x) as usize].fields.iter().position(|f| f == name),
+    };
+    let at = at.map_or(-1, |i| i as i64);
+    // SAFETY: the address of three words that the program keeps for this, and
+    // that only this function writes. The third one: the `Shape` that the cell
+    // owns, so that no other one is ever at its address.
+    unsafe {
+        let cell = cell as *mut i64;
+        let old = cell.add(2).read();
+        cell.write(list::of(x));
+        cell.add(1).write(at);
+        cell.add(2).write(if record { Rc::into_raw(list::shape_too(x)) as i64 } else { 0 });
+        if old != 0 {
+            drop(Rc::from_raw(old as *const Shape));
+        }
+    }
+    at
+}
+
+/// `f(a b)` where `f` is a value: never a function here.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn rythme_call(site: i64, fp: usize, kept: i64, kind: i64, bits: i64, from: *const Raw, n: i64) {
+    let here = here(site, fp, kept);
+    let r = with_interp(|it| it.call(value(kind, bits), values(from, n).collect(), here.span()));
+    stop(r.err().expect("not a function"), here);
+}
+
+// ----- the parts of values ------------------------------------------------
 
 /// What is left of a list after `n` elements, of a text after `n` bytes; a
 /// question said that they exist.
@@ -703,7 +865,7 @@ pub extern "C" fn rythme_numbers(out: *mut Raw, site: i64, fp: usize, kept: i64,
     give(out, here.or_stop(r));
 }
 
-/// `x[i] = v`, `x[i][j] += v`: takes over `x` and `v`. Everything is checked
+/// `x[i] = v`, `x.a[j] += v`: takes over `x` and `v`. Everything is checked
 /// before anything changes.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
@@ -721,41 +883,111 @@ pub extern "C" fn rythme_change(
 ) {
     let here = here(site, fp, kept);
     let change = &state().info.changes[change as usize];
-    let (mut whole, given_value) = (Raw { kind: fk, bits: fb }, Raw { kind: vk, bits: vb });
-    let indices = given(indices, change.steps.len() as i64);
-    let mut old = whole;
-    for i in indices {
-        match list::is_list(old).then(|| list::position(old, *i)).flatten() {
-            Some(at) => old = list::elements(old)[at],
-            None => wrong_change(here, change, whole, indices, given_value),
+    let (whole, new) = (Raw { kind: fk, bits: fb }, Raw { kind: vk, bits: vb });
+    let mut indices = given(indices, change.steps.iter().filter(|s| matches!(s, abi::Step::Index(..))).count() as i64).iter();
+    let steps = change.steps.iter().map(|s| match s {
+        abi::Step::Index(..) => Way::Index(*indices.next().expect("an index")),
+        abi::Step::Field(name, _) => Way::Field(&state().info.names[*name as usize]),
+    });
+    let steps: Vec<Way> = steps.collect();
+    let mut old = Some(whole);
+    for (n, way) in steps.iter().enumerate() {
+        let x = old.expect("a part");
+        old = way.part(x);
+        // `d[k] = v` and `r.x = v` may add this last part.
+        let added = n + 1 == steps.len() && change.op == NONE && way.may_add(x);
+        if old.is_none() && !added {
+            wrong_change(here, change, whole, &steps, new);
         }
     }
-    let new = match change.op {
-        NONE => given_value,
-        op => {
-            let add = BINARY[op as usize] == BinOp::Add && list::is_list(old) && list::is_list(given_value);
-            if add && list::len(old) + list::len(given_value) > MAX_LIST {
+    let new = match (change.op, old) {
+        (op, Some(old)) if op != NONE => {
+            let add = BINARY[op as usize] == BinOp::Add && list::is_list(old) && list::is_list(new);
+            if add && list::len(old) + list::len(new) > MAX_LIST {
                 stop(interp::too_big(true, span(change.at)), here);
             }
             let other = || binop(BINARY[op as usize], &value(old.kind, old.bits), &value(vk, vb), span(change.at));
-            let new = added(op, old, given_value).or_else(|| other().ok().map(raw));
-            let Some(new) = new else { wrong_change(here, change, whole, indices, given_value) };
-            list::forget(given_value);
-            new
+            let r = added(op, old, new).or_else(|| other().ok().map(raw));
+            let Some(r) = r else { wrong_change(here, change, whole, &steps, new) };
+            list::forget(new);
+            r
         }
+        _ => new,
     };
-    let mut place: *mut Raw = &mut whole;
-    for i in indices {
-        // SAFETY: `place` is `whole`, or the element that the turn before
-        // gave, in a row that a single list holds: nothing else reads it.
-        place = unsafe {
-            let at = list::position(*place, *i).expect("checked before");
-            list::only(&mut *place, at)
+    put(out, changed(whole, &steps, new));
+}
+
+/// A step of a change: the part of a value that changes.
+enum Way<'a> {
+    Index(Raw),
+    Field(&'a str),
+}
+
+impl Way<'_> {
+    fn part(&self, x: Raw) -> Option<Raw> {
+        match self {
+            Way::Index(i) => part(x, *i),
+            Way::Field(name) if x.kind & 0xFF == abi::RECORD => list::shape(x).position(name).map(|at| list::elements(x)[at]),
+            Way::Field(_) => None,
+        }
+    }
+
+    /// Can a part that is not there yet be added?
+    fn may_add(&self, x: Raw) -> bool {
+        match (self, x.kind & 0xFF) {
+            (Way::Index(k), abi::DICT) => map::is_key(*k),
+            (Way::Index(k), abi::RECORD) => text(*k).is_some(),
+            (Way::Field(_), abi::RECORD) => true,
+            _ => false,
+        }
+    }
+}
+
+/// `whole` with `new` at the end of the way: takes over both. (Each value of
+/// the way leaves its place while it changes, so that nothing else holds it.)
+fn changed(whole: Raw, steps: &[Way], new: Raw) -> Raw {
+    let leave = Raw { kind: abi::UNIT, bits: 0 };
+    // The values of the way, without the part that changes, the outer one first.
+    let mut way = Vec::with_capacity(steps.len());
+    let mut x = whole;
+    for (n, step) in steps.iter().enumerate() {
+        let at = match (step, x.kind & 0xFF) {
+            (Way::Index(i), abi::LIST) => list::position(x, *i),
+            (Way::Index(i), abi::RECORD) => list::shape(x).position(text(*i).expect("a name")),
+            (Way::Field(name), abi::RECORD) => list::shape(x).position(name),
+            _ => None,
+        };
+        let last = n + 1 == steps.len();
+        let next = match at {
+            // SAFETY: the place is used at once.
+            Some(at) => unsafe { list::only(&mut x, at).replace(leave) },
+            None if last => leave,
+            None => {
+                let Way::Index(key) = step else { unreachable!("a part checked before") };
+                let mut part = leave;
+                x = map::change(x, |t| map::at(t, *key, |old| part = std::mem::replace(old, leave)));
+                part
+            }
+        };
+        way.push((x, at));
+        x = next;
+    }
+    // (The last part is the one that `new` replaces.)
+    list::forget(x);
+    let mut new = new;
+    for ((mut x, at), step) in way.into_iter().zip(steps).rev() {
+        new = match (at, step) {
+            (Some(at), _) => {
+                // SAFETY: the place is used at once; a single owner still.
+                unsafe { list::only(&mut x, at).write(new) };
+                x
+            }
+            (None, Way::Index(key)) if x.kind == abi::DICT => map::set(x, list::dup(*key), new),
+            (None, Way::Index(key)) => list::with(x, text(*key).expect("a name"), new),
+            (None, Way::Field(name)) => list::with(x, name, new),
         };
     }
-    // SAFETY: the same place, which receives another value.
-    list::forget(unsafe { place.replace(new) });
-    put(out, whole);
+    new
 }
 
 /// `a op b` when both are small whole numbers, Floats or, for `+`, lists that
@@ -788,13 +1020,21 @@ fn added(op: u32, a: Raw, b: Raw) -> Option<Raw> {
 }
 
 /// The part to change does not exist: the machine of `rythme` says why.
-fn wrong_change(here: Here, change: &abi::Change, whole: Raw, indices: &[Raw], new: Raw) -> ! {
-    let mut lists = Bridge::default();
-    let all: Vec<Value> = [&[whole], indices, &[new]].concat().into_iter().map(|r| lists.value(r)).collect();
-    let r = eval(&all, |v| {
-        let steps = change.steps.iter().enumerate().map(|(i, (at, whole))| Step::Index(v(i + 1, span(*at)), span(*whole)));
+fn wrong_change(here: Here, change: &abi::Change, whole: Raw, steps: &[Way], new: Raw) -> ! {
+    let mut there = Bridge::default();
+    let indices = steps.iter().filter_map(|s| if let Way::Index(i) = s { Some(*i) } else { None });
+    let all: Vec<Value> = [whole, new].into_iter().chain(indices).map(|r| there.value(r)).collect();
+    let r = eval_known(&all, |v| {
+        let mut n = 1;
+        let steps = change.steps.iter().map(|s| match s {
+            abi::Step::Index(at, whole) => {
+                n += 1;
+                Step::Index(v(n, span(*at)), span(*whole))
+            }
+            abi::Step::Field(name, at) => Step::Field(state().info.names[*name as usize].as_str().into(), span(*at)),
+        });
         let op = (change.op != NONE).then(|| (BINARY[change.op as usize], span(change.at)));
-        let change = Change { from: v(0, here.extra()), path: steps.collect(), op, value: v(indices.len() + 1, here.span()) };
+        let change = Change { from: v(0, here.extra()), path: steps.collect(), op, value: v(1, here.span()) };
         Expr::new(ExprKind::Change(Box::new(change)), here.span())
     });
     stop(r.err().expect("an error"), here)
@@ -829,16 +1069,7 @@ pub extern "C" fn rythme_unknown(global: i64, site: i64, fp: usize, kept: i64) {
     let trace = trace(here);
     let info = &state().info;
     let mut it = Interp::new();
-    for (i, name) in info.globals.iter().enumerate() {
-        // SAFETY: the table has as many values as `Info::globals`.
-        let r = unsafe { *image().globals.add(i) };
-        if r.kind != abi::NOTHING {
-            it.globals.insert(Sym::new(name), value(r.kind, r.bits));
-        }
-    }
-    for name in &info.known {
-        it.globals.insert(Sym::new(name), Value::Unit);
-    }
+    names(&mut it);
     // The names that the file which runs gives later.
     let given = info.given[trace.file as usize].iter().map(|(name, at)| {
         let unit = Expr::new(ExprKind::Unit, Span::default());
@@ -848,18 +1079,86 @@ pub extern "C" fn rythme_unknown(global: i64, site: i64, fp: usize, kept: i64) {
     show(it.unknown_name(Sym::new(&info.globals[global as usize]), &Default::default(), here.span()), trace);
 }
 
-/// Nothing matches (`abi::NO_CASE`...) these values.
+/// Gives the names of the program to `it`, which looks for one like them.
+fn names(it: &mut Interp) {
+    let info = &state().info;
+    for (i, name) in info.globals.iter().enumerate() {
+        // SAFETY: the table has as many values as `Info::globals`.
+        let r = unsafe { *image().globals.add(i) };
+        if r.kind != abi::NOTHING {
+            it.globals.insert(Sym::new(name), value(r.kind, r.bits));
+        }
+    }
+    // (Something that can be called, and not by the language.)
+    let called = it.globals.get(&Sym::new("Some")).cloned().expect("a constructor");
+    for name in info.known.iter().chain(info.ctors.iter().map(|c| &c.stored)) {
+        let name = Sym::new(name);
+        if it.globals.get(&name).is_none() {
+            it.globals.insert(name, called.clone());
+        }
+    }
+}
+
+/// `eval` for an error about a name.
+fn eval_known(values: &[Value], build: impl FnOnce(&dyn Fn(usize, Span) -> Expr) -> Expr) -> Fallible<Value> {
+    let mut it = Interp::new();
+    names(&mut it);
+    eval_in(&mut it, values, build)
+}
+
+/// Nothing matches (`abi::NO_CASE`...) these values, or they have no such field.
 #[no_mangle]
-pub extern "C" fn rythme_fail(why: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
+pub extern "C" fn rythme_fail(why: i64, name: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
     let here = here(site, fp, kept);
     let at = here.span();
     let args: Vec<Value> = values(from, n).collect();
     let r = match why {
         abi::NO_CASE => eval(&args, |v| Expr::new(ExprKind::Match(Box::new(v(0, at)), Vec::new()), at)),
         abi::NO_MATCH => Interp::new().bind_global(&Pattern::new(PatKind::Or(Vec::new()), at), args[0].clone()).map(|()| Value::Unit),
-        _ => return no_clause(here, args),
+        abi::NO_CLAUSE => return no_clause(here, args),
+        abi::REQUIRES => return broken(PromiseKind::Requires, here, &args[0]),
+        abi::ENSURES => return broken(PromiseKind::Ensures, here, &args[0]),
+        abi::INVARIANT => return broken(PromiseKind::Invariant, here, &args[0]),
+        abi::RULE => {
+            let ctor = state().ctor(name);
+            let rule = state().info.ctors[name as usize].rule.expect("a condition");
+            let names = ctor.fields.iter().zip(&args).map(|(f, v)| (*f, v.repr()));
+            Err(interp::broken_rule(ctor.name, span(rule), names.collect(), at))
+        }
+        abi::NOT_WRAPPED => Err(interp::try_error(&args[0], at)),
+        abi::OUTSIDE => Err(interp::question_outside(at)),
+        why => {
+            let name = &state().info.names[name as usize];
+            eval_known(&args, |v| {
+                let x = Box::new(v(0, at));
+                match why {
+                    abi::NO_FIELD => Expr::new(ExprKind::Field(x, name.as_str().into(), at), at),
+                    _ => Expr::new(ExprKind::Method(x, Sym::new(name), Vec::new(), at), at),
+                }
+            })
+        }
     };
     here.or_stop(r);
+}
+
+/// A promise is not kept; `names`: those it reads, with their values.
+fn broken(kind: PromiseKind, here: Here, names: &Value) {
+    let info = &state().info;
+    let at = here.span();
+    let trace = trace(here);
+    let name = info.functions.get(info.sites[here.site as usize].function as usize).map(|f| &f.name);
+    let name = name.filter(|n| !n.is_empty()).map(|n| Sym::new(n));
+    let list = |v: &Value| if let Value::List(l) = v { l.as_slice().to_vec() } else { unreachable!("a list") };
+    let pair = |p: &Value| match &list(p)[..] {
+        [Value::Text(name), v] => (Sym::new(name.as_str()), v.repr()),
+        _ => unreachable!("a name and its value"),
+    };
+    let names = list(names).iter().map(pair).collect();
+    let called = trace.called;
+    // (Only the name of the function is read.)
+    let f = name.map(|n| function(Some(n), 0, Expr::new(ExprKind::Unit, at), at));
+    let def = f.as_ref().and_then(|f| if let ExprKind::Lambda(def) = &f.kind { Some(&**def) } else { None });
+    show(interp::broken_promise(kind, at, def, names, called), trace);
 }
 
 /// The function has no definition for these arguments: shown at its call.
@@ -884,13 +1183,15 @@ fn no_clause(here: Here, args: Vec<Value>) {
 /// Runs a small expression on these values in the machine of `rythme`:
 /// `build` gives it from the names of the values and their places.
 fn eval(values: &[Value], build: impl FnOnce(&dyn Fn(usize, Span) -> Expr) -> Expr) -> Fallible<Value> {
+    with_interp(|it| eval_in(it, values, build))
+}
+
+fn eval_in(it: &mut Interp, values: &[Value], build: impl FnOnce(&dyn Fn(usize, Span) -> Expr) -> Expr) -> Fallible<Value> {
     let name = |i: usize| Sym::new(&format!("#v{i}"));
-    with_interp(|it| {
-        for (i, v) in values.iter().enumerate() {
-            it.globals.insert(name(i), v.clone());
-        }
-        it.eval_top(&build(&|i, at| Expr::new(ExprKind::Var(name(i)), at)))
-    })
+    for (i, v) in values.iter().enumerate() {
+        it.globals.insert(name(i), v.clone());
+    }
+    it.eval_top(&build(&|i, at| Expr::new(ExprKind::Var(name(i)), at)))
 }
 
 fn with_interp<T>(f: impl FnOnce(&mut Interp) -> T) -> T {

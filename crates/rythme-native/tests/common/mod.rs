@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 #[path = "../../../rythme-ir/tests/common/deep.rs"]
 pub mod deep;
 pub mod lists;
+pub mod records;
 
 pub const NATIVE: &str = env!("CARGO_BIN_EXE_rythme-native");
 
@@ -119,6 +120,19 @@ pub fn left(native: &mut Output) -> Option<i64> {
     n.parse().ok()
 }
 
+/// Where a program runs: a program of the repository may write files, so each
+/// run has a folder of its own, from where the repository looks the same.
+fn place(dir: &Path) -> (PathBuf, Option<Temp>) {
+    if dir != root() {
+        return (dir.to_path_buf(), None);
+    }
+    let temp = Temp::new();
+    for name in ["tests", "bench", "crates"] {
+        std::os::unix::fs::symlink(dir.join(name), temp.join(name)).expect("a new link");
+    }
+    (temp.path().to_path_buf(), Some(temp))
+}
+
 /// Compares on the program `file` of the folder `dir`, in a language;
 /// `rythme` has `limit` seconds.
 pub fn compare(dir: &Path, file: &str, lang: &str, limit: u64) -> Seen {
@@ -128,7 +142,8 @@ pub fn compare(dir: &Path, file: &str, lang: &str, limit: u64) -> Seen {
         command(Path::new(NATIVE), dir).env("RYTHME_LANG", lang).args(["build", file, "-o"]).arg(&program).output().expect("it runs");
     let said = text(&build.stderr);
     let run = |program: &Path, args: &[&str], limit| {
-        let mut c = command(program, dir);
+        let (dir, _temp) = place(dir);
+        let mut c = command(program, &dir);
         c.env("RYTHME_LANG", lang).env("RYTHME_NATIVE_COUNT", "1").args(args);
         wait(c, Duration::from_secs(limit))
     };
@@ -217,6 +232,11 @@ pub fn random_programs(usual: u64, program: fn(u64) -> String) {
         compare(temp.path(), &file, "en", 5)
     });
     let (mut ends, mut errors, mut wrong, mut wide, mut long, mut deep, mut bad) = (0, 0, 0, 0, 0, 0, Vec::new());
+    let keep = |seed: &u64, why: &str| {
+        if let Some(dir) = std::env::var_os("RYTHME_KEEP") {
+            std::fs::write(Path::new(&dir).join(format!("{seed}{why}.ry")), program(*seed)).expect("a file");
+        }
+    };
     for (seed, seen) in seeds.iter().zip(seen) {
         match seen {
             Seen::Same(0) => ends += 1,
@@ -224,13 +244,14 @@ pub fn random_programs(usual: u64, program: fn(u64) -> String) {
             // (A limit of its own: docs/architecture/NATIVE.md.)
             Seen::Refused(line) if line.contains("calls itself and holds many values") => wide += 1,
             Seen::Refused(line) => bad.push(format!("everything is supported here: {line}\n{}", program(*seed))),
-            Seen::Wrong => wrong += 1,
+            Seen::Wrong => {
+                wrong += 1;
+                keep(seed, "-refused");
+            }
             Seen::Long => long += 1,
             Seen::Deep => deep += 1,
             Seen::Differs(why) => {
-                if let Some(dir) = std::env::var_os("RYTHME_KEEP") {
-                    std::fs::write(Path::new(&dir).join(format!("{seed}.ry")), program(*seed)).expect("a file");
-                }
+                keep(seed, "");
                 bad.push(format!("{why}\n{}", program(*seed)));
             }
         }

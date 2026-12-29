@@ -1,0 +1,3 @@
+fn run_it(a) = transpose(a)
+print(1)
+print(run_it([[1], ["a"]]))

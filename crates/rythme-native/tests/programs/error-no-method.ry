@@ -1,0 +1,4 @@
+r = {nothing: 1}
+fn g(x) = x.nothing(print("before"))
+print(r.nothing)
+g(2)

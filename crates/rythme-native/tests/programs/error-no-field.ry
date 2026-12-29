@@ -1,0 +1,3 @@
+fn area(s) = s.width * s.height
+print(area({width: 2, height: 3}))
+print(area({width: 2}))

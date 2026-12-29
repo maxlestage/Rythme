@@ -1,0 +1,4 @@
+type Money = Money(value) where value >= 0
+fn all_of(xs) = map(xs, Money)
+print(all_of([1, 2]))
+print(all_of([1, 2, -3]))

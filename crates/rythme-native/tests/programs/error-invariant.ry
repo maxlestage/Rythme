@@ -1,0 +1,11 @@
+fn f(n)
+  t = 0
+  for i in 1..n do
+    invariant t < 7
+    if i == 9 then break
+    t += i
+  end
+  t
+end
+print(f(2), f(3))
+print(f(4))

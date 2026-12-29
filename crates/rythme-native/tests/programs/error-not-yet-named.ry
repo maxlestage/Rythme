@@ -1,0 +1,6 @@
+fn f(n)
+  requires n < 2 and n < later
+  n
+end
+print(f(5))
+later = 1

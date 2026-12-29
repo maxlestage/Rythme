@@ -1,0 +1,312 @@
+//! The functions of the language on lists, records, dicts, sets and Options,
+//! in their usual cases: without a copy of what they receive, as in
+//! `rythme`. The other cases, the errors too, are the code of `rythme`.
+
+use std::rc::Rc;
+
+use rythme::buffer::Text;
+use rythme::builtins;
+use rythme::interp::MAX_LIST;
+use rythme::source::Span;
+use rythme::value::{Shape, Value};
+
+use crate::map::{Own, Tree, UNIT};
+use crate::{abi, list, made, map, numbers, object, order, text, with_interp, Raw};
+
+/// The functions that take over their arguments (`counts::takes`).
+pub fn takes(name: &str) -> bool {
+    matches!(name, "push" | "set_at" | "put" | "remove")
+}
+
+fn int(n: usize) -> Raw {
+    Raw { kind: abi::INT, bits: n as i64 }
+}
+
+fn bool(b: bool) -> Raw {
+    Raw { kind: abi::BOOL, bits: b.into() }
+}
+
+fn written(s: &str) -> Raw {
+    object(Value::Text(Text::from(s)))
+}
+
+fn wrapped(ctor: i64, x: Raw) -> Raw {
+    list::variant(ctor, std::iter::once(x))
+}
+
+/// `Some(x)`, with one more owner of `x`, or `None`.
+fn option(x: Option<Raw>) -> Raw {
+    match x {
+        Some(x) => wrapped(abi::SOME, list::dup(x)),
+        None => list::variant(abi::NONE_VALUE, std::iter::empty()),
+    }
+}
+
+/// What the function gives; `None`: `rythme` runs it.
+pub fn run(name: &str, args: &[Raw]) -> Option<Raw> {
+    let Some((x, rest)) = args.split_first() else {
+        return match name {
+            "dict" => Some(map::make(Tree::new(), false)),
+            "set" => Some(map::make(Tree::new(), true)),
+            _ => None,
+        };
+    };
+    if let (true, "type_of", []) = (list::is_made(*x), name, rest) {
+        return Some(written(&type_name(*x)));
+    }
+    match x.kind & 0xFF {
+        abi::LIST => on_list(name, *x, rest, args),
+        abi::RECORD => on_record(name, *x, rest),
+        abi::VARIANT => on_option(name, *x, rest),
+        abi::DICT | abi::SET => on_map(name, *x, rest),
+        _ => None,
+    }
+}
+
+fn type_name(x: Raw) -> String {
+    match x.kind & 0xFF {
+        abi::LIST => "List",
+        abi::RECORD => "Record",
+        abi::DICT => "Dict",
+        abi::SET => "Set",
+        _ => &crate::state().info.ctors[list::of(x) as usize].type_name,
+    }
+    .into()
+}
+
+fn on_record(name: &str, r: Raw, rest: &[Raw]) -> Option<Raw> {
+    let (names, values) = (list::shape(r), list::elements(r));
+    let field = |k: &Raw| Some(names.position(text(*k)?).map(|i| values[i]));
+    Some(match (name, rest) {
+        ("len", []) => int(values.len()),
+        ("is_empty", []) => bool(values.is_empty()),
+        ("get", [k]) => option(field(k)?),
+        ("contains", [k]) => bool(field(k)?.is_some()),
+        ("put", [k, x]) => {
+            let name = text(*k)?;
+            let new = list::with(r, name, *x);
+            list::forget(*k);
+            new
+        }
+        ("keys", []) => list::make(names.names().iter().map(|k| written(k))),
+        ("values", []) => made(values.len(), values.iter()),
+        ("entries", []) => list::make(names.names().iter().zip(values).map(|(k, x)| {
+            let pair = [written(k), list::dup(*x)];
+            list::make(pair.into_iter())
+        })),
+        ("remove", [k]) => {
+            let Some(at) = names.position(text(*k)?) else {
+                list::forget(*k);
+                return Some(r);
+            };
+            let others = |i: &usize| *i != at;
+            let left = Shape::new((0..values.len()).filter(others).map(|i| names.names()[i].clone()).collect());
+            let new = list::record(Rc::new(left), (0..values.len()).filter(others).map(|i| list::dup(values[i])));
+            list::forget(*k);
+            list::forget(r);
+            new
+        }
+        ("dict", []) => {
+            let pairs = names.names().iter().zip(values).map(|(k, x)| (Own::new(written(k)), Own::of(*x)));
+            map::make(Tree::from_pairs(pairs.collect()), false)
+        }
+        _ => return None,
+    })
+}
+
+fn on_option(name: &str, x: Raw, rest: &[Raw]) -> Option<Raw> {
+    let (of, held) = (list::of(x), list::elements(x).first());
+    let good = matches!(of, abi::SOME | abi::OK);
+    if of > abi::ERR {
+        return None;
+    }
+    Some(match (name, rest) {
+        ("is_some", []) => bool(of == abi::SOME),
+        ("is_none", []) => bool(of == abi::NONE_VALUE),
+        ("is_ok", []) => bool(of == abi::OK),
+        ("is_err", []) => bool(of == abi::ERR),
+        ("unwrap", []) if good => list::dup(*held?),
+        ("expect", [m]) if good && text(*m).is_some() => list::dup(*held?),
+        ("unwrap_or", [other]) => list::dup(if good { *held? } else { *other }),
+        ("ok_or", [_]) if of == abi::SOME => wrapped(abi::OK, list::dup(*held?)),
+        ("ok_or", [e]) if of == abi::NONE_VALUE => wrapped(abi::ERR, list::dup(*e)),
+        _ => return None,
+    })
+}
+
+fn on_map(name: &str, m: Raw, rest: &[Raw]) -> Option<Raw> {
+    let (tree, set) = (map::tree(m), m.kind == abi::SET);
+    // Another one of the same kind.
+    let other = |x: &Raw| (x.kind == m.kind).then(|| map::tree(*x));
+    let found = |k: &Raw| if map::is_key(*k) { map::get(m, *k) } else { None };
+    Some(match (name, rest) {
+        ("len", []) => int(tree.len()),
+        ("is_empty", []) => bool(tree.is_empty()),
+        ("contains", [k]) => bool(found(k).is_some()),
+        ("get", [k]) if !set => option(found(k)),
+        ("put", [k, x]) if !set && map::is_key(*k) => map::set(m, *k, *x),
+        ("push", [x]) if set && map::is_key(*x) => {
+            if map::get(m, *x).is_some() {
+                list::forget(*x);
+                return Some(m);
+            }
+            map::set(m, *x, UNIT)
+        }
+        ("remove", [k]) => {
+            let new = if map::is_key(*k) && map::get(m, *k).is_some() { map::unset(m, *k) } else { m };
+            list::forget(*k);
+            new
+        }
+        ("dict", []) if !set => list::dup(m),
+        ("set", []) if set => list::dup(m),
+        ("keys", []) if !set => list::make_of(tree.len(), tree.keys().map(|k| list::dup(k.raw()))),
+        ("values", []) if set => list::make_of(tree.len(), tree.keys().map(|k| list::dup(k.raw()))),
+        ("values", []) => list::make_of(tree.len(), tree.iter().map(|(_, x)| list::dup(x.raw()))),
+        ("entries", []) if !set => list::make(tree.iter().map(|(k, x)| made(2, [&k.raw(), &x.raw()].into_iter()))),
+        ("union", [b]) => map::make(tree.union(other(b)?), set),
+        ("intersection", [b]) => map::make(tree.filter_keys(other(b)?, true), set),
+        ("difference", [b]) => map::make(tree.filter_keys(other(b)?, false), set),
+        ("is_subset", [b]) if set => bool(tree.keys_within(other(b)?)),
+        _ => return None,
+    })
+}
+
+/// (`rest`: the other arguments.)
+fn on_list(name: &str, l: Raw, rest: &[Raw], args: &[Raw]) -> Option<Raw> {
+    let len = list::len(l);
+    let index = |r: &Raw| (r.kind == abi::INT && r.bits >= 0).then(|| (r.bits as usize).min(len));
+    Some(match (name, rest) {
+        ("push", [x]) if len < MAX_LIST => list::append(l, *x),
+        ("set_at", [i, x]) => {
+            let (mut l, i) = (l, list::position(l, *i)?);
+            // SAFETY: the place is used at once.
+            let old = unsafe { list::only(&mut l, i).replace(*x) };
+            list::forget(old);
+            l
+        }
+        ("take" | "first", [n]) => list::slice(l, 0, index(n)?),
+        ("first", []) => option(list::elements(l).first().copied()),
+        ("last", []) => option(list::elements(l).last().copied()),
+        ("last", [n]) => list::slice(l, len - index(n)?, len),
+        ("get", [i]) if i.kind == abi::INT => option(list::position(l, *i).map(|at| list::elements(l)[at])),
+        ("drop", [n]) => list::slice(l, index(n)?, len),
+        ("len" | "count", []) => int(len),
+        ("is_empty", []) => bool(len == 0),
+        ("contains", [x]) => {
+            let x = std::slice::from_ref(x);
+            bool(list::elements(l).iter().any(|y| order::same(std::slice::from_ref(y), x)))
+        }
+        ("reverse", []) => list::make(list::elements(l).iter().rev().map(|x| list::dup(*x))),
+        ("sum", []) => return sum(list::elements(l)),
+        // `rythme` only moves the elements: a list among them may be long.
+        ("slice", [start, ends @ ..]) => {
+            let bound = |r: &Raw| (r.kind == abi::INT).then(|| from_end(r.bits, len));
+            let start = bound(start)?;
+            let end = ends.first().map_or(Some(len), bound)?;
+            list::slice(l, start, end.max(start))
+        }
+        ("insert_at", [i, x]) => {
+            // (One more place than there are elements.)
+            let i = usize::try_from(if i.bits < 0 { i.bits + len as i64 + 1 } else { i.bits });
+            let i = i.ok().filter(|i| rest[0].kind == abi::INT && *i <= len)?;
+            let (before, after) = list::elements(l).split_at(i);
+            made(len + 1, before.iter().chain([x]).chain(after))
+        }
+        ("remove_at", [i]) => {
+            let i = list::position(l, *i)?;
+            let xs = list::elements(l);
+            made(len - 1, xs[..i].iter().chain(&xs[i + 1..]))
+        }
+        ("step_by", [n]) if n.kind == abi::INT && n.bits > 0 => {
+            let n = n.bits as usize;
+            made(len.div_ceil(n), list::elements(l).iter().step_by(n))
+        }
+        ("enumerate", []) => list::make(list::elements(l).iter().enumerate().map(|(i, x)| made(2, [&int(i), x].into_iter()))),
+        ("zip", others) if others.iter().all(|l| list::is_list(*l)) => {
+            let lists: Vec<&[Raw]> = args.iter().map(|l| list::elements(*l)).collect();
+            let n = lists.iter().map(|l| l.len()).min().unwrap_or(0);
+            list::make((0..n).map(|i| made(lists.len(), lists.iter().map(|l| &l[i]))))
+        }
+        ("flatten", []) => {
+            let lists = list::elements(l);
+            let size = lists.iter().try_fold(0, |n, l| list::is_list(*l).then(|| n + list::len(*l)))?;
+            if size > MAX_LIST {
+                return None;
+            }
+            made(size, lists.iter().flat_map(|l| list::elements(*l)))
+        }
+        ("split_at", [i]) if i.kind == abi::INT => {
+            let i = from_end(i.bits, len);
+            list::make([list::slice(l, 0, i), list::slice(l, i, len)].into_iter())
+        }
+        ("chunks", [n]) if n.kind == abi::INT && n.bits > 0 => {
+            let n = n.bits as usize;
+            list::make((0..len.div_ceil(n)).map(|i| list::slice(l, i * n, (i * n).saturating_add(n).min(len))))
+        }
+        ("windows", [n]) if n.kind == abi::INT && n.bits > 0 => {
+            let n = n.bits as usize;
+            list::make((0..(len + 1).saturating_sub(n)).map(|i| list::slice(l, i, i + n)))
+        }
+        ("dict", []) => {
+            let pair = |p: &Raw| list::is_list(*p).then(|| list::elements(*p)).filter(|p| p.len() == 2 && map::is_key(p[0]));
+            let pairs: Option<Vec<(Own, Own)>> =
+                list::elements(l).iter().map(|p| pair(p).map(|p| (Own::of(p[0]), Own::of(p[1])))).collect();
+            map::make(Tree::from_pairs(pairs?), false)
+        }
+        ("set", []) => {
+            let keys = list::elements(l);
+            if !keys.iter().all(|k| map::is_key(*k)) {
+                return None;
+            }
+            map::make(Tree::from_pairs(keys.iter().map(|k| (Own::of(*k), Own::new(UNIT))).collect()), true)
+        }
+        // (By chance: on the positions, so that nothing else is copied.)
+        ("random", []) if len > 0 => {
+            let Value::Int(i) = by_chance("random", &[Value::Int(0), Value::Int(len as i64 - 1)]) else { unreachable!("a position") };
+            list::dup(list::elements(l)[i as usize])
+        }
+        ("shuffle", []) => {
+            let Value::List(order) = by_chance("shuffle", &[Value::list((0..len as i64).map(Value::Int).collect())]) else {
+                unreachable!("a list")
+            };
+            list::make(order.iter().map(|i| {
+                let Value::Int(i) = i else { unreachable!("a position") };
+                list::dup(list::elements(l)[*i as usize])
+            }))
+        }
+        _ => return numbers::run(name, l, rest),
+    })
+}
+
+/// A function of the language that never fails with these arguments.
+fn by_chance(name: &str, args: &[Value]) -> Value {
+    let f = builtins::lookup(name).expect("a function of the language");
+    with_interp(|it| (f.func)(it, args, Span::default())).expect("right arguments")
+}
+
+/// A bound of `slice` (negative: from the end), brought into the list.
+fn from_end(n: i64, len: usize) -> usize {
+    let n = if n < 0 { n + len as i64 } else { n };
+    n.clamp(0, len as i64) as usize
+}
+
+/// The sum of whole numbers and of Floats; nothing when it needs more.
+fn sum(xs: &[Raw]) -> Option<Raw> {
+    let (mut whole, mut at) = (0i64, 0);
+    while let Some(x) = xs.get(at).filter(|x| x.kind == abi::INT) {
+        whole = whole.checked_add(x.bits)?;
+        at += 1;
+    }
+    if at == xs.len() {
+        return Some(Raw { kind: abi::INT, bits: whole });
+    }
+    let mut total = whole as f64;
+    for x in &xs[at..] {
+        total += match x.kind {
+            abi::FLOAT => f64::from_bits(x.bits as u64),
+            abi::INT => x.bits as f64,
+            _ => return None,
+        };
+    }
+    Some(Raw { kind: abi::FLOAT, bits: total.to_bits() as i64 })
+}

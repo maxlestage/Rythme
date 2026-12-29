@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use crate::syntax::{BigInt, BinOp, FnDef, Num, Span, Sym, Ty, UnOp};
+use crate::syntax::{BigInt, BinOp, FnDef, Num, PromiseKind, Span, Sym, Ty, UnOp};
 
 /// A number for each function, local name and name of the program.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
@@ -64,6 +64,8 @@ pub struct TypeDef {
     pub name: Sym,
     /// The constructors and their fields.
     pub variants: Vec<(Sym, Vec<Sym>)>,
+    /// The condition that the fields of each value keep, after `where`.
+    pub rule: Option<FnId>,
 }
 
 /// Code outside of any function: a line of the file, a test.
@@ -167,14 +169,21 @@ pub enum Kind {
     SetGlobal(GlobalId, Box<Expr>),
     /// `[a b] = value`; the span is the pattern's (E006).
     Take(Pat, Box<Expr>, Span),
-    /// `head`: the `for` and its names, for messages.
+    /// `head`: the `for` and its names, for messages. `after`: its
+    /// `invariant`s, once there are no more elements.
     For {
         pats: Vec<Pat>,
         items: Box<Expr>,
         body: Box<Expr>,
+        after: Vec<Expr>,
         head: Span,
     },
-    While(Box<Expr>, Box<Expr>),
+    /// The condition, the body, then its `invariant`s when the condition is false.
+    While(Box<Expr>, Box<Expr>, Vec<Expr>),
+    /// `requires n > 0`: gives `()`, or E029. The span is the condition's.
+    Promise(Box<Promise>),
+    /// The body of a function with an `ensures`: only there.
+    Ensured(Box<Ensured>),
     Try(Box<Expr>),
     Return(Box<Expr>),
     /// `break` and `continue`, of the loop around.
@@ -189,6 +198,22 @@ pub enum Kind {
         op: Option<(BinOp, Span)>,
         value: Box<Expr>,
     },
+}
+
+pub struct Promise {
+    pub kind: PromiseKind,
+    pub cond: Expr,
+    /// The names that the condition reads, and their values: the message
+    /// shows them, but the functions and what has no value.
+    pub shown: Vec<(Sym, Expr)>,
+}
+
+pub struct Ensured {
+    pub body: Expr,
+    /// What each result of the body receives, `return` too.
+    pub result: LocalId,
+    /// The promises about it. The parameters have the values of the call there.
+    pub checks: Vec<Expr>,
 }
 
 /// A step to a part of a value.
@@ -278,9 +303,22 @@ impl Expr {
             | Kind::Take(_, a, _)
             | Kind::Try(a)
             | Kind::Return(a) => f(a),
-            Kind::Binary(_, a, b, _) | Kind::Range(a, b) | Kind::Index(a, b) | Kind::While(a, b) => {
+            Kind::Binary(_, a, b, _) | Kind::Range(a, b) | Kind::Index(a, b) => {
                 f(a);
                 f(b);
+            }
+            Kind::While(c, body, after) => {
+                f(c);
+                f(body);
+                after.iter().for_each(f);
+            }
+            Kind::Promise(p) => {
+                f(&p.cond);
+                p.shown.iter().for_each(|(_, x)| f(x));
+            }
+            Kind::Ensured(e) => {
+                f(&e.body);
+                e.checks.iter().for_each(f);
             }
             Kind::Call(x, args) => {
                 f(x);
@@ -312,9 +350,10 @@ impl Expr {
                     f(&a.body);
                 }
             }
-            Kind::For { items, body, .. } => {
+            Kind::For { items, body, after, .. } => {
                 f(items);
                 f(body);
+                after.iter().for_each(f);
             }
             Kind::Change { from, path, value, .. } => {
                 f(from);

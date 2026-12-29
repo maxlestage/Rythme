@@ -1,0 +1,8 @@
+type Money = Money(value, name) where value >= 0 and len(name) == 3
+fn made(n) = Money(n, "eur")
+fn value_of(n)
+  m = made(n)
+  m.value
+end
+print(value_of(1))
+print(value_of(-1))

@@ -7,13 +7,13 @@ use std::rc::Rc;
 
 use crate::hir::*;
 use crate::syntax::ast::{self, ExprKind, ListItem, PatKind, Pattern, RecordItem, Stmt, TemplatePart};
-use crate::syntax::{FnDef, Span, Sym, SymMap, Ty};
+use crate::syntax::{used_names, FnDef, PromiseKind, Span, Sym, SymMap, Ty};
 use crate::Unsupported;
 
 type Res<T> = Result<T, Unsupported>;
 
-/// What is refused for the promises of 5.0, that this form does not have yet.
-pub const PROMISE: &str = "a promise (`requires`, `ensures`, `invariant`, `where`)";
+/// What is refused for the promises, that this form does not have yet there.
+pub const PROMISE: &str = "a promise of an `async fn`";
 
 /// What the rest of the program says about the names of a file.
 pub struct Env<'a> {
@@ -116,15 +116,16 @@ impl Resolver<'_> {
     fn file(&mut self, items: &[ast::Item]) -> Res<()> {
         // The types and the functions exist before the first line runs.
         let mut times: SymMap<u32> = SymMap::default();
+        let mut rules = Vec::new();
         for item in items {
             match item {
                 ast::Item::Type(t) => {
-                    if let Some(rule) = &t.rule {
-                        return Err(Unsupported(PROMISE, rule.span));
-                    }
+                    let rule = t.rule.as_ref().map(|def| (self.new_fn(), def));
+                    rules.extend(rule);
+                    let rule = rule.map(|r| r.0);
                     let variants: Vec<_> = t.variants.iter().map(|v| (self.stored(v.name), v.fields.clone())).collect();
                     self.known.extend(variants.iter().map(|v| (v.0, ())));
-                    self.m.types.push(TypeDef { name: self.stored(t.name), variants });
+                    self.m.types.push(TypeDef { name: self.stored(t.name), variants, rule });
                 }
                 ast::Item::Stmt(Stmt::Fn(def)) => {
                     let name = self.stored(def.name.ok_or(Unsupported("a function without a name", def.span))?);
@@ -153,7 +154,7 @@ impl Resolver<'_> {
                 defs.push((id, def));
             }
         }
-        for (id, def) in defs {
+        for (id, def) in rules.into_iter().chain(defs) {
             self.func(def, id, Vec::new(), &[])?;
         }
         self.line = true;
@@ -405,7 +406,7 @@ impl Resolver<'_> {
                 });
             }
             let guard = c.guard.as_ref().map(|g| self.expr(g)).transpose()?;
-            clauses.push(Clause { params, guard, body: self.expr(&c.body)? });
+            clauses.push(Clause { params, guard, body: self.body(def, &c.body)? });
         }
         let f = self.funs.pop().expect("the function");
         let taken = f.captures.iter().map(|&(t, l)| (t, f.locals[l.0 as usize].name)).collect();
@@ -421,6 +422,41 @@ impl Resolver<'_> {
             def: def.clone(),
         });
         Ok(taken)
+    }
+
+    /// The body of a definition of `def`: with an `ensures`, its result is checked.
+    fn body(&mut self, def: &FnDef, body: &ast::Expr) -> Res<Expr> {
+        if def.is_async {
+            if let Some(p) = ast::promises(body).next() {
+                return Err(Unsupported(PROMISE, p.at));
+            }
+        }
+        let ensures: Vec<&ast::Promise> = ast::promises(body).filter(|p| p.kind == PromiseKind::Ensures).collect();
+        if ensures.is_empty() {
+            return self.expr(body);
+        }
+        let mark = self.f().names.len();
+        let name = Sym::new("result");
+        let result = self.new_local(Some(name), body.span);
+        self.bind(name, result);
+        let checks = ensures.into_iter().map(|p| self.promise(p)).collect::<Res<_>>()?;
+        self.f().names.truncate(mark);
+        let inside = self.expr(body)?;
+        Ok(at(Kind::Ensured(Box::new(Ensured { body: inside, result, checks })), body.span))
+    }
+
+    fn promise(&mut self, p: &ast::Promise) -> Res<Expr> {
+        let cond = self.expr(p.written())?;
+        let mut names = Vec::new();
+        used_names(p.written(), &mut names);
+        let shown = names.into_iter().map(|s| (s, self.name(s, p.at)));
+        let shown = shown.filter(|(_, x)| !matches!(x.kind, Kind::Sibling(_))).collect();
+        Ok(at(Kind::Promise(Box::new(Promise { kind: p.kind, cond, shown })), p.at))
+    }
+
+    /// The `invariant`s of the body of a loop, for its end.
+    fn invariants(&mut self, body: &ast::Expr) -> Res<Vec<Expr>> {
+        ast::promises(body).filter(|p| p.kind == PromiseKind::Invariant).map(|p| self.promise(p)).collect()
     }
 
     /// Functions written one after the other in a block: each one sees the
@@ -542,11 +578,11 @@ impl Resolver<'_> {
                 let pats = self.pats(&clause.params)?;
                 let body = self.boxed(&clause.body)?;
                 self.f().names.truncate(mark);
-                Kind::For { pats, items, body, head: clause.span }
+                let after = self.invariants(&clause.body)?;
+                Kind::For { pats, items, body, after, head: clause.span }
             }
-            ExprKind::While(c, body) => Kind::While(self.boxed(c)?, self.boxed(body)?),
-            // Never left out: a program without its promises is another program.
-            ExprKind::Promise(_) => return Err(Unsupported(PROMISE, e.span)),
+            ExprKind::While(c, body) => Kind::While(self.boxed(c)?, self.boxed(body)?, self.invariants(body)?),
+            ExprKind::Promise(p) => return self.promise(p),
             ExprKind::Return(x) => Kind::Return(self.boxed(x)?),
             // (Outside of a loop, the checker refuses them.)
             ExprKind::Break => Kind::Break,
@@ -586,6 +622,8 @@ impl Resolver<'_> {
                     self.group(&defs, &mut out)?;
                     i += defs.len() - 1;
                 }
+                // (Checked at the end: see `body`.)
+                Stmt::Expr(ast::Expr { kind: ExprKind::Promise(p), .. }) if p.kind == PromiseKind::Ensures => {}
                 Stmt::Expr(x) => out.push(self.expr(x)?),
                 Stmt::Let(p, x) => match (&p.kind, &x.kind) {
                     (PatKind::Bind(s), kind) => {

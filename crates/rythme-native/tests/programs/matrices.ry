@@ -1,0 +1,14 @@
+# Vectors and matrices: the usual cases, and those left to `rythme`.
+a = [[1, 2, 3], [4.5, -5, 6]]
+b = [[1, 0.1], [2, 0.2], [3, 0.3]]
+print(matmul(a, b), matmul(b, a))
+print(matmul(a, [1, 0, -1.0]), transpose(a), transpose(transpose(a)) == a)
+print(vector_add([1, 2], [0.5, 0.25]), vector_sub(a, a), vector_mul(a, a))
+print(vector_scale([1, 2, 3], 0.1), vector_scale(a, -2), vector_scale([], 2))
+print(dot([1, 2, 3], [4, 5, 6]), dot([], []), dot([-0.0], [1]), dot([2 ** 70], [2]))
+print(matmul([], []), transpose([]), transpose([[], []]), vector_add([], []))
+print(vector_add([[[1]]], [[[2]]]), vector_add([2 ** 70], [1]), vector_add(1, 2))
+print(vector_add([1, [2, 3]], [4, [5, 6]]))
+big = map(0..149, fn(r) = map(0..149, fn(c) = (r * c % 7) - 3))
+print(sum(map(matmul(big, big), sum)), sum(matmul(big, big[3])))
+print(vector_scale([-0.0, 0], -1), matmul([[-0.0]], [[1]]))

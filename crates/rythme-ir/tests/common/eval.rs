@@ -14,7 +14,7 @@ use rythme::ast::{self, Clause, Expr, ExprKind, FnDef, ListItem, PatKind, Patter
 use rythme::builtins::{self, Builtin};
 use rythme::compile::FnCode;
 use rythme::diagnostic::{Diagnostic, Fallible};
-use rythme::interp::{binop, match_pattern, too_big, truth, Interp, Wrap, MAX_LIST, MAX_TEXT};
+use rythme::interp::{binop, broken_promise, match_pattern, too_big, truth, Interp, Wrap, MAX_LIST, MAX_TEXT};
 use rythme::source::Span;
 use rythme::symbol::{Sym, SymMap};
 use rythme::value::{Closure, Value};
@@ -266,7 +266,7 @@ fn body(it: &mut Interp, w: &World, m: usize, b: &Body, taken: &[Value], args: V
 }
 
 fn can_miss(b: &Body) -> bool {
-    b.blocks.iter().any(|b| matches!(b.end, End::Fail(Why::NoClause, ..)))
+    b.blocks.iter().any(|b| matches!(b.end, End::Fail(Why::NoClause | Why::Broken(ast::PromiseKind::Requires), ..)))
 }
 
 /// What the types say is true.
@@ -506,6 +506,15 @@ fn fail(it: &mut Interp, b: &Body, why: Why, v: &Value, span: Span, call_at: Spa
             d
         }
         Why::NoMethod(k) => error(it, &[v], |x| Expr::new(ExprKind::Method(Box::new(x(0, span)), k, vec![], span), span)),
+        Why::Rule(name) => panic!("{name} sees to its condition"),
+        Why::Broken(kind) => {
+            let names = list(v).iter().map(|p| match list(p) {
+                [Value::Text(name), v] => (Sym::new(name), v.clone()),
+                _ => panic!("a name and its value"),
+            });
+            let names = names.filter(|(_, v)| !matches!(v, Value::Func(_) | Value::Builtin(_))).map(|(k, v)| (k, v.repr())).collect();
+            broken_promise(kind, span, b.def.as_deref(), names, call_at)
+        }
         Why::NotWrapped | Why::Outside => error(it, &[v], |x| Expr::new(ExprKind::Try(Box::new(x(0, span))), span)),
     }
 }

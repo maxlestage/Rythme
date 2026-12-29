@@ -1,0 +1,6 @@
+fn half(n)
+  requires is_even(n)
+  n // 2
+end
+fn used(n) = half(n)
+print(used(5))

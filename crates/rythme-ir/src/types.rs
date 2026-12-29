@@ -377,18 +377,32 @@ impl Solver<'_> {
                 self.pat(p, &t);
                 Ty::Unit
             }
-            Kind::For { pats, items: xs, body, .. } => {
+            Kind::Promise(p) => {
+                self.expr(&mut p.cond);
+                p.shown.iter_mut().for_each(|(_, x)| drop(self.expr(x)));
+                Ty::Unit
+            }
+            Kind::Ensured(e) => {
+                // (A `return` gives a result too.)
+                self.give(e.result, &Ty::Any);
+                self.expr(&mut e.body);
+                self.exprs(&mut e.checks);
+                Ty::Any
+            }
+            Kind::For { pats, items: xs, body, after, .. } => {
                 let elem = items(&self.expr(xs)).elem();
                 match &pats[..] {
                     [p] => self.pat(p, &elem),
                     ps => ps.iter().for_each(|p| self.pat(p, &part(&elem))),
                 }
                 self.expr(body);
+                self.exprs(after);
                 Ty::Unit
             }
-            Kind::While(c, body) => {
+            Kind::While(c, body, after) => {
                 self.expr(c);
                 self.expr(body);
+                self.exprs(after);
                 Ty::Unit
             }
             Kind::Try(x) => match self.expr(x) {
