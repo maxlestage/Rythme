@@ -13184,6 +13184,9 @@ run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
         ("there is a value", "有值"),
         ("the index or the key exists", "索引或键存在"),
         ("by the integer rules", "根据整数规则"),
+        ("by the rules of numbers", "根据数的规则"),
+        ("the rules of numbers", "数的规则"),
+        ("the integer rules", "整数规则"),
         ("false with {v}", "当 {v} 时为假"),
         ("false each time", "每次都为假"),
         ("the type of `{s}` is not written: `{s}: Int`?", "没有写出 `{s}` 的类型：`{s}: Int`？"),
@@ -13211,11 +13214,11 @@ run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#,
         ),
         (
             r#"
-Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED); the types written in the code
+Relies on, not proved: {rules}, the compiler, the virtual machine (TESTED); the types written in the code
 Leaves out: the other errors that stop a program, its time and its memory
 "#,
             r#"
-所依赖但没有证明的：整数规则、编译器、虚拟机（TESTED）；代码中写出的类型
+所依赖但没有证明的：{rules}、编译器、虚拟机（TESTED）；代码中写出的类型
 不包括：其他会使程序停止的错误、程序的时间和内存
 "#,
         ),

@@ -13251,6 +13251,9 @@ write the command as a list: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#
         ("there is a value", "値がある"),
         ("the index or the key exists", "位置またはキーが存在する"),
         ("by the integer rules", "整数の規則による"),
+        ("by the rules of numbers", "数の規則による"),
+        ("the rules of numbers", "数の規則"),
+        ("the integer rules", "整数の規則"),
         ("false with {v}", "{v} のとき偽"),
         ("false each time", "毎回偽"),
         ("the type of `{s}` is not written: `{s}: Int`?", "`{s}` の型が書かれていません: `{s}: Int`？"),
@@ -13278,11 +13281,11 @@ write the command as a list: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."#
         ),
         (
             r#"
-Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED); the types written in the code
+Relies on, not proved: {rules}, the compiler, the virtual machine (TESTED); the types written in the code
 Leaves out: the other errors that stop a program, its time and its memory
 "#,
             r#"
-証明せずに頼っているもの: 整数の規則、コンパイラ、仮想マシン (TESTED)、コードに書かれた型
+証明せずに頼っているもの: {rules}、コンパイラ、仮想マシン (TESTED)、コードに書かれた型
 含まないもの: プログラムを止めるほかのエラー、時間とメモリ
 "#,
         ),

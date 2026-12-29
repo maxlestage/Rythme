@@ -13331,6 +13331,9 @@ scrivi il comando come lista: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."
         ("there is a value", "c'è un valore"),
         ("the index or the key exists", "l'indice o la chiave esiste"),
         ("by the integer rules", "per le regole degli interi"),
+        ("by the rules of numbers", "per le regole dei numeri"),
+        ("the rules of numbers", "le regole dei numeri"),
+        ("the integer rules", "le regole degli interi"),
         ("false with {v}", "falso con {v}"),
         ("false each time", "falso ogni volta"),
         ("the type of `{s}` is not written: `{s}: Int`?", "il tipo di `{s}` non è scritto: `{s}: Int`?"),
@@ -13358,11 +13361,11 @@ scrivi il comando come lista: run("grep '|' a.txt"), run(["grep" "|" "a.txt"])."
         ),
         (
             r#"
-Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED); the types written in the code
+Relies on, not proved: {rules}, the compiler, the virtual machine (TESTED); the types written in the code
 Leaves out: the other errors that stop a program, its time and its memory
 "#,
             r#"
-Si basa su questo, senza averlo provato: le regole degli interi, il compilatore, la macchina virtuale (TESTED); i tipi scritti nel codice
+Si basa su questo, senza averlo provato: {rules}, il compilatore, la macchina virtuale (TESTED); i tipi scritti nel codice
 Lascia fuori: gli altri errori che fermano un programma, il suo tempo e la sua memoria
 "#,
         ),

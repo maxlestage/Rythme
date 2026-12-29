@@ -13518,6 +13518,9 @@ Anführungszeichen, oder schreibe den Befehl als Liste: run("grep '|' a.txt"), r
         ("there is a value", "es gibt einen Wert"),
         ("the index or the key exists", "der Index oder der Schlüssel existiert"),
         ("by the integer rules", "nach den Regeln der ganzen Zahlen"),
+        ("by the rules of numbers", "nach den Regeln der Zahlen"),
+        ("the rules of numbers", "die Regeln der Zahlen"),
+        ("the integer rules", "die Regeln der ganzen Zahlen"),
         ("false with {v}", "falsch mit {v}"),
         ("false each time", "jedes Mal falsch"),
         ("the type of `{s}` is not written: `{s}: Int`?", "der Typ von `{s}` steht nicht da: `{s}: Int`?"),
@@ -13545,11 +13548,11 @@ Anführungszeichen, oder schreibe den Befehl als Liste: run("grep '|' a.txt"), r
         ),
         (
             r#"
-Relies on, not proved: the integer rules, the compiler, the virtual machine (TESTED); the types written in the code
+Relies on, not proved: {rules}, the compiler, the virtual machine (TESTED); the types written in the code
 Leaves out: the other errors that stop a program, its time and its memory
 "#,
             r#"
-Stützt sich hierauf, ohne es bewiesen zu haben: die Regeln der ganzen Zahlen, der Compiler, die virtuelle Maschine (TESTED); die im Code geschriebenen Typen
+Stützt sich hierauf, ohne es bewiesen zu haben: {rules}, der Compiler, die virtuelle Maschine (TESTED); die im Code geschriebenen Typen
 Lässt weg: die anderen Fehler, die ein Programm anhalten, seine Zeit und seinen Speicher
 "#,
         ),
