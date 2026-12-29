@@ -62,6 +62,7 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             archive: rythme-windows-x86_64.zip
+            native: rythme-native-windows-x86_64.zip
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -91,8 +92,15 @@ jobs:
       # The compiler of `rythme build --native`, a download of its own.
       - name: rythme-native
         if: matrix.native
+        run: cargo build --locked --release --target ${{ matrix.target }}
+        working-directory: crates/rythme-native
+      - name: Package rythme-native (Windows)
+        if: matrix.native && runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path crates/rythme-native/target/${{ matrix.target }}/release/rythme-native.exe, LICENSE -DestinationPath ${{ matrix.native }}
+      - name: Package rythme-native (Linux)
+        if: matrix.native && runner.os != 'Windows'
         run: |
-          (cd crates/rythme-native && cargo build --locked --release --target ${{ matrix.target }})
           tar -czf ${{ matrix.native }} -C crates/rythme-native/target/${{ matrix.target }}/release rythme-native -C "$PWD" LICENSE
       - uses: actions/upload-artifact@v4
         if: matrix.native

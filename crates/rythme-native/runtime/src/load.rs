@@ -38,8 +38,12 @@ functions! {
 
 /// The code that this program carries.
 fn carried() -> std::io::Result<Option<Assembled>> {
-    // (The first one is this program even when its file has another name now.)
-    let mut file = File::open("/proc/self/exe").or_else(|_| File::open(std::env::current_exe()?))?;
+    // (This program, even when its file has another name now.)
+    #[cfg(target_os = "linux")]
+    let own = File::open("/proc/self/exe");
+    #[cfg(not(target_os = "linux"))]
+    let own = Err(std::io::ErrorKind::NotFound);
+    let mut file = own.or_else(|_| File::open(std::env::current_exe()?))?;
     let end = (MACHINE.len() + 8) as u64;
     let size = file.seek(SeekFrom::End(0))?;
     let mut bytes = vec![0; end as usize];
@@ -56,30 +60,101 @@ fn carried() -> std::io::Result<Option<Assembled>> {
     Ok(Some(Assembled::take(&mut &bytes[..])))
 }
 
-const READ: i32 = 1;
-const WRITE: i32 = 2;
-const EXECUTE: i32 = 4;
+/// The memory of the system: some that can be written, then no more.
+#[cfg(unix)]
+mod memory {
+    use std::io::{Error, Result};
 
-extern "C" {
-    fn mmap(at: *mut u8, len: usize, may: i32, flags: i32, file: i32, offset: i64) -> *mut u8;
-    fn mprotect(at: *mut u8, len: usize, may: i32) -> i32;
-    #[cfg(all(target_arch = "aarch64", not(target_os = "macos")))]
-    fn __clear_cache(from: *mut u8, to: *mut u8);
-    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-    fn sys_icache_invalidate(from: *mut u8, len: usize);
+    const READ: i32 = 1;
+    const WRITE: i32 = 2;
+    const EXECUTE: i32 = 4;
+
+    extern "C" {
+        fn mmap(at: *mut u8, len: usize, may: i32, flags: i32, file: i32, offset: i64) -> *mut u8;
+        fn mprotect(at: *mut u8, len: usize, may: i32) -> i32;
+        #[cfg(all(target_arch = "aarch64", not(target_os = "macos")))]
+        fn __clear_cache(from: *mut u8, to: *mut u8);
+        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+        fn sys_icache_invalidate(from: *mut u8, len: usize);
+    }
+
+    pub fn new(len: usize) -> Result<*mut u8> {
+        // MAP_PRIVATE and MAP_ANONYMOUS.
+        let flags = if cfg!(target_os = "macos") { 0x1002 } else { 0x22 };
+        // SAFETY: new memory, whose address nothing else has.
+        let base = unsafe { mmap(std::ptr::null_mut(), len, READ | WRITE, flags, -1, 0) };
+        if base as isize == -1 {
+            return Err(Error::last_os_error());
+        }
+        Ok(base)
+    }
+
+    /// # Safety
+    /// `len` bytes of `new`, from the start of a page.
+    pub unsafe fn keep(at: *mut u8, len: usize, code: bool) -> Result<()> {
+        // (These processors do not see new instructions by themselves.)
+        #[cfg(all(target_arch = "aarch64", not(target_os = "macos")))]
+        if code {
+            __clear_cache(at, at.add(len));
+        }
+        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+        if code {
+            sys_icache_invalidate(at, len);
+        }
+        if len > 0 && mprotect(at, len, if code { READ | EXECUTE } else { READ }) != 0 {
+            return Err(Error::last_os_error());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+mod memory {
+    use std::io::{Error, Result};
+
+    // MEM_RESERVE and MEM_COMMIT.
+    const NEW: u32 = 0x3000;
+    const READ: u32 = 2;
+    const READ_WRITE: u32 = 4;
+    const READ_EXECUTE: u32 = 0x20;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn VirtualAlloc(at: *mut u8, len: usize, kind: u32, may: u32) -> *mut u8;
+        fn VirtualProtect(at: *mut u8, len: usize, may: u32, before: *mut u32) -> i32;
+        fn GetCurrentProcess() -> isize;
+        fn FlushInstructionCache(process: isize, at: *const u8, len: usize) -> i32;
+    }
+
+    pub fn new(len: usize) -> Result<*mut u8> {
+        // SAFETY: new memory, whose address nothing else has.
+        let base = unsafe { VirtualAlloc(std::ptr::null_mut(), len, NEW, READ_WRITE) };
+        if base.is_null() {
+            return Err(Error::last_os_error());
+        }
+        Ok(base)
+    }
+
+    /// # Safety
+    /// `len` bytes of `new`, from the start of a page.
+    pub unsafe fn keep(at: *mut u8, len: usize, code: bool) -> Result<()> {
+        let mut before = 0;
+        if len > 0 && VirtualProtect(at, len, if code { READ_EXECUTE } else { READ }, &mut before) == 0 {
+            return Err(Error::last_os_error());
+        }
+        if code && FlushInstructionCache(GetCurrentProcess(), at, len) == 0 {
+            return Err(Error::last_os_error());
+        }
+        Ok(())
+    }
 }
 
 /// Puts the code in memory. Nothing there is ever both written and executed.
 fn put(p: &Assembled) -> std::io::Result<()> {
     let [constants, data] = p.parts();
     let whole = data + p.data.len() + p.zeros as usize;
-    // MAP_PRIVATE and MAP_ANONYMOUS.
-    let flags = if cfg!(target_os = "macos") { 0x1002 } else { 0x22 };
-    // SAFETY: new memory, whose address nothing else has. (Its start is on a page.)
-    let base = unsafe { mmap(std::ptr::null_mut(), whole.max(1), READ | WRITE, flags, -1, 0) };
-    if base as isize == -1 {
-        return Err(std::io::Error::last_os_error());
-    }
+    // (Its start is on a page.)
+    let base = memory::new(whole.max(1))?;
     // SAFETY: the compiler made these places, all of them in the `whole` bytes.
     unsafe {
         for (at, bytes) in [(0, &p.code), (constants, &p.constants), (data, &p.data)] {
@@ -92,14 +167,8 @@ fn put(p: &Assembled) -> std::io::Result<()> {
         for (at, name) in &p.outside {
             word(*at).write_unaligned(address(name).expect("a function of the runtime"));
         }
-        // (These processors do not see new instructions by themselves.)
-        #[cfg(all(target_arch = "aarch64", not(target_os = "macos")))]
-        __clear_cache(base, base.add(p.code.len()));
-        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-        sys_icache_invalidate(base, p.code.len());
-        if mprotect(base, constants, READ | EXECUTE) != 0 || mprotect(base.add(constants), data - constants, READ) != 0 {
-            return Err(std::io::Error::last_os_error());
-        }
+        memory::keep(base, constants, true)?;
+        memory::keep(base.add(constants), data - constants, false)?;
         IMAGE.store(base.add(p.table as usize).cast(), Relaxed);
     }
     Ok(())

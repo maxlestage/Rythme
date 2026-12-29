@@ -4,7 +4,7 @@
 mod common;
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use common::{command, text, Temp, NATIVE};
 use rythme::driver::Driver;
@@ -49,7 +49,7 @@ fn the_number_of_nested_calls() {
     std::fs::write(dir.join("a.ry"), "fn deep(n) = if n == 0 then 0 else 1 + deep(n - 1)\nprint(deep(983_039))\nprint(deep(983_040))\n")
         .unwrap();
     assert!(native(dir.path(), &["build", "a.ry"]).status.success());
-    let out = command(&dir.join("a"), dir.path()).output().unwrap();
+    let out = command(&dir.program("a"), dir.path()).output().unwrap();
     assert_eq!((out.status.code(), text(&out.stdout)), (Some(1), "983039\n".to_string()));
     let said = text(&out.stderr);
     assert!(said.starts_with("error[E014]: too many nested calls (983040 calls in progress)"), "{said}");
@@ -69,7 +69,7 @@ fn a_function_that_holds_many_values() {
     let dir = Temp::new();
     std::fs::write(dir.join("a.ry"), program).unwrap();
     assert!(native(dir.path(), &["build", "a.ry"]).status.success());
-    assert_eq!(command(&dir.join("a"), dir.path()).output().unwrap().stdout, b"900001\n");
+    assert_eq!(command(&dir.program("a"), dir.path()).output().unwrap().stdout, b"900001\n");
 }
 
 /// A function of the program that the language calls, which calls it again:
@@ -82,11 +82,11 @@ fn calls_nested_through_the_language() {
     let dir = Temp::new();
     std::fs::write(dir.join("a.ry"), program("10")).unwrap();
     assert!(native(dir.path(), &["build", "a.ry"]).status.success());
-    assert_eq!(command(&dir.join("a"), dir.path()).output().unwrap().stdout, b"10\n");
+    assert_eq!(command(&dir.program("a"), dir.path()).output().unwrap().stdout, b"10\n");
     let program = "fn down(n) = max_by([n], fn(k) = down(k + 1))\nprint(down(0))\n";
     std::fs::write(dir.join("a.ry"), program).unwrap();
     assert!(native(dir.path(), &["build", "a.ry"]).status.success());
-    let out = command(&dir.join("a"), dir.path()).output().unwrap();
+    let out = command(&dir.program("a"), dir.path()).output().unwrap();
     let said = text(&out.stderr);
     assert_eq!(out.status.code(), Some(1), "{said}");
     assert!(said.starts_with("error[E014]: too many nested calls ("), "{said}");
@@ -104,10 +104,10 @@ fn a_wide_function_leaves_room_for_the_others() {
     let dir = Temp::new();
     std::fs::write(dir.join("a.ry"), program(600)).unwrap();
     assert!(native(dir.path(), &["build", "a.ry"]).status.success());
-    let out = command(&dir.join("a"), dir.path()).output().unwrap();
+    let out = command(&dir.program("a"), dir.path()).output().unwrap();
     assert!(text(&out.stdout).ends_with(" 602\n900000\n"), "{}", text(&out.stderr));
     // So wide that the machine code would take all the memory to make.
-    std::fs::remove_file(dir.join("a")).unwrap();
+    std::fs::remove_file(dir.program("a")).unwrap();
     std::fs::write(dir.join("a.ry"), program(3000)).unwrap();
     refused(dir.path(), &["build", "a.ry"], 1, "a.ry:2:4: not supported in machine code yet: code that holds this many values", &["a.ry"]);
 }
@@ -118,10 +118,11 @@ fn what_no_line_reaches_is_not_refused() {
     let dir = Temp::new();
     std::fs::write(dir.join("a.ry"), "fn all_of(xs) = len(xs)\nprint(1)\n").unwrap();
     assert!(native(dir.path(), &["build", "a.ry"]).status.success());
-    assert_eq!(command(&dir.join("a"), dir.path()).output().unwrap().stdout, b"1\n");
+    assert_eq!(command(&dir.program("a"), dir.path()).output().unwrap().stdout, b"1\n");
 }
 
 #[test]
+#[cfg(unix)]
 fn the_output_is_a_usual_file() {
     let dir = Temp::new();
     std::fs::write(dir.join("a.ry"), "print(1)\n").unwrap();
@@ -174,6 +175,7 @@ fn the_words_of_the_command() {
 
 /// Names with spaces, as long as names can be, or that are not a text.
 #[test]
+#[cfg(unix)]
 fn names_of_files() {
     use std::os::unix::ffi::OsStrExt;
     let dir = Temp::new();
@@ -202,7 +204,7 @@ fn without_any_tool() {
     std::fs::write(dir.join("a.ry"), "print(1)\n").unwrap();
     let out = command(Path::new(NATIVE), dir.path()).env("PATH", dir.path()).args(["build", "a.ry"]).output().unwrap();
     assert!(out.status.success(), "{}", text(&out.stderr));
-    let ran = command(&dir.join("a"), dir.path()).output().unwrap();
+    let ran = command(&dir.program("a"), dir.path()).output().unwrap();
     assert_eq!((ran.status.code(), text(&ran.stdout)), (Some(0), "1\n".to_string()));
 }
 
@@ -213,7 +215,7 @@ fn the_program_needs_nothing() {
     std::fs::write(dir.join("a.ry"), "fn f(x) = 1 // x\nprint(f(0))\n").unwrap();
     assert!(native(dir.path(), &["build", "a.ry"]).status.success());
     std::fs::remove_file(dir.join("a.ry")).unwrap();
-    let out = command(&dir.join("a"), Path::new("/")).env_clear().env("NO_COLOR", "1").output().unwrap();
+    let out = command(&dir.program("a"), Path::new("/")).env_clear().env("NO_COLOR", "1").output().unwrap();
     assert_eq!(out.status.code(), Some(1));
     assert!(text(&out.stderr).contains("1 | fn f(x) = 1 // x"), "{}", text(&out.stderr));
 }
@@ -224,7 +226,7 @@ fn the_words_given_to_the_program() {
     let dir = Temp::new();
     std::fs::write(dir.join("a.ry"), "words_given = args()\nprint(words_given len(args()) sum(map(drop(args() 1) int)))\n").unwrap();
     assert!(native(dir.path(), &["build", "a.ry"]).status.success());
-    let out = command(&dir.join("a"), dir.path()).args(["\u{e9} a", "12", "-3"]).output().unwrap();
+    let out = command(&dir.program("a"), dir.path()).args(["\u{e9} a", "12", "-3"]).output().unwrap();
     assert_eq!(text(&out.stdout), "[\"\u{e9} a\" \"12\" \"-3\"] 3 9\n");
 }
 
@@ -260,7 +262,7 @@ print(total)
         std::fs::write(dir.join("a.ry"), program).unwrap();
         let built = native(dir.path(), &["build", "a.ry"]);
         assert!(built.status.success(), "{}", text(&built.stderr));
-        let mut out = command(&dir.join("a"), dir.path()).env("RYTHME_NATIVE_COUNT", "1").output().unwrap();
+        let mut out = command(&dir.program("a"), dir.path()).env("RYTHME_NATIVE_COUNT", "1").output().unwrap();
         (out.status.code(), common::left(&mut out).expect("a number"))
     };
     let (few, many) = (left(30, 30), left(30_000, 30_000));
@@ -271,6 +273,7 @@ print(total)
 
 /// Large numbers and texts are freed: the memory does not grow with the turns.
 #[test]
+#[cfg(unix)]
 fn the_memory_does_not_grow() {
     let dir = Temp::new();
     let file = "a.ry";
@@ -297,7 +300,7 @@ while true do turns += 0 end
     .unwrap();
     assert!(native(dir.path(), &["build", file]).status.success());
     let out = std::fs::File::create(dir.join("out")).unwrap();
-    let mut child = command(&dir.join("a"), dir.path()).stdout(out).spawn().unwrap();
+    let mut child = command(&dir.program("a"), dir.path()).stdout(out).spawn().unwrap();
     // (It never ends: its memory is read once it has written its line.)
     for _ in 0..1200 {
         if std::fs::metadata(dir.join("out")).unwrap().len() > 0 {
@@ -309,7 +312,7 @@ while true do turns += 0 end
     let id = child.id().to_string();
     let memory = match std::fs::read_to_string(format!("/proc/{id}/status")) {
         Ok(s) => s.lines().find_map(|l| l.strip_prefix("VmHWM:")).expect("its memory").trim().trim_end_matches(" kB").to_string(),
-        Err(_) => String::from_utf8(Command::new("ps").args(["-o", "rss=", "-p", &id]).output().unwrap().stdout).unwrap(),
+        Err(_) => String::from_utf8(std::process::Command::new("ps").args(["-o", "rss=", "-p", &id]).output().unwrap().stdout).unwrap(),
     };
     child.kill().unwrap();
     child.wait().unwrap();
@@ -369,7 +372,7 @@ fn load(text: &str) -> (Temp, program::Program) {
 #[test]
 fn the_object_file_is_always_the_same() {
     let (_dir, p) = load(SAMPLE);
-    let make = |optimize| match Cranelift.object(&p, &Target("x86_64-unknown-linux-gnu".into()), Options { optimize }) {
+    let make = |optimize| match Cranelift.object(&p, &Target("x86_64-unknown-linux-gnu".into()), Options { optimize, windows: false }) {
         Ok(bytes) => bytes,
         Err(Refused::NotYet(n)) => panic!("{n}"),
         Err(Refused::Target(t)) => panic!("{t}"),

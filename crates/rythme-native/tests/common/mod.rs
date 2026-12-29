@@ -1,6 +1,7 @@
 //! Runs a program with `rythme` and as machine code, and compares.
 #![allow(dead_code)]
 
+use std::env::consts::EXE_SUFFIX;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -16,7 +17,8 @@ pub const NATIVE: &str = env!("CARGO_BIN_EXE_rythme-native");
 
 /// The folder of the repository.
 pub fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().expect("the repository")
+    // (Not `canonicalize`: on Windows, few programs can run from `\\?\C:\...`.)
+    Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).expect("the repository").to_path_buf()
 }
 
 /// The `rythme` to compare with: `RYTHME_VM`, or the one built in the repository.
@@ -24,7 +26,7 @@ pub fn vm() -> PathBuf {
     if let Some(p) = std::env::var_os("RYTHME_VM") {
         return PathBuf::from(p).canonicalize().expect("RYTHME_VM: no such file");
     }
-    let built = ["release", "debug"].map(|kind| root().join("target").join(kind).join("rythme"));
+    let built = ["release", "debug"].map(|kind| root().join("target").join(kind).join(format!("rythme{EXE_SUFFIX}")));
     let found = built.into_iter().find(|p| p.is_file());
     found.expect("no `rythme` to compare with: run `cargo build --release` at the root of the repository, or give its path in RYTHME_VM")
 }
@@ -43,6 +45,11 @@ impl Temp {
 
     pub fn join(&self, name: &str) -> PathBuf {
         self.0.join(name)
+    }
+
+    /// The program that `build` makes there from `NAME.ry`.
+    pub fn program(&self, name: &str) -> PathBuf {
+        self.join(&format!("{name}{EXE_SUFFIX}"))
     }
 
     pub fn path(&self) -> &Path {
@@ -156,7 +163,11 @@ fn place(dir: &Path) -> (PathBuf, Option<Temp>) {
     }
     let temp = Temp::new();
     for name in ["tests", "bench", "crates"] {
-        std::os::unix::fs::symlink(dir.join(name), temp.join(name)).expect("a new link");
+        #[cfg(unix)]
+        use std::os::unix::fs::symlink;
+        #[cfg(windows)]
+        use std::os::windows::fs::symlink_dir as symlink;
+        symlink(dir.join(name), temp.join(name)).expect("a new link");
     }
     (temp.path().to_path_buf(), Some(temp))
 }
@@ -165,7 +176,7 @@ fn place(dir: &Path) -> (PathBuf, Option<Temp>) {
 /// `rythme` has `limit` seconds.
 pub fn compare(dir: &Path, file: &str, lang: &str, limit: u64) -> Seen {
     let temp = Temp::new();
-    let program = temp.join("program");
+    let program = temp.program("program");
     let build =
         command(Path::new(NATIVE), dir).env("RYTHME_LANG", lang).args(["build", file, "-o"]).arg(&program).output().expect("it runs");
     let said = text(&build.stderr);

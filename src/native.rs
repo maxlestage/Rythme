@@ -17,6 +17,7 @@ pub const SYSTEMS: &[(&str, &str)] = &[
     ("linux-arm64", "rythme-native-linux-arm64.tar.gz"),
     ("macos-arm64", "rythme-native-macos-arm64.tar.gz"),
     ("macos-x86_64", "rythme-native-macos-x86_64.tar.gz"),
+    ("windows-x86_64", "rythme-native-windows-x86_64.zip"),
 ];
 
 /// Makes the program `output` from the file `path`. `Err`: what to say, or
@@ -56,7 +57,8 @@ fn compiler() -> Result<PathBuf, String> {
     };
     let home = crate::project::rythme_home().map_err(|d| d.message)?.join("native");
     let folder = home.join(crate::VERSION);
-    let program = folder.join("rythme-native");
+    let name = format!("rythme-native{}", std::env::consts::EXE_SUFFIX);
+    let program = folder.join(&name);
     if program.is_file() {
         return Ok(program);
     }
@@ -64,7 +66,7 @@ fn compiler() -> Result<PathBuf, String> {
     std::fs::create_dir_all(&home).map_err(cannot)?;
     // Whole, or not there at all: a stopped download leaves no half program.
     let aside = crate::builtins::files::private_folder(&home).map_err(cannot)?;
-    let made = download_program(asset, "rythme-native", &aside).and_then(|p| {
+    let made = download_program(asset, &name, &aside).and_then(|p| {
         let ready = p.parent().expect("the folder where it was extracted");
         match std::fs::rename(ready, &folder) {
             Err(e) if !program.is_file() => Err(cannot(e)),

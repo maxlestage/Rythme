@@ -44,7 +44,7 @@ impl Backend for Cranelift {
         let isa = processor(target, options)?;
         let name = program.sources.first().map_or("program", |s| s.0.as_str());
         let builder = ObjectBuilder::new(isa, name, default_libcall_names()).map_err(|e| Refused::Target(e.to_string()))?;
-        Ok(Maker::new(program, &facts, ObjectModule::new(builder)).program())
+        Ok(Maker::new(program, &facts, ObjectModule::new(builder), options).program())
     }
 }
 
@@ -60,6 +60,10 @@ fn processor(target: &Target, options: Options) -> Result<isa::OwnedTargetIsa, R
     set("is_pic", if fixed { "false" } else { "true" });
     // The runtime reads the frames to tell the calls in progress.
     set("preserve_frame_pointers", "true");
+    if options.windows {
+        set("enable_probestack", "true");
+        set("probestack_strategy", "inline");
+    }
     let isa = isa::lookup(triple).map_err(|e| no(e.to_string()))?.finish(settings::Flags::new(flags)).map_err(|e| no(e.to_string()))?;
     if isa.pointer_bits() != 64 {
         return Err(no("only processors of 64 bits".into()));
@@ -150,6 +154,8 @@ type Piece = (Id, usize, bool);
 struct Maker<'a> {
     p: &'a Program,
     facts: &'a Facts,
+    /// How the runtime and this code call one another.
+    host: CallConv,
     m: ObjectModule,
     runtime: HashMap<&'static str, FuncId>,
     pieces: HashMap<Piece, FuncId>,
@@ -187,9 +193,10 @@ fn index<T: PartialEq>(list: &mut Vec<T>, x: T) -> u32 {
 }
 
 impl<'a> Maker<'a> {
-    fn new(p: &'a Program, facts: &'a Facts, mut m: ObjectModule) -> Maker<'a> {
+    fn new(p: &'a Program, facts: &'a Facts, mut m: ObjectModule, options: Options) -> Maker<'a> {
+        let host = if options.windows { CallConv::WindowsFastcall } else { m.target_config().default_call_conv };
         let runtime = RUNTIME.map(|(name, words, gives)| {
-            let mut sig = m.make_signature();
+            let mut sig = Signature::new(host);
             sig.params = vec![AbiParam::new(I64); words];
             sig.returns.extend(gives.then_some(AbiParam::new(I64)));
             (name, m.declare_function(name, Linkage::Import, &sig).expect("declared once"))
@@ -213,6 +220,7 @@ impl<'a> Maker<'a> {
         Maker {
             p,
             facts,
+            host,
             m,
             runtime: runtime.into(),
             pieces: HashMap::new(),
@@ -366,7 +374,7 @@ impl<'a> Maker<'a> {
     fn backs(&mut self, context: &mut Context, frontend: &mut FunctionBuilderContext) -> Vec<FuncId> {
         let mut out = Vec::new();
         for n in 0..self.info.width as usize {
-            let mut sig = self.m.make_signature();
+            let mut sig = Signature::new(self.host);
             sig.params = vec![AbiParam::new(I64); 5];
             let id = self.m.declare_function(&format!("rythme.back.{n}"), Linkage::Local, &sig).expect("declared once");
             context.func.signature = sig;
@@ -401,7 +409,7 @@ impl<'a> Maker<'a> {
 
     /// Runs the lines in their order; the runtime calls it.
     fn entry(&mut self, lines: &[(usize, Kind, FuncId)], context: &mut Context, frontend: &mut FunctionBuilderContext) -> FuncId {
-        let mut sig = self.m.make_signature();
+        let mut sig = Signature::new(self.host);
         sig.params.push(AbiParam::new(I64));
         let id = self.m.declare_function("rythme.entry", Linkage::Local, &sig).expect("declared once");
         context.func.signature = sig;

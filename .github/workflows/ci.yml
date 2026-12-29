@@ -59,11 +59,15 @@ jobs:
           cd crates/rythme-native
           cargo test --locked --release --no-fail-fast
 
-  # The machine code on the Macs with an Apple chip; the job `test` has the rest there.
-  native-macos:
-    name: Machine code (macos-15)
+  # The machine code on Windows and on the Macs with an Apple chip; the job `test` has the rest there.
+  native:
+    name: Machine code (${{ matrix.os }})
     if: github.event_name == 'push'
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

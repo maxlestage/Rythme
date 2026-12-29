@@ -15,8 +15,8 @@ use rythme_native::{cranelift::Cranelift, link, Backend, Options, Refused, Targe
 /// A program may be nested deeply: its forms are read with recursion.
 const STACK: usize = 1 << 30;
 
-/// The code of the programs that `build` makes, which run here. (On macOS too:
-/// the runtime puts it in memory, and it calls nothing else.)
+/// The code of the programs that `build` makes, which run here. (On macOS and
+/// Windows too: the runtime puts it in memory, and it calls nothing else.)
 const HERE: &str = if cfg!(target_arch = "aarch64") { "aarch64-unknown-linux-gnu" } else { "x86_64-unknown-linux-gnu" };
 
 const USAGE: &str = "rythme-native build FILE.ry [-o PROGRAM]
@@ -67,10 +67,11 @@ fn command(mut args: Vec<String>) -> Done {
     let [command, file] = &args[..] else { return Err(usage("")) };
     match (command.as_str(), target) {
         ("build", None) => {
-            if !cfg!(any(target_os = "macos", all(target_os = "linux", target_env = "gnu"))) {
+            if !cfg!(any(target_os = "macos", all(target_os = "linux", target_env = "gnu"), all(windows, target_arch = "x86_64"))) {
                 return Err((
                     1,
-                    "`build` only makes programs on Linux and macOS today; `object` makes the machine code for other systems".into(),
+                    "`build` only makes programs on Linux, macOS and Windows today; `object` makes the machine code for other systems"
+                        .into(),
                 ));
             }
             make(file, output, HERE, true, quiet)
@@ -88,7 +89,7 @@ fn make(file: &str, output: Option<PathBuf>, target: &str, build: bool, quiet: b
     let output = output.unwrap_or_else(|| {
         let stem = Path::new(path.file_stem().unwrap_or_default());
         if build {
-            stem.to_path_buf()
+            PathBuf::from(format!("{}{}", stem.display(), std::env::consts::EXE_SUFFIX))
         } else {
             stem.with_extension("o")
         }
@@ -110,10 +111,12 @@ fn make(file: &str, output: Option<PathBuf>, target: &str, build: bool, quiet: b
         Failed::NotYet(n) => refused(n),
     })?;
     link::output(&output, &driver.loaded_files()).map_err(fail)?;
-    let object = Cranelift.object(&program, &Target(target.into()), Options { optimize: true }).map_err(|e| match e {
-        Refused::NotYet(n) => refused(n),
-        Refused::Target(why) => fail(why),
-    })?;
+    let object = Cranelift.object(&program, &Target(target.into()), Options { optimize: true, windows: build && cfg!(windows) }).map_err(
+        |e| match e {
+            Refused::NotYet(n) => refused(n),
+            Refused::Target(why) => fail(why),
+        },
+    )?;
     if build {
         link::program(&object, &output).map_err(fail)
     } else {

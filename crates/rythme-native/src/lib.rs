@@ -34,6 +34,9 @@ pub struct Target(pub String);
 #[derive(Clone, Copy)]
 pub struct Options {
     pub optimize: bool,
+    /// The runtime is a program for Windows: how its functions are called, and
+    /// a stack that grows one page at a time.
+    pub windows: bool,
 }
 
 /// What this backend cannot translate yet, and where: the program still runs

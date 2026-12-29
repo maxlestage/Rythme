@@ -34,7 +34,8 @@ fn main() {
         cargo.args(["--target", &target]);
     }
     let folder = if cross { format!("runtime/{target}/release") } else { "runtime/release".into() };
+    let name = if system("CARGO_CFG_TARGET_OS") == "windows" { "rythme-runtime.exe" } else { "rythme-runtime" };
     let done = cargo.status().expect("cargo runs");
     assert!(done.success(), "the runtime does not build");
-    println!("cargo::rustc-env=RYTHME_RUNTIME={}", out.join(folder).join("rythme-runtime").display());
+    println!("cargo::rustc-env=RYTHME_RUNTIME={}", out.join(folder).join(name).display());
 }

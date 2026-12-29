@@ -39,10 +39,11 @@ fn release_assets() -> Vec<String> {
 #[test]
 fn every_release_asset_is_known_to_the_installers() {
     let assets = release_assets();
-    let mut tarballs: Vec<&str> = assets.iter().map(String::as_str).filter(|a| a.ends_with(".tar.gz")).collect();
+    // `rythme build --native` downloads some of them.
+    let (mut native, others): (Vec<&str>, Vec<&str>) = assets.iter().map(String::as_str).partition(|a| a.starts_with("rythme-native-"));
+    native.sort();
+    let mut tarballs: Vec<&str> = others.into_iter().filter(|a| a.ends_with(".tar.gz")).collect();
     tarballs.sort();
-    // `rythme build --native` downloads the others.
-    let native: Vec<&str> = tarballs.extract_if(.., |a| a.starts_with("rythme-native-")).collect();
     let mut wanted: Vec<&str> = rythme::native::SYSTEMS.iter().map(|s| s.1).collect();
     wanted.sort();
     assert_eq!(native, wanted);
