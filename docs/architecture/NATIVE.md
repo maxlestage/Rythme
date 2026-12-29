@@ -71,6 +71,8 @@ avant de le lancer. C'est pour cela qu'aucun éditeur de liens n'est nécessaire
 |---|---|
 | `src/functions.rs` | rend directes les fonctions connues ; fait des boucles de `map`, `filter`, `fold`... |
 | `src/facts.rs` | refuse ce qui n'est pas accepté ; trouve ce qui est certain dans tout le programme |
+| `src/kinds.rs` | les genres : entre quelles bornes reste un entier, ce que contient une liste |
+| `src/ways.rs` | ce que disent les `if` déjà passés : sous `if i < n`, `i` est plus petit que `n` |
 | `src/counts.rs` | dit où un grand nombre, un texte ou une liste gagne ou perd un propriétaire ; relit son propre plan à chaque fois |
 | `src/lib.rs` | l'interface `Backend` : aucun type de Cranelift n'en sort |
 | `src/cranelift.rs` | le seul fichier qui connaît Cranelift |
@@ -104,9 +106,15 @@ Une valeur est deux mots : ce qu'elle est, et ses bits. Quand son genre est cert
 registre du processeur. `facts` regarde tout le programme : si une fonction ne reçoit que des `Float`, son
 paramètre est un `Float`.
 
-Un entier n'est « petit pour sûr » que s'il est écrit dans le programme ou s'il compte une boucle. Partout ailleurs,
-`a + b` regarde les deux genres, ajoute, regarde si le processeur signale un débordement, et sinon appelle le runtime.
-Un nombre faux est donc impossible par oubli : c'est le chemin lent qui est appelé.
+**Les entiers.** Un `Int` n'a pas de limite, mais presque tous tiennent dans 64 bits. Depuis la 5.9, `facts` calcule entre
+quelles bornes reste chaque nombre : `x % 10` est entre 0 et 9, `len(xs)` a un maximum, et `if i < n` borne `i` là où il est
+vrai. Si le résultat tient sûrement dans 64 bits, `a + b` est **une seule instruction**. Sinon, elle regarde les deux genres,
+ajoute, regarde si le processeur signale un débordement, et appelle alors le runtime. Un nombre faux est donc impossible par
+oubli : c'est le chemin lent qui est appelé.
+
+Reste `i += 1` dans une boucle dont rien ne borne le nombre de tours. Ajouter 1 024 à la fois au plus, en partant de 2⁶² au plus,
+demande des mois de calcul avant de dépasser 64 bits. Ces nombres gardent donc un seul registre, et l'addition vérifie quand
+même : au bout de ces mois, le programme s'arrêterait avec un message, jamais avec un nombre faux.
 
 Les grands entiers, les textes, `print` et **tous les messages d'erreur** sont le code de `rythme` lui-même. Rien n'est
 récrit.
@@ -114,7 +122,9 @@ récrit.
 ### Les listes
 
 Les éléments sont dans une **rangée** : un compteur de propriétaires, le nombre de places écrites, le nombre de places
-prévues, puis 16 octets par élément. Une liste est un morceau d'une rangée : sa première place, sa longueur, l'adresse de
+prévues, puis les éléments. Depuis la 5.9, plus de quatre entiers, `Float` ou `Bool` forment une rangée **compacte** : 8 octets
+par nombre, un par `Bool`. Les autres prennent 16 octets par élément. Écrire un texte dans une rangée compacte l'élargit, sur
+place : aucun nom de la liste ne le voit. Une liste est un morceau d'une rangée : sa première place, sa longueur, l'adresse de
 la rangée. `drop(xs 1)` ne copie donc rien.
 
 - `xs += [x]` écrit dans la place libre qui suit, comme la VM : ajouter un million d'éléments reste rapide, et
@@ -195,7 +205,7 @@ Sont comparés à l'octet près : la sortie, les messages (sauf le nombre d'appe
 |---|---|
 | `tests/compare.rs` : `tests/compat/programs` et `bench/`, 761 programmes | 675 pareils, 0 différent ; 86 sont refusés par `rythme` lui-même, avec le même message |
 | `tests/compare.rs` : les programmes de la crate, 324 comparaisons en anglais et en français | 324 pareils, 0 différent |
-| `tests/random.rs`, `random_deep.rs`, `random_lists.rs`, `random_records.rs`, `random_functions.rs`, `random_tasks.rs` : 400 programmes tirés au hasard chacun, toujours les mêmes | 0 différent |
+| `tests/random.rs`, `random_bounds.rs`, `random_deep.rs`, `random_lists.rs`, `random_records.rs`, `random_functions.rs`, `random_tasks.rs` : 400 programmes tirés au hasard chacun, toujours les mêmes | 0 différent |
 | les mêmes, une fois, sur 12 000 autres programmes pour la 5.6, après 38 500 pour les versions d'avant ; 2 400 autres avec des tâches pour la 5.7 | 0 différent |
 | `tests/command.rs` : refus, sortie, aucun outil sur la machine, mémoire, plans abîmés (plus de 800, tous vus) | tout passe |
 
@@ -282,6 +292,6 @@ la même dans les deux cas : c'est par elle qu'il faut commencer.
 
 ## La suite
 
-1. Prouver que plus d'entiers restent petits, pour les garder dans un seul registre.
+1. Faire deux versions d'une fonction, dont une pour les nombres de 64 bits, quand rien ne dit ce qu'elle recevra.
 2. Les fonctions du langage qui copient encore ce qu'elles reçoivent.
 3. Mobile, après l'essai avec la VM seule.

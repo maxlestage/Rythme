@@ -13493,5 +13493,7 @@ end
         ("Rythme ran into an internal problem: this program cannot be called any more", "Rythme 遇到了内部问题：这个程序不能再被调用"),
         ("the program has no function `{function}`", "程序中没有函数 `{function}`"),
         ("the arguments must be a JSON array{why}", "参数必须是一个 JSON 数组{why}"),
+        ("a whole number counted too far for the machine code", "一个整数计数过大，超出了机器码的范围"),
+        ("run this program with `rythme run`: its numbers have no limit", "用 `rythme run` 运行这个程序：那里的数字没有上限"),
     ],
 }

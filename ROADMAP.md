@@ -228,6 +228,11 @@ Elle ajoute, et n'enlève rien : Rythme **dans une application**, Android, iPhon
 appelle ses fonctions, et reçoit leurs réponses en JSON. Un programme ne peut ni la bloquer, ni l'arrêter, ni lire ses fichiers si
 elle ne le veut pas.
 
+## Ce qu'apporte la 5.9
+
+Elle ajoute, et n'enlève rien : le code machine de **`rythme build --native`** sait entre quelles bornes restent les nombres, et
+range les listes de nombres deux fois plus serré (@@).
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.

@@ -13561,5 +13561,7 @@ end
         ("Rythme ran into an internal problem: this program cannot be called any more", "Rythme の内部で問題が起きました：このプログラムはもう呼び出せません"),
         ("the program has no function `{function}`", "プログラムに関数 `{function}` はありません"),
         ("the arguments must be a JSON array{why}", "引数は JSON の配列でなければなりません{why}"),
+        ("a whole number counted too far for the machine code", "整数が機械語で扱える範囲を超えて数えられました"),
+        ("run this program with `rythme run`: its numbers have no limit", "`rythme run` でこのプログラムを実行してください。数に上限はありません"),
     ],
 }

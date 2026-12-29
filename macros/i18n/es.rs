@@ -13784,5 +13784,7 @@ Más: `rythme help promises`."#,
         ("Rythme ran into an internal problem: this program cannot be called any more", "Rythme encontró un problema interno: ya no se puede llamar a este programa"),
         ("the program has no function `{function}`", "el programa no tiene ninguna función `{function}`"),
         ("the arguments must be a JSON array{why}", "los argumentos deben ser un array JSON{why}"),
+        ("a whole number counted too far for the machine code", "un número entero ha contado demasiado lejos para el código máquina"),
+        ("run this program with `rythme run`: its numbers have no limit", "ejecuta este programa con `rythme run`: sus números no tienen límite"),
     ],
 }
