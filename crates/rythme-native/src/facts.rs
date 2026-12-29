@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use rythme::builtins::BUILTINS;
 use rythme::interp::MAX_LIST;
+use rythme::t;
 use rythme_ir::hir::{Const, FnId, Is, Step};
 use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Module, Op, Test, Val, Why};
 use rythme_ir::syntax::{BinOp, Span, Sym, UnOp};
@@ -291,8 +292,8 @@ struct Finder<'a> {
     changed: bool,
 }
 
-fn no<T>(what: impl Into<String>, span: Span) -> Result<T, NotYet> {
-    Err(NotYet { what: what.into(), span })
+fn no<T>(what: String, span: Span) -> Result<T, NotYet> {
+    Err(NotYet { what, span })
 }
 
 /// A value of the MIR that never exists when the program runs.
@@ -314,7 +315,13 @@ impl Finder<'_> {
             if counts::too_large(body, &self.facts.codes[id].vals) {
                 let line = || body.blocks.iter().flat_map(|b| &b.insts).map(|i| i.span.0).next();
                 let at = body.def.as_ref().map(|d| d.span).or_else(line);
-                return no("code that holds this many values at once (make several functions of it)", at.unwrap_or_default());
+                return no(
+                    t!(
+                        "code that holds this many values at once (make several functions of it)",
+                        "du code qui garde autant de valeurs à la fois (faites-en plusieurs fonctions)"
+                    ),
+                    at.unwrap_or_default(),
+                );
             }
         }
         Ok(())
@@ -386,8 +393,8 @@ impl Finder<'_> {
     /// The kind of a value that something reads.
     fn read(&self, id: Id, v: Val, span: Span) -> Result<Kind, NotYet> {
         match self.kind(id, v) {
-            Kind::Ctor => no("a constructor used as a value", span),
-            k if is_absent(k) => no("a list used in this way", span),
+            Kind::Ctor => no(t!("a constructor used as a value", "un constructeur utilisé comme valeur"), span),
+            k if is_absent(k) => no(t!("a list used in this way", "une liste utilisée de cette façon"), span),
             k => Ok(k),
         }
     }
@@ -409,7 +416,14 @@ impl Finder<'_> {
                     Is::Native(_) => return Ok(Kind::Any),
                     Is::Value if self.functions.contains(&name) => {
                         let Some(f) = self.home(name).filter(|f| f.module() != id.module()) else {
-                            return no(format!("`{}`, an `async fn` or a function whose name changes,", name.shown()), span);
+                            return no(
+                                t!(
+                                    "`{}`, an `async fn` or a function whose name changes",
+                                    "`{}`, une `async fn` ou une fonction dont le nom change",
+                                    name.shown()
+                                ),
+                                span,
+                            );
                         };
                         self.escape(f, &[]);
                         self.global(name, span)?;
@@ -431,7 +445,14 @@ impl Finder<'_> {
                         return Ok(Kind::Ctor);
                     }
                     if ctor.rule.is_some() {
-                        return no(format!("`{}`, whose type has a condition (`where`), used as a value", name.shown()), span);
+                        return no(
+                            t!(
+                                "`{}`, whose type has a condition (`where`), used as a value",
+                                "`{}`, dont le type a une condition (`where`), utilisé comme valeur",
+                                name.shown()
+                            ),
+                            span,
+                        );
                     }
                     return Ok(Kind::Any);
                 }
@@ -532,7 +553,9 @@ impl Finder<'_> {
                 let kinds = taken.iter().map(|v| self.read(id, *v, span)).collect::<Result<Vec<_>, _>>()?;
                 self.escape(Id::Fn(id.module(), *f), &kinds)
             }
-            Op::Captured(_) | Op::Sibling(_) => return no("a function used as a value in this way", span),
+            Op::Captured(_) | Op::Sibling(_) => {
+                return no(t!("a function used as a value in this way", "une fonction utilisée comme valeur de cette façon"), span)
+            }
             Op::Record(fields) => {
                 fields.iter().try_for_each(|(_, v)| self.read(id, *v, span).map(drop))?;
                 Kind::Any
@@ -587,7 +610,7 @@ impl Finder<'_> {
                 Some((_, Some(_))) => Kind::Float,
                 // (Before it has a value here, its name means that function.)
                 Some(_) if BUILTINS.iter().any(|b| *b.name == *name.name()) => Kind::Any,
-                Some(_) => return no(format!("`{}` used as a value", name.shown()), span),
+                Some(_) => return no(t!("`{}` used as a value", "`{}` utilisé comme valeur", name.shown()), span),
                 None => Kind::Never,
             };
             self.facts.global.insert(name, k);
@@ -616,14 +639,17 @@ impl Finder<'_> {
                 let name = BUILTINS[*n as usize].name;
                 match native(name, kinds.first().copied()) {
                     Some(k) => Ok(k),
-                    None => no(format!("the function `{name}` of the language"), span),
+                    None => no(t!("the function `{name}` of the language", "la fonction `{name}` du langage"), span),
                 }
             }
-            Callee::Sibling(_) => no("a function used as a value in this way", span),
+            Callee::Sibling(_) => {
+                no(t!("a function used as a value in this way", "une fonction utilisée comme valeur de cette façon"), span)
+            }
             Callee::Val(v) if self.kind(id, *v) == Kind::Ctor => match self.constructor(id, *v) {
-                Some(n) if self.p.ctors[n].rule.is_some() && !self.rule_here(id, n) => {
-                    no("a type of another file with a condition (`where`)", span)
-                }
+                Some(n) if self.p.ctors[n].rule.is_some() && !self.rule_here(id, n) => no(
+                    t!("a type of another file with a condition (`where`)", "un type d'un autre fichier avec une condition (`where`)"),
+                    span,
+                ),
                 _ => Ok(Kind::Any),
             },
             // (Another value is not a function: an error when it runs.)

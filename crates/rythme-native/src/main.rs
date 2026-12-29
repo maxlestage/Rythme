@@ -8,13 +8,15 @@
 use std::path::{Path, PathBuf};
 
 use rythme::driver::{find_script, Driver};
+use rythme::t;
 use rythme_native::program::{self, Failed};
 use rythme_native::{cranelift::Cranelift, link, Backend, Options, Refused, Target};
 
 /// A program may be nested deeply: its forms are read with recursion.
 const STACK: usize = 1 << 30;
 
-/// The system of the programs that `build` makes: this one.
+/// The code of the programs that `build` makes, which run here. (On macOS too:
+/// the runtime puts it in memory, and it calls nothing else.)
 const HERE: &str = if cfg!(target_arch = "aarch64") { "aarch64-unknown-linux-gnu" } else { "x86_64-unknown-linux-gnu" };
 
 const USAGE: &str = "rythme-native build FILE.ry [-o PROGRAM]
@@ -60,22 +62,27 @@ fn command(mut args: Vec<String>) -> Done {
         Ok(Some(args.remove(i)))
     };
     let (output, target) = (option("-o")?.map(PathBuf::from), option("--target")?);
+    // (`rythme build` has shown the warnings.)
+    let quiet = args.iter().position(|a| a == "--quiet").map(|i| args.remove(i)).is_some();
     let [command, file] = &args[..] else { return Err(usage("")) };
     match (command.as_str(), target) {
         ("build", None) => {
-            if !cfg!(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64"), target_env = "gnu")) {
-                return Err((1, "`build` only makes programs on Linux today; `object` makes the machine code for other systems".into()));
+            if !cfg!(any(target_os = "macos", all(target_os = "linux", target_env = "gnu"))) {
+                return Err((
+                    1,
+                    "`build` only makes programs on Linux and macOS today; `object` makes the machine code for other systems".into(),
+                ));
             }
-            make(file, output, HERE, true)
+            make(file, output, HERE, true, quiet)
         }
-        ("object", Some(target)) => make(file, output, &target, false),
+        ("object", Some(target)) => make(file, output, &target, false, quiet),
         ("object", None) => Err(usage("which system? For example `--target aarch64-apple-darwin`")),
         ("build", Some(_)) => Err(usage("`build` makes programs for this system only")),
         _ => Err(usage(&format!("no command `{command}`"))),
     }
 }
 
-fn make(file: &str, output: Option<PathBuf>, target: &str, build: bool) -> Done {
+fn make(file: &str, output: Option<PathBuf>, target: &str, build: bool, quiet: bool) -> Done {
     let fail = |why: String| (1, why);
     let path = find_script(file).map_err(|d| fail(d.render(rythme::diagnostic::use_color())))?;
     let output = output.unwrap_or_else(|| {
@@ -87,8 +94,17 @@ fn make(file: &str, output: Option<PathBuf>, target: &str, build: bool) -> Done 
         }
     });
     let mut driver = Driver::new();
+    driver.hide_warnings = quiet;
     // (It has shown the errors of the program itself.)
-    let refused = |n: rythme_native::NotYet| fail(format!("{n}\n`rythme {file}` runs it; nothing was written"));
+    let refused = |n: rythme_native::NotYet| {
+        fail(format!(
+            "{n}\n{}",
+            t!(
+                "nothing was built: without `--native`, `rythme build` makes a program of it",
+                "rien n'a été construit : sans `--native`, `rythme build` en fait un programme"
+            )
+        ))
+    };
     let program = program::load(&mut driver, &path).map_err(|e| match e {
         Failed::Shown => fail(String::new()),
         Failed::NotYet(n) => refused(n),

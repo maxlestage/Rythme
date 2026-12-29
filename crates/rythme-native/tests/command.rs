@@ -38,7 +38,7 @@ fn what_is_not_supported_is_said_with_its_place() {
         let line = format!("a.ry:{at}: not supported in machine code yet: ");
         refused(dir.path(), &["build", "a.ry", "-o", "a"], 1, &line, &["a.ry"]);
         refused(dir.path(), &["build", "a.ry", "-o", "a"], 1, what, &["a.ry"]);
-        refused(dir.path(), &["build", "a.ry", "-o", "a"], 1, "nothing was written", &["a.ry"]);
+        refused(dir.path(), &["build", "a.ry", "-o", "a"], 1, "nothing was built", &["a.ry"]);
     }
 }
 

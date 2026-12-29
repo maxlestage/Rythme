@@ -19,6 +19,7 @@ mod load;
 pub mod program;
 
 pub use program::Program;
+use rythme::t;
 use rythme_ir::syntax::Span;
 
 /// What makes code from a verified MIR. No type of Cranelift gets out of it.
@@ -59,6 +60,7 @@ impl From<NotYet> for Refused {
 
 impl std::fmt::Display for NotYet {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "{}: not supported in machine code yet: {}", rythme_ir::syntax::source::location(self.span), self.what)
+        let (at, what) = (rythme_ir::syntax::source::location(self.span), &self.what);
+        f.write_str(&t!("{at}: not supported in machine code yet: {what}", "{at} : pas encore possible en code machine : {what}"))
     }
 }

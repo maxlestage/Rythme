@@ -199,6 +199,8 @@ pub fn compare(dir: &Path, file: &str, lang: &str, limit: u64) -> Seen {
     match left(&mut native) {
         Some(0) => {}
         Some(n) if native.status.code() != Some(0) && n > 0 => {}
+        // `exit` stops the program at once.
+        None if std::fs::read_to_string(root().join(file)).is_ok_and(|s| s.contains("exit(")) => {}
         n => return Seen::Differs(format!("{file}: {} ends with values left: {n:?}\n{}", native.status, text(&native.stderr))),
     }
     // `rythme` shows the warnings when it runs, `rythme-native` when it builds.

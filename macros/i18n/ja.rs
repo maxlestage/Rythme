@@ -12007,6 +12007,8 @@ CHANGELOG を送ります。公開したバージョンは決して変わりま�
         ("make one program to give away, which runs without Rythme", "配布できるプログラムを作る（Rythme なしで動く）"),
         (r#"  -o OUTPUT       the program to write (by default the name of the file
                   without .ry, with .exe for Windows)
+  --native        machine code: the same program, often several times faster
+                  (downloads its compiler the first time)
   --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,
                   macos-x86_64 or windows-x86_64 (downloads its rythme)
   The program is checked first, and holds every file it uses. Its arguments
@@ -12014,6 +12016,8 @@ CHANGELOG を送ります。公開したバージョンは決して変わりま�
   makes its program. Built for macOS on another system, it may need
   `codesign --force -s - PROGRAM` on the Mac."#, r#"  -o OUTPUT       書き出すプログラム（既定ではファイル名から .ry を除いたもの、
                   Windows 用には .exe 付き）
+  --native        機械語：同じプログラムが、しばしば数倍速くなります
+                  （初回にコンパイラーをダウンロードします）
   --for SYSTEM    別のシステム用：linux-x86_64、linux-arm64、macos-arm64、
                   macos-x86_64、windows-x86_64（そのシステムの rythme をダウンロード）
   プログラムはまずチェックされ、使うファイルをすべて含みます。引数はすべて
@@ -12023,16 +12027,36 @@ CHANGELOG を送ります。公開したバージョンは決して変わりま�
         ("this program, made by `rythme build`, is damaged: build it again", "`rythme build` で作られたこのプログラムは壊れています。もう一度ビルドしてください"),
         ("see `rythme build --help`", "`rythme build --help` を参照"),
         ("unknown system `{value}` for `--for`: write one of {known}", "`--for` のシステム `{value}` は不明です。{known} のいずれかを書いてください"),
-        ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`", "不明なオプション `{a}`：`rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`"),
+        ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--native] [--for SYSTEM]`", "不明なオプション `{a}`：`rythme build FILE.ry [-o OUTPUT] [--native] [--for SYSTEM]`"),
+        ("cannot run `{}`: {e}", "`{}` を実行できません：{e}"),
+        ("`--native` does not exist for {system} yet, only for {known}; without it, `rythme build` works here too", "`--native` はまだ {system} では使えません（使えるのは {known} だけです）。付けなければ、ここでも `rythme build` は使えます"),
+        ("Kept in {} for the next times.", "次回のために {} に保存しました。"),
+        ("`--native` makes a program for this computer only: leave out `--for`, or `--native`", "`--native` はこのコンピューター用のプログラムだけを作ります。`--for` か `--native` を外してください"),
+        (" (machine code)", "（機械語）"),
+        ("code that holds this many values at once (make several functions of it)", "一度にこれほど多くの値を持つコード（いくつかの関数に分けてください）"),
+        ("a constructor used as a value", "値として使われたコンストラクター"),
+        ("a list used in this way", "このように使われたリスト"),
+        ("`{}`, an `async fn` or a function whose name changes", "`{}`（`async fn`、または名前の中身が変わる関数）"),
+        ("`{}`, whose type has a condition (`where`), used as a value", "値として使われた `{}`（その型には条件 `where` があります）"),
+        ("a function used as a value in this way", "このように値として使われた関数"),
+        ("`{}` used as a value", "値として使われた `{}`"),
+        ("the function `{name}` of the language", "言語の関数 `{name}`"),
+        ("a type of another file with a condition (`where`)", "条件（`where`）を持つ別のファイルの型"),
+        ("{at}: not supported in machine code yet: {what}", "{at}：機械語ではまだ使えません：{what}"),
+        ("`{shown}` is a file of the program: choose another name with `-o`", "`{shown}` はプログラムのファイルです。`-o` で別の名前を選んでください"),
+        ("the program is too large", "プログラムが大きすぎます"),
+        ("nothing was built: without `--native`, `rythme build` makes a program of it", "何もビルドしていません。`--native` を付けなければ、`rythme build` がプログラムを作ります"),
+        ("two constructors named `{}`", "`{}` という名前のコンストラクターが二つあります"),
+        ("a promise of an `async fn`", "`async fn` の約束"),
         ("`rythme build` makes one program at a time, from one file (not also `{a}`)", "`rythme build` は一度に一つのファイルから一つのプログラムを作ります（`{a}` は余分です）"),
         ("which file? Example: rythme build hello.ry", "どのファイル？ 例：rythme build hello.ry"),
         ("✗ {shown}: {n} error(s), nothing was built", "✗ {shown}：エラー {n} 件、何もビルドしていません"),
         ("`{out_shown}` is a folder: give the name of the program to write, like `-o {out_shown}/program`", "`{out_shown}` はフォルダーです。書き出すプログラムの名前を指定してください（例：`-o {out_shown}/program`）"),
         ("the program cannot be written over `{out_shown}`: choose another name with `-o`", "プログラムで `{out_shown}` を上書きできません。`-o` で別の名前を選んでください"),
         ("cannot find the program rythme itself: {e}", "rythme プログラム自身が見つかりません：{e}"),
-        (r#"Built {out_shown} for {target}: {count} Rythme file(s), {size} MB.
+        (r#"Built {out_shown} for {target}{kind}: {count} Rythme file(s), {size} MB.
 It runs without Rythme: {start}
-"#, r#"{target} 用に {out_shown} をビルドしました：Rythme ファイル {count} 個、{size} MB。
+"#, r#"{target}{kind} 用に {out_shown} をビルドしました：Rythme ファイル {count} 個、{size} MB。
 Rythme なしで動きます：{start}
 "#),
         ("warning: `codesign --force -s - {shown}` failed: {said}", "警告：`codesign --force -s - {shown}` が失敗しました：{said}"),

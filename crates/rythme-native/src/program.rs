@@ -6,6 +6,7 @@ use std::path::Path;
 use rythme::ast::{Item, Stmt};
 use rythme::driver::Driver;
 use rythme::interp::Interp;
+use rythme::t;
 use rythme::value::Value;
 use rythme_ir::mir::Module;
 use rythme_ir::syntax::{source, Span, Sym};
@@ -62,7 +63,10 @@ fn constructors(modules: &[Module]) -> Result<Vec<Ctor>, NotYet> {
                 rule: rule.map(|s| (s.file, s.start, s.end)),
             };
             if out.iter().any(|c| c.stored == ctor.stored) {
-                return Err(NotYet { what: format!("two constructors named `{}`", ctor.name), span: Span::default() });
+                return Err(NotYet {
+                    what: t!("two constructors named `{}`", "deux constructeurs nommés `{}`", ctor.name),
+                    span: Span::default(),
+                });
             }
             out.push(ctor);
         }
@@ -83,8 +87,11 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
     let main = driver.load_file(path).ok_or(Failed::Shown)?;
     let files = load::files(driver, &main);
     let fresh = Interp::new();
-    let forms =
-        load::hir(&files, &fresh).map_err(|rythme_ir::Unsupported(what, span)| Failed::NotYet(NotYet { what: what.to_string(), span }))?;
+    let forms = load::hir(&files, &fresh).map_err(|rythme_ir::Unsupported(what, span)| {
+        let promise = what == rythme_ir::resolve::PROMISE;
+        let what = if promise { t!("a promise of an `async fn`", "une promesse d'une `async fn`") } else { what.to_string() };
+        Failed::NotYet(NotYet { what, span })
+    })?;
     let modules = forms.iter().map(|hir| {
         let mut m = rythme_ir::mir(hir);
         rythme_ir::pass::module(&mut m);

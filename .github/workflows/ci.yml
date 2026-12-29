@@ -53,6 +53,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Test
         run: cargo test --no-fail-fast
+      - name: rythme-native, test
+        run: |
+          cargo build --release --no-default-features
+          cd crates/rythme-native
+          cargo test --locked --release --no-fail-fast
 
   # The `unsafe` blocks of the virtual machine, watched by Miri (docs/architecture/VM.md).
   miri:

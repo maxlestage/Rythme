@@ -137,8 +137,8 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "build",
         aliases: &["construire"],
-        synopsis: "rythme build [FILE.ry] [-o OUTPUT] [--for SYSTEM]",
-        options: &["-o", "--for"],
+        synopsis: "rythme build [FILE.ry] [-o OUTPUT] [--native] [--for SYSTEM]",
+        options: &["-o", "--native", "--for"],
         usage: Usage::Anywhere,
         topic: Some("projects"),
     },
@@ -380,8 +380,8 @@ pub fn details(name: &str) -> String {
             "  facile            installer Facile, le framework web, à côté de rythme\n  --version TAG     avec facile : cette version, comme v0.2.0 (sans elle, la dernière)\n  --dir DOSSIER     avec facile : dans ce dossier\n  Seule, à la racine d'un projet : ce que demande [dependencies] de rythme.toml."
         ),
         "build" => format!("{}\n{}", t!(
-            "  -o OUTPUT       the program to write (by default the name of the file\n                  without .ry, with .exe for Windows)\n  --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,\n                  macos-x86_64 or windows-x86_64 (downloads its rythme)\n  The program is checked first, and holds every file it uses. Its arguments\n  are all for args() and options(). At the root of a project, `rythme build`\n  makes its program. Built for macOS on another system, it may need\n  `codesign --force -s - PROGRAM` on the Mac.",
-            "  -o SORTIE       le programme à écrire (par défaut le nom du fichier sans\n                  .ry, avec .exe pour Windows)\n  --for SYSTÈME   pour un autre système : linux-x86_64, linux-arm64, macos-arm64,\n                  macos-x86_64 ou windows-x86_64 (télécharge son rythme)\n  Le programme est d'abord vérifié, et contient chaque fichier qu'il utilise.\n  Ses arguments sont tous pour args() et options(). À la racine d'un projet,\n  `rythme build` fait son programme. Construit pour macOS sur un autre\n  système, il peut demander `codesign --force -s - PROGRAMME` sur le Mac."
+            "  -o OUTPUT       the program to write (by default the name of the file\n                  without .ry, with .exe for Windows)\n  --native        machine code: the same program, often several times faster\n                  (downloads its compiler the first time)\n  --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,\n                  macos-x86_64 or windows-x86_64 (downloads its rythme)\n  The program is checked first, and holds every file it uses. Its arguments\n  are all for args() and options(). At the root of a project, `rythme build`\n  makes its program. Built for macOS on another system, it may need\n  `codesign --force -s - PROGRAM` on the Mac.",
+            "  -o SORTIE       le programme à écrire (par défaut le nom du fichier sans\n                  .ry, avec .exe pour Windows)\n  --native        du code machine : le même programme, souvent plusieurs fois\n                  plus rapide (télécharge son compilateur la première fois)\n  --for SYSTÈME   pour un autre système : linux-x86_64, linux-arm64, macos-arm64,\n                  macos-x86_64 ou windows-x86_64 (télécharge son rythme)\n  Le programme est d'abord vérifié, et contient chaque fichier qu'il utilise.\n  Ses arguments sont tous pour args() et options(). À la racine d'un projet,\n  `rythme build` fait son programme. Construit pour macOS sur un autre\n  système, il peut demander `codesign --force -s - PROGRAMME` sur le Mac."
         ), t!(
             "  Only the Rythme files (`use`) are inside. The files that the program reads\n  (read_file...) are not: give them with it. They are looked for in the current\n  folder, the one where the program is started.",
             "  Seuls les fichiers Rythme (`use`) sont à l'intérieur. Les fichiers que le\n  programme lit (read_file...) n'y sont pas : donnez-les avec lui. Ils sont\n  cherchés dans le dossier actuel, celui où le programme est lancé."

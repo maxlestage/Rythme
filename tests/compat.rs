@@ -160,7 +160,9 @@ fn prepare(program: &Path, args: &[String], temp: &Temp, folder: &Path) -> Comma
     let home = temp.0.join("home");
     let mut c = Command::new(program);
     c.args(args).current_dir(folder);
-    for name in ["RYTHME_REGISTRY", "RYTHME_INDEX", "RYTHME_TOKEN", "RYTHME_SANDBOX", "RYTHME_SCREENSHOT", "RYTHME_DOWNLOAD_URL"] {
+    for name in
+        ["RYTHME_REGISTRY", "RYTHME_INDEX", "RYTHME_TOKEN", "RYTHME_SANDBOX", "RYTHME_SCREENSHOT", "RYTHME_DOWNLOAD_URL", "RYTHME_NATIVE"]
+    {
         c.env_remove(name);
     }
     c.env("RYTHME_LANG", "en").env("NO_COLOR", "1").env("RYTHME_HOME", home.join("rythme"));

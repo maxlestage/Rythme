@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 use object::{elf, Architecture, Object, ObjectSection, ObjectSymbol, RelocationFlags, RelocationTarget, SectionKind, SymbolIndex};
 
+use rythme::t;
+
 use crate::abi::{Assembled, Pack, MACHINE};
 
 /// The runtime, built by `build.rs`.
@@ -20,14 +22,17 @@ pub fn output(path: &Path, sources: &[PathBuf]) -> Result<(), String> {
     }
     match std::fs::symlink_metadata(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(format!("cannot write `{shown}`: {e}")),
+        Err(e) => return Err(t!("cannot write `{shown}`: {e}", "impossible d'écrire `{shown}` : {e}")),
         Ok(m) if m.is_dir() => return Err(format!("`{shown}` is a folder: give the name of the file to write, like `-o {shown}/program`")),
         Ok(m) if !m.is_file() => return Err(format!("`{shown}` exists and is not a usual file: choose another name with `-o`")),
         Ok(_) => {}
     }
     let same = |a: &Path| a.canonicalize().is_ok_and(|a| path.canonicalize().is_ok_and(|b| a == b));
     if sources.iter().any(|s| same(s)) {
-        return Err(format!("`{shown}` is a file of the program: choose another name with `-o`"));
+        return Err(t!(
+            "`{shown}` is a file of the program: choose another name with `-o`",
+            "`{shown}` est un fichier du programme : choisissez un autre nom avec `-o`"
+        ));
     }
     if std::env::current_exe().is_ok_and(|exe| same(&exe)) {
         return Err(format!("`{shown}` is this command itself: choose another name with `-o`"));
@@ -51,7 +56,8 @@ pub fn write(path: &Path, bytes: &[u8], program: bool) -> Result<(), String> {
         let done = file.write_all(bytes).and_then(|()| file.sync_all()).and_then(|()| std::fs::rename(&staged, path));
         done.inspect_err(|_| drop(std::fs::remove_file(&staged)))
     })();
-    written.map_err(|e| format!("cannot write `{}`: {e}", path.display()))
+    let shown = path.display();
+    written.map_err(|e| t!("cannot write `{shown}`: {e}", "impossible d'écrire `{shown}` : {e}"))
 }
 
 /// Makes the program `path` from the object file `object`: the runtime, then
@@ -168,7 +174,7 @@ pub fn assemble(object: &[u8]) -> Result<Assembled, String> {
             if !matches!(f.r_type, elf::R_X86_64_PC32 | elf::R_X86_64_PLT32 | elf::R_X86_64_GOTPCREL) {
                 return Err(unknown(f.r_type));
             }
-            let far = i32::try_from(to as i64 - from as i64).map_err(|_| "the program is too large")?;
+            let far = i32::try_from(to as i64 - from as i64).map_err(|_| too_large())?;
             bytes[..4].copy_from_slice(&far.to_le_bytes());
         } else {
             let word = u32::from_le_bytes(bytes[..4].try_into().expect("4 bytes"));
@@ -195,7 +201,7 @@ fn arm64(r_type: elf::RelocationType, word: u32, from: u64, to: u64) -> Result<u
     let pages = (to >> 12) as i64 - (from >> 12) as i64;
     let low = (to & 0xFFF) as u32;
     if far.unsigned_abs() >= 1 << 27 {
-        return Err("the program is too large".into());
+        return Err(too_large());
     }
     Ok(match r_type {
         elf::R_AARCH64_CALL26 | elf::R_AARCH64_JUMP26 => word | ((far >> 2) as u32 & 0x3FF_FFFF),
@@ -206,6 +212,10 @@ fn arm64(r_type: elf::RelocationType, word: u32, from: u64, to: u64) -> Result<u
         elf::R_AARCH64_LD64_GOT_LO12_NC => word | (low >> 3) << 10,
         other => return Err(unknown(other)),
     })
+}
+
+fn too_large() -> String {
+    t!("the program is too large", "le programme est trop grand")
 }
 
 fn unknown(r_type: elf::RelocationType) -> String {

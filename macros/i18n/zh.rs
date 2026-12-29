@@ -12244,6 +12244,8 @@ LICENSE 和 CHANGELOG。已发布的版本永远不会改变。"#,
         ("make one program to give away, which runs without Rythme", "制作一个可以分发的程序，无需 Rythme 即可运行"),
         (r#"  -o OUTPUT       the program to write (by default the name of the file
                   without .ry, with .exe for Windows)
+  --native        machine code: the same program, often several times faster
+                  (downloads its compiler the first time)
   --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,
                   macos-x86_64 or windows-x86_64 (downloads its rythme)
   The program is checked first, and holds every file it uses. Its arguments
@@ -12251,6 +12253,8 @@ LICENSE 和 CHANGELOG。已发布的版本永远不会改变。"#,
   makes its program. Built for macOS on another system, it may need
   `codesign --force -s - PROGRAM` on the Mac."#, r#"  -o OUTPUT       要写出的程序（默认为去掉 .ry 的文件名，
                   Windows 下加上 .exe）
+  --native        机器码：同样的程序，常常快好几倍
+                  （第一次会下载它的编译器）
   --for SYSTEM    为另一个系统构建：linux-x86_64、linux-arm64、macos-arm64、
                   macos-x86_64 或 windows-x86_64（会下载该系统的 rythme）
   程序会先被检查，并包含它用到的每个文件。它的参数全部交给
@@ -12260,16 +12264,36 @@ LICENSE 和 CHANGELOG。已发布的版本永远不会改变。"#,
         ("this program, made by `rythme build`, is damaged: build it again", "这个由 `rythme build` 制作的程序已损坏：请重新构建"),
         ("see `rythme build --help`", "参见 `rythme build --help`"),
         ("unknown system `{value}` for `--for`: write one of {known}", "`--for` 不认识系统 `{value}`：请写 {known} 之一"),
-        ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`", "未知选项 `{a}`：`rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`"),
+        ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--native] [--for SYSTEM]`", "未知选项 `{a}`：`rythme build FILE.ry [-o OUTPUT] [--native] [--for SYSTEM]`"),
+        ("cannot run `{}`: {e}", "无法运行 `{}`：{e}"),
+        ("`--native` does not exist for {system} yet, only for {known}; without it, `rythme build` works here too", "`--native` 还不支持 {system}，只支持 {known}；不加它，`rythme build` 在这里也能用"),
+        ("Kept in {} for the next times.", "已保存在 {}，供以后使用。"),
+        ("`--native` makes a program for this computer only: leave out `--for`, or `--native`", "`--native` 只为这台计算机制作程序：请去掉 `--for`，或去掉 `--native`"),
+        (" (machine code)", "（机器码）"),
+        ("code that holds this many values at once (make several functions of it)", "同时保存这么多值的代码（请把它拆成几个函数）"),
+        ("a constructor used as a value", "把构造器当作值使用"),
+        ("a list used in this way", "这样使用的列表"),
+        ("`{}`, an `async fn` or a function whose name changes", "`{}`，它是 `async fn`，或是名字会改变的函数"),
+        ("`{}`, whose type has a condition (`where`), used as a value", "把 `{}` 当作值使用，而它的类型带有条件（`where`）"),
+        ("a function used as a value in this way", "这样当作值使用的函数"),
+        ("`{}` used as a value", "把 `{}` 当作值使用"),
+        ("the function `{name}` of the language", "语言自带的函数 `{name}`"),
+        ("a type of another file with a condition (`where`)", "另一个文件中带有条件（`where`）的类型"),
+        ("{at}: not supported in machine code yet: {what}", "{at}：机器码暂不支持：{what}"),
+        ("`{shown}` is a file of the program: choose another name with `-o`", "`{shown}` 是程序的一个文件：请用 `-o` 选择另一个名字"),
+        ("the program is too large", "程序太大"),
+        ("nothing was built: without `--native`, `rythme build` makes a program of it", "没有构建任何东西：不加 `--native`，`rythme build` 可以用它制作程序"),
+        ("two constructors named `{}`", "两个名为 `{}` 的构造器"),
+        ("a promise of an `async fn`", "`async fn` 的承诺"),
         ("`rythme build` makes one program at a time, from one file (not also `{a}`)", "`rythme build` 一次只从一个文件制作一个程序（不能再加上 `{a}`）"),
         ("which file? Example: rythme build hello.ry", "哪个文件？例如：rythme build hello.ry"),
         ("✗ {shown}: {n} error(s), nothing was built", "✗ {shown}：{n} 个错误，没有构建任何东西"),
         ("`{out_shown}` is a folder: give the name of the program to write, like `-o {out_shown}/program`", "`{out_shown}` 是一个文件夹：请给出要写出的程序名，例如 `-o {out_shown}/program`"),
         ("the program cannot be written over `{out_shown}`: choose another name with `-o`", "程序不能覆盖 `{out_shown}`：请用 `-o` 换一个名字"),
         ("cannot find the program rythme itself: {e}", "找不到 rythme 程序本身：{e}"),
-        (r#"Built {out_shown} for {target}: {count} Rythme file(s), {size} MB.
+        (r#"Built {out_shown} for {target}{kind}: {count} Rythme file(s), {size} MB.
 It runs without Rythme: {start}
-"#, r#"已为 {target} 构建 {out_shown}：{count} 个 Rythme 文件，{size} MB。
+"#, r#"已为 {target}{kind} 构建 {out_shown}：{count} 个 Rythme 文件，{size} MB。
 无需 Rythme 即可运行：{start}
 "#),
         ("warning: `codesign --force -s - {shown}` failed: {said}", "警告：`codesign --force -s - {shown}` 失败：{said}"),

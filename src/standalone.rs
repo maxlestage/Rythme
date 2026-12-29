@@ -256,11 +256,12 @@ fn fail(msg: String) -> i32 {
     1
 }
 
-/// `rythme build [FILE.ry] [-o OUTPUT] [--for SYSTEM]`.
+/// `rythme build [FILE.ry] [-o OUTPUT] [--native | --for SYSTEM]`.
 pub fn command(args: &[String]) -> i32 {
     let mut file: Option<String> = None;
     let mut output: Option<PathBuf> = None;
     let mut system: Option<(&str, &str)> = None;
+    let mut native = false;
     let mut rest = args.iter();
     while let Some(a) = rest.next() {
         let (name, inline) = match a.split_once('=') {
@@ -287,10 +288,11 @@ pub fn command(args: &[String]) -> i32 {
                     output = Some(PathBuf::from(value));
                 }
             }
+            "--native" if inline.is_none() => native = true,
             _ if a.starts_with('-') && a.len() > 1 => {
                 return usage(t!(
-                    "unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`",
-                    "option inconnue `{a}` : `rythme build FICHIER.ry [-o SORTIE] [--for SYSTÈME]`"
+                    "unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--native] [--for SYSTEM]`",
+                    "option inconnue `{a}` : `rythme build FICHIER.ry [-o SORTIE] [--native] [--for SYSTÈME]`"
                 ));
             }
             _ if file.is_some() => {
@@ -301,6 +303,12 @@ pub fn command(args: &[String]) -> i32 {
             }
             _ => file = Some(a.clone()),
         }
+    }
+    if native && system.is_some_and(|(s, _)| s != host_system()) {
+        return usage(t!(
+            "`--native` makes a program for this computer only: leave out `--for`, or `--native`",
+            "`--native` fait un programme pour cet ordinateur seulement : retirez `--for`, ou `--native`"
+        ));
     }
     // Without a file, at the root of a project: its program, named after the project.
     let (file, project_name) = match file {
@@ -314,10 +322,10 @@ pub fn command(args: &[String]) -> i32 {
             }
         }
     };
-    build(&file, project_name, output, system)
+    build(&file, project_name, output, system, native)
 }
 
-fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, system: Option<(&str, &str)>) -> i32 {
+fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, system: Option<(&str, &str)>, native: bool) -> i32 {
     let mut driver = Driver::new();
     let path = match crate::driver::find_script(file) {
         Ok(p) => p,
@@ -366,6 +374,32 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
             "le programme ne peut pas remplacer `{out_shown}` : choisissez un autre nom avec `-o`"
         ));
     }
+    let built = |count: usize| {
+        if target.starts_with("macos") {
+            sign(&output);
+        }
+        let size = std::fs::metadata(&output).map(|m| m.len()).unwrap_or(0) as f64 / 1_000_000.0;
+        let size = format!("{size:.1}");
+        let start = if output.components().count() > 1 || output.is_absolute() {
+            out_shown.clone()
+        } else if windows {
+            format!(".\\{out_shown}")
+        } else {
+            format!("./{out_shown}")
+        };
+        let kind = if native { t!(" (machine code)", " (code machine)") } else { String::new() };
+        crate::io::out(&t!(
+            "Built {out_shown} for {target}{kind}: {count} Rythme file(s), {size} MB.\nIt runs without Rythme: {start}\n",
+            "{out_shown} est construit pour {target}{kind} : {count} fichier(s) Rythme, {size} Mo.\nIl se lance sans Rythme : {start}\n"
+        ));
+        0
+    };
+    if native {
+        return match crate::native::build(&path, &output) {
+            Ok(()) => built(payload.files.len()),
+            Err(why) => why.map_or(1, fail),
+        };
+    }
     // The executable to copy: this one, or the one of the system asked for.
     let mut tmp = None;
     let clean = |tmp: &Option<PathBuf>| tmp.iter().for_each(|t| drop(crate::folders::remove_all(t)));
@@ -382,7 +416,7 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
                 Ok(made) => tmp.insert(made),
                 Err(e) => return fail(t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", temp.display())),
             };
-            match download_rythme(asset, windows, made) {
+            match download_program(asset, if windows { "rythme.exe" } else { "rythme" }, made) {
                 Ok(p) => p,
                 Err(msg) => {
                     clean(&tmp);
@@ -407,24 +441,7 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
         let dir = output.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
         return fail(t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", dir.display()));
     }
-    if target.starts_with("macos") {
-        sign(&output);
-    }
-    let count = payload.files.len();
-    let size = std::fs::metadata(&output).map(|m| m.len()).unwrap_or(0) as f64 / 1_000_000.0;
-    let size = format!("{size:.1}");
-    let start = if output.components().count() > 1 || output.is_absolute() {
-        out_shown.clone()
-    } else if windows {
-        format!(".\\{out_shown}")
-    } else {
-        format!("./{out_shown}")
-    };
-    crate::io::out(&t!(
-        "Built {out_shown} for {target}: {count} Rythme file(s), {size} MB.\nIt runs without Rythme: {start}\n",
-        "{out_shown} est construit pour {target} : {count} fichier(s) Rythme, {size} Mo.\nIl se lance sans Rythme : {start}\n"
-    ));
-    0
+    built(payload.files.len())
 }
 
 /// The files of the program, loaded by `driver`, and the table of their `use`s.
@@ -561,9 +578,10 @@ fn sign(output: &Path) {
     }
 }
 
-/// Downloads the `rythme` of this version for another system, checks its
-/// SHA-256 checksum and extracts it in `tmp`: the path of the program.
-fn download_rythme(asset: &str, windows: bool, tmp: &Path) -> Result<PathBuf, String> {
+/// Downloads the archive `asset` of the releases of this version, checks its
+/// SHA-256 checksum and extracts it in a folder of `tmp`: the path of its
+/// program `name` there.
+pub(crate) fn download_program(asset: &str, name: &str, tmp: &Path) -> Result<PathBuf, String> {
     let version = format!("v{}", crate::VERSION);
     let base = std::env::var("RYTHME_DOWNLOAD_URL").ok().filter(|b| !b.is_empty()).unwrap_or_else(|| RELEASES.to_string());
     let url = format!("{}/{version}", base.trim_end_matches('/'));
@@ -588,7 +606,7 @@ fn download_rythme(asset: &str, windows: bool, tmp: &Path) -> Result<PathBuf, St
     err_line(&t!("Checksum verified (SHA-256).", "Somme de contrôle vérifiée (SHA-256)."));
     let out = tmp.join("out");
     let _ = std::fs::create_dir_all(&out);
-    let program = out.join(if windows { "rythme.exe" } else { "rythme" });
+    let program = out.join(name);
     let zip = asset.ends_with(".zip");
     let tar = Command::new("tar").arg(if zip { "-xf" } else { "-xzf" }).arg(&archive).arg("-C").arg(&out).output();
     let mut said = match tar {
@@ -605,7 +623,6 @@ fn download_rythme(asset: &str, windows: bool, tmp: &Path) -> Result<PathBuf, St
         }
     }
     if said.is_empty() {
-        let name = program.file_name().unwrap_or_default().to_string_lossy().into_owned();
         said = t!("it does not contain {name}", "il ne contient pas {name}");
     }
     let e = said;

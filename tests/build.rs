@@ -129,7 +129,7 @@ fn a_program_with_errors_is_not_built() {
     assert!(stderr.contains("unknown system `amiga`") && stderr.contains("windows-x86_64"), "{stderr}");
     let (code, stdout, _) = rythme(&work, &["build", "--help"]);
     assert_eq!(code, 0);
-    assert!(stdout.starts_with("rythme build [FILE.ry] [-o OUTPUT] [--for SYSTEM]"), "{stdout}");
+    assert!(stdout.starts_with("rythme build [FILE.ry] [-o OUTPUT] [--native] [--for SYSTEM]"), "{stdout}");
     let _ = std::fs::remove_dir_all(&work);
 }
 
@@ -328,5 +328,84 @@ fn builds_for_another_system_after_checking_the_checksum() {
     let (code, _, stderr) = build("nowhere", "hello-none");
     assert_eq!(code, 1);
     assert!(stderr.contains("could not download"), "{stderr}");
+    let _ = std::fs::remove_dir_all(&work);
+}
+
+/// A `rythme-native` that is a script: it writes a program, or refuses.
+#[cfg(unix)]
+const COMPILER: &str = "#!/bin/sh
+[ \"$1 $2 $3\" = 'build --quiet -o' ] || exit 9
+if grep -q async \"$5\"; then echo \"refused ($RYTHME_LANG)\" >&2; exit 1; fi
+printf '#!/bin/sh\\necho machine code: $1\\n' > \"$4\"
+chmod +x \"$4\"
+";
+
+#[cfg(unix)]
+#[test]
+fn builds_machine_code_with_a_compiler_downloaded_once() {
+    let work = temp_dir("native");
+    write(&work, &[("hello.ry", "print(\"Hello\")\n"), ("task.ry", "async fn f() = 1\nprint(await(f()))\n"), ("bad.ry", "print(x)\n")]);
+    write(&work, &[("stage/rythme-native", COMPILER)]);
+    let program = work.join("stage/rythme-native");
+    std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let system = rythme::standalone::host_system();
+    let asset = rythme::native::SYSTEMS.iter().find(|s| s.0 == system).expect("a system of the tests").1;
+    let archive = work.join(asset);
+    assert!(Command::new("tar")
+        .arg("-czf")
+        .arg(&archive)
+        .arg("-C")
+        .arg(work.join("stage"))
+        .arg("rythme-native")
+        .status()
+        .unwrap()
+        .success());
+    let body = std::fs::read(&archive).unwrap();
+    for (site, sum) in [("good", rythme::sha256::hex(&body)), ("bad", rythme::sha256::hex(b"something else"))] {
+        let dir = work.join(site).join(format!("v{}", env!("CARGO_PKG_VERSION")));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(asset), &body).unwrap();
+        std::fs::write(dir.join("SHA256SUMS"), format!("{sum}  {asset}\n")).unwrap();
+    }
+    let base = serve(work.clone());
+    let build = |site: &str, args: &[&str]| {
+        run(Command::new(env!("CARGO_BIN_EXE_rythme"))
+            .args(["build", "--native"])
+            .args(args)
+            .current_dir(&work)
+            .env_remove("RYTHME_NATIVE")
+            .env("RYTHME_HOME", work.join("home"))
+            .env("RYTHME_DOWNLOAD_URL", format!("{base}/{site}")))
+    };
+    // A wrong checksum: nothing is kept, nothing is built.
+    let (code, _, stderr) = build("bad", &["hello.ry"]);
+    assert!(code == 1 && stderr.contains("checksum") && stderr.contains("nothing was built"), "{stderr}");
+    assert!(!work.join("hello").exists() && std::fs::read_dir(work.join("home/native")).unwrap().next().is_none());
+    // The first time, it comes from the releases; then it is there.
+    let (code, stdout, stderr) = build("good", &["hello.ry", "-o", "out/hello"]);
+    assert_eq!(code, 0, "{stdout}{stderr}");
+    assert!(stderr.contains(&format!("Downloading {asset}")) && stderr.contains("Checksum verified (SHA-256)."), "{stderr}");
+    assert!(stderr.contains("for the next times"), "{stderr}");
+    assert!(stdout.contains(&format!("Built out/hello for {system} (machine code): 1 Rythme file(s)")), "{stdout}");
+    let ran = Command::new(work.join("out/hello")).arg("Ada").output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "machine code: Ada\n");
+    let (code, stdout, stderr) = build("nowhere", &["hello.ry", "--for", &system]);
+    assert!(code == 0 && stderr.is_empty() && stdout.contains("Built hello for"), "{stdout}{stderr}");
+    // What it refuses, it says itself.
+    let (code, stdout, stderr) = build("nowhere", &["task.ry"]);
+    assert_eq!((code, stdout.as_str(), stderr.trim()), (1, "", "refused (en)"));
+    assert!(!work.join("task").exists());
+    // The errors of the program are those of `rythme check`, before anything else.
+    let (code, _, stderr) = build("nowhere", &["bad.ry"]);
+    assert!(code == 1 && stderr.contains("E003") && stderr.contains("nothing was built"), "{stderr}");
+    // For another system, or a compiler that is not there.
+    let other = if system == "linux-arm64" { "linux-x86_64" } else { "linux-arm64" };
+    let (code, _, stderr) = build("nowhere", &["hello.ry", "--for", other]);
+    assert!(code == 2 && stderr.contains("for this computer only"), "{stderr}");
+    let (code, _, stderr) = run(Command::new(env!("CARGO_BIN_EXE_rythme"))
+        .args(["build", "--native", "hello.ry"])
+        .current_dir(&work)
+        .env("RYTHME_NATIVE", work.join("not-there")));
+    assert!(code == 1 && stderr.contains("cannot run"), "{stderr}");
     let _ = std::fs::remove_dir_all(&work);
 }

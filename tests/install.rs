@@ -23,12 +23,15 @@ fn temp_dir(name: &str) -> PathBuf {
     dir
 }
 
-/// The archives the release workflow builds: the `archive:` lines of its matrix, and
+/// The archives the release workflow builds: the `archive:` and `native:` lines of its matrix, and
 /// the artifacts the macOS job names itself (`name: rythme-macos-….tar.gz`).
 fn release_assets() -> Vec<String> {
     read(".github/workflows/release.yml")
         .lines()
-        .filter_map(|l| l.trim().strip_prefix("archive: ").or_else(|| l.trim().strip_prefix("name: ").filter(|n| n.starts_with("rythme-"))))
+        .filter_map(|l| {
+            let named = |key| l.trim().strip_prefix(key);
+            named("archive: ").or(named("native: ")).or(named("name: ").filter(|n| n.starts_with("rythme-") && n.contains('.')))
+        })
         .map(|a| a.trim().to_string())
         .collect()
 }
@@ -38,6 +41,11 @@ fn every_release_asset_is_known_to_the_installers() {
     let assets = release_assets();
     let mut tarballs: Vec<&str> = assets.iter().map(String::as_str).filter(|a| a.ends_with(".tar.gz")).collect();
     tarballs.sort();
+    // `rythme build --native` downloads the others.
+    let native: Vec<&str> = tarballs.extract_if(.., |a| a.starts_with("rythme-native-")).collect();
+    let mut wanted: Vec<&str> = rythme::native::SYSTEMS.iter().map(|s| s.1).collect();
+    wanted.sort();
+    assert_eq!(native, wanted);
     // install.sh builds the name rythme-{linux,macos}-{x86_64,arm64}.tar.gz.
     assert_eq!(
         tarballs,

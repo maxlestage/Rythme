@@ -5,7 +5,7 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::sync::atomic::{AtomicPtr, Ordering::Relaxed};
 
-use crate::abi::{Assembled, Pack, MACHINE, PAGE};
+use crate::abi::{Assembled, Pack, MACHINE};
 use crate::*;
 
 /// The table of the program, once its code is in memory.
@@ -62,8 +62,10 @@ const EXECUTE: i32 = 4;
 extern "C" {
     fn mmap(at: *mut u8, len: usize, may: i32, flags: i32, file: i32, offset: i64) -> *mut u8;
     fn mprotect(at: *mut u8, len: usize, may: i32) -> i32;
-    #[cfg(target_arch = "aarch64")]
+    #[cfg(all(target_arch = "aarch64", not(target_os = "macos")))]
     fn __clear_cache(from: *mut u8, to: *mut u8);
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    fn sys_icache_invalidate(from: *mut u8, len: usize);
 }
 
 /// Puts the code in memory. Nothing there is ever both written and executed.
@@ -89,14 +91,16 @@ fn put(p: &Assembled) -> std::io::Result<()> {
         for (at, name) in &p.outside {
             word(*at).write_unaligned(address(name).expect("a function of the runtime"));
         }
-        #[cfg(target_arch = "aarch64")]
+        // (These processors do not see new instructions by themselves.)
+        #[cfg(all(target_arch = "aarch64", not(target_os = "macos")))]
         __clear_cache(base, base.add(p.code.len()));
+        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+        sys_icache_invalidate(base, p.code.len());
         if mprotect(base, constants, READ | EXECUTE) != 0 || mprotect(base.add(constants), data - constants, READ) != 0 {
             return Err(std::io::Error::last_os_error());
         }
         IMAGE.store(base.add(p.table as usize).cast(), Relaxed);
     }
-    debug_assert_eq!(base as usize % PAGE.min(4096), 0);
     Ok(())
 }
 

@@ -12525,6 +12525,8 @@ publicada no cambia nunca."#,
         ("make one program to give away, which runs without Rythme", "hacer un programa para regalar, que funciona sin Rythme"),
         (r#"  -o OUTPUT       the program to write (by default the name of the file
                   without .ry, with .exe for Windows)
+  --native        machine code: the same program, often several times faster
+                  (downloads its compiler the first time)
   --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,
                   macos-x86_64 or windows-x86_64 (downloads its rythme)
   The program is checked first, and holds every file it uses. Its arguments
@@ -12532,6 +12534,8 @@ publicada no cambia nunca."#,
   makes its program. Built for macOS on another system, it may need
   `codesign --force -s - PROGRAM` on the Mac."#, r#"  -o SALIDA       el programa que se escribe (por defecto el nombre del archivo
                   sin .ry, con .exe para Windows)
+  --native        código máquina: el mismo programa, a menudo varias veces más
+                  rápido (descarga su compilador la primera vez)
   --for SISTEMA   para otro sistema: linux-x86_64, linux-arm64, macos-arm64,
                   macos-x86_64 o windows-x86_64 (descarga su rythme)
   El programa se comprueba primero, y contiene cada archivo que usa. Sus
@@ -12541,16 +12545,36 @@ publicada no cambia nunca."#,
         ("this program, made by `rythme build`, is damaged: build it again", "este programa, hecho por `rythme build`, está dañado: vuelve a construirlo"),
         ("see `rythme build --help`", "ver `rythme build --help`"),
         ("unknown system `{value}` for `--for`: write one of {known}", "sistema desconocido `{value}` para `--for`: escribe uno de {known}"),
-        ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--for SYSTEM]`", "opción desconocida `{a}`: `rythme build ARCHIVO.ry [-o SALIDA] [--for SISTEMA]`"),
+        ("unknown option `{a}`: `rythme build FILE.ry [-o OUTPUT] [--native] [--for SYSTEM]`", "opción desconocida `{a}`: `rythme build ARCHIVO.ry [-o SALIDA] [--native] [--for SISTEMA]`"),
+        ("cannot run `{}`: {e}", "no se puede lanzar `{}`: {e}"),
+        ("`--native` does not exist for {system} yet, only for {known}; without it, `rythme build` works here too", "`--native` aún no existe para {system}, solo para {known}; sin ella, `rythme build` también funciona aquí"),
+        ("Kept in {} for the next times.", "Guardado en {} para las próximas veces."),
+        ("`--native` makes a program for this computer only: leave out `--for`, or `--native`", "`--native` hace un programa solo para este ordenador: quita `--for`, o `--native`"),
+        (" (machine code)", " (código máquina)"),
+        ("code that holds this many values at once (make several functions of it)", "código que guarda tantos valores a la vez (haz varias funciones con él)"),
+        ("a constructor used as a value", "un constructor usado como valor"),
+        ("a list used in this way", "una lista usada de esta manera"),
+        ("`{}`, an `async fn` or a function whose name changes", "`{}`, una `async fn` o una función cuyo nombre cambia"),
+        ("`{}`, whose type has a condition (`where`), used as a value", "`{}`, cuyo tipo tiene una condición (`where`), usado como valor"),
+        ("a function used as a value in this way", "una función usada como valor de esta manera"),
+        ("`{}` used as a value", "`{}` usado como valor"),
+        ("the function `{name}` of the language", "la función `{name}` del lenguaje"),
+        ("a type of another file with a condition (`where`)", "un tipo de otro archivo con una condición (`where`)"),
+        ("{at}: not supported in machine code yet: {what}", "{at}: todavía no es posible en código máquina: {what}"),
+        ("`{shown}` is a file of the program: choose another name with `-o`", "`{shown}` es un archivo del programa: elige otro nombre con `-o`"),
+        ("the program is too large", "el programa es demasiado grande"),
+        ("nothing was built: without `--native`, `rythme build` makes a program of it", "no se ha construido nada: sin `--native`, `rythme build` hace un programa con él"),
+        ("two constructors named `{}`", "dos constructores llamados `{}`"),
+        ("a promise of an `async fn`", "una promesa de una `async fn`"),
         ("`rythme build` makes one program at a time, from one file (not also `{a}`)", "`rythme build` hace un programa a la vez, a partir de un archivo (no también `{a}`)"),
         ("which file? Example: rythme build hello.ry", "¿qué archivo? Ejemplo: rythme build hola.ry"),
         ("✗ {shown}: {n} error(s), nothing was built", "✗ {shown}: {n} error(es), no se ha construido nada"),
         ("`{out_shown}` is a folder: give the name of the program to write, like `-o {out_shown}/program`", "`{out_shown}` es una carpeta: da el nombre del programa que se escribe, como `-o {out_shown}/programa`"),
         ("the program cannot be written over `{out_shown}`: choose another name with `-o`", "el programa no puede reemplazar `{out_shown}`: elige otro nombre con `-o`"),
         ("cannot find the program rythme itself: {e}", "no se encuentra el propio programa rythme: {e}"),
-        (r#"Built {out_shown} for {target}: {count} Rythme file(s), {size} MB.
+        (r#"Built {out_shown} for {target}{kind}: {count} Rythme file(s), {size} MB.
 It runs without Rythme: {start}
-"#, r#"{out_shown} está construido para {target}: {count} archivo(s) Rythme, {size} MB.
+"#, r#"{out_shown} está construido para {target}{kind}: {count} archivo(s) Rythme, {size} MB.
 Funciona sin Rythme: {start}
 "#),
         ("warning: `codesign --force -s - {shown}` failed: {said}", "atención: `codesign --force -s - {shown}` ha fallado: {said}"),

@@ -53,9 +53,11 @@ jobs:
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             archive: rythme-linux-x86_64.tar.gz
+            native: rythme-native-linux-x86_64.tar.gz
           - os: ubuntu-22.04
             target: aarch64-unknown-linux-gnu
             archive: rythme-linux-arm64.tar.gz
+            native: rythme-native-linux-arm64.tar.gz
             linker: aarch64-linux-gnu-gcc
           - os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -86,6 +88,18 @@ jobs:
           name: ${{ matrix.archive }}
           path: ${{ matrix.archive }}
           if-no-files-found: error
+      # The compiler of `rythme build --native`, a download of its own.
+      - name: rythme-native
+        if: matrix.native
+        run: |
+          (cd crates/rythme-native && cargo build --locked --release --target ${{ matrix.target }})
+          tar -czf ${{ matrix.native }} -C crates/rythme-native/target/${{ matrix.target }}/release rythme-native -C "$PWD" LICENSE
+      - uses: actions/upload-artifact@v4
+        if: matrix.native
+        with:
+          name: ${{ matrix.native }}
+          path: ${{ matrix.native }}
+          if-no-files-found: error
 
   build-macos:
     # Both Mac processors on one Intel runner (it builds for Apple chips too): the arm64
@@ -102,11 +116,15 @@ jobs:
         run: |
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
             cargo build --release --target "$target"
+            (cd crates/rythme-native && cargo build --locked --release --target "$target")
           done
       - name: Package
         run: |
           tar -czf rythme-macos-arm64.tar.gz -C target/aarch64-apple-darwin/release rythme -C "$PWD" LICENSE
           tar -czf rythme-macos-x86_64.tar.gz -C target/x86_64-apple-darwin/release rythme -C "$PWD" LICENSE
+          native=crates/rythme-native/target
+          tar -czf rythme-native-macos-arm64.tar.gz -C $native/aarch64-apple-darwin/release rythme-native -C "$PWD" LICENSE
+          tar -czf rythme-native-macos-x86_64.tar.gz -C $native/x86_64-apple-darwin/release rythme-native -C "$PWD" LICENSE
       - uses: actions/upload-artifact@v4
         with:
           name: rythme-macos-arm64.tar.gz
@@ -116,6 +134,16 @@ jobs:
         with:
           name: rythme-macos-x86_64.tar.gz
           path: rythme-macos-x86_64.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rythme-native-macos-arm64.tar.gz
+          path: rythme-native-macos-arm64.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rythme-native-macos-x86_64.tar.gz
+          path: rythme-native-macos-x86_64.tar.gz
           if-no-files-found: error
 
   publish:
