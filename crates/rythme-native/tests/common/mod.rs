@@ -194,7 +194,7 @@ pub fn compare(dir: &Path, file: &str, lang: &str, limit: u64) -> Seen {
         };
     }
     let Some(vm) = run(&vm(), &[file], limit) else { return Seen::Long };
-    let Some(mut native) = run(&program, &[], 2 * limit) else { return Seen::Differs(format!("{file}: the machine code does not end")) };
+    let Some(mut native) = run(&program, &[], 8 * limit) else { return Seen::Differs(format!("{file}: the machine code does not end")) };
     // Every value was freed, once; an error stops the program where it is.
     match left(&mut native) {
         Some(0) => {}

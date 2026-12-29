@@ -59,6 +59,20 @@ jobs:
           cd crates/rythme-native
           cargo test --locked --release --no-fail-fast
 
+  # The machine code on the Macs with an Apple chip; the job `test` has the rest there.
+  native-macos:
+    name: Machine code (macos-15)
+    if: github.event_name == 'push'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: rythme-native, test
+        run: |
+          cargo build --release --no-default-features
+          cd crates/rythme-native
+          cargo test --locked --release --no-fail-fast
+
   # The `unsafe` blocks of the virtual machine, watched by Miri (docs/architecture/VM.md).
   miri:
     name: Miri on the virtual machine

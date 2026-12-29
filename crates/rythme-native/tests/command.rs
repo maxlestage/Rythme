@@ -4,7 +4,7 @@
 mod common;
 
 use std::path::Path;
-use std::process::Output;
+use std::process::{Command, Output};
 
 use common::{command, text, Temp, NATIVE};
 use rythme::driver::Driver;
@@ -305,13 +305,17 @@ while true do turns += 0 end
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
-    let status = std::fs::read_to_string(format!("/proc/{}/status", child.id())).unwrap();
+    // (The most it has held, or, on macOS, what it holds.)
+    let id = child.id().to_string();
+    let memory = match std::fs::read_to_string(format!("/proc/{id}/status")) {
+        Ok(s) => s.lines().find_map(|l| l.strip_prefix("VmHWM:")).expect("its memory").trim().trim_end_matches(" kB").to_string(),
+        Err(_) => String::from_utf8(Command::new("ps").args(["-o", "rss=", "-p", &id]).output().unwrap().stdout).unwrap(),
+    };
     child.kill().unwrap();
     child.wait().unwrap();
     let written = std::fs::read_to_string(dir.join("out")).unwrap();
     assert!(written.starts_with("0 1 and 1"), "{written}");
-    let line = status.lines().find_map(|l| l.strip_prefix("VmHWM:")).expect("its memory");
-    let memory: u64 = line.trim().trim_end_matches(" kB").parse().expect("a number");
+    let memory: u64 = memory.trim().parse().expect("a number");
     assert!(memory < 20_000, "{memory} kB");
 }
 
