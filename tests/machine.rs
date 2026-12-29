@@ -776,3 +776,65 @@ fn profile_shows_a_report_for_people() {
     assert_eq!(r.code, 2);
     assert!(r.stderr.contains("it has no `--watch`"), "{}", r.stderr);
 }
+
+#[test]
+fn bench_measures_and_compares_programs() {
+    let slow = "total = 0\nfor i in 1..400000 do total += i end\nprint(total)\n";
+    let dir = folder(
+        "bench",
+        &[
+            ("slow.ry", slow),
+            ("fast.ry", "print(sum(1..400000))\n"),
+            ("words.ry", "print(args())\nexit(if len(args()) == 0 then 3 else 0)\n"),
+            ("broken.ry", "print(nothing_here)\n"),
+            ("large.ry", "for i in 1..40000 do\n  print(i)\n  debug(i)\nend\n"),
+            ("not.json", "{\"command\":\"run\"}"),
+        ],
+    );
+    let (doc, code) = json(&dir, "en", &["bench", "--format", "json", "--runs", "7", "slow.ry", "fast.ry"], "bench");
+    let rows = doc.get("programs").as_array();
+    assert_eq!((code, rows.len()), (0, 2), "{doc}");
+    for r in rows {
+        let [low, median, high] = ["low_seconds", "median_seconds", "high_seconds"].map(|k| r.get(k).as_f64().expect(k));
+        assert!(0.0 < low && low <= median && median <= high, "{r}");
+        assert_eq!((r.get("runs").as_array().len(), r.get("same_output").as_bool()), (7, Some(true)), "{r}");
+        assert!(r.get("median_seconds_before").is_null() && r.get("native").as_bool() == Some(false), "{r}");
+    }
+
+    // Compared with a report kept before, where they took no time, then a very long one.
+    let kept = |name: &str, seconds: f64| {
+        let row = format!(
+            "{{\"file\":\"fast.ry\",\"native\":false,\"median_seconds\":{seconds},\"low_seconds\":{seconds},\"high_seconds\":{seconds}}}"
+        );
+        std::fs::write(dir.join(name), format!("{{\"command\":\"bench\",\"programs\":[{row}]}}")).unwrap();
+    };
+    kept("short.json", 0.000001);
+    kept("long.json", 1000.0);
+    let r = rythme_in(&dir, "en", &["bench", "--runs=2", "--against", "short.json", "fast.ry"]);
+    assert!(r.code == 1 && r.stdout.contains(" times slower (before: "), "{}{}", r.stdout, r.stderr);
+    let r = rythme_in(&dir, "fr", &["mesurer", "--runs=2", "--against=long.json", "fast.ry", "slow.ry"]);
+    assert!(r.code == 0 && r.stdout.contains(" fois plus rapide (avant : ") && r.stdout.contains("pas mesuré avant"), "{}", r.stdout);
+
+    // The words after `--` go to the program; what it prints is not shown, nor in the way.
+    let r = rythme_in(&dir, "en", &["bench", "--runs", "1", "words.ry", "large.ry", "--", "--runs", "x"]);
+    assert_eq!((r.code, r.stderr.as_str()), (0, ""), "{}", r.stdout);
+    assert!(r.stdout.contains("\nOne run of each"), "{}", r.stdout);
+    assert!(r.stdout.ends_with("These programs do not print the same thing.\n"), "{}", r.stdout);
+
+    // Nothing to measure.
+    let r = rythme_in(&dir, "en", &["bench", "words.ry"]);
+    assert_eq!((r.code, r.stdout.as_str()), (1, ""));
+    assert!(r.stderr.contains("`words.ry` stops with an error"), "{}", r.stderr);
+    let r = rythme_in(&dir, "en", &["bench", "slow.ry", "broken.ry"]);
+    assert!(r.code == 1 && r.stdout.is_empty() && r.stderr.matches("error[E").count() == 1, "{}", r.stderr);
+    assert_eq!(rythme_in(&dir, "en", &["bench", "nowhere.ry"]).code, 1);
+    for wrong in [
+        &["bench"][..],
+        &["bench", "--runs", "0", "slow.ry"],
+        &["bench", "--faster", "slow.ry"],
+        &["bench", "--against", "not.json", "slow.ry"],
+    ] {
+        let r = rythme_in(&dir, "en", wrong);
+        assert!(r.code == 2 && r.stdout.is_empty() && !r.stderr.is_empty(), "{wrong:?}: {} {}", r.code, r.stderr);
+    }
+}

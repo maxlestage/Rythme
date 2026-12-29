@@ -1034,6 +1034,7 @@ Commands
   rythme steps file.ry      show the calculation step by step (fib(3) → fib(2) + fib(1) → ...)
   rythme debug file.ry      pause the program where you want and look at its values
   rythme profile file.ry    show where the program spends its time
+  rythme bench a.ry b.ry    say how long programs take, and which one is faster
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
@@ -1080,6 +1081,7 @@ Topics (rythme help TOPIC)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
   profile     where a program spends its time (rythme profile)
+  bench       how long programs take, compared (rythme bench)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
   python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
@@ -1104,6 +1106,7 @@ A specific function: rythme help map
   rythme steps file.ry      計算を 1 ステップずつ表示する（fib(3) → fib(2) + fib(1) → ...）
   rythme debug file.ry      好きな場所でプログラムを一時停止し、値を調べる
   rythme profile file.ry    プログラムがどこで時間を使うかを示す
+  rythme bench a.ry b.ry    プログラムの所要時間を測り、どれが速いかを示す
   rythme exercise           自動でチェックされる練習問題（list、start、check）
   rythme new NAME           プロジェクトを作る（rythme.toml、src/、tests/）
   rythme install            プロジェクトの依存関係をダウンロードする
@@ -1150,6 +1153,7 @@ A specific function: rythme help map
   steps       1 ステップずつ表示される計算（rythme steps）
   debug       デバッガー：ブレークポイント、1 行ずつの実行、値（rythme debug）
   profile     プログラムがどこで時間を使うか（rythme profile）
+  bench       プログラムの所要時間の比較（rythme bench）
   editors     エディターで使う Rythme（VS Code、Neovim、Helix...）
   python      Python から来た人へ：何が変わるかを並べて比べる
   ruby        Ruby から来た人へ：ブロック、シンボル、メソッドチェーン
@@ -13563,5 +13567,103 @@ end
         ("the arguments must be a JSON array{why}", "引数は JSON の配列でなければなりません{why}"),
         ("a whole number counted too far for the machine code", "整数が機械語で扱える範囲を超えて数えられました"),
         ("run this program with `rythme run`: its numbers have no limit", "`rythme run` でこのプログラムを実行してください。数に上限はありません"),
+        // src/bench.rs: rythme bench
+        ("\nOne run of each, start included: `--runs 10` says more.\n", "\n各 1 回だけ実行、起動を含みます：`--runs 10` のほうが確かです。\n"),
+        ("`--runs` needs a number from 1 to {MOST_RUNS}: how many times to run each program", "`--runs` には 1 から {MOST_RUNS} までの数が必要です：各プログラムを実行する回数"),
+        ("`--against` needs a file, written before by `rythme bench --format json`", "`--against` には、以前に `rythme bench --format json` が書いたファイルが必要です"),
+        ("unknown option `{a}` for `rythme bench`: see rythme bench --help", "`rythme bench` の不明なオプション `{a}`：rythme bench --help を参照"),
+        ("which file? Example: rythme bench hello.ry", "どのファイルですか？例：rythme bench hello.ry"),
+        ("cannot make a folder: {e}", "フォルダーを作成できません：{e}"),
+        ("`{name}` stops with an error: there is nothing to measure", "`{name}` はエラーで停止します：測るものがありません"),
+        ("{} (machine code)", "{}（機械語）"),
+        ("cannot read `{path}`: {e}", "`{path}` を読めません：{e}"),
+        ("`{path}` was not written by `rythme bench --format json`", "`{path}` は `rythme bench --format json` が書いたものではありません"),
+        ("{} % faster", "{} % 速い"),
+        ("{} times as fast", "{} 倍の速さ"),
+        ("{} % slower", "{} % 遅い"),
+        ("{} times slower", "{} 倍遅い"),
+        ("no clear difference", "はっきりした差はありません"),
+        ("program", "プログラム"),
+        ("between", "範囲"),
+        ("not measured before", "以前の測定なし"),
+        ("before:", "以前："),
+        ("\n{n} runs of each, start included. The time is the median; 8 runs in 10 are in between.\n", "\n各 {n} 回実行、起動を含みます。時間は中央値で、10 回中 8 回は範囲内です。\n"),
+        ("These programs do not print the same thing.\n", "これらのプログラムの出力は同じではありません。\n"),
+        ("measure how long programs take, and compare them", "プログラムの所要時間を測り、比較する"),
+        (r#"  --runs N            run each program N times (without it: 5 to 30 times,
+                      about 3 seconds for each program)
+  --native            measure its machine code too (rythme build --native)
+  --against OLD.json  compare with a report kept before
+  --format json       the report as JSON: `> old.json` keeps it
+  The words after `--` are the arguments of every program. What the programs
+  print is not shown. Exit code: 1 when a program stops with an error, or is
+  slower than in the report given to `--against`."#, r#"  --runs N            各プログラムを N 回実行（指定しない場合：5～30 回、
+                      1 プログラムにつき約 3 秒）
+  --native            機械語も測る（rythme build --native）
+  --against OLD.json  以前に保存した報告と比較する
+  --format json       JSON 形式の報告：`> old.json` で保存
+  `--` の後の語は、すべてのプログラムの引数です。プログラムの出力は表示され
+  ません。終了コード：プログラムがエラーで停止したとき、または `--against` の
+  報告より遅いとき 1。"#),
+        (r#"HOW LONG PROGRAMS TAKE: rythme bench
+
+`rythme bench` runs a program several times and gives its time. With two files,
+it says which one is faster:
+
+  rythme bench loop.ry fold.ry
+
+  program       time              between
+  loop.ry   41.20 ms  40.71 ms – 42.02 ms
+  fold.ry   19.87 ms  19.50 ms – 20.66 ms  2.1 times as fast
+
+  time      the median: half of the runs are faster, half are slower
+  between   where 8 runs in 10 are
+
+When these times meet, it says `no clear difference`: a computer never takes
+twice the same time, and a smaller difference would mean nothing.
+
+The words after `--` are the arguments of every program:
+
+  rythme bench sort.ry -- 1000
+
+`--native` measures the machine code of each program too, next to it.
+
+To know whether a change makes a program faster, keep the report before it,
+then compare:
+
+  rythme bench --format json sort.ry > old.json
+  rythme bench --against old.json sort.ry
+
+The exit code is then 1 when a program is slower than before.
+To know why a program is slow: rythme help profile."#, r#"プログラムの所要時間：rythme bench
+
+`rythme bench` はプログラムを何度か実行し、その時間を示します。ファイルが
+2 つあれば、どちらが速いかを示します：
+
+  rythme bench loop.ry fold.ry
+
+  プログラム      時間                 範囲
+  loop.ry     41.20 ms  40.71 ms – 42.02 ms
+  fold.ry     19.87 ms  19.50 ms – 20.66 ms  2.1 倍の速さ
+
+  時間   中央値：実行の半分はこれより速く、半分は遅い
+  範囲   10 回中 8 回の実行が入るところ
+
+これらの時間が重なるときは `はっきりした差はありません` と表示します。
+コンピューターの所要時間は毎回変わるので、それより小さな差に意味はありません。
+
+`--` の後の語は、すべてのプログラムの引数です：
+
+  rythme bench sort.ry -- 1000
+
+`--native` は、各プログラムの機械語も並べて測ります。
+
+変更でプログラムが速くなったかを知るには、前の報告を保存してから比較します：
+
+  rythme bench --format json sort.ry > old.json
+  rythme bench --against old.json sort.ry
+
+前より遅いプログラムがあると、終了コードは 1 になります。
+プログラムが遅い理由を知るには：rythme help profile。"#),
     ],
 }

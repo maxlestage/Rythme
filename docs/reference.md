@@ -5096,6 +5096,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMAND] [ARGUMENTS...]
 | `check FILE...` | `verifier`, `vérifier` | checks each program without running it (see [5.5](#55-the-check-before-running)) |
 | `verify [--format json] FILE...` | `prouver` | says which promises are proved (see [7.13](#713-what-is-proved-rythme-verify)) |
 | `profile [--seed N] [--sandbox] [--format json] FILE [ARGS...]` | `profiler` | runs the program, then says where its time went (see [7.14](#714-where-the-time-goes-rythme-profile)) |
+| `bench [--runs N] [--native] [--against OLD.json] [--format json] [FILE...] [-- ARGS...]` | `mesurer` | measures how long programs take, and compares them (see [7.16](#716-how-long-programs-take-rythme-bench)) |
 | `test PATH... [--filter TEXT] [--seed N] [--watch] [-- ARGS...]` | `tester` | runs the tests of files and folders (see [4.8](#48-tests)) |
 | `fmt [--check] FILE...` | `format`, `formater` | gives the code its official layout; also a folder, or `-` for the standard input (see [7.4](#74-the-formatter-rythme-fmt)) |
 | `doc [--html] [--out FILE] FILE...` | `documenter` | writes the documentation of files or folders, in Markdown or as a web page (see [7.6](#76-documentation-rythme-doc)) |
@@ -6886,6 +6887,40 @@ them is the one of `await`.
 An application for Android, iPhone or Mac, or a program in C, can open a
 Rythme program and call its functions; the values travel as JSON. Its own page
 says how, with an example in Kotlin and in Swift: [embed.md](embed.md).
+
+### 7.16 How long programs take: `rythme bench`
+
+`rythme bench a.ry b.ry` runs each program several times and shows their
+times. Each row after the first says how it compares with the first:
+
+```
+  program       time              between
+  loop.ry   41.20 ms  40.71 ms – 42.02 ms
+  fold.ry   19.87 ms  19.50 ms – 20.66 ms  2.1 times as fast
+
+30 runs of each, start included. The time is the median; 8 runs in 10 are in between.
+```
+
+- The time is the one of `rythme run`, from its start to its end. The programs
+  run once before the measure, then in turn, so that a computer that is busy
+  slows them all. Their input is empty, and what they print is not shown; when
+  they do not print the same thing, the report says so.
+- `between` goes from the tenth to the ninetieth run in a hundred. When these
+  intervals meet, the report says `no clear difference`.
+- `--runs N` sets the number of runs (1 to 10000). Without it, there are 5 to
+  30 of them: no new round starts after about 3 seconds for each program.
+- `--native` also measures the machine code that `rythme build --native` makes
+  of each program, on its own row.
+- The words after `--` are the arguments of every program. Without a file, at
+  the root of a project, `bench` measures the program of the project.
+- `--format json` gives the report as JSON
+  ([schema](rythme-output.schema.json)), with the time of each run.
+  `--against OLD.json` compares with such a report, kept before: each row says
+  how the program compares with itself.
+
+The exit code is 0, or 1 when a program stops with an error (it is shown, and
+nothing is measured) or is clearly slower than in the report given to
+`--against`; 2 for wrong options.
 
 ## Appendix A. Grammar
 

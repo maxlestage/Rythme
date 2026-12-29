@@ -222,6 +222,7 @@ cargo install --path .       # or install it in your PATH
 | `rythme check hello.ry`     | find problems without running the program      |
 | `rythme verify hello.ry`    | say which promises (`requires`, `ensures`...) are proved, without running the program |
 | `rythme profile hello.ry`   | say where a program spends its time: the functions and the lines that take the most |
+| `rythme bench a.ry b.ry`    | say how long programs take, and which one is faster |
 | `rythme fix hello.ry`       | apply the safe fixes of those problems (`--dry-run`: only show the diff) |
 | `rythme test hello.ry`      | run the tests written in the file (also a folder: `rythme test .`, with `--filter NAME`, `--watch`) |
 | `rythme fmt hello.ry`       | give the code its official layout (also a folder: `rythme fmt .`) |

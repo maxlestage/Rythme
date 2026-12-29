@@ -462,7 +462,7 @@ print(add(2 2))
 
 `rythme test file.ry` (or `rythme test` in a project, or `rythme test folder/`) runs the tests; running the file does not.
 
-`rythme profile file.ry` says which functions and which lines take the time of a program that is slow.
+`rythme profile file.ry` says which functions and which lines take the time of a program that is slow; `rythme bench a.ry b.ry` says which program is faster.
 
 ### Several files and projects
 

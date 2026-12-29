@@ -136,6 +136,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 | `rythme check hello.ry`     | 不运行程序，找出问题                             |
 | `rythme verify hello.ry`    | 不运行程序，说明哪些承诺（`requires`、`ensures` 等）已被证明 |
 | `rythme profile hello.ry`   | 说明程序的时间花在哪里：最耗时的函数和行 |
+| `rythme bench a.ry b.ry`    | 说明程序需要多少时间，以及哪个更快 |
 | `rythme test hello.ry`      | 运行文件中写的测试                               |
 | `rythme fmt hello.ry`       | 把代码整理成官方格式                             |
 | `rythme new hello`          | 新项目：`rythme.toml`、`src/`、`tests/`          |

@@ -76,6 +76,7 @@ pub const EN: Texts = Texts {
         ("rythme check hello.ry", "find problems without running the program"),
         ("rythme verify hello.ry", "say which promises (requires, ensures) are proved, without running the program"),
         ("rythme profile hello.ry", "say where a program spends its time: the functions and the lines that take the most"),
+        ("rythme bench a.ry b.ry", "say how long programs take, and which one is faster"),
         ("rythme build --native hello.ry", "make one program that runs without Rythme; --native: machine code, faster to calculate"),
         ("rythme test hello.ry", "run the tests written in the file; rythme test . those of a folder (--filter, --watch)"),
         ("rythme fmt hello.ry", "give the code its official layout"),

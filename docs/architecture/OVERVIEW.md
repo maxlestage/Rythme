@@ -96,15 +96,15 @@ python3 tools/carte.py --qui builtins                             # un module en
 ## La carte
 
 <!-- carte : début (python3 tools/carte.py) -->
-64 modules, 138 fichiers, 102094 lignes (dont 2257 de tests dans `src/`), 496 liens entre modules. Hors de WebAssembly : 18981 lignes. `main.rs`, `lib.rs` et les catalogues de `i18n/` ne sont pas comptés.
+65 modules, 139 fichiers, 102734 lignes (dont 2286 de tests dans `src/`), 507 liens entre modules. Hors de WebAssembly : 19372 lignes. `main.rs`, `lib.rs` et les catalogues de `i18n/` ne sont pas comptés.
 
 **Les modules.** « Utilise » et « utilisé par » : nombre de modules (hors tests). « Cycle » : le numéro du groupe ci-dessous. « `pub(crate)` » : ce qui n'est plus visible si le module part seul dans une crate.
 
 | Module | Lignes | dont tests | Utilise | Utilisé par | Cycle | `pub(crate)` | WebAssembly | Crate visée |
 |---|---:|---:|---:|---:|:-:|---:|---|---|
-| `lang` | 393 |  | 0 | 46 |  |  | 18 lignes en moins | rythme-base |
+| `lang` | 393 |  | 0 | 47 |  |  | 18 lignes en moins | rythme-base |
 | `diagnostic` | 383 |  | 3 | 33 |  |  | entier | rythme-base |
-| `io` | 282 |  | 1 | 24 |  |  | 4 lignes en moins | rythme-base |
+| `io` | 321 |  | 1 | 26 |  |  | 4 lignes en moins | rythme-base |
 | `source` | 144 |  | 0 | 37 |  |  | entier | rythme-base |
 | `symbol` | 137 |  | 0 | 23 |  |  | entier | rythme-base |
 | `parser` | 4694 |  | 12 | 13 | 3 |  | entier | rythme-syntax |
@@ -113,59 +113,60 @@ python3 tools/carte.py --qui builtins                             # un module en
 | `hints` | 1266 |  | 11 | 7 | 3 |  | entier | rythme-syntax |
 | `lexer` | 1111 |  | 9 | 18 | 3 |  | entier | rythme-syntax |
 | `fix` | 972 | 17 | 11 | 5 | 3 |  | entier | rythme-syntax |
-| `ast` | 777 |  | 3 | 24 |  |  | entier | rythme-syntax |
+| `ast` | 802 |  | 3 | 24 |  |  | entier | rythme-syntax |
 | `bigint` | 760 | 72 | 3 | 9 |  |  | entier | rythme-syntax |
 | `suggest` | 661 |  | 4 | 21 | 3 |  | entier | rythme-syntax |
 | `names` | 348 |  | 0 | 4 |  |  | entier | rythme-syntax |
 | `modules` | 229 |  | 5 | 4 |  |  | entier | rythme-syntax |
 | `removed` | 225 |  | 4 | 6 |  |  | entier | rythme-syntax |
 | `format_spec` | 110 |  | 3 | 2 |  |  | entier | rythme-syntax |
-| `builtins` | 16561 | 546 | 22 | 23 | 1 | 1 | entier | rythme-vm |
+| `builtins` | 16574 | 546 | 22 | 24 | 1 | 1 | entier | rythme-vm |
 | `check` | 10028 |  | 18 | 6 | 1 |  | entier | rythme-vm |
-| `help` | 6744 |  | 9 | 9 | 1 |  | 8 lignes en moins | rythme-vm |
+| `help` | 6823 |  | 9 | 9 | 1 |  | 8 lignes en moins | rythme-vm |
 | `vm` | 6041 | 358 | 12 | 4 | 1 |  | entier | rythme-vm |
-| `interp` | 2228 |  | 22 | 20 | 1 |  | entier | rythme-vm |
+| `interp` | 2209 |  | 22 | 20 | 1 |  | entier | rythme-vm |
 | `types` | 1972 |  | 3 | 5 | 1 |  | entier | rythme-vm |
+| `tasks` | 1927 |  | 10 | 5 | 1 |  | 123 lignes en moins | rythme-vm |
 | `window` | 1896 | 265 | 2 | 2 | 1 |  | 164 lignes en moins | rythme-vm |
-| `tasks` | 1812 |  | 9 | 5 | 1 |  | 118 lignes en moins | rythme-vm |
 | `value` | 1521 | 111 | 8 | 21 | 1 |  | entier | rythme-vm |
 | `compile` | 1253 |  | 7 | 8 | 1 |  | entier | rythme-vm |
 | `dict` | 628 |  | 1 | 4 | 1 |  | entier | rythme-vm |
 | `kinds` | 553 |  | 7 | 4 | 1 |  | entier | rythme-vm |
-| `commands` | 472 |  | 1 | 2 |  |  | **absent** | rythme-vm |
+| `commands` | 485 |  | 1 | 2 |  |  | **absent** | rythme-vm |
 | `buffer` | 468 | 35 | 0 | 1 |  |  | entier | rythme-vm |
 | `processes` | 234 |  | 1 | 2 | 1 |  | entier | rythme-vm |
 | `sha256` | 140 | 26 | 0 | 7 |  |  | entier | rythme-vm |
 | `whole` | 98 |  | 6 | 2 | 1 |  | entier | rythme-vm |
-| `folders` | 42 |  | 0 | 8 |  |  | entier | rythme-vm |
+| `folders` | 42 |  | 0 | 9 |  |  | entier | rythme-vm |
 | `watcher` | 34 |  | 5 | 3 | 1 |  | entier | rythme-vm |
 | `verify` | 7807 | 161 | 14 | 0 |  |  | **absent** | rythme |
-| `lsp` | 5888 | 173 | 19 | 7 | 2 |  | **absent** | rythme |
+| `lsp` | 5888 | 173 | 19 | 8 | 2 |  | **absent** | rythme |
 | `steps` | 3141 |  | 19 | 1 |  |  | 2 lignes en moins | rythme |
 | `debug` | 1965 | 43 | 17 | 0 |  |  | 4 lignes en moins | rythme |
-| `project` | 1457 | 13 | 15 | 11 | 2 | 12 | entier | rythme |
+| `project` | 1457 | 13 | 15 | 12 | 2 | 12 | entier | rythme |
 | `packages` | 1374 |  | 12 | 0 |  |  | **absent** | rythme |
-| `driver` | 1117 |  | 20 | 18 | 2 | 2 | entier | rythme |
+| `driver` | 1117 |  | 20 | 19 | 2 | 2 | entier | rythme |
 | `manifest` | 969 |  | 10 | 6 | 2 | 3 | entier | rythme |
 | `doc` | 905 | 46 | 12 | 0 |  |  | entier | rythme |
 | `registry` | 864 | 25 | 9 | 3 | 2 | 2 | 2 lignes en moins | rythme |
 | `index` | 858 | 24 | 9 | 4 | 2 | 1 | entier | rythme |
-| `machine` | 754 |  | 12 | 5 |  | 6 | **absent** | rythme |
+| `machine` | 754 |  | 12 | 6 |  | 6 | **absent** | rythme |
 | `standalone` | 665 | 34 | 11 | 2 | 2 | 1 | entier | rythme |
 | `testing` | 621 |  | 12 | 2 | 2 |  | entier | rythme |
 | `llms` | 571 |  | 4 | 1 |  |  | entier | rythme |
 | `mcp` | 563 |  | 9 | 0 |  |  | **absent** | rythme |
-| `profile` | 488 |  | 12 | 0 |  |  | **absent** | rythme |
+| `profile` | 488 |  | 12 | 1 |  |  | **absent** | rythme |
 | `repl` | 468 | 38 | 15 | 1 | 4 | 1 | **absent** | rythme |
 | `cli` | 457 |  | 10 | 1 |  |  | **absent** | rythme |
 | `semver` | 401 | 60 | 0 | 5 |  |  | entier | rythme |
 | `learn` | 390 |  | 11 | 1 | 4 |  | **absent** | rythme |
+| `bench` | 373 | 29 | 10 | 0 |  |  | **absent** | rythme |
 | `exercise` | 370 |  | 6 | 0 |  |  | entier | rythme |
 | `javascript` | 208 | 13 | 0 | 0 |  |  | entier | rythme |
 | `fmt` | 206 |  | 6 | 2 |  | 2 | entier | rythme |
 | `tools` | 177 |  | 5 | 2 |  | 2 | entier | rythme |
 | `watch` | 141 |  | 4 | 1 | 2 | 4 | entier | rythme |
-| `native` | 79 |  | 6 | 1 | 2 |  | entier | rythme |
+| `native` | 81 |  | 6 | 2 | 2 |  | entier | rythme |
 
 **Les cycles.** Des modules d'un même groupe ne peuvent pas aller dans des crates différentes.
 

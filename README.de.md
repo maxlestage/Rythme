@@ -148,6 +148,7 @@ Weitere Möglichkeiten in der [englischen README](README.md#install).
 | `rythme check hallo.ry`     | Probleme finden, ohne das Programm auszuführen    |
 | `rythme verify hallo.ry`    | sagen, welche Versprechen (`requires`, `ensures`...) bewiesen sind, ohne das Programm auszuführen |
 | `rythme profile hallo.ry`   | sagen, wo ein Programm seine Zeit verbringt: die Funktionen und Zeilen, die am meisten brauchen |
+| `rythme bench a.ry b.ry`    | sagen, wie lange Programme brauchen und welches schneller ist |
 | `rythme test hallo.ry`      | die Tests in der Datei ausführen                  |
 | `rythme fmt hallo.ry`       | dem Code sein offizielles Layout geben            |
 | `rythme new hallo`          | ein neues Projekt: `rythme.toml`, `src/`, `tests/` |

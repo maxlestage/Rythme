@@ -1032,6 +1032,7 @@ Commands
   rythme steps file.ry      show the calculation step by step (fib(3) → fib(2) + fib(1) → ...)
   rythme debug file.ry      pause the program where you want and look at its values
   rythme profile file.ry    show where the program spends its time
+  rythme bench a.ry b.ry    say how long programs take, and which one is faster
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
@@ -1078,6 +1079,7 @@ Topics (rythme help TOPIC)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
   profile     where a program spends its time (rythme profile)
+  bench       how long programs take, compared (rythme bench)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
   python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
@@ -1102,6 +1104,7 @@ Comandos
   rythme steps arquivo.ry   mostrar o cálculo passo a passo (fib(3) → fib(2) + fib(1) → ...)
   rythme debug arquivo.ry   pausar o programa onde quiser e olhar seus valores
   rythme profile file.ry    mostra onde o programa passa o seu tempo
+  rythme bench a.ry b.ry    dizer quanto tempo levam os programas e qual é o mais rápido
   rythme exercise           exercícios verificados automaticamente (list, start, check)
   rythme new NOME           criar um projeto (rythme.toml, src/, tests/)
   rythme install            baixar as dependências do projeto
@@ -1148,6 +1151,7 @@ Temas (rythme help TEMA)
   steps       o cálculo mostrado passo a passo (rythme steps)
   debug       o depurador: pontos de parada, linha por linha, valores (rythme debug)
   profile     onde um programa passa o seu tempo (rythme profile)
+  bench       quanto tempo levam os programas, comparados (rythme bench)
   editors     o Rythme no seu editor (VS Code, Neovim, Helix...)
   python      vindo do Python: o que muda, lado a lado
   ruby        vindo do Ruby: blocos, símbolos, cadeias de métodos
@@ -13757,5 +13761,105 @@ Mais: `rythme help promises`."#,
         ("the arguments must be a JSON array{why}", "os argumentos devem ser um array JSON{why}"),
         ("a whole number counted too far for the machine code", "um número inteiro contou longe demais para o código de máquina"),
         ("run this program with `rythme run`: its numbers have no limit", "execute este programa com `rythme run`: os números não têm limite"),
+        // src/bench.rs: rythme bench
+        ("\nOne run of each, start included: `--runs 10` says more.\n", "\nUma só execução de cada um, início incluído: `--runs 10` diz mais.\n"),
+        ("`--runs` needs a number from 1 to {MOST_RUNS}: how many times to run each program", "`--runs` precisa de um número de 1 a {MOST_RUNS}: quantas vezes executar cada programa"),
+        ("`--against` needs a file, written before by `rythme bench --format json`", "`--against` precisa de um arquivo, escrito antes por `rythme bench --format json`"),
+        ("unknown option `{a}` for `rythme bench`: see rythme bench --help", "opção desconhecida `{a}` para `rythme bench`: ver rythme bench --help"),
+        ("which file? Example: rythme bench hello.ry", "qual arquivo? Exemplo: rythme bench ola.ry"),
+        ("cannot make a folder: {e}", "não é possível criar uma pasta: {e}"),
+        ("`{name}` stops with an error: there is nothing to measure", "`{name}` para com um erro: não há nada para medir"),
+        ("{} (machine code)", "{} (código de máquina)"),
+        ("cannot read `{path}`: {e}", "não é possível ler `{path}`: {e}"),
+        ("`{path}` was not written by `rythme bench --format json`", "`{path}` não foi escrito por `rythme bench --format json`"),
+        ("{} % faster", "{} % mais rápido"),
+        ("{} times as fast", "{} vezes mais rápido"),
+        ("{} % slower", "{} % mais lento"),
+        ("{} times slower", "{} vezes mais lento"),
+        ("no clear difference", "sem diferença clara"),
+        ("program", "programa"),
+        ("between", "entre"),
+        ("not measured before", "não medido antes"),
+        ("before:", "antes:"),
+        ("\n{n} runs of each, start included. The time is the median; 8 runs in 10 are in between.\n", "\n{n} execuções de cada um, início incluído. O tempo é a mediana; 8 em cada 10 execuções estão no intervalo.\n"),
+        ("These programs do not print the same thing.\n", "Estes programas não mostram a mesma coisa.\n"),
+        ("measure how long programs take, and compare them", "medir quanto tempo levam os programas, e compará-los"),
+        (r#"  --runs N            run each program N times (without it: 5 to 30 times,
+                      about 3 seconds for each program)
+  --native            measure its machine code too (rythme build --native)
+  --against OLD.json  compare with a report kept before
+  --format json       the report as JSON: `> old.json` keeps it
+  The words after `--` are the arguments of every program. What the programs
+  print is not shown. Exit code: 1 when a program stops with an error, or is
+  slower than in the report given to `--against`."#, r#"  --runs N            executar cada programa N vezes (sem ela: de 5 a 30 vezes,
+                      cerca de 3 segundos por programa)
+  --native            medir também o seu código de máquina (rythme build --native)
+  --against OLD.json  comparar com um relatório guardado antes
+  --format json       o relatório em JSON: `> antes.json` guarda-o
+  As palavras depois de `--` são os argumentos de cada programa. O que os
+  programas mostram não é exibido. Código de saída: 1 quando um programa para com
+  um erro, ou é mais lento do que no relatório dado a `--against`."#),
+        (r#"HOW LONG PROGRAMS TAKE: rythme bench
+
+`rythme bench` runs a program several times and gives its time. With two files,
+it says which one is faster:
+
+  rythme bench loop.ry fold.ry
+
+  program       time              between
+  loop.ry   41.20 ms  40.71 ms – 42.02 ms
+  fold.ry   19.87 ms  19.50 ms – 20.66 ms  2.1 times as fast
+
+  time      the median: half of the runs are faster, half are slower
+  between   where 8 runs in 10 are
+
+When these times meet, it says `no clear difference`: a computer never takes
+twice the same time, and a smaller difference would mean nothing.
+
+The words after `--` are the arguments of every program:
+
+  rythme bench sort.ry -- 1000
+
+`--native` measures the machine code of each program too, next to it.
+
+To know whether a change makes a program faster, keep the report before it,
+then compare:
+
+  rythme bench --format json sort.ry > old.json
+  rythme bench --against old.json sort.ry
+
+The exit code is then 1 when a program is slower than before.
+To know why a program is slow: rythme help profile."#, r#"QUANTO TEMPO LEVAM OS PROGRAMAS: rythme bench
+
+`rythme bench` executa um programa várias vezes e dá o seu tempo. Com dois
+arquivos, diz qual é o mais rápido:
+
+  rythme bench loop.ry fold.ry
+
+  programa     tempo                entre
+  loop.ry   41.20 ms  40.71 ms – 42.02 ms
+  fold.ry   19.87 ms  19.50 ms – 20.66 ms  2.1 vezes mais rápido
+
+  tempo   a mediana: metade das execuções é mais rápida, a outra metade mais
+          lenta
+  entre   onde estão 8 em cada 10 execuções
+
+Quando esses tempos se cruzam, diz `sem diferença clara`: um computador nunca
+leva duas vezes o mesmo tempo, e uma diferença menor não quereria dizer nada.
+
+As palavras depois de `--` são os argumentos de cada programa:
+
+  rythme bench sort.ry -- 1000
+
+`--native` mede também o código de máquina de cada programa, ao lado.
+
+Para saber se uma mudança torna um programa mais rápido, guarde o relatório de
+antes e depois compare:
+
+  rythme bench --format json sort.ry > old.json
+  rythme bench --against old.json sort.ry
+
+O código de saída é então 1 quando um programa é mais lento do que antes.
+Para saber por que um programa é lento: rythme help profile."#),
     ],
 }

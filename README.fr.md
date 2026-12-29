@@ -233,6 +233,7 @@ cargo install --path .       # ou l'installer dans le PATH
 | `rythme check bonjour.ry`   | trouver les problèmes sans lancer le programme      |
 | `rythme verify bonjour.ry`  | dire quelles promesses (`requires`, `ensures`...) sont prouvées, sans lancer le programme |
 | `rythme profile bonjour.ry` | dire où un programme passe son temps : les fonctions et les lignes qui en prennent le plus |
+| `rythme bench a.ry b.ry`    | dire combien de temps prennent des programmes, et lequel est le plus rapide |
 | `rythme fix bonjour.ry`     | appliquer les corrections sûres de ces problèmes (`--dry-run` : montrer seulement le diff) |
 | `rythme test bonjour.ry`    | lancer les tests écrits dans le fichier (aussi un dossier : `rythme test .`, avec `--filter NOM`, `--watch`) |
 | `rythme fmt bonjour.ry`     | mettre le code en forme dans le style officiel (aussi un dossier : `rythme fmt .`) |

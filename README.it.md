@@ -143,6 +143,7 @@ Altri modi nel [README in inglese](README.md#install).
 | `rythme check hello.ry`     | trova i problemi senza eseguire il programma     |
 | `rythme verify hello.ry`    | dice quali promesse (`requires`, `ensures`...) sono dimostrate, senza eseguire il programma |
 | `rythme profile hello.ry`   | dice dove un programma passa il suo tempo: le funzioni e le righe che ne prendono di più |
+| `rythme bench a.ry b.ry`    | dire quanto tempo impiegano i programmi e qual è il più veloce |
 | `rythme test hello.ry`      | esegue i test scritti nel file                   |
 | `rythme fmt hello.ry`       | dà al codice il suo formato ufficiale            |
 | `rythme new hello`          | nuovo progetto: `rythme.toml`, `src/`, `tests/`  |

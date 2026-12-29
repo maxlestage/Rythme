@@ -49,6 +49,9 @@ pub mod lsp;
 // The commands of the package index, with their `--format json`.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod packages;
+// `rythme bench`: how long programs take.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod bench;
 // `rythme build --native`: a program of machine code.
 pub mod native;
 // `rythme profile`: where a program spends its time.

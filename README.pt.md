@@ -145,6 +145,7 @@ Mais opções no [README em inglês](README.md#install).
 | `rythme check ola.ry`       | encontrar os problemas sem executar o programa   |
 | `rythme verify ola.ry`      | dizer quais promessas (`requires`, `ensures`...) estão provadas, sem executar o programa |
 | `rythme profile ola.ry`     | dizer onde um programa gasta o tempo: as funções e as linhas que mais demoram |
+| `rythme bench a.ry b.ry`    | dizer quanto tempo levam os programas e qual é o mais rápido |
 | `rythme test ola.ry`        | executar os testes escritos no arquivo           |
 | `rythme fmt ola.ry`         | dar ao código o seu layout oficial               |
 | `rythme new ola`            | um projeto novo: `rythme.toml`, `src/`, `tests/` |

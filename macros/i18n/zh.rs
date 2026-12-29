@@ -1027,6 +1027,7 @@ Commands
   rythme steps file.ry      show the calculation step by step (fib(3) → fib(2) + fib(1) → ...)
   rythme debug file.ry      pause the program where you want and look at its values
   rythme profile file.ry    show where the program spends its time
+  rythme bench a.ry b.ry    say how long programs take, and which one is faster
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
@@ -1073,6 +1074,7 @@ Topics (rythme help TOPIC)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
   profile     where a program spends its time (rythme profile)
+  bench       how long programs take, compared (rythme bench)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
   python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
@@ -1097,6 +1099,7 @@ A specific function: rythme help map
   rythme steps file.ry      一步一步显示计算过程（fib(3) → fib(2) + fib(1) → ...）
   rythme debug file.ry      在你想要的地方暂停程序，查看它的值
   rythme profile file.ry    显示程序的时间花在哪里
+  rythme bench a.ry b.ry    显示程序用时，并指出哪个更快
   rythme exercise           自动检查的练习（list、start、check）
   rythme new NAME           创建项目（rythme.toml、src/、tests/）
   rythme install            下载项目的依赖
@@ -1143,6 +1146,7 @@ A specific function: rythme help map
   steps       一步一步显示计算过程（rythme steps）
   debug       调试器：断点、逐行执行、查看值（rythme debug）
   profile     程序的时间花在哪里（rythme profile）
+  bench       程序用时的比较（rythme bench）
   editors     在你的编辑器中使用 Rythme（VS Code、Neovim、Helix……）
   python      从 Python 转过来：有哪些不同，逐项对照
   ruby        从 Ruby 转过来：代码块、符号、方法链
@@ -13495,5 +13499,102 @@ end
         ("the arguments must be a JSON array{why}", "参数必须是一个 JSON 数组{why}"),
         ("a whole number counted too far for the machine code", "一个整数计数过大，超出了机器码的范围"),
         ("run this program with `rythme run`: its numbers have no limit", "用 `rythme run` 运行这个程序：那里的数字没有上限"),
+        // src/bench.rs: rythme bench
+        ("\nOne run of each, start included: `--runs 10` says more.\n", "\n每个程序只运行一次，包括启动时间：`--runs 10` 更可靠。\n"),
+        ("`--runs` needs a number from 1 to {MOST_RUNS}: how many times to run each program", "`--runs` 需要一个 1 到 {MOST_RUNS} 的数字：每个程序运行多少次"),
+        ("`--against` needs a file, written before by `rythme bench --format json`", "`--against` 需要一个文件，由之前的 `rythme bench --format json` 写出"),
+        ("unknown option `{a}` for `rythme bench`: see rythme bench --help", "`rythme bench` 的未知选项 `{a}`：见 rythme bench --help"),
+        ("which file? Example: rythme bench hello.ry", "哪个文件？例如：rythme bench hello.ry"),
+        ("cannot make a folder: {e}", "无法创建文件夹：{e}"),
+        ("`{name}` stops with an error: there is nothing to measure", "`{name}` 因错误而停止：没有可以测量的内容"),
+        ("{} (machine code)", "{}（机器码）"),
+        ("cannot read `{path}`: {e}", "无法读取 `{path}`：{e}"),
+        ("`{path}` was not written by `rythme bench --format json`", "`{path}` 不是由 `rythme bench --format json` 写出的"),
+        ("{} % faster", "快 {} %"),
+        ("{} times as fast", "速度是 {} 倍"),
+        ("{} % slower", "慢 {} %"),
+        ("{} times slower", "慢 {} 倍"),
+        ("no clear difference", "没有明显差别"),
+        ("program", "程序"),
+        ("between", "范围"),
+        ("not measured before", "之前没有测量"),
+        ("before:", "之前："),
+        ("\n{n} runs of each, start included. The time is the median; 8 runs in 10 are in between.\n", "\n每个程序运行 {n} 次，包括启动时间。所示时间是中位数；10 次中有 8 次落在范围内。\n"),
+        ("These programs do not print the same thing.\n", "这些程序显示的内容不相同。\n"),
+        ("measure how long programs take, and compare them", "测量程序用时，并进行比较"),
+        (r#"  --runs N            run each program N times (without it: 5 to 30 times,
+                      about 3 seconds for each program)
+  --native            measure its machine code too (rythme build --native)
+  --against OLD.json  compare with a report kept before
+  --format json       the report as JSON: `> old.json` keeps it
+  The words after `--` are the arguments of every program. What the programs
+  print is not shown. Exit code: 1 when a program stops with an error, or is
+  slower than in the report given to `--against`."#, r#"  --runs N            每个程序运行 N 次（不写时：5 到 30 次，
+                      每个程序大约 3 秒）
+  --native            同时测量它的机器码（rythme build --native）
+  --against OLD.json  与之前保存的报告比较
+  --format json       JSON 格式的报告：用 `> old.json` 保存
+  `--` 后面的词是每个程序的参数。程序显示的内容不会出现。
+  退出码：程序因错误停止，或比 `--against` 的报告更慢时为 1。"#),
+        (r#"HOW LONG PROGRAMS TAKE: rythme bench
+
+`rythme bench` runs a program several times and gives its time. With two files,
+it says which one is faster:
+
+  rythme bench loop.ry fold.ry
+
+  program       time              between
+  loop.ry   41.20 ms  40.71 ms – 42.02 ms
+  fold.ry   19.87 ms  19.50 ms – 20.66 ms  2.1 times as fast
+
+  time      the median: half of the runs are faster, half are slower
+  between   where 8 runs in 10 are
+
+When these times meet, it says `no clear difference`: a computer never takes
+twice the same time, and a smaller difference would mean nothing.
+
+The words after `--` are the arguments of every program:
+
+  rythme bench sort.ry -- 1000
+
+`--native` measures the machine code of each program too, next to it.
+
+To know whether a change makes a program faster, keep the report before it,
+then compare:
+
+  rythme bench --format json sort.ry > old.json
+  rythme bench --against old.json sort.ry
+
+The exit code is then 1 when a program is slower than before.
+To know why a program is slow: rythme help profile."#, r#"程序需要多少时间：rythme bench
+
+`rythme bench` 把一个程序运行多次，并给出它的用时。给两个文件时，
+它会指出哪个更快：
+
+  rythme bench loop.ry fold.ry
+
+  程序         时间                 范围
+  loop.ry  41.20 ms  40.71 ms – 42.02 ms
+  fold.ry  19.87 ms  19.50 ms – 20.66 ms  速度是 2.1 倍
+
+  时间   中位数：一半的运行更快，一半更慢
+  范围   10 次运行中有 8 次落在这里
+
+当这些时间有重叠时，它会说 `没有明显差别`：计算机两次运行的用时从不相同，
+更小的差别没有意义。
+
+`--` 后面的词是每个程序的参数：
+
+  rythme bench sort.ry -- 1000
+
+`--native` 还会在旁边测量每个程序的机器码。
+
+想知道一次修改是否让程序更快，先保存之前的报告，再进行比较：
+
+  rythme bench --format json sort.ry > old.json
+  rythme bench --against old.json sort.ry
+
+如果某个程序比之前慢，退出码就是 1。
+想知道程序为什么慢：rythme help profile。"#),
     ],
 }

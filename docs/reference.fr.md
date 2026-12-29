@@ -5312,6 +5312,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `check FICHIER...` | `verifier`, `vérifier` | vérifie chaque programme sans l'exécuter (voir [5.5](#55-la-vérification-avant-lexécution)) |
 | `verify [--format json] FICHIER...` | `prouver` | dit quelles promesses sont prouvées (voir [7.13](#713-ce-qui-est-prouvé--rythme-verify)) |
 | `profile [--seed N] [--sandbox] [--format json] FICHIER [ARGS...]` | `profiler` | lance le programme, puis dit où son temps est passé (voir [7.14](#714-où-passe-le-temps--rythme-profile)) |
+| `bench [--runs N] [--native] [--against ANCIEN.json] [--format json] [FICHIER...] [-- ARGS...]` | `mesurer` | mesure le temps que prennent des programmes, et les compare (voir [7.16](#716-combien-de-temps-prennent-des-programmes--rythme-bench)) |
 | `test CHEMIN... [--filter TEXTE] [--seed N] [--watch] [-- ARGS...]` | `tester` | lance les tests de fichiers et de dossiers (voir [4.8](#48-tests)) |
 | `fmt [--check] FICHIER...` | `format`, `formater` | donne au code sa mise en forme officielle ; aussi un dossier, ou `-` pour l'entrée standard (voir [7.4](#74-la-mise-en-forme--rythme-fmt)) |
 | `doc [--html] [--out FICHIER] FICHIER...` | `documenter` | écrit la documentation de fichiers ou de dossiers, en Markdown ou sous forme de page web (voir [7.6](#76-la-documentation--rythme-doc)) |
@@ -7164,6 +7165,41 @@ les attendre est celui d'`await`.
 Une application Android, iPhone ou Mac, ou un programme en C, peut ouvrir un
 programme Rythme et appeler ses fonctions ; les valeurs voyagent en JSON. Sa
 page dit comment, avec un exemple en Kotlin et en Swift : [embed.fr.md](embed.fr.md).
+
+### 7.16 Combien de temps prennent des programmes : `rythme bench`
+
+`rythme bench a.ry b.ry` lance chaque programme plusieurs fois et montre leurs
+temps. Chaque ligne après la première dit ce qu'elle vaut face à la première :
+
+```
+  programme      temps                entre
+  boucle.ry   41.20 ms  40.71 ms – 42.02 ms
+  fold.ry     19.87 ms  19.50 ms – 20.66 ms  2.1 fois plus rapide
+
+30 lancements de chacun, démarrage compris. Le temps est la médiane ; 8 lancements sur 10 sont dans l'intervalle.
+```
+
+- Le temps est celui de `rythme run`, du démarrage à la fin. Les programmes
+  tournent une fois avant la mesure, puis à tour de rôle : un ordinateur occupé
+  les ralentit ainsi tous. Leur entrée est vide et ce qu'ils affichent n'est
+  pas montré ; s'ils n'affichent pas la même chose, le rapport le dit.
+- `entre` va du dixième au quatre-vingt-dixième lancement sur cent. Quand ces
+  intervalles se rejoignent, le rapport dit `pas de différence nette`.
+- `--runs N` fixe le nombre de lancements (1 à 10000). Sans cette option, il y
+  en a de 5 à 30 : aucun nouveau tour ne commence après environ 3 secondes par
+  programme.
+- `--native` mesure aussi le code machine que `rythme build --native` fait de
+  chaque programme, sur sa propre ligne.
+- Les mots après `--` sont les arguments de chaque programme. Sans fichier, à
+  la racine d'un projet, `bench` mesure le programme du projet.
+- `--format json` donne le rapport en JSON
+  ([schéma](rythme-output.schema.json)), avec le temps de chaque lancement.
+  `--against ANCIEN.json` compare avec un tel rapport, gardé avant : chaque
+  ligne dit ce que le programme vaut face à lui-même.
+
+Le code de sortie est 0, ou 1 quand un programme s'arrête sur une erreur (elle
+est montrée, et rien n'est mesuré) ou est nettement plus lent que dans le
+rapport donné à `--against` ; 2 pour des options fausses.
 
 ## Annexe A. Grammaire
 

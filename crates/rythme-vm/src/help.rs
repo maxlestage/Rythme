@@ -653,6 +653,7 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "デバッグ",
         ],
     ),
+    ("bench", &["mesurer", "benchmark", "benchmarks", "measure", "faster", "medir", "misurare", "messen", "基准测试", "ベンチマーク"]),
     (
         "profile",
         &[
@@ -779,6 +780,7 @@ Commands
   rythme steps file.ry      show the calculation step by step (fib(3) → fib(2) + fib(1) → ...)
   rythme debug file.ry      pause the program where you want and look at its values
   rythme profile file.ry    show where the program spends its time
+  rythme bench a.ry b.ry    say how long programs take, and which one is faster
   rythme exercise           exercises checked automatically (list, start, check)
   rythme new NAME           create a project (rythme.toml, src/, tests/)
   rythme install            download the dependencies of the project
@@ -825,6 +827,7 @@ Topics (rythme help TOPIC)
   steps       the calculation shown step by step (rythme steps)
   debug       the debugger: breakpoints, line by line, values (rythme debug)
   profile     where a program spends its time (rythme profile)
+  bench       how long programs take, compared (rythme bench)
   editors     Rythme in your editor (VS Code, Neovim, Helix...)
   python      coming from Python: what changes, side by side
   ruby        coming from Ruby: blocks, symbols, method chains
@@ -849,6 +852,7 @@ Commandes
   rythme etapes fichier.ry  montrer le calcul étape par étape (fib(3) → fib(2) + fib(1) → ...)
   rythme debug fichier.ry   mettre le programme en pause où vous voulez et regarder ses valeurs
   rythme profile fichier.ry montrer où le programme passe son temps
+  rythme bench a.ry b.ry    dire combien de temps prennent des programmes, et lequel est le plus rapide
   rythme exercise           exercices corrigés automatiquement (list, start, check)
   rythme new NOM            créer un projet (rythme.toml, src/, tests/)
   rythme install            télécharger les dépendances du projet
@@ -895,6 +899,7 @@ Sujets (rythme help SUJET)
   steps       le calcul montré étape par étape (rythme etapes)
   debug       le débogueur : points d'arrêt, ligne par ligne, valeurs (rythme debug)
   profile     où un programme passe son temps (rythme profile)
+  bench       combien de temps prennent des programmes, comparés (rythme bench)
   editors     Rythme dans votre éditeur (VS Code, Neovim, Helix...)
   python      venir de Python : ce qui change, côte à côte
   ruby        venir de Ruby : blocs, symboles, enchaînements de méthodes
@@ -1029,7 +1034,7 @@ pub fn unknown_topic(name: &str) -> String {
         .collect();
     // A typo rarely changes the first letter: `lenth` is `len`, `json` is not `asin`.
     let first = |s: &str| s.chars().next().map(|c| c.to_ascii_lowercase());
-    let typo = |best: &String| first(best) == first(name) || suggest::distance(name, best) < 2;
+    let typo = |best: &str| first(best) == first(name) || suggest::distance(name, best) < 2;
     if name == "main" {
         out.push_str(&t!(
             "\n`main` is a name like any other: a program runs its lines from top to bottom.\nIf you write a function `main`, call it on the last line: `main()`",
@@ -1039,7 +1044,7 @@ pub fn unknown_topic(name: &str) -> String {
         out.push_str(&format!("\n{h}"));
     } else if !related.is_empty() {
         out.push_str(&t!("\nFunctions with this word: {}", "\nFonctions avec ce mot : {}", related.join(", ")));
-    } else if let Some(best) = suggest::closest(name, names).filter(typo) {
+    } else if let Some(best) = suggest::closest(name, names.iter().copied().filter(|n| typo(n))) {
         out.push_str(&t!("\nDid you mean `{best}`?", "\nVouliez-vous dire `{best}` ?"));
     }
     out.push_str(&t!("\nSee the list of topics with `rythme help`.", "\nVoyez la liste des sujets avec `rythme help`."));
@@ -2132,6 +2137,7 @@ fn topic_texts(name: &str) -> (&'static str, &'static str) {
         "steps" => (STEPS_EN, STEPS_FR),
         "debug" => (DEBUG_EN, DEBUG_FR),
         "profile" => (PROFILE_EN, PROFILE_FR),
+        "bench" => (BENCH_EN, BENCH_FR),
         "editors" => (EDITORS_EN, EDITORS_FR),
         "python" => (PYTHON_EN, PYTHON_FR),
         "ruby" => (RUBY_EN, RUBY_FR),
@@ -4526,6 +4532,73 @@ Ce qui rend souvent un programme plus rapide :
 aux programmes. L'endroit où un programme est lent est rarement celui qu'on
 croit : mesurez d'abord, changez ensuite.
 En français : rythme profiler."#;
+
+const BENCH_EN: &str = r#"HOW LONG PROGRAMS TAKE: rythme bench
+
+`rythme bench` runs a program several times and gives its time. With two files,
+it says which one is faster:
+
+  rythme bench loop.ry fold.ry
+
+  program       time              between
+  loop.ry   41.20 ms  40.71 ms – 42.02 ms
+  fold.ry   19.87 ms  19.50 ms – 20.66 ms  2.1 times as fast
+
+  time      the median: half of the runs are faster, half are slower
+  between   where 8 runs in 10 are
+
+When these times meet, it says `no clear difference`: a computer never takes
+twice the same time, and a smaller difference would mean nothing.
+
+The words after `--` are the arguments of every program:
+
+  rythme bench sort.ry -- 1000
+
+`--native` measures the machine code of each program too, next to it.
+
+To know whether a change makes a program faster, keep the report before it,
+then compare:
+
+  rythme bench --format json sort.ry > old.json
+  rythme bench --against old.json sort.ry
+
+The exit code is then 1 when a program is slower than before.
+To know why a program is slow: rythme help profile."#;
+
+const BENCH_FR: &str = r#"COMBIEN DE TEMPS PRENNENT DES PROGRAMMES : rythme bench
+
+`rythme bench` lance un programme plusieurs fois et donne son temps. Avec deux
+fichiers, il dit lequel est le plus rapide :
+
+  rythme bench boucle.ry fold.ry
+
+  programme      temps                entre
+  boucle.ry   41.20 ms  40.71 ms – 42.02 ms
+  fold.ry     19.87 ms  19.50 ms – 20.66 ms  2.1 fois plus rapide
+
+  temps   la médiane : la moitié des lancements est plus rapide, l'autre moitié
+          plus lente
+  entre   où tombent 8 lancements sur 10
+
+Quand ces temps se rejoignent, il dit `pas de différence nette` : un ordinateur
+ne prend jamais deux fois le même temps, et une différence plus petite ne
+voudrait rien dire.
+
+Les mots après `--` sont les arguments de chaque programme :
+
+  rythme bench tri.ry -- 1000
+
+`--native` mesure aussi le code machine de chaque programme, à côté.
+
+Pour savoir si un changement rend un programme plus rapide, gardez le rapport
+d'avant, puis comparez :
+
+  rythme bench --format json tri.ry > avant.json
+  rythme bench --against avant.json tri.ry
+
+Le code de sortie est alors 1 quand un programme est plus lent qu'avant.
+Pour savoir pourquoi un programme est lent : rythme help profile.
+En français : rythme mesurer."#;
 
 const DEBUG_EN: &str = r#"THE DEBUGGER: rythme debug
 

@@ -447,7 +447,7 @@ fn file_name(path: &str) -> &str {
 }
 
 /// `1.234 s`, `12.34 ms`: at most a thousand of the unit.
-fn duration(d: Duration) -> String {
+pub fn duration(d: Duration) -> String {
     let s = d.as_secs_f64();
     if s >= 1.0 {
         format!("{s:.2} s")
@@ -470,7 +470,7 @@ fn grouped(n: u64) -> String {
 }
 
 /// Columns, aligned on the right except those of `left`.
-fn table<const N: usize>(rows: &[[String; N]], left: &[usize]) -> String {
+pub fn table<const N: usize>(rows: &[[String; N]], left: &[usize]) -> String {
     let width = |s: &str| diagnostic::display_width(s);
     let widths: [usize; N] = std::array::from_fn(|i| rows.iter().map(|r| width(&r[i])).max().unwrap_or(0));
     let mut out = String::new();

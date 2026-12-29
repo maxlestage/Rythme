@@ -246,6 +246,7 @@ fn cli(mut args: Vec<String>) -> i32 {
                 }),
             }
         }
+        "bench" | "mesurer" => rythme::bench::command(&rest),
         // With no file, at the root of a project: the files of the project with tests.
         "test" | "tester" if format == Format::Json => machine::test_command(&rest),
         "test" | "tester" => rythme::testing::command(&rest),
@@ -315,6 +316,7 @@ fn cli(mut args: Vec<String>) -> i32 {
                 "verify",
                 "test",
                 "profile",
+                "bench",
                 "fmt",
                 "doc",
                 "help",

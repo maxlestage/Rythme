@@ -62,6 +62,14 @@ pub const COMMANDS: &[Command] = &[
         topic: Some("profile"),
     },
     Command {
+        name: "bench",
+        aliases: &["mesurer"],
+        synopsis: "rythme bench [--runs N] [--native] [--against OLD.json] [--format json] [FILE.ry...] [-- ARGS...]",
+        options: &["--runs", "--native", "--against", "--format"],
+        usage: Usage::Anywhere,
+        topic: Some("bench"),
+    },
+    Command {
         name: "test",
         aliases: &["tester"],
         synopsis: "rythme test [--filter NAME] [--seed N] [--watch] [--sandbox] [--format json] [FILE.ry|FOLDER...]",
@@ -259,6 +267,7 @@ pub fn about(name: &str) -> String {
             "dire quelles promesses d'un programme (requires, ensures...) sont prouvées"
         ),
         "profile" => t!("run a program and show where it spends its time", "lancer un programme et montrer où il passe son temps"),
+        "bench" => t!("measure how long programs take, and compare them", "mesurer le temps que prennent des programmes, et les comparer"),
         "check" => t!("find problems without running the program", "trouver les problèmes sans lancer le programme"),
         "test" => t!("run the tests of a file or of a folder", "lancer les tests d'un fichier ou d'un dossier"),
         "fmt" => t!("give the code its official layout", "donner au code sa mise en forme officielle"),
@@ -342,6 +351,10 @@ pub fn details(name: &str) -> String {
         "profile" => t!(
             "  --seed N        the same draws of random on every run\n  --sandbox       no files, folders, environment variables, network\n                  nor other programs\n  --format json   the report as JSON, with every function and every line\n  The program runs as with `rythme run`, more slowly: each call is followed.\n  The report comes at the end, on the error output. Exit code: the program's.",
             "  --seed N        les mêmes tirages de random à chaque fois\n  --sandbox       ni fichiers, ni dossiers, ni variables d'environnement,\n                  ni réseau, ni autres programmes\n  --format json   le rapport en JSON, avec chaque fonction et chaque ligne\n  Le programme se lance comme avec `rythme run`, plus lentement : chaque appel\n  est suivi. Le rapport vient à la fin, sur la sortie d'erreur. Code de sortie :\n  celui du programme."
+        ),
+        "bench" => t!(
+            "  --runs N            run each program N times (without it: 5 to 30 times,\n                      about 3 seconds for each program)\n  --native            measure its machine code too (rythme build --native)\n  --against OLD.json  compare with a report kept before\n  --format json       the report as JSON: `> old.json` keeps it\n  The words after `--` are the arguments of every program. What the programs\n  print is not shown. Exit code: 1 when a program stops with an error, or is\n  slower than in the report given to `--against`.",
+            "  --runs N            lancer chaque programme N fois (sans elle : 5 à 30 fois,\n                      environ 3 secondes par programme)\n  --native            mesurer aussi son code machine (rythme build --native)\n  --against OLD.json  comparer avec un rapport gardé avant\n  --format json       le rapport en JSON : `> avant.json` le garde\n  Les mots après `--` sont les arguments de chaque programme. Ce que les\n  programmes affichent n'est pas montré. Code de sortie : 1 si un programme\n  s'arrête sur une erreur, ou est plus lent que dans le rapport de `--against`."
         ),
         "check" => t!(
             "  --format json   the problems as JSON, for tools and AI assistants\n  A folder checks every .ry file inside it; at the root of a project,\n  `rythme check` checks the files of the project.\n  Exit code: 0 without errors (warnings allowed), 1 with errors.",

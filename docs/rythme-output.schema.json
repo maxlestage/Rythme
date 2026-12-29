@@ -7,6 +7,7 @@
     { "$ref": "#/$defs/check" }, { "$ref": "#/$defs/verify" },
     { "$ref": "#/$defs/run" },
     { "$ref": "#/$defs/profile" },
+    { "$ref": "#/$defs/bench" },
     { "$ref": "#/$defs/test" },
     { "$ref": "#/$defs/fix_report" },
     { "$ref": "#/$defs/explain_one" },
@@ -22,7 +23,7 @@
       "required": ["version", "command", "rythme", "language"],
       "properties": {
         "version": { "const": 1, "description": "The version of these documents." },
-        "command": { "enum": ["check", "verify", "run", "profile", "test", "fix", "explain", "help", "search", "info"] },
+        "command": { "enum": ["check", "verify", "run", "profile", "bench", "test", "fix", "explain", "help", "search", "info"] },
         "rythme": { "type": "string", "description": "The version of Rythme, like \"1.0.0\"." },
         "language": { "enum": ["en", "fr", "es", "de", "pt", "zh", "it", "ja"], "description": "The language of the messages." }
       }
@@ -157,6 +158,34 @@
           }
         },
         "diagnostics": { "$ref": "#/$defs/diagnostics" }
+      }
+    },
+    "bench": {
+      "allOf": [{ "$ref": "#/$defs/head" }],
+      "type": "object",
+      "required": ["arguments", "programs"],
+      "properties": {
+        "command": { "const": "bench" },
+        "arguments": { "type": "array", "items": { "type": "string" }, "description": "The ones given to every program, after `--`." },
+        "programs": {
+          "type": "array",
+          "minItems": 1,
+          "description": "In the order of the command line; with `--native`, each one is followed by its machine code.",
+          "items": {
+            "type": "object",
+            "required": ["file", "native", "median_seconds", "low_seconds", "high_seconds", "runs", "same_output", "median_seconds_before"],
+            "properties": {
+              "file": { "type": "string" },
+              "native": { "type": "boolean", "description": "Was the machine code of the program measured?" },
+              "median_seconds": { "type": "number", "minimum": 0 },
+              "low_seconds": { "type": "number", "minimum": 0, "description": "1 run in 10 is under it." },
+              "high_seconds": { "type": "number", "minimum": 0, "description": "1 run in 10 is over it." },
+              "runs": { "type": "array", "minItems": 1, "items": { "type": "number", "minimum": 0 }, "description": "The time of each run, in seconds." },
+              "same_output": { "type": "boolean", "description": "Does it print the same as the first program?" },
+              "median_seconds_before": { "type": ["number", "null"], "minimum": 0, "description": "In the report given to `--against`; null without it, or when the program is not there." }
+            }
+          }
+        }
       }
     },
     "profile": {
